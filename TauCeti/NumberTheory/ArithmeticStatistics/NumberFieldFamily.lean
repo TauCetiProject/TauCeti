@@ -124,6 +124,10 @@ noncomputable def Embedded.toFiniteExtensionClass (K : Embedded A) : FiniteExten
   haveI := K.property
   FiniteExtensionClass.mk ℚ K.val
 
+/-- The class of an embedded field is the class `FiniteExtensionClass.mk ℚ K` of the field. -/
+theorem Embedded.toFiniteExtensionClass_eq_mk (K : Embedded A) :
+    K.toFiniteExtensionClass = FiniteExtensionClass.mk ℚ K.val := (rfl)
+
 /-- Two embedded fields have the same class exactly when they are `ℚ`-isomorphic. -/
 @[simp]
 theorem Embedded.toFiniteExtensionClass_eq_iff {K L : Embedded A} :
@@ -138,6 +142,18 @@ theorem Embedded.finrank_toFiniteExtensionClass (K : Embedded A) :
     K.toFiniteExtensionClass.finrank = finrank ℚ K.val :=
   haveI := K.property
   FiniteExtensionClass.finrank_mk K.val
+
+/-- The class of an embedded field has the automorphism count of the field. -/
+@[simp]
+theorem Embedded.natCardAut_toFiniteExtensionClass (K : Embedded A) :
+    K.toFiniteExtensionClass.natCardAut = Nat.card (K.val ≃ₐ[ℚ] K.val) := by
+  rw [toFiniteExtensionClass_eq_mk, FiniteExtensionClass.natCardAut_mk]
+
+/-- The class of an embedded field has weight `[K : ℚ] / #Aut(K/ℚ)`. -/
+@[simp]
+theorem Embedded.autWeight_toFiniteExtensionClass (K : Embedded A) :
+    K.toFiniteExtensionClass.autWeight = finrank ℚ K.val / Nat.card (K.val ≃ₐ[ℚ] K.val) := by
+  rw [toFiniteExtensionClass_eq_mk, FiniteExtensionClass.autWeight_mk]
 
 /-- **Number fields up to isomorphism, ordered by discriminant.** The carrier is the type
 `TauCeti.FiniteExtensionClass ℚ` of `ℚ`-isomorphism classes of finite extensions of `ℚ`, that is

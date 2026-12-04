@@ -270,6 +270,7 @@ def autWeight (c : FiniteExtensionClass K) : ℕ :=
   c.finrank / c.natCardAut
 
 /-- The weight of `mk K L` is `[L : K] / #Aut_K(L)`. -/
+@[simp]
 theorem autWeight_mk (L : Type v) [Field L] [Algebra K L] [Module.Finite K L] :
     (mk K L).autWeight = Module.finrank K L / Nat.card (L ≃ₐ[K] L) := by
   rw [autWeight, finrank_mk, natCardAut_mk]
@@ -278,6 +279,11 @@ theorem autWeight_mk (L : Type v) [Field L] [Algebra K L] [Module.Finite K L] :
 theorem autWeight_mul_natCardAut (c : FiniteExtensionClass K) :
     c.autWeight * c.natCardAut = c.finrank :=
   Nat.div_mul_cancel c.natCardAut_dvd_finrank
+
+/-- The trivial class `self K` has weight `1`. -/
+@[simp]
+theorem autWeight_self : (self K).autWeight = 1 := by
+  rw [autWeight, finrank_self, natCardAut_self]
 
 /-- Every finite extension class has positive weight. -/
 theorem autWeight_pos (c : FiniteExtensionClass K) : 0 < c.autWeight :=
@@ -503,6 +509,12 @@ theorem natCardAut_mapEquiv (e : F₁ ≃+* F₂) (c : FiniteExtensionClass F₁
   rw [hL₂, natCardAut_mk, natCardAut_mk]
   exact (Nat.card_congr (e.algAutCongr φ hφ).toEquiv).symm
 
+/-- Transport of structure along a ring equivalence preserves the automorphism weight. -/
+@[simp]
+theorem autWeight_mapEquiv (e : F₁ ≃+* F₂) (c : FiniteExtensionClass F₁) :
+    (mapEquiv e c).autWeight = c.autWeight := by
+  rw [autWeight, autWeight, finrank_mapEquiv, natCardAut_mapEquiv]
+
 end Transport
 
 section MulAction
@@ -542,6 +554,11 @@ theorem isSeparable_smul_iff (τ : F ≃ₐ[R] F) (c : FiniteExtensionClass F) :
 @[simp]
 theorem natCardAut_smul (τ : F ≃ₐ[R] F) (c : FiniteExtensionClass F) :
     (τ • c).natCardAut = c.natCardAut := natCardAut_mapEquiv _ c
+
+/-- The action of `F ≃ₐ[R] F` preserves the automorphism weight. -/
+@[simp]
+theorem autWeight_smul (τ : F ≃ₐ[R] F) (c : FiniteExtensionClass F) :
+    (τ • c).autWeight = c.autWeight := autWeight_mapEquiv _ c
 
 /-- Over an `R`-algebra `F`, `τ • mk F L₁ = mk F L₂` if and only if there is an `R`-algebra
 isomorphism `L₁ ≃ₐ[R] L₂` intertwining the `F`-actions via `τ`. -/
