@@ -1,0 +1,197 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
+public import TauCeti.Geometry.Manifold.Measure.AE
+import TauCeti.Geometry.Manifold.Measure.Atlas
+
+/-!
+# The weak differential of a function on a manifold
+
+Let `M` be a manifold modelled on a real normed space `E` and `F` a Banach space. A family
+`Du x : T_xM →L[ℝ] F` is a *weak differential* of `u : M → F`, `TauCeti.HasWeakMFDerivFun I u Du`,
+when in every preferred chart `φ = extChartAt I x` the chart expression
+`y ↦ Du (φ⁻¹ y) ∘ dφ⁻¹_y` is a weak derivative (`TauCeti.HasWeakFDerivOn`) of the chart
+representative `u ∘ φ⁻¹` on the interior of the chart target, for the measure `volume` on the model.
+The factor `dφ⁻¹_y` makes the condition independent of how the charts are scaled: without it, the
+chart `x ↦ 2x` of `ℝ` would give the identity function the differential `1/2`. The definition uses
+neither a metric nor a measure on `M`, and `u` need not be continuous.
+
+* Weak differentials are linear in `u` and compose with continuous linear maps `F → G`.
+* On a normed space seen as a manifold over itself, they are the weak derivatives on the whole
+  space (`TauCeti.hasWeakMFDerivFun_modelWithCornersSelf_iff`).
+* On a `C¹` manifold modelled on a finite-dimensional space, changing `Du` on a null set of `M`
+  (`TauCeti.Manifold.ae`) gives a weak differential (`TauCeti.HasWeakMFDerivFun.congr_ae`), and a
+  `C¹` function has the weak differential `mfderiv u` (`ContMDiff.hasWeakMFDerivFun_mfderiv`).
+* On a boundaryless `C¹` manifold, two weak differentials agree almost everywhere
+  (`TauCeti.HasWeakMFDerivFun.ae_eq`): in each chart the chart expressions agree almost
+  everywhere, and `dφ⁻¹_y` is invertible.
+
+This is the weak differential of `SobolevMapsBetweenManifolds` §4.1.
+
+## References
+
+* A. Convent, J. Van Schaftingen, *Intrinsic colocal weak derivatives and Sobolev spaces between
+  manifolds*, Ann. Sc. Norm. Super. Pisa Cl. Sci. (5) 16 (2016), §1.1 (weak derivatives of
+  functions on a manifold, defined in charts).
+-/
+
+public section
+
+open MeasureTheory Set TopologicalSpace
+open scoped ENNReal Manifold Topology
+
+namespace TauCeti
+
+variable {E H M F G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasureSpace E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
+  {u v : M → F} {Du Dv : (x : M) → TangentSpace I x →L[ℝ] F}
+
+variable (I) in
+/-- `Du` is a weak differential of `u : M → F`: in every preferred chart `φ = extChartAt I x`, the
+chart expression `y ↦ Du (φ⁻¹ y) ∘ dφ⁻¹_y` is a weak derivative of the chart representative
+`u ∘ φ⁻¹` on the interior of the chart target, for the measure `volume` on the model. -/
+def HasWeakMFDerivFun (u : M → F) (Du : (x : M) → TangentSpace I x →L[ℝ] F) : Prop :=
+  ∀ x : M, HasWeakFDerivOn volume ⟨interior (extChartAt I x).target, isOpen_interior⟩
+    (u ∘ (extChartAt I x).symm) fun y ↦
+      (Du ((extChartAt I x).symm y)).comp (mfderiv 𝓘(ℝ, E) I (extChartAt I x).symm y)
+
+/-- Unfolding characterization of `HasWeakMFDerivFun`. -/
+theorem hasWeakMFDerivFun_iff :
+    HasWeakMFDerivFun I u Du ↔ ∀ x : M, HasWeakFDerivOn volume
+      ⟨interior (extChartAt I x).target, isOpen_interior⟩ (u ∘ (extChartAt I x).symm) fun y ↦
+        (Du ((extChartAt I x).symm y)).comp (mfderiv 𝓘(ℝ, E) I (extChartAt I x).symm y) :=
+  Iff.rfl
+
+/-- Weak differentials add. -/
+theorem HasWeakMFDerivFun.add [OpensMeasurableSpace E] (hu : HasWeakMFDerivFun I u Du)
+    (hv : HasWeakMFDerivFun I v Dv) : HasWeakMFDerivFun I (u + v) (Du + Dv) := fun x ↦
+  ((hu x).add (hv x)).congr_ae_deriv (.of_forall fun _ ↦ ContinuousLinearMap.ext fun _ ↦ rfl)
+
+/-- The weak differential of `-u` is `-Du`. -/
+theorem HasWeakMFDerivFun.neg (hu : HasWeakMFDerivFun I u Du) :
+    HasWeakMFDerivFun I (-u) (-Du) := fun x ↦
+  (hu x).neg.congr_ae_deriv (.of_forall fun _ ↦ ContinuousLinearMap.ext fun _ ↦ rfl)
+
+/-- Weak differentials subtract. -/
+theorem HasWeakMFDerivFun.sub [OpensMeasurableSpace E] (hu : HasWeakMFDerivFun I u Du)
+    (hv : HasWeakMFDerivFun I v Dv) : HasWeakMFDerivFun I (u - v) (Du - Dv) := fun x ↦
+  ((hu x).sub (hv x)).congr_ae_deriv (.of_forall fun _ ↦ ContinuousLinearMap.ext fun _ ↦ rfl)
+
+/-- The weak differential of `c • u` is `c • Du`. -/
+theorem HasWeakMFDerivFun.const_smul (hu : HasWeakMFDerivFun I u Du) (c : ℝ) :
+    HasWeakMFDerivFun I (c • u) (c • Du) := fun x ↦
+  ((hu x).const_smul c).congr_ae_deriv (.of_forall fun _ ↦ ContinuousLinearMap.ext fun _ ↦ rfl)
+
+/-- A continuous linear map `L : F → G` carries a weak differential `Du` of `u` to the weak
+differential `L ∘ Du` of `L ∘ u`. -/
+theorem HasWeakMFDerivFun.clm_comp [OpensMeasurableSpace E] [CompleteSpace G]
+    (hu : HasWeakMFDerivFun I u Du) (L : F →L[ℝ] G) :
+    HasWeakMFDerivFun I (fun x ↦ L (u x)) (fun x ↦ L.comp (Du x)) := fun x ↦
+  ((hu x).clm_comp L).congr_ae_deriv (.of_forall fun _ ↦ ContinuousLinearMap.ext fun _ ↦ rfl)
+
+/-- A weak differential has a complete codomain. -/
+theorem HasWeakMFDerivFun.completeSpace [Nonempty M] (hu : HasWeakMFDerivFun I u Du) :
+    CompleteSpace F :=
+  (hu (Classical.arbitrary M)).completeSpace
+
+/-- On a normed space seen as a manifold over itself, `Du` is a weak differential of `u` exactly
+when it is a weak derivative of `u` on the whole space. -/
+theorem hasWeakMFDerivFun_modelWithCornersSelf_iff {u : E → F}
+    {Du : (x : E) → TangentSpace 𝓘(ℝ, E) x →L[ℝ] F} :
+    HasWeakMFDerivFun 𝓘(ℝ, E) u Du ↔ HasWeakFDerivOn volume ⊤ u Du := by
+  refine hasWeakMFDerivFun_iff.trans <| (forall_congr' fun x ↦ ?_).trans (forall_const E)
+  have hΩ : (⟨interior (extChartAt 𝓘(ℝ, E) x).target, isOpen_interior⟩ : Opens E) = ⊤ := by
+    ext; simp
+  have hD : (fun y ↦ (Du ((extChartAt 𝓘(ℝ, E) x).symm y)).comp
+      (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (extChartAt 𝓘(ℝ, E) x).symm y)) = Du := funext fun y ↦ by
+    rw [extChartAt_model_space_eq_id, PartialEquiv.refl_symm, PartialEquiv.refl_coe, mfderiv_id]
+    rfl
+  have hu : u ∘ (extChartAt 𝓘(ℝ, E) x).symm = u := by simp
+  rw [hΩ, hu]
+  exact ⟨fun h ↦ h.congr_ae_deriv (.of_forall fun y ↦ congrFun hD y),
+    fun h ↦ h.congr_ae_deriv (.of_forall fun y ↦ (congrFun hD y).symm)⟩
+
+/-! ### Almost-everywhere properties and `C¹` functions -/
+
+section Atlas
+
+variable [FiniteDimensional ℝ E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
+  [IsManifold I 1 M]
+
+/-- Changing a weak differential on a null set of `M` gives a weak differential. -/
+theorem HasWeakMFDerivFun.congr_ae (hu : HasWeakMFDerivFun I u Du)
+    (h : ∀ᶠ x in Manifold.ae I M, Du x = Dv x) : HasWeakMFDerivFun I u Dv := fun x ↦ by
+  have hae := Manifold.ae_extend_of_ae h (IsManifold.chart_mem_maximalAtlas x) volume
+  refine (hu x).congr_ae_deriv ((ae_restrict_iff' isOpen_interior.measurableSet).2 ?_)
+  filter_upwards [hae] with y hy hyΩ
+  exact congrArg (·.comp (mfderiv 𝓘(ℝ, E) I (extChartAt I x).symm y))
+    (hy (interior_subset hyΩ))
+
+/-- **Uniqueness.** On a boundaryless `C¹` manifold, two weak differentials of a function agree
+almost everywhere. -/
+theorem HasWeakMFDerivFun.ae_eq [I.Boundaryless] (hu : HasWeakMFDerivFun I u Du)
+    (hv : HasWeakMFDerivFun I u Dv) : ∀ᶠ x in Manifold.ae I M, Du x = Dv x := by
+  refine Manifold.ae_iff.2 <| isNullSet_iff_forall_exists_nhds.2 fun x _ ↦
+    ⟨(chartAt H x).source, (chartAt H x).open_source.mem_nhds (mem_chart_source H x), ?_⟩
+  refine isNullSet_of_measure_extend_image_eq_zero inter_subset_right
+    (IsManifold.chart_mem_maximalAtlas x) volume ?_
+  have hae := (ae_restrict_iff' isOpen_interior.measurableSet).1 ((hu x).ae_eq (hv x))
+  refine measure_mono_null ?_ (ae_iff.1 hae)
+  rintro _ ⟨z, ⟨hz, hzs⟩, rfl⟩ h
+  have hzs' : z ∈ (extChartAt I x).source := by rwa [extChartAt_source]
+  have hy : extChartAt I x z ∈ interior (extChartAt I x).target := by
+    rw [(isOpen_extChartAt_target x).interior_eq]
+    exact (extChartAt I x).map_source hzs'
+  -- The differential of the inverse chart is surjective, so it can be cancelled.
+  have hsurj : Function.Surjective
+      (mfderiv 𝓘(ℝ, E) I (extChartAt I x).symm (extChartAt I x z)) := by
+    rw [← mfderivWithin_univ, ← I.range_eq_univ]
+    obtain ⟨e, he⟩ := isInvertible_mfderivWithin_extChartAt_symm
+      ((extChartAt I x).map_source hzs')
+    rw [← he]
+    exact e.surjective
+  have key : Du ((extChartAt I x).symm (extChartAt I x z)) =
+      Dv ((extChartAt I x).symm (extChartAt I x z)) := by
+    ext w
+    obtain ⟨w, rfl⟩ := hsurj w
+    exact congrArg (· w) (h hy)
+  rw [(extChartAt I x).left_inv hzs'] at key
+  exact hz key
+
+/-- A `C¹` function has the weak differential `mfderiv`. -/
+theorem _root_.ContMDiff.hasWeakMFDerivFun_mfderiv [CompleteSpace F]
+    (hu : ContMDiff I 𝓘(ℝ, F) 1 u) :
+    HasWeakMFDerivFun I u (fun x ↦ mfderiv I 𝓘(ℝ, F) u x) := fun x ↦ by
+  set Ω : Opens E := ⟨interior (extChartAt I x).target, isOpen_interior⟩
+  -- The chart representative is `C¹` on the interior of the chart target.
+  have hC1 : ContDiffOn ℝ 1 (u ∘ (extChartAt I x).symm) Ω := by
+    have h := (contMDiff_iff.1 hu).2 x 0
+    simp only [extChartAt_model_space_eq_id, PartialEquiv.refl_coe, Function.id_comp,
+      PartialEquiv.refl_source, preimage_univ, inter_univ] at h
+    exact h.mono interior_subset
+  -- Its derivative is the chart expression of `mfderiv u`, by the chain rule.
+  have hcomp : ∀ y ∈ (Ω : Set E), fderiv ℝ (u ∘ (extChartAt I x).symm) y =
+      (mfderiv I 𝓘(ℝ, F) u ((extChartAt I x).symm y)).comp
+        (mfderiv 𝓘(ℝ, E) I (extChartAt I x).symm y) := fun y hy ↦ by
+    have hsymm : MDifferentiableAt 𝓘(ℝ, E) I (extChartAt I x).symm y :=
+      (mdifferentiableOn_extChartAt_symm (I := I) (x := x) y
+        (interior_subset hy)).mdifferentiableAt (mem_interior_iff_mem_nhds.1 hy)
+    have h := mfderiv_comp y (hu.mdifferentiableAt one_ne_zero) hsymm
+    rw [mfderiv_eq_fderiv] at h
+    exact h
+  refine (hasWeakFDerivOn_of_differentiableOn ?_ fun y hy ↦ ?_).congr_ae_deriv ?_
+  · exact (hC1.continuousOn_fderiv_of_isOpen isOpen_interior le_rfl).locallyIntegrableOn
+      isOpen_interior.measurableSet
+  · exact (hC1.differentiableOn one_ne_zero y hy).differentiableAt (isOpen_interior.mem_nhds hy)
+  · filter_upwards [ae_restrict_mem isOpen_interior.measurableSet] with y hy
+    exact hcomp y hy
+
+end Atlas
+
+end TauCeti
