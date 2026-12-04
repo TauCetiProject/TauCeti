@@ -48,6 +48,8 @@ an `R`-linear equivalence `R ≃ A × B`.
   factors through only one.
 * `RingHom.instFiniteProd`: finitely many homomorphisms out of each factor give finitely many out of
   the product.
+* `RingHom.map_algebraMap_of_forall_eq_swap`: a ring endomorphism of `A × A` acting as the swap
+  fixes the image of the scalars.
 * `Algebra.algebraMap_surjective_fst_of_surjective_prod` and
   `Algebra.algebraMap_surjective_snd_of_surjective_prod`: if `R → A × B` is surjective, so are
   `R → A` and `R → B`.
@@ -209,6 +211,13 @@ instance instFiniteProd [IsLeftCancelMulZero K] [_root_.Finite (E₁ →+* K)]
     fun φ : E₁ × E₂ →+* K ↦ by
       rcases φ.exists_eq_comp_fst_or_snd with ⟨ψ, rfl⟩ | ⟨ψ, rfl⟩
       exacts [⟨.inl ψ, rfl⟩, ⟨.inr ψ, rfl⟩]
+
+/-- A ring endomorphism of `A × A` acting as the swap `(a, b) ↦ (b, a)` fixes the image
+`(algebraMap R A r, algebraMap R A r)` of the scalars. -/
+theorem map_algebraMap_of_forall_eq_swap {R A : Type*} [CommSemiring R] [Semiring A]
+    [Algebra R A] {σ : A × A →+* A × A} (hσ : ∀ x, σ x = x.swap) (r : R) :
+    σ (algebraMap R (A × A) r) = algebraMap R (A × A) r := by
+  simp [hσ]
 
 end RingHom
 
