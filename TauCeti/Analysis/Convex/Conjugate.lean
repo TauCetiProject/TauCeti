@@ -95,7 +95,7 @@ the seminorm topology, since the inner product is continuous in each variable.
 * `TauCeti.legendreTransformToReal_anti` — `H ≤ K` implies `K⋆ q ≤ H⋆ q` at a finite
   conjugate value of `H`;
 * `TauCeti.legendreTransformToReal_const_mul` — `(cH)⋆ q = c * H⋆ (c⁻¹ • q)` for `0 ≤ c`;
-* `TauCeti.legendreTransformToReal_add_const` and `TauCeti.legendreTransformToReal_translate` —
+* `TauCeti.legendreTransformToReal_add_const` and `TauCeti.legendreTransformToReal_comp_sub_const` —
   at a finite conjugate value of `H`, adding `c` to `H` subtracts `c` from the real transform,
   and translating the input by `-a` adds `⟪a, q⟫` to the real transform at `q`.
 
@@ -442,7 +442,7 @@ theorem legendreTransformToReal_add_const (c : ℝ) {q : G}
 
 /-- Translating the input of `H` by `-a` adds `⟪a, q⟫_ℝ` to its real Legendre transform at `q`,
 provided the original conjugate is finite there. -/
-theorem legendreTransformToReal_translate (a : G) {q : G}
+theorem legendreTransformToReal_comp_sub_const (a : G) {q : G}
     (hq : fenchelConjugate (innerₗ G) (fun p ↦ (H p : EReal)) q ≠ ⊤) :
     legendreTransformToReal (fun p ↦ H (p - a)) q =
       legendreTransformToReal H q + ⟪a, q⟫_ℝ := by
