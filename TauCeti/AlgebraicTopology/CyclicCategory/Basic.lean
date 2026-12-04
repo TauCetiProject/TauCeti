@@ -42,9 +42,10 @@ relation `τ_n ∘ d_0 = d_n` with the coface maps (`TauCeti.ParacyclicCategory.
 * `TauCeti.ParacyclicCategory.toCyclic`: the quotient functor `Λ_∞ ⥤ Λ`, full.
 * `TauCeti.CyclicCategory.fromSimplex`: the faithful inclusion `Δ ⥤ Λ`.
 * `TauCeti.ParacyclicCategory.τ`, `TauCeti.CyclicCategory.τ`: the cyclic operator.
-* `TauCeti.CyclicObject C`: the cyclic objects `Λᵒᵖ ⥤ C` of a category `C`, with
-  `TauCeti.CyclicObject.toSimplicial` restricting along `Δ ⥤ Λ` and
-  `TauCeti.CyclicObject.whiskering` postcomposing with a functor.
+* `TauCeti.ConnesCyclicObject C`: the cyclic objects `Λᵒᵖ ⥤ C` of a category `C`, with
+  `TauCeti.ConnesCyclicObject.toSimplicial` restricting along `Δ ⥤ Λ` and
+  `TauCeti.ConnesCyclicObject.whiskering` postcomposing with a functor. The operator presentation
+  of cyclic objects by simplicial objects with operators `t_n` is `TauCeti.CyclicObject`.
 
 ## References
 
@@ -478,28 +479,30 @@ lemma orderOf_τ (n : ℕ) : orderOf (End.of (τ n)) = n + 1 :=
 end CyclicCategory
 
 /-- A cyclic object of a category `C`: a functor `Λᵒᵖ ⥤ C` out of the opposite of Connes' cyclic
-category. -/
-abbrev CyclicObject (C : Type*) [Category C] : Type _ := CyclicCategoryᵒᵖ ⥤ C
+category. (`TauCeti.CyclicObject` is the operator presentation by simplicial objects.) -/
+abbrev ConnesCyclicObject (C : Type*) [Category C] : Type _ := CyclicCategoryᵒᵖ ⥤ C
 
-namespace CyclicObject
+namespace ConnesCyclicObject
 
 variable (C : Type*) [Category C]
 
 /-- The underlying simplicial object of a cyclic object, by restriction along `Δ ⥤ Λ`. -/
 @[expose]
-def toSimplicial : CyclicObject C ⥤ SimplicialObject C :=
+def toSimplicial : ConnesCyclicObject C ⥤ SimplicialObject C :=
   (Functor.whiskeringLeft _ _ C).obj CyclicCategory.fromSimplex.op
 
 variable {C}
 
 @[simp]
-lemma toSimplicial_obj_map (X : CyclicObject C) {m n : SimplexCategoryᵒᵖ} (f : m ⟶ n) :
+lemma toSimplicial_obj_map (X : ConnesCyclicObject C) {m n : SimplexCategoryᵒᵖ}
+    (f : m ⟶ n) :
     ((toSimplicial C).obj X).map f = X.map (CyclicCategory.fromSimplex.map f.unop).op := rfl
 
 variable (C) in
 /-- Postcomposition with a functor `C ⥤ D` sends cyclic objects of `C` to cyclic objects of `D`,
 functorially in the functor (identities and compositions are preserved on the nose). -/
-abbrev whiskering (D : Type*) [Category D] : (C ⥤ D) ⥤ CyclicObject C ⥤ CyclicObject D :=
+abbrev whiskering (D : Type*) [Category D] :
+    (C ⥤ D) ⥤ ConnesCyclicObject C ⥤ ConnesCyclicObject D :=
   Functor.whiskeringRight _ _ _
 
 /-- Restriction to simplicial objects commutes with postcomposition. -/
@@ -510,7 +513,7 @@ lemma toSimplicial_comp_whiskering {D : Type*} [Category D] (F : C ⥤ D) :
 
 /-- In a cyclic object `X`, the operator `t_n = X(τ_n)` on `X_n` satisfies `t_n ^ (n + 1) = id`:
 the `(n + 1)`-fold composite of `t_n` is the identity. -/
-lemma map_τ_pow_len_succ (X : CyclicObject C) (n : ℕ) :
+lemma map_τ_pow_len_succ (X : ConnesCyclicObject C) (n : ℕ) :
     (End.of (X.map (CyclicCategory.τ n).op)) ^ (n + 1) = 1 := by
   -- `X` sends the `k`-th power of `τ_n` to the `k`-th power of `t_n`.
   have key (k : ℕ) : (End.of (X.map (CyclicCategory.τ n).op)) ^ k =
@@ -526,6 +529,6 @@ lemma map_τ_pow_len_succ (X : CyclicObject C) (n : ℕ) :
   rw [key, CyclicCategory.τ_pow_len_succ, End.one_asHom, op_id, X.map_id]
   rfl
 
-end CyclicObject
+end ConnesCyclicObject
 
 end TauCeti

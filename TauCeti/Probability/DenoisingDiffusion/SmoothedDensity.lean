@@ -100,6 +100,36 @@ theorem smoothedDensity_apply (μ₀ : Measure (EuclideanSpace ℝ ι)) (c s : �
     smoothedDensity μ₀ c s y = ∫ x, multivariateGaussianPDFReal 0 (s ^ 2 • 1) (y - c • x) ∂μ₀ :=
   (rfl)
 
+/-- At noise level `0`, the Gaussian weight is constant, so the smoothed density is the
+real mass times the zero-covariance Gaussian weight at the origin. -/
+@[simp]
+theorem smoothedDensity_zero_noise
+    (μ₀ : Measure (EuclideanSpace ℝ ι)) (c : ℝ)
+    (y : EuclideanSpace ℝ ι) : smoothedDensity μ₀ c 0 y =
+    μ₀.real Set.univ * multivariateGaussianPDFReal (0 : EuclideanSpace ℝ ι) 0 0 := by
+  have hcov : (0 : Matrix ι ι ℝ) = (0 : ℝ) • 1 := (zero_smul _ _).symm
+  rw [hcov, smoothedDensity_apply, ← smul_eq_mul, ← integral_const]
+  refine integral_congr_ae (.of_forall fun x ↦ ?_)
+  simp only [multivariateGaussianPDFReal_smul, inv_zero, zero_pow (by decide : 2 ≠ 0),
+    zero_mul, zero_div, neg_zero, Real.exp_zero, mul_one]
+
+/-- A data measure of infinite mass concentrated in a ball has zero totalized
+`smoothedDensity`. -/
+theorem smoothedDensity_eq_zero_of_not_isFiniteMeasure {R : ℝ}
+    (hR : ∀ᵐ x ∂μ₀, ‖x‖ ≤ R) (hμ : ¬ IsFiniteMeasure μ₀)
+    (y : EuclideanSpace ℝ ι) : smoothedDensity μ₀ c s y = 0 := by
+  by_cases hs : s = 0
+  · have hmass : μ₀.real Set.univ = 0 := by
+      rw [Measure.real, not_isFiniteMeasure_iff.mp hμ, ENNReal.toReal_top]
+    rw [hs, smoothedDensity_zero_noise, hmass, zero_mul]
+  rw [smoothedDensity_apply]
+  refine integral_undef fun hi ↦ hμ ?_
+  obtain ⟨ε, hε, hle⟩ := exists_pos_le_multivariateGaussianPDFReal_of_norm_le
+    (Matrix.PosDef.one.smul (by positivity : 0 < s ^ 2)).det_pos c R 0 y
+  apply (integrable_const_iff_isFiniteMeasure hε.ne').mp
+  exact hi.mono' aestronglyMeasurable_const
+    (hR.mono fun x hx ↦ (Real.norm_of_nonneg hε.le).symm ▸ hle x hx)
+
 /-- The defining formula of the score. -/
 theorem noisyScore_apply (μ₀ : Measure (EuclideanSpace ℝ ι)) (c s : ℝ) (y : EuclideanSpace ℝ ι) :
     noisyScore μ₀ c s y = gradient (fun y ↦ Real.log (smoothedDensity μ₀ c s y)) y :=
@@ -311,6 +341,22 @@ theorem noisyScore_zero (c s : ℝ) :
     noisyScore (0 : Measure (EuclideanSpace ℝ ι)) c s = 0 := by
   funext y
   simp [noisyScore_apply]
+
+/-- At noise level `0`, the totalized density is constant in the observation, so its score
+vanishes. -/
+@[simp]
+theorem noisyScore_zero_noise
+    (μ₀ : Measure (EuclideanSpace ℝ ι)) (c : ℝ) :
+    noisyScore μ₀ c 0 = 0 := by
+  funext y
+  simp [noisyScore_apply]
+
+/-- A data measure of infinite mass concentrated in a ball has zero totalized `noisyScore`. -/
+theorem noisyScore_eq_zero_of_not_isFiniteMeasure {R : ℝ}
+    (hR : ∀ᵐ x ∂μ₀, ‖x‖ ≤ R) (hμ : ¬ IsFiniteMeasure μ₀) :
+    noisyScore μ₀ c s = 0 := by
+  funext y
+  simp [noisyScore_apply, smoothedDensity_eq_zero_of_not_isFiniteMeasure hR hμ]
 
 /-- **The score is `∇p / p`.** -/
 theorem noisyScore_eq_inv_smul_gradient [IsFiniteMeasure μ₀] [NeZero μ₀] (hs : s ≠ 0)

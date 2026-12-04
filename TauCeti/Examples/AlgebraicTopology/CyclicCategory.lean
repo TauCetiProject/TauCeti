@@ -44,14 +44,14 @@ example (n : ℕ) : ¬ IsOfFinOrder (End.of (TauCeti.ParacyclicCategory.τ n)) :
 variable {C : Type*} [Category C] (c : C)
 
 /-- The constant cyclic object at `c` restricts to the constant simplicial object at `c`. -/
-example : (TauCeti.CyclicObject.toSimplicial C).obj ((Functor.const _).obj c) =
+example : (TauCeti.ConnesCyclicObject.toSimplicial C).obj ((Functor.const _).obj c) =
     (SimplicialObject.const C).obj c :=
   rfl
 
 /-- In the constant cyclic object at `c`, the cyclic operator `t_n` is the identity. -/
 example (n : ℕ) :
-    ((Functor.const _).obj c : TauCeti.CyclicObject C).map (TauCeti.CyclicCategory.τ n).op =
-      𝟙 c :=
+    ((Functor.const _).obj c : TauCeti.ConnesCyclicObject C).map
+      (TauCeti.CyclicCategory.τ n).op = 𝟙 c :=
   rfl
 
 end TauCeti.Examples.CyclicCategory

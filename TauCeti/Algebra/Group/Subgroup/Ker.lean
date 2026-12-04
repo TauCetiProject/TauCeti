@@ -16,7 +16,8 @@ commutativity of the range as pairwise commutation of values, the compatibility 
 kernels with a commutative square, the range and kernel of the pointwise inverse of a homomorphism
 into a commutative group, the kernel of a pointwise product of homomorphisms, the kernel of a
 homomorphism into a product, and the homomorphism between the ranges of two homomorphisms out of the
-same group when the first kernel lies in the second, an isomorphism when the kernels are equal.
+same group when the first kernel lies in the second, an isomorphism when the kernels are equal (from
+the codomain of the first when it is surjective).
 
 ## Main results
 
@@ -43,6 +44,8 @@ same group when the first kernel lies in the second, an isomorphism when the ker
   homomorphism `f.range →* g.range` sending `f c` to `g c`.
 * `MonoidHom.rangeEquivRange`: for `f.ker = g.ker`, the isomorphism `f.range ≃* g.range` sending
   `f c` to `g c`.
+* `MonoidHom.equivRangeOfSurjective`: for surjective `f : C →* N` with `f.ker = g.ker`, the
+  isomorphism `N ≃* g.range` sending `f c` to `g c`.
 * `Subgroup.sup_hom_ext`: homomorphisms out of a join are determined by their restrictions.
 -/
 
@@ -222,6 +225,28 @@ theorem rangeEquivRange_comp_rangeRestrict (h : f.ker = g.ker) :
 theorem rangeEquivRange_symm_rangeRestrict (h : f.ker = g.ker) (c : C) :
     (rangeEquivRange f g h).symm (g.rangeRestrict c) = f.rangeRestrict c :=
   rangeHom_rangeRestrict h.ge c
+
+/-- For a surjective homomorphism `f : C →* N` and a homomorphism `g : C →* N'` with the same
+kernel, the isomorphism `N ≃* g.range` sending `f c` to `g c`. -/
+@[to_additive /-- For a surjective additive homomorphism `f : C →+ N` and an additive homomorphism
+`g : C →+ N'` with the same kernel, the isomorphism `N ≃+ g.range` sending `f c` to `g c`. -/]
+noncomputable def equivRangeOfSurjective (hf : Function.Surjective f) (h : f.ker = g.ker) :
+    N ≃* g.range :=
+  (Subgroup.topEquiv.symm.trans (MulEquiv.subgroupCongr (range_eq_top.2 hf).symm)).trans
+    (rangeEquivRange f g h)
+
+@[to_additive (attr := simp)]
+theorem equivRangeOfSurjective_apply (hf : Function.Surjective f) (h : f.ker = g.ker) (c : C) :
+    equivRangeOfSurjective hf h (f c) = g.rangeRestrict c := by
+  rw [← rangeEquivRange_rangeRestrict h, equivRangeOfSurjective, MulEquiv.trans_apply]
+  apply congrArg
+  ext
+  simp
+
+@[to_additive (attr := simp)]
+theorem equivRangeOfSurjective_symm_rangeRestrict (hf : Function.Surjective f)
+    (h : f.ker = g.ker) (c : C) : (equivRangeOfSurjective hf h).symm (g.rangeRestrict c) = f c := by
+  rw [MulEquiv.symm_apply_eq, equivRangeOfSurjective_apply]
 
 end rangeEquivRange
 
