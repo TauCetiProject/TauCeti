@@ -59,6 +59,8 @@ with one defined as a formal power series, such as the Lefschetz zeta function o
   the exponent monoid, without a positivity assumption.
 * `TauCeti.NovikovSeries.mul_degreeDerivation_log`: the logarithmic derivative of the logarithm
   along a degree derivation.
+* `TauCeti.NovikovSeries.exp_sub_exp_mem_periodFiltration_iff`: for series of the positive ideal,
+  `exp a` and `exp b` agree below a period cutoff exactly when `a` and `b` do.
 * `TauCeti.NovikovSeries.mapRingHom_exp`: the pushforward along a coefficient map and a
   period-rescaling exponent map commutes with the exponential of a series of the positive ideal.
 * `TauCeti.NovikovSeries.toPowerSeries_exp`, `TauCeti.NovikovSeries.ofPowerSeries_subst_exp`: on
@@ -162,6 +164,33 @@ theorem mul_degreeDerivation_log (ℓ : H →+ K) {u : nonnegSubring K N}
     ((isTopologicallyNilpotent_of_mem_posIdeal' hu).mul_derivation_log
       (nonnegDegreeDerivation ℓ) (continuous_nonnegDegreeDerivation ℓ))
   simpa only [Subring.coe_mul, coe_nonnegDegreeDerivation, coe_log_nonnegSubring] using this
+
+/-- **Exponentials agree below a cutoff exactly when their arguments do.** For series `a` and `b`
+of the positive ideal and a cutoff `C`, the coefficients of `exp a` and `exp b` of period below
+`C` agree if and only if those of `a` and `b` do. -/
+theorem exp_sub_exp_mem_periodFiltration_iff {a b : nonnegSubring K N} (ha : a ∈ posIdeal K N)
+    (hb : b ∈ posIdeal K N) {C : ℝ} :
+    NormedSpace.exp (a : NovikovSeries K H N) - NormedSpace.exp (b : NovikovSeries K H N) ∈
+        periodFiltration K N C ↔
+      (a : NovikovSeries K H N) - b ∈ periodFiltration K N C := by
+  have hab := sub_mem ha hb
+  have tb := isTopologicallyNilpotent_of_mem_posIdeal' hb
+  have tab := isTopologicallyNilpotent_of_mem_posIdeal' hab
+  -- `exp a - exp b = exp b * (exp (a - b) - 1)`, and `exp (-b)` inverts `exp b`.
+  have hdiff : NormedSpace.exp a - NormedSpace.exp b =
+      NormedSpace.exp b * (NormedSpace.exp (a - b) - 1) := by
+    rw [mul_sub_one, ← tb.exp_add tab, add_sub_cancel]
+  have hinv : NormedSpace.exp (-b) * NormedSpace.exp b = 1 := by
+    rw [← (isTopologicallyNilpotent_of_mem_posIdeal' (neg_mem hb)).exp_add tb, neg_add_cancel,
+      NormedSpace.exp_zero]
+  rw [← coe_exp_nonnegSubring, ← coe_exp_nonnegSubring, ← AddSubgroupClass.coe_sub,
+    ← AddSubgroupClass.coe_sub, ← mem_periodIdeal, ← mem_periodIdeal, hdiff]
+  refine ⟨fun h ↦ ?_, fun h ↦ (periodIdeal K N C).mul_mem_left _ (tab.exp_sub_one_mem h)⟩
+  -- Conversely `a - b = log (exp (a - b))` lies in every ideal containing `exp (a - b) - 1`.
+  have h' := (periodIdeal K N C).mul_mem_left (NormedSpace.exp (-b)) h
+  rw [← mul_assoc, hinv, one_mul] at h'
+  rw [← tab.log_exp]
+  exact (isTopologicallyNilpotent_of_mem_posIdeal' (tab.exp_sub_one_mem hab)).log_mem h'
 
 section Map
 
