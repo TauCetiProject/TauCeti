@@ -127,6 +127,7 @@ theorem truncatedTorsionLength_of_isTorsion (hM : IsTorsion R M) (n : ℕ) :
     (LinearEquiv.ofTop _ ((isTorsion'_iff_torsion'_eq_top _).mp hM))).length_eq
 
 /-- The truncated torsion length of a product is the sum of those of the factors. -/
+@[simp]
 theorem truncatedTorsionLength_prod (n : ℕ) :
     truncatedTorsionLength R (M × N) π n =
       truncatedTorsionLength R M π n + truncatedTorsionLength R N π n := by
@@ -138,6 +139,7 @@ theorem truncatedTorsionLength_prod (n : ℕ) :
       (QuotSMulTop.equivTensorQuot _ _).symm).length_eq
 
 /-- The truncated torsion length of a finite product is the sum of those of the factors. -/
+@[simp]
 theorem truncatedTorsionLength_pi {ι : Type*} [Fintype ι] (M : ι → Type u)
     [∀ i, AddCommGroup (M i)] [∀ i, Module R (M i)] (n : ℕ) :
     truncatedTorsionLength R (∀ i, M i) π n = ∑ i, truncatedTorsionLength R (M i) π n := by
