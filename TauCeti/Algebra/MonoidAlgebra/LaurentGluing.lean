@@ -13,6 +13,7 @@ import Mathlib.Algebra.MonoidAlgebra.Module
 import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import Mathlib.LinearAlgebra.Prod
 import TauCeti.Algebra.MonoidAlgebra.Units
+import TauCeti.Algebra.Order.Monoid.Submonoid
 
 /-!
 # Laurent gluing of positive cones in additive monoid algebras
@@ -28,7 +29,7 @@ equivariant for the character-twist endomorphism `AddMonoidAlgebra.charTwistAlgH
 
 * `AddMonoidAlgebra.ringHom_ext_of_comp_nonneg`, `algHom_ext_of_comp_nonneg`: ring and algebra
   homomorphisms out of `R[G]` are determined by their restriction to `R[G₊]`.
-* `AddMonoidAlgebra.nonneg_add_eq_zero_iff`, `evalZeroNonneg`, `evalZeroNonneg_single`,
+* `AddMonoidAlgebra.evalZeroNonneg`, `evalZeroNonneg_single`,
   `comp_evalZeroNonneg`,
   `evalZeroNonneg_comp_charTwistAlgHom`: evaluation at `0` as an `R`-algebra homomorphism
   `R[G₊] →ₐ[R] B`, its naturality, and its invariance under `charTwistAlgHom`.
@@ -164,17 +165,6 @@ section EvalZero
 
 variable {M : Type*} [AddCommMonoid M] [PartialOrder M] [IsOrderedAddMonoid M]
 
-/-- In the nonnegative cone `AddSubmonoid.nonneg M`, a sum is zero iff both summands are zero. -/
-theorem nonneg_add_eq_zero_iff {a b : AddSubmonoid.nonneg M} :
-    a + b = 0 ↔ a = 0 ∧ b = 0 := by
-  constructor
-  · intro h
-    have hadd : (a : M) + (b : M) = 0 := congrArg Subtype.val h
-    obtain ⟨ha, hb⟩ := (add_eq_zero_iff_of_nonneg a.property b.property).mp hadd
-    exact ⟨Subtype.ext ha, Subtype.ext hb⟩
-  · rintro ⟨rfl, rfl⟩
-    exact add_zero 0
-
 /-- Evaluation at `0`: the `R`-algebra homomorphism `R[M₊] →ₐ[R] B` sending `T⁰` to `1` and `Tᵃ`
 to `0` for `a ≠ 0`. -/
 noncomputable def evalZeroNonneg (R B : Type*) [CommSemiring R] [Semiring B] [Algebra R B] :
@@ -186,7 +176,8 @@ noncomputable def evalZeroNonneg (R B : Type*) [CommSemiring R] [Semiring B] [Al
       map_mul' := fun x y ↦ by
         have hmul : x * y = 1 ↔ x = 1 ∧ y = 1 := by
           simpa only [← Multiplicative.toAdd.injective.eq_iff, toAdd_mul, toAdd_one] using
-            (nonneg_add_eq_zero_iff (a := Multiplicative.toAdd x) (b := Multiplicative.toAdd y))
+            (AddSubmonoid.nonneg_add_eq_zero_iff
+              (a := Multiplicative.toAdd x) (b := Multiplicative.toAdd y))
         by_cases hx : x = 1 <;> by_cases hy : y = 1 <;> simp [hmul, hx, hy] }
 
 open Classical in
