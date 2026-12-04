@@ -24,10 +24,13 @@ Such a choice of representatives always exists, indexed by the periodic orbits o
 (`Function.injective_of_existsUnique_iterate`).
 
 This is the reindexing by which a sum over the fixed points of the iterates of `f`, such as the
-fixed-point form of a zeta function, becomes a sum over periodic orbits and their iterates. For a
-single iterate `f^[n]` with finitely many fixed points it sorts them by orbit: they are the `d i`
-points of the orbits of the `x i` with `d i ∣ n`, so a sum of labels `s (n, y)` over them, constant
-along each orbit, is `∑_{d i ∣ n} d i • ε i (n / d i)`
+fixed-point form of a zeta function, becomes a sum over periodic orbits and their iterates. The
+fixed points of a single iterate `f^[n]`, `n > 0`, are the pairs `(n, y)`, so a sum over the pairs
+cut off to the first entry `n` is a sum over these fixed points
+(`Function.finsum_ite_fst_eq_finsum_fixedPoints_iterate`). When they are finitely many, the
+reindexing sorts them by orbit: they are the `d i` points of the orbits of the `x i` with
+`d i ∣ n`, so a sum of labels `s (n, y)` over them, constant along each orbit, is
+`∑_{d i ∣ n} d i • ε i (n / d i)`
 (`Function.finsum_fixedPoints_iterate_eq_finsum_ite`). No finiteness is needed for the other
 iterates.
 -/
@@ -95,6 +98,24 @@ theorem coe_periodicPairEquiv_apply (hmin : ∀ i, minimalPeriod f (x i) = d i)
     (periodicPairEquiv hmin hd hrep q : ℕ × α) = (d q.1.1 * (q.1.2 + 1), f^[q.2] (x q.1.1)) :=
   (rfl)
 
+/-- **The fixed points of one iterate among the periodic pairs.** For `n > 0`, a sum over the pairs
+`(m, y)` with `m > 0` and `f^[m] y = y` of a function `s` cut off to the pairs with `m = n` is the
+sum of `s (n, y)` over the fixed points `y` of `f^[n]`. -/
+theorem finsum_ite_fst_eq_finsum_fixedPoints_iterate {M : Type*} [AddCommMonoid M] {n : ℕ}
+    (hn : 0 < n) (s : {q : ℕ × α // 0 < q.1 ∧ IsPeriodicPt f q.1 q.2} → M) :
+    ∑ᶠ q : {q : ℕ × α // 0 < q.1 ∧ IsPeriodicPt f q.1 q.2}, (if q.val.1 = n then s q else 0) =
+      ∑ᶠ y : {y : α // f^[n] y = y}, s ⟨(n, y), hn, y.property⟩ := by
+  let e : {y : α // f^[n] y = y} → {q : ℕ × α // 0 < q.1 ∧ IsPeriodicPt f q.1 q.2} :=
+    fun y ↦ ⟨(n, y), hn, y.property⟩
+  have he : Injective e := fun y y' h ↦ Subtype.ext (congrArg (fun q ↦ q.val.2) h)
+  have hsupp : support (fun q ↦ if q.val.1 = n then s q else 0) ⊆ Set.range e := by
+    intro q hq
+    by_cases hqn : q.val.1 = n
+    · exact ⟨⟨q.val.2, hqn ▸ q.property.2⟩, Subtype.ext (Prod.ext hqn.symm rfl)⟩
+    · exact absurd (ite_eq_right hqn) hq
+  rw [← Set.indicator_eq_self.2 hsupp, ← finsum_mem_def, finsum_mem_range he]
+  exact finsum_congr fun y ↦ ite_eq_left rfl
+
 /-- **The fixed points of one iterate, sorted by orbit.** Let `x i` be points of least periods
 `d i > 0` such that every periodic point of `f` lies on the orbit of exactly one `x i`, and let
 `n > 0` be such that `f^[n]` has finitely many fixed points. Label each pair `(m, y)` with `m > 0`
@@ -131,17 +152,8 @@ theorem finsum_fixedPoints_iterate_eq_finsum_ite {M : Type*} [AddCommMonoid M]
   -- The fixed points of `f^[n]` are the pairs `(n, y)`.
   let g : {q : ℕ × α // 0 < q.1 ∧ IsPeriodicPt f q.1 q.2} → M :=
     fun q ↦ if q.val.1 = n then s q else 0
-  let e₀ : {y : α // f^[n] y = y} → {q : ℕ × α // 0 < q.1 ∧ IsPeriodicPt f q.1 q.2} :=
-    fun y ↦ ⟨(n, y), hn, y.property⟩
-  have he₀ : Injective e₀ := fun y y' h ↦ Subtype.ext (congrArg (fun q ↦ q.val.2) h)
-  have hsupp : support g ⊆ Set.range e₀ := by
-    intro q hq
-    by_cases hqn : q.val.1 = n
-    · exact ⟨⟨q.val.2, hqn ▸ q.property.2⟩, Subtype.ext (Prod.ext hqn.symm rfl)⟩
-    · exact absurd (ite_eq_right hqn) hq
-  have h₁ : ∑ᶠ y : {y : α // f^[n] y = y}, s ⟨(n, y), hn, y.property⟩ = ∑ᶠ q, g q := by
-    rw [← Set.indicator_eq_self.2 hsupp, ← finsum_mem_def, finsum_mem_range he₀]
-    exact finsum_congr fun y ↦ (ite_eq_left rfl).symm
+  have h₁ : ∑ᶠ y : {y : α // f^[n] y = y}, s ⟨(n, y), hn, y.property⟩ = ∑ᶠ q, g q :=
+    (finsum_ite_fst_eq_finsum_fixedPoints_iterate hn s).symm
   -- Through `Function.periodicPairEquiv` they are the triples `(i, k, j)` with `j < d i`.
   have h₂ (q : (p : ι × ℕ) × Fin (d p.1)) : g (e q) = G q.1 := by
     have hq : e q = ⟨(d q.1.1 * (q.1.2 + 1), f^[q.2] (x q.1.1)), (e q).property⟩ :=
