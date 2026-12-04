@@ -43,9 +43,7 @@ closed point (`TauCeti.MarkedModel.isProper_iff_forall_isClosed_localize_of_fora
 for example over a quasi-compact base (`TauCeti.MarkedModel.isProper_iff_forall_isClosed_localize`),
 or over an irreducible base of dimension at most one such as any Dedekind scheme
 (`TauCeti.MarkedModel.isProper_iff_forall_isClosed_localize_of_topologicalKrullDim_le_one`) — it
-suffices to check properness at the closed points. Over a field base, properness of a marked model
-is equivalent to properness of the generic scheme over the base field
-(`TauCeti.MarkedModel.isProper_iff_isProper_toK`).
+suffices to check properness at the closed points.
 
 ## References
 
@@ -289,33 +287,12 @@ private lemma baseChangeOfIsPullbackCompIso_naturality
         (N.baseChangeOfIsPullbackCompIso g₁ g₂ H₂ H₁ H₁₂).hom) =
       ((M.baseChangeOfIsPullbackCompIso g₁ g₂ H₂ H₁ H₁₂).hom ≫
         (baseChangeOfIsPullbackFunctor (g₁ ≫ g₂) H₁₂).map f) := by
-  let f₂ : M.baseChangeOfIsPullback g₂ H₂ ⟶ N.baseChangeOfIsPullback g₂ H₂ :=
-    (baseChangeOfIsPullbackFunctor g₂ H₂).map f
-  let f₁₂ : (M.baseChangeOfIsPullback g₂ H₂).baseChangeOfIsPullback g₁ H₁ ⟶
-      (N.baseChangeOfIsPullback g₂ H₂).baseChangeOfIsPullback g₁ H₁ :=
-    (baseChangeOfIsPullbackFunctor g₁ H₁).map f₂
-  let fcomp : M.baseChangeOfIsPullback (g₁ ≫ g₂) H₁₂ ⟶
-      N.baseChangeOfIsPullback (g₁ ≫ g₂) H₁₂ :=
-    (baseChangeOfIsPullbackFunctor (g₁ ≫ g₂) H₁₂).map f
-  have h₁ :
-      f₁₂.hom ≫ (N.baseChangeOfIsPullback g₂ H₂).baseChangeOfIsPullbackFst g₁ H₁ =
-        (M.baseChangeOfIsPullback g₂ H₂).baseChangeOfIsPullbackFst g₁ H₁ ≫ f₂.hom :=
-    baseChangeOfIsPullbackFunctor_map_fst g₁ H₁ f₂
-  have h₂ :
-      f₂.hom ≫ N.baseChangeOfIsPullbackFst g₂ H₂ = M.baseChangeOfIsPullbackFst g₂ H₂ ≫ f.hom :=
-    baseChangeOfIsPullbackFunctor_map_fst g₂ H₂ f
-  have h₁₂ :
-      fcomp.hom ≫ N.baseChangeOfIsPullbackFst (g₁ ≫ g₂) H₁₂ =
-        M.baseChangeOfIsPullbackFst (g₁ ≫ g₂) H₁₂ ≫ f.hom :=
-    baseChangeOfIsPullbackFunctor_map_fst (g₁ ≫ g₂) H₁₂ f
-  change f₁₂ ≫ (N.baseChangeOfIsPullbackCompIso g₁ g₂ H₂ H₁ H₁₂).hom =
-    (M.baseChangeOfIsPullbackCompIso g₁ g₂ H₂ H₁ H₁₂).hom ≫ fcomp
   apply hom_ext
-  rw [comp_hom, comp_hom]
   apply (N.baseChangeOfIsPullback_isPullback (g₁ ≫ g₂) H₁₂).hom_ext
-  · rw [Category.assoc, baseChangeOfIsPullbackCompIso_hom_fst, reassoc_of% h₁, h₂,
-      Category.assoc, h₁₂, baseChangeOfIsPullbackCompIso_hom_fst_assoc]
-  · simp [Category.assoc, f₁₂.overBase, fcomp.overBase]
+  · dsimp only [baseChangeOfIsPullbackFunctor, baseChangeOfIsPullbackCompIso, isoMk]
+    simp [Category.assoc]
+  · dsimp only [baseChangeOfIsPullbackFunctor, baseChangeOfIsPullbackCompIso, isoMk]
+    simp [Category.assoc]
 
 /-- Functoriality of dominant base change with respect to composition of base morphisms. -/
 def baseChangeOfIsPullbackCompNatIso
@@ -400,7 +377,7 @@ theorem isProper_restrict_iff (M : MarkedModel S C toK) (U : S.Opens) [Nonempty 
     rw [← (isPullback_morphismRestrict M.toBase U).flip.isoIsPullback_hom_snd _ _ H]
     infer_instance
   · have := h
-    change _root_.AlgebraicGeometry.IsProper (M.restrict U).toBase
+    unfold IsProper
     rw [← (isPullback_morphismRestrict M.toBase U).flip.isoIsPullback_inv_snd _ _ H]
     infer_instance
 
@@ -484,42 +461,11 @@ theorem isProper_iff_forall_isClosed_localize_of_topologicalKrullDim_le_one
   · exact ⟨x, specializes_rfl,
       TauCeti.AlgebraicGeometry.Scheme.isClosed_singleton_of_ne_genericPoint hS hx⟩
 
-/-- Over a field base, or any base whose generic point `Spec K(S) ⟶ S` is an isomorphism, a
-marked model is proper if and only if the generic scheme `C` is proper over `Spec K(S)`. -/
-theorem isProper_iff_isProper_toK [IsIso (S.fromSpecStalk (genericPoint S))]
-    (M : MarkedModel S C toK) :
-    M.IsProper ↔ _root_.AlgebraicGeometry.IsProper toK := by
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · have : _root_.AlgebraicGeometry.IsProper (M.genericι ≫ M.toBase) := inferInstance
-    rw [M.genericι_toBase] at this
-    exact (MorphismProperty.cancel_right_of_respectsIso @_root_.AlgebraicGeometry.IsProper toK
-      (S.fromSpecStalk (genericPoint S))).mp this
-  · have : _root_.AlgebraicGeometry.IsProper (toK ≫ S.fromSpecStalk (genericPoint S)) :=
-      inferInstance
-    rw [← M.genericι_toBase] at this
-    exact (MorphismProperty.cancel_left_of_respectsIso @_root_.AlgebraicGeometry.IsProper
-      M.genericι M.toBase).mp this
-
 end Localize
 
 /-! ### DVR localizations and affine base change -/
 
 section DVRAndAffine
-
-private lemma inv_specMap_functionFieldMap_fromSpecStalk_eq {S : Scheme.{u}} [IsIntegral S]
-    (s : S) :
-    inv (Spec.map (S.fromSpecStalk s).functionFieldMap) =
-      (specFractionRingIsoFunctionField (S.presheaf.stalk s) S.functionField).hom := by
-  refine IsIso.inv_eq_of_inv_hom_id ?_
-  have h :
-      (specFractionRingIsoFunctionField (S.presheaf.stalk s) S.functionField).hom ≫
-          (Spec (S.presheaf.stalk s)).fromSpecStalk
-            (genericPoint (Spec (S.presheaf.stalk s))) =
-        Spec.map (CommRingCat.ofHom (algebraMap (S.presheaf.stalk s) S.functionField)) :=
-    specFractionRingIsoFunctionField_hom_fromSpecStalk (S.presheaf.stalk s) S.functionField
-  rw [← cancel_mono (S.fromSpecStalk (genericPoint S)), Category.assoc,
-    Scheme.Hom.SpecMap_functionFieldMap_fromSpecStalk, reassoc_of% h, Category.id_comp]
-  exact S.SpecMap_stalkSpecializes_fromSpecStalk (genericPoint_specializes s)
 
 /-- The localization of a marked model over an integral scheme `S` at a point `s` whose stalk
 `𝒪_{S,s}` is a discrete valuation ring, regarded as a `TauCeti.Model` over `𝒪_{S,s}`. -/
@@ -527,25 +473,10 @@ def localizeToModel {S : Scheme.{u}} [IsIntegral S] {C : Scheme.{u}}
     {toK : C ⟶ Spec (.of S.functionField)} (M : MarkedModel S C toK)
     (s : S) [IsDiscreteValuationRing (S.presheaf.stalk s)] :
     Model (S.presheaf.stalk s) S.functionField C toK :=
-  have h1 :
-      (specFractionRingIsoFunctionField (S.presheaf.stalk s) S.functionField).hom ≫
-          (Spec (S.presheaf.stalk s)).fromSpecStalk
-            (genericPoint (Spec (S.presheaf.stalk s))) =
-        Spec.map (CommRingCat.ofHom (algebraMap (S.presheaf.stalk s) S.functionField)) :=
-    specFractionRingIsoFunctionField_hom_fromSpecStalk (S.presheaf.stalk s) S.functionField
-  have hsq : IsPullback (M.localize s).genericι toK
-      ((M.localize s).toBase : (M.localize s).total ⟶ Spec (.of (S.presheaf.stalk s)))
-      (Spec.map (CommRingCat.ofHom (algebraMap (S.presheaf.stalk s) S.functionField))) := by
-    refine (M.localize s).isPullback.of_iso (Iso.refl _) (Iso.refl _)
-      (specFractionRingIsoFunctionField (S.presheaf.stalk s) S.functionField).symm
-      (Iso.refl _) (by exact (Category.id_comp _).symm)
-      (by
-        rw [Iso.refl_hom, Category.id_comp, Iso.symm_hom, Category.assoc,
-          inv_specMap_functionFieldMap_fromSpecStalk_eq, Iso.hom_inv_id, Category.comp_id])
-      (by exact (Category.id_comp _).symm) ?_
-    rw [Iso.refl_hom, Category.comp_id]
-    exact (Iso.eq_inv_comp _).mpr h1
-  Model.ofIsPullback ((M.localize s).toBase : _ ⟶ Spec (.of (S.presheaf.stalk s))) hsq
+  MarkedModel.toModel (R := S.presheaf.stalk s) (K := S.functionField)
+    (M.baseChangeOfIsPullback (S.fromSpecStalk s)
+      (inv_specMap_functionFieldMap_fromSpecStalk s ▸
+        isPullback_of_isIso_functionFieldMap toK (S.fromSpecStalk s)))
 
 /-- The total space of `localizeToModel` is that of the localized marked model. -/
 @[simp]
@@ -572,18 +503,6 @@ variable {R R' K K' : Type u} [CommRing R] [IsDomain R] [CommRing R'] [IsDomain 
   {C C' : Scheme.{u}} {toK : C ⟶ Spec (.of K)} {toK' : C' ⟶ Spec (.of K')}
 
 include hφK
-
-/-- Given a Cartesian square over chosen fraction fields `K → K'` compatible with a dominant
-morphism `Spec R' ⟶ Spec R`, transport it to a Cartesian square over the function fields of
-`Spec R` and `Spec R'`. -/
-lemma isPullback_specFractionRingIsoFunctionField {c' : C' ⟶ C}
-    (H : IsPullback c' toK' toK (Spec.map (CommRingCat.ofHom φK))) :
-    IsPullback c' (toK' ≫ (specFractionRingIsoFunctionField R' K').hom)
-      (toK ≫ (specFractionRingIsoFunctionField R K).hom)
-      (Spec.map (Spec.map (CommRingCat.ofHom φ)).functionFieldMap) :=
-  H.of_iso (Iso.refl _) (Iso.refl _) (specFractionRingIsoFunctionField R' K')
-    (specFractionRingIsoFunctionField R K) (by simp) (by simp) (by simp)
-    (specFractionRingIsoFunctionField_hom_specMap_functionFieldMap R K φ φK hφK).symm
 
 /-- Base change of a marked model over `Spec R` along a dominant morphism `Spec R' ⟶ Spec R`,
 using chosen fraction fields `K` and `K'` and a Cartesian identification

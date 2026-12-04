@@ -359,16 +359,6 @@ end CategoryTheory.Limits.IsLimit
 
 namespace AlgebraicGeometry.Scheme.Hom
 
-private theorem isProper_morphismRestrict_of_isOpenImmersion {X S D : Scheme.{u}}
-    (f : X ⟶ S) (g : D ⟶ S) [IsOpenImmersion g] [IsProper (pullback.snd f g)] :
-    IsProper (f ∣_ g.opensRange) := by
-  have H : IsPullback (pullback.fst f g) (pullback.snd f g ≫ g.isoOpensRange.hom) f
-      g.opensRange.ι :=
-    (IsPullback.of_hasPullback f g).of_iso (Iso.refl _) (Iso.refl _) g.isoOpensRange (Iso.refl _)
-      (by simp) (by simp) (by simp) (Scheme.Hom.isoOpensRange_hom_ι g).symm
-  rw [← (isPullback_morphismRestrict f g.opensRange).flip.isoIsPullback_hom_snd _ _ H]
-  infer_instance
-
 /-- **Spreading out properness from a local scheme.** If `f : X ⟶ S` is of finite presentation and
 its base change to `Spec 𝒪_{S,s}` is proper, then `f` is proper over some affine open
 neighbourhood of `s`. -/
@@ -407,7 +397,8 @@ theorem exists_isAffineOpen_isProper_morphismRestrict {X S : Scheme.{u}} (f : X 
     exact MorphismProperty.pullback_snd_comp_of_iterated_pullback (P := @IsProper)
       f (g t₀) (D.map a) hjp
   refine ⟨(g j).opensRange, isAffineOpen_opensRange (g j), ?_,
-    isProper_morphismRestrict_of_isOpenImmersion f (g j)⟩
+    (MorphismProperty.arrow_mk_iso_iff (@IsProper) (morphismRestrictOpensRange f (g j))).mpr
+      inferInstance⟩
   have h₁ : (c.π.app j ≫ g j) (IsLocalRing.closedPoint (S.presheaf.stalk s)) = s := by
     rw [hcg j]
     exact Scheme.fromSpecStalk_closedPoint

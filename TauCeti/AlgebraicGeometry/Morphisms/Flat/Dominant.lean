@@ -46,8 +46,7 @@ the target is not reduced, although its only local ring is a principal ideal rin
 * `AlgebraicGeometry.Scheme.Hom.flat_of_isDominant_of_smooth`: a dominant morphism from an integral
   scheme to a scheme smooth over a field, of dimension at most one, is flat.
 * `AlgebraicGeometry.Scheme.Hom.flat_of_isDominant_of_isNormalScheme`: a dominant morphism from
-  an integral scheme to a locally Noetherian normal integral scheme of dimension at most one is
-  flat.
+  an integral scheme to a locally Noetherian normal scheme of dimension at most one is flat.
 
 ## References
 
@@ -124,11 +123,14 @@ theorem flat_of_isDominant_of_smooth {K : Type u} [Field K] (f : X ⟶ Y)
   exact f.flat_of_isDominant_of_valuationRing
 
 /-- **A dominant morphism to a Dedekind scheme is flat.** If `X` is integral and `Y` is locally
-Noetherian, integral, normal, and of Krull dimension at most one, then every dominant morphism
-`X ⟶ Y` is flat, because every local ring of `Y` is a field or a discrete valuation ring. -/
-theorem flat_of_isDominant_of_isNormalScheme [IsIntegral X] [IsIntegral Y] [IsLocallyNoetherian Y]
+Noetherian, normal, and of Krull dimension at most one, then every dominant morphism `X ⟶ Y` is
+flat: dominance and normality make `Y` integral, so every local ring of `Y` is a field or a
+discrete valuation ring. -/
+theorem flat_of_isDominant_of_isNormalScheme [IsIntegral X] [IsLocallyNoetherian Y]
     [TauCeti.AlgebraicGeometry.IsNormalScheme Y] (hY : topologicalKrullDim Y ≤ 1)
     (f : X ⟶ Y) [IsDominant f] : Flat f := by
+  have : IrreducibleSpace Y := f.irreducibleSpace_of_isDominant
+  have : IsIntegral Y := isIntegral_of_irreducibleSpace_of_isReduced Y
   have (y : TauCeti.AlgebraicGeometry.CodimensionOnePoint Y) :
       IsDiscreteValuationRing (Y.presheaf.stalk (y : Y)) :=
     TauCeti.AlgebraicGeometry.IsNormalScheme.isDiscreteValuationRing_stalk y.val y.property
