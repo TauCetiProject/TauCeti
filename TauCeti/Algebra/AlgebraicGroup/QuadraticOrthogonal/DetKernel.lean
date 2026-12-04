@@ -73,7 +73,8 @@ noncomputable abbrev detKernelGroupScheme :=
 noncomputable def detKernelInclusion : detKernelGroupScheme R n q ⟶ GeneralLinear.groupScheme R n :=
   GeneralLinear.hopfIdealInclusion R n (detKernelHopfIdeal R n q)
 
-/-- The inclusion is the generic Hopf-ideal closed immersion at the defining Hopf ideal. -/
+/-- The inclusion is the generic Hopf-ideal closed immersion at `detKernelHopfIdeal`, the Hopf
+ideal of `ker(det) ⊆ O(q)`. -/
 theorem detKernelInclusion_def :
     detKernelInclusion R n q = GeneralLinear.hopfIdealInclusion R n (detKernelHopfIdeal R n q) := by
   rw [detKernelInclusion]
@@ -96,6 +97,7 @@ noncomputable def detKernelPointsSubgroup : Subgroup (GL (Fin n) A) :=
 
 variable {R n q A} in
 /-- Membership in the points of `ker(det) ⊆ O(q)`: `g` preserves `q_A` and has determinant one. -/
+@[simp]
 theorem mem_detKernelPointsSubgroup_iff (g : GL (Fin n) A) :
     g ∈ detKernelPointsSubgroup R n q A ↔
       g ∈ pointsSubgroup R n q A ∧ (g : Matrix (Fin n) (Fin n) A).det = 1 := by

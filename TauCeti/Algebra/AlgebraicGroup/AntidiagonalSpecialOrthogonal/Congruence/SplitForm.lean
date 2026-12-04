@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Conjugation.Basic
 public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.DetKernel
+public import TauCeti.LinearAlgebra.QuadraticForm.Split
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
 
 /-!
@@ -18,7 +19,7 @@ For `l : ℕ` let `q_l` be the standard split quadratic form on `Rˡ`,
 `q_l(x) = Σ_{2i < l} x_i x_{l-1-i}`,
 
 that is `x₀ x_{l-1} + ⋯ + x_{n-1} x_n` for `l = 2n` and the same sum plus `x_n²` for `l = 2n + 1`
-(`TauCeti.AntidiagonalSpecialOrthogonal.splitForm`). It is defined over every commutative ring,
+(`TauCeti.QuadraticForm.splitForm`). It is defined over every commutative ring,
 with no assumption on `2`.
 
 Let `δ` be the diagonal matrix with entries `2` at the indices `i` with `2i + 1 < l` and `1`
@@ -28,7 +29,8 @@ Over every commutative ring,
 `q_l(δ y) = yᵀ J_l y`
 
 (`TauCeti.AntidiagonalSpecialOrthogonal.splitForm_splitScale_mulVec`), where `J_l` is the
-antidiagonal matrix (`TauCeti.AntidiagonalSpecialOrthogonal.formMatrix`): each pair
+antidiagonal matrix (`TauCeti.AntidiagonalSpecialOrthogonal.formMatrix`), which reverses the
+coordinates (`TauCeti.AntidiagonalSpecialOrthogonal.formMatrix_mulVec`): each pair
 `y_i y_{l-1-i}` occurs twice in `yᵀ J_l y` and once in `q_l` with the factor `2` from `δ`, and the
 middle square `y_n²` occurs once in both. So when `2` is invertible, conjugation by `δ` carries
 `SO_l^J = {g ∈ SL_l : g J_l gᵀ = J_l}` onto the determinant-one matrices preserving `q_l`
@@ -44,10 +46,9 @@ orthogonal group scheme `SO(q_l)` of the split form.
 
 ## Main declarations
 
-* `TauCeti.AntidiagonalSpecialOrthogonal.splitForm`: the split form `q_l`.
 * `TauCeti.AntidiagonalSpecialOrthogonal.splitScale` and
   `TauCeti.AntidiagonalSpecialOrthogonal.splitDelta`: the diagonal entries of `δ`, and `δ` as an
-  invertible matrix when `2` is invertible.
+  invertible matrix when `2` is invertible (`coe_splitDelta`, `coe_splitDelta_inv`).
 * `TauCeti.AntidiagonalSpecialOrthogonal.splitForm_splitScale_mulVec`: `q_l(δ y) = yᵀ J_l y`.
 * `TauCeti.AntidiagonalSpecialOrthogonal.forall_splitForm_mulVec_iff`: `x` preserves `q_l`
   exactly when `δ⁻¹ x δ` preserves `J_l`; with determinant one
@@ -64,43 +65,17 @@ public section
 
 open CategoryTheory Matrix WithConv
 open QuadraticForm (baseChangeForm)
+open TauCeti.QuadraticForm (splitForm splitForm_apply baseChangeForm_splitForm)
 
 namespace TauCeti.AntidiagonalSpecialOrthogonal
 
 universe u v
 
-/-! ### The split form -/
+/-! ### The matrix `δ` -/
 
-section SplitForm
+section SplitDelta
 
 variable (R : Type*) [CommRing R] (l : ℕ)
-
-/-- The **standard split quadratic form** `q_l(x) = Σ_{2i < l} x_i x_{l-1-i}` on `Rˡ`: the
-hyperbolic pairs `x_i x_{l-1-i}` for `2i + 1 < l`, and for odd `l` the middle square. -/
-noncomputable def splitForm : QuadraticForm R (Fin l → R) :=
-  ∑ i ∈ Finset.univ.filter (fun i : Fin l ↦ 2 * (i : ℕ) < l), QuadraticMap.proj i i.rev
-
-variable {R l} in
-/-- Evaluation of the split form. -/
-theorem splitForm_apply (x : Fin l → R) :
-    splitForm R l x = ∑ i : Fin l, if 2 * (i : ℕ) < l then x i * x i.rev else 0 := by
-  simp only [splitForm, Finset.sum_filter, FunLike.coe_sum, Finset.sum_apply]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  split_ifs <;> simp
-
-/-- The form with the coefficients of `q_l` over an `R`-algebra `A` is `q_l` over `A`. -/
-@[simp]
-theorem baseChangeForm_splitForm (A : Type*) [CommRing A] [Algebra R A] :
-    baseChangeForm (splitForm R l) A = splitForm A l := by
-  rw [splitForm, splitForm]
-  induction Finset.univ.filter (fun i : Fin l ↦ 2 * (i : ℕ) < l) using Finset.cons_induction with
-  | empty =>
-    have h := QuadraticForm.baseChangeForm_add (0 : QuadraticForm R (Fin l → R)) 0 A
-    rw [add_zero] at h
-    simpa using h
-  | cons i s hi ih =>
-    rw [Finset.sum_cons, Finset.sum_cons, QuadraticForm.baseChangeForm_add, ih,
-      QuadraticForm.baseChangeForm_proj]
 
 /-- The diagonal entries of `δ`: `2` at the indices `i` with `2i + 1 < l`, `1` elsewhere. -/
 def splitScale : Fin l → R :=
@@ -108,10 +83,10 @@ def splitScale : Fin l → R :=
 
 variable {R l}
 
-/-- `J_l` acts on vectors by reversing the coordinates. -/
-theorem formMatrix_mulVec (y : Fin l → R) : formMatrix R l *ᵥ y = fun i ↦ y i.rev := by
-  ext i
-  simp [mulVec, dotProduct, formMatrix_apply]
+/-- The entries of `splitScale`. -/
+theorem splitScale_apply (i : Fin l) :
+    splitScale R l i = if 2 * (i : ℕ) + 1 < l then 2 else 1 :=
+  (rfl)
 
 /-- **`q_l(δ y) = yᵀ J_l y`** over every commutative ring: each pair `y_i y_{l-1-i}` occurs twice
 on the right and once, with the factor `2` of `δ`, on the left; the middle square occurs once on
@@ -134,7 +109,7 @@ theorem splitForm_splitScale_mulVec (y : Fin l → R) :
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   have hi := i.isLt
   have hr : (i.rev : ℕ) = l - (i + 1) := Fin.val_rev i
-  simp only [mulVec_diagonal, splitScale]
+  simp only [mulVec_diagonal, splitScale_apply]
   by_cases h1 : 2 * (i : ℕ) + 1 < l
   · simp only [h1, show 2 * (i : ℕ) < l by omega, show ¬2 * (i.rev : ℕ) + 1 < l by omega,
       show ¬2 * (i.rev : ℕ) < l by omega, ↓reduceIte]
@@ -146,30 +121,25 @@ theorem splitForm_splitScale_mulVec (y : Fin l → R) :
     · simp only [h2, show 2 * (i.rev : ℕ) < l by omega, ↓reduceIte]
       ring
 
-/-- A symmetric matrix that is alternating is zero when `2` is invertible. -/
-private theorem eq_zero_of_isAltMod_bot [Invertible (2 : R)] {S : Matrix (Fin l) (Fin l) R}
-    (hS : Sᵀ = S) (h : IsAltMod ⊥ S) : S = 0 := by
-  ext i j
-  have hij := (isAltMod_iff.mp h).2 i j
-  rw [Ideal.mem_bot, ← transpose_apply S i j, hS, ← two_mul] at hij
-  have h2 := congrArg (⅟2 * ·) hij
-  simp only [← mul_assoc, invOf_mul_self, one_mul, mul_zero] at h2
-  exact h2
-
 /-- The inverse diagonal entries of `δ`: `⅟2` at the indices `i` with `2i + 1 < l`, `1`
 elsewhere. -/
 noncomputable def splitScaleInv [Invertible (2 : R)] : Fin l → R :=
   fun i ↦ if 2 * (i : ℕ) + 1 < l then ⅟2 else 1
 
+/-- The entries of `splitScaleInv`. -/
+theorem splitScaleInv_apply [Invertible (2 : R)] (i : Fin l) :
+    splitScaleInv i = if 2 * (i : ℕ) + 1 < l then ⅟2 else (1 : R) :=
+  (rfl)
+
 /-- The entries of `splitScaleInv` are inverse to those of `splitScale`. -/
 theorem splitScale_mul_splitScaleInv [Invertible (2 : R)] (i : Fin l) :
     splitScale R l i * splitScaleInv i = 1 := by
-  simp only [splitScale, splitScaleInv]
+  rw [splitScale_apply, splitScaleInv_apply]
   split_ifs <;> simp
 
 variable (R l) in
 /-- The matrix `δ` as an element of `GL_l(R)`, when `2` is invertible. -/
-@[expose] noncomputable def splitDelta [Invertible (2 : R)] : GL (Fin l) R where
+noncomputable def splitDelta [Invertible (2 : R)] : GL (Fin l) R where
   val := diagonal (splitScale R l)
   inv := diagonal splitScaleInv
   val_inv := by
@@ -185,7 +155,12 @@ variable (R l) in
 @[simp]
 theorem coe_splitDelta [Invertible (2 : R)] :
     (splitDelta R l : Matrix (Fin l) (Fin l) R) = diagonal (splitScale R l) :=
-  rfl
+  (rfl)
+
+/-- The matrix of `δ⁻¹` is the diagonal matrix of `splitScaleInv`. -/
+theorem coe_splitDelta_inv [Invertible (2 : R)] :
+    (((splitDelta R l)⁻¹ : GL (Fin l) R) : Matrix (Fin l) (Fin l) R) = diagonal splitScaleInv :=
+  (rfl)
 
 /-- **`x` preserves `q_l` exactly when `δ⁻¹ x δ` preserves `J_l`**, when `2` is invertible. -/
 theorem forall_splitForm_mulVec_iff [Invertible (2 : R)] (x : GL (Fin l) R) :
@@ -207,7 +182,7 @@ theorem forall_splitForm_mulVec_iff [Invertible (2 : R)] (x : GL (Fin l) R) :
       formMatrix R l)ᵀ = (h : Matrix (Fin l) (Fin l) R)ᵀ * formMatrix R l *
         (h : Matrix (Fin l) (Fin l) R) - formMatrix R l := by
     simp [transpose_sub, transpose_mul, transpose_formMatrix, Matrix.mul_assoc]
-  refine ⟨fun hq ↦ eq_zero_of_isAltMod_bot hS ((isAltMod_bot_iff _).2 fun y ↦ ?_),
+  refine ⟨fun hq ↦ ((isAltMod_bot_iff _).2 fun y ↦ ?_).eq_zero_of_transpose_eq hS,
     fun h0 z ↦ ?_⟩
   · have := hq ((D : Matrix (Fin l) (Fin l) R) *ᵥ y)
     rw [mulVec_mulVec, hx, ← mulVec_mulVec, coe_splitDelta, splitForm_splitScale_mulVec,
@@ -221,13 +196,12 @@ theorem forall_splitForm_mulVec_iff [Invertible (2 : R)] (x : GL (Fin l) R) :
       splitForm_splitScale_mulVec, ← dotProduct_transpose_mul_mul_mulVec, hJ]
 
 /-- Mapping `δ` along a ring homomorphism gives `δ`. -/
+@[simp]
 theorem map_splitDelta {A : Type*} [CommRing A] [Invertible (2 : R)] [Invertible (2 : A)]
     (f : R →+* A) : GeneralLinearGroup.map f (splitDelta R l) = splitDelta A l := by
   ext i j
-  rw [GeneralLinearGroup.map_apply]
-  change f (diagonal (splitScale R l) i j) = diagonal (splitScale A l) i j
-  simp only [diagonal_apply, splitScale]
-  split_ifs <;> first | exact map_ofNat f 2 | exact map_one f | exact map_zero f
+  rw [GeneralLinearGroup.map_apply, coe_splitDelta, coe_splitDelta]
+  simp [diagonal_apply, splitScale_apply, apply_ite f, map_ofNat]
 
 /-- **`x` preserves `q_l` with determinant one exactly when `δ⁻¹ x δ ∈ SO_l^J`**, when `2` is
 invertible. -/
@@ -239,7 +213,7 @@ theorem mem_detKernelPointsSubgroup_splitForm_iff {A : Type*} [CommRing A] [Alge
     QuadraticOrthogonal.mem_pointsSubgroup_iff, baseChangeForm_splitForm,
     forall_splitForm_mulVec_iff, Units.val_mul, Units.val_mul, det_units_conj', and_comm]
 
-end SplitForm
+end SplitDelta
 
 /-! ### The isomorphism `SO_l^J ≅ ker(det) ⊆ O(q_l)` -/
 
@@ -289,14 +263,14 @@ theorem coordinateHopfAlgebraIsoSplitForm_def :
 /-- **`SO_l^J ≅ ker(det) ⊆ O(q_l)`** as group schemes over every commutative ring in which `2` is
 invertible; for odd `l` the target is the special orthogonal group scheme of the split form. -/
 noncomputable def groupSchemeIsoSplitForm :
-    QuadraticOrthogonal.detKernelGroupScheme R l (splitForm R l) ≅ groupScheme R l :=
+    groupScheme R l ≅ QuadraticOrthogonal.detKernelGroupScheme R l (splitForm R l) :=
   (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).mapIso
-    (coordinateHopfAlgebraIsoSplitForm R l).op
+    (coordinateHopfAlgebraIsoSplitForm R l).op.symm
 
-/-- The isomorphism of group schemes is the spectrum of the coordinate isomorphism. -/
+/-- The isomorphism of group schemes is the spectrum of the inverse coordinate isomorphism. -/
 theorem groupSchemeIsoSplitForm_def :
     groupSchemeIsoSplitForm R l = (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).mapIso
-      (coordinateHopfAlgebraIsoSplitForm R l).op :=
+      (coordinateHopfAlgebraIsoSplitForm R l).op.symm :=
   (rfl)
 
 end HopfIdeal

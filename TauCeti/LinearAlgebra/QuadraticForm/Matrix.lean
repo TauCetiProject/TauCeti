@@ -48,7 +48,8 @@ holds in characteristic two, where `q` is not determined by its polar form.
   coordinates in `R`.
 * `QuadraticForm.baseChangeForm_map_mulVec`: a matrix carrying `q` to `q'` over `R` carries `q_A`
   to `q'_A` over every `R`-algebra `A`.
-* `QuadraticForm.baseChangeForm_add` and `QuadraticForm.baseChangeForm_proj`: `q ↦ q_A` is
+* `QuadraticForm.baseChangeForm_zero`, `QuadraticForm.baseChangeForm_add`,
+  `QuadraticForm.baseChangeForm_sum` and `QuadraticForm.baseChangeForm_proj`: `q ↦ q_A` is
   additive and sends the coordinate product `xᵢ xⱼ` to `xᵢ xⱼ`.
 * `QuadraticForm.coefficientMatrix_baseChangeForm`: the coefficient matrix of `q_A` is that of `q`
   read in `A`.
@@ -198,6 +199,26 @@ theorem baseChangeForm_add (q q' : QuadraticForm R (ι → R)) (A : Type*) [Comm
     [Algebra R A] : baseChangeForm (q + q') A = baseChangeForm q A + baseChangeForm q' A := by
   ext x
   simp [Matrix.map_add, Matrix.add_mulVec]
+
+/-- The form with the coefficients of `0` is `0`. -/
+@[simp]
+theorem baseChangeForm_zero (A : Type*) [CommRing A] [Algebra R A] :
+    baseChangeForm (0 : QuadraticForm R (ι → R)) A = 0 := by
+  have h : coefficientMatrix (0 : QuadraticForm R (ι → R)) (Pi.basisFun R ι) = 0 := by
+    ext i j
+    simp [coefficientMatrix_apply, QuadraticMap.polar]
+  ext x
+  simp [h]
+
+/-- The form with the coefficients of a finite sum `Σ qᵢ` is the sum of the forms with the
+coefficients of the `qᵢ`. -/
+@[simp]
+theorem baseChangeForm_sum {κ : Type*} (s : Finset κ) (q : κ → QuadraticForm R (ι → R))
+    (A : Type*) [CommRing A] [Algebra R A] :
+    baseChangeForm (∑ k ∈ s, q k) A = ∑ k ∈ s, baseChangeForm (q k) A := by
+  induction s using Finset.cons_induction with
+  | empty => rw [Finset.sum_empty, Finset.sum_empty, baseChangeForm_zero]
+  | cons k s hk ih => rw [Finset.sum_cons, Finset.sum_cons, baseChangeForm_add, ih]
 
 /-- The form with the coefficients of the coordinate product `xᵢ xⱼ` is again `xᵢ xⱼ`. -/
 @[simp]
