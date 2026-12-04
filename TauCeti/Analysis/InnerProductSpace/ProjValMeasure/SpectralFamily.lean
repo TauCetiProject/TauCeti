@@ -83,16 +83,29 @@ namespace SpectralFamily
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
   (E : SpectralFamily H)
 
-instance instCoeFun : CoeFun (SpectralFamily H) fun _ ↦ ℝ → H →L[ℂ] H :=
-  ⟨SpectralFamily.toFun⟩
+instance instFunLike : FunLike (SpectralFamily H) ℝ (H →L[ℂ] H) where
+  coe := toFun
+  coe_injective E F h := by cases E; cases F; congr
+
+/-- The projections of a spectral family built from `f` are `f`. -/
+@[simp]
+theorem coe_mk (f : ℝ → H →L[ℂ] H) (h₁ h₂ h₃ h₄ h₅) :
+    ⇑(mk f h₁ h₂ h₃ h₄ h₅ : SpectralFamily H) = f :=
+  (rfl)
+
+/-- The `toFun` field of a spectral family is its coercion to a function. -/
+@[simp]
+theorem toFun_eq_coe : E.toFun = ⇑E :=
+  (rfl)
+
+/-- A spectral family is determined by its projections. -/
+theorem coe_injective : Function.Injective ((⇑) : SpectralFamily H → ℝ → H →L[ℂ] H) :=
+  DFunLike.coe_injective
 
 /-- Two spectral families with the same projections are equal. -/
 @[ext]
-theorem ext {E F : SpectralFamily H} (h : ∀ t, E t = F t) : E = F := by
-  cases E
-  cases F
-  congr
-  exact funext h
+theorem ext {E F : SpectralFamily H} (h : ∀ t, E t = F t) : E = F :=
+  DFunLike.ext _ _ h
 
 /-- Each `E(t)` is an orthogonal projection. -/
 theorem isStarProjection (t : ℝ) : IsStarProjection (E t) :=
@@ -238,7 +251,7 @@ theorem ext_of_spectralFamily {P Q : ProjValMeasure ℝ H}
 /-- Taking the spectral family is injective on projection-valued measures on `ℝ`. -/
 theorem spectralFamily_injective :
     Function.Injective (spectralFamily : ProjValMeasure ℝ H → SpectralFamily H) :=
-  fun _ _ h ↦ ext_of_spectralFamily fun t ↦ congrArg (· t) h
+  fun _ _ h ↦ ext_of_spectralFamily (DFunLike.congr_fun h)
 
 end ProjValMeasure
 
