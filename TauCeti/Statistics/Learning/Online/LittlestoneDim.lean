@@ -53,7 +53,8 @@ the class shatters the deeper trees.
 * `Set.littlestoneDim_eq_zero_iff`: the dimension is `0` exactly when no two members of `H`
   differ.
 * `Set.min_littlestoneDim_add_one_le`: if both parts of the split of `H` at `x` are nonempty,
-  the smaller of their dimensions is less than the dimension of `H`.
+  the smaller of their dimensions plus one is at most the dimension of `H`; in particular, when
+  that minimum is finite, it is strictly less than the dimension of `H`.
 * `Set.littlestoneDim_le_log_ncard`: a finite class has dimension at most `⌊log₂ |H|⌋`.
 * `Set.littlestoneDim_pair_not`: on a nonempty type, a classifier and its negation form a class
   of dimension `1`.
@@ -196,12 +197,17 @@ theorem exists_isShatteredTree_of_le_littlestoneDim [Nonempty X] (hH : H.Nonempt
 
 /-- The Littlestone dimension is `0` exactly when no two members of the class differ. -/
 theorem littlestoneDim_eq_zero_iff : H.littlestoneDim = 0 ↔ H.Subsingleton := by
-  rw [← not_iff_not, ← ne_eq, ← pos_iff_ne_zero, ← Nat.cast_zero,
-    natCast_lt_littlestoneDim_iff, exists_isShatteredTree_succ_iff, not_subsingleton_iff]
+  -- The case `n = 0` of `natCast_lt_littlestoneDim_iff`, read through the split.
+  have key := natCast_lt_littlestoneDim_iff (H := H) (n := 0)
+  simp only [Nat.cast_zero, zero_add, exists_isShatteredTree_succ_iff, pos_iff_ne_zero] at key
+  refine not_iff_not.1 (key.trans ?_)
+  rw [not_subsingleton_iff]
   constructor
   · rintro ⟨x, hx⟩
-    obtain ⟨h, hh, hfalse⟩ := isShatteredTree_zero.1 (hx false).choose_spec
-    obtain ⟨h', hh', htrue⟩ := isShatteredTree_zero.1 (hx true).choose_spec
+    obtain ⟨_, ht₀⟩ := hx false
+    obtain ⟨_, ht₁⟩ := hx true
+    obtain ⟨h, hh, hfalse⟩ := isShatteredTree_zero.1 ht₀
+    obtain ⟨h', hh', htrue⟩ := isShatteredTree_zero.1 ht₁
     exact ⟨h, hh, h', hh', fun e ↦ by simp [e, htrue] at hfalse⟩
   · rintro ⟨h, hh, h', hh', hne⟩
     obtain ⟨x, hx⟩ := Function.ne_iff.1 hne
@@ -211,8 +217,9 @@ theorem littlestoneDim_eq_zero_iff : H.littlestoneDim = 0 ↔ H.Subsingleton := 
     · exact ⟨h', hh', by cases b <;> simp_all⟩
 
 /-- If at the instance `x` both parts of the class, the members false at `x` and those true at
-`x`, are nonempty, then the smaller of their Littlestone dimensions is less than that of the
-class. -/
+`x`, are nonempty, then the smaller of their Littlestone dimensions, plus one, is at most that of
+the class. In particular, when that minimum is finite, it is strictly less than the Littlestone
+dimension of the class. -/
 theorem min_littlestoneDim_add_one_le (x : X) (hH : ∀ b : Bool, {h ∈ H | h x = b}.Nonempty) :
     min {h ∈ H | h x = false}.littlestoneDim {h ∈ H | h x = true}.littlestoneDim + 1 ≤
       H.littlestoneDim := by
@@ -220,8 +227,8 @@ theorem min_littlestoneDim_add_one_le (x : X) (hH : ∀ b : Bool, {h ∈ H | h x
   induction hm : min {h ∈ H | h x = false}.littlestoneDim
       {h ∈ H | h x = true}.littlestoneDim using ENat.recTopCoe with
   | top =>
-    rw [top_add, top_le_iff, eq_top_iff]
-    exact (min_eq_top.1 hm).1 ▸ littlestoneDim_mono (sep_subset _ _)
+    rw [top_add]
+    exact (min_eq_top.1 hm).1.symm.trans_le (littlestoneDim_mono (sep_subset _ _))
   | coe m =>
     have hle : ∀ b, (m : ℕ∞) ≤ {h ∈ H | h x = b}.littlestoneDim := by
       simp only [Bool.forall_bool, ← le_min_iff, hm, le_rfl]
