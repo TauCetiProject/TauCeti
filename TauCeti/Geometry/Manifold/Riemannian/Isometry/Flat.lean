@@ -224,11 +224,8 @@ theorem exists_riemannianIsometry_ball_of_eventually_curvatureTensor_eq_zero_of_
         (fun i _ ↦ (hsub i).smul mdifferentiableAt_const)) v
     rw [sum_apply] at h
     refine h.trans (Finset.sum_congr rfl fun i _ ↦ ?_)
-    have hmv_sub : mvfderiv I (fun z ↦ f i z - f i x₀) y v = mvfderiv I (f i) y v := by
-      simp [-mvfderiv_apply_eq_mfderiv_apply, mvfderiv_fun_sub (hfi i) mdifferentiableAt_const,
-        mvfderiv_const]
     simp [-mvfderiv_apply_eq_mfderiv_apply, mvfderiv_fun_smul (hsub i) mdifferentiableAt_const,
-      mvfderiv_const, hmv_sub, hf_deriv i y (interior_subset (mem_iInter.1 hy.2 i)) v]
+      mvfderiv_const, hf_deriv i y (interior_subset (mem_iInter.1 hy.2 i)) v]
   have hΦ_mv_x₀ (v : TangentSpace I x₀) : mvfderiv I Φ x₀ v = L v := by
     rw [hΦ_mv hx₀W₂ v]
     simp_rw [hs_x₀, ← L.map_smul, ← map_sum, ← b₀.repr_apply_apply]

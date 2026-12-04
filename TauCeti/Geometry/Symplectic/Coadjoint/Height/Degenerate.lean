@@ -114,7 +114,7 @@ theorem criticalPoints_eq_iUnion_orbit_normalizerQuotientToCoadjointOrbit [Compa
     have hmem : ((c * g : G) : G ⧸ _) ∈ Set.range (normalizerQuotientToCoadjointOrbit B hB μ) := by
       rw [range_normalizerQuotientToCoadjointOrbit hT hB hsep μ]
       refine ⟨_, hcT, ?_⟩
-      rw [orbitMap_coadjointRepresentation_bilinForm_mk hB, Ad_mul, LieEquiv.trans_apply]
+      rw [orbitMap_coadjointRepresentation_bilinForm_mk hB, map_mul, mul_apply_eq_comp]
     obtain ⟨w, hw⟩ := hmem
     refine ⟨w, MulAction.mem_orbit_iff.mpr ⟨⟨c, hc⟩⁻¹, ?_⟩⟩
     rw [hw, Subgroup.smul_def, MulAction.Quotient.smul_mk, smul_eq_mul, InvMemClass.coe_inv,
@@ -128,8 +128,8 @@ theorem criticalPoints_eq_iUnion_orbit_normalizerQuotientToCoadjointOrbit [Compa
       smul_eq_mul] at hkw
     have hkX := mem_stabilizer_continuousAdjointRepresentation_iff.mp k.property
     rw [← (mk_mem_criticalPoints_orbitMap_coadjointRepresentation_iff hB hsep μ X g), ← hkw,
-      mk_mem_criticalPoints_orbitMap_coadjointRepresentation_iff hB hsep, Ad_mul,
-      LieEquiv.trans_apply]
+      mk_mem_criticalPoints_orbitMap_coadjointRepresentation_iff hB hsep, map_mul,
+      mul_apply_eq_comp]
     calc ⁅X, Ad (I := I) (k : G) (Ad (I := I) (n : G) μ)⁆
         = Ad (I := I) (k : G) ⁅X, Ad (I := I) (n : G) μ⁆ := by rw [LieEquiv.map_lie, hkX]
       _ = 0 := by
@@ -189,7 +189,7 @@ theorem orbit_normalizerQuotientToCoadjointOrbit_eq_iff [CompactSpace G] (hT : I
       Subgroup.smul_def, MulAction.Quotient.smul_mk, smul_eq_mul] at hkw
     have hAd := congrArg ((coadjointRepresentation ℝ I G).orbitMap _) hkw
     rw [orbitMap_coadjointRepresentation_bilinForm_mk hB,
-      orbitMap_coadjointRepresentation_bilinForm_mk hB, Ad_mul, LieEquiv.trans_apply] at hAd
+      orbitMap_coadjointRepresentation_bilinForm_mk hB, map_mul, mul_apply_eq_comp] at hAd
     obtain ⟨m, hmX, hmN, hm⟩ := hT.exists_mem_stabilizer_mem_normalizer_Ad_eq X.property
       (Ad_mem_lieSubalgebraOfSubgroup n.property μ.property)
       (Ad_mem_lieSubalgebraOfSubgroup n'.property μ.property) hk
@@ -204,8 +204,8 @@ theorem orbit_normalizerQuotientToCoadjointOrbit_eq_iff [CompactSpace G] (hT : I
         T.weylAdjointRepresentation (I := I) (n' : T.normalizerQuotient) μ := by
       refine Subtype.ext ?_
       rw [← QuotientGroup.mk_mul, T.coe_weylAdjointRepresentation_mk_apply,
-        T.coe_weylAdjointRepresentation_mk_apply, Subgroup.coe_mul, Ad_mul,
-        LieEquiv.trans_apply, hm]
+        T.coe_weylAdjointRepresentation_mk_apply, Subgroup.coe_mul, map_mul,
+        mul_apply_eq_comp, hm]
     refine ⟨v, hv, (v * n)⁻¹ * n', Representation.mem_stabilizer.mpr ?_, by group⟩
     rw [map_mul, mul_apply_eq_comp, ← hvw, ← mul_apply_eq_comp, ← map_mul, inv_mul_cancel,
       map_one, one_apply_eq_self]

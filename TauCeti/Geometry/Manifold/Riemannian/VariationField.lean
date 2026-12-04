@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCiv
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Acceleration
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Metric
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Surface
+import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
 
 /-!
 # The transverse derivatives of the metric pairings along a variation
@@ -20,9 +21,9 @@ curve parameter `t`.  Its *variation field* `V = TauCeti.Manifold.variationField
 tangent vector at `γ t`.  Hypotheses on a variation are stated on the uncurried map
 `fun z : ℝ × ℝ ↦ F z.1 z.2`.
 
-In a Riemannian manifold with its Levi-Civita connection, this file records the two pointwise
-derivative formulas that variational arguments consume, valid at every parameter where the family
-is `C²`: the transverse derivative of the squared speed of the curves `F s`, and the product rule
+In a Riemannian manifold with its Levi-Civita connection, this file records pointwise derivative
+formulas valid at every parameter where the family is `C²`. These give the transverse derivative
+of the squared speed of the curves `F s` in the ambient or a bundled metric, and the product rule
 for `⟪V, γ'⟫` along `γ`.  They are the pointwise content of the Gauss lemma
 (`TauCeti.Geometry.Manifold.Riemannian.Geodesic.Gauss.Basic`) and of the first variation of energy
 (`TauCeti.Geometry.Manifold.Riemannian.FirstVariation.Basic`).
@@ -30,7 +31,10 @@ for `⟪V, γ'⟫` along `γ`.  They are the pointwise content of the Gauss lemm
 ## Main results
 
 * `TauCeti.Manifold.hasDerivAt_norm_sq_curveVelocity`: the transverse derivative of the squared
-  speed is `2 ⟪D_t V, γ'⟫`.
+  speed at any slice is twice the pairing of the transverse field's covariant derivative
+  with the curve velocity.
+* `Bundle.ContMDiffRiemannianMetric.hasDerivAt_inner_curveVelocity_self`: the same squared-speed
+  derivative expressed using the bundled metric's pairing.
 * `TauCeti.Manifold.hasDerivAt_inner_variationField_curveVelocity`: the product rule
   `d/dt ⟪V, γ'⟫ = ⟪D_t V, γ'⟫ + ⟪V, D_t γ'⟫`.
 
@@ -61,33 +65,51 @@ variable [FiniteDimensional ℝ E] [IsManifold I 2 M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
 
-/-- **The transverse derivative of the squared speed.** At a parameter `t` where the family is
-`C²`, the function `s ↦ ‖∂_t F (s, t)‖²` has derivative `2 ⟪D_t V(t), γ'(t)⟫` at `s = 0`, where
-`V` is the variation field and `γ = F 0`.  Integrated over `[a, b]`, this is the derivative of
-the energy of the curves `F s` in the first variation formula. -/
-theorem hasDerivAt_norm_sq_curveVelocity {t : ℝ}
-    (hf : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 2 (fun z : ℝ × ℝ ↦ F z.1 z.2) (0, t)) :
-    HasDerivAt (fun s ↦ ‖curveVelocity I (F s) t‖ ^ 2)
-      (2 * inner ℝ (alongCurve (leviCivitaConnection I M) (F 0) (variationField I F) t)
-        (curveVelocity I (F 0) t)) 0 := by
+/-- At a slice `s` where the family is `C²` at `(s, t)`, the transverse derivative of
+squared speed is twice the pairing of the covariant derivative of the transverse velocity with
+the curve velocity, `2 ⟪D_t ∂_s F(s,t), ∂_t F(s,t)⟫`.
+Integrating in `t` gives the first variation of energy. -/
+theorem hasDerivAt_norm_sq_curveVelocity {s t : ℝ}
+    (hf : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 2 (fun z : ℝ × ℝ ↦ F z.1 z.2) (s, t)) :
+    HasDerivAt (fun q ↦ ‖curveVelocity I (F q) t‖ ^ 2)
+      (2 * inner ℝ (alongCurve (leviCivitaConnection I M) (F s)
+        (fun x ↦ curveVelocity I (fun q ↦ F q x) s) t) (curveVelocity I (F s) t)) s := by
   have : IsManifold I (minSmoothness ℝ 2) M := by
     rw [minSmoothness_of_isRCLikeNormedField]
     infer_instance
-  have hbase : F 0 t ∈ (trivializationAt E (TangentSpace I) (F 0 t)).baseSet :=
-    FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (F 0 t)
+  have hbase : F s t ∈ (trivializationAt E (TangentSpace I) (F s t)).baseSet :=
+    FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (F s t)
   have hPcoord := hf.differentiableAt_sectionCoord_curveVelocity_snd (f := F) hbase
-  have hcurve : MDifferentiableAt 𝓘(ℝ, ℝ) I (fun q ↦ F q t) 0 :=
-    (hf.comp 0 (contMDiff_iff_contDiff.mpr (contDiff_prodMk_left (n := 2) t)).contMDiffAt)
+  have hcurve : MDifferentiableAt 𝓘(ℝ, ℝ) I (fun q ↦ F q t) s :=
+    (hf.comp s (contMDiff_iff_contDiff.mpr (contDiff_prodMk_left (n := 2) t)).contMDiffAt)
       |>.mdifferentiableAt two_ne_zero
   have hprod := (isMetricCompatible_leviCivitaConnection (I := I) (M := M))
     |>.hasDerivAt_inner_alongCurve hcurve hPcoord hPcoord
   have hswap := alongCurve_curveVelocity_comm (leviCivitaConnection I M)
     ((isTorsionFree_iff_torsion_eq_zero _).2 (torsion_leviCivitaConnection_eq_zero I))
-    (f := F) (u := 0) (v := t) (hf.of_le (by simp))
-  rw [← hswap, real_inner_comm (curveVelocity I (F 0) t), ← two_mul, real_inner_comm] at hprod
-  rw [variationField_def]
+    (f := F) (u := s) (v := t) (hf.of_le (by simp))
+  rw [← hswap, real_inner_comm (curveVelocity I (F s) t), ← two_mul, real_inner_comm] at hprod
   exact hprod.congr_of_eventuallyEq
-    (Eventually.of_forall fun s ↦ (real_inner_self_eq_norm_sq _).symm)
+    (Eventually.of_forall fun q ↦ (real_inner_self_eq_norm_sq _).symm)
+
+omit [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] in
+/-- In a fixed bundled metric, the transverse derivative of squared speed is
+`2 ⟪D_t ∂_s F, ∂_t F⟫`, using the Levi-Civita connection of the metric. -/
+theorem _root_.Bundle.ContMDiffRiemannianMetric.hasDerivAt_inner_curveVelocity_self {n : ℕ∞ω}
+    (g : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x)) (hn : 1 ≤ n) {s t : ℝ}
+    (hf : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 2 (fun z : ℝ × ℝ ↦ F z.1 z.2) (s, t)) :
+    letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
+    letI : IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x) :=
+      IsContMDiffRiemannianBundle.of_le hn
+    HasDerivAt (fun q ↦ g.inner (F q t) (curveVelocity I (F q) t) (curveVelocity I (F q) t))
+      (2 * inner ℝ (alongCurve (leviCivitaConnection I M) (F s)
+        (fun x ↦ curveVelocity I (fun q ↦ F q x) s) t) (curveVelocity I (F s) t)) s := by
+  let : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
+  let : IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x) :=
+    IsContMDiffRiemannianBundle.of_le hn
+  exact (hasDerivAt_norm_sq_curveVelocity hf).congr_of_eventuallyEq
+    (Eventually.of_forall fun q ↦ (g.norm_sq (F q t) (curveVelocity I (F q) t)).symm)
 
 /-- **The product rule for the variation field against the velocity.** At a parameter where the
 family is `C²`, the function `t ↦ ⟪V(t), γ'(t)⟫` has derivative `⟪D_t V, γ'⟫ + ⟪V, D_t γ'⟫`.

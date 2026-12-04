@@ -114,6 +114,30 @@ theorem height_apply_eq_height {X Y : Scheme} (f : X ⟶ Y) [IsClosedImmersion f
     Order.height (f x) = Order.height x :=
   f.isClosedEmbedding.height_apply_eq_height x
 
+variable {X Z : Scheme.{u}}
+
+/-- A nonempty open in a closed subscheme strictly enlarges a disjoint open of the
+ambient scheme, with inverse image contained in the chosen open of the subscheme. -/
+theorem exists_lt_and_preimage_le (i : Z ⟶ X) [IsClosedImmersion i] (U : X.Opens)
+    (hU : Disjoint (U : Set X) (Set.range i)) (W : Z.Opens) (hW : (W : Set Z).Nonempty) :
+    ∃ V : X.Opens, U < V ∧ i ⁻¹ᵁ V ≤ W := by
+  let P : X.Opens := ⟨(i.base '' (W : Set Z)ᶜ)ᶜ,
+    (i.isClosedEmbedding.isClosedMap _ W.isOpen.isClosed_compl).isOpen_compl⟩
+  have outside (z : Z) : i z ∉ U := fun hz ↦
+    (Set.disjoint_left.mp hU) hz ⟨z, rfl⟩
+  refine ⟨U ⊔ P, ?_, ?_⟩
+  · obtain ⟨z, hz⟩ := hW
+    refine lt_of_le_of_ne le_sup_left fun he ↦ outside z ?_
+    rw [he, TopologicalSpace.Opens.mem_sup]
+    refine Or.inr fun ⟨w, hw, heq⟩ ↦ hw ?_
+    rwa [i.isClosedEmbedding.injective heq]
+  · intro z hz
+    rw [Scheme.Hom.mem_preimage, TopologicalSpace.Opens.mem_sup] at hz
+    obtain hz | hz := hz
+    · exact (outside z hz).elim
+    · by_contra h
+      exact hz ⟨z, h, rfl⟩
+
 end AlgebraicGeometry.Scheme.Hom
 
 namespace AlgebraicGeometry.Scheme.Opens

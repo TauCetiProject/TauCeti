@@ -8,6 +8,8 @@ module
 public import TauCeti.ModelTheory.Infinitary.EM.Template
 public import TauCeti.SetTheory.Cardinal.Partition.ErdosRado
 
+import Mathlib.Data.Set.Finite.Lattice
+
 /-!
 # Approximation of truth assignments by homogeneous sets
 
@@ -27,6 +29,12 @@ of the approximating set, and pass to a homogeneous subset of cardinality `ℶ_ 
 countably many colours, so by the `ω₁`-pigeonhole principle
 (`TauCeti.exists_isCofinal_fiber_Iio_omega_one`) one colour occurs at unboundedly many levels, and
 approximation passes down to smaller levels.
+
+Deciding the members of a countable set of formulas one at a time along an enumeration, and
+choosing a witness for each disjunction declared true and each conjunction declared false at its own
+stage, yields a total, `ω`-complete truth assignment on that set every finite part of which is
+cofinally approximated. The Ehrenfeucht–Mostowski template of the Morley–Hanf theorem is read off
+from this assignment.
 
 ## Main definitions
 
@@ -52,12 +60,18 @@ approximation passes down to smaller levels.
   in `pos`, one of its disjuncts can be added to `pos`.
 * `FirstOrder.Language.IsCofinallyApproximated.exists_iInf_witness`: if a countable conjunction is
   in `neg`, one of its conjuncts can be added to `neg`.
+* `FirstOrder.Language.IsCofinallyApproximated.disjoint`: a cofinally approximated condition
+  declares no formula both true and false.
+* `FirstOrder.Language.IsCofinallyApproximated.exists_total`: a cofinally approximated condition
+  extends to a total, `ω`-complete truth assignment on a countable set of formulas, all of whose
+  finite parts are cofinally approximated.
 
 ## References
 
 * D. Marker, *Lectures on Infinitary Model Theory*, Lecture Notes in Logic 46 (2016), proof of
   Theorem 5.2: the two claims on deciding formulas and choosing witnesses, there stated for a
-  consistency property of finite sets of sentences with new constants for the indiscernibles.
+  consistency property of finite sets of sentences with new constants for the indiscernibles, and
+  the chain of conditions built from them.
 * C. Freer, `cameronfreer/infinitary-logic` (Apache-2.0) at commit
   `518a366cba97b1ae8c4dc64a297a396939bc3e0b`: `InfinitaryLogic/Methods/MarkerStage.lean` treats the
   same step of the proof, with the Erdős–Rado re-homogenization and the `ω₁`-pigeonhole.
@@ -118,6 +132,15 @@ theorem IsApproximatedOn.insert_neg (h : IsApproximatedOn pos neg H) {n : ℕ}
   rintro (rfl | hq)
   · exact hψ t ht
   · exact (h q t ht).2 hq
+
+/-- A set with infinitely many points cannot approximate a condition declaring some formula both
+true and false: that formula would have to hold and fail at an increasing tuple from the set. -/
+theorem IsApproximatedOn.disjoint (h : IsApproximatedOn pos neg H) (hH : H.Infinite) :
+    Disjoint pos neg := by
+  refine Set.disjoint_left.2 fun q hp hn ↦ ?_
+  obtain ⟨s, hsH, hs⟩ := hH.exists_subset_card_eq q.1
+  have ht (i : Fin q.1) : s.orderEmbOfFin hs i ∈ H := hsH (s.orderEmbOfFin_mem hs i)
+  exact (h q _ ht).2 hn ((h q _ ht).1 hp)
 
 end IsApproximatedOn
 
@@ -288,6 +311,132 @@ theorem IsCofinallyApproximated.exists_iInf_witness
   have hx : ∃ i, ¬(ψs i).Realize (Empty.elim : Empty → N) t := by
     simpa using (hpn ⟨n, .iInf ψs⟩ t ht).2 hψ
   exact hc t ht ▸ Classical.epsilon_spec hx
+
+section Construction
+
+/-- A cofinally approximated condition declares no formula both true and false. -/
+theorem IsCofinallyApproximated.disjoint (h : IsCofinallyApproximated.{u, v, w} σ pos neg) :
+    Disjoint pos neg := by
+  obtain ⟨N, _, _, H, -, hH, hpn⟩ := h 0 (omega_pos 1)
+  exact hpn.disjoint (infinite_coe_iff.1 (infinite_iff.2 (by simpa using hH)))
+
+/-- One witness step: a cofinally approximated condition extends to one in which a disjunction
+`ψ` declared true has a disjunct declared true, and a conjunction `ψ` declared false has a conjunct
+declared false. -/
+private theorem IsCofinallyApproximated.exists_witness
+    (h : IsCofinallyApproximated.{u, v, w} σ pos neg) (ψ : Σ n, L.BoundedFormulaω Empty n) :
+    ∃ pos' neg', pos ⊆ pos' ∧ neg ⊆ neg' ∧ IsCofinallyApproximated.{u, v, w} σ pos' neg' ∧
+      (∀ n (ψs : ℕ → L.BoundedFormulaω Empty n), ψ = ⟨n, .iSup ψs⟩ → ψ ∈ pos →
+        ∃ i, ⟨n, ψs i⟩ ∈ pos') ∧
+      (∀ n (ψs : ℕ → L.BoundedFormulaω Empty n), ψ = ⟨n, .iInf ψs⟩ → ψ ∈ neg →
+        ∃ i, ⟨n, ψs i⟩ ∈ neg') := by
+  rcases ψ with ⟨n, _ | _ | _ | _ | _ | ψs | ψs⟩
+  case iSup =>
+    by_cases hψ : ⟨n, .iSup ψs⟩ ∈ pos
+    · obtain ⟨i, hi⟩ := h.exists_iSup_witness hψ
+      exact ⟨_, neg, subset_insert _ _, subset_rfl, hi,
+        by rintro _ _ ⟨⟩ -; exact ⟨i, mem_insert _ _⟩, by rintro _ _ ⟨⟩⟩
+    · exact ⟨pos, neg, subset_rfl, subset_rfl, h, by rintro _ _ ⟨⟩ h'; exact (hψ h').elim,
+        by rintro _ _ ⟨⟩⟩
+  case iInf =>
+    by_cases hψ : ⟨n, .iInf ψs⟩ ∈ neg
+    · obtain ⟨i, hi⟩ := h.exists_iInf_witness hψ
+      exact ⟨pos, _, subset_rfl, subset_insert _ _, hi, by rintro _ _ ⟨⟩,
+        by rintro _ _ ⟨⟩ -; exact ⟨i, mem_insert _ _⟩⟩
+    · exact ⟨pos, neg, subset_rfl, subset_rfl, h, by rintro _ _ ⟨⟩,
+        by rintro _ _ ⟨⟩ h'; exact (hψ h').elim⟩
+  all_goals exact ⟨pos, neg, subset_rfl, subset_rfl, h, by rintro _ _ ⟨⟩, by rintro _ _ ⟨⟩⟩
+
+/-- One stage of the construction: a cofinally approximated condition extends to one that decides
+`ψ` and, if `ψ` is a disjunction declared true or a conjunction declared false, supplies a
+witness for it. -/
+private theorem IsCofinallyApproximated.exists_stage
+    (h : IsCofinallyApproximated.{u, v, w} σ pos neg) (ψ : Σ n, L.BoundedFormulaω Empty n) :
+    ∃ pos' neg', pos ⊆ pos' ∧ neg ⊆ neg' ∧ IsCofinallyApproximated.{u, v, w} σ pos' neg' ∧
+      (ψ ∈ pos' ∨ ψ ∈ neg') ∧
+      (∀ n (ψs : ℕ → L.BoundedFormulaω Empty n), ψ = ⟨n, .iSup ψs⟩ → ψ ∈ pos' →
+        ∃ i, ⟨n, ψs i⟩ ∈ pos') ∧
+      (∀ n (ψs : ℕ → L.BoundedFormulaω Empty n), ψ = ⟨n, .iInf ψs⟩ → ψ ∈ neg' →
+        ∃ i, ⟨n, ψs i⟩ ∈ neg') := by
+  obtain ⟨pos₁, neg₁, hpos₁, hneg₁, h₁, hψ₁⟩ :
+      ∃ pos₁ neg₁, pos ⊆ pos₁ ∧ neg ⊆ neg₁ ∧ IsCofinallyApproximated.{u, v, w} σ pos₁ neg₁ ∧
+        (ψ ∈ pos₁ ∨ ψ ∈ neg₁) :=
+    (h.decide ψ).elim (⟨_, _, subset_insert _ _, subset_rfl, ·, .inl (mem_insert _ _)⟩)
+      (⟨_, _, subset_rfl, subset_insert _ _, ·, .inr (mem_insert _ _)⟩)
+  obtain ⟨pos₂, neg₂, hpos₂, hneg₂, h₂, hsup, hinf⟩ := h₁.exists_witness ψ
+  -- The decision made at the first step survives, since the final condition is consistent.
+  have hd := Set.disjoint_left.1 h₂.disjoint
+  refine ⟨pos₂, neg₂, hpos₁.trans hpos₂, hneg₁.trans hneg₂, h₂, hψ₁.imp (@hpos₂ _) (@hneg₂ _),
+    fun n ψs hψ hψ₂ ↦ hsup n ψs hψ ?_, fun n ψs hψ hψ₂ ↦ hinf n ψs hψ ?_⟩
+  · exact hψ₁.resolve_right fun h' ↦ hd hψ₂ (hneg₂ h')
+  · exact hψ₁.resolve_left fun h' ↦ hd (hpos₂ h') hψ₂
+
+/-- **Total `ω`-complete truth assignment.** A cofinally approximated condition `(pos, neg)`
+extends, for any countable set `Γ` of formulas, to a condition `(pos', neg')` that is a total
+truth assignment on `Γ` (every member of `Γ` is declared true or false, and none both), is
+`ω`-complete on `Γ` (a disjunction in `Γ` declared true has a disjunct declared true, and a
+conjunction in `Γ` declared false has a conjunct declared false), and all of whose finite parts,
+added to `(pos, neg)`, are cofinally approximated.
+
+The `ω`-completeness conjuncts are part of the statement because witnesses cannot be recovered
+from a finished total assignment. Starting from the Morley seed (`isCofinallyApproximated_start`),
+this gives the truth assignment from which the Ehrenfeucht–Mostowski template of the
+Morley–Hanf theorem is later read. -/
+theorem IsCofinallyApproximated.exists_total (h : IsCofinallyApproximated.{u, v, w} σ pos neg)
+    {Γ : Set (Σ n, L.BoundedFormulaω Empty n)} (hΓ : Γ.Countable) :
+    ∃ pos' neg', pos ⊆ pos' ∧ neg ⊆ neg' ∧ (∀ ψ ∈ Γ, ψ ∈ pos' ∨ ψ ∈ neg') ∧
+      Disjoint pos' neg' ∧
+      (∀ n (ψs : ℕ → L.BoundedFormulaω Empty n), ⟨n, .iSup ψs⟩ ∈ Γ → ⟨n, .iSup ψs⟩ ∈ pos' →
+        ∃ i, ⟨n, ψs i⟩ ∈ pos') ∧
+      (∀ n (ψs : ℕ → L.BoundedFormulaω Empty n), ⟨n, .iInf ψs⟩ ∈ Γ → ⟨n, .iInf ψs⟩ ∈ neg' →
+        ∃ i, ⟨n, ψs i⟩ ∈ neg') ∧
+      ∀ s ⊆ pos', s.Finite → ∀ t ⊆ neg', t.Finite →
+        IsCofinallyApproximated.{u, v, w} σ (pos ∪ s) (neg ∪ t) := by
+  have : Nonempty (Σ n, L.BoundedFormulaω Empty n) := ⟨⟨0, .falsum⟩⟩
+  obtain ⟨θ, hθ⟩ := countable_iff_exists_subset_range.1 hΓ
+  -- The stages: the `k`-th step decides `θ k` and supplies its witness.
+  let C := {c : Set (Σ n, L.BoundedFormulaω Empty n) × Set (Σ n, L.BoundedFormulaω Empty n) //
+    IsCofinallyApproximated.{u, v, w} σ c.1 c.2}
+  choose P N hP hN happ hdec hsup hinf using fun (k : ℕ) (c : C) ↦ c.property.exists_stage (θ k)
+  let stage : ℕ → C := fun k ↦ Nat.rec ⟨(pos, neg), h⟩ (fun k c ↦ ⟨(P k c, N k c), happ k c⟩) k
+  have hmono₁ : Monotone fun k ↦ (stage k).val.1 := monotone_nat_of_le_succ fun k ↦ hP k _
+  have hmono₂ : Monotone fun k ↦ (stage k).val.2 := monotone_nat_of_le_succ fun k ↦ hN k _
+  -- A finite part of the union lies in a single stage.
+  have hfin {f : ℕ → Set (Σ n, L.BoundedFormulaω Empty n)} (hf : Monotone f) {s}
+      (hs : s ⊆ ⋃ k, f k) (hsf : s.Finite) : ∃ k, s ⊆ f k := by
+    obtain ⟨s, rfl⟩ := hsf.exists_finset_coe
+    exact Directed.exists_mem_subset_of_finset_subset_biUnion hf.directed_le hs
+  have hdisj : Disjoint (⋃ k, (stage k).val.1) (⋃ k, (stage k).val.2) := by
+    refine Set.disjoint_left.2 fun ψ hp hn ↦ ?_
+    obtain ⟨i, hi⟩ := mem_iUnion.1 hp
+    obtain ⟨j, hj⟩ := mem_iUnion.1 hn
+    exact Set.disjoint_left.1 (stage (max i j)).property.disjoint (hmono₁ (le_max_left i j) hi)
+      (hmono₂ (le_max_right i j) hj)
+  refine ⟨⋃ k, (stage k).val.1, ⋃ k, (stage k).val.2, subset_iUnion_of_subset 0 subset_rfl,
+    subset_iUnion_of_subset 0 subset_rfl, fun ψ hψ ↦ ?_, hdisj, fun n ψs hψ hp ↦ ?_,
+    fun n ψs hψ hn ↦ ?_, fun s hs hsf t ht htf ↦ ?_⟩
+  · obtain ⟨k, rfl⟩ := hθ hψ
+    exact (hdec k (stage k)).imp (subset_iUnion_of_subset (k + 1) subset_rfl ·)
+      (subset_iUnion_of_subset (k + 1) subset_rfl ·)
+  · obtain ⟨k, hk⟩ := hθ hψ
+    have hp' : θ k ∈ (stage (k + 1)).val.1 := (hdec k (stage k)).resolve_right fun hn ↦
+      Set.disjoint_left.1 hdisj hp (subset_iUnion_of_subset (k + 1) subset_rfl (hk ▸ hn))
+    obtain ⟨i, hi⟩ := hsup k (stage k) n ψs hk hp'
+    exact ⟨i, subset_iUnion_of_subset (k + 1) subset_rfl hi⟩
+  · obtain ⟨k, hk⟩ := hθ hψ
+    have hn' : θ k ∈ (stage (k + 1)).val.2 := (hdec k (stage k)).resolve_left fun hp ↦
+      Set.disjoint_left.1 hdisj (subset_iUnion_of_subset (k + 1) subset_rfl (hk ▸ hp)) hn
+    obtain ⟨i, hi⟩ := hinf k (stage k) n ψs hk hn'
+    exact ⟨i, subset_iUnion_of_subset (k + 1) subset_rfl hi⟩
+  · obtain ⟨i, hi⟩ := hfin hmono₁ hs hsf
+    obtain ⟨j, hj⟩ := hfin hmono₂ ht htf
+    refine (stage (max i j)).property.mono (union_subset ?_ ?_) (union_subset ?_ ?_)
+    · exact hmono₁ (Nat.zero_le _)
+    · exact hi.trans (hmono₁ (le_max_left i j))
+    · exact hmono₂ (Nat.zero_le _)
+    · exact hj.trans (hmono₂ (le_max_right i j))
+
+end Construction
 
 end Language
 
