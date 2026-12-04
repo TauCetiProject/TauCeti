@@ -91,11 +91,6 @@ The subalgebra `blockDiagonalSubalgebra` and the diagonal torus `diagTorus` belo
 * G. B. Folland, *Harmonic analysis in phase space*, Ann. of Math. Stud. 122 (1989), Chapter 1.
 -/
 
-/-- For a point `t` of the unit circle, `star t * t = 1` in `ℂ`. -/
-theorem Circle.star_coe_mul_coe (t : Circle) : star (t : ℂ) * (t : ℂ) = 1 := by
-  rw [RCLike.star_def, Complex.conj_mul']
-  simp
-
 public noncomputable section
 
 open MeasureTheory Matrix Complex Finset
@@ -196,7 +191,10 @@ theorem star_diagonal_mul_signMatrix_mul_diagonal (ε : ι → ℤˣ) (t : ι �
     Matrix.diagonal_mul_diagonal, Matrix.diagonal_mul_diagonal]
   refine congrArg Matrix.diagonal (funext fun i ↦ ?_)
   simp only [Pi.star_apply]
-  rw [mul_assoc, mul_left_comm, Circle.star_coe_mul_coe, mul_one]
+  have hstar : ∀ s : Circle, star (s : ℂ) * (s : ℂ) = 1 := fun s ↦ by
+    rw [RCLike.star_def, Complex.conj_mul']
+    simp
+  rw [mul_assoc, mul_left_comm, hstar, mul_one]
 
 /-- The **diagonal torus**: for a tuple `t` of complex numbers of modulus one, the diagonal
 matrix `diag t` as an element of the unitary group `U(ε)`. It preserves the form `diag ε`
