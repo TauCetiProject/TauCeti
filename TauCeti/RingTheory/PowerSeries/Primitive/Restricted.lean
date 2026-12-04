@@ -14,20 +14,20 @@ import TauCeti.Order.Filter.Cofinite.Basic
 /-!
 # The formal primitive and restricted power series
 
-When `1 < p` and `‖(p : K)‖ < 1`, `PowerSeries.exists_isRestricted_not_isRestricted_primitive`
+When `1 < p` and `‖(p : K)‖ < 1`, `TauCeti.exists_isRestricted_not_isRestricted_primitive`
 shows that the formal primitive over a nontrivial normed `ℚ`-algebra does not preserve
 `PowerSeries.IsRestricted 1`. For a nontrivial normed commutative ring satisfying the same bound,
-`PowerSeries.exists_isRestricted_not_exists_isRestricted_derivative_eq` gives a restricted series
+`TauCeti.exists_isRestricted_not_exists_isRestricted_derivative_eq` gives a restricted series
 on the closed unit disc with no restricted antiderivative. This obstruction to termwise integration
 motivates Coleman integration; see Besser, *Heidelberg lectures on Coleman integration*, §1.3.2.
 -/
 
 public section
 
-open Filter
+open Filter PowerSeries
 open scoped Topology
 
-namespace PowerSeries
+namespace TauCeti
 
 /-- If `1 < p` and the image of `p` in a nontrivial normed `ℚ`-algebra has norm less than one,
 the series with coefficients `p ^ k` in degrees `p ^ k - 1` and zero elsewhere is restricted at
@@ -84,7 +84,7 @@ theorem exists_isRestricted_not_exists_isRestricted_derivative_eq {K : Type*}
     have hcoeff : coeff n (d⁄dX g) = 1 := by rw [hg, coeff_monomial]; simp
     rw [coeff_derivative] at hcoeff
     exact isUnit_iff_exists_inv'.2 ⟨coeff (n + 1) g, hcoeff⟩
-  obtain ⟨inst⟩ := Rat.nonempty_algebra_of_isUnit_natCast_succ hunit
+  obtain ⟨inst⟩ := nonempty_algebra_of_isUnit_natCast_succ hunit
   let : Algebra ℚ K := inst
   obtain ⟨f, -, -, hf, hprimitive⟩ := exists_isRestricted_not_isRestricted_primitive hp hpnorm
   obtain ⟨g, hg, rfl⟩ := hsurj f hf
@@ -92,4 +92,4 @@ theorem exists_isRestricted_not_exists_isRestricted_derivative_eq {K : Type*}
   rw [primitive_derivative]
   exact hg.sub (isRestricted_C 1 (constantCoeff g))
 
-end PowerSeries
+end TauCeti
