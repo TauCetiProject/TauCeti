@@ -198,35 +198,55 @@ theorem evenPart_apply (a : A) : γ.evenPart a = (2 : ℂ)⁻¹ • (a + γ a) :
 theorem oddPart_apply (a : A) : γ.oddPart a = (2 : ℂ)⁻¹ • (a - γ a) := by
   simp [oddPart, halfOneAdd_def, invOf_eq_inv, sub_eq_add_neg]
 
-@[simp] theorem map_evenPart (a : A) : γ (γ.evenPart a) = γ.evenPart a :=
-  LinearMap.congr_fun
-    (mul_halfOneAdd ℂ (ω := (γ : Module.End ℂ A)) (LinearMap.ext γ.apply_apply)) a
+/-- The even part is the action of the idempotent `TauCeti.halfOneAdd` of `γ` on `Module.End`. -/
+theorem evenPart_apply_eq_smul (a : A) :
+    γ.evenPart a = halfOneAdd ℂ (γ : Module.End ℂ A) • a := by
+  rw [evenPart, Module.End.smul_def]
 
-@[simp] theorem map_oddPart (a : A) : γ (γ.oddPart a) = -γ.oddPart a :=
-  LinearMap.congr_fun
-    (mul_halfOneAdd_neg ℂ (ω := (γ : Module.End ℂ A)) (LinearMap.ext γ.apply_apply)) a
+/-- The odd part is the action of the idempotent `TauCeti.halfOneAdd` of `-γ` on `Module.End`. -/
+theorem oddPart_apply_eq_smul (a : A) :
+    γ.oddPart a = halfOneAdd ℂ (-(γ : Module.End ℂ A)) • a := by
+  rw [oddPart, Module.End.smul_def]
+
+/-- A grading squares to the identity as a linear endomorphism. -/
+theorem coe_mul_self : (γ : Module.End ℂ A) * γ = 1 :=
+  LinearMap.ext fun a ↦ by
+    rw [mul_apply_eq_comp, LinearMap.coe_ofClass, γ.apply_apply, one_apply_eq_self]
+
+@[simp] theorem map_evenPart (a : A) : γ (γ.evenPart a) = γ.evenPart a := by
+  rw [evenPart_apply_eq_smul, ← LinearMap.coe_ofClass (f := γ), ← Module.End.smul_def,
+    ← mul_smul, mul_halfOneAdd ℂ γ.coe_mul_self]
+
+@[simp] theorem map_oddPart (a : A) : γ (γ.oddPart a) = -γ.oddPart a := by
+  rw [oddPart_apply_eq_smul, ← LinearMap.coe_ofClass (f := γ), ← Module.End.smul_def,
+    ← mul_smul, mul_halfOneAdd_neg ℂ γ.coe_mul_self, neg_smul]
 
 theorem evenPart_mem_even (a : A) : γ.evenPart a ∈ γ.even := mem_even.mpr (γ.map_evenPart a)
 
 theorem oddPart_mem_odd (a : A) : γ.oddPart a ∈ γ.odd := mem_odd.mpr (γ.map_oddPart a)
 
 /-- Every element is the sum of its even and odd parts. -/
-@[simp] theorem evenPart_add_oddPart (a : A) : γ.evenPart a + γ.oddPart a = a :=
-  halfOneAdd_smul_add_halfOneAdd_neg_smul ℂ (γ : Module.End ℂ A) a
+@[simp] theorem evenPart_add_oddPart (a : A) : γ.evenPart a + γ.oddPart a = a := by
+  rw [evenPart_apply_eq_smul, oddPart_apply_eq_smul]
+  exact halfOneAdd_smul_add_halfOneAdd_neg_smul ℂ _ a
 
-theorem evenPart_eq_self_of_mem_even {a : A} (ha : a ∈ γ.even) : γ.evenPart a = a :=
-  (halfOneAdd_smul_eq_self_iff ℂ (ω := (γ : Module.End ℂ A))).mpr (mem_even.mp ha)
+theorem evenPart_eq_self_of_mem_even {a : A} (ha : a ∈ γ.even) : γ.evenPart a = a := by
+  rw [evenPart_apply_eq_smul, halfOneAdd_smul_eq_self_iff, Module.End.smul_def,
+    LinearMap.coe_ofClass]
+  exact mem_even.mp ha
 
-theorem oddPart_eq_self_of_mem_odd {a : A} (ha : a ∈ γ.odd) : γ.oddPart a = a :=
-  (halfOneAdd_smul_eq_self_iff ℂ (ω := -(γ : Module.End ℂ A))).mpr
-    (neg_eq_iff_eq_neg.mpr (mem_odd.mp ha))
+theorem oddPart_eq_self_of_mem_odd {a : A} (ha : a ∈ γ.odd) : γ.oddPart a = a := by
+  rw [oddPart_apply_eq_smul, halfOneAdd_smul_eq_self_iff, neg_smul, Module.End.smul_def,
+    LinearMap.coe_ofClass, mem_odd.mp ha, neg_neg]
 
-theorem evenPart_eq_zero_of_mem_odd {a : A} (ha : a ∈ γ.odd) : γ.evenPart a = 0 :=
-  (halfOneAdd_smul_eq_zero_iff ℂ (ω := (γ : Module.End ℂ A))).mpr (mem_odd.mp ha)
+theorem evenPart_eq_zero_of_mem_odd {a : A} (ha : a ∈ γ.odd) : γ.evenPart a = 0 := by
+  rw [evenPart_apply_eq_smul, halfOneAdd_smul_eq_zero_iff, Module.End.smul_def,
+    LinearMap.coe_ofClass]
+  exact mem_odd.mp ha
 
-theorem oddPart_eq_zero_of_mem_even {a : A} (ha : a ∈ γ.even) : γ.oddPart a = 0 :=
-  (halfOneAdd_smul_eq_zero_iff ℂ (ω := -(γ : Module.End ℂ A))).mpr
-    (congrArg Neg.neg (mem_even.mp ha))
+theorem oddPart_eq_zero_of_mem_even {a : A} (ha : a ∈ γ.even) : γ.oddPart a = 0 := by
+  rw [oddPart_apply_eq_smul, halfOneAdd_smul_eq_zero_iff, neg_smul, Module.End.smul_def,
+    LinearMap.coe_ofClass, mem_even.mp ha]
 
 /-- The even/odd decomposition is unique: the even summand is the even part. -/
 theorem evenPart_eq_of_add {a e o : A} (he : e ∈ γ.even) (ho : o ∈ γ.odd) (h : e + o = a) :

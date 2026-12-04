@@ -211,37 +211,53 @@ theorem evenPart_apply (x : E) : S.evenPart x = (2 : ℂ)⁻¹ • (x + S x) := 
 theorem oddPart_apply (x : E) : S.oddPart x = (2 : ℂ)⁻¹ • (x - S x) := by
   simp [oddPart, halfOneAdd_def, invOf_eq_inv, sub_eq_add_neg]
 
-@[simp] theorem map_evenPart (x : E) : S (S.evenPart x) = S.evenPart x :=
-  LinearMap.congr_fun
-    (mul_halfOneAdd ℂ (ω := S.toLinearMap) (LinearMap.ext S.apply_apply)) x
+/-- The even part is the action of the idempotent `TauCeti.halfOneAdd` of `S` on `Module.End`. -/
+theorem evenPart_apply_eq_smul (x : E) : S.evenPart x = halfOneAdd ℂ S.toLinearMap • x := by
+  rw [evenPart, Module.End.smul_def]
 
-@[simp] theorem map_oddPart (x : E) : S (S.oddPart x) = -S.oddPart x :=
-  LinearMap.congr_fun
-    (mul_halfOneAdd_neg ℂ (ω := S.toLinearMap) (LinearMap.ext S.apply_apply)) x
+/-- The odd part is the action of the idempotent `TauCeti.halfOneAdd` of `-S` on `Module.End`. -/
+theorem oddPart_apply_eq_smul (x : E) : S.oddPart x = halfOneAdd ℂ (-S.toLinearMap) • x := by
+  rw [oddPart, Module.End.smul_def]
+
+/-- A grading squares to the identity as a linear endomorphism. -/
+theorem toLinearMap_mul_self : S.toLinearMap * S.toLinearMap = 1 :=
+  LinearMap.ext fun x ↦ by
+    rw [mul_apply_eq_comp, coe_toLinearMap, S.apply_apply, one_apply_eq_self]
+
+@[simp] theorem map_evenPart (x : E) : S (S.evenPart x) = S.evenPart x := by
+  rw [evenPart_apply_eq_smul, ← coe_toLinearMap, ← Module.End.smul_def, ← mul_smul,
+    mul_halfOneAdd ℂ S.toLinearMap_mul_self]
+
+@[simp] theorem map_oddPart (x : E) : S (S.oddPart x) = -S.oddPart x := by
+  rw [oddPart_apply_eq_smul, ← coe_toLinearMap, ← Module.End.smul_def, ← mul_smul,
+    mul_halfOneAdd_neg ℂ S.toLinearMap_mul_self, neg_smul]
 
 theorem evenPart_mem_even (x : E) : S.evenPart x ∈ S.even := mem_even.mpr (S.map_evenPart x)
 
 theorem oddPart_mem_odd (x : E) : S.oddPart x ∈ S.odd := mem_odd.mpr (S.map_oddPart x)
 
 /-- Every vector is the sum of its even and odd parts. -/
-@[simp] theorem evenPart_add_oddPart (x : E) : S.evenPart x + S.oddPart x = x :=
-  halfOneAdd_smul_add_halfOneAdd_neg_smul ℂ S.toLinearMap x
+@[simp] theorem evenPart_add_oddPart (x : E) : S.evenPart x + S.oddPart x = x := by
+  rw [evenPart_apply_eq_smul, oddPart_apply_eq_smul]
+  exact halfOneAdd_smul_add_halfOneAdd_neg_smul ℂ S.toLinearMap x
 
 variable {S}
 
-theorem evenPart_eq_self_of_mem_even {x : E} (hx : x ∈ S.even) : S.evenPart x = x :=
-  (halfOneAdd_smul_eq_self_iff ℂ (ω := S.toLinearMap)).mpr (mem_even.mp hx)
+theorem evenPart_eq_self_of_mem_even {x : E} (hx : x ∈ S.even) : S.evenPart x = x := by
+  rw [evenPart_apply_eq_smul, halfOneAdd_smul_eq_self_iff, Module.End.smul_def, coe_toLinearMap]
+  exact mem_even.mp hx
 
-theorem oddPart_eq_self_of_mem_odd {x : E} (hx : x ∈ S.odd) : S.oddPart x = x :=
-  (halfOneAdd_smul_eq_self_iff ℂ (ω := -S.toLinearMap)).mpr
-    (neg_eq_iff_eq_neg.mpr (mem_odd.mp hx))
+theorem oddPart_eq_self_of_mem_odd {x : E} (hx : x ∈ S.odd) : S.oddPart x = x := by
+  rw [oddPart_apply_eq_smul, halfOneAdd_smul_eq_self_iff, neg_smul, Module.End.smul_def,
+    coe_toLinearMap, mem_odd.mp hx, neg_neg]
 
-theorem evenPart_eq_zero_of_mem_odd {x : E} (hx : x ∈ S.odd) : S.evenPart x = 0 :=
-  (halfOneAdd_smul_eq_zero_iff ℂ (ω := S.toLinearMap)).mpr (mem_odd.mp hx)
+theorem evenPart_eq_zero_of_mem_odd {x : E} (hx : x ∈ S.odd) : S.evenPart x = 0 := by
+  rw [evenPart_apply_eq_smul, halfOneAdd_smul_eq_zero_iff, Module.End.smul_def, coe_toLinearMap]
+  exact mem_odd.mp hx
 
-theorem oddPart_eq_zero_of_mem_even {x : E} (hx : x ∈ S.even) : S.oddPart x = 0 :=
-  (halfOneAdd_smul_eq_zero_iff ℂ (ω := -S.toLinearMap)).mpr
-    (congrArg Neg.neg (mem_even.mp hx))
+theorem oddPart_eq_zero_of_mem_even {x : E} (hx : x ∈ S.even) : S.oddPart x = 0 := by
+  rw [oddPart_apply_eq_smul, halfOneAdd_smul_eq_zero_iff, neg_smul, Module.End.smul_def,
+    coe_toLinearMap, mem_even.mp hx]
 
 /-- The even/odd decomposition is unique: the even summand is the even part. -/
 theorem evenPart_eq_of_add {x e o : E} (he : e ∈ S.even) (ho : o ∈ S.odd) (h : e + o = x) :
