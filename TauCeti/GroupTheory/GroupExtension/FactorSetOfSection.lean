@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.GroupExtension.Basic
+public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import TauCeti.GroupTheory.GroupExtension.Basic
 public import TauCeti.GroupTheory.GroupExtension.Of.FactorSet
 import TauCeti.Algebra.GroupAction.Trivial
@@ -51,6 +52,7 @@ bookkeeping (`TauCeti.GroupExtension.factorSetFun`, `TauCeti.GroupExtension.norm
 * `TauCeti.GroupExtension.conjActOfSection`: the action of `G` on an abelian kernel by conjugation.
 * `TauCeti.GroupExtension.factorSet`: the factor set of a normalized section.
 * `TauCeti.GroupExtension.normalizeSection`: any section, corrected to send `1` to `1`.
+* `GroupExtension.evalFactorSet`: the factor set of a section, extended linearly to `2`-chains.
 
 ## Main results
 
@@ -408,18 +410,49 @@ end Coboundary
 
 section CentralCoboundary
 
-variable [CommGroup M] {S : GroupExtension M E G} (σ σ' : S.Section)
+variable [Group M] {S : GroupExtension M E G} (σ σ' : S.Section)
 
 /-- **For a central extension, the factor-set functions of two sections differ by the coboundary
-of their difference for the trivial action.** -/
+of their difference for the trivial action.** The kernel of a central extension is commutative, so
+no commutativity instance is assumed. -/
 theorem _root_.GroupExtension.Section.factorSetFun_div_factorSetFun_of_le_center
     (hS : S.inl.range ≤ Subgroup.center E) (g h : G) :
     factorSetFun σ (g, h) / factorSetFun σ' (g, h) =
       sectionDiff σ σ' h / sectionDiff σ σ' (g * h) * sectionDiff σ σ' g := by
+  let : CommGroup M :=
+    { ‹Group M› with
+      mul_comm a b := S.inl_injective <| by
+        rw [map_mul, map_mul]
+        exact Subgroup.mem_center_iff.mp (hS ⟨b, rfl⟩) (S.inl a) }
   let := TauCeti.trivialMulDistribMulAction G M
-  exact σ.factorSetFun_div_factorSetFun σ'
-    ((GroupExtension.inducesAction_iff_smul_eq_self hS).2 fun _ _ ↦ rfl) g h
+  simpa only [TauCeti.trivialMulDistribMulAction_smul] using
+    σ.factorSetFun_div_factorSetFun σ'
+      ((GroupExtension.inducesAction_iff_smul_eq_self hS).2
+        TauCeti.trivialMulDistribMulAction_smul) g h
 
 end CentralCoboundary
+
+section EvalFactorSet
+
+variable [CommGroup M] (S : GroupExtension M E G) (k : Type*) [Semiring k] [Module k (Additive M)]
+
+/-- The factor set of a section `σ`, extended linearly to `2`-chains with coefficients in `k`:
+`∑ nᵢ [gᵢ | hᵢ] ↦ ∑ nᵢ f(gᵢ, hᵢ)`, where `f(g, h) ∈ M` is the preimage of `σ g σ h σ(gh)⁻¹`
+(`TauCeti.GroupExtension.factorSetFun`) and values are written additively. -/
+noncomputable def _root_.GroupExtension.evalFactorSet (σ : S.Section) :
+    (G × G →₀ k) →ₗ[k] Additive M :=
+  Finsupp.linearCombination k fun p ↦ Additive.ofMul (factorSetFun σ p)
+
+theorem _root_.GroupExtension.evalFactorSet_eq_linearCombination (σ : S.Section) :
+    S.evalFactorSet k σ = Finsupp.linearCombination k fun p ↦ Additive.ofMul (factorSetFun σ p) :=
+  (rfl)
+
+variable {k} in
+@[simp]
+theorem _root_.GroupExtension.evalFactorSet_single (σ : S.Section) (g h : G) (n : k) :
+    S.evalFactorSet k σ (Finsupp.single (g, h) n) = n • Additive.ofMul (factorSetFun σ (g, h)) := by
+  simp [GroupExtension.evalFactorSet_eq_linearCombination]
+
+end EvalFactorSet
 
 end TauCeti.GroupExtension

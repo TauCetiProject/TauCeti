@@ -15,8 +15,9 @@ Let `S : 1 → A → E → G → 1` be a group extension. For commuting `x, y �
 the commutator `⁅X, Y⁆ = X Y X⁻¹ Y⁻¹` lies over `⁅x, y⁆ = 1`, so it lies in `A`. When the extension
 is central it does not depend on the lifts: changing `X` or `Y` by an element of `A` changes
 nothing. This element is the *lift commutator* `κ_E(x, y) ∈ A`, `GroupExtension.liftCommutator`.
-It is antisymmetric, multiplicative in each variable and trivial for split central extensions, and
-it is natural for maps of central extensions.
+In any extension it is antisymmetric and `κ_E(x, x) = 1`, for the chosen lifts. In a central
+extension it is moreover multiplicative in each variable, trivial when the extension splits, and
+natural for maps of extensions.
 
 The class map of a central extension evaluates the homological commutator of `x` and `y` to
 `κ_E(x, y)`; see `TauCeti.GroupTheory.GroupExtension.ClassMap`.
@@ -29,6 +30,8 @@ The class map of a central extension evaluates the homological commutator of `x`
 
 * `GroupExtension.inl_liftCommutator`: in a central extension, the commutator of *any* lifts of
   `x` and `y` is the image of `κ_E(x, y)`.
+* `GroupExtension.liftCommutator_eq_one_iff_commute`: in a central extension, `κ_E(x, y) = 1`
+  exactly when some, equivalently every, pair of lifts of `x` and `y` commutes.
 * `GroupExtension.liftCommutator_symm`: `κ_E(y, x) = κ_E(x, y)⁻¹`.
 * `GroupExtension.liftCommutator_mul_left`, `GroupExtension.liftCommutator_mul_right`: in a central
   extension, `κ_E` is multiplicative in each variable.
@@ -82,6 +85,18 @@ theorem liftCommutator_eq_iff (hS : S.inl.range ≤ Subgroup.center E) (h : Comm
     S.liftCommutator h = a ↔ ⁅X, Y⁆ = S.inl a := by
   rw [← S.inl_liftCommutator hS h hX hY, S.inl_injective.eq_iff]
 
+/-- In a central extension, `κ_E(x, y) = 1` exactly when some, equivalently every, pair of lifts
+of `x` and `y` commutes. -/
+theorem liftCommutator_eq_one_iff_commute (hS : S.inl.range ≤ Subgroup.center E)
+    (h : Commute x y) {X Y : E} (hX : S.rightHom X = x) (hY : S.rightHom Y = y) :
+    S.liftCommutator h = 1 ↔ Commute X Y := by
+  rw [S.liftCommutator_eq_iff hS h hX hY, map_one, commutatorElement_eq_one_iff_commute]
+
+/-- In a central extension, conjugation fixes the image of a lift commutator. -/
+theorem conj_inl_liftCommutator (hS : S.inl.range ≤ Subgroup.center E) (h : Commute x y)
+    (e : E) : e * S.inl (S.liftCommutator h) * e⁻¹ = S.inl (S.liftCommutator h) :=
+  mul_inv_eq_of_eq_mul (Subgroup.mem_center_iff.mp (hS ⟨_, rfl⟩) e)
+
 /-- `κ_E(y, x) = κ_E(x, y)⁻¹`. -/
 theorem liftCommutator_symm (h : Commute x y) :
     S.liftCommutator h.symm = (S.liftCommutator h)⁻¹ := by
@@ -114,27 +129,23 @@ theorem liftCommutator_one_right (hS : S.inl.range ≤ Subgroup.center E) (x : G
 theorem liftCommutator_mul_left (hS : S.inl.range ≤ Subgroup.center E) (hxz : Commute x z)
     (hyz : Commute y z) :
     S.liftCommutator (hxz.mul_left hyz) = S.liftCommutator hxz * S.liftCommutator hyz := by
-  have hc : ⁅S.surjInvRightHom y, S.surjInvRightHom z⁆ ∈ Subgroup.center E :=
-    S.inl_liftCommutator_surjInvRightHom hyz ▸ hS ⟨_, rfl⟩
   apply S.inl_injective
   rw [S.inl_liftCommutator hS _ (X := S.surjInvRightHom x * S.surjInvRightHom y)
-      (by simp) (S.surjInvRightHom.rightHom_section z), map_mul, inl_liftCommutator_surjInvRightHom,
-    inl_liftCommutator_surjInvRightHom, commutatorElement_mul_left_eq_conj_mul,
-    Subgroup.mem_center_iff.mp hc, mul_inv_cancel_right]
-  exact (Subgroup.mem_center_iff.mp hc _).symm
+      (by simp) (S.surjInvRightHom.rightHom_section z), commutatorElement_mul_left_eq_conj_mul,
+    ← S.inl_liftCommutator_surjInvRightHom hyz, ← S.inl_liftCommutator_surjInvRightHom hxz,
+    S.conj_inl_liftCommutator hS, map_mul]
+  exact (Subgroup.mem_center_iff.mp (hS ⟨_, rfl⟩) _).symm
 
 /-- In a central extension, `κ_E(x, y z) = κ_E(x, y) κ_E(x, z)`. -/
 theorem liftCommutator_mul_right (hS : S.inl.range ≤ Subgroup.center E) (hxy : Commute x y)
     (hxz : Commute x z) :
     S.liftCommutator (hxy.mul_right hxz) = S.liftCommutator hxy * S.liftCommutator hxz := by
-  have hc : ⁅S.surjInvRightHom x, S.surjInvRightHom z⁆ ∈ Subgroup.center E :=
-    S.inl_liftCommutator_surjInvRightHom hxz ▸ hS ⟨_, rfl⟩
   apply S.inl_injective
   rw [S.inl_liftCommutator hS _ (S.surjInvRightHom.rightHom_section x)
-      (Y := S.surjInvRightHom y * S.surjInvRightHom z) (by simp), map_mul,
-    inl_liftCommutator_surjInvRightHom, inl_liftCommutator_surjInvRightHom,
-    commutatorElement_mul_right_eq_mul_conj, mul_assoc _ (S.surjInvRightHom y),
-    Subgroup.mem_center_iff.mp hc, ← mul_assoc, mul_inv_cancel_right]
+      (Y := S.surjInvRightHom y * S.surjInvRightHom z) (by simp),
+    commutatorElement_mul_right_eq_mul_conj, ← S.inl_liftCommutator_surjInvRightHom hxy,
+    ← S.inl_liftCommutator_surjInvRightHom hxz, mul_assoc _ (S.surjInvRightHom y),
+    mul_assoc (S.inl _), S.conj_inl_liftCommutator hS, map_mul]
 
 /-- In a split central extension every lift commutator is trivial: the values of a splitting at
 commuting elements are commuting lifts. -/
@@ -155,6 +166,5 @@ theorem map_liftCommutator {A' E' G' : Type*} [Group A'] [Group E'] [Group G']
     rw [← MonoidHom.comp_apply, hright, MonoidHom.comp_apply, Section.rightHom_section]
   rw [S'.liftCommutator_eq_iff hS' _ (hφ x) (hφ y), ← MonoidHom.comp_apply S'.inl, ← hinl,
     MonoidHom.comp_apply, inl_liftCommutator_surjInvRightHom, map_commutatorElement]
-
 
 end GroupExtension
