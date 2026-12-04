@@ -96,8 +96,7 @@ theorem card_le_of_isIndepSet_kneserGraph (hv : 2 * k ≤ Fintype.card α)
     #S ≤ (Fintype.card α - 1).choose (k - 1) := by
   rcases Nat.eq_zero_or_pos k with rfl | hk
   · rw [Nat.zero_sub, Nat.choose_zero_right]
-    exact card_le_one.mpr fun a _ b _ ↦
-      Subtype.ext ((card_eq_zero.mp a.property).trans (card_eq_zero.mp b.property).symm)
+    exact card_le_one_of_subsingleton S
   let e := Fintype.equivFin α
   let f : {s : Finset α | s.card = k} ↪ Finset (Fin (Fintype.card α)) :=
     ⟨fun s ↦ (s : Finset α).map e.toEmbedding, fun _ _ h ↦ Subtype.ext (map_injective _ h)⟩
@@ -127,7 +126,7 @@ theorem indepNum_kneserGraph (hv : 2 * k ≤ Fintype.card α) :
   refine le_antisymm (hS.card_eq ▸ card_le_of_isIndepSet_kneserGraph hv hS.isIndepSet) ?_
   rcases Nat.eq_zero_or_pos k with rfl | hk
   · rw [Nat.zero_sub, Nat.choose_zero_right]
-    exact (card_singleton (⟨∅, card_empty⟩ : {s : Finset α | s.card = 0})).symm.le.trans
+    exact (card_singleton default).symm.le.trans
       (IsIndepSet.card_le_indepNum (coe_singleton _ ▸ Set.subsingleton_singleton.pairwise _))
   obtain ⟨a⟩ : Nonempty α := Fintype.card_pos_iff.mp (by omega)
   classical

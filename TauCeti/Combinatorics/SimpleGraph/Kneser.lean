@@ -115,14 +115,15 @@ instance [DecidableEq α] (k : ℕ) : DecidableRel (kneserGraph α k).Adj :=
   fun A B => decidable_of_iff ((kneserGraphOf {s : Finset α | s.card = k}).Adj A B)
     (by rw [kneserGraph_eq_kneserGraphOf])
 
+/-- The vertex type `{s : Finset α | s.card = 0}` of `KG(α, 0)` has the single member `∅`. -/
+instance instUniqueCardEqZero : Unique {s : Finset α | s.card = 0} where
+  default := ⟨∅, card_empty⟩
+  uniq s := Subtype.ext (card_eq_zero.mp s.property)
+
 /-- `KG(α, 0)` has no edge: its one vertex is `∅`, and the clause `A ≠ B` removes the loop. -/
 @[simp]
-theorem kneserGraph_zero (α : Type*) : kneserGraph α 0 = ⊥ := by
-  -- `Set.powersetCard α 0` is by definition the vertex type `{s : Finset α | s.card = 0}`.
-  have : Subsingleton (Set.powersetCard α 0) := by
-    simpa [not_nontrivial_iff_subsingleton] using (Set.powersetCard.nontrivial_iff (n := 0)).not
-  rw [Set.powersetCard] at this
-  exact (SimpleGraph.subsingleton_iff.2 this).elim _ _
+theorem kneserGraph_zero (α : Type*) : kneserGraph α 0 = ⊥ :=
+  (SimpleGraph.subsingleton_iff.2 inferInstance).elim _ _
 
 /-- For finite `α`, `KG(α, k)` has no edge exactly when `k = 0` or `|α| < 2k`. -/
 theorem kneserGraph_eq_bot_iff [Fintype α] :
