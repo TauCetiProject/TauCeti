@@ -151,6 +151,15 @@ theorem whiskerRight_relationLocus_ι_comp (s : Finset ι) (c : ι → ℤ) (f :
       ∑ i ∈ s, c i • Functor.whiskerRight (f i) AddCommGrpCat.free = 0 :=
   whiskerRight_vanishingLocus_ι_comp _
 
+/-- The linear combination `∑ i ∈ s, c i • ℤ[f i]` vanishes on `ℤ[relationLocus s c f]`
+after postcomposition. -/
+@[simp]
+theorem whiskerRight_relationLocus_ι_comp_assoc (s : Finset ι) (c : ι → ℤ) (f : ι → (W ⟶ Y))
+    {Z : C ⥤ AddCommGrpCat.{w}} (h : Y ⋙ AddCommGrpCat.free ⟶ Z) :
+    Functor.whiskerRight (relationLocus s c f).ι AddCommGrpCat.free ≫
+      (∑ i ∈ s, c i • Functor.whiskerRight (f i) AddCommGrpCat.free) ≫ h = 0 := by
+  rw [← Category.assoc, whiskerRight_relationLocus_ι_comp, Limits.zero_comp]
+
 @[simp]
 lemma mem_relationLocus_iff (s : Finset ι) (c : ι → ℤ) (f : ι → (W ⟶ Y)) {A : C} (x : W.obj A) :
     x ∈ (relationLocus s c f).obj A ↔
