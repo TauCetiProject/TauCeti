@@ -37,8 +37,9 @@ universe u
 
 /-- The blowup of a smooth surface over a field at a separable closed point is smooth of
 relative dimension two. Separability is expressed by the étale residue-field morphism. -/
-theorem smoothOfRelativeDimension_blowup_closed_point {k : Type u} [Field k] {X : Scheme.{u}}
-    (f : X ⟶ Spec (.of k)) [SmoothOfRelativeDimension 2 f] {x : X} (hx : IsClosed {x})
+theorem smoothOfRelativeDimension_blowupToBase_comp_of_closedPoint
+    {k : Type u} [Field k] {X : Scheme.{u}} (f : X ⟶ Spec (.of k))
+    [SmoothOfRelativeDimension 2 f] {x : X} (hx : IsClosed {x})
     [Etale (X.fromSpecResidueField x ≫ f)] :
     SmoothOfRelativeDimension 2 ((X.fromSpecResidueField x).ker.blowupToBase ≫ f) := by
   let I := (X.fromSpecResidueField x).ker
@@ -53,9 +54,10 @@ theorem smoothOfRelativeDimension_blowup_closed_point {k : Type u} [Field k] {X 
   have : SmoothOfRelativeDimension 1 (E.subschemeι ≫ π ≫ f) := by
     rw [← MorphismProperty.cancel_left_of_respectsIso (P := @SmoothOfRelativeDimension 1) e.hom,
       ← Category.assoc e.hom E.subschemeι, he.w_assoc]
-    exact (inferInstance : SmoothOfRelativeDimension (1 + 0)
-      ((projectiveLine (X.residueField x) ↘ Spec (.of (X.residueField x))) ≫
-        X.fromSpecResidueField x ≫ f))
+    have hs : SmoothOfRelativeDimension (1 + 0)
+        ((projectiveLine (X.residueField x) ↘ Spec (.of (X.residueField x))) ≫
+          X.fromSpecResidueField x ≫ f) := inferInstance
+    simpa only [Nat.add_zero] using hs
   let U : X.Opens := I.support.compl
   have hU : E.support.compl = π ⁻¹ᵁ U := I.compl_support_comap π
   have : SmoothOfRelativeDimension 2 (Scheme.Opens.ι E.support.compl ≫ π ≫ f) := by

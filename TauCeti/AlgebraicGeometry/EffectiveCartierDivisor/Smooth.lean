@@ -51,7 +51,8 @@ private theorem smoothOfRelativeDimension_succ_of_perfectField [PerfectField k]
   let U : X.Opens := I.support.compl
   have : Smooth (I.subschemeι ≫ f) := SmoothOfRelativeDimension.smooth n _
   have : Smooth (U.ι ≫ f) := SmoothOfRelativeDimension.smooth (n + 1) _
-  have hregular (x : X) : IsRegularLocalRing (X.presheaf.stalk x) := by
+  -- Regular stalks feed the instance argument of `smooth_of_isRegularLocalRing_stalk`.
+  have : ∀ x : X, IsRegularLocalRing (X.presheaf.stalk x) := fun x ↦ by
     by_cases hx : x ∈ I.support
     · exact hI.isRegularLocalRing_stalk_of_mem_support
         (isRegularLocalRing_stalk_of_smooth (I.subschemeι ≫ f)) hx
