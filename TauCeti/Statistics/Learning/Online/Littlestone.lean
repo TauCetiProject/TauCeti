@@ -14,7 +14,7 @@ public import Mathlib.Data.Set.Basic
 `Set.IsShatteredTree` expresses that a class of Boolean classifiers realizes every answer path
 through a tree to a given depth. Paths are represented as tuples and converted to lists by
 `List.ofFn`. Shattering is preserved by enlarging the class (`Set.IsShatteredTree.mono`) and by
-decreasing the depth by one (`Set.IsShatteredTree.of_succ`).
+decreasing the depth (`Set.IsShatteredTree.of_le`).
 -/
 
 public section
@@ -41,7 +41,7 @@ theorem IsShatteredTree.iff_forall :
 
 /-- At depth zero, shattering requires only that the class `H` have a member. -/
 @[simp]
-theorem IsShatteredTree_zero_iff : H.IsShatteredTree 0 t ↔ H.Nonempty := by
+theorem isShatteredTree_zero_iff : H.IsShatteredTree 0 t ↔ H.Nonempty := by
   rw [IsShatteredTree.iff_forall]
   constructor
   · intro ht
@@ -58,21 +58,27 @@ theorem IsShatteredTree.mono (ht : H.IsShatteredTree d t) (hHK : H ⊆ K) :
   obtain ⟨h, hh, hy⟩ := ht y
   exact ⟨h, hHK hh, hy⟩
 
-/-- If `H` shatters `t` to depth `d + 1`, then it shatters the same tree to depth `d`. -/
-theorem IsShatteredTree.of_succ (ht : H.IsShatteredTree (d + 1) t) : H.IsShatteredTree d t := by
-  rw [IsShatteredTree.iff_forall] at ht ⊢
-  intro y
-  let z : Fin (d + 1) → Bool := Fin.snoc y false
-  have hz : (fun i : Fin d ↦ z i.castSucc) = y := by
-    funext i
-    simp only [z, Fin.snoc_castSucc]
-  have hzList : List.ofFn z = (List.ofFn y).concat (z (Fin.last d)) := by
-    rw [List.ofFn_succ', hz]
-  obtain ⟨h, hh, hpath⟩ := ht z
-  refine ⟨h, hh, fun i ↦ ?_⟩
-  have hi : (i : ℕ) ≤ (List.ofFn y).length := by
-    simpa only [List.length_ofFn] using i.isLt.le
-  simpa only [hzList, List.concat_eq_append, Fin.val_castSucc, List.take_append_of_le_length hi,
-    congrFun hz i] using hpath i.castSucc
+/-- If `H` shatters `t` to depth `d`, then it shatters the same tree to every depth `e ≤ d`. -/
+theorem IsShatteredTree.of_le {e : ℕ} (ht : H.IsShatteredTree d t) (hed : e ≤ d) :
+    H.IsShatteredTree e t := by
+  have truncateSucc {n : ℕ} (hs : H.IsShatteredTree (n + 1) t) : H.IsShatteredTree n t := by
+    rw [IsShatteredTree.iff_forall] at hs ⊢
+    intro y
+    let z : Fin (n + 1) → Bool := Fin.snoc y false
+    have hz : (fun i : Fin n ↦ z i.castSucc) = y := by
+      funext i
+      simp only [z, Fin.snoc_castSucc]
+    have hzList : List.ofFn z = (List.ofFn y).concat (z (Fin.last n)) := by
+      rw [List.ofFn_succ', hz]
+    obtain ⟨h, hh, hpath⟩ := hs z
+    refine ⟨h, hh, fun i ↦ ?_⟩
+    have hi : (i : ℕ) ≤ (List.ofFn y).length := by
+      simpa only [List.length_ofFn] using i.isLt.le
+    simpa only [hzList, List.concat_eq_append, Fin.val_castSucc, List.take_append_of_le_length hi,
+      congrFun hz i] using hpath i.castSucc
+  revert ht
+  induction hed with
+  | refl => exact id
+  | step _ ih => exact fun hs ↦ ih (truncateSucc hs)
 
 end Set
