@@ -618,8 +618,7 @@ theorem opRingEquiv_single {x y : Cᵒᵖ} (f : x ⟶ y) :
 @[simp]
 theorem opRingEquiv_symm_op_single {x y : C} (f : x ⟶ y) :
     (opRingEquiv C).symm (MulOpposite.op (single x y f)) = single (op y) (op x) f.op := by
-  rw [RingEquiv.symm_apply_eq, opRingEquiv_single]
-  rfl
+  simp [RingEquiv.symm_apply_eq]
 
 end Opposite
 

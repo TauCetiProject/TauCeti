@@ -25,11 +25,11 @@ A `Λ`-module `M` gives the `C`-module `x ↦ e_x M` of its corners, written
 `f : x ⟶ y` acts from `e_y M` to `e_x M` by the matrix unit `single x y f`. This is the
 functor `TauCeti.CategoryAlgebra.toModCat C`. It is fully faithful, since `M = ⨁_x e_x M`, and it
 is essentially surjective: a `C`-module `F` is the image of `⨁_x F(x)`, on which `single x y f`
-acts through `F(f) : F(y) ⟶ F(x)` (`TauCeti.CategoryAlgebra.ofModCat F`). Modules over the
-opposite category `Cᵒᵖ`, the covariant additive functors on `C`, are right `Λ`-modules: the
-category algebra of `Cᵒᵖ` is the opposite ring of `Λ`
-(`TauCeti.CategoryAlgebra.opRingEquiv C`), so they correspond to right `Λ`-modules through
-`TauCeti.CategoryAlgebra.moduleCatMulOppositeEquivModCatOp C`.
+acts through `F(f) : F(y) ⟶ F(x)`. This gives the inverse functor
+`TauCeti.CategoryAlgebra.ofModCat C`. Modules over the opposite category `Cᵒᵖ`, the covariant
+additive functors on `C`, are right `Λ`-modules: the category algebra of `Cᵒᵖ` is the opposite
+ring of `Λ` (`TauCeti.CategoryAlgebra.opRingEquiv C`), so they correspond to right `Λ`-modules
+through `TauCeti.CategoryAlgebra.moduleCatMulOppositeEquivModCatOp C`.
 
 The equivalences hold in every module universe `w`, with no smallness assumption on the Hom
 groups of `C`.
@@ -37,10 +37,10 @@ groups of `C`.
 ## Main definitions
 
 * `TauCeti.CategoryAlgebra.toModCat C : ModuleCat Λ ⥤ ModCat C`, sending `M` to `x ↦ e_x M`.
-* `TauCeti.CategoryAlgebra.ofModCat F`: the `Λ`-module `⨁_x F(x)` of a `C`-module `F`, with
-  `TauCeti.CategoryAlgebra.toModCatObjOfModCatIso F : (toModCat C).obj (ofModCat F) ≅ F`.
+* `TauCeti.CategoryAlgebra.ofModCat C : ModCat C ⥤ ModuleCat Λ`, sending `F` to `⨁_x F(x)`,
+  with `TauCeti.CategoryAlgebra.ofModCatCompToModCatIso C : ofModCat C ⋙ toModCat C ≅ 𝟭 _`.
 * `TauCeti.CategoryAlgebra.moduleCatEquivModCat C : ModuleCat Λ ≌ ModCat C`, whose functor is
-  `toModCat C`.
+  `toModCat C` and whose inverse is `ofModCat C`.
 * `TauCeti.CategoryAlgebra.moduleCatMulOppositeEquivModCatOp C : ModuleCat Λᵐᵒᵖ ≌ ModCat Cᵒᵖ`.
 
 ## References
@@ -164,8 +164,8 @@ private def preimageAddHom (η : (toModCat C).obj M ⟶ (toModCat C).obj N) : M 
 private theorem preimageAddHom_apply [Fintype C] (η : (toModCat C).obj M ⟶ (toModCat C).obj N)
     (m : M) : preimageAddHom η m =
       ∑ x, (appHom η x (smulTopRetraction (S := ℤ) (single x x (𝟙 x)) m) : N) := by
-  rw [preimageAddHom, finsum_eq_sum_of_fintype, AddMonoidHom.finsetSum_apply]
-  rfl
+  simp only [preimageAddHom, finsum_eq_sum_of_fintype, AddMonoidHom.finsetSum_apply,
+    AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe, Submodule.coe_subtype]
 
 private theorem preimageAddHom_smul (η : (toModCat C).obj M ⟶ (toModCat C).obj N)
     (a : CategoryAlgebra C) (m : M) : preimageAddHom η (a • m) = a • preimageAddHom η m := by
@@ -286,69 +286,123 @@ theorem ofModCatAction_single {x y : C} (f : x ⟶ y) :
         biproduct.ι (fun z : C ↦ F.obj.obj (op z)) x :=
   congrArg End.asHom (lift_single (actionHom F) (actionHom_comp F) (actionHom_mul_eq_zero F) f)
 
-/-- **Mitchell's inverse functor** on objects: the module `⨁_x F(x)` over the category algebra,
-in which `single x y f` acts by `F(f) : F(y) ⟶ F(x)` between the summands. -/
-abbrev ofModCat : ModuleCat.{w} (CategoryAlgebra C) :=
-  ModuleCat.mkOfSMul (ofModCatAction F)
+/-- A morphism `η : F ⟶ G` of `C`-modules, applied summandwise, commutes with the actions of the
+category algebra on `⨁_x F(x)` and `⨁_x G(x)`. -/
+theorem biproduct_map_comp_ofModCatAction {G : ModCat.{w} C} (η : F ⟶ G)
+    (a : CategoryAlgebra C) :
+    biproduct.map (fun x : C ↦ η.hom.app (op x)) ≫ (ofModCatAction G a).asHom =
+      (ofModCatAction F a).asHom ≫ biproduct.map (fun x : C ↦ η.hom.app (op x)) := by
+  induction a using induction_on with
+  | h0 => simp
+  | hsingle x y f => simp
+  | hadd a b ha hb => simp [ha, hb]
 
-/-- The direct sum `⨁_x F(x)` is the underlying group of `ofModCat F`. -/
+end OfModCat
+
+variable (C) in
+/-- **Mitchell's inverse functor** ([Mitchell, Theorem 7.1]): a `C`-module `F` gives the module
+`⨁_x F(x)` over the category algebra, in which `single x y f` acts by `F(f) : F(y) ⟶ F(x)` between
+the summands (`TauCeti.CategoryAlgebra.ofModCatAction_single`), and a morphism `η` gives
+`⨁_x η_x`. -/
+@[expose] def ofModCat : ModCat.{w} C ⥤ ModuleCat.{w} (CategoryAlgebra C) where
+  obj F := ModuleCat.mkOfSMul (ofModCatAction F)
+  map {F G} η := ModuleCat.homMk (biproduct.map fun x : C ↦ η.hom.app (op x))
+    (biproduct_map_comp_ofModCatAction F η)
+  -- `ModuleCat.forget₂_map_homMk` does not rewrite here: the module `mkOfSMul (ofModCatAction F)`
+  -- is only a type synonym of `⨁_x F(x)`, so we state its conclusion with `change`.
+  map_id F := (forget₂ (ModuleCat (CategoryAlgebra C)) AddCommGrpCat).map_injective <| by
+    change biproduct.map (fun x : C ↦ (𝟙 F : F ⟶ F).hom.app (op x)) =
+      𝟙 (⨁ fun x : C ↦ F.obj.obj (op x))
+    exact biproduct.hom_ext _ _ fun x ↦ by simp
+  map_comp η θ := (forget₂ (ModuleCat (CategoryAlgebra C)) AddCommGrpCat).map_injective <| by
+    change biproduct.map (fun x : C ↦ (η ≫ θ).hom.app (op x)) =
+      biproduct.map (fun x : C ↦ η.hom.app (op x)) ≫ biproduct.map (fun x : C ↦ θ.hom.app (op x))
+    exact biproduct.hom_ext _ _ fun x ↦ by simp
+
+section OfModCat
+
+variable (F : ModCat.{w} C)
+
+/-- The module `(ofModCat C).obj F` is `⨁_x F(x)` with the action `ofModCatAction F`. -/
+theorem ofModCat_obj : (ofModCat C).obj F = ModuleCat.mkOfSMul (ofModCatAction F) :=
+  (rfl)
+
+/-- On `(ofModCat C).obj F = ⨁_x F(x)`, an element `a` of the category algebra acts by
+`ofModCatAction F a`. -/
+@[simp]
+theorem ofModCat_obj_smul (a : CategoryAlgebra C) (v : (ofModCat C).obj F) :
+    a • v = (ofModCatAction F a).asHom v :=
+  (rfl)
+
+/-- `ofModCat C` sends a morphism `η` to `⨁_x η_x`. -/
+@[simp]
+theorem ofModCat_map_hom_apply {G : ModCat.{w} C} (η : F ⟶ G) (v : (ofModCat C).obj F) :
+    ((ofModCat C).map η).hom v = (biproduct.map fun x : C ↦ η.hom.app (op x)) v :=
+  (rfl)
+
+/-- `ofModCat C` sends a morphism `η` to `⨁_x η_x`, as a morphism of abelian groups. -/
+theorem forget₂_map_ofModCat_map {G : ModCat.{w} C} (η : F ⟶ G) :
+    (forget₂ (ModuleCat (CategoryAlgebra C)) AddCommGrpCat).map ((ofModCat C).map η) =
+      biproduct.map fun x : C ↦ η.hom.app (op x) :=
+  (rfl)
+
+/-- The direct sum `⨁_x F(x)` is the underlying group of `(ofModCat C).obj F`. -/
 private def toOfModCat : ((⨁ fun z : C ↦ F.obj.obj (op z) : AddCommGrpCat.{w}) : Type w) ≃+
-    ofModCat F :=
+    (ofModCat C).obj F :=
   AddEquiv.refl _
 
 private theorem single_smul_toOfModCat {x y : C} (f : x ⟶ y)
     (v : ((⨁ fun z : C ↦ F.obj.obj (op z) : AddCommGrpCat.{w}) : Type w)) :
     single x y f • toOfModCat F v = toOfModCat F (biproduct.ι (fun z : C ↦ F.obj.obj (op z)) x
       (F.obj.map f.op (biproduct.π (fun z : C ↦ F.obj.obj (op z)) y v))) := by
-  rw [ModuleCat.mkOfSMul'_smul, ofModCatAction_single]
+  rw [ofModCat_obj_smul, ofModCatAction_single]
+  -- `toOfModCat F` is `AddEquiv.refl` between `⨁_z F(z)` and its type synonym
+  -- `(ofModCat C).obj F`, so the two sides agree after unfolding it and applying the composite
+  -- `π_y ≫ F(f) ≫ ι_x`; its type is not syntactically `⨁_z F(z)`, so `AddEquiv.refl_apply`
+  -- does not rewrite here.
   rfl
-
-private theorem biproduct_π_ι_apply (x : C) (m : F.obj.obj (op x)) :
-    biproduct.π (fun z : C ↦ F.obj.obj (op z)) x (biproduct.ι (fun z : C ↦ F.obj.obj (op z)) x m) =
-      m := by
-  rw [← CategoryTheory.comp_apply, biproduct.ι_π_self, CategoryTheory.id_apply]
 
 /-- The corner of `⨁_y F(y)` at `x` is the summand `F(x)`. -/
 private def cornerOfModCatAddEquiv (x : C) :
-    ↥(single x x (𝟙 x) • (⊤ : Submodule ℤ (ofModCat F))) ≃+ F.obj.obj (op x) where
+    ↥(single x x (𝟙 x) • (⊤ : Submodule ℤ ((ofModCat C).obj F))) ≃+ F.obj.obj (op x) where
   toFun v := biproduct.π (fun z : C ↦ F.obj.obj (op z)) x ((toOfModCat F).symm v)
   invFun m := ⟨toOfModCat F (biproduct.ι (fun z : C ↦ F.obj.obj (op z)) x m), by
     rw [(isIdempotentElem_single_id x).mem_smul_top_iff_smul_eq_self, single_smul_toOfModCat,
-      biproduct_π_ι_apply, op_id, F.obj.map_id, CategoryTheory.id_apply]⟩
+      op_id, F.obj.map_id, CategoryTheory.id_apply,
+      ← CategoryTheory.comp_apply (biproduct.ι (fun z : C ↦ F.obj.obj (op z)) x),
+      biproduct.ι_π_self, CategoryTheory.id_apply]⟩
   left_inv := by
     rintro ⟨_, hv⟩
     obtain ⟨v, rfl⟩ := (toOfModCat F).surjective ‹_›
     rw [(isIdempotentElem_single_id x).mem_smul_top_iff_smul_eq_self, single_smul_toOfModCat,
       op_id, F.obj.map_id, CategoryTheory.id_apply] at hv
     exact Subtype.ext hv
-  right_inv m := biproduct_π_ι_apply F x m
+  right_inv m := by
+    dsimp only
+    rw [AddEquiv.symm_apply_apply, ← CategoryTheory.comp_apply, biproduct.ι_π_self,
+      CategoryTheory.id_apply]
   map_add' v w := map_add (biproduct.π (fun z : C ↦ F.obj.obj (op z)) x).hom _ _
-
-private theorem cornerOfModCatAddEquiv_apply (x : C)
-    (v : ↥(single x x (𝟙 x) • (⊤ : Submodule ℤ (ofModCat F)))) :
-    cornerOfModCatAddEquiv F x v =
-      biproduct.π (fun z : C ↦ F.obj.obj (op z)) x ((toOfModCat F).symm v) :=
-  rfl
 
 /-- The identification of the corners of `⨁_y F(y)` with the summands is compatible with the
 actions of `C`. -/
 private theorem cornerOfModCatAddEquiv_single_smul {x y : C} (f : x ⟶ y)
-    (v : ↥(single y y (𝟙 y) • (⊤ : Submodule ℤ (ofModCat F)))) :
-    cornerOfModCatAddEquiv F x ⟨single x y f • (v : ofModCat F),
+    (v : ↥(single y y (𝟙 y) • (⊤ : Submodule ℤ ((ofModCat C).obj F)))) :
+    cornerOfModCatAddEquiv F x ⟨single x y f • (v : (ofModCat C).obj F),
         smul_mem_smul_top_of_mul_eq_self (single_id_mul_single f) _⟩ =
       F.obj.map f.op (cornerOfModCatAddEquiv F y v) := by
   obtain ⟨_, hv⟩ := v
   obtain ⟨v, rfl⟩ := (toOfModCat F).surjective ‹_›
-  -- `simp` cannot unfold `cornerOfModCatAddEquiv` here: `ofModCat F` is only a type synonym of
-  -- `⨁_z F(z)`, so the unfolded terms are not type correct at reducible transparency.
+  -- `simp` cannot unfold `cornerOfModCatAddEquiv` here: `(ofModCat C).obj F` is only a type
+  -- synonym of `⨁_z F(z)`, so the unfolded terms are not type correct at reducible transparency.
   change biproduct.π (fun z : C ↦ F.obj.obj (op z)) x
       ((toOfModCat F).symm (single x y f • toOfModCat F v)) =
     F.obj.map f.op (biproduct.π (fun z : C ↦ F.obj.obj (op z)) y v)
-  rw [single_smul_toOfModCat, AddEquiv.symm_apply_apply, biproduct_π_ι_apply]
+  rw [single_smul_toOfModCat, AddEquiv.symm_apply_apply, ← CategoryTheory.comp_apply,
+    biproduct.ι_π_self, CategoryTheory.id_apply]
 
 /-- **Mitchell's functor is essentially surjective** ([Mitchell, Theorem 7.1]): the `C`-module
 of corners of `⨁_x F(x)` is `F`. -/
-def toModCatObjOfModCatIso : (toModCat C).obj (ofModCat F) ≅ F :=
+def toModCatObjOfModCatIso : (toModCat C).obj ((ofModCat C).obj F) ≅ F :=
   ObjectProperty.isoMk _ <| NatIso.ofComponents
     (fun X ↦ (cornerOfModCatAddEquiv F X.unop).toAddCommGrpIso) fun {X Y} g ↦ by
       ext v
@@ -358,37 +412,82 @@ def toModCatObjOfModCatIso : (toModCat C).obj (ofModCat F) ≅ F :=
 corner at `x`. -/
 @[simp]
 theorem toModCatObjOfModCatIso_hom_app_apply (X : Cᵒᵖ)
-    (v : ↥(single X.unop X.unop (𝟙 X.unop) • (⊤ : Submodule ℤ (ofModCat F)))) :
+    (v : ↥(single X.unop X.unop (𝟙 X.unop) • (⊤ : Submodule ℤ ((ofModCat C).obj F)))) :
     ((toModCatObjOfModCatIso F).hom.hom.app X).hom v =
       biproduct.π (fun z : C ↦ F.obj.obj (op z)) X.unop (Subtype.val v) := by
   rfl
 
+/-- The isomorphisms `toModCatObjOfModCatIso` commute with `⨁_x η_x` on the corners. -/
+private theorem toModCatObjOfModCatIso_hom_app_map_apply {G : ModCat.{w} C} (η : F ⟶ G)
+    (X : Cᵒᵖ) (v : ↥(single X.unop X.unop (𝟙 X.unop) • (⊤ : Submodule ℤ ((ofModCat C).obj F)))) :
+    ((toModCatObjOfModCatIso G).hom.hom.app X).hom
+        ((((toModCat C).map ((ofModCat C).map η)).hom.app X).hom v) =
+      (η.hom.app X).hom (((toModCatObjOfModCatIso F).hom.hom.app X).hom v) :=
+  (toModCatObjOfModCatIso_hom_app_apply G X _).trans <| by
+    rw [toModCatObjOfModCatIso_hom_app_apply, coe_toModCat_map_app_apply, ofModCat_map_hom_apply]
+    exact ConcreteCategory.congr_hom (biproduct.map_π (fun x : C ↦ η.hom.app (op x)) X.unop)
+      (v : (ofModCat C).obj F)
+
 instance : (toModCat.{w} C).EssSurj :=
-  ⟨fun F ↦ ⟨ofModCat F, ⟨toModCatObjOfModCatIso F⟩⟩⟩
+  ⟨fun F ↦ ⟨(ofModCat C).obj F, ⟨toModCatObjOfModCatIso F⟩⟩⟩
 
 end OfModCat
-
-/-! ### The equivalences -/
 
 instance : (toModCat.{w} C).IsEquivalence where
 
 variable (C) in
+/-- The isomorphisms `toModCatObjOfModCatIso F` are natural in `F`: Mitchell's functor
+`TauCeti.CategoryAlgebra.toModCat C` undoes `TauCeti.CategoryAlgebra.ofModCat C`. -/
+def ofModCatCompToModCatIso : ofModCat.{w} C ⋙ toModCat C ≅ 𝟭 (ModCat.{w} C) :=
+  NatIso.ofComponents toModCatObjOfModCatIso fun {F G} η ↦ by
+    ext X v
+    exact toModCatObjOfModCatIso_hom_app_map_apply F η X v
+
+/-- The component of `ofModCatCompToModCatIso C` at `F` is `toModCatObjOfModCatIso F`. -/
+@[simp]
+theorem ofModCatCompToModCatIso_app (F : ModCat.{w} C) :
+    (ofModCatCompToModCatIso C).app F = toModCatObjOfModCatIso F :=
+  (rfl)
+
+/-! ### The equivalences -/
+
+variable (C) in
 /-- **Mitchell's theorem** ([Mitchell, Theorem 7.1]): for a preadditive category `C` with finitely
 many objects, left modules over the category algebra are modules over `C`, through
-`M ↦ (x ↦ e_x M)`. The inverse sends `F` to `⨁_x F(x)`, see
-`TauCeti.CategoryAlgebra.moduleCatEquivModCatInverseObjIso`. -/
-def moduleCatEquivModCat : ModuleCat.{w} (CategoryAlgebra C) ≌ ModCat.{w} C :=
-  (toModCat C).asEquivalence
+`M ↦ (x ↦ e_x M)`. The inverse is `TauCeti.CategoryAlgebra.ofModCat C`, sending `F` to
+`⨁_x F(x)`. -/
+@[expose] def moduleCatEquivModCat : ModuleCat.{w} (CategoryAlgebra C) ≌ ModCat.{w} C :=
+  .mk (toModCat C) (ofModCat C)
+    (((fullyFaithfulToModCat C).whiskeringRight _).preimageIso
+      (Functor.leftUnitor _ ≪≫ (Functor.rightUnitor _).symm ≪≫
+        Functor.isoWhiskerLeft (toModCat C) (ofModCatCompToModCatIso C).symm ≪≫
+        (Functor.associator _ _ _).symm))
+    (ofModCatCompToModCatIso C)
 
 @[simp]
 theorem moduleCatEquivModCat_functor : (moduleCatEquivModCat.{w} C).functor = toModCat C :=
   (rfl)
 
-/-- The inverse of `TauCeti.CategoryAlgebra.moduleCatEquivModCat` sends `F` to `⨁_x F(x)`. -/
-def moduleCatEquivModCatInverseObjIso (F : ModCat.{w} C) :
-    (moduleCatEquivModCat C).inverse.obj F ≅ ofModCat F :=
-  (moduleCatEquivModCat C).fullyFaithfulFunctor.preimageIso
-    ((moduleCatEquivModCat C).counitIso.app F ≪≫ (toModCatObjOfModCatIso F).symm)
+/-- The inverse of `moduleCatEquivModCat C` is `ofModCat C`, sending `F` to `⨁_x F(x)`. -/
+@[simp]
+theorem moduleCatEquivModCat_inverse : (moduleCatEquivModCat.{w} C).inverse = ofModCat C :=
+  (rfl)
+
+/-- The counit of `moduleCatEquivModCat C` identifies the corners of `⨁_x F(x)` with `F`. -/
+@[simp]
+theorem moduleCatEquivModCat_counitIso :
+    (moduleCatEquivModCat.{w} C).counitIso = ofModCatCompToModCatIso C :=
+  (rfl)
+
+/-- Mitchell's functor preserves addition of morphisms. -/
+instance : (toModCat.{w} C).Additive :=
+  (toModCat.{w} C).additive_of_preserves_binary_products
+
+instance : (moduleCatEquivModCat.{w} C).functor.Additive :=
+  inferInstanceAs (toModCat.{w} C).Additive
+
+instance : (ofModCat.{w} C).Additive :=
+  inferInstanceAs (moduleCatEquivModCat.{w} C).inverse.Additive
 
 variable (C) in
 /-- **Mitchell's theorem for right modules**: for a preadditive category `C` with finitely many
@@ -399,6 +498,29 @@ def moduleCatMulOppositeEquivModCatOp :
     ModuleCat.{w} (CategoryAlgebra C)ᵐᵒᵖ ≌ ModCat.{w} Cᵒᵖ :=
   (ModuleCat.restrictScalarsEquivalenceOfRingEquiv (opRingEquiv C)).trans
     (moduleCatEquivModCat Cᵒᵖ)
+
+/-- The functor of `moduleCatMulOppositeEquivModCatOp C` restricts scalars along
+`opRingEquiv C` and then applies Mitchell's functor for `Cᵒᵖ`. -/
+@[simp]
+theorem moduleCatMulOppositeEquivModCatOp_functor :
+    (moduleCatMulOppositeEquivModCatOp.{w} C).functor =
+      ModuleCat.restrictScalars (opRingEquiv C : CategoryAlgebra Cᵒᵖ →+* (CategoryAlgebra C)ᵐᵒᵖ) ⋙
+        toModCat Cᵒᵖ :=
+  (rfl)
+
+/-- The inverse of `moduleCatMulOppositeEquivModCatOp C` sends a covariant functor `F` on `C` to
+`⨁_x F(x)`, with scalars restricted along the inverse of `opRingEquiv C`. -/
+@[simp]
+theorem moduleCatMulOppositeEquivModCatOp_inverse :
+    (moduleCatMulOppositeEquivModCatOp.{w} C).inverse =
+      ofModCat Cᵒᵖ ⋙ ModuleCat.restrictScalars
+        ((opRingEquiv C).symm : (CategoryAlgebra C)ᵐᵒᵖ →+* CategoryAlgebra Cᵒᵖ) :=
+  (rfl)
+
+/-- The functor of `moduleCatMulOppositeEquivModCatOp C` preserves addition of morphisms. -/
+instance : (moduleCatMulOppositeEquivModCatOp.{w} C).functor.Additive := by
+  rw [moduleCatMulOppositeEquivModCatOp_functor]
+  infer_instance
 
 end CategoryAlgebra
 
