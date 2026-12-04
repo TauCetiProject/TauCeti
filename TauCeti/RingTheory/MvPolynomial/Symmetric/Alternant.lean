@@ -239,6 +239,29 @@ theorem alternant_fin_val_eq_vandermonde (n : ℕ) :
     alternant (Fin n) R (fun j => (j : ℕ)) = ∏ i : Fin n, ∏ j ∈ Ioi i, (X j - X i) :=
   Matrix.det_vandermonde (X : Fin n → MvPolynomial (Fin n) R)
 
+/-- The descending-staircase alternant is the Vandermonde product with differences
+`X i - X j` for `i < j`. -/
+theorem alternant_rev_fin_val_eq_vandermonde (n : ℕ) :
+    alternant (Fin n) R (fun i => (Fin.rev i).val) =
+      ∏ i : Fin n, ∏ j ∈ Ioi i, (X i - X j) := by
+  have he : alternant (Fin n) R (fun i => (Fin.rev i).val) =
+      rename Fin.revPerm (alternant (Fin n) R (fun i => i.val)) := by
+    rw [rename_alternant, ← alternant_comp_perm]
+    rfl
+  rw [he, alternant_fin_val_eq_vandermonde]
+  simp only [map_prod, map_sub, rename_X, Fin.revPerm_apply]
+  rw [← prod_finset_product' {q : Fin n × Fin n | q.1 < q.2} univ Ioi (by simp),
+    ← prod_finset_product' {q : Fin n × Fin n | q.1 < q.2} univ Ioi (by simp)]
+  refine prod_bij (fun x _ => (x.2.rev, x.1.rev)) ?_ ?_ ?_ ?_
+  · intro x hx
+    simpa using (mem_filter.mp hx).2
+  · intro x _ y _ hxy
+    simpa [Prod.ext_iff, and_comm] using hxy
+  · intro x hx
+    exact ⟨(x.2.rev, x.1.rev), by simpa using hx, by simp⟩
+  · intro x _
+    rfl
+
 /-- **The power-sum multiplication rule for alternants**: multiplying `a_α` by the power sum
 `p_r = ∑ᵢ X_i ^ r` gives the sum of the alternants obtained from `α` by raising a single exponent
 by `r`, `p_r · a_α = ∑_j a_{α + r e_j}`. -/
