@@ -286,7 +286,7 @@ theorem exists_norm_eq_one_inner_smul_re_smul_im_eq_zero (z : Complexification X
       real_inner_smul_right, real_inner_self_eq_norm_sq, real_inner_comm z.re z.im]
     linear_combination -him / 2
   · rw [← pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero]
-    simp only [smul_re, smul_im, sub_eq_add_neg, ← neg_smul, norm_smul_add_smul_sq]
+    simp only [smul_re, smul_im, sub_eq_add_neg, ← neg_smul, norm_smul_add_smul_sq_real_inner]
     nlinarith [hre]
 
 end TauCeti.Complexification
