@@ -102,21 +102,13 @@ def cellOriginPath : ∀ (n : ℕ), cell C n → MoorePathFrom X b
   | 0, q => MoorePathBetween.toMoorePathFrom b _ (τ 0 q)
   | m + 1, j => MoorePathPullback.toMoorePathFrom (cellSectionCube C (m + 1) (τ (m + 1)) j 0)
 
-/-- Read along the end point map, the cube of an `(m + 1)`-cell in the based path space is the
-characteristic cube of the cell. -/
-theorem endpoint_comp_cellSectionCube (m : ℕ) (j : cell C (m + 1)) :
-    (MoorePathFrom.endpoint X b).comp (MoorePathPullback.toMoorePathFrom.comp
-      (cellSectionCube C (m + 1) (τ (m + 1)) j)) = cellCube C (m + 1) j := by
-  ext d
-  simp
-
 /-- The Moore path at the origin of the cube of `j` ends at the origin of the characteristic cube
 of `j`. -/
 theorem endpoint_cellOriginPath (n : ℕ) (j : cell C n) :
     MoorePathFrom.endpoint X b (cellOriginPath τ n j) = cellCube C n j 0 := by
   cases n with
   | zero => simp [cellOriginPath, cellCube_zero]
-  | succ m => exact DFunLike.congr_fun (endpoint_comp_cellSectionCube τ m j) 0
+  | succ m => exact DFunLike.congr_fun (endpoint_comp_cellSectionCube (τ (m + 1)) j) 0
 
 /-- The **transport to the characteristic cube** of the cell `j`: from `b` to the origin of the
 characteristic cube of `j`, along the end points of the paths in the based path space from the
@@ -157,6 +149,7 @@ private theorem ofCube_endpoint_comp {n : ℕ} {d : SingularCube (MoorePathFrom 
 point push-forward of the chain `TauCeti.cellPathChain τ n j` of the `n`-cell `j`, with coefficient
 `a ∈ L_b`, is the class of the characteristic cube of `j` with `a` transported to its origin by
 `TauCeti.cellTransport`. -/
+@[simp]
 theorem twistedEndpointPushforward_cellPathChain (n : ℕ) (j : cell C n)
     (a : L.obj (FundamentalGroupoid.mk b)) :
     twistedEndpointPushforward L H n (cellPathChain H R τ n j) a =
@@ -177,7 +170,7 @@ theorem twistedEndpointPushforward_cellPathChain (n : ℕ) (j : cell C n)
       cubicalChainModuleLinearMap_lof, NormalizedCubicalChain.map_ofCube,
       twistedEndpointPushforward_lof, scalarPushforward_ofCube, ← ModuleCat.comp_apply,
       ← L.map_comp]
-    exact ofCube_endpoint_comp rfl (endpoint_comp_cellSectionCube τ m j)
+    exact ofCube_endpoint_comp rfl (endpoint_comp_cellSectionCube (τ (m + 1)) j)
       (endpoint_cellOriginPath τ (m + 1) j) a
 
 end Pushforward
@@ -268,6 +261,7 @@ private theorem brownModel_boundary_twistedBaseChain_sub_finsuppSum_mem_supporte
     exact brownModel_twistedBaseChain_sub_mem_supportedIn τ hC ⟨k, y⟩ _
   · -- A cell of dimension `k < n` has no twisted base chain in dimension `n`, and its twisted cell
     -- chain lies over the `k`-skeleton, inside the `(n - 1)`-skeleton.
+    -- `omega` does not reduce the projection `⟨k, y⟩.1`, so the goals are restated with `k`.
     rw [(brownModel H R τ hC).twistedBaseChain_eq_zero (by change (n : ℤ) ≠ k; omega),
       LinearMap.zero_apply, zero_sub]
     exact neg_mem (supportedIn_mono (skeletonLT_mono (by norm_cast; change k + 1 ≤ n; omega)) n
@@ -314,6 +308,7 @@ theorem brownModel_boundary_twistedBaseChain_sub_mem_supportedIn (n : ℕ)
     · simp [u, hk]
     · have hlt : k < n + 1 := brownModel_cocycle_m_mem_supported (H := H) τ hC ⟨n + 1, x⟩ hy
       simp only [u, hk, ↓reduceIte, sub_zero]
+      -- `omega` does not reduce the projection `⟨k, j⟩.1`, so the goal is restated with `k`.
       exact supportedIn_mono (skeletonLT_mono (by norm_cast; change k + 1 ≤ n; omega)) n
         (twistedEndpointPushforward_cellPathChain_mem_supportedIn τ hC n ⟨k, j⟩ _)
   have hsum : row.sum (fun y α ↦
