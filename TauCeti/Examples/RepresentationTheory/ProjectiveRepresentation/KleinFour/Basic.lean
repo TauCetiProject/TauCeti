@@ -49,16 +49,11 @@ abbrev b : Q := Multiplicative.ofAdd (0, 1)
 private def sign (g h : Q) : ℤˣ :=
   if (Multiplicative.toAdd g).2 = 1 ∧ (Multiplicative.toAdd h).1 = 1 then -1 else 1
 
-/-- `A = diag(1, -1)` over `ℤ`. -/
-private def Az : Matrix (Fin 2) (Fin 2) ℤ := !![1, 0; 0, -1]
-
-/-- The coordinate swap `B` over `ℤ`. -/
-private def Bz : Matrix (Fin 2) (Fin 2) ℤ := !![0, 1; 1, 0]
-
-/-- The integer matrix `A^i B^j` of `(i, j)`. -/
+/-- The integer matrix `A^i B^j` of `(i, j)`, with `A = diag(1, -1)` and `B` the coordinate
+swap. -/
 private def Mz (g : Q) : Matrix (Fin 2) (Fin 2) ℤ :=
-  (if (Multiplicative.toAdd g).1 = 1 then Az else 1) *
-    (if (Multiplicative.toAdd g).2 = 1 then Bz else 1)
+  (if (Multiplicative.toAdd g).1 = 1 then !![1, 0; 0, -1] else 1) *
+    (if (Multiplicative.toAdd g).2 = 1 then !![0, 1; 1, 0] else 1)
 
 /-- `A^i B^j A^{i'} B^{j'} = (-1)^(j i') A^{i + i'} B^{j + j'}` over `ℤ`. -/
 private theorem Mz_mul (g h : Q) : Mz g * Mz h = ((sign g h : ℤˣ) : ℤ) • Mz (g * h) := by
@@ -117,6 +112,18 @@ theorem α_b_a : (α k b a : k) = -1 := by
   rw [coe_α, show sign b a = -1 by decide]
   simp
 
+/-- `M a = A = diag(1, -1)`. -/
+@[simp]
+theorem M_a : M k a = !![1, 0; 0, -1] := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [M, Mz]
+
+/-- `M b = B` is the coordinate swap. -/
+@[simp]
+theorem M_b : M k b = !![0, 1; 1, 0] := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [M, Mz]
+
 variable {k} [CharZero k]
 
 /-- **Irreducibility.** In characteristic zero, the only subspaces of `k²` stable under every
@@ -128,11 +135,11 @@ theorem eq_bot_or_eq_top (W : Submodule k (Fin 2 → k)) (hW : ∀ g, ∀ w ∈ 
   have hA : ∀ w ∈ W, ![w 0, -w 1] ∈ W := fun w hw => by
     convert hW a w hw using 1
     ext i
-    fin_cases i <;> simp [ρ_apply, M, Mz, Az, mulVec, dotProduct, Fin.sum_univ_two]
+    fin_cases i <;> simp [ρ_apply, M, Mz, mulVec, dotProduct, Fin.sum_univ_two]
   have hB : ∀ w ∈ W, ![w 1, w 0] ∈ W := fun w hw => by
     convert hW b w hw using 1
     ext i
-    fin_cases i <;> simp [ρ_apply, M, Mz, Bz, mulVec, dotProduct, Fin.sum_univ_two]
+    fin_cases i <;> simp [ρ_apply, M, Mz, mulVec, dotProduct, Fin.sum_univ_two]
   -- `v + A v = 2 v₀ e₀` and `v - A v = 2 v₁ e₁`, so `W` contains a coordinate vector.
   obtain ⟨i, hi⟩ : ∃ i, Pi.single i (1 : k) ∈ W := by
     by_cases h0 : v 0 = 0
