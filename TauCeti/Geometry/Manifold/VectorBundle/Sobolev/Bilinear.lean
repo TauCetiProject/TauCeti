@@ -30,7 +30,9 @@ the image of each chart of `C₃` inside the images of the matching charts.
 
 More generally the factors and the product may lie in Banach spaces `X`, `Y` and `Z` mapped
 continuously into the Sobolev sections, the map from `Z` being injective, as smaller Sobolev
-spaces embed in larger ones (`TauCeti.SectionChartData.bilinOfAeEqOfInjective`).
+spaces embed in larger ones (`TauCeti.SectionChartData.bilinOfAeEqOfInjective`). The
+construction follows its Lᵖ version `ContinuousLinearMap.bilinOfAeEq`, with chart data in place of
+the functions themselves.
 
 ## Main definitions
 
@@ -266,8 +268,10 @@ private def mulRightL (x : X) : Y →L[ℝ] Z :=
         ((iY.continuous.tendsto y).comp hu) ((iZ.continuous.tendsto z).comp hz)
         fun n ↦ chartValueL_mulAux hm x (u n) i
 
-private theorem mulRightL_apply (x : X) (y : Y) : mulRightL h₁ h₂ hiZ hm x y = mulAux hm x y :=
-  (rfl)
+private theorem mulRightL_apply (x : X) (y : Y) :
+    mulRightL h₁ h₂ hiZ hm x y = mulAux hm x y :=
+  (congrFun (ContinuousLinearMap.coeFn_ofSeqClosedGraph (g := mulₗ h₁ h₂ hiZ hm x) _) y).trans
+    (mulₗ_apply h₁ h₂ hiZ hm x y)
 
 /-- `x ↦ mulRightL x`, as a linear map into the continuous linear maps. -/
 private def mulRightₗ : X →ₗ[ℝ] Y →L[ℝ] Z where
@@ -287,7 +291,8 @@ of `C₁`, `C₂` and `C₃`, and suppose that for all `x` and `y` some `z` has,
 equal almost everywhere to the pointwise products `b (iX x t) (iY y t)` of the chart data of
 `iX x` and `iY y` (`hm`). This `z` is unique, and `x, y ↦ z` is a continuous bilinear map.
 Continuity in each variable is the closed graph theorem: a limit of products is the product of
-the limits, by `TauCeti.SectionChartData.chartValueL_ae_eq_of_tendsto`. -/
+the limits, by `TauCeti.SectionChartData.chartValueL_ae_eq_of_tendsto`. This follows the Lᵖ
+construction `ContinuousLinearMap.bilinOfAeEq`. -/
 def bilinOfAeEqOfInjective : X →L[ℝ] Y →L[ℝ] Z :=
   ContinuousLinearMap.ofSeqClosedGraph (g := mulRightₗ h₁ h₂ hiZ hm) fun u x T hu hT ↦
     ContinuousLinearMap.ext fun y ↦ by
@@ -301,7 +306,8 @@ def bilinOfAeEqOfInjective : X →L[ℝ] Y →L[ℝ] Z :=
         simp only [Function.comp_apply, ContinuousLinearMap.apply_apply, mulRightₗ,
           LinearMap.coe_mk, AddHom.coe_mk, mulRightL_apply, ht, chartProduct_apply,
           ContinuousLinearMap.flip_apply]
-      · exact Eventually.of_forall fun t ↦ rfl
+      · exact Eventually.of_forall fun t ↦ by
+          simp only [chartProduct_apply, ContinuousLinearMap.flip_apply]
 
 private theorem bilinOfAeEqOfInjective_apply (x : X) (y : Y) :
     bilinOfAeEqOfInjective h₁ h₂ hiZ hm x y = mulAux hm x y := by

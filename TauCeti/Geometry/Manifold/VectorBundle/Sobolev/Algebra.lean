@@ -269,13 +269,11 @@ private theorem locallyIntegrableSection_apply {α₀ : SobolevSection (A.hom (�
     (A.ofBaseSet h).iUnion_dom volume).2 fun i ↦ ?_
   rw [(A.ofBaseSet h).localRep_center, (A.ofBaseSet h).image_extChartAt_center]
   -- Hölder's inequality: the application of an `L²` hom section to an `L²` section is `L¹`.
-  have hmem := MemLp.of_bilin (p := 2) (q := 2) (r := 1) (fun (f : F₁ →L[ℝ] F₂) (v : F₁) ↦ f v) 1
+  have hmem := (ContinuousLinearMap.id ℝ (F₁ →L[ℝ] F₂)).memLp_of_bilin (p := 2) (q := 2) 1
     ((Lp.memLp ((A.hom (𝕜 := ℝ) h).sectionChartData.chartValueL volume 2 0 i α₀)).mono_measure
       (Measure.restrict_mono (image_ofBaseSet_subset_image_hom A h i) le_rfl))
     ((Lp.memLp (A.sectionChartData.chartValueL volume 2 0 i ξ₀)).mono_measure
       (Measure.restrict_mono (image_ofBaseSet_subset A h i) le_rfl))
-    (continuous_fst.clm_apply continuous_snd)
-    (ae_of_all _ fun t ↦ by simpa using ContinuousLinearMap.le_opNNNorm _ _)
   have hint : IntegrableOn
       (fun t ↦ (A.hom (𝕜 := ℝ) h).sectionChartData.chartValueL volume 2 0 i α₀ t
         (A.sectionChartData.chartValueL volume 2 0 i ξ₀ t)) ((A.ofBaseSet h).image i) volume :=
@@ -336,11 +334,11 @@ variable (hs : finrank ℝ E < 2 * s)
 /-- The product as a continuous bilinear map: the closed graph construction
 `TauCeti.SectionChartData.bilinOfAeEqOfInjective` for the embeddings of the `H^s` spaces in the
 square-integrable sections. -/
-private def homMulL : P₁.sobolevSpace s →L[ℝ] P₂.sobolevSpace s →L[ℝ] P₃.sobolevSpace s := by
-  have hm := exists_homProduct P₁ P₂ P₃ A h hs
-  exact SectionChartData.bilinOfAeEqOfInjective (image_ofBaseSet_subset_image_hom A h)
+private def homMulL : P₁.sobolevSpace s →L[ℝ] P₂.sobolevSpace s →L[ℝ] P₃.sobolevSpace s :=
+  SectionChartData.bilinOfAeEqOfInjective (image_ofBaseSet_subset_image_hom A h)
     (image_ofBaseSet_subset A h)
-    (sobolevToL2_injective P₃ (A.ofBaseSet h) (nonneg_of_finrank_lt_two_mul hs)) hm
+    (sobolevToL2_injective P₃ (A.ofBaseSet h) (nonneg_of_finrank_lt_two_mul hs))
+    (exists_homProduct P₁ P₂ P₃ A h hs)
 
 /-- The distributional section of the product is that of the pointwise product of any locally
 integrable representatives. -/
@@ -357,10 +355,9 @@ private theorem toDistribution_homMulL [SigmaCompactSpace M] {α : P₁.sobolevS
     represents_of_toBundleDistribution_eq hφ (by rw [toBundleDistribution_sobolevToL2, hα])
   have hσ' : (sobolevToL2 P₂ A hs0 ξ).Represents σ :=
     represents_of_toBundleDistribution_eq hσ (by rw [toBundleDistribution_sobolevToL2, hξ])
-  have hm := exists_homProduct P₁ P₂ P₃ A h hs
   have hprod := SectionChartData.chartValueL_bilinOfAeEqOfInjective_ae
     (image_ofBaseSet_subset_image_hom A h) (image_ofBaseSet_subset A h)
-    (sobolevToL2_injective P₃ (A.ofBaseSet h) hs0) hm α ξ
+    (sobolevToL2_injective P₃ (A.ofBaseSet h) hs0) (exists_homProduct P₁ P₂ P₃ A h hs) α ξ
   rw [← toBundleDistribution_sobolevToL2 P₃ (A.ofBaseSet h) hs0, homMulL,
     toBundleDistribution_eq_ofSection ((chartValueL_ae_eq_chartProduct_iff hφ' hσ').1 hprod)]
 
