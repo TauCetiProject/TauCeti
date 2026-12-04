@@ -56,6 +56,8 @@ The logarithms of a `ℤ_p`-basis of `U(K,i)` span `K` over `ℚ_p`, so this map
 * `MonoidHom.logDeriv_eq_zero_iff`, `MonoidHom.weight_eq_zero_iff`: a continuous character has
   zero derivative, equivalently zero weights, exactly when it is smooth, that is, when its kernel
   is open.
+* `MonoidHom.logDeriv_eq_logDeriv_iff`: two continuous characters have the same logarithmic
+  derivative exactly when they agree near `1`.
 * `MonoidHom.weight_algebraicCharacter`: the algebraic character `∏_σ σ ^ k_σ` has weights `k_σ`.
 * `MonoidHom.weight_eq_intCast_iff`: a continuous character has integral weights `k_σ` exactly
   when it agrees near `1` with the algebraic character `∏_σ σ ^ k_σ`, that is, when it is locally
@@ -280,7 +282,7 @@ theorem HasLogDeriv.mul (h : δ.HasLogDeriv L) (h' : δ'.HasLogDeriv L') :
 
 /-- **Logarithmic derivatives negate under inverses.** -/
 theorem HasLogDeriv.inv (h : δ.HasLogDeriv L) : δ⁻¹.HasLogDeriv (-L) := by
-  refine ⟨(continuous_inv.comp h.continuous).congr fun u ↦ by simp, ?_⟩
+  refine ⟨continuous_inv_iff.2 h.continuous, ?_⟩
   filter_upwards [h.eventually_log_eq,
     eventually_mem_unitFiltration h.continuous (absoluteRamificationIndex E p + 1)] with u hu hδu
   rw [inv_apply, LinearMap.neg_apply, log_inv_of_mem_unitFiltration
@@ -324,8 +326,7 @@ theorem logDeriv_mul (hδ : Continuous δ) (hδ' : Continuous δ') :
 theorem logDeriv_inv : δ⁻¹.logDeriv p = -δ.logDeriv p := by
   by_cases hδ : Continuous δ
   · exact (hasLogDeriv_logDeriv hδ).inv.logDeriv_eq
-  · have hδ' : ¬Continuous (δ⁻¹ : Kˣ →* Eˣ) := fun h ↦
-      hδ ((continuous_inv.comp h).congr fun u ↦ by simp)
+  · have hδ' : ¬Continuous (δ⁻¹ : Kˣ →* Eˣ) := fun h ↦ hδ (continuous_inv_iff.1 h)
     rw [logDeriv_of_not_continuous hδ, logDeriv_of_not_continuous hδ', neg_zero]
 
 /-- The trivial character has logarithmic derivative `0`. -/
@@ -345,22 +346,38 @@ theorem logDeriv_prod {ι : Type*} (s : Finset ι) {δ : ι → Kˣ →* Eˣ}
     (∏ i ∈ s, δ i).logDeriv p = ∑ i ∈ s, (δ i).logDeriv p :=
   (HasLogDeriv.finsetProd s fun i hi ↦ hasLogDeriv_logDeriv (hδ i hi)).logDeriv_eq
 
+omit [FinitePadicExtension K p] [ValuativeRel E] [TopologicalSpace E]
+  [IsNonarchimedeanLocalField E] [FinitePadicExtension E p] in
+/-- The kernel of a character is open exactly when the character is `1` near `1`. -/
+private theorem isOpen_ker_iff_eventually_eq_one :
+    IsOpen (δ.ker : Set Kˣ) ↔ ∀ᶠ u in 𝓝 (1 : Kˣ), δ u = 1 :=
+  ⟨fun h ↦ h.mem_nhds δ.ker.one_mem, δ.ker.isOpen_of_mem_nhds⟩
+
 /-- **Smooth characters.** A continuous character has logarithmic derivative `0` exactly when its
 kernel is open. -/
 theorem logDeriv_eq_zero_iff (hδ : Continuous δ) :
     δ.logDeriv p = 0 ↔ IsOpen (δ.ker : Set Kˣ) := by
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · refine δ.ker.isOpen_of_mem_nhds (g := 1) ?_
-    filter_upwards [(hasLogDeriv_logDeriv (p := p) hδ).eventually_log_eq,
-      eventually_mem_unitFiltration hδ (absoluteRamificationIndex E p + 1)] with u hu hδu
-    rw [h, LinearMap.zero_apply] at hu
-    -- The logarithm is injective on deep units, so `log δ(u) = 0 = log 1` forces `δ(u) = 1`.
-    have hu1 := log_unitFiltration_injective (absoluteRamificationIndex_lt_sub_one_mul_succ p E)
-      (a₁ := ⟨δ u, hδu⟩) (a₂ := 1) (by simpa [log_one])
-    simpa [Subtype.ext_iff] using hu1
-  · refine (hasLogDeriv_one.congr_eventuallyEq ?_).logDeriv_eq
-    filter_upwards [h.mem_nhds δ.ker.one_mem] with u hu
-    exact (mem_ker.1 hu).symm
+  rw [isOpen_ker_iff_eventually_eq_one]
+  refine ⟨fun h ↦ ?_, fun h ↦
+    (hasLogDeriv_one.congr_eventuallyEq (h.mono fun _ ↦ Eq.symm)).logDeriv_eq⟩
+  filter_upwards [(hasLogDeriv_logDeriv (p := p) hδ).eventually_log_eq,
+    eventually_mem_unitFiltration hδ (absoluteRamificationIndex E p + 1)] with u hu hδu
+  rw [h, LinearMap.zero_apply] at hu
+  -- The logarithm is injective on deep units, so `log δ(u) = 0 = log 1` forces `δ(u) = 1`.
+  have hu1 := log_unitFiltration_injective (absoluteRamificationIndex_lt_sub_one_mul_succ p E)
+    (a₁ := ⟨δ u, hδu⟩) (a₂ := 1) (by simpa [log_one])
+  simpa [Subtype.ext_iff] using hu1
+
+/-- Two continuous characters have the same logarithmic derivative exactly when they agree near
+`1`. -/
+theorem logDeriv_eq_logDeriv_iff (hδ : Continuous δ) (hδ' : Continuous δ') :
+    δ.logDeriv p = δ'.logDeriv p ↔ ∀ᶠ u in 𝓝 (1 : Kˣ), δ u = δ' u := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ((hasLogDeriv_logDeriv hδ).congr_eventuallyEq h).logDeriv_eq.symm⟩
+  have hc : Continuous (δ'⁻¹ * δ) := (continuous_inv_iff.2 hδ').mul hδ
+  have h0 : (δ'⁻¹ * δ).logDeriv p = 0 := by
+    rw [logDeriv_mul (continuous_inv_iff.2 hδ') hδ, logDeriv_inv, h, neg_add_cancel]
+  filter_upwards [isOpen_ker_iff_eventually_eq_one.1 ((logDeriv_eq_zero_iff hc).1 h0)] with u hu
+  exact (inv_mul_eq_one.1 hu).symm
 
 /-! ### Algebraic characters -/
 
@@ -378,14 +395,6 @@ theorem logDeriv_unitsMap (σ : K →ₐ[ℚ_[p]] E) :
   (hasLogDeriv_unitsMap σ).logDeriv_eq
 
 variable [Fintype (K →ₐ[ℚ_[p]] E)]
-
-/-- The algebraic character as a product of powers of embeddings. Its defining equation is not
-exposed outside `TauCeti.RingTheory.AlgebraicCharacter`, so it is recovered from
-`algebraicCharacter_apply`. -/
-private theorem algebraicCharacter_eq_prod (k : (K →ₐ[ℚ_[p]] E) → ℤ) :
-    algebraicCharacter ℚ_[p] K E k = ∏ σ : K →ₐ[ℚ_[p]] E, Units.map (σ : K →* E) ^ k σ := by
-  ext x
-  simp [algebraicCharacter_apply, MonoidHom.finsetProd_apply]
 
 /-- The algebraic character `∏_σ σ ^ k_σ` has logarithmic derivative `∑_σ k_σ σ`. -/
 theorem hasLogDeriv_algebraicCharacter (k : (K →ₐ[ℚ_[p]] E) → ℤ) :
@@ -464,10 +473,8 @@ omit [Fintype (K →ₐ[ℚ_[p]] E)] in
 /-- The trivial character has weights `0`. -/
 @[simp]
 theorem weight_one : (1 : Kˣ →* Eˣ).weight p = 0 := by
-  have h0 : (⟨0, Submodule.zero_mem _⟩ : Submodule.span E (Set.range (AlgHom.toLinearMap :
-      (K →ₐ[ℚ_[p]] E) → K →ₗ[ℚ_[p]] E))) = 0 := rfl
   ext σ
-  simp [weight, h0]
+  simp [weight, (Submodule.mk_eq_zero _ (Submodule.zero_mem _)).2 rfl]
 
 /-- **Weights add under products.** -/
 theorem weight_mul (hE : Fintype.card (K →ₐ[ℚ_[p]] E) = Module.finrank ℚ_[p] K)
@@ -513,15 +520,8 @@ theorem weight_eq_intCast_iff (hE : Fintype.card (K →ₐ[ℚ_[p]] E) = Module.
     (hδ : Continuous δ) (k : (K →ₐ[ℚ_[p]] E) → ℤ) :
     (δ.weight p = fun σ ↦ (k σ : E)) ↔
       ∀ᶠ u in 𝓝 (1 : Kˣ), δ u = algebraicCharacter ℚ_[p] K E k u := by
-  set A := algebraicCharacter ℚ_[p] K E k
-  have hA : Continuous (A⁻¹ : Kˣ →* Eˣ) := (hasLogDeriv_algebraicCharacter k).inv.continuous
-  rw [weight_eq_iff hE, ← logDeriv_algebraicCharacter, ← sub_eq_zero, ← neg_add_eq_sub,
-    ← logDeriv_inv, ← logDeriv_mul hA hδ, logDeriv_eq_zero_iff (hA.mul hδ)]
-  refine ⟨fun h ↦ ?_, fun h ↦ (A⁻¹ * δ).ker.isOpen_of_mem_nhds (g := 1) ?_⟩
-  · filter_upwards [h.mem_nhds (A⁻¹ * δ).ker.one_mem] with u hu
-    exact (inv_mul_eq_one.1 (by simpa using hu)).symm
-  · filter_upwards [h] with u hu
-    simp [hu]
+  rw [weight_eq_iff hE, ← logDeriv_algebraicCharacter,
+    logDeriv_eq_logDeriv_iff hδ (hasLogDeriv_algebraicCharacter k).continuous]
 
 omit [Fintype (K →ₐ[ℚ_[p]] E)] in
 /-- **The character `x ↦ x |x|` of `ℚ_pˣ` has weight `1`.** It agrees with the identity

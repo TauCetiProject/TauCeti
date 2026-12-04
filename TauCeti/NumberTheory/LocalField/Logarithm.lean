@@ -9,13 +9,11 @@ public import Mathlib.Analysis.Normed.Algebra.Logarithm
 public import TauCeti.NumberTheory.LocalField.AbsoluteRamificationIndex
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.Basic
 import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
-import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.Normed.Algebra.Logarithm.Naturality
 import TauCeti.NumberTheory.LocalField.AlgebraicExtension.Basic
 import TauCeti.NumberTheory.LocalField.IntegerRing.Basic
 import TauCeti.NumberTheory.Padics.PadicVal.Nat
 import TauCeti.RingTheory.Valuation.PowSubPow
-import TauCeti.Topology.Algebra.ValuativeRel.ContinuousRingHom
 import TauCeti.Topology.Algebra.ValuativeRel.HasSum
 import TauCeti.Topology.Algebra.ValuativeRel.Nonarchimedean
 
@@ -56,9 +54,8 @@ In particular it is injective on `U(K,i)`, and `v_K(log u) = v_K(u - 1)`, so it 
 * `TauCeti.log_unitFiltration_injective`: the logarithm is injective on `U(K,i)`.
 * `AlgEquiv.map_log`: the logarithm commutes with every automorphism of an extension of
   nonarchimedean local fields.
-* `AlgHom.continuous_of_finitePadicExtension`: a `ℚ_[p]`-algebra map between finite extensions of
-  `ℚ_[p]` is continuous, and `AlgHom.map_log_of_mem_unitFiltration_one`: it commutes with the
-  logarithm of a principal unit.
+* `AlgHom.map_log_of_mem_unitFiltration_one`: a `ℚ_[p]`-algebra map between finite extensions of
+  `ℚ_[p]` commutes with the logarithm of a principal unit.
 
 ## Implementation notes
 
@@ -328,14 +325,6 @@ variable {p : ℕ} [Fact p.Prime]
   [FinitePadicExtension K p]
   {E : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E] [IsNonarchimedeanLocalField E]
   [FinitePadicExtension E p]
-
-/-- A `ℚ_p`-algebra map between finite extensions of `ℚ_p` is continuous. -/
-theorem continuous_of_finitePadicExtension (σ : K →ₐ[ℚ_[p]] E) : Continuous σ := by
-  have : ContinuousSMul ℚ_[p] K := continuousSMul_of_algebraMap _ _
-    (continuous_algebraMap_of_valuativeExtension ℚ_[p] K)
-  have : ContinuousSMul ℚ_[p] E := continuousSMul_of_algebraMap _ _
-    (continuous_algebraMap_of_valuativeExtension ℚ_[p] E)
-  exact σ.toLinearMap.continuous_of_finiteDimensional
 
 /-- A `ℚ_p`-algebra map between finite extensions of `ℚ_p` commutes with the logarithm of a
 principal unit. -/
