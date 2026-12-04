@@ -244,6 +244,11 @@ theorem norm_weakFDeriv_subtypeₗᵢ (u : SolenoidalW1p E p μ) :
     ‖WeakDerivStep.weakFDeriv _ (subtypeₗᵢ E p μ u)‖ = ‖weakFDerivL E p μ u‖ := by
   rw [weakFDerivL_apply, WeakDerivStep.norm_topWeakFDerivL]
 
+/-- The field of an element of `W^{1,p}_σ(E)` is divergence-free on the whole space. -/
+theorem isSolenoidalOn [IsLocallyFiniteMeasure μ] (u : SolenoidalW1p E p μ) :
+    IsSolenoidalOn μ ⊤ ⇑(WeakDerivStep.prev _ (subtypeₗᵢ E p μ u)) :=
+  mem_solenoidalW1pSubmodule_iff_isSolenoidalOn.1 u.subtypeₗᵢ_mem
+
 /-- A field of `W^{1,p}_σ(E)` has the weak derivative `TauCeti.SolenoidalW1p.weakFDerivL` on the
 whole space. -/
 theorem hasWeakFDerivOn [IsLocallyFiniteMeasure μ] (u : SolenoidalW1p E p μ) :
@@ -298,6 +303,31 @@ theorem gelfandDual_toLpL_apply
       ∫ x, ⟪(u : Lp E 2 μ) x, WeakDerivStep.prev _ (subtypeₗᵢ E 2 μ v) x⟫_ℝ ∂μ := by
   rw [gelfandDual_apply, Submodule.coe_inner, coe_toLpL_apply, L2.inner_def,
     WeakDerivStep.coeFn_topBaseL, ContinuousLinearMap.id_apply]
+
+/-! ### Families in `W^{1,p}_σ(E)` -/
+
+variable {α : Type*} [MeasurableSpace α] {ν : Measure α} {q : ℝ≥0∞}
+  {w : α → SolenoidalW1p E p μ}
+
+/-- If the fields of a family `w(t)` in `W^{1,p}_σ(E)` lie in `L^q(Lᵖ)`, so do its fields in
+`W^{1,p}(E; E)`. -/
+theorem memLp_prev_subtypeₗᵢ_comp (hw : AEStronglyMeasurable w ν)
+    (hq : MemLp (fun t ↦ (toLpL E p μ (w t) : Lp E p μ)) q ν) :
+    MemLp (fun t ↦ WeakDerivStep.prev _ (subtypeₗᵢ E p μ (w t))) q ν := by
+  have hm := (WeakDerivStep.prevL _).continuous.comp_aestronglyMeasurable
+    ((subtypeₗᵢ E p μ).continuous.comp_aestronglyMeasurable hw)
+  simp only [WeakDerivStep.prevL_apply] at hm
+  exact hq.of_le hm (.of_forall fun t ↦ by rw [Submodule.norm_coe, norm_prev_subtypeₗᵢ])
+
+/-- If the weak derivatives of a family `w(t)` in `W^{1,p}_σ(E)` lie in `L^q(Lᵖ)`, so do its weak
+derivatives in `W^{1,p}(E; E)`. -/
+theorem memLp_weakFDeriv_subtypeₗᵢ_comp (hw : AEStronglyMeasurable w ν)
+    (hq : MemLp (fun t ↦ weakFDerivL E p μ (w t)) q ν) :
+    MemLp (fun t ↦ WeakDerivStep.weakFDeriv _ (subtypeₗᵢ E p μ (w t))) q ν := by
+  have hm := (WeakDerivStep.weakFDerivL _).continuous.comp_aestronglyMeasurable
+    ((subtypeₗᵢ E p μ).continuous.comp_aestronglyMeasurable hw)
+  simp only [WeakDerivStep.weakFDerivL_apply] at hm
+  exact hq.of_le hm (.of_forall fun t ↦ by rw [norm_weakFDeriv_subtypeₗᵢ])
 
 end SolenoidalW1p
 
@@ -399,10 +429,9 @@ theorem integral_sq_hilbertSchmidtNorm_weakFDeriv_eq_sub_adjoint_div_two [μ.IsA
       (∫ x, (WeakDerivStep.weakFDeriv _ (subtypeₗᵢ E 2 μ u) x -
         adjoint (WeakDerivStep.weakFDeriv _ (subtypeₗᵢ E 2 μ u) x)).hilbertSchmidtNorm ^ 2 ∂μ) /
           2 :=
-  (mem_solenoidalW1pSubmodule_iff_isSolenoidalOn.1 u.subtypeₗᵢ_mem)
-    |>.integral_sq_hilbertSchmidtNorm_eq_sub_adjoint_div_two
-      (WeakDerivStep.hasWeakFDerivOn_base_prev _ (subtypeₗᵢ E 2 μ u))
-      (Lp.memLp_of_restrict_coe_opens_top _) (Lp.memLp_of_restrict_coe_opens_top _)
+  u.isSolenoidalOn.integral_sq_hilbertSchmidtNorm_eq_sub_adjoint_div_two
+    (WeakDerivStep.hasWeakFDerivOn_base_prev _ (subtypeₗᵢ E 2 μ u))
+    (Lp.memLp_of_restrict_coe_opens_top _) (Lp.memLp_of_restrict_coe_opens_top _)
 
 /-- **`H¹_σ(E)` embeds into `L⁴`** in dimension `d ∈ {2, 3, 4}`: a field of `H¹_σ(E)` is
 represented almost everywhere by its image under the Ladyzhenskaya embedding
