@@ -92,9 +92,7 @@ private def conormalMapAdjointApp (U : X.Opens) :
     exact (congrArg ((i).pullbackSections Ωₓ U) hd).trans (map_add _ _ _)
   map_smul' a s := by
     let x : Γ(X, U) := I.sheafι.app U s
-    have hx : (i).app U x = 0 :=
-      (I.toPushforwardSubscheme_app _).symm.trans
-        (I.subschemeι_app_eq_zero_iff.mpr (I.sheafι_app_mem U s))
+    have hx : (i).app U x = 0 := I.subschemeι_app_sheafι_app U s
     have h : (I.sheafι.app U (a • s) : Γ(X, U)) = a * x :=
       Scheme.Modules.Hom.app_smul I.sheafι (U := U) a s
     let d : Γ(X, U) →+ Γ(Ωₓ, U) := (X.universalDerivation R).d
@@ -168,18 +166,10 @@ private theorem surjective_algebraMap_sections : Function.Surjective (algebraMap
   obtain ⟨a, ha⟩ := I.subschemeι_app_surjective U b
   exact ⟨a, (I.algebraMap_sections_apply U a).trans ha⟩
 
-private def idealSectionsEquiv : Γ(I.sheaf, U.val) ≃ₗ[A] J := by
-  let f : Γ(I.sheaf, U.val) →ₗ[A] A := ((sectionsFunctor U.val).map I.sheafι).hom
-  have hf (s : Γ(I.sheaf, U.val)) : f s ∈ J :=
-    RingHom.mem_ker.mpr ((I.algebraMap_sections_apply U (f s)).trans
-      ((I.toPushforwardSubscheme_app _).symm.trans
-        (I.subschemeι_app_eq_zero_iff.mpr (I.sheafι_app_mem U.val s))))
-  refine LinearEquiv.ofBijective (f.codRestrict J hf) ⟨?_, ?_⟩
-  · exact fun s t h ↦ I.sheafι_app_injective U.val (congrArg Subtype.val h)
-  · intro x
-    have hx := (I.algebraMap_sections_apply U x).symm.trans (RingHom.mem_ker.mp x.property)
-    have hx' := I.subschemeι_app_eq_zero_iff.mp ((I.toPushforwardSubscheme_app _).trans hx)
-    exact ⟨I.sectionMk x.val hx', Subtype.ext (I.sheafι_app_sectionMk _ _)⟩
+private def idealSectionsEquiv : Γ(I.sheaf, U.val) ≃ₗ[A] J :=
+  (I.sheafSectionsEquiv U.val).trans (LinearEquiv.ofEq _ _ (by
+    rw [RingHom.algebraMap_toAlgebra, ← Scheme.Hom.app_eq_appLE, I.sections_eq_ideal U,
+      I.ker_subschemeι_app U]))
 
 private def quotientEquivSections : (A ⧸ J) ≃ₗ[A] B :=
   (Ideal.quotientKerAlgEquivOfSurjective (f := Algebra.ofId A B)
@@ -229,7 +219,9 @@ private theorem conormalMap_app_affineConormalEquiv (x : Ideal.Cotangent J) :
   obtain ⟨s, rfl⟩ := (I.idealSectionsEquiv U).surjective x
   rw [affineConormalEquiv_toCotangent, conormalMap_app_pullbackSections,
     KaehlerDifferential.kerCotangentToTensor_toCotangent,
-    pullbackRelativeDifferentialsSectionsEquiv_tmul_D, one_smul]
+    pullbackRelativeDifferentialsSectionsEquiv_tmul_D, one_smul,
+    idealSectionsEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
+    coe_sheafSectionsEquiv_apply]
   exact (Scheme.Hom.pullbackSectionsLE_self i Ωₓ U.val
     ((X.universalDerivation R).d (X := op U.val) (I.sheafι.app U.val s))).symm
 
@@ -295,16 +287,25 @@ theorem conormalMap_comp_cotangentMap :
   -- A section of the pushforward over U is a section over the inverse image of U.
   change (cotangentMap R i).app (i ⁻¹ᵁ U) ((i).pullbackSections Ωₓ U
     ((X.universalDerivation R).d (I.sheafι.app U s))) = 0
-  have hs := (I.toPushforwardSubscheme_app _).symm.trans
-    (I.subschemeι_app_eq_zero_iff.mpr (I.sheafι_app_mem U s))
   let d : Γ(I.subscheme, i ⁻¹ᵁ U) →+ Γ(I.subscheme.relativeDifferentials R, i ⁻¹ᵁ U) :=
     (I.subscheme.universalDerivation R).d
   exact (cotangentMap_app_pullbackSections_d R i U (I.sheafι.app U s)).trans
-    ((congrArg d hs).trans d.map_zero)
+    ((congrArg d (I.subschemeι_app_sheafι_app U s)).trans d.map_zero)
 
 /-- The conormal sequence of a closed subscheme over the base ring. -/
 abbrev conormalSequence : ShortComplex I.subscheme.Modules :=
   ShortComplex.mk (I.conormalMap R) (cotangentMap R i) (I.conormalMap_comp_cotangentMap R)
+
+open CategoryTheory.Limits in
+private theorem conormalKernelLift_ι_app (V : I.subscheme.Opens)
+    (x : Γ((Scheme.Modules.pullback i).obj I.sheaf, V)) :
+    (kernel.ι (cotangentMap R i)).app V
+        ((kernel.lift (cotangentMap R i) (I.conormalMap R)
+          (I.conormalMap_comp_cotangentMap R)).app V x) = (I.conormalMap R).app V x := by
+  have h := congrArg (fun f ↦ f.app V)
+    (kernel.lift_ι (cotangentMap R i) (I.conormalMap R) (I.conormalMap_comp_cotangentMap R))
+  simpa only [Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply] using
+    ConcreteCategory.congr_hom h x
 
 open CategoryTheory.Limits in
 private theorem surjective_conormalKernelLift_app (U : X.affineOpens) :
@@ -316,23 +317,19 @@ private theorem surjective_conormalKernelLift_app (U : X.affineOpens) :
   have hy : g.app V ((kernel.ι g).app V y) = 0 := by
     have h := congrArg (fun f ↦ f.app V) (kernel.condition g)
     rw [Scheme.Modules.Hom.comp_app, Hom.zero_app] at h
-    have h' : (0 : Γ(kernel g, V) ⟶
-        Γ(I.subscheme.relativeDifferentials R, V)) y = 0 := rfl
-    exact (ConcreteCategory.congr_hom h y).trans h'
+    simpa only [ConcreteCategory.comp_apply, AddCommGrpCat.hom_zero, AddMonoidHom.zero_apply] using
+      ConcreteCategory.congr_hom h y
   obtain ⟨x, hx⟩ := (I.conormalMap_exact_on_affine R U _).mp hy
   refine ⟨x, ?_⟩
   apply (ModuleCat.mono_iff_injective ((sectionsFunctor V).map (kernel.ι g))).mp inferInstance
-  have h := congrArg (fun f ↦ f.app V) (kernel.lift_ι g (I.conormalMap R)
-    (I.conormalMap_comp_cotangentMap R))
-  exact (ConcreteCategory.congr_hom h x).trans hx
+  exact (I.conormalKernelLift_ι_app R V x).trans hx
 
 /-- The conormal sequence of a closed subscheme is exact at the restricted ambient
 differentials, without a smoothness assumption. -/
 theorem exact_conormalSequence : (I.conormalSequence R).Exact := by
   apply (I.conormalSequence R).exact_iff_epi_kernel_lift.mpr
   exact Scheme.Modules.Hom.epi_of_surjective_app_of_isBasis _
-    (B := fun U : X.affineOpens ↦ i ⁻¹ᵁ U.val)
-    (Set.image_eq_range _ _ ▸ X.isBasis_affineOpens.of_isInducing (i).isEmbedding.isInducing)
+    ((i).isBasis_range_preimage_affineOpens_of_isInducing (i).isEmbedding.isInducing)
     (I.surjective_conormalKernelLift_app R)
 
 open CategoryTheory.Limits in
@@ -343,21 +340,18 @@ theorem shortExact_conormalSequence [Smooth (I.subscheme ↘ Spec (.of R))] :
   let g := cotangentMap R i
   let l := kernel.lift g (I.conormalMap R) (I.conormalMap_comp_cotangentMap R)
   have : IsIso l := by
-    apply Scheme.Modules.Hom.isIso_of_isBasis l (B := fun U : X.affineOpens ↦ i ⁻¹ᵁ U.val)
-      (Set.image_eq_range _ _ ▸ X.isBasis_affineOpens.of_isInducing (i).isEmbedding.isInducing)
+    apply Scheme.Modules.Hom.isIso_of_isBasis l
+      ((i).isBasis_range_preimage_affineOpens_of_isInducing (i).isEmbedding.isInducing)
     intro U
     apply (ConcreteCategory.isIso_iff_bijective _).mpr
     refine ⟨fun x y h ↦ I.conormalMap_injective_on_affine R U ?_,
       I.surjective_conormalKernelLift_app R U⟩
-    have hl := congrArg (fun f ↦ f.app (i ⁻¹ᵁ U.val))
-      (kernel.lift_ι g (I.conormalMap R) (I.conormalMap_comp_cotangentMap R))
-    exact (ConcreteCategory.congr_hom hl x).symm.trans
-      ((congrArg ((kernel.ι g).app _) h).trans (ConcreteCategory.congr_hom hl y))
+    exact (I.conormalKernelLift_ι_app R _ x).symm.trans
+      ((congrArg ((kernel.ι g).app _) h).trans (I.conormalKernelLift_ι_app R _ y))
   refine ShortComplex.ShortExact.mk' (I.exact_conormalSequence R) ?_ ?_
   · -- The first arrow is the kernel lift followed by the kernel inclusion.
-    change Mono (I.conormalMap R)
-    rw [← kernel.lift_ι g (I.conormalMap R) (I.conormalMap_comp_cotangentMap R)]
-    exact inferInstanceAs (Mono (l ≫ kernel.ι g))
+    exact (congrArg Mono (kernel.lift_ι g (I.conormalMap R)
+      (I.conormalMap_comp_cotangentMap R))).mp (inferInstanceAs (Mono (l ≫ kernel.ι g)))
   · exact epi_cotangentMap_of_isClosedImmersion R i
 
 end AlgebraicGeometry.Scheme.IdealSheafData

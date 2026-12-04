@@ -34,9 +34,17 @@ public section
 
 open CategoryTheory Opposite TopologicalSpace AlgebraicGeometry
 
-namespace TauCeti
-
 universe u
+
+/-- If a scheme morphism induces the topology on its source, the preimages of affine opens in
+the target form a basis for the source. -/
+theorem AlgebraicGeometry.Scheme.Hom.isBasis_range_preimage_affineOpens_of_isInducing
+    {X Z : Scheme.{u}} (i : Z ⟶ X) (hi : Topology.IsInducing i) :
+    Opens.IsBasis (Set.range fun V : X.affineOpens ↦ i ⁻¹ᵁ V.val) := by
+  rw [← Set.image_eq_range]
+  exact X.isBasis_affineOpens.of_isInducing hi
+
+namespace TauCeti
 
 namespace AlgebraicGeometry
 
@@ -68,12 +76,9 @@ theorem surjective_cotangentMap_app_preimage (V : X.affineOpens) :
 a closed immersion `i : Z ⟶ X` over `Spec R`, `cotangentMap R i : i^* Ω_{X/R} ⟶ Ω_{Z/R}` is an
 epimorphism of `𝒪_Z`-modules. -/
 theorem epi_cotangentMap_of_isClosedImmersion : Epi (cotangentMap R i) := by
-  refine Scheme.Modules.Hom.epi_of_surjective_app_of_isBasis _ (B := fun V : X.affineOpens ↦
-    i ⁻¹ᵁ V.val) ?_ (surjective_cotangentMap_app_preimage R i)
-  convert X.isBasis_affineOpens.of_isInducing i.isEmbedding.isInducing using 1
-  ext W
-  simp only [Set.mem_range, Set.mem_ofPred_eq, Subtype.exists, exists_prop, ← SetLike.coe_set_eq,
-    Scheme.Hom.coe_preimage, Opens.coe_mk]
+  exact Scheme.Modules.Hom.epi_of_surjective_app_of_isBasis _
+    (i.isBasis_range_preimage_affineOpens_of_isInducing i.isEmbedding.isInducing)
+    (surjective_cotangentMap_app_preimage R i)
 
 end AlgebraicGeometry
 
