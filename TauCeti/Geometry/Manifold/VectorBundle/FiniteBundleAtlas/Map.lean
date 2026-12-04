@@ -16,8 +16,8 @@ preferred chart of `N` at the image of its centre, the charts of `N` centred at 
 `φ (A.center i)` with domains `φ '' A.dom i` form a finite bundle atlas `A.map φ` of `N × F`
 (`TauCeti.FiniteBundleAtlas.map`), indexed by the charts of `A`. The reading of a function `s` on
 `N` in chart `i` of `A.map φ` at `φ x` is the reading of `s ∘ φ` in chart `i` of `A` at `x`
-(`TauCeti.FiniteBundleAtlas.coord_map_chart`). On a compact Hausdorff manifold modelled on a
-locally compact space every homeomorphism has atlases with an image atlas
+(`TauCeti.FiniteBundleAtlas.coord_map_chart`). On a compact Hausdorff manifold every
+homeomorphism has atlases with an image atlas
 (`TauCeti.FiniteBundleAtlas.exists_closure_image_dom_subset_source`).
 
 Pairs of atlases related in this way are what precomposition with a diffeomorphism needs on
@@ -96,11 +96,10 @@ theorem coord_map_chart (s : N → F) {i : Fin A.n} {x : M} (hx : x ∈ A.dom i)
 
 end Map
 
-/-- **Atlases with an image atlas.** On a compact Hausdorff manifold `M` modelled on a locally
-compact space, for every homeomorphism `φ : M ≃ₜ N` there is a finite bundle atlas of `M × F`
-whose image under `φ` is again a finite bundle atlas (`TauCeti.FiniteBundleAtlas.map`). -/
-theorem exists_closure_image_dom_subset_source [LocallyCompactSpace E] [CompactSpace M]
-    [T2Space M] (φ : M ≃ₜ N) :
+/-- **Atlases with an image atlas.** On a compact Hausdorff manifold `M`, for every homeomorphism
+`φ : M ≃ₜ N` there is a finite bundle atlas of `M × F` whose image under `φ` is again a finite
+bundle atlas (`TauCeti.FiniteBundleAtlas.map`). -/
+theorem exists_closure_image_dom_subset_source [CompactSpace M] [T2Space M] (φ : M ≃ₜ N) :
     ∃ A : FiniteBundleAtlas E M F (Trivial M F),
       ∀ i, closure (φ '' A.dom i) ⊆ (chartAt E (φ (A.center i))).source := by
   obtain ⟨A, hA⟩ := exists_closure_dom_subset (E := E) (F := F) (V := Trivial M F)
