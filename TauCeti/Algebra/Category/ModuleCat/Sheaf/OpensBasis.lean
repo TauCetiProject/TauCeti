@@ -43,13 +43,6 @@ namespace TauCeti.SheafOfModules
 variable {T : TopCat.{u}} {R : TopCat.Sheaf RingCat.{v} T} {M N : _root_.SheafOfModules.{u} R}
   {ι : Type w} {B : ι → Opens T} (hB : Opens.IsBasis (Set.range B))
 
-/-- Restriction of sections of a sheaf of modules is semilinear along the restriction of the
-sheaf of rings. -/
-private lemma presheaf_map_smul (M : _root_.SheafOfModules.{u} R) {U V : (Opens T)ᵒᵖ} (f : U ⟶ V)
-    (r : R.obj.obj U) (x : M.val.presheaf.obj U) :
-    M.val.presheaf.map f (r • x) = R.obj.map f r • M.val.presheaf.map f x :=
-  M.val.map_smul f r x
-
 section
 
 variable (φ : ∀ i,
@@ -74,9 +67,11 @@ private lemma homOfIsBasisPresheaf_smul (U : Opens T) (r : R.obj.obj (op U))
   refine TopCat.Presheaf.IsSheaf.section_ext N.isSheaf fun x₀ hx₀ ↦ ?_
   obtain ⟨_, ⟨i, rfl⟩, hi, hiU⟩ := Opens.isBasis_iff_nbhd.mp hB hx₀
   refine ⟨B i, hiU, hi, ?_⟩
-  simp only [presheaf_map_smul, ← NatTrans.naturality_apply
-    (homOfIsBasisPresheaf hB φ hφ) (homOfLE hiU).op, homOfIsBasisPresheaf_app]
-  exact (φ i).map_smul _ _
+  have hnat := NatTrans.naturality_apply (homOfIsBasisPresheaf hB φ hφ) (homOfLE hiU).op
+  simp only [homOfIsBasisPresheaf_app] at hnat
+  rw [← hnat]
+  exact (congrArg (φ i) (M.val.map_smul _ r x)).trans <| ((φ i).map_smul _ _).trans <|
+    (congrArg (R.obj.map (homOfLE hiU).op r • ·) (hnat x)).trans (N.val.map_smul _ r _).symm
 
 /-- The morphism of sheaves of modules glued from a family of linear maps `φ i : M(B i) → N(B i)`
 on a basis `B` of the topology of `T` which commute with restriction. -/
