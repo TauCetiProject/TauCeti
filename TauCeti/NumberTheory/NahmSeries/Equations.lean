@@ -109,10 +109,10 @@ end NahmEq
 /-- The unsigned Nahm equations are covariant under a simultaneous permutation of the rows and
 columns of `A` and of the coordinates of `x`. -/
 theorem nahmEq_reindex_iff (e : ι ≃ κ) {A : Matrix ι ι ℝ} {x : ι → ℝ} :
-    NahmEq (reindex e e A) (x ∘ e.symm) ↔ NahmEq A x := by
+    NahmEq (A.submatrix e.symm e.symm) (x ∘ e.symm) ↔ NahmEq A x := by
   have hprod (i : ι) : ∏ j, x (e.symm j) ^ A i (e.symm j) = ∏ j, x j ^ A i j :=
     e.symm.prod_comp fun j ↦ x j ^ A i j
-  simp only [nahmEq_iff, Function.comp_apply, reindex_apply, submatrix_apply, hprod]
+  simp only [nahmEq_iff, Function.comp_apply, submatrix_apply, hprod]
   exact and_congr (e.symm.forall_congr_right (q := fun i ↦ 0 < x i ∧ x i < 1))
     (e.symm.forall_congr_right (q := fun i ↦ 1 - x i = ∏ j, x j ^ A i j))
 
@@ -169,10 +169,10 @@ theorem signedNahmEq_map_iff {f : R →+* S} (hf : Function.Injective f) :
 /-- The signed Nahm equations are covariant under a simultaneous permutation of the rows and
 columns of `A` and of the coordinates of `ε` and `z`. -/
 theorem signedNahmEq_reindex_iff (e : ι ≃ κ) :
-    SignedNahmEq (reindex e e A) (ε ∘ e.symm) (z ∘ e.symm) ↔ SignedNahmEq A ε z := by
+    SignedNahmEq (A.submatrix e.symm e.symm) (ε ∘ e.symm) (z ∘ e.symm) ↔ SignedNahmEq A ε z := by
   have hprod (i : ι) : ∏ j, z (e.symm j) ^ A i (e.symm j) = ∏ j, z j ^ A i j :=
     e.symm.prod_comp fun j ↦ z j ^ A i j
-  simp only [signedNahmEq_iff, Function.comp_apply, reindex_apply, submatrix_apply, hprod]
+  simp only [signedNahmEq_iff, Function.comp_apply, submatrix_apply, hprod]
   exact e.symm.forall_congr_right
     (q := fun i ↦ 1 - (z i : R) = ((ε i : ℤ) : R) * ((∏ j, z j ^ A i j : Rˣ) : R))
 
@@ -245,18 +245,20 @@ theorem nahmDiscriminant_map (f : R →+* S) (A : Matrix ι ι ℤ) (z : ι → 
 
 /-- The Nahm discriminant is invariant under a simultaneous permutation of the rows and columns
 of `A` and of the coordinates of `z`. -/
+@[simp]
 theorem nahmDiscriminant_reindex (e : ι ≃ κ) (A : Matrix ι ι ℤ) (z : ι → Rˣ) :
-    nahmDiscriminant (reindex e e A) (z ∘ e.symm) = nahmDiscriminant A z := by
+    nahmDiscriminant (A.submatrix e.symm e.symm) (z ∘ e.symm) = nahmDiscriminant A z := by
   have hprod : ∏ j, z (e.symm j) ^ (-A (e.symm j) (e.symm j)) = ∏ j, z j ^ (-A j j) :=
     e.symm.prod_comp fun j ↦ z j ^ (-A j j)
-  have hmat : diagonal (fun i ↦ 1 - ((z ∘ e.symm) i : R)) * (reindex e e A).map ((↑) : ℤ → R) +
+  have hmat : diagonal (fun i ↦ 1 - ((z ∘ e.symm) i : R)) *
+      (A.submatrix e.symm e.symm).map ((↑) : ℤ → R) +
       diagonal (fun i ↦ ((z ∘ e.symm) i : R)) =
       reindex e e (diagonal (fun i ↦ 1 - (z i : R)) * A.map ((↑) : ℤ → R) +
         diagonal fun i ↦ (z i : R)) := by
     ext i j
     simp [diagonal_apply, e.symm.injective.eq_iff]
   rw [nahmDiscriminant_def, nahmDiscriminant_def, hmat, det_reindex_self]
-  simp only [Function.comp_apply, reindex_apply, submatrix_apply, hprod]
+  simp only [Function.comp_apply, submatrix_apply, hprod]
 
 /-- With no coordinates the Nahm discriminant is `1`. -/
 @[simp]
@@ -385,18 +387,18 @@ def reindex (e : ι ≃ κ) :
   toFun s :=
     { coord := s.coord ∘ e.symm
       signedNahmEq := by
-        rw [← reindex_apply, signedNahmEq_reindex_iff]
+        rw [signedNahmEq_reindex_iff]
         exact s.signedNahmEq
       isUnit_nahmDiscriminant := by
-        rw [← reindex_apply, nahmDiscriminant_reindex]
+        rw [nahmDiscriminant_reindex]
         exact s.isUnit_nahmDiscriminant }
   invFun s :=
     { coord := s.coord ∘ e
       signedNahmEq := by
-        rw [← signedNahmEq_reindex_iff e, reindex_apply]
+        rw [← signedNahmEq_reindex_iff e]
         simpa [Function.comp_def] using s.signedNahmEq
       isUnit_nahmDiscriminant := by
-        rw [← nahmDiscriminant_reindex e, reindex_apply]
+        rw [← nahmDiscriminant_reindex e]
         simpa [Function.comp_def] using s.isUnit_nahmDiscriminant }
   left_inv s := by
     ext i
