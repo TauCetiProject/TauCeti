@@ -343,7 +343,8 @@ theorem isDelzant_nsmul_iff [Finite ι] [FiniteDimensional ℝ V] {m : ι → �
 
 /-- A rational simple polytope is nonempty. -/
 theorem nonempty : (facetPolyhedron i u c).Nonempty :=
-  nonempty_facetPolyhedron_of_irredundant hΔ.irredundant
+  nonempty_facetPolyhedron_of_nonempty_imp fun ⟨j⟩ ↦
+    let ⟨x, hx, _⟩ := hΔ.irredundant j; ⟨x, hx⟩
 
 /-- **The real normals of a rational simple polytope span `V`**: `β_ℝ : ℝ^ι → V`,
 `t ↦ Σ_j t_j i(u_j)`, is surjective, since the normals active at any vertex already span `V`. -/

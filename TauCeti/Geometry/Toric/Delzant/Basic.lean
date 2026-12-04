@@ -316,16 +316,13 @@ theorem isCompact_facetPolyhedron_of_isBounded [FiniteDimensional ℝ V]
     (hb : Bornology.IsBounded (facetPolyhedron i u c)) : IsCompact (facetPolyhedron i u c) :=
   Metric.isCompact_of_isClosed_isBounded isClosed_facetPolyhedron hb
 
-/-- A facet polyhedron in which each constraint is the only active one at some point is
-nonempty: such a point exists if there is a constraint, and otherwise the polyhedron is all of
-`V*`. -/
-theorem nonempty_facetPolyhedron_of_irredundant
-    (h : ∀ j, ∃ x ∈ facetPolyhedron i u c, activeSet (facetPairing i u) c x = {j}) :
-    (facetPolyhedron i u c).Nonempty := by
-  rcases isEmpty_or_nonempty ι with hι | ⟨⟨j⟩⟩
+/-- A facet polyhedron is nonempty as soon as it is nonempty whenever there is a constraint,
+since with no constraints it is all of `V*`. -/
+theorem nonempty_facetPolyhedron_of_nonempty_imp
+    (h : Nonempty ι → (facetPolyhedron i u c).Nonempty) : (facetPolyhedron i u c).Nonempty := by
+  rcases isEmpty_or_nonempty ι with hι | hι
   · exact ⟨0, mem_facetPolyhedron.2 fun j ↦ isEmptyElim j⟩
-  · obtain ⟨x, hx, -⟩ := h j
-    exact ⟨x, hx⟩
+  · exact h hι
 
 /-- **The real normals of a nonempty bounded facet polyhedron span `V`**: `β_ℝ : ℝ^ι → V`,
 `t ↦ Σ_j t_j i(u_j)`, is surjective, since the polyhedron is compact and so has a vertex, at
@@ -369,7 +366,8 @@ include hΔ
 
 /-- A Delzant polytope is nonempty. -/
 theorem nonempty : (facetPolyhedron i u c).Nonempty :=
-  nonempty_facetPolyhedron_of_irredundant hΔ.irredundant
+  nonempty_facetPolyhedron_of_nonempty_imp fun ⟨j⟩ ↦
+    let ⟨x, hx, _⟩ := hΔ.irredundant j; ⟨x, hx⟩
 
 /-- **The facet normals of a Delzant polytope are nonzero.** This holds without assuming that `V` is
 finite-dimensional; for finite-dimensional `V`, `IsDelzant.isPrimitive` gives more. -/
