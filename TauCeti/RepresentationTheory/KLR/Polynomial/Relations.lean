@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.KLR.Polynomial.Braid
+import TauCeti.Data.Fin.VecNotation
 
 /-!
 # Local relations for polynomial crossings
@@ -89,7 +90,7 @@ theorem rename_polynomialCrossing (w : Equiv.Perm σ) (f : MvPolynomial σ k) :
   · subst j
     simp [rename_demazure]
   · simp only [polynomialCrossing_apply_of_ne F hij, map_mul, rename_rename,
-      Matrix.vecCons, Fin.comp_cons, Matrix.empty_eq, ← w.injective.swap_comp]
+      Matrix.comp_vec2, ← w.injective.swap_comp]
 
 /-- Successive crossings exchange the colours after the first step, and their composite
 is multiplication by `Q` at the original strand positions. The zero diagonal of `Q`
@@ -108,11 +109,10 @@ theorem polynomialCrossing_comp (Q : I → I → MvPolynomial (Fin 2) k)
     simp only [map_mul, rename_rename, Matrix.cons_cons_comp_swap_zero_one] at hfac
     simp only [LinearMap.comp_apply, polynomialCrossing_apply_of_ne F hij,
       polynomialCrossing_apply_of_ne F (Ne.symm hij), map_mul, rename_rename,
-      Matrix.vecCons, Fin.comp_cons, Matrix.empty_eq, Equiv.swap_apply_left,
+      Matrix.comp_vec2, Equiv.swap_apply_left,
       Equiv.swap_apply_right, rename_leftInverse (Equiv.swap_apply_self a b) f,
       LinearMap.mulLeft_apply]
-    simp only [Matrix.vecCons] at hfac
-    rw [mul_left_comm, ← mul_assoc, hfac]
+    simpa only [mul_assoc, mul_left_comm] using congrArg (· * f) hfac
 
 /-- Crossings on disjoint pairs of positions commute, with no restrictions on their
 four colours. Both equal-colour branches and the mixed cases are included. -/
@@ -127,7 +127,7 @@ theorem polynomialCrossing_comm {c d : σ} (hcd : c ≠ d)
       rename_polynomialCrossing F u v hab (Equiv.swap c d) f
   have factor (p : MvPolynomial (Fin 2) k) :
       rename (Equiv.swap a b) (rename ![d, c] p) = rename ![d, c] p := by
-    simp only [rename_rename, Matrix.vecCons, Fin.comp_cons, Matrix.empty_eq,
+    simp only [rename_rename, Matrix.comp_vec2,
       Equiv.swap_apply_of_ne_of_ne had.symm hbd.symm,
       Equiv.swap_apply_of_ne_of_ne hac.symm hbc.symm]
   apply LinearMap.ext
@@ -146,7 +146,7 @@ theorem polynomialCrossing_comm {c d : σ} (hcd : c ≠ d)
         simpa only [Equiv.swap_apply_of_ne_of_ne hac.symm hbc.symm,
           Equiv.swap_apply_of_ne_of_ne had.symm hbd.symm] using
           congrArg (fun p => rename ![b, a] (F i j) * p) hr
-      · simp only [rename_rename, Matrix.vecCons, Fin.comp_cons, Matrix.empty_eq,
+      · simp only [rename_rename, Matrix.comp_vec2,
           Equiv.swap_apply_of_ne_of_ne hac had, Equiv.swap_apply_of_ne_of_ne hbc hbd]
   · rw [polynomialCrossing_apply_of_ne F hlm,
       polynomialCrossing_mul_of_rename_eq F i j hab (factor (F l m)),
