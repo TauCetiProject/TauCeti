@@ -29,12 +29,10 @@ Functions*, Theorem 2.8.1) used to prove summation identities such as Dougall's 
 
 ## Main results
 
-* `TauCeti.Periodic.le_of_periodic_of_le_on_strip`: bounds transferred from a strip by
-  periodicity.
-* `TauCeti.Periodic.exists_norm_le_of_periodic_of_norm_le`: a `1`-periodic entire function of
-  growth less than `e^{2π Im z}` at `i∞` is bounded near `i∞`.
-* `TauCeti.Periodic.eq_zero_of_periodic_of_norm_le`: the periodic Carlson theorem for entire
-  functions.
+* `Function.Periodic.le_of_le_on_strip`: bounds transferred from a strip by periodicity.
+* `Function.Periodic.exists_norm_le_of_norm_le`: a `1`-periodic entire function of growth less
+  than `e^{2π Im z}` at `i∞` is bounded near `i∞`.
+* `Function.Periodic.eq_zero_of_norm_le`: the periodic Carlson theorem for entire functions.
 * `TauCeti.Periodic.eqOn_zero_of_periodic_of_norm_le`: the same for a function holomorphic and
   `1`-periodic on the right half-plane.
 
@@ -48,13 +46,13 @@ public section
 open Filter Set Topology
 open scoped Real
 
-namespace TauCeti.Periodic
+namespace Function.Periodic
 
 open Complex
 
 /-- A `1`-periodic real function on `ℂ` that is bounded by `M` on the strip `0 ≤ Re z ≤ 1` is
 bounded by `M` everywhere. -/
-theorem le_of_periodic_of_le_on_strip {q : ℂ → ℝ} (hq : Function.Periodic q 1) {M : ℝ}
+theorem le_of_le_on_strip {q : ℂ → ℝ} (hq : Function.Periodic q 1) {M : ℝ}
     (hM : ∀ z : ℂ, z.re ∈ Icc 0 1 → q z ≤ M) (z : ℂ) : q z ≤ M := by
   rw [← hq.sub_int_mul_eq ⌊z.re⌋, mul_one]
   exact hM _ (Ico_subset_Icc_self (re_sub_floor_re_mem_Ico z))
@@ -62,7 +60,7 @@ theorem le_of_periodic_of_le_on_strip {q : ℂ → ℝ} (hq : Function.Periodic 
 /-- **Boundedness at `i∞`.** A `1`-periodic entire function satisfying
 `‖f z‖ ≤ C (1 + Im z) ^ K e^{σ Im z}` with `σ < 2π` on the strip `0 ≤ Re z ≤ 1` for `Im z ≥ T`
 is bounded on a half-plane `Im z ≥ T'`. -/
-theorem exists_norm_le_of_periodic_of_norm_le {f : ℂ → ℂ} (hf : Differentiable ℂ f)
+theorem exists_norm_le_of_norm_le {f : ℂ → ℂ} (hf : Differentiable ℂ f)
     (hper : Function.Periodic f 1) {C K T σ : ℝ} (hσ : σ < 2 * π)
     (hb : ∀ z : ℂ, z.re ∈ Icc 0 1 → T ≤ z.im →
       ‖f z‖ ≤ C * (1 + z.im) ^ K * Real.exp (σ * z.im)) :
@@ -105,17 +103,17 @@ theorem exists_norm_le_of_periodic_of_norm_le {f : ℂ → ℂ} (hf : Differenti
 /-- **Carlson's theorem for periodic entire functions.** A `1`-periodic entire function that
 vanishes at `0` and satisfies `‖f z‖ ≤ C (1 + |Im z|) ^ K e^{σ |Im z|}` with `σ < 2π` on the
 strip `0 ≤ Re z ≤ 1`, for `|Im z| ≥ T`, vanishes identically. -/
-theorem eq_zero_of_periodic_of_norm_le {f : ℂ → ℂ} (hf : Differentiable ℂ f)
+theorem eq_zero_of_norm_le {f : ℂ → ℂ} (hf : Differentiable ℂ f)
     (hper : Function.Periodic f 1) (h0 : f 0 = 0) {C K T σ : ℝ} (hσ : σ < 2 * π)
     (hb : ∀ z : ℂ, z.re ∈ Icc 0 1 → T ≤ |z.im| →
       ‖f z‖ ≤ C * (1 + |z.im|) ^ K * Real.exp (σ * |z.im|)) : f = 0 := by
   -- `f` is bounded near `i∞` and, through `z ↦ f (-z)`, near `-i∞`
-  obtain ⟨B₁, T₁, h₁⟩ := exists_norm_le_of_periodic_of_norm_le hf hper hσ (T := max T 0)
+  obtain ⟨B₁, T₁, h₁⟩ := exists_norm_le_of_norm_le hf hper hσ (T := max T 0)
     fun z hz hT => by
       have hT0 : 0 ≤ z.im := (le_max_right _ _).trans hT
       simpa [abs_of_nonneg hT0] using
         hb z hz (by rw [abs_of_nonneg hT0]; exact (le_max_left _ _).trans hT)
-  obtain ⟨B₂, T₂, h₂⟩ := exists_norm_le_of_periodic_of_norm_le (f := fun z => f (-z))
+  obtain ⟨B₂, T₂, h₂⟩ := exists_norm_le_of_norm_le (f := fun z => f (-z))
     (hf.comp differentiable_neg) (fun z => by
       simpa [show -(z + 1) = -z - 1 by ring] using hper.sub_eq (-z))
     hσ (T := max T 0) fun z hz hT => by
@@ -131,7 +129,7 @@ theorem eq_zero_of_periodic_of_norm_le {f : ℂ → ℂ} (hf : Differentiable �
       (Metric.isBounded_Icc (0 : ℝ) 1 |>.reProdIm (Metric.isBounded_Icc (-T₂) T₁))
     ).exists_bound_of_continuousOn hf.continuous.continuousOn
   have hbound : ∀ z, ‖f z‖ ≤ max (max B₁ B₂) M := by
-    refine le_of_periodic_of_le_on_strip (fun z => by simp only [hper z]) fun w hw => ?_
+    refine le_of_le_on_strip (fun z => by simp only [hper z]) fun w hw => ?_
     rcases le_or_gt T₁ w.im with h | h
     · exact (h₁ w h).trans ((le_max_left _ _).trans (le_max_left _ _))
     rcases le_or_gt T₂ (-w).im with h' | h'
@@ -142,6 +140,12 @@ theorem eq_zero_of_periodic_of_norm_le {f : ℂ → ℂ} (hf : Differentiable �
   funext z
   rw [hf.apply_eq_apply_of_bounded (isBounded_iff_forall_norm_le.2
     ⟨_, by rintro _ ⟨w, rfl⟩; exact hbound w⟩) z 0, h0, Pi.zero_apply]
+
+end Function.Periodic
+
+namespace TauCeti.Periodic
+
+open Complex
 
 /-- A function that is `1`-periodic on the right half-plane takes the same value at `z + j` and
 `z + k` for natural numbers `j, k` with both points in the half-plane. -/
@@ -210,7 +214,7 @@ theorem eqOn_zero_of_periodic_of_norm_le {f : ℂ → ℂ} (hf : DifferentiableO
     rw [hF z 1 (by rw [add_re, natCast_re, Nat.cast_one]; linarith [hz.1])]
     simpa using hb (z + 1) ⟨by rw [add_re, one_re]; linarith [hz.1],
       by rw [add_re, one_re]; linarith [hz.2]⟩ (by simpa using hT)
-  have hzero := eq_zero_of_periodic_of_norm_le hFd hFper hF0 hσ hFb
+  have hzero := hFper.eq_zero_of_norm_le hFd hF0 hσ hFb
   intro z hz
   have := hF z 0 (by simpa using hz)
   rw [Nat.cast_zero, add_zero] at this
