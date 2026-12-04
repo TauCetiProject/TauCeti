@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.FittingIdeal.Image
-public import TauCeti.AlgebraicGeometry.Modules.Pullback.Monoidal.Basic
+public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
 
-import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
 import TauCeti.AlgebraicGeometry.Modules.FittingIdeal.Pullback
 
 /-!
@@ -17,8 +16,11 @@ import TauCeti.AlgebraicGeometry.Modules.FittingIdeal.Pullback
 The image ideal of a map from a quasicoherent module to the structure sheaf commutes with
 arbitrary pullback. This is base change for the zeroth Fitting ideal of its cokernel.
 
-Adapted from [QPainleve](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/IdealSheaf/Image/Pullback.lean)
-(Apache-2.0).
+## References
+
+* Adapted from [QPainleve](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/IdealSheaf/Image/Pullback.lean)
+  (Apache-2.0).
+* The Stacks Project, Section 31.9 (Tag 0C3C), and Tag 07ZA (base change of Fitting ideals).
 -/
 
 public section
@@ -38,8 +40,7 @@ theorem imageIdealSheaf_pullback {X Y : Scheme.{u}} {M : Y.Modules} [M.IsQuasico
   let P := Scheme.Modules.pullback f
   let u := Scheme.Modules.pullbackObjUnitIso f
   let e : P.obj (cokernel φ) ≅ cokernel (P.map φ ≫ u.hom) :=
-    PreservesCokernel.iso P φ ≪≫
-      cokernel.mapIso (P.map φ) (P.map φ ≫ u.hom) (Iso.refl _) u (by simp)
+    PreservesCokernel.iso P φ ≪≫ (cokernelCompIsIso u.hom (P.map φ)).symm
   rw [imageIdealSheaf_eq_fittingIdeal_cokernel, imageIdealSheaf_eq_fittingIdeal_cokernel,
     ← Scheme.Modules.fittingIdeal_pullback]
   exact (Scheme.Modules.fittingIdeal_congr
