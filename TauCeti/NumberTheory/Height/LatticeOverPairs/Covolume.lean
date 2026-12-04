@@ -85,12 +85,33 @@ theorem covolumeLE_sum_of_normSqAt_le {h : n → ℝ}
   L.covolumeLE_iff.mpr <| Matrix.covolumeLE_sum_of_forall_norm_diag_le
     L.posDef_gram.posSemidef (by simpa only [norm_diag_liftCoordMatrix] using hy)
 
+/-- A uniform bound on the logarithmic squared norms gives a covolume bound with budget the
+cardinality of the family times the bound. This is Hadamard's inequality in the uniform form
+of fact (e) of §1.3 of the one-sided roadmap, `New.TwistedLattice.covolumeLe_of_normSqAt_le`
+in the shorter GRH formalization. -/
+theorem covolumeLE_of_normSqAt_le {h : ℝ}
+    (hy : ∀ (σ : ℂ ≃+* ℂ) i, L.normSqAt σ (y i) ≤ Real.exp h) :
+    L.CovolumeLE y (Fintype.card n * h) := by
+  have hsum := covolumeLE_sum_of_normSqAt_le (h := fun _ ↦ h) hy
+  simpa [Finset.sum_const, Finset.card_univ, nsmul_eq_mul] using hsum
+
+
 /-- The union of two families has covolume budget at most the sum of their budgets.
 In particular, added vectors may be charged their individual logarithmic squared lengths. -/
 theorem CovolumeLE.sumElim (hy : L.CovolumeLE y c) (hz : L.CovolumeLE z d) :
     L.CovolumeLE (Sum.elim y z) (c + d) := by
   rw [L.covolumeLE_iff, liftCoordMatrix_sumElim]
   exact (L.covolumeLE_iff.mp hy).fromCols (L.covolumeLE_iff.mp hz) L.posDef_gram.posSemidef
+
+/-- Adjoining vectors of uniformly bounded logarithmic squared norm to a family charges the
+covolume budget the cardinality of the adjoined family times the bound. This is Fischer's
+inequality together with Hadamard's, in the form of fact (f) of §1.3 of the one-sided
+roadmap, `New.TwistedLattice.CovolumeLe.sumElim` in the shorter GRH formalization. -/
+theorem CovolumeLE.sumElim_of_normSqAt_le (hy : L.CovolumeLE y c) {h : ℝ}
+    (hz : ∀ (σ : ℂ ≃+* ℂ) j, L.normSqAt σ (z j) ≤ Real.exp h) :
+    L.CovolumeLE (Sum.elim y z) (c + Fintype.card p * h) :=
+  hy.sumElim (covolumeLE_of_normSqAt_le hz)
+
 
 /-- The covolume budget bounds every field conjugate of the Gram determinant of the
 distinguished lift. The automorphism need not preserve the complex inner product. -/
