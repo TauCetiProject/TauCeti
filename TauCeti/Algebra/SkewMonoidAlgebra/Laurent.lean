@@ -9,7 +9,7 @@ public import TauCeti.Algebra.SkewMonoidAlgebra.Basic
 public import Mathlib.Algebra.Group.Int.TypeTags
 public import Mathlib.Algebra.Group.Units.Hom
 public import Mathlib.Algebra.SkewPolynomial.Basic
-import TauCeti.Algebra.Group.TypeTags.Hom
+import TauCeti.Data.Nat.Cast.Basic
 
 /-!
 # The universal property of skew Laurent operators

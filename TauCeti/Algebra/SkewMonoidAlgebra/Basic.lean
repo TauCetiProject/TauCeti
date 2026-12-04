@@ -23,8 +23,8 @@ namespace SkewMonoidAlgebra
 
 variable {k G R : Type*} [Semiring k] [Monoid G] [MulSemiringAction G k] [Semiring R]
 
-/-- Ring homomorphisms out of a skew monoid algebra are determined by the coefficients
-and the monoid generators, with no restriction on the target semiring. -/
+/-- Ring homomorphisms from a skew monoid algebra to any semiring agree if they agree
+on all `single 1 b` and all `single a 1`. -/
 theorem ringHom_ext_of {f g : SkewMonoidAlgebra k G →+* R}
     (h₁ : ∀ b, f (single 1 b) = g (single 1 b))
     (h_of : ∀ a, f (single a 1) = g (single a 1)) : f = g := by

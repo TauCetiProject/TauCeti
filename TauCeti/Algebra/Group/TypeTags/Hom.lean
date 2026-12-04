@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Group.TypeTags.Hom
 public import Mathlib.Algebra.Group.Units.Equiv
-public import Mathlib.Data.Nat.Cast.Basic
 
 /-!
 # Additive homomorphisms as characters valued in a unit group
@@ -35,8 +34,6 @@ which Mathlib's duality theory for finite abelian groups states its results, wit
   monoid is invariant under conjugation.
 * `AddMonoidHom.toMultiplicative_injective_iff`: reading an additive homomorphism
   multiplicatively preserves and reflects injectivity.
-* `Nat.castAddMonoidHom_toMultiplicative_injective`: the natural-number cast is injective
-  when read multiplicatively in characteristic zero.
 * `MonoidHom.toAdditive_surjective_iff`: a monoid homomorphism read additively, through
   `MonoidHom.toAdditive`, is surjective exactly when the homomorphism is.
 * `MonoidHom.toAdditive_comp`: viewing a composite of monoid homomorphisms additively gives the
@@ -97,13 +94,6 @@ theorem map_ofMul_conj {G A : Type*} [Group G] [AddCommMonoid A] (φ : Additive 
   simp
 
 end AddMonoidHom
-
-/-- The natural-number cast into a characteristic-zero type is injective when read
-multiplicatively. -/
-theorem Nat.castAddMonoidHom_toMultiplicative_injective (R : Type*) [AddMonoidWithOne R]
-    [CharZero R] : Function.Injective (Nat.castAddMonoidHom R).toMultiplicative := by
-  rw [AddMonoidHom.toMultiplicative_injective_iff, Nat.coe_castAddMonoidHom]
-  exact Nat.cast_injective
 
 namespace MonoidHom
 

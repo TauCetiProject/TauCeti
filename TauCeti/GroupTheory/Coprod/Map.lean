@@ -7,8 +7,8 @@ module
 
 public import Mathlib.GroupTheory.Coprod.Basic
 import Mathlib.Algebra.Ring.Int.Defs
-import TauCeti.Algebra.Group.TypeTags.Hom
 import TauCeti.Algebra.Group.ULift
+import TauCeti.Data.Nat.Cast.Basic
 import TauCeti.GroupTheory.Coprod.Factors
 import TauCeti.GroupTheory.CoprodI.Word
 
