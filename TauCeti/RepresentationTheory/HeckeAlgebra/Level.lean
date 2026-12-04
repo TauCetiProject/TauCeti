@@ -157,6 +157,17 @@ theorem Subgroup.HeckeFunctionAlgebra.compInv_apply (f : K.HeckeFunctionAlgebra 
     compInv K A f x = f x⁻¹ :=
   (rfl)
 
+/-- `f ↦ f^ι` is an involution: `(f^ι)^ι = f`. -/
+@[simp]
+theorem Subgroup.HeckeFunctionAlgebra.compInv_compInv (f : K.HeckeFunctionAlgebra A) :
+    compInv K A (compInv K A f) = f :=
+  (compInv K A).left_inv f
+
+/-- `f ↦ f^ι` is its own inverse. -/
+@[simp]
+theorem Subgroup.HeckeFunctionAlgebra.compInv_symm : (compInv K A).symm = compInv K A :=
+  (rfl)
+
 end Semiring
 
 /-! ### The isomorphism with the Hecke algebra of level `K` -/
