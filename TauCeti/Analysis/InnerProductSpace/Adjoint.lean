@@ -22,7 +22,9 @@ import TauCeti.LinearAlgebra.LinearMap.Range
 An endomorphism and its adjoint have the same real quadratic form
 (`ContinuousLinearMap.re_inner_star_apply_self`).
 For bounded operators between complete inner product spaces, the adjoint takes values in the
-orthogonal complement of the kernel (`ContinuousLinearMap.adjoint_apply_mem_orthogonal_ker`),
+orthogonal complement of the kernel (`ContinuousLinearMap.adjoint_apply_mem_orthogonal_ker`)
+while the operator takes values in the orthogonal complement of the kernel of its adjoint
+(`ContinuousLinearMap.apply_mem_orthogonal_ker_adjoint`),
 and the adjoint is injective exactly when the operator has dense range
 (`ContinuousLinearMap.adjoint_injective_iff_denseRange`).
 The Gram operator of an operator with finite-dimensional source is invertible exactly when the
@@ -179,6 +181,11 @@ theorem adjoint_apply_mem_orthogonal_ker [CompleteSpace E] [CompleteSpace F]
     (u : E →L[𝕜] F) (y : F) : (u†) y ∈ u.kerᗮ := by
   rw [orthogonal_ker]
   exact Submodule.le_topologicalClosure _ (LinearMap.mem_range_self _ y)
+
+/-- A bounded operator takes values in the orthogonal complement of the kernel of its adjoint. -/
+theorem apply_mem_orthogonal_ker_adjoint [CompleteSpace E] [CompleteSpace F]
+    (u : E →L[𝕜] F) (x : E) : u x ∈ (u†).kerᗮ := by
+  simpa only [adjoint_adjoint] using (u†).adjoint_apply_mem_orthogonal_ker x
 
 /-- The adjoint of a bounded operator between Hilbert spaces is injective exactly when the
 operator has dense range: its kernel is the orthogonal complement of the range. -/
