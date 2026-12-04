@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 public import Mathlib.Data.Finset.Interval
 public import TauCeti.LinearAlgebra.Pi.Blocks
 public import TauCeti.LinearAlgebra.Pi.Idempotent
