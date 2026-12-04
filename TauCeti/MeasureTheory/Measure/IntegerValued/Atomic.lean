@@ -133,7 +133,7 @@ theorem IsIntegerValued.eq_sum_dirac [StandardBorelSpace X] [SigmaFinite μ]
 /-- Number the individual occurrences of a σ-finite integer-valued measure injectively by
 natural numbers: the measure is the sum over `ℕ` of the Dirac occurrences, extended by zero at
 indices that number no occurrence. -/
-theorem IsIntegerValued.eq_sum_extend_dirac [StandardBorelSpace X] [SigmaFinite μ]
+private theorem IsIntegerValued.eq_sum_extend_dirac [StandardBorelSpace X] [SigmaFinite μ]
     (hμ : μ.IsIntegerValued)
     {j : (Σ x : μ.positiveSingletons, Fin ⌊(μ {(x : X)}).toNNReal⌋₊) → ℕ}
     (hj : Function.Injective j) :
