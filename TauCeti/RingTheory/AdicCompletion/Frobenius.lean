@@ -176,6 +176,9 @@ theorem frobeniusModPow_adicCompletion_bijective_iff (h : π ^ p ∣ (p : A))
     (h' : algebraMap A (AdicCompletion (span {π}) A) π ^ p ∣ (p : AdicCompletion (span {π}) A)) :
     Function.Bijective (frobeniusModPow p h') ↔ Function.Bijective (frobeniusModPow p h) := by
   set f := algebraMap A (AdicCompletion (span {π}) A)
+  -- `quotientMap_algebraMap_bijective` is stated for the quotients by `span {π} ^ n` and
+  -- `(span {π}).map f ^ n`; `hq` restates it up to equality of ideals, so that it applies to the
+  -- quotients by `span {π ^ n}` and `span {f π ^ n}` through which `frobeniusModPow` is defined.
   have hq (n : ℕ) {K : Ideal A} {L : Ideal (AdicCompletion (span {π}) A)}
       (hK : K = span {π} ^ n) (hL : L = (span {π}).map f ^ n) {H : K ≤ L.comap f} :
       Function.Bijective (quotientMap L f H) := by
@@ -187,6 +190,6 @@ theorem frobeniusModPow_adicCompletion_bijective_iff (h : π ^ p ∣ (p : A))
     ← RingHom.coe_comp, frobeniusModPow_comp_quotientMap h f h', RingHom.coe_comp,
     Function.Bijective.of_comp_iff' (hq p (span_singleton_pow π p).symm (hmap p))]
   -- The remaining goal is the inclusion `(π) ≤ f⁻¹ (π')` defining the first quotient map.
-  exact (span_singleton_le_iff_mem _).mpr (mem_comap.mpr (mem_span_singleton_self _))
+  exact span_singleton_le_comap_span_singleton f π
 
 end TauCeti

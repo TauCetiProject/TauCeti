@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import Mathlib.RingTheory.Perfection
 public import TauCeti.Algebra.CharP.Frobenius.PowRingHom
+public import TauCeti.RingTheory.Ideal.Span.Basic
 public import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
 public import TauCeti.RingTheory.IntegralClosure.PRootClosure
 
@@ -201,10 +202,10 @@ theorem frobeniusModPow_mk (x : A) :
 `[x] ↦ [x ^ p]`. -/
 theorem frobeniusModPow_comp_quotientMap {B : Type*} [CommRing B] (f : A →+* B)
     (h' : f ϖ ^ p ∣ (p : B)) :
-    (frobeniusModPow p h').comp (quotientMap (span {f ϖ}) f
-        ((span_singleton_le_iff_mem _).mpr (mem_comap.mpr (mem_span_singleton_self _)))) =
-      (quotientMap (span {f ϖ ^ p}) f ((span_singleton_le_iff_mem _).mpr
-        (mem_comap.mpr (by rw [map_pow]; exact mem_span_singleton_self _)))).comp
+    (frobeniusModPow p h').comp
+        (quotientMap (span {f ϖ}) f (span_singleton_le_comap_span_singleton f ϖ)) =
+      (quotientMap (span {f ϖ ^ p}) f
+        (map_pow f ϖ p ▸ span_singleton_le_comap_span_singleton f (ϖ ^ p))).comp
         (frobeniusModPow p h) :=
   Quotient.ringHom_ext <| RingHom.ext fun x ↦ by simp
 
