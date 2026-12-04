@@ -9,6 +9,8 @@ public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.RingTheory.Idempotents
 
+import TauCeti.Algebra.BigOperators.Finset.Fiber
+
 /-!
 # Linear combinations of orthogonal idempotents
 
@@ -40,11 +42,6 @@ pairs.
 * `CompleteOrthogonalIdempotents.linearCombinationAlgHom`: the algebra homomorphism
   `c ↦ ∑ i, c i • e i`.
 * `CompleteOrthogonalIdempotents.aeval_sum_smul`: `p (∑ i, c i • e i) = ∑ i, p (c i) • e i`.
-* `TauCeti.sum_smul_eq_sum_range_smul_sum_filter`: grouping `∑ i, a i • p i` by the value of the
-  coefficient `a i`.
-* `TauCeti.sum_smul_add_sum_smul_of_sum_eq_one`: if `e` and `f` both sum to `1`, a sum of
-  combinations of `e` and `f` is the combination of the products `e i * f j` with coefficients
-  `c i + d j`.
 -/
 
 public section
@@ -133,28 +130,6 @@ theorem mul {f : κ → R} (he : OrthogonalIdempotents e) (hf : OrthogonalIdempo
 
 end OrthogonalIdempotents
 
-namespace TauCeti
-
-variable {ι β : Type*} [Fintype ι]
-
-/-- Summing over the fibre of `Set.rangeFactorization a` at `k` is summing over the fibre of `a`
-at `k`. -/
-theorem sum_filter_rangeFactorization {M : Type*} [AddCommMonoid M] [DecidableEq β]
-    (a : ι → β) [DecidableEq (Set.range a)] (p : ι → M) (k : Set.range a) :
-    ∑ i with Set.rangeFactorization a i = k, p i = ∑ i with a i = k, p i := by
-  simp [Set.rangeFactorization_eq_iff]
-
-/-- Grouping the terms of `∑ i, a i • p i` by the value of the coefficient `a i`. -/
-theorem sum_smul_eq_sum_range_smul_sum_filter {M : Type*} [AddCommMonoid M] [DistribSMul β M]
-    [DecidableEq β] (a : ι → β) (p : ι → M) :
-    ∑ i, a i • p i = ∑ k : Set.range a, (k : β) • ∑ i with a i = k, p i := by
-  rw [← Finset.sum_fiberwise Finset.univ (Set.rangeFactorization a)]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [sum_filter_rangeFactorization, Finset.smul_sum]
-  exact Finset.sum_congr rfl fun i hi ↦ by rw [(Finset.mem_filter.1 hi).2]
-
-end TauCeti
-
 namespace CompleteOrthogonalIdempotents
 
 section Group
@@ -226,26 +201,3 @@ theorem aeval_sum_smul (he : CompleteOrthogonalIdempotents e) (c : ι → R) (p 
 end Algebra
 
 end CompleteOrthogonalIdempotents
-
-namespace TauCeti
-
-variable {R A ι κ : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [Fintype ι] [Fintype κ]
-  {e : ι → A} {f : κ → A}
-
-/-- If the families `e` and `f` both sum to `1`, the sum of the combinations `∑ i, c i • e i` and
-`∑ j, d j • f j` is the combination of the products `e i * f j` with coefficients `c i + d j`.
-For complete families of orthogonal idempotents commuting with each other, these products again
-form such a family (`CompleteOrthogonalIdempotents.mul`), so this is a simultaneous
-diagonalization. -/
-theorem sum_smul_add_sum_smul_of_sum_eq_one (he : ∑ i, e i = 1) (hf : ∑ j, f j = 1)
-    (c : ι → R) (d : κ → R) :
-    ∑ i, c i • e i + ∑ j, d j • f j = ∑ p : ι × κ, (c p.1 + d p.2) • (e p.1 * f p.2) := by
-  simp only [Fintype.sum_prod_type, add_smul, Finset.sum_add_distrib]
-  congr 1
-  · refine Finset.sum_congr rfl fun i _ ↦ ?_
-    simp only [← smul_mul_assoc, ← Finset.mul_sum, hf, mul_one]
-  · rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    simp only [← mul_smul_comm, ← Finset.sum_mul, he, one_mul]
-
-end TauCeti

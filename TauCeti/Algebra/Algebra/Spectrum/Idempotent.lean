@@ -10,6 +10,9 @@ public import Mathlib.LinearAlgebra.Lagrange
 public import Mathlib.RingTheory.Adjoin.Polynomial.Basic
 public import TauCeti.RingTheory.Idempotents.Combination
 
+import TauCeti.Algebra.BigOperators.Finset.Fiber
+import TauCeti.Algebra.BigOperators.Ring.Finset
+
 /-!
 # Spectra of combinations of complete orthogonal idempotents
 
