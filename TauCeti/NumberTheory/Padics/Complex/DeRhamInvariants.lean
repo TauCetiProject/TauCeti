@@ -86,6 +86,20 @@ private theorem smul_algebraMap_ι_eq_of_mem_fixedField {p : ℕ} [Fact p.Prime]
   rw [hmap, hι_smul]
   exact congrArg (fun z ↦ algebraMap R K (ι z)) (ha ⟨j g, g, rfl⟩)
 
+private noncomputable def cyclotomicUnit {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R]
+    (ι : PadicAlgCl p →+* R) (σ : PadicAlgCl p ≃+* PadicAlgCl p) : Rˣ :=
+  Units.map ((ι.comp (algebraMap ℚ_[p] (PadicAlgCl p))).comp (algebraMap ℤ_[p] ℚ_[p])).toMonoidHom
+    (cyclotomicCharacter (PadicAlgCl p) p σ)
+
+private theorem coe_cyclotomicUnit_zpow {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R]
+    (ι : PadicAlgCl p →+* R) (σ : PadicAlgCl p ≃+* PadicAlgCl p) (k : ℤ) :
+    ((cyclotomicUnit ι σ ^ k : Rˣ) : R) =
+      ι (algebraMap ℚ_[p] (PadicAlgCl p)
+        (((cyclotomicCharacter (PadicAlgCl p) p σ ^ k : ℤ_[p]ˣ) : ℤ_[p]) : ℚ_[p])) := by
+  rw [cyclotomicUnit, ← map_zpow, Units.coe_map]
+  simp only [RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, RingHom.coe_comp,
+    Function.comp_apply, PadicInt.algebraMap_apply]
+
 private theorem map_cyclotomicCharacter_zpow {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R]
     (θ : R →+* ℂ_[p]) (ι : PadicAlgCl p →+* R) (hθ_ι : ∀ a : PadicAlgCl p, θ (ι a) = (a : ℂ_[p]))
     (σ : PadicAlgCl p ≃+* PadicAlgCl p) (n : ℤ) :
@@ -99,7 +113,7 @@ private theorem eq_zero_of_forall_twist_mul_smul_eq {p : ℕ} [Fact p.Prime] {Γ
     {u v : ℤ} (huv : u ≠ v) {y : ℂ_[p]}
     (hy : ∀ g : Γ, twist u (j g).toRingEquiv * j g • y = twist v (j g).toRingEquiv * y) :
     y = 0 :=
-  eq_zero_of_eventually_twist_mul_smul_eq huv <| Filter.mem_of_superset hj fun _ ⟨g, hg⟩ ↦ by
+  eq_zero_of_eventually_twist_mul_smul_eq huv <| Filter.eventually_of_mem hj fun _ ⟨g, hg⟩ ↦ by
     subst hg; exact hy g
 
 /-- An equivariant ring homomorphism `θ : R →+* ℂ_p` kills any element `t : R` on which `Γ` acts
@@ -156,19 +170,12 @@ private theorem exists_unit_eq_sub_of_smul_sub_mem (S : Submodule R K)
     (ha_fix : a ∈ IntermediateField.fixedField j.range) (ha : x - algebraMap R K (ι a) ∉ S) :
     ∃ u : Rˣ, x - algebraMap R K (ι a) = algebraMap R K u ∧
       ∃ b ∈ IntermediateField.fixedField j.range, θ u = ((b : PadicAlgCl p) : ℂ_[p]) := by
+  -- Step 1: Decompose `x - ι a = u * t^n` in the DVR `R`.
   have ha_smul := smul_algebraMap_ι_eq_of_mem_fixedField j hmap ι hι_smul ha_fix
   obtain ⟨n, u, hu⟩ := IsDiscreteValuationRing.exists_units_eq_smul_zpow_of_irreducible
     (K := K) ht (fun (h0 : x - algebraMap R K (ι a) = 0) ↦ ha (h0 ▸ S.zero_mem))
-  let fχ : ℤ_[p] →+* R := (ι.comp (algebraMap ℚ_[p] (PadicAlgCl p))).comp (algebraMap ℤ_[p] ℚ_[p])
-  let χR (g : Γ) : Rˣ :=
-    Units.map fχ.toMonoidHom (cyclotomicCharacter (PadicAlgCl p) p (j g).toRingEquiv)
-  have hχR_zpow (g : Γ) (k : ℤ) : ((χR g ^ k : Rˣ) : R) =
-      ι (algebraMap ℚ_[p] (PadicAlgCl p)
-        (((cyclotomicCharacter (PadicAlgCl p) p (j g).toRingEquiv ^ k : ℤ_[p]ˣ) : ℤ_[p]) :
-          ℚ_[p])) := by
-    rw [← map_zpow, Units.coe_map]
-    simp only [RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, RingHom.coe_comp,
-      Function.comp_apply, PadicInt.algebraMap_apply, fχ]
+  let χR (g : Γ) : Rˣ := cyclotomicUnit ι (j g).toRingEquiv
+  -- Step 2: Show `χ(g)^n * (g • u) - u` is a non-unit in `R`, else `x - ι a ∈ S`.
   have h_nonunit : ∀ g : Γ, ¬ IsUnit (((χR g ^ n : Rˣ) : R) * (g • (u : R)) - (u : R)) := by
     intro g hunit
     apply ha; rw [hu]
@@ -178,20 +185,23 @@ private theorem exists_unit_eq_sub_of_smul_sub_mem (S : Submodule R K)
       have hx_eq : x = algebraMap R K (ι a) + u • (algebraMap R K t) ^ n :=
         (eq_add_of_sub_eq hu).trans (add_comm _ _)
       have htg : g • t = (χR g : R) * t := by
-        rw [← zpow_one (χR g), hχR_zpow, zpow_one]; exact ht_smul g
+        rw [← zpow_one (χR g), coe_cyclotomicUnit_zpow, zpow_one]; exact ht_smul g
       conv_lhs => rw [hx_eq]
       simp only [smul_add, ha_smul, add_sub_add_left_eq_sub, Units.smul_def, Algebra.smul_def,
         smul_mul', hmap, smul_algebraMap_zpow_of_eq g (hmap g) htg n, map_sub, map_mul]
       ring
     simpa only [hdiff] using hx g
+  -- Step 3: Apply `θ` to obtain the twisted residue equation `χ(g)^n * (j g • θ u) = θ u`.
   have h_res : ∀ g : Γ, twist n (j g).toRingEquiv * j g • θ u = θ u := fun g ↦ by
     have h0 := not_ne_iff.mp ((IsLocalRing.isUnit_iff_map_ne_zero θ hle _).not.mp (h_nonunit g))
     have hθχ : θ ((χR g ^ n : Rˣ) : R) = twist n (j g).toRingEquiv := by
-      rw [hχR_zpow]; exact map_cyclotomicCharacter_zpow θ ι hθ_ι (j g).toRingEquiv n
+      rw [coe_cyclotomicUnit_zpow]; exact map_cyclotomicCharacter_zpow θ ι hθ_ι (j g).toRingEquiv n
     simpa only [map_sub, map_mul, hθχ, hθ_smul, sub_eq_zero] using h0
+  -- Step 4: Force `n = 0` via Tate's vanishing theorem, since `θ u ≠ 0` for the unit `u`.
   obtain rfl : n = 0 := by_contra fun hn ↦ (IsLocalRing.isUnit_iff_map_ne_zero θ hle u).mp
     u.isUnit <| eq_zero_of_forall_twist_mul_smul_eq hj hn fun g ↦ by
       rw [twist_zero, one_mul]; exact h_res g
+  -- Step 5: With `n = 0`, `θ u` is `j.range`-fixed, so Ax–Sen–Tate lifts it to `K_Γ`.
   have h_fix : ∀ g : Γ, j g • θ u = θ u := fun g ↦ by
     simpa only [twist_zero, one_mul] using h_res g
   obtain ⟨b, hb, hbu⟩ :=
@@ -207,10 +217,13 @@ theorem exists_sub_algebraMap_mem_of_smul_sub_mem (S : Submodule R K) {x : K}
   have hle := maximalIdeal_le_ker_of_smul_eq_cyclotomicCharacter_mul j hj θ hθ_smul ι hθ_ι ht
     ht_smul
   by_contra! hS
+  -- Call 1 (`a = 0`): `x ∉ S` forces `x = u ∈ Rˣ` and extracts a candidate `a ∈ K_Γ` from `θ u`.
   obtain ⟨u, hu, a, ha, hres⟩ := exists_unit_eq_sub_of_smul_sub_mem j hj hmap θ hθ_smul ι hθ_ι
     hι_smul ht ht_smul S hle hx (zero_mem _) (hS 0 (zero_mem _))
+  -- Call 2 (with this `a`): `x - ι a ∉ S` forces `x - ι a = v ∈ Rˣ`, so `u - ι a = v` is a unit.
   obtain ⟨v, hv, -⟩ := exists_unit_eq_sub_of_smul_sub_mem j hj hmap θ hθ_smul ι hθ_ι
     hι_smul ht ht_smul S hle hx ha (hS a ha)
+  -- Yet `θ (u - ι a) = θ u - a = 0`, contradicting that `v` is a unit.
   have huv : (u : R) - ι a = v :=
     IsFractionRing.injective R K <| by rw [map_sub, ← hv, ← hu]; simp
   exact (IsLocalRing.isUnit_iff_map_ne_zero θ hle _).mp (huv ▸ v.isUnit)
