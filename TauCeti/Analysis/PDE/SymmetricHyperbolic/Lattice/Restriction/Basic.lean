@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Lattice.Norm
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Data.Int.Interval
 import Mathlib.Tactic.Linarith
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 
@@ -21,9 +19,8 @@ The grid point of mesh `h` at the lattice index `j : Fin n → ℤ` is `x_j = h 
 outside the box `‖x‖_∞ ≤ R`, its restriction is finitely supported for `h > 0`
 (`finite_support_comp_gridPoint`), and for `R ≥ 0` its discrete squared norm is at most
 `(2R + h)ⁿ sup_x |f x|²` (`gridNormSq_ofSupportFinite_comp_gridPoint_le`): the restriction is
-supported in the lattice box `|jᵢ| ≤ ⌊R/h⌋`, and `h (2⌊R/h⌋ + 1) ≤ 2R + h`. The box count is
-`gridNormSq_le_of_abs_le`: a state vanishing outside the box `|jᵢ| ≤ J` with `|v j|² ≤ M` has
-discrete squared norm at most `(h (2J + 1))ⁿ M`. For `0 < h ≤ 1` and `R ≥ 0` this gives the bound
+supported in the lattice box `|jᵢ| ≤ ⌊R/h⌋`, and `h (2⌊R/h⌋ + 1) ≤ 2R + h`, so the box bound
+`gridNormSq_le_of_abs_le` applies. For `0 < h ≤ 1` and `R ≥ 0` this gives the bound
 `(2R + 2)ⁿ sup_x |f x|²`, uniform in the mesh
 (`gridNormSq_ofSupportFinite_comp_gridPoint_le_two_mul_add_two`), and the discrete norm is at
 most `√((2R + 2)ⁿ sup_x |f x|²)` (`gridNorm_ofSupportFinite_comp_gridPoint_le_sqrt`). The support
@@ -99,28 +96,19 @@ private theorem abs_le_floor_of_abs_gridPoint_apply_le {h R : ℝ} (hh : 0 < h)
   rw [gridPoint_apply, abs_mul, abs_of_pos hh, ← le_div_iff₀' hh] at hj
   exact Int.le_floor.2 (by exact_mod_cast hj)
 
-/-- The lattice box `|jᵢ| ≤ ⌊R/h⌋`. -/
-private noncomputable def latticeBox (n : ℕ) (h R : ℝ) : Finset (Fin n → ℤ) :=
-  Fintype.piFinset fun _ ↦ Finset.Icc (-⌊R / h⌋) ⌊R / h⌋
-
-/-- A lattice index with `|jᵢ| ≤ ⌊R/h⌋` for every `i` lies in the lattice box. -/
-private theorem mem_latticeBox {h R : ℝ} {j : Fin n → ℤ} (hj : ∀ i, |j i| ≤ ⌊R / h⌋) :
-    j ∈ latticeBox n h R :=
-  Fintype.mem_piFinset.2 fun i ↦ Finset.mem_Icc.2 (abs_le.1 (hj i))
-
 /-- The restriction to the grid of a function vanishing outside the box `‖x‖_∞ ≤ R` is supported
 in the lattice box `|jᵢ| ≤ ⌊R/h⌋`. -/
 private theorem support_comp_gridPoint_subset {h R : ℝ} (hh : 0 < h)
     {f : EuclideanSpace ℝ (Fin n) → Fin N → ℝ} (hf : ∀ x, f x ≠ 0 → ∀ i, |x i| ≤ R) :
-    Function.support (f ∘ gridPoint h) ⊆ latticeBox n h R :=
-  fun _ hj ↦ mem_latticeBox fun i ↦ abs_le_floor_of_abs_gridPoint_apply_le hh (hf _ hj i)
+    Function.support (f ∘ gridPoint h) ⊆ latticeBox n ⌊R / h⌋ :=
+  fun _ hj ↦ mem_latticeBox.2 fun i ↦ abs_le_floor_of_abs_gridPoint_apply_le hh (hf _ hj i)
 
 /-- The restriction to the grid of mesh `h > 0` of a function vanishing outside a box
 `‖x‖_∞ ≤ R` is finitely supported. -/
 theorem finite_support_comp_gridPoint {h R : ℝ} (hh : 0 < h)
     {f : EuclideanSpace ℝ (Fin n) → Fin N → ℝ} (hf : ∀ x, f x ≠ 0 → ∀ i, |x i| ≤ R) :
     (Function.support (f ∘ gridPoint h)).Finite :=
-  (latticeBox n h R).finite_toSet.subset (support_comp_gridPoint_subset hh hf)
+  (latticeBox n ⌊R / h⌋).finite_toSet.subset (support_comp_gridPoint_subset hh hf)
 
 /-- The restriction to the grid of mesh `h > 0` of a function vanishing outside the box
 `‖x‖_∞ ≤ R` vanishes outside the lattice box `|jᵢ| ≤ ⌊R/h⌋`. -/
@@ -132,31 +120,6 @@ theorem abs_le_floor_of_mem_support_ofSupportFinite_comp_gridPoint {h R : ℝ} (
   rw [Finsupp.mem_support_iff, Finsupp.ofSupportFinite_coe] at hj
   exact abs_le_floor_of_abs_gridPoint_apply_le hh (hf _ hj i)
 
-/-- **Box bound.** For `h ≥ 0` and `J ≥ 0`, a state vanishing outside the lattice box `|jᵢ| ≤ J`
-with `|v j|² ≤ M` everywhere has discrete squared norm at most `(h (2J + 1))ⁿ M`. -/
-theorem gridNormSq_le_of_abs_le {h M : ℝ} (hh : 0 ≤ h) {J : ℤ} (hJ : 0 ≤ J) {v : State n N}
-    (hv : ∀ j ∈ v.support, ∀ i, |j i| ≤ J) (hM : ∀ j, v j ⬝ᵥ v j ≤ M) :
-    gridNormSq h v ≤ (h * (2 * J + 1)) ^ n * M := by
-  set B : Finset (Fin n → ℤ) := Fintype.piFinset fun _ ↦ Finset.Icc (-J) J
-  have hsub : v.support ⊆ B := fun j hj ↦
-    Fintype.mem_piFinset.2 fun i ↦ Finset.mem_Icc.2 (abs_le.1 (hv j hj i))
-  have hcard : ((B.card : ℤ) : ℝ) = (2 * J + 1) ^ n := by
-    have hK : 0 ≤ J + 1 + J := by omega
-    have : (B.card : ℤ) = (J + 1 + J) ^ n := by
-      simp [B, Fintype.card_piFinset, Int.card_Icc, Int.toNat_of_nonneg hK]
-    rw [this]
-    push_cast
-    ring
-  rw [gridNormSq_eq_sum_of_subset h v hsub]
-  calc h ^ n * ∑ j ∈ B, v j ⬝ᵥ v j ≤ h ^ n * (B.card * M) := by
-        gcongr
-        rw [← nsmul_eq_mul]
-        exact Finset.sum_le_card_nsmul _ _ _ fun j _ ↦ hM j
-    _ = (h * (2 * J + 1)) ^ n * M := by
-        rw [mul_pow, ← hcard]
-        push_cast
-        ring
-
 /-- **Restriction bound.** For `h > 0` and `R ≥ 0`, if `f` vanishes outside the box
 `‖x‖_∞ ≤ R` and `|f x|² ≤ M` everywhere, the restriction of `f` to the grid has discrete squared
 norm at most `(2R + h)ⁿ M`. -/
@@ -165,13 +128,13 @@ theorem gridNormSq_ofSupportFinite_comp_gridPoint_le {h R M : ℝ} (hh : 0 < h) 
     (hM : ∀ x, f x ⬝ᵥ f x ≤ M) :
     gridNormSq h (Finsupp.ofSupportFinite _ (finite_support_comp_gridPoint hh hf)) ≤
       (2 * R + h) ^ n * M := by
-  have hJ : 0 ≤ ⌊R / h⌋ := Int.floor_nonneg.2 (div_nonneg hR hh.le)
+  have hJ : 0 ≤ ⌊R / h⌋ := by positivity
   have hM0 : 0 ≤ M := (dotProduct_self_nonneg _).trans (hM 0)
   refine (gridNormSq_le_of_abs_le (M := M) hh.le hJ
     (abs_le_floor_of_mem_support_ofSupportFinite_comp_gridPoint hh hf) fun j ↦ ?_).trans ?_
   · rw [Finsupp.ofSupportFinite_coe]
     exact hM _
-  · have : h * ⌊R / h⌋ ≤ R := by rw [← le_div_iff₀' hh]; exact Int.floor_le _
+  · have := Int.sub_floor_div_mul_nonneg R hh
     gcongr
     linarith
 

@@ -8,8 +8,7 @@ module
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Lattice.HigherNorm
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Lattice.Restriction.Difference
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Analysis.Normed.Group.Constructions
-import TauCeti.Algebra.BigOperators.Pi
+import TauCeti.Analysis.Normed.Group.Pi
 
 /-!
 # The discrete norm of order `r` of a restriction of a smooth function
@@ -40,36 +39,6 @@ namespace TauCeti.SymmetricHyperbolic.LatticeGrid
 
 variable {n N : ℕ}
 
-/-- If `v` vanishes outside the box `|jᵢ| ≤ J`, then `D₊^α v` vanishes outside the box
-`|jᵢ| ≤ J + |α|`. -/
-theorem abs_le_of_mem_support_fwdQuotPow {J : ℤ} {v : State n N}
-    (hv : ∀ j ∈ v.support, ∀ i, |j i| ≤ J) (h : ℝ) (α : Fin n → ℕ) :
-    ∀ j ∈ (fwdQuotPow h α v).support, ∀ i, |j i| ≤ J + ∑ l, (α l : ℤ) := by
-  classical
-  induction α using multiIndex_induction_add_single with
-  | zero => simpa using hv
-  | add_single α i ih =>
-    intro j hj l
-    rw [fwdQuotPow_add_single] at hj
-    have h1 := abs_le_of_mem_support_fwdQuot ih h (Pi.single i 1) j hj l
-    have h2 : |(Pi.single i 1 : Fin n → ℤ) l| ≤ 1 := by
-      by_cases hl : l = i
-      · subst hl; simp
-      · simp [hl]
-    simp only [Pi.add_apply, Nat.cast_add, Finset.sum_add_distrib]
-    have h3 : ∑ x, ((Pi.single i 1 : Fin n → ℕ) x : ℤ) = 1 := by
-      rw [Finset.sum_eq_single i (fun b _ hb ↦ by simp [hb]) (by simp)]
-      simp
-    omega
-
-/-- The dot product of a vector with itself is at most `N` times the square of its sup norm. -/
-theorem dotProduct_self_le_card_mul_sq_norm (x : Fin N → ℝ) : x ⬝ᵥ x ≤ N * ‖x‖ ^ 2 := by
-  calc x ⬝ᵥ x = ∑ i, x i ^ 2 := by simp [dotProduct, sq]
-    _ ≤ ∑ _i : Fin N, ‖x‖ ^ 2 := Finset.sum_le_sum fun i _ ↦ by
-        rw [← sq_abs, ← Real.norm_eq_abs]
-        exact pow_le_pow_left₀ (norm_nonneg _) (norm_le_pi_norm x i) 2
-    _ = N * ‖x‖ ^ 2 := by simp
-
 /-- **Mesh-independent bound for restrictions.** Let `0 < h ≤ 1` and `R ≥ 0`. If
 `f : ℝⁿ → ℝᴺ` is `C^r`, vanishes outside the box `‖x‖_∞ ≤ R`, and
 `‖iteratedFDeriv ℝ k f x‖ ≤ M` for all `k ≤ r` and all `x`, then the discrete norm of order `r`
@@ -83,14 +52,15 @@ theorem higherGridNorm_ofSupportFinite_comp_gridPoint_le {h R M : ℝ} (hh : 0 <
       (multiIndicesLE (Fin n) r).card * √((2 * R + 2 * r + 3) ^ n * (N * M ^ 2)) := by
   set v := Finsupp.ofSupportFinite _ (finite_support_comp_gridPoint hh hf)
   set J : ℤ := ⌊R / h⌋
-  have hJ : 0 ≤ J := Int.floor_nonneg.2 (div_nonneg hR hh.le)
-  have hJh : h * J ≤ R := by rw [← le_div_iff₀' hh]; exact Int.floor_le _
+  have hJ : 0 ≤ J := by positivity
+  have hJh : (J : ℝ) * h ≤ R := sub_nonneg.1 (Int.sub_floor_div_mul_nonneg R hh)
   have hv := abs_le_floor_of_mem_support_ofSupportFinite_comp_gridPoint hh hf
   rw [higherGridNorm_def, ← nsmul_eq_mul]
   refine Finset.sum_le_card_nsmul _ _ _ fun α hα ↦ ?_
   have hα' := mem_multiIndicesLE.1 hα
   have hpt (j : Fin n → ℤ) : fwdQuotPow h α v j ⬝ᵥ fwdQuotPow h α v j ≤ N * M ^ 2 := by
     refine (dotProduct_self_le_card_mul_sq_norm _).trans ?_
+    rw [Fintype.card_fin]
     gcongr
     have hcoe : (v : (Fin n → ℤ) → Fin N → ℝ) = f ∘ gridPoint h := by
       ext j : 1
