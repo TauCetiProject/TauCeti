@@ -1,7 +1,8 @@
 /-
-Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Copyright (c) 2026 The Tau Ceti contributors and the QPainleve contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors,
+The QPainleve contributors
 -/
 module
 
@@ -28,6 +29,9 @@ For the closed subscheme `ι : Z ⟶ X` cut out by an ideal sheaf, the case `N =
 
 * R. Hartshorne, *Algebraic Geometry*, Exercise II.5.1(d) (the projection formula for a locally
   free sheaf of finite rank).
+* The canonical comparison follows
+  [QPainleve's projection formula](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/VectorBundle/ProjectionFormula.lean)
+  (Apache-2.0).
 -/
 
 public section
@@ -58,11 +62,14 @@ private theorem pullback_map_tensorLeftAdjunction_counit (T : Y.Modules) :
         (tensorLeftAdjunction (F.obj E.obj) (F.obj D)).counit.app (F.obj T) =
       F.map ((tensorLeftAdjunction E.obj D).counit.app T) := by
   dsimp only
-  rw [tensorLeftAdjunction_counit_app, tensorLeftAdjunction_counit_app,
-    δ_comp_whiskerLeft_δ_assoc, Iso.hom_inv_id_assoc, ← comp_whiskerRight_assoc,
-    CategoryTheory.Functor.mapExactPairing_evaluation, δ_μ_assoc, comp_whiskerRight_assoc,
-    δ_natural_left_assoc, left_unitality_hom, ← CategoryTheory.Functor.map_comp_assoc,
-    ← CategoryTheory.Functor.map_comp, Category.assoc]
+  simp only [tensorLeftAdjunction_counit_app]
+  -- Reassociate the two tensor comparisons to cancel the pulled-back associator.
+  rw [δ_comp_whiskerLeft_δ_assoc, Iso.hom_inv_id_assoc]
+  -- Expand the transported evaluation and cancel the tensor comparison on the pairing.
+  rw [← comp_whiskerRight_assoc, CategoryTheory.Functor.mapExactPairing_evaluation, δ_μ_assoc]
+  -- Move the image of evaluation through the remaining comparison and apply unit coherence.
+  rw [comp_whiskerRight_assoc, δ_natural_left_assoc, left_unitality_hom]
+  simp only [CategoryTheory.Functor.map_comp]
 
 /-- Pullback after tensoring with the dual of `E` is left adjoint to tensoring with `f^* E`
 and then pushing forward, by transport of the exact pairing. -/
@@ -92,16 +99,21 @@ private theorem projectionAdjunction_homEquiv_symm (N : X.Modules) :
   let t := tensorLeftAdjunction (F.obj E.obj) (F.obj D)
   rw [projectionAdjunction, Adjunction.homEquiv_ofNatIsoLeft_symm_apply,
     Adjunction.comp_homEquiv, Equiv.symm_trans_apply, Adjunction.comp_counit_app]
+  -- The inverse tensor comparison is the component of `commTensorLeft`. Display it and the
+  -- objects of the composite functors in the forms used by the projection-morphism lemma.
   change δ F D (E.obj ⊗ G.obj N) ≫
       (t.homEquiv (F.obj (E.obj ⊗ G.obj N)) N).symm
         ((adj.homEquiv (E.obj ⊗ G.obj N) (F.obj E.obj ⊗ N)).symm
           (f.tensorPushforwardHom E.obj N)) =
     F.map ((tensorLeftAdjunction E.obj D).counit.app (G.obj N)) ≫ adj.counit.app N
   rw [Scheme.Hom.homEquiv_symm_tensorPushforwardHom, Adjunction.homEquiv_counit]
+  -- The adjunction's left functor maps morphisms by whiskering with the pulled-back dual.
   change δ F D (E.obj ⊗ G.obj N) ≫
       (F.obj D ◁ (δ F E.obj (G.obj N) ≫ F.obj E.obj ◁ adj.counit.app N)) ≫ t.counit.app N =
     F.map ((tensorLeftAdjunction E.obj D).counit.app (G.obj N)) ≫ adj.counit.app N
   have h := t.counit.naturality (adj.counit.app N)
+  -- Write the composite tensor functor's map as two whiskerings and the identity functor's
+  -- map as the counit of `adj`, so naturality applies after `whiskerLeft_comp`.
   change F.obj D ◁ (F.obj E.obj ◁ adj.counit.app N) ≫ t.counit.app N =
     t.counit.app (F.obj (G.obj N)) ≫ adj.counit.app N at h
   rw [whiskerLeft_comp, Category.assoc, h]
@@ -133,6 +145,7 @@ theorem pushforwardTensorLeftIso_hom_app (N : X.Modules) :
         (projectionAdjunction_homEquiv_symm f E N).symm)
   simp only [pushforwardTensorLeftIso, Iso.trans_hom, NatTrans.comp_app,
     eqToIso.hom, eqToHom_app]
+  -- Fold the two adjunctions back into `a` and `b` to match their uniqueness component in `h`.
   change (a.rightAdjointUniq b).hom.app N ≫ _ = _
   rw [h]
 

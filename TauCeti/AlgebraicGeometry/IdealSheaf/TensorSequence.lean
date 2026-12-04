@@ -80,25 +80,25 @@ theorem surjective_tensorRestriction_of_subsingleton_cohomology_one (E : X.Modul
 
 /-- The canonical map from `M ⊗ ι_* 𝒪_{V(I)}` to `ι_* (ι^* M)`, given by the projection
 morphism and the right unitor. -/
-def tensorRestrictionHom (M : X.Modules) :
+def tensorPushforwardSubschemeHom (M : X.Modules) :
     M ⊗ I.pushforwardSubscheme ⟶ (pushforward I.subschemeι).obj ((pullback I.subschemeι).obj M) :=
   I.subschemeι.tensorPushforwardHom M (𝟙_ I.subscheme.Modules) ≫
     (pushforward I.subschemeι).map (ρ_ ((pullback I.subschemeι).obj M)).hom
 
 /-- The restriction comparison is the projection morphism followed by the right unitor. -/
-theorem tensorRestrictionHom_def (M : X.Modules) :
-    I.tensorRestrictionHom M =
+theorem tensorPushforwardSubschemeHom_def (M : X.Modules) :
+    I.tensorPushforwardSubschemeHom M =
       I.subschemeι.tensorPushforwardHom M (𝟙_ I.subscheme.Modules) ≫
         (pushforward I.subschemeι).map (ρ_ ((pullback I.subschemeι).obj M)).hom :=
   (rfl)
 
 /-- The canonical restriction comparison is natural in the coefficient sheaf. -/
 @[reassoc]
-theorem tensorRestrictionHom_naturality {M N : X.Modules} (a : M ⟶ N) :
-    a ▷ I.pushforwardSubscheme ≫ I.tensorRestrictionHom N =
-      I.tensorRestrictionHom M ≫
+theorem tensorPushforwardSubschemeHom_naturality {M N : X.Modules} (a : M ⟶ N) :
+    a ▷ I.pushforwardSubscheme ≫ I.tensorPushforwardSubschemeHom N =
+      I.tensorPushforwardSubschemeHom M ≫
         (pushforward I.subschemeι).map ((pullback I.subschemeι).map a) := by
-  rw [tensorRestrictionHom_def, tensorRestrictionHom_def, Category.assoc]
+  rw [tensorPushforwardSubschemeHom_def, tensorPushforwardSubschemeHom_def, Category.assoc]
   refine (I.subschemeι.tensorPushforwardHom_naturality_left_assoc
     a (𝟙_ I.subscheme.Modules) _).trans ?_
   rw [← CategoryTheory.Functor.map_comp, ← CategoryTheory.Functor.map_comp,
@@ -107,12 +107,12 @@ theorem tensorRestrictionHom_naturality {M N : X.Modules} (a : M ⟶ N) :
 /-- Under the comparison of `M ⊗ ι_* 𝒪_Z` with `ι_* (ι^* M)`, the quotient map
 `M ⟶ M ⊗ ι_* 𝒪_Z` is the adjunction unit `M ⟶ ι_* ι^* M`: restricting to `Z` is pulling back. -/
 @[reassoc (attr := simp)]
-theorem tensorRestrictionHom_unit (M : X.Modules) :
-    (ρ_ M).inv ≫ M ◁ I.toPushforwardSubscheme ≫ I.tensorRestrictionHom M =
+theorem tensorPushforwardSubschemeHom_unit (M : X.Modules) :
+    (ρ_ M).inv ≫ M ◁ I.toPushforwardSubscheme ≫ I.tensorPushforwardSubschemeHom M =
       (pullbackPushforwardAdjunction I.subschemeι).unit.app M := by
   have hε : I.toPushforwardSubscheme = ε (pushforward I.subschemeι) :=
     I.toPushforwardSubscheme_def.trans (pushforward_ε I.subschemeι).symm
-  simp only [hε, tensorRestrictionHom, Scheme.Hom.tensorPushforwardHom_def, Category.assoc]
+  simp only [hε, tensorPushforwardSubschemeHom, Scheme.Hom.tensorPushforwardHom_def, Category.assoc]
   let u : M ⟶ (pushforward I.subschemeι).obj ((pullback I.subschemeι).obj M) :=
     (pullbackPushforwardAdjunction I.subschemeι).unit.app M
   have h := whisker_exchange_assoc u (ε (pushforward I.subschemeι))
@@ -135,15 +135,15 @@ def tensorPushforwardSubschemeIso (E : FiniteLocallyFreeSheaf X) :
 forward map, after identifying the underlying pullback. -/
 @[simp]
 theorem tensorPushforwardSubschemeIso_hom (E : FiniteLocallyFreeSheaf X) :
-    (I.tensorPushforwardSubschemeIso E).hom = I.tensorRestrictionHom E.obj ≫
+    (I.tensorPushforwardSubschemeIso E).hom = I.tensorPushforwardSubschemeHom E.obj ≫
       eqToHom (congrArg (pushforward I.subschemeι).obj
         (FiniteLocallyFreeSheaf.pullback_obj_obj I.subschemeι E).symm) := by
   rw [tensorPushforwardSubschemeIso, FiniteLocallyFreeSheaf.tensorPushforwardUnitIso_hom,
-    tensorRestrictionHom_def, Category.assoc]
+    tensorPushforwardSubschemeHom_def, Category.assoc]
 
 /-- The canonical restriction comparison is invertible for a finite locally free sheaf. -/
-theorem isIso_tensorRestrictionHom (E : FiniteLocallyFreeSheaf X) :
-    IsIso (I.tensorRestrictionHom E.obj) := by
+theorem isIso_tensorPushforwardSubschemeHom (E : FiniteLocallyFreeSheaf X) :
+    IsIso (I.tensorPushforwardSubschemeHom E.obj) := by
   have h : IsIso (I.tensorPushforwardSubschemeIso E).hom := inferInstance
   rw [I.tensorPushforwardSubschemeIso_hom] at h
   exact IsIso.of_isIso_comp_right _ (eqToHom (congrArg (pushforward I.subschemeι).obj
@@ -161,16 +161,18 @@ theorem surjective_pullbackSectionsLE_of_surjective_tensorRestriction
   let e : Γ((pushforward I.subschemeι).obj N, ⊤) ≃ Γ(N, I.subschemeι ⁻¹ᵁ (⊤ : X.Opens)) :=
     Equiv.cast (congrArg (fun A : AddCommGrpCat.{u} ↦ (A : Type u))
       (pushforward_obj_obj I.subschemeι N ⊤))
-  have := I.isIso_tensorRestrictionHom E
+  have := I.isIso_tensorPushforwardSubschemeHom E
   have hcompare :=
-    (ConcreteCategory.bijective_of_isIso ((I.tensorRestrictionHom E.obj).app ⊤)).surjective
+    (ConcreteCategory.bijective_of_isIso ((I.tensorPushforwardSubschemeHom E.obj).app ⊤)).surjective
   intro t
   obtain ⟨s, hs⟩ := e.surjective.comp (hcompare.comp hquot) t
-  have hunit := congrArg (fun φ ↦ φ.app ⊤ s) (I.tensorRestrictionHom_unit E.obj)
+  have hunit := congrArg (fun φ ↦ φ.app ⊤ s) (I.tensorPushforwardSubschemeHom_unit E.obj)
   have he : I.subschemeι.pullbackSections E.obj ⊤ s =
-      e ((I.tensorRestrictionHom E.obj).app ⊤ (((ρ_ E.obj).inv ≫
+      e ((I.tensorPushforwardSubschemeHom E.obj).app ⊤ (((ρ_ E.obj).inv ≫
         E.obj ◁ I.toPushforwardSubscheme).app ⊤ s)) := by
     rw [Scheme.Hom.pullbackSections_apply, ← hunit, Scheme.Modules.Hom.comp_app]
+    -- Pushforward evaluates on the inverse-image open by definition, so the cast in `e`
+    -- reduces to the identity on those sections.
     rfl
   exact ⟨s, (I.subschemeι.pullbackSectionsLE_top E.obj s).trans (he.trans hs)⟩
 

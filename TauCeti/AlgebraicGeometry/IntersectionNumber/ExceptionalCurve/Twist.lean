@@ -8,7 +8,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.ExceptionalCurve.Basic
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Cohomology
-import TauCeti.AlgebraicGeometry.IntersectionNumber.ProjectiveLine
+import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Cohomology
+import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.GlobalGeneration
 import TauCeti.AlgebraicGeometry.LineBundle.SectionDegree
 
 /-!
@@ -37,9 +38,7 @@ and the vanishing of `H¹(ℙ¹_κ, 𝒪(d))` for `d ≥ -1` give, by induction 
 
 The twist `L(iE)` enters only through its class `[L] · [𝒪_X(-E)]^{-i}` in the Picard group, so the
 statements apply to every line bundle `M` in that class. In the contraction argument, the lifted
-section generates `L(nE)` along `E`. A sufficiently high power of the ample bundle first
-provides very ample sections that generate the twist away from `E`. Together these sections
-define the morphism whose Stein factorization contracts `E`.
+section generates `L(nE)` along `E`, as used in the proof of Stacks Lemma 54.16.8.
 
 ## References
 
@@ -50,7 +49,7 @@ define the morphism whose Stein factorization contracts `E`.
 * The induction and the section-generation arguments are adapted from
   [QPainleve's projective morphisms collapsing exceptional curves](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/IntersectionNumber/ExceptionalCurve/Contraction.lean)
   (Apache-2.0). The projective-line inputs are credited in
-  `TauCeti.AlgebraicGeometry.IntersectionNumber.ProjectiveLine`.
+  `LineBundle.ProjectiveLine.Cohomology` and `LineBundle.ProjectiveLine.GlobalGeneration`.
 -/
 
 public section
@@ -69,7 +68,8 @@ variable {X : Scheme.{u}} {I : X.IdealSheafData} {κ : Type u} [Field κ]
 
 namespace IsExceptionalCurveOfFirstKind
 
-open LineBundleClass (intersectionNumber)
+open LineBundleClass (intersectionNumber intersectionNumber_mk
+  intersectionNumber_pullback pullback_mk)
 
 variable (hE : I.IsExceptionalCurveOfFirstKind)
 include hE
@@ -106,12 +106,13 @@ theorem subsingleton_cohomology_one_of_mk_eq {L : InvertibleSheaf X}
     -- In `0 ⟶ M ⊗ I ⟶ M ⟶ M ⊗ ι_* 𝒪_E ⟶ 0`, the kernel is `L(iE)` and the quotient is the
     -- restriction of `M` to `E`, of degree `n - i - 1 ≥ -1`.
     have h₁ : Subsingleton (Cohomology (M.obj ⊗ I.sheaf) 1) :=
-      hE.isEffectiveCartier.subsingleton_cohomology_one_tensor_sheaf M
+      (hE.isEffectiveCartier.subsingleton_cohomology_tensor_sheaf_iff M 1).mp
         (ih (by omega) (LineBundleClass.mk_tensorProduct_of_mk_eq hM))
     have h₃ : Subsingleton (Cohomology (M.obj ⊗ I.pushforwardSubscheme) 1) := by
       have h := projectiveLine.subsingleton_cohomology_one_of_iso e
         ((InvertibleSheaf.pullback I.subschemeι).obj M) (by
-          rw [I.eulerDegree_pullback_pullback_subschemeι, hE.intersectionNumber_of_mk_eq e hM]
+          rw [← intersectionNumber_mk, ← pullback_mk, intersectionNumber_pullback,
+            hE.intersectionNumber_of_mk_eq e hM]
           push_cast
           omega)
       rwa [← InvertibleSheaf.pullback_toFiniteLocallyFree_obj_obj,
@@ -136,7 +137,7 @@ theorem surjective_pullbackSectionsLE_of_mk_eq {L : InvertibleSheaf X}
   by_cases hi : (i : ℤ) ≤ intersectionNumber κ (e.hom ≫ I.subschemeι) (LineBundleClass.mk L) + 1
   · exact I.surjective_pullbackSectionsLE_of_subsingleton_cohomology_one
       ((InvertibleSheaf.toFiniteLocallyFree X).obj M)
-      (hE.isEffectiveCartier.subsingleton_cohomology_one_tensor_sheaf M
+      ((hE.isEffectiveCartier.subsingleton_cohomology_tensor_sheaf_iff M 1).mp
         (hE.subsingleton_cohomology_one_of_mk_eq e hL hi
           (LineBundleClass.mk_tensorProduct_of_mk_eq hM)))
   · intro s
@@ -144,21 +145,19 @@ theorem surjective_pullbackSectionsLE_of_mk_eq {L : InvertibleSheaf X}
     let P := (InvertibleSheaf.pullback e.hom).obj N
     have hdeg : P.eulerDegree κ < 0 := by
       dsimp only [P, N]
-      rw [I.eulerDegree_pullback_pullback_subschemeι, hE.intersectionNumber_of_mk_eq e hM]
+      rw [← intersectionNumber_mk, ← pullback_mk, intersectionNumber_pullback,
+        hE.intersectionNumber_of_mk_eq e hM]
       push_cast
       omega
     let a := e.hom.pullbackSectionsLE N.obj ⊤ ⊤ e.hom.preimage_top.ge
     have htop : IsIso (homOfLE e.hom.preimage_top.ge) :=
       homOfLE_isIso_of_eq _ e.hom.preimage_top.symm
-    let u := ((Scheme.Modules.pullbackPushforwardAdjunction e.hom).unit.app N.obj).app ⊤
-    have hu : IsIso u :=
+    have : IsIso (((Scheme.Modules.pullbackPushforwardAdjunction e.hom).unit.app N.obj).app ⊤) :=
       Scheme.Modules.isIso_unit_app_app_of_le_opensRange e.hom N.obj
         (fun y _ ↦ Scheme.Hom.mem_opensRange.mpr (e.hom.homeomorph.surjective y))
     have hinj : Function.Injective (e.hom.pullbackSections N.obj ⊤) := by
-      intro x y hxy
-      apply (ConcreteCategory.bijective_of_isIso u).injective
-      exact (e.hom.pullbackSections_apply N.obj ⊤ x).symm.trans
-        (hxy.trans (e.hom.pullbackSections_apply N.obj ⊤ y))
+      rw [funext (e.hom.pullbackSections_apply N.obj ⊤)]
+      exact (ConcreteCategory.bijective_of_isIso _).injective
     have ha : Function.Injective a :=
       e.hom.pullbackSectionsLE_injective_of_isIso _ _ _ _ hinj
     have hs : a s = 0 := by
@@ -183,7 +182,8 @@ theorem exists_mem_nonvanishingLocus_of_mk_eq {L : InvertibleSheaf X}
   obtain ⟨y, rfl⟩ := I.range_subschemeι.ge hx
   have hgen := projectiveLine.isGloballyGenerated_of_iso e
     ((InvertibleSheaf.pullback I.subschemeι).obj M) (by
-      rw [I.eulerDegree_pullback_pullback_subschemeι, hE.intersectionNumber_of_mk_eq e hM]
+      rw [← intersectionNumber_mk, ← pullback_mk, intersectionNumber_pullback,
+        hE.intersectionNumber_of_mk_eq e hM]
       push_cast
       omega)
   obtain ⟨t, ht⟩ := InvertibleSheaf.isGloballyGenerated_iff.mp hgen y
@@ -205,7 +205,8 @@ theorem mk_pullback_subschemeι_eq_one_of_mk_eq {L : InvertibleSheaf X} {i : ℕ
     (projectiveLine.bijective_baseRingToGlobalSections κ).surjective
     (projectiveLine.genus_eq_zero κ) _).mp
   rw [LineBundleClass.pullback_mk, LineBundleClass.eulerDegree_mk,
-    I.eulerDegree_pullback_pullback_subschemeι, hE.intersectionNumber_of_mk_eq e hM, hi, sub_self]
+    ← intersectionNumber_mk, ← pullback_mk, intersectionNumber_pullback,
+    hE.intersectionNumber_of_mk_eq e hM, hi, sub_self]
 
 /-- **A section of the degree-zero twist vanishing nowhere on the exceptional curve.** With `E`,
 `e` and `L` as in `subsingleton_cohomology_one_of_mk_eq`, suppose that `L` has degree `i + 1 ≥ 1`
