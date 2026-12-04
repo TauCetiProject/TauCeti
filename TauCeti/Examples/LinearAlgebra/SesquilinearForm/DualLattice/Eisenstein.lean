@@ -289,30 +289,14 @@ theorem length_quotient_span {P : Submodule OE (Fin 2 → E)}
     (hP : P = Submodule.span OE {(1 / 2 : E) • u}) :
     length OE (P ⧸ (Submodule.span OE {u}).comap P.subtype) = 1 := by
   subst hP
-  let e := LinearEquiv.toSpanNonzeroSingleton OE (Fin 2 → E) _ half_u_ne_zero
   have h2 : (2 : OE) • ((1 / 2 : E) • u) = u := by
     rw [← algebraMap_smul E (2 : OE), smul_smul, map_ofNat]
     norm_num
-  have he : Submodule.map (e : OE →ₗ[OE] Submodule.span OE {(1 / 2 : E) • u})
-      (Ideal.span {(2 : OE)}) =
-      (Submodule.span OE {u}).comap (Submodule.span OE {(1 / 2 : E) • u}).subtype := by
-    ext ⟨z, hz⟩
-    obtain ⟨r, rfl⟩ := Submodule.mem_span_singleton.mp hz
-    rw [Submodule.mem_comap, Submodule.subtype_apply, Submodule.coe_mk,
-      Submodule.mem_span_singleton, Submodule.mem_map]
-    constructor
-    · rintro ⟨s, hs, hse⟩
-      obtain ⟨a, rfl⟩ := Ideal.mem_span_singleton'.mp hs
-      rw [LinearEquiv.coe_toLinearMap, LinearEquiv.toSpanNonzeroSingleton_apply,
-        Subtype.mk.injEq] at hse
-      exact ⟨a, by rw [← hse, mul_smul, h2]⟩
-    · rintro ⟨a, ha⟩
-      refine ⟨r, Ideal.mem_span_singleton'.mpr ⟨a, smul_left_injective OE half_u_ne_zero ?_⟩,
-        Subtype.ext ?_⟩
-      · beta_reduce
-        rw [mul_smul, h2, ha]
-      · rw [LinearEquiv.coe_toLinearMap, LinearEquiv.toSpanNonzeroSingleton_apply]
-  rw [← (Submodule.Quotient.equiv _ _ e he).length_eq]
+  have hu : Submodule.span OE {u} = Submodule.map
+      (LinearMap.toSpanSingleton OE (Fin 2 → E) ((1 / 2 : E) • u)) (Ideal.span {(2 : OE)}) := by
+    rw [Ideal.span, Submodule.map_span, Set.image_singleton, LinearMap.toSpanSingleton_apply, h2]
+  rw [hu, LinearMap.span_singleton_eq_range OE (Fin 2 → E) ((1 / 2 : E) • u),
+    length_quotient_comap_subtype_range_map (smul_left_injective OE half_u_ne_zero)]
   have := isMaximal_span_two
   exact Ideal.length_quotient_eq_one _
 
