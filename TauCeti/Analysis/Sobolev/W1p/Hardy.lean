@@ -414,9 +414,11 @@ private theorem norm_fderiv_ramp_infDist_le {s : Set E} {δ : ℝ} (hδ : 0 < δ
   rcases le_or_gt (infDist x s) (2 * δ) with h | h
   · refine (norm_fderiv_le_of_lipschitz ℝ
       ((lipschitzWith_ramp δ δ).comp (lipschitz_infDist_pt s))).trans ?_
-    rw [mul_one, NNReal.coe_inv, coe_nnNorm, Real.norm_of_nonneg hδ.le, le_div_iff₀ hx,
-      inv_mul_le_iff₀ hδ]
-    linarith
+    calc _ = δ⁻¹ := by simp [abs_of_pos hδ]
+      _ ≤ 2 / infDist x s := by
+        rw [le_div_iff₀ hx]
+        field_simp
+        linarith
   · rw [fderiv_ramp_infDist_eq_zero hδ h, norm_zero]
     positivity
 

@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.Regularity.Hessian.CurvedBoundary.Regularity
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.ContDiff
 import TauCeti.Analysis.Sobolev.LipschitzDomain.MeasureDensity
 import TauCeti.Analysis.Sobolev.W1p.Hardy
+import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
 # `W^{2,q}` regularity of strong solutions of the Dirichlet problem
@@ -99,7 +100,7 @@ theorem exists_firstOrder_mem_w1p0Submodule_and_value_ae_eq_of_traceCLM_comp_add
   obtain ⟨θ, hθ, hdens⟩ :=
     hL.isLipschitzDomain.exists_pos_mul_measureReal_ball_le_measureReal_ball_diff
       (μ := (volume : Measure (WithLp 2 (ℝ × E))))
-      (hΩ.isCompact_closure.of_isClosed_subset isClosed_frontier frontier_subset_closure) one_pos
+      hΩ.isCompact_frontier one_pos
   refine ⟨v, W1p.mem_w1p0Submodule_of_value_ae_eq_of_measureReal_ball_diff hq_top hΩ hθ one_pos
     hdens hu0 ?_, hv, hvD⟩
   rw [value_firstOrder, value_firstOrder]

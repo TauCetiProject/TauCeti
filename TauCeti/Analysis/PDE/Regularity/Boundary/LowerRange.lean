@@ -17,6 +17,7 @@ import TauCeti.Analysis.Sobolev.TestFunctionLp.Basic
 import TauCeti.Analysis.Sobolev.W1p.ConnectedComponents
 import TauCeti.Analysis.Sobolev.W1p.Hardy
 import TauCeti.Data.ENNReal.Holder
+import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
 # Well-posedness of the `W^{1,p}` Dirichlet problem below the exponent `2`
@@ -309,7 +310,7 @@ theorem forall_energyFormIntegral_eq_iff_of_isLipschitzDomain [Nonempty ι] {E' 
         ∫ x in Ω, matrixBilinearForm (a x) (W1p.gradient (v : W1p mu Ω 2) x)
           (W1p.gradient u x) ∂mu = -∫ x in Ω, ⟪F x, W1p.gradient (v : W1p mu Ω 2) x⟫_ℝ ∂mu := by
   obtain ⟨θ, hθ, hdens⟩ := hΩ.exists_pos_mul_measureReal_ball_le_measureReal_ball_diff (μ := mu)
-    (hb.isCompact_closure.of_isClosed_subset isClosed_frontier frontier_subset_closure) one_pos
+    hb.isCompact_frontier one_pos
   exact forall_energyFormIntegral_eq_iff_of_measureReal_ball_diff hb hθ one_pos hdens h2q hq a F u
 
 end TestClass
