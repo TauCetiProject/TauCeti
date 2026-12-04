@@ -111,7 +111,7 @@ omit [FiniteDimensional ℝ E] in
 /-- Multiplying a section with values in the Cayley balls of `σ` at `J₀` by a scalar of absolute
 value at most one keeps its values in the Cayley balls. -/
 theorem smul_mem_cayleyBall
-    (h₀ : ∀ x, (hσ.symplecticFormAt x).Compatible (J₀.almostComplexStructureAt x))
+    (h₀ : ∀ x, (hσ.symplecticFormAt x).Tames (J₀.almostComplexStructureAt x))
     {η : ContMDiffSection I (E →L[ℝ] E) n fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x}
     (hη : ∀ x, (η x).toLinearMap ∈
       (hσ.symplecticFormAt x).cayleyBall (J₀.almostComplexStructureAt x))
@@ -119,7 +119,7 @@ theorem smul_mem_cayleyBall
     ((s • η) x).toLinearMap ∈
       (hσ.symplecticFormAt x).cayleyBall (J₀.almostComplexStructureAt x) := by
   rw [ContMDiffSection.coe_smul, Pi.smul_apply, ContinuousLinearMap.toLinearMap_smul]
-  exact (h₀ x).tames.balanced_cayleyBall.smul_mem (by rwa [Real.norm_eq_abs]) (hη x)
+  exact (h₀ x).balanced_cayleyBall.smul_mem (by rwa [Real.norm_eq_abs]) (hη x)
 
 variable (J₀) in
 /-- **The Cayley contraction of tame almost complex structures.** Let `J₀` be a `Cⁿ` almost
@@ -144,7 +144,8 @@ def tameCayleyContraction (hcover : ∀ x, ∃ i, x ∈ U i)
     (coe_tameCayleyEquiv_symm_apply hσ h₀ _).trans (cayleyCoord_self _)
   { toFun := fun p ↦ Φ ⟨(unitInterval.symm p.1 : ℝ) • (Φ.symm p.2 : ContMDiffSection I
         (E →L[ℝ] E) n fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x),
-      smul_mem_cayleyBall hσ h₀ (Φ.symm p.2).property (unitInterval.abs_coe_le_one _)⟩
+      smul_mem_cayleyBall hσ (fun x ↦ (h₀ x).tames) (Φ.symm p.2).property
+        (unitInterval.abs_coe_le_one _)⟩
     continuous_toFun := hΦ.continuous.comp <| Continuous.subtype_mk
       ((continuous_subtypeVal.comp (unitInterval.continuous_symm.comp continuous_fst)).smul
         (continuous_subtypeVal.comp
@@ -173,8 +174,8 @@ theorem tameCayleyContraction_apply (hcover : ∀ x, ∃ i, x ∈ U i)
     tameCayleyContraction e U hU hσ J₀ hcover h₀ (t, J) =
       J₀.tameCayleyEquiv hσ h₀ ⟨(unitInterval.symm t : ℝ) • ((J₀.tameCayleyEquiv hσ h₀).symm J :
         ContMDiffSection I (E →L[ℝ] E) n fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x),
-        smul_mem_cayleyBall hσ h₀ ((J₀.tameCayleyEquiv hσ h₀).symm J).property
-          (unitInterval.abs_coe_le_one _)⟩ :=
+        smul_mem_cayleyBall hσ (fun x ↦ (h₀ x).tames)
+          ((J₀.tameCayleyEquiv hσ h₀).symm J).property (unitInterval.abs_coe_le_one _)⟩ :=
   (rfl)
 
 /-- **The Cayley contraction scales the Cayley coordinate.** At time `t` the deformation
