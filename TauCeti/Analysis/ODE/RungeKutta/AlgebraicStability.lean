@@ -196,8 +196,7 @@ theorem norm_sub_le_of_isAlgebraicallyStable (hT : T.IsAlgebraicallyStable) {f :
     mul_nonpos_of_nonneg_of_nonpos hh
       (sum_nonpos fun i _ ↦ mul_nonpos_of_nonneg_of_nonpos (hT.b_nonneg i) (hstage i))
   have hgram : 0 ≤ ∑ i, ∑ j, T.algStabMatrix i j * ⟪k i - k' i, k j - k' j⟫_ℝ :=
-    Matrix.sum_mul_real_inner_nonneg
-      (fun ξ ↦ by simpa using hT.posSemidef.dotProduct_mulVec_nonneg ξ) _
+    Matrix.sum_mul_real_inner_nonneg (isAlgebraicallyStable_iff_dotProduct_mulVec_nonneg.mp hT).2 _
   rw [hstep]
   refine pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero |>.mp ?_
   rw [T.norm_add_smul_sum_sq_eq]

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.Algebra.Order.Star.Real
 public import TauCeti.Analysis.ODE.RungeKutta.AlgebraicStability
 
 /-!
@@ -83,14 +84,17 @@ theorem radauIIA_algStabMatrix :
   ext i j
   fin_cases i <;> fin_cases j <;> norm_num [radauIIA]
 
-/-- The two-stage Radau IIA tableau is algebraically stable: its quadratic form is
-`(ξ 0 - ξ 1)² / 16`. -/
+/-- The two-stage Radau IIA tableau is algebraically stable: its algebraic stability matrix is
+`v vᵀ` with `v = (1/4, -1/4)`. -/
 theorem radauIIA_isAlgebraicallyStable : radauIIA.IsAlgebraicallyStable := by
-  refine isAlgebraicallyStable_iff_dotProduct_mulVec_nonneg.mpr ⟨fun i ↦ ?_, fun ξ ↦ ?_⟩
+  refine isAlgebraicallyStable_iff.mpr ⟨fun i ↦ ?_, ?_⟩
   · fin_cases i <;> norm_num [radauIIA]
-  · rw [radauIIA_algStabMatrix]
-    simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two]
-    nlinarith [sq_nonneg (ξ 0 - ξ 1)]
+  · have hM : radauIIA.algStabMatrix =
+        Matrix.vecMulVec ![1 / 4, -1 / 4] (star ![1 / 4, -1 / 4]) := by
+      rw [radauIIA_algStabMatrix]
+      ext i j
+      fin_cases i <;> fin_cases j <;> norm_num [Matrix.vecMulVec_apply]
+    exact hM ▸ Matrix.posSemidef_vecMulVec_self_star _
 
 /-! ### The trapezoidal rule -/
 
