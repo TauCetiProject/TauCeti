@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.LabelChar.Degree.Basic
+import TauCeti.Analysis.Real.Inequalities
+import TauCeti.FieldTheory.Finite.Polynomial
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 
 /-!
@@ -40,33 +42,6 @@ namespace TauCeti.HallAlgebra
 
 variable {k K : Type*} [Field k] [Finite k] [Field K] [Algebra k K]
 
-open scoped Classical in
-/-- The degree denominator `∏_{P ∈ normalizedFactors c} (|k| ^ deg P - 1)` is strictly positive. -/
-theorem prod_map_pow_natDegree_sub_one_pos (c : k[X]) :
-    0 < ((normalizedFactors c).map fun P ↦ (Nat.card k : ℝ) ^ P.natDegree - 1).prod := by
-  have hq : (1 : ℝ) < Nat.card k := Nat.one_lt_cast.mpr Finite.one_lt_card
-  refine Multiset.prod_pos fun z hz ↦ ?_
-  rcases Multiset.mem_map.mp hz with ⟨P, hP, rfl⟩
-  exact sub_pos.mpr (one_lt_pow₀ hq (irreducible_of_normalized_factor P hP).natDegree_pos.ne')
-
-/-- Finite-product Bernoulli-type estimate used in the Plancherel-weight lower bound:
-for `1 ≤ q` and `r : ℕ`, `(q - r) * q ^ r * q ^ r.choose 2 ≤ q * ∏_{i < r} (q ^ (i + 1) - 1)`. -/
-theorem sub_mul_pow_mul_pow_choose_le_mul_prod_pow_sub_one {q : ℝ} (hq : 1 ≤ q) (r : ℕ) :
-    (q - (r : ℝ)) * q ^ r * q ^ r.choose 2 ≤ q * ∏ i ∈ range r, (q ^ (i + 1) - 1) := by
-  induction r with
-  | zero => simp
-  | succ m ih =>
-    have hstep : (q - ((m : ℝ) + 1)) * q ^ (m + 1) ≤ (q - (m : ℝ)) * (q ^ (m + 1) - 1) := by
-      linarith only [le_self_pow₀ hq m.add_one_ne_zero, (Nat.cast_nonneg m : (0 : ℝ) ≤ m)]
-    have hfac : 0 ≤ q ^ (m + 1) - 1 := sub_nonneg.mpr (one_le_pow₀ hq)
-    rw [Nat.cast_succ, prod_range_succ, Nat.choose_succ_succ', Nat.choose_one_right]
-    calc (q - ((m : ℝ) + 1)) * q ^ (m + 1) * q ^ (m + m.choose 2)
-        = (q - ((m : ℝ) + 1)) * q ^ (m + 1) * (q ^ m.choose 2 * q ^ m) := by rw [pow_add]; ring
-      _ ≤ (q - (m : ℝ)) * (q ^ (m + 1) - 1) * (q ^ m.choose 2 * q ^ m) := by gcongr
-      _ = (q - (m : ℝ)) * q ^ m * q ^ m.choose 2 * (q ^ (m + 1) - 1) := by ring
-      _ ≤ q * (∏ i ∈ range m, (q ^ (i + 1) - 1)) * (q ^ (m + 1) - 1) := by gcongr
-      _ = q * ((∏ i ∈ range m, (q ^ (i + 1) - 1)) * (q ^ (m + 1) - 1)) := by ring
-
 section Degree
 
 variable (T : MulChar K ℂ) {c : k[X]} (hc : c ≠ 0) (hsplits : (c.map (algebraMap k K)).Splits)
@@ -80,14 +55,12 @@ theorem toClassFunction_labelChar_one_eq_div :
       (∏ i ∈ range (Fintype.card n), ((Nat.card k : ℂ) ^ (i + 1) - 1)) /
         ((normalizedFactors c).map fun P ↦ (Nat.card k : ℂ) ^ P.natDegree - 1).prod := by
   have hden : ((normalizedFactors c).map fun P ↦ (Nat.card k : ℂ) ^ P.natDegree - 1).prod ≠ 0 := by
-    have hcast :
-        ((normalizedFactors c).map fun P ↦ (Nat.card k : ℂ) ^ P.natDegree - 1).prod =
-          ((((normalizedFactors c).map
-            fun P ↦ (Nat.card k : ℝ) ^ P.natDegree - 1).prod : ℝ) : ℂ) := by
-      rw [← Complex.coe_algebraMap, map_multiset_prod, Multiset.map_map]
-      simp
-    rw [hcast]
-    exact Complex.ofReal_ne_zero.mpr (prod_map_pow_natDegree_sub_one_pos (k := k) c).ne'
+    refine Multiset.prod_ne_zero fun h0 ↦ ?_
+    rcases Multiset.mem_map.mp h0 with ⟨P, hP, hPz⟩
+    have hne : (Nat.card k : ℂ) ^ P.natDegree - 1 ≠ 0 := sub_ne_zero.mpr <| by
+      exact_mod_cast (one_lt_pow₀ (Nat.one_lt_cast.mpr (Finite.one_lt_card (α := k)) : (1 : ℝ) < _)
+        (irreducible_of_normalized_factor P hP).natDegree_pos.ne').ne'
+    exact hne hPz
   exact eq_div_of_mul_eq hden (toClassFunction_labelChar_one_mul_prod T hc hsplits hn)
 
 open scoped Classical in
@@ -105,9 +78,8 @@ theorem toClassFunction_labelChar_one_re_pos :
     0 < (((labelChar T c).toClassFunction n).val 1).re := by
   classical
   rw [toClassFunction_labelChar_one_eq_ofReal T hc hsplits hn, Complex.ofReal_re]
-  have hq : (1 : ℝ) < Nat.card k := Nat.one_lt_cast.mpr Finite.one_lt_card
-  exact div_pos (prod_pos fun i _ ↦ sub_pos.mpr (one_lt_pow₀ hq i.succ_ne_zero))
-    (prod_map_pow_natDegree_sub_one_pos (k := k) c)
+  exact div_pos (Real.prod_range_pow_succ_sub_one_pos (Nat.one_lt_cast.mpr Finite.one_lt_card) _)
+    (Polynomial.prod_map_pow_natDegree_sub_one_pos c)
 
 /-- Degree lower bound: `(∏_{i < |n|} (|k| ^ (i + 1) - 1)) / |k| ^ |n| ≤ (Ξ_c(1)).re`. -/
 theorem div_pow_le_toClassFunction_labelChar_one_re :
@@ -128,8 +100,8 @@ theorem div_pow_le_toClassFunction_labelChar_one_re :
           induction normalizedFactors c using Multiset.induction_on <;> simp_all [pow_add]
       _ = (Nat.card k : ℝ) ^ Fintype.card n := by
           rw [sum_natDegree_normalizedFactors, ← hn]
-  exact div_le_div_of_nonneg_left (prod_nonneg fun i _ ↦ sub_nonneg.mpr (one_le_pow₀ hq.le))
-    (prod_map_pow_natDegree_sub_one_pos (k := k) c) hden_le
+  exact div_le_div_of_nonneg_left (Real.prod_range_pow_succ_sub_one_pos hq _).le
+    (Polynomial.prod_map_pow_natDegree_sub_one_pos c) hden_le
 
 /-- Plancherel-weight lower bound: `(1 - |n| / |k|) / |k| ^ |n| ≤ (Ξ_c(1)).re ^ 2 / |GL_n(k)|`. -/
 theorem one_sub_div_div_pow_le_toClassFunction_labelChar_one_re_sq_div_natCard_GL :
@@ -140,7 +112,7 @@ theorem one_sub_div_div_pow_le_toClassFunction_labelChar_one_re_sq_div_natCard_G
   have hq : 1 < q := Nat.one_lt_cast.mpr Finite.one_lt_card
   have hq0 : (0 : ℝ) < q := zero_lt_one.trans hq
   have hN_pos : 0 < ∏ i ∈ range r, (q ^ (i + 1) - 1) :=
-    prod_pos fun i _ ↦ sub_pos.mpr (one_lt_pow₀ hq i.succ_ne_zero)
+    Real.prod_range_pow_succ_sub_one_pos hq r
   have hGL : (Nat.card (GL n k) : ℝ) = q ^ r.choose 2 * ∏ i ∈ range r, (q ^ (i + 1) - 1) := by
     rw [natCard_GL]
     push_cast [q, r]
@@ -151,7 +123,7 @@ theorem one_sub_div_div_pow_le_toClassFunction_labelChar_one_re_sq_div_natCard_G
     set N := ∏ i ∈ range r, (q ^ (i + 1) - 1)
     rw [hGL, div_pow, div_div, div_le_div_iff₀ (pow_pos hq0 r) (by positivity)]
     have hmul := mul_le_mul_of_nonneg_right
-      (sub_mul_pow_mul_pow_choose_le_mul_prod_pow_sub_one hq.le r)
+      (Real.sub_mul_pow_mul_pow_choose_le_mul_prod_pow_sub_one hq.le r)
       (mul_nonneg (pow_nonneg hq0.le r) hN_pos.le)
     have h1 : (1 - (r : ℝ) / q) * ((q ^ r) ^ 2 * (q ^ r.choose 2 * N)) =
         (q - (r : ℝ)) * q ^ r * q ^ r.choose 2 * (q ^ r * N) / q := by field_simp [hq0.ne']
