@@ -14,6 +14,7 @@ import Mathlib.LinearAlgebra.Multilinear.Basis
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Distribution.Support
 import TauCeti.Analysis.Distribution.TemperedDistribution.Deriv
+import TauCeti.Analysis.Distribution.TemperedDistribution.Seminorm
 import TauCeti.Analysis.Distribution.TestFunction.Schwartz
 
 /-!
@@ -151,13 +152,9 @@ at `x`. -/
 theorem exists_apply_eq_zero_of_dsupport_subset_singleton {T : 𝓢'(E, F)} {x : E}
     (hT : dsupport T ⊆ {x}) :
     ∃ N : ℕ, ∀ f : 𝓢(E, ℂ), (∀ i ≤ N, iteratedFDeriv ℝ i f x = 0) → T f = 0 := by
-  -- `T` is bounded by finitely many Schwartz seminorms; `N` is the largest order among them.
-  have hq : Continuous ((normSeminorm ℂ F).comp (T : 𝓢(E, ℂ) →L[ℂ] F).toLinearMap) :=
-    continuous_norm.comp (T : 𝓢(E, ℂ) →L[ℂ] F).continuous
-  obtain ⟨S, c, -, hc⟩ := Seminorm.bound_sum_of_continuous (schwartz_withSeminorms ℂ E ℂ) _ hq
-  have hc' (φ : 𝓢(E, ℂ)) : ‖T φ‖ ≤ c * ∑ i ∈ S, SchwartzMap.seminorm ℂ i.1 i.2 φ :=
-    (hc φ).trans_eq (by simp [schwartzSeminormFamily, NNReal.smul_def])
-  refine ⟨S.sup Prod.snd, fun f hf ↦ ?_⟩
+  -- `T` has some finite order `N`.
+  obtain ⟨N, hN⟩ := TemperedDistribution.exists_tendsto_zero_of_tendsto_seminorm T
+  refine ⟨N, fun f hf ↦ ?_⟩
   have hvan : IsVanishingOn T {x}ᶜ :=
     (isVanishingOn_compl_dsupport T).mono (compl_subset_compl.2 hT)
   set b : ContDiffBump (0 : E) := ⟨1 / 2, 1, by norm_num, by norm_num⟩
@@ -173,17 +170,12 @@ theorem exists_apply_eq_zero_of_dsupport_subset_singleton {T : 𝓢'(E, F)} {x :
     have hb : b (t • (y - x)) = 1 := b.one_of_mem_closedBall (Metric.ball_subset_closedBall hy)
     simp [g, SchwartzMap.smulLeftCLM_comp_smul_sub_apply b.contDiff b.hasCompactSupport ht.ne',
       hb]
-  have hlim : Tendsto (fun t ↦ c * ∑ i ∈ S, SchwartzMap.seminorm ℂ i.1 i.2 (g t)) atTop
-      (𝓝 0) := by
-    -- The Schwartz seminorms do not depend on the scalar field.
-    simpa [SchwartzMap.seminorm_apply] using (tendsto_finsetSum S fun i hi ↦
-      SchwartzMap.tendsto_seminorm_smulLeftCLM_comp_smul_sub_atTop_of_iteratedFDeriv_eq_zero
-        b.contDiff b.tsupport_eq.subset f hf i.1 (Finset.le_sup (f := Prod.snd) hi)).const_mul
-        (c : ℝ)
-  refine norm_le_zero_iff.1 (ge_of_tendsto hlim ?_)
+  -- The seminorms of order at most `N` of the cut-off functions tend to zero.
+  refine tendsto_nhds_unique (tendsto_const_nhds.congr' ?_) (hN fun k n hn ↦
+    SchwartzMap.tendsto_seminorm_smulLeftCLM_comp_smul_sub_atTop_of_iteratedFDeriv_eq_zero
+      b.contDiff b.tsupport_eq.subset f hf k hn)
   filter_upwards [eventually_gt_atTop 0] with t ht
-  rw [heq t ht]
-  exact hc' _
+  exact heq t ht
 
 end PointSupport
 

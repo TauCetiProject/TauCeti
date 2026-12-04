@@ -232,46 +232,6 @@ theorem integral_floerEnergyDensity_cappedExchangePerturbation_eq_asymptoticCapp
   simp only [asymptoticCappedAction_def, endSign_one, endSign_inf]
   ring
 
-/-- The energy density of a Floer solution along the input-exchange family capped at `0`, for
-tamed almost complex structures, a map `C¹` on the capped surface with converging end loops and
-integrable area density, is integrable over `S`: it is nonnegative, and the Hamiltonian terms
-along the two ends converge. -/
-private theorem integrableOn_floerEnergyDensity_of_isComplexLinearMap_cappedExchangePerturbation
-    (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
-    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q))) {B : Puncture → ℝ}
-    (hB : ∀ q t x, |H q t x| ≤ B q) (hL : 4 < L) (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) {u : ℝ × ℝ → M}
-    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u cappedDomain) {x₁ xinf : ℝ → M}
-    (hx₁ : ∀ t : ℝ, Tendsto (fun R : ℝ ↦ u (Complex.equivRealProdCLM
-      (one.cylindricalEndLift (↑R + ↑t * Complex.I)))) atTop (𝓝 (x₁ t)))
-    (hxinf : ∀ t : ℝ, Tendsto (fun R : ℝ ↦ u (Complex.equivRealProdCLM
-      (↑c + inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)))) atTop (𝓝 (xinf t)))
-    (hA : IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal)
-    {J : ∀ z, AlmostComplexStructure (TangentSpace I (u z))}
-    (hJ : ∀ z ∈ thricePuncturedSphereReal, (hω.symplecticFormAt (u z)).Tames (J z))
-    (hfloer : ∀ z ∈ thricePuncturedSphereReal,
-      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
-        (ω.perturbedMFDeriv
-          (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x
-            Complex.I) u z).toLinearMap) :
-    IntegrableOn (ω.floerEnergyDensity
-      (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x Complex.I)
-      u) thricePuncturedSphereReal := by
-  have huS : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal :=
-    hu.mono fun z hz ↦ mem_cappedDomain.2 (mem_thricePuncturedSphereReal_iff.1 hz).2
-  have hHc (q : Puncture) := (hHs q).continuous
-  have hh₁ : Tendsto (fun R : ℝ ↦ ∫ t in (0 : ℝ)..1, H one t (u (Complex.equivRealProdCLM
-      (one.cylindricalEndLift (↑R + ↑t * Complex.I))))) atTop
-      (𝓝 (∫ t in (0 : ℝ)..1, H one t (x₁ t))) := by
-    simpa using tendsto_intervalIntegral_endLoop hHc hB huS.continuousOn (q := one)
-      fun t ↦ by simpa using hx₁ t
-  exact hω.integrableOn_floerEnergyDensity_cappedExchangePerturbation hH hHs hL hc₀ hc₁ huS hh₁
-    (tendsto_intervalIntegral_add_cylindricalEndLift_inf hc₀ hc₁ (hHc inf) (hB inf)
-      huS.continuousOn hxinf) (fun z hz ↦ floerEnergyDensity_nonneg hω (hJ z hz) (hfloer z hz)) hA
-
 /-- **The capped asymptotic actions along the input-exchange family capped at `0` are bounded
 below.** Under the hypotheses of
 `IsNondegenerate.integral_floerEnergyDensity_cappedExchangePerturbation_eq_asymptoticCappedAction`,
@@ -316,8 +276,9 @@ theorem neg_sum_le_asymptoticCappedAction_of_isComplexLinearMap_cappedExchangePe
     fun z hz ↦ floerEnergyDensity_nonneg hω (hJ z hz) (hfloer z hz)
   rw [hω.integral_floerEnergyDensity_cappedExchangePerturbation_eq_asymptoticCappedAction hH hHs
     hB hL hc₀ hc₁ hu hD₀ hD₁ h₀₁ h₁₀ h₀ h₁ hx₁ hxinf
-    (integrableOn_floerEnergyDensity_of_isComplexLinearMap_cappedExchangePerturbation hω hH hHs
-      hB hL hc₀ hc₁ hu hx₁ hxinf hA hJ hfloer) hA] at hpos
+    (hω.integrableOn_floerEnergyDensity_cappedExchangePerturbation_of_tendsto_endLoop hH hHs hB hL
+      hc₀ hc₁ (hu.mono fun z hz ↦ mem_cappedDomain.2 (mem_thricePuncturedSphereReal_iff.1 hz).2)
+      hx₁ hxinf hA hJ hfloer) hA] at hpos
   linarith [(abs_le.1 (ω.abs_setIntegral_hamiltonianCurvature_cappedExchangePerturbation_le hH hHs
     hB hL hc₀ hc₁ u thricePuncturedSphereReal)).1]
 
@@ -364,8 +325,9 @@ theorem integral_floerEnergyDensity_cappedExchangePerturbation_le_asymptoticCapp
         (B zero + ∑ q, B q) := by
   rw [hω.integral_floerEnergyDensity_cappedExchangePerturbation_eq_asymptoticCappedAction hH hHs
     hB hL hc₀ hc₁ hu hD₀ hD₁ h₀₁ h₁₀ h₀ h₁ hx₁ hxinf
-    (integrableOn_floerEnergyDensity_of_isComplexLinearMap_cappedExchangePerturbation hω hH hHs
-      hB hL hc₀ hc₁ hu hx₁ hxinf hA hJ hfloer) hA]
+    (hω.integrableOn_floerEnergyDensity_cappedExchangePerturbation_of_tendsto_endLoop hH hHs hB hL
+      hc₀ hc₁ (hu.mono fun z hz ↦ mem_cappedDomain.2 (mem_thricePuncturedSphereReal_iff.1 hz).2)
+      hx₁ hxinf hA hJ hfloer) hA]
   linarith [(abs_le.1 (ω.abs_setIntegral_hamiltonianCurvature_cappedExchangePerturbation_le hH hHs
     hB hL hc₀ hc₁ u thricePuncturedSphereReal)).1]
 

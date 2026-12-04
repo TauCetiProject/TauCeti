@@ -43,8 +43,12 @@ integrals along `x_1` and `x_∞`
 (`SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_cappedExchangePerturbation_of_tendsto`).
 Under that convergence, an energy density which is nonnegative on `S`, as for a solution of the
 Floer equation with tamed almost complex structures, is integrable
-(`SmoothTwoForm.IsNondegenerate.integrableOn_floerEnergyDensity_cappedExchangePerturbation`).
-Along every map the integrated curvature is at most `B_0 + (B_0 + B_1 + B_∞)` for
+(`SmoothTwoForm.IsNondegenerate.integrableOn_floerEnergyDensity_cappedExchangePerturbation`). For
+bounded Hamiltonians the Hamiltonian terms converge as soon as the end loops converge pointwise, so
+the energy density of such a solution is integrable whenever its area density is
+(`IsNondegenerate.integrableOn_floerEnergyDensity_cappedExchangePerturbation_of_tendsto_endLoop`
+in the namespace `TauCeti.SmoothTwoForm`); this is the form in which the compactness theorems of
+the family use it. Along every map the integrated curvature is at most `B_0 + (B_0 + B_1 + B_∞)` for
 `|H_q| ≤ B_q`
 (`SmoothTwoForm.lintegral_enorm_hamiltonianCurvature_cappedExchangePerturbation_le`),
 so the energy differs from the area plus the Hamiltonian terms by at most that constant, uniformly
@@ -187,30 +191,6 @@ private theorem eventually_comp_exchangeMap_cylindricalEndLift_inf (u : ℝ × �
       u (Complex.equivRealProdCLM (↑c + inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I))) := by
   filter_upwards [eventually_ge_atTop 1] with R hR t
   rw [comp_apply, exchangeMap_cylindricalEndLift_inf c hR]
-
-/-- **The Hamiltonian terms along the recentred output end converge.** For `0 ≤ c ≤ 1`, a bounded
-continuous Hamiltonian `H_∞` and a map `u` continuous on `S` whose loops `t ↦ u(c + φ_∞(-R + i t))`
-along the circles of the output end recentred at `c` converge pointwise to a loop `x_∞` as
-`R → ∞`, the Hamiltonian terms `∫₀¹ H_∞(t, u(c + φ_∞(-R + i t))) dt` converge to
-`∫₀¹ H_∞(t, x_∞(t)) dt`. -/
-theorem tendsto_intervalIntegral_add_cylindricalEndLift_inf [TopologicalSpace M] (hc₀ : 0 ≤ c)
-    (hc₁ : c ≤ 1) {Hinf : ℝ → M → ℝ} (hHc : Continuous (uncurry Hinf)) {B : ℝ}
-    (hB : ∀ t x, |Hinf t x| ≤ B) {u : ℝ × ℝ → M} (hu : ContinuousOn u thricePuncturedSphereReal)
-    {xinf : ℝ → M}
-    (hxinf : ∀ t : ℝ, Tendsto (fun R : ℝ ↦ u (Complex.equivRealProdCLM
-      (↑c + inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)))) atTop (𝓝 (xinf t))) :
-    Tendsto (fun R : ℝ ↦ ∫ t in (0 : ℝ)..1, Hinf t (u (Complex.equivRealProdCLM
-      (↑c + inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I))))) atTop
-      (𝓝 (∫ t in (0 : ℝ)..1, Hinf t (xinf t))) := by
-  -- Pass through the loops of `u ∘ Φ_c` along the end at `∞` of `S`.
-  have hev := eventually_comp_exchangeMap_cylindricalEndLift_inf (c := c) u
-  refine (tendsto_intervalIntegral_endLoop (H := fun _ ↦ Hinf) (B := fun _ ↦ B) (fun _ ↦ hHc)
-    (fun _ ↦ hB) (hu.comp (contDiff_exchangeMap c).continuous.continuousOn
-      fun w hw ↦ (exchangeMap_mem_thricePuncturedSphereReal_iff hc₀ hc₁ w).2 hw) (q := inf)
-    fun t ↦ ?_).congr' ?_
-  · simpa using (hxinf t).congr' (hev.mono fun R hR ↦ (hR t).symm)
-  · filter_upwards [hev] with R hR
-    simpa using intervalIntegral.integral_congr fun t _ ↦ congrArg (Hinf t) (hR t)
 
 /-- Along the ends of `S`, the Hamiltonian terms of `u ∘ Φ_c` for the end Hamiltonians of the
 capping datum at `0`, with `H_0` replaced by `0`, converge to `0`, `h_1` and `h_∞` when those of
@@ -489,6 +469,36 @@ theorem IsNondegenerate.integrableOn_floerEnergyDensity_cappedExchangePerturbati
   (hω.integrableOn_and_integral_floerEnergyDensity_of_tendsto hH hHs hL hc₀ hc₁ hu hh₁ hhinf
     (.inr he) hA).1
 
+omit [IsManifold I ⊤ M] [FiniteDimensional ℝ E] in
+/-- If the loops of `u` along the circles of the input end at `1` and of the output end recentred
+at `c` converge pointwise to `x₁` and `x_∞`, then the Hamiltonian terms of bounded Hamiltonians
+along these circles converge to their integrals along `x₁` and `x_∞`. -/
+private theorem tendsto_intervalIntegral_endLoop_cappedExchangePerturbation
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q))) {B : Puncture → ℝ}
+    (hB : ∀ q t x, |H q t x| ≤ B q) (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) {u : ℝ × ℝ → M}
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal) {x₁ xinf : ℝ → M}
+    (hx₁ : ∀ t : ℝ, Tendsto (fun R : ℝ ↦ u (Complex.equivRealProdCLM
+      (one.cylindricalEndLift (↑R + ↑t * Complex.I)))) atTop (𝓝 (x₁ t)))
+    (hxinf : ∀ t : ℝ, Tendsto (fun R : ℝ ↦ u (Complex.equivRealProdCLM
+      (↑c + inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)))) atTop (𝓝 (xinf t))) :
+    Tendsto (fun R : ℝ ↦ ∫ t in (0 : ℝ)..1, H one t (u (Complex.equivRealProdCLM
+        (one.cylindricalEndLift (↑R + ↑t * Complex.I))))) atTop
+        (𝓝 (∫ t in (0 : ℝ)..1, H one t (x₁ t))) ∧
+      Tendsto (fun R : ℝ ↦ ∫ t in (0 : ℝ)..1, H inf t (u (Complex.equivRealProdCLM
+        (↑c + inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I))))) atTop
+        (𝓝 (∫ t in (0 : ℝ)..1, H inf t (xinf t))) := by
+  have hHc (q : Puncture) := (hHs q).continuous
+  refine ⟨?_, ?_⟩
+  · simpa using tendsto_intervalIntegral_endLoop hHc hB hu.continuousOn (q := one)
+      fun t ↦ by simpa using hx₁ t
+  -- On the output end, pass through the loops of `u ∘ Φ_c` along the end at `∞` of `S`.
+  have hev := eventually_comp_exchangeMap_cylindricalEndLift_inf (c := c) u
+  refine (tendsto_intervalIntegral_endLoop hHc hB
+    (contMDiffOn_comp_exchangeMap hc₀ hc₁ hu).continuousOn (q := inf) fun t ↦ ?_).congr' ?_
+  · simpa using (hxinf t).congr' (hev.mono fun R hR ↦ (hR t).symm)
+  · filter_upwards [hev] with R hR
+    simpa using intervalIntegral.integral_congr fun t _ ↦ congrArg (H inf t) (hR t)
+
 /-- **The energy identity of the input-exchange family capped at `0`, for a manifold target.** Let
 `K_c` be the member `c ∈ [0, 1]` of the family capped at `0` along a neck of length `L > 4`, for
 bounded period-one `C¹` Hamiltonians `H_q` on a finite-dimensional manifold with a nondegenerate
@@ -530,13 +540,48 @@ theorem IsNondegenerate.integral_floerEnergyDensity_cappedExchangePerturbation
           (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x
             Complex.I) z (u z) := by
   -- The Hamiltonian terms of bounded Hamiltonians along converging loops converge.
-  have hHc (q : Puncture) := (hHs q).continuous
-  refine hω.integral_floerEnergyDensity_cappedExchangePerturbation_of_tendsto hH hHs hL hc₀ hc₁ hu
-    ?_ ?_ hE hA
-  · simpa using tendsto_intervalIntegral_endLoop hHc hB hu.continuousOn (q := one)
-      fun t ↦ by simpa using hx₁ t
-  · exact tendsto_intervalIntegral_add_cylindricalEndLift_inf hc₀ hc₁ (hHc inf) (hB inf)
-      hu.continuousOn hxinf
+  obtain ⟨hh₁, hhinf⟩ :=
+    tendsto_intervalIntegral_endLoop_cappedExchangePerturbation hHs hB hc₀ hc₁ hu hx₁ hxinf
+  exact hω.integral_floerEnergyDensity_cappedExchangePerturbation_of_tendsto hH hHs hL hc₀ hc₁ hu
+    hh₁ hhinf hE hA
+
+/-- **Finite energy along the input-exchange family capped at `0` from converging end loops, for a
+manifold target.** Let `u` be `C¹` on `S` and solve the Floer equation `(du - X_{K_c})^{0,1} = 0`
+on `S` for the member `c ∈ [0, 1]` of the family, for almost complex structures tamed by the
+two-form, with `|H_q| ≤ B_q`. If its symplectic area density is integrable over `S` and its loops
+along the circles of the input end at `1` and of the recentred output end converge pointwise, then
+its Floer energy density is integrable over `S`. The Hamiltonian terms along the circles then
+converge, which is the hypothesis of
+`SmoothTwoForm.IsNondegenerate.integrableOn_floerEnergyDensity_cappedExchangePerturbation`. -/
+theorem
+    IsNondegenerate.integrableOn_floerEnergyDensity_cappedExchangePerturbation_of_tendsto_endLoop
+    (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q))) {B : Puncture → ℝ}
+    (hB : ∀ q t x, |H q t x| ≤ B q) (hL : 4 < L) (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) {u : ℝ × ℝ → M}
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal) {x₁ xinf : ℝ → M}
+    (hx₁ : ∀ t : ℝ, Tendsto (fun R : ℝ ↦ u (Complex.equivRealProdCLM
+      (one.cylindricalEndLift (↑R + ↑t * Complex.I)))) atTop (𝓝 (x₁ t)))
+    (hxinf : ∀ t : ℝ, Tendsto (fun R : ℝ ↦ u (Complex.equivRealProdCLM
+      (↑c + inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)))) atTop (𝓝 (xinf t)))
+    (hA : IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal)
+    {J : ∀ z, AlmostComplexStructure (TangentSpace I (u z))}
+    (hJ : ∀ z ∈ thricePuncturedSphereReal, (hω.symplecticFormAt (u z)).Tames (J z))
+    (hfloer : ∀ z ∈ thricePuncturedSphereReal,
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
+        (ω.perturbedMFDeriv
+          (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x
+            Complex.I) u z).toLinearMap) :
+    IntegrableOn (ω.floerEnergyDensity
+      (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x Complex.I)
+      u) thricePuncturedSphereReal := by
+  obtain ⟨hh₁, hhinf⟩ :=
+    tendsto_intervalIntegral_endLoop_cappedExchangePerturbation hHs hB hc₀ hc₁ hu hx₁ hxinf
+  exact hω.integrableOn_floerEnergyDensity_cappedExchangePerturbation hH hHs hL hc₀ hc₁ hu hh₁
+    hhinf (fun z hz ↦ floerEnergyDensity_nonneg hω (hJ z hz) (hfloer z hz)) hA
 
 /-- **The energy bound along the input-exchange family capped at `0`, for a manifold target.**
 Under the hypotheses of

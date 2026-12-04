@@ -74,7 +74,7 @@ namespace TauCeti
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
   {p : ℝ≥0∞} [Fact (1 ≤ p)] {μ : Measure (ℝ × ℝ)} {X : Submodule ℝ (Lp (V × V × V) p μ)}
-  {e : X →L[ℝ] (ℝ × ℝ →ᵇ V)}
+  {e : X →L[ℝ] (ℝ × ℝ →ᵇ V)} {U : Set (ℝ × ℝ)}
 
 /-! ### Components of jets -/
 
@@ -146,8 +146,9 @@ private theorem operatorMultiplication_fderiv_ae {Ψ : X → ℝ × ℝ →ᵇ (
 products of the jet components with the coefficients `A(u)`, `(A'(u) ·) b` and `G'(u)` along
 `u = w + e x`, given in `L∞`, and of a continuous linear map `T` with `T h = (A'(u) (e h)) ξ_t`. -/
 private theorem quasilinearLinearization_eq
-    (hAc : Continuous (Function.uncurry A)) (hA'c : Continuous (Function.uncurry A'))
-    (hG'c : Continuous (Function.uncurry G')) (hw : AEStronglyMeasurable w μ)
+    (hU : ∀ᵐ z ∂μ, z ∈ U) (hAc : ContinuousOn (Function.uncurry A) (U ×ˢ univ))
+    (hA'c : ContinuousOn (Function.uncurry A') (U ×ˢ univ))
+    (hG'c : ContinuousOn (Function.uncurry G') (U ×ˢ univ)) (hw : AEStronglyMeasurable w μ)
     {b : ℝ × ℝ →ᵇ V} {C : ℝ} {K L : ℝ≥0} (hAC : ∀ z y, ‖A z y‖ ≤ C)
     (hA'K : ∀ z y, ‖A' z y‖ ≤ K) (hG'K : ∀ z y, ‖G' z y‖ ≤ L)
     {ΨA ΨB ΨG' : Lp (V →L[ℝ] V) ∞ μ} {T : X →L[ℝ] Lp V p μ} {x : X}
@@ -160,7 +161,7 @@ private theorem quasilinearLinearization_eq
         Lp.operatorMultiplication p ΨG' ∘L jetV + T := by
   ext1 h
   refine Lp.ext ?_
-  filter_upwards [quasilinearLinearization_apply_ae (e := e) hAc hA'c hG'c hw
+  filter_upwards [quasilinearLinearization_apply_ae (e := e) hU hAc hA'c hG'c hw
       b.continuous.aestronglyMeasurable (fun z ↦ b.norm_coe_le_norm z) hAC hA'K hG'K x h,
     Lp.coeFn_add (jetS h + Lp.operatorMultiplication p ΨA (jetT h) +
       Lp.operatorMultiplication p ΨB (jetV h) + Lp.operatorMultiplication p ΨG' (jetV h)) (T h),
@@ -180,7 +181,7 @@ private theorem quasilinearLinearization_eq
 /-- **The quasilinear section is `C^(n+1)`.** Let `e` give continuous representatives of the
 values of the elements of `X`, and let `b` be bounded and continuous. Let the coefficients `A` and
 `G` be differentiable in the value `y`, with derivatives `A'` and `G'`, let `A`, `A'`, `G`, `G'` be
-continuous in `(z, y)`, and let `A` and `G'` be bounded. Suppose that, along `w` and
+continuous in `(z, y)` on `U × V`, and let `A` and `G'` be bounded. Suppose that, along `w` and
 uniformly in the domain point, `A` is uniformly `C^(n+1)` in the value and `(A' ·) b` and `G'` are
 uniformly `C^n`: the map `y ↦ (z ↦ A z (w z + y))` into bounded continuous functions with the sup
 norm is uniformly `C^(n+1)`, and the maps `y ↦ (z ↦ (A' z (w z + y) ·) (b z))` and
@@ -188,8 +189,10 @@ norm is uniformly `C^(n+1)`, and the maps `y ↦ (z ↦ (A' z (w z + y) ·) (b z
 `C^(n+1)`. -/
 theorem contDiff_quasilinearSection
     (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
-    (hAc : Continuous (Function.uncurry A)) (hGc : Continuous (Function.uncurry G))
-    (hA'c : Continuous (Function.uncurry A')) (hG'c : Continuous (Function.uncurry G'))
+    (hU : ∀ᵐ z ∂μ, z ∈ U) (hAc : ContinuousOn (Function.uncurry A) (U ×ˢ univ))
+    (hGc : ContinuousOn (Function.uncurry G) (U ×ˢ univ))
+    (hA'c : ContinuousOn (Function.uncurry A') (U ×ˢ univ))
+    (hG'c : ContinuousOn (Function.uncurry G') (U ×ˢ univ))
     (hw : AEStronglyMeasurable w μ) {b : ℝ × ℝ →ᵇ V} {C : ℝ} {L : ℝ≥0}
     (hAC : ∀ z y, ‖A z y‖ ≤ C) (hA : ∀ z y, HasFDerivAt (A z) (A' z y) y)
     (hG : ∀ z y, HasFDerivAt (G z) (G' z y) y) (hG'K : ∀ z y, ‖G' z y‖ ≤ L) {n : ℕ}
@@ -225,11 +228,11 @@ theorem contDiff_quasilinearSection
       ContinuousLinearMap.comp_apply,
       BoundedContinuousFunction.fderiv_diagCLM_comp_apply hAF hAs hAFL hDAFd hDAFu]
   refine contDiff_succ_iff_hasFDerivAt.2 ⟨quasilinearLinearization e A A' G' w b, ?_,
-    fun x ↦ (hasStrictFDerivAt_quasilinearSection he hAc hGc hA'c hG'c hw
+    fun x ↦ (hasStrictFDerivAt_quasilinearSection he hU hAc hGc hA'c hG'c hw
       b.continuous.aestronglyMeasurable (fun z ↦ b.norm_coe_le_norm z) hAC hA hA'K hA'u hG hG'K
       hG'u x).hasFDerivAt⟩
   set M := Lp.operatorMultiplication (E := V) (F := V) p ∘L toLpTop μ ℝ
-  have heq (x : X) := quasilinearLinearization_eq (b := b) hAc hA'c hG'c hw hAC hA'K hG'K
+  have heq (x : X) := quasilinearLinearization_eq (b := b) hU hAc hA'c hG'c hw hAC hA'K hG'K
     ((coeFn_toLpTop (𝕜 := ℝ) μ (ΨA x)).trans (.of_forall fun z ↦ by simp [hΨA_def, hAF]))
     ((coeFn_toLpTop (𝕜 := ℝ) μ (diagCLM ℝ (comp A'bF hA'bFL (e x)))).trans
       (.of_forall fun z ↦ by simp [hA'bF]))

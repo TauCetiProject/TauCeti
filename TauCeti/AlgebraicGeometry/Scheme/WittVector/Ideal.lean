@@ -7,7 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Subscheme
 public import TauCeti.AlgebraicGeometry.Scheme.WittVector.Basic
-public import TauCeti.RingTheory.WittVector.Ideal
+public import TauCeti.RingTheory.WittVector.Ideal.Basic
 public import TauCeti.Topology.Sheaves.Exact
 
 /-!

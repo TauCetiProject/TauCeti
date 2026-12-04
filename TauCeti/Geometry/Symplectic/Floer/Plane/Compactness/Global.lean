@@ -300,7 +300,7 @@ private theorem exists_pos_window_data (hω : ω.IsNondegenerate) (p : PSSPlane)
     hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_and_norm_le_pssPlanePerturbation p hH hHs hD
       (fun α ↦ (hJ α).continuousOn.mono (prod_mono (subset_univ _) subset_rfl))
       (fun z _ x ↦ hJt z x) he
-  refine ⟨c, hc, L, hJc, hL, contDiffOn_almostComplexInChartAt_end hJ hJe,
+  refine ⟨c, hc, L, hJc, hL, fun α ↦ contDiffOn_almostComplexInChartAt_end (hJ α) hJe,
     fun t x ↦ by rw [hJend]; exact hJt _ x, fun t x v ↦ by rw [hJend]; exact hJc _ (hmem t) x v, ?_⟩
   exact hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_le
     (contMDiff_uncurry_const_mul_comp_const_mul p.endSign hHs) (p.periodic_endSign_mul hH) he

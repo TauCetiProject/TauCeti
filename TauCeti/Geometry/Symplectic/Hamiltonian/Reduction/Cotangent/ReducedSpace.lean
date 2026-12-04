@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.Cotangent.Magnetic.ReducedSpace
 public import TauCeti.Topology.FiberBundle.Separation
 
+import TauCeti.Geometry.Manifold.GroupAction.Quotient.Submersion
 import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.Naturality
 
 /-!
@@ -74,6 +75,9 @@ The statements take these as arguments, as the Marsden–Weinstein–Meyer theor
 * `TauCeti.CotangentBundle.exists_diffeomorph_comp_eq_reductionMap_comp`: the reduction map along
   a submersion `ρ : Q → B` descends to a diffeomorphism onto `T*B` from any manifold the level
   descends to along the `G`-orbits.
+* `TauCeti.CotangentBundle.exists_diffeomorph_quotientMk_eq_reductionMap`: for a free proper
+  action and a surjective submersion `ρ : Q → B` whose fibres are the orbits, the reduced space at
+  zero is diffeomorphic to `T*B`, matching the symplectic and Liouville forms.
 
 ## References
 
@@ -297,5 +301,91 @@ theorem mpullback_quotientMk_mpullback_zeroReducedSpaceDiffeomorph_liouvilleForm
   exact funext (zeroReducedSpaceDiffeomorph_mk hreg hn d)
 
 end ReducedSpace
+
+/-! ### The reduced space at zero presented by a submersion
+
+The orbit space `Q ⧸ G` of `TauCeti.CotangentBundle.zeroReducedSpaceDiffeomorph` is often known
+under another name: as a manifold `B` with a surjective submersion `ρ : Q → B` whose fibres are the
+`G`-orbits, such as a quotient Lie group `G' ≅ H ⧸ G` with `ρ` the quotient homomorphism. The
+reduced space at zero is then directly the cotangent bundle `T*B`, through the reduction map along
+`ρ`. -/
+
+section Presentation
+
+variable [ProperSMul G Q] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  [FiniteDimensional ℝ F] {n : ℕ}
+  (hreg : ∀ z, momentMap IG G z = 0 → Surjective (h.differential z))
+  (hn : finrank ℝ (E × (E →L[ℝ] ℝ)) - finrank ℝ (GroupLieAlgebra IG G) = n)
+  (d : Lie.EmbeddedLieSubgroupData IG ((Lie.coadjointRepresentation ℝ IG G).stabilizer 0) F)
+  {EB HB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [FiniteDimensional ℝ EB]
+  [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB} {B : Type*} [TopologicalSpace B]
+  [ChartedSpace HB B] [IsManifold IB ∞ B] {ρ : Q → B}
+
+variable (h) in
+/-- **Cotangent bundle reduction at zero along a submersion.** Let `G` act freely and properly on a
+nonempty manifold `Q`, and let `ρ : Q → B` be a surjective submersion whose fibres are the
+`G`-orbits. Then the reduced space `T*Q //₀ G = μ⁻¹(0) / G_0` of the cotangent bundle at zero, with
+the atlas of the Marsden–Weinstein–Meyer theorem, is diffeomorphic to `T*B`. For every form `η`
+with `π^* η = i^* ω`, the reduced symplectic form, there is a diffeomorphism `Φ` sending the orbit
+of a covector `p` at `q` in `μ⁻¹(0)` to the unique covector `p'` at `ρ q` with `p = p' ∘ dρ_q`,
+pulling the canonical symplectic form of `T*B` back to `η` and the Liouville form of `T*B` back
+to a form whose pullback to `μ⁻¹(0)` is the restriction of the Liouville form of `T*Q`.
+
+For the orbit projection `Q → Q ⧸ G` this is `TauCeti.CotangentBundle.zeroReducedSpaceDiffeomorph`.
+The hypotheses `h` and `hreg` hold by `TauCeti.CotangentBundle.isEquivariantMomentMap_momentMap`
+and `TauCeti.CotangentBundle.differential_momentMap_surjective`. -/
+theorem exists_diffeomorph_quotientMk_eq_reductionMap [Nonempty Q] (hρ : IsSubmersion I IB ∞ ρ)
+    (hρsurj : Surjective ρ) (hfib : ∀ q q', ρ q = ρ q' ↔ ∃ g : G, g • q = q') :
+    haveI := properSMul (IG := IG) (G := G) (I := I) (M := Q)
+    letI := h.levelSubMulActionChartedSpace 0 hreg hn
+    letI := h.orbitRelQuotientChartedSpace 0 hreg hn d
+    haveI := h.isManifold_levelSubMulAction hreg hn
+    haveI := h.isManifold_orbitRelQuotient hreg hn d
+    ∀ η : SmoothTwoForm 𝓘(ℝ, ProperSMul.QuotientModelSpace F (Fin n → ℝ))
+        (MulAction.orbitRel.Quotient ((Lie.coadjointRepresentation ℝ IG G).stabilizer 0)
+          (h.levelSubMulAction 0)),
+      SmoothForm.mpullback _ (h.isSubmersion_quotientMk_levelSubMulAction hreg hn d).contMDiff η =
+          SmoothForm.mpullback Subtype.val
+            (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn).contMDiff (symplecticForm I Q) →
+        ∃ Φ : MulAction.orbitRel.Quotient ((Lie.coadjointRepresentation ℝ IG G).stabilizer 0)
+            (h.levelSubMulAction 0) ≃ₘ⟮𝓘(ℝ, ProperSMul.QuotientModelSpace F (Fin n → ℝ)),
+              IB.prod 𝓘(ℝ, EB →L[ℝ] ℝ)⟯ CotangentBundle IB B,
+          (∀ z, Φ (Quotient.mk _ z) = reductionMap I IB ρ (z : CotangentBundle I Q)) ∧
+          SmoothForm.mpullback Φ Φ.contMDiff (symplecticForm IB B) = η ∧
+          SmoothForm.mpullback _ (h.isSubmersion_quotientMk_levelSubMulAction hreg hn d).contMDiff
+              (SmoothForm.mpullback Φ Φ.contMDiff (liouvilleForm IB B)) =
+            SmoothForm.mpullback Subtype.val
+              (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn).contMDiff
+              (liouvilleForm I Q) := by
+  have := properSMul (IG := IG) (G := G) (I := I) (M := Q)
+  let := h.levelSubMulActionChartedSpace 0 hreg hn
+  have := h.isManifold_levelSubMulAction hreg hn
+  let := h.orbitRelQuotientChartedSpace 0 hreg hn d
+  have := h.isManifold_orbitRelQuotient hreg hn d
+  intro η hη
+  have hηnd : η.IsNondegenerate := by
+    let := ProperSMul.orbitRelQuotientChartedSpace IG G I Q
+    rw [← mpullback_zeroReducedSpaceDiffeomorph_symplecticForm hreg hn d η hη]
+    exact isSymplectic_symplecticForm.isNondegenerate
+      |>.isNondegenerate_mpullback_of_isLocalDiffeomorph
+        (zeroReducedSpaceDiffeomorph h hreg hn d).isLocalDiffeomorph
+  have hdim : finrank ℝ (ProperSMul.QuotientModelSpace F (Fin n → ℝ)) =
+      finrank ℝ (EB × (EB →L[ℝ] ℝ)) := by
+    rw [finrank_quotientModelSpace_level (lieAnnihilator_zero ℝ _) hn d,
+      ProperSMul.finrank_eq_add_of_isSubmersion (I := IG) hρ hfib, finrank_prod,
+      ContinuousLinearMap.dual_finrank_eq]
+    omega
+  obtain ⟨Φ, hΦ, hω, hlam⟩ := exists_diffeomorph_comp_eq_reductionMap_comp hρ hρsurj
+    (ProperSMul.ker_mfderiv_eq_orbitTangent_of_isSubmersion IG hρ hfib) hfib
+    (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn).contMDiff
+    (fun z ↦ h.mem_levelSubMulAction.1 z.property)
+    (fun x hx ↦ ⟨⟨x, h.mem_levelSubMulAction.2 hx⟩, rfl⟩)
+    (h.isSubmersion_quotientMk_levelSubMulAction hreg hn d) Quotient.mk_surjective
+    (fun z z' ↦ (h.quotientMk_eq_quotientMk_iff_levelSubMulAction z z').trans
+      ⟨fun ⟨g, hg⟩ ↦ ⟨g⁻¹, by rw [← hg, inv_smul_smul]⟩,
+        fun ⟨g, hg⟩ ↦ ⟨g⁻¹, by rw [← hg, inv_smul_smul]⟩⟩) hηnd hη hdim
+  exact ⟨Φ, fun z ↦ congrFun hΦ z, hω, hlam⟩
+
+end Presentation
 
 end TauCeti.CotangentBundle

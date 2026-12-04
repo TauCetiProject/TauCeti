@@ -53,43 +53,34 @@ variable {O : NumberFieldOrder K} {O' : NumberFieldOrder L}
 variable {O'' : NumberFieldOrder M}
 variable {O''' : NumberFieldOrder N}
 
-/-- Apply an order morphism to an ambient field element through its field homomorphism. -/
-instance : CoeFun (Hom O O') (fun _ => K → L) := ⟨fun f => f.fieldHom⟩
+/-- An order morphism acts on ambient field elements through its field homomorphism. -/
+instance : FunLike (Hom O O') K L where
+  coe f := f.fieldHom
+  coe_injective f g h := by
+    cases f
+    cases g
+    congr
+    exact DFunLike.coe_injective h
+
+instance : RingHomClass (Hom O O') K L where
+  map_add f := f.fieldHom.map_add
+  map_zero f := f.fieldHom.map_zero
+  map_mul f := f.fieldHom.map_mul
+  map_one f := f.fieldHom.map_one
+
+@[simp]
+theorem coe_mk (φ : K →+* L) (h : ∀ ⦃x : K⦄, x ∈ O.toSubalgebra → φ x ∈ O'.toSubalgebra) :
+    ⇑(Hom.mk φ h : Hom O O') = φ :=
+  rfl
+
+@[simp]
+theorem coe_fieldHom (f : Hom O O') : ⇑f.fieldHom = f :=
+  rfl
 
 /-- An order morphism maps elements of the source order into the target order. -/
 theorem map_mem (f : Hom O O') {x : K} (hx : x ∈ O.toSubalgebra) :
     f x ∈ O'.toSubalgebra :=
   f.map_mem' hx
-
-@[simp]
-theorem map_zero (f : Hom O O') : f (0 : K) = 0 :=
-  f.fieldHom.map_zero
-
-@[simp]
-theorem map_one (f : Hom O O') : f (1 : K) = 1 :=
-  f.fieldHom.map_one
-
-@[simp]
-theorem map_add (f : Hom O O') (x y : K) : f (x + y) = f x + f y :=
-  f.fieldHom.map_add x y
-
-@[simp]
-theorem map_neg (f : Hom O O') (x : K) : f (-x) = -f x :=
-  f.fieldHom.map_neg x
-
-@[simp]
-theorem map_sub (f : Hom O O') (x y : K) : f (x - y) = f x - f y :=
-  f.fieldHom.map_sub x y
-
-@[simp]
-theorem map_mul (f : Hom O O') (x y : K) : f (x * y) = f x * f y :=
-  f.fieldHom.map_mul x y
-
-theorem map_inv (f : Hom O O') (x : K) : f x⁻¹ = (f x)⁻¹ :=
-  map_inv₀ f.fieldHom x
-
-theorem map_div (f : Hom O O') (x y : K) : f (x / y) = f x / f y :=
-  map_div₀ f.fieldHom x y
 
 /-- Restrict an order morphism to a ring homomorphism of its two orders. -/
 def toOrderHom (f : Hom O O') : O.toSubalgebra →+* O'.toSubalgebra :=
@@ -123,14 +114,8 @@ theorem isLocalization_map_toOrderHom (f : Hom O O') :
 
 /-- Two order morphisms agreeing on the ambient field are equal. -/
 @[ext]
-theorem ext {f g : Hom O O'} (h : ∀ x : K, f x = g x) : f = g := by
-  cases f with
-  | mk ff hf =>
-    cases g with
-    | mk fg hg =>
-      have heq : ff = fg := RingHom.ext h
-      subst heq
-      rfl
+theorem ext {f g : Hom O O'} (h : ∀ x : K, f x = g x) : f = g :=
+  DFunLike.ext f g h
 
 /-- The identity morphism of an order. -/
 def id (O : NumberFieldOrder K) : Hom O O where
