@@ -27,9 +27,7 @@ An orthogonal transformation of a real inner product space has determinant `1` o
 the determinant of its inverse (`Unitary.det_inv_eq_det`), so it is
 special orthogonal exactly when its determinant is positive
 (`TauCeti.mem_specialOrthogonalGroup_iff_det_pos`) and not special orthogonal exactly when its
-determinant is negative (`TauCeti.notMem_specialOrthogonalGroup_iff_det_neg`). Unless `V` has
-dimension one, the special orthogonal group carries any vector to any other of the same norm
-(`TauCeti.exists_mem_specialOrthogonalGroup_apply_eq`). As the kernel of
+determinant is negative (`TauCeti.notMem_specialOrthogonalGroup_iff_det_neg`). As the kernel of
 the determinant, the special orthogonal group is normal
 (`TauCeti.normal_specialOrthogonalGroup`), and in positive dimension it has index two
 (`TauCeti.index_specialOrthogonalGroup`), so its normalizer quotient `N(SO(V)) / SO(V)` has order
@@ -149,16 +147,6 @@ theorem notMem_specialOrthogonalGroup_iff_det_neg {g : unitary (V →L[ℝ] V)} 
     g ∉ specialOrthogonalGroup V ↔ (g : V →L[ℝ] V).det < 0 := by
   rw [mem_specialOrthogonalGroup_iff_det_pos, not_lt]
   rcases Unitary.det_eq_one_or_eq_neg_one g with h | h <;> rw [h] <;> norm_num
-
-/-- **The special orthogonal group acts transitively on spheres.** Unless `V` has dimension one,
-a special orthogonal transformation carries any vector `x` to any vector `y` of the same norm.
-In dimension one the statement fails, since `SO(1)` is trivial and does not map `1` to `-1`. -/
-theorem exists_mem_specialOrthogonalGroup_apply_eq (hV : Module.finrank ℝ V ≠ 1) {x y : V}
-    (h : ‖x‖ = ‖y‖) : ∃ g ∈ specialOrthogonalGroup V, (g : V →L[ℝ] V) x = y := by
-  obtain ⟨r, hr, hrx⟩ := exists_det_eq_one_apply_eq hV h
-  exact ⟨Unitary.linearIsometryEquiv.symm r, by
-    rw [mem_specialOrthogonalGroup_iff, Unitary.det_coe_symm_linearIsometryEquiv, hr],
-    by simpa using hrx⟩
 
 /-- The special orthogonal group is normal in the orthogonal group, as the kernel of the
 determinant. -/

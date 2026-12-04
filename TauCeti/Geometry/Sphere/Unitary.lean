@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Adjoint
+public import TauCeti.Analysis.InnerProductSpace.SpecialOrthogonal
 public import TauCeti.Analysis.Normed.Group.BallSphere
 public import TauCeti.Geometry.Sphere.LinearIsometry
 
@@ -25,11 +26,19 @@ is a topological group, compact when `E` is finite-dimensional, so it carries no
 measure. A transitive, jointly continuous action on the sphere is what averaging over Haar-random
 rotations of the sphere needs.
 
+Over `ℝ`, and unless `E` has dimension one, the special orthogonal group
+`TauCeti.specialOrthogonalGroup E` already acts transitively on every sphere centred at zero,
+since linear isometries of determinant `1` carry any vector to any other of the same norm
+(`TauCeti.exists_det_eq_one_apply_eq`). In dimension one `SO(1)` is trivial and does not map `1`
+to `-1`.
+
 ## Main results
 
 * `Unitary.linearIsometryEquiv_smul_unitSphere`: on the sphere, a unitary operator and the
   corresponding linear isometry equivalence act in the same way.
 * `Unitary.isPretransitive_unitSphere`: the action is transitive.
+* `TauCeti.isPretransitive_specialOrthogonalGroup_sphere`: over `ℝ` and away from dimension one,
+  the special orthogonal group acts transitively on every sphere centred at zero.
 -/
 
 public section
@@ -57,3 +66,23 @@ instance isPretransitive_unitSphere :
     rw [← linearIsometryEquiv_smul_unitSphere, MulEquiv.apply_symm_apply]
 
 end Unitary
+
+namespace TauCeti
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteSpace V]
+
+/-- **The special orthogonal group acts transitively on spheres.** Unless `V` has dimension one,
+the special orthogonal group of `V` acts transitively on every sphere of `V` centred at zero. -/
+instance isPretransitive_specialOrthogonalGroup_sphere [Fact (Module.finrank ℝ V ≠ 1)] (r : ℝ) :
+    MulAction.IsPretransitive (specialOrthogonalGroup V) (sphere (0 : V) r) where
+  exists_smul_eq x y := by
+    obtain ⟨e, he, hex⟩ := exists_det_eq_one_apply_eq (Fact.out : Module.finrank ℝ V ≠ 1)
+      ((norm_eq_of_mem_sphere x).trans (norm_eq_of_mem_sphere y).symm)
+    refine ⟨⟨Unitary.linearIsometryEquiv.symm e, by
+      rw [mem_specialOrthogonalGroup_iff, Unitary.det_coe_symm_linearIsometryEquiv, he]⟩,
+      Subtype.ext ?_⟩
+    -- The action on the sphere is evaluation of the operator underlying the transformation.
+    change ((Unitary.linearIsometryEquiv.symm e : unitary (V →L[ℝ] V)) : V →L[ℝ] V) x = y
+    simpa only [Unitary.coe_symm_linearIsometryEquiv_apply, LinearIsometryEquiv.coe_coe''] using hex
+
+end TauCeti
