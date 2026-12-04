@@ -273,7 +273,7 @@ theorem c0SumEval_c0SumSingle_of_ne {i j : ι} (h : i ≠ j) (a : A i) :
   ext; simp
 
 /-- The coordinate projection onto `A j` vanishes on the factor `A i` for `i ≠ j`. -/
-theorem c0SumEval_comp_c0SumSingle_of_ne {i j : ι} (h : i ≠ j) :
+@[simp] theorem c0SumEval_comp_c0SumSingle_of_ne {i j : ι} (h : i ≠ j) :
     (c0SumEval A j).comp (c0SumSingle A i) = 0 := by
   ext; simp [c0SumEval_c0SumSingle_of_ne h]
 
