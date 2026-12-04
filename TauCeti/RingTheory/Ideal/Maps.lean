@@ -43,18 +43,15 @@ If `t ∈ I` and `r • I ≤ (t)`, then `I` extends to the principal ideal `(f 
 homomorphism `f` for which `f r` is a unit. An ideal extended along a ring homomorphism into a
 finite product is the product of its component extensions.
 
+The kernel of a ring homomorphism into a reduced nontrivial commutative semiring whose image has
+totally ordered divisibility is prime (`RingHom.ker_isPrime_of_dvd_total`, adapted from `grh-lean`
+at https://github.com/lsernau/grh-lean, commit `647eeedb4f0aad9f7b0068b7d46818b5e505f4fe`,
+Apache 2.0, Copyright 2026 Anthropic, PBC, file
+`src/Lib/PadicComparison/Descent/AlmostDescent.lean`, `isPrime_ker_of_dvd_total`).
+
 If the images of any two elements of `I` are comparable for divisibility, as when the source or
 target is a valuation ring, the extension of `I` consists of the multiples of images of elements
-of `I`. The greatest ideal whose contraction is contained in a prime `p` is prime, and the kernel
-of a ring homomorphism into a reduced nontrivial commutative semiring whose image has totally
-ordered divisibility is prime.
-
-## Provenance
-
-`RingHom.ker_isPrime_of_dvd_total` is adapted from `grh-lean`
-(https://github.com/lsernau/grh-lean at commit `647eeedb4f0aad9f7b0068b7d46818b5e505f4fe`,
-Apache 2.0, Copyright 2026 Anthropic, PBC), file
-`src/Lib/PadicComparison/Descent/AlmostDescent.lean` (`isPrime_ker_of_dvd_total`).
+of `I`. The greatest ideal whose contraction is contained in a prime `p` is prime.
 -/
 
 public section
