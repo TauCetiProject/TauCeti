@@ -13,7 +13,7 @@ import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.SesquilinearForm.Orthogonal
 
 /-!
-# An explicit extension from an isotropic subspace, by a compatible complex structure
+# An explicit extension from an isotropic subspace, by a tamed complex structure
 
 Let `ω` be a symplectic form on a real vector space `V`, let `J` be a complex structure tamed by
 `ω`, and write `g(u, v) = ω(u, J v)` for the associated bilinear form. Let `ι : E → V` be an
@@ -412,16 +412,19 @@ variable (hιω : ∀ a b, ω (ι a) (ι b) = 0) (hιω' : ∀ a b, ω' (ι' a) 
 
 /-- The **isotropic extension** `A : V → V'` of a linear isomorphism `f : E ≃ E'` between the
 sources of two isotropic embeddings `ι`, `ι'` and of a linear map `S` of their symplectic normal
-spaces, with conformal factor `c`. With the splittings `V = W ⊕ J W ⊕ (W ⊕ J W)^ω` and
-`V' = W' ⊕ J' W' ⊕ (W' ⊕ J' W')^ω'` given by compatible complex structures, it is
-`ι a ↦ ι' (f a)` on `W`, `J (ι a) ↦ J' (ι' (M a))` on `J W` for the Gram transport `M`, and
-`ν u ↦ ν' (S [u])` on the normal summand:
+spaces, with conformal factor `c`. With the splittings `V = W ⊕ J W ⊕ N` and
+`V' = W' ⊕ J' W' ⊕ N'` given by the tamed complex structures `J` and `J'`, where `N` and `N'` are
+the images of the normal parts `ν` and `ν'` (these are `(W ⊕ J W)^ω` and `(W' ⊕ J' W')^ω'` when
+`J` and `J'` are compatible with `ω` and `ω'`), it is `ι a ↦ ι' (f a)` on `W`,
+`J (ι a) ↦ J' (ι' (M a))` on `J W` for the Gram transport `M`, and `ν u ↦ ν' (S [u])` on the
+normal summand:
 
 `A v = ι' (f (τ v)) - J' (ι' (M (τ (J v)))) + ν' (S [ν v])`.
 
-It multiplies the symplectic forms by `c` when `S` does
-(`TauCeti.SymplecticForm.Compatible.apply_isotropicExtension`) and induces `S` on symplectic
-normal spaces (`TauCeti.SymplecticForm.Tames.mk_isotropicExtension`). -/
+It induces `S` on symplectic normal spaces
+(`TauCeti.SymplecticForm.Tames.mk_isotropicExtension`). When `J` and `J'` are compatible with
+`ω` and `ω'`, it multiplies the symplectic forms by `c` when `S` does
+(`TauCeti.SymplecticForm.Compatible.apply_isotropicExtension`). -/
 def isotropicExtension : V →ₗ[ℝ] V' :=
   ι' ∘ₗ f.toLinearMap ∘ₗ hJ.projCoeff hι -
     J'.toLinearMap ∘ₗ ι' ∘ₗ gramTransport hJ hJ' hι hι' f c ∘ₗ hJ.projCoeff hι ∘ₗ J.toLinearMap +
