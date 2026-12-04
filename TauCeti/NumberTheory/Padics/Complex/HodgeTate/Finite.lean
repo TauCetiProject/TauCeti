@@ -34,13 +34,17 @@ weightwise finiteness, the total-multiplicity bound, and finite support all foll
   `L →ₛₗ[algebraMap O ℂ_[p]] ℂ_[p]` is finite-dimensional over `ℂ_[p]`.
 * `PadicComplex.exists_bound_of_hodgeTateJump_ne_zero`: all weights with nonzero jump lie in
   `[-a, a]` for some `a : ℕ`.
-* `PadicComplex.finite_setOf_exists_hodgeTateJump_ne_zero_family`: finiteness of the combined
-  Hodge–Tate jump support across `γ : R →ₐ[O] ℂ_[p]` of a family `ρ η i` when either the indices
-  `I` and `ι η` are finite with each `ρ η i` having finite jump support across `γ : R →ₐ[O] ℂ_[p]`,
-  or all `ρ η i` share Hodge–Tate jump multisets from a finite label type `τ`.
+* `PadicComplex.finite_setOf_exists_hodgeTateJump_ne_zero_family_of_finite`: finiteness of the
+  combined Hodge–Tate jump support across `γ : R →ₐ[O] ℂ_[p]` of a family `ρ η i` when the index
+  types `I` and `ι η` are finite and each `ρ η i` has finite jump support across
+  `γ : R →ₐ[O] ℂ_[p]`.
+* `PadicComplex.finite_setOf_exists_hodgeTateJump_ne_zero_family_of_hasHodgeTateJumps`: finiteness
+  of the combined Hodge–Tate jump support across `γ : R →ₐ[O] ℂ_[p]` of a family `ρ η i` whose
+  Hodge–Tate jump multisets all belong to a family `J : τ → Multiset ℤ` indexed by a finite type
+  `τ`.
 * `PadicComplex.exists_common_bound_of_hodgeTateJump_ne_zero`: common bound `d : ℕ` on `k.natAbs`
-  across a representation `r` (with finite jump support over all `γ : R →ₐ[O] ℂ_[p]`) and a family
-  `ρ η i` satisfying either the finite-index or common-labelled-jumps hypothesis.
+  across a representation `r` and a family `ρ η i` whose Hodge–Tate jump supports across
+  `γ : R →ₐ[O] ℂ_[p]` are finite.
 * `PadicComplex.exists_hasHodgeTateJumps`: existence of the Hodge–Tate jump multiset (which
   records every nontrivial weight space once `finite_hodgeTateMaps` holds).
 
@@ -179,49 +183,56 @@ theorem exists_bound_of_hodgeTateJump_ne_zero (hj : Set.range j ∈ 𝓝 1)
   omega
 
 /-- The union of the Hodge–Tate jump supports of a family `ρ η i` across all `η`, `i`, and
-`γ : R →ₐ[O] ℂ_[p]` is finite if either the index types `I` and `ι η` are finite and each `ρ η i`
-has finite jump support across `γ : R →ₐ[O] ℂ_[p]`, or there is a finite label type `τ` and a
-family of multisets `J : τ → Multiset ℤ` such that every `ρ η i` at every `γ : R →ₐ[O] ℂ_[p]` has
-jumps `J t` for some `t : τ`. -/
-theorem finite_setOf_exists_hodgeTateJump_ne_zero_family {O I τ : Type*} {ι : I → Type*}
+`γ : R →ₐ[O] ℂ_[p]` is finite when the index types `I` and `ι η` are finite and each `ρ η i`
+has finite jump support across `γ : R →ₐ[O] ℂ_[p]`. -/
+theorem finite_setOf_exists_hodgeTateJump_ne_zero_family_of_finite {O I : Type*} {ι : I → Type*}
     {W : (η : I) → ι η → Type*} [CommSemiring O] [Algebra O R] [Algebra O ℂ_[p]]
+    [Finite I] [∀ η, Finite (ι η)]
     [∀ η i, AddCommMonoid (W η i)] [∀ η i, Module R (W η i)]
     {ρ : (η : I) → (i : ι η) → Representation R Γ (W η i)}
-    (hρ : (Finite I ∧ (∀ η, Finite (ι η)) ∧
-        ∀ η i, {k : ℤ | ∃ γ : R →ₐ[O] ℂ_[p], hodgeTateJump j (ρ η i) γ.toRingHom k ≠ 0}.Finite) ∨
-      (Finite τ ∧ ∃ J : τ → Multiset ℤ,
-        ∀ η i (γ : R →ₐ[O] ℂ_[p]), ∃ t : τ, HasHodgeTateJumps j (ρ η i) γ.toRingHom (J t))) :
+    (hfin : ∀ η i,
+      {k : ℤ | ∃ γ : R →ₐ[O] ℂ_[p], hodgeTateJump j (ρ η i) γ.toRingHom k ≠ 0}.Finite) :
     {k : ℤ | ∃ (η : I) (i : ι η) (γ : R →ₐ[O] ℂ_[p]),
       hodgeTateJump j (ρ η i) γ.toRingHom k ≠ 0}.Finite := by
-  rcases hρ with ⟨hI, hι, hfin⟩ | ⟨hτ, J, hJ⟩
-  · refine (Set.finite_iUnion fun η ↦ Set.finite_iUnion fun i ↦ hfin η i).subset ?_
-    rintro k ⟨η, i, γ, hk⟩
-    exact Set.mem_iUnion₂.mpr ⟨η, i, γ, hk⟩
-  · refine (Set.finite_iUnion fun t : τ ↦ (J t).finite_toSet).subset ?_
-    rintro k ⟨η, i, γ, hk⟩
-    obtain ⟨t, ht⟩ := hJ η i γ
-    rw [hasHodgeTateJumps_iff] at ht
-    exact Set.mem_iUnion.mpr ⟨t, Multiset.count_ne_zero.mp ((ht k).symm.trans_ne hk)⟩
+  refine (Set.finite_iUnion fun η ↦ Set.finite_iUnion fun i ↦ hfin η i).subset ?_
+  rintro k ⟨η, i, γ, hk⟩
+  exact Set.mem_iUnion₂.mpr ⟨η, i, γ, hk⟩
 
-/-- If `r` has finitely many Hodge–Tate jumps across `R →ₐ[O] ℂ_[p]` and a family `ρ η i` satisfies
-either the finite-index hypothesis (with each `ρ η i` having finite jump support across
-`γ : R →ₐ[O] ℂ_[p]`) or the common-labelled-jumps hypothesis over a finite label type `τ`, then
-there is a common bound `d : ℕ` on `k.natAbs` for all jumps of `r` and all `ρ η i` across
+/-- The union of the Hodge–Tate jump supports of a family `ρ η i` across all `η`, `i`, and
+`γ : R →ₐ[O] ℂ_[p]` is finite when there is a finite label type `τ` and a family of multisets
+`J : τ → Multiset ℤ` such that every `ρ η i` at every `γ : R →ₐ[O] ℂ_[p]` has jumps `J t` for
+some `t : τ`. -/
+theorem finite_setOf_exists_hodgeTateJump_ne_zero_family_of_hasHodgeTateJumps
+    {O I τ : Type*} {ι : I → Type*} {W : (η : I) → ι η → Type*}
+    [CommSemiring O] [Algebra O R] [Algebra O ℂ_[p]] [Finite τ]
+    [∀ η i, AddCommMonoid (W η i)] [∀ η i, Module R (W η i)]
+    {ρ : (η : I) → (i : ι η) → Representation R Γ (W η i)}
+    (J : τ → Multiset ℤ)
+    (hJ : ∀ η i (γ : R →ₐ[O] ℂ_[p]),
+      ∃ t : τ, HasHodgeTateJumps j (ρ η i) γ.toRingHom (J t)) :
+    {k : ℤ | ∃ (η : I) (i : ι η) (γ : R →ₐ[O] ℂ_[p]),
+      hodgeTateJump j (ρ η i) γ.toRingHom k ≠ 0}.Finite := by
+  refine (Set.finite_iUnion fun t : τ ↦ (J t).finite_toSet).subset ?_
+  rintro k ⟨η, i, γ, hk⟩
+  obtain ⟨t, ht⟩ := hJ η i γ
+  rw [hasHodgeTateJumps_iff] at ht
+  exact Set.mem_iUnion.mpr ⟨t, Multiset.count_ne_zero.mp ((ht k).symm.trans_ne hk)⟩
+
+/-- If `r` has finitely many Hodge–Tate jumps across `R →ₐ[O] ℂ_[p]` and a family `ρ η i` has
+finite combined Hodge–Tate jump support across `η`, `i`, and `γ : R →ₐ[O] ℂ_[p]`, then there is a
+common bound `d : ℕ` on `k.natAbs` for all jumps of `r` and all `ρ η i` across
 `γ : R →ₐ[O] ℂ_[p]`. -/
-theorem exists_common_bound_of_hodgeTateJump_ne_zero {O I τ : Type*} {ι : I → Type*}
+theorem exists_common_bound_of_hodgeTateJump_ne_zero {O I : Type*} {ι : I → Type*}
     {W : (η : I) → ι η → Type*} [CommSemiring O] [Algebra O R] [Algebra O ℂ_[p]]
     [∀ η i, AddCommMonoid (W η i)] [∀ η i, Module R (W η i)]
     {r : Representation R Γ T} {ρ : (η : I) → (i : ι η) → Representation R Γ (W η i)}
     (hr : {k : ℤ | ∃ γ : R →ₐ[O] ℂ_[p], hodgeTateJump j r γ.toRingHom k ≠ 0}.Finite)
-    (hρ : (Finite I ∧ (∀ η, Finite (ι η)) ∧
-        ∀ η i, {k : ℤ | ∃ γ : R →ₐ[O] ℂ_[p], hodgeTateJump j (ρ η i) γ.toRingHom k ≠ 0}.Finite) ∨
-      (Finite τ ∧ ∃ J : τ → Multiset ℤ,
-        ∀ η i (γ : R →ₐ[O] ℂ_[p]), ∃ t : τ, HasHodgeTateJumps j (ρ η i) γ.toRingHom (J t))) :
+    (hfam : {k : ℤ | ∃ (η : I) (i : ι η) (γ : R →ₐ[O] ℂ_[p]),
+      hodgeTateJump j (ρ η i) γ.toRingHom k ≠ 0}.Finite) :
     ∃ d : ℕ, (∀ (γ : R →ₐ[O] ℂ_[p]) (k : ℤ), hodgeTateJump j r γ.toRingHom k ≠ 0 → k.natAbs ≤ d) ∧
       (∀ η i (γ : R →ₐ[O] ℂ_[p]) (k : ℤ),
         hodgeTateJump j (ρ η i) γ.toRingHom k ≠ 0 → k.natAbs ≤ d) := by
-  obtain ⟨d, hd⟩ :=
-    ((hr.union (finite_setOf_exists_hodgeTateJump_ne_zero_family hρ)).image Int.natAbs).bddAbove
+  obtain ⟨d, hd⟩ := ((hr.union hfam).image Int.natAbs).bddAbove
   exact ⟨d, fun γ k hk ↦ hd ⟨k, Or.inl ⟨γ, hk⟩, rfl⟩,
     fun η i γ k hk ↦ hd ⟨k, Or.inr ⟨η, i, γ, hk⟩, rfl⟩⟩
 
