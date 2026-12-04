@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
+public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Lift
+import Mathlib.LinearAlgebra.DirectSum.Finsupp
 
 /-!
 # Base change of bilinear maps along algebra maps
@@ -34,6 +36,11 @@ complexification `ℂ ⊗[ℝ] M` of a real bilinear map with values in a comple
   `B` is the multiplication of `S ⊗[R] B`.
 * `LinearMap.BilinMap.liftBaseChange`: the `A`-bilinear extension of an `R`-bilinear map with
   values in an `A`-module, characterized by `LinearMap.BilinMap.eq_liftBaseChange_iff`.
+* `LinearMap.liftBaseChange_baseChange_adjoint`: adjoint endomorphisms under an `F`-bilinear map
+  remain adjoint after scalar extension to `B`.
+* `LinearMap.eq_zero_of_forall_liftBaseChange_one_tmul_eq_zero`: over a commutative ring `F` with
+  `Module.Free F B`, the `B`-bilinear scalar extension of a left-nondegenerate `F`-bilinear map is
+  left-nondegenerate on `B ⊗[F] V₁` even when tested only against `1 ⊗ₜ[F] v₂`.
 -/
 
 public section
@@ -144,5 +151,55 @@ theorem BilinMap.eq_liftBaseChange_iff {B : BilinMap A (A ⊗[R] M) N} {C : Bili
   simp [h]
 
 end LiftBaseChange
+
+
+section ScalarExtension
+
+variable {F B V₁ V₂ V₃ : Type*} [CommRing F] [CommRing B] [Algebra F B]
+  [AddCommGroup V₁] [Module F V₁] [AddCommGroup V₂] [Module F V₂]
+  [AddCommGroup V₃] [Module F V₃]
+
+/-- If `f₁ : Module.End F V₁` and `f₂ : Module.End F V₂` are adjoint under an `F`-bilinear map
+`Φ : V₁ →ₗ[F] V₂ →ₗ[F] V₃`, then `f₁.baseChange B` and `f₂.baseChange B` are adjoint under the
+`B`-bilinear scalar extension `(LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B`. -/
+theorem liftBaseChange_baseChange_adjoint (Φ : V₁ →ₗ[F] V₂ →ₗ[F] V₃)
+    (f₁ : Module.End F V₁) (f₂ : Module.End F V₂)
+    (hf : ∀ v₁ v₂, Φ (f₁ v₁) v₂ = Φ v₁ (f₂ v₂)) (u : B ⊗[F] V₁) (v : B ⊗[F] V₂) :
+    (LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B (f₁.baseChange B u) v =
+      (LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B u (f₂.baseChange B v) := by
+  induction u using TensorProduct.inductionOn with
+  | tmul b₁ v₁ =>
+    induction v using TensorProduct.inductionOn with
+    | tmul b₂ v₂ =>
+      simp only [LinearMap.baseChange_tmul, LinearMap.liftBaseChange_tmul, LinearMap.comp_apply,
+        LinearMap.baseChangeHom_apply, LinearMap.smul_apply, smul_tmul', hf]
+    | add _ _ hv₁ hv₂ => simp only [map_add, hv₁, hv₂]
+  | add _ _ hu₁ hu₂ => simp only [map_add, LinearMap.add_apply, hu₁, hu₂]
+
+/-- Over a commutative ring `F` with `B` free over `F`, the `B`-bilinear scalar extension of a
+left-nondegenerate `F`-bilinear map `Φ : V₁ →ₗ[F] V₂ →ₗ[F] V₃` is left-nondegenerate on
+`B ⊗[F] V₁`, even when tested only against elements of the form `1 ⊗ₜ[F] v₂`. -/
+theorem eq_zero_of_forall_liftBaseChange_one_tmul_eq_zero [Module.Free F B]
+    (Φ : V₁ →ₗ[F] V₂ →ₗ[F] V₃) (hΦ : ∀ v₁, (∀ v₂, Φ v₁ v₂ = 0) → v₁ = 0) {x : B ⊗[F] V₁}
+    (hx : ∀ v₂ : V₂, (LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B x (1 ⊗ₜ[F] v₂) = 0) :
+    x = 0 := by
+  classical
+  let b := Module.Free.chooseBasis F B
+  let e₁ := (b.repr.rTensor V₁).trans (TensorProduct.finsuppLeft F F F V₁ _)
+  let e₃ := (b.repr.rTensor V₃).trans (TensorProduct.finsuppLeft F F F V₃ _)
+  have hmap : ∀ (z : B ⊗[F] V₁) (v₂ : V₂) (i : _),
+      TensorProduct.lid F V₃
+        (e₃ ((LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B z (1 ⊗ₜ[F] v₂)) i) =
+      Φ (TensorProduct.lid F V₁ (e₁ z i)) v₂ := fun z v₂ i ↦ by
+    induction z using TensorProduct.inductionOn with
+    | tmul a v₁ => simp [e₁, e₃, LinearMap.liftBaseChange_tmul, LinearMap.baseChangeHom_apply,
+        LinearMap.baseChange_tmul, smul_tmul', map_smul]
+    | add z₁ z₂ hz₁ hz₂ => simp [hz₁, hz₂]
+  apply e₁.injective; ext i; apply (TensorProduct.lid F V₁).injective
+  simp only [map_zero, Finsupp.coe_zero, Pi.zero_apply]
+  refine hΦ (TensorProduct.lid F V₁ (e₁ x i)) fun v₂ ↦ ?_
+  rw [← hmap x v₂ i, hx v₂, map_zero, Finsupp.coe_zero, Pi.zero_apply, map_zero]
+
+end ScalarExtension
 
 end LinearMap
