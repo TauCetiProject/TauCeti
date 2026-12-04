@@ -16,7 +16,7 @@ import Mathlib.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.Integral.LogarithmicGrowth
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Topology.Compactness.Normed
-import TauCeti.Topology.Separation.Hausdorff
+import TauCeti.Topology.Constructions.Pi
 
 /-!
 # Beta gases on the real line
@@ -235,7 +235,7 @@ theorem betaGasPartition_pos (h : Integrable (betaGasWeight V β n)) :
     0 < betaGasPartition V β n := by
   rw [betaGasPartition_def, integral_pos_iff_support_of_nonneg (betaGasWeight_nonneg V β n) h]
   -- the configurations without collisions form a nonempty open set where the weight is positive
-  refine ((TauCeti.isOpen_setOfPred_injective (ι := Fin n) (Y := ℝ)).measure_pos volume
+  refine ((TauCeti.isOpen_setOf_injective (X := ℝ) (κ := Fin n)).measure_pos volume
     ⟨fun i ↦ (i : ℝ), fun i j h ↦ Fin.ext (Nat.cast_injective h)⟩).trans_le
     (measure_mono fun x hx ↦ (betaGasWeight_pos hx).ne')
 
