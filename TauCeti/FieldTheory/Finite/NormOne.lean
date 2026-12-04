@@ -34,8 +34,8 @@ nontrivial automorphism `σ`, there are `q + 1` units of norm one. -/
 theorem card_normOneSubgroup [Finite E] (hσ : σ ≠ 1) :
     Nat.card (normOneSubgroup (σ : E →+* E)) = Nat.card F + 1 := by
   have : Finite F := Finite.of_injective _ (algebraMap F E).injective
-  have hcard := Subgroup.card_ker_mul_card_of_surjective
-    (FiniteField.unitsMap_norm_surjective F E)
+  have hcard := Subgroup.card_ker_mul_card_of_surjective (f := Algebra.normUnits F (S := E))
+    fun y ↦ (FiniteField.unitsMap_norm_surjective F E y).imp fun _ hx ↦ by ext; simp [← hx]
   rw [Nat.card_units, Nat.card_units, Module.natCard_eq_pow_finrank (K := F) (V := E),
     Algebra.IsQuadraticExtension.finrank_eq_two] at hcard
   rw [normOneSubgroup_eq_ker hσ]

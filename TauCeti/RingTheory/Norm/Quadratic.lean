@@ -438,9 +438,10 @@ variable {K L} in
 /-- For a quadratic extension `L/K` with nontrivial automorphism `σ`, the norm-one units are the
 kernel of the norm `Lˣ → Kˣ`. -/
 theorem TauCeti.normOneSubgroup_eq_ker {σ : L ≃ₐ[K] L} (hσ : σ ≠ 1) :
-    TauCeti.normOneSubgroup (σ : L →+* L) = (Units.map (Algebra.norm K : L →* K)).ker := by
+    TauCeti.normOneSubgroup (σ : L →+* L) = (TauCeti.Algebra.normUnits K : Lˣ →* Kˣ).ker := by
   ext c
-  simp only [TauCeti.mem_normOneSubgroup, MonoidHom.mem_ker, Units.ext_iff]
+  simp only [TauCeti.mem_normOneSubgroup, MonoidHom.mem_ker, Units.ext_iff,
+    TauCeti.Algebra.coe_normUnits]
   rw [← (algebraMap K L).injective.eq_iff]
   simp [Algebra.IsQuadraticExtension.algebraMap_norm_eq_mul K L hσ, mul_comm]
 
