@@ -41,9 +41,10 @@ On the real axis, the difference of two instances of the series is
 `ψ(x) - ψ(y) = ∑ₙ (1 / (y + n) - 1 / (x + n))` (`Real.hasSum_digamma_sub_digamma`). Its terms
 show that the increments `ψ(x + c) - ψ(x)` with `c ≥ 0` decrease in `x > 0`
 (`Real.antitoneOn_digamma_add_sub_digamma`). Hence `ψ(x + 1) - ψ(x + a)`, for `a ≤ 1`, decreases
-in both `x` and `a` (`Real.digamma_add_one_sub_digamma_add_le`). At `x = k` these differences are
-the coefficients of the logarithmic connection formula for `₂F₁(a, a; 2a; 1 - x)` (DLMF 15.8.10),
-which they bound uniformly in `k ≥ 1` and `a` bounded away from `0`.
+in both `x` and `a` (`Real.digamma_add_one_sub_digamma_add_le`). At `x = k`, the quantity
+`2 (ψ(k + 1) - ψ(k + a))` is the digamma part of the `k`-th coefficient in the logarithmic
+connection formula for `₂F₁(a, a; 2a; z)` near `z = 1` (DLMF 15.8.10). The last lemma bounds
+`ψ(k + 1) - ψ(k + a)` from above uniformly in `k ≥ 1` and `a ≥ a₀`, for any fixed `a₀ ∈ (0, 1]`.
 
 Integrating the geometric series `(x - 1)⁻¹ = ∑ₙ x ^ (-(n + 1))` against `x⁻¹ - x ^ (-s)` over
 `1 < x` termwise turns Gauss' series into Gauss' integral
