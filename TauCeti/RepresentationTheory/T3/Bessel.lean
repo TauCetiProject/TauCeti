@@ -134,8 +134,8 @@ theorem hasSum_besselJ_intCast_mul_besselJ_mul_exp {u s w α χ : ℂ}
     · rw [mul_comm, ← exp_intCast_mul, mul_assoc]
   · rw [exp_mul_I, hexp]
     linear_combination -hcos - I * hsin
-  · rw [div_one, div_neg, div_eq_mul_inv, div_eq_mul_inv, ← exp_neg, ← exp_neg, neg_neg,
-      exp_mul_I, hexp]
+  · simp only [div_eq_mul_inv, inv_one, mul_one, inv_neg, ← exp_neg, neg_neg]
+    simp only [exp_mul_I, hexp]
     linear_combination -hcos + I * hsin
 
 /-- **Neumann's addition theorem for integer order** (DLMF 10.23.2 at `𝒞 = J`, `ν = n`):
