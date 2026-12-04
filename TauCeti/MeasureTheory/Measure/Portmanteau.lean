@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Real.Cardinality
-public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import Mathlib.MeasureTheory.Measure.Portmanteau
 public import Mathlib.MeasureTheory.Measure.Support
 
@@ -54,8 +53,6 @@ portmanteau API and is useful when localizing locally finite measures.
   real normed space, if the integrals of two families of probability measures against every smooth
   compactly supported function become asymptotically equal, so do their integrals against every
   continuous compactly supported function.
-* `MeasureTheory.TendstoInDistribution.exists_measure_nnnorm_ge_le` — random variables converging
-  in distribution are bounded in probability.
 -/
 
 public section
@@ -331,24 +328,3 @@ theorem eventually_measure_pos_of_tendsto_of_mem_support (h : Tendsto μs L (�
 end Support
 
 end MeasureTheory.ProbabilityMeasure
-
-namespace MeasureTheory.TendstoInDistribution
-
-variable {ι E Ω' : Type*} {Ω : ι → Type*} {m : ∀ i, MeasurableSpace (Ω i)}
-  {μ : (i : ι) → Measure (Ω i)} [∀ i, IsProbabilityMeasure (μ i)]
-  {m' : MeasurableSpace Ω'} {μ' : Measure Ω'} [IsProbabilityMeasure μ']
-  [SeminormedAddGroup E] [MeasurableSpace E] [OpensMeasurableSpace E]
-
-/-- **Convergence in distribution implies boundedness in probability.** If `Xᵢ → Z` in
-distribution, then for every `ε > 0` there is a radius `R` such that eventually
-`μᵢ {‖Xᵢ‖ ≥ R} ≤ ε`. -/
-theorem exists_measure_nnnorm_ge_le {l : Filter ι} {X : (i : ι) → Ω i → E} {Z : Ω' → E}
-    (h : TendstoInDistribution X l Z μ μ') {ε : ℝ≥0∞} (hε : 0 < ε) :
-    ∃ R : ℝ≥0, ∀ᶠ i in l, μ i {x | R ≤ ‖X i x‖₊} ≤ ε := by
-  obtain ⟨R, hR⟩ := ProbabilityMeasure.exists_measure_nndist_ge_le_of_tendsto h.tendsto 0 hε
-  refine ⟨R, hR.mono fun i hi ↦ ?_⟩
-  rw [Measure.coe_toProbabilityMeasure, Measure.map_apply_of_aemeasurable
-    (h.forall_aemeasurable i) (measurableSet_le measurable_const (by fun_prop))] at hi
-  simpa only [Set.preimage_ofPred_eq, nnDist_zero_left] using hi
-
-end MeasureTheory.TendstoInDistribution

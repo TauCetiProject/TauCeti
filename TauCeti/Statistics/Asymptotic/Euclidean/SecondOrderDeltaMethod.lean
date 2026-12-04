@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 import TauCeti.Analysis.Calculus.SecondOrderExpansion
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.IsLittleO
-import TauCeti.MeasureTheory.Measure.Portmanteau
+import TauCeti.MeasureTheory.Function.TendstoInDistribution
 
 /-!
 # The second-order delta method
