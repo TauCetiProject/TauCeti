@@ -18,9 +18,9 @@ unitary exactly when its adjoint is its inverse, and that in a group with an inv
 element times the inverse of its adjoint is unitary, which turns a homomorphism each of whose
 values commutes with the adjoint of every value into a homomorphism to the unitary subgroup. A
 star-preserving multiplicative map that sends `1` to `1`, such as a unit-preserving non-unital
-`⋆`-homomorphism, maps unitaries to unitaries, and the ring inverse of a unitary element is its
-adjoint. Finally, the unitary elements of a subgroup of the units are identified with the unitary
-elements whose unit lies in that subgroup.
+`⋆`-homomorphism, maps unitaries to unitaries, the ring inverse of a unitary element is its
+adjoint, and a self-adjoint unitary squares to one. Finally, the unitary elements of a subgroup of
+the units are identified with the unitary elements whose unit lies in that subgroup.
 
 For a subgroup `H` of the units `Mˣ` of a star monoid `M`, the unitary part `H.unitaryPart` is the
 subgroup of `unitary M` consisting of the unitary elements whose unit lies in `H`. For a subgroup
@@ -40,6 +40,7 @@ an involutive automorphism of `H` whose fixed points are the unitary elements of
 * `Unitary.map_mem_of_map_one`: a star-preserving multiplicative map with `f 1 = 1` maps
   unitaries to unitaries.
 * `Unitary.ringInverse_coe`: the ring inverse of a unitary element is its adjoint.
+* `Unitary.coe_mul_self_of_isSelfAdjoint`: a self-adjoint unitary squares to one.
 * `Unitary.mul_star_inv_mem`: in a group with an involution, `x * (star x)⁻¹` is unitary for a
   normal element `x`.
 * `MonoidHom.mulStarInv`: the homomorphism `a ↦ φ a * (star (φ a))⁻¹` into the unitary subgroup,
@@ -101,6 +102,11 @@ theorem map_mem_of_map_one {R S F : Type*} [Monoid R] [StarMul R] [Monoid S] [St
 theorem ringInverse_coe {R : Type*} [MonoidWithZero R] [StarMul R] (u : unitary R) :
     Ring.inverse (u : R) = star (u : R) :=
   Ring.inverse_unit (Unitary.toUnits u)
+
+/-- A self-adjoint unitary squares to one. -/
+theorem coe_mul_self_of_isSelfAdjoint {R : Type*} [Monoid R] [StarMul R] (u : unitary R)
+    (hu : IsSelfAdjoint (u : R)) : (u : R) * u = 1 := by
+  simpa [hu.star_eq] using Unitary.star_mul_self_of_mem u.property
 
 /-- In a group with an involution, a **normal element times the inverse of its adjoint is
 unitary**: `x * (star x)⁻¹ ∈ unitary G` when `x` commutes with `star x`. -/
