@@ -553,11 +553,10 @@ private theorem coe_detLineCongr_symm_parityFoldHomologyEquiv {k : ℤ → ℕ}
     ((LinearEquiv.detLineCongr (parityFoldHomologyEquiv hS r)).symm η :
         ExteriorAlgebra K ((C.parityFold S).homology r)) =
       ExteriorAlgebra.ιMulti K (μ r) (parityFoldHomologyBasis h f hS r) := by
-  rw [LinearEquiv.detLineCongr_symm, LinearEquiv.coe_detLineCongr, hη,
-    ExteriorAlgebra.map_apply_ιMulti]
+  rw [LinearEquiv.detLineCongr_symm, LinearEquiv.coe_detLineCongr_of_coe_eq_ιMulti _ hη]
   congr 1
   funext t
-  simp [Pi.basis_apply]
+  simp
 
 /-- **The determinant readout of a bounded complex is its torsion with based homology, up to
 sign.** Let `ω₀`, `ω₁` be the exterior products of the bases `ChainComplex.parityFoldBasis S c e`
