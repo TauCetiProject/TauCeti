@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.AdicCompletion.Basic
 import Mathlib.RingTheory.Regular.Flat
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.FiniteEtale.Extension
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
 import TauCeti.AlgebraicGeometry.PuncturedSpectrum.Sections
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.Depth.WeaklyRegular
@@ -151,13 +152,20 @@ section Lifting
 
 variable (I : Ideal A) [IsLocalRing (A ⧸ I)]
 
+omit [IsNoetherianRing A] in
+/-- The maximal ideal of `A ⧸ I` is the radical of the image of that of `A`. -/
+private lemma radical_map_maximalIdeal_quotient :
+    ((maximalIdeal A).map (algebraMap A (A ⧸ I))).radical = maximalIdeal (A ⧸ I) :=
+  radical_map_maximalIdeal_of_surjective (by
+    rw [Ideal.Quotient.algebraMap_eq]
+    exact Ideal.Quotient.mk_surjective)
+
 /-- The inclusion of the punctured spectrum of `A ⧸ I` into that of `A`. -/
 private noncomputable abbrev ι₀ :
     (puncturedSpectrum (A ⧸ I)).toScheme ⟶ (puncturedSpectrum A).toScheme :=
   (Spec.map (CommRingCat.ofHom (algebraMap A (A ⧸ I)))).resLE
     (puncturedSpectrum A) (puncturedSpectrum (A ⧸ I))
-    (preimage_puncturedSpectrum (radical_map_maximalIdeal_of_surjective
-      (Ideal.Quotient.algebraMap_eq I ▸ Ideal.Quotient.mk_surjective))).ge
+    (preimage_puncturedSpectrum (radical_map_maximalIdeal_quotient I)).ge
 
 /-- Let `R` be a flat `A`-algebra. The restriction of `Spec R` to the punctured spectrum of
 `A ⧸ I` maps to `Spec (R ⧸ I R)` by a morphism inducing an isomorphism on global functions, when
@@ -194,7 +202,26 @@ private lemma exists_isIso_appTop_quotient
     hQ.exists_lift _ (pullback.snd _ _ ≫ U₀.ι) (by rw [hout.w, Category.assoc])
   have hsq : IsPullback j (pullback.snd _ _) (Spec.map (CommRingCat.ofHom (algebraMap (A ⧸ I) R₀)))
       U₀.ι := IsPullback.of_right (by rwa [hj₁]) hj₂ hQ
-  exact ⟨j, isIso_appTop_of_isPullback_of_flat _ hdepth hsq, hj₁⟩
+  -- Base change along the flat `Spec R₀ ⟶ Spec (A ⧸ I)` preserves the isomorphism on global
+  -- functions of the inclusion of `U₀`.
+  have : CompactSpace U₀.toScheme := isCompact_iff_compactSpace.mp
+    (isCompact_puncturedSpectrum_of_fg_maximalIdeal _ (IsNoetherian.noetherian _))
+  have : IsIso U₀.ι.appTop := isIso_appTop_ι_puncturedSpectrum _ hdepth
+  have : Flat (Spec.map (CommRingCat.ofHom (algebraMap (A ⧸ I) R₀))) :=
+    Flat.SpecMap_iff.mpr (RingHom.flat_algebraMap_iff.mpr inferInstance)
+  exact ⟨j, TauCeti.AlgebraicGeometry.isIso_appTop_of_isPullback_of_flat hsq.flip, hj₁⟩
+
+/-- For an `A`-algebra `R` and a scheme `V` over the punctured spectrum of `A`: every `A`-algebra
+map from the sections of `V` to `R ⧸ I R` lifts to an `A`-algebra map to `R`. -/
+private def LiftsSections (R : Type u) [CommRing R] [Algebra A R] {V : Scheme.{u}}
+    (v : V ⟶ (puncturedSpectrum A).toScheme) : Prop :=
+  ∀ ψ : Γ(V, ⊤) ⟶ CommRingCat.of (R ⧸ I.map (algebraMap A R)),
+    (Scheme.ΓSpecIso (.of A)).inv ≫ (v ≫ (puncturedSpectrum A).ι).appTop ≫ ψ =
+      CommRingCat.ofHom (algebraMap A _) →
+    ∃ φ : Γ(V, ⊤) ⟶ CommRingCat.of R,
+      φ ≫ CommRingCat.ofHom (algebraMap R _) = ψ ∧
+      (Scheme.ΓSpecIso (.of A)).inv ≫ (v ≫ (puncturedSpectrum A).ι).appTop ≫ φ =
+        CommRingCat.ofHom (algebraMap A R)
 
 /-- Let `R` be a flat `A`-algebra and `V` affine over the punctured spectrum of `A`. Suppose that
 every `A`-algebra map from the sections of `V` to `R ⧸ I R` lifts to `R`. Then every morphism over
@@ -204,13 +231,7 @@ private lemma exists_lift_of_lift (hdepth : 2 ≤ depth (ModuleCat.of A A))
     (hdepth₀ : 2 ≤ depth (ModuleCat.of (A ⧸ I) (A ⧸ I)))
     (R : Type u) [CommRing R] [Algebra A R] [Module.Flat A R]
     {V : Scheme.{u}} (v : V ⟶ (puncturedSpectrum A).toScheme) [IsAffineHom v]
-    (hlift : ∀ ψ : Γ(V, ⊤) ⟶ CommRingCat.of (R ⧸ I.map (algebraMap A R)),
-      (Scheme.ΓSpecIso (.of A)).inv ≫ (v ≫ (puncturedSpectrum A).ι).appTop ≫ ψ =
-        CommRingCat.ofHom (algebraMap A _) →
-      ∃ φ : Γ(V, ⊤) ⟶ CommRingCat.of R,
-        φ ≫ CommRingCat.ofHom (algebraMap R _) = ψ ∧
-        (Scheme.ΓSpecIso (.of A)).inv ≫ (v ≫ (puncturedSpectrum A).ι).appTop ≫ φ =
-          CommRingCat.ofHom (algebraMap A R))
+    (hlift : LiftsSections I R v)
     (g₀ : pullback (pullback.snd (Spec.map (CommRingCat.ofHom (algebraMap A R)))
         (puncturedSpectrum A).ι) (ι₀ I) ⟶ pullback v (ι₀ I))
     (hg₀ : g₀ ≫ pullback.snd v (ι₀ I) = pullback.snd _ _) :
@@ -262,13 +283,7 @@ private lemma exists_map_eq_of_lift (hdepth : 2 ≤ depth (ModuleCat.of A A))
     (hdepth₀ : 2 ≤ depth (ModuleCat.of (A ⧸ I) (A ⧸ I)))
     (R : Type u) [CommRing R] [Algebra A R] [Module.Finite A R] [Algebra.Etale A R]
     (V : FiniteEtaleScheme (puncturedSpectrum A).toScheme)
-    (hlift : ∀ ψ : Γ(V.obj.left, ⊤) ⟶ CommRingCat.of (R ⧸ I.map (algebraMap A R)),
-      (Scheme.ΓSpecIso (.of A)).inv ≫ (V.obj.hom ≫ (puncturedSpectrum A).ι).appTop ≫ ψ =
-        CommRingCat.ofHom (algebraMap A _) →
-      ∃ φ : Γ(V.obj.left, ⊤) ⟶ CommRingCat.of R,
-        φ ≫ CommRingCat.ofHom (algebraMap R _) = ψ ∧
-        (Scheme.ΓSpecIso (.of A)).inv ≫ (V.obj.hom ≫ (puncturedSpectrum A).ι).appTop ≫ φ =
-          CommRingCat.ofHom (algebraMap A R))
+    (hlift : LiftsSections I R V.obj.hom)
     (g₀ : (restrictPuncturedQuotient I).obj ((restrictPunctured A).obj (specOf R)) ⟶
       (restrictPuncturedQuotient I).obj V) :
     ∃ g, (restrictPuncturedQuotient I).map g = g₀ := by
@@ -287,14 +302,9 @@ private lemma exists_lift_sections_of_isAdicComplete (hdepth : 2 ≤ depth (Modu
     {f a b : A} (hf : f ∈ maximalIdeal A) (ha : a ∈ maximalIdeal A) (hb : b ∈ maximalIdeal A)
     (hfab : IsWeaklyRegular A [f, a, b]) [IsAdicComplete (Ideal.span {f}) A]
     (R : Type u) [CommRing R] [Algebra A R] [Module.Finite A R] [Module.Flat A R]
-    (V : FiniteEtaleScheme (puncturedSpectrum A).toScheme)
-    (ψ : Γ(V.obj.left, ⊤) ⟶ CommRingCat.of (R ⧸ (Ideal.span {f}).map (algebraMap A R)))
-    (hψ : (Scheme.ΓSpecIso (.of A)).inv ≫ (V.obj.hom ≫ (puncturedSpectrum A).ι).appTop ≫ ψ =
-        CommRingCat.ofHom (algebraMap A _)) :
-    ∃ φ : Γ(V.obj.left, ⊤) ⟶ CommRingCat.of R,
-      φ ≫ CommRingCat.ofHom (algebraMap R _) = ψ ∧
-      (Scheme.ΓSpecIso (.of A)).inv ≫ (V.obj.hom ≫ (puncturedSpectrum A).ι).appTop ≫ φ =
-        CommRingCat.ofHom (algebraMap A R) := by
+    (V : FiniteEtaleScheme (puncturedSpectrum A).toScheme) :
+    LiftsSections (Ideal.span {f}) R V.obj.hom := by
+  intro ψ hψ
   let := (((Scheme.ΓSpecIso (.of A)).inv ≫
     (V.obj.hom ≫ (puncturedSpectrum A).ι).appTop).hom).toAlgebra
   have := formallyEtale_localization_away_sections A hdepth V ha
@@ -316,9 +326,13 @@ private lemma exists_lift_sections_of_isAdicComplete (hdepth : 2 ≤ depth (Modu
       ).isWeaklyRegular_congr [a, b] |>.mp
       (hR.isWeaklyRegular_quotSMulTop_pow hf ha hb n)
   obtain ⟨φ, hφ, -⟩ := Ideal.existsUnique_lift_of_isAdicComplete J hreg
-    { ψ.hom with commutes' := fun r ↦ (congr($(hψ).hom r) :) }
-  exact ⟨CommRingCat.ofHom φ.toRingHom, by ext x; exact congr($hφ x),
-    by ext r; exact φ.commutes r⟩
+    { ψ.hom with
+      commutes' r := by simpa [RingHom.algebraMap_toAlgebra] using congr($(hψ).hom r) }
+  refine ⟨CommRingCat.ofHom φ.toRingHom, ?_, ?_⟩
+  · ext x
+    simpa using congr($hφ x)
+  · ext r
+    simpa [RingHom.algebraMap_toAlgebra] using φ.commutes r
 
 end Lifting
 
@@ -331,20 +345,6 @@ local instance [IsAdicComplete (Ideal.span {f}) A] : (FiniteEtaleScheme.pullback
   have := IsAdicComplete.henselianRing A (Ideal.span {f})
   rw [Ideal.Quotient.algebraMap_eq]
   infer_instance
-
-omit [IsLocalRing (A ⧸ Ideal.span {f})] in
-/-- If `A` has depth at least three and `f` is an `A`-regular element of the maximal ideal, then
-`f` extends to a weakly regular sequence `f, a, b` in the maximal ideal. -/
-private lemma exists_isWeaklyRegular_of_three_le_depth (hf : IsSMulRegular A f)
-    (hfm : f ∈ maximalIdeal A) (hdepth : 3 ≤ depth (ModuleCat.of A A)) :
-    ∃ a b : A, a ∈ maximalIdeal A ∧ b ∈ maximalIdeal A ∧ IsWeaklyRegular A [f, a, b] := by
-  have h₂ : (2 : ℕ∞) ≤ depth (ModuleCat.of A (QuotSMulTop f A)) :=
-    (ENat.add_le_add_iff_right ENat.one_ne_top).mp (depth_quotSMulTop_succ_eq_depth hf hfm ▸ hdepth)
-  obtain ⟨rs, hlen, hmem, hrs⟩ :=
-    exists_isWeaklyRegular_of_le_depth (ModuleCat.of A (QuotSMulTop f A)) h₂
-  obtain ⟨a, b, rfl⟩ := List.length_eq_two.mp hlen
-  exact ⟨a, b, hmem a (by simp), hmem b (by simp),
-    (isWeaklyRegular_cons_iff A f [a, b]).mpr ⟨hf, hrs⟩⟩
 
 /-- **Local Lefschetz extension for a complete local ring.** Let `A` be a Noetherian local ring of
 depth at least three, complete along an `A`-regular element `f` of its maximal ideal. A finite
@@ -364,8 +364,10 @@ theorem extends_of_extends_quotient_of_isAdicComplete (hf : IsSMulRegular A f)
   have hdepth₂ : 2 ≤ depth (ModuleCat.of A A) := le_trans (by norm_num) hdepth
   have hdepth₀ : 2 ≤ depth (ModuleCat.of (A ⧸ Ideal.span {f}) (A ⧸ Ideal.span {f})) :=
     (ENat.add_le_add_iff_right ENat.one_ne_top).mp
-      (depth_quotient_span_singleton_add_one hf hfm ▸ hdepth)
-  obtain ⟨a, b, ha, hb, hfab⟩ := exists_isWeaklyRegular_of_three_le_depth hf hfm hdepth
+      (depth_quotient_span_singleton_add_one_eq_depth hf hfm ▸ hdepth)
+  obtain ⟨rs, hlen, hmem, hfab⟩ :=
+    exists_isWeaklyRegular_cons_of_le_depth (n := 2) hf hfm (by exact_mod_cast hdepth)
+  obtain ⟨a, b, rfl⟩ := List.length_eq_two.mp hlen
   have hdim₀ : 0 < ringKrullDim (A ⧸ Ideal.span {f}) := by
     have := depth_le_supportDim (R := A ⧸ Ideal.span {f}) (M := A ⧸ Ideal.span {f})
     rw [Module.supportDim_self_eq_ringKrullDim] at this
@@ -382,18 +384,18 @@ theorem extends_of_extends_quotient_of_isAdicComplete (hf : IsSMulRegular A f)
       (FiniteEtaleScheme.spec (.of A)).objObjPreimageIso _
   let ε : (restrictPuncturedQuotient (Ideal.span {f})).obj ((restrictPunctured A).obj
       (specOf R.obj)) ≅ (restrictPuncturedQuotient (Ideal.span {f})).obj V :=
-    (restrictPuncturedCompPullbackIso (radical_map_maximalIdeal_of_surjective
-      (Ideal.Quotient.algebraMap_eq (Ideal.span {f}) ▸ Ideal.Quotient.mk_surjective))).app _ ≪≫
+    (restrictPuncturedCompPullbackIso (radical_map_maximalIdeal_quotient _)).app _ ≪≫
         (restrictPunctured _).mapIso (F.mapIso eR ≪≫ F.objObjPreimageIso Y₀) ≪≫ e₀
   -- The isomorphism over the punctured spectrum of `A ⧸ (f)` lifts to a morphism over the
   -- punctured spectrum of `A`, which is an isomorphism as restriction reflects isomorphisms.
   obtain ⟨g, hg⟩ := exists_map_eq_of_lift _ hdepth₂ hdepth₀ R V
-    (exists_lift_sections_of_isAdicComplete hdepth₂ hfm ha hb hfab R.obj V) ε.hom
-  have := pullbackPunctured_reflectsIsomorphisms (radical_map_maximalIdeal_of_surjective
-    (Ideal.Quotient.algebraMap_eq (Ideal.span {f}) ▸ Ideal.Quotient.mk_surjective)) hdepth₂ hdim₀
+    (exists_lift_sections_of_isAdicComplete hdepth₂ hfm (hmem a (by simp)) (hmem b (by simp)) hfab
+      R.obj V) ε.hom
+  have := pullbackPunctured_reflectsIsomorphisms (radical_map_maximalIdeal_quotient _) hdepth₂
+    hdim₀
   have : IsIso ((restrictPuncturedQuotient (Ideal.span {f})).map g) := hg ▸ inferInstance
-  exact ⟨specOf R.obj, ⟨@asIso _ _ _ _ g
-    (isIso_of_reflects_iso g (restrictPuncturedQuotient (Ideal.span {f})))⟩⟩
+  have := isIso_of_reflects_iso g (restrictPuncturedQuotient (Ideal.span {f}))
+  exact ⟨specOf R.obj, ⟨asIso g⟩⟩
 
 /-- **Purity from a hypersurface section of a complete local ring.** Let `A` be a Noetherian local
 ring of depth at least three, complete along an `A`-regular element `f` of its maximal ideal. If
@@ -403,8 +405,6 @@ theorem purityHolds_of_purityHolds_quotient_of_isAdicComplete (hf : IsSMulRegula
     (h : PurityHolds (A ⧸ Ideal.span {f})) : PurityHolds A :=
   (purityHolds_iff A).mpr fun V ↦
     extends_of_extends_quotient_of_isAdicComplete hf hdepth V ((purityHolds_iff _).mp h _)
-
-
 
 end Complete
 
