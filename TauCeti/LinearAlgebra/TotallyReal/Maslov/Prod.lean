@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Operator.Prod
 public import TauCeti.LinearAlgebra.TotallyReal.Complex
 public import TauCeti.LinearAlgebra.TotallyReal.Maslov.Path
+import TauCeti.LinearAlgebra.Prod.Determinant
 
 /-!
 # The Maslov index is additive under the direct sum
