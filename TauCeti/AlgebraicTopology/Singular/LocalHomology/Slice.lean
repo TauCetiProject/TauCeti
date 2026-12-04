@@ -42,7 +42,8 @@ Two general statements about local degrees with coefficients `ℤ` make up the a
 * **Cancelling an identity factor** (`TauCeti.localHomologyMap_uliftInt_eq_smul_of_prodMap_id`).
   If `id_V × g` acts on the local homology of `V × Y` at `(0, y)` as multiplication by `ε`, so
   does `g` on the local homology of `Y` at `y`. This is the converse of the product rule
-  `TauCeti.localHomologyMap_uliftInt_prodMap_eq_smul` for an identity factor.
+  `TauCeti.localHomologyMap_uliftInt_prodMap_eq_smul` for an identity factor, and is proved beside
+  it in `TauCeti.AlgebraicTopology.Singular.LocalHomology.Prod`.
 
 ## References
 
@@ -62,57 +63,6 @@ variable {T V F : Type} [TopologicalSpace T] [T1Space T]
   [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
 
-/-- On a module isomorphic to `ULift ℤ`, every endomorphism is multiplication by an integer, and
-the integer is unique. -/
-private theorem existsUnique_eq_smul_of_iso {Q : ModuleCat.{0} ℤ}
-    (i : Q ≅ ModuleCat.of ℤ (ULift.{0} ℤ)) (f : Q ⟶ Q) : ∃! c : ℤ, f = c • 𝟙 Q := by
-  -- Transport `f` to `ULift ℤ`, where it is multiplication by its value at `1`.
-  set g := i.inv ≫ f ≫ i.hom
-  have hg : g = (g.hom ⟨1⟩).down • 𝟙 _ := by
-    ext ⟨n⟩
-    have : (⟨n⟩ : ULift.{0} ℤ) = n • (⟨1⟩ : ULift.{0} ℤ) := by ext; simp
-    rw [this, map_zsmul]
-    simp [mul_comm]
-  have key : ∀ c : ℤ, f = c • 𝟙 Q ↔ g = c • 𝟙 _ := fun c ↦ by
-    constructor
-    · rintro rfl
-      simp [g]
-    · intro h
-      have : f = i.hom ≫ g ≫ i.inv := by simp [g]
-      rw [this, h]
-      simp
-  refine ⟨(g.hom ⟨1⟩).down, (key _).2 hg, fun c hc ↦ ?_⟩
-  have h1 := congrArg (fun φ : _ ⟶ _ ↦ (φ.hom ⟨1⟩).down) ((key c).1 hc)
-  simpa using h1.symm
-
-/-- **Cancelling the identity of a vector space from a product map.** Let `y ∈ Y` have a chart to
-a real normed space of finite dimension `b`, and let `g : Y → Y` have no preimage of `y` other
-than `y`. If `id_V × g` acts on `H_(a+b)(V × Y, V × Y ∖ {(0, y)}; ℤ)`, where `a = dim V`, as
-multiplication by an integer `ε`, then `g` acts on `H_b(Y, Y ∖ {y}; ℤ)` as multiplication by `ε`.
-This is the converse of the product rule `TauCeti.localHomologyMap_uliftInt_prodMap_eq_smul` for
-a factor acting by the identity. -/
-theorem localHomologyMap_uliftInt_eq_smul_of_prodMap_id {Y : Type} [TopologicalSpace Y]
-    [T1Space Y] (ψ : OpenPartialHomeomorph Y F) {y : Y} (hy : y ∈ ψ.source) {g : C(Y, Y)}
-    (hg : g ⁻¹' {y} ⊆ {y})
-    (hP : (ContinuousMap.id V).prodMap g ⁻¹' {((0 : V), y)} ⊆ {((0 : V), y)}) {a b : ℕ}
-    (ha : finrank ℝ V = a) (hb : finrank ℝ F = b) {ε : ℤ}
-    (h : localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) ((ContinuousMap.id V).prodMap g) hP
-      (a + b) = ε • 𝟙 _) :
-    localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) g hg b = ε • 𝟙 _ := by
-  subst ha hb
-  -- `g` acts on the local homology of `Y` at `y`, free of rank one, by an integer `c`; by the
-  -- product rule `id × g` acts by `1 * c`, and the integer by which it acts is unique.
-  obtain ⟨c, hc, -⟩ := existsUnique_eq_smul_of_iso
-    (singularHomologyComplSingletonFinrankIso _ ψ hy) (localHomologyMap _ g hg (finrank ℝ F))
-  have hiso := singularHomologyComplSingletonFinrankIso (ModuleCat.of ℤ (ULift.{0} ℤ))
-    ((OpenPartialHomeomorph.refl V).prod ψ) (x := ((0 : V), y)) (by simp [hy])
-  rw [Module.finrank_prod] at hiso
-  have hprod := localHomologyMap_uliftInt_prodMap_eq_smul (OpenPartialHomeomorph.refl V)
-    (mem_univ 0) ψ hy rfl rfl (f := ContinuousMap.id V) (g := g) (fun _ hv ↦ hv) hg hP
-    (a := 1) (by rw [one_smul]; exact localHomologyMap_eq_id _ rfl _ _) hc
-  obtain ⟨c', -, hc'⟩ := existsUnique_eq_smul_of_iso hiso _
-  rw [hc, ← one_mul c, hc' _ hprod, hc' _ h]
-
 omit [T1Space T] [FiniteDimensional ℝ V] [NormedSpace ℝ F] [FiniteDimensional ℝ F] in
 /-- Near a point `x` of the source of a chart `e : T → V × F` whose first coordinate vanishes at
 `x`, and fixed by a continuous map `h`: there is `δ > 0` such that for `‖v‖ < δ`,
@@ -124,7 +74,9 @@ private theorem exists_pos_forall_mem_target (e : OpenPartialHomeomorph T (V × 
     ∃ δ > 0, ∀ v : V, ‖v‖ < δ → ∀ y : F, dist y (e x).2 < δ → ∀ t ∈ Icc (0 : ℝ) 1,
       (t • v, y) ∈ e.target ∧ h (e.symm (t • v, y)) ∈ e.source ∧
         (v, (e (h (e.symm (t • v, y)))).2) ∈ e.target := by
-  have hex : e x = (0, (e x).2) := Prod.ext hx₁ rfl
+  -- Membership in a ball about `e x`, whose first coordinate is `0`.
+  have hmem : ∀ (w : V × F) (s : ℝ), w ∈ ball (e x) s ↔ ‖w.1‖ < s ∧ dist w.2 (e x).2 < s :=
+    fun w s ↦ by rw [mem_ball, Prod.dist_eq, max_lt_iff, hx₁, dist_zero_right]
   -- A ball about `e x` on which `h ∘ e⁻¹` lands in the source of `e`, with image under `e` in a
   -- ball inside the target of `e`.
   obtain ⟨r, hr, hrt⟩ := Metric.isOpen_iff.1 e.open_target (e x) (e.map_source hx)
@@ -142,15 +94,12 @@ private theorem exists_pos_forall_mem_target (e : OpenPartialHomeomorph T (V × 
   obtain ⟨δ, hδ, hδs⟩ := Metric.eventually_nhds_iff_ball.1 hev
   refine ⟨δ, hδ, fun v hv y hy t ht ↦ ?_⟩
   have hball : ∀ s ∈ Icc (0 : ℝ) 1, (s • v, y) ∈ ball (e x) δ := fun s hs ↦ by
-    rw [hex, mem_ball, Prod.dist_eq, max_lt_iff, dist_zero_right, norm_smul,
-      Real.norm_of_nonneg hs.1]
-    exact ⟨(mul_le_of_le_one_left (norm_nonneg _) hs.2).trans_lt hv, hy⟩
+    refine (hmem _ _).2 ⟨?_, hy⟩
+    rw [norm_smul, Real.norm_of_nonneg hs.1]
+    exact (mul_le_of_le_one_left (norm_nonneg _) hs.2).trans_lt hv
   obtain ⟨⟨hs, hb⟩, hbr⟩ := hδs _ (hball t ht)
   have h1 := (hδs _ (hball 1 ⟨zero_le_one, le_rfl⟩)).2
-  rw [hex, mem_ball, Prod.dist_eq, max_lt_iff] at hb h1
-  refine ⟨hrt hbr, hs, hrt ?_⟩
-  rw [hex, mem_ball, Prod.dist_eq, max_lt_iff]
-  exact ⟨by simpa using h1.1, hb.2⟩
+  exact ⟨hrt hbr, hs, hrt ((hmem _ _).2 ⟨by simpa using ((hmem _ _).1 h1).1, ((hmem _ _).1 hb).2⟩)⟩
 
 /-- **Comparing local degrees through a chart, up to homotopy.** Let `Φ : Z → T` be a chart, let
 `U` be an open subset of its source containing `w₀`, with `Φ w₀ = x`, and let `f : T → T` and
@@ -208,7 +157,7 @@ theorem localHomologyMap_uliftInt_eq_smul_of_homotopy_chart {Z : Type} [Topologi
     have e1 : localHomologyMap R incl hincl k ≫ localHomologyMap R ΦS hΦpre.subset k ≫
         localHomologyMap R f hf k = localHomologyMap R (f.comp (ΦS.comp incl)) h₁ k := by
       simp only [localHomologyMap_comp]
-      rfl
+      exact localHomologyMap_congr R (ContinuousMap.ext fun _ ↦ rfl) _ k
     rw [← e1, hε]
     simp
   -- Read in `Z`, through the isomorphism induced by the open embedding `U ⊆ Z`.
@@ -216,11 +165,11 @@ theorem localHomologyMap_uliftInt_eq_smul_of_homotopy_chart {Z : Type} [Topologi
   have e2 : localHomologyMap R PU hPU k ≫ localHomologyMap R ιS hιS.subset k =
       localHomologyMap R ιU hιU.subset k ≫ localHomologyMap R p hp k := by
     simp only [localHomologyMap_comp]
-    rfl
+    exact localHomologyMap_congr R (ContinuousMap.ext fun _ ↦ rfl) _ k
   have e3 : localHomologyMap R incl hincl k ≫ localHomologyMap R ιS hιS.subset k =
       localHomologyMap R ιU hιU.subset k := by
     simp only [localHomologyMap_comp]
-    rfl
+    exact localHomologyMap_congr R (ContinuousMap.ext fun _ ↦ rfl) _ k
   rw [← e2, hPU_eq, ← e3]
   simp
 
