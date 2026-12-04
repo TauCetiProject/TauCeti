@@ -37,7 +37,6 @@ noncomputable def pottsPartition [Fintype V(G)] [Fintype E(G)] (q : ℕ) (v : E(
 
 open scoped Classical in
 /-- The Potts partition function as a sum of products over all vertex colourings. -/
-@[simp]
 theorem pottsPartition_def [Fintype V(G)] [Fintype E(G)] (q : ℕ) (v : E(G) → R) :
     G.pottsPartition q v = ∑ σ : V(G) → Fin q, ∏ e : E(G),
       (1 + if ∀ x y : V(G), G.IsLink e x y → σ x = σ y then v e else 0) := by
@@ -51,7 +50,6 @@ noncomputable def fkPartition [Fintype E(G)] (Q : R) (v : E(G) → R) : R :=
     ∏ e ∈ A, v e
 
 /-- The Fortuin–Kasteleyn partition function as a sum over all spanning edge restrictions. -/
-@[simp]
 theorem fkPartition_def [Fintype E(G)] (Q : R) (v : E(G) → R) :
     G.fkPartition Q v =
       ∑ A : Finset E(G), Q ^ (G.restrict (Subtype.val '' (A : Set E(G)))).componentCount *

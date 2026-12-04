@@ -604,6 +604,17 @@ theorem restrictComponentColoringEquiv_apply (G : Graph α β) (A : Set E(G)) {C
       c ((G.restrict (Subtype.val '' A)).toSimpleGraph.connectedComponentMk x) := by
   rw [restrictComponentColoringEquiv, Equiv.coe_fn_mk]
 
+/-- The inverse component colouring takes the original vertex colour at its component. -/
+@[simp]
+theorem restrictComponentColoringEquiv_symm_apply_connectedComponentMk
+    (G : Graph α β) (A : Set E(G)) {C : Type*}
+    (σ : {σ : V(G) → C // ∀ e ∈ A, ∀ x y : V(G), G.IsLink e x y → σ x = σ y})
+    (x : V(G)) :
+    (G.restrictComponentColoringEquiv A C).symm σ
+      ((G.restrict (Subtype.val '' A)).toSimpleGraph.connectedComponentMk x) = σ.val x := by
+  rw [restrictComponentColoringEquiv, Equiv.coe_fn_symm_mk]
+  exact SimpleGraph.ConnectedComponent.lift_mk
+
 /-- If a spanning edge restriction has finitely many components, the number of vertex
 colourings that are monochromatic on its retained edges is the number of colours raised to
 the component count, with both cardinalities taken using `Nat.card`. -/
