@@ -989,7 +989,10 @@ theorem curvatureAction_kulkarniNomizu_innerₗ {h k : BilinForm ℝ V} (hh : h.
   have h2 : (∑ p, ∑ q, k (b p) (b q) * ⟪b p, b q⟫_ℝ) = LinearMap.BilinMap.metricTrace k := by
     simp only [orthonormal_iff_ite.mp b.orthonormal, mul_ite, mul_one, mul_zero,
       Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, LinearMap.BilinMap.metricTrace_eq_sum k b]
-  rw [hexp, h2, h3, h4, ← LinearMap.BilinForm.trace_bilinFormToEnd_comp_bilinFormToEnd b hh]
+  have htrace : LinearMap.trace ℝ V (bilinFormToEnd h ∘ₗ bilinFormToEnd k) =
+      ∑ p, ∑ q, h (b p) (b q) * k (b p) (b q) :=
+    LinearMap.BilinForm.trace_bilinFormToEnd_comp_bilinFormToEnd_of_isSymm b k hh
+  rw [hexp, h2, h3, h4, ← htrace]
   simp only [LinearMap.sub_apply, LinearMap.add_apply, LinearMap.smul_apply, LinearMap.comp_apply,
     innerₗ_apply_apply, smul_eq_mul, H, K]
   ring
