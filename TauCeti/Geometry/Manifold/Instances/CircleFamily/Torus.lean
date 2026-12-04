@@ -40,7 +40,10 @@ fiber product of `f` and the base projection of the family of `p`. Base change a
 of an open subset restricts the family to the part over that subset. For two families of period
 functions `p` and `q`, the fiberwise rescaling `(b, x) ↦ (b, (D_(p i b, q i b) (x i))ᵢ)` is a
 smooth diffeomorphism of families preserving the normalized angles, with the identity, inverse and
-composition laws, compatible with the coordinates and with base change.
+composition laws, compatible with the coordinates and with base change. As maps, the normalizations
+and the rescalings do not depend on the smoothness index with which they are bundled, so they are
+differentiable for every index (`TauCeti.TorusFamily.mdifferentiable_normalization`,
+`TauCeti.TorusFamily.mdifferentiable_rescale`).
 
 The **real representative map** `Q(b, t) = (b, ([t i]_(p i b))ᵢ)` from `B × (ι → ℝ)`
 (`TauCeti.TorusFamily.representative`) is surjective, and its fibres are exactly the orbits of the
@@ -49,7 +52,8 @@ deck translations `(b, t) ↦ (b, t + (k i * p i b)ᵢ)` for `k : ι → ℤ`
 `(b, t) ↦ (b, (t i / p i b)ᵢ)`, a homeomorphism for continuous periods and a diffeomorphism for
 smooth ones, it is the product of the identity of `B` with the covering map `(ι → ℝ) → (ι → ℝ / ℤ)`
 of the unit torus. Hence `Q` is a covering map for continuous periods, with finitely many factors,
-and a local diffeomorphism for `C^n` periods.
+and a local diffeomorphism for `C^n` periods. It is differentiable at every point over which the
+periods are (`TauCeti.TorusFamily.mdifferentiableAt_representative`).
 
 ## Main definitions
 
@@ -88,6 +92,8 @@ and a local diffeomorphism for `C^n` periods.
 * `TauCeti.TorusFamily.isCoveringMap_representative`,
   `TauCeti.TorusFamily.isLocalDiffeomorph_representative`: the real representative map is a
   covering map and a local diffeomorphism.
+* `TauCeti.TorusFamily.mdifferentiableAt_representative`: the real representative map is
+  differentiable over every point at which the periods are.
 
 ## References
 
@@ -832,6 +838,26 @@ theorem comap_rescale (n : ℕ∞ω) (z : TorusFamily fun i ↦ p i ∘ f) :
   rw [rescale_mk, comap_mk, comap_mk, rescale_mk]
   rfl
 
+/-- The normalization of the family is differentiable, whatever the smoothness index `n` with which
+it is bundled: as a map it does not depend on `n`. -/
+theorem mdifferentiable_normalization (n : ℕ∞ω) :
+    MDifferentiable (IB.prod (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)))
+      (IB.prod (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))) (normalization p IB n) := by
+  have h : ⇑(normalization p IB n) = normalization p IB 1 :=
+    (coe_normalization p IB n).trans (coe_normalization p IB 1).symm
+  rw [h]
+  exact (normalization p IB 1).mdifferentiable one_ne_zero
+
+/-- The fiberwise rescaling is differentiable, whatever the smoothness index `n` with which it is
+bundled: as a map it does not depend on `n`. -/
+theorem mdifferentiable_rescale (n : ℕ∞ω) :
+    MDifferentiable (IB.prod (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)))
+      (IB.prod (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))) (rescale p IB q n) := by
+  have h : ⇑(rescale p IB q n) = rescale p IB q 1 :=
+    funext fun z ↦ by rcases z with ⟨b, x⟩; rw [rescale_mk, rescale_mk]
+  rw [h]
+  exact (rescale p IB q 1).mdifferentiable one_ne_zero
+
 end Manifold
 
 /-! ### The real representative map -/
@@ -1015,6 +1041,32 @@ theorem contMDiff_representative (hp : ∀ i, ContMDiff IB 𝓘(ℝ) n (p i)) :
     ContMDiff (IB.prod 𝓘(ℝ, ι → ℝ)) (IB.prod (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))) n
       (representative p) :=
   (isLocalDiffeomorph_representative p IB hp).contMDiff
+
+variable {p} in
+/-- The real representative map `(b, t) ↦ (b, ([t i]_(p i b))ᵢ)` is differentiable at every point
+over which the periods are. -/
+theorem mdifferentiableAt_representative {z : B × (ι → ℝ)}
+    (hp : ∀ i, MDifferentiableAt IB 𝓘(ℝ) (p i) z.1) :
+    MDifferentiableAt (IB.prod 𝓘(ℝ, ι → ℝ)) (IB.prod (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)))
+      (representative p) z := by
+  -- In normalized coordinates the representative of `(b, t)` is `(b, ([t i / p i b]_1)ᵢ)`.
+  have hcomp : representative p = (normalization p IB 1).symm ∘
+      fun z : B × (ι → ℝ) ↦ (z.1, fun i ↦ ((z.2 i / (p i z.1 : ℝ) : ℝ) : AddCircle (1 : ℝ))) :=
+    funext fun z ↦ by
+      rw [Function.comp_apply, ← normalization_representative p IB 1 z,
+        Diffeomorph.symm_apply_apply]
+  have hper : ∀ i, MDifferentiableAt (IB.prod 𝓘(ℝ, ι → ℝ)) 𝓘(ℝ)
+      (fun z : B × (ι → ℝ) ↦ (p i z.1 : ℝ)) z := fun i ↦
+    ((contMDiff_subtypeVal (n := 1) _).mdifferentiableAt one_ne_zero).comp z
+      ((hp i).comp z mdifferentiableAt_fst)
+  have htime : ∀ i, MDifferentiableAt (IB.prod 𝓘(ℝ, ι → ℝ)) 𝓘(ℝ)
+      (fun z : B × (ι → ℝ) ↦ z.2 i / (p i z.1 : ℝ)) z := fun i ↦
+    ((ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι ↦ ℝ) i).mdifferentiableAt.comp z
+      mdifferentiableAt_snd).div (hper i) (p i z.1).property.ne'
+  rw [hcomp]
+  exact ((normalization p IB 1).symm.mdifferentiable one_ne_zero _).comp z
+    (mdifferentiableAt_fst.prodMk (mdifferentiableAt_pi_iff.2 fun i ↦
+      (((AddCircle.contMDiff_coe 1 1) _).mdifferentiableAt one_ne_zero).comp z (htime i)))
 
 end RealCoverManifold
 

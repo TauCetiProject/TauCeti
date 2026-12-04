@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
-public import TauCeti.Dynamics.HardSphere.Configurations.ContactNormal
-public import TauCeti.Dynamics.HardSphere.Configurations.Contacts
+public import TauCeti.Dynamics.HardSphere.Configurations.Contact.Basic
+public import TauCeti.Dynamics.HardSphere.Configurations.Contact.Normal
 public import TauCeti.Dynamics.HardSphere.Configurations.CollisionNull
 
 /-!

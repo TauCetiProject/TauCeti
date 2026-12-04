@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Boundary.OrientingCoordinates
 public import TauCeti.Geometry.Manifold.TangentCone.Basic
 import Mathlib.Analysis.Calculus.DerivativeTest
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
 # The order along a curve flattened by a slice chart
@@ -28,7 +30,11 @@ exactly for `t > 0`.
 
 This is the coherence condition of orientations of one-dimensional spaces by local coordinates
 (`TauCeti.IsOrientingCoordinates`): coordinates whose derivatives are positive along the
-positive tangent vectors of an oriented curve orient it. It applies to the one-dimensional
+positive tangent vectors of an oriented curve orient it
+(`TauCeti.isOrientingCoordinates_of_mvfderiv_pos`). Such coordinates exist at each point: a linear
+form taking the value `1` on the image `u` of a nonzero tangent vector, read in the slice chart, is
+injective along the curve and increases along the tangent vector
+(`TauCeti.IsSliceChart.exists_injOn_comp_mvfderiv_pos`). This applies to the one-dimensional
 intersections of stable and unstable manifolds in Morse theory, whose tangent lines are oriented
 pointwise.
 
@@ -37,6 +43,10 @@ pointwise.
 * `TauCeti.IsSliceChart.eventually_lt_iff_lt_of_mvfderiv_pos`: two functions with positive
   derivative along a tangent vector of a curve flattened by a slice chart induce the same order
   near the point.
+* `TauCeti.IsSliceChart.exists_injOn_comp_mvfderiv_pos`: a linear form read in a slice chart is a
+  coordinate of the curve with positive derivative along a given nonzero tangent vector.
+* `TauCeti.isOrientingCoordinates_of_mvfderiv_pos`: functions with positive derivatives along a
+  common tangent vector at each point of a curve orient it.
 -/
 
 public section
@@ -115,5 +125,55 @@ theorem IsSliceChart.eventually_lt_iff_lt_of_mvfderiv_pos [IsManifold 𝓘(ℝ, 
     nhdsWithin_le_nhds (q.open_source.mem_nhds hz), self_mem_nhdsWithin] with w ⟨h₁, h₂⟩ hw hws
   rw [hpar w hw hws] at h₁ h₂
   rw [h₁, h₂]
+
+/-- **A linear form read in a slice chart is a coordinate of the curve.** Let a chart `q` of the
+maximal atlas flatten `s` onto a line `L` near a point `z` of `s`, and let `τ` be a nonzero tangent
+vector of `s` at `z`. Then some continuous linear form `ℓ` makes `ℓ ∘ q` injective along `s` on the
+source of `q`, with positive derivative along `τ`. -/
+theorem IsSliceChart.exists_injOn_comp_mvfderiv_pos [IsManifold 𝓘(ℝ, E) n M] (hn : n ≠ 0)
+    (hq : q ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) n M) {L : Submodule ℝ E} {s : Set M}
+    (hs : IsSliceChart q (L : Set E) s) (hL : Module.finrank ℝ L = 1) (hz : z ∈ q.source)
+    (hzs : z ∈ s) {τ : TangentSpace 𝓘(ℝ, E) z}
+    (hτ : τ ∈ Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) s z)) (hτ0 : τ ≠ 0) :
+    ∃ ℓ : E →L[ℝ] ℝ, InjOn (ℓ ∘ q) (q.source ∩ s) ∧ 0 < mvfderiv 𝓘(ℝ, E) (ℓ ∘ q) z τ := by
+  have : FiniteDimensional ℝ L := Module.finite_of_finrank_eq_succ hL
+  have hq₁ := IsManifold.maximalAtlas_subset_of_le (ENat.one_le_iff_ne_zero_withTop.2 hn) hq
+  -- Read in the chart, `τ` is a nonzero vector `u` of the line `L`.
+  obtain ⟨u, hu⟩ : ∃ u : E, mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) q z τ = u := ⟨_, rfl⟩
+  have huL : u ∈ L :=
+    hu ▸ hs.mfderiv_mem_of_mem_span hn hq (Submodule.isClosed_of_finiteDimensional L) hz hzs hτ
+  have hu0 : u ≠ 0 := hu ▸ (map_ne_zero_iff _ (isInvertible_mfderiv_chart hq₁ hz).injective).2 hτ0
+  obtain ⟨ℓ, hℓ⟩ := SeparatingDual.exists_eq_one (R := ℝ) hu0
+  refine ⟨ℓ, ContinuousLinearMap.coe_coe ℓ ▸ hs.injOn_comp (ℓ := (ℓ : E →ₗ[ℝ] ℝ)) hL huL
+    (by rw [ContinuousLinearMap.coe_coe, hℓ]; exact one_ne_zero), ?_⟩
+  rw [ℓ.mvfderiv_comp_apply ((contMDiffAt_of_mem_maximalAtlas hq hz).mdifferentiableAt hn) τ,
+    mvfderiv_apply_eq_mfderiv_apply, hu, hℓ]
+  exact one_pos
+
+/-- **Functions increasing along a common tangent vector orient a curve.** Let `s` be flattened
+onto a line near each of its points by a chart of the maximal atlas, and for each `x ∈ s` let
+`g x` be a function differentiable on an open neighbourhood `V x` of `x` and injective along `s`
+there. If at each point `z` of `s` some tangent vector `τ` of `s` at `z` has positive derivative
+under every `g x` defined at `z`, then the functions `g x` orient `s` by local coordinates
+(`TauCeti.IsOrientingCoordinates`). -/
+theorem isOrientingCoordinates_of_mvfderiv_pos [IsManifold 𝓘(ℝ, E) n M] (hn : n ≠ 0)
+    {s : Set M} (hs : ∀ z ∈ s, ∃ q ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) n M, z ∈ q.source ∧
+      ∃ L : Submodule ℝ E, IsSliceChart q (L : Set E) s ∧ Module.finrank ℝ L = 1)
+    {V : s → Set M} {g : s → M → ℝ} (hV : ∀ x, IsOpen (V x)) (hxV : ∀ x : s, (x : M) ∈ V x)
+    (hg : ∀ x, ∀ z ∈ V x, MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ) (g x) z)
+    (hinj : ∀ x, InjOn (g x) (V x ∩ s))
+    (hτ : ∀ z ∈ s, ∃ τ ∈ Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) s z),
+      ∀ x, z ∈ V x → 0 < mvfderiv 𝓘(ℝ, E) (g x) z τ) :
+    IsOrientingCoordinates (fun x ↦ Subtype.val ⁻¹' V x) (fun x z ↦ g x z) := by
+  refine ⟨fun x ↦ (hV x).preimage continuous_subtypeVal, hxV, fun x ↦ ?_, fun x ↦ ?_,
+    fun x y z hz ↦ ?_⟩
+  · exact continuousOn_of_forall_continuousAt fun z hz ↦
+      (hg x z hz).continuousAt.comp continuous_subtypeVal.continuousAt
+  · exact fun z hz z' hz' hzz' ↦ Subtype.ext (hinj x ⟨hz, z.property⟩ ⟨hz', z'.property⟩ hzz')
+  · obtain ⟨q, hq, hzq, L, hsL, hL⟩ := hs z z.property
+    obtain ⟨τ, hτs, hpos⟩ := hτ z z.property
+    exact (eventually_nhds_subtype_iff s z (fun w ↦ g x z < g x w ↔ g y z < g y w)).2
+      (hsL.eventually_lt_iff_lt_of_mvfderiv_pos hn hq hL hzq z.property (hg x z hz.1)
+        (hg y z hz.2) hτs (hpos x hz.1) (hpos y hz.2))
 
 end TauCeti
