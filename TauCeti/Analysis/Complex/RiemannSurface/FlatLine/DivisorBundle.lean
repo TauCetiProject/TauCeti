@@ -167,12 +167,10 @@ instance (n : WithTop ℕ∞) :
 /-- The action is also real smooth, so the divisor bundle is a real manifold with the orbit
 projection a real local diffeomorphism. -/
 instance (n : WithTop ℕ∞) :
-    ContMDiffConstVAdd 𝓘(ℝ, ℂ × (Fin m → ℂ)) n (DivisorBundleLattice ψ m) (ℂ × (Fin m → ℂ)) :=
-  ⟨fun ω ↦ by
-    rw [contMDiff_iff_contDiff]
-    simp only [vadd_def]
-    exact (contDiff_fst.add contDiff_const).prodMk
-      (contDiff_pi.2 fun j ↦ contDiff_const.mul (contDiff_pi.1 contDiff_snd j))⟩
+    ContMDiffConstVAdd 𝓘(ℝ, ℂ × (Fin m → ℂ)) n (DivisorBundleLattice ψ m) (ℂ × (Fin m → ℂ)) := by
+  simpa only [modelWithCornersSelf_restrictScalars] using
+    (inferInstance : ContMDiffConstVAdd 𝓘(ℂ, ℂ × (Fin m → ℂ)) n (DivisorBundleLattice ψ m)
+      (ℂ × (Fin m → ℂ))).restrictScalars ℝ
 
 /-- The action is properly discontinuous because its first coordinate is the translation action
 of the discrete lattice `L` on `ℂ`. -/
