@@ -903,7 +903,7 @@ theorem AEStronglyMeasurable.eLpNorm_top_le_of_forall_enorm_integral_apply_le [S
   have hG : MeasurableSet G := measurableSet_le hh'.norm.measurable measurable_const
   -- On each set `s` of finite measure, the case `q = 1` gives `‖1_s 1_G h'‖₁ ≤ C μ s`.
   refine eLpNorm_top_le_of_forall_eLpNorm_indicator_le (hh'.indicator hG).aestronglyMeasurable
-    one_ne_zero ENNReal.one_ne_top fun s hs hμs ↦ ?_
+    one_ne_zero fun s hs hμs ↦ ?_
   have hF : MeasurableSet (s ∩ G) := hs.inter hG
   have hFmem : MemLp ((s ∩ G).indicator h') 1 μ :=
     memLp_indicator_of_forall_norm_le hh'.aestronglyMeasurable hF

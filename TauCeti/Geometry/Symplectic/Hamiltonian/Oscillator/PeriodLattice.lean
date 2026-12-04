@@ -139,12 +139,14 @@ private theorem coordSnd_apply (i : ι) (x : 𝕍 × 𝕍) : coordSnd i x = x.2 
 
 /-- The energies of uncoupled oscillators are smooth. -/
 theorem contDiff_oscillatorEnergies (m ν : ι → ℝ) : ContDiff ℝ ∞ (oscillatorEnergies m ν) := by
-  refine contDiff_pi.2 fun i ↦ ?_
-  have hq := (coordFst (ι := ι) i).contDiff (n := ∞)
-  have hp := (coordSnd (ι := ι) i).contDiff (n := ∞)
-  simp only [funext (coordFst_apply i), funext (coordSnd_apply i)] at hq hp
-  simp only [oscillatorEnergies_apply, oscillatorHamiltonian_apply]
-  exact ((hp.pow 2).div_const _).add ((contDiff_const.mul (hq.pow 2)).div_const _)
+  -- `Eᵢ` is the oscillator energy composed with the projection to the `i`-th phase plane.
+  have hE : oscillatorEnergies m ν =
+      fun x i ↦ oscillatorHamiltonian (m i) (ν i) (coordFst i x, coordSnd i x) := by
+    funext x i
+    rw [oscillatorEnergies_apply, coordFst_apply, coordSnd_apply]
+  rw [hE]
+  exact contDiff_pi.2 fun i ↦ (contDiff_oscillatorHamiltonian (m i) (ν i)).comp
+    ((coordFst i).contDiff.prodMk (coordSnd i).contDiff)
 
 /-- **The partial gradients of the energies.** The energy `Eᵢ` has partial gradients
 `∇_q Eᵢ = mᵢ νᵢ² qᵢ eᵢ` and `∇_p Eᵢ = (pᵢ / mᵢ) eᵢ`. -/

@@ -28,7 +28,9 @@ chain lies in some irreducible component, which then extends the chain. This is 
 applies to a closed subset of a reducible space containing no generic point of an irreducible
 component, such as the centre of a modification of a locally Noetherian scheme. A nowhere dense
 closed subset need not qualify: with infinitely many components, a component can itself be
-nowhere dense.
+nowhere dense. On a quasi-sober space the condition can be checked pointwise: a closed subset
+contains no irreducible component as soon as each of its points is a specialization of a point
+outside it.
 
 In the other extreme, an irreducible `T₀` space has Krull dimension zero exactly when it has at
 most one point: in dimension zero the closure of every point is a maximal irreducible closed
@@ -50,6 +52,9 @@ subset, hence the whole space, and in a `T₀` space two points with the same cl
 * `IsIrreducible.topologicalKrullDim_add_one_le`, `IsIrreducible.topologicalKrullDim_lt`: the
   same statements for a closed subset strictly contained in an irreducible subset of an ambient
   space.
+* `IsClosed.topologicalKrullDim_add_one_le_of_forall_exists_specializes`: a closed subset `Z` of
+  a quasi-sober space `Y` each of whose points has a generalization outside `Z` satisfies
+  `topologicalKrullDim Z + 1 ≤ topologicalKrullDim Y`.
 * `TauCeti.topologicalKrullDim_eq_zero_iff_subsingleton`: an irreducible `T₀` space has Krull
   dimension zero if and only if it is a subsingleton.
 
@@ -151,6 +156,28 @@ theorem topologicalKrullDim_lt (hY : IsIrreducible Y) (hZ : IsClosed Z) (hZY : Z
     hZY.not_subset <| hZ.closure_eq ▸ (denseRange_inclusion_iff _).mp h) hZd
 
 end IsIrreducible
+
+namespace IsClosed
+
+variable {Y : Type*} [TopologicalSpace Y] [QuasiSober Y] {Z : Set Y}
+
+/-- A closed subset `Z` of a quasi-sober space `Y` each of whose points is a specialization of a
+point outside `Z` satisfies `topologicalKrullDim Z + 1 ≤ topologicalKrullDim Y`. Such a `Z`
+contains no irreducible component of `Y`: the generic point of a component inside `Z` would
+have a generalization outside `Z`, whose closure is a strictly larger irreducible set. -/
+theorem topologicalKrullDim_add_one_le_of_forall_exists_specializes (hZ : IsClosed Z)
+    (h : ∀ z ∈ Z, ∃ y ∉ Z, y ⤳ z) : topologicalKrullDim Z + 1 ≤ topologicalKrullDim Y := by
+  refine IsInducing.subtypeVal.topologicalKrullDim_add_one_le_of_forall_not_subset
+    fun C hC hCZ ↦ ?_
+  rw [Subtype.range_coe, hZ.closure_eq] at hCZ
+  obtain ⟨c, hc⟩ := QuasiSober.sober hC.1 (isClosed_of_mem_irreducibleComponents C hC)
+  obtain ⟨y, hyZ, hyc⟩ := h c (hCZ hc.mem)
+  -- The closure of `y` is irreducible and contains `C = closure {c}`, so by maximality of `C` it
+  -- equals `C`, and then `y ∈ C ⊆ Z`.
+  have hCy : C ⊆ closure {y} := hc.def ▸ specializes_iff_closure_subset.mp hyc
+  exact hyZ (hCZ (hC.2 isIrreducible_singleton.closure hCy (subset_closure rfl)))
+
+end IsClosed
 
 namespace TauCeti
 

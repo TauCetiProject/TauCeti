@@ -51,6 +51,16 @@ theorem residue_integralProj_eq_zero_iff (v : HeightOneSpectrum R) (x : integral
         (by simpa only [map_zero] using he)
   simpa using add_mem hr (algebraMap_mem_completedIdeal (K := K) hr')
 
+/-- For a unit of the integral adeles, congruence to `1` modulo the completed prime `v`
+is equivalent to reduction of its finite idele to `1` at `v`. -/
+theorem sub_one_mem_completedIdeal_iff_integralUnitsReduction_eq_one
+    (v : HeightOneSpectrum R) (a : (integralAdeles R K)ˣ) (z : integralUnits R K)
+    (hz : Units.map (integralAdeles R K).val.toRingHom a = z.val) :
+    (a : integralAdeles R K) - 1 ∈ completedIdeal K v.asIdeal ↔
+      v.integralUnitsReduction z = 1 := by
+  rw [← v.residue_integralProj_eq_zero_iff, map_sub, map_sub, map_one, map_one,
+    sub_eq_zero, v.residue_integralProj_units a z hz, Units.ext_iff, Units.val_one]
+
 end IsDedekindDomain.HeightOneSpectrum
 
 namespace IsDedekindDomain.FiniteAdeleRing
