@@ -798,19 +798,10 @@ theorem periodCharacter_seamedTorusClassHom [I.Boundaryless]
             (Path.Homotopic.Quotient.mk (hu.componentPath.trans hu'.componentPath.symm)))))) =
       cylinderFluxAction σ.val θ u' - cylinderFluxAction σ.val θ u := by
   have hθ₀ (x : M) (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) := (hθ x t ht).of_le zero_le_one
-  have hθt (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : IsSmoothForm I 0 (θ t) :=
-    (isSmoothForm_def _ _).mpr fun x ↦ (hθ₀ x t ht).comp x (contMDiffAt_const.prodMk contMDiffAt_id)
+  have hθ₀' (x : M) (t : ℝ) (ht : t ∈ uIcc (0 : ℝ) 1) :=
+    hθ₀ x t (by rwa [uIcc_of_le zero_le_one] at ht)
   have hu₁ : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u := hu.contMDiff.of_le (by simp)
   have hu'₁ : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u' := hu'.contMDiff.of_le (by simp)
-  -- The flux term of a `C¹` map is integrable in the time.
-  have hint {v : ℝ × ℝ → M} (hv : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 v) :
-      IntervalIntegrable (fun t ↦ pathIntegral (θ t) (fun s ↦ v (s, t)) 0 1)
-        MeasureTheory.volume 0 1 := by
-    refine ContinuousOn.intervalIntegrable ?_
-    rw [uIcc_of_le zero_le_one]
-    exact continuousOn_pathIntegral_family (γ := fun t s ↦ v (s, t)) hθ₀
-      (contMDiff_prod_modelWithCornersSelf_iff.2
-        (hv.comp (contDiff_snd.prodMk contDiff_fst).contMDiff)) 0 1
   rw [seamedTorusClassHom_eq_torusClassHom_glueLoop,
     SmoothMappingTorus.periodCharacter_parametricIntegral_torusClassHom hσ hσc
       (contMDiff_glueTorus hu hu')
@@ -822,8 +813,10 @@ theorem periodCharacter_seamedTorusClassHom [I.Boundaryless]
   rw [intervalIntegral.integral_congr (g := fun t ↦ pathIntegral (θ t) (fun s ↦ u' (s, t)) 0 1 -
       pathIntegral (θ t) (fun s ↦ u (s, t)) 0 1) fun t ht ↦ by
         rw [uIcc_of_le zero_le_one] at ht
-        exact pathIntegral_glueTorus hu hu' (hθt t ht) t,
-    intervalIntegral.integral_sub (hint hu'₁) (hint hu₁), cylinderFluxAction_def,
+        exact pathIntegral_glueTorus hu hu' (isSmoothForm_of_contMDiffAt_family fun x ↦
+          hθ₀ x t ht) t,
+    intervalIntegral.integral_sub (intervalIntegrable_pathIntegral_family hθ₀' hu'₁ 0 1)
+      (intervalIntegrable_pathIntegral_family hθ₀' hu₁ 0 1), cylinderFluxAction_def,
     cylinderFluxAction_def]
   ring
 
