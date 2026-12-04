@@ -87,7 +87,18 @@ negative weight vanish; for positive weights, the piece of weight zero consists 
 So the weighted grading of `MvPolynomial σ R` is concentrated in nonnegative weights, with
 degree-zero part `R`.
 
+Renaming variables preserves weighted homogeneity when it preserves the variable weights;
+an index equivalence also reflects it for the pulled-back weights. For nonzero natural weights
+with a finite degree sublevel, the piece of that degree is a finitely generated module.
+
 ## Main results
+
+* `MvPolynomial.IsWeightedHomogeneous.rename`: weight-preserving renaming preserves weighted
+  homogeneity.
+* `MvPolynomial.isWeightedHomogeneous_rename_equiv_iff`: renaming by an equivalence transports
+  weighted homogeneity using the pulled-back weights.
+* `MvPolynomial.weightedHomogeneousSubmodule_fg_of_finite_le`: nonzero natural weights with a
+  finite sublevel have finitely generated weighted pieces.
 
 * `MvPolynomial.IsWeightedHomogeneous.eval₂_mem`, `MvPolynomial.IsWeightedHomogeneous.aeval_mem`:
   evaluation at elements of graded pieces of the weights of the variables preserves weighted

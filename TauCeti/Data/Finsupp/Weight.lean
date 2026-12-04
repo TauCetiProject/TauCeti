@@ -15,6 +15,7 @@ public import Mathlib.SetTheory.Cardinal.Finite
 public import Mathlib.Data.Finsupp.Lex
 public import Mathlib.Algebra.Order.Ring.Int
 public import TauCeti.Data.Finsupp.Order
+public import TauCeti.Data.Finsupp.MapDomain
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Finsupp.Fin
 import Mathlib.Algebra.Module.BigOperators
@@ -44,7 +45,15 @@ All the blocks of the second factor of `ι × κ` are read off at once from the 
 More generally, for a block map `b : σ → τ`, the indicator weight of the fibre over `h` is the value
 at `h` of the pushforward `Finsupp.mapDomain b`.
 
+Reindexing by an index equivalence identifies the weight fibres for the pulled-back weights.
+For nonzero natural weights, a finite degree sublevel gives a finite weight fibre, even when
+the full variable type is infinite.
+
 ## Main results
+
+* `Equiv.finsuppWeightEquiv`: reindexing is a bijection between the corresponding weight fibres.
+* `Finsupp.finite_of_nat_weight_eq_of_finite_le`: nonzero natural weights with a finite sublevel
+  have finite fibres of the given weight.
 
 * `Finsupp.weight_toFinsupp`: multiset multiplicities recover the sum of entry weights.
 * `Finsupp.prod_pow_eq_pow_degree`: `∏ a ^ tᵢ = a ^ degree t`.
@@ -113,21 +122,6 @@ at `h` of the pushforward `Finsupp.mapDomain b`.
 
 public section
 
-namespace Finsupp
-
-section ReindexWeight
-
-variable {σ τ A M : Type*} [Semiring A] [AddCommMonoid M] [Module A M]
-
-/-- Reindexing an exponent function pulls its weights back along the index equivalence. -/
-theorem weight_equivMapDomain (d : σ →₀ A) (e : σ ≃ τ) (w : τ → M) :
-    weight w (equivMapDomain e d) = weight (w ∘ e) d := by
-  simp only [weight_apply, sum_equivMapDomain, Function.comp_apply]
-
-end ReindexWeight
-
-end Finsupp
-
 namespace Equiv
 
 section FinsuppWeight
@@ -138,7 +132,8 @@ variable {σ τ A M : Type*} [Semiring A] [AddCommMonoid M] [Module A M]
 def finsuppWeightEquiv (e : σ ≃ τ) (w : τ → M) (j : M) :
     {d : σ →₀ A // Finsupp.weight (w ∘ e) d = j} ≃ {d : τ →₀ A // Finsupp.weight w d = j} :=
   Equiv.subtypeEquiv (Finsupp.equivCongrLeft e) fun d ↦ by
-    simp only [Finsupp.equivCongrLeft_apply, Finsupp.weight_equivMapDomain]
+    simp only [Finsupp.equivCongrLeft_apply, Finsupp.equivMapDomain_eq_mapDomain,
+      Finsupp.weight_mapDomain]
 
 /-- The underlying exponent function is reindexed by the canonical Finsupp map. -/
 @[simp] theorem finsuppWeightEquiv_apply (e : σ ≃ τ) (w : τ → M) (j : M)
