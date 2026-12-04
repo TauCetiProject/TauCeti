@@ -40,11 +40,6 @@ and the equation of `v` with `u` gives
 which Hölder's inequality bounds by `‖f‖_q ‖u‖_p + ‖G‖_q ‖∇u‖_p`. Poincaré's inequality in
 `W^{1,p}_0(Ω)`, which contains `H¹₀(Ω)` since `p ≤ 2` and `Ω` has finite measure, and the
 hypothesis bound both by `‖g‖_p`.
-
-The file also records that with no drift the energy form of the transposed field is the energy
-form of `a` with its arguments exchanged, `aᵀ(u, v) = a(v, u)`
-(`TauCeti.PDE.energyFormH1_zero_drift_transpose_apply`), so that the weak form of the adjoint
-problem `-∂ⱼ(aⁱʲ ∂ᵢz) = g` reads `a(v, z) = ∫_Ω g v`.
 -/
 
 public section
@@ -60,18 +55,6 @@ namespace PDE
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {mu : Measure (EuclideanSpace ℝ ι)}
   [mu.IsAddHaarMeasure]
-
-omit [DecidableEq ι] in
-/-- **The energy form of the transposed field.** With no drift, the energy form of the transposed
-principal coefficient `aᵀ` is the energy form of `a` with its arguments exchanged:
-`aᵀ(u, v) = a(v, u)` on `H¹(Ω)`, for any mass coefficient `c`. So `z` solves the adjoint
-problem `-∂ⱼ(aⁱʲ ∂ᵢz) + c z = g` weakly exactly when `a(v, z) = ∫_Ω g v` for every test
-function `v`. -/
-theorem energyFormH1_zero_drift_transpose_apply {Omega : Opens (EuclideanSpace ℝ ι)}
-    (a : EuclideanSpace ℝ ι → Matrix ι ι ℝ) (c : EuclideanSpace ℝ ι → ℝ)
-    (u v : W1p mu Omega 2) :
-    energyFormH1 (fun x => (a x)ᵀ) 0 c u v = energyFormH1 a 0 c v u := by
-  simp only [energyFormH1_def, Pi.zero_apply, energyIntegrand_zero_drift_transpose_apply]
 
 /-- **Regularity by duality.** Let `Ω ⊆ ℝⁿ` be open of finite measure, let `p ≤ 2` and `q` be
 conjugate exponents, and let `a` be measurable and uniformly elliptic on `Ω`. Suppose that the

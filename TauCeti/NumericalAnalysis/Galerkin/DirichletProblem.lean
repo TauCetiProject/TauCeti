@@ -9,7 +9,6 @@ public import TauCeti.Analysis.PDE.DirichletProblem
 public import TauCeti.Analysis.Sobolev.Wkp.Seminorm
 import Mathlib.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.Analysis.Normed.Operator.Coercive
-import TauCeti.Analysis.PDE.DirichletProblem.Duality
 
 /-!
 # Galerkin approximation of the Dirichlet problem
