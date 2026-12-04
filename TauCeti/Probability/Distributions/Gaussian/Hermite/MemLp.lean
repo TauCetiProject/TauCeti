@@ -40,7 +40,7 @@ variable {𝕜 : Type*} [RCLike 𝕜]
 
 /-- **Variance-general `L²` membership.** The normalized probabilists' Hermite polynomial
 `Hₙ / √(n!)`, cast into `𝕜`, is square-integrable against every centred real Gaussian
-`gaussianReal 0 v`.  Immediate from `memLp_two_eval_gaussianReal` (Hermite is a polynomial) and the
+`gaussianReal 0 v`.  Immediate from `memLp_eval_gaussianReal` (Hermite is a polynomial) and the
 scalar cast `MemLp.ofReal`. -/
 theorem memLp_hermite_gaussianReal (n : ℕ) (v : ℝ≥0) :
     MemLp (fun x => (algebraMap ℝ 𝕜) (aeval x (hermite n) / Real.sqrt (n.factorial))) 2
@@ -51,6 +51,7 @@ theorem memLp_hermite_gaussianReal (n : ℕ) (v : ℝ≥0) :
     rw [div_eq_mul_inv, eval_hermiteℝ]
   simp only [key]
   simpa only [← RCLike.algebraMap_eq_ofReal] using
-    ((memLp_two_eval_gaussianReal 0 v _).mul_const _).ofReal (K := 𝕜)
+    ((memLp_eval_gaussianReal 0 v _ ENNReal.ofNat_ne_top (p := 2)).mul_const _).ofReal
+      (K := 𝕜)
 
 end TauCeti
