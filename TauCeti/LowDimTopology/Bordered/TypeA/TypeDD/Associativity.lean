@@ -261,7 +261,9 @@ theorem rTensor_typeABoxAct_lTensor_apply (hM : ∃ K, ∀ k, K ≤ k → Mm.act
         (((P.typeABoxModule Mm hM).lTensor hE).act n c ξ) y) := by
   -- The row vector on the left is `lTensorRow ιE ξ`, additive in `ξ`, so it suffices to treat
   -- pure tensors `e₀ ⊗ ψ`.
-  change (P.rTensor ιE hE hι hιι hsum).typeABoxAct (Mm.lTensor hE) n c (lTensorRow ιE ξ) (y, u) = _
+  rw [show (fun p : Y × U => (LinearMap.mulRight R (ιE p.2)).rTensor M
+      (TensorProduct.piRight R R E (fun _ : Y => M) ξ p.1)) = lTensorRow ιE ξ from
+    funext fun p => (lTensorRow_apply ξ p).symm]
   induction ξ using TensorProduct.inductionOn with
   | add ξ ξ' hξ hξ' => simp only [map_add, Pi.add_apply, hξ, hξ']
   | tmul e₀ ψ =>
