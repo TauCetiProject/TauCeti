@@ -152,21 +152,15 @@ theorem smoothedTheta_add_self (c : ℕ) {τ : ℂ} (hτ : 0 < τ.im) (z : ℂ) 
   have he : cexp (2 * π * I * (z + τ)) = q * w := by rw [mul_add, Complex.exp_add, mul_comm]
   rw [he, mul_pow q w c, qTheta_mul_left hq hq₀ hw₀,
     qTheta_pow_mul_left hq hq₀ (pow_ne_zero c hw₀) c]
-  set γ := qTheta q w
   set γc := qTheta q (w ^ c)
+  rcases eq_or_ne γc 0 with h | h
+  · simp [h]
+  -- The signs cancel because `c² + c` is even.
   have hpar : (-1 : ℂ) ^ (c ^ 2 + c) = 1 :=
     Even.neg_one_pow (by rw [show c ^ 2 + c = c * (c + 1) by ring]; exact Nat.even_mul_succ_self c)
-  have hs : (-w⁻¹) ^ (c ^ 2) = ((-(w ^ c)) ^ c)⁻¹ := by
-    refine eq_inv_of_mul_eq_one_left ?_
-    rw [neg_pow, neg_pow (w ^ c), ← pow_mul, ← sq, mul_mul_mul_comm, ← pow_add, hpar, one_mul,
-      ← mul_pow, inv_mul_cancel₀ hw₀, one_pow]
-  have hX : (-(w ^ c)) ^ c ≠ 0 := pow_ne_zero _ (neg_ne_zero.mpr (pow_ne_zero _ hw₀))
-  have hden : (-(q * w)) ^ c.choose 2 * (((-(w ^ c)) ^ c * q ^ c.choose 2)⁻¹ * γc) =
-      ((-(w ^ c)) ^ c)⁻¹ * ((-w) ^ c.choose 2 * γc) := by
-    rw [mul_inv, show (-(q * w)) ^ c.choose 2 * (((-(w ^ c)) ^ c)⁻¹ * (q ^ c.choose 2)⁻¹ * γc) =
-      q ^ c.choose 2 * (q ^ c.choose 2)⁻¹ * (((-(w ^ c)) ^ c)⁻¹ * ((-w) ^ c.choose 2 * γc)) by ring,
-      mul_inv_cancel₀ (pow_ne_zero _ hq₀), one_mul]
-  rw [mul_pow (-w⁻¹), hs, hden, mul_left_comm, mul_div_mul_left _ _ (inv_ne_zero hX)]
+  simp only [mul_pow, neg_pow w⁻¹, neg_pow (q * w), neg_pow (w ^ c), neg_pow w, inv_pow]
+  field_simp
+  linear_combination (qTheta q w ^ (c ^ 2) * w ^ (c ^ 2)) * hpar
 
 /-- The smoothed theta function is invariant under the lattice `ℤ τ + ℤ`, for `τ` in the upper
 half-plane. -/
@@ -208,8 +202,8 @@ theorem prod_smoothedTheta_add_div (c : ℕ) {τ : ℂ} (hτ : 0 < τ.im) {A : �
     ring
   have hneg : ∏ j ∈ Finset.range A, -(ζ ^ j * w) = -w ^ A := by
     rw [Finset.prod_neg, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_range,
-      hζ.prod_range_pow_eq_neg_one_pow hA, ← mul_assoc, ← pow_add, Odd.neg_one_pow ⟨A, by ring⟩,
-      neg_one_mul]
+      hζ.prod_range_pow_eq_neg_one_pow hA]
+    linear_combination (-w ^ A) * (Even.neg_one_pow ⟨A, rfl⟩ : (-1 : ℂ) ^ (A + A) = 1)
   simp_rw [hw, hwc]
   rw [Finset.prod_div_distrib, Finset.prod_mul_distrib, Finset.prod_mul_distrib, Finset.prod_pow,
     Finset.prod_pow, prod_qTheta_pow_mul hq hζ hA,
@@ -249,10 +243,13 @@ theorem smoothedTheta_ne_zero (c : ℕ) {τ : ℂ} (hτ : 0 < τ.im) {z : ℂ}
 /-- For `c = 1` the smoothed theta function is the constant `1` off the lattice `ℤ τ + ℤ`. -/
 theorem smoothedTheta_one {τ : ℂ} (hτ : 0 < τ.im) {z : ℂ} (hz : ∀ m n : ℤ, z ≠ m * τ + n) :
     smoothedTheta 1 τ z = 1 := by
+  set θ := qTheta (cexp (2 * π * I * τ)) (cexp (2 * π * I * z))
+  -- For `c = 1` the factor `q^{(c² - 1)/12}` and the power of `-t` are `1`, so `1-θ = θ / θ`.
+  have hθ : smoothedTheta 1 τ z = θ / θ := by
+    simp [smoothedTheta_def, θ]
   have h := smoothedTheta_ne_zero 1 hτ (z := z) (by simpa using hz)
-  rw [smoothedTheta_def] at h ⊢
-  norm_num at h ⊢
-  exact h
+  rw [hθ] at h ⊢
+  exact div_self (div_ne_zero_iff.mp h).2
 
 /-- **The order at `i∞` of a smoothed Siegel unit.** For `0 ≤ r₁ < 1` and `c r ∉ ℤ²`, the
 logarithmic `q`-order of `c-g_r(τ) = c-θ(τ, r₁ τ + r₂)` is the smoothed Bernoulli exponent
