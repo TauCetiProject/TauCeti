@@ -124,9 +124,7 @@ theorem trace_iteratedSubdivisionHomotopyEquiv_hom_comp_eq_zero {k : Type v} [Co
   have : Fintype (RealizationCell K n) := Fintype.ofFinite _
   rw [LinearMap.trace_eq_matrix_trace k Finsupp.basisSingleOne, Matrix.trace]
   refine Finset.sum_eq_zero fun c _ ↦ ?_
-  rw [Matrix.diag_apply, LinearMap.toMatrix_apply, Finsupp.coe_basisSingleOne,
-    Finsupp.basisSingleOne_repr, LinearEquiv.refl_apply, LinearMap.comp_apply]
-  exact map_iteratedSubdivision_single_apply_self_eq_zero hφ ha c
+  simpa [LinearMap.toMatrix_apply] using map_iteratedSubdivision_single_apply_self_eq_zero hφ ha c
 
 end PreAbstractSimplicialComplex.SimplicialMap.IsSimplicialApproximation
 
@@ -165,12 +163,6 @@ theorem exists_isFixedPt_of_lefschetzNumber_ne_zero (e : Realization K ≃ₜ X)
   obtain ⟨m, hm⟩ := (eventually_forall_exists_image_openStarRealization_subset_orderedIterated K
     (Set.finite_coe_iff.mp ‹_›) (fun p ↦ (hUo p).preimage e.continuous)
     (Set.eq_univ_of_forall fun q ↦ Set.mem_iUnion.2 ⟨e q, hpU (e q)⟩)).exists
-  have : Finite α :=
-    Finite.of_injective (fun v : α ↦ (⟨{v}, K.singleton_mem v⟩ : TauCeti.SetLike.Face K))
-      fun v w h ↦ Finset.singleton_injective (congrArg Subtype.val h)
-  have := finite_orderedIteratedBarycentricSubdivision_fst K m
-  have : Finite (TauCeti.SetLike.Face (K.orderedIteratedBarycentricSubdivision m).2) :=
-    Subtype.finite
   -- Conjugated to `|sd^m K|`, the map `φ` moves every point off the open stars of its support.
   set e' := (K.orderedIteratedBarycentricSubdivisionRealizationHomeomorph m).trans e
   refine hφ ?_

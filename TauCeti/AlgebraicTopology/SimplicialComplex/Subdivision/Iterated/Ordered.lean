@@ -335,14 +335,18 @@ theorem eventually_forall_exists_image_openStarRealization_subset_orderedIterate
   exact Finset.mem_image_of_mem _ ((mem_openStarRealization_iff_mem_support _).1 hx)
 
 /-- The ordered iterated subdivisions of a complex with finitely many vertices have finitely many
-vertices. -/
-theorem finite_orderedIteratedBarycentricSubdivision_fst [Finite α] (r : ℕ) :
-    Finite (K.orderedIteratedBarycentricSubdivision r).1 := by
-  induction r with
-  | zero => exact ‹Finite α›
-  | succ r ih =>
-    have := Fintype.ofFinite (K.orderedIteratedBarycentricSubdivision r).1
-    exact Subtype.finite
+vertices: the relabelling embeds them into the unordered ones. -/
+instance finite_orderedIteratedBarycentricSubdivision_fst [Finite α] (r : ℕ) :
+    Finite (K.orderedIteratedBarycentricSubdivision r).1 :=
+  Finite.of_injective _ (orderedIteratedBarycentricSubdivisionRelabel_injective K r)
+
+/-- The ordered iterated subdivisions of a complex with finitely many faces have finitely many
+faces. -/
+instance finite_face_orderedIteratedBarycentricSubdivision [Finite (TauCeti.SetLike.Face K)]
+    (r : ℕ) : Finite (TauCeti.SetLike.Face (K.orderedIteratedBarycentricSubdivision r).2) := by
+  have := K.finite_of_finite_face
+  have := Fintype.ofFinite (K.orderedIteratedBarycentricSubdivision r).1
+  exact Subtype.finite
 
 end AbstractSimplicialComplex
 
@@ -458,6 +462,7 @@ theorem iteratedSubdivision_zero (n : ℕ) : iteratedSubdivision K R 0 n = Linea
   (rfl)
 
 /-- `Sd^(r + 1)` is `Sd^r` followed by the subdivision operator of `sd^r K`. -/
+@[simp]
 theorem iteratedSubdivision_succ (r n : ℕ) :
     iteratedSubdivision K R (r + 1) n =
       subdivision R (subdivisionBarycenter (K.orderedIteratedBarycentricSubdivision r).2) n ∘ₗ

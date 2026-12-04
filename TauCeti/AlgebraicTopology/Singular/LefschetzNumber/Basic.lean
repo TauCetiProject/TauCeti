@@ -150,16 +150,12 @@ theorem lefschetzNumber_homeomorph_symm_comp_comp (e : Y ≃ₜ X) (f : C(X, X))
       f.lefschetzNumber k := by
   simp_rw [lefschetzNumber_def, singularHomologyMap_comp']
   refine finsum_congr fun n ↦ ?_
-  have hinv {A B : Type u} [TopologicalSpace A] [TopologicalSpace B] (e : A ≃ₜ B) :
-      singularHomologyMap k n e.symm.toContinuousMap ∘ₗ
-      singularHomologyMap k n e.toContinuousMap = LinearMap.id := by
-    rw [← singularHomologyMap_comp', ← singularHomologyMap_id']
-    congr 1
-    ext x
-    simp
   congr 1
   exact LinearMap.trace_conj' (singularHomologyMap k n f)
-    (LinearEquiv.ofLinearMap _ _ (hinv e) (hinv e.symm))
+    (LinearEquiv.ofLinearMap (singularHomologyMap k n e.symm.toContinuousMap)
+      (singularHomologyMap k n e.toContinuousMap)
+      (LinearMap.ext e.singularHomologyMap_symm_apply_apply)
+      (LinearMap.ext e.singularHomologyMap_apply_symm_apply))
 
 /-- The Lefschetz number of the identity map of a space of finite CW type is its Euler
 characteristic. -/
