@@ -22,7 +22,7 @@ public section
 
 noncomputable section
 
-namespace TauCeti
+namespace TauCeti.SierpinskiGasket
 
 /-- The Euclidean plane used for the Sierpiński gasket. -/
 abbrev Plane := EuclideanSpace ℝ (Fin 2)
@@ -93,4 +93,4 @@ theorem isFixedPt_cellMap (i : Fin 3) : Function.IsFixedPt (cellMap i) (corner i
 theorem cellMap_corner_comm (i j : Fin 3) : cellMap i (corner j) = cellMap j (corner i) := by
   simpa only [cellMap_apply] using midpoint_comm (R := ℝ) (corner i) (corner j)
 
-end TauCeti
+end TauCeti.SierpinskiGasket
