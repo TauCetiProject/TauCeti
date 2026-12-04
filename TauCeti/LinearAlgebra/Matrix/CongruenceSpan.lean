@@ -117,15 +117,11 @@ theorem sq_nsmul_mem_span_natCongruentSet {S R B : Type*} [CommRing S] [Semiring
   have hVVinv : f V.val * f V⁻¹.val = 1 := by rw [← f.map_mul, Units.mul_inv, f.map_one]
   have hM : (V.val.map ev).map q * g M = (c : Matrix d d (B ⧸ I)) := by
     rw [hfV, hgM, mul_smul_comm, hVVinv, nsmul_one]
+  have hVinvV : f V⁻¹.val * f V.val = 1 := by rw [← f.map_mul, Units.inv_mul, f.map_one]
+  have hgMM' : g (c ^ 2 • (1 : Matrix d d S) - M * M') = 0 := by
+    rw [map_sub, map_nsmul, map_one, map_mul, hgM, hgM', smul_mul_smul_comm, hVinvV, ← sq, sub_self]
   have hMM' : (V.val.map ev).map q * g (c ^ 2 • (1 : Matrix d d S) - M * M') = (0 : ℕ) := by
-    calc
-      (V.val.map ev).map q * g (c ^ 2 • (1 : Matrix d d S) - M * M')
-        = c ^ 2 • f V.val - ((V.val.map ev).map q * g M) * g M' := by
-          rw [map_sub, map_nsmul, map_one, map_mul, mul_sub, mul_smul_comm, mul_one, hfV,
-            ← mul_assoc]
-      _ = c ^ 2 • f V.val - (c : Matrix d d (B ⧸ I)) * (c • f V.val) := by
-          rw [hM, hgM']
-      _ = (0 : ℕ) := by simp [sq, mul_assoc]
+    rw [hgMM', mul_zero, Nat.cast_zero]
   have hsplit : c ^ 2 • x = (c ^ 2 • (1 : Matrix d d S) - M * M') *ᵥ x + M *ᵥ (M' *ᵥ x) := by
     rw [sub_mulVec, smul_mulVec, one_mulVec, mulVec_mulVec, sub_add_cancel]
   rw [hsplit]
