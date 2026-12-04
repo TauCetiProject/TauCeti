@@ -84,4 +84,22 @@ theorem leftQuadraticDualOpEquiv_base (s : S) :
   rw [leftQuadraticDualOpEquiv, AlgEquiv.trans_apply, oppositeEquiv_symm_op_base,
     congrGenerators_base]
 
+/-- The inverse sends a right-dual generator to the opposed generator of the corresponding left
+form. -/
+@[simp]
+theorem leftQuadraticDualOpEquiv_symm_ι (φ : BimoduleRightDual Sᵐᵒᵖ (O V)) :
+    (leftQuadraticDualOpEquiv R).symm (ι (orthogonal (oppositeRelations R)) φ) =
+      op (ι (leftDualRelations R) ((OppositeBimodule.of k S L).symm
+        ((leftDualEquiv k S V).symm φ))) := by
+  rw [AlgEquiv.symm_apply_eq, leftQuadraticDualOpEquiv_ι, LinearEquiv.apply_symm_apply,
+    LinearEquiv.apply_symm_apply]
+
+/-- The inverse sends an opposite base element to the opposed image of its original base
+element. -/
+@[simp]
+theorem leftQuadraticDualOpEquiv_symm_base (s : Sᵐᵒᵖ) :
+    (leftQuadraticDualOpEquiv R).symm (base (orthogonal (oppositeRelations R)) s) =
+      op (base (leftDualRelations R) s.unop) := by
+  rw [AlgEquiv.symm_apply_eq, leftQuadraticDualOpEquiv_base, op_unop]
+
 end TauCeti.RelativeQuadraticAlgebra
