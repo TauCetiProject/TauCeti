@@ -71,6 +71,12 @@ theorem diracScatteringRho_def (q : ℝ → ℂ) (t : ℝ) (z : ℂ) :
     diracScatteringRho q t z = diracScatteringB q t z / diracScatteringA q t z :=
   (rfl)
 
+/-- For `t ≥ 0` and `Im z ≥ 0`, `ρ(t, z) a(t, z) = b(t, z)`. -/
+theorem diracScatteringRho_mul_diracScatteringA {q : ℝ → ℂ} {t : ℝ} {z : ℂ}
+    (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) (hz : 0 ≤ z.im) :
+    diracScatteringRho q t z * diracScatteringA q t z = diracScatteringB q t z := by
+  rw [diracScatteringRho_def, div_mul_cancel₀ _ (diracScatteringA_ne_zero_of_im_nonneg hq ht hz)]
+
 /-- The initial Riccati variable vanishes. -/
 @[simp] theorem diracScatteringRiccati_zero (q : ℝ → ℂ) (z : ℂ) :
     diracScatteringRiccati q 0 z = 0 := by simp [diracScatteringRiccati_def]
