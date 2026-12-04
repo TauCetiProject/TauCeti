@@ -191,13 +191,8 @@ theorem SolenoidalW1p.dense_setOf_exists_mem_solenoidalSubmodule (hp1 : 1 < p) (
     hp (mem_solenoidalLp_iff.1 (toLpL E p μ v).property) (Lp.memLp _) (Lp.memLp _)
     (ENNReal.ofReal_pos.2 (half_pos hε)).ne'
   -- The test field `φ` is itself an element `w` of `W^{1,p}_σ(E)`.
-  have hD : HasWeakFDerivOn μ ⊤ (TestFunction.ambientToLp ℝ p μ φ)
-      (TestFunction.ambientToLp ℝ p μ (TestFunction.fderivCLM ℝ ⊤ ⊤ φ)) :=
-    ((φ.contDiff.of_le (by simp)).contDiffOn.hasWeakFDerivOn_fderiv).congr_ae
-      (ae_restrict_of_ae (TestFunction.coeFn_ambientToLp φ).symm) |>.congr_ae_deriv
-      (ae_restrict_of_ae (TestFunction.coeFn_ambientToLp_fderivCLM (k := ⊤) le_top φ).symm)
-  obtain ⟨w, hw, hw'⟩ := exists_toLpL_eq_and_weakFDerivL_eq
-    (ambientToLp_mem_solenoidalLp_iff.2 hφ) hD
+  obtain ⟨w, hw, hw'⟩ := exists_toLpL_eq_and_weakFDerivL_eq (ambientToLp_mem_solenoidalLp_iff.2 hφ)
+    (TestFunction.hasWeakFDerivOn_ambientToLp (p := p) (ν := μ) (k := ⊤) le_top φ)
   refine ⟨w, ?_, φ, hφ, hw, hw'⟩
   -- The squared norm of `w - v` is the sum of two squares, each at most `(ε / 2)²`.
   have e₁ : ‖toLpL E p μ (w - v)‖ ≤ ε / 2 := by
