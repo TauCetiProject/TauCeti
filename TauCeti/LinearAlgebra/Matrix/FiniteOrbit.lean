@@ -29,9 +29,10 @@ When `det A ≠ 0`, the map `n ↦ A *ᵥ n` is injective, so a nonzero vector h
 it exactly when it is periodic. Hence some nonzero vector over `R` has a finite orbit under `A`
 iff some eigenvalue of `A` in `K` is a root of unity
 (`Matrix.exists_ne_zero_finite_orbit_mulVec_iff`). By `spectrum_transpose` the same holds for
-`Aᵀ`. For an integer matrix `A` this translates the Fourier criterion for ergodicity of the toral
-endomorphism of `A` (every nonzero frequency has an infinite orbit under `Aᵀ`) into the criterion
-that this endomorphism is ergodic iff no complex eigenvalue of `A` is a root of unity.
+`Aᵀ`. For an integer matrix `A` with `det A ≠ 0` this translates the Fourier criterion for
+ergodicity of the toral endomorphism of `A` (every nonzero frequency has an infinite orbit under
+`Aᵀ`) into the criterion that this endomorphism is ergodic iff no complex eigenvalue of `A` is a
+root of unity.
 
 ## Main results
 
