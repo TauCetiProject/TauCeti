@@ -161,18 +161,15 @@ theorem exists_leftInverse_pi_baseChange_iff_injective {κ : Type*} [Finite κ]
     (∃ Ψ : ((i : κ) → A ⊗[R] N i) →ₗ[A] A ⊗[R] M,
         Function.LeftInverse Ψ (LinearMap.pi fun i ↦ (f i).baseChange A)) ↔
       Function.Injective (LinearMap.pi fun i ↦ (f i).baseChange A) := by
-  classical
-  have := Fintype.ofFinite κ
-  have hcomp : (TensorProduct.piRight R A A N :
-      A ⊗[R] ((i : κ) → N i) → ((i : κ) → A ⊗[R] N i)) ∘
-      ((LinearMap.pi f).baseChange A) = (LinearMap.pi fun i ↦ (f i).baseChange A) := by
-    funext x i
-    simpa only [Function.comp_apply, TensorProduct.piRight_apply,
-      LinearMap.baseChange_eq_lTensor, LinearMap.pi_apply] using
-      congrFun (TensorProduct.piRightHom_lTensor_pi (N := A) A f x) i
+  refine ⟨fun ⟨_, hΨ⟩ ↦ hΨ.injective, fun hf ↦ ?_⟩
   rw [exists_leftInverse_pi_baseChange_iff_baseChange_pi,
-    exists_leftInverse_baseChange_iff_injective K, ← hcomp]
-  exact ((TensorProduct.piRight R A A N).injective.of_comp_iff _).symm
+    exists_leftInverse_baseChange_iff_injective K]
+  intro x y hxy
+  apply hf
+  have hpi := congrArg (TensorProduct.piRightHom R A A N) hxy
+  funext i
+  simpa only [LinearMap.pi_apply, LinearMap.baseChange_eq_lTensor,
+    TensorProduct.piRightHom_lTensor_pi] using congrFun hpi i
 
 /-- Flat base change of an injective `R`-linear map admits an `A`-linear left inverse when `A`
 carries a compatible `K`-module structure over a division ring `K`. -/
