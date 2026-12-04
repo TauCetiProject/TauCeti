@@ -114,14 +114,14 @@ end TauCeti
 
 namespace RingHom
 
-/-- Each component of a flat map into a product is flat: the factor is a retract of the product.
-No finiteness of `ι` is needed. -/
+/-- Each component of a flat map into a product is flat. No finiteness of `ι` is needed. -/
 theorem Flat.of_pi {ι : Type*} {A : Type*} {B : ι → Type*} [CommRing A] [∀ i, CommRing (B i)]
     {f : ∀ i, A →+* B i} (h : (RingHom.pi f).Flat) (i : ι) : (f i).Flat := by
   classical
   let _ (i : ι) : Algebra A (B i) := (f i).toAlgebra
   have := (TauCeti.flat_pi_iff_module f).mp h
   rw [← RingHom.algebraMap_toAlgebra (f i), RingHom.flat_algebraMap_iff]
+  -- The factor `B i` is a retract of the product.
   refine .of_retract (LinearMap.single A B i) (LinearMap.proj i) ?_
   ext
   simp

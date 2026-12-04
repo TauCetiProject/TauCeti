@@ -224,11 +224,12 @@ theorem generate_singleton_op_mem_fpqcTopology {A B : CommAlgCat.{u} R} (φ : A 
     Sieve.generate (Presieve.singleton φ.op) ∈ fpqcTopology R (op A) :=
   Precoverage.generate_mem_toGrothendieck ((singleton_mem_fpqcPrecoverage_iff φ.op).mpr hφ)
 
-/-- **A single map that is an fpqc cover is surjective on prime spectra.** Every member of a finite
-family refining the cover factors through `φ`, and the family is jointly surjective. -/
+/-- **A single map that is an fpqc cover is surjective on prime spectra.** -/
 theorem comap_surjective_of_generate_singleton_mem_fpqcTopology {A B : CommAlgCat.{u} R}
     (φ : A ⟶ B) (hφ : Sieve.generate (Presieve.singleton φ.op) ∈ fpqcTopology R (op A)) :
     Function.Surjective (PrimeSpectrum.comap φ.hom.toRingHom) := by
+  -- Every member of a finite family refining the cover factors through `φ`, and the family is
+  -- jointly surjective on prime spectra.
   rw [← Presieve.ofArrows_pUnit.{0}] at hφ
   obtain ⟨n, C, f, hff, hS⟩ := mem_fpqcTopology_iff.mp hφ
   intro p
