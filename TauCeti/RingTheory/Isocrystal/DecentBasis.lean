@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Basis
 public import Mathlib.RingTheory.Valuation.Discrete.Basic
 public import TauCeti.Algebra.Group.Hom.TwistedNorm
+public import TauCeti.LinearAlgebra.Matrix.SemilinearMap
 public import TauCeti.RingTheory.Isocrystal.NewtonVector
 public import TauCeti.RingTheory.Isocrystal.StandardBlock
 import Mathlib.Data.List.Sort
@@ -17,7 +18,6 @@ import TauCeti.Algebra.Module.LinearMap.Iterate
 import TauCeti.Data.Matrix.Mul
 import TauCeti.Data.Rat.NumDenDvd
 import TauCeti.GroupTheory.GroupAction.Hom
-import TauCeti.RingTheory.WittVector.FractionRing
 
 /-!
 # Newton slopes of a decent basis
@@ -49,19 +49,19 @@ discrete valuation:
   valuations gives `r ∣ r λ m`.
 * `LinearMap.HasNewtonSlopes.den_dvd_card_filter`: the denominator of a rational `q` divides the
   multiplicity of `q` as a Newton slope.
-* `LinearMap.twistedNorm_toMatrix_eq_diagonal`: in a basis `e` on which `Φ ^ r` is diagonal,
-  the `r`-fold Frobenius norm of the matrix `e.toMatrix (Φ ∘ e)` of `Φ` is diagonal.
 * `LinearMap.HasNewtonSlopes.isNewtonVector`: a decreasing tuple of Newton slopes is a
   `TauCeti.IsNewtonVector`.
 * `LinearMap.HasNewtonSlopes.of_linearEquiv`: Newton slopes are invariant under isomorphisms of
   semilinear maps, such as `σ`-conjugation of the matrix of `Φ`.
 * `LinearMap.HasNewtonSlopes.comp_equiv`: Newton slopes can be reindexed, for instance sorted.
 
+The denominator bound works with the matrix `e.toMatrix (Φ ∘ e)` of `Φ`, whose `r`-fold Frobenius
+norm is diagonal in a decent basis (`LinearMap.twistedNorm_toMatrix_eq_diagonal`, in
+`TauCeti.LinearAlgebra.Matrix.SemilinearMap`).
+
 For instance the standard block `D(s, r)` has the constant Newton slopes `s / r`
-(`TauCeti.hasNewtonSlopes_standardBlockFrobenius`), and over the fraction field of the Witt
-vectors of a perfect field `k`, the rank-one isocrystal `WittVector.StandardOneDimIsocrystal p k m`
-has the single Newton slope `m` and no other
-(`WittVector.hasNewtonSlopes_standardOneDimIsocrystal_iff`).
+(`TauCeti.hasNewtonSlopes_standardBlockFrobenius`). The rank-one isocrystals over the fraction
+field of the Witt vectors are treated in `TauCeti.RingTheory.Isocrystal.DecentBasis.WittVector`.
 
 ## References
 
@@ -261,39 +261,6 @@ section Denominators
 
 variable {e : Basis ι L V} {r : ℕ} {a : ι → ℤ}
 
-/-- The coordinates of `Φ y` in the basis `e` are the matrix `e.toMatrix (Φ ∘ e)` of `Φ` applied
-to `σ` of the coordinates of `y`. -/
-theorem repr_apply_eq_sum_toMatrix (y : V) (j : ι) :
-    e.repr (Φ y) j = ∑ k, e.toMatrix (Φ ∘ e) j k * σ (e.repr y k) := by
-  conv_lhs => rw [← e.sum_repr y]
-  simp only [map_sum, map_smulₛₗ, Finsupp.finsetSum_apply, Finsupp.smul_apply, smul_eq_mul,
-    RingHom.id_apply, Basis.toMatrix_apply, Function.comp_apply, mul_comm]
-
-/-- The columns of the `n`-fold Frobenius norm `A σ(A) ⋯ σⁿ⁻¹(A)` of the matrix
-`A = e.toMatrix (Φ ∘ e)` of `Φ` are the coordinates of `Φ ^ n (e i)`. -/
-theorem repr_iterate_eq_twistedNorm [DecidableEq ι] (n : ℕ) (i j : ι) :
-    e.repr (Φ^[n] (e i)) j =
-      MonoidHom.twistedNorm (σ.mapMatrix : Matrix ι ι L →+* Matrix ι ι L).toMonoidHom n
-        (e.toMatrix (Φ ∘ e)) j i := by
-  induction n generalizing j with
-  | zero => simp [Finsupp.single_apply, Matrix.one_apply, eq_comm]
-  | succ n ih =>
-    rw [iterate_succ_apply', repr_apply_eq_sum_toMatrix, MonoidHom.twistedNorm_succ,
-      Matrix.mul_apply]
-    simp [ih]
-
-/-- If `Φ ^ r` is diagonal on the basis `e` with entries `d i`, then the `r`-fold Frobenius norm
-`A σ(A) ⋯ σʳ⁻¹(A)` of the matrix `A = e.toMatrix (Φ ∘ e)` of `Φ` is the diagonal matrix of the
-`d i`. -/
-theorem twistedNorm_toMatrix_eq_diagonal [DecidableEq ι] {d : ι → L}
-    (he : ∀ i, Φ^[r] (e i) = d i • e i) :
-    MonoidHom.twistedNorm (σ.mapMatrix : Matrix ι ι L →+* Matrix ι ι L).toMonoidHom r
-      (e.toMatrix (Φ ∘ e)) = Matrix.diagonal d := by
-  ext j i
-  rw [← repr_iterate_eq_twistedNorm, he, map_smul, Finsupp.smul_apply, e.repr_self,
-    Matrix.diagonal_apply, Finsupp.single_apply, smul_eq_mul]
-  split_ifs with h₁ h₂ h₂ <;> simp_all
-
 omit [Fintype ι] in
 /-- If `Φ ^ r` is diagonal on `e` with distinct entries for distinct exponents, the matrix of
 `Φ` has no entry linking basis vectors with different exponents. -/
@@ -434,35 +401,3 @@ theorem hasNewtonSlopes_standardBlockFrobenius {σ : L ≃+* L} {π : L} (hσπ 
   split_ifs <;> simp
 
 end TauCeti
-
-open scoped Isocrystal
-
-namespace WittVector
-
-variable (p : ℕ) [Fact p.Prime] (k : Type*) [Field k] [CharP k p] [PerfectRing k p]
-
-/-- Over the fraction field of the Witt vectors of a perfect field, the rank-one isocrystal
-`StandardOneDimIsocrystal p k m`, with Frobenius `p ^ m • φ`, has the single Newton slope `m`, and
-no other Newton slope. In particular `StandardOneDimIsocrystal p k m` does not have the slope
-`1 / 2`. -/
-theorem hasNewtonSlopes_standardOneDimIsocrystal_iff (m : ℤ) (s : ℚ) :
-    (Isocrystal.frobenius p k (V := StandardOneDimIsocrystal p k m)).toLinearMap.HasNewtonSlopes
-      (p : K(p, k)) (fun _ : Fin 1 => s) ↔ s = m := by
-  -- Transport the slope `m / 1` of the standard block `D(m, 1)`, which is identified with
-  -- `StandardOneDimIsocrystal p k m` by its only coordinate.
-  have hm : (Isocrystal.frobenius p k
-      (V := StandardOneDimIsocrystal p k m)).toLinearMap.HasNewtonSlopes (p : K(p, k))
-        (fun _ : Fin 1 => (m : ℚ)) := by
-    have h := TauCeti.hasNewtonSlopes_standardBlockFrobenius
-      (σ := FractionRing.frobenius p k) (map_natCast _ p) m 1
-    simp only [Nat.cast_one, div_one] at h
-    exact h.of_linearEquiv (LinearEquiv.funUnique (Fin 1) K(p, k) K(p, k))
-      fun x => TauCeti.standardBlockFrobenius_one_apply_zero_eq_frobenius p k m x
-  refine ⟨fun h => ?_, fun h => h ▸ hm⟩
-  have hπ := FractionRing.isUniformizer_natCast p k
-  have := h.card_filter_eq (FractionRing.valuation_frobenius p k) hπ.ne_zero hπ.val_lt_one.ne
-    (map_natCast _ p) hm s
-  by_contra hs
-  simp [Ne.symm hs] at this
-
-end WittVector
