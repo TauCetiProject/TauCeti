@@ -27,7 +27,7 @@ decomposition groups, and preserves the `q`-power Frobenius condition on residue
   `ValuationSubring.decompositionSubgroupComap_injective`): the induced injective homomorphism
   `(A.comap (c : L' →+* L)).decompositionSubgroup K' →* A.decompositionSubgroup K`.
 * `ValuationSubring.restrict_smul`, `ValuationSubring.residueField_mapEquiv_restrict_smul`:
-  equivariance of `c.restrict (A.comap (c : L' →+* L)) A (fun _ ↦ Iff.rfl)` and its residue-field
+  equivariance of the restricted ring isomorphism `A' ≃+* A` and its induced residue-field
   isomorphism.
 * `ValuationSubring.residue_smul_decompositionSubgroupComap_eq_pow_iff`: compatibility with the
   `q`-power Frobenius action on residue fields.
@@ -91,32 +91,24 @@ theorem decompositionSubgroupComap_injective :
   rw [← hφ g₁.val x, ← hφ g₂.val x]
   exact congrArg (fun τ : A.decompositionSubgroup K ↦ (τ : L ≃ₐ[K] L) (c x)) h
 
-/-- The restricted isomorphism `c.restrict (A.comap (c : L' →+* L)) A (fun _ ↦ Iff.rfl)`
-intertwines the decomposition-group actions. -/
+/-- The restricted isomorphism `A.comap (c : L' →+* L) ≃+* A` intertwines the
+decomposition-group actions. -/
 theorem restrict_smul (g : (A.comap (c : L' →+* L)).decompositionSubgroup K')
     (x : A.comap (c : L' →+* L)) :
-    c.restrict (A.comap (c : L' →+* L)) A (fun _ ↦ Iff.rfl) (g • x) =
+    c.restrict (A.comap (c : L' →+* L)) A (fun _ ↦ mem_comap) (g • x) =
       A.decompositionSubgroupComap c φ hφ g •
-        c.restrict (A.comap (c : L' →+* L)) A (fun _ ↦ Iff.rfl) x :=
+        c.restrict (A.comap (c : L' →+* L)) A (fun _ ↦ mem_comap) x :=
   Subtype.ext <| by
-    rw [coe_decompositionSubgroup_smul, coe_decompositionSubgroupComap]
-    calc
-      ((c.restrict (A.comap (c : L' →+* L)) A (fun _ ↦ Iff.rfl) (g • x) : A) : L) =
-          c ((g • x : A.comap (c : L' →+* L)) : L') :=
-        c.restrict_apply_coe _ _ _ (g • x)
-      _ = c (g.val x.val) := by rw [coe_decompositionSubgroup_smul]
-      _ = φ g.val (c x.val) := (hφ g.val x.val).symm
-      _ = φ g.val ((c.restrict (A.comap (c : L' →+* L)) A (fun _ ↦ Iff.rfl) x : A) : L) :=
-        congrArg (φ g.val) (c.restrict_apply_coe _ _ _ x).symm
+    simp only [coe_decompositionSubgroup_smul, coe_decompositionSubgroupComap,
+      c.restrict_apply_coe (A.comap (c : L' →+* L)) A (fun _ ↦ mem_comap), hφ]
 
-/-- The residue-field isomorphism induced by
-`c.restrict (A.comap (c : L' →+* L)) A (fun _ ↦ Iff.rfl)` intertwines the actions. -/
+/-- The induced residue-field isomorphism intertwines the decomposition-group actions. -/
 theorem residueField_mapEquiv_restrict_smul
     (g : (A.comap (c : L' →+* L)).decompositionSubgroup K')
     (r : ResidueField (A.comap (c : L' →+* L))) :
-    ResidueField.mapEquiv (c.restrict (A.comap (c : L' →+* L)) A (fun _ ↦ Iff.rfl)) (g • r) =
+    ResidueField.mapEquiv (c.restrict (A.comap (c : L' →+* L)) A (fun _ ↦ mem_comap)) (g • r) =
       A.decompositionSubgroupComap c φ hφ g •
-        ResidueField.mapEquiv (c.restrict (A.comap (c : L' →+* L)) A (fun _ ↦ Iff.rfl)) r := by
+        ResidueField.mapEquiv (c.restrict (A.comap (c : L' →+* L)) A (fun _ ↦ mem_comap)) r := by
   obtain ⟨x, rfl⟩ := residue_surjective r
   simp only [← ResidueField.residue_smul, ResidueField.mapEquiv_apply, ResidueField.map_residue,
     RingEquiv.coe_toRingHom, A.restrict_smul c φ hφ g x]
@@ -126,7 +118,7 @@ theorem residue_smul_decompositionSubgroupComap_eq_pow_iff
     (g : (A.comap (c : L' →+* L)).decompositionSubgroup K') (q : ℕ) :
     (∀ r : ResidueField A, A.decompositionSubgroupComap c φ hφ g • r = r ^ q) ↔
       ∀ r : ResidueField (A.comap (c : L' →+* L)), g • r = r ^ q := by
-  let e := ResidueField.mapEquiv (c.restrict (A.comap (c : L' →+* L)) A (fun _ ↦ Iff.rfl))
+  let e := ResidueField.mapEquiv (c.restrict (A.comap (c : L' →+* L)) A (fun _ ↦ mem_comap))
   rw [e.surjective.forall]
   refine forall_congr' fun r ↦ ?_
   rw [← A.residueField_mapEquiv_restrict_smul c φ hφ g r, ← map_pow]
