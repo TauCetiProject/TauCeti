@@ -277,7 +277,7 @@ theorem map_mem_adjoin_image {A : Type*} [Semiring A] [Algebra R A]
     (z : NilHeckeAlgebra R n) (f : NilHeckeAlgebra R n →ₐ[R] A) :
     f z ∈ Algebra.adjoin R (f '' (Set.range x ∪ Set.range d)) := by
   rw [_root_.Algebra.adjoin_image_eq_range _ adjoin_range_x_union_range_d]
-  exact ⟨z, rfl⟩
+  exact f.mem_range_self z
 
 section Small
 

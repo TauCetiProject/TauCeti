@@ -141,7 +141,8 @@ theorem blockMap_concat_tmul (a n m l : ℕ) (h : a + (n + m) ≤ l)
   congr 1
   · simpa only [AlgHom.comp_apply, Nat.add_zero] using
       AlgHom.congr_fun (blockMap_comp 0 a n (n + m) l (by omega) h) z
-  · exact AlgHom.congr_fun (blockMap_comp n a m (n + m) l (by omega) h) w
+  · simpa only [AlgHom.comp_apply] using
+      AlgHom.congr_fun (blockMap_comp n a m (n + m) l (by omega) h) w
 
 /-- Concatenating three elements is independent of the parenthesization. The zero-offset
 block map identifies the two equal total strand counts. -/
