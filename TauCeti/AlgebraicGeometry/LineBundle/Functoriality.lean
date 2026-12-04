@@ -693,6 +693,22 @@ lemma pullback_one (f : X ⟶ Y) : pullback f 1 = 1 := by
     (InvertibleSheaf.trivialObjIsoUnit Y) ≪≫
       Scheme.Modules.pullbackObjUnitIso f⟩
 
+/-- If a scheme morphism has image contained in a single point, it pulls every line-bundle
+class back to the identity. -/
+theorem pullback_eq_one_of_constant (f : X ⟶ Y)
+    (y : Y) (hf : ∀ x, f x = y) (a : LineBundleClass Y) : pullback f a = 1 := by
+  obtain ⟨L, rfl⟩ := mk_surjective a
+  obtain ⟨V, e, hy⟩ := Scheme.Modules.exists_mem_trivialization L.obj y
+  have hr : Set.range f ⊆ Set.range V.ι := by
+    rw [Scheme.Opens.range_ι]
+    rintro _ ⟨x, rfl⟩
+    exact hf x ▸ hy
+  have hV : pullback V.ι (mk L) = 1 := by
+    rw [pullback_mk, mk_eq_one_iff]
+    exact ⟨((Scheme.Modules.restrictFunctorIsoPullback _).app L.obj).symm ≪≫
+      (TauCeti.SheafOfModules.LocalTrivializations.unitIsoRestrict e).symm⟩
+  rw [← IsOpenImmersion.lift_fac V.ι f hr, ← pullback_comp, hV, pullback_one]
+
 /-- Pullback of line-bundle classes is compatible with tensor product:
 `[f^*(L ⊗ K)] = [f^*L] [f^*K]`. -/
 @[simp]

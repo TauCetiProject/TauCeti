@@ -67,6 +67,9 @@ pullback square `fst ≫ f = snd ≫ g`: `Over.pullback fst ⋙ Over.map snd ≅
 Over.pullback g`. Consequently base change along `fst` is bijective on morphisms `B ⟶ f^* A`
 exactly when base change along `g` is bijective on morphisms `f_! B ⟶ A`
 (`CategoryTheory.IsPullback.bijective_over_pullback_map_iff`).
+
+The map `CategoryTheory.Over.pullbackLeftMap` gives the underlying map of a base change written
+with the new base as the first factor.
 -/
 
 public section
@@ -116,6 +119,60 @@ theorem pullbackMapIso_inv_right :
   simp only [pullbackMapIso, Arrow.isoMk_inv_right]
 
 end
+
+section LeftOrdered
+
+variable {S T : C} (g : T ⟶ S) {X Y : Over S} [HasPullback g X.hom] [HasPullback g Y.hom]
+
+/-- The underlying map on a base change written with the new base as the first factor. -/
+noncomputable def pullbackLeftMap (h : X ⟶ Y) :
+    Limits.pullback g X.hom ⟶ Limits.pullback g Y.hom :=
+  Limits.pullback.map _ _ _ _ (𝟙 T) h.left (𝟙 S) (by simp) (by simp)
+
+/-- The left-ordered base-change map is the map on pullbacks induced by the slice morphism. -/
+theorem pullbackLeftMap_def (h : X ⟶ Y) :
+    pullbackLeftMap g h =
+      Limits.pullback.map g X.hom g Y.hom (𝟙 T) h.left (𝟙 S) (by simp) (by simp) :=
+  (rfl)
+
+/-- The left-ordered base-change map preserves the first projection. -/
+@[reassoc (attr := simp)]
+theorem pullbackLeftMap_fst (h : X ⟶ Y) :
+    pullbackLeftMap g h ≫ pullback.fst g Y.hom = pullback.fst g X.hom := by
+  simp [pullbackLeftMap]
+
+/-- The second projection of the left-ordered base-change map recovers the given morphism. -/
+@[reassoc (attr := simp)]
+theorem pullbackLeftMap_snd (h : X ⟶ Y) :
+    pullbackLeftMap g h ≫ pullback.snd g Y.hom = pullback.snd g X.hom ≫ h.left := by
+  simp [pullbackLeftMap]
+
+/-- Base change of a slice morphism written with the new base as the first factor. -/
+noncomputable def pullbackLeftHom (h : X ⟶ Y) :
+    Over.mk (pullback.fst g X.hom) ⟶ Over.mk (pullback.fst g Y.hom) :=
+  Over.homMk (pullbackLeftMap g h) (pullbackLeftMap_fst g h)
+
+/-- The underlying arrow of the left-ordered base change of a slice morphism. -/
+@[simp]
+theorem pullbackLeftHom_left (h : X ⟶ Y) :
+    (pullbackLeftHom g h).left = pullbackLeftMap g h :=
+  (rfl)
+
+/-- The iterated pullback comparison is natural in the family over the original base. -/
+@[reassoc]
+theorem pullbackRightPullbackFstIso_inv_comp_pullbackLeftMap
+    {P : C} (p : P ⟶ T) (h : X ⟶ Y)
+    [HasPullback (p ≫ g) X.hom] [HasPullback (p ≫ g) Y.hom]
+    [HasPullback p (pullback.fst g X.hom)] [HasPullback p (pullback.fst g Y.hom)] :
+    (pullbackRightPullbackFstIso g X.hom p).inv ≫
+        pullback.map p (pullback.fst g X.hom) p (pullback.fst g Y.hom) (𝟙 P)
+          (pullbackLeftMap g h) (𝟙 T) (by simp) (by simp) =
+      pullbackLeftMap (p ≫ g) h ≫ (pullbackRightPullbackFstIso g Y.hom p).inv := by
+  apply pullback.hom_ext
+  · simp [Category.assoc]
+  · apply pullback.hom_ext <;> simp [Category.assoc]
+
+end LeftOrdered
 
 section Coherence
 

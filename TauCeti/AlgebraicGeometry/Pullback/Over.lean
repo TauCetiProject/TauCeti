@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Geometrically.Connected
+public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
+public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 import TauCeti.AlgebraicGeometry.Restrict
@@ -22,6 +25,9 @@ directly. Because `CategoryTheory.Over.pullback` is not reducible, typeclass sea
 structure morphism automatically. This file registers the corresponding instances on
 `((Over.pullback f).obj Y).hom` and `((Over.pullback f).obj Y).left` for arbitrary base-change
 morphisms of schemes.
+
+The left-ordered presentation `Over.mk (pullback.fst g f)` inherits properness,
+relative smooth dimension, and geometric connectedness from `f`.
 
 ## Main declarations
 
@@ -110,6 +116,24 @@ theorem CategoryTheory.Over.pullback_map_injective_of_isSchemeTheoreticallyDomin
 namespace TauCeti
 
 namespace AlgebraicGeometry
+
+/-- The structure morphism of a left-ordered base change of a proper map is proper. -/
+instance isProper_over_mk_pullback_fst_hom {S T X : Scheme.{u}} (g : T ⟶ S) (f : X ⟶ S)
+    [IsProper f] : IsProper (Over.mk (pullback.fst g f)).hom :=
+  inferInstanceAs (IsProper (pullback.fst g f))
+
+/-- The structure morphism of a left-ordered base change retains its smooth relative dimension. -/
+instance smoothOfRelativeDimension_over_mk_pullback_fst_hom {S T X : Scheme.{u}}
+    {n : ℕ} (g : T ⟶ S) (f : X ⟶ S) [SmoothOfRelativeDimension n f] :
+    SmoothOfRelativeDimension n (Over.mk (pullback.fst g f)).hom :=
+  inferInstanceAs (SmoothOfRelativeDimension n (pullback.fst g f))
+
+/-- A left-ordered base change of a geometrically connected map has geometrically connected
+structure morphism. -/
+instance geometricallyConnected_over_mk_pullback_fst_hom {S T X : Scheme.{u}}
+    (g : T ⟶ S) (f : X ⟶ S) [GeometricallyConnected f] :
+    GeometricallyConnected (Over.mk (pullback.fst g f)).hom :=
+  inferInstanceAs (GeometricallyConnected (pullback.fst g f))
 
 /-- Base change along any morphism of schemes preserves `LocallyOfFiniteType` of the structure
 morphism of an object in `Over S`. -/
