@@ -8,8 +8,6 @@ module
 public import TauCeti.RepresentationTheory.Smooth.Exponent.UOperator
 public import TauCeti.RepresentationTheory.Smooth.UOperator.Iwahori
 
-import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
-import Mathlib.RingTheory.Noetherian.Basic
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Exists
 
 /-!
@@ -27,71 +25,13 @@ joint `ξ`-eigenvector from any finite-dimensional `U_T`-stable subspace `S ≤ 
   groups* (unpublished notes, 1995).
 * Adapted from `grh-lean` (https://github.com/lsernau/grh-lean at commit
   `cf8d57980d503952316f62ee86a46790e7d60e8c`, Apache 2.0, Copyright 2026 Anthropic, PBC),
-  `src/Lib/LocalGL/Iwahori/SortedExponents.lean` (`New.exists_sorted_isIwahoriEigen_of_diagGL_smul`)
-  and `src/Lib/General/LinearAlgebra/Eigenvalues.lean` (`New.exists_eigenvector_of_functional`).
+  `src/Lib/LocalGL/Iwahori/SortedExponents.lean`
+  (`New.exists_sorted_isIwahoriEigen_of_diagGL_smul`).
 -/
 
 public section
 
 namespace Representation
-
-section LinearAlgebra
-variable {K V W ι : Type*} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W]
-
-/-- Over any field `K`, if `f : ι → Module.End K V` preserves a finite-dimensional subspace `S ≤ V`
-and commutes on `S`, and `L : V →ₗ[K] W` does not vanish on `S` and satisfies
-`L (f i x) = η i • L x` on `S`, then `S` contains a nonzero joint `η`-eigenvector of `f`. -/
-theorem exists_mem_ne_zero_forall_apply_eq_smul_of_linearMap {S : Submodule K V} [Module.Finite K S]
-    {f : ι → Module.End K V} (hS : ∀ i, ∀ x ∈ S, f i x ∈ S)
-    (hcomm : ∀ i j, ∀ x ∈ S, f i (f j x) = f j (f i x)) {η : ι → K} {L : V →ₗ[K] W}
-    (hL_ne : ∃ x ∈ S, L x ≠ 0) (hL : ∀ i, ∀ x ∈ S, L (f i x) = η i • L x) :
-    ∃ y ∈ S, y ≠ 0 ∧ ∀ i, f i y = η i • y := by
-  let g (i : ι) : Module.End K S := (f i).restrict (hS i)
-  have hg_comm : ∀ i j, Commute (g i) (g j) := fun i j ↦
-    LinearMap.ext fun x ↦ Subtype.ext (hcomm i j x x.property)
-  let LS : S →ₗ[K] W := L.comp S.subtype
-  let P : Submodule K S → Prop := fun M ↦ (∀ i, ∀ x ∈ M, g i x ∈ M) ∧ ∃ x ∈ M, LS x ≠ 0
-  obtain ⟨M₀, ⟨hM₀_stab, ⟨x₀, hx₀, hx₀_ne⟩⟩, hM₀_min⟩ := exists_minimal_of_wellFoundedLT P
-    ⟨⊤, fun _ _ _ ↦ Submodule.mem_top, let ⟨x, hx, hne⟩ := hL_ne; ⟨⟨x, hx⟩, Submodule.mem_top, hne⟩⟩
-  let h (i : ι) : Module.End K M₀ := (g i).restrict (hM₀_stab i)
-  have hpow : ∀ i (m : ℕ) (u : M₀),
-      (((h i - η i • 1) ^ m) u : S) = ((g i - η i • 1) ^ m) (u : S) := fun i m ↦ by
-    induction m with
-    | zero => exact fun _ ↦ rfl
-    | succ m ih => exact fun u ↦ by simp only [pow_succ', mul_apply_eq_comp]; exact ih _ ▸ rfl
-  -- Fitting decomposition of `h i - η i • 1` on `M₀` forces `M₀ ≤ (g i).maxGenEigenspace (η i)`.
-  have hM₀_le : ∀ i, M₀ ≤ (g i).maxGenEigenspace (η i) := fun i ↦ by
-    obtain ⟨n, hn⟩ :=
-      Filter.eventually_atTop.mp (LinearMap.eventually_isCompl_ker_pow_range_pow (h i - η i • 1))
-    obtain ⟨k, hk, _, ⟨z, rfl⟩, hkr⟩ := Submodule.mem_sup.mp
-      ((hn (n + 1) n.le_succ).codisjoint.eq_top ▸ (Submodule.mem_top : (⟨x₀, hx₀⟩ : M₀) ∈ ⊤))
-    have hk_ne : LS (k : S) ≠ 0 := by
-      have hrange : LS ((((h i - η i • 1) ^ (n + 1)) z : M₀) : S) = 0 := by
-        rw [pow_succ', mul_apply_eq_comp]; simp [LS, h, g, hL i _ (Submodule.coe_mem _)]
-      have hsum : LS (k : S) = LS x₀ := by
-        rw [← add_zero (LS (k : S)), ← hrange, ← map_add, ← M₀.coe_add, hkr]
-      exact hsum.symm ▸ hx₀_ne
-    exact (hM₀_min (y := M₀ ⊓ (g i).maxGenEigenspace (η i))
-      ⟨fun j x ⟨hxM, hxE⟩ ↦ ⟨hM₀_stab j x hxM,
-        Module.End.mapsTo_maxGenEigenspace_of_comm (hg_comm i j) (η i) hxE⟩,
-        ⟨k, ⟨k.property, Module.End.mem_genEigenspace.mpr ⟨n + 1, le_top, by
-          rw [LinearMap.mem_ker, ← hpow, LinearMap.mem_ker.mp hk, ZeroMemClass.coe_zero]⟩⟩,
-          hk_ne⟩⟩ inf_le_left).trans inf_le_right
-  have : Nontrivial M₀ :=
-    ⟨⟨⟨x₀, hx₀⟩, 0, fun h0 ↦ hx₀_ne ((congrArg (fun u : M₀ ↦ LS u.val) h0).trans (map_zero LS))⟩⟩
-  have hh_gen : ∀ i, (h i).maxGenEigenspace (η i) = ⊤ := fun i ↦ eq_top_iff.mpr fun u _ ↦ by
-    obtain ⟨m, -, hm⟩ := Module.End.mem_genEigenspace.mp (hM₀_le i u.property)
-    exact Module.End.mem_genEigenspace.mpr ⟨m, le_top,
-      LinearMap.mem_ker.mpr (Subtype.ext (by rw [hpow, LinearMap.mem_ker.mp hm]; rfl))⟩
-  obtain ⟨χ, v, hv_ne, hv_eig⟩ := TauCeti.exists_jointEigenvector_of_pairwise_commute h
-    (fun i j _ ↦ LinearMap.ext fun u ↦ Subtype.ext (congrArg (· u.val) (hg_comm i j)))
-    (fun i ↦ eq_top_iff.mpr (hh_gen i ▸ le_iSup (fun μ ↦ (h i).maxGenEigenspace μ) (η i)))
-  refine ⟨v.val.val, v.val.property, fun hv0 ↦ hv_ne (Subtype.ext (Subtype.ext hv0)), fun i ↦ ?_⟩
-  have hχ : χ i = η i := by_contra fun hne ↦ hv_ne (Submodule.disjoint_def.mp
-    ((h i).disjoint_genEigenspace hne ⊤ ⊤) v (Module.End.eigenspace_le_maxGenEigenspace (hv_eig i))
-    (by simpa only [← Module.End.genEigenspace_top, hh_gen i] using Submodule.mem_top))
-  exact congrArg (fun u : M₀ ↦ (u.val : V)) (Module.End.mem_eigenspace_iff.mp (hχ ▸ hv_eig i))
-end LinearAlgebra
 
 section SmoothExponent
 variable {K G V W : Type*} [Field K] [Group G] [TopologicalSpace G]
@@ -109,7 +49,7 @@ theorem IsExponent.exists_invariantsUOperator_eigenvector (hℓ : IsExponent ρ 
       ρ.invariantsUOperator C hC t (ρ.invariantsUOperator C hC s v))
     (hℓ_ne : ∃ v ∈ S, ℓ v ≠ 0) :
     ∃ y ∈ S, y ≠ 0 ∧ ∀ t : T, ρ.invariantsUOperator C hC t y = ξ t • y :=
-  exists_mem_ne_zero_forall_apply_eq_smul_of_linearMap hS hcomm
+  TauCeti.exists_mem_ne_zero_forall_apply_eq_smul_of_linearMap hS hcomm
     (L := ℓ.comp (invariants (ρ.comp C.subtype)).subtype) hℓ_ne
     (fun t v _ ↦ hℓ.map_invariantsUOperator t v)
 
