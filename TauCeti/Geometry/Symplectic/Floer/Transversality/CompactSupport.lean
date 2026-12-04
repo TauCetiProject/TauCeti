@@ -95,12 +95,9 @@ differentiable, then so is the zeroth-order term `G - X_{δK}` of `(J, K_s + δK
 theorem continuous_floerZerothOrder_add (hGc : Continuous (uncurry (ω.floerZerothOrder J Ks Kt)))
     (hKs : ∀ z, Differentiable ℝ (Ks z)) (hδK : ContDiff ℝ 1 (uncurry δK)) :
     Continuous (uncurry (ω.floerZerothOrder J (fun z y ↦ Ks z y + δK z y) Kt)) := by
-  have hδKd (z : ℝ × ℝ) : Differentiable ℝ (δK z) :=
-    (hδK.comp (contDiff_const.prodMk contDiff_id)).differentiable one_ne_zero
-  have hGeq : ω.floerZerothOrder J (fun z y ↦ Ks z y + δK z y) Kt =
-      fun z y ↦ ω.floerZerothOrder J Ks Kt z y - ω.hamiltonianVectorField (δK z) y :=
-    funext₂ fun z y ↦ ω.floerZerothOrder_add_apply J Kt (hKs z y) (hδKd z y)
-  rw [hGeq]
+  rw [show ω.floerZerothOrder J (fun z y ↦ Ks z y + δK z y) Kt = _ from funext fun z ↦
+    ω.floerZerothOrder_add J Kt (hKs z)
+      ((hδK.comp (contDiff_const.prodMk contDiff_id)).differentiable one_ne_zero)]
   exact hGc.sub (ω.contDiff_hamiltonianVectorField_uncurry (n := 0) (by simpa using hδK)).continuous
 
 /-- **The target derivative of the zeroth-order term of a variation.** If the zeroth-order term
@@ -113,12 +110,8 @@ theorem hasFDerivAt_floerZerothOrder_add {G' : V → V →L[ℝ] V} {z : ℝ × 
     HasFDerivAt (ω.floerZerothOrder J (fun z y ↦ Ks z y + δK z y) Kt z)
       (G' y - fderiv ℝ (ω.hamiltonianVectorField (δK z)) y) y := by
   have hX := ω.differentiable_hamiltonianVectorField_of_contDiff_uncurry hδK z
-  have hδKd : Differentiable ℝ (δK z) :=
-    (hδK.comp (contDiff_const.prodMk contDiff_id)).differentiable two_ne_zero
-  have hGeq : ω.floerZerothOrder J (fun z y ↦ Ks z y + δK z y) Kt z =
-      fun y ↦ ω.floerZerothOrder J Ks Kt z y - ω.hamiltonianVectorField (δK z) y :=
-    funext fun y ↦ ω.floerZerothOrder_add_apply J Kt (hKs y) (hδKd y)
-  rw [hGeq]
+  rw [ω.floerZerothOrder_add J Kt hKs
+    ((hδK.comp (contDiff_const.prodMk contDiff_id)).differentiable two_ne_zero)]
   exact (hG y).sub (hX y).hasFDerivAt
 
 end Variation

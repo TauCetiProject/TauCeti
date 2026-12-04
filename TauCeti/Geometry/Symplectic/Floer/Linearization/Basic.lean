@@ -21,8 +21,9 @@ The nonlinear operator is `∂s u - X_Ks + J(z,u)(∂t u - X_Kt)`. For the cylin
 (`floerOperator_comp_sub`). It is quasilinear: it is `∂s u + J(z, u) ∂t u + G(z, u)` for the
 zeroth-order term `G = -X_Ks - J X_Kt` (`floerZerothOrder`,
 `floerOperator_eq_add_floerZerothOrder`), which is affine in `K_s`
-(`floerZerothOrder_add_apply`, `floerZerothOrder_add_sum_mul`) and `Cⁿ` in `(z, y)` when `J`
-is `Cⁿ` and the Hamiltonians are `Cⁿ⁺¹` (`contDiff_uncurry_floerZerothOrder`). We
+(`floerZerothOrder_add_apply`, `floerZerothOrder_add`, `floerZerothOrder_add_sum_mul`) and `Cⁿ`
+in `(z, y)` when `J` is `Cⁿ` and the Hamiltonians are `Cⁿ⁺¹`
+(`contDiff_uncurry_floerZerothOrder`). We
 differentiate it along jointly `C²` families of maps and Hamiltonians and differentiable
 families of endomorphisms.
 The formula includes the target derivative of `J`, both Hamiltonian linearizations, and the
@@ -274,6 +275,16 @@ theorem floerZerothOrder_add_apply (ω : SymplecticForm V) (J : ℝ × ℝ → V
     ω.hamiltonianVectorField_add hKs hδK
   simp only [floerZerothOrder_def, h]
   abel
+
+/-- **The zeroth-order term of a varied Hamiltonian, as a vector field.** Where `K_s(z)` and
+`δK(z)` are differentiable, the zeroth-order term at `z` of `(J, K_s + δK, K_t)` is that of
+`(J, K_s, K_t)` minus the Hamiltonian vector field of `δK(z)`. -/
+theorem floerZerothOrder_add (ω : SymplecticForm V) (J : ℝ × ℝ → V → V →L[ℝ] V)
+    {Ks : ℝ × ℝ → V → ℝ} (Kt : ℝ × ℝ → V → ℝ) {δK : ℝ × ℝ → V → ℝ} {z : ℝ × ℝ}
+    (hKs : Differentiable ℝ (Ks z)) (hδK : Differentiable ℝ (δK z)) :
+    ω.floerZerothOrder J (fun z y ↦ Ks z y + δK z y) Kt z =
+      fun y ↦ ω.floerZerothOrder J Ks Kt z y - ω.hamiltonianVectorField (δK z) y :=
+  funext fun _ ↦ ω.floerZerothOrder_add_apply J Kt (hKs _) (hδK _)
 
 
 /-- **The zeroth-order term of the Floer operator is affine in `K_s`.** If `K_s(z)` and the

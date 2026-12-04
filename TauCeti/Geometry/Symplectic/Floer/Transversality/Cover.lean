@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Transversality.Parametric
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Fredholm.Stabilization.Compact
 import TauCeti.Analysis.Normed.Operator.Surjective
+import TauCeti.Geometry.Symplectic.Floer.Sobolev.ParametricSection
 import TauCeti.Geometry.Symplectic.Floer.Transversality.CompactSupport
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation.CompactSupport
 import TauCeti.Topology.UniformSpace.Equicontinuity.Prod
@@ -198,36 +199,6 @@ section Cylinder
 open CylinderSobolev (W1p continuousValue fst_ae_eq_continuousValue)
 open StripSobolev (stripMeasure)
 
-/-- The change of the Floer operator at a map `v` when `K_s` is replaced by `K_s + δK`, with
-`K_s(z)` and `δK(z)` differentiable, is `-X_{δK}(v)`. -/
-private theorem floerOperator_add_sub_floerOperator (hKs : ∀ z, Differentiable ℝ (Ks z))
-    {δK : ℝ × ℝ → V → ℝ} (hδK : ∀ z, Differentiable ℝ (δK z)) (v : ℝ × ℝ → V) (z : ℝ × ℝ) :
-    ω.floerOperator J (fun z' y ↦ Ks z' y + δK z' y) Kt v z - ω.floerOperator J Ks Kt v z =
-      -ω.hamiltonianVectorField (δK z) (v z) := by
-  have h := ω.floerOperator_add_const_mul_left J Ks Kt δK v z (hKs z _) (hδK z _) 1
-  simp only [one_mul, one_smul] at h
-  rw [h, sub_sub_cancel_left]
-
-omit [Fact (1 ≤ p)] in
-/-- Over an open set `O` of the cylinder on which `w` is continuous, the changes
-`F(J, K_s + δK, K_t)(w) - F(J, K_s, K_t)(w)` of the Floer operator at `w`, for the jointly `C¹`
-variations `δK` of `K_s` of compact support over `O`, lie in `Lᵖ`, and have classes `d(δK)` chosen
-as one function of the variation. -/
-private theorem exists_forall_ae_eq_floerOperator_add_sub {O : Set (ℝ × ℝ)} (hO : IsOpen O)
-    (hKs : ∀ z ∈ O, DifferentiableAt ℝ (Ks z) (w z)) (hwO : ContinuousOn w O) :
-    ∃ d : (ℝ × ℝ → V → ℝ) → Lp V p stripMeasure, ∀ δK : ℝ × ℝ → V → ℝ,
-      ContDiff ℝ 1 (uncurry δK) → HasCompactSupport (uncurry δK) →
-        tsupport (uncurry δK) ⊆ O ×ˢ univ → d δK =ᵐ[stripMeasure] fun z ↦
-          ω.floerOperator J (fun z' y ↦ Ks z' y + δK z' y) Kt w z -
-            ω.floerOperator J Ks Kt w z := by
-  classical
-  refine ⟨fun δK ↦ if h : MemLp (fun z ↦
-    ω.floerOperator J (fun z' y ↦ Ks z' y + δK z' y) Kt w z - ω.floerOperator J Ks Kt w z) p
-      stripMeasure then h.toLp _ else 0, fun δK hδK hδKc hδKO ↦ ?_⟩
-  have hmem := memLp_floerOperator_add_sub (ω := ω) (J := J) (Kt := Kt) hO hKs hwO hδK hδKc hδKO p
-  simp only [hmem, ↓reduceDIte]
-  exact hmem.coeFn_toLp
-
 /-- At an increment `x = (ξ, ξ_s, ξ_t)` of `W^{1,p}` of the cylinder, the direction
 `S_δ(x) - S(x) + d` of a jointly `C²` variation `δK` of compact support, with `d` the class of the
 change `F(J, K_s + δK, K_t)(w) - F(J, K_s, K_t)(w)` of the Floer operator at `w`, is the class of
@@ -252,7 +223,8 @@ private theorem floerSection_sub_floerSection_add_eq (hp : 2 < p) (hpt : p ≠ �
   have hδKd (z : ℝ × ℝ) : Differentiable ℝ (δK z) :=
     (hδK.comp (contDiff_const.prodMk contDiff_id)).differentiable two_ne_zero
   -- Both changes of the Floer operator are `-X_{δK}`, at `w` and at `u`.
-  have hF := floerOperator_add_sub_floerOperator (ω := ω) (J := J) (Kt := Kt) hKs hδKd
+  have hF (v : ℝ × ℝ → V) (z : ℝ × ℝ) :=
+    ω.floerOperator_add_sub_floerOperator J Ks Kt δK v z (hKs z (v z)) (hδKd z (v z))
   refine Lp.ext ((floerSection_sub_floerSection_add_ae_eq (fst_ae_eq_continuousValue hp hpt)
     hJc hGc (continuous_floerZerothOrder_add hGc hKs (hδK.of_le one_le_two)) hw hwB hJC hJL
     (fun z ↦ lipschitzWith_of_norm_hasFDerivAt_le (hG z) (hG'K z))
@@ -427,9 +399,14 @@ theorem exists_hamiltonianVariations_eventually_nhdsSet_surjective_fderiv_pertur
     have h : ContinuousOn (w + ⇑(continuousValue p x₀)) O := fun z hz ↦
       (hu x₀ hx₀ z (hOΩ hz)).continuousAt.continuousWithinAt
     simpa using h.sub (continuousValue p x₀).continuous.continuousOn
-  -- The classes `d(δK)` of the changes of the Floer operator at `w`, for variations over `O`.
-  obtain ⟨d, hd⟩ := exists_forall_ae_eq_floerOperator_add_sub (ω := ω) (J := J) (Kt := Kt)
-    (p := p) hO (fun z _ ↦ hKs z (w z)) hwO
+  -- The classes `d(δK)` of the changes of the Floer operator at `w`, for variations over `O`, are
+  -- the variation terms at `0`.
+  set d : (ℝ × ℝ → V → ℝ) → Lp V p stripMeasure := fun δK ↦
+    ω.floerVariationTerm (continuousValue p) δK w 0
+  have hd (δK : ℝ × ℝ → V → ℝ) (hδK : ContDiff ℝ 2 (uncurry δK))
+      (hδKc : HasCompactSupport (uncurry δK)) (hδKO : tsupport (uncurry δK) ⊆ O ×ˢ univ) :=
+    floerVariationTerm_zero_ae_eq_floerOperator_add_sub (ω := ω) (J := J) (Kt := Kt) hp hpt hO hδK
+      hδKc hδKO (fun z _ ↦ hKs z (w z)) hwO hw
   -- The admissible variations are the smooth ones of compact support in `W` over `O`; their
   -- zeroth-order terms have the regularity the Floer section asks for.
   let 𝒱 : Set (ℝ × ℝ → V → ℝ) := {δK | ContDiff ℝ (⊤ : ℕ∞) (uncurry δK) ∧
@@ -467,7 +444,7 @@ theorem exists_hamiltonianVariations_eventually_nhdsSet_surjective_fderiv_pertur
         (hW x hxZ) fun δK hδK ↦ hd δK (hδK.of_le (WithTop.coe_le_coe.2 le_top))
   refine ⟨n, δK, fun i ↦ d (δK i), fun i ↦ ⟨(hδK𝒱 i).1, (hδK𝒱 i).2.1,
     (hδK𝒱 i).2.2.trans inter_subset_left, ?_⟩, hev⟩
-  exact hd _ ((h𝒱₂ _ (hδK𝒱 i)).of_le one_le_two) (hδK𝒱 i).2.1
+  exact hd _ (h𝒱₂ _ (hδK𝒱 i)) (hδK𝒱 i).2.1
     ((hδK𝒱 i).2.2.trans inter_subset_right)
 
 end Cylinder
