@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.Curves.Genus.Zero
 public import TauCeti.AlgebraicGeometry.Curves.Normalization
 public import TauCeti.AlgebraicGeometry.LineBundle.Degree
-public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 import TauCeti.AlgebraicGeometry.Curves.Degree.Normalization
 import TauCeti.AlgebraicGeometry.LineBundle.Affine.Picard
 import TauCeti.AlgebraicGeometry.LineBundle.Effective
@@ -37,32 +36,6 @@ open AlgebraicGeometry.Scheme.Modules
 open Module (finrank)
 
 universe u
-
-namespace TauCeti.AlgebraicGeometry.LineBundleClass
-
-variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
-
-/-- A degree-one line-bundle class on an integral scheme universally closed over a field forces
-all global functions to be constant. -/
-theorem bijective_baseRingToGlobalSections_of_eulerDegree_eq_one
-    [IsIntegral X] [UniversallyClosed (X ↘ Spec (.of k))] (a : LineBundleClass X)
-    (ha : a.eulerDegree k = 1) :
-    Function.Bijective (baseRingToGlobalSections k X) := by
-  let M : X.Modules := SheafOfModules.unit X.ringCatSheaf
-  let : Module k (Cohomology M 0) := cohomologyBaseModule k X M 0
-  let : Algebra k Γ(X, ⊤) := (baseRingToGlobalSections k X).toAlgebra
-  have hdvd := LineBundleClass.finrank_cohomology_zero_trivial_dvd_eulerDegree k
-    (isField_of_universallyClosed k (X ↘ Spec (.of k))) a
-  rw [ha] at hdvd
-  have hrank := Int.eq_one_of_dvd_one (Nat.cast_nonneg _) hdvd
-  apply Algebra.finrank_eq_one_iff_bijective_algebraMap.mp
-  -- The global sections of the unit module are the global functions with their base action.
-  change finrank k Γ(M, ⊤) = 1
-  rw [← (cohomologyZeroBaseLinearEquiv k X M).finrank_eq,
-    ← (trivialCohomologyBaseLinearEquiv k X 0).finrank_eq]
-  exact_mod_cast hrank
-
-end TauCeti.AlgebraicGeometry.LineBundleClass
 
 namespace AlgebraicGeometry.Scheme
 

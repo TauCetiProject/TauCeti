@@ -21,6 +21,13 @@ does not require the component to have a point rational over the residue field o
 This connects the possible exceptional-curve contractions of a regular model with the
 `(-1)`-indices of its numerical type, as in
 [Stacks, Section 55.9](https://stacks.math.columbia.edu/tag/0C5Y).
+
+## References
+
+* [The Stacks Project, Section 55.9](https://stacks.math.columbia.edu/tag/0C5Y), for the
+  numerical type of a regular model, and
+  [Tag 0C76](https://stacks.math.columbia.edu/tag/0C76) for `(-1)`-indices.
+* Q. Liu, *Algebraic Geometry and Arithmetic Curves*, Section 9.3.1.
 -/
 
 public section
@@ -66,7 +73,8 @@ theorem isMinusOneIndex_specialFiberNumericalType_iff
     Scheme.IdealSheafData.isEffectiveCartier_vanishingIdeal_closure_singleton x.property
   have hdiag : T.intersection i i = LineBundleClass.intersectionNumber (ResidueField R)
       E.subschemeι (LineBundleClass.mk hE.toInvertibleSheaf)⁻¹ :=
-    toBase.specialFiberIntersectionMatrix_apply hη i i
+    (congrFun₂ (toBase.specialFiberNumericalType_intersection hX hη hC hπ hconn) i i).trans
+      (toBase.specialFiberIntersectionMatrix_apply hη i i)
   have hw := (toBase.specialFiberNumericalType_weight hX hη hC hπ hconn i).trans
     (toBase.specialFiberWeight_def hc)
   have hg := toBase.specialFiberNumericalType_weight_mul_genus hX hη hC hπ hconn i

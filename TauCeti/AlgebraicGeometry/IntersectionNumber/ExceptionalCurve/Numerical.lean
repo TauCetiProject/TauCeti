@@ -87,14 +87,11 @@ theorem isExceptionalCurveOfFirstKind_iff_finrank_cohomology_one_and_selfInterse
   let κ : Type u := Γ(E, ⊤)
   have hfield : IsField κ := isField_of_universallyClosed k (E ↘ Spec (.of k))
   let : Field κ := hfield.toField
-  let : E.Over (Spec (.of κ)) := ⟨E.toSpecΓ⟩
+  let : E.Over (Spec (.of κ)) := ⟨𝟙 E ≫ E.toSpecΓ⟩
   have hconst : Function.Bijective (baseRingToGlobalSections κ E) := by
     have h (r : κ) : baseRingToGlobalSections κ E r = r := by
-      rw [baseRingToGlobalSections_apply]
-      -- The scalar action is defined by the canonical morphism to the spectrum of global sections.
-      change E.toSpecΓ.appTop ((Scheme.ΓSpecIso (.of κ)).inv r) = r
-      rw [Scheme.toSpecΓ_appTop]
-      exact (Scheme.ΓSpecIso Γ(E, ⊤)).inv_hom_id_apply r
+      rw [Scheme.Hom.baseRingToGlobalSections_eq_appTop (𝟙 E), Scheme.Hom.id_appTop,
+        CommRingCat.id_apply]
     rw [funext h]
     exact Function.bijective_id
   obtain ⟨φ, hφ⟩ := E.exists_over_comp_specMap_eq hconst (E ↘ Spec (.of k))
