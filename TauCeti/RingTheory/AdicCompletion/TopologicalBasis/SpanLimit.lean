@@ -18,8 +18,6 @@ for `A`-spans of decreasing preimages of `R`-submodules:
 * `TauCeti.AdicBasis.sum_coord_smul_eq_of_injective_liftBaseChange`: under injective base change
   `A ⊗_R D' → P`, two finite `A`-linear combinations in `D'` with the same sum in `P` have
   equal `c.coord s`-weighted `R`-linear combinations.
-* `TauCeti.AdicBasis.sum_b_smul_sum_coord_smul`: double-sum rearrangement exchanging basis
-  vectors `c.b s` and coordinate coefficients `c.coord s (b i)`.
 * `TauCeti.AdicBasis.mem_span_of_forall_mem_span_preimage`: passage to the limit for `A`-spans of
   decreasing preimages `Q' k ⁻¹' D' k` along `c`.
 * `TauCeti.AdicBasis.mem_span_of_forall_mem_span_preimage_span_singleton`: specialization to a
@@ -60,10 +58,7 @@ theorem sum_coord_smul_eq_of_injective_liftBaseChange {P : Type*} [AddCommGroup 
     (TensorProduct.lift (LinearMap.lsmul R D' ∘ₗ c.coord s) t : P)) ht
   simpa [map_sum] using hlift
 
-/-- For any finite support `S : Finset ι` and finite family `(b i, v i)`, the `c.b`-weighted sum
-of the coordinate sums `∑ i, c.coord s (b i) • v i` equals the sum of the truncated coordinate
-approximations `(∑ s ∈ S, c.coord s (b i) • c.b s) • v i`. -/
-theorem sum_b_smul_sum_coord_smul {P : Type*} [AddCommMonoid P] [Module A P] [Module R P]
+private theorem sum_b_smul_sum_coord_smul {P : Type*} [AddCommMonoid P] [Module A P] [Module R P]
     [IsScalarTower R A P] (c : AdicBasis ι I A) {κ : Type*} [Fintype κ]
     (S : Finset ι) (b : κ → A) (v : κ → P) :
     ∑ s ∈ S, c.b s • ∑ i, c.coord s (b i) • v i =
