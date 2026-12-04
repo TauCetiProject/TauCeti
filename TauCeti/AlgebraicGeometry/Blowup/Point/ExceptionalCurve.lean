@@ -94,9 +94,10 @@ private theorem exists_isPullback_projectiveLine_stalkBlowup (x : X)
     have hquot : CommRingCat.ofHom (Ideal.Quotient.mk K) ≫ CommRingCat.ofHom ψ.toRingHom =
         (Scheme.ΓSpecIso R).hom ≫ X.residue x := by
       refine CommRingCat.hom_ext (RingHom.ext fun y ↦ ?_)
-      change ψ (Ideal.Quotient.mk K y) = φ y
-      simp only [ψ, RingEquiv.trans_apply, Ideal.quotEquivOfEq_mk,
-        RingHom.quotientKerEquivOfSurjective_apply_mk]
+      simp only [CommRingCat.hom_comp, CommRingCat.hom_ofHom, RingHom.comp_apply, ψ,
+        RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, RingEquiv.trans_apply,
+        Ideal.quotEquivOfEq_mk, RingHom.quotientKerEquivOfSurjective_apply_mk]
+      simp only [φ, e, Iso.commRingCatIsoToRingEquiv_toRingHom, RingHom.comp_apply]
     rw [Category.assoc, hquot, Iso.inv_hom_id_assoc]
   have hcart := (projectiveLine.isPullback_baseChangeProjection (A ⧸ K) κ).paste_horiz
     (J.isPullback_blowupChart_projectiveLine U hreg hpair)
