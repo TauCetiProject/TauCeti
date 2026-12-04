@@ -57,7 +57,7 @@ theorem eq_id_of_comp_coordinatePower_eq [IsReduced R] (p : ℕ) [ExpChar R p]
     have hx : polynomialChartι R 1 x ∈ g ⁻¹ᵁ (polynomialChartι R 1).opensRange := by
       rw [hpre]
       exact ⟨x, rfl⟩
-    exact hx
+    rwa [Scheme.Hom.mem_preimage, Scheme.Hom.mem_opensRange, ← Scheme.Hom.comp_apply] at hx
   let h := IsOpenImmersion.lift (polynomialChartι R 1) (polynomialChartι R 1 ≫ g) hrange
   have hh : h ≫ polynomialChartι R 1 = polynomialChartι R 1 ≫ g :=
     IsOpenImmersion.lift_fac _ _ _

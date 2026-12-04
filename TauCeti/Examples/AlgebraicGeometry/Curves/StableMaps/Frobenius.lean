@@ -115,6 +115,10 @@ theorem translationAut_asIso_hom_hom :
 theorem dualNumberDeformationι_translationAut :
     dualNumberDeformationι (source k).toBase ≫ (translationAut k).asIso.hom.hom =
       dualNumberDeformationι (source k).toBase := by
+  -- The source `(source k).total` of `dualNumberDeformationι` is `ℙ¹_k` only by definition, so
+  -- `rw` and `simp` cannot match `Category.assoc` against these composites: the reassociations
+  -- below are explicit `Category.assoc` steps. The translation `t ↦ t + ε` fixes the special fibre
+  -- (`h`), and `deformationIso` cancels against its inverse.
   have h := comp_translationBy_eq_self (TrivSqZeroExt.fstHom k k k).toRingHom
     (by ext; simp) DualNumber.eps (by simp)
     (dualNumberDeformationι (source k).toBase ≫ (deformationIso k).hom :
@@ -175,9 +179,9 @@ theorem frobeniusTranslationAut_asIso_hom_curve :
   simp only [frobeniusTranslationAut]
   exact PrestableMap.isoMk_hom_curve _ _
 
-/-- **The relative Frobenius of `ℙ¹_k` has a nonzero infinitesimal automorphism**: the
-translation `t ↦ t + ε`, coming from the vector field `∂/∂t`, which is killed by precomposition
-with the Frobenius. -/
+/-- **The translation `t ↦ t + ε` is an infinitesimal automorphism of the relative Frobenius**:
+it comes from the vector field `∂/∂t`, which is killed by precomposition with the Frobenius. It is
+nontrivial by `frobeniusTranslationAut_ne_one`. -/
 theorem frobeniusTranslationAut_mem_infinitesimalAut :
     frobeniusTranslationAut k p ∈ (frobenius k p).infinitesimalAut := by
   rw [PrestableMap.mem_infinitesimalAut_iff, PrestableMap.pullbackSectionι_fstHom_specSplitEpi,

@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Transvection.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Power
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Scaling
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.CoordinateMap
 import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 
@@ -14,7 +14,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 # Translations of the projective line
 
 Over a commutative ring `R`, the transvection `(m₀, m₁) ↦ (m₀, m₁ + c m₀)` of `R²` defines an
-automorphism `[x₀ : x₁] ↦ [x₀ : x₁ + c x₀]` of the projective line `ℙ¹_R = Proj (Sym R²)` (in the
+automorphism `[x₀ : x₁] ↦ [x₀ + c x₁ : x₁]` of the projective line `ℙ¹_R = Proj (Sym R²)` (in the
 coordinates `x₀ = coord R 0`, `x₁ = coord R 1`). In the affine coordinate `t` of the second
 polynomial chart, where the point `polynomialPoint R f 1 a` has `t = a`, it is the translation
 `t ↦ t + c`.
@@ -28,7 +28,7 @@ relative Frobenius.
 ## Main declarations
 
 * `projectiveLine.transvection`: the transvection `(m₀, m₁) ↦ (m₀, m₁ + c m₀)` of `R²`.
-* `projectiveLine.translationBy`: the automorphism `[x₀ : x₁] ↦ [x₀ : x₁ + c x₀]` of `ℙ¹_R`.
+* `projectiveLine.translationBy`: the automorphism `[x₀ : x₁] ↦ [x₀ + c x₁ : x₁]` of `ℙ¹_R`.
 * `projectiveLine.polynomialPoint_comp_translationBy`: in the affine coordinate of the second
   chart it is `t ↦ t + c`.
 * `projectiveLine.translationBy_hom_ne_id`: it is not the identity for `c ≠ 0`.
@@ -53,25 +53,21 @@ section Transvection
 
 variable (R : Type u) [CommRing R]
 
-/-- The transvection `(m₀, m₁) ↦ (m₀, m₁ + c m₀)` of `R²`. -/
-noncomputable def transvection (c : R) : (Fin 2 → R) ≃ₗ[R] (Fin 2 → R) where
-  toFun m := ![m 0, m 1 + c * m 0]
-  map_add' m m' := by ext i; fin_cases i <;> simp; ring
-  map_smul' r m := by ext i; fin_cases i <;> simp; ring
-  invFun m := ![m 0, m 1 - c * m 0]
-  left_inv m := by ext i; fin_cases i <;> simp
-  right_inv m := by ext i; fin_cases i <;> simp
+/-- The transvection `(m₀, m₁) ↦ (m₀, m₁ + c m₀)` of `R²`: Mathlib's `LinearEquiv.transvection`
+for the linear form `m ↦ m₀` and the vector `(0, c)`. -/
+noncomputable def transvection (c : R) : (Fin 2 → R) ≃ₗ[R] (Fin 2 → R) :=
+  LinearEquiv.transvection (f := LinearMap.proj 0) (v := Pi.single 1 c) (by simp)
 
 /-- The transvection fixes the first coordinate. -/
 @[simp]
-lemma transvection_apply_zero (c : R) (m : Fin 2 → R) : transvection R c m 0 = m 0 :=
-  (rfl)
+lemma transvection_apply_zero (c : R) (m : Fin 2 → R) : transvection R c m 0 = m 0 := by
+  simp [transvection, LinearMap.transvection.apply]
 
 /-- The transvection by `c` adds `c` times the first coordinate to the second. -/
 @[simp]
 lemma transvection_apply_one (c : R) (m : Fin 2 → R) :
-    transvection R c m 1 = m 1 + c * m 0 :=
-  (rfl)
+    transvection R c m 1 = m 1 + c * m 0 := by
+  simp [transvection, LinearMap.transvection.apply, mul_comm]
 
 end Transvection
 
@@ -79,7 +75,7 @@ variable (R : Type u) [CommRing R]
 
 local notation "𝒜" => homogeneousSubmodule R (Fin 2 → R)
 
-/-- The translation `[x₀ : x₁] ↦ [x₀ : x₁ + c x₀]` of the projective line; in the affine coordinate
+/-- The translation `[x₀ : x₁] ↦ [x₀ + c x₁ : x₁]` of the projective line; in the affine coordinate
 of the second polynomial chart it is `t ↦ t + c`
 (`TauCeti.AlgebraicGeometry.projectiveLine.polynomialPoint_comp_translationBy`). -/
 noncomputable def translationBy (c : R) : projectiveLine R ≅ projectiveLine R :=
@@ -150,17 +146,8 @@ lemma comp_translationBy_eq_self {R S : Type u} [CommRing R] [CommRing S] [Algeb
     (hj' : j ≫ (projectiveLine S ↘ Spec (.of S)) =
       (projectiveLine R ↘ Spec (.of R)) ≫ Spec.map (CommRingCat.ofHom ρ)) :
     j ≫ (translationBy S c).hom = j := by
-  have key : polynomialChartι R 1 ≫ j = polynomialPoint S (Polynomial.C.comp ρ) 1 Polynomial.X := by
-    apply (isPullback_baseChangeProjection R S).hom_ext
-    · rw [Category.assoc, hj, Category.comp_id, polynomialPoint_comp_baseChangeProjection,
-        RingHom.comp_assoc, hρ, RingHom.comp_id, polynomialPoint_X]
-    · rw [Category.assoc, hj', polynomialPoint_over, polynomialChartι_over_assoc,
-        ← Spec.map_comp, ← CommRingCat.ofHom_comp, Polynomial.algebraMap_eq]
-  apply ext_of_isSchemeTheoreticallyDominant (polynomialChartι R 1)
-    (projectiveLine S ↘ Spec (.of S))
-  · simp
-  · rw [reassoc_of% key, polynomialPoint_comp_translationBy, RingHom.comp_apply, hc, map_zero,
-      add_zero, key]
+  refine comp_eq_self_of_polynomialPoint_comp_eq ρ hρ j hj hj' _ (by simp) ?_
+  rw [polynomialPoint_comp_translationBy, RingHom.comp_apply, hc, map_zero, add_zero]
 
 /-- **In characteristic `p`, a translation by an element with `c^p = 0` commutes with the
 coordinate power of exponent `p`**: in the affine coordinate, `(t + c)^p = t^p + c^p = t^p`. Over
