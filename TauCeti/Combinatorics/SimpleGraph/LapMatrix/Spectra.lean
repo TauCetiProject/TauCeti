@@ -19,7 +19,7 @@ import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
 
 ## Main results
 
-* `SimpleGraph.signlessLapSpectrum_card`: the multiset has one entry per vertex.
+* `SimpleGraph.card_signlessLapSpectrum`: the multiset has one entry per vertex.
 * `SimpleGraph.mem_signlessLapSpectrum_iff`: its support is the real matrix spectrum.
 * `SimpleGraph.sum_signlessLapSpectrum`: its sum is twice the number of edges.
 
@@ -45,7 +45,7 @@ theorem signlessLapSpectrum_eq_roots_charpoly :
     G.signlessLapSpectrum = (G.signlessLapMatrix ℝ).charpoly.roots := (rfl)
 
 /-- The signless Laplacian spectrum has one entry for each vertex, counting multiplicity. -/
-@[simp] theorem signlessLapSpectrum_card : G.signlessLapSpectrum.card = Fintype.card V := by
+@[simp] theorem card_signlessLapSpectrum : G.signlessLapSpectrum.card = Fintype.card V := by
   rw [G.signlessLapSpectrum_eq_roots_charpoly,
     ← (G.isHermitian_signlessLapMatrix ℝ).splits_charpoly.natDegree_eq_card_roots,
     charpoly_natDegree_eq_dim]

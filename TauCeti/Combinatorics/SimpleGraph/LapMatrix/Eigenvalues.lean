@@ -43,7 +43,7 @@ connected (`SimpleGraph.algebraicConnectivity_pos_iff_connected`).
 ## Laplacian spectrum
 
 `SimpleGraph.lapSpectrum` is the multiset of roots of the real Laplacian characteristic polynomial.
-`SimpleGraph.lapSpectrum_card` counts its entries, `SimpleGraph.mem_lapSpectrum_iff` identifies its
+`SimpleGraph.card_lapSpectrum` counts its entries, `SimpleGraph.mem_lapSpectrum_iff` identifies its
 support with the real matrix spectrum, and `SimpleGraph.sum_lapSpectrum` gives its sum.
 
 ## References
@@ -93,7 +93,7 @@ noncomputable def lapSpectrum : Multiset ℝ :=
 theorem lapSpectrum_eq_roots_charpoly : G.lapSpectrum = (G.lapMatrix ℝ).charpoly.roots := (rfl)
 
 /-- The Laplacian spectrum has one entry for each vertex, counting multiplicity. -/
-@[simp] theorem lapSpectrum_card : G.lapSpectrum.card = Fintype.card V := by
+@[simp] theorem card_lapSpectrum : G.lapSpectrum.card = Fintype.card V := by
   rw [G.lapSpectrum_eq_roots_charpoly,
     ← (G.isHermitian_lapMatrix ℝ).splits_charpoly.natDegree_eq_card_roots,
     charpoly_natDegree_eq_dim]
