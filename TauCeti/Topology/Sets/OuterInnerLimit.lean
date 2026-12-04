@@ -5,6 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Convex.Basic
+public import Mathlib.Topology.Algebra.ConstMulAction
+public import Mathlib.Topology.Algebra.Monoid.Defs
 public import Mathlib.Topology.ClusterPt
 public import TauCeti.Topology.Sets.KuratowskiLimit
 
@@ -58,6 +61,9 @@ empty, and need not be images of one set.
 * `Monotone.isKuratowskiLimit_closure_iUnion`, `Antitone.isKuratowskiLimit_iInter_closure`: an
   increasing family of sets indexed by a preorder converges along `atTop` to the closure of its
   union, and a decreasing one to the intersection of the closures.
+* `TauCeti.Convex.innerLimit`, `TauCeti.IsKuratowskiLimit.convex`: eventual convexity
+  passes to the inner and Kuratowski limits using continuous addition and continuous
+  multiplication by fixed scalars.
 
 Closedness and uniqueness of the limit, its stability under subsequences, and the compactness
 of the convergence in second-countable spaces are proved for `TauCeti.IsKuratowskiLimit` in
@@ -66,7 +72,8 @@ of the convergence in second-countable spaces are proved for `TauCeti.IsKuratows
 ## References
 
 * R. T. Rockafellar and R. J.-B. Wets, *Variational Analysis*, Grundlehren 317, Springer, 1998,
-  Chapter 4: Definition 4.1 (p. 109), Exercise 4.3 (p. 111) and Proposition 4.4 (p. 111).
+  Chapter 4: Definition 4.1 (p. 109), Exercise 4.3 (p. 111), Proposition 4.4 (p. 111)
+  and Proposition 4.15 (p. 119).
 -/
 
 public section
@@ -248,6 +255,34 @@ theorem IsKuratowskiLimit.outerLimit_eq [l.NeBot] (h : IsKuratowskiLimit l C D) 
 theorem IsKuratowskiLimit.innerLimit_eq [l.NeBot] (h : IsKuratowskiLimit l C D) :
     innerLimit l C = D :=
   (Set.ext fun _ => h.mem_iff_eventually).symm
+
+section Convex
+
+variable {𝕜 : Type*} [Semiring 𝕜] [PartialOrder 𝕜]
+  [AddCommMonoid X] [SMul 𝕜 X] [ContinuousAdd X] [ContinuousConstSMul 𝕜 X]
+
+/-- The inner limit of an eventually convex family of sets is convex. Addition and multiplication
+by fixed scalars suffice for passing convex combinations to the limit. This generalizes the
+inner-limit assertion of Rockafellar–Wets, Proposition 4.15. -/
+theorem Convex.innerLimit (hC : ∀ᶠ i in l, Convex 𝕜 (C i)) : Convex 𝕜 (innerLimit l C) := by
+  intro x hx y hy a b ha hb hab
+  refine mem_innerLimit_iff.mpr fun U hU => ?_
+  have hcont : Continuous (fun p : X × X => a • p.1 + b • p.2) :=
+    (continuous_fst.const_smul a).add (continuous_snd.const_smul b)
+  have hpre : (fun p : X × X => a • p.1 + b • p.2) ⁻¹' U ∈ 𝓝 (x, y) :=
+    hcont.continuousAt.preimage_mem_nhds hU
+  obtain ⟨V, hV, W, hW, hVW⟩ := mem_nhds_prod_iff.mp hpre
+  filter_upwards [hC, mem_innerLimit_iff.mp hx V hV, mem_innerLimit_iff.mp hy W hW]
+    with i hi ⟨u, huC, huV⟩ ⟨v, hvC, hvW⟩
+  exact ⟨a • u + b • v, hi huC hvC ha hb hab, hVW (mk_mem_prod huV hvW)⟩
+
+/-- A Kuratowski limit of an eventually convex family of sets along a nontrivial filter is convex,
+since it equals the inner limit. -/
+theorem IsKuratowskiLimit.convex [l.NeBot] (h : IsKuratowskiLimit l C D)
+    (hC : ∀ᶠ i in l, Convex 𝕜 (C i)) : Convex 𝕜 D :=
+  h.innerLimit_eq ▸ Convex.innerLimit hC
+
+end Convex
 
 /-- A family of sets converges to `D` in the sense of Kuratowski exactly when its outer limit is
 contained in `D` and `D` in its inner limit. -/
