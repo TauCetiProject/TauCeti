@@ -9,6 +9,7 @@ public import TauCeti.Dynamics.Billiard.ConvexTable.InvariantMeasure
 import Mathlib.MeasureTheory.Function.Jacobian
 import TauCeti.Dynamics.Billiard.ConvexTable.Jacobian
 import TauCeti.Dynamics.Billiard.ConvexTable.Smooth
+import TauCeti.MeasureTheory.Measure.Haar.Prod
 
 /-!
 # The billiard lift preserves `ds ⊗ sin δ dδ` on the strip
@@ -75,9 +76,6 @@ theorem measurePreserving_billiardLift (hk : 2 ≤ k) :
     rw [coe_billiardLiftPartialDiffeomorph, billiardLiftPartialDiffeomorph_source,
       billiardLiftPartialDiffeomorph_target] at h
     rw [image_preimage_inter, h]
-  have : (volume : Measure (ℝ × ℝ)).IsAddHaarMeasure := by
-    rw [Measure.volume_eq_prod]
-    infer_instance
   rw [Measure.map_apply T.measurable_billiardLift hB, volume_prod_sinAngleMeasure_apply hB,
     volume_prod_sinAngleMeasure_apply (T.measurable_billiardLift hB), ← hS,
     ← himage, lintegral_image_eq_lintegral_abs_det_fderiv_mul volume hs hd hinj]
