@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.ZLattice.Basic
+public import TauCeti.Algebra.Module.Torsion.Int
 import Mathlib.Analysis.Real.Cardinality
 import TauCeti.Algebra.Module.ZLattice.Basic
 import TauCeti.Algebra.Module.Lattice
@@ -30,6 +31,8 @@ its image has full rank. When `det f = 0`, the quotient `f⁻¹ L / (f⁻¹ L �
 (`ZLattice.infinite_quotient_comap_of_det_eq_zero`, for any countable subgroup `L` and without
 assuming `f L ⊆ L`): the preimage contains the uncountable kernel of `f` while `L` is countable.
 When `f L ⊆ L`, this quotient is `f⁻¹ L / L` and its `Nat.card` is `0`, which is `|det f|`.
+Hence an injective `f` with `f L ⊆ L` reflects torsion points modulo `L`: if `f x` is one, so is
+`x` (`ZLattice.mem_torsionPoints_of_map_mem`), as `#(f⁻¹ L / L)` kills `f⁻¹ L` modulo `L`.
 
 Let now `E` be a finite-dimensional complex normed space, `L` a full lattice in `E` and `f` a
 complex linear endomorphism, and assume `f L ⊆ L`. The real determinant of `f` is `|det f|²`, so
@@ -48,11 +51,21 @@ formula gives its order; when `det f = 0`, that kernel is infinite and both side
   lattice `L` in finite dimension with `f L ⊆ L`.
 * `ZLattice.finite_quotient_comap_of_det_ne_zero`: `f⁻¹ L / L` is finite when `det f ≠ 0`, for a
   finitely generated subgroup `L` in finite dimension with `f L ⊆ L`.
+* `ZLattice.mem_torsionPoints_of_map_mem`: an injective `f` with `f L ⊆ L` reflects torsion points
+  modulo `L`.
 * `ZLattice.natCard_quotient_comap_eq_normSq_det`: `Nat.card (f⁻¹ L / L) = |det f|²` for a full
   lattice `L` in a finite-dimensional complex space and a complex linear `f` with `f L ⊆ L`.
 * `ZLattice.finite_quotient_comap_complex_of_det_ne_zero`: finiteness when `det f ≠ 0`, for a
   finitely generated subgroup `L` of a finite-dimensional complex space and a complex linear `f`
   with `f L ⊆ L`.
+
+## Provenance
+
+`ZLattice.mem_torsionPoints_of_map_mem` is adapted from the private `mem_torsionPoints` (file
+`src/Lib/Shimura/GoodReduction/MultiplicativeNorm.lean`) in grh-lean
+(https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC),
+stated here for any injective real linear `f` with `f L ⊆ L` instead of a multiplication `F c` with
+`c ≠ 0`.
 -/
 
 public section
@@ -133,6 +146,24 @@ theorem finite_quotient_comap_of_det_ne_zero [FiniteDimensional ℝ E] [Module.F
   have : Finite (L ⧸ (LinearMap.range g).toAddSubgroup) := ‹Finite (L ⧸ LinearMap.range g)›
   rw [ZLattice.comap]
   exact Nat.finite_of_card_ne_zero (hidx.trans_ne AddSubgroup.index_ne_zero_of_finite)
+
+/-- **Injective maps reflect torsion points.** If an injective endomorphism `f` of a
+finite-dimensional real normed space maps a finitely generated subgroup `L` into itself and `f x` is
+a torsion point modulo `L`, then so is `x`: `#(f⁻¹ L / L)` maps `f⁻¹ L` into `L`. -/
+theorem mem_torsionPoints_of_map_mem [FiniteDimensional ℝ E] [Module.Finite ℤ L]
+    (hf : ∀ l ∈ L, f l ∈ L) (hinj : Function.Injective f) {x : E}
+    (hx : f x ∈ L.torsionPoints) : x ∈ L.torsionPoints := by
+  have := finite_quotient_comap_of_det_ne_zero L hf
+    (LinearEquiv.isUnit_det' (LinearEquiv.ofInjectiveEndo f hinj)).ne_zero
+  obtain ⟨n, hn, hnx⟩ := Submodule.mem_torsionPoints_iff.mp hx
+  have hnx' : n • x ∈ ZLattice.comap ℝ L f := (mem_comap ℝ L f).mpr (by rwa [map_nsmul])
+  have h0 := card_nsmul_eq_zero' (G := ZLattice.comap ℝ L f ⧸ L.submoduleOf (ZLattice.comap ℝ L f))
+    (x := Submodule.Quotient.mk ⟨n • x, hnx'⟩)
+  rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero] at h0
+  refine Submodule.mem_torsionPoints_iff.mpr ⟨Nat.card (ZLattice.comap ℝ L f ⧸
+    L.submoduleOf (ZLattice.comap ℝ L f)) * n, mul_ne_zero Nat.card_pos.ne' hn, ?_⟩
+  rw [mul_smul]
+  simpa [Submodule.submoduleOf] using h0
 
 section Complex
 

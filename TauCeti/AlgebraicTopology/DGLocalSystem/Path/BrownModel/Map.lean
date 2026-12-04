@@ -94,7 +94,7 @@ variable {B B' : Type u} [TopologicalSpace B] [TopologicalSpace B'] {b : B} {b' 
 
 /-- The comparison of the push-forward of a Brown model along `φ` commutes with the differentials:
 it sends the row of a generator to the boundary of its image. -/
-private theorem linearCombination_map_m (M : BrownModel B b H R P ind) (φ : C(B, B'))
+theorem linearCombination_map_m (M : BrownModel B b H R P ind) (φ : C(B, B'))
     (hb : φ b = b') (x : P) :
     linearCombination (loopChainAlgebra B' b' R)
         (fun y ↦ cubicalChainModuleLinearMap (G' := H) R (MoorePathFrom.map φ hb) (M.comparison y))
