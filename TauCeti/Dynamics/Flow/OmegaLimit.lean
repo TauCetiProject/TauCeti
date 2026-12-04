@@ -6,11 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Dynamics.OmegaLimit
-public import Mathlib.Topology.Connected.Basic
 public import TauCeti.Topology.MapClusterPt
 import Mathlib.Topology.Ultrafilter
 import TauCeti.Dynamics.OmegaLimit
-import TauCeti.Topology.Continuum
 
 /-!
 # ω-limit sets of flows and maximal invariant subsets
@@ -55,6 +53,9 @@ which the flow acts by surjections.
 
 Both convergence results use the cluster-point characterizations in `TauCeti.Topology.MapClusterPt`.
 
+* `Flow.isConnected_omegaLimit_of_hasBasis`: the ω-limit set of an eventually compactly confined
+  orbit in a Hausdorff space is connected along a nontrivial time filter with a preconnected basis.
+
 * `Flow.isClosed_setOf_forall_apply_mem`: the maximal invariant subset of a closed set is closed.
 * `Flow.isInvariant_setOf_forall_apply_mem`, `Flow.setOf_forall_apply_mem_subset`: the maximal
   invariant subset of `P` is invariant and contained in `P`.
@@ -67,8 +68,6 @@ Both convergence results use the cluster-point characterizations in `TauCeti.Top
 * `Flow.image_omegaLimit_eq_of_eventually_mem`: for a translation invariant and translation
   surjective filter, every time map carries the limit set of a trajectory that eventually lies in a
   compact set onto itself.
-* `Flow.isConnected_omegaLimit_of_hasBasis`: for a nontrivial filter with a basis of preconnected
-  sets of times, the limit set of a trajectory that eventually lies in a compact set is connected.
 
 ## References
 
@@ -106,6 +105,24 @@ theorem isFixedPt_of_tendsto_of_tendsto_add {τ X : Type*}
     simp only [ϕ.map_add]
     exact h.mapClusterPt.continuousAt_comp hc
   exact h.mapClusterPt_iff_eq.mp (hshift.of_comp ht)
+
+/-- The `omegaLimit` of an orbit in a Hausdorff phase space is connected if the nontrivial time
+filter has a preconnected basis and the orbit is eventually contained in a compact set.
+For compactly confined forward orbits in Euclidean space, see Teschl,
+*Ordinary Differential Equations and Dynamical Systems*, AMS Graduate Studies in Mathematics 140,
+2012, Lemma 6.6. -/
+theorem isConnected_omegaLimit_of_hasBasis {τ X ι : Type*} [TopologicalSpace τ]
+    [AddZero τ] [TopologicalSpace X] [T2Space X] (φ : Flow τ X) {f : Filter τ} [NeBot f]
+    {p : ι → Prop} {s : ι → Set τ} {x : X} {K : Set X}
+    (hb : f.HasBasis p s) (hp : ∀ i, p i → IsPreconnected (s i))
+    (hK : IsCompact K) (h : ∀ᶠ t in f, φ t x ∈ K) :
+    IsConnected (omegaLimit f φ {x}) := by
+  have horbit : Continuous (fun t ↦ φ t x) := φ.continuous continuous_id continuous_const
+  have heq : omegaLimit f φ {x} = {y | MapClusterPt y f fun t ↦ φ t x} := by
+    ext y
+    exact mem_omegaLimit_singleton_iff_mapClusterPt (f := f) (ϕ := φ) x y
+  rw [heq]
+  exact hb.isConnected_setOf_mapClusterPt hp (fun _ _ ↦ horbit.continuousOn) hK h
 
 variable {τ : Type*} [TopologicalSpace τ] [AddMonoid τ] {α : Type*} [TopologicalSpace α]
   {ϕ : Flow τ α} {f : Filter τ} {P s : Set α} {x : α} {K : Set α}
@@ -172,21 +189,5 @@ theorem image_omegaLimit_eq_of_eventually_mem [T2Space α] (hK : IsCompact K)
   refine ⟨z, (mem_omegaLimit_singleton_iff_mapClusterPt f ϕ x z).2
     (mapClusterPt_iff_ultrafilter.2 ⟨U, hUf, hz⟩), ?_⟩
   exact tendsto_nhds_unique (((ϕ.continuous_toFun t).tendsto z).comp hz) hU
-
-/-- **Connectedness of limit sets.** Let `f` be a nontrivial filter on the times with a basis of
-preconnected sets, as `atTop` and `atBot` on `ℝ` have. If the trajectory of `x` eventually lies in
-a compact subset of a Hausdorff space, its limit set is connected. -/
-theorem isConnected_omegaLimit_of_hasBasis [T2Space α] [f.NeBot] (hK : IsCompact K)
-    (hx : ∀ᶠ t in f, ϕ t x ∈ K) {ι : Type*} {p : ι → Prop} {u : ι → Set τ}
-    (hf : f.HasBasis p u) (hu : ∀ i, p i → IsPreconnected (u i)) :
-    IsConnected (ω f ϕ {x}) := by
-  refine ⟨nonempty_omegaLimit_of_isCompact_absorbing f ϕ {x} hK ⟨_, hx, ?_⟩ (singleton_nonempty x),
-    ?_⟩
-  · simpa only [image2_singleton_right] using
-      closure_minimal (image_subset_iff.2 (subset_refl {t | ϕ t x ∈ K})) hK.isClosed
-  · rw [show ω f ϕ {x} = {y | MapClusterPt y f fun t ↦ ϕ t x} from
-      Set.ext (mem_omegaLimit_singleton_iff_mapClusterPt f ϕ x)]
-    exact TauCeti.isPreconnected_setOf_mapClusterPt_of_hasBasis hf hu hx hK
-      (continuous_id.flow ϕ continuous_const).continuousOn fun _ ht ↦ ht
 
 end Flow

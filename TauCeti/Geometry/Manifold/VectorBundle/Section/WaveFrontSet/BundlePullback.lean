@@ -255,8 +255,7 @@ private theorem sum_smulLeftDualCLM_mapCLM_cutoffDualFrame (d : FrameCutoff F V 
         ((d.cutoff * d.cutoff : C^∞⟮J, Y; ℝ⟯) y • ε y)) :=
     (d.cutoff * d.cutoff).contMDiff.smul_section hε
   rw [← mapCLM_eq_sum_smulLeftDualCLM hA _ _ _ fun y ↦ ?_]
-  · rw [mapCLM_eq_sum_smulLeftDualCLM hA (Finset.univ : Finset Unit) (fun _ ↦ d.cutoff * d.cutoff)
-      (fun _ ↦ hε) fun y ↦ by simp, Finset.sum_const, Finset.card_univ, Fintype.card_unit, one_smul]
+  · exact mapCLM_eq_smulLeftDualCLM hA _ hε (fun _ ↦ rfl) T
   · -- The frame and the dual frame reproduce `ψ² v`.
     refine ContinuousLinearMap.ext fun v ↦ ?_
     have hv := congrArg (ε y)

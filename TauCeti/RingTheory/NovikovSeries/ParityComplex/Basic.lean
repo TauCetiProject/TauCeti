@@ -62,9 +62,11 @@ The choices behind the parity complex change it as follows.
   (`TauCeti.NovikovSeries.parityMatrix_add_ker`). When `ψ g > 0` and the degrees lie in a
   fundamental interval `0 ≤ deg i < ψ g`, on the nonzero entries (where
   `ψ g ∣ deg i + 1 - deg k`) `j` is `0` or `1`. It is `1` exactly on the entries wrapping around
-  the interval, with `deg i = ψ g - 1` and `deg k = 0`, where the factor is `e^(-k₀)`. So this
-  is not a change of basis in general; it is intended to account for the deck ambiguity of the
-  torsion.
+  the interval, with `deg i = ψ g - 1` and `deg k = 0`, where the factor is `e^(-k₀)`: the rows
+  at the generators of degree `ψ g - 1` are multiplied by `e^(-k₀)`
+  (`TauCeti.NovikovSeries.parityMatrix_add_ker_of_mem_Ico`). So this is not a change of basis in
+  general; its effect on the torsion is
+  `TauCeti.NovikovSeries.exists_mk_parityComplexTorsion_add_ker`.
 * **Orientations.** Reversing the orientations of the generators `i` with `ε i = -1` multiplies
   the entry `(i, k)` of `D` by the sign `ε i * ε k` (`Matrix.orientationChange`), and the parity
   matrix changes in the same way (`TauCeti.NovikovSeries.parityMatrix_orientationChange`).
@@ -101,6 +103,7 @@ complex reads modulo two.
 * `TauCeti.NovikovSeries.parityMatrix_diagonal_mul_mul_diagonal`,
   `TauCeti.NovikovSeries.parityMatrix_neg_generator`,
   `TauCeti.NovikovSeries.parityMatrix_add_ker`,
+  `TauCeti.NovikovSeries.parityMatrix_add_ker_of_mem_Ico`,
   `TauCeti.NovikovSeries.parityMatrix_orientationChange`,
   `TauCeti.NovikovSeries.parityMatrix_add_const`, `TauCeti.NovikovSeries.parityMatrix_submatrix`:
   the parity matrix under changes of the reference lifts, of the generator `g`, of the
@@ -183,6 +186,16 @@ theorem shiftToKer_mul {g : H} {d : ℤ} (hd : ψ g ∣ d) {a : NovikovSeries R 
   conv_lhs => rw [← hx]
   rw [comap_subtype_algebraMap_mul]
 
+/-- **Multiplicativity for every degree.** If `ψ g` divides every index, moving to degree `0` and
+restricting to `ker ψ` is multiplicative on a homogeneous series `a` of any degree `d`: when
+`ψ g` does not divide `d`, the series `a` is zero. -/
+theorem shiftToKer_mul_of_mem_gradeBy {g : H} (hg : ∀ h, ψ g ∣ ψ h) {d : ℤ}
+    {a : NovikovSeries R H N} (ha : a ∈ gradeBy R N ψ d) (d' : ℤ) (b : NovikovSeries R H N) :
+    shiftToKer ψ g (d + d') (a * b) = shiftToKer ψ g d a * shiftToKer ψ g d' b := by
+  by_cases hd : ψ g ∣ d
+  · exact shiftToKer_mul hd ha d' b
+  · simp [eq_zero_of_mem_gradeBy_of_not_dvd hg hd ha]
+
 /-- **Reconstruction.** A homogeneous series `a` of degree `d`, with `ψ g ∣ d`, is recovered from
 its shift to `ker ψ` by moving it back with the deck monomial `e^((d / ψ g) g)`. -/
 theorem single_mul_algebraMap_shiftToKer {g : H} {d : ℤ} (hd : ψ g ∣ d)
@@ -199,6 +212,14 @@ the identity. -/
 theorem shiftToKer_zero_algebraMap (g : H) (b : NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)) :
     shiftToKer ψ g 0 (algebraMap _ (NovikovSeries R H N) b) = b := by
   simp [shiftToKer, single_zero_one]
+
+/-- A series on `ker ψ` has `ψ`-degree `0`. -/
+theorem algebraMap_mem_gradeBy_zero (v : NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)) :
+    algebraMap _ (NovikovSeries R H N) v ∈ gradeBy R N ψ 0 := by
+  refine mem_gradeBy_iff.2 fun _ hh ↦ Set.mem_singleton_iff.2 ?_
+  by_contra hψh
+  exact mem_support.1 hh
+    (coeff_algebraMap_addSubgroup_of_notMem v (mt AddMonoidHom.mem_ker.1 hψh))
 
 variable (ψ) in
 /-- On the unit, in degree `0`, moving to degree `0` and restricting to `ker ψ` gives the unit. -/
@@ -337,15 +358,11 @@ theorem parityMatrix_mul_self_eq_zero [Fintype ι] (hg : ∀ h, ψ g ∣ ψ h)
     parityMatrix ψ g deg D * parityMatrix ψ g deg D = 0 := by
   ext i k
   -- Each term of the product is the shift of the product of the entries, in the common degree
-  -- `deg i + 2 - deg k`; the terms whose degrees `ψ g` does not divide vanish on both sides.
+  -- `deg i + 2 - deg k`.
   have key (l : ι) : parityMatrix ψ g deg D i l * parityMatrix ψ g deg D l k =
       shiftToKer ψ g (deg i + 2 - deg k) (D i l * D l k) := by
-    by_cases h₁ : ψ g ∣ deg i + 1 - deg l
-    · by_cases h₂ : ψ g ∣ deg l + 1 - deg k
-      · rw [parityMatrix_apply, parityMatrix_apply, ← shiftToKer_mul h₁ (hD i l),
-          show deg i + 1 - deg l + (deg l + 1 - deg k) = deg i + 2 - deg k by ring]
-      · simp [eq_zero_of_mem_gradeBy_of_not_dvd hg h₂ (hD l k)]
-    · simp [eq_zero_of_mem_gradeBy_of_not_dvd hg h₁ (hD i l)]
+    rw [parityMatrix_apply, parityMatrix_apply, ← shiftToKer_mul_of_mem_gradeBy hg (hD i l),
+      show deg i + 1 - deg l + (deg l + 1 - deg k) = deg i + 2 - deg k by ring]
   simp_rw [Matrix.mul_apply, key, ← map_sum, ← Matrix.mul_apply, hDD, Matrix.zero_apply,
     map_zero]
 
@@ -376,6 +393,34 @@ theorem intCast_deg_eq_add_one_of_parityMatrix_ne_zero (hψ : ∀ h, Even (ψ h)
     (h : parityMatrix ψ g deg D i k ≠ 0) : ((deg k : ℤ) : ZMod 2) = deg i + 1 :=
   intCast_deg_eq_add_one_of_parityMatrix_ne_zero_of_dvd
     (fun h ↦ by exact_mod_cast even_iff_two_dvd.1 (hψ h)) hD i k h
+
+/-- **The change of the generator on a fundamental interval.** If `ψ g` divides every index and the
+degrees of the generators lie in the fundamental interval `[0, ψ g)`, then replacing `g` by
+`g + k₀`, with `k₀ ∈ ker ψ`, multiplies the rows of the parity matrix at the generators of degree
+`ψ g - 1` by the deck monomial `e^(-k₀)` and leaves the other rows unchanged: the entries of those
+rows are the only ones that wrap around the interval. -/
+theorem parityMatrix_add_ker_of_mem_Ico (hg : ∀ h, ψ g ∣ ψ h)
+    (hD : ∀ i k, D i k ∈ gradeBy R N ψ (deg i + 1 - deg k)) (hdeg : ∀ i, deg i ∈ Set.Ico 0 (ψ g))
+    (k₀ : ψ.ker) (i k : ι) :
+    parityMatrix ψ (g + k₀) deg D i k =
+      (if deg i = ψ g - 1 then single (-k₀) 1 else 1) * parityMatrix ψ g deg D i k := by
+  rw [parityMatrix_add_ker]
+  by_cases h₀ : parityMatrix ψ g deg D i k = 0
+  · rw [h₀, mul_zero, mul_zero]
+  -- The entry has degree `ψ g * m`, and the interval forces `m = 0` or `m = 1`, the latter exactly
+  -- at the generators of degree `ψ g - 1`.
+  obtain ⟨s, hs⟩ := exists_eq_of_parityMatrix_ne_zero hD h₀
+  obtain ⟨m, hm⟩ := hg s
+  obtain ⟨hi₀, hi₁⟩ := hdeg i
+  obtain ⟨hk₀, hk₁⟩ := hdeg k
+  have hpos : 0 < ψ g := hi₀.trans_lt hi₁
+  have hd : deg i + 1 - deg k = ψ g * m := hs.symm.trans hm
+  have hm₀ : 0 ≤ m := by nlinarith
+  have hm₁ : m ≤ 1 := by nlinarith
+  rw [hd, Int.mul_ediv_cancel_left _ hpos.ne']
+  obtain rfl | rfl : m = 0 ∨ m = 1 := by omega
+  · simp [show deg i ≠ ψ g - 1 by omega, single_zero_one]
+  · simp [show deg i = ψ g - 1 by omega]
 
 /-- When `ψ = 0`, a nonzero entry of the parity matrix raises the integer degree by one: the
 parity matrix satisfies the degree condition of an integer-graded differential. -/

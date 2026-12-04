@@ -182,6 +182,22 @@ theorem mvfderiv_coordChangeL_apply {b b₀ : M} (hb : b ∈ baseSet (H := H) F 
   -- spaces are type synonyms of the model spaces `E` and `F →L[𝕜] F`.
   rfl
 
+/-- **The derivative of the value coordinate at the base point.** In the chart at a first jet `j`,
+the value coordinate in the trivialization of `J¹V` at the base point of `j` has as derivative the
+value component of the tangent vector. -/
+theorem mvfderiv_trivializationAt_proj_snd_fst_apply
+    (j : TotalSpace (F × (E →L[𝕜] F)) (FirstJetBundle I F V))
+    (v : TangentSpace (I.prod 𝓘(𝕜, F × (E →L[𝕜] F))) j) :
+    mvfderiv (I.prod 𝓘(𝕜, F × (E →L[𝕜] F)))
+        (fun z ↦ (trivializationAt (F × (E →L[𝕜] F)) (FirstJetBundle I F V) j.proj z).2.1) j v =
+      v.2.1 := by
+  have he := (Bundle.TotalSpace.contMDiffAt_trivializationAt_snd (n := 1) (IB := I)
+    (F := F × (E →L[𝕜] F)) (E := FirstJetBundle I F V) j).mdifferentiableAt one_ne_zero
+  rw [he.mvfderiv_fst_apply, mvfderiv_apply_eq_mfderiv_apply,
+    Bundle.TotalSpace.mfderiv_trivializationAt_snd]
+  exact congrArg Prod.fst
+    (congrFun (ContinuousLinearMap.coe_snd' (R := 𝕜) (M₁ := E) (M₂ := F × (E →L[𝕜] F))) v)
+
 /-- **The derivative of the value coordinate.** At a first jet `j` over a point of the first-jet
 chart domain at `b₀`, the value coordinate `z` in the trivialization at `b₀` has as derivative, by
 the product rule, the coordinate change `g` of `V` from the trivialization at the base point of `j`
@@ -226,18 +242,13 @@ theorem mvfderiv_trivializationAt_snd_fst_apply {b₀ : M}
   have he₁ : MDifferentiableAt (I.prod 𝓘(𝕜, F × (E →L[𝕜] F))) 𝓘(𝕜, F) (fun z ↦ (e z).2.1) j :=
     (ContinuousLinearMap.fst 𝕜 F (E →L[𝕜] F)).mdifferentiableAt.comp j he
   -- In the chart at `j`, the value coordinate at `b` has derivative the value component.
-  have hde₁ : mvfderiv (I.prod 𝓘(𝕜, F × (E →L[𝕜] F))) (fun z ↦ (e z).2.1) j v = v.2.1 := by
-    rw [he.mvfderiv_fst_apply, mvfderiv_apply_eq_mfderiv_apply,
-      Bundle.TotalSpace.mfderiv_trivializationAt_snd]
-    exact congrArg Prod.fst
-      (congrFun (ContinuousLinearMap.coe_snd' (R := 𝕜) (M₁ := E) (M₂ := F × (E →L[𝕜] F))) v)
+  have hde₁ := mvfderiv_trivializationAt_proj_snd_fst_apply j v
   -- The base coordinate change `g ∘ π` has the derivative of `g` on the base component.
   have hdg : mvfderiv (I.prod 𝓘(𝕜, F × (E →L[𝕜] F))) (fun z ↦ g z.proj) j v =
       mvfderiv I g b v.1 :=
     (mvfderiv_comp_apply (g := g) (f := π (F × (E →L[𝕜] F)) (FirstJetBundle I F V)) j hg hproj
       v).trans (by rw [Bundle.mfderiv_proj_apply])
-  have hej : (e j).2 = j.snd :=
-    (trivializationAt_apply_snd I F b j).trans (coordChange_self_apply hb _)
+  have hej : (e j).2 = j.snd := trivializationAt_self_apply_snd I F j
   rw [hev.mvfderiv_eq, mvfderiv_comp_apply_of_differentiableAt
     (isBoundedBilinearMap_apply.differentiableAt _) (hgπ.prodMk_space he₁),
     isBoundedBilinearMap_apply.fderiv, IsBoundedBilinearMap.deriv_apply,
@@ -335,6 +346,13 @@ theorem cartanDistribution_def (j : TotalSpace (F × (E →L[𝕜] F)) (FirstJet
       LinearMap.ker
         (cartanForm I F V j : TangentSpace (I.prod 𝓘(𝕜, F × (E →L[𝕜] F))) j →ₗ[𝕜] V j.proj) :=
   (rfl)
+
+/-- A tangent vector lies in the Cartan distribution exactly when the Cartan form vanishes on it. -/
+theorem mem_cartanDistribution_iff_cartanForm_eq_zero
+    {j : TotalSpace (F × (E →L[𝕜] F)) (FirstJetBundle I F V)}
+    {v : TangentSpace (I.prod 𝓘(𝕜, F × (E →L[𝕜] F))) j} :
+    v ∈ cartanDistribution I F V j ↔ cartanForm I F V j v = 0 := by
+  rw [cartanDistribution, LinearMap.mem_ker, ContinuousLinearMap.coe_coe]
 
 /-- A tangent vector `(u, w, B)` at a first jet with derivative coordinate `A`, read in the chart
 at that jet, lies in the Cartan distribution exactly when `w = A u`. -/

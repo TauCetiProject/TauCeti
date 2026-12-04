@@ -49,6 +49,14 @@ problem in `C^{2,α}`: under the same hypotheses it has a weak solution `u ∈ H
 divergence datum enters the existence theorem through `f - d`, which is bounded on `Ω`, so `G`
 itself need not lie in `L²(Ω)`. No uniqueness is claimed.
 
+When the coefficient does not depend on the solution, `A(x, s) = a(x)`, the problem is the linear
+one for `a`, and its solution set is a single point: by
+`TauCeti.PDE.existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq_and_value_ae_eq_extend`,
+applied with `A := fun x _ => a x`, there is exactly one weak solution, and it agrees almost
+everywhere with the solution in `C^{2,α}(Ω)` of the equation in non-divergence form,
+`∑ᵢⱼ (∂ᵢaⁱʲ ∂ⱼv + aⁱʲ ∂ᵢ∂ⱼv) = d - f`, with `d` the weak divergence of `G`. This is the linear
+`C^{2,α}` theory that the bootstrap below reduces to.
+
 ## The bootstrap
 
 * **The divergence datum.** If `G` has weak divergence `d`, then

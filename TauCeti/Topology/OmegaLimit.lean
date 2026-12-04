@@ -6,36 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Dynamics.Flow
-public import Mathlib.Topology.ClusterPt
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Topology.Order.IntermediateValue
-public import TauCeti.Topology.Continuum
+public import TauCeti.Topology.MapClusterPt
 import Mathlib.Dynamics.OmegaLimit
 import TauCeti.Topology.Connected.TotallyDisconnected
 
 /-!
 # The ω-limit set of a curve
 
-The **ω-limit set** of a curve `u : ℝ → X` is the set of points that `u t` approaches as
-`t → ∞`: the set of cluster points of `u` along `atTop`, written `{x | MapClusterPt x atTop u}`.
-This file proves that it is the nested intersection `⋂ T, closure (u '' Ici T)` of the closures of
-its tails and that it is preconnected. Its nonemptiness for a curve confined to a compact set is
-the existing `IsCompact.exists_mapClusterPt`.
-
-Mathlib's `omegaLimit` is the ω-limit set of a *flow* `ϕ : τ → α → α` applied to a set of initial
-conditions; specialising it to a single curve would force a dummy one-point space of initial
-conditions into every statement. The ω-limit set of one curve is exactly a set of cluster points,
-so `Filter.MapClusterPt` is used instead, as it is in `TauCeti/Topology/ClusterSet.lean` for the
-boundary cluster set — and, unlike the flow, a curve here need only be defined and continuous on a
-half-line `Set.Ici a`.
-
-Both hypotheses on the curve are needed for the two substantive statements. `u t = t` on `ℝ` has
-empty ω-limit set, so confinement to a compact set is what makes it nonempty. Preconnectedness is
-where continuity enters: `u t = ⌊t⌋ % 2` is confined to `{0, 1}` and has ω-limit set `{0, 1}`.
-
-Preconnectedness is the case of the half-lines `Ici T`, `T ≥ a`, a basis of `atTop`, of
-`TauCeti.isPreconnected_setOf_mapClusterPt_of_hasBasis`: the cluster points of a map along a filter
-with a basis of preconnected sets form a preconnected set.
+For a curve `u : ℝ → X`, the ω-limit set is the cluster set along `atTop`, equivalently the nested
+intersection of the closed tails `closure (u '' Ici T)` for `T ≥ a`. We use `MapClusterPt` because
+a curve supplies only a time parameter, whereas Mathlib’s `omegaLimit` also takes a set of initial
+points. In a Hausdorff space the ω-limit set is preconnected if `u` is continuous on `Ici a` and
+maps that half-line into a compact set.
 
 This file is written for the Morse-theoretic
 `TauCeti/Analysis/Calculus/Morse/Convergence.lean`, where the ω-limit set of a negative gradient
@@ -46,8 +30,8 @@ locus, to be a single point.
 
 * `TauCeti.setOf_mapClusterPt_atTop_eq_iInter` — the ω-limit set of a curve is the intersection of
   the closures of its tails.
-* `TauCeti.isPreconnected_setOf_mapClusterPt_atTop` — the ω-limit set of such a curve, continuous
-  on the half-line carrying that tail, is preconnected.
+* `TauCeti.isPreconnected_setOf_mapClusterPt_atTop` — the ω-limit set of a curve in a Hausdorff
+  space is preconnected if it is continuous on `Ici a` and maps `Ici a` into a compact set `K`.
 * `TauCeti.exists_tendsto_atTop_of_setOf_mapClusterPt_subset_of_isTotallyDisconnected` — such a
   curve whose ω-limit set lies in a totally disconnected set converges to a point of that set.
 * `TauCeti.exists_tendsto_atTop_of_setOf_mapClusterPt_subset` — the case of a finite set.
@@ -81,15 +65,15 @@ theorem setOf_mapClusterPt_atTop_eq_iInter (u : ℝ → X) (a : ℝ) :
   rintro _ ⟨t, ht, rfl⟩
   exact hT t ((le_max_left _ _).trans ht)
 
-/-- **The ω-limit set of a curve with a tail in a compact set is preconnected**, provided the curve
-is continuous on the half-line carrying that tail. Together with
-`IsCompact.exists_mapClusterPt` this makes the ω-limit set connected in the sense of `IsConnected`.
--/
+/-- The ω-limit set of a curve in a Hausdorff space is preconnected if the curve is continuous
+on a half-line and maps it into a compact set. -/
 theorem isPreconnected_setOf_mapClusterPt_atTop [T2Space X] (hK : IsCompact K)
     (hu : ContinuousOn u (Ici a)) (hmaps : MapsTo u (Ici a) K) :
-    IsPreconnected {x | MapClusterPt x atTop u} :=
-  isPreconnected_setOf_mapClusterPt_of_hasBasis (atTop_basis' a) (fun _ _ ↦ isPreconnected_Ici)
-    (Ici_mem_atTop a) hK hu hmaps
+    IsPreconnected {x | MapClusterPt x atTop u} := by
+  have hev : ∀ᶠ t in atTop, u t ∈ K := (eventually_ge_atTop a).mono hmaps
+  exact ((atTop_basis' a).isConnected_setOf_mapClusterPt
+    (fun _ _ ↦ isPreconnected_Ici) (fun _ ht ↦ hu.mono (Ici_subset_Ici.mpr ht))
+    hK hev).isPreconnected
 
 /-- **A curve whose ω-limit points lie in a totally disconnected set converges.** If a curve,
 continuous on a half-line `[a, ∞)`, maps it into a compact set and its ω-limit set lies in a totally
