@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Orders.Maximal
 public import TauCeti.NumberTheory.NumberField.Global.Orders.RayClass
 public import TauCeti.NumberTheory.NumberField.Global.RayClass.Exact
 
+import TauCeti.NumberTheory.NumberField.Global.Orders.Overorder
 import TauCeti.NumberTheory.NumberField.Global.RayClass.Integral
 
 /-!
@@ -180,10 +181,8 @@ theorem picToClassGroup_comp_rayClassToPic :
   rw [MonoidHom.comp_apply, rayClassToPic_idealClass, picToClassGroup_picClass]
 
 /-- **Every ideal class of `K` is the extension of a Picard class of `O`.** -/
-theorem picToClassGroup_surjective : Function.Surjective O.picToClassGroup := by
-  intro c
-  obtain ⟨r, rfl⟩ := rayClassToClassGroup_surjective O.conductorModulus c
-  exact ⟨O.rayClassToPic r, by rw [← MonoidHom.comp_apply, picToClassGroup_comp_rayClassToPic]⟩
+theorem picToClassGroup_surjective : Function.Surjective O.picToClassGroup :=
+  (maximalOrderPicEquiv K).surjective.comp (mapPic_ofLE_surjective _)
 
 /-! ### Residue units modulo the conductor -/
 

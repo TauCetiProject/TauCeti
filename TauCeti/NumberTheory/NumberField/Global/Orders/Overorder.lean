@@ -40,8 +40,6 @@ that of conductor `c`.
   surjective.
 * `TauCeti.GlobalNumberFields.NumberFieldOrder.card_pic_eq_card_ker_mapPic_ofLE_mul`:
   `#Pic O = #ker (Pic O → Pic O') · #Pic O'`.
-* `TauCeti.GlobalNumberFields.NumberFieldOrder.range_unitsMap_le_range_unitsMap`: inside
-  `(𝓞 K)ˣ`, the units of `O` lie among the units of `O'`.
 
 ## References
 
@@ -109,15 +107,6 @@ private theorem mem_span_contraction_iff (h : O.toSubalgebra ≤ O'.toSubalgebra
       (Submodule.subset_span ⟨⟨_, hzfO⟩, ?_, rfl⟩)
     exact Ideal.mul_mem_right _ _ hz
 
-/-- **Units of an order are units of an overorder.** For orders `O ⊆ O'`, the image of `Oˣ` in
-`(𝓞 K)ˣ` lies in the image of `O'ˣ`. -/
-theorem range_unitsMap_le_range_unitsMap (h : O.toSubalgebra ≤ O'.toSubalgebra) :
-    (Units.map (O.toRingOfIntegers.val : O.toRingOfIntegers →* 𝓞 K)).range ≤
-      (Units.map (O'.toRingOfIntegers.val : O'.toRingOfIntegers →* 𝓞 K)).range := by
-  rintro _ ⟨w, rfl⟩
-  exact ⟨Units.map (Subalgebra.inclusion (toRingOfIntegers_le_toRingOfIntegers_iff.mpr h) :
-    O.toRingOfIntegers →* O'.toRingOfIntegers) w, Units.ext rfl⟩
-
 /-- **Extension of the class of a contraction.** For orders `O ⊆ O'` and an ideal `J` of `𝓞 K`
 coprime to the conductor of `O`, extending the Picard class of `J ∩ O` to `O'` gives the Picard
 class of `J ∩ O'`. -/
@@ -128,10 +117,14 @@ theorem mapPic_ofLE_picClass (h : O.toSubalgebra ≤ O'.toSubalgebra)
       O'.picClass (integralIdealsPrimeToInclusion (conductorModulus_dvd_conductorModulus h) J) := by
   rw [picClass_apply, picClass_apply, Hom.mapPic_mkPic]
   refine congrArg _ (Units.ext (FractionalIdeal.ext fun x => ?_))
+  -- Unfold both sides to elements of `K`: the left side becomes membership of `x` in the
+  -- `O'`-span of `J ∩ O`, the right side membership in `J ∩ O'`, and `mem_span_contraction_iff`
+  -- identifies the two. The remaining goal matches the generating sets of the two spans.
   rw [Hom.coe_mapInvertible, Hom.mem_mapFractionalIdeal_iff,
     coe_integralIdealsAwayConductorToInvertible_apply O', mem_coeIdeal_map_toRingOfIntegersEquiv,
     coe_integralIdealsAwayConductorEquiv_symm_apply, coe_integralIdealsPrimeToInclusion,
     ← mem_span_contraction_iff h J x]
+  -- The generating set `f '' (J ∩ O)` of the extension is `{y | ∃ z ∈ J ∩ O, z = y}`.
   congr! 2
   ext y
   simp only [Set.mem_image, Hom.ofLE_apply, exists_eq_right, SetLike.mem_coe,
@@ -157,7 +150,8 @@ theorem mapPic_ofLE_surjective (h : O.toSubalgebra ≤ O'.toSubalgebra) :
   obtain ⟨r, rfl⟩ := (O'.rayClassToPic_surjective.comp
     (classMap_surjective (conductorModulus_dvd_conductorModulus h))) c
   exact ⟨O.rayClassToPic r, by
-    rw [← MonoidHom.comp_apply, mapPic_ofLE_comp_rayClassToPic, MonoidHom.comp_apply]; rfl⟩
+    rw [← MonoidHom.comp_apply, mapPic_ofLE_comp_rayClassToPic, MonoidHom.comp_apply,
+      Function.comp_apply]⟩
 
 /-- **The class number of an order and of an overorder.** For orders `O ⊆ O'`,
 `#Pic O = #ker (Pic O → Pic O') · #Pic O'`. -/
