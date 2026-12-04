@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.Perm.Cycle.Concrete
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+public import TauCeti.Examples.RepresentationTheory.BrauerCharacter.Permutation
 public import TauCeti.RepresentationTheory.BrauerCharacter.Permutation
 public import TauCeti.RepresentationTheory.Symmetric.Modular.Three.CharTwo
 public import TauCeti.RepresentationTheory.Symmetric.Standard
@@ -36,14 +36,7 @@ public section
 
 namespace TauCeti.Examples.BrauerCharacterSymmetricBaseChange
 
-open _root_.Representation
-
-/-- The `3`-cycle `r = (0 1 2)` of `S₃`. -/
-abbrev r : Equiv.Perm (Fin 3) := c[0, 1, 2]
-
-theorem orderOf_r : orderOf r = 3 :=
-  haveI : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
-  orderOf_eq_prime (by decide) (by decide)
+open _root_.Representation BrauerCharacterPermutation
 
 /-- `𝔽₂` contains no primitive cube root of unity: `X² + X + 1` has no root in `𝔽₂`. -/
 theorem zmod_two_sq_add_self_add_one_ne_zero (x : ZMod 2) : x ^ 2 + x + 1 ≠ 0 := by
@@ -70,14 +63,14 @@ theorem brauerCharacter_baseChange_trivial {g : Equiv.Perm (Fin 3)}
   rw [brauerCharacter_of_apply_eq_one 2 τ _ hg (by ext; simp [baseChange_apply]),
     Module.finrank_baseChange, Module.finrank_self, Nat.cast_one]
 
-/-- The scalar extension of the standard representation of `S₃` has Brauer character `2` at
-`1`. -/
+omit [HasEnoughRootsOfUnity K 3] [IsDomain L] in
+/-- The scalar extension of the standard representation of `S₃` has Brauer character `2`, its
+dimension, at `1`. -/
 theorem brauerCharacter_baseChange_standardRepresentation_one :
     ((TauCeti.standardRepresentation k (Fin 3)).baseChange K).brauerCharacter 2 τ 1 = 2 := by
-  rw [← TauCeti.toRepresentation_augmentationSubrepresentation,
-    brauerCharacter_baseChange_augmentationSubrepresentation,
-    brauerCharacter_augmentationSubrepresentation_eq_natCard_sub_one 2 τ (by simp) (by simp)]
-  norm_num [MulAction.fixedBy_one_eq_univ, Nat.card_eq_fintype_card]
+  rw [brauerCharacter_one, Module.finrank_baseChange,
+    TauCeti.finrank_augmentationSubrepresentation, Fintype.card_fin]
+  norm_num
 
 /-- The scalar extension of the standard representation of `S₃` has Brauer character `-1` at the
 `3`-cycle `r`, which fixes no element of `Fin 3`. -/
@@ -85,14 +78,8 @@ theorem brauerCharacter_baseChange_standardRepresentation_r :
     ((TauCeti.standardRepresentation k (Fin 3)).baseChange K).brauerCharacter 2 τ r = -1 := by
   rw [← TauCeti.toRepresentation_augmentationSubrepresentation,
     brauerCharacter_baseChange_augmentationSubrepresentation,
-    brauerCharacter_augmentationSubrepresentation_eq_natCard_sub_one 2 τ
-      (by rw [orderOf_r]; decide) (by rw [orderOf_r])]
-  have : MulAction.fixedBy (Fin 3) r = ∅ := by
-    ext x
-    simp only [MulAction.mem_fixedBy, Equiv.Perm.smul_def, Set.mem_empty_iff_false, iff_false]
-    revert x
-    decide
-  simp [this]
+    TauCeti.toRepresentation_augmentationSubrepresentation]
+  exact brauerCharacter_standardRepresentation_r τ
 
 /-- The Brauer table of `S₃` at `p = 2` read on the scalar extensions to `K` of the trivial line
 and the standard representation over `k`: columns the classes of `1` and of `r`. -/
@@ -102,6 +89,9 @@ noncomputable def brauerTable : Matrix (Fin 2) (Fin 2) L :=
     ((TauCeti.standardRepresentation k (Fin 3)).baseChange K).brauerCharacter 2 τ 1,
       ((TauCeti.standardRepresentation k (Fin 3)).baseChange K).brauerCharacter 2 τ r]
 
+/-- **The Brauer table of `S₃` at `p = 2` over `k`, read on `K`,** is `[[1, 1], [2, -1]]` for
+every `τ`: the trivial line has values `(1, 1)` and the standard representation `(2, -1)` on the
+classes of `1` and `r`. -/
 theorem brauerTable_eq : brauerTable (k := k) τ = !![1, 1; 2, -1] := by
   rw [brauerTable, brauerCharacter_baseChange_trivial τ (by simp),
     brauerCharacter_baseChange_trivial τ (by rw [orderOf_r]; decide),

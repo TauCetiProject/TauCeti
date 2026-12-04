@@ -383,9 +383,9 @@ theorem brauerCharacter_baseChange [HasEnoughRootsOfUnity k m] (k' : Type*) [Fie
     exact Finset.sum_congr rfl fun i _ ↦ hτ _ (hd i)
   · rw [brauerCharacter_of_not_coprime p τ' _ hg, brauerCharacter_of_not_coprime p τ ρ hg]
 
-/-- **Scalar extension without roots of unity.** Let `k'` be a field extension of `k` and `σ` a
+/-- **Scalar extension without roots of unity.** Let `k'` be a field extension of `k` and `σ'` a
 representation over `k'` whose characteristic polynomial at `g` is that of `ρ g` mapped to `k'`.
-Then the Brauer character of `k' ⊗[k] V` at `g` is that of `σ`, for every `τ'`; `k` need not
+Then the Brauer character of `k' ⊗[k] V` at `g` is that of `σ'`, for every `τ'`; `k` need not
 contain any root of unity. -/
 theorem brauerCharacter_baseChange_eq_of_charpoly (k' : Type*) [Field k'] [Algebra k k']
     {W' : Type*} [AddCommGroup W'] [Module k' W'] [FiniteDimensional k' W']
