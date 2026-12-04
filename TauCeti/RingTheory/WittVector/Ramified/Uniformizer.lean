@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.WittVector.Ramified.Basic
+import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.MvPolynomial.RegularSequence
 
 /-!
@@ -75,15 +76,13 @@ private theorem existsUnique_ramifiedGhost_eq (π π' : O)
     map_dvd C (Ideal.span_singleton_le_span_singleton.1 (by rw [← hπ, ← hπ']))
   obtain ⟨s, hs⟩ := (exists_ramifiedGhost_natCard_residueField_eq_iff hπ'.le (expand q)
     (C_dvd_expand_natCard_residueField_sub_pow hπ'.le) (ramifiedWittPolynomial π q)).2 fun n ↦ by
-      -- Expanding by `q` shifts the `π`-ghost components exactly:
-      -- `w_{n+1}^π(X) - expand q (w_n^π(X)) = π ^ (n + 1) X_{n+1}`.
-      have h : ramifiedWittPolynomial π q (n + 1) -
-          expand q (ramifiedWittPolynomial π q n) = C π ^ (n + 1) * X (n + 1) := by
-        rw [← ramifiedGhost_X π q (n + 1), ← ramifiedGhost_X π q n, ramifiedGhost_succ,
-          map_ramifiedGhost]
-        simp [expand_X]
-      rw [h, algebraMap_eq]
-      exact dvd_mul_of_dvd_left (pow_dvd_pow_of_dvd hπdvd _) _
+      -- Dwork's congruence for the `π`-ghost components of the variables, modulo `π ^ (n + 1)`.
+      have h := pow_succ_dvd_ramifiedGhost_succ_sub
+        (by simpa using map_dvd (algebraMap O (MvPolynomial ℕ O)) (dvd_natCard_residueField hπ.le))
+        (expand q) (C_dvd_expand_natCard_residueField_sub_pow hπ.le) n X
+      rw [ramifiedGhost_X, ramifiedGhost_X, algebraMap_eq] at h
+      rw [algebraMap_eq]
+      exact (pow_dvd_pow_of_dvd hπdvd _).trans h
   refine ⟨s, hs, fun t ht ↦ ramifiedGhost_injective («q» := q) (C_mem_nonZeroDivisors hreg') ?_⟩
   exact funext fun n ↦ (ht n).trans (hs n).symm
 
@@ -169,6 +168,10 @@ private noncomputable def uniformizerHom (π π' : O) [Fact (maximalIdeal O = Id
     RamifiedWittVector π A →ₐ[O] RamifiedWittVector π' A :=
   algHomOfAeval (uniformizerFun π π') uniformizerFun_aeval
 
+private theorem uniformizerHom_apply (x : RamifiedWittVector π A) :
+    uniformizerHom π π' x = uniformizerFun π π' x :=
+  algHomOfAeval_apply _ _ x
+
 private theorem uniformizerFun_self (x : RamifiedWittVector π A) : uniformizerFun π π x = x := by
   have h : X = uniformizerPoly π π := eq_uniformizerPoly fun n ↦ ramifiedGhost_X π q n
   ext n
@@ -181,19 +184,27 @@ The isomorphism preserves the ghost components (`ghostComponent_uniformizerEquiv
 in the coefficient algebra (`map_uniformizerEquiv`). -/
 noncomputable def uniformizerEquiv : RamifiedWittVector π A ≃ₐ[O] RamifiedWittVector π' A :=
   AlgEquiv.ofAlgHom (uniformizerHom π π') (uniformizerHom π' π)
-    (AlgHom.ext fun x ↦ (uniformizerFun_uniformizerFun x).trans (uniformizerFun_self x))
-    (AlgHom.ext fun x ↦ (uniformizerFun_uniformizerFun x).trans (uniformizerFun_self x))
+    (AlgHom.ext fun x ↦ by
+      rw [AlgHom.comp_apply, uniformizerHom_apply, uniformizerHom_apply,
+        uniformizerFun_uniformizerFun, uniformizerFun_self, AlgHom.id_apply])
+    (AlgHom.ext fun x ↦ by
+      rw [AlgHom.comp_apply, uniformizerHom_apply, uniformizerHom_apply,
+        uniformizerFun_uniformizerFun, uniformizerFun_self, AlgHom.id_apply])
+
+private theorem uniformizerEquiv_apply (x : RamifiedWittVector π A) :
+    uniformizerEquiv π π' x = uniformizerFun π π' x := by
+  rw [uniformizerEquiv, AlgEquiv.ofAlgHom_apply, uniformizerHom_apply]
 
 private theorem coeff_uniformizerEquiv_eq_aeval (x : RamifiedWittVector π A) (n : ℕ) :
-    (uniformizerEquiv π π' x).coeff n = aeval x.coeff (uniformizerPoly π π' n) :=
-  coeff_uniformizerFun x n
+    (uniformizerEquiv π π' x).coeff n = aeval x.coeff (uniformizerPoly π π' n) := by
+  rw [uniformizerEquiv_apply, coeff_uniformizerFun]
 
 /-- The change of uniformizer preserves every ghost component:
 `w_n^π' (e x) = w_n^π (x)`. -/
 @[simp]
 theorem ghostComponent_uniformizerEquiv (n : ℕ) (x : RamifiedWittVector π A) :
-    ghostComponent n (uniformizerEquiv π π' x) = ghostComponent n x :=
-  ghostComponent_uniformizerFun n x
+    ghostComponent n (uniformizerEquiv π π' x) = ghostComponent n x := by
+  rw [uniformizerEquiv_apply, ghostComponent_uniformizerFun]
 
 /-- The change of uniformizer preserves the ghost map. -/
 @[simp]
@@ -203,33 +214,38 @@ theorem ghostMap_uniformizerEquiv (x : RamifiedWittVector π A) :
 
 /-- The change of uniformizer is natural in the coefficient algebra. -/
 theorem map_uniformizerEquiv (f : A →ₐ[O] B) (x : RamifiedWittVector π A) :
-    map f (uniformizerEquiv π π' x) = uniformizerEquiv π π' (map f x) :=
-  (uniformizerFun_map f x).symm
+    map f (uniformizerEquiv π π' x) = uniformizerEquiv π π' (map f x) := by
+  rw [uniformizerEquiv_apply, uniformizerEquiv_apply, uniformizerFun_map]
 
 /-- Changing a uniformizer to itself is the identity. -/
 @[simp]
 theorem uniformizerEquiv_self :
     uniformizerEquiv π π = AlgEquiv.refl (R := O) (A₁ := RamifiedWittVector π A) :=
-  AlgEquiv.ext uniformizerFun_self
+  AlgEquiv.ext fun x ↦ by
+    rw [uniformizerEquiv_apply, uniformizerFun_self, AlgEquiv.coe_refl, id_eq]
 
 /-- Changing from `π` to `π'` and then to `π''` is changing from `π` to `π''`. -/
 @[simp]
 theorem uniformizerEquiv_trans :
     (uniformizerEquiv π π' (A := A)).trans (uniformizerEquiv π' π'') = uniformizerEquiv π π'' :=
-  AlgEquiv.ext uniformizerFun_uniformizerFun
+  AlgEquiv.ext fun x ↦ by
+    rw [AlgEquiv.trans_apply, uniformizerEquiv_apply, uniformizerEquiv_apply,
+      uniformizerEquiv_apply, uniformizerFun_uniformizerFun]
 
 /-- Changing from `π` to `π'` and then to `π''` is changing from `π` to `π''`, pointwise. -/
 @[simp]
 theorem uniformizerEquiv_uniformizerEquiv (x : RamifiedWittVector π A) :
-    uniformizerEquiv π' π'' (uniformizerEquiv π π' x) = uniformizerEquiv π π'' x :=
-  uniformizerFun_uniformizerFun x
+    uniformizerEquiv π' π'' (uniformizerEquiv π π' x) = uniformizerEquiv π π'' x := by
+  rw [uniformizerEquiv_apply, uniformizerEquiv_apply, uniformizerEquiv_apply,
+    uniformizerFun_uniformizerFun]
 
 /-- The inverse of the change from `π` to `π'` is the change from `π'` to `π`. -/
 @[simp]
 theorem uniformizerEquiv_symm :
     (uniformizerEquiv π π' (A := A)).symm = uniformizerEquiv π' π :=
-  AlgEquiv.ext fun x ↦ (AlgEquiv.symm_apply_eq _).2
-    ((uniformizerFun_uniformizerFun x).trans (uniformizerFun_self x)).symm
+  AlgEquiv.ext fun x ↦ by
+    rw [AlgEquiv.symm_apply_eq, uniformizerEquiv_uniformizerEquiv, uniformizerEquiv_self,
+      AlgEquiv.coe_refl, id_eq]
 
 /-- The change of uniformizer does not change the zeroth coordinate. -/
 @[simp]
