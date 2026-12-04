@@ -11,8 +11,9 @@ public import Mathlib.Analysis.Distribution.TestFunction
 # Changing the coefficient space of test functions
 
 A continuous linear equivalence of coefficient spaces induces a continuous linear equivalence
-of native test-function spaces. Postcomposition with an injective continuous linear map, in
-particular with an equivalence, preserves the exact support
+of native test-function spaces. Postcomposition with a continuous linear map can only shrink the
+support (`TestFunction.tsupport_postcompCLM_subset`), and postcomposition with an injective one, in
+particular with an equivalence, preserves it exactly
 (`TestFunction.tsupport_postcompCLM_of_injective`). Postcomposition with any continuous linear map
 commutes with extension to a larger open domain (`TestFunction.postcompCLM_monoCLM`) and with
 reading a function supported in a compact set as a test function
@@ -81,6 +82,12 @@ theorem postcompCLE_trans {H : Type*} [NormedAddCommGroup H]
       (TestFunction.postcompCLE e).trans (TestFunction.postcompCLE e') := by
   ext φ x
   simp
+
+/-- Postcomposition with a continuous linear map can only shrink the topological support. -/
+theorem tsupport_postcompCLM_subset (T : F →L[𝕜] G) (φ : 𝓓^{n}(Ω, F)) :
+    tsupport (postcompCLM T φ) ⊆ tsupport φ := by
+  rw [postcompCLM_apply]
+  exact tsupport_comp_subset (map_zero T) φ
 
 /-- Postcomposition with an injective continuous linear map preserves the topological support
 exactly. -/
