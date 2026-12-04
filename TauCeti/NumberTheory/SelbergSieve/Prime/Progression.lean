@@ -33,6 +33,7 @@ The upper bounds for primes in progressions obtained from this sieve are in
 ## Main definitions
 
 * `BoundingSieve.primeProgression k a x z`: the sieve.
+* `SieveDistribution.primeCountAP x q a`: the number of primes in the progression up to `x`.
 
 ## Main results
 
@@ -53,6 +54,19 @@ public noncomputable section
 
 open Finset ArithmeticFunction
 open scoped ArithmeticFunction.zeta
+
+namespace SieveDistribution
+
+/-- The number of primes `p ≤ x` such that `p ≡ a (mod q)`, with real cutoff rounded down. -/
+def primeCountAP (x : ℝ) (q a : ℕ) : ℕ :=
+  #((Nat.primesLE ⌊x⌋₊).filter (· ≡ a [MOD q]))
+
+/-- The sieve progression prime count is the cardinality of the congruence filter on
+`Nat.primesLE` at the natural floor of `x`. -/
+@[simp] theorem primeCountAP_def (x : ℝ) (q a : ℕ) :
+    primeCountAP x q a = #((Nat.primesLE ⌊x⌋₊).filter (· ≡ a [MOD q])) := (rfl)
+
+end SieveDistribution
 
 namespace BoundingSieve
 
