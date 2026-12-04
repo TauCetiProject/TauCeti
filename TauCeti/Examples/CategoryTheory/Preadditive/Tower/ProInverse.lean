@@ -27,42 +27,35 @@ namespace TauCeti
 
 namespace TowerProInverseExamples
 
-/-- The shift `n ↦ n + 1` of indices. -/
-theorem monotone_succ : Monotone fun n : ℕ ↦ n + 1 :=
-  fun _ _ h ↦ Nat.succ_le_succ h
-
 /-- The shifted tower `n ↦ F_{n + 1}` has the same `lim`. -/
 noncomputable example (F : ModuleTower.{0} ℤ) :
-    (monotone_succ.functor.op ⋙ F).towerLim ≅ F.towerLim :=
-  F.towerLimSubsequenceIso monotone_succ Nat.le_succ
+    ((add_left_mono (a := (1 : ℕ))).functor.op ⋙ F).towerLim ≅ F.towerLim :=
+  F.towerLimSubsequenceIso (add_left_mono (a := (1 : ℕ))) Nat.le_succ
 
 /-- The shifted tower `n ↦ F_{n + 1}` has the same `lim¹`. -/
 noncomputable example (F : ModuleTower.{0} ℤ) :
-    (monotone_succ.functor.op ⋙ F).towerLimOne ≅ F.towerLimOne :=
-  F.towerLimOneSubsequenceIso monotone_succ Nat.le_succ
-
-/-- The even indices `n ↦ 2 n`. -/
-theorem monotone_two_mul : Monotone fun n : ℕ ↦ 2 * n :=
-  fun _ _ h ↦ Nat.mul_le_mul_left 2 h
+    ((add_left_mono (a := (1 : ℕ))).functor.op ⋙ F).towerLimOne ≅ F.towerLimOne :=
+  F.towerLimOneSubsequenceIso (add_left_mono (a := (1 : ℕ))) Nat.le_succ
 
 variable (p : ℕ) [Fact p.Prime]
 
 /-- The even terms of the tower `ℤ ← ℤ ← ⋯` with transitions multiplication by a prime `p`, a
 tower with transitions multiplication by `p²`, have `lim¹ ≅ ℤ_[p] ⧸ ℤ`. -/
 noncomputable def towerLimOneEvenMultiplicationTowerIso :
-    (monotone_two_mul.functor.op ⋙ ModuleTower.multiplicationTower (p : ℤ)).towerLimOne ≅
+    ((mul_right_mono (a := (2 : ℕ))).functor.op ⋙
+      ModuleTower.multiplicationTower (p : ℤ)).towerLimOne ≅
       ModuleCat.of ℤ (ℤ_[p] ⧸ (Int.castAddHom ℤ_[p]).range) :=
-  (ModuleTower.multiplicationTower (p : ℤ)).towerLimOneSubsequenceIso monotone_two_mul
-    (fun n ↦ Nat.le_mul_of_pos_left n two_pos) ≪≫
+  (ModuleTower.multiplicationTower (p : ℤ)).towerLimOneSubsequenceIso
+    (mul_right_mono (a := (2 : ℕ))) (fun n ↦ Nat.le_mul_of_pos_left n two_pos) ≪≫
     TowerLimExamples.towerLimOneMultiplicationTowerIso p
 
 /-- The even terms of the tower with transitions multiplication by a prime `p` have `lim¹ ≠ 0`. -/
 theorem not_isZero_towerLimOne_evenMultiplicationTower :
-    ¬IsZero (monotone_two_mul.functor.op ⋙
+    ¬IsZero ((mul_right_mono (a := (2 : ℕ))).functor.op ⋙
       ModuleTower.multiplicationTower (p : ℤ)).towerLimOne := fun h ↦
   TowerLimExamples.not_isZero_towerLimOne_multiplicationTower p <|
     h.of_iso ((ModuleTower.multiplicationTower (p : ℤ)).towerLimOneSubsequenceIso
-      monotone_two_mul (fun n ↦ Nat.le_mul_of_pos_left n two_pos)).symm
+      (mul_right_mono (a := (2 : ℕ))) (fun n ↦ Nat.le_mul_of_pos_left n two_pos)).symm
 
 end TowerProInverseExamples
 

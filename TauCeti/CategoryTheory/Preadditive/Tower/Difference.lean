@@ -161,13 +161,16 @@ section Sum
 variable (F : ℕᵒᵖ ⥤ C)
 
 /-- The transition `Fₖ ⟶ Fₙ` of a tower when `n ≤ k` (`towerTransition_of_le`), and `0`
-otherwise. -/
+otherwise (`towerTransition_of_lt`). -/
 def towerTransition (n k : ℕ) : F.obj (op k) ⟶ F.obj (op n) :=
   if h : n ≤ k then F.map (homOfLE h).op else 0
 
 lemma towerTransition_of_le {n k : ℕ} (h : n ≤ k) :
     F.towerTransition n k = F.map (homOfLE h).op := by
   simp [towerTransition, h]
+
+lemma towerTransition_of_lt {n k : ℕ} (h : k < n) : F.towerTransition n k = 0 := by
+  simp [towerTransition, Nat.not_le.2 h]
 
 /-- Composites of transitions are transitions. -/
 lemma towerTransition_comp {n m k : ℕ} (hnm : n ≤ m) (hmk : m ≤ k) :
@@ -182,13 +185,18 @@ used for `n ≤ a`. The product–difference map telescopes it (`towerDifference
 def towerSum (n a b : ℕ) : (∏ᶜ fun n : ℕ ↦ F.obj (op n)) ⟶ F.obj (op n) :=
   ∑ k ∈ Finset.Ico a b, Pi.π _ k ≫ F.towerTransition n k
 
+/-- The empty sum `∑_{a ≤ k < a}` vanishes. -/
+@[simp]
+lemma towerSum_self (n a : ℕ) : F.towerSum n a a = 0 := by
+  simp [towerSum]
+
 /-- The product–difference map telescopes the sums `towerSum`. -/
 @[reassoc]
 lemma towerDifference_comp_towerSum {n a b : ℕ} (hna : n ≤ a) (hab : a ≤ b) :
     F.towerDifference ≫ F.towerSum n a b =
       Pi.π _ a ≫ F.towerTransition n a - Pi.π _ b ≫ F.towerTransition n b := by
   induction b, hab using Nat.le_induction with
-  | base => simp [towerSum]
+  | base => simp
   | succ b hab ih =>
     have hnb : n ≤ b := hna.trans hab
     rw [towerSum, Finset.sum_Ico_succ_top hab, ← towerSum, Preadditive.comp_add, ih,
@@ -209,6 +217,7 @@ lemma towerSum_comp {n m a b : ℕ} (hnm : n ≤ m) (hma : m ≤ a) :
   rw [Category.assoc, towerTransition_comp F hnm (hma.trans (Finset.mem_Ico.1 hk).1)]
 
 /-- The one-term sum `∑_{n ≤ k < n + 1}` is the projection `πₙ`. -/
+@[simp]
 lemma towerSum_self_succ (n : ℕ) : F.towerSum n n (n + 1) = Pi.π _ n := by
   simp [towerSum, towerTransition_of_le F le_rfl]
 
@@ -271,7 +280,7 @@ theorem IsProZero.isIso_towerDifference (hF : F.IsProZero)
       Pi.lift_comp_π, Category.id_comp]
     rw [← hS n M (by lia), ← hS (n + 1) M (by lia),
       F.towerSum_sub_towerSum_comp (by lia) le_rfl (by lia)]
-    simp [towerSum]
+    simp
 
 end ProZero
 
