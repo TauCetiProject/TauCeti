@@ -110,23 +110,17 @@ private theorem inner_leftUnitorCLM (z w : InteriorTensorProduct B φ) :
 private theorem leftUnitorCLM_surjective
     (hφ : (Submodule.span ℂ (Set.range fun p : B × F => φ p.1 p.2)).topologicalClosure = ⊤) :
     Function.Surjective (leftUnitorCLM φ) := by
-  have hiso : Isometry (leftUnitorCLM φ) :=
-    AddMonoidHomClass.isometry_of_norm _ fun z =>
-      (CStarModule.norm_eq_of_inner_self_eq (A := A) (inner_leftUnitorCLM φ z z).symm).symm
-  let R := LinearMap.range ((leftUnitorCLM φ : InteriorTensorProduct B φ →L[ℂ] F) :
-    InteriorTensorProduct B φ →ₗ[ℂ] F)
-  have hclosed : IsClosed (R : Set F) := by
-    simpa [R, LinearMap.coe_range] using hiso.isClosedEmbedding.isClosed_range
-  have hspan : Submodule.span ℂ (Set.range fun p : B × F => φ p.1 p.2) ≤ R := by
+  let i : InteriorTensorProduct B φ →ₗᵢ[ℂ] F := ⟨leftUnitorCLM φ, fun z =>
+    (CStarModule.norm_eq_of_inner_self_eq (A := A) (inner_leftUnitorCLM φ z z).symm).symm⟩
+  have hspan : Submodule.span ℂ (Set.range fun p : B × F => φ p.1 p.2) ≤
+      LinearMap.range i.toLinearMap := by
     rw [Submodule.span_le]
     rintro _ ⟨⟨b, y⟩, rfl⟩
     exact ⟨ofTensor B φ (b ⊗ₜ y), by
-      simp only [ContinuousLinearMap.coe_coe, leftUnitorCLM_ofTensor, leftUnitor_tmul]⟩
-  intro y
-  have hy : y ∈ (Submodule.span ℂ (Set.range fun p : B × F => φ p.1 p.2)).topologicalClosure := by
-    rw [hφ]; trivial
-  obtain ⟨z, hz⟩ := Submodule.topologicalClosure_minimal _ hspan hclosed hy
-  exact ⟨z, hz⟩
+      simp only [i, ContinuousLinearMap.coe_coe, leftUnitorCLM_ofTensor, leftUnitor_tmul]⟩
+  exact i.surjective_of_denseRange <|
+    (Submodule.dense_iff_topologicalClosure_eq_top.2 hφ).mono fun _ hy =>
+      LinearMap.mem_range.1 (hspan hy)
 
 /-- **The left unit unitary** `B ⊗_B F ≅ F`, `b ⊗ y ↦ φ b y`, for a nondegenerate left action
 `φ` of `B` on a Hilbert `A`-module `F`. -/
@@ -153,16 +147,13 @@ omit [CompleteSpace F] in
 /-- For the zero action, `B ⊗_B F` is the zero module: every inner product of elementary tensors
 vanishes. So the left unit unitary needs nondegeneracy. -/
 theorem subsingleton_zero : Subsingleton (InteriorTensorProduct B (0 : B →⋆ₙₐ[ℂ]
-    AdjointableMap A F F)) := by
-  refine ⟨fun z w => ?_⟩
-  have h0 : ∀ z : InteriorTensorProduct B (0 : B →⋆ₙₐ[ℂ] AdjointableMap A F F), z = 0 := by
-    intro z
-    refine induction_on z (isClosed_eq continuous_id continuous_const) fun t => ?_
-    rw [ofTensor_eq_zero_iff, innerForm_eq_inner_leftUnitor]
-    have : InteriorTensor.leftUnitor (0 : B →⋆ₙₐ[ℂ] AdjointableMap A F F) = 0 :=
-      TensorProduct.ext' fun _ _ => by simp
-    simp [this]
-  rw [h0 z, h0 w]
+    AdjointableMap A F F)) :=
+  subsingleton_of_forall_eq 0 fun z =>
+    induction_on z (isClosed_eq continuous_id continuous_const) fun t => by
+      rw [ofTensor_eq_zero_iff, innerForm_eq_inner_leftUnitor]
+      have : InteriorTensor.leftUnitor (0 : B →⋆ₙₐ[ℂ] AdjointableMap A F F) = 0 :=
+        TensorProduct.ext' fun _ _ => by simp
+      simp [this]
 
 end InteriorTensorProduct
 
