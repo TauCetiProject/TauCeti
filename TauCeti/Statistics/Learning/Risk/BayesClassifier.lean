@@ -16,7 +16,7 @@ For an `IsRegressionFunction`, `classificationError_bayesClassifier` computes th
 risk of this rule via the conditional error integral. The excess-risk identity
 `classificationError_sub_bayesClassifier` weights disagreement with the rule by the
 conditional label margin, giving the comparison `classificationError_bayesClassifier_le` and the
-absolute score error bound `classificationError_plugIn_sub_le`.
+absolute score error bound `classificationError_bayesClassifier_sub_bayesClassifier_le`.
 
 ## References
 
@@ -155,7 +155,8 @@ theorem classificationError_bayesClassifier_le (hη : IsRegressionFunction P η)
 its integrated absolute score error. Only the half-threshold set of `ηhat` needs to be measurable,
 and its absolute error relative to the regression function `η` must be integrable under the feature
 marginal (Devroye–Györfi–Lugosi, Theorem 2.2). -/
-theorem classificationError_plugIn_sub_le (hη : IsRegressionFunction P η) {ηhat : X → ℝ}
+theorem classificationError_bayesClassifier_sub_bayesClassifier_le
+    (hη : IsRegressionFunction P η) {ηhat : X → ℝ}
     (hthreshold : MeasurableSet {x | 1 / 2 ≤ ηhat x})
     (herr : Integrable (fun x ↦ |ηhat x - η x|) (P.map Prod.fst)) :
     classificationError P (bayesClassifier ηhat) - classificationError P (bayesClassifier η) ≤
@@ -169,7 +170,8 @@ theorem classificationError_plugIn_sub_le (hη : IsRegressionFunction P η) {ηh
   · dsimp only
     split_ifs with hne
     · rw [abs_le]
-      obtain ⟨hlo, hhi⟩ := abs_le.mp (le_refl |ηhat x - η x|)
+      have hlo : -|ηhat x - η x| ≤ ηhat x - η x := neg_abs_le _
+      have hhi : ηhat x - η x ≤ |ηhat x - η x| := le_abs_self _
       cases hηx : bayesClassifier η x
       · have hhatle : 1 / 2 ≤ ηhat x := bayesClassifier_eq_true_iff.mp
           (Bool.eq_true_of_not_eq_false (by simpa only [hηx] using hne))
