@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.Calculus.LogDeriv
+import TauCeti.Analysis.Normed.Field.ProdOneSubMul
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 
 /-!
@@ -16,7 +17,7 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 For a base `q > 1` and `‖a‖ = 1`, every zero of the factor `1 - a q^(-s)` has real part zero.
 For `q ≥ 2` and `Re s ≥ 1` its logarithmic derivative has norm at most `log q`, and for a natural
 base `N ≠ 1` the reciprocal `(1 - N ^ (-s))⁻¹` differs from `1` by at most `2 * N ^ (-Re s)`;
-this is the general normed-field bound `‖(1 - z)⁻¹ - 1‖ ≤ 2 * ‖z‖` for `‖z‖ ≤ 1 / 2`.
+this applies the normed-field bound `norm_inv_one_sub_sub_one_le`.
 These estimates control finite Euler corrections uniformly in the character. The unweighted
 factor also has the exact logarithmic derivative `log q / (q ^ s - 1)`; at a real argument
 and a nonnegative real base, its real part is `Real.log q / (q ^ σ - 1)`.
@@ -25,27 +26,6 @@ and a nonnegative real base, its real part is `Real.log q / (q ^ σ - 1)`.
 public section
 
 open Complex Real
-
-namespace TauCeti
-
-/-- In a normed field, if `‖z‖ ≤ 1 / 2` then `(1 - z)⁻¹` differs from `1` by at most `2 * ‖z‖`:
-`(1 - z)⁻¹ - 1 = z * (1 - z)⁻¹` and `‖1 - z‖ ≥ 1 / 2`. -/
-theorem norm_inv_one_sub_sub_one_le {𝕜 : Type*} [NormedField 𝕜] {z : 𝕜} (hz : ‖z‖ ≤ 1 / 2) :
-    ‖(1 - z)⁻¹ - 1‖ ≤ 2 * ‖z‖ := by
-  have hden : (1 / 2 : ℝ) ≤ ‖1 - z‖ := by
-    have ht := norm_sub_norm_le (1 : 𝕜) z
-    rw [norm_one] at ht
-    linarith
-  have hne : 1 - z ≠ 0 := norm_pos_iff.mp (by linarith)
-  have hfactor : (1 - z)⁻¹ - 1 = z * (1 - z)⁻¹ := by
-    field_simp
-    ring
-  rw [hfactor, norm_mul, norm_inv, mul_comm 2]
-  gcongr
-  rw [inv_le_comm₀ (by linarith) two_pos]
-  linarith
-
-end TauCeti
 
 namespace Complex
 
