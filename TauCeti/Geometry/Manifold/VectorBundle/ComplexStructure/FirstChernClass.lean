@@ -7,20 +7,14 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.ComplexStructure
 public import TauCeti.Geometry.Manifold.VectorBundle.Prod.FirstChernClass
-public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.ComplexTangentBundle
 
 /-!
-# Complex vector bundles from smooth complex structures are smooth: consequences
+# The Whitney sum formula for `c₁` of complex structures
 
 Let `V` be a `C^n` real vector bundle over a manifold `B` and `J` a continuous complex structure
 on `V` (`TauCeti.Bundle.ContinuousComplexStructure`) which is a `C^n` section of the endomorphism
 bundle of `V`. Then the complex vector bundle `J.Fiber`, viewed as a real vector bundle, is a
 `C^n` vector bundle (`TauCeti.Bundle.ContinuousComplexStructure.contMDiffVectorBundle_fiber`).
-This file draws two consequences.
-
-For an almost complex manifold `(M, J)` with `J` of class `C^n`, the tangent bundle with `J` as
-multiplication by `i` is a complex vector bundle whose underlying real bundle is `C^n`
-(`TauCeti.ContMDiffAlmostComplexStructure.contMDiffVectorBundle_restrictScalars`).
 
 Over a compact surface, the first Chern class of a complex vector bundle is additive under direct
 sums when the underlying real bundles are `C^n`, `n ≥ 1`
@@ -35,8 +29,6 @@ complex structures on real bundles.
 
 ## Main results
 
-* `TauCeti.ContMDiffAlmostComplexStructure.contMDiffVectorBundle_restrictScalars`: the tangent
-  bundle of a manifold with a `C^n` almost complex structure is a `C^n` complex vector bundle.
 * `TauCeti.Bundle.ContinuousComplexStructure.firstChernClass_prod_eq_add_of_finrank_le_two`: the
   Whitney sum formula for `c₁` over a surface, for complex vector bundles given by `C^n` complex
   structures.
@@ -47,7 +39,6 @@ complex structures on real bundles.
   Princeton (1974), §14 (complex vector bundles as real vector bundles with a complex structure,
   and the Whitney product formula).
 * D. McDuff and D. Salamon, *J-holomorphic Curves and Symplectic Topology*, second edition,
-  Section 2.1 (the tangent bundle of an almost complex manifold as a complex vector bundle) and
   Theorem 2.6.4 (the adjunction formula).
 -/
 
@@ -57,30 +48,6 @@ noncomputable section
 
 open Bundle Module
 open scoped Manifold ContDiff
-
-namespace TauCeti.ContMDiffAlmostComplexStructure
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M]
-  [ChartedSpace H M] [IsManifold I ∞ M] {n : ℕ∞}
-  (G : Type*) [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
-  [Fact (finrank ℝ E = 2 * finrank ℂ G)]
-
-/-- **The tangent bundle of a `C^n` almost complex manifold is a `C^n` complex vector bundle.**
-For an almost complex structure `J` of class `C^n`, the tangent spaces with `J` as multiplication by
-`i` form a complex vector bundle, with model fibre `G`, whose underlying real bundle is `C^n`. -/
-theorem contMDiffVectorBundle_restrictScalars (J : ContMDiffAlmostComplexStructure I n M) :
-    let := VectorBundle.restrictScalars ℝ ℂ G J.toContinuousComplexStructure.Fiber
-    ContMDiffVectorBundle n G J.toContinuousComplexStructure.Fiber I := by
-  have : ContMDiffVectorBundle n E (TangentSpace I : M → Type _) I :=
-    ContMDiffVectorBundle.of_le (n := ∞) (WithTop.coe_le_coe.2 le_top)
-  refine J.toContinuousComplexStructure.contMDiffVectorBundle_fiber G
-    (J.toEndomorphism.contMDiff.congr fun x ↦ ?_)
-  congr 1
-  ext v
-  exact J.toContinuousComplexStructure_apply x v
-
-end TauCeti.ContMDiffAlmostComplexStructure
 
 namespace TauCeti.Bundle.ContinuousComplexStructure
 
