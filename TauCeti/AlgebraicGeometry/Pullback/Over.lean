@@ -34,6 +34,8 @@ morphisms of schemes.
 * `Over.Hom.isIso_pullback_map_iff_of_isOpenImmersion` applies this comparison to isomorphisms.
 * `Over.pullback_map_injective_of_isSchemeTheoreticallyDominant` uses schematic density and
   separatedness to prove injectivity on morphisms.
+* `TauCeti.AlgebraicGeometry.isPullback_over_of_isPullback`: pasting a pullback square of
+  morphisms over `S` and `S'` with a base-change square gives a base-change square.
 -/
 
 public section
@@ -126,6 +128,16 @@ instance compactSpace_over_pullback_obj_left {S S' : Scheme.{u}} (f : S' ⟶ S) 
     CompactSpace ((Over.pullback f).obj Y).left := by
   dsimp only [Over.pullback, Over.mk_left]
   exact QuasiCompact.compactSpace_of_compactSpace (pullback.fst Y.hom f)
+
+/-- Pasting a pullback square `Hf : IsPullback gX f' f gY` of morphisms over `S` and `S'` with a
+pullback square `HY : IsPullback gY (Y' ↘ S') (Y ↘ S) b` identifies `X'` as a pullback of `X`
+along `b`. -/
+theorem isPullback_over_of_isPullback {S S' X Y X' Y' : Scheme.{u}} {gX : X' ⟶ X}
+    {f' : X' ⟶ Y'} {f : X ⟶ Y} {gY : Y' ⟶ Y} {b : S' ⟶ S} [X.Over S] [Y.Over S]
+    [X'.Over S'] [Y'.Over S'] [f.IsOver S] [f'.IsOver S']
+    (Hf : IsPullback gX f' f gY) (HY : IsPullback gY (Y' ↘ S') (Y ↘ S) b) :
+    IsPullback gX (X' ↘ S') (X ↘ S) b := by
+  simpa only [comp_over] using Hf.paste_vert HY
 
 end AlgebraicGeometry
 
