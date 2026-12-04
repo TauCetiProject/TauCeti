@@ -67,12 +67,14 @@ section Derivative
 
 open scoped Matrix.Norms.Operator
 
+-- Matrices carry the topology of the `L∞` operator norm, which `HasFDerivAt.ringInverse` and
+-- `Matrix.isBoundedBilinearMap_mulVec` use through the scoped normed ring. It is the entrywise
+-- topology by `rfl` (`Matrix.linftyOpTopologicalSpace_eq`), so the two instances agree.
+attribute [local instance] Matrix.linftyOpTopologicalSpace
+
 /-- The transition matrix `π ↦ P^π`, a continuous linear map of the weight table, for the topology
 of the `L∞` operator norm on matrices. -/
-private def transMatrixCLM :
-    letI := Matrix.linftyOpTopologicalSpace S S ℝ
-    (S → A → ℝ) →L[ℝ] Matrix S S ℝ :=
-  letI := Matrix.linftyOpTopologicalSpace S S ℝ
+private def transMatrixCLM : (S → A → ℝ) →L[ℝ] Matrix S S ℝ :=
   LinearMap.toContinuousLinearMap
     { toFun := M.transMatrix
       map_add' := fun π π' ↦ by
