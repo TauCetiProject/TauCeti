@@ -21,26 +21,26 @@ two-form `σ`, preserving it, with moment map `μ : M → 𝔤*`
 
 `φ_k x = exp (k (μ x)) • x`
 
-(`TauCeti.torusTwist`) moves each point by the group element that `k` assigns to its moment value.
+(`TauCeti.momentTwist`) moves each point by the group element that `k` assigns to its moment value.
 Since `G` is commutative and `μ` is invariant, moment twists preserve `μ`, commute with the action
 and compose by adding, `φ_k ∘ φ_k' = φ_(k + k')`, so each is a bijection with inverse `φ_(-k)`.
 
 **Moment twists by gradients are symplectic.** The differential of a moment twist is
-`dφ_k v = d(g •) v + (dk (dμ v))_M`, for `g = exp (k (μ x))` (`TauCeti.mfderiv_torusTwist`). The
+`dφ_k v = d(g •) v + (dk (dμ v))_M`, for `g = exp (k (μ x))` (`TauCeti.mfderiv_momentTwist`). The
 element `g` preserves `σ`, the orbits are isotropic and `σ(ξ_M, d(g •) v) = dμ(v)(ξ)`, so `φ_k`
 pulls `σ` back to
 
 `σ(v, w) + b' (dk b) - b (dk b')`, where `b = dμ(v)` and `b' = dμ(w)`
 
-(`eval₂_mfderiv_torusTwist`). Hence `φ_k` preserves `σ` wherever `dk` is symmetric
-(`eval₂_mfderiv_torusTwist_of_symm`), for instance when `k` is the gradient of a function
-`F : 𝔤* → ℝ`, with `dF_c = (b ↦ b (k c))` (`eval₂_mfderiv_torusTwist_of_hasFDerivAt`).
+(`eval₂_mfderiv_momentTwist`). Hence `φ_k` preserves `σ` wherever `dk` is symmetric
+(`eval₂_mfderiv_momentTwist_of_symm`), for instance when `k` is the gradient of a function
+`F : 𝔤* → ℝ`, with `dF_c = (b ↦ b (k c))` (`eval₂_mfderiv_momentTwist_of_hasFDerivAt`).
 
 **Conversely, near free points of maximal rank these are all.** Let `σ` be symplectic,
 `dim M = 2 dim G`, `G` connected and the action free near `x₀`. If `Φ` is smooth, preserves `σ`,
 commutes with the action and preserves `μ` near `x₀`, and moves `x₀` within its orbit, then near
 `x₀` it is the moment twist by the gradient of a smooth function `F` on a neighbourhood of `μ x₀`
-(`exists_hasFDerivAt_eventually_eq_torusTwist`). The proof uses the angle coordinates
+(`exists_hasFDerivAt_eventually_eq_momentTwist`). The proof uses the angle coordinates
 `Ψ(X, c) = exp X • s c` of an isotropic section `s` through `x₀` (`TauCeti.torusAngleMap`). Since
 `Φ` keeps the action coordinate, `Φ (s c) = exp (k c) • s c` for a smooth `k`, and equivariance
 gives `Φ = φ_k` near `x₀`. The section `Φ ∘ s` is isotropic like `s`, while moving `s` by `k` adds
@@ -59,18 +59,18 @@ Unqualified names above are in the namespace `TauCeti.SmoothTwoForm.HamiltonianT
 
 ## Main definitions
 
-* `TauCeti.torusTwist I G μ k`: the moment twist `x ↦ exp (k (μ x)) • x`.
+* `TauCeti.momentTwist I G μ k`: the moment twist `x ↦ exp (k (μ x)) • x`.
 
 ## Main results
 
-* `TauCeti.mfderiv_torusTwist`: the differential of a moment twist.
-* `TauCeti.torusTwist_smul`, `TauCeti.torusTwist_torusTwist`: moment twists of an invariant
+* `TauCeti.mfderiv_momentTwist`: the differential of a moment twist.
+* `TauCeti.momentTwist_smul`, `TauCeti.momentTwist_momentTwist`: moment twists of an invariant
   moment map are equivariant and compose by adding.
-* `TauCeti.SmoothTwoForm.HamiltonianTorusData.eval₂_mfderiv_torusTwist`: the pullback of `σ` by a
+* `TauCeti.SmoothTwoForm.HamiltonianTorusData.eval₂_mfderiv_momentTwist`: the pullback of `σ` by a
   moment twist.
-* `TauCeti.SmoothTwoForm.HamiltonianTorusData.eval₂_mfderiv_torusTwist_of_hasFDerivAt`: moment
+* `TauCeti.SmoothTwoForm.HamiltonianTorusData.eval₂_mfderiv_momentTwist_of_hasFDerivAt`: moment
   twists by gradients are symplectic.
-* `TauCeti.SmoothTwoForm.HamiltonianTorusData.exists_hasFDerivAt_eventually_eq_torusTwist`: near
+* `TauCeti.SmoothTwoForm.HamiltonianTorusData.exists_hasFDerivAt_eventually_eq_momentTwist`: near
   free points of maximal rank, equivariant symplectomorphisms preserving the moment map are moment
   twists by gradients.
 
@@ -108,7 +108,7 @@ variable (I G) in
 /-- The **moment twist** `x ↦ exp (k (μ x)) • x` of a map `k : 𝔤* → 𝔤`, for an action of a
 commutative Lie group `G` with Lie algebra `𝔤 = E` on `M` with moment map `μ : M → 𝔤*`: each point
 is moved by the group element that `k` assigns to its moment value. -/
-def torusTwist (μ : M → Module.Dual ℝ (GroupLieAlgebra I G)) (k : StrongDual ℝ E → E) (x : M) :
+def momentTwist (μ : M → Module.Dual ℝ (GroupLieAlgebra I G)) (k : StrongDual ℝ E → E) (x : M) :
     M :=
   mulInvariantExp (I := I) (G := G)
     (k (LinearMap.toContinuousLinearMap (μ x)) : GroupLieAlgebra I G) • x
@@ -116,54 +116,30 @@ def torusTwist (μ : M → Module.Dual ℝ (GroupLieAlgebra I G)) (k : StrongDua
 omit [TopologicalSpace M] in
 /-- The moment twist of `k` moves `x` by `exp (k (μ x))`. -/
 @[simp]
-theorem torusTwist_apply (μ : M → Module.Dual ℝ (GroupLieAlgebra I G)) (k : StrongDual ℝ E → E)
+theorem momentTwist_apply (μ : M → Module.Dual ℝ (GroupLieAlgebra I G)) (k : StrongDual ℝ E → E)
     (x : M) :
-    torusTwist I G μ k x = mulInvariantExp (I := I) (G := G)
+    momentTwist I G μ k x = mulInvariantExp (I := I) (G := G)
       (k (LinearMap.toContinuousLinearMap (μ x)) : GroupLieAlgebra I G) • x :=
   (rfl)
 
 omit [TopologicalSpace M] in
 /-- The moment twist of the zero map is the identity. -/
 @[simp]
-theorem torusTwist_zero (μ : M → Module.Dual ℝ (GroupLieAlgebra I G)) :
-    torusTwist I G μ 0 = id := by
+theorem momentTwist_zero (μ : M → Module.Dual ℝ (GroupLieAlgebra I G)) :
+    momentTwist I G μ 0 = id := by
   funext x
   -- The zero of `E` is the zero of the Lie algebra `𝔤 = E`.
   exact (congrArg (· • x) (mulInvariantExp_zero (I := I) (G := G))).trans (one_smul G x)
 
 omit [FiniteDimensional ℝ E'] [IsManifold I' ∞ M] in
-/-- **The differential of the exponential orbit map.** The map `X ↦ exp X • y` from `𝔤 = E` to `M`
-has differential `Y ↦ Y_M (exp X • y)` at `X`. -/
-theorem mfderiv_mulInvariantExp_smul (y : M) (X Y : E) :
-    mfderiv 𝓘(ℝ, E) I' (fun X : E ↦ mulInvariantExp (I := I) (G := G) (X : GroupLieAlgebra I G) • y)
-        X Y =
-      fundamentalVectorField (I := I) (G := G) I' (Y : GroupLieAlgebra I G)
-        (mulInvariantExp (I := I) (G := G) (X : GroupLieAlgebra I G) • y) := by
-  -- The map is the angle map of the constant section `y`, along the line `X ↦ (X, 0)`.
-  have hs : ContMDiffOn 𝓘(ℝ, StrongDual ℝ E) I' ∞ (fun _ : StrongDual ℝ E ↦ y) univ :=
-    contMDiffOn_const
-  have hι : HasMFDerivAt 𝓘(ℝ, E) 𝓘(ℝ, E × StrongDual ℝ E)
-      (fun X : E ↦ ((X, 0) : E × StrongDual ℝ E)) X
-      ((ContinuousLinearMap.id ℝ E).prod 0) :=
-    hasMFDerivAt_iff_hasFDerivAt.2 ((hasFDerivAt_id X).prodMk (hasFDerivAt_const 0 X))
-  have hf : (fun X : E ↦ mulInvariantExp (I := I) (G := G) (X : GroupLieAlgebra I G) • y) =
-      torusAngleMap I G (fun _ ↦ y) ∘ fun X : E ↦ ((X, 0) : E × StrongDual ℝ E) :=
-    funext fun X ↦ (torusAngleMap_apply (I := I) (G := G) (fun _ ↦ y) X 0).symm
-  rw [hf, ((mdifferentiableAt_torusAngleMap (I := I) (G := G) isOpen_univ hs (mem_univ 0)
-    X).hasMFDerivAt.comp X hι).mfderiv]
-  have h := mfderiv_torusAngleMap_inl (I := I) (G := G) isOpen_univ hs (mem_univ 0) X Y
-  rw [torusAngleMap_apply] at h
-  exact h
-
-omit [FiniteDimensional ℝ E'] [IsManifold I' ∞ M] in
 /-- The moment twist of a map `k` is smooth at `x` when the moment map is smooth at `x` and `k` is
 smooth at `μ x`. -/
-theorem contMDiffAt_torusTwist {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
+theorem contMDiffAt_momentTwist {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
     {k : StrongDual ℝ E → E} {x : M} {n : ℕ∞}
     (hμ : ContMDiffAt I' 𝓘(ℝ, StrongDual ℝ E) n
       (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) x)
     (hk : ContDiffAt ℝ n k (LinearMap.toContinuousLinearMap (μ x))) :
-    ContMDiffAt I' I' n (torusTwist I G μ k) x := by
+    ContMDiffAt I' I' n (momentTwist I G μ k) x := by
   have hexp : ContMDiffAt I' I n (fun y ↦ mulInvariantExp (I := I) (G := G)
       (k (LinearMap.toContinuousLinearMap (μ y)) : GroupLieAlgebra I G)) x :=
     ((contMDiff_mulInvariantExp (I := I) (G := G)).of_le (by simp)).contMDiffAt.comp x
@@ -180,12 +156,12 @@ differential
 
 The first term moves `v` by the group element `g`, and the second is the fundamental vector field
 of the variation of the twisting angle. -/
-theorem mfderiv_torusTwist {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
+theorem mfderiv_momentTwist {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
     {k : StrongDual ℝ E → E} {x : M}
     (hμ : MDifferentiableAt I' 𝓘(ℝ, StrongDual ℝ E)
       (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) x)
     (hk : DifferentiableAt ℝ k (LinearMap.toContinuousLinearMap (μ x))) (v : TangentSpace I' x) :
-    mfderiv I' I' (torusTwist I G μ k) x v =
+    mfderiv I' I' (momentTwist I G μ k) x v =
       mfderiv I' I' (fun y : M ↦ mulInvariantExp (I := I) (G := G)
           (k (LinearMap.toContinuousLinearMap (μ x)) : GroupLieAlgebra I G) • y) x v +
         fundamentalVectorField (I := I) (G := G) I'
@@ -208,7 +184,7 @@ theorem mfderiv_torusTwist {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
   have hιd : mfderiv I' (𝓘(ℝ, E).prod I') ι x =
       (mfderiv I' 𝓘(ℝ, E) (k ∘ c) x).prod (mfderiv I' I' id x) :=
     hkc.mfderiv_prod mdifferentiableAt_id
-  have hφ : torusTwist I G μ k = A ∘ ι := funext fun y ↦ torusTwist_apply μ k y
+  have hφ : momentTwist I G μ k = A ∘ ι := funext fun y ↦ momentTwist_apply μ k y
   have h1 : (mfderiv I' (𝓘(ℝ, E).prod I') ι x v).1 =
       fderiv ℝ k (c x) (mfderiv I' 𝓘(ℝ, StrongDual ℝ E) c x v) := by
     rw [hιd, mfderiv_comp x hk.mdifferentiableAt hμ, mfderiv_eq_fderiv]
@@ -229,41 +205,41 @@ variable {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
 
 omit [TopologicalSpace M] in
 /-- A moment twist preserves an invariant moment map. -/
-theorem apply_torusTwist (hμ : ∀ (g : G) (x : M), μ (g • x) = μ x) (k : StrongDual ℝ E → E)
-    (x : M) : μ (torusTwist I G μ k x) = μ x :=
+theorem apply_momentTwist_eq (hμ : ∀ (g : G) (x : M), μ (g • x) = μ x) (k : StrongDual ℝ E → E)
+    (x : M) : μ (momentTwist I G μ k x) = μ x :=
   hμ _ x
 
 omit [TopologicalSpace M] in
 /-- **Moment twists are equivariant** for an invariant moment map, since the group is
 commutative. -/
-theorem torusTwist_smul (hμ : ∀ (g : G) (x : M), μ (g • x) = μ x) (k : StrongDual ℝ E → E)
-    (g : G) (x : M) : torusTwist I G μ k (g • x) = g • torusTwist I G μ k x := by
-  rw [torusTwist_apply, torusTwist_apply, hμ, smul_smul, smul_smul, mul_comm]
+theorem momentTwist_smul (hμ : ∀ (g : G) (x : M), μ (g • x) = μ x) (k : StrongDual ℝ E → E)
+    (g : G) (x : M) : momentTwist I G μ k (g • x) = g • momentTwist I G μ k x := by
+  rw [momentTwist_apply, momentTwist_apply, hμ, smul_smul, smul_smul, mul_comm]
 
 omit [TopologicalSpace M] in
 /-- **Moment twists compose by adding their maps**: `φ_k ∘ φ_k' = φ_(k + k')` for an invariant
 moment map. -/
-theorem torusTwist_torusTwist (hμ : ∀ (g : G) (x : M), μ (g • x) = μ x)
+theorem momentTwist_momentTwist (hμ : ∀ (g : G) (x : M), μ (g • x) = μ x)
     (k k' : StrongDual ℝ E → E) (x : M) :
-    torusTwist I G μ k (torusTwist I G μ k' x) = torusTwist I G μ (k + k') x := by
-  rw [torusTwist_apply, apply_torusTwist hμ, torusTwist_apply, torusTwist_apply, smul_smul,
+    momentTwist I G μ k (momentTwist I G μ k' x) = momentTwist I G μ (k + k') x := by
+  rw [momentTwist_apply, apply_momentTwist_eq hμ, momentTwist_apply, momentTwist_apply, smul_smul,
     Pi.add_apply]
   -- The sum in `E` is the sum in the Lie algebra `𝔤 = E`.
   exact congrArg (· • x) (GroupLieAlgebra.mulInvariantExp_add (I := I) (G := G) _ _).symm
 
 omit [TopologicalSpace M] in
 /-- For an invariant moment map, the moment twist of `-k` inverts the moment twist of `k`. -/
-theorem torusTwist_neg_torusTwist (hμ : ∀ (g : G) (x : M), μ (g • x) = μ x)
-    (k : StrongDual ℝ E → E) (x : M) : torusTwist I G μ (-k) (torusTwist I G μ k x) = x := by
-  rw [torusTwist_torusTwist hμ, neg_add_cancel, torusTwist_zero, id]
+theorem momentTwist_neg_momentTwist (hμ : ∀ (g : G) (x : M), μ (g • x) = μ x)
+    (k : StrongDual ℝ E → E) (x : M) : momentTwist I G μ (-k) (momentTwist I G μ k x) = x := by
+  rw [momentTwist_momentTwist hμ, neg_add_cancel, momentTwist_zero, id]
 
 omit [TopologicalSpace M] in
 /-- For an invariant moment map, a moment twist is a bijection of `M`, with inverse the moment
 twist of `-k`. -/
-theorem bijective_torusTwist (hμ : ∀ (g : G) (x : M), μ (g • x) = μ x)
-    (k : StrongDual ℝ E → E) : Bijective (torusTwist I G μ k) :=
-  bijective_iff_has_inverse.2 ⟨torusTwist I G μ (-k), torusTwist_neg_torusTwist hμ k,
-    fun x ↦ by simpa using torusTwist_neg_torusTwist hμ (-k) x⟩
+theorem momentTwist_bijective (hμ : ∀ (g : G) (x : M), μ (g • x) = μ x)
+    (k : StrongDual ℝ E → E) : Bijective (momentTwist I G μ k) :=
+  bijective_iff_has_inverse.2 ⟨momentTwist I G μ (-k), momentTwist_neg_momentTwist hμ k,
+    fun x ↦ by simpa using momentTwist_neg_momentTwist hμ (-k) x⟩
 
 end Invariant
 
@@ -281,11 +257,11 @@ read in `𝔤*`.
 
 The group element `exp (k (μ x))` preserves `σ`, the orbits are isotropic, and the orbit
 directions pair with the moved vectors through the differential of the moment map. -/
-theorem eval₂_mfderiv_torusTwist (h : σ.HamiltonianTorusData μ) {k : StrongDual ℝ E → E}
+theorem eval₂_mfderiv_momentTwist (h : σ.HamiltonianTorusData μ) {k : StrongDual ℝ E → E}
     {x : M} (hk : DifferentiableAt ℝ k (LinearMap.toContinuousLinearMap (μ x)))
     (v w : TangentSpace I' x) :
-    SmoothBundleForm.eval₂ σ (torusTwist I G μ k x) (mfderiv I' I' (torusTwist I G μ k) x v)
-        (mfderiv I' I' (torusTwist I G μ k) x w) =
+    SmoothBundleForm.eval₂ σ (momentTwist I G μ k x) (mfderiv I' I' (momentTwist I G μ k) x v)
+        (mfderiv I' I' (momentTwist I G μ k) x w) =
       SmoothBundleForm.eval₂ σ x v w +
         (LinearMap.toContinuousLinearMap (h.toIsMomentMap.differential x w) : StrongDual ℝ E)
           (fderiv ℝ k (LinearMap.toContinuousLinearMap (μ x))
@@ -320,11 +296,11 @@ theorem eval₂_mfderiv_torusTwist (h : σ.HamiltonianTorusData μ) {k : StrongD
       -h.toIsMomentMap.differential x v ζ := by
     rw [SmoothBundleForm.eval₂_swap]
     exact congrArg Neg.neg (h.eval₂_fundamentalVectorField_mfderiv_smul g x ζ v)
-  rw [mfderiv_torusTwist hμ hk, mfderiv_torusTwist hμ hk,
+  rw [mfderiv_momentTwist hμ hk, mfderiv_momentTwist hμ hk,
     h.toIsMomentMap.mfderiv_toContinuousLinearMap_apply,
     h.toIsMomentMap.mfderiv_toContinuousLinearMap_apply]
-  -- The base point `torusTwist I G μ k x` is `g • x` by `torusTwist_apply`; `rw` cannot rewrite it,
-  -- since the tangent vectors in the goal have types depending on it.
+  -- The base point `momentTwist I G μ k x` is `g • x` by `momentTwist_apply`; `rw` cannot rewrite
+  -- it, since the tangent vectors in the goal have types depending on it.
   change SmoothBundleForm.eval₂ σ (g • x) (A v + fundamentalVectorField I' η (g • x))
     (A w + fundamentalVectorField I' ζ (g • x)) = _
   rw [SmoothBundleForm.eval₂_add_left, SmoothBundleForm.eval₂_add_right,
@@ -341,16 +317,16 @@ theorem eval₂_mfderiv_torusTwist (h : σ.HamiltonianTorusData μ) {k : StrongD
 /-- **Moment twists with symmetric differential are symplectic.** If `k` is differentiable at `μ x`
 with `b' (dk b) = b (dk b')` for all covectors `b` and `b'`, then the moment twist of `k` pulls `σ`
 back to itself at `x`. -/
-theorem eval₂_mfderiv_torusTwist_of_symm (h : σ.HamiltonianTorusData μ)
+theorem eval₂_mfderiv_momentTwist_of_symm (h : σ.HamiltonianTorusData μ)
     {k : StrongDual ℝ E → E} {x : M}
     (hk : DifferentiableAt ℝ k (LinearMap.toContinuousLinearMap (μ x)))
     (hsym : ∀ b b' : StrongDual ℝ E, b' (fderiv ℝ k (LinearMap.toContinuousLinearMap (μ x)) b) =
       b (fderiv ℝ k (LinearMap.toContinuousLinearMap (μ x)) b'))
     (v w : TangentSpace I' x) :
-    SmoothBundleForm.eval₂ σ (torusTwist I G μ k x) (mfderiv I' I' (torusTwist I G μ k) x v)
-        (mfderiv I' I' (torusTwist I G μ k) x w) =
+    SmoothBundleForm.eval₂ σ (momentTwist I G μ k x) (mfderiv I' I' (momentTwist I G μ k) x v)
+        (mfderiv I' I' (momentTwist I G μ k) x w) =
       SmoothBundleForm.eval₂ σ x v w := by
-  rw [h.eval₂_mfderiv_torusTwist hk,
+  rw [h.eval₂_mfderiv_momentTwist hk,
     hsym (LinearMap.toContinuousLinearMap (h.toIsMomentMap.differential x v) : StrongDual ℝ E),
     add_sub_cancel_right]
 
@@ -358,16 +334,16 @@ theorem eval₂_mfderiv_torusTwist_of_symm (h : σ.HamiltonianTorusData μ)
 `dF_c = (b ↦ b (k c))` near `μ x`, so that `k` is the gradient of `F` read in `𝔤 = 𝔤**`, and let
 `k` be differentiable at `μ x`. Then the moment twist `x ↦ exp (dF (μ x)) • x` pulls `σ` back to
 itself at `x`. -/
-theorem eval₂_mfderiv_torusTwist_of_hasFDerivAt (h : σ.HamiltonianTorusData μ)
+theorem eval₂_mfderiv_momentTwist_of_hasFDerivAt (h : σ.HamiltonianTorusData μ)
     {k : StrongDual ℝ E → E} {F : StrongDual ℝ E → ℝ} {x : M}
     (hF : ∀ᶠ c in 𝓝 (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E),
       HasFDerivAt F (NormedSpace.inclusionInDoubleDual ℝ E (k c)) c)
     (hk : DifferentiableAt ℝ k (LinearMap.toContinuousLinearMap (μ x)))
     (v w : TangentSpace I' x) :
-    SmoothBundleForm.eval₂ σ (torusTwist I G μ k x) (mfderiv I' I' (torusTwist I G μ k) x v)
-        (mfderiv I' I' (torusTwist I G μ k) x w) =
+    SmoothBundleForm.eval₂ σ (momentTwist I G μ k x) (mfderiv I' I' (momentTwist I G μ k) x v)
+        (mfderiv I' I' (momentTwist I G μ k) x w) =
       SmoothBundleForm.eval₂ σ x v w := by
-  refine h.eval₂_mfderiv_torusTwist_of_symm hk (fun b b' ↦ ?_) v w
+  refine h.eval₂_mfderiv_momentTwist_of_symm hk (fun b b' ↦ ?_) v w
   -- The second derivative of `F` is `(b, b') ↦ b' (dk b)`, which is symmetric.
   have hk' : HasFDerivAt (fun c ↦ NormedSpace.inclusionInDoubleDual ℝ E (k c))
       ((NormedSpace.inclusionInDoubleDual ℝ E).comp
@@ -463,7 +439,7 @@ private theorem apply_fderiv_eq_of_eventually_apply_eq_torusAngleMap
 commutes with the action at `s c` for `c` near `c₀`, along an isotropic section `s` through `x₀`
 with `dim M = 2 dim G`, then `Φ` is the moment twist of `k` near `x₀`: every point near `x₀` is
 `exp X • s c` for some `X` and `c` near `c₀`. -/
-private theorem eventually_eq_torusTwist_of_eventually (h : σ.HamiltonianTorusData μ)
+private theorem eventually_eq_momentTwist_of_eventually (h : σ.HamiltonianTorusData μ)
     (hdim : finrank ℝ E' = 2 * finrank ℝ E) {s : StrongDual ℝ E → M} {U : Set (StrongDual ℝ E)}
     (hU : IsOpen U) (hs : ContMDiffOn 𝓘(ℝ, StrongDual ℝ E) I' ∞ s U)
     (hμs : ∀ c ∈ U, (LinearMap.toContinuousLinearMap (μ (s c)) : StrongDual ℝ E) = c)
@@ -473,7 +449,7 @@ private theorem eventually_eq_torusTwist_of_eventually (h : σ.HamiltonianTorusD
     (hs₀ : s (LinearMap.toContinuousLinearMap (μ x₀)) = x₀) {Φ : M → M} {k : StrongDual ℝ E → E}
     (hΦ : ∀ᶠ c in 𝓝 (LinearMap.toContinuousLinearMap (μ x₀) : StrongDual ℝ E), c ∈ U ∧
       Φ (s c) = torusAngleMap I G s (k c, c) ∧ ∀ g : G, Φ (g • s c) = g • Φ (s c)) :
-    ∀ᶠ x in 𝓝 x₀, Φ x = torusTwist I G μ k x := by
+    ∀ᶠ x in 𝓝 x₀, Φ x = momentTwist I G μ k x := by
   set c₀ : StrongDual ℝ E := LinearMap.toContinuousLinearMap (μ x₀)
   -- Invert the angle map near `(0, c₀)`, which it sends to `x₀`.
   have hΨ := h.isLocalDiffeomorphAt_torusAngleMap hdim hU hs hμs hc₀ (hL c₀ hc₀) 0
@@ -497,7 +473,7 @@ private theorem eventually_eq_torusTwist_of_eventually (h : σ.HamiltonianTorusD
   generalize ψ x = p at hr hcU hΦs hΦg
   obtain ⟨X, c⟩ := p
   rw [torusAngleMap_apply] at hr hΦs
-  rw [← hr, torusTwist_apply, h.apply_smul_eq, hμs c hcU, hΦg, hΦs, smul_smul, smul_smul, mul_comm]
+  rw [← hr, momentTwist_apply, h.apply_smul_eq, hμs c hcU, hΦg, hΦs, smul_smul, smul_smul, mul_comm]
 
 /-- **Equivariant symplectomorphisms preserving the moment map are moment twists by gradients.**
 Let a connected commutative Lie group `G` act on a symplectic manifold `(M, σ)` of dimension
@@ -509,7 +485,7 @@ move `x₀` within its orbit. Then there are an open set `V ∋ μ x₀` of `�
 `Φ x = exp (k (μ x)) • x`,
 
 the moment twist by the gradient of `F`. -/
-theorem exists_hasFDerivAt_eventually_eq_torusTwist [I'.Boundaryless] [T2Space M]
+theorem exists_hasFDerivAt_eventually_eq_momentTwist [I'.Boundaryless] [T2Space M]
     [PreconnectedSpace G] (h : σ.HamiltonianTorusData μ) (hσ : σ.IsSymplectic)
     (hdim : finrank ℝ E' = 2 * finrank ℝ E) {x₀ : M}
     (hfree : ∀ᶠ y in 𝓝 x₀, MulAction.stabilizer G y = ⊥) {Φ : M → M}
@@ -523,7 +499,7 @@ theorem exists_hasFDerivAt_eventually_eq_torusTwist [I'.Boundaryless] [T2Space M
       ∃ (k : StrongDual ℝ E → E) (F : StrongDual ℝ E → ℝ), ContDiffOn ℝ ∞ k V ∧
         ContDiffOn ℝ ∞ F V ∧
         (∀ c ∈ V, HasFDerivAt F (NormedSpace.inclusionInDoubleDual ℝ E (k c)) c) ∧
-        ∀ᶠ x in 𝓝 x₀, Φ x = torusTwist I G μ k x := by
+        ∀ᶠ x in 𝓝 x₀, Φ x = momentTwist I G μ k x := by
   set c₀ : StrongDual ℝ E := LinearMap.toContinuousLinearMap (μ x₀)
   -- An isotropic section `s` through `x₀`, and the angle `X₀` with `Φ x₀ = exp X₀ • x₀`.
   obtain ⟨U, hU, hc₀U, s, hs₀, hs, hμs, -, hL⟩ :=
@@ -566,7 +542,7 @@ theorem exists_hasFDerivAt_eventually_eq_torusTwist [I'.Boundaryless] [T2Space M
         simpa using (hball hc).2.2.2.2 v w
   refine ⟨Metric.ball c₀ ε, Metric.isOpen_ball, Metric.mem_ball_self hε, k, F, hkV,
     hF.of_le le_self_add, hdF, ?_⟩
-  refine eventually_eq_torusTwist_of_eventually h hdim hU hs hμs hL hc₀U hs₀ ?_
+  refine eventually_eq_momentTwist_of_eventually h hdim hU hs hμs hL hc₀U hs₀ ?_
   filter_upwards [hgood] with c hc
   exact ⟨hc.1, hc.2.2.1, hc.2.2.2.1⟩
 

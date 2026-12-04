@@ -68,6 +68,8 @@ Unqualified names below are in the namespace `TauCeti.SmoothTwoForm.HamiltonianT
 
 * `TauCeti.mfderiv_torusAngleMap_inl`, `TauCeti.mfderiv_torusAngleMap_inr`,
   `TauCeti.mfderiv_torusAngleMap`: the differential of the angle map.
+* `TauCeti.mfderiv_mulInvariantExp_smul`: the differential `Y ↦ Y_M` of the orbit map
+  `X ↦ exp X • y`.
 * `eval₂_fundamentalVectorField_mfderiv_smul`: `σ(ξ_M, d(g •) v) = dμ_x(v)(ξ)` at `g • x`.
 * `eval₂_fundamentalVectorField_mfderiv_smul_section`: `σ(Y_M, d(g •)(ds b)) = b Y` along a
   section.
@@ -202,6 +204,30 @@ theorem mfderiv_torusAngleMap_inl {s : StrongDual ℝ E → M} {U : Set (StrongD
   -- value at `1` is definitionally `1 • u`.
   exact (congrArg (fun L ↦ L (1 : ℝ)) (hflow Y (torusAngleMap I G s (X, c))).mfderiv).trans
     (one_smul ℝ _)
+
+omit [FiniteDimensional ℝ E'] [IsManifold I' ∞ M] in
+/-- **The differential of the exponential orbit map.** The map `X ↦ exp X • y` from `𝔤 = E` to `M`
+has differential `Y ↦ Y_M (exp X • y)` at `X`. -/
+theorem mfderiv_mulInvariantExp_smul (y : M) (X Y : E) :
+    mfderiv 𝓘(ℝ, E) I' (fun X : E ↦ mulInvariantExp (I := I) (G := G) (X : GroupLieAlgebra I G) • y)
+        X Y =
+      fundamentalVectorField (I := I) (G := G) I' (Y : GroupLieAlgebra I G)
+        (mulInvariantExp (I := I) (G := G) (X : GroupLieAlgebra I G) • y) := by
+  -- The map is the angle map of the constant section `y`, along the line `X ↦ (X, 0)`.
+  have hs : ContMDiffOn 𝓘(ℝ, StrongDual ℝ E) I' ∞ (fun _ : StrongDual ℝ E ↦ y) univ :=
+    contMDiffOn_const
+  have hι : HasMFDerivAt 𝓘(ℝ, E) 𝓘(ℝ, E × StrongDual ℝ E)
+      (fun X : E ↦ ((X, 0) : E × StrongDual ℝ E)) X
+      ((ContinuousLinearMap.id ℝ E).prod 0) :=
+    hasMFDerivAt_iff_hasFDerivAt.2 ((hasFDerivAt_id X).prodMk (hasFDerivAt_const 0 X))
+  have hf : (fun X : E ↦ mulInvariantExp (I := I) (G := G) (X : GroupLieAlgebra I G) • y) =
+      torusAngleMap I G (fun _ ↦ y) ∘ fun X : E ↦ ((X, 0) : E × StrongDual ℝ E) :=
+    funext fun X ↦ (torusAngleMap_apply (I := I) (G := G) (fun _ ↦ y) X 0).symm
+  rw [hf, ((mdifferentiableAt_torusAngleMap (I := I) (G := G) isOpen_univ hs (mem_univ 0)
+    X).hasMFDerivAt.comp X hι).mfderiv]
+  have h := mfderiv_torusAngleMap_inl (I := I) (G := G) isOpen_univ hs (mem_univ 0) X Y
+  rw [torusAngleMap_apply] at h
+  exact h
 
 omit [FiniteDimensional ℝ E'] [IsManifold I' ∞ M] in
 /-- **The action directions.** In the direction `(0, b)`, the angle map at `(X, c)` is the section
