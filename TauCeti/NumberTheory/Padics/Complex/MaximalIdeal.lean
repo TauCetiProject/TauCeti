@@ -51,6 +51,13 @@ theorem not_fg_maximalIdeal : ¬ (maximalIdeal 𝓞_ℂ_[p]).FG := by
   exact map_ringEquiv_maximalIdeal e ▸ hfg.map e.toRingHom
 
 
+/-- An element of `𝓞_ℂ_[p]` lies in the maximal ideal iff its norm in `ℂ_[p]` is strictly less
+than `1`. -/
+theorem mem_maximalIdeal_iff_norm_lt_one {p : ℕ} [Fact p.Prime] {a : 𝓞_ℂ_[p]} :
+    a ∈ maximalIdeal 𝓞_ℂ_[p] ↔ ‖(a : ℂ_[p])‖ < 1 :=
+  (Valuation.mem_maximalIdeal_iff (v := (PadicComplex.valued p).v)).trans <| by
+    rw [← NNReal.coe_lt_coe, PadicComplex.valuation_coe, NNReal.coe_one]
+
 /-- The prime `p` is not a unit in the ring of integers `𝓞_ℂ_[p]`. -/
 instance : Fact ¬IsUnit (p : 𝓞_ℂ_[p]) :=
   ⟨(IsLocalRing.mem_maximalIdeal _).mp (natCast_mem_maximalIdeal p)⟩

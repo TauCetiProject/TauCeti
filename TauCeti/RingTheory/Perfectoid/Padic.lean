@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Padics.Complex
+public import TauCeti.NumberTheory.Padics.Complex.GaloisAction
+public import TauCeti.NumberTheory.Padics.Complex.MaximalIdeal
 public import TauCeti.RingTheory.Perfectoid.Field
 public import TauCeti.RingTheory.Perfectoid.IsAlgClosed
+public import TauCeti.RingTheory.Perfectoid.PreTilt.FrobeniusResidue
 import TauCeti.NumberTheory.Padics.Complex.Basic
 
 /-!
@@ -33,6 +36,8 @@ roots.
   compatible `p`-power roots.
 * `TauCeti.Perfectoid.not_isPerfectoidTateRing_padicComplex_prod_padic`: nor is `ℂ_p × ℚ_p`, a
   factor of a perfectoid product being perfectoid.
+* `TauCeti.Perfectoid.map_residue_iterate_frobenius_galoisEquiv`: `φ ^ n ∘ g` acts trivially on the
+  Witt residue specialization of `W(PreTilt 𝓞_ℂ_[p] p)` when `g⁻¹` is a Frobenius for `p ^ n`.
 
 ## References
 
@@ -101,5 +106,25 @@ perfectoid product are perfectoid. -/
 theorem not_isPerfectoidTateRing_padicComplex_prod_padic :
     ¬ IsPerfectoidTateRing p (ℂ_[p] × ℚ_[p]) :=
   fun h ↦ not_isPerfectoidTateRing_padic p (isPerfectoidTateRing_prod_iff.mp h).2
+
+/-- If `g⁻¹` is a Frobenius for `p ^ n` on the valuation ring of `ℚ̄_p`, then `φ ^ n ∘ g` acts
+trivially on the image of `A_inf = W(PreTilt 𝓞_ℂ_[p] p)` in `W(ResidueField 𝓞_ℂ_[p])`.
+
+Adapted from `New.Period.toWittResidue_smul_of_isFrob` in
+`src/Lib/PadicHodge/PeriodRings/Ainf.lean` in grh-lean
+(https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0,
+Copyright 2026 Anthropic, PBC). -/
+theorem map_residue_iterate_frobenius_galoisEquiv {K : Type*} [Field K] [Algebra ℚ_[p] K]
+    [Algebra K (PadicAlgCl p)] [IsScalarTower ℚ_[p] K (PadicAlgCl p)]
+    {g : PadicAlgCl p ≃ₐ[K] PadicAlgCl p} {n : ℕ}
+    (hg : (NormedField.valuation (K := PadicAlgCl p)).valuationSubring.IsFrob
+      (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (p ^ n) g⁻¹)
+    (w : WittVector p (PreTilt 𝓞_ℂ_[p] p)) :
+    WittVector.map (PreTilt.residue 𝓞_ℂ_[p] p) ((WittVector.frobenius (p := p))^[n]
+        (WittVector.map
+          (PreTilt.map p (TauCeti.PadicComplexInt.galoisEquiv g : 𝓞_ℂ_[p] →+* 𝓞_ℂ_[p])) w)) =
+      WittVector.map (PreTilt.residue 𝓞_ℂ_[p] p) w :=
+  TauCeti.WittVector.map_residue_iterate_frobenius_map
+    (TauCeti.PadicComplexInt.galoisEquiv_symm_sub_pow_mem_maximalIdeal hg) w
 
 end TauCeti.Perfectoid

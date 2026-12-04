@@ -842,18 +842,3 @@ theorem norm_fwdDiff_iter_pow_mul_pow_le (hh : ‖h‖ ≤ c) (hx : ‖x‖ ≤ 
 end FwdDiff
 
 end TauCeti
-
-/-- In an ultrametric seminormed additive group, for any continuous `h : C → C`, the set
-`{y | ‖y‖ ≤ 1 → ‖h y‖ < 1}` is closed. -/
-theorem IsUltrametricDist.isClosed_setOf_norm_le_one_imp_norm_lt_one
-    {C : Type*} [SeminormedAddGroup C] [IsUltrametricDist C]
-    {h : C → C} (hh : Continuous h) :
-    IsClosed {y : C | ‖y‖ ≤ 1 → ‖h y‖ < 1} := by
-  have hset : {y : C | ‖y‖ ≤ 1 → ‖h y‖ < 1} =
-      (Metric.closedBall (0 : C) 1)ᶜ ∪ h ⁻¹' Metric.ball (0 : C) 1 := by
-    ext y
-    simp only [Set.mem_ofPred_eq, Set.mem_union, Set.mem_compl_iff, Metric.mem_closedBall,
-      dist_zero_right, Set.mem_preimage, Metric.mem_ball, imp_iff_not_or]
-  rw [hset]
-  exact (IsUltrametricDist.isOpen_closedBall (0 : C) one_ne_zero).isClosed_compl.union
-    ((IsUltrametricDist.isClosed_ball (0 : C) 1).preimage hh)
