@@ -354,6 +354,12 @@ def HolderDiffeomorph.ofContMDiffHolder (f : M ≃ₘ^k⟮I, J⟯ N) (hk : 1 ≤
     (hk : 1 ≤ k) (hα : α ≤ 1) (hf : ContMDiffHolder I J k α f) :
     (HolderDiffeomorph.ofContMDiffHolder f hk hα hf).toDiffeomorph = f := (rfl)
 
+/-- The inverse of `HolderDiffeomorph.ofContMDiffHolder f` is built from the inverse of `f`. -/
+@[simp] theorem HolderDiffeomorph.ofContMDiffHolder_symm (f : M ≃ₘ^k⟮I, J⟯ N) (hk : 1 ≤ k)
+    (hα : α ≤ 1) (hf : ContMDiffHolder I J k α f) :
+    (HolderDiffeomorph.ofContMDiffHolder f hk hα hf).symm =
+      HolderDiffeomorph.ofContMDiffHolder f.symm hk hα (f.contMDiffHolder_symm hk hα hf) := (rfl)
+
 /-- A `C^n` diffeomorphism with `k + 1 ≤ n` is a `C^{k,α}` diffeomorphism for every `α ≤ 1`. -/
 def _root_.Diffeomorph.toHolderDiffeomorph {n : WithTop ℕ∞} (e : M ≃ₘ^n⟮I, J⟯ N)
     (hn : ((k + 1 : ℕ) : WithTop ℕ∞) ≤ n) (hα : α ≤ 1) : HolderDiffeomorph I J M N k α where
