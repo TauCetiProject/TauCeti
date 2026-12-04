@@ -8,7 +8,7 @@ module
 public import TauCeti.Topology.Algebra.Module.Trace
 public import TauCeti.RepresentationTheory.Compact.Averaging
 public import TauCeti.RepresentationTheory.Compact.MatrixCoefficient
-public import TauCeti.RepresentationTheory.Continuous.LinHom
+public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
 import TauCeti.RepresentationTheory.Continuous.Basic
 import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
 import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
@@ -175,7 +175,7 @@ private theorem averageOperator_apply_eq_haarAverage (T : V →L[𝕜] W) (v : V
 theorem averageOperator_apply (T : V →L[𝕜] W) (v : V) :
     averageOperator π hπ ρ hρ T v = ∫ g, ρ g⁻¹ (T (π g v)) ∂haarProb G := by
   rw [averageOperator_apply_eq_haarAverage, haarAverage_apply]
-  rfl
+  simp only [conjOrbit_apply]
 
 /-! ### Linearity in the averaged operator -/
 
@@ -387,7 +387,8 @@ private theorem averageOperator_eq_haarAverage_conjFamily (T : V →L[𝕜] V) :
   ext v
   rw [averageOperator_apply_eq_haarAverage, ← ContinuousLinearMap.apply_apply (𝕜 := 𝕜) v,
     ← ContinuousLinearMap.haarAverage_comp_comm]
-  rfl
+  refine congrArg _ (ContinuousMap.ext fun g ↦ ?_)
+  simp [conjFamily]
 
 omit [MeasurableSpace G] [BorelSpace G] [SMulCommClass ℝ 𝕜 V] in
 /-- Conjugation does not change the trace, so each value of the family has the trace of `T`.

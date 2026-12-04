@@ -30,7 +30,7 @@ shows that the average inherits the equivariant index of `T₀` in the two ways 
   (`ContRepresentation.isCompactOperator_averageOperator`). Compact equivariant perturbations keep
   the equivariant index (`ContIntertwiningMap.equivariantIndex_add_of_isCompactOperator`), so the
   average of `T` has the equivariant index of `T₀`
-  (`ContIntertwiningMap.equivariantIndex_averageIntertwiner_eq_of_isCompactOperator_sub`).
+  (`ContIntertwiningMap.exists_equivariantIndex_averageIntertwiner_eq_of_isCompactOperator_sub`).
 
 For an elliptic operator `T₀` commuting with a compact group action on bundles over a compact
 manifold, realized from the Sobolev space `H^m` to `L²` with the invariant metrics and density, the
@@ -43,8 +43,8 @@ on which the action is unitary.
 
 * `ContIntertwiningMap.exists_pos_equivariantIndex_averageIntertwiner_eq`: averages of operators
   close to `T₀` in operator norm have the equivariant index of `T₀`.
-* `ContIntertwiningMap.equivariantIndex_averageIntertwiner_eq_of_isCompactOperator_sub`: averages
-  of compact perturbations of `T₀` have the equivariant index of `T₀`.
+* `ContIntertwiningMap.exists_equivariantIndex_averageIntertwiner_eq_of_isCompactOperator_sub`:
+  averages of compact perturbations of `T₀` are Fredholm with the equivariant index of `T₀`.
 
 ## References
 
@@ -88,7 +88,7 @@ theorem exists_pos_equivariantIndex_averageIntertwiner_eq (T₀ : π →ⁱL ρ)
 operator `T₀` between strongly continuous unitary representations of a compact group on Hilbert
 spaces, the Haar average of every operator `T` with `T - T₀` compact is Fredholm with the
 equivariant index of `T₀`. -/
-theorem equivariantIndex_averageIntertwiner_eq_of_isCompactOperator_sub (T₀ : π →ⁱL ρ)
+theorem exists_equivariantIndex_averageIntertwiner_eq_of_isCompactOperator_sub (T₀ : π →ⁱL ρ)
     (h₀ : T₀.toContinuousLinearMap.IsFredholm) {T : E →L[𝕜] F}
     (hT : IsCompactOperator (T - T₀.toContinuousLinearMap)) :
     ∃ hT' : (averageIntertwiner π hπ ρ hρ T).toContinuousLinearMap.IsFredholm,
