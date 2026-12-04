@@ -131,6 +131,13 @@ theorem coe_algHomEquiv_apply (φ : CoordinateRing A R d →ₐ[A] B) :
     commRelAlgHomEquiv_apply, AlgHom.comp_toLinearMap, LinearMap.toPolynomialLaw_comp,
     PolynomialLaw.comp_assoc]
 
+/-- The law attached to an algebra map `φ` out of `Z_A(R, d)` takes the value `φ (γ_d(x))` at
+`x`. -/
+theorem ground_algHomEquiv_apply (φ : CoordinateRing A R d →ₐ[A] B) (x : R) :
+    (algHomEquiv A R d B φ : R →ₚₗ[A] B).ground x = φ ((gamma A R d).ground x) := by
+  rw [coe_algHomEquiv_apply, PolynomialLaw.ground_comp, LinearMap.ground_toPolynomialLaw,
+    AlgHom.toLinearMap_apply]
+
 /-- The algebra map classifying a multiplicative law `f`, composed with the universal law, is
 `f`. -/
 @[simp]
@@ -192,8 +199,8 @@ theorem toLaw_algHomEquivDeterminant_apply (φ : CoordinateRing A R d →ₐ[A] 
 @[simp]
 theorem algHomEquivDeterminant_apply_apply (φ : CoordinateRing A R d →ₐ[A] A) (x : R) :
     algHomEquivDeterminant A R d φ x = φ ((gamma A R d).ground x) := by
-  rw [← Determinant.ground_toLaw, toLaw_algHomEquivDeterminant_apply, PolynomialLaw.ground_comp,
-    LinearMap.ground_toPolynomialLaw, AlgHom.toLinearMap_apply]
+  rw [← Determinant.ground_toLaw]
+  exact ground_algHomEquiv_apply φ x
 
 /-- The algebra map classifying a determinant `D` sends the class of `γ_d(x)` to `D x`. -/
 @[simp]
