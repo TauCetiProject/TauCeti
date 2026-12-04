@@ -55,8 +55,7 @@ theorem sum_mul_real_inner_nonneg {N : Matrix n n ℝ} (hN : ∀ ξ : n → ℝ,
   have hS : (N + Nᵀ).PosSemidef := by
     refine .of_dotProduct_mulVec_nonneg ?_ fun ξ ↦ ?_
     · simpa [conjTranspose_eq_transpose_of_trivial] using isHermitian_add_transpose_self N
-    · rw [star_trivial, add_mulVec, dotProduct_add, mulVec_transpose, dotProduct_comm ξ (ξ ᵥ* N),
-        ← dotProduct_mulVec]
+    · rw [star_trivial, add_mulVec, dotProduct_add, dotProduct_transpose_mulVec]
       linarith [hN ξ]
   have h := (hS.hadamard (posSemidef_gram ℝ u)).dotProduct_mulVec_nonneg 1
   simp only [star_trivial, dotProduct, mulVec, hadamard_apply, gram_apply, Matrix.add_apply,
