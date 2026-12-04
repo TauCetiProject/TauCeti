@@ -14,7 +14,7 @@ Using Mathlib's `BoundedFormula.IsQF` and `Theory.Iff`, we define
 `Theory.IsQFEquivalent` and `Theory.HasQuantifierElimination`.
 The criterion `Theory.hasQuantifierElimination_iff_finite_isQFEquivalent` reduces quantifier
 elimination to formulas over finite types of free variables. The defining equivalences
-`IsQFEquivalent_iff` and `HasQuantifierElimination_iff` expose the representative API.
+`isQFEquivalent_iff` and `hasQuantifierElimination_iff` expose the representative API.
 -/
 
 public section
@@ -31,8 +31,9 @@ def IsQFEquivalent (T : L.Theory) {α : Type w} {n : ℕ} (φ : L.BoundedFormula
   ∃ ψ : L.BoundedFormula α n, ψ.IsQF ∧ (φ ⇔[T] ψ)
 
 /-- A bounded formula has `IsQFEquivalent` exactly when it has a quantifier-free
-representative modulo the theory. -/
-@[simp] theorem IsQFEquivalent_iff (T : L.Theory) {α : Type w} {n : ℕ}
+representative modulo the theory. This is not a simp lemma so that simplification
+keeps `IsQFEquivalent` in its abstract form. -/
+theorem isQFEquivalent_iff (T : L.Theory) {α : Type w} {n : ℕ}
     (φ : L.BoundedFormula α n) :
     T.IsQFEquivalent φ ↔ ∃ ψ : L.BoundedFormula α n, ψ.IsQF ∧ (φ ⇔[T] ψ) :=
   Iff.rfl
@@ -41,13 +42,13 @@ representative modulo the theory. -/
 theorem IsQFEquivalent.of_isQF {T : L.Theory} {α : Type w} {n : ℕ}
     {φ ψ : L.BoundedFormula α n} (hQF : ψ.IsQF) (hEquiv : φ ⇔[T] ψ) :
     T.IsQFEquivalent φ :=
-  (IsQFEquivalent_iff T φ).2 ⟨ψ, hQF, hEquiv⟩
+  (isQFEquivalent_iff T φ).2 ⟨ψ, hQF, hEquiv⟩
 
 /-- A bounded formula satisfying `IsQFEquivalent` admits a quantifier-free representative. -/
 theorem IsQFEquivalent.exists_representative {T : L.Theory} {α : Type w} {n : ℕ}
     {φ : L.BoundedFormula α n} (h : T.IsQFEquivalent φ) :
     ∃ ψ : L.BoundedFormula α n, ψ.IsQF ∧ (φ ⇔[T] ψ) :=
-  (IsQFEquivalent_iff T φ).1 h
+  (isQFEquivalent_iff T φ).1 h
 
 /-- A theory has `HasQuantifierElimination` if every formula is equivalent over it to a
 quantifier-free formula. -/
@@ -55,8 +56,9 @@ def HasQuantifierElimination (T : L.Theory) : Prop :=
   ∀ {α : Type w} (φ : L.Formula α), T.IsQFEquivalent φ
 
 /-- A theory has `HasQuantifierElimination` exactly when each formula has a
-quantifier-free representative modulo the theory. -/
-@[simp] theorem HasQuantifierElimination_iff (T : L.Theory) :
+quantifier-free representative modulo the theory. This is not a simp lemma so that
+simplification keeps `HasQuantifierElimination` in its abstract form. -/
+theorem hasQuantifierElimination_iff (T : L.Theory) :
     HasQuantifierElimination.{w} T ↔ ∀ {α : Type w} (φ : L.Formula α), T.IsQFEquivalent φ :=
   Iff.rfl
 
@@ -64,7 +66,7 @@ quantifier-free representative modulo the theory. -/
 theorem HasQuantifierElimination.isQFEquivalent {T : L.Theory}
     (h : HasQuantifierElimination.{w} T) {α : Type w} (φ : L.Formula α) :
     T.IsQFEquivalent φ :=
-  (HasQuantifierElimination_iff T).1 h φ
+  (hasQuantifierElimination_iff T).1 h φ
 
 /-- To prove `HasQuantifierElimination`, it suffices to eliminate quantifiers from formulas
 whose free-variable type is finite. -/
@@ -75,7 +77,7 @@ theorem hasQuantifierElimination_iff_finite_isQFEquivalent (T : L.Theory) :
   · intro h α _ φ
     exact h.isQFEquivalent φ
   · intro hFinite
-    refine (HasQuantifierElimination_iff T).2 ?_
+    refine (hasQuantifierElimination_iff T).2 ?_
     intro α φ
     classical
     let φ' : L.Formula φ.freeVarFinset := φ.restrictFreeVar id
