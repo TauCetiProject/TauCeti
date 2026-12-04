@@ -65,13 +65,6 @@ lemma diagramBaseChange_inv_app {A B : CommAlgCat.{u} R} (φ : A ⟶ B) (x : F.o
     (j : J) : (diagramBaseChange K φ x).inv.app j = ((K.obj j).baseChange φ x).inv :=
   (rfl)
 
-private lemma ι_eqToHom {A : CommAlgCat.{u} R} {x y : F.obj (op (op A))} (h : x = y) (j : J)
-    (h' : colimit (K ⋙ evalAt x) = colimit (K ⋙ evalAt y)) :
-    colimit.ι (K ⋙ evalAt x) j ≫ eqToHom h' =
-      eqToHom (by rw [h]) ≫ colimit.ι (K ⋙ evalAt y) j := by
-  subst h
-  simp
-
 /-- The base change isomorphism of the pointwise colimit. -/
 noncomputable def colimitBaseChange {A B : CommAlgCat.{u} R} (φ : A ⟶ B) (x : F.obj (op (op A))) :
     (ModuleCat.extendScalars (φ.hom : A →+* B)).obj (colimit (K ⋙ evalAt x)) ≅
@@ -104,7 +97,7 @@ noncomputable def colimitObj : Module F where
     have hn := e.hom.naturality (colimit.ι (K ⋙ evalAt x) j)
     simp only [Functor.id_map] at hn
     simp only [reassoc_of% hn, Category.assoc]
-    rw [ι_eqToHom K (by simp)]
+    rw [eqToHom_naturality (fun x ↦ colimit.ι (K ⋙ evalAt x) j) (by simp)]
     -- The two sides differ only in writing `(evalAt x).obj (K.obj j)` for `(K.obj j).obj x`.
     rfl
   baseChange_comp {A B C} φ ψ x := by
@@ -122,7 +115,8 @@ noncomputable def colimitObj : Module F where
     rw [← Functor.map_comp_assoc,
       map_ι_colimitBaseChange_hom, Functor.map_comp_assoc, map_ι_colimitBaseChange_hom_assoc]
     simp only [Category.assoc]
-    rw [ι_eqToHom K (by simp : F.map ψ.op.op (F.map φ.op.op x) = F.map (φ ≫ ψ).op.op x)]
+    rw [eqToHom_naturality (fun x ↦ colimit.ι (K ⋙ evalAt x) j)
+      (by simp : F.map ψ.op.op (F.map φ.op.op x) = F.map (φ ≫ ψ).op.op x)]
     -- The two sides differ only in writing `(evalAt x).obj (K.obj j)` for `(K.obj j).obj x`.
     rfl
 
