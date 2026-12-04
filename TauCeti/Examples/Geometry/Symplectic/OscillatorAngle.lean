@@ -272,6 +272,7 @@ theorem mvfderiv_clockwiseChart_apply {y : ℝ × ℝ} (hy : 0 < y.1)
         fun _ ↦ y.1 * v.1 + y.2 * v.2) := by
   refine (mvfderiv_angleChart_apply (hasFDerivAt_clockwiseAngle (ne_of_gt hy)) v).trans
     (Prod.ext (funext fun _ ↦ ?_) rfl)
+  -- Read the tangent vector as a vector of the model space, where the evaluation lemmas apply.
   obtain ⟨a, b⟩ : ℝ × ℝ := v
   simp only [neg_apply, smul_apply, sub_apply, coe_fst', coe_snd', smul_eq_mul]
   ring
@@ -323,7 +324,12 @@ def counterclockwiseChart :
     (Ioo (-(π / 2)) (π / 2) ×ˢ Ioi 0)
   map_source' y hy := ⟨counterclockwiseAngle_mem_Ioo y, oscillatorHamiltonian_pos (ne_of_gt hy)⟩
   map_target' z hz := oscillatorActionAngle_fst_pos (pi_div_two_sub_mem_Ioo hz.1) hz.2
-  left_inv' y hy := oscillatorActionAngle_clockwiseAngle hy
+  left_inv' y hy := by
+    -- The inverse evaluates the action–angle parametrization at the clockwise angle `π / 2 - φ`.
+    change oscillatorActionAngle 1 1
+      (π / 2 - counterclockwiseAngle y, oscillatorHamiltonian 1 1 y) = y
+    rw [← clockwiseAngle.eq_1]
+    exact oscillatorActionAngle_clockwiseAngle hy
   right_inv' z hz := by
     simp only [mem_preimage, mem_prod, mem_Ioi] at hz
     have h := clockwiseAngle_oscillatorActionAngle (pi_div_two_sub_mem_Ioo hz.1) hz.2
@@ -378,6 +384,7 @@ theorem mvfderiv_counterclockwiseChart_apply {y : ℝ × ℝ} (hy : 0 < y.1)
         fun _ ↦ y.1 * v.1 + y.2 * v.2) := by
   refine (mvfderiv_angleChart_apply (hasFDerivAt_counterclockwiseAngle (ne_of_gt hy)) v).trans
     (Prod.ext (funext fun _ ↦ ?_) rfl)
+  -- Read the tangent vector as a vector of the model space, where the evaluation lemmas apply.
   obtain ⟨a, b⟩ : ℝ × ℝ := v
   simp only [smul_apply, sub_apply, coe_fst', coe_snd', smul_eq_mul]
   ring
