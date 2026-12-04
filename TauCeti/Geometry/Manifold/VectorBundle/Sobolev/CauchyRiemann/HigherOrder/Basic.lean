@@ -144,14 +144,10 @@ theorem chartValueL_sobolevSuccL_ae (w : SobolevSection A μ p (k + 1)) {i : Fin
 /-- **Agreement at order one.** The realization from `W^{1,p}` (the case `k = 0`) is
 `TauCeti.IsRealCauchyRiemannOperator.sobolevL`. -/
 @[simp]
-theorem sobolevSuccL_zero : hD.sobolevSuccL A hDs μ p 0 = hD.sobolevL A hDs μ p := by
-  refine ContinuousLinearMap.ext fun w ↦ Subtype.ext <|
-    SectionChartData.eq_of_chartValueL_ae_eq fun (i : Fin A.n) ↦
-      (ae_image_tangentHom_iff A μ i).2 ?_
-  have hDu := A.sectionChartData.hasWeakFDerivOn_chartValueL μ p i w
-  filter_upwards [chartValueL_sobolevSuccL_ae A hD hDs μ p 0 w hDu,
-    chartValueL_sobolevL_ae A hD hDs μ p w hDu] with y h₁ h₂
-  rw [h₁, h₂]
+theorem sobolevSuccL_zero : hD.sobolevSuccL A hDs μ p 0 = hD.sobolevL A hDs μ p :=
+  ContinuousLinearMap.ext fun w ↦ Subtype.ext <| by
+    rw [coe_sobolevSuccL, coe_sobolevL]
+    exact congrArg (· w) (A.firstOrderSobolevSuccL_zero μ p _ _ _ _)
 
 /-- **Agreement with the order-one realization.** If a Sobolev section `w` of order `k + 1` and a
 `W^{1,p}` section `ξ` have the same chart data, then the realizations of `D` at order `k + 1` and

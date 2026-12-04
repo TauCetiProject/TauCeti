@@ -154,12 +154,8 @@ theorem restrictL_sobolevSuccL_apply (w : SobolevSection A μ p (k + 1)) (i : Fi
 `IsCovariantDerivativeOn.sobolevL`. -/
 @[simp]
 theorem sobolevSuccL_zero : hcov.sobolevSuccL hs A μ p 0 = hcov.sobolevL hs A μ p := by
-  refine ContinuousLinearMap.ext fun w ↦ SectionChartData.eq_of_chartValueL_ae_eq fun i ↦
-    (ae_image_tangentHom_iff A μ i).2 ?_
-  have hDu := A.sectionChartData.hasWeakFDerivOn_chartValueL μ p i w
-  filter_upwards [chartValueL_sobolevSuccL_ae hcov hs A μ p 0 w hDu,
-    chartValueL_sobolevL_ae hcov hs A μ p w hDu] with y h₁ h₂
-  rw [h₁, h₂]
+  rw [sobolevSuccL_eq_firstOrderSobolevSuccL, sobolevL_eq_firstOrderSobolevL]
+  exact A.firstOrderSobolevSuccL_zero μ p _ _ _ _
 
 /-- **Compatibility with the order.** Forgetting the highest weak derivative of the realization of
 a Sobolev section of order `k + 2` gives the realization of the section regarded as one of order

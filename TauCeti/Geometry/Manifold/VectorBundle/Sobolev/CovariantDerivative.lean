@@ -97,6 +97,15 @@ def sobolevL : SobolevSection A μ p 1 →L[ℝ] SobolevSection A.tangentHom μ 
     (fun _ ↦ (hcov.mono (subset_univ _)).contDiffOn_chartZeroOrder hs) (fun _ _ _ _ _ ↦ rfl)
     fun _ _ _ hy v ↦ (hcov.mono (subset_univ _)).fderiv_coordChangeL_add_chartZeroOrder hy v
 
+/-- The realization of `∇` is the realization `TauCeti.FiniteBundleAtlas.firstOrderSobolevL` with
+the identity as leading part. -/
+theorem sobolevL_eq_firstOrderSobolevL :
+    hcov.sobolevL hs A μ p =
+      A.firstOrderSobolevL μ p (ContinuousLinearMap.id ℝ (E →L[ℝ] F))
+        (fun _ ↦ (hcov.mono (subset_univ _)).contDiffOn_chartZeroOrder hs) (fun _ _ _ _ _ ↦ rfl)
+        fun _ _ _ hy v ↦ (hcov.mono (subset_univ _)).fderiv_coordChangeL_add_chartZeroOrder hy v :=
+  (rfl)
+
 /-- **The chart formula of the realization.** In chart `i`, the realization of a Sobolev section
 with chart data `uᵢ` is `Duᵢ + Zᵢ uᵢ` almost everywhere on the image of the chart, where `Duᵢ` is
 any weak derivative of `uᵢ` and `Zᵢ` is the connection form of `∇` in chart `i`. -/
