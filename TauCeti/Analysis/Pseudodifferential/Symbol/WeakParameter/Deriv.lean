@@ -29,11 +29,13 @@ two weakly parameter-dependent symbols are built.
 * `TauCeti.WeakParameterSymbol.frequencyDeriv`: the frequency derivative `∂_{ξ_l} a`, of
   frequency order `m - 1`, with parameter derivatives `∂_{ξ_l} ∂_r^j a`
   (`TauCeti.WeakParameterSymbol.iteratedDerivSymbol_frequencyDeriv`) and values
-  `∂_{ξ_l} a(·, ·, r)` (`TauCeti.WeakParameterSymbol.toSymbol_frequencyDeriv`).
+  `∂_{ξ_l} a(·, ·, r)` (`TauCeti.WeakParameterSymbol.toSymbol_frequencyDeriv`,
+  `TauCeti.WeakParameterSymbol.eval_frequencyDeriv`).
 * `TauCeti.WeakParameterSymbol.spatialDeriv`: the position derivative `∂_{x_l} a`, of frequency
   order `m`, with parameter derivatives `∂_{x_l} ∂_r^j a`
   (`TauCeti.WeakParameterSymbol.iteratedDerivSymbol_spatialDeriv`) and values
-  `∂_{x_l} a(·, ·, r)` (`TauCeti.WeakParameterSymbol.toSymbol_spatialDeriv`).
+  `∂_{x_l} a(·, ·, r)` (`TauCeti.WeakParameterSymbol.toSymbol_spatialDeriv`,
+  `TauCeti.WeakParameterSymbol.eval_spatialDeriv`).
 
 Both derivatives are bundled as `ℂ`-linear maps, like `TauCeti.Symbol.frequencyDeriv` and
 `TauCeti.Symbol.spatialDeriv`. On compact sets of points, the derivatives of every order in the
@@ -250,6 +252,14 @@ theorem toSymbol_frequencyDeriv (l : Fin n) (a : WeakParameterSymbol n R V W d m
     (hr : r ∈ R) : (frequencyDeriv l a).toSymbol hr = Symbol.frequencyDeriv l (a.toSymbol hr) :=
   Symbol.ext (funext fun ⟨_, _⟩ ↦ by simp)
 
+/-- The value of `∂_{ξ_l} a` at any parameter is the frequency derivative of the value of `a`. -/
+@[simp]
+theorem eval_frequencyDeriv (l : Fin n) (a : WeakParameterSymbol n R V W d m) (r : ℂ) :
+    (frequencyDeriv l a).eval r = Symbol.frequencyDeriv l (a.eval r) := by
+  by_cases hr : r ∈ R
+  · rw [eval_eq_toSymbol _ hr, eval_eq_toSymbol _ hr, toSymbol_frequencyDeriv]
+  · rw [eval_of_notMem _ hr, eval_of_notMem _ hr, map_zero]
+
 /-! ### Position derivatives -/
 
 omit [CompleteSpace W] in
@@ -317,6 +327,14 @@ theorem iteratedDerivSymbol_spatialDeriv (l : Fin n) (a : WeakParameterSymbol n 
 theorem toSymbol_spatialDeriv (l : Fin n) (a : WeakParameterSymbol n R V W d m) {r : ℂ}
     (hr : r ∈ R) : (spatialDeriv l a).toSymbol hr = Symbol.spatialDeriv l (a.toSymbol hr) :=
   Symbol.ext (funext fun ⟨_, _⟩ ↦ by simp)
+
+/-- The value of `∂_{x_l} a` at any parameter is the position derivative of the value of `a`. -/
+@[simp]
+theorem eval_spatialDeriv (l : Fin n) (a : WeakParameterSymbol n R V W d m) (r : ℂ) :
+    (spatialDeriv l a).eval r = Symbol.spatialDeriv l (a.eval r) := by
+  by_cases hr : r ∈ R
+  · rw [eval_eq_toSymbol _ hr, eval_eq_toSymbol _ hr, toSymbol_spatialDeriv]
+  · rw [eval_of_notMem _ hr, eval_of_notMem _ hr, map_zero]
 
 end WeakParameterSymbol
 

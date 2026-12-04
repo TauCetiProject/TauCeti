@@ -79,6 +79,10 @@ For a finite group, a sum can also be split over the left or right cosets of a s
 * `QuotientAddGroup.image_mk_eq_univ_iff`: the additive form, `K + Γ = G`.
 * `QuotientGroup.mk'_bot_injective` and `QuotientAddGroup.mk'_bot_injective`: the quotient map by
   the trivial subgroup is injective.
+* `QuotientGroup.rightRel_conj_smul_mul_mul_iff`: multiplying by `c` on the left and by `d` on the
+  right carries the right coset relation of `K` to that of its conjugate `c K c⁻¹`.
+* `QuotientGroup.quotientBot_mk` and `QuotientAddGroup.quotientBot_mk`: the identification
+  `G ⧸ ⊥ ≃ G` sends the class of an element to that element.
 * `QuotientAddGroup.mk'_eq_mk'_add_of_coe_sub_eq`: if `p - q ≡ c (mod Λ)` and
   `a + e - b = p - q - c`, then `b ≡ a + e (mod Λ)`.
 -/
@@ -391,6 +395,21 @@ theorem image_mk_eq_univ_iff {K : Set G} :
 @[to_additive /-- The quotient map of an additive group by its trivial subgroup is injective. -/]
 theorem mk'_bot_injective : Function.Injective (mk' (⊥ : Subgroup G)) :=
   (mk' ⊥).ker_eq_bot_iff.mp (ker_mk' ⊥)
+
+/-- Multiplying by `c` on the left and by `d` on the right carries the right coset relation of a
+subgroup `K` to that of its conjugate `c K c⁻¹`. -/
+theorem rightRel_conj_smul_mul_mul_iff {K : Subgroup G} {a b c d : G} :
+    rightRel (MulAut.conj c • K) (c * a * d) (c * b * d) ↔ rightRel K a b := by
+  rw [rightRel_apply, rightRel_apply,
+    show c * b * d * (c * a * d)⁻¹ = MulAut.conj c • (b * a⁻¹) by
+      simp only [MulAut.smul_def, MulAut.conj_apply, mul_inv_rev, mul_assoc, mul_inv_cancel_left],
+    Subgroup.smul_mem_pointwise_smul_iff]
+
+/-- The canonical equivalence `G ⧸ ⊥ ≃* G` sends the class of an element to that element. -/
+@[to_additive (attr := simp) /-- The canonical equivalence `G ⧸ ⊥ ≃+ G` sends the class of an
+element to that element. -/]
+theorem quotientBot_mk (x : G) : quotientBot (x : G ⧸ (⊥ : Subgroup G)) = x :=
+  rfl
 
 end QuotientGroup
 

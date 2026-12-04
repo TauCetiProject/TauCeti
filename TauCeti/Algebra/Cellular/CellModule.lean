@@ -485,7 +485,7 @@ variable {K B : Type*} [Field K] [Ring B] [Algebra K B]
 module. Equivalently every proper submodule lies in the radical. -/
 theorem eq_top_of_not_le_cellRadical (N : Submodule B (d.CellModule μ))
     (hN : ¬ N ≤ d.cellRadical μ) : N = ⊤ := by
-  obtain ⟨x, hx, hxrad⟩ := IsConcreteLE.not_le_iff_exists.mp hN
+  obtain ⟨x, hx, hxrad⟩ := not_le_iff_exists_mem_notMem.mp hN
   obtain ⟨t, ht⟩ := not_forall.mp (mt (d.mem_cellRadical_iff_cellBasis μ x).mpr hxrad)
   have hb (s : M μ) : d.cellBasis μ s ∈ N := by
     have hs := N.smul_mem (d.basis ⟨μ, s, t⟩) hx

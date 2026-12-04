@@ -7,13 +7,13 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.JetSize
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Remainder
-import TauCeti.NumberTheory.ArithmeticDirichletSeries.Riesz.Bounds
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.PrimeSumBounds
 
 /-!
 # Bounds for jet sizes after Legendre prime sums
 
-The bound `TauCeti.sum_prime_weight_mul_max_mem_Icc` controls the cost subtracted from each
-jet by its order times the logarithmic cutoff. The theorem
+The bound `TauCeti.OneSidedBound.sum_primeWeight_mul_max_mem_Icc` controls the cost
+subtracted from each jet by its order times the logarithmic cutoff. The theorem
 `TauCeti.OneSidedBound.directionAmount_mem_Icc_of_primeWeight` applies this estimate to
 the direction amount. Its lower bound uses just the directions of large order, while its
 upper bound uses the jet-size estimate in every direction.
@@ -47,9 +47,7 @@ theorem directionAmount_mem_Icc_of_primeWeight {ι : Type*} (d : ℕ) [Fact d.Pr
       Set.Icc (b * T) (25 * s.card * b * log b) := by
   let P (i : ι) := ∑ n ∈ Ioc 0 N, primeWeight d 1 n * max (κ i / (n : ℝ) - κ (next i n)) 0
   have hP (i : ι) (hi : i ∈ s) : P i ∈ Set.Icc 0 (4 * (κ i : ℝ) * log X) :=
-    sum_prime_weight_mul_max_mem_Icc (Nat.cast_nonneg _) hX
-      (fun n _ ↦ ⟨primeWeight_nonneg d 1 n, primeWeight_le_two_mul_vonMangoldt d 1 n⟩)
-      (hcap i hi)
+    sum_primeWeight_mul_max_mem_Icc d 1 (Nat.cast_nonneg _) hX (hcap i hi)
   have hb : 0 ≤ log b := log_natCast_nonneg b
   have hscale : log b ≤ c - 4 * log X := by linarith
   have hprime (i : ι) (hi : i ∈ s) : P i ≤ (κ i : ℝ) * (4 * log X) := by

@@ -186,8 +186,8 @@ noncomputable def biprodComponentsIso (X : C × D) : (X.1, (0 : D)) ⊞ ((0 : C)
       inr := (0, 𝟙 X.2)
       inl_fst := by
         apply Prod.hom_ext
-        · simp [A]
-        · simp [A]
+        · exact Category.id_comp _
+        · exact (isZero_zero D).eq_of_src _ _
       inl_snd := by ext
       inr_fst := by ext
       inr_snd := by
@@ -199,7 +199,7 @@ noncomputable def biprodComponentsIso (X : C × D) : (X.1, (0 : D)) ⊞ ((0 : C)
       (fun f g => (f.1, g.2))
       (fun f _ => by
         apply Prod.hom_ext
-        · simp [b, A]
+        · exact Category.comp_id _
         · exact (isZero_zero D).eq_of_tgt _ _)
       (fun _ g => by
         apply Prod.hom_ext
@@ -214,7 +214,7 @@ noncomputable def biprodComponentsIso (X : C × D) : (X.1, (0 : D)) ⊞ ((0 : C)
       (fun f g => (f.1, g.2))
       (fun f _ => by
         apply Prod.hom_ext
-        · simp [b, A]
+        · exact Category.id_comp _
         · exact (isZero_zero D).eq_of_src _ _)
       (fun _ g => by
         apply Prod.hom_ext

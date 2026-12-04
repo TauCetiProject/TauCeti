@@ -145,7 +145,7 @@ theorem zigzagAlgebraGradedProjectiveHomTracePairing_apply (i j : V) (s : ℤ)
           (g.hom (spanSingletonGenerator (e j)) : Z)) := by
   rw [zigzagAlgebraGradedProjectiveHomTracePairing, LinearMap.compl₁₂_apply,
     zigzagAlgebraGradedCornerTracePairing_apply]
-  simp only [LinearEquiv.coe_coe, reverseHomEquivCorner, LinearEquiv.trans_apply,
+  simp only [LinearEquiv.coe_toLinearMap, reverseHomEquivCorner, LinearEquiv.trans_apply,
     LinearEquiv.coe_ofEq_apply, coe_zigzagAlgebraGradedProjectiveHomEquivCorner_apply]
 
 /-- The same pairing evaluates the shifted composite at the source generator and takes its

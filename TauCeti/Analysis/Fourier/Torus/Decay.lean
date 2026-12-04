@@ -18,6 +18,7 @@ import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.Normed.Group.Pi
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 import TauCeti.Topology.Instances.AddCircle.UnitAddTorus
+import Mathlib.MeasureTheory.Group.Integral
 
 /-!
 # Fourier series of smooth functions on the torus

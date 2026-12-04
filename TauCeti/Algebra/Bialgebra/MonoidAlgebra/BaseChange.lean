@@ -97,10 +97,8 @@ theorem scalarTensorBialgEquiv_symm_single (g : G) (s : K) :
 before base change gives the same bialgebra morphism as mapping them afterwards. -/
 theorem mapDomainBialgHom_comp_scalarTensorBialgEquiv (φ : G →* G') :
     (_root_.MonoidAlgebra.mapDomainBialgHom K φ).comp
-        (scalarTensorBialgEquiv k K (G := G) :
-          K ⊗[k] _root_.MonoidAlgebra k G →ₐc[K] _root_.MonoidAlgebra K G) =
-      (scalarTensorBialgEquiv k K (G := G') :
-          K ⊗[k] _root_.MonoidAlgebra k G' →ₐc[K] _root_.MonoidAlgebra K G').comp
+        (scalarTensorBialgEquiv k K (G := G)).toBialgHom =
+      (scalarTensorBialgEquiv k K (G := G')).toBialgHom.comp
         (_root_.Bialgebra.TensorProduct.map (_root_.BialgHom.id K K)
           (_root_.MonoidAlgebra.mapDomainBialgHom k φ)) := by
   apply _root_.BialgHom.coe_toAlgHom_injective

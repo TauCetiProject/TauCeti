@@ -16,6 +16,7 @@ vertices of a diagram by `Fin n` so that every nonzero vertex has a neighbour wi
 number is what makes connectedness of the Dynkin diagrams, finite and affine alike, a short check.
 
 Graphs with the same reachability relation have canonically equivalent connected components.
+The equivalence does not change the vertex set of a component.
 Every vertex of a connected component with at least two vertices has a neighbour inside it.
 Deleting any vertex leaves each connected component not containing it as a single component.
 
@@ -58,6 +59,22 @@ def connectedComponentEquivOfReachableEq {V : Type*} (G : SimpleGraph V)
     {H : SimpleGraph V} (h : G.Reachable = H.Reachable) (v : V) :
     (G.connectedComponentEquivOfReachableEq h).symm (H.connectedComponentMk v) =
       G.connectedComponentMk v := (rfl)
+
+/-- The equivalence of connected components between graphs with equal reachability does not change
+the vertex set of a component. -/
+@[simp] theorem supp_connectedComponentEquivOfReachableEq {V : Type*} (G : SimpleGraph V)
+    {H : SimpleGraph V} (h : G.Reachable = H.Reachable) (C : G.ConnectedComponent) :
+    (G.connectedComponentEquivOfReachableEq h C).supp = C.supp := by
+  ext v
+  rw [ConnectedComponent.mem_supp_iff, ConnectedComponent.mem_supp_iff,
+    ← connectedComponentEquivOfReachableEq_mk G h, Equiv.apply_eq_iff_eq]
+
+/-- The inverse equivalence of connected components between graphs with equal reachability does not
+change the vertex set of a component. -/
+@[simp] theorem supp_connectedComponentEquivOfReachableEq_symm {V : Type*} (G : SimpleGraph V)
+    {H : SimpleGraph V} (h : G.Reachable = H.Reachable) (D : H.ConnectedComponent) :
+    ((G.connectedComponentEquivOfReachableEq h).symm D).supp = D.supp := by
+  rw [← supp_connectedComponentEquivOfReachableEq G h, Equiv.apply_symm_apply]
 
 /-- **No vertex of a nontrivial connected component is isolated in it.** In a connected component
 with at least two vertices, every vertex is adjacent to another vertex of the component. -/

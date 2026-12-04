@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Finset.Card
 public import Mathlib.Data.Finset.Piecewise
 import Mathlib.Order.Lattice.Nat
 
@@ -26,12 +27,16 @@ exactly when `f` is constant. A variable may be queried twice on a path.
 * `TauCeti.DecisionTree n`: decision trees on `n` Boolean variables.
 * `TauCeti.DecisionTree.eval`: the output of a tree on an input.
 * `TauCeti.DecisionTree.depth`: the largest number of queries on a path from the root to a leaf.
+* `TauCeti.DecisionTree.queriedVars T x`: the variables queried on the path that `x` follows.
 * `TauCeti.DecisionTree.queryList l x₀ k`: the tree that queries the variables of the list `l`
   and then continues with a tree `k y` chosen from the answers.
 * `TauCeti.decisionTreeDepth f`: the least depth `D(f)` of a tree that computes `f`.
 
 ## Main results
 
+* `TauCeti.DecisionTree.card_queriedVars_le_depth`,
+  `TauCeti.DecisionTree.eval_eq_of_forall_mem_queriedVars`: at most `depth` variables are queried
+  on the path of an input, and every input that agrees with it on them has the same output.
 * `TauCeti.DecisionTree.eval_queryList`, `TauCeti.DecisionTree.depth_queryList_le`: the output
   and the depth of `queryList l x₀ k`.
 * `TauCeti.DecisionTree.exists_eval_eq_and_depth_eq`: every Boolean function on `n` variables is
@@ -106,6 +111,53 @@ theorem depth_node (i : Fin n) (t₀ t₁ : DecisionTree n) :
 /-- A decision tree has depth `0` exactly when it is a leaf. -/
 theorem depth_eq_zero_iff {T : DecisionTree n} : T.depth = 0 ↔ ∃ b, T = leaf b := by
   cases T <;> simp
+
+/-- The set of variables that a decision tree queries on the path that the input `x` follows from
+the root to a leaf. -/
+def queriedVars : DecisionTree n → (Fin n → Bool) → Finset (Fin n)
+  | leaf _, _ => ∅
+  | node i t₀ t₁, x => insert i (if x i then t₁.queriedVars x else t₀.queriedVars x)
+
+/-- A leaf queries no variable. -/
+@[simp]
+theorem queriedVars_leaf (b : Bool) (x : Fin n → Bool) :
+    (leaf b : DecisionTree n).queriedVars x = ∅ := by
+  rw [queriedVars]
+
+/-- A node queries its variable and then the variables queried on the path in the subtree that
+the input follows. -/
+@[simp]
+theorem queriedVars_node (i : Fin n) (t₀ t₁ : DecisionTree n) (x : Fin n → Bool) :
+    (node i t₀ t₁).queriedVars x =
+      insert i (if x i then t₁.queriedVars x else t₀.queriedVars x) := by
+  rw [queriedVars]
+
+/-- A decision tree queries at most as many variables on the path of an input as its depth. -/
+theorem card_queriedVars_le_depth (T : DecisionTree n) (x : Fin n → Bool) :
+    (T.queriedVars x).card ≤ T.depth := by
+  induction T with
+  | leaf b => simp
+  | node i t₀ t₁ ih₀ ih₁ =>
+    rw [queriedVars_node, depth_node]
+    refine (Finset.card_insert_le _ _).trans (Nat.add_le_add_right ?_ 1)
+    split
+    · exact ih₁.trans (le_max_right _ _)
+    · exact ih₀.trans (le_max_left _ _)
+
+/-- If the input `y` agrees with `x` on the variables queried on the path of `x`, then the tree
+has the same output on `y` as on `x`. -/
+theorem eval_eq_of_forall_mem_queriedVars (T : DecisionTree n) {x y : Fin n → Bool}
+    (h : ∀ i ∈ T.queriedVars x, y i = x i) : T.eval y = T.eval x := by
+  induction T with
+  | leaf b => simp
+  | node i t₀ t₁ ih₀ ih₁ =>
+    simp only [queriedVars_node, Finset.mem_insert, forall_eq_or_imp] at h
+    obtain ⟨hi, h⟩ := h
+    cases hx : x i
+    · simp only [hx, Bool.false_eq_true, ↓reduceIte] at h
+      simpa [hi, hx] using ih₀ h
+    · simp only [hx, ↓reduceIte] at h
+      simpa [hi, hx] using ih₁ h
 
 /-- The tree that queries the variables of `l` in order, starting from the input `x₀`, and then
 continues with the tree `k y`, where `y` is `x₀` updated by the answers on the path. -/

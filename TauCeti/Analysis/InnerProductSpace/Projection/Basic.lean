@@ -33,6 +33,10 @@ line spanned by `ν`. In a normed space they are `z - (𝕜 ∙ ν).starProjecti
 `(𝕜 ∙ ν).starProjection z`, and a linear map `ℓ` takes the projection of `a` onto the line
 `𝕜 ∙ ν` to `⟪ν, a⟫ • ℓ (ν / ‖ν‖²)`.
 
+The orthogonal projection onto `𝕜 ∙ v` is `(‖v‖ ^ 2 : 𝕜)⁻¹ • rankOne 𝕜 v v`. A symmetric
+projection with one-dimensional range is exactly a rank-one operator `rankOne 𝕜 v v` with
+`‖v‖ = 1`. The corresponding characterization for star projections requires `CompleteSpace E`.
+
 For a family of subspaces `K x` of a finite-dimensional real inner product space whose orthogonal
 projections are continuous at `x₀`, projecting linearly independent vectors of `K x₀` onto `K x`
 keeps them linearly independent near `x₀`. If moreover a second such family `L x` has
@@ -186,6 +190,9 @@ AIQ-Kitware DKPS formalization (Apache-2.0; Jon Crall and GPT-6).
   `Submodule.apply_mem_of_commute_starProjection`: additive maps vanishing on `Uᗮ` factor through
   `U.starProjection`, commutation with `Uᗮ.starProjection` is equivalent to commutation with
   `U.starProjection`, and operators commuting with `U.starProjection` leave `U` invariant.
+* `Submodule.apply_starProjection_orthogonal_apply_starProjection_orthogonal`: a bilinear map
+  vanishing whenever either argument lies in `K` takes the same values on vectors and on their
+  projections onto `Kᗮ`.
 * `Submodule.starProjection_toLinearMap_comp_self`: orthogonal projection is idempotent as a
   linear map.
 * `Submodule.id_eq_sum_starProjection_toLinearMap_self_orthogonalComplement`:
@@ -755,6 +762,18 @@ theorem apply_starProjection_eq_of_forall_mem_orthogonal
   have h := congrArg T (sub_add_cancel x (U.starProjection x))
   rwa [map_add, hker _ (U.sub_starProjection_mem_orthogonal x), zero_add] at h
 
+/-- A bilinear map `B` vanishing whenever either argument lies in `K` takes the same values on
+vectors and on their projections onto `Kᗮ`: `B (P_{Kᗮ} x) (P_{Kᗮ} y) = B x y`. -/
+theorem apply_starProjection_orthogonal_apply_starProjection_orthogonal
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {K : Submodule 𝕜 E} [K.HasOrthogonalProjection] {B : E →L[𝕜] E →L[𝕜] F}
+    (hleft : ∀ k ∈ K, ∀ y, B k y = 0) (hright : ∀ k ∈ K, ∀ x, B x k = 0) (x y : E) :
+    B (Kᗮ.starProjection x) (Kᗮ.starProjection y) = B x y := by
+  rw [Kᗮ.apply_starProjection_eq_of_forall_mem_orthogonal (T := B) fun k hk ↦
+      ContinuousLinearMap.ext (hleft k (K.orthogonal_orthogonal ▸ hk)),
+    Kᗮ.apply_starProjection_eq_of_forall_mem_orthogonal (T := B x) fun k hk ↦
+      hright k (K.orthogonal_orthogonal ▸ hk) x]
+
 /-- A bounded operator vanishing on `Uᗮ` is fixed by right multiplication by `U.starProjection`. -/
 theorem mul_starProjection_eq_self {U : Submodule 𝕜 E} [U.HasOrthogonalProjection]
     {T : E →L[𝕜] E} (hker : ∀ x ∈ Uᗮ, T x = 0) :
@@ -953,7 +972,7 @@ vector orthogonal to `P` has nonzero inner product with some vector of `S`. -/
 theorem exists_mem_orthogonal_inner_ne_zero_of_not_le {S P : Submodule 𝕜 E}
     [P.HasOrthogonalProjection] (h : ¬ S ≤ P) : ∃ w ∈ Pᗮ, ∃ s ∈ S, ⟪w, s⟫_𝕜 ≠ 0 := by
   rw [← P.orthogonal_orthogonal] at h
-  obtain ⟨s, hs, hsP⟩ := IsConcreteLE.not_le_iff_exists.mp h
+  obtain ⟨s, hs, hsP⟩ := not_le_iff_exists_mem_notMem.mp h
   rw [Submodule.mem_orthogonal] at hsP
   push Not at hsP
   obtain ⟨w, hw, hne⟩ := hsP
@@ -1026,21 +1045,6 @@ theorem eventually_linearIndependent_and_span_starProjection
 end ProjectedBasis
 
 end TauCeti
-
-/-- The span of a finite family has orthogonal complement of dimension at least
-the ambient dimension minus the number of vectors. -/
-theorem TauCeti.finrank_sub_card_le_finrank_orthogonal_span
-    {𝕜 E ι : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
-    [Fintype ι] (v : ι → E) :
-    Module.finrank 𝕜 E - Fintype.card ι ≤
-      Module.finrank 𝕜 (Submodule.span 𝕜 (Set.range v))ᗮ := by
-  by_cases h : 0 < Module.finrank 𝕜 E
-  · have := FiniteDimensional.of_finrank_pos h
-    have hd := (Submodule.span 𝕜 (Set.range v)).finrank_add_finrank_orthogonal
-    have hv : Module.finrank 𝕜 (Submodule.span 𝕜 (Set.range v)) ≤ Fintype.card ι :=
-      finrank_range_le_card v
-    omega
-  · simp [Nat.eq_zero_of_not_pos h]
 
 namespace LinearIndependent
 
@@ -1290,6 +1294,66 @@ theorem IsStarProjection.range_one_sub {𝕜 E : Type*} [RCLike 𝕜] [NormedAdd
     LinearMap.range (1 - (P : E →ₗ[𝕜] E)) = P.rangeᗮ := by
   obtain ⟨_, h⟩ := isStarProjection_iff_eq_starProjection_range.mp hP
   rw [h, Submodule.range_one_sub_starProjection, Submodule.range_starProjection]
+
+namespace Submodule
+
+open InnerProductSpace
+
+variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+
+/-- The orthogonal projection onto `𝕜 ∙ v` is the rank-one operator of `v` scaled by
+`‖v‖⁻²`. -/
+theorem starProjection_span_singleton_eq_inv_norm_sq_smul_rankOne (v : E) :
+    (𝕜 ∙ v).starProjection = (‖v‖ ^ 2 : 𝕜)⁻¹ • rankOne 𝕜 v v := by
+  ext1 x
+  rw [starProjection_singleton]
+  simp [div_eq_inv_mul, mul_smul]
+
+end Submodule
+
+namespace ContinuousLinearMap
+
+open InnerProductSpace
+
+variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+
+/-- A continuous linear operator is a symmetric projection with one-dimensional range exactly
+when it is the rank-one operator of a unit vector. -/
+theorem isSymmetricProjection_and_finrank_range_eq_one_iff {p : E →L[𝕜] E} :
+    p.IsSymmetricProjection ∧ Module.finrank 𝕜 p.range = 1 ↔
+      ∃ v : E, ‖v‖ = 1 ∧ p = rankOne 𝕜 v v := by
+  constructor
+  · rintro ⟨hp, hrank⟩
+    let : Nontrivial p.range := Module.nontrivial_of_finrank_eq_succ hrank
+    let : NormedSpace ℝ p.range := NormedSpace.restrictScalars ℝ 𝕜 p.range
+    obtain ⟨v, hv⟩ := exists_norm_eq p.range zero_le_one
+    have hv_unit : ‖(v : E)‖ = 1 := (Submodule.norm_coe v).trans hv
+    have hv_ne : (v : E) ≠ 0 := by
+      intro h
+      simp [h] at hv_unit
+    have hspan := eq_span_singleton_of_mem_of_finrank_eq_one hrank v.property hv_ne
+    have hproj := LinearMap.isSymmetricProjection_iff_eq_coe_starProjection_range.mp hp
+    rw [hspan] at hproj
+    obtain ⟨_, hproj⟩ := hproj
+    refine ⟨v, hv_unit, coe_inj.mp hproj |>.trans ?_⟩
+    rw [Submodule.starProjection_span_singleton_eq_inv_norm_sq_smul_rankOne, hv_unit]
+    simp
+  · rintro ⟨v, hv, rfl⟩
+    have hv_ne : v ≠ 0 := by
+      intro h
+      simp [h] at hv
+    exact ⟨isSymmetricProjection_rankOne_self hv,
+      Module.rank_eq_one_iff_finrank_eq_one.mp (rank_rankOne hv_ne hv_ne)⟩
+
+/-- A continuous linear operator is a star projection with one-dimensional range exactly when
+it is the rank-one operator of a unit vector. -/
+theorem isStarProjection_and_finrank_range_eq_one_iff [CompleteSpace E] {p : E →L[𝕜] E} :
+    IsStarProjection p ∧ Module.finrank 𝕜 p.range = 1 ↔
+      ∃ v : E, ‖v‖ = 1 ∧ p = rankOne 𝕜 v v := by
+  rw [isStarProjection_iff_isSymmetricProjection,
+    isSymmetricProjection_and_finrank_range_eq_one_iff]
+
+end ContinuousLinearMap
 
 namespace LinearIsometryEquiv
 

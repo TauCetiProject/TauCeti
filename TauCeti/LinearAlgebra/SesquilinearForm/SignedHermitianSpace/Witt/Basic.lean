@@ -408,9 +408,11 @@ private theorem equivalent_of_isometryEquiv_prod_apply_zero
     { toFun := φ, invFun := ψ, map_add' := φ.map_add, map_smul' := φ.map_smul,
       left_inv := fun b ↦ ?_, right_inv := fun d ↦ ?_, map_app' := fun b b' ↦ ?_ }
   · simp only [φ, ψ, LinearMap.comp_apply, LinearMap.inr_apply, LinearMap.snd_apply,
-      LinearEquiv.coe_coe, IsometryEquiv.coe_toLinearEquiv, h₁, IsometryEquiv.symm_apply_apply]
+      LinearEquiv.coe_toLinearMap, IsometryEquiv.coe_toLinearEquiv, h₁,
+          IsometryEquiv.symm_apply_apply]
   · simp only [φ, ψ, LinearMap.comp_apply, LinearMap.inr_apply, LinearMap.snd_apply,
-      LinearEquiv.coe_coe, IsometryEquiv.coe_toLinearEquiv, h₂, IsometryEquiv.apply_symm_apply]
+      LinearEquiv.coe_toLinearMap, IsometryEquiv.coe_toLinearEquiv, h₂,
+          IsometryEquiv.apply_symm_apply]
   · have := e.map_app (0, b) (0, b')
     rw [← h₁ b, ← h₁ b'] at this
     simpa [φ] using this

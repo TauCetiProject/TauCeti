@@ -200,7 +200,7 @@ private theorem exists_contMDiffOn_coordChange [Finite ι]
   have hf (b : B) (hb : b ∈ U ∩ U') (c : κ → 𝕜) :
       f b c = (hY'.basis hb.2).equivFun ((hY.basis hb.1).equivFun.symm c) := by
     simp only [f, hb, ↓reduceDIte, LinearMap.coe_toContinuousLinearMap', LinearMap.coe_comp,
-      LinearEquiv.coe_coe, comp_apply]
+      LinearEquiv.coe_toLinearMap, comp_apply]
   refine ⟨f, fun b₀ hb₀ ↦ ?_, fun b hb c ↦ ?_⟩
   · obtain ⟨W, hW, hb₀W, X, hX, hXn⟩ := hasLocalContMDiffSubbundleFrames_iff.mp hV b₀
     obtain ⟨L, hL, hev⟩ := exists_basis_equivFun_mk_eq hX hW hXn hY' hU' hY'n hb₀W hb₀.2

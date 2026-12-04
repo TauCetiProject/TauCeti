@@ -54,7 +54,7 @@ theorem continuous_diffeomorph_symm_eval :
 /-- The underlying continuous maps of inverse diffeomorphisms depend continuously on the
 diffeomorphism. The target here carries the compact-open topology. -/
 theorem continuous_diffeomorph_symm_toContinuousMap :
-    Continuous fun f : M ≃ₘ^n⟮I, J⟯ N ↦ (f.symm.toHomeomorph : C(N, M)) :=
+    Continuous fun f : M ≃ₘ^n⟮I, J⟯ N ↦ f.symm.toHomeomorph.toContinuousMap :=
   ContinuousMap.continuous_of_continuous_uncurry _ continuous_diffeomorph_symm_eval
 
 end Evaluation

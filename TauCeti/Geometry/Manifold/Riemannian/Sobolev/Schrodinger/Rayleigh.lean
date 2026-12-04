@@ -70,7 +70,7 @@ theorem exists_lowest_weakSchrodingerEigenpair [I.Boundaryless] [Nonempty M]
     let u : C^∞⟮I, M; ℝ⟯ := 1
     have hu : toLp (ofSmooth u) = 0 := by rw [h, zero_apply]
     rw [toLp_ofSmooth] at hu
-    have hzero : (u : C(M, ℝ)) = 0 :=
+    have hzero : ContinuousMap.ofClass u = 0 :=
       ContinuousMap.toLp_injective (p := 2) (𝕜 := ℝ) (riemannianVolume I M)
         (hu.trans (map_zero _).symm)
     exact one_ne_zero (congrArg (· (Classical.arbitrary M)) hzero)

@@ -25,6 +25,7 @@ import TauCeti.Analysis.Normed.Module.Alternating.Curry
 import TauCeti.Analysis.Convex.Topology
 import TauCeti.Analysis.Normed.Module.Alternating.Uncurry.Fin
 import TauCeti.MeasureTheory.Constructions.UnitInterval
+import Mathlib.Analysis.Calculus.TangentCone.Prod
 
 /-!
 # The Poincaré lemma for differential forms on star-convex sets
@@ -200,10 +201,10 @@ theorem poincareHomotopy_apply_vecCons_sub_center [CompleteSpace F] (x₀ : E)
       (fun t : ℝ ↦ t ^ (n + 1) • (ω (lineMap x₀ x t)).curryLeft (x - x₀)) volume 0 1
   · rw [← ContinuousAlternatingMap.apply_apply (𝕜 := ℝ),
       ← ContinuousLinearMap.intervalIntegral_comp_comm _ hint]
-    simp only [ContinuousAlternatingMap.apply_apply, ContinuousAlternatingMap.smul_apply,
+    simp only [ContinuousAlternatingMap.apply_apply, smul_apply,
       ← ContinuousAlternatingMap.curryLeft_apply_apply, ContinuousAlternatingMap.curryLeft_same,
-      ContinuousAlternatingMap.coe_zero, Pi.zero_apply, smul_zero, intervalIntegral.integral_zero]
-  · rw [intervalIntegral.integral_undef hint, ContinuousAlternatingMap.coe_zero, Pi.zero_apply]
+      FunLike.coe_zero, Pi.zero_apply, smul_zero, intervalIntegral.integral_zero]
+  · rw [intervalIntegral.integral_undef hint, FunLike.coe_zero, Pi.zero_apply]
 
 /-- The Poincaré homotopy operator at `x` is bounded in norm by `B * ‖x - x₀‖ / (n + 1)` whenever
 the form is bounded by `B` along the segment `[x₀, x]`. -/
@@ -391,7 +392,7 @@ derivatives of order at most `i` are bounded by `B` along `[x₀, x]`, the `i`-t
 theorem exists_norm_iteratedFDeriv_intervalIntegral_pow_smul_clm_apply_lineMap_le
     {G E' H : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
     [NormedAddCommGroup E'] [NormedSpace ℝ E']
-    [NormedAddCommGroup H] [NormedSpace ℝ H] [CompleteSpace H]
+    [NormedAddCommGroup H] [NormedSpace ℝ H]
     (x₀ : E) (k : ℕ) (L : G →L[ℝ] E' →L[ℝ] H)
     {V : E → E'} {i : ℕ} (hV : ContDiff ℝ i V) (hVc : HasCompactSupport V) :
     ∃ A : ℝ, 0 ≤ A ∧
@@ -448,7 +449,7 @@ theorem exists_norm_iteratedFDeriv_intervalIntegral_pow_smul_clm_apply_lineMap_l
 for every `C^i` differential `(k + 1)`-form `ω` whose derivatives of order at most `i` are bounded
 by `B` along the segment `[x₀, x]`, the `i`-th derivative of `y ↦ χ y • poincareHomotopy x₀ ω y`
 at `x` has norm at most `A * B`. -/
-theorem exists_norm_iteratedFDeriv_smul_poincareHomotopy_le [CompleteSpace F]
+theorem exists_norm_iteratedFDeriv_smul_poincareHomotopy_le
     (x₀ : E) (k : ℕ) {χ : E → ℝ} {i : ℕ} (hχ : ContDiff ℝ i χ)
     (hχc : HasCompactSupport χ) :
     ∃ A : ℝ, 0 ≤ A ∧

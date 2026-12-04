@@ -200,8 +200,8 @@ theorem IsPositiveCurrent.localMass_le (hT : IsPositiveCurrent J T) {U : Set E}
     simpa using sub_nonneg.2 (le_of_abs_le (hline x hx v))
   have h₂ := hT.apply_nonneg (ζ := (K / c₀) • θ + φ) fun x hx v ↦ by
     have h := (abs_le.1 (hline x hx v)).1
-    simp only [add_apply, smul_apply, ContinuousAlternatingMap.add_apply,
-      ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+    simp only [add_apply, smul_apply, add_apply,
+      smul_apply, smul_eq_mul]
     linarith
   simp only [map_sub, map_add, map_smul, smul_eq_mul] at h₁ h₂
   rw [Real.eNorm_eq_ofReal_abs]

@@ -68,18 +68,14 @@ variable {G : Type*} [Group G] [HasUniqueRoots G] {x y : G}
 /-- In a group with unique roots, an element commutes with a nonzero integer power of `x`
 exactly when it commutes with `x`. -/
 @[simp]
-theorem zpow_left_iff {n : ℤ} (hn : n ≠ 0) : Commute (x ^ n) y ↔ Commute x y := by
-  obtain ⟨m, rfl | rfl⟩ := n.eq_nat_or_neg
-  · rw [zpow_natCast]
-    exact pow_left_iff (by omega) (Group.isUnit y)
-  · rw [zpow_neg, zpow_natCast, inv_left_iff]
-    exact pow_left_iff (by omega) (Group.isUnit y)
+theorem zpow_left_iff {n : ℤ} (hn : n ≠ 0) : Commute (x ^ n) y ↔ Commute x y :=
+  ⟨fun h ↦ h.of_zpow_left hn, fun h ↦ h.zpow_left n⟩
 
 /-- In a group with unique roots, an element commutes with a nonzero integer power of `x`
 exactly when it commutes with `x`. -/
 @[simp]
 theorem zpow_right_iff {n : ℤ} (hn : n ≠ 0) : Commute y (x ^ n) ↔ Commute y x :=
-  Commute.symm_iff.trans ((zpow_left_iff hn).trans Commute.symm_iff)
+  ⟨fun h ↦ h.of_zpow_right hn, fun h ↦ h.zpow_right n⟩
 
 end Group
 

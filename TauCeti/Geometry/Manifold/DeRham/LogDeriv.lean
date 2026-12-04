@@ -233,9 +233,9 @@ theorem exp_pathClassIntegral_mlogDeriv {u : M → ℂ} (hu : ContMDiff I 𝓘(�
   have hp := PrimitiveSpace.isCoveringMap_proj (r := 1) le_rfl hφ hclosed
   have he : γ 0 = PrimitiveSpace.proj _ (PrimitiveSpace.graph (mlogDeriv I u) 0 x) :=
     γ.source.trans (PrimitiveSpace.proj_graph x).symm
-  set Γ := hp.liftPath γ _ he
+  set Γ := hp.liftPath γ.toContinuousMap _ he
   have hΓ (t : unitInterval) : PrimitiveSpace.proj _ (Γ t) = γ t :=
-    congrFun (hp.liftPath_lifts γ _ he) t
+    congrFun (hp.liftPath_lifts γ.toContinuousMap _ he) t
   -- Along the lift, `u exp (-value)` is locally constant: the value runs along primitives.
   set w : unitInterval → ℂ := fun t ↦ u (γ t) * exp (-PrimitiveSpace.value _ (Γ t))
   have hw : IsLocallyConstant w := (IsLocallyConstant.iff_eventually_eq w).mpr fun t₀ ↦ by

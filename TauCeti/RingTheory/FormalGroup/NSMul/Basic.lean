@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.FormalGroup.Logarithm.Basic
 -- Proof-only: splitting a power series into its truncation and its tail.
 import Mathlib.RingTheory.PowerSeries.Trunc
 import TauCeti.RingTheory.FormalGroup.Basic
+import TauCeti.RingTheory.PowerSeries.OneAddXPow
 import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
@@ -66,6 +67,8 @@ off the invariant differential.
   `[n]_F(F(X, Y)) = F([n]_F(X), [n]_F(Y))`.
 * `FormalGroup.nsmulSeries_𝔾ₐ` and `FormalGroup.nsmulSeries_𝔾ₘ`: `[n](T) = n T` on the additive
   formal group law and `[n](T) = (1 + T) ^ n - 1` on the multiplicative one.
+* `FormalGroup.nsmulSeries_𝔾ₘ_eq_X_pow_of_charP`: in prime characteristic `p`, multiplication
+  by `p ^ n` on the multiplicative formal group is `T ^ (p ^ n)`.
 * `FormalGroup.nsmulSeries_𝔾ₐ_eq_zero`: `[n](T) = 0` on the additive formal group law when
   `n = 0` in `R`.
 * `FormalGroup.subst_nsmulSeries_invariantDifferential_mul_derivative`:
@@ -254,6 +257,13 @@ theorem nsmulSeries_𝔾ₘ (n : ℕ) :
       subst_X ha]
     simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, ih]
     ring
+
+/-- Over a commutative ring of prime characteristic `p`, multiplication by `p ^ n` on
+the multiplicative formal group law is `T ^ (p ^ n)`. -/
+theorem nsmulSeries_𝔾ₘ_eq_X_pow_of_charP (p : ℕ) [Fact p.Prime] [CharP R p] (n : ℕ) :
+    (𝔾ₘ (R := R)).nsmulSeries (p ^ n) = PowerSeries.X ^ (p ^ n) := by
+  rw [nsmulSeries_𝔾ₘ]
+  exact PowerSeries.one_add_X_pow_sub_one_eq_X_pow p R n
 
 /-- The chain rule for `[n + 1]_F(T) = F([n]_F(T), T)`. -/
 private theorem derivative_nsmulSeries_succ (n : ℕ) :

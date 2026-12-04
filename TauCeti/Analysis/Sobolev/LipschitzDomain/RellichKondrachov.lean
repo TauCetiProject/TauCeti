@@ -17,6 +17,7 @@ import TauCeti.Analysis.Sobolev.W1p.AddHaar
 import TauCeti.Analysis.Sobolev.W1p.LocalCompactness
 import TauCeti.Analysis.Sobolev.W1p.MeasurePreserving
 import TauCeti.Data.ENNReal.InterpolatedExponent
+import TauCeti.MeasureTheory.Function.Lp.Basic
 
 /-!
 # Rellich–Kondrachov on bounded Lipschitz domains
@@ -44,7 +45,8 @@ finite `q`. For `q ≤ p` the inclusion factors through `Lᵖ(Ω)`, as `Ω` has 
 `1/q = (1 - θ)/p + θ/s` with `0 ≤ θ < 1`, so the interpolation inequality
 `‖u‖_{L^q} ≤ ‖u‖_{Lᵖ} ^ (1 - θ) ‖u‖_{L^s} ^ θ` transfers compactness from `Lᵖ(Ω)` to `L^q(Ω)`
 (`IsCompactOperator.of_forall_ae_eq_of_interpolation`). The inequality `1/p - 1/q < 1/n` is
-strict: at `q = p⋆` the inclusion is bounded but not compact.
+strict: at `q = p⋆` the inclusion is bounded but not compact
+(`TauCeti.W1p.not_isCompactOperator_of_apply_ofTestFunctionₗ_eq`).
 
 ## Main declarations
 
@@ -209,10 +211,8 @@ theorem W1p.isCompactOperator_valueL_ball {F : Type*} [NormedAddCommGroup F]
       (p := p)) := by
   rcases le_or_gt r 0 with hr | hr
   · -- The ball is empty, so the target `Lᵖ` space is trivial.
-    have hzero : (volume : Measure F).restrict (Metric.ball c r) = 0 := by
-      rw [Metric.ball_eq_empty.2 hr, Measure.restrict_empty]
-    have : Subsingleton (Lp ℝ p ((volume : Measure F).restrict (Metric.ball c r))) :=
-      ⟨fun x y => Lp.ext (ae_iff.2 (by simp [hzero]))⟩
+    have := subsingleton_Lp_restrict_of_measure_eq_zero (E := ℝ) (p := p)
+      (μ := (volume : Measure F)) (s := Metric.ball c r) (by simp [Metric.ball_eq_empty.2 hr])
     exact ⟨univ, isCompact_univ, by simp⟩
   -- A linear isometry onto `ℝ × (ℝ ∙ ν)ᗮ` for a unit vector `ν` carries the ball onto a ball,
   -- which is a bounded Lipschitz domain.

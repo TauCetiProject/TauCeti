@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Bounds
 public import Mathlib.Analysis.Distribution.TemperateGrowth
 public import TauCeti.Analysis.PDE.HeatKernel.Basic
 import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
@@ -23,6 +24,11 @@ used to differentiate heat convolutions under the integral sign:
 * translations: `K_t(z + h) ≤ 2^(n/2) exp(‖h‖² / (4t)) K_{2t}(z)`;
 * polynomial weights: `(1 + ‖x‖)^m K_t(x) ≤ C K_{2t}(x)` for some `C > 0`, and, for `α ≥ 0`,
   `‖x‖^α K_t(x) ≤ C t^(α / 2) K_{2t}(x)` with `C` independent of `t > 0`;
+* the sharp Gaussian bounds of orders zero and one,
+  `K_t(x) ≤ (4π)^(-n/2) t^(-n/2) exp(-‖x‖² / (8t))` and
+  `‖∇K_t(x)‖ ≤ (4π)^(-n/2) e^(-1/2) t^(-(n+1)/2) exp(-‖x‖² / (8t))`. The constant of the
+  first bound is the least possible, attained at `x = 0`; on a nontrivial space so is the
+  constant of the second, attained where `‖x‖ = 2√t` (on the zero space `∇K_t = 0`);
 * derivatives of every order, against every polynomial weight:
   `(1 + ‖x‖)^p ‖D^k K_t(x)‖ ≤ C K_{2t}(x)` for some `C > 0`, so that each derivative is
   integrable and is dominated, uniformly on translates of any bounded radius, by an integrable
@@ -40,6 +46,9 @@ The derivative bound comes from Mathlib's Faà di Bruno estimate
 * `TauCeti.exists_one_add_norm_pow_mul_heatKernel_le`: polynomial weights.
 * `TauCeti.exists_norm_rpow_mul_heatKernel_le`: absorbing the weight `‖x‖^α` into `K_{2t}`, with a
   constant independent of the time.
+* `TauCeti.isLeast_heatKernel_le_mul_rpow_mul_exp`: the sharp Gaussian bound on `K_t`.
+* `TauCeti.norm_fderiv_heatKernel_le` and
+  `TauCeti.isLeast_norm_fderiv_heatKernel_le_mul_rpow_mul_exp`: the sharp Gaussian bound on `∇K_t`.
 * `TauCeti.exists_one_add_norm_pow_mul_norm_iteratedFDeriv_heatKernel_le` and
   `TauCeti.exists_norm_iteratedFDeriv_heatKernel_le`: Gaussian bounds on all derivatives, with and
   without polynomial weights.
@@ -237,6 +246,82 @@ theorem exists_norm_iteratedFDeriv_heatKernel_le_const {t : ℝ} (ht : 0 < t) (k
   obtain ⟨C, hC₀, hC⟩ := exists_norm_iteratedFDeriv_heatKernel_le (E := E) ht k
   exact ⟨_, fun x ↦ (hC x).trans
     (mul_le_mul_of_nonneg_left (heatKernel_le (by positivity) x) hC₀.le)⟩
+
+/-! ### The sharp Gaussian bounds of orders zero and one -/
+
+section Sharp
+
+/-- **The sharp Gaussian bound on the heat kernel.** For `t > 0`,
+`K_t(x) ≤ (4π)^(-n/2) t^(-n/2) exp(-‖x‖² / (8t))`, and `(4π)^(-n/2)` is the least constant `C`
+with `K_t(x) ≤ C t^(-n/2) exp(-‖x‖² / (8t))` for all `t > 0` and `x`: equality holds at `x = 0`. -/
+theorem isLeast_heatKernel_le_mul_rpow_mul_exp :
+    IsLeast {C : ℝ | ∀ t, 0 < t → ∀ x : E,
+        heatKernel t x ≤ C * t ^ (-(finrank ℝ E : ℝ) / 2) * exp (-‖x‖ ^ 2 / (8 * t))}
+      ((4 * π) ^ (-(finrank ℝ E : ℝ) / 2)) := by
+  refine ⟨fun t ht x ↦ ?_, fun C hC ↦ ?_⟩
+  · rw [heatKernel_apply, mul_rpow (by positivity : (0 : ℝ) ≤ 4 * π) ht.le]
+    refine mul_le_mul_of_nonneg_left (exp_le_exp.2 ?_) (by positivity)
+    rw [neg_div, neg_div, neg_le_neg_iff]
+    exact div_le_div_of_nonneg_left (sq_nonneg _) (by positivity) (by linarith)
+  · simpa [heatKernel_apply] using hC 1 one_pos 0
+
+variable [CompleteSpace E]
+
+/-- **The sharp Gaussian bound on the gradient of the heat kernel.** For `t > 0`,
+`‖∇K_t(x)‖ ≤ (4π)^(-n/2) e^(-1/2) t^(-(n+1)/2) exp(-‖x‖² / (8t))`. -/
+theorem norm_fderiv_heatKernel_le {t : ℝ} (ht : 0 < t) (x : E) :
+    ‖fderiv ℝ (heatKernel t) x‖ ≤ (4 * π) ^ (-(finrank ℝ E : ℝ) / 2) * exp (-(1 / 2)) *
+      t ^ (-(finrank ℝ E + 1 : ℝ) / 2) * exp (-‖x‖ ^ 2 / (8 * t)) := by
+  set n : ℝ := (finrank ℝ E : ℝ)
+  -- With `s = ‖x‖ / (2√t)`, the claim is `s exp(-s² / 2) ≤ e^(-1/2)` after removing
+  -- the common factor `(4π)^(-n/2) t^(-n/2) exp(-‖x‖² / (8t)) / √t`.
+  have hs := mul_exp_neg_sq_div_two_le (‖x‖ / (2 * √t))
+  have hst : (‖x‖ / (2 * √t)) ^ 2 / 2 = ‖x‖ ^ 2 / (8 * t) := by
+    rw [div_pow, mul_pow, sq_sqrt ht.le]
+    ring
+  have ht' : t ^ (-(n + 1) / 2) = t ^ (-n / 2) * (√t)⁻¹ := by
+    rw [sqrt_eq_rpow, ← rpow_neg ht.le, ← rpow_add ht]
+    ring_nf
+  have hexp : exp (-‖x‖ ^ 2 / (4 * t)) = exp (-‖x‖ ^ 2 / (8 * t)) * exp (-‖x‖ ^ 2 / (8 * t)) := by
+    rw [← exp_add]
+    ring_nf
+  rw [norm_fderiv_heatKernel ht.le, heatKernel_apply,
+    mul_rpow (by positivity : (0 : ℝ) ≤ 4 * π) ht.le, ht', hexp]
+  rw [hst, ← neg_div] at hs
+  have key : ‖x‖ / (2 * t) * exp (-‖x‖ ^ 2 / (8 * t)) ≤ exp (-(1 / 2)) * (√t)⁻¹ := by
+    have : ‖x‖ / (2 * t) = ‖x‖ / (2 * √t) * (√t)⁻¹ := by
+      field_simp
+      rw [sq_sqrt ht.le]
+    rw [this, mul_right_comm]
+    exact mul_le_mul_of_nonneg_right hs (by positivity)
+  calc ‖x‖ / (2 * t) * ((4 * π) ^ (-n / 2) * t ^ (-n / 2) *
+        (exp (-‖x‖ ^ 2 / (8 * t)) * exp (-‖x‖ ^ 2 / (8 * t))))
+      = (4 * π) ^ (-n / 2) * t ^ (-n / 2) * exp (-‖x‖ ^ 2 / (8 * t)) *
+        (‖x‖ / (2 * t) * exp (-‖x‖ ^ 2 / (8 * t))) := by ring
+    _ ≤ (4 * π) ^ (-n / 2) * t ^ (-n / 2) * exp (-‖x‖ ^ 2 / (8 * t)) *
+        (exp (-(1 / 2)) * (√t)⁻¹) := by gcongr
+    _ = _ := by ring
+
+/-- **The gradient bound is sharp.** On a nontrivial space, `(4π)^(-n/2) e^(-1/2)` is the least
+constant `C` with `‖∇K_t(x)‖ ≤ C t^(-(n+1)/2) exp(-‖x‖² / (8t))` for all `t > 0` and `x`: equality
+holds where `‖x‖ = 2√t`. -/
+theorem isLeast_norm_fderiv_heatKernel_le_mul_rpow_mul_exp [Nontrivial E] :
+    IsLeast {C : ℝ | ∀ t, 0 < t → ∀ x : E, ‖fderiv ℝ (heatKernel t) x‖ ≤
+        C * t ^ (-(finrank ℝ E + 1 : ℝ) / 2) * exp (-‖x‖ ^ 2 / (8 * t))}
+      ((4 * π) ^ (-(finrank ℝ E : ℝ) / 2) * exp (-(1 / 2))) := by
+  refine ⟨fun t ht x ↦ norm_fderiv_heatKernel_le ht x, fun C hC ↦ ?_⟩
+  -- Test at `t = 1` and a point `x` with `‖x‖ = 2`.
+  obtain ⟨x, hx⟩ := exists_norm_eq E (by norm_num : (0 : ℝ) ≤ 2)
+  have h := hC 1 one_pos x
+  rw [norm_fderiv_heatKernel zero_le_one, heatKernel_apply, hx] at h
+  have h1 : exp (-(2 : ℝ) ^ 2 / (4 * 1)) = exp (-(1 / 2)) * exp (-(1 / 2)) := by
+    rw [← exp_add]; norm_num
+  have h2 : exp (-(2 : ℝ) ^ 2 / (8 * 1)) = exp (-(1 / 2)) := by norm_num
+  rw [h1, h2] at h
+  simp only [mul_one, one_rpow] at h
+  nlinarith [exp_pos (-(1 / 2))]
+
+end Sharp
 
 section FiniteMeasure
 

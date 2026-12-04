@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Morse.Boundary.Bockstein
 public import TauCeti.Geometry.Manifold.Morse.Boundary.ChainComplex
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Diffeomorph
 public import TauCeti.Geometry.Manifold.Morse.Boundary.IndexOne
@@ -85,7 +86,11 @@ The integral Morse cochain complex `TauCeti.IsAdaptedPseudoGradient.signedMorseC
   changes: the coboundary out of degree `1` multiplies the value at the saddle by `±2`, so it is
   injective and its image consists of the cochains with even value at the maximum.
 
-So the torsion of `H₁` reappears in `H²`, as the universal coefficient theorem predicts, and
+So the torsion of `H₁` reappears in `H²`, as the universal coefficient theorem predicts. It is
+detected by the coefficients `ℤ/2`: the reduction modulo two `H²(ℝℙ²; ℤ) → H²(ℝℙ²; ℤ/2)` and the
+Bockstein map `H¹(ℝℙ²; ℤ/2) → H²(ℝℙ²; ℤ)` are bijective, by the long exact cohomology sequence of
+`0 → ℤ --2--> ℤ → ℤ/2 → 0` (`TauCeti.IsAdaptedPseudoGradient.signedMorseBockstein`), since
+`H¹(ℝℙ²; ℤ) = 0`, `H³(ℝℙ²; ℤ) = 0` and `H²(ℝℙ²; ℤ)` is killed by `2`. Moreover
 `H⁰ = ℤ` differs from `H₂ = 0`: Poincaré duality with untwisted coefficients fails on the
 nonorientable `ℝℙ²`. With coefficients in the orientation local system `o(Tℝℙ²)` it holds: the
 Morse homology of `-f` in degree `2` with coefficients in `o(Tℝℙ²)` is `R` over any ring `R`, for
@@ -130,6 +135,10 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   `nonempty_linearEquiv_homology_two_signedMorseCochainComplex_projectiveMomentFunction_real`: the
   integral Morse cohomology in degree `0` is `R` over any ring; over `ℤ`, for pseudo-gradients
   commuting with the sign changes, it is `0` in degree `1` and `ℤ/2` in degree `2`.
+* `bijective_signedMorseCohomologyCoeffMap_two_projectiveMomentFunction_real`,
+  `bijective_signedMorseBockstein_one_projectiveMomentFunction_real`: for pseudo-gradients
+  commuting with the sign changes, the reduction modulo two is bijective in degree `2`, and so is
+  the Bockstein map from degree `1` to degree `2`.
 * `nonempty_linearEquiv_homology_neg_two_twistedMorseComplex_neg_projectiveMomentFunction_real`:
   the Morse homology of `-f` in degree `2` with coefficients in the orientation local system is
   `R` over any ring.
@@ -908,6 +917,71 @@ theorem nonempty_linearEquiv_homology_two_signedMorseCochainComplex_projectiveMo
   exact ⟨(K.homologyIsoSc' 1 2 3 (by simp) (by simp) ≪≫ (K.sc' 1 2 3).asIsoHomologyι hd ≪≫
     (K.sc' 1 2 3).moduleCatOpcyclesIso).toLinearEquiv.trans
       (hexact.linearEquivOfSurjective hψ)⟩
+
+include hX hXε in
+/-- On `ℝℙ²`, the integral Morse cohomology in degree `2` is killed by `2`. -/
+private theorem two_nsmul_eq_zero_homology_two_projectiveMomentFunction_real
+    (hf : IsMorse 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w))
+    (𝔬 : MorseOrientation (projectiveMomentFunction ℝ w) X)
+    (hsq : hX.signedMorseBoundary 𝔬 hf ℤ ∘ₗ hX.signedMorseBoundary 𝔬 hf ℤ = 0)
+    (y : (hX.signedMorseCochainComplex 𝔬 hf ℤ hsq).homology 2) : 2 • y = 0 := by
+  obtain ⟨e⟩ :=
+    nonempty_linearEquiv_homology_two_signedMorseCochainComplex_projectiveMomentFunction_real hX hXε
+      hf 𝔬 hsq
+  refine e.injective ?_
+  rw [map_nsmul, map_zero]
+  generalize e y = x
+  revert x
+  decide
+
+include hX hXε in
+/-- **Reduction modulo two is bijective on `H²(ℝℙ²)`.** For an adapted pseudo-gradient of the moment
+function on the real projective plane which commutes with the sign changes of the homogeneous
+coordinates, and every choice of orientations, the reduction of the coefficients modulo two
+`H²(ℝℙ²; ℤ) → H²(ℝℙ²; ℤ/2)` is bijective. It is injective because `H²(ℝℙ²; ℤ) = ℤ/2` has no
+nonzero multiple of `2`, and surjective because the Bockstein map into `H³(ℝℙ²; ℤ) = 0` vanishes.
+So the nonzero class of `H²(ℝℙ²; ℤ/2)` is the reduction of the nonzero torsion class of
+`H²(ℝℙ²; ℤ)`. -/
+theorem bijective_signedMorseCohomologyCoeffMap_two_projectiveMomentFunction_real
+    (hf : IsMorse 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w))
+    (𝔬 : MorseOrientation (projectiveMomentFunction ℝ w) X)
+    (hsq : hX.signedMorseBoundary 𝔬 hf ℤ ∘ₗ hX.signedMorseBoundary 𝔬 hf ℤ = 0) :
+    Function.Bijective
+      (hX.signedMorseCohomologyCoeffMap 𝔬 hf hsq (Int.castRingHom (ZMod 2)) 2).hom := by
+  refine ⟨(injective_iff_map_eq_zero _).2 fun y hy ↦ ?_, fun x ↦ ?_⟩
+  · -- A class reducing to zero is `2` times a class, hence zero.
+    obtain ⟨y', rfl⟩ := (signedMorseCohomologyCoeffMap_eq_zero_iff hsq 2 y).1 hy
+    exact two_nsmul_eq_zero_homology_two_projectiveMomentFunction_real hX
+      hXε hf 𝔬 hsq y'
+  · -- Every class has vanishing Bockstein, which lies in `H³(ℝℙ²; ℤ) = 0`.
+    have h3 : Subsingleton ((hX.signedMorseCochainComplex 𝔬 hf ℤ hsq).homology 3) :=
+      ModuleCat.isZero_iff_subsingleton.1 (isZero_homology_signedMorseCochainComplex_of_finrank_lt
+        hsq (by rw [Module.finrank_fin_fun]; norm_num))
+    exact (signedMorseBockstein_eq_zero_iff hsq 2 rfl x).1 (Subsingleton.elim _ _)
+
+include hX hXε in
+/-- **The Bockstein map `H¹(ℝℙ²; ℤ/2) → H²(ℝℙ²; ℤ)` is bijective.** For an adapted pseudo-gradient
+of the moment function on the real projective plane which commutes with the sign changes of the
+homogeneous coordinates, and every choice of orientations, the Bockstein map of the coefficient
+sequence `0 → ℤ --2--> ℤ → ℤ/2 → 0` is bijective from degree `1` to degree `2`. It is injective
+because `H¹(ℝℙ²; ℤ) = 0`, so no class modulo two of degree `1` but zero is a reduction, and
+surjective because `H²(ℝℙ²; ℤ) = ℤ/2` is killed by `2`. -/
+theorem bijective_signedMorseBockstein_one_projectiveMomentFunction_real
+    (hf : IsMorse 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w))
+    (𝔬 : MorseOrientation (projectiveMomentFunction ℝ w) X)
+    (hsq : hX.signedMorseBoundary 𝔬 hf ℤ ∘ₗ hX.signedMorseBoundary 𝔬 hf ℤ = 0) :
+    Function.Bijective (hX.signedMorseBockstein 𝔬 hf hsq 2 1 2 rfl).hom := by
+  refine ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦ ?_, fun y ↦ ?_⟩
+  · -- A class with vanishing Bockstein is the reduction of a class of `H¹(ℝℙ²; ℤ) = 0`.
+    obtain ⟨y, rfl⟩ := (signedMorseBockstein_eq_zero_iff hsq 2 rfl x).1 hx
+    have h1 : Subsingleton ((hX.signedMorseCochainComplex 𝔬 hf ℤ hsq).homology 1) :=
+      ModuleCat.isZero_iff_subsingleton.1
+        (isZero_homology_one_signedMorseCochainComplex_projectiveMomentFunction_real hX hXε hf 𝔬
+          hsq)
+    rw [Subsingleton.elim y 0, map_zero]
+  · exact (exists_signedMorseBockstein_eq_iff hsq 2 rfl y).2
+      (two_nsmul_eq_zero_homology_two_projectiveMomentFunction_real hX hXε
+        hf 𝔬 hsq y)
 
 end Maximum
 

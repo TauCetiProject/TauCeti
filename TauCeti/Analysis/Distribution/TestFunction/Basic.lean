@@ -90,9 +90,19 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {Ω : Opens E}
 /-- A test function is zero as a bounded continuous function exactly when it is zero. -/
 @[simp]
 theorem toBoundedContinuousFunction_eq_zero (φ : 𝓓^{n}(Ω, F)) :
-    (φ : E →ᵇ F) = 0 ↔ φ = 0 := by
+    φ.toBoundedContinuousFunction = 0 ↔ φ = 0 := by
   simpa only [map_zero, toBoundedContinuousFunctionCLM_apply] using
-    ((injective_toBoundedContinuousFunctionCLM ℝ).eq_iff (a := φ) (b := 0))
+    ((toBoundedContinuousFunctionCLM_injective ℝ).eq_iff (a := φ) (b := 0))
+
+/-- Repackaging a test function with support in `K` and including it back recovers the original
+function. -/
+@[simp]
+theorem ofSupportedInCLM_of_support_subset (𝕜 : Type*) [NontriviallyNormedField 𝕜]
+    [NormedSpace 𝕜 F] [SMulCommClass ℝ 𝕜 F] {K : Compacts E} (hK : (K : Set E) ⊆ Ω)
+    (φ : 𝓓^{n}(Ω, F)) (hφ : Function.support φ ⊆ (K : Set E)) :
+    ofSupportedInCLM 𝕜 hK (ContDiffMapSupportedIn.of_support_subset φ.contDiff hφ) = φ := by
+  ext x
+  simp [ContDiffMapSupportedIn.coe_of_support_subset]
 
 /-- Extension by zero from `Ω` to itself is the identity, for any nontrivially normed field `𝕜`
 over `ℝ` acting compatibly on `F`. -/

@@ -7,20 +7,30 @@ module
 
 public import Mathlib.MeasureTheory.Function.LpOrder
 public import Mathlib.Order.PartialSups
+import TauCeti.Topology.MetricSpace.Lipschitz.Basic
 
 /-!
 # `Lᵖ` is an ordered module
 
-Mathlib orders `Lᵖ` almost everywhere (`MeasureTheory.Lp.coeFn_le`). If scalar multiplication on
-the values is monotone, then so is scalar multiplication on `Lᵖ` classes, since it is computed
-almost everywhere pointwise. In particular real `Lᵖ` is an ordered real module, which is the
-hypothesis under which Mathlib's Bochner integral of almost everywhere nonnegative functions is
-nonnegative (`MeasureTheory.integral_nonneg_of_ae`), now applicable to `Lᵖ`-valued functions.
+Mathlib orders `Lᵖ` almost everywhere (`MeasureTheory.Lp.coeFn_le`); in particular a class is
+nonpositive exactly when it is nonpositive almost everywhere (`MeasureTheory.Lp.coeFn_nonpos`).
+If scalar multiplication on the values is monotone, then so is scalar multiplication on `Lᵖ`
+classes, since it is computed almost everywhere pointwise. In particular real `Lᵖ` is an ordered
+real module, which is the hypothesis under which Mathlib's Bochner integral of almost everywhere
+nonnegative functions is nonnegative (`MeasureTheory.integral_nonneg_of_ae`), now applicable to
+`Lᵖ`-valued functions.
 Finite running suprema and positive parts also preserve `MemLp`
 (`MeasureTheory.MemLp.partialSups`, `MeasureTheory.MemLp.posPart`).
 
 The positive part of a real `Lᵖ` class is nonnegative (`MeasureTheory.Lp.posPart_nonneg`), and it
 vanishes exactly when the class is nonpositive (`MeasureTheory.Lp.posPart_eq_zero_iff`).
+
+More generally, for a level `k ≥ 0` the truncation `f ↦ (f - k)⁺` maps `Lᵖ` to itself
+(`MeasureTheory.Lp.posPartAbove`), since `x ↦ (x - k)⁺` is `1`-Lipschitz and vanishes at `0`. It is
+continuous, nonnegative, vanishes exactly when `f ≤ k` almost everywhere
+(`MeasureTheory.Lp.posPartAbove_eq_zero_iff`), and is the positive part at the level `0`
+(`MeasureTheory.Lp.posPartAbove_zero`). Truncation at a level `k` is how bounds `u ≤ k` are
+proved for weak solutions of elliptic and parabolic equations.
 -/
 
 public section
@@ -58,6 +68,11 @@ namespace MeasureTheory.Lp
 
 variable {α 𝕜 E : Type*} {m : MeasurableSpace α} {μ : Measure α} {p : ℝ≥0∞} [NormedRing 𝕜]
   [PartialOrder 𝕜] [NormedAddCommGroup E] [PartialOrder E] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
+
+/-- An `Lᵖ` class is nonpositive exactly when it is nonpositive almost everywhere. -/
+theorem coeFn_nonpos (f : Lp E p μ) : f ≤ᵐ[μ] 0 ↔ f ≤ 0 := by
+  rw [← coeFn_le]
+  exact ⟨fun h ↦ h.trans_eq (Lp.coeFn_zero E p μ).symm, fun h ↦ h.trans_eq (Lp.coeFn_zero E p μ)⟩
 
 /-- Multiplying an `Lᵖ` class by a nonnegative scalar is monotone if it is so on the values. -/
 instance [PosSMulMono 𝕜 E] : PosSMulMono 𝕜 (Lp E p μ) where
@@ -103,5 +118,54 @@ theorem posPart_eq_zero_iff {f : Lp ℝ p μ} : Lp.posPart f = 0 ↔ f ≤ 0 := 
     filter_upwards [coeFn_posPart f, coeFn_zero ℝ p μ, h] with x hx h₀ hle
     rw [hx, h₀, Pi.zero_apply, max_eq_right_iff]
     exact hle.trans_eq h₀
+
+/-! ### Truncation above a nonnegative level -/
+
+/-- **Truncation above a level `k ≥ 0`**: the class of `x ↦ (f x - k)⁺` for a real `Lᵖ` class `f`.
+It lies in `Lᵖ` because `x ↦ (x - k)⁺` is `1`-Lipschitz and vanishes at `0`. At the level `0` it
+is the positive part `MeasureTheory.Lp.posPart` (`MeasureTheory.Lp.posPartAbove_zero`). -/
+def posPartAbove {k : ℝ} (hk : 0 ≤ k) (f : Lp ℝ p μ) : Lp ℝ p μ :=
+  (TauCeti.lipschitzWith_max_sub_const_zero k).compLp (max_eq_right (by linarith)) f
+
+/-- The truncation `(f - k)⁺` is computed almost everywhere pointwise. -/
+theorem coeFn_posPartAbove {k : ℝ} (hk : 0 ≤ k) (f : Lp ℝ p μ) :
+    ⇑(posPartAbove hk f) =ᵐ[μ] fun x ↦ max (f x - k) 0 :=
+  LipschitzWith.coeFn_compLp _ _ f
+
+/-- At the level `0`, truncation is the positive part. -/
+@[simp]
+theorem posPartAbove_zero (f : Lp ℝ p μ) : posPartAbove le_rfl f = Lp.posPart f := by
+  refine Lp.ext ?_
+  filter_upwards [coeFn_posPartAbove le_rfl f, coeFn_posPart f] with x h₁ h₂
+  rw [h₁, h₂, sub_zero]
+
+/-- Truncation above a nonnegative level is continuous on `Lᵖ`, `1 ≤ p`. -/
+theorem continuous_posPartAbove [Fact (1 ≤ p)] {k : ℝ} (hk : 0 ≤ k) :
+    Continuous (posPartAbove (μ := μ) (p := p) hk) :=
+  LipschitzWith.continuous_compLp (TauCeti.lipschitzWith_max_sub_const_zero k)
+    (max_eq_right (by linarith))
+
+/-- The truncation of a real `Lᵖ` class above a nonnegative level is nonnegative. -/
+@[simp]
+theorem posPartAbove_nonneg {k : ℝ} (hk : 0 ≤ k) (f : Lp ℝ p μ) : 0 ≤ posPartAbove hk f := by
+  rw [← coeFn_nonneg]
+  filter_upwards [coeFn_posPartAbove hk f] with x hx
+  rw [Pi.zero_apply, hx]
+  exact le_max_right _ _
+
+/-- The truncation of a real `Lᵖ` class above a level `k ≥ 0` vanishes exactly when the class is
+at most `k` almost everywhere. -/
+@[simp]
+theorem posPartAbove_eq_zero_iff {k : ℝ} (hk : 0 ≤ k) {f : Lp ℝ p μ} :
+    posPartAbove hk f = 0 ↔ ∀ᵐ x ∂μ, f x ≤ k := by
+  rw [Lp.eq_zero_iff_ae_eq_zero]
+  constructor
+  · intro h
+    filter_upwards [coeFn_posPartAbove hk f, h] with x hx h₀
+    rw [← sub_nonpos, ← max_eq_right_iff, ← hx, h₀, Pi.zero_apply]
+  · intro h
+    filter_upwards [coeFn_posPartAbove hk f, h] with x hx hle
+    rw [hx, Pi.zero_apply, max_eq_right_iff, sub_nonpos]
+    exact hle
 
 end MeasureTheory.Lp

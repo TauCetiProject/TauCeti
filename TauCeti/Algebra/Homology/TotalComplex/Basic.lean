@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.Embedding.HomEquiv
+public import TauCeti.Algebra.Homology.Embedding.HomEquiv
 public import Mathlib.Algebra.Homology.QuasiIso
 public import Mathlib.Algebra.Homology.TotalComplexSymmetry
 public import Mathlib.CategoryTheory.GradedObject.Monoidal
@@ -60,6 +60,12 @@ compares the homology sequences of these short exact sequences.
 * `HomologicalComplex₂.total_map_flip_totalFlipIso_hom`: naturality of the signed isomorphism
   between the total complexes of a bicomplex and of its flip, for any total complex shape with a
   symmetry.
+* `HomologicalComplex₂.quasiIso_total_map_flip_iff`: a map of bicomplexes induces a
+  quasi-isomorphism of total complexes if and only if its flip does.
+* `HomologicalComplex₂.quasiIso_flipFunctor_map_f_iff`,
+  `HomologicalComplex₂.quasiIso_flipFunctor_map_flipFunctor_map_f_iff`: the rows of the flip of a
+  map of bicomplexes are, by definition, its images under the evaluations of the columns, and the
+  rows of the flip of its flip are its columns.
 * `HomologicalComplex₂.quasiIso_total_map_of_rows`: a map of bicomplexes which is a
   quasi-isomorphism on every row induces a quasi-isomorphism of total complexes.
 * `HomologicalComplex₂.exactAt_total_of_rows`: rows exact along the diagonal `p + q = n` make the
@@ -262,6 +268,28 @@ lemma total_map_flip_totalFlipIso_hom :
   ext j i₂ i₁ h
   simp [ιTotal_totalFlipIso_f_hom_assoc]
 
+/-- A morphism of bicomplexes induces a quasi-isomorphism of total complexes if and only if its
+flip does. -/
+lemma quasiIso_total_map_flip_iff [CategoryWithHomology C] :
+    QuasiIso (total.map ((flipFunctor C c₁ c₂).map φ) c) ↔ QuasiIso (total.map φ c) := by
+  rw [← quasiIso_iff_comp_right _ (L.totalFlipIso c).hom, total_map_flip_totalFlipIso_hom,
+    quasiIso_iff_comp_left]
+
+/-- The row `i₂` of a morphism `φ` of bicomplexes, the component
+`((flipFunctor C c₁ c₂).map φ).f i₂` of its flip, is by definition the image of `φ` under the
+evaluation at `i₂` of the columns; so one is a quasi-isomorphism exactly when the other is. -/
+lemma quasiIso_flipFunctor_map_f_iff [CategoryWithHomology C] (i₂ : I₂) :
+    QuasiIso (((flipFunctor C c₁ c₂).map φ).f i₂) ↔
+      QuasiIso (((HomologicalComplex.eval C c₂ i₂).mapHomologicalComplex c₁).map φ) :=
+  Iff.rfl
+
+/-- The row `i₁` of the flip of a morphism `φ` of bicomplexes is by definition the column
+`φ.f i₁`; so one is a quasi-isomorphism exactly when the other is. -/
+lemma quasiIso_flipFunctor_map_flipFunctor_map_f_iff [CategoryWithHomology C] (i₁ : I₁) :
+    QuasiIso (((flipFunctor C c₂ c₁).map ((flipFunctor C c₁ c₂).map φ)).f i₁) ↔
+      QuasiIso (φ.f i₁) :=
+  Iff.rfl
+
 end Flip
 
 end HomologicalComplex₂
@@ -433,10 +461,6 @@ private noncomputable def dropRowZeroAux :
         Preadditive.comp_add, ι_D₁_assoc, ι_D₂_assoc, ι_D₁, ι_D₂, d₁_dropRowZeroX_succ,
         d₂_dropRowZeroX_succ]
 
--- Every predecessor of a degree in the image of `embeddingDownNatAdd 1` is again in the image.
-private lemma hasLift_dropRowZeroAux : (embeddingDownNatAdd 1).HasLift (dropRowZeroAux K) :=
-  fun j hj ↦ (hj.2 (j + 1) (ComplexShape.down_mk _ _ (by simp))).elim
-
 /-- The retraction of the total complex onto row `0` in degree `n`. -/
 private noncomputable def rowZeroπX (n : ℕ) : (K.total (ComplexShape.down ℕ)).X n ⟶ (K.X n).X 0 :=
   K.totalDesc fun p q h ↦ match q, h with
@@ -481,7 +505,8 @@ degree higher. -/
 noncomputable def dropRowZero :
     K.total (ComplexShape.down ℕ) ⟶
       ((rowsSucc K).total (ComplexShape.down ℕ)).extend (embeddingDownNatAdd 1) :=
-  (embeddingDownNatAdd 1).liftExtend (dropRowZeroAux K) (hasLift_dropRowZeroAux K)
+  (embeddingDownNatAdd 1).liftExtend (dropRowZeroAux K)
+    (ComplexShape.Embedding.hasLift_of_isTruncLE _ _)
 
 private lemma dropRowZero_f_succ (n : ℕ) :
     (dropRowZero K).f (n + 1) =

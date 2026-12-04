@@ -128,6 +128,23 @@ theorem weightedSliceSnd_eq_swap (u : ℂ) :
     weightedSliceSnd a b ε u = (weightedSliceFst b a ε u).swap :=
   (rfl)
 
+/-- **A common factor of the weights and the level does not change the slice over `z₁ ≠ 0`.**
+For `k ≠ 0`, the slices of the ellipsoids `k a |z₁|² + k b |z₂|² = 2 k ε` and
+`a |z₁|² + b |z₂|² = 2 ε`, which are the same subset of `ℂ²`, are the same map. -/
+theorem weightedSliceFst_mul_mul_mul {k : ℕ} (hk : k ≠ 0) :
+    weightedSliceFst (k * a) (k * b) (k * ε) = weightedSliceFst a b ε := by
+  have hk' : (k : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hk
+  funext w
+  simp only [weightedSliceFst, Nat.cast_mul]
+  rw [show 2 * (k * ε) - k * b * ‖w‖ ^ 2 = k * (2 * ε - b * ‖w‖ ^ 2) by ring,
+    mul_div_mul_left _ _ hk']
+
+/-- **A common factor of the weights and the level does not change the slice over `z₂ ≠ 0`.** -/
+theorem weightedSliceSnd_mul_mul_mul {k : ℕ} (hk : k ≠ 0) :
+    weightedSliceSnd (k * a) (k * b) (k * ε) = weightedSliceSnd a b ε :=
+  funext fun u ↦ by rw [weightedSliceSnd_eq_swap, weightedSliceFst_mul_mul_mul hk,
+    weightedSliceSnd_eq_swap]
+
 /-- The first coordinate of the slice has norm `√((2 ε - b |w|²) / a)`. -/
 theorem norm_weightedSliceFst_fst (w : ℂ) :
     ‖(weightedSliceFst a b ε w).1‖ = √((2 * ε - b * ‖w‖ ^ 2) / a) := by
@@ -502,6 +519,15 @@ def weightedSliceDisc : TopologicalSpace.Opens ℂ :=
 @[simp]
 theorem mem_weightedSliceDisc {w : ℂ} : w ∈ weightedSliceDisc b ε ↔ b * ‖w‖ ^ 2 < 2 * ε :=
   Iff.rfl
+
+/-- A common factor `k ≠ 0` of the weight and the level does not change the slice disc: the disc
+`k b |w|² < 2 k ε` is the disc `b |w|² < 2 ε`. -/
+theorem weightedSliceDisc_mul_mul {k : ℕ} (hk : k ≠ 0) :
+    weightedSliceDisc (k * b) (k * ε) = weightedSliceDisc b ε := by
+  have hk' : (0 : ℝ) < k := Nat.cast_pos.2 (Nat.pos_of_ne_zero hk)
+  ext w
+  simp only [SetLike.mem_coe, mem_weightedSliceDisc, Nat.cast_mul, mul_assoc,
+    mul_left_comm (2 : ℝ), mul_lt_mul_iff_right₀ hk']
 
 /-- The slice over `z₁ ≠ 0` is smooth on the open disc `b |w|² < 2 ε`. -/
 theorem contDiffOn_weightedSliceFst (ha : 0 < a) :

@@ -9,12 +9,12 @@ public import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 public import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 public import TauCeti.Analysis.Calculus.BumpFunction.Normed
 public import TauCeti.Analysis.Calculus.IteratedFDeriv.IntegrationByParts
+public import TauCeti.Analysis.Calculus.Taylor.Pairing.Basic
 public import TauCeti.Analysis.Calculus.Taylor.Polynomial
 public import TauCeti.MeasureTheory.Function.LocallyIntegrable
 public import TauCeti.MeasureTheory.Function.Lp.Restriction
 import Mathlib.Analysis.Calculus.FDeriv.WithLp
 import Mathlib.MeasureTheory.Function.Holder
-import TauCeti.Analysis.Calculus.Taylor.Pairing.Basic
 import TauCeti.LinearAlgebra.Multilinear.Basis
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.OddSymmetric
@@ -840,6 +840,23 @@ theorem averagedTaylorPolynomialLp_restrict_eq_sum_setIntegral_iteratedFDeriv
             (∏ l : Fin j, ⟪EuclideanSpace.basisFun ι ℝ (I l), x - z⟫_ℝ) * φ z)
             y (EuclideanSpace.basisFun ι ℝ ∘ I) * f y ∂μ :=
   averagedTaylorPolynomialLp_eq_sum_integral_iteratedFDeriv (μ.restrict Ω) p m φ hφ hsupp f x
+
+/-- The averaged Taylor polynomial of `f ∈ Lᵖ(μ.restrict Ω)`, evaluated at `x`, as the sum over the
+orders `r ≤ m` of the pairings of `f` with the Taylor kernel summands `TauCeti.taylorKernelTerm`,
+when the cutoff `φ` is supported in `Ω`. -/
+theorem averagedTaylorPolynomialLp_restrict_apply_eq_sum
+    {μ : Measure (EuclideanSpace ℝ ι)} [IsFiniteMeasureOnCompacts μ]
+    (p : ℝ≥0∞) [Fact (1 ≤ p)] {Ω : Set (EuclideanSpace ℝ ι)} {m : ℕ}
+    {φ : EuclideanSpace ℝ ι → ℝ} (hφ : ContDiff ℝ m φ) (hsupp : HasCompactSupport φ)
+    (hφs : tsupport φ ⊆ Ω) (f : Lp ℝ p (μ.restrict Ω)) (x : EuclideanSpace ℝ ι) :
+    (averagedTaylorPolynomialLp (μ.restrict Ω) p m φ hφ hsupp f : EuclideanSpace ℝ ι → ℝ) x =
+      ∑ r ∈ Finset.range (m + 1), ∫ y in Ω,
+        taylorKernelTerm (EuclideanSpace.basisFun ι ℝ) φ r x y * f y ∂μ := by
+  rw [averagedTaylorPolynomialLp_restrict_eq_sum_setIntegral_iteratedFDeriv]
+  refine Finset.sum_congr rfl fun r hr => ?_
+  exact (setIntegral_taylorKernelTerm_mul_eq _
+    (hφ.of_le (by exact_mod_cast Nat.lt_succ_iff.mp (Finset.mem_range.mp hr))) hsupp hφs
+    (Lp.locallyIntegrableOn f Fact.out) x).symm
 
 /-- **Integration-by-parts identity for `averagedTaylorPolynomialLp` on `Lᵖ(μ)`.** On an additive
 Haar measure `μ`, if `φ` is `C^m` with compact support, `u` is ambient `C^m` at every point of

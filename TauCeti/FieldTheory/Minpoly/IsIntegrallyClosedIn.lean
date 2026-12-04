@@ -156,7 +156,7 @@ theorem linearIndependent_algebraMap_comp_of_isIntegrallyClosedIn
     (hex : IsIntegrallyClosedIn k F) {ι : Type*} {v : ι → k'}
     (hsep : ∀ i, IsSeparable k (v i)) (hv : LinearIndependent k v) :
     LinearIndependent F (algebraMap k' E ∘ v) := by
-  rw [linearIndependent_iff_finset_linearIndependent]
+  rw [linearIndependent_iff_linearIndepOn_finset]
   intro s
   let K₀ : IntermediateField k E :=
     adjoin k (Set.range fun i : s ↦ algebraMap k' E (v i))
@@ -175,9 +175,7 @@ theorem linearIndependent_algebraMap_comp_of_isIntegrallyClosedIn
           (LinearMap.ker_eq_bot.2 (algebraMap k' E).injective)
   have h := LinearDisjoint.linearIndependent_left
     (linearDisjoint_of_isIntegrallyClosedIn_of_finiteDimensional hex K₀) hw
-  convert h using 1
-  ext i
-  rfl
+  exact h
 
 /-- **Linear independence over `k` persists over a separable extension `k'`** (Stichtenoth,
 Proposition 3.6.1(b)): if `k` is relatively algebraically closed in `F` and `k' / k` is separable,

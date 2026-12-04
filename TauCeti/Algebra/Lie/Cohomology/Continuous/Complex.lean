@@ -158,7 +158,7 @@ noncomputable def continuousCochainComplexι (hL : Continuous fun p : L × L ↦
       have hx := congrArg Subtype.val
         (continuousCochainComplex_d_succ_apply R L M hL hM n x).symm
       rw [coe_continuousD] at hx
-      exact hx
+      exact hx.symm
 
 @[simp, reassoc]
 theorem continuousCochainComplexι_f (hL : Continuous fun p : L × L ↦ ⁅p.1, p.2⁆)

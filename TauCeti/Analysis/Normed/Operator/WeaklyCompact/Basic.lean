@@ -148,7 +148,7 @@ end ContinuousLinearMap
 theorem IsCompactOperator.isWeaklyCompact {𝕜 E F : Type*} [RCLike 𝕜]
     [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
     {T : E →L[𝕜] F} (hT : IsCompactOperator T) : T.IsWeaklyCompact := by
-  have h : ⇑(toWeakSpaceCLM 𝕜 F) = toWeakSpace 𝕜 F := funext (toWeakSpaceCLM_eq_toWeakSpace 𝕜 F)
+  have h : ⇑(toWeakSpaceCLM 𝕜 F) = toWeakSpace 𝕜 F := funext (toWeakSpaceCLM_apply 𝕜 F)
   exact .of_isCompactOperator (h ▸ hT.continuous_comp (toWeakSpaceCLM 𝕜 F).continuous)
 
 namespace ContinuousLinearMap

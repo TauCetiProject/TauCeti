@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Kernel.Matrix.Invariance
 public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
+import TauCeti.Probability.Kernel.Invariance
 
 /-!
 # Real transition matrices and the stationary matrix
@@ -33,6 +34,9 @@ the fundamental matrix of a finite chain.
   `le_transitionMatrix_mulVec_apply_of_forall_le`).
 * `ProbabilityTheory.Kernel.invariant_iff_vecMul_transitionMatrix`: stationarity of a finite
   measure as the real row-vector identity `π ᵥ* P = π`.
+* `ProbabilityTheory.Kernel.isReversible_iff_measureReal_mul_transitionMatrix`: detailed balance
+  as the real identities `π {x} · P x y = π {y} · P y x`, whose forward direction
+  (`ProbabilityTheory.Kernel.IsReversible.measureReal_mul_transitionMatrix`) needs no finiteness.
 * `MeasureTheory.Measure.stationaryMatrix`: the matrix with every row equal to `π`.
 * `ProbabilityTheory.Kernel.transitionMatrix_sub_stationaryMatrix_pow`: `(P - Π) ^ t = P ^ t - Π`
   for `t ≠ 0`.
@@ -173,6 +177,36 @@ theorem invariant_iff_vecMul_transitionMatrix (κ : Kernel S S) [IsFiniteKernel 
   simp [transitionMatrix, Function.comp_def, measureReal_def, ENNReal.coe_toNNReal_eq_toReal]
 
 end Fintype
+
+section Reversible
+
+variable [MeasurableSingletonClass S]
+
+/-- Detailed balance in real coordinates: if `κ` is reversible for `π`, then
+`π {x} · P x y = π {y} · P y x` for all states. Neither the measure nor the kernel needs to be
+finite, since an infinite mass becomes `0` on both sides. -/
+theorem IsReversible.measureReal_mul_transitionMatrix {κ : Kernel S S} {π : Measure S}
+    (h : κ.IsReversible π) (x y : S) :
+    π.real {x} * κ.transitionMatrix x y = π.real {y} * κ.transitionMatrix y x := by
+  have hxy := h (measurableSet_singleton x) (measurableSet_singleton y)
+  simp only [Measure.restrict_singleton, lintegral_smul_measure, lintegral_dirac,
+    smul_eq_mul] at hxy
+  simp only [transitionMatrix_apply, measureReal_def, ← ENNReal.toReal_mul, hxy]
+
+/-- A finite kernel on a countable space is reversible for a finite measure exactly when the real
+detailed balance equations `π {x} · P x y = π {y} · P y x` hold for all states. -/
+theorem isReversible_iff_measureReal_mul_transitionMatrix [Countable S] (κ : Kernel S S)
+    [IsFiniteKernel κ] (π : Measure S) [IsFiniteMeasure π] :
+    κ.IsReversible π ↔
+      ∀ x y, π.real {x} * κ.transitionMatrix x y = π.real {y} * κ.transitionMatrix y x := by
+  refine ⟨IsReversible.measureReal_mul_transitionMatrix, fun h => ?_⟩
+  refine isReversible_iff_singleton.2 fun x y => ?_
+  have hxy := h x y
+  simp only [transitionMatrix_apply, measureReal_def, ← ENNReal.toReal_mul] at hxy
+  exact (ENNReal.toReal_eq_toReal_iff' (ENNReal.mul_ne_top (measure_ne_top _ _)
+    (measure_ne_top _ _)) (ENNReal.mul_ne_top (measure_ne_top _ _) (measure_ne_top _ _))).1 hxy
+
+end Reversible
 
 end ProbabilityTheory.Kernel
 

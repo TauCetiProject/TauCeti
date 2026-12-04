@@ -11,7 +11,7 @@ import TauCeti.Algebra.MvPolynomial.Rename
 import TauCeti.Data.Finsupp.Fin
 import TauCeti.Data.Finsupp.Order
 import TauCeti.Data.Finsupp.Weight
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
 /-!
 # Bierstone–Milman's finite-degree criterion for monotone diagrams

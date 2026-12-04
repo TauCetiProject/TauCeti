@@ -123,7 +123,7 @@ theorem h2MuToUnits_trivialF2Map2Equiv (e : K ≃+* L)
     unitsContinuousH2Congr_apply, ← AddMonoidHom.comp_apply, ← continuousCohomologyMap2_comp]
   have hcomp := continuousCohomologyMap2_comp (AbsoluteGaloisGroup K) _ (AbsoluteGaloisGroup K)
     (UnitsCoeff K) (ContinuousMonoidHom.id _) (mu2ToUnits K) (mu2ToUnits_smul K)
-    (AbsoluteGaloisGroup L) (UnitsCoeff L) e.absoluteGaloisGroupCongr
+    (AbsoluteGaloisGroup L) (UnitsCoeff L) e.absoluteGaloisGroupCongr.toContinuousMonoidHom
     e.unitsCoeffCongr.toAddMonoidHom e.unitsCoeffCongr_smul
   -- `rw [← hcomp]` fails: the equivariance argument of `unitsContinuousH2Congr` does not
   -- typecheck at reducible transparency, so the composite is matched by unification instead.

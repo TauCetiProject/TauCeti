@@ -13,7 +13,8 @@ public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.D.SpinWe
 For `4 ≤ n`, the Dynkin diagram of type `Dₙ` has an involution exchanging its two fork nodes.
 On the classical realization by roots `±e_a ± e_b`, this involution changes the sign of the last
 coordinate. On the character and cocharacter lattices of the pinned simply connected datum, both
-written in bases indexed by the simple nodes, it exchanges the final two coordinates.
+written in bases indexed by the simple nodes, it exchanges the two fork coordinates `0` and `1`
+(the nodes are numbered as in Mathlib's `CartanMatrix.D`).
 
 This file packages those maps as an automorphism of
 `TauCeti.DynkinType.typeDSimplyConnectedRootDatum`. The induced permutation of all root indices is
@@ -35,9 +36,10 @@ permutation `TauCeti.graphPermD` used by the graph-twisted finite groups of Lie 
 
 ## References
 
-The coordinates and node numbering follow Bourbaki, *Lie Groups and Lie Algebras, Chapters 4--6*,
-Plate IV. The graph automorphism and its role in the twisted family `²Dₙ` follow R. W. Carter,
-*Simple Groups of Lie Type*, §12.2.
+The coordinates follow Bourbaki, *Lie Groups and Lie Algebras, Chapters 4--6*, Plate IV; the
+node numbering is that of Mathlib's `CartanMatrix.D`, the reverse of Bourbaki's. The graph
+automorphism and its role in the twisted family `²Dₙ` follow R. W. Carter, *Simple Groups of Lie
+Type*, §12.2.
 
 By the isomorphism theorem for pinned reductive groups, this root-datum automorphism lifts to the
 group-scheme automorphism used in the graph-twisted Steinberg endomorphism.
@@ -126,39 +128,45 @@ theorem typeDRootEquiv_typeDGraphIndexEquiv_apply (hn : 4 ≤ n)
   rw [typeDRootEquiv_typeDGraphIndexEquiv, typeDRootEquiv_typeDGraphIndexEquiv,
     typeDClassicalGraphEquiv_involutive]
 
-private lemma typeDLastSign_typeDSimpleRoot (hn : 4 ≤ n) (i : Fin n) :
-    typeDLastSign n (typeDSimpleRoot n (by omega) i) =
-      typeDSimpleRoot n (by omega) (graphPermD n (by omega) i) := by
+private lemma typeDLastSign_typeDBourbakiSimpleRoot (hn : 4 ≤ n) (i : Fin n) :
+    typeDLastSign n (typeDBourbakiSimpleRoot n (by omega) i) =
+      typeDBourbakiSimpleRoot n (by omega) (typeDBourbakiForkSwap n (by omega) i) := by
   ext j
   by_cases hi₁ : (i : ℕ) = n - 1
   · have hieq : i = (⟨n - 1, by omega⟩ : Fin n) := Fin.ext hi₁
     rw [hieq]
     have hi : ¬((⟨n - 1, by omega⟩ : Fin n) : ℕ) + 1 < n := by omega
-    rw [typeDSimpleRoot_of_not_add_one_lt (by omega) hi, graphPermD_apply_right]
+    rw [typeDBourbakiSimpleRoot_of_not_add_one_lt (by omega) hi, typeDBourbakiForkSwap_apply_right]
     have hperm : (⟨n - 2, by omega⟩ : Fin n).val + 1 < n := by
       -- Expose the value hidden by the proof-carrying `Fin` literal.
       change n - 2 + 1 < n
       omega
-    rw [typeDSimpleRoot_of_add_one_lt (by omega) hperm]
+    rw [typeDBourbakiSimpleRoot_of_add_one_lt (by omega) hperm]
     simp [typeDLastSign, Pi.single_apply, Fin.ext_iff]
     split_ifs <;> omega
   · by_cases hi₂ : (i : ℕ) = n - 2
     · have hieq : i = (⟨n - 2, by omega⟩ : Fin n) := Fin.ext hi₂
       rw [hieq]
       have hi : ((⟨n - 2, by omega⟩ : Fin n) : ℕ) + 1 < n := by omega
-      rw [typeDSimpleRoot_of_add_one_lt (by omega) hi, graphPermD_apply_left]
+      rw [typeDBourbakiSimpleRoot_of_add_one_lt (by omega) hi, typeDBourbakiForkSwap_apply_left]
       have hperm : ¬(⟨n - 1, by omega⟩ : Fin n).val + 1 < n := by
         -- Expose the value hidden by the proof-carrying `Fin` literal.
         change ¬(n - 1 + 1 < n)
         omega
-      rw [typeDSimpleRoot_of_not_add_one_lt (by omega) hperm]
+      rw [typeDBourbakiSimpleRoot_of_not_add_one_lt (by omega) hperm]
       simp [typeDLastSign, Pi.single_apply, Fin.ext_iff]
       split_ifs <;> omega
-    · rw [graphPermD_apply_of_ne_of_ne n (by omega) i hi₂ hi₁]
+    · rw [typeDBourbakiForkSwap_apply_of_ne_of_ne n (by omega) i hi₂ hi₁]
       have hi : (i : ℕ) + 1 < n := by omega
-      rw [typeDSimpleRoot_of_add_one_lt (by omega) hi]
+      rw [typeDBourbakiSimpleRoot_of_add_one_lt (by omega) hi]
       simp [typeDLastSign, Pi.single_apply, Fin.ext_iff]
       split_ifs <;> omega
+
+private lemma typeDLastSign_typeDSimpleRoot (hn : 4 ≤ n) (i : Fin n) :
+    typeDLastSign n (typeDSimpleRoot n (by omega) i) =
+      typeDSimpleRoot n (by omega) (graphPermD n (by omega) i) := by
+  rw [typeDSimpleRoot_eq, typeDSimpleRoot_eq, typeDLastSign_typeDBourbakiSimpleRoot hn,
+    typeDBourbakiForkSwap_apply_rev]
 
 private lemma typeDClassicalGraphEquiv_typeDSimpleRoot (hn : 4 ≤ n) (i : Fin n) :
     typeDClassicalGraphEquiv n
@@ -247,7 +255,7 @@ private lemma typeDGraphLatticeEquiv_coroot (hn : 4 ≤ n)
 /-! ## The root-datum automorphism -/
 
 /-- The fork symmetry as an automorphism of the pinned simply connected root datum of type `Dₙ`.
-Both lattice maps exchange the final two node coordinates, and the root-index map is the induced
+Both lattice maps exchange the two fork node coordinates, and the root-index map is the induced
 last-coordinate sign change in the classical realization. -/
 noncomputable def typeDGraphAut (n : ℕ) (hn : 4 ≤ n) :
     _root_.RootPairing.Aut (typeDSimplyConnectedRootDatum n hn) where
@@ -257,7 +265,7 @@ noncomputable def typeDGraphAut (n : ℕ) (hn : 4 ≤ n) :
   weight_coweight_transpose := by
     ext y x
     simp only [LinearMap.coe_comp, LinearMap.dualMap_apply, Function.comp_apply,
-      LinearEquiv.coe_coe]
+      LinearEquiv.coe_toLinearMap]
     -- `ext` tests equality of the dual maps on the standard basis; expose those evaluations as
     -- the pinned dot-product pairing before reindexing the finite sum.
     change (typeDSimplyConnectedRootDatum n hn).toLinearMap
@@ -293,13 +301,13 @@ induced by changing the sign of the final classical coordinate. -/
     (typeDGraphAut n hn).indexEquiv i = typeDGraphIndexEquiv n hn i :=
   by rw [typeDGraphAut]
 
-/-- The character-lattice action of the type-`D` graph automorphism exchanges the final two
+/-- The character-lattice action of the type-`D` graph automorphism exchanges the two fork
 node coordinates. -/
 @[simp] theorem weightMap_typeDGraphAut_apply (hn : 4 ≤ n) (x : Fin n → ℤ) (i : Fin n) :
     (typeDGraphAut n hn).weightMap x i = x (graphPermD n (by omega) i) :=
   typeDGraphLatticeEquiv_apply hn x i
 
-/-- The cocharacter-lattice action of the type-`D` graph automorphism exchanges the final two
+/-- The cocharacter-lattice action of the type-`D` graph automorphism exchanges the two fork
 node coordinates. -/
 @[simp] theorem coweightMap_typeDGraphAut_apply (hn : 4 ≤ n) (x : Fin n → ℤ) (i : Fin n) :
     (typeDGraphAut n hn).coweightMap x i = x (graphPermD n (by omega) i) :=
@@ -346,11 +354,11 @@ theorem indexEquiv_typeDGraphAut_typeDSimpleIndex (hn : 4 ≤ n) (i : Fin n) :
 theorem typeDGraphAut_ne_one (n : ℕ) (hn : 4 ≤ n) : typeDGraphAut n hn ≠ 1 := by
   intro h
   have hindex := congrArg (fun e => e.indexEquiv (typeDSimpleIndex n hn
-    (⟨n - 2, by omega⟩ : Fin n))) h
+    (⟨0, by omega⟩ : Fin n))) h
   simp only [indexEquiv_typeDGraphAut_typeDSimpleIndex, graphPermD_apply_left] at hindex
   -- The identity automorphism fixes the chosen root index; expose that definitional action.
-  change typeDSimpleIndex n hn (⟨n - 1, by omega⟩ : Fin n) =
-    typeDSimpleIndex n hn (⟨n - 2, by omega⟩ : Fin n) at hindex
+  change typeDSimpleIndex n hn (⟨1, by omega⟩ : Fin n) =
+    typeDSimpleIndex n hn (⟨0, by omega⟩ : Fin n) at hindex
   have := congrArg Fin.val hindex
   simp only [typeDSimpleIndex_val] at this
   omega

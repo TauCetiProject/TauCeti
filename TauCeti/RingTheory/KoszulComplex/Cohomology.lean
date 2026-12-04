@@ -135,6 +135,7 @@ def koszulCocycleOne (g : M →ₗ[R] N) {φ : Module.Dual R M}
 @[simp]
 theorem iCycles_koszulCocycleOne (g : M →ₗ[R] N) {φ : Module.Dual R M}
     (hg : ∀ m n, φ m • g n = φ n • g m) :
+    dsimp% only [ChainComplex.linearYonedaObj_X, CategoryTheory.linearYoneda_obj_obj_carrier]
     ((koszulComplex φ).linearYonedaObj R N).iCycles 1 (koszulCocycleOne (φ := φ) g hg) =
       ModuleCat.ofHom (X := ⋀[R]^1 M)
         (g.comp (exteriorPower.oneEquiv R M).toLinearMap) := by

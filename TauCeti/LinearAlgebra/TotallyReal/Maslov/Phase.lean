@@ -82,7 +82,7 @@ private theorem det_div_conj_eq_of_map_eq {A B : E ≃ₗ[ℂ] E}
     obtain ⟨y, hy, hyx⟩ : B x ∈ L.map ((A : E →ₗ[ℂ] E).restrictScalars ℝ) :=
       h ▸ Submodule.mem_map_of_mem hx
     have hCx : (C : E →ₗ[ℂ] E) x = y := by
-      simp only [C, LinearEquiv.coe_coe, LinearEquiv.trans_apply]
+      simp only [C, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply]
       rw [← hyx]
       exact A.symm_apply_apply y
     exact hCx ▸ hy

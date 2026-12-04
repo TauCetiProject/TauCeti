@@ -113,13 +113,13 @@ theorem twoNormDefect_le_normalizedTwoNorm (φ : A →CP CStarMatrix n n ℂ) (a
 /-- Star homomorphisms have zero norm defect. -/
 @[simp]
 theorem normDefect_toCompletelyPositiveLinearMap (ρ : A →⋆ₙₐ[ℂ] CStarMatrix n n ℂ) (a : A) :
-    (CompletelyPositiveMapClass.toCompletelyPositiveLinearMap ρ).normDefect a = 0 := by
+    (CompletelyPositiveMap.ofClass ρ).normDefect a = 0 := by
   simp [normDefect_def, map_star ρ]
 
 /-- Star homomorphisms have zero 2-norm defect. -/
 @[simp]
 theorem twoNormDefect_toCompletelyPositiveLinearMap (ρ : A →⋆ₙₐ[ℂ] CStarMatrix n n ℂ) (a : A) :
-    (CompletelyPositiveMapClass.toCompletelyPositiveLinearMap ρ).twoNormDefect a = 0 := by
+    (CompletelyPositiveMap.ofClass ρ).twoNormDefect a = 0 := by
   simp [twoNormDefect_def, map_star ρ]
 
 section Homogeneity
@@ -150,7 +150,7 @@ variable [DecidableEq n] (φ : A →CP CStarMatrix n n ℂ)
 
 /-- `φ` as a completely positive map into the operators on `ℂᵏ`. -/
 private def toOp : A →CP (EuclideanSpace ℂ n →L[ℂ] EuclideanSpace ℂ n) :=
-  (CompletelyPositiveMapClass.toCompletelyPositiveLinearMap
+  (CompletelyPositiveMap.ofClass
     (toEuclideanCLM (n := n))).comp φ
 
 private theorem toOp_apply (a : A) : toOp φ a = toEuclideanCLM (φ a) := by

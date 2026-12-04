@@ -357,7 +357,8 @@ instance isIso_hurewicz_sphereGenLoop :
     IsIso (GenLoop.hurewicz R (sphereGenLoop (n + 1))) := by
   let e : TopCat.diskBoundary.{0} (n + 2) ≃ₜ sphere (0 : EuclideanSpace ℝ (Fin (n + 2))) 1 :=
     Homeomorph.ulift
-  let f : C(TopCat.diskBoundary.{0} (n + 2), sphere (0 : EuclideanSpace ℝ (Fin (n + 2))) 1) := e
+  let f : C(TopCat.diskBoundary.{0} (n + 2), sphere (0 : EuclideanSpace ℝ (Fin (n + 2))) 1) :=
+    e.toContinuousMap
   have hN : f (diskBoundaryNorthPole.{0} (n + 1)) = sphereNorthPole (n + 1) :=
     diskBoundaryNorthPole_down.{0} (n + 1)
   have hloop : GenLoop.map f hN (diskBoundaryGenLoop.{0} (n + 1)) = sphereGenLoop (n + 1) := by
@@ -415,7 +416,7 @@ Hurewicz class of the image under `e` of the tautological loop. -/
 theorem zmultiples_hurewiczIntHom_map_sphereGenLoop {X : Type} [TopologicalSpace X]
     (e : sphere (0 : EuclideanSpace ℝ (Fin (n + 2))) 1 ≃ₜ X) :
     AddSubgroup.zmultiples (HomotopyGroup.hurewiczIntHom X (e (sphereNorthPole (n + 1))) n
-      (Additive.ofMul (HomotopyGroup.map (e : C(_, X)) rfl
+      (Additive.ofMul (HomotopyGroup.map e.toContinuousMap rfl
         (⟦sphereGenLoop (n + 1)⟧ : HomotopyGroup (Fin (n + 1)) _ _)))) = ⊤ := by
   -- By naturality, the class is the image of the generator of `Hₙ₊₁(Sⁿ⁺¹; ℤ)` under `e`.
   refine (congrArg AddSubgroup.zmultiples (HomotopyGroup.hurewiczIntHom_map _ rfl _)).trans <|
