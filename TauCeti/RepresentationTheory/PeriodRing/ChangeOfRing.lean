@@ -20,6 +20,9 @@ maps in both directions (`B_cris ↪ B_max`, `φ : B_max → B_cris`) share the 
 representations. For compatible scalar rings `E → E' → B'` and `E → B`,
 `E' ⊗[E] D_B(ρ) →ₗ[E'] D_{B'}(ρ)` is injective for faithfully flat `B'` over `E'` when
 `ρ.periodComparison B E` is bijective, and surjective for regular `B'` when it is surjective.
+Over a general commutative semiring `R`, `f ⊗ id` intertwines the diagonal `G`-actions for any
+`G`-equivariant `f : A →ₐ[R] B`, and when `T` is flat over `R` and `f` is injective, `f ⊗ id`
+reflects `G`-invariance.
 
 ## References
 * O. Brinon and B. Conrad, *CMI Summer School notes on p-adic Hodge theory* (2009), Chapter 5.
@@ -59,24 +62,32 @@ theorem span_rTensor_periodInvariants_eq_top {F G B B' V : Type*} (E : Type*)
     simpa only [hz, LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply, map_one] using hmem z
   simpa only [smul_tmul', smul_eq_mul, mul_one] using Submodule.smul_mem S b' hv
 
+/-- For a `G`-equivariant `f : A →ₐ[R] B`, `f ⊗ id : A ⊗[R] T → B ⊗[R] T` intertwines the
+diagonal `G`-actions. -/
+theorem rTensor_map_toAlgHom_comm {R G A B T : Type*} [CommSemiring R] [Monoid G]
+    [Semiring A] [Semiring B] [Algebra R A] [Algebra R B] [MulSemiringAction G A]
+    [MulSemiringAction G B] [SMulCommClass G R A] [SMulCommClass G R B] [AddCommMonoid T]
+    [Module R T] (ρ : Representation R G T) (f : A →ₐ[R] B)
+    (hf : ∀ (g : G) (a : A), f (g • a) = g • f a) (g : G) (y : A ⊗[R] T) :
+    TensorProduct.map (MulSemiringAction.toAlgHom R B g).toLinearMap (ρ g)
+        (f.toLinearMap.rTensor T y) =
+      f.toLinearMap.rTensor T
+        (TensorProduct.map (MulSemiringAction.toAlgHom R A g).toLinearMap (ρ g) y) :=
+  TensorProduct.inductionOn y (fun _ _ ↦ by simp [hf]) fun _ _ h₁ h₂ ↦ by simp [h₁, h₂]
+
 /-- For a flat `R`-module `T` and an injective `G`-equivariant `f : A →ₐ[R] B`, an element of
 `A ⊗[R] T` is `G`-invariant iff its image in `B ⊗[R] T` is `G`-invariant. -/
-theorem invariant_iff_rTensor_invariant {R G A B T : Type*} [CommRing R] [Monoid G]
+theorem invariant_iff_rTensor_invariant {R G A B T : Type*} [CommSemiring R] [Monoid G]
     [Semiring A] [Semiring B] [Algebra R A] [Algebra R B] [MulSemiringAction G A]
-    [MulSemiringAction G B] [SMulCommClass G R A] [SMulCommClass G R B] [AddCommGroup T]
+    [MulSemiringAction G B] [SMulCommClass G R A] [SMulCommClass G R B] [AddCommMonoid T]
     [Module R T] [Module.Flat R T] (ρ : Representation R G T) (f : A →ₐ[R] B)
     (hinj : Function.Injective f) (hf : ∀ (g : G) (a : A), f (g • a) = g • f a) (x : A ⊗[R] T) :
     (∀ g : G, TensorProduct.map (MulSemiringAction.toAlgHom R A g).toLinearMap (ρ g) x = x) ↔
       ∀ g : G, TensorProduct.map (MulSemiringAction.toAlgHom R B g).toLinearMap (ρ g)
         (f.toLinearMap.rTensor T x) = f.toLinearMap.rTensor T x := by
-  have hcomm (g : G) (y : A ⊗[R] T) :
-      TensorProduct.map (MulSemiringAction.toAlgHom R B g).toLinearMap (ρ g)
-          (f.toLinearMap.rTensor T y) =
-        f.toLinearMap.rTensor T
-          (TensorProduct.map (MulSemiringAction.toAlgHom R A g).toLinearMap (ρ g) y) :=
-    TensorProduct.inductionOn y (fun _ _ ↦ by simp [hf]) fun _ _ h₁ h₂ ↦ by simp [h₁, h₂]
   have hmap := Module.Flat.rTensor_preserves_injective_linearMap f.toLinearMap hinj (M := T)
-  exact ⟨fun hx g ↦ by rw [hcomm, hx g], fun hx g ↦ hmap (by rw [← hcomm, hx g])⟩
+  exact ⟨fun hx g ↦ by rw [rTensor_map_toAlgHom_comm ρ f hf, hx g],
+    fun hx g ↦ hmap (by rw [← rTensor_map_toAlgHom_comm ρ f hf, hx g])⟩
 
 variable {F G B B' V : Type*} [Field F] [CommRing B] [Algebra F B] [CommRing B'] [Algebra F B']
   [AddCommGroup V] [Module F V] [Monoid G] [MulSemiringAction G B] [SMulCommClass G F B]
@@ -86,8 +97,9 @@ include hφ
 /-- `φ ⊗ id : B ⊗[F] V → B' ⊗[F] V` intertwines the diagonal `G`-actions. -/
 theorem periodAction_rTensor (g : G) (x : B ⊗[F] V) :
     ρ.periodAction B' g (φ.toLinearMap.rTensor V x) =
-      φ.toLinearMap.rTensor V (ρ.periodAction B g x) :=
-  TensorProduct.inductionOn x (fun _ _ ↦ by simp [hφ]) fun _ _ hx hy ↦ by simp [hx, hy]
+      φ.toLinearMap.rTensor V (ρ.periodAction B g x) := by
+  rw [periodAction_apply, periodAction_apply]
+  exact rTensor_map_toAlgHom_comm ρ φ (fun g b ↦ (hφ g b).symm) g x
 section Invariants
 variable (E E' : Type*) [CommSemiring E] [Algebra E B] [SMulCommClass F E B] [SMulCommClass G E B]
   [CommSemiring E'] [Algebra E' B'] [SMulCommClass F E' B'] [SMulCommClass G E' B']
