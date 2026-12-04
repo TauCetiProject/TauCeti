@@ -57,7 +57,6 @@ noncomputable def adjDemazure (n : ℕ) (i : Fin (n - 1)) :
   demazure R (i := ⟨i, by omega⟩) (j := ⟨i + 1, by omega⟩) (by simp [Fin.ext_iff])
 
 /-- The adjacent operator is the divided difference for its two consecutive indices. -/
-@[simp]
 theorem adjDemazure_def (n : ℕ) (i : Fin (n - 1)) :
     adjDemazure R n i =
       demazure R (i := (⟨i, by omega⟩ : Fin n)) (j := ⟨i + 1, by omega⟩)
