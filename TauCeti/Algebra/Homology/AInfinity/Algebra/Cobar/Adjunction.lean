@@ -139,6 +139,10 @@ theorem cobarBarAdjunction_homEquiv_symm_apply_hom {X : AInfinityAlgCat.{max r u
 theorem cobarBarAdjunction_unit_app_hom (X : AInfinityAlgCat.{max r u} R) :
     (cobarBarAdjunction.unit.app X).hom = X.str.toCobarBar := by
   rw [← Adjunction.homEquiv_id, cobarBarAdjunction_homEquiv_apply_hom, DGAlgCat.hom_id]
+  -- `cobarBar.obj X` is `DGAlgCat.of R` of the cobar construction by definition (`cobarBar_obj`),
+  -- so this is `cobarBarHomEquiv_symm_id`.  Rewriting with `cobarBar_obj` first does not work:
+  -- the object occurs in the type of `DGAlgHom.id`, and `rw` hits a deterministic timeout while
+  -- checking the motive.
   exact X.str.cobarBarHomEquiv_symm_id
 
 /-- On `s⁻¹ z`, the counit `Ω Tᶜ(sB) ⟶ B` of the bar–cobar adjunction projects onto single
@@ -151,10 +155,15 @@ theorem cobarBarAdjunction_counit_app_hom_ι (D : DGAlgCat.{max r u} R)
         (ReducedTensorWords.letter R D z) := by
   have h := cobarBarAdjunction_homEquiv_symm_apply_hom (𝟙 (DGAlgCat.toAInfinity.obj D))
   rw [Adjunction.homEquiv_symm_id, hom_id] at h
+  have h2 := AInfinityAlgebra.cobarBarHomEquiv_apply_ι _ D.isDGAlgebra
+    (AInfinityHom.id D.isDGAlgebra.toIsNonUnitalDGAlgebra.toAInfinityAlgebra) z
+  rw [AInfinityHom.taylor_id] at h2
   rw [h]
-  exact (AInfinityAlgebra.cobarBarHomEquiv_apply_ι _ D.isDGAlgebra _ z).trans
-    (congrArg (fun w ↦ -(InternalGrading.ofDecomposition D.grading).koszulTwist 1 w)
-      (LinearMap.congr_fun (AInfinityHom.taylor_id (DGAlgCat.toAInfinity.obj D).str) z))
+  -- `(toAInfinity.obj D).str` is `D`'s `A∞` structure by definition (`toAInfinity_obj`), so `h2`
+  -- closes the goal.  Rewriting the goal with `toAInfinity_obj` or `cobarBarHomEquiv_apply_ι`
+  -- fails instead: the object occurs in the types of `ι R z` and of the identity morphism, and
+  -- the rewritten goal is not type-correct.
+  exact h2
 
 end AInfinityAlgCat
 
