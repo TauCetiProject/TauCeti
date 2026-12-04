@@ -124,7 +124,7 @@ theorem eval₂_periodLinearExt_eq_zero_of_pairing {R : Type*} [Semiring R]
       (LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B u
         (((Module.End.baseChangeHom F B V₂).toRingHom.comp c₂) r v) := fun r u v ↦ by
     simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-      Module.End.baseChangeHom]
+      Module.End.baseChangeHom_apply_apply]
     exact Φ.liftBaseChange_baseChange_adjoint (c₁ r) (c₂ r) (hcΦ r) u v
   have hcomm : ∀ r : R, Commute (((Module.End.baseChangeHom F B V₂).toRingHom.comp c₂) r)
       (ρ₂.periodLinearExt B E hbij₂ (ρ₂.periodInvariantsEnd B E φ f₂ hφE hmem₂)) := fun r ↦
@@ -169,14 +169,14 @@ theorem eval₂_periodLinearExt_inv_eq_zero_of_pairing {Γ R : Type*} [Group Γ]
       (Representation.periodLinearExt B E (ρ₁.comp H.subtype) hbij₁
         (Representation.periodInvariantsEnd B E (ρ₁.comp H.subtype)
           (MulSemiringAction.toAlgHom F B s⁻¹) (ρ₁ s⁻¹)
-          (fun e ↦ (congrArg (MulSemiringAction.toAlgHom F B s⁻¹) (hsE e)).symm.trans (by simp))
+          (fun e ↦ inv_smul_eq_iff.mpr (hsE e).symm)
           fun _ hx ↦ ρ₁.tensorMap_mem_periodInvariants_of_normal H s⁻¹ hx)) Q = 0 :=
   Φ.eval₂_periodLinearExt_eq_zero_of_pairing
     (ρ₁ := ρ₁.comp H.subtype) (ρ₂ := ρ₂.comp H.subtype) (ρ₃ := ρ₃.comp H.subtype)
     (fun h ↦ hΦ h.val) hbij₁ hbij₂ hbij₃
     (MulSemiringAction.toAlgHom F B s) (MulSemiringAction.toAlgHom F B s⁻¹)
     (ρ₁ s) (ρ₁ s⁻¹) (ρ₂ s) (ρ₃ s) hsE
-    (fun e ↦ (congrArg (MulSemiringAction.toAlgHom F B s⁻¹) (hsE e)).symm.trans (by simp))
+    _
     (hΦ s) (by ext b; simp)
     (by rw [← Module.End.mul_eq_comp, ← map_mul, mul_inv_cancel, map_one, Module.End.one_eq_id])
     (fun _ hx ↦ ρ₁.tensorMap_mem_periodInvariants_of_normal H s hx)

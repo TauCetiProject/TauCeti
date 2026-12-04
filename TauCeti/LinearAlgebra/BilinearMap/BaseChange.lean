@@ -38,9 +38,9 @@ complexification `ℂ ⊗[ℝ] M` of a real bilinear map with values in a comple
   values in an `A`-module, characterized by `LinearMap.BilinMap.eq_liftBaseChange_iff`.
 * `LinearMap.liftBaseChange_baseChange_adjoint`: adjoint endomorphisms under an `F`-bilinear map
   remain adjoint after scalar extension to `B`.
-* `LinearMap.eq_zero_of_forall_liftBaseChange_one_tmul_eq_zero`: over a commutative ring `F` with
-  `Module.Free F B`, the `B`-bilinear scalar extension of a left-nondegenerate `F`-bilinear map is
-  left-nondegenerate on `B ⊗[F] V₁` even when tested only against `1 ⊗ₜ[F] v₂`.
+* `LinearMap.eq_zero_of_forall_liftBaseChange_one_tmul_eq_zero`: over a commutative semiring `F`
+  with `Module.Free F B`, the `B`-bilinear scalar extension of a left-nondegenerate `F`-bilinear
+  map is left-nondegenerate on `B ⊗[F] V₁` even when tested only against `1 ⊗ₜ[F] v₂`.
 -/
 
 public section
@@ -155,9 +155,9 @@ end LiftBaseChange
 
 section ScalarExtension
 
-variable {F B V₁ V₂ V₃ : Type*} [CommRing F] [CommRing B] [Algebra F B]
-  [AddCommGroup V₁] [Module F V₁] [AddCommGroup V₂] [Module F V₂]
-  [AddCommGroup V₃] [Module F V₃]
+variable {F B V₁ V₂ V₃ : Type*} [CommSemiring F] [CommSemiring B] [Algebra F B]
+  [AddCommMonoid V₁] [Module F V₁] [AddCommMonoid V₂] [Module F V₂]
+  [AddCommMonoid V₃] [Module F V₃]
 
 /-- If `f₁ : Module.End F V₁` and `f₂ : Module.End F V₂` are adjoint under an `F`-bilinear map
 `Φ : V₁ →ₗ[F] V₂ →ₗ[F] V₃`, then `f₁.baseChange B` and `f₂.baseChange B` are adjoint under the
@@ -176,7 +176,7 @@ theorem liftBaseChange_baseChange_adjoint (Φ : V₁ →ₗ[F] V₂ →ₗ[F] V�
     | add _ _ hv₁ hv₂ => simp only [map_add, hv₁, hv₂]
   | add _ _ hu₁ hu₂ => simp only [map_add, LinearMap.add_apply, hu₁, hu₂]
 
-/-- Over a commutative ring `F` with `B` free over `F`, the `B`-bilinear scalar extension of a
+/-- Over a commutative semiring `F` with `B` free over `F`, the `B`-bilinear scalar extension of a
 left-nondegenerate `F`-bilinear map `Φ : V₁ →ₗ[F] V₂ →ₗ[F] V₃` is left-nondegenerate on
 `B ⊗[F] V₁`, even when tested only against elements of the form `1 ⊗ₜ[F] v₂`. -/
 theorem eq_zero_of_forall_liftBaseChange_one_tmul_eq_zero [Module.Free F B]
