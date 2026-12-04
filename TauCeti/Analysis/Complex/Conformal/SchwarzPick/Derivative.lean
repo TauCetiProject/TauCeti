@@ -95,19 +95,23 @@ private lemma norm_deriv_schwarzPickConjugate_zero {f : ℂ → ℂ} {df z : ℂ
     norm_one_sub_conj_mul_self_of_norm_le_one hfz]
 
 /-- A Schwarz–Pick conjugate centered at zero with nonzero derivative at zero recovers
-`f` near zero by the inverse Möbius formula, without assuming that `f` is continuous. -/
-lemma eventuallyEq_inv_schwarzPickConjugate_zero_of_deriv_ne_zero {f : ℂ → ℂ}
+`f` near zero by the inverse Möbius formula, whose denominator is nonzero near zero. -/
+private lemma eventuallyEq_inv_schwarzPickConjugate_zero_of_deriv_ne_zero {f : ℂ → ℂ}
     (h : deriv (schwarzPickConjugate f 0) 0 ≠ 0) :
-    f =ᶠ[𝓝 0] fun w ↦
+    (f =ᶠ[𝓝 0] fun w ↦
       (schwarzPickConjugate f 0 w + f 0) /
-        (1 + (starRingEnd ℂ) (f 0) * schwarzPickConjugate f 0 w) := by
+        (1 + (starRingEnd ℂ) (f 0) * schwarzPickConjugate f 0 w)) ∧
+    (∀ᶠ w in 𝓝 0, 1 + (starRingEnd ℂ) (f 0) * schwarzPickConjugate f 0 w ≠ 0) := by
   let g := schwarzPickConjugate f 0
   let c := (starRingEnd ℂ) (f 0)
   have hg₀ : g 0 = 0 := schwarzPickConjugate_apply_zero f 0
   have hd : HasDerivAt g (deriv g 0) 0 :=
     (differentiableAt_of_deriv_ne_zero h).hasDerivAt
-  have hn : (1 + c * g 0) ≠ 0 := by rw [hg₀, mul_zero, add_zero]; exact one_ne_zero
-  have hnear := (hd.continuousAt.const_mul c |>.const_add 1).eventually_ne hn
+  have hn : (1 + c * g 0) ≠ 0 := by
+    simpa only [hg₀, mul_zero, add_zero] using (one_ne_zero : (1 : ℂ) ≠ 0)
+  have hnear : ∀ᶠ w in 𝓝 0, 1 + c * g w ≠ 0 :=
+    (hd.continuousAt.const_mul c |>.const_add 1).eventually_ne hn
+  refine ⟨?_, hnear⟩
   apply eventuallyEq_nhds_of_eventuallyEq_nhdsNE
   · filter_upwards [hd.tendsto_slope.eventually_ne h, hnear.filter_mono nhdsWithin_le_nhds]
       with w hw hw'
@@ -128,21 +132,21 @@ lemma deriv_schwarzPickConjugate_zero_center (f : ℂ → ℂ) :
   let g := schwarzPickConjugate f 0
   let c := (starRingEnd ℂ) (f 0)
   by_cases hf : (1 - c * f 0 ≠ 0) ∧ DifferentiableAt ℂ f 0
-  · simpa only [mul_zero, sub_zero, mul_one] using
+  · -- With a nonzero denominator and a differentiable input, use the chain rule.
+    simpa only [mul_zero, sub_zero, mul_one] using
       (hasDerivAt_schwarzPickConjugate_zero hf.1 hf.2.hasDerivAt).deriv
   by_cases h : deriv g 0 = 0
-  · rw [h]
+  · -- The normalized derivative is also zero: its denominator or numerator vanishes.
+    rw [h]
     by_cases hden : 1 - c * f 0 = 0
     · exact (div_eq_zero_iff.mpr (Or.inr hden)).symm
     · simp only [deriv_zero_of_not_differentiableAt (fun hd ↦ hf ⟨hden, hd⟩), zero_div]
+  -- The inverse makes `f` differentiable; a zero denominator would make `g` locally zero.
   have hd := (differentiableAt_of_deriv_ne_zero h).hasDerivAt
-  have hg₀ : g 0 = 0 := schwarzPickConjugate_apply_zero f 0
-  have hn : (1 + c * g 0) ≠ 0 := by rw [hg₀, mul_zero, add_zero]; exact one_ne_zero
-  have hlocal := eventuallyEq_inv_schwarzPickConjugate_zero_of_deriv_ne_zero h
-  have hder := (hd.add_const (f 0)).div ((hd.const_mul c).const_add 1) hn
+  obtain ⟨hlocal, hnear⟩ := eventuallyEq_inv_schwarzPickConjugate_zero_of_deriv_ne_zero h
+  have hder := (hd.add_const (f 0)).div ((hd.const_mul c).const_add 1) hnear.self_of_nhds
   refine (hf ⟨?_, (hder.congr_of_eventuallyEq hlocal).differentiableAt⟩).elim
   intro heq
-  have hnear := (hd.continuousAt.const_mul c |>.const_add 1).eventually_ne hn
   have hvanish : g =ᶠ[𝓝 0] 0 := by
     filter_upwards [hlocal, hnear] with w hw hwden
     have he : f w = f 0 := by

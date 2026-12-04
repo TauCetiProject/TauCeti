@@ -43,6 +43,10 @@ structure IsSchurFunction (f : ℂ → ℂ) : Prop where
   /-- A Schur function maps the open unit disc into `closedBall 0 1`. -/
   mapsTo : MapsTo f (ball 0 1) (closedBall 0 1)
 
+/-- A constant of norm at most one defines a Schur function. -/
+theorem IsSchurFunction.const {c : ℂ} (hc : ‖c‖ ≤ 1) : IsSchurFunction (fun _ ↦ c) :=
+  ⟨differentiableOn_const c, fun _ _ ↦ mem_closedBall_zero_iff.mpr hc⟩
+
 /-- A function that agrees with a Schur function on `ball 0 1` is also a Schur function. -/
 theorem IsSchurFunction.congr {f g : ℂ → ℂ} (hf : IsSchurFunction f)
     (h : EqOn f g (ball 0 1)) : IsSchurFunction g :=
@@ -152,7 +156,7 @@ theorem IsSchurFunction.schurStep {f : ℂ → ℂ} (hf : IsSchurFunction f) :
     rw [schurStep_eq_dslope_schwarzPickConjugate]
     exact hs.dslope_zero hg₀
   · have hzero : IsSchurFunction (0 : ℂ → ℂ) :=
-      ⟨differentiableOn_const 0, fun _ _ ↦ mem_closedBall_self zero_le_one⟩
+      IsSchurFunction.const (c := 0) (by rw [norm_zero]; exact zero_le_one)
     exact hzero.congr (hf.eqOn_schurStep_zero_of_norm_apply_zero_eq_one h₀).symm
 
 end TauCeti
