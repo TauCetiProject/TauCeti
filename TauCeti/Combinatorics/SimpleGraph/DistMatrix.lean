@@ -14,6 +14,7 @@ import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import TauCeti.Analysis.Matrix.Eigenvalues.Inertia
+import TauCeti.Combinatorics.SimpleGraph.Metric
 
 /-!
 # The distance matrix of a tree
@@ -37,6 +38,7 @@ positive and `n - 1` negative eigenvalues, and its determinant is the Graham–P
 * `SimpleGraph.distMatrix_eq_zero_of_subsingleton`: `Δ = 0` on at most one vertex.
 * `SimpleGraph.IsTree.sum_treeDegreeVec`: `𝟙ᵀ τ = 2` for a tree.
 * `SimpleGraph.IsTree.lapMatrix_mul_distMatrix`: `L Δ = τ 𝟙ᵀ - 2 I`.
+* `SimpleGraph.IsTree.distMatrix_mul_lapMatrix`: `Δ L = 𝟙 τᵀ - 2 I`.
 * `SimpleGraph.IsTree.distMatrix_mulVec_treeDegreeVec`: `Δ τ = (n - 1) 𝟙`.
 * `SimpleGraph.IsTree.distMatrix_mul_eq_one`, `SimpleGraph.IsTree.isUnit_distMatrix`: for
   `n ≥ 2`, `Δ` is invertible with right inverse `-½ L + τ τᵀ / (2 (n - 1))`.
@@ -141,6 +143,15 @@ theorem IsTree.lapMatrix_mul_distMatrix (hG : G.IsTree) :
     treeDegreeVec, Pi.one_apply, Matrix.smul_apply, smul_eq_mul, Matrix.one_apply]
   by_cases hxr : x = r <;> simp [hxr]
 
+/-- **`Δ L = 𝟙 τᵀ - 2 I`** for a finite tree: the distance matrix times the Laplacian is
+`𝟙 τᵀ - 2 I`, with `τ = (2 - d(x))_x`. -/
+theorem IsTree.distMatrix_mul_lapMatrix (hG : G.IsTree) :
+    G.distMatrix * G.lapMatrix ℝ =
+      vecMulVec 1 G.treeDegreeVec - (2 : ℝ) • (1 : Matrix V V ℝ) := by
+  simpa only [transpose_mul, transpose_sub, transpose_vecMulVec, transpose_smul, transpose_one,
+    (isHermitian_iff_isSymm.1 G.isHermitian_distMatrix).eq, (G.isSymm_lapMatrix ℝ).eq] using
+    congrArg transpose hG.lapMatrix_mul_distMatrix
+
 omit [DecidableEq V] in
 /-- Counting each edge of a finite tree at its end farther from a root `r`: the sum over `x` of
 `dist r x + 1` times the number of neighbours of `x` farther from `r` is `∑ y, dist r y`. -/
@@ -189,9 +200,10 @@ theorem IsTree.distMatrix_mulVec_treeDegreeVec (hG : G.IsTree) :
   have hc : ∑ x : V, (if x = r then (0 : ℝ) else 1) = Fintype.card V - 1 := by
     simp [sum_ite, filter_ne', Nat.cast_sub (Fintype.card_pos_iff.2 ⟨r⟩)]
   have hdeg : ∑ x, (G.degree x : ℝ) = 2 * ((Fintype.card V : ℝ) - 1) := by
-    have := hG.sum_treeDegreeVec
-    simp only [treeDegreeVec_apply, sum_sub_distrib, sum_const, card_univ, nsmul_eq_mul] at this
-    linarith
+    have : Nonempty V := hG.connected.nonempty
+    have h := congrArg (Nat.cast : ℕ → ℝ) hG.sum_degrees_eq
+    push_cast [Nat.cast_sub Fintype.card_pos] at h
+    exact h
   simp only [mulVec, dotProduct, distMatrix_apply, treeDegreeVec_apply, mul_sub,
     sum_sub_distrib, ← sum_mul]
   linarith
@@ -202,12 +214,7 @@ theorem IsTree.distMatrix_mul_eq_one (hG : G.IsTree) (h : 2 ≤ Fintype.card V) 
     G.distMatrix * (-(1 / 2 : ℝ) • G.lapMatrix ℝ +
       (1 / (2 * ((Fintype.card V : ℝ) - 1))) • vecMulVec G.treeDegreeVec G.treeDegreeVec) = 1 := by
   have hm : (0 : ℝ) < Fintype.card V - 1 := sub_pos.2 (by exact_mod_cast h)
-  have hDL : G.distMatrix * G.lapMatrix ℝ =
-      vecMulVec 1 G.treeDegreeVec - (2 : ℝ) • (1 : Matrix V V ℝ) := by
-    simpa only [transpose_mul, transpose_sub, transpose_vecMulVec, transpose_smul, transpose_one,
-      (isHermitian_iff_isSymm.1 G.isHermitian_distMatrix).eq, (G.isSymm_lapMatrix ℝ).eq] using
-      congrArg transpose hG.lapMatrix_mul_distMatrix
-  rw [mul_add, Matrix.mul_smul, hDL, Matrix.mul_smul, mul_vecMulVec,
+  rw [mul_add, Matrix.mul_smul, hG.distMatrix_mul_lapMatrix, Matrix.mul_smul, mul_vecMulVec,
     hG.distMatrix_mulVec_treeDegreeVec]
   ext i j
   simp only [Matrix.add_apply, Matrix.smul_apply, Matrix.sub_apply, smul_eq_mul,
@@ -305,17 +312,8 @@ private theorem det_distMatrix_eq_det_border (hG : G.Preconnected) {x : V}
   let H := G.induce U
   let D := G.distMatrix
   obtain ⟨y, hxy, hx'⟩ := degree_eq_one_iff_existsUnique_adj.1 hx
-  -- a shortest path avoids the leaf `x`, so removing it keeps the distances
-  have hval (a b : U) : G.dist a.val b.val = H.dist a b := by
-    obtain ⟨p, hp, hlen⟩ := (hG a.val b.val).exists_path_of_dist
-    have hsub : ∀ w ∈ p.support, w ∈ U := fun w hw hwx ↦
-      hp.isTrail.notMem_support_of_subsingleton_neighborSet (fun h ↦ a.property h.symm)
-        (fun h ↦ b.property h.symm) (fun z hz w hw ↦ (hx' z hz).trans (hx' w hw).symm)
-        (Set.mem_singleton_iff.1 hwx ▸ hw)
-    obtain ⟨r, hr⟩ := (p.induce U hsub).reachable.exists_walk_length_eq_dist
-    refine le_antisymm ?_ ?_
-    · exact (G.dist_le (r.map (Embedding.induce U).toHom)).trans_eq ((r.length_map _).trans hr)
-    · exact (H.dist_le (p.induce U hsub)).trans_eq ((Walk.length_induce hsub).trans hlen)
+  have hval (a b : U) : G.dist a.val b.val = H.dist a b :=
+    (hG.dist_induce_compl_singleton_of_degree_eq_one hx a b).symm
   have hleaf (b : U) : G.dist x b.val = G.dist y b.val + 1 :=
     (hG x b.val).dist_eq_dist_add_one_of_forall_adj_eq hx' b.property
   let D₁ := D.updateRow x (D x + (-1 : ℝ) • D y)
@@ -326,8 +324,10 @@ private theorem det_distMatrix_eq_det_border (hG : G.Preconnected) {x : V}
   have hblock : D₂.submatrix e e =
       fromBlocks (Matrix.of fun _ _ : {z : V // z = x} ↦ (-2 : ℝ))
         (replicateRow {z : V // z = x} 1) (replicateCol {z : V // z = x} 1) (distMatrix H) := by
-    have hinl (i : {z : V // z = x}) : e (.inl i) = i.val := rfl
-    have hinr (i : U) : e (.inr i) = i.val := rfl
+    have hinl (i : {z : V // z = x}) : e (.inl i) = i.val :=
+      Equiv.sumCompl_apply_inl i
+    have hinr (i : U) : e (.inr i) = i.val :=
+      Equiv.sumCompl_apply_inr i
     ext (a | a) (b | b)
     · have hxy₁ := dist_eq_one_iff_adj.mpr hxy
       have hyx₁ := dist_eq_one_iff_adj.mpr hxy.symm
@@ -357,7 +357,7 @@ private theorem det_border_distMatrix_of_card_eq_one {S : Type u} [Fintype S] [D
   have hne : Nonempty V := Fintype.card_pos_iff.mp (by omega)
   let : Unique V := ⟨⟨Classical.choice hne⟩, fun _ ↦ Subsingleton.elim _ _⟩
   let P : Matrix S S ℝ := Matrix.of fun _ _ ↦ -2
-  have hP : P.det = -2 := by rw [det_unique]; rfl
+  have hP : P.det = -2 := by simp [P, det_unique]
   let : Invertible P := invertibleOfIsUnitDet P (isUnit_iff_ne_zero.mpr (by rw [hP]; norm_num))
   have hQ : (replicateCol S (1 : V → ℝ)) * P⁻¹ * replicateRow S (1 : V → ℝ) =
       Matrix.of fun _ _ : V ↦ -(1 / 2 : ℝ) := by
