@@ -34,6 +34,8 @@ factors `1 - x ^ dᵢ` is `(1 - x) ^ #s` times the product of the `x`-integers `
 ## Main results
 
 * `TauCeti.mul_geom_sum₂_add_pow`: `x * S + y ^ m = S * y + x ^ m` in any semiring.
+* `TauCeti.sum_range_pow_mul_sub_mul_pow`: `∑_{i < n} x ^ i (x - y) y ^ (n - 1 - i) = x ^ n - y ^ n`
+  in any ring.
 * `TauCeti.exists_one_add_pow_eq_and_geom_sum_eq`: `(1 + x) ^ r = 1 + r x + x² v` and
   `∑_{i < r} (1 + x) ^ i = r + C(r, 2) x + x² w` for some `v` and `w`.
 * `TauCeti.exists_one_add_pow_eq_add_pow_four_mul`: the third-order expansion
@@ -84,6 +86,21 @@ theorem mul_geom_sum₂_add_pow {S : Type*} [Semiring S] (x y : S) (m : ℕ) :
           rw [pow_succ y, pow_succ' x]
           simp only [mul_add, add_mul, mul_assoc, add_comm, add_left_comm]
       _ = ((∑ i ∈ range m, x ^ i * y ^ (m - 1 - i)) * y + x ^ m) * y + x ^ (m + 1) := by rw [ih]
+
+/-- The difference of two powers in a noncommutative ring telescopes:
+`∑_{i < n} x ^ i * (x - y) * y ^ (n - 1 - i) = x ^ n - y ^ n`. When `x` and `y` commute this is
+Mathlib's `Commute.geom_sum₂_mul`. -/
+theorem sum_range_pow_mul_sub_mul_pow {R : Type*} [Ring R] (x y : R) (n : ℕ) :
+    ∑ i ∈ range n, x ^ i * (x - y) * y ^ (n - 1 - i) = x ^ n - y ^ n := by
+  have hterm : ∀ i ∈ range n, x ^ i * (x - y) * y ^ (n - 1 - i) =
+      x ^ (i + 1) * y ^ (n - (i + 1)) - x ^ i * y ^ (n - i) := fun i hi ↦ by
+    have hi : n - i = n - (i + 1) + 1 := by
+      have := mem_range.mp hi
+      omega
+    rw [hi, pow_succ' y, pow_succ x, show n - 1 - i = n - (i + 1) by omega]
+    simp only [mul_sub, sub_mul, mul_assoc]
+  rw [sum_congr rfl hterm, sum_range_sub (fun i ↦ x ^ i * y ^ (n - i))]
+  simp
 
 /-- `(1 + x) ^ r = 1 + r x + x² v` and `∑_{i < r} (1 + x) ^ i = r + C(r, 2) x + x² w` for some
 `v` and `w`, in any ring. -/
