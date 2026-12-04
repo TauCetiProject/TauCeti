@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous
+public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
@@ -88,8 +88,7 @@ theorem regularizedHGFun_singleton_contiguous_lower (a b z : ℂ) :
     regularizedHGFun {a} {b - 1} z + (1 - b - z) * regularizedHGFun {a} {b} z +
       z * (b - a) * regularizedHGFun {a} {b + 1} z = 0 := by
   have h₁ := regularizedHGFun_singleton_sub_mul a (b - 1) z
-  rw [sub_add_cancel, show b - 1 + 2 = b + 1 by ring] at h₁
-  linear_combination h₁ - z * regularizedHGFun_singleton_eq_sub_mul_add_mul a b z
+  linear_combination (norm := ring_nf) h₁ - z * regularizedHGFun_singleton_eq_sub_mul_add_mul a b z
 
 /-- **DLMF 13.3.5**, regularized: `(a + z) 𝐌(a, b, z) + z (a − b) 𝐌(a, b + 1, z)
 − a 𝐌(a + 1, b, z) = 0`, for all complex `a`, `b`, `z`. -/
@@ -116,8 +115,8 @@ theorem regularizedHGFun_singleton_contiguous_diagonal (a b z : ℂ) :
     (a + 1) * z * regularizedHGFun {a + 2} {b + 2} z +
       (b - z) * regularizedHGFun {a + 1} {b + 1} z - regularizedHGFun {a} {b} z = 0 := by
   have h₁ := regularizedHGFun_singleton_eq_sub_mul_add_mul (a + 1) (b + 1) z
-  rw [show a + 1 + 1 = a + 2 by ring, show b + 1 + 1 = b + 2 by ring] at h₁
-  linear_combination -regularizedHGFun_singleton_sub_mul_add_one_left a b z - z * h₁
+  linear_combination (norm := ring_nf)
+    -regularizedHGFun_singleton_sub_mul_add_one_left a b z - z * h₁
 
 /-! ### Contiguous relations for `Γ(b) 𝐌(a, b, z)` -/
 
@@ -196,8 +195,7 @@ theorem Gamma_mul_regularizedHGFun_singleton_contiguous_diagonal (a : ℂ) {b : 
       (b + 1) * (b - z) * (Gamma (b + 1) * regularizedHGFun {a + 1} {b + 1} z) -
       b * (b + 1) * (Gamma b * regularizedHGFun {a} {b} z) = 0 := by
   have hΓ := Gamma_add_one (b + 1) fun h => hb₁ (by linear_combination h)
-  rw [show b + 1 + 1 = b + 2 by ring] at hΓ
-  linear_combination
+  linear_combination (norm := ring_nf)
     (b + 1) * Gamma (b + 1) * regularizedHGFun_singleton_contiguous_diagonal a b z +
     (a + 1) * z * regularizedHGFun {a + 2} {b + 2} z * hΓ +
     (b + 1) * regularizedHGFun {a} {b} z * Gamma_add_one b hb₀
@@ -246,11 +244,13 @@ theorem iterate_mul_deriv_mul_cpow_mul_regularizedHGFun_singleton (n : ℕ) (a b
     have hk := ((hasDerivAt_mul_cpow_mul_regularizedHGFun_singleton b (a + k) hx).const_mul
       ((ascPochhammer ℂ k).eval a)).deriv
     simp only [smul_eq_mul]
-    rw [show (fun t => t * ((ascPochhammer ℂ k).eval a * t ^ (a + k - 1) *
+    have hfun : (fun t => t * ((ascPochhammer ℂ k).eval a * t ^ (a + k - 1) *
         regularizedHGFun {a + k} {b} t)) = fun t => (ascPochhammer ℂ k).eval a *
-        (t * (t ^ (a + k - 1) * regularizedHGFun {a + k} {b} t)) from funext fun t => by ring,
-      hk, ascPochhammer_succ_eval, Nat.cast_succ, ← add_assoc,
-      show a + k + 1 - 1 = a + k by ring, ← mul_cpow_sub_one (slitPlane_ne_zero hx) (a + k)]
+        (t * (t ^ (a + k - 1) * regularizedHGFun {a + k} {b} t)) := by
+      funext t
+      ring
+    rw [hfun, hk, ascPochhammer_succ_eval, Nat.cast_succ, ← add_assoc,
+      add_sub_cancel_right, ← mul_cpow_sub_one (slitPlane_ne_zero hx) (a + k)]
     ring
   simpa [smul_eq_mul] using h
 
@@ -263,11 +263,10 @@ theorem hasDerivAt_cpow_mul_regularizedHGFun_singleton (a c : ℂ) {z : ℂ} (hz
     (hasDerivAt_regularizedHGFun_singleton a c z)
   have hz₀ := TauCeti.cpow_add_one_of_ne_zero (slitPlane_ne_zero hz) (c - 2)
   have hB := regularizedHGFun_singleton_sub_mul a (c - 1) z
-  rw [show c - 2 + 1 = c - 1 by ring] at hz₀
-  rw [sub_add_cancel, show c - 1 + 2 = c + 1 by ring] at hB
   refine h.congr_deriv ?_
-  simp only [id, show c - 1 - 1 = c - 2 by ring]
-  linear_combination a * regularizedHGFun {a + 1} {c + 1} z * hz₀ - z ^ (c - 2) * hB
+  simp only [id]
+  linear_combination (norm := ring_nf)
+    a * regularizedHGFun {a + 1} {c + 1} z * hz₀ - z ^ (c - 2) * hB
 
 /-- **DLMF 13.3.18**, regularized: `(d/dz)ⁿ (z^{b − 1} 𝐌(a, b, z)) = z^{b − n − 1} 𝐌(a, b − n, z)`
 on the slit plane, for all complex `a`, `b` and `n : ℕ`. -/
@@ -277,8 +276,7 @@ theorem iteratedDeriv_cpow_mul_regularizedHGFun_singleton (n : ℕ) (a b : ℂ) 
   have h := TauCeti.iteratedDeriv_eqOn_of_derivative_tower (n := n)
     (F := fun k t => t ^ (b - k - 1) * regularizedHGFun {a} {b - k} t) isOpen_slitPlane
     fun k _ x hx => (hasDerivAt_cpow_mul_regularizedHGFun_singleton a (b - k) hx).congr_deriv
-      (by simp only [show b - ((k + 1 : ℕ) : ℂ) = b - k - 1 by push_cast; ring,
-        show b - k - 1 - 1 = b - k - 2 by ring])
+      (by push_cast; ring_nf)
   simpa only [Nat.cast_zero, sub_zero] using h
 
 /-- The first step of DLMF 13.3.19:
@@ -312,14 +310,16 @@ theorem iterate_mul_deriv_mul_cpow_mul_exp_neg_mul_regularizedHGFun_singleton (n
     have hk := ((hasDerivAt_mul_cpow_mul_exp_neg_mul_regularizedHGFun_singleton b (a - k)
       hx).const_mul ((ascPochhammer ℂ k).eval (b - a))).deriv
     simp only [smul_eq_mul]
-    rw [show (fun t => t * ((ascPochhammer ℂ k).eval (b - a) * t ^ (b - a + k - 1) * exp (-t) *
-        regularizedHGFun {a - k} {b} t)) = fun t => (ascPochhammer ℂ k).eval (b - a) *
-        (t * (t ^ (b - (a - k) - 1) * exp (-t) * regularizedHGFun {a - k} {b} t)) from
-        funext fun t => by rw [show b - a + k - 1 = b - (a - k) - 1 by ring]; ring,
-      hk, ascPochhammer_succ_eval,
-      show b - a + ((k + 1 : ℕ) : ℂ) - 1 = b - (a - k) - 1 + 1 by push_cast; ring,
-      TauCeti.cpow_add_one_of_ne_zero (slitPlane_ne_zero hx),
-      show a - ((k + 1 : ℕ) : ℂ) = a - k - 1 by push_cast; ring]
+    have hfun : (fun t => t * ((ascPochhammer ℂ k).eval (b - a) * t ^ (b - a + k - 1) *
+        exp (-t) * regularizedHGFun {a - k} {b} t)) = fun t => (ascPochhammer ℂ k).eval (b - a) *
+        (t * (t ^ (b - (a - k) - 1) * exp (-t) * regularizedHGFun {a - k} {b} t)) := by
+      funext t
+      ring_nf
+    rw [hfun, hk, ascPochhammer_succ_eval]
+    have hx₀ := TauCeti.cpow_add_one_of_ne_zero (slitPlane_ne_zero hx) (b - (a - k) - 1)
+    push_cast
+    ring_nf at hx₀ ⊢
+    rw [hx₀]
     ring
   simpa only [smul_eq_mul, Nat.cast_zero, sub_zero, add_zero, ascPochhammer_zero,
     Polynomial.eval_one, one_mul] using h
@@ -359,12 +359,9 @@ theorem hasDerivAt_cpow_mul_exp_neg_mul_regularizedHGFun_singleton (a c : ℂ) {
     (hasDerivAt_regularizedHGFun_singleton a c z)
   have hz₀ := TauCeti.cpow_add_one_of_ne_zero (slitPlane_ne_zero hz) (c - 2)
   have hD := regularizedHGFun_singleton_contiguous_diagonal (a - 1) (c - 1) z
-  rw [show c - 2 + 1 = c - 1 by ring] at hz₀
-  rw [sub_add_cancel, sub_add_cancel, show a - 1 + 2 = a + 1 by ring,
-    show c - 1 + 2 = c + 1 by ring] at hD
   refine h.congr_deriv ?_
-  simp only [Pi.mul_apply, id, show c - 1 - 1 = c - 2 by ring]
-  linear_combination z ^ (c - 2) * exp (-z) * hD + exp (-z) *
+  simp only [Pi.mul_apply, id]
+  linear_combination (norm := ring_nf) z ^ (c - 2) * exp (-z) * hD + exp (-z) *
     (a * regularizedHGFun {a + 1} {c + 1} z - regularizedHGFun {a} {c} z) * hz₀
 
 /-- **DLMF 13.3.21**, regularized: `(d/dz)ⁿ (z^{b − 1} e^{−z} 𝐌(a, b, z))
@@ -377,9 +374,7 @@ theorem iteratedDeriv_cpow_mul_exp_neg_mul_regularizedHGFun_singleton (n : ℕ) 
     (F := fun k t => t ^ (b - k - 1) * exp (-t) * regularizedHGFun {a - k} {b - k} t)
     isOpen_slitPlane fun k _ x hx =>
       (hasDerivAt_cpow_mul_exp_neg_mul_regularizedHGFun_singleton (a - k) (b - k) hx).congr_deriv
-        (by simp only [show b - ((k + 1 : ℕ) : ℂ) = b - k - 1 by push_cast; ring,
-          show a - ((k + 1 : ℕ) : ℂ) = a - k - 1 by push_cast; ring,
-          show b - k - 1 - 1 = b - k - 2 by ring])
+        (by push_cast; ring_nf)
   simpa only [Nat.cast_zero, sub_zero] using h
 
 end Complex
