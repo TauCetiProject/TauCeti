@@ -103,8 +103,9 @@ def normalizedTraceFunctional : WeakDual ℂ (CStarMatrix n n ℂ) :=
 /-- `normalizedTraceFunctional n` evaluates to the normalized trace. -/
 @[simp]
 theorem normalizedTraceFunctional_apply (x : CStarMatrix n n ℂ) :
-    normalizedTraceFunctional n x = normalizedTrace x :=
-  (rfl)
+    normalizedTraceFunctional n x = normalizedTrace x := by
+  simp only [normalizedTraceFunctional, StrongDual.coe_toWeakDual,
+    PositiveContinuousLinearMap.coe_toContinuousLinearMap]
 
 variable (n) in
 /-- The normalized trace is a state for a nonempty index type. -/

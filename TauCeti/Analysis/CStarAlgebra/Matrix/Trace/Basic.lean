@@ -104,22 +104,24 @@ def normalizedTrace : CStarMatrix n n ℂ →P[ℂ] ℂ :=
       rw [LinearMap.smul_apply, traceLinearMap_apply, smul_eq_mul]
       exact mul_nonneg (by simp) (nonneg_iff_posSemidef.mp hx).trace_nonneg
 
-/-- Unfolding lemma for `normalizedTrace`. -/
-theorem normalizedTrace_def (x : CStarMatrix n n ℂ) :
+/-- The normalized trace of `x` is `k⁻¹ Tr(x)`. -/
+theorem normalizedTrace_apply (x : CStarMatrix n n ℂ) :
     normalizedTrace x = (Fintype.card n : ℂ)⁻¹ * (ofMatrix.symm x).trace := by
+  rw [normalizedTrace, PositiveLinearMap.toPositiveContinuousLinearMap_apply]
+  -- `PositiveLinearMap.mk₀` has no apply lemma in Mathlib; it applies the given linear map.
   change ((Fintype.card n : ℂ)⁻¹ • traceLinearMap n ℂ ℂ) x = _
   rw [LinearMap.smul_apply, traceLinearMap_apply, smul_eq_mul]
 
 /-- The normalized trace is the averaged sum of the diagonal entries. -/
 theorem normalizedTrace_eq_sum (x : CStarMatrix n n ℂ) :
     normalizedTrace x = (Fintype.card n : ℂ)⁻¹ * ∑ i, x i i := by
-  simp [normalizedTrace_def, Matrix.trace]
+  simp [normalizedTrace_apply, Matrix.trace]
 
 /-- The normalized trace of the identity is `1` for a nonempty index type. -/
 @[simp]
 theorem normalizedTrace_one [DecidableEq n] [Nonempty n] :
     normalizedTrace (1 : CStarMatrix n n ℂ) = 1 := by
-  rw [normalizedTrace_def, ofMatrix_symm_one, Matrix.trace_one]
+  rw [normalizedTrace_apply, ofMatrix_symm_one, Matrix.trace_one]
   exact inv_mul_cancel₀ (Nat.cast_ne_zero.mpr Fintype.card_ne_zero)
 
 /-- The normalized trace of the matrix unit `e_ij` is `1/k` if `i = j` and `0` otherwise. -/
@@ -139,14 +141,14 @@ theorem normalizedTrace_of_isEmpty [IsEmpty n] (x : CStarMatrix n n ℂ) :
 /-- The normalized trace is tracial. -/
 theorem normalizedTrace_mul_comm (x y : CStarMatrix n n ℂ) :
     normalizedTrace (x * y) = normalizedTrace (y * x) := by
-  rw [normalizedTrace_def, normalizedTrace_def, ofMatrix_symm_mul, ofMatrix_symm_mul,
+  rw [normalizedTrace_apply, normalizedTrace_apply, ofMatrix_symm_mul, ofMatrix_symm_mul,
     Matrix.trace_mul_comm]
 
 /-- The normalized trace of the adjoint is the conjugate of the normalized trace. -/
 @[simp]
 theorem normalizedTrace_star (x : CStarMatrix n n ℂ) :
-    normalizedTrace (star x) = star (normalizedTrace x) := by
-  simp [normalizedTrace_def, Matrix.trace_conjTranspose]
+    normalizedTrace (star x) = star (normalizedTrace x) :=
+  map_star (normalizedTrace : CStarMatrix n n ℂ →P[ℂ] ℂ).toPositiveLinearMap x
 
 /-- The normalized trace is invariant under conjugation `x ↦ uxv` by a left-invertible pair
 `vu = 1`. -/
@@ -171,7 +173,7 @@ theorem normalizedTrace_unitary_conj [DecidableEq n] {u : CStarMatrix n n ℂ}
 theorem normalizedTrace_star_mul_eq_inv_mul_frobenius_inner (x y : CStarMatrix n n ℂ) :
     normalizedTrace (star x * y) =
       (Fintype.card n : ℂ)⁻¹ * ⟪ofMatrix.symm x, ofMatrix.symm y⟫_ℂ := by
-  rw [normalizedTrace_def, frobenius_inner_eq_trace_conjTranspose_mul, ofMatrix_symm_mul,
+  rw [normalizedTrace_apply, frobenius_inner_eq_trace_conjTranspose_mul, ofMatrix_symm_mul,
     ofMatrix_symm_star]
 
 /-- The normalized 2-norm `‖x‖₂ = tr_k(x⋆x)^{1/2}` on `CStarMatrix n n ℂ`, `k^{-1/2}` times the
@@ -525,7 +527,7 @@ theorem card_mul_normalizedTrace (x : CStarMatrix n n ℂ) :
     (Fintype.card n : ℂ) * normalizedTrace x = (ofMatrix.symm x).trace := by
   cases isEmpty_or_nonempty n
   · simp [Matrix.trace]
-  · rw [normalizedTrace_def, mul_inv_cancel_left₀ (Nat.cast_ne_zero.mpr Fintype.card_ne_zero)]
+  · rw [normalizedTrace_apply, mul_inv_cancel_left₀ (Nat.cast_ne_zero.mpr Fintype.card_ne_zero)]
 
 section BlockTensor
 
@@ -577,7 +579,7 @@ theorem normalizedTrace_ofMatrix_fromBlocks (A : Matrix n n ℂ) (b : Matrix n m
       (Fintype.card n * normalizedTrace (ofMatrix A) +
           Fintype.card m * normalizedTrace (ofMatrix D)) /
         (Fintype.card n + Fintype.card m) := by
-  rw [card_mul_normalizedTrace, card_mul_normalizedTrace, normalizedTrace_def,
+  rw [card_mul_normalizedTrace, card_mul_normalizedTrace, normalizedTrace_apply,
     Equiv.symm_apply_apply, Equiv.symm_apply_apply, Equiv.symm_apply_apply,
     Matrix.trace_fromBlocks, Fintype.card_sum, Nat.cast_add, inv_mul_eq_div]
 
@@ -622,7 +624,7 @@ theorem normalizedTwoNorm_fromBlocks_sq (x : CStarMatrix n n ℂ) (y : CStarMatr
 theorem normalizedTrace_ofMatrix_kronecker (A : Matrix n n ℂ) (B : Matrix m m ℂ) :
     normalizedTrace (ofMatrix (A ⊗ₖ B)) =
       normalizedTrace (ofMatrix A) * normalizedTrace (ofMatrix B) := by
-  rw [normalizedTrace_def, normalizedTrace_def, normalizedTrace_def, Equiv.symm_apply_apply,
+  rw [normalizedTrace_apply, normalizedTrace_apply, normalizedTrace_apply, Equiv.symm_apply_apply,
     Equiv.symm_apply_apply, Equiv.symm_apply_apply, Matrix.trace_kronecker, Fintype.card_prod]
   push_cast
   ring
@@ -674,7 +676,7 @@ by `|n i| / |Σ i, n i|`. -/
 theorem normalizedTrace_blockDiagonal' (x : ∀ i, CStarMatrix (n i) (n i) ℂ) :
     normalizedTrace (ofMatrix (Matrix.blockDiagonal' fun i => ofMatrix.symm (x i))) =
       ∑ i, (Fintype.card (n i) / Fintype.card (Σ i, n i) : ℂ) * normalizedTrace (x i) := by
-  simp only [normalizedTrace_def, Equiv.symm_apply_apply, Matrix.trace_blockDiagonal',
+  simp only [normalizedTrace_apply, Equiv.symm_apply_apply, Matrix.trace_blockDiagonal',
     Finset.mul_sum]
   refine Finset.sum_congr rfl fun i _ => ?_
   rcases eq_or_ne (Fintype.card (n i)) 0 with h | h

@@ -82,7 +82,7 @@ theorem isTracialState_traceFst : traceFst.IsTracialState :=
 
 /-- **`γ` vanishes at `(0, 1)`.** -/
 theorem traceFst_zero_one : traceFst ((0, 1) : A) = 0 := by
-  simp [normalizedTrace_def]
+  simp [normalizedTrace_apply]
 
 /-- The unit `e = (1, 0)` of `I`. -/
 def unit : I :=

@@ -36,8 +36,8 @@ low-dimensional C⋆-algebras:
      state (`CStarMatrix.isTracialState_normalizedTrace`,
      `CStarMatrix.isFaithfulTrace_normalizedTrace`). Its trace kernel is `⊥`
      (`traceKernel_normalizedTrace_fin2`), whereas the linear kernel
-     `LinearMap.ker (CStarMatrix.normalizedTrace (n := Fin 2)).toLinearMap` contains `e01` and is
-     not closed under multiplication (`ker_normalizedTrace_fin2_not_mul_closed`).
+     `LinearMap.ker (CStarMatrix.normalizedTrace (n := Fin 2)).toLinearMap` is not a right ideal,
+     since it contains `e01` but excludes `e01 * e10` (`ker_normalizedTrace_fin2_not_mul_closed`).
    * Pulling `CStarMatrix.normalizedTrace (n := Fin 2)` back along the nonunital corner embedding
      `cornerHom : ℂ →⋆ₙₐ[ℂ] CStarMatrix (Fin 2) (Fin 2) ℂ` (`z ↦ z • e00`) breaks the state
      normalization (`not_isTracialState_comp_cornerHom`), whereas pulling it back along the unital
