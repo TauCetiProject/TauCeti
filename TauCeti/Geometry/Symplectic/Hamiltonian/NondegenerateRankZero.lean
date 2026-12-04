@@ -13,6 +13,7 @@ import Mathlib.FieldTheory.Separable
 import TauCeti.Algebra.Lie.AdjointAction.Basic
 import TauCeti.Algebra.Lie.Subalgebra.Cartan
 import TauCeti.Algebra.Lie.Subalgebra.Engel
+import TauCeti.Geometry.Symplectic.Hamiltonian.Quadratic.Symplectomorphism
 import TauCeti.Geometry.Symplectic.Plane
 import TauCeti.LinearAlgebra.End.Prod
 import TauCeti.LinearAlgebra.QuadraticForm.Prod
@@ -279,9 +280,10 @@ theorem isNondegenerateQuadraticFamily_comp_iff {V' : Type*} [AddCommGroup V'] [
     refine Subtype.ext ?_
     simp only [φ, LieEquiv.trans_apply, skewAdjointLieSubalgebraEquiv_apply,
       LieEquiv.ofEq_apply, LinearEquiv.lieConj_apply, coe_hamiltonianEndEquiv_apply]
-    refine ω'.eq_hamiltonianEnd_iff.2 fun v w ↦ ?_
-    rw [LinearEquiv.conj_apply_apply, ← e.apply_symm_apply w, he.apply, apply_hamiltonianEnd]
-    simp [QuadraticMap.polar]
+    ext v
+    rw [LinearEquiv.conj_apply_apply, he.hamiltonianEnd_comp, LinearMap.comp_apply,
+      LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply]
   have hspan : (lieSpan ℝ (skewAdjointLieSubalgebra ω.toBilinForm) (Set.range fun i ↦
       ω.hamiltonianEndEquiv ((Q i).comp (e : V →ₗ[ℝ] V')))).map (φ : _ →ₗ⁅ℝ⁆ _) =
       lieSpan ℝ (skewAdjointLieSubalgebra ω'.toBilinForm)

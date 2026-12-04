@@ -9,9 +9,10 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Integrable
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Quadratic.Reduction
 public import TauCeti.Geometry.Symplectic.Hamiltonian.SingularPoint.Manifold
 public import TauCeti.Geometry.Symplectic.Manifold.Darboux
-import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Symplectic.Hamiltonian.DarbouxChart
 import TauCeti.Geometry.Symplectic.Hamiltonian.Quadratic.Symplectomorphism
 import TauCeti.Geometry.Symplectic.Manifold.StronglyNondegenerate
 
@@ -29,8 +30,9 @@ proves for a constant symplectic form on a vector space: the transversal Hessian
 exist and Poisson-commute.
 
 * **The symplectic complement of `U`** is spanned by the Hamiltonian vectors `X_{ℓ ∘ F}(x)`
-  (`TauCeti.SmoothTwoForm.IsNondegenerate.orthogonal_ker_mvfderiv`), so `U` is coisotropic exactly
-  when the functions `ℓ ∘ F` Poisson-commute at `x`
+  (`TauCeti.SmoothTwoForm.IsNondegenerate.orthogonal_ker_mvfderiv`, in
+  `TauCeti.Geometry.Symplectic.Hamiltonian.Involutive`), so `U` is coisotropic exactly when the
+  functions `ℓ ∘ F` Poisson-commute at `x`
   (`TauCeti.SmoothTwoForm.IsNondegenerate.isCoisotropic_ker_mvfderiv_iff`).
 * **The Hessians descend.** If `f` is critical at `x` and `g` Poisson-commutes with `f` near `x`,
   then `X_g(x)` lies in the radical of the critical Hessian of `f`
@@ -50,10 +52,12 @@ exist and Poisson-commute.
   Hamiltonian endomorphisms in `sp(T_x M, σ_x)` commute
   (`TauCeti.SmoothTwoForm.IsSymplectic.commute_hamiltonianEnd_criticalHessian`). The proof reads
   `f` and `g` in a Darboux chart `κ` at `x`: there the Poisson bracket is that of the constant form
-  `ω₀` of the chart, the linear statement
-  `TauCeti.SymplecticForm.quadraticPoissonBracket_hessianQuadraticForm_eq_zero` applies, and the
-  differential of `κ` at `x` is a linear symplectomorphism carrying the critical Hessians to the
-  coordinate Hessians, along which the quadratic Poisson bracket is natural
+  `ω₀` of the chart (`TauCeti.SmoothTwoForm.IsNondegenerate.poissonBracket_comp_symm`), the linear
+  statement `TauCeti.SymplecticForm.quadraticPoissonBracket_hessianQuadraticForm_eq_zero` applies,
+  and the differential of `κ` at `x` is a linear symplectomorphism carrying the critical Hessians
+  to the coordinate Hessians
+  (`TauCeti.toQuadraticMap_toBilinForm_criticalHessian_eq_comp_partialDiffeomorph`), along which
+  the quadratic Poisson bracket is natural
   (`TauCeti.SymplecticForm.IsSymplectomorphism.quadraticPoissonBracket_comp`). Since `U` is
   coisotropic and reduction commutes with the Poisson bracket, the transversal Hessians
   Poisson-commute for the reduced form and their Hamiltonian endomorphisms commute
@@ -100,42 +104,6 @@ namespace IsNondegenerate
 
 variable (hσ : σ.IsNondegenerate)
 
-/-! ### The symplectic complement of `ker dF_x` -/
-
-/-- The Hamiltonian vector `X_{ℓ ∘ F}(x)` pairs with `v` to `ℓ (dF_x v)`. -/
-theorem symplecticFormAt_hamiltonianVectorField_comp (ℓ : G →L[ℝ] ℝ)
-    (hF : MDifferentiableAt I 𝓘(ℝ, G) F x) (v : TangentSpace I x) :
-    hσ.symplecticFormAt x (σ.hamiltonianVectorField (ℓ ∘ F) x) v = ℓ (mvfderiv I F x v) := by
-  rw [symplecticFormAt_apply, hσ.eval₂_hamiltonianVectorField, ℓ.mvfderiv_comp_apply hF]
-
-/-- **The symplectic complement of `ker dF_x`** is spanned by the Hamiltonian vectors
-`X_{ℓ ∘ F}(x)` of the functions `ℓ ∘ F`, for `ℓ` a continuous linear functional on `G`. -/
-theorem orthogonal_ker_mvfderiv (hF : MDifferentiableAt I 𝓘(ℝ, G) F x) :
-    (hσ.symplecticFormAt x).orthogonal (mvfderiv I F x).ker =
-      Submodule.span ℝ (Set.range fun ℓ : G →L[ℝ] ℝ ↦ σ.hamiltonianVectorField (ℓ ∘ F) x) := by
-  -- The symplectic complement of the span is `ker dF_x`; take complements again.
-  have h : (hσ.symplecticFormAt x).orthogonal (Submodule.span ℝ
-      (Set.range fun ℓ : G →L[ℝ] ℝ ↦ σ.hamiltonianVectorField (ℓ ∘ F) x)) =
-        (mvfderiv I F x).ker := by
-    ext v
-    rw [SymplecticForm.mem_orthogonal_span_iff, Set.forall_mem_range, LinearMap.mem_ker,
-      ContinuousLinearMap.coe_coe]
-    simp only [hσ.symplecticFormAt_hamiltonianVectorField_comp _ hF]
-    exact ⟨SeparatingDual.eq_zero_of_forall_dual_eq_zero (R := ℝ), fun h ℓ ↦ by rw [h, map_zero]⟩
-  rw [← h, SymplecticForm.orthogonal_orthogonal]
-
-/-- **`ker dF_x` is coisotropic exactly when the functions `ℓ ∘ F` Poisson-commute at `x`.** -/
-theorem isCoisotropic_ker_mvfderiv_iff (hF : MDifferentiableAt I 𝓘(ℝ, G) F x) :
-    (hσ.symplecticFormAt x).IsCoisotropic (mvfderiv I F x).ker ↔
-      ∀ ℓ ℓ' : G →L[ℝ] ℝ, σ.poissonBracket (ℓ ∘ F) (ℓ' ∘ F) x = 0 := by
-  rw [SymplecticForm.isCoisotropic_iff_le, hσ.orthogonal_ker_mvfderiv hF, Submodule.span_le,
-    Set.range_subset_iff, forall_comm]
-  refine forall_congr' fun ℓ' ↦ ?_
-  -- `{ℓ ∘ F, ℓ' ∘ F}(x) = ℓ (dF_x X_{ℓ' ∘ F}(x))`.
-  simp only [poissonBracket_eq_mvfderiv, ContinuousLinearMap.mvfderiv_comp_apply _ hF,
-    SetLike.mem_coe, LinearMap.mem_ker, ContinuousLinearMap.coe_coe]
-  exact ⟨fun h ℓ ↦ by rw [h, map_zero], SeparatingDual.eq_zero_of_forall_dual_eq_zero (R := ℝ)⟩
-
 /-! ### Hessians of critical functions along Hamiltonian vectors -/
 
 section Boundaryless
@@ -146,8 +114,7 @@ include hσ in
 /-- **The Hamiltonian vector of a commuting function lies in the radical of the critical
 Hessian.** If `f` is `C²` and critical at `x`, and `g` is `C²` at `x` and Poisson-commutes with `f`
 on a neighbourhood of `x`, then the critical Hessian of `f` at `x` pairs every vector with
-`X_g(x)` to zero. Indeed `df(X_g) = {f, g}` vanishes near `x`, and its derivative at `x` is
-`v ↦ Hess f(v, X_g(x))` because `df_x = 0`. -/
+`X_g(x)` to zero. -/
 theorem criticalHessian_hamiltonianVectorField_eq_zero {f g : M → ℝ}
     (hf : ContMDiffAt I 𝓘(ℝ) 2 f x) (hfx : mvfderiv I f x = 0) (hg : ContMDiffAt I 𝓘(ℝ) 2 g x)
     (hfg : σ.poissonBracket f g =ᶠ[𝓝 x] 0) (v : TangentSpace I x) :
@@ -167,8 +134,7 @@ theorem criticalHessian_hamiltonianVectorField_eq_zero {f g : M → ℝ}
       fun _ ↦ (0 : ℝ) := by
     filter_upwards [hfg] with y hy
     rw [← poissonBracket_eq_mvfderiv, hy, Pi.zero_apply]
-  rw [h0.mvfderiv_eq, mvfderiv_const]
-  rfl
+  rw [h0.mvfderiv_eq, mvfderiv_const, zero_apply]
 
 /-- **Critical Hessians of the components vanish on `(ker dF_x)^σ`.** Let `F` be `C²` at `x` and let
 `ℓ` vanish on the image of `dF_x`. If every function `ℓ' ∘ F` Poisson-commutes with `ℓ ∘ F` on a
@@ -182,9 +148,7 @@ theorem polar_criticalHessian_eq_zero_of_mem_orthogonal (hF : ContMDiffAt I 𝓘
     QuadraticMap.polar (criticalHessian I (ℓ ∘ F) x).toBilinForm.toQuadraticMap w v = 0 := by
   have hd : MDifferentiableAt I 𝓘(ℝ, G) F x := hF.mdifferentiableAt two_ne_zero
   have hf : ContMDiffAt I 𝓘(ℝ) 2 (ℓ ∘ F) x := ℓ.contMDiff.contMDiffAt.comp x hF
-  have hfx : mvfderiv I (ℓ ∘ F) x = 0 := ContinuousLinearMap.ext fun u ↦ by
-    rw [ℓ.mvfderiv_comp_apply hd]
-    exact congr($hℓ u)
+  have hfx : mvfderiv I (ℓ ∘ F) x = 0 := (ℓ.mvfderiv_comp hd).trans hℓ
   rw [hσ.orthogonal_ker_mvfderiv hd] at hw
   induction hw using Submodule.span_induction with
   | mem y hy =>
@@ -235,90 +199,6 @@ end IsNondegenerate
 
 /-! ### Poisson-commuting critical Hessians -/
 
-omit [FiniteDimensional ℝ E] in
-/-- In a Darboux chart `κ` pulling a constant symplectic form `ω₀` back to `σ`, the Poisson
-bracket of two functions at a point of the target is the Poisson bracket for `ω₀` of their
-coordinate expressions. -/
-private theorem poissonBracket_comp_symm_of_darbouxChart [FiniteDimensional ℝ E]
-    (hσ : σ.IsNondegenerate) {κ : PartialDiffeomorph I 𝓘(ℝ, E) M E ∞} {ω₀ : SymplecticForm E}
-    (hκσ : ∀ y ∈ κ.source, ∀ v w : TangentSpace I y,
-      σ.eval₂ y v w = ω₀ (mvfderiv I κ y v) (mvfderiv I κ y w))
-    {f g : M → ℝ} {z : E} (hz : z ∈ κ.target) (hf : MDifferentiableAt I 𝓘(ℝ) f (κ.symm z))
-    (hg : MDifferentiableAt I 𝓘(ℝ) g (κ.symm z)) :
-    ω₀.poissonBracket (f ∘ κ.symm) (g ∘ κ.symm) z = σ.poissonBracket f g (κ.symm z) := by
-  have hy : κ.symm z ∈ κ.source := κ.map_target hz
-  have hφ : MDifferentiableAt 𝓘(ℝ, E) I κ.symm z := κ.symm.mdifferentiableAt (by simp) hz
-  -- The differential of `κ⁻¹` carries the Hamiltonian vector of `g ∘ κ⁻¹` to that of `g`.
-  have hX : mfderiv 𝓘(ℝ, E) I κ.symm z (ω₀.constSmooth.hamiltonianVectorField (g ∘ κ.symm) z) =
-      σ.hamiltonianVectorField g (κ.symm z) := by
-    refine (SymplecticForm.isNondegenerate_constSmooth ω₀).map_hamiltonianVectorField_of_eval₂ hσ
-      (LinearMap.mem_range.2 ((κ.symm.isInvertible_mfderiv (by simp) hz).surjective _))
-      (fun u v ↦ ?_) fun u ↦ (mvfderiv_comp_apply z hg hφ u).symm
-    rw [hκσ _ hy, SymplecticForm.fromTangentSpace_constSmooth_apply,
-      mvfderiv_apply_eq_mfderiv_apply, mvfderiv_apply_eq_mfderiv_apply,
-      κ.mfderiv_apply_mfderiv_symm_apply (by simp) hz,
-      κ.mfderiv_apply_mfderiv_symm_apply (by simp) hz]
-    rfl
-  rw [← SymplecticForm.poissonBracket_constSmooth, poissonBracket_eq_mvfderiv,
-    mvfderiv_comp_apply z hf hφ, hX, poissonBracket_eq_mvfderiv]
-
-omit [FiniteDimensional ℝ E] in
-/-- In a Darboux chart `κ` at `x`, a function `k` which is `C²` and critical at `x` has a `C²`
-coordinate expression `k ∘ κ⁻¹`, critical at `κ x`, whose Hessian read through `dκ_x` is the
-critical Hessian of `k`. -/
-private theorem coordinate_of_darbouxChart [I.Boundaryless] {κ : PartialDiffeomorph I 𝓘(ℝ, E) M E ∞}
-    (hxs : x ∈ κ.source) {k : M → ℝ} (hk : ContMDiffAt I 𝓘(ℝ) 2 k x)
-    (hkx : mvfderiv I k x = 0) :
-    ContDiffAt ℝ 2 (k ∘ κ.symm) (κ x) ∧ fderiv ℝ (k ∘ κ.symm) (κ x) = 0 ∧
-      (criticalHessian I k x).toBilinForm.toQuadraticMap =
-        (hessianQuadraticForm (k ∘ κ.symm) (κ x)).comp
-          (mfderiv I 𝓘(ℝ, E) κ x : TangentSpace I x →ₗ[ℝ] TangentSpace 𝓘(ℝ, E) (κ x)) := by
-  have : IsManifold I 2 M := IsManifold.of_le (n := ∞) (by simp)
-  have hzx : κ.symm (κ x) = x := κ.left_inv hxs
-  have hφ : ContMDiffAt 𝓘(ℝ, E) I 2 κ.symm (κ x) :=
-    (κ.symm.contMDiffOn.contMDiffAt (κ.open_target.mem_nhds (κ.map_source hxs))).of_le (by simp)
-  have hκ : ContMDiffAt I 𝓘(ℝ, E) 2 κ x :=
-    (κ.contMDiffOn.contMDiffAt (κ.open_source.mem_nhds hxs)).of_le (by simp)
-  have hk' : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 2 (k ∘ κ.symm) (κ x) := hk.comp_of_eq hφ hzx
-  have hk0 : mvfderiv 𝓘(ℝ, E) (k ∘ κ.symm) (κ x) = 0 := ContinuousLinearMap.ext fun u ↦ by
-    rw [mvfderiv_comp_apply_of_eq (κ x) (hk.mdifferentiableAt two_ne_zero)
-      (hφ.mdifferentiableAt two_ne_zero) hzx, hkx]
-    rfl
-  refine ⟨contMDiffAt_iff_contDiffAt.1 hk', ContinuousLinearMap.ext fun u ↦
-    (mvfderiv_eq_fderiv_apply _ _ u).symm.trans congr($hk0 u), ?_⟩
-  -- Near `x`, `k` is its coordinate expression read through `κ`.
-  have hke : k =ᶠ[𝓝 x] (k ∘ κ.symm) ∘ κ :=
-    eventually_of_mem (κ.open_source.mem_nhds hxs) fun y hy ↦ by simp [κ.left_inv hy]
-  rw [criticalHessian_congr_of_eventuallyEq hke,
-    toQuadraticMap_toBilinForm_criticalHessian_comp hk' hκ (mem_criticalPoints.2 hk0),
-    toQuadraticMap_toBilinForm_criticalHessian_modelSpace]
-  -- The two sides differ only in the coercions of `dκ_x` to a linear map.
-  rfl
-
-omit [FiniteDimensional ℝ E] in
-/-- In a Darboux chart `κ` at `x` pulling a constant form `ω₀` back to `σ`, the coordinate
-expressions of two `C²` functions which Poisson-commute near `x` Poisson-commute for `ω₀` near
-`κ x`. -/
-private theorem poissonBracket_comp_symm_eventuallyEq_zero [FiniteDimensional ℝ E]
-    (hσ : σ.IsNondegenerate) {κ : PartialDiffeomorph I 𝓘(ℝ, E) M E ∞} {ω₀ : SymplecticForm E}
-    (hκσ : ∀ y ∈ κ.source, ∀ v w : TangentSpace I y,
-      σ.eval₂ y v w = ω₀ (mvfderiv I κ y v) (mvfderiv I κ y w))
-    (hxs : x ∈ κ.source) {f g : M → ℝ} (hf : ContMDiffAt I 𝓘(ℝ) 2 f x)
-    (hg : ContMDiffAt I 𝓘(ℝ) 2 g x) (hfg : σ.poissonBracket f g =ᶠ[𝓝 x] 0) :
-    ω₀.poissonBracket (f ∘ κ.symm) (g ∘ κ.symm) =ᶠ[𝓝 (κ x)] 0 := by
-  have : IsManifold I 2 M := IsManifold.of_le (n := ∞) (by simp)
-  have hz : κ x ∈ κ.target := κ.map_source hxs
-  have hd {k : M → ℝ} (hk : ContMDiffAt I 𝓘(ℝ) 2 k x) :
-      ∀ᶠ y in 𝓝 x, MDifferentiableAt I 𝓘(ℝ) k y :=
-    ((contMDiffAt_iff_contMDiffAt_nhds (by simp)).1 hk).mono fun _ h ↦
-      h.mdifferentiableAt two_ne_zero
-  -- Pull the conditions at points near `x` back along `κ⁻¹`, continuous at `κ x`.
-  have hev := (κ.symm.contMDiffOn.contMDiffAt (κ.open_target.mem_nhds hz)).continuousAt.eventually
-    ((κ.left_inv hxs).symm ▸ (hfg.and ((hd hf).and (hd hg))))
-  filter_upwards [hev, κ.open_target.mem_nhds hz] with z ⟨h0, hfz, hgz⟩ hz'
-  rw [poissonBracket_comp_symm_of_darbouxChart hσ hκσ hz' hfz hgz, h0, Pi.zero_apply,
-    Pi.zero_apply]
-
 namespace IsSymplectic
 
 variable [I.Boundaryless] (hσ : σ.IsSymplectic)
@@ -336,10 +216,17 @@ theorem quadraticPoissonBracket_criticalHessian_eq_zero {f g : M → ℝ}
   -- Read `f` and `g` in a Darboux chart `κ` at `x`, with constant form `ω₀`, where the linear
   -- statement applies to their coordinate expressions.
   obtain ⟨κ, ω₀, hxs, -, hκσ⟩ := hσ.exists_darbouxChart x
-  obtain ⟨hf', hf0, hHf⟩ := coordinate_of_darbouxChart hxs hf hfx
-  obtain ⟨hg', hg0, hHg⟩ := coordinate_of_darbouxChart hxs hg hgx
-  have h := ω₀.quadraticPoissonBracket_hessianQuadraticForm_eq_zero hf' hg' hf0 hg0
-    (poissonBracket_comp_symm_eventuallyEq_zero hσ.isNondegenerate hκσ hxs hf hg hfg)
+  have : IsManifold I 2 M := IsManifold.of_le (n := ∞) (by simp)
+  have hd {k : M → ℝ} (hk : ContMDiffAt I 𝓘(ℝ) 2 k x) :
+      ∀ᶠ y in 𝓝 x, MDifferentiableAt I 𝓘(ℝ) k y :=
+    ((contMDiffAt_iff_contMDiffAt_nhds (by simp)).1 hk).mono fun _ h ↦
+      h.mdifferentiableAt two_ne_zero
+  have h := ω₀.quadraticPoissonBracket_hessianQuadraticForm_eq_zero
+    (κ.contDiffAt_comp_symm (by simp) hxs hf) (κ.contDiffAt_comp_symm (by simp) hxs hg)
+    (κ.fderiv_comp_symm_eq_zero (by simp) hxs (hf.mdifferentiableAt two_ne_zero) hfx)
+    (κ.fderiv_comp_symm_eq_zero (by simp) hxs (hg.mdifferentiableAt two_ne_zero) hgx)
+    (hσ.isNondegenerate.poissonBracket_comp_symm_eventuallyEq_zero (by simp) hκσ hxs (hd hf)
+      (hd hg) hfg)
   rw [SymplecticForm.quadraticPoissonBracket_smul_left,
     SymplecticForm.quadraticPoissonBracket_smul_right, smul_smul, smul_eq_zero] at h
   -- The differential of `κ` at `x` is a linear symplectomorphism from `σ_x` to `ω₀`, along which
@@ -349,8 +236,12 @@ theorem quadraticPoissonBracket_criticalHessian_eq_zero {f g : M → ℝ}
       e.toLinearEquiv := SymplecticForm.isSymplectomorphism_iff.2 fun u w ↦ by
     rw [IsNondegenerate.symplecticFormAt_apply, hκσ x hxs, mvfderiv_apply_eq_mfderiv_apply,
       mvfderiv_apply_eq_mfderiv_apply, ← he]
+    -- Both sides apply `ω₀` to `e u` and `e w`, read once in `E` and once in the tangent space
+    -- `TangentSpace 𝓘(ℝ, E) (κ x)`, which is `E` by definition.
     rfl
-  rw [hHf, hHg, ← he, ContinuousLinearEquiv.toLinearMap_toContinuousLinearMap,
+  rw [toQuadraticMap_toBilinForm_criticalHessian_eq_comp_partialDiffeomorph (by simp) hxs hf hfx,
+    toQuadraticMap_toBilinForm_criticalHessian_eq_comp_partialDiffeomorph (by simp) hxs hg hgx,
+    ← he, ContinuousLinearEquiv.toLinearMap_toContinuousLinearMap,
     hsymp.quadraticPoissonBracket_comp, h.resolve_left (by norm_num)]
   ext v
   simp
@@ -394,14 +285,10 @@ theorem quadraticPoissonBracket_reducedQuadraticForm_criticalHessian_eq_zero
   have hd : MDifferentiableAt I 𝓘(ℝ, G) F x := hF.mdifferentiableAt two_ne_zero
   have hU := (hσ.isNondegenerate.isCoisotropic_ker_mvfderiv_iff hd).2
     fun ℓ ℓ' ↦ (hcomm ℓ ℓ').self_of_nhds
-  have hcrit {ℓ : G →L[ℝ] ℝ} (hℓ : ℓ.comp (mvfderiv I F x) = 0) :
-      mvfderiv I (ℓ ∘ F) x = 0 := ContinuousLinearMap.ext fun u ↦ by
-    rw [ℓ.mvfderiv_comp_apply hd]
-    exact congr($hℓ u)
   exact (hσ.isNondegenerate.symplecticFormAt x).quadraticPoissonBracket_reducedQuadraticForm_eq_zero
     hU hQ hQ' (hσ.quadraticPoissonBracket_criticalHessian_eq_zero
-      (ℓ.contMDiff.contMDiffAt.comp x hF) (ℓ'.contMDiff.contMDiffAt.comp x hF) (hcrit hℓ)
-      (hcrit hℓ') (hcomm ℓ ℓ'))
+      (ℓ.contMDiff.contMDiffAt.comp x hF) (ℓ'.contMDiff.contMDiffAt.comp x hF)
+      ((ℓ.mvfderiv_comp hd).trans hℓ) ((ℓ'.mvfderiv_comp hd).trans hℓ') (hcomm ℓ ℓ'))
 
 /-- **The transversal Hamiltonian endomorphisms commute.** For a symplectic form, let the functions
 `ℓ ∘ F` pairwise Poisson-commute near `x`, and let `ℓ` and `ℓ'` vanish on the image of `dF_x`.
@@ -469,21 +356,6 @@ end IsSymplectic
 namespace IsIntegrableSystem
 
 variable {ι : Type*} [Fintype ι] {F : M → ι → ℝ}
-
-/-- **Functions of the integrals of an integrable system Poisson-commute**: for continuous linear
-functionals `ℓ` and `ℓ'` on `ℝ^ι`, the functions `ℓ ∘ F` and `ℓ' ∘ F` Poisson-commute everywhere,
-since their differentials vanish on `ker dF`. -/
-theorem poissonBracket_comp_eq_zero (h : σ.IsIntegrableSystem F) (hσ : σ.IsNondegenerate)
-    (ℓ ℓ' : (ι → ℝ) →L[ℝ] ℝ) (x : M) : σ.poissonBracket (ℓ ∘ F) (ℓ' ∘ F) x = 0 := by
-  have hF : MDifferentiableAt I 𝓘(ℝ, ι → ℝ) F x := (h.contMDiff x).mdifferentiableAt (by simp)
-  have hker (ℓ : (ι → ℝ) →L[ℝ] ℝ) :
-      (mfderiv I 𝓘(ℝ, ι → ℝ) F x).ker ≤ (mvfderiv I (ℓ ∘ F) x).ker := fun v hv ↦ by
-    rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, ℓ.mvfderiv_comp_apply hF,
-      mvfderiv_apply_eq_mfderiv_apply]
-    rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe] at hv
-    rw [hv]
-    exact ℓ.map_zero
-  exact hσ.poissonBracket_eq_zero_of_ker_le (h.poissonBracket_eq_zero · · x) (hker ℓ) (hker ℓ')
 
 variable [I.Boundaryless]
 

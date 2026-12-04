@@ -53,6 +53,8 @@ is Lagrangian (`TauCeti.SmoothTwoForm.IsIntegrableSystem.isLagrangian_ker_mfderi
 `f` Poisson-commutes at `x` with every `F_i` exactly when its differential vanishes on this
 kernel (`TauCeti.SmoothTwoForm.IsIntegrableSystem.ker_mfderiv_le_ker_iff`): a Hamiltonian belongs
 to the system exactly when, at regular points, its differential is a combination of the `dF_i`.
+At every point, the functions `ℓ ∘ F`, for `ℓ` a linear functional on `ℝ^ι`, pairwise
+Poisson-commute (`TauCeti.SmoothTwoForm.IsIntegrableSystem.poissonBracket_comp_eq_zero`).
 Such a function is then locally a function of the integrals: near a regular point `x`, a `C^n`
 function `f` Poisson-commuting with every `F_i` is `ψ ∘ F` with `ψ` of class `C^n` at `F x`
 (`TauCeti.SmoothTwoForm.IsIntegrableSystem.exists_eventuallyEq_comp`). On an open set of regular
@@ -292,6 +294,21 @@ theorem ker_mfderiv_le_ker_of_isFirstIntegral (hx : IsRegularPoint I 𝓘(ℝ, �
     (hf : ∀ i, σ.IsFirstIntegral f (F · i)) :
     (mfderiv I 𝓘(ℝ, ι → ℝ) F x).ker ≤ (mvfderiv I f x).ker :=
   (h.ker_mfderiv_le_ker_iff hσ hx f).2 fun i ↦ hf i x
+
+/-- **Functions of the integrals of an integrable system Poisson-commute**: for continuous linear
+functionals `ℓ` and `ℓ'` on `ℝ^ι`, the functions `ℓ ∘ F` and `ℓ' ∘ F` Poisson-commute
+everywhere. -/
+theorem poissonBracket_comp_eq_zero (ℓ ℓ' : (ι → ℝ) →L[ℝ] ℝ) (x : M) :
+    σ.poissonBracket (ℓ ∘ F) (ℓ' ∘ F) x = 0 := by
+  have hF : MDifferentiableAt I 𝓘(ℝ, ι → ℝ) F x := (h.contMDiff x).mdifferentiableAt (by simp)
+  have hker (ℓ : (ι → ℝ) →L[ℝ] ℝ) :
+      (mfderiv I 𝓘(ℝ, ι → ℝ) F x).ker ≤ (mvfderiv I (ℓ ∘ F) x).ker := fun v hv ↦ by
+    rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, ℓ.mvfderiv_comp_apply hF,
+      mvfderiv_apply_eq_mfderiv_apply]
+    rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe] at hv
+    rw [hv]
+    exact ℓ.map_zero
+  exact hσ.poissonBracket_eq_zero_of_ker_le (h.poissonBracket_eq_zero · · x) (hker ℓ) (hker ℓ')
 
 section Boundaryless
 
