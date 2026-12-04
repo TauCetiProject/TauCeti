@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.NormalModel.PhysicalScale
 public import TauCeti.Analysis.PDE.SeibergWitten.NormalModel.PhysicalSection
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Sobolev.Semiclassical.Mixed
 import TauCeti.LinearAlgebra.CliffordAlgebra.Hermitian.Basic
 
 /-!
@@ -59,7 +60,10 @@ along the normal plane `span {e₂, e₃}`, whose frame coordinates are `(w(y), 
 So the residual of a moving family of vortices is `O(h)` pointwise, and with no forcing it is
 `h • baseCouplingDefect (P ∘ (w, z)) ∘ N`
 (`TauCeti.SeibergWitten.flatPhysicalSection_scaledFamily_zero_zero_eq_smul_comp`), the same
-profile at every scale.
+profile at every scale. For the moving normalized vortices `(w, z) ↦ y_{σ w}(z)` the slices are
+vortices, so this residual formula holds for every differentiable family `σ` of divisor
+coordinates
+(`TauCeti.SeibergWitten.flatPhysicalSection_scaledFamily_normalizedVortex_zero_zero_eq_smul_comp`).
 
 **Norms.** The normal dilation contributes the area factor `h²` of the normal plane, so for
 `0 < h ≤ 1` the residual has rescaled target norm
@@ -67,8 +71,8 @@ profile at every scale.
 `‖S_h(0, 0)‖_(F_(r,s-1))² ≤ 4 h⁴ ‖P ∘ (w, z)‖_(F_(1,s-1))²`
 
 (`TauCeti.SeibergWitten.rescaledTargetNormSq_flatPhysicalSection_scaledFamily_zero_zero_le`), and
-in order zero, the physical `L²` norm, it is exactly `h⁴` times the squared `L²` norm of the
-unit-scale profile
+in order zero, the physical `L²` norm, it is for every `h > 0` exactly `h⁴` times the squared
+`L²` norm of the unit-scale profile
 (`TauCeti.SeibergWitten.rescaledTargetNormSq_one_flatPhysicalSection_scaledFamily_zero_zero`), so
 `h⁴ ‖P ∘ (w, z)‖₂² ≤ ‖S_h(0, 0)‖_(F_(r,0))² ≤ 4 h⁴ ‖P ∘ (w, z)‖₂²`
 (`TauCeti.SeibergWitten.`
@@ -76,10 +80,9 @@ unit-scale profile
 `TauCeti.SeibergWitten.rescaledTargetNormSq_one_flatPhysicalSection_scaledFamily_zero_zero_le`).
 The pointwise size `h` of the residual gains a further factor `h` from the normal volume `h²` in
 the physical `L²` norm, and no more: the derivatives along the dilated normal plane cost `h⁻¹`
-each, which the weights `h^(2j)` of the rescaled norms absorb. For the moving normalized vortices
-`(w, z) ↦ y_{σ w}(z)` the slices are vortices, so these statements hold for every differentiable
-family `σ` of divisor coordinates
-(`TauCeti.SeibergWitten.flatPhysicalSection_scaledFamily_normalizedVortex_zero_zero_eq_smul_comp`).
+each, which the weights `h^(2j)` of the rescaled norms absorb. These bounds apply to any such
+family, including the moving normalized vortices, once its base coupling has the stated
+regularity and integrability.
 
 The statements are in a flat chart; the curvature of the normal tube, the background connection
 and the cutoffs, which enter the section on a four-manifold, are not treated here.
@@ -242,7 +245,27 @@ end Defect
 
 section Residual
 
-variable [Fact (finrank ℝ V = 4)] [FiniteDimensional ℂ W] (hQ : ∀ v, Q v = -‖v‖ ^ 2)
+variable [Fact (finrank ℝ V = 4)]
+
+/-- The curvature row of the residual: two self-dual two-vectors `F` and `G` whose coordinates
+along `e₀ ∧ e₁`, `e₀ ∧ e₂` and `e₀ ∧ e₃` differ by `0`, `-a` and `-b` satisfy
+`F = G - (a (e₀ ∧ e₂ - e₁ ∧ e₃) + b (e₀ ∧ e₃ + e₁ ∧ e₂))`. -/
+private theorem eq_sub_of_inner_of_hodgeStar_eq_self (hkl : 2 + 2 = finrank ℝ V)
+    (he : e.toBasis.orientation = o) {F G : ⋀[ℝ]^2 V} (hF : o.hodgeStar hkl F = F)
+    (hG : o.hodgeStar hkl G = G) {a b : ℝ}
+    (h₁ : ⟪F, ιMulti ℝ 2 ![e 0, e 1]⟫ = ⟪G, ιMulti ℝ 2 ![e 0, e 1]⟫)
+    (h₂ : ⟪F, ιMulti ℝ 2 ![e 0, e 2]⟫ = ⟪G, ιMulti ℝ 2 ![e 0, e 2]⟫ - a)
+    (h₃ : ⟪F, ιMulti ℝ 2 ![e 0, e 3]⟫ = ⟪G, ιMulti ℝ 2 ![e 0, e 3]⟫ - b) :
+    F = G - (a • (ιMulti ℝ 2 ![e 0, e 2] - ιMulti ℝ 2 ![e 1, e 3]) +
+      b • (ιMulti ℝ 2 ![e 0, e 3] + ιMulti ℝ 2 ![e 1, e 2])) := by
+  have hμ := o.eq_inner_smul_add_of_hodgeStar_eq_self hkl he (F := F - G)
+    (by rw [map_sub, hF, hG])
+  rw [inner_sub_left, inner_sub_left, inner_sub_left, h₁, h₂, h₃, sub_self, zero_smul, zero_add,
+    sub_sub_cancel_left, sub_sub_cancel_left] at hμ
+  rw [← sub_add_cancel F G, hμ]
+  module
+
+variable [FiniteDimensional ℂ W] (hQ : ∀ v, Q v = -‖v‖ ^ 2)
   (hkl : 2 + 2 = finrank ℝ V) (he : e.toBasis.orientation = o) (h₀ : J (e 0) = e 1)
   (h₂ : J (e 2) = e 3) (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v))
   {u₀ : positiveHalfSpinors o ρ} (hu₀ : cliffordProjection o ρ J.kahlerForm u₀ = u₀)
@@ -269,22 +292,15 @@ theorem flatPhysicalSection_one_familyNormalModel_zero_zero
     h₂ hρ hu₀ hW hu₀₁ hΦ.hasFDerivAt_slice_snd.differentiableAt).2 hx
   rw [flatPhysicalSection_zero_zero, baseCouplingDefect_apply]
   refine Prod.ext (by simp) (Prod.ext ?_ ?_)
-  · -- The curvature row is the flat curvature side minus that of the frozen slice, which is
-    -- `ω / 8`; the difference is self-dual with coordinates `0`, `-P₀` and `-P₁`.
-    have hμ := o.eq_inner_smul_add_of_hodgeStar_eq_self hkl he (F :=
-      flatCurvature o ρ hkl (familyNormalModelConnection e Φ 0) (familyNormalModelSpinor e u₀ Φ 0)
-          y -
-        flatCurvature o ρ hkl (normalModelConnection e (fun z ↦ Φ (baseCoord e y, z)) 0)
-          (normalModelSpinor e u₀ (fun z ↦ Φ (baseCoord e y, z)) 0) y)
-      (by rw [map_sub, hodgeStar_flatCurvature, hodgeStar_flatCurvature])
-    rw [inner_sub_left, inner_sub_left, inner_sub_left,
-      inner_flatCurvature_familyNormalModel_zero_one hQ hkl he h₀ h₂ hρ hu₀ hu₀₁ hΦ,
-      inner_flatCurvature_familyNormalModel_zero_two hQ hkl he h₀ h₂ hρ hu₀ hu₀₁ hΦ,
-      inner_flatCurvature_familyNormalModel_zero_three hQ hkl he h₀ h₂ hρ hu₀ hu₀₁ hΦ, sub_self,
-      zero_smul, zero_add, sub_sub_cancel_left, sub_sub_cancel_left, hfC] at hμ
+  · -- The curvature row is the flat curvature side, which differs from that of the frozen slice,
+    -- `ω / 8`, by a self-dual two-vector with coordinates `0`, `-P₀` and `-P₁`.
     simp only [one_pow, one_smul, Prod.snd_add, Prod.fst_add]
-    rw [hμ]
-    module
+    rw [eq_sub_of_inner_of_hodgeStar_eq_self hkl he (hodgeStar_flatCurvature ..)
+      (hodgeStar_flatCurvature ..)
+      (inner_flatCurvature_familyNormalModel_zero_one hQ hkl he h₀ h₂ hρ hu₀ hu₀₁ hΦ)
+      (inner_flatCurvature_familyNormalModel_zero_two hQ hkl he h₀ h₂ hρ hu₀ hu₀₁ hΦ)
+      (inner_flatCurvature_familyNormalModel_zero_three hQ hkl he h₀ h₂ hρ hu₀ hu₀₁ hΦ), hfC]
+    abel
   · simp only [Prod.snd_add, add_zero, Complex.ofReal_one, one_smul]
     rw [flatDirac_familyNormalModel_eq_add hQ h₀ h₂ hu₀ hΦ, hfD, zero_add]
 
@@ -320,19 +336,13 @@ theorem flatPhysicalSection_scaledFamily_zero_zero (hh : h ≠ 0)
         (scaledFamilySpinor e u₀ h Φ) y = scaledFamilyCurvature e hkl u₀ h Φ y := by
       rw [flatCurvature_def, scaledFamilyCurvature_def, extDeriv_smul, ← smul_neg, map_smul,
         map_smul, smul_add]
-    have hμ := o.eq_inner_smul_add_of_hodgeStar_eq_self hkl he (F :=
-      scaledFamilyCurvature e hkl u₀ h Φ y -
-        flatCurvature o ρ hkl (normalModelConnection e (fun z ↦ Φ (baseCoord e y, z)) 0)
-          (normalModelSpinor e u₀ (fun z ↦ Φ (baseCoord e y, z)) 0) (h⁻¹ • y))
-      (by rw [map_sub, scaledFamilyCurvature_eq hkl hh, hodgeStar_flatCurvature,
-        hodgeStar_flatCurvature])
-    rw [inner_sub_left, inner_sub_left, inner_sub_left,
-      inner_scaledFamilyCurvature_zero_one hQ hkl he h₀ h₂ hρ hu₀ hh hu₀₁ hΦ,
-      inner_scaledFamilyCurvature_zero_two hQ hkl he h₀ h₂ hρ hu₀ hh hu₀₁ hΦ,
-      inner_scaledFamilyCurvature_zero_three hQ hkl he h₀ h₂ hρ hu₀ hh hu₀₁ hΦ, sub_self,
-      zero_smul, zero_add, sub_sub_cancel_left, sub_sub_cancel_left, hfC] at hμ
     simp only [Prod.snd_add, Prod.fst_add, Prod.smul_snd, Prod.smul_fst]
-    rw [hcurv, hμ]
+    rw [hcurv, eq_sub_of_inner_of_hodgeStar_eq_self hkl he
+      (by rw [scaledFamilyCurvature_eq hkl hh, hodgeStar_flatCurvature])
+      (hodgeStar_flatCurvature ..)
+      (inner_scaledFamilyCurvature_zero_one hQ hkl he h₀ h₂ hρ hu₀ hh hu₀₁ hΦ)
+      (inner_scaledFamilyCurvature_zero_two hQ hkl he h₀ h₂ hρ hu₀ hh hu₀₁ hΦ)
+      (inner_scaledFamilyCurvature_zero_three hQ hkl he h₀ h₂ hρ hu₀ hh hu₀₁ hΦ), hfC]
     module
   · simp only [Prod.snd_add, add_zero, Prod.smul_snd]
     rw [flatDirac_scaledFamily_eq_add hQ h₀ h₂ hu₀ hh hΦ, hfD, smul_zero, zero_add,
@@ -417,13 +427,13 @@ theorem rescaledTargetNormSq_flatPhysicalSection_scaledFamily_zero_zero_le (s : 
         exact hN.trans (by gcongr; exact hL.trans (by gcongr))
     _ = 4 * h ^ 4 * rescaledTargetNormSq s 1 P := by ring
 
-/-- **The physical `L²` norm of the residual of a moving family of vortices.** Let `0 < h ≤ 1`,
-and let `Φ` be a differentiable family of plane fields over the base all of whose slices are plane
+/-- **The physical `L²` norm of the residual of a moving family of vortices.** Let `0 < h`, and
+let `Φ` be a differentiable family of plane fields over the base all of whose slices are plane
 vortices, with base coupling `P` read at the coordinates `(w, z)`. With no forcing, the physical
 section at scale `h` at the pair of `Φ` and the increments `(0, 0)` has squared `L²` norm `h⁴`
 times that of the defect of `P`. -/
 theorem rescaledTargetNormSq_one_flatPhysicalSection_scaledFamily_zero_zero (hh : 0 < h)
-    (hh₁ : h ≤ 1) (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2) (hu₀₁ : ‖u₀‖ = 1)
+    (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2) (hu₀₁ : ‖u₀‖ = 1)
     (hΦ : Differentiable ℝ Φ) (hx : ∀ p : ℂ × ℂ, Vortex.equation (fun z ↦ Φ (p.1, z)) p.2 = 0) :
     rescaledTargetNormSq 1 h (fun y ↦ flatPhysicalSection o ρ e hkl h J.kahlerForm 0
         (scaledFamilyConnection e h Φ) (scaledFamilySpinor e u₀ h Φ) 0 0 y) =
@@ -432,23 +442,23 @@ theorem rescaledTargetNormSq_one_flatPhysicalSection_scaledFamily_zero_zero (hh 
           volume ^ 2 := by
   set F := baseCouplingDefect ρ e (u₀ : W) ∘ fun y ↦
     pairedBaseCoupling (fderiv ℝ (fun w ↦ Φ (w, normalCoord e y)) (baseCoord e y))
-  -- In order zero the normal dilation changes the norm by exactly the area factor `h²`.
-  have hup := rescaledTargetNormSq_comp_normalDilation_inv_le (Submodule.span ℝ {e 2, e 3}) 1 hh
-    hh₁ F
-  have hlo := pow_mul_rescaledTargetNormSq_le_rescaledTargetNormSq_comp_normalDilation_inv
-    (Submodule.span ℝ {e 2, e 3}) 1 hh hh₁ F
-  rw [finrank_span_normal, rescaledTargetNormSq_one, rescaledTargetNormSq_one] at hup hlo
+  -- In order zero the normal dilation changes the `L²` norm by exactly the factor `h`.
+  have hN : lpNorm (F ∘ (Submodule.span ℝ {e 2, e 3}).normalDilation h⁻¹) 2 volume =
+      h * lpNorm F 2 volume := by
+    rw [Submodule.lpNorm_comp_normalDilation _ _ (inv_pos.2 hh), finrank_span_normal,
+      ENNReal.toReal_ofNat]
+    norm_num [Real.rpow_neg_one]
   rw [flatPhysicalSection_scaledFamily_zero_zero_eq_smul_comp hQ hkl he h₀ h₂ hρ hu₀ hh.ne' hW hu₀₁
-    hΦ hx, rescaledTargetNormSq_smul, rescaledTargetNormSq_one, le_antisymm hup hlo]
+    hΦ hx, rescaledTargetNormSq_smul, rescaledTargetNormSq_one, hN]
   ring
 
 /-- **The physical `L²` norm of the residual of a moving family of vortices, from below.** Let
-`0 < h ≤ 1`, and let `Φ` be a differentiable family of plane fields over the base all of whose
+`0 < h`, and let `Φ` be a differentiable family of plane fields over the base all of whose
 slices are plane vortices, with square-integrable base coupling `P` read at the coordinates
 `(w, z)`. With no forcing, the physical section at scale `h` at the pair of `Φ` and the increments
 `(0, 0)` satisfies `h⁴ ‖P‖₂² ≤ ‖S_h(0, 0)‖_(F_(r,0))²`. -/
 theorem mul_sq_lpNorm_le_rescaledTargetNormSq_one_flatPhysicalSection_scaledFamily_zero_zero
-    (hh : 0 < h) (hh₁ : h ≤ 1) (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2) (hu₀₁ : ‖u₀‖ = 1)
+    (hh : 0 < h) (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2) (hu₀₁ : ‖u₀‖ = 1)
     (hΦ : Differentiable ℝ Φ) (hx : ∀ p : ℂ × ℂ, Vortex.equation (fun z ↦ Φ (p.1, z)) p.2 = 0)
     (hPm : MemLp (fun y ↦
       pairedBaseCoupling (fderiv ℝ (fun w ↦ Φ (w, normalCoord e y)) (baseCoord e y))) 2) :
@@ -458,7 +468,7 @@ theorem mul_sq_lpNorm_le_rescaledTargetNormSq_one_flatPhysicalSection_scaledFami
       rescaledTargetNormSq 1 h (fun y ↦ flatPhysicalSection o ρ e hkl h J.kahlerForm 0
         (scaledFamilyConnection e h Φ) (scaledFamilySpinor e u₀ h Φ) 0 0 y) := by
   rw [rescaledTargetNormSq_one_flatPhysicalSection_scaledFamily_zero_zero hQ hkl he h₀ h₂ hρ hu₀ hh
-    hh₁ hW hu₀₁ hΦ hx]
+    hW hu₀₁ hΦ hx]
   have hF := (baseCouplingDefect ρ e (u₀ : W)).comp_memLp' hPm
   have hle := lpNorm_mono_real hF.norm fun y ↦
     norm_le_norm_baseCouplingDefect hQ hρ (e := e) (by simpa using hu₀₁) _
@@ -467,12 +477,12 @@ theorem mul_sq_lpNorm_le_rescaledTargetNormSq_one_flatPhysicalSection_scaledFami
   exact lpNorm_nonneg
 
 /-- **The physical `L²` norm of the residual of a moving family of vortices, from above.** Let
-`0 < h ≤ 1`, and let `Φ` be a differentiable family of plane fields over the base all of whose
+`0 < h`, and let `Φ` be a differentiable family of plane fields over the base all of whose
 slices are plane vortices, with square-integrable base coupling `P` read at the coordinates
 `(w, z)`. With no forcing, the physical section at scale `h` at the pair of `Φ` and the increments
 `(0, 0)` satisfies `‖S_h(0, 0)‖_(F_(r,0))² ≤ 4 h⁴ ‖P‖₂²`. -/
 theorem rescaledTargetNormSq_one_flatPhysicalSection_scaledFamily_zero_zero_le (hh : 0 < h)
-    (hh₁ : h ≤ 1) (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2) (hu₀₁ : ‖u₀‖ = 1)
+    (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2) (hu₀₁ : ‖u₀‖ = 1)
     (hΦ : Differentiable ℝ Φ) (hx : ∀ p : ℂ × ℂ, Vortex.equation (fun z ↦ Φ (p.1, z)) p.2 = 0)
     (hPm : MemLp (fun y ↦
       pairedBaseCoupling (fderiv ℝ (fun w ↦ Φ (w, normalCoord e y)) (baseCoord e y))) 2) :
@@ -482,7 +492,7 @@ theorem rescaledTargetNormSq_one_flatPhysicalSection_scaledFamily_zero_zero_le (
         pairedBaseCoupling (fderiv ℝ (fun w ↦ Φ (w, normalCoord e y)) (baseCoord e y))) 2
           volume ^ 2 := by
   rw [rescaledTargetNormSq_one_flatPhysicalSection_scaledFamily_zero_zero hQ hkl he h₀ h₂ hρ hu₀ hh
-    hh₁ hW hu₀₁ hΦ hx]
+    hW hu₀₁ hΦ hx]
   set P := fun y ↦ pairedBaseCoupling (fderiv ℝ (fun w ↦ Φ (w, normalCoord e y)) (baseCoord e y))
   have hle := lpNorm_mono_real (hPm.norm.const_smul (2 : ℝ))
     (f := baseCouplingDefect ρ e (u₀ : W) ∘ P) fun y ↦ by

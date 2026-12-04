@@ -14,6 +14,7 @@ import TauCeti.Analysis.Calculus.BumpFunction.Translates
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Postcomposition
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 
 /-!
@@ -748,13 +749,7 @@ theorem semiclassicalSobolevNorm_clm_comp_le {G : Type*} [NormedAddCommGroup G] 
   rw [Finset.mul_sum]
   refine Finset.sum_le_sum fun i hi ↦ ?_
   have hi : i ≤ k := Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)
-  have hL : lpNorm (iteratedFDeriv ℝ i (L ∘ f)) 2 volume ≤
-      ‖L‖ * lpNorm (iteratedFDeriv ℝ i f) 2 volume := by
-    refine (lpNorm_mono_real (hbound i hi) (hle i hi)).trans_eq ?_
-    rw [show (fun x ↦ ‖L‖ * ‖iteratedFDeriv ℝ i f x‖) =
-        ‖L‖ • fun x ↦ ‖iteratedFDeriv ℝ i f x‖ by
-          funext x; rw [Pi.smul_apply, smul_eq_mul],
-      lpNorm_const_smul_of_nonneg (norm_nonneg L), lpNorm_norm (hfm i hi).aestronglyMeasurable]
+  have hL := L.lpNorm_iteratedFDeriv_comp_left_le hf (by exact_mod_cast hi) (hfm i hi)
   calc h ^ i * lpNorm (iteratedFDeriv ℝ i (L ∘ f)) 2 volume
       ≤ h ^ i * (‖L‖ * lpNorm (iteratedFDeriv ℝ i f) 2 volume) :=
         mul_le_mul_of_nonneg_left hL (pow_nonneg hh i)
