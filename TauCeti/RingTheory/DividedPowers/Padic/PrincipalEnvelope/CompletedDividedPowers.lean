@@ -83,6 +83,17 @@ theorem dividedPowers_dpow_algebraMap_of_mem {x : D} (hx : x ∈ periodPDEnvelop
     (n : ℕ) : (dividedPowers p A ξ).dpow n (ι x) = ι ((γ).dpow n x) :=
   (isDPMorphism_algebraMap_completion p A ξ).dpow_comp x hx
 
+/-- A completed divided power can be reduced modulo `p^e` using any representative
+in the uncompleted divided-power ideal. -/
+theorem evalₐ_dividedPowers_dpow {x : Dhat} (hx : x ∈ pdIdeal p A ξ) {e : ℕ} {a : D}
+    (ha : a ∈ periodPDEnvelope.pdIdeal p A ξ)
+    (hax : AdicCompletion.evalₐ (Ideal.span {(p : D)}) e x =
+      Ideal.Quotient.mk ((Ideal.span {(p : D)}) ^ e) a) (n : ℕ) :
+    AdicCompletion.evalₐ (Ideal.span {(p : D)}) e ((dividedPowers p A ξ).dpow n x) =
+      Ideal.Quotient.mk ((Ideal.span {(p : D)}) ^ e) ((γ).dpow n a) :=
+  (γ).evalₐ_adicCompletion_dpow (periodPDEnvelope.isSubDPIdeal_span_singleton_natCast p A ξ)
+    (Submodule.fg_span_singleton _) hx ha hax n
+
 /-- The divided powers of `ξ` in the completion are the images of `ξ^n/n!`. -/
 @[simp]
 theorem dividedPowers_dpow_algebraMap (n : ℕ) :
