@@ -434,6 +434,13 @@ theorem deligneMul_of_lt_of_le_of_le {p q n m : ℤ} (x y : A) (hn : n < 2 * p) 
     DolbeaultComplex.coneToDeligneMap_of_le hnm]
   simp only [mul_zero, smul_zero, add_zero, inv_two_smul_mul_add_self]
 
+/-- The sign `(-1) ^ (m n) (-1) ^ (n (m - 1)) = (-1) ^ n` produced by swapping the factors in the
+swapped mixed case. -/
+private theorem negOnePow_mul_mul_negOnePow_mul_sub_one (n m : ℤ) :
+    (m * n).negOnePow * (n * (m - 1)).negOnePow = n.negOnePow := by
+  rw [← Int.negOnePow_add, Int.negOnePow_eq_iff]
+  exact ⟨n * m - n, by ring⟩
+
 omit [SetLike.GradedMul 𝒜] in
 /-- Burgos's formula in the swapped mixed case below the critical degree of the product: for
 `x ∈ Dⁿ(A, p)` and `y ∈ Dᵐ(A, q)` with `2p ≤ n`, `m < 2q` and `n + m < 2(p + q)`,
@@ -444,17 +451,11 @@ theorem deligneMul_of_le_of_lt_of_lt {p q n m : ℤ} {x y : A} (hn : 2 * p ≤ n
     (hnm : n + m < 2 * (p + q)) (hx : x ∈ X.delignePiece p n) (hy : y ∈ X.delignePiece q m) :
     X.deligneMul p q n m x y =
       n.negOnePow • supportedProj 𝒜 {i | i.1 < p + q ∧ i.2 < p + q} (x * y) := by
-  have hx' : x ∈ DolbeaultComplex.totalPiece 𝒜 n := DolbeaultComplex.mem_totalPiece.2
-    (mem_iSup_of_subset (S := {i : ℤ × ℤ | i.1 + i.2 = n ∧ p ≤ i.1 ∧ p ≤ i.2})
-      (fun _ hi ↦ hi.1) ((DolbeaultComplex.mem_delignePiece_of_le hn).1 hx).1)
-  have hy' : y ∈ DolbeaultComplex.totalPiece 𝒜 (m - 1) := DolbeaultComplex.mem_totalPiece.2
-    (mem_iSup_of_subset (S := {i : ℤ × ℤ | i.1 + i.2 = m - 1 ∧ i.1 < q ∧ i.2 < q})
-      (fun _ hi ↦ hi.1) ((DolbeaultComplex.mem_delignePiece_of_lt hm).1 hy).1)
-  have hs : (m * n).negOnePow * (n * (m - 1)).negOnePow = n.negOnePow := by
-    rw [← Int.negOnePow_add, Int.negOnePow_eq_iff]
-    exact ⟨n * m - n, by ring⟩
+  have hx' := DolbeaultComplex.mem_totalPiece_of_mem_delignePiece_of_le hn hx
+  have hy' := DolbeaultComplex.mem_totalPiece_of_mem_delignePiece_of_lt hm hy
   rw [deligneMul_comm hy hx, deligneMul_of_lt_of_le_of_lt hm hn (by omega) hy hx, add_comm q p,
-    X.mul_comm_of_mem_totalPiece hx' hy', map_zsmul_unit, smul_smul, hs]
+    X.mul_comm_of_mem_totalPiece hx' hy', map_zsmul_unit, smul_smul,
+    negOnePow_mul_mul_negOnePow_mul_sub_one]
 
 omit [SetLike.GradedMul 𝒜] in
 /-- Burgos's formula in the swapped mixed case from the critical degree of the product on: for
@@ -473,26 +474,20 @@ theorem deligneMul_of_le_of_lt_of_le {p q n m : ℤ} {x y : A} (hn : 2 * p ≤ n
         n.negOnePow • 2 • X.conj.twistProj (p + q) (supportedProj 𝒜
           {i | p + q ≤ i.1 ∧ p + q ≤ i.2}
           (X.d (supportedProj 𝒜 {i | i.1 < p + q ∧ p + q ≤ i.2} (x * y)))) := by
-  have hx' : x ∈ DolbeaultComplex.totalPiece 𝒜 n := DolbeaultComplex.mem_totalPiece.2
-    (mem_iSup_of_subset (S := {i : ℤ × ℤ | i.1 + i.2 = n ∧ p ≤ i.1 ∧ p ≤ i.2})
-      (fun _ hi ↦ hi.1) ((DolbeaultComplex.mem_delignePiece_of_le hn).1 hx).1)
-  have hy' : y ∈ DolbeaultComplex.totalPiece 𝒜 (m - 1) := DolbeaultComplex.mem_totalPiece.2
-    (mem_iSup_of_subset (S := {i : ℤ × ℤ | i.1 + i.2 = m - 1 ∧ i.1 < q ∧ i.2 < q})
-      (fun _ hi ↦ hi.1) ((DolbeaultComplex.mem_delignePiece_of_lt hm).1 hy).1)
+  have hx' := DolbeaultComplex.mem_totalPiece_of_mem_delignePiece_of_le hn hx
+  have hy' := DolbeaultComplex.mem_totalPiece_of_mem_delignePiece_of_lt hm hy
   have hdy := DolbeaultComplex.d_mem_totalPiece (X := X.toDolbeaultComplex) hy'
   rw [sub_add_cancel, DolbeaultComplex.mem_totalPiece] at hdy
   have hρ : supportedProj 𝒜 {i | q ≤ i.1 ∧ i.2 < q} (X.d y) -
       supportedProj 𝒜 {i | i.1 < q ∧ q ≤ i.2} (X.d y) ∈ DolbeaultComplex.totalPiece 𝒜 m :=
     DolbeaultComplex.mem_totalPiece.2
       (sub_mem (supportedProj_mem_iSup_of_mem hdy) (supportedProj_mem_iSup_of_mem hdy))
-  have hs : (m * n).negOnePow * (n * (m - 1)).negOnePow = n.negOnePow := by
-    rw [← Int.negOnePow_add, Int.negOnePow_eq_iff]
-    exact ⟨n * m - n, by ring⟩
   have hs' : (m * n).negOnePow * (n * m).negOnePow = 1 := by
     rw [mul_comm m n, ← Int.negOnePow_add, ← two_mul, Int.negOnePow_two_mul]
   rw [deligneMul_comm hy hx, deligneMul_of_lt_of_le_of_le y x hm hn (by omega), add_comm q p,
     X.mul_comm_of_mem_totalPiece hx' hρ, X.mul_comm_of_mem_totalPiece hx' hy']
-  simp only [map_zsmul_unit, smul_add, smul_smul, hs, hs', one_smul, smul_comm _ (2 : ℕ)]
+  simp only [map_zsmul_unit, smul_add, smul_smul, negOnePow_mul_mul_negOnePow_mul_sub_one, hs',
+    one_smul, smul_comm _ (2 : ℕ)]
 
 end Formulas
 
@@ -532,17 +527,15 @@ theorem deligneMul_eq_left_of_mul_eq {q m : ℤ} {y : A} (he : e ∈ 𝒜 (0, 0)
   have he₀ := X.mem_delignePiece_zero_zero he he'
   rcases lt_or_ge m (2 * q) with hm | hm
   · rw [deligneMul_of_lt_of_le_of_lt hm (by norm_num) (by omega) hy he₀]
+    rw [X.mul_eq_left_of_mul_eq he hl
+      (DolbeaultComplex.mem_totalPiece_of_mem_delignePiece_of_lt hm hy), add_zero]
     rw [DolbeaultComplex.mem_delignePiece_of_lt hm] at hy
-    rw [X.mul_eq_left_of_mul_eq he hl (DolbeaultComplex.mem_totalPiece.2 (mem_iSup_of_subset
-        (S := {i : ℤ × ℤ | i.1 + i.2 = m - 1 ∧ i.1 < q ∧ i.2 < q}) (fun _ hi ↦ hi.1) hy.1)),
-      add_zero]
     exact supportedProj_eq_self_of_subset
       (S := {i : ℤ × ℤ | i.1 < q ∧ i.2 < q})
       (T := {i : ℤ × ℤ | i.1 + i.2 = m - 1 ∧ i.1 < q ∧ i.2 < q}) (fun _ ↦ by region_omega) hy.1
   · rw [deligneMul_of_le_of_le hm (by norm_num) hy he₀]
-    rw [DolbeaultComplex.mem_delignePiece_of_le hm] at hy
-    exact X.mul_eq_left_of_mul_eq he hl (DolbeaultComplex.mem_totalPiece.2 (mem_iSup_of_subset
-      (S := {i : ℤ × ℤ | i.1 + i.2 = m ∧ q ≤ i.1 ∧ q ≤ i.2}) (fun _ hi ↦ hi.1) hy.1))
+    exact X.mul_eq_left_of_mul_eq he hl
+      (DolbeaultComplex.mem_totalPiece_of_mem_delignePiece_of_le hm hy)
 
 /-- A left multiplicative identity `e` of type `(0, 0)` fixed by the conjugation is a left unit
 for the product of the Deligne complexes. -/
