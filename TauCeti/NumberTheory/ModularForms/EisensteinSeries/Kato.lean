@@ -9,9 +9,9 @@ public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.Weighted
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 public import Mathlib.NumberTheory.Bernoulli
 import TauCeti.Analysis.Fourier.ZMod
-import Mathlib.NumberTheory.LSeries.HurwitzZetaValues
 import Mathlib.NumberTheory.ModularForms.EisensteinSeries.QExpansion
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
+import TauCeti.NumberTheory.LSeries.RiemannZeta.EvenValues
 
 /-!
 # Kato's Eisenstein series in weight at least three
@@ -241,20 +241,6 @@ theorem coe_katoEisensteinF_slash (a : Fin 2 → ZMod N) (γ : SL(2, ℤ)) :
 
 /-! ### Level one -/
 
-/-- Kato's normalizing factor against the Riemann zeta value: for even `k ≥ 2`,
-`(-1)^k (k-1)! (2πi)^(-k) · 2 ζ(k) = -B_k / k`, that is, `ζ(1 - k) = -B_k / k`. The computation
-follows the private `eisensteinSeries_coeff_identity` in Mathlib's
-`Mathlib/NumberTheory/ModularForms/EisensteinSeries/QExpansion.lean`. -/
-private lemma neg_one_pow_mul_factorial_div_mul_riemannZeta (hk2 : Even k) (hk0 : k ≠ 0) :
-    (-1) ^ k * (k - 1)! / (2 * π * I) ^ k * (2 * riemannZeta k) = -(bernoulli k / k) := by
-  obtain ⟨m, rfl⟩ : ∃ m, k = 2 * (m + 1) := ⟨k / 2 - 1, by grind⟩
-  rw [Nat.cast_mul 2 (m + 1), Nat.cast_two, riemannZeta_two_mul_nat (by omega),
-    show (2 * (m + 1))! = 2 * (m + 1) * (2 * m + 1)! by grind [Nat.factorial_succ],
-    show 2 * (m + 1) - 1 = 2 * m + 1 by omega, mul_pow, mul_pow, pow_mul I, I_sq]
-  norm_cast
-  simp [field]
-  grind
-
 /-- **The level-one series.** `E^(k)_(0,0)` is `-B_k / k` times Mathlib's normalized
 Eisenstein series `E_k`, whose constant term is `1`. For even `k` the factor is `ζ(1 - k)`; for odd
 `k` both sides vanish. -/
@@ -275,7 +261,7 @@ theorem coe_katoEisensteinE_one_zero :
   -- its own `EisensteinSeries.q_expansion_riemannZeta` unfolds the definition in the same way
   have hE : ModularForm.E hk z = (1 / 2 : ℂ) * eisensteinSeries (N := 1) 0 k z := (rfl)
   rw [coe_katoEisensteinE, Pi.smul_apply, smul_eq_mul, hW, Pi.smul_apply, smul_eq_mul, hE,
-    weightedEisensteinSeries_def, ← neg_one_pow_mul_factorial_div_mul_riemannZeta k hk2 (by omega)]
+    weightedEisensteinSeries_def, ← neg_one_pow_mul_factorial_div_mul_riemannZeta hk2 (by omega)]
   simp only [one_mul, tsum_eisSummand_eq_riemannZeta_mul_eisensteinSeries hk z]
   push_cast
   ring
