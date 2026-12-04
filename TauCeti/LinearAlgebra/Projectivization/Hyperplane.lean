@@ -35,6 +35,8 @@ generalized Steinberg representations of `GL_{d+1}(K)`.
 * `TauCeti.Hyperplane.mk a ha`: the hyperplane with equation `a`.
 * `TauCeti.Hyperplane.submodule H`: the hyperplane `H` as a submodule of `ι → K`.
 * The action of `GL ι K` on `TauCeti.Hyperplane K ι`, `g • [a] = [a ᵥ* g⁻¹]`.
+* `TauCeti.Hyperplane.toProjectivizationHomeomorph`: for a topological field `K`, the
+  hyperplanes are homeomorphic to `ℙ K (ι → K)`.
 
 ## Main results
 
@@ -205,6 +207,24 @@ variable [TopologicalSpace K]
 
 instance [DivisionRing K] : TopologicalSpace (Hyperplane K ι) :=
   inferInstanceAs (TopologicalSpace (ℙ K (ι → K)))
+
+/-- The hyperplanes carry the topology of `ℙ K (ι → K)`: `toProjectivization` is a
+homeomorphism, along which topological properties of projective space transfer to hyperplanes. -/
+def toProjectivizationHomeomorph [DivisionRing K] : Hyperplane K ι ≃ₜ ℙ K (ι → K) where
+  toEquiv := toProjectivization
+  continuous_toFun := continuous_id
+  continuous_invFun := continuous_id
+
+@[simp]
+theorem coe_toProjectivizationHomeomorph [DivisionRing K] :
+    ⇑(toProjectivizationHomeomorph : Hyperplane K ι ≃ₜ ℙ K (ι → K)) = toProjectivization :=
+  (rfl)
+
+@[simp]
+theorem coe_toProjectivizationHomeomorph_symm [DivisionRing K] :
+    ⇑(toProjectivizationHomeomorph : Hyperplane K ι ≃ₜ ℙ K (ι → K)).symm =
+      toProjectivization.symm :=
+  (rfl)
 
 /-- `GL ι K` acts on the hyperplanes by homeomorphisms. -/
 instance [Field K] [ContinuousAdd K] [ContinuousMul K] [Fintype ι] [DecidableEq ι] :

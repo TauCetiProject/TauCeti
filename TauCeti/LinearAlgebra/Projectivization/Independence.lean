@@ -43,6 +43,7 @@ variable {W : Type*} [AddCommGroup W] [Module K W]
 
 /-- An injective linear map preserves and reflects independence of families of points of
 projective spaces. -/
+@[simp]
 theorem independent_map_iff {f : V →ₗ[K] W} (hf : Function.Injective f) {x : ι → ℙ K V} :
     Independent (fun i ↦ (x i).map f hf) ↔ Independent x := by
   have hx : x = fun i ↦ mk K (x i).rep (x i).rep_ne_zero := funext fun i ↦ (mk_rep (x i)).symm
