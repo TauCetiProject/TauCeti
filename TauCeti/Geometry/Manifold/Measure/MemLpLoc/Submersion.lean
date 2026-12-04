@@ -35,7 +35,7 @@ smooth with derivative `0` at `0`, and it pulls the locally `L²` function `|y|^
 public section
 
 open Function MeasureTheory Set
-open scoped ENNReal Manifold Topology
+open scoped ContDiff ENNReal Manifold Topology
 
 namespace TauCeti
 
@@ -48,12 +48,14 @@ variable {E E' H G M N F : Type*}
   [TopologicalSpace G] {J : ModelWithCorners ℝ E' G}
   [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
   [TopologicalSpace N] [ChartedSpace G N] [IsManifold J 1 N]
-  [NormedAddCommGroup F] {p : ℝ≥0∞} {f : M → N} {u : N → F}
+  [NormedAddCommGroup F] {p : ℝ≥0∞} {n : ℕ∞ω} {f : M → N} {u : N → F}
 
-/-- **Pullback of local `Lᵖ` functions.** If `f : M → N` is `C¹` with surjective differential at
-every point, the model of `M` being boundaryless, then `u ∘ f` is locally `Lᵖ` whenever `u` is. -/
-theorem MemLpLocM.comp_of_surjective_mfderiv (hu : MemLpLocM J p u) (hf : ContMDiff I J 1 f)
-    (hs : ∀ x, Surjective (mfderiv I J f x)) : MemLpLocM I p (u ∘ f) := by
+/-- **Pullback of local `Lᵖ` functions.** If `f : M → N` is `C^n`, `1 ≤ n`, with surjective
+differential at every point, the model of `M` being boundaryless, then `u ∘ f` is locally `Lᵖ`
+whenever `u` is. -/
+theorem MemLpLocM.comp_of_surjective_mfderiv (hu : MemLpLocM J p u) (hf : ContMDiff I J n f)
+    (hn : 1 ≤ n) (hs : ∀ x, Surjective (mfderiv I J f x)) : MemLpLocM I p (u ∘ f) := by
+  replace hf := hf.of_le hn
   refine memLpLocM_iff.2 fun x ↦ ?_
   refine memLpLoc_extend_of_forall_exists (IsManifold.chart_mem_maximalAtlas x) fun y _ ↦ ?_
   obtain ⟨φ, L, hyφ, hφ, hsub, hEq⟩ :=
@@ -75,11 +77,12 @@ theorem MemLpLocM.comp_of_surjective_mfderiv (hu : MemLpLocM J p u) (hf : ContMD
     exact (extChartAt J (f y)).map_source (hsrc z hz)
   · simp only [comp_apply, ← hAeq z hz, (extChartAt J (f y)).left_inv (hsrc z hz)]
 
-/-- **Pullback along a submersion.** A `C¹` submersion between manifolds modelled on
+/-- **Pullback along a submersion.** A `C^n` submersion, `1 ≤ n`, between manifolds modelled on
 finite-dimensional real normed spaces, the model of the source being boundaryless, pulls locally
 `Lᵖ` functions back to locally `Lᵖ` functions. -/
-theorem MemLpLocM.comp_isSubmersion (hu : MemLpLocM J p u) (hf : Manifold.IsSubmersion I J 1 f) :
-    MemLpLocM I p (u ∘ f) :=
-  hu.comp_of_surjective_mfderiv hf.contMDiff (hf.surjective_mfderiv one_ne_zero)
+theorem MemLpLocM.comp_isSubmersion (hu : MemLpLocM J p u) (hf : Manifold.IsSubmersion I J n f)
+    (hn : 1 ≤ n) : MemLpLocM I p (u ∘ f) :=
+  hu.comp_of_surjective_mfderiv hf.contMDiff hn
+    (hf.surjective_mfderiv (ne_of_gt (zero_lt_one.trans_le hn)))
 
 end TauCeti
