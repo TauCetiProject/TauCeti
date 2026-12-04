@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.Roots
 public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeA.ZeroSum
 public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeE.Roots
 public import TauCeti.LinearAlgebra.RootSystem.ClassicalTypeD.Basic
+import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeD.CosetMinimum
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Gram.Basic
@@ -128,16 +129,12 @@ theorem mem_rootsD_iff : v ∈ rootsD n ↔ (∀ i, ∃ z : ℤ, v i = z) ∧ v 
   constructor
   · rintro ⟨x, rfl⟩
     refine ⟨fun i ↦ ⟨x.val i, rfl⟩, ?_⟩
-    have h := x.property
-    simp only [dotProduct] at h ⊢
-    exact_mod_cast h
+    rw [intCast_dotProduct, x.property, Int.cast_ofNat]
   · rintro ⟨hint, hv⟩
     choose z hz using hint
-    have hzz : z ⬝ᵥ z = 2 := by
-      have h : ∑ i, (z i : ℚ) * z i = 2 := by simpa [dotProduct, hz] using hv
-      simp only [dotProduct]
-      exact_mod_cast h
-    exact ⟨⟨z, hzz⟩, funext fun i ↦ (hz i).symm⟩
+    obtain rfl : v = fun i ↦ (z i : ℚ) := funext hz
+    rw [intCast_dotProduct] at hv
+    exact ⟨⟨z, by exact_mod_cast hv⟩, rfl⟩
 
 /-- Every vector of `Dₙ` has squared length two. -/
 theorem dotProduct_self_of_mem_rootsD (hv : v ∈ rootsD n) : v ⬝ᵥ v = 2 :=
@@ -155,7 +152,9 @@ theorem exists_dotProduct_eq_intCast_of_mem_rootsD (hv : v ∈ rootsD n) (hw : w
     ∃ z : ℤ, v ⬝ᵥ w = z := by
   choose a ha using (mem_rootsD_iff.mp hv).1
   choose b hb using (mem_rootsD_iff.mp hw).1
-  exact ⟨a ⬝ᵥ b, by simp [dotProduct, ha, hb]⟩
+  obtain rfl : v = fun i ↦ (a i : ℚ) := funext ha
+  obtain rfl : w = fun i ↦ (b i : ℚ) := funext hb
+  exact ⟨a ⬝ᵥ b, intCast_dotProduct a b⟩
 
 /-- **`Dₙ` is closed under the reflection `v ↦ v - (v ⬝ᵥ r) • r` in each of its vectors.** -/
 theorem sub_smul_mem_rootsD (hv : v ∈ rootsD n) (hr : r ∈ rootsD n) :
