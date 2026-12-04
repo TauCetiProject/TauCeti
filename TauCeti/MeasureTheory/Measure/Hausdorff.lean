@@ -9,7 +9,6 @@ public import Mathlib.MeasureTheory.Measure.Hausdorff
 import Mathlib.Topology.MetricSpace.Thickening
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Topology.MetricSpace.Antilipschitz
-import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
 # Hausdorff measure
@@ -359,14 +358,17 @@ theorem hausdorffMeasure_le_of_forall_exists_closedBall_cover {X : Type u} [Metr
       ((le_tsum _ i).trans (hsum n))
   -- Instance argument of `hausdorffMeasure_le_liminf_tsum`.
   have : ∀ n, Countable (ι n) := hι
+  have hball : ∀ n i, ediam (closedBall (x n i) (r n i)) ≤ ENNReal.ofReal (2 * r n i) :=
+    fun n i => ediam_closedBall_le.trans_eq <| by
+      rw [ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat]
   calc μH[d] A ≤ liminf (fun n => ∑' i, ediam (closedBall (x n i) (r n i)) ^ d) atTop :=
         hausdorffMeasure_le_liminf_tsum d A _ hδ _
-          (Eventually.of_forall fun n i => (ediam_closedBall_le_ofReal _ _).trans
+          (Eventually.of_forall fun n i => (hball n i).trans
             (ENNReal.ofReal_le_ofReal (by linarith [hrδ n i])))
           (Eventually.of_forall hA)
     _ ≤ liminf (fun n : ℕ => M + (n : ℝ≥0∞)⁻¹) atTop :=
         liminf_le_liminf (Eventually.of_forall fun n => (_root_.tsum_le_tsum fun i =>
-          ENNReal.rpow_le_rpow (ediam_closedBall_le_ofReal _ _) hd).trans (hsum n))
+          ENNReal.rpow_le_rpow (hball n i) hd).trans (hsum n))
     _ = M := hlim.liminf_eq
 
 end TauCeti

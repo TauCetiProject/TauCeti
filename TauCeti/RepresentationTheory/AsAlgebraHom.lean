@@ -68,6 +68,10 @@ the group algebra to the vanishing of the norm map.
   summand.
 * `Representation.asAlgebraHom_trivial`: an element of the monoid algebra acts on the trivial
   representation as multiplication by its augmentation.
+* `Representation.trivial_asModule_smul`: the monoid algebra acts on the module of a trivial
+  representation through the augmentation.
+* `Representation.trivialAsModuleSemilinearEquiv`: a monoid isomorphism `G ≃* H` identifies the
+  modules of the trivial representations, semilinearly over `k[G] ≃+* k[H]`.
 * `Representation.Equiv.conjAlgEquiv_asAlgebraHom`: an equivalence of representations conjugates
   the action of the monoid algebra.
 * `Representation.asAlgebraHom_quotient_mk`: the action on a quotient representation is induced
@@ -232,6 +236,42 @@ theorem asAlgebraHom_trivial (x : MonoidAlgebra k G) :
     (trivial k G V).asAlgebraHom x = MonoidAlgebra.augmentation k G x • 1 := by
   have h : trivial k G V = 1 := MonoidHom.ext fun g ↦ LinearMap.ext (trivial_apply k g)
   rw [asAlgebraHom_def, h, MonoidAlgebra.lift_one_apply, Algebra.algebraMap_eq_smul_one]
+
+/-- The monoid algebra acts on the module of a trivial representation through the augmentation:
+`x • v = ε(x) • v`. -/
+theorem trivial_asModule_smul (x : MonoidAlgebra k G) (v : (trivial k G V).asModule) :
+    x • v = MonoidAlgebra.augmentation k G x • v := by
+  apply (trivial k G V).asModuleEquiv.injective
+  simp [asModuleEquiv_map_smul]
+
+section MulEquiv
+
+variable {H : Type*} [Monoid H]
+
+variable (k V) in
+attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm in
+/-- An isomorphism of monoids `G ≃* H` identifies the modules of the trivial representations on
+`V`: the identity of `V` is semilinear over the induced isomorphism `k[G] ≃+* k[H]`, since both
+monoid algebras act through their augmentations. -/
+def trivialAsModuleSemilinearEquiv (e : G ≃* H) :
+    (trivial k G V).asModule ≃ₛₗ[
+      (MonoidAlgebra.mapDomainRingEquiv k e : MonoidAlgebra k G →+* MonoidAlgebra k H)]
+      (trivial k H V).asModule :=
+  { (trivial k G V).asModuleEquiv.toAddEquiv.trans
+      (trivial k H V).asModuleEquiv.symm.toAddEquiv with
+    map_smul' := fun x v ↦ by
+      apply (trivial k H V).asModuleEquiv.injective
+      simp [trivial_asModule_smul] }
+
+attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm in
+/-- `Representation.trivialAsModuleSemilinearEquiv` is the identity on the underlying space `V`. -/
+theorem asModuleEquiv_trivialAsModuleSemilinearEquiv (e : G ≃* H)
+    (v : (trivial k G V).asModule) :
+    (trivial k H V).asModuleEquiv (trivialAsModuleSemilinearEquiv k V e v) =
+      (trivial k G V).asModuleEquiv v :=
+  (trivial k H V).asModuleEquiv.apply_symm_apply _
+
+end MulEquiv
 
 end Representation
 

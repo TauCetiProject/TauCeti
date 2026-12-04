@@ -26,10 +26,11 @@ Exchanging the two blocks of a concatenation `(x, y)` of families of lengths `a`
 block swap with `a * b` inversions, so `f (y, x) = (-1) ^ (a * b) • f (x, y)`
 (`AlternatingMap.map_append_comm`).
 
-Similarly, multiplying the last block `y` of a concatenation `(x, y)` of families of lengths `a`
-and `b` by a scalar `r` multiplies the value of an alternating map by `r ^ b`
-(`AlternatingMap.map_append_smul`); for `r = -1` this is the sign `(-1) ^ b` of the negated
-differential of a shifted chain complex (`AlternatingMap.map_append_neg`).
+Similarly, multiplying each vector `y l` of the last block of a concatenation `(x, y)` of families
+of lengths `a` and `b` by a scalar `r l` multiplies the value of an alternating map by `∏ l, r l`
+(`AlternatingMap.map_append_smul_pi`), and so multiplying the whole block by `r` multiplies it by
+`r ^ b` (`AlternatingMap.map_append_smul`); for `r = -1` this is the sign `(-1) ^ b` of the
+negated differential of a shifted chain complex (`AlternatingMap.map_append_neg`).
 -/
 
 public section
@@ -142,17 +143,25 @@ theorem map_append_append_append_comm {a₁ a₂ a₃ b₁ b₂ b₃ : ℕ}
   rw [h₁, hsw₁, h₂, f.map_append_append_comm (Fin.append x₁ x₂) x₃ (Fin.append y₁ y₂) y₃,
     smul_smul, ← pow_add, mul_comm a₂, mul_comm a₃]
 
-/-- Multiplying the last block of arguments, of length `b`, of an alternating map evaluated on a
-concatenation of two families by a scalar `r` multiplies its value by `r ^ b`. -/
-theorem map_append_smul {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+/-- Multiplying each argument `y l` of the last block of an alternating map evaluated on a
+concatenation of two families by a scalar `r l` multiplies its value by `∏ l, r l`. -/
+theorem map_append_smul_pi {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
     [AddCommMonoid N] [Module R N] {a b : ℕ} (f : M [⋀^Fin (a + b)]→ₗ[R] N) (x : Fin a → M)
-    (r : R) (y : Fin b → M) : f (Fin.append x (r • y)) = r ^ b • f (Fin.append x y) := by
-  have hv : Fin.append x (r • y) = fun k ↦ Fin.append (1 : Fin a → R) (fun _ ↦ r) k •
+    (r : Fin b → R) (y : Fin b → M) :
+    f (Fin.append x fun l ↦ r l • y l) = (∏ l, r l) • f (Fin.append x y) := by
+  have hv : (Fin.append x fun l ↦ r l • y l) = fun k ↦ Fin.append (1 : Fin a → R) r k •
       Fin.append x y k := by
     ext k
     induction k using Fin.addCases <;> simp
   rw [hv, map_smul_univ, Fin.prod_univ_add]
   simp
+
+/-- Multiplying the last block of arguments, of length `b`, of an alternating map evaluated on a
+concatenation of two families by a scalar `r` multiplies its value by `r ^ b`. -/
+theorem map_append_smul {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+    [AddCommMonoid N] [Module R N] {a b : ℕ} (f : M [⋀^Fin (a + b)]→ₗ[R] N) (x : Fin a → M)
+    (r : R) (y : Fin b → M) : f (Fin.append x (r • y)) = r ^ b • f (Fin.append x y) := by
+  simpa [Pi.smul_def] using f.map_append_smul_pi x (fun _ ↦ r) y
 
 /-- Negating the last block of arguments, of length `b`, of an alternating map evaluated on a
 concatenation of two families multiplies its value by `(-1) ^ b`. -/

@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.Group.Conj
 public import Mathlib.GroupTheory.Solvable
+import TauCeti.Algebra.Group.Subgroup.Finite
+import TauCeti.GroupTheory.Coset.Card
 import TauCeti.RepresentationTheory.CharacterTable.Table
 import TauCeti.RepresentationTheory.CharacterTable.Vanishing
 import TauCeti.GroupTheory.PGroup.Basic
@@ -201,12 +203,10 @@ private theorem isSolvable_aux {p q : ℕ} (hp : p.Prime) (hq : q.Prime) (a b : 
     -- otherwise split along a proper nontrivial normal subgroup; it and the quotient are smaller
     obtain ⟨N, hnorm, hbot, htop⟩ : ∃ N : Subgroup G, N.Normal ∧ N ≠ ⊥ ∧ N ≠ ⊤ := by
       simpa [isSimpleGroup_iff, hnt, not_or] using hN
-    rw [← N.index_mul_card] at ih
     exact (Group.isSolvable_iff_subgroup_quotient N).2
-      ⟨ih _ (lt_mul_of_one_lt_left Nat.card_pos (N.one_lt_index_of_ne_top htop)) N rfl
+      ⟨ih _ (N.card_lt_card_of_ne_top htop) N rfl
         ((Subgroup.card_subgroup_dvd_card N).trans hdvd),
-        ih _ (lt_mul_of_one_lt_right (Nat.pos_of_ne_zero N.index_ne_zero_of_finite)
-          (N.one_lt_card_iff_ne_bot.2 hbot)) (G ⧸ N) N.index_eq_card.symm
+        ih _ (N.card_quotient_lt_card_of_ne_bot hbot) (G ⧸ N) rfl
           ((Subgroup.card_quotient_dvd_card N).trans hdvd)⟩
 
 /-- **Burnside's `pᵃqᵇ` theorem**, in the form the induction runs in: a finite group whose order

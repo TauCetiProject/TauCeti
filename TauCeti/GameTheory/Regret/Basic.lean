@@ -110,6 +110,12 @@ interval `[c t, c t + Δ]` of length `Δ`. -/
 def HasRange (u : ℕ → ι → ℝ) (Δ : ℝ) : Prop :=
   ∃ c : ℕ → ℝ, ∀ t a, c t ≤ u t a ∧ u t a ≤ c t + Δ
 
+/-- At time `t`, a payoff sequence of range `Δ` lies in an interval `Set.Icc c (c + Δ)`. -/
+theorem HasRange.exists_mem_Icc {u : ℕ → ι → ℝ} {Δ : ℝ} (hu : HasRange u Δ) (t : ℕ) :
+    ∃ c : ℝ, ∀ a, u t a ∈ Set.Icc c (c + Δ) := by
+  obtain ⟨c, hc⟩ := hu
+  exact ⟨c t, fun a ↦ Set.mem_Icc.2 (hc t a)⟩
+
 /-- Two payoffs at the same time differ by at most the range. -/
 theorem HasRange.sub_le {u : ℕ → ι → ℝ} {Δ : ℝ} (hu : HasRange u Δ) (t : ℕ) (a b : ι) :
     u t a - u t b ≤ Δ := by

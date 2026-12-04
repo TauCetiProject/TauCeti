@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.ModularForms.CongruenceSubgroups
+public import TauCeti.NumberTheory.HeckeRing.GL2.CosetDecomposition
 public import TauCeti.NumberTheory.HeckeRing.GL2.Delta0
 public import TauCeti.NumberTheory.HeckeRing.GLn.OfIntMatrix
 
@@ -38,6 +39,8 @@ positive-determinant part of `Σ₀(N)`.
 * `HeckeRing.GL2.gamma0ToSigma0 N`: the inclusion `Γ₀(N) →* Σ₀(N)`.
 * `HeckeRing.GL2.Sigma0.toGL N`: the monoid map `Σ₀(N) →* GL₂(ℚ)`, through which `Σ₀(N)` acts
   on the cusps.
+* `HeckeRing.GL2.Sigma0.upperTri N p b`, `HeckeRing.GL2.Sigma0.scale N p hp hpN`: the elements
+  `!![1, b; 0, p]` (`b < p`) and `!![p, 0; 0, 1]` (`p > 0` coprime to `N`) of the Hecke operators.
 
 ## Main results
 
@@ -51,6 +54,9 @@ positive-determinant part of `Σ₀(N)`.
 * `HeckeRing.GL2.Sigma0.coe_toGL`, `HeckeRing.GL2.Sigma0.toGL_injective`,
   `HeckeRing.GL2.Sigma0.toGL_gamma0ToSigma0`: the map to `GL₂(ℚ)` is the entrywise cast, is
   injective, and restricts to `mapGL ℚ` on `Γ₀(N)`.
+* `HeckeRing.GL2.Sigma0.toGL_upperTri`, `HeckeRing.GL2.Sigma0.toGL_scale`: the images of the
+  elements `!![1, b; 0, p]` and `!![p, 0; 0, 1]` of `Σ₀(N)` are the representatives
+  `upperTriRep p b` and `scaleRep p` of the right cosets of the Hecke double cosets.
 * `HeckeRing.GL2.Sigma0.toGL_mem_Delta0_iff`, `HeckeRing.GL2.mem_Delta0_iff_exists_Sigma0`: the
   comparison with `Δ₀(N)`.
 
@@ -181,6 +187,46 @@ theorem toGL_injective : Function.Injective (toGL N) := fun A B h ↦
 theorem toGL_gamma0ToSigma0 (γ : Gamma0 N) :
     toGL N (gamma0ToSigma0 N γ) = mapGL ℚ (γ : SL(2, ℤ)) := by
   rw [toGL_apply, coe_gamma0ToSigma0, ofIntMatrix_coe_SL]
+
+variable (N) in
+/-- The element `!![1, b; 0, p]` of `Σ₀(N)` for `b : Fin p`, whose image in `GL₂(ℚ)` is the
+upper-triangular representative `upperTriRep p b` (`toGL_upperTri`). -/
+def upperTri (p : ℕ) (b : Fin p) : Sigma0 N :=
+  ⟨!![1, (b : ℤ); 0, (p : ℤ)], one_upperTriangular_mem_Sigma0 _ (by have := b.pos; omega)⟩
+
+/-- The matrix of `upperTri N p b` is `!![1, b; 0, p]`. -/
+@[simp]
+theorem coe_upperTri (p : ℕ) (b : Fin p) :
+    (upperTri N p b : Matrix (Fin 2) (Fin 2) ℤ) = !![1, (b : ℤ); 0, (p : ℤ)] :=
+  (rfl)
+
+/-- The image in `GL₂(ℚ)` of `!![1, b; 0, p] ∈ Σ₀(N)` is the upper-triangular representative
+`upperTriRep p b`. -/
+@[simp]
+theorem toGL_upperTri (p : ℕ) (b : Fin p) : toGL N (upperTri N p b) = upperTriRep p b := by
+  ext i j
+  rw [coe_toGL, coe_upperTri, coe_upperTriRep]
+  fin_cases i <;> fin_cases j <;> simp
+
+variable (N) in
+/-- The element `!![p, 0; 0, 1]` of `Σ₀(N)` for `p` positive and coprime to `N`, whose image in
+`GL₂(ℚ)` is the scaling representative `scaleRep p` (`toGL_scale`). -/
+def scale (p : ℕ) (hp : 0 < p) (hpN : p.Coprime N) : Sigma0 N :=
+  ⟨!![(p : ℤ), 0; 0, 1], (diagonal_mem_Sigma0_iff (by omega)).mpr (by simpa using hpN)⟩
+
+/-- The matrix of `scale N p hp hpN` is `!![p, 0; 0, 1]`. -/
+@[simp]
+theorem coe_scale (p : ℕ) (hp : 0 < p) (hpN : p.Coprime N) :
+    (scale N p hp hpN : Matrix (Fin 2) (Fin 2) ℤ) = !![(p : ℤ), 0; 0, 1] :=
+  (rfl)
+
+/-- The image in `GL₂(ℚ)` of `!![p, 0; 0, 1] ∈ Σ₀(N)` is the scaling representative `scaleRep p`. -/
+@[simp]
+theorem toGL_scale (p : ℕ) (hp : 0 < p) (hpN : p.Coprime N) :
+    toGL N (scale N p hp hpN) = scaleRep p := by
+  ext i j
+  rw [coe_toGL, coe_scale, coe_scaleRep p hp]
+  fin_cases i <;> fin_cases j <;> simp
 
 /-- The image of `Σ₀(N)` in `GL₂(ℚ)` has integer entries. -/
 theorem toGL_mem_intEntries (A : Sigma0 N) : toGL N A ∈ intEntries 2 :=

@@ -25,6 +25,7 @@ This file also records how membership in a double coset `HaK` interacts with mul
   `(h * a) • K`, `h` running over representatives of `H ⧸ (aKa⁻¹).subgroupOf H`.
 * `DoubleCoset.mul_mem_doubleCoset_iff`, `DoubleCoset.mul_mem_doubleCoset_iff_right`: membership
   in `HaK` is invariant under left multiplication by `H` and right multiplication by `K`.
+* `DoubleCoset.op_smul_doubleCoset_of_mem`: `HaK` is invariant under right translation by `K`.
 * `DoubleCoset.indicator_doubleCoset_mul_left` and `DoubleCoset.indicator_doubleCoset_mul_right`:
   the indicator of `H g K` is invariant under left multiplication by `H` and right
   multiplication by `K`.
@@ -93,6 +94,13 @@ lemma mul_mem_doubleCoset_iff_right {H : Set G} {K : Subgroup G} {b : G} (hb : b
     obtain ⟨x, hx, y, hy, rfl⟩ := mem_doubleCoset.mp hz
     exact mem_doubleCoset.mpr ⟨x, hx, y * c, K.mul_mem hy hc, by simp only [mul_assoc]⟩
   exact ⟨fun h ↦ by simpa using key (K.inv_mem hb) h, key hb⟩
+
+/-- **A double coset is invariant under right translation by the right subgroup**: for `c ∈ K`,
+`(H a K) c = H a K`. -/
+lemma op_smul_doubleCoset_of_mem {H : Set G} {K : Subgroup G} {c : G} (hc : c ∈ K) (a : G) :
+    MulOpposite.op c • doubleCoset a H (K : Set G) = doubleCoset a H K :=
+  Set.ext fun _ ↦ by
+    simpa [Set.mem_smul_set_iff_inv_smul_mem] using mul_mem_doubleCoset_iff_right (K.inv_mem hc)
 
 /-- The indicator of `H g K` is invariant under left multiplication by elements of `H`. -/
 theorem indicator_doubleCoset_mul_left {B : Type*} [Zero B] [One B]
