@@ -9,6 +9,8 @@ public import TauCeti.Analysis.Calculus.DifferentialForm.PlanarRadialPrimitive
 public import TauCeti.Geometry.Manifold.DifferentialForm.HomotopyOperator.StarConvex
 public import TauCeti.Geometry.Manifold.DifferentialForm.Opens.ModelSpace
 public import TauCeti.Geometry.Manifold.DifferentialForm.Plane.Opens
+import TauCeti.Analysis.Complex.OperatorNorm
+import TauCeti.Analysis.Convex.Star
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
@@ -31,7 +33,7 @@ coordinates `x + i y` of the plane, writing `u + i v = p - a`.
   (`TauCeti.flatOneFormEquiv_homotopyOperator_mpullback_opensContraction_apply`).
 
 Both are instances of the comparison of `h (H^* ω)` with the flat Poincaré homotopy operator
-(`TauCeti.homotopyOperator_mpullback_opensContraction`).
+(`TauCeti.homotopyOperator_mpullback_opensContraction_apply_eq_poincareHomotopy`).
 
 ## References
 
@@ -48,15 +50,6 @@ open scoped Manifold
 namespace TauCeti
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {U : Opens ℂ} {a : ℂ}
-
-omit [NormedSpace ℝ F] in
-/-- A coefficient continuous on `U` is continuous along the segment from the centre `a` to a point
-of `U`. -/
-private theorem continuousOn_comp_lineMap (hU : StarConvex ℝ a (U : Set ℂ)) {G : ℂ → F}
-    (hG : ContinuousOn G U) (p : U) :
-    ContinuousOn (fun t : ℝ ↦ G (a + t • ((p : ℂ) - a))) (Icc 0 1) :=
-  hG.comp (by fun_prop : Continuous fun t : ℝ ↦ a + t • ((p : ℂ) - a)).continuousOn
-    fun _ (ht : _ ∈ Icc (0 : ℝ) 1) ↦ hU.add_smul_sub_mem p.property ht.1 ht.2
 
 variable (hU : StarConvex ℝ a (U : Set ℂ))
 
@@ -78,9 +71,11 @@ theorem homotopyOperator_mpullback_opensContraction_eq_planarRadialPrimitive {P 
   have h₀ (x : U) : ω x = ω₀ x := by
     refine ContinuousAlternatingMap.ext fun v ↦ (congrArg (ω x) (funext fun i ↦ ?_)).trans
       ((RoughForm.flatOneFormEquiv_apply ω x (v 0)).symm.trans ?_)
-    · rw [Subsingleton.elim i 0]
-      rfl
+    · rw [Subsingleton.elim i 0, Matrix.cons_val_zero]
     · rw [hω x]
+      -- `ω₀ x v` unfolds to the covector applied to `v 0`. The two sides apply it to `v 0` read in
+      -- `ℂ` and in `TangentSpace 𝓘(ℝ, ℂ) x`, so `ofSubsingleton_apply_apply` cannot rewrite
+      -- across this identification and the goal holds by definition.
       rfl
   -- Evaluation on the empty family identifies alternating maps of degree zero with `F`.
   let e := (ContinuousAlternatingMap.constOfIsEmptyLIE ℝ ℂ F (ι := Fin 0)).toContinuousLinearEquiv
@@ -88,10 +83,16 @@ theorem homotopyOperator_mpullback_opensContraction_eq_planarRadialPrimitive {P 
       e (((p : ℂ) - a).re • P (a + t • ((p : ℂ) - a)) +
         ((p : ℂ) - a).im • Q (a + t • ((p : ℂ) - a))) := by
     ext v
-    simp [e, ω₀, AffineMap.lineMap_apply_module', add_comm]
+    simp only [pow_zero, Fin.isValue, add_comm, AffineMap.lineMap_apply_module', Complex.real_smul,
+      map_sub, one_smul, sub_apply, ContinuousAlternatingMap.curryLeft_apply_apply, Nat.reduceAdd,
+      ContinuousAlternatingMap.ofSubsingleton_apply_apply, Matrix.cons_val_fin_one, add_apply,
+      ContinuousLinearMap.smulRight_apply, Complex.imCLM_apply, Complex.reCLM_apply,
+      Complex.sub_re, Complex.sub_im, LinearIsometryEquiv.coe_toContinuousLinearEquiv,
+      ContinuousAlternatingMap.constOfIsEmptyLIE_apply,
+      ContinuousAlternatingMap.constOfIsEmpty_apply, ω₀, e]
     module
-  change @Eq (ℂ [⋀^Fin 0]→L[ℝ] F) _ _
-  rw [homotopyOperator_mpullback_opensContraction hU h₀ p, poincareHomotopy_apply,
+  rw [homotopyOperator_mpullback_opensContraction_apply_eq_poincareHomotopy hU h₀ p,
+    poincareHomotopy_apply,
     RoughForm.ofFunction_apply_eq_constOfIsEmpty]
   simp_rw [hint]
   rw [ContinuousLinearEquiv.intervalIntegral_comp_comm]
@@ -99,23 +100,12 @@ theorem homotopyOperator_mpullback_opensContraction_eq_planarRadialPrimitive {P 
   refine (congrArg e ?_ : _ = e (planarRadialPrimitive P Q a p))
   rw [intervalIntegral.integral_add (f := fun t : ℝ ↦ ((p : ℂ) - a).re • P (a + t • ((p : ℂ) - a)))
     (g := fun t : ℝ ↦ ((p : ℂ) - a).im • Q (a + t • ((p : ℂ) - a)))
-    (((continuousOn_comp_lineMap hU hP p).intervalIntegrable_of_Icc zero_le_one).smul _)
-    (((continuousOn_comp_lineMap hU hQ p).intervalIntegrable_of_Icc zero_le_one).smul _),
+    (((hU.continuousOn_comp_add_smul_sub p.property hP).intervalIntegrable_of_Icc
+      zero_le_one).smul _)
+    (((hU.continuousOn_comp_add_smul_sub p.property hQ).intervalIntegrable_of_Icc
+      zero_le_one).smul _),
     intervalIntegral.integral_smul,
     intervalIntegral.integral_smul, planarRadialPrimitive_def]
-
-/-- The coefficients of a one-form `P dx + Q dy` whose flat covector field is continuous on `U`
-are continuous on `U`. -/
-private theorem continuousOn_coeff_of_continuous {P Q : ℂ → F} {η : U → ℂ →L[ℝ] F}
-    (hη : Continuous η)
-    (h : ∀ z : U, η z = Complex.reCLM.smulRight (P z) + Complex.imCLM.smulRight (Q z)) :
-    ContinuousOn P U ∧ ContinuousOn Q U := by
-  -- `P` and `Q` are read off on `U` by evaluating `η` at `1` and at `i`.
-  refine ⟨continuousOn_iff_continuous_domRestrict.2
-    ((hη.clm_apply (continuous_const : Continuous fun _ : U ↦ (1 : ℂ))).congr fun z ↦ ?_),
-    continuousOn_iff_continuous_domRestrict.2
-      ((hη.clm_apply (continuous_const : Continuous fun _ : U ↦ Complex.I)).congr fun z ↦ ?_)⟩ <;>
-    simp [h z]
 
 include hU in
 /-- **The radial primitive of a closed planar one-form is a primitive.** Let `U ⊆ ℂ` be open and
@@ -127,8 +117,11 @@ theorem mextDeriv_ofFunction_planarRadialPrimitive [CompleteSpace F] {P Q : ℂ 
     (hω : ∀ z : U, RoughForm.flatOneFormEquiv U ω z =
       Complex.reCLM.smulRight (P z) + Complex.imCLM.smulRight (Q z)) :
     mextDeriv (RoughForm.ofFunction 𝓘(ℝ, ℂ) fun z : U ↦ planarRadialPrimitive P Q a z) = ω := by
-  obtain ⟨hP, hQ⟩ := continuousOn_coeff_of_continuous hω₁.continuous_flatOneFormEquiv hω
-  rw [← homotopyOperator_mpullback_opensContraction_eq_planarRadialPrimitive hU hP hQ hω]
+  obtain ⟨hP, hQ⟩ :=
+    hω₁.continuous_flatOneFormEquiv.continuous_coeffs_of_eq_reCLM_smulRight_add_imCLM_smulRight hω
+  rw [← homotopyOperator_mpullback_opensContraction_eq_planarRadialPrimitive hU
+    (continuousOn_iff_continuous_domRestrict.2 hP)
+    (continuousOn_iff_continuous_domRestrict.2 hQ) hω]
   exact mextDeriv_homotopyOperator_mpullback_opensContraction hU hω₁ hclosed
 
 /-- A planar two-form `A dx ∧ dy` on `U` agrees at each point of `U` with the constant area form
@@ -178,25 +171,37 @@ theorem flatOneFormEquiv_homotopyOperator_mpullback_opensContraction_apply [Comp
         = t • ((RoughForm.wedge SmoothForm.complexDx.val SmoothForm.complexDy.val (0 : ℂ))
             ![(p : ℂ) - a, v 0] • A (a + t • ((p : ℂ) - a))) := by
           rw [smul_apply, ContinuousAlternatingMap.curryLeft_apply_apply, hv, pow_one, hx]
+          -- `ω₀` unfolds to `smulRight` of the area form, whose arguments live in the tangent
+          -- space of `ℂ` at `0`, so `smulRight_apply` cannot rewrite the family `![p - a, v 0]`
+          -- of vectors of `ℂ`; the two sides agree by definition.
           rfl
       _ = t • ((((p : ℂ) - a).re * (v 0).im - (v 0).re * ((p : ℂ) - a).im) •
             A (a + t • ((p : ℂ) - a))) :=
           congrArg (fun r : ℝ ↦ t • r • A (a + t • ((p : ℂ) - a)))
             (SmoothForm.complexDx_wedge_complexDy_apply (0 : ℂ) ((p : ℂ) - a) (v 0))
       _ = _ := by
-          simp [e, L]
+          simp only [Complex.sub_re, Fin.isValue, Complex.sub_im, Complex.real_smul, map_sub,
+            map_smul, sub_apply, smul_apply, ContinuousLinearMap.smulRightL_apply_apply,
+            LinearIsometryEquiv.coe_toContinuousLinearEquiv,
+            ContinuousAlternatingMap.ofSubsingletonLIE_apply,
+            ContinuousAlternatingMap.ofSubsingleton_apply_apply,
+            ContinuousLinearMap.smulRight_apply, Complex.imCLM_apply, Complex.reCLM_apply, e, L]
           module
   have hcont : ContinuousOn (fun t : ℝ ↦ t • A (a + t • ((p : ℂ) - a))) (Icc 0 1) :=
-    continuousOn_id.smul (continuousOn_comp_lineMap hU hA p)
+    continuousOn_id.smul (hU.continuousOn_comp_add_smul_sub p.property hA)
   refine ContinuousLinearMap.ext fun w ↦ ?_
-  rw [RoughForm.flatOneFormEquiv_apply, homotopyOperator_mpullback_opensContraction hU h₀ p,
+  rw [RoughForm.flatOneFormEquiv_apply,
+    homotopyOperator_mpullback_opensContraction_apply_eq_poincareHomotopy hU h₀ p,
     poincareHomotopy_apply]
   simp_rw [hint]
   rw [ContinuousLinearEquiv.intervalIntegral_comp_comm,
     ContinuousLinearMap.intervalIntegral_comp_comm _ (hcont.intervalIntegrable_of_Icc zero_le_one)]
   refine (ContinuousAlternatingMap.ofSubsingleton_apply_apply (R := ℝ) (M := ℂ) (N := F)
     (i := (0 : Fin 1)) _ _).trans ?_
-  simp [L]
+  simp only [Complex.sub_re, Complex.sub_im, map_sub, map_smul, Complex.real_smul, sub_apply,
+    smul_apply, ContinuousLinearMap.smulRightL_apply_apply, Fin.isValue, Matrix.cons_val,
+    ContinuousLinearMap.smulRight_apply, Complex.imCLM_apply, Complex.reCLM_apply, neg_sub,
+    add_apply, L]
   module
 
 end TauCeti
