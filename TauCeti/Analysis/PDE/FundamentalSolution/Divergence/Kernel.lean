@@ -21,6 +21,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Add
 import TauCeti.Analysis.Calculus.FDeriv.Integrable
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.InnerProductSpace.NormPow
+import TauCeti.Analysis.InnerProductSpace.Radial.Stretch
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Bounds
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Lp
@@ -30,6 +31,7 @@ import TauCeti.Analysis.Sobolev.WeakDeriv.NormRpow
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.NormRpow
+import TauCeti.Topology.MetricSpace.Pseudo.Lemmas
 
 /-!
 # The radial fundamental solution of the divergence
@@ -186,40 +188,6 @@ theorem norm_fderiv_divergenceKernel_le {x : E} (hx : x ≠ 0) :
   simpa only [abs_neg, Nat.abs_cast] using
     norm_rpow_smul_id_add_smulRight_le (-(finrank ℝ E : ℝ)) x
 
-/-- In dimension at least two the derivative of the divergence kernel is bounded below away from
-the origin: `(d μ(B(0, 1)))⁻¹ ‖x‖ ^ (-d) ‖v‖ ≤ ‖DG(x) v‖`. In dimension one `DG(x)` vanishes off
-the origin. -/
-theorem mul_norm_le_norm_fderiv_divergenceKernel_apply (hd : 2 ≤ finrank ℝ E) {x : E}
-    (hx : x ≠ 0) (v : E) :
-    ((finrank ℝ E : ℝ) * μ.real (ball (0 : E) 1))⁻¹ * ‖x‖ ^ (-(finrank ℝ E : ℝ)) * ‖v‖ ≤
-      ‖fderiv ℝ (divergenceKernel μ) x v‖ := by
-  set d : ℝ := (finrank ℝ E : ℝ)
-  have hx' : 0 < ‖x‖ := norm_pos_iff.2 hx
-  have hd' : (2 : ℝ) ≤ d := by simp only [d]; exact_mod_cast hd
-  set t : ℝ := d * ⟪x, v⟫_ℝ / ‖x‖ ^ 2
-  -- `DG(x) v` is a multiple of `v - t x`, and `‖v - t x‖² = ‖v‖² + d (d - 2) ⟪x, v⟫² / ‖x‖²`.
-  have hfac : ‖x‖ ^ (-d) • v - (d * ‖x‖ ^ (-d - 2) * ⟪x, v⟫_ℝ) • x =
-      ‖x‖ ^ (-d) • (v - t • x) := by
-    rw [Real.rpow_sub hx', Real.rpow_two, smul_sub, smul_smul]
-    congr 2
-    simp only [t]
-    ring
-  have ht : t * (t * ‖x‖ ^ 2 - 2 * ⟪v, x⟫_ℝ) = d * (d - 2) * ⟪x, v⟫_ℝ ^ 2 / ‖x‖ ^ 2 := by
-    simp only [t]
-    rw [real_inner_comm]
-    field_simp
-  have hsq : ‖v‖ ^ 2 ≤ ‖v - t • x‖ ^ 2 := by
-    have h0 : 0 ≤ d * (d - 2) * ⟪x, v⟫_ℝ ^ 2 / ‖x‖ ^ 2 := by
-      have : 0 ≤ d - 2 := by linarith
-      positivity
-    rw [norm_sub_sq_real, norm_smul, real_inner_smul_right, mul_pow, Real.norm_eq_abs, sq_abs]
-    nlinarith
-  have hle : ‖v‖ ≤ ‖v - t • x‖ :=
-    (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1 hsq
-  rw [fderiv_divergenceKernel_apply hx, hfac, norm_smul, norm_smul,
-    Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity), ← mul_assoc]
-  gcongr
-
 /-- Away from the origin, the derivative of the divergence kernel is `(d μ(B(0, 1)))⁻¹` times that
 of the radial field `x ↦ ‖x‖ ^ (-d) • x`. -/
 private theorem fderiv_divergenceKernel_eq_smul {x : E} (hx : x ≠ 0) :
@@ -227,6 +195,22 @@ private theorem fderiv_divergenceKernel_eq_smul {x : E} (hx : x ≠ 0) :
       ((finrank ℝ E : ℝ) * μ.real (ball (0 : E) 1))⁻¹ •
         fderiv ℝ (fun y : E ↦ ‖y‖ ^ (-(finrank ℝ E : ℝ)) • y) x := by
   rw [(hasFDerivAt_divergenceKernel μ hx).fderiv, fderiv_norm_rpow_smul_self_of_ne _ hx]
+
+/-- In dimension at least two the derivative of the divergence kernel is bounded below away from
+the origin: `(d μ(B(0, 1)))⁻¹ ‖x‖ ^ (-d) ‖v‖ ≤ ‖DG(x) v‖`. In dimension one `DG(x)` vanishes off
+the origin. -/
+theorem mul_norm_le_norm_fderiv_divergenceKernel_apply (hd : 2 ≤ finrank ℝ E) {x : E}
+    (hx : x ≠ 0) (v : E) :
+    ((finrank ℝ E : ℝ) * μ.real (ball (0 : E) 1))⁻¹ * ‖x‖ ^ (-(finrank ℝ E : ℝ)) * ‖v‖ ≤
+      ‖fderiv ℝ (divergenceKernel μ) x v‖ := by
+  have hd' : min |1 - (finrank ℝ E : ℝ)| 1 = 1 := by
+    rw [abs_sub_comm, abs_of_nonneg (by simp only [sub_nonneg, Nat.one_le_cast]; omega)]
+    exact min_eq_right (by linarith [show (2 : ℝ) ≤ finrank ℝ E by exact_mod_cast hd])
+  have h := (norm_fderiv_norm_rpow_smul_self_apply_mem_Icc (1 - finrank ℝ E) hx v).1
+  rw [hd', one_mul, sub_sub_cancel_left] at h
+  rw [fderiv_divergenceKernel_eq_smul hx, smul_apply, norm_smul,
+    Real.norm_of_nonneg (by positivity), mul_assoc]
+  gcongr
 
 /-- **Smoothness of the derivative of the divergence kernel.** If `2 ‖a - b‖ ≤ ‖b‖`, then
 
@@ -539,15 +523,6 @@ theorem hasFDerivAt_convolution_divergenceKernel_of_notMem_tsupport (hφ : Conti
     (ae_of_all _ fun y x' hx' ↦ hdiff y x' hx')).congr_of_eventuallyEq
     (Eventually.of_forall fun z ↦ convolution_lsmul)
 
-omit [MeasurableSpace E] in
-/-- A function vanishing outside the closed ball of radius `R` about the origin has compact
-support, and the points `x` with `‖x‖ > 2 R` lie outside its support. -/
-private theorem hasCompactSupport_and_notMem_tsupport_of_two_mul_lt_norm {R : ℝ}
-    (hR : tsupport φ ⊆ closedBall 0 R) {x : E} (hx : 2 * R < ‖x‖) :
-    HasCompactSupport φ ∧ x ∉ tsupport φ :=
-  ⟨(isCompact_closedBall (0 : E) R).of_isClosed_subset (isClosed_tsupport φ) hR, fun h ↦ by
-    linarith [mem_closedBall_zero_iff.1 (hR h), norm_nonneg x]⟩
-
 omit [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure] in
 /-- Off twice a ball containing the support of `φ`, the integrand `φ(y) DG(x - y)` of the
 derivative of `φ ⋆ G` is at most `|φ(y)| (d μ(B(0, 1)))⁻¹ (1 + d) 2 ^ d ‖x‖ ^ (-d)`. -/
@@ -581,7 +556,10 @@ theorem norm_fderiv_convolution_divergenceKernel_le (hφ : Continuous φ) {R : �
     ‖fderiv ℝ (φ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] divergenceKernel μ) x‖ ≤
       ((finrank ℝ E : ℝ) * μ.real (ball (0 : E) 1))⁻¹ * (1 + finrank ℝ E) *
         2 ^ (finrank ℝ E : ℝ) * (∫ y, ‖φ y‖ ∂μ) * ‖x‖ ^ (-(finrank ℝ E : ℝ)) := by
-  obtain ⟨hφc, hxs⟩ := hasCompactSupport_and_notMem_tsupport_of_two_mul_lt_norm hR hx
+  have hφc : HasCompactSupport φ :=
+    (isCompact_closedBall (0 : E) R).of_isClosed_subset (isClosed_tsupport φ) hR
+  have hxs : x ∉ tsupport φ := notMem_tsupport_of_support_subset_closedBall
+    ((subset_tsupport φ).trans hR) (by rw [dist_zero_right]; linarith [norm_nonneg x])
   rw [(hasFDerivAt_convolution_divergenceKernel_of_notMem_tsupport hφ hφc hxs).fderiv]
   refine (norm_integral_le_of_norm_le
     ((hφ.integrable_of_hasCompactSupport hφc).norm.mul_const _)
@@ -601,7 +579,10 @@ theorem norm_fderiv_convolution_divergenceKernel_sub_le (hφ : Continuous φ) {R
       ((finrank ℝ E : ℝ) * μ.real (ball (0 : E) 1))⁻¹ *
         (((finrank ℝ E : ℝ) + 2) ^ 2 * 2 ^ ((finrank ℝ E : ℝ) + 2)) * R *
           (∫ y, ‖φ y‖ ∂μ) * ‖x‖ ^ (-(finrank ℝ E : ℝ) - 1) := by
-  obtain ⟨hφc, hxs⟩ := hasCompactSupport_and_notMem_tsupport_of_two_mul_lt_norm hR hx
+  have hφc : HasCompactSupport φ :=
+    (isCompact_closedBall (0 : E) R).of_isClosed_subset (isClosed_tsupport φ) hR
+  have hxs : x ∉ tsupport φ := notMem_tsupport_of_support_subset_closedBall
+    ((subset_tsupport φ).trans hR) (by rw [dist_zero_right]; linarith [norm_nonneg x])
   have hφi := hφ.integrable_of_hasCompactSupport (μ := μ) hφc
   have hF : Integrable (fun y ↦ φ y • fderiv ℝ (divergenceKernel μ) (x - y)) μ :=
     (hφi.norm.mul_const _).mono' (hφ.aestronglyMeasurable.smul
