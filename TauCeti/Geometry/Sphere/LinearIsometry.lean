@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Operator.LinearIsometry
 public import Mathlib.Analysis.Normed.Group.BallSphere
 public import Mathlib.Analysis.Normed.Module.Basic
+public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 public import Mathlib.Topology.MetricSpace.IsometricSMul
 public import TauCeti.Analysis.InnerProductSpace.Reflection
 public import TauCeti.Analysis.Normed.Module.Ball.Action
@@ -27,6 +28,7 @@ This file develops that restriction independently of the manifold structure on s
   restricting a linear isometry equivalence.
 * `LinearIsometryEquiv.unitSphereIsometryEquiv`: the isometry equivalence of unit spheres
   obtained by restricting a linear isometry equivalence.
+* `LinearIsometryEquiv.unitSphereHomeomorph`: the same restriction as a homeomorphism.
 * `LinearIsometryEquiv.unitSphereIsometryEquiv_apply_eq_smul`: the isometry equivalence of unit
   spheres is the action of the isometry.
 * `LinearIsometryEquiv.instMulActionUnitSphere`: the action of the linear isometry group of `E`
@@ -37,6 +39,10 @@ This file develops that restriction independently of the manifold structure on s
   with the action of the unit scalars of `𝕜` on the unit sphere.
 
 ## Main results
+
+* `LinearIsometry.image_sphere_of_finiteDimensional`: a linear isometric endomorphism of a
+  finite-dimensional space maps spheres onto spheres of the same radius.
+* `LinearIsometry.image_sphere_zero`: the simplification rule for spheres centered at zero.
 
 * `LinearIsometry.isometry_unitSphereMap`, `LinearIsometry.isEmbedding_unitSphereMap`: the
   restriction of a linear isometry is an isometry, hence (for a normed source) a topological
@@ -138,6 +144,25 @@ theorem exists_unitSphereMap_eq_of_inner_eq_zero (j : F →ₗᵢ[ℝ] E) (hF : 
 
 end InnerProduct
 
+/-- A linear isometric endomorphism of a finite-dimensional space maps a sphere onto the sphere
+of the same radius centered at the image of its center. -/
+theorem image_sphere_of_finiteDimensional {𝕜 E : Type*} [DivisionRing 𝕜]
+    [NormedAddCommGroup E] [Module 𝕜 E] [FiniteDimensional 𝕜 E]
+    (f : E →ₗᵢ[𝕜] E) (x : E) (r : ℝ) :
+    f '' sphere x r = sphere (f x) r := by
+  have hf : Function.Surjective f :=
+    LinearMap.surjective_of_injective (f := f.toLinearMap) f.injective
+  rw [← f.isometry.preimage_sphere x r, Set.image_preimage_eq _ hf]
+
+/-- A linear isometric endomorphism of a finite-dimensional space preserves every sphere
+centered at zero. -/
+@[simp]
+theorem image_sphere_zero {𝕜 E : Type*} [DivisionRing 𝕜]
+    [NormedAddCommGroup E] [Module 𝕜 E] [FiniteDimensional 𝕜 E]
+    (f : E →ₗᵢ[𝕜] E) (r : ℝ) :
+    f '' (sphere (0 : E) r) = sphere 0 r := by
+  simpa only [map_zero] using f.image_sphere_of_finiteDimensional 0 r
+
 end LinearIsometry
 
 namespace LinearIsometryEquiv
@@ -209,6 +234,28 @@ theorem unitSphereIsometryEquiv_trans (e : E ≃ₗᵢ[R] F) (e' : F ≃ₗᵢ[R
     unitSphereIsometryEquiv (e.trans e') =
       (unitSphereIsometryEquiv e).trans (unitSphereIsometryEquiv e') :=
   IsometryEquiv.ext fun _ => rfl
+
+/-- A linear isometry equivalence restricts to a homeomorphism of the unit spheres. -/
+def unitSphereHomeomorph (e : E ≃ₗᵢ[R] F) : sphere (0 : E) 1 ≃ₜ sphere (0 : F) 1 :=
+  e.unitSphereIsometryEquiv.toHomeomorph
+
+/-- On ambient vectors, the unit sphere homeomorphism applies the original isometry. -/
+@[simp]
+theorem coe_unitSphereHomeomorph_apply (e : E ≃ₗᵢ[R] F) (x : sphere (0 : E) 1) :
+    (e.unitSphereHomeomorph x : F) = e x :=
+  e.coe_unitSphereIsometryEquiv_apply x
+
+/-- Restriction to unit spheres commutes with inversion. -/
+@[simp]
+theorem unitSphereHomeomorph_symm (e : E ≃ₗᵢ[R] F) :
+    e.unitSphereHomeomorph.symm = e.symm.unitSphereHomeomorph :=
+  Homeomorph.ext fun _ => rfl
+
+/-- Restriction to unit spheres commutes with composition. -/
+@[simp]
+theorem unitSphereHomeomorph_trans (e : E ≃ₗᵢ[R] F) (e₂ : F ≃ₗᵢ[R] G) :
+    (e.trans e₂).unitSphereHomeomorph = e.unitSphereHomeomorph.trans e₂.unitSphereHomeomorph :=
+  Homeomorph.ext fun _ => rfl
 
 /-- A linear isometry equivalence of `E` acts on the unit sphere of `E` by restriction. -/
 instance instSMulUnitSphere : SMul (E ≃ₗᵢ[R] E) (sphere (0 : E) 1) :=
@@ -322,7 +369,9 @@ restriction of a linear isometry equivalence (`LinearIsometryEquiv.isPretransiti
 theorem exists_homeomorph_apply_eq (x y : sphere (0 : E) 1) :
     ∃ e : sphere (0 : E) 1 ≃ₜ sphere (0 : E) 1, e x = y := by
   obtain ⟨e, he⟩ := MulAction.exists_smul_eq (E ≃ₗᵢ[ℝ] E) x y
-  exact ⟨e.unitSphereIsometryEquiv.toHomeomorph, by simpa using he⟩
+  refine ⟨e.unitSphereHomeomorph, Subtype.ext ?_⟩
+  simpa only [LinearIsometryEquiv.coe_unitSphereHomeomorph_apply,
+    LinearIsometryEquiv.coe_smul_unitSphere] using congrArg Subtype.val he
 
 end Sphere
 
