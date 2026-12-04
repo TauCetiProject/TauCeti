@@ -539,25 +539,12 @@ theorem compatible_suspensionForm_blockAlmostComplexStructure_iff (hσn : σ.IsN
         eval₂_suspensionForm_add_smul_add_smul q (J q ⟨v, hv⟩).property (J q ⟨w, hw⟩).property,
         eval₂_suspensionForm_add_smul_add_smul q hv hw, (h q).1 ⟨v, hv⟩ ⟨w, hw⟩]
       ring
-    · obtain ⟨v, hv, a, b, rfl⟩ := exists_mem_suspensionVerticalSubspace_eq_add_smul_add_smul q ξ
-      rw [← circleField_eq, ← suspensionField_eq,
-        blockAlmostComplexStructure_add_smul_add_smul J hJ q hv, circleField_eq, suspensionField_eq,
-        eval₂_suspensionForm_add_smul_add_smul q hv (J q ⟨v, hv⟩).property]
-      by_cases hv0 : v = 0
-      · -- A nonzero horizontal vector `a ∂_s + b T` has `a² + b² > 0`.
-        subst hv0
-        have hab : a ≠ 0 ∨ b ≠ 0 := by
-          by_contra hab
-          rw [not_or, not_ne_iff, not_ne_iff] at hab
-          rw [hab.1, hab.2, zero_smul, zero_smul, add_zero, add_zero] at hξ
-          exact hξ rfl
-        rw [mk_zero_suspensionVerticalSubspace, map_zero]
-        simp only [ZeroMemClass.coe_zero, SmoothBundleForm.eval₂_zero_left, add_zero]
-        rcases hab with ha | hb
-        · nlinarith [sq_pos_of_ne_zero ha, sq_nonneg b]
-        · nlinarith [sq_pos_of_ne_zero hb, sq_nonneg a]
-      · have hpos := (h q).2 ⟨v, hv⟩ (by simpa using hv0)
-        nlinarith [sq_nonneg a, sq_nonneg b]
+    · exact eval₂_suspensionForm_apply_pos (blockAlmostComplexStructure_apply_symm_one_zero J hJ q)
+        (fun v hv ↦ by
+          rw [blockAlmostComplexStructure_apply_of_mem J hJ q hv]; exact (J q ⟨v, hv⟩).property)
+        (fun v hv hv0 ↦ by
+          rw [blockAlmostComplexStructure_apply_of_mem J hJ q hv]
+          exact (h q).2 ⟨v, hv⟩ (by simpa using hv0)) hξ
 
 end Block
 

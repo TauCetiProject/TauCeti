@@ -395,14 +395,11 @@ theorem exists_degree_pos_orbitTorus_comp_eq_of_closedFormHomologyPeriod_sum
       ContMDiff I' (𝓘(ℝ).prod 𝓘(ℝ)) ∞ v ∧ orbitTorus φ hx ∘ v = u i ∧
       0 < degree (o i) ((AddCircle.orientation 1).prod (AddCircle.orientation (d : ℝ))) v ∧
       integralTopForm (o i) (SmoothForm.mpullback (u i) (hu i) (suspensionForm φ σ hσ)).val =
-        degree (o i) ((AddCircle.orientation 1).prod (AddCircle.orientation (d : ℝ))) v * d := by
-  have hH := (integralTopForm_mpullback_mpullback_snd_fiberForm_eq_zero_iff (hu i) (ho i) (hhol i)
-    (hS i) (hV i) (htame i)).1
-      (integralTopForm_mpullback_mpullback_snd_fiberForm_eq_zero_of_closedFormHomologyPeriod_sum hσc
-        hu ho hhol hS hV htame hper hvert hi)
-  obtain ⟨v, hv, -, hτv, hdeg⟩ := exists_degree_pos_orbitTorus_comp_eq_of_isPseudoholomorphicAt
-    (hu i) (ho i) (hhol i) (hS i) hH hne hc hx hd
-  exact ⟨v, hv, hτv, hdeg, integralTopForm_mpullback_suspensionForm_eq_degree_mul (hu i) hv hx hτv⟩
+        degree (o i) ((AddCircle.orientation 1).prod (AddCircle.orientation (d : ℝ))) v * d :=
+  exists_degree_pos_orbitTorus_comp_eq_of_integralTopForm_eq_zero (hu i) (ho i) (hhol i) (hS i)
+    (hV i) (htame i)
+    (integralTopForm_mpullback_mpullback_snd_fiberForm_eq_zero_of_closedFormHomologyPeriod_sum hσc
+      hu ho hhol hS hV htame hper hvert hi) hne hc hx hd
 
 end Degree
 
