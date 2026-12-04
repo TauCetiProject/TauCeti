@@ -8,9 +8,9 @@ module
 public import TauCeti.Analysis.Fredholm.Spectral.CommonDomain.Shift
 public import TauCeti.Analysis.ODE.BoundaryValue.SpectralFlow
 public import TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.WeightCrossing
+import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Basic
 import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain.Spectrum
 import TauCeti.MeasureTheory.Function.Lp.Const
-import TauCeti.MeasureTheory.Function.Lp.ContinuousLinearEquiv
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
@@ -27,8 +27,8 @@ is the asymptotic operator of the stationary Floer strip over a chord from `F₀
 through the compact value map `ι : H1 F₀ F₁ → L²`
 (`TauCeti.Analysis.ODE.BoundaryValue.SpectralFlow`). Giving an end of the strip the exponential
 weight `e^(δ s)` replaces `B` by the shift `B - δ ι`, which is again the asymptotic operator of a
-chord: `B - δ ι = J (d/dt - (A + δ J⁻¹))`
-(`TauCeti.PathSobolev.compLpL_comp_boundaryValueOperator_sub_smul_valueL`). Let
+chord: `B - δ ι = J (d/dt - (A + δ J⁻¹))`, the negative of
+`TauCeti.PathSobolev.smul_valueL_sub_compLpL_comp_boundaryValueOperator` for `K = J⁻¹`. Let
 `Ψ_δ = TauCeti.dysonSeriesLeft (S + δ J⁻¹)` be its propagator. When `J² = -1`, as for a complex
 structure, `J⁻¹ = -J` and `Ψ_δ` is the propagator of `w' = (S_t - δ J) w`, as for the weighted
 asymptotic operators of a cylinder.
@@ -98,29 +98,6 @@ variable {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X] [FiniteDim
 /-! ### The shifted chord -/
 
 omit [FiniteDimensional ℝ X] in
-/-- **A shift of the operator of a chord is the operator of a chord.** For an invertible `J`, the
-shift `J (d/dt - A) - δ ι` is `J (d/dt - (A + δ J⁻¹))` on `H1 F₀ F₁`, where `ι` is the value
-map. -/
-theorem compLpL_comp_boundaryValueOperator_sub_smul_valueL (hJinv : J.IsInvertible) (δ : ℝ) :
-    (J.compLpL 2 μ₁).comp (boundaryValueOperator F₀ F₁ A) - δ • valueL F₀ F₁ =
-      (J.compLpL 2 μ₁).comp
-        (boundaryValueOperator F₀ F₁ (A + δ • Lp.const ∞ μ₁ J.inverse)) := by
-  refine (neg_sub (δ • valueL F₀ F₁)
-    ((J.compLpL 2 μ₁).comp (boundaryValueOperator F₀ F₁ A))).symm.trans ?_
-  rw [smul_valueL_sub_compLpL_comp_boundaryValueOperator hJinv.self_apply_inverse]
-  exact neg_neg (G := H1 F₀ F₁ →L[ℝ] Lp X 2 μ₁) _
-
-omit [FiniteDimensional ℝ X] in
-/-- If `J` is skew-adjoint and invertible, then `J⁻¹` is `J`-symmetric:
-`⟪J⁻¹ u, J v⟫ = -⟪u, v⟫ = ⟪J u, J⁻¹ v⟫`. -/
-private theorem inner_inverse_apply_comm (hJ : ∀ u v : X, ⟪J u, v⟫ = -⟪u, J v⟫)
-    (hJinv : J.IsInvertible) (u v : X) : ⟪J.inverse u, J v⟫ = ⟪J u, J.inverse v⟫ := by
-  have h₁ := hJ (J.inverse u) v
-  have h₂ := hJ u (J.inverse v)
-  rw [hJinv.self_apply_inverse] at h₁ h₂
-  linarith
-
-omit [FiniteDimensional ℝ X] in
 /-- The shifted coefficient `A + δ J⁻¹` of a `J`-symmetric coefficient is `J`-symmetric. -/
 private theorem ae_inner_add_smul_const_inverse_comm (hJ : ∀ u v : X, ⟪J u, v⟫ = -⟪u, J v⟫)
     (hJinv : J.IsInvertible) (hSymm : ∀ᵐ t ∂μ₁, ∀ u v : X, ⟪A t u, J v⟫ = ⟪J u, A t v⟫) (δ : ℝ) :
@@ -130,7 +107,7 @@ private theorem ae_inner_add_smul_const_inverse_comm (hJ : ∀ u v : X, ⟪J u, 
   have h' : (A + δ • Lp.const ∞ μ₁ J.inverse) t = A t + δ • J.inverse := h
   simp only [h', FunLike.coe_add, FunLike.coe_smul, Pi.add_apply,
     Pi.smul_apply, inner_add_left, inner_add_right, real_inner_smul_left, real_inner_smul_right, ht,
-    inner_inverse_apply_comm hJ hJinv]
+    inner_apply_apply_comm_of_skew_of_rightInverse hJ hJinv.self_apply_inverse]
 
 /-! ### Multiplicities and transversality -/
 
@@ -152,9 +129,15 @@ theorem finrank_ker_compLpL_comp_boundaryValueOperator_sub_smul_eq_finrank_map_i
       finrank ℝ ↥(F₀.map (↑(dysonSeriesLeft (fun t ↦ S t + δ • J.inverse) 1) : X →ₗ[ℝ] X) ⊓
         F₁) := by
   have hS' : Continuous fun t ↦ S t + δ • J.inverse := hS.add continuous_const
-  rw [compLpL_comp_boundaryValueOperator_sub_smul_valueL hJinv δ,
-    ← (kerCompLpLCompBoundaryValueOperatorEquiv hJ hJinv hF₀ hF₁ hdim
-      ((Lp.coeFn_add_smul_const A δ J.inverse).trans <| hA.mono fun _ h ↦ by simp only [h]) hS'
+  -- `B - δ ι = -(δ ι - B)` is the operator `J (d/dt - (A + δ J⁻¹))` of the shifted chord.
+  have hshift : (J.compLpL 2 μ₁).comp (boundaryValueOperator F₀ F₁ A) - δ • valueL F₀ F₁ =
+      (J.compLpL 2 μ₁).comp (boundaryValueOperator F₀ F₁ (A + δ • Lp.const ∞ μ₁ J.inverse)) := by
+    refine (neg_sub (δ • valueL F₀ F₁)
+      ((J.compLpL 2 μ₁).comp (boundaryValueOperator F₀ F₁ A))).symm.trans ?_
+    rw [smul_valueL_sub_compLpL_comp_boundaryValueOperator hJinv.self_apply_inverse]
+    exact neg_neg (G := H1 F₀ F₁ →L[ℝ] Lp X 2 μ₁) _
+  rw [hshift, ← (kerCompLpLCompBoundaryValueOperatorEquiv hJ hJinv hF₀ hF₁ hdim
+      (Lp.coeFn_add_smul_const_of_ae_eq hA δ J.inverse) hS'
       (ae_inner_add_smul_const_inverse_comm hJ hJinv hSymm δ)).finrank_eq]
   -- The initial values in `F₀` ending in `F₁` are carried onto `Ψ_δ(1) F₀ ∩ F₁` by the
   -- injective map `Ψ_δ(1)`.
@@ -173,11 +156,10 @@ omit hJ hF₀ hF₁ hSymm in
 theorem isInvertible_compLpL_comp_boundaryValueOperator_sub_smul_iff (δ : ℝ) :
     ((J.compLpL 2 μ₁).comp (boundaryValueOperator F₀ F₁ A) - δ • valueL F₀ F₁).IsInvertible ↔
       Disjoint (F₀.map (↑(dysonSeriesLeft (fun t ↦ S t + δ • J.inverse) 1) : X →ₗ[ℝ] X)) F₁ := by
-  obtain ⟨E, hE⟩ := hJinv.compLpL 2 μ₁
-  rw [compLpL_comp_boundaryValueOperator_sub_smul_valueL hJinv δ, ← hE,
-    ContinuousLinearMap.isInvertible_equiv_comp,
-    isInvertible_boundaryValueOperator_iff (S := fun t ↦ S t + δ • J.inverse)
-      ((Lp.coeFn_add_smul_const A δ J.inverse).trans <| hA.mono fun _ h ↦ by simp only [h])
+  rw [ContinuousLinearMap.isInvertible_sub_comm,
+    isInvertible_smul_valueL_sub_compLpL_comp_boundaryValueOperator_iff hJinv
+      hJinv.self_apply_inverse,
+    isInvertible_boundaryValueOperator_iff (Lp.coeFn_add_smul_const_of_ae_eq hA δ J.inverse)
       (hS.add continuous_const) hdim]
 
 /-! ### Spectral flow and the weighted trivial strip -/
