@@ -18,6 +18,13 @@ the diagonal and continuous on the ordered pairs of `s` (P. Friz and N. Victoir,
 Stochastic Processes as Rough Paths*, CUP 2010, Definition 1.6, p. 22; T. Lyons, M. Caruana and
 T. Lévy, *Differential Equations Driven by Rough Paths*, LNM 1908, Definition 1.9, p. 7).
 
+Controls measure the regularity of paths: a control `ω` controls the `p`-variation of a path `X`
+in a metric space when `d(X s, X t) ^ p ≤ ω s t` for all `s ≤ t`. By superadditivity, this bound
+on increments bounds the `p`-th power of the `p`-variation of `X` on every interval `[s, t]` by
+`ω s t`, which is how `p`-variation regularity enters the estimates for Young integrals and rough
+paths. The basic example is `(s, t) ↦ ‖X‖_{p, [s, t]} ^ p`, the `p`-th power of the `p`-variation
+of a continuous path `X` of finite `p`-variation.
+
 The structure `ControlOn` and the power `ControlOn.rpow` follow the shape of Mathlib PR
 [#38053](https://github.com/leanprover-community/mathlib4/pull/38053) by Nikolas Tapia.
 
