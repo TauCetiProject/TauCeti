@@ -10,14 +10,9 @@ public import Mathlib.Algebra.Module.Torsion.PrimaryComponent
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.Ideal.Operations
-import Mathlib.Algebra.Algebra.Rat
-import Mathlib.LinearAlgebra.Dimension.Constructions
-import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.LinearAlgebra.FreeModule.PID
 import Mathlib.LinearAlgebra.TensorProduct.Finiteness
 import Mathlib.LinearAlgebra.TensorProduct.Pi
-import Mathlib.RingTheory.Localization.BaseChange
-import Mathlib.RingTheory.Localization.FractionRing
 import Mathlib.RingTheory.DedekindDomain.Basic
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.Algebra.Module.Torsion.PrimaryComponent
@@ -50,9 +45,7 @@ set generating `G` modulo torsion spans `A ⊗[ℤ] G` over `A`
 characteristic zero, which is flat over `ℤ`, the elements of finite additive order are the only
 elements `m` with `1 ⊗ m = 0` (`TauCeti.one_tmul_eq_zero_iff_isOfFinAddOrder`). Every vector of
 `A ⊗[ℤ] G` is a combination of the vectors `1 ⊗ e k` for finitely many `ℤ`-linearly independent
-elements `e k` of `G` (`TauCeti.exists_linearIndependent_eq_sum_tmul`), and over a field `K` of
-characteristic zero the dimension of `K ⊗[ℤ] G` is the rank of `G`
-(`TauCeti.rank_baseChange_int`), whether or not `G` is finitely generated.
+elements `e k` of `G` (`TauCeti.exists_linearIndependent_eq_sum_tmul`).
 
 Over a commutative ring without zero divisors, the tensor product of a nontrivial flat module with
 a nontrivial torsion-free module is nontrivial
@@ -307,27 +300,6 @@ theorem exists_linearIndependent_eq_sum_tmul {A G : Type*} [Ring A] [Module ℚ 
     (hspan ▸ Submodule.mem_top : y ∈ Submodule.span A _)
   refine ⟨_, fun k ↦ (e k : G), d, hind.map' N.subtype N.ker_subtype, ?_⟩
   simp [map_sum, TensorProduct.smul_tmul']
-
-/-- **The dimension of the scalar extension of an abelian group to a field of characteristic
-zero is its rank**: `dim_K (K ⊗[ℤ] G) = rank G`. The group need not be finitely generated; for
-instance `ℝ ⊗[ℤ] ℚ` is a line. -/
-theorem rank_baseChange_int {K : Type*} [Field K] [CharZero K] {G : Type*} [AddCommGroup G] :
-    Module.rank K (K ⊗[ℤ] G) = Cardinal.lift (Module.rank ℤ G) := by
-  -- `K ⊗[ℤ] G = K ⊗[ℚ] (ℚ ⊗[ℤ] G)`, and `ℚ ⊗[ℤ] G` is the localization of `G` at the nonzero
-  -- integers, of the same rank as `G`.
-  rw [← (TensorProduct.AlgebraTensorModule.cancelBaseChange ℤ ℚ K K G).rank_eq,
-    Module.rank_baseChange]
-  -- Read the rank over `ℤ` of `ℚ ⊗[ℤ] G` through the module structure of the tensor product,
-  -- the one in which it is a localization.
-  let : Module ℤ (ℚ ⊗[ℤ] G) := TensorProduct.instModule
-  rw [IsFractionRing.rank_right_eq ℤ ℚ (ℚ ⊗[ℤ] G),
-    IsLocalizedModule.rank_eq (nonZeroDivisors ℤ) le_rfl (TensorProduct.mk ℤ ℚ G 1)]
-
-/-- **The dimension of the scalar extension of an abelian group to a field of characteristic
-zero is its rank**, `finrank` version. -/
-theorem finrank_baseChange_int {K : Type*} [Field K] [CharZero K] {G : Type*} [AddCommGroup G] :
-    Module.finrank K (K ⊗[ℤ] G) = Module.finrank ℤ G := by
-  simp [Module.finrank, rank_baseChange_int]
 
 /-- The tensor product of a nontrivial flat module with a nontrivial torsion-free module over a
 commutative ring without zero divisors is nontrivial. -/
