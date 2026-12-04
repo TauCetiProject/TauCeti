@@ -13,7 +13,7 @@ public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SmoothQuadraticTwoForm
 
 The Hodge star from `Bundle.HodgeStar` gives the self-dual model for
 `SpinCStructure.selfDualTwoFormBundle`. The equivariant quadratic map underlying
-`Bundle.SmoothQuadraticTwoForm` descends to `SpinCStructure.quadraticTwoFormBundleMap`
+`Bundle.SmoothQuadraticTwoForm` descends to `SpinCStructure.quadraticTwoFormSelfDual`
 with this smaller codomain. The model map is `C^n`, and the descent sends `C^n` families of
 positive half-spinors to `C^n` families of self-dual two-forms.
 Real self-dual forms represent imaginary forms via multiplication by
@@ -91,36 +91,36 @@ theorem contDiff_quadraticTwoFormSelfDualHom {n : ℕ∞ω} :
 
 variable (o hQ b ρ hρ) in
 /-- The quadratic map on positive half-spinors with values in the self-dual two-form bundle. -/
-def quadraticTwoFormBundleMap (s : SpinCStructure F E 4) {x : X}
+def quadraticTwoFormSelfDual (s : SpinCStructure F E 4) {x : X}
     (ψ : s.halfSpinorBundle o hQ b ρ hρ 1 x) : s.selfDualTwoFormBundle o hQ b x :=
   AssociatedBundle.map (quadraticTwoFormSelfDualHom o hQ b ρ hρ) ψ
 
 /-- In a principal frame, the bundle map is given by the self-dual model quadratic map. -/
 @[simp]
-theorem quadraticTwoFormBundleMap_mk (s : SpinCStructure F E 4)
+theorem quadraticTwoFormSelfDual_mk (s : SpinCStructure F E 4)
     {x : X} (p : s.P x) (ψ : o.HalfSpinModel hQ b ρ hρ 1) :
-    s.quadraticTwoFormBundleMap o hQ b ρ hρ (AssociatedBundle.mk SpinC p ψ) =
+    s.quadraticTwoFormSelfDual o hQ b ρ hρ (AssociatedBundle.mk SpinC p ψ) =
       AssociatedBundle.mk SpinC p (quadraticTwoFormSelfDualHom o hQ b ρ hρ ψ) :=
   AssociatedBundle.map_mk _ p ψ
 
 /-- Including the self-dual value recovers the pointwise quadratic two-form. -/
 @[simp]
-theorem selfDualTwoFormBundleInclusion_quadraticTwoFormBundleMap (s : SpinCStructure F E 4)
+theorem selfDualTwoFormBundleInclusion_quadraticTwoFormSelfDual (s : SpinCStructure F E 4)
     {x : X} (ψ : s.halfSpinorBundle o hQ b ρ hρ 1 x) :
-    s.selfDualTwoFormBundleInclusion o hQ b (s.quadraticTwoFormBundleMap o hQ b ρ hρ ψ) =
+    s.selfDualTwoFormBundleInclusion o hQ b (s.quadraticTwoFormSelfDual o hQ b ρ hρ ψ) =
       s.twoFormEquiv hQ b x (s.quadraticTwoForm o hQ b ρ hρ x ψ) := by
   rw [twoFormEquiv_quadraticTwoForm]
   obtain ⟨p, v, rfl⟩ := AssociatedBundle.exists_mk ψ
-  simp only [quadraticTwoFormBundleMap_mk, selfDualTwoFormBundleInclusion_mk,
+  simp only [quadraticTwoFormSelfDual_mk, selfDualTwoFormBundleInclusion_mk,
     AssociatedBundle.map_mk, quadraticTwoFormSelfDualHom_coe]
 
 /-- The self-dual quadratic value is unchanged by a unit-norm complex scalar. -/
-theorem quadraticTwoFormBundleMap_smul_of_norm_eq_one (s : SpinCStructure F E 4)
+theorem quadraticTwoFormSelfDual_smul_of_norm_eq_one (s : SpinCStructure F E 4)
     {x : X} {u : ℂ} (hu : ‖u‖ = 1) (ψ : s.halfSpinorBundle o hQ b ρ hρ 1 x) :
-    s.quadraticTwoFormBundleMap o hQ b ρ hρ (u • ψ) =
-      s.quadraticTwoFormBundleMap o hQ b ρ hρ ψ := by
+    s.quadraticTwoFormSelfDual o hQ b ρ hρ (u • ψ) =
+      s.quadraticTwoFormSelfDual o hQ b ρ hρ ψ := by
   apply selfDualTwoFormBundleInclusion_injective
-  simp only [selfDualTwoFormBundleInclusion_quadraticTwoFormBundleMap,
+  simp only [selfDualTwoFormBundleInclusion_quadraticTwoFormSelfDual,
     quadraticTwoForm_smul_of_norm_eq_one s hu ψ]
 
 end TauCeti.SpinCStructure
@@ -138,46 +138,41 @@ local notation "S⁺" => o.HalfSpinModel hQ b ρ hρ 1
 local notation "Λ⁺" => selfDualTwoFormModel o hQ b
 
 /-- The self-dual quadratic map preserves `C^n` families within a set at a point. -/
-theorem ContMDiffWithinAt.quadraticTwoFormBundleMap
+theorem ContMDiffWithinAt.quadraticTwoFormSelfDual
     (hψ : ContMDiffWithinAt IM (IB.prod 𝓘(ℝ, S⁺)) n
       (fun m ↦ TotalSpace.mk' S⁺ (f m) (ψ m)) t m₀) :
     ContMDiffWithinAt IM (IB.prod 𝓘(ℝ, Λ⁺)) n
-      (fun m ↦ TotalSpace.mk' Λ⁺ (f m) (s.quadraticTwoFormBundleMap o hQ b ρ hρ (ψ m))) t m₀ := by
-  have hsrc := (ManifoldTotalSpace.contMDiff_homeomorph n S⁺
-    (s.halfSpinorBundle o hQ b ρ hρ 1) IB).contMDiffAt.comp_contMDiffWithinAt m₀ hψ
-  have hmap := hsrc.associatedBundleTotalSpaceMap (quadraticTwoFormSelfDualHom o hQ b ρ hρ)
+      (fun m ↦ TotalSpace.mk' Λ⁺ (f m) (s.quadraticTwoFormSelfDual o hQ b ρ hρ (ψ m))) t m₀ := by
+  exact hψ.associatedBundleMap (quadraticTwoFormSelfDualHom o hQ b ρ hρ)
     contDiff_quadraticTwoFormSelfDualHom.contMDiff.contMDiffAt
-  have h := (ManifoldTotalSpace.contMDiff_homeomorph_symm n Λ⁺
-    (s.selfDualTwoFormBundle o hQ b) IB).contMDiffAt.comp_contMDiffWithinAt m₀ hmap
-  convert h using 2 with m
-  obtain ⟨p, v, hv⟩ := AssociatedBundle.exists_mk (ψ m)
-  simp only [← hv, Function.comp_apply, Homeomorph.symm_apply_apply,
-    quadraticTwoFormBundleMap_mk, AssociatedBundle.totalSpaceMap_mk]
 
 /-- The self-dual quadratic map preserves `C^n` families at a point. -/
-theorem ContMDiffAt.quadraticTwoFormBundleMap
+theorem ContMDiffAt.quadraticTwoFormSelfDual
     (hψ : ContMDiffAt IM (IB.prod 𝓘(ℝ, S⁺)) n (fun m ↦ TotalSpace.mk' S⁺ (f m) (ψ m)) m₀) :
     ContMDiffAt IM (IB.prod 𝓘(ℝ, Λ⁺)) n
-      (fun m ↦ TotalSpace.mk' Λ⁺ (f m) (s.quadraticTwoFormBundleMap o hQ b ρ hρ (ψ m))) m₀ :=
-  ContMDiffWithinAt.quadraticTwoFormBundleMap hψ
+      (fun m ↦ TotalSpace.mk' Λ⁺ (f m) (s.quadraticTwoFormSelfDual o hQ b ρ hρ (ψ m))) m₀ :=
+  hψ.associatedBundleMap (quadraticTwoFormSelfDualHom o hQ b ρ hρ)
+    contDiff_quadraticTwoFormSelfDualHom.contMDiff
 
 /-- The self-dual quadratic map preserves `C^n` families on a set. -/
-theorem ContMDiffOn.quadraticTwoFormBundleMap
+theorem ContMDiffOn.quadraticTwoFormSelfDual
     (hψ : ContMDiffOn IM (IB.prod 𝓘(ℝ, S⁺)) n (fun m ↦ TotalSpace.mk' S⁺ (f m) (ψ m)) t) :
     ContMDiffOn IM (IB.prod 𝓘(ℝ, Λ⁺)) n
-      (fun m ↦ TotalSpace.mk' Λ⁺ (f m) (s.quadraticTwoFormBundleMap o hQ b ρ hρ (ψ m))) t :=
-  fun m hm ↦ (hψ m hm).quadraticTwoFormBundleMap
+      (fun m ↦ TotalSpace.mk' Λ⁺ (f m) (s.quadraticTwoFormSelfDual o hQ b ρ hρ (ψ m))) t :=
+  hψ.associatedBundleMap (quadraticTwoFormSelfDualHom o hQ b ρ hρ)
+    contDiff_quadraticTwoFormSelfDualHom.contMDiff
 
 /-- The self-dual quadratic map preserves `C^n` families, in particular `C^n` sections. -/
-theorem ContMDiff.quadraticTwoFormBundleMap
+theorem ContMDiff.quadraticTwoFormSelfDual
     (hψ : ContMDiff IM (IB.prod 𝓘(ℝ, S⁺)) n (fun m ↦ TotalSpace.mk' S⁺ (f m) (ψ m))) :
     ContMDiff IM (IB.prod 𝓘(ℝ, Λ⁺)) n
-      (fun m ↦ TotalSpace.mk' Λ⁺ (f m) (s.quadraticTwoFormBundleMap o hQ b ρ hρ (ψ m))) :=
-  fun _ ↦ hψ.contMDiffAt.quadraticTwoFormBundleMap
+      (fun m ↦ TotalSpace.mk' Λ⁺ (f m) (s.quadraticTwoFormSelfDual o hQ b ρ hρ (ψ m))) :=
+  ContMDiff.associatedBundleMap (quadraticTwoFormSelfDualHom o hQ b ρ hρ)
+    contDiff_quadraticTwoFormSelfDualHom.contMDiff hψ
 
 /-- The self-dual quadratic map on total spaces is `C^n` for every `n`. -/
-theorem TauCeti.SpinCStructure.contMDiff_quadraticTwoFormBundleMap (s : SpinCStructure F E 4) :
+theorem TauCeti.SpinCStructure.contMDiff_quadraticTwoFormSelfDual (s : SpinCStructure F E 4) :
     ContMDiff (IB.prod 𝓘(ℝ, S⁺)) (IB.prod 𝓘(ℝ, Λ⁺)) n
       (fun p : TotalSpace S⁺ (s.halfSpinorBundle o hQ b ρ hρ 1) ↦
-        TotalSpace.mk' Λ⁺ p.proj (s.quadraticTwoFormBundleMap o hQ b ρ hρ p.snd)) :=
-  ContMDiff.quadraticTwoFormBundleMap (f := TotalSpace.proj) (ψ := TotalSpace.snd) contMDiff_id
+        TotalSpace.mk' Λ⁺ p.proj (s.quadraticTwoFormSelfDual o hQ b ρ hρ p.snd)) :=
+  ContMDiff.quadraticTwoFormSelfDual (f := TotalSpace.proj) (ψ := TotalSpace.snd) contMDiff_id

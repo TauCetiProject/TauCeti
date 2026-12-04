@@ -163,14 +163,14 @@ theorem mem_selfDualTwoFormModel_iff {a : TwoFormModel hQ b} :
 
 /-- The model Hodge star fixes each element of the self-dual model. -/
 @[simp]
-theorem selfDualTwoFormModel_hodgeStar_coe (a : selfDualTwoFormModel o hQ b) :
+theorem hodgeStar_coe_selfDualTwoFormModel (a : selfDualTwoFormModel o hQ b) :
     hodgeStar o hQ b (a : TwoFormModel hQ b) = a :=
   mem_selfDualTwoFormModel_iff.mp a.property
 
 /-- The `SpinC` action preserves the self-dual submodule and its additive structure. -/
 instance : DistribMulAction SpinC (selfDualTwoFormModel o hQ b) where
   smul g a := ⟨g • a.val, by
-    rw [mem_selfDualTwoFormModel_iff, hodgeStar_smul, selfDualTwoFormModel_hodgeStar_coe]⟩
+    rw [mem_selfDualTwoFormModel_iff, hodgeStar_smul, hodgeStar_coe_selfDualTwoFormModel]⟩
   one_smul a := Subtype.ext (one_smul SpinC a.val)
   mul_smul g k a := Subtype.ext (mul_smul g k a.val)
   smul_zero g := Subtype.ext (smul_zero g)
@@ -195,11 +195,11 @@ abbrev selfDualTwoFormBundle (s : SpinCStructure F E 4) : X → Type _ :=
   AssociatedBundle SpinC s.P (selfDualTwoFormModel o hQ b)
 
 variable (o hQ b) in
-/-- The inclusion of the self-dual fibre into the full two-form fibre. -/
+/-- The continuous linear inclusion of the self-dual fibre into the full two-form fibre. -/
 def selfDualTwoFormBundleInclusion (s : SpinCStructure F E 4) {x : X} :
-    s.selfDualTwoFormBundle o hQ b x → s.twoFormBundle hQ b x :=
-  AssociatedBundle.map (⟨Subtype.val, fun _ _ ↦ rfl⟩ :
-    selfDualTwoFormModel o hQ b →[SpinC] TwoFormModel hQ b)
+    s.selfDualTwoFormBundle o hQ b x →L[ℝ] s.twoFormBundle hQ b x :=
+  AssociatedBundle.continuousLinearMap (selfDualTwoFormModel o hQ b).subtypeL
+    (fun _ _ ↦ rfl) x
 
 /-- In a principal frame, inclusion forgets the self-duality constraint on the model value. -/
 @[simp]
@@ -207,12 +207,17 @@ theorem selfDualTwoFormBundleInclusion_mk (s : SpinCStructure F E 4)
     {x : X} (p : s.P x) (a : selfDualTwoFormModel o hQ b) :
     s.selfDualTwoFormBundleInclusion o hQ b (AssociatedBundle.mk SpinC p a) =
       AssociatedBundle.mk SpinC p (a : TwoFormModel hQ b) :=
-  AssociatedBundle.map_mk _ p a
+  AssociatedBundle.continuousLinearMap_mk _ (fun _ _ ↦ rfl) p a
 
 /-- The inclusion of the self-dual two-form fibre is injective. -/
 theorem selfDualTwoFormBundleInclusion_injective (s : SpinCStructure F E 4) (x : X) :
-    Function.Injective (s.selfDualTwoFormBundleInclusion o hQ b (x := x)) :=
-  AssociatedBundle.map_injective _ Subtype.val_injective x
+    Function.Injective (s.selfDualTwoFormBundleInclusion o hQ b (x := x)) := by
+  intro a b hab
+  obtain ⟨p, v, rfl⟩ := AssociatedBundle.exists_mk a
+  obtain ⟨w, rfl⟩ := (AssociatedBundle.mk_bijective p).surjective b
+  simp only [selfDualTwoFormBundleInclusion_mk] at hab
+  exact congrArg (AssociatedBundle.mk SpinC p)
+    (Subtype.ext ((AssociatedBundle.mk_bijective p).injective hab))
 
 variable (o hQ b) in
 /-- **The Hodge star on the bundle of two-vectors** `Λ²_s x → Λ²_s x` of a `Spinᶜ` structure of
@@ -232,6 +237,33 @@ theorem hodgeStarTwoFormBundle_mk (s : SpinCStructure F E 4) {x : X} (p : s.P x)
     s.hodgeStarTwoFormBundle o hQ b x (AssociatedBundle.mk SpinC p α) =
       AssociatedBundle.mk SpinC p (hodgeStar o hQ b α) :=
   AssociatedBundle.continuousLinearMap_mk _ hodgeStar_smul p α
+
+/-- The bundle Hodge star fixes every two-form in the image of the self-dual fibre. -/
+@[simp]
+theorem hodgeStarTwoFormBundle_selfDualTwoFormBundleInclusion (s : SpinCStructure F E 4)
+    {x : X} (a : s.selfDualTwoFormBundle o hQ b x) :
+    s.hodgeStarTwoFormBundle o hQ b x (s.selfDualTwoFormBundleInclusion o hQ b a) =
+      s.selfDualTwoFormBundleInclusion o hQ b a := by
+  obtain ⟨p, v, rfl⟩ := AssociatedBundle.exists_mk a
+  simp only [selfDualTwoFormBundleInclusion_mk, hodgeStarTwoFormBundle_mk,
+    hodgeStar_coe_selfDualTwoFormModel]
+
+-- Keep this out of the simp set: `Set.mem_range` rewrites the left-hand side to an existential.
+/-- A bundle two-form comes from the self-dual fibre exactly when the Hodge star fixes it. -/
+theorem mem_range_selfDualTwoFormBundleInclusion_iff (s : SpinCStructure F E 4)
+    {x : X} {α : s.twoFormBundle hQ b x} :
+    α ∈ Set.range (s.selfDualTwoFormBundleInclusion o hQ b) ↔
+      s.hodgeStarTwoFormBundle o hQ b x α = α := by
+  constructor
+  · rintro ⟨a, rfl⟩
+    exact hodgeStarTwoFormBundle_selfDualTwoFormBundleInclusion s a
+  · obtain ⟨p, v, rfl⟩ := AssociatedBundle.exists_mk α
+    rw [hodgeStarTwoFormBundle_mk]
+    intro h
+    have hv : v ∈ selfDualTwoFormModel o hQ b :=
+      mem_selfDualTwoFormModel_iff.mpr ((AssociatedBundle.mk_bijective p).injective h)
+    exact ⟨AssociatedBundle.mk SpinC p ⟨v, hv⟩,
+      selfDualTwoFormBundleInclusion_mk s p ⟨v, hv⟩⟩
 
 /-- **The Hodge star of `Λ²_s` is an involution.** -/
 @[simp]

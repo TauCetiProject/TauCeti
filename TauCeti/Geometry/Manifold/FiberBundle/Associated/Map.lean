@@ -15,6 +15,8 @@ An equivariant `C^n` map of model fibres induces a `C^n` map of associated bundl
 The induced map is expressed in the existing charts through the fibre, without choosing
 new bundle structures. In particular, smooth representation intertwiners descend to smooth
 maps of associated bundles. The statements also cover nonlinear maps and finite regularity.
+For normed model fibres, `ContMDiffWithinAt.associatedBundleMap` and its variants
+use the usual total-space charts.
 
 ## References
 
@@ -91,6 +93,59 @@ theorem ContMDiff.associatedBundleTotalSpaceMap (f : F →[G] F') (hf : ContMDif
       (fun x ↦ ManifoldTotalSpace.homeomorph F' (AssociatedBundle G P F')
         (totalSpaceMap f (y x))) :=
   fun x ↦ ContMDiffAt.associatedBundleTotalSpaceMap f (hf _) (hy x)
+
+section SelfModel
+
+variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace 𝕜 V]
+  [NormedAddCommGroup W] [NormedSpace 𝕜 W]
+  [MulAction G V] [ContinuousSMul G V] [MulAction G W] [ContinuousSMul G W]
+  {b : M → B} {v : ∀ x, AssociatedBundle G P V (b x)}
+
+/-- For normed model fibres, applying a fibre map smooth at the preferred fibre coordinate
+preserves smoothness of a family within a set at the point. -/
+theorem ContMDiffWithinAt.associatedBundleMap (φ : V →[G] W)
+    (hφ : ContMDiffAt 𝓘(𝕜, V) 𝓘(𝕜, W) n φ
+      (trivializationAt V (AssociatedBundle G P V) (b x₀) (TotalSpace.mk' V (b x₀) (v x₀))).2)
+    (hv : ContMDiffWithinAt IM (IB.prod 𝓘(𝕜, V)) n
+      (fun x ↦ TotalSpace.mk' V (b x) (v x)) s x₀) :
+    ContMDiffWithinAt IM (IB.prod 𝓘(𝕜, W)) n
+      (fun x ↦ TotalSpace.mk' W (b x) (AssociatedBundle.map φ (v x))) s x₀ := by
+  have hsrc := (ManifoldTotalSpace.contMDiff_homeomorph n V
+    (AssociatedBundle G P V) IB).contMDiffAt.comp_contMDiffWithinAt x₀ hv
+  have hmap := ContMDiffWithinAt.associatedBundleTotalSpaceMap
+    (y := fun x ↦ TotalSpace.mk' V (b x) (v x)) φ hφ hsrc
+  have hout := (ManifoldTotalSpace.contMDiff_homeomorph_symm n W
+    (AssociatedBundle G P W) IB).contMDiffAt.comp_contMDiffWithinAt x₀ hmap
+  convert hout using 2 with x
+  obtain ⟨p, w, hw⟩ := AssociatedBundle.exists_mk (v x)
+  simp only [← hw, Function.comp_apply, Homeomorph.symm_apply_apply,
+    AssociatedBundle.totalSpaceMap_mk, AssociatedBundle.map_mk]
+
+/-- Applying a smooth equivariant fibre map preserves smoothness of a family at a point. -/
+theorem ContMDiffAt.associatedBundleMap (φ : V →[G] W)
+    (hφ : ContMDiff 𝓘(𝕜, V) 𝓘(𝕜, W) n φ)
+    (hv : ContMDiffAt IM (IB.prod 𝓘(𝕜, V)) n (fun x ↦ TotalSpace.mk' V (b x) (v x)) x₀) :
+    ContMDiffAt IM (IB.prod 𝓘(𝕜, W)) n
+      (fun x ↦ TotalSpace.mk' W (b x) (AssociatedBundle.map φ (v x))) x₀ :=
+  ContMDiffWithinAt.associatedBundleMap φ (hφ _) hv
+
+/-- Applying a smooth equivariant fibre map preserves smoothness of a family on a set. -/
+theorem ContMDiffOn.associatedBundleMap (φ : V →[G] W)
+    (hφ : ContMDiff 𝓘(𝕜, V) 𝓘(𝕜, W) n φ)
+    (hv : ContMDiffOn IM (IB.prod 𝓘(𝕜, V)) n (fun x ↦ TotalSpace.mk' V (b x) (v x)) s) :
+    ContMDiffOn IM (IB.prod 𝓘(𝕜, W)) n
+      (fun x ↦ TotalSpace.mk' W (b x) (AssociatedBundle.map φ (v x))) s :=
+  fun x hx ↦ (hv x hx).associatedBundleMap φ (hφ _)
+
+/-- Applying a smooth equivariant fibre map preserves smoothness of a family. -/
+theorem ContMDiff.associatedBundleMap (φ : V →[G] W)
+    (hφ : ContMDiff 𝓘(𝕜, V) 𝓘(𝕜, W) n φ)
+    (hv : ContMDiff IM (IB.prod 𝓘(𝕜, V)) n (fun x ↦ TotalSpace.mk' V (b x) (v x))) :
+    ContMDiff IM (IB.prod 𝓘(𝕜, W)) n
+      (fun x ↦ TotalSpace.mk' W (b x) (AssociatedBundle.map φ (v x))) :=
+  fun x ↦ (hv x).associatedBundleMap φ hφ
+
+end SelfModel
 
 namespace TauCeti.AssociatedBundle
 
