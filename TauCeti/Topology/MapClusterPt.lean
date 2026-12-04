@@ -14,7 +14,8 @@ public import TauCeti.Topology.Continuum
 
 For a map converging along a nontrivial filter in a Hausdorff space,
 `Filter.Tendsto.mapClusterPt_iff_eq` characterizes its cluster points, and
-gives their set. More generally, `TauCeti.isConnected_setOf_mapClusterPt_of_hasBasis`
+`Filter.Tendsto.setOf_mapClusterPt_eq_singleton` gives their set.
+More generally, `TauCeti.isConnected_setOf_mapClusterPt_of_hasBasis`
 proves connectedness for maps continuous on a preconnected basis and eventually contained in
 a compact set, using `TauCeti.isConnected_iInter_of_directed` for the closures of basis images.
 -/

@@ -6,24 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Dynamics.Flow
-public import Mathlib.Dynamics.OmegaLimit
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Topology.Order.IntermediateValue
 public import TauCeti.Topology.MapClusterPt
+import Mathlib.Dynamics.OmegaLimit
 import TauCeti.Topology.Connected.TotallyDisconnected
 
 /-!
-# ω-limit sets of curves and flow orbits
+# The ω-limit set of a curve
 
 For a curve `u : ℝ → X`, the ω-limit set is the cluster set along `atTop`, equivalently the nested
 intersection of the closed tails `closure (u '' Ici T)` for `T ≥ a`. The criterion
 `TauCeti.isConnected_setOf_mapClusterPt_of_hasBasis` applies
 if `u` is continuous on `Ici a` and maps that half-line into a compact set.
-
-For a flow `φ` and an initial point `x`, we use Mathlib's `omegaLimit f φ {x}` directly. It
-agrees with the cluster set of the orbit along `f`, so the same criterion gives connectedness
-for an eventually compactly confined orbit and a nontrivial time filter with a preconnected
-basis in a Hausdorff phase space.
 
 This file is written for the Morse-theoretic
 `TauCeti/Analysis/Calculus/Morse/Convergence.lean`, where the ω-limit set of a negative gradient
@@ -41,15 +36,10 @@ locus, to be a single point.
 * `TauCeti.exists_tendsto_atTop_of_setOf_mapClusterPt_subset` — the case of a finite set.
 * `Flow.mapClusterPt_atTop_flow` — the ω-limit set of an orbit of a flow of `ℝ` is invariant
   under the flow.
-* `Flow.isConnected_omegaLimit_of_hasBasis` — the `omegaLimit` of an eventually compactly
-  confined orbit in a Hausdorff phase space is connected for a nontrivial time filter with a
-  preconnected basis.
 
 ## References
 
 * M. Audin, M. Damian, *Morse Theory and Floer Homology*, Springer Universitext, 2014, Chapter 2.
-* G. Teschl, *Ordinary Differential Equations and Dynamical Systems*,
-  AMS Graduate Studies in Mathematics 140, 2012, Lemma 6.6.
 -/
 
 public section
@@ -114,7 +104,7 @@ end TauCeti
 
 namespace Flow
 
-open Filter Set Topology
+open Filter Topology
 
 /-- **The ω-limit set of an orbit of a flow is invariant.** If `z` is a cluster point at `+∞` of
 the orbit `t ↦ φ t y` of a flow of `ℝ`, so is `φ s z` for every time `s`. This is Mathlib's
@@ -125,23 +115,5 @@ theorem mapClusterPt_atTop_flow {α : Type*} [TopologicalSpace α] {φ : Flow �
   have hω := (mem_omegaLimit_singleton_iff_mapClusterPt (f := atTop) (ϕ := φ) y z).2 hz
   exact (mem_omegaLimit_singleton_iff_mapClusterPt (f := atTop) (ϕ := φ) y _).1
     (isInvariant_omegaLimit atTop φ {y} (fun t ↦ tendsto_atTop_add_const_left _ t tendsto_id) s hω)
-
-/-- The `omegaLimit` of an orbit in a Hausdorff phase space is connected if the nontrivial time
-filter has a preconnected basis and the orbit is eventually contained in a compact set.
-For compactly confined forward orbits in Euclidean space, see Teschl,
-*Ordinary Differential Equations and Dynamical Systems*, Lemma 6.6. -/
-theorem isConnected_omegaLimit_of_hasBasis {τ X ι : Type*} [TopologicalSpace τ]
-    [AddZero τ] [TopologicalSpace X] [T2Space X] (φ : Flow τ X) {f : Filter τ} [NeBot f]
-    {p : ι → Prop} {s : ι → Set τ} {x : X} {K : Set X}
-    (hb : f.HasBasis p s) (hp : ∀ i, p i → IsPreconnected (s i))
-    (hK : IsCompact K) (h : ∀ᶠ t in f, φ t x ∈ K) :
-    IsConnected (omegaLimit f φ {x}) := by
-  have horbit : Continuous (fun t ↦ φ t x) := φ.continuous continuous_id continuous_const
-  have heq : omegaLimit f φ {x} = {y | MapClusterPt y f fun t ↦ φ t x} := by
-    ext y
-    exact mem_omegaLimit_singleton_iff_mapClusterPt (f := f) (ϕ := φ) x y
-  rw [heq]
-  exact TauCeti.isConnected_setOf_mapClusterPt_of_hasBasis hb hp
-    (fun _ _ ↦ horbit.continuousOn) hK h
 
 end Flow
