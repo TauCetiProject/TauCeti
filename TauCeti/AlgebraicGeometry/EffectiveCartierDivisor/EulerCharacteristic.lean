@@ -57,8 +57,6 @@ theorem eulerCharBelow_sub_eulerCharBelow_mul_mk (hI : I.IsEffectiveCartier) {n 
     LineBundleClass.eulerCharBelow k a (n + 1) -
         LineBundleClass.eulerCharBelow k (a * LineBundleClass.mk hI.toInvertibleSheaf) (n + 1) =
       LineBundleClass.eulerCharBelow k (LineBundleClass.pullback I.subschemeι a) n := by
-  have : I.subscheme.IsProjectiveOver k :=
-    Scheme.IsProjectiveOver.of_isClosedImmersion k I.subschemeι
   obtain ⟨L, rfl⟩ := LineBundleClass.mk_surjective a
   let E := (InvertibleSheaf.toFiniteLocallyFree X).obj L
   let e := InvertibleSheaf.tensorProductObjIso L hI.toInvertibleSheaf ≪≫
