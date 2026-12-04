@@ -232,8 +232,11 @@ attribute [local instance] comapMulSemiringAction
 /-- The action of a group on `S[M]` through the exponents (`comapMulSemiringAction`) is
 `mapDomain` along its action on `M`. -/
 theorem comapSMul_eq_mapDomain (g : G) (x : AddMonoidAlgebra S M) :
-    g • x = mapDomain (g • ·) x :=
-  mapDomainRingEquiv_eq_mapDomain (DistribMulAction.toAddEquiv M g) x
+    g • x = mapDomain (g • ·) x := by
+  induction x using induction_linear with
+  | zero => rw [smul_zero, mapDomain_zero]
+  | add x y hx hy => rw [smul_add, hx, hy, mapDomain_add]
+  | single m r => rw [comapSMul_single, mapDomain_single]
 
 /-- An element of `S[M]` is fixed by `g` acting through the exponents exactly when its
 coefficients are constant along `g`: `[e^{g m}] x = [e^m] x`. -/

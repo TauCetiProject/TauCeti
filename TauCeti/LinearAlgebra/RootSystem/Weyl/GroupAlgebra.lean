@@ -64,8 +64,8 @@ lemma weylGroup_ofIdx_smul_eq_mapDomainRingEquiv (i : ι) (f : AddMonoidAlgebra 
       AddMonoidAlgebra.mapDomainRingEquiv ℤ (P.reflection i).toAddEquiv f := by
   rw [AddMonoidAlgebra.comapSMul_eq_mapDomain, AddMonoidAlgebra.mapDomainRingEquiv_eq_mapDomain]
   refine congrArg (AddMonoidAlgebra.mapDomain · f) (funext fun m ↦ ?_)
-  rw [weylGroup.ofIdx_smul, Equiv.reflection_smul]
-  rfl
+  rw [weylGroup.ofIdx_smul, Equiv.reflection_smul, LinearEquiv.coe_toAddEquiv,
+    LinearEquiv.coe_addEquiv_apply]
 
 variable {P} in
 /-- Reindexing along `w` and then along `sᵢ` is reindexing along `sᵢ w`, for the domain
