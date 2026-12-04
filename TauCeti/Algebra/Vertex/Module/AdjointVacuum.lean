@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Fedor K. Popov and the Tau Ceti contributors. All rights reserved.
+Copyright (c) 2026 Leonardo Rastelli, Fedor K. Popov and jcguu95. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Fedor K. Popov, jcguu95
+Authors: Leonardo Rastelli, Fedor K. Popov, jcguu95
 -/
 module
 
@@ -15,13 +15,15 @@ Every state is its own creation mode applied to the vacuum. Consequently a morph
 from the adjoint weak module is determined by its vacuum value, and a stable submodule
 of the adjoint action containing the vacuum is the whole state space.
 
-The argument adapts `VOA.PreVertexAlgebra.smul_vacuum_neg_one` from
-`VOA/Core/VertexAlgebra.lean` and the morphism/adjoint definitions from
-`VOA/Modules/WeakModule.lean` in Fedor K. Popov and Leonardo Rastelli's Lean_VOA, at
-faedf8eb9e3fe275d3ac09e645aac694e496e965. Its creation step is also used by
-`VOA.subset_iterProdSpan` in `VOA/Modules/FiniteGeneration.lean`. The results below are
-consequences of those definitions, rather than copies of a source vacuum-evaluation theorem.
-No grading or finite-dimensional hypothesis is needed; the native adjoint construction
+The stable-submodule proof adapts `VOA.LogTensor.generates_adjoint_vacuum` from
+`VOA/Modules/LogTensorUnit.lean` in Leonardo Rastelli and Fedor K. Popov's Lean_VOA, at
+faedf8eb9e3fe275d3ac09e645aac694e496e965. That lemma supplies the generation step for its
+logarithmic tensor unit. The evaluation results are consequences of the source creation law
+`VOA.PreVertexAlgebra.smul_vacuum_neg_one` in `VOA/Core/VertexAlgebra.lean` and the
+morphism/adjoint definitions in `VOA/Modules/WeakModule.lean`.
+
+Only creation and mode preservation are used here; no logarithmic intertwining operator,
+grading or finite-dimensional hypothesis is needed. The native adjoint construction
 requires `HasUniqueDiv` on the state space.
 -/
 
