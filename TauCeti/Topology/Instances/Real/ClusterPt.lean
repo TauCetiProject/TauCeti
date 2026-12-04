@@ -23,8 +23,6 @@ so their cluster set is the full interval between their lower and upper limits.
 
 ## Main results
 
-* `TauCeti.isBoundedUnder_abs_of_limsup_ne_top_of_liminf_ne_bot`: a real function whose lower and
-  upper limits in `EReal` are finite is eventually bounded in absolute value.
 * `TauCeti.mapClusterPt_atTop_of_frequently_le_of_frequently_ge`: a real sequence with vanishing
   increments that is frequently at most `c` and frequently at least `c` clusters at `c`.
 * `TauCeti.mapClusterPt_atTop_iff_of_tendsto_sub`: for a real sequence with vanishing increments,
@@ -36,21 +34,6 @@ public section
 open Filter Topology
 
 namespace TauCeti
-
-/-- **Finite lower and upper limits bound a real function.** If the upper limit of a real function
-`u` along a filter, taken in `EReal`, is not `⊤` and its lower limit is not `⊥`, then `|u|` is
-eventually bounded along that filter. -/
-theorem isBoundedUnder_abs_of_limsup_ne_top_of_liminf_ne_bot {α : Type*} {f : Filter α}
-    {u : α → ℝ} (hsup : limsup (fun x ↦ (u x : EReal)) f ≠ ⊤)
-    (hinf : liminf (fun x ↦ (u x : EReal)) f ≠ ⊥) :
-    IsBoundedUnder (· ≤ ·) f fun x ↦ |u x| := by
-  obtain ⟨x, hx, -⟩ := EReal.lt_iff_exists_real_btwn.1 (lt_top_iff_ne_top.2 hsup)
-  obtain ⟨y, -, hy⟩ := EReal.lt_iff_exists_real_btwn.1 (bot_lt_iff_ne_bot.2 hinf)
-  refine isBoundedUnder_of_eventually_le (a := max |x| |y|) ?_
-  filter_upwards [eventually_lt_of_limsup_lt hx, eventually_lt_of_lt_liminf hy] with z hxz hyz
-  rw [EReal.coe_lt_coe_iff] at hxz hyz
-  exact abs_le.2 ⟨by linarith [neg_abs_le y, le_max_right |x| |y|],
-    by linarith [le_abs_self x, le_max_left |x| |y|]⟩
 
 /-- **A sequence with vanishing increments clusters at every value it crosses infinitely often.**
 If the increments of a real sequence `u` tend to `0`, and `u n ≤ c` and `c ≤ u n` each hold for
