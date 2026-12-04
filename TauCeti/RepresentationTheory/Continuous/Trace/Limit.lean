@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.MonoidAlgebra.Lift
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Analysis.Normed.Field.Basic
-public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.Topology.MetricSpace.Ultra.Basic
 public import Mathlib.Topology.UniformSpace.UniformConvergence
 public import TauCeti.RepresentationTheory.Semisimple.TraceForm
@@ -30,9 +29,9 @@ semisimple matrix representation over a characteristic-zero field via
 `Matrix.eq_zero_of_mem_span_of_forall_trace_mul_eq_zero`), `K`-linear relations among the images of
 elements of `MonoidAlgebra O G` in each `ρ θ i`, with coefficients whose weighted traces converge
 uniformly and whose limit combination yields a `θ`-independent matrix `M` in `r`, force `M = 0`
-(`matrix_eq_zero_of_trace_limit_relation`). Directly from uniform trace convergence (with no
-coefficient ring or ultrametric assumption), annihilating polynomials of bounded degree pass to
-uniform trace limits (`aeval_eq_zero_of_trace_limit`,
+(`matrix_eq_zero_of_trace_limit_relation`). Directly from pointwise trace convergence (with no
+coefficient ring, norm, or ultrametric assumption), annihilating polynomials of bounded degree pass
+to pointwise trace limits (`aeval_eq_zero_of_trace_limit`,
 `aeval_eq_zero_of_trace_limit_semisimple`).
 
 ## References
@@ -131,12 +130,14 @@ theorem matrix_eq_zero_of_trace_limit_relation {α : Type*}
 
 end UltrametricTraceLimit
 
-/-- Annihilating polynomials of bounded degree pass to uniform trace limits: if `Q θ i` annihilates
-`ρ θ i s` for all `θ` and `i`, all degrees are strictly below `N`, and for each `l < N` the traces
-weighted by `a η i * (Q η i).coeff l` converge uniformly to `P.coeff l * (r ·).trace`, then `P`
-annihilates `r s`, provided `r` has nondegenerate trace pairing on the `K`-span of its image. -/
-theorem aeval_eq_zero_of_trace_limit {K G I m : Type*} [NormedCommRing K] [Monoid G] [Fintype m]
-    [DecidableEq m] {ι : I → Type*} [∀ η, Fintype (ι η)]
+/-- Annihilating polynomials of bounded degree pass to pointwise trace limits: if `Q θ i`
+annihilates `ρ θ i s` for all `θ` and `i`, all degrees are strictly below `N`, and for each `l < N`
+and `g : G` the traces weighted by `a η i * (Q η i).coeff l` converge to `P.coeff l * (r g).trace`,
+then `P` annihilates `r s`, provided `r` has nondegenerate trace pairing on the `K`-span of its
+image. -/
+theorem aeval_eq_zero_of_trace_limit {K G I m : Type*} [CommRing K] [TopologicalSpace K]
+    [ContinuousAdd K] [T2Space K] [Monoid G] [Fintype m] [DecidableEq m]
+    {ι : I → Type*} [∀ η, Fintype (ι η)]
     {n : (η : I) → ι η → Type*} [∀ η i, Fintype (n η i)] [∀ η i, DecidableEq (n η i)]
     {F : Filter I} [F.NeBot] {r : G →* Matrix m m K}
     {ρ : (η : I) → (i : ι η) → G →* Matrix (n η i) (n η i) K} {a : (η : I) → ι η → K}
@@ -144,9 +145,9 @@ theorem aeval_eq_zero_of_trace_limit {K G I m : Type*} [NormedCommRing K] [Monoi
     (s : G) {N : ℕ} {P : K[X]} {Q : (η : I) → ι η → K[X]}
     (hP : P.natDegree < N) (hQ : ∀ θ i, (Q θ i).natDegree < N)
     (h_kill : ∀ θ i, Polynomial.aeval (ρ θ i s) (Q θ i) = 0)
-    (h_conv : ∀ l < N, TendstoUniformly
-      (fun η g ↦ ∑ i : ι η, a η i * (Q η i).coeff l * (ρ η i g).trace)
-      (fun g ↦ P.coeff l * (r g).trace) F) :
+    (h_conv : ∀ l < N, ∀ g : G, Tendsto
+      (fun η ↦ ∑ i : ι η, a η i * (Q η i).coeff l * (ρ η i g).trace)
+      F (nhds (P.coeff l * (r g).trace))) :
     Polynomial.aeval (r s) P = 0 := by
   refine hr_nondeg _ ?_ fun g ↦ ?_
   · rw [Polynomial.aeval_eq_sum_range' hP]
@@ -158,7 +159,7 @@ theorem aeval_eq_zero_of_trace_limit {K G I m : Type*} [NormedCommRing K] [Monoi
           ∑ i : ι η, a η i * (Q η i).coeff l * (ρ η i (s ^ l * g)).trace)
         F (nhds (∑ l ∈ Finset.range N, P.coeff l * (r (s ^ l * g)).trace)) :=
       tendsto_finsetSum (Finset.range N) fun l hl ↦
-        (h_conv l (Finset.mem_range.mp hl)).tendsto_at (s ^ l * g)
+        h_conv l (Finset.mem_range.mp hl) (s ^ l * g)
     have h_lhs (η : I) :
         ∑ l ∈ Finset.range N,
           ∑ i : ι η, a η i * (Q η i).coeff l * (ρ η i (s ^ l * g)).trace = 0 := by
@@ -177,29 +178,13 @@ theorem aeval_eq_zero_of_trace_limit {K G I m : Type*} [NormedCommRing K] [Monoi
     rw [h_rhs] at h_lim
     exact (tendsto_const_nhds_iff.mp (h_lim.congr h_lhs)).symm
 
-/-- Over a field of characteristic zero, the trace pairing on `Submodule.span K (Set.range r)` is
-nondegenerate for any semisimple matrix representation `r : G →* Matrix m m K`. -/
-theorem _root_.Matrix.eq_zero_of_mem_span_of_forall_trace_mul_eq_zero {K G m : Type*} [Field K]
-    [CharZero K] [Monoid G] [Fintype m] [DecidableEq m] (r : G →* Matrix m m K)
-    [Representation.IsSemisimpleRepresentation
-      ((Matrix.toLinAlgEquiv' (R := K) (n := m)).toMonoidHom.comp r)]
-    {M : Matrix m m K} (hM : M ∈ Submodule.span K (Set.range r))
-    (htr : ∀ g : G, (M * r g).trace = 0) : M = 0 := by
-  let e := Matrix.toLinAlgEquiv' (R := K) (n := m)
-  refine e.injective (map_zero e ▸ Representation.eq_zero_of_mem_span_of_forall_trace_mul_eq_zero
-    (e.toMonoidHom.comp r) ?_ fun g ↦ ?_)
-  · simpa [Set.range_comp] using Submodule.apply_mem_span_image_of_mem_span e.toLinearMap hM
-  · have hcomp : (e.toMonoidHom.comp r) g = e (r g) := rfl
-    rw [hcomp, ← map_mul]
-    exact (Matrix.trace_mulVecLin_eq (M * r g)).trans (htr g)
-
-/-- Over a characteristic-zero normed field `K`, annihilating polynomials of bounded degree pass to
-uniform trace limits for any semisimple matrix representation `r`: if `Q θ i` annihilates `ρ θ i s`
-with `deg (Q θ i) < N`, `deg P < N`, and for each `l < N` the traces weighted by
-`a η i * (Q η i).coeff l` converge uniformly to `P.coeff l * (r ·).trace`, then `P` annihilates
-`r s`. -/
-theorem aeval_eq_zero_of_trace_limit_semisimple {K G I m : Type*} [NormedField K] [CharZero K]
-    [Monoid G] [Fintype m] [DecidableEq m] {ι : I → Type*} [∀ η, Fintype (ι η)]
+/-- Over a characteristic-zero topological field `K`, annihilating polynomials of bounded degree
+pass to pointwise trace limits for any semisimple matrix representation `r`: if `Q θ i` annihilates
+`ρ θ i s` with `deg (Q θ i) < N`, `deg P < N`, and for each `l < N` and `g : G` the traces weighted
+by `a η i * (Q η i).coeff l` converge to `P.coeff l * (r g).trace`, then `P` annihilates `r s`. -/
+theorem aeval_eq_zero_of_trace_limit_semisimple {K G I m : Type*} [Field K] [CharZero K]
+    [TopologicalSpace K] [ContinuousAdd K] [T2Space K] [Monoid G] [Fintype m] [DecidableEq m]
+    {ι : I → Type*} [∀ η, Fintype (ι η)]
     {n : (η : I) → ι η → Type*} [∀ η i, Fintype (n η i)] [∀ η i, DecidableEq (n η i)]
     {F : Filter I} [F.NeBot] {r : G →* Matrix m m K}
     [Representation.IsSemisimpleRepresentation
@@ -208,9 +193,9 @@ theorem aeval_eq_zero_of_trace_limit_semisimple {K G I m : Type*} [NormedField K
     (s : G) {N : ℕ} {P : K[X]} {Q : (η : I) → ι η → K[X]}
     (hP : P.natDegree < N) (hQ : ∀ θ i, (Q θ i).natDegree < N)
     (h_kill : ∀ θ i, Polynomial.aeval (ρ θ i s) (Q θ i) = 0)
-    (h_conv : ∀ l < N, TendstoUniformly
-      (fun η g ↦ ∑ i : ι η, a η i * (Q η i).coeff l * (ρ η i g).trace)
-      (fun g ↦ P.coeff l * (r g).trace) F) :
+    (h_conv : ∀ l < N, ∀ g : G, Tendsto
+      (fun η ↦ ∑ i : ι η, a η i * (Q η i).coeff l * (ρ η i g).trace)
+      F (nhds (P.coeff l * (r g).trace))) :
     Polynomial.aeval (r s) P = 0 :=
   aeval_eq_zero_of_trace_limit
     (fun _ hM htr ↦ Matrix.eq_zero_of_mem_span_of_forall_trace_mul_eq_zero r hM htr)
