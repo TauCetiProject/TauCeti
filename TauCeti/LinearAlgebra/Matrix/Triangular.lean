@@ -165,7 +165,14 @@ theorem BlockTriangular.mul_apply_self {ι α R : Type*} [Fintype ι] [LinearOrd
   -- block a singleton, so its only entry is the claimed product
   have hU : Unique {x // o x = o i} := ⟨⟨i, rfl⟩, fun ⟨j, hj⟩ ↦ Subtype.ext (ho hj)⟩
   have h2 := congrFun (congrFun (hb.toSquareBlock_mul hc (o i)) ⟨i, rfl⟩) ⟨i, rfl⟩
+  -- the entries of the square block at `⟨i, rfl⟩` are the entries of the original
+  -- matrix: `Matrix.toSquareBlock` is an abbrev for the submatrix on the fibre, so
+  -- this entry equation is definitional (`rfl`), and rewriting with it makes the
+  -- last step explicit rather than definitional
+  have hentry : ∀ M : Matrix ι ι R, M.toSquareBlock o (o i) ⟨i, rfl⟩ ⟨i, rfl⟩ = M i i :=
+    fun M ↦ rfl
   rw [Matrix.mul_apply, Fintype.sum_unique, (hU.uniq ⟨i, rfl⟩).symm] at h2
+  simp only [hentry] at h2
   exact h2
 
 /-- For a block-triangular matrix `D` with an injective ranking `o`, the closed initial-segment
