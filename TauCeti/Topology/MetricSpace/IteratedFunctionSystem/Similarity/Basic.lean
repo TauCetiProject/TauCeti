@@ -28,7 +28,7 @@ gives a similarity system.
 
 The similarity dimension of a system, which equals the Hausdorff dimension of the attractor of a
 similarity system under the open set condition, is treated in
-`TauCeti.Topology.MetricSpace.IteratedFunctionSystem.SimilarityDimension`.
+`TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.Dimension`.
 
 ## References
 
