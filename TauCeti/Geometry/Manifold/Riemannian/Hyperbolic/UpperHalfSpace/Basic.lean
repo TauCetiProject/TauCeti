@@ -53,6 +53,7 @@ this with completeness to construct a `TauCeti.HyperbolicMetric`.
   is the same formula for the bundled metric `riemannianMetric`);
   `TauCeti.UpperHalfSpace.norm_def` and `TauCeti.UpperHalfSpace.eNorm_def` are the corresponding
   norm forms.
+* `TauCeti.UpperHalfSpace.finrank_model`: the model space `E × ℝ` has dimension `dim E + 1`.
 * `TauCeti.UpperHalfSpace.contMDiff_coe_comp_iff`: a map into the upper half-space is `C^n` iff
   its composite with the inclusion into `E × ℝ` is.
 * `TauCeti.UpperHalfSpace.tangentSpaceCastModel_mfderiv` and
@@ -253,6 +254,12 @@ theorem contMDiff_coe :
     ContMDiff 𝓘(ℝ, WithLp 2 (E × ℝ)) 𝓘(ℝ, WithLp 2 (E × ℝ)) ω
       (coe : UpperHalfSpace E → WithLp 2 (E × ℝ)) :=
   contMDiff_subtypeVal (U := upperHalfSpaceOpens E)
+
+variable (E) in
+/-- The model space `E × ℝ` of the upper half-space has dimension `dim E + 1`. -/
+theorem finrank_model [FiniteDimensional ℝ E] :
+    Module.finrank ℝ (WithLp 2 (E × ℝ)) = Module.finrank ℝ E + 1 := by
+  simp
 
 /-- The height function of the upper half-space is analytic. -/
 theorem contMDiff_height :

@@ -26,8 +26,10 @@ restriction of scalars of `C^*_M(f; S)` along `φ`
 (`TauCeti.IsAdaptedPseudoGradient.signedMorseCochainComplexCoeffMap`). Restriction of scalars is
 exact, so it commutes with cohomology, and the cochain map induces the **change of coefficients**
 `H^n_M(f; R) → H^n_M(f; S)` on Morse cohomology, a `φ`-semilinear map
-(`TauCeti.IsAdaptedPseudoGradient.signedMorseCohomologyCoeffMap`). It sends the class of a cocycle
-`a` to the class of `φ ∘ a`
+(`TauCeti.IsAdaptedPseudoGradient.signedMorseCohomologyCoeffMap`). For a cocycle `a`, the cochain
+`φ ∘ a` is again a cocycle
+(`TauCeti.IsAdaptedPseudoGradient.exists_iCycles_eq_toIntLinearMap_comp_iCycles`), and the change
+of coefficients sends the class of `a` to the class of `φ ∘ a`
 (`TauCeti.IsAdaptedPseudoGradient.signedMorseCohomologyCoeffMap_homologyπ`). The change of
 coefficients is functorial: it is the identity along the identity ring homomorphism, and along a
 composite `ψ.comp φ` it is the change along `φ` followed by the change along `ψ`
@@ -72,6 +74,8 @@ counterpart of the Bockstein map of singular cohomology, `TopCat.singularCohomol
 
 ## Main results
 
+* `TauCeti.IsAdaptedPseudoGradient.exists_iCycles_eq_toIntLinearMap_comp_iCycles`: change of
+  coefficients on cocycles.
 * `TauCeti.IsAdaptedPseudoGradient.signedMorseCohomologyCoeffMap_homologyπ`: change of coefficients
   on classes of cocycles.
 * `TauCeti.IsAdaptedPseudoGradient.signedMorseCohomologyCoeffMap_id` and
@@ -199,6 +203,21 @@ theorem signedMorseCohomologyCoeffMap_apply {n : ℕ}
         (HomologicalComplex.homologyMap (hX.signedMorseCochainComplexCoeffMap 𝔬 hf hsq φ) n y) :=
   (rfl)
 
+/-- **Change of coefficients on cocycles.** For a cocycle `z` of the Morse cochain complex with
+coefficients in `R`, the cochain `φ ∘ z` is a cocycle with coefficients in `S`: its coboundary is
+`φ ∘ z ∘ ∂ = φ ∘ δz = 0`. -/
+theorem exists_iCycles_eq_toIntLinearMap_comp_iCycles {n : ℕ}
+    (z : (hX.signedMorseCochainComplex 𝔬 hf R hsq).cycles n) :
+    ∃ z' : (hX.signedMorseCochainComplex 𝔬 hf S hsq).cycles n,
+      (hX.signedMorseCochainComplex 𝔬 hf S hsq).iCycles n z' =
+        φ.toAddMonoidHom.toIntLinearMap ∘ₗ
+          (hX.signedMorseCochainComplex 𝔬 hf R hsq).iCycles n z := by
+  have h0 := (signedMorseCochainComplex_d_apply hsq n _).symm.trans
+    ((hX.signedMorseCochainComplex 𝔬 hf R hsq).moduleCat_d_iCycles_apply n (n + 1) z)
+  exact ⟨_, HomologicalComplex.iCycles_moduleCatCyclesMk _ _ _ (n + 1) (by simp)
+    ((signedMorseCochainComplex_d_apply hsq n _).trans
+      (LinearMap.ext fun c ↦ (congrArg φ (LinearMap.congr_fun h0 c)).trans (map_zero φ)))⟩
+
 /-- **Change of coefficients on classes.** If the cocycle `z'` with coefficients in `S` is the
 cocycle `z` with coefficients in `R` composed with `φ`, the change of coefficients sends the class
 of `z` to the class of `z'`. -/
@@ -253,23 +272,9 @@ theorem signedMorseCohomologyCoeffMap_comp {T : Type v} [Ring T] (ψ : S →+* T
       hX.signedMorseCohomologyCoeffMap 𝔬 hf hsq ψ n
         (hX.signedMorseCohomologyCoeffMap 𝔬 hf hsq φ n y) := by
   obtain ⟨z, rfl⟩ := (hX.signedMorseCochainComplex 𝔬 hf R hsq).moduleCat_homologyπ_surjective n y
-  -- For a ring homomorphism `χ` out of `R`, the cochain `χ ∘ z` is again a cocycle.
-  have hd {A : Type v} [Ring A] (χ : R →+* A) :
-      (hX.signedMorseCochainComplex 𝔬 hf A hsq).d n (n + 1)
-        (χ.toAddMonoidHom.toIntLinearMap ∘ₗ (hX.signedMorseCochainComplex 𝔬 hf R hsq).iCycles n z) =
-          0 := by
-    have h0 := (signedMorseCochainComplex_d_apply hsq n _).symm.trans
-      ((hX.signedMorseCochainComplex 𝔬 hf R hsq).moduleCat_d_iCycles_apply n (n + 1) z)
-    exact (signedMorseCochainComplex_d_apply hsq n _).trans
-      (LinearMap.ext fun c ↦ (congrArg χ (LinearMap.congr_fun h0 c)).trans (map_zero χ))
   -- The cocycles `φ ∘ z` and `(ψ.comp φ) ∘ z`.
-  obtain ⟨z₁, hz₁⟩ : ∃ z₁, (hX.signedMorseCochainComplex 𝔬 hf S hsq).iCycles n z₁ =
-      φ.toAddMonoidHom.toIntLinearMap ∘ₗ (hX.signedMorseCochainComplex 𝔬 hf R hsq).iCycles n z :=
-    ⟨_, HomologicalComplex.iCycles_moduleCatCyclesMk _ _ _ (n + 1) (by simp) (hd φ)⟩
-  obtain ⟨z₂, hz₂⟩ : ∃ z₂, (hX.signedMorseCochainComplex 𝔬 hf T hsq).iCycles n z₂ =
-      (ψ.comp φ).toAddMonoidHom.toIntLinearMap ∘ₗ
-        (hX.signedMorseCochainComplex 𝔬 hf R hsq).iCycles n z :=
-    ⟨_, HomologicalComplex.iCycles_moduleCatCyclesMk _ _ _ (n + 1) (by simp) (hd (ψ.comp φ))⟩
+  obtain ⟨z₁, hz₁⟩ := exists_iCycles_eq_toIntLinearMap_comp_iCycles hsq φ z
+  obtain ⟨z₂, hz₂⟩ := exists_iCycles_eq_toIntLinearMap_comp_iCycles hsq (ψ.comp φ) z
   rw [signedMorseCohomologyCoeffMap_homologyπ hsq φ z z₁ hz₁,
     signedMorseCohomologyCoeffMap_homologyπ hsq (ψ.comp φ) z z₂ hz₂]
   -- Both cocycles have underlying cochain `ψ ∘ φ ∘ z`.

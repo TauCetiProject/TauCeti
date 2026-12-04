@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.PartitionOfUnity
 public import Mathlib.Topology.Maps.Proper.CompactlyGenerated
-import TauCeti.Analysis.SpecialFunctions.SmoothTransition
+import TauCeti.Analysis.SpecialFunctions.SmoothLowerTruncation
 import Mathlib.Topology.Instances.Real.Lemmas
 
 /-!

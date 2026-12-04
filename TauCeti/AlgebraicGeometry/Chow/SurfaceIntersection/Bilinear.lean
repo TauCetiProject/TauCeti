@@ -218,6 +218,28 @@ theorem classIntersectionNumber_zpow_right (hdim : topologicalKrullDim X ≤ 2)
   rw [classIntersectionNumber_comm, classIntersectionNumber_zpow_left k hdim,
     classIntersectionNumber_comm]
 
+/-- The surface intersection number with an inverse class is the negative of the intersection
+number. -/
+theorem classIntersectionNumber_inv_right (hdim : topologicalKrullDim X ≤ 2)
+    (a b : LineBundleClass X) :
+    classIntersectionNumber k X a b⁻¹ = -classIntersectionNumber k X a b := by
+  rw [← zpow_neg_one, classIntersectionNumber_zpow_right k hdim]
+  ring
+
+/-- The surface intersection number with an inverse class is the negative of the intersection
+number. -/
+theorem classIntersectionNumber_inv_left (hdim : topologicalKrullDim X ≤ 2)
+    (a b : LineBundleClass X) :
+    classIntersectionNumber k X a⁻¹ b = -classIntersectionNumber k X a b := by
+  rw [classIntersectionNumber_comm, classIntersectionNumber_inv_right k hdim,
+    classIntersectionNumber_comm]
+
+/-- The surface intersection number is unchanged when both classes are inverted. -/
+theorem classIntersectionNumber_inv_inv (hdim : topologicalKrullDim X ≤ 2)
+    (a b : LineBundleClass X) :
+    classIntersectionNumber k X a⁻¹ b⁻¹ = classIntersectionNumber k X a b := by
+  rw [classIntersectionNumber_inv_left k hdim, classIntersectionNumber_inv_right k hdim, neg_neg]
+
 /-- **Distinct prime divisors meet nonnegatively.** On an integral projective scheme of dimension
 at most two with factorial local rings, the surface intersection of the classes of two distinct
 prime divisors is nonnegative: it is the length over `k` of their scheme-theoretic intersection. -/
