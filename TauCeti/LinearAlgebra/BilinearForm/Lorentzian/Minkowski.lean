@@ -35,6 +35,11 @@ Minkowski form is its underlying bilinear form.
   finite-dimensional.
 * `Prod.isTimelike_minkowskiForm_iff`: a vector is timelike exactly when its spatial norm
   squared is less than its time coordinate squared.
+* `Prod.isNull_minkowskiForm_iff` and `Prod.isCausal_minkowskiForm_iff`:
+  for a nonzero vector, the spatial norm equals or is at most the absolute time coordinate,
+  respectively.
+* `Prod.isSpacelike_minkowskiForm_iff`: the zero vector and the vectors whose spatial
+  norm exceeds the absolute time coordinate are spacelike.
 
 ## References
 
@@ -117,5 +122,37 @@ theorem _root_.Prod.isTimelike_minkowskiForm_iff (v : ℝ × E) :
   rw [LinearMap.BilinForm.isTimelike_iff, minkowskiForm_apply_self]
   rw [add_comm]
   norm_num [sub_eq_add_neg]
+
+/-- A vector is null for `minkowskiForm` exactly when it is nonzero and its spatial norm
+equals the absolute value of its time coordinate. -/
+@[simp]
+theorem Prod.isNull_minkowskiForm_iff (v : ℝ × E) :
+    (minkowskiForm E).IsNull v ↔ ‖v.2‖ = |v.1| ∧ v ≠ 0 := by
+  have h : ‖v.2‖ ^ 2 = |v.1| ^ 2 ↔ ‖v.2‖ = |v.1| :=
+    sq_eq_sq₀ (norm_nonneg _) (abs_nonneg _)
+  rw [LinearMap.BilinForm.isNull_iff, minkowskiForm_apply_self, neg_add_eq_sub, sub_eq_zero]
+  rw [← sq_abs v.1, h]
+
+/-- A vector is causal for `minkowskiForm` exactly when it is nonzero and its spatial norm
+is at most the absolute value of its time coordinate. -/
+@[simp]
+theorem Prod.isCausal_minkowskiForm_iff (v : ℝ × E) :
+    (minkowskiForm E).IsCausal v ↔ ‖v.2‖ ≤ |v.1| ∧ v ≠ 0 := by
+  have h : ‖v.2‖ ^ 2 ≤ |v.1| ^ 2 ↔ ‖v.2‖ ≤ |v.1| :=
+    sq_le_sq₀ (norm_nonneg _) (abs_nonneg _)
+  rw [LinearMap.BilinForm.isCausal_iff, minkowskiForm_apply_self, neg_add_eq_sub,
+    sub_nonpos]
+  rw [← sq_abs v.1, h]
+
+/-- A vector is spacelike for `minkowskiForm` exactly when it is zero or its spatial norm
+exceeds the absolute value of its time coordinate. -/
+@[simp]
+theorem Prod.isSpacelike_minkowskiForm_iff (v : ℝ × E) :
+    (minkowskiForm E).IsSpacelike v ↔ |v.1| < ‖v.2‖ ∨ v = 0 := by
+  have h : |v.1| ^ 2 < ‖v.2‖ ^ 2 ↔ |v.1| < ‖v.2‖ :=
+    sq_lt_sq₀ (abs_nonneg _) (norm_nonneg _)
+  rw [LinearMap.BilinForm.isSpacelike_iff, minkowskiForm_apply_self, neg_add_eq_sub,
+    sub_pos]
+  rw [← sq_abs v.1, h]
 
 end TauCeti
