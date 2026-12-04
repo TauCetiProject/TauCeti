@@ -6,15 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.GradedAlgebra.Koszul.Generators
-public import TauCeti.RingTheory.GradedAlgebra.Koszul.MultiplicationStrand
+public import TauCeti.RingTheory.GradedAlgebra.PieceActions
 public import TauCeti.LinearAlgebra.TensorAlgebra.Relative
 
 /-!
-# The canonical relative tensor algebra mapping onto a right Koszul algebra
+# The relative tensor algebra on the degree-one piece
 
 Multiplication on each side gives each homogeneous piece a bimodule structure over the
 degree-zero ring. Evaluating words gives an algebra map from the tensor algebra on the
-degree-one piece to the original algebra. For a right Koszul algebra this map is surjective.
+degree-one piece to the original algebra. This map is surjective when degrees zero and one
+generate the algebra, in particular for a right Koszul algebra.
 -/
 
 public noncomputable section
@@ -62,16 +63,22 @@ def degreeOneTensorEval : G.degreeOneTensorAlgebra →ₐ[k] A :=
     G.degreeOneTensorEval (G.degreeOneTensorGenerator v) = v.val :=
   RelativeTensorAlgebra.lift_ι_apply _ _ _ _ _
 
+/-- Evaluation is surjective when degrees zero and one generate the algebra. -/
+theorem degreeOneTensorEval_surjective_of_adjoin_eq_top
+    (h : Algebra.adjoin k ((G.piece 0 : Set A) ∪ (G.piece 1 : Set A)) = ⊤) :
+    Function.Surjective G.degreeOneTensorEval := by
+  apply (AlgHom.range_eq_top _).mp
+  apply top_unique
+  rw [← h, Algebra.adjoin_le_iff]
+  rintro x (hx | hx)
+  · exact ⟨G.degreeOneTensorBase ⟨x, hx⟩, G.degreeOneTensorEval_base _⟩
+  · exact ⟨G.degreeOneTensorGenerator ⟨x, hx⟩, G.degreeOneTensorEval_generator _⟩
+
 end RelativeTensor
 
 /-- Evaluation is surjective for a right Koszul algebra. -/
 theorem IsRightKoszul.degreeOneTensorEval_surjective {G : InternalGrading k A ℤ}
-    [GradedAlgebra G.piece] (h : G.IsRightKoszul) : Function.Surjective G.degreeOneTensorEval := by
-  apply (AlgHom.range_eq_top _).mp
-  apply top_unique
-  rw [← h.adjoin_eq_top, Algebra.adjoin_le_iff]
-  rintro x (hx | hx)
-  · exact ⟨G.degreeOneTensorBase ⟨x, hx⟩, G.degreeOneTensorEval_base _⟩
-  · exact ⟨G.degreeOneTensorGenerator ⟨x, hx⟩, G.degreeOneTensorEval_generator _⟩
+    [GradedAlgebra G.piece] (h : G.IsRightKoszul) : Function.Surjective G.degreeOneTensorEval :=
+  G.degreeOneTensorEval_surjective_of_adjoin_eq_top h.adjoin_eq_top
 
 end TauCeti.InternalGrading
