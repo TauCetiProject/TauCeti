@@ -336,9 +336,9 @@ theorem prod_ofFn_zpow_mul {G : Type*} [Group G] {n : ℕ} {z : G} {x : Fin n �
   induction n with
   | zero => simp
   | succ n ih =>
-    rw [ofFn_succ, prod_cons, ih (fun i ↦ hx i.succ), Fin.sum_univ_succ, zpow_add, ofFn_succ,
-      prod_cons, mul_assoc, ← mul_assoc (x 0), ((hx 0).zpow_right _).eq]
-    simp only [mul_assoc]
+    simp only [ofFn_succ, prod_cons, ih (fun i ↦ hx i.succ), Fin.sum_univ_succ, zpow_add,
+      mul_assoc]
+    rw [← mul_assoc (x 0), ((hx 0).zpow_right _).eq, mul_assoc]
 
 /-- **The ordered product of a tuple takes every value equally often** in a finite group: the sum
 of `f (g₀ ⋯ gₘ)` over all tuples `g : Fin (m + 1) → G` is `|G| ^ m` times the sum of `f`, as

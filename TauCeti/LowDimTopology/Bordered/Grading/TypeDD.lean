@@ -11,6 +11,7 @@ public import TauCeti.LowDimTopology.Bordered.TypeDA.Box.TypeDD
 public import TauCeti.LowDimTopology.Bordered.TypeDD
 public import TauCeti.RingTheory.TensorProduct.Grading
 import TauCeti.Algebra.BigOperators.Group.List
+import TauCeti.Algebra.GradedMonoid
 import TauCeti.LinearAlgebra.Multilinear.Span
 
 /-!
@@ -183,35 +184,20 @@ private theorem smul_rho_eq {GA GB GC U U' : Type*} [Group GA] [Group GB] [Group
     ext <;> simp
   calc (l ^ (-N) * h, lC ^ (-(-N)) * (lC ^ (-N) * K)) • ρ u'
       = (l ^ (-N), K) • ρ (h • u') := by
-        rw [hρB, smul_smul, Prod.mk_mul_mk, mul_one, neg_neg, ← mul_assoc, ← zpow_add,
-          add_neg_cancel, zpow_zero, one_mul]
+        rw [hρB, smul_smul]
+        congr 1
+        simp only [Prod.mk_mul_mk, Prod.mk.injEq]
+        constructor <;> group
     _ = (l ^ (-N) * l ^ n * l ^ N, K) • ρ (op G • u) := by
-        rw [hh, hG, hρB, hρB, smul_smul, smul_smul, Prod.mk_mul_mk, Prod.mk_mul_mk, mul_one,
-          mul_one, mul_assoc]
+        rw [hh, hG, hρB, hρB, smul_smul, smul_smul]
+        congr 1
+        simp only [Prod.mk_mul_mk, Prod.mk.injEq]
+        constructor <;> group
     _ = ((l, 1) : GB × GC) ^ n • op ((G, K) : GA × GC) • ρ u := by
         rw [show ((G, K) : GA × GC) = (G, 1) * (1, K) by simp, op_mul, mul_smul, ← hρA, hρC,
           smul_smul, hpow, Prod.mk_mul_mk, mul_one, one_mul]
         congr 2
         group
-
-/-- In a multiplicatively graded algebra `C` whose idempotents `ιC w` have degree `1` and sum to
-`1`, the product `ιC w * c₀ ⋯ cₙ₋₁ * ιC w'` of elements `cᵢ` of degrees `kᵢ` has degree
-`k₀ ⋯ kₙ₋₁`. -/
-private theorem mul_prod_ofFn_mul_mem {R C GC W : Type*} [CommSemiring R] [Semiring C]
-    [Module R C] [Group GC] [Fintype W] {Cg : GC → Submodule R C} {ιC : W → C}
-    (hCg : ∀ {g h : GC} {c c' : C}, c ∈ Cg g → c' ∈ Cg h → c * c' ∈ Cg (g * h))
-    (hιC : ∀ w, ιC w ∈ Cg 1) (hsum : ∑ w, ιC w = 1) {n : ℕ} {k : Fin n → GC} {c : Fin n → C}
-    (hc : ∀ i, c i ∈ Cg (k i)) (w w' : W) :
-    ιC w * (List.ofFn c).prod * ιC w' ∈ Cg (List.ofFn k).prod := by
-  -- `Cg` is a graded monoid for the additive form of `G_C`.
-  let _ : SetLike.GradedMonoid fun k : Additive GC ↦ Cg k.toMul :=
-    { one_mem := hsum ▸ Submodule.sum_mem _ fun w _ ↦ hιC w
-      mul_mem := fun _ _ _ _ ha hb ↦ hCg ha hb }
-  have hprod := SetLike.list_prod_ofFn_mem_graded (A := fun k : Additive GC ↦ Cg k.toMul)
-    (fun i ↦ Additive.ofMul (k i)) c hc
-  simp only [toMul_list_sum, List.map_ofFn, Function.comp_def, toMul_ofMul] at hprod
-  have h := hCg (hCg (hιC w) hprod) (hιC w')
-  rwa [one_mul, mul_one] at h
 
 /-- **The extension `P ⊗ [I_C]` of a graded type `DA` bimodule is graded.** Let `P` be a type `DA`
 bimodule graded by `gr : Y → U` with differentials of degree `l`, where `op l_A • u = l • u` for
@@ -253,10 +239,10 @@ theorem IsGraded.rTensor {P : TypeDAStructure dA dB ιB Y} {gr : Y → U} {l : G
   -- `l_A ^ mᵢ gᵢ`; the `C` factor has the product of the degrees `l_C ^ (-mᵢ) kᵢ` of the `c'ᵢ`.
   have hb := mem_homogeneousMatrices_iff.mp
     (hP.coeff_mem (g := fun i ↦ lA ^ m i * (g i).1) ha') p.1 q.1
-  have hc := mul_prod_ofFn_mul_mem hCg hιC hsum hc' p.2 q.2
-  rw [show (fun i ↦ lC ^ (-m i) * (g i).2) = fun i ↦ lC ^ ((-m) i) * (g i).2 from rfl,
-    List.prod_ofFn_zpow_mul (fun i ↦ Subgroup.mem_center_iff.mp hlC _)] at hc
-  simp only [Pi.neg_apply, Finset.sum_neg_distrib] at hc
+  have hc := hCg (hCg (hιC p.2) (SetLike.list_prod_ofFn_mem_of_mul_mem Cg
+    (hsum ▸ Submodule.sum_mem _ fun w _ ↦ hιC w) hCg hc')) (hιC q.2)
+  rw [one_mul, mul_one, List.prod_ofFn_zpow_mul (fun i ↦ Subgroup.mem_center_iff.mp hlC _)
+    fun i ↦ -m i, Finset.sum_neg_distrib] at hc
   refine Submodule.iSup_induction _ (motive := fun b ↦ b ⊗ₜ[R] _ ∈ _) hb ?_
     (by rw [TensorProduct.zero_tmul]; exact zero_mem _)
     fun _ _ h₁ h₂ ↦ by rw [TensorProduct.add_tmul]; exact add_mem h₁ h₂
@@ -334,8 +320,9 @@ theorem IsGraded.boxTensorTypeDD_coeff_mem_homogeneousMatrices {P : TypeDAStruct
         (fun p ↦ π (gr (p.val.1, (N.idem p.val.2).2)) (grN p.val.2))
         (fun p ↦ π (gr (p.val.1, (N.idem p.val.2).2)) (grN p.val.2)) ((l, 1) : GB × GC) := by
   have hbox := mem_homogeneousMatrices_iff.mp
-    (hP.boxCoeff_mem_homogeneousMatrices (lA := ⟨(lA, 1), Subgroup.mem_center_iff.mpr fun g ↦
-      Prod.ext (Subgroup.mem_center_iff.mp hlA g.1) (by simp)⟩) hN hπA hπB hπl)
+    (hP.boxCoeff_mem_homogeneousMatrices (lA := ⟨(lA, 1),
+      Subgroup.center_prod (G := GA) (H := GC) ▸ Subgroup.mem_prod.mpr ⟨hlA, one_mem _⟩⟩)
+      hN hπA hπB hπl)
   refine mem_homogeneousMatrices_iff.mpr fun p q ↦ ?_
   have hpq := hbox ((p.val.1, (N.idem p.val.2).2), p.val.2) ((q.val.1, (N.idem q.val.2).2), q.val.2)
   rw [boxTensorTypeDD_coeff]
@@ -363,7 +350,7 @@ theorem boxTensorTypeDD_identity_coeff_mem_homogeneousMatrices [Fintype T]
       homogeneousMatrices (tensorGradedPart Ag Cg lA lC) (fun p ↦ grN p.val.2)
         (fun p ↦ grN p.val.2) ((lA, 1) : GA × GC) := by
   have hcen : ((lA, 1) : GA × GC) ∈ Subgroup.center (GA × GC) :=
-    Subgroup.mem_center_iff.mpr fun g ↦ Prod.ext (Subgroup.mem_center_iff.mp hlA g.1) (by simp)
+    Subgroup.center_prod (G := GA) (H := GC) ▸ Subgroup.mem_prod.mpr ⟨hlA, one_mem _⟩
   simpa using (isGraded_rTensor_identity (hC := hC) (hι := hι) (hιι := hιι) (hsum := hsum) hdA
     hιA hιAι hsumA hAg hιAg hCg hιC hlA hlC).boxTensorTypeDD_coeff_mem_homogeneousMatrices hlA hN
     (π := fun u t ↦ u • t) (fun g u t ↦ by rw [op_smul_eq_mul, mul_smul])
