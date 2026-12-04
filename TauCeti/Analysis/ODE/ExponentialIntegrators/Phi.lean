@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.SpecialFunctions.Exponential
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import TauCeti.Analysis.Normed.Algebra.Basic
 
@@ -18,6 +19,8 @@ import TauCeti.Analysis.Normed.Algebra.Basic
 
 In a complete real normed algebra, the functions `phi` satisfy the recurrence
 `phi k X = (1 / k!) • 1 + X * phi (k + 1) X`, which is used in exponential-integrator method steps.
+The integral defining `phi` at successor indices also transfers an exponential growth bound
+to a scalar `phi` bound and hence to a factorial bound.
 
 See Hochbruck and Ostermann, *Exponential integrators* (2010), equations (2.10) and (2.11).
 -/
@@ -46,6 +49,15 @@ def phi : ℕ → A → A
 theorem phi_succ (k : ℕ) (X : A) :
     phi (k + 1) X =
       ∫ θ in (0 : ℝ)..1, (θ ^ k / (k.factorial : ℝ)) • exp ((1 - θ) • X) := by simp only [phi]
+
+/-- At a successor index, `phi` at zero is the reciprocal factorial. -/
+@[simp] theorem phi_succ_zero (k : ℕ) :
+    phi (k + 1) (0 : ℝ) = ((k + 1).factorial : ℝ)⁻¹ := by
+  rw [phi_succ]
+  simp only [smul_eq_mul, mul_zero, NormedSpace.exp_zero, mul_one]
+  rw [intervalIntegral.integral_div, integral_pow]
+  simp only [one_pow, zero_pow (Nat.succ_ne_zero k), sub_zero,
+    Nat.factorial_succ, Nat.cast_mul, Nat.cast_succ, div_eq_mul_inv, mul_inv, one_mul]
 
 attribute [local instance] TauCeti.normedAlgebraRatOfReal
 
@@ -89,5 +101,42 @@ theorem phi_eq_inv_factorial_smul_one_add_mul [CompleteSpace A] (k : ℕ) (X : A
         (fun t _ ↦ hw t) (fun t _ ↦ he t)
         (hwd.intervalIntegrable _ _) ((continuous_const.mul hc).neg.intervalIntegrable _ _)
   rw [← sub_neg_eq_add, hparts, sub_sub_cancel]
+
+/-- An exponential bound along the segment from zero to `X` bounds `phi (k + 1) X`
+by the corresponding scalar `phi` at the growth rate. See Hochbruck and Ostermann,
+*Exponential integrators* (2010), Lemma 2.4, for boundedness under a growth estimate. -/
+theorem norm_phi_succ_le (k : ℕ) (X : A) {M ω : ℝ}
+    (h : ∀ s ∈ Set.Icc (0 : ℝ) 1, ‖exp (s • X)‖ ≤ M * Real.exp (ω * s)) :
+    ‖phi (k + 1) X‖ ≤ M * phi (k + 1) ω := by
+  have hcont : Continuous fun t : ℝ ↦ M * (t ^ k / (k.factorial : ℝ) *
+      Real.exp ((1 - t) * ω)) := by fun_prop
+  rw [phi_succ, phi_succ, ← intervalIntegral.integral_const_mul]
+  simp only [smul_eq_mul, ← Real.exp_eq_exp_ℝ]
+  refine intervalIntegral.norm_integral_le_of_norm_le zero_le_one
+    (Filter.Eventually.of_forall fun t ht ↦ ?_) (hcont.intervalIntegrable _ _)
+  have ht₀ : 0 ≤ t := ht.1.le
+  have hs : 1 - t ∈ Set.Icc (0 : ℝ) 1 :=
+    ⟨sub_nonneg.mpr ht.2, sub_le_self _ ht₀⟩
+  have hw : 0 ≤ t ^ k / (k.factorial : ℝ) := by positivity
+  rw [norm_smul, Real.norm_of_nonneg hw, mul_left_comm M]
+  simpa only [mul_comm (1 - t) ω] using mul_le_mul_of_nonneg_left (h _ hs) hw
+
+/-- An exponential bound along the segment from zero to `X` bounds `phi (k + 1) X`
+by the maximum of the scalar exponential bound divided by `(k + 1)!`. -/
+theorem norm_phi_succ_le_exp (k : ℕ) (X : A) {M ω : ℝ}
+    (h : ∀ s ∈ Set.Icc (0 : ℝ) 1, ‖exp (s • X)‖ ≤ M * Real.exp (ω * s)) :
+    ‖phi (k + 1) X‖ ≤ M * Real.exp (max ω 0) / ((k + 1).factorial : ℝ) := by
+  have hM : 0 ≤ M := by
+    have h₀ : ‖exp ((0 : ℝ) • X)‖ ≤ M := by
+      simpa only [mul_zero, Real.exp_zero, mul_one] using h 0 ⟨le_rfl, zero_le_one⟩
+    exact (norm_nonneg _).trans h₀
+  have hconst (s : ℝ) (hs : s ∈ Set.Icc (0 : ℝ) 1) :
+      ‖exp (s • X)‖ ≤ (M * Real.exp (max ω 0)) * Real.exp (0 * s) := by
+    have hrate : ω * s ≤ max ω 0 :=
+      (mul_le_mul_of_nonneg_right (le_max_left ω 0) hs.1).trans
+        (mul_le_of_le_one_right (le_max_right ω 0) hs.2)
+    simpa only [zero_mul, Real.exp_zero, mul_one] using
+      (h s hs).trans (mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr hrate) hM)
+  simpa only [phi_succ_zero, div_eq_mul_inv] using norm_phi_succ_le k X hconst
 
 end TauCeti.ExponentialIntegrators
