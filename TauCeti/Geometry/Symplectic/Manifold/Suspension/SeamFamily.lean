@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Cayley.Path
-public import TauCeti.Geometry.Symplectic.Manifold.Suspension.AlmostComplex
+public import TauCeti.Geometry.Symplectic.Manifold.Suspension.SeamExtension
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
@@ -22,17 +22,19 @@ family from a single `σ`-compatible almost complex structure `J₀` on `M`; no 
 structure is needed.
 
 Write `J_k = (φ ^ k)^* J₀` for `k ∈ ℤ` (`TauCeti.SmoothMappingTorus.seamStructure`), which are
-all `σ`-compatible, and `J_(k + 1) = φ^* J_k`. On the time interval `[k, k + 1]` the family is the
-smooth Cayley path from `J_k` to `J_(k + 1)`, reparametrized to be constant on the collars
-`[k, k + 1/3]` and `[k + 2/3, k + 1]`:
+all `σ`-compatible, and `J_(k + 1) = φ^* J_k`. The *Cayley collar path* from `J₀` to `J₁ = φ^* J₀`
+is the smooth Cayley path between them, reparametrized to be constant for `t ≤ 1/3` and for
+`t ≥ 2/3` (`TauCeti.SmoothMappingTorus.seamPath`). The family is the vertical family of its seam
+extension `t ↦ (φ ^ ⌊t⌋)^* γ (t - ⌊t⌋)`
+(`TauCeti.SmoothMappingTorus.seamExtensionFamily`), so that
 
-`K_((s,t),x) = cayleyPath J_⌊t⌋ J_(⌊t⌋ + 1) (3 (t - ⌊t⌋) - 1)` at `x`
+`K_((s,t),x) = (φ ^ ⌊t⌋)^* cayleyPath J₀ J₁ (3 (t - ⌊t⌋) - 1)` at `x`
 
-(`TauCeti.SmoothMappingTorus.seamFamily`). Because each path is constant near the ends of its
-interval, consecutive pieces agree on a neighbourhood of every integer time, so the family is
-jointly smooth. By naturality of the Cayley path under pullback, the piece on `[k + 1, k + 2]` is
-the pullback by `φ` of the piece on `[k, k + 1]`, which is the seam identity. The family is
-`σ`-compatible everywhere and equals `J₀` for `|t| ≤ 1/3`.
+(`TauCeti.SmoothMappingTorus.seamFamily`). The seam extension of a collar-constant path is jointly
+smooth and satisfies the seam identity, and by naturality of the Cayley path under pullback, on the
+slab `k - 1/3 ≤ t ≤ k + 4/3` the family is the Cayley path from `J_k` to `J_(k + 1)`
+(`TauCeti.SmoothMappingTorus.seamExtension_seamPath_of_mem_Icc`). The family is `σ`-compatible
+everywhere and equals `J₀` for `|t| ≤ 1/3`.
 
 The descended structure `TauCeti.SmoothMappingTorus.seamAlmostComplexStructure` on `X_φ` is
 therefore smooth and compatible with `Ω`, sends `∂_s` to the suspension vector field `T = ∂_t`,
@@ -69,6 +71,7 @@ for all times (`TauCeti.SmoothMappingTorus.contMDiff_seamFamily_family_of_contMD
 ## Main definitions
 
 * `TauCeti.SmoothMappingTorus.seamStructure hσ hJ₀ k`: the structure `(φ ^ k)^* J₀`.
+* `TauCeti.SmoothMappingTorus.seamPath hσ hJ₀`: the Cayley collar path from `J₀` to `φ^* J₀`.
 * `TauCeti.SmoothMappingTorus.seamFamily hσ hJ₀`: the vertical family `K`.
 * `TauCeti.SmoothMappingTorus.seamAlmostComplexStructure hσ hJ₀`: the descended block structure
   on `(ℝ / ℤ) × Y_φ`.
@@ -78,8 +81,9 @@ for all times (`TauCeti.SmoothMappingTorus.contMDiff_seamFamily_family_of_contMD
 * `TauCeti.SmoothMappingTorus.contMDiff_seamFamily`: the vertical family is jointly smooth.
 * `TauCeti.SmoothMappingTorus.mfderiv_symm_seamFamily`: the seam identity.
 * `TauCeti.SmoothMappingTorus.compatible_seamFamily`: the family is `σ`-compatible.
-* `TauCeti.SmoothMappingTorus.seamPath_floor_eq_of_mem_Ioo`: on the slab `k - 1/3 < t < k + 4/3`
-  the vertical family is the single Cayley path from `J_k` to `J_(k + 1)`.
+* `TauCeti.SmoothMappingTorus.seamExtension_seamPath_of_mem_Icc`,
+  `TauCeti.SmoothMappingTorus.pullback_zpow_seamPath`: on the slab `k - 1/3 ≤ t ≤ k + 4/3` the
+  vertical family is the single Cayley path from `J_k` to `J_(k + 1)`.
 * `TauCeti.SmoothMappingTorus.seamFamily_of_mem_Icc`,
   `TauCeti.SmoothMappingTorus.seamFamily_eq_of_mem_Icc`: the family is `J_k` on the collar of
   width `1/3` around the integer time `k`, and `J₀` around time `0`.
@@ -162,72 +166,76 @@ vertical family. -/
 theorem seamStructure_one : seamStructure φ J₀ 1 = J₀.pullback φ := by
   rw [seamStructure, zpow_one]
 
-/-! ### The pieces of the vertical family -/
+/-- Pulling `J_j = (φ ^ j)^* J₀` back by `φ ^ k` gives `J_(j + k)`. -/
+theorem seamStructure_pullback_zpow (j k : ℤ) :
+    (seamStructure φ J₀ j).pullback (φ ^ k) = seamStructure φ J₀ (j + k) := by
+  rw [seamStructure, seamStructure, ← SmoothAlmostComplexStructure.pullback_mul, ← zpow_add]
 
-/-- The piece of the vertical family on the time interval `[k, k + 1]`: the smooth Cayley path
-from `J_k` to `J_(k + 1)`, constant for `t ≤ k + 1/3` and for `t ≥ k + 2/3`. -/
-def seamPath (k : ℤ) (t : ℝ) : SmoothAlmostComplexStructure I M :=
-  (compatible_seamStructure hσ hJ₀ k).cayleyPath
-    (compatible_seamStructure hσ hJ₀ (k + 1)).tames (3 * (t - k) - 1)
+/-! ### The Cayley collar path -/
 
-/-- On the collar `t ≤ k + 1/3` the piece on `[k, k + 1]` is `J_k`. -/
-theorem seamPath_of_le {k : ℤ} {t : ℝ} (ht : t ≤ k + 1 / 3) :
-    seamPath hσ hJ₀ k t = seamStructure φ J₀ k :=
-  SmoothTwoForm.Compatible.cayleyPath_of_nonpos _ _ (by linarith)
+/-- The Cayley collar path from `J₀` to `φ^* J₀`: the smooth Cayley path between them,
+reparametrized to be constant for `t ≤ 1/3` and for `t ≥ 2/3`. -/
+def seamPath (t : ℝ) : SmoothAlmostComplexStructure I M :=
+  (compatible_seamStructure hσ hJ₀ 0).cayleyPath (compatible_seamStructure hσ hJ₀ 1).tames
+    (3 * t - 1)
 
-/-- On the collar `t ≥ k + 2/3` the piece on `[k, k + 1]` is `J_(k + 1)`. -/
-theorem seamPath_of_ge {k : ℤ} {t : ℝ} (ht : k + 2 / 3 ≤ t) :
-    seamPath hσ hJ₀ k t = seamStructure φ J₀ (k + 1) :=
-  SmoothTwoForm.Compatible.cayleyPath_of_one_le _ _ (by linarith)
+/-- On the collar `t ≤ 1/3` the Cayley collar path is `J₀`. -/
+theorem seamPath_of_le {t : ℝ} (ht : t ≤ 1 / 3) : seamPath hσ hJ₀ t = J₀ := by
+  rw [seamPath, SmoothTwoForm.Compatible.cayleyPath_of_nonpos _ _ (by linarith),
+    seamStructure_zero]
 
-/-- Consecutive pieces agree, with value `J_k`, on the collar of width `1/3` around `k`. -/
-theorem seamPath_sub_one {k : ℤ} {t : ℝ} (ht : t ∈ Icc ((k : ℝ) - 1 / 3) (k + 1 / 3)) :
-    seamPath hσ hJ₀ (k - 1) t = seamPath hσ hJ₀ k t := by
-  rw [seamPath_of_le hσ hJ₀ ht.2, seamPath_of_ge hσ hJ₀ (by push_cast; linarith [ht.1]),
-    sub_add_cancel]
+/-- On the collar `t ≥ 2/3` the Cayley collar path is `φ^* J₀`. -/
+theorem seamPath_of_ge {t : ℝ} (ht : 2 / 3 ≤ t) : seamPath hσ hJ₀ t = J₀.pullback φ := by
+  rw [seamPath, SmoothTwoForm.Compatible.cayleyPath_of_one_le _ _ (by linarith),
+    seamStructure_one]
 
-/-- The piece on `[k + 1, k + 2]` is the pullback by `φ` of the piece on `[k, k + 1]`. -/
-theorem seamPath_add_one (k : ℤ) (t : ℝ) :
-    seamPath hσ hJ₀ (k + 1) (t + 1) = (seamPath hσ hJ₀ k t).pullback φ := by
-  rw [seamPath, seamPath, SmoothTwoForm.Compatible.pullback_cayleyPath]
-  refine (SmoothTwoForm.Compatible.cayleyPath_congr (compatible_seamStructure hσ hJ₀ (k + 1))
-    (compatible_seamStructure hσ hJ₀ (k + 1 + 1)).tames
-    ((compatible_seamStructure hσ hJ₀ k).pullback φ)
-    ((compatible_seamStructure hσ hJ₀ (k + 1)).tames.pullback φ) (seamStructure_add_one k)
-    (seamStructure_add_one (k + 1)) _).trans ?_
-  congr 1
-  push_cast
-  ring
+/-- Every structure of the Cayley collar path is compatible with `σ`. -/
+theorem compatible_seamPath (t : ℝ) : σ.Compatible (seamPath hσ hJ₀ t) :=
+  (compatible_seamStructure hσ hJ₀ 0).compatible_cayleyPath (compatible_seamStructure hσ hJ₀ 1) _
 
-/-- On the open slab `k - 1/3 < t < k + 4/3`, the vertical family is given by the single piece on
-`[k, k + 1]`: the neighbouring pieces agree with it on the collars. -/
-theorem seamPath_floor_eq_of_mem_Ioo {k : ℤ} {t : ℝ}
-    (ht : t ∈ Ioo ((k : ℝ) - 1 / 3) (k + 4 / 3)) :
-    seamPath hσ hJ₀ ⌊t⌋ t = seamPath hσ hJ₀ k t := by
+/-- Pulling the Cayley collar path back by `φ ^ k` gives the Cayley path from `J_k` to
+`J_(k + 1)`. -/
+theorem pullback_zpow_seamPath (k : ℤ) (t : ℝ) :
+    (seamPath hσ hJ₀ t).pullback (φ ^ k) =
+      (compatible_seamStructure hσ hJ₀ k).cayleyPath
+        (compatible_seamStructure hσ hJ₀ (k + 1)).tames (3 * t - 1) := by
+  rw [seamPath, SmoothTwoForm.Compatible.pullback_cayleyPath]
+  exact SmoothTwoForm.Compatible.cayleyPath_congr _ _ _ _
+    (by rw [seamStructure_pullback_zpow, zero_add])
+    (by rw [seamStructure_pullback_zpow, add_comm]) _
+
+/-- On the slab `k - 1/3 ≤ t ≤ k + 4/3`, the seam extension of the Cayley collar path is the
+pullback by `φ ^ k` of the path at time `t - k`: the neighbouring pieces agree with it on the
+collars. -/
+theorem seamExtension_seamPath_of_mem_Icc {k : ℤ} {t : ℝ}
+    (ht : t ∈ Icc ((k : ℝ) - 1 / 3) (k + 4 / 3)) :
+    seamExtension φ (seamPath hσ hJ₀) t = (seamPath hσ hJ₀ (t - k)).pullback (φ ^ k) := by
+  have h0 : seamPath hσ hJ₀ 0 = J₀ := seamPath_of_le hσ hJ₀ (by norm_num)
   rcases lt_or_ge t k with hk | hk
-  · have hfl : ⌊t⌋ = k - 1 :=
-      Int.floor_eq_iff.2 ⟨by push_cast; linarith [ht.1], by push_cast; linarith⟩
-    rw [hfl]
-    exact seamPath_sub_one hσ hJ₀ ⟨ht.1.le, by linarith⟩
+  · exact seamExtension_eq_pullback_of_mem_Ico_sub_one ⟨by linarith [ht.1], hk⟩
+      (by rw [h0, seamPath_of_le hσ hJ₀ (by linarith)])
+      (by rw [h0, seamPath_of_ge hσ hJ₀ (by linarith [ht.1])])
   rcases lt_or_ge t (k + 1) with hk' | hk'
-  · rw [Int.floor_eq_iff.2 ⟨hk, hk'⟩]
-  · have hfl : ⌊t⌋ = k + 1 :=
-      Int.floor_eq_iff.2 ⟨by push_cast; linarith, by push_cast; linarith [ht.2]⟩
-    rw [hfl]
-    simpa using (seamPath_sub_one hσ hJ₀ (k := k + 1)
-      ⟨by push_cast; linarith, by push_cast; linarith [ht.2]⟩).symm
+  · exact seamExtension_of_mem_Ico_intCast ⟨hk, hk'⟩
+  · exact seamExtension_eq_pullback_of_mem_Ico_add_one ⟨hk', by linarith [ht.2]⟩
+      (by rw [h0, seamPath_of_le hσ hJ₀ (by linarith [ht.2])])
+      (by rw [h0, seamPath_of_ge hσ hJ₀ (by linarith)])
 
 /-! ### The vertical family -/
 
-/-- The seam-compatible vertical family on `(ℝ × ℝ) × M`: at `((s, t), x)` it is the piece
-`seamPath ⌊t⌋ t` of the vertical family at `x`, independent of `s`. -/
+/-- The seam-compatible vertical family on `(ℝ × ℝ) × M`: the vertical family of the seam
+extension of the Cayley collar path from `J₀` to `φ^* J₀`. -/
 def seamFamily (p : (ℝ × ℝ) × M) : AlmostComplexStructure (TangentSpace I p.2) :=
-  (seamPath hσ hJ₀ ⌊p.1.2⌋ p.1.2).almostComplexStructureAt p.2
+  seamExtensionFamily φ (seamPath hσ hJ₀) p
+
+/-- The seam family is the vertical family of the seam extension of the Cayley collar path. -/
+theorem seamFamily_eq_seamExtensionFamily :
+    seamFamily hσ hJ₀ = seamExtensionFamily φ (seamPath hσ hJ₀) := (rfl)
 
 /-- The vertical family applied to a tangent vector. -/
 theorem seamFamily_apply (p : (ℝ × ℝ) × M) (v : TangentSpace I p.2) :
-    seamFamily hσ hJ₀ p v = seamPath hσ hJ₀ ⌊p.1.2⌋ p.1.2 p.2 v :=
-  SmoothAlmostComplexStructure.almostComplexStructureAt_apply _ _ _
+    seamFamily hσ hJ₀ p v = seamExtension φ (seamPath hσ hJ₀) p.1.2 p.2 v :=
+  seamExtensionFamily_apply p v
 
 section Family
 
@@ -279,11 +287,10 @@ theorem contMDiffOn_seamFamily_family (k : ℤ)
     isOpen_Ioo.preimage (by fun_prop)
   refine fun q₀ hq₀ ↦ ((hpath q₀).congr_of_eventuallyEq ?_).contMDiffWithinAt
   filter_upwards [hopen.mem_nhds hq₀] with q hq
-  rw [seamFamily, SmoothAlmostComplexStructure.almostComplexStructureAt_toLinearMap,
-    LinearMap.toContinuousLinearMap_coe]
-  exact congrArg (fun K : SmoothAlmostComplexStructure I M ↦
-    TotalSpace.mk' (E →L[ℝ] E) (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) q.2.2
-      (K.toEndomorphism q.2.2)) (seamPath_floor_eq_of_mem_Ioo (hΦ q.1) (hK₀ q.1) hq)
+  rw [seamFamily_eq_seamExtensionFamily, toContinuousLinearMap_seamExtensionFamily,
+    seamExtension_seamPath_of_mem_Icc (hΦ q.1) (hK₀ q.1) (Ioo_subset_Icc_self hq),
+    pullback_zpow_seamPath]
+  simp only [Function.comp_apply]
 
 /-- Let `Φ p` be a family of symplectomorphisms and `K₀ p` a family of compatible structures,
 depending on a parameter `p` in a manifold `P`. If all the structures `(Φ p ^ k)^* K₀ p` are
@@ -297,16 +304,29 @@ theorem contMDiff_seamFamily_family_of_contMDiff_seamStructure
     ContMDiff (IP.prod (𝓘(ℝ, ℝ × ℝ).prod I)) (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞
       (fun q : P × ((ℝ × ℝ) × M) ↦ TotalSpace.mk' (E →L[ℝ] E)
         (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) q.2.2
-        (LinearMap.toContinuousLinearMap (seamFamily (hΦ q.1) (hK₀ q.1) q.2).toLinearMap)) :=
-    fun q₀ ↦ by
-  -- Every time `t₀` lies in the slab around `⌊t₀⌋`.
-  have h₀ := Int.floor_le q₀.2.1.2
-  have h₁ := Int.lt_floor_add_one q₀.2.1.2
-  have hopen : IsOpen {q : P × ((ℝ × ℝ) × M) |
-      q.2.1.2 ∈ Ioo ((⌊q₀.2.1.2⌋ : ℝ) - 1 / 3) (⌊q₀.2.1.2⌋ + 4 / 3)} :=
-    isOpen_Ioo.preimage (by fun_prop)
-  exact (contMDiffOn_seamFamily_family hΦ hK₀ ⌊q₀.2.1.2⌋ (hs _) (hs _)).contMDiffAt
-    (hopen.mem_nhds ⟨by linarith, by linarith⟩)
+        (LinearMap.toContinuousLinearMap (seamFamily (hΦ q.1) (hK₀ q.1) q.2).toLinearMap)) := by
+  -- The Cayley collar paths are constant on the collars, and their pullbacks by `Φ p ^ k` are
+  -- the Cayley paths from `(Φ p ^ k)^* K₀ p` to `(Φ p ^ (k + 1))^* K₀ p`, which are smooth.
+  refine contMDiff_seamExtensionFamily_family_of_contMDiff_pullback
+    (γ := fun p ↦ seamPath (hΦ p) (hK₀ p)) (fun p ↦ ?_) (fun p ↦ ?_) fun k ↦ ?_
+  · filter_upwards [(isOpen_Iio.preimage continuous_snd).mem_nhds
+      (show (p, (0 : ℝ)).2 ∈ Iio (1 / 3 : ℝ) by norm_num)] with q hq
+    rw [seamPath_of_le _ _ (le_of_lt hq), seamPath_of_le _ _ (by norm_num)]
+  · filter_upwards [(isOpen_Ioi.preimage continuous_snd).mem_nhds
+      (show (p, (1 : ℝ)).2 ∈ Ioi (2 / 3 : ℝ) by norm_num)] with q hq
+    rw [seamPath_of_ge _ _ (le_of_lt hq), seamPath_of_le _ _ (by norm_num)]
+  have hreassoc : ContMDiff ((IP.prod 𝓘(ℝ)).prod I) (IP.prod I) ∞
+      (fun r : (P × ℝ) × M ↦ (r.1.1, r.2)) :=
+    (contMDiff_fst.comp contMDiff_fst).prodMk contMDiff_snd
+  refine (SmoothTwoForm.Compatible.contMDiff_cayleyPath_family
+    (K₀ := fun r : P × ℝ ↦ seamStructure (Φ r.1) (K₀ r.1) k)
+    (K₁ := fun r : P × ℝ ↦ seamStructure (Φ r.1) (K₀ r.1) (k + 1))
+    (fun r ↦ compatible_seamStructure (hΦ r.1) (hK₀ r.1) k)
+    (fun r ↦ (compatible_seamStructure (hΦ r.1) (hK₀ r.1) (k + 1)).tames)
+    ((hs k).comp hreassoc) ((hs (k + 1)).comp hreassoc)
+    ((ContDiff.contMDiff (by fun_prop : ContDiff ℝ ∞ (fun t : ℝ ↦ 3 * t - 1))).comp
+      contMDiff_snd)).congr fun q ↦ ?_
+  rw [pullback_zpow_seamPath, Function.comp_apply]
 
 /-- For a family `K₀ p` of `σ`-compatible structures depending smoothly on a parameter `p` in a
 manifold `P`, the seam-compatible vertical families built from the `K₀ p` depend smoothly on
@@ -362,30 +382,19 @@ theorem contMDiff_seamFamily :
 
 /-- The vertical family is periodic in `s`. -/
 theorem seamFamily_add_fst (p : (ℝ × ℝ) × M) :
-    seamFamily hσ hJ₀ (p.1 + (1, 0), p.2) = seamFamily hσ hJ₀ p := by
-  simp [seamFamily]
+    seamFamily hσ hJ₀ (p.1 + (1, 0), p.2) = seamFamily hσ hJ₀ p :=
+  seamExtensionFamily_add_fst p
 
 /-- The seam identity `dφ⁻¹ ∘ K_((s, t), x) = K_((s, t + 1), φ⁻¹ x) ∘ dφ⁻¹`. -/
 theorem mfderiv_symm_seamFamily (p : (ℝ × ℝ) × M) (v : TangentSpace I p.2) :
     mfderiv I I φ.symm p.2 (seamFamily hσ hJ₀ p v) =
-      seamFamily hσ hJ₀ (p.1 + (0, 1), φ.symm p.2) (mfderiv I I φ.symm p.2 v) := by
-  have hfloor : ⌊(p.1 + ((0 : ℝ), (1 : ℝ))).2⌋ = ⌊p.1.2⌋ + 1 := by
-    simp [Int.floor_add_one]
-  -- The piece at time `t + 1` is the pullback by `φ` of the piece at time `t`, so the piece at
-  -- time `t` is its pullback by `φ⁻¹`.
-  have hpull : (seamPath hσ hJ₀ (⌊p.1.2⌋ + 1) (p.1.2 + 1)).pullback φ.symm =
-      seamPath hσ hJ₀ ⌊p.1.2⌋ p.1.2 := by
-    rw [seamPath_add_one, ← SmoothAlmostComplexStructure.pullback_trans,
-      Diffeomorph.symm_trans_self, SmoothAlmostComplexStructure.pullback_refl]
-  rw [seamFamily_apply, seamFamily_apply, hfloor, Prod.snd_add, ← hpull,
-    SmoothAlmostComplexStructure.mfderiv_pullback_apply]
+      seamFamily hσ hJ₀ (p.1 + (0, 1), φ.symm p.2) (mfderiv I I φ.symm p.2 v) :=
+  mfderiv_symm_seamExtensionFamily p v
 
-include hJ₀ in
 /-- Every member of the vertical family is compatible with `σ`. -/
 theorem compatible_seamFamily (hσn : σ.IsNondegenerate) (p : (ℝ × ℝ) × M) :
     (hσn.symplecticFormAt p.2).Compatible (seamFamily hσ hJ₀ p) :=
-  ((compatible_seamStructure hσ hJ₀ _).compatible_cayleyPath
-    (compatible_seamStructure hσ hJ₀ (⌊p.1.2⌋ + 1)) _).compatibleAt p.2
+  compatible_seamExtensionFamily hσ (fun t _ ↦ compatible_seamPath hσ hJ₀ t) hσn p
 
 /-- On the collar of width `1/3` around the integer time `k`, the vertical family is
 `J_k = (φ ^ k)^* J₀`. -/
@@ -393,12 +402,9 @@ theorem seamFamily_of_mem_Icc {k : ℤ} {s t : ℝ} (ht : t ∈ Icc ((k : ℝ) -
     (x : M) :
     seamFamily hσ hJ₀ ((s, t), x) =
       (seamStructure φ J₀ k).almostComplexStructureAt x := by
-  rw [seamFamily]
-  rcases le_or_gt (k : ℝ) t with hk | hk
-  · rw [Int.floor_eq_iff.2 ⟨hk, by linarith [ht.2]⟩, seamPath_of_le hσ hJ₀ ht.2]
-  · have hfl : ⌊t⌋ = k - 1 :=
-      Int.floor_eq_iff.2 ⟨by push_cast; linarith [ht.1], by push_cast; linarith⟩
-    rw [hfl, seamPath_sub_one hσ hJ₀ ht, seamPath_of_le hσ hJ₀ ht.2]
+  rw [seamFamily_eq_seamExtensionFamily, seamExtensionFamily_def,
+    seamExtension_seamPath_of_mem_Icc hσ hJ₀ ⟨ht.1, by linarith [ht.2]⟩,
+    seamPath_of_le hσ hJ₀ (by linarith [ht.2]), seamStructure]
 
 /-- Around time zero, for `|t| ≤ 1/3`, the vertical family is `J₀`. -/
 theorem seamFamily_eq_of_mem_Icc {s t : ℝ} (ht : t ∈ Icc (-(1 / 3) : ℝ) (1 / 3)) (x : M) :
@@ -427,15 +433,15 @@ theorem seamStructure_pullback (k : ℤ) :
     ← SmoothAlmostComplexStructure.pullback_trans, htrans]
 
 include h in
-/-- For a conjugacy `e` from `φ` to `ψ` pulling `J₀'` back to `J₀`, each piece of the seam family
-of `(φ, J₀)` is the pullback along `e` of the corresponding piece of the seam family of
-`(ψ, J₀')`. The two-forms need not be related: the Cayley path only depends on its endpoints. -/
-theorem seamPath_eq_pullback (heJ : J₀'.pullback e = J₀) (k : ℤ) (t : ℝ) :
-    seamPath hσ hJ₀ k t = (seamPath hτ hJ₀' k t).pullback e := by
+/-- For a conjugacy `e` from `φ` to `ψ` pulling `J₀'` back to `J₀`, the Cayley collar path of
+`(φ, J₀)` is the pullback along `e` of the Cayley collar path of `(ψ, J₀')`. The two-forms need
+not be related: the Cayley path only depends on its endpoints. -/
+theorem seamPath_eq_pullback (heJ : J₀'.pullback e = J₀) (t : ℝ) :
+    seamPath hσ hJ₀ t = (seamPath hτ hJ₀' t).pullback e := by
   subst heJ
   rw [seamPath, seamPath, SmoothTwoForm.Compatible.pullback_cayleyPath]
-  exact SmoothTwoForm.Compatible.cayleyPath_congr _ _ _ _ (seamStructure_pullback e h k)
-    (seamStructure_pullback e h (k + 1)) _
+  exact SmoothTwoForm.Compatible.cayleyPath_congr _ _ _ _ (seamStructure_pullback e h 0)
+    (seamStructure_pullback e h 1) _
 
 include h in
 /-- For a conjugacy `e` from `φ` to `ψ` pulling `J₀'` back to `J₀`, the differentials of `e`
@@ -443,9 +449,9 @@ intertwine the seam family of `(φ, J₀)` with the seam family of `(ψ, J₀')`
 theorem mfderiv_seamFamily_of_semiconj (heJ : J₀'.pullback e = J₀) (p : (ℝ × ℝ) × M)
     (v : TangentSpace I p.2) :
     mfderiv I I' e p.2 (seamFamily hσ hJ₀ p v) =
-      seamFamily hτ hJ₀' (p.1, e p.2) (mfderiv I I' e p.2 v) := by
-  rw [seamFamily_apply, seamFamily_apply, seamPath_eq_pullback hσ hJ₀ hτ hJ₀' e h heJ,
-    SmoothAlmostComplexStructure.mfderiv_pullback_apply]
+      seamFamily hτ hJ₀' (p.1, e p.2) (mfderiv I I' e p.2 v) :=
+  mfderiv_seamExtensionFamily_of_semiconj e h
+    (fun t _ ↦ seamPath_eq_pullback hσ hJ₀ hτ hJ₀' e h heJ t) p v
 
 end Conjugacy
 

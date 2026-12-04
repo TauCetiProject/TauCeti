@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.ContMDiff
 public import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 public import TauCeti.Data.ENat.Monoid
+public import TauCeti.Geometry.Diffeomorphism.Group
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 
@@ -59,6 +60,9 @@ family of almost complex structures on a mapping torus has to reach after one tu
   `TauCeti.ContMDiffAlmostComplexStructure.pullback_neg`: regularity downgrade and negation.
 * The corresponding `TauCeti.SmoothAlmostComplexStructure` theorems are the infinite-order
   specializations of these results.
+* `TauCeti.SmoothAlmostComplexStructure.pullback_mul`,
+  `TauCeti.SmoothAlmostComplexStructure.pullback_one`: pullback is a right action of the group of
+  self-diffeomorphisms.
 * `TauCeti.SmoothTwoForm.Tames.pullback`, `TauCeti.SmoothTwoForm.Invariant.pullback`,
   `TauCeti.SmoothTwoForm.Compatible.pullback`: tameness, invariance and compatibility pass to
   the pullbacks of the form and of the structure.
@@ -374,6 +378,17 @@ theorem pullback_trans (g : N ≃ₘ⟮I', I''⟯ P) (J : SmoothAlmostComplexStr
     toContMDiff_pullback] using
     ContMDiffAlmostComplexStructure.pullback_trans h (by simp) g
       (J.toContMDiff ⊤)
+
+/-- Pulling back along a product of self-diffeomorphisms pulls back along each factor in turn:
+`(f * g)^* K = g^* (f^* K)`. -/
+theorem pullback_mul (f g : M ≃ₘ⟮I, I⟯ M) (K : SmoothAlmostComplexStructure I M) :
+    pullback (f * g) K = pullback g (pullback f K) := by
+  rw [Diffeomorph.mul_def, pullback_trans]
+
+/-- Pulling back along the identity element `1` of the diffeomorphism group does nothing. -/
+@[simp]
+theorem pullback_one (K : SmoothAlmostComplexStructure I M) : pullback 1 K = K := by
+  rw [Diffeomorph.one_def, pullback_refl]
 
 end SmoothAlmostComplexStructure
 
