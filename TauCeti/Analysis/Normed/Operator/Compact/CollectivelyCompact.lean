@@ -16,7 +16,9 @@ public import TauCeti.Analysis.Normed.Ring.Units
 
 A family `A : ι → X →L[𝕜] Y` of continuous linear maps between normed spaces is *collectively
 compact* (`TauCeti.IsCollectivelyCompact`) when the union over `i` of the images of the closed
-unit ball under `A i` has compact closure. Every member of such a family is compact
+unit ball under `A i` has compact closure, that is, when all vectors `A i x` with `‖x‖ ≤ 1` lie
+in a common compact set (`TauCeti.IsCollectivelyCompact.of_isCompact_subset` and
+`TauCeti.IsCollectivelyCompact.exists_isCompact`). Every member of such a family is compact
 (`TauCeti.IsCollectivelyCompact.isCompactOperator`), the family is bounded in operator norm
 (`TauCeti.IsCollectivelyCompact.isBounded_range`), and a pointwise limit along a nontrivial filter
 is compact (`TauCeti.IsCollectivelyCompact.isCompactOperator_of_tendsto`). A finite family is
@@ -83,6 +85,19 @@ compactness. -/
 private theorem apply_mem_closure (i : ι) {x : X} (hx : ‖x‖ ≤ 1) :
     A i x ∈ closure (⋃ j, A j '' closedBall (0 : X) 1) :=
   subset_closure (mem_iUnion_of_mem i (mem_image_of_mem _ (mem_closedBall_zero_iff.2 hx)))
+
+/-- A family is collectively compact as soon as all vectors `A i x` with `‖x‖ ≤ 1` lie in a
+common compact set. -/
+theorem of_isCompact_subset {s : Set Y} (hs : IsCompact s)
+    (hA : ∀ i x, ‖x‖ ≤ 1 → A i x ∈ s) : IsCollectivelyCompact A :=
+  hs.closure_of_subset <| iUnion_subset fun i ↦ image_subset_iff.2 fun x hx ↦
+    hA i x (mem_closedBall_zero_iff.1 hx)
+
+/-- The vectors `A i x` with `‖x‖ ≤ 1` of a collectively compact family lie in a common compact
+set. -/
+theorem exists_isCompact (h : IsCollectivelyCompact A) :
+    ∃ s : Set Y, IsCompact s ∧ ∀ i x, ‖x‖ ≤ 1 → A i x ∈ s :=
+  ⟨_, h, fun i _ hx ↦ apply_mem_closure i hx⟩
 
 /-- A subfamily of a collectively compact family is collectively compact. -/
 theorem comp {κ : Type*} (h : IsCollectivelyCompact A) (f : κ → ι) :
