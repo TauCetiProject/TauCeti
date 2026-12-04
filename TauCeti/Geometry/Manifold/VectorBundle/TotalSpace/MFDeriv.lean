@@ -51,6 +51,9 @@ curve and one on its velocity.
   straight line `r ↦ a + r • b` in the fibre over `x`.
 * `TauCeti.Manifold.mfderiv_totalSpaceMk_add_smul_apply_one`: the same velocity, as the value of
   `mfderiv` at `1`.
+* `TauCeti.Manifold.mfderiv_totalSpaceMk`: the derivative of a section is the pair of the identity
+  and the derivative of its fibre coordinate; `TauCeti.Manifold.range_mfderiv_totalSpaceMk`: its
+  range is the graph of the latter.
 
 -/
 
@@ -278,6 +281,46 @@ theorem mfderiv_totalSpaceMk_add_smul_apply_one (x : B) (a b : V x) :
   rw [(hasMFDerivAt_totalSpaceMk_add_smul x a b).mfderiv]
   -- `smulRight 1 v` sends `1` to `1 • v`; the tangent space is the type synonym `EB × F`.
   exact one_smul 𝕜 _
+
+end TauCeti.Manifold
+
+namespace TauCeti.Manifold
+
+/-- **The manifold derivative of a section.** A section `s` of a fibre bundle, differentiable at
+`b` as a map into the total space, has derivative `u ↦ (u, c' u)` at `b`, read in the preferred
+charts at `b` and at `s b`, where `c'` is the derivative at `b` of the fibre coordinate of `s` in
+the preferred trivialization at `b`. -/
+theorem mfderiv_totalSpaceMk {s : ∀ x, V x} {b : B}
+    (hs : MDifferentiableAt IB (IB.prod 𝓘(𝕜, F)) (fun y ↦ TotalSpace.mk' F y (s y)) b) :
+    (mfderiv IB (IB.prod 𝓘(𝕜, F)) (fun y ↦ TotalSpace.mk' F y (s y)) b : EB →L[𝕜] EB × F) =
+      (ContinuousLinearMap.id 𝕜 EB).prod
+        (mvfderiv IB (fun y ↦ (trivializationAt F V b (TotalSpace.mk' F y (s y))).2) b) := by
+  refine (hasMFDerivAt_totalSpace_iff.2 ⟨?_, ?_⟩).mfderiv
+  · -- The base map of a section is the identity.
+    exact (hasMFDerivAt_id b).congr_mfderiv (ContinuousLinearMap.fst_comp_prod _ _).symm
+  · set c := fun y ↦ (trivializationAt F V b (TotalSpace.mk' F y (s y))).2
+    -- The fibre coordinate is valued in `F`, where `mfderiv` and `mvfderiv` agree.
+    have key : (mfderiv IB 𝓘(𝕜, F) c b : EB →L[𝕜] F) = mvfderiv IB c b :=
+      ContinuousLinearMap.ext fun u ↦ (mvfderiv_apply_eq_mfderiv_apply c b u).symm
+    exact ((mdifferentiableAt_totalSpace _ _).1 hs).2.hasMFDerivAt.congr_mfderiv key
+
+/-- In the preferred charts at `b` and at `s b`, the tangent space of the graph of a section `s`,
+differentiable at `b`, is the graph of the derivative at `b` of its fibre coordinate in the
+preferred trivialization at `b`. -/
+theorem range_mfderiv_totalSpaceMk {s : ∀ x, V x} {b : B}
+    (hs : MDifferentiableAt IB (IB.prod 𝓘(𝕜, F)) (fun y ↦ TotalSpace.mk' F y (s y)) b) :
+    LinearMap.range
+        (mfderiv IB (IB.prod 𝓘(𝕜, F)) (fun y ↦ TotalSpace.mk' F y (s y)) b).toLinearMap =
+      LinearMap.graph (mvfderiv IB
+        (fun y ↦ (trivializationAt F V b (TotalSpace.mk' F y (s y))).2) b).toLinearMap := by
+  -- In the model `EB × F` the derivative is the pair of the identity and the coordinate
+  -- derivative, whose range is the graph of the latter.
+  refine (congrArg (fun L : EB →L[𝕜] EB × F ↦ LinearMap.range L.toLinearMap)
+    (mfderiv_totalSpaceMk hs)).trans ?_
+  rw [LinearMap.graph_eq_range_prod]
+  -- The coercion lemmas apply once `TangentSpace IB b` is unfolded to `EB`, which `exact` does.
+  exact congrArg LinearMap.range ((ContinuousLinearMap.coe_prod _ _).trans
+    (congrArg (LinearMap.prod · _) ContinuousLinearMap.coe_id))
 
 end TauCeti.Manifold
 

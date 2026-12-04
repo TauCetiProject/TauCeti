@@ -65,6 +65,9 @@ rewrites the right-hand side as a difference of actions of the two loops, in fiv
   `C²` cylinder the energy is `A_H(γ_a) - A_H(γ_b)` for the action
   `A_H(γ) = -∫_γ α - ∫₀¹ H(t, γ(t)) dt` of arbitrary loops
   (`TauCeti.SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_eq_sub_of_mextDeriv_eq`).
+  For an `s`-dependent perturbation `K = G_z dt` the energy is
+  `A_{G(a, ·)}(γ_a) - A_{G(b, ·)}(γ_b)` minus the integral of the curvature `∂_s G` along `u`
+  (`IsNondegenerate.integral_floerEnergyDensity_eq_sub_sub_integral_of_mextDeriv_eq`).
 * For a form vanishing on tori (`TauCeti.VanishesOnTori`, the area half of symplectic
   atoroidality) and a smooth map `u` whose loop `γ_b` is joined to a reference loop `γ₀` by a
   smooth cylinder, the energy is `𝒜_H(γ_a) - 𝒜_H(γ_b)` for the action
@@ -183,8 +186,10 @@ the whole cylinder.
   of a cylinder is the increase of the capped action, with the disc transported along it.
 * `SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_eq_cappedLoopAction_sub_add`: the
   energy of a cylinder with reference discs at both ends.
-* `TauCeti.SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_eq_sub_of_mextDeriv_eq`: for
-  an exact form, the energy of a cylinder is the drop of the action of its loops.
+* `IsNondegenerate.integral_floerEnergyDensity_eq_sub_sub_integral_of_mextDeriv_eq`,
+  `TauCeti.SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_eq_sub_of_mextDeriv_eq`: for
+  an exact form, the energy of a cylinder is the drop of the action of its loops, corrected by the
+  curvature for an `s`-dependent perturbation.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.contractibleLoopAction_le_contractibleLoopAction`: the
   contractible action decreases along Floer cylinders.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.cappedLoopAction_le_cappedLoopAction`: the capped action
@@ -609,6 +614,28 @@ theorem IsNondegenerate.cylinderAction_le_cylinderAction
       (hfloer z hz)
   linarith
 
+/-- **The energy of a continuation cylinder for an exact form.** Let `ω = dα` be a nondegenerate
+exact two-form on a finite-dimensional manifold, `G_z`, `z = (s, t)`, a `C¹` family of
+Hamiltonians, and `u` a `C²` map, `1`-periodic in its second coordinate. With the action
+`A_H(γ) = -∫_γ α - ∫₀¹ H(t, γ(t)) dt` of an arbitrary loop, the Floer energy of `u` over
+`[a, b] × [0, 1]` for the perturbation `K = G_z dt` is
+`A_{G(a, ·)}(γ_a) - A_{G(b, ·)}(γ_b)` minus the integral of the curvature `∂_s G` along `u`, for the
+loops `γ_a = u(a, ·)` and `γ_b = u(b, ·)`. No cap of the loops is needed. -/
+theorem IsNondegenerate.integral_floerEnergyDensity_eq_sub_sub_integral_of_mextDeriv_eq
+    (hω : ω.IsNondegenerate) {α : SmoothForm I M ℝ 1} (hα : mextDeriv α.val = ω.val)
+    (hG : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry G)) (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 u)
+    (hper : ∀ z : ℝ × ℝ, u (z.1, z.2 + 1) = u z) {a b : ℝ} (hab : a ≤ b) :
+    ∫ z in Icc a b ×ˢ Icc 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) G u z =
+      (-pathIntegral α.val (fun t ↦ u (a, t)) 0 1 - ∫ t in 0..1, G (a, t) (u (a, t))) -
+        (-pathIntegral α.val (fun t ↦ u (b, t)) 0 1 - ∫ t in 0..1, G (b, t) (u (b, t))) -
+        ∫ z in Icc a b ×ˢ Icc 0 1, fderiv ℝ (fun w ↦ G w (u z)) z stdComplexLineReal := by
+  -- The two horizontal sides of the rectangle are the same curve, by periodicity.
+  have hside : (fun s ↦ u (s, 1)) = fun s ↦ u (s, 0) :=
+    funext fun s ↦ by simpa using hper (s, 0)
+  rw [hω.integral_floerEnergyDensity_zero_left hG (hu.of_le one_le_two) hab, ← hα,
+    rectangleIntegral_mextDeriv (α.isSmoothForm.of_le (by simp)) hu, hside, sub_self, sub_zero]
+  ring
+
 /-- **The energy of a Floer cylinder for an exact form.** Let `ω = dα` be a nondegenerate exact
 two-form on a finite-dimensional manifold, `H` a `C¹` time-dependent Hamiltonian, and `u` a `C²`
 map, `1`-periodic in its second coordinate. With the action `A_H(γ) = -∫_γ α - ∫₀¹ H(t, γ(t)) dt`
@@ -622,12 +649,9 @@ theorem IsNondegenerate.integral_floerEnergyDensity_eq_sub_of_mextDeriv_eq
     ∫ z in Icc a b ×ˢ Icc 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z =
       (-pathIntegral α.val (fun t ↦ u (a, t)) 0 1 - ∫ t in 0..1, H t (u (a, t))) -
         (-pathIntegral α.val (fun t ↦ u (b, t)) 0 1 - ∫ t in 0..1, H t (u (b, t))) := by
-  -- The two horizontal sides of the rectangle are the same curve, by periodicity.
-  have hside : (fun s ↦ u (s, 1)) = fun s ↦ u (s, 0) :=
-    funext fun s ↦ by simpa using hper (s, 0)
-  rw [hω.integral_floerEnergyDensity_cylindrical hH (hu.of_le one_le_two) hab, ← hα,
-    rectangleIntegral_mextDeriv (α.isSmoothForm.of_le (by simp)) hu, hside, sub_self, sub_zero]
-  ring
+  rw [hω.integral_floerEnergyDensity_eq_sub_sub_integral_of_mextDeriv_eq hα
+    (Floer.contMDiff_uncurry_comp_snd hH) hu hper hab]
+  simp [fderiv_cylindrical_apply_stdComplexLineReal]
 
 /-- **The contractible action decreases along Floer cylinders.** Under the hypotheses of
 `TauCeti.SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_eq_contractibleLoopAction_sub`,

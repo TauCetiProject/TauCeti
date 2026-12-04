@@ -66,6 +66,8 @@ absolute value on `ℚ`.
   discriminant in low degree, and `NumberField.IsTotallyComplex.of_discr_lt_zero` shows that a
   quadratic field of negative discriminant is totally complex, with converse
   `NumberField.IsTotallyComplex.discr_lt_zero`.
+* `NumberField.isTotallyComplex_iff_discr_lt_zero_of_finrank_eq_two`: a quadratic number field
+  is imaginary exactly when its discriminant is negative.
 * `NumberField.IsTotallyComplex.of_finrank_le_two_mul_nrComplexPlaces`: a field is totally complex
   as soon as its complex places use up the degree.
 * `NumberField.IsTotallyReal.nontrivial_ringHom_real`: a totally real field of degree greater
@@ -284,6 +286,11 @@ theorem IsTotallyComplex.discr_lt_zero [IsTotallyComplex K] (hK : Module.finrank
   have h := (InfinitePlace.even_nrComplexPlaces_iff_zero_lt_discr K).not.mp
     (by simp [InfinitePlace.nrComplexPlaces_eq_one_of_finrank_eq_two hK])
   exact lt_of_le_of_ne (not_lt.mp h) (discr_ne_zero K)
+
+/-- A number field of degree `2` is totally complex exactly when its discriminant is negative. -/
+theorem isTotallyComplex_iff_discr_lt_zero_of_finrank_eq_two (hK : Module.finrank ℚ K = 2) :
+    IsTotallyComplex K ↔ discr K < 0 :=
+  ⟨fun _ ↦ IsTotallyComplex.discr_lt_zero hK, fun hd ↦ IsTotallyComplex.of_discr_lt_zero hd hK⟩
 
 /-- A totally real number field of degree greater than one has two distinct real embeddings:
 each of its complex embeddings, of which there are as many as the degree, is real. -/
