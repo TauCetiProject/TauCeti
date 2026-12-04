@@ -9,8 +9,7 @@ public import Mathlib.Algebra.QuadraticAlgebra.Basic
 public import Mathlib.LinearAlgebra.QuadraticForm.IsometryEquiv
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Dual
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Isometry
-import Mathlib.NumberTheory.Padics.PadicVal.Basic
-import Mathlib.NumberTheory.SumTwoSquares
+import TauCeti.NumberTheory.SumTwoSquares
 
 /-!
 # Hermitian lines over `ℚ(i)`: `⟨1⟩ ≇ ⟨3⟩`
@@ -19,9 +18,9 @@ Over `E = ℚ(i)`, modelled as `QuadraticAlgebra ℚ (-1) 0` with its conjugatio
 hermitian line `E` with the form `star x * a * y` (`TauCeti.SignedHermitianSpace.line`). Two lines
 `⟨a⟩`, `⟨b⟩` are isometric exactly when `a / b` is a norm. Here:
 
-* `3` is not a sum of two rational squares (`3` divides `3d²` to an odd power, and a positive
-  integer is a sum of two squares only if every prime `≡ 3 mod 4` divides it to an even power,
-  Mathlib's `Nat.eq_sq_add_sq_iff`), so `3` is not a norm from `ℚ(i)`;
+* `3` is not a sum of two rational squares (a sum of two rational squares has even valuation at
+  every prime `≡ 3 mod 4`, `Rat.even_padicValRat_sq_add_sq`, while `3` has valuation `1` at `3`),
+  so `3` is not a norm from `ℚ(i)`;
 * hence `⟨1⟩` and `⟨3⟩` are not isometric over `ℚ(i)`;
 * and their trace forms `x² + y²` and `3x² + 3y²` are not equivalent over `ℚ`, since the second
   represents `3` and the first does not.
@@ -43,43 +42,14 @@ local instance instFactNotIsSquareNegOneRat : Fact (¬ IsSquare (-1 : ℚ)) :=
 /-- The Gaussian rationals `ℚ(i)`. -/
 abbrev E : Type := QuadraticAlgebra ℚ (-1) 0
 
-/-- No integers satisfy `p² + q² = 3 d²` with `d ≠ 0`. -/
-private theorem sq_add_sq_ne_three_mul_sq (p q : ℤ) {d : ℕ} (hd : d ≠ 0) :
-    p ^ 2 + q ^ 2 ≠ 3 * (d : ℤ) ^ 2 := by
-  intro h
-  have hn : 3 * d ^ 2 = p.natAbs ^ 2 + q.natAbs ^ 2 := by
-    zify
-    rw [sq_abs, sq_abs, h]
-  have hpos : 3 * d ^ 2 ≠ 0 := by positivity
-  have h3 : (3 : ℕ) ∈ (3 * d ^ 2).primeFactors :=
-    Nat.mem_primeFactors.mpr ⟨Nat.prime_three, dvd_mul_right 3 _, hpos⟩
-  have heven := Nat.eq_sq_add_sq_iff.mp ⟨_, _, hn⟩ 3 h3 rfl
-  have : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
-  rw [Nat.padicValNat_def, Nat.multiplicity_mul (by norm_num) (by positivity), Nat.multiplicity_pow,
-    Nat.Prime.multiplicity_self] at heven
-  exact Nat.not_even_iff_odd.mpr ⟨multiplicity 3 d, by ring⟩ heven
-
-/-- `3` is not a sum of two rational squares. -/
-private theorem sq_add_sq_ne_three (a b : ℚ) : a ^ 2 + b ^ 2 ≠ 3 := by
-  intro h
-  refine sq_add_sq_ne_three_mul_sq (a.num * b.den) (b.num * a.den)
-    (d := a.den * b.den) (by positivity) ?_
-  have ha : (a.den : ℚ) ≠ 0 := by positivity
-  have hb : (b.den : ℚ) ≠ 0 := by positivity
-  have h' : ((a.num * b.den) ^ 2 + (b.num * a.den) ^ 2 : ℚ) =
-      3 * ((a.den * b.den : ℕ) : ℚ) ^ 2 := by
-    rw [← h, ← Rat.num_div_den a, ← Rat.num_div_den b]
-    field_simp
-    simp only [Rat.num_div_den]
-    push_cast
-    ring
-  exact_mod_cast h'
-
 /-- `3` is not a norm from `ℚ(i)`. -/
 theorem norm_ne_three (x : E) : QuadraticAlgebra.norm x ≠ 3 := by
   intro h
   rw [QuadraticAlgebra.norm_def] at h
-  exact sq_add_sq_ne_three x.re x.im (by linear_combination h)
+  have hv := Rat.even_padicValRat_sq_add_sq x.re x.im Nat.prime_three rfl
+  rw [show x.re ^ 2 + x.im ^ 2 = 3 by linear_combination h,
+    show (3 : ℚ) = (3 : ℕ) by norm_num, padicValRat.self (by norm_num)] at hv
+  exact Int.not_even_one hv
 
 /-- The hermitian line `⟨a⟩` over `ℚ(i)`, for a nonzero rational `a`. -/
 noncomputable abbrev lineQ (a : ℚ) (ha : a ≠ 0) : SignedHermitianSpace E E (starRingEnd E) 1 :=
@@ -113,6 +83,8 @@ theorem not_equivalent_weightedSumSquares_one_three :
   have h := e.symm.map_app ![1, 0]
   simp only [QuadraticMap.weightedSumSquares_apply, Fin.sum_univ_two, Matrix.cons_val_zero,
     Matrix.cons_val_one, smul_eq_mul, one_mul] at h
-  exact sq_add_sq_ne_three (e.symm ![1, 0] 0) (e.symm ![1, 0] 1) (by rw [sq, sq, h]; norm_num)
+  apply norm_ne_three ⟨e.symm ![1, 0] 0, e.symm ![1, 0] 1⟩
+  rw [QuadraticAlgebra.norm_def]
+  linear_combination h
 
 end TauCeti.GaussianJacobsonExamples
