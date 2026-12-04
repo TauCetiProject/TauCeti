@@ -546,7 +546,8 @@ theorem sum_cutoff_le_mul_cutoff (h0 : 0 ≤ δ 0 0) (hδ : ∀ n i j, δ n i �
 /-- For cut-offs which grow from each stage to the next, the cut-offs of the stage `n` with their
 first cut-off repeated `k` more times are at most the cut-offs of the stage `n + k`, in the form
 taken by the slide of the vertices within the cut of the stage `n + k`
-(`TauCeti.cyclicDistanceCutRepeatFirstIterate 0`). -/
+(the hypothesis `hδδ'` of `TauCeti.Manifold.cyclicDistanceCutSampleBrokenGeodesicHomotopy` with
+`k := 0`). -/
 theorem repeatFirstCutoff_le (hδ : ∀ n i j, δ n i ≤ δ (n + 1) j) (n k : ℕ)
     (j : Fin (n + k + 0 + 1)) : repeatFirstCutoff k (δ n) ⟨j - 0, by omega⟩ ≤ δ (n + k) j :=
   cutoff_sub_le_of_forall_le_succ hδ n k j
