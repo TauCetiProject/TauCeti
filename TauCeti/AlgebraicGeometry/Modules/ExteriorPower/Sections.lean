@@ -65,7 +65,9 @@ def exteriorPowerSections (U : X.Opens) (n : ℕ) :
       ((PresheafOfModulesOfCommRing.exteriorPower (R := X.presheaf) n).obj M.val)).app' (op U) ≫
     (sectionsFunctor U).map (SheafOfModules.exteriorPowerIso n M).inv
 
-private lemma exteriorPowerSections_mk (U : X.Opens) {n : ℕ} (m : Fin n → Γ(M, U)) :
+/-- The exterior-power sections comparison sends a wedge to the corresponding local sheaf wedge. -/
+@[simp]
+lemma exteriorPowerSections_mk (U : X.Opens) {n : ℕ} (m : Fin n → Γ(M, U)) :
     M.exteriorPowerSections U n (ModuleCat.exteriorPower.mk m) =
       M.exteriorPowerMk (R := X.sheaf) (op U) m :=
   (SheafOfModules.exteriorPowerMk_def (R := X.sheaf) M (op U) m).symm
@@ -115,7 +117,7 @@ lemma exteriorPowerSectionsEquiv_apply [M.IsQuasicoherent] (hU : IsAffineOpen U)
 
 /-- Restriction to a smaller open sends the section of `⋀ⁿ M` determined by a wedge of sections
 `m₁ ∧ ⋯ ∧ mₙ` to the section determined by the wedge of the restrictions. -/
-@[simp]
+@[simp↓] -- Apply restriction before rewriting the wedge to `exteriorPowerMk`.
 theorem exteriorPowerSections_restrict_mk (i : V ⟶ U) (n : ℕ) (m : Fin n → Γ(M, U)) :
     (presheaf (X := X) ((SheafOfModules.exteriorPower X.sheaf n).obj M)).map i.op
         (M.exteriorPowerSections U n (ModuleCat.exteriorPower.mk m)) =

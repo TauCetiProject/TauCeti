@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Kernels
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.WeakSerre
+import TauCeti.LinearAlgebra.Exact
 
 /-!
 # Exactness of sections of quasicoherent modules over affine opens
@@ -93,10 +94,11 @@ lemma nonempty_sectionsEquivProd {S : ShortComplex X.Modules} (hS : S.ShortExact
     (hU : IsAffineOpen U) [Module.Projective Γ(X, U) Γ(S.X₃, U)] :
     Nonempty (Γ(S.X₂, U) ≃ₗ[Γ(X, U)] Γ(S.X₁, U) × Γ(S.X₃, U)) := by
   have hs := shortExact_map_sectionsFunctor hS hU
-  obtain ⟨l, hl⟩ := Module.projective_lifting_property
-    ((sectionsFunctor U).map S.g).hom
-    (LinearMap.id : Γ(S.X₃, U) →ₗ[Γ(X, U)] Γ(S.X₃, U)) hs.moduleCat_surjective_g
-  exact ⟨((ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1 hs.exact
-    |>.splitSurjectiveEquiv hs.moduleCat_injective_f ⟨l, hl⟩).val⟩
+  have : Module.Projective Γ(X, U) ((S.map (sectionsFunctor U)).X₃) :=
+    inferInstanceAs (Module.Projective Γ(X, U) Γ(S.X₃, U))
+  have hex := (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1 hs.exact
+  obtain ⟨e, -, -⟩ :=
+    hex.exists_linearEquiv_prod_of_projective hs.moduleCat_injective_f hs.moduleCat_surjective_g
+  exact ⟨e⟩
 
 end AlgebraicGeometry.Scheme.Modules

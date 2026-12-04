@@ -259,7 +259,7 @@ def exteriorPowerShortExactIso : D[n,E.obj.obj] ⊗ D[r,G.obj.obj] ≅ D[n + r,M
 /-- On the sections over any open `U`, the determinant comparison sends
 `(v₁ ∧ ⋯ ∧ vₙ) ⊗ (g(z₁) ∧ ⋯ ∧ g(zᵣ))` to `f(v₁) ∧ ⋯ ∧ f(vₙ) ∧ z₁ ∧ ⋯ ∧ zᵣ`: the images of the
 subsheaf sections come first, followed by the lifts of the quotient sections. -/
-@[simp]
+@[simp↓] -- Apply the determinant formula before converting the wedges to `exteriorPowerMk`.
 theorem exteriorPowerShortExactIso_hom_app {U : X.Opens}
     (v : Fin n → Γ(E.obj.obj, U)) (z : Fin r → Γ(M, U)) :
     (exteriorPowerShortExactIso h).hom.app U
@@ -279,7 +279,7 @@ theorem exteriorPowerShortExactIso_hom_app {U : X.Opens}
 
 /-- The inverse determinant comparison sends `f(v₁) ∧ ⋯ ∧ f(vₙ) ∧ z₁ ∧ ⋯ ∧ zᵣ` to
 `(v₁ ∧ ⋯ ∧ vₙ) ⊗ (g(z₁) ∧ ⋯ ∧ g(zᵣ))`. -/
-@[simp]
+@[simp↓] -- Apply the inverse formula before converting the wedge to `exteriorPowerMk`.
 theorem exteriorPowerShortExactIso_inv_app {U : X.Opens}
     (v : Fin n → Γ(E.obj.obj, U)) (z : Fin r → Γ(M, U)) :
     (exteriorPowerShortExactIso h).inv.app U
