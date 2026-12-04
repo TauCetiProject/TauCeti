@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.Coxeter.Parabolic
+public import TauCeti.GroupTheory.Coxeter.Parabolic.Basic
 public import TauCeti.GroupTheory.Coxeter.Restriction
 public import TauCeti.GroupTheory.Perm.Coxeter
 public import TauCeti.GroupTheory.Perm.FiberSubgroup

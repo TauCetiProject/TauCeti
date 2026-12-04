@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Pointwise.Set.Basic
-public import TauCeti.GroupTheory.Coxeter.Parabolic
+public import TauCeti.GroupTheory.Coxeter.Parabolic.Basic
 
 /-!
 # Products of standard parabolic subgroups
@@ -41,19 +41,25 @@ noncomputable def parabolicProdEquivMulParabolic :
     Set.mul_mem_mul p.1.property p.2.val.property⟩) <| by
     constructor
     · intro p p' h
-      have he : ((p.1 : W), (p.2.val : W)) = ((p'.1 : W), (p'.2.val : W)) :=
-        (cs.existsUnique_mem_parabolic_mul J ((p.1 : W) * p.2.val)).unique
-          ⟨p.1.property, p.2.property, rfl⟩
-          ⟨p'.1.property, p'.2.property, congrArg Subtype.val h⟩
-      exact Prod.ext (Subtype.ext (congrArg Prod.fst he))
-        (Subtype.ext (Subtype.ext (congrArg Prod.snd he)))
+      have he := (cs.parabolicProdEquiv J).injective
+        (a₁ := (p.1, ⟨p.2.val.val, p.2.property⟩))
+        (a₂ := (p'.1, ⟨p'.2.val.val, p'.2.property⟩))
+        (by simpa only [parabolicProdEquiv_apply] using congrArg Subtype.val h)
+      have h₁ := congrArg Subtype.val (congrArg Prod.fst he)
+      have h₂ := congrArg Subtype.val (congrArg Prod.snd he)
+      exact Prod.ext (Subtype.ext h₁) (Subtype.ext (Subtype.ext h₂))
     · rintro ⟨w, hw⟩
       obtain ⟨x, hx, y, hy, rfl⟩ := Set.mem_mul.mp hw
-      obtain ⟨⟨u, v⟩, ⟨hu, hv, hyuv⟩, -⟩ := cs.existsUnique_mem_parabolic_mul J y
-      have hvK : v ∈ cs.parabolic K :=
+      let p := (cs.parabolicProdEquiv J).symm y
+      have hyuv : y = (p.1 : W) * p.2 := by
+        simpa only [parabolicProdEquiv_apply] using
+          ((cs.parabolicProdEquiv J).apply_symm_apply y).symm
+      have hvK : (p.2 : W) ∈ cs.parabolic K :=
         ((cs.mul_mem_parabolic_iff_of_length_eq_add
-          (cs.length_mul_of_forall_not_isLeftDescent hu hv)).mp (hyuv ▸ hy)).2
-      refine ⟨(⟨x * u, mul_mem hx hu⟩, ⟨⟨v, hvK⟩, hv⟩), Subtype.ext ?_⟩
+          (cs.length_mul_of_forall_not_isLeftDescent p.1.property p.2.property)).mp
+            (hyuv ▸ hy)).2
+      refine ⟨(⟨x * p.1, mul_mem hx p.1.property⟩, ⟨⟨p.2, hvK⟩, p.2.property⟩),
+        Subtype.ext ?_⟩
       simp only [hyuv, mul_assoc]
 
 /-- The product parametrization multiplies its two factors. -/
@@ -72,19 +78,25 @@ noncomputable def minimalCosetRepProdParabolicEquivMulParabolic :
     Set.mul_mem_mul p.1.val.property p.2.property⟩) <| by
     constructor
     · intro p p' h
-      have he : ((p.1.val : W), (p.2 : W)) = ((p'.1.val : W), (p'.2 : W)) :=
-        (cs.existsUnique_isMinimalCosetRep_mul K ((p.1.val : W) * p.2)).unique
-          ⟨p.1.property, p.2.property, rfl⟩
-          ⟨p'.1.property, p'.2.property, congrArg Subtype.val h⟩
-      exact Prod.ext (Subtype.ext (Subtype.ext (congrArg Prod.fst he)))
-        (Subtype.ext (congrArg Prod.snd he))
+      have he := (cs.minimalCosetRepProdParabolicEquiv K).injective
+        (a₁ := (⟨p.1.val.val, p.1.property⟩, p.2))
+        (a₂ := (⟨p'.1.val.val, p'.1.property⟩, p'.2))
+        (by simpa only [minimalCosetRepProdParabolicEquiv_apply] using congrArg Subtype.val h)
+      have h₁ := congrArg Subtype.val (congrArg Prod.fst he)
+      have h₂ := congrArg Subtype.val (congrArg Prod.snd he)
+      exact Prod.ext (Subtype.ext (Subtype.ext h₁)) (Subtype.ext h₂)
     · rintro ⟨w, hw⟩
       obtain ⟨x, hx, y, hy, rfl⟩ := Set.mem_mul.mp hw
-      obtain ⟨⟨u, v⟩, ⟨hu, hv, hxuv⟩, -⟩ := cs.existsUnique_isMinimalCosetRep_mul K x
-      have huJ : u ∈ cs.parabolic J :=
+      let p := (cs.minimalCosetRepProdParabolicEquiv K).symm x
+      have hxuv : x = (p.1 : W) * p.2 := by
+        simpa only [minimalCosetRepProdParabolicEquiv_apply] using
+          ((cs.minimalCosetRepProdParabolicEquiv K).apply_symm_apply x).symm
+      have huJ : (p.1 : W) ∈ cs.parabolic J :=
         ((cs.mul_mem_parabolic_iff_of_length_eq_add
-          (cs.length_mul_of_isMinimalCosetRep hu hv)).mp (hxuv ▸ hx)).1
-      refine ⟨(⟨⟨u, huJ⟩, hu⟩, ⟨v * y, mul_mem hv hy⟩), Subtype.ext ?_⟩
+          (cs.length_mul_of_isMinimalCosetRep p.1.property p.2.property)).mp
+            (hxuv ▸ hx)).1
+      refine ⟨(⟨⟨p.1, huJ⟩, p.1.property⟩, ⟨p.2 * y, mul_mem p.2.property hy⟩),
+        Subtype.ext ?_⟩
       simp only [hxuv, mul_assoc]
 
 /-- The right product parametrization multiplies its two factors. -/
