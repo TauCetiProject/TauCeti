@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Convex.SingularSet.CMinusC
 public import TauCeti.MeasureTheory.OptimalTransport.Brenier
 import TauCeti.Analysis.Convex.Subgradient.Measurable
 import TauCeti.Analysis.Convex.Subgradient.Image
+import TauCeti.Analysis.Convex.Subgradient.Lipschitz
 import TauCeti.Analysis.InnerProductSpace.OrthogonalLine.HausdorffDimension
 import TauCeti.MeasureTheory.Measure.Haar.Hausdorff
 
@@ -211,7 +212,7 @@ theorem exists_isOptimalCoupling_ne_graphPlan_of_not_isTransportRegular [BorelSp
       ∀ T : E → E, π ≠ graphPlan T μ := by
   simp only [isTransportRegular_iff, not_forall] at hreg
   obtain ⟨S, hS, hμS⟩ := hreg
-  obtain ⟨v, φ, ψ, hφ, hψ, hSeq, hφv, hψv⟩ := hS.exists_convexOn_eq
+  obtain ⟨v, φ, ψ, -, hφ, hψ, hSeq, hφv, hψv⟩ := hS.exists_convexOn_eq
   -- Some compact piece `A = S ∩ closedBall 0 n` of `S` has positive mass.
   obtain ⟨n, hn⟩ : ∃ n : ℕ, μ (S ∩ Metric.closedBall 0 n) ≠ 0 := by
     by_contra! h

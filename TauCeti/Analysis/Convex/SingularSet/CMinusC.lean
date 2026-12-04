@@ -9,11 +9,10 @@ public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.MeasureTheory.Measure.MeasureSpaceDef
 public import TauCeti.Analysis.InnerProductSpace.LinearIsometry
 import Mathlib.Analysis.Convex.Continuous
-import Mathlib.Analysis.Normed.Group.Uniform
-import Mathlib.Topology.Algebra.MetricSpace.Lipschitz
-import TauCeti.Analysis.Convex.Differentiability
 import TauCeti.Analysis.Convex.Function.Topology
+import TauCeti.Analysis.Convex.SingularSet
 import TauCeti.Analysis.Convex.Subgradient.Image
+import TauCeti.Analysis.Convex.Subgradient.Series
 import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 /-!
@@ -37,9 +36,10 @@ along `v` are `1` and `0`. Summing such functions over a countable family with s
 gives a single real convex function which is differentiable at no point of the union
 (`TauCeti.exists_convexOn_forall_not_differentiableAt_of_subset_iUnion`).
 
-Since convex functions in finite dimension are locally Lipschitz, a `c - c` hypersurface is also a
-countable union of pieces of globally Lipschitz graphs. Hence a measure vanishing on every
-globally Lipschitz graph over a hyperplane vanishes on every `c - c` hypersurface
+The same two subgradients have different components along `v`, so by
+`TauCeti.exists_lipschitzWith_graphs_cover_subdifferential_inner_ne` a `c - c` hypersurface is
+covered by countably many globally Lipschitz graphs over `(ℝ ∙ v)ᗮ`. Hence a measure vanishing on
+every globally Lipschitz graph over a hyperplane vanishes on every `c - c` hypersurface
 (`TauCeti.IsCMinusCHypersurface.measure_eq_zero_of_null_lipschitz_graphs`).
 
 ## Main definitions
@@ -100,11 +100,13 @@ theorem isCMinusCHypersurface_range {v : E} (hv : ‖v‖ = 1) {f g : (ℝ ∙ v
 
 /-- **`c - c` hypersurfaces as coincidence sets.** A `c - c` hypersurface `S` over `(ℝ ∙ v)ᗮ` is
 the set `{φ = ψ}` for two real convex functions `φ` and `ψ` on `E` such that every subgradient of
-`φ` has component `1` along `v` and every subgradient of `ψ` has component `0` along `v`. For
+`φ` has component `1` along the unit vector `v` and every subgradient of `ψ` has component `0`
+along `v`. For
 `S` the graph of `f - g`, one takes `φ x = ⟪v, x⟫ + g (P x)` and `ψ x = f (P x)`, where `P` is the
 orthogonal projection onto `(ℝ ∙ v)ᗮ`. -/
 theorem IsCMinusCHypersurface.exists_convexOn_eq (hS : IsCMinusCHypersurface S) :
-    ∃ (v : E) (φ ψ : E → ℝ), ConvexOn ℝ univ φ ∧ ConvexOn ℝ univ ψ ∧ S = {x | φ x = ψ x} ∧
+    ∃ (v : E) (φ ψ : E → ℝ), ‖v‖ = 1 ∧ ConvexOn ℝ univ φ ∧ ConvexOn ℝ univ ψ ∧
+      S = {x | φ x = ψ x} ∧
       (∀ x p, (∀ y, φ x + ⟪y - x, p⟫ ≤ φ y) → ⟪p, v⟫ = 1) ∧
       (∀ x p, (∀ y, ψ x + ⟪y - x, p⟫ ≤ ψ y) → ⟪p, v⟫ = 0) := by
   obtain ⟨v, hv, f, g, hf, hg, rfl⟩ := hS
@@ -126,7 +128,7 @@ theorem IsCMinusCHypersurface.exists_convexOn_eq (hS : IsCMinusCHypersurface S) 
   have hgP : ConvexOn ℝ univ fun x => g (P x) := by
     have := hg.comp_linearMap P
     rwa [preimage_univ] at this
-  refine ⟨v, fun x => ⟪v, x⟫ + g (P x), fun x => f (P x),
+  refine ⟨v, fun x => ⟪v, x⟫ + g (P x), fun x => f (P x), hv,
     ((innerₗ E v).convexOn convex_univ).add hgP, hfP, ?_,
     fun x p hp => inner_eq_of_forall_add_inner_le (φ := fun x => ⟪v, x⟫ + g (P x))
       (fun t => ?_) hp,
@@ -153,18 +155,18 @@ variable [FiniteDimensional ℝ E]
 
 /-- In finite dimension, a `c - c` hypersurface is closed. -/
 theorem IsCMinusCHypersurface.isClosed (hS : IsCMinusCHypersurface S) : IsClosed S := by
-  obtain ⟨v, φ, ψ, hφ, hψ, rfl, -, -⟩ := hS.exists_convexOn_eq
+  obtain ⟨v, φ, ψ, -, hφ, hψ, rfl, -, -⟩ := hS.exists_convexOn_eq
   exact isClosed_eq (continuousOn_univ.1 (hφ.continuousOn isOpen_univ))
     (continuousOn_univ.1 (hψ.continuousOn isOpen_univ))
 
 /-- At a point of a `c - c` hypersurface `S`, some real convex function attached to `S` has two
-subgradients whose difference has component `1` along a vector `v`. -/
+subgradients whose difference has component `1` along a unit vector `v`. -/
 private theorem IsCMinusCHypersurface.exists_convexOn_forall_mem
     (hS : IsCMinusCHypersurface S) :
-    ∃ (v : E) (u : E → ℝ), ConvexOn ℝ univ u ∧ ∀ x ∈ S, ∃ p q : E,
+    ∃ (v : E) (u : E → ℝ), ‖v‖ = 1 ∧ ConvexOn ℝ univ u ∧ ∀ x ∈ S, ∃ p q : E,
       (∀ y, u x + ⟪y - x, p⟫ ≤ u y) ∧ (∀ y, u x + ⟪y - x, q⟫ ≤ u y) ∧ ⟪p - q, v⟫ = 1 := by
-  obtain ⟨v, φ, ψ, hφ, hψ, rfl, hφv, hψv⟩ := hS.exists_convexOn_eq
-  refine ⟨v, φ ⊔ ψ, hφ.sup hψ, fun x hx => ?_⟩
+  obtain ⟨v, φ, ψ, hv, hφ, hψ, rfl, hφv, hψv⟩ := hS.exists_convexOn_eq
+  refine ⟨v, φ ⊔ ψ, hv, hφ.sup hψ, fun x hx => ?_⟩
   obtain ⟨p, hp⟩ := hφ.exists_forall_add_inner_le isOpen_univ (mem_univ x)
   obtain ⟨q, hq⟩ := hψ.exists_forall_add_inner_le isOpen_univ (mem_univ x)
   have hxS : φ x = ψ x := hx
@@ -185,7 +187,7 @@ differentiable at no point of `A`. -/
 theorem exists_convexOn_forall_not_differentiableAt_of_subset_iUnion {ι : Type*} [Countable ι]
     {S : ι → Set E} (hS : ∀ i, IsCMinusCHypersurface (S i)) {A : Set E} (hA : A ⊆ ⋃ i, S i) :
     ∃ u : E → ℝ, ConvexOn ℝ univ u ∧ ∀ x ∈ A, ¬ DifferentiableAt ℝ u x := by
-  choose v F hF hFS using fun i => (hS i).exists_convexOn_forall_mem
+  choose v F _ hF hFS using fun i => (hS i).exists_convexOn_forall_mem
   obtain ⟨c, hc, hsum⟩ := exists_pos_forall_summable_mul fun i =>
     continuousOn_univ.1 ((hF i).continuousOn isOpen_univ)
   refine ⟨fun x => ∑' i, c i * F i x,
@@ -207,24 +209,16 @@ theorem IsCMinusCHypersurface.measure_eq_zero_of_null_lipschitz_graphs [Measurab
     (hμ : ∀ v : E, ‖v‖ = 1 → ∀ (K : ℝ≥0) (g : (ℝ ∙ v)ᗮ → ℝ), LipschitzWith K g →
       μ (range fun w : (ℝ ∙ v)ᗮ => (w : E) + g w • v) = 0)
     (hS : IsCMinusCHypersurface S) : μ S = 0 := by
-  obtain ⟨v, hv, f, g, hf, hg, rfl⟩ := hS
-  -- Convex functions are locally Lipschitz, so countably many globally Lipschitz graphs cover the
-  -- hypersurface. On each closed ball `f - g` is Lipschitz; McShane's extension makes it globally
-  -- Lipschitz.
-  have hext (n : ℕ) : ∃ (K : ℝ≥0) (G : (ℝ ∙ v)ᗮ → ℝ), LipschitzWith K G ∧
-      EqOn (fun w => f w - g w) G (Metric.closedBall 0 n) := by
-    obtain ⟨Kf, hKf⟩ := hf.locallyLipschitz.locallyLipschitzOn.exists_lipschitzOnWith_of_compact
-      (isCompact_closedBall (0 : (ℝ ∙ v)ᗮ) n)
-    obtain ⟨Kg, hKg⟩ := hg.locallyLipschitz.locallyLipschitzOn.exists_lipschitzOnWith_of_compact
-      (isCompact_closedBall (0 : (ℝ ∙ v)ᗮ) n)
-    obtain ⟨G, hG, hfg⟩ := (hKf.sub hKg).extend_real
-    exact ⟨_, G, hG, hfg⟩
-  choose K G hG hfg using hext
+  obtain ⟨v, u, hv, -, hu⟩ := hS.exists_convexOn_forall_mem
+  -- At each point of `S`, `u` has two subgradients with different components along `v`.
+  obtain ⟨K, g, hg, hcover⟩ :=
+    exists_lipschitzWith_graphs_cover_subdifferential_inner_ne (fun x => (u x : EReal)) hv
   refine measure_mono_null (fun x hx => ?_)
-    (measure_iUnion_null fun n => hμ v hv (K n) (G n) (hG n))
-  obtain ⟨w, rfl⟩ := hx
-  refine mem_iUnion.2 ⟨⌈‖w‖⌉₊, w, ?_⟩
-  dsimp only
-  rw [← hfg ⌈‖w‖⌉₊ (mem_closedBall_zero_iff.2 (Nat.le_ceil _))]
+    (measure_iUnion_null fun i => hμ v hv (K i) (g i) (hg i))
+  obtain ⟨p, q, hp, hq, hpq⟩ := hu x hx
+  refine mem_iUnion.2 (hcover x p q ((mem_subdifferential_coe_iff (innerₗ E) u).2 hp)
+    ((mem_subdifferential_coe_iff (innerₗ E) u).2 hq) fun h => ?_)
+  rw [inner_sub_left, h, sub_self] at hpq
+  exact zero_ne_one hpq
 
 end TauCeti
