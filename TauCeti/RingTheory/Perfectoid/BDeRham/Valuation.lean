@@ -164,22 +164,35 @@ theorem toBDeRhamPlus_apply (x : WittVector p (PreTilt R p)) :
           (Localization.Away (p : WittVector p (PreTilt R p))) x) :=
   (rfl)
 
+/-- `toBDeRhamPlus` agrees with `AdicCompletion.of` on the image of `W(R♭)` in `W(R♭)[1/p]`. -/
+theorem toBDeRhamPlus_eq_of (x : WittVector p (PreTilt R p)) :
+    toBDeRhamPlus R p x =
+      AdicCompletion.of (RingHom.ker (fontaineThetaInvertP R p))
+        (Localization.Away (p : WittVector p (PreTilt R p)))
+        (algebraMap (WittVector p (PreTilt R p))
+          (Localization.Away (p : WittVector p (PreTilt R p))) x) := by
+  rw [toBDeRhamPlus_apply]
+  exact (AdicCompletion.algebraMap_apply (RingHom.ker (fontaineThetaInvertP R p)) _).trans
+    (by rw [Algebra.algebraMap_self, RingHom.id_apply])
+
 /-- `fontaineThetaBDeRhamPlus` intertwines `toBDeRhamPlus` with `fontaineTheta`. -/
 @[simp]
 theorem fontaineThetaBDeRhamPlus_toBDeRhamPlus (x : WittVector p (PreTilt R p)) :
     fontaineThetaBDeRhamPlus R p (toBDeRhamPlus R p x) =
       algebraMap R (Localization.Away (p : R)) (fontaineTheta R p x) := by
-  refine (fontaineThetaBDeRhamPlus_of R p _).trans ?_
-  rw [fontaineThetaInvertP_eq_map, IsLocalization.Away.map, Algebra.algebraMap_self,
-    RingHom.id_apply, IsLocalization.map_eq]
+  rw [toBDeRhamPlus_eq_of, fontaineThetaBDeRhamPlus_of, fontaineThetaInvertP_eq_map,
+    IsLocalization.Away.map, IsLocalization.map_eq]
 
 /-- A generator `ξ` of `ker (fontaineTheta R p)` generates `ker (fontaineThetaBDeRhamPlus R p)`. -/
 theorem ker_fontaineThetaBDeRhamPlus_eq_span {ξ : WittVector p (PreTilt R p)}
     (hξ : RingHom.ker (fontaineTheta R p) = span {ξ}) :
     RingHom.ker (fontaineThetaBDeRhamPlus R p) = span {toBDeRhamPlus R p ξ} := by
   have hI := ker_fontaineThetaInvertP_eq_span R p hξ
-  have hmap := congrArg (Ideal.map (algebraMap _ (BDeRhamPlus R p))) hI
-  rw [map_span, Set.image_singleton] at hmap
+  have hmap := congrArg (Ideal.map (algebraMap (Localization.Away (p : WittVector p (PreTilt R p)))
+    (AdicCompletion (RingHom.ker (fontaineThetaInvertP R p))
+      (Localization.Away (p : WittVector p (PreTilt R p)))))) hI
+  rw [map_span, Set.image_singleton, AdicCompletion.algebraMap_apply, Algebra.algebraMap_self,
+    RingHom.id_apply, ← toBDeRhamPlus_eq_of] at hmap
   exact (ker_fontaineThetaBDeRhamPlus R p).trans
     ((AdicCompletion.ker_evalOneₐ_eq_map _ (hI ▸ Submodule.fg_span_singleton _)).trans hmap)
 
@@ -194,7 +207,7 @@ theorem isUnit_algebraMap_toBDeRhamPlus {ξ : WittVector p (PreTilt R p)}
       (Localization.Away (p : WittVector p (PreTilt R p))) ξ)} :=
     ker_fontaineThetaInvertP_eq_span R p hξ
   exact IsLocalization.map_units (M := M) (BDeRham R p)
-    ⟨toBDeRhamPlus R p ξ, Submonoid.subset_closure ⟨_, hI, rfl⟩⟩
+    ⟨toBDeRhamPlus R p ξ, Submonoid.subset_closure ⟨_, hI, (toBDeRhamPlus_eq_of R p ξ).symm⟩⟩
 
 end General
 
@@ -263,8 +276,7 @@ private theorem deRham_data :
     WittVector.exists_isDistinguished_mem_nonZeroDivisors_ker_fontaineTheta hreg hbij
   have hs := surjective_fontaineThetaInvertP R p
     (WittVector.surjective_fontaineTheta_of_frobeniusModPow_surjective hbij.2)
-  have hker' := ker_fontaineThetaInvertP R p
-  rw [hker, map_span, Set.image_singleton] at hker'
+  have hker' := ker_fontaineThetaInvertP_eq_span R p hker
   have hfield := (IsLocalization.algEquiv (Submonoid.powers (p : R))
     (Localization.Away (p : R)) C).toRingEquiv.toMulEquiv.isField (Field.toIsField C)
   let := hfield.toField

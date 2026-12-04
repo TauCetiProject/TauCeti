@@ -103,6 +103,14 @@ theorem bDeRhamFil_eq_of_associated {t' : BDeRhamPlus R p}
     simp
   rw [bDeRhamFil, bDeRhamFil, hu, Submodule.span_singleton_smul_eq (u ^ n).isUnit]
 
+/-- The zeroth filtration piece `bDeRhamFil ht 0` is the image of `BDeRhamPlus R p` in
+`BDeRham R p`. -/
+@[simp]
+theorem bDeRhamFil_zero :
+    bDeRhamFil ht 0 = LinearMap.range (Algebra.linearMap (BDeRhamPlus R p) (BDeRham R p)) := by
+  ext x
+  simp [mem_bDeRhamFil_iff]
+
 /-- The `t`-adic filtration is decreasing: `bDeRhamFil ht n ≤ bDeRhamFil ht m` for `m ≤ n`. -/
 theorem bDeRhamFil_antitone : Antitone (bDeRhamFil ht) := by
   refine antitone_int_of_succ_le fun k x hx ↦ ?_
@@ -132,6 +140,17 @@ theorem algebraMap_mem_bDeRhamFil_nat_iff
   refine ⟨fun ⟨c, hc⟩ ↦ ⟨c, hinj ?_⟩, fun ⟨c, hc⟩ ↦ ⟨c, ?_⟩⟩
   · rw [← hc, map_mul, mul_comm]
   · rw [hc, map_mul, mul_comm]
+
+/-- When `t` generates `ker (fontaineThetaBDeRhamPlus R p)` and `BDeRhamPlus R p → BDeRham R p`
+is injective, `y ∈ BDeRhamPlus R p` lies in `Fil¹` iff `fontaineThetaBDeRhamPlus R p y = 0`. -/
+theorem algebraMap_mem_bDeRhamFil_one_iff_fontaineThetaBDeRhamPlus_eq_zero
+    (htker : RingHom.ker (fontaineThetaBDeRhamPlus R p) = span {t})
+    (hinj : Function.Injective (algebraMap (BDeRhamPlus R p) (BDeRham R p)))
+    (y : BDeRhamPlus R p) :
+    algebraMap (BDeRhamPlus R p) (BDeRham R p) y ∈ bDeRhamFil ht 1 ↔
+      fontaineThetaBDeRhamPlus R p y = 0 := by
+  rw [← Nat.cast_one, algebraMap_mem_bDeRhamFil_nat_iff ht hinj 1, pow_one,
+    ← Ideal.mem_span_singleton, ← htker, RingHom.mem_ker]
 end Filtration
 
 section Shifted
@@ -156,8 +175,9 @@ theorem shiftedToBDeRham_mem_bDeRhamFil_one_iff
     (a : ℕ) (r : WittVector p (PreTilt R p)) :
     shiftedToBDeRham R p a r ∈ bDeRhamFil (isUnit_algebraMap_toBDeRhamPlus R p hξ) 1 ↔
       (WittVector.frobeniusEquiv p (PreTilt R p) ^ a) ξ ∣ r := by
-  rw [shiftedToBDeRham_apply, ← Nat.cast_one, algebraMap_mem_bDeRhamFil_nat_iff _ hinj 1, pow_one,
-    ← Ideal.mem_span_singleton, ← ker_fontaineThetaBDeRhamPlus_eq_span R p hξ, RingHom.mem_ker,
+  rw [shiftedToBDeRham_apply,
+    algebraMap_mem_bDeRhamFil_one_iff_fontaineThetaBDeRhamPlus_eq_zero _
+      (ker_fontaineThetaBDeRhamPlus_eq_span R p hξ) hinj,
     fontaineThetaBDeRhamPlus_shiftedToBDeRhamPlus_eq_zero_iff hξ hp]
 
 /-- If `BDeRhamPlus R p` is local with maximal ideal `ker (fontaineThetaBDeRhamPlus R p)` and
