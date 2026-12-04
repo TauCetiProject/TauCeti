@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Coset.Basic
+public import Mathlib.GroupTheory.DoubleCoset
 public import Mathlib.RepresentationTheory.Basic
 import Mathlib.Algebra.BigOperators.Finprod
 import Mathlib.Algebra.FiniteSupport.Basic
 import Mathlib.Tactic.Group
 import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.GroupTheory.Coset.Basic
+import TauCeti.GroupTheory.DoubleCoset.Basic
 
 /-!
 # Gelfand's trick for spherical Hecke operators
@@ -105,6 +107,13 @@ theorem Subgroup.IsHeckeFunction.smul {K : Subgroup G} {f : G → A}
     (c : A) (hf : K.IsHeckeFunction f) : K.IsHeckeFunction (c • f) :=
   ⟨hf.finite_support.subset fun _ hq h0 ↦ hq (by simp [h0]),
     fun g k hk ↦ ⟨by simp [hf.mul_left g hk], by simp [hf.mul_right g hk]⟩⟩
+
+/-- A double coset indicator supported on finitely many left cosets is a Hecke function. -/
+theorem Subgroup.isHeckeFunction_indicator_doubleCoset (K : Subgroup G) (g : G)
+    (hfin : {q : G ⧸ K | (DoubleCoset.doubleCoset g K K).indicator (1 : G → A) q.out ≠ 0}.Finite) :
+    K.IsHeckeFunction ((DoubleCoset.doubleCoset g K K).indicator (1 : G → A)) :=
+  ⟨hfin, fun x _ hk ↦ ⟨DoubleCoset.indicator_doubleCoset_mul_left g x hk,
+    DoubleCoset.indicator_doubleCoset_mul_right g x hk⟩⟩
 
 /-- The indicator function of `K` is a Hecke function. -/
 theorem Subgroup.isHeckeFunction_indicator_one (K : Subgroup G) :
