@@ -138,13 +138,12 @@ and coprime to the conductor. -/
 theorem mem_integralIdealsPrimeTo_conductorModulus_of_natCast_mem
     {m : ℕ} (hm : m ≠ 0) (hc : m.Coprime O.index) {q : Ideal (𝓞 K)} (hmq : (m : 𝓞 K) ∈ q) :
     q ∈ integralIdealsPrimeTo O.conductorModulus := by
-  obtain ⟨a, b, hab⟩ := hc.cast (R := 𝓞 K)
-  refine O.mem_integralIdealsPrimeTo_conductorModulus_iff.mpr ⟨?_, (Ideal.eq_top_iff_one _).mpr ?_⟩
+  refine O.mem_integralIdealsPrimeTo_conductorModulus_iff.mpr ⟨?_, ?_⟩
   · intro hq
     exact Nat.cast_ne_zero.mpr hm (by simpa [hq] using hmq : (m : 𝓞 K) = 0)
-  · rw [← hab]
-    exact Submodule.mem_sup.mpr ⟨_, q.mul_mem_left a hmq, _,
-      O.conductor.mul_mem_left b O.natCast_index_mem_conductor, rfl⟩
+  · exact eq_top_mono (sup_le_sup ((Ideal.span_singleton_le_iff_mem q).mpr hmq)
+      ((Ideal.span_singleton_le_iff_mem O.conductor).mpr O.natCast_index_mem_conductor))
+      ((Ideal.sup_eq_top_iff_isCoprime _ _).mpr hc.cast)
 
 /-- An ideal above a rational prime away from the index belongs to the conductor modulus's
 integral prime-to monoid. -/

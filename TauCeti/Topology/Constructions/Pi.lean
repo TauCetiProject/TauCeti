@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Constructions
 public import Mathlib.Topology.Algebra.Ring.Real
+public import Mathlib.Order.Filter.AtTopBot.Finset
 
 public import Mathlib.Topology.Separation.Hausdorff
 public import Mathlib.Topology.Sets.Opens
@@ -37,7 +38,8 @@ and contracting two adjacent entries of a tuple by a jointly continuous binary o
 (`Fin.contractNth`) is continuous.
 
 Density in a product only has to be checked on finitely many coordinates at a time, which is how
-approximation theorems at finitely many places give density in a product of completions.
+approximation theorems at finitely many places give density in a product of completions. The
+finitely supported functions are dense in `ι → M`, whatever the index type `ι`.
 
 ## Main results
 
@@ -60,6 +62,7 @@ approximation theorems at finitely many places give density in a product of comp
 * `TauCeti.exists_finset_forall_mem_of_mem_nhds`: for a neighbourhood of a point of a product,
   there is a finite set of indices such that the neighbourhood contains every point agreeing with
   the given one there.
+* `TauCeti.dense_setOf_support_finite`: the finitely supported functions are dense in a product.
 * `Finset.continuous_extendByZero₂`: extension by zero of dependent functions on a finite set
   `s` to a finite set `t` is continuous.
 -/
@@ -234,6 +237,20 @@ theorem exists_finset_forall_mem_of_mem_nhds {ι : Type*} {Y : ι → Type*}
   rw [nhds_pi] at hU
   obtain ⟨s, V, hV, hs⟩ := Filter.mem_pi'.1 hU
   exact ⟨s, fun y hy ↦ hs fun i hi ↦ (hy i hi).symm ▸ mem_of_mem_nhds (hV i)⟩
+
+/-- The finitely supported functions are dense in `ι → M` with the product topology. -/
+theorem dense_setOf_support_finite {ι M : Type*} [Zero M] [TopologicalSpace M] :
+    Dense {x : ι → M | x.support.Finite} := by
+  classical
+  intro x
+  -- `x` is the limit of its truncations to the finite sets `s`, along `Filter.atTop`.
+  refine mem_closure_of_tendsto (f := fun (s : Finset ι) i ↦ if i ∈ s then x i else 0)
+    (b := Filter.atTop) (tendsto_pi_nhds.2 fun i ↦ tendsto_nhds_of_eventually_eq ?_)
+    (Filter.Eventually.of_forall fun s ↦ s.finite_toSet.subset fun i hi ↦ ?_)
+  · filter_upwards [Filter.eventually_ge_atTop {i}] with s hs
+    simp [Finset.singleton_subset_iff.1 hs]
+  · by_contra h
+    simp_all
 
 end TauCeti
 
