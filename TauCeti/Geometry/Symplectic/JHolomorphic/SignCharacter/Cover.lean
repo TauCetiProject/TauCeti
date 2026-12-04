@@ -374,10 +374,8 @@ theorem coverTwistSign_ker_update [DecidableEq (Λ →+ ZMod 2)] [DecidableEq (�
   · rw [Function.update_of_ne hφ, coverTwistSign_def, coverTwistSign_def]
     refine finprod_mem_congr rfl fun χ (hχ : χ.domRestrict ι.ker = φ) ↦ Function.update_of_ne ?_ _ _
     rintro rfl
-    refine hφ (hχ.symm.trans ?_)
-    ext x
-    rw [AddMonoidHom.domRestrict_apply, AddMonoidHom.zero_apply]
-    exact AddMonoidHom.mem_ker.1 x.property
+    exact hφ (hχ.symm.trans
+      ((AddMonoidHom.domRestrict_ker_eq_zero_iff_zmod_two hι).2 (Or.inr rfl)))
 
 variable [Module.Free ℤ Λ] [Module.Finite ℤ Λ]
 
