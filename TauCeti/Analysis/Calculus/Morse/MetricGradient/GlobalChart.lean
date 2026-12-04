@@ -51,7 +51,7 @@ the Euclidean gradient flow of `TauCeti.IsNondegenerateCriticalPoint.exists_stab
 * `TauCeti.contDiff_flowOfLipschitz_neg_metricGradient_apply`: the time maps of the flow of
   `-metricGradient G f` are `C^n` when `f` is `C^(n+1)` and `G` is a `C^n` field of invertible
   operators.
-* `TauCeti.IsNondegenerateCriticalPoint.exists_mul_norm_metricGradient_le`: the rate of decrease of
+* `TauCeti.IsNondegenerateCriticalPoint.exists_mul_norm_metricGradient_le`: the rate of growth of
   `f` along the metric gradient on thin annuli around a nondegenerate critical point.
 * `IsNondegenerateCriticalPoint.eventually_forall_dist_le_of_mem_stableSet_neg_metricGradient`
   and its unstable counterpart: near `x`, stable and unstable trajectories stay in a given ball.
@@ -95,11 +95,11 @@ theorem contDiff_flowOfLipschitz_neg_metricGradient_apply
 
 namespace IsNondegenerateCriticalPoint
 
-/-- **`f` decreases along the metric gradient at a rate proportional to its length near a
-nondegenerate critical point.** If `G` is continuous at a nondegenerate critical point `x` of `f`
-and the quadratic form of `G x` is coercive, then inside any given radius there is an annulus
-`ρ / 2 < dist w x < ρ` and a `β > 0` with `β ‖w'‖ ≤ df_w(w')` on it, for `w'` the metric gradient
-of `f` at `w`. -/
+/-- **`f` grows along the metric gradient (so decreases along `-metricGradient G f`) at a rate
+proportional to its length near a nondegenerate critical point.** If `G` is continuous at a
+nondegenerate critical point `x` of `f` and the quadratic form of `G x` is coercive, then inside
+any given radius there is an annulus `ρ / 2 < dist w x < ρ` and a `β > 0` with
+`β ‖w'‖ ≤ df_w(w')` on it, for `w'` the metric gradient of `f` at `w`. -/
 theorem exists_mul_norm_metricGradient_le (h : IsNondegenerateCriticalPoint f x)
     (hG : ContinuousAt G x) (hc : 0 < c) (hGx : ∀ v, c * ‖v‖ ^ 2 ≤ ⟪G x v, v⟫_ℝ) {r : ℝ}
     (hr : 0 < r) :
@@ -235,27 +235,16 @@ theorem exists_stableSet_chart_neg_metricGradient_hasFDerivAt_id
   obtain ⟨P, hP, hPr, r, hr, ρ, hρ, g, C, hg, -, hgd, hgs, hPg, -, hset, hconv⟩ :=
     h.exists_localStableGraph_neg_metricGradient hn hf hG hc hGx
   -- The graph chart `z ↦ z - g (P z)` straightens the local stable graph onto `range P`.
-  let q := P.projectionGraphChart g (U := ball 0 ρ) isOpen_ball hg.continuous.continuousOn
-    (fun v _ ↦ hPg v)
-  have hqs : q.source = P ⁻¹' ball 0 ρ := P.projectionGraphChart_source ..
-  have hqt : q.target = P ⁻¹' ball 0 ρ := P.projectionGraphChart_target ..
-  have hqd : HasFDerivAt q (ContinuousLinearMap.id ℝ E) 0 := by
-    simpa using P.hasFDerivAt_projectionGraphChart g isOpen_ball hg.continuous.continuousOn
-      (fun v _ ↦ hPg v) (z := 0) (D := 0) (by simpa using hgd)
+  obtain ⟨q, hqs, -, -, hqd, hqC, hqCs, hqP⟩ :=
+    P.exists_projectionGraphChart_ball g hP hg.continuous hPg hgd hgs
   obtain ⟨V, hVconf, hVo, hxV⟩ := _root_.mem_nhds_iff.1
     (h.eventually_forall_dist_le_of_mem_stableSet_neg_metricGradient hpos hV hd hG.continuousAt hc
       hGx hr)
   rw [← hPr]
-  refine exists_chart_comp_sub (by simpa [hqs] using hρ) hqd
-    (fun z hz ↦ P.contDiffAt_projectionGraphChart g isOpen_ball hg.continuous.continuousOn
-      (fun v _ ↦ hPg v) (hgs _ (ball_subset_closedBall (by rwa [hqs] at hz))))
-    (fun z hz ↦ P.contDiffAt_projectionGraphChart_symm g isOpen_ball hg.continuous.continuousOn
-      (fun v _ ↦ hPg v) (hgs _ (ball_subset_closedBall (by rwa [hqt] at hz)))) hVo hxV
+  refine exists_chart_comp_sub (by simpa [hqs] using hρ) hqd hqC hqCs hVo hxV
     fun w hwV hwq ↦ ?_
+  rw [SetLike.mem_coe, hqP _ hwq, LinearMap.coe_range, ContinuousLinearMap.coe_coe, ← hset]
   rw [hqs] at hwq
-  rw [SetLike.mem_coe, P.projectionGraphChart_mem_range_iff g isOpen_ball
-    hg.continuous.continuousOn (fun v _ ↦ hPg v) hP ball_subset_closedBall (fun v _ ↦ hPg v) hwq,
-    LinearMap.coe_range, ContinuousLinearMap.coe_coe, ← hset]
   -- Near `x`, a point of the stable set is one whose forward orbit stays in the ball of radius `r`.
   refine ⟨fun hw ↦ ⟨⟨_, isIntegralCurveOn_flowOfLipschitz_sub hV w _, by simp,
     fun t ht ↦ ?_⟩, (mem_ball_zero_iff.1 hwq).le⟩, fun ⟨⟨y, hy, hy0, hmaps⟩, _⟩ ↦ ?_⟩
@@ -293,28 +282,17 @@ theorem exists_unstableSet_chart_neg_metricGradient_hasFDerivAt_id
   have hQi : IsIdempotentElem Q := by
     rw [hQ, ← ContinuousLinearMap.one_def]
     exact hP.one_sub
-  let q := Q.projectionGraphChart g (U := ball 0 ρ) isOpen_ball hg.continuous.continuousOn
-    (fun v _ ↦ hPg v)
-  have hqs : q.source = Q ⁻¹' ball 0 ρ := Q.projectionGraphChart_source ..
-  have hqt : q.target = Q ⁻¹' ball 0 ρ := Q.projectionGraphChart_target ..
-  have hqd : HasFDerivAt q (ContinuousLinearMap.id ℝ E) 0 := by
-    simpa using Q.hasFDerivAt_projectionGraphChart g isOpen_ball hg.continuous.continuousOn
-      (fun v _ ↦ hPg v) (z := 0) (D := 0) (by simpa using hgd)
+  obtain ⟨q, hqs, -, -, hqd, hqC, hqCs, hqP⟩ :=
+    Q.exists_projectionGraphChart_ball g hQi hg.continuous hPg hgd hgs
   obtain ⟨V, hVconf, hVo, hxV⟩ := _root_.mem_nhds_iff.1
     (h.eventually_forall_dist_le_of_mem_unstableSet_neg_metricGradient hpos hV hd hG.continuousAt hc
       hGx hr)
   rw [← hPr]
-  refine exists_chart_comp_sub (by simpa [hqs] using hρ) hqd
-    (fun z hz ↦ Q.contDiffAt_projectionGraphChart g isOpen_ball hg.continuous.continuousOn
-      (fun v _ ↦ hPg v) (hgs _ (ball_subset_closedBall (by rwa [hqs] at hz))))
-    (fun z hz ↦ Q.contDiffAt_projectionGraphChart_symm g isOpen_ball hg.continuous.continuousOn
-      (fun v _ ↦ hPg v) (hgs _ (ball_subset_closedBall (by rwa [hqt] at hz)))) hVo hxV
+  refine exists_chart_comp_sub (by simpa [hqs] using hρ) hqd hqC hqCs hVo hxV
     fun w hwV hwq ↦ ?_
+  rw [SetLike.mem_coe, hqP _ hwq, LinearMap.coe_range, ContinuousLinearMap.coe_coe, ← hset]
   rw [hqs] at hwq
   have hQw : ‖w - x - P (w - x)‖ ≤ ρ := (mem_ball_zero_iff.1 hwq).le
-  rw [SetLike.mem_coe, Q.projectionGraphChart_mem_range_iff g isOpen_ball
-    hg.continuous.continuousOn (fun v _ ↦ hPg v) hQi ball_subset_closedBall (fun v _ ↦ hPg v) hwq,
-    LinearMap.coe_range, ContinuousLinearMap.coe_coe, ← hset]
   -- Near `x`, a point of the unstable set is one whose backward orbit stays in the ball of radius
   -- `r`.
   refine ⟨fun hw ↦ ⟨⟨_, isIntegralCurveOn_flowOfLipschitz_sub hV w _, by simp,
