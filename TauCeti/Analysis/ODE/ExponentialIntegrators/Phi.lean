@@ -10,7 +10,6 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.SpecialFunctions.Exponential
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import TauCeti.Analysis.Normed.Algebra.Basic
 
@@ -49,18 +48,6 @@ def phi : ℕ → A → A
 theorem phi_succ (k : ℕ) (X : A) :
     phi (k + 1) X =
       ∫ θ in (0 : ℝ)..1, (θ ^ k / (k.factorial : ℝ)) • exp ((1 - θ) • X) := by simp only [phi]
-
-/-- In a complete real normed algebra, `phi k` at zero is the reciprocal of `k!` times the unit. -/
-@[simp] theorem phi_apply_zero [CompleteSpace A] (k : ℕ) :
-    phi k (0 : A) = ((k.factorial : ℝ)⁻¹) • (1 : A) := by
-  cases k with
-  | zero => simp
-  | succ k =>
-    rw [phi_succ]
-    simp only [smul_zero, NormedSpace.exp_zero]
-    rw [intervalIntegral.integral_smul_const, intervalIntegral.integral_div, integral_pow]
-    simp only [one_pow, zero_pow (Nat.succ_ne_zero k), sub_zero,
-      Nat.factorial_succ, Nat.cast_mul, Nat.cast_succ, div_eq_mul_inv, mul_inv, one_mul]
 
 attribute [local instance] TauCeti.normedAlgebraRatOfReal
 
@@ -104,6 +91,11 @@ theorem phi_eq_inv_factorial_smul_one_add_mul [CompleteSpace A] (k : ℕ) (X : A
         (fun t _ ↦ hw t) (fun t _ ↦ he t)
         (hwd.intervalIntegrable _ _) ((continuous_const.mul hc).neg.intervalIntegrable _ _)
   rw [← sub_neg_eq_add, hparts, sub_sub_cancel]
+
+/-- In a complete real normed algebra, `phi k` at zero is the reciprocal of `k!` times the unit. -/
+@[simp] theorem phi_apply_zero [CompleteSpace A] (k : ℕ) :
+    phi k (0 : A) = ((k.factorial : ℝ)⁻¹) • (1 : A) := by
+  simpa only [zero_mul, add_zero] using phi_eq_inv_factorial_smul_one_add_mul k (0 : A)
 
 /-- An exponential bound along the segment from zero to `X` bounds `phi (k + 1) X`
 by the corresponding scalar `phi` at the growth rate. See Hochbruck and Ostermann,
