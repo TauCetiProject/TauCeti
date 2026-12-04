@@ -82,14 +82,6 @@ section Energy
 variable {μ : Measure E} [μ.IsAddHaarMeasure] {ν a b : ℝ} {ρ : Lp ℝ 2 μ} {f : ℝ → Lp E 2 μ}
   {u : ℝ → SolenoidalW1p E 2 μ} {w : ℝ → (solenoidalLp E 2 μ).toSubmodule}
 
-/-- The force term `⟪f, u⟫` of a weak solution of Leray's regularized equations is integrable on
-`(a, b)` for `f ∈ L²(a, b; L²)`. -/
-private theorem integrableOn_inner (h : IsLerayRegularizedSolution ν ρ f a b u)
-    (hf : MemLp f 2 (volume.restrict (Ioo a b))) :
-    IntegrableOn (fun r ↦ ⟪f r, (toLpL E 2 μ (u r) : Lp E 2 μ)⟫_ℝ) (Ioo a b) :=
-  memLp_one_iff_integrable.1 ((innerSL ℝ).memLp_of_bilin 1 hf
-    ((Submodule.subtypeL _ ∘L toLpL E 2 μ).comp_memLp' h.memLp))
-
 /-- **The a priori energy bound at every time.** Let `ν ≥ 0` and `f ∈ L²(a, b; L²)`, and let `w`
 be the continuous representative of a weak solution `u` of Leray's regularized equations. Then
 `‖w t‖² + 2ν ∫ₐᵗ ‖∇u‖² ≤ (‖w a‖ + ∫ₐᵗ ‖f‖)²` for every `t ∈ [a, b]`, where `‖∇u‖²` is

@@ -216,6 +216,14 @@ theorem eqOn_and_ae_eq (hν : 0 < ν) (h₁ : IsLerayRegularizedSolution ν ρ f
   · filter_upwards [hae₂] with t ht
     rw [sub_add_cancel, ht]
 
+/-- The force term `⟪f, u⟫` of a weak solution of Leray's regularized equations is integrable on
+`(a, b)` for `f ∈ L²(a, b; L²)`. -/
+theorem integrableOn_inner (h : IsLerayRegularizedSolution ν ρ f a b u)
+    (hf : MemLp f 2 (volume.restrict (Ioo a b))) :
+    IntegrableOn (fun r ↦ ⟪f r, (toLpL E 2 μ (u r) : Lp E 2 μ)⟫_ℝ) (Ioo a b) :=
+  memLp_one_iff_integrable.1 ((innerSL ℝ).memLp_of_bilin 1 hf
+    ((Submodule.subtypeL _ ∘L toLpL E 2 μ).comp_memLp' h.memLp))
+
 /-- **The energy equality for Leray's regularized equations.** For `f ∈ L²(a, b; L²)`, the
 continuous representative `w` of a weak solution `u` satisfies, for all `s, t ∈ [a, b]`,
 `‖w t‖² + 2ν ∫ₛᵗ ‖∇u‖² = ‖w s‖² + 2 ∫ₛᵗ ⟪f, u⟫`, with `L²` norms and inner products in space. Here
@@ -233,12 +241,10 @@ theorem norm_sq_add_two_mul_integral_eq (h : IsLerayRegularizedSolution ν ρ f 
   simp only [add_apply, sub_apply, neg_apply, smul_apply, smul_eq_mul,
     gelfandDual_toLpL_solenoidalProjection_apply, lerayConvectiveL_apply_toLpL_apply_self, neg_zero,
     add_zero] at hid
-  have hfu : IntegrableOn (fun r ↦ ⟪f r, (toLpL E 2 μ (u r) : Lp E 2 μ)⟫_ℝ) (Ioo a b) :=
-    memLp_one_iff_integrable.1 ((innerSL ℝ).memLp_of_bilin 1 hf
-      ((Submodule.subtypeL _ ∘L toLpL E 2 μ).comp_memLp' h.memLp))
   have hD : IntegrableOn (fun r ↦ ν * gradientForm μ (u r) (u r)) (Ioo a b) :=
     (((gradientForm μ).comp_memLp' h.memLp).integrable_apply h.memLp).const_mul ν
-  rw [intervalIntegral.integral_sub (hfu.intervalIntegrable_of_mem_Icc hs ht)
+  rw [intervalIntegral.integral_sub
+    ((h.integrableOn_inner hf).intervalIntegrable_of_mem_Icc hs ht)
     (hD.intervalIntegrable_of_mem_Icc hs ht), intervalIntegral.integral_const_mul] at hid
   linarith
 
