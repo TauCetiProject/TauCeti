@@ -19,9 +19,6 @@ Frobenius-shifted Fontaine map `θ_n = θ ∘ φ⁻ⁿ : W(A♭) → A`
 
 ## Main results
 
-* `TauCeti.Perfectoid.Chart.coe_frobE_eq_frobeniusEquiv_pow`,
-  `TauCeti.Perfectoid.Chart.fontaineThetaShifted_frobE`:
-  `(c.frobE n : W(A♭)) = (frobeniusEquiv p A♭ ^ n) c.E` and `θ_n (c.frobE n) = 0`.
 * `TauCeti.Perfectoid.Chart.not_frobE_dvd_natCast_prime`,
   `TauCeti.Perfectoid.Chart.not_natCast_prime_dvd_frobE`:
   non-divisibility between `c.frobE n` and `p` in `W(A♭)`.
@@ -50,17 +47,6 @@ namespace TauCeti.Perfectoid.Chart
 
 variable {p : ℕ} [Fact p.Prime] {A : Type*} [CommRing A]
   [IsAdicComplete (Ideal.span {(p : A)}) A] [Fact ¬IsUnit (p : A)] {f : ℕ} (c : Chart p A f)
-
-/-- Coercing `c.frobE n` to `W(A♭)` equals `(frobeniusEquiv p A♭ ^ n) c.E`. -/
-theorem coe_frobE_eq_frobeniusEquiv_pow (n : ℕ) :
-    (c.frobE n : WittVector p (PreTilt A p)) = (frobeniusEquiv p (PreTilt A p) ^ n) c.E := by
-  rw [c.coe_frobE, RingAut.coe_pow, WittVector.frobeniusEquiv_apply]
-
-/-- The `n`-fold shifted Fontaine map kills `c.frobE n`. -/
-theorem fontaineThetaShifted_frobE (n : ℕ) :
-    TauCeti.WittVector.fontaineThetaShifted A p n (c.frobE n) = 0 := by
-  rw [c.coe_frobE_eq_frobeniusEquiv_pow n]
-  exact (c.frobeniusEquiv_pow_E_dvd_iff n).mp dvd_rfl
 
 /-- If `(p : A) ≠ 0`, then `c.frobE n` does not divide `p` in `W(A♭)`. -/
 theorem not_frobE_dvd_natCast_prime (hp : (p : A) ≠ 0) (n : ℕ) :
