@@ -67,10 +67,16 @@ perturbation of `G` for the pair-of-pants structure of `J₁` there, and the con
   namespace `TauCeti.SmoothTwoForm.Compatible`: for smooth solutions, the limit is moreover a `C¹`
   Floer pair of pants of the inner data off the bubbling points, and the convergence holds in `C¹`.
 
-The energy threshold of the window theorems depends on the window, so the set of bubbling points is
-not shown to be finite here, and the energy of the limit is not computed. The continuation
-cylinders on the necks, the Floer cylinders of the inner Hamiltonians that break off between the
-pair of pants and the necks, and the bubbles at the bubbling points are not treated here.
+The energy threshold of the window theorems depends on the window, so the exhaustion argument here
+only shows that the set of bubbling points meets every compact subset of `S` in finitely many
+points. That the set `Z` of bubbling points is finite, with `#Z * δ ≤ A + ∑ q, (B_q + Δ_q)` for a
+threshold `δ > 0` depending only on the data, is
+`exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_pantsContinuation_pairOfPants`
+in the namespace `TauCeti.SmoothTwoForm.Compatible`, in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Continuation.LongNeck.Finite`. The
+energy of the limit is not computed here. The continuation cylinders on the necks, the Floer
+cylinders of the inner Hamiltonians that break off between the pair of pants and the necks, and the
+bubbles at the bubbling points are not treated here.
 
 ## References
 
