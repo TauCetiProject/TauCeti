@@ -98,11 +98,9 @@ theorem map_eq_mul_of_forall_pow_dvd (i : B →+* D) {E : B} {ξ : D} (hξ : Irr
   have hdvd := sum_mul_dvd_sum_mul_of_forall_pow_dvd i hξ hξE hE_dvd T hE f hf
     (Finset.univ : Finset Bool) (fun b ↦ if b then 1 else a) (fun m b _ ↦ by
       cases b
-      · exact ha m
+      · simpa using ha m
       · exact ⟨1, T.one_mem, by simp⟩) (fun b ↦ if b then x else -y)
-  simp only [Fintype.sum_bool, ↓reduceIte, Bool.false_eq_true, one_mul, map_neg, mul_neg] at hdvd
-  rw [← sub_eq_add_neg, hxy, sub_self, zero_dvd_iff, ← sub_eq_add_neg, sub_eq_zero] at hdvd
-  exact hdvd
+  simpa [Fintype.sum_bool, ← sub_eq_add_neg, hxy, sub_eq_zero] using hdvd
 
 end DVRAccess
 
