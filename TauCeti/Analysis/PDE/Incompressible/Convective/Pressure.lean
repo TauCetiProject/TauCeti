@@ -146,19 +146,9 @@ theorem norm_convectivePressure_le :
     ‖convectivePressure hd u‖ ≤
       ‖pressureOperator (E := E) (ENNReal.one_lt_one_add_two_div_natCast (finrank ℝ E))
         (ENNReal.one_add_two_div_natCast_ne_top (by omega))‖ * ‖toLpTwoAddFourDivL hd u‖ ^ 2 := by
-  rw [convectivePressure]
-  refine ContinuousLinearMap.le_opNorm_of_le _ ?_
-  -- `u ⊗ u` is the Hölder product of `u` with itself under `rankOne`, of norm `≤ 1`. Instance
-  -- search finds the norm on `E →L[ℝ] E →L[ℝ] (E →L[ℝ] E)` only once the normed structure of the
-  -- codomain `E →L[ℝ] E` is a local instance.
-  let : NormedAddCommGroup (E →L[ℝ] E) := inferInstance
-  let : NormedSpace ℝ (E →L[ℝ] E) := inferInstance
-  set B : E →L[ℝ] E →L[ℝ] E →L[ℝ] E := rankOne ℝ
-  have hB : ‖B‖ ≤ 1 :=
-    B.opNorm_le_bound₂ zero_le_one fun x y ↦ by simpa only [one_mul] using (norm_rankOne x y).le
-  refine (B.norm_holder_apply_apply_le _ _).trans ?_
-  rw [sq, mul_assoc]
-  exact mul_le_of_le_one_left (by positivity) hB
+  rw [convectivePressure, sq]
+  exact norm_pressureOperator_le_of_ae_eq_rankOne _ _ _ _
+    ((rankOne ℝ : E →L[ℝ] E →L[ℝ] E →L[ℝ] E).coeFn_holder _ _)
 
 /-- **The pressure in terms of the energy norms**:
 `‖Π(u ⊗ u)‖_r ≤ ‖Π‖ (C(d) ‖u‖₂ ^ (2 / (d + 2)) ‖∇u‖₂ ^ (d / (d + 2)))²` for `r = 1 + 2/d`, with

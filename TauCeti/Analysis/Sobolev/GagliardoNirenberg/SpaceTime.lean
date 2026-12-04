@@ -48,6 +48,14 @@ fields with values in a Hilbert space, in every dimension `d ≥ 2`, through the
   `TauCeti.WeakDerivStep.memLp_toLpTwoAddFourDivL_comp`: the energy class lies in
   `L^{2 + 4 / d}(L^{2 + 4 / d})`.
 
+## Implementation notes
+
+The construction of `TauCeti.WeakDerivStep.toLpTwoAddFourDivL` and the proof of
+`TauCeti.WeakDerivStep.eLpNorm_toLpTwoAddFourDivL_comp_le` are adapted from the `L⁴` embedding
+`TauCeti.WeakDerivStep.toLpFourL` and its space-time bound
+`TauCeti.WeakDerivStep.eLpNorm_toLpFourL_comp_le` in
+`TauCeti.Analysis.Sobolev.Ladyzhenskaya.Embedding`.
+
 ## References
 
 * O. A. Ladyzhenskaya, *The Mathematical Theory of Viscous Incompressible Flow*, 2nd ed.,
