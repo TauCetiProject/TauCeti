@@ -36,8 +36,12 @@ isometric (`TauCeti.Topology.VectorBundle.Riemannian.HaarAverage`).
 
 * `TauCeti.LinearBundleAction.totalSpaceMk_symm_mul`: the inverse fibre maps of `g * h` are those
   of `g` followed by those of `h`, as points of the total space.
+* `TauCeti.LinearBundleAction.apply_mul_of_totalSpaceMk_eq`: the fibre map of `g * h` is that of
+  `h` followed by that of `g`, on a vector identified with a point of the total space.
 * `TauCeti.LinearBundleAction.totalSpaceMk_apply`: the fibre map of `g` is the inverse fibre map of
   `g⁻¹`, as points of the total space.
+* `TauCeti.LinearBundleAction.totalSpaceMk_apply_congr`: the fibre maps of an element over two
+  equal points of the base agree, as points of the total space.
 * `TauCeti.LinearBundleAction.continuous_inv_smul`: the map `(g, y) ↦ g⁻¹ • y` on the base is
   continuous.
 * `TauCeti.LinearBundleAction.isContinuousBundleMap`: the fibre maps of each element are continuous
@@ -140,6 +144,22 @@ theorem totalSpaceMk_symm_mul (g h : G) (y : M) (u : E y) :
   exact (congrArg (fun x ↦ TotalSpace.mk' F x (s x)) (by rw [mul_inv_rev, mul_smul])).trans
     (by simp [s])
 
+/-- **The cocycle law for vectors.** If a vector `u` over `(g * h)⁻¹ • y` and a vector `u'` over
+`h⁻¹ • g⁻¹ • y` are the same point of the total space, then `g * h` maps `u` to the image of `u'`
+under `h` followed by `g`. -/
+theorem apply_mul_of_totalSpaceMk_eq (g h : G) (y : M) {u : E ((g * h)⁻¹ • y)}
+    {u' : E (h⁻¹ • g⁻¹ • y)} (hu : TotalSpace.mk' F _ u = TotalSpace.mk' F _ u') :
+    Φ (g * h) y u = Φ g y (Φ h (g⁻¹ • y) u') := by
+  classical
+  -- Extend `u'` to a section `s`; its value at `(g * h)⁻¹ • y` is `u`.
+  let s : ∀ x, E x := Function.update (fun _ ↦ 0) (h⁻¹ • g⁻¹ • y) u'
+  have key {a b : M} {v : E a} {v' : E b} (hv : TotalSpace.mk' F a v = TotalSpace.mk' F b v')
+      (hb : s b = v') : s a = v := by
+    cases hv
+    exact hb
+  rw [← key hu (by simp [s]), Φ.map_mul]
+  simp [s]
+
 /-- The fibre map of `g` is the inverse fibre map of `g⁻¹`, as points of the total space. -/
 theorem totalSpaceMk_apply (g : G) (y : M) (u : E (g⁻¹ • y)) :
     TotalSpace.mk' F y (Φ g y u) =
@@ -147,6 +167,15 @@ theorem totalSpaceMk_apply (g : G) (y : M) (u : E (g⁻¹ • y)) :
   have h := Φ.totalSpaceMk_symm_mul g g⁻¹ y (Φ g y u)
   rw [mul_inv_cancel, Φ.totalSpaceMk_symm_one, ContinuousLinearEquiv.symm_apply_apply] at h
   exact h
+
+/-- The fibre maps of `g` over two equal points `a = b` of the base agree: vectors over
+`g⁻¹ • a` and `g⁻¹ • b` which are the same point of the total space have images which are the
+same point of the total space. -/
+theorem totalSpaceMk_apply_congr (g : G) {a b : M} (hab : a = b) {u : E (g⁻¹ • a)}
+    {v : E (g⁻¹ • b)} (huv : TotalSpace.mk' F _ u = TotalSpace.mk' F _ v) :
+    TotalSpace.mk' F a (Φ g a u) = TotalSpace.mk' F b (Φ g b v) := by
+  subst hab
+  rw [TotalSpace.mk_inj.1 huv]
 
 variable [TopologicalSpace M] [NormedAddCommGroup F] [NormedSpace 𝕜 F] [FiberBundle F E]
   [VectorBundle 𝕜 F E]

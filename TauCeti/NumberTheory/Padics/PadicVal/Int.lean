@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.Padics.PadicVal.Basic
 import Mathlib.RingTheory.Int.Basic
+import TauCeti.NumberTheory.Padics.PadicVal.Nat
 
 /-!
 # Integer valuations
@@ -14,7 +15,19 @@ import Mathlib.RingTheory.Int.Basic
 The `p`-adic valuation of integers satisfies the ultrametric inequality
 `min (v_p a) (v_p b) ≤ v_p (a + b)` (`padicValInt.min_le_padicValInt_add`). When a finite product
 is a perfect power and a prime divides only one factor, the exponent divides the valuation of that
-factor.
+factor. An integer `k` with `k.natAbs < p` has `p`-adic valuation zero
+(`TauCeti.padicValInt_eq_zero_of_natAbs_lt`), and for `k.natAbs ≤ H` the valuation
+`padicValInt p k` is at most the number of `i < Nat.log p H` with `p ^ (i + 1) ∣ k`
+(`TauCeti.padicValInt_le_card_filter_pow_dvd`).
+
+## Provenance
+
+`TauCeti.padicValInt_eq_zero_of_natAbs_lt` and `TauCeti.padicValInt_le_card_filter_pow_dvd`
+isolate steps of the arguments for `New.Lift.noMultipleNear_of_add_lt`
+(`grh/src/New/Congruences/Lifting/CupOrthogonalityBounds.lean`) and
+`New.Lift.sum_padicValInt_Icc_le` (`grh/src/New/Congruences/Lifting/SidePoints.lean`) in
+`grh-lean` (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0,
+Copyright 2026 Anthropic, PBC), generalized to arbitrary `p : ℕ`.
 -/
 
 public section
@@ -45,3 +58,22 @@ theorem Finset.dvd_padicValInt_of_prod_eq_pow {ι : Type*} {s : Finset ι} {i : 
     · exact fun j hj hji ↦ emultiplicity_eq_zero.mpr fun hqj ↦ hji (huniq hqi j hj hqj)
   · rw [padicValInt.eq_zero_of_not_dvd hqi]
     exact dvd_zero _
+
+namespace TauCeti
+
+/-- If `k.natAbs < p`, then `padicValInt p k = 0`. -/
+theorem padicValInt_eq_zero_of_natAbs_lt {p : ℕ} {k : ℤ} (hk : k.natAbs < p) :
+    padicValInt p k = 0 := by
+  rcases eq_or_ne k 0 with rfl | hk0
+  · simp
+  · exact padicValInt.eq_zero_of_not_dvd fun hdvd ↦
+      hk0 (Int.eq_zero_of_abs_lt_dvd hdvd (by rwa [← Int.natCast_natAbs, Nat.cast_lt]))
+
+open Finset in
+/-- For any `p : ℕ` and integer `k` with `k.natAbs ≤ H`, `padicValInt p k` is at most the number of
+`i < p.log H` such that `p ^ (i + 1) ∣ k`. -/
+theorem padicValInt_le_card_filter_pow_dvd {p H : ℕ} {k : ℤ} (hk : k.natAbs ≤ H) :
+    padicValInt p k ≤ #{i ∈ Finset.range (p.log H) | ((p ^ (i + 1) : ℕ) : ℤ) ∣ k} := by
+  simpa only [padicValInt, Int.natCast_dvd] using multiplicity_le_card_filter_pow_dvd (p := p) hk
+
+end TauCeti
