@@ -36,6 +36,8 @@ Milnor sequence of that tower.
 * `TauCeti.ModuleTower.mem_range_shift_multiplicationTower_iff`: a family lies in the image of the
   shift map iff its `p`-adic sum is an integer.
 * `TauCeti.ModuleTower.limOneMultiplicationTowerEquiv`: the isomorphism `lim¹ ≃ ℤ_[p] ⧸ ℤ`.
+* `TauCeti.ModuleTower.bijective_zsmul_padicInt_quotient`: multiplication by `p` is bijective on
+  `ℤ_[p] ⧸ ℤ`.
 * `TauCeti.ModuleTower.not_isMittagLeffler_multiplicationTower`: the tower is not Mittag-Leffler.
 
 ## References
@@ -167,6 +169,36 @@ instance nontrivial_limOne_multiplicationTower :
     QuotientAddGroup.nontrivial_iff.2 fun h ↦ PadicInt.intCast_not_surjective fun z ↦
       (h ▸ AddSubgroup.mem_top z : z ∈ (Int.castAddHom ℤ_[p]).range)
   (limOneMultiplicationTowerEquiv p).symm.injective.nontrivial
+
+/-- Multiplication by `p` is bijective on `ℤ_[p] ⧸ ℤ`, so on `lim¹` of the multiplication-by-`p`
+tower. -/
+theorem bijective_zsmul_padicInt_quotient :
+    Function.Bijective fun x : ℤ_[p] ⧸ (Int.castAddHom ℤ_[p]).range ↦ (p : ℤ) • x := by
+  have hp : (p : ℤ_[p]) ≠ 0 := Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero
+  refine ⟨(injective_iff_map_eq_zero
+    (zsmulAddGroupHom (α := ℤ_[p] ⧸ (Int.castAddHom ℤ_[p]).range) (p : ℤ))).2 fun x h ↦ ?_, ?_⟩
+  · induction x using QuotientAddGroup.induction_on with | H y => ?_
+    rw [zsmulAddGroupHom_apply, ← QuotientAddGroup.mk_zsmul, QuotientAddGroup.eq_zero_iff] at h
+    obtain ⟨m, hm⟩ := h
+    replace hm : (m : ℤ_[p]) = p * y := by simpa [zsmul_eq_mul] using hm
+    have hdvd : (p : ℤ) ∣ m := by
+      rw [← ZMod.intCast_zmod_eq_zero_iff_dvd, ← map_intCast (PadicInt.toZMod (p := p)), hm,
+        map_mul, map_natCast, ZMod.natCast_self, zero_mul]
+    obtain ⟨k, rfl⟩ := hdvd
+    refine (QuotientAddGroup.eq_zero_iff _).2 ⟨k, mul_left_cancel₀ hp ?_⟩
+    simpa [zsmul_eq_mul] using hm
+  · intro x
+    induction x using QuotientAddGroup.induction_on with | H x => ?_
+    obtain ⟨n, -, hn⟩ := PadicInt.exists_mem_range x
+    rw [PadicInt.maximalIdeal_eq_span_p, Ideal.mem_span_singleton'] at hn
+    obtain ⟨y, hy⟩ := hn
+    refine ⟨(y : ℤ_[p] ⧸ (Int.castAddHom ℤ_[p]).range), ?_⟩
+    dsimp only
+    rw [← QuotientAddGroup.mk_zsmul, QuotientAddGroup.eq_iff_sub_mem]
+    refine ⟨-(n : ℤ), ?_⟩
+    simp only [Int.coe_castAddHom, Int.cast_neg, Int.cast_natCast, zsmul_eq_mul]
+    rw [mul_comm, hy]
+    ring
 
 /-- **The multiplication-by-`p` tower is not Mittag-Leffler**, since its `lim¹` does not
 vanish. -/

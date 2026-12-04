@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.Algebra.Category.ModuleCat.Limits
-public import Mathlib.NumberTheory.Padics.RingHoms
 public import TauCeti.CategoryTheory.Abelian.Tower.ImageTower
 public import TauCeti.Examples.CategoryTheory.Preadditive.Tower.Lim
 
@@ -37,74 +36,58 @@ variable (p : ℕ)
 noncomputable abbrev mulTower : ℕᵒᵖ ⥤ ModuleCat.{0} ℤ :=
   ModuleTower.multiplicationTower (p : ℤ)
 
-/-- Every one-step transition of `mulTower p` is multiplication by `p`. -/
-theorem mulTower_map {m k : ℕ} (h : m ≤ k) (hk : k = m + 1) :
-    (mulTower p).map (homOfLE h).op = ModuleCat.ofHom (LinearMap.toSpanSingleton ℤ ℤ (p : ℤ)) := by
-  subst hk
-  exact Functor.ofOpSequence_map_homOfLE_succ _ _
-
-/-- Dropping the first `s` terms of `mulTower p` gives `mulTower p` back. -/
-noncomputable def towerShiftIso (s : ℕ) : (mulTower p).towerShift s ≅ mulTower p where
-  hom := NatTrans.ofOpSequence (fun _ ↦ 𝟙 _) fun r ↦ by
-    rw [Functor.towerShift_map, mulTower_map p _ rfl, mulTower_map p _ (by lia)]
-    rfl
-  inv := NatTrans.ofOpSequence (fun _ ↦ 𝟙 _) fun r ↦ by
-    rw [Functor.towerShift_map, mulTower_map p _ rfl, mulTower_map p _ (by lia)]
-    rfl
-  hom_inv_id := by
-    ext
-    rfl
-  inv_hom_id := by
-    ext
-    rfl
+/-- Dropping the first `s` terms of `mulTower p` gives `mulTower p` back: the composite transition
+`A^{s+r} ⟶ A^{s+r'}` is multiplication by `p ^ (r - r')`, like `A^r ⟶ A^{r'}`. -/
+noncomputable def towerShiftIso (s : ℕ) : (mulTower p).towerShift s ≅ mulTower p :=
+  NatIso.ofComponents (fun _ ↦ Iso.refl _) fun {X Y} f ↦ by
+    induction X with | op X => ?_
+    induction Y with | op Y => ?_
+    -- Every term of both towers is `ℤ`, but only after unfolding `towerShift` and
+    -- `multiplicationTower`, so `simp` cannot cancel the identity components: `change` drops them,
+    -- and in `h₁`, `h₂` the final `rfl` identifies the terms `A^n` with `ℤ`.
+    rw [Functor.towerShift_map]
+    change (mulTower p).map (homOfLE (Nat.add_le_add_left (leOfHom f.unop) s)).op =
+      (mulTower p).map f
+    have h₁ : ((mulTower p).map (homOfLE (Nat.add_le_add_left (leOfHom f.unop) s)).op).hom =
+        LinearMap.toSpanSingleton ℤ ℤ ((p : ℤ) ^ (X - Y)) := by
+      simp [Nat.add_sub_add_left]
+      rfl
+    have h₂ : ((mulTower p).map f).hom = LinearMap.toSpanSingleton ℤ ℤ ((p : ℤ) ^ (X - Y)) := by
+      simp
+      rfl
+    exact ModuleCat.hom_ext (h₁.trans h₂.symm)
 
 /-- Under `towerShiftIso`, the morphism of shifted towers given by the transitions is
 multiplication by `p`. -/
 theorem towerShiftMap_eq (s : ℕ) :
     (mulTower p).towerShiftMap s =
       (towerShiftIso p (s + 1)).hom ≫ ((p : ℤ) • 𝟙 (mulTower p)) ≫ (towerShiftIso p s).inv := by
-  refine NatTrans.ext (funext fun r ↦ ModuleCat.hom_ext (LinearMap.ext fun (x : ℤ) ↦ ?_))
-  rw [Functor.towerShiftMap_app, mulTower_map p _ (by lia)]
-  change x * p = (p : ℤ) • x
-  rw [smul_eq_mul, mul_comm]
+  ext r : 2
+  ext1
+  refine LinearMap.ext_ring ?_
+  rw [Functor.towerShiftMap_app]
+  -- The components of `towerShiftIso` are identities, so the right side sends `1` to `p • 1`; as
+  -- in `towerShiftIso`, `simp` cannot cancel them, so `change` states this. The transition on the
+  -- left sends `1` to `1 • p`, which `simp` cannot evaluate for the same reason.
+  change _ = (p : ℤ) • (1 : ℤ)
+  simp only [Functor.comp_obj, Functor.op_obj, ModuleTower.map_hom_eq_transitionOfLE,
+    ModuleTower.multiplicationTower_transitionOfLE, Nat.succ_eq_add_one, Nat.add_right_comm s 1,
+    Nat.add_sub_cancel_left, pow_one, Int.zsmul_eq_mul, mul_one]
+  exact one_smul ℤ (p : ℤ)
 
 variable [Fact p.Prime]
 
 /-- The transitions of `mulTower p` are injective. -/
 theorem mono_mulTower_map (n : ℕ) : Mono ((mulTower p).map (homOfLE (Nat.le_succ n)).op) := by
+  have hp : (p : ℤ) ≠ 0 := Int.natCast_ne_zero.2 (Fact.out : p.Prime).ne_zero
   have : Mono (ModuleCat.ofHom (LinearMap.toSpanSingleton ℤ ℤ (p : ℤ))) :=
-    (ModuleCat.mono_iff_injective _).2 fun (x y : ℤ) (h : x * p = y * p) ↦
-      mul_right_cancel₀ (Int.natCast_ne_zero.2 (Fact.out : p.Prime).ne_zero) h
-  rw [mulTower_map p _ rfl]
+    (ModuleCat.mono_iff_injective _).2 fun (x y : ℤ) (h : x * p = y * p) ↦ mul_right_cancel₀ hp h
+  have h : (mulTower p).map (homOfLE (Nat.le_succ n)).op =
+      ModuleCat.ofHom (LinearMap.toSpanSingleton ℤ ℤ (p : ℤ)) :=
+    ModuleCat.hom_ext ((ModuleTower.transition_def _ n).symm.trans
+      (ModuleTower.multiplicationTower_transition (p : ℤ) n))
+  rw [h]
   exact this
-
-/-- Multiplication by `p` is bijective on `ℤ_[p] ⧸ ℤ`. -/
-theorem bijective_zsmul_padicInt_quotient :
-    Function.Bijective fun x : ℤ_[p] ⧸ (Int.castAddHom ℤ_[p]).range ↦ (p : ℤ) • x := by
-  have hp : (p : ℤ_[p]) ≠ 0 := Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero
-  refine ⟨(injective_iff_map_eq_zero
-    (zsmulAddGroupHom (α := ℤ_[p] ⧸ (Int.castAddHom ℤ_[p]).range) (p : ℤ))).2 ?_, ?_⟩
-  · rintro ⟨y⟩ h
-    change ((((p : ℤ) • y : ℤ_[p]) : ℤ_[p] ⧸ (Int.castAddHom ℤ_[p]).range)) = 0 at h
-    obtain ⟨m, hm⟩ := (QuotientAddGroup.eq_zero_iff _).1 h
-    replace hm : (m : ℤ_[p]) = p * y := by simpa [zsmul_eq_mul] using hm
-    have hdvd : (p : ℤ) ∣ m := by
-      rw [← ZMod.intCast_zmod_eq_zero_iff_dvd, ← map_intCast (PadicInt.toZMod (p := p)), hm,
-        map_mul, map_natCast, ZMod.natCast_self, zero_mul]
-    obtain ⟨k, rfl⟩ := hdvd
-    refine (QuotientAddGroup.eq_zero_iff _).2 ⟨k, mul_left_cancel₀ hp ?_⟩
-    simpa [zsmul_eq_mul] using hm
-  · intro x
-    induction x using QuotientAddGroup.induction_on with | H x => ?_
-    obtain ⟨n, -, hn⟩ := PadicInt.exists_mem_range x
-    rw [PadicInt.maximalIdeal_eq_span_p, Ideal.mem_span_singleton'] at hn
-    obtain ⟨y, hy⟩ := hn
-    refine ⟨(y : ℤ_[p] ⧸ (Int.castAddHom ℤ_[p]).range), ?_⟩
-    change (((p : ℤ) • y : ℤ_[p]) : ℤ_[p] ⧸ (Int.castAddHom ℤ_[p]).range) = x
-    refine (QuotientAddGroup.eq_iff_sub_mem).2 ⟨-(n : ℤ), ?_⟩
-    simp only [Int.coe_castAddHom, Int.cast_neg, Int.cast_natCast, zsmul_eq_mul]
-    rw [mul_comm, hy]
-    ring
 
 /-- `RQ^s = lim¹_r Im^r A^s ≅ ℤ_[p] ⧸ ℤ` for the tower `A = mulTower p`. -/
 noncomputable def boardmanRQObjIso (s : ℕ) :
@@ -127,7 +110,7 @@ theorem isIso_zsmul_towerLimOne :
   have h : (p : ℤ) • 𝟙 (mulTower p).towerLimOne = e.hom ≫ ((p : ℤ) • 𝟙 _) ≫ e.inv := by
     simp
   have : IsIso ((p : ℤ) • 𝟙 (ModuleCat.of ℤ (ℤ_[p] ⧸ (Int.castAddHom ℤ_[p]).range))) :=
-    (ConcreteCategory.isIso_iff_bijective _).2 (bijective_zsmul_padicInt_quotient p)
+    (ConcreteCategory.isIso_iff_bijective _).2 (ModuleTower.bijective_zsmul_padicInt_quotient p)
   rw [h]
   infer_instance
 
@@ -144,7 +127,7 @@ theorem isIso_boardmanRQ_map (s : ℕ) :
 isomorphisms, so the projection `lim_s RQ^s ⟶ RQ^0` is an isomorphism. -/
 noncomputable def boardmanRQTowerLimIso :
     (mulTower p).boardmanRQ.towerLim ≅ ModuleCat.of ℤ (ℤ_[p] ⧸ (Int.castAddHom ℤ_[p]).range) :=
-  have := Functor.isIso_towerLimCone_π_app _ (isIso_boardmanRQ_map p) 0
+  have := Functor.isIso_towerLimCone_π_app _ 0 fun m _ ↦ isIso_boardmanRQ_map p m
   asIso ((mulTower p).boardmanRQ.towerLimCone.π.app (op 0)) ≪≫ boardmanRQObjIso p 0
 
 /-- The terms of Boardman's sequence `0 ⟶ lim¹_s Q^s ⟶ lim¹_s A^s ⟶ lim_s RQ^s ⟶ 0` for the tower
