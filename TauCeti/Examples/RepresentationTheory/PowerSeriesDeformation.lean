@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
 public import Mathlib.RingTheory.PowerSeries.Basic
-public import Mathlib.LinearAlgebra.Matrix.Notation
 
 /-!
 # Power-series deformations that are not conjugate to constant ones
@@ -32,34 +31,20 @@ public section
 
 namespace TauCeti.Examples.PowerSeriesDeformation
 
-open Matrix PowerSeries
+open Matrix GeneralLinearGroup PowerSeries
 
 variable {K : Type*} [CommRing K]
 
-/-- The unipotent matrix `[[1, t], [0, 1]]` in `GL₂(K⟦t⟧)`. -/
-noncomputable def u : GL (Fin 2) K⟦X⟧ where
-  val := !![1, X; 0, 1]
-  inv := !![1, -X; 0, 1]
-  val_inv := by
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp
-  inv_val := by
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp
-
-@[simp]
-theorem coe_u : ((u : GL (Fin 2) K⟦X⟧) : Matrix (Fin 2) (Fin 2) K⟦X⟧) = !![1, X; 0, 1] :=
-  (rfl)
-
 /-- The representation `ρ_∞ : ℤ →* GL₂(K⟦t⟧)`, `n ↦ [[1, t], [0, 1]] ^ n`. -/
 noncomputable def ρ : Multiplicative ℤ →* GL (Fin 2) K⟦X⟧ :=
-  zpowersHom _ u
+  zpowersHom _ (upperRightHom X)
 
-theorem ρ_ofAdd_one : ρ (Multiplicative.ofAdd (1 : ℤ)) = (u : GL (Fin 2) K⟦X⟧) := by
+theorem ρ_ofAdd_one : ρ (Multiplicative.ofAdd (1 : ℤ)) = upperRightHom (X : K⟦X⟧) := by
   simp [ρ]
 
 /-- `[[1, t], [0, 1]]` reduces to the identity modulo `t`. -/
-theorem map_constantCoeff_u : GeneralLinearGroup.map constantCoeff (u : GL (Fin 2) K⟦X⟧) = 1 := by
+theorem map_constantCoeff_upperRightHom_X :
+    GeneralLinearGroup.map constantCoeff (upperRightHom (X : K⟦X⟧)) = 1 := by
   ext i j
   fin_cases i <;> fin_cases j <;> simp [GeneralLinearGroup.map]
 
@@ -67,14 +52,15 @@ theorem map_constantCoeff_u : GeneralLinearGroup.map constantCoeff (u : GL (Fin 
 theorem map_constantCoeff_comp_ρ :
     (GeneralLinearGroup.map constantCoeff).comp (ρ : Multiplicative ℤ →* GL (Fin 2) K⟦X⟧) = 1 := by
   ext1
-  simp [ρ, map_constantCoeff_u]
+  simp [ρ, -upperRightHom_apply, map_constantCoeff_upperRightHom_X]
 
 /-- `ρ_∞` has constant determinant `1`. -/
 theorem det_comp_ρ :
     GeneralLinearGroup.det.comp (ρ : Multiplicative ℤ →* GL (Fin 2) K⟦X⟧) = 1 := by
-  have hu : GeneralLinearGroup.det (u : GL (Fin 2) K⟦X⟧) = 1 := Units.ext (by simp [det_fin_two])
+  have hu : GeneralLinearGroup.det (upperRightHom (X : K⟦X⟧)) = 1 :=
+    Units.ext (by simp [det_fin_two])
   ext1
-  simp [ρ, hu]
+  simp [ρ, -upperRightHom_apply, hu]
 
 /-- **`ρ_∞` is not conjugate over `K⟦t⟧` to a constant representation.** -/
 theorem not_exists_conj_mem_range_map_C [Nontrivial K] :
@@ -87,14 +73,11 @@ theorem not_exists_conj_mem_range_map_C [Nontrivial K] :
   have hA1 : A = 1 := by
     have h := congrArg (GeneralLinearGroup.map (constantCoeff : K⟦X⟧ →+* K)) hA
     rw [← MonoidHom.comp_apply, ← GeneralLinearGroup.map_comp] at h
-    simp only [map_mul, map_inv, map_constantCoeff_u, mul_one, mul_inv_cancel] at h
+    simp only [map_mul, map_inv, map_constantCoeff_upperRightHom_X, mul_one, mul_inv_cancel] at h
     rwa [show (constantCoeff : K⟦X⟧ →+* K).comp C = RingHom.id K from
       RingHom.ext constantCoeff_C, GeneralLinearGroup.map_id, MonoidHom.id_apply] at h
   rw [hA1, map_one, eq_comm, mul_inv_eq_one, mul_eq_left] at hA
-  have h01 := congrArg (fun M : GL (Fin 2) K⟦X⟧ => (M : Matrix (Fin 2) (Fin 2) K⟦X⟧) 0 1) hA
-  simp only [coe_u, of_apply, cons_val', cons_val_one, cons_val_zero, empty_val',
-    cons_val_fin_one, Units.val_one, one_apply_ne (Fin.zero_ne_one)] at h01
-  exact X_ne_zero h01
+  exact X_ne_zero (injective_upperRightHom (hA.trans (AddChar.map_zero_eq_one _).symm))
 
 /-- **In rank one, constant determinant forces a constant representation.** -/
 theorem mem_range_map_C_of_det {G : Type*} [Monoid G] (ρ₁ : G →* GL (Fin 1) K⟦X⟧) (g : G)
