@@ -64,8 +64,8 @@ if every element of `I` factors as `s * k` with `k ∈ I` and `s ∈ √(t)`, th
 `t`, `I ⊗[R] S` is torsion-free over `R` (`Ideal.isTorsionFree_tensorProduct_of_isReduced`).
 
 When `algebraMap S A t` is radical in `A` and `(Ideal.span {t}).radical • ⊤ = ⊤` on an
-`S`-module `M` annihilated by `t : S`, the entire tensor product
-`A ⊗[S] M` is subsingleton (`Ideal.subsingleton_tensorProduct_of_isRadical`). For an `R`-module `Q`
+`S`-module `M` annihilated by `t : S`, the entire tensor product `A ⊗[S] M` is subsingleton
+(`TauCeti.subsingleton_tensorProduct_of_isRadical`). For an `R`-module `Q`
 with `K • ⊤ = ⊤`, the extended ideal satisfies `K S • ⊤ = ⊤` on `D ⊗[R] Q`
 (`Ideal.smul_top_eq_top_tensorProduct`), and if `K ≤ (Ideal.span {t}).radical` then the radical of
 `(algebraMap R S t)` generates `D ⊗[R] Q` (`Ideal.radical_smul_top_eq_top_tensorProduct`).
@@ -85,7 +85,7 @@ radical in `A` (`Ideal.rTensor_mkQ_bijective_of_isIdempotentElem`).
   (`New.Variety.rTensor_ideal_subtype_eq_zero`, `New.Variety.tensorPush_quotient_ne_zero`);
   Apache 2.0, Copyright 2026 Anthropic, PBC. Source of the generalized radical-vanishing,
   ideal-generation, and quotient-bijectivity theorems
-  `Ideal.subsingleton_tensorProduct_of_isRadical`, `Ideal.smul_top_eq_top_tensorProduct`,
+  `TauCeti.subsingleton_tensorProduct_of_isRadical`, `Ideal.smul_top_eq_top_tensorProduct`,
   `Ideal.radical_smul_top_eq_top_tensorProduct`, and
   `Ideal.rTensor_mkQ_bijective_of_isIdempotentElem`.
 -/
@@ -601,6 +601,10 @@ theorem isTorsionFree_tensorProduct_of_isReduced (I : Ideal R) [Module.Flat R I]
 
 end Reduced
 
+end Ideal
+
+namespace TauCeti
+
 section RadicalVanishing
 
 variable {S A M : Type*} [CommSemiring S] [Semiring A] [Algebra S A]
@@ -610,7 +614,7 @@ variable {S A M : Type*} [CommSemiring S] [Semiring A] [Algebra S A]
 `algebraMap S A t` is radical in `A`, then `A ⊗[S] M` is subsingleton. -/
 theorem subsingleton_tensorProduct_of_isRadical {t : S}
     (htM : ∀ z : M, t • z = 0) (hM : (Ideal.span {t}).radical • (⊤ : Submodule S M) = ⊤)
-    (htA : _root_.IsRadical (algebraMap S A t)) :
+    (htA : IsRadical (algebraMap S A t)) :
     Subsingleton (A ⊗[S] M) := by
   refine subsingleton_of_forall_eq 0 fun x ↦ ?_
   induction x with
@@ -631,6 +635,10 @@ theorem subsingleton_tensorProduct_of_isRadical {t : S}
       _ = 0 := by rw [htM z', tmul_zero]
 
 end RadicalVanishing
+
+end TauCeti
+
+namespace Ideal
 
 section RadicalQuotientInvariance
 
@@ -677,7 +685,7 @@ theorem rTensor_mkQ_bijective_of_isIdempotentElem {A : Type*} [Ring A] [Algebra 
       simpa [Ideal.map_id] using K.smul_top_eq_top_tensorProduct (S := R) (D := N)
         (smul_top_eq_top_of_isIdempotentElem hK)
     have : Subsingleton (A ⊗[S] (D ⊗[R] (N ⊗[R] K))) :=
-      Ideal.subsingleton_tensorProduct_of_isRadical htM
+      TauCeti.subsingleton_tensorProduct_of_isRadical htM
         (K.radical_smul_top_eq_top_tensorProduct hNK hKt) h_rad
     exact Subsingleton.elim _ _
 
