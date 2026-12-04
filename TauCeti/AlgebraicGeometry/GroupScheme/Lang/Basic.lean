@@ -41,8 +41,9 @@ For the multiplicative group `𝔾_m` over `k`, whose points with values in `T` 
 
 Two points of `G` with the same image under `L` differ by a unique point of its kernel: the square
 `ker L × G ⟶ G`, `(x, g) ↦ x · g`, over `L`, `L` is cartesian, so `G ×_{L, G, L} G ≅ ker L × G`
-and `L` is a torsor under its kernel. Its surjectivity for geometrically connected `G` (Lang's
-theorem) is proved in `TauCeti.AlgebraicGeometry.GroupScheme.Lang.Surjective`.
+and `L` is a pseudo-torsor under its kernel. It is a torsor once it is surjective: its
+surjectivity for geometrically connected `G` locally of finite presentation (Lang's theorem) is
+proved in `TauCeti.AlgebraicGeometry.GroupScheme.Lang.Surjective`.
 
 ## Main definitions
 
@@ -172,11 +173,12 @@ theorem isPullback_langKernelι :
     IsPullback (langKernelι k a ha G) (toUnit _) (langMap k a ha G).hom.hom.hom η[G.X] :=
   isPullback_kernel_hom ((CommGrp.forget₂Grp _).map (langMap k a ha G))
 
-/-- **The Lang map is a torsor under its kernel.** The square with upper map
+/-- **The Lang map is a pseudo-torsor under its kernel.** The square with upper map
 `(x, g) ↦ x · g` from the product of the kernel of the Lang map with `G`, left map the second
 projection, and right and lower maps the Lang map, is cartesian: `G ×_{L, G, L} G ≅ ker L × G`.
-With `TauCeti.GroupScheme.surjective_langMap` and `TauCeti.GroupScheme.etale_langMap`, the Lang
-map is an étale torsor under its kernel, the constant group `G(k)`
+When `G` is locally of finite presentation and geometrically connected, with
+`TauCeti.GroupScheme.surjective_langMap` and `TauCeti.GroupScheme.etale_langMap` the Lang map is
+an étale torsor under its kernel, the constant group `G(k)`
 (`TauCeti.GroupScheme.isIso_sigmaDesc_langKernelLift`), which is finite when `G` is of finite
 type (`TauCeti.GroupScheme.isFinite_langKernel`). -/
 theorem isPullback_langMap :
