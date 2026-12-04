@@ -143,7 +143,8 @@ theorem mem_convexHull_image_connectedComponentIn_inter_fixedPoints
   -- `ξ_M z` vanishes.
   refine Submodule.disjoint_def.1 (SymplecticForm.isSymplectic_iff_disjoint.1 <|
     hσ.isSymplectic_fixedTangentSubspace (fun k : S ↦ hG k) (fun k ↦ hσS k k.property) z) _
-    (fundamentalVectorField_mem_fixedTangentSubspace S hzS ξ)
+    (fundamentalVectorField_mem_fixedTangentSubspace S hzS fun k _ ↦ by
+      rw [Lie.adjointContinuousLinearMap_eq_id, ContinuousLinearMap.id_apply])
     (SymplecticForm.mem_orthogonal_iff'.2 fun w hw ↦ ?_)
   rw [IsNondegenerate.symplecticFormAt_apply]
   exact hzero w hw
