@@ -245,7 +245,7 @@ private theorem twoFormL_contactLift_left (q : Q) (e : TangentSpace J q) {w : Ta
     twoFormL α (f q) (contactLift g f α q e) w =
       (f.inducedMetric g).inner q e (f.tangentialPart g q w) := by
   rw [twoFormL_apply, mextDeriv_contactLift_left hα, SmoothForm.reebProj_of_apply_eq_zero hw,
-    inducedMetric_inner_left_tangentialPart]
+    inducedMetric_inner_tangentialPart_right]
 
 end Horizontal
 

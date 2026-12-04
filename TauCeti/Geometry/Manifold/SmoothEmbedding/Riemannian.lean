@@ -69,7 +69,7 @@ theorem tangentialPart_apply (q : Q) (w : TangentSpace J (f q)) :
   (rfl)
 
 /-- The induced metric pairs the tangential part of `w` with `u` as `g` pairs `w` with `df_q u`. -/
-theorem inducedMetric_inner_tangentialPart (q : Q) (w : TangentSpace J (f q))
+theorem inducedMetric_inner_tangentialPart_left (q : Q) (w : TangentSpace J (f q))
     (u : TangentSpace I q) :
     (f.inducedMetric g).inner q (f.tangentialPart g q w) u =
       g.inner (f q) w (mfderiv I J f q u) := by
@@ -79,11 +79,11 @@ theorem inducedMetric_inner_tangentialPart (q : Q) (w : TangentSpace J (f q))
   rfl
 
 /-- The induced metric pairs `e` with the tangential part of `w` as `g` pairs `df_q e` with `w`. -/
-theorem inducedMetric_inner_left_tangentialPart (q : Q) (e : TangentSpace I q)
+theorem inducedMetric_inner_tangentialPart_right (q : Q) (e : TangentSpace I q)
     (w : TangentSpace J (f q)) :
     (f.inducedMetric g).inner q e (f.tangentialPart g q w) =
       g.inner (f q) (mfderiv I J f q e) w := by
-  rw [ContMDiffRiemannianMetric.symm, inducedMetric_inner_tangentialPart, g.symm]
+  rw [ContMDiffRiemannianMetric.symm, inducedMetric_inner_tangentialPart_left, g.symm]
 
 /-- The tangential part is a left inverse of the differential of `f`. -/
 @[simp]
@@ -119,7 +119,7 @@ theorem tangentialPart_normalPart (q : Q) (w : TangentSpace J (f q)) :
 /-- The normal part is `g`-orthogonal to the tangent image. -/
 theorem inner_normalPart_mfderiv (q : Q) (w : TangentSpace J (f q)) (u : TangentSpace I q) :
     g.inner (f q) (f.normalPart g q w) (mfderiv I J f q u) = 0 := by
-  rw [← inducedMetric_inner_tangentialPart, tangentialPart_normalPart, map_zero, zero_apply]
+  rw [← inducedMetric_inner_tangentialPart_left, tangentialPart_normalPart, map_zero, zero_apply]
 
 /-- The tangential part along `f` is smooth on the pulled-back ambient tangent bundle. -/
 theorem contMDiff_tangentialPart :
