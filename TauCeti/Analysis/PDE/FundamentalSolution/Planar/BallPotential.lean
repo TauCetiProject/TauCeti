@@ -7,18 +7,14 @@ module
 
 public import TauCeti.Analysis.PDE.FundamentalSolution.Planar.Basic
 public import Mathlib.MeasureTheory.Integral.CircleAverage
-import Mathlib.Analysis.SpecialFunctions.Integrals.PosLog
-import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.SquaredDistance
 import TauCeti.Analysis.PDE.FundamentalSolution.Planar.DistributionalLaplacian
-import TauCeti.Analysis.SpecialFunctions.Integrals.Log.Power
+import TauCeti.Analysis.SpecialFunctions.Integrals.PosLog
 import TauCeti.Geometry.Euclidean.Inversion
-import TauCeti.MeasureTheory.Function.LocallyIntegrable
-import TauCeti.MeasureTheory.Integral.Circle.Average
-import TauCeti.MeasureTheory.Integral.PolarCoord
-import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
+import TauCeti.Probability.ConditionalProbability
+import TauCeti.Probability.Distributions.Uniform.Ball.LogarithmicPotential
 
 /-!
 # The Newtonian potential of a disc
@@ -47,20 +43,20 @@ These are **Newton's theorems** for circles in the plane. For a circle of radius
 circle average of `y ↦ G(x - y)` is `G(x - c)` when `x` lies outside the circle
 (`TauCeti.circleAverage_planarNewtonianKernel_sub_of_abs_le_norm_sub`) and the constant `G(r)` when
 `x` lies inside it (`TauCeti.circleAverage_planarNewtonianKernel_sub_of_norm_sub_le_abs`). Both are
-Mathlib's evaluations of the circle averages of `log ‖· - x‖`,
-`circleAverage_log_norm_sub_const_eq_log_radius_add_posLog` and
-`circleAverage_log_norm_sub_const_of_mem_closedBall`.
-The disc formulas follow by integrating over the circles in polar coordinates
-(`TauCeti.integral_annulus_eq_integral_circleMap`), with the antiderivative `r² log r / 2 - r² / 4`
-of `r log r` (`TauCeti.integral_mul_log`) on the circles that enclose `x`.
+the two cases of the circle average `log (max |r| ‖x - c‖)` of `log ‖· - x‖`
+(`TauCeti.circleAverage_log_norm_sub_const_eq_log_max`).
+The disc formulas are `-(2π)⁻¹ π R²` times the logarithmic potential of the uniform law on the disc,
+computed outside and inside the disc by
+`TauCeti.Probability.logarithmicPotential_uniformBallMeasure_of_le_norm_sub` and
+`TauCeti.Probability.logarithmicPotential_uniformBallMeasure_of_norm_sub_lt`.
 
 Across the circle the potential is `C^{1,1}` and no better. Its derivative is
 `h ↦ -⟪x - c, h⟫ / 2` on the closed disc and `h ↦ -R² ⟪x - c, h⟫ / (2 ‖x - c‖²)` outside the open
 disc (`TauCeti.hasFDerivAt_setIntegral_ball_planarNewtonianKernel_sub_of_norm_sub_le`,
 `TauCeti.hasFDerivAt_setIntegral_ball_planarNewtonianKernel_sub_of_le_norm_sub`); the two agree on
 the circle. Up to the factor `-1/2` this is `x - c` on the closed disc and its inversion in the
-circle outside, and that map is `1`-Lipschitz (`TauCeti.dist_inversion_right_le_dist` for a pair of
-points on either side), so the derivative is `1/2`-Lipschitz on the whole plane
+circle outside, and that map is `1`-Lipschitz (`TauCeti.lipschitzWith_one_ite_inversion`), so the
+derivative is `1/2`-Lipschitz on the whole plane
 (`TauCeti.lipschitzWith_fderiv_setIntegral_ball_planarNewtonianKernel_sub`). But it is not
 differentiable at any point of the circle
 (`TauCeti.not_differentiableAt_fderiv_setIntegral_ball_planarNewtonianKernel_sub`), so the potential
@@ -97,20 +93,21 @@ jump across the circle, where the datum does.
 
 public section
 
-namespace TauCeti
-
 open InnerProductSpace Laplacian MeasureTheory Metric Real Set
+
+namespace TauCeti
 
 /-! ### Newton's theorems for a circle -/
 
 section Circle
 
-/-- The circle average of the kernel `y ↦ G(x - y)` is `-(2π)⁻¹` times that of `log ‖· - x‖`. -/
+/-- The circle average of the kernel `y ↦ G(x - y)` is `-(2π)⁻¹ log (max |r| ‖x - c‖)`. -/
 private theorem circleAverage_planarNewtonianKernel_sub (x c : ℂ) (r : ℝ) :
     circleAverage (fun y ↦ planarNewtonianKernel (x - y)) c r =
-      -(2 * π)⁻¹ * circleAverage (fun y ↦ log ‖y - x‖) c r := by
+      -(2 * π)⁻¹ * log (max |r| ‖x - c‖) := by
   simp_rw [planarNewtonianKernel_def, ← norm_neg (x - _), neg_sub, ← smul_eq_mul]
-  exact circleAverage_fun_smul (𝕜 := ℝ) (f := fun y ↦ log ‖y - x‖)
+  rw [circleAverage_fun_smul (𝕜 := ℝ) (f := fun y ↦ log ‖y - x‖),
+    circleAverage_log_norm_sub_const_eq_log_max, norm_sub_rev c x, smul_eq_mul]
 
 /-- **Newton's theorem for a circle in the plane, outside.** For a point `x` outside the circle of
 radius `r` about `c`, `|r| ≤ ‖x - c‖`, the circle average of the Newtonian kernel `y ↦ G(x - y)`
@@ -119,20 +116,7 @@ theorem circleAverage_planarNewtonianKernel_sub_of_abs_le_norm_sub {x c : ℂ} {
     (hr : |r| ≤ ‖x - c‖) :
     circleAverage (fun y ↦ planarNewtonianKernel (x - y)) c r =
       planarNewtonianKernel (x - c) := by
-  rcases eq_or_ne r 0 with rfl | hr0
-  · simp [circleAverage, circleMap_zero_radius]
-    field_simp
-  have hxc : 0 < ‖x - c‖ := (abs_pos.2 hr0).trans_le hr
-  rw [circleAverage_planarNewtonianKernel_sub,
-    circleAverage_log_norm_sub_const_eq_log_radius_add_posLog hr0, planarNewtonianKernel_def,
-    ← norm_neg (c - x), neg_sub]
-  congr 1
-  -- The point `x` lies outside the circle, so `log⁺ (‖x - c‖ / r) = log ‖x - c‖ - log r`.
-  have h1 : 1 ≤ |r⁻¹ * ‖x - c‖| := by
-    rw [abs_mul, abs_inv, abs_norm, le_inv_mul_iff₀ (abs_pos.2 hr0), mul_one]
-    exact hr
-  rw [posLog_eq_log h1, log_mul (inv_ne_zero hr0) hxc.ne', log_inv]
-  ring
+  rw [circleAverage_planarNewtonianKernel_sub, max_eq_right hr, planarNewtonianKernel_def]
 
 /-- **Newton's theorem for a circle in the plane, inside.** For a point `x` inside the circle of
 radius `r` about `c`, `‖x - c‖ ≤ |r|`, the circle average of the Newtonian kernel `y ↦ G(x - y)`
@@ -140,9 +124,8 @@ over the circle does not depend on `x`: it is the value `G(r)` of the kernel at 
 theorem circleAverage_planarNewtonianKernel_sub_of_norm_sub_le_abs {x c : ℂ} {r : ℝ}
     (hr : ‖x - c‖ ≤ |r|) :
     circleAverage (fun y ↦ planarNewtonianKernel (x - y)) c r = planarNewtonianKernel r := by
-  rw [circleAverage_planarNewtonianKernel_sub,
-    circleAverage_log_norm_sub_const_of_mem_closedBall (by rwa [mem_closedBall, dist_eq_norm]),
-    planarNewtonianKernel_def, Complex.norm_real, Real.norm_eq_abs, log_abs]
+  rw [circleAverage_planarNewtonianKernel_sub, max_eq_left hr, planarNewtonianKernel_def,
+    Complex.norm_real, Real.norm_eq_abs]
 
 end Circle
 
@@ -150,23 +133,20 @@ end Circle
 
 section Disc
 
-/-- The Newtonian potential of a disc in polar coordinates about its centre: the integral over the
-radii `r ∈ [0, R]` of `2π r` times the circle average of the kernel over the circle of radius
-`r`. -/
-private theorem setIntegral_ball_planarNewtonianKernel_sub_eq_intervalIntegral (x c : ℂ) {R : ℝ}
-    (hR : 0 ≤ R) :
+/-- The Newtonian potential of a disc of radius `R > 0` is `-(2π)⁻¹ |B(c, R)|` times the
+logarithmic potential of the uniform law on the disc. -/
+private theorem setIntegral_ball_planarNewtonianKernel_sub_eq_logarithmicPotential (x c : ℂ)
+    {R : ℝ} (hR : 0 < R) :
     ∫ y in ball c R, planarNewtonianKernel (x - y) =
-      ∫ r in 0..R, 2 * π * r * circleAverage (fun y ↦ planarNewtonianKernel (x - y)) c r := by
-  have hset : {z : ℂ | 0 ≤ ‖z - c‖ ∧ ‖z - c‖ ≤ R} = closedBall c R := by
-    ext z
-    simp [dist_eq_norm]
-  rw [setIntegral_congr_set (volume.addHaar_closedBall_ae_eq_ball c R).symm, ← hset,
-    integral_annulus_eq_integral_circleMap le_rfl hR
-      (hset ▸ (locallyIntegrable_planarNewtonianKernel.comp_sub_left x).integrableOn_isCompact
-        (isCompact_closedBall c R))]
-  refine intervalIntegral.integral_congr fun r _ ↦ ?_
-  simp only [circleAverage_eq_integral_neg_pi_pi, smul_eq_mul]
-  field_simp
+      -(2 * π)⁻¹ * (π * R ^ 2) * (Probability.uniformBallMeasure c R).logarithmicPotential x := by
+  have hcond := volume.toNNReal_smul_integral_cond_eq_setIntegral (ball c R)
+    (fun y ↦ log ‖x - y‖) measure_ball_lt_top.ne
+  rw [NNReal.smul_def, ENNReal.coe_toNNReal_eq_toReal, ← measureReal_def,
+    Complex.volume_real_ball c hR.le, smul_eq_mul] at hcond
+  simp_rw [planarNewtonianKernel_def]
+  rw [integral_const_mul, ← hcond, Measure.logarithmicPotential_def,
+    Probability.uniformBallMeasure_of_ne_zero hR.ne']
+  ring
 
 /-- **The Newtonian potential of a disc, outside the disc.** At a point `x` with `R ≤ ‖x - c‖`,
 the Newtonian potential of the disc `B(c, R)` is that of its total mass placed at the centre:
@@ -175,16 +155,11 @@ theorem setIntegral_ball_planarNewtonianKernel_sub_of_le_norm_sub {x c : ℂ} {R
     (hR : R ≤ ‖x - c‖) :
     ∫ y in ball c R, planarNewtonianKernel (x - y) =
       volume.real (ball c R) * planarNewtonianKernel (x - c) := by
-  rcases lt_or_ge R 0 with hR0 | hR0
-  · simp [ball_eq_empty.2 hR0.le]
-  rw [setIntegral_ball_planarNewtonianKernel_sub_eq_intervalIntegral x c hR0,
-    intervalIntegral.integral_congr (g := fun r ↦ 2 * π * planarNewtonianKernel (x - c) * r)
-      fun r hr ↦ by
-        rw [uIcc_of_le hR0] at hr
-        rw [circleAverage_planarNewtonianKernel_sub_of_abs_le_norm_sub
-          ((abs_of_nonneg hr.1).trans_le (hr.2.trans hR))]
-        ring,
-    intervalIntegral.integral_const_mul, integral_id, Complex.volume_real_ball c hR0]
+  rcases le_or_gt R 0 with hR0 | hR0
+  · simp [ball_eq_empty.2 hR0]
+  rw [setIntegral_ball_planarNewtonianKernel_sub_eq_logarithmicPotential x c hR0,
+    Probability.logarithmicPotential_uniformBallMeasure_of_le_norm_sub c hR0.le hR,
+    Complex.volume_real_ball c hR0.le, planarNewtonianKernel_def]
   ring
 
 /-- **The Newtonian potential of a disc, inside the disc.** For a point `x` of the closed disc
@@ -199,37 +174,37 @@ theorem setIntegral_ball_planarNewtonianKernel_sub_of_norm_sub_le {x c : ℂ} {R
     (hx : ‖x - c‖ ≤ R) :
     ∫ y in ball c R, planarNewtonianKernel (x - y) =
       (R ^ 2 - ‖x - c‖ ^ 2) / 4 - R ^ 2 * log R / 2 := by
-  set ρ := ‖x - c‖ with hρ
-  have hρ0 : 0 ≤ ρ := norm_nonneg _
-  have hR0 : 0 ≤ R := hρ0.trans hx
-  set F := fun r ↦ 2 * π * r * circleAverage (fun y ↦ planarNewtonianKernel (x - y)) c r
-  -- On the circles of radius `r ≤ ρ` the kernel averages to `G(x - c)`, on those of radius
-  -- `r ≥ ρ` to `G(r)`.
-  have hin : EqOn F (fun r ↦ 2 * π * planarNewtonianKernel (x - c) * r) (uIcc 0 ρ) := fun r hr ↦ by
-    rw [uIcc_of_le hρ0] at hr
-    simp only [F]
-    rw [circleAverage_planarNewtonianKernel_sub_of_abs_le_norm_sub
-      ((abs_of_nonneg hr.1).trans_le hr.2)]
-    ring
-  have hout : EqOn F (fun r ↦ -(r * log r)) (uIcc ρ R) := fun r hr ↦ by
-    rw [uIcc_of_le hx] at hr
-    simp only [F]
-    rw [circleAverage_planarNewtonianKernel_sub_of_norm_sub_le_abs (hr.1.trans (le_abs_self r)),
-      planarNewtonianKernel_def, Complex.norm_real, Real.norm_eq_abs, log_abs]
+  rcases hx.lt_or_eq with hlt | heq
+  · have hR : 0 < R := (norm_nonneg _).trans_lt hlt
+    rw [setIntegral_ball_planarNewtonianKernel_sub_eq_logarithmicPotential x c hR,
+      Probability.logarithmicPotential_uniformBallMeasure_of_norm_sub_lt c hlt]
     field_simp
-  have hint₁ : IntervalIntegrable F volume 0 ρ :=
-    (continuous_const.mul continuous_id).intervalIntegrable 0 ρ |>.congr fun r hr ↦
-      (hin (uIoc_subset_uIcc hr)).symm
-  have hint₂ : IntervalIntegrable F volume ρ R :=
-    continuous_mul_log.neg.intervalIntegrable ρ R |>.congr fun r hr ↦
-      (hout (uIoc_subset_uIcc hr)).symm
-  rw [setIntegral_ball_planarNewtonianKernel_sub_eq_intervalIntegral x c hR0,
-    ← intervalIntegral.integral_add_adjacent_intervals hint₁ hint₂]
-  rw [intervalIntegral.integral_congr hin, intervalIntegral.integral_congr hout]
-  rw [intervalIntegral.integral_const_mul, integral_id, intervalIntegral.integral_neg,
-    integral_mul_log, planarNewtonianKernel_def, ← hρ]
+    ring
+  -- On the circle, use the formula outside the disc.
+  rw [setIntegral_ball_planarNewtonianKernel_sub_of_le_norm_sub heq.ge,
+    Complex.volume_real_ball c (heq ▸ norm_nonneg _), planarNewtonianKernel_def, heq]
   field_simp
   ring
+
+/-- Inside the disc, the Newtonian potential of the disc agrees near `x` with the quadratic
+`(R² - ‖y - c‖²) / 4 - R² log R / 2`. -/
+private theorem setIntegral_ball_planarNewtonianKernel_sub_eventuallyEq_of_norm_sub_lt {x c : ℂ}
+    {R : ℝ} (hx : ‖x - c‖ < R) :
+    (fun x ↦ ∫ y in ball c R, planarNewtonianKernel (x - y)) =ᶠ[nhds x]
+      fun y ↦ (R ^ 2 - ‖y - c‖ ^ 2) / 4 - R ^ 2 * log R / 2 :=
+  Filter.eventually_of_mem
+    ((isOpen_lt (continuous_id.sub continuous_const).norm continuous_const).mem_nhds hx)
+    fun _ hy ↦ setIntegral_ball_planarNewtonianKernel_sub_of_norm_sub_le (le_of_lt hy)
+
+/-- Outside the closed disc, the Newtonian potential of the disc agrees near `x` with the potential
+`|B(c, R)| G(y - c)` of a point mass at the centre. -/
+private theorem setIntegral_ball_planarNewtonianKernel_sub_eventuallyEq_of_lt_norm_sub {x c : ℂ}
+    {R : ℝ} (hx : R < ‖x - c‖) :
+    (fun x ↦ ∫ y in ball c R, planarNewtonianKernel (x - y)) =ᶠ[nhds x]
+      fun y ↦ volume.real (ball c R) * planarNewtonianKernel (y - c) :=
+  Filter.eventually_of_mem
+    ((isOpen_lt continuous_const (continuous_id.sub continuous_const).norm).mem_nhds hx)
+    fun _ hy ↦ setIntegral_ball_planarNewtonianKernel_sub_of_le_norm_sub (le_of_lt hy)
 
 /-- **The Newtonian potential of a disc solves Poisson's equation in the disc.** The Newtonian
 potential `v(x) = ∫_{B(c, R)} G(x - y) dy` of the disc `B(c, R)` satisfies `-Δv = 1` at every point
@@ -248,11 +223,10 @@ theorem laplacian_setIntegral_ball_planarNewtonianKernel_sub {x c : ℂ} {R : �
     norm_num
   have heq : (fun x ↦ ∫ y in ball c R, planarNewtonianKernel (x - y)) =ᶠ[nhds x]
       (fun _ ↦ R ^ 2 / 4 - R ^ 2 * log R / 2) + (-4⁻¹ : ℝ) • q :=
-    Filter.eventually_of_mem (isOpen_ball.mem_nhds hx) fun y hy ↦ by
-      dsimp only
-      rw [setIntegral_ball_planarNewtonianKernel_sub_of_norm_sub_le (mem_ball_iff_norm.1 hy).le,
-        Pi.add_apply, Pi.smul_apply, smul_eq_mul, hq_def]
-      ring
+    (setIntegral_ball_planarNewtonianKernel_sub_eventuallyEq_of_norm_sub_lt
+      (mem_ball_iff_norm.1 hx)).trans <| .of_eq <| funext fun y ↦ by
+        rw [Pi.add_apply, Pi.smul_apply, smul_eq_mul, hq_def]
+        ring
   have hq' : ContDiffAt ℝ 2 ((-4⁻¹ : ℝ) • q) x := (hq.const_smul (-4⁻¹ : ℝ)).contDiffAt
   rw [(laplacian_congr_nhds heq).eq_of_nhds, contDiffAt_const.laplacian_add hq',
     laplacian_smul _ hq.contDiffAt, laplacian_const, hΔq]
@@ -263,11 +237,7 @@ potential `|B(c, R)| G(x - c)` of a point mass at the centre. -/
 theorem harmonicAt_setIntegral_ball_planarNewtonianKernel_sub {x c : ℂ} {R : ℝ}
     (hx : R < ‖x - c‖) :
     HarmonicAt (fun x ↦ ∫ y in ball c R, planarNewtonianKernel (x - y)) x := by
-  have heq : (fun x ↦ ∫ y in ball c R, planarNewtonianKernel (x - y)) =ᶠ[nhds x]
-      volume.real (ball c R) • fun y ↦ planarNewtonianKernel (y - c) :=
-    Filter.eventually_of_mem ((isOpen_lt continuous_const (continuous_id.sub
-      continuous_const).norm).mem_nhds hx) fun y hy ↦
-      setIntegral_ball_planarNewtonianKernel_sub_of_le_norm_sub (le_of_lt hy)
+  have heq := setIntegral_ball_planarNewtonianKernel_sub_eventuallyEq_of_lt_norm_sub hx
   rcases lt_or_ge R 0 with hR0 | hR0
   · simp [ball_eq_empty.2 hR0.le]
   have hxc : x ≠ c := sub_ne_zero.1 (norm_pos_iff.1 (hR0.trans_lt hx))
@@ -298,21 +268,17 @@ theorem hasFDerivAt_setIntegral_ball_planarNewtonianKernel_sub_of_norm_sub_le {x
     (hx : ‖x - c‖ ≤ R) :
     HasFDerivAt (fun x ↦ ∫ y in ball c R, planarNewtonianKernel (x - y))
       ((-2⁻¹ : ℝ) • innerSL ℝ (x - c)) x := by
-  set a : ℝ := R ^ 2 / 4 - R ^ 2 * log R / 2
-  have hq : HasFDerivAt (fun y : ℂ ↦ a - ‖y - c‖ ^ 2 / 4) ((-2⁻¹ : ℝ) • innerSL ℝ (x - c)) x := by
-    convert (hasFDerivAt_one_sub_norm_sq_sub_div c x 2).const_add (a - 1) using 1
+  have hq : HasFDerivAt (fun y : ℂ ↦ (R ^ 2 - ‖y - c‖ ^ 2) / 4 - R ^ 2 * log R / 2)
+      ((-2⁻¹ : ℝ) • innerSL ℝ (x - c)) x := by
+    convert (hasFDerivAt_one_sub_norm_sq_sub_div c x 2).const_add
+      (R ^ 2 / 4 - R ^ 2 * log R / 2 - 1) using 1
     · ext y
       ring
     · norm_num
-  have hin : ∀ y : ℂ, ‖y - c‖ ≤ R →
-      ∫ z in ball c R, planarNewtonianKernel (y - z) = a - ‖y - c‖ ^ 2 / 4 := fun y hy ↦ by
-    rw [setIntegral_ball_planarNewtonianKernel_sub_of_norm_sub_le hy]
-    ring
   rcases hx.lt_or_eq with hlt | heq
   · -- Inside the disc the potential is the quadratic near `x`.
-    exact hq.congr_of_eventuallyEq <| Filter.eventually_of_mem
-      ((isOpen_lt (continuous_id.sub continuous_const).norm continuous_const).mem_nhds hlt)
-      fun y hy ↦ hin y (le_of_lt hy)
+    exact hq.congr_of_eventuallyEq
+      (setIntegral_ball_planarNewtonianKernel_sub_eventuallyEq_of_norm_sub_lt hlt)
   -- On the circle, glue the derivatives from the closed disc and from the outside.
   rcases (norm_nonneg (x - c)).eq_or_lt with hx0 | hx0
   · -- A degenerate disc: the potential vanishes identically.
@@ -324,7 +290,10 @@ theorem hasFDerivAt_setIntegral_ball_planarNewtonianKernel_sub_of_norm_sub_le {x
   have hR : 0 < R := heq ▸ hx0
   have h₁ : HasFDerivWithinAt (fun x ↦ ∫ y in ball c R, planarNewtonianKernel (x - y))
       ((-2⁻¹ : ℝ) • innerSL ℝ (x - c)) (closedBall c R) x :=
-    hq.hasFDerivWithinAt.congr (fun y hy ↦ hin y (mem_closedBall_iff_norm.1 hy)) (hin x hx)
+    hq.hasFDerivWithinAt.congr
+      (fun _ hy ↦ setIntegral_ball_planarNewtonianKernel_sub_of_norm_sub_le
+        (mem_closedBall_iff_norm.1 hy))
+      (setIntegral_ball_planarNewtonianKernel_sub_of_norm_sub_le hx)
   have h₂ : HasFDerivWithinAt (fun x ↦ ∫ y in ball c R, planarNewtonianKernel (x - y))
       ((-2⁻¹ : ℝ) • innerSL ℝ (x - c)) (ball c R)ᶜ x := by
     have ho := hasFDerivAt_measureReal_ball_mul_planarNewtonianKernel_sub hR.le
@@ -347,10 +316,8 @@ theorem hasFDerivAt_setIntegral_ball_planarNewtonianKernel_sub_of_le_norm_sub {x
       ((-(R ^ 2 / 2) * (‖x - c‖ ^ 2)⁻¹) • innerSL ℝ (x - c)) x := by
   rcases hx.lt_or_eq with hlt | heq
   · exact (hasFDerivAt_measureReal_ball_mul_planarNewtonianKernel_sub hR
-      (sub_ne_zero.1 (norm_pos_iff.1 (hR.trans_lt hlt)))).congr_of_eventuallyEq <|
-      Filter.eventually_of_mem
-        ((isOpen_lt continuous_const (continuous_id.sub continuous_const).norm).mem_nhds hlt)
-        fun y hy ↦ setIntegral_ball_planarNewtonianKernel_sub_of_le_norm_sub (le_of_lt hy)
+      (sub_ne_zero.1 (norm_pos_iff.1 (hR.trans_lt hlt)))).congr_of_eventuallyEq
+      (setIntegral_ball_planarNewtonianKernel_sub_eventuallyEq_of_lt_norm_sub hlt)
   rcases hR.eq_or_lt with hR0 | hR0
   · -- A degenerate disc: `x = c`, and both derivatives vanish.
     have hxc : x - c = 0 := norm_eq_zero.1 (hR0.trans heq).symm
@@ -366,7 +333,8 @@ private theorem fderiv_setIntegral_ball_planarNewtonianKernel_sub {c : ℂ} {R :
     (x : ℂ) :
     fderiv ℝ (fun x ↦ ∫ y in ball c R, planarNewtonianKernel (x - y)) x =
       (-2⁻¹ : ℝ) • innerSL ℝ
-        ((if ‖x - c‖ ≤ R then x else EuclideanGeometry.inversion c R x) - c) := by
+        ((if dist x c ≤ R then x else EuclideanGeometry.inversion c R x) - c) := by
+  rw [dist_eq_norm]
   split_ifs with hx
   · exact (hasFDerivAt_setIntegral_ball_planarNewtonianKernel_sub_of_norm_sub_le hx).fderiv
   rw [(hasFDerivAt_setIntegral_ball_planarNewtonianKernel_sub_of_le_norm_sub hR.le
@@ -385,35 +353,13 @@ theorem lipschitzWith_fderiv_setIntegral_ball_planarNewtonianKernel_sub (c : ℂ
       simp [ball_eq_empty.2 hR]
     rw [h0, fderiv_fun_const]
     exact LipschitzWith.const' 0
-  set F : ℂ → ℂ := fun x ↦ if ‖x - c‖ ≤ R then x else EuclideanGeometry.inversion c R x
-  -- The map `F` is `1`-Lipschitz.
-  have hF : ∀ x y, dist (F x) (F y) ≤ dist x y := by
-    have hmix : ∀ x y, ‖x - c‖ ≤ R → ¬‖y - c‖ ≤ R → dist (F x) (F y) ≤ dist x y :=
-      fun x y hx hy ↦ by
-        simp only [F, hx, hy, ↓reduceIte]
-        exact dist_inversion_right_le_dist (by rwa [dist_eq_norm]) (by
-          rw [dist_eq_norm]; exact (not_le.1 hy).le)
-    intro x y
-    by_cases hx : ‖x - c‖ ≤ R <;> by_cases hy : ‖y - c‖ ≤ R
-    · simp only [F, hx, hy, ↓reduceIte, le_rfl]
-    · exact hmix x y hx hy
-    · rw [dist_comm, dist_comm x]
-      exact hmix y x hy hx
-    · simp only [F, hx, hy, ↓reduceIte]
-      have hx' : R < dist x c := by rw [dist_eq_norm]; exact not_le.1 hx
-      have hy' : R < dist y c := by rw [dist_eq_norm]; exact not_le.1 hy
-      rw [EuclideanGeometry.dist_inversion_inversion (dist_pos.1 (hR.trans hx'))
-        (dist_pos.1 (hR.trans hy'))]
-      refine mul_le_of_le_one_left dist_nonneg
-        ((div_le_one (mul_pos (hR.trans hx') (hR.trans hy'))).2 ?_)
-      rw [sq]
-      exact mul_le_mul hx'.le hy'.le hR.le (hR.trans hx').le
   refine LipschitzWith.of_dist_le_mul fun x y ↦ ?_
   rw [fderiv_setIntegral_ball_planarNewtonianKernel_sub hR,
     fderiv_setIntegral_ball_planarNewtonianKernel_sub hR,
     dist_eq_norm, ← smul_sub, ← map_sub, sub_sub_sub_cancel_right, norm_smul, innerSL_apply_norm,
     ← dist_eq_norm, NNReal.coe_inv, NNReal.coe_ofNat, norm_neg, norm_inv, Real.norm_ofNat]
-  exact mul_le_mul_of_nonneg_left (hF x y) (by norm_num)
+  refine mul_le_mul_of_nonneg_left ?_ (by norm_num)
+  simpa using (lipschitzWith_one_ite_inversion c hR.le).dist_le_mul x y
 
 /-- The point `x + t (x - c)` of the line through `c` and `x` is `(1 + t) (x - c)` from `c`. -/
 private theorem add_smul_sub_sub (x c : ℂ) (t : ℝ) : x + t • (x - c) - c = (1 + t) • (x - c) := by
