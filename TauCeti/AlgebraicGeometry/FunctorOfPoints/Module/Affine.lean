@@ -34,7 +34,7 @@ image of the universal point under `x`, which lets the unit isomorphism be the i
 change isomorphism of a module from the universal point.
 -/
 
-@[expose] public section
+public section
 
 open CategoryTheory Opposite
 
@@ -48,7 +48,7 @@ namespace Module
 
 /-- The module over `h_B` attached to a `B`-module `N`: at a point `x : B → A` it is
 `A ⊗_{B,x} N`. -/
-@[simps]
+@[expose, simps]
 noncomputable def ofModuleCat (N : ModuleCat.{u} B) : Module (yoneda.obj (op B)) where
   obj x := (ModuleCat.extendScalars (x.unop.hom : B →+* _)).obj N
   baseChange {A A'} φ x := ((ModuleCat.extendScalarsComp' (x.unop.hom : B →+* A)
@@ -61,14 +61,14 @@ noncomputable def ofModuleCat (N : ModuleCat.{u} B) : Module (yoneda.obj (op B))
       (ψ.hom : A' →+* A'') _ ((φ ≫ ψ).hom : A →+* A'') _ _ rfl rfl rfl rfl N
 
 /-- The functor sending a `B`-module `N` to the module `x ↦ A ⊗_{B,x} N` over `h_B`. -/
-@[simps]
+@[expose, simps]
 noncomputable def ofModuleCatFunctor : ModuleCat.{u} B ⥤ Module (yoneda.obj (op B)) where
   obj := ofModuleCat B
   map {N N'} g := ⟨fun {A} x ↦ (ModuleCat.extendScalars (x.unop.hom : B →+* A)).map g,
     fun φ x ↦ (ModuleCat.extendScalarsComp' _ _ _ rfl).inv.naturality g⟩
 
 /-- Evaluation of a module over `h_B` at the universal point `𝟙 B`. -/
-@[simps]
+@[expose, simps]
 def evalUniversal : Module (yoneda.obj (op B)) ⥤ ModuleCat.{u} B where
   obj M := M.obj (𝟙 (op B))
   map f := f.app (𝟙 (op B))
@@ -156,6 +156,7 @@ open TauCeti.FunctorOfPoints.Module in
 at the universal point `𝟙 B`, with inverse `N ↦ (x ↦ A ⊗_{B,x} N)`. The unit isomorphism at a
 point `x` is the inverse of `universalBaseChange`, the counit is the unitor of extension of
 scalars. -/
+@[expose]
 noncomputable def moduleCorepresentableEquiv : Module (yoneda.obj (op B)) ≌ ModuleCat.{u} B :=
   CategoryTheory.Equivalence.mk' (evalUniversal B) (ofModuleCatFunctor B)
     (NatIso.ofComponents (fun M ↦ isoMk (fun x ↦ (universalBaseChange M x).symm)
@@ -209,7 +210,6 @@ variable {B} in
 open TauCeti.FunctorOfPoints.Module in
 /-- `moduleCorepresentableEquiv` is compatible with pullback: for `g : B → B'`, pulling back along
 `h_{B'} → h_B` corresponds to extension of scalars along `g`. -/
-@[simps! hom_app inv_app]
 noncomputable def moduleCorepresentablePullbackIso {B' : CommAlgCat.{u} R} (g : B ⟶ B') :
     pullback (yoneda.map g.op) ⋙ (moduleCorepresentableEquiv B').functor ≅
       (moduleCorepresentableEquiv B).functor ⋙ ModuleCat.extendScalars (g.hom : B →+* B') :=
@@ -219,5 +219,19 @@ noncomputable def moduleCorepresentablePullbackIso {B' : CommAlgCat.{u} R} (g : 
   -- the inverses of `universalBaseChange` at the point `g.op`.
   NatIso.ofComponents (fun M ↦ (universalBaseChange M g.op).symm)
     (fun f ↦ universalBaseChange_inv_naturality f g.op)
+
+variable {B} in
+@[simp]
+lemma moduleCorepresentablePullbackIso_hom_app {B' : CommAlgCat.{u} R} (g : B ⟶ B')
+    (M : Module (yoneda.obj (op B))) :
+    (moduleCorepresentablePullbackIso g).hom.app M = (Module.universalBaseChange M g.op).inv :=
+  (rfl)
+
+variable {B} in
+@[simp]
+lemma moduleCorepresentablePullbackIso_inv_app {B' : CommAlgCat.{u} R} (g : B ⟶ B')
+    (M : Module (yoneda.obj (op B))) :
+    (moduleCorepresentablePullbackIso g).inv.app M = (Module.universalBaseChange M g.op).hom :=
+  (rfl)
 
 end TauCeti.FunctorOfPoints
