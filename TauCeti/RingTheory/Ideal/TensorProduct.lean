@@ -63,10 +63,8 @@ if every element of `I` factors as `s * k` with `k ∈ I` and `s ∈ √(t)`, th
 `I ⊗[R] S` (`Ideal.isSMulRegular_tensorProduct_of_isReduced`); when this holds for every regular
 `t`, `I ⊗[R] S` is torsion-free over `R` (`Ideal.isTorsionFree_tensorProduct_of_isReduced`).
 
-For an `S`-submodule `p : Submodule S A` of an `S`-algebra `A` and an `S`-module `M` annihilated
-by `t : S`, the inclusion `p → A` vanishes after tensoring with `M` when `algebraMap S A t`
-divides every element of `p` (`Submodule.rTensor_subtype_eq_zero_of_dvd`). When `algebraMap S A t`
-is radical in `A` and `(Ideal.span {t}).radical • ⊤ = ⊤` on `M`, the entire tensor product
+When `algebraMap S A t` is radical in `A` and `(Ideal.span {t}).radical • ⊤ = ⊤` on an
+`S`-module `M` annihilated by `t : S`, the entire tensor product
 `A ⊗[S] M` is subsingleton (`Ideal.subsingleton_tensorProduct_of_isRadical`). For an `R`-module `Q`
 with `K • ⊤ = ⊤`, the extended ideal satisfies `K S • ⊤ = ⊤` on `D ⊗[R] Q`
 (`Ideal.smul_top_eq_top_tensorProduct`), and if `K ≤ (Ideal.span {t}).radical` then the radical of
@@ -85,10 +83,10 @@ radical in `A` (`Ideal.rTensor_mkQ_bijective_of_isIdempotentElem`).
   https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207,
   file `src/Lib/PadicComparison/Descent/AlmostDescent.lean`
   (`New.Variety.rTensor_ideal_subtype_eq_zero`, `New.Variety.tensorPush_quotient_ne_zero`);
-  Apache 2.0, Copyright 2026 Anthropic, PBC. Source of the generalized submodule-vanishing,
-  radical-vanishing, ideal-generation, and quotient-bijectivity theorems
-  `Submodule.rTensor_subtype_eq_zero_of_dvd`, `Ideal.subsingleton_tensorProduct_of_isRadical`,
-  `Ideal.smul_top_eq_top_tensorProduct`, `Ideal.radical_smul_top_eq_top_tensorProduct`, and
+  Apache 2.0, Copyright 2026 Anthropic, PBC. Source of the generalized radical-vanishing,
+  ideal-generation, and quotient-bijectivity theorems
+  `Ideal.subsingleton_tensorProduct_of_isRadical`, `Ideal.smul_top_eq_top_tensorProduct`,
+  `Ideal.radical_smul_top_eq_top_tensorProduct`, and
   `Ideal.rTensor_mkQ_bijective_of_isIdempotentElem`.
 -/
 
@@ -602,34 +600,6 @@ theorem isTorsionFree_tensorProduct_of_isReduced (I : Ideal R) [Module.Flat R I]
   ⟨fun t ht ↦ I.isSMulRegular_tensorProduct_of_isReduced (hI t ht)⟩
 
 end Reduced
-
-end Ideal
-
-namespace Submodule
-
-section RTensorVanishing
-
-variable {S A M : Type*} [CommSemiring S] [Semiring A] [Algebra S A]
-  [AddCommMonoid M] [Module S M]
-
-/-- If `t : S` annihilates `M` and `algebraMap S A t` divides every element of an `S`-submodule
-`p : Submodule S A`, then the inclusion `p → A` vanishes after tensoring with `M` over `S`. -/
-theorem rTensor_subtype_eq_zero_of_dvd {t : S} (p : Submodule S A)
-    (htM : ∀ z : M, t • z = 0) (hp : ∀ y ∈ p, algebraMap S A t ∣ y) :
-    p.subtype.rTensor M = 0 := by
-  refine TensorProduct.ext' fun ⟨y, hy⟩ z ↦ ?_
-  obtain ⟨y', hy'⟩ := hp y hy
-  simp only [LinearMap.rTensor_tmul, Submodule.coe_subtype, LinearMap.zero_apply]
-  calc
-    y ⊗ₜ[S] z = (t • y') ⊗ₜ[S] z := by rw [hy', Algebra.smul_def]
-    _ = y' ⊗ₜ[S] (t • z) := smul_tmul t y' z
-    _ = 0 := by rw [htM z, tmul_zero]
-
-end RTensorVanishing
-
-end Submodule
-
-namespace Ideal
 
 section RadicalVanishing
 
