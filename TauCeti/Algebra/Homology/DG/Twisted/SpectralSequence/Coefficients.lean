@@ -219,11 +219,8 @@ private noncomputable def stageMap (f : DGRightModuleHom hM hN) (p : ℤ) :
 private theorem stageMap_comp_ι (f : DGRightModuleHom hM hN) (p : ℤ) :
     m.stageMap hM hN f p ≫ m.twistedIndexCochainComplexι hN p =
       m.twistedIndexCochainComplexι hM p ≫ m.twistedCochainComplexMap hM hN f := by
-  rw [stageMap, Category.assoc, Category.assoc,
-    twistedIndexFiltrationFunctorObjIso_hom_comp_indexFiltrationι,
-    indexFiltrationCoefficientMap_app_comp, ← Category.assoc (CochainComplex.filtrationFunctorObjIso
-      _ _ _).hom, ← twistedIndexFiltrationFunctorObjIso_hom_comp_indexFiltrationι, Category.assoc,
-    Iso.inv_hom_id_assoc]
+  rw [stageMap, Category.assoc, Iso.inv_comp_eq]
+  simp
 
 /-- On the underlying families of coefficients, the stage map applies `f` to every coefficient. -/
 private theorem twistedIndexCochainComplexXEquiv_stageMap_f_apply (f : DGRightModuleHom hM hN)
@@ -262,13 +259,6 @@ private theorem stageMap_comp_twistedIndexCochainComplexProj (f : DGRightModuleH
       ext y
       simp only [LinearMap.funLeft_apply, Function.comp_apply]
 
-/-- Below all generator indices the piece `F_p` of the index filtration is zero. -/
-private theorem isZero_twistedIndexFiltrationFunctor_obj {p : ℤ} (hp : ∀ x, p < ind x) :
-    IsZero ((m.twistedIndexFiltrationFunctor dM hM).obj p) := by
-  rw [CochainComplex.filtrationFunctor_obj, CochainComplex.filtrationEInt_coe,
-    m.twistedIndexSubobject_eq_bot hM hp]
-  exact IsZero.of_iso (isZero_zero _) Subobject.botCoeIsoZero
-
 /-- A quasi-isomorphism of coefficients restricts to quasi-isomorphisms of the stages, by
 induction along the index filtration from a stage below all indices. -/
 private theorem quasiIso_stageMap {f : DGRightModuleHom hM hN} (hf : f.IsQuasiIso) (p : ℤ) :
@@ -277,9 +267,9 @@ private theorem quasiIso_stageMap {f : DGRightModuleHom hM hN} (hf : f.IsQuasiIs
   -- Below all indices both stages vanish, so the stage map is an isomorphism.
   have hbot : ∀ q, (∀ x, q < ind x) → QuasiIso (m.stageMap hM hN f q) := fun q hq ↦ by
     have : IsIso (m.stageMap hM hN f q) := isIso_of_source_target_iso_zero _
-      ((m.isZero_twistedIndexFiltrationFunctor_obj hM hq).of_iso
+      ((m.isZero_twistedIndexFiltrationFunctor_obj dM hM hq).of_iso
         (m.twistedIndexFiltrationFunctorObjIso dM hM q).symm).isoZero
-      ((m.isZero_twistedIndexFiltrationFunctor_obj hN hq).of_iso
+      ((m.isZero_twistedIndexFiltrationFunctor_obj dN hN hq).of_iso
         (m.twistedIndexFiltrationFunctorObjIso dN hN q).symm).isoZero
     infer_instance
   rcases lt_or_ge p (a - 1) with hp | hp
