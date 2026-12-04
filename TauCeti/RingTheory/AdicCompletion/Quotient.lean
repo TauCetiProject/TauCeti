@@ -142,17 +142,17 @@ theorem ker_mapₐ_ofId_quotient [IsNoetherianRing A] :
     | add s t hs ht => simpa only [map_add] using K.add_mem hs ht
   apply le_antisymm
   · intro x hx
-    change completionMap x = 0 at hx
+    rw [RingHom.mem_ker] at hx
     rw [← mapAlgebraMapLinearEquiv_map_algebraLinearMap, map_eq_zero_iff _
       (mapAlgebraMapLinearEquiv I (A ⧸ J) (A ⧸ J)).injective] at hx
     obtain ⟨y, rfl⟩ := (hex x).mp hx
     exact hrange y
   · rw [Ideal.map_le_iff_le_comap]
     intro x hx
-    change completionMap (algebraMap A (AdicCompletion I A) x) = 0
-    rw [AdicCompletion.algebraMap_apply, Algebra.algebraMap_self_apply, mapₐ_of,
-      Algebra.ofId_apply, Ideal.Quotient.algebraMap_eq, Ideal.Quotient.eq_zero_iff_mem.mpr hx,
-      _root_.map_zero]
+    rw [Ideal.mem_comap, RingHom.mem_ker, AlgHom.commutes]
+    have hq : algebraMap A (A ⧸ J) x = 0 := by
+      simpa only [Ideal.Quotient.algebraMap_eq] using Ideal.Quotient.eq_zero_iff_mem.mpr hx
+    simp only [AdicCompletion.algebraMap_apply, hq, _root_.map_zero]
 
 /-- Completing a quotient of a Noetherian ring is equivalent to quotienting the completed
 ring by the extended ideal. -/
