@@ -24,10 +24,10 @@ of the weighted Littlewood–Paley square function:
 `‖J^s f‖_p ≈ ‖(∑ⱼ 2^{2js} |Δⱼ f|²)^{1/2}‖_p`
 
 for Schwartz functions `f` with values in a complex Hilbert space, with constants depending on
-`V`, `F`, `s`, `p` and `φ` only
-(`SchwartzMap.exists_eLpNorm_tsum_inhomogeneousLittlewoodPaley_le_mul_eLpNorm_fourierMultiplierCLM`
+`V`, `F`, `s`, `p` and `φ` only. The two inequalities are
+`ContDiffBump.exists_eLpNorm_tsum_inhomogeneousLittlewoodPaley_le_mul_eLpNorm_fourierMultiplierCLM`
 and
-`SchwartzMap.exists_eLpNorm_fourierMultiplierCLM_le_mul_eLpNorm_tsum_inhomogeneousLittlewoodPaley`).
+`ContDiffBump.exists_eLpNorm_fourierMultiplierCLM_le_mul_eLpNorm_tsum_inhomogeneousLittlewoodPaley`.
 On the Schwartz space `J^s` is the Fourier multiplier `SchwartzMap.fourierMultiplierCLM` with
 symbol `⟨ξ⟩^s`, which agrees on Schwartz functions with Mathlib's
 `TemperedDistribution.besselPotential`. At `s = 0`
@@ -44,7 +44,7 @@ Put `g = J^s f`. Then `2^{js} Δⱼ f = Bⱼ g` for the multiplier `Bⱼ` with s
 `‖g‖_p` and `‖(∑ⱼ |Bⱼ g|²)^{1/2}‖_p` for `g ∈ L²`
 (`TauCeti.exists_eLpNorm_tsum_besselLittlewoodPaley_le` and
 `TauCeti.exists_eLpNorm_le_mul_eLpNorm_tsum_besselLittlewoodPaley`), and the identity
-`Bⱼ (J^s f) = 2^{js} Δⱼ f` is `SchwartzMap.fourierMultiplierCLM_besselLittlewoodPaley_toLp`.
+`Bⱼ (J^s f) = 2^{js} Δⱼ f` is `ContDiffBump.fourierMultiplierCLM_besselLittlewoodPaley_toLp`.
 
 * **The square function bound.** On the support of `ψⱼ` the weight `⟨ξ⟩` is comparable to `2^j`,
   so the weighted pieces `2^{jt} ⟨ξ⟩^{-t} χⱼ` of any cutoffs `χⱼ` adapted to the dyadic scales have
@@ -410,7 +410,9 @@ end TauCeti
 
 /-! ### Schwartz functions -/
 
-namespace SchwartzMap
+namespace ContDiffBump
+
+open SchwartzMap
 
 variable {V F : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   [MeasurableSpace V] [BorelSpace V] [NormedAddCommGroup F] [InnerProductSpace ℂ F]
@@ -507,4 +509,4 @@ theorem exists_eLpNorm_fourierMultiplierCLM_le_mul_eLpNorm_tsum_inhomogeneousLit
     ((fourierMultiplierCLM F (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)) f).toLp 2)
   rwa [eLpNorm_tsum_besselLittlewoodPaley_eq, eLpNorm_congr_ae (coeFn_toLp _ 2 volume)] at h
 
-end SchwartzMap
+end ContDiffBump

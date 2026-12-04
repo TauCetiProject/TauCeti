@@ -724,9 +724,8 @@ theorem exists_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow_le_of_dyadic
       exact hξ (mem_closedBall_zero_iff.2 (hR i ξ (by exact_mod_cast h)).le)
   set σ : ι → 𝓢(V, ℂ) := fun i ↦
     (hc i).toSchwartzMap (Complex.ofRealCLM.contDiff.comp (hψ i))
-  -- Mathlib has no evaluation lemma for `HasCompactSupport.toSchwartzMap`; by definition it keeps
-  -- the underlying function, so `σ i ξ = ψ i ξ` holds by `rfl`.
-  obtain ⟨e, hP⟩ := IsDyadic.of_scale ha (σ := σ) (fun _ _ ↦ (rfl)) hψ hR hderiv hsum
+  obtain ⟨e, hP⟩ := IsDyadic.of_scale ha (σ := σ)
+    (fun _ _ ↦ HasCompactSupport.toSchwartzMap_toFun _ _ _) hψ hR hderiv hsum
   exact exists_eLpNorm_tsum_le hP hp hp_top
 
 open LittlewoodPaleySquare in
