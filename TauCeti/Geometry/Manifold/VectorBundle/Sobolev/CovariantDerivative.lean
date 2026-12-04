@@ -41,8 +41,9 @@ construction is shared with the realization of real Cauchy–Riemann operators o
 for every natural number `k` (`IsCovariantDerivativeOn.sobolevSuccL`), the realization
 `TauCeti.FiniteBundleAtlas.firstOrderSobolevSuccL` with the identity as leading part. At `k = 0`
 it is `IsCovariantDerivativeOn.sobolevL` (`IsCovariantDerivativeOn.sobolevSuccL_zero`), and it
-commutes with forgetting the highest weak derivative
-(`IsCovariantDerivativeOn.lowerOrderL_sobolevSuccL`).
+commutes with forgetting any number of weak derivatives
+(`IsCovariantDerivativeOn.lowerOrdersL_sobolevSuccL_add`, and
+`IsCovariantDerivativeOn.lowerOrderL_sobolevSuccL` for the highest one).
 
 **The connection norm.** The finite-chart norm of `W^{k+1,p}(V)` controls the weak derivatives of
 the chart data. Measuring the highest derivative through `∇` instead gives an equivalent norm: there
@@ -77,6 +78,9 @@ of order `k`, and the `W^{k+1,p}` norm of a function is controlled by its `W^{k,
 * `IsCovariantDerivativeOn.sobolevSuccL_apply`: the components of the realization at order
   `k + 1` are those of the weak derivative of the chart data plus those of the connection form
   applied to them.
+* `IsCovariantDerivativeOn.lowerOrdersL_sobolevSuccL_add`,
+  `IsCovariantDerivativeOn.lowerOrderL_sobolevSuccL`: the realizations at different orders commute
+  with forgetting weak derivatives.
 * `IsCovariantDerivativeOn.chartValueL_sobolevL_ofContMDiffSection_ae`,
   `IsCovariantDerivativeOn.coe_sobolevL_ofContMDiffSection`,
   `IsCovariantDerivativeOn.chartValueL_sobolevSuccL_ofContMDiffSection_ae`: on `C^{k+1}` sections
@@ -220,6 +224,15 @@ theorem sobolevSuccL_apply (k : ℕ) (w : SobolevSection A μ p (k + 1)) (i : Fi
 @[simp]
 theorem sobolevSuccL_zero : hcov.sobolevSuccL hs A μ p 0 = hcov.sobolevL hs A μ p :=
   A.firstOrderSobolevSuccL_zero μ p _ _ _ _
+
+/-- **Compatibility with the order.** Forgetting the `d` highest weak derivatives of the covariant
+derivative of a Sobolev section of order `k + d + 1` gives the covariant derivative of the section
+regarded as one of order `k + 1`. -/
+theorem lowerOrdersL_sobolevSuccL_add (k d : ℕ) (w : SobolevSection A μ p (k + d + 1)) :
+    A.tangentHom.sectionChartData.lowerOrdersL μ p k d (hcov.sobolevSuccL hs A μ p (k + d) w) =
+      hcov.sobolevSuccL hs A μ p k
+        (A.sectionChartData.lowerOrdersL μ p (k + 1) d ((Nat.add_right_comm k d 1) ▸ w)) :=
+  A.lowerOrdersL_firstOrderSobolevSuccL_add μ p k _ _ _ _ d w
 
 /-- **Compatibility with the order.** Forgetting the highest weak derivative of the covariant
 derivative of a Sobolev section of order `k + 2` gives the covariant derivative of the section
