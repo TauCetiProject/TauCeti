@@ -624,6 +624,14 @@ theorem infinitySection_notMem_range_polynomialChartι (x : Spec (.of R)) :
     infinitySection R x ∉ Set.range (polynomialChartι R 0) := by
   exact (Set.ext_iff.mp (range_infinitySection R) _).mp ⟨x, rfl⟩
 
+/-- **The projective line over a nontrivial ring has two distinct points**: a point of the
+infinity section lies outside the affine-line chart, which is itself nonempty. -/
+instance nontrivial [Nontrivial R] : Nontrivial (projectiveLine R) := by
+  obtain ⟨x⟩ : Nonempty (Spec (.of R)) := inferInstanceAs (Nonempty (PrimeSpectrum R))
+  obtain ⟨q⟩ : Nonempty (Spec (.of R[X])) := inferInstanceAs (Nonempty (PrimeSpectrum R[X]))
+  exact ⟨⟨polynomialChartι R 0 q, infinitySection R x,
+    fun h ↦ infinitySection_notMem_range_polynomialChartι R x ⟨q, h⟩⟩⟩
+
 variable (K : Type u) [Field K]
 
 /-- The point `[0 : 1]` at infinity on the projective line over a field. -/
