@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.RatFunc.Valuation
 public import Mathlib.LinearAlgebra.Matrix.Rank
 import Mathlib.Algebra.BigOperators.Field
+import Mathlib.Algebra.Polynomial.OfFn
 import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.FieldTheory.RatFunc.Valuation
 import TauCeti.LinearAlgebra.Matrix.Rank
@@ -32,9 +33,11 @@ valuation `exp 1`.
 
 On the stratum `A_m ∖ A_(m-1)` the approximants are reduced: `h₁` and `h₂` are coprime, and when
 `m' < m` the error has valuation exactly `-L - 1 + m - m'`. When moreover `2 m ≤ L` the approximant
-is unique, since two of them differ by a polynomial of negative valuation. This makes the
-approximant a well-defined function on each stratum, the input for charting the major arcs by
-pairs of polynomials.
+is unique: for two approximants `h₁ / h₂` and `g₁ / g₂`, clearing denominators in their errors
+shows that `T^L (h₁ g₂ - g₁ h₂)` has degree `< 2 m ≤ L`, so the cross numerator `h₁ g₂ - g₁ h₂`
+vanishes, and then coprimality and monicity identify the pairs. This makes the approximant a
+well-defined function on each stratum, the input for charting the major arcs by pairs of
+polynomials.
 
 The zero-based conventions are: `b : Fin L → K` with `b r` the coefficient of `T^(-(r+1))`, and
 `frequencyHankelMatrix L m b` has entry `b (i + j)` in row `i` and column `j`. Stages `m ≥ L` are
@@ -131,28 +134,36 @@ theorem mem_hankelArc_iff_exists_mulVec_eq_zero :
 noncomputable def frequencyNumerator (b : Fin L → K) : K[X] :=
   ∑ r : Fin L, monomial (L - 1 - r) (b r)
 
+/-- The numerator `T^L α` is the polynomial whose coefficient vector is `b` reversed. -/
+private theorem frequencyNumerator_eq_ofFn [DecidableEq K] (b : Fin L → K) :
+    frequencyNumerator b = ofFn L (b ∘ Fin.rev) := by
+  rw [ofFn_eq_sum_monomial, frequencyNumerator, ← Equiv.sum_comp Fin.revPerm]
+  refine Finset.sum_congr rfl fun r _ => ?_
+  simp only [Fin.revPerm_apply, Function.comp_apply, Fin.val_rev]
+  rw [show L - 1 - (L - ((r : ℕ) + 1)) = r by omega]
+
 /-- The coefficient of `T^(L-1-r)` in the numerator `T^L α` is `b r`. -/
 @[simp]
 theorem coeff_frequencyNumerator (b : Fin L → K) (r : Fin L) :
     (frequencyNumerator b).coeff (L - 1 - r) = b r := by
-  simp only [frequencyNumerator, finsetSum_coeff]
-  rw [Finset.sum_eq_single r (fun k _ hk => coeff_monomial_of_ne _ fun h => hk (Fin.ext (by omega)))
-    (by simp), coeff_monomial_same]
+  classical
+  rw [frequencyNumerator_eq_ofFn, ofFn_coeff_eq_val_of_lt _ (by omega), Function.comp_apply]
+  exact congrArg b (Fin.ext (by simp only [Fin.val_rev]; omega))
 
 /-- The numerator `T^L α` has degree `< L`. -/
 theorem degree_frequencyNumerator_lt (b : Fin L → K) :
     (frequencyNumerator b).degree < L := by
-  refine degree_lt_iff_coeff_zero _ _ |>.mpr fun s hs => ?_
-  simp only [frequencyNumerator, finsetSum_coeff]
-  exact Finset.sum_eq_zero fun r _ => coeff_monomial_of_ne _ (by omega)
+  classical
+  exact frequencyNumerator_eq_ofFn b ▸ ofFn_degree_lt _
 
 /-- The entries of `H_m(b) c` are the coefficients of `T^(L-1-i)` in `p_c · T^L α`, where
 `p_c = ∑_j c_j T^j`. -/
-private theorem mulVec_apply_eq_coeff (b : Fin L → K) (c : Fin (m + 1) → K) (i : Fin (L - m)) :
+private theorem mulVec_apply_eq_coeff [DecidableEq K] (b : Fin L → K) (c : Fin (m + 1) → K)
+    (i : Fin (L - m)) :
     (frequencyHankelMatrix L m b *ᵥ c) i =
-      ((∑ j : Fin (m + 1), monomial j (c j)) * frequencyNumerator b).coeff (L - 1 - i) := by
-  simp only [Matrix.mulVec, dotProduct, frequencyHankelMatrix_apply, frequencyNumerator,
-    Finset.sum_mul, Finset.mul_sum, monomial_mul_monomial, finsetSum_coeff]
+      (ofFn (m + 1) c * frequencyNumerator b).coeff (L - 1 - i) := by
+  simp only [ofFn_eq_sum_monomial, Matrix.mulVec, dotProduct, frequencyHankelMatrix_apply,
+    frequencyNumerator, Finset.sum_mul, Finset.mul_sum, monomial_mul_monomial, finsetSum_coeff]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun j _ => ?_
   refine Eq.symm ((Finset.sum_eq_single (M := K) (⟨i + j, by omega⟩ : Fin L) (fun r _ hr => ?_)
@@ -167,19 +178,13 @@ that the coefficients of `T^m, …, T^(L-1)` in `h · T^L α` vanish. -/
 theorem mem_hankelArc_iff_exists_monic :
     b ∈ hankelArc K L m ↔ ∃ h : K[X], h.Monic ∧ h.natDegree ≤ m ∧
       ∀ t, m ≤ t → t < L → (h * frequencyNumerator b).coeff t = 0 := by
+  classical
   rw [mem_hankelArc_iff_exists_mulVec_eq_zero]
   constructor
   · rintro ⟨c, hc, hker⟩
-    set p : K[X] := ∑ j : Fin (m + 1), monomial j (c j) with hp_def
-    have hpc (j : Fin (m + 1)) : p.coeff j = c j := by
-      simp only [hp_def, finsetSum_coeff]
-      rw [Finset.sum_eq_single j (fun k _ hk => coeff_monomial_of_ne _ fun h => hk (Fin.ext h.symm))
-        (by simp), coeff_monomial_same]
-    have hp : p ≠ 0 := by
-      obtain ⟨j, hj⟩ := Function.ne_iff.mp hc
-      exact fun h => hj (by rw [← hpc j, h, coeff_zero, Pi.zero_apply])
-    have hpdeg : p.natDegree ≤ m :=
-      natDegree_sum_le_of_forall_le _ _ fun j _ => (natDegree_monomial_le _).trans (by omega)
+    set p : K[X] := ofFn (m + 1) c with hp_def
+    have hp : p ≠ 0 := (map_ne_zero_iff _ (injective_ofFn _)).mpr hc
+    have hpdeg : p.natDegree ≤ m := Nat.lt_succ_iff.mp (ofFn_natDegree_lt (by omega) c)
     refine ⟨p * C p.leadingCoeff⁻¹, monic_mul_leadingCoeff_inv hp,
       (natDegree_mul_leadingCoeff_inv p hp).trans_le hpdeg, fun t hmt htL => ?_⟩
     have h := congrFun hker ⟨L - 1 - t, by omega⟩
@@ -187,13 +192,10 @@ theorem mem_hankelArc_iff_exists_monic :
       ← hp_def] at h
     rw [mul_right_comm, coeff_mul_C, h, zero_mul]
   · rintro ⟨h, hmon, hdeg, hcoeff⟩
-    refine ⟨fun j => h.coeff j, fun hc => ?_, funext fun i => ?_⟩
+    refine ⟨toFn (m + 1) h, fun hc => ?_, funext fun i => ?_⟩
     · have := congrFun hc ⟨h.natDegree, by omega⟩
-      simp [hmon.coeff_natDegree] at this
-    · have hsum : ∑ j : Fin (m + 1), monomial (j : ℕ) (h.coeff j) = h := by
-        rw [Fin.sum_univ_eq_sum_range (fun j => monomial j (h.coeff j)), ← as_sum_range']
-        omega
-      rw [mulVec_apply_eq_coeff, hsum, Pi.zero_apply]
+      simp [toFn, hmon.coeff_natDegree] at this
+    · rw [mulVec_apply_eq_coeff, ofFn_comp_toFn_eq_id_of_natDegree_lt (by omega), Pi.zero_apply]
       exact hcoeff _ (by omega) (by omega)
 
 /-! ### Nesting and the extreme stages -/
