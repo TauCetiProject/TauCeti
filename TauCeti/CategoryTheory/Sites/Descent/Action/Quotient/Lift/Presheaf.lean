@@ -5,14 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Sites.Descent.Action.Quotient.Torsor
+public import TauCeti.CategoryTheory.Sites.Descent.Action.Quotient.Lift.Basic
 
 /-!
 # The presheaf of lifts along the projection to a quotient
 
 Let a group object `G` act on `X` in a cartesian monoidal category with a topology `J`, let
 `π : X ⟶ [X/G]` be the projection to the quotient, and let `a` be an object of `[X/G]` over `T`.
-`Torsor.lean` defines the lifts of `a` along `π` (`ModObj.actionQuotient.Lift`), the action of
+`Lift/Basic.lean` defines the lifts of `a` along `π` (`ModObj.actionQuotient.Lift`), the action of
 the sections of `G` on them and their restriction `Lift.pullback` along a single map. This file
 proves that restriction is functorial, up to the unit and composition isomorphisms of `[X/G]`,
 and assembles the lifts into a presheaf of sets on the slice over `T`, with the sections of `G`

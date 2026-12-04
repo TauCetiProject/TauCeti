@@ -216,7 +216,7 @@ theorem isSheaf_liftPresheaf (a : (actionQuotient G X J).obj (.mk (op T))) :
 
 /-- The sheaf of lifts of an object `a` of `[X/G]` over `T` on the slice over `T`, see
 `liftPresheaf`. -/
-def liftSheaf (a : (actionQuotient G X J).obj (.mk (op T))) :
+@[expose] def liftSheaf (a : (actionQuotient G X J).obj (.mk (op T))) :
     Sheaf (J.over T) (Type v) where
   obj := liftPresheaf J a
   property := isSheaf_liftPresheaf J a
