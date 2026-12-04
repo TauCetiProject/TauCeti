@@ -6,9 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.SpecificGroups.Alternating
+public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.NumberTheory.Real.GoldenRatio
+public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.RepresentationTheory.SU2.BinaryTetrahedral
 import TauCeti.Algebra.Quaternion.Map
+import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.SpecialUnitary
+import TauCeti.RepresentationTheory.ClassicalGroups.Volume
 import TauCeti.NumberTheory.Real.GoldenRatio
 
 /-!
@@ -54,9 +58,13 @@ coordinate set has at most `24 + 12 · 8 = 120` points, so the two coincide and 
 
 * `TauCeti.SU2.binaryIcosahedralTau`: the element `τ = (φ⁻¹ + φ i + j) / 2` of order five.
 * `TauCeti.SU2.binaryIcosahedralSubgroup`: the binary icosahedral subgroup of `SU(2)`.
+* `TauCeti.SU2.binaryIcosahedralDefiningRepresentation`: its action on `ℂ²` by matrix
+  multiplication.
 
 ## Main results
 
+* `TauCeti.SU2.binaryIcosahedralDefiningRepresentation_preserves_alternatingForm`: this action
+  preserves the standard determinant form `Matrix.detRowAlternating`.
 * `TauCeti.SU2.mem_binaryIcosahedralSubgroup_iff`: the coordinate description of its elements.
 * `TauCeti.SU2.natCard_binaryIcosahedralSubgroup`: it has exactly 120 elements.
 * `TauCeti.SU2.relIndex_binaryTetrahedralSubgroup_binaryIcosahedralSubgroup`: the binary tetrahedral
@@ -466,6 +474,23 @@ binary tetrahedral subgroup together with the 96 quaternions obtained from
 `(0, ±1, ±φ, ±φ⁻¹) / 2` by even permutations of the coordinates, the vertices of the 600-cell. -/
 noncomputable def binaryIcosahedralSubgroup : Subgroup SU2 :=
   (Subgroup.closure generators).copy binaryIcosahedralSet coe_closure_generators.symm
+
+/-- The defining representation of `binaryIcosahedralSubgroup` on `Fin 2 → ℂ`, obtained by
+restricting `TauCeti.stdSLRep` along `Matrix.specialUnitaryGroup.toSL`. -/
+noncomputable def binaryIcosahedralDefiningRepresentation :
+    Representation ℂ binaryIcosahedralSubgroup (Fin 2 → ℂ) :=
+  (stdSLRep ℂ 2).comp (Matrix.specialUnitaryGroup.toSL.comp binaryIcosahedralSubgroup.subtype)
+
+/-- The defining representation of the binary icosahedral subgroup preserves the standard
+alternating form `Matrix.detRowAlternating` on `Fin 2 → ℂ`. -/
+@[simp]
+theorem binaryIcosahedralDefiningRepresentation_preserves_alternatingForm
+    (g : binaryIcosahedralSubgroup) :
+    Matrix.detRowAlternating.compLinearMap (binaryIcosahedralDefiningRepresentation g) =
+      Matrix.detRowAlternating := by
+  ext v
+  rw [AlternatingMap.compLinearMap_apply]
+  exact detRowAlternating_stdSLRep ℂ 2 (Matrix.specialUnitaryGroup.toSL g.val) v
 
 /-- Membership in the binary icosahedral subgroup: an element is binary tetrahedral, or its
 quaternion coordinates are `x / 2` for a vector `x` whose absolute values are `(0, 1, φ, φ⁻¹)`
