@@ -40,6 +40,8 @@ descendant at any vertex is strongly regular on `n - 1` vertices with degree `k`
   avoiding `x`, read off the descendant at `x`.
 * `SimpleGraph.isRegularTwoGraph_oddTripleSet_iff_isSRGWith`: regular two-graphs and strongly
   regular descendants.
+* `SimpleGraph.isRegularTwoGraph_oddTripleSet_of_isSRGWith`: a strongly regular descendant with
+  `k = 2μ` gives a regular two-graph, for every graph `G`.
 
 ## References
 
@@ -64,7 +66,7 @@ variable {G} {x : V}
 
 /-- Two vertices of the descendant at `x` are adjacent when they are distinct and their adjacency
 in `G` agrees with the comparison of their adjacencies to `x`. -/
-@[simp]
+@[simp, grind =]
 theorem descendant_adj {y z : {y : V // y ≠ x}} :
     (G.descendant x).Adj y z ↔ y ≠ z ∧ (G.Adj y z ↔ (G.Adj x y ↔ G.Adj x z)) := by
   simp [descendant, switch_adj, Subtype.coe_ne_coe]
@@ -131,8 +133,7 @@ theorem descendant_eq_bot_iff : G.descendant x = ⊥ ↔ ∃ U : Set V, G.switch
     have hD : (G.descendant x).Adj ⟨u, hu⟩ ⟨v, hv⟩ := by
       rw [descendant_adj]
       simpa [switch_adj, Subtype.coe_ne_coe] using huv
-    rw [h] at hD
-    exact hD
+    exact (bot_adj _ _).mp (h ▸ hD)
   · rintro ⟨U, hU⟩
     rw [← descendant_switch U, hU, descendant_bot]
 
@@ -241,6 +242,36 @@ private theorem isRegularTwoGraph_oddTripleSet_iff_descendant {k : ℕ} :
     tauto
   · exact h₂ ⟨u, hu⟩ ⟨v, hv⟩ (by simpa using huv)
 
+/-- If the descendant of `G` at `x` is strongly regular on `n - 1` vertices with degree `k` and
+`k = 2μ`, then the two-graph of `G` is regular of degree `k`. -/
+theorem isRegularTwoGraph_oddTripleSet_of_isSRGWith (x : V) {k ℓ μ : ℕ}
+    (h : (G.descendant x).IsSRGWith (Fintype.card V - 1) k ℓ μ) (hk : k = 2 * μ) :
+    IsRegularTwoGraph G.oddTripleSet k := by
+  subst hk
+  have hcard : Fintype.card {y : V // y ≠ x} = Fintype.card V - 1 := by
+    rw [Fintype.card_subtype_compl, Fintype.card_subtype_eq]
+  have hpos : 0 < Fintype.card V := Fintype.card_pos_iff.mpr ⟨x⟩
+  rw [isRegularTwoGraph_oddTripleSet_iff_descendant (x := x)]
+  refine ⟨h.regular, fun y z hyz ↦ ?_⟩
+  by_cases hadj : (G.descendant x).Adj y z
+  · have hsum := ncard_add_degree_add_degree_of_adj hadj
+    have hlt := hadj.card_commonNeighbors_lt_degree
+    have hdeg := (G.descendant x).degree_lt_card_verts y
+    rw [h.of_adj y z hadj, h.regular y] at hlt
+    rw [h.regular y, h.regular z, h.of_adj y z hadj] at hsum
+    rw [h.regular y, hcard] at hdeg
+    have hμ : 0 < μ := by omega
+    -- The parameter relation `k (k - λ - 1) = (n - 1 - k - 1) μ` with `k = 2μ`.
+    have hp := IsSRGWith.param_eq _ h (by omega)
+    have hp' : 2 * (2 * μ - ℓ - 1) * μ = (Fintype.card V - 1 - 2 * μ - 1) * μ := by
+      rw [← hp]
+      ring
+    have := Nat.eq_of_mul_eq_mul_right hμ hp'
+    omega
+  · have := ncard_add_two_mul_card_commonNeighbors_of_not_adj hyz hadj
+    rw [h.of_not_adj hyz hadj, h.regular y, h.regular z] at this
+    omega
+
 /-- **Regular two-graphs and their descendants.** If `G` is not switching equivalent to the
 complete graph, then for every vertex `x` the two-graph of `G` is regular of degree `k` exactly
 when the descendant of `G` at `x` is strongly regular on `n - 1` vertices with degree `k` and
@@ -251,44 +282,22 @@ theorem isRegularTwoGraph_oddTripleSet_iff_isSRGWith (hK : ¬∃ U : Set V, G.sw
       ∃ ℓ μ : ℕ, (G.descendant x).IsSRGWith (Fintype.card V - 1) k ℓ μ ∧ k = 2 * μ := by
   have hcard : Fintype.card {y : V // y ≠ x} = Fintype.card V - 1 := by
     rw [Fintype.card_subtype_compl, Fintype.card_subtype_eq]
-  have hpos : 0 < Fintype.card V := Fintype.card_pos_iff.mpr ⟨x⟩
-  rw [isRegularTwoGraph_oddTripleSet_iff_descendant (x := x)]
-  constructor
-  · rintro ⟨hdeg, hpair⟩
-    have hμ {y z} (hyz : y ≠ z) (h : ¬(G.descendant x).Adj y z) :
-        2 * Fintype.card ((G.descendant x).commonNeighbors y z) = k := by
-      have := ncard_add_two_mul_card_commonNeighbors_of_not_adj hyz h
-      rw [hpair y z hyz, hdeg, hdeg] at this
-      omega
-    -- Two distinct nonadjacent points exist, since the descendant is not complete.
-    obtain ⟨y, z, hyz, h⟩ : ∃ y z, y ≠ z ∧ ¬(G.descendant x).Adj y z := by
-      by_contra! hc
-      exact hK (descendant_eq_top_iff.mp (eq_top_iff.mpr fun y z hyz ↦ hc y z hyz))
-    refine ⟨(3 * k - Fintype.card V) / 2, k / 2, ⟨hcard, hdeg, fun y z h ↦ ?_,
-      fun y z hyz h ↦ by have := hμ hyz h; omega⟩, by have := hμ hyz h; omega⟩
-    have := ncard_add_degree_add_degree_of_adj h
-    rw [hpair y z h.ne, hdeg, hdeg] at this
+  refine ⟨fun hreg ↦ ?_, fun ⟨_, _, h, hk⟩ ↦ isRegularTwoGraph_oddTripleSet_of_isSRGWith x h hk⟩
+  obtain ⟨hdeg, hpair⟩ := isRegularTwoGraph_oddTripleSet_iff_descendant (x := x) |>.mp hreg
+  have hμ {y z} (hyz : y ≠ z) (h : ¬(G.descendant x).Adj y z) :
+      2 * Fintype.card ((G.descendant x).commonNeighbors y z) = k := by
+    have := ncard_add_two_mul_card_commonNeighbors_of_not_adj hyz h
+    rw [hpair y z hyz, hdeg, hdeg] at this
     omega
-  · rintro ⟨ℓ, μ, h, rfl⟩
-    refine ⟨h.regular, fun y z hyz ↦ ?_⟩
-    by_cases hadj : (G.descendant x).Adj y z
-    · have hsum := ncard_add_degree_add_degree_of_adj hadj
-      have hlt := hadj.card_commonNeighbors_lt_degree
-      have hdeg := (G.descendant x).degree_lt_card_verts y
-      rw [h.of_adj y z hadj, h.regular y] at hlt
-      rw [h.regular y, h.regular z, h.of_adj y z hadj] at hsum
-      rw [h.regular y, hcard] at hdeg
-      have hμ : 0 < μ := by omega
-      -- The parameter relation `k (k - λ - 1) = (n - 1 - k - 1) μ` with `k = 2μ`.
-      have hp := IsSRGWith.param_eq _ h (by omega)
-      have hp' : 2 * (2 * μ - ℓ - 1) * μ = (Fintype.card V - 1 - 2 * μ - 1) * μ := by
-        rw [← hp]
-        ring
-      have := Nat.eq_of_mul_eq_mul_right hμ hp'
-      omega
-    · have := ncard_add_two_mul_card_commonNeighbors_of_not_adj hyz hadj
-      rw [h.of_not_adj hyz hadj, h.regular y, h.regular z] at this
-      omega
+  -- Two distinct nonadjacent points exist, since the descendant is not complete.
+  obtain ⟨y, z, hyz, h⟩ : ∃ y z, y ≠ z ∧ ¬(G.descendant x).Adj y z := by
+    by_contra! hc
+    exact hK (descendant_eq_top_iff.mp (eq_top_iff.mpr fun y z hyz ↦ hc y z hyz))
+  refine ⟨(3 * k - Fintype.card V) / 2, k / 2, ⟨hcard, hdeg, fun y z h ↦ ?_,
+    fun y z hyz h ↦ by have := hμ hyz h; omega⟩, by have := hμ hyz h; omega⟩
+  have := ncard_add_degree_add_degree_of_adj h
+  rw [hpair y z h.ne, hdeg, hdeg] at this
+  omega
 
 end Counting
 
