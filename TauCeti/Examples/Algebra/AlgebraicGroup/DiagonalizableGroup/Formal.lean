@@ -40,6 +40,7 @@ noncomputable example (R A : Type*) [CommSemiring R] [CommRing A] [Algebra R A] 
 example : (1 + X : ℤ[X]) ^ 2 - 1 ∈ Ideal.span {(2 : ℤ[X]), X} ^ 2 := by
   have h := Ideal.pow_pow_sub_pow_pow_mem_pow_succ (I := Ideal.span {(2 : ℤ[X]), X}) (n := 2)
     (a := 1 + X) (b := 1) (by exact_mod_cast Ideal.subset_span (Set.mem_insert _ _))
+    (Commute.one_right _)
     (by simpa using Ideal.subset_span (Set.mem_insert_of_mem _ rfl)) 1
   simpa using h
 

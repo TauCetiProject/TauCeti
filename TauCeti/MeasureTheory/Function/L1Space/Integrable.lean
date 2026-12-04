@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
+import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.Tactic.NormNum
 import TauCeti.Analysis.Normed.Module.Basic
@@ -73,6 +74,8 @@ measure `μ` weighted by `‖h‖ₑ` has an integrable scalar product with `h`
 
 The reciprocal of a density over a finite base measure is integrable under the weighted measure,
 even when that measure is infinite (`AEMeasurable.integrable_inv_toReal_withDensity`).
+An almost everywhere measurable real variable lies in `L²` if and only if its extended second
+moment is finite (`AEMeasurable.memLp_two_iff_lintegral_ofReal_sq_ne_top`).
 
 Mathlib's real-linear isometry `MeasureTheory.withDensitySMulLI`, multiplication by a weight
 `w : α → ℝ≥0` from `L¹(w μ)` to `L¹(μ)`, is `w • u` almost everywhere
@@ -325,6 +328,15 @@ theorem integrable_smul_of_integrable_withDensity_enorm {α 𝕜 E : Type*} [Mea
   refine hf.mono (hfm.smul hh) (.of_forall fun x ↦ ?_)
   rw [norm_smul, NNReal.smul_def, norm_smul, coe_nnNorm, Real.norm_of_nonneg (norm_nonneg _),
     mul_comm]
+
+/-- An almost everywhere measurable real variable lies in `L²` if and only if its extended second
+moment is finite. -/
+theorem _root_.AEMeasurable.memLp_two_iff_lintegral_ofReal_sq_ne_top {Ω : Type*}
+    {_ : MeasurableSpace Ω} {μ : Measure Ω} {Y : Ω → ℝ} (hY : AEMeasurable Y μ) :
+    MemLp Y 2 μ ↔ ∫⁻ ω, ENNReal.ofReal (Y ω ^ 2) ∂μ ≠ ∞ :=
+  (memLp_two_iff_integrable_sq hY.aestronglyMeasurable).trans
+    (lintegral_ofReal_ne_top_iff_integrable
+      (hY.pow_const 2).aestronglyMeasurable (.of_forall fun ω ↦ sq_nonneg (Y ω))).symm
 
 /-! ### Multiplication by a weight between `L¹` spaces -/
 

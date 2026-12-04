@@ -187,7 +187,7 @@ protected theorem map {L' : Type*} [LieRing L'] [LieAlgebra R L'] (h : IsRootPla
     obtain ⟨H, rfl⟩ := et.surjective H
     obtain ⟨v, rfl⟩ := eE.surjective v
     simp only [LinearEquiv.conj_apply_apply, LinearEquiv.symm_apply_apply, LinearMap.comp_apply,
-      LinearEquiv.coe_coe, het, heE, ← LieEquiv.map_lie, h.lie_apply, map_smul]
+      LinearEquiv.coe_toLinearMap, het, heE, ← LieEquiv.map_lie, h.lie_apply, map_smul]
 
 /-- **The orbit derivative on a root plane.** The derivative `q_p A = ⁅A, p⁆` at the identity
 of the orbit map through `p ∈ t` is `-α(p) J` on a root plane. -/

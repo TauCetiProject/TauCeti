@@ -32,7 +32,9 @@ because the `M - 1` Plücker vectors above lie in `S(Q)` and span a hyperplane, 
 `ν (M - 1) ^ d` (`TauCeti.NumberField.approxLowerConst_mul_rpow_le_last_successiveMinimum_pow`).
 For every choice of the bijections `σ`, `Q` raised to the weight of `S(Q)` is at most a constant
 times `(μ (k - 1) / μ k) ^ d` by Minkowski's second theorem for the original domain
-(`TauCeti.NumberField.rpow_approxWeight_wedgeExponent_le`). The bound on the first `M - 1` minima
+(`TauCeti.NumberField.rpow_approxWeight_wedgeExponent_le`); since moving the minima to one infinite
+place does not change the weight, the same bound holds for the exponents `wedgeExponentAt`
+(`TauCeti.NumberField.rpow_approxWeight_wedgeExponentAt_le`). The bound on the first `M - 1` minima
 uses the bijections from the Plücker construction.
 
 A large jump between consecutive minima exists whenever the domain has rank `R` with
@@ -49,6 +51,8 @@ has rank exactly `M - 1`.
 
 * `TauCeti.NumberField.rpow_approxWeight_wedgeExponent_le`: the weight bound in terms of the
   ratio of consecutive minima of the original domain.
+* `TauCeti.NumberField.rpow_approxWeight_wedgeExponentAt_le`: the same bound for the wedge domain
+  with the minima at one infinite place.
 * `TauCeti.NumberField.exists_pos_rpow_approxWeight_wedgeExponent_le`: the weight power bound
   uniform over all positive levels and degrees.
 * `TauCeti.NumberField.exists_pos_mul_approxWeight_wedgeExponent_le_add_logb` combines that bound
@@ -128,6 +132,28 @@ theorem rpow_approxWeight_wedgeExponent_le {S₀ : Finset (FinitePlace K)}
           (Submodule.successiveMinimum_nonneg (approxModule S₀ L c Q) (approxBody L c Q) _)
           (Submodule.successiveMinimum_nonneg (approxModule S₀ L c Q) (approxBody L c Q) _)
         gcongr
+
+/-- **The wedge domain at `w₀` of the successive minima is small after a large jump.** Let `μ` be
+the successive minima over `K` of an approximation domain of level `0 < Q ≠ 1` with forms
+independent at the infinite places and at `S₀`. For `0 < p`, `k + p = card ι` and `0 < C`,
+`Q ^ approxWeight` of the exponents `wedgeExponentAt c p k w₀ σ μ C Q` is at most
+`A ^ e · C ^ (M · [K : ℚ]) · (μ (k - 1) / μ k) ^ [K : ℚ]`, with the constants of
+`rpow_approxWeight_wedgeExponent_le`. -/
+theorem rpow_approxWeight_wedgeExponentAt_le {S₀ : Finset (FinitePlace K)}
+    {L : AbsoluteValue K ℝ → ι → Dual K (ι → K)}
+    (hLinf : ∀ v : InfinitePlace K, LinearIndependent K (L v.val))
+    (hLfin : ∀ v ∈ S₀, LinearIndependent K (L v.val)) (c : AbsoluteValue K ℝ → ι → ℝ)
+    {p k : ℕ} (hp : 0 < p) (hkp : k + p = Fintype.card ι) (w₀ : InfinitePlace K)
+    (σ : Fin (Fintype.card ι) ≃ ι) (hC : 0 < C) (hQ₀ : 0 < Q) (hQ₁ : Q ≠ 1) :
+    Q ^ approxWeight S₀ (wedgeExponentAt c p k w₀ σ
+        ((approxModule S₀ L c Q).successiveMinimum (approxBody L c Q)) C Q) ≤
+      approxUpperConst S₀ L ^ (Fintype.card ι - 1).choose (p - 1) *
+        C ^ ((Fintype.card ι).choose p * finrank ℚ K) *
+          ((approxModule S₀ L c Q).successiveMinimum (approxBody L c Q) (k - 1) /
+            (approxModule S₀ L c Q).successiveMinimum (approxBody L c Q) k) ^ finrank ℚ K := by
+  rw [approxWeight_wedgeExponentAt S₀ c hp w₀ σ
+    fun _ ↦ successiveMinimum_approx_pos hLinf hLfin c hQ₀]
+  exact rpow_approxWeight_wedgeExponent_le hLinf hLfin c hp hkp (fun _ ↦ σ) hC hQ₀ hQ₁
 
 /-- For forms independent at the infinite places and at `S₀` and a nonzero constant `C`,
 the constant in the wedge weight power bound can be chosen uniformly over all positive levels,

@@ -281,6 +281,8 @@ variable {K : Type*} [Field K] [NumberField K] {θ : 𝓞 K} {d : ℤ}
 radicand `d`. -/
 theorem smul_gen_eq_or_eq_neg (hmin : minpoly ℤ θ = X ^ 2 - C d) (σ : K ≃ₐ[ℚ] K) :
     σ • θ = θ ∨ σ • θ = -θ := by
+  have : SMulCommClass (K ≃ₐ[ℚ] K) ℤ (𝓞 K) :=
+    ⟨fun σ n x ↦ map_zsmul (MulSemiringAction.toRingHom _ (𝓞 K) σ) n x⟩
   have hσ : (σ • θ) ^ 2 = θ ^ 2 := by
     rw [← smul_pow', gen_sq hmin, smul_algebraMap]
   exact sq_eq_sq_iff_eq_or_eq_neg.mp hσ

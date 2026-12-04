@@ -13,7 +13,11 @@ public import TauCeti.RingTheory.FormalGroup.Lie.Basic
 A `FormalLieGroup.Hom` is an origin-preserving tuple of series compatible with the
 laws of two `FormalLieGroup`s. The coordinate variables give `FormalLieGroup.Hom.id`,
 and `MvPowerSeries.subst` gives `FormalLieGroup.Hom.comp`. Use `FormalLieGroup.Hom.ext`
-to compare maps coordinatewise.
+to compare maps coordinatewise. `FormalLieGroup.Hom.instAddCommMonoid` uses substitution
+into the codomain law for pointwise addition and the all-zero tuple for zero.
+Composition preserves both in each argument, as shown by `FormalLieGroup.Hom.add_comp`,
+`FormalLieGroup.Hom.comp_add`, `FormalLieGroup.Hom.zero_comp`, and
+`FormalLieGroup.Hom.comp_zero`.
 
 ## References
 
@@ -143,6 +147,108 @@ theorem comp_assoc {K : FormalLieGroup R} (h : Hom H K) (g : Hom G H)
   intro i
   simp only [comp_toPowerSeries]
   exact subst_comp_subst_apply g.hasSubst f.hasSubst (h.toPowerSeries i)
+
+/-- The homomorphism from `F` to `G` that is zero in every coordinate. -/
+noncomputable instance : Zero (Hom F G) where
+  zero := {
+    toPowerSeries _ := 0
+    constantCoeff_eq_zero _ := map_zero constantCoeff
+    map_law i := by
+      simp only [← coe_substAlgHom F.hasSubst_law, map_zero, ← Pi.zero_def]
+      exact (G.law_zero_left' HasSubst.zero i).symm
+  }
+
+/-- The pointwise sum of `f` and `g` under the codomain law. -/
+noncomputable instance : Add (Hom F G) where
+  add f g :=
+    let inputs := Sum.elim f.toPowerSeries g.toPowerSeries
+    have hsubst : HasSubst inputs := f.hasSubst.sumElim g.hasSubst
+    { toPowerSeries i := (G.law i).subst inputs
+      constantCoeff_eq_zero i := by
+        apply constantCoeff_subst_eq_zero hsubst _ (G.constantCoeff_law i)
+        intro j
+        cases j with
+        | inl j => exact f.constantCoeff_eq_zero j
+        | inr j => exact g.constantCoeff_eq_zero j
+      map_law i := by
+        have hfamily :
+            (fun j ↦ subst F.law (inputs j)) =
+              Sum.elim (fun j ↦ (f.toPowerSeries j).subst F.law)
+                (fun j ↦ (g.toPowerSeries j).subst F.law) :=
+          Sum.comp_elim (subst F.law) f.toPowerSeries g.toPowerSeries
+        have hrename (e : Fin F.dimension → Fin F.dimension ⊕ Fin F.dimension)
+            (j : Fin G.dimension) :
+            rename e ((G.law j).subst inputs) =
+              (G.law j).subst (Sum.elim (fun a ↦ rename e (f.toPowerSeries a))
+                (fun a ↦ rename e (g.toPowerSeries a))) := by
+          rw [rename_subst e _ hsubst]
+          exact congrArg (subst · (G.law j))
+            (Sum.comp_elim (rename e) f.toPowerSeries g.toPowerSeries)
+        rw [subst_comp_subst_apply hsubst F.hasSubst_law, hfamily]
+        simp only [f.map_law, g.map_law, hrename]
+        exact G.law_law_law_comm' (f.hasSubst.rename Sum.inl) (f.hasSubst.rename Sum.inr)
+          (g.hasSubst.rename Sum.inl) (g.hasSubst.rename Sum.inr) i }
+
+/-- Every coordinate of the zero homomorphism is the zero series. -/
+@[simp]
+theorem toPowerSeries_zero : (0 : Hom F G).toPowerSeries = fun _ ↦ 0 :=
+  by rfl
+
+/-- The coordinates of a sum are obtained by substituting the two maps into the codomain law. -/
+@[simp]
+theorem toPowerSeries_add (f g : Hom F G) :
+    (f + g).toPowerSeries =
+      fun i ↦ (G.law i).subst (Sum.elim f.toPowerSeries g.toPowerSeries) :=
+  by rfl
+
+/-- The codomain law makes `Hom F G` an additive monoid under pointwise addition. -/
+noncomputable instance instAddCommMonoid : AddCommMonoid (Hom F G) where
+  add_assoc f g h := ext fun i ↦ by
+    simpa only [toPowerSeries_add] using G.law_assoc' f.hasSubst g.hasSubst h.hasSubst i
+  zero_add f := ext fun i ↦ by
+    simpa only [toPowerSeries_add, toPowerSeries_zero] using G.law_zero_left' f.hasSubst i
+  add_zero f := ext fun i ↦ by
+    simpa only [toPowerSeries_add, toPowerSeries_zero] using G.law_zero_right' f.hasSubst i
+  add_comm f g := ext fun i ↦ by
+    simpa only [toPowerSeries_add] using G.law_comm' g.hasSubst f.hasSubst i
+  nsmul := nsmulRec
+
+/-- Composition with the zero homomorphism on the target is zero. -/
+@[simp]
+theorem zero_comp {F G H : FormalLieGroup R} (f : Hom F G) : (0 : Hom G H).comp f = 0 := by
+  apply ext
+  intro i
+  simp only [comp_toPowerSeries, toPowerSeries_zero, ← coe_substAlgHom f.hasSubst, map_zero]
+
+/-- Composition distributes over addition in its outer homomorphism. -/
+theorem add_comp {F G H : FormalLieGroup R} (g₁ g₂ : Hom G H) (f : Hom F G) :
+    (g₁ + g₂).comp f = g₁.comp f + g₂.comp f := by
+  apply ext
+  intro i
+  simp only [comp_toPowerSeries, toPowerSeries_add]
+  rw [subst_comp_subst_apply (g₁.hasSubst.sumElim g₂.hasSubst) f.hasSubst]
+  exact congrArg (subst · (H.law i))
+    (Sum.comp_elim (subst f.toPowerSeries) g₁.toPowerSeries g₂.toPowerSeries)
+
+/-- Composition distributes over addition in its inner homomorphism. -/
+theorem comp_add {F G H : FormalLieGroup R} (h : Hom G H) (f₁ f₂ : Hom F G) :
+    h.comp (f₁ + f₂) = h.comp f₁ + h.comp f₂ := by
+  apply ext
+  intro i
+  simp only [comp_toPowerSeries, toPowerSeries_add]
+  let a := Sum.elim f₁.toPowerSeries f₂.toPowerSeries
+  have ha : HasSubst a := f₁.hasSubst.sumElim f₂.hasSubst
+  simpa only [a, Function.comp_def, Sum.elim_inl, Sum.elim_inr,
+    comp_toPowerSeries, toPowerSeries_add] using
+    h.map_law_subst ha i
+
+/-- Composition with the zero homomorphism on the source is zero. -/
+@[simp]
+theorem comp_zero {F G H : FormalLieGroup R} (h : Hom G H) : h.comp (0 : Hom F G) = 0 := by
+  apply ext
+  intro i
+  simp only [comp_toPowerSeries, toPowerSeries_zero, ← Pi.zero_def]
+  exact subst_zero_of_constantCoeff_zero (h.constantCoeff_eq_zero i)
 
 end Hom
 

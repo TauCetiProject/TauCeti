@@ -38,7 +38,9 @@ bounds every solution of the deformed equation, uniformly in `θ ∈ [0, 1]`: fo
 form a bounded subset of `L²(Ω)` (`TauCeti.PDE.isBounded_setOf_eq_smul_value_frozenSolution`). This
 bound over `0 ≤ θ ≤ 1` implies the a priori hypothesis of Schaefer's theorem, which ranges over
 `0 < θ < 1`. The solution `u = θ S v`
-of the deformed problem is the frozen solution with data `θ g` and `θ ℓ`.
+of the deformed problem is the frozen solution with data `θ g` and `θ ℓ`. The same deformation on
+the space `C(closure Ω)` of a bounded Lipschitz domain, with a Hölder bound uniform in `θ`, is in
+`TauCeti.Analysis.PDE.Quasilinear.ContinuousFrozenSolution`.
 
 ## Main declarations
 

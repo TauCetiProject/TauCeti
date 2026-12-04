@@ -222,8 +222,8 @@ theorem mextDerivₗ_twoTorusSinForm :
     (torusTimeForm (fun _ : Unit ⊕ Unit ↦ 2 * π) (.inr ())).val x (v 0) (v 1)]
   simp only [mextDeriv_ofFunction_apply, mfderiv_twoTorusSin]
   simp only [Fin.isValue, torusTimeForm_apply, Matrix.cons_val_fin_one, Nat.reduceAdd,
-    ZeroMemClass.coe_zero, Pi.zero_apply, ContinuousAlternatingMap.coe_zero, mul_zero, add_zero,
-    SmoothForm.coe_funSMulₗ, ContinuousAlternatingMap.coe_smul, Pi.smul_apply,
+    ZeroMemClass.coe_zero, Pi.zero_apply, FunLike.coe_zero, mul_zero, add_zero,
+    SmoothForm.coe_funSMulₗ, FunLike.coe_smul, Pi.smul_apply,
     torusSymplecticForm_apply, Finset.univ_unique, PUnit.default_eq_unit, Finset.sum_sub_distrib,
     Finset.sum_singleton, smul_eq_mul]
   ring
@@ -260,7 +260,7 @@ theorem isSymplectic_torusSymplecticForm_add_smul_mextDerivₗ_twoTorusSinForm {
   refine (SmoothTwoForm.isNondegenerate_iff_separatingLeft.1 hω.isNondegenerate) x v fun w ↦ ?_
   have h := hv w
   simp only [SmoothBundleForm.eval₂_apply, SmoothForm.coe_funSMulₗ,
-    ContinuousAlternatingMap.smul_apply, smul_eq_mul, ContMDiffMap.coe_add,
+    _root_.smul_apply, smul_eq_mul, ContMDiffMap.coe_add,
     ContMDiffMap.coe_smul, Pi.add_apply, Pi.smul_apply, ContMDiffMap.coe_one, Pi.one_apply,
     mul_eq_zero, hcoeff, false_or] at h
   rwa [SmoothBundleForm.eval₂_apply]

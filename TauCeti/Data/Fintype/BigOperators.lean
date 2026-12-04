@@ -63,6 +63,14 @@ A triple sum `∑ i, ∑ k, ∑ l, c i k l • x i k l` of a coefficient invaria
 permutations of its indices against a family whose cyclic sums `x i k l + x k l i + x l i k`
 vanish is zero (`Fintype.sum_sum_sum_smul_eq_zero_of_cyclic`), over any field of characteristic
 zero.
+
+Summing a function of the last nonzero coordinate `j ≥ m` over all vectors `c : ι → k` that are
+nonzero on a finset `I` counts each `j ≥ m` bounding `I` from above
+`(|k| - 1) ^ #(insert j I) * |k| ^ #{r : ι | r < j ∧ r ∉ I}` times
+(`Fintype.sum_by_last_nonzero_coord`), and
+`Fintype.pow_card_mul_pow_card_insert_mul_pow_card_filter_lt_notMem` relates these coefficients for
+a finset `I` strictly below `j` to the unconstrained coefficient
+`(|k| - 1) * |k| ^ #{r : ι | r < j}`.
 -/
 
 public section
@@ -455,5 +463,64 @@ theorem sum_sum_sum_smul_eq_zero_of_cyclic {ι R W : Type*} [Fintype ι] [Field 
     rw [← h]
     module
   exact (smul_eq_zero.1 h₃).resolve_left (OfNat.ofNat_ne_zero 3)
+
+/-- Summing `a j` over the last nonzero coordinate `j ≥ m` of all vectors `c : ι → k` that are
+nonzero on a finset `I`: each `j ≥ m` bounding `I` from above occurs
+`(|k| - 1) ^ #(insert j I) * |k| ^ #{r : ι | r < j ∧ r ∉ I}` times.
+
+Adapted from `New.sum_by_last_nonzero_coord` in `src/Lib/LocalGL/Iwahori/SphericalExponents.lean`
+of `lsernau/grh-lean` (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026
+Anthropic PBC). -/
+theorem sum_by_last_nonzero_coord {k ι M : Type*} [Zero k] [Fintype k] [DecidableEq k]
+    [Fintype ι] [LinearOrder ι] [AddCommMonoid M] (m : ι) (I : Finset ι) (a : ι → M) :
+    ∑ c : ι → k with ∀ s ∈ I, c s ≠ 0,
+      ∑ j : ι with m ≤ j ∧ c j ≠ 0 ∧ ∀ r > j, c r = 0, a j =
+      ∑ j : ι with m ≤ j ∧ ∀ s ∈ I, s ≤ j,
+        ((Fintype.card k - 1) ^ #(insert j I) *
+          Fintype.card k ^ #{r : ι | r < j ∧ r ∉ I}) • a j := by
+  let allowed (j r : ι) : Finset k :=
+    if r ∈ insert j I then univ.erase 0 else if j < r then {0} else univ
+  refine (Finset.sum_comm' (s' := fun j ↦ Fintype.piFinset (allowed j)) fun c j ↦ ?_).trans
+    (Finset.sum_congr rfl fun j _ ↦ ?_)
+  · simp only [mem_filter, mem_univ, true_and, Fintype.mem_piFinset, allowed]; grind
+  · rw [sum_const, Fintype.card_piFinset]
+    congr 1
+    let below : Finset ι := univ.filter fun r ↦ r < j ∧ r ∉ I
+    have hdisj : Disjoint (insert j I) below := by rw [disjoint_left]; grind
+    calc ∏ r : ι, #(allowed j r)
+        = ∏ r ∈ insert j I ∪ below, #(allowed j r) := by
+          refine (Finset.prod_subset (subset_univ _) fun r _ hr ↦ ?_).symm
+          have hr1 : r ∉ insert j I := fun h ↦ hr (mem_union_left _ h)
+          have hjr : j < r := by grind
+          simp only [allowed, ite_eq_right hr1, ite_eq_left hjr, card_singleton]
+      _ = (∏ r ∈ insert j I, #(allowed j r)) * ∏ r ∈ below, #(allowed j r) := prod_union hdisj
+      _ = (Fintype.card k - 1) ^ #(insert j I) * Fintype.card k ^ #below := by
+          congr 1
+          · rw [← prod_const]
+            exact Finset.prod_congr rfl fun r hr ↦ by simp only [allowed, ite_eq_left hr,
+              card_erase_of_mem (mem_univ (0 : k)), card_univ]
+          · rw [← prod_const]
+            exact Finset.prod_congr rfl fun r hr ↦ by
+              have hlt : r < j := (mem_filter.mp hr).right.left
+              have hr1 : r ∉ insert j I := by grind
+              simp only [allowed, ite_eq_right hr1, ite_eq_right (not_lt.mpr hlt.le), card_univ]
+
+/-- For a finset `I` of indices strictly below `j` in a finite preorder `ι`, multiplying the
+counting coefficient `b ^ #(insert j I) * a ^ #{r | r < j ∧ r ∉ I}` by `a ^ #I` recovers
+`b ^ #I * (b * a ^ #{r | r < j})`. -/
+theorem pow_card_mul_pow_card_insert_mul_pow_card_filter_lt_notMem {ι R : Type*} [Fintype ι]
+    [Preorder ι] [DecidableLT ι] [DecidableEq ι] [CommSemiring R] (a b : R) {I : Finset ι}
+    {j : ι} (hI : ∀ s ∈ I, s < j) :
+    a ^ #I * (b ^ #(insert j I) * a ^ #{r : ι | r < j ∧ r ∉ I}) =
+      b ^ #I * (b * a ^ #{r : ι | r < j}) := by
+  have hj : j ∉ I := fun h ↦ lt_irrefl j (hI j h)
+  have hsub : (univ.filter fun r : ι ↦ r < j ∧ r ∉ I) = (univ.filter fun r : ι ↦ r < j) \ I := by
+    ext r
+    simp only [mem_filter, mem_univ, true_and, mem_sdiff]
+  have hcard : #{r : ι | r < j ∧ r ∉ I} + #I = #{r : ι | r < j} := by
+    rw [hsub]
+    exact card_sdiff_add_card_eq_card fun s hs ↦ mem_filter.mpr ⟨mem_univ s, hI s hs⟩
+  rw [card_insert_of_notMem hj, pow_succ, ← hcard, pow_add]
+  ac_rfl
 
 end Fintype

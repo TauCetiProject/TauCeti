@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Normed.Operator.LinearPMap.GraphSpace
 public import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
 public import TauCeti.RepresentationTheory.Continuous.Unitary.HilbertSum
 public import TauCeti.RepresentationTheory.Continuous.WithLpProd
+public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Intertwining
 
 /-!
 # The graph space of an equivariant closed operator
@@ -49,6 +50,11 @@ Read through it, the second operator on the graph space of the first is `A'` com
 isomorphism onto `D`. So the graph space of one realization of an elliptic operator serves all
 operators with the same Sobolev domain.
 
+An operator `A` on `E` is equivariant for `π` exactly when every `π g` intertwines `A` with itself
+(`LinearPMap.Intertwines`), and then, at every resolvent point `z`, the resolvent `(z - A)⁻¹`
+commutes with every `π g`; conversely, commuting with the resolvent at a single resolvent point
+already makes `A` equivariant. The eigenspaces of an equivariant operator are invariant.
+
 The representation of `G` on the `L²` product `WithLp 2 (E × F)` used here is the direct sum
 `ContRepresentation.withLpProd`.
 
@@ -57,6 +63,10 @@ The representation of `G` on the `L²` product `WithLp 2 (E × F)` used here is 
 * `LinearPMap.IsEquivariant`: the operator `f` commutes with `π` and `ρ`.
 * `LinearPMap.IsEquivariant.closure`, `LinearPMap.IsEquivariant.of_hasCore`: closures of
   equivariant operators, and operators with an equivariant core, are equivariant.
+* `LinearPMap.isEquivariant_iff_forall_intertwines`,
+  `LinearPMap.isEquivariant_iff_forall_commute_resolvent`: an operator on `E` is equivariant for
+  `π` exactly when every `π g` intertwines it with itself, or equivalently commutes with its
+  resolvent at one resolvent point.
 * `LinearPMap.graphSpaceRepresentation`: the representation on the graph space of an equivariant
   operator.
 * `LinearPMap.graphFstIntertwiningMap`, `LinearPMap.graphSndIntertwiningMap`: the inclusion into
@@ -132,6 +142,33 @@ theorem IsEquivariant.apply_mem_ker (hf : f.IsEquivariant π ρ) (g : G) {x : E}
   rw [hf.map_apply, hy]
   exact _root_.map_zero (ρ g)
 
+/-- **Eigenspaces of an equivariant operator are invariant.** If `A x = c • x`, then
+`A (π g x) = c • π g x`. -/
+theorem IsEquivariant.map_apply_of_apply_eq_smul {A : E →ₗ.[R] E} (hA : A.IsEquivariant π π)
+    (g : G) {x : A.domain} {c : R} (hx : A x = c • (x : E)) :
+    A ⟨π g x, hA.apply_mem_domain g x⟩ = c • π g x := by
+  rw [hA.map_apply, hx]
+  exact (π g).map_smul c x
+
+/-- An operator `A` on `E` is equivariant for `π` exactly when every `π g` intertwines `A` with
+itself (`LinearPMap.Intertwines`). -/
+theorem isEquivariant_iff_forall_intertwines {A : E →ₗ.[R] E} :
+    A.IsEquivariant π π ↔ ∀ g, A.Intertwines A (π g) := by
+  simp only [isEquivariant_iff, intertwines_iff_forall_mem_graph, Prod.forall]
+
+/-- **Equivariance through one resolvent.** At a resolvent point `z` of `A`, the operator `A` is
+equivariant for `π` exactly when its resolvent `(z - A)⁻¹` commutes with every `π g`. -/
+theorem isEquivariant_iff_forall_commute_resolvent {A : E →ₗ.[R] E} {z : R}
+    (hz : z ∈ A.resolventSet) : A.IsEquivariant π π ↔ ∀ g, Commute (A.resolvent z) (π g) := by
+  simp only [isEquivariant_iff_forall_intertwines, intertwines_iff_comp_resolvent_eq hz hz,
+    commute_iff_eq, ContinuousLinearMap.mul_def]
+  exact forall_congr' fun _ ↦ eq_comm
+
+/-- **The resolvents of an equivariant operator are equivariant.** -/
+theorem IsEquivariant.commute_resolvent {A : E →ₗ.[R] E} (hA : A.IsEquivariant π π) {z : R}
+    (hz : z ∈ A.resolventSet) (g : G) : Commute (A.resolvent z) (π g) :=
+  (isEquivariant_iff_forall_commute_resolvent hz).1 hA g
+
 end IsEquivariant
 
 section Closure
@@ -192,6 +229,16 @@ theorem coe_graphSpaceRepresentation_apply (g : G) (z : f.graphSpace) :
     (f.graphSpaceRepresentation π ρ hf g z : WithLp 2 (E × F)) =
       WithLp.toLp 2 (π g (z : WithLp 2 (E × F)).fst, ρ g (z : WithLp 2 (E × F)).snd) :=
   (coe_subrepresentation_apply g z).trans (withLpProd_apply g _)
+
+/-- The representation on the graph space acts on the first coordinate as `π`. -/
+theorem graphFst_graphSpaceRepresentation_apply (g : G) (z : f.graphSpace) :
+    f.graphFst (f.graphSpaceRepresentation π ρ hf g z) = π g (f.graphFst z) := by
+  rw [graphFst_apply, coe_graphSpaceRepresentation_apply, WithLp.toLp_fst, graphFst_apply]
+
+/-- The representation on the graph space acts on the second coordinate as `ρ`. -/
+theorem graphSnd_graphSpaceRepresentation_apply (g : G) (z : f.graphSpace) :
+    f.graphSnd (f.graphSpaceRepresentation π ρ hf g z) = ρ g (f.graphSnd z) := by
+  rw [graphSnd_apply, coe_graphSpaceRepresentation_apply, WithLp.toLp_snd, graphSnd_apply]
 
 /-- The representation on the graph space acts on the domain of `f` as `π`. -/
 @[simp]

@@ -92,7 +92,7 @@ theorem isContactFormAt_mpullback_iff {f : M → N} {x : M} {α : RoughForm J N 
     ext i
     fin_cases i <;> rfl
   have hzero : mpullback I J f α x = 0 ↔ α (f x) = 0 := by
-    simpa only [mpullback_zero, Pi.zero_apply] using
+    simpa only [map_zero, Pi.zero_apply] using
       (mpullback_apply_eq_mpullback_apply_iff («ω» := α) (η := 0) hdf.2)
   constructor
   · intro h

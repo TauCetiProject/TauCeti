@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
+import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
+import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 
 /-!
 # The volume `ω_k` of the unit ball of `ℝ ^ k`
@@ -15,9 +18,12 @@ This file defines `ω_k = TauCeti.unitBallVolume k`, the volume of the unit ball
 `EuclideanSpace ℝ (Fin k)`, and expresses the volume of every ball of radius `r` in a
 `k`-dimensional real inner product space as `ω_k r ^ k`
 (`TauCeti.volume_ball_eq_unitBallVolume_mul`, `TauCeti.volume_closedBall_eq_unitBallVolume_mul`).
-It records `ω_1 = 2` and `ω_2 = π` (`TauCeti.unitBallVolume_one`, `TauCeti.unitBallVolume_two`),
+It records `ω_0 = 1`, `ω_1 = 2` and `ω_2 = π` (`TauCeti.unitBallVolume_zero`,
+`TauCeti.unitBallVolume_one`, `TauCeti.unitBallVolume_two`),
 and that a disc of radius `r ≥ 0` in the plane has area `r ^ 2 π`
 (`EuclideanSpace.volume_ball_fin_two_eq_ofReal`).
+The duplication formula for `Real.Gamma` evaluates the factorial-weighted real volume
+(`TauCeti.factorial_mul_unitBallVolume_toReal_eq`).
 The constant `ω_k` normalizes the `k`-dimensional densities of a measure.
 -/
 
@@ -48,6 +54,16 @@ theorem unitBallVolume_ne_zero (k : ℕ) : unitBallVolume k ≠ 0 :=
 
 theorem unitBallVolume_ne_top (k : ℕ) : unitBallVolume k ≠ ∞ :=
   measure_ball_lt_top.ne
+
+/-- `ω_0 = 1`: the unit ball of the zero-dimensional space `ℝ ^ 0` is the whole space, a point of
+volume `1`. -/
+@[simp]
+theorem unitBallVolume_zero : unitBallVolume 0 = 1 := by
+  let b := EuclideanSpace.basisFun (Fin 0) ℝ
+  have hb : (parallelepiped b).Nonempty :=
+    ⟨_, (mem_parallelepiped_iff _ _).2 ⟨0, ⟨le_rfl, zero_le_one⟩, rfl⟩⟩
+  rw [unitBallVolume_def, (nonempty_ball.2 one_pos).eq_univ, ← hb.eq_univ,
+    b.volume_parallelepiped]
 
 /-- The volume `ω_k ρ ^ k` of a ball of radius `ρ > 0` in `ℝ ^ k` is nonzero. -/
 theorem unitBallVolume_mul_ofReal_pow_ne_zero (k : ℕ) {ρ : ℝ} (hρ : 0 < ρ) :
@@ -97,6 +113,36 @@ theorem unitBallVolume_one : unitBallVolume 1 = 2 := by
 theorem unitBallVolume_two : unitBallVolume 2 = ENNReal.ofReal Real.pi := by
   rw [unitBallVolume_def, EuclideanSpace.volume_ball_fin_two, ENNReal.ofReal_one, one_pow,
     one_mul]
+
+/-- The factorial-weighted real unit ball volume `n! ω_n` is positive in every dimension. -/
+theorem factorial_mul_unitBallVolume_toReal_pos (n : ℕ) :
+    0 < (n.factorial : ℝ) * (unitBallVolume n).toReal :=
+  mul_pos (by positivity)
+    (ENNReal.toReal_pos (unitBallVolume_ne_zero n) (unitBallVolume_ne_top n))
+
+/-- The factorial-weighted unit ball volume `n! ω_n` equals
+`(2 √π)^n Γ((n + 1) / 2) / √π` for every natural number `n`.
+See Schneider–Weil, p. 171. -/
+theorem factorial_mul_unitBallVolume_toReal_eq (n : ℕ) :
+    (n.factorial : ℝ) * (unitBallVolume n).toReal =
+      (2 * Real.sqrt Real.pi) ^ n * Real.Gamma ((n + 1) / 2) / Real.sqrt Real.pi := by
+  have hdouble : 2 * (((n : ℝ) + 1) / 2) = n + 1 := by ring
+  have hhalf : ((n : ℝ) + 1) / 2 + 1 / 2 = n / 2 + 1 := by ring
+  have hexp : 1 - ((n : ℝ) + 1) = -(n : ℝ) := by ring
+  have hdup := Real.Gamma_mul_Gamma_add_half (((n : ℝ) + 1) / 2)
+  -- Normalize the two Gamma arguments and the exponent in the duplication formula.
+  rw [hdouble, hhalf, hexp] at hdup
+  rw [Real.Gamma_nat_eq_factorial, Real.rpow_neg (by norm_num), Real.rpow_natCast] at hdup
+  have htwo : (2 : ℝ) ^ n ≠ 0 := by positivity
+  have hgamma : Real.Gamma ((n : ℝ) / 2 + 1) ≠ 0 :=
+    (Real.Gamma_pos_of_pos (by positivity)).ne'
+  have hsqrt : Real.sqrt Real.pi ≠ 0 := by positivity
+  have hvol : (unitBallVolume n).toReal = Real.sqrt Real.pi ^ n / Real.Gamma (n / 2 + 1) := by
+    simpa only [unitBallVolume_def, MeasureTheory.measureReal_def, finrank_euclideanSpace,
+      Fintype.card_fin, Real.pow_sqrt_eq_rpow Real.pi_pos.le] using
+      (volume_real_unitBall (V := EuclideanSpace ℝ (Fin n)))
+  rw [hvol, mul_pow]
+  field_simp [htwo, hgamma, hsqrt] at hdup ⊢; linear_combination -hdup
 
 end TauCeti
 

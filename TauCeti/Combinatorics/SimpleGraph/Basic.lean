@@ -12,9 +12,13 @@ public import Mathlib.Combinatorics.SimpleGraph.Basic
 
 This file supplements `Mathlib.Combinatorics.SimpleGraph.Basic` with round-trip identities for
 `SimpleGraph.fromRel` and characterizations of adjacency and edge sets for the symmetric difference
-`G₁ ∆ G₂` of two simple graphs.
+`G₁ ∆ G₂` of two simple graphs. It also identifies complete-graph edges with two-element
+finite sets.
 
 ## Main results
+
+* `SimpleGraph.topEdgeSetEquivFinsetCardTwo`: complete-graph edges correspond to two-element
+  finite sets.
 
 * `SimpleGraph.fromRel_adj_self` and `SimpleGraph.fromRel_ite_ne_one`: recovering a simple graph
   from its own adjacency relation or from a `{1, t}` edge indicator (`t ≠ 1`) via
@@ -30,6 +34,38 @@ open scoped symmDiff
 namespace SimpleGraph
 
 variable {V : Type*}
+
+/-- Edges of the complete graph correspond to two-element finite sets of vertices. -/
+noncomputable def topEdgeSetEquivFinsetCardTwo (V : Type*) [DecidableEq V] :
+    (⊤ : SimpleGraph V).edgeSet ≃ {t : Finset V // t.card = 2} :=
+  Equiv.ofBijective (fun e ↦ ⟨e.val.toFinset,
+    Sym2.card_toFinset_of_not_isDiag _ ((⊤ : SimpleGraph V).not_isDiag_of_mem_edgeSet
+      e.property)⟩) (by
+    constructor
+    · intro e e' h
+      apply Subtype.ext
+      exact Sym2.ext fun a ↦ by
+        rw [← Sym2.mem_toFinset, Subtype.mk.inj h, Sym2.mem_toFinset]
+    · intro t
+      obtain ⟨x, y, hxy, ht⟩ := Finset.card_eq_two.mp t.property
+      exact ⟨⟨s(x, y), hxy⟩, Subtype.ext (by simp [ht, Sym2.toFinset_mk_eq])⟩)
+
+@[simp]
+theorem coe_topEdgeSetEquivFinsetCardTwo_apply [DecidableEq V]
+    (e : (⊤ : SimpleGraph V).edgeSet) :
+    (topEdgeSetEquivFinsetCardTwo V e : Finset V) = e.val.toFinset :=
+  (rfl)
+
+@[simp]
+theorem topEdgeSetEquivFinsetCardTwo_apply_mk [DecidableEq V] {x y : V} (hxy : x ≠ y) :
+    topEdgeSetEquivFinsetCardTwo V ⟨s(x, y), hxy⟩ = ⟨{x, y}, Finset.card_pair hxy⟩ := by
+  apply Subtype.ext
+  simp [Sym2.toFinset_mk_eq]
+
+@[simp]
+theorem topEdgeSetEquivFinsetCardTwo_symm_apply_pair [DecidableEq V] {x y : V} (hxy : x ≠ y) :
+    (topEdgeSetEquivFinsetCardTwo V).symm ⟨{x, y}, Finset.card_pair hxy⟩ = ⟨s(x, y), hxy⟩ := by
+  rw [Equiv.symm_apply_eq, topEdgeSetEquivFinsetCardTwo_apply_mk]
 
 /-- Constructing a simple graph via `SimpleGraph.fromRel` from its own adjacency relation recovers
 the graph. -/

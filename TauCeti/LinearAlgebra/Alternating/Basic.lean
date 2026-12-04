@@ -33,6 +33,8 @@ under each exchange of two adjacent arguments vanishes when two of its arguments
   and on `w` up to sign.
 * `TauCeti.apply_eq_zero_of_comp_swap_castSucc_succ_eq_neg`: when `2` is invertible, a function of
   `n + 1` arguments that changes sign under adjacent exchanges vanishes when two arguments agree.
+* `AlternatingMap.constLinearEquivOfIsEmpty_symm_apply_nil`: the inverse constant-map equivalence
+  evaluates an alternating map indexed by `Fin 0` on the empty tuple.
 -/
 
 public section
@@ -85,6 +87,14 @@ theorem exists_map_eq_units_smul {N : Type*} [AddCommGroup N] [Module R N] [Fini
     rw [Function.comp_apply, Equiv.symm_apply_apply]
     exact hg i
   exact ⟨Equiv.Perm.sign σ.symm, by rw [hvw, f.map_perm]⟩
+
+/-- The inverse of the constant-map equivalence evaluates an alternating map indexed by
+`Fin 0` on the empty tuple. -/
+theorem constLinearEquivOfIsEmpty_symm_apply_nil {R M N : Type*}
+    [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+    (ω : M [⋀^Fin 0]→ₗ[R] N) :
+    (constLinearEquivOfIsEmpty (ι := Fin 0)).symm ω = ω ![] := by
+  rw [constLinearEquivOfIsEmpty_symm_apply, Subsingleton.elim (0 : Fin 0 → M) ![]]
 
 end AlternatingMap
 
