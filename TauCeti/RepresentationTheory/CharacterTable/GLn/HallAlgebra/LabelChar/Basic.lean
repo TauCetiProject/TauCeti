@@ -28,8 +28,9 @@ dimension `deg P`, the function `Ξ_c` lives in dimension `deg c`.
 
 * `TauCeti.HallAlgebra.labelChar_apply_of_ne_zero`, `TauCeti.HallAlgebra.labelChar_zero`:
   unfolding of `Ξ_c` for `c ≠ 0` and `c = 0`.
-* `TauCeti.HallAlgebra.labelChar_C`, `TauCeti.HallAlgebra.labelChar_C_mul`: `Ξ_c` sends nonzero
-  constants to `1` and is invariant under nonzero scalar multiples.
+* `TauCeti.HallAlgebra.labelChar_C`, `TauCeti.HallAlgebra.labelChar_C_mul`,
+  `TauCeti.HallAlgebra.labelChar_normalize`: `Ξ_c` sends nonzero constants to `1` and is invariant
+  under nonzero scalar multiples and normalization.
 * `TauCeti.HallAlgebra.labelChar_eq_greenTau`: for monic irreducible `P`, `Ξ_P = τ_P`.
 * `TauCeti.HallAlgebra.rankPart_labelChar`, `TauCeti.HallAlgebra.labelChar_eq_zero_of_dim_ne`:
   `Ξ_c` is supported on the classes of dimension `deg c` and vanishes off that dimension.
@@ -98,6 +99,14 @@ theorem labelChar_C {a : k} (ha : a ≠ 0) : labelChar T (C a) = 1 := by
 theorem labelChar_C_mul {a : k} (ha : a ≠ 0) (c : k[X]) :
     labelChar T (C a * c) = labelChar T c := by
   rw [map_mul, labelChar_C T ha, one_mul]
+
+/-- Normalizing a polynomial does not change `Ξ_c`. -/
+@[simp]
+theorem labelChar_normalize [DecidableEq k] (c : k[X]) :
+    labelChar T (normalize c) = labelChar T c := by
+  by_cases hc : c = 0
+  · simp [hc]
+  · rw [normalize_apply, Polynomial.coe_normUnit, mul_comm, labelChar_C_mul T (by simp [hc])]
 
 /-- For a monic irreducible `P`, Green's class function `Ξ_P` equals `τ_P`. -/
 @[simp]
