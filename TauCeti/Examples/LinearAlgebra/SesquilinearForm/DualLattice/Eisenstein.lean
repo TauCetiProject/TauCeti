@@ -67,15 +67,11 @@ theorem σ_mem_one (r : OE) : σ (algebraMap OE E r) ∈ (1 : Submodule OE E) :=
 
 /-- The standard hermitian form `H(x, y) = σ(x₀) y₀ + σ(x₁) y₁` on `E²`. -/
 noncomputable def H : (Fin 2 → E) →ₛₗ[σ] (Fin 2 → E) →ₗ[E] E :=
-  LinearMap.mk₂'ₛₗ σ (RingHom.id E) (fun x y ↦ σ (x 0) * y 0 + σ (x 1) * y 1)
-    (fun _ _ _ ↦ by simp only [Pi.add_apply, map_add]; ring)
-    (fun _ _ _ ↦ by simp only [Pi.smul_apply, smul_eq_mul, map_mul]; ring)
-    (fun _ _ _ ↦ by simp only [Pi.add_apply]; ring)
-    (fun _ _ _ ↦ by simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply]; ring)
+  Matrix.toLinearMapₛₗ₂' E σ (RingHom.id E) 1
 
 /-- The value of the hermitian form. -/
-theorem H_apply (x y : Fin 2 → E) : H x y = σ (x 0) * y 0 + σ (x 1) * y 1 :=
-  (rfl)
+theorem H_apply (x y : Fin 2 → E) : H x y = σ (x 0) * y 0 + σ (x 1) * y 1 := by
+  simp [H, Matrix.toLinearMapₛₗ₂'_apply, Fin.sum_univ_two, Matrix.one_apply]
 
 /-- `x ∈ O_E` if and only if `σ x ∈ O_E`. -/
 theorem σ_mem_one_iff {x : E} : σ x ∈ (1 : Submodule OE E) ↔ x ∈ (1 : Submodule OE E) := by
@@ -169,6 +165,7 @@ theorem dualSubmodule_M : H.dualSubmodule σ_mem_one M = M := by
   · simpa only [H_apply, Matrix.cons_val_zero, Matrix.cons_val_one, mul_one, mul_zero, zero_add,
       σ_mem_one_iff] using h ![0, 1] (mem_M.mpr ⟨h0, h1⟩)
   · obtain ⟨hy₀, hy₁⟩ := mem_M.mp hy
+    rw [H_apply]
     exact add_mem (mul_mem_one (σ_mem_one_iff.mpr h₀) hy₀)
       (mul_mem_one (σ_mem_one_iff.mpr h₁) hy₁)
 
