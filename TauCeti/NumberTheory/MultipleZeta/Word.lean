@@ -89,15 +89,20 @@ theorem decodeAux_replicate_false (c n : ℕ) (w : List Bool) :
 @[simp] theorem positiveIndex_decode (w : List Bool) : PositiveIndex (decode w) :=
   positiveIndex_decodeAux 0 w
 
-/-- Decoding recovers a positive index exactly. -/
-@[simp] theorem decode_encode {k : List ℕ} (hk : PositiveIndex k) : decode (encode k) = k := by
+/-- Decoding an encoded positive prefix recovers it before decoding the remaining word. -/
+theorem decode_encode_append {k : List ℕ} (hk : PositiveIndex k) (v : List Bool) :
+    decode (encode k ++ v) = k ++ decode v := by
   induction k with
-  | nil => rfl
+  | nil => simp
   | cons a k ih =>
     obtain ⟨ha, hk⟩ := positiveIndex_cons.mp hk
-    simp only [decode, encode_cons, decodeAux_replicate_false, zero_add]
-    rw [Nat.sub_add_cancel ha]
-    simpa only [decode] using congrArg (a :: ·) (ih hk)
+    simp only [encode_cons, List.append_assoc, List.cons_append, decode_def,
+      decodeAux_replicate_false, zero_add, Nat.sub_add_cancel ha]
+    simpa only [decode_def] using congrArg (a :: ·) (ih hk)
+
+/-- Decoding recovers a positive index exactly. -/
+@[simp] theorem decode_encode {k : List ℕ} (hk : PositiveIndex k) : decode (encode k) = k := by
+  simpa using decode_encode_append hk []
 
 /-- Encoding is injective on positive indices. -/
 @[simp] theorem encode_inj {k l : List ℕ} (hk : PositiveIndex k) (hl : PositiveIndex l) :
@@ -216,26 +221,7 @@ theorem isIndexWord_iff_exists_encode (w : List Bool) :
 /-- Decoding respects concatenation when the first word has no trailing zeros. -/
 @[simp] theorem decode_append {w : List Bool} (hw : IsIndexWord w) (v : List Bool) :
     decode (w ++ v) = decode w ++ decode v := by
-  have aux (w : List Bool) : ∀ c, IsIndexWord w → w ≠ [] →
-      decodeAux c (w ++ v) = decodeAux c w ++ decode v := by
-    induction w with
-    | nil => simp
-    | cons b w ih =>
-      intro c hw _
-      cases b with
-      | false =>
-        have hn : w ≠ [] := by rintro rfl; simp at hw
-        simpa only [List.cons_append, decodeAux_false] using
-          ih (c + 1) ((isIndexWord_cons hn).mp hw) hn
-      | true =>
-        cases w with
-        | nil => simp [decode_def]
-        | cons b w =>
-          have hw' := (isIndexWord_cons (by simp)).mp hw
-          simpa [decode_def] using congrArg ((c + 1) :: ·) (ih 0 hw' (by simp))
-  by_cases hn : w = []
-  · subst w; simp
-  · exact aux w 0 hw hn
+  simpa only [encode_decode hw] using decode_encode_append (positiveIndex_decode w) v
 
 /-- The length of an encoded positive index is its weight. -/
 @[simp] theorem length_encode {k : List ℕ} (hk : PositiveIndex k) : (encode k).length = k.sum := by
