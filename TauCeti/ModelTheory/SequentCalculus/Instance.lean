@@ -58,7 +58,8 @@ to state the subformula property of cut-free LK derivations.
   predicate containing the seeds and closed under both operations.
 * `TauCeti.SequentCalculus.IsSubformulaInstance.trans` and
   `TauCeti.SequentCalculus.IsSubformulaInstance.mono`: transport between seed sets.
-* `TauCeti.SequentCalculus.IsSubformulaInstance.idempotent_iff`: the closure is idempotent.
+* `IsSubformulaInstance.isSubformulaInstance_setOf_isSubformulaInstance_iff`:
+  taking subformula instances of the closure adds no formulas.
 
 ## References
 
@@ -393,7 +394,7 @@ theorem mono (hφ : IsSubformulaInstance S φ) (hST : S ⊆ T) : IsSubformulaIns
 
 /-- Taking subformula instances of subformula instances adds no formulas. -/
 @[simp]
-theorem idempotent_iff :
+theorem isSubformulaInstance_setOf_isSubformulaInstance_iff :
     IsSubformulaInstance {ψ | IsSubformulaInstance S ψ} φ ↔ IsSubformulaInstance S φ :=
   ⟨fun h => h.trans Set.Subset.rfl, fun h => .mem h⟩
 
