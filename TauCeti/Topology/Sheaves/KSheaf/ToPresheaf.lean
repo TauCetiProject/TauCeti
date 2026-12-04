@@ -258,18 +258,6 @@ variable [T2Space X]
 
 variable {ι : Type*} (U : ι → Opens X)
 
-/-- A compact set `K` covered by a family `U` of open sets is covered by finitely many compact sets,
-each lying in a member of `U`. -/
-private theorem exists_finset_le_sup_compacts {K : Compacts X}
-    (hK : (K : Set X) ⊆ ⋃ i, (U i : Set X)) :
-    ∃ (t : Finset ι) (L : ι → Compacts X), (∀ i, (L i : Set X) ⊆ U i) ∧ K ≤ t.sup L := by
-  obtain ⟨t, ht⟩ := K.isCompact.elim_finite_subcover (fun i ↦ (U i : Set X))
-    (fun i ↦ (U i).isOpen) hK
-  obtain ⟨L, hL, hLU, hKL⟩ := K.isCompact.finite_compact_cover t _ (fun i _ ↦ (U i).isOpen) ht
-  refine ⟨t, fun i ↦ ⟨L i, hL i⟩, hLU, ?_⟩
-  rw [← SetLike.coe_subset_coe, Compacts.coe_finset_sup, Finset.sup_set_eq_biUnion, hKL]
-  exact subset_rfl
-
 /-- **Locality on compact sets.** Let `F` be a K-sheaf of types on a Hausdorff space and let `K` be
 a compact set covered by a family `U` of open sets. Two elements of `F(K)` are equal if their
 restrictions to every compact subset of `K` lying in a single member of `U` are. -/
@@ -278,7 +266,7 @@ theorem IsKSheaf.eq_of_forall_map_eq_types (hF : F.IsKSheaf) {K : Compacts X}
     (h : ∀ (L : Compacts X) (hLK : L ≤ K), (∃ i, (L : Set X) ⊆ U i) →
       F.map (opHomOfLE hLK) y = F.map (opHomOfLE hLK) y') :
     y = y' := by
-  obtain ⟨t, L, hLU, hKL⟩ := exists_finset_le_sup_compacts U hK
+  obtain ⟨t, L, hLU, hKL⟩ := Compacts.exists_finset_le_sup_of_subset_iUnion hK
   exact eq_of_forall_map_eq_of_finset hF.nonempty_isTerminal hF.isPullback L t hKL
     fun i _ M hM hMi ↦ h M hM ⟨i, (show (M : Set X) ⊆ L i from hMi).trans (hLU i)⟩
 
@@ -293,7 +281,7 @@ theorem IsKSheaf.existsUnique_forall_map_eq_types (hF : F.IsKSheaf)
     {K : Compacts X} (hK : (K : Set X) ⊆ ⋃ i, (U i : Set X)) :
     ∃! y : F.obj (op K), ∀ (L : Compacts X) (h : L ≤ K) (hL : ∃ i, (L : Set X) ⊆ U i),
       F.map (opHomOfLE h) y = x L hL := by
-  obtain ⟨t, L, hLU, hKL⟩ := exists_finset_le_sup_compacts U hK
+  obtain ⟨t, L, hLU, hKL⟩ := Compacts.exists_finset_le_sup_of_subset_iUnion hK
   have hLU' (i : ι) (M : Compacts X) (hM : M ≤ L i) : ∃ i, (M : Set X) ⊆ U i :=
     ⟨i, (show (M : Set X) ⊆ L i from hM).trans (hLU i)⟩
   obtain ⟨y, hy⟩ := exists_forall_map_eq_of_finset hF.nonempty_isTerminal hF.isPullback L
