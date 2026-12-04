@@ -56,7 +56,7 @@ three contributions cancel.
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
-* `signedMorseDiagonalDefect_circleCosTwo`: the defects of the chain-map identity vanish.
+* `signedMorseDiagonalDefect_eq_zero_circleCosTwo`: the defects of the chain-map identity vanish.
 * `signedMorseDiagonalMap_comp_signedMorseBoundary_circleCosTwo`: the Leibniz rule for
   `(f, X; f, X; f', X')`.
 * `signedMorseDiagonalMap_comp_signedMorseBoundary_circleCosTwo_swap`: the Leibniz rule for
@@ -265,7 +265,7 @@ private theorem finsum_signedMorseDiagonalCoeff_mul_signedMorseBoundaryCoeff_cir
 include hδ hδ' hr in
 /-- The defect of the chain-map identity at a maximum `p_j` of the root and minima `q_i` and `q'_l`
 of the leaves vanishes. -/
-private theorem signedMorseDiagonalDefect_circleCosTwoMaxCrit (j i l : Fin 2) :
+private theorem signedMorseDiagonalDefect_eq_zero_circleCosTwoMaxCrit (j i l : Fin 2) :
     hX.signedMorseDiagonalDefect hX hX' 𝔬 𝔬 𝔬' (circleCosTwoMaxCrit δ r j)
       (circleCosTwoMinCrit δ r i) (circleCosTwoMinCrit δ' r' l) = 0 := by
   set oS := (AddCircle.orientation (2 * π)).reindex (finCongr (finrank_self ℝ).symm)
@@ -305,7 +305,8 @@ include hδ hδ' hr in
 `(f, X; f, X; f', X')` with `f = δ cos (2 (θ - r))`, `f' = δ' cos (2 (θ - r'))`, `δ, δ' > 0` and
 `r' = r + π / 4`, and for all orientation data `𝔬` and `𝔬'`, the coefficient of `q ⊗ r''` in
 `Δ (∂ p) - (∂ ⊗ 1 + ε ⊗ ∂') (Δ p)` vanishes at all critical points `p`, `q` and `r''`. -/
-theorem signedMorseDiagonalDefect_circleCosTwo (p q : criticalPoints 𝓘(ℝ) (circleCosTwo δ r))
+theorem signedMorseDiagonalDefect_eq_zero_circleCosTwo
+    (p q : criticalPoints 𝓘(ℝ) (circleCosTwo δ r))
     (r'' : criticalPoints 𝓘(ℝ) (circleCosTwo δ' r')) :
     hX.signedMorseDiagonalDefect hX hX' 𝔬 𝔬 𝔬' p q r'' = 0 := by
   by_cases h : manifoldMorseIndex 𝓘(ℝ) (circleCosTwo δ r) p =
@@ -326,7 +327,7 @@ theorem signedMorseDiagonalDefect_circleCosTwo (p q : criticalPoints 𝓘(ℝ) (
   obtain rfl : q = circleCosTwoMinCrit δ r i := Subtype.ext (by rw [hi, coe_circleCosTwoMinCrit])
   obtain rfl : r'' = circleCosTwoMinCrit δ' r' l :=
     Subtype.ext (by rw [hl, coe_circleCosTwoMinCrit])
-  exact signedMorseDiagonalDefect_circleCosTwoMaxCrit hδ hδ' hr hX hX' 𝔬 𝔬' j i l
+  exact signedMorseDiagonalDefect_eq_zero_circleCosTwoMaxCrit hδ hδ' hr hX hX' 𝔬 𝔬' j i l
 
 variable (hf : IsMorse 𝓘(ℝ) (circleCosTwo δ r)) (hf' : IsMorse 𝓘(ℝ) (circleCosTwo δ' r'))
   (R : Type*) [CommRing R]
@@ -347,7 +348,8 @@ theorem signedMorseDiagonalMap_comp_signedMorseBoundary_circleCosTwo :
         hX.signedMorseDiagonalMap hX hX' 𝔬 𝔬 𝔬' hf hf' R :=
   (signedMorseDiagonalMap_comp_signedMorseBoundary_eq_iff_signedMorseDiagonalDefect hf hf hf').2
     fun p q r'' ↦ by
-      rw [signedMorseDiagonalDefect_circleCosTwo hδ hδ' hr hX hX' 𝔬 𝔬' p q r'', Int.cast_zero]
+      rw [signedMorseDiagonalDefect_eq_zero_circleCosTwo hδ hδ' hr hX hX' 𝔬 𝔬' p q r'',
+        Int.cast_zero]
 
 include hδ hδ' hr in
 /-- **The Leibniz rule for the integral Morse diagonal of the circle, with the leaves exchanged.**
