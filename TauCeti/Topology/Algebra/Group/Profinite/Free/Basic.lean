@@ -150,9 +150,15 @@ variable {P : Type u} [Group P] [TopologicalSpace P] [IsTopologicalGroup P] [Com
 /-- The hom-set equivalence of `adj` for an unbundled profinite group `P`: a map `X → P` on the
 generators extends to a unique continuous homomorphism `freeProfiniteGroup X →ₜ* P`, and the
 inverse restricts a continuous homomorphism to the generators. -/
-@[expose] noncomputable def lift : (X → P) ≃ (freeProfiniteGroup X →ₜ* P) :=
+noncomputable def lift : (X → P) ≃ (freeProfiniteGroup X →ₜ* P) :=
   TypeCat.homEquiv.symm.trans <|
     (adj.homEquiv X (ProfiniteGrp.of P)).symm.trans (ConcreteCategory.homEquiv (C := ProfiniteGrp))
+
+/-- `lift f` is the underlying continuous homomorphism of the inverse hom-set equivalence of
+`adj` applied to `f`. -/
+theorem lift_apply (f : X → P) :
+    lift f = ((adj.homEquiv X (ProfiniteGrp.of P)).symm (TypeCat.ofHom f)).hom :=
+  (rfl)
 
 /-- The inverse of `lift` restricts a continuous homomorphism to the generators. -/
 @[simp]
@@ -161,8 +167,10 @@ theorem lift_symm_apply (φ : freeProfiniteGroup X →ₜ* P) : lift.symm φ = �
 
 /-- The lift of `f` agrees with `f` on each canonical generator. -/
 @[simp]
-theorem lift_of (f : X → P) (x : X) : lift f (of x) = f x :=
-  congrFun (lift.symm_apply_apply f) x
+theorem lift_of (f : X → P) (x : X) : lift f (of x) = f x := by
+  have h := lift.symm_apply_apply f
+  rw [lift_symm_apply] at h
+  exact congrFun h x
 
 /-- The lift is natural in the target. -/
 @[simp]
@@ -190,10 +198,17 @@ functor applied to `u`, read as an unbundled continuous homomorphism. -/
 noncomputable def map (u : X → Y) : freeProfiniteGroup X →ₜ* freeProfiniteGroup Y :=
   (functor.map (TypeCat.ofHom u)).hom
 
+/-- `map u` is the free profinite group functor applied to `u`, as an unbundled continuous
+homomorphism. -/
+theorem map_def (u : X → Y) : map u = (functor.map (TypeCat.ofHom u)).hom :=
+  (rfl)
+
 /-- `map u` carries the generator at `x` to the generator at `u x`. -/
 @[simp]
-theorem map_of (u : X → Y) (x : X) : map u (of x) = of (u x) :=
-  (congrArg (fun h : X ⟶ _ => h x) (adj.unit.naturality (TypeCat.ofHom u))).symm
+theorem map_of (u : X → Y) (x : X) : map u (of x) = of (u x) := by
+  have h := congrArg (fun h : X ⟶ _ => h x) (adj.unit.naturality (TypeCat.ofHom u))
+  rw [map_def, ← adj_unit_app_apply, ← adj_unit_app_apply]
+  exact h.symm
 
 /-- `map u` is the lift of the generators composed with `u`. -/
 theorem map_eq_lift (u : X → Y) : map u = lift (of ∘ u) :=
