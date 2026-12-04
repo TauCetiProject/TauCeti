@@ -109,22 +109,11 @@ theorem dyadicRepresentative_eq_dyadicGlobalTwist_mul (e a b : Fin 2) :
 `(-1) ^ e 2 ^ a` leaves `5 ^ b` times the square `(2 ^ a) ²`. -/
 theorem dyadicRepresentative_mul_dyadicGlobalTwist (e a b : Fin 2) :
     dyadicRepresentative e a b * dyadicGlobalTwist e a = 5 ^ b.val * (2 ^ a.val) ^ 2 := by
-  rw [dyadicRepresentative_eq_dyadicGlobalTwist_mul, dyadicGlobalTwist_def, mul_right_comm,
-    ← sq, mul_pow, ← pow_mul, (Even.mul_left even_two _).neg_one_pow, one_mul, mul_comm]
+  have h : ((-1 : ℚ) ^ e.val) ^ 2 = 1 := by rw [pow_right_comm, neg_one_sq, one_pow]
+  rw [dyadicRepresentative_def, dyadicGlobalTwist_def]
+  linear_combination (5 ^ b.val * (2 ^ a.val) ^ 2 : ℚ) * h
 
 /-! ### The square classes of `ℚ_2` -/
-
-/-- The square class of `w² (-1) ^ e 2 ^ a 5 ^ b` has coordinates `(e, a, b)` modulo `2` in the
-basis `-1`, `2`, `5`. -/
-private theorem squareClass_eq_equivFun_symm {X W : ℚ_[2]ˣ} {e b : ℕ} {a : ℤ}
-    (hX : X = W ^ 2 * ((-1) ^ e * Units.mk0 2 two_ne_zero ^ a * Units.mk0 5 (by norm_num) ^ b)) :
-    squareClass X =
-      padicTwoSquareClassBasis.equivFun.symm ![(e : ZMod 2), (a : ZMod 2), (b : ZMod 2)] := by
-  rw [hX, squareClass_sq_mul, Module.Basis.equivFun_symm_apply, Fin.sum_univ_three,
-    coe_padicTwoSquareClassBasis]
-  simp only [squareClass_mul, squareClass_pow, squareClass_zpow, Nat.cast_smul_eq_nsmul (ZMod 2),
-    Int.cast_smul_eq_zsmul (ZMod 2), Matrix.cons_val_zero, Matrix.cons_val_one,
-    Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons]
 
 /-- **The square class of `x / ((-1) ^ e 2 ^ a 5 ^ b)` in `ℚ_2`.** For `x = 2 ^ n u` with `u` a
 unit of `ℤ_2`, the quotient `x / ((-1) ^ e 2 ^ a 5 ^ b)` is a square exactly when `e` is Serre's
@@ -138,34 +127,20 @@ theorem isSquare_div_dyadicRepresentative_iff {x : ℚ_[2]} {n : ℤ} {u : ℤ_[
     exact mul_ne_zero (zpow_ne_zero _ two_ne_zero) (PadicInt.coe_ne_zero.mpr u.ne_zero)
   have hr0 : ((dyadicRepresentative e a b : ℚ) : ℚ_[2]) ≠ 0 :=
     Rat.cast_ne_zero.mpr (dyadicRepresentative_ne_zero e a b)
-  -- Both `x` and the representative are, up to a square, products of `-1`, `2` and `5`.
-  obtain ⟨w, hw⟩ := exists_eq_neg_one_pow_mul_five_pow_mul_sq u
-  have hw0 : ((w : ℤ_[2]) : ℚ_[2]) ≠ 0 := PadicInt.coe_ne_zero.mpr w.ne_zero
-  have h5 : ((5 : ℤ_[2]) : ℚ_[2]) = 5 := by norm_cast
-  have hX : squareClass (Units.mk0 x hx0) = padicTwoSquareClassBasis.equivFun.symm
-      ![((serreEps u).val : ZMod 2), (n : ZMod 2), ((serreOmega u).val : ZMod 2)] := by
-    refine squareClass_eq_equivFun_symm (W := Units.mk0 _ hw0) (Units.ext ?_)
-    simp only [Units.val_mk0, Units.val_mul, Units.val_pow_eq_pow_val, Units.val_zpow_eq_zpow_val,
-      Units.val_neg, Units.val_one]
-    rw [hx, hw]
-    push_cast [h5]
-    ring
+  -- Both `x` and the representative have explicit coordinates in the basis `-1`, `2`, `5`.
+  have hX : squareClass (Units.mk0 x hx0) =
+      padicTwoSquareClassBasis.equivFun.symm ![serreEps u, (n : ZMod 2), serreOmega u] :=
+    squareClass_eq_padicTwoSquareClassBasis_equivFun_symm (by rw [Units.val_mk0, hx])
   have hR : squareClass (Units.mk0 _ hr0) = padicTwoSquareClassBasis.equivFun.symm
-      ![(e.val : ZMod 2), (a.val : ZMod 2), (b.val : ZMod 2)] := by
-    refine squareClass_eq_equivFun_symm (W := 1) (a := (a.val : ℤ)) (Units.ext ?_)
-    simp only [Units.val_mk0, Units.val_mul, Units.val_pow_eq_pow_val,
-      Units.val_neg, Units.val_one, zpow_natCast, one_pow, one_mul, cast_dyadicRepresentative]
-  -- A quotient is a square exactly when the two square classes agree.
-  have hsq : IsSquare (x / dyadicRepresentative e a b) ↔
-      squareClass (Units.mk0 x hx0) = squareClass (Units.mk0 _ hr0) := by
-    have hdiv : x / dyadicRepresentative e a b =
-        x * dyadicRepresentative e a b * ((dyadicRepresentative e a b : ℚ_[2])⁻¹) ^ 2 := by
-      field_simp
-    rw [hdiv, isSquare_mul_sq_iff (inv_ne_zero hr0), squareClass_eq_iff_isSquare_mul,
-      ← Units.isSquare_coe_iff, Units.val_mul, Units.val_mk0, Units.val_mk0]
-  rw [hsq, eq_comm, hX, hR, padicTwoSquareClassBasis.equivFun.symm.injective.eq_iff]
-  simp only [ZMod.natCast_val, ZMod.cast_id', id_eq, funext_iff, Fin.forall_fin_succ,
-    Matrix.cons_val_zero, Matrix.cons_val_succ, IsEmpty.forall_iff, and_true]
+      ![((e.val : ℤ) : ZMod 2), ((a.val : ℤ) : ZMod 2), ((b.val : ℤ) : ZMod 2)] := by
+    rw [← squareClass_neg_one_zpow_mul_two_zpow_mul_five_zpow_padicTwo]
+    congr 1
+    ext
+    simp
+  rw [isSquare_div_iff_squareClass_eq hx0 hr0, eq_comm, hX, hR,
+    padicTwoSquareClassBasis.equivFun.symm.injective.eq_iff]
+  simp only [Int.cast_natCast, funext_iff, Fin.forall_fin_succ, Matrix.cons_val_zero,
+    Matrix.cons_val_succ, IsEmpty.forall_iff, and_true]
 
 /-- **The eight square classes of `ℚ_2`.** Every nonzero `x ∈ ℚ_2` has exactly one triple
 `(e, a, b) ∈ {0, 1}³` for which `x / ((-1) ^ e 2 ^ a 5 ^ b)` is a square. The nonvanishing of `x`
