@@ -264,15 +264,14 @@ theorem finiteAtlasSeminorm_eq_zero_iff
   exact norm_le_zero_iff.mp ((norm_apply_le_finiteAtlasSeminorm hK k hk f y).trans h.le)
 
 /-- On a nonempty manifold covered by the compact pieces, the finite-atlas seminorm of the constant
-map with value `v` is `‖v‖`: it is at most `‖v‖` in every chart
-(`ContMDiffMap.chartCkSeminorm_const_le`) and at least the norm of a value of the map
-(`ContMDiffMap.norm_apply_le_finiteAtlasSeminorm`). -/
+map with value `v` is `‖v‖`. -/
 theorem finiteAtlasSeminorm_const [Nonempty M]
     (hK : ∀ y : M, ∃ i, ∃ hy : y ∈ (extChartAt I (c i)).source,
       (⟨extChartAt I (c i) y, (extChartAt I (c i)).map_source hy⟩ :
         (extChartAt I (c i)).target) ∈ K i)
     (k : ℕ) (hk : k ≤ n) (v : F) :
     finiteAtlasSeminorm c K k hk (const v : C^n⟮I, M; 𝓘(𝕜, F), F⟯) = ‖v‖ := by
+  -- At most `‖v‖` in every chart, and at least the norm of a value of the map.
   refine le_antisymm (Seminorm.finset_sup_apply_le (norm_nonneg v) fun i _ ↦
     chartCkSeminorm_const_le (c i) (K i) k hk v) ?_
   obtain ⟨y⟩ := ‹Nonempty M›

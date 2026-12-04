@@ -440,9 +440,7 @@ private theorem norm_eq_zero_iff' (f : A.CkHolderSpace k α F) : ‖f‖ = 0 ↔
       linarith
     refine toContMDiffMap_injective ?_
     rw [map_zero]
-    exact (ContMDiffMap.finiteAtlasSeminorm_eq_zero_iff
-      (fun y ↦ (A.interior_cover y).imp fun _ ⟨hy, hyK⟩ ↦ ⟨hy, interior_subset hyK⟩)
-      k le_rfl _).mp h0
+    exact (ContMDiffMap.finiteAtlasSeminorm_eq_zero_iff A.piece_cover k le_rfl _).mp h0
   · rintro rfl
     rw [norm_def, map_zero, map_zero, zero_add]
     exact Finset.sum_eq_zero fun i _ ↦ by
@@ -549,12 +547,12 @@ theorem const_sub (v w : F) : const A k α v - const A k α w = const A k α (v 
 theorem const_smul (c : 𝕜) (v : F) : c • const A k α v = const A k α (c • v) :=
   ext fun _ ↦ by simp
 
-/-- On a nonempty manifold the norm of the constant map with value `v` is `‖v‖`: its finite-atlas
-`C^k` norm is `‖v‖` and the Hölder seminorms of its coordinate derivatives vanish. -/
+/-- On a nonempty manifold the norm of the constant map with value `v` is `‖v‖`. -/
 @[simp]
 theorem norm_const [Nonempty M] (v : F) : ‖const A k α v‖ = ‖v‖ := by
-  rw [norm_def, toContMDiffMap_const, ContMDiffMap.finiteAtlasSeminorm_const
-    (fun y ↦ (A.interior_cover y).imp fun _ ⟨hy, hyK⟩ ↦ ⟨hy, interior_subset hyK⟩)]
+  -- The finite-atlas `C^k` norm is `‖v‖` and the Hölder seminorms of the coordinate derivatives
+  -- vanish.
+  rw [norm_def, toContMDiffMap_const, ContMDiffMap.finiteAtlasSeminorm_const A.piece_cover]
   exact add_eq_left.mpr (Finset.sum_eq_zero fun i _ ↦ by
     rw [ContMDiffMap.chartHolderNorm_const, NNReal.coe_zero])
 

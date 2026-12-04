@@ -66,9 +66,7 @@ theorem finiteAtlasSeminorm_constUnit_sub [Nonempty M] {n m : ℕ} (hnm : n ≠ 
         (constUnit A k α n - constUnit A k α m)) = √2 := by
   rw [constUnit, constUnit, CompactChartAtlas.CkHolderSpace.const_sub,
     CompactChartAtlas.CkHolderSpace.toContMDiffMap_const,
-    ContMDiffMap.finiteAtlasSeminorm_const
-      (fun y ↦ (A.interior_cover y).imp fun _ ⟨hy, hyK⟩ ↦ ⟨hy, interior_subset hyK⟩),
-    norm_unitVec_sub hnm]
+    ContMDiffMap.finiteAtlasSeminorm_const A.piece_cover, norm_unitVec_sub hnm]
 
 /-- The maps `u_n` are pairwise at distance `√2` in `C^{k,β}_A(M, ℓ²)` for every `β`. -/
 theorem norm_constUnit_sub [Nonempty M] {n m : ℕ} (hnm : n ≠ m) :
@@ -77,9 +75,10 @@ theorem norm_constUnit_sub [Nonempty M] {n m : ℕ} (hnm : n ≠ m) :
     CompactChartAtlas.CkHolderSpace.norm_const, norm_unitVec_sub hnm]
 
 /-- **The inclusion `C^{k,α}_A(M, ℓ²) → C^{k,β}_A(M, ℓ²)` is not compact** on a nonempty manifold,
-for any `β ≤ α`: the images of the bounded sequence `u_n` are pairwise at distance `√2`. -/
+for any `β ≤ α`. -/
 theorem not_isCompactOperator_inclusionL [Nonempty M] {β : ℝ≥0} (hβα : β ≤ α) :
     ¬ IsCompactOperator (CompactChartAtlas.CkHolderSpace.inclusionL A k ℓ²(ℕ, ℝ) hβα) := by
+  -- The images of the bounded sequence `u_n` are pairwise at distance `√2`.
   rintro ⟨K, hK, hK0⟩
   obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.1 hK0
   -- The points `(ε / 2) • u_n` lie in the ball, so their images lie in `K`.
