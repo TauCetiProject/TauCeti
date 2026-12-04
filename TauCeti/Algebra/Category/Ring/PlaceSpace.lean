@@ -94,12 +94,14 @@ abbrev projHom {α : D →+* P} (j : ResiduePlace α) :
 `∏ j, κ(j.prime)`. -/
 def toFieldProd (α : D →+* P) :
     prodValuationRing α ⟶ CommRingCat.of (∀ j : ResiduePlace α, j.prime.asIdeal.ResidueField) :=
-  CommRingCat.ofHom (RingHom.pi fun j ↦ j.valuationSubring.subtype.comp (projHom j).hom)
+  CommRingCat.ofHom (algebraMap (∀ j : ResiduePlace α, j.valuationSubring)
+    (∀ j : ResiduePlace α, j.prime.asIdeal.ResidueField))
 
 @[simp]
 theorem toFieldProd_apply (α : D →+* P) (r : prodValuationRing α) (j : ResiduePlace α) :
     (toFieldProd α).hom r j = (r j : j.prime.asIdeal.ResidueField) := by
-  rfl
+  rw [toFieldProd, CommRingCat.hom_ofHom]
+  exact ValuationSubring.algebraMap_apply j.valuationSubring (r j)
 
 /-- The canonical denominator of `t : P` in `prodValuationRing α`. -/
 abbrev denominator (α : D →+* P) (t : P) : prodValuationRing α :=
