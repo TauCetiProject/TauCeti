@@ -22,16 +22,16 @@ Let `M` be a compact manifold modelled on `ℝⁿ`, let `E`, `F` be smooth compl
 pseudodifferential operator of order `m` (`TauCeti.sectionClassicalPseudodifferentialOperators`).
 Measure the regularity of sections in the Hölder spaces `C^{k,α}(E)` of finite bundle atlases
 (`TauCeti.HolderSection`), whose norm is the maximum over the charts of the `C^{k,α}` norms of the
-readings of a section. For natural numbers `a`, `b` with `b + m ≤ a` and `0 < α < 1` this file
-proves the **Hölder estimate**
+readings of a section. For natural numbers `a`, `b` and exponents `0 < α, α' < 1` with
+`b + α' + m ≤ a + α` this file proves the **Hölder estimate**
 
-`‖P u‖_{C^{b,α}(F)} ≤ C ‖u‖_{C^{a,α}(E)}`
+`‖P u‖_{C^{b,α'}(F)} ≤ C ‖u‖_{C^{a,α}(E)}`
 
 for smooth sections `u` of `E`
 (`TauCeti.exists_norm_holderSection_ofContMDiffSection_apply_le`).
 The little Hölder space `h^{a,α}(E)` (`TauCeti.HolderSection.littleHolder`) is the closure of the
 smooth sections in `C^{a,α}(E)`, so `P` extends to a bounded operator
-`h^{a,α}(E) → h^{b,α}(F)` (`TauCeti.littleHolderSectionPseudodifferentialCLM`), the unique
+`h^{a,α}(E) → h^{b,α'}(F)` (`TauCeti.littleHolderSectionPseudodifferentialCLM`), the unique
 continuous operator agreeing with `P` on smooth sections
 (`TauCeti.littleHolderSectionPseudodifferentialCLM_ofContMDiffSection`,
 `TauCeti.littleHolderSectionPseudodifferentialCLM_unique`), with the same estimate
@@ -58,14 +58,15 @@ readings with the Hölder norms of the atlases.
 * For `P u`, read in the charts of the atlas `B` of `F` with cutoffs `φⱼ` equal to `1` on the
   chart images and the coordinate functionals `ℓₗ` of a basis `(cₗ)` of the model fibre: on the
   image of chart `j` the reading of `P u` is `∑ₗ (φⱼ · ℓₗ(t'ⱼ (P u)) ∘ eⱼ⁻¹) cₗ`, so its
-  `C^{b,α}` norm there is controlled by the `C_b^{b,α}` norms of the readings.
+  `C^{b,α'}` norm there is controlled by the `C_b^{b,α'}` norms of the readings, and these by the
+  `𝒞^{s - m}` norms since `b + α' ≤ s - m`.
 
 ## Main results
 
 * `TauCeti.exists_norm_holderSection_ofContMDiffSection_apply_le`: the Hölder estimate
-  `‖P u‖_{C^{b,α}} ≤ C ‖u‖_{C^{a,α}}` on smooth sections, for `b + m ≤ a`.
+  `‖P u‖_{C^{b,α'}} ≤ C ‖u‖_{C^{a,α}}` on smooth sections, for `b + α' + m ≤ a + α`.
 * `TauCeti.littleHolderSectionPseudodifferentialCLM`: the bounded operator
-  `h^{a,α}(E) → h^{b,α}(F)` extending `P`, with
+  `h^{a,α}(E) → h^{b,α'}(F)` extending `P`, with
   `TauCeti.littleHolderSectionPseudodifferentialCLM_ofContMDiffSection`,
   `TauCeti.norm_littleHolderSectionPseudodifferentialCLM_apply_le` and
   `TauCeti.littleHolderSectionPseudodifferentialCLM_unique`.
@@ -99,7 +100,7 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   {F : M → Type*} [TopologicalSpace (TotalSpace W F)] [∀ x, AddCommGroup (F x)]
   [∀ x, Module ℝ (F x)] [∀ x, Module ℂ (F x)] [∀ x, TopologicalSpace (F x)] [FiberBundle W F]
   [VectorBundle ℝ W F] [VectorBundle ℂ W F] [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
-  {a b : ℕ} {α : ℝ≥0}
+  {a b : ℕ} {α α' : ℝ≥0}
 
 /-! ### Comparing chart readings with Hölder norms -/
 
@@ -229,16 +230,16 @@ variable {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^
 
 /-- **The Hölder estimate for pseudodifferential operators between bundles.** Let `P` be a
 classical pseudodifferential operator of order `m` between bundles over a compact manifold, with
-finite bundle atlases `A` of `E` and `B` of `F`. For `0 < α < 1` and natural numbers `a`, `b`
-with `b + m ≤ a` there is `C` such that `‖P u‖_{C^{b,α}(F)} ≤ C ‖u‖_{C^{a,α}(E)}` for every smooth
-section `u` of `E`. -/
+finite bundle atlases `A` of `E` and `B` of `F`. For exponents `0 < α, α' < 1` and natural numbers
+`a`, `b` with `b + α' + m ≤ a + α` there is `C` such that `‖P u‖_{C^{b,α'}(F)} ≤ C ‖u‖_{C^{a,α}(E)}`
+for every smooth section `u` of `E`. -/
 theorem exists_norm_holderSection_ofContMDiffSection_apply_le
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     (A : FiniteBundleAtlas (CoordinateSpace n) M V E)
     (B : FiniteBundleAtlas (CoordinateSpace n) M W F) (hα0 : 0 < α) (hα1 : α < 1)
-    (hm : (b : ℝ) + m ≤ a) :
+    (hα0' : 0 < α') (hα1' : α' < 1) (hm : (b : ℝ) + α' + m ≤ a + α) :
     ∃ C, ∀ u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯,
-      ‖ofContMDiffSection B (k := b) (by simp) hα1.le (P u)‖ ≤
+      ‖ofContMDiffSection B (k := b) (by simp) hα1'.le (P u)‖ ≤
         C * ‖ofContMDiffSection A (k := a) (by simp) hα1.le u‖ := by
   let β : ContDiffBump (0 : CoordinateSpace n) := default
   -- Readings of `u` in the charts of `A`, and of `P u` in the charts of `B`.
@@ -257,11 +258,11 @@ theorem exists_norm_holderSection_ofContMDiffSection_apply_le
   choose Cs hCs0 hCs using fun i k ↦ exists_norm_toBesovSpaceCLM_cutoffPushforwardSchwartz_le
     (a := a) A hα0 hα1 i (ψ i) (hψ i) (ρ i) (hρ i) (hρ1 i) (bV.coord k).toContinuousLinearMap β
   choose Ct hCt0 hCt using fun j ↦ exists_norm_component_le_sum_norm_toBesovSpaceCLM
-    (b := b) B hα0 hα1 j (φ j) (hφ j) (χ j) (hχ j) (hχ1 j) cW β
+    (b := b) B hα0' hα1' j (φ j) (hφ j) (χ j) (hχ j) (hχ1 j) cW β
   have hCs' : 0 ≤ ∑ i, ∑ k, Cs i k := Finset.sum_nonneg fun i _ ↦ Finset.sum_nonneg fun k _ ↦
     hCs0 i k
   have hCt' : 0 ≤ ∑ j, Ct j := Finset.sum_nonneg fun j _ ↦ hCt0 j
-  have hle : ((b : ℝ) + α) ≤ (a + α) - m := by linarith
+  have hle : ((b : ℝ) + α') ≤ (a + α) - m := by linarith
   refine ⟨(∑ j, Ct j) * (max C₀ 0 * ((∑ i, ∑ k, Cs i k))), fun u ↦ ?_⟩
   set w := ofContMDiffSection A (k := a) (by simp) hα1.le u
   set r : Fin B.n → Fin (Module.finrank ℂ W) → 𝓢(CoordinateSpace n, ℂ) := fun j l ↦
@@ -277,7 +278,7 @@ theorem exists_norm_holderSection_ofContMDiffSection_apply_le
       _ = _ := by simp_rw [← Finset.sum_mul]
   refine norm_le_of_forall_norm_component_le _
     (mul_nonneg (mul_nonneg hCt' (mul_nonneg (le_max_right _ _) hCs')) (norm_nonneg _)) fun j ↦ ?_
-  calc _ ≤ Ct j * ∑ l, ‖SchwartzMap.toBesovSpaceCLM ℂ β (b + α) ∞ ∞ (r j l)‖ := hCt j (P u)
+  calc _ ≤ Ct j * ∑ l, ‖SchwartzMap.toBesovSpaceCLM ℂ β (b + α') ∞ ∞ (r j l)‖ := hCt j (P u)
     _ ≤ Ct j * ∑ j', ∑ l, ‖SchwartzMap.toBesovSpaceCLM ℂ β (a + α - m) ∞ ∞ (r j' l)‖ := by
         refine mul_le_mul_of_nonneg_left ?_ (hCt0 j)
         -- The Hölder–Zygmund norms decrease with the order.
@@ -297,54 +298,56 @@ variable [∀ x, IsScalarTower ℝ ℂ (E x)] [∀ x, IsScalarTower ℝ ℂ (F x
 
 /-- **Pseudodifferential operators on the little Hölder spaces.** A classical pseudodifferential
 operator `P` of order `m` between bundles over a compact manifold, as a bounded operator
-`h^{a,α}(E) → h^{b,α}(F)` between the little Hölder spaces of finite bundle atlases, for
-`0 < α < 1` and natural numbers `a`, `b` with `b + m ≤ a`: the extension by continuity of `P` from
-the smooth sections, which are dense in `h^{a,α}(E)`, given by the Hölder estimate
-`TauCeti.exists_norm_holderSection_ofContMDiffSection_apply_le`. -/
+`h^{a,α}(E) → h^{b,α'}(F)` between the little Hölder spaces of finite bundle atlases, for
+exponents `0 < α, α' < 1` and natural numbers `a`, `b` with `b + α' + m ≤ a + α`: the extension
+by continuity of `P` from the smooth sections, which are dense in `h^{a,α}(E)`, given by the Hölder
+estimate `TauCeti.exists_norm_holderSection_ofContMDiffSection_apply_le`. -/
 def littleHolderSectionPseudodifferentialCLM
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     (A : FiniteBundleAtlas (CoordinateSpace n) M V E)
     (B : FiniteBundleAtlas (CoordinateSpace n) M W F) (a b : ℕ) (hα0 : 0 < α) (hα1 : α < 1)
-    (hm : (b : ℝ) + m ≤ a) :
-    littleHolder A a α →L[ℝ] littleHolder B b α :=
-  littleHolderExtension A B a b hα1.le hα1.le (P.restrictScalars ℝ)
-    (exists_norm_holderSection_ofContMDiffSection_apply_le hP A B hα0 hα1 hm)
+    (hα0' : 0 < α') (hα1' : α' < 1) (hm : (b : ℝ) + α' + m ≤ a + α) :
+    littleHolder A a α →L[ℝ] littleHolder B b α' :=
+  littleHolderExtension A B a b hα1.le hα1'.le (P.restrictScalars ℝ)
+    (exists_norm_holderSection_ofContMDiffSection_apply_le hP A B hα0 hα1 hα0' hα1' hm)
 
-/-- On smooth sections, the operator `h^{a,α}(E) → h^{b,α}(F)` of `P` is `P`. -/
+/-- On smooth sections, the operator `h^{a,α}(E) → h^{b,α'}(F)` of `P` is `P`. -/
 @[simp]
 theorem littleHolderSectionPseudodifferentialCLM_ofContMDiffSection
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     (A : FiniteBundleAtlas (CoordinateSpace n) M V E)
     (B : FiniteBundleAtlas (CoordinateSpace n) M W F) (hα0 : 0 < α) (hα1 : α < 1)
-    (hm : (b : ℝ) + m ≤ a) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
-    (littleHolderSectionPseudodifferentialCLM hP A B a b hα0 hα1 hm
-        ⟨_, ofContMDiffSection_mem_littleHolder hα1.le u⟩ : HolderSection B b α) =
-      ofContMDiffSection B (by simp) hα1.le (P u) :=
-  littleHolderExtension_ofContMDiffSection hα1.le hα1.le _ u
+    (hα0' : 0 < α') (hα1' : α' < 1) (hm : (b : ℝ) + α' + m ≤ a + α)
+    (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
+    (littleHolderSectionPseudodifferentialCLM hP A B a b hα0 hα1 hα0' hα1' hm
+        ⟨_, ofContMDiffSection_mem_littleHolder hα1.le u⟩ : HolderSection B b α') =
+      ofContMDiffSection B (by simp) hα1'.le (P u) :=
+  littleHolderExtension_ofContMDiffSection hα1.le hα1'.le _ u
 
 /-- **The operator of `P` satisfies the Hölder estimate of `P`.** If
-`‖P u‖_{C^{b,α}(F)} ≤ C ‖u‖_{C^{a,α}(E)}` for every smooth section `u` of `E`, the operator
-`h^{a,α}(E) → h^{b,α}(F)` of `P` satisfies the same bound. -/
+`‖P u‖_{C^{b,α'}(F)} ≤ C ‖u‖_{C^{a,α}(E)}` for every smooth section `u` of `E`, the operator
+`h^{a,α}(E) → h^{b,α'}(F)` of `P` satisfies the same bound. -/
 theorem norm_littleHolderSectionPseudodifferentialCLM_apply_le
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     (A : FiniteBundleAtlas (CoordinateSpace n) M V E)
     (B : FiniteBundleAtlas (CoordinateSpace n) M W F) (hα0 : 0 < α) (hα1 : α < 1)
-    (hm : (b : ℝ) + m ≤ a) {C : ℝ}
-    (hC : ∀ u, ‖ofContMDiffSection B (k := b) (by simp) hα1.le (P u)‖ ≤
+    (hα0' : 0 < α') (hα1' : α' < 1) (hm : (b : ℝ) + α' + m ≤ a + α) {C : ℝ}
+    (hC : ∀ u, ‖ofContMDiffSection B (k := b) (by simp) hα1'.le (P u)‖ ≤
       C * ‖ofContMDiffSection A (k := a) (by simp) hα1.le u‖) (w : littleHolder A a α) :
-    ‖littleHolderSectionPseudodifferentialCLM hP A B a b hα0 hα1 hm w‖ ≤ C * ‖w‖ :=
-  norm_littleHolderExtension_apply_le (T := P.restrictScalars ℝ) hα1.le hα1.le hC w
+    ‖littleHolderSectionPseudodifferentialCLM hP A B a b hα0 hα1 hα0' hα1' hm w‖ ≤ C * ‖w‖ :=
+  norm_littleHolderExtension_apply_le (T := P.restrictScalars ℝ) hα1.le hα1'.le hC w
 
-/-- **Uniqueness.** A continuous operator `h^{a,α}(E) → h^{b,α}(F)` agreeing with `P` on smooth
+/-- **Uniqueness.** A continuous operator `h^{a,α}(E) → h^{b,α'}(F)` agreeing with `P` on smooth
 sections is the operator of `P`. -/
 theorem littleHolderSectionPseudodifferentialCLM_unique
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     (A : FiniteBundleAtlas (CoordinateSpace n) M V E)
     (B : FiniteBundleAtlas (CoordinateSpace n) M W F) (hα0 : 0 < α) (hα1 : α < 1)
-    (hm : (b : ℝ) + m ≤ a) (L : littleHolder A a α →L[ℝ] littleHolder B b α)
-    (hL : ∀ u, (L ⟨_, ofContMDiffSection_mem_littleHolder hα1.le u⟩ : HolderSection B b α) =
-      ofContMDiffSection B (by simp) hα1.le (P u)) :
-    littleHolderSectionPseudodifferentialCLM hP A B a b hα0 hα1 hm = L :=
-  littleHolderExtension_unique hα1.le hα1.le _ L hL
+    (hα0' : 0 < α') (hα1' : α' < 1) (hm : (b : ℝ) + α' + m ≤ a + α)
+    (L : littleHolder A a α →L[ℝ] littleHolder B b α')
+    (hL : ∀ u, (L ⟨_, ofContMDiffSection_mem_littleHolder hα1.le u⟩ : HolderSection B b α') =
+      ofContMDiffSection B (by simp) hα1'.le (P u)) :
+    littleHolderSectionPseudodifferentialCLM hP A B a b hα0 hα1 hα0' hα1' hm = L :=
+  littleHolderExtension_unique hα1.le hα1'.le _ L hL
 
 end TauCeti
