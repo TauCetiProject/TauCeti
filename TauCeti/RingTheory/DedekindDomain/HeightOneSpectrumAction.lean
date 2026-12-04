@@ -114,6 +114,13 @@ theorem mem_orbit_iff_under_asIdeal_eq [Finite G] [SMulCommClass G A R]
   · obtain ⟨σ, hσ⟩ := Algebra.IsInvariant.exists_smul_of_under_eq A R G w.asIdeal w'.asIdeal h.symm
     exact ⟨σ, HeightOneSpectrum.ext hσ.symm⟩
 
+/-- For a finite group `G` acting on `R` with invariants `A`, the contraction fibre of `w` is its
+`G`-orbit. -/
+theorem setOf_under_asIdeal_eq_orbit [Finite G] [SMulCommClass G A R] [Algebra.IsInvariant A R G]
+    (w : HeightOneSpectrum R) :
+    {w' : HeightOneSpectrum R | w'.asIdeal.under A = w.asIdeal.under A} = MulAction.orbit G w :=
+  Set.ext fun _ ↦ (mem_orbit_iff_under_asIdeal_eq (A := A) (G := G)).symm
+
 section IsDomain
 
 variable [IsDomain A] [IsDomain R] [Algebra.IsIntegral A R]
