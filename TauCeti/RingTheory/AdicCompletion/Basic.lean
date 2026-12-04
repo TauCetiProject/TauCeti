@@ -203,27 +203,28 @@ theorem mem_span_singleton_pow_smul_top_iff {E : Type*} [CommRing E] (q : E) (n 
   simpa using h
 
 /-- **Transfer of adic completeness along an equality of filtrations.** If the
-`r`-adic filtration of `B` for an `R`-algebra structure agrees, as sets, with the
-`a`-adic filtration for an `A`-algebra structure, then `a`-adic completeness of `B`
-implies `r`-adic completeness. -/
-theorem isAdicComplete_of_filtration_eq {R : Type*} [CommRing R] [Algebra R B] {r : R}
-    {a : A}
-    (h : ∀ (n : ℕ) (y : B), y ∈ ((Ideal.span {r}) ^ n • ⊤ : Submodule R B) ↔
-      y ∈ ((Ideal.span {a}) ^ n • ⊤ : Submodule A B))
-    [IsAdicComplete (Ideal.span {a}) B] :
-    IsAdicComplete (Ideal.span {r}) B := by
-  have hH : IsHausdorff (Ideal.span {r}) B := ⟨fun x hx ↦ by
-    apply (inferInstance : IsHausdorff (Ideal.span {a}) B).haus x
+`I`-adic filtration of a module `M` over a commutative ring `R` agrees, as sets,
+with the `K`-adic filtration for a second commutative ring `R'` acting on `M`,
+then `K`-adic completeness of `M` implies `I`-adic completeness. -/
+theorem isAdicComplete_of_filtration_eq {R : Type*} [CommRing R] {R' : Type*}
+    [CommRing R'] {M : Type*} [AddCommGroup M] [Module R M] [Module R' M]
+    {I : Ideal R} {K : Ideal R'}
+    (h : ∀ (n : ℕ) (y : M), y ∈ (I ^ n • ⊤ : Submodule R M) ↔
+      y ∈ (K ^ n • ⊤ : Submodule R' M))
+    [IsAdicComplete K M] :
+    IsAdicComplete I M := by
+  have hH : IsHausdorff I M := ⟨fun x hx ↦ by
+    apply (inferInstance : IsHausdorff K M).haus x
     intro n
-    have hxn : x ∈ ((Ideal.span {r}) ^ n • ⊤ : Submodule R B) := by
+    have hxn : x ∈ (I ^ n • ⊤ : Submodule R M) := by
       have hxn := hx n
       rwa [SModEq.sub_mem, sub_zero] at hxn
     rw [SModEq.sub_mem, sub_zero]
     exact (h n x).mp hxn⟩
-  have hP : IsPrecomplete (Ideal.span {r}) B := ⟨fun f hf ↦ by
-    obtain ⟨L, hL⟩ := (inferInstance : IsPrecomplete (Ideal.span {a}) B).prec' f
+  have hP : IsPrecomplete I M := ⟨fun f hf ↦ by
+    obtain ⟨L, hL⟩ := (inferInstance : IsPrecomplete K M).prec' f
       fun {m n} hmn ↦ by
-        have hfm : f m - f n ∈ ((Ideal.span {r}) ^ m • ⊤ : Submodule R B) :=
+        have hfm : f m - f n ∈ (I ^ m • ⊤ : Submodule R M) :=
           SModEq.sub_mem.mp (hf hmn)
         exact SModEq.sub_mem.mpr ((h m _).mp hfm)
     exact ⟨L, fun n ↦ SModEq.sub_mem.mpr ((h n _).mpr (SModEq.sub_mem.mp (hL n)))⟩⟩
@@ -243,8 +244,10 @@ private theorem mem_of_quotient_mk_mem {R : Type*} [CommRing R] {a₀ : R}
       Submodule R (AdicCompletion (Ideal.span {a₀}) R)) := by
   have hI : (Ideal.span {a₀}).FG := Submodule.fg_span_singleton _
   rw [AdicCompletion.pow_smul_top_eq_ker_eval (R := R) (M := R) (n := n) hI]
-  -- Membership in the kernel is the vanishing of the `n`-th coordinate, and the
-  -- zero of the quotient is the class of `0`.
+  -- Membership in the kernel is the vanishing of the `n`-th coordinate. Write the
+  -- zero as `Submodule.Quotient.mk 0`, the form in which
+  -- `Submodule.Quotient.mk_eq_zero` applies: the quotient's own `0` is
+  -- definitionally this class, but the rewrite below needs it in this form.
   change AdicCompletion.eval (Ideal.span {a₀}) R n w = Submodule.Quotient.mk 0
   have hle : w.val n = Submodule.Quotient.mk a :=
     AdicCompletion.val_eq_mk_of_le (Ideal.span {a₀}) (Nat.le_succ n) ha.symm
