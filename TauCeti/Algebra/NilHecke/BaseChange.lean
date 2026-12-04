@@ -141,25 +141,26 @@ def baseChangeAlgEquiv : S ⊗[R] NilHeckeAlgebra R n ≃ₐ[S] NilHeckeAlgebra 
 /-- The scalar-extension equivalence is the canonical comparison map. -/
 @[simp]
 theorem baseChangeAlgEquiv_toAlgHom :
-    (baseChangeAlgEquiv (R := R) (S := S) (n := n)).toAlgHom = baseChangeAlgHom := (rfl)
+    (baseChangeAlgEquiv (R := R) (S := S) (n := n)).toAlgHom = baseChangeAlgHom :=
+  AlgEquiv.toAlgHom_ofAlgHom _ _ _ _
 
 /-- On pure tensors, the equivalence multiplies the coefficient image by the left factor. -/
 @[simp]
 theorem baseChangeAlgEquiv_tmul (a : S) (z : NilHeckeAlgebra R n) :
-    baseChangeAlgEquiv (a ⊗ₜ[R] z) = a • map (algebraMap R S) z :=
-  baseChangeAlgHom_tmul a z
+    baseChangeAlgEquiv (a ⊗ₜ[R] z) = a • map (algebraMap R S) z := by
+  rw [← AlgEquiv.toAlgHom_apply, baseChangeAlgEquiv_toAlgHom, baseChangeAlgHom_tmul]
 
 /-- The inverse equivalence sends a dot to its tensor with one. -/
 @[simp]
 theorem baseChangeAlgEquiv_symm_x (i : Fin n) :
-    (baseChangeAlgEquiv (R := R) (S := S)).symm (x i) = 1 ⊗ₜ[R] x i :=
-  baseChangeInverse_x i
+    (baseChangeAlgEquiv (R := R) (S := S)).symm (x i) = 1 ⊗ₜ[R] x i := by
+  rw [baseChangeAlgEquiv, AlgEquiv.ofAlgHom_symm_apply, baseChangeInverse_x]
 
 /-- The inverse equivalence sends a crossing to its tensor with one. -/
 @[simp]
 theorem baseChangeAlgEquiv_symm_d (r : Fin (n - 1)) :
-    (baseChangeAlgEquiv (R := R) (S := S)).symm (d r) = 1 ⊗ₜ[R] d r :=
-  baseChangeInverse_d r
+    (baseChangeAlgEquiv (R := R) (S := S)).symm (d r) = 1 ⊗ₜ[R] d r := by
+  rw [baseChangeAlgEquiv, AlgEquiv.ofAlgHom_symm_apply, baseChangeInverse_d]
 
 /-- The inverse equivalence recovers the tensor with one of any coefficient image. -/
 @[simp]
