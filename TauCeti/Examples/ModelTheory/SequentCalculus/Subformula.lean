@@ -63,16 +63,7 @@ example : ∃ d : LKDerivation ∅ {ψ.ex}, d.cutRank = 0 ∧ d.height = 7 ∧
   -- The consequent of the instance at `x₀` is the antecedent of the instance at `f(x₀)`.
   have hkey : (P.boundedFormula₁ (f.apply₁ (&0 : L.Term (ℕ ⊕ Fin 1)))).inst ![Term.var 0] =
       (P.boundedFormula₁ (&0 : L.Term (ℕ ⊕ Fin 1))).inst ![f.apply₁ (Term.var 0)] := by
-    simp only [Relations.boundedFormula₁, inst_boundedFormula]
-    congr 1
-    funext i
-    rw [Subsingleton.elim i 0]
-    simp only [Functions.apply₁, Term.subst, Matrix.cons_val_fin_one, Function.comp_apply,
-      Sum.elim_inr]
-    congr 1
-    funext j
-    rw [Subsingleton.elim j 0]
-    rfl
+    simp [Relations.boundedFormula₁, Functions.apply₁, Term.subst, Matrix.vec_single_eq_const]
   -- The membership proofs are stated so that their types are syntactically those the rules
   -- expect, which lets the equations for the cut rank, height and formulas of each rule rewrite.
   let d : LKDerivation ∅ {ψ.ex} :=
@@ -97,7 +88,8 @@ example : ∃ d : LKDerivation ∅ {ψ.ex}, d.cutRank = 0 ∧ d.height = 7 ∧
   have hd : d.cutRank = 0 := by
     simp only [d, cutRank_impR, cutRank_allL, cutRank_impL, cutRank_ax, cutRank_botL, max_self]
   refine ⟨d, hd, by
-    simp only [d, height_impR, height_allL, height_impL, height_ax, height_botL]; rfl,
+    simp only [d, height_impR, height_allL, height_impL, height_ax, height_botL,
+      Nat.zero_add, Nat.max_zero],
     fun t ht => ?_⟩
   have hmem : ψ.inst ![t] ∈ d.formulas := by
     rcases ht with rfl | rfl <;>
@@ -133,32 +125,17 @@ example (hp : p.IsAtomic) :
     cut (P.boundedFormula₁ &0).all
       (impR p p (Finset.mem_insert_of_mem (Finset.mem_singleton_self _))
         (ax p hp (Finset.mem_insert_self _ _) (Finset.mem_insert_self _ _))) d₂
-  -- Every subformula instance of `p → p` is `p → p` or `p`.
-  have hsub (χ : L.Formula ℕ)
-      (h : IsSubformulaInstance
-        (↑(∅ : Finset (L.Formula ℕ)) ∪ ↑({p.imp p} : Finset _) : Set (L.Formula ℕ)) χ) :
-      χ = p.imp p ∨ χ = p := by
-    induction h with
-    | mem h => exact .inl (by simpa using h)
-    | @impLeft φ ψ _ ih =>
-      rcases ih with h | h
-      · exact .inr (imp.inj h).1
-      · exact absurd h.symm (hp.ne_imp φ ψ)
-    | @impRight φ ψ _ ih =>
-      rcases ih with h | h
-      · exact .inr (imp.inj h).2
-      · exact absurd h.symm (hp.ne_imp φ ψ)
-    | @inst φ t _ ih =>
-      rcases ih with h | h
-      · cases h
-      · exact absurd (h ▸ hp) (not_all_isAtomic φ)
   refine ⟨d, ?_, ?_, not_all_isAtomic _, fun h => ?_⟩
   · simp only [d, d₂, cutRank_cut, cutRank_impR, cutRank_ax, max_self]
     simp [Relations.boundedFormula₁]
   · simp only [d, formulas_cut, Set.mem_union]
     exact .inr (d₂.coe_subset_formulas_left (Finset.mem_insert_self _ _))
-  · rcases hsub _ h with h | h
+  · -- The subformula instances of `p → p` are `p → p` and those of `p`, which is only `p`.
+    simp only [Finset.coe_empty, Finset.coe_singleton, isSubformulaInstance_union_iff,
+      not_isSubformulaInstance_empty, false_or, isSubformulaInstance_singleton_imp_iff,
+      or_self] at h
+    rcases h with h | h
     · cases h
-    · exact not_all_isAtomic _ (h ▸ hp)
+    · exact not_all_isAtomic _ (h.eq_of_isAtomic hp ▸ hp)
 
 end Cut

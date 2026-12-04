@@ -30,6 +30,11 @@ the property fails, since a cut may introduce an arbitrary formula.
 
 * `TauCeti.SequentCalculus.IsSubformulaInstance.trans`: subformula instances of subformula
   instances of `S` are subformula instances of `S`.
+* `TauCeti.SequentCalculus.isSubformulaInstance_union_iff`,
+  `TauCeti.SequentCalculus.isSubformulaInstance_singleton_imp_iff`,
+  `TauCeti.SequentCalculus.isSubformulaInstance_singleton_all_iff` and
+  `TauCeti.SequentCalculus.IsSubformulaInstance.eq_of_isAtomic`: the subformula instances of a
+  union, of an implication, of a universal formula and of an atomic formula.
 * `TauCeti.SequentCalculus.LKDerivation.subformula_property`: every formula occurring in a
   derivation without cuts is atomic or a subformula instance of its end sequent.
 
@@ -95,7 +100,77 @@ theorem isAtomic_or (h : IsSubformulaInstance T φ)
   | @impRight φ ψ _ ih => exact .inr (ih.resolve_left fun h => h.ne_imp φ ψ rfl).impRight
   | @inst φ t _ ih => exact .inr ((ih.resolve_left (not_all_isAtomic φ)).inst t)
 
+/-- The subformula instances of a set of atomic formulas are its members: an atomic formula is
+neither an implication nor a universal formula. -/
+theorem mem_of_forall_isAtomic (h : IsSubformulaInstance S φ) (hS : ∀ ψ ∈ S, ψ.IsAtomic) :
+    φ ∈ S := by
+  induction h with
+  | mem h => exact h
+  | @impLeft φ ψ _ ih => exact absurd rfl ((hS _ ih).ne_imp φ ψ)
+  | @impRight φ ψ _ ih => exact absurd rfl ((hS _ ih).ne_imp φ ψ)
+  | @inst φ t _ ih => exact absurd (hS _ ih) (not_all_isAtomic φ)
+
+/-- The only subformula instance of an atomic formula is the formula itself. -/
+theorem eq_of_isAtomic {p : L.Formula α} (h : IsSubformulaInstance {p} φ) (hp : p.IsAtomic) :
+    φ = p :=
+  h.mem_of_forall_isAtomic fun _ hψ => hψ ▸ hp
+
 end IsSubformulaInstance
+
+/-- No formula is a subformula instance of the empty set. -/
+@[simp]
+theorem not_isSubformulaInstance_empty {φ : L.Formula α} :
+    ¬IsSubformulaInstance (∅ : Set (L.Formula α)) φ := fun h => by
+  induction h with
+  | mem h => exact h
+  | impLeft _ ih | impRight _ ih | inst _ _ ih => exact ih
+
+/-- The subformula instances of a union are those of either part, since each step from a
+subformula instance to another has a single premise. -/
+theorem isSubformulaInstance_union_iff {S T : Set (L.Formula α)} {φ : L.Formula α} :
+    IsSubformulaInstance (S ∪ T) φ ↔ IsSubformulaInstance S φ ∨ IsSubformulaInstance T φ := by
+  refine ⟨fun h => ?_, fun h => h.elim (·.mono Set.subset_union_left)
+    (·.mono Set.subset_union_right)⟩
+  induction h with
+  | mem h => exact h.imp .mem .mem
+  | impLeft _ ih => exact ih.imp .impLeft .impLeft
+  | impRight _ ih => exact ih.imp .impRight .impRight
+  | inst t _ ih => exact ih.imp (.inst t) (.inst t)
+
+/-- The subformula instances of an implication `φ → ψ` are the implication itself and the
+subformula instances of `φ` and of `ψ`. -/
+theorem isSubformulaInstance_singleton_imp_iff {φ ψ χ : L.Formula α} :
+    IsSubformulaInstance {φ.imp ψ} χ ↔
+      χ = φ.imp ψ ∨ IsSubformulaInstance {φ} χ ∨ IsSubformulaInstance {ψ} χ := by
+  refine ⟨fun h => ?_, ?_⟩
+  · induction h with
+    | mem h => exact .inl h
+    | impLeft _ ih =>
+      exact .inr (ih.elim (fun h => .inl (.mem (imp.inj h).1)) (Or.imp .impLeft .impLeft))
+    | impRight _ ih =>
+      exact .inr (ih.elim (fun h => .inr (.mem (imp.inj h).2)) (Or.imp .impRight .impRight))
+    | inst t _ ih =>
+      exact .inr (ih.elim (fun h => by cases h) (Or.imp (.inst t) (.inst t)))
+  · rintro (rfl | h | h)
+    · exact .mem rfl
+    · exact h.trans (by rintro _ rfl; exact (IsSubformulaInstance.mem rfl).impLeft)
+    · exact h.trans (by rintro _ rfl; exact (IsSubformulaInstance.mem rfl).impRight)
+
+/-- The subformula instances of a universal formula `∀'φ` are the formula itself and the
+subformula instances of its instances `φ[t]`. -/
+theorem isSubformulaInstance_singleton_all_iff {φ : L.BoundedFormula α 1} {χ : L.Formula α} :
+    IsSubformulaInstance {φ.all} χ ↔ χ = φ.all ∨ ∃ t, IsSubformulaInstance {φ.inst ![t]} χ := by
+  refine ⟨fun h => ?_, ?_⟩
+  · induction h with
+    | mem h => exact .inl h
+    | impLeft _ ih => exact .inr (ih.elim (fun h => by cases h) fun ⟨t, h⟩ => ⟨t, h.impLeft⟩)
+    | impRight _ ih => exact .inr (ih.elim (fun h => by cases h) fun ⟨t, h⟩ => ⟨t, h.impRight⟩)
+    | inst t _ ih =>
+      exact .inr (ih.elim (fun h => ⟨t, .mem (by rw [all.inj h]; rfl)⟩) fun ⟨s, h⟩ =>
+        ⟨s, h.inst t⟩)
+  · rintro (rfl | ⟨t, h⟩)
+    · exact .mem rfl
+    · exact h.trans (by rintro _ rfl; exact (IsSubformulaInstance.mem rfl).inst t)
 
 namespace LKDerivation
 
