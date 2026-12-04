@@ -133,7 +133,8 @@ theorem besselI_one_half {z : ℂ} (hz : z ∈ slitPlane) :
       cpow_nat_inv_pow (z / 2) (n := 2) (by decide)
   have hc : (2 / (π * z)) ^ (1 / 2 : ℂ) = 1 / ((√π : ℝ) * (z / 2) ^ (1 / 2 : ℂ)) := by
     have hbase : 2 / (π * z) = ((π⁻¹ : ℝ) : ℂ) / (z / 2) := by
-      rw [ofReal_inv, div_div_eq_mul_div, inv_mul_eq_div, div_div]
+      push_cast
+      field_simp [hz₀, ofReal_ne_zero.mpr Real.pi_ne_zero]
     have h := TauCeti.one_div_cpow_mul_ofReal_rpow harg (inv_nonneg.mpr Real.pi_pos.le) (1 / 2)
     rw [← Real.sqrt_eq_rpow, Real.sqrt_inv, ofReal_inv] at h
     norm_num only [ofReal_div, ofReal_one, ofReal_ofNat] at h
@@ -366,6 +367,6 @@ theorem Real.besselI_one_half (x : ℝ) : Real.besselI (1 / 2) x = √(2 / (π *
     rw [Complex.besselI_one_half (Complex.ofReal_mem_slitPlane.mpr hx)]
     have hp : (2 / (π * (x : ℂ))) ^ (1 / 2 : ℂ) = (√(2 / (π * x)) : ℝ) := by
       rw [Real.sqrt_eq_rpow, Complex.ofReal_cpow hs]
-      push_cast
-      rfl
+      norm_num only [Complex.ofReal_div, Complex.ofReal_one, Complex.ofReal_ofNat,
+        Complex.ofReal_mul]
     rw [hp, ← Complex.ofReal_sinh, ← Complex.ofReal_mul, Complex.ofReal_re]
