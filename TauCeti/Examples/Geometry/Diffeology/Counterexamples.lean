@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.SpecialFunctions.Pow.CubeRoot
 public import TauCeti.Geometry.Diffeology.Induced
 
 import Mathlib.Analysis.Calculus.Deriv.Abs
-import TauCeti.Analysis.SpecialFunctions.Pow.CubeRoot
 
 /-!
 # Examples: non-plot and non-diffeomorphism counterexamples on `ℝ`
@@ -68,10 +68,14 @@ theorem cubeEquiv_apply (x : ℝ) : cubeEquiv x = x ^ 3 :=
 theorem cubeEquiv_zero : cubeEquiv 0 = 0 := by
   simp
 
-/-- `cubeEquiv.symm` maps `0` to `0`. -/
+/-- Evaluating `cubeEquiv.symm` at `y` returns the real cube root `cubeRoot y`. -/
 @[simp]
-theorem cubeEquiv_symm_zero : cubeEquiv.symm 0 = 0 :=
-  cubeEquiv.symm_apply_eq.mpr cubeEquiv_zero.symm
+theorem cubeEquiv_symm_apply (y : ℝ) : cubeEquiv.symm y = cubeRoot y :=
+  (rfl)
+
+/-- `cubeEquiv.symm` maps `0` to `0`. -/
+theorem cubeEquiv_symm_zero : cubeEquiv.symm 0 = 0 := by
+  simp
 
 /-- `cubeEquiv : ℝ ≃ ℝ` is diffeologically smooth. -/
 @[fun_prop]
