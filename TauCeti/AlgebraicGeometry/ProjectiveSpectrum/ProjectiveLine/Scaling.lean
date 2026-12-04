@@ -31,6 +31,8 @@ projective line.
 * `projectiveLine.scaling`: the Laurent-parameter scaling family.
 * `projectiveLine.scaling_at_unit`, `scaling_fixes_infinity`, `scaling_at_one`: its three slices.
 * `projectiveLine.torusInclusion`: the schematically dense open torus chart.
+* `projectiveLine.scalingBy_one`, `projectiveLine.scalingBy_mul`: unit scalings form an action
+  of the units.
 * `projectiveLine.polynomialPoint_chartZero_comp_scalingBy`: a unit scaling
   `[x₀ : x₁] ↦ [t x₀ : x₁]` divides the affine coordinate of the first chart by `t`; with
   `projectiveLine.polynomialPoint_comp_scalingBy` it fixes `[1 : 0]` and `[0 : 1]`
@@ -91,6 +93,22 @@ lemma scalingBy_hom_over (a : Rˣ) :
       (projectiveLine R ↘ Spec (.of R)) := by
   simpa only [scalingBy, SymmetricAlgebra.over_eq_projToSpec] using
     Proj.symmetricAlgebraMapIso_hom_projToSpec R (diagonal R a)
+
+/-- Scaling by `1` is the identity. -/
+@[simp]
+lemma scalingBy_one : scalingBy R 1 = Iso.refl _ := by
+  have : diagonal R 1 = LinearEquiv.refl R _ := by
+    ext m i
+    simp
+  rw [scalingBy, this, Proj.symmetricAlgebraMapIso_refl]
+
+/-- Unit scalings compose by multiplying the units. -/
+lemma scalingBy_mul (a b : Rˣ) : scalingBy R (a * b) = scalingBy R a ≪≫ scalingBy R b := by
+  have : diagonal R (a * b) = (diagonal R b).trans (diagonal R a) := by
+    ext m i
+    by_cases hi : i = 0 <;> simp [hi, mul_assoc]
+  rw [scalingBy, this, Proj.symmetricAlgebraMapIso_trans]
+  rfl
 
 section Coordinates
 
