@@ -40,7 +40,8 @@ subset of the coefficients generates their `ℤ`-span and hence the coefficient 
 
 The eigenvalue homomorphism follows the AINTLIB `LeanModularForms`
 project (Chris Birkbeck, Apache-2.0), `Labels/NewformOrbit.lean`. The finite-module argument
-for weight one is adapted from LeanBridge (Apache-2.0, revision `ac7c63720660`),
+proves integrality and the number-field result in every weight. It is adapted from LeanBridge
+(Apache-2.0, revision `ac7c63720660`),
 `ForMathlib/NumberTheory/ModularForms/Newform/CoefficientIntegrality.lean`. David Kurniadi
 Angdinata also formalized the all-weight number-field result in LeanBridge's
 [GaloisOrbit.lean, lines 122–132](https://github.com/CBirkbeck/LeanBridge/blob/ac7c63720660d7eb627d0436dbf087afd2a1bf5a/LeanBridge/ForMathlib/NumberTheory/ModularForms/Newform/GaloisOrbit.lean#L122-L132).
