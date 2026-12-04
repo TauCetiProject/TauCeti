@@ -14,6 +14,7 @@ import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Convolution
 import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.DistributionalLaplacian
 import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Distribution
+import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Sobolev
 import TauCeti.Analysis.PDE.Regularity.HarmonicReplacement
 import TauCeti.Analysis.PDE.WeakLaplacian
 import TauCeti.Analysis.Sobolev.WeakDeriv.Convolution
@@ -142,12 +143,7 @@ theorem exists_value_ae_eq_newtonianKernel_convolution_and_energyFormH1_eq (hn :
   -- `f` is integrable, being square integrable on the compact set carrying it.
   have hfi : Integrable f := (integrableOn_iff_integrable_of_support_subset (subset_tsupport f)).1
     ((hf.locallyIntegrable one_le_two).integrableOn_isCompact hfc.isCompact)
-  obtain ⟨w, hwv, hwg⟩ := W1p.exists_value_gradient_ae_eq_of_hasWeakFDerivOn
-    (hfc.memLp_convolution_right_of_isBounded _ (locallyIntegrable_newtonianKernel n) hf
-      one_le_two hOmega)
-    (hfc.memLp_convolution_right_of_isBounded _ (locallyIntegrable_fderiv_newtonianKernel n) hf
-      one_le_two hOmega)
-    (hasWeakFDerivOn_newtonianKernel_convolution hfi hfc Omega)
+  obtain ⟨w, hwv, hwg⟩ := exists_w1p_value_gradient_ae_eq_newtonianKernel_convolution hf hfc hOmega
   refine ⟨w, hwv, hwg,
     energyFormH1_one_zero_zero_eq_setIntegral_of_forall_integral_laplacian_smul_eq hwv
       (hf.restrict _) fun φ ↦ ?_⟩
