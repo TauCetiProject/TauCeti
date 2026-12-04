@@ -22,8 +22,6 @@ degree `e`: every `s : S` has a unique polynomial remainder `r ∈ Λ[X]_e` (of 
 
 ## Main results
 
-* `TauCeti.dvd_aeval_X_pow_sub_iff`: divisibility of `aeval z (X ^ e - r)` by `E` is equivalent to
-  divisibility of `z ^ e - aeval z r` by `E`.
 * `TauCeti.exists_eq_smul_of_dvd_sub_mul`, `RingHom.exists_eq_smul_of_map_dvd_aeval`: divisibility
   descent for polynomials of degree `< e` modulo `E` and along a ring homomorphism `θ : S →+* O`.
 * `TauCeti.dvd_natCast_of_dvd_aeval_derivative_sub_mul`: for any `r ∈ Λ[X]_e`, if `(z, E)` admits
@@ -53,12 +51,6 @@ open Polynomial
 section Weierstrass
 
 variable {Λ S : Type*} [CommRing Λ] [CommRing S] [Algebra Λ S] {e : ℕ} {z E : S}
-
-/-- Divisibility of `aeval z (X ^ e - r)` by `E` is equivalent to divisibility of
-`z ^ e - aeval z r` by `E`. -/
-theorem dvd_aeval_X_pow_sub_iff {r : Λ[X]} :
-    E ∣ aeval z (X ^ e - r) ↔ E ∣ z ^ e - aeval z r := by
-  simp [map_sub, map_pow]
 
 /-- If `(z, E)` admits Weierstrass division of degree `e`, and a polynomial `Q` of degree `< e`
 satisfies `E ∣ aeval z Q - algebraMap Λ S c * x` for some `c : Λ` and `x : S`, then `Q = c • Q'`
