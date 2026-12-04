@@ -199,6 +199,12 @@ private def toMappingTorus : IntervalMappingTorus φ → MappingTorus φ :=
   lift φ (fun p ↦ MappingTorus.mk φ p.1 p.2) fun x ↦ by
     simpa using (MappingTorus.mk_apply_add_one φ x 0).symm
 
+/-- In the mapping torus, `[φ^(-⌊t⌋) x, fract t] = [x, t]` for every real time `t`. -/
+private theorem mappingTorus_mk_zpow_floor_fract (x : F) (t : ℝ) :
+    MappingTorus.mk φ ((φ ^ (-⌊t⌋)) x) (Int.fract t) = MappingTorus.mk φ x t := by
+  have h := MappingTorus.mk_vadd φ ⌊t⌋ ((φ ^ (-⌊t⌋)) x) (Int.fract t)
+  simpa [zpow_apply_zpow_apply, Int.fract_add_floor] using h.symm
+
 /-- **The closed-interval model is the mapping torus**: `[x, t] ↦ [x, t]` is a homeomorphism from
 `(F × [0, 1]) / ((x, 0) ∼ (φ x, 1))` onto `TauCeti.MappingTorus φ`. Its inverse sends the class of
 `(x, t)`, `t ∈ ℝ`, to `[φ^(-⌊t⌋) x, fract t]`. -/
@@ -213,8 +219,7 @@ def homeomorphMappingTorus : IntervalMappingTorus φ ≃ₜ MappingTorus φ wher
   right_inv w := by
     obtain ⟨⟨x, t⟩, rfl⟩ := MappingTorus.mk_surjective φ w
     simp only [MappingTorus.lift_mk, ofCylinder, toMappingTorus, lift_mk]
-    have h := MappingTorus.mk_vadd φ ⌊t⌋ ((φ ^ (-⌊t⌋)) x) (Int.fract t)
-    simpa [zpow_apply_zpow_apply, Int.fract_add_floor] using h.symm
+    exact mappingTorus_mk_zpow_floor_fract φ x t
   continuous_toFun := continuous_lift φ _ <|
     (MappingTorus.continuous_mk φ).comp (continuous_fst.prodMk
       (continuous_subtypeVal.comp continuous_snd))
@@ -236,8 +241,9 @@ theorem homeomorphMappingTorus_symm_mk (x : F) (t : I) :
 to `[φ^(-⌊t⌋) x, fract t]`. -/
 theorem homeomorphMappingTorus_symm_mk_real (x : F) (t : ℝ) :
     (homeomorphMappingTorus φ).symm (MappingTorus.mk φ x t) =
-      mk φ ((φ ^ (-⌊t⌋)) x) ⟨Int.fract t, Int.fract_nonneg _, (Int.fract_lt_one _).le⟩ :=
-  MappingTorus.lift_mk φ (ofCylinder φ) (ofCylinder_vadd φ) x t
+      mk φ ((φ ^ (-⌊t⌋)) x) ⟨Int.fract t, Int.fract_nonneg _, (Int.fract_lt_one _).le⟩ := by
+  rw [Homeomorph.symm_apply_eq, homeomorphMappingTorus_mk]
+  exact (mappingTorus_mk_zpow_floor_fract φ x t).symm
 
 /-- **The identifications of the closed-interval model.** Two points `[x, t]` and `[y, s]` agree
 exactly when `(x, t) = (y, s)`, or the two points are a glued pair: `t = 0`, `s = 1` and `y = φ x`,
