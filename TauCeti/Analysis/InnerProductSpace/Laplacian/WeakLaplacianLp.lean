@@ -105,8 +105,8 @@ private def weakLaplacianGraph :
     have hr : ∫ x, φ x • (fg₁ + fg₂).2 x = ∫ x, (φ x • fg₁.2 x + φ x • fg₂.2 x) :=
       integral_congr_ae <| (Lp.coeFn_add fg₁.2 fg₂.2).mono fun x hx ↦ by
         simp only [Prod.snd_add, hx, Pi.add_apply, smul_add]
-    rw [hl, hr, integral_add (φ.integrable_laplacian_smul_of_memLp (Lp.memLp _))
-      (φ.integrable_laplacian_smul_of_memLp (Lp.memLp _)),
+    rw [hl, hr, integral_add (φ.integrable_laplacian_smul_of_memLp le_top (Lp.memLp _))
+      (φ.integrable_laplacian_smul_of_memLp le_top (Lp.memLp _)),
       integral_add (φ.integrable_smul_of_memLp (Lp.memLp _))
         (φ.integrable_smul_of_memLp (Lp.memLp _)), h₁ φ, h₂ φ]
   zero_mem' φ := by simp
@@ -210,7 +210,7 @@ theorem _root_.ContinuousLinearMap.compLpL_mem_graph_weakLaplacianLp (L : F →L
   calc ∫ x, Δ (φ : E → ℝ) x • L.compLpL p volume f x = ∫ x, L (Δ (φ : E → ℝ) x • f x) :=
         integral_congr_ae <| (L.coeFn_compLpL f).mono fun x hx ↦ by simp only [hx, map_smul]
     _ = ∫ x, L (φ x • g x) := by
-        rw [L.integral_comp_comm (φ.integrable_laplacian_smul_of_memLp (Lp.memLp f)), h φ,
+        rw [L.integral_comp_comm (φ.integrable_laplacian_smul_of_memLp le_top (Lp.memLp f)), h φ,
           L.integral_comp_comm (φ.integrable_smul_of_memLp (Lp.memLp g))]
     _ = ∫ x, φ x • L.compLpL p volume g x :=
         integral_congr_ae <| (L.coeFn_compLpL g).mono fun x hx ↦ by simp only [hx, map_smul]
