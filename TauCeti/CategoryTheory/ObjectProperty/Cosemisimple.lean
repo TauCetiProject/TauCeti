@@ -79,15 +79,14 @@ theorem isCosemisimple_of_jacobsonRadical_le (P : ObjectProperty C)
   obtain ⟨n, S, hS, ⟨e⟩⟩ := IsKrullSchmidt.exists_iso_biproduct Y.as
   have hm : f ≫ e.hom ∈ P.factorIdeal.hom X.as (⨁ S) := by
     refine (P.factorIdeal.mem_biproduct_right_iff S).2 fun i ↦ ?_
-    let g := (f ≫ e.hom) ≫ biproduct.π S i
-    change g ∈ P.factorIdeal.hom X.as (S i)
+    set g := (f ≫ e.hom) ≫ biproduct.π S i with hg_def
     by_cases hi : P (S i)
     · simpa only [Category.comp_id] using comp_mem_factorIdeal hi g (𝟙 _)
     have := hS i
     by_cases hg : IsSplitEpi g
     · have hq : P.factorIdeal.quotientFunctor.map g ∈
           jacobsonRadical X (P.factorIdeal.quotientFunctor.obj (S i)) := by
-        simpa only [g, Functor.map_comp, Category.assoc] using
+        simpa only [hg_def, Functor.map_comp, Category.assoc] using
           comp_mem_jacobsonRadical_right hf (P.factorIdeal.quotientFunctor.map
             (e.hom ≫ biproduct.π S i))
       exact (P.factorIdeal.quotientFunctor_map_eq_zero_iff (f := g)).mp
@@ -97,8 +96,9 @@ theorem isCosemisimple_of_jacobsonRadical_le (P : ObjectProperty C)
   simpa only [Category.assoc, Iso.hom_inv_id, Category.comp_id] using
     P.factorIdeal.comp_mem_right e.inv hm
 
-/-- Tsukamoto's criterion for cosemisimplicity. For each indecomposable outside `P`, the
-morphisms into it belonging to the factorization ideal are exactly the radical morphisms. -/
+/-- In a Krull–Schmidt category, Tsukamoto's criterion says that a retract-closed `P` is
+cosemisimple if and only if, for every indecomposable `X` outside `P` and every object `Y`, the
+factorization ideal and the Jacobson radical agree on morphisms `Y ⟶ X`. -/
 theorem isCosemisimple_iff_factorIdeal_hom_eq_jacobsonRadical (P : ObjectProperty C)
     [P.IsStableUnderRetracts] : P.IsCosemisimple ↔
       ∀ X, Indecomposable X → ¬ P X → ∀ Y, P.factorIdeal.hom Y X = jacobsonRadical Y X := by
