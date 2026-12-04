@@ -134,12 +134,8 @@ lemma mem_clusterSetOn_iff_frequently :
     v ∈ clusterSetOn f U w ↔ ∀ s ∈ 𝓝 v, ∃ᶠ z in 𝓝[U] w, f z ∈ s :=
   mapClusterPt_iff_frequently
 
-/-- **The cluster set as a nested intersection**, the form in which it is usually defined: the
-values that cannot be separated from `f` on any approach region.
-
-Since `closure (f '' ·)` is monotone, `Filter.HasBasis.biInter_mem` cuts the intersection down to
-any basis of `𝓝[U] w`; that is how the cluster set is exhibited as a *directed* intersection in
-`TauCeti.isPreconnected_clusterSetOn`, a basis being directed by design. -/
+/-- The cluster set of `f` along `U` at `w` is the intersection of the closures of the images
+under `f` of all sets in the neighbourhood filter `𝓝[U] w`. -/
 lemma clusterSetOn_eq_iInter : clusterSetOn f U w = ⋂ s ∈ 𝓝[U] w, closure (f '' s) := by
   ext v
   rw [mem_clusterSetOn_iff, MapClusterPt, clusterPt_iff_forall_mem_closure, mem_iInter₂]
