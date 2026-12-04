@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Interior
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Stabilizer
-public import TauCeti.Geometry.Toric.Delzant.NormalFan
+public import TauCeti.Geometry.Toric.Delzant.NormalFan.Basic
 import TauCeti.Analysis.Convex.FeasibleDirection
 import TauCeti.Analysis.Convex.Star
 import TauCeti.Geometry.Lie.FundamentalVectorField.Isotropy
