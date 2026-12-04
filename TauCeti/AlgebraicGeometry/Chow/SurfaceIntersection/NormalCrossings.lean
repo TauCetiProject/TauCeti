@@ -47,6 +47,16 @@ section Pair
 variable [IsLocallyNoetherian X] [∀ x : X, IsDomain (X.presheaf.stalk x)]
   (p : C.ι → CodimensionOnePoint X)
 
+omit [∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk x)] [IsLocallyNoetherian X]
+  [∀ x : X, IsDomain (X.presheaf.stalk x)] in
+/-- Prime components of a transverse datum with distinct indices have distinct generic points. -/
+private theorem ne_of_isTransverse (hC : C.IsTransverse) {i j : C.ι} (hij : i ≠ j)
+    (hi : C.comp i = I(p i)) (hj : C.comp j = I(p j)) : p i ≠ p j := fun h ↦ by
+  have hbot := hC.support_eq_bot_of_comp_eq hij (by rw [hi, hj, h])
+  have hmem : (p i : X) ∈ ((C.comp i).support : Set X) := by
+    simpa only [hi, coe_support_vanishingIdeal, Closeds.coe_mk] using subset_closure rfl
+  simp [hbot] at hmem
+
 /-- Each crossing of two distinct prime components of a strict normal crossings datum on a
 projective surface contributes its residue degree to their intersection number. -/
 theorem primeIntersectionMatrix_eq_finsum_residueDegree_of_isTransverse
@@ -55,14 +65,10 @@ theorem primeIntersectionMatrix_eq_finsum_residueDegree_of_isTransverse
     primeIntersectionMatrix k p i j =
       ∑ᶠ x ∈ closure {(p i : X)} ∩ closure {(p j : X)},
         ((X ↘ Spec (.of k)).residueDegree x : ℤ) := by
-  have hpij : p i ≠ p j := fun h ↦ by
-    have hbot := hC.support_eq_bot_of_comp_eq hij (by rw [hi, hj, h])
-    have hmem : (p i : X) ∈ ((C.comp i).support : Set X) := by
-      simpa only [hi, coe_support_vanishingIdeal, Closeds.coe_mk] using subset_closure rfl
-    simp [hbot] at hmem
   have hI := isEffectiveCartier_vanishingIdeal_closure_singleton (p i).property
   have hJ := isEffectiveCartier_vanishingIdeal_closure_singleton (p j).property
-  have hIJ := hI.comap_subschemeι_vanishingIdeal_closure_singleton_of_ne hpij.symm
+  have hIJ := hI.comap_subschemeι_vanishingIdeal_closure_singleton_of_ne
+    (ne_of_isTransverse p hC hij hi hj).symm
   rw [primeIntersectionMatrix_apply, LineBundleClass.primeDivisorClass_def,
     LineBundleClass.primeDivisorClass_def,
     classIntersectionNumber_inv_mk_toInvertibleSheaf_eq_finsum_of_stalkIdeal_sup_eq_maximalIdeal
@@ -78,11 +84,16 @@ theorem primeIntersectionMatrix_eq_ncard_of_isTransverse [IsAlgClosed k]
     {i j : C.ι} (hij : i ≠ j) (hi : C.comp i = I(p i)) (hj : C.comp j = I(p j)) :
     primeIntersectionMatrix k p i j =
       ((closure {(p i : X)} ∩ closure {(p j : X)}).ncard : ℤ) := by
+  have hI := isEffectiveCartier_vanishingIdeal_closure_singleton (p i).property
+  have hJ := isEffectiveCartier_vanishingIdeal_closure_singleton (p j).property
   rw [primeIntersectionMatrix_eq_finsum_residueDegree_of_isTransverse k p hdim hC hij hi hj]
   refine (X ↘ Spec (.of k)).finsum_mem_natCast_residueDegree_eq_ncard fun x hx ↦
-    hC.isClosed_singleton_of_mem_support_sup hdim hij ?_
-  simpa only [hi, hj, support_sup, ← SetLike.mem_coe, Closeds.coe_inf,
-    coe_support_vanishingIdeal, Closeds.coe_mk] using hx
+    isClosed_singleton_of_mem_support_sup
+      (hJ.topologicalKrullDim_subscheme_le (d := 1) (by simpa using hdim))
+      (hI.comap_subschemeι_vanishingIdeal_closure_singleton_of_ne
+        (ne_of_isTransverse p hC hij hi hj).symm) ?_
+  simpa only [support_sup, ← SetLike.mem_coe, Closeds.coe_inf, coe_support_vanishingIdeal,
+    Closeds.coe_mk] using hx
 
 end Pair
 
