@@ -48,7 +48,7 @@ every `1 ≤ p ≤ ∞` a function in `W^{2,p}(H) ∩ W^{1,p}_0(H)` with `μ u -
 (`TauCeti.Wkp.eq_zero_of_smul_value_sub_trace_ae_eq_zero_of_normalHalfSpace`), so two solutions
 with the same right-hand side coincide
 (`TauCeti.Wkp.eq_of_smul_value_sub_trace_ae_eq_of_normalHalfSpace`), and solutions for
-two exponents with the same right-hand side agree
+two finite exponents with the same right-hand side agree
 (`TauCeti.Wkp.value_ae_eq_of_smul_value_sub_trace_ae_eq_of_normalHalfSpace`).
 
 Along a linear isometry (`TauCeti.exists_linearIsometryEquiv_preimage_normalHalfSpace`) these
@@ -83,8 +83,10 @@ continuity for shifted equations with variable coefficients on a half-space.
   (`TauCeti.traceCLM_ae_eq_sub_comp_normalReflection`), `μ v - Δv` is the odd reflection of
   `μ u - Δu = 0`. As `μ - Δ` is injective on `W^{2,p}(ℝ × E)`
   (`TauCeti.Wkp.smul_valueL_sub_laplacianL_injective`), `v = 0`, so `u = 0`.
-* **Agreement across exponents.** By uniqueness, a solution with right-hand side `f` is the one
-  constructed above, whose value is `G_μ ⋆ F` for every exponent.
+* **Agreement across exponents.** As in the uniqueness argument, the odd reflection `v` of a
+  solution with right-hand side `f` solves `μ v - Δv = F` on `ℝ × E`, so for every `p < ∞` its
+  value is `G_μ ⋆ F`
+  (`TauCeti.Wkp.heatResolventKernel_convolution_smul_valueL_sub_laplacianL_ae_eq`).
 * **Other half-spaces.** For `ν₁ = ν / ‖ν‖`, the linear isometry `x ↦ (⟪x, ν₁⟫, x - ⟪x, ν₁⟫ ν₁)`
   of `F` onto `ℝ × (ℝ ∙ ν₁)ᗮ` maps `{x | c₀ < ⟪x, ν⟫}` onto `{y | c₀ / ‖ν‖ < y.fst}`, and the
   transport along it keeps the trace of the Hessian
@@ -346,6 +348,50 @@ theorem exists_firstOrder_mem_w1p0Submodule_and_smul_value_sub_trace_ae_eq_of_no
 
 /-! ### Uniqueness -/
 
+/-- The odd reflection `v` of a function `u ∈ W^{2,p}(H)` with zero boundary values, on
+`H = {x | a < x.fst}`, satisfies `μ v - Δv = G` on the whole space, where `G` is the odd extension
+of `μ u - tr D²u = g`. -/
+private theorem exists_value_ae_eq_and_smul_valueL_sub_laplacianL_ae_eq {a μ : ℝ}
+    {u : Wkp (volume : Measure (WithLp 2 (ℝ × E))) (normalHalfSpace a) p 2}
+    (hu : firstOrder 1 u ∈ w1p0Submodule volume (normalHalfSpace (E := E) a) p)
+    {g : WithLp 2 (ℝ × E) → ℝ}
+    (heq : (fun x => μ * value 2 u x -
+        LinearMap.trace ℝ (WithLp 2 (ℝ × E)) (iteratedGradient 1 u x))
+      =ᵐ[(volume : Measure (WithLp 2 (ℝ × E))).restrict (normalHalfSpace (E := E) a)] g) :
+    ∃ v : Wkp (volume : Measure (WithLp 2 (ℝ × E))) ⊤ p 2,
+      (value 2 v : WithLp 2 (ℝ × E) → ℝ) =ᵐ[volume] (fun x =>
+        (normalHalfSpace (E := E) a : Set (WithLp 2 (ℝ × E))).indicator (value 2 u) x -
+          (normalHalfSpace (E := E) a : Set (WithLp 2 (ℝ × E))).indicator (value 2 u)
+            (normalReflection E a x)) ∧
+      ((μ • valueL 2 - valueL 0 ∘L laplacianL 0 :
+          Wkp (volume : Measure (WithLp 2 (ℝ × E))) ⊤ p 2 →L[ℝ]
+            Lp ℝ p ((volume : Measure (WithLp 2 (ℝ × E))).restrict
+              (⊤ : Opens (WithLp 2 (ℝ × E))))) v : WithLp 2 (ℝ × E) → ℝ) =ᵐ[volume] fun x =>
+        (normalHalfSpace (E := E) a : Set (WithLp 2 (ℝ × E))).indicator g x -
+          (normalHalfSpace (E := E) a : Set (WithLp 2 (ℝ × E))).indicator g
+            (normalReflection E a x) := by
+  set H := (normalHalfSpace (E := E) a : Set (WithLp 2 (ℝ × E)))
+  have hH : MeasurableSet H := (normalHalfSpace (E := E) a).isOpen.measurableSet
+  obtain ⟨v, hv, hvD⟩ := exists_value_ae_eq_sub_comp_normalReflection u hu
+  -- `k` is `μ u - Δu`, extended by zero off `H`; it agrees with `g` on `H`.
+  set k : WithLp 2 (ℝ × E) → ℝ := H.indicator fun x =>
+    μ * value 2 u x - LinearMap.trace ℝ (WithLp 2 (ℝ × E)) (iteratedGradient 1 u x)
+  have hk : k =ᵐ[volume] H.indicator g := (ae_eq_restrict_iff_indicator_ae_eq hH).1 heq
+  have hkI (y : WithLp 2 (ℝ × E)) : μ * H.indicator (value 2 u) y -
+      H.indicator (fun x => traceCLM ℝ (WithLp 2 (ℝ × E)) (iteratedGradient 1 u x)) y = k y := by
+    by_cases hy : y ∈ H
+    · simp only [k, indicator_of_mem hy, traceCLM_apply]
+    · simp only [k, indicator_of_notMem hy, mul_zero, sub_zero]
+  -- `μ v - Δv` is the odd reflection `k - k ∘ ρ` of `μ u - Δu`, since `tr (R ∘ M ∘ R) = tr M`.
+  refine ⟨v, hv, ?_⟩
+  filter_upwards [smul_valueL_sub_laplacianL_ae μ v, hv,
+    traceCLM_ae_eq_sub_comp_normalReflection hvD, hk,
+    (measurePreserving_normalReflection (E := E) a).quasiMeasurePreserving.ae_eq_comp hk]
+    with x h₁ h₂ h₃ h₄ h₅
+  simp only [Function.comp_apply, Pi.sub_apply] at h₃ h₄ h₅
+  rw [h₁, h₂, ← traceCLM_apply, h₃]
+  linear_combination hkI x - hkI (normalReflection E a x) + h₄ - h₅
+
 /-- **Uniqueness for the Dirichlet problem for `μ u - Δu` on a half-space.** For every `μ > 0`
 and every `1 ≤ p ≤ ∞`, a function `u ∈ W^{2,p}(H)` on `H = {x | a < x.fst}` whose first-order part
 lies in `W^{1,p}_0(H)` and which solves `μ u - tr D²u = 0` almost everywhere on `H` vanishes. -/
@@ -356,36 +402,18 @@ theorem eq_zero_of_smul_value_sub_trace_ae_eq_zero_of_normalHalfSpace {a μ : �
         LinearMap.trace ℝ (WithLp 2 (ℝ × E)) (iteratedGradient 1 u x))
       =ᵐ[(volume : Measure (WithLp 2 (ℝ × E))).restrict (normalHalfSpace (E := E) a)] 0) :
     u = 0 := by
-  set H := (normalHalfSpace (E := E) a : Set (WithLp 2 (ℝ × E)))
-  have hH : MeasurableSet H := (normalHalfSpace (E := E) a).isOpen.measurableSet
-  obtain ⟨v, hv, hvD⟩ := exists_value_ae_eq_sub_comp_normalReflection u hu
-  -- `k` is `μ u - Δu`, extended by zero off `H`; it vanishes almost everywhere.
-  set k : WithLp 2 (ℝ × E) → ℝ := H.indicator fun x =>
-    μ * value 2 u x - LinearMap.trace ℝ (WithLp 2 (ℝ × E)) (iteratedGradient 1 u x)
-  have hk : k =ᵐ[volume] 0 := by
-    have h := (ae_eq_restrict_iff_indicator_ae_eq hH).1 heq
-    rwa [indicator_zero'] at h
-  have hkI (y : WithLp 2 (ℝ × E)) : μ * H.indicator (value 2 u) y -
-      H.indicator (fun x => traceCLM ℝ (WithLp 2 (ℝ × E)) (iteratedGradient 1 u x)) y = k y := by
-    by_cases hy : y ∈ H
-    · simp only [k, indicator_of_mem hy, traceCLM_apply]
-    · simp only [k, indicator_of_notMem hy, mul_zero, sub_zero]
-  -- `μ v - Δv` is the odd reflection `k - k ∘ ρ` of `μ u - Δu`, since `tr (R ∘ M ∘ R) = tr M`.
-  have hv0 : (μ • valueL 2 - valueL 0 ∘L laplacianL 0 :
-      Wkp (volume : Measure (WithLp 2 (ℝ × E))) ⊤ p 2 →L[ℝ]
-        Lp ℝ p ((volume : Measure (WithLp 2 (ℝ × E))).restrict (⊤ : Opens (WithLp 2 (ℝ × E)))))
-        v = 0 := by
+  have hH : MeasurableSet (normalHalfSpace (E := E) a : Set (WithLp 2 (ℝ × E))) :=
+    (normalHalfSpace (E := E) a).isOpen.measurableSet
+  obtain ⟨v, hv, hv0⟩ := exists_value_ae_eq_and_smul_valueL_sub_laplacianL_ae_eq hu heq
+  -- `μ v - Δv` is the odd reflection of `0`, so `v = 0`.
+  have hv' : v = 0 := smul_valueL_sub_laplacianL_injective hμ (by
+    rw [map_zero]
     refine Lp.ext ?_
     rw [Filter.EventuallyEq, Measure.ae_restrict_coe_opens_top]
-    filter_upwards [smul_valueL_sub_laplacianL_ae μ v, hv,
-      traceCLM_ae_eq_sub_comp_normalReflection hvD, hk,
-      (measurePreserving_normalReflection (E := E) a).quasiMeasurePreserving.ae_eq_comp hk,
-      (Lp.coeFn_zero ℝ p _).filter_mono Measure.ae_le_ae_restrict_coe_opens_top]
-      with x h₁ h₂ h₃ h₄ h₅ h₆
-    simp only [Function.comp_apply, Pi.sub_apply, Pi.zero_apply] at h₃ h₄ h₅
-    rw [h₁, h₂, h₆, Pi.zero_apply, ← traceCLM_apply, h₃]
-    linear_combination hkI x - hkI (normalReflection E a x) + h₄ - h₅
-  have hv' : v = 0 := smul_valueL_sub_laplacianL_injective hμ (by rw [hv0, map_zero])
+    filter_upwards [hv0,
+      (Lp.coeFn_zero ℝ p _).filter_mono Measure.ae_le_ae_restrict_coe_opens_top] with x h₁ h₂
+    rw [h₁, h₂]
+    simp)
   subst hv'
   -- On `H`, the value of `v = 0` is that of `u`.
   refine ext 2 (Lp.ext ?_)
@@ -438,7 +466,7 @@ theorem eq_halfSpaceDirichletResolventL (hp : 1 < p) (hp_top : p ≠ ⊤) {a : �
 
 /-- A solution of `μ u - Δu = f` with zero boundary values has the value `G_μ ⋆ F` on `H`, for
 the odd extension `F` of `f`. -/
-private theorem value_ae_eq_heatResolventKernel_convolution (hp : 1 < p) (hp_top : p ≠ ⊤)
+private theorem value_ae_eq_heatResolventKernel_convolution (hp_top : p ≠ ⊤)
     {μ : ℝ} (hμ : 0 < μ) {a : ℝ}
     {u : Wkp (volume : Measure (WithLp 2 (ℝ × E))) (normalHalfSpace a) p 2}
     {f : Lp ℝ p ((volume : Measure (WithLp 2 (ℝ × E))).restrict (normalHalfSpace (E := E) a))}
@@ -452,21 +480,25 @@ private theorem value_ae_eq_heatResolventKernel_convolution (hp : 1 < p) (hp_top
         (normalHalfSpace (E := E) a : Set (WithLp 2 (ℝ × E))).indicator f x -
           (normalHalfSpace (E := E) a : Set (WithLp 2 (ℝ × E))).indicator f
             (normalReflection E a x) := by
-  obtain ⟨w, hw0, hweq, hwval⟩ :=
-    exists_firstOrder_mem_w1p0Submodule_and_smul_value_sub_trace_ae_eq_of_normalHalfSpace hp
-      hp_top hμ a f
-  have huw : u = w := eq_of_smul_value_sub_trace_ae_eq_of_normalHalfSpace hμ hu hw0 (by
-    filter_upwards [heq, hweq] with x h₁ h₂
-    exact h₁.trans h₂.symm)
-  rwa [huw]
+  have hH : MeasurableSet (normalHalfSpace (E := E) a : Set (WithLp 2 (ℝ × E))) :=
+    (normalHalfSpace (E := E) a).isOpen.measurableSet
+  -- The odd reflection `v` of `u` solves `μ v - Δv = F`, so its value is `G_μ ⋆ F`.
+  obtain ⟨v, hv, hvf⟩ := exists_value_ae_eq_and_smul_valueL_sub_laplacianL_ae_eq hu heq
+  have hval := heatResolventKernel_convolution_smul_valueL_sub_laplacianL_ae_eq hp_top hμ v
+  rw [convolution_congr (ContinuousLinearMap.lsmul ℝ ℝ) (EventuallyEq.refl _ _) hvf] at hval
+  filter_upwards [ae_restrict_of_ae hv, ae_restrict_of_ae hval, ae_restrict_mem hH]
+    with x h₁ h₂ hx
+  rw [indicator_of_mem hx, indicator_of_notMem (normalReflection_notMem_normalHalfSpace hx),
+    sub_zero] at h₁
+  rw [h₂, h₁]
 
-/-- **Solutions of `μ u - Δu = f` on a half-space agree across exponents.** Let `1 < p, r < ∞` and
-`μ > 0`. If `u ∈ W^{2,p}(H)` and `v ∈ W^{2,r}(H)` on `H = {x | a < x.fst}` have first-order parts
-in `W^{1,p}_0(H)` and `W^{1,r}_0(H)`, and `μ u - tr D²u = μ v - tr D²v` almost everywhere on `H`,
-then `u = v` almost everywhere on `H`: both are `G_μ ⋆ F` there, for the odd extension `F` of the
-common right-hand side. -/
+/-- **Solutions of `μ u - Δu = f` on a half-space agree across exponents.** Let `1 ≤ p, r < ∞`
+and `μ > 0`. If `u ∈ W^{2,p}(H)` and `v ∈ W^{2,r}(H)` on `H = {x | a < x.fst}` have first-order
+parts in `W^{1,p}_0(H)` and `W^{1,r}_0(H)`, and `μ u - tr D²u = μ v - tr D²v` almost everywhere on
+`H`, then `u = v` almost everywhere on `H`: both are `G_μ ⋆ F` there, for the odd extension `F` of
+the common right-hand side. -/
 theorem value_ae_eq_of_smul_value_sub_trace_ae_eq_of_normalHalfSpace {r : ℝ≥0∞} [Fact (1 ≤ r)]
-    (hp : 1 < p) (hp_top : p ≠ ⊤) (hr : 1 < r) (hr_top : r ≠ ⊤) {μ : ℝ} (hμ : 0 < μ) {a : ℝ}
+    (hp_top : p ≠ ⊤) (hr_top : r ≠ ⊤) {μ : ℝ} (hμ : 0 < μ) {a : ℝ}
     {u : Wkp (volume : Measure (WithLp 2 (ℝ × E))) (normalHalfSpace a) p 2}
     {v : Wkp (volume : Measure (WithLp 2 (ℝ × E))) (normalHalfSpace a) r 2}
     (hu : firstOrder 1 u ∈ w1p0Submodule volume (normalHalfSpace (E := E) a) p)
@@ -493,9 +525,9 @@ theorem value_ae_eq_of_smul_value_sub_trace_ae_eq_of_normalHalfSpace {r : ℝ≥
       with x h₁ h₂
     simp only [Function.comp_apply] at h₂
     rw [h₁, h₂]
-  refine (value_ae_eq_heatResolventKernel_convolution hp hp_top hμ hu hf).trans ?_
+  refine (value_ae_eq_heatResolventKernel_convolution hp_top hμ hu hf).trans ?_
   rw [convolution_congr (ContinuousLinearMap.lsmul ℝ ℝ) (EventuallyEq.refl _ _) hF]
-  exact (value_ae_eq_heatResolventKernel_convolution hr hr_top hμ hv hg).symm
+  exact (value_ae_eq_heatResolventKernel_convolution hr_top hμ hv hg).symm
 
 end Wkp
 
@@ -616,7 +648,7 @@ theorem Wkp.existsUnique_firstOrder_mem_w1p0Submodule_and_trace_sub_mul_ae_eq_of
   filter_upwards [hveq, hsol] with x h₁ h₂
   rw [h₁, h₂]
 
-/-- **Solutions of `Δu - μu = f` on a half-space agree across exponents.** Let `1 < p, r < ∞`,
+/-- **Solutions of `Δu - μu = f` on a half-space agree across exponents.** Let `1 ≤ p, r < ∞`,
 `μ > 0`, and let `H = {x | c₀ < ⟪x, ν⟫}`, `ν ≠ 0`, be a half-space of a finite-dimensional real
 inner product space `F`. If `u ∈ W^{2,p}(H)` and `v ∈ W^{2,r}(H)` have first-order parts in
 `W^{1,p}_0(H)` and `W^{1,r}_0(H)` and `tr D²u - μ u = tr D²v - μ v` almost everywhere on `H`, then
@@ -624,7 +656,7 @@ inner product space `F`. If `u ∈ W^{2,p}(H)` and `v ∈ W^{2,r}(H)` have first
 `TauCeti.Wkp.existsUnique_firstOrder_mem_w1p0Submodule_and_trace_sub_mul_ae_eq_of_inner_lt` for
 different exponents agree on common data. -/
 theorem Wkp.value_ae_eq_of_trace_sub_mul_ae_eq_of_inner_lt {p r : ℝ≥0∞} [Fact (1 ≤ p)]
-    [Fact (1 ≤ r)] (hp : 1 < p) (hp_top : p ≠ ⊤) (hr : 1 < r) (hr_top : r ≠ ⊤) {μ : ℝ}
+    [Fact (1 ≤ r)] (hp_top : p ≠ ⊤) (hr_top : r ≠ ⊤) {μ : ℝ}
     (hμ : 0 < μ) {H : Opens F} {ν : F} {c₀ : ℝ} (hν : ν ≠ 0) (hH : ∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ)
     {u : Wkp (volume : Measure F) H p 2} {v : Wkp (volume : Measure F) H r 2}
     (hu : Wkp.firstOrder 1 u ∈ w1p0Submodule volume H p)
@@ -638,8 +670,8 @@ theorem Wkp.value_ae_eq_of_trace_sub_mul_ae_eq_of_inner_lt {p r : ℝ≥0∞} [F
   -- Transport both functions to the normal half-space, where they solve the same equation.
   set u' := Wkp.compLinearIsometryEquiv e.symm.measurePreserving hWH 2 u
   set v' := Wkp.compLinearIsometryEquiv e.symm.measurePreserving hWH 2 v
-  have huv := Wkp.value_ae_eq_of_smul_value_sub_trace_ae_eq_of_normalHalfSpace hp hp_top hr
-    hr_top hμ (Wkp.firstOrder_compLinearIsometryEquiv_mem_w1p0Submodule _ hWH hu)
+  have huv := Wkp.value_ae_eq_of_smul_value_sub_trace_ae_eq_of_normalHalfSpace hp_top hr_top hμ
+    (Wkp.firstOrder_compLinearIsometryEquiv_mem_w1p0Submodule _ hWH hu)
     (Wkp.firstOrder_compLinearIsometryEquiv_mem_w1p0Submodule _ hWH hv) (u := u') (v := v') (by
       filter_upwards [Wkp.trace_iteratedGradient_sub_mul_compLinearIsometryEquiv_ae
           e.symm.measurePreserving hWH μ u,

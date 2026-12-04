@@ -56,6 +56,10 @@ Dominated convergence then passes to the limit.
   normal to `ν`, and its linear part, to the normal reflection and the linear normal reflection
   (`TauCeti.lineOrthogonalIsometry_symm_hyperplaneReflection`,
   `TauCeti.lineOrthogonalIsometry_symm_reflection`).
+* `TauCeti.exists_linearIsometryEquiv_preimage_normalHalfSpace`: a half-space
+  `{x | c₀ < ⟪x, ν⟫}`, `ν ≠ 0`, of any real inner product space `F` is the preimage of a normal
+  half-space of `ℝ × (ℝ ∙ ν₁)ᗮ`, `ν₁ = ν / ‖ν‖`, under a linear isometry, so results on
+  `{x | a < x.fst}` transfer to every half-space.
 * `TauCeti.normalReflectionTestFunction` and `TauCeti.normalReflectionProjectionTestFunction`:
   reflection and parity averaging of compactly supported smooth tests.
 * `TauCeti.gradient_normalReflection_of_forall_eq_neg`: the gradient of a function odd under the
@@ -300,6 +304,30 @@ theorem lineOrthogonalIsometry_symm_reflection {F : Type*} [NormedAddCommGroup F
   rw [hyperplaneReflection_eq_reflection_add, zero_div, mul_zero, zero_smul, add_zero] at h
   rw [h, normalReflection_eq_add, zero_div, mul_zero]
   simp
+
+/-- A half-space `{x | c₀ < ⟪x, ν⟫}` of a real inner product space `F`, `ν ≠ 0`, is the preimage
+of a normal half-space of `ℝ × (ℝ ∙ ν₁)ᗮ`, `ν₁ = ν / ‖ν‖`, under the linear isometry
+`x ↦ (⟪x, ν₁⟫, x - ⟪x, ν₁⟫ ν₁)`, the inverse of `TauCeti.lineOrthogonalIsometry`. -/
+theorem exists_linearIsometryEquiv_preimage_normalHalfSpace {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] {H : Opens F} {ν : F} {c₀ : ℝ} (hν : ν ≠ 0)
+    (hH : ∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) :
+    ∃ (e : F ≃ₗᵢ[ℝ] WithLp 2 (ℝ × (ℝ ∙ (‖ν‖⁻¹ • ν))ᗮ)) (a : ℝ),
+      (H : Set F) = e ⁻¹' (normalHalfSpace (E := (ℝ ∙ (‖ν‖⁻¹ • ν))ᗮ) a) ∧
+        (normalHalfSpace (E := (ℝ ∙ (‖ν‖⁻¹ • ν))ᗮ) a : Set _) = e.symm ⁻¹' (H : Set F) := by
+  set ν₁ := ‖ν‖⁻¹ • ν
+  have hk : 0 < ‖ν‖⁻¹ := inv_pos.2 (norm_pos_iff.2 hν)
+  have hν₁ : ‖ν₁‖ = 1 := by
+    rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ (norm_ne_zero_iff.2 hν)]
+  set e := (lineOrthogonalIsometry ν₁ hν₁).symm
+  have hpre : (H : Set F) = e ⁻¹' (normalHalfSpace (E := (ℝ ∙ ν₁)ᗮ) (c₀ * ‖ν‖⁻¹)) :=
+    Set.ext fun x => by
+      rw [SetLike.mem_coe, hH, mem_preimage, SetLike.mem_coe, mem_normalHalfSpace,
+        lineOrthogonalIsometry_symm_fst, real_inner_smul_left, real_inner_comm,
+        mul_comm (‖ν‖⁻¹)]
+      exact (mul_lt_mul_iff_of_pos_right hk).symm
+  refine ⟨e, c₀ * ‖ν‖⁻¹, hpre, ?_⟩
+  rw [hpre]
+  exact (e.toEquiv.symm_preimage_preimage _).symm
 
 /-- The derivative of the normal reflection is its linear part. -/
 theorem hasFDerivAt_normalReflection (a : ℝ) (x : WithLp 2 (ℝ × E)) :
