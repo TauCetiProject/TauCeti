@@ -133,6 +133,7 @@ theorem conjTranspose_coe_specialUnitaryLieAlgebra (X : specialUnitaryLieAlgebra
 
 /-- An element of `𝔰𝔲(n)` is skew-adjoint, in the `star` form of
 `TauCeti.conjTranspose_coe_specialUnitaryLieAlgebra`. -/
+@[simp]
 theorem star_coe_specialUnitaryLieAlgebra (X : specialUnitaryLieAlgebra ι) :
     star (X : Matrix ι ι ℂ) = -X :=
   X.property.1
@@ -252,9 +253,8 @@ def specialUnitaryPart : Matrix ι ι ℂ →ₗ[ℝ] specialUnitaryLieAlgebra �
     simp [add_div, add_smul]
     abel
   map_smul' c M := Subtype.ext <| by
-    simp only [map_smul, skewAdjoint.val_smul, skewAdjointPart_apply_coe, invOf_eq_inv, trace_smul,
-      trace_sub, real_smul, ofReal_inv, ofReal_ofNat, RingHom.id_apply, SetLike.mk_smul_mk]
-    rw [mul_div_assoc (c : ℂ), ← smul_smul, Complex.coe_smul, ← smul_sub]
+    simp
+    module
 
 @[simp]
 theorem coe_specialUnitaryPart_apply (M : Matrix ι ι ℂ) :

@@ -156,11 +156,8 @@ private theorem hasFDerivAt_commutator (A B : Matrix (Fin r) (Fin r) ℂ) :
   have h := ((hasFDerivAt_fst.mul' hasFDerivAt_snd).mul' hasFDerivAt_fst.star).mul'
     hasFDerivAt_snd.star (x := (A, B)) (𝕜 := ℝ)
   refine ⟨_, h, fun u w ↦ ?_⟩
-  simp only [Pi.mul_apply, MulOpposite.op_star, smul_add, add_apply, smul_apply,
-    ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_snd', ContinuousLinearEquiv.coe_coe,
-    starL'_apply, smul_eq_mul, ContinuousLinearMap.coe_fst', MulOpposite.smul_eq_mul_unop,
-    MulOpposite.unop_star, MulOpposite.unop_op]
-  noncomm_ring
+  simp [MulOpposite.smul_eq_mul_unop, mul_assoc]
+  abel
 
 /-- The per-commutator identity behind `TauCeti.GaugeModuli.fderiv_matrixCommutatorProduct_mul`:
 for unitary `P`, `A`, `B` and skew-Hermitian `ξ`, `η`, the derivative of `A B Aᴴ Bᴴ` in the
