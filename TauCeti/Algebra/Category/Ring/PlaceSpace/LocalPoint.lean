@@ -25,7 +25,8 @@ For a ring homomorphism `α : D →+* P`, a functor `Z : CommRingCat.{u} ⥤ Typ
 of residue fields `∏ κ(q)`, every point of the space of places `placeSpace Z α z` with values in
 a local ring `R` factors through a single residue place `(q, O')` via a local ring homomorphism
 `φ : O' →+* R` (assuming all residue fields of `P` are algebraically closed and `Z(U) → Z(L)` is
-injective for every valuation subring `U` of a field `L`). Moreover, the same factorization holds
+injective for every valuation subring `U` of an algebraically closed field `L`). Moreover, the same
+factorization holds
 after restricting `φ` to any valuation subring `O ≤ O'` of `κ(q)` containing the image of `D`.
 
 ## Main results
@@ -111,10 +112,10 @@ private theorem mk_eq_projHom_comp_of_valuationSubring {Z : CommRingCat.{u} ⥤ 
       (fun j : ResiduePlace α ↦ j.prime.asIdeal.ResidueField) ⟨q, O, hO⟩) ≫ l)
     (by
       ext r
+      have h_restrict (x : O) : ((l.hom.restrict O U h_le x : U) : L) = l.hom x := rfl
       simp only [f', CommRingCat.hom_comp, CommRingCat.hom_ofHom, RingHom.coe_comp,
-        Function.comp_apply, Pi.evalRingHom_apply, projHom]
-      rw [toFieldProd_apply]
-      rfl)
+        Function.comp_apply, Pi.evalRingHom_apply, projHom, ValuationSubring.coe_subtype]
+      rw [toFieldProd_apply, h_restrict])
     (by
       ext t
       simp [Pi.evalRingHom_apply])
@@ -130,7 +131,7 @@ private theorem mk_eq_projHom_comp_of_valuationSubring {Z : CommRingCat.{u} ⥤ 
 private theorem exists_valuationSubring_factor {α : D →+* P}
     [∀ q : PrimeSpectrum P, IsAlgClosed q.asIdeal.ResidueField]
     {R : Type u} [CommRing R] [IsLocalRing R] (f : prodValuationRing α ⟶ CommRingCat.of R) :
-    ∃ (L : Type u) (_ : Field L) (U : ValuationSubring L)
+    ∃ (L : Type u) (_ : Field L) (_ : IsAlgClosed L) (U : ValuationSubring L)
       (f₀ : prodValuationRing α ⟶ CommRingCat.of U) (ψ : CommRingCat.of U ⟶ CommRingCat.of R)
       (G : CommRingCat.of (∀ j : ResiduePlace α, j.prime.asIdeal.ResidueField) ⟶ CommRingCat.of L),
       f₀ ≫ ψ = f ∧ IsLocalHom ψ.hom ∧ toFieldProd α ≫ G = f₀ ≫ CommRingCat.ofHom U.subtype := by
@@ -159,7 +160,8 @@ private theorem exists_valuationSubring_factor {α : D →+* P}
       have ht0 : t.val = 0 := funext fun j ↦
         (mem_nonZeroDivisors_iff_right.mp (m.property j trivial)) (t.val j) (congrFun ht j)
       exact t.property (by rw [ht0]; exact 𝔭.zero_mem)
-  refine ⟨L, inferInstance, U, f₀, ψ, CommRingCat.ofHom (IsLocalization.lift (S := ∀ j :
+  refine ⟨L, inferInstance, inferInstance, U, f₀, ψ,
+    CommRingCat.ofHom (IsLocalization.lift (S := ∀ j :
       ResiduePlace α, j.prime.asIdeal.ResidueField) (M := M) (g := U.subtype.comp f₀.hom) hM),
     by ext r; simp [f₀, ψ, ψB],
     ⟨fun a ha ↦ by simpa using (hψB_local.map_nonunit (e.symm a) ha).map e.toRingHom⟩, by
@@ -169,6 +171,7 @@ private theorem exists_valuationSubring_factor {α : D →+* P}
             (∀ j : ResiduePlace α, j.prime.asIdeal.ResidueField) r := by
         ext j
         rw [toFieldProd_apply]
+        -- The product `algebraMap` between dependent products acts componentwise by coercion.
         rfl
       simp [h_alg]⟩
 
@@ -178,7 +181,7 @@ valuation subring `O ≤ O'` of `κ(q)` containing `α(D)`. -/
 theorem exists_isLocalHom_eq_projHom_comp {Z : CommRingCat.{u} ⥤ Type v} {α : D →+* P}
     {z : Z.obj (prodValuationRing α)} {ξ : Z.obj (CommRingCat.of P)}
     [∀ q : PrimeSpectrum P, IsAlgClosed q.asIdeal.ResidueField]
-    (hZ : ∀ {L : Type u} [Field L] (U : ValuationSubring L),
+    (hZ : ∀ {L : Type u} [Field L] [IsAlgClosed L] (U : ValuationSubring L),
       Function.Injective (Z.map (CommRingCat.ofHom U.subtype)))
     (hmap : Z.map (toFieldProd α) z =
       Z.map (CommRingCat.ofHom (RingHom.pi fun j : ResiduePlace α ↦
@@ -195,7 +198,7 @@ theorem exists_isLocalHom_eq_projHom_comp {Z : CommRingCat.{u} ⥤ Type v} {α :
             CommRingCat.ofHom (φ.comp (O.inclusion j.valuationSubring h_le))) := by
   induction x using Quotient.inductionOn with
   | h f =>
-    obtain ⟨L, _, U, f₀, ψ, G, hψ_comp, hψ_local, hG⟩ := exists_valuationSubring_factor f
+    obtain ⟨L, _, _, U, f₀, ψ, G, hψ_comp, hψ_local, hG⟩ := exists_valuationSubring_factor f
     let φP : P →+* L :=
       G.hom.comp (RingHom.pi fun j : ResiduePlace α ↦ algebraMap P j.prime.asIdeal.ResidueField)
     let q : PrimeSpectrum P := ⟨RingHom.ker φP, RingHom.ker_isPrime φP⟩
@@ -234,7 +237,10 @@ theorem exists_isLocalHom_eq_projHom_comp {Z : CommRingCat.{u} ⥤ Type v} {α :
           (O.inclusion (U.comap l.hom) h_le)) := by
       ext a
       simp only [CommRingCat.hom_comp, CommRingCat.hom_ofHom, RingHom.coe_comp, Function.comp_apply]
-      congr 1
+      exact congrArg ψ.hom (Subtype.ext (by
+        -- Both `restrict O U h_le` and `restrict (U.comap l.hom) U _ ∘ O.inclusion` send `a` to
+        -- `l.hom a`.
+        rfl))
     simpa [hψ_comp, Category.assoc, hcomp] using hpush
 
 end TauCeti.ResiduePlace
