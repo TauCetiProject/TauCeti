@@ -89,8 +89,8 @@ theorem exists_iso_twistingSheaf :
           (isEffectiveCartier_pow hE.isEffectiveCartier d).toInvertibleSheaf).obj ≅
             Proj.twistingSheaf (SymmetricAlgebra.homogeneousSubmodule κ (Fin 2 → κ)) d) := by
   obtain ⟨κ, _, e, he⟩ := hE.exists_iso
-  let hOver : I.subscheme.Over (Spec (.of κ)) := ⟨e.inv ≫ (projectiveLine κ ↘ Spec (.of κ))⟩
-  have heOver : e.hom.IsOver (Spec (.of κ)) := ⟨e.hom_inv_id_assoc _⟩
+  let hOver := projectiveLine.overOfIso e
+  have heOver := projectiveLine.isOver_hom_of_iso e
   let f := e.hom ≫ I.subschemeι
   have hconormal : ((InvertibleSheaf.pullback f).obj
       hE.isEffectiveCartier.toInvertibleSheaf).eulerDegree κ = 1 :=
