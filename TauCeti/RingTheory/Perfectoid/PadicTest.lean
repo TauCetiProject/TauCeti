@@ -267,8 +267,8 @@ noncomputable def homTilt (b : Type w) [CommRing b] [Algebra (PreTilt R p) b] :
 
 omit [IsAdicComplete (span {(p : R)}) R] in
 /-- The value of `homTilt b` at a test is the type of `PreTilt R p`-algebra maps from `b`
-to the tilt of the test. -/
-@[simp]
+to the tilt of the test. Not `@[simp]`: rewriting the object would put the left-hand side
+of `homTilt_map` out of simp-normal form. -/
 theorem homTilt_obj (b : Type w) [CommRing b] [Algebra (PreTilt R p) b] :
     (homTilt (p := p) (R := R) b).obj c = (b →ₐ[PreTilt R p] c.TiltRing) :=
   rfl
