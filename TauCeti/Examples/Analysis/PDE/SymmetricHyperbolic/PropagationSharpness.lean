@@ -71,6 +71,7 @@ def transportSolution (a : ℝ) (u₀ : ℝ → Fin 1 → ℝ) (t : ℝ) (x : Eu
   u₀ (x 0 - a * t)
 
 /-- The defining formula of `transportSolution`. -/
+@[simp]
 theorem transportSolution_def (a t : ℝ) (x : EuclideanSpace ℝ (Fin 1)) :
     transportSolution a u₀ t x = u₀ (x 0 - a * t) := by
   rw [transportSolution]
