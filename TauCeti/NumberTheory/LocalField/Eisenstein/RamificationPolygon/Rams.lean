@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LocalField.Eisenstein.RamificationPolygon.Basic
+import TauCeti.NumberTheory.NewtonPolygon.LocalField
 
 /-!
 # Rams of an Eisenstein extension
@@ -63,14 +64,6 @@ section Definition
 variable {K L : Type*} [Field K] [ValuativeRel K] [Field L] [ValuativeRel L]
   [TopologicalSpace L] [IsNonarchimedeanLocalField L] [Algebra K L]
 
-/-- Every height of a Newton polygon for the normalized valuation of `L` is rational. -/
-private theorem exists_rat_untop₀_newtonPolygon_normalizedRealAddVal (f : L[X]) (i : ℕ) :
-    ∃ q : ℚ, (f.newtonPolygon (valuation L).normalizedRealAddVal i).untop₀ = q :=
-  exists_rat_untop₀_newtonPolygon (fun _ hx ↦
-    let ⟨m, hm⟩ := (valuation L).exists_int_normalizedRealAddVal
-      ((valuation L).normalizedRealAddVal_eq_top_iff.not.mp hx)
-    ⟨m, by rw [hm, Rat.cast_intCast]⟩) i
-
 /-- **Rams.** For `p = ringChar 𝓀[K]` and `w = padicValNat p φ.natDegree`, the list of length `w`
 whose entry of index `k` is the negated slope
 `(N (p ^ (w - (k + 1))) - N (p ^ (w - k))) / (p ^ (w - k) - p ^ (w - (k + 1)))` of the chord over
@@ -89,6 +82,11 @@ def rams (φ : K[X]) (α : L) : List ℚ :=
 theorem length_rams (φ : K[X]) (α : L) :
     (rams φ α).length = padicValNat (ringChar 𝓀[K]) φ.natDegree := by
   simp [rams]
+
+/-- The rams of `φ : 𝒪[K][X]`, read over `K`, are `padicValNat p φ.natDegree` many. -/
+theorem length_rams_map (φ : 𝒪[K][X]) (α : L) :
+    (rams (φ.map (algebraMap 𝒪[K] K)) α).length = padicValNat (ringChar 𝓀[K]) φ.natDegree := by
+  rw [length_rams, natDegree_map_eq_of_injective (FaithfulSMul.algebraMap_injective 𝒪[K] K)]
 
 /-- The ram of index `k` is the negated slope of the chord of the ramification polygon over
 `[p ^ (w - (k + 1)), p ^ (w - k)]`, where an infinite height is read as `0`. -/
@@ -131,32 +129,17 @@ variable {K L : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField L] [Algebra K L] [ValuativeExtension K L] [Algebra.IsSeparable K L]
   {φ : 𝒪[K][X]} {α : L}
 
-/-- The finite unit edges of the ramification polygon of a separable Eisenstein generator are the
-abscissae `1, …, φ.natDegree - 1`. -/
-private theorem finiteEdges_newtonPolygon_ramificationPolynomial (hφ : φ.IsEisensteinAt 𝓂[K])
-    (hroot : ((φ.map (algebraMap 𝒪[K] K)).map (algebraMap K L)).IsRoot α) (hgen : K⟮α⟯ = ⊤) :
-    finiteEdges ((ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).newtonPolygon
-      (valuation L).normalizedRealAddVal) = Set.Ico 1 φ.natDegree := by
-  obtain ⟨-, -, -, hα0, -, -⟩ :=
-    irreducible_and_normalizedRealAddVal_valuation_of_eisenstein_adjoin_eq_top hφ hroot hgen
-  rw [finiteEdges_newtonPolygon _ _ fun _ hx ↦ (valuation L).normalizedRealAddVal.top_iff.mp hx,
-    natTrailingDegree_ramificationPolynomial hroot
-      (separable_ramificationPolynomial_of_eisenstein hφ hroot
-        (Algebra.IsSeparable.isSeparable K α)),
-    natDegree_ramificationPolynomial _ hα0,
-    natDegree_map_eq_of_injective (FaithfulSMul.algebraMap_injective 𝒪[K] K)]
-
-omit [Algebra.IsSeparable K L] in
-/-- `p ^ padicValNat p φ.natDegree ≤ φ.natDegree` for an Eisenstein generator. -/
-private theorem pow_padicValNat_le_natDegree (hφ : φ.IsEisensteinAt 𝓂[K])
-    (hroot : ((φ.map (algebraMap 𝒪[K] K)).map (algebraMap K L)).IsRoot α) (hgen : K⟮α⟯ = ⊤) :
-    ringChar 𝓀[K] ^ padicValNat (ringChar 𝓀[K]) φ.natDegree ≤ φ.natDegree := by
-  obtain ⟨-, -, -, -, -, he⟩ :=
-    irreducible_and_normalizedRealAddVal_valuation_of_eisenstein_adjoin_eq_top hφ hroot hgen
-  have hfac : φ.natDegree.factorization (ringChar 𝓀[K]) =
-      padicValNat (ringChar 𝓀[K]) φ.natDegree :=
-    (Nat.factorization_def _ (CharP.char_is_prime 𝓀[K] _)).trans Nat.padicValNat_def.symm
-  exact hfac ▸ Nat.ordProj_le _ (he ▸ (ramificationIndex_pos (K := K) (L := L)).ne')
+/-- For `i < w`, the abscissa `p ^ i` is a finite unit edge of the ramification polygon. -/
+private theorem pow_mem_finiteEdges (hφ : φ.IsEisensteinAt 𝓂[K])
+    (hroot : ((φ.map (algebraMap 𝒪[K] K)).map (algebraMap K L)).IsRoot α) (hgen : K⟮α⟯ = ⊤)
+    {i : ℕ} (hi : i < padicValNat (ringChar 𝓀[K]) φ.natDegree) :
+    ringChar 𝓀[K] ^ i ∈ finiteEdges
+      ((ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).newtonPolygon
+        (valuation L).normalizedRealAddVal) :=
+  have hp : (ringChar 𝓀[K]).Prime := CharP.char_is_prime 𝓀[K] _
+  finiteEdges_newtonPolygon_ramificationPolynomial hφ hroot hgen ▸
+    ⟨Nat.one_le_pow _ _ hp.pos, (Nat.pow_lt_pow_right hp.one_lt hi).trans_le
+      (isFiniteFace_zero_newtonPolygon_ramificationPolynomial hφ hroot hgen).left_le_right⟩
 
 /-- On `[p ^ j, p ^ (j + 1)]` with `j < w`, the chord slope of the ramification polygon is its
 unit slope at any `i ∈ [p ^ j, p ^ (j + 1))`. -/
@@ -171,7 +154,7 @@ private theorem chord_eq_unitSlope (hφ : φ.IsEisensteinAt 𝓂[K])
       ((ringChar 𝓀[K] : ℝ) ^ (j + 1) - (ringChar 𝓀[K] : ℝ) ^ j) =
       -unitSlope ((ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).newtonPolygon
         (valuation L).normalizedRealAddVal) i := by
-  have hwn := pow_padicValNat_le_natDegree hφ hroot hgen
+  have hwn := (isFiniteFace_zero_newtonPolygon_ramificationPolynomial hφ hroot hgen).left_le_right
   set p := ringChar 𝓀[K]
   set N := (ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).newtonPolygon
     (valuation L).normalizedRealAddVal
@@ -204,39 +187,47 @@ theorem cast_getElem_rams_eq_neg_unitSlope (hφ : φ.IsEisensteinAt 𝓂[K])
     (((rams (φ.map (algebraMap 𝒪[K] K)) α)[k] : ℚ) : ℝ) =
       -unitSlope ((ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).newtonPolygon
         (valuation L).normalizedRealAddVal) i := by
-  have hdeg : (φ.map (algebraMap 𝒪[K] K)).natDegree = φ.natDegree :=
-    natDegree_map_eq_of_injective (FaithfulSMul.algebraMap_injective 𝒪[K] K) φ
-  have hk' : k < padicValNat (ringChar 𝓀[K]) φ.natDegree := by simpa [hdeg] using hk
+  have hk' : k < padicValNat (ringChar 𝓀[K]) φ.natDegree := length_rams_map φ α ▸ hk
   have hsucc : padicValNat (ringChar 𝓀[K]) φ.natDegree - (k + 1) + 1 =
       padicValNat (ringChar 𝓀[K]) φ.natDegree - k := by omega
-  rw [cast_getElem_rams, hdeg, ← hsucc]
+  rw [cast_getElem_rams,
+    natDegree_map_eq_of_injective (FaithfulSMul.algebraMap_injective 𝒪[K] K), ← hsucc]
   exact chord_eq_unitSlope hφ hroot hgen (by omega) (hsucc ▸ hi)
 
-/-- On `[1, p ^ w)` the ramification polygon has negative unit slopes. -/
-private theorem unitSlope_neg (hφ : φ.IsEisensteinAt 𝓂[K])
+/-- The ram of index `k` is the negated unit slope of the ramification polygon at the left end
+`p ^ (w - 1 - k)` of its interval. -/
+private theorem cast_getElem_rams_eq_neg_unitSlope_pow (hφ : φ.IsEisensteinAt 𝓂[K])
     (hroot : ((φ.map (algebraMap 𝒪[K] K)).map (algebraMap K L)).IsRoot α) (hgen : K⟮α⟯ = ⊤)
-    {i : ℕ} (hi1 : 1 ≤ i) (hi : i < ringChar 𝓀[K] ^ padicValNat (ringChar 𝓀[K]) φ.natDegree) :
+    {k : ℕ} (hk : k < (rams (φ.map (algebraMap 𝒪[K] K)) α).length) :
+    (((rams (φ.map (algebraMap 𝒪[K] K)) α)[k] : ℚ) : ℝ) =
+      -unitSlope ((ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).newtonPolygon
+        (valuation L).normalizedRealAddVal)
+        (ringChar 𝓀[K] ^ (padicValNat (ringChar 𝓀[K]) φ.natDegree - 1 - k)) := by
+  have hp : (ringChar 𝓀[K]).Prime := CharP.char_is_prime 𝓀[K] _
+  have hk' : k < padicValNat (ringChar 𝓀[K]) φ.natDegree := length_rams_map φ α ▸ hk
+  exact cast_getElem_rams_eq_neg_unitSlope hφ hroot hgen hk
+    ⟨Nat.pow_le_pow_right hp.pos (by omega), Nat.pow_lt_pow_right hp.one_lt (by omega)⟩
+
+/-- For `j < w` the ramification polygon has negative unit slope at `p ^ j`. -/
+private theorem unitSlope_pow_neg (hφ : φ.IsEisensteinAt 𝓂[K])
+    (hroot : ((φ.map (algebraMap 𝒪[K] K)).map (algebraMap K L)).IsRoot α) (hgen : K⟮α⟯ = ⊤)
+    {j : ℕ} (hj : j < padicValNat (ringChar 𝓀[K]) φ.natDegree) :
     unitSlope ((ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).newtonPolygon
-      (valuation L).normalizedRealAddVal) i < 0 :=
+      (valuation L).normalizedRealAddVal) (ringChar 𝓀[K] ^ j) < 0 :=
   (isFiniteFace_zero_newtonPolygon_ramificationPolynomial hφ hroot hgen).unitSlope_lt
     ((ramificationPolynomial _ α).isConvexSeq_newtonPolygon _)
-    (finiteEdges_newtonPolygon_ramificationPolynomial hφ hroot hgen ▸
-      ⟨hi1, hi.trans_le (pow_padicValNat_le_natDegree hφ hroot hgen)⟩) hi
+    (pow_mem_finiteEdges hφ hroot hgen hj)
+    (Nat.pow_lt_pow_right (CharP.char_is_prime 𝓀[K] _).one_lt hj)
 
 /-- **Rams are positive.** -/
 theorem pos_of_mem_rams (hφ : φ.IsEisensteinAt 𝓂[K])
     (hroot : ((φ.map (algebraMap 𝒪[K] K)).map (algebraMap K L)).IsRoot α) (hgen : K⟮α⟯ = ⊤)
     {r : ℚ} (hr : r ∈ rams (φ.map (algebraMap 𝒪[K] K)) α) : 0 < r := by
   obtain ⟨k, hk, rfl⟩ := List.getElem_of_mem hr
-  have hp : (ringChar 𝓀[K]).Prime := CharP.char_is_prime 𝓀[K] _
-  have hk' : k < padicValNat (ringChar 𝓀[K]) φ.natDegree := by
-    simpa [natDegree_map_eq_of_injective (FaithfulSMul.algebraMap_injective 𝒪[K] K)] using hk
-  have hlt := Nat.pow_lt_pow_right hp.one_lt
-    (show padicValNat (ringChar 𝓀[K]) φ.natDegree - (k + 1) <
-      padicValNat (ringChar 𝓀[K]) φ.natDegree - k by omega)
-  have hpos := unitSlope_neg hφ hroot hgen (Nat.one_le_pow _ _ hp.pos)
-    (hlt.trans_le (Nat.pow_le_pow_right hp.pos (Nat.sub_le _ _)))
-  have := cast_getElem_rams_eq_neg_unitSlope hφ hroot hgen hk ⟨le_rfl, hlt⟩
+  have hk' : k < padicValNat (ringChar 𝓀[K]) φ.natDegree := length_rams_map φ α ▸ hk
+  have hpos := unitSlope_pow_neg hφ hroot hgen
+    (j := padicValNat (ringChar 𝓀[K]) φ.natDegree - 1 - k) (by omega)
+  have := cast_getElem_rams_eq_neg_unitSlope_pow hφ hroot hgen hk
   exact_mod_cast (show (0 : ℝ) < ((rams (φ.map (algebraMap 𝒪[K] K)) α)[k] : ℚ) by linarith)
 
 /-- **Rams are nondecreasing.** -/
@@ -244,29 +235,18 @@ theorem sortedLE_rams (hφ : φ.IsEisensteinAt 𝓂[K])
     (hroot : ((φ.map (algebraMap 𝒪[K] K)).map (algebraMap K L)).IsRoot α) (hgen : K⟮α⟯ = ⊤) :
     (rams (φ.map (algebraMap 𝒪[K] K)) α).SortedLE := by
   have hp : (ringChar 𝓀[K]).Prime := CharP.char_is_prime 𝓀[K] _
-  have hlen : (rams (φ.map (algebraMap 𝒪[K] K)) α).length =
-      padicValNat (ringChar 𝓀[K]) φ.natDegree := by
-    simp [natDegree_map_eq_of_injective (FaithfulSMul.algebraMap_injective 𝒪[K] K)]
-  have hedge {k : ℕ} (hk : k < padicValNat (ringChar 𝓀[K]) φ.natDegree) :
-      ringChar 𝓀[K] ^ (padicValNat (ringChar 𝓀[K]) φ.natDegree - (k + 1)) ∈
-        finiteEdges ((ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).newtonPolygon
-          (valuation L).normalizedRealAddVal) := by
-    rw [finiteEdges_newtonPolygon_ramificationPolynomial hφ hroot hgen]
-    exact ⟨Nat.one_le_pow _ _ hp.pos,
-      (Nat.pow_lt_pow_right hp.one_lt (by omega)).trans_le
-        (pow_padicValNat_le_natDegree hφ hroot hgen)⟩
-  have hpow {k : ℕ} (hk : k < padicValNat (ringChar 𝓀[K]) φ.natDegree) :
-      ringChar 𝓀[K] ^ (padicValNat (ringChar 𝓀[K]) φ.natDegree - (k + 1)) <
-        ringChar 𝓀[K] ^ (padicValNat (ringChar 𝓀[K]) φ.natDegree - k) :=
-    Nat.pow_lt_pow_right hp.one_lt (by omega)
   rw [List.sortedLE_iff_monotone_get]
   intro a b hab
-  have ha : (a : ℕ) < padicValNat (ringChar 𝓀[K]) φ.natDegree := hlen ▸ a.isLt
-  have hb : (b : ℕ) < padicValNat (ringChar 𝓀[K]) φ.natDegree := hlen ▸ b.isLt
+  have ha : (a : ℕ) < padicValNat (ringChar 𝓀[K]) φ.natDegree := length_rams_map φ α ▸ a.isLt
+  have hb : (b : ℕ) < padicValNat (ringChar 𝓀[K]) φ.natDegree := length_rams_map φ α ▸ b.isLt
   have hmono := ((ramificationPolynomial _ α).isConvexSeq_newtonPolygon _).monotoneOn
-    (hedge hb) (hedge ha) (Nat.pow_le_pow_right hp.pos (by have : (a : ℕ) ≤ b := hab; omega))
-  have hra := cast_getElem_rams_eq_neg_unitSlope hφ hroot hgen a.isLt ⟨le_rfl, hpow ha⟩
-  have hrb := cast_getElem_rams_eq_neg_unitSlope hφ hroot hgen b.isLt ⟨le_rfl, hpow hb⟩
+    (pow_mem_finiteEdges hφ hroot hgen
+      (i := padicValNat (ringChar 𝓀[K]) φ.natDegree - 1 - b) (by omega))
+    (pow_mem_finiteEdges hφ hroot hgen
+      (i := padicValNat (ringChar 𝓀[K]) φ.natDegree - 1 - a) (by omega))
+    (Nat.pow_le_pow_right hp.pos (by have : (a : ℕ) ≤ b := hab; omega))
+  have hra := cast_getElem_rams_eq_neg_unitSlope_pow hφ hroot hgen a.isLt
+  have hrb := cast_getElem_rams_eq_neg_unitSlope_pow hφ hroot hgen b.isLt
   simp only [List.get_eq_getElem]
   exact_mod_cast (show (((rams _ α)[(a : ℕ)] : ℚ) : ℝ) ≤ (rams _ α)[(b : ℕ)] by linarith)
 
@@ -281,7 +261,7 @@ private theorem sum_Ico_one_pow_singleton_unitSlope (hφ : φ.IsEisensteinAt �
       ∑ j ∈ Finset.range m, Multiset.replicate (ringChar 𝓀[K] ^ (j + 1) - ringChar 𝓀[K] ^ j)
         (unitSlope ((ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).newtonPolygon
           (valuation L).normalizedRealAddVal) (ringChar 𝓀[K] ^ j)) := by
-  have hwn := pow_padicValNat_le_natDegree hφ hroot hgen
+  have hwn := (isFiniteFace_zero_newtonPolygon_ramificationPolynomial hφ hroot hgen).left_le_right
   have hp : (ringChar 𝓀[K]).Prime := CharP.char_is_prime 𝓀[K] _
   induction m with
   | zero => simp
@@ -313,7 +293,6 @@ private theorem newtonSlopes_eq_sum_range (hφ : φ.IsEisensteinAt 𝓂[K])
               (valuation L).normalizedRealAddVal) (ringChar 𝓀[K] ^ j)) +
         Multiset.replicate
           (φ.natDegree - ringChar 𝓀[K] ^ padicValNat (ringChar 𝓀[K]) φ.natDegree) 0 := by
-  have hwn := pow_padicValNat_le_natDegree hφ hroot hgen
   have hfe := finiteEdges_newtonPolygon_ramificationPolynomial hφ hroot hgen
   have hface := isFiniteFace_zero_newtonPolygon_ramificationPolynomial hφ hroot hgen
   have hp : (ringChar 𝓀[K]).Prime := CharP.char_is_prime 𝓀[K] _
@@ -325,7 +304,8 @@ private theorem newtonSlopes_eq_sum_range (hφ : φ.IsEisensteinAt 𝓂[K])
   have hval (s : Finset ℕ) (g : ℕ → ℝ) : s.val.map g = ∑ i ∈ s, {g i} := by
     rw [Finset.sum_eq_multiset_sum, ← Multiset.sum_map_singleton (s.val.map g), Multiset.map_map,
       Function.comp_def]
-  rw [newtonSlopes_def, hfin, hval, ← Finset.sum_Ico_consecutive _ (Nat.one_le_pow _ _ hp.pos) hwn,
+  rw [newtonSlopes_def, hfin, hval,
+    ← Finset.sum_Ico_consecutive _ (Nat.one_le_pow _ _ hp.pos) hface.left_le_right,
     sum_Ico_one_pow_singleton_unitSlope hφ hroot hgen le_rfl,
     Finset.sum_congr rfl fun i hi ↦ congrArg _
       (hface.unitSlope_eq (Finset.mem_Ico.mp hi).1 (Finset.mem_Ico.mp hi).2),
@@ -345,10 +325,6 @@ theorem newtonSlopes_ramificationPolynomial_eq_sum_rams (hφ : φ.IsEisensteinAt
             (-(((rams (φ.map (algebraMap 𝒪[K] K)) α)[k] : ℚ) : ℝ)) +
         Multiset.replicate
           (φ.natDegree - ringChar 𝓀[K] ^ padicValNat (ringChar 𝓀[K]) φ.natDegree) 0 := by
-  have hp : (ringChar 𝓀[K]).Prime := CharP.char_is_prime 𝓀[K] _
-  have hlen : (rams (φ.map (algebraMap 𝒪[K] K)) α).length =
-      padicValNat (ringChar 𝓀[K]) φ.natDegree := by
-    simp [natDegree_map_eq_of_injective (FaithfulSMul.algebraMap_injective 𝒪[K] K)]
   set G : ℕ → Multiset ℝ := fun j ↦ Multiset.replicate (ringChar 𝓀[K] ^ (j + 1) - ringChar 𝓀[K] ^ j)
     (unitSlope ((ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).newtonPolygon
       (valuation L).normalizedRealAddVal) (ringChar 𝓀[K] ^ j))
@@ -356,15 +332,12 @@ theorem newtonSlopes_ramificationPolynomial_eq_sum_rams (hφ : φ.IsEisensteinAt
   congr 1
   rw [Finset.sum_congr rfl fun (k : Fin _) _ ↦ (?_ : _ = G (padicValNat (ringChar 𝓀[K])
       φ.natDegree - 1 - k)), Fin.sum_univ_eq_sum_range (fun k ↦ G (padicValNat (ringChar 𝓀[K])
-      φ.natDegree - 1 - k)), hlen, Finset.sum_range_reflect G]
-  have hk : (k : ℕ) < padicValNat (ringChar 𝓀[K]) φ.natDegree := hlen ▸ k.isLt
+      φ.natDegree - 1 - k)), length_rams_map, Finset.sum_range_reflect G]
+  have hk : (k : ℕ) < padicValNat (ringChar 𝓀[K]) φ.natDegree := length_rams_map φ α ▸ k.isLt
   have hsucc : padicValNat (ringChar 𝓀[K]) φ.natDegree - (k + 1) + 1 =
       padicValNat (ringChar 𝓀[K]) φ.natDegree - k := by omega
-  have hsub : padicValNat (ringChar 𝓀[K]) φ.natDegree - (k + 1) =
-      padicValNat (ringChar 𝓀[K]) φ.natDegree - 1 - k := by omega
-  simp only [G, ← hsub, hsucc, Fin.getElem_fin]
-  rw [cast_getElem_rams_eq_neg_unitSlope hφ hroot hgen k.isLt
-    ⟨le_rfl, Nat.pow_lt_pow_right hp.one_lt (by omega)⟩, neg_neg]
+  rw [Fin.getElem_fin, cast_getElem_rams_eq_neg_unitSlope_pow hφ hroot hgen k.isLt, neg_neg]
+  simp only [G, Nat.sub_sub, Nat.add_comm 1 (k : ℕ), hsucc]
 
 /-- The number of rams that are at least `t`, counted over the abscissa exponents `j` of the
 intervals `[p ^ j, p ^ (j + 1)]`. -/
@@ -375,10 +348,7 @@ private theorem countP_rams_eq_card_filter (hφ : φ.IsEisensteinAt 𝓂[K])
       ((Finset.range (padicValNat (ringChar 𝓀[K]) φ.natDegree)).filter fun j ↦
         (t : ℝ) ≤ -unitSlope ((ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).newtonPolygon
           (valuation L).normalizedRealAddVal) (ringChar 𝓀[K] ^ j)).card := by
-  have hp : (ringChar 𝓀[K]).Prime := CharP.char_is_prime 𝓀[K] _
-  have hlen : (rams (φ.map (algebraMap 𝒪[K] K)) α).length =
-      padicValNat (ringChar 𝓀[K]) φ.natDegree := by
-    simp [natDegree_map_eq_of_injective (FaithfulSMul.algebraMap_injective 𝒪[K] K)]
+  have hlen := length_rams_map φ α
   conv_lhs => rw [← List.ofFn_getElem (xs := rams (φ.map (algebraMap 𝒪[K] K)) α)]
   rw [List.countP_ofFn]
   -- The ram of index `k` lives on the interval with exponent `j = w - 1 - k`.
@@ -389,22 +359,16 @@ private theorem countP_rams_eq_card_filter (hφ : φ.IsEisensteinAt 𝓂[K])
     have hk' : (k : ℕ) < padicValNat (ringChar 𝓀[K]) φ.natDegree := hlen ▸ k.isLt
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, decide_eq_true_eq] at hk
     refine Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), ?_⟩
-    rw [show padicValNat (ringChar 𝓀[K]) φ.natDegree - 1 - k =
-        padicValNat (ringChar 𝓀[K]) φ.natDegree - (k + 1) by omega,
-      ← cast_getElem_rams_eq_neg_unitSlope hφ hroot hgen k.isLt
-        ⟨le_rfl, Nat.pow_lt_pow_right hp.one_lt (by omega)⟩]
+    rw [← cast_getElem_rams_eq_neg_unitSlope_pow hφ hroot hgen k.isLt]
     exact_mod_cast hk
   · intro j hj
     have hj' := Finset.mem_filter.mp hj
     have hjw : j < padicValNat (ringChar 𝓀[K]) φ.natDegree := Finset.mem_range.mp hj'.1
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, decide_eq_true_eq]
-    have h := hj'.2
-    rw [← cast_getElem_rams_eq_neg_unitSlope hφ hroot hgen
+    have h := cast_getElem_rams_eq_neg_unitSlope_pow hφ hroot hgen
       (k := padicValNat (ringChar 𝓀[K]) φ.natDegree - 1 - j) (by omega)
-      ⟨by rw [show padicValNat (ringChar 𝓀[K]) φ.natDegree -
-          (padicValNat (ringChar 𝓀[K]) φ.natDegree - 1 - j + 1) = j by omega],
-        Nat.pow_lt_pow_right hp.one_lt (by omega)⟩] at h
-    exact_mod_cast h
+    rw [Nat.sub_sub_self (by omega : j ≤ padicValNat (ringChar 𝓀[K]) φ.natDegree - 1)] at h
+    exact_mod_cast h ▸ hj'.2
   · intro k _
     have hk' : (k : ℕ) < padicValNat (ringChar 𝓀[K]) φ.natDegree := hlen ▸ k.isLt
     ext
@@ -425,21 +389,15 @@ private theorem le_neg_unitSlope_pow_iff_lt_card (hφ : φ.IsEisensteinAt 𝓂[K
       j < ((Finset.range (padicValNat (ringChar 𝓀[K]) φ.natDegree)).filter fun j ↦
         t ≤ -unitSlope ((ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).newtonPolygon
           (valuation L).normalizedRealAddVal) (ringChar 𝓀[K] ^ j)).card := by
-  have hwn := pow_padicValNat_le_natDegree hφ hroot hgen
-  have hfe := finiteEdges_newtonPolygon_ramificationPolynomial hφ hroot hgen
   have hp : (ringChar 𝓀[K]).Prime := CharP.char_is_prime 𝓀[K] _
-  have hedge {i : ℕ} (hi : i < padicValNat (ringChar 𝓀[K]) φ.natDegree) :
-      ringChar 𝓀[K] ^ i ∈ finiteEdges
-        ((ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).newtonPolygon
-          (valuation L).normalizedRealAddVal) :=
-    hfe ▸ ⟨Nat.one_le_pow _ _ hp.pos, (Nat.pow_lt_pow_right hp.one_lt hi).trans_le hwn⟩
   have hdown {i k : ℕ} (hik : i ≤ k) (hk : k < padicValNat (ringChar 𝓀[K]) φ.natDegree)
       (htk : t ≤ -unitSlope ((ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).newtonPolygon
         (valuation L).normalizedRealAddVal) (ringChar 𝓀[K] ^ k)) :
       t ≤ -unitSlope ((ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).newtonPolygon
         (valuation L).normalizedRealAddVal) (ringChar 𝓀[K] ^ i) :=
     htk.trans (neg_le_neg (((ramificationPolynomial _ α).isConvexSeq_newtonPolygon _).monotoneOn
-      (hedge (hik.trans_lt hk)) (hedge hk) (Nat.pow_le_pow_right hp.pos hik)))
+      (pow_mem_finiteEdges hφ hroot hgen (hik.trans_lt hk)) (pow_mem_finiteEdges hφ hroot hgen hk)
+      (Nat.pow_le_pow_right hp.pos hik)))
   refine ⟨fun htj ↦ (Finset.card_range (j + 1)).symm.trans_le (Finset.card_le_card fun i hi ↦ ?_),
     fun hjS ↦ by_contra fun htj ↦ (Finset.card_le_card fun i hi ↦ ?_).trans_eq
       (Finset.card_range j) |>.not_gt hjS⟩
@@ -459,7 +417,6 @@ theorem card_filter_newtonSlopes_ramificationPolynomial_le_neg (hφ : φ.IsEisen
     (((ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).newtonSlopes
         (valuation L).normalizedRealAddVal).filter (· ≤ -(t : ℝ))).card =
       ringChar 𝓀[K] ^ (rams (φ.map (algebraMap 𝒪[K] K)) α).countP (fun r ↦ t ≤ r) - 1 := by
-  have hwn := pow_padicValNat_le_natDegree hφ hroot hgen
   have hfe := finiteEdges_newtonPolygon_ramificationPolynomial hφ hroot hgen
   have hface := isFiniteFace_zero_newtonPolygon_ramificationPolynomial hφ hroot hgen
   have hp : (ringChar 𝓀[K]).Prime := CharP.char_is_prime 𝓀[K] _
@@ -491,7 +448,8 @@ theorem card_filter_newtonSlopes_ramificationPolynomial_le_neg (hφ : φ.IsEisen
     have := hconst (by omega) hin
     exact (Nat.lt_pow_succ_log_self hp.one_lt i).trans_le (Nat.pow_le_pow_right hp.pos
       ((hS (Nat.log_lt_of_lt_pow (by omega) hiw)).mp (by linarith [hle])))
-  · have hin : i < φ.natDegree := (hiS.trans_le (Nat.pow_le_pow_right hp.pos hSw)).trans_le hwn
+  · have hin : i < φ.natDegree :=
+      (hiS.trans_le (Nat.pow_le_pow_right hp.pos hSw)).trans_le hface.left_le_right
     have hlog := Nat.log_lt_of_lt_pow (by omega) hiS
     have := (hS (hlog.trans_le hSw)).mpr hlog
     have := hconst (by omega) hin
@@ -505,13 +463,9 @@ theorem wildSegments_eq_card_filter_toFinset_newtonSlopes (hφ : φ.IsEisenstein
       (((ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).newtonSlopes
         (valuation L).normalizedRealAddVal).toFinset.filter (· < 0)).card := by
   classical
-  have hwn := pow_padicValNat_le_natDegree hφ hroot hgen
   have hfe := finiteEdges_newtonPolygon_ramificationPolynomial hφ hroot hgen
   have hface := isFiniteFace_zero_newtonPolygon_ramificationPolynomial hφ hroot hgen
   have hp : (ringChar 𝓀[K]).Prime := CharP.char_is_prime 𝓀[K] _
-  have hlen : (rams (φ.map (algebraMap 𝒪[K] K)) α).length =
-      padicValNat (ringChar 𝓀[K]) φ.natDegree := by
-    simp [natDegree_map_eq_of_injective (FaithfulSMul.algebraMap_injective 𝒪[K] K)]
   have himage : (((ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).newtonSlopes
         (valuation L).normalizedRealAddVal).toFinset.filter (· < 0)) =
       (rams (φ.map (algebraMap 𝒪[K] K)) α).toFinset.image fun r : ℚ ↦ -(r : ℝ) := by
@@ -524,27 +478,21 @@ theorem wildSegments_eq_card_filter_toFinset_newtonSlopes (hφ : φ.IsEisenstein
         lt_of_not_ge fun hge ↦ (hface.unitSlope_eq hge hin ▸ hneg).false
       have hi0 : i ≠ 0 := by omega
       have hlog := Nat.log_lt_of_lt_pow hi0 hiw
-      have hsub : padicValNat (ringChar 𝓀[K]) φ.natDegree -
-          (padicValNat (ringChar 𝓀[K]) φ.natDegree - 1 - Nat.log (ringChar 𝓀[K]) i + 1) =
-            Nat.log (ringChar 𝓀[K]) i := by omega
       refine ⟨(rams (φ.map (algebraMap 𝒪[K] K)) α)[padicValNat (ringChar 𝓀[K]) φ.natDegree - 1 -
-        Nat.log (ringChar 𝓀[K]) i]'(by omega), List.getElem_mem _, ?_⟩
-      have hsub' : padicValNat (ringChar 𝓀[K]) φ.natDegree -
-          (padicValNat (ringChar 𝓀[K]) φ.natDegree - 1 - Nat.log (ringChar 𝓀[K]) i) =
-            Nat.log (ringChar 𝓀[K]) i + 1 := by omega
-      rw [cast_getElem_rams_eq_neg_unitSlope hφ hroot hgen (by omega) (i := i)
-        ⟨by rw [hsub]; exact Nat.pow_log_le_self _ hi0,
-          by rw [hsub']; exact Nat.lt_pow_succ_log_self hp.one_lt i⟩, neg_neg]
+        Nat.log (ringChar 𝓀[K]) i]'(by rw [length_rams_map]; omega), List.getElem_mem _, ?_⟩
+      rw [cast_getElem_rams_eq_neg_unitSlope_pow hφ hroot hgen, Nat.sub_sub_self
+        (by omega : Nat.log (ringChar 𝓀[K]) i ≤ padicValNat (ringChar 𝓀[K]) φ.natDegree - 1),
+        neg_neg]
+      exact unitSlope_newtonPolygon_ramificationPolynomial_eq_on_Ico_pow hφ hroot hgen _
+        ⟨le_rfl, Nat.pow_lt_pow_right hp.one_lt (Nat.lt_add_one _)⟩
+        ⟨Nat.pow_log_le_self _ hi0, Nat.lt_pow_succ_log_self hp.one_lt i⟩
+        ((Nat.pow_log_le_self _ hi0).trans_lt hin) hin
     · rintro ⟨r, hr, rfl⟩
       obtain ⟨k, hk, rfl⟩ := List.getElem_of_mem hr
-      have : k < padicValNat (ringChar 𝓀[K]) φ.natDegree := hlen ▸ hk
-      have hlt := Nat.pow_lt_pow_right hp.one_lt
-        (show padicValNat (ringChar 𝓀[K]) φ.natDegree - (k + 1) <
-          padicValNat (ringChar 𝓀[K]) φ.natDegree - k by omega)
-      refine ⟨⟨ringChar 𝓀[K] ^ (padicValNat (ringChar 𝓀[K]) φ.natDegree - (k + 1)),
-        ⟨Nat.one_le_pow _ _ hp.pos,
-          (hlt.trans_le (Nat.pow_le_pow_right hp.pos (Nat.sub_le _ _))).trans_le hwn⟩,
-        by rw [cast_getElem_rams_eq_neg_unitSlope hφ hroot hgen hk ⟨le_rfl, hlt⟩, neg_neg]⟩, ?_⟩
+      have hk' : k < padicValNat (ringChar 𝓀[K]) φ.natDegree := length_rams_map φ α ▸ hk
+      refine ⟨⟨ringChar 𝓀[K] ^ (padicValNat (ringChar 𝓀[K]) φ.natDegree - 1 - k),
+        Set.mem_Ico.mp (hfe ▸ pow_mem_finiteEdges hφ hroot hgen (by omega)),
+        by rw [cast_getElem_rams_eq_neg_unitSlope_pow hφ hroot hgen hk, neg_neg]⟩, ?_⟩
       have := pos_of_mem_rams hφ hroot hgen hr
       have : (0 : ℝ) < (((rams (φ.map (algebraMap 𝒪[K] K)) α)[k] : ℚ) : ℝ) := by exact_mod_cast this
       linarith
