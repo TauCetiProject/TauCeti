@@ -12,9 +12,9 @@ public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Prod.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Group
 public import TauCeti.Geometry.Manifold.Riemannian.Prod.Gradient
 public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Descent
-import Mathlib.Geometry.Manifold.IntegralCurve.ExistUnique
 import all TauCeti.Geometry.Manifold.Instances.MappingTorus
 import TauCeti.Geometry.Manifold.IntegralCurve.Basic
+import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 
 /-!
 # The metric `dt² + g` on the mapping torus of an isometry
@@ -86,6 +86,14 @@ namespace TauCeti.SmoothMappingTorus
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {H : Type*} [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
 
+/-- The identification `Cover.ofProd` of `ℝ × M` with `Cover φ`, a type synonym of
+`ℝ × M`, is the identity. The public API of `TauCeti.Geometry.Manifold.Instances.MappingTorus`
+does not state this (`Cover.ofProd` is not exposed), so it is read off the definition through
+`import all`; the proofs below use the identification only through this lemma. -/
+private theorem ofProd_apply {n : ℕ∞ω} (φ : M ≃ₘ^n⟮I, I⟯ M) (p : ℝ × M) :
+    Cover.ofProd φ p = p :=
+  (rfl)
+
 /-! ### The metric `dt² + g` -/
 
 section Metric
@@ -124,12 +132,15 @@ private theorem prodMetric_inner_mfderiv_smul (k : Multiplicative ℤ) (z : Cove
       (Φ ^ (-k.toAdd))
   -- `Cover Φ.toDiffeomorph` is `ℝ × M`, on which `k` acts by the isometry `ψ`.
   have hψ : (fun z : Cover Φ.toDiffeomorph ↦ k • z) = ⇑ψ := by
-    funext ⟨t, x⟩
-    -- `Cover.ofProd` is the identity of `ℝ × M`.
-    change (t + k.toAdd, (Φ.toDiffeomorph ^ (-k.toAdd)) x) = ψ (t, x)
+    funext z
+    obtain ⟨⟨t, x⟩, rfl⟩ := (Cover.ofProd Φ.toDiffeomorph).surjective z
+    rw [Cover.smul_ofProd, ofProd_apply, ofProd_apply]
     simp only [ψ, RiemannianIsometry.prodCongr_apply, AffineIsometryEquiv.coe_toRiemannianIsometry,
       AffineIsometryEquiv.coe_vaddConst, vadd_eq_add, ← RiemannianIsometry.toDiffeomorph_zpow,
       RiemannianIsometry.coe_toDiffeomorph]
+    -- Both sides are the pair `(t + k, Φ^(-k) x)`; the equation is stated in
+    -- `Cover Φ.toDiffeomorph`, the type synonym of `ℝ × M` that `simp` does not unfold.
+    rfl
   have h := (prodMetric_inner Φ (ψ z) _ _).trans
     ((ψ.inner_mfderiv z v w).trans (prodMetric_inner Φ z v w).symm)
   rw [← hψ] at h
@@ -150,9 +161,13 @@ theorem productMetric_inner_mfderiv_uncurry_mk (t : ℝ) (x : M)
     (productMetric Φ).inner (mk Φ.toDiffeomorph t x)
         (mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk Φ.toDiffeomorph)) (t, x) v)
         (mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk Φ.toDiffeomorph)) (t, x) w) =
-      inner ℝ v w :=
-  -- By definition, `mk Φ.toDiffeomorph t x` is the orbit of `(t, x)`.
-  ((prodMetric Φ).quotient_inner_mfderiv _ (t, x) v w).trans (prodMetric_inner Φ _ v w)
+      inner ℝ v w := by
+  -- The quotient map `ℝ × M → Y` is the orbit projection of the cover, read through `ofProd`.
+  have h : uncurry (mk Φ.toDiffeomorph) =
+      Quotient.mk (MulAction.orbitRel (Multiplicative ℤ) (Cover Φ.toDiffeomorph)) :=
+    funext fun (t, x) ↦ by rw [uncurry_apply_pair, mk_def, ofProd_apply]
+  rw [h, mk_def, ofProd_apply]
+  exact ((prodMetric Φ).quotient_inner_mfderiv _ (t, x) v w).trans (prodMetric_inner Φ _ v w)
 
 /-- **The quotient map is a local Riemannian isometry** from the product metric `dt² + g` on
 `ℝ × M` to the metric `productMetric Φ` on the mapping torus. -/
@@ -260,19 +275,11 @@ theorem proj_eq_of_isMIntegralCurve_neg_mgradient_lift
     (hd : ContMDiff I 𝓘(ℝ) 1 h) {Γ : ℝ → SmoothMappingTorus φ}
     (hΓ : IsMIntegralCurve Γ
       (-mgradient (𝓘(ℝ).prod I) (lift φ (fun _ ↦ h) fun _ x ↦ (hh x).symm)))
-    (σ σ' : ℝ) : proj φ (Γ σ) = proj φ (Γ σ') := by
-  -- The projection of `Γ` is an integral curve of the zero field on the circle, as is the
-  -- constant curve at `proj φ (Γ σ')`; by uniqueness of integral curves they agree.
-  have hc : IsMIntegralCurve (proj φ ∘ Γ) (fun c : UnitAddCircle ↦ (0 : TangentSpace 𝓘(ℝ) c)) := by
-    rw [isMIntegralCurve_iff_isMIntegralCurveOn] at hΓ ⊢
-    refine hΓ.map_of_mfderiv_eq
-      (fun s _ ↦ (contMDiff_proj φ (Γ s)).mdifferentiableAt (by simp)) fun s _ ↦ ?_
-    rw [Pi.neg_apply, map_neg, mfderiv_proj_mgradient_lift hh hY hd, neg_zero]
-  have hconst : IsMIntegralCurve (fun _ ↦ proj φ (Γ σ'))
-      (fun c : UnitAddCircle ↦ (0 : TangentSpace 𝓘(ℝ) c)) :=
-    isMIntegralCurve_const rfl
-  exact congrFun (isMIntegralCurve_Ioo_eq_of_contMDiff_boundaryless
-    (Bundle.contMDiff_zeroSection ℝ (TangentSpace 𝓘(ℝ) (M := UnitAddCircle))) hc hconst rfl) σ
+    (σ σ' : ℝ) : proj φ (Γ σ) = proj φ (Γ σ') :=
+  ((isMIntegralCurve_iff_isMIntegralCurveOn.1 hΓ).apply_eq_of_mfderiv_apply_eq_zero isOpen_univ
+    isPreconnected_univ (fun s _ ↦ (contMDiff_proj φ (Γ s)).mdifferentiableAt (by simp))
+    (fun s _ ↦ by rw [Pi.neg_apply, map_neg, mfderiv_proj_mgradient_lift hh hY hd, neg_zero])
+    (mem_univ σ') (mem_univ σ))
 
 end Gradient
 
