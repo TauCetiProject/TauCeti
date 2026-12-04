@@ -27,11 +27,11 @@ Wu, and the rank controls the dynamics of flows that are monotone with respect t
   upper bound of the ranks of the submodules inside it.
 * `TauCeti.subspaceRank_coe`: the rank of (the carrier of) a submodule is its rank; in particular
   `TauCeti.subspaceRank_univ` and `TauCeti.subspaceRank_singleton_zero`.
-* `TauCeti.subspaceRank_eq_zero_iff`: a set invariant under all scalars has rank `0` only if it
-  is contained in `{0}`.
+* `TauCeti.subspaceRank_eq_zero_iff`: in a torsion-free module over a domain, a set invariant
+  under all scalars has rank `0` if and only if it is contained in `{0}`.
 * `TauCeti.exists_finrank_eq_of_subspaceRank_eq`: a finite rank is attained by a submodule.
-* `TauCeti.subspaceRank_eq_finrank_iff`: in finite dimension, a set containing `0` has full rank
-  only if it is the whole space.
+* `TauCeti.subspaceRank_eq_finrank_iff`: over a division ring, in finite dimension, a set
+  containing `0` has rank `finrank K M` if and only if it is the whole space.
 * `TauCeti.lift_subspaceRank_image_of_injective`: the rank is invariant under injective linear
   maps.
 * `TauCeti.lift_subspaceRank_preimage_of_surjective`: under a surjective linear map, the rank of
