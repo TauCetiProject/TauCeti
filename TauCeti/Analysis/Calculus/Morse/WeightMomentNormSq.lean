@@ -14,6 +14,9 @@ import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Calculus.Bilinear
 import TauCeti.Analysis.Calculus.SecondDerivative
+import TauCeti.Analysis.InnerProductSpace.SquaredDistance
+import TauCeti.LinearAlgebra.ExtendByZero
+import TauCeti.LinearAlgebra.Projection
 import TauCeti.LinearAlgebra.QuadraticForm.Signature
 
 /-!
@@ -162,6 +165,19 @@ private theorem inner_residual_sub_residual {c : E} (hc : c ∈ Wᗮ) (x y : W �
     Submodule.inner_left_of_mem_orthogonal y.1.property hc, sub_self, zero_add, inner_sum]
   simp only [real_inner_smul_right]
 
+omit [Fintype ι] in
+/-- If `zᵢ = 0` whenever `⟪b, wᵢ⟫ < 0`, then every term `‖zᵢ‖² ⟪b, wᵢ⟫` is nonnegative. -/
+private theorem sq_norm_mul_inner_nonneg {b : E} {z : ι → ℂ} (h : ∀ i, ⟪b, w i⟫ < 0 → z i = 0)
+    (i : ι) : 0 ≤ ‖z i‖ ^ 2 * ⟪b, w i⟫ := by
+  rcases lt_or_ge ⟪b, w i⟫ 0 with hi | hi
+  · simp [h i hi]
+  · exact mul_nonneg (sq_nonneg _) hi
+
+/-- If `zᵢ = 0` whenever `⟪b, wᵢ⟫ < 0`, then `∑ ‖zᵢ‖² ⟪b, wᵢ⟫` is nonnegative. -/
+private theorem sum_sq_norm_mul_inner_nonneg {b : E} {z : ι → ℂ}
+    (h : ∀ i, ⟪b, w i⟫ < 0 → z i = 0) : 0 ≤ ∑ i, ‖z i‖ ^ 2 * ⟪b, w i⟫ :=
+  Finset.sum_nonneg fun i _ ↦ sq_norm_mul_inner_nonneg h i
+
 /-! ### The derivative and the critical set -/
 
 /-- **The derivative of the norm square of a weight moment map.** The differential of
@@ -299,14 +315,9 @@ theorem norm_add_sum_smul_sq_le_of_fderiv_eq_zero {x₀ x : W × (ι → ℂ)}
     (hx₀ : fderiv ℝ (fun x : W × (ι → ℂ) ↦ ‖ν + x.1 + ∑ i, ‖x.2 i‖ ^ 2 • w i‖ ^ 2) x₀ = 0)
     (hx : ∀ i, ⟪ν + x₀.1 + ∑ j, ‖x₀.2 j‖ ^ 2 • w j, w i⟫ < 0 → x.2 i = 0) :
     ‖ν + x₀.1 + ∑ i, ‖x₀.2 i‖ ^ 2 • w i‖ ^ 2 ≤ ‖ν + x.1 + ∑ i, ‖x.2 i‖ ^ 2 • w i‖ ^ 2 := by
-  have h := norm_add_sum_smul_sq_eq_of_fderiv_eq_zero hx₀ x
-  set a := ν + x.1 + ∑ i, ‖x.2 i‖ ^ 2 • w i
-  set b := ν + x₀.1 + ∑ i, ‖x₀.2 i‖ ^ 2 • w i
-  have hsum : 0 ≤ ∑ i, ‖x.2 i‖ ^ 2 * ⟪b, w i⟫ := Finset.sum_nonneg fun i _ ↦ by
-    rcases lt_or_ge ⟪b, w i⟫ 0 with h | h
-    · simp [hx i h]
-    · exact mul_nonneg (sq_nonneg _) h
-  nlinarith [sq_nonneg ‖a - b‖]
+  rw [norm_add_sum_smul_sq_eq_of_fderiv_eq_zero hx₀ x]
+  exact le_add_of_le_of_nonneg (le_add_of_nonneg_right (sq_nonneg _))
+    (mul_nonneg zero_le_two (sum_sq_norm_mul_inner_nonneg hx))
 
 /-- **The minimum of the norm square of a weight moment map on `Σ`.** If `x₀` is a critical point
 of `p = ‖u‖²`, with residual `b = u(x₀)`, and `x` lies in the linear subspace `Σ` of the points
@@ -318,21 +329,15 @@ theorem norm_add_sum_smul_sq_eq_iff_of_fderiv_eq_zero {x₀ x : W × (ι → ℂ
     ‖ν + x.1 + ∑ i, ‖x.2 i‖ ^ 2 • w i‖ ^ 2 = ‖ν + x₀.1 + ∑ i, ‖x₀.2 i‖ ^ 2 • w i‖ ^ 2 ↔
       ν + x.1 + ∑ i, ‖x.2 i‖ ^ 2 • w i = ν + x₀.1 + ∑ i, ‖x₀.2 i‖ ^ 2 • w i ∧
         ∀ i, ⟪ν + x₀.1 + ∑ j, ‖x₀.2 j‖ ^ 2 • w j, w i⟫ ≠ 0 → x.2 i = 0 := by
-  have h := norm_add_sum_smul_sq_eq_of_fderiv_eq_zero hx₀ x
   set a := ν + x.1 + ∑ i, ‖x.2 i‖ ^ 2 • w i
   set b := ν + x₀.1 + ∑ i, ‖x₀.2 i‖ ^ 2 • w i
-  have hterm (i : ι) : 0 ≤ ‖x.2 i‖ ^ 2 * ⟪b, w i⟫ := by
-    rcases lt_or_ge ⟪b, w i⟫ 0 with h | h
-    · simp [hx i h]
-    · exact mul_nonneg (sq_nonneg _) h
-  have hsum : 0 ≤ ∑ i, ‖x.2 i‖ ^ 2 * ⟪b, w i⟫ := Finset.sum_nonneg fun i _ ↦ hterm i
-  rw [h, add_assoc (‖b‖ ^ 2), add_eq_left,
-    add_eq_zero_iff_of_nonneg (sq_nonneg _) (mul_nonneg zero_le_two hsum), sq_eq_zero_iff,
-    norm_eq_zero, sub_eq_zero, mul_eq_zero, or_iff_right two_ne_zero,
-    Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ hterm i]
-  refine and_congr_right fun _ ↦ forall_congr' fun i ↦ ?_
-  simp only [Finset.mem_univ, forall_const, mul_eq_zero, pow_eq_zero_iff two_ne_zero, norm_eq_zero]
-  tauto
+  -- `p(x) - p(x₀)` is the sum of the two nonnegative terms `‖a - b‖²` and
+  -- `2 ∑ ‖zᵢ‖² ⟪b, wᵢ⟫`, so it vanishes exactly when both do.
+  have h0 := add_eq_zero_iff_of_nonneg (sq_nonneg ‖a - b‖)
+    (mul_nonneg zero_le_two (sum_sq_norm_mul_inner_nonneg hx))
+  rw [norm_add_sum_smul_sq_eq_of_fderiv_eq_zero hx₀ x, add_assoc, add_eq_left, h0]
+  simp [sub_eq_zero, Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ sq_norm_mul_inner_nonneg hx i,
+    or_iff_not_imp_right]
 
 /-- **Minimal degeneracy of the norm square of a weight moment map.** Near a critical point `x₀`
 of `p = ‖u‖²`, with residual `b = u(x₀)`, the critical points of `p` are exactly the points of the
@@ -359,17 +364,12 @@ theorem hessianQuadraticForm_norm_add_sum_smul_sq_apply (x v : W × (ι → ℂ)
     hessianQuadraticForm (fun x : W × (ι → ℂ) ↦ ‖ν + x.1 + ∑ i, ‖x.2 i‖ ^ 2 • w i‖ ^ 2) x v =
       2 * ‖(v.1 : E) + ∑ i, (2 * ⟪x.2 i, v.2 i⟫) • w i‖ ^ 2 +
         4 * ∑ i, ‖v.2 i‖ ^ 2 * ⟪ν + x.1 + ∑ j, ‖x.2 j‖ ^ 2 • w j, w i⟫ := by
-  have hp : (fun x : W × (ι → ℂ) ↦ ‖ν + x.1 + ∑ i, ‖x.2 i‖ ^ 2 • w i‖ ^ 2) =
-      (fun y : E ↦ ‖y‖ ^ 2) ∘ fun x ↦ ν + x.1 + ∑ i, ‖x.2 i‖ ^ 2 • w i := rfl
-  have hN (y : E) : fderiv ℝ (fderiv ℝ fun y : E ↦ ‖y‖ ^ 2) y = (2 : ℕ) • innerSL ℝ := by
-    rw [fderiv_norm_sq]
-    exact ((innerSL ℝ (E := E)).hasFDerivAt.const_smul (2 : ℕ)).fderiv
-  rw [hessianQuadraticForm_apply, hp, fderiv_fderiv_comp_apply (contDiff_norm_sq ℝ).contDiffAt
-    (contDiff_residual W ν w).contDiffAt, hN, fderiv_norm_sq_apply, fderiv_residual_apply,
-    fderiv_fderiv_residual_apply]
-  simp only [smul_apply, innerSL_apply_apply, inner_sum, real_inner_smul_right, nsmul_eq_mul,
-    Nat.cast_ofNat, Finset.mul_sum]
-  rw [innerSL_apply_apply, real_inner_self_eq_norm_sq]
+  have h := fderiv_fderiv_norm_sq_sub_comp_apply (a := 0) (contDiff_residual W ν w).contDiffAt
+    (x := x) v v
+  simp only [sub_zero] at h
+  rw [hessianQuadraticForm_apply, h, fderiv_residual_apply, fderiv_fderiv_residual_apply,
+    real_inner_self_eq_norm_sq, inner_sum, mul_add, Finset.mul_sum, Finset.mul_sum]
+  simp only [real_inner_smul_right]
   exact congrArg (_ + ·) (Finset.sum_congr rfl fun i _ ↦ by ring)
 
 /-- **The Hessian is positive semidefinite on `Σ`.** At every point `x`, with residual `u = u(x)`,
@@ -380,10 +380,7 @@ theorem hessianQuadraticForm_norm_add_sum_smul_sq_nonneg {x v : W × (ι → ℂ
     0 ≤ hessianQuadraticForm
       (fun x : W × (ι → ℂ) ↦ ‖ν + x.1 + ∑ i, ‖x.2 i‖ ^ 2 • w i‖ ^ 2) x v := by
   rw [hessianQuadraticForm_norm_add_sum_smul_sq_apply]
-  refine add_nonneg (by positivity) (mul_nonneg zero_le_four (Finset.sum_nonneg fun i _ ↦ ?_))
-  rcases lt_or_ge ⟪ν + x.1 + ∑ j, ‖x.2 j‖ ^ 2 • w j, w i⟫ 0 with h | h
-  · simp [hv i h]
-  · exact mul_nonneg (sq_nonneg _) h
+  exact add_nonneg (by positivity) (mul_nonneg zero_le_four (sum_sq_norm_mul_inner_nonneg hv))
 
 /-- **The Hessian is negative definite on the descending directions.** At a critical point `x₀`,
 with residual `b = u(x₀)`, the Hessian of `p = ‖u‖²` is negative on every nonzero vector `v` with
@@ -442,9 +439,8 @@ private theorem descExt_apply (b : E) (g : {i // ⟪b, w i⟫ < 0} → ℂ) :
 
 omit [Fintype ι] in
 private theorem descRestr_descExt (b : E) (g : {i // ⟪b, w i⟫ < 0} → ℂ) :
-    descRestr W w b (descExt W w b g) = g := by
-  funext j
-  simp [descRestr, descExt_apply, j.property]
+    descRestr W w b (descExt W w b g) = g :=
+  Function.ExtendByZero.funLeft_linearMap ℝ Subtype.val_injective g
 
 omit [Fintype ι] in
 private theorem mem_ker_descRestr {b : E} {v : W × (ι → ℂ)} :
@@ -454,16 +450,8 @@ private theorem mem_ker_descRestr {b : E} {v : W × (ι → ℂ)} :
 
 omit [Fintype ι] in
 private theorem isCompl_range_descExt_ker_descRestr (b : E) :
-    IsCompl (LinearMap.range (descExt W w b)) (LinearMap.ker (descRestr W w b)) := by
-  have hinj : Function.Injective (descExt W w b) :=
-    Function.LeftInverse.injective (descRestr_descExt b)
-  have h := LinearMap.isCompl_of_proj (f := (descExt W w b).rangeRestrict ∘ₗ descRestr W w b)
-    fun ⟨_, g, hg⟩ ↦ by
-      subst hg
-      ext1
-      simp [descRestr_descExt]
-  rwa [LinearMap.ker_comp_of_ker_eq_bot _
-    ((LinearMap.ker_rangeRestrict (descExt W w b)).trans (LinearMap.ker_eq_bot.2 hinj))] at h
+    IsCompl (LinearMap.range (descExt W w b)) (LinearMap.ker (descRestr W w b)) :=
+  LinearMap.isCompl_range_ker_of_leftInverse (descRestr_descExt b)
 
 omit [Fintype ι] in
 private theorem finrank_range_descExt [Finite ι] (b : E) :

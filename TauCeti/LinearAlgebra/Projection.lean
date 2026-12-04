@@ -59,6 +59,8 @@ remains injective.
   in the projection of `N` onto `F₀`.
 * `TauCeti.injective_sub_smul`: `x ↦ f x - a x • d` is injective when no secant of `f` is a
   multiple of `d`.
+* `LinearMap.isCompl_range_ker_of_leftInverse`: the range of a linear map and the kernel of a
+  linear left inverse of it are complementary.
 
 ## Implementation notes
 
@@ -248,3 +250,18 @@ theorem comap_subtype_le_map_projectionOnto {S : Type*} [Semiring S] [Module S R
   fun z hz ↦ ⟨z, hz, by simp⟩
 
 end Submodule
+
+namespace LinearMap
+
+/-- A linear map `f` with a linear left inverse `g` splits its codomain: the range of `f` and the
+kernel of `g` are complementary. -/
+theorem isCompl_range_ker_of_leftInverse {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    [AddCommGroup N] [Module R N] {f : M →ₗ[R] N} {g : N →ₗ[R] M}
+    (h : Function.LeftInverse g f) : IsCompl (range f) (ker g) := by
+  rw [← ker_comp_of_ker_eq_bot g ((ker_rangeRestrict f).trans (ker_eq_bot.2 h.injective))]
+  refine isCompl_of_proj fun ⟨_, v, hv⟩ ↦ ?_
+  subst hv
+  ext1
+  simp [h v]
+
+end LinearMap
