@@ -59,7 +59,7 @@ theorem isScalarTower_map (φ : K →* Γ) (hφ : Continuous φ) :
     IsScalarTower (completedGroupAlgebra R K) (completedGroupAlgebra R Γ)
       (completedGroupAlgebra R Γ) :=
   letI := (map R φ hφ).toRingHom.toModule
-  ⟨fun _ _ _ ↦ mul_assoc _ _ _⟩
+  ⟨fun _ _ _ ↦ by simp only [RingHom.toModule_smul, smul_eq_mul, mul_assoc]⟩
 
 /-- The **canonical submonoid** of the completed group algebra `R[[Γ]]` relative to a continuous
 homomorphism `φ : K →* Γ`: the `f` such that `R[[Γ]] ⧸ R[[Γ]] f` is a finitely generated

@@ -48,6 +48,6 @@ theorem mem_canonicalSubmonoid_iff_ne_zero {K : Type*} [Field K] {f : K[X]} :
   · have hc := leadingCoeff_ne_zero.mpr hf
     have h := mul_mem (monic_mul_leadingCoeff_inv hf).mem_canonicalSubmonoid
       (mem_canonicalSubmonoid_of_isUnit (B := K) (isUnit_C.mpr hc.isUnit))
-    rwa [mul_assoc, ← C_mul, inv_mul_cancel₀ hc, C_1, mul_one] at h
+    simpa [mul_assoc, ← C_mul, hc] using h
 
 end Polynomial

@@ -60,8 +60,7 @@ left `A`-module `A ⧸ A f` is finitely generated as a `B`-module. For the Iwasa
 def canonicalSubmonoid : Submonoid A where
   carrier := {f | Module.Finite B (A ⧸ Submodule.span A {f})}
   one_mem' :=
-    have : Subsingleton (A ⧸ Submodule.span A {(1 : A)}) := Submodule.Quotient.subsingleton_iff.mpr
-      (Ideal.eq_top_of_isUnit_mem _ (Submodule.mem_span_singleton_self 1) isUnit_one)
+    have := Submodule.subsingleton_quotient_span_singleton_of_isUnit (isUnit_one (M := A))
     Module.Finite.of_finite
   mul_mem' {f g} (hf : Module.Finite B _) (hg : Module.Finite B _) := by
     have hsurj : Function.Surjective (Submodule.factor (Submodule.span_singleton_mul_le f g)) :=
@@ -80,8 +79,7 @@ theorem mem_canonicalSubmonoid {f : A} :
 /-- A unit `u` is canonical: `A ⧸ A u` is zero. -/
 theorem mem_canonicalSubmonoid_of_isUnit {u : A} (hu : IsUnit u) :
     u ∈ canonicalSubmonoid B A :=
-  have : Subsingleton (A ⧸ Submodule.span A {u}) := Submodule.Quotient.subsingleton_iff.mpr
-    (Ideal.eq_top_of_isUnit_mem _ (Submodule.mem_span_singleton_self u) hu)
+  have := Submodule.subsingleton_quotient_span_singleton_of_isUnit hu
   mem_canonicalSubmonoid.mpr Module.Finite.of_finite
 
 /-- Zero is canonical exactly when `A` itself is finite over `B`. -/
