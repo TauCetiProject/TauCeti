@@ -12,14 +12,13 @@ public import TauCeti.Analysis.CStarAlgebra.Ideal
 public import TauCeti.Analysis.Normed.Ring.ApproximateUnit.Quasicentral
 import Mathlib.Analysis.Normed.Operator.NormedSpace
 import Mathlib.Analysis.SpecificLimits.Basic
-import Mathlib.Topology.MetricSpace.UniformConvergence
-import Mathlib.Topology.UniformSpace.Equicontinuity
 import TauCeti.Analysis.CStarAlgebra.ApproximateUnit.Basic
 import TauCeti.Analysis.CStarAlgebra.ApproximateUnit.StrictlyPositive
 import TauCeti.Analysis.CStarAlgebra.GNS.Unitization.Basic
 import TauCeti.Analysis.CStarAlgebra.PositiveLinearFunctional.Decomposition
 import TauCeti.Analysis.CStarAlgebra.Representation.Ideal
 import TauCeti.Analysis.LocallyConvex.Mazur
+import TauCeti.Analysis.Normed.Ring.Lipschitz
 import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
 
 /-!
@@ -561,17 +560,15 @@ private theorem exists_seq_step (dA : ℕ → A) (dI : ℕ → I.toNonUnitalStar
   refine ⟨y, hxv.trans hve, hx₀.trans (hxv.trans hve), he_norm, (hv hy_in_v).2, fun k hk => ?_⟩
   exact he_comm (dA k) (Finset.mem_image_of_mem dA (Finset.mem_range.mpr (Nat.lt_succ_of_le hk)))
 
-/-- In a separable star-ordered C⋆-algebra, every closed two-sided ideal admits a monotone
-increasing sequence of positive strict contractions forming a quasicentral approximate unit. -/
-theorem exists_seq_isQuasicentralApproximateUnit [TopologicalSpace.SeparableSpace A] :
+/-- The recursion behind `TwoSidedIdeal.exists_seq_isQuasicentralApproximateUnit` and
+`TwoSidedIdeal.exists_seq_monotone_tendsto_mul_tendsto_commutator_of_isSeparable`: a monotone
+sequence of positive strict contractions in `I` with `‖u n * dI k - dI k‖ ≤ 1 / (n + 1)` and
+`‖[u n, dA k]‖ ≤ 1 / (n + 1)` for `k ≤ n`. -/
+private theorem exists_seq_monotone_estimates (dA : ℕ → A) (dI : ℕ → I.toNonUnitalStarSubalgebra) :
     ∃ u : ℕ → A, Monotone u ∧ (∀ n, u n ∈ I ∧ 0 ≤ u n ∧ ‖u n‖ < 1) ∧
-      I.IsQuasicentralApproximateUnit (atTop.map u) := by
-  -- Construct the monotone sequence recursively from dense sequences in `A` and `I`.
+      (∀ k n, k ≤ n → ‖u n * dI k - dI k‖ ≤ ((n + 1 : ℕ) : ℝ)⁻¹) ∧
+      ∀ k n, k ≤ n → ‖u n * dA k - dA k * u n‖ ≤ ((n + 1 : ℕ) : ℝ)⁻¹ := by
   let S := I.toNonUnitalStarSubalgebra
-  have : SecondCountableTopology A := UniformSpace.secondCountable_of_separable A
-  have : TopologicalSpace.SeparableSpace S := inferInstance
-  obtain ⟨dA, hdA⟩ := TopologicalSpace.exists_dense_seq A
-  obtain ⟨dI, hdI⟩ := TopologicalSpace.exists_dense_seq S
   choose f hf_ge hf_nonneg hf_norm hf_approx hf_comm using I.exists_seq_step dA dI
   let seq : ℕ → {x : S // 0 ≤ x ∧ ‖x‖ < 1} :=
     Nat.rec ⟨0, le_rfl, by simp⟩ fun n prev =>
@@ -585,15 +582,32 @@ theorem exists_seq_isQuasicentralApproximateUnit [TopologicalSpace.SeparableSpac
         ⟨f n (seq n).val (seq n).property.1 (seq n).property.2,
           hf_nonneg n (seq n).val (seq n).property.1 (seq n).property.2,
           hf_norm n (seq n).val (seq n).property.1 (seq n).property.2⟩ := rfl
-  let u : ℕ → A := fun n => (seq (n + 1)).val.val
-  have hu_mono : Monotone u :=
-    monotone_nat_of_le_succ fun n => by
-      dsimp only [u]
-      rw [seq_succ (n + 1)]
-      exact hf_ge (n + 1) (seq (n + 1)).val (seq (n + 1)).property.1 (seq (n + 1)).property.2
-  have hu_prop : ∀ n, u n ∈ I ∧ 0 ≤ u n ∧ ‖u n‖ < 1 := fun n =>
+  refine ⟨fun n => (seq (n + 1)).val.val, monotone_nat_of_le_succ fun n => ?_, fun n =>
     ⟨I.mem_toNonUnitalStarSubalgebra.mp (seq (n + 1)).val.property,
-      (seq (n + 1)).property.1, (seq (n + 1)).property.2⟩
+      (seq (n + 1)).property.1, (seq (n + 1)).property.2⟩, fun k n hkn => ?_, fun k n hkn => ?_⟩
+  · rw [seq_succ (n + 1)]
+    exact hf_ge (n + 1) (seq (n + 1)).val (seq (n + 1)).property.1 (seq (n + 1)).property.2
+  · dsimp only
+    rw [seq_succ n]
+    simpa only [← MulMemClass.coe_mul, ← AddSubgroupClass.coe_sub,
+      AddSubgroupClass.coe_norm] using
+      (hf_approx n (seq n).val (seq n).property.1 (seq n).property.2 k hkn).le
+  · dsimp only
+    rw [seq_succ n]
+    exact (hf_comm n (seq n).val (seq n).property.1 (seq n).property.2 k hkn).le
+
+/-- In a separable star-ordered C⋆-algebra, every closed two-sided ideal admits a monotone
+increasing sequence of positive strict contractions forming a quasicentral approximate unit. -/
+theorem exists_seq_isQuasicentralApproximateUnit [TopologicalSpace.SeparableSpace A] :
+    ∃ u : ℕ → A, Monotone u ∧ (∀ n, u n ∈ I ∧ 0 ≤ u n ∧ ‖u n‖ < 1) ∧
+      I.IsQuasicentralApproximateUnit (atTop.map u) := by
+  -- Construct the monotone sequence recursively from dense sequences in `A` and `I`.
+  let S := I.toNonUnitalStarSubalgebra
+  have : SecondCountableTopology A := UniformSpace.secondCountable_of_separable A
+  have : TopologicalSpace.SeparableSpace S := inferInstance
+  obtain ⟨dA, hdA⟩ := TopologicalSpace.exists_dense_seq A
+  obtain ⟨dI, hdI⟩ := TopologicalSpace.exists_dense_seq S
+  obtain ⟨u, hu_mono, hu_prop, hu_approx, hu_comm⟩ := I.exists_seq_monotone_estimates dA dI
   refine ⟨u, hu_mono, hu_prop, ?_⟩
   refine IsQuasicentralApproximateUnit.of_norm_mul_sub_le_of_dense
     (Eventually.of_forall fun n => (hu_prop n).1)
@@ -604,102 +618,31 @@ theorem exists_seq_isQuasicentralApproximateUnit [TopologicalSpace.SeparableSpac
     hdA (by simpa only [one_div] using tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)) ?_ ?_
   · rintro _ ⟨k, rfl⟩
     exact (eventually_ge_atTop k).mono fun n hn => by
-      dsimp only [Function.comp_apply, u]
-      rw [seq_succ n]
-      simpa only [← MulMemClass.coe_mul, ← AddSubgroupClass.coe_sub,
-        AddSubgroupClass.coe_norm, Nat.cast_add, Nat.cast_one] using
-        (hf_approx n (seq n).val (seq n).property.1 (seq n).property.2 k hn).le
+      simpa only [Function.comp_apply, Nat.cast_add, Nat.cast_one] using hu_approx k n hn
   · rintro _ ⟨k, rfl⟩
     exact (eventually_ge_atTop k).mono fun n hn => by
-      dsimp only [u]
-      rw [seq_succ n]
-      simpa only [Nat.cast_add, Nat.cast_one] using
-        (hf_comm n (seq n).val (seq n).property.1 (seq n).property.2 k hn).le
+      simpa only [Nat.cast_add, Nat.cast_one] using hu_comm k n hn
 
-omit [PartialOrder A] [StarOrderedRing A] in
-/-- Multiplication on the left by an element of norm at most one, minus the identity, is
-`2`-Lipschitz; used to pass approximate-unit limits to closures. -/
-private theorem lipschitzWith_mul_sub_self {u : A} (hu : ‖u‖ ≤ 1) :
-    LipschitzWith 2 fun x : A => u * x - x := by
-  refine LipschitzWith.of_dist_le_mul fun x y => ?_
-  rw [dist_eq_norm, dist_eq_norm, show u * x - x - (u * y - y) = u * (x - y) - (x - y) by
-    noncomm_ring]
-  calc ‖u * (x - y) - (x - y)‖ ≤ ‖u‖ * ‖x - y‖ + ‖x - y‖ :=
-        (norm_sub_le _ _).trans (add_le_add_left (norm_mul_le _ _) _)
-    _ ≤ 1 * ‖x - y‖ + ‖x - y‖ := by gcongr
-    _ = (2 : NNReal) * ‖x - y‖ := by push_cast; ring
-
-omit [PartialOrder A] [StarOrderedRing A] in
-/-- The commutator with an element of norm at most one is `2`-Lipschitz. -/
-private theorem lipschitzWith_commutator {u : A} (hu : ‖u‖ ≤ 1) :
-    LipschitzWith 2 fun a : A => u * a - a * u := by
-  refine LipschitzWith.of_dist_le_mul fun a b => ?_
-  rw [dist_eq_norm, dist_eq_norm, show u * a - a * u - (u * b - b * u) =
-    u * (a - b) - (a - b) * u by noncomm_ring]
-  calc ‖u * (a - b) - (a - b) * u‖ ≤ ‖u‖ * ‖a - b‖ + ‖a - b‖ * ‖u‖ :=
-        (norm_sub_le _ _).trans (add_le_add (norm_mul_le _ _) (norm_mul_le _ _))
-    _ ≤ 1 * ‖a - b‖ + ‖a - b‖ * 1 := by gcongr
-    _ = (2 : NNReal) * ‖a - b‖ := by push_cast; ring
-
-/-- The recursion behind
-`TwoSidedIdeal.exists_seq_monotone_tendsto_mul_tendsto_commutator_of_isSeparable`: a monotone
-sequence of positive strict contractions in `I` with `‖u n * h - h‖ ≤ 1 / (n + 1)` for a fixed
-`h ∈ I` and `‖[u n, dA k]‖ ≤ 1 / (n + 1)` for `k ≤ n`. -/
-private theorem exists_seq_monotone_estimates (dA : ℕ → A) (h : I.toNonUnitalStarSubalgebra) :
-    ∃ u : ℕ → A, Monotone u ∧ (∀ n, u n ∈ I ∧ 0 ≤ u n ∧ ‖u n‖ < 1) ∧
-      (∀ n, ‖u n * h - h‖ ≤ ((n + 1 : ℕ) : ℝ)⁻¹) ∧
-      ∀ k n, k ≤ n → ‖u n * dA k - dA k * u n‖ ≤ ((n + 1 : ℕ) : ℝ)⁻¹ := by
-  let S := I.toNonUnitalStarSubalgebra
-  choose f hf_ge hf_nonneg hf_norm hf_approx hf_comm using
-    I.exists_seq_step dA (fun _ => h)
-  let seq : ℕ → {x : S // 0 ≤ x ∧ ‖x‖ < 1} :=
-    Nat.rec ⟨0, le_rfl, by simp⟩ fun n prev =>
-      ⟨f n prev.val prev.property.1 prev.property.2,
-        hf_nonneg n prev.val prev.property.1 prev.property.2,
-        hf_norm n prev.val prev.property.1 prev.property.2⟩
-  have seq_succ (n : ℕ) :
-      seq (n + 1) =
-        ⟨f n (seq n).val (seq n).property.1 (seq n).property.2,
-          hf_nonneg n (seq n).val (seq n).property.1 (seq n).property.2,
-          hf_norm n (seq n).val (seq n).property.1 (seq n).property.2⟩ := rfl
-  refine ⟨fun n => (seq (n + 1)).val.val, monotone_nat_of_le_succ fun n => ?_, fun n =>
-    ⟨I.mem_toNonUnitalStarSubalgebra.mp (seq (n + 1)).val.property,
-      (seq (n + 1)).property.1, (seq (n + 1)).property.2⟩, fun n => ?_, fun k n hkn => ?_⟩
-  · rw [seq_succ (n + 1)]
-    exact hf_ge (n + 1) (seq (n + 1)).val (seq (n + 1)).property.1 (seq (n + 1)).property.2
-  · dsimp only
-    rw [seq_succ n]
-    simpa only [← MulMemClass.coe_mul, ← AddSubgroupClass.coe_sub,
-      AddSubgroupClass.coe_norm] using
-      (hf_approx n (seq n).val (seq n).property.1 (seq n).property.2 0 (Nat.zero_le n)).le
-  · dsimp only
-    rw [seq_succ n]
-    exact (hf_comm n (seq n).val (seq n).property.1 (seq n).property.2 k hkn).le
-
-omit [PartialOrder A] [StarOrderedRing A] in
+omit [StarOrderedRing A] in
 /-- If a sequence of contractions `u n` satisfies `u n * h → h` for a strictly positive element
 `h` of `I`, then `u n * x → x` for every `x ∈ I`. -/
-private theorem tendsto_mul_of_isStrictlyPositive [PartialOrder A] {u : ℕ → A}
-    (hu : ∀ n, ‖u n‖ ≤ 1) {h : I.toNonUnitalStarSubalgebra}
+private theorem tendsto_mul_of_isStrictlyPositive {u : ℕ → A}
+    (hu : ∀ n, ‖u n‖₊ ≤ 1) {h : I.toNonUnitalStarSubalgebra}
     (hh : TauCeti.CStarAlgebra.IsStrictlyPositive h)
     (hlim : Tendsto (fun n => u n * (h : A) - h) atTop (𝓝 0)) {x : A} (hx : x ∈ I) :
     Tendsto (fun n => u n * x) atTop (𝓝 x) := by
   let S := I.toNonUnitalStarSubalgebra
-  have hclosed : IsClosed {x : A | Tendsto (fun n => u n * x - x) atTop (𝓝 0)} :=
-    ((LipschitzWith.uniformEquicontinuous _ 2 fun n =>
-      lipschitzWith_mul_sub_self (hu n)).equicontinuous).isClosed_setOfPred_tendsto
-      (f := fun _ => (0 : A)) continuous_const
   have hxS : (⟨x, by simpa [S] using hx⟩ : S) ∈ closure (Set.range fun a : S => h * a) :=
     hh.dense_range_mul_left _
-  have hx' := closure_minimal (s := Set.range fun a : S => ((h * a : S) : A)) (t := _)
-    (by
-      rintro _ ⟨a, rfl⟩
-      have : Tendsto (fun n => (u n * (h : A) - h) * (a : A)) atTop (𝓝 (0 * (a : A))) :=
-        hlim.mul_const _
-      simpa only [Set.mem_ofPred_eq, zero_mul, sub_mul, mul_assoc,
-        NonUnitalStarSubalgebra.coe_mul] using this) hclosed
+  refine tendsto_map'_iff.mp <| TauCeti.tendsto_mul_right_of_mem_closure
+    (s := Set.range fun a : S => ((h * a : S) : A)) (eventually_map.mpr (.of_forall hu)) ?_
     (map_mem_closure continuous_subtypeVal hxS (by rintro _ ⟨a, rfl⟩; exact ⟨a, rfl⟩))
-  simpa using hx'.add_const x
+  rintro _ ⟨a, rfl⟩
+  have : Tendsto (fun n => (u n * (h : A) - h) * (a : A)) atTop (𝓝 (0 * (a : A))) :=
+    hlim.mul_const _
+  rw [tendsto_map'_iff, ← tendsto_sub_nhds_zero_iff]
+  simpa only [Function.comp_def, zero_mul, sub_mul, mul_assoc,
+    NonUnitalStarSubalgebra.coe_mul] using this
 
 /-- **Quasicentral approximate units with estimates on a separable set.** Let `I` be a closed
 two-sided ideal of a C⋆-algebra `A` that is σ-unital, i.e. has a strictly positive element, and
@@ -720,25 +663,24 @@ theorem exists_seq_monotone_tendsto_mul_tendsto_commutator_of_isSeparable
   obtain ⟨h, hh⟩ := hI
   obtain ⟨c, hc, hDc⟩ := hD
   obtain ⟨dA, hdA⟩ := (hc.insert (0 : A)).exists_eq_range (Set.insert_nonempty _ _)
-  obtain ⟨u, hu_mono, hu_prop, hu_h, hu_comm⟩ := I.exists_seq_monotone_estimates dA h
+  obtain ⟨u, hu_mono, hu_prop, hu_h, hu_comm⟩ := I.exists_seq_monotone_estimates dA fun _ => h
   have hr : Tendsto (fun n : ℕ => ((n + 1 : ℕ) : ℝ)⁻¹) atTop (𝓝 0) := by
     simpa only [one_div, Nat.cast_add, Nat.cast_one] using
       tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)
+  have hnorm : ∀ n, ‖u n‖₊ ≤ 1 := fun n => (hu_prop n).2.2.le
   have hmul : ∀ x ∈ I, Tendsto (fun n => u n * x) atTop (𝓝 x) := fun x hx =>
-    I.tendsto_mul_of_isStrictlyPositive (fun n => (hu_prop n).2.2.le) hh
-      (squeeze_zero_norm hu_h hr) hx
+    I.tendsto_mul_of_isStrictlyPositive hnorm hh
+      (squeeze_zero_norm (fun n => hu_h 0 n n.zero_le) hr) hx
   refine ⟨u, hu_mono, hu_prop, hmul, fun x hx => ?_, fun d hd => ?_⟩
   · have hsa : ∀ n, star (u n) = u n := fun n => (hu_prop n).2.1.isSelfAdjoint.star_eq
     simpa only [star_mul, star_star, hsa] using
       (hmul (star x) (I.star_mem_of_isClosed hx)).star
-  · have hclosed : IsClosed {a : A | Tendsto (fun n => u n * a - a * u n) atTop (𝓝 0)} :=
-      ((LipschitzWith.uniformEquicontinuous _ 2 fun n =>
-        lipschitzWith_commutator (hu_prop n).2.2.le).equicontinuous).isClosed_setOfPred_tendsto
-        (f := fun _ => (0 : A)) continuous_const
-    refine closure_minimal ?_ hclosed (hDc hd)
-    intro a ha
+  · refine tendsto_map'_iff.mp <| TauCeti.tendsto_commutator_of_mem_closure
+      (eventually_map.mpr (.of_forall hnorm)) (fun a ha => ?_) (hDc hd)
     obtain ⟨k, rfl⟩ : a ∈ Set.range dA := hdA ▸ Set.mem_insert_of_mem _ ha
-    exact squeeze_zero_norm' ((eventually_ge_atTop k).mono fun n hn => hu_comm k n hn) hr
+    exact tendsto_map'_iff.mpr <|
+      squeeze_zero_norm' ((eventually_ge_atTop k).mono fun n hn => hu_comm k n hn) hr
+
 end Quasicentral
 
 end TwoSidedIdeal
