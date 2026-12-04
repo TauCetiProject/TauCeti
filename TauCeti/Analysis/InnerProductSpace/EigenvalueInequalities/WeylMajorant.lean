@@ -9,9 +9,6 @@ public import TauCeti.Analysis.Convex.LogMajorization
 public import TauCeti.Analysis.InnerProductSpace.SingularValues.Compression
 public import TauCeti.LinearAlgebra.Charpoly.EigenvalueModuli
 
-import Mathlib.Analysis.Complex.Polynomial.Basic
-import TauCeti.LinearAlgebra.Eigenspace.Triangularization
-
 /-!
 # Weyl's majorant theorem
 
@@ -22,7 +19,7 @@ equality at `k = dim E`. Consequently `∑_{i<k} φ(|λ|ᵢ(T)) ≤ ∑_{i<k} φ
 monotone on `[0, ∞)` with `φ ∘ exp` convex.
 
 The proof restricts `T` to an invariant subspace `V` carrying `k` eigenvalues of largest modulus
-(Schur triangularization, `LinearMap.exists_invariant_finrank_eq_roots_charpoly_restrict`). The
+(Schur triangularization, `LinearMap.exists_prod_eigenvalueModuli_eq_norm_det_restrict`). The
 product of their moduli is `‖det (T|V)‖`, and in an orthonormal basis of `V` this determinant is
 that of a `k × k` compression of `T`, bounded by `LinearMap.norm_det_compression_le`.
 
@@ -74,19 +71,6 @@ end RCLike
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [FiniteDimensional ℂ E]
   (T : E →ₗ[ℂ] E)
-
-/-- For `k` at most the dimension, the product of the `k` largest eigenvalue moduli of `T` is the
-norm of the determinant of the restriction of `T` to some invariant subspace of dimension `k`. -/
-theorem exists_prod_eigenvalueModuli_eq_norm_det_restrict {k : ℕ} (hk : k ≤ finrank ℂ E) :
-    ∃ (V : Submodule ℂ E) (hV : ∀ x ∈ V, T x ∈ V), finrank ℂ V = k ∧
-      ∏ i ∈ Finset.range k, T.eigenvalueModuli i = ‖(T.restrict hV).det‖ := by
-  obtain ⟨s, hs, hsm⟩ := T.exists_le_roots_charpoly_map_norm_eq hk
-  obtain ⟨V, hV, hfin, hroots⟩ := T.exists_invariant_finrank_eq_roots_charpoly_restrict hs
-  have hcard : Multiset.card s = k := by
-    simpa using congrArg Multiset.card hsm
-  refine ⟨V, hV, hfin.trans hcard, ?_⟩
-  rw [Module.End.det_eq_prod_roots_charpoly_of_splits (IsAlgClosed.splits _), hroots,
-    Multiset.norm_prod, hsm, prod_eq_multiset_prod, Finset.range_val]
 
 /-- **Weyl's majorant theorem.** The products of the `k` largest eigenvalue moduli of `T` are
 bounded by the products of its `k` largest singular values, with equality at `k = dim E`. -/
