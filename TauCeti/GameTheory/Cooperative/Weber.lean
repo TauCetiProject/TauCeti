@@ -25,7 +25,9 @@ linear weights. Summation by parts turns this comparison into the coalition ineq
 prefixes of that order. Separation from the finite convex hull then gives Weber's inclusion.
 
 The inclusion is due to R. J. Weber, *Probabilistic values for games*, in *The Shapley Value*
-(1988), Chapter 7.
+(1988), Chapter 7. The proof by separation follows J. J. M. Derks,
+*A short proof of the inclusion of the core in the Weber set*, *International Journal of
+Game Theory* 21 (1992), 149–150, https://doi.org/10.1007/BF01245457.
 -/
 
 public section
