@@ -7,12 +7,13 @@ module
 
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Holder.Atlas
 public import TauCeti.Geometry.Manifold.ContMDiff.Holder
+import TauCeti.Geometry.Manifold.ExtChartAt.WrittenInModelSpace
 
 /-!
 # The finite-atlas Hölder space is the space of `C^{k,α}` maps
 
-Let `A` be a compact chart atlas of a boundaryless `C^{k+1}` manifold `M` modelled on a
-finite-dimensional real space, and `α ≤ 1`. A vector-valued `C^k` map has `α`-Hölder `k`th
+Let `A` be a compact chart atlas of a boundaryless `C^{k+1}` manifold `M` modelled on a real
+normed space, and `α ≤ 1`. A vector-valued `C^k` map has `α`-Hölder `k`th
 coordinate derivatives on the pieces of `A` exactly when it is `C^{k,α}` in the sense of
 `TauCeti.ContMDiffHolder`, which asks for a Hölder bound on a small relative ball around each point
 in its preferred chart (`TauCeti.CompactChartAtlas.forall_memChartHolder_iff_contMDiffHolder`). So
@@ -25,7 +26,9 @@ target, so the two definitions compare the same derivative fields
 (`ContMDiffMap.contMDiffHolderAt_of_holderOnWith_chartIteratedFDeriv`,
 `TauCeti.ContMDiffHolderAt.exists_memChartHolder_ball`). From the pieces to the balls,
 `ContMDiffMap.MemChartHolder.of_cover` gives Hölder bounds in the chart at each point on compact
-sets; back from the balls, the balls around all points have relative interiors covering `M`.
+sets; back from the balls, the balls around all points have relative interiors covering `M`. If
+`M` is nonempty, a piece of `A` is a compact neighbourhood in the model space, which is therefore
+finite-dimensional, so the relative closed balls in the charts are compact.
 -/
 
 public section
@@ -38,24 +41,22 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {k : ℕ} {α : ℝ≥0}
 
-namespace ContMDiffMap
+namespace TauCeti
 
 /-- On a relative ball inside a set `T` of the model range, derivatives within the ball are
 derivatives within `T`. -/
-theorem iteratedFDerivWithin_range_inter_ball_eq {g : E → F} {T : Set E} (hT : T ⊆ range I)
-    {z₀ z : E} {r : ℝ} (hsub : range I ∩ Metric.ball z₀ r ⊆ T) (hz : z ∈ Metric.ball z₀ r) :
+private theorem iteratedFDerivWithin_range_inter_ball_eq {g : E → F} {T : Set E}
+    (hT : T ⊆ range I) {z₀ z : E} {r : ℝ} (hsub : range I ∩ Metric.ball z₀ r ⊆ T)
+    (hz : z ∈ Metric.ball z₀ r) :
     iteratedFDerivWithin ℝ k g (range I ∩ Metric.ball z₀ r) z =
       iteratedFDerivWithin ℝ k g T z := by
   have h : range I ∩ Metric.ball z₀ r = T ∩ Metric.ball z₀ r :=
     Subset.antisymm (fun w hw ↦ ⟨hsub hw, hw.2⟩) fun w hw ↦ ⟨hT hw.1, hw.2⟩
   rw [h, iteratedFDerivWithin_inter_open Metric.isOpen_ball hz]
 
-/-- With the target model `𝓘(ℝ, F)`, a map read in the chart at `x` is the map composed with the
-inverse chart. -/
-theorem writtenInExtChartAt_self_target_eq (f : M → F) (x : M) :
-    writtenInExtChartAt I 𝓘(ℝ, F) x f = f ∘ (extChartAt I x).symm := by
-  simp only [writtenInExtChartAt, extChartAt_model_space_eq_id, PartialEquiv.refl_coe,
-    Function.id_comp]
+end TauCeti
+
+namespace ContMDiffMap
 
 variable [IsManifold I k M]
 
@@ -72,11 +73,11 @@ theorem contMDiffHolderAt_of_holderOnWith_chartIteratedFDeriv (f : C^k⟮I, M; �
     fun z hz ↦ ⟨hsub hz, by simp⟩,
     ((f.contMDiff.comp_contMDiffOn (contMDiffOn_extChartAt_symm x)).contDiffOn).mono hsub,
     fun z hz w hw ↦ ?_⟩
-  rw [iteratedFDerivWithin_range_inter_ball_eq hT hsub hz.2,
-    iteratedFDerivWithin_range_inter_ball_eq hT hsub hw.2]
+  rw [TauCeti.iteratedFDerivWithin_range_inter_ball_eq hT hsub hz.2,
+    TauCeti.iteratedFDerivWithin_range_inter_ball_eq hT hsub hw.2]
   have h := hH ⟨z, hsub hz⟩ hz.2 ⟨w, hsub hw⟩ hw.2
   rw [chartIteratedFDeriv_self_target_apply, chartIteratedFDeriv_self_target_apply] at h
-  rwa [writtenInExtChartAt_self_target_eq]
+  rwa [TauCeti.writtenInExtChartAt_modelWithCornersSelf]
 
 end ContMDiffMap
 
@@ -97,15 +98,15 @@ theorem ContMDiffHolderAt.exists_memChartHolder_ball {f : C^k⟮I, M; 𝓘(ℝ, 
   have hT : (extChartAt I x).target ⊆ range I := extChartAt_target_subset_range x
   refine ⟨r, hr, hsub, .of_holderOnWith (C := C) fun z hz w hw ↦ ?_⟩
   have h := hH z ⟨hT z.property, hz⟩ w ⟨hT w.property, hw⟩
-  rw [ContMDiffMap.iteratedFDerivWithin_range_inter_ball_eq hT hsub hz,
-    ContMDiffMap.iteratedFDerivWithin_range_inter_ball_eq hT hsub hw,
-    ContMDiffMap.writtenInExtChartAt_self_target_eq] at h
+  rw [iteratedFDerivWithin_range_inter_ball_eq hT hsub hz,
+    iteratedFDerivWithin_range_inter_ball_eq hT hsub hw,
+    writtenInExtChartAt_modelWithCornersSelf] at h
   rwa [ContMDiffMap.chartIteratedFDeriv_self_target_apply,
     ContMDiffMap.chartIteratedFDeriv_self_target_apply]
 
 namespace CompactChartAtlas
 
-variable [I.Boundaryless] [FiniteDimensional ℝ E] [IsManifold I (k + 1) M]
+variable [I.Boundaryless] [IsManifold I (k + 1) M]
 
 /-- **The pieces of a compact chart atlas test `C^{k,α}` regularity.** For `α ≤ 1`, a `C^k` map
 has `α`-Hölder `k`th coordinate derivatives on the pieces of a compact chart atlas exactly when it
@@ -117,6 +118,14 @@ theorem forall_memChartHolder_iff_contMDiffHolder (A : CompactChartAtlas I M) (h
   constructor
   · intro h
     refine contMDiffHolder_iff.2 fun x ↦ ?_
+    -- A piece is a compact neighbourhood in `E`, so `E` is finite-dimensional by Riesz's theorem.
+    have : FiniteDimensional ℝ E := by
+      obtain ⟨i, _, hxi⟩ := A.interior_cover x
+      have hval := (isOpen_extChartAt_target (I := I) (A.center i)).isOpenEmbedding_subtypeVal
+      have := ((A.piece i).isCompact.image continuous_subtypeVal)
+        |>.locallyCompactSpace_of_mem_nhds_of_addGroup
+          (hval.isOpenMap.image_mem_nhds (mem_interior_iff_mem_nhds.1 hxi))
+      exact .of_locallyCompactSpace ℝ
     set z₀ := extChartAt I x x
     obtain ⟨ε, hε, hεT⟩ := Metric.mem_nhdsWithin_iff.1 (extChartAt_target_mem_nhdsWithin (I := I) x)
     have hsub : range I ∩ Metric.closedBall z₀ (ε / 2) ⊆ (extChartAt I x).target :=
