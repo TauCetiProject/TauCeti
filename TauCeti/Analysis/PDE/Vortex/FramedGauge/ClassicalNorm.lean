@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Vortex.FramedGauge.RealChart
 public import TauCeti.Analysis.Sobolev.Semiclassical.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basis.Lp
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Postcomposition
 import TauCeti.Analysis.Sobolev.BesselPotential.NormEquivalence.Real
 import TauCeti.Analysis.Sobolev.Wkp.Classical
 
@@ -104,7 +105,7 @@ def ofContDiffSub (x : SobolevFieldSpace f m k) (y : ℂ → EuclideanSpace ℝ 
     SobolevFieldSpace f m k where
   toFun := y
   mem_framedFieldSpace' := by
-    simpa using add_mem_framedFieldSpace_of_contDiff x.mem_framedFieldSpace hy hmem
+    exact mem_framedFieldSpace_of_memLp_iteratedFDeriv_sub x.mem_framedFieldSpace hy hmem
   continuous' := by simpa using x.continuous.add hy.continuous
 
 @[simp]
@@ -154,7 +155,8 @@ theorem exists_norm_realSubRef_sub_le (k : ℕ) :
     (semiclassicalSobolevNorm_nonneg k zero_le_one (⇑y - ⇑x)))).2 fun j ↦ ?_
   obtain ⟨u, hu, hnorm⟩ := Wkp.exists_value_ae_eq_and_norm_le (mu := volume)
     (contDiff_euclidean.1 hg j) fun i hi ↦
-      PiLp.memLp_iteratedFDeriv_apply hg (by exact_mod_cast hi) (hmem i hi) j
+      (EuclideanSpace.proj j : EuclideanSpace ℝ (Fin 4) →L[ℝ] ℝ).memLp_iteratedFDeriv_comp_left hg
+        (by exact_mod_cast hi) (hmem i hi)
   rw [← toRealSubmodule_eq_realSubRef_sub x y j hu, semiclassicalSobolevNorm_one]
   calc ‖T u‖ ≤ ‖T‖ * ‖u‖ := T.le_opNorm u
     _ ≤ ‖T‖ * ∑ i ∈ Finset.range (k + 1), lpNorm (iteratedFDeriv ℝ i (⇑y - ⇑x)) 2 volume := by

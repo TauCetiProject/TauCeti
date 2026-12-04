@@ -27,8 +27,15 @@ integral of the operators, as a Bochner integral in `H^{s - m}`:
 
 (`TauCeti.Symbol.quantizeSobolev_integral_apply`). Consequently a bound `‖Op(a_y)‖ ≤ C` on the
 operator norms, uniform in `y`, gives `‖Op(∫ a_y dμ(y))‖ ≤ μ(Y) C`
-(`TauCeti.Symbol.norm_quantizeSobolev_integral_le`). The file
-`TauCeti/Analysis/Pseudodifferential/Averaging/Sobolev.lean` specializes both statements to Haar
+(`TauCeti.Symbol.norm_quantizeSobolev_integral_le`). Read in any larger order `m' > m`, the
+operators `Op(a_y) : H^s → H^{s - m'}` depend continuously on `y` in operator norm, and the identity
+holds as a Bochner integral of operators,
+
+`Op(∫ a_y dμ(y)) = ∫ Op(a_y) dμ(y)` in `H^s → H^{s - m'}`
+
+(`TauCeti.Symbol.integrable_quantizeSobolev_inclusion`,
+`TauCeti.Symbol.quantizeSobolev_inclusion_integral`). The file
+`TauCeti/Analysis/Pseudodifferential/Averaging/Sobolev.lean` specializes these statements to Haar
 averages over a compact group.
 
 ## The integrand
@@ -67,6 +74,10 @@ in `u`, and Schwartz functions are dense in `H^s`.
 * `TauCeti.Symbol.quantizeSobolev_integral_apply`,
   `TauCeti.Symbol.norm_quantizeSobolev_integral_le`: the operator of the integral is the Bochner
   integral of the operators, with operator norm at most `μ(Y) sup_y ‖Op(a_y)‖`.
+* `TauCeti.Symbol.integrable_quantizeSobolev_inclusion`,
+  `TauCeti.Symbol.quantizeSobolev_inclusion_integral`: in every larger order `m' > m`, the
+  operators are Bochner integrable in operator norm and the operator of the integral is their
+  Bochner integral.
 
 ## References
 
@@ -287,6 +298,43 @@ theorem norm_quantizeSobolev_integral_le
     ((ContinuousLinearMap.le_opNorm _ u).trans
       (mul_le_mul_of_nonneg_right (hC y) (norm_nonneg u))))).trans_eq ?_
   ring
+
+include hjets hbound in
+/-- **The quantizations are Bochner integrable in operator norm.** If the symbols `a_y` of order
+`m` all vanish at positions outside a fixed compact set `K`, and `m < m'`, the operators
+`Op(a_y) : H^s → H^{s - m'}` are Bochner integrable in operator norm: read in order `m'`, they
+depend continuously on `y` (`TauCeti.Symbol.continuous_inclusion_of_continuous_jets`). -/
+theorem integrable_quantizeSobolev_inclusion {m' : ℝ} (h : m < m') (s : ℝ) :
+    Integrable (fun y ↦ (inclusion h.le (a y)).quantizeSobolev
+      ((hasCompactSpatialSupport_iff.2 ⟨K, K.isCompact, haK y⟩).inclusion h.le) s) μ :=
+  (continuous_quantizeSobolev (continuous_inclusion_of_continuous_jets a hjets hbound h)
+    (K := K) (fun y x hx ξ ↦ by rw [coefficient_inclusion]; exact haK y x hx ξ)
+    s).integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
+
+include hjets hbound in
+/-- **The operator of an integral of symbols is the integral of the operators, in operator
+norm.** For a compact family of symbols `a_y` of order `m` with jointly continuous jets, uniform
+estimates and a common compact spatial support, and `m < m'`, as bounded operators
+`H^s → H^{s - m'}` the quantization of the integral is the Bochner integral of the quantizations:
+
+`Op(∫ a_y dμ(y)) = ∫ Op(a_y) dμ(y)`. -/
+theorem quantizeSobolev_inclusion_integral {m' : ℝ} (h : m < m') (s : ℝ) :
+    (inclusion h.le (integral μ a hjets hbound)).quantizeSobolev
+        ((hasCompactSpatialSupport_integral μ a hjets hbound K.isCompact haK).inclusion h.le) s =
+      ∫ y, (inclusion h.le (a y)).quantizeSobolev
+        ((hasCompactSpatialSupport_iff.2 ⟨K, K.isCompact, haK y⟩).inclusion h.le) s ∂μ := by
+  ext1 u
+  rw [ContinuousLinearMap.integral_apply
+      (integrable_quantizeSobolev_inclusion a hjets hbound haK μ h s),
+    quantizeSobolev_inclusion h.le (hasCompactSpatialSupport_integral μ a hjets hbound
+      K.isCompact haK), ContinuousLinearMap.comp_apply,
+    quantizeSobolev_integral_apply a hjets hbound haK μ _ s u,
+    ← ContinuousLinearMap.integral_comp_comm _
+      (integrable_quantizeSobolev_apply a hjets hbound haK μ s u)]
+  refine integral_congr_ae (Eventually.of_forall fun y ↦ ?_)
+  dsimp only
+  rw [quantizeSobolev_inclusion h.le (hasCompactSpatialSupport_iff.2 ⟨K, K.isCompact, haK y⟩)]
+  rfl
 
 end Sobolev
 
