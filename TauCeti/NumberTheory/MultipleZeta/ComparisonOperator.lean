@@ -129,8 +129,7 @@ theorem coeff_three_comparisonSeries :
   rw [comparisonSeries_eq_subst, PowerSeries.coeff_subst_eq_sum_range _
     constantCoeff_logComparisonSeries, sum_range_succ, sum_range_succ, hpow 3 (by omega),
     hpow 2 (by omega), sum_range_succ, sum_range_one, pow_one, coeff_logComparisonSeries]
-  simp [PowerSeries.coeff_exp, PowerSeries.coeff_one]
-  ring
+  norm_num [PowerSeries.coeff_exp, PowerSeries.coeff_one]
 
 private theorem aevalDerivative_comparisonSeries_mul_inv :
     aevalDerivative comparisonSeries * aevalDerivative comparisonSeries⁻¹ = 1 := by
@@ -186,31 +185,17 @@ theorem comparisonOperator_X : comparisonOperator X = X := by
 /-- `ρ (T²) = T² + ζ(2)`. -/
 @[simp]
 theorem comparisonOperator_X_sq : comparisonOperator (X ^ 2) = X ^ 2 + C (multipleZeta [2]) := by
-  have h2 : ((2 : ℕ).descFactorial 2 : ℝ) * PowerSeries.coeff 2 comparisonSeries =
-      multipleZeta [2] := by
-    rw [coeff_two_comparisonSeries, Nat.descFactorial]
-    norm_num
-    ring
-  rw [comparisonOperator_X_pow, sum_range_succ, h2]
-  simp [sum_range_succ]
+  rw [comparisonOperator_X_pow]
+  simp [sum_range_succ, Nat.descFactorial_succ, -map_mul, mul_div_cancel₀]
 
 /-- `ρ (T³) = T³ + 3 ζ(2) T - 2 ζ(3)`. -/
 @[simp]
 theorem comparisonOperator_X_pow_three :
     comparisonOperator (X ^ 3) =
       X ^ 3 + C (3 * multipleZeta [2]) * X - C (2 * multipleZeta [3]) := by
-  have h2 : ((3 : ℕ).descFactorial 2 : ℝ) * PowerSeries.coeff 2 comparisonSeries =
-      3 * multipleZeta [2] := by
-    rw [coeff_two_comparisonSeries, Nat.descFactorial]
-    norm_num
-    ring
-  have h3 : ((3 : ℕ).descFactorial 3 : ℝ) * PowerSeries.coeff 3 comparisonSeries =
-      -(2 * multipleZeta [3]) := by
-    rw [coeff_three_comparisonSeries, Nat.descFactorial]
-    norm_num
-    ring
-  rw [comparisonOperator_X_pow, sum_range_succ, sum_range_succ, h2, h3]
-  simp [sum_range_succ, sub_eq_add_neg]
+  rw [comparisonOperator_X_pow, sub_eq_add_neg, ← C_neg]
+  simp [sum_range_succ, Nat.descFactorial_succ, -map_mul, -map_neg]
+  ring_nf
 
 /-- **The comparison operator is not multiplicative**: `ρ (T · T) = T² + ζ(2)`, while
 `ρ (T) · ρ (T) = T²`. -/

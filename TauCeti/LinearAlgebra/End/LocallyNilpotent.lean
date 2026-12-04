@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.Span.Defs
 public import Mathlib.Algebra.Ring.GeomSum
 public import Mathlib.LinearAlgebra.Finsupp.Defs
 public import TauCeti.LinearAlgebra.Graded.LinearMap
+import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 
 /-!
 # Locally nilpotent endomorphisms and families of endomorphisms
@@ -39,6 +40,9 @@ a grading by `ℕ`, such as divided differences on a polynomial ring, form local
   local nilpotence.
 * `Module.End.sum_range_smul_pow_apply_eq_of_le`: at a vector killed by `f ^ k`, a power series in
   `f` may be truncated at any length beyond `k`.
+* `Module.End.locallyNilpotentSeries_apply_eq_sum`: when `f` is locally nilpotent, the power series
+  `Module.End.locallyNilpotentSeries f hf c` with coefficients `c` is, at a vector killed by
+  `f ^ k`, the series `∑ cᵢ • fⁱ x` truncated at length `k`.
 * `Module.End.span_range_pow_apply_eq_span_range_fin`: the orbit of a vector killed by
   `u ^ (n + 1)` spans the same submodule as its first `n + 1` vectors.
 * `Module.End.neg_pow_apply_eq_zero_iff`: a power of `-f` kills a vector exactly when the same
@@ -83,6 +87,55 @@ theorem Module.End.sum_range_smul_pow_apply_eq_of_le {R S M : Type*} [Semiring R
   have h : ∑ i ∈ Finset.Ico k l, c i • (f ^ i) x = 0 := Finset.sum_eq_zero fun i hi ↦ by
     rw [Module.End.pow_map_zero_of_le (Finset.mem_Ico.1 hi).1 hk, smul_zero]
   rw [← Finset.sum_range_add_sum_Ico _ hkl, h, add_zero]
+
+section Series
+
+namespace Module.End
+
+variable {R S M : Type*} [Semiring R] [AddCommMonoid M] [Module R M] [DistribSMul S M]
+  (f : Module.End R M) (hf : ∀ x, ∃ n, (f ^ n) x = 0) (c : ℕ → S)
+
+/-- The series `∑ cᵢ • fⁱ x` truncated at the power of `f` chosen to kill `x` is its truncation at
+any power of `f` killing `x`. -/
+private theorem sum_range_choose_smul_pow_apply_eq {x : M} {k : ℕ} (hk : (f ^ k) x = 0) :
+    ∑ i ∈ Finset.range (hf x).choose, c i • (f ^ i) x = ∑ i ∈ Finset.range k, c i • (f ^ i) x := by
+  rw [← sum_range_smul_pow_apply_eq_of_le f c (hf x).choose_spec (le_max_left _ k),
+    sum_range_smul_pow_apply_eq_of_le f c hk (le_max_right _ k)]
+
+/-- **A power series in a locally nilpotent endomorphism.** If every vector of `M` is killed by
+some power of `f`, then for any coefficients `c` the series `∑ cᵢ • fⁱ x` is a finite sum at every
+vector `x`, and it is `R`-linear in `x` when the coefficients commute with the scalars of `R`. At a
+vector killed by `f ^ k` it is the series truncated at length `k`
+(`Module.End.locallyNilpotentSeries_apply_eq_sum`). -/
+noncomputable def locallyNilpotentSeries [SMulCommClass S R M] : M →ₗ[R] M where
+  toFun x := ∑ i ∈ Finset.range (hf x).choose, c i • (f ^ i) x
+  map_add' x y := by
+    obtain ⟨k, hx⟩ := hf x
+    obtain ⟨l, hy⟩ := hf y
+    have hx' := pow_map_zero_of_le (le_max_left k l) hx
+    have hy' := pow_map_zero_of_le (le_max_right k l) hy
+    have hxy : (f ^ max k l) (x + y) = 0 := by rw [map_add, hx', hy', add_zero]
+    rw [sum_range_choose_smul_pow_apply_eq f hf c hx',
+      sum_range_choose_smul_pow_apply_eq f hf c hy', sum_range_choose_smul_pow_apply_eq f hf c hxy,
+      ← Finset.sum_add_distrib]
+    simp only [map_add, smul_add]
+  map_smul' r x := by
+    obtain ⟨k, hx⟩ := hf x
+    have hrx : (f ^ k) (r • x) = 0 := by rw [map_smul, hx, smul_zero]
+    rw [sum_range_choose_smul_pow_apply_eq f hf c hx,
+      sum_range_choose_smul_pow_apply_eq f hf c hrx, RingHom.id_apply, Finset.smul_sum]
+    exact Finset.sum_congr rfl fun i _ ↦ by rw [map_smul, smul_comm]
+
+/-- At a vector killed by `f ^ k`, the power series in `f` with coefficients `c` is the series
+`∑ cᵢ • fⁱ x` truncated at length `k`. -/
+theorem locallyNilpotentSeries_apply_eq_sum [SMulCommClass S R M] {x : M} {k : ℕ}
+    (hk : (f ^ k) x = 0) :
+    locallyNilpotentSeries f hf c x = ∑ i ∈ Finset.range k, c i • (f ^ i) x :=
+  sum_range_choose_smul_pow_apply_eq f hf c hk
+
+end Module.End
+
+end Series
 
 /-- The orbit `x, u x, u² x, …` of a vector killed by `u ^ (n + 1)` may be truncated to its first
 `n + 1` positions without changing its span. -/

@@ -78,32 +78,17 @@ variable {R M : Type*} [Semiring R] [AddCommGroup M] [Module R M] [Module ℚ M]
 
 variable (hf : ∀ x, ∃ n, (f ^ n) x = 0)
 
+/-- The truncated exponential series `∑ (fⁱ x) / i!`, as a linear map. -/
+private noncomputable def expLinearMap : M →ₗ[R] M :=
+  locallyNilpotentSeries f hf fun i ↦ (i.factorial : ℚ)⁻¹
+
 /-- The exponential series of `f` at `x`, truncated at some power of `f` that kills `x`. -/
 private noncomputable def expFun (x : M) : M :=
-  ∑ i ∈ range (hf x).choose, (i.factorial : ℚ)⁻¹ • (f ^ i) x
+  expLinearMap f hf x
 
 private theorem expFun_eq_sum {x : M} {k : ℕ} (hk : (f ^ k) x = 0) :
-    expFun f hf x = ∑ i ∈ range k, (i.factorial : ℚ)⁻¹ • (f ^ i) x := by
-  rw [expFun, ← sum_range_smul_pow_apply_eq_of_le f _ (hf x).choose_spec (le_max_left _ k),
-    sum_range_smul_pow_apply_eq_of_le f _ hk (le_max_right _ k)]
-
-/-- The truncated exponential series is `R`-linear. -/
-private noncomputable def expLinearMap : M →ₗ[R] M where
-  toFun := expFun f hf
-  map_add' x y := by
-    obtain ⟨k, hx⟩ := hf x
-    obtain ⟨l, hy⟩ := hf y
-    have hx' := pow_map_zero_of_le (le_max_left k l) hx
-    have hy' := pow_map_zero_of_le (le_max_right k l) hy
-    have hxy : (f ^ max k l) (x + y) = 0 := by rw [map_add, hx', hy', add_zero]
-    rw [expFun_eq_sum f hf hx', expFun_eq_sum f hf hy', expFun_eq_sum f hf hxy,
-      ← sum_add_distrib]
-    simp only [map_add, smul_add]
-  map_smul' c x := by
-    obtain ⟨k, hx⟩ := hf x
-    have hcx : (f ^ k) (c • x) = 0 := by rw [map_smul, hx, smul_zero]
-    rw [expFun_eq_sum f hf hx, expFun_eq_sum f hf hcx, RingHom.id_apply, smul_sum]
-    exact sum_congr rfl fun i _ ↦ by rw [map_smul, smul_comm]
+    expFun f hf x = ∑ i ∈ range k, (i.factorial : ℚ)⁻¹ • (f ^ i) x :=
+  locallyNilpotentSeries_apply_eq_sum f hf _ hk
 
 /-- Viewing `f` as a `ℚ`-linear map does not change its values. -/
 private theorem toRatLinearMap_apply (v : M) : f.toAddMonoidHom.toRatLinearMap v = f v := by

@@ -25,7 +25,7 @@ extends polynomial evaluation `Polynomial.aeval f`.
 
 No uniform nilpotence bound is needed. The basic example is the derivative `d / dX` of a
 polynomial ring, which kills each polynomial of degree less than `n` after `n` steps but is not
-nilpotent: power series in `d / dX` are the translation-invariant operators on polynomials.
+nilpotent: power series in `d / dX` are translation-invariant operators on polynomials.
 
 Since the evaluation is multiplicative, a power series which is a unit (for instance one with
 constant coefficient `1` over a field) evaluates to an automorphism of `M`, whose inverse is the
@@ -53,55 +53,29 @@ namespace Module.End
 variable {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] (f : Module.End R M)
   (hf : ∀ x, ∃ n, (f ^ n) x = 0)
 
-/-- The series `∑ aᵢ • fⁱ x` of `φ = ∑ aᵢ Xⁱ` at `x`, truncated at some power of `f` that kills
-`x`. -/
-private noncomputable def aevalFun (φ : R⟦X⟧) (x : M) : M :=
-  ∑ i ∈ range (hf x).choose, coeff i φ • (f ^ i) x
+/-- The series `∑ aᵢ • fⁱ x` of `φ = ∑ aᵢ Xⁱ` in `f`, as a linear map. -/
+private noncomputable def aevalLinearMap (φ : R⟦X⟧) : M →ₗ[R] M :=
+  locallyNilpotentSeries f hf fun i ↦ coeff i φ
 
-private theorem aevalFun_eq_sum (φ : R⟦X⟧) {x : M} {k : ℕ} (hk : (f ^ k) x = 0) :
-    aevalFun f hf φ x = ∑ i ∈ range k, coeff i φ • (f ^ i) x := by
-  rw [aevalFun,
-    ← sum_range_smul_pow_apply_eq_of_le f (fun i ↦ coeff i φ) (hf x).choose_spec
-      (le_max_left _ k),
-    sum_range_smul_pow_apply_eq_of_le f (fun i ↦ coeff i φ) hk (le_max_right _ k)]
-
-/-- The truncated series of a power series in `f` is `R`-linear. -/
-private noncomputable def aevalLinearMap (φ : R⟦X⟧) : M →ₗ[R] M where
-  toFun := aevalFun f hf φ
-  map_add' x y := by
-    obtain ⟨k, hx⟩ := hf x
-    obtain ⟨l, hy⟩ := hf y
-    have hx' := pow_map_zero_of_le (le_max_left k l) hx
-    have hy' := pow_map_zero_of_le (le_max_right k l) hy
-    have hxy : (f ^ max k l) (x + y) = 0 := by rw [map_add, hx', hy', add_zero]
-    rw [aevalFun_eq_sum f hf φ hx', aevalFun_eq_sum f hf φ hy', aevalFun_eq_sum f hf φ hxy,
-      ← sum_add_distrib]
-    simp only [map_add, smul_add]
-  map_smul' c x := by
-    obtain ⟨k, hx⟩ := hf x
-    have hcx : (f ^ k) (c • x) = 0 := by rw [map_smul, hx, smul_zero]
-    rw [aevalFun_eq_sum f hf φ hx, aevalFun_eq_sum f hf φ hcx, RingHom.id_apply, smul_sum]
-    exact sum_congr rfl fun i _ ↦ by rw [map_smul, smul_comm]
-
-private theorem aevalLinearMap_apply (φ : R⟦X⟧) (x : M) :
-    aevalLinearMap f hf φ x = aevalFun f hf φ x :=
-  (rfl)
+private theorem aevalLinearMap_eq_sum (φ : R⟦X⟧) {x : M} {k : ℕ} (hk : (f ^ k) x = 0) :
+    aevalLinearMap f hf φ x = ∑ i ∈ range k, coeff i φ • (f ^ i) x :=
+  locallyNilpotentSeries_apply_eq_sum f hf _ hk
 
 /-- A power series in `f` maps a vector killed by `f ^ k` to a vector killed by `f ^ k`. -/
-private theorem pow_aevalFun_eq_zero (φ : R⟦X⟧) {x : M} {k : ℕ} (hk : (f ^ k) x = 0) :
-    (f ^ k) (aevalFun f hf φ x) = 0 := by
-  rw [aevalFun_eq_sum f hf φ hk, map_sum]
+private theorem pow_aevalLinearMap_eq_zero (φ : R⟦X⟧) {x : M} {k : ℕ} (hk : (f ^ k) x = 0) :
+    (f ^ k) (aevalLinearMap f hf φ x) = 0 := by
+  rw [aevalLinearMap_eq_sum f hf φ hk, map_sum]
   refine sum_eq_zero fun i _ ↦ ?_
   rw [map_smul, ← _root_.mul_apply_eq_comp, pow_mul_comm, _root_.mul_apply_eq_comp, hk, map_zero,
     smul_zero]
 
 /-- Power series in `f` multiply by composition: the series of `φ ψ` is the series of `φ` applied to
 the series of `ψ`. -/
-private theorem aevalFun_mul (φ ψ : R⟦X⟧) (x : M) :
-    aevalFun f hf (φ * ψ) x = aevalFun f hf φ (aevalFun f hf ψ x) := by
+private theorem aevalLinearMap_mul (φ ψ : R⟦X⟧) (x : M) :
+    aevalLinearMap f hf (φ * ψ) x = aevalLinearMap f hf φ (aevalLinearMap f hf ψ x) := by
   obtain ⟨k, hk⟩ := hf x
-  rw [aevalFun_eq_sum f hf φ (pow_aevalFun_eq_zero f hf ψ hk), aevalFun_eq_sum f hf ψ hk,
-    aevalFun_eq_sum f hf (φ * ψ) hk]
+  rw [aevalLinearMap_eq_sum f hf φ (pow_aevalLinearMap_eq_zero f hf ψ hk),
+    aevalLinearMap_eq_sum f hf ψ hk, aevalLinearMap_eq_sum f hf (φ * ψ) hk]
   -- Both sides are the sum of `(aᵢ bⱼ) • fⁱ⁺ʲ x` over the pairs with `i + j < k`.
   have hleft (m : ℕ) : coeff m (φ * ψ) • (f ^ m) x =
       ∑ i ∈ range (m + 1), (coeff i φ * coeff (m - i) ψ) • (f ^ (i + (m - i))) x := by
@@ -131,33 +105,30 @@ noncomputable def locallyNilpotentAeval : R⟦X⟧ →ₐ[R] Module.End R M wher
   toFun := aevalLinearMap f hf
   map_one' := LinearMap.ext fun x ↦ by
     obtain ⟨k, hk⟩ := hf x
-    rw [aevalLinearMap_apply, aevalFun_eq_sum f hf 1 (pow_map_zero_of_le k.le_succ hk),
-      sum_range_succ']
+    rw [aevalLinearMap_eq_sum f hf 1 (pow_map_zero_of_le k.le_succ hk), sum_range_succ']
     simp [coeff_one]
   map_mul' φ ψ := LinearMap.ext fun x ↦ by
-    rw [_root_.mul_apply_eq_comp, aevalLinearMap_apply, aevalLinearMap_apply, aevalLinearMap_apply,
-      aevalFun_mul]
+    rw [_root_.mul_apply_eq_comp, aevalLinearMap_mul]
   map_zero' := LinearMap.ext fun x ↦ by
     obtain ⟨k, hk⟩ := hf x
-    rw [aevalLinearMap_apply, aevalFun_eq_sum f hf 0 hk]
+    rw [aevalLinearMap_eq_sum f hf 0 hk]
     simp
   map_add' φ ψ := LinearMap.ext fun x ↦ by
     obtain ⟨k, hk⟩ := hf x
-    rw [LinearMap.add_apply, aevalLinearMap_apply, aevalLinearMap_apply, aevalLinearMap_apply,
-      aevalFun_eq_sum f hf φ hk, aevalFun_eq_sum f hf ψ hk, aevalFun_eq_sum f hf (φ + ψ) hk,
-      ← sum_add_distrib]
+    rw [LinearMap.add_apply, aevalLinearMap_eq_sum f hf φ hk, aevalLinearMap_eq_sum f hf ψ hk,
+      aevalLinearMap_eq_sum f hf (φ + ψ) hk, ← sum_add_distrib]
     simp only [map_add, add_smul]
   commutes' r := LinearMap.ext fun x ↦ by
     obtain ⟨k, hk⟩ := hf x
-    rw [aevalLinearMap_apply, aevalFun_eq_sum f hf _ (pow_map_zero_of_le k.le_succ hk),
-      sum_range_succ', Module.algebraMap_end_apply]
+    rw [aevalLinearMap_eq_sum f hf _ (pow_map_zero_of_le k.le_succ hk), sum_range_succ',
+      Module.algebraMap_end_apply]
     simp [coeff_C]
 
 /-- **Power series in `f` as truncated series.** At a vector killed by `f ^ k`, the power series
 `φ = ∑ aᵢ Xⁱ` in `f` is the series `∑ aᵢ • fⁱ x` truncated at length `k`. -/
 theorem locallyNilpotentAeval_apply_eq_sum (φ : R⟦X⟧) {x : M} {k : ℕ} (hk : (f ^ k) x = 0) :
     locallyNilpotentAeval f hf φ x = ∑ i ∈ range k, coeff i φ • (f ^ i) x :=
-  aevalFun_eq_sum f hf φ hk
+  aevalLinearMap_eq_sum f hf φ hk
 
 /-- The variable `X` evaluates to `f`. -/
 @[simp]

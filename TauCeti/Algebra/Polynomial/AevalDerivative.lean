@@ -38,7 +38,6 @@ series `A (u) = exp (∑_{n ≥ 2} (-1)ⁿ ζ(n) uⁿ / n)`.
 
 ## Main results
 
-* `Polynomial.pow_derivative_apply_eq_zero`: `Dⁿ p = 0` when the degree of `p` is less than `n`.
 * `Polynomial.aevalDerivative_apply_eq_sum`: `φ (D) p` is the series `∑ aₖ Dᵏ p` truncated at any
   length exceeding the degree of `p`.
 * `Polynomial.aevalDerivative_X`: the variable acts as the derivative.
@@ -57,12 +56,6 @@ open Finset
 
 namespace Polynomial
 
-/-- The derivative is locally nilpotent: its `n`-th power kills every polynomial of degree less
-than `n`. -/
-theorem pow_derivative_apply_eq_zero {R : Type*} [Semiring R] {p : R[X]} {n : ℕ}
-    (hn : p.natDegree < n) : (derivative ^ n) p = 0 := by
-  rw [_root_.pow_apply_eq_iterate, iterate_derivative_eq_zero hn]
-
 section CommSemiring
 
 variable {R : Type*} [CommSemiring R]
@@ -72,14 +65,15 @@ operator `φ (D) p = ∑ₖ aₖ Dᵏ p`, where `D` is the derivative; the sum i
 `φ ↦ φ (D)` is an algebra homomorphism. -/
 noncomputable def aevalDerivative : PowerSeries R →ₐ[R] Module.End R R[X] :=
   Module.End.locallyNilpotentAeval derivative fun p ↦
-    ⟨p.natDegree + 1, pow_derivative_apply_eq_zero p.natDegree.lt_succ_self⟩
+    ⟨p.natDegree + 1, by
+      rw [_root_.pow_apply_eq_iterate]; exact iterate_derivative_eq_zero p.natDegree.lt_succ_self⟩
 
 /-- `φ (D) p` is the series `∑ aₖ Dᵏ p`, truncated at any length exceeding the degree of `p`. -/
 theorem aevalDerivative_apply_eq_sum (φ : PowerSeries R) {p : R[X]} {N : ℕ}
     (hN : p.natDegree < N) :
     aevalDerivative φ p = ∑ k ∈ range N, PowerSeries.coeff k φ • derivative^[k] p := by
   rw [aevalDerivative, Module.End.locallyNilpotentAeval_apply_eq_sum _ _ φ
-    (pow_derivative_apply_eq_zero hN)]
+    (by rw [_root_.pow_apply_eq_iterate]; exact iterate_derivative_eq_zero hN)]
   simp only [_root_.pow_apply_eq_iterate]
 
 /-- The variable acts as the derivative. -/
