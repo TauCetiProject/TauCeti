@@ -13,9 +13,9 @@ import TauCeti.Analysis.BoundedVariation.Weighted.Gaussian.Basic
 
 A permutation `σ` of the labels permutes the coordinates of `simplexTangent ι`, a linear isometry
 equivalence (`TauCeti.permSimplexTangent σ`). It carries the model cell `Ω^m_i` onto
-`Ω^m_{σ(i)}` (`TauCeti.preimage_permSimplexTangent_modelCell`) and preserves the Gaussian
-weight, so all model cells at the apex `0` have the same Gaussian measure. As they partition the
-tangent space up to a null set, each has Gaussian measure `1/q`
+`Ω^m_{σ(i)}` (`TauCeti.preimage_permSimplexTangent_modelCell`) and, being an isometry, preserves
+the standard Gaussian measure, so all model cells at the apex `0` have the same Gaussian measure.
+As they partition the tangent space up to a null set, each has Gaussian measure `1/q`
 (`TauCeti.weightedMeasure_modelCell`): the measure vector of the model cluster with apex `0` is
 the barycentre of the probability simplex, all of whose coordinates are `1/q`.
 
@@ -56,17 +56,14 @@ theorem weightedMeasure_modelCell {q : ℕ} (hq : 2 ≤ q) (i : Fin q) :
   have hmeas (j : Fin q) : MeasurableSet (modelCell q j) := by
     simpa [translatedModelCell_zero] using
       (isOpen_translatedModelCell (0 : simplexTangent (Fin q)) j).measurableSet
-  -- A permutation of the coordinates preserves the Gaussian measure of the cells.
+  -- The coordinate permutation is a linear isometry, so it preserves the standard Gaussian measure.
   have hperm (σ : Equiv.Perm (Fin q)) (j : Fin q) :
       weightedMeasure (gaussianWeight (simplexTangent (Fin q))) (modelCell q (σ j)) =
         weightedMeasure (gaussianWeight (simplexTangent (Fin q))) (modelCell q j) := by
-    have hm := hmeas (σ j)
-    have he := (permSimplexTangent σ).measurePreserving.setLIntegral_comp_preimage hm
-      (f := fun z => ENNReal.ofReal (Real.exp (-gaussianWeight (simplexTangent (Fin q)) z)))
-      continuous_exp_neg_gaussianWeight.measurable.ennreal_ofReal
-    simp only [LinearIsometryEquiv.gaussianWeight_apply,
-      preimage_permSimplexTangent_modelCell, Equiv.symm_apply_apply] at he
-    rw [weightedMeasure_def, withDensity_apply _ hm, withDensity_apply _ (hmeas j), he]
+    rw [weightedMeasure_def, withDensity_exp_neg_gaussianWeight]
+    nth_rw 1 [← ProbabilityTheory.stdGaussian_map (permSimplexTangent σ)]
+    rw [Measure.map_apply (permSimplexTangent σ).continuous.measurable (hmeas (σ j)),
+      preimage_permSimplexTangent_modelCell, Equiv.symm_apply_apply]
   have hall (j : Fin q) :
       weightedMeasure (gaussianWeight (simplexTangent (Fin q))) (modelCell q j) =
         weightedMeasure (gaussianWeight (simplexTangent (Fin q))) (modelCell q ⟨0, by omega⟩) := by
