@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.ConcreteCategory.Basic
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Basic
-public import Mathlib.CategoryTheory.Monoidal.Closed.InternalCurrying
+public import Mathlib.CategoryTheory.Monoidal.Closed.Basic
 public import Mathlib.Geometry.Manifold.Category.MfldCat.OfModel
 public import TauCeti.Geometry.Diffeology.Functional
 public import TauCeti.Geometry.Diffeology.ContMDiffMap
