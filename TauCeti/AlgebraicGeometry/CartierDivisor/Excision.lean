@@ -121,6 +121,15 @@ theorem toMul_weilToLineBundleClassHom (D : SchemeWeilDivisor X) :
     rw [Scheme.CartierDivisor.weilToLineBundleClassHom_single, toMul_zsmul, toMul_ofMul,
       Finsupp.prod_single_index (zpow_zero _), primeDivisorClass_def]
 
+/-- `weilToLineBundleClassHom` sends the Weil divisor `[η]` of a prime divisor to its class
+`primeDivisorClass η`. -/
+@[simp]
+theorem weilToLineBundleClassHom_ofPoint (η : CodimensionOnePoint X) :
+    Scheme.CartierDivisor.weilToLineBundleClassHom X (WeilDivisor.ofPoint η) =
+      Additive.ofMul (primeDivisorClass η) := by
+  rw [← one_zsmul (WeilDivisor.ofPoint η), ← WeilDivisor.single_eq_zsmul_ofPoint,
+    Scheme.CartierDivisor.weilToLineBundleClassHom_single, one_smul, primeDivisorClass_def]
+
 /-- The class of a Weil divisor is the sum of its prime-divisor classes weighted by their
 multiplicities. -/
 theorem weilToLineBundleClassHom_eq_sum (D : SchemeWeilDivisor X) :
