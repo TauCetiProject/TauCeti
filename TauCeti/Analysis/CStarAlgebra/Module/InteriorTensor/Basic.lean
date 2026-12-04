@@ -153,6 +153,12 @@ variable {E φ}
     (ofTensor (c • t) : Pre E φ) = c • ofTensor t :=
   (rfl)
 
+@[simp] theorem equivTensor_apply (t : Pre E φ) : equivTensor E φ t = t.toTensor := (rfl)
+
+@[simp] theorem equivTensor_symm_apply (t : E ⊗[ℂ] F) :
+    (equivTensor E φ).symm t = ofTensor t :=
+  (rfl)
+
 @[simp] theorem linearEquivTensor_apply (t : Pre E φ) : linearEquivTensor E φ t = t.toTensor :=
   (rfl)
 
@@ -167,6 +173,10 @@ noncomputable instance instSMul : SMul A (Pre E φ) :=
 
 @[simp] theorem toTensor_coeff_smul (a : A) (t : Pre E φ) :
     (a • t).toTensor = coeffAction E a t.toTensor :=
+  (rfl)
+
+@[simp] theorem ofTensor_coeff_smul (a : A) (t : E ⊗[ℂ] F) :
+    (ofTensor (coeffAction E a t) : Pre E φ) = a • ofTensor t :=
   (rfl)
 
 end Pre
@@ -382,20 +392,21 @@ theorem ext {R G : Type*} [Semiring R] {σ : ℂ →+* R} [TopologicalSpace G] [
 section Lift
 
 variable {R G : Type*} [Semiring R] {σ : ℂ →+* R} [AddCommGroup G] [UniformSpace G]
-  [IsUniformAddGroup G] [T0Space G] [CompleteSpace G] [Module R G] [ContinuousConstSMul R G]
+  [IsUniformAddGroup G] [T0Space G] [CompleteSpace G] [Module R G]
+  [UniformContinuousConstSMul R G]
 
 /-- The universal property of the completion: a continuous (semi)linear map out of the algebraic
 interior tensor product `Pre E φ`, continuous for the seminorm of
 `TauCeti.InteriorTensor.innerForm`, extends uniquely to `E ⊗_B F`. -/
 noncomputable def liftCLM (f : Pre E φ →SL[σ] G) : InteriorTensorProduct E φ →SL[σ] G :=
   -- `InteriorTensorProduct E φ` is `Completion (Pre E φ)`, with its instances.
-  f.extend (Completion.toComplL : Pre E φ →L[ℂ] Completion (Pre E φ))
+  f.fromCompletion
 
 /-- `TauCeti.InteriorTensorProduct.liftCLM f` extends `f`. -/
 @[simp] theorem liftCLM_ofTensor (f : Pre E φ →SL[σ] G) (t : E ⊗[ℂ] F) :
     liftCLM f (ofTensor E φ t) = f (Pre.ofTensor t) := by
   rw [ofTensor_apply]
-  exact f.extend_eq Completion.denseRange_coe (Completion.isUniformInducing_coe _) _
+  exact f.fromCompletion_apply_coe _
 
 /-- `TauCeti.InteriorTensorProduct.liftCLM f` on elementary tensors. -/
 @[simp] theorem liftCLM_tmul (f : Pre E φ →SL[σ] G) (x : E) (y : F) :
@@ -405,7 +416,8 @@ noncomputable def liftCLM (f : Pre E φ →SL[σ] G) : InteriorTensorProduct E �
 /-- `TauCeti.InteriorTensorProduct.liftCLM f` is the only continuous extension of `f`. -/
 theorem liftCLM_unique (f : Pre E φ →SL[σ] G) (g : InteriorTensorProduct E φ →SL[σ] G)
     (h : ∀ t, g (ofTensor E φ t) = f (Pre.ofTensor t)) : liftCLM f = g :=
-  ext fun x y ↦ by rw [liftCLM_tmul, ← ofTensor_tmul, h]
+  -- `ofTensor E φ t` is the coercion `↑(Pre.ofTensor t)` (`ofTensor_apply`).
+  f.fromCompletion_unique g fun t ↦ (h t.toTensor).symm
 
 end Lift
 
