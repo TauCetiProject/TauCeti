@@ -85,6 +85,7 @@ theorem coulombPhase_def (ℓ : ℕ) (η : ℝ) :
   (rfl)
 
 /-- The Coulomb phase shift is continuous in `η`. -/
+@[fun_prop]
 theorem continuous_coulombPhase (ℓ : ℕ) : Continuous (coulombPhase ℓ) := by
   have hT : Continuous fun η : ℝ =>
       ∑' n : ℕ, (η / ((n : ℝ) + 1) - Real.arctan (η / ((n : ℝ) + 1))) := by
@@ -149,7 +150,7 @@ theorem tendsto_mul_log_sub_sum_arctan (η : ℝ) :
   · ring_nf
 
 /-- **DLMF 33.2.10 at `ℓ = 0`**: `Γ(1 + iη) = |Γ(1 + iη)| e^{iσ_0(η)}`. -/
-theorem Gamma_one_add_mul_I_eq_norm_mul_exp (η : ℝ) :
+theorem Gamma_one_add_mul_I_eq_norm_mul_exp_coulombPhase_mul_I (η : ℝ) :
     Gamma (1 + η * I) = ‖Gamma (1 + η * I)‖ * exp ((coulombPhase 0 η : ℂ) * I) := by
   have hlim := GammaSeq_tendsto_Gamma (1 + η * I)
   have h2 : Tendsto (fun n : ℕ => (‖GammaSeq (1 + η * I) n‖ : ℂ) * exp ((η * Real.log n -
@@ -162,13 +163,13 @@ theorem Gamma_one_add_mul_I_eq_norm_mul_exp (η : ℝ) :
     (h2.congr fun n => (GammaSeq_one_add_mul_I_eq_norm_mul_exp η n).symm)
 
 /-- **DLMF 33.2.10**: `Γ(ℓ + 1 + iη) = |Γ(ℓ + 1 + iη)| e^{iσ_ℓ(η)}`. -/
-theorem Gamma_natCast_add_one_add_mul_I_eq_norm_mul_exp (ℓ : ℕ) (η : ℝ) :
+theorem Gamma_natCast_add_one_add_mul_I_eq_norm_mul_exp_coulombPhase_mul_I (ℓ : ℕ) (η : ℝ) :
     Gamma ((ℓ : ℂ) + 1 + η * I) =
       ‖Gamma ((ℓ : ℂ) + 1 + η * I)‖ * exp ((coulombPhase ℓ η : ℂ) * I) := by
   induction ℓ with
   | zero =>
     simp only [Nat.cast_zero, zero_add]
-    exact Gamma_one_add_mul_I_eq_norm_mul_exp η
+    exact Gamma_one_add_mul_I_eq_norm_mul_exp_coulombPhase_mul_I η
   | succ n ih =>
     rw [Gamma_natCast_succ_add_one_add_mul_I, norm_mul, coulombPhase_succ]
     push_cast
@@ -184,7 +185,7 @@ theorem coulombPhase_spec (ℓ : ℕ) :
       ∀ η : ℝ, Gamma ((ℓ : ℂ) + 1 + (η : ℂ) * I) =
         ‖Gamma ((ℓ : ℂ) + 1 + (η : ℂ) * I)‖ * cexp ((coulombPhase ℓ η : ℂ) * I) :=
   ⟨continuous_coulombPhase ℓ, coulombPhase_zero_right ℓ,
-    Gamma_natCast_add_one_add_mul_I_eq_norm_mul_exp ℓ⟩
+    Gamma_natCast_add_one_add_mul_I_eq_norm_mul_exp_coulombPhase_mul_I ℓ⟩
 
 /-- A continuous phase of `Γ(ℓ + 1 + iη)` that vanishes at zero is the Coulomb phase shift. -/
 theorem coulombPhase_unique (ℓ : ℕ) {σ : ℝ → ℝ} (hσ : Continuous σ) (hzero : σ 0 = 0)
@@ -198,7 +199,9 @@ theorem coulombPhase_unique (ℓ : ℕ) {σ : ℝ → ℝ} (hσ : Continuous σ)
     (fun p _ => Gamma_ne_zero_of_re_pos (re_natCast_add_one_add_mul_I_pos ℓ p))
     hσ.continuousOn (continuous_coulombPhase ℓ).continuousOn
     (fun p _ => by rw [mul_comm I]; exact hphase p)
-    (fun p _ => by rw [mul_comm I]; exact Gamma_natCast_add_one_add_mul_I_eq_norm_mul_exp ℓ p)
+    (fun p _ => by
+      rw [mul_comm I]
+      exact Gamma_natCast_add_one_add_mul_I_eq_norm_mul_exp_coulombPhase_mul_I ℓ p)
   rwa [hzero, coulombPhase_zero_right, sub_zero, sub_zero] at h
 
 /-! ### The Coulomb normalising constant -/
