@@ -31,6 +31,7 @@ lifts them to `c : ∏ₙ F^n X ⟶ X`. Each `c - σₙ` vanishes in `X / F^n X`
 ## Main declarations
 
 * `CategoryTheory.FilteredObject.stepTower`: the tower `n ↦ F^n X` of a decreasing filtration.
+* `CategoryTheory.FilteredObject.quotientTower`: the tower `n ↦ X / F^n X` of its quotients.
 * `CategoryTheory.FilteredObject.IsComplete.isSplitEpi_towerDifference_stepTower`,
   `CategoryTheory.FilteredObject.IsComplete.isZero_towerLimOne_stepTower`: for a complete
   filtration, `1 - s` on the step tower is a split epimorphism and `lim¹_n F^n X = 0`.
@@ -86,6 +87,28 @@ lemma stepTower_map_stepTowerι (F : FilteredObject C ℤᵒᵖ) {m n : ℕ} (h 
   rw [stepTower_map, stepTowerι_eq, stepTowerι_eq]
   exact F.stepMap_stepι _
 
+section Quotient
+
+variable [HasZeroMorphisms C] [HasCokernels C]
+
+/-- The tower `n ↦ X / F^n X` (`n : ℕ`) of quotients of a decreasingly filtered object. -/
+@[expose]
+def quotientTower (F : FilteredObject C ℤᵒᵖ) : ℕᵒᵖ ⥤ C :=
+  (Monotone.functor (Nat.mono_cast (α := ℤ))).op ⋙ F.quotientDiagram
+
+/-- The terms of the quotient tower are the quotients `X / F^n X`. -/
+@[simp]
+lemma quotientTower_obj (F : FilteredObject C ℤᵒᵖ) (n : ℕ) :
+    F.quotientTower.obj (op n) = F.quotientDiagram.obj (op (n : ℤ)) :=
+  (rfl)
+
+/-- The transitions of the quotient tower are the transitions of the system of quotients. -/
+lemma quotientTower_map (F : FilteredObject C ℤᵒᵖ) {m n : ℕ} (f : op n ⟶ op m) :
+    F.quotientTower.map f = F.quotientDiagram.map (homOfLE (Nat.cast_le.2 (leOfHom f.unop))).op :=
+  rfl
+
+end Quotient
+
 namespace IsComplete
 
 variable [Abelian C] [HasCountableProducts C] {F : FilteredObject C ℤᵒᵖ}
@@ -101,8 +124,7 @@ private lemma partialSum_succ (F : FilteredObject C ℤᵒᵖ) (n : ℕ) :
 
 /-- The partial sums, followed by the projections to `X / F^n X`, as a cone over the quotients
 indexed by `ℕ`. -/
-private def partialSumCone (F : FilteredObject C ℤᵒᵖ) :
-    Cone ((Monotone.functor (Nat.mono_cast (α := ℤ))).op ⋙ F.quotientDiagram) where
+private def partialSumCone (F : FilteredObject C ℤᵒᵖ) : Cone F.quotientTower where
   pt := ∏ᶜ fun k : ℕ ↦ F.stepTower.obj (op k)
   π := NatTrans.ofOpSequence (fun n ↦ partialSum F n ≫ cokernel.π (F.stepι (op (n : ℤ))))
     fun n ↦ by
@@ -116,8 +138,8 @@ private def partialSumCone (F : FilteredObject C ℤᵒᵖ) :
       have h₂ : partialSum F (n + 1) ≫ cokernel.π (F.stepι (op (n : ℤ))) =
           partialSum F n ≫ cokernel.π (F.stepι (op (n : ℤ))) := by
         rw [partialSum_succ, Preadditive.add_comp, Category.assoc, h, comp_zero, add_zero]
-      -- The map of `(Monotone.functor _).op ⋙ F.quotientDiagram` at `(homOfLE _).op` is
-      -- `F.quotientDiagram.map (homOfLE _).op` by `Functor.comp_map`, so this is `h₁` and `h₂`.
+      -- The map of `F.quotientTower` at `(homOfLE _).op` is
+      -- `F.quotientDiagram.map (homOfLE _).op` by `quotientTower_map`, so this is `h₁` and `h₂`.
       exact (Category.id_comp _).trans (h₁.trans h₂).symm
 
 /-- For a complete filtration, the lift `c : ∏ₖ F^k X ⟶ X` of the partial sums. -/

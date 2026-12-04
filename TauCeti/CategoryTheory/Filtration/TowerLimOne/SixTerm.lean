@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Abelian.Tower.SixTerm
-public import TauCeti.CategoryTheory.Filtration.TowerLimOne
+public import TauCeti.CategoryTheory.Filtration.TowerLimOne.Basic
 import Mathlib.CategoryTheory.Filtered.Final
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 
@@ -29,7 +29,6 @@ is a monomorphism, and an epimorphism when `lim¹_n F^n X = 0`. The indices `n �
 
 ## Main declarations
 
-* `CategoryTheory.FilteredObject.quotientTower`: the tower `n ↦ X / F^n X`.
 * `CategoryTheory.FilteredObject.stepTowerShortComplex`,
   `CategoryTheory.FilteredObject.stepTowerShortComplex_shortExact`: the short exact sequence of
   towers `0 ⟶ (n ↦ F^n X) ⟶ X ⟶ (n ↦ X / F^n X) ⟶ 0`.
@@ -55,11 +54,6 @@ namespace CategoryTheory.FilteredObject
 open Limits Opposite
 
 variable {C : Type*} [Category* C] [Abelian C] (F : FilteredObject C ℤᵒᵖ)
-
-/-- The tower `n ↦ X / F^n X` (`n : ℕ`) of quotients of a decreasingly filtered object. -/
-@[expose]
-def quotientTower : ℕᵒᵖ ⥤ C :=
-  (Monotone.functor (Nat.mono_cast (α := ℤ))).op ⋙ F.quotientDiagram
 
 /-- The inclusions `F^n X ⟶ X`, as a morphism from the step tower to the constant tower. -/
 @[expose, simps]
@@ -95,9 +89,8 @@ theorem stepTowerShortComplex_shortExact : F.stepTowerShortComplex.ShortExact :=
 
 variable {F}
 
-/-- **The limit of the steps of a separated filtration vanishes.** A morphism into
-`lim_n F^n X` gives, through any of the inclusions `F^n X ⟶ X`, one morphism into `X` that factors
-through every step, hence is zero. -/
+/-- **The limit of the steps of a separated filtration vanishes.** A separated filtration has
+`lim_n F^n X = 0`; no exactness of products is needed. -/
 theorem IsSeparated.isZero_towerLim_stepTower [HasCountableProducts C] (hF : F.IsSeparated) :
     IsZero F.stepTower.towerLim := by
   set k := kernel.ι F.stepTower.towerDifference
@@ -147,11 +140,15 @@ theorem isComplete_of_isSeparated_of_isZero_towerLimOne (hF : F.IsSeparated)
       F.quotientTower.towerLimCone :=
     Cone.ext ((Functor.towerLimConstIso F.X).symm ≪≫
       asIso (Functor.towerLimMap F.constQuotientTowerπ)) fun ⟨n⟩ ↦ by
+      -- The whiskered cone is a cone over `(Monotone.functor _).op ⋙ F.quotientDiagram` and the
+      -- tower-limit cone one over `F.quotientTower`, which agree only after unfolding
+      -- `quotientTower`; the goal is therefore not type-correct at the transparency of `rw` and
+      -- `simp`, so `change` restates both legs as morphisms of `C`.
       change cokernel.π (F.stepι (op (n : ℤ))) =
         ((Functor.towerLimConstIso F.X).inv ≫ Functor.towerLimMap F.constQuotientTowerπ) ≫
           kernel.ι F.quotientTower.towerDifference ≫ Pi.π _ n
-      rw [Category.assoc, Functor.towerLimMap_ι_π, Functor.towerLimConstIso_inv_ι_π_assoc]
-      rfl
+      rw [Category.assoc, Functor.towerLimMap_ι_π, Functor.towerLimConstIso_inv_ι_π_assoc,
+        constQuotientTowerπ_app]
   have : (Monotone.functor (Nat.mono_cast (α := ℤ))).Final :=
     Nat.mono_cast.final_functor_iff.mpr fun p ↦ ⟨p.toNat, Int.self_le_toNat p⟩
   exact .mk ((Functor.Initial.isLimitWhiskerEquiv _ _)

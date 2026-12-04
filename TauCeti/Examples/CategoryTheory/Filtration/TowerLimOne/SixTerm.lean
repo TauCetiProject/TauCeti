@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.Replete
-public import TauCeti.CategoryTheory.Filtration.TowerLimOneSixTerm
+public import TauCeti.CategoryTheory.Filtration.TowerLimOne.SixTerm
 public import TauCeti.Examples.CategoryTheory.Filtration.Decreasing
 
 /-!
