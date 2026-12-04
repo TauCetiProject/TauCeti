@@ -11,7 +11,6 @@ public import Mathlib.Algebra.Order.Floor.Semiring
 import Mathlib.Algebra.Order.Field.GeomSum
 import TauCeti.Algebra.Order.Field.GeomSum
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
-import TauCeti.Analysis.SpecialFunctions.Log.LtExpNegOne
 
 /-!
 # The multilevel Monte Carlo complexity theorem
@@ -30,8 +29,7 @@ proves the deterministic form of that theorem, with level ratio `2`.
   sample sizes `N l ≥ 1` give variance at most `ε² / 4` at cost at most
   `K ∑ 2^(γ l) + 4 ε⁻² (K ∑ 2^((γ - β) l / 2))²`.
 * `TauCeti.exists_multilevel_sampleSizes_of_bias`: with the finest level chosen from the bias
-  decay, the mean square error is below `ε²`; `TauCeti.exists_multilevel_sampleSizes_of_bias_of_le`
-  states the same with the constant enlarged to any `K' ≥ K`.
+  decay, the mean square error is below `ε²`.
 * `TauCeti.exists_multilevel_sampleBudget_of_lt`, `TauCeti.exists_multilevel_sampleBudget_of_eq`,
   `TauCeti.exists_multilevel_sampleBudget_of_gt`: the cost bounds `ε⁻²`, `ε⁻² (log ε)²` and
   `ε ^ (-2 - (γ - β) / α)` in the three regimes `γ < β`, `β = γ`, `β < γ`.
@@ -56,7 +54,7 @@ namespace TauCeti
 
 /-- At the level `L = ⌈log x / (α log 2)⌉₊` with `α > 0` and `x > 0`, the factor `2 ^ (-α L)` is
 at most `x⁻¹`. -/
-theorem two_rpow_neg_mul_natCeil_le {α x : ℝ} (hα : 0 < α) (hx : 0 < x) :
+private theorem two_rpow_neg_mul_natCeil_le {α x : ℝ} (hα : 0 < α) (hx : 0 < x) :
     (2 : ℝ) ^ (-α * ⌈log x / (α * log 2)⌉₊) ≤ x⁻¹ := by
   have hpow : x ≤ (2 : ℝ) ^ (α * ⌈log x / (α * log 2)⌉₊) := by
     rw [rpow_def_of_pos two_pos, ← log_le_iff_le_exp hx]
@@ -69,7 +67,7 @@ theorem two_rpow_neg_mul_natCeil_le {α x : ℝ} (hα : 0 < α) (hx : 0 < x) :
 /-- At the level `L = ⌈log (2 K / ε) / (α log 2)⌉₊` with `α > 0` and `0 < ε ≤ 2 K`, the geometric
 sum `∑_{l ≤ L} 2 ^ (ρ l)` with `ρ > 0` is at most `2 ^ (2ρ) / (2 ^ ρ - 1) · (2 K) ^ (ρ / α) ·
 ε ^ (-ρ / α)`. -/
-theorem sum_range_two_rpow_natCeil_le {α ρ K ε : ℝ} (hα : 0 < α) (hρ : 0 < ρ) (hε : 0 < ε)
+private theorem sum_range_two_rpow_natCeil_le {α ρ K ε : ℝ} (hα : 0 < α) (hρ : 0 < ρ) (hε : 0 < ε)
     (hεK : ε ≤ 2 * K) :
     ∑ l ∈ range (⌈log (2 * K / ε) / (α * log 2)⌉₊ + 1), (2 : ℝ) ^ (ρ * l) ≤
       (2 : ℝ) ^ (2 * ρ) / ((2 : ℝ) ^ ρ - 1) * (2 * K) ^ (ρ / α) * ε ^ (-(ρ / α)) := by
@@ -97,7 +95,7 @@ theorem sum_range_two_rpow_natCeil_le {α ρ K ε : ℝ} (hα : 0 < α) (hρ : 0
 /-- At the level `L = ⌈log (2 K / ε) / (α log 2)⌉₊` with `α > 0` and `0 < ε ≤ min 1 (2 K)`, the
 first cost term `K ∑_{l ≤ L} 2 ^ (ρ l)` with `ρ > 0` is at most
 `K · 2 ^ (2ρ) / (2 ^ ρ - 1) · (2 K) ^ (ρ / α) · ε ^ q` for every exponent `q ≤ -ρ / α`. -/
-theorem mul_sum_range_two_rpow_natCeil_le {α ρ q K ε : ℝ} (hα : 0 < α) (hρ : 0 < ρ)
+private theorem mul_sum_range_two_rpow_natCeil_le {α ρ q K ε : ℝ} (hα : 0 < α) (hρ : 0 < ρ)
     (hq : q ≤ -(ρ / α)) (hε : 0 < ε) (hε1 : ε ≤ 1) (hεK : ε ≤ 2 * K) :
     K * ∑ l ∈ range (⌈log (2 * K / ε) / (α * log 2)⌉₊ + 1), (2 : ℝ) ^ (ρ * l) ≤
       K * ((2 : ℝ) ^ (2 * ρ) / ((2 : ℝ) ^ ρ - 1)) * (2 * K) ^ (ρ / α) * ε ^ q := by
@@ -114,13 +112,14 @@ theorem mul_sum_range_two_rpow_natCeil_le {α ρ q K ε : ℝ} (hα : 0 < α) (h
 
 /-- At the level `L = ⌈log (2 K / ε) / (α log 2)⌉₊` with `α > 0`, `2 K ≥ 1` and `0 < ε < e⁻¹`,
 the number of levels `L + 1` is at most `((log (2 K) + 1) / (α log 2) + 2) |log ε|`. -/
-theorem natCeil_add_one_le_mul_neg_log {α K ε : ℝ} (hα : 0 < α) (hK : 1 ≤ 2 * K) (hε : 0 < ε)
-    (hεe : ε < exp (-1)) :
+private theorem natCeil_add_one_le_mul_neg_log {α K ε : ℝ} (hα : 0 < α) (hK : 1 ≤ 2 * K)
+    (hε : 0 < ε) (hεe : ε < exp (-1)) :
     (⌈log (2 * K / ε) / (α * log 2)⌉₊ : ℝ) + 1 ≤
       ((log (2 * K) + 1) / (α * log 2) + 2) * -log ε := by
   have hD : 0 < α * log 2 := mul_pos hα (log_pos one_lt_two)
-  have hM : 1 ≤ -log ε := one_le_neg_log_of_lt_exp_neg_one hε hεe
-  have hε1 : ε ≤ 1 := (lt_one_of_lt_exp_neg_one hεe).le
+  have hM : 1 ≤ -log ε := by
+    linarith [(log_le_iff_le_exp hε).mpr hεe.le]
+  have hε1 : ε ≤ 1 := hεe.le.trans (exp_le_one_iff.mpr (by norm_num))
   have hlogK : 0 ≤ log (2 * K) := log_nonneg hK
   have h := Nat.ceil_lt_add_one (div_nonneg (log_nonneg (by rw [le_div_iff₀ hε]; linarith))
     hD.le : 0 ≤ log (2 * K / ε) / (α * log 2))
@@ -217,7 +216,7 @@ theorem exists_multilevel_sampleSizes_of_bias (bias V C : ℕ → ℝ) {α β γ
 and the level costs are bounded with a constant `K`, then the conclusion of
 `exists_multilevel_sampleSizes_of_bias` holds for every constant `K' ≥ K`, with the level
 `L = ⌈log (2 K' / ε) / (α log 2)⌉₊`. -/
-theorem exists_multilevel_sampleSizes_of_bias_of_le (bias V C : ℕ → ℝ) {α β γ K K' ε : ℝ}
+private theorem exists_multilevel_sampleSizes_of_bias_of_le (bias V C : ℕ → ℝ) {α β γ K K' ε : ℝ}
     (hKK' : K ≤ K') (hα : 0 < α) (hε : 0 < ε)
     (hbias : ∀ l : ℕ, |bias l| ≤ K * (2 : ℝ) ^ (-α * l))
     (hV : ∀ l : ℕ, V l ≤ K * (2 : ℝ) ^ (-β * l)) (hC : ∀ l : ℕ, C l ≤ K * (2 : ℝ) ^ (γ * l)) :
@@ -258,7 +257,7 @@ theorem exists_multilevel_sampleBudget_of_lt (bias V C : ℕ → ℝ) {α β γ 
     have : 0 < 1 - (2 : ℝ) ^ ((γ - β) / 2) := by linarith
     positivity
   refine ⟨cA + cB, add_pos hcA hcB, fun ε hε hεe => ?_⟩
-  have hε1 : ε ≤ 1 := (lt_one_of_lt_exp_neg_one hεe).le
+  have hε1 : ε ≤ 1 := hεe.le.trans (exp_le_one_iff.mpr (by norm_num))
   obtain ⟨N, hN, hmse, hcost⟩ := exists_multilevel_sampleSizes_of_bias_of_le bias V C
     (K' := K') (le_max_left K 1) hα hε hbias hV hC
   refine ⟨_, N, hN, hmse, hcost.trans ?_⟩
@@ -299,8 +298,9 @@ theorem exists_multilevel_sampleBudget_of_eq (bias V C : ℕ → ℝ) {α β K :
     (by positivity)
   refine ⟨cA + 4 * K' ^ 2 * cL ^ 2, add_pos_of_pos_of_nonneg hcA (by positivity),
     fun ε hε hεe => ?_⟩
-  have hε1 : ε ≤ 1 := (lt_one_of_lt_exp_neg_one hεe).le
-  have hM : 1 ≤ -log ε := one_le_neg_log_of_lt_exp_neg_one hε hεe
+  have hε1 : ε ≤ 1 := hεe.le.trans (exp_le_one_iff.mpr (by norm_num))
+  have hM : 1 ≤ -log ε := by
+    linarith [(log_le_iff_le_exp hε).mpr hεe.le]
   obtain ⟨N, hN, hmse, hcost⟩ := exists_multilevel_sampleSizes_of_bias_of_le bias V C
     (K' := K') (le_max_left K 1) hα hε hbias hV hC
   refine ⟨_, N, hN, hmse, hcost.trans ?_⟩
@@ -348,7 +348,7 @@ theorem exists_multilevel_sampleBudget_of_gt (bias V C : ℕ → ℝ) {α β γ 
   have hcσ : 0 < cσ := mul_pos (div_pos (by positivity) (by linarith)) (by positivity)
   refine ⟨cA + 4 * K' ^ 2 * cσ ^ 2, add_pos hcA (mul_pos (by positivity) (pow_pos hcσ 2)),
     fun ε hε hεe => ?_⟩
-  have hε1 : ε ≤ 1 := (lt_one_of_lt_exp_neg_one hεe).le
+  have hε1 : ε ≤ 1 := hεe.le.trans (exp_le_one_iff.mpr (by norm_num))
   obtain ⟨N, hN, hmse, hcost⟩ := exists_multilevel_sampleSizes_of_bias_of_le bias V C
     (K' := K') (le_max_left K 1) hα hε hbias hV hC
   refine ⟨_, N, hN, hmse, hcost.trans ?_⟩
