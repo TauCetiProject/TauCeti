@@ -14,8 +14,8 @@ import TauCeti.Analysis.Fourier.Torus.Projection
 import TauCeti.Analysis.Fourier.Torus.Uniqueness
 import TauCeti.Analysis.MeanInequalities
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
-import TauCeti.MeasureTheory.Function.Lp.ContinuousMapDense
 import TauCeti.MeasureTheory.Function.Lp.SquareFunction
+import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
 
 /-!
 # The Littlewood–Paley square function theorem on the torus
@@ -68,8 +68,8 @@ on the torus.
   by at least `L` have disjoint supports, so `⟪f, g⟫ = ∑ⱼ ∑_{|k - j| < L} ⟪Δⱼ f, Δₖ g⟫`, which
   Cauchy–Schwarz for the banded double sum and Hölder's inequality bound by a multiple of
   `‖(∑ⱼ |Δⱼ f|²)^{1/2}‖_p ‖g‖_q`.
-* **All of `Lᵖ(𝕋ᵈ)`.** Bounded continuous functions are dense in `Lᵖ(𝕋ᵈ)` and lie in `L²(𝕋ᵈ)`
-  (`MeasureTheory.Lp.exists_memLp_enorm_sub_le`). For `f ∈ Lᵖ(𝕋ᵈ)` and such a `g`, the truncated
+* **All of `Lᵖ(𝕋ᵈ)`.** The functions of `Lᵖ(𝕋ᵈ)` that also lie in `L²(𝕋ᵈ)` are dense in `Lᵖ(𝕋ᵈ)`
+  (`MeasureTheory.Lp.dense_setOf_memLp`). For `f ∈ Lᵖ(𝕋ᵈ)` and such a `g`, the truncated
   square function of `f = g + (f - g)` is at most the square function of `g` plus
   `∑_{j < J} |Δⱼ (f - g)|`, by Minkowski's inequality in `ℓ²`; each block is bounded on `Lᵖ(𝕋ᵈ)`
   (`TauCeti.UnitAddTorus.exists_norm_littlewoodPaleyBlockLp_mFourierCoeff_le`), so letting
@@ -595,8 +595,8 @@ theorem exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_littlewoodPaleyBlock_sq_rpow {p
 
 For `f ∈ Lᵖ(𝕋ᵈ)` the blocks are those of its Fourier coefficients,
 `TauCeti.UnitAddTorus.littlewoodPaleyBlockLp φ p j (mFourierCoeff f)`. For `p < 2` such an `f` need
-not lie in `L²(𝕋ᵈ)`, and the inequalities are extended to it from the bounded continuous functions,
-which are dense in `Lᵖ(𝕋ᵈ)` and lie in `L²(𝕋ᵈ)`. -/
+not lie in `L²(𝕋ᵈ)`, and the inequalities are extended to it from `Lᵖ(𝕋ᵈ) ∩ L²(𝕋ᵈ)`, which is
+dense in `Lᵖ(𝕋ᵈ)`. -/
 
 section Lp
 
@@ -712,8 +712,9 @@ theorem exists_eLpNorm_tsum_enorm_littlewoodPaleyBlockLp_sq_rpow_le (hp : 1 < p)
   -- `(C + J C₁) ‖f - g‖_p` to be at most `ε`.
   set K : ℝ≥0∞ := C + J * ENNReal.ofReal C₁
   have hK : K ≠ ∞ := by simp [K, ENNReal.mul_eq_top]
-  obtain ⟨g, hg₂, hfg⟩ := Lp.exists_memLp_enorm_sub_le hp_top 2 f (ε := ε / K)
-    (ENNReal.div_ne_zero.2 ⟨ENNReal.coe_ne_zero.2 hε.ne', hK⟩)
+  obtain ⟨g, hg₂, hfg⟩ := EMetric.mem_closure_iff.1 (Lp.dense_setOf_memLp hp_top 2 f) (ε / K)
+    (ENNReal.div_pos (ENNReal.coe_ne_zero.2 hε.ne') hK)
+  replace hfg : ‖f - g‖ₑ ≤ ε / K := ((eDist_eq_eNorm_sub f g).symm.trans_lt hfg).le
   obtain ⟨g₂, hg⟩ : ∃ g₂ : L²(UnitAddTorus d), g =ᵐ[volume] g₂ :=
     ⟨hg₂.toLp g, hg₂.coeFn_toLp.symm⟩
   calc _ ≤ C * eLpNorm g₂ p volume + J * (ENNReal.ofReal C₁ * ‖f - g‖ₑ) :=
@@ -749,8 +750,9 @@ theorem exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_littlewoodPaleyBlockLp_sq_rpow 
   -- `(C C' + 1) ‖f - g‖_p` to be at most `ε`.
   set K : ℝ≥0∞ := C * C' + 1
   have hK : K ≠ ∞ := by simp [K, ENNReal.mul_eq_top]
-  obtain ⟨g, hg₂, hfg⟩ := Lp.exists_memLp_enorm_sub_le hp_top 2 f (ε := ε / K)
-    (ENNReal.div_ne_zero.2 ⟨ENNReal.coe_ne_zero.2 hε.ne', hK⟩)
+  obtain ⟨g, hg₂, hfg⟩ := EMetric.mem_closure_iff.1 (Lp.dense_setOf_memLp hp_top 2 f) (ε / K)
+    (ENNReal.div_pos (ENNReal.coe_ne_zero.2 hε.ne') hK)
+  replace hfg : ‖f - g‖ₑ ≤ ε / K := ((eDist_eq_eNorm_sub f g).symm.trans_lt hfg).le
   obtain ⟨g₂, hg⟩ : ∃ g₂ : L²(UnitAddTorus d), g =ᵐ[volume] g₂ :=
     ⟨hg₂.toLp g, hg₂.coeFn_toLp.symm⟩
   -- The square function of `g₂` is at most that of `f` plus that of `g - f`, and the latter is at
