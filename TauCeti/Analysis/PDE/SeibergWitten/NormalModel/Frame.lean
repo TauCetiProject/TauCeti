@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.NormalModel.Basic
-import TauCeti.Topology.Algebra.Module.Alternating.Subsingleton
+import TauCeti.Topology.Algebra.Module.Alternating.Basic
 
 /-!
 # The frame intertwiners of the normal model
