@@ -32,6 +32,8 @@ vanishes (`TauCeti.Matrix.GeneralLinearGroup.sum_hom_det_hyperplaneFixingSubgrou
 ## Main results
 
 * `TauCeti.Matrix.GeneralLinearGroup.mem_hyperplaneFixingSubgroup_iff`: membership characterization.
+* `TauCeti.Matrix.GeneralLinearGroup.mulVec_eq_self_of_mem_hyperplaneFixingSubgroup`: elements of
+  `hyperplaneFixingSubgroup l` fix `{x | l ⬝ᵥ x = 0}` pointwise.
 * `TauCeti.Matrix.GeneralLinearGroup.det_comp_subtype_hyperplaneFixingSubgroup_surjective`:
   surjectivity of `det` on `hyperplaneFixingSubgroup l` whenever `∃ w, l ⬝ᵥ w = 1`.
 * `TauCeti.Matrix.GeneralLinearGroup.sum_hom_det_hyperplaneFixingSubgroup_eq_zero`: vanishing of
@@ -81,6 +83,14 @@ theorem mem_hyperplaneFixingSubgroup_iff {R r : Type*} [Ring R] [Fintype r] [Dec
     {l : r → R} {s : GL r R} :
     s ∈ hyperplaneFixingSubgroup l ↔ ∃ v : r → R, (s : Matrix r r R) = 1 + vecMulVec v l :=
   Iff.rfl
+
+/-- Every element of `hyperplaneFixingSubgroup l` fixes the hyperplane `{x | l ⬝ᵥ x = 0}`
+pointwise. -/
+theorem mulVec_eq_self_of_mem_hyperplaneFixingSubgroup {R r : Type*} [Ring R] [Fintype r]
+    [DecidableEq r] {l : r → R} {s : GL r R} (hs : s ∈ hyperplaneFixingSubgroup l) {x : r → R}
+    (hx : l ⬝ᵥ x = 0) : (s : Matrix r r R) *ᵥ x = x := by
+  obtain ⟨v, hv⟩ := hs
+  simp [hv, add_mulVec, vecMulVec_mulVec, hx]
 
 /-- Over a commutative ring `R`, if `l : r → R` is unimodular (`∃ w, l ⬝ᵥ w = 1`), then the
 determinant restricts to a surjective homomorphism `hyperplaneFixingSubgroup l →* Rˣ`. -/
