@@ -48,9 +48,8 @@ example :
         ring
       · simp [indicator_of_notMem hx]
     simp_rw [key]
-    rw [integral_indicator_const _ measurableSet_Ioo, measureReal_restrict_apply measurableSet_Ioo,
-      Ioo_inter_Ioo, max_self, min_eq_left h1, Real.volume_real_Ioo_of_le (by positivity),
-      smul_eq_mul, sub_zero, inv_mul_eq_iff_eq_mul₀ hn'.ne']
-    ring
+    rw [integral_indicator_const _ measurableSet_Ioo, measureReal_restrict_apply measurableSet_Ioo]
+    simp [inter_eq_left.2 (Ioo_subset_Ioo_right h1)]
+    field_simp
   have := tendsto_nhds_unique (h.congr' h2) tendsto_const_nhds
   norm_num at this

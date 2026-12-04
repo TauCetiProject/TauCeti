@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Function.LpSpace.Complete
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # The Brezis–Lieb lemma
@@ -95,16 +96,6 @@ theorem abs_norm_add_rpow_sub_norm_rpow_le [SeminormedAddGroup E] {p δ : ℝ} (
 
 variable [NormedAddCommGroup E] {X : Type*} [MeasurableSpace X] {ν : Measure X}
 
-/-- A function in `Lᵖ` with `‖h‖_p ≤ B < ∞` has `∫ ‖h‖ ^ p ≤ B ^ p`. -/
-private lemma integral_norm_rpow_le_toReal_rpow {p : ℝ} (hp : 0 < p) {h : X → E}
-    (hh : MemLp h (ENNReal.ofReal p) ν) {B : ℝ≥0∞} (hB : B ≠ ∞)
-    (hhB : eLpNorm h (ENNReal.ofReal p) ν ≤ B) : ∫ x, ‖h x‖ ^ p ∂ν ≤ B.toReal ^ p := by
-  rw [hh.eLpNorm_eq_integral_rpow_norm (by simpa using hp) ENNReal.ofReal_ne_top,
-    ENNReal.toReal_ofReal hp.le, ENNReal.ofReal_le_iff_le_toReal hB] at hhB
-  have hI : 0 ≤ ∫ x, ‖h x‖ ^ p ∂ν := integral_nonneg fun x ↦ by positivity
-  calc ∫ x, ‖h x‖ ^ p ∂ν = ((∫ x, ‖h x‖ ^ p ∂ν) ^ p⁻¹) ^ p := (Real.rpow_inv_rpow hI hp.ne').symm
-    _ ≤ B.toReal ^ p := Real.rpow_le_rpow (by positivity) hhB hp.le
-
 /-- The elementary inequality in the form used for the Brezis–Lieb lemma: for `0 < p` and `ε > 0`
 there is `K ≥ 0` with `|‖u‖ ^ p - ‖u - v‖ ^ p - ‖v‖ ^ p| ≤ ε ‖u - v‖ ^ p + K ‖v‖ ^ p`. -/
 private lemma exists_abs_norm_rpow_sub_sub_le {p ε : ℝ} (hp : 0 < p) (hε : 0 < ε) :
@@ -128,11 +119,14 @@ private lemma tendsto_integral_max_zero_abs_norm_rpow_sub_sub_sub_mul {p ε : �
     (hε : 0 < ε) {f : ℕ → X → E} {g : X → E} (hf : ∀ n, AEStronglyMeasurable (f n) ν)
     (hg : AEStronglyMeasurable g ν) (hgi : Integrable (fun x ↦ ‖g x‖ ^ p) ν)
     (hlim : ∀ᵐ x ∂ν, Tendsto (fun n ↦ f n x) atTop (𝓝 (g x))) :
-    let F : E × E → ℝ :=
-      fun z ↦ max 0 (|‖z.1‖ ^ p - ‖z.1 - z.2‖ ^ p - ‖z.2‖ ^ p| - ε * ‖z.1 - z.2‖ ^ p)
-    (∀ n, Integrable (fun x ↦ F (f n x, g x)) ν) ∧
-      Tendsto (fun n ↦ ∫ x, F (f n x, g x) ∂ν) atTop (𝓝 0) := by
-  intro F
+    (∀ n, Integrable (fun x ↦
+        max 0 (|‖f n x‖ ^ p - ‖f n x - g x‖ ^ p - ‖g x‖ ^ p| - ε * ‖f n x - g x‖ ^ p)) ν) ∧
+      Tendsto (fun n ↦ ∫ x,
+        max 0 (|‖f n x‖ ^ p - ‖f n x - g x‖ ^ p - ‖g x‖ ^ p| - ε * ‖f n x - g x‖ ^ p) ∂ν)
+        atTop (𝓝 0) := by
+  -- `F (f n x, g x)` is the integrand of the statement.
+  set F : E × E → ℝ :=
+    fun z ↦ max 0 (|‖z.1‖ ^ p - ‖z.1 - z.2‖ ^ p - ‖z.2‖ ^ p| - ε * ‖z.1 - z.2‖ ^ p)
   obtain ⟨K, hK0, hK⟩ := exists_abs_norm_rpow_sub_sub_le (E := E) hp hε
   have hF : Continuous F := by
     have := Real.continuous_rpow_const hp.le
@@ -162,19 +156,16 @@ theorem tendsto_integral_abs_norm_rpow_sub_sub {p : ℝ} (hp : 0 < p) {f : ℕ �
   set q := ENNReal.ofReal p
   have hfL (n : ℕ) : MemLp (f n) q ν := (hbdd n).trans_lt hC.lt_top
   have hf (n : ℕ) : AEStronglyMeasurable (f n) ν := (hfL n).aestronglyMeasurable
-  have hg : AEStronglyMeasurable g ν := aestronglyMeasurable_of_tendsto_ae atTop hf hlim
-  have hgC : eLpNorm g q ν ≤ C :=
-    Lp.eLpNorm_le_of_ae_tendsto (Eventually.of_forall hbdd) hf hg hlim
-  have hgL : MemLp g q ν := hgC.trans_lt hC.lt_top
-  have hfg (n : ℕ) : MemLp (f n - g) q ν := (hfL n).sub hgL
-  have hint {h : X → E} (hh : MemLp h q ν) : Integrable (fun x ↦ ‖h x‖ ^ p) ν := by
-    simpa [q, hp.le] using hh.integrable_norm_rpow (by simpa [q] using hp) ENNReal.ofReal_ne_top
-  have hfgi (n : ℕ) : Integrable (fun x ↦ ‖f n x - g x‖ ^ p) ν := hint (hfg n)
+  have hgL : MemLp g q ν := memLp_of_ae_tendsto_of_eLpNorm_le hC (.of_forall hbdd) hf hlim
+  have hfgi (n : ℕ) : Integrable (fun x ↦ ‖f n x - g x‖ ^ p) ν :=
+    (memLp_ofReal_iff_integrable_norm_rpow hp ((hf n).sub hgL.aestronglyMeasurable)).1
+      ((hfL n).sub hgL)
   -- A uniform bound `M` for `∫ ‖f n - g‖ ^ p`.
-  set M := (ENNReal.LpAddConst q * (C + C)).toReal ^ p
+  set M := (ENNReal.LpAddConst q * (C + eLpNorm g q ν)).toReal ^ p
   have hM (n : ℕ) : ∫ x, ‖f n x - g x‖ ^ p ∂ν ≤ M :=
-    integral_norm_rpow_le_toReal_rpow hp (hfg n)
-      (ENNReal.mul_ne_top (ENNReal.LpAddConst_lt_top q).ne (ENNReal.add_ne_top.2 ⟨hC, hC⟩))
+    integral_norm_rpow_le_toReal_rpow_of_eLpNorm_le (f := f n - g) hp
+      (ENNReal.mul_ne_top (ENNReal.LpAddConst_lt_top q).ne
+        (ENNReal.add_ne_top.2 ⟨hC, hgL.eLpNorm_ne_top⟩))
       ((eLpNorm_sub_le' q).trans (by gcongr; exact hbdd n))
   have hM0 : 0 ≤ M := by positivity
   refine tendsto_order.2 ⟨fun a ha ↦ Eventually.of_forall fun n ↦
@@ -186,7 +177,8 @@ theorem tendsto_integral_abs_norm_rpow_sub_sub {p : ℝ} (hp : 0 < p) {f : ℕ �
     simp only [ε]
     field_simp
   obtain ⟨hFint, hFlim⟩ :=
-    tendsto_integral_max_zero_abs_norm_rpow_sub_sub_sub_mul hp hε hf hg (hint hgL) hlim
+    tendsto_integral_max_zero_abs_norm_rpow_sub_sub_sub_mul hp hε hf hgL.aestronglyMeasurable
+      ((memLp_ofReal_iff_integrable_norm_rpow hp hgL.aestronglyMeasurable).1 hgL) hlim
   filter_upwards [hFlim.eventually (gt_mem_nhds (half_pos hb))] with n hn
   calc ∫ x, |‖f n x‖ ^ p - ‖f n x - g x‖ ^ p - ‖g x‖ ^ p| ∂ν
       ≤ ∫ x, (ε * ‖f n x - g x‖ ^ p + max 0
@@ -211,20 +203,16 @@ theorem tendsto_integral_norm_rpow_sub_integral_norm_sub_rpow {p : ℝ} (hp : 0 
     (hlim : ∀ᵐ x ∂ν, Tendsto (fun n ↦ f n x) atTop (𝓝 (g x))) :
     Tendsto (fun n ↦ ∫ x, ‖f n x‖ ^ p ∂ν - ∫ x, ‖f n x - g x‖ ^ p ∂ν) atTop
       (𝓝 (∫ x, ‖g x‖ ^ p ∂ν)) := by
-  set q := ENNReal.ofReal p
-  have hfL (n : ℕ) : MemLp (f n) q ν := (hbdd n).trans_lt hC.lt_top
-  have hf (n : ℕ) : AEStronglyMeasurable (f n) ν := (hfL n).aestronglyMeasurable
-  have hgL : MemLp g q ν :=
-    (Lp.eLpNorm_le_of_ae_tendsto (Eventually.of_forall hbdd) hf
-      (aestronglyMeasurable_of_tendsto_ae atTop hf hlim) hlim).trans_lt hC.lt_top
-  have hint {h : X → E} (hh : MemLp h q ν) : Integrable (fun x ↦ ‖h x‖ ^ p) ν := by
-    simpa [q, hp.le] using hh.integrable_norm_rpow (by simpa [q] using hp) ENNReal.ofReal_ne_top
+  have hfL (n : ℕ) : MemLp (f n) (ENNReal.ofReal p) ν := (hbdd n).trans_lt hC.lt_top
+  have hgL : MemLp g (ENNReal.ofReal p) ν := memLp_of_ae_tendsto_of_eLpNorm_le hC
+    (.of_forall hbdd) (fun n ↦ (hfL n).aestronglyMeasurable) hlim
   rw [tendsto_iff_norm_sub_tendsto_zero]
   refine squeeze_zero (fun n ↦ norm_nonneg _) (fun n ↦ ?_)
     (tendsto_integral_abs_norm_rpow_sub_sub hp hC hbdd hlim)
+  have hint {h : X → E} (hh : MemLp h (ENNReal.ofReal p) ν) : Integrable (‖h ·‖ ^ p) ν :=
+    (memLp_ofReal_iff_integrable_norm_rpow hp hh.aestronglyMeasurable).1 hh
   have hfgi : Integrable (fun x ↦ ‖f n x - g x‖ ^ p) ν := hint ((hfL n).sub hgL)
-  have hdiff : Integrable (fun x ↦ ‖f n x‖ ^ p - ‖f n x - g x‖ ^ p) ν := (hint (hfL n)).sub hfgi
-  rw [← integral_sub (hint (hfL n)) hfgi, ← integral_sub hdiff (hint hgL)]
+  rw [← integral_sub (hint (hfL n)) hfgi, ← integral_sub ((hint (hfL n)).sub' hfgi) (hint hgL)]
   exact norm_integral_le_integral_norm _
 
 end TauCeti
