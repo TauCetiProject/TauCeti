@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Affinoid.PowerBounded
 public import TauCeti.RingTheory.Nagata
 public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.Topology.Maps.Strict.Basic
+import TauCeti.RingTheory.Affinoid.FunctionAlgebra
 import TauCeti.RingTheory.Affinoid.Integral.Equation
 import TauCeti.RingTheory.Affinoid.MinimalPolynomial
 import TauCeti.RingTheory.Affinoid.Multiplicative
@@ -55,6 +56,14 @@ a topologically nilpotent element plus an element of `ker f`. Hence a strict hom
 injective on canonical reductions exactly when its kernel is nilpotent, and a strict
 homomorphism out of a reduced affinoid algebra is injective exactly when it is injective on
 canonical reductions.
+
+Conversely, a homomorphism out of a reduced affinoid algebra which is injective on canonical
+reductions is strict, and even a closed embedding. Such a homomorphism preserves supremum
+seminorms, and reduced affinoid algebras are Banach function algebras
+(`TauCeti.IsAffinoidAlgebra.exists_norm_le_mul_supSeminorm`), so
+`‖a‖ ≤ C |a|sup = C |f a|sup ≤ C ‖f a‖` for some `C > 0`. For reduced `A`, being a topological
+embedding (injective and strict), preserving supremum seminorms and being injective on canonical
+reductions are therefore equivalent.
 
 An integral homomorphism induces an integral map on canonical reductions. A power-bounded `f`
 satisfies an integral equation whose coefficients have supremum seminorm at most `|f|sup ^ k`
@@ -119,6 +128,10 @@ canonical reductions:
   canonical reductions exactly when its kernel is nilpotent.
 * `AlgHom.injective_reductionMap_iff_injective`: for reduced `A`, a strict homomorphism is
   injective on canonical reductions exactly when it is injective.
+* `AlgHom.isClosedEmbedding_of_injective_reductionMap`,
+  `AlgHom.injective_reductionMap_iff_isEmbedding`: for reduced `A`, a homomorphism is injective on
+  canonical reductions exactly when it is a topological embedding, and it is then a closed
+  embedding.
 * `AlgHom.isIntegral_powerBoundedMap`, `AlgHom.isIntegral_reductionMap`: an integral
   homomorphism is integral on power-bounded subrings and on canonical reductions.
 * `AlgHom.reductionMap_mul_eq_zero_iff`, `AlgHom.isTorsionFree_reductionMap`,
@@ -441,6 +454,46 @@ theorem injective_reductionMap_iff_injective [IsReduced A] (f : A →ₐ[K] B)
   rw [f.injective_reductionMap_iff_ker_le_nilradical hA hB hf,
     (RingHom.injective_iff_ker_eq_bot f).mp hinj]
   exact bot_le
+
+/-- **Injectivity on canonical reductions bounds the norm from below** [BGR, 6.3.1/6]: if `A` is
+reduced and `f` is injective on canonical reductions, there is `C > 0` with `‖a‖ ≤ C ‖f a‖` for
+every `a : A`. The chosen complete algebra norms of `A` and `B` are arbitrary. -/
+theorem exists_norm_le_mul_norm_of_injective_reductionMap [IsReduced A] (f : A →ₐ[K] B)
+    (hA : IsAffinoidAlgebra K A) (hB : IsAffinoidAlgebra K B)
+    (h : Function.Injective (f.reductionMap hA hB)) :
+    ∃ C : ℝ, 0 < C ∧ ∀ a : A, ‖a‖ ≤ C * ‖f a‖ := by
+  obtain ⟨C, hC, hCa⟩ := hA.exists_norm_le_mul_supSeminorm
+  refine ⟨C, hC, fun a ↦ (hCa a).trans ?_⟩
+  rw [← (f.injective_reductionMap_iff_supSeminorm_eq hA hB).mp h a]
+  exact mul_le_mul_of_nonneg_left (hB.supSeminorm_le_norm (f a)) hC.le
+
+/-- **Homomorphisms injective on canonical reductions are closed embeddings** [BGR, 6.3.1/6]:
+a homomorphism out of a reduced affinoid algebra which is injective on canonical reductions is a
+closed topological embedding, in particular strict and injective. No continuity of `f` is
+assumed. -/
+theorem isClosedEmbedding_of_injective_reductionMap [IsReduced A] (f : A →ₐ[K] B)
+    (hA : IsAffinoidAlgebra K A) (hB : IsAffinoidAlgebra K B)
+    (h : Function.Injective (f.reductionMap hA hB)) : IsClosedEmbedding f := by
+  have := hA.isNoetherianRing
+  obtain ⟨C, -, hC⟩ := f.exists_norm_le_mul_norm_of_injective_reductionMap hA hB h
+  have hanti : AntilipschitzWith C.toNNReal f :=
+    AddMonoidHomClass.antilipschitz_of_bound f fun a ↦ (hC a).trans <|
+      mul_le_mul_of_nonneg_right (Real.le_coe_toNNReal C) (norm_nonneg _)
+  exact hanti.isClosedEmbedding (uniformContinuous_addMonoidHom_of_continuous
+    (f := (f : A →+ B)) (hB.continuous_algHom f))
+
+/-- **Strict homomorphisms out of reduced affinoid algebras** [BGR, 6.3.1/6]: a homomorphism out
+of a reduced affinoid algebra is injective on canonical reductions exactly when it is a
+topological embedding, that is, injective and strict (`isEmbedding_iff_isStrictMap_injective`).
+By `AlgHom.injective_reductionMap_iff_supSeminorm_eq`, both conditions also say that `f`
+preserves supremum seminorms. -/
+theorem injective_reductionMap_iff_isEmbedding [IsReduced A] (f : A →ₐ[K] B)
+    (hA : IsAffinoidAlgebra K A) (hB : IsAffinoidAlgebra K B) :
+    Function.Injective (f.reductionMap hA hB) ↔ IsEmbedding f := by
+  refine ⟨fun h ↦ (f.isClosedEmbedding_of_injective_reductionMap hA hB h).isEmbedding,
+    fun hf ↦ ?_⟩
+  obtain ⟨hstrict, hinj⟩ := isEmbedding_iff_isStrictMap_injective.mp hf
+  exact (f.injective_reductionMap_iff_injective hA hB hstrict).mpr hinj
 
 /-- **Surjections with nilpotent kernel induce bijections on canonical reductions** [BGR, 6.3.1/2]:
 every surjective affinoid homomorphism whose kernel is contained in the nilradical induces a

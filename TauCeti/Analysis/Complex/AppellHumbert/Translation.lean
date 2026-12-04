@@ -44,7 +44,13 @@ The twisted translations satisfy the Heisenberg relations: `T_u T_v = exp (-πi 
 (`TauCeti.AppellHumbertData.twistedTranslate_twistedTranslate`), so two of them commute up to the
 phase `exp (2πi E (v, u))`
 (`TauCeti.AppellHumbertData.twistedTranslate_twistedTranslate_eq_smul_swap`). They are
-compatible with products and powers of theta functions. For `a` in the dual `L^⊥` of `L`, the
+compatible with products and powers of theta functions. A translate `T_a f` of a theta function is
+an eigenvector of every `T_l`, `l ∈ L`
+(`TauCeti.AppellHumbertData.twistedTranslate_twistedTranslate_eq_smul_of_mem_thetaSpace`), and
+`(T_a f) (-z) = (T_(-a) (f ∘ -)) (z)` (`TauCeti.AppellHumbertData.twistedTranslate_neg_comp_neg`,
+`TauCeti.AppellHumbertData.normalizedTranslate_neg_comp_neg`); if `χ² = 1`, the reflection
+`z ↦ f (-z)` of a theta function is one (`TauCeti.AppellHumbertData.comp_neg_mem_thetaSpace`).
+For `a` in the dual `L^⊥` of `L`, the
 restriction `U_a` of `T_a` to the theta functions of `D`
 (`TauCeti.AppellHumbertData.twistedTranslateEnd`) satisfies the same relations as endomorphisms.
 
@@ -279,6 +285,12 @@ theorem twistedTranslate_twistedTranslate_neg (u : V) (f : V → ℂ) :
     D.twistedTranslate u (D.twistedTranslate (-u) f) = f := by
   simpa using D.twistedTranslate_neg_twistedTranslate (-u) f
 
+/-- The twisted translate by `-a` of `z ↦ f (-z)` is the twisted translate by `a` of `f`,
+evaluated at `-z`. -/
+theorem twistedTranslate_neg_comp_neg (a : V) (f : V → ℂ) (z : V) :
+    D.twistedTranslate (-a) (fun w ↦ f (-w)) z = D.twistedTranslate a f (-z) := by
+  simp [add_comm]
+
 /-- **The Heisenberg commutation relation**: two twisted translations commute up to the phase
 `exp (2πi E (v, u))`. -/
 theorem twistedTranslate_twistedTranslate_eq_smul_swap (u v : V) (f : V → ℂ) :
@@ -321,6 +333,31 @@ theorem twistedTranslate_eq_smul_of_mem_thetaSpace (hf : f ∈ D.thetaSpace) (l 
   rw [twistedTranslate_apply, apply_add_of_mem_thetaSpace hf, factor_def, Pi.smul_apply,
     smul_eq_mul, exp_neg]
   field_simp
+
+/-- **A translate of a theta function is an eigenvector of the translations by periods**: for a
+theta function `f` of `D`, `l ∈ L` and `a ∈ V`,
+`T_l (T_a f) = exp (2πi E (a, l)) χ (l) • T_a f`. -/
+theorem twistedTranslate_twistedTranslate_eq_smul_of_mem_thetaSpace (hf : f ∈ D.thetaSpace)
+    (l : L) (a : V) :
+    D.twistedTranslate l (D.twistedTranslate a f) =
+      ((D.riemannChar a l : ℂ) * D.semichar l) • D.twistedTranslate a f := by
+  rw [D.twistedTranslate_twistedTranslate_eq_smul_swap,
+    twistedTranslate_eq_smul_of_mem_thetaSpace hf]
+  simp [smul_smul, riemannChar_apply]
+
+/-- **Symmetric theta functions.** If the semicharacter of `D` has square `1`, then `z ↦ f (-z)`
+is a theta function of `D` for every theta function `f` of `D`. -/
+theorem comp_neg_mem_thetaSpace (hχ : ∀ l : L, D.semichar l ^ 2 = 1) (hf : f ∈ D.thetaSpace) :
+    (fun z ↦ f (-z)) ∈ D.thetaSpace := by
+  refine (mem_thetaSpace_iff _).mpr
+    ⟨(differentiable_of_mem_thetaSpace hf).comp differentiable_id.neg, fun l z ↦ ?_⟩
+  have hχ' : D.semichar (-l) = D.semichar l := by
+    rw [semichar_apply_neg]
+    exact inv_eq_of_mul_eq_one_right (by rw [← sq, hχ])
+  have h := apply_add_of_mem_thetaSpace hf (-l) (-z)
+  rw [factor_def, hχ'] at h
+  rw [neg_add, factor_def]
+  simpa using h
 
 /-- On a theta function, changing `u` by `l ∈ L` changes the twisted translation by `u` by the
 scalar `exp (πi E (u, l)) χ (l)`. -/
@@ -427,6 +464,12 @@ theorem normalizedTranslate_apply (b : V →L[ℂ] V) (x : V) (f : V → ℂ) :
 theorem normalizedTranslate_zero (b : V →L[ℂ] V) (f : V → ℂ) :
     D.normalizedTranslate b 0 f = f := by
   simp
+
+/-- The normalised translate by `-a` of `z ↦ f (-z)` is the normalised translate by `a` of `f`,
+evaluated at `-z`: the canonical multiplier `χ_b (a) = exp (πi E (a, b a))` is even in `a`. -/
+theorem normalizedTranslate_neg_comp_neg (b : V →L[ℂ] V) (a : V) (f : V → ℂ) (z : V) :
+    D.normalizedTranslate b (-a) (fun w ↦ f (-w)) z = D.normalizedTranslate b a f (-z) := by
+  simp [twistedTranslate_neg_comp_neg, -twistedTranslate_apply]
 
 /-- **The Heisenberg law of the normalised translations**: if
 `E (b u, w) + E (u, b w) = E (u, w)`, then `N_x N_y = exp (2πi E (y, b x)) N_(x + y)`. -/

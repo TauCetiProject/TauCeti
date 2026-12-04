@@ -28,6 +28,8 @@ These are used to count the principal minors of an adjacency matrix.
 
 ## Main results
 
+* `SimpleGraph.isIndepSet_fromRel_iff`: independence in `SimpleGraph.fromRel r` is pairwise
+  avoidance of `r`.
 * `SimpleGraph.isClique_range_iff_pairwise`: the range of an injective family is a clique exactly
   when its members are pairwise adjacent.
 * `SimpleGraph.sum_powersetCard_ite_isClique`: summing a constant over the `k`-sets of vertices
@@ -56,6 +58,17 @@ namespace SimpleGraph
 open scoped Finset
 
 variable {V W : Type*} {G : SimpleGraph V} {G' : SimpleGraph W}
+
+/-- A set is independent in `SimpleGraph.fromRel r` exactly when no distinct
+ordered pair of its vertices satisfies `r`. -/
+theorem isIndepSet_fromRel_iff (r : V → V → Prop) (S : Set V) :
+    (fromRel r).IsIndepSet S ↔ S.Pairwise (fun x y ↦ ¬ r x y) := by
+  simp only [isIndepSet_iff, fromRel_adj]
+  constructor
+  · intro h x hx y hy hne hxy
+    exact h hx hy hne ⟨hne, Or.inl hxy⟩
+  · intro h x hx y hy hne hadj
+    exact hadj.2.elim (h hx hy hne) (h hy hx hne.symm)
 
 /-- A vertex lies in a triangle exactly when it has two adjacent neighbours. -/
 theorem exists_isNClique_three_mem_iff {v : V} :

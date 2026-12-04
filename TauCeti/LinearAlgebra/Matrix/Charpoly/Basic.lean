@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import TauCeti.Algebra.Polynomial.LinearFactor
 
 /-!
@@ -21,6 +23,9 @@ homomorphism are conjugate have the same characteristic polynomial.
 `Matrix.charmatrix_mul_charmatrix_eq_iff`: two products `(z I - S) (z I - T)` and
 `(z I - S') (z I - T')` of monic linear matrix factors agree if and only if `S + T = S' + T'` and
 `S * T = S' * T'`.
+
+`Matrix.not_isUnit_charpoly`: the characteristic polynomial of a square matrix with nonempty
+index type over a nontrivial commutative ring is not a unit.
 -/
 
 public section
@@ -53,3 +58,12 @@ theorem Matrix.charmatrix_mul_charmatrix_eq_iff {R n : Type*} [CommRing R] [Fint
   rw [← matPolyEquiv.injective.eq_iff, map_mul, map_mul, matPolyEquiv_charmatrix,
     matPolyEquiv_charmatrix, matPolyEquiv_charmatrix, matPolyEquiv_charmatrix,
     X_sub_C_mul_X_sub_C_eq_iff]
+
+/-- The characteristic polynomial of a square matrix with nonempty index type over a nontrivial
+commutative ring is not a unit. -/
+theorem Matrix.not_isUnit_charpoly {R n : Type*} [CommRing R] [Nontrivial R] [Fintype n]
+    [DecidableEq n] [Nonempty n] (A : Matrix n n R) : ¬ IsUnit A.charpoly := by
+  intro h
+  have hdeg := congrArg natDegree (A.charpoly_monic.isUnit_iff.mp h)
+  rw [charpoly_natDegree_eq_dim, natDegree_one] at hdeg
+  exact Fintype.card_ne_zero hdeg
