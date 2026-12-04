@@ -11,7 +11,6 @@ import Mathlib.Algebra.Field.ZMod
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.DirichletDensity.Negligible
 import TauCeti.NumberTheory.LegendreSymbol.JacobiSymbol
-import TauCeti.NumberTheory.LegendreSymbol.JacobiSymbol.Prod
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 
