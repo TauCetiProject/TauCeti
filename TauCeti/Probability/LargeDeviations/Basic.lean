@@ -37,7 +37,7 @@ bounds are stated with `ε i` as a multiplier in `EReal`, where `0 * ⊥ = 0`, s
 * `TauCeti.Probability.IsGoodRateFunction.exists_isMinOn`: a good rate function attains a minimum
   over any nonempty closed set, even if all its values there are infinite.
 * `TauCeti.Probability.IsGoodRateFunction.exists_eq_biInf`: a good rate function attains its
-  infimum over a closed set whenever that infimum is finite.
+  infimum over every nonempty closed set.
 * `TauCeti.Probability.IsGoodRateFunction.biInf_pos`: a good rate function has a positive infimum
   over a closed set containing none of its zeros.
 * `TauCeti.Probability.HasLDP.eventually_pos`: the inverse speed of a large deviation principle is
@@ -89,27 +89,26 @@ theorem IsGoodRateFunction.exists_isMinOn [TopologicalSpace X] {I : X → ℝ≥
     obtain ⟨hx₀F, hx₀I⟩ := Set.mem_sep_iff.1 hx₀
     exact ⟨x₀, hx₀F, (isMinOn_sublevel_iff hx₀I).1 hmin⟩
   · obtain ⟨x, hx⟩ := hne
-    refine ⟨x, hx, fun y hy => ?_⟩
+    refine ⟨x, hx, isMinOn_iff.mpr (fun y hy => ?_)⟩
     have hyI : ∞ ≤ I y := le_of_not_gt fun hlt => hfin ⟨y, hy, hlt⟩
     exact le_top.trans hyI
 
-/-- A good rate function attains its infimum over every closed set on which that infimum is
-finite. -/
+/-- A good rate function attains its infimum over every nonempty closed set `F`. -/
 theorem IsGoodRateFunction.exists_eq_biInf [TopologicalSpace X] {I : X → ℝ≥0∞}
-    (hI : IsGoodRateFunction I) {F : Set X} (hF : IsClosed F) (hfin : ⨅ x ∈ F, I x ≠ ∞) :
+    (hI : IsGoodRateFunction I) {F : Set X} (hF : IsClosed F) (hne : F.Nonempty) :
     ∃ x ∈ F, I x = ⨅ y ∈ F, I y := by
-  obtain ⟨x₁, hx₁, -⟩ : ∃ x₁ ∈ F, I x₁ < ∞ := by
-    simpa only [iInf_lt_iff, exists_prop] using lt_top_iff_ne_top.mpr hfin
-  obtain ⟨x, hx, hmin⟩ := hI.exists_isMinOn hF ⟨x₁, hx₁⟩
+  obtain ⟨x, hx, hmin⟩ := hI.exists_isMinOn hF hne
   exact ⟨x, hx, (iInf_subtype'.trans (hmin.iInf_eq hx)).symm⟩
 
 /-- A good rate function is bounded away from `0` on a closed set containing none of its zeros:
-its infimum there is attained, hence positive. -/
+if the set is nonempty, its infimum there is attained, hence positive. -/
 theorem IsGoodRateFunction.biInf_pos [TopologicalSpace X] {I : X → ℝ≥0∞}
     (hI : IsGoodRateFunction I) {F : Set X} (hF : IsClosed F) (hzero : ∀ x ∈ F, I x ≠ 0) :
     0 < ⨅ x ∈ F, I x := by
   refine pos_iff_ne_zero.2 fun hd => ?_
-  obtain ⟨x, hxF, hx⟩ := hI.exists_eq_biInf hF (hd ▸ ENNReal.zero_ne_top)
+  have hne : F.Nonempty := Set.ne_empty_iff_nonempty.1 fun he =>
+    ENNReal.zero_ne_top (by simpa only [he, iInf_emptyset] using hd.symm)
+  obtain ⟨x, hxF, hx⟩ := hI.exists_eq_biInf hF hne
   exact hzero x hxF (hx.trans hd)
 
 /-- The family `μ i`, `i` along the filter `l`, satisfies a large deviation principle with inverse
