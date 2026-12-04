@@ -21,12 +21,10 @@ identities that splitting gives on the *real* side:
   `W.projReal s` that follow from the tensor factorization.
 
 These are model identities for the space of data `𝒮(V)` of §3.4: they are not theta
-functions. The theta objects of the source layer (the theta value and the entire
-theta function of a datum) are deliberately not part of this file: in the source
-they are defined through the theta functional of §3.6 and its quasi-periodicity law,
-which are not yet available in this library, and defining them through evaluation at
-the origin instead would make them degenerate (every positive-degree integrated
-monomial coefficient would vanish). They belong with the layer that follows §3.6.
+functions. The theta value and the entire theta function of a datum, which in the
+source are defined through the theta functional and its quasi-periodicity law, are
+not part of this file: what is proved here is the tensor-factorization layer, whose
+statements are independent of any theta functional.
 
 ## Attribution
 
@@ -37,10 +35,8 @@ commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
 tensor factorization of the integrated real representation, and the pairing formulas
 for it. In ShortProof the same file also carries the theta value and the entire theta
 function of a datum, stated for functions on the space of data equipped with its
-theta functional `θ(f) = θ(ϱ(·) f)` and its quasi-periodicity law; those inputs — the
-theta functional on `𝒮(V)` and the quasi-periodicity of data — belong to an earlier
-layer (§3.6) that is not yet available here, so the theta objects and the statements
-that depend on them are not part of this file. What is proved here is exactly the
+theta functional `θ(f) = θ(ϱ(·) f)` and its quasi-periodicity law; the theta objects
+themselves are not part of this file. What is proved here is exactly the
 part of the layer that the reproducing-model reading supports on its own: the
 tensor-factorization identities of the splitting.
 -/
@@ -78,6 +74,7 @@ noncomputable def finiteRestriction (s : n → ℤˣ) :
     (μ₁ := Fock.measure (InfinitePlace E × n))
     (μ₂ := finiteVectorMeasure (𝓞 E) E n)).choose
 
+@[simp]
 theorem finiteRestriction_apply (s : n → ℤˣ) (f : W.spaceOfData s)
     (z : n → 𝔸ᶠ[E]) : W.finiteRestriction s f z = f (W.coordEquiv (0, z)) := by
   have h := ((W.adelicOrthogonalSum s).exists_restriction (μ := W.vacuumMeasure n)
@@ -160,14 +157,7 @@ projection: if `∫ v f = 0` for all `v`, then `P f = 0`. -/
 theorem eq_zero_of_realIntegrated_eq_zero (s : n → ℤˣ) {f : W.spaceOfData s}
     (hf : ∀ v : FockSpace (blockSign (InfinitePlace E) s), W.realIntegrated s v f = 0) :
     W.projReal s f = 0 := by
-  have h := innerSL_realIntegrated W s ReproducingModel.vacuum ReproducingModel.vacuum f f
-  have h0 : ReproducingModel.innerSL (0 : W.spaceOfData s) 0 = 0 := by
-    simp
-  have hvac : ReproducingModel.innerSL (ReproducingModel.vacuum :
-      FockSpace (blockSign (InfinitePlace E) s)) ReproducingModel.vacuum = 1 := by
-    rw [ReproducingModel.innerSL_vacuum, ReproducingModel.vacuum_apply]
-    simp [Fock.gaussian_apply]
-  rw [hf, h0, hvac, one_mul] at h
-  exact ReproducingModel.eq_zero_of_innerSL_self h.symm
+  rw [projReal_apply]
+  exact hf _
 
 end TauCeti.WeilData
