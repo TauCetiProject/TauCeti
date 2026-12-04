@@ -63,6 +63,8 @@ family of almost complex structures on a mapping torus has to reach after one tu
 * `TauCeti.SmoothAlmostComplexStructure.pullback_mul`,
   `TauCeti.SmoothAlmostComplexStructure.pullback_one`: pullback is a right action of the group of
   self-diffeomorphisms.
+* `TauCeti.SmoothAlmostComplexStructure.pullback_zpow_pullback_of_semiconj`: a diffeomorphism
+  conjugating `φ` to `ψ` intertwines the pullbacks along their powers.
 * `TauCeti.SmoothTwoForm.Tames.pullback`, `TauCeti.SmoothTwoForm.Invariant.pullback`,
   `TauCeti.SmoothTwoForm.Compatible.pullback`: tameness, invariance and compatibility pass to
   the pullbacks of the form and of the structure.
@@ -389,6 +391,28 @@ theorem pullback_mul (f g : M ≃ₘ⟮I, I⟯ M) (K : SmoothAlmostComplexStruct
 @[simp]
 theorem pullback_one (K : SmoothAlmostComplexStructure I M) : pullback 1 K = K := by
   rw [Diffeomorph.one_def, pullback_refl]
+
+/-- Pulling back along `h` and then along its inverse does nothing. -/
+@[simp]
+theorem pullback_symm_pullback (K : SmoothAlmostComplexStructure I' N) :
+    pullback h.symm (pullback h K) = K := by
+  rw [← pullback_trans, Diffeomorph.symm_trans_self, pullback_refl]
+
+/-- Pulling back along the inverse of `h` and then along `h` does nothing. -/
+@[simp]
+theorem pullback_pullback_symm (K : SmoothAlmostComplexStructure I M) :
+    pullback h (pullback h.symm K) = K := by
+  rw [← pullback_trans, Diffeomorph.self_trans_symm, pullback_refl]
+
+/-- If `h` conjugates the self-diffeomorphism `φ` of `M` to the self-diffeomorphism `ψ` of `N`,
+then pulling back along `h` intertwines pulling back along the powers `φ ^ k` and `ψ ^ k`:
+`(φ ^ k)^* (h^* K) = h^* ((ψ ^ k)^* K)`. -/
+theorem pullback_zpow_pullback_of_semiconj {φ : M ≃ₘ⟮I, I⟯ M} {ψ : N ≃ₘ⟮I', I'⟯ N}
+    (hφψ : Function.Semiconj h φ ψ) (k : ℤ) (K : SmoothAlmostComplexStructure I' N) :
+    pullback (φ ^ k) (pullback h K) = pullback h (pullback (ψ ^ k) K) := by
+  have htrans : (φ ^ k).trans h = h.trans (ψ ^ k) :=
+    Diffeomorph.ext fun x ↦ by simp [hφψ.diffeomorph_zpow_right k x]
+  rw [← pullback_trans, ← pullback_trans, htrans]
 
 end SmoothAlmostComplexStructure
 

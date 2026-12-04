@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Cayley.Path
-public import TauCeti.Geometry.Symplectic.Manifold.Suspension.SeamExtension
+public import TauCeti.Geometry.Symplectic.Manifold.Suspension.Seam.Extension
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
@@ -167,7 +167,7 @@ theorem seamStructure_one : seamStructure φ J₀ 1 = J₀.pullback φ := by
   rw [seamStructure, zpow_one]
 
 /-- Pulling `J_j = (φ ^ j)^* J₀` back by `φ ^ k` gives `J_(j + k)`. -/
-theorem seamStructure_pullback_zpow (j k : ℤ) :
+theorem pullback_zpow_seamStructure (j k : ℤ) :
     (seamStructure φ J₀ j).pullback (φ ^ k) = seamStructure φ J₀ (j + k) := by
   rw [seamStructure, seamStructure, ← SmoothAlmostComplexStructure.pullback_mul, ← zpow_add]
 
@@ -201,8 +201,8 @@ theorem pullback_zpow_seamPath (k : ℤ) (t : ℝ) :
         (compatible_seamStructure hσ hJ₀ (k + 1)).tames (3 * t - 1) := by
   rw [seamPath, SmoothTwoForm.Compatible.pullback_cayleyPath]
   exact SmoothTwoForm.Compatible.cayleyPath_congr _ _ _ _
-    (by rw [seamStructure_pullback_zpow, zero_add])
-    (by rw [seamStructure_pullback_zpow, add_comm]) _
+    (by rw [pullback_zpow_seamStructure, zero_add])
+    (by rw [pullback_zpow_seamStructure, add_comm]) _
 
 /-- On the slab `k - 1/3 ≤ t ≤ k + 4/3`, the seam extension of the Cayley collar path is the
 pullback by `φ ^ k` of the path at time `t - k`: the neighbouring pieces agree with it on the
@@ -304,29 +304,16 @@ theorem contMDiff_seamFamily_family_of_contMDiff_seamStructure
     ContMDiff (IP.prod (𝓘(ℝ, ℝ × ℝ).prod I)) (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞
       (fun q : P × ((ℝ × ℝ) × M) ↦ TotalSpace.mk' (E →L[ℝ] E)
         (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) q.2.2
-        (LinearMap.toContinuousLinearMap (seamFamily (hΦ q.1) (hK₀ q.1) q.2).toLinearMap)) := by
-  -- The Cayley collar paths are constant on the collars, and their pullbacks by `Φ p ^ k` are
-  -- the Cayley paths from `(Φ p ^ k)^* K₀ p` to `(Φ p ^ (k + 1))^* K₀ p`, which are smooth.
-  refine contMDiff_seamExtensionFamily_family_of_contMDiff_pullback
-    (γ := fun p ↦ seamPath (hΦ p) (hK₀ p)) (fun p ↦ ?_) (fun p ↦ ?_) fun k ↦ ?_
-  · filter_upwards [(isOpen_Iio.preimage continuous_snd).mem_nhds
-      (show (p, (0 : ℝ)).2 ∈ Iio (1 / 3 : ℝ) by norm_num)] with q hq
-    rw [seamPath_of_le _ _ (le_of_lt hq), seamPath_of_le _ _ (by norm_num)]
-  · filter_upwards [(isOpen_Ioi.preimage continuous_snd).mem_nhds
-      (show (p, (1 : ℝ)).2 ∈ Ioi (2 / 3 : ℝ) by norm_num)] with q hq
-    rw [seamPath_of_ge _ _ (le_of_lt hq), seamPath_of_le _ _ (by norm_num)]
-  have hreassoc : ContMDiff ((IP.prod 𝓘(ℝ)).prod I) (IP.prod I) ∞
-      (fun r : (P × ℝ) × M ↦ (r.1.1, r.2)) :=
-    (contMDiff_fst.comp contMDiff_fst).prodMk contMDiff_snd
-  refine (SmoothTwoForm.Compatible.contMDiff_cayleyPath_family
-    (K₀ := fun r : P × ℝ ↦ seamStructure (Φ r.1) (K₀ r.1) k)
-    (K₁ := fun r : P × ℝ ↦ seamStructure (Φ r.1) (K₀ r.1) (k + 1))
-    (fun r ↦ compatible_seamStructure (hΦ r.1) (hK₀ r.1) k)
-    (fun r ↦ (compatible_seamStructure (hΦ r.1) (hK₀ r.1) (k + 1)).tames)
-    ((hs k).comp hreassoc) ((hs (k + 1)).comp hreassoc)
-    ((ContDiff.contMDiff (by fun_prop : ContDiff ℝ ∞ (fun t : ℝ ↦ 3 * t - 1))).comp
-      contMDiff_snd)).congr fun q ↦ ?_
-  rw [pullback_zpow_seamPath, Function.comp_apply]
+        (LinearMap.toContinuousLinearMap (seamFamily (hΦ q.1) (hK₀ q.1) q.2).toLinearMap)) :=
+    fun q₀ ↦ by
+  -- Every time `t₀` lies in the slab around `⌊t₀⌋`.
+  have h₀ := Int.floor_le q₀.2.1.2
+  have h₁ := Int.lt_floor_add_one q₀.2.1.2
+  have hopen : IsOpen {q : P × ((ℝ × ℝ) × M) |
+      q.2.1.2 ∈ Ioo ((⌊q₀.2.1.2⌋ : ℝ) - 1 / 3) (⌊q₀.2.1.2⌋ + 4 / 3)} :=
+    isOpen_Ioo.preimage (by fun_prop)
+  exact (contMDiffOn_seamFamily_family hΦ hK₀ ⌊q₀.2.1.2⌋ (hs _) (hs _)).contMDiffAt
+    (hopen.mem_nhds ⟨by linarith, by linarith⟩)
 
 /-- For a family `K₀ p` of `σ`-compatible structures depending smoothly on a parameter `p` in a
 manifold `P`, the seam-compatible vertical families built from the `K₀ p` depend smoothly on
@@ -427,10 +414,8 @@ include h in
 along `e` of the structures `(ψ ^ k)^* J₀'`. -/
 theorem seamStructure_pullback (k : ℤ) :
     seamStructure φ (J₀'.pullback e) k = (seamStructure ψ J₀' k).pullback e := by
-  have htrans : (φ ^ k).trans e = e.trans (ψ ^ k) :=
-    Diffeomorph.ext fun x ↦ by simp [h.diffeomorph_zpow_right k x]
-  rw [seamStructure, seamStructure, ← SmoothAlmostComplexStructure.pullback_trans,
-    ← SmoothAlmostComplexStructure.pullback_trans, htrans]
+  rw [seamStructure, seamStructure,
+    SmoothAlmostComplexStructure.pullback_zpow_pullback_of_semiconj e h]
 
 include h in
 /-- For a conjugacy `e` from `φ` to `ψ` pulling `J₀'` back to `J₀`, the Cayley collar path of

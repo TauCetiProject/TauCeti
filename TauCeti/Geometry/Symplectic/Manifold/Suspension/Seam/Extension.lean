@@ -133,6 +133,9 @@ theorem eq_seamExtension_iff {K : ℝ → SmoothAlmostComplexStructure I M} :
   refine ⟨?_, fun ⟨hK, hKγ⟩ ↦ funext fun t ↦ ?_⟩
   · rintro rfl
     exact ⟨seamExtension_add_one, fun t ht ↦ seamExtension_of_mem_Ico ht⟩
+  -- Pulling back by `φ⁻¹` undoes the seam rule.
+  have hK' (u : ℝ) : K (u - 1) = (K u).pullback φ.symm := by
+    simpa using (congrArg (·.pullback φ.symm) (hK (u - 1))).symm
   -- The seam rule propagates to every integer translation, by induction on the integer.
   have hKz : ∀ (k : ℤ) (u : ℝ), K (u + k) = (K u).pullback (φ ^ k) := by
     intro k
@@ -145,11 +148,9 @@ theorem eq_seamExtension_iff {K : ℝ → SmoothAlmostComplexStructure I M} :
       rw [← add_assoc, h, ih, zpow_add_one, SmoothAlmostComplexStructure.pullback_mul]
     | pred i ih =>
       intro u
-      have h := congrArg (fun J ↦ J.pullback (φ ^ (-1 : ℤ))) (hK (u + (-(i : ℤ) - 1 : ℤ)))
-      rw [← SmoothAlmostComplexStructure.pullback_mul, ← zpow_one_add, add_neg_cancel, zpow_zero,
-        SmoothAlmostComplexStructure.pullback_one] at h
-      rw [← h, show u + ((-(i : ℤ) - 1 : ℤ) : ℝ) + 1 = u + ((-(i : ℤ) : ℤ) : ℝ) by push_cast; ring,
-        ih, ← SmoothAlmostComplexStructure.pullback_mul, ← zpow_add, ← sub_eq_add_neg]
+      push_cast at ih ⊢
+      rw [← add_sub_assoc, hK', ih, zpow_sub_one, Diffeomorph.inv_def,
+        SmoothAlmostComplexStructure.pullback_mul]
   have h := hKz ⌊t⌋ (Int.fract t)
   rwa [Int.fract_add_floor, hKγ ⟨Int.fract_nonneg t, Int.fract_lt_one t⟩] at h
 
@@ -222,8 +223,7 @@ theorem mfderiv_symm_seamExtensionFamily (p : (ℝ × ℝ) × M) (v : TangentSpa
       seamExtensionFamily φ γ (p.1 + (0, 1), φ.symm p.2) (mfderiv I I φ.symm p.2 v) := by
   -- The structure at time `t` is the pullback by `φ⁻¹` of the structure at time `t + 1`.
   have hpull : (seamExtension φ γ (p.1.2 + 1)).pullback φ.symm = seamExtension φ γ p.1.2 := by
-    rw [seamExtension_add_one, ← SmoothAlmostComplexStructure.pullback_trans,
-      Diffeomorph.symm_trans_self, SmoothAlmostComplexStructure.pullback_refl]
+    rw [seamExtension_add_one, SmoothAlmostComplexStructure.pullback_symm_pullback]
   rw [seamExtensionFamily_apply, seamExtensionFamily_apply, Prod.snd_add, ← hpull,
     SmoothAlmostComplexStructure.mfderiv_pullback_apply]
 
@@ -409,11 +409,8 @@ of a path `γ'` on `[0, 1)`, the seam extension of `γ` for `φ` is the pullback
 seam extension of `γ'` for `ψ`. -/
 theorem seamExtension_pullback (hγ : ∀ t ∈ Ico (0 : ℝ) 1, γ t = (γ' t).pullback e) (t : ℝ) :
     seamExtension φ γ t = (seamExtension ψ γ' t).pullback e := by
-  have htrans : (φ ^ ⌊t⌋).trans e = e.trans (ψ ^ ⌊t⌋) :=
-    Diffeomorph.ext fun x ↦ by simp [h.diffeomorph_zpow_right ⌊t⌋ x]
   rw [seamExtension_def, seamExtension_def, hγ _ ⟨Int.fract_nonneg t, Int.fract_lt_one t⟩,
-    ← SmoothAlmostComplexStructure.pullback_trans, ← SmoothAlmostComplexStructure.pullback_trans,
-    htrans]
+    SmoothAlmostComplexStructure.pullback_zpow_pullback_of_semiconj e h]
 
 include h in
 /-- For a diffeomorphism `e` conjugating `φ` to `ψ` and a path `γ` which is the pullback along `e`
