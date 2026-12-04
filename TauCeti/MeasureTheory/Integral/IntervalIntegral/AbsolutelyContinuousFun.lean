@@ -43,6 +43,11 @@ fundamental-theorem results to curves.
 * `AbsolutelyContinuousOnInterval.intervalIntegrable_deriv_of_finiteDimensional` and
   `AbsolutelyContinuousOnInterval.integral_deriv_eq_sub_of_finiteDimensional`: integrability and
   the fundamental theorem for the canonical derivative of such a curve.
+* `AbsolutelyContinuousOnInterval.eNorm_sub_le_lintegral_deriv`: the increment of such a curve is
+  at most the lower integral of the norm of its derivative;
+  `TauCeti.eNorm_le_lintegral_Ioc_deriv_of_tendsto_nhdsGT` and
+  `TauCeti.eNorm_le_lintegral_Ici_deriv_of_tendsto_atTop` are its limits for a curve tending to
+  `0` at the left end of `(c, x]` or at `∞`.
 * `AbsolutelyContinuousOnInterval.integral_mul_deriv_eq_deriv_mul_of_ae_hasDerivAt`:
   integration by parts with supplied almost-everywhere derivatives.
 * `AbsolutelyContinuousOnInterval.integral_div_eq_log_sub_log`: the fundamental theorem for the
@@ -157,6 +162,17 @@ theorem integral_deriv_eq_sub_of_finiteDimensional [FiniteDimensional ℝ F]
   filter_upwards [hγ.boundedVariationOn.ae_differentiableAt_of_mem_uIcc] with t ht hmem
   exact (ht (uIoc_subset_uIcc hmem)).hasDerivAt
 
+/-- The increment of an absolutely continuous curve in a finite-dimensional real normed space is
+bounded by the lower integral of the norm of its derivative: `‖γ b - γ a‖ₑ ≤ ∫⁻_{[a, b]} ‖γ'‖ₑ`
+for `a ≤ b`. This is the absolutely continuous analogue of
+`eNorm_sub_le_lintegral_deriv_of_contDiffOn_Icc`. -/
+theorem eNorm_sub_le_lintegral_deriv [FiniteDimensional ℝ F]
+    (hγ : AbsolutelyContinuousOnInterval γ a b) (hab : a ≤ b) :
+    ‖γ b - γ a‖ₑ ≤ ∫⁻ t in Icc a b, ‖deriv γ t‖ₑ := by
+  rw [← hγ.integral_deriv_eq_sub_of_finiteDimensional, intervalIntegral.integral_of_le hab,
+    restrict_Ioc_eq_restrict_Icc]
+  exact eNorm_integral_le_lintegral_eNorm _
+
 /-- For two absolutely continuous curves with the same left endpoint, their pointwise distance
 is bounded by the `L¹` difference of their velocities over the whole interval. -/
 theorem norm_sub_le_integral_norm_deriv_sub [FiniteDimensional ℝ F] {p : ℝ → F}
@@ -201,6 +217,38 @@ theorem norm_sub_integral_le [FiniteDimensional ℝ F]
   simpa only [intervalIntegral.integral_of_le hab, norm_sub_rev] using hg
 
 end AbsolutelyContinuousOnInterval
+
+namespace TauCeti
+
+open Filter Topology
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] {γ : ℝ → F}
+
+/-- A curve in a finite-dimensional real normed space which is absolutely continuous on `[a, x]`
+for every `a ∈ (c, x)` and tends to `0` at `c⁺` satisfies `‖γ x‖ₑ ≤ ∫⁻_{(c, x]} ‖γ'‖ₑ`. -/
+theorem eNorm_le_lintegral_Ioc_deriv_of_tendsto_nhdsGT {c x : ℝ} (hcx : c < x)
+    (hγ : ∀ a ∈ Ioo c x, AbsolutelyContinuousOnInterval γ a x)
+    (hγ0 : Tendsto γ (𝓝[>] c) (𝓝 0)) :
+    ‖γ x‖ₑ ≤ ∫⁻ t in Ioc c x, ‖deriv γ t‖ₑ := by
+  have hlim : Tendsto (fun a ↦ ‖γ x - γ a‖ₑ) (𝓝[>] c) (𝓝 ‖γ x‖ₑ) := by
+    simpa only [sub_zero] using (tendsto_const_nhds.sub hγ0).eNorm
+  refine le_of_tendsto hlim ?_
+  filter_upwards [Ioo_mem_nhdsGT hcx] with a ha
+  exact ((hγ a ha).eNorm_sub_le_lintegral_deriv ha.2.le).trans
+    (lintegral_mono_set (Icc_subset_Ioc_iff ha.2.le |>.2 ⟨ha.1, le_rfl⟩))
+
+/-- A curve in a finite-dimensional real normed space which is absolutely continuous on `[x, b]`
+for every `b ≥ x` and tends to `0` at `∞` satisfies `‖γ x‖ₑ ≤ ∫⁻_{[x, ∞)} ‖γ'‖ₑ`. -/
+theorem eNorm_le_lintegral_Ici_deriv_of_tendsto_atTop {x : ℝ}
+    (hγ : ∀ b, x ≤ b → AbsolutelyContinuousOnInterval γ x b) (hγ0 : Tendsto γ atTop (𝓝 0)) :
+    ‖γ x‖ₑ ≤ ∫⁻ t in Ici x, ‖deriv γ t‖ₑ := by
+  have hlim : Tendsto (fun b ↦ ‖γ b - γ x‖ₑ) atTop (𝓝 ‖γ x‖ₑ) := by
+    simpa only [zero_sub, eNorm_neg] using (hγ0.sub tendsto_const_nhds).eNorm
+  refine le_of_tendsto hlim ?_
+  filter_upwards [eventually_ge_atTop x] with b hb
+  exact ((hγ b hb).eNorm_sub_le_lintegral_deriv hb).trans (lintegral_mono_set Icc_subset_Ici_self)
+
+end TauCeti
 
 namespace AbsolutelyContinuousOnInterval
 
