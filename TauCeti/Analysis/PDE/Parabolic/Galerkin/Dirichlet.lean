@@ -16,16 +16,18 @@ Let `Ω ⊆ ℝⁿ` be open and let `L(t)` be the divergence-form operator
 `L(t) u = -∂ᵢ(aⁱʲ(t, ·) ∂ⱼu) + bⁱ(t, ·) ∂ᵢu + c(t, ·) u`
 
 with bounded, jointly measurable coefficients, uniformly elliptic for almost every `t`. The weak
-solution `u ∈ L²(t₀, t₁; H¹₀(Ω))` of `∂ₜu + L(t) u = f`, `u = 0` on `(t₀, t₁) × ∂Ω`, exists and is
-unique by `TauCeti.PDE.exists_hasWeakLineDerivOn_gelfandDual_energyFormH1`. This file shows that
-it is the limit of the classical **Galerkin approximations** built on Dirichlet eigenfunctions.
+solution `u ∈ L²(t₀, t₁; H¹₀(Ω))` of `∂ₜu + L(t) u = f`, `u = 0` on `(t₀, t₁) × ∂Ω`, exists by
+`TauCeti.PDE.exists_hasWeakLineDerivOn_gelfandDual_energyFormH1` and is unique by
+`TauCeti.PDE.ae_eq_of_hasWeakLineDerivOn_gelfandDual_energyFormH1`; let `w` be its continuous
+`L²(Ω)`-valued representative. This file shows that `u` is the limit of the classical **Galerkin
+approximations** built on Dirichlet eigenfunctions.
 
 Let `φ i ∈ H¹₀(Ω)` be Dirichlet eigenfunctions of a time-independent symmetric operator `L₀` with
 coercive energy form, whose values form a Hilbert basis `e` of `L²(Ω)`, as
 `TauCeti.PDE.exists_hilbertBasis_forall_isDirichletEigenvalue` provides on a bounded domain, for
 instance for `L₀ = -Δ`. For finite index sets `K m` that eventually contain every finite set, let
 `u_m` solve `∂ₜu_m + L(t) u_m = f` tested against `span {φ i | i ∈ K m}`, starting from the
-truncated expansion `∑_{i ∈ K m} ⟪e i, u(t₀)⟫ e i` of the initial value. Then `u_m → u` in
+truncated expansion `∑_{i ∈ K m} ⟪e i, w(t₀)⟫ e i` of the initial value. Then `u_m → u` in
 `L²(t₀, t₁; H¹₀(Ω))`, and the continuous `L²(Ω)`-valued representatives converge uniformly on
 `[t₀, t₁]`
 (`TauCeti.PDE.tendsto_integral_norm_sub_sq_and_tendstoUniformlyOn_of_galerkin_energyFormH1`).
