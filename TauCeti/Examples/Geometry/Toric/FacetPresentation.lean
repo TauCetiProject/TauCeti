@@ -270,7 +270,7 @@ theorem not_isDelzant_halfLine : ¬IsDelzant ι₁ ![1] ![0] := by
   rintro ⟨hb, -, -⟩
   -- The half-line contains the strict half-space `{x | 0 < x 1}`, which is unbounded.
   refine not_isBounded_halfSpace_gt (φ := (ContinuousLinearMap.apply ℝ ℝ (1 : ℝ)).toLinearMap)
-    (fun h ↦ one_ne_zero (LinearMap.congr_fun h (ContinuousLinearMap.id ℝ ℝ))) 0
+    (fun h ↦ by simpa using LinearMap.congr_fun h (ContinuousLinearMap.id ℝ ℝ)) 0
     (hb.subset fun _ hx ↦ mem_halfLine_iff.2 hx.le)
 
 end TauCeti.Examples.FacetPresentation
