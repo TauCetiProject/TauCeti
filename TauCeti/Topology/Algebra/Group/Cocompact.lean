@@ -20,9 +20,6 @@ import TauCeti.Topology.Algebra.Group.Quotient.Compact
 Let `Γ` be a discrete subgroup of a locally compact topological group `G` whose coset space
 `G ⧸ Γ` is compact. This file proves three facts about such a pair.
 
-The compact-set lifting lemma `QuotientGroup.exists_isCompact_subset_image_mk` gives a compact set
-meeting every coset, used in `Subgroup.exists_isOpen_isCompact_forall_exists_mul_mem`.
-
 * **Finite generation.** If `G` is connected, then `Γ` is finitely generated
   (`Subgroup.fg_of_compactSpace_quotient`). Choose an open neighbourhood `U` of `1` inside a
   compact set `K` whose right translates by `Γ` cover `G`; the finitely many elements of `Γ` lying
@@ -36,6 +33,9 @@ meeting every coset, used in `Subgroup.exists_isOpen_isCompact_forall_exists_mul
 * **Compactness.** If `Γ` is compact, in particular finite, then `G` is compact
   (`Subgroup.compactSpace_of_compactSpace_subgroup`), as the projection `G → G ⧸ Γ` is proper.
   This uses neither discreteness nor local compactness.
+
+The compact-set lifting lemma `QuotientGroup.exists_isCompact_subset_image_mk` gives a compact set
+meeting every coset, used in `Subgroup.exists_isOpen_isCompact_forall_exists_mul_mem`.
 
 Real homomorphisms are written multiplicatively, as `χ : Γ →* Multiplicative ℝ`, so that they
 apply to groups written multiplicatively.
