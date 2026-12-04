@@ -140,23 +140,13 @@ theorem baseFormSMul_apply (c : SmoothForm IB B ℝ l) (ξ : adTensorialForms G 
 section BumpSection
 
 variable (IG) in
-/-- The adjoint action of `g`, read as a linear map of the model space `EG` of the Lie algebra,
-where the values of tensorial forms live. -/
+/-- The adjoint action of `g`, retyped as a linear map of the model space `EG` of the Lie algebra,
+where the values of tensorial forms live. A type ascription does not change the type
+`GroupLieAlgebra IG G` that Lean infers for `Lie.adjointContinuousLinearMap g`, so without this
+retyping the smoothness and scalar multiplication instances below are sought on
+`GroupLieAlgebra IG G` rather than `EG`. -/
 private def adEnd (g : G) : EG →L[ℝ] EG :=
   Lie.adjointContinuousLinearMap (I := IG) g
-
-omit [TopologicalSpace B] [ChartedSpace HB B] [IsManifold IB ∞ B] in
-private theorem adEnd_mul_apply (g g' : G) (w : EG) :
-    adEnd IG (g * g') w = adEnd IG g (adEnd IG g' w) := by
-  rw [adEnd, Lie.adjointContinuousLinearMap_mul]
-  -- The composite of the adjoint operators, read on the model space.
-  rfl
-
-omit [TopologicalSpace B] [ChartedSpace HB B] [IsManifold IB ∞ B] in
-private theorem adEnd_one_apply (w : EG) : adEnd IG (1 : G) w = w := by
-  rw [adEnd, Lie.adjointContinuousLinearMap_one]
-  -- The identity of `GroupLieAlgebra IG G`, read on the model space.
-  rfl
 
 variable {b₀ : B} {ψ : B → ℝ} {z₀ : EG}
 
@@ -181,11 +171,8 @@ private theorem contMDiff_bumpSection (hψ : ContMDiff IB 𝓘(ℝ) ∞ ψ)
     ContMDiff (IB.prod IG) 𝓘(ℝ, EG) ∞ (bumpSection (G := G) (P := P) IG b₀ ψ z₀) := by
   have hproj : Continuous (proj G P) := (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG).continuous
   refine contMDiff_of_tsupport fun x hx ↦ ?_
-  have hx' : proj G P x ∈ tsupport ψ := by
-    by_contra hn
-    have hn' : x ∈ (proj G P ⁻¹' tsupport ψ)ᶜ := hn
-    refine (mem_closure_iff_nhds.1 hx _ (((isClosed_tsupport ψ).preimage hproj).isOpen_compl
-      |>.mem_nhds hn')).elim fun y ⟨hy, hfy⟩ ↦ hfy (bumpSection_eq_zero hy)
+  have hx' : proj G P x ∈ tsupport ψ :=
+    ((tsupport_smul_subset_left _ _).trans (tsupport_comp_subset_preimage ψ hproj)) hx
   have hAd : ContMDiffAt (IB.prod IG) 𝓘(ℝ, EG →L[ℝ] EG) ∞
       (fun y ↦ adEnd IG (fiberCoord G P b₀ y)⁻¹) x :=
     (Lie.contMDiff_adjointContinuousLinearMap (I := IG) (G := G) _).comp x
@@ -200,8 +187,10 @@ private theorem bumpSection_op_smul (hψU : tsupport ψ ⊆ (trivializationAt G 
     (g : G) (x : ManifoldTotalSpace G P) :
     bumpSection IG b₀ ψ z₀ (op g • x) = adEnd IG g⁻¹ (bumpSection IG b₀ ψ z₀ x) := by
   by_cases hx : proj G P x ∈ tsupport ψ
-  · rw [bumpSection, bumpSection, proj_smul, fiberCoord_op_smul (hψU hx) g, mul_inv_rev,
-      adEnd_mul_apply, map_smul]
+  · rw [bumpSection, bumpSection, proj_smul, fiberCoord_op_smul (hψU hx) g, mul_inv_rev, map_smul]
+    -- `Ad(g⁻¹ h⁻¹) = Ad(g⁻¹) ∘ Ad(h⁻¹)`, read on the model space through `adEnd`.
+    exact congrArg (ψ (proj G P x) • ·)
+      (DFunLike.congr_fun (Lie.adjointContinuousLinearMap_mul (I := IG) _ _) z₀)
   · rw [bumpSection_eq_zero hx, bumpSection_eq_zero (by rwa [proj_smul]), map_zero]
 
 end BumpSection
@@ -222,12 +211,11 @@ theorem exists_adTensorialForms_zero_apply_eq [FiniteDimensional ℝ EB] [T2Spac
     ((trivializationAt G P b₀).open_baseSet.mem_nhds (mem_baseSet_trivializationAt G P b₀))
   set z₀ : EG := adEnd IG (fiberCoord G P b₀ x₀) z
   set F : C^∞⟮IB.prod IG, ManifoldTotalSpace G P; 𝓘(ℝ, EG), EG⟯ :=
-    ⟨bumpSection IG b₀ ψ z₀, contMDiff_bumpSection ψ.contMDiff hψU⟩
+    ⟨bumpSection IG b₀ ψ z₀, contMDiff_bumpSection ψ.contMDiff hψU⟩ with hF
   have hξ (x : ManifoldTotalSpace G P) (v : Fin 0 → TangentSpace (IB.prod IG) x) :
       (SmoothForm.ofFunction F : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val
         x v = bumpSection IG b₀ ψ z₀ x := by
-    rw [SmoothForm.coe_ofFunction, RoughForm.ofFunction_apply]
-    rfl
+    rw [SmoothForm.coe_ofFunction, RoughForm.ofFunction_apply, hF, ContMDiffMap.coeFn_mk]
   have hten : IsAdTensorialForm
       (SmoothForm.ofFunction F : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0) :=
     ⟨fun _ _ i _ ↦ i.elim0, fun g x v ↦ by
@@ -235,6 +223,7 @@ theorem exists_adTensorialForms_zero_apply_eq [FiniteDimensional ℝ EB] [T2Spac
       exact bumpSection_op_smul hψU g x⟩
   refine ⟨⟨_, mem_adTensorialForms.2 hten⟩, tsupport ψ, ψ.hasCompactSupport, ?_,
     fun x hx ↦ by rw [hξ, bumpSection_eq_zero hx]⟩
-  rw [hξ, bumpSection, ψ.eq_one, one_smul, ← adEnd_mul_apply, inv_mul_cancel, adEnd_one_apply]
+  rw [hξ, bumpSection, ψ.eq_one, one_smul]
+  exact Lie.adjointContinuousLinearMap_inv_adjointContinuousLinearMap _ z
 
 end TauCeti.PrincipalBundle

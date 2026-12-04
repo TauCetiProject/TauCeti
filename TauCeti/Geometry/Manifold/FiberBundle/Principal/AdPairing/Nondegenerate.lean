@@ -107,8 +107,7 @@ private theorem adPairing_val_eq_zero (η : adTensorialForms G P IB IG k)
   have h := adPairing_apply_mfderiv (κ := κ) (hκ := hκ) (η := η) (η' := ξ) x v
   rw [SmoothForm.wedgeWith_apply_zero_right, hξ x rfl, map_zero] at h
   rw [show w = fun i ↦ mfderiv (IB.prod IG) IB (proj G P) x (v i) from funext fun i ↦ (hv i).symm,
-    h]
-  rfl
+    h, zero_apply]
 
 /-- **The integrated pairing of tensorial forms is nondegenerate.** Over an oriented manifold `B`
 of positive dimension `m = k + l`, for a nondegenerate bilinear form `κ` on the Lie algebra
