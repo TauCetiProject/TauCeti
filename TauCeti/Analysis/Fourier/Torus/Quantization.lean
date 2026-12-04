@@ -19,15 +19,16 @@ trigonometric polynomials; here the symbol may depend on `x` and need not be bou
 
 For a symbol `b(k) e_ν(x)` with one spatial frequency `ν`, the formal adjoint of `Op(a)` for the
 `L²` pairing is the quantization of `conj (b (k - ν)) e_{-ν}(x)`: the frequency at which `b` is
-evaluated is shifted by `ν` (`TauCeti.inner_torusQuantize_smul_mFourier`).
+evaluated is shifted by `ν` (`TauCeti.UnitAddTorus.inner_quantize_smul_mFourier`).
 
 ## Main declarations
 
-* `TauCeti.torusQuantize`: the left quantization of a symbol on trigonometric polynomials.
-* `TauCeti.torusQuantize_single`: `Op(a) e_k = a(·, k) e_k`.
-* `TauCeti.inner_toLp_mFourier`: the Fourier modes are orthonormal in `L²(𝕋ᵈ)`.
-* `TauCeti.inner_torusQuantize_smul_mFourier`: the formal adjoint of a symbol with one spatial
-  frequency.
+* `TauCeti.UnitAddTorus.quantize`: the left quantization of a symbol on trigonometric
+  polynomials.
+* `TauCeti.UnitAddTorus.quantize_single`: `Op(a) e_k = a(·, k) e_k`.
+* `TauCeti.UnitAddTorus.inner_toLp_mFourier`: the Fourier modes are orthonormal in `L²(𝕋ᵈ)`.
+* `TauCeti.UnitAddTorus.inner_quantize_smul_mFourier`: the formal adjoint of a symbol with one
+  spatial frequency.
 
 ## References
 
@@ -42,7 +43,7 @@ noncomputable section
 open MeasureTheory _root_.UnitAddTorus
 open scoped InnerProductSpace
 
-namespace TauCeti
+namespace TauCeti.UnitAddTorus
 
 -- Mathlib states the orthonormality of the Fourier modes `UnitAddTorus.orthonormal_mFourier` for
 -- the product of the Haar probability measures on the circle factors, given by this instance.
@@ -68,28 +69,28 @@ theorem inner_toLp_mFourier (j k : d → ℤ) :
 `x ∈ 𝕋ᵈ` and indexed by the frequency `k ∈ ℤᵈ`, acting on trigonometric polynomials: the
 polynomial `∑ₖ u(k) e_k`, with finitely supported coefficients `u` and the Fourier modes
 `e_k = UnitAddTorus.mFourier k`, is sent to `Op(a) u = ∑ₖ u(k) a(·, k) e_k`. So
-`Op(a) e_k = a(·, k) e_k` (`torusQuantize_single`), and `Op(1) u` is the polynomial itself. -/
-def torusQuantize (a : (d → ℤ) → C(UnitAddTorus d, ℂ)) :
+`Op(a) e_k = a(·, k) e_k` (`quantize_single`), and `Op(1) u` is the polynomial itself. -/
+def quantize (a : (d → ℤ) → C(UnitAddTorus d, ℂ)) :
     ((d → ℤ) →₀ ℂ) →ₗ[ℂ] C(UnitAddTorus d, ℂ) :=
   Finsupp.linearCombination ℂ fun k ↦ a k * mFourier k
 
 /-- `Op(a)` sends the multiple `c e_k` of a Fourier mode to `c a(·, k) e_k`. -/
 @[simp]
-theorem torusQuantize_single (a : (d → ℤ) → C(UnitAddTorus d, ℂ)) (k : d → ℤ) (c : ℂ) :
-    torusQuantize a (Finsupp.single k c) = c • (a k * mFourier k) :=
+theorem quantize_single (a : (d → ℤ) → C(UnitAddTorus d, ℂ)) (k : d → ℤ) (c : ℂ) :
+    quantize a (Finsupp.single k c) = c • (a k * mFourier k) :=
   Finsupp.linearCombination_single ..
 
 /-- `Op(1)` sends finitely supported coefficients to their trigonometric polynomial. -/
-theorem torusQuantize_one_single (k : d → ℤ) (c : ℂ) :
-    torusQuantize 1 (Finsupp.single k c) = c • mFourier k := by
-  rw [torusQuantize_single, Pi.one_apply, one_mul]
+theorem quantize_one_single (k : d → ℤ) (c : ℂ) :
+    quantize 1 (Finsupp.single k c) = c • mFourier k := by
+  rw [quantize_single, Pi.one_apply, one_mul]
 
 /-- A symbol `b(k) e_ν(x)` with the single spatial frequency `ν` sends the mode `e_k` to the
 mode `e_{ν + k}`. -/
-theorem torusQuantize_smul_mFourier_single (ν : d → ℤ) (b : (d → ℤ) → ℂ) (k : d → ℤ) (c : ℂ) :
-    torusQuantize (fun k ↦ b k • mFourier ν) (Finsupp.single k c) =
+theorem quantize_smul_mFourier_single (ν : d → ℤ) (b : (d → ℤ) → ℂ) (k : d → ℤ) (c : ℂ) :
+    quantize (fun k ↦ b k • mFourier ν) (Finsupp.single k c) =
       (c * b k) • mFourier (ν + k) := by
-  rw [torusQuantize_single, smul_mul_assoc, smul_smul]
+  rw [quantize_single, smul_mul_assoc, smul_smul]
   congr 1
   ext x
   simp [mFourier_add]
@@ -98,11 +99,11 @@ theorem torusQuantize_smul_mFourier_single (ν : d → ℤ) (b : (d → ℤ) →
 trigonometric polynomials, the formal adjoint of the left quantization of `b(k) e_ν(x)` is the
 left quantization of `conj (b (k - ν)) e_{-ν}(x)`: the frequency at which `b` is evaluated is
 shifted by `ν`. -/
-theorem inner_torusQuantize_smul_mFourier (ν : d → ℤ) (b : (d → ℤ) → ℂ)
+theorem inner_quantize_smul_mFourier (ν : d → ℤ) (b : (d → ℤ) → ℂ)
     (u v : (d → ℤ) →₀ ℂ) :
-    ⟪ι (torusQuantize (fun k ↦ b k • mFourier ν) u), ι (torusQuantize 1 v)⟫_ℂ =
-      ⟪ι (torusQuantize 1 u),
-        ι (torusQuantize (fun k ↦ starRingEnd ℂ (b (k - ν)) • mFourier (-ν)) v)⟫_ℂ := by
+    ⟪ι (quantize (fun k ↦ b k • mFourier ν) u), ι (quantize 1 v)⟫_ℂ =
+      ⟪ι (quantize 1 u),
+        ι (quantize (fun k ↦ starRingEnd ℂ (b (k - ν)) • mFourier (-ν)) v)⟫_ℂ := by
   -- Both sides are sesquilinear in `(u, v)`, so it suffices to compare them on pairs of modes.
   induction u using Finsupp.induction_linear with
   | zero => simp
@@ -112,8 +113,8 @@ theorem inner_torusQuantize_smul_mFourier (ν : d → ℤ) (b : (d → ℤ) → 
     | zero => simp
     | add v₁ v₂ h₁ h₂ => simp only [map_add, inner_add_right, h₁, h₂]
     | single k c' =>
-      simp only [torusQuantize_smul_mFourier_single, torusQuantize_one_single, map_smul,
-        inner_smul_left, inner_smul_right, inner_toLp_mFourier]
+      simp only [quantize_smul_mFourier_single, quantize_one_single, map_smul, inner_smul_left,
+        inner_smul_right, inner_toLp_mFourier]
       by_cases h : ν + j = k
       · subst h
         simp only [add_sub_cancel_left, neg_add_cancel_left, ↓reduceIte, map_mul]
@@ -121,4 +122,4 @@ theorem inner_torusQuantize_smul_mFourier (ν : d → ℤ) (b : (d → ℤ) → 
       · have h' : j ≠ -ν + k := fun h' ↦ h (by rw [h', add_neg_cancel_left])
         simp [h, h']
 
-end TauCeti
+end TauCeti.UnitAddTorus

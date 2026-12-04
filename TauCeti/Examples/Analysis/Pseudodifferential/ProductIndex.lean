@@ -48,20 +48,21 @@ cutoffs near an axis used to approximate the product operator
   (`conicLiftCutoff_mul_ne_conicLiftCutoff_mul`).
 * **Identical cutoffs do not preserve formal adjunction.** Read the torus as `𝕋² = ℝ² / ℤ²`
   through `x ↦ 2π x`, so that the modes are `e_k = UnitAddTorus.mFourier k`, `k ∈ ℤ²`. The left
-  quantization of a symbol `a(x, k)` on trigonometric polynomials (`TauCeti.torusQuantize`) sends
-  `e_k` to `a(·, k) e_k`. For a symbol `b(k) e_ν(x)` with one spatial frequency `ν`, the formal
-  adjoint for the `L²` pairing is the quantization of `conj (b (k - ν)) e_{-ν}(x)`
-  (`TauCeti.inner_torusQuantize_smul_mFourier`): the frequency is shifted by `ν`. So
+  quantization of a symbol `a(x, k)` on trigonometric polynomials
+  (`TauCeti.UnitAddTorus.quantize`) sends `e_k` to `a(·, k) e_k`. For a symbol `b(k) e_ν(x)` with
+  one spatial frequency `ν`, the formal adjoint for the `L²` pairing is the quantization of
+  `conj (b (k - ν)) e_{-ν}(x)` (`TauCeti.UnitAddTorus.inner_quantize_smul_mFourier`): the
+  frequency is shifted by `ν`. So
   `P = e^{i x₁} D_{x₁}` and `P* = e^{-i x₁} (D_{x₁} - 1)`, with symbols `e^{i x₁} ξ₁` and
-  `e^{-i x₁} (ξ₁ - 1)`, are formally adjoint (`inner_torusQuantize_pSymbol`). Cutting off both
+  `e^{-i x₁} (ξ₁ - 1)`, are formally adjoint (`inner_quantize_pSymbol`). Cutting off both
   symbols by the same `c(ξ)` breaks this: the cut-off `P*` sends `e_{(3, 16)}` to
   `c(3, 16) (3 - 1) e_{(2, 16)} = 2 e_{(2, 16)}`
-  (`torusQuantize_cutPAdjointSymbol_single_three_sixteen`), whereas the formal adjoint of the
+  (`quantize_cutPAdjointSymbol_single_three_sixteen`), whereas the formal adjoint of the
   cut-off `P` is the quantization of `c(ξ - e₁) e^{-i x₁} (ξ₁ - 1)`
-  (`inner_torusQuantize_cutPSymbol`), with the cutoff at the shifted frequency, which sends it to
+  (`inner_quantize_cutPSymbol`), with the cutoff at the shifted frequency, which sends it to
   `c(2, 16) · 2 e_{(2, 16)} = 0`, since the cut-off `P` kills `e_{(2, 16)}`
-  (`torusQuantize_cutPSymbol_single_two_sixteen`). Hence the two cut-off operators are not
-  formally adjoint (`not_forall_inner_torusQuantize_cutPSymbol_eq`).
+  (`quantize_cutPSymbol_single_two_sixteen`). Hence the two cut-off operators are not
+  formally adjoint (`not_forall_inner_quantize_cutPSymbol_eq`).
 * **The dimension count.** For Fredholm factors whose kernels and cokernels have dimensions
   `(2, 1)` and `(3, 2)`, the completed external product block has kernel of dimension
   `2 · 3 + 1 · 2 = 8` and cokernel of dimension `1 · 3 + 2 · 2 = 7`, hence index
@@ -284,7 +285,7 @@ the axis `ξ₁ = 0` with `ε = 1 / 4` and `R = 4`: by `conicLiftCutoff_three_si
 `conicLiftCutoff_two_sixteen` they are `2` and `0`. They are the coefficients of `e_{(2, 16)}`
 in the images of `e_{(3, 16)}` under the quantization of the cut-off symbol
 `c(ξ) e^{-i x₁} (ξ₁ - 1)` of `P*` and under the formal adjoint of the cut-off `P`, respectively
-(`not_forall_inner_torusQuantize_cutPSymbol_eq`). -/
+(`not_forall_inner_quantize_cutPSymbol_eq`). -/
 theorem conicLiftCutoff_mul_ne_conicLiftCutoff_mul :
     conicLiftCutoff firstFrequency χ φ (1 / 4) 4 !₂[3, 16] * (3 - 1) ≠
       conicLiftCutoff firstFrequency χ φ (1 / 4) 4 !₂[2, 16] * 2 := by
@@ -297,7 +298,7 @@ end Torus
 
 section ToroidalQuantization
 
-open MeasureTheory _root_.UnitAddTorus
+open MeasureTheory _root_.UnitAddTorus TauCeti.UnitAddTorus
 
 -- Mathlib states the orthonormality of the Fourier modes `UnitAddTorus.orthonormal_mFourier` for
 -- the product of the Haar probability measures on the circle factors, given by this instance.
@@ -320,22 +321,22 @@ def pSymbol (k : Fin 2 → ℤ) : C(UnitAddTorus (Fin 2), ℂ) :=
   (k 0 : ℂ) • mFourier (Pi.single 0 1)
 
 /-- The left symbol `e^{-i x₁} (ξ₁ - 1)` of the formal adjoint `P* = e^{-i x₁} (D_{x₁} - 1)` of
-`P = e^{i x₁} D_{x₁}` (`inner_torusQuantize_pSymbol`). -/
+`P = e^{i x₁} D_{x₁}` (`inner_quantize_pSymbol`). -/
 def pAdjointSymbol (k : Fin 2 → ℤ) : C(UnitAddTorus (Fin 2), ℂ) :=
   ((k 0 : ℂ) - 1) • mFourier (-Pi.single 0 1)
 
 /-- The left quantizations of `e^{i x₁} ξ₁` and `e^{-i x₁} (ξ₁ - 1)` are formally adjoint on
 trigonometric polynomials. -/
-theorem inner_torusQuantize_pSymbol (u v : (Fin 2 → ℤ) →₀ ℂ) :
-    ⟪ι (torusQuantize pSymbol u), ι (torusQuantize 1 v)⟫_ℂ =
-      ⟪ι (torusQuantize 1 u), ι (torusQuantize pAdjointSymbol v)⟫_ℂ := by
+theorem inner_quantize_pSymbol (u v : (Fin 2 → ℤ) →₀ ℂ) :
+    ⟪ι (quantize pSymbol u), ι (quantize 1 v)⟫_ℂ =
+      ⟪ι (quantize 1 u), ι (quantize pAdjointSymbol v)⟫_ℂ := by
   have hp : pSymbol = fun k ↦ (k 0 : ℂ) • mFourier (Pi.single 0 1) := by
     funext k; simp [pSymbol]
   have hq : pAdjointSymbol = fun k ↦
       starRingEnd ℂ (((k - Pi.single 0 1 : Fin 2 → ℤ) 0 : ℤ) : ℂ) • mFourier (-Pi.single 0 1) := by
     funext k; simp [pAdjointSymbol]
   rw [hp, hq]
-  exact inner_torusQuantize_smul_mFourier _ _ u v
+  exact inner_quantize_smul_mFourier _ _ u v
 
 variable (χ : ConicCutoff) (φ : FrequencyCutoff (CoordinateSpace 2))
 
@@ -372,10 +373,10 @@ def cutPAdjointSymbol (k : Fin 2 → ℤ) : C(UnitAddTorus (Fin 2), ℂ) :=
 /-- The formal adjoint of the cut-off `P` is the left quantization of
 `c(ξ - e₁) e^{-i x₁} (ξ₁ - 1)`: the cutoff is evaluated at the shifted frequency, not at `ξ`
 as in `cutPAdjointSymbol`. -/
-theorem inner_torusQuantize_cutPSymbol (u v : (Fin 2 → ℤ) →₀ ℂ) :
-    ⟪ι (torusQuantize (cutPSymbol χ φ) u), ι (torusQuantize 1 v)⟫_ℂ =
-      ⟪ι (torusQuantize 1 u),
-        ι (torusQuantize (fun k ↦ (torusCutoff χ φ (k - Pi.single 0 1) : ℂ) • pAdjointSymbol k)
+theorem inner_quantize_cutPSymbol (u v : (Fin 2 → ℤ) →₀ ℂ) :
+    ⟪ι (quantize (cutPSymbol χ φ) u), ι (quantize 1 v)⟫_ℂ =
+      ⟪ι (quantize 1 u),
+        ι (quantize (fun k ↦ (torusCutoff χ φ (k - Pi.single 0 1) : ℂ) • pAdjointSymbol k)
           v)⟫_ℂ := by
   have hp : cutPSymbol χ φ =
       fun k ↦ ((torusCutoff χ φ k : ℂ) * (k 0 : ℂ)) • mFourier (Pi.single 0 1) := by
@@ -385,41 +386,41 @@ theorem inner_torusQuantize_cutPSymbol (u v : (Fin 2 → ℤ) →₀ ℂ) :
         (((k - Pi.single 0 1 : Fin 2 → ℤ) 0 : ℤ) : ℂ)) • mFourier (-Pi.single 0 1) := by
     funext k; simp [pAdjointSymbol, smul_smul]
   rw [hp, hq]
-  exact inner_torusQuantize_smul_mFourier _ _ u v
+  exact inner_quantize_smul_mFourier _ _ u v
 
 /-- The cut-off `P*` sends the mode `e_{(3, 16)}` to `2 e_{(2, 16)}`, since `c(3, 16) = 1`. -/
-theorem torusQuantize_cutPAdjointSymbol_single_three_sixteen :
-    torusQuantize (cutPAdjointSymbol χ φ) (Finsupp.single ![3, 16] 1) =
+theorem quantize_cutPAdjointSymbol_single_three_sixteen :
+    quantize (cutPAdjointSymbol χ φ) (Finsupp.single ![3, 16] 1) =
       (2 : ℂ) • mFourier ![2, 16] := by
   have hq : cutPAdjointSymbol χ φ = fun k ↦
       ((torusCutoff χ φ k : ℂ) * ((k 0 : ℂ) - 1)) • mFourier (-Pi.single 0 1) := by
     funext k; simp [cutPAdjointSymbol, pAdjointSymbol, smul_smul]
   have hk : -Pi.single 0 1 + ![3, 16] = (![2, 16] : Fin 2 → ℤ) := by
     ext i; fin_cases i <;> simp
-  rw [hq, torusQuantize_smul_mFourier_single, hk, torusCutoff_three_sixteen]
+  rw [hq, quantize_smul_mFourier_single, hk, torusCutoff_three_sixteen]
   norm_num
 
 /-- The cut-off `P` kills the mode `e_{(2, 16)}`, since `c(2, 16) = 0`. -/
-theorem torusQuantize_cutPSymbol_single_two_sixteen :
-    torusQuantize (cutPSymbol χ φ) (Finsupp.single ![2, 16] 1) = 0 := by
+theorem quantize_cutPSymbol_single_two_sixteen :
+    quantize (cutPSymbol χ φ) (Finsupp.single ![2, 16] 1) = 0 := by
   ext x
-  simp [torusQuantize_single, cutPSymbol, torusCutoff_two_sixteen]
+  simp [quantize_single, cutPSymbol, torusCutoff_two_sixteen]
 
 /-- **Identical symbol cutoffs do not preserve formal adjunction.** Although
 `P = e^{i x₁} D_{x₁}` and `P* = e^{-i x₁} (D_{x₁} - 1)` are formally adjoint
-(`inner_torusQuantize_pSymbol`), cutting both symbols off by the same cutoff `c(ξ)` near the axis
+(`inner_quantize_pSymbol`), cutting both symbols off by the same cutoff `c(ξ)` near the axis
 `ξ₁ = 0`, with `ε = 1 / 4` and `R = 4`, gives operators that are not: pairing the cut-off `P` of
 `e_{(2, 16)}` with `e_{(3, 16)}` gives `c(2, 16) · 2 = 0`, whereas pairing `e_{(2, 16)}` with the
 cut-off `P*` of `e_{(3, 16)}` gives `c(3, 16) (3 - 1) = 2`. -/
-theorem not_forall_inner_torusQuantize_cutPSymbol_eq :
+theorem not_forall_inner_quantize_cutPSymbol_eq :
     ¬ ∀ u v : (Fin 2 → ℤ) →₀ ℂ,
-      ⟪ι (torusQuantize (cutPSymbol χ φ) u), ι (torusQuantize 1 v)⟫_ℂ =
-        ⟪ι (torusQuantize 1 u), ι (torusQuantize (cutPAdjointSymbol χ φ) v)⟫_ℂ := by
+      ⟪ι (quantize (cutPSymbol χ φ) u), ι (quantize 1 v)⟫_ℂ =
+        ⟪ι (quantize 1 u), ι (quantize (cutPAdjointSymbol χ φ) v)⟫_ℂ := by
   intro h
   have h₂ := h (Finsupp.single ![2, 16] 1) (Finsupp.single ![3, 16] 1)
-  rw [torusQuantize_cutPSymbol_single_two_sixteen,
-    torusQuantize_cutPAdjointSymbol_single_three_sixteen] at h₂
-  simp only [torusQuantize_one_single, one_smul, map_smul, map_zero, inner_zero_left,
+  rw [quantize_cutPSymbol_single_two_sixteen,
+    quantize_cutPAdjointSymbol_single_three_sixteen] at h₂
+  simp only [quantize_one_single, one_smul, map_smul, map_zero, inner_zero_left,
     inner_smul_right, inner_toLp_mFourier, ↓reduceIte] at h₂
   norm_num at h₂
 
