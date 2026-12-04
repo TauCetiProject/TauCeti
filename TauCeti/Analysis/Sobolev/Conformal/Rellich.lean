@@ -26,8 +26,8 @@ turn an elliptic estimate on this space into finite-dimensional kernel and close
 * **The value on a subset.** The first component of an `Lᵖ` jet is the value itself, and
   `TauCeti.ConformalSobolev.restrictValue V U ρ p K` restricts it to a set `K`, for the area
   measure.
-* **Rellich's theorem.** On a compact set `K ⊆ U` the value is a compact operator from
-  `W^{1,p}_0(U, V)` to `Lᵖ(K, V)`
+* **Rellich's theorem.** For finite-dimensional `V` and a compact set `K ⊆ U`, the value on `K` is
+  a compact operator from `W^{1,p}_0(U, V)` to `Lᵖ(K, V)`
   (`TauCeti.ConformalSobolev.W1p.isCompactOperator_restrictValue_comp_subtypeL`). A smooth cutoff
   `χ` equal to `1` near `K`, whose support is a compact subset `L` of `U`, turns the test sections
   of bounded `W^{1,p}` norm into sections of the plane supported in `L` and bounded in `W^{1,p}` of
@@ -37,11 +37,14 @@ turn an elliptic estimate on this space into finite-dimensional kernel and close
   `TauCeti.ConformalSobolev.eLpNorm_fderiv_volume_restrict_le_mul_eLpNorm_orthonormalJet`). The
   Fréchet–Kolmogorov criterion `TauCeti.totallyBounded_of_contDiff_of_eLpNorm_fderiv_le` applies
   to them, and on `K`, where `χ = 1` and `ρ` is bounded, restriction to `K` with the area measure
-  is a continuous map out of `Lᵖ` of the plane (`MeasureTheory.Lp.LpToLpOfMeasureLeSMul`).
-* **Compact zeroth-order operators.** A coefficient field acting on values only and vanishing
-  off a compact subset of `U` gives a compact operator from `W^{1,p}_0(U, V)` to `Lᵖ(U, W)`
+  is a continuous map out of `Lᵖ` of the plane (`MeasureTheory.Lp.LpToLpOfMeasureLeSMul`,
+  `TauCeti.ConformalSobolev.restrict_areaMeasure_le_smul_volume`).
+* **Compact zeroth-order operators.** For finite-dimensional `V` and complete `W`, a coefficient
+  field acting on values only and vanishing off a compact subset of `U` gives a compact operator
+  from `W^{1,p}_0(U, V)` to `Lᵖ(U, W)`
   (`TauCeti.ConformalSobolev.W1p.isCompactOperator_jetOperator_comp_subtypeL_of_eq_zero`).
-* **Peetre's argument.** A continuous linear map `D` on `W^{1,p}_0(U, V)` satisfying
+* **Peetre's argument.** For finite-dimensional `V`, a continuous linear map `D` on
+  `W^{1,p}_0(U, V)` satisfying
   `‖ξ‖_{W^{1,p}} ≤ C (‖D ξ‖ + ‖ξ‖_{Lᵖ(K)})` on test sections, for a compact `K ⊆ U`, has
   finite-dimensional kernel (`TauCeti.ConformalSobolev.W1p.finiteDimensional_ker_of_estimate`) and
   closed range (`TauCeti.ConformalSobolev.W1p.isClosed_range_of_estimate`).
@@ -92,18 +95,6 @@ theorem coeFn_restrictValue (K : Set (ℝ × ℝ)) (f : Lp (V × V × V) p (area
 
 /-! ### Rellich's theorem on compact subsets of `U` -/
 
-/-- On a compact subset of `U` the weight lies between two constants, the lower one positive. -/
-private theorem exists_pos_forall_le_and_le (hρ : IsWeight U ρ) {L : Set (ℝ × ℝ)}
-    (hL : IsCompact L) (hLU : L ⊆ U) : ∃ a b : ℝ, 0 < a ∧ ∀ y ∈ L, a ≤ ρ y ∧ ρ y ≤ b := by
-  rcases L.eq_empty_or_nonempty with rfl | hne
-  · exact ⟨1, 0, one_pos, by simp⟩
-  obtain ⟨y₀, hy₀, hmin⟩ := hL.exists_isMinOn hne (hρ.continuousOn.mono hLU)
-  obtain ⟨B, hB⟩ := hL.exists_bound_of_continuousOn (hρ.continuousOn.mono hLU)
-  refine ⟨ρ y₀, B, hρ.pos y₀ (hLU hy₀), fun y hy ↦ ⟨isMinOn_iff.1 hmin y hy, ?_⟩⟩
-  have h := hB y hy
-  rw [Real.norm_eq_abs] at h
-  exact (le_abs_self _).trans h
-
 /-- The cut-off test sections. If `χ` is a `C²` cutoff with `|χ| ≤ 1` and `‖dχ‖ ≤ C` whose
 support is a compact subset of `U`, the sections `χ ξ` of the plane, for test sections `ξ`, and
 their derivatives are bounded in `Lᵖ` of the plane by a fixed multiple of the `W^{1,p}` norm of
@@ -118,7 +109,7 @@ private theorem cutoff_estimates (hρ : IsWeight U ρ) {χ : ℝ × ℝ → ℝ}
           A * eLpNorm (orthonormalJet ρ ξ) p (areaMeasure U ρ) := by
   set L := tsupport χ
   have hL : MeasurableSet L := (isClosed_tsupport χ).measurableSet
-  obtain ⟨a, b, ha, hab⟩ := exists_pos_forall_le_and_le hρ hχc hχU
+  obtain ⟨a, b, ha, hab⟩ := hρ.exists_pos_forall_le_and_le hχc hχU
   set c : ℝ≥0∞ := ENNReal.ofReal a⁻¹ ^ (1 / p).toReal
   have hc : c ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg ENNReal.toReal_nonneg ENNReal.ofReal_ne_top
   refine ⟨c + ENNReal.ofReal (C + 1) * (c + ENNReal.ofReal (2 * √b) * c), by finiteness,
@@ -181,23 +172,11 @@ private theorem mem_closure_image_jetLp (hρ : IsWeight U ρ) (x : W1p V U ρ p)
   simpa using (ENNReal.le_ofReal_iff_toReal_le
     (memLp_orthonormalJet hρ ξ.property p).eLpNorm_ne_top (by norm_num)).2 hnorm'.le
 
-/-- On a set `K` where `ρ ≤ b`, the area measure is at most `b` times Lebesgue measure. -/
-private theorem restrict_areaMeasure_le_smul_volume {K : Set (ℝ × ℝ)} (hK : MeasurableSet K)
-    {b : ℝ} (hb : ∀ y ∈ K, ρ y ≤ b) :
-    (areaMeasure U ρ).restrict K ≤ ENNReal.ofReal b • (volume : Measure (ℝ × ℝ)) := by
-  rw [areaMeasure_def, restrict_withDensity hK]
-  calc ((volume.restrict U).restrict K).withDensity (fun z ↦ ENNReal.ofReal (ρ z))
-      ≤ ((volume.restrict U).restrict K).withDensity (fun _ ↦ ENNReal.ofReal b) :=
-        withDensity_mono ((ae_restrict_iff' hK).2
-          (Eventually.of_forall fun y hy ↦ ENNReal.ofReal_le_ofReal (hb y hy)))
-    _ = ENNReal.ofReal b • (volume.restrict U).restrict K := withDensity_const _
-    _ ≤ ENNReal.ofReal b • (volume : Measure (ℝ × ℝ)) :=
-        by gcongr; exact Measure.restrict_le_self.trans Measure.restrict_le_self
-
 namespace W1p
 
-/-- **Rellich's theorem for `W^{1,p}` of a conformal metric.** For `1 ≤ p < ∞` and a compact set
-`K ⊆ U`, the value on `K` is a compact operator from `W^{1,p}_0(U, V)` to `Lᵖ(K, V)`. -/
+/-- **Rellich's theorem for `W^{1,p}` of a conformal metric.** For finite-dimensional `V`,
+`1 ≤ p < ∞` and a compact set `K ⊆ U`, the value on `K` is a compact operator from
+`W^{1,p}_0(U, V)` to `Lᵖ(K, V)`. -/
 theorem isCompactOperator_restrictValue_comp_subtypeL [FiniteDimensional ℝ V] (hρ : IsWeight U ρ)
     (hp : p ≠ ∞) {K : Set (ℝ × ℝ)} (hK : IsCompact K) (hKU : K ⊆ U) :
     IsCompactOperator ((restrictValue V U ρ p K).comp (W1p V U ρ p).subtypeL) := by
@@ -222,7 +201,7 @@ theorem isCompactOperator_restrictValue_comp_subtypeL [FiniteDimensional ℝ V] 
     simp [image_eq_zero_of_notMem_tsupport hz]
   -- On `K` the weight is bounded, so restriction to `K` with the area measure is continuous on
   -- `Lᵖ` of the plane.
-  obtain ⟨a, b, -, hab⟩ := exists_pos_forall_le_and_le hρ hK hKU
+  obtain ⟨a, b, -, hab⟩ := hρ.exists_pos_forall_le_and_le hK hKU
   have hle := restrict_areaMeasure_le_smul_volume (U := U) hK.measurableSet
     fun y hy ↦ (hab y hy).2
   let Res : Lp V p (volume : Measure (ℝ × ℝ)) →L[ℝ] Lp V p ((areaMeasure U ρ).restrict K) :=
@@ -248,16 +227,16 @@ theorem isCompactOperator_restrictValue_comp_subtypeL [FiniteDimensional ℝ V] 
     (restrictValue V U ρ p K).continuous
       ⟨_, mem_closure_image_jetLp hρ x ((mem_ball_zero_iff.1 hx).trans one_lt_two), rfl⟩)
 
-/-! ### First-order operators with bounded coefficients -/
+/-! ### Zeroth-order operators with compactly supported coefficients -/
 
 section Operator
 
 variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
 
 /-- **Zeroth-order operators with compactly supported coefficients are compact on `W^{1,p}_0`.**
-Let `1 ≤ p < ∞`. If the coefficient field `G` is essentially bounded on `U` for the area measure,
-acts on values only, `G z (0, a, b) = 0`, and vanishes off a compact set `K ⊆ U`, then the operator
-`ξ ↦ (z ↦ G z (ξ z))`, that is
+Let `V` be finite-dimensional, `W` complete and `1 ≤ p < ∞`. If the coefficient field `G` is
+essentially bounded on `U` for the area measure, acts on values only, `G z (0, a, b) = 0`, and
+vanishes off a compact set `K ⊆ U`, then the operator `ξ ↦ (z ↦ G z (ξ z))`, that is
 `(jetOperator p (areaMeasure U ρ) G).comp (W1p V U ρ p).subtypeL`, is compact from
 `W^{1,p}_0(U, V)` to `Lᵖ(U, ρ ds dt; W)`. It is controlled by the value on `K`, which is compact
 by Rellich's theorem. -/
@@ -305,10 +284,10 @@ private theorem compact_estimate [FiniteDimensional ℝ V] (hρ : IsWeight U ρ)
   calc ‖x‖ ≤ C * ‖D x‖ + C * ‖R x‖ := by linarith
     _ ≤ C * ‖D x‖ + |C| * ‖R x‖ := by gcongr; exact le_abs_self C
 
-/-- **Peetre's argument on `W^{1,p}`: finite-dimensional kernel.** Let `1 ≤ p < ∞`, let `K ⊆ U` be
-compact and let `D` be a continuous linear map on `W^{1,p}_0(U, V)` satisfying
-`‖ξ‖_{W^{1,p}} ≤ C (‖D ξ‖ + ‖ξ‖_{Lᵖ(K)})` on the jets of test sections `ξ`. Then `D` has
-finite-dimensional kernel. -/
+/-- **Peetre's argument on `W^{1,p}`: finite-dimensional kernel.** Let `V` be finite-dimensional,
+let `1 ≤ p < ∞`, let `K ⊆ U` be compact and let `D` be a continuous linear map on
+`W^{1,p}_0(U, V)` satisfying `‖ξ‖_{W^{1,p}} ≤ C (‖D ξ‖ + ‖ξ‖_{Lᵖ(K)})` on the jets of test
+sections `ξ`. Then `D` has finite-dimensional kernel. -/
 theorem finiteDimensional_ker_of_estimate [FiniteDimensional ℝ V] (hρ : IsWeight U ρ)
     (hp : p ≠ ∞) {K : Set (ℝ × ℝ)} (hK : IsCompact K) (hKU : K ⊆ U) (D : W1p V U ρ p →L[ℝ] F)
     {C : ℝ} (hest : ∀ ξ : testSection V U, ‖toW1p p hρ ξ‖ ≤
@@ -318,7 +297,8 @@ theorem finiteDimensional_ker_of_estimate [FiniteDimensional ℝ V] (hρ : IsWei
   exact ContinuousLinearMap.finiteDimensional_ker_of_compact_estimate D hc hb
 
 /-- **Peetre's argument on `W^{1,p}`: closed range.** Under the estimate of
-`TauCeti.ConformalSobolev.W1p.finiteDimensional_ker_of_estimate`, `D` has closed range. -/
+`TauCeti.ConformalSobolev.W1p.finiteDimensional_ker_of_estimate`, in particular for
+finite-dimensional `V`, `D` has closed range. -/
 theorem isClosed_range_of_estimate [FiniteDimensional ℝ V] (hρ : IsWeight U ρ) (hp : p ≠ ∞)
     {K : Set (ℝ × ℝ)} (hK : IsCompact K) (hKU : K ⊆ U) (D : W1p V U ρ p →L[ℝ] F) {C : ℝ}
     (hest : ∀ ξ : testSection V U, ‖toW1p p hρ ξ‖ ≤
