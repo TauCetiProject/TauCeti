@@ -173,12 +173,10 @@ ring. -/
 theorem eq_and_eq_of_mul_torusPoints_eq {u u' : D.points A} (hu : u ∈ D.positivePoints A)
     (hu' : u' ∈ D.positivePoints A) {s s' : Fin t.rank → Aˣ}
     (h : u * D.torusPoints A s = u' * D.torusPoints A s') : u = u' ∧ s = s' := by
-  have hmem : u'⁻¹ * u ∈ D.positivePoints A ⊓ (D.torusPoints A).range := by
-    refine Subgroup.mem_inf.mpr ⟨mul_mem (inv_mem hu') hu, s' * s⁻¹, ?_⟩
-    rw [map_mul, map_inv, eq_inv_mul_iff_mul_eq, ← mul_assoc, ← h, mul_inv_cancel_right]
-  rw [D.positivePoints_inf_range_torusPoints_eq_bot A, Subgroup.mem_bot, inv_mul_eq_one] at hmem
-  subst hmem
-  exact ⟨rfl, D.torusPoints_injective A (mul_left_cancel h)⟩
+  have h' := Subgroup.mul_injective_of_disjoint
+    (disjoint_iff.mpr (D.positivePoints_inf_range_torusPoints_eq_bot A))
+    (a₁ := (⟨u, hu⟩, ⟨_, s, rfl⟩)) (a₂ := (⟨u', hu'⟩, ⟨_, s', rfl⟩)) h
+  exact ⟨congrArg (·.1.val) h', D.torusPoints_injective A (congrArg (·.2.val) h')⟩
 
 /-- Scalar extension carries the Borel-type subgroup into the corresponding subgroup over the
 target ring, without a surjectivity assumption on the ring map. -/
