@@ -162,6 +162,33 @@ theorem continuous_boostFactor (t : ℝ) : Continuous (boostFactor t) := by
   unfold boostFactor
   fun_prop
 
+/-- The derivative of the boost base in the rapidity. -/
+theorem hasDerivAt_boostFactor_left (t θ : ℝ) :
+    HasDerivAt (fun s => boostFactor s θ) (exp (θ * I) * boostFactor t (-θ) / 2) t := by
+  have hc := ((Real.hasDerivAt_cosh (t / 2)).comp t
+    ((hasDerivAt_id t).div_const 2)).ofReal_comp
+  have hs := ((Real.hasDerivAt_sinh (t / 2)).comp t
+    ((hasDerivAt_id t).div_const 2)).ofReal_comp
+  convert hc.add (hs.mul_const (exp (θ * I))) using 1
+  · ext s
+    simp only [boostFactor_def, Pi.add_apply, Function.comp_def, id_eq]
+  · simp only [boostFactor_def, ofReal_neg, neg_mul, exp_neg]
+    push_cast
+    field_simp
+    ring
+
+/-- The derivative of the boost base in the angle. -/
+theorem hasDerivAt_boostFactor_right (t θ : ℝ) :
+    HasDerivAt (boostFactor t) (I * Real.sinh (t / 2) * exp (θ * I)) θ := by
+  have he := ((Complex.hasDerivAt_exp _).comp _
+    ((hasDerivAt_id (θ : ℂ)).mul_const I)).comp_ofReal
+  convert (he.const_mul (Real.sinh (t / 2) : ℂ)).const_add
+    (Real.cosh (t / 2) : ℂ) using 1
+  · ext φ
+    simp only [boostFactor_def, Function.comp_def, id_eq]
+  · simp only [id_eq]
+    ring
+
 /-- Conjugating a power of the base reflects the angle: `conj (A_t(θ)^s) = A_t(-θ)^{conj s}`. -/
 theorem conj_boostFactor_cpow (t θ : ℝ) (s : ℂ) :
     conj (boostFactor t θ ^ s) = boostFactor t (-θ) ^ conj s := by
@@ -188,15 +215,23 @@ theorem boostMatrixElement_def (τ : ℂ) (m n t : ℝ) :
   (rfl)
 
 /-- The integrand of `boostMatrixElement τ (n + k) n t`. -/
-private def integrand (τ : ℂ) (n : ℝ) (k : ℤ) (t θ : ℝ) : ℂ :=
+def integrand (τ : ℂ) (n : ℝ) (k : ℤ) (t θ : ℝ) : ℂ :=
   boostFactor t θ ^ (τ + n) * boostFactor t (-θ) ^ (τ - n) * exp (k * θ * I)
 
-private theorem boostMatrixElement_eq_integrand (τ : ℂ) (n : ℝ) (k : ℤ) (t : ℝ) :
+/-- Unfolds the integrand at an integer weight shift to its two powers and character. -/
+theorem integrand_def (τ : ℂ) (n : ℝ) (k : ℤ) (t θ : ℝ) :
+    integrand τ n k t θ =
+      boostFactor t θ ^ (τ + n) * boostFactor t (-θ) ^ (τ - n) * exp (k * θ * I) :=
+  (rfl)
+
+/-- Expresses the matrix element at an integer weight shift using its integrand. -/
+theorem boostMatrixElement_eq_integrand (τ : ℂ) (n : ℝ) (k : ℤ) (t : ℝ) :
     boostMatrixElement τ (n + k) n t =
       ((2 * π : ℝ) : ℂ)⁻¹ * ∫ θ in (0 : ℝ)..2 * π, integrand τ n k t θ := by
   simp only [boostMatrixElement_def, integrand, add_sub_cancel_left, ofReal_intCast]
 
-private theorem periodic_integrand (τ : ℂ) (n : ℝ) (k : ℤ) (t : ℝ) :
+/-- The integrand at an integer weight shift is periodic in the angle. -/
+theorem periodic_integrand (τ : ℂ) (n : ℝ) (k : ℤ) (t : ℝ) :
     Function.Periodic (integrand τ n k t) (2 * π) := fun θ => by
   have h : exp ((k : ℂ) * ((θ + 2 * π : ℝ) : ℂ) * I) = exp (k * θ * I) := by
     rw [show (k : ℂ) * ((θ + 2 * π : ℝ) : ℂ) * I = k * θ * I + k * (2 * π * I) by
