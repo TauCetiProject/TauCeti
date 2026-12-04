@@ -18,9 +18,6 @@ step further away.
 
 ## Main results
 
-* `SimpleGraph.Reachable.dist_eq_two_of_le_two`: reachable distinct nonadjacent vertices at
-  distance at most `2` are at distance `2`.
-
 * `SimpleGraph.exists_adj_dist_add_one_eq`, `SimpleGraph.exists_adj_dist_eq`: a vertex at
   positive distance from another has a neighbour one step closer to it.
 * `SimpleGraph.card_adj_dist_add_card_add_card_eq_degree`: the degree of `y` is the number of its
@@ -69,13 +66,6 @@ theorem exists_adj_dist_eq {x y : V} {i : ℕ} (h : G.dist x y = i + 1) :
   have h1 := dist_comm (G := G) (u := y) (v := x)
   have h2 := dist_comm (G := G) (u := y) (v := u)
   exact ⟨u, hu.symm, by omega⟩
-
-/-- Reachable distinct nonadjacent vertices at distance at most `2` are at distance `2`. -/
-theorem Reachable.dist_eq_two_of_le_two {x y : V} (hxy : G.Reachable x y)
-    (hd : G.dist x y ≤ 2) (hne : x ≠ y) (hna : ¬G.Adj x y) : G.dist x y = 2 := by
-  have := mt hxy.dist_eq_zero_iff.1 hne
-  have := mt dist_eq_one_iff_adj.1 hna
-  omega
 
 section Count
 

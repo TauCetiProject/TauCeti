@@ -62,10 +62,9 @@ theorem isDistanceRegular (h : G.IsSRGWith n k ℓ μ) (hc : G.Connected) :
   have : Nonempty V := hc.nonempty
   have hle (x y : V) : G.dist x y ≤ 2 := by
     obtain rfl | htop := eq_or_ne G ⊤
-    · obtain rfl | hxy := eq_or_ne x y
-      · simp
-      · rw [dist_eq_one_iff_adj.2 ((top_adj x y).2 hxy)]
-        omega
+    · classical
+      rw [dist_top]
+      split_ifs <;> omega
     exact h.diam_eq_two hc htop ▸ dist_le_diam (connected_iff_ediam_ne_top.1 hc)
   refine isDistanceRegular_iff_card_adj_dist_eq.2 ⟨hc, fun x y u v hdist j ↦ ?_⟩
   have hadj : G.Adj x y ↔ G.Adj u v := by simp only [← dist_eq_one_iff_adj, hdist]
@@ -116,18 +115,16 @@ theorem isDistanceRegular_and_diam_eq_two_iff :
   have : Nonempty V := hr.connected.nonempty
   have htop : G ≠ ⊤ := by
     rintro rfl
-    obtain ⟨x, y, hxy⟩ := (⊤ : SimpleGraph V).exists_dist_eq_diam
-    obtain rfl | hne := eq_or_ne x y
-    · simp [hd] at hxy
-    · rw [dist_eq_one_iff_adj.2 ((top_adj x y).2 hne), hd] at hxy
-      omega
+    have : Nontrivial V := nontrivial_of_diam_ne_zero (G := ⊤) (by omega)
+    rw [diam_top] at hd
+    omega
   refine ⟨hr.connected, htop, Fintype.card V, G.intersectionB 0, G.intersectionCount 1 1,
     G.intersectionCount 2 1, rfl, hr.isRegularOfDegree, fun x y hxy ↦ ?_, fun x y hxy hna ↦ ?_⟩
-  · rw [← card_adj_dist_eq_one_eq_card_commonNeighbors, ← dist_eq_one_iff_adj.2 hxy,
-      hr.card_adj_dist_eq_intersectionCount]
-  · have h2 := (hr.connected x y).dist_eq_two_of_le_two
-      (hd ▸ dist_le_diam (connected_iff_ediam_ne_top.1 hr.connected)) hxy hna
-    rw [← card_adj_dist_eq_one_eq_card_commonNeighbors, ← h2, hr.card_adj_dist_eq_intersectionCount]
+  · have hcount := hr.card_adj_dist_eq_intersectionCount x y 1
+    rwa [dist_eq_one_iff_adj.2 hxy, card_adj_dist_eq_one_eq_card_commonNeighbors] at hcount
+  · have hcount := hr.card_adj_dist_eq_intersectionCount x y 1
+    rwa [dist_eq_two_of_diam_eq_two hd hxy hna,
+      card_adj_dist_eq_one_eq_card_commonNeighbors] at hcount
 
 /-- **The intersection array of a strongly regular graph.** A connected strongly regular graph
 `(n, k, ℓ, μ)` that is not complete has intersection array `{k, k - ℓ - 1; 1, μ}`: `b_0 = k`,
@@ -141,18 +138,18 @@ theorem IsSRGWith.intersectionArray {n k ℓ μ : ℕ} (h : G.IsSRGWith n k ℓ 
   have : Nonempty V := hc.nonempty
   obtain ⟨x, y, hxy⟩ := exists_dist_eq_of_le_diam (G := G) (i := 1) (by omega)
   have hA : G.intersectionA 1 = ℓ := by
-    rw [intersectionA_def, ← hxy, ← hr.card_adj_dist_eq_intersectionCount, hxy,
-      card_adj_dist_eq_one_eq_card_commonNeighbors]
-    exact h.of_adj x y (dist_eq_one_iff_adj.1 hxy)
+    have hcount := hr.card_adj_dist_eq_intersectionCount x y 1
+    rw [hxy, card_adj_dist_eq_one_eq_card_commonNeighbors,
+      h.of_adj x y (dist_eq_one_iff_adj.1 hxy)] at hcount
+    rw [intersectionA_def, ← hcount]
   have hB0 : G.intersectionB 0 = k := (hr.isRegularOfDegree x).symm.trans (h.regular x)
   have hC1 := intersectionC_one (G := G) (by omega)
   have hs := hr.intersectionA_add_intersectionB_add_intersectionC (i := 1) (by omega)
   obtain ⟨u, v, huv, hna⟩ := ne_top_iff_exists_not_adj.1 htop
-  have h2 := (hc u v).dist_eq_two_of_le_two
-    (hd ▸ dist_le_diam (connected_iff_ediam_ne_top.1 hc)) huv hna
+  have hcount := hr.card_adj_dist_eq_intersectionCount u v 1
+  rw [dist_eq_two_of_diam_eq_two hd huv hna, card_adj_dist_eq_one_eq_card_commonNeighbors,
+    h.of_not_adj huv hna] at hcount
   refine ⟨hB0, by omega, hC1, ?_⟩
-  rw [intersectionC_def, ← h2, ← hr.card_adj_dist_eq_intersectionCount, h2,
-    card_adj_dist_eq_one_eq_card_commonNeighbors]
-  exact h.of_not_adj huv hna
+  simp [intersectionC_def, ← hcount]
 
 end SimpleGraph
