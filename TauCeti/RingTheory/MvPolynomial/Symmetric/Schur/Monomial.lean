@@ -33,7 +33,8 @@ and `TauCeti.coeff_schurPoly_eq_kostkaNumber` is the resulting coefficient formu
 
 The sum runs over *all* partitions of `n`, with no bound relating the number of parts of `ν` to the
 size of the alphabet: a partition with more parts than the alphabet has letters contributes nothing
-because its monomial symmetric polynomial vanishes there (`TauCeti.msymm_eq_zero_of_card_lt`),
+because its monomial symmetric polynomial vanishes there (`TauCeti.msymm_eq_zero_of_card_lt`).
+Over a nontrivial commutative semiring, it vanishes only in this case (`TauCeti.msymm_eq_zero_iff`),
 exactly as the Schur polynomial itself vanishes for such a shape
 (`TauCeti.schurPoly_eq_zero_iff`).
 
@@ -50,8 +51,9 @@ exactly as the Schur polynomial itself vanishes for such a shape
   the alphabet away from the sorted monomial `TauCeti.partWeight` of its
   `TauCeti.weightPartition`.
 * `TauCeti.coeff_msymm`: a monomial symmetric polynomial has coefficient `1` at the monomials of
-  its shape and `0` at every other monomial, and `TauCeti.msymm_eq_zero_of_card_lt`: it vanishes in
-  an alphabet with fewer letters than its partition has parts.
+  its shape and `0` at every other monomial.
+* `TauCeti.msymm_eq_zero_iff`: over a nontrivial coefficient semiring, a monomial symmetric
+  polynomial vanishes exactly when its partition has more parts than the alphabet has letters.
 * `TauCeti.coeff_schurPoly_eq_kostkaNumber`: **the coefficient of `s_μ` at any monomial of degree
   `n` is a Kostka number**, that of `μ` and the partition of the monomial's exponents.
 * `TauCeti.schurPoly_eq_sum_kostkaNumber_smul_msymm`: **the monomial expansion**
@@ -328,6 +330,19 @@ monomials, and the reason they are linearly independent. -/
 theorem coeff_msymm_partWeight (ν ξ : n.Partition) (hξ : ξ.parts.card ≤ Fintype.card σ) :
     (msymm σ R ν).coeff (partWeight σ ξ) = if ξ = ν then 1 else 0 := by
   rw [coeff_msymm R ν (degree_partWeight ξ hξ), weightPartition_partWeight ξ]
+
+/-- Over a nontrivial commutative semiring, `msymm σ R ν` is zero exactly when
+`ν.parts.card` exceeds the size of the alphabet. -/
+@[simp]
+theorem msymm_eq_zero_iff [Nontrivial R] (ν : n.Partition) :
+    msymm σ R ν = 0 ↔ Fintype.card σ < ν.parts.card := by
+  refine ⟨?_, msymm_eq_zero_of_card_lt R ν⟩
+  intro hzero
+  by_contra! hν
+  have hcoeff : (msymm σ R ν).coeff (partWeight σ ν) = 1 := by
+    rw [coeff_msymm_partWeight R ν ν hν, ite_eq_left rfl]
+  rw [hzero, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at hcoeff
+  exact zero_ne_one hcoeff
 
 /-! ### The monomial expansion -/
 

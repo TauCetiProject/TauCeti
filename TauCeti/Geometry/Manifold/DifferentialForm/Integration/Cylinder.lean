@@ -92,7 +92,10 @@ Such a form has the same integral over
 any two caps of a loop (`TauCeti.VanishesOnSpheres.rectangleIntegral_eq`), respectively over any
 two seamed cylinders between the same seamed paths
 (`TauCeti.VanishesOnSeamedTori.rectangleIntegral_eq`, and
-`TauCeti.VanishesOnTori.rectangleIntegral_eq` for cylinders). By Green's formula
+`TauCeti.VanishesOnTori.rectangleIntegral_eq` for cylinders). A continuous form that vanishes on
+tori vanishes on spheres (`TauCeti.VanishesOnTori.vanishesOnSpheres`): a sphere and the strip
+along one of its edges, which has zero area, are two cylinders between the same constant loops.
+By Green's formula
 `TauCeti.rectangleIntegral_mextDeriv` from `Integration.Homotopy`, which expresses the integral of
 an exact two-form `dα` as the signed sum of the line integrals of `α` along the four edges of the
 rectangle, exact two-forms vanish on spheres, and on `f`-seamed tori when `f` preserves the
@@ -158,6 +161,8 @@ even when it vanishes on spheres: for `f = id` on a torus, the loop of seamed pa
   `TauCeti.VanishesOnSeamedTori.rectangleIntegral_eq`,
   `TauCeti.VanishesOnTori.rectangleIntegral_eq`: independence of the cap and of the (seamed)
   cylinder.
+* `TauCeti.VanishesOnTori.vanishesOnSpheres`: a continuous form that vanishes on tori vanishes on
+  spheres.
 * `TauCeti.vanishesOnSpheres_mextDeriv`, `TauCeti.vanishesOnSeamedTori_mextDeriv`,
   `TauCeti.vanishesOnTori_mextDeriv`: exact two-forms vanish on spheres, on seamed tori when the
   seam preserves the primitive, and on tori.
@@ -1046,6 +1051,33 @@ theorem VanishesOnTori.rectangleIntegral_eq (hT : VanishesOnTori φ) (hφ : IsSm
     rectangleIntegral φ u (0, 0) (1, 1) = rectangleIntegral φ v (0, 0) (1, 1) :=
   ((vanishesOnSeamedTori_id_iff φ).mpr hT).rectangleIntegral_eq hφ
     (isSmoothSeamedCylinder_id_iff.mpr hu) (isSmoothSeamedCylinder_id_iff.mpr hv)
+
+/-- **Vanishing on tori implies vanishing on spheres.** A continuous two-form that vanishes on
+tori vanishes on spheres. -/
+theorem VanishesOnTori.vanishesOnSpheres (hT : VanishesOnTori φ) (hφ : IsSmoothForm I 0 φ) :
+    VanishesOnSpheres φ := by
+  intro w hw h₀ h₁ hp
+  -- Reparametrized in `t` by `Real.smoothTransition`, the sphere `w` is a cylinder from the
+  -- point `w (0, 0)` to the point `w (1, 0)`, and so is the strip `(s, t) ↦ w (s, 0)`, which does
+  -- not depend on `t` and so has zero area.
+  have hβ (t : ℝ) : Real.smoothTransition t ∈ Icc (0 : ℝ) 1 :=
+    ⟨Real.smoothTransition.nonneg t, Real.smoothTransition.le_one t⟩
+  have hβ₀ : Real.smoothTransition 0 = 0 := Real.smoothTransition.zero_of_nonpos le_rfl
+  have hβ₁ : Real.smoothTransition 1 = 1 := Real.smoothTransition.one_of_one_le le_rfl
+  have hw' : IsSmoothCylinder I (fun _ ↦ w (0, 0)) (fun _ ↦ w (1, 0))
+      (w ∘ Prod.map id Real.smoothTransition) :=
+    .mk (hw.comp (contDiff_id.prodMap Real.smoothTransition.contDiff).contMDiff)
+      (fun t ↦ h₀ _ (hβ t)) (fun t _ ↦ h₁ _ (hβ t))
+      fun s hs ↦ by
+        simp only [Function.comp_apply, Prod.map_apply, id_eq, hβ₀, hβ₁]
+        exact hp s hs
+  have hr : IsSmoothCylinder I (fun _ ↦ w (0, 0)) (fun _ ↦ w (1, 0))
+      ((fun s ↦ w (s, 0)) ∘ Prod.fst) :=
+    .mk (hw.comp ((contDiff_fst.prodMk contDiff_const).contMDiff)) (fun _ ↦ rfl) (fun _ _ ↦ rfl)
+      (fun _ _ ↦ rfl)
+  have h := hT.rectangleIntegral_eq hφ hw' hr
+  rwa [rectangleIntegral_comp_fst, rectangleIntegral_comp_prodMap_snd_of_contDiff hφ
+    (hw.of_le (by simp)) Real.smoothTransition.contDiff, hβ₀, hβ₁] at h
 
 end Independence
 

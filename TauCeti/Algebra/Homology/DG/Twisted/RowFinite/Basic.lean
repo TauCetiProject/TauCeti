@@ -69,6 +69,7 @@ is a cycle.
 * `TwistingCocycle.toRowFinite` and
   `linearEquivFunOnFinite_rowFiniteTwistedDifferential`: recovery of the finite prototype
   through `Finsupp.linearEquivFunOnFinite`.
+* `TwistingCocycle.wellFounded_mem_support_toRowFinite`: a finite twisting cocycle is semi-free.
 
 ## References
 
@@ -1087,6 +1088,15 @@ noncomputable def toRowFinite (m : TwistingCocycle 𝒜 d P ind) :
 theorem toRowFinite_m (m : TwistingCocycle 𝒜 d P ind) (x y : P) :
     m.toRowFinite.m x y = m.m x y :=
   (rfl)
+
+/-- **A finite twisting cocycle is semi-free**: it is one-sided and its indices are bounded below,
+so the row relation `y ∈ (m x).support` of its finite-support rows is well-founded. -/
+theorem wellFounded_mem_support_toRowFinite (m : TwistingCocycle 𝒜 d P ind) :
+    WellFounded fun y x ↦ y ∈ (m.toRowFinite.m x).support := by
+  obtain ⟨p₀, hp₀⟩ : ∃ p₀ : ℤ, ∀ x, p₀ ≤ ind x :=
+    (Set.finite_range ind).bddBelow.imp fun _ h x ↦ h ⟨x, rfl⟩
+  exact m.toRowFinite.wellFounded_mem_support (fun x y hxy ↦ by simpa using m.one_sided x y hxy)
+    hp₀
 
 end TwistingCocycle
 

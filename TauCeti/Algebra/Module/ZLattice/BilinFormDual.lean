@@ -21,7 +21,9 @@ This file records the facts about it that follow from Mathlib's dual-basis descr
 (`LinearMap.BilinForm.dualSubmodule_span_of_basis`), since `L` is the `ℤ`-span of a real basis:
 
 * `L^⊥` is the `ℤ`-span of the basis dual, for `B`, to a basis of `L`
-  (`LinearMap.BilinForm.dualSubmodule_eq_span_dualBasis_ofZLatticeBasis`), hence a full lattice;
+  (`LinearMap.BilinForm.dualSubmodule_eq_span_dualBasis_ofZLatticeBasis`), hence a full lattice
+  (`LinearMap.BilinForm.discreteTopology_dualSubmodule`,
+  `LinearMap.BilinForm.isZLattice_dualSubmodule`);
 * **double duality**: `L` is the dual of `L^⊥` for the flipped form
   (`LinearMap.BilinForm.dualSubmodule_flip_dualSubmodule_of_isZLattice`);
 * if `B` is integral on `L`, that is `L ≤ L^⊥`, then `L` has finite index in `L^⊥`
@@ -52,6 +54,22 @@ theorem dualSubmodule_eq_span_dualBasis_ofZLatticeBasis {ι : Type*} [Finite ι]
   have h := B.dualSubmodule_span_of_basis (R := ℤ) hB (b.ofZLatticeBasis ℝ L)
   rwa [Basis.ofZLatticeBasis_span] at h
 
+/-- The dual `L^⊥` of a full lattice `L` for a nondegenerate form `B` is discrete, as the `ℤ`-span
+of a real basis. -/
+theorem discreteTopology_dualSubmodule : DiscreteTopology (B.dualSubmodule L) := by
+  classical
+  rw [B.dualSubmodule_eq_span_dualBasis_ofZLatticeBasis hB L (Free.chooseBasis ℤ L)]
+  infer_instance
+
+/-- The dual `L^⊥` of a full lattice `L` for a nondegenerate form `B` is a full lattice; it is
+discrete by `LinearMap.BilinForm.discreteTopology_dualSubmodule`. -/
+theorem isZLattice_dualSubmodule [DiscreteTopology (B.dualSubmodule L)] :
+    IsZLattice ℝ (B.dualSubmodule L) := by
+  classical
+  refine ⟨?_⟩
+  rw [B.dualSubmodule_eq_span_dualBasis_ofZLatticeBasis hB L (Free.chooseBasis ℤ L),
+    Submodule.span_span_of_tower, Basis.span_eq]
+
 /-- **Double duality.** For a nondegenerate form `B`, a full lattice `L` is the dual of its dual
 `L^⊥` for the flipped form: a vector `v` with `B (a, v) ∈ ℤ` for every `a ∈ L^⊥` lies in `L`. -/
 theorem dualSubmodule_flip_dualSubmodule_of_isZLattice :
@@ -65,12 +83,9 @@ theorem dualSubmodule_flip_dualSubmodule_of_isZLattice :
 has finite index in its dual `L^⊥`. -/
 theorem finite_quotient_dualSubmodule (hL : L ≤ B.dualSubmodule L) :
     Finite (B.dualSubmodule L ⧸ (L.submoduleOf (B.dualSubmodule L)).toAddSubgroup) := by
-  classical
-  -- `L^⊥` is the span of a real basis, so it is a full lattice of the same rank as `L`.
-  have : ∃ _ : DiscreteTopology (B.dualSubmodule L), IsZLattice ℝ (B.dualSubmodule L) := by
-    rw [B.dualSubmodule_eq_span_dualBasis_ofZLatticeBasis hB L (Free.chooseBasis ℤ L)]
-    exact ⟨inferInstance, inferInstance⟩
-  obtain ⟨_, _⟩ := this
+  -- `L^⊥` is a full lattice of the same rank as `L`.
+  have := B.discreteTopology_dualSubmodule hB L
+  have := B.isZLattice_dualSubmodule hB L
   have := ZLattice.module_free ℝ (B.dualSubmodule L)
   have := ZLattice.module_finite ℝ (B.dualSubmodule L)
   refine (Submodule.finiteQuotient_iff _).mpr ?_
