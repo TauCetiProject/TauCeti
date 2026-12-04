@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Distribution.Submersion
 public import TauCeti.Geometry.Manifold.ModelWithCorners.ProdWithLp
 public import TauCeti.Geometry.Manifold.ModelWithCorners.RestrictScalars.LinearEquiv
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.ChartFamily
+import TauCeti.Analysis.Normed.Lp.ProdLp.Topology
 
 /-!
 # Tensor products of scalar distributions on manifolds
@@ -250,18 +251,10 @@ private theorem isCompatibleChartFamily_tensorReading
     rw [scalarDensityChart_prodWithLp_target] at hzβ'
     rw [mem_preimage, scalarDensityChart_prodWithLp_symm_apply β hzβ,
       (scalarDensityChart_prodWithLp_eqOnSource α).source_eq, prodWithLp_source] at hzα
-    -- The open set of the points of `B` whose components lie in the sources of `σ` and `τ`.
-    have hG : IsOpen ((prodContinuousLinearEquiv 2 ℝ E E').symm ⁻¹' B ∩ Prod.fst ⁻¹' σ.source ∩
-        Prod.snd ⁻¹' τ.source) :=
-      ((B.isOpen.preimage (prodContinuousLinearEquiv 2 ℝ E E').symm.continuous).inter
-        (σ.open_source.preimage continuous_fst)).inter (τ.open_source.preimage continuous_snd)
-    obtain ⟨u, v, hu, hv, hzu, hzv, huv⟩ := isOpen_prod_iff.1 hG
-      (prodContinuousLinearEquiv 2 ℝ E E' z).1 (prodContinuousLinearEquiv 2 ℝ E E' z).2
-      ⟨⟨by rw [Prod.mk.eta, mem_preimage, ContinuousLinearEquiv.symm_apply_apply]; exact z.property,
-        by simpa [σ] using ⟨hzβ'.1, hzα.1⟩⟩, by simpa [τ] using ⟨hzβ'.2, hzα.2⟩⟩
-    refine ⟨⟨u, hu⟩, ⟨v, hv⟩, Opens.mem_prod.2 ⟨hzu, hzv⟩,
-      fun x hx ↦ (huv (Set.mk_mem_prod hx hzv)).1.2, fun y hy ↦ (huv (Set.mk_mem_prod hzu hy)).2,
-      fun q hq ↦ by simpa using (huv hq).1.1⟩
+    obtain ⟨u, v, hu, hv, hzu, hzv, hus, hvt, huv⟩ :=
+      WithLp.exists_isOpen_prod_preimage_ofLp_subset B.isOpen z.property σ.open_source
+        τ.open_source (by simpa [σ] using ⟨hzβ'.1, hzα.1⟩) (by simpa [τ] using ⟨hzβ'.2, hzα.2⟩)
+    exact ⟨⟨u, hu⟩, ⟨v, hv⟩, Opens.mem_prod.2 ⟨hzu, hzv⟩, hus, hvt, huv⟩
   choose U₁ U₂ hz hU₁ hU₂ hUB using hbox
   let Z (z : B) : Opens (WithLp 2 (E × E')) :=
     ⟨ofLp ⁻¹' ((U₁ z : Set E) ×ˢ (U₂ z : Set E')),
@@ -335,6 +328,7 @@ theorem eq_tensorProduct_iff
 /-! ### Bilinearity -/
 
 /-- The tensor product is additive in the first factor. -/
+@[simp]
 theorem add_tensorProduct (S' : BundleDistribution I M ℝ (Trivial M ℝ)) :
     (S + S').tensorProduct T = S.tensorProduct T + S'.tensorProduct T := by
   refine ((eq_tensorProduct_iff).2 fun α ↦ ?_).symm
@@ -342,6 +336,7 @@ theorem add_tensorProduct (S' : BundleDistribution I M ℝ (Trivial M ℝ)) :
     Distribution.add_tensorProduct, map_add, smul_add]
 
 /-- The tensor product is additive in the second factor. -/
+@[simp]
 theorem tensorProduct_add (T' : BundleDistribution J N ℝ (Trivial N ℝ)) :
     S.tensorProduct (T + T') = S.tensorProduct T + S.tensorProduct T' := by
   refine ((eq_tensorProduct_iff).2 fun α ↦ ?_).symm
@@ -349,12 +344,14 @@ theorem tensorProduct_add (T' : BundleDistribution J N ℝ (Trivial N ℝ)) :
     Distribution.tensorProduct_add, map_add, smul_add]
 
 /-- The tensor product is homogeneous in the first factor. -/
+@[simp]
 theorem smul_tensorProduct (a : ℝ) : (a • S).tensorProduct T = a • S.tensorProduct T := by
   refine ((eq_tensorProduct_iff).2 fun α ↦ ?_).symm
   rw [chartReading_smul, chartReading_tensorProduct, chartReading_smul,
     Distribution.smul_tensorProduct, smul_comm, transportCLM_smul]
 
 /-- The tensor product is homogeneous in the second factor. -/
+@[simp]
 theorem tensorProduct_smul (a : ℝ) : S.tensorProduct (a • T) = a • S.tensorProduct T := by
   refine ((eq_tensorProduct_iff).2 fun α ↦ ?_).symm
   rw [chartReading_smul, chartReading_tensorProduct, chartReading_smul,

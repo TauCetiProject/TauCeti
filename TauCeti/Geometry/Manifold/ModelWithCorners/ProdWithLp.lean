@@ -193,7 +193,7 @@ model `I.prodWithLp I`: the diagonal embedding `TauCeti.SmoothEmbedding.diagonal
 `I.prod I`, followed by the identity of `M × M` from the model `I.prod I` to `I.prodWithLp I`. The
 pullback of scalar distributions along it is defined on the readings in the preferred charts of
 `I.prodWithLp I`, whose model space is an inner product space when `E` is. -/
-@[expose] def diagonalWithLp : C^∞⟮I, M; I.prodWithLp I, M × M⟯ :=
+def diagonalWithLp : C^∞⟮I, M; I.prodWithLp I, M × M⟯ :=
   ⟨fun x ↦ (x, x), ((prodContinuousLinearEquiv 2 𝕜 E E).symm.toTransContinuousLinearEquiv
     (I.prod I) (M × M) (n := ∞)).contMDiff.comp (contMDiff_id.prodMk contMDiff_id)⟩
 

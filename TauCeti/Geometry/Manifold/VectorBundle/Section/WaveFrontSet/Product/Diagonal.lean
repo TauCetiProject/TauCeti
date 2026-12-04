@@ -85,6 +85,35 @@ namespace BundleDistribution
 variable [I.Boundaryless] [T2Space M] [MeasurableSpace E] [BorelSpace E]
   {S T : BundleDistribution I M ℝ (Trivial M ℝ)}
 
+omit [T2Space M] [MeasurableSpace E] [BorelSpace E] in
+/-- The coordinate expression `c_{(x, x)} ∘ Δ ∘ c_x⁻¹` of the diagonal in the preferred charts is
+the diagonal `y ↦ (y, y)` of the model on the target of `c_x`. -/
+private theorem eqOn_scalarDensityChart_comp_diagonalWithLp (x : M) :
+    EqOn (scalarDensityChart (I.prodWithLp I) (x, x) ∘ diagonalWithLp I M ∘
+      (scalarDensityChart I x).symm) (fun y : E ↦ toLp 2 (y, y))
+      (scalarDensityChart I x).target := fun y hy ↦ by
+  simp [(scalarDensityChart I x).right_inv hy]
+
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- The Euclidean diagonal criterion for the tensor product of the readings of `S` and `T` at `x`:
+no covector of its wave front set over a diagonal point `(y, y)` is killed by the transposed
+derivative of the diagonal of the model. -/
+private theorem adjoint_fderiv_diagonal_apply_ne_zero_chartReading (h : NoOppositeCovectors S T)
+    (x : M) :
+    ∀ y ∈ (⟨(scalarDensityChart I x).target, (scalarDensityChart I x).open_target⟩ : Opens E),
+      ∀ η, (toLp 2 (y, y), η) ∈ (transportCLM (prodContinuousLinearEquiv 2 ℝ E E)
+        (Ω' := ⟨(scalarDensityChart (I.prodWithLp I) (x, x)).target,
+          (scalarDensityChart (I.prodWithLp I) (x, x)).open_target⟩)
+        (mapsTo_scalarDensityChart_prodWithLp_target (I := I) (J := I) (x, x))
+        ((S.chartReading (x, x).1).tensorProduct (T.chartReading (x, x).2)
+          (Opens.coe_prod _ _).subset)).waveFrontSet →
+      (fderiv ℝ (fun y : E ↦ toLp 2 (y, y)) y).adjoint η ≠ 0 :=
+  adjoint_fderiv_diagonal_apply_ne_zero (Opens.coe_prod _ _)
+    (W := ⟨(scalarDensityChart (I.prodWithLp I) (x, x)).target,
+      (scalarDensityChart (I.prodWithLp I) (x, x)).open_target⟩)
+    (mapsTo_scalarDensityChart_prodWithLp_target (x, x))
+    (fun z ↦ noOppositeCovectorsOn_chartReading h x z)
+
 /-- **The tensor product can be pulled back along the diagonal.** If `S` and `T` have no opposite
 covectors, then no covector `ζ` of the wave front set of `S ⊗ T` at a point `(x, x)` of the diagonal
 satisfies `ζ ∘ D Δ(x) = 0`: the wave front set of `S ⊗ T` misses the normal set of the diagonal
@@ -97,7 +126,7 @@ theorem NoOppositeCovectors.comp_mfderiv_diagonalWithLp_ne_zero (h : NoOppositeC
   obtain ⟨hζ0, hns⟩ := BundleTest.mem_waveFrontSet_iff.1 hp
   have hx : x ∈ (scalarDensityChart I x).source := mem_baseSetChart_source _ x
   have hΔx : diagonalWithLp I M x ∈ (scalarDensityChart (I.prodWithLp I) (x, x)).source :=
-    mem_baseSetChart_source _ _
+    diagonalWithLp_apply (I := I) x ▸ mem_baseSetChart_source _ _
   rw [isMicrolocallySmoothAt_iff_chartReading _ (x, x) hΔx, chartReading_tensorProduct] at hns
   -- The covector `ζ`, read in the preferred chart at `(x, x)`, is nonzero.
   have hv := mt
@@ -106,12 +135,8 @@ theorem NoOppositeCovectors.comp_mfderiv_diagonalWithLp_ne_zero (h : NoOppositeC
   -- So it lies in the wave front set of the tensor product of the readings of `S` and `T` at `x`,
   -- and the Euclidean criterion says that it is not killed by the transposed derivative of the
   -- diagonal of the model.
-  have hE := adjoint_fderiv_diagonal_apply_ne_zero (Opens.coe_prod _ _)
-    (W := ⟨(scalarDensityChart (I.prodWithLp I) (x, x)).target,
-      (scalarDensityChart (I.prodWithLp I) (x, x)).open_target⟩)
-    (mapsTo_scalarDensityChart_prodWithLp_target (x, x))
-    (fun z ↦ noOppositeCovectorsOn_chartReading h x z) _ (mem_baseSetChart_source _ x |>
-      (scalarDensityChart I x).map_source) _
+  have hE := adjoint_fderiv_diagonal_apply_ne_zero_chartReading h x _
+    (mem_baseSetChart_source _ x |> (scalarDensityChart I x).map_source) _
     (Distribution.mem_waveFrontSet_iff.2
       ⟨by simpa using (scalarDensityChart (I.prodWithLp I) (x, x)).map_source hΔx, hv,
         fun hX ↦ hns (by simpa using hX.real_smul _)⟩)
@@ -131,9 +156,9 @@ theorem NoOppositeCovectors.comp_mfderiv_diagonalWithLp_ne_zero (h : NoOppositeC
   have hfd : fderiv ℝ (scalarDensityChart (I.prodWithLp I) (x, x) ∘ diagonalWithLp I M ∘
       (scalarDensityChart I x).symm) (scalarDensityChart I x x) =
       fderiv ℝ (fun y : E ↦ toLp 2 (y, y)) (scalarDensityChart I x x) :=
-    Filter.EventuallyEq.fderiv_eq (Filter.eventuallyEq_of_mem
+    (Filter.eventuallyEq_of_mem
       ((scalarDensityChart I x).open_target.mem_nhds ((scalarDensityChart I x).map_source hx))
-      fun y hy ↦ by simp [(scalarDensityChart I x).right_inv hy])
+      (eqOn_scalarDensityChart_comp_diagonalWithLp x)).fderiv_eq
   exact hE (by rw [← hfd]; exact hκ)
 
 /-- **The product is the pullback of the tensor product along the diagonal** (Hörmander I,
@@ -157,32 +182,26 @@ theorem pullback_diagonalWithLp_tensorProduct_eq_product (h : NoOppositeCovector
       (scalarDensityChart (I.prodWithLp I) (x, x)).target := fun y hy ↦ by
     rw [scalarDensityChart_prodWithLp_target]
     exact ⟨hy, hy⟩
-  -- The coordinate expression of the diagonal is the diagonal of the model.
-  have heq : EqOn (scalarDensityChart (I.prodWithLp I) (x, x) ∘
-      diagonalWithLp I M ∘ (scalarDensityChart I x).symm) (fun y : E ↦ toLp 2 (y, y))
-      (scalarDensityChart I x).target := fun y hy ↦ by
-    simp [(scalarDensityChart I x).right_inv hy]
   have hread := restrictCLM_chartReading_pullback_of_le h.comp_mfderiv_diagonalWithLp_ne_zero x hW
+  -- Read the chart at `diagonalWithLp I M x` as the chart at `(x, x)`.
+  generalize hq : diagonalWithLp I M x = q at hW hread
+  obtain rfl : q = (x, x) := hq.symm.trans (diagonalWithLp_apply x)
   rw [Distribution.restrictCLM_self] at hread
   rw [hread]
   have hX := chartReading_tensorProduct S T (x, x)
   rw [← Complex.coe_smul (E := 𝓓'(_, ℂ))] at hX
-  -- The Euclidean wave front criterion for the tensor product of the readings at `x`.
-  have hEuc := adjoint_fderiv_diagonal_apply_ne_zero (Opens.coe_prod _ _)
-    (W := ⟨(scalarDensityChart (I.prodWithLp I) (x, x)).target,
-      (scalarDensityChart (I.prodWithLp I) (x, x)).open_target⟩)
-    (mapsTo_scalarDensityChart_prodWithLp_target (x, x))
-    (fun z ↦ noOppositeCovectorsOn_chartReading h x z)
+  have hEuc := adjoint_fderiv_diagonal_apply_ne_zero_chartReading h x
   have hR : ∀ y ∈ (⟨(scalarDensityChart I x).target, (scalarDensityChart I x).open_target⟩ :
       Opens E), ∀ η, (toLp 2 (y, y), η) ∈ ((S.tensorProduct T).chartReading (x, x)).waveFrontSet →
       (fderiv ℝ (fun y : E ↦ toLp 2 (y, y)) y).adjoint η ≠ 0 := fun y hy η hη ↦
     hEuc y hy η (waveFrontSet_smul_subset _ _ (hX ▸ hη))
   -- Along the coordinate expression of the diagonal, which is the diagonal of the model, the
   -- pullback of the reading of `S ⊗ T` is the scaled Euclidean product of the readings. The chain
-  -- is assembled with `Eq.trans`, since `diagonalWithLp I M x` is `(x, x)` only by definition and
-  -- the rewrites under the hypotheses of the pullbacks would not typecheck.
+  -- is assembled with `Eq.trans`, since the rewrites under the hypotheses of the pullbacks would
+  -- not typecheck.
   refine (congrArg (_ • ·) ((Distribution.pullback_congr (contDiff_toLp_diag ℝ E).contDiffOn hΔ
-    heq.symm hR).trans ((Distribution.pullback_congr_left hX
+    (eqOn_scalarDensityChart_comp_diagonalWithLp x).symm hR).trans
+    ((Distribution.pullback_congr_left hX
       (hT := fun y hy η hη ↦ hEuc y hy η (waveFrontSet_smul_subset _ _ hη))).trans
     ((Distribution.pullback_smul (contDiff_toLp_diag ℝ E).contDiffOn hΔ _ hEuc).trans
       (congrArg _ (pullback_diagonal_transportCLM_tensorProduct_eq_product (Opens.coe_prod _ _)
