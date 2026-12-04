@@ -27,15 +27,8 @@ coefficient-dominance criteria of `TauCeti.LinearAlgebra.RootSystem.CoefficientR
 The arguments follow the type `C` file
 `TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.C.Positive`.
 
-## Main definitions
-
-* `TauCeti.DynkinType.typeASimpleSupportEquiv`: the labelling of the simple roots of the pinned base
-  by `Fin n` in Bourbaki order (label `i` is Bourbaki node `i + 1`).
-
 ## Main results
 
-* `TauCeti.DynkinType.cartanMatrix_typeASimpleSupportEquiv`: this labelling realizes the Cartan
-  matrix `Aₙ`.
 * `TauCeti.DynkinType.rootCoefficients_typeASimplyConnectedBase`: the coefficients of a root are
   the coordinates of its coroot.
 * `TauCeti.DynkinType.isPos_typeAIndexEquiv_iff`: `e_a - e_b` is positive exactly when `a < b`.
@@ -62,35 +55,6 @@ variable {n : ℕ}
 
 local notation "P" => typeASimplyConnectedRootDatum n
 local notation "b" => typeASimplyConnectedBase n
-
-/-- The simple roots of the pinned base of type `Aₙ`, labelled by `Fin n` in Bourbaki order.
-Label `i` is Bourbaki node `i + 1` and carries the simple root `e_i - e_{i+1}` at the root index
-`typeASimpleIndex n i`. -/
-def typeASimpleSupportEquiv (n : ℕ) : Fin n ≃ (typeASimplyConnectedBase n).support where
-  toFun i := ⟨typeASimpleIndex n i, by simp⟩
-  invFun j := ⟨j, mem_typeASimplyConnectedBase_support.mp j.property⟩
-  left_inv _ := Fin.ext (by simp)
-  right_inv _ := Subtype.ext (Fin.ext (by simp))
-
-/-- Label `i` (Bourbaki node `i + 1`) gives the root index `typeASimpleIndex n i`. -/
-@[simp]
-theorem coe_typeASimpleSupportEquiv (i : Fin n) :
-    (typeASimpleSupportEquiv n i : Fin (n * (n + 1))) = typeASimpleIndex n i :=
-  (rfl)
-
-/-- The label of a simple root is its underlying root index as a natural number. -/
-@[simp]
-theorem typeASimpleSupportEquiv_symm_apply_val (j : (typeASimplyConnectedBase n).support) :
-    ((typeASimpleSupportEquiv n).symm j).val = j.val.val := by
-  rfl
-
-/-- The labelling of the pinned base by `Fin n` in Bourbaki order realizes `CartanMatrix.A n`. -/
-theorem cartanMatrix_typeASimpleSupportEquiv (i j : Fin n) :
-    (b).cartanMatrix (typeASimpleSupportEquiv n i) (typeASimpleSupportEquiv n j) =
-      CartanMatrix.A n i j := by
-  have h := (b).algebraMap_cartanMatrixIn_apply ℤ (typeASimpleSupportEquiv n i)
-    (typeASimpleSupportEquiv n j)
-  simpa [pairing_typeASimpleIndex] using h
 
 /-- The coroot potential `[a ≤ k]` of `e_a` maps under the Cartan matrix to `e_a - e_n`, by
 telescoping along the simple coroots `Pi.single i 1`, whose Cartan images are the simple roots. -/
