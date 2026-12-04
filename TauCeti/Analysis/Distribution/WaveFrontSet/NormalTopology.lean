@@ -11,6 +11,7 @@ import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Distribution.Gluing
 import TauCeti.Analysis.Distribution.TestFunction.Compact
 import TauCeti.Analysis.Distribution.TestFunction.Montel
+import TauCeti.Analysis.LocallyConvex.Bounded
 import TauCeti.Analysis.Normed.Module.Seminorm.WeightedSup
 
 /-!
@@ -45,8 +46,9 @@ locally convex topology defined by these seminorms. Here `𝓓'(Ω)` carries Mat
 uniform convergence on compact sets of test functions; Brouder, Dang and Hélein use the strong
 topology of uniform convergence on bounded sets, which is the same since bounded sets of test
 functions are relatively compact. The normal topology makes `𝓓'_Γ(Ω)` a Hausdorff topological
-group in which a net converges exactly when it converges in `𝓓'(Ω)` and in every seminorm (in fact,
-convergence in `𝓓'(Ω)` with eventual boundedness in every seminorm suffices), and a map into
+group, on which multiplication by each complex scalar is continuous, in which a net converges
+exactly when it converges in `𝓓'(Ω)` and in every seminorm (in fact, convergence in `𝓓'(Ω)` with
+eventual boundedness in every seminorm suffices), and a map into
 `𝓓'_Γ(Ω)` is continuous exactly when its composite with the inclusion into `𝓓'(Ω)` and its
 composites with all the seminorms are continuous. For `Γ ⊆ Γ'` the inclusion
 `𝓓'_Γ(Ω) → 𝓓'_Γ'(Ω)` is continuous, and multiplication by a smooth real-valued function,
@@ -76,6 +78,15 @@ an open cover of `Ω` are, since a seminorm `‖T‖_{φ,V,N}` is bounded by the
   test functions, the values of the members of `𝓓'_Γ(Ω)` are bounded by a continuous seminorm.
   The same holds on a bounded set of test functions supported in a fixed compact set
   (`TauCeti.WaveFrontSpace.exists_continuous_seminorm_norm_complexPairing_le_of_isVonNBounded`).
+* `TauCeti.WaveFrontSpace.bddAbove_image_norm_apply`: a bounded set of `𝓓'_Γ(Ω)` is bounded at
+  every test function.
+* `TauCeti.WaveFrontSpace.exists_forall_one_add_norm_pow_mul_norm_localFourier_le_of_bddAbove`:
+  on a set of `𝓓'_Γ(Ω)` on which the seminorms are bounded, the localized Fourier transforms
+  decay rapidly on each admissible cone, uniformly over the set.
+* `TauCeti.WaveFrontSpace.continuous_of_forall_isVonNBounded_le`: a linear map into the continuous
+  linear maps `G →L[ℂ] 𝓓'_Γ(Ω)`, with the topology of uniform convergence on bounded sets, is
+  continuous when its estimates are uniform over the bounded sets of `G`; this is how
+  hypocontinuity of bilinear operations is proved.
 * `TauCeti.WaveFrontSpace.inclusionCLM`, `TauCeti.WaveFrontSpace.smulLeftCLM`,
   `TauCeti.WaveFrontSpace.lineDerivCLM`, `TauCeti.WaveFrontSpace.restrictCLM`: the
   inclusion for a larger cone, multiplication by a smooth real-valued function, differentiation
@@ -441,21 +452,24 @@ instance : IsTopologicalAddGroup (WaveFrontSpace Ω Γ) :=
 instance : T2Space (WaveFrontSpace Ω Γ) :=
   .of_injective_continuous toDistribution_injective continuous_toDistribution
 
+/-- The neighbourhoods of `u` in the normal topology are the intersections of a neighbourhood for
+the topology of `𝓓'(Ω)` and a neighbourhood for the seminorms `‖·‖_{φ,V,N}`. -/
+private theorem nhds_eq (u : WaveFrontSpace Ω Γ) :
+    𝓝 u = comap toDistribution (𝓝 u.toDistribution) ⊓ @nhds _ seminormTopology u := by
+  rw [← nhds_induced]
+  exact nhds_inf (t₁ := .induced toDistribution inferInstance) (t₂ := seminormTopology)
+
 /-- **Convergence in `𝓓'_Γ(Ω)`.** A filter converges to `u` in the normal topology exactly when it
 converges to `u` in `𝓓'(Ω)` and every seminorm `‖· - u‖_{φ,V,N}` tends to zero along it. -/
 theorem tendsto_nhds_iff {α : Type*} {l : Filter α} {f : α → WaveFrontSpace Ω Γ}
     {u : WaveFrontSpace Ω Γ} :
     Tendsto f l (𝓝 u) ↔ Tendsto (fun a ↦ (f a).toDistribution) l (𝓝 u.toDistribution) ∧
       ∀ i ε, 0 < ε → ∀ᶠ a in l, WaveFrontSpace.seminorm i (f a - u) < ε := by
-  have hnhds : 𝓝 u = comap toDistribution (𝓝 u.toDistribution) ⊓
-      @nhds _ seminormTopology u := by
-    rw [← nhds_induced]
-    exact nhds_inf (t₁ := .induced toDistribution inferInstance) (t₂ := seminormTopology)
   have hseminorm : Tendsto f l (@nhds _ seminormTopology u) ↔
       ∀ i ε, 0 < ε → ∀ᶠ a in l, WaveFrontSpace.seminorm i (f a - u) < ε :=
     letI : TopologicalSpace (WaveFrontSpace Ω Γ) := seminormTopology
     withSeminorms_seminormFamily.tendsto_nhds f u
-  rw [hnhds, tendsto_inf, tendsto_comap_iff, hseminorm, Function.comp_def]
+  rw [nhds_eq, tendsto_inf, tendsto_comap_iff, hseminorm, Function.comp_def]
 
 /-- A filter converging in `𝓓'(Ω, ℂ)` along which every seminorm `‖·‖_{φ,V,N}` is eventually
 bounded converges in the normal topology: the extra order `N + 1` controls large frequencies and
@@ -532,6 +546,12 @@ theorem continuous_iff {X : Type*} [TopologicalSpace X] {f : X → WaveFrontSpac
       ∀ i, Continuous fun x ↦ WaveFrontSpace.seminorm i (f x) :=
   ⟨fun h ↦ ⟨continuous_toDistribution.comp h, fun i ↦ (continuous_seminorm i).comp h⟩,
     fun ⟨h₁, h₂⟩ ↦ continuous_of_le h₁ fun i ↦ ⟨_, h₂ i, fun _ ↦ le_rfl⟩⟩
+
+instance : ContinuousConstSMul ℂ (WaveFrontSpace Ω Γ) where
+  continuous_const_smul c := continuous_iff.2
+    ⟨(continuous_toDistribution.const_smul c).congr fun u ↦ (map_smul toDistribution c u).symm,
+      fun i ↦ by
+      simpa only [map_smul_eq_mul] using (continuous_seminorm i).const_mul ‖c‖⟩
 
 /-- A linear map into `𝓓'_Γ(Ω)` whose composite with the inclusion into `𝓓'(Ω)` is continuous,
 and each of whose seminorms `‖A ·‖_{φ,V,N}` is bounded by a continuous seminorm, is continuous. -/
@@ -636,6 +656,90 @@ theorem exists_continuous_seminorm_norm_complexPairing_le_of_isVonNBounded {K : 
     ((ContDiffMapSupportedIn.isCompact_closure_of_isVonNBounded hS).image
       (TestFunction.continuous_ofSupportedIn hK))
   exact ⟨q, hq, fun u φ hφ ↦ hqS u _ (mem_image_of_mem _ (subset_closure hφ))⟩
+
+/-- **Bounded sets of `𝓓'_Γ(Ω)` are bounded at every test function.** The values `T φ` at a real
+test function `φ` of the members `T` of a von Neumann bounded set of `𝓓'_Γ(Ω)` are bounded. -/
+theorem bddAbove_image_norm_apply {B : Set (WaveFrontSpace Ω Γ)}
+    (hB : Bornology.IsVonNBounded ℂ B) (φ : 𝓓(Ω, ℝ)) :
+    BddAbove ((fun T : 𝓓'(Ω, ℂ) ↦ ‖T φ‖) '' (toDistribution '' B)) := by
+  obtain ⟨q, hq, hqφ⟩ := exists_continuous_seminorm_norm_complexPairing_le (Γ := Γ)
+    (isCompact_singleton (x := TestFunction.postcompCLM (𝕜 := ℝ) Complex.ofRealCLM φ))
+  obtain ⟨R, hR⟩ := hB.bddAbove_image_seminorm hq
+  refine ⟨R, ?_⟩
+  rintro _ ⟨_, ⟨u, hu, rfl⟩, rfl⟩
+  have h := hqφ u _ rfl
+  rw [complexPairing_postcompCLM_ofRealCLM] at h
+  exact h.trans (hR ⟨u, hu, rfl⟩)
+
+/-- **Uniform decay of the localized Fourier transforms on a seminorm-bounded set.** Let `B` be a
+set of `𝓓'_Γ(Ω)` on which every seminorm `‖·‖_{φ,V,N}` is bounded. For a cutoff `χ` and a closed
+cone `A` such that no point of `Γ` lies over `tsupport χ` in a direction of `A`, and for every
+order `M`, the localized Fourier transforms `T.localFourier χ` of the members `T` of `B` satisfy
+`(1 + ‖η‖) ^ M ‖T.localFourier χ η‖ ≤ C` on `A`, with one constant `C` for all of `B`: they are
+bounded by the seminorm `‖·‖_{χ,A,M}`. -/
+theorem exists_forall_one_add_norm_pow_mul_norm_localFourier_le_of_bddAbove
+    {B : Set (WaveFrontSpace Ω Γ)}
+    (hB : ∀ j : WaveFrontSeminormIndex Ω Γ, BddAbove (WaveFrontSpace.seminorm j '' B))
+    {χ : 𝓓(Ω, ℂ)} {A : Set E} (hA : IsClosed A) (hAc : ∀ t : ℝ, 0 < t → ∀ a ∈ A, t • a ∈ A)
+    (hχΓ : Disjoint (tsupport χ ×ˢ A) Γ) (M : ℕ) :
+    ∃ C, ∀ T ∈ toDistribution '' B, ∀ η ∈ A, (1 + ‖η‖) ^ M * ‖T.localFourier χ η‖ ≤ C := by
+  obtain ⟨R, hR⟩ := hB ⟨χ, A, M, hA, hAc, hχΓ⟩
+  exact ⟨R, by
+    rintro _ ⟨u, hu, rfl⟩ η hη
+    exact (le_seminorm _ u hη).trans (hR ⟨u, hu, rfl⟩)⟩
+
+/-- **Continuity into continuous linear maps to `𝓓'_Γ(Ω)`.** Let `A` be a linear map from `F` to
+the continuous linear maps `G →L[ℂ] 𝓓'_Γ(Ω)`, which carry the topology of uniform convergence on
+bounded sets. Then `A` is continuous when, for every von Neumann bounded set `S ⊆ G`, the two
+families of estimates of `TauCeti.WaveFrontSpace.continuous_linearMap_of_le` hold uniformly over
+`v ∈ S`, with continuous seminorms `q` of `F`:
+- for every compact set `Q` of real test functions, `‖A u v ψ‖ ≤ q u` for `ψ ∈ Q`;
+- for every seminorm index `(φ, V, N)`, `‖A u v‖_{φ,V,N} ≤ q u`.
+The bilinear map `(u, v) ↦ A u v` is then hypocontinuous with respect to the bounded sets of `G`:
+as `u` tends to `0`, `A u v` tends to `0` uniformly for `v` in a bounded set. -/
+theorem continuous_of_forall_isVonNBounded_le {F G : Type*} [AddCommGroup F] [Module ℂ F]
+    [TopologicalSpace F] [IsTopologicalAddGroup F] [AddCommGroup G] [Module ℂ G]
+    [TopologicalSpace G] (A : F →ₗ[ℂ] G →L[ℂ] WaveFrontSpace Ω Γ)
+    (h₁ : ∀ S : Set G, Bornology.IsVonNBounded ℂ S → ∀ Q : Set 𝓓(Ω, ℝ), IsCompact Q →
+      ∃ q : Seminorm ℂ F, Continuous q ∧ ∀ u, ∀ v ∈ S, ∀ ψ ∈ Q, ‖(A u v).toDistribution ψ‖ ≤ q u)
+    (h₂ : ∀ S : Set G, Bornology.IsVonNBounded ℂ S → ∀ i : WaveFrontSeminormIndex Ω Γ,
+      ∃ q : Seminorm ℂ F, Continuous q ∧ ∀ u, ∀ v ∈ S, WaveFrontSpace.seminorm i (A u v) ≤ q u) :
+    Continuous A := by
+  refine continuous_of_continuousAt_zero A ?_
+  rw [ContinuousAt, map_zero]
+  refine ContinuousLinearMap.hasBasis_nhds_zero.tendsto_right_iff.2 fun ⟨S, V⟩ ⟨hS, hV⟩ ↦ ?_
+  -- A neighbourhood of `0` in `𝓓'_Γ(Ω)` contains the intersection of a neighbourhood for the
+  -- topology of `𝓓'(Ω)` and a ball of finitely many seminorms `‖·‖_{φ,V,N}`.
+  rw [nhds_eq, map_zero] at hV
+  obtain ⟨V₁, hV₁, V₂, hV₂, rfl⟩ := Filter.mem_inf_iff.1 hV
+  obtain ⟨U, hU, hUV₁⟩ := Filter.mem_comap.1 hV₁
+  obtain ⟨⟨Q, W⟩, ⟨hQ, hW⟩, hQW⟩ := CompactConvergenceCLM.hasBasis_nhds_zero.mem_iff.1 hU
+  obtain ⟨r, hr, hrW⟩ := Metric.mem_nhds_iff.1 hW
+  obtain ⟨⟨s, ε⟩, hε, hsV₂⟩ := by
+    letI : TopologicalSpace (WaveFrontSpace Ω Γ) := seminormTopology
+    exact withSeminorms_seminormFamily.hasBasis_zero_ball.mem_iff.1 hV₂
+  obtain ⟨q₁, hq₁, hq₁Q⟩ := h₁ S hS Q hQ
+  choose q₂ hq₂ hq₂S using h₂ S hS
+  set q : Seminorm ℂ F := q₁ + ∑ i ∈ s, q₂ i
+  have hq : Continuous q :=
+    hq₁.add (Seminorm.continuous_finsetSum fun i _ ↦ hq₂ i)
+  have hq₂q (i : WaveFrontSeminormIndex Ω Γ) (hi : i ∈ s) (u : F) : q₂ i u ≤ q u := by
+    calc q₂ i u ≤ ∑ j ∈ s, q₂ j u :=
+          Finset.single_le_sum (fun j _ ↦ apply_nonneg (q₂ j) u) hi
+      _ ≤ q u := by
+          rw [add_apply, FunLike.coe_sum, Finset.sum_apply]
+          exact le_add_of_nonneg_left (apply_nonneg _ _)
+  filter_upwards [(hq.tendsto' 0 0 (map_zero q)) (Iio_mem_nhds (lt_min hr hε))] with u hu v hv
+  have hu' : q u < min r ε := hu
+  refine ⟨hUV₁ (hQW fun ψ hψ ↦ hrW (mem_ball_zero_iff.2 ?_)), hsV₂ ?_⟩
+  · calc ‖(A u v).toDistribution ψ‖ ≤ q₁ u := hq₁Q u v hv ψ hψ
+      _ ≤ q u := by
+          rw [add_apply]
+          exact le_add_of_nonneg_right (apply_nonneg _ _)
+      _ < r := hu'.trans_le (min_le_left _ _)
+  · rw [Seminorm.mem_ball_zero]
+    refine Seminorm.finset_sup_apply_lt hε fun i hi ↦ ?_
+    exact ((hq₂S i u v hv).trans (hq₂q i hi u)).trans_lt (hu'.trans_le (min_le_right _ _))
 
 end Topology
 

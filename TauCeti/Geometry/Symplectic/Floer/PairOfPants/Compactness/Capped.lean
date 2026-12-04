@@ -916,6 +916,30 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [NormedSpace ℝ F] {σ : SmoothTwoForm I M} {J₀ : SmoothAlmostComplexStructure I M}
   {H : Puncture → ℝ → M → ℝ} {e : M → F}
 
+omit [I.Boundaryless] [CompactSpace M] in
+/-- **The structures of the capped comparison family are `C²` in every chart.** For end structures
+`J q t` of period one in `t` and jointly `C²` on `ℝ × M`, the structures `J_R(z, ·)` of the family,
+read in the real coordinates `(R, z) ∈ ℝ × (ℝ × ℝ)` and in the chart of `M` at `α`, are `C²` on the
+whole parameter space times the chart target. -/
+theorem contDiffOn_almostComplexInChartAt_cappedComparisonAlmostComplex (h₀ : σ.Compatible J₀)
+    (J : Puncture → ℝ → SmoothAlmostComplexStructure I M) (hJ : ∀ q t, σ.Tames (J q t))
+    (hJp : ∀ q, Periodic (J q) 1)
+    (hJs : ∀ q, ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 2
+      (fun p : ℝ × M => TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M => TangentSpace I x →L[ℝ] TangentSpace I x)
+        p.2 ((J q p.1).toEndomorphism p.2))) (α : M) :
+    ContDiffOn ℝ 2 (almostComplexInChartAt I α fun q : ℝ × (ℝ × ℝ) ↦
+      (h₀.cappedComparisonAlmostComplex J hJ q.1
+        (equivRealProdCLM.symm q.2)).almostComplexStructureAt)
+      (univ ×ˢ (extChartAt I α).target) :=
+  contDiffOn_almostComplexInChartAt_almostComplexStructureAt (U := univ)
+    (J := fun q : ℝ × (ℝ × ℝ) ↦
+      h₀.cappedComparisonAlmostComplex J hJ q.1 (equivRealProdCLM.symm q.2))
+    (fun _ _ _ ↦ (h₀.contMDiff_cappedComparisonAlmostComplex J hJ hJp hJs
+      (contDiff_fst.contMDiff.comp contMDiff_fst)
+      ((equivRealProdCLM.symm.contDiff.comp contDiff_snd).contMDiff.comp contMDiff_fst)
+      contMDiff_snd).contMDiffAt) α
+
 /-- **Solutions of the capped comparison family in a closed manifold converge off finitely many
 bubbling points, for the structures of the family.** Let `σ` be a two-form on a closed manifold
 `M` compatible with a smooth almost complex structure `J₀`, and let the end structures `J q t` be
@@ -983,24 +1007,10 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_fins
           TendstoLocallyUniformlyOn (fun n ↦ e ∘ u (φ n)) (e ∘ v) atTop (Ω \ ↑Z) ∧
           ∀ z ∈ Ω \ ↑Z, Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z)) := by
   have hω := h₀.isNondegenerate
-  -- The structures of the family are `C²` jointly in `(R, z, x)`, at every parameter and every
-  -- point of the plane.
-  have hJ' (p : ℝ × (ℝ × ℝ)) (_ : p ∈ univ) (x : M) :
-      ContMDiffAt (𝓘(ℝ, ℝ × (ℝ × ℝ)).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) (2 : ℕ∞)
-        (fun q : (ℝ × (ℝ × ℝ)) × M ↦ TotalSpace.mk' (E →L[ℝ] E)
-          (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) q.2
-          ((h₀.cappedComparisonAlmostComplex J hJ q.1.1
-            (equivRealProdCLM.symm q.1.2)).toEndomorphism q.2)) (p, x) :=
-    (h₀.contMDiff_cappedComparisonAlmostComplex J hJ hJp hJs
-      (contDiff_fst.contMDiff.comp contMDiff_fst)
-      ((equivRealProdCLM.symm.contDiff.comp contDiff_snd).contMDiff.comp contMDiff_fst)
-      contMDiff_snd).contMDiffAt
   exact
     hω.exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset_cappedComparison
     h₀ hJ hH hHs hB isOpen_univ
-    (contDiffOn_almostComplexInChartAt_almostComplexStructureAt (n := 2)
-      (J := fun q : ℝ × (ℝ × ℝ) ↦
-        h₀.cappedComparisonAlmostComplex J hJ q.1 (equivRealProdCLM.symm q.2)) hJ')
+    (contDiffOn_almostComplexInChartAt_cappedComparisonAlmostComplex h₀ J hJ hJp hJs)
     he he_inj hC hC₀ hD (subset_univ _) hc
     (fun R hR z hz x v ↦ by
       simpa only [IsNondegenerate.symplecticFormAt_apply,

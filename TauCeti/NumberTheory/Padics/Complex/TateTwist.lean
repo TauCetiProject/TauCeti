@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.NumberTheory.Cyclotomic.CyclotomicCharacter
 public import TauCeti.NumberTheory.Padics.Complex.GaloisAction
 public import TauCeti.RepresentationTheory.Continuous.BanachRep.Basic
@@ -58,6 +59,8 @@ then `x = 0`.
 * `TauCeti.padicComplexTateTwistContinuousRep`: the twist on the fixed carrier `ℂ_p`.
 * `TauCeti.padicComplexTateTwist`: the associated bundled Banach representation.
 * `PadicComplex.twist i σ`: the scalar `χ(σ) ^ i ∈ ℂ_p` by which `σ` is twisted in `ℂ_p(i)`.
+* `PadicComplex.twistSpace j m`: the `PadicAlgCl p`-subspace of elements `c : ℂ_[p]` satisfying
+  `j g • c = χ(j g) ^ m · c` near `1`, together with `PadicComplex.twistSpaceEquivOfMem`.
 
 ## Main results
 
@@ -73,6 +76,9 @@ then `x = 0`.
   has `χ(σ) ^ u σ(x) = χ(σ) ^ v x` for all `σ` near `1` when `u ≠ v`.
 * `PadicComplex.forall_cyclotomicCharacter_zpow_mul_smul_eq_iff`: the `G_K`-invariants of
   `ℂ_p(i)` are `K` for `i = 0` and `0` otherwise: Tate's computation of `H⁰(G_K, ℂ_p(i))`.
+* `PadicComplex.mul_mem_twistSpace`, `PadicComplex.inv_mem_twistSpace`,
+  `PadicComplex.nonempty_twistSpace_equiv_neg`, and `PadicComplex.finrank_twistSpace_neg`: weight
+  additivity, inversion, and dimension symmetry for `PadicComplex.twistSpace`.
 
 ## References
 
@@ -386,6 +392,23 @@ theorem twist_one (i : ℤ) : twist i (1 : PadicAlgCl p ≃+* PadicAlgCl p) = 1 
 theorem twist_inv (i : ℤ) (σ : PadicAlgCl p ≃+* PadicAlgCl p) : twist i σ⁻¹ = twist (-i) σ := by
   simp only [twist, map_inv, inv_zpow', zpow_neg]
 
+/-- Twisting by `i` and by `-i` are multiplicative inverses. -/
+@[simp]
+theorem twist_mul_twist_neg (i : ℤ) (σ : PadicAlgCl p ≃+* PadicAlgCl p) :
+    twist i σ * twist (-i) σ = 1 := by
+  rw [← twist_add, add_neg_cancel, twist_zero]
+
+/-- Twisting by `-i` and by `i` are multiplicative inverses. -/
+@[simp]
+theorem twist_neg_mul_twist (i : ℤ) (σ : PadicAlgCl p ≃+* PadicAlgCl p) :
+    twist (-i) σ * twist i σ = 1 := by
+  rw [← twist_add, neg_add_cancel, twist_zero]
+
+/-- Twisting by `-i` is the multiplicative inverse of twisting by `i`. -/
+theorem twist_neg (i : ℤ) (σ : PadicAlgCl p ≃+* PadicAlgCl p) :
+    twist (-i) σ = (twist i σ)⁻¹ :=
+  (inv_eq_of_mul_eq_one_right (twist_mul_twist_neg i σ)).symm
+
 /-- `χ(σ) ^ u y = χ(σ) ^ v x` exactly when `χ(σ) ^ (u - v) y = x`. -/
 private theorem twist_mul_eq_twist_mul_iff (u v : ℤ) (σ : PadicAlgCl p ≃+* PadicAlgCl p)
     (x y : ℂ_[p]) : twist u σ * y = twist v σ * x ↔ twist (u - v) σ * y = x := by
@@ -438,6 +461,111 @@ theorem forall_cyclotomicCharacter_zpow_mul_smul_eq_iff
   · exact ⟨eq_zero_of_forall_cyclotomicCharacter_zpow_mul_smul_eq hi, by
       rintro rfl σ
       rw [algEquiv_smul_zero, mul_zero]⟩
+
+section TwistSpace
+
+open Filter Module
+
+variable {Γ : Type*} [Monoid Γ]
+
+/-- The `PadicAlgCl p`-subspace of elements `c : ℂ_[p]` transforming by the `m`-th power of the
+cyclotomic character near `1` along `j`: `j g • c = twist m (j g).toRingEquiv * c` for `g` in
+`comap j (𝓝 1)`. -/
+noncomputable def twistSpace (j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)) (m : ℤ) :
+    Submodule (PadicAlgCl p) ℂ_[p] where
+  carrier := {c | ∀ᶠ g in comap j (𝓝 1), j g • c = twist m (j g).toRingEquiv * c}
+  zero_mem' := by simp
+  add_mem' ha hb := by
+    simp only [Set.mem_ofPred_eq] at ha hb ⊢
+    filter_upwards [ha, hb] with g ha hb
+    rw [algEquiv_smul_add, ha, hb, mul_add]
+  smul_mem' a x hx := by
+    simp only [Set.mem_ofPred_eq] at hx ⊢
+    filter_upwards [hx, (eventually_smul_comm a x).comap j] with g hx ha
+    rw [ha, hx, mul_smul_comm]
+
+/-- Membership characterization of `twistSpace j m`. -/
+theorem mem_twistSpace {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)} {m : ℤ} {c : ℂ_[p]} :
+    c ∈ twistSpace j m ↔ ∀ᶠ g in comap j (𝓝 1), j g • c = twist m (j g).toRingEquiv * c :=
+  Iff.rfl
+
+/-- The product of elements in `twistSpace j m` and `twistSpace j n` lies in
+`twistSpace j (m + n)`. -/
+theorem mul_mem_twistSpace {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)} {m n : ℤ}
+    {c d : ℂ_[p]} (hc : c ∈ twistSpace j m) (hd : d ∈ twistSpace j n) :
+    c * d ∈ twistSpace j (m + n) := by
+  rw [mem_twistSpace] at hc hd ⊢
+  filter_upwards [hc, hd] with g hgc hgd
+  rw [algEquiv_smul_mul, hgc, hgd, twist_add]
+  ring
+
+/-- The inverse of an element in `twistSpace j m` lies in `twistSpace j (-m)`. -/
+theorem inv_mem_twistSpace {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)} {m : ℤ} {c : ℂ_[p]}
+    (hc : c ∈ twistSpace j m) : c⁻¹ ∈ twistSpace j (-m) := by
+  rw [mem_twistSpace] at hc ⊢
+  filter_upwards [hc] with g hg
+  rw [algEquiv_smul_inv, hg, mul_inv, ← twist_neg]
+
+/-- Given a chosen nonzero element `d ∈ twistSpace j n`, multiplication by `d` defines a
+`PadicAlgCl p`-linear equivalence `twistSpace j m ≃ₗ[PadicAlgCl p] twistSpace j (m + n)`,
+with inverse given by multiplication by `d⁻¹`. The equivalence depends on the choice of `d`. -/
+noncomputable def twistSpaceEquivOfMem
+    {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)} {n : ℤ} {d : ℂ_[p]}
+    (m : ℤ) (hd : d ≠ 0) (hmem : d ∈ twistSpace j n) :
+    twistSpace j m ≃ₗ[PadicAlgCl p] twistSpace j (m + n) :=
+  LinearEquiv.ofLinearMap
+    { toFun := fun x ↦ ⟨x.val * d, mul_mem_twistSpace x.property hmem⟩
+      map_add' := fun x y ↦ Subtype.ext (add_mul x.val y.val d)
+      map_smul' := fun a x ↦ Subtype.ext (by simp [Algebra.smul_def, mul_assoc]) }
+    { toFun := fun y ↦ ⟨y.val * d⁻¹, by
+        simpa only [add_neg_cancel_right] using
+          mul_mem_twistSpace y.property (inv_mem_twistSpace hmem)⟩
+      map_add' := fun x y ↦ Subtype.ext (add_mul x.val y.val d⁻¹)
+      map_smul' := fun a x ↦ Subtype.ext (by simp [Algebra.smul_def, mul_assoc]) }
+    (by ext y; simp [hd]) (by ext x; simp [hd])
+
+@[simp]
+theorem twistSpaceEquivOfMem_apply
+    {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)} {m n : ℤ} {d : ℂ_[p]}
+    (hd : d ≠ 0) (hmem : d ∈ twistSpace j n) (x : twistSpace j m) :
+    ((twistSpaceEquivOfMem m hd hmem x : twistSpace j (m + n)) : ℂ_[p]) = x.val * d := by
+  rfl
+
+@[simp]
+theorem twistSpaceEquivOfMem_symm_apply
+    {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)} {m n : ℤ} {d : ℂ_[p]}
+    (hd : d ≠ 0) (hmem : d ∈ twistSpace j n) (y : twistSpace j (m + n)) :
+    (((twistSpaceEquivOfMem m hd hmem).symm y : twistSpace j m) : ℂ_[p]) = y.val * d⁻¹ := by
+  rfl
+
+/-- For every weight `m : ℤ`, `twistSpace j m` and `twistSpace j (-m)` are isomorphic as
+`PadicAlgCl p`-vector spaces. -/
+theorem nonempty_twistSpace_equiv_neg
+    (j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)) (m : ℤ) :
+    Nonempty (twistSpace j m ≃ₗ[PadicAlgCl p] twistSpace j (-m)) := by
+  by_cases hne : ∃ c₀ : ℂ_[p], c₀ ≠ 0 ∧ c₀ ∈ twistSpace j m
+  · obtain ⟨c₀, hc₀, hmem⟩ := hne
+    have hinv : c₀⁻¹ ∈ twistSpace j (-m) := inv_mem_twistSpace hmem
+    refine ⟨(twistSpaceEquivOfMem m (mul_ne_zero (inv_ne_zero hc₀) (inv_ne_zero hc₀))
+      (mul_mem_twistSpace hinv hinv)).trans (LinearEquiv.ofEq _ _ ?_)⟩
+    congr 1
+    ring
+  · have hbot1 : twistSpace j m = ⊥ :=
+      (Submodule.eq_bot_iff _).mpr fun c hc ↦ by_contra fun hne0 ↦ hne ⟨c, hne0, hc⟩
+    have hbot2 : twistSpace j (-m) = ⊥ :=
+      (Submodule.eq_bot_iff _).mpr fun c hc ↦ by_contra fun hne0 ↦
+        hne ⟨c⁻¹, inv_ne_zero hne0, by simpa only [neg_neg] using inv_mem_twistSpace hc⟩
+    exact ⟨(LinearEquiv.ofEq _ _ hbot1).trans (LinearEquiv.ofEq _ _ hbot2).symm⟩
+
+/-- For every weight `m : ℤ`, `twistSpace j (-m)` and `twistSpace j m` have the same
+`PadicAlgCl p`-dimension. -/
+theorem finrank_twistSpace_neg
+    (j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)) (m : ℤ) :
+    finrank (PadicAlgCl p) (twistSpace j (-m)) = finrank (PadicAlgCl p) (twistSpace j m) :=
+  let ⟨e⟩ := nonempty_twistSpace_equiv_neg j m
+  e.symm.finrank_eq
+
+end TwistSpace
 
 end PadicComplex
 

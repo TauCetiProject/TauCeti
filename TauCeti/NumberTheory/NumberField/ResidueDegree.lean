@@ -14,6 +14,7 @@ import Mathlib.RingTheory.DedekindDomain.Factorization
 import TauCeti.FieldTheory.Finite.Card
 import TauCeti.NumberTheory.RamificationInertia.Tower
 import TauCeti.RingTheory.DedekindDomain.PrimesAbove
+import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 
 /-!
 # The residue degree of a height-one prime over `ℚ`
@@ -329,12 +330,8 @@ Private, and stated for the underlying `Set`, because its only role is to build
 `TauCeti.mem_primesDividing`. -/
 private theorem finite_primesDividing (K : Type*) [Field K] [NumberField K] {n : ℤ} (hn : n ≠ 0) :
     {𝔭 : HeightOneSpectrum (𝓞 K) | (rationalPrimeBelow 𝔭 : ℤ) ∣ n}.Finite := by
-  have hne : Ideal.span {(n : 𝓞 K)} ≠ ⊥ := by
-    rw [Ne, Ideal.span_singleton_eq_bot]
-    exact fun h ↦ hn (Int.cast_eq_zero.mp h)
-  refine (Ideal.finite_factors hne).subset fun 𝔭 h𝔭 ↦ ?_
-  rw [Set.mem_ofPred_eq, Ideal.dvd_span_singleton]
-  exact (𝔭.intCast_mem_asIdeal_iff n).mpr h𝔭
+  exact (finite_setOf_mem_asIdeal (Int.cast_ne_zero.2 hn)).subset fun 𝔭 h𝔭 ↦
+    (𝔭.intCast_mem_asIdeal_iff n).mpr h𝔭
 
 /-- **The height-one primes of `𝓞 K` dividing a nonzero integer `n`**: those whose rational prime
 below divides `n`. This is the excluded set an ideal-theoretic Artin map of conductor `n` is

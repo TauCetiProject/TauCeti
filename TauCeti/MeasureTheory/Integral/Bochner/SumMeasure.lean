@@ -23,7 +23,8 @@ for any `Measure.count`-integrable Banach-space-valued function on an arbitrary 
 with no countability or `MeasurableSingletonClass` assumption (used for counting-measure `L²`
 Parseval identities and uncountable discrete group von Neumann algebras). A function vanishing off
 a point integrates to its value there (`MeasureTheory.integral_count_eq_single`), as needed for
-convolution by point masses on uncountable discrete groups.
+convolution by point masses on uncountable discrete groups. On a finite space, set integrals are
+finite sums of indicators (`MeasureTheory.setIntegral_count_eq_sum`).
 
 For a function `(x, z) ↦ k z x` integrable for `m × count`, the inner integral over `z` is the sum
 `∑' z, k z x` for almost every `x` (`MeasureTheory.integral_count_ae_eq_tsum_of_integrable_prod`),
@@ -80,6 +81,12 @@ theorem integral_count_eq_single [MeasurableSingletonClass α] (a : α)
     (hf : ∀ b, b ≠ a → f b = 0) : ∫ b, f b ∂(Measure.count : Measure α) = f a := by
   rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := {a}) hf, integral_singleton]
   simp
+
+/-- On a finite space with measurable singletons, set integrals for counting measure are finite
+sums. -/
+theorem setIntegral_count_eq_sum [MeasurableSingletonClass α] [Fintype α] (f : α → E)
+    (s : Set α) : ∫ x in s, f x ∂(Measure.count : Measure α) = ∑ x, s.indicator f x := by
+  rw [← integral_indicator MeasurableSet.of_discrete, integral_count]
 
 section Prod
 
