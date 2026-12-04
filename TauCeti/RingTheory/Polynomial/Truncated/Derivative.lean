@@ -62,9 +62,9 @@ variable (K : Type*) [CommRing K]
 noncomputable def truncatedDerivative (m : ℕ) :
     AdjoinRoot (X ^ (m + 1 + 1) : K[X]) →ₐ[K] DualNumber (AdjoinRoot (X ^ (m + 1) : K[X])) :=
   liftAlgHom _ (Algebra.ofId _ _) (inl (root _) + DualNumber.eps) <| by
-    rw [Algebra.toRingHom_ofId, ← aeval_def, DualNumber.aeval_inl_add_eps, aeval_eq, aeval_eq,
-      derivative_X_pow, Nat.add_sub_cancel, mk_eq_zero.2 (pow_dvd_pow X (m + 1).le_succ),
-      mk_eq_zero.2 (dvd_mul_left _ _), inl_zero, inr_zero, add_zero]
+    -- `t^{m+2}` and `(m + 2) t^{m+1}` both vanish in `B_m`.
+    rw [Algebra.toRingHom_ofId, ← aeval_def, DualNumber.aeval_inl_add_eps, derivative_X_pow]
+    simp [pow_succ _ (m + 1)]
 
 variable {K}
 
@@ -124,11 +124,11 @@ theorem not_exists_forall_mk_X_eq_inl_add_inr_derivative [Nontrivial K] :
     ¬ ∃ d : AdjoinRoot (X : K[X]) → DualNumber (AdjoinRoot (X : K[X])),
       ∀ p : K[X], d (mk X p) = inl (mk X p) + inr (mk X (derivative p)) := by
   rintro ⟨d, hd⟩
-  have h := congrArg snd ((hd X).symm.trans ((congrArg d (mk_self.trans (map_zero _).symm)).trans
-    (hd 0)))
-  rw [snd_add, snd_add, snd_inl, snd_inl, snd_inr, snd_inr, zero_add, zero_add, derivative_X,
-    derivative_zero, map_zero, mk_eq_zero, X_dvd_iff] at h
-  simp at h
+  -- Compare the `ε`-components of `d(t)` and `d(0)`: the class of `t′ = 1` would vanish in `B₀`.
+  have h0 : mk X (X : K[X]) = mk X 0 := by simp
+  have h : (1 : AdjoinRoot (X : K[X])) = 0 := by
+    simpa using congrArg snd (((hd X).symm.trans (congrArg d h0)).trans (hd 0))
+  exact absurd (mk_eq_zero.1 ((map_one _).trans h)) (by simp [X_dvd_iff])
 
 /-- **`d_n` is injective for every `n ≥ 1`** over a commutative ring without additive torsion,
 such as a field of characteristic zero. -/

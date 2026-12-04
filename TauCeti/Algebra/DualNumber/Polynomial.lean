@@ -72,10 +72,9 @@ theorem snd_aeval_eps (p : R[X]) :
 theorem aeval_inl_add_eps {A : Type*} [CommRing A] [Algebra R A] (a : A) (p : R[X]) :
     aeval (TrivSqZeroExt.inl a + eps : DualNumber A) p =
       TrivSqZeroExt.inl (aeval a p) + TrivSqZeroExt.inr (aeval a (derivative p)) := by
-  have hε : (eps : DualNumber A) ^ 2 = 0 := by rw [sq, eps_mul_eps]
-  rw [aeval_add_of_sq_eq_zero p _ _ hε, ← TrivSqZeroExt.inlAlgHom_apply R A A, aeval_algHom_apply,
-    aeval_algHom_apply, TrivSqZeroExt.inlAlgHom_apply, TrivSqZeroExt.inlAlgHom_apply, eps,
-    TrivSqZeroExt.inl_mul_inr, smul_eq_mul, mul_one]
+  rw [aeval_add_of_sq_eq_zero p _ _ eps_pow_two, ← TrivSqZeroExt.inlAlgHom_apply R A A,
+    aeval_algHom_apply, aeval_algHom_apply]
+  simp [TrivSqZeroExt.inl_mul_eq_smul, inr_eq_smul_eps]
 
 /-- The classical part of a polynomial evaluated at `a + ε` is `p(a)`. -/
 @[simp]
