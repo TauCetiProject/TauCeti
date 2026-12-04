@@ -34,8 +34,6 @@ comparison with `groupCohomology` has this restriction.
 * `TauCeti.TwoCocycle.toCocycles₂`: the additive `2`-cocycle underlying an explicit
   crossed-product cocycle.
 * `TauCeti.TwoCocycle.cohomologyClass`: its class in `H²(Aut_K(L), Lˣ)`.
-* `TauCeti.TwoCocycle.ofCocycles₂`: conversely, the explicit cocycle with the values of an
-  additive `2`-cocycle, of the same class (`TauCeti.TwoCocycle.cohomologyClass_ofCocycles₂`).
 * `TauCeti.TwoCocycle.cohomologyClass_eq_iff`: two explicit cocycles determine the same class
   exactly when they are cohomologous.
 * `TauCeti.TwoCocycle.cohomologyClassEquiv`: second cohomology classifies explicit cocycles modulo
@@ -125,37 +123,20 @@ end Class
 
 section Classification
 
-/-- A `2`-cocycle of `Aut_K(L)` valued in `Additive Lˣ`, read as a crossed-product cocycle: the
-inverse of `toCocycles₂`. -/
-def ofCocycles₂ (y : cocycles₂ (Rep.ofMulDistribMulAction (L ≃ₐ[K] L) Lˣ)) : TwoCocycle K L where
-  toFun σ τ := Additive.toMul (y (σ, τ))
-  isMulCocycle₂ := isMulCocycle₂_of_mem_cocycles₂ _ y.property
-
-/-- `ofCocycles₂ y` takes the values of `y`, read in `Lˣ`. -/
-@[simp]
-theorem ofCocycles₂_toFun (y : cocycles₂ (Rep.ofMulDistribMulAction (L ≃ₐ[K] L) Lˣ))
-    (σ τ : L ≃ₐ[K] L) : (ofCocycles₂ y).toFun σ τ = Additive.toMul (y (σ, τ)) :=
-  (rfl)
-
-/-- Reading `ofCocycles₂ y` back as an additive cocycle recovers `y`. -/
-@[simp]
-theorem toCocycles₂_ofCocycles₂ (y : cocycles₂ (Rep.ofMulDistribMulAction (L ≃ₐ[K] L) Lˣ)) :
-    (ofCocycles₂ y).toCocycles₂ = y :=
-  cocycles₂_ext fun _ _ => rfl
-
-/-- The class of `ofCocycles₂ y` is the class of `y`. -/
-@[simp]
-theorem cohomologyClass_ofCocycles₂ (y : cocycles₂ (Rep.ofMulDistribMulAction (L ≃ₐ[K] L) Lˣ)) :
-    (ofCocycles₂ y).cohomologyClass = H2π _ y := by
-  rw [cohomologyClass_def, toCocycles₂_ofCocycles₂]
-
 /-- Every class in `H²(Aut_K(L), Lˣ)` is represented by an explicit crossed-product
 `2`-cocycle. -/
 theorem exists_cohomologyClass_eq
     (x : H2 (Rep.ofMulDistribMulAction (L ≃ₐ[K] L) Lˣ)) :
     ∃ z : TwoCocycle K L, z.cohomologyClass = x := by
   induction x using H2_induction_on with
-  | _ y => exact ⟨ofCocycles₂ y, cohomologyClass_ofCocycles₂ y⟩
+  | _ y =>
+      let z : TwoCocycle K L :=
+        { toFun := fun σ τ => Additive.toMul (y (σ, τ))
+          isMulCocycle₂ := isMulCocycle₂_of_mem_cocycles₂ _ y.property }
+      refine ⟨z, ?_⟩
+      rw [cohomologyClass_def]
+      apply congrArg (H2π (Rep.ofMulDistribMulAction (L ≃ₐ[K] L) Lˣ))
+      exact cocycles₂_ext fun _ _ => rfl
 
 variable (K L) in
 /-- The setoid of cohomologous crossed-product `2`-cocycles, presented as the kernel of their
