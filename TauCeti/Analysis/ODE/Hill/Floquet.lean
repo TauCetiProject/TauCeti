@@ -9,9 +9,11 @@ public import Mathlib.Algebra.Algebra.Spectrum.Basic
 public import Mathlib.Analysis.Complex.Trigonometric
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import TauCeti.Analysis.ODE.Hill
+public import TauCeti.Analysis.SpecialFunctions.Complex.Exp.QuasiPeriodic
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.SpecialFunctions.Complex.Log
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Complex
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
@@ -76,30 +78,6 @@ open Complex Polynomial Set
 open scoped Matrix Real
 
 namespace TauCeti
-
-section FloquetForm
-
-/-- **Floquet form.** A function `w : ℝ → ℂ` satisfies `w(x + T) = e^{iνT} w(x)` for all `x` iff
-it is `e^{iνx} P(x)` for a `T`-periodic `P`. -/
-theorem forall_add_eq_exp_mul_iff_exists_periodic (w : ℝ → ℂ) (T : ℝ) (ν : ℂ) :
-    (∀ x, w (x + T) = exp (T * ν * I) * w x) ↔
-      ∃ P : ℝ → ℂ, Function.Periodic P T ∧ ∀ x, w x = exp (x * ν * I) * P x := by
-  constructor
-  · intro h
-    refine ⟨fun x ↦ exp (-(x * ν * I)) * w x, fun x ↦ ?_, fun x ↦ ?_⟩
-    · dsimp only
-      rw [h x, ← mul_assoc, ← exp_add]
-      congr 2
-      push_cast
-      ring
-    · rw [← mul_assoc, ← exp_add, add_neg_cancel, exp_zero, one_mul]
-  · rintro ⟨P, hP, hw⟩ x
-    rw [hw, hw, hP x, ← mul_assoc, ← exp_add]
-    congr 2
-    push_cast
-    ring
-
-end FloquetForm
 
 variable {Q : ℝ → ℝ} {lam : ℂ} {u w : ℝ → ℂ}
 
@@ -185,6 +163,7 @@ theorem IsHillFloquet.add_pi {ρ : ℂ} (hw : IsHillFloquet Q lam ρ w) (x : ℝ
   hw.2 x
 
 /-- The zero function is a Floquet solution with every multiplier. -/
+@[simp]
 theorem isHillFloquet_zero (Q : ℝ → ℝ) (lam ρ : ℂ) : IsHillFloquet Q lam ρ 0 :=
   ⟨isHillSolution_zero Q lam, fun _ ↦ by simp⟩
 
@@ -271,13 +250,8 @@ theorem exists_hillFloquet_iff (hQ : Continuous Q) (hper : Function.Periodic Q �
     (∃ w, IsHillFloquet Q lam (exp (π * ν * I)) w ∧ w ≠ 0) ↔
       2 * cos (π * ν) = hillDiscriminant Q lam := by
   rw [exists_isHillFloquet_iff_mem_spectrum hQ hper, mem_spectrum_hillMonodromy_iff hQ,
-    two_cos, neg_mul, exp_neg]
-  have hρ : exp (π * ν * I) ≠ 0 := exp_ne_zero _
-  have key : exp (π * ν * I) ^ 2 - hillDiscriminant Q lam * exp (π * ν * I) + 1 =
-      exp (π * ν * I) * (exp (π * ν * I) + (exp (π * ν * I))⁻¹ - hillDiscriminant Q lam) := by
-    field_simp
-    ring
-  rw [key, mul_eq_zero, or_iff_right hρ, sub_eq_zero]
+    mul_comm 2 (cos _), ← eq_div_iff two_ne_zero, cos_eq_iff_quadratic,
+    mul_div_cancel₀ _ two_ne_zero]
 
 /-- **Floquet solutions with distinct multipliers are independent.** Nonzero Floquet solutions
 `u`, `w` with multipliers `ρ ≠ σ` have nonzero Wronskian `u w' - u' w` at every point. -/
@@ -347,12 +321,13 @@ theorem IsHillSolution.isHillFloquet_add_pi_sub_exp_mul (hQ : Continuous Q)
     (hper : Function.Periodic Q π) (hw : IsHillSolution Q lam w) {ν : ℂ}
     (hν : 2 * cos (π * ν) = hillDiscriminant Q lam) :
     IsHillFloquet Q lam (exp (π * (-ν) * I)) (fun x ↦ w (x + π) - exp (π * ν * I) * w x) := by
-  have hρ := (mem_spectrum_hillMonodromy_iff hQ lam).1
-    ((exists_isHillFloquet_iff_mem_spectrum hQ hper lam _).1
-      ((exists_hillFloquet_iff hQ hper lam ν).2 hν))
+  have hρ : exp (π * ν * I) ^ 2 - hillDiscriminant Q lam * exp (π * ν * I) + 1 = 0 := by
+    rw [← hν]
+    exact cos_eq_iff_quadratic.1 rfl
   have hσ : exp (π * (-ν) * I) = (exp (π * ν * I))⁻¹ := by
     rw [← exp_neg]
-    ring_nf
+    congr 1
+    ring
   rw [hσ]
   exact hw.isHillFloquet_add_pi_sub_mul hQ hper hρ
 
