@@ -121,10 +121,13 @@ private def flipEquiv :
   (OppositeBimodule.tensorEquiv k S N (D V)).trans
     (BalancedTensorProduct.congr (codomainEquiv k S V) (OppositeBimodule.of k S N).symm
       (MulOpposite.rec' fun s f ↦ by
-        simpa only [codomainEquiv_apply, OppositeBimodule.symm_of_opOp_smul, unop_op,
-          RingEquiv.coe_toRingHom, RingEquiv.opOp_apply] using
+        simpa only [codomainEquiv_apply, OppositeBimodule.of_symm_apply,
+          OppositeBimodule.carrierAddEquiv_opOp_smul, unop_op, RingEquiv.coe_toRingHom,
+          RingEquiv.opOp_apply] using
           (opDualCodomainEquiv S V).map_smulₛₗ s ((OppositeBimodule.of k S (D V)).symm f))
-      (OppositeBimodule.symm_of_op_smul k S N))
+      (fun s n ↦ by
+        simpa only [OppositeBimodule.of_symm_apply] using
+          OppositeBimodule.carrierAddEquiv_op_smul k S N s n))
 
 private def tensorHomMap : BalancedTensorProduct k S N (D V) →ₗ[k] (V →ₗ[Sᵐᵒᵖ] N) :=
   (balancedDualTensorHom k Sᵐᵒᵖ V N).comp (flipEquiv k S V N).toLinearMap

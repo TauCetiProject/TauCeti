@@ -61,7 +61,8 @@ private def unreverseMap : U →ₗ[k] T := by
   apply BalancedTensorProduct.lift B
   intro s w v
   simp only [B, LinearMap.comp_apply, LinearMap.flip_apply, LinearEquiv.coe_toLinearMap,
-    BalancedTensorProduct.mk_apply, symm_of_op_smul, symm_of_opOp_smul, unop_op]
+    BalancedTensorProduct.mk_apply, of_symm_apply, carrierAddEquiv_op_smul,
+    carrierAddEquiv_opOp_smul, unop_op]
   rw [← BalancedTensorProduct.balance k S s.unop, op_unop]
 
 /-- Reversal carries a balanced tensor over the original base to a tensor in the opposite
@@ -78,26 +79,29 @@ theorem tensorEquiv_tmul (v : V) (w : W) :
 
 @[simp]
 theorem tensorEquiv_symm_tmul (w : O W) (v : O V) :
-    (tensorEquiv k S V W).symm (ot w v) = tm ((of k S V).symm v) ((of k S W).symm w) := by
+    (tensorEquiv k S V W).symm (ot w v) =
+      tm (carrierAddEquiv k S V v) (carrierAddEquiv k S W w) := by
   simp [tensorEquiv, unreverseMap]
 
 attribute [local instance 100] BalancedTensorProduct.leftModule BalancedTensorProduct.rightModule
 
 /-- Left scaling over the opposite base becomes right scaling of the original tensor. -/
+@[simp]
 theorem tensorEquiv_symm_smul [Module Sᵐᵒᵖ W] [SMulCommClass S Sᵐᵒᵖ W] [SMulCommClass Sᵐᵒᵖ k W]
     (s : Sᵐᵒᵖ) (z : U) : (tensorEquiv k S V W).symm (s • z) = s • (tensorEquiv k S V W).symm z := by
   induction z using BalancedTensorProduct.induction_on with
-  | ht w v => rw [BalancedTensorProduct.smul_tmul_left, tensorEquiv_symm_tmul,
-      symm_of_op_smul, tensorEquiv_symm_tmul, BalancedTensorProduct.smul_tmul_right]
+  | ht w v => simp only [BalancedTensorProduct.smul_tmul_left, tensorEquiv_symm_tmul,
+      carrierAddEquiv_op_smul, BalancedTensorProduct.smul_tmul_right]
   | ha x y hx hy => simp only [smul_add, map_add, hx, hy]
 
 /-- Right scaling over the opposite base becomes left scaling of the original tensor. -/
+@[simp]
 theorem tensorEquiv_symm_op_smul [Module S V] [SMulCommClass S Sᵐᵒᵖ V] [SMulCommClass S k V]
     (s : Sᵐᵒᵖᵐᵒᵖ) (z : U) :
     (tensorEquiv k S V W).symm (s • z) = s.unop.unop • (tensorEquiv k S V W).symm z := by
   induction z using BalancedTensorProduct.induction_on with
-  | ht w v => rw [BalancedTensorProduct.smul_tmul_right, tensorEquiv_symm_tmul,
-      symm_of_opOp_smul, tensorEquiv_symm_tmul, BalancedTensorProduct.smul_tmul_left]
+  | ht w v => simp only [BalancedTensorProduct.smul_tmul_right, tensorEquiv_symm_tmul,
+      carrierAddEquiv_opOp_smul, BalancedTensorProduct.smul_tmul_left]
   | ha x y hx hy => simp only [smul_add, map_add, hx, hy]
 
 end OppositeBimodule

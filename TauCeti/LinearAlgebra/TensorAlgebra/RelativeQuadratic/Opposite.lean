@@ -53,13 +53,11 @@ def oppositeRelations : Relations k Sᵐᵒᵖ O :=
   Subbimodule.mk (R.toAddSubmonoid.comap (t).symm.toLinearMap.toAddMonoidHom)
     (fun b z hz ↦ by
       simp only [AddSubmonoid.mem_comap, Submodule.mem_toAddSubmonoid, LinearMap.toAddMonoidHom_coe,
-        LinearEquiv.coe_toLinearMap] at hz ⊢
-      rw [OppositeBimodule.tensorEquiv_symm_smul]
+        LinearEquiv.coe_toLinearMap, OppositeBimodule.tensorEquiv_symm_smul] at hz ⊢
       exact Subbimodule.smul_mem' R b hz)
     (fun s z hz ↦ by
       simp only [AddSubmonoid.mem_comap, Submodule.mem_toAddSubmonoid, LinearMap.toAddMonoidHom_coe,
-        LinearEquiv.coe_toLinearMap] at hz ⊢
-      rw [OppositeBimodule.tensorEquiv_symm_op_smul]
+        LinearEquiv.coe_toLinearMap, OppositeBimodule.tensorEquiv_symm_op_smul] at hz ⊢
       exact Subbimodule.smul_mem R s.unop.unop hz)
 
 /-- A tensor is an opposite relation exactly when its reversal belongs to the original space. -/
@@ -109,7 +107,9 @@ private theorem toOpposite_base (s : Sᵐᵒᵖ) : toOpposite R (base Q s) = op 
   apply lift_base
 
 @[local simp]
-private theorem toOpposite_ι (x : O) : toOpposite R (ι Q x) = op (ι R ((e).symm x)) := by
+private theorem toOpposite_ι (x : O) :
+    toOpposite R (ι Q x) = op (ι R (OppositeBimodule.carrierAddEquiv k S V x)) := by
+  rw [← OppositeBimodule.of_symm_apply]
   unfold toOpposite
   apply lift_ι
 
@@ -151,7 +151,8 @@ theorem oppositeEquiv_base (s : Sᵐᵒᵖ) : oppositeEquiv R (base Q s) = op (b
 
 /-- The equivalence sends each opposite generator to the opposed original generator. -/
 @[simp]
-theorem oppositeEquiv_ι (x : O) : oppositeEquiv R (ι Q x) = op (ι R ((e).symm x)) :=
+theorem oppositeEquiv_ι (x : O) :
+    oppositeEquiv R (ι Q x) = op (ι R (OppositeBimodule.carrierAddEquiv k S V x)) :=
   toOpposite_ι R x
 
 /-- The inverse sends an opposed base element to its image over the opposite base. -/
@@ -164,6 +165,6 @@ theorem oppositeEquiv_symm_op_base (s : S) :
 @[simp]
 theorem oppositeEquiv_symm_op_ι (x : V) :
     (oppositeEquiv R).symm (op (ι R x)) = ι Q (e x) := by
-  rw [AlgEquiv.symm_apply_eq, oppositeEquiv_ι, LinearEquiv.symm_apply_apply]
+  rw [AlgEquiv.symm_apply_eq, oppositeEquiv_ι, OppositeBimodule.carrierAddEquiv_of]
 
 end TauCeti.RelativeQuadraticAlgebra

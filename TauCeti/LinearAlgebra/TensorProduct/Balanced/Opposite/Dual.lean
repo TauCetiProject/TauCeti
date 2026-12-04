@@ -98,7 +98,6 @@ theorem leftDualEquiv_apply [Module k V] (f : O L) (x : O V) :
   simp only [leftDualEquiv_apply_underlying, of_symm_apply]
 
 /-- Inverse evaluation in terms of the ground-linear carrier identifications. -/
-@[simp]
 theorem leftDualEquiv_symm_apply [Module k V] (φ : D) (v : V) :
     (e L).symm ((leftDualEquiv k S V).symm φ) v = unop (φ (e V v)) := by
   simpa only [of_symm_apply, carrierAddEquiv_symm_apply] using
@@ -167,8 +166,8 @@ theorem rightPair_leftDualTensorEquiv (z : BalancedTensorProduct k Sᵐᵒᵖ (O
   | ht f g => induction p using BalancedTensorProduct.induction_on with
     | ht x y =>
       simp only [leftDualTensorEquiv_tmul, BimoduleRightDual.tensorBimoduleMap_tmul_tmul,
-        tensorEquiv_symm_tmul, BimoduleLeftDual.tensorBimoduleMap_tmul_tmul, leftDualEquiv_apply,
-        symm_of_op_smul]
+        tensorEquiv_symm_tmul, BimoduleLeftDual.tensorBimoduleMap_tmul_tmul,
+        leftDualEquiv_apply_underlying, carrierAddEquiv_op_smul]
     | ha x y hx hy => simp only [map_add, op_add, hx, hy]
   | ha x y hx hy => simp only [map_add, LinearMap.add_apply, op_add, hx, hy]
 

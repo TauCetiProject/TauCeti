@@ -89,9 +89,8 @@ form. -/
 @[simp]
 theorem leftQuadraticDualOpEquiv_symm_ι (φ : BimoduleRightDual Sᵐᵒᵖ (O V)) :
     (leftQuadraticDualOpEquiv R).symm (ι (orthogonal (oppositeRelations R)) φ) =
-      op (ι (leftDualRelations R) ((OppositeBimodule.of k S L).symm
-        ((leftDualEquiv k S V).symm φ))) := by
-  rw [AlgEquiv.symm_apply_eq, leftQuadraticDualOpEquiv_ι, LinearEquiv.apply_symm_apply,
+      op (ι (leftDualRelations R) (carrierAddEquiv k S L ((leftDualEquiv k S V).symm φ))) := by
+  rw [AlgEquiv.symm_apply_eq, leftQuadraticDualOpEquiv_ι, of_carrierAddEquiv,
     LinearEquiv.apply_symm_apply]
 
 /-- The inverse sends an opposite base element to the opposed image of its original base

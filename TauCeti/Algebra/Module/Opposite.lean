@@ -128,7 +128,14 @@ theorem carrierAddEquiv_of (v : V) : carrierAddEquiv k S V (of k S V v) = v := (
 theorem carrierAddEquiv_symm_apply (v : V) :
     (carrierAddEquiv k S V).symm v = of k S V v := (rfl)
 
+/-- Applying the ground-linear identification after the carrier equivalence recovers the opposite
+vector. -/
+@[simp]
+theorem of_carrierAddEquiv (v : O V) : of k S V (carrierAddEquiv k S V v) = v := by
+  rw [← carrierAddEquiv_symm_apply, AddEquiv.symm_apply_apply]
+
 /-- The inverse ground-linear identification agrees with the additive carrier equivalence. -/
+@[simp]
 theorem of_symm_apply (v : O V) : (of k S V).symm v = carrierAddEquiv k S V v := (rfl)
 
 end Ground
@@ -183,16 +190,6 @@ theorem of_smul [Module S V] (s : S) (v : V) :
 @[simp]
 theorem of_op_smul [Module Sᵐᵒᵖ V] (s : S) (v : V) :
     of k S V (op s • v) = op s • of k S V v := (rfl)
-
-@[simp]
-theorem symm_of_op_smul [Module Sᵐᵒᵖ V] (s : Sᵐᵒᵖ) (v : O V) :
-    (of k S V).symm (s • v) = s • (of k S V).symm v := by
-  simpa only [of_symm_apply] using carrierAddEquiv_op_smul k S V s v
-
-@[simp]
-theorem symm_of_opOp_smul [Module S V] (s : Sᵐᵒᵖᵐᵒᵖ) (v : O V) :
-    (of k S V).symm (s • v) = s.unop.unop • (of k S V).symm v := by
-  simpa only [of_symm_apply] using carrierAddEquiv_opOp_smul k S V s v
 
 end GroundAction
 end Actions
