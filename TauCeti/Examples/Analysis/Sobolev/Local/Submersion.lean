@@ -1,0 +1,69 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Sobolev.Local.FirstOrder
+import TauCeti.Analysis.Sobolev.Local.FirstOrder.Submersion
+
+/-!
+# Checks: pullback of `W^{1,p}_loc` by submersions
+
+These Checks test the hypotheses of the pullback theorem
+`TauCeti.MemW1pLoc.comp_contDiffOn_of_surjective_fderiv`, which asks the `C¹` map `θ` to have
+surjective derivative at every point.
+
+* A constant map into a nontrivial space is not a submersion
+  (`TauCeti.Examples.not_surjective_fderiv_const`), and it does not pull null sets back to null
+  sets: the point `{c}` is null, while its preimage is the whole source, of positive measure
+  (`TauCeti.Examples.measure_preimage_const_singleton_ne_zero`).
+* A map into a zero-dimensional space is a submersion, so the theorem includes the projection
+  onto a point (`TauCeti.Examples.MemW1pLoc.comp_of_subsingleton`).
+-/
+
+public section
+
+open MeasureTheory Set TopologicalSpace
+open scoped ENNReal
+
+namespace TauCeti.Examples
+
+variable {E₀ E : Type*} [NormedAddCommGroup E₀] [NormedSpace ℝ E₀] [NormedAddCommGroup E]
+  [NormedSpace ℝ E]
+
+/-- A constant map into a nontrivial space has derivative `0`, which is not surjective. -/
+theorem not_surjective_fderiv_const [Nontrivial E] (c : E) (x : E₀) :
+    ¬ Function.Surjective (fderiv ℝ (fun _ : E₀ ↦ c) x) := by
+  obtain ⟨v, hv⟩ := exists_ne (0 : E)
+  rw [fderiv_const_apply]
+  intro h
+  obtain ⟨w, hw⟩ := h v
+  exact hv (by simpa using hw.symm)
+
+variable [MeasurableSpace E₀] [BorelSpace E₀] [FiniteDimensional ℝ E₀] {μ₀ : Measure E₀}
+  [μ₀.IsAddHaarMeasure] [MeasurableSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
+
+omit [NormedSpace ℝ E₀] [BorelSpace E₀] [FiniteDimensional ℝ E₀] in
+/-- **A constant map does not pull null sets back to null sets.** For a nontrivial target, the
+point `{c}` is null, but its preimage under the constant map `c` is the whole source, which has
+positive measure. -/
+theorem measure_preimage_const_singleton_ne_zero [Nontrivial E] [BorelSpace E]
+    [FiniteDimensional ℝ E] (c : E) :
+    μ {c} = 0 ∧ μ₀ ((fun _ : E₀ ↦ c) ⁻¹' {c}) ≠ 0 := by
+  refine ⟨measure_singleton c, ?_⟩
+  rw [preimage_const_of_mem rfl]
+  exact (Measure.measure_univ_pos.2 (NeZero.ne μ₀)).ne'
+
+/-- **Projection onto a point.** A `C¹` map into a zero-dimensional space is a submersion, so the
+pullback theorem applies to it: every `u ∈ W^{1,p}_loc(Ω; F)` pulls back to `W^{1,p}_loc(Ω₀; F)`. -/
+theorem MemW1pLoc.comp_of_subsingleton [Subsingleton E] [BorelSpace E]
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {p : ℝ≥0∞} {Ω : Opens E}
+    {Ω₀ : Opens E₀} {u : E → F} {θ : E₀ → E} (hu : MemW1pLoc p Ω u μ)
+    (hθ : ContDiffOn ℝ 1 θ Ω₀) (hmaps : MapsTo θ Ω₀ Ω) :
+    MemW1pLoc p Ω₀ (fun x ↦ u (θ x)) μ₀ :=
+  hu.comp_contDiffOn_of_surjective_fderiv hθ
+    (fun _ _ _ ↦ ⟨0, Subsingleton.elim _ _⟩) hmaps
+
+end TauCeti.Examples
