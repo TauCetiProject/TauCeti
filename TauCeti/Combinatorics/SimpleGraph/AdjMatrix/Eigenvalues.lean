@@ -14,7 +14,7 @@ import TauCeti.Analysis.Matrix.Eigenvalues.Interlacing
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Eigenvalues
 import TauCeti.Analysis.Matrix.Spectrum
-import TauCeti.LinearAlgebra.Matrix.QuadraticForm
+import TauCeti.Data.Matrix.DotProduct
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 import TauCeti.Combinatorics.SimpleGraph.Degree
 
