@@ -200,8 +200,9 @@ namespace Algebra.IsPushout
 `∏ S'ᵢ` is the pushout `R' ⊗_R ∏ Sᵢ`, for an algebra structure of `∏ S'ᵢ` over `∏ Sᵢ` acting
 componentwise. The scalar tower over `∏ Sᵢ` is stated for the action of the algebra
 structure, which differs syntactically from the pointwise action `Pi.smul'`. -/
-theorem pi {ι : Type*} [_root_.Finite ι] {R R' : Type*} [CommRing R] [CommRing R'] [Algebra R R']
-    {S S' : ι → Type*} [∀ i, CommRing (S i)] [∀ i, CommRing (S' i)] [∀ i, Algebra R (S i)]
+theorem pi {ι : Type*} [_root_.Finite ι] {R R' : Type*} [CommSemiring R] [CommSemiring R']
+    [Algebra R R'] {S S' : ι → Type*} [∀ i, CommSemiring (S i)] [∀ i, CommSemiring (S' i)]
+    [∀ i, Algebra R (S i)]
     [∀ i, Algebra R (S' i)] [∀ i, Algebra R' (S' i)] [∀ i, Algebra (S i) (S' i)]
     [∀ i, IsScalarTower R (S i) (S' i)] [∀ i, IsScalarTower R R' (S' i)]
     [Algebra (∀ i, S i) (∀ i, S' i)]

@@ -198,13 +198,6 @@ end RingHom.FaithfullyFlat
 
 namespace RingHom
 
-/-- Pulling a prime of a factor `Bᵢ` back to `∏ Bᵢ` and then along `RingHom.pi f` is pulling it
-back along the component `f i`. -/
-theorem comap_pi_comap_evalRingHom {ι : Type*} {A : Type*} {B : ι → Type*} [CommRing A]
-    [∀ i, CommRing (B i)] (f : ∀ i, A →+* B i) (i : ι) (q : PrimeSpectrum (B i)) :
-    (q.comap (Pi.evalRingHom B i)).comap (RingHom.pi f) = q.comap (f i) :=
-  rfl
-
 /-- For the algebra structures induced by the components `f i`, faithful flatness of
 `RingHom.pi f : A →+* ∏ Bᵢ` is faithful flatness of the product module `∏ Bᵢ`: the algebra
 structure induced by `RingHom.pi f` is the product algebra structure. -/
@@ -228,9 +221,12 @@ theorem faithfullyFlat_pi_iff {ι : Type*} [_root_.Finite ι] {A : Type*} {B : �
       ∀ p : PrimeSpectrum A, ∃ i, ∃ q : PrimeSpectrum (B i), q.comap (f i) = p := by
   refine ⟨fun hf ↦ ⟨hf.flat.of_pi, fun p ↦ ?_⟩, fun ⟨hflat, h⟩ ↦
     FaithfullyFlat.pi_of_exists_map_ne_top hflat fun m hm ↦ ?_⟩
-  · obtain ⟨P, rfl⟩ := (_root_.RingHom.FaithfullyFlat.iff_flat_and_comap_surjective.mp hf).2 p
-    obtain ⟨i, q, rfl⟩ := PrimeSpectrum.exists_comap_evalRingHom_eq P
-    exact ⟨i, q, (comap_pi_comap_evalRingHom f i q).symm⟩
+  · have hp : p ∈ Set.range (PrimeSpectrum.comap (RingHom.pi f)) :=
+      (_root_.RingHom.FaithfullyFlat.iff_flat_and_comap_surjective.mp hf).2 p
+    rw [← PrimeSpectrum.iUnion_range_comap_comp_evalRingHom, Set.mem_iUnion] at hp
+    obtain ⟨i, q, rfl⟩ := hp
+    -- The projection of `RingHom.pi f` to the factor `Bᵢ` is `f i`.
+    exact ⟨i, q, rfl⟩
   · -- A prime `q` of `Bᵢ` over `m` contains `m.map (f i)`, which is therefore proper.
     obtain ⟨i, q, hq⟩ := h ⟨m, hm.isPrime⟩
     refine ⟨i, ne_top_of_le_ne_top q.isPrime.ne_top (Ideal.map_le_iff_le_comap.mpr ?_)⟩
