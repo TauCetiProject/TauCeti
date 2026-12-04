@@ -5,6 +5,9 @@ Authors: Codex
 -/
 module
 
+public import Mathlib.Analysis.Normed.Group.Ultra
+public import Mathlib.Analysis.Normed.Ring.Basic
+public import Mathlib.RingTheory.Invariant.Basic
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree
 public import TauCeti.Topology.Algebra.GroupAction.ForcedDiscrete
@@ -34,6 +37,11 @@ replaced by a finite-quotient cochain whose cocycle defect is uniformly small in
 as needed for controlled trace homotopy. The differential comparison uses
 `TauCeti.ContCohomology.cochainsMap2_d1` and `IsCompact.exists_pos_forall_norm_lt` controls
 the translated error.
+
+For ultrametric ring coefficients, `ContinuousMap.exists_finiteQuotient_cocycle_approx_subring`
+places the approximants in the fixed subring and preserves a prescribed norm bound when the
+approximation radius is at most that bound. This permits multiplication by trace-one weights
+and application of the finite trace homotopy.
 
 See Brinon–Conrad, *CMI summer school notes on p-adic Hodge theory*, §14.3, Lemma 14.3.1.
 -/
@@ -125,5 +133,61 @@ theorem exists_finiteQuotient_approx_d1 (f : C(G, E)) (φ : A →+[G] E)
   refine (norm_d1_apply_sub_le _ _ g h).trans_lt ?_
   have htranslated := hsmul ((ha h).trans_le (min_le_left r _)) g (Set.mem_univ g)
   linarith only [htranslated, (ha (g * h)).trans_le hδε, (ha g).trans_le hδε]
+
+section Ring
+
+open groupCohomology
+
+variable {A E : Type*} [AddCommGroup A] [DistribMulAction G A]
+  [ContinuousSMul G (ForcedDiscrete A)] [NormedCommRing E] [IsUltrametricDist E]
+  [MulSemiringAction G E] [ContinuousSMul G E]
+
+/-- A continuous cocycle can be approximated by a finite-quotient cochain in the fixed
+subring of the coefficient ring. Its norm bound is preserved and its differential is small.
+These ring-valued approximants admit the finite trace homotopy. -/
+theorem exists_finiteQuotient_cocycle_approx_subring (f : C(G, E))
+    (hf : IsCocycle₁ f) {φ : A →+[G] E} (hφ : DenseRange φ) {B δ : ℝ}
+    (hδ : 0 < δ) (hδB : δ ≤ B) (hfB : ∀ g, ‖f g‖ ≤ B) :
+    ∃ (U : OpenNormalSubgroup G)
+      (c : G ⧸ U.toSubgroup → FixedPoints.subring E U.toSubgroup),
+      (∀ q, ‖c q‖ ≤ B) ∧ (∀ g, ‖f g - (c (QuotientGroup.mk g) : E)‖ < δ) ∧
+      ∀ q r, ‖d1 (G ⧸ U.toSubgroup) (FixedPoints.subring E U.toSubgroup) c (q, r)‖ ≤ δ := by
+  obtain ⟨U, a, ha, hda⟩ := f.exists_finiteQuotient_approx_d1 φ hφ hδ
+  let Q := G ⧸ U.toSubgroup
+  let S := FixedPoints.subring E U.toSubgroup
+  let c : Q → S := fun q ↦ ⟨φ (a q), fun n ↦
+    (map_smul φ (n : G) (a q : A)).symm.trans (congrArg φ ((a q).property n))⟩
+  have hc (q : Q) : (c q : E) = φ (a q) := rfl
+  have hn (x : S) : ‖x‖ = ‖(x : E)‖ := rfl
+  have hsmul (g : G) (x : S) : ((QuotientGroup.mk g : Q) • x : S).val = g • (x : E) := rfl
+  have hA (g : G) (x : FixedPoints.addSubgroup U.toSubgroup A) :
+      ((QuotientGroup.mk g : Q) • x : FixedPoints.addSubgroup U.toSubgroup A).val =
+        g • (x : A) := U.toSubgroup.fixedPoints_subtype_mk'_smul g x
+  have hdef (g h : G) :
+      (d1 Q S c (QuotientGroup.mk g, QuotientGroup.mk h) : E) =
+        φ (d1 Q (FixedPoints.addSubgroup U.toSubgroup A) a
+          (QuotientGroup.mk g, QuotientGroup.mk h)) := by
+    simp only [d1_apply, Subring.coe_add, AddSubgroupClass.coe_sub, hsmul, hc,
+      AddSubgroup.coe_add, hA, map_add, map_sub, map_smul]
+  refine ⟨U, c, ?_, fun g ↦ by simpa only [hc] using ha g, ?_⟩
+  · intro q
+    induction q using QuotientGroup.induction_on with
+    | _ g =>
+      have he : ‖φ (a (QuotientGroup.mk g)) - f g‖ ≤ B := by
+        rw [norm_sub_rev]
+        exact (ha g).le.trans hδB
+      simpa only [hn, hc, sub_add_cancel] using
+        (IsUltrametricDist.norm_add_le_max (φ (a (QuotientGroup.mk g)) - f g) (f g)).trans
+          (max_le he (hfB g))
+  · intro q r
+    induction q using QuotientGroup.induction_on with
+    | _ g =>
+      induction r using QuotientGroup.induction_on with
+      | _ h =>
+        have hz : d1 G E f = 0 := d1_apply_eq_zero_iff.mpr hf
+        rw [hn, hdef]
+        simpa only [hz, Pi.zero_apply, zero_sub, norm_neg] using (hda g h).le
+
+end Ring
 
 end ContinuousMap
