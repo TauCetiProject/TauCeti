@@ -98,7 +98,7 @@ as an element of the inner automorphism subgroup. -/
     quotientCenterEquivRangeConj G (QuotientGroup.mk g) = conj.rangeRestrict g := by
   rw [quotientCenterEquivRangeConj, MulEquiv.trans_apply, QuotientGroup.quotientMulEquivOfEq_mk,
     TauCeti.QuotientGroup.quotientKerEquivRange_apply_mk]
-  rfl
+  exact Subtype.ext (MonoidHom.coe_rangeRestrict conj g).symm
 
 /-- The inverse of `quotientCenterEquivRangeConj` sends conjugation by `g` to the class of `g`. -/
 @[simp] theorem quotientCenterEquivRangeConj_symm_apply (g : G) :
