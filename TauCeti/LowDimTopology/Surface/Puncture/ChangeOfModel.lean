@@ -89,9 +89,10 @@ variable {S S' S''}
 def refl (S : PuncturedSurface X) : OrientedPairHomeomorph S S where
   toHomeomorph := Homeomorph.refl X
   apply_mem_punctures_iff _ := Iff.rfl
-  orientation_comap :=
-    (S.orientation.comap_congr _ IsOpenEmbedding.id
-      (funext fun _ ↦ Subtype.ext (by simp))).trans (HomologicalOrientation.comap_id _)
+  orientation_comap := by
+    rw [Homeomorph.restrictInterior_refl,
+      S.orientation.comap_congr _ IsOpenEmbedding.id (Homeomorph.refl_apply _),
+      HomologicalOrientation.comap_id]
 
 /-- The inverse of an orientation-preserving homeomorphism of pairs. -/
 @[expose, simps]
@@ -100,10 +101,8 @@ def symm (e : OrientedPairHomeomorph S S') : OrientedPairHomeomorph S' S where
   apply_mem_punctures_iff x := by
     rw [← e.apply_mem_punctures_iff, Homeomorph.apply_symm_apply]
   orientation_comap := by
-    rw [← e.orientation_comap, HomologicalOrientation.comap_comap,
-      S'.orientation.comap_congr _ IsOpenEmbedding.id
-        (funext fun x ↦ Subtype.ext (by simp)),
-      HomologicalOrientation.comap_id]
+    rw [← e.orientation_comap, Homeomorph.restrictInterior_symm,
+      HomologicalOrientation.comap_symm_comap]
 
 /-- The composite of orientation-preserving homeomorphisms of pairs. -/
 @[expose, simps]
@@ -113,8 +112,9 @@ def trans (e : OrientedPairHomeomorph S S') (e' : OrientedPairHomeomorph S' S'')
   apply_mem_punctures_iff x := by
     rw [Homeomorph.trans_apply, e'.apply_mem_punctures_iff, e.apply_mem_punctures_iff]
   orientation_comap := by
-    rw [← e.orientation_comap, ← e'.orientation_comap, HomologicalOrientation.comap_comap]
-    exact S''.orientation.comap_congr _ _ (funext fun _ ↦ Subtype.ext (by simp))
+    rw [Homeomorph.restrictInterior_trans, ← e.orientation_comap, ← e'.orientation_comap,
+      HomologicalOrientation.comap_comap]
+    exact S''.orientation.comap_congr _ _ (funext (Homeomorph.trans_apply _ _))
 
 /-- The restriction of an orientation-preserving homeomorphism of pairs to the punctured
 carriers. -/
@@ -239,20 +239,11 @@ theorem congr_mem_orientationPreservingCarrierMappingClasses_iff
       (S.carrierOrientation.comap (f.restrictInterior (𝓡∂ 2)).isOpenEmbedding).comap
         k.symm.isOpenEmbedding := by
     rw [← hk, HomologicalOrientation.comap_comap, HomologicalOrientation.comap_comap]
-    refine S'.carrierOrientation.comap_congr _ _ (funext fun x ↦ ?_)
-    have hx : (k.symm x : S.carrier) = e.carrierHomeomorph.symm x := by
-      rw [Homeomorph.eq_symm_apply, ← Homeomorph.coe_restrictInterior_apply (I := 𝓡∂ 2),
-        Homeomorph.apply_symm_apply]
-    apply Subtype.ext
-    simp only [Function.comp_apply, Homeomorph.coe_restrictInterior_apply,
-      Homeomorph.homeoCongr_apply_apply, hx]
+    refine S'.carrierOrientation.comap_congr _ _ (funext fun x ↦ Subtype.ext ?_)
+    simp [k, ← Homeomorph.restrictInterior_symm]
   rw [hconj, hS']
-  constructor
-  · intro h
-    have h' := congrArg (fun o ↦ o.comap k.symm.symm.isOpenEmbedding) h
-    simpa only [HomologicalOrientation.comap_symm_comap] using h'
-  · intro h
-    rw [h]
+  exact (HomologicalOrientation.comap_injective_of_denseRange k.symm.isOpenEmbedding
+    k.symm.surjective.denseRange).eq_iff
 
 /-- Conjugation by the restriction of `e` carries the orientation-preserving classes of `S` onto
 those of `S'`. -/
@@ -374,11 +365,20 @@ theorem orientationPreservingPuncturePerm_mappingClassCongr (e : OrientedPairHom
   have := S'.compactSpace
   obtain ⟨b, hb⟩ := a
   obtain ⟨f, rfl⟩ := QuotientGroup.mk_surjective b
-  have h := puncturePerm_homeoCongr S.punctures.finite_toSet S.hasConnectedPunctureBasis
-    S'.punctures.finite_toSet S'.hasConnectedPunctureBasis e.toHomeomorph
-    (fun x ↦ by simpa using e.apply_mem_punctures_iff x) f
+  -- By definition `S.carrier` is the complement `(S.punctures : Set X)ᶜ` (`coe_carrier`), the
+  -- type on which `orientationPreservingPuncturePerm_apply` reads mapping classes. There
+  -- `e.carrierHomeomorph` and `e.punctureEquiv` unfold to the restrictions `e.toHomeomorph.subtype`
+  -- and `e.toEquiv.subtypeEquiv` of `puncturePerm_homeoCongr`, so `h` is that lemma.
+  have h : puncturePerm S'.punctures.finite_toSet S'.hasConnectedPunctureBasis
+        (Homeomorph.homeoCongr e.carrierHomeomorph f) =
+      e.punctureEquiv.permCongr
+        (puncturePerm S.punctures.finite_toSet S.hasConnectedPunctureBasis f) :=
+    puncturePerm_homeoCongr S.punctures.finite_toSet S.hasConnectedPunctureBasis
+      S'.punctures.finite_toSet S'.hasConnectedPunctureBasis e.toHomeomorph
+      (fun x ↦ by simpa using e.apply_mem_punctures_iff x) f
   simp only [orientationPreservingPuncturePerm_apply, coe_mappingClassCongr_apply,
     AmbientMappingClassGroup.congr_mk]
+  -- Evaluate both puncture permutations on representatives, via the same identification.
   exact (punctureMappingClassPerm_mk _ _ _).trans
     (h.trans (congrArg _ (punctureMappingClassPerm_mk _ _ _).symm))
 
