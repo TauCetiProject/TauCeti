@@ -16,7 +16,7 @@ import TauCeti.Analysis.Calculus.ContDiff.Differentiable
 
 Let `(V, ω)` be a finite-dimensional symplectic vector space, `U ⊆ ℝ × ℝ` open and `ρ` a conformal
 weight on `U`, the conformal factor of the metric `ρ (ds² + dt²)`, such as the cylindrical metric
-of a PSS plane or of the pair of pants. The Floer operator
+of a PSS plane. The Floer operator
 
 `F(u) = ∂s u - X_{K_s}(u) + J(u) (∂t u - X_{K_t}(u)) = ∂s u + J(u) ∂t u + G(u)`
 
@@ -69,10 +69,13 @@ Sard–Smale theorems are applied for Floer solutions on surfaces with cylindric
   at the reference map it is `D_w`
   (`TauCeti.SymplecticForm.hasStrictFDerivAt_floerConformalSection_zero`).
 
-The weights of bounded geometry in Tau Ceti are the cylindrical weights of the pair of pants
-(`TauCeti.Floer.hasBoundedGeometry_cylindricalWeight`) and of a PSS plane
-(`TauCeti.Floer.PSSPlane.hasBoundedGeometry_cylindricalWeight`). The coefficients here are asked
-to be continuous on the whole of `(ℝ × ℝ) × V`, as in `TauCeti.quasilinearSection`.
+The coefficients here are asked to be continuous on the whole of `(ℝ × ℝ) × V`, as in
+`TauCeti.quasilinearSection`, and `ρ^(-1/2) ∂t w` to be bounded at every point. This restricts the
+results to weights continuous on the whole plane, such as the cylindrical weight of a PSS plane,
+which has bounded geometry (`TauCeti.Floer.PSSPlane.hasBoundedGeometry_cylindricalWeight`). The
+cylindrical weight of the pair of pants also has bounded geometry
+(`TauCeti.Floer.hasBoundedGeometry_cylindricalWeight`), but it is not continuous at the punctures,
+so the pair of pants is not yet covered.
 
 ## References
 
