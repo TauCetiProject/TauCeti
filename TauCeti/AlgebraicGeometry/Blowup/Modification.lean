@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Blowup.Restriction
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.SchematicDensity
 public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Centre
 import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
+import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 
 /-!
 # Blowups are modifications
@@ -119,10 +120,7 @@ theorem isIntegral_blowup [IsIntegral X] [IsLocallyNoetherian X] (hI : I.support
       I.isEffectiveCartier_comap_blowupToBase.isSchemeTheoreticallyDominant_support_compl_ι
     rwa [compl_support_comap] at hj
   have : IsReduced I.blowup := IsSchemeTheoreticallyDominant.isReduced j
-  have : IrreducibleSpace I.blowup := by
-    apply (irreducibleSpace_def _).2
-    have h := ((IrreducibleSpace.isIrreducible_univ _).image j j.continuous.continuousOn).closure
-    rwa [Set.image_univ, j.denseRange.closure_range] at h
+  have : IrreducibleSpace I.blowup := j.irreducibleSpace_of_isDominant
   exact isIntegral_of_irreducibleSpace_of_isReduced _
 
 end Scheme.IdealSheafData
