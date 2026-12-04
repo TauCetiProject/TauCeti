@@ -47,6 +47,10 @@ places `w` with `conj w ≠ w` lie above the places of the maximal real subfield
   place with this property.
 * `IsDedekindDomain.HeightOneSpectrum.conjPlace_conjPlace`: conjugation of finite places is an
   involution.
+* `IsDedekindDomain.HeightOneSpectrum.preimage_conjPlace_pair`,
+  `IsDedekindDomain.HeightOneSpectrum.preimage_conjPlace_compl_pair`: `{w, w.conjPlace}` and its
+  complement are stable under `conjPlace`.
+* `Set.Finite.union_preimage_conjPlace`: if `S` is finite, then `S ∪ conjPlace ⁻¹' S` is finite.
 * `IsDedekindDomain.HeightOneSpectrum.asIdeal_conjPlace`: the prime ideal of `conj w` is
   `complexConj E • w.asIdeal`.
 * `IsDedekindDomain.HeightOneSpectrum.absNorm_asIdeal_conjPlace`: a finite place and its conjugate
@@ -111,6 +115,26 @@ theorem conjPlace_conjPlace (w : HeightOneSpectrum (𝓞 E)) : w.conjPlace.conjP
   (eq_conjPlace_iff.2 fun x ↦ by
     rw [← valuation_conjPlace w (complexConj E x), complexConj_apply_apply]).symm
 
+/-- The pair `{w, w.conjPlace}` is stable under `conjPlace`. -/
+@[simp]
+theorem preimage_conjPlace_pair (w : HeightOneSpectrum (𝓞 E)) :
+    conjPlace ⁻¹' ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E))) = {w, w.conjPlace} := by
+  ext u
+  simp only [Set.mem_preimage, Set.mem_insert_iff, Set.mem_singleton_iff]
+  rw [Function.Involutive.eq_iff conjPlace_conjPlace,
+    (Function.Involutive.injective conjPlace_conjPlace).eq_iff, or_comm]
+
+/-- The complement of `{w, w.conjPlace}` is stable under `conjPlace`. -/
+theorem preimage_conjPlace_compl_pair (w : HeightOneSpectrum (𝓞 E)) :
+    conjPlace ⁻¹' ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E)))ᶜ =
+      ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E)))ᶜ := by
+  rw [Set.preimage_compl, preimage_conjPlace_pair]
+
+/-- If `S` is a finite set of finite places of a CM field, then `S ∪ conjPlace ⁻¹' S` is finite. -/
+theorem _root_.Set.Finite.union_preimage_conjPlace {S : Set (HeightOneSpectrum (𝓞 E))}
+    (hS : S.Finite) : (S ∪ conjPlace ⁻¹' S).Finite :=
+  hS.union (hS.preimage (Function.Involutive.injective conjPlace_conjPlace).injOn)
+
 /-- The prime ideal of `conj w` is `complexConj E • w.asIdeal`. -/
 @[simp]
 theorem asIdeal_conjPlace (w : HeightOneSpectrum (𝓞 E)) :
@@ -132,6 +156,15 @@ theorem valuation_complexConj (w : HeightOneSpectrum (𝓞 E)) (x : E) :
   rw [AlgEquiv.coe_toRingEquiv, ← valuation_conjPlace w (complexConj E x),
     complexConj_apply_apply]
 
+/-- An integer belongs to the conjugate prime ideal exactly when its conjugate belongs to
+the original prime ideal. -/
+theorem mem_asIdeal_conjPlace_iff (w : HeightOneSpectrum (𝓞 E)) (z : 𝓞 E) :
+    z ∈ w.conjPlace.asIdeal ↔ ringOfIntegersComplexConj E z ∈ w.asIdeal := by
+  rw [← w.conjPlace.valuation_lt_one_iff_mem (K := E),
+    ← w.valuation_lt_one_iff_mem (K := E)]
+  simp only [← RingOfIntegers.coe_eq_algebraMap, coe_ringOfIntegersComplexConj]
+  rw [← w.valuation_complexConj (z : E), AlgEquiv.coe_toRingEquiv]
+
 /-- At a place with `conj w = w`, complex conjugation preserves the `w`-adic valuation. -/
 theorem valuation_complexConj_of_conjPlace_eq {w : HeightOneSpectrum (𝓞 E)}
     (h : w.conjPlace = w) (x : E) :
@@ -150,8 +183,7 @@ complex conjugate does. -/
 theorem ringOfIntegersComplexConj_mem_iff_of_conjPlace_eq (w : HeightOneSpectrum (𝓞 E))
     (hw : w.conjPlace = w) (x : 𝓞 E) :
     ringOfIntegersComplexConj E x ∈ w.asIdeal ↔ x ∈ w.asIdeal := by
-  conv_lhs => rw [← map_asIdeal_of_conjPlace_eq hw]
-  exact Ideal.apply_mem_of_equiv_iff (f := (ringOfIntegersComplexConj E).toRingEquiv)
+  simpa only [hw] using (w.mem_asIdeal_conjPlace_iff x).symm
 
 /-- At a self-conjugate finite place of prime norm, complex conjugation acts trivially modulo the
 place: every residue class is the class of an integer, which conjugation fixes. -/

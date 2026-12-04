@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
+public import Mathlib.Basic.NNReal.Defs
 public import Mathlib.Basic.Real.Basic
 
 /-!
@@ -33,6 +34,7 @@ function alone, which is what the random walk and the voltage problem depend on.
 * `TauCeti.ElectricalNetwork.graph`: the simple graph whose edges join distinct vertices of
   positive conductance; the network is connected when this graph is.
 * `TauCeti.ElectricalNetwork.edgeCond`: the conductance of an unordered pair of vertices.
+* `TauCeti.ElectricalNetwork.reweight`: scale conductances by factors on unordered pairs.
 
 ## Main results
 
@@ -52,6 +54,7 @@ function alone, which is what the random walk and the voltage problem depend on.
 public section
 
 open Finset
+open scoped NNReal
 
 namespace TauCeti
 
@@ -104,6 +107,33 @@ theorem edgeCond_nonneg (e : Sym2 V) : 0 ≤ N.edgeCond e := by
 theorem edgeCond_pos_of_mem_edgeSet {e : Sym2 V} (h : e ∈ N.graph.edgeSet) : 0 < N.edgeCond e := by
   induction e with
   | _ x y => simpa using N.cond_pos_of_adj (N.graph.mem_edgeSet.1 h)
+
+/-- Multiply each conductance of `N` by the nonnegative factor `w` on its unordered pair
+of endpoints, including loops. -/
+def reweight (N : ElectricalNetwork V) (w : Sym2 V → ℝ≥0) : ElectricalNetwork V where
+  cond x y := (w s(x, y) : ℝ) * N.cond x y
+  symm x y := congrArg₂ (· * ·) (congrArg (fun p => (w p : ℝ)) Sym2.eq_swap) (N.symm x y)
+  nonneg x y := mul_nonneg (w s(x, y)).coe_nonneg (N.nonneg x y)
+
+/-- The conductance of `N.reweight w` is the original conductance scaled by the factor
+for its unordered pair. -/
+@[simp]
+theorem reweight_cond (N : ElectricalNetwork V) (w : Sym2 V → ℝ≥0) (x y : V) :
+    (N.reweight w).cond x y = (w s(x, y) : ℝ) * N.cond x y := (rfl)
+
+/-- Reweighting scales the conductance of a pair by its assigned factor. -/
+@[simp]
+theorem edgeCond_reweight (N : ElectricalNetwork V) (w : Sym2 V → ℝ≥0) (e : Sym2 V) :
+    (N.reweight w).edgeCond e = (w e : ℝ) * N.edgeCond e := by
+  induction e with
+  | _ x y => simp only [edgeCond_mk, reweight_cond]
+
+/-- Reweighting cannot add edges to the underlying simple graph. -/
+theorem graph_reweight_le (N : ElectricalNetwork V) (w : Sym2 V → ℝ≥0) :
+    (N.reweight w).graph ≤ N.graph := by
+  intro x y h
+  rw [graph_adj, reweight_cond] at h
+  exact N.graph_adj.mpr ⟨h.1, pos_of_mul_pos_right h.2 (w s(x, y)).coe_nonneg⟩
 
 variable [Fintype V]
 

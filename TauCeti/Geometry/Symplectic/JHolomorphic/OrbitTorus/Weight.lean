@@ -296,6 +296,16 @@ theorem twistLabel_orbitTorusTwistSign (P : Matrix (Fin 2) (Fin 2) R) :
   rw [val_twistLabel, twistIndex_orbitTorusTwistSign]
   split_ifs <;> simp
 
+omit [IsStrictOrderedRing R] in
+/-- **Regular orbit tori.** The four signs that the return map `P` prescribes are all nonzero
+exactly when `det (1 - P)` and `det (1 + P)` are both nonzero. -/
+theorem forall_orbitTorusTwistSign_ne_zero_iff (P : Matrix (Fin 2) (Fin 2) R) :
+    (∀ χ, orbitTorusTwistSign P χ ≠ 0) ↔ (1 - P).det ≠ 0 ∧ (1 + P).det ≠ 0 := by
+  refine ⟨fun h ↦ ⟨by simpa using h 0, ?_⟩, fun ⟨h₁, h₂⟩ χ ↦ ?_⟩
+  · simpa [orbitTorusTwistSign_def] using h (prodIntAddMonoidHomEquiv (ZMod 2) (0, 1))
+  · rw [orbitTorusTwistSign_def]
+    split_ifs <;> simp [h₁, h₂]
+
 /-- **Orbit-torus weights are local zeta factors, with the label from the sign characters.** For a
 `2 × 2` matrix `P` of determinant one all of whose iterates are nondegenerate, the local series
 `f = f_(σ, i)` with `σ = (s 0 = +)` and `i` the twist label of the signs
