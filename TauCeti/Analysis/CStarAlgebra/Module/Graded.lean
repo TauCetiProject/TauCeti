@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Star.Grading.Basic
 public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Compact
 public import TauCeti.Analysis.CStarAlgebra.Module.Self
+public import TauCeti.LinearAlgebra.Eigenspace.Separation
+public import TauCeti.RingTheory.Idempotents.SquareRootOne
 
 /-!
 # `ℤ/2`-graded Hilbert C⋆-modules
