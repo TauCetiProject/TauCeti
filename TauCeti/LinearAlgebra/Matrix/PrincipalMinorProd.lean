@@ -297,6 +297,7 @@ theorem principalMinorProd_smul {c : K} (hc : c ≠ 0) (g : Matrix ι ι K) (w :
 entries: the `ℤ`-powers of each diagonal entry multiply. (The nonvanishing is needed:
 for a zero diagonal entry and weights `1, -1` the two sides are `0 ^ 0 = 1` and
 `0 ^ 1 * 0 ^ (-1) = 0`.) -/
+omit [DecidableEq ι] in
 theorem diagChar_add {w w' : ι → ℤ} {b : Matrix ι ι K} (hd : ∀ i, b i i ≠ 0) :
     diagChar (w + w') b = diagChar w b * diagChar w' b := by
   simp only [diagChar_def, Pi.add_apply, ← Finset.prod_mul_distrib]
@@ -305,6 +306,7 @@ theorem diagChar_add {w w' : ι → ℤ} {b : Matrix ι ι K} (hd : ∀ i, b i i
 /-- The diagonal character is multiplicative on triangular products: for `b, c` block
 triangular for an injective ranking `o`, the diagonal entries of `b * c` are the products
 of the diagonal entries, so the transformation factors multiply. -/
+omit [DecidableEq ι] in
 theorem BlockTriangular.diagChar_mul {α : Type*} [LinearOrder α] {b c : Matrix ι ι K}
     {o : ι → α} (hb : b.BlockTriangular o) (hc : c.BlockTriangular o)
     (ho : Function.Injective o) (w : ι → ℤ) :
