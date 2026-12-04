@@ -29,8 +29,11 @@ give the bound
 
 `|∫ ⟪(w · ∇) w, v⟫| ≤ C(d, p) ‖v‖_p ‖w‖₂ ^ (2 / q) ‖∇w‖₂ ^ (1 + d / p)`,
 
-with `2 / q = 1 - d / p`. When `w` is divergence-free, `b(w, v, w) = -b(w, w, v)` for the
-convective form `b`, so the same bound holds for `|b(w, v, w)|`. This is the estimate behind
+with `2 / q = 1 - d / p`; this is
+`TauCeti.HasWeakFDerivOn.norm_integral_inner_apply_le_of_memLp`, in
+`TauCeti/Analysis/Sobolev/GagliardoNirenberg/Holder.lean`. When `w` is divergence-free,
+`b(w, v, w) = -b(w, w, v)` for the convective form `b`, so the same bound holds for
+`|b(w, v, w)|`. This is the estimate behind
 weak–strong uniqueness in the Prodi–Serrin class: in the energy identity for the difference `w`
 of two solutions, the term `b(w, v, w)` is absorbed by Young's inequality with the exponents
 `2 / (1 + d / p)` and `q`, which gives
@@ -68,8 +71,6 @@ in any real inner product space,
 
 ## Main declarations
 
-* `TauCeti.HasWeakFDerivOn.norm_integral_inner_apply_le_of_memLp`: the bound on
-  `∫ ⟪Φ (w), v⟫` for `Φ ∈ L²`, which is `∫ ⟪(w · ∇) w, v⟫` for `Φ = ∇w`.
 * `TauCeti.norm_convectiveForm_apply_le_of_memLp`: the bound on `b(w, v, w)`.
 * `TauCeti.norm_convectiveForm_apply_le_add_of_memLp`: its absorbed form.
 * `TauCeti.norm_convectiveForm_apply_le_of_memLp_top`: the endpoint `p = ∞`.
@@ -104,49 +105,8 @@ open scoped ENNReal NNReal InnerProductSpace
 
 namespace TauCeti
 
-variable {E F G : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [InnerProductSpace ℝ F]
-  [NormedAddCommGroup G] [InnerProductSpace ℝ G] {p : ℝ≥0}
-
-/-- **The Prodi–Serrin bound on the convective integrand.** Let `d ≥ 2` be the dimension of `E`
-and `d < p < ∞`. A field `u ∈ L²` with a weak derivative `U ∈ L²`, a field `Φ ∈ L²` of operators
-and a field `v ∈ Lᵖ` satisfy
-
-`|∫ ⟪Φ(x) (u(x)), v(x)⟫| ≤ C(d, p) ‖v‖_p ‖Φ‖₂ ‖u‖₂ ^ (1 - d / p) ‖U‖₂ ^ (d / p)`
-
-with `C(d, p) = TauCeti.gagliardoNirenbergConst d p`. For `Φ = U` the integrand is `⟪(u · ∇) u, v⟫`;
-for `Φ = ∇w` and `v = u` it is `⟪(u · ∇) w, u⟫`. Norms of operator fields are `L²` norms of the
-pointwise operator norm. -/
-theorem HasWeakFDerivOn.norm_integral_inner_apply_le_of_memLp (hd : 2 ≤ finrank ℝ E)
-    (hp : (finrank ℝ E : ℝ) < p) {u : E → G} {U : E → E →L[ℝ] G}
-    (hu : HasWeakFDerivOn volume ⊤ u U) (hu2 : MemLp u 2) (hU : MemLp U 2) {Φ : E → G →L[ℝ] F}
-    (hΦ : MemLp Φ 2) {v : E → F} (hv : MemLp v p) :
-    ‖∫ x, ⟪Φ x (u x), v x⟫_ℝ‖ ≤ gagliardoNirenbergConst (finrank ℝ E) p *
-      (eLpNorm v p volume).toReal * (eLpNorm Φ 2 volume).toReal *
-      (eLpNorm u 2 volume).toReal ^ (1 - finrank ℝ E / p : ℝ) *
-      (eLpNorm U 2 volume).toReal ^ (finrank ℝ E / p : ℝ) := by
-  have hp2 : 2 < p := by exact_mod_cast (by exact_mod_cast hd : (2 : ℝ) ≤ _).trans_lt hp
-  have hθ : 0 ≤ (finrank ℝ E / p : ℝ) := by positivity
-  have hθ' : 0 ≤ (1 - finrank ℝ E / p : ℝ) :=
-    sub_nonneg.2 ((div_le_one (by positivity)).2 hp.le)
-  have := ENNReal.HolderTriple.two_mul_div_sub_two hp2
-  have hGN := hu.eLpNorm_two_mul_div_sub_two_le hd hp hu2 hU
-  have hfin : (gagliardoNirenbergConst (finrank ℝ E) p : ℝ≥0∞) *
-      eLpNorm u 2 volume ^ (1 - finrank ℝ E / p : ℝ) *
-      eLpNorm U 2 volume ^ (finrank ℝ E / p : ℝ) ≠ ∞ :=
-    ENNReal.mul_ne_top (ENNReal.mul_ne_top ENNReal.coe_ne_top
-      (ENNReal.rpow_ne_top_of_nonneg hθ' hu2.eLpNorm_ne_top))
-      (ENNReal.rpow_ne_top_of_nonneg hθ hU.eLpNorm_ne_top)
-  have hus : MemLp u (2 * p / (p - 2) : ℝ≥0) := hGN.trans_lt hfin.lt_top
-  refine (norm_integral_inner_apply_le_of_holderTriple hus hΦ hv).trans ?_
-  have hreal := ENNReal.toReal_mono hfin hGN
-  rw [ENNReal.toReal_mul, ENNReal.toReal_mul, ← ENNReal.toReal_rpow, ← ENNReal.toReal_rpow,
-    ENNReal.coe_toReal] at hreal
-  calc _ ≤ (eLpNorm v p volume).toReal * ((eLpNorm Φ 2 volume).toReal *
-        (gagliardoNirenbergConst (finrank ℝ E) p * (eLpNorm u 2 volume).toReal ^
-          (1 - finrank ℝ E / p : ℝ) * (eLpNorm U 2 volume).toReal ^ (finrank ℝ E / p : ℝ))) := by
-        gcongr
-    _ = _ := by ring
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {p : ℝ≥0}
 
 variable (hd : finrank ℝ E ∈ Icc 2 4)
   (w v : WeakDerivStep volume ⊤ 2
