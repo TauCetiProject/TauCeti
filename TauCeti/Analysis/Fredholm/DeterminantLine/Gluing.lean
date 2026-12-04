@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fredholm.DeterminantLine.DirectSum
 public import TauCeti.LinearAlgebra.TensorProduct.Separation
+import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
 import TauCeti.Analysis.Fredholm.ClosedRange
 import TauCeti.LinearAlgebra.Determinant.DirectSum.Comm
 import TauCeti.LinearAlgebra.Determinant.Segment
@@ -891,9 +892,9 @@ theorem IsDetLineCoherentOn.detLineGluingEquiv (hD₁ : ContinuousOn D₁ s)
   have := finiteDimensional_ker_of_isInvertible_prod_coprod h₀₂
   have : FiniteDimensional ℝ ((D x₀).coprod j).ker := (g x₀).finiteDimensional
   have := finiteDimensional_ker_of_finiteDimensional_ker_coprod (D x₀) j
-  obtain ⟨q₁, hq₁⟩ := exists_isInvertible_prod_coprod_of_surjective (h₁ x₀ hx₀)
-  obtain ⟨q₂, hq₂⟩ := exists_isInvertible_prod_coprod_of_surjective (h₂ x₀ hx₀)
-  obtain ⟨q, hq⟩ := exists_isInvertible_prod_coprod_of_surjective (h x₀ hx₀)
+  obtain ⟨q₁, hq₁⟩ := exists_isInvertible_prod_ker_of_surjective (h₁ x₀ hx₀)
+  obtain ⟨q₂, hq₂⟩ := exists_isInvertible_prod_ker_of_surjective (h₂ x₀ hx₀)
+  obtain ⟨q, hq⟩ := exists_isInvertible_prod_ker_of_surjective (h x₀ hx₀)
   exact isDetLineCoherentWithinAt_detLineGluingEquiv hx₀ hD₁ hD₂ hD h₁ h₂ h hΓ g hg hv₁ hv₂ hw
     hq₁ hq₂ hq
 

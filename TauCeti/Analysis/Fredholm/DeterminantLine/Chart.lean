@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Fredholm.DeterminantLine.Basic
 public import TauCeti.Analysis.Normed.Operator.Splitting.Family
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
-import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
 import TauCeti.Analysis.Fredholm.Stabilization
 import TauCeti.Analysis.Normed.Operator.Banach
 import TauCeti.LinearAlgebra.Exact
@@ -105,9 +104,6 @@ with the data frozen (`ContinuousLinearMap.eventually_detLineChartEquiv_eq_smul`
   kernel coordinate or the stabilizer of a kernel chart multiplies it by a determinant.
 * `ContinuousLinearMap.IsFredholm.exists_isOpen_kernelChart`: a Fredholm operator has a kernel
   chart valid on an open neighbourhood.
-* `ContinuousLinearMap.exists_isInvertible_prod_coprod_of_surjective`: over `ℝ` or `ℂ`, every onto
-  finite stabilization of an operator with finite-dimensional kernel is the stabilizer of a kernel
-  chart.
 * `ContinuousLinearMap.detLineChartEquiv_eq_detLineEquivOfBijective_smul`: the kernel chart of an
   invertible operator with zero stabilization and coordinate spaces
   (`ContinuousLinearMap.IsInvertible.prod_coprod_of_subsingleton`) reads the identification of its
@@ -959,18 +955,6 @@ theorem IsFredholm.exists_isOpen_kernelChart {A₀ : E →L[𝕜] F} (hF : IsFre
   have : FiniteDimensional 𝕜 (A₀.coprod S.subtypeL).ker :=
     (hF.coprod_of_finiteDimensional S.subtypeL).finite_ker
   exact ⟨S, hS, _, inferInstance, q, U, hU, hxU, hinv⟩
-
-variable [CompleteSpace F] [IsRCLikeNormedField 𝕜] in
-/-- **Kernel charts with a prescribed stabilizer.** If an operator `T` between Banach spaces over
-`ℝ` or `ℂ` has finite-dimensional kernel and its finite stabilization `T.coprod D₂` is onto, then
-`D₂` is the stabilizer of a kernel chart of `T`: there is a continuous linear map `q` of `E × Λ`
-onto the stabilized kernel making the pair `(T.coprod D₂).prod q` invertible. -/
-theorem exists_isInvertible_prod_coprod_of_surjective {T : E →L[𝕜] F} [FiniteDimensional 𝕜 T.ker]
-    (h : Function.Surjective (T.coprod D₂)) :
-    ∃ q : E × Λ →L[𝕜] (T.coprod D₂).ker, ((T.coprod D₂).prod q).IsInvertible := by
-  have : FiniteDimensional 𝕜 (T.coprod D₂).ker := finiteDimensional_ker_coprod T D₂
-  have : CompleteSpace Λ := FiniteDimensional.completeSpace 𝕜 Λ
-  exact exists_isInvertible_prod_ker_of_surjective h
 
 end Regularity
 
