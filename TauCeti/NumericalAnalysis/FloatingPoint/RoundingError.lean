@@ -51,7 +51,8 @@ junk value `0`).
   Definition 5.1 and (5.3), p. 166.
 
 The definitions, `HasRelativeError.abs_sub_le`, monotonicity, the composition rule
-`roundingGamma_add_add_mul_le`, `abs_mul_sub_one_le`, `abs_zpow_one_add_sub_one_le` and
+`roundingGamma_add_add_mul_le`, `abs_mul_sub_one_le`, `abs_mul_one_add_sub_le_of_abs_sub_le`,
+`abs_zpow_one_add_sub_one_le` and
 `hasRelativeError_prod_zpow` are adapted from `lean-NASC`
 (https://github.com/bjbraams/lean-NASC), `NASC/FloatingPoint/RoundingError.lean` and
 `NASC/Support/Algebra.lean`.
@@ -138,6 +139,13 @@ private theorem one_sub_natCast_mul_pos {u : ℝ} {j k : ℕ} (hjk : j ≤ k) (h
   rcases le_or_gt 0 u with hu | hu
   · nlinarith [mul_le_mul_of_nonneg_right (Nat.cast_le.2 hjk : (j : ℝ) ≤ k) hu]
   · nlinarith [(Nat.cast_nonneg j : (0 : ℝ) ≤ j)]
+
+/-- The condition `k u < 1` passes to smaller indices, for every sign of `u`. -/
+theorem natCast_mul_lt_one_of_le {u : ℝ} {j k : ℕ} (hjk : j ≤ k) (hk : (k : ℝ) * u < 1) :
+    (j : ℝ) * u < 1 := by
+  rcases le_total 0 u with hu | hu
+  · exact (mul_le_mul_of_nonneg_right (Nat.cast_le.2 hjk) hu).trans_lt hk
+  · exact (mul_nonpos_of_nonneg_of_nonpos (Nat.cast_nonneg j) hu).trans_lt one_pos
 
 /-- **Monotonicity**: `γ_j ≤ γ_k` for `0 ≤ u`, `j ≤ k` and `k u < 1`. -/
 theorem roundingGamma_mono {u : ℝ} {j k : ℕ} (hu : 0 ≤ u) (hjk : j ≤ k)
@@ -243,6 +251,17 @@ theorem abs_mul_sub_one_le {a b p q : ℝ} (ha : |a - 1| ≤ p) (hb : |b - 1| �
   rw [abs_mul]
   exact add_le_add ((abs_add_le _ _).trans (add_le_add ha hb))
     (mul_le_mul ha hb (abs_nonneg _) ((abs_nonneg _).trans ha))
+
+/-- An absolute error `|a - b| ≤ p w` with `|b| ≤ w`, followed by a relative perturbation
+`a (1 + δ)` with `|δ| ≤ q`, has absolute error at most `(p + q + p q) w`. -/
+theorem abs_mul_one_add_sub_le_of_abs_sub_le {a b δ p q w : ℝ} (hab : |a - b| ≤ p * w)
+    (hb : |b| ≤ w) (hδ : |δ| ≤ q) : |a * (1 + δ) - b| ≤ (p + q + p * q) * w := by
+  have ha : |a| ≤ p * w + w := by
+    simpa using (abs_add_le (a - b) b).trans (add_le_add hab hb)
+  rw [show a * (1 + δ) - b = (a - b) + a * δ by ring]
+  refine (abs_add_le _ _).trans ?_
+  rw [abs_mul]
+  nlinarith [mul_le_mul ha hδ (abs_nonneg _) ((abs_nonneg _).trans ha)]
 
 /-- **Product rule**: for `|θ₁| ≤ γ_k`, `|θ₂| ≤ γ_j` and `(k + j) u < 1`,
 `(1 + θ₁)(1 + θ₂) = 1 + θ` with `|θ| ≤ γ_{k+j}`. -/
