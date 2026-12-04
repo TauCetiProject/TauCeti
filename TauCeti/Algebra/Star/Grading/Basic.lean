@@ -6,11 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Star.NonUnitalSubalgebra
-public import Mathlib.Algebra.Module.Submodule.EqLocus
+public import Mathlib.Algebra.CharP.Invertible
 public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Algebra.Star.UnitaryStarAlgAut
-public import Mathlib.Tactic.LinearCombination
-public import Mathlib.Tactic.Module
+public import TauCeti.Algebra.Module.LinearMap.Involution
 public import TauCeti.Algebra.Star.Unitary.Basic
 
 /-!
@@ -25,13 +24,15 @@ conjugation `a ↦ u a u` by a self-adjoint unitary `u`.
 ## Main declarations
 
 * `TauCeti.StarGrading A`: a grading, an involutive `⋆`-automorphism, coerced to functions through
-  `EquivLike`, `AlgEquivClass` and `StarRingEquivClass` instances; `StarGrading.trivial`.
+  `EquivLike`, `AlgEquivClass` and `StarRingEquivClass` instances; `StarGrading.trivial`, and
+  `StarGrading.op`, the grading of `Aᵐᵒᵖ` induced by a grading of `A`.
 * `TauCeti.StarGrading.even`, `odd`: the even `⋆`-subalgebra and the odd subspace, with the parity
   rules `mul_mem_even_of_mem_odd`, `mul_mem_odd_of_mem_even_of_mem_odd`,
   `mul_mem_odd_of_mem_odd_of_mem_even`, `star_mem_odd`.
 * `TauCeti.StarGrading.evenPart`, `oddPart`: the projections `a ↦ (a ± γ a) / 2`, with
   `evenPart_add_oddPart`, `eq_zero_of_mem_even_of_mem_odd`, the direct-sum decomposition
-  `isCompl_even_odd` and its uniqueness `evenPart_eq_of_add`, `oddPart_eq_of_add`.
+  `isCompl_even_odd` and its uniqueness `evenPart_eq_of_add`, `oddPart_eq_of_add`, all specialised
+  from the decomposition of a linear involution (`LinearMap.isCompl_eqLocus_id_neg_id`).
 * `TauCeti.StarGrading.ofSelfAdjointUnitary`: the inner grading `a ↦ u a u` of a self-adjoint
   unitary `u`; its even elements commute with `u` (`mem_even_ofSelfAdjointUnitary_iff`) and its
   odd elements anticommute with `u` (`mem_odd_ofSelfAdjointUnitary_iff`).
@@ -98,6 +99,23 @@ def trivial : StarGrading A where
 
 @[simp] theorem trivial_apply (a : A) : trivial A a = a := (rfl)
 
+/-- The grading `op a ↦ op (γ a)` of `Aᵐᵒᵖ`, the coefficient algebra of right `A`-modules. -/
+def op : StarGrading Aᵐᵒᵖ where
+  toStarAlgEquiv :=
+    { toFun a := MulOpposite.op (γ (MulOpposite.unop a))
+      invFun a := MulOpposite.op (γ (MulOpposite.unop a))
+      left_inv a := by simp
+      right_inv a := by simp
+      map_mul' a b := by simp
+      map_add' a b := by simp
+      map_smul' c a := by simp
+      map_star' a := by rw [MulOpposite.unop_star, map_star, MulOpposite.op_star] }
+  apply_apply' a := by simp
+
+@[simp] theorem op_apply (a : Aᵐᵒᵖ) : γ.op a = MulOpposite.op (γ (MulOpposite.unop a)) := (rfl)
+
+@[simp] theorem op_trivial : (trivial A).op = trivial Aᵐᵒᵖ := ext fun _ ↦ by simp
+
 /-! ### Even and odd elements -/
 
 /-- The even part `{a | γ a = a}` of a grading, a `⋆`-subalgebra: the equalizer of `γ` and the
@@ -137,10 +155,8 @@ theorem star_mem_odd {a : A} (ha : a ∈ γ.odd) : star a ∈ γ.odd := by
   rw [mem_odd, map_star, mem_odd.mp ha, star_neg]
 
 /-- An element both even and odd vanishes. -/
-theorem eq_zero_of_mem_even_of_mem_odd {a : A} (he : a ∈ γ.even) (ho : a ∈ γ.odd) : a = 0 := by
-  have h : a = -a := (mem_even.mp he).symm.trans (mem_odd.mp ho)
-  have h2 : (2 : ℂ) • a = 0 := by linear_combination (norm := module) h
-  simpa using h2
+theorem eq_zero_of_mem_even_of_mem_odd {a : A} (he : a ∈ γ.even) (ho : a ∈ γ.odd) : a = 0 :=
+  Submodule.disjoint_def.mp (γ : A →ₗ[ℂ] A).disjoint_eqLocus_id_neg_id a he ho
 
 theorem mem_even_trivial (a : A) : a ∈ (trivial A).even := mem_even.mpr (trivial_apply a)
 
@@ -149,66 +165,58 @@ theorem mem_even_trivial (a : A) : a ∈ (trivial A).even := mem_even.mpr (trivi
 variable (γ)
 
 /-- The even part `(a + γ a) / 2` of an element. -/
-noncomputable def evenPart : A →ₗ[ℂ] A where
-  toFun a := (2 : ℂ)⁻¹ • (a + γ a)
-  map_add' a b := by simp only [map_add, ← smul_add]; congr 1; abel
-  map_smul' c a := by simp [smul_add, smul_comm (2 : ℂ)⁻¹ c]
+noncomputable def evenPart : A →ₗ[ℂ] A := (γ : A →ₗ[ℂ] A).evenPart
 
 /-- The odd part `(a - γ a) / 2` of an element. -/
-noncomputable def oddPart : A →ₗ[ℂ] A where
-  toFun a := (2 : ℂ)⁻¹ • (a - γ a)
-  map_add' a b := by simp only [map_add, ← smul_add]; congr 1; abel
-  map_smul' c a := by simp [smul_sub, smul_comm (2 : ℂ)⁻¹ c]
+noncomputable def oddPart : A →ₗ[ℂ] A := (γ : A →ₗ[ℂ] A).oddPart
 
-theorem evenPart_apply (a : A) : γ.evenPart a = (2 : ℂ)⁻¹ • (a + γ a) := (rfl)
+theorem evenPart_apply (a : A) : γ.evenPart a = (2 : ℂ)⁻¹ • (a + γ a) := by
+  simp [evenPart, LinearMap.evenPart_apply, invOf_eq_inv]
 
-theorem oddPart_apply (a : A) : γ.oddPart a = (2 : ℂ)⁻¹ • (a - γ a) := (rfl)
+theorem oddPart_apply (a : A) : γ.oddPart a = (2 : ℂ)⁻¹ • (a - γ a) := by
+  simp [oddPart, LinearMap.oddPart_apply, invOf_eq_inv]
 
-@[simp] theorem map_evenPart (a : A) : γ (γ.evenPart a) = γ.evenPart a := by
-  simp [evenPart_apply, add_comm]
+theorem evenPart_mem_even (a : A) : γ.evenPart a ∈ γ.even :=
+  (γ : A →ₗ[ℂ] A).evenPart_mem_eqLocus_id γ.apply_apply a
 
-@[simp] theorem map_oddPart (a : A) : γ (γ.oddPart a) = -γ.oddPart a := by
-  simp [oddPart_apply, ← smul_neg]
+theorem oddPart_mem_odd (a : A) : γ.oddPart a ∈ γ.odd :=
+  (γ : A →ₗ[ℂ] A).oddPart_mem_eqLocus_neg_id γ.apply_apply a
 
-theorem evenPart_mem_even (a : A) : γ.evenPart a ∈ γ.even := mem_even.mpr (γ.map_evenPart a)
+@[simp] theorem map_evenPart (a : A) : γ (γ.evenPart a) = γ.evenPart a :=
+  mem_even.mp (γ.evenPart_mem_even a)
 
-theorem oddPart_mem_odd (a : A) : γ.oddPart a ∈ γ.odd := mem_odd.mpr (γ.map_oddPart a)
+@[simp] theorem map_oddPart (a : A) : γ (γ.oddPart a) = -γ.oddPart a :=
+  mem_odd.mp (γ.oddPart_mem_odd a)
 
 /-- Every element is the sum of its even and odd parts. -/
-@[simp] theorem evenPart_add_oddPart (a : A) : γ.evenPart a + γ.oddPart a = a := by
-  rw [evenPart_apply, oddPart_apply]
-  module
+@[simp] theorem evenPart_add_oddPart (a : A) : γ.evenPart a + γ.oddPart a = a :=
+  LinearMap.evenPart_add_oddPart _ a
 
-theorem evenPart_eq_self_of_mem_even {a : A} (ha : a ∈ γ.even) : γ.evenPart a = a := by
-  rw [evenPart_apply, mem_even.mp ha]
-  module
+theorem evenPart_eq_self_of_mem_even {a : A} (ha : a ∈ γ.even) : γ.evenPart a = a :=
+  LinearMap.evenPart_eq_self_of_mem_eqLocus_id _ ha
 
-theorem oddPart_eq_self_of_mem_odd {a : A} (ha : a ∈ γ.odd) : γ.oddPart a = a := by
-  rw [oddPart_apply, mem_odd.mp ha]
-  module
+theorem oddPart_eq_self_of_mem_odd {a : A} (ha : a ∈ γ.odd) : γ.oddPart a = a :=
+  LinearMap.oddPart_eq_self_of_mem_eqLocus_neg_id _ ha
 
-theorem evenPart_eq_zero_of_mem_odd {a : A} (ha : a ∈ γ.odd) : γ.evenPart a = 0 := by
-  rw [evenPart_apply, mem_odd.mp ha, add_neg_cancel, smul_zero]
+theorem evenPart_eq_zero_of_mem_odd {a : A} (ha : a ∈ γ.odd) : γ.evenPart a = 0 :=
+  LinearMap.evenPart_eq_zero_of_mem_eqLocus_neg_id _ ha
 
-theorem oddPart_eq_zero_of_mem_even {a : A} (ha : a ∈ γ.even) : γ.oddPart a = 0 := by
-  rw [oddPart_apply, mem_even.mp ha, sub_self, smul_zero]
+theorem oddPart_eq_zero_of_mem_even {a : A} (ha : a ∈ γ.even) : γ.oddPart a = 0 :=
+  LinearMap.oddPart_eq_zero_of_mem_eqLocus_id _ ha
 
 /-- The even and odd parts of a grading are complementary subspaces. -/
-theorem isCompl_even_odd : IsCompl γ.even.toSubmodule γ.odd where
-  disjoint := Submodule.disjoint_def.mpr fun _ he ho ↦ eq_zero_of_mem_even_of_mem_odd he ho
-  codisjoint := codisjoint_iff.mpr <| Submodule.eq_top_iff'.mpr fun a ↦
-    Submodule.mem_sup.mpr ⟨_, γ.evenPart_mem_even a, _, γ.oddPart_mem_odd a,
-      γ.evenPart_add_oddPart a⟩
+theorem isCompl_even_odd : IsCompl γ.even.toSubmodule γ.odd :=
+  (γ : A →ₗ[ℂ] A).isCompl_eqLocus_id_neg_id γ.apply_apply
 
 /-- The even/odd decomposition is unique: the even summand is the even part. -/
 theorem evenPart_eq_of_add {a e o : A} (he : e ∈ γ.even) (ho : o ∈ γ.odd) (h : e + o = a) :
-    γ.evenPart a = e := by
-  rw [← h, map_add, γ.evenPart_eq_self_of_mem_even he, γ.evenPart_eq_zero_of_mem_odd ho, add_zero]
+    γ.evenPart a = e :=
+  LinearMap.evenPart_eq_of_add _ he ho h
 
 /-- The even/odd decomposition is unique: the odd summand is the odd part. -/
 theorem oddPart_eq_of_add {a e o : A} (he : e ∈ γ.even) (ho : o ∈ γ.odd) (h : e + o = a) :
-    γ.oddPart a = o := by
-  rw [← h, map_add, γ.oddPart_eq_zero_of_mem_even he, γ.oddPart_eq_self_of_mem_odd ho, zero_add]
+    γ.oddPart a = o :=
+  LinearMap.oddPart_eq_of_add _ he ho h
 
 /-! ### Inner gradings -/
 
