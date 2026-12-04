@@ -317,7 +317,7 @@ theorem IsGalerkinSolution.norm_value_sub_sq_le (hLam : 0 ≤ Lam)
   -- Testing the adjoint problem with the error `e = u - u_h ∈ H¹₀(Ω)` gives `‖e‖² = a(e, z)`.
   have hez := hz.energyFormH1_eq_dirichletForcing (u - uh)
   rw [dirichletForcing_apply, Submodule.coe_sub, real_inner_self_eq_norm_sq,
-    energyFormH1_transpose] at hez
+    energyFormH1_zero_drift_transpose_apply] at hez
   -- Galerkin orthogonality `a(e, w) = 0` turns this into `‖e‖² = a(e, z - w)`.
   rw [← hez, ← sub_zero (energyFormH1 a 0 0 _ _), ← huh.energyFormH1_sub_eq_zero hcoeff hu hw,
     ← energyFormH1_sub_right hcoeff]
@@ -367,9 +367,10 @@ variable (mu Omega a) in
 /-- **`H²` regularity of the adjoint Dirichlet problem** with constant `C_reg`: for every
 `g ∈ L²(Ω)` the adjoint problem `-div(aᵀ ∇z) = g` has a weak solution `z ∈ H¹₀(Ω)` that is the
 first-order part of some `w ∈ H²(Ω)` with `|w|_{H²(Ω)} ≤ C_reg ‖g‖_{L²(Ω)}`, where `|·|_{H²(Ω)}`
-is the `L²` norm of the second weak derivative. On convex bounded domains this is a theorem of
-elliptic regularity, not proved in Tau Ceti; on nonconvex polygons such as the L-shaped domain it
-fails. The Galerkin error analysis takes it as a hypothesis
+is the `L²` norm of the second weak derivative. For uniformly elliptic `a` with Lipschitz
+coefficients on a convex bounded domain this is a theorem of elliptic regularity, not proved in
+Tau Ceti; for the Laplacian it fails on nonconvex polygons such as the L-shaped domain. The
+Galerkin error analysis takes it as a hypothesis
 (`TauCeti.IsGalerkinSolution.norm_value_sub_le_of_hasAdjointH2Regularity`). -/
 def HasAdjointH2Regularity (Creg : ℝ) : Prop :=
   ∀ g : Lp ℝ 2 (mu.restrict Omega), ∃ z : W1p0 mu Omega 2,

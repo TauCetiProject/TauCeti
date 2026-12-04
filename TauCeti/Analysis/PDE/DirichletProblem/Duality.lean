@@ -43,8 +43,8 @@ hypothesis bound both by `‖g‖_p`.
 
 The file also records that with no drift the energy form of the transposed field is the energy
 form of `a` with its arguments exchanged, `aᵀ(u, v) = a(v, u)`
-(`TauCeti.PDE.energyFormH1_transpose`), so that the weak form of the adjoint problem
-`-∂ⱼ(aⁱʲ ∂ᵢz) = g` reads `a(v, z) = ∫_Ω g v`.
+(`TauCeti.PDE.energyFormH1_zero_drift_transpose_apply`), so that the weak form of the adjoint
+problem `-∂ⱼ(aⁱʲ ∂ᵢz) = g` reads `a(v, z) = ∫_Ω g v`.
 -/
 
 public section
@@ -67,7 +67,7 @@ principal coefficient `aᵀ` is the energy form of `a` with its arguments exchan
 `aᵀ(u, v) = a(v, u)` on `H¹(Ω)`, for any mass coefficient `c`. So `z` solves the adjoint
 problem `-∂ⱼ(aⁱʲ ∂ᵢz) + c z = g` weakly exactly when `a(v, z) = ∫_Ω g v` for every test
 function `v`. -/
-theorem energyFormH1_transpose {Omega : Opens (EuclideanSpace ℝ ι)}
+theorem energyFormH1_zero_drift_transpose_apply {Omega : Opens (EuclideanSpace ℝ ι)}
     (a : EuclideanSpace ℝ ι → Matrix ι ι ℝ) (c : EuclideanSpace ℝ ι → ℝ)
     (u v : W1p mu Omega 2) :
     energyFormH1 (fun x => (a x)ᵀ) 0 c u v = energyFormH1 a 0 c v u := by
