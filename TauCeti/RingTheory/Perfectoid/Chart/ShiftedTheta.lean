@@ -20,10 +20,8 @@ Frobenius-shifted Fontaine map `θ_n = θ ∘ φ⁻ⁿ : W(A♭) → A`
 ## Main results
 
 * `TauCeti.Perfectoid.Chart.coe_frobE_eq_frobeniusEquiv_pow`,
-  `TauCeti.Perfectoid.Chart.ker_fontaineThetaShifted_eq_span_frobE`,
-  `TauCeti.Perfectoid.Chart.frobE_dvd_iff_fontaineThetaShifted_eq_zero`,
   `TauCeti.Perfectoid.Chart.fontaineThetaShifted_frobE`:
-  `c.frobE n` generates `ker θ_n` in `W(A♭)`.
+  `(c.frobE n : W(A♭)) = (frobeniusEquiv p A♭ ^ n) c.E` and `θ_n (c.frobE n) = 0`.
 * `TauCeti.Perfectoid.Chart.not_frobE_dvd_natCast_prime`,
   `TauCeti.Perfectoid.Chart.not_natCast_prime_dvd_frobE`:
   non-divisibility between `c.frobE n` and `p` in `W(A♭)`.
@@ -58,29 +56,16 @@ theorem coe_frobE_eq_frobeniusEquiv_pow (n : ℕ) :
     (c.frobE n : WittVector p (PreTilt A p)) = (frobeniusEquiv p (PreTilt A p) ^ n) c.E := by
   rw [c.coe_frobE, RingAut.coe_pow, WittVector.frobeniusEquiv_apply]
 
-/-- `c.frobE n` generates the kernel of the `n`-fold shifted Fontaine map `θ_n` in `W(A♭)`. -/
-theorem ker_fontaineThetaShifted_eq_span_frobE (n : ℕ) :
-    RingHom.ker (TauCeti.WittVector.fontaineThetaShifted A p n) =
-      Ideal.span {(c.frobE n : WittVector p (PreTilt A p))} := by
-  rw [c.coe_frobE_eq_frobeniusEquiv_pow n]
-  exact c.ker_fontaineThetaShifted_eq_span_frobeniusEquiv_pow_E n
-
-/-- `(c.frobE n : W(A♭))` divides `a` in `W(A♭)` if and only if `θ_n(a) = 0`. -/
-theorem frobE_dvd_iff_fontaineThetaShifted_eq_zero (n : ℕ) {a : WittVector p (PreTilt A p)} :
-    (c.frobE n : WittVector p (PreTilt A p)) ∣ a ↔
-      TauCeti.WittVector.fontaineThetaShifted A p n a = 0 := by
-  rw [c.coe_frobE_eq_frobeniusEquiv_pow n]
-  exact c.frobeniusEquiv_pow_E_dvd_iff n
-
 /-- The `n`-fold shifted Fontaine map kills `c.frobE n`. -/
 theorem fontaineThetaShifted_frobE (n : ℕ) :
-    TauCeti.WittVector.fontaineThetaShifted A p n (c.frobE n) = 0 :=
-  (c.frobE_dvd_iff_fontaineThetaShifted_eq_zero n).mp dvd_rfl
+    TauCeti.WittVector.fontaineThetaShifted A p n (c.frobE n) = 0 := by
+  rw [c.coe_frobE_eq_frobeniusEquiv_pow n]
+  exact (c.frobeniusEquiv_pow_E_dvd_iff n).mp dvd_rfl
 
 /-- If `(p : A) ≠ 0`, then `c.frobE n` does not divide `p` in `W(A♭)`. -/
 theorem not_frobE_dvd_natCast_prime (hp : (p : A) ≠ 0) (n : ℕ) :
     ¬(c.frobE n : WittVector p (PreTilt A p)) ∣ (p : WittVector p (PreTilt A p)) := by
-  rw [c.frobE_dvd_iff_fontaineThetaShifted_eq_zero n, map_natCast]
+  rw [c.coe_frobE_eq_frobeniusEquiv_pow n, c.frobeniusEquiv_pow_E_dvd_iff n, map_natCast]
   exact hp
 
 /-- If `c.uniformizer ^ c.e ≠ 0` in `A♭`, then `p` does not divide `c.frobE n` in `W(A♭)`. -/
@@ -112,8 +97,9 @@ theorem exists_sub_smul_eq_frobE_smul_of_dvd {M : Type*} [AddCommGroup M] [Modul
     hθ q
   have hker : TauCeti.WittVector.fontaineThetaShifted A p n (r - α • a) = 0 := by
     simp [Subring.smul_def, ha, hq]
-  obtain ⟨b, hb⟩ := (c.frobE_dvd_iff_fontaineThetaShifted_eq_zero n).mpr hker
-  have hb' : r - α • a = c.frobE n • b := by simpa [Subring.smul_def] using hb
+  obtain ⟨b, hb⟩ := (c.frobeniusEquiv_pow_E_dvd_iff n).mpr hker
+  have hb' : r - α • a = c.frobE n • b := by
+    simpa [c.coe_frobE_eq_frobeniusEquiv_pow n, Subring.smul_def] using hb
   exact ⟨g a, g b, by simpa only [map_sub, map_smul] using congrArg g hb'⟩
 
 /-- Lifting `θ_n`-divisibility along `g : W(A♭) →ₗ[c.S] c.S`: if `θ` is surjective and
