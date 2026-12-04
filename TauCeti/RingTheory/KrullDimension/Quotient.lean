@@ -370,14 +370,17 @@ theorem height_map_quotientMk_le {p q : Ideal R} (hqp : q ≤ p) :
 `ht (p / J) ≤ ht (p / I)`, where `p / I` is the image of `p` in `R ⧸ I`. -/
 theorem height_map_quotientMk_le_height_map_quotientMk {I J p : Ideal R} (hIJ : I ≤ J)
     (hJp : J ≤ p) : (p.map (Quotient.mk J)).height ≤ (p.map (Quotient.mk I)).height := by
+  -- View `R ⧸ J` as an `R ⧸ I`-algebra through the surjection `Quotient.factor hIJ`.
   let := (Quotient.factor hIJ).toAlgebra
+  have hmono : StrictMono (PrimeSpectrum.comap (algebraMap (R ⧸ I) (R ⧸ J))) := by
+    rw [RingHom.algebraMap_toAlgebra]
+    exact RingHom.strictMono_comap_of_surjective (Quotient.factor_surjective hIJ)
   -- The image of `p` in `R ⧸ J` contracts to the image of `p` in `R ⧸ I`.
   have hp : (p.map (Quotient.mk J)).under (R ⧸ I) = p.map (Quotient.mk I) := by
     refine comap_injective_of_surjective _ (Quotient.mk_surjective (I := I)) ?_
-    rw [under, RingHom.algebraMap_toAlgebra, comap_comap, Quotient.factor_comp_mk,
+    rw [under_def, RingHom.algebraMap_toAlgebra, comap_comap, Quotient.factor_comp_mk,
       comap_map_mk hJp, comap_map_mk (hIJ.trans hJp)]
-  exact hp ▸ height_le_height_under_of_strictMono
-    (RingHom.strictMono_comap_of_surjective (Quotient.factor_surjective hIJ)) _
+  exact hp ▸ height_le_height_under_of_strictMono hmono _
 
 /-- If the prime `p` has finite height, then some minimal prime `q ≤ p` satisfies
 `ht (p ⧸ q) = ht p`: the height of `p` is attained on an irreducible component of `Spec R`
