@@ -237,6 +237,50 @@ theorem integrand_def (τ : ℂ) (n : ℝ) (k : ℤ) (t θ : ℝ) :
       boostFactor t θ ^ (τ + n) * boostFactor t (-θ) ^ (τ - n) * exp (k * θ * I) :=
   (rfl)
 
+/-- Joint continuity of the Fourier integrand in the boost and angle. -/
+theorem continuous_integrand (τ : ℂ) (n : ℝ) (k : ℤ) :
+    Continuous (fun p : ℝ × ℝ => integrand τ n k p.1 p.2) := by
+  have hp : Continuous (fun p : ℝ × ℝ => boostFactor p.1 p.2) := by
+    simp only [boostFactor_def]
+    fun_prop
+  have hm := hp.comp (continuous_fst.prodMk continuous_snd.neg)
+  simp only [integrand_def]
+  exact ((hp.cpow continuous_const fun p => boostFactor_mem_slitPlane p.1 p.2).mul
+    (hm.cpow continuous_const fun p => boostFactor_mem_slitPlane p.1 (-p.2))).mul
+      (by fun_prop)
+
+/-- Continuity of the angular integrand for a fixed boost. -/
+theorem continuous_integrand_angle (τ : ℂ) (n : ℝ) (k : ℤ) (t : ℝ) :
+    Continuous (integrand τ n k t) :=
+  (continuous_integrand τ n k).comp (f := fun θ : ℝ => (t, θ))
+    (continuous_const.prodMk continuous_id)
+
+/-- The multiplicative change from lowering the second index by one. -/
+theorem integrand_lower (τ : ℂ) (n : ℝ) (k : ℤ) (t θ : ℝ) :
+    integrand τ (n - 1) (k + 1) t θ =
+      integrand τ n k t θ * (exp (θ * I) * boostFactor t (-θ) / boostFactor t θ) := by
+  -- Power addition and subtraction require the integer shift outside the cast sum.
+  rw [integrand_def, integrand_def, ofReal_sub, ofReal_one,
+    ← show τ + (n : ℂ) - 1 = τ + ((n : ℂ) - 1) by ring,
+    show τ - ((n : ℂ) - 1) = τ - n + 1 by ring]
+  rw [cpow_sub _ _ (boostFactor_ne_zero t θ), cpow_add _ _ (boostFactor_ne_zero t (-θ)), cpow_one,
+    cpow_one]
+  simp only [Int.cast_add, Int.cast_one, add_mul, one_mul, exp_add]
+  ring
+
+/-- The multiplicative change from raising the second index by one. -/
+theorem integrand_raise (τ : ℂ) (n : ℝ) (k : ℤ) (t θ : ℝ) :
+    integrand τ (n + 1) (k - 1) t θ =
+      integrand τ n k t θ * (exp (-(θ * I)) * boostFactor t θ / boostFactor t (-θ)) := by
+  -- Power addition and subtraction require the integer shift outside the cast sum.
+  rw [integrand_def, integrand_def, ofReal_add, ofReal_one,
+    ← show τ + (n : ℂ) + 1 = τ + ((n : ℂ) + 1) by ring,
+    ← show τ - (n : ℂ) - 1 = τ - ((n : ℂ) + 1) by ring]
+  rw [cpow_add _ _ (boostFactor_ne_zero t θ), cpow_sub _ _ (boostFactor_ne_zero t (-θ)), cpow_one,
+    cpow_one]
+  simp only [Int.cast_sub, Int.cast_one, sub_mul, one_mul, exp_sub, exp_neg]
+  ring
+
 /-- Expresses the matrix element at an integer weight shift using its integrand. -/
 theorem boostMatrixElement_eq_integrand (τ : ℂ) (n : ℝ) (k : ℤ) (t : ℝ) :
     boostMatrixElement τ (n + k) n t =

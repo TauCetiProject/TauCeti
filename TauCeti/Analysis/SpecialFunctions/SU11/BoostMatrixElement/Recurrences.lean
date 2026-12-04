@@ -76,31 +76,8 @@ private theorem phase_add (j k : ℤ) (θ : ℝ) :
   congr 1
   ring
 
-/-- The character at the opposite frequency is the multiplicative inverse. -/
-private theorem phase_mul_phase_neg (j : ℤ) (θ : ℝ) :
-    phase j θ * phase (-j) θ = 1 := by
-  rw [← phase_add, add_neg_cancel]
-  simp [phase]
-
 /-- The character varies continuously in the angle. -/
 private theorem continuous_phase (k : ℤ) : Continuous (phase k) := by unfold phase; fun_prop
-
-/-- Joint continuity of the Fourier integrand in the boost and angle. -/
-private theorem continuous_integrand (τ : ℂ) (n : ℝ) (k : ℤ) :
-    Continuous (fun p : ℝ × ℝ => integrand τ n k p.1 p.2) := by
-  have hp : Continuous (fun p : ℝ × ℝ => boostFactor p.1 p.2) := by
-    simp only [boostFactor_def]
-    fun_prop
-  have hm := hp.comp (continuous_fst.prodMk continuous_snd.neg)
-  simp only [integrand_def]
-  exact ((hp.cpow continuous_const fun p => boostFactor_mem_slitPlane p.1 p.2).mul
-    (hm.cpow continuous_const fun p => boostFactor_mem_slitPlane p.1 (-p.2))).mul
-      ((continuous_phase k).comp continuous_snd)
-
-/-- Continuity of the angular integrand for a fixed boost. -/
-private theorem continuous_integrand_angle (τ : ℂ) (n : ℝ) (k : ℤ) (t : ℝ) :
-    Continuous (integrand τ n k t) :=
-  (continuous_integrand τ n k).comp (continuous_const.prodMk continuous_id)
 
 /-- Continuity of the logarithmic derivative in the angle. -/
 private theorem continuous_angularWeight (τ : ℂ) (n t : ℝ) : Continuous (angularWeight τ n t) := by
@@ -118,32 +95,10 @@ private theorem hasDerivAt_phase (k : ℤ) (θ : ℝ) :
       (((hasDerivAt_id (θ : ℂ)).const_mul (k : ℂ)).mul_const I)
   have hd := ((Complex.hasDerivAt_exp _).comp _ h).comp_ofReal
   convert hd using 1
-  · rfl
+  · unfold phase
+    rfl
   · unfold phase
     ring
-
-/-- The multiplicative change from lowering the second index by one. -/
-private theorem integrand_lower (τ : ℂ) (n : ℝ) (k : ℤ) (t θ : ℝ) :
-    integrand τ (n - 1) (k + 1) t θ =
-      integrand τ n k t θ * (phase 1 θ * boostFactor t (-θ) / boostFactor t θ) := by
-  rw [integrand_def, integrand_def, ← phase, ← phase, phase_add, ofReal_sub, ofReal_one,
-    ← show τ + (n : ℂ) - 1 = τ + ((n : ℂ) - 1) by ring,
-    show τ - ((n : ℂ) - 1) = τ - n + 1 by ring]
-  rw [cpow_sub _ _ (boostFactor_ne_zero t θ), cpow_add _ _ (boostFactor_ne_zero t (-θ)), cpow_one,
-    cpow_one]
-  ring
-
-/-- The multiplicative change from raising the second index by one. -/
-private theorem integrand_raise (τ : ℂ) (n : ℝ) (k : ℤ) (t θ : ℝ) :
-    integrand τ (n + 1) (k - 1) t θ =
-      integrand τ n k t θ * (phase (-1) θ * boostFactor t θ / boostFactor t (-θ)) := by
-  rw [integrand_def, integrand_def, ← phase, ← phase, sub_eq_add_neg k, phase_add,
-    ofReal_add, ofReal_one,
-    ← show τ + (n : ℂ) + 1 = τ + ((n : ℂ) + 1) by ring,
-    ← show τ - (n : ℂ) - 1 = τ - ((n : ℂ) + 1) by ring]
-  rw [cpow_add _ _ (boostFactor_ne_zero t θ), cpow_sub _ _ (boostFactor_ne_zero t (-θ)), cpow_one,
-    cpow_one]
-  ring
 
 /-- The power factors along a real-parameter curve of boost bases. -/
 private theorem hasDerivAt_boostFactor_cpow (p : ℝ → ℝ × ℝ) (c : ℂ) {d : ℂ} {x : ℝ}
@@ -156,7 +111,7 @@ private theorem hasDerivAt_boostFactor_cpow (p : ℝ → ℝ × ℝ) (c : ℂ) {
     cpow_one] using hd
 
 /-- The boost derivative of the integrand shifts the second index. -/
-private theorem hasDerivAt_integrand_time (τ : ℂ) (n : ℝ) (k : ℤ) (t θ : ℝ) :
+theorem hasDerivAt_integrand_time (τ : ℂ) (n : ℝ) (k : ℤ) (t θ : ℝ) :
     HasDerivAt (fun t => integrand τ n k t θ)
       (((τ + n) / 2) * integrand τ (n - 1) (k + 1) t θ +
         ((τ - n) / 2) * integrand τ (n + 1) (k - 1) t θ) t := by
@@ -168,14 +123,15 @@ private theorem hasDerivAt_integrand_time (τ : ℂ) (n : ℝ) (k : ℤ) (t θ :
   · ext x
     simp only [integrand_def, Pi.mul_apply, phase]
   · rw [integrand_lower, integrand_raise]
-    simp only [integrand_def, phase, Int.cast_one, Int.cast_neg, one_mul, neg_mul,
-      ofReal_neg, neg_neg]
+    simp only [integrand_def, phase, neg_mul, ofReal_neg, neg_neg]
     ring
 
 /-- The angular derivative of the Fourier integrand. -/
-private theorem hasDerivAt_integrand_angle (τ : ℂ) (n : ℝ) (k : ℤ) (t θ : ℝ) :
+theorem hasDerivAt_integrand_angle (τ : ℂ) (n : ℝ) (k : ℤ) (t θ : ℝ) :
     HasDerivAt (integrand τ n k t)
-      (I * (integrand τ n k t θ * ((k : ℂ) + angularWeight τ n t θ))) θ := by
+      (I * (integrand τ n k t θ * ((k : ℂ) +
+        ((τ + n) * (Real.sinh (t / 2) : ℂ) * exp (θ * I) / boostFactor t θ -
+          (τ - n) * (Real.sinh (t / 2) : ℂ) * exp (-(θ * I)) / boostFactor t (-θ))))) θ := by
   have hp := hasDerivAt_boostFactor_cpow (fun φ => (t, φ)) (τ + n)
     (hasDerivAt_boostFactor_right t θ)
   have hminus := (hasDerivAt_boostFactor_right t (-θ)).scomp θ (hasDerivAt_neg θ)
@@ -183,8 +139,7 @@ private theorem hasDerivAt_integrand_angle (τ : ℂ) (n : ℝ) (k : ℤ) (t θ 
   convert (hp.mul hm).mul (hasDerivAt_phase k θ) using 1
   · ext x
     simp only [integrand_def, Pi.mul_apply, phase]
-  · simp only [integrand_def, angularWeight, phase, Int.cast_one, Int.cast_neg, one_mul,
-      neg_mul, ofReal_neg, neg_smul, one_smul, Pi.mul_apply]
+  · simp only [integrand_def, phase, neg_mul, ofReal_neg, neg_smul, one_smul, Pi.mul_apply]
     ring
 
 /-- Integration of continuous functions against normalized angle measure. -/
@@ -237,7 +192,8 @@ private theorem normalizedIntegral_weightedIntegrand (τ : ℂ) (n : ℝ) (k : �
         weightedIntegrand_apply, smul_eq_mul]
       ring
     rw [he]
-    exact hasDerivAt_integrand_angle τ n k t θ
+    simpa only [angularWeight, phase, Int.cast_one, Int.cast_neg, one_mul, neg_mul] using
+      hasDerivAt_integrand_angle τ n k t θ
   have hperiod : integrand τ n k t (2 * π) = integrand τ n k t 0 := by
     simpa only [zero_add] using periodic_integrand τ n k t 0
   have h := intervalIntegral.integral_eq_sub_of_hasDerivAt (fun θ _ => hderiv θ)
@@ -304,28 +260,6 @@ private theorem weightedIntegrand_add_index (τ : ℂ) (n : ℝ) (k j : ℤ) (t 
   rw [weightedIntegrand_apply, ← fourierIntegrand_apply,
     fourierIntegrand_add_index]
 
-/-- The hyperbolic identity in the complex half-argument notation. -/
-private theorem halfCosh_sq_sub_halfSinh_sq (t : ℝ) :
-    (Real.cosh (t / 2) : ℂ) ^ 2 - (Real.sinh (t / 2) : ℂ) ^ 2 = 1 := by
-  simpa only [ofReal_sub, ofReal_pow, ofReal_one] using
-    congrArg Complex.ofReal (Real.cosh_sq_sub_sinh_sq (t / 2))
-
-/-- The double-angle hyperbolic cosine in the complex half-argument notation. -/
-private theorem ofReal_cosh_eq_half (t : ℝ) :
-    (Real.cosh t : ℂ) = (Real.cosh (t / 2) : ℂ) ^ 2 + (Real.sinh (t / 2) : ℂ) ^ 2 := by
-  have ht : 2 * (t / 2) = t := by ring
-  simpa only [ofReal_add, ofReal_pow, ht] using
-    congrArg Complex.ofReal (Real.cosh_two_mul (x := t / 2))
-
-/-- The double-angle hyperbolic sine in the complex half-argument notation. -/
-private theorem ofReal_sinh_eq_half (t : ℝ) :
-    (Real.sinh t : ℂ) = 2 * ((Real.cosh (t / 2) : ℂ) * (Real.sinh (t / 2) : ℂ)) := by
-  have h : Real.sinh t = 2 * (Real.cosh (t / 2) * Real.sinh (t / 2)) := by
-    have he := Real.sinh_two_mul (x := t / 2)
-    rw [show 2 * (t / 2) = t by ring] at he
-    linear_combination he
-  simpa only [ofReal_mul, ofReal_ofNat] using congrArg Complex.ofReal h
-
 /-- Expressing the second-index sum through first-index shifts. -/
 private theorem add_fourierIntegrand_shift (τ : ℂ) (n : ℝ) (k : ℤ) (t : ℝ) :
     (τ + n : ℂ) • fourierIntegrand τ (n - 1) (k + 1) t +
@@ -357,10 +291,9 @@ private theorem sub_fourierIntegrand_shift_right (τ : ℂ) (n : ℝ) (k : ℤ) 
   rw [integrand_lower, integrand_raise, angularWeight]
   field_simp [boostFactor_ne_zero t θ, boostFactor_ne_zero t (-θ)]
   simp only [boostFactor_def, phase, Int.cast_one, Int.cast_neg, one_mul, neg_mul, ofReal_neg]
-  have hz := phase_mul_phase_neg 1 θ
-  simp only [phase, Int.cast_one, Int.cast_neg, one_mul, neg_mul] at hz
-  have hc := halfCosh_sq_sub_halfSinh_sq t
-  grind only
+  have hc := Complex.cosh_sq_sub_sinh_sq ((t / 2 : ℝ) : ℂ)
+  simp only [← ofReal_cosh, ← ofReal_sinh] at hc
+  grind only [Complex.exp_neg, Complex.exp_ne_zero]
 
 /-- The first-index difference in terms of the angular derivative. -/
 private theorem sub_fourierIntegrand_shift_left (τ : ℂ) (n : ℝ) (k : ℤ) (t : ℝ) :
@@ -379,9 +312,7 @@ private theorem sub_fourierIntegrand_shift_left (τ : ℂ) (n : ℝ) (k : ℤ) (
     fourierIntegrand_apply, angularWeight]
   field_simp [boostFactor_ne_zero t θ, boostFactor_ne_zero t (-θ)]
   simp only [boostFactor_def, phase, Int.cast_one, Int.cast_neg, one_mul, neg_mul, ofReal_neg]
-  have hz := phase_mul_phase_neg 1 θ
-  simp only [phase, Int.cast_one, Int.cast_neg, one_mul, neg_mul] at hz
-  grind only
+  grind only [Complex.exp_neg, Complex.exp_ne_zero]
 
 /-- Moving an integer successor across the real cast and addition. -/
 private theorem add_cast_add_one (n : ℝ) (k : ℤ) :
@@ -398,14 +329,6 @@ private theorem sub_one_add_cast_add_one (n : ℝ) (k : ℤ) :
 /-- A raising of the second index and a lowering of the shift keep the first index. -/
 private theorem add_one_add_cast_sub_one (n : ℝ) (k : ℤ) :
     n + 1 + ((k - 1 : ℤ) : ℝ) = n + k := by push_cast; ring
-
-/-- The half-argument cosine and sine have nonzero product away from zero. -/
-private theorem halfCosh_mul_halfSinh_ne_zero {t : ℝ} (ht : t ≠ 0) :
-    (Real.cosh (t / 2) : ℂ) * (Real.sinh (t / 2) : ℂ) ≠ 0 := by
-  have hs : (Real.sinh t : ℂ) ≠ 0 := ofReal_ne_zero.mpr
-    (fun h => ht (Real.sinh_eq_zero.mp h))
-  rw [ofReal_sinh_eq_half, mul_ne_zero_iff] at hs
-  exact hs.2
 
 /-- **Derivative through the second index** (Vilenkin–Klimyk, Vol. 1, §6.7.2 (8)–(13), p. 336).
 `d/dt 𝔓^τ_{mn} = ½(τ + n) 𝔓^τ_{m,n-1} + ½(τ - n) 𝔓^τ_{m,n+1}`. -/
@@ -438,28 +361,49 @@ theorem hasDerivAt_boostMatrixElement_left (τ : ℂ) (n : ℝ) (k : ℤ) (t : �
   rw [← he]
   exact hasDerivAt_boostMatrixElement_right τ n k t
 
+/-- The two recurrences use the same double-angle normalization of their integrated shifts. -/
+private theorem boostMatrixElement_recurrences (τ : ℂ) (n : ℝ) (k : ℤ) (t : ℝ)
+    (ht : t ≠ 0) :
+    (((2 * (n * Real.cosh t - (n + k)) / Real.sinh t : ℝ) : ℂ) *
+        boostMatrixElement τ (n + k) n t =
+      (τ + n) * boostMatrixElement τ (n + k) (n - 1) t -
+        (τ - n) * boostMatrixElement τ (n + k) (n + 1) t) ∧
+    (((2 * ((n + k) * Real.cosh t - n) / Real.sinh t : ℝ) : ℂ) *
+        boostMatrixElement τ (n + k) n t =
+      (τ - (n + k : ℝ) + 1) * boostMatrixElement τ (n + k - 1) n t -
+        (τ + (n + k : ℝ) + 1) * boostMatrixElement τ (n + k + 1) n t) := by
+  have hs : (Real.sinh t : ℂ) ≠ 0 := ofReal_ne_zero.mpr (Real.sinh_ne_zero.mpr ht)
+  have hcosh := Complex.cosh_two_mul (x := ((t / 2 : ℝ) : ℂ))
+  have hsinh := Complex.sinh_two_mul (x := ((t / 2 : ℝ) : ℂ))
+  have hunit := Complex.cosh_sq_sub_sinh_sq ((t / 2 : ℝ) : ℂ)
+  have hdouble : (2 : ℂ) * ((t / 2 : ℝ) : ℂ) = t := by push_cast; ring
+  rw [hdouble] at hcosh hsinh
+  push_cast at hs hcosh hsinh hunit
+  constructor
+  · have h := congrArg normalizedIntegral (sub_fourierIntegrand_shift_right τ n k t)
+    simp only [map_add, map_sub, map_smul, smul_eq_mul, normalizedIntegral_fourierIntegrand,
+      normalizedIntegral_weightedIntegrand, sub_one_add_cast_add_one, add_one_add_cast_sub_one] at h
+    push_cast at h ⊢
+    field_simp [hs]
+    rw [hcosh, hsinh]
+    linear_combination -2 * h + 2 * (n : ℂ) * boostMatrixElement τ (n + k) n t * hunit
+  · have h := congrArg normalizedIntegral (sub_fourierIntegrand_shift_left τ n k t)
+    simp only [map_add, map_sub, map_smul, smul_eq_mul, normalizedIntegral_fourierIntegrand,
+      normalizedIntegral_weightedIntegrand, add_cast_add_one, add_cast_sub_one] at h
+    simp only [Int.cast_add, Int.cast_sub, Int.cast_one] at h
+    push_cast at h ⊢
+    field_simp [hs]
+    rw [hcosh, hsinh]
+    linear_combination -2 * h + 2 * (n : ℂ) * boostMatrixElement τ (n + k) n t * hunit
+
 /-- **Three-term recurrence in the second index.** For `t ≠ 0`, `m = n + k`,
 `2(n cosh t - m)/sinh t · 𝔓^τ_{mn} = (τ + n) 𝔓^τ_{m,n-1} - (τ - n) 𝔓^τ_{m,n+1}`. -/
 theorem boostMatrixElement_recurrence_right (τ : ℂ) (n : ℝ) (k : ℤ) (t : ℝ) (ht : t ≠ 0) :
     ((2 * (n * Real.cosh t - (n + k)) / Real.sinh t : ℝ) : ℂ) *
         boostMatrixElement τ (n + k) n t =
       (τ + n) * boostMatrixElement τ (n + k) (n - 1) t -
-        (τ - n) * boostMatrixElement τ (n + k) (n + 1) t := by
-  have h := congrArg normalizedIntegral (sub_fourierIntegrand_shift_right τ n k t)
-  simp only [map_add, map_sub, map_smul, smul_eq_mul, normalizedIntegral_fourierIntegrand,
-    normalizedIntegral_weightedIntegrand, sub_one_add_cast_add_one, add_one_add_cast_sub_one] at h
-  have hc := halfCosh_mul_halfSinh_ne_zero ht
-  have hf : ((Real.cosh (t / 2) : ℂ) * (Real.sinh (t / 2) : ℂ)) *
-      (((2 * (n * Real.cosh t - (n + k)) / Real.sinh t : ℝ) : ℂ)) =
-      2 * (n : ℂ) * (Real.sinh (t / 2) : ℂ) ^ 2 - (k : ℂ) := by
-    simp only [ofReal_div, ofReal_mul, ofReal_sub, ofReal_add, ofReal_ofNat, ofReal_intCast]
-    rw [ofReal_cosh_eq_half t, ofReal_sinh_eq_half t]
-    rw [mul_div_mul_left _ _ (by norm_num : (2 : ℂ) ≠ 0), ← mul_div_assoc,
-      mul_div_cancel_left₀ _ hc]
-    linear_combination (n : ℂ) * (halfCosh_sq_sub_halfSinh_sq t)
-  apply mul_left_cancel₀ hc
-  rw [← mul_assoc, hf, h]
-  ring
+        (τ - n) * boostMatrixElement τ (n + k) (n + 1) t :=
+  (boostMatrixElement_recurrences τ n k t ht).1
 
 /-- **Three-term recurrence in the first index.** For `t ≠ 0`, `m = n + k`,
 `2(m cosh t - n)/sinh t · 𝔓^τ_{mn} = (τ - m + 1) 𝔓^τ_{m-1,n} - (τ + m + 1) 𝔓^τ_{m+1,n}`. -/
@@ -467,25 +411,8 @@ theorem boostMatrixElement_recurrence_left (τ : ℂ) (n : ℝ) (k : ℤ) (t : �
     ((2 * ((n + k) * Real.cosh t - n) / Real.sinh t : ℝ) : ℂ) *
         boostMatrixElement τ (n + k) n t =
       (τ - (n + k : ℝ) + 1) * boostMatrixElement τ (n + k - 1) n t -
-        (τ + (n + k : ℝ) + 1) * boostMatrixElement τ (n + k + 1) n t := by
-  have h := congrArg normalizedIntegral (sub_fourierIntegrand_shift_left τ n k t)
-  simp only [map_add, map_sub, map_smul, smul_eq_mul, normalizedIntegral_fourierIntegrand,
-    normalizedIntegral_weightedIntegrand, add_cast_add_one, add_cast_sub_one] at h
-  simp only [Int.cast_add, Int.cast_sub, Int.cast_one] at h
-  have hc := halfCosh_mul_halfSinh_ne_zero ht
-  have hf : ((Real.cosh (t / 2) : ℂ) * (Real.sinh (t / 2) : ℂ)) *
-      (((2 * ((n + k) * Real.cosh t - n) / Real.sinh t : ℝ) : ℂ)) =
-      2 * (n : ℂ) * (Real.sinh (t / 2) : ℂ) ^ 2 +
-        (k : ℂ) * ((Real.cosh (t / 2) : ℂ) ^ 2 + (Real.sinh (t / 2) : ℂ) ^ 2) := by
-    simp only [ofReal_div, ofReal_mul, ofReal_sub, ofReal_add, ofReal_ofNat, ofReal_intCast]
-    rw [ofReal_cosh_eq_half t, ofReal_sinh_eq_half t]
-    rw [mul_div_mul_left _ _ (by norm_num : (2 : ℂ) ≠ 0), ← mul_div_assoc,
-      mul_div_cancel_left₀ _ hc]
-    linear_combination (n : ℂ) * (halfCosh_sq_sub_halfSinh_sq t)
-  apply mul_left_cancel₀ hc
-  rw [← mul_assoc, hf]
-  simp only [ofReal_add, ofReal_intCast]
-  linear_combination -h
+        (τ + (n + k : ℝ) + 1) * boostMatrixElement τ (n + k + 1) n t :=
+  (boostMatrixElement_recurrences τ n k t ht).2
 
 /-- **Lowering relation.** For `t ≠ 0`, `m = n + k`,
 `d/dt 𝔓 + (n cosh t - m)/sinh t · 𝔓 = (τ + n) 𝔓^τ_{m,n-1}`. -/
