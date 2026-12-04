@@ -71,7 +71,6 @@ theorem rangeRestrict_apply (f : Hom B C) (x : M) :
     f.rangeRestrict x = f.toLinearMap.rangeRestrict x := (rfl)
 
 /-- The image-factorization morphism has the same ambient values as the original. -/
-@[simp]
 theorem coe_rangeRestrict_apply (f : Hom B C) (x : M) :
     (f.rangeRestrict x : N) = f x := (rfl)
 
@@ -109,7 +108,6 @@ theorem quotientKerToRange_apply (f : Hom B C) (x : M ⧸ LinearMap.ker f.toLine
   rw [coe_quotientKerToRange]
 
 /-- Kernel descent sends each projected vector to its original ambient image. -/
-@[simp]
 theorem quotientKerToRange_mkQ (f : Hom B C) (x : M) :
     (f.quotientKerToRange ((LinearMap.ker f.toLinearMap).mkQ x) : N) = f x := by
   simp only [quotientKerToRange_apply, Submodule.mkQ_apply,
@@ -142,7 +140,6 @@ theorem rangeToQuotientKer_apply (f : Hom B C) (y : LinearMap.range f.toLinearMa
   rw [coe_rangeToQuotientKer]
 
 /-- Image transport sends an original image vector to its kernel-quotient class. -/
-@[simp]
 theorem rangeToQuotientKer_rangeRestrict (f : Hom B C) (x : M) :
     f.rangeToQuotientKer (f.rangeRestrict x) = (LinearMap.ker f.toLinearMap).mkQ x := by
   apply f.toLinearMap.quotKerEquivRange.injective
