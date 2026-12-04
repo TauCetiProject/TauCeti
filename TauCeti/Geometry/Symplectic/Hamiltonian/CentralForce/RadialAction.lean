@@ -475,7 +475,7 @@ theorem isotropicOscillator_radialAction (hm : 0 < m) (hν : 0 < ν) (h₁ : 0 <
     rw [isotropicOscillator_absRadialMomentum_eq hE hℓ2 hr0, abs_of_pos (mul_pos hm hν),
       smul_eq_mul]
     field_simp
-  rw [radialAction_def, hint, intervalIntegral.integral_comp_sq_mul h₁.le h₂.le
+  rw [radialAction_def, hint, intervalIntegral.integral_two_mul_smul_comp_sq h₁.le h₂.le
       (fun u => √((u - r₁ ^ 2) * (r₂ ^ 2 - u)) / u),
     integral_sqrt_mul_sub_mul_sub_div (by positivity)
     (by nlinarith), ← mul_pow, sqrt_sq (by positivity), habs,
@@ -501,7 +501,7 @@ theorem isotropicOscillator_radialPeriod (hm : 0 < m) (hν : 0 < ν) (h₁ : 0 <
     rw [isotropicOscillator_absRadialMomentum_eq hE hℓ2 hr0, abs_of_pos (mul_pos hm hν),
       smul_eq_mul]
     field_simp
-  rw [radialPeriod_def, hint, intervalIntegral.integral_comp_sq_mul h₁.le h₂.le
+  rw [radialPeriod_def, hint, intervalIntegral.integral_two_mul_smul_comp_sq h₁.le h₂.le
       (fun u => 1 / √((u - r₁ ^ 2) * (r₂ ^ 2 - u))),
     integral_one_div_sqrt_mul_sub_mul_sub (pow_lt_pow_left₀ hlt h₁.le two_ne_zero)]
   field_simp
@@ -539,7 +539,7 @@ theorem isotropicOscillator_apsidalAngle (h₁ : 0 < r₁)
     have hr0 : 0 < r := h₁.trans_le hr.1
     rw [isotropicOscillator_absRadialMomentum_eq hE hℓ2 hr0, smul_eq_mul]
     field_simp
-  rw [apsidalAngle_def, hint, intervalIntegral.integral_comp_sq_mul h₁.le h₂.le
+  rw [apsidalAngle_def, hint, intervalIntegral.integral_two_mul_smul_comp_sq h₁.le h₂.le
       (fun u => 1 / (u * √((u - r₁ ^ 2) * (r₂ ^ 2 - u)))),
     integral_one_div_mul_sqrt_mul_sub_mul_sub
     (by positivity) (pow_lt_pow_left₀ hlt h₁.le two_ne_zero), ← mul_pow, sqrt_sq (by positivity)]

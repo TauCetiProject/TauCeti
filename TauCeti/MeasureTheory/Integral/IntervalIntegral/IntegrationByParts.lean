@@ -30,7 +30,7 @@ estimates such as van der Corput's lemma pass from the bare oscillatory factor t
 
 ## Main declarations
 
-* `TauCeti.intervalIntegral.integral_comp_sq_mul`
+* `TauCeti.intervalIntegral.integral_two_mul_smul_comp_sq`
 * `TauCeti.intervalIntegral.integral_integral_deriv_smul_comp_of_deriv_nonneg`
 * `TauCeti.intervalIntegral.norm_integral_smul_le_of_forall_norm_integral_le`
 -/
@@ -47,7 +47,7 @@ namespace intervalIntegral
 /-- **Substituting `u = x²`.** For `0 ≤ a` and `0 ≤ b`,
 `∫ x in a..b, (2 x) • g (x²) = ∫ u in a²..b², g u` for every `g` with values in a real normed
 space. -/
-theorem integral_comp_sq_mul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {a b : ℝ}
+theorem integral_two_mul_smul_comp_sq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {a b : ℝ}
     (ha : 0 ≤ a) (hb : 0 ≤ b) (g : ℝ → E) :
     ∫ x in a..b, (2 * x) • g (x ^ 2) = ∫ u in a ^ 2..b ^ 2, g u :=
   _root_.intervalIntegral.integral_deriv_smul_comp_of_deriv_nonneg (f := fun x => x ^ 2)

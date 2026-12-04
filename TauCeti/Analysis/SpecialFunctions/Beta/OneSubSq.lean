@@ -79,7 +79,7 @@ theorem integral_one_sub_sq_cpow_mul_pow {s : ℂ} (hs : -1 < s.re) (m : ℕ) :
     simp only [div_ofNat_re, add_re, natCast_re, one_re]
     positivity
   have hv : 0 < (s + 1).re := by simp only [add_re, one_re]; linarith
-  have hsq := TauCeti.intervalIntegral.integral_comp_sq_mul le_rfl zero_le_one
+  have hsq := TauCeti.intervalIntegral.integral_two_mul_smul_comp_sq le_rfl zero_le_one
     (fun x : ℝ => (x : ℂ) ^ ((m + 1) / 2 - 1 : ℂ) * (1 - (x : ℂ)) ^ (s + 1 - 1))
   rw [zero_pow two_ne_zero, one_pow] at hsq
   rw [mul_comm (2 : ℂ), ← div_div, ← betaIntegral_eq_Gamma_mul_div _ _ hu hv,
