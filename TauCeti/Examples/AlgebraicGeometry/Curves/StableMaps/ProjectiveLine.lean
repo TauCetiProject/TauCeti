@@ -45,12 +45,30 @@ prestable map out of it is given by a morphism `ℙ¹_k ⟶ ℙ¹_k` such as a c
   PointedPrestableFamily.ofSmooth (projectiveLine k ↘ Spec (.of k)) Fin.elim0
     (fun i ↦ i.elim0) fun i ↦ i.elim0
 
+/-- The total space of the projective line with no markings is `ℙ¹_k`. -/
+def projectiveLineFamilyTotalIso :
+    (projectiveLinePointedPrestableFamily k).total ≅ projectiveLine k :=
+  Iso.refl _
+
+/-- The identification of the total space with `ℙ¹_k` lies over `Spec k`. -/
+@[reassoc]
+theorem projectiveLineFamilyTotalIso_hom_over :
+    (projectiveLineFamilyTotalIso k).hom ≫ (projectiveLine k ↘ Spec (.of k)) =
+      (projectiveLinePointedPrestableFamily k).toBase :=
+  Category.id_comp _
+
 /-- The identity of the projective line over a commutative ring, as a prestable map to `ℙ¹_k` over
 `Spec k` with no markings. -/
-def projectiveLineIdPrestableMap : PrestableMap (projectiveLine k ↘ Spec (.of k)) 0 where
+@[expose] def projectiveLineIdPrestableMap : PrestableMap (projectiveLine k ↘ Spec (.of k)) 0 where
   curve := projectiveLinePointedPrestableFamily k
   map := 𝟙 (projectiveLine k)
   w := Category.id_comp _
+
+/-- The map of `projectiveLineIdPrestableMap` is the identity of `ℙ¹_k`. -/
+@[simp]
+theorem projectiveLineIdPrestableMap_map :
+    (projectiveLineIdPrestableMap k).map = 𝟙 (projectiveLine k) :=
+  rfl
 
 /-- The map of `projectiveLineIdPrestableMap` is the identity, hence a monomorphism. -/
 instance : Mono (projectiveLineIdPrestableMap k).map :=
@@ -72,14 +90,13 @@ variable {k : Type u} [Field k]
 
 /-- **The identity `ℙ¹_k → ℙ¹_k` with no markings is a stable map**, although its source is not a
 stable pointed curve: it contracts no component. -/
-example : (projectiveLineIdPrestableMap k).IsStableMap := by
+theorem isStableMap_projectiveLineIdPrestableMap :
+    (projectiveLineIdPrestableMap k).IsStableMap := by
   refine PrestableMap.isStableMap_of_iso_projectiveLine_of_not_subsingleton _ (Iso.refl _)
     (Category.id_comp _) ?_
-  -- The points `∞` and `0` of `ℙ¹_k` are distinct, so the identity is not constant.
-  intro h
-  have h' := h ⟨polynomialChartι k 0 (Classical.arbitrary _), rfl⟩
-    ⟨infinitySection k (Classical.arbitrary _), rfl⟩
-  exact infinitySection_notMem_range_polynomialChartι k _ ⟨_, h'⟩
+  -- `ℙ¹_k` has two distinct points, so the identity is not constant.
+  rw [projectiveLineIdPrestableMap_map, Set.not_subsingleton_iff]
+  exact (Set.nontrivial_univ (α := projectiveLine k)).mono fun x _ ↦ ⟨x, rfl⟩
 
 /-- **The constant map from `ℙ¹_k` with no markings is not stable**: its only component is
 contracted and has log-canonical degree `-2`. -/
