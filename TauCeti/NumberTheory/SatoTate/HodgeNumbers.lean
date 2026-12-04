@@ -10,6 +10,9 @@ public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Data.Fin.Rev
 
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.CharP.Two
+import Mathlib.Data.ZMod.Basic
+import TauCeti.Data.Fin.Rev
 
 /-!
 # Hodge numbers for Sato–Tate groups
@@ -17,7 +20,16 @@ import Mathlib.Algebra.BigOperators.Ring.Finset
 `HodgeNumbers` records the multiplicities indexed by `Fin (w + 1)` and uses `Fin.rev` to
 express the required symmetry in odd weight. The standard families are `HodgeNumbers.weightOne`,
 `HodgeNumbers.newform` and `HodgeNumbers.artin`. The theorem `HodgeNumbers.even_of_odd_weight`
-pairs the multiplicities to show that odd weight forces even degree.
+states that odd weight forces even degree, using `Finset.sum_ninvolution` in `ZMod 2` and
+the absence of fixed points given by `Fin.ne_rev_of_odd`.
+
+## References
+
+* F. Fité, K. S. Kedlaya, V. Rotger, A. V. Sutherland, *Sato–Tate distributions and Galois
+  endomorphism modules in genus 2*, Compositio Math. 148 (2012), §3, Definition 3.1.
+* F. Fité, K. S. Kedlaya, A. V. Sutherland, *Sato–Tate groups of some weight 3 motives*,
+  Contemp. Math. 663 (2016), §1 (Hodge multiplicities in the Hodge circle axiom).
+* J.-P. Serre, *Lectures on N_X(p)*, Chapter 8 (Sato–Tate groups).
 -/
 
 public section
@@ -28,7 +40,7 @@ namespace TauCeti.SatoTate
 
 /-- Hodge numbers of weight `w` and degree `d` for the Sato–Tate axioms.
 The multiplicities sum to `d` and are symmetric under reversal when `w` is odd. -/
-structure HodgeNumbers (w d : ℕ) where
+@[ext (iff := false)] structure HodgeNumbers (w d : ℕ) where
   /-- The multiplicity `h^{p,w-p}` at index `p`. -/
   h : Fin (w + 1) → ℕ
   /-- The total multiplicity is the degree `d`. -/
@@ -38,22 +50,10 @@ structure HodgeNumbers (w d : ℕ) where
 
 namespace HodgeNumbers
 
-/-- Hodge numbers with the same multiplicities at every index are equal. -/
-@[ext] theorem ext {w d : ℕ} (H K : HodgeNumbers w d) (h : ∀ p, H.h p = K.h p) : H = K := by
-  cases H with
-  | mk hH sumH symmH =>
-    cases K with
-    | mk hK sumK symmK =>
-      simp only [HodgeNumbers.mk.injEq]
-      exact funext h
-
-
 /-- The weight-one Hodge numbers of an abelian variety of dimension `g`: both entries are `g`. -/
 def weightOne (g : ℕ) : HodgeNumbers 1 (2 * g) where
   h _ := g
-  sum_eq := by
-    rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin]
-    exact nsmul_eq_mul 2 g
+  sum_eq := by simp
   symm _ _ := rfl
 
 /-- For a newform of weight `k ≥ 2`, the Hodge weight is `k - 1` and only the two endpoints
@@ -65,10 +65,7 @@ def newform (k : ℕ) (hk : 2 ≤ k) : HodgeNumbers (k - 1) 2 where
       intro heq
       have hval : 0 = k - 1 := congrArg Fin.val heq
       omega
-    rw [Finset.sum_boole, Finset.filter_or, Finset.filter_eq', Finset.filter_eq']
-    simp only [Finset.mem_univ, ite_true, Finset.singleton_union, Nat.cast_id,
-      Finset.card_pair_eq_two_iff]
-    exact hend
+    simp [Finset.sum_boole, Finset.filter_or, Finset.filter_eq', hend]
   symm := by
     intro _ p
     have hzero : p.rev = 0 ↔ p = Fin.last (k - 1) := by
@@ -84,29 +81,13 @@ def artin (d : ℕ) : HodgeNumbers 0 d where
   sum_eq := Fin.sum_univ_one _
   symm hw := (Nat.not_odd_zero hw).elim
 
-/-- In odd weight, no index of `Fin (w + 1)` is fixed by reversal. -/
-theorem ne_rev_of_odd {w : ℕ} (hw : Odd w) (p : Fin (w + 1)) : p ≠ p.rev := by
-  intro heq
-  have hsum : p.val + p.rev.val = w := Fin.add_rev_cast p
-  have hmod : w % 2 = 1 := Nat.odd_iff.mp hw
-  omega
-
+/-- Hodge numbers of odd weight have even degree. -/
 theorem even_of_odd_weight {w d : ℕ} (H : HodgeNumbers w d) (hw : Odd w) : Even d := by
-  let lower (p : Fin (w + 1)) : ℕ := if p < p.rev then H.h p else 0
-  refine ⟨∑ p, lower p, ?_⟩
-  calc
-    d = ∑ p, H.h p := H.sum_eq.symm
-    _ = ∑ p, (lower p + lower p.rev) := by
-      refine Finset.sum_congr rfl fun p _ ↦ ?_
-      rcases lt_or_gt_of_ne (ne_rev_of_odd hw p) with hp | hp
-      · have hn : ¬p.rev < p := not_lt_of_ge hp.le
-        simp only [lower, Fin.rev_rev, ite_eq_left hp, ite_eq_right hn, add_zero]
-      · have hn : ¬p < p.rev := not_lt_of_ge hp.le
-        simp only [lower, Fin.rev_rev, ite_eq_right hn, ite_eq_left hp, zero_add, ← H.symm hw p]
-    _ = (∑ p, lower p) + ∑ p, lower p := by
-      have hreindex : (∑ p, lower (Fin.rev p)) = ∑ p, lower p :=
-        Equiv.sum_comp Fin.revPerm lower
-      rw [Finset.sum_add_distrib, hreindex]
+  rw [← ZMod.natCast_eq_zero_iff_even, ← H.sum_eq, Nat.cast_sum]
+  refine Finset.sum_ninvolution Fin.rev (fun p ↦ ?_) (fun p _ ↦ (p.ne_rev_of_odd hw).symm)
+    (fun p ↦ Finset.mem_univ p.rev) Fin.rev_rev
+  rw [← H.symm hw p]
+  exact CharTwo.add_self_eq_zero _
 
 /-- Every index of `weightOne g` has multiplicity `g`. -/
 @[simp] theorem weightOne_h (g : ℕ) (p : Fin 2) : (weightOne g).h p = g := by rfl
