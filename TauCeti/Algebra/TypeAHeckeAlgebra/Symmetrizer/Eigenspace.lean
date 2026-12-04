@@ -24,10 +24,8 @@ specializations where the two roots coincide or a symmetrizer squares to zero.
 It applies to both `a = q` and `a = -q⁻¹`.
 
 The coefficient induction generalizes the formal proof of
-[`basisTw_repr_eq_pow_mul_of_forall_T_mul_eq_smul`][eigenline], adapting its left-descent
-argument to right descents within a parabolic coset.
-
-[eigenline]: Eigenline.lean#L43
+`TauCeti.TypeAHeckeAlgebra.basisTw_repr_eq_pow_mul_of_forall_T_mul_eq_smul`,
+adapting its left-descent argument to right descents within a parabolic coset.
 
 ## References
 
