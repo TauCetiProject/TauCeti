@@ -98,12 +98,22 @@ instance : botOrdinal.Full where
 it to a bottom-preserving map, realize that by a reversed cell, and reverse the cell. -/
 instance : topOrdinal.Full where
   map_surjective {p q} φ := by
+    -- `φ.op` is a map out of `botPreservingToTopPreservingOp.obj (botOrdinal.obj (swapPath q))`
+    -- because `topOrdinal_obj` and `botPreservingToTopPreservingOp_obj` both hold by `rfl`.
     obtain ⟨ψ, hψ⟩ := botPreservingToTopPreservingOp.map_surjective
       (X := botOrdinal.obj (swapPath q)) (Y := botOrdinal.obj (swapPath p)) φ.op
     obtain ⟨γ, rfl⟩ := botOrdinal.map_surjective ψ
+    -- Likewise `γ.op` is a map between `dualHom` objects by `dualHom_obj`, which holds by `rfl`.
     obtain ⟨α, hα⟩ := (dualHom minus plus).map_surjective (X := p) (Y := q) γ.op
+    have hαγ : dualCell α = γ := by
+      rw [dualHom_map] at hα
+      -- The endpoint transports of `dualHom_map` are along `dualHom_obj`, which holds by `rfl`,
+      -- but their endpoints differ from `γ.op`'s by unfolding `swap`, so `simp` cannot match.
+      erw [eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id] at hα
+      exact Quiver.Hom.op_inj hα
     refine ⟨α, ?_⟩
-    rw [topOrdinal_map, show dualCell α = γ from congrArg Quiver.Hom.unop hα]
+    rw [topOrdinal_map, hαγ]
+    -- The goal is the `unop` of the left side of `hψ`, with endpoints as in the first comment.
     exact congrArg Quiver.Hom.unop hψ
 
 end TauCeti.WalkingAdjunction
