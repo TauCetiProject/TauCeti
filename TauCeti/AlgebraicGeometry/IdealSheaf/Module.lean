@@ -289,6 +289,18 @@ lemma sheafHomOfLE_sheafι {J : X.IdealSheafData} (h : I ≤ J) :
     I.sheafHomOfLE h ≫ J.sheafι = I.sheafι :=
   SheafOfModules.Submodule.homOfLE_ι _
 
+/-- The inclusion of an ideal sheaf into itself is the identity. -/
+@[simp]
+lemma sheafHomOfLE_refl : I.sheafHomOfLE le_rfl = 𝟙 _ :=
+  (cancel_mono I.sheafι).mp ((I.sheafHomOfLE_sheafι le_rfl).trans (Category.id_comp _).symm)
+
+/-- Inclusions of ideal sheaves compose. -/
+@[reassoc (attr := simp)]
+lemma sheafHomOfLE_comp {J K : X.IdealSheafData} (h : I ≤ J) (h' : J ≤ K) :
+    I.sheafHomOfLE h ≫ J.sheafHomOfLE h' = I.sheafHomOfLE (h.trans h') :=
+  (cancel_mono K.sheafι).mp <| (Category.assoc _ _ _).trans <| by
+    rw [sheafHomOfLE_sheafι, sheafHomOfLE_sheafι, sheafHomOfLE_sheafι]
+
 /-- The inclusion into a larger ideal sheaf is a monomorphism. -/
 instance mono_sheafHomOfLE {J : X.IdealSheafData} (h : I ≤ J) :
     Mono (I.sheafHomOfLE h) :=
