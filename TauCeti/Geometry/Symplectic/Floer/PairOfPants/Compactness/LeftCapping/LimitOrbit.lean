@@ -249,9 +249,9 @@ and for an immersion `e`, there is a threshold `δ > 0` with the following prope
 smooth maps from the capped domain `S₁ = ℂ ∖ {1}` to `M` solving the Floer equation
 `(du - X_{K_{cₖ}})^{0,1} = 0` there for `J_{cₖ}(z, u)`, with `cₖ ∈ C`, whose loops along the input
 end at `1` and along the output end recentred at `cₖ` converge pointwise to loops `x₁ₖ` and
-`x_∞ₖ`, with integrable energy and area densities over `S = ℂ ∖ {0, 1}` and topological energy at
-most `A`. Then there are a subsequence `φ`, a limit `c₀ ∈ C` of the parameters `c_{φ n}`, a finite
-set `Z ⊆ S₁`, a map `v` and masses `m` with all the properties stated by that energy theorem, and
+`x_∞ₖ`, with integrable area densities over `S = ℂ ∖ {0, 1}` and topological energy at most `A`.
+Then there are a subsequence `φ`, a limit `c₀ ∈ C` of the parameters `c_{φ n}`, a finite set
+`Z ⊆ S₁`, a map `v` and masses `m` with all the properties stated by that energy theorem, and
 moreover:
 
 * there are a `1`-periodic orbit `y₁` of `H_1` and heights `σ_n → ∞` such that the loops
@@ -292,10 +292,6 @@ theorem
         (one.cylindricalEndLift (↑R + ↑t * Complex.I)))) atTop (𝓝 (x₁ k t))) →
       (∀ k (t : ℝ), Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
         (↑(c k) + inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)))) atTop (𝓝 (xinf k t))) →
-      (∀ k, IntegrableOn (ω.floerEnergyDensity
-        (fun z x ↦ cappedExchangePerturbation H L (c k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedExchangePerturbation H L (c k) (equivRealProdCLM.symm z) x Complex.I)
-        (u k)) thricePuncturedSphereReal) →
       (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
@@ -355,9 +351,9 @@ theorem
   obtain ⟨δ, hδ, h0⟩ :=
     exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset_cappedExchange_ne_one
       hω hH hHs hB hL hW hC hC₀₁ hCW hJ hJt hJc hJe hJe' he he_inj
-  refine ⟨δ, hδ, fun c u x₁ xinf A hcC hu hfl hx₁ hxinf hint harea htop ↦ ?_⟩
+  refine ⟨δ, hδ, fun c u x₁ xinf A hcC hu hfl hx₁ hxinf harea htop ↦ ?_⟩
   obtain ⟨φ, hφ, c₀, hc₀, hcφ, Z, v, m, hZ, hconc, hv, hconv, hpt, hdconv, hvfl, hint_v, hδm, hm,
-    hmE⟩ := h0 hcC hu hfl hx₁ hxinf hint harea htop
+    hmE⟩ := h0 hcC hu hfl hx₁ hxinf harea htop
   -- The limit is a `C¹` solution for `K_{c₀}` of finite energy on `S₁ \ Z`, and the structures
   -- `J_{c₀}` are uniformly tame on compact subsets of `S₁` and cylindrical on both ends.
   have hE := hint_v.setLIntegral_lt_top.ne
@@ -530,10 +526,10 @@ with the structures `C³` in the charts of `M` jointly in `(c, z)`, the end Hami
 threshold `δ > 0` with the following property. Let `uₖ` be smooth maps from the capped domain
 `S₁ = ℂ ∖ {1}` to `M` solving the Floer equation `(du - X_{K_{cₖ}})^{0,1} = 0` there for
 `J_{cₖ}(z, u)`, with `cₖ ∈ C`, whose loops along the input end at `1` and along the output end
-recentred at `cₖ` converge pointwise to loops `x₁ₖ` and `x_∞ₖ`, with integrable energy and area
-densities over `S = ℂ ∖ {0, 1}` and topological energy at most `A`. Then there are a subsequence
-`φ`, a limit `c₀ ∈ C` of the parameters `c_{φ n}`, a finite set `Z ⊆ S₁`, a map `v` and masses `m`
-with all the properties stated by that energy theorem, and moreover:
+recentred at `cₖ` converge pointwise to loops `x₁ₖ` and `x_∞ₖ`, with integrable area densities
+over `S = ℂ ∖ {0, 1}` and topological energy at most `A`. Then there are a subsequence `φ`, a limit
+`c₀ ∈ C` of the parameters `c_{φ n}`, a finite set `Z ⊆ S₁`, a map `v` and masses `m` with all the
+properties stated by that energy theorem, and moreover:
 
 * there is a `1`-periodic orbit `y₁` of `H_1` such that the loops `t ↦ v(φ_1(s, t))` converge to
   `y₁` as `s → ∞`, pointwise in `M` and uniformly after applying `e`;
@@ -579,10 +575,6 @@ theorem
         (one.cylindricalEndLift (↑R + ↑t * Complex.I)))) atTop (𝓝 (x₁ k t))) →
       (∀ k (t : ℝ), Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
         (↑(c k) + inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)))) atTop (𝓝 (xinf k t))) →
-      (∀ k, IntegrableOn (ω.floerEnergyDensity
-        (fun z x ↦ cappedExchangePerturbation H L (c k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedExchangePerturbation H L (c k) (equivRealProdCLM.symm z) x Complex.I)
-        (u k)) thricePuncturedSphereReal) →
       (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
@@ -640,9 +632,9 @@ theorem
     exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset_cappedExchange_ne_one
       hω hH hHs hB hL hW hC hC₀₁ hCW (fun α ↦ (hJ α).of_le (by norm_num)) hJt hJc hJe hJe' he
       he_inj
-  refine ⟨δ, hδ, fun c u x₁ xinf A hcC hu hfl hx₁ hxinf hint harea htop ↦ ?_⟩
+  refine ⟨δ, hδ, fun c u x₁ xinf A hcC hu hfl hx₁ hxinf harea htop ↦ ?_⟩
   obtain ⟨φ, hφ, c₀, hc₀, hcφ, Z, v, m, hZ, hconc, hv, hconv, hpt, hdconv, hvfl, hint_v, hδm, hm,
-    hmE⟩ := h0 hcC hu hfl hx₁ hxinf hint harea htop
+    hmE⟩ := h0 hcC hu hfl hx₁ hxinf harea htop
   have hE := hint_v.setLIntegral_lt_top.ne
   have hJc₀ : ∀ D, IsCompact D → (∀ z ∈ D, equivRealProdCLM.symm z ≠ 1) → ∃ κ > 0, ∀ z ∈ D,
       ∀ x w, κ * ‖mvfderiv I e x w‖ ^ 2 ≤ hω.symplecticFormAt x w (J c₀ z x w) :=

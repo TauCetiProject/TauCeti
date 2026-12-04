@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Pi
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Polar.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.Representation
+public import TauCeti.LinearAlgebra.QuadraticForm.TotallyIsotropic
 import Mathlib.LinearAlgebra.TensorProduct.Prod
 public import Mathlib.RingTheory.Flat.Basic
 import TauCeti.LinearAlgebra.BilinearForm.BaseChange
@@ -33,7 +34,8 @@ quadratic space's rational symmetries act on each scalar extension, and shows th
 carries the reflection in a vector `v` to the reflection in `1 ⊗ₜ v`, so that a reflection
 factorization `τ_{v₀} ⋯ τ_{vₙ₋₁}` extends to the factorization `τ_{1 ⊗ v₀} ⋯ τ_{1 ⊗ vₙ₋₁}`. Base
 change also distributes over orthogonal sums, so an isometric equivalence with an orthogonal sum
-extends to one between the base changes.
+extends to one between the base changes. Finally, extending scalars carries a totally isotropic
+submodule to a totally isotropic submodule (`QuadraticMap.IsTotallyIsotropic.baseChange`).
 
 These results complement Mathlib's construction `QuadraticForm.baseChange` and its pure-tensor
 evaluation theorem.  They allow localizations of a quadratic space to inherit maps, injective
@@ -411,6 +413,18 @@ theorem not_anisotropic_baseChange [FaithfulSMul R A] [Module.Flat R M]
   apply hx
   apply Module.Flat.tensorProduct_mk_injective R M A
   simpa using hzero
+
+/-- Extending scalars carries a totally isotropic submodule `W` to the totally isotropic submodule
+`W.baseChange A`, the `A`-span of the pure tensors `1 ⊗ₜ w` for `w ∈ W`. -/
+theorem _root_.QuadraticMap.IsTotallyIsotropic.baseChange {Q : QuadraticForm R M}
+    {W : Submodule R M} (hW : Q.IsTotallyIsotropic W) :
+    (Q.baseChange A).IsTotallyIsotropic (W.baseChange A) := by
+  let f : Q.restrict W →qᵢ Q := ⟨W.subtype, fun _ ↦ rfl⟩
+  have h := (QuadraticMap.Isometry.baseChange f A).isTotallyIsotropic_map_iff (T := ⊤) |>.mpr
+    (by simp [QuadraticMap.isTotallyIsotropic_iff_restrict_eq_zero.mp hW,
+      QuadraticMap.isTotallyIsotropic_iff])
+  rw [← LinearMap.range_eq_map, QuadraticMap.Isometry.baseChange_toLinearMap] at h
+  rwa [Submodule.baseChange]
 
 /-- A quadratic form taking a unit value still takes a unit value after base change. -/
 theorem exists_isUnit_baseChange {Q : QuadraticForm R M} (hQ : ∃ v, IsUnit (Q v)) :
