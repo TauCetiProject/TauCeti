@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.MulChar.ThetaChar
-public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Torus
+public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Torus.Basic
 
 import TauCeti.Algebra.GroupWithZero.Basic
 import TauCeti.FieldTheory.Finite.Irreducible

@@ -29,11 +29,17 @@ isomorphism `Q`, not the period-map equation.
 
 ## Main definitions
 
+* `TauCeti.CMType.vecEmbedding Φ`: the diagonal map `Eⁿ → Φ → n → ℂ`.
+* `TauCeti.CMType.matrixAction Φ z`: the action of `z ∈ Mₙ(E)` on `Φ → n → ℂ`.
 * `TauCeti.CMType.periodStructure Φ φ₀ J`: the complex-linear endomorphism `𝒥` of `Φ → n → ℂ`.
 * `TauCeti.CMType.IsPeriodMap Φ φ₀ J Q`: `Q ∘ 𝒥 = i • Q`.
 
 ## Main results
 
+* `TauCeti.CMType.matrixAction_mul`, `TauCeti.CMType.matrixAction_vecEmbedding`: the action of
+  `Mₙ(E)` is multiplicative and extends its action on `Eⁿ`.
+* `TauCeti.CMType.matrixAction_periodStructure`: `z ∈ GL_n(E)` carries the period structure of
+  `J` to that of `φ₀(z) J φ₀(z)⁻¹`.
 * `TauCeti.CMType.periodStructure_comp_self_eq_neg_id_iff`: `𝒥 ∘ 𝒥 = -1 ↔ J * J = 1`.
 * `TauCeti.CMType.IsPeriodMap.mul_self_eq_one`: a period map for `J` exists only if `J * J = 1`.
 * `TauCeti.CMType.exists_isPeriodMap`: for `J * J = 1` a period map for `J` exists.
@@ -44,7 +50,8 @@ isomorphism `Q`, not the period-map equation.
 
 * The folder `grh` of https://github.com/lsernau/grh-lean at commit
   72fead102f663d5c7a407964a13dc0cf9d977207, file `Lib/Shimura/Uniformisation/AdelicFrames`
-  (`New.Variety.IsPeriodMap`).
+  (`New.Variety.IsPeriodMap`, `New.Variety.toRealVectors`, `New.Variety.realVecAction`,
+  `New.Variety.realVecAction_toRealVectors`).
 -/
 
 public section
@@ -96,6 +103,79 @@ theorem periodStructure_comp_self_eq_neg_id_iff [DecidableEq n] (J : Matrix n n 
     · subst hφ
       simp [key, h]
     · simp [hφ, ← mul_assoc]
+
+omit [Fintype n] in
+variable (Φ) in
+/-- The image `y ↦ (φ(y_i))_{φ, i}` of `Eⁿ` in `Φ → n → ℂ` (for a CM field `E`, the diagonal
+image of `Eⁿ` in `(E ⊗ ℝ)ⁿ`, in the coordinates given by `Φ`). -/
+def vecEmbedding : (n → E) →+ Φ → n → ℂ where
+  toFun y φ i := (φ : E →+* ℂ) (y i)
+  map_zero' := by ext; simp
+  map_add' _ _ := by ext; simp
+
+omit [Fintype n] in
+@[simp]
+theorem vecEmbedding_apply (y : n → E) (φ : Φ) (i : n) :
+    Φ.vecEmbedding y φ i = (φ : E →+* ℂ) (y i) :=
+  (rfl)
+
+variable (Φ) in
+/-- The action of a matrix `z ∈ Mₙ(E)` on `Φ → n → ℂ`: the matrix `φ(z)` in the coordinate `φ`
+(for a CM field `E`, the action of `z` on `(E ⊗ ℝ)ⁿ`). -/
+def matrixAction (z : Matrix n n E) : (Φ → n → ℂ) →ₗ[ℂ] Φ → n → ℂ :=
+  LinearMap.pi fun φ ↦ (z.map (φ : E →+* ℂ)).mulVecLin ∘ₗ LinearMap.proj φ
+
+@[simp]
+theorem matrixAction_apply (z : Matrix n n E) (y : Φ → n → ℂ) (φ : Φ) :
+    Φ.matrixAction z y φ = z.map (φ : E →+* ℂ) *ᵥ y φ :=
+  (rfl)
+
+@[simp]
+theorem matrixAction_one [DecidableEq n] : Φ.matrixAction (1 : Matrix n n E) = LinearMap.id := by
+  ext y φ i
+  simp
+
+/-- The action of `Mₙ(E)` on `Φ → n → ℂ` is multiplicative. -/
+theorem matrixAction_mul (z z' : Matrix n n E) :
+    Φ.matrixAction (z * z') = Φ.matrixAction z ∘ₗ Φ.matrixAction z' := by
+  ext y φ i
+  simp [Matrix.map_mul]
+
+/-- The action of `Mₙ(E)` on `Φ → n → ℂ` extends its action on `Eⁿ`. -/
+@[simp]
+theorem matrixAction_vecEmbedding (z : Matrix n n E) (y : n → E) :
+    Φ.matrixAction z (Φ.vecEmbedding y) = Φ.vecEmbedding (z *ᵥ y) := by
+  ext φ i
+  simp [Matrix.mulVec, dotProduct, map_sum]
+
+/-- `matrixAction_mul`, applied to a vector. -/
+theorem matrixAction_mul_apply (z z' : Matrix n n E) (y : Φ → n → ℂ) :
+    Φ.matrixAction (z * z') y = Φ.matrixAction z (Φ.matrixAction z' y) := by
+  rw [matrixAction_mul, LinearMap.comp_apply]
+
+/-- The inverse of `z ∈ GL_n(E)` undoes its action on `Φ → n → ℂ`. -/
+@[simp]
+theorem matrixAction_inv_matrixAction [DecidableEq n] (z : GL n E) (y : Φ → n → ℂ) :
+    Φ.matrixAction (z : Matrix n n E)⁻¹ (Φ.matrixAction z y) = y := by
+  rw [← matrixAction_mul_apply, ← Matrix.coe_units_inv, Units.inv_mul, matrixAction_one,
+    LinearMap.id_apply]
+
+/-- **Change of rational basis for period structures**: `z ∈ GL_n(E)` carries the period
+structure of `J` to that of `φ₀(z) J φ₀(z)⁻¹`. -/
+theorem matrixAction_periodStructure [DecidableEq n] (z : GL n E) (J : Matrix n n ℂ)
+    (y : Φ → n → ℂ) :
+    Φ.matrixAction z (Φ.periodStructure φ₀ J y) = Φ.periodStructure φ₀
+      (ConjAct.toConjAct (GeneralLinearGroup.map (φ₀ : E →+* ℂ) z) • J)
+      (Φ.matrixAction z y) := by
+  -- `φ₀(z)⁻¹ φ₀(z) = 1`, in the `simp` normal form of the inverse of `GeneralLinearGroup.map`
+  have hz : ((z : Matrix n n E).map (φ₀ : E →+* ℂ))⁻¹ * (z : Matrix n n E).map (φ₀ : E →+* ℂ) =
+      1 := by
+    rw [← GeneralLinearGroup.val_map_apply, ← Matrix.coe_units_inv, Units.inv_mul]
+  ext φ i
+  by_cases hφ : φ = φ₀
+  · subst hφ
+    simp [ConjAct.units_smul_def, Matrix.mulVec_smul, Matrix.mulVec_mulVec, Matrix.mul_assoc, hz]
+  · simp [hφ, Matrix.mulVec_smul]
 
 variable {V : Type*} [AddCommGroup V] [Module ℝ V] [Module ℂ V]
 

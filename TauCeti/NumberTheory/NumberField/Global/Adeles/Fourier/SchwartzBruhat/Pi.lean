@@ -126,6 +126,14 @@ theorem adelePiTensor_smul (c : ℂ) (φ : 𝓢(ι → mixedSpace K, ℂ)) (g : 
   simp only [adelePiTensor_apply, smul_apply, smul_eq_mul, Pi.smul_apply, mul_assoc]
 
 open scoped Classical in
+/-- A pure tensor is additive in its Schwartz factor. -/
+@[simp]
+theorem adelePiTensor_add (φ ψ : 𝓢(ι → mixedSpace K, ℂ)) (g : (ι → 𝔸f) → ℂ) :
+    adelePiTensor K (φ + ψ) g = adelePiTensor K φ g + adelePiTensor K ψ g := by
+  ext x
+  simp only [adelePiTensor_apply, _root_.add_apply, Pi.add_apply, add_mul]
+
+open scoped Classical in
 variable (K ι) in
 /-- **The Schwartz–Bruhat space `S(𝔸_K^ι)`**: the `ℂ`-span of the pure tensors `φ ⊗ g`, with `φ`
 Schwartz on `(ℝ^{r₁} × ℂ^{r₂})^ι` and `g` locally constant with compact support on `𝔸_f^ι`. It is

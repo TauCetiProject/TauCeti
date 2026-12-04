@@ -442,9 +442,9 @@ noncomputable def periodicScIsoOdd {j : ℕ} (hj : Odd j) :
   (HomologicalComplex.shortComplexFunctor (ModuleCat R) (ComplexShape.down ℕ) j).mapIso
       (periodicFunctorObjIso (R := R) (G := G) (g := g) M) ≪≫
     HomologicalComplex.alternatingConstScIsoOdd (ModuleCat.of R M.V)
-    (by ext; simp [sub_hom, applyAsHom, norm]) (by ext; simp [sub_hom, applyAsHom, norm])
-    (fun _ _ => ComplexShape.down_nat_odd_add) down_rel_prev
-    (down_rel_next (by rintro rfl; simp at hj)) hj
+      (normHomCompSub M g).zero (subCompNormHom M g).zero
+      (fun _ _ => ComplexShape.down_nat_odd_add) down_rel_prev
+      (down_rel_next (by rintro rfl; simp at hj)) hj
 
 /-- In a nonzero even degree, the short complex computing the homology of the periodic chain
 complex is `M --(ρ(g) - 𝟙)--> M --N--> M`. -/
@@ -453,8 +453,8 @@ noncomputable def periodicScIsoEven {j : ℕ} (hj : Even j) (hj0 : j ≠ 0) :
   (HomologicalComplex.shortComplexFunctor (ModuleCat R) (ComplexShape.down ℕ) j).mapIso
       (periodicFunctorObjIso (R := R) (G := G) (g := g) M) ≪≫
     HomologicalComplex.alternatingConstScIsoEven (ModuleCat.of R M.V)
-    (by ext; simp [sub_hom, applyAsHom, norm]) (by ext; simp [sub_hom, applyAsHom, norm])
-    (fun _ _ => ComplexShape.down_nat_odd_add) down_rel_prev (down_rel_next hj0) hj
+      (normHomCompSub M g).zero (subCompNormHom M g).zero
+      (fun _ _ => ComplexShape.down_nat_odd_add) down_rel_prev (down_rel_next hj0) hj
 
 /-- The odd-degree identification `periodicScIsoOdd` is the identity on the first object. -/
 @[simp]

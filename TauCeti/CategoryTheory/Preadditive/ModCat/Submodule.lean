@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Subgroup.Order
+public import Mathlib.CategoryTheory.Simple
 public import Mathlib.CategoryTheory.Subobject.Lattice
 public import Mathlib.Order.CompactlyGenerated.Basic
 public import TauCeti.CategoryTheory.Abelian.Subobject.Modular
@@ -15,6 +16,7 @@ import Mathlib.Algebra.Homology.ShortComplex.Ab
 import Mathlib.CategoryTheory.Preadditive.Biproducts
 import Mathlib.Order.Bounds.OrderIso
 import TauCeti.CategoryTheory.Abelian.Subobject
+import TauCeti.CategoryTheory.Abelian.Subobject.Coatom
 import TauCeti.CategoryTheory.Subobject.Limits
 
 /-!
@@ -66,12 +68,18 @@ module has a maximal proper subobject.
   of `S.ι`, is surjective at each object, and its kernel there is `S(X)`.
 * `IsModularLattice (ModCat.Submodule F)`; `IsModularLattice (Subobject F)` comes from the instance
   for abelian categories (`CategoryTheory.Subobject.isModularLattice`).
+* `TauCeti.ModCat.Submodule.simple_toModCat_iff`: a submodule is simple exactly when it is an
+  atom of the submodule lattice.
+* `TauCeti.ModCat.Submodule.isAtomic_of_forall_exists_simple`: if every nonzero module has a
+  simple subobject, every submodule lattice is atomic.
 * `TauCeti.ModCat.Submodule.isCompactElement_top`: if `M` is a quotient of a finite sum of
   representable functors, then `⊤` is compact in the submodule lattice of `M`.
 * `TauCeti.ModCat.Submodule.isCoatomic_of_isFinitelyGeneratedFunctor`: the submodule lattice of a
   finitely generated module is coatomic.
 * `TauCeti.ModCat.exists_isCoatom_of_isFinitelyGeneratedFunctor`: a nonzero finitely generated
   module has a maximal proper subobject.
+* `TauCeti.ModCat.Submodule.simple_cokernel_ι_of_isCoatom`: the quotient by a maximal submodule
+  is simple.
 
 ## References
 
@@ -392,6 +400,12 @@ def lift {A : ModCat.{w} C} (φ : A ⟶ F) (h : range φ ≤ S) : A ⟶ S.toModC
 theorem lift_ι {A : ModCat.{w} C} (φ : A ⟶ F) (h : range φ ≤ S) : S.lift φ h ≫ S.ι = φ :=
   (rfl)
 
+/-- The lift of `φ` through a submodule has the same values as `φ`. -/
+@[simp]
+theorem lift_hom_app_apply {A : ModCat.{w} C} (φ : A ⟶ F) (h : range φ ≤ S) (X : Cᵒᵖ)
+    (a : A.obj.obj X) : ((S.lift φ h).hom.app X a).val = φ.hom.app X a :=
+  (rfl)
+
 @[simp]
 theorem range_ι : range S.ι = S := by
   ext X x
@@ -494,6 +508,47 @@ theorem range_ι_comp_eq_top_of_sup_eq_top {S N : Submodule F} (h : S ⊔ N = �
 theorem range_eq_bot_iff {A : ModCat.{w} C} (p : A ⟶ F) : range p = ⊥ ↔ p = 0 := by
   rw [← (orderIsoSubobject F).injective.eq_iff, OrderIso.map_bot, orderIsoSubobject_range,
     imageSubobject_eq_bot_iff]
+
+/-- A submodule is a simple module exactly when it is an atom of the submodule lattice. -/
+theorem simple_toModCat_iff : Simple S.toModCat ↔ IsAtom S := by
+  rw [← (orderIsoSubobject F).isAtom_iff, ← subobject_simple_iff_isAtom, orderIsoSubobject_apply]
+  exact ⟨fun _ ↦ Simple.of_iso (Subobject.underlyingIso S.ι),
+    fun _ ↦ Simple.of_iso (Subobject.underlyingIso S.ι).symm⟩
+
+/-- If every nonzero module has a simple subobject, then the submodule lattice of each module is
+atomic: every nonzero submodule contains a simple one. -/
+theorem isAtomic_of_forall_exists_simple
+    (h : ∀ N : ModCat.{w} C, ¬ IsZero N → ∃ S : Subobject N, Simple (S : ModCat.{w} C)) :
+    IsAtomic (Submodule F) := by
+  refine ⟨fun T ↦ or_iff_not_imp_left.2 fun hT ↦ ?_⟩
+  obtain ⟨S, hS⟩ := h T.toModCat fun hz ↦ hT (by
+    rw [← range_ι T, range_eq_bot_iff]
+    exact hz.eq_of_src _ _)
+  let P := Subobject.mk (S.arrow ≫ T.ι)
+  have hP : IsAtom P :=
+    (subobject_simple_iff_isAtom P).1 (Simple.of_iso (Subobject.underlyingIso _))
+  refine ⟨(orderIsoSubobject F).symm P, ((orderIsoSubobject F).symm.isAtom_iff P).2 hP, ?_⟩
+  rw [orderIsoSubobject_symm_apply, ← le_mk_ι_iff]
+  exact Subobject.mk_le_mk_of_comm S.arrow rfl
+
+/-- The quotient of `F` by a submodule `N` is zero exactly when `N` is all of `F`. -/
+@[simp]
+theorem isZero_cokernel_ι_iff {N : Submodule F} : IsZero (cokernel N.ι) ↔ N = ⊤ := by
+  refine ⟨fun h ↦ ?_, fun hN ↦ ?_⟩
+  · rw [← N.range_ι, range_eq_top_iff]
+    exact Preadditive.epi_of_isZero_cokernel N.ι h
+  · have : Epi N.ι := (range_eq_top_iff _).1 (by rw [N.range_ι, hN])
+    exact isZero_cokernel_of_epi N.ι
+
+/-- A map into `F` whose range lies in a submodule `N` vanishes in the quotient of `F` by `N`. -/
+theorem comp_cokernel_π_eq_zero_of_range_le {A : ModCat.{w} C} {N : Submodule F} {f : A ⟶ F}
+    (h : range f ≤ N) : f ≫ cokernel.π N.ι = 0 := by
+  rw [← N.lift_ι f h, Category.assoc, cokernel.condition, comp_zero]
+
+/-- **The quotient by a maximal submodule is simple.** -/
+theorem simple_cokernel_ι_of_isCoatom {N : Submodule F} (hN : IsCoatom N) :
+    Simple (cokernel N.ι) :=
+  simple_cokernel_of_isCoatom N.ι ((OrderIso.isCoatom_iff (orderIsoSubobject F) N).2 hN)
 
 /-- For a colimiting cofan, the range of a map from its vertex is the supremum of the ranges of
 its composites with the injections. -/
@@ -808,13 +863,18 @@ theorem isCompactElement_top [Finite J] (p : (∐ fun j ↦ preadditiveYoneda.ob
   rw [← (range_eq_top_iff q).2 this]
   exact isCompactElement_range_sigma_preadditiveYoneda q
 
+/-- The whole module is compact in the submodule lattice of a finitely generated module. -/
+theorem isCompactElement_top_of_isFinitelyGeneratedFunctor
+    (hM : IsFinitelyGeneratedFunctor M.obj) : IsCompactElement (⊤ : Submodule M) := by
+  obtain ⟨n, Y, p, hp⟩ := isFinitelyGeneratedFunctor_def.1 hM
+  exact isCompactElement_top p
+
 /-- **The submodule lattice of a finitely generated module is coatomic**: `⊤` is compact
 (`Submodule.isCompactElement_top`), so Zorn's lemma applies through
 `CompleteLattice.coatomic_of_top_compact`. -/
 theorem isCoatomic_of_isFinitelyGeneratedFunctor (hM : IsFinitelyGeneratedFunctor M.obj) :
-    IsCoatomic (Submodule M) := by
-  obtain ⟨n, Y, p, hp⟩ := isFinitelyGeneratedFunctor_def.1 hM
-  exact CompleteLattice.coatomic_of_top_compact (isCompactElement_top p)
+    IsCoatomic (Submodule M) :=
+  CompleteLattice.coatomic_of_top_compact (isCompactElement_top_of_isFinitelyGeneratedFunctor hM)
 
 end Submodule
 
