@@ -11,8 +11,8 @@ public import Mathlib.RingTheory.AdjoinRoot
 public import Mathlib.RingTheory.Trace.Defs
 public import TauCeti.NumberTheory.LSeries.MonicPolynomial
 import Mathlib.RingTheory.Trace.Basic
+import TauCeti.FieldTheory.IntermediateField.Adjoin.Finrank
 import TauCeti.RingTheory.AdjoinRoot.Trace
-import TauCeti.RingTheory.Norm.Minpoly
 
 /-!
 # The `L`-polynomial of an additive character sum

@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.KloostermanSum.Basic
 public import TauCeti.NumberTheory.LSeries.MonicPolynomial
 public import TauCeti.NumberTheory.MulChar.LiftNorm
 import Mathlib.RingTheory.Trace.Basic
+import TauCeti.FieldTheory.IntermediateField.Adjoin.Finrank
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Inv
 import TauCeti.FieldTheory.Minpoly.Inv
 import TauCeti.NumberTheory.MulChar.Basic
