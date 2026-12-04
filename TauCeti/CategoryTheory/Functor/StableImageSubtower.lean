@@ -187,8 +187,11 @@ stabilisation index, `F k ⟶ F n` lands in the stable image `F′ n`. -/
 theorem isProZero_cokernel_stableSubtowerι : (cokernel hF.stableSubtowerι).IsProZero := by
   refine (isProZero_iff_forall_exists_le _).2 fun n ↦
     ⟨hF.stableIndex n, hF.le_stableIndex n, ?_⟩
-  have h₀ : (hF.stableImage n).arrow ≫ (cokernel.π hF.stableSubtowerι).app (op n) = 0 :=
-    congr_app (cokernel.condition hF.stableSubtowerι) (op n)
+  have h₀ : (hF.stableImage n).arrow ≫ (cokernel.π hF.stableSubtowerι).app (op n) = 0 := by
+    have h := congr_app (cokernel.condition hF.stableSubtowerι) (op n)
+    simp only [NatTrans.comp_app, NatTrans.app_zero, stableSubtowerι_app] at h
+    -- `h` has source `stableSubtower.obj (op n)`, which is `stableImage n` by `stableSubtower_obj`
+    exact h
   rw [← cancel_epi ((cokernel.π hF.stableSubtowerι).app (op (hF.stableIndex n))),
     ← (cokernel.π hF.stableSubtowerι).naturality, comp_zero,
     ← Subobject.factorThru_arrow _ _ (hF.stableImage_factors_map _ le_rfl), Category.assoc, h₀,
