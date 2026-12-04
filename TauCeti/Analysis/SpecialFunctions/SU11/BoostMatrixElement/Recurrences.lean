@@ -111,7 +111,7 @@ private theorem hasDerivAt_boostFactor_cpow (p : ℝ → ℝ × ℝ) (c : ℂ) {
     cpow_one] using hd
 
 /-- The boost derivative of the integrand shifts the second index. -/
-theorem hasDerivAt_boostIntegrand_time (τ : ℂ) (n : ℝ) (k : ℤ) (t θ : ℝ) :
+theorem hasDerivAt_boostIntegrand_radius (τ : ℂ) (n : ℝ) (k : ℤ) (t θ : ℝ) :
     HasDerivAt (fun t => boostIntegrand τ n k t θ)
       (((τ + n) / 2) * boostIntegrand τ (n - 1) (k + 1) t θ +
         ((τ - n) / 2) * boostIntegrand τ (n + 1) (k - 1) t θ) t := by
@@ -232,7 +232,7 @@ private theorem hasDerivAt_normalizedIntegral (τ : ℂ) (n : ℝ) (k : ℤ) (t 
     (ae_of_all _ fun θ hθ x hx =>
       hM (x, θ) ⟨hx, Ioc_subset_Icc_self (by simpa only [uIoc_of_le Real.two_pi_pos.le]
         using hθ)⟩) intervalIntegrable_const
-    (ae_of_all _ fun θ _ x _ => hasDerivAt_boostIntegrand_time τ n k x θ)).2
+    (ae_of_all _ fun θ _ x _ => hasDerivAt_boostIntegrand_radius τ n k x θ)).2
   let H : C(ℝ, ℂ) := ((τ + n : ℂ) / 2) • fourierIntegrand τ (n - 1) (k + 1) t +
     ((τ - n : ℂ) / 2) • fourierIntegrand τ (n + 1) (k - 1) t
   have hh : normalizedIntegral H =

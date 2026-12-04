@@ -73,12 +73,17 @@ and Fourier convolution on the remaining product.
 
 The same targets are formalized, under the same names, in lean-SFVK
 (<https://github.com/bjbraams/lean-SFVK>, `SFVK/SU11/MatrixElements.lean` and
-`SFVK/SU11/MatrixElementSpecialFunctions.lean`); the proofs here were written independently.
+`SFVK/SU11/MatrixElementSpecialFunctions.lean`); the proofs of those results were written
+independently. The derivatives `TauCeti.SU11.hasDerivAt_boostFactor_left` and
+`TauCeti.SU11.hasDerivAt_boostFactor_right` of the boost base and the index-shift identities
+`TauCeti.SU11.boostIntegrand_lower` and `TauCeti.SU11.boostIntegrand_raise` of the integrand are
+adapted from lean-SFVK (<https://github.com/bjbraams/lean-SFVK>,
+`SFVK/SU11/MatrixElementRecurrences.lean`), following Vilenkin and Klimyk §6.7.2.
 
 ## References
 
 * N. Ja. Vilenkin, A. U. Klimyk, *Representation of Lie Groups and Special Functions*, Vol. 1,
-  Kluwer, 1991, §6.5.1–§6.5.5 and §6.5.7.
+  Kluwer, 1991, §6.5.1–§6.5.5, §6.5.7 and §6.7.2.
 * J. Dieudonné, *Special Functions and Linear Representations of Lie Groups*, CBMS Regional
   Conference Series in Mathematics 42, AMS, 1980, §§13–14.
 * A. Wawrzyńczyk, *Group Representations and Special Functions*, Reidel / PWN, 1984, §10.2.
