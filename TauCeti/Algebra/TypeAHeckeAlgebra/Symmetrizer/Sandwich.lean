@@ -60,11 +60,16 @@ theorem basisTw_repr_parabolicEigenSum_mul_Tw_mul_parabolicEigenSum
   apply Finset.sum_congr rfl
   intro y _
   have hleft := cs.length_mul_of_isMinimalCosetRep hJ (inv_mem y.property)
-  have hright := cs.length_mul_of_isMinimalCosetRep hK (inv_mem x.property)
+  have hright : cs.length ((x : W) * d⁻¹) = cs.length x + cs.length d⁻¹ := by
+    calc
+      cs.length ((x : W) * d⁻¹) = cs.length (d * (x : W)⁻¹) := by
+        simpa only [mul_inv_rev, inv_inv] using (cs.length_inv ((x : W) * d⁻¹)).symm
+      _ = cs.length d + cs.length (x : W)⁻¹ :=
+        cs.length_mul_of_isMinimalCosetRep hK (inv_mem x.property)
+      _ = cs.length x + cs.length d⁻¹ := by simp [Nat.add_comm]
   rw [basisTw_repr_Tw_mul_Tw_mul_Tw cs
     (by simpa only [← mul_inv_rev, cs.length_inv, Nat.add_comm] using hleft)
-    (by simpa only [← cs.length_inv ((x : W) * d⁻¹), mul_inv_rev, inv_inv,
-      cs.length_inv, Nat.add_comm] using hright)]
+    hright]
   split_ifs <;> simp [mul_comm]
 
 /-- A collision-free parabolic sandwich has distinguished PBW coefficient `1`, over every
