@@ -35,8 +35,7 @@ Twisting an `R`-linear representation `ρ : Representation F G V` by a scalar ch
 Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
 `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC),
 `src/Lib/PadicHodge/Characters.lean` (`New.GaloisRep.twistPairing_decompRep`,
-`New.GaloisRep.isAdmissible_twist`, `New.GaloisRep.eval₂_comp_C_mul_X`,
-`New.GaloisRep.PolyKillsAt.twist`).
+`New.GaloisRep.isAdmissible_twist`, `New.GaloisRep.PolyKillsAt.twist`).
 -/
 
 public section
@@ -134,25 +133,30 @@ theorem eval₂_periodLinearExt_eq_zero_of_characterTwist (hμ : ∀ g a, ρ_μ 
       (ρ.periodLinearExt B E hbij (ρ.periodInvariantsEnd B E φ f hφE hmem)) = 0) :
     Q.eval₂ ((Module.End.baseChangeHom F B V).comp (Algebra.lsmul F F V)).toRingHom
       (ρ'.periodLinearExt B E hbij' (ρ'.periodInvariantsEnd B E φ f' hφE hmem')) = 0 := by
-  have hval_μ :
-      ((Module.End.baseChangeHom F B R).comp (Algebra.lsmul F F R)).toRingHom c =
-        (Algebra.lsmul F F R c).baseChange B :=
-    rfl
   have hc : ρ_μ.periodLinearExt B E hbij_μ (ρ_μ.periodInvariantsEnd B E φ f_μ hφE hmem_μ)
       ((1 : B) ⊗ₜ[F] (1 : R)) = (1 : B) ⊗ₜ[F] c := by
-    rw [eval₂_sub, eval₂_X, eval₂_C, hval_μ, sub_eq_zero] at hkill_μ
-    simpa using LinearMap.congr_fun hkill_μ ((1 : B) ⊗ₜ[F] (1 : R))
-  have hval (a : R) :
-      ((Module.End.baseChangeHom F B V).comp (Algebra.lsmul F F V)).toRingHom a =
-        (Algebra.lsmul F F V a).baseChange B :=
-    rfl
+    rw [eval₂_sub, eval₂_X, eval₂_C, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, AlgHom.comp_apply,
+      sub_eq_zero] at hkill_μ
+    have hbc : Module.End.baseChangeHom F B R (Algebra.lsmul F F R c) =
+        (Algebra.lsmul F F R c).baseChange B :=
+      (LinearMap.congr_fun (AlgHom.toLinearMap_ofLinearMap (LinearMap.baseChangeHom F B R R)
+        (LinearMap.baseChange_one F R) LinearMap.baseChange_mul) _).trans
+        (LinearMap.baseChangeHom_apply F B R R _)
+    simpa [hbc] using LinearMap.congr_fun hkill_μ ((1 : B) ⊗ₜ[F] (1 : R))
+  have hval : ((Module.End.baseChangeHom F B V).comp (Algebra.lsmul F F V)).toRingHom c =
+      (Algebra.lsmul F F V c).baseChange B := by
+    rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, AlgHom.comp_apply]
+    exact (LinearMap.congr_fun (AlgHom.toLinearMap_ofLinearMap (LinearMap.baseChangeHom F B V V)
+      (LinearMap.baseChange_one F V) LinearMap.baseChange_mul) _).trans
+      (LinearMap.baseChangeHom_apply F B V V _)
   have hcomm : Commute
       (((Module.End.baseChangeHom F B V).comp (Algebra.lsmul F F V)).toRingHom c)
-      (ρ.periodLinearExt B E hbij (ρ.periodInvariantsEnd B E φ f hφE hmem)) :=
-    commute_baseChange_lsmul_periodLinearExt (B := B) (E := E) ρ hbij φ f hφE hmem c
+      (ρ.periodLinearExt B E hbij (ρ.periodInvariantsEnd B E φ f hφE hmem)) := by
+    rw [hval]
+    exact commute_baseChange_lsmul_periodLinearExt (B := B) (E := E) ρ hbij φ f hφE hmem c
       (fun g v ↦ hρR g c v) (fun v ↦ hfR c v)
   rw [periodLinearExt_of_characterTwist B E hμ hρR hρ' hbij_μ hbij hbij' φ f_μ f f' hφE hf
-    hmem_μ hmem hmem' hc, ← hval c, ← Polynomial.eval₂_comp_C_mul_X hcomm, hkill]
+    hmem_μ hmem hmem' hc, ← hval, ← Polynomial.eval₂_comp_C_mul_X hcomm, hkill]
 
 end CharacterTwist
 

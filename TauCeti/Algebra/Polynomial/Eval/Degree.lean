@@ -16,6 +16,13 @@ scales the evaluation point by `f q` when the evaluation point commutes with `f 
 * `Polynomial.monomial_comp_C_mul_X`: `(monomial n a).comp (C q * X) = monomial n (a * q ^ n)`.
 * `Polynomial.eval₂_comp_C_mul_X`: `(Q.comp (C c * X)).eval₂ f β = Q.eval₂ f (f c * β)` whenever
   `f c` commutes with `β`.
+
+## Provenance
+
+`Polynomial.eval₂_comp_C_mul_X` is adapted from grh-lean
+(https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+Apache 2.0, Copyright 2026 Anthropic, PBC), `src/Lib/PadicHodge/Characters.lean`
+(`New.GaloisRep.eval₂_comp_C_mul_X`).
 -/
 
 public section
