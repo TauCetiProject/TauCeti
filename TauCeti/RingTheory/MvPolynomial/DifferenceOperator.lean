@@ -26,12 +26,13 @@ Beuzart-Plessis, Liu, Zhang and Zhu; with the convention used there a translatio
 
 The operators mapping polynomials to polynomials form the subring
 `MvPolynomial.polynomialPreservingOperators σ K`. It contains each operator `single e p` with a
-polynomial coefficient `p`, and the divided difference `(1 - s) / ℓ` of an affine reflection `s`
-with equation `ℓ` (`MvPolynomial.dividedDifference_mem_polynomialPreservingOperators`): the
-reflection fixes the zero set of `ℓ` pointwise, so `ℓ` divides `p - p ∘ s` for every polynomial
-`p`. In one variable with `s z = -z` and `ℓ z = z` this is the operator `f ↦ (f (z) - f (-z)) / z`,
-which sends `z` to `2` and constants to `0`, whereas division by `z` alone does not preserve
-polynomials.
+polynomial coefficient `p`, more generally every operator whose coefficients are polynomials
+(`MvPolynomial.mem_polynomialPreservingOperators_of_forall_coeff_mem`), and the divided
+difference `(1 - s) / ℓ` of an affine reflection `s` with equation `ℓ`
+(`MvPolynomial.dividedDifference_mem_polynomialPreservingOperators`): the reflection fixes the
+zero set of `ℓ` pointwise, so `ℓ` divides `p - p ∘ s` for every polynomial `p`. In one variable
+with `s z = -z` and `ℓ z = z` this is the operator `f ↦ (f (z) - f (-z)) / z`, which sends `z`
+to `2` and constants to `0`, whereas division by `z` alone does not preserve polynomials.
 
 ## Main definitions
 
@@ -44,6 +45,8 @@ polynomials.
 
 * `MvPolynomial.single_algebraMap_mem_polynomialPreservingOperators`: an operator `single e p`
   with a polynomial coefficient `p` preserves polynomials.
+* `MvPolynomial.mem_polynomialPreservingOperators_of_forall_coeff_mem`: an operator whose
+  coefficients are all polynomials preserves polynomials.
 * `MvPolynomial.dividedDifference_mem_polynomialPreservingOperators`: the divided difference of an
   affine reflection preserves polynomials.
 
@@ -83,6 +86,14 @@ noncomputable def polynomialPreservingOperators :
     Subring (SkewMonoidAlgebra (FractionRing (MvPolynomial σ K)) ((σ → K) ≃ᵃ[K] (σ → K))) :=
   preservingSubring (algebraMap (MvPolynomial σ K) (FractionRing (MvPolynomial σ K))).range
 
+variable (σ K) in
+/-- The polynomial-preserving operators are the elements of the skew group algebra whose action
+preserves the subring of polynomials. -/
+theorem polynomialPreservingOperators_eq :
+    polynomialPreservingOperators σ K =
+      preservingSubring (algebraMap (MvPolynomial σ K) (FractionRing (MvPolynomial σ K))).range :=
+  (rfl)
+
 /-- An operator preserves polynomials if it sends every polynomial to a polynomial. -/
 theorem mem_polynomialPreservingOperators
     {D : SkewMonoidAlgebra (FractionRing (MvPolynomial σ K)) ((σ → K) ≃ᵃ[K] (σ → K))} :
@@ -99,6 +110,16 @@ theorem single_algebraMap_mem_polynomialPreservingOperators (e : (σ → K) ≃�
     single e (algebraMap _ (FractionRing (MvPolynomial σ K)) p) ∈
       polynomialPreservingOperators σ K := by
   refine single_mem_preservingSubring ⟨p, rfl⟩ ?_
+  rintro _ ⟨q, rfl⟩
+  exact ⟨e • q, (affineEquiv_smul_algebraMap e q).symm⟩
+
+/-- An operator whose coefficients are all polynomials preserves polynomials. -/
+theorem mem_polynomialPreservingOperators_of_forall_coeff_mem
+    {D : SkewMonoidAlgebra (FractionRing (MvPolynomial σ K)) ((σ → K) ≃ᵃ[K] (σ → K))}
+    (hD : ∀ e, D.coeff e ∈
+      (algebraMap (MvPolynomial σ K) (FractionRing (MvPolynomial σ K))).range) :
+    D ∈ polynomialPreservingOperators σ K := by
+  refine mem_preservingSubring_of_forall_coeff_mem (fun e ↦ ?_) hD
   rintro _ ⟨q, rfl⟩
   exact ⟨e • q, (affineEquiv_smul_algebraMap e q).symm⟩
 

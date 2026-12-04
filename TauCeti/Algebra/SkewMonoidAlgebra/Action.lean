@@ -185,10 +185,16 @@ variable [DivisionRing k] [MulSemiringAction G k]
 noncomputable def dividedDifference (g : G) (c : k) : SkewMonoidAlgebra k G :=
   single 1 c⁻¹ - single g c⁻¹
 
+omit [MulSemiringAction G k] in
+/-- The divided difference `c⁻¹ (1 - g)` as an element of the skew monoid algebra. -/
+theorem dividedDifference_def (g : G) (c : k) :
+    dividedDifference g c = single 1 c⁻¹ - single g c⁻¹ :=
+  (rfl)
+
 @[simp]
 theorem toAddMonoidEnd_dividedDifference (g : G) (c x : k) :
     toAddMonoidEnd k (dividedDifference g c) x = c⁻¹ * (x - g • x) := by
-  rw [dividedDifference, toAddMonoidEnd_sub_apply, toAddMonoidEnd_single, toAddMonoidEnd_single,
+  rw [dividedDifference_def, toAddMonoidEnd_sub_apply, toAddMonoidEnd_single, toAddMonoidEnd_single,
     one_smul, smul_eq_mul, smul_eq_mul, mul_sub]
 
 /-- The divided difference `c⁻¹ (1 - g)` preserves a subring `A` as soon as `c` divides
