@@ -111,7 +111,7 @@ private theorem exists_positive_slot (e : W.PositiveEdge) (b : Bool) :
   exact ⟨i, by simpa only [hi] using e.property⟩
 
 /-- A positive edge with a discarded target has exactly one smoothing successor. -/
-theorem smoothsTo_right (e : W.PositiveEdge)
+theorem existsUnique_smoothsTo_of_not_isRetainedVertex_target (e : W.PositiveEdge)
     (h : ¬ W.IsRetainedVertex (W.target e.val)) :
     ∃! f, W.SmoothsTo e f := by
   simp only [W.smoothsTo_iff, ClosedWeb.source_def, ClosedWeb.target_def] at h ⊢
@@ -119,7 +119,7 @@ theorem smoothsTo_right (e : W.PositiveEdge)
   exact ⟨f, ⟨hf.symm, h⟩, fun g hg ↦ huniq g hg.1.symm⟩
 
 /-- A positive edge with a discarded source has exactly one smoothing predecessor. -/
-theorem smoothsTo_left (f : W.PositiveEdge)
+theorem existsUnique_smoothsTo_of_not_isRetainedVertex_source (f : W.PositiveEdge)
     (h : ¬ W.IsRetainedVertex (W.source f.val)) :
     ∃! e, W.SmoothsTo e f := by
   simp only [W.smoothsTo_iff, ClosedWeb.source_def, ClosedWeb.target_def] at h ⊢
@@ -128,21 +128,23 @@ theorem smoothsTo_left (f : W.PositiveEdge)
 
 theorem exists_smoothsTo_iff_not_isRetainedVertex_target (e : W.PositiveEdge) :
     (∃ f, W.SmoothsTo e f) ↔ ¬ W.IsRetainedVertex (W.target e.val) :=
-  ⟨fun ⟨_, h⟩ ↦ h.2, fun h ↦ (W.smoothsTo_right e h).exists⟩
+  ⟨fun ⟨_, h⟩ ↦ h.2, fun h ↦ (W.existsUnique_smoothsTo_of_not_isRetainedVertex_target e h).exists⟩
 
 theorem exists_smoothsTo_iff_not_isRetainedVertex_source (f : W.PositiveEdge) :
     (∃ e, W.SmoothsTo e f) ↔ ¬ W.IsRetainedVertex (W.source f.val) :=
-  ⟨fun ⟨_, h⟩ ↦ h.1 ▸ h.2, fun h ↦ (W.smoothsTo_left f h).exists⟩
+  ⟨fun ⟨_, h⟩ ↦ h.1 ▸ h.2,
+    fun h ↦ (W.existsUnique_smoothsTo_of_not_isRetainedVertex_source f h).exists⟩
 
 /-- The directed smoothing relation has at most one successor at each edge. -/
 theorem smoothsTo_rightUnique : Relator.RightUnique W.SmoothsTo := by
   intro e f g hf hg
-  exact (W.smoothsTo_right e hf.2).unique hf hg
+  exact (W.existsUnique_smoothsTo_of_not_isRetainedVertex_target e hf.2).unique hf hg
 
 /-- The directed smoothing relation has at most one predecessor at each edge. -/
 theorem smoothsTo_leftUnique : Relator.LeftUnique W.SmoothsTo := by
   intro e f g he hf
-  exact (W.smoothsTo_left g (he.1 ▸ he.2)).unique he hf
+  exact (W.existsUnique_smoothsTo_of_not_isRetainedVertex_source g
+    (he.1 ▸ he.2)).unique he hf
 
 /-- Smoothing preserves the common positive label of the two ends. -/
 theorem SmoothsTo.edgeLabel_eq {W : LabeledClosedWeb ℕ} {e f : W.PositiveEdge}
@@ -615,14 +617,14 @@ variable (V : LabeledClosedWeb.{v} ℕ)
   simp only [isRetainedVertex_iff]
   refine forall_congr' fun i ↦ ?_
   rw [ClosedWeb.sum_ends_apply_inl W.toClosedWeb V.toClosedWeb v i]
-  rfl
+  exact Iff.of_eq (congrArg (0 < ·) (W.sum_edgeLabel V (Sum.inl (W.ends (v, i)).1)))
 
 @[simp] theorem isRetainedVertex_sum_inr (v : V.Vertex) :
     (W.sum V).IsRetainedVertex (Sum.inr v) ↔ V.IsRetainedVertex v := by
   simp only [isRetainedVertex_iff]
   refine forall_congr' fun i ↦ ?_
   rw [ClosedWeb.sum_ends_apply_inr W.toClosedWeb V.toClosedWeb v i]
-  rfl
+  exact Iff.of_eq (congrArg (0 < ·) (W.sum_edgeLabel V (Sum.inr (V.ends (v, i)).1)))
 
 private def positiveEdgeSumEquiv : (W.sum V).PositiveEdge ≃ W.PositiveEdge ⊕ V.PositiveEdge :=
   Equiv.subtypeSum
@@ -686,18 +688,47 @@ theorem smoothingLabel_sum (c : (W.sum V).SmoothingComponent) :
   rw [← (W.sum V).smoothingComponent_eq_mk e]
   rcases e with ⟨e | e, he⟩
   · rw [W.smoothingComponentSumEquiv_smoothingComponent_inl V ⟨e, he⟩]
-    rfl
+    apply PNat.coe_inj.mp
+    rw [Sum.elim_inl, (W.sum V).smoothingLabel_smoothingComponent ⟨Sum.inl e, he⟩,
+      W.smoothingLabel_smoothingComponent ⟨e, he⟩, W.sum_edgeLabel V]
+    exact Sum.elim_inl W.edgeLabel V.edgeLabel e
   · rw [W.smoothingComponentSumEquiv_smoothingComponent_inr V ⟨e, he⟩]
-    rfl
+    apply PNat.coe_inj.mp
+    rw [Sum.elim_inr, (W.sum V).smoothingLabel_smoothingComponent ⟨Sum.inr e, he⟩,
+      V.smoothingLabel_smoothingComponent ⟨e, he⟩, W.sum_edgeLabel V]
+    exact Sum.elim_inr W.edgeLabel V.edgeLabel e
 
 private def erasureVertexSumEquiv : (W.sum V).ErasedVertex ≃ W.ErasedVertex ⊕ V.ErasedVertex :=
   Equiv.subtypeSum.trans (Equiv.sumCongr
     (Equiv.subtypeEquivRight (W.isRetainedVertex_sum_inl V))
     (Equiv.subtypeEquivRight (W.isRetainedVertex_sum_inr V)))
 
+private theorem erasureVertexSumEquiv_apply_inl (x : W.Vertex)
+    (hx : (W.sum V).IsRetainedVertex (Sum.inl x)) :
+    W.erasureVertexSumEquiv V ⟨Sum.inl x, hx⟩ =
+      Sum.inl ⟨x, (W.isRetainedVertex_sum_inl V x).mp hx⟩ := rfl
+
+private theorem erasureVertexSumEquiv_apply_inr (x : V.Vertex)
+    (hx : (W.sum V).IsRetainedVertex (Sum.inr x)) :
+    W.erasureVertexSumEquiv V ⟨Sum.inr x, hx⟩ =
+      Sum.inr ⟨x, (W.isRetainedVertex_sum_inr V x).mp hx⟩ := rfl
+
 private def erasureEdgeSumEquiv : (W.sum V).ErasedEdge ≃ W.ErasedEdge ⊕ V.ErasedEdge :=
   ((W.smoothingComponentSumEquiv V).subtypeEquiv
     (fun c ↦ W.hasSmoothingEndpoint_sum_iff V c false)).trans Equiv.subtypeSum
+
+private theorem erasureEdgeSumEquiv_apply_val (c : (W.sum V).ErasedEdge) :
+    Sum.map Subtype.val Subtype.val (W.erasureEdgeSumEquiv V c) =
+      W.smoothingComponentSumEquiv V c.val := by
+  cases h : W.smoothingComponentSumEquiv V c.val <;>
+    simp [erasureEdgeSumEquiv, Equiv.subtypeEquiv_apply, Equiv.subtypeSum, h]
+
+private theorem erasureEdgeSumEquiv_apply_eq_iff (c : (W.sum V).ErasedEdge)
+    (d : W.ErasedEdge ⊕ V.ErasedEdge) :
+    W.erasureEdgeSumEquiv V c = d ↔
+      W.smoothingComponentSumEquiv V c.val = Sum.map Subtype.val Subtype.val d := by
+  rw [← W.erasureEdgeSumEquiv_apply_val V c,
+    (Sum.map_injective.mpr ⟨Subtype.val_injective, Subtype.val_injective⟩).eq_iff]
 
 private def erasureCircleSumEquiv : (W.sum V).ErasedCircle ≃ W.ErasedCircle ⊕ V.ErasedCircle := by
   let original : {c : (W.sum V).Circle // 0 < (W.sum V).circleLabel c} ≃
@@ -713,48 +744,70 @@ private def erasureCircleSumEquiv : (W.sum V).ErasedCircle ≃ W.ErasedCircle �
       cases W.smoothingComponentSumEquiv V c <;> rfl)).trans Equiv.subtypeSum
   exact (Equiv.sumCongr original cyclic).trans (Equiv.sumSumSumComm _ _ _ _)
 
+private theorem erasureCircleSumEquiv_apply_original_inl
+    (c : {c : W.Circle // 0 < W.circleLabel c}) :
+    W.erasureCircleSumEquiv V (Sum.inl ⟨Sum.inl c.val, c.property⟩) =
+      Sum.inl (Sum.inl c) := rfl
+
+private theorem erasureCircleSumEquiv_apply_original_inr
+    (c : {c : V.Circle // 0 < V.circleLabel c}) :
+    W.erasureCircleSumEquiv V (Sum.inl ⟨Sum.inr c.val, c.property⟩) =
+      Sum.inr (Sum.inl c) := rfl
+
+private theorem erasureCircleSumEquiv_apply_smoothed_inl
+    (c : {c : (W.sum V).SmoothingComponent // ¬ (W.sum V).HasSmoothingEndpoint c false})
+    {d : W.SmoothingComponent} (h : W.smoothingComponentSumEquiv V c.val = Sum.inl d) :
+    W.erasureCircleSumEquiv V (Sum.inr c) = Sum.inl (Sum.inr ⟨d, by
+      simpa only [hasSmoothingEndpoint_sum_iff, h, Sum.elim_inl] using c.property⟩) := by
+  simp [erasureCircleSumEquiv, Equiv.subtypeEquiv_apply, Equiv.subtypeSum, Equiv.sumSumSumComm, h]
+
+private theorem erasureCircleSumEquiv_apply_smoothed_inr
+    (c : {c : (W.sum V).SmoothingComponent // ¬ (W.sum V).HasSmoothingEndpoint c false})
+    {d : V.SmoothingComponent} (h : W.smoothingComponentSumEquiv V c.val = Sum.inr d) :
+    W.erasureCircleSumEquiv V (Sum.inr c) = Sum.inr (Sum.inr ⟨d, by
+      simpa only [hasSmoothingEndpoint_sum_iff, h, Sum.elim_inr] using c.property⟩) := by
+  simp [erasureCircleSumEquiv, Equiv.subtypeEquiv_apply, Equiv.subtypeSum, Equiv.sumSumSumComm, h]
+
+private theorem erasureEdgeSumEquiv_apply_slot_inl (x : W.Vertex)
+    (hx : (W.sum V).IsRetainedVertex (Sum.inl x)) (i : Fin 3) :
+    W.erasureEdgeSumEquiv V ((W.sum V).erasureEnds (⟨Sum.inl x, hx⟩, i)).1 =
+      Sum.inl (W.erasureEnds (⟨x, (W.isRetainedVertex_sum_inl V x).mp hx⟩, i)).1 := by
+  let v : W.ErasedVertex := ⟨x, (W.isRetainedVertex_sum_inl V x).mp hx⟩
+  have hs := ClosedWeb.sum_ends_apply_inl W.toClosedWeb V.toClosedWeb x i
+  have hslot : (W.sum V).retainedSlotEdge ⟨Sum.inl x, hx⟩ i =
+      ⟨Sum.inl (W.retainedSlotEdge v i).val, (W.retainedSlotEdge v i).property⟩ :=
+    Subtype.ext (congrArg Prod.fst hs)
+  rw [erasureEdgeSumEquiv_apply_eq_iff]
+  rw [Sum.map_inl, erasureEnds_apply_edge, erasureEnds_apply_edge, hslot]
+  exact W.smoothingComponentSumEquiv_smoothingComponent_inl V (W.retainedSlotEdge v i)
+
+private theorem erasureEdgeSumEquiv_apply_slot_inr (x : V.Vertex)
+    (hx : (W.sum V).IsRetainedVertex (Sum.inr x)) (i : Fin 3) :
+    W.erasureEdgeSumEquiv V ((W.sum V).erasureEnds (⟨Sum.inr x, hx⟩, i)).1 =
+      Sum.inr (V.erasureEnds (⟨x, (W.isRetainedVertex_sum_inr V x).mp hx⟩, i)).1 := by
+  let v : V.ErasedVertex := ⟨x, (W.isRetainedVertex_sum_inr V x).mp hx⟩
+  have hs := ClosedWeb.sum_ends_apply_inr W.toClosedWeb V.toClosedWeb x i
+  have hslot : (W.sum V).retainedSlotEdge ⟨Sum.inr x, hx⟩ i =
+      ⟨Sum.inr (V.retainedSlotEdge v i).val, (V.retainedSlotEdge v i).property⟩ :=
+    Subtype.ext (congrArg Prod.fst hs)
+  rw [erasureEdgeSumEquiv_apply_eq_iff]
+  rw [Sum.map_inr, erasureEnds_apply_edge, erasureEnds_apply_edge, hslot]
+  exact W.smoothingComponentSumEquiv_smoothingComponent_inr V (V.retainedSlotEdge v i)
+
 private theorem erasureSum_map_ends (x : (W.sum V).ErasedVertex × Fin 3) :
     (W.eraseZeroLabels.sum V.eraseZeroLabels).ends (W.erasureVertexSumEquiv V x.1, x.2) =
       (W.erasureEdgeSumEquiv V ((W.sum V).erasureEnds x).1, ((W.sum V).erasureEnds x).2) := by
-  rcases x with ⟨⟨v | v, hv⟩, i⟩
-  · have h : W.IsRetainedVertex v := (W.isRetainedVertex_sum_inl V v).mp hv
-    have hv' : W.erasureVertexSumEquiv V ⟨Sum.inl v, hv⟩ = Sum.inl ⟨v, h⟩ := (rfl)
-    have hs := ClosedWeb.sum_ends_apply_inl W.toClosedWeb V.toClosedWeb v i
-    have hslot : (W.sum V).retainedSlotEdge ⟨Sum.inl v, hv⟩ i =
-        ⟨Sum.inl (W.retainedSlotEdge ⟨v, h⟩ i).val,
-          (W.retainedSlotEdge ⟨v, h⟩ i).property⟩ := Subtype.ext (congrArg Prod.fst hs)
-    rw [hv', ClosedWeb.sum_ends_apply_inl W.eraseZeroLabels.toClosedWeb
-      V.eraseZeroLabels.toClosedWeb]
-    apply Prod.ext
-    · have hc : W.smoothingComponentSumEquiv V ((W.sum V).erasureEnds
-          (⟨Sum.inl v, hv⟩, i)).1.val = Sum.inl (W.erasureEnds (⟨v, h⟩, i)).1.val := by
-        rw [erasureEnds_apply_edge, erasureEnds_apply_edge, hslot,
-          smoothingComponentSumEquiv_smoothingComponent_inl]
-      apply (W.erasureEdgeSumEquiv V).symm.injective
-      rw [Equiv.symm_apply_apply]
-      apply Subtype.ext
-      exact (W.smoothingComponentSumEquiv V).symm_apply_eq.mpr hc.symm
-    · simp only [erasureEnds_apply_orientation]
-      exact (congrArg (Prod.snd : (W.sum V).End → Bool) hs).symm
-  · have h : V.IsRetainedVertex v := (W.isRetainedVertex_sum_inr V v).mp hv
-    have hv' : W.erasureVertexSumEquiv V ⟨Sum.inr v, hv⟩ = Sum.inr ⟨v, h⟩ := (rfl)
-    have hs := ClosedWeb.sum_ends_apply_inr W.toClosedWeb V.toClosedWeb v i
-    have hslot : (W.sum V).retainedSlotEdge ⟨Sum.inr v, hv⟩ i =
-        ⟨Sum.inr (V.retainedSlotEdge ⟨v, h⟩ i).val,
-          (V.retainedSlotEdge ⟨v, h⟩ i).property⟩ := Subtype.ext (congrArg Prod.fst hs)
-    rw [hv', ClosedWeb.sum_ends_apply_inr W.eraseZeroLabels.toClosedWeb
-      V.eraseZeroLabels.toClosedWeb]
-    apply Prod.ext
-    · have hc : W.smoothingComponentSumEquiv V ((W.sum V).erasureEnds
-          (⟨Sum.inr v, hv⟩, i)).1.val = Sum.inr (V.erasureEnds (⟨v, h⟩, i)).1.val := by
-        rw [erasureEnds_apply_edge, erasureEnds_apply_edge, hslot,
-          smoothingComponentSumEquiv_smoothingComponent_inr]
-      apply (W.erasureEdgeSumEquiv V).symm.injective
-      rw [Equiv.symm_apply_apply]
-      apply Subtype.ext
-      exact (W.smoothingComponentSumEquiv V).symm_apply_eq.mpr hc.symm
-    · simp only [erasureEnds_apply_orientation]
-      exact (congrArg (Prod.snd : (W.sum V).End → Bool) hs).symm
+  rcases x with ⟨⟨x | x, hx⟩, i⟩
+  · rw [erasureVertexSumEquiv_apply_inl, ClosedWeb.sum_ends_apply_inl
+      W.eraseZeroLabels.toClosedWeb V.eraseZeroLabels.toClosedWeb]
+    refine Prod.ext (W.erasureEdgeSumEquiv_apply_slot_inl V x hx i).symm ?_
+    simp only [erasureEnds_apply_orientation, ClosedWeb.sum_ends_apply_inl
+      W.toClosedWeb V.toClosedWeb]
+  · rw [erasureVertexSumEquiv_apply_inr, ClosedWeb.sum_ends_apply_inr
+      W.eraseZeroLabels.toClosedWeb V.eraseZeroLabels.toClosedWeb]
+    refine Prod.ext (W.erasureEdgeSumEquiv_apply_slot_inr V x hx i).symm ?_
+    simp only [erasureEnds_apply_orientation, ClosedWeb.sum_ends_apply_inr
+      W.toClosedWeb V.toClosedWeb]
 
 /-- Erasing a disjoint union gives the disjoint union of the erased webs. -/
 def eraseZeroLabelsSumIso : (W.sum V).eraseZeroLabels.Iso (W.eraseZeroLabels.sum V.eraseZeroLabels)
@@ -764,36 +817,41 @@ def eraseZeroLabelsSumIso : (W.sum V).eraseZeroLabels.Iso (W.eraseZeroLabels.sum
   circle := W.erasureCircleSumEquiv V
   map_ends := W.erasureSum_map_ends V
   edgeLabel_edge c := by
-    have h := W.smoothingLabel_sum V c.val
-    rcases hc : W.smoothingComponentSumEquiv V c.val with d | d <;>
-      simpa [erasureEdgeSumEquiv, Equiv.subtypeEquiv_apply, Equiv.subtypeSum, hc] using h.symm
+    have h := congrArg (Sum.elim W.smoothingLabel V.smoothingLabel)
+      (W.erasureEdgeSumEquiv_apply_val V c)
+    rw [eraseZeroLabels_edgeLabel, W.smoothingLabel_sum V c.val, ← h, sum_edgeLabel]
+    cases W.erasureEdgeSumEquiv V c <;> rfl
   circleLabel_circle := by
     rintro (⟨c | c, hc⟩ | c)
-    · rfl
-    · rfl
+    · rw [W.erasureCircleSumEquiv_apply_original_inl V ⟨c, hc⟩, sum_circleLabel]
+      rfl
+    · rw [W.erasureCircleSumEquiv_apply_original_inr V ⟨c, hc⟩, sum_circleLabel]
+      rfl
     · have h := W.smoothingLabel_sum V c.val
-      rcases hc : W.smoothingComponentSumEquiv V c.val with d | d <;>
-        simp only [hc, Sum.elim_inl, Sum.elim_inr] at h
-      all_goals
-        convert h.symm using 1 <;>
-          simp [erasureCircleSumEquiv, Equiv.subtypeEquiv_apply, Equiv.subtypeSum,
-            Equiv.sumSumSumComm, hc] <;> rfl
+      rcases hc : W.smoothingComponentSumEquiv V c.val with d | d
+      · rw [W.erasureCircleSumEquiv_apply_smoothed_inl V c hc]
+        rw [sum_circleLabel, Sum.elim_inl, eraseZeroLabels_circleLabel_inr]
+        exact (h.trans (congrArg (Sum.elim W.smoothingLabel V.smoothingLabel) hc)).symm
+      · rw [W.erasureCircleSumEquiv_apply_smoothed_inr V c hc]
+        rw [sum_circleLabel, Sum.elim_inr, eraseZeroLabels_circleLabel_inr]
+        exact (h.trans (congrArg (Sum.elim W.smoothingLabel V.smoothingLabel) hc)).symm
 
 theorem eraseZeroLabelsSumIso_vertex_inl (x : W.Vertex)
     (hx : (W.sum V).IsRetainedVertex (Sum.inl x)) :
     (W.eraseZeroLabelsSumIso V).vertex ⟨Sum.inl x, hx⟩ =
-      Sum.inl ⟨x, (W.isRetainedVertex_sum_inl V x).mp hx⟩ := (rfl)
+      Sum.inl ⟨x, (W.isRetainedVertex_sum_inl V x).mp hx⟩ :=
+  W.erasureVertexSumEquiv_apply_inl V x hx
 
 theorem eraseZeroLabelsSumIso_vertex_inr (x : V.Vertex)
     (hx : (W.sum V).IsRetainedVertex (Sum.inr x)) :
     (W.eraseZeroLabelsSumIso V).vertex ⟨Sum.inr x, hx⟩ =
-      Sum.inr ⟨x, (W.isRetainedVertex_sum_inr V x).mp hx⟩ := (rfl)
+      Sum.inr ⟨x, (W.isRetainedVertex_sum_inr V x).mp hx⟩ :=
+  W.erasureVertexSumEquiv_apply_inr V x hx
 
 theorem eraseZeroLabelsSumIso_edge (c : (W.sum V).ErasedEdge) :
     Sum.map Subtype.val Subtype.val ((W.eraseZeroLabelsSumIso V).edge c) =
-      W.smoothingComponentSumEquiv V c.val := by
-  cases h : W.smoothingComponentSumEquiv V c.val <;>
-    simp [eraseZeroLabelsSumIso, erasureEdgeSumEquiv, Equiv.subtypeEquiv_apply, Equiv.subtypeSum, h]
+      W.smoothingComponentSumEquiv V c.val :=
+  W.erasureEdgeSumEquiv_apply_val V c
 
 -- Use the circle equations for explicit rewriting so generic inverse cancellation can simplify
 -- a compound application before the circle constructor is rewritten.
@@ -801,13 +859,15 @@ theorem eraseZeroLabelsSumIso_edge (c : (W.sum V).ErasedEdge) :
 theorem eraseZeroLabelsSumIso_circle_original_inl
     (c : {c : W.Circle // 0 < W.circleLabel c}) :
     (W.eraseZeroLabelsSumIso V).circle (Sum.inl ⟨Sum.inl c.val, c.property⟩) =
-      Sum.inl (Sum.inl c) := (rfl)
+      Sum.inl (Sum.inl c) :=
+  W.erasureCircleSumEquiv_apply_original_inl V c
 
 /-- An original positive circle of the right summand stays in that summand. -/
 theorem eraseZeroLabelsSumIso_circle_original_inr
     (c : {c : V.Circle // 0 < V.circleLabel c}) :
     (W.eraseZeroLabelsSumIso V).circle (Sum.inl ⟨Sum.inr c.val, c.property⟩) =
-      Sum.inr (Sum.inl c) := (rfl)
+      Sum.inr (Sum.inl c) :=
+  W.erasureCircleSumEquiv_apply_original_inr V c
 
 /-- A circle created by smoothing in the left summand comes from the same component there. -/
 theorem eraseZeroLabelsSumIso_circle_smoothed_inl
@@ -815,9 +875,8 @@ theorem eraseZeroLabelsSumIso_circle_smoothed_inl
     (W.eraseZeroLabelsSumIso V).circle
         (Sum.inr ⟨(W.smoothingComponentSumEquiv V).symm (Sum.inl c.val), by
           simpa only [hasSmoothingEndpoint_sum_iff, Equiv.apply_symm_apply, Sum.elim_inl]
-            using c.property⟩) = Sum.inl (Sum.inr c) := by
-  simp [eraseZeroLabelsSumIso, erasureCircleSumEquiv, Equiv.subtypeEquiv_apply,
-    Equiv.subtypeSum, Equiv.sumSumSumComm]
+            using c.property⟩) = Sum.inl (Sum.inr c) :=
+  W.erasureCircleSumEquiv_apply_smoothed_inl V _ (Equiv.apply_symm_apply _ _)
 
 /-- A circle created by smoothing in the right summand comes from the same component there. -/
 theorem eraseZeroLabelsSumIso_circle_smoothed_inr
@@ -825,9 +884,8 @@ theorem eraseZeroLabelsSumIso_circle_smoothed_inr
     (W.eraseZeroLabelsSumIso V).circle
         (Sum.inr ⟨(W.smoothingComponentSumEquiv V).symm (Sum.inr c.val), by
           simpa only [hasSmoothingEndpoint_sum_iff, Equiv.apply_symm_apply, Sum.elim_inr]
-            using c.property⟩) = Sum.inr (Sum.inr c) := by
-  simp [eraseZeroLabelsSumIso, erasureCircleSumEquiv, Equiv.subtypeEquiv_apply,
-    Equiv.subtypeSum, Equiv.sumSumSumComm]
+            using c.property⟩) = Sum.inr (Sum.inr c) :=
+  W.erasureCircleSumEquiv_apply_smoothed_inr V _ (Equiv.apply_symm_apply _ _)
 
 end Sum
 
