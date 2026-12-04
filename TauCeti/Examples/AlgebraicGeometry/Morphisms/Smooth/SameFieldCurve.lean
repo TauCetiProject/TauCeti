@@ -11,7 +11,7 @@ import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.AlgebraicGeometry.Geometrically.FunctionField
 
 /-!
-# No curve over the same field through the vertex of an anisotropic cone
+# Checks for the same-field curve: no curve through the vertex of an anisotropic cone
 
 Let `k` be a field and `a ∈ k` a non-square. The cone `Y = Spec k[x, w] / (x² - a w²)` has the
 `k`-rational vertex `x = w = 0`, and the punctured cone `U = D(x) ∪ D(w)`, the complement of the
@@ -31,20 +31,18 @@ geometrically integral `C`, the field `k` is algebraically closed in the functio
 (`TauCeti.AlgebraicGeometry.isIntegrallyClosedIn_functionField_of_geometricallyIntegral`), so
 `u / v` cannot be a square root of `a` there, which forces `u = v = 0`
 (`TauCeti.AlgebraicGeometry.eq_zero_and_eq_zero_of_sq_eq_baseRingToGlobalSections_mul_sq`).
-Hence `g` maps `C` into the zero locus of `x` and `w`. The density of `U` holds for every `a`:
-the ring map `x ↦ √a T`, `w ↦ T` to the polynomial ring over an algebraic closure of `k` gives a
-point of `U` which specializes to every point outside `U`.
+Hence `g` maps `C` into the zero locus of `x` and `w`
+(`AlgebraicGeometry.Scheme.Hom.range_subset_zeroLocus_of_sq_eq_algebraMap_mul_sq`). The density
+of `U` holds for every `a`: the ring map `x ↦ √a T`, `w ↦ T` to the polynomial ring over an
+algebraic closure of `k` gives a point of `U` which specializes to every point outside `U`.
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.Hom.range_subset_zeroLocus_of_sq_eq_algebraMap_mul_sq`: a morphism
-  over `k` from a geometrically integral `k`-scheme to `Spec R` maps into the zero locus of any
-  `x, w ∈ R` with `x² = a w²`, for `a` a non-square of `k`.
-* `TauCeti.AlgebraicGeometry.dense_punctured_quadraticCone`: the punctured cone `D(x) ∪ D(w)` is
-  dense in `Spec k[x, w] / (x² - a w²)`, for every `a`.
-* `TauCeti.AlgebraicGeometry.preimage_punctured_quadraticCone_eq_bot`: for a non-square `a`, the
-  preimage of the punctured cone under a `k`-morphism from a geometrically integral `k`-scheme is
-  empty.
+* `TauCeti.AlgebraicGeometry.dense_basicOpen_sup_basicOpen_quotient_span_sq_sub`: the punctured
+  cone `D(x) ∪ D(w)` is dense in `Spec k[x, w] / (x² - a w²)`, for every `a`.
+* `TauCeti.AlgebraicGeometry.preimage_basicOpen_sup_basicOpen_eq_bot_of_not_isSquare`: for a
+  non-square `a`, the preimage of the punctured cone under a `k`-morphism from a geometrically
+  integral `k`-scheme is empty.
 
 ## References
 
@@ -59,45 +57,6 @@ open CategoryTheory MvPolynomial
 
 universe u
 
-namespace AlgebraicGeometry.Scheme.Hom
-
-/-- Let `a` be a non-square in a field `k`, and let `x, w` be elements of a `k`-algebra `R` with
-`x² = a w²`. Then every morphism `g : X ⟶ Spec R` over `Spec k` from a scheme `X` geometrically
-integral over `k` maps `X` into the zero locus of `x` and `w`. -/
-theorem range_subset_zeroLocus_of_sq_eq_algebraMap_mul_sq {k R : Type u} [Field k] [CommRing R]
-    [Algebra k R] {X : Scheme.{u}} (g : X ⟶ Spec (.of R)) (sX : X ⟶ Spec (.of k))
-    [GeometricallyIntegral sX] (hg : g ≫ Spec.map (CommRingCat.ofHom (algebraMap k R)) = sX)
-    {a : k} (ha : ¬IsSquare a) {x w : R} (h : x ^ 2 = algebraMap k R a * w ^ 2) :
-    Set.range g ⊆ PrimeSpectrum.zeroLocus {x, w} := by
-  let : X.Over (Spec (.of k)) := ⟨sX⟩
-  have : GeometricallyIntegral (X ↘ Spec (.of k)) := ‹GeometricallyIntegral sX›
-  -- `φ` pulls functions on `Spec R` back to global functions on `X`.
-  let φ : R →+* Γ(X, ⊤) := (g.appTop.hom).comp (Scheme.ΓSpecIso (.of R)).inv.hom
-  have hφ (c : k) : φ (algebraMap k R c) = Scheme.Modules.baseRingToGlobalSections k X c := by
-    have hs : (X ↘ Spec (.of k)) = g ≫ Spec.map (CommRingCat.ofHom (algebraMap k R)) := hg.symm
-    have hnat := ConcreteCategory.congr_hom
-      (Scheme.ΓSpecIso_inv_naturality (CommRingCat.ofHom (algebraMap k R))) c
-    rw [CommRingCat.comp_apply, CommRingCat.comp_apply] at hnat
-    rw [Scheme.Modules.baseRingToGlobalSections_apply, hs, Scheme.Hom.comp_appTop,
-      CommRingCat.comp_apply, ← hnat]
-    rfl
-  obtain ⟨hx, hw⟩ :=
-    TauCeti.AlgebraicGeometry.eq_zero_and_eq_zero_of_sq_eq_baseRingToGlobalSections_mul_sq (X := X)
-      ha (u := φ x) (v := φ w) (by rw [← map_pow, h, map_mul, map_pow, hφ])
-  -- A function on `Spec R` whose pullback vanishes lies in every prime in the image of `g`.
-  have hmem (r : R) (hr : φ r = 0) (p : X) : r ∈ (g p).asIdeal := by
-    have hr' : g.appTop ((Scheme.ΓSpecIso (.of R)).inv r) = 0 := hr
-    have hp : p ∉ g ⁻¹ᵁ (Spec (.of R)).basicOpen ((Scheme.ΓSpecIso (.of R)).inv r) := by
-      rw [Scheme.preimage_basicOpen_top, hr', Scheme.basicOpen_zero]
-      exact id
-    rw [basicOpen_eq_of_affine] at hp
-    exact not_not.mp fun hrp ↦ hp (g.mem_preimage.mpr hrp)
-  rintro _ ⟨p, rfl⟩
-  exact (PrimeSpectrum.mem_zeroLocus _ _).mpr
-    (Set.insert_subset_iff.mpr ⟨hmem x hx p, Set.singleton_subset_iff.mpr (hmem w hw p)⟩)
-
-end AlgebraicGeometry.Scheme.Hom
-
 namespace TauCeti.AlgebraicGeometry
 
 open _root_.AlgebraicGeometry
@@ -106,7 +65,7 @@ variable {k : Type u} [Field k]
 
 /-- The **punctured cone** `D(x) ∪ D(w)`, the complement of the vertex, is dense in the cone
 `Spec k[x, w] / (x² - a w²)`, for every `a ∈ k`. -/
-theorem dense_punctured_quadraticCone (a : k) :
+theorem dense_basicOpen_sup_basicOpen_quotient_span_sq_sub (a : k) :
     Dense (SetLike.coe (PrimeSpectrum.basicOpen (Ideal.Quotient.mk _ (X 0)) ⊔
       PrimeSpectrum.basicOpen (Ideal.Quotient.mk _ (X 1)) :
         TopologicalSpace.Opens (PrimeSpectrum (MvPolynomial (Fin 2) k ⧸
@@ -157,11 +116,12 @@ theorem dense_punctured_quadraticCone (a : k) :
 /-- **No geometrically integral curve through the vertex meets the punctured cone.** Let `a` be a
 non-square in `k`. Every `k`-morphism `g : Z ⟶ Spec k[x, w] / (x² - a w²)` from a scheme `Z`
 geometrically integral over `k` maps `Z` to the vertex, so the preimage of the dense punctured cone
-`D(x) ∪ D(w)` (`TauCeti.AlgebraicGeometry.dense_punctured_quadraticCone`) is empty. Since the cone
-is singular at its vertex, this is why `AlgebraicGeometry.Scheme.Hom.exists_same_field_curve` asks
-for a smooth neighbourhood of the rational point. -/
-theorem preimage_punctured_quadraticCone_eq_bot {a : k} (ha : ¬IsSquare a) {Z : Scheme.{u}}
-    (sZ : Z ⟶ Spec (.of k)) [GeometricallyIntegral sZ]
+`D(x) ∪ D(w)` (`TauCeti.AlgebraicGeometry.dense_basicOpen_sup_basicOpen_quotient_span_sq_sub`) is
+empty. Since the cone is singular at its vertex, this is why
+`AlgebraicGeometry.Scheme.Hom.exists_same_field_curve` asks for a smooth neighbourhood of the
+rational point. -/
+theorem preimage_basicOpen_sup_basicOpen_eq_bot_of_not_isSquare {a : k} (ha : ¬IsSquare a)
+    {Z : Scheme.{u}} (sZ : Z ⟶ Spec (.of k)) [GeometricallyIntegral sZ]
     (g : Z ⟶ Spec (.of (MvPolynomial (Fin 2) k ⧸
       Ideal.span {(X 0 ^ 2 - C a * X 1 ^ 2 : MvPolynomial (Fin 2) k)})))
     (hg : g ≫ Spec.map (CommRingCat.ofHom (algebraMap k _)) = sZ) :
