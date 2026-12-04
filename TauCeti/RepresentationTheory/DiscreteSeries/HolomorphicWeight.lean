@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Analytic.Basic
+public import Mathlib.Analysis.Analytic.Constructions
 public import Mathlib.Analysis.Complex.Circle
 public import TauCeti.Analysis.HeisenbergModel.Fock.Basic
-public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.KDominant
 public import TauCeti.LinearAlgebra.Matrix.PrincipalMinorProd
 
 /-!
@@ -19,7 +19,8 @@ Let `n` be a finite index type, `ε : n → ℤˣ` a sign vector with unitary gr
 `u : Φ → n → ℤ` a family of weights indexed by a finite type `Φ`. This file sets up the
 definition layer for the holomorphic discrete series of `U(ε)`:
 
-* the character `TauCeti.DiscreteSeries.diagChar w b = ∏ i, b i i ^ w i` of a Borel matrix;
+* the diagonal character `TauCeti.DiscreteSeries.diagChar w b = ∏ i, b i i ^ w i` of a weight
+  at a matrix;
 * the Borel matrices `TauCeti.DiscreteSeries.IsBorelMatrix o b`: the invertible matrices that
   are block upper triangular for `o`;
 * the sign and gap conditions `TauCeti.DiscreteSeries.IsPosFirstOrder ε o` (the indices of
@@ -78,15 +79,23 @@ variable {n Φ : Type*} [Fintype n] [DecidableEq n] [Fintype Φ]
 
 omit [DecidableEq n] [Fintype Φ] in
 /-- The **diagonal character** of a weight `w : n → ℤ` at a complex square matrix `b`: the
-product over `i` of the diagonal entries `b i i` raised to the powers `w i`. For a Borel
-matrix `b` this is the character by which products of principal minors of weight `w`
-transform; see `TauCeti.IsKDominant.principalMinorProd_mul_right`. -/
+product over `i` of the diagonal entries `b i i` raised to the powers `w i`. For a general
+matrix `b` this is only the product of the diagonal powers — in particular it is not
+multiplicative in `b`. It becomes a transformation factor under the hypotheses of
+`TauCeti.IsKDominant.principalMinorProd_mul_right`: for a `K`-dominant weight `w`, an
+injective ordering `o`, and a matrix `b` block diagonal for `ε` and triangular for `o` with
+nonzero diagonal entries, `m_w (x * b) = m_w x * diagChar w b`. -/
 noncomputable def diagChar (w : n → ℤ) (b : Matrix n n ℂ) : ℂ := ∏ i : n, b i i ^ w i
 
 omit [DecidableEq n] [Fintype Φ] in
 /-- Definitional unfolding of `TauCeti.DiscreteSeries.diagChar`. -/
 theorem diagChar_def (w : n → ℤ) (b : Matrix n n ℂ) :
     diagChar w b = ∏ i : n, b i i ^ w i := (rfl)
+
+omit [DecidableEq n] [Fintype Φ] in
+/-- The diagonal character of the zero weight is `1`. -/
+theorem diagChar_zero (b : Matrix n n ℂ) : diagChar (0 : n → ℤ) b = 1 := by
+  simp [diagChar]
 
 omit [Fintype n] [Fintype Φ] in
 /-- A matrix `b` is a **Borel matrix** for the ordering `o : n → ℤ` if it is block upper
@@ -102,6 +111,10 @@ nonzero determinant. -/
 theorem isBorelMatrix_iff {o : n → ℤ} {b : Matrix n n ℂ} :
     IsBorelMatrix o b ↔ b.BlockTriangular o ∧ b.det ≠ 0 := Iff.rfl
 
+/-- The identity matrix is a Borel matrix for every ordering. -/
+theorem isBorelMatrix_one (o : n → ℤ) : IsBorelMatrix o (1 : Matrix n n ℂ) :=
+  ⟨Matrix.blockTriangular_one, by simp⟩
+
 omit [Fintype n] [DecidableEq n] [Fintype Φ] in
 /-- The ordering `o : n → ℤ` is **positive-first** for the sign vector `ε : n → ℤˣ` if it is
 injective and puts every index of sign `+1` before every index of sign `-1`. -/
@@ -115,6 +128,15 @@ theorem isPosFirstOrder_iff {ε : n → ℤˣ} {o : n → ℤ} :
     IsPosFirstOrder ε o ↔
       Function.Injective o ∧ ∀ i j : n, ε i = 1 → ε j = -1 → o i < o j := Iff.rfl
 
+/-- A mixed-sign witness: on `Fin 2` with signs `![1, -1]`, the order `![0, 1]` is
+positive-first. -/
+example : IsPosFirstOrder (n := Fin 2) ![1, -1] ![0, 1] := by
+  refine ⟨?_, ?_⟩
+  · intro a b hab
+    fin_cases a <;> fin_cases b <;> simp_all
+  · intro i j hi hj
+    fin_cases i <;> fin_cases j <;> simp_all
+
 omit [Fintype n] [DecidableEq n] [Fintype Φ] in
 /-- The **holomorphic gap condition** on a sign vector `ε : n → ℤˣ`, a weight `w : n → ℤ` and
 a natural number `γ`: `w i + γ ≤ w j` whenever `ε i = +1` and `ε j = -1`. -/
@@ -126,6 +148,12 @@ omit [Fintype n] [DecidableEq n] [Fintype Φ] in
 sign blocks. -/
 theorem hasHolGap_iff {ε : n → ℤˣ} {w : n → ℤ} {γ : ℕ} :
     HasHolGap ε w γ ↔ ∀ i j : n, ε i = 1 → ε j = -1 → w i + (γ : ℤ) ≤ w j := Iff.rfl
+
+/-- A mixed-sign witness: on `Fin 2` with signs `![1, -1]`, the weight `![0, 2]` has
+holomorphic gap `2`. -/
+example : HasHolGap (n := Fin 2) ![1, -1] ![0, 2] 2 := by
+  intro i j hi hj
+  fin_cases i <;> fin_cases j <;> simp_all
 
 /-- The algebra of complex matrices commuting with `diag ε`, that is, the block diagonal
 matrices for the sign blocks of `ε`: the centralizer of the sign matrix
@@ -176,12 +204,51 @@ def IsHolOfWeight (ε : n → ℤˣ) (o : n → ℤ) (u : Φ → n → ℤ)
       let z : Φ → Matrix n n ℂ := fun τ ↦ ((h τ : GL n ℂ) : Matrix n n ℂ) * b τ
       AnalyticAt ℂ F' z ∧ F' z = (∏ τ : Φ, diagChar (u τ) (b τ)) * F h
 
+/-- Characterization of `TauCeti.DiscreteSeries.IsHolOfWeight` by its existential witness
+and the analyticity and transformation conditions on that witness. -/
+theorem isHolOfWeight_iff {ε : n → ℤˣ} {o : n → ℤ} {u : Φ → n → ℤ}
+    {F : (Φ → TauCeti.Fock.unitaryGroup ε) → ℂ} {ε' : n → ℤˣ} :
+    IsHolOfWeight ε o u F ε' ↔
+      ∃ F' : (Φ → Matrix n n ℂ) → ℂ,
+        ∀ (h : Φ → TauCeti.Fock.unitaryGroup ε) (b : Φ → Matrix n n ℂ),
+          (∀ τ : Φ, IsBorelMatrix o (b τ)) →
+          (∀ τ : Φ, ((h τ : GL n ℂ) : Matrix n n ℂ) ∈ blockDiagAlg ε' ∧
+            b τ ∈ blockDiagAlg ε') →
+          let z : Φ → Matrix n n ℂ := fun τ ↦ ((h τ : GL n ℂ) : Matrix n n ℂ) * b τ
+          AnalyticAt ℂ F' z ∧ F' z = (∏ τ : Φ, diagChar (u τ) (b τ)) * F h :=
+  Iff.rfl
+
+/-- The zero function is holomorphic of every weight, with extension `F' = 0`. -/
+theorem isHolOfWeight_zero (ε : n → ℤˣ) (o : n → ℤ) (u : Φ → n → ℤ) :
+    IsHolOfWeight ε o u (0 : (Φ → TauCeti.Fock.unitaryGroup ε) → ℂ) := by
+  refine ⟨0, fun h b _ _ ↦ ⟨?_, ?_⟩⟩
+  · exact analyticAt_const
+  · simp
+
+/-- The constant function `1` is holomorphic of weight `0`, with constant extension
+`F' = 1`: the transformation factor is `diagChar 0 b = 1`. -/
+theorem isHolOfWeight_const_one (ε : n → ℤˣ) (o : n → ℤ) :
+    IsHolOfWeight ε o (0 : Φ → n → ℤ) (fun _ ↦ (1 : ℂ)) := by
+  refine ⟨fun _ ↦ 1, fun h b _ _ ↦ ⟨?_, ?_⟩⟩
+  · exact analyticAt_const
+  · simp [diagChar_zero]
+
 /-- For a sign vector `ε`, a weight `w` and a matrix `b`, the quotient
 `m_{w + c}(b) / m_c(b)` of products of principal minors `m = Matrix.principalMinorProd`,
 where `c i = 2 * ∑ j, |w j|` if `ε i = 1` and `c i = 0` otherwise. -/
 noncomputable def holMinors (ε : n → ℤˣ) (w : n → ℤ) (b : Matrix n n ℂ) : ℂ :=
   let c : n → ℤ := fun i ↦ if ε i = 1 then 2 * ∑ j : n, |w j| else 0
   b.principalMinorProd (fun i ↦ w i + c i) / b.principalMinorProd c
+
+/-- Definitional unfolding of `TauCeti.DiscreteSeries.holMinors`: the quotient of the
+products of principal minors of weights `w + c` and `c`, where
+`c i = 2 * ∑ j, |w j|` on the positive sign block and `c i = 0` off it. -/
+theorem holMinors_def (ε : n → ℤˣ) (w : n → ℤ) (b : Matrix n n ℂ) :
+    holMinors ε w b =
+      b.principalMinorProd
+          (fun i ↦ w i + (if ε i = 1 then 2 * ∑ j : n, |w j| else 0)) /
+        b.principalMinorProd (fun i ↦ if ε i = 1 then 2 * ∑ j : n, |w j| else 0) :=
+  (rfl)
 
 /-- For weights `u τ` and a tuple `h` in `U(ε)^Φ`, the product over `τ` of the minor
 quotients `TauCeti.DiscreteSeries.holMinors ε (u τ)` evaluated at the matrices `h τ`. -/
