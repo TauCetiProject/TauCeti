@@ -75,8 +75,7 @@ theorem mem_range_map_algebraMap_iff_map_eq_self (hσ : ∀ τ, τ ∈ Subgroup.
   rw [mem_range_map_algebraMap_iff]
   refine ⟨fun h ↦ h σ, fun h τ ↦ ?_⟩
   ext i
-  have hi : σ (x.coeff i) = x.coeff i := by simpa using congrArg (coeff · i) h
-  simpa using (mem_fixedField_iff _ _).1 ((mem_fixedField_zpowers_iff σ _).2 hi) τ (hσ τ)
+  simpa using AlgEquiv.apply_eq_self_of_mem_zpowers (hσ τ) (by simpa using congrArg (coeff · i) h)
 
 /-- If `σ` generates `Gal(L/K)` and the Witt trace of `x` vanishes below index `n`, then `x`
 agrees with `σ y - y` below index `n` for some `y`. -/
@@ -102,19 +101,19 @@ private theorem exists_coeff_sub_map_sub_eq_zero (hσ : ∀ τ, τ ∈ Subgroup.
       rwa [zero_add, h, coeff_zero_galoisTrace, eq_comm] at h'
     obtain ⟨u, hu⟩ := (TauCeti.exists_apply_sub_eq_iff_trace_eq_zero hσ).2 hz
     refine ⟨y + verschiebung^[n] (teichmuller p u), fun i hi ↦ ?_⟩
-    have hmap : Function.Semiconj (map (p := p) (σ : L →+* L)) verschiebung verschiebung :=
-      map_verschiebung _
+    have hmap (z : WittVector p L) :
+        map (σ : L →+* L) (verschiebung^[n] z) = verschiebung^[n] (map (σ : L →+* L) z) :=
+      Function.Semiconj.iterate_right (map_verschiebung _) n z
     have hnew : x - (map (σ : L →+* L) (y + verschiebung^[n] (teichmuller p u)) -
         (y + verschiebung^[n] (teichmuller p u))) =
           verschiebung^[n] (w.shift n - (teichmuller p (σ u) - teichmuller p u)) := by
-      rw [iterate_map_sub, iterate_map_sub, ← hw, map_add, hmap.iterate_right, map_teichmuller,
-        hw_def, RingHom.coe_coe]
+      simp only [iterate_map_sub, map_add, hmap, map_teichmuller, RingHom.coe_coe, ← hw]
+      rw [hw_def]
       abel
     rw [hnew]
     rcases Nat.lt_succ_iff_lt_or_eq.1 hi with hi | rfl
     · exact iterate_verschiebung_coeff_eq_zero _ hi
-    · rw [hV, sub_coeff_zero, sub_coeff_zero,
-        teichmuller_coeff_zero, teichmuller_coeff_zero, hu, sub_self]
+    · simp only [hV, sub_coeff_zero, teichmuller_coeff_zero, hu, sub_self]
 
 end WittVector
 
@@ -134,8 +133,7 @@ theorem mem_range_map_algebraMap_iff_map_eq_self (hσ : ∀ τ, τ ∈ Subgroup.
   rw [mem_range_map_algebraMap_iff]
   refine ⟨fun h ↦ h σ, fun h τ ↦ ?_⟩
   ext i
-  have hi : σ (x.coeff i) = x.coeff i := by simpa using congrArg (coeff i) h
-  simpa using (mem_fixedField_iff _ _).1 ((mem_fixedField_zpowers_iff σ _).2 hi) τ (hσ τ)
+  simpa using AlgEquiv.apply_eq_self_of_mem_zpowers (hσ τ) (by simpa using congrArg (coeff i) h)
 
 /-- **Additive Hilbert 90 for Witt vectors.** If `σ` generates `Gal(L/K)`, a Witt vector of
 length `n` over `L` has Witt trace zero exactly when it is `σ y - y` for some `y`. -/
@@ -148,10 +146,11 @@ theorem exists_map_sub_eq_iff_galoisTrace_eq_zero (hσ : ∀ τ, τ ∈ Subgroup
   obtain ⟨x, rfl⟩ := WittVector.truncate_surjective p n L x
   rw [galoisTrace_wittVector_truncate, ← RingHom.mem_ker, WittVector.mem_ker_truncate] at hx
   obtain ⟨y, hy⟩ := WittVector.exists_coeff_sub_map_sub_eq_zero hσ x n hx
-  refine ⟨WittVector.truncate n y, ?_⟩
-  rw [map_wittVector_truncate, ← map_sub, eq_comm, ← sub_eq_zero, ← map_sub, ← RingHom.mem_ker,
-    WittVector.mem_ker_truncate]
-  exact hy
+  -- The error `x - (σ y - y)` vanishes below `n`, so it lies in the kernel of truncation.
+  have h : WittVector.truncate n (x - (WittVector.map (σ : L →+* L) y - y)) = 0 :=
+    (WittVector.mem_ker_truncate n _).2 hy
+  rw [map_sub, sub_eq_zero] at h
+  exact ⟨WittVector.truncate n y, by rw [map_wittVector_truncate, ← map_sub, h]⟩
 
 omit [FiniteDimensional K L] in
 /-- If `σ` generates `Gal(L/K)`, the sequence `W_n(K) → W_n(L) → W_n(L)` given by the inclusion

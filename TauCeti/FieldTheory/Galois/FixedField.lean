@@ -151,6 +151,11 @@ theorem mem_fixedField_zpowers_iff (σ : M ≃ₐ[K] M) (x : M) :
   rw [mem_fixedField_iff, Subgroup.forall_mem_zpowers]
   exact (MulAction.mem_fixedBy_zpowers_iff_mem_fixedBy (g := σ) (a := x))
 
+/-- An element fixed by `σ` is fixed by every element of the cyclic subgroup `σ` generates. -/
+theorem _root_.AlgEquiv.apply_eq_self_of_mem_zpowers {σ τ : M ≃ₐ[K] M}
+    (hτ : τ ∈ Subgroup.zpowers σ) {x : M} (h : σ x = x) : τ x = x :=
+  (mem_fixedField_iff _ _).1 ((mem_fixedField_zpowers_iff σ x).2 h) τ hτ
+
 /-- The Galois connection between fixing subgroups and fixed intermediate fields. -/
 theorem fixingSubgroup_fixedField_gc :
     GaloisConnection
