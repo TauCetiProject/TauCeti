@@ -9,7 +9,9 @@ public import TauCeti.Analysis.Convex.KreinMilman
 public import TauCeti.Geometry.Toric.Delzant.Face
 public import TauCeti.Geometry.Toric.Delzant.FacetRing.Vertex
 public import TauCeti.Geometry.Toric.Delzant.TangentCone
+import TauCeti.Algebra.MvPolynomial.ConstantCoeff
 import TauCeti.Algebra.MvPolynomial.Division
+import TauCeti.RingTheory.MvPolynomial.Quotient.Basic
 import TauCeti.RingTheory.Ideal.Quotient.Operations
 
 /-!
@@ -238,19 +240,10 @@ theorem weightSubalgebra_induction
 of linear relations: the weights of positive degree lie in that ideal. -/
 theorem sub_C_constantCoeff_mem_linearRelationIdeal {a : MvPolynomial ι k}
     (ha : a ∈ weightSubalgebra u k) : a - C (constantCoeff a) ∈ linearRelationIdeal u k := by
-  induction ha using weightSubalgebra_induction with
-  | mem φ => simp
-  | algebraMap r => simp
-  | add a b _ _ ha hb =>
-    rw [map_add, map_add, add_sub_add_comm]
-    exact add_mem ha hb
-  | mul a b _ _ ha hb =>
-    have h : a * b - C (constantCoeff (a * b)) =
-        (a - C (constantCoeff a)) * b + C (constantCoeff a) * (b - C (constantCoeff b)) := by
-      rw [map_mul, map_mul]
-      ring
-    rw [h]
-    exact add_mem (Ideal.mul_mem_right _ _ ha) (Ideal.mul_mem_left _ _ hb)
+  rw [weightSubalgebra_def] at ha
+  rw [linearRelationIdeal_def]
+  exact sub_C_constantCoeff_mem_span_of_mem_adjoin
+    (by rintro _ ⟨φ, rfl⟩; exact constantCoeff_linearRelation u k φ) ha
 
 /-- In the facet ring, an element of the weight subalgebra is its constant term: the linear
 relations, which generate the weights of positive degree, vanish there. -/
@@ -716,12 +709,11 @@ theorem constantCoeff_stanleyReisnerBasis_repr_mk_eq_zero
       (Ideal.Quotient.mk (stanleyReisnerIdeal i u c k) (r * p)) v : MvPolynomial ι k) = 0)
     ?_ ?_ ?_ ?_ hp
   · rintro _ ⟨φ, rfl⟩ r
-    rw [mul_comm, mk_stanleyReisnerIdeal_mul (linearRelation_mem_weightSubalgebra φ), map_smul,
-      Finsupp.smul_apply, smul_eq_mul, Subalgebra.coe_mul, map_mul, constantCoeff_linearRelation,
-      zero_mul]
+    rw [mul_comm, mk_stanleyReisnerIdeal_mul (linearRelation_mem_weightSubalgebra φ)]
+    simp
   · simp
   · intro p q _ _ hp hq r
-    rw [mul_add, map_add, map_add, Finsupp.add_apply, Subalgebra.coe_add, map_add, hp, hq, add_zero]
+    simp only [mul_add, map_add, Finsupp.add_apply, Subalgebra.coe_add, hp, hq, add_zero]
   · intro s p _ hp r
     rw [smul_eq_mul, ← mul_assoc]
     exact hp (r * s)
@@ -737,27 +729,26 @@ theorem linearIndependent_mk_facetIdeal_descendingMonomial
   classical
   rw [linearIndependent_iff']
   intro s g hg v hvs
-  set P := ∑ w ∈ s, algebraMap k (MvPolynomial ι k) (g w) * hΔ.descendingMonomial k hi x w
+  set P := ∑ w ∈ s, C (g w) * hΔ.descendingMonomial k hi x w
   have hP : P ∈ facetIdeal i u c k := by
     rw [← Ideal.Quotient.eq_zero_iff_mem, ← hg, map_sum]
-    refine Finset.sum_congr rfl fun w _ ↦ ?_
-    rw [map_mul, Ideal.Quotient.mk_algebraMap, ← Algebra.smul_def]
+    exact Finset.sum_congr rfl fun w _ ↦ Ideal.Quotient.mk_C_mul _ _ _
   -- Write `P = y + z` with `y ∈ I_SR` and `z` in the ideal of linear relations; then `z` has the
   -- coordinates `g w` in the vertex basis of the Stanley–Reisner ring.
   obtain ⟨y, hy, z, hz, hyz⟩ := Submodule.mem_sup.1 (facetIdeal_def i u c k ▸ hP)
   have hzP : Ideal.Quotient.mk (stanleyReisnerIdeal i u c k) z =
-      ∑ w ∈ s, (⟨algebraMap k _ (g w), Subalgebra.algebraMap_mem _ (g w)⟩ : weightSubalgebra u k) •
+      ∑ w ∈ s, (⟨C (g w), Subalgebra.algebraMap_mem _ (g w)⟩ : weightSubalgebra u k) •
         hΔ.stanleyReisnerBasis k hi hx w := by
     rw [← zero_add (Ideal.Quotient.mk _ z), ← Ideal.Quotient.eq_zero_iff_mem.2 hy, ← map_add, hyz,
       map_sum]
     refine Finset.sum_congr rfl fun w _ ↦ ?_
-    rw [mk_stanleyReisnerIdeal_mul, stanleyReisnerBasis_apply]
-  have h := hΔ.constantCoeff_stanleyReisnerBasis_repr_mk_eq_zero hi hx hz v
-  rw [hzP, map_sum, Finset.sum_apply', Finset.sum_eq_single v (fun w _ hwv ↦ by
-    rw [map_smul, Module.Basis.repr_self, Finsupp.smul_apply, Finsupp.single_eq_of_ne' hwv,
-      smul_zero]) (fun h ↦ absurd hvs h), map_smul, Module.Basis.repr_self, Finsupp.smul_apply,
-    Finsupp.single_eq_same, smul_eq_mul, mul_one] at h
-  simpa using h
+    rw [mk_stanleyReisnerIdeal_mul (a := C (g w)) (Subalgebra.algebraMap_mem _ (g w)),
+      stanleyReisnerBasis_apply]
+  -- Read off the `v`-coordinate of `z`, which is the constant `g v`.
+  have hzv : ((hΔ.stanleyReisnerBasis k hi hx).repr (Ideal.Quotient.mk _ z) v :
+      MvPolynomial ι k) = C (g v) := by
+    simp [hzP, Finsupp.single_apply, hvs, -stanleyReisnerBasis_apply]
+  simpa [hzv] using hΔ.constantCoeff_stanleyReisnerBasis_repr_mk_eq_zero hi hx hz v
 
 variable (hΔ hi) in
 /-- The classes of the descending monomials span the facet ring over `k`. -/
