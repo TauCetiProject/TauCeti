@@ -482,9 +482,8 @@ end
 /-- The subspace inclusion on singular chains has a cokernel, given by relative chains. -/
 instance hasCokernel_singularChainComplexFunctor_obj_map_map :
     HasCokernel (((AlgebraicTopology.singularChainComplexFunctor C).obj R).map P.map) := by
-  rw [TauCeti.singularChainComplexFunctor_obj_map]
-  exact inferInstanceAs (HasCokernel
-    (((SSetPair.chainComplexFunctorLeftToRight C).app R).app (toSSetPair.obj P)))
+  rw [TauCeti.singularChainComplexFunctor_obj_map, ← toSSetPair_obj_hom]
+  exact HasColimit.mk ⟨_, P.isColimitCokernelCoforkSingularChainComplex R⟩
 
 /-- The cokernel of the map of singular chains induced by the inclusion of the subspace of a pair
 `P` is the relative singular chain complex of `P`. The isomorphism is induced by the quotient map
