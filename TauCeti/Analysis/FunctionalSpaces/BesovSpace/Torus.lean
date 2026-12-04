@@ -297,6 +297,17 @@ theorem littlewoodPaleyBlockLp_mFourierCoeff_add {p : ℝ≥0∞} [Fact (1 ≤ p
   funext n
   simp only [Pi.add_apply, ← mFourierCoeffCLM_apply, map_add]
 
+/-- The block of the Fourier coefficients of `f ∈ Lᵖ(𝕋ᵈ)` commutes with subtraction in `f`. -/
+theorem littlewoodPaleyBlockLp_mFourierCoeff_sub {p : ℝ≥0∞} [Fact (1 ≤ p)] (j : ℕ)
+    (f g : Lp ℂ p (volume : Measure (UnitAddTorus d))) :
+    littlewoodPaleyBlockLp φ p j (mFourierCoeff ⇑(f - g)) =
+      littlewoodPaleyBlockLp φ p j (mFourierCoeff f) -
+        littlewoodPaleyBlockLp φ p j (mFourierCoeff g) := by
+  rw [← map_sub]
+  congr 1
+  funext n
+  simp only [Pi.sub_apply, ← mFourierCoeffCLM_apply, map_sub]
+
 /-- The blocks depend continuously on the coefficients, for the topology of pointwise
 convergence: each block only involves finitely many of them. -/
 theorem continuous_littlewoodPaleyBlockLp (p : ℝ≥0∞) [Fact (1 ≤ p)] (j : ℕ) :
