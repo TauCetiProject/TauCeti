@@ -126,7 +126,8 @@ theorem hasFDerivAt_expenditure (hu : UpperSemicontinuousOn u (Ici 0)) (hp : ∀
   -- The expenditure lies between `e(p) + (q - p) ⬝ᵥ x q` and `e(p) + (q - p) ⬝ᵥ h`.
   refine HasFDerivAt.of_isLittleO <| (IsBigO.of_bound' ?_).trans_isLittleO hR
   filter_upwards [hx] with q hxq
-  rw [sum_smul_proj_apply, dotProduct_comm, expenditure_eq_dotProduct_of_mem_hicksianDemand hxq,
+  rw [sum_smul_proj_apply, dotProduct_comm h (q - p),
+    expenditure_eq_dotProduct_of_mem_hicksianDemand hxq,
     expenditure_eq_dotProduct_of_mem_hicksianDemand hhD, Real.norm_eq_abs, Real.norm_eq_abs]
   obtain ⟨hx₀, hxu, hxmin⟩ := mem_hicksianDemand_iff.1 hxq
   have h₁ := hhmin _ hx₀ hxu
@@ -151,9 +152,11 @@ theorem fderiv_expenditure_of_mem_hicksianDemand (hp : ∀ i, 0 < p i)
       (mem_hicksianDemand_iff.1 hx).2.1
   have hL : HasFDerivAt (fun q => q ⬝ᵥ x)
       (∑ i, x i • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι => ℝ) i) p := by
-    rw [show (fun q => q ⬝ᵥ x) = _ from funext fun q =>
-      ((sum_smul_proj_apply x q).trans (dotProduct_comm x q)).symm]
-    exact ContinuousLinearMap.hasFDerivAt _
+    -- `q ↦ q ⬝ᵥ x` is the continuous linear map `∑ i, x i • proj i` itself.
+    convert (∑ i, x i • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι => ℝ) i).hasFDerivAt
+      using 1
+    ext q
+    rw [sum_smul_proj_apply, dotProduct_comm x q]
   exact (sub_eq_zero.1 (hmin.hasFDerivAt_eq_zero (hL.sub hd.hasFDerivAt))).symm
 
 /-- For every utility and prices with positive coordinates, where the expenditure function is
