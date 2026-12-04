@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors, Xiangmiao Yin
+Authors: The Tau Ceti contributors
 -/
 module
 
@@ -12,7 +12,6 @@ import TauCeti.LinearAlgebra.End.Adjoin
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.NumberTheory.MulChar.Basic
 public import TauCeti.NumberTheory.ModularForms.HeckeSlash.Finite
-import TauCeti.NumberTheory.ModularForms.HeckeSlash.BadPrime.Eigenvector
 import TauCeti.NumberTheory.ModularForms.Integral.CoefficientModule
 import TauCeti.NumberTheory.ModularForms.FiniteDimensional
 import TauCeti.NumberTheory.ModularForms.Newforms.FullEigenform
@@ -42,10 +41,14 @@ subset of the coefficients generates their `ℤ`-span and hence the coefficient 
 The eigenvalue homomorphism follows the AINTLIB `LeanModularForms`
 project (Chris Birkbeck, Apache-2.0), `Labels/NewformOrbit.lean`. The finite-module argument
 for weight one is adapted from LeanBridge (Apache-2.0, revision `ac7c63720660`),
-`ForMathlib/NumberTheory/ModularForms/Newform/CoefficientIntegrality.lean`.
+`ForMathlib/NumberTheory/ModularForms/Newform/CoefficientIntegrality.lean`. David Kurniadi
+Angdinata also formalized the all-weight number-field result in LeanBridge's
+[GaloisOrbit.lean, lines 122–132](https://github.com/CBirkbeck/LeanBridge/blob/ac7c63720660d7eb627d0436dbf087afd2a1bf5a/LeanBridge/ForMathlib/NumberTheory/ModularForms/Newform/GaloisOrbit.lean#L122-L132).
 
 ## References
 
+* P. Deligne and J.-P. Serre, [*Formes modulaires de poids 1*](https://doi.org/10.24033/asens.1277),
+  Proposition 2.7.
 * [G. Shimura, *Introduction to the arithmetic theory of automorphic functions*][shimura1971],
   Chapter 3.
 * [T. Miyake, *Modular forms*][miyake1989], Section 4.5.
@@ -114,6 +117,30 @@ theorem _root_.HeckeRing.GL2.Eigenform.eigenvalueHom_heckeTCuspNat (f : Eigenfor
     qExpansion_coeff_one_smul f h₁]
   exact (f.qExpansion_coeff_eq_eigenvalue h₁ ⟨p, hp.pos⟩).symm
 
+/-- The prime Hecke recurrence makes the coefficient span stable under multiplication by the
+prime coefficient whenever the recurrence's character factor belongs to the scalar ring. -/
+private theorem prime_coeff_mul_mem_span (f : Eigenform N k)
+    (h₁ : (qExpansion 1 f.toCuspForm).coeff 1 = 1) (R : Subalgebra ℤ ℂ) {p : ℕ} (hp : p.Prime)
+    (hc : (MulChar.ofUnitHom f.χ : DirichletCharacter ℂ N) p * (p : ℂ) ^ (k - 1) ∈ R) :
+    let a := fun n : ℕ ↦ (qExpansion 1 f.toCuspForm).coeff n
+    let W := Submodule.span R (Set.range a)
+    ∀ z ∈ W, a p * z ∈ W := by
+  intro a W z hz
+  have ha (m : ℕ) : a m ∈ W := Submodule.subset_span (Set.mem_range_self m)
+  have hT := f.heckeTCuspNat_eq_eigenvalue_smul hp
+  rw [← f.qExpansion_coeff_eq_eigenvalue h₁ ⟨p, hp.pos⟩] at hT
+  have hrec := (heckeTCuspNat_eq_smul_iff_forall_qExpansion_coeff_prime_mul_ofUnitHom
+    hp f.mem_charSpace (a p)).mp hT
+  apply (Submodule.image_span_subset (LinearMap.mulLeft R (a p)) (Set.range a) W).2
+    (fun x hx ↦ ?_) ⟨z, hz, rfl⟩
+  obtain ⟨m, rfl⟩ := hx
+  change a p * (qExpansion 1 f.toCuspForm).coeff m ∈ W
+  rw [← eq_sub_iff_add_eq.mp (hrec m)]
+  refine W.add_mem (ha _) ?_
+  split_ifs
+  · exact W.smul_mem (⟨_, hc⟩ : R) (ha _)
+  · exact W.zero_mem
+
 /-- The Fourier coefficients of a normalised full eigenform are algebraic integers. -/
 theorem _root_.HeckeRing.GL2.Eigenform.isIntegral_qExpansion_coeff (f : Eigenform N k)
     (h₁ : (qExpansion 1 f.toCuspForm).coeff 1 = 1) (n : ℕ) :
@@ -124,7 +151,7 @@ theorem _root_.HeckeRing.GL2.Eigenform.isIntegral_qExpansion_coeff (f : Eigenfor
   let a (m : ℕ) := (qExpansion 1 f.toCuspForm).coeff m
   let R := Algebra.adjoin ℤ (Set.range fun u : (ZMod N)ˣ ↦ (f.χ u : ℂ))
   have : Module.Finite ℤ R := by
-    refine Module.Finite.of_fg <| fg_adjoin_of_finite (Set.finite_range _) ?_
+    refine Algebra.finite_adjoin_of_finite_of_isIntegral (Set.finite_range _) ?_
     rintro _ ⟨u, rfl⟩
     exact f.χ.isIntegral_coe_apply u
   let W := Submodule.span R (Set.range a)
@@ -132,7 +159,6 @@ theorem _root_.HeckeRing.GL2.Eigenform.isIntegral_qExpansion_coeff (f : Eigenfor
     apply Submodule.FG.restrictScalars
     simpa [W, Submodule.span_span_of_tower] using
       f.toCuspForm.fg_span_range_qExpansion_coeff.span (A := R)
-  have ha (m : ℕ) : a m ∈ W := Submodule.subset_span (Set.mem_range_self m)
   let B := (W.restrictScalars ℤ).toAddSubgroup.multiplierRing ℂ
   have hc (p : ℕ) :
       (MulChar.ofUnitHom f.χ : DirichletCharacter ℂ N) p * (p : ℂ) ^ (k - 1) ∈ R := by
@@ -142,29 +168,10 @@ theorem _root_.HeckeRing.GL2.Eigenform.isIntegral_qExpansion_coeff (f : Eigenfor
     · obtain ⟨m, hm⟩ : ∃ m : ℕ, k - 1 = m := ⟨(k - 1).toNat, by omega⟩
       rw [hm, zpow_natCast]
       exact pow_mem (natCast_mem R p) m
-  have hpB (p : ℕ) (hp : p.Prime) : a p ∈ B := by
-    have hT := f.heckeTCuspNat_eq_eigenvalue_smul hp
-    rw [← f.qExpansion_coeff_eq_eigenvalue h₁ ⟨p, hp.pos⟩] at hT
-    have hrec := (heckeTCuspNat_eq_smul_iff_forall_qExpansion_coeff_prime_mul_ofUnitHom
-      hp f.mem_charSpace (a p)).mp hT
-    apply AddSubgroup.mem_multiplierRing.mpr
-    intro z hz
-    change z ∈ Submodule.span R (Set.range a) at hz
-    change a p * z ∈ W
-    induction hz using Submodule.span_induction with
-    | mem x hx =>
-      obtain ⟨m, rfl⟩ := hx
-      change a p * (qExpansion 1 f.toCuspForm).coeff m ∈ W
-      rw [← eq_sub_iff_add_eq.mp (hrec m)]
-      refine W.add_mem (ha _) ?_
-      split_ifs
-      · exact W.smul_mem (⟨_, hc p⟩ : R) (ha _)
-      · exact W.zero_mem
-    | zero => simp
-    | add x y _ _ hx hy => simpa [mul_add] using W.add_mem hx hy
-    | smul c x _ hx => simpa only [mul_smul_comm] using W.smul_mem c hx
-  apply hW.isIntegral_of_mem_multiplierRing (show (1 : ℂ) ∈ W from h₁ ▸ ha 1)
-  exact f.qExpansion_coeff_mem_of_forall_prime h₁ B hpB (fun p _ ↦
+  have hone : (1 : ℂ) ∈ W := h₁ ▸ Submodule.subset_span (Set.mem_range_self 1)
+  apply hW.isIntegral_of_mem_multiplierRing hone
+  exact f.qExpansion_coeff_mem_of_forall_prime h₁ B (fun p hp ↦
+    AddSubgroup.mem_multiplierRing.mpr (prime_coeff_mul_mem_span f h₁ R hp (hc p))) (fun p _ ↦
     AddSubgroup.mem_multiplierRing.mpr fun z hz ↦ W.smul_mem (⟨_, hc p⟩ : R) hz) n
 
 /-- The eigenvalues of every element of the prime-index Hecke algebra on a normalised full
@@ -178,11 +185,13 @@ theorem _root_.HeckeRing.GL2.Eigenform.isIntegral_eigenvalueHom (f : Eigenform N
     apply (heckeTCuspPrimeAlgebra_le_iff N k _).mpr
     intro p hp
     refine ⟨⟨_, heckeTCuspNat_mem_heckeTCuspPrimeAlgebra N k hp⟩, ?_, rfl⟩
-    change IsIntegral ℤ (f.eigenvalueHom h₁ _)
-    rw [f.eigenvalueHom_heckeTCuspNat h₁ hp]
+    apply ((integralClosure ℤ ℂ).mem_comap (f.eigenvalueHom h₁) _).mpr
+    rw [mem_integralClosure_iff, f.eigenvalueHom_heckeTCuspNat h₁ hp]
     exact f.isIntegral_qExpansion_coeff h₁ p
   obtain ⟨S, hS, he⟩ := hle T.property
-  exact (show S = T from Subtype.ext he) ▸ hS
+  have hST : S = T := Subtype.ext he
+  exact (mem_integralClosure_iff ℤ ℂ).mp
+    (((integralClosure ℤ ℂ).mem_comap (f.eigenvalueHom h₁) T).mp (hST ▸ hS))
 
 /-- The Fourier coefficients of a newform are algebraic integers, including at bad primes. -/
 theorem _root_.HeckeRing.GL2.Newform.isIntegral_qExpansion_coeff (f : Newform N k)
@@ -191,18 +200,11 @@ theorem _root_.HeckeRing.GL2.Newform.isIntegral_qExpansion_coeff (f : Newform N 
 
 /-- The field generated by the Fourier coefficients of a newform is a number field. -/
 instance numberField_CoefficientField (f : Newform N k) : NumberField (CoefficientField f) := by
-  let S := Set.range fun n : ℕ ↦ (qExpansion 1 f.toCuspForm).coeff n
-  obtain ⟨s, hs, hspan⟩ :=
-    (Submodule.fg_span_iff_fg_span_finset_subset S).mp f.toCuspForm.fg_span_range_qExpansion_coeff
-  let K := IntermediateField.adjoin ℚ (s : Set ℂ)
-  have : FiniteDimensional ℚ K := IntermediateField.finiteDimensional_adjoin fun x hx ↦ by
-    obtain ⟨n, rfl⟩ := hs hx
-    exact (f.isIntegral_qExpansion_coeff n).tower_top
-  have hle : CoefficientField f ≤ K := by
-    have hsK : Submodule.span ℤ (s : Set ℂ) ≤ K.toSubalgebra.toSubmodule.restrictScalars ℤ :=
-      Submodule.span_le.mpr (IntermediateField.subset_adjoin ℚ _)
-    exact (CoefficientField_le_iff f K).mpr fun n ↦
-      hsK (hspan ▸ Submodule.subset_span (Set.mem_range_self (n : ℕ)))
+  let K := IntermediateField.adjoin ℚ (Set.range fun n : ℕ ↦ (qExpansion 1 f.toCuspForm).coeff n)
+  have : FiniteDimensional ℚ K := f.toCuspForm.finiteDimensional_adjoin_range_qExpansion_coeff
+    fun n ↦ ((f.isIntegral_qExpansion_coeff n).tower_top (A := ℚ)).isAlgebraic
+  have hle : CoefficientField f ≤ K := (CoefficientField_le_iff f K).mpr fun n ↦
+    IntermediateField.subset_adjoin ℚ _ (Set.mem_range_self (n : ℕ))
   have := FiniteDimensional.of_injective (IntermediateField.inclusion hle).toLinearMap
     (IntermediateField.inclusion_injective hle)
   exact { }

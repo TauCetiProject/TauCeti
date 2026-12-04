@@ -10,11 +10,9 @@ public import Mathlib.NumberTheory.ModularForms.QExpansion
 public import Mathlib.RingTheory.Finiteness.Defs
 
 import TauCeti.NumberTheory.ModularForms.FiniteDimensional
-import TauCeti.NumberTheory.ModularForms.HeckeSlash.Diamond
 import TauCeti.NumberTheory.ModularForms.HeckeSlash.Finite
 import TauCeti.NumberTheory.ModularForms.HeckeSlash.Recurrence
 import TauCeti.NumberTheory.ModularForms.LevelOne.QExpansion
-import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 
 /-!
 # A finitely generated integer module for the coefficients of a cusp form
@@ -24,7 +22,8 @@ The Fourier coefficients of a cusp form on `Γ₁(N)` belong to a single finitel
 of all Hecke and diamond translates. The integral Hecke algebra is finite and the diamond group
 is finite. The coefficient formula for `Tₚ` gives the result by induction on the index.
 Multiplication by `E₄`, whose expansion has integer coefficients and constant term one,
-then gives the result in weight one.
+then gives the result in weight one. If the coefficients are algebraic over `ℚ`, they generate
+a finite extension of `ℚ`.
 
 The Hecke induction and the use of `E₄` are adapted from David Kurniadi Angdinata's
 [LeanBridge proof](https://github.com/CBirkbeck/LeanBridge/blob/4108aeed65157f5153b3b800cc1b65faf7d1a926/LeanBridge/ForMathlib/NumberTheory/ModularForms/Newform/CoefficientIntegrality.lean)
@@ -55,7 +54,8 @@ private theorem qExpansion_coeff_mem_of_hecke_diamond_first
     · rw [CuspFormClass.qExpansion_coeff_zero _ one_pos (one_mem_strictPeriods_Gamma1_map N)]
       exact M.zero_mem
     · exact hfirst t d
-    · obtain ⟨p, hp, hpn⟩ := Nat.exists_prime_and_dvd (show n + 2 ≠ 1 by omega)
+    · have hn : n + 2 ≠ 1 := by omega
+      obtain ⟨p, hp, hpn⟩ := Nat.exists_prime_and_dvd hn
       let m := (n + 2) / p
       have hmlt : m < n + 2 := Nat.div_lt_self (by omega) hp.one_lt
       have hm : p * m = n + 2 := Nat.mul_div_cancel' hpn
@@ -68,11 +68,11 @@ private theorem qExpansion_coeff_mem_of_hecke_diamond_first
       have hT : (qExpansion 1 (heckeTCuspNat k p g)).coeff m ∈ M := hc ▸ ih m hmlt T d
       rw [heckeTCuspNat_def,
         qExpansion_coeff_heckeSlashGamma1CuspFormEnd_diagCosetGamma1_of_prime k hp] at hT
-      change (qExpansion 1 g).coeff (n + 1 + 1) ∈ M
-      rw [← hm]
+      suffices h : (qExpansion 1 g).coeff (p * m) ∈ M by simpa only [hm] using h
       refine (add_mem_cancel_right ?_).mp hT
       split_ifs
-      · obtain ⟨j, hj⟩ := Int.eq_ofNat_of_zero_le (show 0 ≤ k - 1 by omega)
+      · have hk₀ : 0 ≤ k - 1 := by omega
+        obtain ⟨j, hj⟩ := Int.eq_ofNat_of_zero_le hk₀
         rw [hj, zpow_natCast, ← Nat.cast_pow, ← nsmul_eq_mul]
         apply M.smul_of_tower_mem
         by_cases hpN : p.Coprime N
@@ -111,7 +111,7 @@ private theorem exists_fg_qExpansion_coeff_mem (f : CuspForm ((Gamma1 N).map (ma
   have hE : qExpansion 1 (f.mulModularForm E) = qExpansion 1 f * qExpansion 1 E₄ := by
     rw [coe_mulModularForm, ModularForm.qExpansion_mul_coe one_pos
       (one_mem_strictPeriods_Gamma1_map N) f E]
-    rfl
+    simp only [E, ModularForm.coe_restrict]
   obtain ⟨M, hM, hcoeff⟩ :=
     exists_fg_qExpansion_coeff_mem_of_two_le (f.mulModularForm E) (by omega)
   let P : PowerSeries ℤ := 1 + 240 * TauCeti.divisorSumSeries 3
@@ -132,5 +132,26 @@ theorem fg_span_range_qExpansion_coeff (f : CuspForm ((Gamma1 N).map (mapGL ℝ)
     (Submodule.span ℤ (Set.range fun n : ℕ ↦ (qExpansion 1 f).coeff n)).FG := by
   obtain ⟨M, hM, hcoeff⟩ := exists_fg_qExpansion_coeff_mem f
   exact hM.of_le (Submodule.span_le.mpr (Set.range_subset_iff.mpr hcoeff))
+
+/-- If the Fourier coefficients of a cusp form are algebraic over `ℚ`, they generate a finite
+extension of `ℚ`. -/
+theorem finiteDimensional_adjoin_range_qExpansion_coeff
+    (f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k)
+    (hf : ∀ n : ℕ, IsAlgebraic ℚ ((qExpansion 1 f).coeff n)) :
+    FiniteDimensional ℚ (IntermediateField.adjoin ℚ
+      (Set.range fun n : ℕ ↦ (qExpansion 1 f).coeff n)) := by
+  let S := Set.range fun n : ℕ ↦ (qExpansion 1 f).coeff n
+  obtain ⟨s, hs, hspan⟩ :=
+    (Submodule.fg_span_iff_fg_span_finset_subset S).mp f.fg_span_range_qExpansion_coeff
+  let K := IntermediateField.adjoin ℚ (s : Set ℂ)
+  have : FiniteDimensional ℚ K := IntermediateField.finiteDimensional_adjoin fun x hx ↦ by
+    obtain ⟨n, rfl⟩ := hs hx
+    exact (hf n).isIntegral
+  have hle : IntermediateField.adjoin ℚ S ≤ K := by
+    have hsK : Submodule.span ℤ (s : Set ℂ) ≤ K.toSubalgebra.toSubmodule.restrictScalars ℤ :=
+      Submodule.span_le.mpr (IntermediateField.subset_adjoin ℚ _)
+    exact IntermediateField.adjoin_le_iff.mpr fun x hx ↦ hsK (hspan ▸ Submodule.subset_span hx)
+  exact FiniteDimensional.of_injective (IntermediateField.inclusion hle).toLinearMap
+    (IntermediateField.inclusion_injective hle)
 
 end CuspForm
