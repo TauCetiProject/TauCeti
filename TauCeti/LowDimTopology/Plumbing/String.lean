@@ -34,6 +34,8 @@ difference, and identifies the string of the reversed list with the reindexed st
   both ends.
 * `TauCeti.intersectionMatrix_stringPlumbing_reverse`: the string of `L.reverse` is the string of
   `L` read backwards.
+* `TauCeti.eq_comp_stringReverseEquiv_of_mulVec_eq`: on the reversed string, the solution of the
+  reindexed equations is the original solution read backwards.
 
 ## References
 
@@ -147,6 +149,11 @@ theorem val_stringReverseEquiv_apply (L : List ℕ) (i : Fin L.reverse.length) :
   simp [stringReverseEquiv, Fin.val_rev]
   omega
 
+/-- The digit of `L.reverse` at a sphere is the digit of `L` at the reindexed sphere. -/
+theorem getElem_reverse_stringReverseEquiv (L : List ℕ) (i : Fin L.reverse.length) :
+    L.reverse[i] = L[stringReverseEquiv L i] := by
+  simp only [Fin.getElem_fin, List.getElem_reverse, val_stringReverseEquiv_apply]
+
 /-- **The string of the reversed list is the string read backwards.** -/
 theorem intersectionMatrix_stringPlumbing_reverse (L : List ℕ) :
     (stringPlumbing L.reverse).intersectionMatrix =
@@ -155,12 +162,22 @@ theorem intersectionMatrix_stringPlumbing_reverse (L : List ℕ) :
   ext i j
   have hi : (i : ℕ) < L.length := by simpa using i.isLt
   have hj : (j : ℕ) < L.length := by simpa using j.isLt
-  have hrev : L.reverse[(i : ℕ)] = L[(stringReverseEquiv L i : ℕ)] := by
-    rw [List.getElem_reverse]
-    congr 1
-    simp only [val_stringReverseEquiv_apply]
-  simp only [Matrix.submatrix_apply, stringPlumbing_intersectionMatrix_apply, Fin.getElem_fin,
-    hrev, Fin.ext_iff, val_stringReverseEquiv_apply]
+  simp only [Matrix.submatrix_apply, stringPlumbing_intersectionMatrix_apply,
+    getElem_reverse_stringReverseEquiv, Fin.ext_iff, val_stringReverseEquiv_apply]
   congr 1 <;> split_ifs <;> first | rfl | omega
+
+/-- **Solving on the reversed string.** On a string whose digits are all at least `2`, if `z`
+solves `A z = w` on the string of `L`, then the solution of the reindexed equations on the string
+of `L.reverse` is `z` read backwards. -/
+theorem eq_comp_stringReverseEquiv_of_mulVec_eq {K : Type*} [Field K] [CharZero K] {L : List ℕ}
+    (hL : ∀ b ∈ L, 2 ≤ b) {w z : Fin L.length → K} {z' : Fin L.reverse.length → K}
+    (hz : (stringPlumbing L).intersectionMatrix.map (Int.cast : ℤ → K) *ᵥ z = w)
+    (hz' : (stringPlumbing L.reverse).intersectionMatrix.map (Int.cast : ℤ → K) *ᵥ z' =
+      w ∘ stringReverseEquiv L) :
+    z' = z ∘ stringReverseEquiv L := by
+  apply (isNegativeDefinite_stringPlumbing (L := L.reverse)
+    (by simpa using hL)).mulVec_map_intCast_injective
+  rw [hz', intersectionMatrix_stringPlumbing_reverse, ← Matrix.submatrix_map,
+    Matrix.submatrix_mulVec_equiv, Function.comp_assoc, Equiv.self_comp_symm, Function.comp_id, hz]
 
 end TauCeti

@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import Mathlib.Combinatorics.SimpleGraph.LapMatrix
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
+public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
 public import TauCeti.LowDimTopology.Plumbing.NegativeDefinite
 
 /-!
@@ -39,6 +39,8 @@ Seifert-fibred examples — without any per-graph square completion.
 
 ## Main results
 
+* `TauCeti.PlumbingGraph.intersectionForm_self_eq_sum_sub_lapMatrix`: the self-pairing is the
+  dominance sum `∑ i, (weight i + degree i) · (x i)²` minus the Laplacian form of the graph.
 * `TauCeti.PlumbingGraph.intersectionForm_self_le_weight_add_degree`: the diagonal-dominance upper
   bound `x · x ≤ ∑ i, (weight i + degree i) · (x i)²`.
 * `TauCeti.PlumbingGraph.isNegativeDefinite_of_degree_lt_neg_weight`: strict diagonal dominance
@@ -65,27 +67,18 @@ namespace PlumbingGraph
 
 variable {V : Type*} [DecidableEq V] [Fintype V] (P : PlumbingGraph V)
 
-omit [DecidableEq V] in
-/-- The adjacency cross-term sum of the intersection form is bounded above by the degree-weighted
-sum of squares: applying `2 (x i)(x j) ≤ (x i)² + (x j)²` on each edge and summing over the two
-endpoints turns each edge into a diagonal contribution to both of its endpoints. -/
-private theorem sum_adj_mul_le_degree_mul_sq (x : V → ℤ) :
-    (∑ i, ∑ j, if P.toSimpleGraph.Adj i j then x i * x j else 0) ≤
-      ∑ i, (P.toSimpleGraph.degree i : ℤ) * x i ^ 2 := by
-  classical
-  let y : V → ℚ := fun i => x i
-  have hlap := (SimpleGraph.posSemidef_lapMatrix ℚ P.toSimpleGraph).dotProduct_mulVec_nonneg y
-  rw [star_trivial, SimpleGraph.lapMatrix, Matrix.sub_mulVec, dotProduct_sub,
-    SimpleGraph.dotProduct_mulVec_degMatrix,
-    SimpleGraph.dotProduct_mulVec_adjMatrix] at hlap
-  rw [sub_nonneg] at hlap
-  dsimp [y] at hlap
-  simp only [pow_two]
-  have hlap' :
-      (∑ i, ∑ j, if P.toSimpleGraph.Adj i j then (x i : ℚ) * x j else 0) ≤
-        ∑ i, (P.toSimpleGraph.degree i : ℚ) * ((x i : ℚ) * x i) := by
-    simpa only [mul_assoc] using hlap
-  exact_mod_cast hlap'
+/-- The self-pairing of the intersection form is the dominance sum
+`∑ i, (weight i + degree i) · (x i)²` minus the Laplacian form of the underlying graph. -/
+theorem intersectionForm_self_eq_sum_sub_lapMatrix {R : Type*} [CommRing R] (x : V → ℤ) :
+    (P.intersectionForm x x : R) =
+      ∑ i, ((P.weight i + P.toSimpleGraph.degree i : ℤ) : R) * (x i : R) ^ 2 -
+        Matrix.toLinearMap₂' R (P.toSimpleGraph.lapMatrix R) (fun i => (x i : R))
+          fun i => (x i : R) := by
+  simp only [P.intersectionForm_self, Matrix.toLinearMap₂'_apply', SimpleGraph.lapMatrix,
+    Matrix.sub_mulVec, dotProduct_sub, SimpleGraph.dotProduct_mulVec_degMatrix,
+    SimpleGraph.dotProduct_mulVec_adjMatrix]
+  push_cast [apply_ite, add_mul, Finset.sum_add_distrib, pow_two, mul_assoc]
+  ring
 
 /-- The diagonal-dominance upper bound on the intersection form: the self-pairing is at most the
 sum, over spheres, of `(weight i + degree i)` times `(x i)²`. This is the quadratic-form estimate
@@ -93,14 +86,15 @@ underlying the negative-definiteness criterion. -/
 theorem intersectionForm_self_le_weight_add_degree (x : V → ℤ) :
     P.intersectionForm x x ≤
       ∑ i, (P.weight i + P.toSimpleGraph.degree i) * x i ^ 2 := by
-  rw [P.intersectionForm_self]
-  have hle := P.sum_adj_mul_le_degree_mul_sq x
-  have hcombine :
-      (∑ i, P.weight i * x i ^ 2) + ∑ i, (P.toSimpleGraph.degree i : ℤ) * x i ^ 2 =
-        ∑ i, (P.weight i + P.toSimpleGraph.degree i) * x i ^ 2 := by
-    rw [← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun i _ => by ring
-  linarith [hcombine]
+  have hsplit := P.intersectionForm_self_eq_sum_sub_lapMatrix (R := ℚ) x
+  have hLap := (SimpleGraph.posSemidef_lapMatrix ℚ P.toSimpleGraph).dotProduct_mulVec_nonneg
+    fun i => (x i : ℚ)
+  rw [star_trivial, ← Matrix.toLinearMap₂'_apply'] at hLap
+  have hle : (P.intersectionForm x x : ℚ) ≤
+      ((∑ i, (P.weight i + P.toSimpleGraph.degree i) * x i ^ 2 : ℤ) : ℚ) := by
+    push_cast at hsplit ⊢
+    linarith
+  exact_mod_cast hle
 
 /-- **Strict diagonal dominance implies negative-definiteness.** If every sphere's framing is more
 negative than its number of neighbours, `degree i < - weight i`, then the plumbing is negative
@@ -146,16 +140,10 @@ theorem isNegativeDefinite_of_preconnected_of_weight_add_degree_nonpos
   rw [P.isNegativeDefinite_iff_forall_intersectionForm_self_neg]
   intro x hx
   set y : V → ℚ := fun i => x i with hy
-  set S : ℚ := ∑ i, ((P.weight i + P.toSimpleGraph.degree i : ℤ) : ℚ) * y i ^ 2 with hS
+  set S : ℚ := ∑ i, ((P.weight i + P.toSimpleGraph.degree i : ℤ) : ℚ) * y i ^ 2
   set Lap : ℚ := Matrix.toLinearMap₂' ℚ (P.toSimpleGraph.lapMatrix ℚ) y y with hLap
-  -- The self-pairing is the dominance sum minus the Laplacian form.
-  have hsplit : (P.intersectionForm x x : ℚ) = S - Lap := by
-    rw [hS, hLap, P.intersectionForm_self, Matrix.toLinearMap₂'_apply', SimpleGraph.lapMatrix,
-      Matrix.sub_mulVec, dotProduct_sub, SimpleGraph.dotProduct_mulVec_degMatrix,
-      SimpleGraph.dotProduct_mulVec_adjMatrix]
-    push_cast [apply_ite]
-    simp only [hy, add_mul, Finset.sum_add_distrib]
-    ring_nf
+  have hsplit : (P.intersectionForm x x : ℚ) = S - Lap :=
+    P.intersectionForm_self_eq_sum_sub_lapMatrix x
   have hLap_nonneg : 0 ≤ Lap := by
     simpa [hLap, Matrix.toLinearMap₂'_apply'] using
       (SimpleGraph.posSemidef_lapMatrix ℚ P.toSimpleGraph).dotProduct_mulVec_nonneg y

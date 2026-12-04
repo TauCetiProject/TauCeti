@@ -178,27 +178,18 @@ theorem chernPoint_eq (i : ℕ) :
     t.chernPoint i = (((hjSeq t.hjString (t.q : ℤ) t.r i : ℤ) : ℚ) / t.q,
       ((hjSeq t.hjString (0 : ℤ) 1 i : ℤ) : ℚ) / t.q) := by
   have hq : (t.q : ℚ) ≠ 0 := by have := t.two_le_q; positivity
+  -- Dividing by `q` is additive, so it commutes with the recurrence.
   let f : ℤ →+ ℚ := (AddMonoidHom.mulLeft ((t.q : ℚ)⁻¹)).comp (Int.castAddHom ℚ)
-  have hX := map_hjSeq f t.hjString (t.q : ℤ) t.r i
-  have hY := map_hjSeq f t.hjString (0 : ℤ) 1 i
-  have hP₁ := map_hjSeq (AddMonoidHom.fst ℚ ℚ) t.hjString (1, 0)
-    ((t.r : ℚ) / t.q, 1 / (t.q : ℚ)) i
-  have hP₂ := map_hjSeq (AddMonoidHom.snd ℚ ℚ) t.hjString (1, 0)
-    ((t.r : ℚ) / t.q, 1 / (t.q : ℚ)) i
-  simp only [f, AddMonoidHom.coe_comp, Function.comp_apply, Int.cast_natCast,
-    AddMonoidHom.coe_mulLeft, Int.cast_zero, mul_zero, Int.cast_one, mul_one,
-    inv_mul_cancel₀ hq, Int.coe_castAddHom] at hX hY
-  simp only [AddMonoidHom.coe_fst, AddMonoidHom.coe_snd] at hP₁ hP₂
-  refine Prod.ext ?_ ?_
-  · rw [chernPoint, hP₁]
-    simp only [div_eq_inv_mul]
-    rw [hX]
-  · rw [chernPoint, hP₂]
-    simp only [div_eq_inv_mul, mul_one]
-    rw [hY]
+  have hf (n : ℤ) : f n = n / t.q := by simp [f, div_eq_inv_mul]
+  refine Prod.ext ?_ ?_ <;> dsimp only <;> rw [← hf, map_hjSeq]
+  · refine (map_hjSeq (AddMonoidHom.fst ℚ ℚ) t.hjString _ _ i).trans ?_
+    simp [f, hq, div_eq_inv_mul]
+  · refine (map_hjSeq (AddMonoidHom.snd ℚ ℚ) t.hjString _ _ i).trans ?_
+    simp [f, div_eq_inv_mul]
 
 /-- **The last point.** One step after the end of the string the points reach
 `P_{ℓ+1} = (0, 1)`. -/
+@[simp]
 theorem chernPoint_length_add_one : t.chernPoint (t.hjString.length + 1) = (0, 1) := by
   -- The remainders of the Hirzebruch–Jung algorithm end at `gcd(q, r) = 1` and then `0`, and the
   -- determinant of two solutions of the recurrence is constant.
@@ -230,7 +221,7 @@ theorem intersectionMatrix_mulVec_chernCoefficients :
         t.chernCoefficients = fun j => ((t.hjString[j] : ℕ) : ℚ) - 2 := by
   set f : ℕ → ℚ := fun k => (t.chernPoint k).1 + (t.chernPoint k).2 - 1 with hf
   have h₀ : f 0 = 0 := by simp [hf]
-  have hℓ : f (t.hjString.length + 1) = 0 := by simp [hf, t.chernPoint_length_add_one]
+  have hℓ : f (t.hjString.length + 1) = 0 := by simp [hf]
   ext j
   have hz : t.chernCoefficients = fun i : Fin t.hjString.length => f ((i : ℕ) + 1) := (rfl)
   rw [hz, stringPlumbing_mulVec_apply _ h₀ hℓ]
@@ -327,20 +318,10 @@ private theorem sum_mul_sub_two_eq_of_eq_reverse {L L' : List ℕ} (hLL : L' = L
       fun j => ((L'[j] : ℕ) : ℚ) - 2) :
     ∑ j, z' j * (((L'[j] : ℕ) : ℚ) - 2) = ∑ j, z j * (((L[j] : ℕ) : ℚ) - 2) := by
   subst hLL
-  set e := stringReverseEquiv L
-  have hrev (j : Fin L.reverse.length) : L.reverse[j] = L[e j] := by
-    have he : (e j : ℕ) = L.length - 1 - j := val_stringReverseEquiv_apply L j
-    simp only [Fin.getElem_fin, List.getElem_reverse, he]
-  have key : z' = z ∘ e := by
-    apply (TauCeti.isNegativeDefinite_stringPlumbing (L := L.reverse)
-      (by simpa using hL)).mulVec_map_intCast_injective
-    rw [hz', intersectionMatrix_stringPlumbing_reverse, ← Matrix.submatrix_map,
-      Matrix.submatrix_mulVec_equiv, Function.comp_assoc, Equiv.self_comp_symm,
-      Function.comp_id, hz]
-    funext j
-    simp only [Function.comp_apply, hrev, e]
-  rw [key]
-  exact Fintype.sum_equiv e _ _ fun j => by simp only [Function.comp_apply, hrev]
+  rw [eq_comp_stringReverseEquiv_of_mulVec_eq hL hz (hz'.trans (funext fun j => by
+    simp only [Function.comp_apply, getElem_reverse_stringReverseEquiv]))]
+  exact Fintype.sum_equiv (stringReverseEquiv L) _ _ fun j => by
+    simp only [Function.comp_apply, getElem_reverse_stringReverseEquiv]
 
 /-- **A swap preserves the local Chern self-intersection**: `c(q; 1, r') = c(q; 1, r)` for
 `r r' ≡ 1 mod q`. -/
@@ -405,20 +386,23 @@ theorem localChernSelfIntersection_of_q_eq_five_of_r_eq_two (hq : t.q = 5) (hr :
     hjString_of_q_eq_five_of_r_eq_two hq hr, hq, hr]
   norm_num [Finset.sum_range_succ]
 
+/-- `(5; 1, 3)` is the swap of `(5; 1, 2)`. -/
+private theorem isSwap_of_q_eq_five_of_r_eq_three (hq : t.q = 5) (hr : t.r = 3) :
+    (⟨5, 2, by norm_num, by norm_num, by norm_num⟩ : RotationType).IsSwap t :=
+  isSwap_iff.mpr ⟨hq, by rw [hr]; decide⟩
+
 /-- `(5; 1, 3)` is the swap of `(5; 1, 2)`, so its string is reversed. -/
 theorem hjString_of_q_eq_five_of_r_eq_three (hq : t.q = 5) (hr : t.r = 3) :
     t.hjString = [2, 3] := by
-  have h : (⟨5, 2, by norm_num, by norm_num, by norm_num⟩ : RotationType).IsSwap t :=
-    isSwap_iff.mpr ⟨hq, by rw [hr]; decide⟩
-  rw [h.hjString_eq, hjString_of_q_eq_five_of_r_eq_two rfl rfl, List.reverse_cons,
+  rw [(isSwap_of_q_eq_five_of_r_eq_three hq hr).hjString_eq,
+    hjString_of_q_eq_five_of_r_eq_two rfl rfl, List.reverse_cons,
     List.reverse_singleton, List.singleton_append]
 
 /-- `c(5; 1, 3) = -2/5`, as for its swap `(5; 1, 2)`. -/
 theorem localChernSelfIntersection_of_q_eq_five_of_r_eq_three (hq : t.q = 5) (hr : t.r = 3) :
     t.localChernSelfIntersection = -2 / 5 := by
-  have h : (⟨5, 2, by norm_num, by norm_num, by norm_num⟩ : RotationType).IsSwap t :=
-    isSwap_iff.mpr ⟨hq, by rw [hr]; decide⟩
-  rw [h.localChernSelfIntersection_eq, localChernSelfIntersection_of_q_eq_five_of_r_eq_two rfl rfl]
+  rw [(isSwap_of_q_eq_five_of_r_eq_three hq hr).localChernSelfIntersection_eq,
+    localChernSelfIntersection_of_q_eq_five_of_r_eq_two rfl rfl]
 
 /-- `(12; 1, 5)` is resolved by the string `[3, 2, 3]`. -/
 theorem hjString_of_q_eq_twelve_of_r_eq_five (hq : t.q = 12) (hr : t.r = 5) :

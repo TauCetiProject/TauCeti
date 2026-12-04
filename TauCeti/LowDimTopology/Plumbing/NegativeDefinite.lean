@@ -164,10 +164,8 @@ therefore determined by its intersection numbers with them. -/
 theorem IsNegativeDefinite.mulVec_map_intCast_injective {K : Type*} [Field K] [CharZero K]
     (h : P.IsNegativeDefinite) :
     Function.Injective (P.intersectionMatrix.map (Int.cast : ℤ → K)).mulVec := by
-  rw [Matrix.mulVec_injective_iff_isUnit, Matrix.isUnit_iff_isUnit_det, isUnit_iff_ne_zero]
-  have hdet := (Int.castRingHom K).map_det P.intersectionMatrix
-  rw [RingHom.mapMatrix_apply, eq_intCast, Int.coe_castRingHom] at hdet
-  rw [← hdet]
+  rw [Matrix.mulVec_injective_iff_isUnit, Matrix.isUnit_iff_isUnit_det, isUnit_iff_ne_zero,
+    ← Int.cast_det]
   exact_mod_cast h.det_intersectionMatrix_ne_zero
 
 /-- Cauchy--Schwarz for the intersection form: on a plumbing whose self-pairing is everywhere
