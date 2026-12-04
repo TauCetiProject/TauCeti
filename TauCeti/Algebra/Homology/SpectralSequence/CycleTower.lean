@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Functor.OfSequence
 public import Mathlib.CategoryTheory.Limits.Shapes.Countable
 public import TauCeti.Algebra.Homology.SpectralSequence.Tower
 public import TauCeti.CategoryTheory.Functor.MittagLefflerTower
@@ -50,33 +49,24 @@ variable {C : Type u} [Category.{v} C] [Abelian C] {κ : Type*} {c : ℤ → Com
 /-- The *cycle tower* `n ↦ Z_{r₀ + n}(pq)` of a spectral sequence at a position `pq`, with the
 inclusions of subobjects of the first-page object as transitions. -/
 def cycleTower : ℕᵒᵖ ⥤ C :=
-  Functor.ofOpSequence (X := fun n : ℕ ↦ (E.cyclesSubobject pq (r₀ + n) : C))
-    fun n ↦ Subobject.ofLE _ _ (E.cyclesSubobject_anti pq (by lia) (by lia))
+  (orderDualEquivalence ℕ).inverse ⋙
+    (Antitone.dual_left (f := fun n : ℕ ↦ E.cyclesSubobject pq (r₀ + n) (by lia))
+      fun _ _ _ ↦ E.cyclesSubobject_anti pq (by lia) (by lia)).functor ⋙
+    Subobject.underlying
 
 @[simp]
 lemma cycleTower_obj (n : ℕ) :
     (E.cycleTower pq).obj (op n) = (E.cyclesSubobject pq (r₀ + n) : C) :=
   rfl
 
-@[simp]
-lemma cycleTower_map_succ (n : ℕ) :
-    (E.cycleTower pq).map (homOfLE (Nat.le_add_right n 1)).op =
-      Subobject.ofLE _ _ (E.cyclesSubobject_anti pq (by lia) (by lia)) :=
-  Functor.ofOpSequence_map_homOfLE_succ _ n
-
 /-- The transition `Z_{r₀ + n}(pq) ⟶ Z_{r₀ + m}(pq)` of the cycle tower, for `m ≤ n`, is the
 inclusion of subobjects. -/
 @[simp]
 lemma cycleTower_map {m n : ℕ} (h : m ≤ n) :
     (E.cycleTower pq).map (homOfLE h).op =
-      Subobject.ofLE _ _ (E.cyclesSubobject_anti pq (by lia) (by lia)) := by
-  induction n, h using Nat.le_induction with
-  | base => exact ((E.cycleTower pq).map_id _).trans (Subobject.ofLE_refl _).symm
-  | succ n hmn ih =>
-    rw [show (homOfLE (hmn.trans (Nat.le_add_right n 1))).op =
-        (homOfLE (Nat.le_add_right n 1)).op ≫ (homOfLE hmn).op from rfl,
-      Functor.map_comp, cycleTower_map_succ, ih]
-    exact Subobject.ofLE_comp_ofLE _ _ _ _ _
+      Subobject.ofLE _ _
+        (E.cyclesSubobject_anti pq (r := r₀ + m) (r' := r₀ + n) (by lia) (by lia)) :=
+  rfl
 
 /-- At a regular position the transitions of the cycle tower are isomorphisms from some index on:
 the decreasing chain `Z_r(pq)` is eventually constant. -/
@@ -86,7 +76,7 @@ theorem exists_isIso_cycleTower_map (h : E.IsRegularAt pq) :
   refine ⟨(s - r₀).toNat, fun n hn ↦ ?_⟩
   have h : E.cyclesSubobject pq (r₀ + (n + 1 : ℕ)) = E.cyclesSubobject pq (r₀ + n) :=
     (hZ _ (by lia)).trans (hZ _ (by lia)).symm
-  rw [cycleTower_map_succ]
+  rw [cycleTower_map]
   exact (Subobject.isoOfEq _ _ h).isIso_hom
 
 /-- At a regular position the cycle tower has `lim¹ = 0`: its transitions are eventually
