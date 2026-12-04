@@ -128,15 +128,8 @@ theorem adjoinInv_hom_ext (hu : u ∈ M) {F F' : M.adjoinInv u →* T}
   have hw : F w = F' w := by
     calc F w = F w * (F' v * F' w) := by rw [← map_mul, hvw, map_one, mul_one]
       _ = F' w := by rw [← hM, ← mul_assoc, ← map_mul, hwv, map_one, one_mul]
-  refine MonoidHom.eq_of_eqOn_topM fun x _ ↦ ?_
-  have htop : closure (Subtype.val ⁻¹' insert u⁻¹ (M : Set G) : Set (M.adjoinInv u)) = ⊤ :=
-    closure_closure_coe_preimage
-  have hx : x ∈ closure (Subtype.val ⁻¹' insert u⁻¹ (M : Set G) : Set (M.adjoinInv u)) :=
-    htop ▸ mem_top x
-  refine MonoidHom.eqOn_closureM (fun y hy ↦ ?_) hx
-  rcases hy with hy | hy
-  · rwa [show y = w from Subtype.ext hy]
-  · exact hM ⟨y, hy⟩
+  exact MonoidHom.eq_of_eqOn_denseM closure_closure_coe_preimage fun y hy ↦
+    hy.elim (fun hy ↦ by rwa [show y = w from Subtype.ext hy]) (fun hy ↦ hM ⟨y, hy⟩)
 
 section Lift
 
@@ -219,7 +212,7 @@ theorem adjoinInvLift_comp_inclusion :
 theorem adjoinInvLift_inv :
     adjoinInvLift hu hcomm f hf ⟨u⁻¹, inv_mem_adjoinInv⟩ = ((hf.unit⁻¹ : Tˣ) : T) := by
   rw [adjoinInvLift_eq hu hcomm f hf (k := 1) (one_mem M) (by simp),
-    show (⟨1, one_mem M⟩ : M) = 1 from rfl, map_one, pow_one, mul_one]
+    (mk_eq_one M).mpr rfl, map_one, pow_one, mul_one]
 
 /-- **The universal property.** The extension `Submonoid.adjoinInvLift` is the only monoid
 homomorphism out of `M.adjoinInv u` that agrees with `f` on `M`. -/

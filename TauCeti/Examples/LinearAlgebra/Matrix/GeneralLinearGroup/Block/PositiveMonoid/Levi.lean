@@ -150,13 +150,9 @@ example :
   obtain ⟨k, hk⟩ :=
     (mem_adjoinInv_iff_exists_pow_mul_mem fun g _ ↦ commute_siegelElement g).mp hx
   -- `u₂ ^ k ν(ϖ)⁻¹` is `ν(ϖ)` for the cocharacter `(k - 1, -1, 0)`.
-  have hpow (s : Fin 3 → ℤ) (k : ℕ) :
-      blockCocharacter threeBlocks ϖ s ^ k = blockCocharacter threeBlocks ϖ (k • s) := by
-    induction k with
-    | zero => simp
-    | succ k ih => rw [pow_succ, ih, succ_nsmul, blockCocharacter_add]
   rw [mem_comap, map_mul, map_pow, map_inv, Subgroup.coe_subtype, coe_siegelElement_eq,
-    coe_partialElement, hpow, ← blockCocharacter_neg, ← blockCocharacter_add] at hk
+    coe_partialElement, ← blockCocharacter_nsmul, ← blockCocharacter_neg,
+    ← blockCocharacter_add] at hk
   obtain ⟨c, h, heq, hunit⟩ := exists_eq_zpow_smul_map_of_mem_positiveParahoricMonoid
     (ringJacobson_eq_maximalIdeal O).ge hϖ hk (i₀ := 3) fun i ↦ by fin_cases i <;> decide
   have h₂ : (ϖ : L)⁻¹ = (ϖ : L) ^ c * algebraMap O L (h 2 2) := by
@@ -175,6 +171,7 @@ example :
   have hπK : Ideal.Quotient.mk (maximalIdeal O) π = 0 :=
     Ideal.Quotient.eq_zero_iff_mem.mpr ((mem_maximalIdeal π).mpr hπ.not_isUnit)
   simp only [toBlock_apply, map_apply] at hunit
+  -- The `Unique` instance above makes `3` the default element of the last block.
   rw [show ((default : {i // threeBlocks i = threeBlocks 3}) : Fin 4) = 3 from rfl, h₃₂, map_mul,
     hπK, zero_mul] at hunit
   exact not_isUnit_zero hunit
