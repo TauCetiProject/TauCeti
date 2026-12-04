@@ -12,6 +12,7 @@ import Mathlib.FieldTheory.Fixed
 import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import TauCeti.NumberTheory.Padics.Module
+import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 /-!
 # Weights of continuous characters of a `p`-adic field
@@ -346,18 +347,11 @@ theorem logDeriv_prod {ι : Type*} (s : Finset ι) {δ : ι → Kˣ →* Eˣ}
     (∏ i ∈ s, δ i).logDeriv p = ∑ i ∈ s, (δ i).logDeriv p :=
   (HasLogDeriv.finsetProd s fun i hi ↦ hasLogDeriv_logDeriv (hδ i hi)).logDeriv_eq
 
-omit [FinitePadicExtension K p] [ValuativeRel E] [TopologicalSpace E]
-  [IsNonarchimedeanLocalField E] [FinitePadicExtension E p] in
-/-- The kernel of a character is open exactly when the character is `1` near `1`. -/
-private theorem isOpen_ker_iff_eventually_eq_one :
-    IsOpen (δ.ker : Set Kˣ) ↔ ∀ᶠ u in 𝓝 (1 : Kˣ), δ u = 1 :=
-  ⟨fun h ↦ h.mem_nhds δ.ker.one_mem, δ.ker.isOpen_of_mem_nhds⟩
-
 /-- **Smooth characters.** A continuous character has logarithmic derivative `0` exactly when its
 kernel is open. -/
 theorem logDeriv_eq_zero_iff (hδ : Continuous δ) :
     δ.logDeriv p = 0 ↔ IsOpen (δ.ker : Set Kˣ) := by
-  rw [isOpen_ker_iff_eventually_eq_one]
+  rw [δ.isOpen_ker_iff_eventually_eq_one]
   refine ⟨fun h ↦ ?_, fun h ↦
     (hasLogDeriv_one.congr_eventuallyEq (h.mono fun _ ↦ Eq.symm)).logDeriv_eq⟩
   filter_upwards [(hasLogDeriv_logDeriv (p := p) hδ).eventually_log_eq,
@@ -376,7 +370,8 @@ theorem logDeriv_eq_logDeriv_iff (hδ : Continuous δ) (hδ' : Continuous δ') :
   have hc : Continuous (δ'⁻¹ * δ) := (continuous_inv_iff.2 hδ').mul hδ
   have h0 : (δ'⁻¹ * δ).logDeriv p = 0 := by
     rw [logDeriv_mul (continuous_inv_iff.2 hδ') hδ, logDeriv_inv, h, neg_add_cancel]
-  filter_upwards [isOpen_ker_iff_eventually_eq_one.1 ((logDeriv_eq_zero_iff hc).1 h0)] with u hu
+  filter_upwards [(δ'⁻¹ * δ).isOpen_ker_iff_eventually_eq_one.1
+    ((logDeriv_eq_zero_iff hc).1 h0)] with u hu
   exact (inv_mul_eq_one.1 hu).symm
 
 /-! ### Algebraic characters -/
