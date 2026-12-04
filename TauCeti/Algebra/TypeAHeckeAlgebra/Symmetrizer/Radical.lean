@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Symmetrizer.Eigenline
-public import TauCeti.GroupTheory.Perm.Poincare
+public import TauCeti.Algebra.TypeAHeckeAlgebra.Symmetrizer.Normalization
 public import Mathlib.RingTheory.Jacobson.Radical
 import TauCeti.RingTheory.Jacobson.Basic
 import TauCeti.RingTheory.Idempotents.Jacobson
@@ -115,7 +115,7 @@ theorem parabolicEigenSum_univ_neg_inv_mem_jacobson_iff (q : Kˣ) (n : ℕ) :
 
 /-- At the repeated-root parameter `q² = -1`, the two-strand Hecke algebra modulo its
 Jacobson radical is isomorphic as a `K`-algebra to the coefficient field. -/
-theorem nonempty_quotient_jacobson_algEquiv_of_sq_eq_neg_one (q : Kˣ)
+theorem nonempty_quotient_jacobson_two_algEquiv_of_sq_eq_neg_one (q : Kˣ)
     (hq : (q : K) ^ 2 = -1) :
     Nonempty ((TypeAHeckeAlgebra K q 2 ⧸
       Ring.jacobson (TypeAHeckeAlgebra K q 2)) ≃ₐ[K] K) := by

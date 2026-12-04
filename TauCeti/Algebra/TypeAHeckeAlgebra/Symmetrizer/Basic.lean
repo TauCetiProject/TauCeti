@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Parabolic.Basic
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Reverse
 public import TauCeti.Algebra.Ring.QuadraticPow
-public import TauCeti.GroupTheory.Perm.Coxeter
 
 /-!
 # Parabolic q-symmetrizers
@@ -285,24 +284,5 @@ theorem isIdempotentElem_smul_parabolicEigenSum_univ [Fintype W] {a : R}
   have hidem := isIdempotentElem_smul_parabolicEigenSum cs Set.univ ha
   rw [cs.sum_parabolic_univ (fun w => a ^ (2 * cs.length w))] at hidem
   exact hidem h
-
-/-- On two strands, the full weighted symmetrizer is `1 + a • T₀`, for every weight `a`. -/
-theorem parabolicEigenSum_univ_two (a : R) :
-    parabolicEigenSum (q := q) (permCoxeterSystem 2) Set.univ a =
-      1 + a • T q (0 : Fin (2 - 1)) := by
-  classical
-  let cs := permCoxeterSystem 2
-  have hu : (Finset.univ : Finset (Equiv.Perm (Fin 2))) = {1, cs.simple 0} := by
-    symm
-    apply Finset.eq_univ_of_card
-    rw [Finset.card_pair (cs.simple_ne_one 0).symm, Fintype.card_perm,
-      Fintype.card_fin, Nat.factorial_two]
-  let := Fintype.ofFinite (cs.parabolic Set.univ)
-  rw [parabolicEigenSum_eq_sum,
-    cs.sum_parabolic_univ (fun w ↦ a ^ cs.length w • Tw q cs w), hu]
-  rw [Finset.sum_insert (Finset.notMem_singleton.mpr (cs.simple_ne_one 0).symm),
-    Finset.sum_singleton]
-  simp only [CoxeterSystem.length_one, pow_zero, Tw_one, one_smul,
-    CoxeterSystem.length_simple, pow_one, Tw_simple]
 
 end TauCeti.TypeAHeckeAlgebra
