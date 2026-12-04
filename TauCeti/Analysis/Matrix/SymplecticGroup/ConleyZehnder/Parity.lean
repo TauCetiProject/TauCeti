@@ -325,8 +325,8 @@ theorem two_lt_trace_iff_even_conleyZehnderIndex_fin_one {B : GLSymplectic (Fin 
   set M := ((B : GL (Fin 1 ⊕ Fin 1) ℝ) : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ)
   have hdet : M.det = 1 := SymplecticGroup.det_eq_one (mem_iff_mem_symplecticGroup.1 B.property)
   have h₁ : (1 - M).det = 2 - M.trace := by
-    have h := det_one_sub_reindex_pow finSumFinEquiv M 1
-    rw [pow_one, pow_one, det_one_sub_eq_two_sub_trace_of_det_eq_one
+    have h := det_one_sub_reindex finSumFinEquiv M
+    rw [det_one_sub_eq_two_sub_trace_of_det_eq_one
       (by rw [det_reindex_self, hdet]), trace_reindex_self] at h
     exact h.symm
   have hs := sign_det_one_sub_eq_negOnePow γ hB hk

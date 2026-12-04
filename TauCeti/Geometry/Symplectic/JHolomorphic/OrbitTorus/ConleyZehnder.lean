@@ -50,11 +50,17 @@ satisfies
 `t f'(t) = f(t) ∑_{k ≥ 1} (-1) ^ (1 - CZ(γᵏ)) t ^ k`
 
 (`TauCeti.X_mul_derivative_torusWeightSeries_of_conleyZehnderIndex_eq`). Over `ℚ` this says that
-`log f = ∑_{k ≥ 1} (-1) ^ (1 - CZ(γᵏ)) t ^ k / k`: Taubes's weight of the orbit torus is the factor
-of the orbit in the dynamical zeta function, with each iterate counted by the parity of its
-Conley–Zehnder index. This is the form of the local factors in which the indices of the orbits,
-rather than the determinant signs of their return maps, enter the comparison of the curve count of
-`S¹ × Y_φ` with the zeta function of `φ`.
+`log f = ∑_{k ≥ 1} (-1) ^ (1 - CZ(γᵏ)) t ^ k / k`: the local series of the label prescribed by
+`det (1 ∓ B)` is the factor of the orbit in the dynamical zeta function, with each iterate counted
+by the parity of its Conley–Zehnder index. This is the form of the local factors in which the
+indices of the orbits, rather than the determinant signs of their return maps, enter the comparison
+of the curve count of `S¹ × Y_φ` with the zeta function of `φ`.
+
+As in `TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.Weight`, the statements here are about
+the label that the signs of `det (1 ∓ B)` prescribe. Two comparisons are not proved here: that
+the determinant signs of the twisted normal operators of the orbit torus are those of
+`det (1 ∓ B)`, and that the index `CZ` used here agrees with the convention `CZ = -μ_RS` in the
+trivialization of the suspension.
 
 ## Main results
 
@@ -93,7 +99,7 @@ theorem orbitTorusTwistSign_zero_eq_negOnePow (γ : Path 1 B)
     (orbitTorusTwistSign (reindex finSumFinEquiv finSumFinEquiv
         ((B : GL (Fin 1 ⊕ Fin 1) ℝ) : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ)) 0 : ℤ) =
       (1 - k).negOnePow := by
-  rw [orbitTorusTwistSign_zero, ← pow_one (reindex _ _ _), det_one_sub_reindex_pow, pow_one,
+  rw [orbitTorusTwistSign_zero, det_one_sub_reindex,
     GLSymplectic.sign_det_one_sub_eq_negOnePow γ hB hk, Fintype.card_fin, Nat.cast_one]
 
 /-- **The twist label of an orbit torus is the parity of `CZ(γ) + CZ(γ²)`.** If paths of

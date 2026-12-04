@@ -19,7 +19,7 @@ determinant only changes sign, and the inverse, read back as a matrix with rows 
 `m`, does not change at all.
 
 Reindexing a square matrix `M` along one equivalence `e` on both sides is an algebra isomorphism,
-so it keeps the determinants of `1 - M ^ k` and `1 + M`.
+so it keeps the determinants of `1 - M`, `1 - M ^ k` and `1 + M`.
 
 ## Main statements
 
@@ -29,8 +29,8 @@ so it keeps the determinants of `1 - M ^ k` and `1 + M`.
   differ by the sign of the permutation `e ∘ e'⁻¹` of `m`.
 * `Matrix.inv_submatrix_id_symm_submatrix`: the matrix `(A.submatrix id e.symm)⁻¹.submatrix e id`,
   with rows `n` and columns `m`, does not depend on `e`.
-* `Matrix.det_one_sub_reindex_pow`, `Matrix.det_one_add_reindex`: reindexing keeps
-  `det (1 - M ^ k)` and `det (1 + M)`.
+* `Matrix.det_one_sub_reindex`, `Matrix.det_one_sub_reindex_pow`, `Matrix.det_one_add_reindex`:
+  reindexing keeps `det (1 - M)`, `det (1 - M ^ k)` and `det (1 + M)`.
 -/
 
 public section
@@ -73,6 +73,11 @@ theorem inv_submatrix_id_symm_submatrix (A : Matrix m n R) (e e' : n ≃ m) :
   rw [h]
   ext j i
   simp
+
+/-- Reindexing a square matrix `M` along one equivalence keeps `det (1 - M)`. -/
+theorem det_one_sub_reindex [Fintype n] [DecidableEq n] (e : m ≃ n) (M : Matrix m m R) :
+    (1 - reindex e e M).det = (1 - M).det := by
+  rw [← det_reindexAlgEquiv R R e, map_sub, map_one, coe_reindexAlgEquiv]
 
 /-- Reindexing a square matrix `M` along one equivalence keeps `det (1 - M ^ k)`. -/
 theorem det_one_sub_reindex_pow [Fintype n] [DecidableEq n] (e : m ≃ n) (M : Matrix m m R)
