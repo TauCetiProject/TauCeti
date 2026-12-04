@@ -323,9 +323,9 @@ theorem doubleCoset_natDiagGL_eq_iUnion_rightCosets (hp : 0 < p)
     obtain ⟨j, δ, hδ, heq⟩ := exists_mem_Gamma1_natDiagGL_mul hp hpN hγ
     exact ⟨j, mapGL ℚ δ, Subgroup.mem_map_of_mem _ hδ, heq⟩
   · intro j
-    exact ⟨mapGL ℚ (ModularGroup.T ^ (j : ℤ)),
+    exact mem_doubleCoset.mpr ⟨1, one_mem _, mapGL ℚ (ModularGroup.T ^ (j : ℤ)),
       Subgroup.mem_map_of_mem _ (T_zpow_mem_Gamma1 N _),
-      natDiagGL_mul_mapGL_T_zpow j⟩
+      by rw [one_mul, natDiagGL_mul_mapGL_T_zpow j]⟩
 
 /-- The chosen representative of `diagCosetGamma1 N p` has the same double coset as the
 canonical matrix `diag(1, p)`. -/

@@ -10,6 +10,7 @@ import TauCeti.Analysis.Fredholm.SmallPerturbation
 import TauCeti.Analysis.Fredholm.StabilizedPerturbation
 import TauCeti.Analysis.Normed.Operator.Surjective
 import TauCeti.Topology.Algebra.Module.Complement
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Coprod
 
 /-!
 # Stabilizing a Fredholm family over a compact set of parameters
@@ -22,7 +23,11 @@ stabilizer work over a whole compact set `K` of parameters, by summing the stabi
 many parameters whose neighbourhoods cover `K`. Enlarging a stabilizer keeps the stabilized
 operators onto (`ContinuousLinearMap.surjective_coprod_of_comp`), so the sum works near every
 point of `K`. The kernels and cokernels of the operators `T x` themselves may jump in dimension
-across `K`; no constant-rank hypothesis is made.
+across `K`; no constant-rank hypothesis is made. The same covering argument chooses, among
+stabilizing vectors that move continuously with the parameter, one finite family that spans the
+cokernels near all of `K`
+(`ContinuousLinearMap.exists_finset_eventually_nhdsSet_range_sup_span_eq_top`); this is how one
+finite family of perturbations is chosen over a compact moduli space.
 
 Over such a stabilizer:
 
@@ -48,6 +53,10 @@ Cauchy–Riemann operators are read from.
 * `ContinuousLinearMap.exists_stabilization_of_isCompact`: one finite-dimensional stabilizer,
   inside any dense subspace of the target, makes the stabilized operators onto near a compact set
   of Fredholm parameters.
+* `ContinuousLinearMap.exists_finset_eventually_nhdsSet_range_sup_span_eq_top`: if at each point
+  of a compact set of parameters finitely many vectors from a family depending continuously on the
+  parameter span the target together with the range, then one finite subfamily does so near the
+  whole compact set.
 * `ContinuousLinearMap.exists_pos_isFredholm_and_index_eq_of_isCompact`: over `ℝ` or `ℂ`, a
   perturbation radius for Fredholmness and the index, uniform over a compact set of parameters.
 * `ContinuousLinearMap.exists_stabilization_hasLocalSubbundleFrames_of_isCompact`: for a compact
@@ -100,6 +109,57 @@ theorem exists_stabilization_of_isCompact (hK : IsCompact K) (hT : ∀ x ∈ K, 
   obtain ⟨x, hxt, hy, hsurj⟩ := mem_iUnion₂.1 hy
   exact ⟨hy, surjective_coprod_of_comp (ι := Submodule.inclusion (Finset.le_sup hxt))
     (fun _ ↦ rfl) hsurj⟩
+
+/-- **One finite family of moving stabilizing vectors for a compact family.** Let `T` be continuous
+at each point of a compact set `K`, and let `v i : X → F`, for indices `i` in a set `s`, be vectors
+of the target depending on the parameter continuously at each point of `K`. Suppose that at each
+`x ∈ K` finitely many of the vectors `v i x`, `i ∈ s`, span the target together with the range of
+`T x`. Then one finite set `t ⊆ s` of indices does so at every parameter near `K`. Unlike in
+`ContinuousLinearMap.exists_stabilization_of_isCompact`, the stabilizing vectors move with the
+parameter, and no Fredholm hypothesis is made. -/
+theorem exists_finset_eventually_nhdsSet_range_sup_span_eq_top {ι : Type*} {s : Set ι}
+    {v : ι → X → F} (hK : IsCompact K) (hT : ∀ x ∈ K, ContinuousAt T x)
+    (hv : ∀ i ∈ s, ∀ x ∈ K, ContinuousAt (v i) x)
+    (hspan : ∀ x ∈ K, ∃ t : Finset ι, ↑t ⊆ s ∧
+      LinearMap.range (T x : E →ₗ[𝕜] F) ⊔ Submodule.span 𝕜 ((fun i ↦ v i x) '' t) = ⊤) :
+    ∃ t : Finset ι, ↑t ⊆ s ∧ ∀ᶠ x in 𝓝ˢ K,
+      LinearMap.range (T x : E →ₗ[𝕜] F) ⊔ Submodule.span 𝕜 ((fun i ↦ v i x) '' t) = ⊤ := by
+  classical
+  -- Near each point of `K`, the finite family of that point works: with the vectors `v i y`,
+  -- `i ∈ t`, as one operator `L y : 𝕜^t → F`, the condition is surjectivity of
+  -- `(e, a) ↦ T y e + L y a`, an open condition on an operator continuous in `y`.
+  have hloc (x : X) (hx : x ∈ K) : ∃ t : Finset ι, ↑t ⊆ s ∧ ∀ᶠ y in 𝓝 x,
+      LinearMap.range (T y : E →ₗ[𝕜] F) ⊔ Submodule.span 𝕜 ((fun i ↦ v i y) '' t) = ⊤ := by
+    obtain ⟨t, hts, ht⟩ := hspan x hx
+    set L : X → (t → 𝕜) →L[𝕜] F :=
+      fun y ↦ ∑ i : t, (toSpanSingleton 𝕜 (v i y)).comp (proj (R := 𝕜) (φ := fun _ : t ↦ 𝕜) i)
+    have hL (y : X) : LinearMap.range (L y : (t → 𝕜) →ₗ[𝕜] F) =
+        Submodule.span 𝕜 ((fun i ↦ v i y) '' t) := by
+      have : (L y : (t → 𝕜) →ₗ[𝕜] F) = Fintype.linearCombination 𝕜 fun i : t ↦ v i y := by
+        ext a
+        simp [L, Fintype.linearCombination_apply]
+      rw [this, Fintype.range_linearCombination, Set.image_eq_range]
+      -- The subtypes of `t` as a finset and as a set agree: `Finset.mem_coe` is `Iff.rfl`.
+      rfl
+    have hLc : ContinuousAt L x := by
+      refine tendsto_finsetSum _ fun i _ ↦ ContinuousAt.clm_comp ?_ continuousAt_const
+      exact (toSpanSingletonCLE (𝕜 := 𝕜) (E := F)).continuous.continuousAt.comp
+        (hv i (hts i.property) x hx)
+    have hiff (y : X) : Surjective ((T y).coprod (L y)) ↔
+        LinearMap.range (T y : E →ₗ[𝕜] F) ⊔ Submodule.span 𝕜 ((fun i ↦ v i y) '' t) = ⊤ := by
+      rw [surjective_coprod_iff, hL]
+    refine ⟨t, hts, ?_⟩
+    filter_upwards [((hT x hx).continuousLinearMapCoprod hLc).preimage_mem_nhds
+      (TauCeti.isOpen_setOf_surjective_of_completeSpace.mem_nhds ((hiff x).2 ht))] with y hy
+    exact (hiff y).1 hy
+  choose t hts ht using hloc
+  -- Finitely many of these neighbourhoods cover `K`; their index sets unite to one finite set.
+  obtain ⟨u, hu⟩ := hK.elim_nhds_subcover_nhdsSet' _ ht
+  refine ⟨u.biUnion fun x ↦ t x x.property, by simpa using fun x hx _ ↦ hts x hx,
+    mem_of_superset hu fun y hy ↦ ?_⟩
+  obtain ⟨x, hxu, hy⟩ := mem_iUnion₂.1 hy
+  refine eq_top_iff.2 (hy.ge.trans (sup_le_sup_left (Submodule.span_mono (image_mono ?_)) _))
+  exact_mod_cast Finset.subset_biUnion_of_mem (fun x : K ↦ t x x.property) hxu
 
 /-- **A uniform perturbation radius over a compact family.** Over `ℝ` or `ℂ`, let `T` be
 continuous at each point of a compact set `K`, with `T x` Fredholm for every `x ∈ K`. Then there is

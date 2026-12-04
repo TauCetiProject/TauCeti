@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 public import TauCeti.Topology.VectorBundle.Determinant.Dual
 public import TauCeti.Topology.VectorBundle.RestrictScalars
-import TauCeti.Analysis.Normed.Operator.ComplexLinearPart
+import TauCeti.Geometry.Manifold.VectorBundle.RestrictScalars
 
 /-!
 # Determinant lines of `C^n` vector bundles
@@ -184,13 +184,9 @@ theorem contMDiffVectorBundle_restrictScalars :
   obtain ⟨e', he', rfl⟩ := exists_eq_trivialization_of_memTrivializationAtlas ht'
   -- The complex coordinate changes of `E` are the complex-linear parts of its real ones.
   have hdet : ContMDiffOn IB 𝓘(ℝ, ℂ) n
-      (fun x ↦ (e.coordChangeL ℂ e' x : F →L[ℂ] F).det) (e.baseSet ∩ e'.baseSet) := by
-    refine ((ContinuousLinearMap.contDiff_det (𝕜 := ℂ) (E := F)).restrict_scalars ℝ
-      |>.contMDiff.comp_contMDiffOn (ContinuousLinearMap.complexLinearPartL.contMDiff
-        |>.comp_contMDiffOn (contMDiffOn_coordChangeL (IB := IB) e e'))).congr fun x _ ↦ ?_
-    simp only [Function.comp_apply, ContinuousLinearMap.complexLinearPartL_apply,
-      ← Trivialization.restrictScalars_coordChangeL ℝ ℂ e e',
-      ContinuousLinearMap.complexLinearPart_restrictScalars]
+      (fun x ↦ (e.coordChangeL ℂ e' x : F →L[ℂ] F).det) (e.baseSet ∩ e'.baseSet) :=
+    ((ContinuousLinearMap.contDiff_det (𝕜 := ℂ) (E := F)).restrict_scalars ℝ).contMDiff
+      |>.comp_contMDiffOn (contMDiffOn_coordChangeL_complex (IB := IB) e e')
   rw [trivialization_baseSet, trivialization_baseSet]
   refine ((ContinuousLinearMap.lsmul ℝ ℂ : ℂ →L[ℝ] ℂ →L[ℝ] ℂ).contMDiff.comp_contMDiffOn
     hdet).congr fun x hx ↦ ContinuousLinearMap.ext fun c ↦ ?_

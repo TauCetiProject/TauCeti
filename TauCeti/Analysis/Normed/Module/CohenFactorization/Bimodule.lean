@@ -125,8 +125,7 @@ theorem exists_apply_apply_eq_of_mem_essentialBimoduleSubmodule (L : A →L[𝕜
   have hyS : y ∈ essentialBimoduleSubmodule L R.flip := by
     refine (isClosed_essentialBimoduleSubmodule L R.flip).closure_subset_iff.2 ?_ hy
     rintro _ ⟨c, rfl⟩
-    exact apply_right_mem_essentialBimoduleSubmodule (L := L) (R := R.flip)
-      (fun a b z ↦ (hR z a b).symm) hLR' c hx
+    exact apply_right_mem_essentialBimoduleSubmodule hLR' c hx
   have hyL : y ∈ L.essentialSubmodule := essentialBimoduleSubmodule_le_left L R.flip hyS
   obtain ⟨a, z, ha, -, -, hLaz⟩ :=
     exists_apply_eq_of_mem_essentialSubmodule L hL hC hl.tendsto_mul_right hyL one_pos

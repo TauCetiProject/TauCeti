@@ -9,6 +9,7 @@ public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Ordinal
 public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Full
 public import TauCeti.AlgebraicTopology.SimplexCategory.Rigidity
 public import Mathlib.CategoryTheory.IsoCat
+public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Terminal
 
 /-!
 # The positive hom-category of the walking adjunction
@@ -80,6 +81,11 @@ instance : plusSimplex.Faithful := by
 simplex object and map. -/
 instance : plusSimplex.IsIso where
   bijective_obj := plusSimplex_obj_bijective
+
+/-- The empty positive endopath is initial in its hom-category. -/
+def isInitialIdPlus : Limits.IsInitial (𝟙 plus : plus ⟶ plus) :=
+  (WithInitial.starInitial.isInitialObj plusSimplex .star).ofIso
+    (eqToIso plusSimplex_obj_star)
 
 /-- The augmented simplex category is isomorphic to the positive endomorphism
 category of the walking adjunction, with strict inverse functor laws. -/

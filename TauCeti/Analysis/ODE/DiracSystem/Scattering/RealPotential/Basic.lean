@@ -77,17 +77,14 @@ private theorem diracScattering_conj_potential (hq : IntegrableOn q (Icc 0 t)) (
     indicator_comp_of_zero (f := q) (map_zero (starRingEnd ℂ))
   have hqc : IntegrableOn (fun s ↦ conj (q₀ s)) (uIcc 0 t) :=
     conjCLE.toContinuousLinearMap.integrable_comp hq₀t
-  have hA (p : ℝ → ℂ) (w : ℂ) :
-      diracScatteringA p t w = diracScatteringA ((Icc 0 t).indicator p) t w := by
-    rw [diracScatteringA_def, diracScatteringA_def, diracScatteringMatrix_indicator ht]
-  have hB (p : ℝ → ℂ) (w : ℂ) :
-      diracScatteringB p t w = diracScatteringB ((Icc 0 t).indicator p) t w := by
-    rw [diracScatteringB_def, diracScatteringB_def, diracScatteringMatrix_indicator ht]
-  have hAq : diracScatteringA q t z = diracScatteringA q₀ t z := hA q z
-  have hBq : diracScatteringB q t z = diracScatteringB q₀ t z := hB q z
+  have hAq : diracScatteringA q t z = diracScatteringA q₀ t z :=
+    (diracScatteringA_indicator ht z).symm
+  have hBq : diracScatteringB q t z = diracScatteringB q₀ t z :=
+    (diracScatteringB_indicator ht z).symm
   have hexp : exp (I * (t * -conj z)) = conj (exp (I * (t * z))) := by
     rw [← exp_conj]; congr 1; simp
-  rw [hA _ (-conj z), hB _ (-conj z), hAq, hBq, hc, diracScatteringA_eq hqc,
+  rw [← diracScatteringA_indicator ht (-conj z), ← diracScatteringB_indicator ht (-conj z), hAq,
+    hBq, hc, diracScatteringA_eq hqc,
     diracScatteringA_eq hq₀t, diracScatteringB_eq hqc, diracScatteringB_eq hq₀t,
     diracHermiteBiehler_neg_conj_of_eqOn_conj hq₀ (fun _ _ ↦ rfl) ht,
     diracHermiteBiehlerDirichlet_neg_conj_of_eqOn_conj hq₀ (fun _ _ ↦ rfl) ht, hexp]

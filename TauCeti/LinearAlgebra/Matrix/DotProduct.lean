@@ -36,7 +36,8 @@ ordered off-diagonal index pairs.
 For a matrix `J`, a vector orthogonal under `(u, v) ↦ u ⬝ᵥ J *ᵥ v`, or under the sesquilinear
 `(u, v) ↦ star u ⬝ᵥ J *ᵥ v`, to every element of a set is orthogonal to its span. For a
 self-adjoint unit `ρ`, the difference of two values of the sesquilinear form is `ρ` times a sum of
-two values at the differences divided by `ρ`.
+two values at the differences divided by `ρ`. A self-map preserving the sesquilinear form of an
+invertible matrix is multiplication by an invertible matrix, hence surjective.
 
 ## Main results
 
@@ -68,6 +69,8 @@ two values at the differences divided by `ρ`.
   `Matrix.star_dotProduct_mulVec_eq_zero_of_mem_span`: orthogonality to a set extends to its span.
 * `Matrix.star_dotProduct_mulVec_sub_eq`: with `D₁ = (u - u') / ρ` and `D₂ = (v - v') / ρ` for a
   self-adjoint unit `ρ`, `⟨u, v⟩ - ⟨u', v'⟩ = ρ (⟨D₁, v⟩ + ⟨u', D₂⟩)`.
+* `Matrix.surjective_of_isometry`: a self-map of `n → R` preserving the sesquilinear form of an
+  invertible matrix is surjective.
 -/
 
 public section
@@ -332,3 +335,27 @@ theorem Matrix.star_dotProduct_mulVec_sub_eq {m n R : Type*} [Fintype m] [Fintyp
   simp only [star_smul, hρ', star_sub, mulVec_smul, mulVec_sub, smul_dotProduct, dotProduct_smul,
     sub_dotProduct, dotProduct_sub, smul_eq_mul]
   linear_combination (-(star u ⬝ᵥ J *ᵥ v - star u' ⬝ᵥ J *ᵥ v')) * h1
+
+/-- **A map preserving a nondegenerate sesquilinear form is surjective**: if `J` is invertible
+and `T : (n → R) → (n → R)` satisfies `star (T u) ⬝ᵥ J *ᵥ T v = star u ⬝ᵥ J *ᵥ v` for all `u v`,
+then `T` is surjective (it is multiplication by an invertible matrix). -/
+theorem Matrix.surjective_of_isometry {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+    [StarRing R] {J : Matrix n n R} (hJ : IsUnit J.det) {T : (n → R) → (n → R)}
+    (hiso : ∀ u v, star (T u) ⬝ᵥ J *ᵥ T v = star u ⬝ᵥ J *ᵥ v) : Function.Surjective T := by
+  let M : Matrix n n R := of fun i j ↦ T (Pi.single j 1) i
+  have hM : ∀ v, (Mᴴ * J) *ᵥ T v = J *ᵥ v := fun v ↦ by
+    ext i; rw [← mulVec_mulVec]
+    simpa [M, dotProduct, mulVec, Pi.single_apply, apply_ite star] using hiso (Pi.single i 1) v
+  have hMJM : Mᴴ * J * M = J := by
+    ext i j; rw [Matrix.mul_apply]
+    simpa [M, mulVec, dotProduct, Pi.single_apply] using congrFun (hM (Pi.single j 1)) i
+  have hdetM : IsUnit M.det ∧ IsUnit Mᴴ.det := by
+    have h1 : Mᴴ.det * M.det = 1 := hJ.mul_left_cancel <| by
+      simpa [det_mul, mul_assoc, mul_left_comm, mul_comm] using congrArg det hMJM
+    exact ⟨isUnit_iff_exists_inv'.mpr ⟨Mᴴ.det, h1⟩, isUnit_iff_exists_inv.mpr ⟨M.det, h1⟩⟩
+  have hMJ : IsUnit (Mᴴ * J).det := by rw [det_mul]; exact hdetM.2.mul hJ
+  have hT : ∀ v, T v = M *ᵥ v := fun v ↦ by
+    have h : (Mᴴ * J) *ᵥ T v = (Mᴴ * J) *ᵥ (M *ᵥ v) := by rw [hM, mulVec_mulVec, hMJM]
+    simpa [mulVec_mulVec, nonsing_inv_mul _ hMJ, nonsing_inv_mul_cancel_left _ _ hMJ] using
+      congrArg ((Mᴴ * J)⁻¹ *ᵥ ·) h
+  intro ζ; exact ⟨M⁻¹ *ᵥ ζ, by rw [hT, mulVec_mulVec, mul_nonsing_inv _ hdetM.1, one_mulVec]⟩

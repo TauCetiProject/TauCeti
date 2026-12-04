@@ -9,7 +9,7 @@ public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import TauCeti.Analysis.InnerProductSpace.Euclidean.CrossProduct
 public import TauCeti.Analysis.PDE.Incompressible.BiotSavart.Law
 import Mathlib.MeasureTheory.Function.L2Space
-import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
+import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 
 /-!
 # The Biot–Savart law in three dimensions
@@ -53,10 +53,8 @@ local notation "ℝ³" => EuclideanSpace ℝ (Fin 3)
 /-- In three dimensions the divergence kernel is `x / (4π ‖x‖³)`. -/
 theorem divergenceKernel_euclideanSpace_three (x : ℝ³) :
     divergenceKernel volume x = (4 * Real.pi * ‖x‖ ^ 3)⁻¹ • x := by
-  have hball : volume.real (ball (0 : ℝ³) 1) = Real.pi * 4 / 3 := by
-    rw [measureReal_def, EuclideanSpace.volume_ball_fin_three]
-    simp [ENNReal.toReal_ofReal (by positivity : 0 ≤ Real.pi * 4 / 3)]
-  rw [divergenceKernel_apply, hball, finrank_euclideanSpace_fin, smul_smul,
+  rw [divergenceKernel_apply, EuclideanSpace.volume_real_ball_fin_three 0 zero_le_one, one_pow,
+    one_mul, finrank_euclideanSpace_fin, smul_smul,
     Real.rpow_neg (norm_nonneg x), Real.rpow_natCast, ← mul_inv]
   congr 2
   push_cast
