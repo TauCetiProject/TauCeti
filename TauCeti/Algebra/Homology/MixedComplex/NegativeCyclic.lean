@@ -61,15 +61,6 @@ universe v u
 
 variable {C : Type u} [Category.{v} C] [Preadditive C]
 
-/-- `b B + B b = 0` with the indices given by equations: for `j = i - 1`, `j' = i + 1` and
-`k = i`, the composite `b ≫ B` from `M_i` to `M_k` through `M_j` is minus `B ≫ b` through
-`M_{j'}`. -/
-lemma d_B_add_B_d_of_eq (M : MixedComplex C) {i j j' k : ℤ} (hj : j = i - 1)
-    (hj' : j' = i + 1) (hk : k = i) :
-    M.complex.d i j ≫ M.B j k + M.B i j' ≫ M.complex.d j' k = 0 := by
-  subst hj hj' hk
-  exact M.d_B_add_B_d _
-
 variable [HasProductsOfShape ℕ C] (M : MixedComplex C)
 
 /-- The term `∏_{i ≥ 0} M_{n + 2 i}` of the negative cyclic complex in degree `n`. -/
@@ -92,12 +83,9 @@ noncomputable def negativeCyclic : ChainComplex C ℤ where
   shape n m h := by
     simp only [ComplexShape.down_Rel] at h
     refine Pi.hom_ext _ _ fun i ↦ ?_
-    rcases i with _ | i
-    · rw [Pi.lift_comp_π, zero_comp, negativeCyclicDCoeff,
-        M.complex.shape _ _ (by simp only [ComplexShape.down_Rel]; omega), comp_zero]
-    · rw [Pi.lift_comp_π, zero_comp, negativeCyclicDCoeff,
-        M.complex.shape _ _ (by simp only [ComplexShape.down_Rel]; omega),
-        M.shape_B _ _ (by omega), comp_zero, comp_zero, add_zero]
+    rcases i with _ | i <;>
+      simp (disch := (try simp only [ComplexShape.down_Rel]); omega)
+        [negativeCyclicDCoeff, M.shape_B]
   d_comp_d' n m l hnm hml := by
     simp only [ComplexShape.down_Rel] at hnm hml
     subst hnm hml
@@ -156,6 +144,7 @@ lemma negativeCyclicMap_f_π (f : M ⟶ N) (n : ℤ) (i : ℕ) :
 @[simp]
 lemma negativeCyclicMap_id : negativeCyclicMap (𝟙 M) = 𝟙 M.negativeCyclic := by
   ext n : 1
+  simp only [negativeCyclicMap, id_hom, HomologicalComplex.id_f]
   exact Limits.Pi.map_id
 
 /-- `CC⁻` takes composites of morphisms of mixed complexes to composites. -/
@@ -163,8 +152,8 @@ lemma negativeCyclicMap_id : negativeCyclicMap (𝟙 M) = 𝟙 M.negativeCyclic 
 lemma negativeCyclicMap_comp (f : M ⟶ N) (g : N ⟶ P) :
     negativeCyclicMap (f ≫ g) = negativeCyclicMap f ≫ negativeCyclicMap g := by
   ext n : 1
-  exact (Limits.Pi.map_comp_map (fun i : ℕ ↦ f.hom.f (n + 2 * i))
-    fun i ↦ g.hom.f (n + 2 * i)).symm
+  simp only [negativeCyclicMap, comp_hom, HomologicalComplex.comp_f]
+  exact (Limits.Pi.map_comp_map _ _).symm
 
 variable (C) in
 /-- The negative cyclic complex as a functor from mixed complexes to chain complexes. -/
