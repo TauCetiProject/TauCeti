@@ -33,6 +33,7 @@ bounds.
 * `TauCeti.natCard_pow_eq_of_ne_zero`: the number of roots of `y ^ d = a` for `a ≠ 0`.
 * `TauCeti.card_filter_pow_eq_eq_card_filter_zero_add_mul`: the number of points of
   `y ^ d = g(x)`.
+* `TauCeti.card_filter_units_pow_eq_one`: exactly `gcd(q - 1, c)` units satisfy `a ^ c = 1`.
 * `TauCeti.sum_card_filter_mul_pow_eq_one`: summed over the units `a`, the sizes of the sets
   `{x : (a * g(x)) ^ c = 1}` add up to `gcd(q - 1, c) · #{x : g(x) ≠ 0}`.
 
@@ -90,6 +91,15 @@ theorem card_filter_pow_eq_eq_card_filter_zero_add_mul {α : Type*} [Fintype α]
   rw [card_filter, Fintype.sum_prod_type]
   simp_rw [← card_filter, hfiber, sum_add_distrib, ← mul_sum, sum_boole, Nat.cast_id]
 
+/-- **The number of `c`-th roots of unity.** Let `F` be a finite group with zero whose units form
+a cyclic group, for instance a finite field, and let `F` have `q` elements. Then exactly
+`gcd(q - 1, c)` units `a` satisfy `a ^ c = 1`. -/
+theorem card_filter_units_pow_eq_one [Fintype F] [DecidableEq F] (c : ℕ) :
+    #{a : Fˣ | a ^ c = 1} = (Nat.card F - 1).gcd c := by
+  rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card, IsCyclic.natCard_pow_eq,
+    Nat.card_units]
+  simp
+
 /-- **Rescaling the values of a function by the units.** Let `F` be a finite group with zero whose
 units form a cyclic group, for instance a finite field. Let `F` have `q` elements, and let `c ≠ 0`.
 For every function `g : α → F` on a finite type `α`,
@@ -108,8 +118,7 @@ theorem sum_card_filter_mul_pow_eq_one {α : Type*} [Fintype α] [Fintype F] [De
       simp_rw [hu, ← Fintype.card_subtype, ← Nat.card_eq_fintype_card]
       have he : Nat.card {a : Fˣ // (a * u) ^ c = 1} = Nat.card {y : Fˣ // y ^ c = 1} :=
         Nat.card_congr ((Equiv.mulRight u).subtypeEquiv fun _ ↦ Iff.rfl)
-      rw [he, IsCyclic.natCard_pow_eq, Nat.card_units]
-      simp
+      rw [he, Nat.card_eq_fintype_card, Fintype.card_subtype, card_filter_units_pow_eq_one]
     · simp [not_not.mp hx, zero_pow hc]
   simp_rw [card_filter]
   rw [sum_comm]
