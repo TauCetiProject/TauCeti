@@ -158,23 +158,24 @@ instance : VAdd (PointwiseHom G C A) S.AddSection where
   vadd u s := ⟨s.toAddMonoidHom + S.incl.comp (PointwiseHom.evalPairing u), fun c => by simp⟩
 
 /-- The underlying additive map of a translated section. -/
-theorem toAddMonoidHom_vadd (u : PointwiseHom G C A) (s : S.AddSection) :
+theorem AddSection.toAddMonoidHom_vadd (u : PointwiseHom G C A) (s : S.AddSection) :
     (u +ᵥ s).toAddMonoidHom = s.toAddMonoidHom + S.incl.comp (PointwiseHom.evalPairing u) := (rfl)
 
 @[simp]
-theorem vadd_apply (u : PointwiseHom G C A) (s : S.AddSection) (c : C) :
+theorem AddSection.vadd_apply (u : PointwiseHom G C A) (s : S.AddSection) (c : C) :
     (u +ᵥ s) c = s c + S.incl (u c) := by
-  rw [← AddSection.coe_toAddMonoidHom, toAddMonoidHom_vadd]
+  rw [← AddSection.coe_toAddMonoidHom, AddSection.toAddMonoidHom_vadd]
   simp [PointwiseHom.evalPairing_apply]
 
-/-- Two sections differ by an additive map `C → A`, characterized by `incl_vsub_apply`. -/
+/-- Two sections differ by an additive map `C → A`, characterized by
+`TauCeti.ContCohomology.DiscreteShortExact.AddSection.incl_vsub_apply`. -/
 noncomputable instance : VSub (PointwiseHom G C A) S.AddSection where
   vsub s t := PointwiseHom.of G <|
     (AddMonoidHom.ofInjective S.incl_injective).symm.toAddMonoidHom.comp
       ((s.toAddMonoidHom - t.toAddMonoidHom).codRestrict S.incl.range (s.sub_mem_range t))
 
 /-- The difference of two sections, as the preimage under `incl` of `s - t`. -/
-theorem vsub_def (s t : S.AddSection) :
+theorem AddSection.vsub_def (s t : S.AddSection) :
     (s -ᵥ t : PointwiseHom G C A) = PointwiseHom.of G
       ((AddMonoidHom.ofInjective S.incl_injective).symm.toAddMonoidHom.comp
         ((s.toAddMonoidHom - t.toAddMonoidHom).codRestrict S.incl.range (s.sub_mem_range t))) :=
@@ -182,9 +183,9 @@ theorem vsub_def (s t : S.AddSection) :
 
 /-- The difference of two sections, viewed in `B`. -/
 @[simp]
-theorem incl_vsub_apply (s t : S.AddSection) (c : C) :
+theorem AddSection.incl_vsub_apply (s t : S.AddSection) (c : C) :
     S.incl ((s -ᵥ t : PointwiseHom G C A) c) = s c - t c := by
-  rw [vsub_def, PointwiseHom.of_apply, AddMonoidHom.comp_apply,
+  rw [AddSection.vsub_def, PointwiseHom.of_apply, AddMonoidHom.comp_apply,
     ← AddMonoidHom.ofInjective_apply S.incl_injective]
   simp
 
