@@ -224,7 +224,7 @@ theorem sixJ_swap_columns (a b c d e f : ℕ) : sixJ a b c d e f = sixJ b a c e 
     tauto
   · rw [triangleCoefficient_comm b a, triangleCoefficient_comm b d, triangleCoefficient_comm e a,
       triangleCoefficient_comm e d]
-    simp only [racahSummand_swap]
+    conv_rhs => rw [sum_congr rfl fun z _ ↦ racahSummand_swap ..]
     ring
 
 /-- **Cyclic permutation of the columns** [Edmonds, (6.2.4)]:
@@ -247,7 +247,7 @@ theorem sixJ_swap_rows (a b c d e f : ℕ) : sixJ a b c d e f = sixJ d e c a b f
   rw [sixJ_def, sixJ_def, sum_sixJTerm_eq_sum_racahSummand, sum_sixJTerm_eq_sum_racahSummand]
   simp only [add_comm, add_left_comm, add_assoc]
   refine if_congr (by tauto) ?_ rfl
-  simp only [racahSummand_reverse]
+  conv_rhs => rw [sum_congr rfl fun z _ ↦ racahSummand_reverse ..]
   ring
 
 /-! ### A vanishing entry -/
