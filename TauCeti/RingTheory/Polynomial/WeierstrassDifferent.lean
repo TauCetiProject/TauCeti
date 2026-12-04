@@ -61,12 +61,11 @@ theorem exists_eq_smul_of_dvd_sub_mul
     (hx : E ∣ aeval z Q - algebraMap Λ S c * x) :
     ∃ Q' : Λ[X], Q' ∈ Λ[X]_e ∧ Q = c • Q' := by
   obtain ⟨r, hr, -⟩ := hdiv x
-  obtain ⟨r₀, -, huniq⟩ := hdiv (algebraMap Λ S c * x)
-  have hleft : ⟨Q, hQ⟩ = r₀ := huniq ⟨Q, hQ⟩ (dvd_sub_comm.mp hx)
   have hmul : E ∣ algebraMap Λ S c * x - aeval z (c • r : Λ[X]_e).val := by
     simpa [mul_sub, Algebra.smul_def] using hr.mul_left (algebraMap Λ S c)
-  have hright : c • r = r₀ := huniq (c • r) hmul
-  exact ⟨r.val, r.property, congrArg Subtype.val (hleft.trans hright.symm)⟩
+  have heq : (⟨Q, hQ⟩ : Λ[X]_e) = c • r :=
+    (hdiv (algebraMap Λ S c * x)).unique (dvd_sub_comm.mp hx) hmul
+  exact ⟨r.val, r.property, congrArg Subtype.val heq⟩
 
 /-- If `θ : S →+* O` lifts divisibility by `θ (algebraMap Λ S c)` modulo `E` and `(z, E)` admits
 Weierstrass division of degree `e`, then `θ (algebraMap Λ S c) ∣ θ (aeval z Q)` for `Q ∈ Λ[X]_e`
@@ -88,13 +87,12 @@ theorem dvd_natCast_of_dvd_aeval_derivative_sub_mul
     c ∣ (e : Λ) := by
   rcases eq_or_ne e 0 with rfl | he
   · simp
-  have hr_deg : ∀ i, e ≤ i → r.coeff i = 0 := fun i hi ↦
-    coeff_eq_zero_of_degree_lt (lt_of_lt_of_le (mem_degreeLT.mp hr) (by exact_mod_cast hi))
+  have hr_deg := (degree_lt_iff_coeff_zero r e).mp (mem_degreeLT.mp hr)
   have hP'_deg : (X ^ e - r).derivative ∈ Λ[X]_e := by
-    rw [mem_degreeLT, degree_lt_iff_coeff_zero]
-    intro i hi
-    simp [coeff_derivative, coeff_X_pow, hr_deg (i + 1) (by omega),
-      Nat.ne_of_gt (Nat.lt_succ_of_le hi)]
+    by_cases hP : X ^ e - r = 0
+    · simp [hP]
+    · exact mem_degreeLT.mpr <| (degree_derivative_lt hP).trans_le <|
+        (degree_sub_le _ _).trans (max_le (degree_X_pow_le e) (mem_degreeLT.mp hr).le)
   obtain ⟨Q', -, hQ'⟩ := exists_eq_smul_of_dvd_sub_mul hdiv hP'_deg hx
   have htop : (X ^ e - r).derivative.coeff (e - 1) = (e : Λ) := by
     have he1 : 1 ≤ e := Nat.one_le_iff_ne_zero.mpr he
