@@ -52,19 +52,6 @@ open CategoryTheory Abelian
 
 universe t t' w v u v' u'
 
-namespace CategoryTheory.Functor
-
-/-- For a full functor `φ : C' ⥤ C` and `F : C ⥤ AddCommGrpCat.{w}`, evaluating `φ ⋙ F` on
-`φ.preimage (q ≫ g)` factors as `F.map g (F.map q x)`. -/
-theorem map_preimage_comp_apply {C : Type u} [Category.{v} C] {C' : Type u'} [Category.{v'} C']
-    (φ : C' ⥤ C) [φ.Full] {A : C'} {b : C} (q : φ.obj A ⟶ b) {F : C ⥤ AddCommGrpCat.{w}}
-    {d : C'} (g : b ⟶ φ.obj d) (x : F.obj (φ.obj A)) :
-    (φ ⋙ F).map (φ.preimage (q ≫ g)) x = F.map g (F.map q x) := by
-  simp only [Functor.comp_map, φ.map_preimage, Functor.map_comp,
-    AddCommGrpCat.hom_comp, AddMonoidHom.comp_apply]
-
-end CategoryTheory.Functor
-
 namespace CategoryTheory.Subfunctor
 
 variable {C : Type u} [Category.{v} C] {C' : Type u'} [Category.{v'} C'] (φ : C' ⥤ C)
@@ -93,10 +80,13 @@ theorem quotientSieveIso_hom_comp_freeHomAddEquiv_symm [φ.Full] [φ.Faithful]
   rw [AddCommGrpCat.free_map_apply]
   refine (ConcreteCategory.comp_apply _ _ _).trans ?_
   rw [AddCommGrpCat.free_map_apply]
-  simp only [ι_app, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk, quotientSieveIso_hom_app_apply]
+  simp only [ι_app, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk, Functor.comp_obj, toFunctor_obj,
+    quotientSieveIso_hom_app_apply]
   rw [AddCommGrpCat.freeMk_eq_of, AddCommGrpCat.freeMk_eq_of,
     e_A.freeHomAddEquiv_symm_apply_app_of, Equiv.symm_apply_apply,
-    e_b.freeHomAddEquiv_symm_apply_app_of, φ.map_preimage_comp_apply]
+    e_b.freeHomAddEquiv_symm_apply_app_of]
+  simp only [Functor.comp_map, φ.map_preimage, Functor.map_comp,
+    AddCommGrpCat.hom_comp, AddMonoidHom.comp_apply]
 
 /-- If `φ : C' ⥤ C` is full, `R : Subfunctor H_A` contains every morphism `f : A ⟶ d` whose image
 `φ.map f` factors through `q : φ.obj A ⟶ b`, and sections of `F` at `b` are determined by their
@@ -114,8 +104,10 @@ theorem map_eq_zero_of_quotientSieve [φ.Full] {F : C ⥤ AddCommGrpCat.{w}}
   simp only [Functor.whiskerLeft_app]
   refine AddCommGrpCat.free_hom_ext fun g ↦ ?_
   rw [AddCommGrpCat.freeMk_eq_of, e_b.freeHomAddEquiv_symm_apply_app_of,
-    e_b.freeHomAddEquiv_symm_apply_app_of, map_zero, ← φ.map_preimage_comp_apply]
-  exact h_dies d (φ.preimage (q ≫ e_b.homEquiv.symm g)) (h_mem _ _ (φ.map_preimage _).symm)
+    e_b.freeHomAddEquiv_symm_apply_app_of, map_zero]
+  simpa only [Functor.comp_map, φ.map_preimage, Functor.map_comp,
+    AddCommGrpCat.hom_comp, AddMonoidHom.comp_apply] using
+    h_dies d (φ.preimage (q ≫ e_b.homEquiv.symm g)) (h_mem _ _ (φ.map_preimage _).symm)
 
 /-- If `φ : C' ⥤ C` is full and faithful, `R : Subfunctor H_A` is cut out uniquely by factoring
 through `q : φ.obj A ⟶ b`, every map `ℤ[φ ⋙ H_b] ⟶ φ ⋙ F` comes from a section of `F` at `b`,

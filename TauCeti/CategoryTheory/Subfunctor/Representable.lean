@@ -147,16 +147,40 @@ noncomputable def quotientSieveIso [φ.Full] [φ.Faithful]
 
 /-- Evaluating the forward map of `quotientSieveIso` on `x : H_b.obj (φ.obj d)` lifts
 `q ≫ e_b.homEquiv.symm x` along `φ` and applies `e_A.homEquiv`. -/
+@[simp]
 theorem quotientSieveIso_hom_app_apply [φ.Full] [φ.Faithful]
     (h_factor : ∀ {d : C'} (f : A ⟶ d), e_A.homEquiv f ∈ R.obj d →
       ∃! g : b ⟶ φ.obj d, q ≫ g = φ.map f)
     (h_mem : ∀ {d : C'} (f : A ⟶ d) (g : b ⟶ φ.obj d), q ≫ g = φ.map f →
       e_A.homEquiv f ∈ R.obj d)
     (d : C') (x : H_b.obj (φ.obj d)) :
-    ((R.quotientSieveIso φ e_A e_b q h_factor h_mem).hom.app d x).val =
+    (ConcreteCategory.hom (X := H_b.obj (φ.obj d)) (Y := ↥(R.obj d))
+      ((R.quotientSieveIso φ e_A e_b q h_factor h_mem).hom.app d) x).val =
       e_A.homEquiv (φ.preimage (q ≫ e_b.homEquiv.symm x)) := by
   simp only [quotientSieveIso, NatIso.ofComponents_hom_app, Equiv.toIso, TypeCat.hom_ofHom,
     TypeCat.Fun.coe_mk, Equiv.ofBijective_apply]
+
+/-- The inverse of `quotientSieveIso` at `y : R.toFunctor.obj d` sends `y` to the unique
+morphism `g : b ⟶ φ.obj d` factoring `φ.map (e_A.homEquiv.symm y.val)` through `q`. -/
+theorem quotientSieveIso_inv_app_spec [φ.Full] [φ.Faithful]
+    (h_factor : ∀ {d : C'} (f : A ⟶ d), e_A.homEquiv f ∈ R.obj d →
+      ∃! g : b ⟶ φ.obj d, q ≫ g = φ.map f)
+    (h_mem : ∀ {d : C'} (f : A ⟶ d) (g : b ⟶ φ.obj d), q ≫ g = φ.map f →
+      e_A.homEquiv f ∈ R.obj d)
+    (d : C') (y : R.toFunctor.obj d) :
+    q ≫ e_b.homEquiv.symm ((R.quotientSieveIso φ e_A e_b q h_factor h_mem).inv.app d y) =
+      φ.map (e_A.homEquiv.symm y.val) := by
+  have h := ConcreteCategory.congr_hom
+    ((R.quotientSieveIso φ e_A e_b q h_factor h_mem).inv_hom_id_app d) y
+  have hval : e_A.homEquiv (φ.preimage (q ≫ e_b.homEquiv.symm
+      ((R.quotientSieveIso φ e_A e_b q h_factor h_mem).inv.app d y))) = y.val := by
+    simpa only [ConcreteCategory.comp_apply, NatTrans.id_app, ConcreteCategory.id_apply,
+      Functor.comp_obj, toFunctor_obj, quotientSieveIso_hom_app_apply] using congrArg Subtype.val h
+  have hpre : φ.preimage (q ≫ e_b.homEquiv.symm
+      ((R.quotientSieveIso φ e_A e_b q h_factor h_mem).inv.app d y)) =
+      e_A.homEquiv.symm y.val := by
+    rw [← hval, Equiv.symm_apply_apply]
+  rw [← hpre, φ.map_preimage]
 
 end QuotientSieve
 
