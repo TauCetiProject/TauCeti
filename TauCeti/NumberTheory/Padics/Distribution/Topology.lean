@@ -121,8 +121,7 @@ theorem continuous_stage (h : ℕ) :
 continuous exactly when each of its restrictions to the stages is continuous. -/
 theorem continuous_iff {X : Type*} [TopologicalSpace X] {f : X → LocallyAnalyticDistribution p K} :
     Continuous f ↔ ∀ h, Continuous fun x ↦ stage h (f x) := by
-  simp only [continuous_iInf_rng, continuous_induced_rng]
-  rfl
+  simp only [continuous_iInf_rng, continuous_induced_rng, Function.comp_def]
 
 /-- A map into the distributions is uniformly continuous exactly when each of its restrictions to
 the stages is uniformly continuous. -/
@@ -141,8 +140,7 @@ theorem uniformContinuous_stage (h : ℕ) :
 theorem tendsto_iff {ι : Type*} {l : Filter ι} {f : ι → LocallyAnalyticDistribution p K}
     {μ : LocallyAnalyticDistribution p K} :
     Tendsto f l (𝓝 μ) ↔ ∀ h, Tendsto (fun i ↦ stage h (f i)) l (𝓝 (stage h μ)) := by
-  simp only [nhds_iInf, nhds_induced, tendsto_iInf, tendsto_comap_iff]
-  rfl
+  simp only [nhds_iInf, nhds_induced, tendsto_iInf, tendsto_comap_iff, Function.comp_def]
 
 /-- **The topology of distributions is given by the stage seminorms.** -/
 theorem withSeminorms_stageSeminorm :
@@ -182,8 +180,7 @@ theorem isUniformEmbedding_pi_stage :
   injective _ _ hμν := ext fun h ↦ congrFun hμν h
   toIsUniformInducing := by
     simp_rw [isUniformInducing_iff_uniformSpace, uniformSpace_eq_iInf, Pi.uniformSpace_eq,
-      UniformSpace.comap_iInf, ← UniformSpace.comap_comap]
-    rfl
+      UniformSpace.comap_iInf, ← UniformSpace.comap_comap, Function.comp_def]
 
 /-- The restrictions of distributions to the stages are exactly the compatible families of
 continuous linear functionals on the stages. -/

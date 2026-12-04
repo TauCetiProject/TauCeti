@@ -113,11 +113,14 @@ noncomputable def amiceTransformContinuousAlgEquiv :
     LocallyAnalyticDistribution p K ≃A[K] _root_.PowerSeries.OnOpenDisc.subring K 1 where
   toAlgEquiv := amiceTransformAlgEquiv
   continuous_toFun := by
-    simpa [← amiceTransformAlgEquiv_toLinearEquiv] using
-      continuous_amiceTransformEquiv (p := p) (K := K)
+    change Continuous amiceTransformAlgEquiv
+    rw [← AlgEquiv.coe_toLinearEquiv, amiceTransformAlgEquiv_toLinearEquiv]
+    exact continuous_amiceTransformEquiv
   continuous_invFun := by
-    simpa [← amiceTransformAlgEquiv_toLinearEquiv, ← AlgEquiv.toLinearEquiv_symm] using
-      continuous_amiceTransformEquiv_symm (p := p) (K := K)
+    change Continuous amiceTransformAlgEquiv.symm
+    rw [← AlgEquiv.coe_toLinearEquiv, AlgEquiv.toLinearEquiv_symm,
+      amiceTransformAlgEquiv_toLinearEquiv]
+    exact continuous_amiceTransformEquiv_symm
 
 /-- The underlying power series of `amiceTransformContinuousAlgEquiv μ` is `amiceTransform μ`. -/
 @[simp]
