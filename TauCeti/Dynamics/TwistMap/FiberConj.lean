@@ -72,9 +72,11 @@ theorem openStripFiberConj_symm :
 theorem openStripFiberConj_source (hs : F.source = univ ×ˢ φ.source)
     (ht : F.target = univ ×ˢ φ.source) :
     (openStripFiberConj φ F).source = univ ×ˢ φ.target := by
+  have hm : MapsTo F (univ ×ˢ φ.source) (univ ×ˢ φ.source) := by
+    simpa only [hs, ht] using F.mapsTo
   ext ⟨x, y⟩
   simpa [openStripFiberConj, hs] using fun hy : y ∈ φ.target =>
-    ⟨φ.map_target hy, ((hs ▸ ht ▸ F.mapsTo :) ⟨mem_univ x, φ.map_target hy⟩).2⟩
+    ⟨φ.map_target hy, (hm ⟨mem_univ x, φ.map_target hy⟩).2⟩
 
 /-- If `F` maps the strip `ℝ × φ.source` onto itself, the conjugate maps the strip
 `ℝ × φ.target` onto itself. -/
@@ -177,11 +179,11 @@ theorem openStripFiberConj (hF : IsMonotoneTwistMap ℓ φ.source F)
     (hGc.differentiableOn one_ne_zero).differentiableAt
       ((isOpen_univ.prod φ.open_target).mem_nhds hp)
   have h₁ := (ContinuousLinearMap.fst ℝ ℝ ℝ).hasFDerivAt.comp_hasDerivAt y
-    (hGd.hasFDerivAt.comp_hasDerivAt y (hasDerivAt_prodMk_right x y))
+    (hasDerivAt_slice_right hGd)
   have h₂ : HasDerivAt (fun t => (F (x, t)).1) (fderiv ℝ F (x, φ.symm y) (0, 1)).1
       (φ.symm y) :=
     (ContinuousLinearMap.fst ℝ ℝ ℝ).hasFDerivAt.comp_hasDerivAt (φ.symm y)
-      (hFd.hasFDerivAt.comp_hasDerivAt (φ.symm y) (hasDerivAt_prodMk_right x (φ.symm y)))
+      (hasDerivAt_slice_right hFd)
   have h₃ := (h₂.comp y (φ.hasDerivAt_symm hy (hderiv _ (φ.map_target hy)).ne'
     (hφy y hy))).congr_of_eventuallyEq
     (f₁ := ⇑(ContinuousLinearMap.fst ℝ ℝ ℝ) ∘ (⇑(TauCeti.openStripFiberConj φ F) ∘ Prod.mk x))
