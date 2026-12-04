@@ -17,8 +17,8 @@ is a Hankel transform of `φ` of order `n/2 - 1`:
 `𝓕f(ξ) = 2π |ξ|^{1-n/2} ∫₀^∞ φ(r) J_{n/2-1}(2π|ξ| r) r^{n/2} dr` for `ξ ≠ 0`
 (Vilenkin–Klimyk, *Representation of Lie Groups and Special Functions*, Vol. 2, §10.2.6 (1)–(2),
 p. 186; Dieudonné, *Special Functions and Linear Representations of Lie Groups*, §16, p. 57).
-The proof integrates in polar coordinates: the integral of the plane wave over the sphere of
-radius `r` is the zonal Bessel function `Ω_n(2π, |ξ| r)` times the area of the unit sphere
+The proof integrates in polar coordinates: the integral over unit vectors `u` of the plane wave
+evaluated at `r • u` is the zonal Bessel function `Ω_n(2π, |ξ| r)` times the area of the unit sphere
 (`TauCeti.integral_toSphere_exp_inner`), and the zonal function is a Bessel function of order
 `n/2 - 1`.
 
