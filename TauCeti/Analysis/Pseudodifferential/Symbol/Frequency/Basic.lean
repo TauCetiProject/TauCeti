@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Basic
+public import TauCeti.Analysis.Pseudodifferential.Symbol.UniformlySmoothing
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Deriv
@@ -26,7 +27,8 @@ A smooth coefficient `b(ξ)` with `‖D^k b(ξ)‖ ≤ C_k ⟨ξ⟩ ^ (m - k)` i
   `TauCeti.Symbol.coefficient_comp_besselPotential_comp_besselPotential`) and trivial for `s = 0`
   (`TauCeti.Symbol.coefficient_comp_besselPotential_zero`);
 * `TauCeti.Symbol.ofSchwartzFrequency`: a Schwartz coefficient as a uniform symbol of every real
-  order, hence a smoothing symbol;
+  order, hence a smoothing and a uniformly smoothing symbol
+  (`TauCeti.Symbol.isUniformlySmoothing_ofSchwartzFrequency`);
 * `TauCeti.Symbol.ofInner`: the linear coefficient `⟪ξ, v⟫`, a uniform symbol of order `1`. For
   `v ≠ 0` and a nontrivial fibre it has no smaller order
   (`TauCeti.Symbol.not_exists_coefficient_eq_ofInner_coefficient`).
@@ -276,14 +278,17 @@ theorem isUniform_ofSchwartzFrequency (m : ℝ) (f : 𝓢(CoordinateSpace n, V �
   unfold ofSchwartzFrequency
   exact isUniform_ofFrequency _ _
 
+/-- A Schwartz frequency coefficient gives a uniformly smoothing symbol: a uniform symbol of every
+real order with the same coefficient. -/
+theorem isUniformlySmoothing_ofSchwartzFrequency (m : ℝ) (f : 𝓢(CoordinateSpace n, V →L[ℂ] W)) :
+    (ofSchwartzFrequency m f).IsUniformlySmoothing :=
+  isUniformlySmoothing_iff.2 fun r ↦ ⟨ofSchwartzFrequency r f, isUniform_ofSchwartzFrequency r f,
+    funext fun ⟨_, _⟩ ↦ by simp only [coefficient_ofSchwartzFrequency]⟩
+
 /-- A Schwartz frequency coefficient is smoothing in the original native symbol sense. -/
 theorem isSmoothing_ofSchwartzFrequency (m : ℝ) (f : 𝓢(CoordinateSpace n, V →L[ℂ] W)) :
-    (ofSchwartzFrequency m f).IsSmoothing := by
-  apply isSmoothing_iff.2
-  intro r
-  refine ⟨ofSchwartzFrequency r f, ?_⟩
-  funext ⟨x, ξ⟩
-  simp only [coefficient_ofSchwartzFrequency]
+    (ofSchwartzFrequency m f).IsSmoothing :=
+  (isUniformlySmoothing_ofSchwartzFrequency m f).isSmoothing
 
 end SchwartzFrequency
 
