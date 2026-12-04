@@ -89,7 +89,7 @@ theorem delta_eq_zero_of_forall_exists_pow_eq [IsHausdorff (Ideal.span {(p : A)}
 `φ(y) = y ^ p`. -/
 theorem frobenius_eq_pow_of_forall_exists_pow_eq [Fact p.Prime]
     [IsHausdorff (Ideal.span {(p : A)}) A] {y : A} (hy : ∀ n : ℕ, ∃ z : A, z ^ (p ^ n) = y) :
-    frobenius p A y = y ^ p := by
-  rw [frobenius_apply, delta_eq_zero_of_forall_exists_pow_eq hy, mul_zero, add_zero]
+    frobenius p A y = y ^ p :=
+  frobenius_apply_of_delta_eq_zero (delta_eq_zero_of_forall_exists_pow_eq hy)
 
 end TauCeti.DeltaRing
