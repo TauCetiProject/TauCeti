@@ -30,11 +30,17 @@ commutative ring with an endomorphism `φ` satisfying `φ x = x ^ p`, `φ τ = x
 - **General exponents** (`TauCeti.associated_pow_sub_one_mul_prod_of_isUnit_geom_sum`,
   `TauCeti.associated_pow_sub_one_mul_prod_of_mem_jacobson`,
   `TauCeti.associated_pow_sub_one_mul_prod_of_not_isUnit`): factoring out the geometric sum for
-  `n.divMaxPow p` at `x ^ p ^ padicValNat p n` extends the factorization to arbitrary `n`.
+  `n.divMaxPow p` at `x ^ p ^ padicValNat p n` extends the factorization to arbitrary `n`
+  whenever the geometric sum is a unit, e.g. when `x ^ p ^ padicValNat p n - 1 ∈ Ring.jacobson R`
+  (or is a non-unit in a local ring) and `(n.divMaxPow p : R)` is a unit.
 - **Congruence divisibility** (`TauCeti.exists_mem_ideal_dvd_mul_pow_add`,
-  `TauCeti.exists_mul_pow_add_mul_eq_mul`, `TauCeti.exists_mem_ideal_pow_sub_one_dvd_mul_pow_add`,
-  `TauCeti.exists_mul_pow_add_mul_eq_mul_pow_sub_one`): when `φ^[b + 1] e - c ∈ I` (or is divisible
-  by `z`) for `b < padicValNat p n`, `x ^ n - 1` divides `τ * e * (c ^ padicValNat p n + r)`.
+  `TauCeti.exists_mul_pow_add_mul_eq_mul`): if `d ∣ τ * ∏ b ∈ Finset.range (v + 1), f b` and
+  `f (b + 1) - c ∈ I` (respectively `z ∣ f (b + 1) - c`) for `b < v`, then there exists `r ∈ I`
+  such that `d ∣ τ * f 0 * (c ^ v + r)` (respectively `α, β` with
+  `τ * f 0 * (c ^ v + β * z) = α * d`). The corollaries
+  `TauCeti.exists_mem_ideal_pow_sub_one_dvd_mul_pow_add` and
+  `TauCeti.exists_mul_pow_add_mul_eq_mul_pow_sub_one` specialize `d = x ^ n - 1` and
+  `f b = φ^[b] e` under the Jacobson-radical and unit hypotheses above.
 
 ## References
 
@@ -57,9 +63,10 @@ theorem associated_iterate_mul_prod {R : Type*} [CommMonoid R] (φ : R →* R) {
     (hφτ : φ τ = μ) (hassoc : Associated μ (τ * e)) (a : ℕ) :
     Associated (φ^[a] μ) (τ * ∏ b ∈ Finset.range (a + 1), φ^[b] e) := by
   have hstep (b : ℕ) : Associated (φ^[b] μ) (φ^[b] τ * φ^[b] e) := by
-    induction b with
-    | zero => exact hassoc
-    | succ b ih => simpa only [Function.iterate_succ_apply', map_mul] using ih.map φ
+    let ψ : Monoid.End R := φ
+    have h := hassoc.map (ψ ^ b)
+    rw [map_mul, Monoid.End.coe_pow] at h
+    exact h
   induction a with
   | zero => simpa using hassoc
   | succ a ih =>
