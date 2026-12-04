@@ -78,6 +78,15 @@ theorem matrixElement_eq_apply (i k : Fin (d + 1)) (g : SU2) :
     matrixElement d i k g = unitaryModel d g (EuclideanSpace.single k 1) i := by
   simp [matrixElement_def, EuclideanSpace.inner_single_left]
 
+/-- The matrix element `D_{m'm}(g)` is the `m'`-th coordinate of `g e_m` in the weight-basis model
+`TauCeti.SU2.symPowerModel d`, rescaled by `√(i! (d - i)!) / √(k! (d - k)!)`. -/
+theorem matrixElement_eq_monomialNorm_div_mul_symPowerModel_apply (i k : Fin (d + 1)) (g : SU2) :
+    matrixElement d i k g = ((monomialNorm d i / monomialNorm d k : ℝ) : ℂ) *
+      symPowerModel d g (EuclideanSpace.single k 1) i := by
+  simp only [matrixElement_eq_apply, unitaryModel_apply, monomialScale_apply,
+    monomialScale_symm_single, map_smul, PiLp.smul_apply, smul_eq_mul, Complex.ofReal_div]
+  ring
+
 /-- **The basis expansion** `T(g) e_m = ∑_{m'} D_{m'm}(g) e_{m'}`. -/
 theorem unitaryModel_single (g : SU2) (k : Fin (d + 1)) :
     unitaryModel d g (EuclideanSpace.single k 1) =
@@ -162,17 +171,13 @@ four entries of `g`. -/
 theorem matrixElement_eq_entrySum (i k : Fin (d + 1)) (g : SU2) :
     matrixElement d i k g = entrySum d i k (g : Matrix (Fin 2) (Fin 2) ℂ) := by
   set A := (g : Matrix (Fin 2) (Fin 2) ℂ)
-  have hn (l : Fin (d + 1)) : (monomialNorm d l : ℂ) = ((√(l ! * (d - l)!) : ℝ) : ℂ) := by
-    rw [monomialNorm_def]
   calc matrixElement d i k g
       -- the matrix element is a rescaled coefficient of the binary form of `T(g) e_k`
       = ((√(i ! * (d - i)!) / √(k ! * (d - k)!) : ℝ) : ℂ) *
           (toBinaryForm d (symPowerModel d g (EuclideanSpace.single k 1))).coeff
             (Finsupp.single 0 (i : ℕ) + Finsupp.single 1 (d - i)) := by
-        rw [coeff_toBinaryForm, matrixElement_eq_apply, unitaryModel_apply, monomialScale_apply,
-          monomialScale_symm_single, map_smul, PiLp.smul_apply, smul_eq_mul, hn, hn,
-          Complex.ofReal_div]
-        ring
+        rw [matrixElement_eq_monomialNorm_div_mul_symPowerModel_apply, coeff_toBinaryForm,
+          monomialNorm_def, monomialNorm_def]
     -- that binary form is `z₁^k z₂^{d-k}` under the substitution by `gᵀ`
     _ = ((√(i ! * (d - i)!) / √(k ! * (d - k)!) : ℝ) : ℂ) *
           (linearSubst A.transpose (X 0 ^ (k : ℕ) * X 1 ^ (d - k))).coeff
@@ -208,6 +213,7 @@ theorem matrixElement_mul (i j : Fin (d + 1)) (g h : SU2) :
   simp [inner_smul_right, matrixElement_def, mul_comm]
 
 /-- **Unitarity**: `D_{m'm}(g⁻¹) = conj D_{mm'}(g)`. -/
+@[simp]
 theorem matrixElement_inv (i j : Fin (d + 1)) (g : SU2) :
     matrixElement d i j g⁻¹ = conj (matrixElement d j i g) := by
   rw [matrixElement_def, (isUnitary_unitaryModel d).inner_map_right, inv_inv, matrixElement_def,
@@ -225,6 +231,7 @@ theorem sum_matrixElement_mul_conj_matrixElement (i j : Fin (d + 1)) (g : SU2) :
 
 /-- The torus is diagonal in the matrix elements: `D_{m'm}(diag(e^{iθ}, e^{-iθ}))` is
 `e^{2imθ}` when `m' = m` and `0` otherwise. -/
+@[simp]
 theorem matrixElement_torusExp (i j : Fin (d + 1)) (θ : ℝ) :
     matrixElement d i j (torusExp θ) =
       if i = j then Complex.exp (2 * magneticWeight d i * θ * Complex.I) else 0 := by
@@ -244,9 +251,9 @@ theorem matrixElement_torusExp_pi_mul (i j : Fin (d + 1)) (g : SU2) :
       rw [magneticWeight_def]
       push_cast
       ring
-    rw [this, Complex.exp_add, Complex.exp_nat_mul_two_pi_mul_I, one_mul, Complex.exp_natCast_mul,
-      Complex.exp_neg, Complex.exp_pi_mul_I, inv_neg, inv_one]
-  simp [matrixElement_mul, matrixElement_torusExp, he]
+    rw [this]
+    simp [Complex.exp_add, Complex.exp_natCast_mul, Complex.exp_neg, ← inv_pow]
+  simp [matrixElement_mul, he]
 
 end SU2
 

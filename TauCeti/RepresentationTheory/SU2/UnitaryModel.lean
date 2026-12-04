@@ -151,6 +151,7 @@ noncomputable def toBinaryForm :
 /-- The `i`-th weight vector is the monomial `z₁^i z₂^{d-i}`, which is
 `TauCeti.polynomialMonomial ℂ d (d - i)` in the convention `x ^ (d - j) * y ^ j` of that
 declaration. -/
+@[simp]
 theorem toBinaryForm_single (i : Fin (d + 1)) :
     toBinaryForm d (EuclideanSpace.single i 1) = polynomialMonomial ℂ d (d - i) := by
   have hs : Sym.ofFn (fun l : Fin d ↦ if (l : ℕ) < d - (d - i) then (0 : Fin 2) else 1) =
