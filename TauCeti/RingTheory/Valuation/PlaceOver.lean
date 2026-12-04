@@ -71,9 +71,9 @@ namespace ValuationSubring
 variable {K Ω : Type*} [Field K] [Field Ω] [Algebra K Ω] (A : ValuationSubring Ω)
   {v w : HeightOneSpectrum (𝓞 K)}
 
-/-- An integer of `K` maps into every valuation subring of `Ω`: it is integral over `ℤ`,
-and a valuation subring is integrally closed. -/
+/-- An integer of `K` maps into every valuation subring of `Ω`. -/
 theorem algebraMap_ringOfIntegers_mem (x : 𝓞 K) : algebraMap K Ω (x : K) ∈ A := by
+  -- The image of an integer is integral over `ℤ`, and a valuation subring is integrally closed.
   have hb : IsIntegral ℤ (algebraMap K Ω (x : K)) :=
     x.prop.algebraMap
   exact Subring.isIntegrallyClosed_iff.mp inferInstance hb.tower_top
