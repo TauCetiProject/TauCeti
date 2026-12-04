@@ -59,7 +59,6 @@ variable {𝕜 E H M F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpac
 
 /-- A set cut out in `U` by `f x = c` is the level of the restriction of `f` to the open
 submanifold `U`, with the same points. -/
-@[expose]
 def regularLevelOnHomeomorph (hp : ∀ x, p x ↔ x ∈ U ∧ f x = c) :
     {x : M // p x} ≃ₜ {x : U // f x = c} where
   toFun x := ⟨⟨x.val, ((hp x).1 x.property).1⟩, ((hp x).1 x.property).2⟩
@@ -75,7 +74,7 @@ omit [NormedAddCommGroup F] in
 theorem coe_coe_regularLevelOnHomeomorph_apply (hp : ∀ x, p x ↔ x ∈ U ∧ f x = c)
     (x : {x : M // p x}) :
     ((regularLevelOnHomeomorph hp x : U) : M) = x :=
-  rfl
+  (rfl)
 
 omit [NormedAddCommGroup F] in
 /-- The inverse identification of the two levels does not move points. -/
@@ -83,7 +82,7 @@ omit [NormedAddCommGroup F] in
 theorem coe_regularLevelOnHomeomorph_symm_apply (hp : ∀ x, p x ↔ x ∈ U ∧ f x = c)
     (y : {x : U // f x = c}) :
     ((regularLevelOnHomeomorph hp).symm y : M) = y :=
-  rfl
+  (rfl)
 
 /-- If `f` is `C^m` at the points of `{x : M // p x}`, its restriction to `U` is `C^m` at the
 points of its level. -/
@@ -135,8 +134,9 @@ theorem regularLevelOnChartedSpace_chartAt (hf : ∀ x, p x → ContMDiffAt I �
         (regularLevelChartAt (contMDiffAt_restrict_regularLevelOn hp hf)
           (isRegularValue_restrict_regularLevelOn hp hreg) hn
           (regularLevelOnHomeomorph hp x)) :=
-  congrArg (regularLevelOnHomeomorph hp).transOpenPartialHomeomorph
-    (regularLevelChartedSpace_chartAt _ _ _ _)
+  letI := regularLevelOnOpensChartedSpace hf hp hreg hn
+  ((regularLevelOnHomeomorph hp).pullbackChartedSpace_chartAt x).trans
+    (congrArg _ (regularLevelChartedSpace_chartAt _ _ _ _))
 
 /-- The atlas `TauCeti.regularLevelOnChartedSpace` consists of the preferred charts
 `TauCeti.regularLevelChartAt` of the level of the restriction of `f` to `U`, read through the
@@ -148,7 +148,9 @@ theorem regularLevelOnChartedSpace_atlas (hf : ∀ x, p x → ContMDiffAt I 𝓘
       ((regularLevelOnHomeomorph hp).transOpenPartialHomeomorph ·) ''
         Set.range (regularLevelChartAt (contMDiffAt_restrict_regularLevelOn hp hf)
           (isRegularValue_restrict_regularLevelOn hp hreg) hn) :=
-  congrArg (Set.image _) (regularLevelChartedSpace_atlas _ _ _)
+  letI := regularLevelOnOpensChartedSpace hf hp hreg hn
+  (regularLevelOnHomeomorph hp).pullbackChartedSpace_atlas.trans
+    (congrArg _ (regularLevelChartedSpace_atlas _ _ _))
 
 section Smooth
 
