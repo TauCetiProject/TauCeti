@@ -9,11 +9,13 @@ public import Mathlib.Topology.Instances.EReal.Lemmas
 import Mathlib.Analysis.SpecificLimits.Basic
 
 /-!
-# Extended-real limits, `limsup`, and lower semicontinuity lemmas
+# Extended-real limits, `limsup`, local bounds, and lower semicontinuity lemmas
 
-Complements `Mathlib.Topology.Instances.EReal.Lemmas` with limit, `limsup`, and lower
+Complements `Mathlib.Topology.Instances.EReal.Lemmas` with limit, `limsup`, local bound, and lower
 semicontinuity lemmas for `EReal`-valued families:
 
+* `ContinuousAt.exists_eventually_le_real_of_ne_top`: an `EReal`-valued function continuous at a
+  point where it is not `⊤` is bounded above by a real constant near that point.
 * `EReal.tendsto_coe_mul_add_coe_mul_sub`: weighted sums `s a + t b - r` with nonnegative real
   weights and a real correction preserve limits when both endpoint limits are different from `⊤`
   (allowing endpoint limits equal to `⊥`).
