@@ -314,14 +314,15 @@ variable {C C' : Type*} [Field C] [CharZero C] [Field C'] [CharZero C']
   [Fact ¬IsUnit (p : O)] [IsAdicComplete (span {(p : O)}) O]
   [Fact ¬IsUnit (p : O')] [IsAdicComplete (span {(p : O')}) O']
 
--- `TauCeti.bDeRhamPlusResidue_of` restated across the synonym `BDeRhamPlus O p` of the adic
--- completion: `rw` with it fails at instance transparency, which does not unfold `BDeRhamPlus`.
+-- `TauCeti.bDeRhamPlusResidue_of` restated with `toBDeRhamPlus` unfolded to the composite of
+-- algebra maps, the form in which `map_algebraMap` states its result.
 omit [IsAdicComplete (span {(p : O')}) O'] [Fact ¬IsUnit (p : O')] in
 private theorem residue_algebraMap (w : WittVector p (PreTilt O p)) :
     TauCeti.bDeRhamPlusResidue p C O
         (algebraMap (Localization.Away (p : WittVector p (PreTilt O p))) _ (algebraMap _ _ w)) =
-      (WittVector.fontaineTheta O p w : C) :=
-  TauCeti.bDeRhamPlusResidue_of p C O w
+      (WittVector.fontaineTheta O p w : C) := by
+  rw [← TauCeti.toBDeRhamPlus_apply]
+  exact TauCeti.bDeRhamPlusResidue_of p C O w
 
 /-- **Naturality of the residue map.** If `f : O →+* O'` is the restriction of `φ : C →+* C'` to
 valuation subrings, then `B_dR⁺(O) → C` and `B_dR⁺(O') → C'` intertwine `map p f` and `φ`. -/
