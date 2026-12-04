@@ -40,7 +40,8 @@ are closed under pointwise products and powers (`TauCeti.mul_mem_polynomialsDegL
 `TauCeti.finset_prod_mem_polynomialsDegLE`, `TauCeti.prod_coord_mem_polynomialsDegLE`,
 `TauCeti.pow_mem_polynomialsDegLE`), and the degree bound is invariant under affine changes of
 variables: precomposition with an affine map preserves it
-(`TauCeti.comp_affineMap_mem_polynomialsDegLE`), and precomposition with an affine equivalence
+(`TauCeti.comp_affineMap_mem_polynomialsDegLE`; for translations,
+`TauCeti.comp_add_mem_polynomialsDegLE`), and precomposition with an affine equivalence
 preserves and reflects it (`AffineEquiv.comp_mem_polynomialsDegLE_iff`).
 
 The file also develops the foundational calculus of these polynomial functions on
@@ -297,6 +298,14 @@ theorem comp_affineMap_mem_polynomialsDegLE [Finite ι] {κ : Type*} {m : ℕ}
   refine Submodule.sum_mem _ fun s hs ↦ Submodule.smul_mem _ _ <| polynomialsDegLE_mono ι ?_ <|
     finset_prod_mem_polynomialsDegLE _ fun j _ ↦ pow_mem_polynomialsDegLE (hA j) (s j)
   simpa [Finsupp.sum] using (le_totalDegree hs).trans hp
+
+/-- **Translation invariance.** Translating a polynomial function of total degree at most `m` on
+`EuclideanSpace ℝ ι` gives a polynomial function of total degree at most `m`. -/
+theorem comp_add_mem_polynomialsDegLE [Finite ι] {m : ℕ}
+    {q : EuclideanSpace ℝ ι → ℝ} (hq : q ∈ polynomialsDegLE ι m) (c : EuclideanSpace ℝ ι) :
+    (fun x ↦ q (x + c)) ∈ polynomialsDegLE ι m := by
+  simpa [Function.comp_def] using
+    comp_affineMap_mem_polynomialsDegLE hq (AffineEquiv.vaddConst ℝ c).toAffineMap
 
 /-- Precomposition with an affine equivalence preserves and reflects membership in the polynomial
 functions of degree at most `m`. -/
