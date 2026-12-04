@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.ProjectionF
 public import TauCeti.AlgebraicGeometry.Cohomology.PushforwardAcyclic.Linear
 public import TauCeti.AlgebraicGeometry.LineBundle.EulerCharacteristic
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
-import TauCeti.AlgebraicGeometry.Modules.Pushforward.Unit
 import TauCeti.AlgebraicGeometry.VectorBundle.ProjectionFormula
 
 /-!
@@ -25,11 +24,10 @@ are the motivating examples.
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.Hom.pushforwardPullbackIsoOfIsIsoApp`: a finite locally free sheaf
-  is isomorphic to the direct image of its pullback when `f` induces these isomorphisms.
-* `AlgebraicGeometry.Scheme.Hom.cohomologyPullbackLinearEquivOfIsIsoApp`: if moreover the
-  positive higher direct images of `𝒪_X` vanish, `Hⁿ(Y, E) ≃ Hⁿ(X, f^*E)` linearly over any base
-  ring, for every finite locally free sheaf `E` on `Y`.
+* `AlgebraicGeometry.Scheme.Hom.cohomologyPullbackLinearEquivOfIsIsoApp`: if `f` induces
+  isomorphisms on functions over every open of `Y` and the positive higher direct images of `𝒪_X`
+  vanish, `Hⁿ(Y, E) ≃ Hⁿ(X, f^*E)` linearly over any base ring, for every finite locally free
+  sheaf `E` on `Y`.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.eulerCharBelow_pullback_of_isIso_app`: such an `f`
   preserves the truncated Euler characteristics of line-bundle classes.
 
@@ -40,7 +38,6 @@ are the motivating examples.
 * R. Hartshorne, *Algebraic Geometry*, III, Exercise 8.1 (acyclic direct images) and
   Exercise 8.3 (the projection formula).
 * Adapted from [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0),
-  `QPainleve/AlgebraicGeometry/Modules/Pullback/FiniteLocallyFree.lean` and
   `QPainleve/AlgebraicGeometry/Blowup/Point/Cohomology.lean`.
 -/
 
@@ -57,17 +54,6 @@ noncomputable section
 namespace AlgebraicGeometry.Scheme.Hom
 
 variable {X Y : Scheme.{u}} (f : X ⟶ Y)
-
-/-- If `f` induces isomorphisms on functions over every open of `Y`, a finite locally free sheaf
-`E` on `Y` is the direct image of its pullback: `E ≅ E ⊗ f_* 𝒪_X ≅ f_* f^* E` by the projection
-formula. -/
-def pushforwardPullbackIsoOfIsIsoApp (hf : ∀ U, IsIso (f.app U))
-    (E : FiniteLocallyFreeSheaf Y) :
-    E.obj ≅ (pushforward f).obj ((FiniteLocallyFreeSheaf.pullback f).obj E).obj :=
-  (ρ_ E.obj).symm ≪≫
-    whiskerLeftIso E.obj (@asIso _ _ _ _ (SheafOfModules.unitToPushforwardObjUnit
-      f.toRingCatSheafHom) (f.isIso_unitToPushforwardObjUnit_of_isIso_app hf)) ≪≫
-    FiniteLocallyFreeSheaf.tensorPushforwardUnitIso f E
 
 variable (R : Type u) [CommRing R] [X.Over (Spec (.of R))] [Y.Over (Spec (.of R))]
   [f.IsOver (Spec (.of R))]
