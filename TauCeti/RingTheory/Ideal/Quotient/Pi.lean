@@ -92,10 +92,10 @@ variable {ι : Type*} {R : ι → Type*} [∀ i, Ring (R i)] (I : ∀ i, Ideal (
 /-- The quotient of a product of rings by a product ideal `Ideal.pi I` is canonically isomorphic
 to the product of the factorwise quotients. The index type need not be finite.
 
-This is Mathlib's first isomorphism theorem `RingHom.quotientKerEquivOfSurjective` for the
-componentwise quotient map `∏ i, R i → ∏ i, R i ⧸ I i`, precomposed with `Ideal.quotEquivOfEq`,
-which identifies the quotient by `Ideal.pi I` with the quotient by the kernel of that map. -/
+It is the first isomorphism theorem (Mathlib's `RingHom.quotientKerEquivOfSurjective`) for the
+componentwise quotient map `∏ i, R i → ∏ i, R i ⧸ I i`, whose kernel is `Ideal.pi I`. -/
 noncomputable def piQuotRingEquiv : ((∀ i, R i) ⧸ Ideal.pi I) ≃+* ∀ i, R i ⧸ I i :=
+  -- `Ideal.quotEquivOfEq` replaces `Ideal.pi I` by the kernel of the componentwise quotient map.
   (Ideal.quotEquivOfEq <| by
       rw [Pi.ker_ringHom]
       simp_rw [← RingHom.comap_ker, Ideal.mk_ker]
