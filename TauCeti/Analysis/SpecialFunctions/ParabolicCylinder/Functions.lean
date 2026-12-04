@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.WeberEquation
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
-import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Parameters
 
 /-!
 # Weber's parabolic cylinder functions `U`, `V` and `D`
@@ -27,9 +26,6 @@ function is `D_ν(z) = U(−ν − ½, z)` (DLMF 12.2.5).
 
 ## Main results
 
-* `TauCeti.differentiable_uncurry_parabolicCylinderEven`,
-  `TauCeti.differentiable_parabolicCylinderEven_left` and their odd counterparts: `u₁` and `u₂`
-  are holomorphic in `(a, z)` jointly, in particular entire in `a` and jointly continuous;
 * `TauCeti.differentiable_parabolicCylinderU`, `TauCeti.differentiable_parabolicCylinderU_left`,
   `TauCeti.differentiable_uncurry_parabolicCylinderU`, and the same for `V` and `D`: the three
   functions are entire in each variable and holomorphic in both jointly;
@@ -46,7 +42,8 @@ function is `D_ν(z) = U(−ν − ½, z)` (DLMF 12.2.5).
 
 * NIST Digital Library of Mathematical Functions, §12.2, <https://dlmf.nist.gov/12.2>, and
   §12.4, <https://dlmf.nist.gov/12.4>.
-* N. M. Temme, *Asymptotic Methods for Integrals*, (7.21), p. 179.
+* N. M. Temme, *Special Functions: An Introduction to the Classical Functions of Mathematical
+  Physics*, Wiley, 1996, §7.3.3, p. 179, equation (7.21).
 
 The definitions follow the lean-DLMF project (<https://github.com/bjbraams/lean-DLMF>), file
 `DLMF/ParabolicCylinder/Basic/Functions.lean` (`parabolicCylinderU`, `parabolicCylinderV`,
@@ -65,66 +62,6 @@ open Complex
 open scoped Real
 
 namespace TauCeti
-
-/-! ### Analyticity of the even and odd solutions in the parameter -/
-
-/-- The even solution `u₁(a, z)` is holomorphic in `(a, z)` jointly; in particular it is jointly
-continuous. -/
-theorem differentiable_uncurry_parabolicCylinderEven :
-    Differentiable ℂ (Function.uncurry parabolicCylinderEven) := by
-  have h : Function.uncurry parabolicCylinderEven = fun q : ℂ × ℂ => exp (-q.2 ^ 2 / 4) *
-      (Gamma (1 / 2) * regularizedHGFun {q.1 / 2 + 1 / 4} {1 / 2} (q.2 ^ 2 / 2)) :=
-    funext fun q => parabolicCylinderEven_def q.1 q.2
-  rw [h]
-  exact (by fun_prop : Differentiable ℂ fun q : ℂ × ℂ => exp (-q.2 ^ 2 / 4)).mul
-    (((by fun_prop : Differentiable ℂ fun q : ℂ × ℂ => q.1 / 2 + 1 / 4).regularizedHGFun_singleton
-      (differentiable_const _) (by fun_prop)).const_mul _)
-
-/-- The odd solution `u₂(a, z)` is holomorphic in `(a, z)` jointly; in particular it is jointly
-continuous. -/
-theorem differentiable_uncurry_parabolicCylinderOdd :
-    Differentiable ℂ (Function.uncurry parabolicCylinderOdd) := by
-  have h : Function.uncurry parabolicCylinderOdd = fun q : ℂ × ℂ => q.2 * exp (-q.2 ^ 2 / 4) *
-      (Gamma (3 / 2) * regularizedHGFun {q.1 / 2 + 3 / 4} {3 / 2} (q.2 ^ 2 / 2)) :=
-    funext fun q => parabolicCylinderOdd_def q.1 q.2
-  rw [h]
-  exact (by fun_prop : Differentiable ℂ fun q : ℂ × ℂ => q.2 * exp (-q.2 ^ 2 / 4)).mul
-    (((by fun_prop : Differentiable ℂ fun q : ℂ × ℂ => q.1 / 2 + 3 / 4).regularizedHGFun_singleton
-      (differentiable_const _) (by fun_prop)).const_mul _)
-
-/-- `a ↦ u₁(a, z)` is entire, for every `z`. -/
-theorem differentiable_parabolicCylinderEven_left (z : ℂ) :
-    Differentiable ℂ fun a => parabolicCylinderEven a z :=
-  by simpa only [Function.comp_def, Function.uncurry_apply_pair, id_eq] using
-    differentiable_uncurry_parabolicCylinderEven.comp
-      (differentiable_id.prodMk (differentiable_const z))
-
-/-- `a ↦ u₂(a, z)` is entire, for every `z`. -/
-theorem differentiable_parabolicCylinderOdd_left (z : ℂ) :
-    Differentiable ℂ fun a => parabolicCylinderOdd a z :=
-  by simpa only [Function.comp_def, Function.uncurry_apply_pair, id_eq] using
-    differentiable_uncurry_parabolicCylinderOdd.comp
-      (differentiable_id.prodMk (differentiable_const z))
-
-/-! ### Linear combinations of the even and odd solutions -/
-
-/-- The derivative of a linear combination `c u₁(a, ·) + d u₂(a, ·)` of the even and odd
-solutions. -/
-theorem deriv_mul_parabolicCylinderEven_add_mul_parabolicCylinderOdd (a c d : ℂ) :
-    deriv (fun z => c * parabolicCylinderEven a z + d * parabolicCylinderOdd a z) =
-      fun z => c * deriv (parabolicCylinderEven a) z + d * deriv (parabolicCylinderOdd a) z :=
-  funext fun z => ((((differentiable_parabolicCylinderEven a) z).hasDerivAt.const_mul c).add
-    (((differentiable_parabolicCylinderOdd a) z).hasDerivAt.const_mul d)).deriv
-
-/-- **Weber's equation** (DLMF 12.2.2) for every linear combination `c u₁(a, ·) + d u₂(a, ·)` of
-the even and odd solutions. -/
-theorem deriv_deriv_mul_parabolicCylinderEven_add_mul_parabolicCylinderOdd (a c d z : ℂ) :
-    deriv^[2] (fun z => c * parabolicCylinderEven a z + d * parabolicCylinderOdd a z) z =
-      (z ^ 2 / 4 + a) * (c * parabolicCylinderEven a z + d * parabolicCylinderOdd a z) := by
-  rw [Function.iterate_succ_apply', Function.iterate_one,
-    deriv_mul_parabolicCylinderEven_add_mul_parabolicCylinderOdd]
-  exact (((hasDerivAt_deriv_parabolicCylinderEven a z).const_mul c).add
-    ((hasDerivAt_deriv_parabolicCylinderOdd a z).const_mul d)).deriv.trans (by ring)
 
 /-! ### Definitions -/
 
@@ -176,54 +113,38 @@ theorem parabolicCylinderD_def (ν z : ℂ) :
 /-- `U(a, z)` is holomorphic in `(a, z)` jointly; in particular it is jointly continuous. -/
 theorem differentiable_uncurry_parabolicCylinderU :
     Differentiable ℂ (Function.uncurry parabolicCylinderU) := by
-  have hΓ {f : ℂ → ℂ} (hf : Differentiable ℂ f) :
-      Differentiable ℂ fun q : ℂ × ℂ => (Gamma (f q.1))⁻¹ :=
-    differentiable_one_div_Gamma.comp (hf.comp differentiable_fst)
-  have hp {f : ℂ → ℂ} (hf : Differentiable ℂ f) :
-      Differentiable ℂ fun q : ℂ × ℂ => (2 : ℂ) ^ (f q.1) :=
-    fun q => ((hf.comp differentiable_fst) q).const_cpow (Or.inl two_ne_zero)
-  have h : Function.uncurry parabolicCylinderU = fun q : ℂ × ℂ =>
-      Real.sqrt π * (2 : ℂ) ^ (-(q.1 / 2 + 1 / 4)) * (Gamma (3 / 4 + q.1 / 2))⁻¹ *
-          parabolicCylinderEven q.1 q.2 -
-        Real.sqrt π * (2 : ℂ) ^ (-(q.1 / 2 - 1 / 4)) * (Gamma (1 / 4 + q.1 / 2))⁻¹ *
-          parabolicCylinderOdd q.1 q.2 :=
-    funext fun q => parabolicCylinderU_def q.1 q.2
-  rw [h]
-  exact ((((differentiable_const _).mul
-    (hp (by fun_prop : Differentiable ℂ fun a : ℂ => -(a / 2 + 1 / 4)))).mul
-      (hΓ (by fun_prop : Differentiable ℂ fun a : ℂ => 3 / 4 + a / 2))).mul
-        differentiable_uncurry_parabolicCylinderEven).sub
-    ((((differentiable_const _).mul
-      (hp (by fun_prop : Differentiable ℂ fun a : ℂ => -(a / 2 - 1 / 4)))).mul
-        (hΓ (by fun_prop : Differentiable ℂ fun a : ℂ => 1 / 4 + a / 2))).mul
-          differentiable_uncurry_parabolicCylinderOdd)
+  simp only [Function.uncurry_def, parabolicCylinderU_def]
+  apply Differentiable.sub
+  · apply Differentiable.mul
+    · apply Differentiable.mul
+      · fun_prop
+      · exact differentiable_one_div_Gamma.comp (by fun_prop)
+    · exact differentiable_uncurry_parabolicCylinderEven
+  · apply Differentiable.mul
+    · apply Differentiable.mul
+      · fun_prop
+      · exact differentiable_one_div_Gamma.comp (by fun_prop)
+    · exact differentiable_uncurry_parabolicCylinderOdd
 
 /-- `V(a, z)` is holomorphic in `(a, z)` jointly; in particular it is jointly continuous. -/
 theorem differentiable_uncurry_parabolicCylinderV :
     Differentiable ℂ (Function.uncurry parabolicCylinderV) := by
-  have hΓ {f : ℂ → ℂ} (hf : Differentiable ℂ f) :
-      Differentiable ℂ fun q : ℂ × ℂ => (Gamma (f q.1))⁻¹ :=
-    differentiable_one_div_Gamma.comp (hf.comp differentiable_fst)
-  have hp {f : ℂ → ℂ} (hf : Differentiable ℂ f) :
-      Differentiable ℂ fun q : ℂ × ℂ => (2 : ℂ) ^ (f q.1) :=
-    fun q => ((hf.comp differentiable_fst) q).const_cpow (Or.inl two_ne_zero)
-  have h : Function.uncurry parabolicCylinderV = fun q : ℂ × ℂ =>
-      π * (2 : ℂ) ^ (q.1 / 2 + 1 / 4) * (Gamma (3 / 4 - q.1 / 2))⁻¹ ^ 2 *
-          (Gamma (1 / 4 + q.1 / 2))⁻¹ * parabolicCylinderEven q.1 q.2 +
-        π * (2 : ℂ) ^ (q.1 / 2 + 3 / 4) * (Gamma (1 / 4 - q.1 / 2))⁻¹ ^ 2 *
-          (Gamma (3 / 4 + q.1 / 2))⁻¹ * parabolicCylinderOdd q.1 q.2 :=
-    funext fun q => parabolicCylinderV_def q.1 q.2
-  rw [h]
-  exact (((((differentiable_const _).mul
-    (hp (by fun_prop : Differentiable ℂ fun a : ℂ => a / 2 + 1 / 4))).mul
-      ((hΓ (by fun_prop : Differentiable ℂ fun a : ℂ => 3 / 4 - a / 2)).pow 2)).mul
-        (hΓ (by fun_prop : Differentiable ℂ fun a : ℂ => 1 / 4 + a / 2))).mul
-          differentiable_uncurry_parabolicCylinderEven).add
-    (((((differentiable_const _).mul
-      (hp (by fun_prop : Differentiable ℂ fun a : ℂ => a / 2 + 3 / 4))).mul
-        ((hΓ (by fun_prop : Differentiable ℂ fun a : ℂ => 1 / 4 - a / 2)).pow 2)).mul
-          (hΓ (by fun_prop : Differentiable ℂ fun a : ℂ => 3 / 4 + a / 2))).mul
-            differentiable_uncurry_parabolicCylinderOdd)
+  simp only [Function.uncurry_def, parabolicCylinderV_def]
+  apply Differentiable.add
+  · apply Differentiable.mul
+    · apply Differentiable.mul
+      · apply Differentiable.mul
+        · fun_prop
+        · exact (differentiable_one_div_Gamma.comp (by fun_prop)).pow 2
+      · exact differentiable_one_div_Gamma.comp (by fun_prop)
+    · exact differentiable_uncurry_parabolicCylinderEven
+  · apply Differentiable.mul
+    · apply Differentiable.mul
+      · apply Differentiable.mul
+        · fun_prop
+        · exact (differentiable_one_div_Gamma.comp (by fun_prop)).pow 2
+      · exact differentiable_one_div_Gamma.comp (by fun_prop)
+    · exact differentiable_uncurry_parabolicCylinderOdd
 
 /-- `D_ν(z)` is holomorphic in `(ν, z)` jointly; in particular it is jointly continuous. -/
 theorem differentiable_uncurry_parabolicCylinderD :
@@ -276,33 +197,19 @@ theorem differentiable_parabolicCylinderD_left (z : ℂ) :
 
 /-! ### Weber's equation -/
 
-/-- `U(a, ·)` as the combination `U(a, 0) u₁(a, ·) + U′(a, 0) u₂(a, ·)`. -/
-private theorem parabolicCylinderU_eq_fun (a : ℂ) : parabolicCylinderU a = fun z =>
-    Real.sqrt π * (2 : ℂ) ^ (-(a / 2 + 1 / 4)) * (Gamma (3 / 4 + a / 2))⁻¹ *
-        parabolicCylinderEven a z +
-      -(Real.sqrt π * (2 : ℂ) ^ (-(a / 2 - 1 / 4)) * (Gamma (1 / 4 + a / 2))⁻¹) *
-        parabolicCylinderOdd a z :=
-  funext fun z => by rw [parabolicCylinderU_def, neg_mul, ← sub_eq_add_neg]
-
-/-- `V(a, ·)` as the combination `V(a, 0) u₁(a, ·) + V′(a, 0) u₂(a, ·)`. -/
-private theorem parabolicCylinderV_eq_fun (a : ℂ) : parabolicCylinderV a = fun z =>
-    π * (2 : ℂ) ^ (a / 2 + 1 / 4) * (Gamma (3 / 4 - a / 2))⁻¹ ^ 2 * (Gamma (1 / 4 + a / 2))⁻¹ *
-        parabolicCylinderEven a z +
-      π * (2 : ℂ) ^ (a / 2 + 3 / 4) * (Gamma (1 / 4 - a / 2))⁻¹ ^ 2 * (Gamma (3 / 4 + a / 2))⁻¹ *
-        parabolicCylinderOdd a z :=
-  funext fun z => parabolicCylinderV_def a z
-
 /-- **Weber's equation** (DLMF 12.2.2) for `U`: `U′′(a, z) = (z²/4 + a) U(a, z)`. -/
 theorem deriv_deriv_parabolicCylinderU (a z : ℂ) :
     deriv^[2] (parabolicCylinderU a) z = (z ^ 2 / 4 + a) * parabolicCylinderU a z := by
-  conv_lhs => rw [parabolicCylinderU_eq_fun]
+  conv_lhs =>
+    rw [funext (parabolicCylinderU_def a)]
+    simp only [sub_eq_add_neg, ← neg_mul]
   rw [deriv_deriv_mul_parabolicCylinderEven_add_mul_parabolicCylinderOdd, parabolicCylinderU_def]
-  ring
+  simp only [sub_eq_add_neg, ← neg_mul]
 
 /-- **Weber's equation** (DLMF 12.2.2) for `V`: `V′′(a, z) = (z²/4 + a) V(a, z)`. -/
 theorem deriv_deriv_parabolicCylinderV (a z : ℂ) :
     deriv^[2] (parabolicCylinderV a) z = (z ^ 2 / 4 + a) * parabolicCylinderV a z := by
-  conv_lhs => rw [parabolicCylinderV_eq_fun]
+  conv_lhs => rw [funext (parabolicCylinderV_def a)]
   rw [deriv_deriv_mul_parabolicCylinderEven_add_mul_parabolicCylinderOdd, parabolicCylinderV_def]
 
 /-- **Weber's equation in Whittaker's form** (DLMF 12.2.4):
@@ -318,6 +225,7 @@ theorem deriv_deriv_parabolicCylinderD (ν z : ℂ) :
 
 /-- **DLMF 12.2.6**: `U(a, 0) = √π / (2^{a/2+¼} Γ(¾ + a/2))`, for every `a`; at the poles of
 `Γ(¾ + a/2)` both sides are `0`. -/
+@[simp]
 theorem parabolicCylinderU_zero_right (a : ℂ) :
     parabolicCylinderU a 0 = Real.sqrt π / ((2 : ℂ) ^ (a / 2 + 1 / 4) * Gamma (3 / 4 + a / 2)) := by
   rw [parabolicCylinderU_def, parabolicCylinderEven_zero_right, parabolicCylinderOdd_zero_right]
@@ -326,16 +234,20 @@ theorem parabolicCylinderU_zero_right (a : ℂ) :
 
 /-- **DLMF 12.2.7**: `U′(a, 0) = −√π / (2^{a/2−¼} Γ(¼ + a/2))`, for every `a`; at the poles of
 `Γ(¼ + a/2)` both sides are `0`. -/
+@[simp]
 theorem deriv_parabolicCylinderU_zero_right (a : ℂ) :
     deriv (parabolicCylinderU a) 0 =
       -Real.sqrt π / ((2 : ℂ) ^ (a / 2 - 1 / 4) * Gamma (1 / 4 + a / 2)) := by
-  rw [parabolicCylinderU_eq_fun, deriv_mul_parabolicCylinderEven_add_mul_parabolicCylinderOdd]
+  rw [funext (parabolicCylinderU_def a)]
+  simp_rw [sub_eq_add_neg, ← neg_mul]
+  rw [deriv_mul_parabolicCylinderEven_add_mul_parabolicCylinderOdd]
   simp only [deriv_parabolicCylinderEven_zero_right, deriv_parabolicCylinderOdd_zero_right,
     cpow_neg, div_eq_mul_inv, mul_inv]
   ring
 
 /-- **DLMF 12.2.8**: `V(a, 0) = π 2^{a/2+¼} / (Γ(¾ − a/2)² Γ(¼ + a/2))`, for every `a`; at the
 poles of either Gamma factor both sides are `0`. -/
+@[simp]
 theorem parabolicCylinderV_zero_right (a : ℂ) :
     parabolicCylinderV a 0 =
       π * (2 : ℂ) ^ (a / 2 + 1 / 4) / (Gamma (3 / 4 - a / 2) ^ 2 * Gamma (1 / 4 + a / 2)) := by
@@ -345,10 +257,12 @@ theorem parabolicCylinderV_zero_right (a : ℂ) :
 
 /-- **DLMF 12.2.9**: `V′(a, 0) = π 2^{a/2+¾} / (Γ(¼ − a/2)² Γ(¾ + a/2))`, for every `a`; at the
 poles of either Gamma factor both sides are `0`. -/
+@[simp]
 theorem deriv_parabolicCylinderV_zero_right (a : ℂ) :
     deriv (parabolicCylinderV a) 0 =
       π * (2 : ℂ) ^ (a / 2 + 3 / 4) / (Gamma (1 / 4 - a / 2) ^ 2 * Gamma (3 / 4 + a / 2)) := by
-  rw [parabolicCylinderV_eq_fun, deriv_mul_parabolicCylinderEven_add_mul_parabolicCylinderOdd]
+  rw [funext (parabolicCylinderV_def a),
+    deriv_mul_parabolicCylinderEven_add_mul_parabolicCylinderOdd]
   simp only [deriv_parabolicCylinderEven_zero_right, deriv_parabolicCylinderOdd_zero_right,
     div_eq_mul_inv, mul_inv, inv_pow]
   ring
@@ -356,6 +270,7 @@ theorem deriv_parabolicCylinderV_zero_right (a : ℂ) :
 /-! ### Special values -/
 
 /-- `U(−½, z) = e^{−z²/4}`: the coefficient of `u₂` vanishes because `Γ(0)⁻¹ = 0`. -/
+@[simp]
 theorem parabolicCylinderU_neg_one_half (z : ℂ) :
     parabolicCylinderU (-1 / 2) z = exp (-z ^ 2 / 4) := by
   have h₁ : (3 / 4 : ℂ) + -1 / 2 / 2 = 1 / 2 := by norm_num
@@ -367,18 +282,14 @@ theorem parabolicCylinderU_neg_one_half (z : ℂ) :
   ring
 
 /-- `U(−3/2, z) = z e^{−z²/4}`: the coefficient of `u₁` vanishes because `Γ(0)⁻¹ = 0`. -/
+@[simp]
 theorem parabolicCylinderU_neg_three_halves (z : ℂ) :
     parabolicCylinderU (-3 / 2) z = z * exp (-z ^ 2 / 4) := by
   have h₁ : (3 / 4 : ℂ) + -3 / 2 / 2 = 0 := by norm_num
   have h₂ : (1 / 4 : ℂ) + -3 / 2 / 2 = -1 / 2 := by norm_num
   have h₃ : -((-3 / 2 : ℂ) / 2 - 1 / 4) = 1 := by norm_num
   have hπ : (Real.sqrt π : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_pos.2 Real.pi_pos).ne'
-  -- `Γ(−½) = −2√π`, from `Γ(½) = −½ Γ(−½)`
-  have hΓ : Gamma (-1 / 2) = -2 * Real.sqrt π := by
-    have h := Gamma_add_one (-1 / 2 : ℂ) (by norm_num)
-    rw [show (-1 / 2 : ℂ) + 1 = 1 / 2 by norm_num, Gamma_one_half_eq_sqrt] at h
-    linear_combination 2 * h
-  rw [parabolicCylinderU_def, h₁, h₂, h₃, Gamma_zero, inv_zero, hΓ, cpow_one,
+  rw [parabolicCylinderU_def, h₁, h₂, h₃, Gamma_zero, inv_zero, Gamma_neg_one_half, cpow_one,
     parabolicCylinderOdd_neg_three_halves]
   field_simp
   ring
