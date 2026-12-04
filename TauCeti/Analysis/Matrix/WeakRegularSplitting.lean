@@ -16,7 +16,7 @@ import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Nonnegative
 
 A splitting `A = M - N` of a real square matrix, with `M` invertible, is *weak regular* if `M⁻¹`
 and the iteration matrix `G = M⁻¹ * N` are entrywise nonnegative. Regular splittings, those with
-`N` entrywise nonnegative, are weak regular.
+`M⁻¹` and `N` entrywise nonnegative, are weak regular.
 
 For a weak regular splitting the stationary iteration `x ↦ G *ᵥ x + M⁻¹ *ᵥ b` converges, that is
 the spectral radius of `G` over `ℂ` is less than one, if and only if `A` is invertible with
