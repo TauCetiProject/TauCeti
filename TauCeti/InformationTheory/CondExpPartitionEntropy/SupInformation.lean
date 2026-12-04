@@ -39,6 +39,7 @@ Shannon–McMillan–Breiman theorem.
 
 * `TauCeti.condInformation_of_pos`, `TauCeti.condInformation_eq_top_iff`: the conditional
   information is `-log p` for `p > 0`, and is `∞` exactly when `p ≤ 0`.
+* `TauCeti.measurable_condInformation`: the conditional information is measurable.
 * `TauCeti.measure_lt_iSup_condInformation_le`: the supremum exceeds `λ ≥ 0` on a set of measure
   at most `card ι * exp (-λ) * μ univ`.
 * `TauCeti.lintegral_iSup_condInformation_le`: the lower integral bound on the supremum.
@@ -78,14 +79,13 @@ theorem condInformation_def (μ : Measure X) (m : MeasurableSpace X) (a : X → 
 theorem condInformation_of_pos {m : MeasurableSpace X} {a : X → ι} {x : X}
     (h : 0 < condAtomProb μ m a (a x) x) :
     condInformation μ m a x = ENNReal.ofReal (-log (condAtomProb μ m a (a x) x)) := by
-  rw [condInformation_def, atomInformation_of_ne_zero (ENNReal.ofReal_pos.2 h).ne',
-    ENNReal.toReal_ofReal h.le]
+  rw [condInformation_def, atomInformation_ofReal_of_pos h]
 
 /-- Where the conditional probability of the atom is not positive, the conditional information
 is `∞`. -/
 theorem condInformation_of_nonpos {m : MeasurableSpace X} {a : X → ι} {x : X}
     (h : condAtomProb μ m a (a x) x ≤ 0) : condInformation μ m a x = ∞ := by
-  rw [condInformation_def, ENNReal.ofReal_of_nonpos h, atomInformation_zero]
+  rw [condInformation_def, atomInformation_ofReal_of_nonpos h]
 
 /-- The conditional information is `∞` exactly where the conditional probability of the atom is
 not positive. -/
@@ -93,6 +93,34 @@ not positive. -/
 theorem condInformation_eq_top_iff {m : MeasurableSpace X} {a : X → ι} {x : X} :
     condInformation μ m a x = ∞ ↔ condAtomProb μ m a (a x) x ≤ 0 := by
   rw [condInformation_def, atomInformation_eq_top_iff, ENNReal.ofReal_eq_zero]
+
+/-- The conditional information agrees on the atom `a ⁻¹' {i}` with the information of the
+conditional probability of that atom. -/
+theorem condInformation_of_mem {m : MeasurableSpace X} {a : X → ι} {i : ι} {x : X}
+    (hx : x ∈ a ⁻¹' {i}) :
+    condInformation μ m a x = atomInformation (ENNReal.ofReal (condAtomProb μ m a i x)) := by
+  rw [condInformation_def, show a x = i from hx]
+
+/-- The information of the conditional probability of an atom is measurable, for a
+sub-σ-algebra `m`. -/
+theorem measurable_atomInformation_condAtomProb {m : MeasurableSpace X} (a : X → ι) (i : ι) :
+    Measurable[m] fun x ↦ atomInformation (ENNReal.ofReal (condAtomProb μ m a i x)) :=
+  measurable_atomInformation.comp
+    (ENNReal.measurable_ofReal.comp (stronglyMeasurable_condAtomProb a i).measurable)
+
+/-- For a label with countably many values and measurable atoms, the conditional information
+given a sub-σ-algebra `m` is measurable. -/
+theorem measurable_condInformation [Countable ι] {m : MeasurableSpace X} (hm : m ≤ mX)
+    {a : X → ι} (ha : ∀ i, MeasurableSet[mX] (a ⁻¹' {i})) :
+    Measurable[mX] (condInformation μ m a) := by
+  intro s hs
+  have : condInformation μ m a ⁻¹' s = ⋃ i, a ⁻¹' {i} ∩
+      (fun x ↦ atomInformation (ENNReal.ofReal (condAtomProb μ m a i x))) ⁻¹' s := by
+    ext x
+    simp [condInformation_def]
+  rw [this]
+  exact MeasurableSet.iUnion fun i ↦
+    (ha i).inter ((measurable_atomInformation_condAtomProb (μ := μ) a i).mono hm le_rfl hs)
 
 /-- The conditional information exceeds `λ ≥ 0` only where the conditional probability of the
 atom is below `exp (-λ)`. -/

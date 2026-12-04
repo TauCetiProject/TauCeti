@@ -70,25 +70,6 @@ theorem tsum_ofReal_condAtomProb_pair_ae_eq [Countable κ] {i : ι}
   rw [hsum, ENNReal.tsum_apply] at hcond
   exact (tsum_congr hj).trans (hcond.symm.trans hi'.symm)
 
-private theorem lintegral_condAtomProb_mul_eq_setLIntegral {i : ι} {φ : X → ℝ}
-    (hm : m ≤ mX) (hi : MeasurableSet (a ⁻¹' {i})) (hφ : Measurable[m] φ) :
-    (∫⁻ x, ENNReal.ofReal (condAtomProb μ m a i x) * ENNReal.ofReal (φ x) ∂μ) =
-      ∫⁻ x in a ⁻¹' {i}, ENNReal.ofReal (φ x) ∂μ := by
-  let Z : X → ℝ≥0∞ := (a ⁻¹' {i}).indicator 1
-  have hZ : AEMeasurable Z μ := (measurable_const.indicator hi).aemeasurable
-  calc
-    _ = ∫⁻ x, ENNReal.ofReal (φ x) * condLExp m μ Z x ∂μ := by
-      apply lintegral_congr_ae
-      filter_upwards [ofReal_condAtomProb_ae_eq_condLExp (m := m) hi.nullMeasurableSet] with x hx
-      rw [hx, mul_comm]
-    _ = ∫⁻ x, ENNReal.ofReal (φ x) * Z x ∂μ :=
-      TauCeti.MeasureTheory.lintegral_mul_condLExp hm hZ hφ.ennreal_ofReal
-    _ = _ := by
-      rw [← lintegral_indicator hi]
-      congr 1
-      ext x
-      by_cases hx : x ∈ a ⁻¹' {i} <;> simp [Z, hx]
-
 private theorem lintegral_condAtomRatio_row [Countable κ] {i : ι}
     (hm : m ≤ mX) (hi : MeasurableSet (a ⁻¹' {i}))
     (hb : ∀ j, NullMeasurableSet (b ⁻¹' {j}) μ) :
@@ -135,7 +116,10 @@ private theorem lintegral_condAtomRatio_row [Countable κ] {i : ι}
       ((hφm j).mono hm).measurable.ennreal_ofReal).aemeasurable
   rw [lintegral_congr_ae hrow, lintegral_add_left' hpm, lintegral_tsum hprod]
   congr 1
-  exact tsum_congr fun j ↦ lintegral_condAtomProb_mul_eq_setLIntegral hm hi (hφm j).measurable
+  refine tsum_congr fun j ↦ ?_
+  simpa only [p, condAtomProb_def] using
+    (TauCeti.MeasureTheory.setLIntegral_eq_lintegral_ofReal_condExp_mul (P := μ) hm hi
+      (hφm j).measurable.ennreal_ofReal).symm
 
 omit [IsFiniteMeasure μ] in
 private theorem measurable_ofReal_negMulLog_condAtomProb {η : Type*} (c : X → η) (k : η)
