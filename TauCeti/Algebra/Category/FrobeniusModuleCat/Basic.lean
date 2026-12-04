@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Adjunction
 public import Mathlib.CategoryTheory.Endofunctor.Algebra
 public import Mathlib.CategoryTheory.Monoidal.Transport
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
-public import TauCeti.Algebra.Module.ScalarDifference
 
 /-!
 # Linearized Frobenius modules
@@ -219,9 +218,8 @@ theorem map_comp_linearization_hom_iff {M N : FrobeniusModuleCat σ}
     (ModuleCat.extendScalars σ).map f ≫ N.linearization.hom = M.linearization.hom ≫ f ↔
       ∀ m, f (M.frobenius m) = N.frobenius (f m) := by
   rw [M.linearization_hom_eq, N.linearization_hom_eq]
-  exact
-    (TauCeti.LinearMap.commutes_with_semilinearMap_iff_linearization_square
-      f.hom f.hom M.frobenius N.frobenius).symm
+  exact ModuleCat.extendScalars_map_comp_extendScalarsHomEquivSemilinearMap_symm_eq_iff
+    σ f f M.frobenius N.frobenius
 
 /-- A morphism of linearized Frobenius modules commutes with the Frobenii. -/
 @[simp]
