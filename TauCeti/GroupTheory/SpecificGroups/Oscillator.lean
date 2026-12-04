@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.Circle
 public import TauCeti.GroupTheory.SpecificGroups.Heisenberg.Basic
+import Mathlib.Analysis.InnerProductSpace.TwoDim
 import Mathlib.GroupTheory.SemidirectProduct
 import TauCeti.GroupTheory.SpecificGroups.Heisenberg.HalfForm
 
@@ -15,7 +16,8 @@ import TauCeti.GroupTheory.SpecificGroups.Heisenberg.HalfForm
 
 The oscillator group is the semidirect product of the Heisenberg group of the complex plane
 and the additive group of real angles acting by rotations. The construction uses the
-bilinear-form Heisenberg group `LinearMap.BilinForm.Heisenberg` and `SemidirectProduct`.
+bilinear-form Heisenberg group `LinearMap.BilinForm.Heisenberg` for a scaled complex area form,
+and `SemidirectProduct`.
 We use the coordinates of Miller,
 *Lie Theory and Special Functions*, §4-11, (4.95)–(4.96), with the angle not reduced modulo
 `2π`. The homomorphism `heisenbergToOscillator` identifies the real unitriangular Heisenberg
@@ -42,16 +44,16 @@ structure Oscillator where
 
 namespace Oscillator
 
-attribute [local instance] trivialMulDistribMulAction
+attribute [local instance] trivialMulDistribMulAction Complex.finrank_real_complex_fact
 
 /-- The area form in the normalization of the oscillator group. -/
 private noncomputable def area : LinearMap.BilinForm ℝ ℂ :=
-  LinearMap.mk₂ ℝ (fun w v : ℂ => -(conj w * v).im / 2)
-    (by intros; simp only [map_add, add_mul, Complex.add_im]; ring)
-    (by intros; simp only [Complex.mul_im, Complex.conj_re, Complex.conj_im,
-      Complex.smul_re, Complex.smul_im, smul_eq_mul]; ring)
-    (by intros; simp only [mul_add, Complex.add_im]; ring)
-    (by intros; simp only [Complex.mul_im, Complex.smul_re, Complex.smul_im, smul_eq_mul]; ring)
+  (-1 / 2 : ℝ) • Complex.orientation.areaForm
+
+/-- The area form is minus half the imaginary part of the conjugate product. -/
+@[simp] private theorem area_apply (w v : ℂ) : area w v = -(conj w * v).im / 2 := by
+  rw [area, LinearMap.smul_apply, LinearMap.smul_apply, Complex.areaForm, smul_eq_mul]
+  ring
 
 /-- Multiplication by a unit complex number preserves the area form. -/
 private noncomputable def circleIsometry : Circle →* LinearMap.isometryGroup area :=
@@ -66,6 +68,7 @@ private noncomputable def circleIsometry : Circle →* LinearMap.isometryGroup a
       calc
         _ = (conj (u : ℂ) * (u : ℂ)) * (conj x * y) := by ring
         _ = _ := by rw [hu, one_mul]
+    rw [area_apply, area_apply]
     exact congrArg (fun z : ℂ => -z.im / 2) hxy)
 
 /-- Real angles act as rotations by the negative angle on the Heisenberg group. -/
@@ -74,13 +77,14 @@ private noncomputable def rotation : Multiplicative ℝ →* MulAut area.Heisenb
     (Circle.expHom.comp negAddMonoidHom).toMultiplicativeLeft
 
 /-- Rotation leaves the central coordinate unchanged and rotates the displacement. -/
-private theorem rotation_apply (a : Multiplicative ℝ) (p : area.Heisenberg) :
+@[simp] private theorem rotation_apply (a : Multiplicative ℝ) (p : area.Heisenberg) :
     rotation a p =
       ⟨p.left, Multiplicative.ofAdd ((Circle.exp (-a.toAdd) : ℂ) * p.right.toAdd)⟩ := by
-  have h : area.heisenbergAction (circleIsometry (Circle.exp (-a.toAdd))) p =
-      ⟨p.left, Multiplicative.ofAdd ((Circle.exp (-a.toAdd) : ℂ) * p.right.toAdd)⟩ := by
-    exact area.heisenbergAction_apply (circleIsometry (Circle.exp (-a.toAdd))) p
-  exact h
+  rw [rotation]
+  simp only [MonoidHom.comp_apply, AddMonoidHom.coe_toMultiplicativeLeft,
+    Function.comp_apply, AddMonoidHom.comp_apply, Circle.expHom_apply, negAddMonoidHom_apply,
+    toMul_ofMul]
+  exact area.heisenbergAction_apply (circleIsometry (Circle.exp (-a.toAdd))) p
 
 /-- Coordinates for the semidirect product used to transport the group structure. -/
 private noncomputable def equivSemidirect :
@@ -91,8 +95,20 @@ private noncomputable def equivSemidirect :
   left_inv _ := rfl
   right_inv _ := rfl
 
+/-- The semidirect-product coordinates store the center and displacement on the left and the
+angle on the right. -/
+@[simp] private theorem equivSemidirect_apply (g : Oscillator) :
+    equivSemidirect g =
+      ⟨⟨Multiplicative.ofAdd g.delta, Multiplicative.ofAdd g.w⟩, Multiplicative.ofAdd g.angle⟩ :=
+  rfl
+
 /-- The group structure transported from the Heisenberg group acted on by real rotations. -/
 @[no_expose] noncomputable instance : Group Oscillator := equivSemidirect.group
+
+/-- The coordinate equivalence preserves the transported multiplication. -/
+private theorem equivSemidirect_mul (g h : Oscillator) :
+    equivSemidirect (g * h) = equivSemidirect g * equivSemidirect h := by
+  rw [Equiv.mul_def equivSemidirect, Equiv.apply_symm_apply]
 
 /-- The displacement of the identity is zero. -/
 @[simp] theorem one_w : (1 : Oscillator).w = 0 := by rfl
@@ -105,27 +121,53 @@ private noncomputable def equivSemidirect :
 
 /-- Displacements add after rotating the second displacement by the negative first angle. -/
 @[simp] theorem mul_w (g h : Oscillator) : (g * h).w = g.w + (Circle.exp (-g.angle) : ℂ) * h.w := by
-  -- Compute the displacement in semidirect-product coordinates.
-  change ((equivSemidirect g * equivSemidirect h).left.right).toAdd = _
-  simp only [SemidirectProduct.mul_left, FactorSet.Extension.mul_right, rotation_apply]; rfl
+  simpa only [equivSemidirect_apply, SemidirectProduct.mul_left,
+    FactorSet.Extension.mul_right, rotation_apply, toAdd_mul, toAdd_ofAdd] using
+    congrArg (fun p => p.left.right.toAdd) (equivSemidirect_mul g h)
 
 /-- The angle coordinate is additive under multiplication. -/
-@[simp] theorem mul_angle (g h : Oscillator) : (g * h).angle = g.angle + h.angle := by rfl
+@[simp] theorem mul_angle (g h : Oscillator) : (g * h).angle = g.angle + h.angle := by
+  simpa only [equivSemidirect_apply, SemidirectProduct.mul_right,
+    toAdd_mul, toAdd_ofAdd] using
+    congrArg (fun p => p.right.toAdd) (equivSemidirect_mul g h)
 
-/-- The central coordinate gains the signed area term of the two translated displacements. -/
+/-- The central coordinates add with a correction: minus one quarter of the imaginary part of
+the conjugate of the first displacement times the second displacement rotated by the negative
+first angle. -/
 @[simp] theorem mul_delta (g h : Oscillator) :
     (g * h).delta = g.delta + h.delta -
       (conj g.w * ((Circle.exp (-g.angle) : ℂ) * h.w)).im / 4 := by
-  calc
-    (g * h).delta =
-        g.delta + h.delta + area g.w ((Circle.exp (-g.angle) : ℂ) * h.w) / 2 := by
-      -- Compute the central coordinate before expanding the area form.
-      change ((equivSemidirect g * equivSemidirect h).left.left).toAdd = _
-      simp only [SemidirectProduct.mul_left, LinearMap.BilinForm.Heisenberg.toAdd_mul_left,
-        rotation_apply]; rfl
-    _ = g.delta + h.delta + (-(conj g.w * ((Circle.exp (-g.angle) : ℂ) * h.w)).im / 2) / 2 :=
-      rfl
-    _ = _ := by ring
+  have hδ : (g * h).delta =
+      g.delta + h.delta + area g.w ((Circle.exp (-g.angle) : ℂ) * h.w) / 2 := by
+    simpa only [equivSemidirect_apply, SemidirectProduct.mul_left,
+      LinearMap.BilinForm.Heisenberg.toAdd_mul_left, rotation_apply, toAdd_ofAdd]
+      using congrArg (fun p => p.left.left.toAdd) (equivSemidirect_mul g h)
+  rw [hδ, area_apply]
+  ring
+
+/-- Inversion negates the angle. -/
+@[simp] theorem inv_angle (g : Oscillator) : (g⁻¹).angle = -g.angle := by
+  have h : (g⁻¹).angle + g.angle = 0 := by
+    simpa only [mul_angle, one_angle] using congrArg Oscillator.angle (inv_mul_cancel g)
+  exact eq_neg_of_add_eq_zero_left h
+
+/-- The inverse displacement is the negative displacement rotated by the original angle. -/
+@[simp] theorem inv_w (g : Oscillator) : (g⁻¹).w = -(Circle.exp g.angle : ℂ) * g.w := by
+  have h : (g⁻¹).w + (Circle.exp g.angle : ℂ) * g.w = 0 := by
+    simpa only [mul_w, inv_angle, neg_neg, one_w] using congrArg Oscillator.w (inv_mul_cancel g)
+  simpa only [neg_mul] using eq_neg_of_add_eq_zero_left h
+
+/-- Inversion negates the central coordinate. -/
+@[simp] theorem inv_delta (g : Oscillator) : (g⁻¹).delta = -g.delta := by
+  have hw : (Circle.exp (-g.angle) : ℂ) * (g⁻¹).w = -g.w := by
+    have h : g.w + (Circle.exp (-g.angle) : ℂ) * (g⁻¹).w = 0 := by
+      simpa only [mul_w, one_w] using congrArg Oscillator.w (mul_inv_cancel g)
+    exact eq_neg_of_add_eq_zero_right h
+  have hδ : g.delta + (g⁻¹).delta = 0 := by
+    simpa only [mul_delta, hw, mul_neg, ← Complex.normSq_eq_conj_mul_self, Complex.neg_im,
+      Complex.ofReal_im, neg_zero, zero_div, sub_zero, one_delta] using
+      congrArg Oscillator.delta (mul_inv_cancel g)
+  exact eq_neg_of_add_eq_zero_right hδ
 
 end Oscillator
 
@@ -166,25 +208,28 @@ noncomputable def heisenbergToOscillator : HeisenbergGroup ℝ →* Oscillator w
 /-- The Heisenberg embedding is injective. -/
 theorem heisenbergToOscillator_injective : Function.Injective heisenbergToOscillator := by
   intro g h e
-  have hx : g.x = h.x := congrArg (fun u : Oscillator => u.w.re) e
-  have hy : g.y = h.y := congrArg (fun u : Oscillator => u.w.im) e
-  have hd : -(g.z - g.x * g.y / 2) / 2 = -(h.z - h.x * h.y / 2) / 2 :=
-    congrArg Oscillator.delta e
+  have hw : (⟨g.x, g.y⟩ : ℂ) = ⟨h.x, h.y⟩ := by
+    simpa only [heisenbergToOscillator_apply_w] using congrArg Oscillator.w e
+  obtain ⟨hx, hy⟩ : g.x = h.x ∧ g.y = h.y := by
+    simpa only [Complex.mk.injEq] using hw
+  have hd : -(g.z - g.x * g.y / 2) / 2 = -(h.z - h.x * h.y / 2) / 2 := by
+    simpa only [heisenbergToOscillator_apply_delta] using congrArg Oscillator.delta e
   apply HeisenbergGroup.ext hx hy
   rw [hx, hy] at hd
   linarith
 
-/-- The image of the Heisenberg embedding consists of the oscillator elements with zero angle. -/
+/-- The image of the Heisenberg embedding consists of the oscillator elements with zero angle.
+Use this lemma explicitly: `MonoidHom.mem_range` already simplifies the left-hand side. -/
 theorem mem_range_heisenbergToOscillator_iff {g : Oscillator} :
     g ∈ heisenbergToOscillator.range ↔ g.angle = 0 := by
   constructor
   · rintro ⟨p, rfl⟩
-    rfl
+    exact heisenbergToOscillator_apply_angle p
   · intro h
     refine ⟨⟨g.w.re, g.w.im, -(2 * g.delta) + g.w.re * g.w.im / 2⟩, ?_⟩
     apply Oscillator.ext
-    · exact Complex.ext rfl rfl
-    · exact h.symm
+    · rw [heisenbergToOscillator_apply_w, Complex.eta]
+    · rw [heisenbergToOscillator_apply_angle, h]
     · simp only [heisenbergToOscillator_apply_delta]
       ring
 
