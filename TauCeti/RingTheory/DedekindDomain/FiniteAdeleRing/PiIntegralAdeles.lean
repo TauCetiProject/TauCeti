@@ -72,9 +72,9 @@ theorem toAddSubgroup_range_compLeft_algebraLinearMap :
 
 /-- A vector lies in the preimage of `Ôⁱ` under a matrix `A` exactly when its image under `A` is
 integral in every coordinate. -/
-theorem mem_comap_piIntegralAdeles [Fintype ι] {A : Matrix ι ι (FiniteAdeleRing R K)}
-    {a : ι → FiniteAdeleRing R K} :
-    a ∈ (piIntegralAdeles R K ι).comap A.mulVecLin.toAddMonoidHom ↔
+theorem mem_comap_piIntegralAdeles {m : Type*} [Fintype ι]
+    {A : Matrix m ι (FiniteAdeleRing R K)} {a : ι → FiniteAdeleRing R K} :
+    a ∈ (piIntegralAdeles R K m).comap A.mulVecLin.toAddMonoidHom ↔
       ∀ i, (A *ᵥ a) i ∈ integralAdeles R K := by
   simp only [AddSubgroup.mem_comap, LinearMap.toAddMonoidHom_coe, Matrix.mulVecLin_apply,
     mem_piIntegralAdeles]
