@@ -37,7 +37,7 @@ These identities are what turn a factorization of `F` into a factorization of it
 * `TauCeti.dftMatrix_mul_circulant`: the Fourier matrix intertwines a circulant matrix with
   the diagonal matrix of the discrete Fourier transform of its first column.
 * `TauCeti.circulant_eq_inv_dftMatrix_mul_diagonal_mul`: the resulting similarity formula.
-* `ZMod.dftMatrix_mul_shift`: specializing circulant diagonalization gives the Fourier phase
+* `TauCeti.dftMatrix_mul_shift`: specializing circulant diagonalization gives the Fourier phase
   of a cyclic shift.
 * `TauCeti.dft_mul_eq_addRingConvolution`: circulant diagonalization and `ZMod.dft_dft` give the
   product formula.
@@ -99,7 +99,7 @@ theorem dftMatrix_mul_circulant (v : ZMod N → ℂ) :
 /-- The cyclic shift by `s` moves the input at `j` to `j + s` and is diagonalized by the
 Fourier matrix with multiplier `ZMod.stdAddChar (-(s * k))` at frequency `k`. In particular,
 for `s = 1` this is the negative-exponent Fourier phase of Plonka et al., equation (3.43). -/
-theorem _root_.ZMod.dftMatrix_mul_shift (s : ZMod N) :
+theorem dftMatrix_mul_shift (s : ZMod N) :
     dftMatrix N * circulant (Pi.single s (1 : ℂ)) =
       diagonal (fun k ↦ ZMod.stdAddChar (-(s * k))) * dftMatrix N := by
   have h : ZMod.dft (Pi.single s (1 : ℂ)) = fun k ↦ ZMod.stdAddChar (-(s * k)) := by
