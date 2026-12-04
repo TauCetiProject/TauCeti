@@ -52,7 +52,8 @@ with the adjoint of the inverse as inverse. For a family of equivalences continu
 operator norm, the adjoints are again continuous
 (`ContinuousLinearEquiv.continuous_adjointEquiv`).
 For a finite-dimensional linear isometry, the adjoint returns its image vectors to their
-preimages (`LinearIsometry.adjoint_apply_apply`).
+preimages (`LinearIsometry.adjoint_apply_apply`); for an isometry of a space to itself it is also
+a right inverse (`LinearIsometry.apply_adjoint_apply`).
 
 An isometric inclusion also identifies the operator algebra of its source isometrically with
 an orthogonal corner in the target's operator algebra: extend by zero using `e T e†`.
@@ -891,6 +892,14 @@ namespace LinearIsometry
 theorem adjoint_apply_apply (f : E →ₗᵢ[𝕜] F) (x : E) :
     LinearMap.adjoint f.toLinearMap (f x) = x :=
   LinearMap.congr_fun (adjoint_comp_self' f) x
+
+/-- A linear isometry of a finite-dimensional space to itself is surjective, so its adjoint is
+also a right inverse. -/
+@[simp]
+theorem apply_adjoint_apply (f : E →ₗᵢ[𝕜] E) (x : E) :
+    f (LinearMap.adjoint f.toLinearMap x) = x := by
+  obtain ⟨y, rfl⟩ := LinearMap.surjective_of_injective (f := f.toLinearMap) f.injective x
+  rw [coe_toLinearMap, adjoint_apply_apply]
 
 end LinearIsometry
 
