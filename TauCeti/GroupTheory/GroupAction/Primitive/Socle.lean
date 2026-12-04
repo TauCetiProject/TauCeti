@@ -105,10 +105,12 @@ theorem isMinimalNormal_of_normal_of_isCancelSMul [Nonempty Ω] [IsQuasiPreprimi
       (IsCancelSMul.stabilizer_eq_bot (Classical.arbitrary Ω)) hMN hM⟩
 
 variable (Ω) in
-/-- In a group acting faithfully and quasi-primitively on `Ω`, a nontrivial commutative normal
-subgroup is a minimal normal subgroup. -/
-theorem isMinimalNormal_of_normal_of_isMulCommutative [FaithfulSMul G Ω] [IsQuasiPreprimitive G Ω]
-    (N : Subgroup G) [N.Normal] [IsMulCommutative N] (hN : N ≠ ⊥) : N.IsMinimalNormal := by
+/-- In a group acting quasi-primitively on `Ω`, a nontrivial commutative normal subgroup that acts
+faithfully is a minimal normal subgroup. When the whole group acts faithfully, so does every
+subgroup. -/
+theorem isMinimalNormal_of_normal_of_isMulCommutative [IsQuasiPreprimitive G Ω]
+    (N : Subgroup G) [N.Normal] [FaithfulSMul N Ω] [IsMulCommutative N] (hN : N ≠ ⊥) :
+    N.IsMinimalNormal := by
   have := isCancelSMul_of_normal_of_isMulCommutative (X := Ω) N
   -- The nontrivial subgroup `N` acts faithfully on `Ω`, so `Ω` has a point.
   have := (nontrivial_iff_ne_bot N).mpr hN
