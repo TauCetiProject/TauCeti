@@ -210,13 +210,11 @@ private theorem regularizedHGFunCoeff_pair_singleton (a b c : ℂ) (k : ℕ) :
     regularizedHGFunCoeff {a, b} {c} k = (regularizedGaussHGFunSeries a b c).coeff k := by
   rw [regularizedGaussHGFunSeries, regularizedHGFunSeries_coeff]
 
-/-- Inside the convergence ball of `regularizedHGFunSeries a b`, the regularized hypergeometric
-series converges to `regularizedHGFun a b z`. -/
-theorem hasSum_regularizedHGFun_of_mem_eball {a b : Multiset ℂ} {z : ℂ}
-    (hz : z ∈ Metric.eball (0 : ℂ) (regularizedHGFunSeries a b).radius) :
-    HasSum (fun n => regularizedHGFunCoeff a b n * z ^ n) (regularizedHGFun a b z) := by
-  simpa [regularizedHGFun, regularizedHGFunSeries, FormalMultilinearSeries.ofScalars_apply_eq,
-    mul_comm] using (regularizedHGFunSeries a b).hasSum hz
+/-- `regularizedHGFun a b z` is the sum `∑' n, regularizedHGFunCoeff a b n * z ^ n` of the
+regularized hypergeometric series, which is `0` where the series does not converge. -/
+theorem regularizedHGFun_eq_tsum (a b : Multiset ℂ) (z : ℂ) :
+    regularizedHGFun a b z = ∑' n, regularizedHGFunCoeff a b n * z ^ n := by
+  simp [regularizedHGFun, regularizedHGFunSeries, FormalMultilinearSeries.sum, mul_comm]
 
 /-- Inside the convergence ball of `regularizedHGFunSeries a b`, the regularized hypergeometric
 series converges absolutely. -/
@@ -225,6 +223,14 @@ theorem summable_norm_regularizedHGFun_of_mem_eball {a b : Multiset ℂ} {z : �
     Summable fun n => ‖regularizedHGFunCoeff a b n * z ^ n‖ := by
   simpa [regularizedHGFunSeries, FormalMultilinearSeries.ofScalars_apply_eq, mul_comm] using
     (regularizedHGFunSeries a b).summable_norm_apply hz
+
+/-- Inside the convergence ball of `regularizedHGFunSeries a b`, the regularized hypergeometric
+series converges to `regularizedHGFun a b z`. -/
+theorem hasSum_regularizedHGFun_of_mem_eball {a b : Multiset ℂ} {z : ℂ}
+    (hz : z ∈ Metric.eball (0 : ℂ) (regularizedHGFunSeries a b).radius) :
+    HasSum (fun n => regularizedHGFunCoeff a b n * z ^ n) (regularizedHGFun a b z) := by
+  rw [regularizedHGFun_eq_tsum]
+  exact (summable_norm_regularizedHGFun_of_mem_eball hz).of_norm.hasSum
 
 /-- When there are at most as many upper as lower parameters, the regularized hypergeometric
 series converges to `regularizedHGFun a b z` at every `z`. -/

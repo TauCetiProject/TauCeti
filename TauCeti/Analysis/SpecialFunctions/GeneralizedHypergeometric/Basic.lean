@@ -103,6 +103,14 @@ theorem congr (hf : IsPrincipalContinuation a b f) (h : EqOn f g {z | 1 - z ∈ 
 
 end IsPrincipalContinuation
 
+/-- `IsPrincipalContinuation a b f` unfolds to the conjunction of its two fields: `f` is
+holomorphic on the cut plane and equals `regularizedHGFun a b` on the open unit disk. -/
+theorem isPrincipalContinuation_iff {a b : Multiset ℂ} {f : ℂ → ℂ} :
+    IsPrincipalContinuation a b f ↔
+      DifferentiableOn ℂ f {z | 1 - z ∈ slitPlane} ∧
+        EqOn f (regularizedHGFun a b) (Metric.ball 0 1) :=
+  ⟨fun h => ⟨h.differentiableOn, h.eqOn_ball⟩, fun h => ⟨h.1, h.2⟩⟩
+
 /-- If the regularized hypergeometric series has infinite radius of convergence, its sum is a
 principal continuation of itself. This is the case when `a.card ≤ b.card`
 (`Complex.isPrincipalContinuation_regularizedHGFun_of_card_le`) and when the series terminates
@@ -203,8 +211,9 @@ theorem generalizedHypergeometric_singleton_zero (a : ℂ) {z : ℂ} (hz : 1 - z
 
 /-! ### The shift relations -/
 
-/-- The shift relation raising a lower parameter, for principal continuations: if `f` and `g` are
-principal continuations of `𝐅(a₁, 𝐚; b₀ + 1, 𝐛; ·)` and `𝐅(a₁ + 1, 𝐚; b₀ + 1, 𝐛; ·)`, then
+/-- The shift relation raising a lower parameter, for principal continuations: when there is at
+most one more upper than lower parameter (`a.card ≤ b.card + 1`), if `f` and `g` are principal
+continuations of `𝐅(a₁, 𝐚; b₀ + 1, 𝐛; ·)` and `𝐅(a₁ + 1, 𝐚; b₀ + 1, 𝐛; ·)`, then
 `(b₀ - a₁) f + a₁ g` is a principal continuation of `𝐅(a₁, 𝐚; b₀, 𝐛; ·)`. -/
 theorem IsPrincipalContinuation.shift_bottom {a₁ b₀ : ℂ} {a b : Multiset ℂ}
     (h : a.card ≤ b.card + 1) {f g : ℂ → ℂ}
@@ -217,8 +226,9 @@ theorem IsPrincipalContinuation.shift_bottom {a₁ b₀ : ℂ} {a b : Multiset �
     rw [hf.eqOn_ball hz, hg.eqOn_ball hz]
     exact (regularizedHGFun_shift_bottom h (mem_ball_zero_iff.1 hz)).symm
 
-/-- The shift relation raising an upper parameter, for principal continuations: if `f` and `g`
-are principal continuations of `𝐅(a₀ + 1, 𝐚; b₀, 𝐛; ·)` and
+/-- The shift relation raising an upper parameter, for principal continuations: when there is at
+most one more upper than lower parameter (`a.card ≤ b.card + 1`), if `f` and `g` are principal
+continuations of `𝐅(a₀ + 1, 𝐚; b₀, 𝐛; ·)` and
 `𝐅(a₀ + 1, 𝐚 + 1; b₀ + 1, 𝐛 + 1; ·)`, then `z ↦ f z - z (𝐚)₁ g z`, where `(𝐚)₁ = a.prod`, is a
 principal continuation of `𝐅(a₀, 𝐚; b₀, 𝐛; ·)`. -/
 theorem IsPrincipalContinuation.shift_top {a₀ b₀ : ℂ} {a b : Multiset ℂ}
@@ -251,9 +261,8 @@ theorem not_isPrincipalContinuation_regularizedHGFun_singleton_one_zero :
       ascPochhammer_eval_one, Multiset.map_zero, Multiset.prod_zero, mul_one, h1, one_mul]
     rw [summable_geometric_iff_norm_lt_one]
     norm_num
-  have h0 : regularizedHGFun {1} 0 (-2) = 0 := by
-    simpa [regularizedHGFun, regularizedHGFunSeries, FormalMultilinearSeries.sum,
-      FormalMultilinearSeries.ofScalars_apply_eq, mul_comm] using tsum_eq_zero_of_not_summable hns
+  have h0 : regularizedHGFun {1} 0 (-2) = 0 :=
+    (regularizedHGFun_eq_tsum _ _ _).trans (tsum_eq_zero_of_not_summable hns)
   rw [h0, cpow_neg_one] at heq
   norm_num at heq
 
