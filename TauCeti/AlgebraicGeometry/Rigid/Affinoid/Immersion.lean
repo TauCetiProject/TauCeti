@@ -14,10 +14,10 @@ A morphism `Sp B → Sp A` of affinoid spaces is given by a `K`-algebra map `φ 
 classical point `y` of `Sp B` over `x` it induces the local stalk map
 `AlgHom.stalkMap : 𝒪_{Sp A,x} → 𝒪_{Sp B,y}`. Following [Bosch, §4.2, Definition 1], `φ` is
 
-* a *locally closed immersion* (`AlgHom.IsLocallyClosedImmersion`) if `Sp B → Sp A` is injective
-  and every stalk map is surjective;
-* an *open immersion* (`AlgHom.IsOpenImmersion`) if `Sp B → Sp A` is injective and every stalk map
-  is bijective.
+* a *locally closed immersion* (`AlgHom.IsAffinoidLocallyClosedImmersion`) if `Sp B → Sp A` is
+  injective and every stalk map is surjective;
+* an *open immersion* (`AlgHom.IsAffinoidOpenImmersion`) if `Sp B → Sp A` is injective and every
+  stalk map is bijective.
 
 Both conditions are needed. The cusp normalisation `K⟨X, Y⟩ ⧸ (Y² - X³) → K⟨t⟩`, `X ↦ t²`,
 `Y ↦ t³`, is injective on classical points but its stalk map at the origin misses `t`, so it is
@@ -25,8 +25,8 @@ not a locally closed immersion; the diagonal `K → K × K` has bijective stalk 
 `Sp (K × K)` but is not injective on points.
 
 The main result is that the inclusion of an affinoid subdomain is an open immersion
-(`TauCeti.IsAffinoidSubdomainMap.isOpenImmersion`). If `φ : A → B` represents `U ⊆ Sp A`, then the
-affinoid subdomains of `Sp B` are the affinoid subdomains of `Sp A` contained in `U`, by
+(`TauCeti.IsAffinoidSubdomainMap.isAffinoidOpenImmersion`). If `φ : A → B` represents `U ⊆ Sp A`,
+then the affinoid subdomains of `Sp B` are the affinoid subdomains of `Sp A` contained in `U`, by
 transitivity of subdomains: an affinoid subdomain `V` of `Sp B` and its image `W` in `Sp A` have
 the same coordinate algebra, by pullback along `φ`. The affinoid neighbourhoods of `y` in `Sp B`
 and of `x` in `Sp A` inside `U` therefore have the same sections, and the two stalks are the same
@@ -39,19 +39,19 @@ immersion is, locally on the target for a finite rational covering, a Runge imme
 
 ## Main definitions
 
-* `AlgHom.IsLocallyClosedImmersion φ`: `Sp B → Sp A` is a locally closed immersion.
-* `AlgHom.IsOpenImmersion φ`: `Sp B → Sp A` is an open immersion.
+* `AlgHom.IsAffinoidLocallyClosedImmersion φ`: `Sp B → Sp A` is a locally closed immersion.
+* `AlgHom.IsAffinoidOpenImmersion φ`: `Sp B → Sp A` is an open immersion.
 
 ## Main results
 
 * `TauCeti.IsAffinoidSubdomainMap.stalkMap_bijective`: the stalk maps of a map representing an
   affinoid subdomain are bijective.
-* `TauCeti.IsAffinoidSubdomainMap.isOpenImmersion`: inclusions of affinoid subdomains are open
-  immersions.
-* `AlgHom.IsOpenImmersion.isLocallyClosedImmersion`: open immersions are locally closed
-  immersions.
-* `AlgHom.IsLocallyClosedImmersion.comp`, `AlgHom.IsOpenImmersion.comp`: both classes are closed
-  under composition.
+* `TauCeti.IsAffinoidSubdomainMap.isAffinoidOpenImmersion`: inclusions of affinoid subdomains are
+  open immersions.
+* `AlgHom.IsAffinoidOpenImmersion.isAffinoidLocallyClosedImmersion`: open immersions are locally
+  closed immersions.
+* `AlgHom.IsAffinoidLocallyClosedImmersion.comp`, `AlgHom.IsAffinoidOpenImmersion.comp`: both
+  classes are closed under composition.
 
 ## References
 
@@ -76,7 +76,7 @@ variable {K : Type*} [NontriviallyNormedField K] [IsUltrametricDist K] [Complete
 /-- **Locally closed immersions of affinoid spaces.** The morphism `Sp B → Sp A` given by
 `φ : A → B` is a locally closed immersion if it is injective on classical points and every stalk
 map `𝒪_{Sp A,x} → 𝒪_{Sp B,y}` is surjective. -/
-structure IsLocallyClosedImmersion (φ : A →ₐ[K] B) : Prop where
+structure IsAffinoidLocallyClosedImmersion (φ : A →ₐ[K] B) : Prop where
   /-- The map `Sp B → Sp A` of classical points is injective. -/
   maximalSpectrumComap_injective : Function.Injective (hB.out.maximalSpectrumComap φ)
   /-- Every stalk map is surjective. -/
@@ -86,7 +86,7 @@ structure IsLocallyClosedImmersion (φ : A →ₐ[K] B) : Prop where
 /-- **Open immersions of affinoid spaces.** The morphism `Sp B → Sp A` given by `φ : A → B` is an
 open immersion if it is injective on classical points and every stalk map
 `𝒪_{Sp A,x} → 𝒪_{Sp B,y}` is bijective. -/
-structure IsOpenImmersion (φ : A →ₐ[K] B) : Prop where
+structure IsAffinoidOpenImmersion (φ : A →ₐ[K] B) : Prop where
   /-- The map `Sp B → Sp A` of classical points is injective. -/
   maximalSpectrumComap_injective : Function.Injective (hB.out.maximalSpectrumComap φ)
   /-- Every stalk map is bijective. -/
@@ -94,8 +94,8 @@ structure IsOpenImmersion (φ : A →ₐ[K] B) : Prop where
     (h : hB.out.maximalSpectrumComap φ y = x) : Function.Bijective (φ.stalkMap h)
 
 /-- Open immersions are locally closed immersions. -/
-theorem IsOpenImmersion.isLocallyClosedImmersion {φ : A →ₐ[K] B} (hφ : φ.IsOpenImmersion) :
-    φ.IsLocallyClosedImmersion :=
+theorem IsAffinoidOpenImmersion.isAffinoidLocallyClosedImmersion {φ : A →ₐ[K] B}
+    (hφ : φ.IsAffinoidOpenImmersion) : φ.IsAffinoidLocallyClosedImmersion :=
   ⟨hφ.maximalSpectrumComap_injective, fun h ↦ (hφ.stalkMap_bijective h).2⟩
 
 /-- The stalk map of `ψ ∘ φ` at `z` is the composite of the stalk maps of `ψ` at `z` and of `φ` at
@@ -108,17 +108,18 @@ private theorem stalkMap_comp_of_eq (φ : A →ₐ[K] B) (ψ : B →ₐ[K] C) {x
   stalkMap_comp φ ψ _ rfl h
 
 /-- Locally closed immersions compose. -/
-theorem IsLocallyClosedImmersion.comp {φ : A →ₐ[K] B} {ψ : B →ₐ[K] C}
-    (hφ : φ.IsLocallyClosedImmersion) (hψ : ψ.IsLocallyClosedImmersion) :
-    (ψ.comp φ).IsLocallyClosedImmersion :=
+theorem IsAffinoidLocallyClosedImmersion.comp {φ : A →ₐ[K] B} {ψ : B →ₐ[K] C}
+    (hφ : φ.IsAffinoidLocallyClosedImmersion) (hψ : ψ.IsAffinoidLocallyClosedImmersion) :
+    (ψ.comp φ).IsAffinoidLocallyClosedImmersion :=
   ⟨IsAffinoidAlgebra.maximalSpectrumComap_comp hB.out hC.out φ ψ ▸
       hφ.maximalSpectrumComap_injective.comp hψ.maximalSpectrumComap_injective,
     fun h ↦ stalkMap_comp_of_eq φ ψ h ▸
       (hψ.stalkMap_surjective rfl).comp (hφ.stalkMap_surjective _)⟩
 
 /-- Open immersions compose. -/
-theorem IsOpenImmersion.comp {φ : A →ₐ[K] B} {ψ : B →ₐ[K] C} (hφ : φ.IsOpenImmersion)
-    (hψ : ψ.IsOpenImmersion) : (ψ.comp φ).IsOpenImmersion :=
+theorem IsAffinoidOpenImmersion.comp {φ : A →ₐ[K] B} {ψ : B →ₐ[K] C}
+    (hφ : φ.IsAffinoidOpenImmersion) (hψ : ψ.IsAffinoidOpenImmersion) :
+    (ψ.comp φ).IsAffinoidOpenImmersion :=
   ⟨IsAffinoidAlgebra.maximalSpectrumComap_comp hB.out hC.out φ ψ ▸
       hφ.maximalSpectrumComap_injective.comp hψ.maximalSpectrumComap_injective,
     fun h ↦ stalkMap_comp_of_eq φ ψ h ▸
@@ -196,7 +197,7 @@ theorem stalkMap_bijective (h : IsAffinoidSubdomainMap φ U) {x : MaximalSpectru
       by rw [AlgHom.stalkMap_germ, AlgHom.comp_apply, germ_restrict]⟩
 
 /-- **Inclusions of affinoid subdomains are open immersions.** -/
-theorem isOpenImmersion (h : IsAffinoidSubdomainMap φ U) : φ.IsOpenImmersion :=
+theorem isAffinoidOpenImmersion (h : IsAffinoidSubdomainMap φ U) : φ.IsAffinoidOpenImmersion :=
   ⟨h.maximalSpectrumComap_injective hA.out, h.stalkMap_bijective⟩
 
 end TauCeti.IsAffinoidSubdomainMap
@@ -208,7 +209,8 @@ variable {K : Type*} [NontriviallyNormedField K] [IsUltrametricDist K] [Complete
 
 /-- The inclusion `U → Sp A` of an affinoid subdomain, given by `A → 𝒪(U)`, is an open
 immersion. -/
-theorem isOpenImmersion_toSections (U : AffinoidSubdomain K A) : U.toSections.IsOpenImmersion :=
-  U.isAffinoidSubdomainMap.isOpenImmersion
+theorem isAffinoidOpenImmersion_toSections (U : AffinoidSubdomain K A) :
+    U.toSections.IsAffinoidOpenImmersion :=
+  U.isAffinoidSubdomainMap.isAffinoidOpenImmersion
 
 end TauCeti.AffinoidSubdomain
