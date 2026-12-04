@@ -8,7 +8,6 @@ module
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Subscheme
 public import Mathlib.AlgebraicGeometry.Over
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
 
 /-!
 # Closed subschemes of a scheme over a base
@@ -26,8 +25,6 @@ scheme over `S` through its inclusion `V(I) ⟶ X ⟶ S`, and the inclusion is t
 
 * `AlgebraicGeometry.Scheme.IdealSheafData.over_eq_subschemeι_comp`: the structure morphism of
   `V(I)` is the inclusion followed by the structure morphism of `X`.
-* `AlgebraicGeometry.Scheme.IdealSheafData.isProjectiveOver_subscheme`: a closed subscheme of a
-  projective scheme over an affine base is projective over that base.
 * `AlgebraicGeometry.Scheme.IdealSheafData.isFinite_subschemeι_comp_of_finite_support`: a closed
   subscheme with finitely many points of a scheme locally of finite type over a field is finite
   over the field.
@@ -59,12 +56,6 @@ theorem over_eq_subschemeι_comp : I.subscheme ↘ S = I.subschemeι ≫ X ↘ S
 /-- The inclusion of a closed subscheme is a morphism over `S`. -/
 instance isOver_subschemeι : I.subschemeι.IsOver S :=
   ⟨rfl⟩
-
-/-- A closed subscheme of a projective scheme over an affine base is projective over that base. -/
-instance isProjectiveOver_subscheme (R : Type u) [CommRing R] {X : Scheme.{u}}
-    [X.Over (Spec (.of R))] [X.IsProjectiveOver R] (I : X.IdealSheafData) :
-    I.subscheme.IsProjectiveOver R :=
-  Scheme.IsProjectiveOver.of_isClosedImmersion R I.subschemeι
 
 /-- A closed subscheme with finitely many points of a scheme locally of finite type over a field is
 finite over the field. -/
