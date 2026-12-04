@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.Embedding.DownNatAdd
 public import TauCeti.Algebra.Homology.Embedding.Extend
 public import TauCeti.Algebra.Homology.Embedding.ExtendHomology.Sequence
+public import TauCeti.Algebra.Homology.Embedding.Restriction.Shift
 public import TauCeti.Algebra.Homology.TotalComplex.Basic
 public import TauCeti.Algebra.Homology.TotalComplex.Functor
 public import TauCeti.Topology.Sheaves.KSheaf.ShortExact
@@ -46,7 +47,10 @@ such bicomplexes with finitely many nonzero rows, the total complex read in coch
 The proof is the same induction, splitting off the row `0` by the degreewise split short exact
 sequence `row 0 ⟶ Tot ⟶ Tot (rows ≥ 1)[1]` (`HomologicalComplex₂.rowZeroShortComplex`); the rows
 `≥ 1` placed one degree higher and read in cochain degrees `N - •` are read in cochain degrees
-`N - 1 - •` (`ComplexShape.Embedding.extendFunctorCompExtendFunctorIso`).
+`N - 1 - •` (`ComplexShape.Embedding.extendFunctorCompExtendFunctorIso`). Reading a K-presheaf of
+chain complexes in other cochain degrees is a shift, so it is a homotopy K-sheaf in one reading
+exactly when it is in every other
+(`TopCat.KPresheaf.isHomotopyKSheaf_comp_extendFunctor_embeddingUpIntLE_iff`).
 
 ## Main results
 
@@ -55,6 +59,9 @@ sequence `row 0 ⟶ Tot ⟶ Tot (rows ≥ 1)[1]` (`HomologicalComplex₂.rowZero
 * `TopCat.KPresheaf.isHomotopyKSheaf_comp_homologicalComplex₂TotalFunctor_comp_extendFunctor`:
   the same for first-quadrant bicomplexes with finitely many nonzero rows, read in cochain
   degrees.
+* `TopCat.KPresheaf.isHomotopyKSheaf_comp_extendFunctor_embeddingUpIntLE_iff`: a K-presheaf of
+  chain complexes is a homotopy K-sheaf in one reading in cochain degrees exactly when it is in
+  every other.
 
 ## References
 
@@ -157,6 +164,18 @@ theorem isHomotopyKSheaf_totalComplex
 section FirstQuadrant
 
 open ComplexShape HomologicalComplex₂
+
+/-- Reading a K-presheaf of chain complexes in the cochain degrees `M - •` instead of `N - •` is
+a shift, so it is a homotopy K-sheaf in one reading exactly when it is in the other. -/
+theorem isHomotopyKSheaf_comp_extendFunctor_embeddingUpIntLE_iff
+    (G : KPresheaf (ChainComplex C ℕ) X) (M N : ℤ) :
+    IsHomotopyKSheaf (G ⋙ (embeddingUpIntLE M).extendFunctor C) ↔
+      IsHomotopyKSheaf (G ⋙ (embeddingUpIntLE N).extendFunctor C) := by
+  have key (M N : ℤ) (h : IsHomotopyKSheaf (G ⋙ (embeddingUpIntLE N).extendFunctor C)) :
+      IsHomotopyKSheaf (G ⋙ (embeddingUpIntLE M).extendFunctor C) :=
+    (h.comp_shiftFunctor (N - M)).of_iso (Functor.associator _ _ _ ≪≫ Functor.isoWhiskerLeft G
+      (CochainComplex.extendFunctorEmbeddingUpIntLEIsoShift C (N - M) (by omega)).symm)
+  exact ⟨key N M, key M N⟩
 
 variable (G : KPresheaf (HomologicalComplex₂ C (down ℕ) (down ℕ)) X)
 
