@@ -14,9 +14,9 @@ public import TauCeti.NumberTheory.ArithmeticProbability.CenteredProducts
 Let `P` be a finite set of natural numbers, `a : ℕ → ℝ` a weight, and
 `S = ArithmeticFunction.primeDivisibilitySum P a`, so that `S n = ∑ p ∈ P with p ∣ n, a p` for
 `n > 0`. Under the uniform probability measure `μ_N = empiricalMeasure (· + 1) m` on
-`{1, …, N}`, `N = m + 1`, this file computes the first two moments of `S` against the independent
-model, in which the divisibility events `p ∣ n` for primes `p` become independent events of
-probability `1 / p`.
+`{1, …, N}`, `N = m + 1`, this file compares the moments of `S` with those of the independent
+model: the first two in detail, and every `k`-th moment about the model mean. In the model the
+divisibility events `p ∣ n` for primes `p` become independent events of probability `1 / p`.
 
 Write `A = ∑ p ∈ P, a p / p` for the model mean, `L = ∑ p ∈ P, |a p|`, and, for `P` a set of
 primes, `V = ∑ p ∈ P, a p ^ 2 (1 / p - 1 / p ^ 2)` for the model variance.
