@@ -125,16 +125,13 @@ theorem _root_.IsPrimitiveRoot.zpow_intUnits_injective {R : Type*} [DivisionComm
     rcases Int.units_eq_one_or v with rfl | rfl <;> simp_all [hne.symm]
 
 /-- A primitive root of unity of order greater than two in a field of characteristic zero is not
-rational: the only rational roots of unity are `±1`, whose squares are `1`. -/
+rational: a rational root of unity has order at most two. -/
 theorem _root_.IsPrimitiveRoot.ratCast_ne {K : Type*} [Field K] [CharZero K] {ζ : K} {n : ℕ}
     (hζ : IsPrimitiveRoot ζ n) (hn : 2 < n) (q : ℚ) : (q : K) ≠ ζ := by
   rintro rfl
-  have hq : q ^ 2 = 1 := by
-    have h : q ^ n = 1 := by exact_mod_cast hζ.pow_eq_one
-    rw [pow_eq_one_iff_of_ne_zero (by omega)] at h
-    rcases h with rfl | ⟨rfl, -⟩ <;> norm_num
-  have h2 := hζ.dvd_of_pow_eq_one 2 (by exact_mod_cast hq)
-  exact absurd (Nat.le_of_dvd two_pos h2) (by omega)
+  have h := (hζ.of_map_of_injective (f := Rat.castHom K) Rat.cast_injective).eq_orderOf
+  have := LinearOrderedRing.orderOf_le_two (x := q)
+  omega
 
 variable {R : Type u} [CommRing R] [IsDomain R]
 
