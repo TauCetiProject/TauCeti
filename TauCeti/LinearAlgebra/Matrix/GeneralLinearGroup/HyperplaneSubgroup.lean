@@ -11,32 +11,32 @@ import Mathlib.RingTheory.IntegralDomain
 import TauCeti.LinearAlgebra.Matrix.Determinant.RankOne
 
 /-!
-# The rank-one hyperplane subgroup of `GL r R`
+# The hyperplane-fixing subgroup of `GL r R`
 
 For a row vector `l : r → R` over a ring `R`, the invertible matrices of the form
-`1 + Matrix.vecMulVec v l` (which act as the identity on the hyperplane `{x | l ⬝ᵥ x = 0}`) form a
-subgroup `TauCeti.Matrix.GeneralLinearGroup.hyperplaneSubgroup l` of `GL r R`.
+`1 + Matrix.vecMulVec v l` (which fix the hyperplane `{x | l ⬝ᵥ x = 0}` pointwise) form a subgroup
+`TauCeti.Matrix.GeneralLinearGroup.hyperplaneFixingSubgroup l` of `GL r R`.
 
 When `R` is commutative and `l` is unimodular (`∃ w, l ⬝ᵥ w = 1`), the determinant restricts to a
-surjective homomorphism `hyperplaneSubgroup l →* Rˣ`
-(`TauCeti.Matrix.GeneralLinearGroup.det_comp_subtype_hyperplaneSubgroup_surjective`). Consequently,
-whenever `hyperplaneSubgroup l` is finite and `ψ : Rˣ →* A` is a nontrivial homomorphism into an
-integral domain `A`, the sum `∑ s : hyperplaneSubgroup l, ψ (det s)` vanishes
-(`TauCeti.Matrix.GeneralLinearGroup.sum_hom_det_hyperplaneSubgroup_eq_zero`).
+surjective homomorphism `hyperplaneFixingSubgroup l →* Rˣ`
+(`TauCeti.Matrix.GeneralLinearGroup.det_comp_subtype_hyperplaneFixingSubgroup_surjective`).
+Consequently, whenever `hyperplaneFixingSubgroup l` is finite and `ψ : Rˣ →* A` is a nontrivial
+homomorphism into an integral domain `A`, the sum `∑ s : hyperplaneFixingSubgroup l, ψ (det s)`
+vanishes (`TauCeti.Matrix.GeneralLinearGroup.sum_hom_det_hyperplaneFixingSubgroup_eq_zero`).
 
 ## Main definitions
 
-* `TauCeti.Matrix.GeneralLinearGroup.hyperplaneSubgroup`: the subgroup of `GL r R` consisting of
-  matrices of the form `1 + Matrix.vecMulVec v l`.
+* `TauCeti.Matrix.GeneralLinearGroup.hyperplaneFixingSubgroup`: the subgroup of `GL r R` consisting
+  of matrices of the form `1 + Matrix.vecMulVec v l`.
 
 ## Main results
 
-* `TauCeti.Matrix.GeneralLinearGroup.mem_hyperplaneSubgroup_iff`: membership characterization.
-* `TauCeti.Matrix.GeneralLinearGroup.det_comp_subtype_hyperplaneSubgroup_surjective`: surjectivity
-  of `det` on `hyperplaneSubgroup l` whenever `∃ w, l ⬝ᵥ w = 1`.
-* `TauCeti.Matrix.GeneralLinearGroup.sum_hom_det_hyperplaneSubgroup_eq_zero`: vanishing of the sum
-  of `ψ (det s)` over a finite `hyperplaneSubgroup l` for any nontrivial `ψ : Rˣ →* A` into an
-  integral domain.
+* `TauCeti.Matrix.GeneralLinearGroup.mem_hyperplaneFixingSubgroup_iff`: membership characterization.
+* `TauCeti.Matrix.GeneralLinearGroup.det_comp_subtype_hyperplaneFixingSubgroup_surjective`:
+  surjectivity of `det` on `hyperplaneFixingSubgroup l` whenever `∃ w, l ⬝ᵥ w = 1`.
+* `TauCeti.Matrix.GeneralLinearGroup.sum_hom_det_hyperplaneFixingSubgroup_eq_zero`: vanishing of
+  the sum of `ψ (det s)` over a finite `hyperplaneFixingSubgroup l` for any nontrivial
+  `ψ : Rˣ →* A` into an integral domain.
 
 ## Provenance
 
@@ -56,8 +56,8 @@ open _root_.Matrix
 namespace TauCeti.Matrix.GeneralLinearGroup
 
 /-- The subgroup of `GL r R` consisting of invertible matrices of the form `1 + vecMulVec v l` for
-a fixed row `l : r → R`. -/
-def hyperplaneSubgroup {R r : Type*} [Ring R] [Fintype r] [DecidableEq r] (l : r → R) :
+a fixed row `l : r → R` (each fixing `ker l` pointwise). -/
+def hyperplaneFixingSubgroup {R r : Type*} [Ring R] [Fintype r] [DecidableEq r] (l : r → R) :
     Subgroup (GL r R) where
   carrier := {s : GL r R | ∃ v : r → R, (s : Matrix r r R) = 1 + vecMulVec v l}
   one_mem' := ⟨0, by simp⟩
@@ -69,43 +69,46 @@ def hyperplaneSubgroup {R r : Type*} [Ring R] [Fintype r] [DecidableEq r] (l : r
   inv_mem' := by
     rintro s ⟨v, hv⟩
     refine ⟨-(((s⁻¹ : GL r R) : Matrix r r R) *ᵥ v), ?_⟩
-    have hmul := congrArg (((s⁻¹ : GL r R) : Matrix r r R) * ·) hv
-    simp only [← Units.val_mul, inv_mul_cancel, Units.val_one, mul_add, mul_one,
-      mul_vecMulVec] at hmul
-    rw [neg_vecMulVec, eq_add_neg_iff_add_eq, ← hmul]
+    have hmul : (1 : Matrix r r R) =
+        (s⁻¹ : GL r R) + vecMulVec (((s⁻¹ : GL r R) : Matrix r r R) *ᵥ v) l := by
+      simpa [mul_add, mul_vecMulVec] using congrArg (((s⁻¹ : GL r R) : Matrix r r R) * ·) hv
+    simp [neg_vecMulVec, hmul]
 
-/-- An element `s : GL r R` belongs to `hyperplaneSubgroup l` iff its underlying matrix has the form
-`1 + vecMulVec v l`. -/
+/-- An element `s : GL r R` belongs to `hyperplaneFixingSubgroup l` iff its underlying matrix has
+the form `1 + vecMulVec v l`. -/
 @[simp]
-theorem mem_hyperplaneSubgroup_iff {R r : Type*} [Ring R] [Fintype r] [DecidableEq r] {l : r → R}
-    {s : GL r R} :
-    s ∈ hyperplaneSubgroup l ↔ ∃ v : r → R, (s : Matrix r r R) = 1 + vecMulVec v l :=
+theorem mem_hyperplaneFixingSubgroup_iff {R r : Type*} [Ring R] [Fintype r] [DecidableEq r]
+    {l : r → R} {s : GL r R} :
+    s ∈ hyperplaneFixingSubgroup l ↔ ∃ v : r → R, (s : Matrix r r R) = 1 + vecMulVec v l :=
   Iff.rfl
 
 /-- Over a commutative ring `R`, if `l : r → R` is unimodular (`∃ w, l ⬝ᵥ w = 1`), then the
-determinant restricts to a surjective homomorphism `hyperplaneSubgroup l →* Rˣ`. -/
-theorem det_comp_subtype_hyperplaneSubgroup_surjective {R r : Type*} [CommRing R] [Fintype r]
+determinant restricts to a surjective homomorphism `hyperplaneFixingSubgroup l →* Rˣ`. -/
+theorem det_comp_subtype_hyperplaneFixingSubgroup_surjective {R r : Type*} [CommRing R] [Fintype r]
     [DecidableEq r] {l : r → R} (hl : ∃ w : r → R, l ⬝ᵥ w = 1) :
-    Function.Surjective (GeneralLinearGroup.det.comp (hyperplaneSubgroup l).subtype) := by
+    Function.Surjective (GeneralLinearGroup.det.comp (hyperplaneFixingSubgroup l).subtype) := by
   obtain ⟨w, hw⟩ := hl
+  have hw' : w ⬝ᵥ l = 1 := by rwa [dotProduct_comm]
   intro τ
   let v : r → R := (τ.val - 1) • w
   have hdet : (1 + vecMulVec v l).det = τ.val := by
-    simpa [v, dotProduct_smul, hw, dotProduct_comm] using det_smul_one_add_vecMulVec (1 : R) v l
+    simpa [v, smul_dotProduct, hw'] using det_smul_one_add_vecMulVec (1 : R) v l
   refine ⟨⟨GeneralLinearGroup.mk'' (1 + vecMulVec v l) (hdet.symm ▸ τ.isUnit),
-    mem_hyperplaneSubgroup_iff.mpr ⟨v, by simp⟩⟩, ?_⟩
+    mem_hyperplaneFixingSubgroup_iff.mpr ⟨v, by simp⟩⟩, ?_⟩
   ext
   simp [hdet]
 
 /-- Over a commutative ring `R`, if `l : r → R` is unimodular (`∃ w, l ⬝ᵥ w = 1`),
-`hyperplaneSubgroup l` is finite, and `ψ : Rˣ →* A` is a nontrivial homomorphism into an integral
-domain `A`, then the sum of `ψ (det s)` over `s : hyperplaneSubgroup l` vanishes. -/
-theorem sum_hom_det_hyperplaneSubgroup_eq_zero {R r A : Type*} [CommRing R] [Fintype r]
-    [DecidableEq r] [CommRing A] [IsDomain A] {l : r → R} [Fintype (hyperplaneSubgroup l)]
+`hyperplaneFixingSubgroup l` is finite, and `ψ : Rˣ →* A` is a nontrivial homomorphism into an
+integral domain `A`, then the sum of `ψ (det s)` over `s : hyperplaneFixingSubgroup l` vanishes. -/
+theorem sum_hom_det_hyperplaneFixingSubgroup_eq_zero {R r A : Type*} [CommRing R] [Fintype r]
+    [DecidableEq r] [CommRing A] [IsDomain A] {l : r → R} [Fintype (hyperplaneFixingSubgroup l)]
     (hl : ∃ w : r → R, l ⬝ᵥ w = 1) {ψ : Rˣ →* A} (hψ : ψ ≠ 1) :
-    ∑ s : hyperplaneSubgroup l, ψ (GeneralLinearGroup.det (s : GL r R)) = 0 :=
-  sum_hom_units_eq_zero (ψ.comp (GeneralLinearGroup.det.comp (hyperplaneSubgroup l).subtype))
+    ∑ s : hyperplaneFixingSubgroup l, ψ (GeneralLinearGroup.det (s : GL r R)) = 0 :=
+  sum_hom_units_eq_zero
+    (ψ.comp (GeneralLinearGroup.det.comp (hyperplaneFixingSubgroup l).subtype))
     fun h ↦ hψ <| (MonoidHom.cancel_right
-      (det_comp_subtype_hyperplaneSubgroup_surjective hl)).1 (h.trans (MonoidHom.one_comp _).symm)
+      (det_comp_subtype_hyperplaneFixingSubgroup_surjective hl)).1
+        (h.trans (MonoidHom.one_comp _).symm)
 
 end TauCeti.Matrix.GeneralLinearGroup
