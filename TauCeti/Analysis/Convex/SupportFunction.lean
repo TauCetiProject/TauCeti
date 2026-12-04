@@ -17,7 +17,8 @@ Let `E` and `F` be real vector spaces paired by a bilinear form `B : E →ₗ[�
 
 `σ_C y = ⨆ x ∈ C, B x y`
 
-on `F` (`TauCeti.supportFunction`). It is `⊥` exactly when `C` is empty, and otherwise never `⊥`.
+on `F` (`TauCeti.supportFunction`). It is `⊥` exactly when `C` is empty, and is not `⊤` exactly
+when the pairing values in direction `y` are bounded above (`TauCeti.supportFunction_ne_top_iff`).
 It is the Legendre–Fenchel conjugate of the indicator `ι_C` of `C`
 (`TauCeti.fenchelConjugate_constraintIndicator`), so it is convex, and lower semicontinuous
 whenever each functional `B x` is continuous; it is subadditive and positively homogeneous; and it
@@ -98,6 +99,20 @@ theorem le_supportFunction (hx : x ∈ C) (y : F) : (B x y : EReal) ≤ supportF
 /-- An upper bound for the support function is an upper bound for the pairing on `C`. -/
 theorem supportFunction_le_iff : supportFunction B C y ≤ a ↔ ∀ x ∈ C, (B x y : EReal) ≤ a :=
   iSup₂_le_iff
+
+/-- The support function is not `⊤` exactly when the pairing values on `C` in direction `y`
+are bounded above. -/
+@[simp] theorem supportFunction_ne_top_iff :
+    supportFunction B C y ≠ ⊤ ↔ BddAbove ((fun x ↦ B x y) '' C) := by
+  have hbound (a : ℝ) :
+      supportFunction B C y ≤ (a : EReal) ↔ a ∈ upperBounds ((fun x ↦ B x y) '' C) := by
+    simp only [supportFunction_le_iff, mem_upperBounds, forall_mem_image, EReal.coe_le_coe_iff]
+  constructor
+  · intro h
+    obtain ⟨a, ha, _⟩ := EReal.lt_iff_exists_real_btwn.mp (lt_top_iff_ne_top.mpr h)
+    exact ⟨a, (hbound a).mp ha.le⟩
+  · rintro ⟨a, ha⟩
+    exact ne_top_of_le_ne_top (EReal.coe_ne_top a) ((hbound a).mpr ha)
 
 /-- The support function of the empty set is `⊥`. -/
 @[simp]
@@ -272,7 +287,7 @@ open scoped Pointwise
 namespace Set
 
 open TauCeti (supportFunction le_supportFunction supportFunction_le_iff supportFunction_empty
-  supportFunction_ne_bot supportFunction_singleton)
+  supportFunction_ne_bot supportFunction_ne_top_iff supportFunction_singleton)
 
 variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] {K : Set E}
 
@@ -311,13 +326,10 @@ support functions agree after coercion. -/
 theorem coe_realSupportFunction {u : E} (hK : K.Nonempty)
     (hb : BddAbove ((fun x ↦ ⟪x, u⟫) '' K)) :
     (realSupportFunction K u : EReal) = supportFunction (innerₗ E) K u := by
-  obtain ⟨a, ha⟩ := hb
-  have hσ : supportFunction (innerₗ E) K u ≤ (a : EReal) :=
-    (supportFunction_le_iff _).2 fun x hx ↦
-      EReal.coe_le_coe_iff.mpr (ha (mem_image_of_mem _ hx))
+  have hne_top : supportFunction (innerₗ E) K u ≠ ⊤ := by
+    simpa only [supportFunction_ne_top_iff, innerₗ_apply_apply] using hb
   rw [realSupportFunction_def]
-  exact EReal.coe_toReal (ne_top_of_le_ne_top (EReal.coe_ne_top _) hσ)
-    (supportFunction_ne_bot _ hK _)
+  exact EReal.coe_toReal hne_top (supportFunction_ne_bot _ hK _)
 
 /-- Each point gives a lower bound for the real support function when the image in that
 direction is bounded above. -/
@@ -353,11 +365,8 @@ theorem realSupportFunction_eq_sSup (K : Set E) (u : E) :
       ((realSupportFunction_le_iff hK hb).2 fun x hx ↦ le_csSup hb (mem_image_of_mem _ hx))
       (csSup_le (hK.image _) (forall_mem_image.mpr fun _ hx ↦ le_realSupportFunction hx hb))
   · have htop : supportFunction (innerₗ E) K u = ⊤ := by
-      by_contra hne
-      obtain ⟨a, ha, _⟩ := EReal.lt_iff_exists_real_btwn.mp (lt_top_iff_ne_top.mpr hne)
-      have hbound : ∀ x ∈ K, ⟪x, u⟫ ≤ a := by
-        simpa only [supportFunction_le_iff, innerₗ_apply_apply, EReal.coe_le_coe_iff] using ha.le
-      exact hb ⟨a, forall_mem_image.mpr hbound⟩
+      apply not_ne_iff.mp
+      simpa only [supportFunction_ne_top_iff, innerₗ_apply_apply] using hb
     simp only [realSupportFunction_def, htop, EReal.toReal_top, Real.sSup_of_not_bddAbove hb]
 
 /-- The real support function of a nonempty compact set attains the greatest inner product
