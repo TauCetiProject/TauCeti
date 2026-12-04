@@ -82,7 +82,7 @@ theorem iSup_infLegendre_sub (hP : Convex ℝ {p : ℝ × ℝ | P p.1 ≤ p.2})
     (hlsc : LowerSemicontinuous P) (hbot : ∀ x, P x ≠ ⊥) (x : ℝ) :
     ⨆ r : ℝ, (infLegendre P r - ((r * x : ℝ) : EReal)) = P x := by
   have hB (ℓ : ℝ →L[ℝ] ℝ) : ∃ y, ∀ x, LinearMap.mul ℝ ℝ x y = ℓ x :=
-    ⟨ℓ 1, fun x => by rw [LinearMap.mul_apply', ← smul_eq_mul, ← ℓ.map_smul, smul_eq_mul, mul_one]⟩
+    ⟨ℓ 1, fun x => by simpa using (ℓ.map_smul x 1).symm⟩
   conv_rhs => rw [← fenchelConjugate_flip_fenchelConjugate_eq hB hP hlsc hbot]
   rw [fenchelConjugate_apply, ← (Equiv.neg ℝ).iSup_comp]
   refine iSup_congr fun r => ?_

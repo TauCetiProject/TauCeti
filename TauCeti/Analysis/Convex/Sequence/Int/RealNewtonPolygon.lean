@@ -21,8 +21,9 @@ the points `(n, a n)`,
 with `S(r) = intSupportingValue a (-r)`. It is decreasing, convex and lower semicontinuous, and
 lies below the right horizontal ray from each point. When some line of nonpositive slope lies
 below the points, for instance when the heights are bounded below, it is the greatest
-lower-semicontinuous convex decreasing minorant of the points that never takes the value `⊥`,
-it is `⊤` exactly to the left of the first finite point, and it passes through that point.
+lower-semicontinuous convex decreasing minorant of the points that never takes the value `⊥`.
+It is then `⊤` at `x` exactly when every point `(n, a n)` with `n ≤ x` has infinite height, and
+it passes through every point `(k, a k)` whose left neighbours `n < k` all have infinite height.
 
 The Legendre transform `TauCeti.infLegendre P r = inf_x (P x + r x)` of
 `TauCeti.Analysis.Convex.InfLegendre` reads the polygon at source slopes `r`, minus the geometric
@@ -44,8 +45,8 @@ different from the `π`-adic valuation.
 * `TauCeti.infLegendre_realNewtonPolygon`: its transform is `infₙ (a n + r n)` for `r ≥ 0`.
 * `TauCeti.infLegendre_realNewtonPolygon_of_neg`: its transform is `⊥` for `r < 0`.
 * `TauCeti.realNewtonPolygon_eq_top_iff`, `TauCeti.realNewtonPolygon_eq_of_forall_lt`: under
-  the same hypothesis it is `⊤` exactly left of the first finite height, and passes through the
-  first finite point.
+  the same hypothesis it is `⊤` at `x` exactly when all heights at `n ≤ x` are infinite, and it
+  passes through every point `(k, a k)` whose heights at `n < k` are all infinite.
 * `TauCeti.realNewtonPolygon_update_top`: a single point `(n, v)` has polygon `⊤` on `x < n`
   and `v` on `x ≥ n`.
 * `TauCeti.realNewtonPolygon_linear`, `TauCeti.infLegendre_realNewtonPolygon_linear`: the two
@@ -267,22 +268,30 @@ private theorem exists_coe_sub_le {r₀ c : ℝ} (hr₀ : 0 ≤ r₀)
   have h₂ : r₀ ≤ r := le_max_left _ _
   nlinarith
 
+/-- When some line of nonpositive slope lies below the points and `x < m`, a height `t` lies
+below the real Newton polygon at `x` as soon as every line `t - r (n - x)` lies below the points
+`(n, a n)` with `n < m`. -/
+private theorem coe_le_realNewtonPolygon (h : ∃ r, 0 ≤ r ∧ intSupportingValue a (-r) ≠ ⊥)
+    {m : ℤ} (hm : x < m) {t : ℝ}
+    (hleft : ∀ n < m, ∀ r : ℝ, ((t - r * (n - x) : ℝ) : WithTop ℝ) ≤ a n) :
+    (t : EReal) ≤ realNewtonPolygon a x := by
+  obtain ⟨r₀, c, hr₀, hc⟩ := exists_coe_sub_mul_le h
+  obtain ⟨r, hr, hline⟩ := exists_coe_sub_le hr₀ hc hm t
+  refine le_trans (EReal.coe_le_coe_iff.2 (le_of_eq (by ring)))
+    (coe_sub_le_realNewtonPolygon (c := t + r * x) hr (fun n => ?_) x)
+  exact (WithTop.coe_le_coe.2 (le_of_eq (by ring))).trans ((hline n).elim (hleft n · r) id)
+
 /-- When some line of nonpositive slope lies below the points, the real Newton polygon is `⊤`
 at `x` exactly when every point `(n, a n)` with `n ≤ x` has infinite height. -/
 theorem realNewtonPolygon_eq_top_iff (h : ∃ r, 0 ≤ r ∧ intSupportingValue a (-r) ≠ ⊥) :
     realNewtonPolygon a x = ⊤ ↔ ∀ n : ℤ, (n : ℝ) ≤ x → a n = ⊤ := by
   refine ⟨fun hx n hn => ?_, fun hfin => ?_⟩
   · simpa [hx] using realNewtonPolygon_le_of_le (a := a) hn
-  obtain ⟨r₀, c, hr₀, hc⟩ := exists_coe_sub_mul_le h
-  refine eq_top_iff.2 (EReal.ge_of_forall_gt_iff_ge.1 fun t _ => ?_)
-  obtain ⟨r, hr, hline⟩ := exists_coe_sub_le hr₀ hc (m := ⌊x⌋ + 1)
-    (by exact_mod_cast Int.lt_floor_add_one x) t
-  have := coe_sub_le_realNewtonPolygon (a := a) (c := t + r * x) hr (fun n => by
-    rcases hline n with hn | hn
-    · rw [hfin n (by exact_mod_cast Int.le_floor.1 (Int.lt_add_one_iff.1 hn))]
-      exact le_top
-    · exact le_trans (WithTop.coe_le_coe.2 (le_of_eq (by ring))) hn) x
-  exact le_trans (EReal.coe_le_coe_iff.2 (le_of_eq (by ring))) this
+  refine eq_top_iff.2 (EReal.ge_of_forall_gt_iff_ge.1 fun t _ =>
+    coe_le_realNewtonPolygon h (m := ⌊x⌋ + 1) (by exact_mod_cast Int.lt_floor_add_one x)
+      fun n hn _ => ?_)
+  rw [hfin n (by exact_mod_cast Int.le_floor.1 (Int.lt_add_one_iff.1 hn))]
+  exact le_top
 
 /-- When some line of nonpositive slope lies below the points and all heights left of `k` are
 infinite, the real Newton polygon passes through the point `(k, a k)`. -/
@@ -296,19 +305,13 @@ theorem realNewtonPolygon_eq_of_forall_lt (h : ∃ r, 0 ≤ r ∧ intSupportingV
     · exact hk n hn
     · exact hak
   | coe v =>
-    obtain ⟨r₀, c, hr₀, hc⟩ := exists_coe_sub_mul_le h
-    obtain ⟨r, hr, hline⟩ := exists_coe_sub_le (x := k) hr₀ hc (m := k + 1)
-      (by push_cast; linarith) v
-    have := coe_sub_le_realNewtonPolygon (a := a) (c := v + r * k) hr (fun n => by
-        rcases hline n with hn | hn
-        · rcases (Int.lt_add_one_iff.1 hn).lt_or_eq with hn | rfl
-          · rw [hk n hn]
-            exact le_top
-          · rw [hak]
-            exact WithTop.coe_le_coe.2 (le_of_eq (by ring))
-        · exact le_trans (WithTop.coe_le_coe.2 (le_of_eq (by ring))) hn) k
     rw [WithTop.toEReal_coe]
-    exact le_trans (EReal.coe_le_coe_iff.2 (le_of_eq (by ring))) this
+    refine coe_le_realNewtonPolygon h (m := k + 1) (by push_cast; linarith) fun n hn r => ?_
+    rcases (Int.lt_add_one_iff.1 hn).lt_or_eq with hn | rfl
+    · rw [hk n hn]
+      exact le_top
+    · rw [hak]
+      exact WithTop.coe_le_coe.2 (le_of_eq (by ring))
 
 /-! ### Examples -/
 
@@ -323,10 +326,7 @@ theorem realNewtonPolygon_update_top (n : ℤ) (v x : ℝ) :
     rintro rfl
     exact (lt_irrefl _ (hm.trans_lt hx))
   · refine le_antisymm ((realNewtonPolygon_le_of_le (not_lt.1 hx)).trans (by simp)) ?_
-    refine le_of_eq_of_le (by simp) (coe_sub_le_realNewtonPolygon (c := v) le_rfl (fun m => ?_) x)
-    rcases eq_or_ne m n with rfl | hm
-    · simp
-    · simp [Function.update_of_ne hm]
+    exact le_of_eq_of_le (by simp) (intSupportingValue_sub_le_realNewtonPolygon le_rfl x)
 
 /-- A line `c - r n` with `c ≤ s` and `c - r ≤ 0` lies below the coefficient data `(0, s)`,
 `(1, 0)` of a linear factor `π - [b]` with `v(b) = s`. -/
@@ -373,12 +373,7 @@ theorem infLegendre_realNewtonPolygon_linear (s : ℝ) {r : ℝ} (hr : 0 ≤ r) 
     (WithTop.coe_le_coe.2 (le_of_eq (by ring)))
     (linear_data_le (r := r) (min_le_left s r) (by linarith [min_le_right s r]) n))
   rcases min_cases s r with ⟨hm, -⟩ | ⟨hm, -⟩ <;> rw [hm]
-  · refine (intSupportingValue_le _ _ 0).trans (le_of_eq ?_)
-    rw [Function.update_of_ne zero_ne_one, Function.update_self, WithTop.toEReal_coe,
-      ← EReal.coe_sub]
-    simp
-  · refine (intSupportingValue_le _ _ 1).trans (le_of_eq ?_)
-    rw [Function.update_self, WithTop.toEReal_coe, ← EReal.coe_sub]
-    simp
+  · exact (intSupportingValue_le _ _ 0).trans (le_of_eq (by simp))
+  · exact (intSupportingValue_le _ _ 1).trans (le_of_eq (by simp [-WithTop.coe_zero]))
 
 end TauCeti
