@@ -12,6 +12,7 @@ public import Mathlib.Topology.MetricSpace.Ultra.Basic
 public import Mathlib.Topology.UniformSpace.UniformConvergence
 public import TauCeti.RepresentationTheory.Semisimple.TraceForm
 import Mathlib.Algebra.Polynomial.Eval.Coeff
+import TauCeti.LinearAlgebra.Matrix.Trace.Aeval
 import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.GroupAlgebra.Ultrametric
 import TauCeti.RepresentationTheory.OfModule
@@ -137,23 +138,6 @@ theorem matrix_eq_zero_of_trace_limit_relation {α : Type*}
 
 end UltrametricTraceLimit
 
-end TauCeti.RepresentationTheory
-
-namespace MonoidHom
-
-/-- Expanding `Polynomial.aeval (φ s) P * φ g` by coefficients expresses its trace as a finite sum
-of traces of `φ (s ^ l * g)`. -/
-theorem trace_aeval_mul_eq_sum_range {K G n : Type*} [CommRing K] [Monoid G] [Fintype n]
-    [DecidableEq n] (φ : G →* Matrix n n K) (s g : G) {N : ℕ} {P : K[X]} (hP : P.natDegree < N) :
-    (Polynomial.aeval (φ s) P * φ g).trace =
-      ∑ l ∈ Finset.range N, P.coeff l * (φ (s ^ l * g)).trace := by
-  rw [Polynomial.aeval_eq_sum_range' hP]
-  simp [Finset.sum_mul, Matrix.trace_sum, Matrix.trace_smul, map_mul, map_pow]
-
-end MonoidHom
-
-namespace TauCeti.RepresentationTheory
-
 /-- Annihilating polynomials of bounded degree pass to pointwise trace limits over a Hausdorff
 topological commutative ring `K` with continuous addition along a nontrivial filter `F`: if `Q θ i`
 annihilates `ρ θ i s` for all `θ` and `i`, all degrees are strictly below `N`, and for each `l < N`
@@ -208,8 +192,7 @@ theorem aeval_eq_zero_of_trace_limit_semisimple {K G I m : Type*} [Field K] [Cha
     {ι : I → Type*} [∀ η, Fintype (ι η)]
     {n : (η : I) → ι η → Type*} [∀ η i, Fintype (n η i)] [∀ η i, DecidableEq (n η i)]
     {F : Filter I} [F.NeBot] {r : G →* Matrix m m K}
-    [Representation.IsSemisimpleRepresentation
-      ((Matrix.toLinAlgEquiv' (R := K) (n := m)).toMonoidHom.comp r)]
+    [(Representation.ofMatrix r).IsSemisimpleRepresentation]
     {ρ : (η : I) → (i : ι η) → G →* Matrix (n η i) (n η i) K} {a : (η : I) → ι η → K}
     (s : G) {N : ℕ} {P : K[X]} {Q : (η : I) → ι η → K[X]}
     (hP : P.natDegree < N) (hQ : ∀ θ i, (Q θ i).natDegree < N)

@@ -17,8 +17,12 @@ linear representation `Representation.ofGL ρ` of `Γ` on `n → A`, in which `g
 
 ## Main definitions
 
+* `Representation.ofMatrix r`: the linear representation on `n → A` of a homomorphism
+  `r : Γ →* Matrix n n A`.
 * `Representation.ofGL ρ`: the linear representation on `n → A` of a homomorphism
   `ρ : Γ →* GL_n(A)`.
+* `Representation.ofGL_eq_ofMatrix`: `Representation.ofGL ρ` agrees with
+  `Representation.ofMatrix ((Units.coeHom (Matrix n n A)).comp ρ)`.
 * `Representation.ofGL_mapEquiv_toMatrix_asGroupHom`: converting an action on `n → A` to
   invertible matrices and back recovers the action.
 * `Representation.coeHom_comp_toLin_eq_ofGL`: viewing `r : Γ →* GL_n(R)` as a representation via
@@ -35,6 +39,15 @@ namespace Representation
 
 variable {Γ A : Type*} [Monoid Γ] [CommSemiring A] {n : Type*} [Fintype n] [DecidableEq n]
 
+/-- The linear representation on `n → A` of a homomorphism `Γ →* Matrix n n A`, by matrix
+multiplication. -/
+def ofMatrix (r : Γ →* Matrix n n A) : Representation A Γ (n → A) :=
+  Matrix.toLinAlgEquiv'.toMonoidHom.comp r
+
+@[simp]
+theorem ofMatrix_apply (r : Γ →* Matrix n n A) (g : Γ) : ofMatrix r g = Matrix.toLin' (r g) :=
+  (rfl)
+
 /-- The linear representation on `n → A` of a homomorphism `Γ →* GL_n(A)`, by matrix
 multiplication. -/
 def ofGL (ρ : Γ →* GL n A) : Representation A Γ (n → A) :=
@@ -42,6 +55,12 @@ def ofGL (ρ : Γ →* GL n A) : Representation A Γ (n → A) :=
 
 @[simp]
 theorem ofGL_apply (ρ : Γ →* GL n A) (g : Γ) : ofGL ρ g = Matrix.toLin' (ρ g : Matrix n n A) :=
+  (rfl)
+
+/-- `Representation.ofGL ρ` agrees with `Representation.ofMatrix` composed with the coercion
+`GL n A →* Matrix n n A`. -/
+theorem ofGL_eq_ofMatrix (ρ : Γ →* GL n A) :
+    ofGL ρ = ofMatrix ((Units.coeHom (Matrix n n A)).comp ρ) :=
   (rfl)
 
 /-- Passing a representation on a finite function space to invertible matrices and back recovers

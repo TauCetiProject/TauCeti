@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.RepresentationTheory.Semisimple
+public import TauCeti.RepresentationTheory.OfGL
 -- Non-public: used only inside proofs.
 import TauCeti.LinearAlgebra.Trace.Basic
 import TauCeti.RepresentationTheory.AsAlgebraHom
@@ -39,7 +39,7 @@ representation of `ℕ` on `k ^ 2` sending `1` to a unipotent `2 × 2` matrix `1
 * `Representation.eq_zero_of_mem_span_of_forall_trace_mul_eq_zero`: the trace pairing is
   nondegenerate on the span of a semisimple representation in characteristic zero.
 * `MonoidHom.eq_zero_of_mem_span_of_forall_trace_mul_eq_zero`: matrix-representation version via
-  `Matrix.toLinAlgEquiv'`.
+  `Representation.ofMatrix`.
 -/
 
 public section
@@ -85,16 +85,20 @@ namespace MonoidHom
 nondegenerate for any semisimple matrix representation `r : G →* Matrix m m K`. -/
 theorem eq_zero_of_mem_span_of_forall_trace_mul_eq_zero {K G m : Type*} [Field K] [CharZero K]
     [Monoid G] [Fintype m] [DecidableEq m] (r : G →* Matrix m m K)
-    [Representation.IsSemisimpleRepresentation
-      ((Matrix.toLinAlgEquiv' (R := K) (n := m)).toMonoidHom.comp r)]
+    [(Representation.ofMatrix r).IsSemisimpleRepresentation]
     {M : Matrix m m K} (hM : M ∈ Submodule.span K (Set.range r))
     (htr : ∀ g : G, (M * r g).trace = 0) : M = 0 := by
   let e := Matrix.toLinAlgEquiv' (R := K) (n := m)
   refine e.injective (map_zero e ▸ Representation.eq_zero_of_mem_span_of_forall_trace_mul_eq_zero
-    (e.toMonoidHom.comp r) ?_ fun g ↦ ?_)
-  · simpa [Set.range_comp] using Submodule.apply_mem_span_image_of_mem_span e.toLinearMap hM
-  · have hcomp : (e.toMonoidHom.comp r) g = e (r g) := by simp
-    rw [hcomp, ← map_mul]
+    (Representation.ofMatrix r) ?_ fun g ↦ ?_)
+  · have hrange : (e : Matrix m m K → Module.End K (m → K)) '' Set.range r =
+        Set.range (Representation.ofMatrix r) := by
+      ext x
+      simp [e]; rfl
+    simpa [hrange] using Submodule.apply_mem_span_image_of_mem_span e.toLinearMap hM
+  · rw [Representation.ofMatrix_apply]
+    have hmul : e M * Matrix.toLin' (r g) = e (M * r g) := map_mul e M (r g) |>.symm
+    rw [hmul]
     exact (Matrix.trace_mulVecLin_eq (M * r g)).trans (htr g)
 
 end MonoidHom
