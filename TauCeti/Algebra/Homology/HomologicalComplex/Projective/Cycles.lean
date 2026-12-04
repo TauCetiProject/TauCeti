@@ -38,6 +38,11 @@ shape, possibly unbounded in both directions or cyclic.
 Iterating the last two points replaces an acyclic complex by acyclic complexes whose cycles have
 smaller and smaller projective dimension, until the cycles are projective.
 
+The same dimension shifting, along the syzygies `K.opcycles k` of an `ℕ`-indexed chain complex
+`K` of projectives exact in positive degrees, such as a projective resolution, characterizes
+projective dimension: an object `X` with a projective resolution `P` has projective dimension
+`≤ n` exactly when the `n`-th syzygy `P.complex.opcycles n` is projective.
+
 Dually, the cycle sequences `0 ⟶ Zʲ ⟶ Kʲ ⟶ Zʲ⁺¹ ⟶ 0` with projective middle terms show that the
 cycles of a complex of projectives exact in degrees `j + 1, …, j + d` are `d`-th syzygies; in
 particular they have no higher extensions into objects of injective dimension at most `d`
@@ -198,7 +203,9 @@ theorem ChainComplex.hasProjectiveDimensionLT_opcycles_zero_iff {K : ChainComple
   | zero => exact Iff.rfl
   | succ k ih =>
     have hS := K.shortExact_mk_fromOpcycles_pOpcycles (k + 1) k rfl (hexact k)
-    rw [show i + (k + 1) + 1 = i + 1 + k + 1 by lia, ih (i + 1)]
+    -- Shift the index so that the induction hypothesis applies with `i + 1` in place of `i`.
+    have hidx : i + (k + 1) + 1 = i + 1 + k + 1 := by lia
+    rw [hidx, ih (i + 1)]
     exact hS.hasProjectiveDimensionLT_X₃_iff i (hproj k)
 
 /-- **Syzygy characterization of projective dimension**: for a projective resolution `P` of `X`,
