@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Fin.Tuple.Sort
-public import TauCeti.Order.Monotone.FiberCard
 import Mathlib.Algebra.BigOperators.Fin
 import TauCeti.Data.Finset.Sort
 import TauCeti.Data.Set.Finite
+import TauCeti.Order.Monotone.FiberCard
 
 /-!
 # Sorted tuples
