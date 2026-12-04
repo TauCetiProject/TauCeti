@@ -40,7 +40,8 @@ open MvPolynomial BraidGroup CoxeterSystem
 
 variable (R : Type*) [CommRing R] {n : ℕ}
 
-private theorem demazureSymmetric_braidWord (r s : Fin (n - 1)) :
+/-- Adjacent polynomial divided differences satisfy the type-A Coxeter braid-word relations. -/
+theorem prod_map_demazureSymmetric_braidWord (r s : Fin (n - 1)) :
     ((braidWord (CoxeterMatrix.A (n - 1)) r s).map
       (fun t ↦ demazureSymmetric R (strand_ne_strandSucc t))).prod =
     ((braidWord (CoxeterMatrix.A (n - 1)) s r).map
@@ -91,7 +92,7 @@ def demazurePerm (w : Equiv.Perm (Fin n)) :
     MvPolynomial (Fin n) R →ₗ[symmetricSubalgebra (Fin n) R] MvPolynomial (Fin n) R :=
   (existsUnique_reducedWordLift (permCoxeterSystem n)
     (fun t ↦ demazureSymmetric R (strand_ne_strandSucc t))
-    (demazureSymmetric_braidWord R)).choose w
+    (prod_map_demazureSymmetric_braidWord R)).choose w
 
 /-- Every reduced expression computes the permutation-indexed divided difference. -/
 theorem demazurePerm_wordProd {ω : List (Fin (n - 1))}
@@ -100,7 +101,7 @@ theorem demazurePerm_wordProd {ω : List (Fin (n - 1))}
       (ω.map (fun t ↦ demazureSymmetric R (strand_ne_strandSucc t))).prod :=
   (existsUnique_reducedWordLift (permCoxeterSystem n)
     (fun t ↦ demazureSymmetric R (strand_ne_strandSucc t))
-    (demazureSymmetric_braidWord R)).choose_spec.1 ω hω
+    (prod_map_demazureSymmetric_braidWord R)).choose_spec.1 ω hω
 
 /-- The identity permutation acts by the identity divided-difference operator. -/
 @[simp]
@@ -122,8 +123,8 @@ theorem prod_map_demazureSymmetric_eq_zero {ω : List (Fin (n - 1))}
     (ω.map (fun t ↦ demazureSymmetric R (strand_ne_strandSucc t))).prod = 0 :=
   (permCoxeterSystem n).prod_map_eq_zero_of_not_isReduced
     (fun t ↦ demazureSymmetric R (strand_ne_strandSucc t))
-    (fun t ↦ by apply LinearMap.ext; intro f; simp [mul_apply_eq_comp])
-    (demazureSymmetric_braidWord R) hω
+    (fun t ↦ demazureSymmetric_mul_self (strand_ne_strandSucc t))
+    (prod_map_demazureSymmetric_braidWord R) hω
 
 /-- Divided differences multiply according to the nilCoxeter rule: lengths must add. -/
 theorem demazurePerm_mul (v w : Equiv.Perm (Fin n)) :
@@ -134,8 +135,8 @@ theorem demazurePerm_mul (v w : Equiv.Perm (Fin n)) :
   classical
   exact (permCoxeterSystem n).mul_eq_ite_of_reducedWordLift
     (fun t ↦ demazureSymmetric R (strand_ne_strandSucc t))
-    (fun t ↦ by apply LinearMap.ext; intro f; simp [mul_apply_eq_comp])
-    (demazureSymmetric_braidWord R)
+    (fun t ↦ demazureSymmetric_mul_self (strand_ne_strandSucc t))
+    (prod_map_demazureSymmetric_braidWord R)
     (demazurePerm R) (fun _ hω ↦ demazurePerm_wordProd R hω) v w
 
 end TauCeti
