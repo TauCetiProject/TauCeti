@@ -36,10 +36,11 @@ a covector by `g` amounts to moving the shift back along `g`
 (`TauCeti.CotangentBundle.orbitFiberProductReducedSpaceDiffeomorph_mk_of_isConnectionForm`,
 `TauCeti.CotangentBundle.lift_orbitFiberProductReducedSpaceDiffeomorph_mk_snd_apply_mfderiv`). The
 point `Ad*_g c` of the coadjoint orbit couples the momentum `p` to the connection: the reduced
-covector is the horizontal part of `p` shifted by the pairing of the connection with the orbit
-point, and the orbit point itself becomes the fibre coordinate of `Q ×_G O`. For a
-coadjoint-fixed `c` the orbit is a point and this is the shift `p ↦ p + ⟨c, A_q⟩` of magnetic
-reduction (`TauCeti.CotangentBundle.magneticReducedSpaceDiffeomorph`).
+covector is `p` shifted by the pairing `⟨Ad*_g c, A_q⟩` of the connection with the orbit
+point, which is exactly the horizontal part of `p`, and the orbit point itself becomes the fibre
+coordinate of `Q ×_G O`. For a coadjoint-fixed `c` the orbit is a point and this is the shift
+`p ↦ p + ⟨c, A_q⟩` of magnetic reduction
+(`TauCeti.CotangentBundle.magneticReducedSpaceDiffeomorph`).
 
 ## Main results
 
@@ -156,7 +157,11 @@ theorem orbitFiberProductReducedSpaceDiffeomorph_mk_of_isConnectionForm (x : Cot
     (ProperSMul.isSubmersion_quotientMk.hasRightInverse_mfderiv (by simp))
     ((ProperSMul.contMDiff_quotientMk _).mdifferentiableAt (by simp)) hz,
     ProperSMul.mpullback_smul_mapCoeff_orbitConnectionForm_eq_coadjointRepresentation hA, inv_inv]
-  -- Both sides are the same covector, over `[q] = p [q, g G_c]`.
+  -- Both sides are the same covector, over `[q] = p [q, g G_c]`. The `rfl` only unfolds
+  -- `Pullback.lift`, which keeps the covector it is given (`Pullback.lift_mk`), and the
+  -- `TotalSpace` projections. Neither `rw` nor `simp` with `Pullback.lift_mk` works: the motive
+  -- is not type-correct at `implicit` transparency, as `Module.Dual ℝ (GroupLieAlgebra IG G)` and
+  -- `EG →ₗ[ℝ] ℝ` agree only after unfolding `GroupLieAlgebra`.
   exact CotangentBundle.ext (by simp) fun _ ↦ rfl
 
 /-- **The minimal-coupling formula of cotangent reduction.** In cotangent reduction through the
@@ -220,8 +225,7 @@ theorem lift_orbitFiberProductReducedSpaceDiffeomorph_mk_snd_apply_mfderiv (x : 
         ?_)
   rw [SmoothForm.coe_mapCoeff (F := EG) (LinearMap.toContinuousLinearMap c'),
     RoughForm.mapCoeff_apply]
-  -- `LinearMap.toContinuousLinearMap c'` evaluates as `c'`.
-  rfl
+  exact congrArg (x.snd v + ·) (congrFun (LinearMap.coe_toContinuousLinearMap' c') _)
 
 end Connection
 
