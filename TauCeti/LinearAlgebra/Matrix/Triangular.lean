@@ -203,16 +203,7 @@ singletons), and a Borel determinant is a unit, hence nonzero. This is the bridg
 theorem IsBorelMatrix.apply_self_ne_zero {ι α S : Type*} [Fintype ι] [DecidableEq ι] [Field S]
     [LinearOrder α] {b : Matrix ι ι S} {o : ι → α} (hb : b.IsBorelMatrix o)
     (ho : Function.Injective o) (a : ι) : b a a ≠ 0 := by
-  have hdet : b.det = ∏ i, b i i := by
-    rw [hb.blockTriangular.det, Finset.prod_image]
-    · apply Finset.prod_congr rfl
-      intro i _
-      have hU : Unique {x // o x = o i} :=
-        ⟨⟨i, rfl⟩, fun ⟨j, hj⟩ ↦ Subtype.ext (ho hj)⟩
-      rw [Matrix.det_unique, (hU.uniq (⟨i, rfl⟩ : {x // o x = o i})).symm]
-      simp only [Matrix.toSquareBlock, Matrix.submatrix_apply]
-    · intro x _ y _ hxy
-      exact ho hxy
+  have hdet : b.det = ∏ i, b i i := hb.blockTriangular.det_eq_prod_diag ho
   intro ha
   apply hb.isUnit_det.ne_zero
   rw [hdet]

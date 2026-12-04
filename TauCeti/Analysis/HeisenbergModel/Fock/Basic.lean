@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 import TauCeti.Analysis.Matrix.DeterminantBound.L2OpNorm
 import TauCeti.Data.Int.Sign
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Accretive.Basic
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Reproducing
@@ -175,37 +176,13 @@ theorem mem_blockDiagonalSubalgebra {ε : ι → ℤˣ} {x : Matrix ι ι ℂ} :
 vanish across the sign blocks: `x i j = 0` whenever `ε i ≠ ε j`. -/
 theorem mem_blockDiagonalSubalgebra_iff_apply_eq_zero {ε : ι → ℤˣ} {x : Matrix ι ι ℂ} :
     x ∈ blockDiagonalSubalgebra ε ↔ ∀ i j, ε i ≠ ε j → x i j = 0 := by
-  rw [mem_blockDiagonalSubalgebra, Commute, SemiconjBy]
+  rw [mem_blockDiagonalSubalgebra, signMatrix_eq_diagonal, Commute.symm_iff]
+  refine TauCeti.commute_diagonal_iff.trans ?_
   constructor
   · intro h i j hij
-    have hentry := congrFun (congrFun h i) j
-    rw [signMatrix_eq_diagonal, Matrix.mul_diagonal, Matrix.diagonal_mul] at hentry
-    have key : ∀ y : ℂ, -y = y → y = 0 := by
-      intro y hy
-      have h4 : y + y = 0 := by
-        have h5 : -y + y = 0 := neg_add_cancel y
-        rwa [hy] at h5
-      have h6 : (2 : ℂ) * y = 0 := by rw [two_mul]; exact h4
-      exact (mul_eq_zero.mp h6).resolve_left (by norm_num)
-    rcases Int.units_eq_one_or (ε i) with hi | hi <;> rcases Int.units_eq_one_or (ε j) with hj | hj
-    · exact absurd (hi.trans hj.symm) hij
-    · have h1 : ((ε i : ℤ) : ℂ) = 1 := by rw [hi]; simp
-      have h2 : ((ε j : ℤ) : ℂ) = -1 := by rw [hj]; simp
-      rw [h1, h2] at hentry
-      simp only [mul_neg, mul_one, one_mul] at hentry
-      exact key _ hentry
-    · have h1 : ((ε i : ℤ) : ℂ) = -1 := by rw [hi]; simp
-      have h2 : ((ε j : ℤ) : ℂ) = 1 := by rw [hj]; simp
-      rw [h1, h2] at hentry
-      simp only [mul_one, neg_mul, one_mul] at hentry
-      exact key _ hentry.symm
-    · exact absurd (hi.trans hj.symm) hij
-  · intro h
-    ext i j
-    rw [signMatrix_eq_diagonal, Matrix.mul_diagonal, Matrix.diagonal_mul]
-    by_cases hij : ε i = ε j
-    · rw [hij, mul_comm]
-    · rw [h i j hij, mul_zero, zero_mul]
+    exact h i j (fun hceq ↦ hij (Units.ext (Int.cast_injective hceq)))
+  · intro h i j hcast
+    exact h i j (fun heq ↦ hcast (by rw [heq]))
 
 /-- For the sign vector `ε = 1` the block diagonal algebra is everything: the sign
 matrix `diag 1` is the identity, which commutes with every matrix. -/
