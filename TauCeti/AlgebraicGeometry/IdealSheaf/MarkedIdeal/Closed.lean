@@ -49,23 +49,23 @@ theorem upperSemicontinuous_stalkOrder {k : Type u} [Field k] [CharZero k]
     (TopologicalSpace.IsOpenCover.isClosed_iff_coe_preimage (iSup_affineOpens_eq_top X)).mpr ?_
   intro U
   let : X.Over (Spec (.of k)) := ⟨f⟩
+  -- The local `Over` instance makes `X ↘ Spec (.of k)` the supplied map `f`.
   let : Smooth (X ↘ Spec (.of k)) := ‹Smooth f›
   let φ : k →+* Γ(X, U.val) := ((X.baseRingToStructurePresheaf k).app (op U.val)).hom
   have hφ : φ.Smooth :=
     TauCeti.AlgebraicGeometry.smooth_baseRingToStructurePresheaf_app k U.property
   algebraize [φ]
-  have heq : (Subtype.val ⁻¹' (I.stalkOrder ⁻¹' Set.Ici r) : Set U.val) =
+  have heq : (Subtype.val ⁻¹' (I.stalkOrder ⁻¹' Set.Ici r) : Set {x : X // x ∈ U.val}) =
       U.property.primeIdealOf ⁻¹' {p | r ≤ (I.ideal U).orderAt p} := by
-    ext x
-    -- Unfold the preimage memberships and present the chart point as in the order comparison.
-    change r ≤ I.stalkOrder x.val ↔
-      r ≤ (I.ideal U).orderAt (U.property.primeIdealOf ⟨x.val, x.property⟩)
-    rw [I.stalkOrder_eq_orderAt U x.val x.property]
-  refine heq.symm ▸ ?_
-  -- The carrier of the open subscheme is the subtype of points in the chart.
-  delta IsAffineOpen.primeIdealOf
-  exact (Ideal.isClosed_setOf_le_orderAt_of_smooth k (I.ideal U) r).preimage
-    U.property.isoSpec.hom.continuous
+    ext ⟨x, hx⟩
+    simp only [Set.mem_preimage, Set.mem_Ici, Set.mem_ofPred_eq,
+      I.stalkOrder_eq_orderAt U x hx]
+  have hcontinuous : Continuous U.property.primeIdealOf := by
+    -- The open subscheme has the subtype topology on the affine open.
+    unfold IsAffineOpen.primeIdealOf
+    exact U.property.isoSpec.hom.continuous
+  rw [heq]
+  exact (Ideal.isClosed_setOf_le_orderAt_of_smooth k (I.ideal U) r).preimage hcontinuous
 
 open CategoryTheory in
 /-- Every marked-ideal cosupport on a smooth scheme over a characteristic-zero field is
