@@ -371,7 +371,8 @@ private theorem projectionPairing_surjective :
   obtain ⟨F, hF⟩ := MvPolynomial.exists_eq_cartier_mul (n := n) Ideal.Quotient.mk_surjective
     ((φ.toAddMonoidHom.comp (toRootStage n ϖ).toAddMonoidHom).comp (π ϖ).toAddMonoidHom)
     fun a g ↦ by
-      change φ (toRootStage n ϖ ((π ϖ) (expand n a * g))) = _ * φ (toRootStage n ϖ ((π ϖ) g))
+      simp only [AddMonoidHom.coe_comp, Function.comp_apply, LinearMap.toAddMonoidHom_coe,
+        AddEquiv.coe_toAddMonoidHom, RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass]
       rw [map_mul, ← rootMap_mk, ← smul_toRootStage, LinearMap.map_smul, smul_eq_mul]
   replace hF (g : P) : (π (ϖ ^ n)) (cartier R n ρ (F * g)) = φ (toRootStage n ϖ ((π ϖ) g)) :=
     (hF g).symm
