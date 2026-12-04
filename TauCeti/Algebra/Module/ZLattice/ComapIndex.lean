@@ -199,4 +199,40 @@ theorem finite_quotient_comap_complex_of_det_ne_zero [Module.Finite ℤ L] (hf :
 
 end Complex
 
+section ProdEquiv
+
+variable (K : Type*) [NormedField K] {E : Type*} [NormedAddCommGroup E] [NormedSpace K E]
+  [FiniteDimensional K E] (L : Submodule ℤ E) (f : E →ₗ[K] E)
+
+/-- **Product decomposition of `L` along `f⁻¹ L ⧸ L`.** For an injective linear endomorphism `f` of
+a finite-dimensional `K`-vector space `E` with `f L ⊆ L`, sending `(m, z)` to `f (z.out + m)`
+gives an equivalence `L × (f⁻¹ L ⧸ L) ≃ L`. -/
+noncomputable def comapProdEquiv (hf : ∀ l ∈ L, f l ∈ L) (hinj : Function.Injective f) :
+    L × (ZLattice.comap K L f ⧸ L.submoduleOf (ZLattice.comap K L f)) ≃ L :=
+  let M := ZLattice.comap K L f
+  let eL : L.submoduleOf M ≃ L :=
+    (L.submoduleOfEquivOfLe (fun l hl ↦ (mem_comap K L f).mpr (hf l hl))).toEquiv
+  let eRep : L × (M ⧸ L.submoduleOf M) ≃ M :=
+    ((QuotientAddGroup.preimageMkEquivAddSubgroupProdSet
+        (L.submoduleOf M).toAddSubgroup Set.univ).trans
+      (eL.prodCongr (Equiv.Set.univ _))).symm.trans (Equiv.Set.univ M)
+  let eLin : E ≃ₗ[K] E := LinearEquiv.ofInjectiveEndo f hinj
+  let eMul : M ≃ L :=
+    { toFun u := ⟨f u, (mem_comap K L f).mp u.property⟩
+      invFun l := ⟨eLin.symm l, (mem_comap K L f).mpr <| by
+        have h1 : f (eLin.symm l) = l := eLin.apply_symm_apply l
+        rw [h1]
+        exact l.property⟩
+      left_inv u := Subtype.ext (eLin.symm_apply_apply u)
+      right_inv l := Subtype.ext (eLin.apply_symm_apply l) }
+  eRep.trans eMul
+
+/-- Evaluation of `ZLattice.comapProdEquiv`: `(m, z) ↦ f (z.out + m)`. -/
+@[simp]
+theorem comapProdEquiv_apply (hf : ∀ l ∈ L, f l ∈ L) (hinj : Function.Injective f)
+    (m : L) (z : ZLattice.comap K L f ⧸ L.submoduleOf (ZLattice.comap K L f)) :
+    (comapProdEquiv K L f hf hinj (m, z) : E) = f ((z.out : E) + m) := (rfl)
+
+end ProdEquiv
+
 end ZLattice
