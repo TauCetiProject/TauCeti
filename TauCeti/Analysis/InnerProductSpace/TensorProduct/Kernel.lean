@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.TensorProduct.Completion
-import TauCeti.Analysis.Fredholm.Adjoint
-import TauCeti.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.Analysis.InnerProductSpace.OrthogonalSplitting.Hilbert
 
 /-!
 # Kernels of amplified operators on completed tensor products
