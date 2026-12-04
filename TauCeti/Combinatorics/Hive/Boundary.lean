@@ -20,8 +20,9 @@ import TauCeti.Algebra.BigOperators.Fin
 Clockwise edge differences along `A → B → C → A` define an ambient linear map
 `TauCeti.Hive.boundaryLinear` on `Hive.Vertex n → R` whose values telescope to zero
 (`TauCeti.Hive.sum_boundaryLinear`, `TauCeti.Hive.sum_boundary`) and decrease weakly along each
-side for any rhombus-concave labelling (`TauCeti.Hive.boundary_antitone`). Consequently, each side
-of an integer hive defines a `TauCeti.DominantWeight` (`TauCeti.Hive.boundaryWeight`), and a
+side for any rhombus-concave labelling (`TauCeti.Hive.IsRhombusConcave.boundaryLinear_antitone`)
+and hence for any hive (`TauCeti.Hive.boundary_antitone`). Consequently, each side of an integer
+hive defines a `TauCeti.DominantWeight` (`TauCeti.Hive.boundaryWeight`), and a
 Littlewood–Richardson triple `(λ, μ, γ)` corresponds to the cyclic boundary `(λ, μ, γ*)`
 (`TauCeti.Hive.productBoundary`).
 
@@ -39,9 +40,9 @@ boundary map is injective (`TauCeti.Hive.boundary_injective_two`).
 
 ## Main results
 
-* `TauCeti.Hive.sum_boundary`, `TauCeti.Hive.boundary_antitone`,
-  `TauCeti.Hive.apply_ofChart_zero_left`, `TauCeti.Hive.apply_ofChart_right`,
-  `TauCeti.Hive.apply_ofChart_self`.
+* `TauCeti.Hive.sum_boundary`, `TauCeti.Hive.IsRhombusConcave.boundaryLinear_antitone`,
+  `TauCeti.Hive.boundary_antitone`, `TauCeti.Hive.apply_ofChart_zero_left`,
+  `TauCeti.Hive.apply_ofChart_right`, `TauCeti.Hive.apply_ofChart_self`.
 * `TauCeti.Hive.rotate_rotate_apply_ofChart`, `TauCeti.Hive.boundary_rotate`,
   `TauCeti.Hive.boundaryWeight_reflect`, `TauCeti.Hive.boundary_injective_two`.
 
