@@ -149,7 +149,9 @@ theorem exists_norm_convectiveForm_apply_le_add_of_isSolenoidalOn {p : ℝ≥0�
     ((Nat.ofNat_le_cast.2 hd.1).trans_lt hdp)
   set θ : ℝ := finrank ℝ E / p.toReal
   have hθ0 : 0 ≤ θ := by positivity
-  have hθ1 : θ < 1 := ENNReal.natCast_div_toReal_lt_one hdp
+  have hθ1 : θ < 1 := by
+    simpa [θ, div_eq_mul_inv] using
+      (ENNReal.natCast_lt_natCast_mul_iff (k := 1) (bot_le.trans_lt hdp).ne').1 (by simpa using hdp)
   have hθ1' : 1 - θ ≠ 0 := by linarith
   have hθ1'' : 1 + θ ≠ 0 := by linarith
   have hqeq : q = 2 / (1 - θ) := by
