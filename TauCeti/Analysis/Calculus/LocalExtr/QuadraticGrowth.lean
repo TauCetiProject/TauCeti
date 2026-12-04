@@ -26,7 +26,8 @@ at `x`.
 For a nonlinear program, `s` is the feasible set and `L` is the Lagrangian
 `f + ∑ i, μ i • g i + ∑ j, ν j • h j` of a Karush–Kuhn–Tucker multiplier `(μ, ν)`: it is at most
 `f` on the feasible set, agrees with `f` at `x` by complementary slackness, and is stationary at
-`x`. Taking `L = f` gives the second-order sufficient condition at a critical point of `f` on `s`.
+`x`. Taking `L = f` gives the second-order sufficient condition at a point where `f` is `C²`
+with `fderiv ℝ f x = 0`, with positivity required on every nonzero tangent direction of `s`.
 
 The proof is by contradiction. Points `y ∈ s` violating the growth estimate for every `σ > 0`
 accumulate at `x` along a direction `d` of the tangent cone
