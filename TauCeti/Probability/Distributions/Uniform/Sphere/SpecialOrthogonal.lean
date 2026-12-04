@@ -32,9 +32,8 @@ point `x` with a unit vector `η` has the density `c_n (1 - t²)^{(n-3)/2}` on `
 
 * `TauCeti.Probability.integral_smul_uniformSphereMeasure`: `∫ f(g x) dσ(x) = ∫ f dσ` for
   `g ∈ SO(n)`.
-* `TauCeti.Probability.map_smul_haarProb_specialOrthogonalGroup`,
-  `TauCeti.Probability.integral_haarProb_smul`: for `n ≥ 2`, the image of the Haar probability
-  measure of `SO(n)` under `g ↦ g η` is the uniform law.
+* `TauCeti.Probability.map_smul_haarProb_specialOrthogonalGroup`: for `n ≥ 2`, the image of the
+  Haar probability measure of `SO(n)` under `g ↦ g η` is the uniform law.
 * `TauCeti.Probability.eq_measure_univ_smul_uniformSphereMeasure_of_specialOrthogonalGroup`: for
   `n ≥ 2`, every s-finite `SO(n)`-invariant measure on the sphere is a multiple of the uniform law.
 * `TauCeti.Probability.integral_inner_uniformSphereMeasure`: the polar-angle density,
@@ -100,21 +99,6 @@ theorem map_smul_haarProb_specialOrthogonalGroup (hn : 2 ≤ Fintype.card ι)
   have h := eq_measure_univ_smul_map_smul_const (haarProb (specialOrthogonalGroup ι ℝ))
     (uniformSphereMeasure (EuclideanSpace ℝ ι)) x
   rwa [measure_univ, one_smul, eq_comm] at h
-
-/-- **Haar integrals of orbit maps.** For `n ≥ 2`, a unit vector `η` and `f` a.e.-strongly
-measurable for the uniform law, `∫ f(g η) dg = ∫ f dσ`, with `dg` the Haar probability measure of
-`SO(n)`. -/
-theorem integral_haarProb_smul {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    (hn : 2 ≤ Fintype.card ι) {η : EuclideanSpace ℝ ι} (hη : ‖η‖ = 1)
-    {f : EuclideanSpace ℝ ι → F}
-    (hf : AEStronglyMeasurable (fun x : sphere (0 : EuclideanSpace ℝ ι) 1 ↦ f x)
-      (uniformSphereMeasure (EuclideanSpace ℝ ι))) :
-    ∫ g : specialOrthogonalGroup ι ℝ, f (g • η) ∂haarProb (specialOrthogonalGroup ι ℝ) =
-      ∫ x : sphere (0 : EuclideanSpace ℝ ι) 1, f x ∂uniformSphereMeasure (EuclideanSpace ℝ ι) := by
-  let x : sphere (0 : EuclideanSpace ℝ ι) 1 := ⟨η, by simpa using hη⟩
-  have hmap := map_smul_haarProb_specialOrthogonalGroup hn x
-  rw [← hmap] at hf ⊢
-  exact (integral_map (measurable_smul_const x).aemeasurable hf).symm
 
 /-- **Uniqueness of the uniform law on the sphere** under `SO(n)`. For `n ≥ 2`, every s-finite
 `SO(n)`-invariant measure on the unit sphere is its total mass times the uniform law. -/
