@@ -30,7 +30,9 @@ namespace TauCeti.WalkingAdjunction
 
 open CategoryTheory Bicategory Opposite Simplicial
 
-private theorem resolutionFace_heq_unit (n m : ℕ) :
+/-- A resolution coface inserts the unit between the indicated powers of `f,g`,
+up to the equalities of its free path boundaries. -/
+theorem resolutionFace_heq_unit (n m : ℕ) :
     ((plusComonad.resolutionFace (n + m) ⟨m, by omega⟩).app (op (𝟙 plus))).unop ≍
       (((f ≫ g).loopPow n ◁ unit) ▷ (f ≫ g).loopPow m) := by
   induction m with

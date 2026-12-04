@@ -103,6 +103,24 @@ theorem HasWeakLineDerivOn.setIntegral_fderiv_smul_eq_neg_setIntegral_smul
       rw [image_eq_zero_of_notMem_tsupport (hx <| hφs ·), zero_smul],
     h.integral_fderiv_smul_eq_neg_integral_smul hφ hφc hφs]
 
+/-- The directional derivative of a compactly supported `C¹` test function times the
+weakly differentiable function is integrable. -/
+theorem HasWeakLineDerivOn.integrable_fderiv_smul
+    (h : HasWeakLineDerivOn μ Ω u u' v) {φ : E → ℝ} (hφ : ContDiff ℝ 1 φ)
+    (hφc : HasCompactSupport φ) (hφs : tsupport φ ⊆ Ω) :
+    Integrable (fun x ↦ fderiv ℝ φ x v • u x) μ :=
+  h.locallyIntegrableOn.integrable_smul_left_of_hasCompactSupport
+    (((hφ.continuous_fderiv one_ne_zero).clm_apply continuous_const).continuousOn)
+    (hφc.fderiv_apply ℝ v) ((tsupport_fderiv_apply_subset ℝ v).trans hφs)
+
+/-- A compactly supported continuous scalar test function times the weak derivative is
+integrable. -/
+theorem HasWeakLineDerivOn.integrable_smul
+    (h : HasWeakLineDerivOn μ Ω u u' v) {φ : E → ℝ} (hφ : Continuous φ)
+    (hφc : HasCompactSupport φ) (hφs : tsupport φ ⊆ Ω) :
+    Integrable (fun x ↦ φ x • u' x) μ :=
+  h.locallyIntegrableOn_deriv.integrable_smul_left_of_hasCompactSupport hφ.continuousOn hφc hφs
+
 /-- Weak directional differentiability is equivalent to integration by parts against all `C¹`
 functions compactly supported in `Ω`. -/
 theorem hasWeakLineDerivOn_iff_contDiff_one [CompleteSpace F] (hu : LocallyIntegrableOn u Ω μ)
@@ -145,16 +163,13 @@ theorem HasWeakLineDerivOn.integral_bilin_fderiv_eq_neg
         integral_congr_ae (.of_forall fun _ => by
           dsimp only; rw [hrepr]; exact Finset.sum_congr rfl fun i _ => by rw [hφd])
     _ = ∑ i, ∫ x, fderiv ℝ (φ i) x v • B (b i) (u x) ∂μ :=
-        integral_finsetSum _ fun i _ =>
-          (hw i).locallyIntegrableOn.integrable_smul_left_of_hasCompactSupport
-            (((hφ i).continuous_fderiv one_ne_zero).clm_apply continuous_const).continuousOn
-            ((hφc i).fderiv_apply ℝ v) ((tsupport_fderiv_apply_subset ℝ v).trans (hφs i))
-    _ = ∑ i, -∫ x, φ i x • B (b i) (u' x) ∂μ := Finset.sum_congr rfl fun i _ =>
+        integral_finsetSum _ fun i _ ↦ (hw i).integrable_fderiv_smul (hφ i) (hφc i) (hφs i)
+    _ = ∑ i, -∫ x, φ i x • B (b i) (u' x) ∂μ := Finset.sum_congr rfl fun i _ ↦
         (hw i).integral_fderiv_smul_eq_neg_integral_smul (hφ i) (hφc i) (hφs i)
     _ = -∫ x, B (ψ x) (u' x) ∂μ := by
-        rw [Finset.sum_neg_distrib, ← integral_finsetSum _ fun i _ =>
-          (hw i).locallyIntegrableOn_deriv.integrable_smul_left_of_hasCompactSupport
-            (hφ i).continuous.continuousOn (hφc i) (hφs i)]
+        rw [Finset.sum_neg_distrib,
+          ← integral_finsetSum _ fun i _ ↦
+            (hw i).integrable_smul (hφ i).continuous (hφc i) (hφs i)]
         congr 1; exact integral_congr_ae (.of_forall fun x => (hrepr (ψ x) (u' x)).symm)
 
 /-- Set-integral scalar-multiplication form of weak integration by parts against `C¹` functions. -/

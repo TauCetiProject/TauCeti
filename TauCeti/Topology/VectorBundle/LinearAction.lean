@@ -36,6 +36,8 @@ isometric (`TauCeti.Topology.VectorBundle.Riemannian.HaarAverage`).
 
 * `TauCeti.LinearBundleAction.totalSpaceMk_symm_mul`: the inverse fibre maps of `g * h` are those
   of `g` followed by those of `h`, as points of the total space.
+* `TauCeti.LinearBundleAction.apply_mul_of_totalSpaceMk_eq`: the fibre map of `g * h` is that of
+  `h` followed by that of `g`, on a vector identified with a point of the total space.
 * `TauCeti.LinearBundleAction.totalSpaceMk_apply`: the fibre map of `g` is the inverse fibre map of
   `g⁻¹`, as points of the total space.
 * `TauCeti.LinearBundleAction.continuous_inv_smul`: the map `(g, y) ↦ g⁻¹ • y` on the base is
@@ -139,6 +141,22 @@ theorem totalSpaceMk_symm_mul (g h : G) (y : M) (u : E y) :
   rw [hs]
   exact (congrArg (fun x ↦ TotalSpace.mk' F x (s x)) (by rw [mul_inv_rev, mul_smul])).trans
     (by simp [s])
+
+/-- **The cocycle law for vectors.** If a vector `u` over `(g * h)⁻¹ • y` and a vector `u'` over
+`h⁻¹ • g⁻¹ • y` are the same point of the total space, then `g * h` maps `u` to the image of `u'`
+under `h` followed by `g`. -/
+theorem apply_mul_of_totalSpaceMk_eq (g h : G) (y : M) {u : E ((g * h)⁻¹ • y)}
+    {u' : E (h⁻¹ • g⁻¹ • y)} (hu : TotalSpace.mk' F _ u = TotalSpace.mk' F _ u') :
+    Φ (g * h) y u = Φ g y (Φ h (g⁻¹ • y) u') := by
+  classical
+  -- Extend `u'` to a section `s`; its value at `(g * h)⁻¹ • y` is `u`.
+  let s : ∀ x, E x := Function.update (fun _ ↦ 0) (h⁻¹ • g⁻¹ • y) u'
+  have key {a b : M} {v : E a} {v' : E b} (hv : TotalSpace.mk' F a v = TotalSpace.mk' F b v')
+      (hb : s b = v') : s a = v := by
+    cases hv
+    exact hb
+  rw [← key hu (by simp [s]), Φ.map_mul]
+  simp [s]
 
 /-- The fibre map of `g` is the inverse fibre map of `g⁻¹`, as points of the total space. -/
 theorem totalSpaceMk_apply (g : G) (y : M) (u : E (g⁻¹ • y)) :
