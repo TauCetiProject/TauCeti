@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Rational
-public import TauCeti.NumberTheory.Cyclotomic.ModularCharacter
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Image
 import TauCeti.Algebra.Group.Conj
 
@@ -30,34 +29,6 @@ open NumberField IsDedekindDomain
 namespace TauCeti.Examples.CyclotomicFrobeniusDensity
 
 variable (N : ℕ) [NeZero N]
-
-/-- The cyclotomic character mod `N` of `G_ℚ`, its action on the `N`-th roots of unity. -/
-noncomputable def cyclotomicCharacterMod : Field.absoluteGaloisGroup ℚ →* (ZMod N)ˣ :=
-  (modularCyclotomicCharacter (AlgebraicClosure ℚ)
-    (HasEnoughRootsOfUnity.natCard_rootsOfUnity (AlgebraicClosure ℚ) N)).comp
-    (MulSemiringAction.toRingAut Gal(AlgebraicClosure ℚ/ℚ) (AlgebraicClosure ℚ))
-
-/-- The cyclotomic character mod `N` at `σ` is Mathlib's `modularCyclotomicCharacter` at `σ`
-viewed as a ring automorphism of `AlgebraicClosure ℚ`. -/
-@[simp]
-theorem cyclotomicCharacterMod_apply (σ : Field.absoluteGaloisGroup ℚ) :
-    cyclotomicCharacterMod N σ = modularCyclotomicCharacter (AlgebraicClosure ℚ)
-      (HasEnoughRootsOfUnity.natCard_rootsOfUnity (AlgebraicClosure ℚ) N) σ.toRingEquiv := by
-  rfl
-
-/-- `σ ζ = ζ ^ χ_N(σ)` for every `N`-th root of unity `ζ`. -/
-theorem cyclotomicCharacterMod_spec (σ : Field.absoluteGaloisGroup ℚ) {ζ : (AlgebraicClosure ℚ)ˣ}
-    (hζ : ζ ∈ rootsOfUnity N (AlgebraicClosure ℚ)) :
-    σ.toRingEquiv ζ = ζ ^ (cyclotomicCharacterMod N σ : ZMod N).val :=
-  modularCyclotomicCharacter.spec _ _ σ.toRingEquiv hζ
-
-/-- The cyclotomic character mod `N` is continuous for the Krull topology. -/
-theorem continuous_cyclotomicCharacterMod : Continuous (cyclotomicCharacterMod N) :=
-  modularCyclotomicCharacter.continuous _
-
-/-- The cyclotomic character mod `N` of `G_ℚ` is surjective. -/
-theorem surjective_cyclotomicCharacterMod : Function.Surjective (cyclotomicCharacterMod N) := by
-  simpa only [← cyclotomicCharacterMod_apply] using surjective_modularCyclotomicCharacter_rat N
 
 /-- **Dirichlet densities from the cyclotomic character.** For a set `Pl` of places of `ℚ` of
 Dirichlet density one and `a ∈ (ℤ/N)ˣ`, the places of `Pl` at which every arithmetic Frobenius

@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.Cyclotomic.Surjectivity
 public import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import TauCeti.GroupTheory.Index.Basic
+import TauCeti.NumberTheory.Cyclotomic.ModularCharacter
 import TauCeti.NumberTheory.Padics.PrincipalUnits
 
 /-!
@@ -21,6 +22,9 @@ The absolute Galois group of `ℚ` realizes every unit modulo each positive inte
 unity. Irreducibility of cyclotomic polynomials over `ℚ` supplies the finite-level
 surjectivity; compactness of the absolute Galois group supplies a single automorphism realizing
 all `p`-power levels, or all positive levels at once.
+For each positive integer `N`, the cyclotomic character mod `N` of `G_ℚ`,
+`cyclotomicCharacterMod N`, is bundled as a homomorphism to `(ℤ/N)ˣ` with its power equation,
+its uniqueness, continuity for the Krull topology, and surjectivity.
 The `p`-adic statements cover both `localCyclotomicCharacter` on the absolute Galois group
 and Mathlib's `cyclotomicCharacter` on ring automorphisms of `AlgebraicClosure ℚ`.
 
@@ -49,6 +53,45 @@ theorem surjective_modularCyclotomicCharacter_rat (n : ℕ) [NeZero n] :
         (HasEnoughRootsOfUnity.natCard_rootsOfUnity (AlgebraicClosure ℚ) n) σ.toRingEquiv) :=
   modularCyclotomicCharacter_surjective_of_irreducible (K := ℚ) _
     (Polynomial.cyclotomic.irreducible_rat (NeZero.pos n))
+
+section cyclotomicCharacterMod
+
+variable (N : ℕ) [NeZero N]
+
+/-- The cyclotomic character mod `N` of `G_ℚ`, its action on the `N`-th roots of unity. -/
+noncomputable def cyclotomicCharacterMod : Field.absoluteGaloisGroup ℚ →* (ZMod N)ˣ :=
+  (modularCyclotomicCharacter (AlgebraicClosure ℚ)
+    (HasEnoughRootsOfUnity.natCard_rootsOfUnity (AlgebraicClosure ℚ) N)).comp
+    (MulSemiringAction.toRingAut Gal(AlgebraicClosure ℚ/ℚ) (AlgebraicClosure ℚ))
+
+/-- The cyclotomic character mod `N` at `σ` is Mathlib's `modularCyclotomicCharacter` at `σ`
+viewed as a ring automorphism of `AlgebraicClosure ℚ`. -/
+theorem cyclotomicCharacterMod_apply (σ : Field.absoluteGaloisGroup ℚ) :
+    cyclotomicCharacterMod N σ = modularCyclotomicCharacter (AlgebraicClosure ℚ)
+      (HasEnoughRootsOfUnity.natCard_rootsOfUnity (AlgebraicClosure ℚ) N) σ.toRingEquiv :=
+  (rfl)
+
+/-- `σ ζ = ζ ^ χ_N(σ)` for every `N`-th root of unity `ζ`. -/
+theorem cyclotomicCharacterMod_spec (σ : Field.absoluteGaloisGroup ℚ) {ζ : (AlgebraicClosure ℚ)ˣ}
+    (hζ : ζ ∈ rootsOfUnity N (AlgebraicClosure ℚ)) :
+    σ.toRingEquiv ζ = ζ ^ (cyclotomicCharacterMod N σ : ZMod N).val :=
+  modularCyclotomicCharacter.spec _ _ σ.toRingEquiv hζ
+
+/-- If `σ ζ = ζ ^ c` for every `N`-th root of unity `ζ`, then `c = χ_N(σ)`. -/
+theorem cyclotomicCharacterMod_unique (σ : Field.absoluteGaloisGroup ℚ) {c : ZMod N}
+    (hc : ∀ ζ ∈ rootsOfUnity N (AlgebraicClosure ℚ), σ.toRingEquiv ζ = ζ ^ c.val) :
+    c = cyclotomicCharacterMod N σ :=
+  modularCyclotomicCharacter.unique _ _ σ.toRingEquiv hc
+
+/-- The cyclotomic character mod `N` is continuous for the Krull topology. -/
+theorem continuous_cyclotomicCharacterMod : Continuous (cyclotomicCharacterMod N) :=
+  modularCyclotomicCharacter.continuous _
+
+/-- The cyclotomic character mod `N` of `G_ℚ` is surjective. -/
+theorem surjective_cyclotomicCharacterMod : Function.Surjective (cyclotomicCharacterMod N) := by
+  simpa only [← cyclotomicCharacterMod_apply] using surjective_modularCyclotomicCharacter_rat N
+
+end cyclotomicCharacterMod
 
 /-- The `p`-adic cyclotomic character of `G_ℚ` is surjective for every prime `p`, including
 `p = 2`. -/
