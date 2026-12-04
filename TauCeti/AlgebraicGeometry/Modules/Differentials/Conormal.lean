@@ -15,6 +15,7 @@ import Mathlib.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.AlgebraicGeometry.IdealSheaf.Sequence
 import TauCeti.AlgebraicGeometry.Modules.Differentials.ClosedImmersion
 import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 import TauCeti.RingTheory.Kaehler.Conormal
 
 /-!
@@ -85,11 +86,8 @@ private def conormalMapAdjointApp (U : X.Opens) :
     Γ(I.sheaf, U) →ₗ[Γ(X, U)] Γ((pushforward i).obj ((pullback i).obj Ωₓ), U) where
   toFun s := (i).pullbackSections Ωₓ U ((X.universalDerivation R).d (I.sheafι.app U s))
   map_add' s t := by
-    let d : Γ(X, U) →+ Γ(Ωₓ, U) := (X.universalDerivation R).d
-    have h := ((I.sheafι.app U).hom).map_add s t
-    have hd : d (I.sheafι.app U (s + t)) = d (I.sheafι.app U s) + d (I.sheafι.app U t) :=
-      (congrArg d h).trans (d.map_add _ _)
-    exact (congrArg ((i).pullbackSections Ωₓ U) hd).trans (map_add _ _ _)
+    rw [map_add]
+    exact (congrArg _ ((X.universalDerivation R).d.map_add _ _)).trans (map_add _ _ _)
   map_smul' a s := by
     let x : Γ(X, U) := I.sheafι.app U s
     have hx : (i).app U x = 0 := I.subschemeι_app_sheafι_app U s
@@ -246,13 +244,8 @@ private theorem conormalMap_exact_on_affine :
 
 private theorem conormalMap_injective_on_affine [Smooth (I.subscheme ↘ Spec (.of R))] :
     Function.Injective ((I.conormalMap R).app V) := by
-  have hSmooth : Algebra.Smooth R B := by
-    rw [← RingHom.smooth_algebraMap, RingHom.algebraMap_toAlgebra,
-      Scheme.baseRingToStructurePresheaf_app_eq_appLE, CommRingCat.hom_comp]
-    exact (RingHom.Smooth.of_bijective (f := (Scheme.ΓSpecIso (.of R)).inv.hom)
-      (ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso (.of R)).inv)).comp
-        ((I.subscheme ↘ Spec (.of R)).smooth_appLE (isAffineOpen_top _)
-          (U.property.preimage i) le_top)
+  have hSmooth : Algebra.Smooth R B :=
+    RingHom.smooth_algebraMap.mp (smooth_baseRingToStructurePresheaf_app R (U.property.preimage i))
   let := hSmooth.formallySmooth
   intro x y h
   obtain ⟨a, rfl⟩ := (I.affineConormalEquiv U).surjective x
@@ -350,8 +343,8 @@ theorem shortExact_conormalSequence [Smooth (I.subscheme ↘ Spec (.of R))] :
       ((congrArg ((kernel.ι g).app _) h).trans (I.conormalKernelLift_ι_app R _ y))
   refine ShortComplex.ShortExact.mk' (I.exact_conormalSequence R) ?_ ?_
   · -- The first arrow is the kernel lift followed by the kernel inclusion.
-    exact (congrArg Mono (kernel.lift_ι g (I.conormalMap R)
-      (I.conormalMap_comp_cotangentMap R))).mp (inferInstanceAs (Mono (l ≫ kernel.ι g)))
+    have : Mono (l ≫ kernel.ι g) := inferInstance
+    rwa [kernel.lift_ι] at this
   · exact epi_cotangentMap_of_isClosedImmersion R i
 
 end AlgebraicGeometry.Scheme.IdealSheafData
