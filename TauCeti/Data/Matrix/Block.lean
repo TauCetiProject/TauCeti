@@ -39,10 +39,11 @@ with `h'` shifted above every value of `h`. When the nonzero entries of square m
 The four blocks of a product `B * C` of rectangular block matrices are computed directly in terms
 of the blocks of `B` and `C` via `Matrix.toBlocks₁₁_mul`, `Matrix.toBlocks₁₂_mul`,
 `Matrix.toBlocks₂₁_mul`, and `Matrix.toBlocks₂₂_mul`, over any type with
-`[AddCommMonoid α] [Mul α]`. When the right factor has vanishing lower-left block, the upper-left
-block of the product is the product of the upper-left blocks
-(`Matrix.toBlocks₁₁_mul_of_toBlocks₂₁_eq_zero`). The blocks of the identity matrix are the
-identity and zero (`Matrix.toBlocks₁₁_one` and its companions), and taking a block commutes with
+`[AddCommMonoid α] [Mul α]`. The same holds for the two blocks of a matrix-vector product
+`M *ᵥ v` (`Matrix.mulVec_comp_inl` and `Matrix.mulVec_comp_inr`). When the right factor has
+vanishing lower-left block, the upper-left block of the product is the product of the upper-left
+blocks (`Matrix.toBlocks₁₁_mul_of_toBlocks₂₁_eq_zero`). The blocks of the identity matrix are
+the identity and zero (`Matrix.toBlocks₁₁_one` and its companions), and taking a block commutes with
 entrywise maps (`Matrix.toBlocks₁₁_map` and its companions).
 
 For an upper two-block matrix, the diagonal blocks of its powers are the powers of the diagonal
@@ -65,6 +66,7 @@ them.
   parts of a family of vectors.
 * `Matrix.toBlocks₁₁_mul`, `Matrix.toBlocks₁₂_mul`, `Matrix.toBlocks₂₁_mul`,
   `Matrix.toBlocks₂₂_mul`: the four blocks of a product of block matrices.
+* `Matrix.mulVec_comp_inl`, `Matrix.mulVec_comp_inr`: the two blocks of a matrix-vector product.
 * `Matrix.toBlocks₁₁_add`, `Matrix.toBlocks₁₁_sub`, `Matrix.toBlocks₁₁_smul` and their analogues
   for the other three blocks: taking a block is linear.
 * `Matrix.toBlocks₁₁_one`, `Matrix.toBlocks₁₁_map` and their companions: the blocks of the
@@ -199,6 +201,18 @@ public theorem toBlocks₁₁_mul_of_toBlocks₂₁_eq_zero {β : Type*} [NonUni
     {B : Matrix (n ⊕ o) (l ⊕ m) β} {C : Matrix (l ⊕ m) (p ⊕ q) β} (hC : C.toBlocks₂₁ = 0) :
     (B * C).toBlocks₁₁ = B.toBlocks₁₁ * C.toBlocks₁₁ := by
   rw [toBlocks₁₁_mul, hC, Matrix.mul_zero, add_zero]
+
+/-- The `Sum.inl` block of a matrix-vector product on sum index types. -/
+public theorem mulVec_comp_inl {β : Type*} [NonUnitalNonAssocSemiring β]
+    (M : Matrix (n ⊕ o) (l ⊕ m) β) (v : l ⊕ m → β) :
+    (M *ᵥ v) ∘ Sum.inl = M.toBlocks₁₁ *ᵥ (v ∘ Sum.inl) + M.toBlocks₁₂ *ᵥ (v ∘ Sum.inr) := by
+  conv_lhs => rw [← M.fromBlocks_toBlocks, fromBlocks_mulVec, Sum.elim_comp_inl]
+
+/-- The `Sum.inr` block of a matrix-vector product on sum index types. -/
+public theorem mulVec_comp_inr {β : Type*} [NonUnitalNonAssocSemiring β]
+    (M : Matrix (n ⊕ o) (l ⊕ m) β) (v : l ⊕ m → β) :
+    (M *ᵥ v) ∘ Sum.inr = M.toBlocks₂₁ *ᵥ (v ∘ Sum.inl) + M.toBlocks₂₂ *ᵥ (v ∘ Sum.inr) := by
+  conv_lhs => rw [← M.fromBlocks_toBlocks, fromBlocks_mulVec, Sum.elim_comp_inr]
 
 end ToBlocksMul
 

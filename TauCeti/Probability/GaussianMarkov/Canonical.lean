@@ -10,6 +10,7 @@ public import TauCeti.Probability.Distributions.Gaussian.Density
 
 import Mathlib.Probability.HasCondDistrib
 import TauCeti.Analysis.InnerProductSpace.PiL2
+import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.LinearAlgebra.Matrix.SchurComplement
 import TauCeti.MeasureTheory.Measure.WithDensity
@@ -206,12 +207,13 @@ theorem condDistrib_gaussianLaw (μ : ι ⊕ ι' → ℝ) {S : Matrix (ι ⊕ ι
   have hfst : (WithLp.ofLp ∘ fun x : ι ⊕ ι' → ℝ ↦ (EuclideanSpace.sumEquivProd (WithLp.toLp 2 x)).1)
       = fun x ↦ x ∘ Sum.inl := by
     funext x i
-    exact EuclideanSpace.sumEquivProd_apply_fst _ i
+    simp only [Function.comp_apply, EuclideanSpace.sumEquivProd_apply_fst]
   have hsnd : ((MeasurableEquiv.toLp 2 (ι' → ℝ)).symm ∘
       fun x : ι ⊕ ι' → ℝ ↦ (EuclideanSpace.sumEquivProd (WithLp.toLp 2 x)).2)
       = fun x ↦ x ∘ Sum.inr := by
     funext x k
-    exact EuclideanSpace.sumEquivProd_apply_snd _ k
+    simp only [Function.comp_apply, MeasurableEquiv.toLp_symm_apply,
+      EuclideanSpace.sumEquivProd_apply_snd]
   rw [hfst, hsnd] at hC'
   have hinl : Measurable fun x : ι ⊕ ι' → ℝ ↦ x ∘ Sum.inl :=
     Measurable.of_eval fun _ ↦ measurable_pi_apply _
@@ -233,10 +235,7 @@ private theorem inv_mulVec_comp_inl_sub (b : ι ⊕ ι' → ℝ) {Q : Matrix (ι
   -- the `ι`-block of `b = Q (Q⁻¹ b)`
   have hb : b ∘ Sum.inl = Q.toBlocks₁₁ *ᵥ ((Q⁻¹ *ᵥ b) ∘ Sum.inl) +
       Q.toBlocks₁₂ *ᵥ ((Q⁻¹ *ᵥ b) ∘ Sum.inr) := by
-    have hblock (v : ι ⊕ ι' → ℝ) :
-        (Q *ᵥ v) ∘ Sum.inl = Q.toBlocks₁₁ *ᵥ (v ∘ Sum.inl) + Q.toBlocks₁₂ *ᵥ (v ∘ Sum.inr) := by
-      conv_lhs => rw [← Q.fromBlocks_toBlocks, Matrix.fromBlocks_mulVec, Sum.elim_comp_inl]
-    rw [← hblock, Matrix.mulVec_nonsing_inv_mulVec hQ.det_pos.ne'.isUnit]
+    rw [← Matrix.mulVec_comp_inl, Matrix.mulVec_nonsing_inv_mulVec hQ.det_pos.ne'.isUnit]
   rw [hb]
   simp only [Matrix.mulVec_sub, Matrix.mulVec_add,
     Matrix.nonsing_inv_mulVec_mulVec hQ.isUnit_det_toBlocks₁₁, ← Matrix.mulVec_mulVec]
