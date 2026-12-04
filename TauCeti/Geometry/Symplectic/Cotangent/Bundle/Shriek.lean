@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Cohomology.Shriek.Lefschetz
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.OpenEmbedding
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Smooth
+public import TauCeti.Geometry.Manifold.FiberBundle.ChartedSpaceProd
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Liouville
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Thom
 public import TauCeti.Topology.FiberBundle.Separation
@@ -38,7 +39,7 @@ The three inputs are the following.
 * **The interior is oriented.** The open unit codisc bundle `{‖p‖ < 1}`
   (`TauCeti.CotangentBundle.openCodiscBundle`) is open in `T*M`, and `T*M` is oriented by its
   canonical symplectic form (`TauCeti.SmoothTwoForm.IsNondegenerate.orientation`), read in the
-  charts of `T*M` with values in `E × E*` (`TauCeti.CotangentBundle.chartedSpaceProd`). Restricting
+  charts of `T*M` with values in `E × E*` (`TauCeti.chartedSpaceTotalSpaceProd`). Restricting
   gives the orientation `TauCeti.CotangentBundle.openCodiscOrientation` of the interior of `D*M`.
 * **The boundary is collared.** The cosphere bundle is the sphere bundle of the fibre gauge
   `z ↦ ‖z.2‖` (`TauCeti.CotangentBundle.isFiberGauge_norm_snd`), so it is collared in the codisc
@@ -56,7 +57,6 @@ With these, `π_!` is the composite of the inverse of Poincaré duality of `M`, 
 
 ## Main definitions
 
-* `TauCeti.CotangentBundle.chartedSpaceProd`: the charts of `T*M` with values in `E × E*`.
 * `TauCeti.CotangentBundle.openCodiscOrientation`: the symplectic orientation of the open unit
   codisc bundle.
 
@@ -90,14 +90,9 @@ variable {E M : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensio
   [TopologicalSpace M] [T2Space M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
   [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]
 
-/-- The charts of the cotangent bundle of a manifold modelled on `E`, with values in `E × E*`
-rather than in Mathlib's type synonym `ModelProd E E*`. Through them `T*M` and its open subsets
-carry homological orientations (`TauCeti.HomologicalOrientation`) modelled on the normed space
-`E × E*`. -/
-abbrev chartedSpaceProd : ChartedSpace (E × (E →L[ℝ] ℝ)) (CotangentBundle 𝓘(ℝ, E) M) :=
-  inferInstanceAs (ChartedSpace (ModelProd E (E →L[ℝ] ℝ)) _)
-
-attribute [local instance] chartedSpaceProd
+-- Charts of `T*M` with values in `E × E*`, through which `T*M` and its open subsets carry
+-- homological orientations modelled on the normed space `E × E*`.
+attribute [local instance] chartedSpaceTotalSpaceProd
 
 section Orientation
 

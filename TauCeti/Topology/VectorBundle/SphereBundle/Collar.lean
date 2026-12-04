@@ -58,6 +58,10 @@ variable (ρ) in
 private def shell : Set (gaugeDiscBundle ρ) :=
   {w | 1 / 2 < ρ w}
 
+omit [∀ b, AddCommGroup (E b)] [∀ b, Module ℝ (E b)] [TopologicalSpace (TotalSpace F E)] in
+private theorem mem_shell {w : gaugeDiscBundle ρ} : w ∈ shell ρ ↔ 1 / 2 < ρ w :=
+  Iff.rfl
+
 namespace IsFiberGauge
 
 variable (hρ : IsFiberGauge ρ)
@@ -94,42 +98,50 @@ theorem apply_gaugeSphereCollar (p : gaugeSphereBundle ρ × Ico (0 : ℝ) 1) :
 private theorem isOpen_shell : IsOpen (shell ρ) :=
   isOpen_lt continuous_const (hρ.continuous.comp continuous_subtypeVal)
 
+/-- The inverse `w ↦ (w / ρ w, 2 (1 - ρ w))` of the collar on the shell `{1/2 < ρ ≤ 1}`. -/
+private def shellInv (w : shell ρ) : gaugeSphereBundle ρ × Ico (0 : ℝ) 1 :=
+  have hw : 1 / 2 < ρ w.val.val := mem_shell.1 w.property
+  have hpos : 0 < ρ w.val.val := by linarith
+  have hle : ρ w.val.val ≤ 1 := mem_gaugeDiscBundle.1 w.val.property
+  (⟨TotalSpace.mk' F w.val.val.proj ((ρ w.val.val)⁻¹ • w.val.val.snd), by
+      rw [mem_gaugeSphereBundle, hρ.smul_of_nonneg (inv_nonneg.2 hpos.le),
+        inv_mul_cancel₀ hpos.ne']⟩,
+    ⟨2 * (1 - ρ w.val.val), by constructor <;> linarith⟩)
+
+@[simp]
+private theorem coe_shellInv_fst (w : shell ρ) :
+    ((hρ.shellInv w).1 : TotalSpace F E) =
+      TotalSpace.mk' F w.val.val.proj ((ρ w.val.val)⁻¹ • w.val.val.snd) :=
+  rfl
+
+@[simp]
+private theorem coe_shellInv_snd (w : shell ρ) :
+    ((hρ.shellInv w).2 : ℝ) = 2 * (1 - ρ w.val.val) :=
+  rfl
+
 variable [TopologicalSpace B] [NormedAddCommGroup F] [NormedSpace ℝ F] [∀ b, TopologicalSpace (E b)]
   [FiberBundle F E] [VectorBundle ℝ F E]
 
 /-- The collar, as a homeomorphism of `S_ρ(E) × [0, 1)` onto the shell `{1/2 < ρ ≤ 1}`, with
 inverse `w ↦ (w / ρ w, 2 (1 - ρ w))`. -/
 private def shellHomeomorph : gaugeSphereBundle ρ × Ico (0 : ℝ) 1 ≃ₜ shell ρ where
-  toFun p := ⟨hρ.gaugeSphereCollar p, by
-    -- membership in the shell is, by definition, the inequality `1/2 < ρ`
-    change 1 / 2 < ρ (hρ.gaugeSphereCollar p)
+  toFun p := ⟨hρ.gaugeSphereCollar p, mem_shell.2 <| by
     rw [hρ.apply_gaugeSphereCollar]
     linarith [p.2.property.2]⟩
-  invFun w :=
-    have hw : 1 / 2 < ρ w.val.val := w.property
-    have hpos : 0 < ρ w.val.val := by linarith
-    have hle : ρ w.val.val ≤ 1 := mem_gaugeDiscBundle.1 w.val.property
-    (⟨TotalSpace.mk' F w.val.val.proj ((ρ w.val.val)⁻¹ • w.val.val.snd), by
-        rw [mem_gaugeSphereBundle, hρ.smul_of_nonneg (inv_nonneg.2 hpos.le),
-          inv_mul_cancel₀ hpos.ne']⟩,
-      ⟨2 * (1 - ρ w.val.val), by constructor <;> linarith⟩)
+  invFun := hρ.shellInv
   left_inv p := by
     have hs : 1 - (p.2 : ℝ) / 2 ≠ 0 := by linarith [p.2.property.2]
     have hρp := hρ.apply_gaugeSphereCollar p
     refine Prod.ext (Subtype.ext ?_) (Subtype.ext ?_)
-    -- `change` unfolds the inverse, an anonymous-constructor term, at the collar point.
-    · change TotalSpace.mk' F (hρ.gaugeSphereCollar p : TotalSpace F E).proj
-        ((ρ (hρ.gaugeSphereCollar p))⁻¹ • (hρ.gaugeSphereCollar p : TotalSpace F E).snd) = p.1.val
-      rw [hρp, coe_gaugeSphereCollar]
+    · rw [coe_shellInv_fst, hρp, coe_gaugeSphereCollar]
       simp only [TotalSpace.mk', smul_smul, inv_mul_cancel₀ hs, one_smul]
-    · -- as above, `change` unfolds the second component of the inverse
-      change 2 * (1 - ρ (hρ.gaugeSphereCollar p)) = (p.2 : ℝ)
-      rw [hρp]
+    · rw [coe_shellInv_snd, hρp]
       ring
   right_inv w := by
-    have hpos : 0 < ρ w.val.val := by linarith [show 1 / 2 < ρ w.val.val from w.property]
+    have hpos : 0 < ρ w.val.val := by linarith [mem_shell.1 w.property]
     refine Subtype.ext (Subtype.ext ?_)
-    simp only [coe_gaugeSphereCollar, TotalSpace.mk', smul_smul]
+    rw [coe_gaugeSphereCollar, coe_shellInv_snd, coe_shellInv_fst]
+    simp only [TotalSpace.mk', smul_smul]
     rw [show (1 - 2 * (1 - ρ w.val.val) / 2) * (ρ w.val.val)⁻¹ = 1 by field_simp; ring, one_smul]
   continuous_toFun := by
     refine Continuous.subtype_mk (Continuous.subtype_mk ?_ _) _
@@ -142,7 +154,7 @@ private def shellHomeomorph : gaugeSphereBundle ρ × Ico (0 : ℝ) 1 ≃ₜ she
     have hρc : Continuous fun w : shell ρ ↦ ρ w.val.val := hρ.continuous.comp hval
     refine Continuous.prodMk (Continuous.subtype_mk ?_ _) (Continuous.subtype_mk ?_ _)
     · exact Continuous.smul_totalSpace (hρc.inv₀ fun w ↦
-        (lt_trans one_half_pos (show 1 / 2 < ρ w.val.val from w.property)).ne') hval
+        (lt_trans one_half_pos (mem_shell.1 w.property)).ne') hval
     · exact continuous_const.mul (continuous_const.sub hρc)
 
 /-- The collar is the shell homeomorphism followed by the inclusion of the shell. -/
