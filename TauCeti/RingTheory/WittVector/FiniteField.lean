@@ -11,7 +11,9 @@ public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import Mathlib.RingTheory.WittVector.Complete
 public import TauCeti.RingTheory.WittVector.PadicInt
 import Mathlib.LinearAlgebra.FreeModule.PID
-import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
+import TauCeti.Algebra.GroupWithZero.Basic
+import TauCeti.Algebra.GroupWithZero.Units.Finite
+import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
 import TauCeti.RingTheory.RootsOfUnity.Finite
 import TauCeti.NumberTheory.Padics.FreeModuleReduction
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
@@ -63,9 +65,11 @@ roots, and there are at most `q - 1` roots.
 
 * J.-P. Serre, *Local Fields*, Graduate Texts in Mathematics 67, Springer, 1979, Chapter II, §§4–6.
 * The folder `grh` of https://github.com/lsernau/grh-lean at commit
-  72fead102f663d5c7a407964a13dc0cf9d977207: `Lib/PadicHodge/Kisin/Modules.lean`
-  (`New.Lift.KummerChart.JumpLattice.finrank_wittFq`) and
-  `Lib/PadicHodge/Kisin/KummerChartExistence.lean` (`New.Lift.exists_flatFq_teichmuller_eq`).
+  `72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0, Copyright 2026 Anthropic, PBC):
+  `Lib/PadicHodge/Kisin/Modules.lean` (`New.Lift.KummerChart.JumpLattice.finrank_wittFq`) and
+  `Lib/PadicHodge/Kisin/KummerChartExistence.lean` (`New.Lift.exists_flatFq_teichmuller_eq`,
+  `New.Lift.wittToQpBar`, `New.Lift.smul_algebraMap_wittFq_eq_iff`, and
+  `New.Lift.fixes_roots_iff_fixesLambda`).
 
 The analogous description of the Teichmüller lift of a local field, as the `q`-th-power-fixed
 lift of the residue field, is `TauCeti.eq_teichmullerLift_iff`
@@ -133,16 +137,12 @@ theorem exists_lift_of_comp_padicIntHom {k K L : Type*} [CommRing k] [Finite k] 
     (χ : 𝕎 k →+* L) (ψ : ℤ_[p] →+* K) (hψ : ι.comp ψ = χ.comp (padicIntHom p k)) (c : 𝕎 k) :
     ∃ y : K, ι y = χ c := by
   let _ : Algebra ℤ_[p] (𝕎 k) := (padicIntHom p k).toAlgebra
+  let _ : Algebra K L := ι.toAlgebra
   have _ := instFinitePadicInt p k
-  obtain ⟨P, hP_monic, hP_eval⟩ := Algebra.IsIntegral.isIntegral (R := ℤ_[p]) c
-  have hP_eval' : P.eval₂ (padicIntHom p k) c = 0 := by
-    simpa [Polynomial.aeval_def, RingHom.algebraMap_toAlgebra] using hP_eval
-  have hzero : ((P.map ψ).map ι).IsRoot (χ c) := by
-    rw [Polynomial.IsRoot.def, Polynomial.map_map, hψ, ← Polynomial.map_map, Polynomial.eval_map,
-      Polynomial.eval₂_map]
-    exact (Polynomial.hom_eval₂ P _ χ c).symm.trans (by simp [hP_eval'])
-  exact Polynomial.Splits.mem_range_of_isRoot (IsAlgClosed.splits (P.map ψ))
-    (hP_monic.map ψ).ne_zero hzero
+  have hint : IsIntegral K (χ c) :=
+    (Algebra.IsIntegral.isIntegral (R := ℤ_[p]) c).map_of_comp_eq ψ χ hψ
+  exact (TauCeti.isIntegrallyClosedIn_of_isAlgClosed (k := K) (A := L)).algebraMap_eq_of_integral
+    hint
 
 end TauCeti.WittVector
 
@@ -187,10 +187,8 @@ theorem fixes_roots_iff_map_map_eq {p : ℕ} [Fact p.Prime] {k S R : Type*} [Fie
       rcases eq_or_ne a 0 with rfl | ha
       · simp
       · refine hroots _ ?_
-        have hpow : a ^ (Nat.card k - 1) = 1 := by
-          have hu : (Units.mk0 a ha) ^ (Nat.card k - 1) = 1 := by
-            rw [← Nat.card_units, pow_card_eq_one']
-          exact congrArg Units.val hu
+        have hpow : a ^ (Nat.card k - 1) = 1 :=
+          TauCeti.pow_sub_one_eq_one_of_pow_eq_self ha (TauCeti.pow_natCard a)
         rw [← map_pow, ← map_pow, hpow, map_one, map_one]
     simpa [WittVector.map_coeff, teichmuller_coeff_zero] using
       congrArg (fun w : WittVector p S ↦ w.coeff 0) (hteich (c.coeff n))
@@ -200,7 +198,7 @@ theorem fixes_roots_iff_map_map_eq {p : ℕ} [Fact p.Prime] {k S R : Type*} [Fie
       exact (hcomm (teichmuller p (u : k))).mp (hfix _)
     · have : Invertible (p : k) := invertibleOfNonzero hp
       let ψ : k →+* WittVector p k :=
-        (WittVector.ghostEquiv p k).symm.toRingHom.comp (RingHom.pi fun _ ↦ RingHom.id k)
+        (WittVector.ghostEquiv p k).symm.toRingHom.comp (Pi.constRingHom ℕ k)
       obtain ⟨x, rfl⟩ :=
         ((φ.comp ψ).toMonoidHom.pow_natCard_sub_one_eq_one_iff_exists (φ.comp ψ).injective ζ).mp hζ
       exact (hcomm (ψ (x : k))).mp (hfix _)

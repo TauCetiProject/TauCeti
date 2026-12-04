@@ -406,7 +406,6 @@ theorem eq_liftOfInjective {R K L : Type*} [NonAssocSemiring R] [NonAssocSemirin
     [NonAssocSemiring L] (ι : K →+* L) (hι : Function.Injective ι) (χ : R →+* L)
     (h : ∀ x, ∃ y, ι y = χ x) (φ : R →+* K) (hφ : ι.comp φ = χ) :
     φ = ι.liftOfInjective hι χ h :=
-  RingHom.ext fun x ↦ hι <| by
-    rw [apply_liftOfInjective, ← RingHom.comp_apply, hφ]
+  (RingHom.cancel_left hι).mp (hφ.trans (comp_liftOfInjective ι hι χ h).symm)
 
 end RingHom

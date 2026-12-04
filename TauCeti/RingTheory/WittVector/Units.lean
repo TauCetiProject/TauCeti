@@ -69,6 +69,13 @@ since `𝕎 R ⧸ (p) ≅ R` (`WittVector.prime_p_iff_isDomain`).
 ## References
 
 * B. Bhatt, *Lecture notes for a class on perfectoid spaces*, Example 6.1.6.
+
+## Provenance
+
+* `RingHom.injective_of_not_isNilpotent_natCast` is adapted and generalized from
+  `New.Lift.wittToQpBar_injective` in `src/Lib/PadicHodge/Kisin/KummerChartExistence.lean` of
+  `grh-lean` (https://github.com/lsernau/grh-lean at commit
+  `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -271,7 +278,7 @@ theorem _root_.RingHom.injective_of_not_isNilpotent_natCast {k K : Type*} [Field
   obtain ⟨m, u, rfl⟩ := WittVector.exists_eq_pow_p_mul' w hw0
   have hmul : (p : K) ^ m * φ u = 0 := by
     simpa [map_mul, map_pow, map_natCast] using hw
-  exact hp ⟨m, by simpa [mul_assoc, ← map_mul] using congrArg (· * φ (u⁻¹ : (𝕎 k)ˣ)) hmul⟩
+  exact hp ⟨m, ((φ.isUnit_map u.isUnit).mul_left_eq_zero).mp hmul⟩
 
 /-- Over a perfect ring of characteristic `p`, `p` is a prime element of `𝕎 R` exactly when `R` is
 a domain: the quotient `𝕎 R ⧸ (p)` is `R` (`WittVector.quotientPEquiv`). -/

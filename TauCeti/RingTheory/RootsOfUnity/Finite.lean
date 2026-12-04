@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.RootsOfUnity.Basic
+import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
 # The units of a finite group with zero are its roots of unity
@@ -64,17 +65,22 @@ monoid homomorphism `μ : k →* R` into an integral domain `R`, an element `y :
 theorem pow_natCard_sub_one_eq_one_iff_exists {k R : Type*} [CommGroupWithZero k] [Finite k]
     [CommRing R] [IsDomain R] (μ : k →* R) (hμ : Function.Injective μ) (y : R) :
     y ^ (Nat.card k - 1) = 1 ↔ ∃ x : kˣ, μ (x : k) = y := by
-  have hroot (x : kˣ) : μ (x : k) ^ (Nat.card k - 1) = 1 := by
-    have hx : x ^ (Nat.card k - 1) = 1 := by rw [← Nat.card_units, pow_card_eq_one']
-    rw [← map_pow, ← Units.val_pow_eq_pow_val, hx, Units.val_one, map_one]
-  refine ⟨fun hy ↦ ?_, fun ⟨x, hx⟩ ↦ hx ▸ hroot x⟩
   have : NeZero (Nat.card k - 1) := ⟨(Nat.sub_pos_of_lt Finite.one_lt_card).ne'⟩
-  let f : kˣ → rootsOfUnity (Nat.card k - 1) R := fun x ↦ rootsOfUnity.mkOfPowEq _ (hroot x)
-  have hf : f.Injective := fun x x' h ↦ Units.val_injective <| hμ <| by
-    simpa [f] using congrArg (fun u : rootsOfUnity _ R ↦ ((u : Rˣ) : R)) h
-  have hcard : Nat.card (rootsOfUnity (Nat.card k - 1) R) ≤ Nat.card kˣ := by
-    simpa [Nat.card_units] using card_rootsOfUnity R (Nat.card k - 1)
-  obtain ⟨x, hx⟩ := (hf.bijective_of_nat_card_le hcard).2 (rootsOfUnity.mkOfPowEq y hy)
-  exact ⟨x, by simpa [f] using congrArg (fun u : rootsOfUnity _ R ↦ ((u : Rˣ) : R)) hx⟩
+  let f : kˣ →* rootsOfUnity (Nat.card k - 1) R :=
+    (restrictRootsOfUnity μ (Nat.card k - 1)).comp
+      (TauCeti.rootsOfUnityEquivUnits k).symm.toMonoidHom
+  have hval (x : kˣ) : ((f x : Rˣ) : R) = μ (x : k) := by
+    simp [f, ← TauCeti.rootsOfUnityEquivUnits_apply]
+  refine ⟨fun hy ↦ ?_, fun ⟨x, hx⟩ ↦ ?_⟩
+  · have hf : Function.Injective f :=
+      (TauCeti.restrictRootsOfUnity_injective μ (Nat.card k - 1) hμ).comp
+        (TauCeti.rootsOfUnityEquivUnits k).symm.injective
+    have hcard : Nat.card (rootsOfUnity (Nat.card k - 1) R) ≤ Nat.card kˣ := by
+      simpa [Nat.card_units] using card_rootsOfUnity R (Nat.card k - 1)
+    obtain ⟨x, hx⟩ := (hf.bijective_of_nat_card_le hcard).2 (rootsOfUnity.mkOfPowEq y hy)
+    exact ⟨x, (hval x).symm.trans (by
+      simpa using congrArg (fun u : rootsOfUnity _ R ↦ ((u : Rˣ) : R)) hx)⟩
+  · have hfx := (mem_rootsOfUnity' (Nat.card k - 1) (f x : Rˣ)).mp (f x).prop
+    simpa [hval, hx] using hfx
 
 end MonoidHom
