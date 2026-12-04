@@ -176,15 +176,15 @@ theorem comp_sumElim_mem_adelePiSchwartzBruhat {f : (ι ⊕ κ → 𝔸[K]) → 
   | add f g _ _ hf hg => exact add_mem hf hg
   | smul c f _ hf => exact Submodule.smul_mem _ c hf
 
-/-- The partial transform is additive on `S(𝔸_K^(ι ⊕ κ))`. -/
+omit [Fintype ι] in
+/-- The partial transform is additive on functions whose fibres `z ↦ f (a, z)` are integrable. -/
 theorem adelePiPartialFourier_add {f g : (ι ⊕ κ → 𝔸[K]) → ℂ}
-    (hf : f ∈ adelePiSchwartzBruhat K (ι ⊕ κ)) (hg : g ∈ adelePiSchwartzBruhat K (ι ⊕ κ)) :
+    (hf : ∀ a, Integrable (fun z ↦ f (Sum.elim a z)) (Measure.pi fun _ : κ ↦ adeleSelfDualHaar K))
+    (hg : ∀ a, Integrable (fun z ↦ g (Sum.elim a z)) (Measure.pi fun _ : κ ↦ adeleSelfDualHaar K)) :
     adelePiPartialFourier K ι κ (f + g) =
       adelePiPartialFourier K ι κ f + adelePiPartialFourier K ι κ g := by
   funext x
-  exact congrFun (adelePiFourier_add
-    (integrable_of_mem_adelePiSchwartzBruhat (comp_sumElim_mem_adelePiSchwartzBruhat hf _))
-    (integrable_of_mem_adelePiSchwartzBruhat (comp_sumElim_mem_adelePiSchwartzBruhat hg _))) _
+  exact congrFun (adelePiFourier_add (hf _) (hg _)) _
 
 /-- **The partial transform preserves `S(𝔸_K^(ι ⊕ κ))`.** -/
 theorem adelePiPartialFourier_mem_adelePiSchwartzBruhat {f : (ι ⊕ κ → 𝔸[K]) → ℂ}
@@ -200,7 +200,11 @@ theorem adelePiPartialFourier_mem_adelePiSchwartzBruhat {f : (ι ⊕ κ → 𝔸
       exacts [hgc _, (hasCompactSupport_finiteAdeleFourier (hg _) (hgc _)).mul_left]
   | zero => simp
   | add f g hf hg hFf hFg =>
-    rw [adelePiPartialFourier_add hf hg]
+    rw [adelePiPartialFourier_add
+      (fun a ↦ integrable_of_mem_adelePiSchwartzBruhat
+        (comp_sumElim_mem_adelePiSchwartzBruhat hf a))
+      (fun a ↦ integrable_of_mem_adelePiSchwartzBruhat
+        (comp_sumElim_mem_adelePiSchwartzBruhat hg a))]
     exact add_mem hFf hFg
   | smul c f _ hFf =>
     rw [adelePiPartialFourier_smul]
