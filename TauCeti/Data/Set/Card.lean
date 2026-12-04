@@ -110,6 +110,11 @@ finite set `T` has cardinality `(if P then 1 else 0) + ∑ a ∈ hT.toFinset, (S
 
 The preimage of a finite set `S` with finite fibres is counted fibrewise as
 `∑ y ∈ hS.toFinset, (f ⁻¹' {y}).ncard` (`Set.ncard_preimage_eq_sum_ncard_preimage_singleton`).
+
+If each of finitely many sets `T i` in a finite type `β` has `k` elements, then the pairs of a
+point `b` and an index `i` with `b ∉ T i` number `(card β - k)` times the number of indices
+(`Set.sum_natCard_notMem`). Kelly's lemma on graph reconstruction counts copies of a graph that
+avoid a vertex this way.
 -/
 
 public section
@@ -540,6 +545,26 @@ theorem ncard_preimage_eq_sum_ncard_preimage_singleton {α β : Type*} (f : α �
     Disjoint.preimage f (disjoint_singleton.2 hyz)
   rw [← Set.biUnion_preimage_singleton f S, hS.ncard_biUnion hf hpair,
     finsum_mem_eq_finite_toFinset_sum _ hS]
+
+/-- Double counting: if each of finitely many sets `T i` in a finite type `β` has `k` elements,
+then the pairs of a point `b` and an index `i` with `b ∉ T i` number `(card β - k)` times the
+number of indices. -/
+theorem sum_natCard_notMem {ι β : Type*} [Finite ι] [Fintype β] (T : ι → Set β) {k : ℕ}
+    (hT : ∀ i, (T i).ncard = k) :
+    ∑ b, Nat.card {i // b ∉ T i} = (Fintype.card β - k) * Nat.card ι := by
+  classical
+  have := Fintype.ofFinite ι
+  calc ∑ b, Nat.card {i // b ∉ T i} = ∑ i, Finset.card {b | b ∉ T i} := by
+        simp_rw [Nat.card_eq_fintype_card, Fintype.card_subtype, Finset.card_filter]
+        exact Finset.sum_comm
+    _ = ∑ _i : ι, (Fintype.card β - k) := by
+        refine Finset.sum_congr rfl fun i _ => ?_
+        rw [← hT i, ← Nat.card_eq_fintype_card, ← ncard_compl, ncard_eq_toFinset_card']
+        congr 1
+        ext
+        simp
+    _ = (Fintype.card β - k) * Nat.card ι := by
+        simp [Nat.card_eq_fintype_card, mul_comm]
 
 end Set
 
