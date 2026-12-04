@@ -645,14 +645,14 @@ theorem exists_eLpNorm_iteratedFDeriv_bilinear_le {p : ℝ≥0∞} (hp : 1 < p) 
         exact mul_rpow_mul_mul_rpow_le hk hik
     _ = _ := by push_cast; ring
 
-/-- **The Moser product estimate**, for the real-valued norms `lpNorm`: for `2 ≤ p < ∞` and every
+/-- **The Moser product estimate**, for the real-valued norms `lpNorm`: for `1 < p < ∞` and every
 order `k` there is a constant `C ≥ 0`, independent of `B`, `u` and `v`, with
 
 `‖D^k (B (u, v))‖_{L^p} ≤ C ‖B‖ (‖u‖_{L^∞} ‖D^k v‖_{L^p} + ‖D^k u‖_{L^p} ‖v‖_{L^∞})`
 
 for all `C^k` functions `u` and `v` with compact support. Every norm involved is finite, so this
 is `TauCeti.exists_eLpNorm_iteratedFDeriv_bilinear_le` read through `ENNReal.toReal`. -/
-theorem exists_lpNorm_iteratedFDeriv_bilinear_le {p : ℝ≥0∞} (hp : 2 ≤ p) (hp' : p ≠ ∞) (k : ℕ) :
+theorem exists_lpNorm_iteratedFDeriv_bilinear_le {p : ℝ≥0∞} (hp : 1 < p) (hp' : p ≠ ∞) (k : ℕ) :
     ∃ C, 0 ≤ C ∧ ∀ (B : F →L[ℝ] G →L[ℝ] H) (u : E → F) (v : E → G), ContDiff ℝ k u →
       HasCompactSupport u → ContDiff ℝ k v → HasCompactSupport v →
       lpNorm (iteratedFDeriv ℝ k (fun x ↦ B (u x) (v x))) p μ ≤
