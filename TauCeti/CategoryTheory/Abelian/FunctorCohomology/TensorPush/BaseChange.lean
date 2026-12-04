@@ -11,6 +11,7 @@ public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.BaseChange
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.TensorPush
 import TauCeti.Algebra.Category.ModuleCat.Monoidal.ChangeOfRings
 import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
+import TauCeti.LinearAlgebra.TensorProduct.Along
 
 /-!
 # Base change compatibility and faithfully flat descent for `tensorPush`
@@ -137,16 +138,9 @@ theorem tensorLeftMk_comp_scalarExtensionTensorLeftForgetIso (Φ : C ⥤ ModuleC
     rw [scalarExtensionTensorLeftForgetIso_hom_app_tmul, scalarExtensionForgetIso_hom_app_tmul,
       tensorCoeffMap_app_tmul, LinearMap.restrictScalars_apply, LinearMap.toSpanSingleton_apply]
   refine NatTrans.ext (funext fun c ↦ AddCommGrpCat.hom_ext ?_)
-  have hext {X : Type w} [AddCommGroup X]
-      (f g : ((ModuleCat.restrictScalars (algebraMap S V)).obj (ModuleCat.of V V) ⊗[S] Φ.obj c) →+
-        X)
-      (h : ∀ (v : V) (y : Φ.obj c),
-        f (v ⊗ₜ[S, algebraMap S V] y) = g (v ⊗ₜ[S, algebraMap S V] y)) : f = g := by
-    ext x
-    induction x using TensorProduct.inductionOn with
-    | tmul v y => exact h v y
-    | add w₁ w₂ h₁ h₂ => simp only [_root_.map_add, h₁, h₂]
-  exact hext _ _ (htmul c)
+  exact TauCeti.TensorAlong.addHom_ext (f := algebraMap S V) fun v y ↦ by
+    rw [TauCeti.TensorAlong.tmul_def]
+    exact htmul c v y
 
 section Ext
 
