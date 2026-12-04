@@ -33,7 +33,7 @@ is doubly transitive, hence primitive.
 
 Primitivity of a permutation group with a transitive-group label depends only on the label
 (`TauCeti.TransitiveGroupLabel.isPreprimitive_iff`), so the table applies to every transitive
-subgroup of degree at most five.
+subgroup of degree at most five and to every labelled subgroup of degree six.
 
 ## Main results
 
@@ -50,6 +50,14 @@ subgroup of degree at most five.
   `4T3`.
 * `TauCeti.isPreprimitive_referenceSubgroup_six_iff`: in degree six exactly `6T12`, `6T14`,
   `6T15` and `6T16` are primitive.
+* `TauCeti.TransitiveGroupLabel.isPreprimitive_iff_label_six`: a permutation group with a label of
+  degree six is primitive exactly when its label is `6T12`, `6T14`, `6T15` or `6T16`.
+
+## References
+
+* J. H. Conway, A. Hulpke and J. McKay, *On transitive permutation groups*, LMS J. Comput. Math.
+  1 (1998), 1–8, Table 2.
+* LMFDB, *Transitive groups*, entries of degree six.
 -/
 
 public section
@@ -179,13 +187,15 @@ private theorem isPreprimitive_of_mem_six (G : Subgroup (Perm (Fin 6)))
   rw [is_one_pretransitive_iff]
   refine ⟨fun x y ↦ ?_⟩
   obtain ⟨k, hk⟩ := hcycle x y x.property y.property
-  refine ⟨⟨⟨_, G.pow_mem hc k⟩, ?_⟩, Subtype.ext hk⟩
-  rw [mem_stabilizer_iff, Subgroup.mk_smul, Perm.smul_def,
-    Perm.pow_apply_eq_self_of_apply_eq_self hfix]
+  refine ⟨⟨⟨_, G.pow_mem hc k⟩, ?_⟩, Subtype.ext ?_⟩
+  · rw [mem_stabilizer_iff, Subgroup.mk_smul, Perm.smul_def,
+      Perm.pow_apply_eq_self_of_apply_eq_self hfix]
+  · simpa only [SubMulAction.val_smul, Subgroup.mk_smul, Perm.smul_def] using hk
 
-/-- **The primitivity column of the transitive groups of degree six.** Of the sixteen transitive
-subgroups of the symmetric group on six points, exactly `6T12`, `6T14`, `6T15` and `6T16` act
-primitively. The label index is zero-based. -/
+/-- **The primitivity column of the transitive groups of degree six.** Of the sixteen reference
+subgroups `referenceSubgroup 6 j`, one for each conjugacy class of transitive subgroups of the
+symmetric group on six points, exactly `6T12`, `6T14`, `6T15` and `6T16` act primitively. The label
+index is zero-based. -/
 theorem isPreprimitive_referenceSubgroup_six_iff (j : TransitiveGroupIndex 6) :
     IsPreprimitive (referenceSubgroup 6 j) (Fin 6) ↔ (j : ℕ) = 11 ∨ 13 ≤ (j : ℕ) := by
   have := isPretransitive_referenceSubgroup 6 j
@@ -236,5 +246,12 @@ theorem isPreprimitive_referenceSubgroup_six_iff (j : TransitiveGroupIndex 6) :
     rw [referenceSubgroup_six_fifteen]
     have := alternatingGroup.isPreprimitive_of_three_le_card (Fin 6) (by simp)
     exact IsPreprimitive.of_le (H := alternatingGroup (Fin 6)) le_top
+
+/-- A labelled subgroup of degree six acts primitively exactly when its label is `6T12`, `6T14`,
+`6T15` or `6T16`. The label index is zero-based. -/
+theorem TransitiveGroupLabel.isPreprimitive_iff_label_six {j : TransitiveGroupIndex 6}
+    {G : Subgroup (Perm (Fin 6))} (h : TransitiveGroupLabel j G) :
+    IsPreprimitive G (Fin 6) ↔ (j : ℕ) = 11 ∨ 13 ≤ (j : ℕ) := by
+  rw [h.isPreprimitive_iff, isPreprimitive_referenceSubgroup_six_iff]
 
 end TauCeti

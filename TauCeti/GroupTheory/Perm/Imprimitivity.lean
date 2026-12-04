@@ -62,8 +62,8 @@ describe it only through properties that hold for every such choice.
   kernel of the action on the block system.
 * `MulAction.IsBlock.isSolvable`: a faithful transitive group with a nonempty block is solvable if
   the symmetric groups on the block and on its translates are.
-* `MulAction.isSolvable_of_not_isPreprimitive`: a faithful transitive imprimitive group of degree
-  at most nine is solvable.
+* `MulAction.isSolvable_of_not_isPreprimitive_of_natCard_le_nine`: a faithful transitive
+  imprimitive group of degree at most nine is solvable.
 * `MulAction.isSolvable_iff_not_isPreprimitive_of_natCard_eq_six`: a faithful transitive group of
   degree six is solvable exactly when it is imprimitive.
 
@@ -262,8 +262,8 @@ theorem _root_.MulAction.IsBlock.isSolvable [Finite α] (hB : IsBlock G B) (hBne
 transitively and imprimitively on at most nine points is solvable: the sizes of a nontrivial
 block and of its set of translates are at least two with product the degree, so both are at most
 four. The bound is sharp: `S₅ ≀ S₂` acts imprimitively on ten points. -/
-theorem _root_.MulAction.isSolvable_of_not_isPreprimitive [Finite α] (hα : Nat.card α ≤ 9)
-    (h : ¬ IsPreprimitive G α) : Group.IsSolvable G := by
+theorem _root_.MulAction.isSolvable_of_not_isPreprimitive_of_natCard_le_nine [Finite α]
+    (hα : Nat.card α ≤ 9) (h : ¬ IsPreprimitive G α) : Group.IsSolvable G := by
   obtain ⟨B, hB, hBt⟩ : ∃ B : Set α, IsBlock G B ∧ ¬ IsTrivialBlock B := by
     by_contra! hcon
     exact h ⟨fun hB ↦ hcon _ hB⟩
@@ -286,7 +286,7 @@ solvable exactly when it acts imprimitively: an imprimitive group of degree at m
 solvable, and a solvable primitive group has prime-power degree, which six is not. -/
 theorem _root_.MulAction.isSolvable_iff_not_isPreprimitive_of_natCard_eq_six [Finite α]
     (hα : Nat.card α = 6) : Group.IsSolvable G ↔ ¬ IsPreprimitive G α := by
-  refine ⟨fun _ _ ↦ ?_, isSolvable_of_not_isPreprimitive (by omega)⟩
+  refine ⟨fun _ _ ↦ ?_, isSolvable_of_not_isPreprimitive_of_natCard_le_nine (by omega)⟩
   have : Nontrivial α := Finite.one_lt_card_iff_nontrivial.mp (by omega)
   have h := IsQuasiPreprimitive.isPrimePow_natCard (G := G) (Ω := α)
   rw [hα] at h

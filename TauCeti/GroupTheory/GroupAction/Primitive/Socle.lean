@@ -257,10 +257,13 @@ theorem isPrimePow_natCard [Finite Ω] [Nontrivial Ω] [Group.IsSolvable G] [Fai
   have := Subgroup.isCancelSMul_of_normal_of_isMulCommutative (X := Ω) N
   have := isPretransitive_of_normal_of_ne_bot (X := Ω) N hN.ne_bot
   obtain ⟨p, hp, k, ⟨e⟩⟩ := hN.exists_prime_mulEquiv_pi_zmod
+  -- A regular action has as many points as group elements.
+  have hΩN : Nat.card Ω = Nat.card N :=
+    (Nat.dvd_antisymm (natCard_dvd_natCard_of_isCancelSMul (G := N))
+      (TauCeti.natCard_dvd_natCard_of_isPretransitive N)).symm
   have hcard : Nat.card Ω = p ^ k := by
-    rw [← Nat.dvd_antisymm (natCard_dvd_natCard_of_isCancelSMul (G := N))
-      (TauCeti.natCard_dvd_natCard_of_isPretransitive N), Nat.card_congr e.toEquiv, Nat.card_fun,
-      Nat.card_congr Multiplicative.toAdd, Nat.card_zmod, Nat.card_fin]
+    rw [hΩN, Nat.card_congr e.toEquiv]
+    simp [Nat.card_fun, Nat.card_congr Multiplicative.toAdd]
   have hk : k ≠ 0 := by
     rintro rfl
     exact (Finite.one_lt_card (α := Ω)).ne' (by rw [hcard, pow_zero])

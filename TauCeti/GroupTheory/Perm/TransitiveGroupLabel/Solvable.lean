@@ -37,7 +37,7 @@ primitive rows `6T12`, `6T14`, `6T15` and `6T16` are not.
 
 Solvability of a permutation group with a transitive-group label depends only on the label
 (`TauCeti.TransitiveGroupLabel.isSolvable_iff`), so the table applies to every transitive
-subgroup of degree at most five.
+subgroup of degree at most five and to every labelled subgroup of degree six.
 
 ## Main results
 
@@ -50,6 +50,14 @@ subgroup of degree at most five.
   of `S₅` is solvable exactly when it is contained in a conjugate of `5T3`.
 * `TauCeti.isSolvable_referenceSubgroup_six_iff`: in degree six exactly the labels other than
   `6T12`, `6T14`, `6T15` and `6T16` are solvable.
+* `TauCeti.TransitiveGroupLabel.isSolvable_iff_label_six`: a permutation group with a label of
+  degree six is solvable unless its label is `6T12`, `6T14`, `6T15` or `6T16`.
+
+## References
+
+* J. H. Conway, A. Hulpke and J. McKay, *On transitive permutation groups*, LMS J. Comput. Math.
+  1 (1998), 1–8, Table 2.
+* LMFDB, *Transitive groups*, entries of degree six.
 -/
 
 public section
@@ -207,5 +215,12 @@ theorem isSolvable_referenceSubgroup_six_iff (j : TransitiveGroupIndex 6) :
   rw [isSolvable_iff_not_isPreprimitive_of_natCard_eq_six (Nat.card_fin 6),
     isPreprimitive_referenceSubgroup_six_iff]
   omega
+
+/-- A labelled subgroup of degree six is solvable exactly when its label is not one of the
+primitive labels `6T12`, `6T14`, `6T15` and `6T16`. The label index is zero-based. -/
+theorem TransitiveGroupLabel.isSolvable_iff_label_six {j : TransitiveGroupIndex 6}
+    {G : Subgroup (Perm (Fin 6))} (h : TransitiveGroupLabel j G) :
+    Group.IsSolvable G ↔ (j : ℕ) < 11 ∨ (j : ℕ) = 12 := by
+  rw [h.isSolvable_iff, isSolvable_referenceSubgroup_six_iff]
 
 end TauCeti
