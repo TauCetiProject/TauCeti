@@ -115,34 +115,6 @@ theorem hasSum_poincareKernel [FiniteDimensional ℂ V] [DiscreteTopology L] (x 
   have h1 := (h.isPositive.summable_factor_inv_mul_exp (B x) y).mul_left (exp (-B x x))
   exact (h1.congr (h.poincareKernel_term_eq x y)).hasSum
 
-omit [StarRing R] h in
-private theorem map_apply_map (r₁ r₂ : R) (u : V) : F r₁ (F r₂ u) = F (r₁ * r₂) u := by
-  rw [← mul_apply_eq_comp, ← map_mul]
-
-omit [StarRing R] h in
-private theorem apply_map_add (u v : V) (r₁ r₂ : R) :
-    B u (F (r₁ + r₂) v) = B u (F r₁ v) + B u (F r₂ v) := by
-  simp only [map_add, _root_.add_apply]
-
-omit [StarRing R] h in
-private theorem apply_map_sub (u v : V) (r₁ r₂ : R) :
-    B u (F (r₁ - r₂) v) = B u (F r₁ v) - B u (F r₂ v) := by
-  simp only [map_sub, _root_.sub_apply]
-
-omit [StarRing R] h in
-private theorem apply_map_neg (u v : V) (r : R) :
-    B u (F (-r) v) = -B u (F r v) := by
-  simp only [map_neg, _root_.neg_apply]
-
-omit [StarRing R] h in
-private theorem apply_map_congr {u v : V} {r₁ r₂ : R} (hr : r₁ = r₂) :
-    B u (F r₁ v) = B u (F r₂ v) := by
-  rw [hr]
-
-omit [NormedAddCommGroup V] [NormedSpace ℂ V] h in
-private theorem star_sub_star (c : R) : star (c - star c) = -(c - star c) := by
-  simp
-
 end TauCeti.IsHermitianAction
 
 namespace TauCeti.IsHermitianAction
@@ -170,12 +142,12 @@ theorem poincareKernel_map_add (a : R) (x : V) {l : V} (hl : l ∈ L) :
       D.semichar ⟨F a l, h.map_mem a hl⟩ := by
     rw [h.semichar_appellHumbertData_apply, h.semichar_appellHumbertData_apply]
     congr 2
-    rw [h.riemannForm_apply_map, h.riemannForm_apply_map, star_star, map_apply_map,
-      map_apply_map, map_apply_map, map_apply_map]
-    have hmul : a * β * star a = star a * β * a := by ring
-    rw [hmul]
+    rw [h.riemannForm_apply_map, h.riemannForm_apply_map, star_star]
+    simp only [← mul_apply_eq_comp, ← map_mul]
+    rw [show a * (β * star a) = star a * (β * a) by ring]
   have hB (u : V) : B (F (star a) l) (F (star a) u) = B (F a l) (F a u) := by
-    rw [h.apply_map, star_star, h.apply_map, map_apply_map, map_apply_map, mul_comm (star a) a]
+    rw [h.apply_map, star_star, h.apply_map]
+    simp only [← mul_apply_eq_comp, ← map_mul, mul_comm (star a) a]
   rw [hsemi, hB x, hB l]
   have hsc : (D.semichar ⟨F a l, h.map_mem a hl⟩ : ℂ) ≠ 0 := Circle.coe_ne_zero _
   rw [← mul_assoc, mul_mul_mul_comm, inv_mul_cancel₀ hsc, ← exp_add, neg_add_cancel, exp_zero,
@@ -195,23 +167,24 @@ theorem exp_apply_map_eq_of_sub_mem (c : R) {x y : V}
   have hxy' : x = y + z := by simp [z]
   set κ := c - star c
   set α := star β * κ - c
-  have hstarκ : star κ = -κ := star_sub_star c
+  have hstarκ : star κ = -κ := by simp [κ]
   have hstarα : star α = β * (-κ) - star c := by simp [α, hstarκ]
-  have h1 : B y (F (κ * α) z) = -B y (F (star (α * κ)) z) := by
-    rw [← apply_map_neg]
-    exact apply_map_congr (by rw [star_mul, hstarκ, hstarα]; simp only [κ, α, h.star_eq]; ring)
-  have h2 : B z (F (κ * α) y) = B z (F (α * κ) y) := apply_map_congr (mul_comm κ α)
-  have h3 : B z (F (κ * α) z) = B z (F (α * κ - α * (β * κ)) z) -
-      B z (F (star (α * κ - α * (β * κ))) z) := by
-    rw [← apply_map_sub]
-    exact apply_map_congr (by
-      rw [star_sub, star_mul, star_mul, star_mul, hstarκ, hstarα, h.star_eq]
-      simp only [κ, α, h.star_eq]; ring)
+  let φ (u v : V) : R →+ ℂ := (B u).toAddMonoidHom.comp
+    ((ContinuousLinearMap.apply ℂ V v).toAddMonoidHom.comp F.toAddMonoidHom)
+  have hφ (u v : V) (r : R) : B u (F r v) = φ u v r := rfl
+  have h1 : φ y z (κ * α) = -φ y z (star (α * κ)) := by
+    rw [← map_neg]; congr 1
+    rw [star_mul, hstarκ, hstarα]; simp only [κ, α, h.star_eq]; ring
+  have h2 : φ z y (κ * α) = φ z y (α * κ) := by rw [mul_comm]
+  have h3 : φ z z (κ * α) = φ z z (α * κ - α * (β * κ)) - φ z z (star (α * κ - α * (β * κ))) := by
+    rw [← map_sub]; congr 1
+    rw [star_sub, star_mul, star_mul, star_mul, hstarκ, hstarα, h.star_eq]
+    simp only [κ, α, h.star_eq]; ring
   have hRHS : F α (F κ (y + z) - F (β * κ) z) = F (α * κ) y + F (α * κ - α * (β * κ)) z := by
-    rw [(F κ).map_add, add_sub_assoc, (F α).map_add, (F α).map_sub, map_apply_map,
-      map_apply_map, map_apply_map, ← sub_apply, ← map_sub]
+    rw [(F κ).map_add, add_sub_assoc, (F α).map_add, (F α).map_sub]
+    simp only [← mul_apply_eq_comp, ← map_mul, ← sub_apply, ← map_sub]
   rw [hxy', hRHS]
-  simp only [map_add, add_apply, h.apply_map]
+  simp only [map_add, add_apply, h.apply_map, hφ]
   linear_combination h1 + h2 + h3
 
 /-- Unfolding the Poincaré kernel `K (F (star c) x, F c x)` by `l = F (c - star c) (m + z)` with
@@ -246,15 +219,18 @@ theorem hasSum_poincareKernel_map [FiniteDimensional ℂ V] [DiscreteTopology L]
   set w : V := (z.out : V) + m
   have hw : (m : V) + x + z.out = w + x := by simp [w]; abel
   rw [hw]
-  have hstarκ : star κ = -κ := star_sub_star c
-  simp only [map_add, add_apply, h.apply_map, map_apply_map, hstarκ, star_star, map_neg,
-    neg_apply, h.star_eq]
-  have h1 : B w (F ((c - star c) * ((1 - β) * (c - star c) - c)) w) =
-      -B w (F (κ * β * κ) w) + B w (F (κ * κ) w) - B w (F (κ * c) w) := by
-    rw [← apply_map_neg, ← apply_map_add, ← apply_map_sub]
-    exact apply_map_congr (by simp only [κ]; ring)
-  rw [h1, apply_map_congr (mul_comm c κ) (u := x) (v := w),
-    apply_map_congr (mul_comm c κ) (u := x) (v := x), mul_assoc κ β κ]
+  have hstarκ : star κ = -κ := by simp [κ]
+  let φ (u v : V) : R →+ ℂ := (B u).toAddMonoidHom.comp
+    ((ContinuousLinearMap.apply ℂ V v).toAddMonoidHom.comp F.toAddMonoidHom)
+  have hφ (u v : V) (r : R) : B u (F r v) = φ u v r := rfl
+  simp only [map_add, add_apply, h.apply_map, hstarκ, star_star, ← mul_apply_eq_comp, ← map_mul,
+    neg_mul, neg_apply, map_neg, h.star_eq, hφ]
+  have h1 : φ w w ((c - star c) * ((1 - β) * (c - star c) - c)) =
+      -φ w w (κ * β * κ) + φ w w (κ * κ) - φ w w (κ * c) := by
+    rw [← map_neg, ← map_add, ← map_sub]; congr 1; simp only [κ]; ring
+  have h2 : φ x w (c * κ) = φ x w (κ * c) := by rw [mul_comm c κ]
+  have h3 : φ x x (c * κ) = φ x x (κ * c) := by rw [mul_comm c κ]
+  rw [h1, h2, h3, mul_assoc κ β κ]
   ring
 
 end TauCeti.IsHermitianAction

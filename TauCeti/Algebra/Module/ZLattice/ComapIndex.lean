@@ -199,6 +199,44 @@ theorem finite_quotient_comap_complex_of_det_ne_zero [Module.Finite ℤ L] (hf :
 
 end Complex
 
+section Injective
+
+/-- **An injective map has a preimage of finite index.** If `f L ⊆ L` for a finitely generated
+torsion-free `ℤ`-submodule `L` and an injective `K`-linear endomorphism `f` (with no
+finite-dimensionality assumption on `E`), then `f⁻¹ L ⧸ L` is finite: `f` embeds `f⁻¹ L ⧸ L` into
+`L ⧸ f L`, which is finite because `L` is finitely generated and free over `ℤ`. -/
+theorem finite_quotient_comap_of_injective (K : Type*) [NormedField K] {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace K E] (L : Submodule ℤ E) [Module.Finite ℤ L]
+    [Module.IsTorsionFree ℤ L] {f : E →ₗ[K] E} (hf : ∀ l ∈ L, f l ∈ L)
+    (hinj : Function.Injective f) :
+    Finite (ZLattice.comap K L f ⧸ L.submoduleOf (ZLattice.comap K L f)) := by
+  set M := ZLattice.comap K L f
+  set g : L →ₗ[ℤ] L := (f.restrictScalars ℤ).restrict hf
+  have hinj_g : Function.Injective g := fun _ _ h ↦ Subtype.ext (hinj (congrArg Subtype.val h))
+  have : Module.Free ℤ L := Module.free_of_finite_type_torsion_free'
+  have : Finite (L ⧸ LinearMap.range g) :=
+    Submodule.finiteQuotientOfFreeOfRankEq _ (LinearMap.finrank_range_of_inj hinj_g)
+  let fM : M →ₗ[ℤ] L := ((f.restrictScalars ℤ).domRestrict M).codRestrict L
+    fun x ↦ (mem_comap K L f).mp x.property
+  let φ : M ⧸ L.submoduleOf M →ₗ[ℤ] L ⧸ LinearMap.range g :=
+    Submodule.liftQ (L.submoduleOf M) ((LinearMap.range g).mkQ.comp fM) fun x hx ↦ by
+      rw [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.mkQ_apply,
+        Submodule.Quotient.mk_eq_zero]
+      exact ⟨⟨x, hx⟩, Subtype.ext rfl⟩
+  have hφ_inj : Function.Injective φ := by
+    rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
+    intro q hq
+    obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ q
+    rw [LinearMap.mem_ker, Submodule.liftQ_apply, LinearMap.comp_apply, Submodule.mkQ_apply,
+      Submodule.Quotient.mk_eq_zero] at hq
+    obtain ⟨l, hl⟩ := hq
+    rw [Submodule.Quotient.mk_eq_zero]
+    have hxl : (x : E) = l := hinj (congrArg Subtype.val hl).symm
+    simp [Submodule.submoduleOf, hxl]
+  exact Finite.of_injective φ hφ_inj
+
+end Injective
+
 section ProdEquiv
 
 variable (K : Type*) [NormedField K] {E : Type*} [NormedAddCommGroup E] [NormedSpace K E]

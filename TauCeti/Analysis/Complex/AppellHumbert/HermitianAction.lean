@@ -299,12 +299,11 @@ theorem exp_eq_of_mem_lattice {x y : V} {s t : ℂ} (hx : x ∈ L) (hy : y ∈ L
   exact ⟨-k, by push_cast; linear_combination hst - hsub⟩
 
 /-- For an injective multiplication `F c`, the quotient `c⁻¹ L ⧸ L` is finite. -/
-theorem finite_quotient [FiniteDimensional ℂ V] [Module.Finite ℤ L] {c : R}
-    (hc : Function.Injective (F c)) :
+theorem finite_quotient [Module.Finite ℤ L] {c : R} (hc : Function.Injective (F c)) :
     Finite (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V) ⧸
-      L.submoduleOf (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V))) :=
-  ZLattice.finite_quotient_comap_complex_of_det_ne_zero L (fun _ hl ↦ h.map_mem c hl)
-    (LinearEquiv.isUnit_det' (LinearEquiv.ofInjectiveEndo (F c : V →ₗ[ℂ] V) hc)).ne_zero
+      L.submoduleOf (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V))) := by
+  have := Module.IsTorsionFree.trans_faithfulSMul ℤ ℂ V
+  exact ZLattice.finite_quotient_comap_of_injective ℂ L (fun _ hl ↦ h.map_mem c hl) hc
 
 /-- An entire function `f` with `N_l f = ψ (l) f` for every `l ∈ L` and a unitary character `ψ` of
 `L` is a theta function of the datum of the Hermitian action twisted by `ψ`. -/
