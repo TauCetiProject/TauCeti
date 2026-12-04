@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicGeometry.Sites.BigZariski
 public import Mathlib.CategoryTheory.Sites.DenseSubsite.InducedTopology
 public import Mathlib.CategoryTheory.Sites.InducedTopology
 public import Mathlib.CategoryTheory.Sites.Over
+public import TauCeti.Algebra.Category.CommAlgCat.Fppf
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Zariski.Basic
 
 /-!
@@ -23,8 +24,6 @@ to the native theory.
 
 ## Main declarations
 
-* `TauCeti.CommAlgCat.isCoverDense_algSpec_zariskiTopology`: relative spectra are cover-dense
-  among LRS-schemes over `Spec R` for the Zariski topology.
 * `TauCeti.CommAlgCat.zariskiTopology_eq_induced`: the algebraic Zariski topology is the topology
   induced along `algSpec`.
 * `TauCeti.CommAlgCat.isContinuous_algSpec_zariskiTopology`,
@@ -42,32 +41,9 @@ open CategoryTheory AlgebraicGeometry Opposite
 
 universe u
 
-namespace TauCeti.CommAlgCat
+namespace CommAlgCat
 
-open _root_.CommAlgCat
-
-variable (R : Type u) [CommRing R]
-
-/-- **Relative spectra are cover-dense for the Zariski topology.** Every LRS-scheme over `Spec R` is
-covered by affine opens, and an affine open, with the `R`-algebra structure induced by its
-structure morphism, is the relative spectrum of an `R`-algebra. -/
-instance isCoverDense_algSpec_zariskiTopology :
-    (algSpec (CommRingCat.of R)).IsCoverDense
-      (Scheme.zariskiTopology.over (Spec (CommRingCat.of R))) where
-  is_cover U := by
-    rw [GrothendieckTopology.mem_over_iff]
-    let 𝒰 := U.left.affineOpenCover
-    refine GrothendieckTopology.superset_covering _ ?_ 𝒰.openCover.mem_grothendieckTopology
-    rw [Sieve.generate_le_iff]; rintro _ _ ⟨i⟩; rw [Sieve.overEquiv_iff]
-    let φ : CommRingCat.of R ⟶ 𝒰.X i := Spec.preimage (𝒰.f i ≫ U.hom)
-    let _ : Algebra R (𝒰.X i) := φ.hom.toAlgebra
-    have hφ : Spec.map (CommRingCat.ofHom (algebraMap R (𝒰.X i))) = 𝒰.f i ≫ U.hom :=
-      Spec.map_preimage _
-    exact ⟨⟨Opposite.op (CommAlgCat.of R (𝒰.X i)),
-      Over.homMk (𝟙 _) ((Category.id_comp _).trans hφ), Over.homMk (𝒰.f i) hφ.symm,
-        by ext; exact Category.id_comp _⟩⟩
-
-variable {R}
+variable {R : Type u} [CommRing R]
 
 /-- The relative spectrum of the principal localization `A ⟶ A[1/g]` is the morphism
 `Spec A[1/g] ⟶ Spec A` induced by the algebra map. -/
@@ -79,21 +55,41 @@ theorem algSpec_map_principalLocalizationMap_op_left (A : CommAlgCat.{u} R) (g :
   ext a
   exact principalLocalizationMap_apply A g a
 
-/-- A sieve `S` on `A` contains the principal localization `A ⟶ A[1/g]` iff the sieve on `Spec A`
-underlying its image along `algSpec` contains `Spec A[1/g] ⟶ Spec A`. -/
-theorem principalLocalizationMap_op_mem_iff {A : CommAlgCat.{u} R} (S : Sieve (op A)) (g : A) :
-    S (principalLocalizationMap A g).op ↔
-      Sieve.overEquiv _ (S.functorPushforward (algSpec (CommRingCat.of R)))
-        ((algSpec (CommRingCat.of R)).map (principalLocalizationMap A g).op).left := by
+/-- The range of `Spec A[1/g] ⟶ Spec A` is the basic open set `D(g)`. -/
+theorem range_algSpec_map_principalLocalizationMap_op_left (A : CommAlgCat.{u} R) (g : A) :
+    Set.range ((algSpec (CommRingCat.of R)).map (principalLocalizationMap A g).op).left =
+      (PrimeSpectrum.basicOpen g : Set (PrimeSpectrum A)) := by
+  rw [algSpec_map_principalLocalizationMap_op_left]
+  -- The underlying map of `Spec.map φ` is `PrimeSpectrum.comap φ` by definition.
+  exact PrimeSpectrum.localization_away_comap_range (Localization.Away g) g
+
+end CommAlgCat
+
+namespace TauCeti.CommAlgCat
+
+open _root_.CommAlgCat
+
+variable (R : Type u) [CommRing R]
+
+variable {R}
+
+/-- A sieve `S` on `A` contains `f : Y ⟶ op A` iff the sieve on `Spec A` underlying its image
+along `algSpec` contains the underlying scheme morphism of `algSpec.map f`. -/
+theorem mem_iff_overEquiv_functorPushforward_algSpec {A : CommAlgCat.{u} R} (S : Sieve (op A))
+    {Y : (CommAlgCat.{u} R)ᵒᵖ} (f : Y ⟶ op A) :
+    S f ↔ Sieve.overEquiv _ (S.functorPushforward (algSpec (CommRingCat.of R)))
+      ((algSpec (CommRingCat.of R)).map f).left := by
+  -- Instance search does not find Mathlib's `Full` and `Faithful` instances of `algSpec` at
+  -- `algSpec (CommRingCat.of R)`, so they are provided from `algSpec.fullyFaithful`.
   let _ := (algSpec.fullyFaithful (R := CommRingCat.of R)).full
   let _ := (algSpec.fullyFaithful (R := CommRingCat.of R)).faithful
   rw [← Sieve.overEquiv_symm_iff, OrderIso.symm_apply_apply]
   conv_lhs => rw [← (Sieve.fullyFaithfulFunctorGaloisCoinsertion
     (algSpec (CommRingCat.of R)) (op A)).u_l_eq S]
-  rfl
+  rw [Sieve.functorPullback_apply, Presieve.functorPullback_mem]
 
 /-- The image along `algSpec` of an algebraic Zariski covering sieve covers in the Zariski topology
-on LRS-schemes over `Spec R`: the basic opens of a principal-localization family cover `Spec A`. -/
+on LRS-schemes over `Spec R`. -/
 theorem functorPushforward_algSpec_mem_of_mem_zariskiTopology {A : CommAlgCat.{u} R}
     {S : Sieve (op A)} (hS : S ∈ zariskiTopology R (op A)) :
     S.functorPushforward (algSpec (CommRingCat.of R)) ∈
@@ -104,26 +100,22 @@ theorem functorPushforward_algSpec_mem_of_mem_zariskiTopology {A : CommAlgCat.{u
   let 𝒰 := Scheme.affineOpenCoverOfSpanRangeEqTop (R := CommRingCat.of A) f hf
   refine GrothendieckTopology.superset_covering _ ?_ 𝒰.openCover.mem_grothendieckTopology
   rintro Z _ ⟨Y, g, _, ⟨i⟩, rfl⟩
-  have := Sieve.downward_closed _ ((principalLocalizationMap_op_mem_iff S (f i)).1 (hS i)) g
+  have := Sieve.downward_closed _
+    ((mem_iff_overEquiv_functorPushforward_algSpec S (principalLocalizationMap A (f i)).op).1
+      (hS i)) g
   rwa [algSpec_map_principalLocalizationMap_op_left] at this
 
-/-- The range of `Spec A[1/g] ⟶ Spec A` is the basic open set `D(g)`. -/
-theorem range_algSpec_map_principalLocalizationMap_op_left (A : CommAlgCat.{u} R) (g : A) :
-    Set.range ((algSpec (CommRingCat.of R)).map (principalLocalizationMap A g).op).left =
-      (PrimeSpectrum.basicOpen g : Set (PrimeSpectrum A)) := by
-  rw [algSpec_map_principalLocalizationMap_op_left]
-  exact (PrimeSpectrum.localization_away_comap_range (Localization.Away g) g :)
-
 /-- A sieve on `A` whose image along `algSpec` covers in the Zariski topology on LRS-schemes over
-`Spec R` is an algebraic Zariski covering sieve: each point of `Spec A` lies in a basic open
-`D(g) ⊆ Spec A` factoring through the cover, the principal localizations at such `g` lie in the
-sieve, and the `g` generate the unit ideal because no maximal ideal contains all of them. -/
+`Spec R` is an algebraic Zariski covering sieve. -/
 theorem mem_zariskiTopology_of_functorPushforward_algSpec_mem {A : CommAlgCat.{u} R}
     {S : Sieve (op A)}
     (hS : S.functorPushforward (algSpec (CommRingCat.of R)) ∈
       Scheme.zariskiTopology.over (Spec (CommRingCat.of R))
         ((algSpec (CommRingCat.of R)).obj (op A))) :
     S ∈ zariskiTopology R (op A) := by
+  -- Each point of `Spec A` lies in a basic open `D(g)` factoring through the cover; the principal
+  -- localizations at such `g` lie in `S`, and the `g` generate the unit ideal because no maximal
+  -- ideal contains all of them.
   rw [GrothendieckTopology.mem_over_iff] at hS
   obtain ⟨𝒰, h𝒰⟩ := Scheme.exists_cover_of_mem_grothendieckTopology hS
   suffices hT : Ideal.span {g : A | S (principalLocalizationMap A g).op} = ⊤ by
@@ -141,7 +133,8 @@ theorem mem_zariskiTopology_of_functorPushforward_algSpec_mem {A : CommAlgCat.{u
   obtain ⟨_, ⟨_, ⟨g, rfl⟩, rfl⟩, hxg, hgU⟩ :=
     PrimeSpectrum.isBasis_basic_opens.exists_subset_of_mem_open
       (a := x) (𝒰.covers x) (𝒰.f (𝒰.idx x)).opensRange.is_open'
-  refine hxg (hle (Ideal.subset_span ((principalLocalizationMap_op_mem_iff S g).2 ?_)))
+  refine hxg (hle (Ideal.subset_span
+    ((mem_iff_overEquiv_functorPushforward_algSpec S (principalLocalizationMap A g).op).2 ?_)))
   rw [← IsOpenImmersion.lift_fac (𝒰.f (𝒰.idx x))
     ((algSpec (CommRingCat.of R)).map (principalLocalizationMap A g).op).left
     ((range_algSpec_map_principalLocalizationMap_op_left A g).trans_subset hgU)]
@@ -154,6 +147,8 @@ the Zariski topology on LRS-schemes over `Spec R`. -/
 theorem zariskiTopology_eq_induced :
     zariskiTopology R = (algSpec (CommRingCat.of R)).inducedTopology
       (Scheme.zariskiTopology.over (Spec (CommRingCat.of R))) := by
+  -- Instance search does not find Mathlib's `Full` and `Faithful` instances of `algSpec` at
+  -- `algSpec (CommRingCat.of R)`, so they are provided from `algSpec.fullyFaithful`.
   let _ := (algSpec.fullyFaithful (R := CommRingCat.of R)).full
   let _ := (algSpec.fullyFaithful (R := CommRingCat.of R)).faithful
   ext ⟨A⟩ S
@@ -176,6 +171,8 @@ with the Zariski topology. -/
 instance isDenseSubsite_algSpec_zariskiTopology :
     (algSpec (CommRingCat.of R)).IsDenseSubsite (zariskiTopology R)
       (Scheme.zariskiTopology.over (Spec (CommRingCat.of R))) := by
+  -- Instance search does not find Mathlib's `Full` and `Faithful` instances of `algSpec` at
+  -- `algSpec (CommRingCat.of R)`, so they are provided from `algSpec.fullyFaithful`.
   let _ := (algSpec.fullyFaithful (R := CommRingCat.of R)).full
   let _ := (algSpec.fullyFaithful (R := CommRingCat.of R)).faithful
   rw [zariskiTopology_eq_induced]
