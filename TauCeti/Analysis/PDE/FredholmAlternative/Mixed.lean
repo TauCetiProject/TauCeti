@@ -68,9 +68,10 @@ hypothesis here, rather than boundedness as in the Dirichlet case
   `TauCeti.PDE.UniformlyEllipticOn`: the statements for uniformly elliptic operators with
   bounded measurable coefficients, and the versions `..._of_isLipschitzDomainWith` of the first
   and last on an isometric copy of a bounded Lipschitz domain.
-* The first three of these in the namespace `TauCeti.PDE.IsUniformlyEllipticAE`, for an
-  inverse-coercive principal coefficient, not necessarily symmetric, and lower-order coefficients
-  bounded almost everywhere, through Gårding's inequality
+* The first three of these, and the version `..._of_isLipschitzDomainWith` of the first, in the
+  namespace `TauCeti.PDE.IsUniformlyEllipticAE`, for an inverse-coercive principal coefficient,
+  not necessarily symmetric, and lower-order coefficients bounded almost everywhere, through
+  Gårding's inequality
   `TauCeti.PDE.IsUniformlyEllipticAE.garding_energyFormH1_self_norm_of_norm_le`.
 
 ## References
@@ -459,6 +460,39 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c : EuclideanSpace ℝ ι → ℝ}
   {lam Lam beta gamma : ℝ}
 
+namespace IsUniformlyEllipticAE
+
+/-- **The Fredholm alternative for the mixed problem of an inverse-coercive operator on a
+Lipschitz domain.** Let an affine isometry `e` carry the open set `Ω ⊆ EuclideanSpace ℝ ι` onto a
+bounded Lipschitz domain `V`, and let `Γ` be any set. Let `a` be measurable and inverse-coercive,
+not necessarily symmetric, and let `b` and `c` be measurable with `‖b‖ ≤ β` and `|c| ≤ γ` almost
+everywhere. For `g ∈ H¹(Ω)` and `ℓ ∈ (H¹_Γ(Ω))*` the weak mixed problem `B(u, ·) = ℓ` on
+`H¹_Γ(Ω)` with `u - g ∈ H¹_Γ(Ω)` has a solution exactly when `ℓ w = B(g, w)` for every `w` in the
+weak adjoint kernel `{w ∈ H¹_Γ(Ω) | ∀ v ∈ H¹_Γ(Ω), B(v, w) = 0}`. -/
+theorem exists_sub_mem_w1pVanishingOnSubmodule_forall_energyFormH1_eq_iff_of_isLipschitzDomainWith
+    (h : IsUniformlyEllipticAE volume (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
+    (ha : AEStronglyMeasurable a (volume.restrict Omega))
+    (hb : AEStronglyMeasurable b (volume.restrict Omega))
+    (hc : AEStronglyMeasurable c (volume.restrict Omega))
+    (hb_bound : ∀ᵐ x ∂volume.restrict Omega, ‖b x‖ ≤ beta)
+    (hc_bound : ∀ᵐ x ∂volume.restrict Omega, ‖c x‖ ≤ gamma)
+    (hV : (V : Set (WithLp 2 (ℝ × E))).IsLipschitzDomainWith L)
+    (hVb : IsBounded (V : Set (WithLp 2 (ℝ × E))))
+    (e : EuclideanSpace ℝ ι ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E))
+    (hVΩ : (V : Set (WithLp 2 (ℝ × E))) = e.symm ⁻¹' Omega)
+    (g : W1p volume Omega 2) (ℓ : StrongDual ℝ (W1pVanishingOn volume Omega 2 Γ)) :
+    (∃ u : W1p volume Omega 2, u - g ∈ w1pVanishingOnSubmodule volume Omega 2 Γ ∧
+        ∀ v : W1pVanishingOn volume Omega 2 Γ, energyFormH1 a b c u v = ℓ v) ↔
+      ∀ w : W1pVanishingOn volume Omega 2 Γ,
+        (∀ v : W1pVanishingOn volume Omega 2 Γ,
+          energyFormH1 a b c (v : W1p volume Omega 2) (w : W1p volume Omega 2) = 0) →
+        ℓ w = energyFormH1 a b c g (w : W1p volume Omega 2) :=
+  h.exists_sub_mem_w1pVanishingOnSubmodule_forall_energyFormH1_eq_iff ha hb hc hb_bound hc_bound
+    ((W1p.isCompactOperator_valueL_of_isLipschitzDomainWith_of_affineIsometryEquiv hV hVb e
+      hVΩ).comp_clm _) g ℓ
+
+end IsUniformlyEllipticAE
+
 namespace UniformlyEllipticOn
 
 /-- **The Fredholm alternative for the mixed problem on a Lipschitz domain.** Let an affine
@@ -484,10 +518,13 @@ theorem exists_sub_mem_w1pVanishingOnSubmodule_forall_energyFormH1_eq_iff_of_isL
       ∀ w : W1pVanishingOn volume Omega 2 Γ,
         (∀ v : W1pVanishingOn volume Omega 2 Γ,
           energyFormH1 a b c (v : W1p volume Omega 2) (w : W1p volume Omega 2) = 0) →
-        ℓ w = energyFormH1 a b c g (w : W1p volume Omega 2) :=
-  h.exists_sub_mem_w1pVanishingOnSubmodule_forall_energyFormH1_eq_iff ha hb hc hb_bound hc_bound
-    ((W1p.isCompactOperator_valueL_of_isLipschitzDomainWith_of_affineIsometryEquiv hV hVb e
-      hVΩ).comp_clm _) g ℓ
+        ℓ w = energyFormH1 a b c g (w : W1p volume Omega 2) := by
+  have hΩ := Omega.isOpen.measurableSet
+  have hAE := h.isUniformlyEllipticAE (mu := volume) hΩ.nullMeasurableSet
+  exact
+    hAE.exists_sub_mem_w1pVanishingOnSubmodule_forall_energyFormH1_eq_iff_of_isLipschitzDomainWith
+      ha hb hc ((ae_restrict_mem hΩ).mono hb_bound) ((ae_restrict_mem hΩ).mono hc_bound) hV hVb e
+      hVΩ g ℓ
 
 /-- **Uniqueness implies existence for the mixed problem on a Lipschitz domain.** Let an affine
 isometry `e` carry the open set `Ω ⊆ EuclideanSpace ℝ ι` onto a bounded Lipschitz domain `V`, and
