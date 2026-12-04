@@ -46,6 +46,11 @@ of the presentation of the `ℤ`-linear structure (`TopCat.singularCap_eqToHom`)
 
 ## Main results
 
+* `TopCat.bijective_singularCohomologyChainCoefficientMap_uliftIntIso_eqToHom`: the change from
+  the convention of fundamental classes to that of the cup pairing is a bijection on cohomology.
+* `TauCeti.HomologicalOrientation.`
+  `singularCapLinearMap_intFundamentalClass_singularCohomologyChainCoefficientMap`: after this
+  change, capping with `[M]_ℤ` is capping with `[M]`.
 * `TauCeti.HomologicalOrientation.bijective_singularCapLinearMap_intFundamentalClass`: capping with
   the integral fundamental class `[M]_ℤ` is bijective.
 * `TauCeti.HomologicalOrientation.exists_forall_singularCupPairing_eq_singularKronecker`: every
@@ -73,27 +78,45 @@ variable {M E : Type} [TopologicalSpace M] [T2Space M] [CompactSpace M]
 attribute [local instance 1100] ModuleCat.instLinear
 
 attribute [local instance] MonoidalPreadditive.monoidalLinearInt in
-/-- **Poincaré duality for the integral fundamental class.** For a closed manifold `M` of
-dimension `n` with a homological orientation, capping with the fundamental class read with chain
-coefficients `ℤ` is a bijection `Hᵖ(M; ℤ) → H_q(M; ℤ)`, `α ↦ [M]_ℤ ⌢ α`, for `p + q = n`, in the
-convention of `TopCat.singularCapLinearMap` and `TopCat.singularCupPairing`. -/
-theorem bijective_singularCapLinearMap_intFundamentalClass {p q : ℕ} (h : p + q = n) :
-    Function.Bijective ((TopCat.of M).singularCapLinearMap ℤ h (o.intFundamentalClass hn)) := by
-  let e := eqToHom (congrArg (fun L : Linear ℤ (ModuleCat.{0} ℤ) ↦
-    @TopCat.singularCohomology _ _ _ _ (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ _ L
-      (𝟙_ (ModuleCat.{0} ℤ)) (TopCat.of M) p) (Subsingleton.elim Linear.preadditiveIntLinear
-        ModuleCat.instLinear))
-  let c := ((TopCat.of M).singularCohomologyChainCoefficientIso ℤ (𝟙_ (ModuleCat.{0} ℤ))
-    uliftIntIso.symm p).hom
-  -- `c ∘ e` changes the `ℤ`-linear structure and then the chain coefficients; after it, capping
-  -- with `[M]_ℤ` is the cap product of `bijective_singularCapAddHom_fundamentalClass`.
-  have hc : Function.Bijective (c ∘ e) :=
-    (ConcreteCategory.bijective_of_isIso c).comp (ConcreteCategory.bijective_of_isIso e)
-  refine (Function.Bijective.of_comp_iff _ hc).1 ?_
-  convert o.bijective_singularCapAddHom_fundamentalClass hn (𝟙_ (ModuleCat.{0} ℤ)) p q h using 1
-  funext α
-  simp only [Function.comp_apply, c, e, TopCat.singularCohomologyChainCoefficientIso_hom,
-    Iso.symm_hom]
+/-- **The change of convention for integral cohomology is bijective.** A class of `Hᵖ(X; ℤ)`
+computed from chains with coefficients `ULift ℤ`, with the `ℤ`-linear structure of `ModuleCat ℤ` as
+a preadditive category (the convention of fundamental classes), is carried to the convention of
+`TopCat.singularCapLinearMap` by changing the `ℤ`-linear structure (`eqToHom`) and then the chain
+coefficients along `TauCeti.uliftIntIso`. Both changes are isomorphisms. -/
+theorem _root_.TopCat.bijective_singularCohomologyChainCoefficientMap_uliftIntIso_eqToHom
+    (X : TopCat.{0}) (p : ℕ) :
+    Function.Bijective (fun α : @TopCat.singularCohomology _ _ _ _ (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ
+        _ Linear.preadditiveIntLinear (𝟙_ (ModuleCat.{0} ℤ)) X p ↦
+      X.singularCohomologyChainCoefficientMap ℤ (𝟙_ (ModuleCat.{0} ℤ)) uliftIntIso.inv p
+        (eqToHom (congrArg (fun L : Linear ℤ (ModuleCat.{0} ℤ) ↦
+          @TopCat.singularCohomology _ _ _ _ (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ _ L
+            (𝟙_ (ModuleCat.{0} ℤ)) X p) (Subsingleton.elim Linear.preadditiveIntLinear
+              ModuleCat.instLinear)) α)) := by
+  refine Function.Bijective.comp ?_ (ConcreteCategory.bijective_of_isIso _)
+  rw [← Iso.symm_hom, ← TopCat.singularCohomologyChainCoefficientIso_hom]
+  exact ConcreteCategory.bijective_of_isIso _
+
+attribute [local instance] MonoidalPreadditive.monoidalLinearInt in
+/-- **Comparison of the two conventions for capping with the fundamental class.** A class `α` of
+`Hᵖ(M; ℤ)` computed from chains with coefficients `ULift ℤ`, with the `ℤ`-linear structure of
+`ModuleCat ℤ` as a preadditive category, is carried to the convention of
+`TopCat.singularCapLinearMap` by changing the `ℤ`-linear structure (`eqToHom`) and then the chain
+coefficients along `TauCeti.uliftIntIso`. Capping the result with `[M]_ℤ` is capping `α` with the
+fundamental class `[M]`. Every class of `Hᵖ(M; ℤ)` in the second convention arises this way
+(`TopCat.bijective_singularCohomologyChainCoefficientMap_uliftIntIso_eqToHom`). -/
+theorem singularCapLinearMap_intFundamentalClass_singularCohomologyChainCoefficientMap {p q : ℕ}
+    (h : p + q = n)
+    (α : @TopCat.singularCohomology _ _ _ _ (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ _
+      Linear.preadditiveIntLinear (𝟙_ (ModuleCat.{0} ℤ)) (TopCat.of M) p) :
+    (TopCat.of M).singularCapLinearMap ℤ h (o.intFundamentalClass hn)
+        ((TopCat.of M).singularCohomologyChainCoefficientMap ℤ (𝟙_ (ModuleCat.{0} ℤ))
+          uliftIntIso.inv p
+          (eqToHom (congrArg (fun L : Linear ℤ (ModuleCat.{0} ℤ) ↦
+            @TopCat.singularCohomology _ _ _ _ (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ _ L
+              (𝟙_ (ModuleCat.{0} ℤ)) (TopCat.of M) p) (Subsingleton.elim Linear.preadditiveIntLinear
+                ModuleCat.instLinear)) α)) =
+      @TopCat.singularCapAddHom ℤ _ ℤ _ Linear.preadditiveIntLinear _ _ _ _ _ _ (ρ_ _).inv
+        (ρ_ _).hom (TopCat.of M) p q n h (o.fundamentalClass hn) α := by
   rw [intFundamentalClass_def,
     TopCat.singularCapLinearMap_singularCohomologyChainCoefficientMap _ _ h uliftIntIso
       (o.fundamentalClass hn),
@@ -101,6 +124,22 @@ theorem bijective_singularCapLinearMap_intFundamentalClass {p q : ℕ} (h : p + 
   -- The `ℤ`-linear structure of the cap product is the one of the cohomology, not the synthesized
   -- one, so `singularCapAddHom_apply` takes it by unification.
   exact (@TopCat.singularCapAddHom_apply _ _ _ _ (_) (_) _ _ _ _ _ _ _ _ _ _ _ _ _ α).symm
+
+attribute [local instance] MonoidalPreadditive.monoidalLinearInt in
+/-- **Poincaré duality for the integral fundamental class.** For a closed manifold `M` of
+dimension `n` with a homological orientation, capping with the fundamental class read with chain
+coefficients `ℤ` is a bijection `Hᵖ(M; ℤ) → H_q(M; ℤ)`, `α ↦ [M]_ℤ ⌢ α`, for `p + q = n`, in the
+convention of `TopCat.singularCapLinearMap` and `TopCat.singularCupPairing`. -/
+theorem bijective_singularCapLinearMap_intFundamentalClass {p q : ℕ} (h : p + q = n) :
+    Function.Bijective ((TopCat.of M).singularCapLinearMap ℤ h (o.intFundamentalClass hn)) := by
+  -- After the change of convention, capping with `[M]_ℤ` is the cap product of
+  -- `bijective_singularCapAddHom_fundamentalClass`.
+  refine (Function.Bijective.of_comp_iff _
+    (TopCat.bijective_singularCohomologyChainCoefficientMap_uliftIntIso_eqToHom (TopCat.of M)
+      p)).1 ?_
+  convert o.bijective_singularCapAddHom_fundamentalClass hn (𝟙_ (ModuleCat.{0} ℤ)) p q h using 1
+  funext α
+  exact o.singularCapLinearMap_intFundamentalClass_singularCohomologyChainCoefficientMap hn h α
 
 /-- **Poincaré duals of integral homology classes.** On a closed manifold `M` of dimension `n` with
 a homological orientation, every class `x ∈ H_q(M; ℤ)` has a Poincaré dual `α ∈ Hᵖ(M; ℤ)`,
