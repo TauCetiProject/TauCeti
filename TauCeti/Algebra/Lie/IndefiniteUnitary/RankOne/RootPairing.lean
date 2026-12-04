@@ -24,8 +24,9 @@ involution `θ X = -Xᴴ` and the maximal abelian subspace `𝔞 = ℝH` of `�
 * `2λ` is not indivisible, so the restricted root system is not reduced
   (`TauCeti.not_isReduced_rankOneSuRestrictedRootPairing`): it has type `BC₁`.
 
-With the multiplicities `m_{±λ} = 2(n - 1)` and `m_{±2λ} = 1` of `TauCeti.RankOne`, this is the
-`𝔰𝔲(n, 1)` Check of RealSemisimpleLieGroups §1.2.
+The multiplicities are `m_{±λ} = 2 · card r`
+(`TauCeti.finrank_restrictedRootSpace_rankOneSuCartan_of_mul_self_eq_one`) and `m_{±2λ} = 1`
+(`TauCeti.finrank_restrictedRootSpace_rankOneSuCartan_of_mul_self_eq_four`).
 
 ## References
 
