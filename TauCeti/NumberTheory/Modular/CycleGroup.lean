@@ -171,6 +171,15 @@ theorem halfTurn_def (c : ℤ) :
 theorem halfTurn_zero : halfTurn 0 = S := by
   simp [halfTurn_def]
 
+/-- The matrix of the representative `Tᶜ S T⁻ᶜ ∈ SL(2, ℤ)` of the half-turn about `c + i`. -/
+theorem coe_T_zpow_mul_S_mul_T_zpow_neg (c : ℤ) :
+    ((T ^ c * S * T ^ (-c) : SL(2, ℤ)) : Matrix (Fin 2) (Fin 2) ℤ) =
+      !![c, -c ^ 2 - 1; 1, -c] := by
+  rw [Matrix.SpecialLinearGroup.coe_mul, Matrix.SpecialLinearGroup.coe_mul, coe_T_zpow,
+    coe_T_zpow, coe_S]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, sq, sub_eq_add_neg, add_comm]
+
 /-- The half-turn about `c + i` is the conjugate of `S` by `Tᶜ`. -/
 theorem halfTurn_eq_conj (c : ℤ) : halfTurn c = MulAut.conj ((T : PSL(2, ℤ)) ^ c) S := by
   rw [halfTurn_def, MulAut.conj_apply, zpow_neg]

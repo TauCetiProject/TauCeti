@@ -27,11 +27,13 @@ quadratic field, `γ` is the primitive hyperbolic automorph of the class, and it
 the boundary geodesic of the Nielsen core of `Γ(n)`.
 
 This file proves the raw-list part of that picture, for every list with digits at least `2` and
-some digit greater than `2`. The word `γ` lies in `Γ(n)`, and it is hyperbolic. On the ideal
-boundary `OnePoint ℝ` it fixes exactly the periodic value `w = hjPeriodicEval n` and its
-conjugate `w' = hjPeriodicEvalConj n`, which therefore lie in the limit set of `Γ(n)`. Moving
-along the cycle, put `w₁ = w` and `w_(k+1) = S_k ⋯ S₁ w`, and similarly for `w'`. Then
-`w_(k+1) = N_k + hjPeriodicEval (n.rotate k)`, and the endpoint inequalities
+some digit greater than `2`. The word `γ` lies in `Γ(n)`. It is hyperbolic because its matrix
+`hjMatrix n` is, which is `TauCeti.HirzebruchJung.isHyperbolic_hjMatrix_iff` and is not restated
+here. On the ideal boundary `OnePoint ℝ` the word fixes exactly the periodic value
+`w = hjPeriodicEval n` and its conjugate `w' = hjPeriodicEvalConj n`, which therefore lie in the
+limit set of `Γ(n)`. Moving along the cycle, put `w₁ = w` and `w_(k+1) = S_k ⋯ S₁ w`, and
+similarly for `w'`. Then `w_(k+1) = N_k + hjPeriodicEval (n.rotate k)`, and the endpoint
+inequalities
 
 ```text
 N_k < w'_(k+1) < N_k + 1 ≤ N_(k+1) - 1 < w_(k+1) < N_(k+1)
@@ -42,14 +44,14 @@ semicircles `|z - N_k| = 1` bounding the Ford polygon of `Γ(n)`.
 
 ## Main definitions
 
-* `TauCeti.ModularGroup.cycleWord`: the boundary word `γ = ∏ₖ Tⁿᵏ S ∈ PSL(2, ℤ)`.
+* `TauCeti.ModularGroup.boundaryWord`: the boundary word `γ = ∏ₖ Tⁿᵏ S ∈ PSL(2, ℤ)`.
 
 ## Main results
 
 * `TauCeti.ModularGroup.prod_halfTurn_mul_T_pow_sum`: `S₁ ⋯ S_ℓ Tᵐ = γ`.
-* `TauCeti.ModularGroup.cycleWord_mem_cycleGroup`: `γ ∈ Γ(n)`.
-* `TauCeti.ModularGroup.fixedBy_cycleWord`: the fixed points of `γ` on `OnePoint ℝ` are `w` and
-  `w'`.
+* `TauCeti.ModularGroup.boundaryWord_mem_cycleGroup`: `γ ∈ Γ(n)`.
+* `TauCeti.ModularGroup.fixedBy_boundaryWord`: the fixed points of `γ` on `OnePoint ℝ` are `w`
+  and `w'`.
 * `TauCeti.ModularGroup.coe_hjPeriodicEval_mem_limitSet`,
   `TauCeti.ModularGroup.coe_hjPeriodicEvalConj_mem_limitSet`: they lie in the limit set of
   `Γ(n)`.
@@ -81,29 +83,30 @@ variable {n : List ℕ}
 
 /-- The *boundary word* `γ = Tⁿ¹ S Tⁿ² S ⋯ Tⁿˡ S` of the cycle group of `n = [n₁, …, n_ℓ]`: the
 class in `PSL(2, ℤ)` of the Hirzebruch–Jung matrix `hjMatrix n`. It equals `S₁ ⋯ S_ℓ Tᵐ`
-(`prod_halfTurn_mul_T_pow_sum`) and lies in `Γ(n)` (`cycleWord_mem_cycleGroup`). -/
-def cycleWord (n : List ℕ) : PSL(2, ℤ) :=
+(`prod_halfTurn_mul_T_pow_sum`) and lies in `Γ(n)` (`boundaryWord_mem_cycleGroup`). -/
+def boundaryWord (n : List ℕ) : PSL(2, ℤ) :=
   (hjMatrix n : PSL(2, ℤ))
 
-theorem cycleWord_def (n : List ℕ) : cycleWord n = (hjMatrix n : PSL(2, ℤ)) :=
+theorem boundaryWord_def (n : List ℕ) : boundaryWord n = (hjMatrix n : PSL(2, ℤ)) :=
   (rfl)
 
 @[simp]
-theorem cycleWord_nil : cycleWord [] = 1 := by
-  simp [cycleWord_def]
+theorem boundaryWord_nil : boundaryWord [] = 1 := by
+  simp [boundaryWord_def]
 
-theorem cycleWord_cons (a : ℕ) (n : List ℕ) :
-    cycleWord (a :: n) = (T : PSL(2, ℤ)) ^ (a : ℤ) * S * cycleWord n := by
-  simp [cycleWord_def, hjStepMatrix_def]
+theorem boundaryWord_cons (a : ℕ) (n : List ℕ) :
+    boundaryWord (a :: n) = (T : PSL(2, ℤ)) ^ (a : ℤ) * S * boundaryWord n := by
+  simp [boundaryWord_def, hjStepMatrix_def]
 
-theorem cycleWord_append (n n' : List ℕ) : cycleWord (n ++ n') = cycleWord n * cycleWord n' := by
-  simp [cycleWord_def]
+theorem boundaryWord_append (n n' : List ℕ) :
+    boundaryWord (n ++ n') = boundaryWord n * boundaryWord n' := by
+  simp [boundaryWord_def]
 
 /-- The telescoping identity behind `prod_halfTurn_mul_T_pow_sum`, with the centres shifted
 by `a`. -/
 private theorem prod_halfTurn_add_mul_T_zpow (n : List ℕ) (a : ℤ) :
     ((List.range n.length).map fun k ↦ halfTurn (a + (n.take (k + 1)).sum)).prod *
-      (T : PSL(2, ℤ)) ^ (a + n.sum) = (T : PSL(2, ℤ)) ^ a * cycleWord n := by
+      (T : PSL(2, ℤ)) ^ (a + n.sum) = (T : PSL(2, ℤ)) ^ a * boundaryWord n := by
   induction n generalizing a with
   | nil => simp
   | cons b n ih =>
@@ -112,20 +115,20 @@ private theorem prod_halfTurn_add_mul_T_zpow (n : List ℕ) (a : ℤ) :
       mul_assoc]
     simp only [Function.comp_def, List.take_succ_cons, List.sum_cons, Nat.cast_add, ← add_assoc,
       List.take_zero, List.sum_nil, add_zero] at h ⊢
-    rw [h, halfTurn_def, cycleWord_cons]
+    rw [h, halfTurn_def, boundaryWord_cons]
     group
 
 /-- **The boundary word telescopes**: `S₁ S₂ ⋯ S_ℓ Tᵐ = Tⁿ¹ S ⋯ Tⁿˡ S`, where `S_k` is the
 half-turn about `N_k + i` and `m` is the digit sum. -/
 theorem prod_halfTurn_mul_T_pow_sum (n : List ℕ) :
     ((List.range n.length).map fun k ↦ halfTurn (n.take (k + 1)).sum).prod *
-      (T : PSL(2, ℤ)) ^ n.sum = cycleWord n := by
+      (T : PSL(2, ℤ)) ^ n.sum = boundaryWord n := by
   have h := prod_halfTurn_add_mul_T_zpow n 0
   simp only [zero_add, zpow_zero, one_mul, zpow_natCast] at h
   exact h
 
 /-- The boundary word of `n` lies in the cycle group `Γ(n)`. -/
-theorem cycleWord_mem_cycleGroup (n : List ℕ) : cycleWord n ∈ cycleGroup n := by
+theorem boundaryWord_mem_cycleGroup (n : List ℕ) : boundaryWord n ∈ cycleGroup n := by
   rcases eq_or_ne n [] with rfl | hn
   · simp [one_mem]
   rw [← prod_halfTurn_mul_T_pow_sum]
@@ -137,21 +140,21 @@ theorem cycleWord_mem_cycleGroup (n : List ℕ) : cycleWord n ∈ cycleGroup n :
 
 /-- The boundary word acts on the ideal boundary `OnePoint ℝ` as the Möbius transformation of
 `hjMatrix n`. -/
-theorem psl2zToPSL2R_cycleWord_smul (n : List ℕ) (c : OnePoint ℝ) :
-    psl2zToPSL2R (cycleWord n) • c = mapGL ℝ (hjMatrix n) • c := by
-  rw [cycleWord_def, psl2zToPSL2R_mk, sl2zToPSL2R_smul_eq_mapGL_smul]
+theorem psl2zToPSL2R_boundaryWord_smul (n : List ℕ) (c : OnePoint ℝ) :
+    psl2zToPSL2R (boundaryWord n) • c = mapGL ℝ (hjMatrix n) • c := by
+  rw [boundaryWord_def, psl2zToPSL2R_coe_smul_eq_mapGL_smul]
 
 /-- **The fixed points of the boundary word.** For a nonempty list with digits at least `2`, the
 boundary word fixes exactly the periodic value `hjPeriodicEval n` and its conjugate
 `hjPeriodicEvalConj n` on the ideal boundary. They are distinct when some digit exceeds `2`
 (`hjPeriodicEvalConj_lt_one`, `one_lt_hjPeriodicEval`); when every digit is `2` they coincide,
 and the word is parabolic. -/
-theorem fixedBy_cycleWord (hn : n ≠ []) (hb : ∀ a ∈ n, 2 ≤ a) :
-    fixedBy (OnePoint ℝ) (psl2zToPSL2R (cycleWord n)) =
+theorem fixedBy_boundaryWord (hn : n ≠ []) (hb : ∀ a ∈ n, 2 ≤ a) :
+    fixedBy (OnePoint ℝ) (psl2zToPSL2R (boundaryWord n)) =
       {(hjPeriodicEval n : OnePoint ℝ), (hjPeriodicEvalConj n : OnePoint ℝ)} := by
   rw [← fixedBy_mapGL_hjMatrix hn hb]
   ext c
-  rw [mem_fixedBy, mem_fixedBy, psl2zToPSL2R_cycleWord_smul]
+  rw [mem_fixedBy, mem_fixedBy, psl2zToPSL2R_boundaryWord_smul]
 
 /-- The boundary word, cast to a real matrix, has trace greater than `2` in absolute value when
 the list is admissible. -/
@@ -166,31 +169,31 @@ private theorem two_lt_abs_trace_map_hjMatrix (hn : AdmissibleCycle n) :
   exact h.trans_le (le_abs_self _)
 
 /-- A fixed point of the boundary word of an admissible list lies in the limit set of `Γ(n)`. -/
-private theorem mem_limitSet_of_cycleWord_smul_eq (hn : AdmissibleCycle n) {ξ : OnePoint ℝ}
-    (hξ : psl2zToPSL2R (cycleWord n) • ξ = ξ) :
+private theorem mem_limitSet_of_boundaryWord_smul_eq (hn : AdmissibleCycle n) {ξ : OnePoint ℝ}
+    (hξ : psl2zToPSL2R (boundaryWord n) • ξ = ξ) :
     ξ ∈ ((cycleGroup n).map psl2zToPSL2R).limitSet := by
-  have hA : sl2zToPSL2R (hjMatrix n) = psl2zToPSL2R (cycleWord n) := by
-    rw [cycleWord_def, psl2zToPSL2R_mk]
+  have hA : sl2zToPSL2R (hjMatrix n) = psl2zToPSL2R (boundaryWord n) := by
+    rw [boundaryWord_def, psl2zToPSL2R_mk]
   refine Subgroup.mem_limitSet_of_smul_eq _ (A := map (Int.castRingHom ℝ) (hjMatrix n)) ?_
     (two_lt_abs_trace_map_hjMatrix hn) ?_
   · rw [← sl2zToPSL2R_apply, hA]
-    exact Subgroup.mem_map_of_mem _ (cycleWord_mem_cycleGroup n)
+    exact Subgroup.mem_map_of_mem _ (boundaryWord_mem_cycleGroup n)
   · rwa [← sl2zToPSL2R_apply, hA]
 
 /-- The periodic value `w`, the attracting endpoint of the axis of the boundary word, lies in
 the limit set of `Γ(n)`. -/
 theorem coe_hjPeriodicEval_mem_limitSet (hn : AdmissibleCycle n) :
     (hjPeriodicEval n : OnePoint ℝ) ∈ ((cycleGroup n).map psl2zToPSL2R).limitSet :=
-  mem_limitSet_of_cycleWord_smul_eq hn <| by
-    rw [psl2zToPSL2R_cycleWord_smul]
+  mem_limitSet_of_boundaryWord_smul_eq hn <| by
+    rw [psl2zToPSL2R_boundaryWord_smul]
     exact mapGL_hjMatrix_smul_hjPeriodicEval fun a ha ↦ hn.two_le ha
 
 /-- The conjugate `w'`, the repelling endpoint of the axis of the boundary word, lies in the
 limit set of `Γ(n)`. -/
 theorem coe_hjPeriodicEvalConj_mem_limitSet (hn : AdmissibleCycle n) :
     (hjPeriodicEvalConj n : OnePoint ℝ) ∈ ((cycleGroup n).map psl2zToPSL2R).limitSet :=
-  mem_limitSet_of_cycleWord_smul_eq hn <| by
-    rw [psl2zToPSL2R_cycleWord_smul]
+  mem_limitSet_of_boundaryWord_smul_eq hn <| by
+    rw [psl2zToPSL2R_boundaryWord_smul]
     exact mapGL_hjMatrix_smul_hjPeriodicEvalConj fun a ha ↦ hn.two_le ha
 
 /-! ### Moving the endpoints along the cycle -/
@@ -201,23 +204,15 @@ theorem psl2zToPSL2R_halfTurn_smul_coe (c : ℤ) {x : ℝ} (hx : x ≠ c) :
     psl2zToPSL2R (halfTurn c) • (x : OnePoint ℝ) = ((c - 1 / (x - c) : ℝ) : OnePoint ℝ) := by
   have h : halfTurn c = ((T ^ c * S * T ^ (-c) : SL(2, ℤ)) : PSL(2, ℤ)) := by
     simp only [halfTurn_def, QuotientGroup.mk_mul, QuotientGroup.mk_zpow]
-  have hM : ((T ^ c * S * T ^ (-c) : SL(2, ℤ)) : Matrix (Fin 2) (Fin 2) ℤ) =
-      !![c, -c ^ 2 - 1; 1, -c] := by
-    rw [coe_mul, coe_mul, coe_T_zpow, coe_T_zpow, coe_S]
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, sq]
-    ring
+  have hg (i j : Fin 2) : (mapGL ℝ (T ^ c * S * T ^ (-c)) : Matrix (Fin 2) (Fin 2) ℝ) i j =
+      ((T ^ c * S * T ^ (-c) : SL(2, ℤ)) i j : ℝ) :=
+    rfl
   have hx' : x - c ≠ 0 := sub_ne_zero.2 hx
-  generalize T ^ c * S * T ^ (-c) = g at h hM
-  have hg (i j : Fin 2) : (mapGL ℝ g : Matrix (Fin 2) (Fin 2) ℝ) i j = (g i j : ℝ) := by
-    simp [mapGL_coe_matrix]
-  rw [h, psl2zToPSL2R_mk, sl2zToPSL2R_smul_eq_mapGL_smul, OnePoint.smul_some_eq_ite]
-  simp only [hg, hM]
-  simp only [Fin.isValue, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
-    Matrix.cons_val_one, Matrix.empty_val', Matrix.cons_val_fin_one, Int.cast_one, Int.cast_neg,
-    Int.cast_sub, Int.cast_pow, one_mul]
+  rw [h, psl2zToPSL2R_coe_smul_eq_mapGL_smul, OnePoint.smul_some_eq_ite]
+  simp only [hg, coe_T_zpow_mul_S_mul_T_zpow_neg, Matrix.of_apply, Matrix.cons_val, Int.cast_one,
+    Int.cast_neg, Int.cast_sub, Int.cast_pow, one_mul, ← sub_eq_add_neg]
   split_ifs with h0
-  · exact absurd (by linarith) hx'
+  · exact absurd h0 hx'
   · rw [OnePoint.coe_eq_coe]
     field_simp
     ring

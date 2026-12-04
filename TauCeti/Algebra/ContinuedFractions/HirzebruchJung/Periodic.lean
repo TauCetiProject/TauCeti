@@ -160,9 +160,7 @@ theorem two_lt_trace_hjMatrix_iff (hb : ∀ a ∈ L, 2 ≤ a) :
     push Not at h
     have hL : L = List.replicate L.length 2 :=
       List.eq_replicate_iff.2 ⟨rfl, fun a ha ↦ le_antisymm (h a ha) (hb a ha)⟩
-    rw [hL, coe_hjMatrix_replicate_two, trace_fin_two] at htr
-    simp only [of_apply, cons_val', cons_val_zero, cons_val_one, empty_val',
-      cons_val_fin_one] at htr
+    rw [hL, coe_hjMatrix_replicate_two, trace_fin_two_of] at htr
     linarith
   · intro h
     have hL : L ≠ [] := by
@@ -187,11 +185,10 @@ theorem isParabolic_hjMatrix_replicate_two {k : ℕ} (hk : k ≠ 0) :
   refine ⟨?_, ?_⟩
   · rintro ⟨r, hr⟩
     have h := congrFun (congrFun hr 0) 1
-    rw [scalar_apply, diagonal_apply_ne _ zero_ne_one, coe_hjMatrix_replicate_two] at h
-    simp at h
-    omega
-  · rw [discr_fin_two, det_coe, coe_hjMatrix_replicate_two, trace_fin_two]
-    simp
+    rw [scalar_apply, diagonal_apply_ne _ zero_ne_one, coe_hjMatrix_replicate_two, of_apply,
+      cons_val_zero, cons_val_one, cons_val_zero, zero_eq_neg, Nat.cast_eq_zero] at h
+    exact hk h
+  · rw [discr_fin_two, det_coe, coe_hjMatrix_replicate_two, trace_fin_two_of]
     ring
 
 /-! ### The fixed points -/
@@ -253,8 +250,7 @@ private theorem quadratic_eq_zero_iff_hjPeriodicEval (hL : L ≠ []) (hb : ∀ a
   push_cast at hs
   rw [quadratic_eq_zero_iff hc (s := √(((hjMatrix L : Matrix (Fin 2) (Fin 2) ℤ).trace : ℝ) ^ 2 - 4))
     (by rw [discrim, ← sq, hs]; linear_combination (-4 : ℝ) * hdet), hjPeriodicEval_def,
-    hjPeriodicEvalConj_def]
-  ring_nf
+    hjPeriodicEvalConj_def, neg_sub]
 
 /-- `hjPeriodicEval L` is fixed by the Möbius transformation of `hjMatrix L`. -/
 theorem mapGL_hjMatrix_smul_hjPeriodicEval (hb : ∀ a ∈ L, 2 ≤ a) :
@@ -376,10 +372,11 @@ private theorem hjMatrix_append_singleton_apply (L : List ℕ) (b : ℕ) :
       hjMatrix (L ++ [b]) 0 1 = -hjMatrix L 0 0 ∧
       hjMatrix (L ++ [b]) 1 0 = b * hjMatrix L 1 0 + hjMatrix L 1 1 ∧
       hjMatrix (L ++ [b]) 1 1 = -hjMatrix L 1 0 := by
-  simp only [hjMatrix_append, hjMatrix_cons, hjMatrix_nil, mul_one, coe_mul, coe_hjStepMatrix,
-    Matrix.mul_apply, Fin.sum_univ_two]
-  simp
-  constructor <;> ring
+  have h : (hjMatrix (L ++ [b]) : Matrix (Fin 2) (Fin 2) ℤ) =
+      (hjMatrix L : Matrix (Fin 2) (Fin 2) ℤ) * !![(b : ℤ), -1; 1, 0] := by
+    rw [hjMatrix_append, hjMatrix_cons, hjMatrix_nil, mul_one, coe_mul, coe_hjStepMatrix]
+  refine ⟨?_, ?_, ?_, ?_⟩ <;>
+    simp only [h, Matrix.mul_apply, Fin.sum_univ_two, Matrix.of_apply, Matrix.cons_val] <;> ring
 
 /-- Rotating the cycle conjugates its matrix, so the trace is unchanged. -/
 private theorem trace_hjMatrix_append_singleton (L : List ℕ) (b : ℕ) :
