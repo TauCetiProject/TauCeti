@@ -81,10 +81,10 @@ namespace Representation
 
 universe uB uV
 
-variable {F G : Type*} (B : Type uB) {V : Type uV} [Field F] [CommRing B] [Algebra F B]
-  [AddCommGroup V] [Module F V]
+section PeriodAction
 
-section Monoid
+variable {F G : Type*} (B : Type uB) {V : Type uV} [CommRing F] [CommRing B] [Algebra F B]
+  [AddCommGroup V] [Module F V]
 
 variable [Monoid G] [MulSemiringAction G B] [SMulCommClass G F B]
 
@@ -136,6 +136,15 @@ theorem periodAction_baseChange {V₁ V₂ : Type*} [AddCommGroup V₁] [Module 
   induction x using TensorProduct.inductionOn with
   | tmul b v => simp [f.isIntertwining]
   | add x y hx hy => simp [hx, hy]
+
+end PeriodAction
+
+variable {F G : Type*} (B : Type uB) {V : Type uV} [Field F] [CommRing B] [Algebra F B]
+  [AddCommGroup V] [Module F V]
+
+section Monoid
+
+variable {B} [Monoid G] [MulSemiringAction G B] [SMulCommClass G F B] (ρ : Representation F G V)
 
 section Invariants
 
