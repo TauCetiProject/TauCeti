@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Grassmannian.CompatiblePoints
-public import TauCeti.AlgebraicGeometry.Grassmannian.QuotientBundle
+public import TauCeti.AlgebraicGeometry.Grassmannian.Quotient.Bundle
 import TauCeti.AlgebraicGeometry.Modules.AffineRestriction
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
 
@@ -24,7 +24,8 @@ scheme `Y`.
 Over an affine open `U` of `Y`, `q` is surjective on sections, so under
 `Γ(π^* M~, U) ≃ Γ(Y, U) ⊗[R] M` (`AlgebraicGeometry.Scheme.Hom.pullbackTildeSectionsEquiv`) its
 kernel `N_U` is a submodule of `Γ(Y, U) ⊗[R] M` with quotient `Γ(Q, U)`, finitely generated and
-projective of rank `k`: a point of `G(k, Γ(Y, U) ⊗[R] M)` (`Module.Grassmannian.quotientPoint`).
+projective of rank `k`: a point of `G(k, Γ(Y, U) ⊗[R] M)` (`Module.Grassmannian.quotientPoint`,
+built with `Module.Grassmannian.ofSurjective`).
 For affine opens `V ≤ U`, the base change of `N_U` is contained in `N_V`, since `q` commutes with
 restriction; two points of the same rank, one contained in the other, are equal
 (`Module.Grassmannian.eq_of_le`). So the `N_U` form a compatible family of points
@@ -52,7 +53,8 @@ whose classified kernel is `ker q` over every affine open is the classifying mor
 
 * `Module.Grassmannian.ofQuotient_toSpec`: the classifying morphism lies over `Spec R`.
 * `Module.Grassmannian.classifiedSectionsKernel_ofQuotient`: its classified kernel is `ker q`
-  over every affine open.
+  over every affine open; equivalently, the inclusion of the classified kernel has image `ker q`
+  on sections (`Module.Grassmannian.range_sectionsFunctor_map_classifiedKernelι_ofQuotient`).
 * `Module.Grassmannian.classifiedQuotientπ_ofQuotientQuotientIso_hom`: under the isomorphism of
   quotients, the classified projection is `q`.
 * `Module.Grassmannian.eq_ofQuotient`: uniqueness of the classifying morphism.
@@ -108,18 +110,16 @@ def quotientPoint [Epi q] (U : Y.affineOpens) :
     G(k, Γ(Y, U) ⊗[R] M; Γ(Y, U)) :=
   letI := π.sectionsAlgebra U
   haveI : Q.IsQuasicoherent := Scheme.Modules.isQuasicoherent_of_isFiniteLocallyFree hQ
-  let e := LinearMap.quotKerEquivOfSurjective _ (quotientSectionsMap_surjective q U)
-  haveI := ((Q.isFiniteLocallyFree_iff_forall_isAffineOpen).1 hQ U U.property).1
-  haveI := ((Q.isFiniteLocallyFree_iff_forall_isAffineOpen).1 hQ U U.property).2
-  { toSubmodule := LinearMap.ker (quotientSectionsMap q U)
-    finite_quotient := Module.Finite.equiv e.symm
-    projective_quotient := Module.Projective.of_equiv e.symm
-    rankAtStalk_eq := fun p ↦ by rw [Module.rankAtStalk_eq_of_equiv e]; exact hk U p }
+  haveI : Module.Finite Γ(Y, U) Γ(Q, U) :=
+    ((Q.isFiniteLocallyFree_iff_forall_isAffineOpen).1 hQ U U.property).1
+  haveI : Module.Projective Γ(Y, U) Γ(Q, U) :=
+    ((Q.isFiniteLocallyFree_iff_forall_isAffineOpen).1 hQ U U.property).2
+  ofSurjective (quotientSectionsMap q U) (quotientSectionsMap_surjective q U) (hk U)
 
 @[simp]
 theorem quotientPoint_toSubmodule [Epi q] (U : Y.affineOpens) :
-    (quotientPoint q hQ hk U).toSubmodule = LinearMap.ker (quotientSectionsMap q U) :=
-  (rfl)
+    (quotientPoint q hQ hk U).toSubmodule = LinearMap.ker (quotientSectionsMap q U) := by
+  simp only [quotientPoint, toSubmodule_ofSurjective]
 
 /-- **The points cut out by `q` are compatible with restriction**: for affine opens `V ≤ U`, the
 point over `V` is the base change of the point over `U`. -/
@@ -181,20 +181,30 @@ theorem eq_ofQuotient [Epi q] {f : Y ⟶ scheme R M k} (hf : f ≫ toSpec R M k 
   eq_of_classifiedSectionsKernel_eq f hf (ofQuotient_toSpec q hQ hk) fun U ↦
     (h U).trans (classifiedSectionsKernel_ofQuotient q hQ hk U).symm
 
+/-- Over an affine open `U`, the image of the inclusion of the classified kernel of the
+classifying morphism is the kernel of `q`. -/
+theorem range_sectionsFunctor_map_classifiedKernelι_ofQuotient [Epi q] (U : Y.affineOpens) :
+    LinearMap.range ((Scheme.Modules.sectionsFunctor (U : Y.Opens)).map
+      (classifiedKernelι (ofQuotient q hQ hk) (ofQuotient_toSpec q hQ hk))).hom =
+      LinearMap.ker ((Scheme.Modules.sectionsFunctor (U : Y.Opens)).map q).hom := by
+  rw [range_sectionsFunctor_map_classifiedKernelι, classifiedSectionsKernel_ofQuotient]
+
 /-- The classified kernel of the classifying morphism is killed by `q`. -/
 theorem classifiedKernelι_ofQuotient_comp_eq_zero [Epi q] :
     classifiedKernelι (ofQuotient q hQ hk) (ofQuotient_toSpec q hQ hk) ≫ q = 0 := by
   refine Scheme.Modules.hom_ext _ _ fun W ↦ AddCommGrpCat.hom_ext (AddMonoidHom.ext fun s ↦ ?_)
   refine Scheme.Modules.sections_ext_of_isAffineOpen fun V hV hVW ↦ ?_
-  have hmem : (classifiedKernelι (ofQuotient q hQ hk) (ofQuotient_toSpec q hQ hk)).app V
-      ((classifiedKernel _ _).presheaf.map (homOfLE hVW).op s) ∈
-      LinearMap.ker ((Scheme.Modules.sectionsFunctor V).map q).hom := by
-    rw [← classifiedSectionsKernel_ofQuotient q hQ hk ⟨V, hV⟩,
-      ← range_sectionsFunctor_map_classifiedKernelι]
-    exact ⟨_, rfl⟩
-  have hzero : q.app V ((classifiedKernelι (ofQuotient q hQ hk) (ofQuotient_toSpec q hQ hk)).app V
-      ((classifiedKernel _ _).presheaf.map (homOfLE hVW).op s)) = 0 :=
-    (Scheme.Modules.sectionsFunctor_map_hom_apply V q _).symm.trans (LinearMap.mem_ker.1 hmem)
+  -- Over the affine open `V`, the sections of the classified kernel land in the kernel of `q`.
+  have hzero (t : Γ(classifiedKernel (ofQuotient q hQ hk) (ofQuotient_toSpec q hQ hk), V)) :
+      q.app V ((classifiedKernelι (ofQuotient q hQ hk) (ofQuotient_toSpec q hQ hk)).app V t) =
+        0 := by
+    have ht : ((Scheme.Modules.sectionsFunctor V).map
+        (classifiedKernelι (ofQuotient q hQ hk) (ofQuotient_toSpec q hQ hk))).hom t ∈
+        LinearMap.ker ((Scheme.Modules.sectionsFunctor V).map q).hom := by
+      rw [← range_sectionsFunctor_map_classifiedKernelι_ofQuotient q hQ hk ⟨V, hV⟩]
+      exact LinearMap.mem_range_self _ t
+    rwa [LinearMap.mem_ker, Scheme.Modules.sectionsFunctor_map_hom_apply,
+      Scheme.Modules.sectionsFunctor_map_hom_apply] at ht
   simp only [Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply, Scheme.Modules.Hom.zero_app]
   rw [← Scheme.Modules.Hom.naturality_apply, ← Scheme.Modules.Hom.naturality_apply, hzero]
   simp
@@ -231,14 +241,15 @@ instance isIso_ofQuotientQuotientHom [Epi q] : IsIso (ofQuotientQuotientHom q hQ
     have hmem : s - t ∈ LinearMap.ker ((Scheme.Modules.sectionsFunctor U.val).map q).hom :=
       (LinearMap.mem_ker (f := ((Scheme.Modules.sectionsFunctor U.val).map q).hom)).2
         ((Scheme.Modules.sectionsFunctor_map_hom_apply _ q _).trans hab)
-    rw [← classifiedSectionsKernel_ofQuotient q hQ hk U,
-      ← range_sectionsFunctor_map_classifiedKernelι] at hmem
-    obtain ⟨c, hc⟩ := hmem
-    have hc' : (classifiedKernelι (ofQuotient q hQ hk) (ofQuotient_toSpec q hQ hk)).app U c =
-      s - t := (Scheme.Modules.sectionsFunctor_map_hom_apply _ _ c).symm.trans hc
-    rw [← sub_eq_zero, ← map_sub, ← hc']
-    exact congrArg (fun φ ↦ Scheme.Modules.Hom.app φ U.val c)
-      (classifiedKernelι_classifiedQuotientπ (ofQuotient q hQ hk) (ofQuotient_toSpec q hQ hk))
+    rw [← range_sectionsFunctor_map_classifiedKernelι_ofQuotient q hQ hk U] at hmem
+    obtain ⟨c, hc⟩ : ∃ c : Γ(classifiedKernel (ofQuotient q hQ hk) (ofQuotient_toSpec q hQ hk), U),
+        (classifiedKernelι (ofQuotient q hQ hk) (ofQuotient_toSpec q hQ hk)).app U c = s - t := by
+      obtain ⟨c, hc⟩ := hmem
+      exact ⟨c, (Scheme.Modules.sectionsFunctor_map_hom_apply _ _ c).symm.trans hc⟩
+    rw [← sub_eq_zero, ← map_sub, ← hc, ← ConcreteCategory.comp_apply,
+      ← Scheme.Modules.Hom.comp_app, classifiedKernelι_classifiedQuotientπ,
+      Scheme.Modules.Hom.zero_app]
+    simp
   · obtain ⟨s, hs⟩ := q.app_surjective_of_epi_of_isAffineOpen U.val U.property y
     exact ⟨_, (hcomp s).trans hs⟩
 
