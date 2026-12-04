@@ -256,6 +256,15 @@ noncomputable def descentComparisonIso :
 lemma descentComparisonIso_hom : (descentComparisonIso F hBC f).hom = descentComparison F hBC f :=
   (rfl)
 
+/-- The components of the inverse of `descentComparisonIso` are identities. -/
+@[simp]
+lemma descentComparisonIso_inv_app_hom (M : (F.obj (.mk (op S))).obj) (i : ι) :
+    ((descentComparisonIso F hBC f).inv.app M).hom i = 𝟙 _ := by
+  have h := congrArg (fun φ ↦ φ.hom i) ((descentComparisonIso F hBC f).hom_inv_id_app M)
+  simp only [DescentDataAsCoalgebra.comp_hom, DescentDataAsCoalgebra.id_hom,
+    descentComparisonIso_hom, descentComparison_app_hom] at h
+  exact (Category.id_comp _).symm.trans h
+
 include hBC in
 /-- The descent functor along `f` is an equivalence if and only if Mathlib's
 `toDescentDataAsCoalgebra f` is. -/
