@@ -36,6 +36,10 @@ tensor products involving quotient algebras:
   (`TauCeti.Algebra.TensorProduct.tensorPiQuotEquiv`): base change of a finite product of quotient
   rings is the product of the quotients by the extended ideals. This comparison is used for base
   change and descent of totally split algebras.
+* **Normal forms and annihilation in `A ⊗[R] (R ⧸ I)`** (`Ideal.exists_tmul_one_eq`,
+  `Ideal.one_tmul_intCast`, `TensorProduct.smul_eq_zero_of_mem`): every element of
+  `A ⊗[R] (R ⧸ I)` has the form `x ⊗ 1`, integer casts move between factors (`1 ⊗ c = c ⊗ 1`), and
+  every element of `I` annihilates `A ⊗[R] (R ⧸ I)`.
 -/
 
 public section
@@ -295,3 +299,29 @@ theorem tensorPiQuotEquiv_symm_mk {R : Type*} [CommRing R]
   · simp
 
 end TauCeti.Algebra.TensorProduct
+
+section ModuleQuotient
+
+/-- Every element of `A ⊗[R] (R ⧸ I)` has the form `x ⊗ 1`. -/
+theorem Ideal.exists_tmul_one_eq {R A : Type*} [CommRing R] [Semiring A] [Algebra R A]
+    (I : Ideal R) (d : A ⊗[R] (R ⧸ I)) :
+    ∃ x : A, x ⊗ₜ[R] (1 : R ⧸ I) = d := by
+  simpa using TensorProduct.flip_mk_surjective A (Ideal.Quotient.mk_surjective (I := I)) d
+
+/-- Moving an integer cast from `R ⧸ I` to `A` in `A ⊗[R] (R ⧸ I)`. -/
+theorem Ideal.one_tmul_intCast {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
+    (I : Ideal R) (c : ℤ) :
+    (1 : A) ⊗ₜ[R] (c : R ⧸ I) = (c : A) ⊗ₜ[R] (1 : R ⧸ I) := by
+  rw [← zsmul_one (R := R ⧸ I) c, TensorProduct.tmul_smul, TensorProduct.smul_tmul', zsmul_one]
+
+/-- Every element `r ∈ I` annihilates `A ⊗[R] (R ⧸ I)`. -/
+theorem TensorProduct.smul_eq_zero_of_mem {R A : Type*} [CommRing R] [Semiring A] [Algebra R A]
+    {I : Ideal R} (d : A ⊗[R] (R ⧸ I)) {r : R} (hr : r ∈ I) :
+    r • d = 0 := by
+  obtain ⟨x, rfl⟩ := I.exists_tmul_one_eq d
+  have h : r • (1 : R ⧸ I) = 0 := by
+    rw [← map_one (Ideal.Quotient.mkₐ R I), ← map_smul, smul_eq_mul, mul_one,
+      Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem.mpr hr]
+  rw [← TensorProduct.tmul_smul, h, TensorProduct.tmul_zero]
+
+end ModuleQuotient
