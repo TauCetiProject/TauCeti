@@ -36,7 +36,8 @@ not be complete.
 
 ## Main results
 
-* `FiniteRankAtlas.chartCLM_tensor`: the chart coordinates of a tensor product.
+* `FiniteRankAtlas.chartCLM_tensor`, `FiniteRankAtlas.chartSymmCLM_tensor` and
+  `FiniteRankAtlas.chartBaseSet_tensor`: the charts of a tensor product.
 * `FiniteRankAtlas.id_tensorHom_id`, `FiniteRankAtlas.tensorHom_comp_tensorHom`: functoriality.
 
 ## References
@@ -73,36 +74,47 @@ noncomputable def tensor (A D : FiniteRankAtlas 𝕜 X) : FiniteRankAtlas 𝕜 X
 @[simp] theorem rank_tensor (A D : FiniteRankAtlas 𝕜 X) :
     (tensor A D).rank = A.rank * D.rank := (rfl)
 
-/-- Over a point where both factors have the ranks they have at `z`, the transition of the
-tensor core from the chart at `x` to the chart at `z` is the Kronecker product of the transitions
-of the factors. -/
-private theorem coordChange_tensor_charts (A D : FiniteRankAtlas 𝕜 X) {z x : X}
-    (hA : A.rank x = A.rank z) (hD : D.rank x = D.rank z) :
-    ((tensor A D).charts ((tensor A D).rank z)).coordChange ⟨x, congrArg₂ (· * ·) hA hD⟩
-        ⟨z, rfl⟩ ⟨x, congrArg₂ (· * ·) hA hD⟩ =
-      ((A.charts (A.rank z)).coordChange ⟨x, hA⟩ ⟨z, rfl⟩ ⟨x, hA⟩).kronecker
-        ((D.charts (D.rank z)).coordChange ⟨x, hD⟩ ⟨z, rfl⟩ ⟨x, hD⟩) := by
+/-- The chart domains of a tensor product are the intersections of the chart domains of the
+factors. -/
+@[simp] theorem chartBaseSet_tensor (A D : FiniteRankAtlas 𝕜 X) (z : X) :
+    (tensor A D).chartBaseSet z = A.chartBaseSet z ∩ D.chartBaseSet z :=
+  (chartBaseSet_def _ z).trans (image_baseSet_combineStratumCore
+    (LocallyConstant.mul_apply A.rank D.rank) FiniteRankBundleCore.tensor
+    FiniteRankBundleCore.rank_tensor (fun _ _ _ ↦ rfl) z)
+
+/-- Over points where both factors have the ranks they have at `z`, the transitions of the tensor
+core are the Kronecker products of the transitions of the factors. -/
+private theorem coordChange_tensor_charts (A D : FiniteRankAtlas 𝕜 X) {z i j y : X}
+    (hi : A.rank i = A.rank z ∧ D.rank i = D.rank z)
+    (hj : A.rank j = A.rank z ∧ D.rank j = D.rank z)
+    (hy : A.rank y = A.rank z ∧ D.rank y = D.rank z) :
+    ((tensor A D).charts ((tensor A D).rank z)).coordChange ⟨i, congrArg₂ (· * ·) hi.1 hi.2⟩
+        ⟨j, congrArg₂ (· * ·) hj.1 hj.2⟩ ⟨y, congrArg₂ (· * ·) hy.1 hy.2⟩ =
+      ((A.charts (A.rank z)).coordChange ⟨i, hi.1⟩ ⟨j, hj.1⟩ ⟨y, hy.1⟩).kronecker
+        ((D.charts (D.rank z)).coordChange ⟨i, hi.2⟩ ⟨j, hj.2⟩ ⟨y, hy.2⟩) := by
   have hr := LocallyConstant.mul_apply A.rank D.rank
-  have hx : rankSplit hr ((tensor A D).rank z) ⟨x, congrArg₂ (· * ·) hA hD⟩ =
-      ⟨(A.rank z, D.rank z), rfl⟩ :=
-    Subtype.ext ((coe_rankSplit _ _ _).trans (Prod.ext hA hD))
-  have hz : rankSplit hr ((tensor A D).rank z) ⟨z, rfl⟩ = ⟨(A.rank z, D.rank z), rfl⟩ :=
-    Subtype.ext (coe_rankSplit _ _ _)
-  have hxA : rankInclusionLeft hr _ _ ⟨_, hx⟩ = ⟨x, hA⟩ :=
-    Subtype.ext (coe_rankInclusionLeft_apply _ _ _ _)
-  have hzA : rankInclusionLeft hr _ _ ⟨_, hz⟩ = ⟨z, rfl⟩ :=
-    Subtype.ext (coe_rankInclusionLeft_apply _ _ _ _)
-  have hxD : rankInclusionRight hr _ _ ⟨_, hx⟩ = ⟨x, hD⟩ :=
-    Subtype.ext (coe_rankInclusionRight_apply _ _ _ _)
-  have hzD : rankInclusionRight hr _ _ ⟨_, hz⟩ = ⟨z, rfl⟩ :=
-    Subtype.ext (coe_rankInclusionRight_apply _ _ _ _)
+  have hw {w : X} (h : A.rank w = A.rank z ∧ D.rank w = D.rank z) :
+      rankSplit hr ((tensor A D).rank z) ⟨w, congrArg₂ (· * ·) h.1 h.2⟩ =
+        ⟨(A.rank z, D.rank z), rfl⟩ :=
+    Subtype.ext ((coe_rankSplit _ _ _).trans (Prod.ext h.1 h.2))
+  have hincl {w : X} (h : A.rank w = A.rank z ∧ D.rank w = D.rank z) :
+      rankInclusion hr _ _ ⟨_, hw h⟩ = ⟨w, h⟩ :=
+    Subtype.ext (coe_rankInclusion_apply _ _ _ _)
   refine (coordChange_combineStratumCore hr FiniteRankBundleCore.tensor
-    FiniteRankBundleCore.rank_tensor _ _ ⟨_, hx⟩ ⟨_, hz⟩ ⟨_, hx⟩).trans ?_
+    FiniteRankBundleCore.rank_tensor _ _ ⟨_, hw hi⟩ ⟨_, hw hj⟩ ⟨_, hw hy⟩).trans ?_
   rw [FiniteRankBundleCore.coordChange_tensor, FiniteRankBundleCore.coordChange_pullback,
-    FiniteRankBundleCore.coordChange_pullback, hxA, hzA, hxD, hzD]
-  -- On the piece of `z` the model is transported along `rfl`, and the stratum cores of the factors
-  -- are their charts.
-  exact ContinuousLinearMap.ext fun v ↦ rfl
+    FiniteRankBundleCore.coordChange_pullback]
+  refine ContinuousLinearMap.ext fun v ↦ funext fun k ↦ ?_
+  simp only [ContinuousMap.comp_apply, hincl hi, hincl hj, hincl hy, stratumPairFst_apply,
+    stratumPairSnd_apply, core_stratumCore]
+  -- On the piece of `z` the model is transported along `finCongr` of an equation between two
+  -- ranks that agree only after unfolding the rank of `FiniteRankBundleCore.tensor`, so `rw` and
+  -- `simp` cannot rewrite inside the transport. Read pointwise, it reindexes along `Fin.cast`,
+  -- which is the identity.
+  refine (congrFun (ContinuousLinearEquiv.arrowCongr_apply _ _ _ v) k).trans ?_
+  refine (ContinuousLinearEquiv.piCongrLeft_finCongr_apply _ _ k).trans ?_
+  exact (congrFun (congrArg _ (funext fun i ↦ congrArg v (Fin.cast_eq_self i))) _).trans
+    (congrArg _ (Fin.cast_eq_self k))
 
 end Construction
 
@@ -114,7 +126,7 @@ theorem chartCLM_tensor (A D : FiniteRankAtlas 𝕜 X) {z x : X} (hA : A.rank x 
     (tensor A D).chartCLM z x = (A.chartCLM z x).kronecker (D.chartCLM z x) := by
   rw [chartCLM_of_rank_eq (A := tensor A D) (congrArg₂ (· * ·) hA hD), chartCLM_of_rank_eq hA,
     chartCLM_of_rank_eq hD, ← ContinuousLinearMap.kronecker_comp_kronecker,
-    coordChange_tensor_charts A D hA hD]
+    coordChange_tensor_charts A D ⟨hA, hD⟩ ⟨rfl, rfl⟩ ⟨hA, hD⟩]
   refine congrArg _ (ContinuousLinearMap.ext fun v ↦ funext fun k ↦ ?_)
   obtain ⟨⟨i, j⟩, rfl⟩ := (finProdFinEquiv (m := A.rank z) (n := D.rank z)).surjective k
   refine (((tensor A D).stratumFiberEquiv_apply _ v _).trans ?_).trans
@@ -122,6 +134,29 @@ theorem chartCLM_tensor (A D : FiniteRankAtlas 𝕜 X) {z x : X} (hA : A.rank x 
   simp only [ContinuousLinearEquiv.coe_coe, stratumFiberEquiv_apply]
   -- Both sides read `v` at the index of the pair `(i, j)`.
   exact congrArg v (Fin.ext (by simp [hD]))
+
+/-- **Inverse charts of a tensor product.** Over a point where both factors have the ranks they
+have at `z`, the inverse chart coordinates of `tensor A D` centred at `z` are the Kronecker
+products of the inverse chart coordinates of the factors. -/
+theorem chartSymmCLM_tensor (A D : FiniteRankAtlas 𝕜 X) {z x : X} (hA : A.rank x = A.rank z)
+    (hD : D.rank x = D.rank z) :
+    (tensor A D).chartSymmCLM z x = (A.chartSymmCLM z x).kronecker (D.chartSymmCLM z x) := by
+  have hσ : (((tensor A D).stratumFiberEquiv (n := (tensor A D).rank z)
+      (congrArg₂ (· * ·) hA hD)).symm :
+      (Fin ((tensor A D).rank z) → 𝕜) →L[𝕜] (tensor A D).Fiber x) =
+      ((A.stratumFiberEquiv hA).symm : (Fin (A.rank z) → 𝕜) →L[𝕜] A.Fiber x).kronecker
+        ((D.stratumFiberEquiv hD).symm : (Fin (D.rank z) → 𝕜) →L[𝕜] D.Fiber x) := by
+    refine ContinuousLinearMap.ext fun v ↦ funext fun k ↦ ?_
+    obtain ⟨⟨i, j⟩, rfl⟩ := (finProdFinEquiv (m := A.rank x) (n := D.rank x)).surjective k
+    refine (((tensor A D).stratumFiberEquiv_symm_apply _ v _).trans ?_).trans
+      (ContinuousLinearMap.kronecker_apply _ _ v i j).symm
+    simp only [ContinuousLinearEquiv.coe_coe, stratumFiberEquiv_symm_apply]
+    -- Both sides read `v` at the index of the pair `(i, j)`.
+    exact congrArg v (Fin.ext (by simp [hD]))
+  rw [chartSymmCLM_of_rank_eq (A := tensor A D) (congrArg₂ (· * ·) hA hD),
+    chartSymmCLM_of_rank_eq hA, chartSymmCLM_of_rank_eq hD,
+    ← ContinuousLinearMap.kronecker_comp_kronecker,
+    coordChange_tensor_charts A D ⟨rfl, rfl⟩ ⟨hA, hD⟩ ⟨hA, hD⟩, hσ]
 
 section TensorHom
 
@@ -208,9 +243,8 @@ noncomputable def pullbackTensorIso (f : C(X, Y)) (A D : FiniteRankAtlas 𝕜 Y)
       (D.pullback f).rank.isLocallyConstant.eventually_eq z] with x hA hD
     rw [chartCLM_pullback, chartCLM_tensor A D hA hD, chartCLM_tensor _ _ hA hD, chartCLM_pullback,
       chartCLM_pullback]
-    -- Both sides are the same Kronecker product composed with the identity, between fibre types
-    -- that agree only after unfolding `pullback` and `tensor`, so the identities cancel by `rfl`.
-    rfl
+    -- The identities cancel between fibre types that agree after unfolding `pullback`.
+    exact (ContinuousLinearMap.comp_id _).trans (ContinuousLinearMap.id_comp _).symm
 
 /-- The comparison `pullbackTensorIso` is the identity on every fibre. -/
 @[simp] theorem fiberCLM_pullbackTensorIso_hom (f : C(X, Y)) (A D : FiniteRankAtlas 𝕜 Y)

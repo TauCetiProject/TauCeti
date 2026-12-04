@@ -41,7 +41,8 @@ complete.
 * `FiniteRankAtlas.instMonoidalCategory`, `FiniteRankAtlas.instSymmetricCategory` and
   `FiniteRankAtlas.instMonoidalPreadditive`: the symmetric monoidal preadditive structure.
 * `FiniteRankAtlas.instMonoidalPullbackFunctor`: pullback along a continuous map is a monoidal
-  functor, with tensor comparison `FiniteRankAtlas.pullbackTensorIso`.
+  functor, with tensor comparison `FiniteRankAtlas.pullbackTensorIso`
+  (`FiniteRankAtlas.pullbackFunctor_μ`).
 
 ## References
 
@@ -113,6 +114,8 @@ theorem tensorUnit_def : 𝟙_ (FiniteRankAtlas 𝕜 X) = trivial 𝕜 X 1 := (r
   (rfl)
 
 /-- The monoidal tensor product of bundle maps is the Kronecker product on every fibre. -/
+-- `fiberCLM_tensorHom` for the notation `f ⊗ₘ g`, which `simp` and `rw` do not unfold to
+-- `tensorHom f g`.
 @[simp] theorem fiberCLM_tensorHom_monoidal (f : A ⟶ A') (g : D ⟶ D') (x : X) :
     (f ⊗ₘ g).fiberCLM x = (f.fiberCLM x).kronecker (g.fiberCLM x) :=
   fiberCLM_tensorHom f g x
@@ -161,32 +164,27 @@ theorem tensorUnit_def : 𝟙_ (FiniteRankAtlas 𝕜 X) = trivial 𝕜 X 1 := (r
 
 /-- Variable-rank atlases form a monoidal category under the tensor product. The coherence laws
 hold fibrewise as the coherence laws of the Kronecker coordinate isomorphisms. -/
-noncomputable instance instMonoidalCategory : MonoidalCategory (FiniteRankAtlas 𝕜 X) where
-  tensorHom_def f g := by
-    have h := tensorHom_comp_tensorHom f (𝟙 _) (𝟙 _) g
-    rw [Category.comp_id, Category.id_comp] at h
-    exact h.symm
-  id_tensorHom_id := id_tensorHom_id
-  tensorHom_comp_tensorHom f₁ f₂ g₁ g₂ := tensorHom_comp_tensorHom f₁ g₁ f₂ g₂
-  whiskerLeft_id := id_tensorHom_id
-  id_whiskerRight := id_tensorHom_id
-  associator_naturality f g h := hom_ext_fiberCLM fun x ↦ by
-    simp only [fiberCLM_comp, fiberCLM_tensorHom_monoidal, fiberCLM_associator_hom]
-    exact kroneckerAssoc_comp_kronecker _ _ _
-  leftUnitor_naturality f := hom_ext_fiberCLM fun x ↦ by
-    simp only [fiberCLM_comp, fiberCLM_whiskerLeft, fiberCLM_leftUnitor_hom]
-    exact kroneckerLid_comp_kronecker _
-  rightUnitor_naturality f := hom_ext_fiberCLM fun x ↦ by
-    simp only [fiberCLM_comp, fiberCLM_whiskerRight, fiberCLM_rightUnitor_hom]
-    exact kroneckerRid_comp_kronecker _
-  pentagon A D C E := hom_ext_fiberCLM fun x ↦ by
-    simp only [fiberCLM_comp, fiberCLM_whiskerLeft, fiberCLM_whiskerRight,
-      fiberCLM_associator_hom]
-    exact kroneckerAssoc_pentagon _ _ _ _
-  triangle A D := hom_ext_fiberCLM fun x ↦ by
-    simp only [fiberCLM_comp, fiberCLM_whiskerLeft, fiberCLM_whiskerRight,
-      fiberCLM_associator_hom, fiberCLM_leftUnitor_hom, fiberCLM_rightUnitor_hom]
-    exact kroneckerAssoc_triangle _ _
+noncomputable instance instMonoidalCategory : MonoidalCategory (FiniteRankAtlas 𝕜 X) :=
+  .ofTensorHom (id_tensorHom_id := id_tensorHom_id) (id_tensorHom := fun _ _ _ _ ↦ rfl)
+    (tensorHom_id := fun _ _ ↦ rfl)
+    (tensorHom_comp_tensorHom := fun f₁ f₂ g₁ g₂ ↦ tensorHom_comp_tensorHom f₁ g₁ f₂ g₂)
+    (associator_naturality := fun f g h ↦ hom_ext_fiberCLM fun x ↦ by
+      simp only [fiberCLM_comp, fiberCLM_tensorHom_monoidal, fiberCLM_associator_hom]
+      exact kroneckerAssoc_comp_kronecker _ _ _)
+    (leftUnitor_naturality := fun f ↦ hom_ext_fiberCLM fun x ↦ by
+      simp only [fiberCLM_comp, fiberCLM_tensorHom_monoidal, fiberCLM_id, fiberCLM_leftUnitor_hom]
+      exact kroneckerLid_comp_kronecker _)
+    (rightUnitor_naturality := fun f ↦ hom_ext_fiberCLM fun x ↦ by
+      simp only [fiberCLM_comp, fiberCLM_tensorHom_monoidal, fiberCLM_id,
+        fiberCLM_rightUnitor_hom]
+      exact kroneckerRid_comp_kronecker _)
+    (pentagon := fun A D C E ↦ hom_ext_fiberCLM fun x ↦ by
+      simp only [fiberCLM_comp, fiberCLM_tensorHom_monoidal, fiberCLM_id, fiberCLM_associator_hom]
+      exact kroneckerAssoc_pentagon _ _ _ _)
+    (triangle := fun A D ↦ hom_ext_fiberCLM fun x ↦ by
+      simp only [fiberCLM_comp, fiberCLM_tensorHom_monoidal, fiberCLM_id, fiberCLM_associator_hom,
+        fiberCLM_leftUnitor_hom, fiberCLM_rightUnitor_hom]
+      exact kroneckerAssoc_triangle _ _)
 
 /-- The tensor product of bundle maps is additive in each variable. -/
 instance instMonoidalPreadditive : MonoidalPreadditive (FiniteRankAtlas 𝕜 X) where
@@ -247,16 +245,6 @@ noncomputable instance instSymmetricCategory : SymmetricCategory (FiniteRankAtla
 /-- The monoidal braiding is `tensorComm`. -/
 theorem braiding_eq_tensorComm (A D : FiniteRankAtlas 𝕜 X) : β_ A D = tensorComm A D := (rfl)
 
-/-- The braiding is the coordinate swap `kroneckerComm` on every fibre. -/
-@[simp] theorem fiberCLM_braiding_hom (A D : FiniteRankAtlas 𝕜 X) (x : X) :
-    (β_ A D).hom.fiberCLM x = (kroneckerComm 𝕜 (A.rank x) (D.rank x)).toContinuousLinearMap :=
-  fiberCLM_tensorComm_hom A D x
-
-/-- The inverse braiding is the coordinate swap back on every fibre. -/
-@[simp] theorem fiberCLM_braiding_inv (A D : FiniteRankAtlas 𝕜 X) (x : X) :
-    (β_ A D).inv.fiberCLM x = (kroneckerComm 𝕜 (D.rank x) (A.rank x)).toContinuousLinearMap :=
-  fiberCLM_tensorComm_inv A D x
-
 section Pullback
 
 variable {Y : Type w} [TopologicalSpace Y] (f : C(X, Y))
@@ -287,35 +275,52 @@ noncomputable instance instMonoidalPullbackFunctor : (pullbackFunctor 𝕜 f).Mo
   Functor.CoreMonoidal.toMonoidal
     { εIso := Iso.refl _
       μIso := pullbackTensorIso f
-      -- In each law the two fibre maps agree after unfolding the pullback functor: the identity
-      -- comparisons compose away by `rfl`, and the Kronecker products of identities, whose fibre
-      -- types agree only up to that unfolding, are rewritten up to defeq.
+      -- In each law the two fibre maps agree after unfolding the pullback functor, which `rw` and
+      -- `simp` cannot do inside the fibre types, so the identity comparisons and the Kronecker
+      -- products of identities are cancelled by `comp_id`, `id_comp` and `id_kronecker_id`
+      -- applied up to that unfolding.
       μIso_hom_natural_left g D := hom_ext_fiberCLM fun x ↦ by
         simp only [fiberCLM_comp, fiberCLM_whiskerRight, fiberCLM_pullbackFunctor_map,
           fiberCLM_pullbackFunctor_μIso_hom]
-        rfl
+        exact (ContinuousLinearMap.id_comp _).trans (ContinuousLinearMap.comp_id _).symm
       μIso_hom_natural_right A g := hom_ext_fiberCLM fun x ↦ by
         simp only [fiberCLM_comp, fiberCLM_whiskerLeft, fiberCLM_pullbackFunctor_map,
           fiberCLM_pullbackFunctor_μIso_hom]
-        rfl
+        exact (ContinuousLinearMap.id_comp _).trans (ContinuousLinearMap.comp_id _).symm
       associativity A D C := hom_ext_fiberCLM fun x ↦ by
         simp only [fiberCLM_comp, fiberCLM_whiskerLeft, fiberCLM_whiskerRight,
           fiberCLM_associator_hom, fiberCLM_pullbackFunctor_map,
           fiberCLM_pullbackFunctor_μIso_hom]
-        erw [ContinuousLinearMap.id_kronecker_id, ContinuousLinearMap.id_kronecker_id]
-        rfl
+        exact ContinuousLinearMap.ext fun v ↦ (congrArg (kroneckerAssoc 𝕜 _ _ _)
+          (DFunLike.congr_fun ContinuousLinearMap.id_kronecker_id v)).trans
+          (DFunLike.congr_fun ContinuousLinearMap.id_kronecker_id _).symm
       left_unitality A := hom_ext_fiberCLM fun x ↦ by
         simp only [fiberCLM_comp, fiberCLM_whiskerRight, fiberCLM_leftUnitor_hom,
           fiberCLM_pullbackFunctor_map, fiberCLM_pullbackFunctor_μIso_hom,
           fiberCLM_pullbackFunctor_εIso_hom]
-        erw [ContinuousLinearMap.id_kronecker_id]
-        rfl
+        exact ContinuousLinearMap.ext fun v ↦ congrArg (kroneckerLid 𝕜 _)
+          (DFunLike.congr_fun ContinuousLinearMap.id_kronecker_id v).symm
       right_unitality A := hom_ext_fiberCLM fun x ↦ by
         simp only [fiberCLM_comp, fiberCLM_whiskerLeft, fiberCLM_rightUnitor_hom,
           fiberCLM_pullbackFunctor_map, fiberCLM_pullbackFunctor_μIso_hom,
           fiberCLM_pullbackFunctor_εIso_hom]
-        erw [ContinuousLinearMap.id_kronecker_id]
-        rfl }
+        exact ContinuousLinearMap.ext fun v ↦ congrArg (kroneckerRid 𝕜 _)
+          (DFunLike.congr_fun ContinuousLinearMap.id_kronecker_id v).symm }
+
+/-- The unit comparison of the pullback functor is the identity. -/
+@[simp] theorem pullbackFunctor_ε : Functor.LaxMonoidal.ε (pullbackFunctor 𝕜 f) = 𝟙 _ := (rfl)
+
+/-- The inverse unit comparison of the pullback functor is the identity. -/
+@[simp] theorem pullbackFunctor_η : Functor.OplaxMonoidal.η (pullbackFunctor 𝕜 f) = 𝟙 _ := (rfl)
+
+/-- The tensor comparison of the pullback functor is `pullbackTensorIso`. -/
+@[simp] theorem pullbackFunctor_μ (A D : FiniteRankAtlas 𝕜 Y) :
+    Functor.LaxMonoidal.μ (pullbackFunctor 𝕜 f) A D = (pullbackTensorIso f A D).hom := (rfl)
+
+/-- The inverse tensor comparison of the pullback functor is the inverse of
+`pullbackTensorIso`. -/
+@[simp] theorem pullbackFunctor_δ (A D : FiniteRankAtlas 𝕜 Y) :
+    Functor.OplaxMonoidal.δ (pullbackFunctor 𝕜 f) A D = (pullbackTensorIso f A D).inv := (rfl)
 
 end Pullback
 

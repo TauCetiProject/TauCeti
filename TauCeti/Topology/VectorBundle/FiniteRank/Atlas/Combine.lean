@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Basic
+public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.CoordinateHom
 public import TauCeti.Topology.VectorBundle.FiniteRank.Pullback
 public import TauCeti.Topology.VectorBundle.Core.Congr
 public import TauCeti.Topology.VectorBundle.Core.LocallyConstant
@@ -20,16 +20,19 @@ locally constant rank `r` with `r x = op (A.rank x) (D.rank x)`. On the stratum 
 takes the value `n`, the ranks of `A` and `D` may still vary, but only between clopen pieces,
 recorded by the locally constant map `FiniteRankAtlas.rankSplit`. On the piece where they are
 `(p, q)`, `FiniteRankAtlas.combinePieceCore` applies `combine` to the pullbacks of the stratum cores
-`A.stratumCore p` and `D.stratumCore q` along `FiniteRankAtlas.rankInclusionLeft` and
-`FiniteRankAtlas.rankInclusionRight`. `FiniteRankAtlas.combineStratumCore` transports the model of
-every piece to `Fin n → 𝕜` and glues the pieces by `IsLocallyConstant.pointIndexedVectorBundleCore`.
-Every point of the stratum is its own preferred chart index
-(`FiniteRankAtlas.indexAt_combineStratumCore`), so these cores are the charts of a variable-rank
-atlas.
+`A.stratumCore p` and `D.stratumCore q` along the inclusion `FiniteRankAtlas.rankInclusion` of the
+piece into the joint rank stratum `StratumPair A D p q`, followed by its projections.
+`FiniteRankAtlas.combineStratumCore` transports the model of every piece to `Fin n → 𝕜` and glues
+the pieces by `IsLocallyConstant.pointIndexedVectorBundleCore`. Every point of the stratum is its
+own preferred chart index (`FiniteRankAtlas.indexAt_combineStratumCore`), so these cores are the
+charts of a variable-rank atlas, and when `combine` intersects chart domains, the chart domains of
+that atlas are the intersections of those of `A` and `D`
+(`FiniteRankAtlas.image_baseSet_combineStratumCore`).
 
 ## Main definitions
 
 * `FiniteRankAtlas.rankSplit`: the pair of ranks of `A` and `D` on a stratum of `r`.
+* `FiniteRankAtlas.rankInclusion`: the inclusion of a piece into a joint rank stratum.
 * `FiniteRankAtlas.combinePieceCore`: the construction `combine` on the piece of a stratum where
   the pair of ranks is fixed.
 * `FiniteRankAtlas.combineStratumCore`: the glued core on a stratum of `r`.
@@ -40,6 +43,8 @@ atlas.
   are those of `combine` of the pulled-back stratum cores, transported along `finCongr`.
 * `FiniteRankAtlas.continuous_mk_combineStratumCore_iff`: a map into the glued core is continuous
   if and only if it is continuous into `combine` of the pulled-back stratum cores on every piece.
+* `FiniteRankAtlas.baseSet_combineStratumCore`, `FiniteRankAtlas.image_baseSet_combineStratumCore`:
+  the chart domains of the glued core.
 
 ## References
 
@@ -75,28 +80,17 @@ theorem isLocallyConstant_rankSplit (n : ℕ) : IsLocallyConstant (rankSplit hr 
   exact Subtype.ext hy
 
 /-- The inclusion of the piece of the rank-`n` stratum of `r` where the ranks of `A` and `D` are
-`pq` into the stratum of `A` of rank `pq.1`. -/
-def rankInclusionLeft (n : ℕ) (pq : {pq : ℕ × ℕ // op pq.1 pq.2 = n}) :
-    C({x : {x : X // r x = n} // rankSplit hr n x = pq}, {z : X // A.rank z = pq.val.1}) :=
-  ⟨fun x ↦ ⟨x.val.val, congrArg (fun u : {pq : ℕ × ℕ // op pq.1 pq.2 = n} ↦ u.val.1) x.property⟩,
+`pq` into the joint rank stratum `StratumPair A D pq.1 pq.2`. -/
+def rankInclusion (n : ℕ) (pq : {pq : ℕ × ℕ // op pq.1 pq.2 = n}) :
+    C({x : {x : X // r x = n} // rankSplit hr n x = pq}, StratumPair A D pq.val.1 pq.val.2) :=
+  ⟨fun x ↦ ⟨x.val.val,
+      Prod.ext_iff.1 ((coe_rankSplit hr n x.val).symm.trans (congrArg Subtype.val x.property))⟩,
     (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _⟩
 
-/-- `FiniteRankAtlas.rankInclusionLeft` does not move the underlying point of `X`. -/
-@[simp] theorem coe_rankInclusionLeft_apply (n : ℕ) (pq : {pq : ℕ × ℕ // op pq.1 pq.2 = n})
+/-- `FiniteRankAtlas.rankInclusion` does not move the underlying point of `X`. -/
+@[simp] theorem coe_rankInclusion_apply (n : ℕ) (pq : {pq : ℕ × ℕ // op pq.1 pq.2 = n})
     (x : {x : {x : X // r x = n} // rankSplit hr n x = pq}) :
-    (rankInclusionLeft hr n pq x : X) = x.val.val := (rfl)
-
-/-- The inclusion of the piece of the rank-`n` stratum of `r` where the ranks of `A` and `D` are
-`pq` into the stratum of `D` of rank `pq.2`. -/
-def rankInclusionRight (n : ℕ) (pq : {pq : ℕ × ℕ // op pq.1 pq.2 = n}) :
-    C({x : {x : X // r x = n} // rankSplit hr n x = pq}, {z : X // D.rank z = pq.val.2}) :=
-  ⟨fun x ↦ ⟨x.val.val, congrArg (fun u : {pq : ℕ × ℕ // op pq.1 pq.2 = n} ↦ u.val.2) x.property⟩,
-    (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _⟩
-
-/-- `FiniteRankAtlas.rankInclusionRight` does not move the underlying point of `X`. -/
-@[simp] theorem coe_rankInclusionRight_apply (n : ℕ) (pq : {pq : ℕ × ℕ // op pq.1 pq.2 = n})
-    (x : {x : {x : X // r x = n} // rankSplit hr n x = pq}) :
-    (rankInclusionRight hr n pq x : X) = x.val.val := (rfl)
+    (rankInclusion hr n pq x : X) = x.val.val := (rfl)
 
 variable (combine : ∀ {S : Type u} [TopologicalSpace S],
   FiniteRankBundleCore 𝕜 S → FiniteRankBundleCore 𝕜 S → FiniteRankBundleCore 𝕜 S)
@@ -106,14 +100,17 @@ construction `combine` applied to the pullbacks of the stratum cores of `A` and 
 ranks. -/
 def combinePieceCore (n : ℕ) (pq : {pq : ℕ × ℕ // op pq.1 pq.2 = n}) :
     FiniteRankBundleCore 𝕜 {x : {x : X // r x = n} // rankSplit hr n x = pq} :=
-  combine ((A.stratumCore pq.val.1).pullback (rankInclusionLeft hr n pq))
-    ((D.stratumCore pq.val.2).pullback (rankInclusionRight hr n pq))
+  combine
+    ((A.stratumCore pq.val.1).pullback ((stratumPairFst A D _ _).comp (rankInclusion hr n pq)))
+    ((D.stratumCore pq.val.2).pullback ((stratumPairSnd A D _ _).comp (rankInclusion hr n pq)))
 
 /-- `FiniteRankAtlas.combinePieceCore` is `combine` applied to the pulled-back stratum cores. -/
 theorem combinePieceCore_def (n : ℕ) (pq : {pq : ℕ × ℕ // op pq.1 pq.2 = n}) :
     combinePieceCore hr combine n pq =
-      combine ((A.stratumCore pq.val.1).pullback (rankInclusionLeft hr n pq))
-        ((D.stratumCore pq.val.2).pullback (rankInclusionRight hr n pq)) := (rfl)
+      combine
+        ((A.stratumCore pq.val.1).pullback ((stratumPairFst A D _ _).comp (rankInclusion hr n pq)))
+        ((D.stratumCore pq.val.2).pullback
+          ((stratumPairSnd A D _ _).comp (rankInclusion hr n pq))) := (rfl)
 
 /-- When `combine` has rank `op` of the ranks of its inputs, every piece of the rank-`n` stratum of
 `r` has rank `n`. -/
@@ -160,11 +157,49 @@ theorem coordChange_combineStratumCore
           (finCongr ((rank_combine _ _).trans pq.property))).arrowCongr
         (ContinuousLinearEquiv.piCongrLeft 𝕜 (fun _ : Fin n ↦ 𝕜)
           (finCongr ((rank_combine _ _).trans pq.property)))
-        ((combine ((A.stratumCore pq.val.1).pullback (rankInclusionLeft hr n pq))
-          ((D.stratumCore pq.val.2).pullback (rankInclusionRight hr n pq))).core.coordChange
-            i j x) :=
+        ((combine ((A.stratumCore pq.val.1).pullback
+            ((stratumPairFst A D _ _).comp (rankInclusion hr n pq)))
+          ((D.stratumCore pq.val.2).pullback
+            ((stratumPairSnd A D _ _).comp (rankInclusion hr n pq)))).core.coordChange i j x) :=
   ((isLocallyConstant_rankSplit hr n).coordChange_pointIndexedVectorBundleCore_same _ pq i j
     x).trans (VectorBundleCore.coordChange_congrModel _ _ i j x)
+
+/-- The chart domain at `x` of `FiniteRankAtlas.combineStratumCore` is the image of the chart
+domain at `x` of `combine` applied to the pulled-back stratum cores of the piece containing `x`. -/
+theorem baseSet_combineStratumCore
+    (rank_combine : ∀ {S : Type u} [TopologicalSpace S] (P Q : FiniteRankBundleCore 𝕜 S),
+      (combine P Q).rank = op P.rank Q.rank)
+    (n : ℕ) (x : {x : X // r x = n}) :
+    (combineStratumCore hr combine rank_combine n).baseSet x =
+      Subtype.val '' (combine
+        ((A.stratumCore (rankSplit hr n x).val.1).pullback
+          ((stratumPairFst A D _ _).comp (rankInclusion hr n (rankSplit hr n x))))
+        ((D.stratumCore (rankSplit hr n x).val.2).pullback
+          ((stratumPairSnd A D _ _).comp (rankInclusion hr n (rankSplit hr n x))))).core.baseSet
+        ⟨x, rfl⟩ :=
+  ((isLocallyConstant_rankSplit hr n).baseSet_pointIndexedVectorBundleCore _ x).trans
+    (congrArg (Subtype.val '' ·) (VectorBundleCore.baseSet_congrModel _ _ _))
+
+/-- **Chart domains of a glued core.** When `combine` intersects chart domains, the chart domain
+of `FiniteRankAtlas.combineStratumCore` at `z`, viewed in `X`, is the intersection of the chart
+domains of `A` and `D` at `z`. -/
+theorem image_baseSet_combineStratumCore
+    (rank_combine : ∀ {S : Type u} [TopologicalSpace S] (P Q : FiniteRankBundleCore 𝕜 S),
+      (combine P Q).rank = op P.rank Q.rank)
+    (baseSet_combine : ∀ {S : Type u} [TopologicalSpace S] (P Q : FiniteRankBundleCore 𝕜 S)
+      (i : S), (combine P Q).core.baseSet i = P.core.baseSet i ∩ Q.core.baseSet i) (z : X) :
+    Subtype.val '' (combineStratumCore hr combine rank_combine (r z)).baseSet ⟨z, rfl⟩ =
+      A.chartBaseSet z ∩ D.chartBaseSet z := by
+  ext x
+  simp only [baseSet_combineStratumCore, baseSet_combine, Set.mem_image, Set.mem_inter_iff,
+    FiniteRankBundleCore.mem_baseSet_pullback, ContinuousMap.comp_apply, stratumPairFst_apply,
+    stratumPairSnd_apply, core_stratumCore, mem_chartBaseSet_iff]
+  constructor
+  · rintro ⟨_, ⟨⟨⟨y, hy⟩, hpq⟩, ⟨hA, hD⟩, rfl⟩, rfl⟩
+    exact ⟨⟨_, hA⟩, ⟨_, hD⟩⟩
+  · rintro ⟨⟨hA, hmA⟩, ⟨hD, hmD⟩⟩
+    have hx : r x = r z := by rw [hr x, hA, hD, hr z]
+    exact ⟨⟨x, hx⟩, ⟨⟨⟨x, hx⟩, Subtype.ext (Prod.ext hA hD)⟩, ⟨hmA, hmD⟩, rfl⟩, rfl⟩
 
 /-- **Continuity into a glued stratum core.** Over a continuous map `b` into the rank-`n` stratum
 of `r`, a map into the total space of `FiniteRankAtlas.combineStratumCore` is continuous if and
@@ -180,9 +215,10 @@ theorem continuous_mk_combineStratumCore_iff {Y : Type*} [TopologicalSpace Y]
         Continuous (fun y : {y : Y // rankSplit hr n (b y) = pq} ↦
           (⟨⟨b y.val, y.property⟩, (ContinuousLinearEquiv.piCongrLeft 𝕜 (fun _ : Fin n ↦ 𝕜)
               (finCongr ((rank_combine _ _).trans pq.property))).symm (s y.val)⟩ :
-            (combine ((A.stratumCore pq.val.1).pullback (rankInclusionLeft hr n pq))
+            (combine ((A.stratumCore pq.val.1).pullback
+                ((stratumPairFst A D _ _).comp (rankInclusion hr n pq)))
               ((D.stratumCore pq.val.2).pullback
-                (rankInclusionRight hr n pq))).core.TotalSpace)) :=
+                ((stratumPairSnd A D _ _).comp (rankInclusion hr n pq)))).core.TotalSpace)) :=
   ((isLocallyConstant_rankSplit hr n).continuous_mk_pointIndexedVectorBundleCore_iff _ hb s).trans
     (forall_congr' fun _ ↦ VectorBundleCore.continuous_mk_congrModel_iff _ _)
 

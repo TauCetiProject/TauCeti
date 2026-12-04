@@ -46,6 +46,7 @@ as properness, is needed.
   functoriality.
 * `TauCeti.TopologicalKZero.pullbackRingHom_eq_of_homotopic`: homotopic maps out of a paracompact
   R₁ space induce the same ring homomorphism.
+* `TauCeti.TopologicalKZero.rankRingHom_comp_pullbackRingHom`: rank commutes with pullback.
 
 ## References
 
@@ -69,7 +70,8 @@ variable {𝕜 : Type v} [NontriviallyNormedField 𝕜]
   [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace Z]
 
 /-- The class of a tensor product of bundles is the product of the classes. -/
-@[simp]
+-- Not `@[simp]`: `SplitK0.of_mul_of` rewrites a product of classes the other way, to the class of
+-- the monoidal tensor product.
 theorem of_tensor (A D : FiniteRankAtlas 𝕜 X) :
     (SplitK0.of (tensor A D) : TopologicalKZero 𝕜 X) = SplitK0.of A * SplitK0.of D := by
   rw [SplitK0.of_mul_of, tensorObj_def]
@@ -98,7 +100,8 @@ noncomputable def rankRingHom : TopologicalKZero 𝕜 X →+* LocallyConstant X 
 @[simp]
 theorem rankRingHom_toAddMonoidHom :
     (rankRingHom 𝕜 X : TopologicalKZero 𝕜 X →+ LocallyConstant X ℤ) = rankHom 𝕜 X :=
-  (SplitK0.liftRingHom_toAddMonoidHom _ _ _).trans (SplitK0.lift_liftEquiv_symm _)
+  (SplitK0.liftRingHom_toAddMonoidHom _ _ _).trans
+    ((SplitK0.liftEquiv_apply _).symm.trans (SplitK0.liftEquiv.apply_symm_apply _))
 
 /-- The rank ring homomorphism is the rank homomorphism. -/
 @[simp]
@@ -134,14 +137,21 @@ variable (𝕜) in
 @[simp]
 theorem pullbackRingHom_toAddMonoidHom (f : C(X, Y)) :
     (pullbackRingHom 𝕜 f : TopologicalKZero 𝕜 Y →+ TopologicalKZero 𝕜 X) = pullback 𝕜 f :=
-  (SplitK0.mapRingHom_toAddMonoidHom _).trans
-    (SplitK0.hom_ext fun A ↦ (SplitK0.map_of _ A).trans (pullback_of f A).symm)
+  (SplitK0.mapRingHom_toAddMonoidHom _).trans (pullback_def 𝕜 f).symm
 
 /-- The pullback ring homomorphism is the pullback homomorphism. -/
 @[simp]
 theorem pullbackRingHom_apply (f : C(X, Y)) (a : TopologicalKZero 𝕜 Y) :
     pullbackRingHom 𝕜 f a = pullback 𝕜 f a :=
   DFunLike.congr_fun (pullbackRingHom_toAddMonoidHom 𝕜 f) a
+
+variable (𝕜) in
+/-- Rank commutes with pullback: the rank of the pullback of a class is the rank of the class
+composed with the map. -/
+theorem rankRingHom_comp_pullbackRingHom (f : C(X, Y)) :
+    (rankRingHom 𝕜 X).comp (pullbackRingHom 𝕜 f) =
+      (LocallyConstant.comapRingHom f).comp (rankRingHom 𝕜 Y) :=
+  RingHom.ext fun a ↦ LocallyConstant.ext fun x ↦ by simp [rankHom_pullback]
 
 /-- Pullback sends the unit to the unit. -/
 @[simp]
@@ -158,16 +168,15 @@ variable (𝕜 X) in
 /-- Pullback along the identity is the identity ring homomorphism. -/
 @[simp]
 theorem pullbackRingHom_id : pullbackRingHom 𝕜 (ContinuousMap.id X) = RingHom.id _ :=
-  (SplitK0.mapRingHom_congr fun A ↦ ⟨(pullbackFunctorIdIso 𝕜 X).app A⟩).trans
-    SplitK0.mapRingHom_id
+  RingHom.toAddMonoidHom_injective <| (pullbackRingHom_toAddMonoidHom 𝕜 _).trans <|
+    (pullback_id 𝕜 X).trans RingHom.toAddMonoidHom_id.symm
 
 variable (𝕜) in
 /-- Pullback along a composite is the composite of the pullbacks, in the opposite order. -/
 theorem pullbackRingHom_comp (g : C(Y, Z)) (f : C(X, Y)) :
-    pullbackRingHom 𝕜 (g.comp f) = (pullbackRingHom 𝕜 f).comp (pullbackRingHom 𝕜 g) := by
-  rw [pullbackRingHom, pullbackRingHom, pullbackRingHom, ← SplitK0.mapRingHom_comp]
-  -- Pullback along a composite is literally the iterated pullback (`pullbackFunctor_comp`).
-  exact SplitK0.mapRingHom_congr fun A ↦ ⟨Iso.refl _⟩
+    pullbackRingHom 𝕜 (g.comp f) = (pullbackRingHom 𝕜 f).comp (pullbackRingHom 𝕜 g) :=
+  RingHom.ext fun a ↦ by
+    simp only [RingHom.comp_apply, pullbackRingHom_apply, pullback_comp, AddMonoidHom.comp_apply]
 
 section Homotopy
 
@@ -177,7 +186,8 @@ variable [NormedAlgebra ℝ 𝕜] [CompleteSpace 𝕜]
 the same ring homomorphism on `K⁰`. -/
 theorem pullbackRingHom_eq_of_homotopic [R1Space X] [ParacompactSpace X] {f₀ f₁ : C(X, Y)}
     (h : f₀.Homotopic f₁) : pullbackRingHom 𝕜 f₀ = pullbackRingHom 𝕜 f₁ :=
-  SplitK0.mapRingHom_congr fun A ↦ A.nonempty_pullback_iso_pullback_of_homotopic h
+  RingHom.toAddMonoidHom_injective <| (pullbackRingHom_toAddMonoidHom 𝕜 f₀).trans <|
+    (pullback_eq_of_homotopic h).trans (pullbackRingHom_toAddMonoidHom 𝕜 f₁).symm
 
 variable [R1Space X] [ParacompactSpace X] [R1Space Y] [ParacompactSpace Y]
 
@@ -209,6 +219,22 @@ backward map. -/
 theorem pullbackRingEquiv_symm_apply (e : X ≃ₕ Y) (a : TopologicalKZero 𝕜 X) :
     (pullbackRingEquiv 𝕜 e).symm a = pullback 𝕜 e.invFun a :=
   pullbackAddEquiv_symm_apply e a
+
+/-- As a ring homomorphism, the ring isomorphism induced by a homotopy equivalence is the pullback
+along its forward map. -/
+@[simp]
+theorem pullbackRingEquiv_toRingHom (e : X ≃ₕ Y) :
+    (pullbackRingEquiv 𝕜 e : TopologicalKZero 𝕜 Y →+* TopologicalKZero 𝕜 X) =
+      pullbackRingHom 𝕜 e.toFun :=
+  RingHom.ext fun a ↦ (pullbackRingEquiv_apply e a).trans (pullbackRingHom_apply _ a).symm
+
+/-- As a ring homomorphism, the inverse of the ring isomorphism induced by a homotopy equivalence
+is the pullback along its backward map. -/
+@[simp]
+theorem pullbackRingEquiv_symm_toRingHom (e : X ≃ₕ Y) :
+    ((pullbackRingEquiv 𝕜 e).symm : TopologicalKZero 𝕜 X →+* TopologicalKZero 𝕜 Y) =
+      pullbackRingHom 𝕜 e.invFun :=
+  RingHom.ext fun a ↦ (pullbackRingEquiv_symm_apply e a).trans (pullbackRingHom_apply _ a).symm
 
 end Homotopy
 

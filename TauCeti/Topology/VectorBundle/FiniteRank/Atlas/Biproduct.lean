@@ -10,6 +10,7 @@ public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Trivial
 public import TauCeti.Topology.Algebra.Module.Equiv.Fin
 public import Mathlib.CategoryTheory.Preadditive.Biproducts
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
+import TauCeti.Topology.LocallyConstant.Fiber
 import Mathlib.Logic.Equiv.Fin.Basic
 
 /-!
@@ -87,6 +88,14 @@ noncomputable def whitneySum (A D : FiniteRankAtlas 𝕜 X) : FiniteRankAtlas �
     (whitneySum A D).charts n = combineStratumCore (LocallyConstant.add_apply A.rank D.rank)
       FiniteRankBundleCore.whitneySum FiniteRankBundleCore.rank_whitneySum n := (rfl)
 
+/-- The chart domains of a Whitney sum are the intersections of the chart domains of the
+summands. -/
+@[simp] theorem chartBaseSet_whitneySum (A D : FiniteRankAtlas 𝕜 X) (z : X) :
+    (whitneySum A D).chartBaseSet z = A.chartBaseSet z ∩ D.chartBaseSet z :=
+  (chartBaseSet_def _ z).trans (image_baseSet_combineStratumCore
+    (LocallyConstant.add_apply A.rank D.rank) FiniteRankBundleCore.whitneySum
+    FiniteRankBundleCore.rank_whitneySum (fun _ _ _ ↦ rfl) z)
+
 private theorem continuous_whitneySumPiece_iff {Z : Type*} [TopologicalSpace Z]
     {A D : FiniteRankAtlas 𝕜 X} {r : LocallyConstant X ℕ} (hr : ∀ x, r x = A.rank x + D.rank x)
     (n : ℕ) (pq : {pq : ℕ × ℕ // pq.1 + pq.2 = n})
@@ -95,85 +104,68 @@ private theorem continuous_whitneySumPiece_iff {Z : Type*} [TopologicalSpace Z]
     Continuous (fun z =>
         (⟨g z, t z⟩ :
           (FiniteRankBundleCore.whitneySum
-            ((A.stratumCore pq.val.1).pullback (rankInclusionLeft hr n pq))
+            ((A.stratumCore pq.val.1).pullback
+              ((stratumPairFst A D _ _).comp (rankInclusion hr n pq)))
             ((D.stratumCore pq.val.2).pullback
-              (rankInclusionRight hr n pq))).core.TotalSpace)) ↔
+              ((stratumPairSnd A D _ _).comp (rankInclusion hr n pq)))).core.TotalSpace)) ↔
       Continuous (fun z =>
-        (⟨rankInclusionLeft hr n pq (g z), (splitCoords (𝕜 := 𝕜) pq.val.1 pq.val.2 (t z)).1⟩ :
+        (⟨(stratumPairFst A D _ _).comp (rankInclusion hr n pq) (g z),
+            (splitCoords (𝕜 := 𝕜) pq.val.1 pq.val.2 (t z)).1⟩ :
           (A.charts pq.val.1).TotalSpace)) ∧
       Continuous (fun z =>
-        (⟨rankInclusionRight hr n pq (g z), (splitCoords (𝕜 := 𝕜) pq.val.1 pq.val.2 (t z)).2⟩ :
+        (⟨(stratumPairSnd A D _ _).comp (rankInclusion hr n pq) (g z),
+            (splitCoords (𝕜 := 𝕜) pq.val.1 pq.val.2 (t z)).2⟩ :
           (D.charts pq.val.2).TotalSpace)) := by
   refine (FiniteRankBundleCore.continuous_mk_whitneySum_iff
-    ((A.stratumCore pq.val.1).pullback (rankInclusionLeft hr n pq))
-    ((D.stratumCore pq.val.2).pullback (rankInclusionRight hr n pq))).trans ?_
-  rw [(A.stratumCore pq.val.1).continuous_core_pullback_iff (rankInclusionLeft hr n pq),
-    (D.stratumCore pq.val.2).continuous_core_pullback_iff (rankInclusionRight hr n pq)]
+    ((A.stratumCore pq.val.1).pullback ((stratumPairFst A D _ _).comp (rankInclusion hr n pq)))
+    ((D.stratumCore pq.val.2).pullback
+      ((stratumPairSnd A D _ _).comp (rankInclusion hr n pq)))).trans ?_
+  rw [(A.stratumCore pq.val.1).continuous_core_pullback_iff,
+    (D.stratumCore pq.val.2).continuous_core_pullback_iff]
   refine (and_congr
     (and_congr_right fun _ => continuous_congr fun z =>
-      (A.stratumCore pq.val.1).pullbackLift_eq_mk (rankInclusionLeft hr n pq) _ rfl rfl)
+      (A.stratumCore pq.val.1).pullbackLift_eq_mk _ _ rfl rfl)
     (and_congr_right fun _ => continuous_congr fun z =>
-      (D.stratumCore pq.val.2).pullbackLift_eq_mk (rankInclusionRight hr n pq) _ rfl rfl)).trans
+      (D.stratumCore pq.val.2).pullbackLift_eq_mk _ _ rfl rfl)).trans
     ⟨fun h => ⟨h.1.2, h.2.2⟩, fun h => ?_⟩
   -- The right side forces `g` to be continuous, through the projection of its first block.
   have hg : Continuous fun z => (g z).val.val :=
-    (continuous_subtypeVal.comp ((VectorBundleCore.continuous_proj _).comp h.1)).congr fun z =>
-      coe_rankInclusionLeft_apply hr n pq (g z)
+    (continuous_subtypeVal.comp ((VectorBundleCore.continuous_proj _).comp h.1)).congr fun z => by
+      simp
   replace hg : Continuous g := continuous_induced_rng.2 (continuous_induced_rng.2 hg)
   exact ⟨⟨hg, h.1⟩, hg, h.2⟩
 
-private theorem continuous_blocks_of_continuous_whitneySum {Y : Type*} [TopologicalSpace Y]
-    {A D : FiniteRankAtlas 𝕜 X} {b : Y → X} {s : ∀ y, (whitneySum A D).Fiber (b y)}
-    (hs : Continuous fun y => (⟨b y, s y⟩ : TotalSpace Unit (whitneySum A D).Fiber)) :
-    Continuous (fun y =>
-      (⟨b y, (splitCoords (𝕜 := 𝕜) (A.rank (b y)) (D.rank (b y)) (s y)).1⟩ :
-        TotalSpace Unit A.Fiber)) ∧
-    Continuous (fun y =>
-      (⟨b y, (splitCoords (𝕜 := 𝕜) (A.rank (b y)) (D.rank (b y)) (s y)).2⟩ :
-        TotalSpace Unit D.Fiber)) := by
-  have hb : Continuous b := (whitneySum A D).continuous_proj.comp hs
-  have hstrata := ((whitneySum A D).continuous_mk_iff_rankStrata hb s).1 hs
-  let s₁ (y : Y) : A.Fiber (b y) := (splitCoords (𝕜 := 𝕜) (A.rank (b y)) (D.rank (b y)) (s y)).1
-  let s₂ (y : Y) : D.Fiber (b y) := (splitCoords (𝕜 := 𝕜) (A.rank (b y)) (D.rank (b y)) (s y)).2
-  have hpiece (p q : ℕ) := (continuous_whitneySumPiece_iff (LocallyConstant.add_apply A.rank D.rank)
-    (p + q) ⟨(p, q), rfl⟩ _).1 <|
-      (continuous_mk_combineStratumCore_iff (LocallyConstant.add_apply A.rank D.rank)
-        FiniteRankBundleCore.whitneySum FiniteRankBundleCore.rank_whitneySum (p + q)
-          ((hb.comp continuous_subtypeVal).subtype_mk _) _).1 (hstrata (p + q)) ⟨(p, q), rfl⟩
-  refine ⟨(A.continuous_mk_iff_rankStrata hb s₁).2 fun p => ?_,
-    (D.continuous_mk_iff_rankStrata hb s₂).2 fun q => ?_⟩
-  · refine continuous_of_cover_nhds
-      (s := fun q : ℕ => {z : {y : Y // A.rank (b y) = p} | D.rank (b z.val) = q})
-      (fun z => ⟨D.rank (b z.val), ((D.rank.isLocallyConstant.isOpen_fiber _).preimage
-        (hb.comp continuous_subtypeVal)).mem_nhds rfl⟩) fun q => ?_
-    rw [continuousOn_iff_continuous_domRestrict]
-    let g : {z : {y : Y // A.rank (b y) = p} // D.rank (b z.val) = q} →
-        {y : {y : Y // (A.rank + D.rank) (b y) = p + q} //
-          rankSplit (LocallyConstant.add_apply A.rank D.rank) (p + q) ⟨b y.val, y.property⟩ =
-            ⟨(p, q), rfl⟩} :=
-      fun z => ⟨⟨z.val.val, congrArg₂ (· + ·) z.val.property z.property⟩, Subtype.ext
-          ((coe_rankSplit _ _ _).trans (Prod.ext z.val.property z.property))⟩
-    have hg : Continuous g :=
-      ((continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _).subtype_mk _
-    exact ((hpiece p q).1.comp hg).congr fun z =>
-      TotalSpace.ext (Subtype.ext (coe_rankInclusionLeft_apply _ _ _ _)) <| heq_of_eq <|
-        splitCoords_cast_fst z.val.property.symm (g z).val.property.symm (s z.val.val)
-  · refine continuous_of_cover_nhds
-      (s := fun p : ℕ => {z : {y : Y // D.rank (b y) = q} | A.rank (b z.val) = p})
-      (fun z => ⟨A.rank (b z.val), ((A.rank.isLocallyConstant.isOpen_fiber _).preimage
-        (hb.comp continuous_subtypeVal)).mem_nhds rfl⟩) fun p => ?_
-    rw [continuousOn_iff_continuous_domRestrict]
-    let g : {z : {y : Y // D.rank (b y) = q} // A.rank (b z.val) = p} →
-        {y : {y : Y // (A.rank + D.rank) (b y) = p + q} //
-          rankSplit (LocallyConstant.add_apply A.rank D.rank) (p + q) ⟨b y.val, y.property⟩ =
-            ⟨(p, q), rfl⟩} :=
-      fun z => ⟨⟨z.val.val, congrArg₂ (· + ·) z.property z.val.property⟩, Subtype.ext
-          ((coe_rankSplit _ _ _).trans (Prod.ext z.property z.val.property))⟩
-    have hg : Continuous g :=
-      ((continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _).subtype_mk _
-    exact ((hpiece p q).2.comp hg).congr fun z =>
-      TotalSpace.ext (Subtype.ext (coe_rankInclusionRight_apply _ _ _ _)) <| heq_of_eq <|
-        splitCoords_cast_snd z.val.property.symm (g z).val.property.symm (s z.val.val)
+/-- **Whitney-sum continuity at a fixed pair of ranks.** Over a map `w` into the points where `A`
+and `D` have ranks `p` and `q`, the coordinates of `s` in the Whitney-sum core of the piece of
+`(p, q)` are continuous exactly when its two coordinate blocks, read in the charts of `A` of rank
+`p` and of `D` of rank `q`, are. -/
+private theorem continuous_whitneySum_pair_iff {Y Z : Type*} [TopologicalSpace Z]
+    {A D : FiniteRankAtlas 𝕜 X} {b : Y → X} (s : ∀ y, (whitneySum A D).Fiber (b y)) {p q : ℕ}
+    {w : Z → Y} (hp : ∀ z, A.rank (b (w z)) = p) (hq : ∀ z, D.rank (b (w z)) = q) :
+    Continuous (fun z =>
+        (⟨⟨⟨b (w z), congrArg₂ (· + ·) (hp z) (hq z)⟩,
+            Subtype.ext ((coe_rankSplit _ _ _).trans (Prod.ext (hp z) (hq z)))⟩,
+            fun k => s (w z) (Fin.cast (congrArg₂ (· + ·) (hp z) (hq z)).symm k)⟩ :
+          (FiniteRankBundleCore.whitneySum
+            ((A.stratumCore p).pullback ((stratumPairFst A D p q).comp
+              (rankInclusion (LocallyConstant.add_apply A.rank D.rank) (p + q) ⟨(p, q), rfl⟩)))
+            ((D.stratumCore q).pullback ((stratumPairSnd A D p q).comp
+              (rankInclusion (LocallyConstant.add_apply A.rank D.rank) (p + q)
+                ⟨(p, q), rfl⟩)))).core.TotalSpace)) ↔
+      Continuous (fun z =>
+        (⟨⟨b (w z), hp z⟩, fun i => (splitCoords (𝕜 := 𝕜) (A.rank (b (w z)))
+            (D.rank (b (w z))) (s (w z))).1 (Fin.cast (hp z).symm i)⟩ :
+          (A.charts p).TotalSpace)) ∧
+      Continuous (fun z =>
+        (⟨⟨b (w z), hq z⟩, fun j => (splitCoords (𝕜 := 𝕜) (A.rank (b (w z)))
+            (D.rank (b (w z))) (s (w z))).2 (Fin.cast (hq z).symm j)⟩ :
+          (D.charts q).TotalSpace)) :=
+  (continuous_whitneySumPiece_iff (LocallyConstant.add_apply A.rank D.rank) (p + q)
+    ⟨(p, q), rfl⟩ _).trans <| and_congr
+    (continuous_congr fun z => TotalSpace.ext (Subtype.ext (by simp)) <| heq_of_eq <|
+      splitCoords_cast_fst (hp z).symm _ (s (w z)))
+    (continuous_congr fun z => TotalSpace.ext (Subtype.ext (by simp)) <| heq_of_eq <|
+      splitCoords_cast_snd (hq z).symm _ (s (w z)))
 
 /-- **Continuity into a variable-rank Whitney sum.** A map into the reconstructed total space of
 `whitneySum A D` is continuous if and only if its two coordinate blocks under `splitCoords` define
@@ -187,41 +179,55 @@ theorem continuous_mk_whitneySum_iff {Y : Type*} [TopologicalSpace Y]
       Continuous (fun y =>
         (⟨b y, (splitCoords (𝕜 := 𝕜) (A.rank (b y)) (D.rank (b y)) (s y)).2⟩ :
           TotalSpace Unit D.Fiber)) := by
-  refine ⟨continuous_blocks_of_continuous_whitneySum, ?_⟩
-  rintro ⟨hs₁, hs₂⟩
-  have hb : Continuous b := A.continuous_proj.comp hs₁
-  let s₁ (y : Y) : A.Fiber (b y) := (splitCoords (𝕜 := 𝕜) (A.rank (b y)) (D.rank (b y)) (s y)).1
-  let s₂ (y : Y) : D.Fiber (b y) := (splitCoords (𝕜 := 𝕜) (A.rank (b y)) (D.rank (b y)) (s y)).2
-  have hs₁_strata := (A.continuous_mk_iff_rankStrata hb s₁).1 hs₁
-  have hs₂_strata := (D.continuous_mk_iff_rankStrata hb s₂).1 hs₂
-  refine ((whitneySum A D).continuous_mk_iff_rankStrata hb s).2 fun n => ?_
-  refine (continuous_mk_combineStratumCore_iff (LocallyConstant.add_apply A.rank D.rank)
-    FiniteRankBundleCore.whitneySum FiniteRankBundleCore.rank_whitneySum n
-      ((hb.comp continuous_subtypeVal).subtype_mk _) _).2 fun pq => ?_
-  refine (continuous_whitneySumPiece_iff (LocallyConstant.add_apply A.rank D.rank) n pq _).2
-    ⟨?_, ?_⟩
-  · let g₁ :
-      {y : {y : Y // (A.rank + D.rank) (b y) = n} //
-        rankSplit (LocallyConstant.add_apply A.rank D.rank) n ⟨b y.val, y.property⟩ = pq} →
-        {z : Y // A.rank (b z) = pq.val.1} :=
-      fun y => ⟨y.val.val, (Prod.ext_iff.1 ((coe_rankSplit _ _ _).symm.trans
-        (congrArg Subtype.val y.property))).1⟩
-    have hg₁ : Continuous g₁ := (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _
-    exact ((hs₁_strata pq.val.1).comp hg₁).congr fun y =>
-      TotalSpace.ext (Subtype.ext (coe_rankInclusionLeft_apply _ _ _ _)).symm <| heq_of_eq <|
-        (splitCoords_cast_fst (g₁ y).property.symm (pq.property.trans y.val.property.symm)
-            (s y.val.val)).symm
-  · let g₂ :
-      {y : {y : Y // (A.rank + D.rank) (b y) = n} //
-        rankSplit (LocallyConstant.add_apply A.rank D.rank) n ⟨b y.val, y.property⟩ = pq} →
-        {z : Y // D.rank (b z) = pq.val.2} :=
-      fun y => ⟨y.val.val, (Prod.ext_iff.1 ((coe_rankSplit _ _ _).symm.trans
-        (congrArg Subtype.val y.property))).2⟩
-    have hg₂ : Continuous g₂ := (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _
-    exact ((hs₂_strata pq.val.2).comp hg₂).congr fun y =>
-      TotalSpace.ext (Subtype.ext (coe_rankInclusionRight_apply _ _ _ _)).symm <| heq_of_eq <|
-        (splitCoords_cast_snd (g₂ y).property.symm (pq.property.trans y.val.property.symm)
-            (s y.val.val)).symm
+  have hr := LocallyConstant.add_apply A.rank D.rank
+  constructor
+  · intro hs
+    have hb : Continuous b := (whitneySum A D).continuous_proj.comp hs
+    -- Over the piece of every pair of ranks `(p, q)`, the coordinates of `s` are continuous.
+    have hpiece (p q : ℕ) := (continuous_mk_combineStratumCore_iff hr
+      FiniteRankBundleCore.whitneySum FiniteRankBundleCore.rank_whitneySum (p + q)
+      ((hb.comp continuous_subtypeVal).subtype_mk _) _).1
+        (((whitneySum A D).continuous_mk_iff_rankStrata hb s).1 hs (p + q)) ⟨(p, q), rfl⟩
+    -- A point where `A` and `D` have ranks `p` and `q` lies in that piece.
+    have hg {P : Y → Prop} {Q : {y // P y} → Prop} {p q : ℕ}
+        (hp : ∀ z : {z // Q z}, A.rank (b z.val.val) = p)
+        (hq : ∀ z : {z // Q z}, D.rank (b z.val.val) = q) :
+        Continuous fun z : {z // Q z} => (⟨⟨z.val.val, congrArg₂ (· + ·) (hp z) (hq z)⟩,
+          Subtype.ext ((coe_rankSplit _ _ _).trans (Prod.ext (hp z) (hq z)))⟩ :
+            {y : {y : Y // (A.rank + D.rank) (b y) = p + q} //
+              rankSplit hr (p + q) ⟨b y.val, y.property⟩ = ⟨(p, q), rfl⟩}) :=
+      ((continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _).subtype_mk _
+    refine ⟨(A.continuous_mk_iff_rankStrata hb _).2 fun p => ?_,
+      (D.continuous_mk_iff_rankStrata hb _).2 fun q => ?_⟩
+    · refine ((D.rank.isLocallyConstant.comp_continuous
+        (hb.comp continuous_subtypeVal)).continuous_iff).2 fun q => ?_
+      have hp (z : {z : {y : Y // A.rank (b y) = p} // D.rank (b z.val) = q}) :=
+        z.val.property
+      have hq (z : {z : {y : Y // A.rank (b y) = p} // D.rank (b z.val) = q}) := z.property
+      exact ((continuous_whitneySum_pair_iff s hp hq).1 ((hpiece p q).comp (hg hp hq))).1
+    · refine ((A.rank.isLocallyConstant.comp_continuous
+        (hb.comp continuous_subtypeVal)).continuous_iff).2 fun p => ?_
+      have hp (z : {z : {y : Y // D.rank (b y) = q} // A.rank (b z.val) = p}) := z.property
+      have hq (z : {z : {y : Y // D.rank (b y) = q} // A.rank (b z.val) = p}) :=
+        z.val.property
+      exact ((continuous_whitneySum_pair_iff s hp hq).1 ((hpiece p q).comp (hg hp hq))).2
+  · rintro ⟨hs₁, hs₂⟩
+    have hb : Continuous b := A.continuous_proj.comp hs₁
+    refine ((whitneySum A D).continuous_mk_iff_rankStrata hb s).2 fun n =>
+      (continuous_mk_combineStratumCore_iff hr FiniteRankBundleCore.whitneySum
+        FiniteRankBundleCore.rank_whitneySum n ((hb.comp continuous_subtypeVal).subtype_mk _)
+        _).2 ?_
+    rintro ⟨⟨p, q⟩, rfl⟩
+    -- On the piece of `(p, q)`, the ranks of `A` and `D` are `p` and `q`.
+    have hpq (y : {y : {y : Y // (A.rank + D.rank) (b y) = p + q} //
+        rankSplit hr (p + q) ⟨b y.val, y.property⟩ = ⟨(p, q), rfl⟩}) :=
+      Prod.ext_iff.1 ((coe_rankSplit _ _ _).symm.trans (congrArg Subtype.val y.property))
+    have hval : Continuous fun y : {y : {y : Y // (A.rank + D.rank) (b y) = p + q} //
+        rankSplit hr (p + q) ⟨b y.val, y.property⟩ = ⟨(p, q), rfl⟩} => y.val.val :=
+      continuous_subtypeVal.comp continuous_subtypeVal
+    exact (continuous_whitneySum_pair_iff s (fun y => (hpq y).1) (fun y => (hpq y).2)).2
+      ⟨((A.continuous_mk_iff_rankStrata hb _).1 hs₁ p).comp (hval.subtype_mk fun y => (hpq y).1),
+        ((D.continuous_mk_iff_rankStrata hb _).1 hs₂ q).comp (hval.subtype_mk fun y => (hpq y).2)⟩
 
 /-- Projection of the variable-rank Whitney sum onto its first summand. -/
 noncomputable def whitneyFst (A D : FiniteRankAtlas 𝕜 X) : whitneySum A D ⟶ A where
