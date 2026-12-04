@@ -156,11 +156,7 @@ theorem finiteAdeleAddChar_neg_mul_smul_finprod
   rw [finiteAdeleAddChar_eq_finprod, Circle.smul_def, smul_eq_mul, hc,
     ← finprod_mul_distrib hψℂ hf']
   refine finprod_congr fun v ↦ ?_
-  -- `FiniteAdeleRing` has `zero_apply`, `sub_apply` and `mul_apply` but no `neg_apply`
-  have hneg : (-(x * y)) v = -(x v * y v) := by
-    rw [neg_eq_zero_sub, FiniteAdeleRing.sub_apply, FiniteAdeleRing.zero_apply,
-      FiniteAdeleRing.mul_apply, zero_sub]
-  rw [hneg, Circle.smul_def, smul_eq_mul]
+  rw [FiniteAdeleRing.neg_apply, FiniteAdeleRing.mul_apply, Circle.smul_def, smul_eq_mul]
 
 /-- **The self-dual transform of a product over the places is the product of the local
 transforms.** Let `f_v : K_v → ℂ` with `f_v = 1_{𝒪_v}` for all but finitely many places `v`. The
