@@ -44,7 +44,6 @@ integral. Identities that need the difference of the weights to be an integer ar
 * `TauCeti.SU11.fourierCoeffOn_boostFactor_cpow_mul`: `𝔓^τ_{n+k,n}(cosh t)` is the `k`th Fourier
   coefficient of `θ ↦ A_t(-θ)^{τ+n} A_t(θ)^{τ-n}` on `[0, 2π]`.
 * `TauCeti.SU11.differentiable_boostMatrixElement_degree`: `τ ↦ 𝔓^τ_{mn}(cosh t)` is entire.
-* `TauCeti.SU11.continuous_boostMatrixElement_degree`: continuity in `τ` follows from holomorphy.
 * `TauCeti.SU11.contDiff_boostMatrixElement_radius`: `t ↦ 𝔓^τ_{mn}(cosh t)` is real analytic.
 * `TauCeti.SU11.boostMatrixElement_neg`: parity, `𝔓^τ_{n+k,n}` at `-t` is `(-1)^k` times its
   value at `t`.
@@ -429,12 +428,6 @@ theorem differentiable_boostMatrixElement_degree (m n t : ℝ) :
     AnalyticAt.comp (f := fun σ : ℂ => (σ, (t : ℂ))) h hf
   simp only [boostMatrixElement_eq_integral_kernel]
   exact h'.differentiableAt.const_mul _
-
-/-- For fixed real weights `m`, `n` and rapidity `t`, `boostMatrixElement` is continuous in
-the complex degree, by `differentiable_boostMatrixElement_degree`. -/
-theorem continuous_boostMatrixElement_degree (m n t : ℝ) :
-    Continuous fun τ => boostMatrixElement τ m n t := by
-  exact (differentiable_boostMatrixElement_degree m n t).continuous
 
 /-- **Real analyticity in the rapidity.** `t ↦ 𝔓^τ_{mn}(cosh t)` is real analytic on `ℝ`. -/
 theorem contDiff_boostMatrixElement_radius (τ : ℂ) (m n : ℝ) :
