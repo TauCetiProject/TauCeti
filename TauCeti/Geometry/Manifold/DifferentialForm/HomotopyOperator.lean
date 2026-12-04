@@ -525,6 +525,22 @@ theorem homotopyOperator_apply_apply [IsManifold I 1 M] [CompleteSpace F]
   ((ContinuousAlternatingMap.apply ℝ E F v).intervalIntegral_comp_comm
     (intervalIntegrable_homotopyIntegrand hφ x)).symm
 
+/-- The integrand of `TauCeti.homotopyOperator_apply_apply` is interval integrable: for a
+continuous form `φ` on the cylinder, `t ↦ φ (x, t) (∂ₜ, (v 0, 0), …)` is interval integrable on
+`[0, 1]`. -/
+theorem intervalIntegrable_homotopyOperator_integrand_apply [IsManifold I 1 M]
+    {φ : RoughForm (I.prod (𝓡∂ 1)) (M × Icc (0 : ℝ) 1) F (k + 1)}
+    (hφ : IsSmoothForm (I.prod (𝓡∂ 1)) 0 φ) (x : M) (v : Fin k → E) :
+    IntervalIntegrable (fun t ↦ φ (x, projIcc 0 1 zero_le_one t)
+      (Matrix.vecCons ((0 : E), (1 : TangentSpace (𝓡∂ 1) (projIcc 0 1 zero_le_one t)))
+        fun i ↦ ((v i : E), (0 : EuclideanSpace ℝ (Fin 1))))) volume 0 1 :=
+  -- Evaluation at `v` is a continuous linear map; the evaluated integrand unfolds
+  -- definitionally to the displayed one.
+  ⟨(ContinuousAlternatingMap.apply ℝ E F v).integrable_comp
+      (intervalIntegrable_homotopyIntegrand hφ x).1,
+    (ContinuousAlternatingMap.apply ℝ E F v).integrable_comp
+      (intervalIntegrable_homotopyIntegrand hφ x).2⟩
+
 /-- **Naturality of the homotopy operator** for continuous forms. Pulling a continuous form on
 the cylinder, with values in a Banach space, back along `g × id` commutes with the homotopy
 operator, for every differentiable map `g`. Unlike `TauCeti.homotopyOperator_mpullback_prodMap_id`,
