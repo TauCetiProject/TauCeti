@@ -13,7 +13,7 @@ import TauCeti.MeasureTheory.Measure.Real
 import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 import TauCeti.Probability.Kernel.Invariance
 import TauCeti.Probability.Moments.Variance
-import TauCeti.Probability.Quantile.Median
+import TauCeti.MeasureTheory.Measure.Median
 
 /-!
 # Cheeger's inequality for finite Markov chains
@@ -113,9 +113,11 @@ theorem Invariant.spectralGap_le_two_mul_bottleneckRatio (hπ : κ.Invariant π)
     nlinarith [mul_nonneg (mul_nonneg (spectralGap_nonneg (κ := κ) (π := π)) h₀.le)
       (show 0 ≤ 1 / 2 - π.real A by linarith)]
   · push Not at hA
-    rw [spectralGap_eq_zero_of_forall_variance_eq_zero fun f =>
-      TauCeti.variance_eq_zero_of_forall_half_lt_measureReal (by simpa only [one_div] using hA)
-        Measurable.of_discrete]
+    rw [spectralGap_eq_zero_of_forall_variance_eq_zero fun f => by
+      obtain ⟨m, hm⟩ := TauCeti.exists_ae_eq_const_of_forall_half_lt_measureReal
+        (by simpa only [one_div] using hA) (Measurable.of_discrete (f := f)).aemeasurable
+      rw [variance_congr hm]
+      simp [variance, evariance]]
     exact mul_nonneg zero_le_two bottleneckRatio_nonneg
 
 /-- **Co-area inequality.** Let `a ≥ 0`. If every superlevel set `L = {a > t}` with `t ≥ 0`
