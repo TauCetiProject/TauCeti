@@ -50,9 +50,8 @@ theorem IsCentral.mem_adjointWeightSpace_one (hI : I.IsCentral)
     (hx : Derivation.cotangentLinearEquiv (B := k) x ∈ I.lieSubalgebra (B := k)) :
     x ∈ Derivation.adjointWeightSpace π 1 := by
   have hcenter : Derivation.cotangentLinearEquiv (B := k) x ∈
-      (CommHopfAlgCat.centerDefiningIdeal H).lieSubalgebra (B := k) := by
-    rw [mem_lieSubalgebra_iff] at hx ⊢
-    exact fun a ha ↦ hx a ((CommHopfAlgCat.centerDefiningIdeal_le_iff H I).mpr hI ha)
+      (CommHopfAlgCat.centerDefiningIdeal H).lieSubalgebra (B := k) :=
+    lieSubalgebra_antitone ((CommHopfAlgCat.centerDefiningIdeal_le_iff H I).mpr hI) hx
   have hcoact :=
     (CommHopfAlgCat.coact_adjointComodule_eq_tmul_one_iff_mem_lieSubalgebra_centerDefiningIdeal
       H x).mpr hcenter

@@ -84,13 +84,19 @@ space.
   `area (pantsGlue P D₁ D₂) = ∫ w^* φ + area D₁ + area D₂` (`TauCeti.Floer.RawCap.area_pantsGlue`).
   For a smooth based pair of pants, this is the form the area term `∫ w^* ω` takes in terms of
   the areas of caps of its three ends.
+* **The reflected cap.** The raw cap of the reflected smooth cap `(s, t) ↦ u (s, -t)` of the
+  reversed loop is the reflected raw cap
+  (`TauCeti.Floer.IsSmoothBasedCap.homotopyClass_comp_prodMap_neg`), and reflection negates the
+  area of raw caps (`TauCeti.Floer.RawCap.area_reflect`), since it reverses the orientation of the
+  disc.
 * **The area of a cap class.** Let `ω` and `c` be homomorphisms on `H₂(M; ℤ)` defining the period
   group `Γ = SphericalPeriodGroup ω c`, and suppose that `ω` of the Hurewicz class of every sphere
   `a` is `∫_a σ`, for a closed `C¹` real two-form `σ`. Then the area of raw caps descends to the cap
   classes `TauCeti.Floer.SphericalCapClass ω c γ` (`TauCeti.Floer.SphericalCapClass.area`).
   Recapping by `B ∈ Γ` adds the area of `B` (`TauCeti.Floer.SphericalCapClass.area_vadd`), and
   gluing a smooth cylinder or a smooth pair of pants to cap classes adds its integral
-  (`TauCeti.Floer.SphericalCapClass.area_glue`, `TauCeti.Floer.SphericalCapClass.area_pantsGlue`).
+  (`TauCeti.Floer.SphericalCapClass.area_glue`, `TauCeti.Floer.SphericalCapClass.area_pantsGlue`),
+  and reflecting it negates its area (`TauCeti.Floer.SphericalCapClass.area_reflect`).
 
 The recapping law is the hypothesis of `TauCeti.Floer.CapClass.lift`, with the area homomorphism
 `TauCeti.sphereIntegralHom` on the group `π₂(M, x)` of spheres. The area is measured with the cap
@@ -127,6 +133,10 @@ oriented from `γ` to its centre, as for `TauCeti.capArea`; the capped action
   `TauCeti.Floer.IsSmoothBasedCap.comp_prodMap_neg`: reversing the loop direction,
   `(s, t) ↦ w (s, -t)`, gives a smooth based homotopy of the reversed loops, and the reflected cap
   of the reversed loop.
+* `TauCeti.Floer.IsSmoothBasedCap.homotopyClass_comp_prodMap_neg`: the raw cap of the reflected cap
+  is the reflected raw cap.
+* `TauCeti.Floer.RawCap.area_reflect`, `TauCeti.Floer.SphericalCapClass.area_reflect`: reflection
+  negates the area.
 * `TauCeti.Floer.IsSmoothBasedHomotopy.rectangleTrans`,
   `TauCeti.Floer.IsSmoothBasedHomotopy.homotopyClass_rectangleTrans`: two smooth based homotopies
   glue to a smooth based homotopy, whose homotopy class is the composite of theirs.
@@ -413,6 +423,18 @@ theorem comp_prodMap_neg (hu : IsSmoothBasedCap I γ u) :
     IsSmoothBasedCap I γ.symm (u ∘ Prod.map id Neg.neg) := by
   -- The reverse of the constant loop is the constant loop.
   simpa only [Path.refl_symm] using IsSmoothBasedHomotopy.comp_prodMap_neg hu
+
+/-- **The raw cap of the reflected cap is the reflected raw cap.** The homotopy class of the
+reflected cap `(s, t) ↦ u (s, -t)` of `γ.symm` is the reflection `TauCeti.Floer.RawCap.reflect` of
+the homotopy class of `u`. -/
+@[simp]
+theorem homotopyClass_comp_prodMap_neg (hu : IsSmoothBasedCap I γ u) :
+    hu.comp_prodMap_neg.homotopyClass = RawCap.reflect hu.homotopyClass := by
+  rw [IsSmoothBasedHomotopy.homotopyClass_def, IsSmoothBasedHomotopy.homotopyClass_def,
+    RawCap.reflect_mk]
+  refine congrArg _ (Path.ext <| funext fun s ↦ Path.ext <| funext fun t ↦ ?_)
+  rw [Path.cast_coe, Path.map_coe]
+  simp [hu.apply_neg, Path.symm_apply]
 
 /-- The generalized loop of the reparametrized double loop of two smooth based caps restricts their
 concatenation `rectangleTrans` to the unit square. -/
@@ -793,6 +815,25 @@ theorem IsSmoothBasedCap.cappedLoopAction_comp_prodMap_one_sub {σ : RoughForm I
   rw [cappedLoopAction_def, rectangleIntegral_comp_prodMap_one_sub (hσ.of_le (by simp))
     (hu.contMDiff.of_le (by simp)), RawCap.area_homotopyClass hσ hdσ hu]
 
+/-- **The area of the reflected cap.** For a closed `C¹` two-form, the area of the reflected raw
+cap `RawCap.reflect D` of the reversed loop `γ.symm` is minus the area of `D`: reflecting the disc
+reverses its orientation. Both loops have smooth based caps once one does
+(`TauCeti.Floer.IsSmoothBasedCap.comp_prodMap_neg`). -/
+theorem RawCap.area_reflect (hφ : IsSmoothForm I 1 φ) (hdφ : mextDeriv φ = 0)
+    (h : ∃ u, IsSmoothBasedCap I γ u) (h' : ∃ u, IsSmoothBasedCap I γ.symm u) (D : RawCap γ) :
+    RawCap.area φ h' (RawCap.reflect D) = -RawCap.area φ h D := by
+  obtain ⟨u, hu⟩ := id h
+  have : Nonempty (RawCap γ) := ⟨D⟩
+  -- Reduce to the raw cap of `u`, whose reflection is the raw cap of the reflected cap.
+  rw [← vsub_vadd D hu.homotopyClass, RawCap.reflect_vadd, RawCap.area_vadd hφ hdφ,
+    RawCap.area_vadd hφ hdφ, ← hu.homotopyClass_comp_prodMap_neg,
+    RawCap.area_homotopyClass hφ hdφ, RawCap.area_homotopyClass hφ hdφ, map_neg]
+  -- By periodicity the reflected cap is `u` reversed in its second coordinate on `[0, 1]`.
+  have hrefl : u ∘ Prod.map id Neg.neg = u ∘ Prod.map id (fun t ↦ 1 - t) :=
+    funext fun z ↦ hu.apply_neg z.1 z.2
+  rw [hrefl, rectangleIntegral_comp_prodMap_id_one_sub φ (hu.contMDiff.mdifferentiable (by simp))]
+  abel
+
 /-- **Gluing a pair of pants to caps adds its area.** Let `w` be a smooth based homotopy from `γ₀`
 to the collared concatenation of `γ₁` and `γ₂`: a smooth pair of pants with output `γ₀` and
 inputs `γ₁`, `γ₂`, whose seam `t = 0` stays at the base point. Its class as a pair of pants
@@ -899,6 +940,13 @@ theorem area_pantsGlue {γ₀ γ₁ γ₂ : Ω M x} {w : ℝ × ℝ → M}
   induction q₁ using induction_on with | h D₁ =>
   induction q₂ using induction_on with
   | h D₂ => rw [pantsGlue_mk, area_mk, area_mk, area_mk, RawCap.area_pantsGlue hσ hdσ hw h₀ h₁ h₂]
+
+/-- **The area of the reflected cap class** of the reversed loop `γ.symm` is minus the area of the
+cap class. -/
+theorem area_reflect (h' : ∃ u, IsSmoothBasedCap I γ.symm u) (q : SphericalCapClass ω c γ) :
+    area hσ hdσ hω h' (reflect q) = -area hσ hdσ hω h q := by
+  induction q using induction_on with
+  | h D => rw [reflect_mk, area_mk, area_mk, RawCap.area_reflect hσ hdσ h h']
 
 variable [PathConnectedSpace M]
 

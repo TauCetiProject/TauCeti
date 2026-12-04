@@ -42,6 +42,7 @@ reflects adjacency, so a bijective one is an automorphism (`SimpleGraph.Hom.isoO
 * `SimpleGraph.commonNeighbors_comap`: the common neighbours in a pullback are the preimage of
   the common neighbours in the graph;
 * `SimpleGraph.map_sup` — pushing forward along any map commutes with joins;
+* `SimpleGraph.induce_compl` — inducing on a set of vertices commutes with complements;
 * `SimpleGraph.restrictFin_adj` — two labels are joined in a window exactly when they are joined
   in the graph;
 * `SimpleGraph.comap_restrictFin_castLE` — a window of a longer window is the shorter window;
@@ -78,6 +79,12 @@ is the image of an edge of `G` or of an edge of `H`. -/
 theorem map_sup (f : V → W) (G H : SimpleGraph V) : (G ⊔ H).map f = G.map f ⊔ H.map f := by
   ext
   grind
+
+/-- Inducing on a set of vertices commutes with taking complements. -/
+@[simp]
+theorem induce_compl (G : SimpleGraph V) (s : Set V) : Gᶜ.induce s = (G.induce s)ᶜ := by
+  ext
+  simp [Subtype.ext_iff]
 
 /-- The window of a graph on `ℕ` spanned by the first `n` labels. -/
 def restrictFin (G : SimpleGraph ℕ) (n : ℕ) : SimpleGraph (Fin n) :=
@@ -145,6 +152,13 @@ theorem mapDart_symm {G : SimpleGraph V} {H : SimpleGraph W} (f : G →g H) (d :
     f.mapDart d.symm = (f.mapDart d).symm := by
   ext <;> simp
 
+/-- Mapping the dart from a vertex to a neighbor gives the dart to the mapped neighbor. -/
+theorem mapDart_dartOfNeighborSet {G : SimpleGraph V} {H : SimpleGraph W} (f : G →g H)
+    (v : V) (w : G.neighborSet v) :
+    f.mapDart (G.dartOfNeighborSet v w) = H.dartOfNeighborSet (f v) (f.mapNeighborSet v w) := by
+  apply Dart.ext
+  simp only [Hom.mapDart_apply, dartOfNeighborSet_toProd, Hom.mapNeighborSet_coe, Prod.map_apply]
+
 /-- The identity homomorphism fixes every dart. -/
 theorem mapDart_id {G : SimpleGraph V} (d : G.Dart) : (Hom.id : G →g G).mapDart d = d :=
   (rfl)
@@ -192,6 +206,18 @@ theorem isoInduceRange_apply {G : SimpleGraph V} {H : SimpleGraph W} (f : G ↪g
 end Embedding
 
 namespace Iso
+
+/-- Relabelling the dart from a vertex to a neighbor gives the dart to the relabelled neighbor. -/
+theorem mapDart_dartOfNeighborSet {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H)
+    (v : V) (w : G.neighborSet v) :
+    e.toHom.mapDart (G.dartOfNeighborSet v w) = H.dartOfNeighborSet (e v) (e.mapNeighborSet v w) :=
+  calc
+    _ = H.dartOfNeighborSet (e.toHom v) (e.toHom.mapNeighborSet v w) :=
+      e.toHom.mapDart_dartOfNeighborSet v w
+    _ = _ := congrArg (H.dartOfNeighborSet (e v)) (by
+      apply Subtype.ext
+      simp only [Hom.mapNeighborSet_coe, Iso.mapNeighborSet_apply_coe, Embedding.coe_toHom,
+        RelIso.coe_toRelEmbedding])
 
 /-- The underlying unordered pair of the image of an edge under a graph isomorphism. -/
 theorem coe_mapEdgeSet {G : SimpleGraph V} {G' : SimpleGraph W} (φ : G ≃g G') (e : G.edgeSet) :
