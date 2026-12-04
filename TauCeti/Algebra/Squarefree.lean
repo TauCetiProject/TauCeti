@@ -197,6 +197,19 @@ theorem not_isSquare_intCast_of_squarefree_of_ne_one {n : ℤ}
     (hsf : Squarefree n) (hne : n ≠ 1) : ¬ IsSquare ((n : ℤ) : ℚ) :=
   Rat.isSquare_intCast_iff.not.mpr (Int.not_isSquare_of_squarefree_of_ne_one hsf hne)
 
+/-- A squarefree integer other than `1` with no odd prime factor is `-1`, `2` or `-2`: its
+absolute value is a squarefree power of `2`. -/
+theorem Int.eq_neg_one_or_eq_two_or_eq_neg_two_of_squarefree {a : ℤ} (hsf : Squarefree a)
+    (hne : a ≠ 1) (hodd : ∀ p : ℕ, p.Prime → Odd p → ¬ (p : ℤ) ∣ a) :
+    a = -1 ∨ a = 2 ∨ a = -2 := by
+  rcases Nat.eq_two_pow_or_exists_odd_prime_and_dvd a.natAbs with ⟨k, hk⟩ | ⟨p, hp, hpa, hpo⟩
+  · have hk1 : k ≤ 1 := by
+      by_contra! h
+      have h4 : 2 * 2 ∣ a.natAbs := hk ▸ (pow_dvd_pow 2 h : 2 ^ 2 ∣ 2 ^ k)
+      exact absurd (Nat.isUnit_iff.1 (Int.squarefree_natAbs.2 hsf 2 h4)) (by norm_num)
+    interval_cases k <;> rcases Int.natAbs_eq_iff.1 hk with h | h <;> simp_all
+  · exact absurd (Int.natCast_dvd.2 hpa) (hodd p hp hpo)
+
 /-- **Squareness depends only on the square class.** Multiplying by the square of a nonzero
 element does not change whether an element is a square. -/
 theorem isSquare_mul_sq_iff {G₀ : Type*} [CommGroupWithZero G₀] {x y : G₀} (hy : y ≠ 0) :
