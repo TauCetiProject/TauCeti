@@ -72,8 +72,10 @@ theorem Algebra.intCast_norm_eq_of_sub_mem_span_natCast {m : ℕ} {a b : S}
   exact Algebra.norm_sub_norm_mem_of_sub_mem_map (by simpa [Ideal.map_span] using h)
 
 /-- A unit congruent to `1` modulo an integer `N` not dividing `2` has integer norm `1`.
-The ring need not be commutative. For the number-field application, see BHW, §9.1,
-pp. 1780–1782. -/
+The ring need not be commutative. For the number-field application, see Birkbeck, Heuer,
+and Williams,
+*Overconvergent Hilbert modular forms via perfectoid modular varieties*, Ann. Inst. Fourier 73
+(2023), §9.1, pp. 1780–1782. -/
 theorem Units.norm_eq_one_of_congruent_one (η : Sˣ) {N : ℤ}
     (hN : ¬ N ∣ (2 : ℤ)) (hη : (η : S) - 1 ∈ Ideal.span {(N : S)}) :
     Algebra.norm ℤ (η : S) = 1 := by
