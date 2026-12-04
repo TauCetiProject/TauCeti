@@ -79,6 +79,8 @@ on `(0, 1)`.
   when its defining function has no zeros off the diagonal.
 * `UnitAddCircle.coe_eq_zero_iff` — a real number vanishes in `ℝ/ℤ` exactly when it is an
   integer.
+* `unitInterval.isOpenEmbedding_coe_Ioo` — the inclusion `[0, 1] → ℝ` is an open embedding on
+  `(0, 1)`.
 * `unitInterval.eq_of_coe_addCircle_eq_of_mem_Ioo`,
   `unitInterval.isOpenEmbedding_coe_addCircle_Ioo` — the quotient map `[0, 1] → ℝ/ℤ` is injective
   at the points of `(0, 1)`, and an open embedding on `(0, 1)`.
@@ -489,18 +491,20 @@ theorem eq_of_coe_addCircle_eq_of_mem_Ioo {s t : I} (ht : t ∈ Ioo (0 : I) 1)
       ⟨s.prop.1, (zero_add (1 : ℝ)).symm ▸ lt_of_le_of_ne s.prop.2 fun h ↦ hs (Subtype.ext h)⟩
       ht' h)
 
+/-- The inclusion `[0, 1] → ℝ` is an open embedding on `(0, 1)`. -/
+theorem isOpenEmbedding_coe_Ioo : IsOpenEmbedding fun s : Ioo (0 : I) 1 ↦ ((s : I) : ℝ) := by
+  refine ⟨IsEmbedding.subtypeVal.comp IsEmbedding.subtypeVal, ?_⟩
+  convert (isOpen_Ioo : IsOpen (Ioo (0 : ℝ) 1)) using 1
+  ext x
+  refine ⟨?_, fun hx ↦ ⟨⟨⟨x, hx.1.le, hx.2.le⟩, hx⟩, rfl⟩⟩
+  rintro ⟨s, rfl⟩
+  exact s.prop
+
 /-- The quotient map `[0, 1] → ℝ / ℤ` is an open embedding on `(0, 1)`. -/
 theorem isOpenEmbedding_coe_addCircle_Ioo :
-    IsOpenEmbedding fun s : Ioo (0 : I) 1 ↦ (((s : I) : ℝ) : AddCircle (1 : ℝ)) := by
-  have hval : IsOpenEmbedding fun s : Ioo (0 : I) 1 ↦ ((s : I) : ℝ) := by
-    refine ⟨IsEmbedding.subtypeVal.comp IsEmbedding.subtypeVal, ?_⟩
-    convert (isOpen_Ioo : IsOpen (Ioo (0 : ℝ) 1)) using 1
-    ext x
-    refine ⟨?_, fun hx ↦ ⟨⟨⟨x, hx.1.le, hx.2.le⟩, hx⟩, rfl⟩⟩
-    rintro ⟨s, rfl⟩
-    exact s.prop
-  exact .of_continuous_injective_isOpenMap (by fun_prop)
+    IsOpenEmbedding fun s : Ioo (0 : I) 1 ↦ (((s : I) : ℝ) : AddCircle (1 : ℝ)) :=
+  .of_continuous_injective_isOpenMap (by fun_prop)
     (fun s s' hss' ↦ Subtype.ext (eq_of_coe_addCircle_eq_of_mem_Ioo s'.prop hss'))
-    (QuotientAddGroup.isOpenMap_coe.comp hval.isOpenMap)
+    (QuotientAddGroup.isOpenMap_coe.comp isOpenEmbedding_coe_Ioo.isOpenMap)
 
 end unitInterval
