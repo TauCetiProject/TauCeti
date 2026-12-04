@@ -46,6 +46,8 @@ probability `π` such that `1 - P + Π` is invertible, as is the case for every 
   `Γ x y = π {x} Z x y + π {y} Z y x + π {x} π {y} - π {x} [x = y]`.
 * `ProbabilityTheory.Kernel.asymptoticVariance_eq_of_sub_transitionMatrix_mulVec_eq`: the Poisson
   formula.
+* `ProbabilityTheory.Kernel.asymptoticVariance_eq_sum_measureReal_mul_sub_sq`: the Poisson
+  formula as the `π`-average `Σ_x π {x} (P (g ^ 2) x - (P g x) ^ 2)` of the row variances of `g`.
 * `ProbabilityTheory.Kernel.asymptoticVariance_nonneg`: `σ²(f) ≥ 0`.
 * `ProbabilityTheory.Kernel.asymptoticVariance_lazyKernel`: the lazy chain has asymptotic variance
   `2 σ²(f) + Var_π f`.
@@ -182,6 +184,22 @@ theorem asymptoticVariance_eq_of_sub_transitionMatrix_mulVec_eq (hπ : κ.Invari
     _ = ∑ x, π.real {x} * (g x ^ 2 - (κ.transitionMatrix *ᵥ g) x ^ 2) := by
         rw [Finset.sum_sub_distrib, ← Finset.mul_sum, h0, mul_zero, sub_zero]
 
+/-- **The Poisson formula, row-variance form.** Let `π` be a stationary probability of a Markov
+kernel such that `1 - P + Π` is invertible. For every solution `g` of the Poisson equation
+`g - P g = f - E_π f`, the asymptotic variance is the `π`-average of the variances
+`P (g ^ 2) - (P g) ^ 2` of `g` under the rows of the kernel:
+`σ²(f) = Σ_x π {x} (P (g ^ 2) x - (P g x) ^ 2)`. -/
+theorem asymptoticVariance_eq_sum_measureReal_mul_sub_sq (hπ : κ.Invariant π)
+    (hA : IsUnit (1 - κ.transitionMatrix + π.stationaryMatrix)) {f g : S → ℝ}
+    (hg : g - κ.transitionMatrix *ᵥ g = f - fun _ => ∫ x, f x ∂π) :
+    κ.asymptoticVariance π f = ∑ x, π.real {x} *
+      ((κ.transitionMatrix *ᵥ fun y => g y ^ 2) x - (κ.transitionMatrix *ᵥ g) x ^ 2) := by
+  rw [asymptoticVariance_eq_of_sub_transitionMatrix_mulVec_eq hπ hA hg]
+  -- Replace `E_π g ^ 2` by `E_π P (g ^ 2)`, using the invariance of `π`.
+  have hinv := hπ.integral_transitionMatrix_mulVec fun x => g x ^ 2
+  simp only [integral_fintype Integrable.of_finite, smul_eq_mul] at hinv
+  simp only [mul_sub, Finset.sum_sub_distrib, hinv]
+
 /-- The asymptotic variance is nonnegative, for a stationary probability `π` of a Markov kernel
 such that `1 - P + Π` is invertible: by the Poisson formula it is the `π`-average of the
 variances `P (g ^ 2) - (P g) ^ 2` of the Poisson solution `g = Z f` under the rows of the
@@ -189,19 +207,10 @@ kernel. -/
 theorem asymptoticVariance_nonneg (hπ : κ.Invariant π)
     (hA : IsUnit (1 - κ.transitionMatrix + π.stationaryMatrix)) (f : S → ℝ) :
     0 ≤ κ.asymptoticVariance π f := by
-  set g := κ.fundamentalMatrix π *ᵥ f
-  rw [asymptoticVariance_eq_of_sub_transitionMatrix_mulVec_eq hπ hA
+  rw [asymptoticVariance_eq_sum_measureReal_mul_sub_sq hπ hA
     (fundamentalMatrix_mulVec_sub_transitionMatrix_mulVec hπ hA f)]
-  -- Replace `E_π g ^ 2` by `E_π P (g ^ 2)`, using the invariance of `π`.
-  have hinv := hπ.integral_transitionMatrix_mulVec fun x => g x ^ 2
-  simp only [integral_fintype Integrable.of_finite, smul_eq_mul] at hinv
-  have hsum : ∑ x, π.real {x} * (g x ^ 2 - (κ.transitionMatrix *ᵥ g) x ^ 2) =
-      ∑ x, π.real {x} *
-        ((κ.transitionMatrix *ᵥ fun y => g y ^ 2) x - (κ.transitionMatrix *ᵥ g) x ^ 2) := by
-    simp only [mul_sub, Finset.sum_sub_distrib, hinv]
-  rw [hsum]
   exact Finset.sum_nonneg fun x _ => mul_nonneg measureReal_nonneg
-    (sub_nonneg.mpr (transitionMatrix_mulVec_apply_sq_le κ g x))
+    (sub_nonneg.mpr (transitionMatrix_mulVec_apply_sq_le κ _ x))
 
 /-- The lazy chain, which stays put with probability `1 / 2` and otherwise moves according to
 `κ`, has asymptotic variance `2 σ²(f) + Var_π f`, for a stationary probability `π` of a Markov
