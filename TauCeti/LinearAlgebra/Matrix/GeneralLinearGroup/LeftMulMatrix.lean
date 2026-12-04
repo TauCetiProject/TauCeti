@@ -50,6 +50,8 @@ The motivating instance is a degree-`2` field extension `E/F`, where this embeds
 * `TauCeti.unitsLeftMulMatrix_injective`: the embedding is injective.
 * `TauCeti.toMatrix_algEquiv_mul_leftMulMatrix`, `TauCeti.conj_unitsLeftMulMatrix`: an algebra
   isomorphism `S ≃ₐ[R] T` conjugates the embedding of `Sˣ` into that of `Tˣ`, by its matrix.
+* `Matrix.GeneralLinearGroup.conj_eq_of_mul_eq`: `g` conjugates `x` to `y` in `GL ι R` once
+  `g * x = y * g` holds between the matrices.
 * `TauCeti.val_det_unitsLeftMulMatrix`: its determinant is `Algebra.norm R`.
 * `TauCeti.trace_unitsLeftMulMatrix`: its trace is `Algebra.trace R S`.
 
@@ -100,6 +102,12 @@ theorem unitsLeftMulMatrix_map_algebraMap (r : Rˣ) :
   rw [coe_unitsLeftMulMatrix, Units.coe_map, MonoidHom.coe_ofClass,
     Algebra.leftMulMatrix_algebraMap, Matrix.GeneralLinearGroup.coe_scalar]
 
+/-- An element `g` of `GL ι R` conjugates `x` to `y` as soon as `g * x = y * g` holds between the
+underlying matrices. -/
+theorem _root_.Matrix.GeneralLinearGroup.conj_eq_of_mul_eq {g x y : GL ι R}
+    (h : (g : Matrix ι ι R) * x = y * g) : MulAut.conj g x = y :=
+  (MulAut.conj_apply g x).trans (mul_inv_eq_iff_eq_mul.mpr (SemiconjBy.units_of_val h))
+
 variable {T : Type*} [Semiring T] [Algebra R T] (bT : Module.Basis ι R T)
 
 /-- The matrix of an algebra isomorphism `e : S ≃ₐ[R] T`, in bases `b` and `bT`, intertwines left
@@ -117,10 +125,9 @@ carries left multiplication by a unit `u` to left multiplication by its image un
 theorem conj_unitsLeftMulMatrix (e : S ≃ₐ[R] T) {g : GL ι R}
     (hg : (g : Matrix ι ι R) = LinearMap.toMatrix b bT e.toLinearMap) (u : Sˣ) :
     MulAut.conj g (unitsLeftMulMatrix b u) = unitsLeftMulMatrix bT (Units.map (e : S →* T) u) := by
-  ext : 1
-  rw [MulAut.conj_apply, Units.val_mul, Units.val_mul, coe_unitsLeftMulMatrix,
-    coe_unitsLeftMulMatrix, Units.coe_map, MonoidHom.coe_ofClass, hg,
-    toMatrix_algEquiv_mul_leftMulMatrix, ← hg, mul_assoc, Units.mul_inv, mul_one]
+  refine Matrix.GeneralLinearGroup.conj_eq_of_mul_eq ?_
+  rw [coe_unitsLeftMulMatrix, coe_unitsLeftMulMatrix, Units.coe_map, MonoidHom.coe_ofClass, hg]
+  exact toMatrix_algEquiv_mul_leftMulMatrix b bT e u
 
 end Semiring
 

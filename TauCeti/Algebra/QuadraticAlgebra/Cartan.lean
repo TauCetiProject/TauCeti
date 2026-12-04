@@ -300,6 +300,7 @@ def extendedCartan (a b : R) : Subgroup (GL (Fin 2) R) where
 
 /-- An element lies in the extended Cartan subgroup exactly when it or its product with the
 canonical involution lies in the Cartan subgroup. -/
+@[simp]
 theorem mem_extendedCartan_iff {g : GL (Fin 2) R} :
     g ∈ extendedCartan a b ↔ g ∈ cartan a b ∨ starMatrix b * g ∈ cartan a b :=
   Iff.rfl
@@ -405,10 +406,10 @@ theorem map_conj_extendedCartan (e : QuadraticAlgebra R a b ≃ₐ[R] QuadraticA
     (hg : (g : Matrix (Fin 2) (Fin 2) R) =
       LinearMap.toMatrix (basis a b) (basis a' b') e.toLinearMap) :
     (extendedCartan a b).map (MulAut.conj g).toMonoidHom = extendedCartan a' b' := by
-  have hinv : MulAut.conj g (starMatrix b) = starMatrix b' := by
-    ext : 1
-    rw [MulAut.conj_apply, Units.val_mul, Units.val_mul, hg, toMatrix_algEquiv_mul_starMatrix,
-      ← hg, mul_assoc, Units.mul_inv, mul_one]
+  have hinv : MulAut.conj g (starMatrix b) = starMatrix b' :=
+    Matrix.GeneralLinearGroup.conj_eq_of_mul_eq <| by
+      rw [hg]
+      exact toMatrix_algEquiv_mul_starMatrix e
   rw [extendedCartan_eq_sup, extendedCartan_eq_sup, Subgroup.map_sup, map_conj_cartan e hg,
     MonoidHom.map_zpowers, MulEquiv.coe_toMonoidHom, hinv]
 
