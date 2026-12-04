@@ -55,14 +55,6 @@ namespace TauCeti.Examples.EnergyIdentity
 open MeasureTheory Set ContinuousLinearMap TauCeti.EvolutionSpace TauCeti.PDE
 open scoped InnerProductSpace Real
 
-/-! ### Sobolev functions on an interval -/
-
-/-- On an interval, the weak gradient of `u ∈ H¹(a, b)` is its weak derivative in the
-direction `1`. -/
-private theorem hasWeakLineDerivOn_one {a b : ℝ} (u : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2) :
-    HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩ (W1p.value u) (W1p.gradient u) 1 := by
-  simpa using (W1p.hasWeakFDerivOn u).hasWeakLineDerivOn (1 : ℝ)
-
 /-! ### `V = H = V* = ℝ` -/
 
 section Real
@@ -106,7 +98,7 @@ theorem not_forall_sq_sub_sq_eq_mul_integral {c : ℝ} (hc : c ≠ 2) :
           g 1 ^ 2 - g 0 ^ 2 = c * ∫ r in (0 : ℝ)..1, f' r * f r := by
   intro h
   set u : W1p volume ⟨Ioo (0 : ℝ) 1, isOpen_Ioo⟩ 2 := W1p.intervalCoord
-  have hf := hasWeakLineDerivOn_one u
+  have hf := W1p.hasWeakLineDerivOn_one u
   have hfg : W1p.value u =ᵐ[volume.restrict (Ioo 0 1)] fun t ↦ t := W1p.value_intervalCoord
   -- The true identity for `f(t) = t` reads `1 = 2 ∫₀¹ f' f`, so the integral is `1 / 2`.
   have hI : ∫ r in (0 : ℝ)..1, W1p.gradient u r * W1p.value u r = 1 / 2 := by
@@ -141,7 +133,7 @@ theorem exists_timeDeriv_eq_zero (hab : a < b) (v : V) :
   have : IsFiniteMeasure
       (volume.restrict ((⟨Ioo a b, isOpen_Ioo⟩ : TopologicalSpace.Opens ℝ) : Set ℝ)) :=
     Real.isFiniteMeasure_restrict_Ioo a b
-  have hf := hasWeakLineDerivOn_one (W1p.const 1 : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2)
+  have hf := W1p.hasWeakLineDerivOn_one (W1p.const 1 : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2)
   rw [W1p.gradient_const] at hf
   have hfg := W1p.value_const_ae (mu := volume) (Omega := ⟨Ioo a b, isOpen_Ioo⟩) (p := 2) 1
   have htr (t : Icc a b) : toContinuousMap hab (smulConst (ι := ι) hf v) t = ι v := by
@@ -194,7 +186,7 @@ theorem exists_timeDeriv_ae_eq_const (hT : 0 < T) (v : V) :
       (∀ t : Icc 0 T, toContinuousMap hT u t = (t : ℝ) • ι v) ∧
       ∀ t : Icc 0 T, (t : ℝ) ^ 2 * ‖ι v‖ ^ 2 = 2 * ∫ r in (0 : ℝ)..t, r * ‖ι v‖ ^ 2 := by
   set f : W1p volume ⟨Ioo 0 T, isOpen_Ioo⟩ 2 := W1p.intervalCoord
-  have hf := hasWeakLineDerivOn_one f
+  have hf := W1p.hasWeakLineDerivOn_one f
   have hfg : W1p.value f =ᵐ[volume.restrict (Ioo 0 T)] fun t ↦ t := W1p.value_intervalCoord
   have hf' : W1p.gradient f =ᵐ[volume.restrict (Ioo 0 T)] fun _ ↦ 1 := W1p.gradient_intervalCoord
   refine ⟨smulConst hf v, ?_, ?_, toContinuousMap_smulConst_apply hT hf v (continuousOn_id' _) hfg,
