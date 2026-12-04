@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Airy.Real
+public import TauCeti.Analysis.SpecialFunctions.Airy.Zeta
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Analysis.Calculus.MeanValue
-import TauCeti.Analysis.ODE.Wronskian
 import TauCeti.Analysis.SpecialFunctions.Airy.RayIntegral
 
 /-!
@@ -24,19 +24,18 @@ point `x`, so `|Ai(x)| ≤ 2/(π x)` for `x > 0`, and `Ai(x) → 0` as `x → �
 
 ## Main results
 
-* `Real.airyZeta`: the variable `ζ = (2/3) x^{3/2}` of DLMF 9.7.1, with `ζ′ = √x`
-  (`Real.hasDerivAt_airyZeta`) and `ζ → ∞` (`Real.tendsto_airyZeta_atTop`).
+* `Real.abs_airyAi_le`: `|Ai(x)| ≤ 2/(π x)` for `x > 0`.
 * `Real.tendsto_airyAi_atTop`: `Ai(x) → 0` as `x → ∞`.
 * `Real.airyAi_pos`, `Real.deriv_airyAi_neg`, `Real.strictAntiOn_airyAi`,
   `Real.strictMonoOn_deriv_airyAi`: on `[0, ∞)`, `Ai > 0` and `Ai′ < 0`, `Ai` is strictly
   decreasing and `Ai′` is strictly increasing.
 * `Real.sqrt_mul_airyAi_lt_neg_deriv_airyAi`: the tail bound `√x Ai(x) < −Ai′(x)` for `x ≥ 0`.
 * `Real.strictAntiOn_exp_airyZeta_mul_airyAi`, `Real.airyAi_le_airyAi_zero_mul_exp_neg_airyZeta`:
-  `e^{ζ} Ai` is strictly decreasing on `[0, ∞)`, so `Ai(x) ≤ Ai(0) e^{−ζ}` there.
-* `TauCeti.eq_real_airy_combination`: every real solution of `w'' = x w` is
-  `π 𝒲{w, Bi}(0) Ai + π 𝒲{Ai, w}(0) Bi`.
+  `e^{ζ} Ai` is strictly decreasing on `[0, ∞)`, where `ζ = (2/3) x^{3/2}` is `Real.airyZeta`, so
+  `Ai(x) ≤ Ai(0) e^{−ζ}` there.
 * `TauCeti.eq_smul_real_airyAi`: a real solution of `w'' = x w` with `w(x) → 0` as `x → ∞` is
-  `w(0) Ai(0)⁻¹ Ai`.
+  `w(0) Ai(0)⁻¹ Ai`; by `TauCeti.eq_real_airy_combination` it is a combination of `Ai` and `Bi`,
+  and `Bi → ∞`.
 
 ## References
 
@@ -52,37 +51,6 @@ open Complex Filter MeasureTheory Set
 open scoped Real Topology
 
 namespace TauCeti
-
-/-! ### The variable `ζ` -/
-
-/-- `ζ = (2/3) x^{3/2}`, the variable of the asymptotic expansions of the Airy functions on the
-positive real axis (DLMF 9.7.1). -/
-def _root_.Real.airyZeta (x : ℝ) : ℝ := 2 / 3 * x ^ (3 / 2 : ℝ)
-
-/-- The defining expression of `ζ`. -/
-theorem _root_.Real.airyZeta_def (x : ℝ) : Real.airyZeta x = 2 / 3 * x ^ (3 / 2 : ℝ) := (rfl)
-
-/-- `ζ(0) = 0`. -/
-@[simp]
-theorem _root_.Real.airyZeta_zero : Real.airyZeta 0 = 0 := by
-  simp [Real.airyZeta_def]
-
-/-- `ζ′ = √x` at every real `x`; for `x < 0` both sides are `0`. -/
-theorem _root_.Real.hasDerivAt_airyZeta (x : ℝ) : HasDerivAt Real.airyZeta (√x) x := by
-  have h := (Real.hasDerivAt_rpow_const (x := x) (p := 3 / 2) (Or.inr (by norm_num))).const_mul
-    (2 / 3 : ℝ)
-  have hx : x ^ (1 / 2 : ℝ) = √x := by
-    rcases le_or_gt 0 x with _ | hx
-    · rw [Real.sqrt_eq_rpow]
-    · rw [Real.rpow_def_of_neg hx, Real.sqrt_eq_zero_of_nonpos hx.le,
-        show (1 / 2 : ℝ) * π = π / 2 by ring, Real.cos_pi_div_two, mul_zero]
-  refine h.congr_deriv ?_
-  rw [← hx, show (3 / 2 : ℝ) - 1 = 1 / 2 by norm_num]
-  ring
-
-/-- `ζ → ∞` as `x → ∞`. -/
-theorem _root_.Real.tendsto_airyZeta_atTop : Tendsto Real.airyZeta atTop atTop :=
-  (tendsto_rpow_atTop (by norm_num)).const_mul_atTop (by norm_num)
 
 /-! ### Decay of `Ai` from its ray integrals -/
 
@@ -112,7 +80,7 @@ private theorem norm_integral_ray_le {c : ℂ} (hc : c ^ 3 = -1) (hc' : ‖c‖ 
         field_simp
 
 /-- `|Ai(x)| ≤ 2/(π x)` for `x > 0`. -/
-private theorem abs_real_airyAi_le {x : ℝ} (hx : 0 < x) : |Real.airyAi x| ≤ 2 / (π * x) := by
+theorem _root_.Real.abs_airyAi_le {x : ℝ} (hx : 0 < x) : |Real.airyAi x| ≤ 2 / (π * x) := by
   have hn₁ : ‖cexp (π * I / 3)‖ = 1 := by simp [Complex.norm_exp]
   have hn₂ : ‖cexp (-(π * I / 3))‖ = 1 := by simp [Complex.norm_exp]
   have hr₁ : (cexp (π * I / 3)).re = 1 / 2 := by simp [exp_pi_mul_I_div_three]
@@ -136,7 +104,7 @@ theorem _root_.Real.tendsto_airyAi_atTop : Tendsto Real.airyAi atTop (𝓝 0) :=
     tendsto_const_nhds.div_atTop (tendsto_id.const_mul_atTop Real.pi_pos)
   refine squeeze_zero_norm' ((eventually_gt_atTop 0).mono fun x hx => ?_) h
   rw [Real.norm_eq_abs]
-  exact abs_real_airyAi_le hx
+  exact Real.abs_airyAi_le hx
 
 /-! ### Sign and monotonicity of `Ai` and `Ai′` on `[0, ∞)` -/
 
@@ -242,7 +210,7 @@ private theorem tendsto_exp_neg_airyZeta_mul :
   have h₁ := Real.strictMonoOn_deriv_airyAi.monotoneOn (mem_Ici.mpr le_rfl)
     (mem_Ici.mpr ht0.le) ht0.le
   have h₂ := Real.deriv_airyAi_neg ht0.le
-  have h₃ := abs_real_airyAi_le ht0
+  have h₃ := Real.abs_airyAi_le ht0
   have hst : √t ≤ t := (Real.sqrt_le_left ht0.le).mpr (by nlinarith)
   have h₄ : |√t * Real.airyAi t| ≤ 2 / π := by
     rw [abs_mul, abs_of_nonneg (Real.sqrt_nonneg t)]
@@ -261,12 +229,9 @@ theorem _root_.Real.sqrt_mul_airyAi_lt_neg_deriv_airyAi {x : ℝ} (hx : 0 ≤ x)
   -- `e^{−ζ} (Ai′ + √x Ai)` is strictly increasing on `[0, ∞)` with limit `0`.
   have hcont : Continuous fun t =>
       Real.exp (-Real.airyZeta t) * (deriv Real.airyAi t + √t * Real.airyAi t) := by
-    have hζ : Continuous Real.airyZeta :=
-      continuous_iff_continuousAt.mpr fun t => (Real.hasDerivAt_airyZeta t).continuousAt
-    have hd : Continuous (deriv Real.airyAi) :=
-      continuous_iff_continuousAt.mpr fun t => (Real.hasDerivAt_deriv_airyAi t).continuousAt
-    exact (Real.continuous_exp.comp hζ.neg).mul
-      (hd.add (Real.continuous_sqrt.mul Real.differentiable_airyAi.continuous))
+    exact (Real.continuous_exp.comp Real.continuous_airyZeta.neg).mul
+      (Real.differentiable_deriv_airyAi.continuous.add
+        (Real.continuous_sqrt.mul Real.differentiable_airyAi.continuous))
   have h := lt_of_tendsto_atTop_of_hasDerivAt_neg (x := x)
     (f := fun t => -(Real.exp (-Real.airyZeta t) * (deriv Real.airyAi t + √t * Real.airyAi t)))
     hcont.neg.continuousOn
@@ -305,23 +270,6 @@ theorem _root_.Real.airyAi_le_airyAi_zero_mul_exp_neg_airyZeta {x : ℝ} (hx : 0
   exact h
 
 /-! ### The recessive solution -/
-
-/-- Every real solution of Airy's equation `w'' = x w` is
-`π (w(0) Bi′(0) − w′(0) Bi(0)) Ai + π (w′(0) Ai(0) − w(0) Ai′(0)) Bi`. -/
-theorem eq_real_airy_combination {w : ℝ → ℝ} (hw : Differentiable ℝ w)
-    (hw' : ∀ x, HasDerivAt (deriv w) (x * w x) x) :
-    w = fun x => π * (w 0 * deriv Real.airyBi 0 - deriv w 0 * Real.airyBi 0) * Real.airyAi x +
-      π * (deriv w 0 * Real.airyAi 0 - w 0 * deriv Real.airyAi 0) * Real.airyBi x := by
-  funext x
-  have hwr {φ : ℝ → ℝ} (hφ : Differentiable ℝ φ) (hφ' : ∀ x, HasDerivAt (deriv φ) (x * φ x) x) :=
-    wronskian_eq_of_hasDerivAt (q := id) isOpen_univ isPreconnected_univ
-      (fun t _ => (hφ t).hasDerivAt) (fun t _ => hφ' t) (fun t _ => (hw t).hasDerivAt)
-      (fun t _ => hw' t) (mem_univ x) (mem_univ 0)
-  have hA := hwr Real.differentiable_airyAi Real.hasDerivAt_deriv_airyAi
-  have hB := hwr Real.differentiable_airyBi Real.hasDerivAt_deriv_airyBi
-  have hπ : π * π⁻¹ = 1 := mul_inv_cancel₀ Real.pi_ne_zero
-  linear_combination (π * Real.airyAi x) * hB - (π * Real.airyBi x) * hA -
-    (π * w x) * Real.wronskian_airyAi_airyBi x - w x * hπ
 
 /-- **`Ai` is the recessive solution**: a real solution of Airy's equation `w'' = x w` that tends
 to `0` at `+∞` is `w(0) Ai(0)⁻¹ Ai`. -/
