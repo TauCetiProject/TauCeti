@@ -12,8 +12,8 @@ import TauCeti.Analysis.Fourier.ZMod.Matrix
 # Parseval for the discrete Fourier transform on `ZMod`
 
 For the unnormalized transform on `ZMod N` with counting measure,
-`ZMod.sum_conj_dft_mul_dft` gives the scaling of the conjugate-product sum and
-`ZMod.sum_norm_dft_sq` gives the resulting squared `ℓ²` norm scaling.
+`TauCeti.sum_conj_dft_mul_dft` gives the scaling of the conjugate-product sum and
+`TauCeti.sum_norm_dft_sq` gives the resulting squared `ℓ²` norm scaling.
 
 ## References
 
@@ -23,10 +23,10 @@ For the unnormalized transform on `ZMod N` with counting measure,
 
 public section
 
-open Matrix
+open Matrix ZMod
 open scoped BigOperators ComplexConjugate
 
-namespace ZMod
+namespace TauCeti
 
 variable {N : ℕ} [NeZero N]
 
@@ -48,4 +48,4 @@ theorem sum_norm_dft_sq (Φ : ZMod N → ℂ) : ∑ k, ‖dft Φ k‖ ^ 2 = (N :
     Complex.conj_mul']
     using sum_conj_dft_mul_dft Φ Φ
 
-end ZMod
+end TauCeti
