@@ -71,17 +71,11 @@ theorem finrank_weightFiltration_eq_iff_exists_intertwiner [IsAlgClosed K]
   have := LieModule.compLieHom (R := K) M (t.toLieHom K)
   let := LieRingModule.compLieHom M' (t'.toLieHom K)
   have := LieModule.compLieHom (R := K) M' (t'.toLieHom K)
-  -- On the restrictions, `E₀₀ - E₁₁` acts by `h` and `h'`.
-  have hH : toEnd K (SpecialLinear.sl (Fin 2) K) M (SpecialLinear.singleSubSingle 0 1 1) =
-      toEnd K L M h :=
-    LinearMap.ext fun m ↦ by simp [LieRingModule.compLieHom_apply]
-  have hH' : toEnd K (SpecialLinear.sl (Fin 2) K) M' (SpecialLinear.singleSubSingle 0 1 1) =
-      toEnd K L' M' h' :=
-    LinearMap.ext fun m ↦ by simp [LieRingModule.compLieHom_apply]
-  -- Equal eigenspace dimensions of `h` and `h'` make the restrictions isomorphic.
+  -- Equal eigenspace dimensions of `h` and `h'` make the restrictions isomorphic, since
+  -- `E₀₀ - E₁₁` acts on them by `h` and `h'`.
   obtain ⟨ψ⟩ :=
     (nonempty_lieModuleEquiv_iff_finrank_eigenspace_eq_slFinTwo (M := M) (N := M')).2 fun s ↦ by
-      rw [hH, hH']
+      rw [t.toEnd_compLieHom_singleSubSingle K M, t'.toEnd_compLieHom_singleSubSingle K M']
       by_cases hs : ∃ z : ℤ, s = z
       · obtain ⟨z, rfl⟩ := hs
         exact finrank_weightFiltration_eq_iff_finrank_eigenspace_eq.1 H z

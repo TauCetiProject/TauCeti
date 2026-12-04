@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.HighestWeight.Weyl.Inversion
-public import TauCeti.Algebra.Lie.Sl2.HighestWeight
+public import TauCeti.Algebra.Lie.Sl2.DiagonalCartan
 public import TauCeti.Algebra.Lie.Weights.Diagonalizable
 
 /-!
@@ -63,8 +63,8 @@ theorem genWeightSpace_slTwoWeight (t : K) :
     Module.End.mem_eigenspace_iff, toEnd_apply_apply]
   refine ⟨fun H ↦ ?_, fun H x ↦ ?_⟩
   · simpa using H (slTwoCartanGenerator K)
-  · rw [eq_smul_slTwoCartanGenerator x, map_smul, SetLike.val_smul, smul_lie,
-      coe_slTwoCartanGenerator, H, slTwoWeight_slTwoCartanGenerator, smul_smul, smul_eq_mul]
+  · rw [eq_smul_slTwoCartanGenerator x]
+    simp [smul_lie, coe_slTwoCartanGenerator, H, slTwoWeight_slTwoCartanGenerator, smul_smul]
 
 /-- **The character of an `sl₂`-module in the coordinate of `h`.** The coefficient of the formal
 character of a finite-dimensional `sl (Fin 2) K`-module at `slTwoWeight t` is the dimension of the
