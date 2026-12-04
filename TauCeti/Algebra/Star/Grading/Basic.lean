@@ -9,8 +9,9 @@ public import Mathlib.Algebra.Star.NonUnitalSubalgebra
 public import Mathlib.Algebra.CharP.Invertible
 public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Algebra.Star.UnitaryStarAlgAut
-public import TauCeti.Algebra.Module.LinearMap.Involution
 public import TauCeti.Algebra.Star.Unitary.Basic
+public import TauCeti.LinearAlgebra.Eigenspace.Involution
+public import TauCeti.LinearAlgebra.Eigenspace.Separation
 
 /-!
 # `ℤ/2`-graded star algebras
@@ -31,8 +32,9 @@ conjugation `a ↦ u a u` by a self-adjoint unitary `u`.
   `mul_mem_odd_of_mem_odd_of_mem_even`, `star_mem_odd`.
 * `TauCeti.StarGrading.evenPart`, `oddPart`: the projections `a ↦ (a ± γ a) / 2`, with
   `evenPart_add_oddPart`, `eq_zero_of_mem_even_of_mem_odd`, the direct-sum decomposition
-  `isCompl_even_odd` and its uniqueness `evenPart_eq_of_add`, `oddPart_eq_of_add`, all specialised
-  from the decomposition of a linear involution (`LinearMap.isCompl_eqLocus_id_neg_id`).
+  `isCompl_even_odd` and its uniqueness `evenPart_eq_of_add`, `oddPart_eq_of_add`, specialised from
+  the eigenspace projections of an involution (`Module.End.eigenProjOfInvolutive`,
+  `TauCeti.isCompl_eigenspace_one_neg_one`) through `toSubmodule_even` and `odd_eq_eigenspace`.
 * `TauCeti.StarGrading.ofSelfAdjointUnitary`: the inner grading `a ↦ u a u` of a self-adjoint
   unitary `u`; its even elements commute with `u` (`mem_even_ofSelfAdjointUnitary_iff`) and its
   odd elements anticommute with `u` (`mem_odd_ofSelfAdjointUnitary_iff`).
@@ -154,33 +156,60 @@ theorem mul_mem_odd_of_mem_odd_of_mem_even {a b : A} (ha : a ∈ γ.odd) (hb : b
 theorem star_mem_odd {a : A} (ha : a ∈ γ.odd) : star a ∈ γ.odd := by
   rw [mem_odd, map_star, mem_odd.mp ha, star_neg]
 
-/-- An element both even and odd vanishes. -/
-theorem eq_zero_of_mem_even_of_mem_odd {a : A} (he : a ∈ γ.even) (ho : a ∈ γ.odd) : a = 0 :=
-  Submodule.disjoint_def.mp (γ : A →ₗ[ℂ] A).disjoint_eqLocus_id_neg_id a he ho
-
 theorem mem_even_trivial (a : A) : a ∈ (trivial A).even := mem_even.mpr (trivial_apply a)
 
 /-! ### The even/odd decomposition -/
 
 variable (γ)
 
-/-- The even part `(a + γ a) / 2` of an element. -/
-noncomputable def evenPart : A →ₗ[ℂ] A := (γ : A →ₗ[ℂ] A).evenPart
+/-- The even part of a grading is the `1`-eigenspace of `γ`. -/
+theorem toSubmodule_even : γ.even.toSubmodule = Module.End.eigenspace (γ : A →ₗ[ℂ] A) 1 :=
+  Submodule.ext fun _ ↦ by simp
 
-/-- The odd part `(a - γ a) / 2` of an element. -/
-noncomputable def oddPart : A →ₗ[ℂ] A := (γ : A →ₗ[ℂ] A).oddPart
+/-- The odd part of a grading is the `-1`-eigenspace of `γ`. -/
+theorem odd_eq_eigenspace : γ.odd = Module.End.eigenspace (γ : A →ₗ[ℂ] A) (-1) :=
+  Submodule.ext fun _ ↦ by simp
+
+/-- The even and odd parts of a grading are complementary subspaces. -/
+theorem isCompl_even_odd : IsCompl γ.even.toSubmodule γ.odd := by
+  rw [toSubmodule_even, odd_eq_eigenspace]
+  exact isCompl_eigenspace_one_neg_one (isUnit_of_invertible 2) fun _ ↦ by simp
+
+variable {γ} in
+/-- An element both even and odd vanishes. -/
+theorem eq_zero_of_mem_even_of_mem_odd {a : A} (he : a ∈ γ.even) (ho : a ∈ γ.odd) : a = 0 :=
+  Submodule.disjoint_def.mp γ.isCompl_even_odd.disjoint a he ho
+
+/-- The even part `(a + γ a) / 2` of an element: the projection `Module.End.eigenProjOfInvolutive`
+onto the `1`-eigenspace of `γ`. -/
+noncomputable def evenPart : A →ₗ[ℂ] A :=
+  (Module.End.eigenspace (γ : A →ₗ[ℂ] A) 1).subtype ∘ₗ
+    Module.End.eigenProjOfInvolutive (g := (γ : A →ₗ[ℂ] A)) (fun _ ↦ by simp) (one_mul 1)
+
+/-- The odd part `(a - γ a) / 2` of an element: the projection `Module.End.eigenProjOfInvolutive`
+onto the `-1`-eigenspace of `γ`. -/
+noncomputable def oddPart : A →ₗ[ℂ] A :=
+  (Module.End.eigenspace (γ : A →ₗ[ℂ] A) (-1)).subtype ∘ₗ
+    Module.End.eigenProjOfInvolutive (g := (γ : A →ₗ[ℂ] A)) (fun _ ↦ by simp)
+      ((neg_mul_neg (1 : ℂ) 1).trans (one_mul 1))
 
 theorem evenPart_apply (a : A) : γ.evenPart a = (2 : ℂ)⁻¹ • (a + γ a) := by
-  simp [evenPart, LinearMap.evenPart_apply, invOf_eq_inv]
+  have h := Module.End.coe_eigenProjOfInvolutive_apply (g := (γ : A →ₗ[ℂ] A))
+    (fun _ ↦ by simp) (one_mul 1) a
+  rw [one_smul, invOf_eq_inv] at h
+  exact h
 
 theorem oddPart_apply (a : A) : γ.oddPart a = (2 : ℂ)⁻¹ • (a - γ a) := by
-  simp [oddPart, LinearMap.oddPart_apply, invOf_eq_inv]
+  have h := Module.End.coe_eigenProjOfInvolutive_apply (g := (γ : A →ₗ[ℂ] A))
+    (fun _ ↦ by simp) ((neg_mul_neg (1 : ℂ) 1).trans (one_mul 1)) a
+  rw [neg_one_smul, ← sub_eq_add_neg, invOf_eq_inv] at h
+  exact h
 
 theorem evenPart_mem_even (a : A) : γ.evenPart a ∈ γ.even :=
-  (γ : A →ₗ[ℂ] A).evenPart_mem_eqLocus_id γ.apply_apply a
+  (SetLike.ext_iff.mp γ.toSubmodule_even _).mpr (Subtype.property _)
 
 theorem oddPart_mem_odd (a : A) : γ.oddPart a ∈ γ.odd :=
-  (γ : A →ₗ[ℂ] A).oddPart_mem_eqLocus_neg_id γ.apply_apply a
+  (SetLike.ext_iff.mp γ.odd_eq_eigenspace _).mpr (Subtype.property _)
 
 @[simp] theorem map_evenPart (a : A) : γ (γ.evenPart a) = γ.evenPart a :=
   mem_even.mp (γ.evenPart_mem_even a)
@@ -190,33 +219,33 @@ theorem oddPart_mem_odd (a : A) : γ.oddPart a ∈ γ.odd :=
 
 /-- Every element is the sum of its even and odd parts. -/
 @[simp] theorem evenPart_add_oddPart (a : A) : γ.evenPart a + γ.oddPart a = a :=
-  LinearMap.evenPart_add_oddPart _ a
+  Module.End.eigenProjOfInvolutive_add_eigenProjOfInvolutive_neg _ _ _ a
 
 theorem evenPart_eq_self_of_mem_even {a : A} (ha : a ∈ γ.even) : γ.evenPart a = a :=
-  LinearMap.evenPart_eq_self_of_mem_eqLocus_id _ ha
+  congrArg Subtype.val <| Module.End.eigenProjOfInvolutive_apply_of_mem _ _
+    ⟨a, (SetLike.ext_iff.mp γ.toSubmodule_even a).mp ha⟩
 
 theorem oddPart_eq_self_of_mem_odd {a : A} (ha : a ∈ γ.odd) : γ.oddPart a = a :=
-  LinearMap.oddPart_eq_self_of_mem_eqLocus_neg_id _ ha
+  congrArg Subtype.val <| Module.End.eigenProjOfInvolutive_apply_of_mem _ _
+    ⟨a, (SetLike.ext_iff.mp γ.odd_eq_eigenspace a).mp ha⟩
 
 theorem evenPart_eq_zero_of_mem_odd {a : A} (ha : a ∈ γ.odd) : γ.evenPart a = 0 :=
-  LinearMap.evenPart_eq_zero_of_mem_eqLocus_neg_id _ ha
+  congrArg Subtype.val <| Module.End.eigenProjOfInvolutive_apply_of_mem_neg _ _
+    (one_mul (-1)) ⟨a, (SetLike.ext_iff.mp γ.odd_eq_eigenspace a).mp ha⟩
 
 theorem oddPart_eq_zero_of_mem_even {a : A} (ha : a ∈ γ.even) : γ.oddPart a = 0 :=
-  LinearMap.oddPart_eq_zero_of_mem_eqLocus_id _ ha
-
-/-- The even and odd parts of a grading are complementary subspaces. -/
-theorem isCompl_even_odd : IsCompl γ.even.toSubmodule γ.odd :=
-  (γ : A →ₗ[ℂ] A).isCompl_eqLocus_id_neg_id γ.apply_apply
+  congrArg Subtype.val <| Module.End.eigenProjOfInvolutive_apply_of_mem_neg _ _
+    (neg_one_mul 1) ⟨a, (SetLike.ext_iff.mp γ.toSubmodule_even a).mp ha⟩
 
 /-- The even/odd decomposition is unique: the even summand is the even part. -/
 theorem evenPart_eq_of_add {a e o : A} (he : e ∈ γ.even) (ho : o ∈ γ.odd) (h : e + o = a) :
-    γ.evenPart a = e :=
-  LinearMap.evenPart_eq_of_add _ he ho h
+    γ.evenPart a = e := by
+  rw [← h, map_add, γ.evenPart_eq_self_of_mem_even he, γ.evenPart_eq_zero_of_mem_odd ho, add_zero]
 
 /-- The even/odd decomposition is unique: the odd summand is the odd part. -/
 theorem oddPart_eq_of_add {a e o : A} (he : e ∈ γ.even) (ho : o ∈ γ.odd) (h : e + o = a) :
-    γ.oddPart a = o :=
-  LinearMap.oddPart_eq_of_add _ he ho h
+    γ.oddPart a = o := by
+  rw [← h, map_add, γ.oddPart_eq_zero_of_mem_even he, γ.oddPart_eq_self_of_mem_odd ho, zero_add]
 
 /-! ### Inner gradings -/
 

@@ -32,7 +32,8 @@ which the representation of a Kasparov cycle is graded and its operator is odd.
   bounded operator `toContinuousLinearMap`.
 * `TauCeti.CStarModuleGrading.even`, `odd`, `evenPart`, `oddPart`: even and odd vectors, the
   projections `x ↦ (x ± S x) / 2`, and the decomposition `isCompl_even_odd` (specialised from
-  `LinearMap.isCompl_eqLocus_id_neg_id`), with the parity rules `smul_mem_even_of_mem_even`,
+  `Module.End.eigenProjOfInvolutive` and `TauCeti.isCompl_eigenspace_one_neg_one`), with the parity
+  rules `smul_mem_even_of_mem_even`,
   `smul_mem_odd_of_mem_even_of_mem_odd`, `smul_mem_odd_of_mem_odd_of_mem_even`,
   `smul_mem_even_of_mem_odd`, `inner_mem_even_of_mem_even`, `inner_mem_odd_of_mem_even_of_mem_odd`,
   `inner_mem_odd_of_mem_odd_of_mem_even`, `inner_mem_even_of_mem_odd`.
@@ -121,23 +122,19 @@ theorem surjective : Function.Surjective S := fun x ↦ ⟨S x, S.apply_apply x�
 
 /-! #### Even and odd vectors -/
 
-/-- The even vectors `{x | S x = x}`. -/
-def even : Submodule ℂ E := LinearMap.eqLocus S.toLinearMap LinearMap.id
+/-- The even vectors `{x | S x = x}`, the `1`-eigenspace of `S`. -/
+def even : Submodule ℂ E := Module.End.eigenspace S.toLinearMap 1
 
-/-- The odd vectors `{x | S x = -x}`. -/
-def odd : Submodule ℂ E := LinearMap.eqLocus S.toLinearMap (-LinearMap.id)
+/-- The odd vectors `{x | S x = -x}`, the `-1`-eigenspace of `S`. -/
+def odd : Submodule ℂ E := Module.End.eigenspace S.toLinearMap (-1)
 
 variable {S}
 
 @[simp] theorem mem_even {x : E} : x ∈ S.even ↔ S x = x := by
-  simp [even, LinearMap.mem_eqLocus]
+  simp [even]
 
 @[simp] theorem mem_odd {x : E} : x ∈ S.odd ↔ S x = -x := by
-  simp [odd, LinearMap.mem_eqLocus]
-
-/-- A vector both even and odd vanishes. -/
-theorem eq_zero_of_mem_even_of_mem_odd {x : E} (he : x ∈ S.even) (ho : x ∈ S.odd) : x = 0 :=
-  Submodule.disjoint_def.mp S.toLinearMap.disjoint_eqLocus_id_neg_id x he ho
+  simp [odd]
 
 /-- An even coefficient acting on an even vector gives an even vector. -/
 theorem smul_mem_even_of_mem_even {a : A} {x : E} (ha : a ∈ γ.even) (hx : x ∈ S.even) :
@@ -185,53 +182,75 @@ theorem inner_mem_even_of_mem_odd {x y : E} (hx : x ∈ S.odd) (hy : y ∈ S.odd
 
 variable (S)
 
-/-- The even part `(x + S x) / 2` of a vector. -/
-noncomputable def evenPart : E →ₗ[ℂ] E := S.toLinearMap.evenPart
+/-- The even and odd vectors of a graded module are complementary subspaces. -/
+theorem isCompl_even_odd : IsCompl S.even S.odd :=
+  isCompl_eigenspace_one_neg_one (isUnit_of_invertible 2) fun _ ↦ by simp
 
-/-- The odd part `(x - S x) / 2` of a vector. -/
-noncomputable def oddPart : E →ₗ[ℂ] E := S.toLinearMap.oddPart
+variable {S} in
+/-- A vector both even and odd vanishes. -/
+theorem eq_zero_of_mem_even_of_mem_odd {x : E} (he : x ∈ S.even) (ho : x ∈ S.odd) : x = 0 :=
+  Submodule.disjoint_def.mp S.isCompl_even_odd.disjoint x he ho
+
+/-- The even part `(x + S x) / 2` of a vector: the projection `Module.End.eigenProjOfInvolutive`
+onto the `1`-eigenspace of `S`. -/
+noncomputable def evenPart : E →ₗ[ℂ] E :=
+  (Module.End.eigenspace S.toLinearMap 1).subtype ∘ₗ
+    Module.End.eigenProjOfInvolutive (g := S.toLinearMap) (fun _ ↦ by simp) (one_mul 1)
+
+/-- The odd part `(x - S x) / 2` of a vector: the projection `Module.End.eigenProjOfInvolutive`
+onto the `-1`-eigenspace of `S`. -/
+noncomputable def oddPart : E →ₗ[ℂ] E :=
+  (Module.End.eigenspace S.toLinearMap (-1)).subtype ∘ₗ
+    Module.End.eigenProjOfInvolutive (g := S.toLinearMap) (fun _ ↦ by simp)
+      ((neg_mul_neg (1 : ℂ) 1).trans (one_mul 1))
 
 theorem evenPart_apply (x : E) : S.evenPart x = (2 : ℂ)⁻¹ • (x + S x) := by
-  simp [evenPart, LinearMap.evenPart_apply, invOf_eq_inv]
+  have h := Module.End.coe_eigenProjOfInvolutive_apply (g := S.toLinearMap)
+    (fun _ ↦ by simp) (one_mul 1) x
+  rw [one_smul, invOf_eq_inv] at h
+  exact h
 
 theorem oddPart_apply (x : E) : S.oddPart x = (2 : ℂ)⁻¹ • (x - S x) := by
-  simp [oddPart, LinearMap.oddPart_apply, invOf_eq_inv]
+  have h := Module.End.coe_eigenProjOfInvolutive_apply (g := S.toLinearMap)
+    (fun _ ↦ by simp) ((neg_mul_neg (1 : ℂ) 1).trans (one_mul 1)) x
+  rw [neg_one_smul, ← sub_eq_add_neg, invOf_eq_inv] at h
+  exact h
 
-theorem evenPart_mem_even (x : E) : S.evenPart x ∈ S.even :=
-  S.toLinearMap.evenPart_mem_eqLocus_id S.apply_apply x
+theorem evenPart_mem_even (x : E) : S.evenPart x ∈ S.even := Subtype.property _
 
-theorem oddPart_mem_odd (x : E) : S.oddPart x ∈ S.odd :=
-  S.toLinearMap.oddPart_mem_eqLocus_neg_id S.apply_apply x
+theorem oddPart_mem_odd (x : E) : S.oddPart x ∈ S.odd := Subtype.property _
 
 /-- Every vector is the sum of its even and odd parts. -/
 @[simp] theorem evenPart_add_oddPart (x : E) : S.evenPart x + S.oddPart x = x :=
-  S.toLinearMap.evenPart_add_oddPart x
+  Module.End.eigenProjOfInvolutive_add_eigenProjOfInvolutive_neg _ _ _ x
+
+variable {S}
 
 theorem evenPart_eq_self_of_mem_even {x : E} (hx : x ∈ S.even) : S.evenPart x = x :=
-  S.toLinearMap.evenPart_eq_self_of_mem_eqLocus_id hx
+  congrArg Subtype.val <| Module.End.eigenProjOfInvolutive_apply_of_mem _ _ ⟨x, hx⟩
 
 theorem oddPart_eq_self_of_mem_odd {x : E} (hx : x ∈ S.odd) : S.oddPart x = x :=
-  S.toLinearMap.oddPart_eq_self_of_mem_eqLocus_neg_id hx
+  congrArg Subtype.val <| Module.End.eigenProjOfInvolutive_apply_of_mem _ _ ⟨x, hx⟩
 
 theorem evenPart_eq_zero_of_mem_odd {x : E} (hx : x ∈ S.odd) : S.evenPart x = 0 :=
-  S.toLinearMap.evenPart_eq_zero_of_mem_eqLocus_neg_id hx
+  congrArg Subtype.val <| Module.End.eigenProjOfInvolutive_apply_of_mem_neg _ _
+    (one_mul (-1)) ⟨x, hx⟩
 
 theorem oddPart_eq_zero_of_mem_even {x : E} (hx : x ∈ S.even) : S.oddPart x = 0 :=
-  S.toLinearMap.oddPart_eq_zero_of_mem_eqLocus_id hx
-
-/-- The even and odd vectors of a graded module are complementary subspaces. -/
-theorem isCompl_even_odd : IsCompl S.even S.odd :=
-  S.toLinearMap.isCompl_eqLocus_id_neg_id S.apply_apply
+  congrArg Subtype.val <| Module.End.eigenProjOfInvolutive_apply_of_mem_neg _ _
+    (neg_one_mul 1) ⟨x, hx⟩
 
 /-- The even/odd decomposition is unique: the even summand is the even part. -/
 theorem evenPart_eq_of_add {x e o : E} (he : e ∈ S.even) (ho : o ∈ S.odd) (h : e + o = x) :
-    S.evenPart x = e :=
-  S.toLinearMap.evenPart_eq_of_add he ho h
+    S.evenPart x = e := by
+  rw [← h, map_add, evenPart_eq_self_of_mem_even he, evenPart_eq_zero_of_mem_odd ho, add_zero]
 
 /-- The even/odd decomposition is unique: the odd summand is the odd part. -/
 theorem oddPart_eq_of_add {x e o : E} (he : e ∈ S.even) (ho : o ∈ S.odd) (h : e + o = x) :
-    S.oddPart x = o :=
-  S.toLinearMap.oddPart_eq_of_add he ho h
+    S.oddPart x = o := by
+  rw [← h, map_add, oddPart_eq_zero_of_mem_even he, oddPart_eq_self_of_mem_odd ho, zero_add]
+
+variable (S)
 
 /-! #### Basic gradings -/
 
