@@ -433,11 +433,9 @@ theorem compCLMOfSubmersion_transportCLM_tensorProduct
       hk₂s (V₀ := Ω₀ ×ˢ O₀) (Opens.coe_prod Ω₀ O₀) (V := Ω ×ˢ O) (Opens.coe_prod Ω O)
       (hk := by rw [Opens.coe_prod]; exact hk₁.prodMap hk₂)
       (hkV := by rw [Opens.coe_prod, Opens.coe_prod]; exact hk₁Ω.prodMap hk₂O)
-      (hks := fun p hp ↦ surjective_fderiv_prodMap
-        ((hk₁.contDiffAt (Ω₀.isOpen.mem_nhds (Opens.mem_prod.1 hp).1)).differentiableAt
-          (by simp))
-        ((hk₂.contDiffAt (O₀.isOpen.mem_nhds (Opens.mem_prod.1 hp).2)).differentiableAt
-          (by simp)) (hk₁s _ (Opens.mem_prod.1 hp).1) (hk₂s _ (Opens.mem_prod.1 hp).2)) S T,
+      (hks := fun p hp ↦ surjective_fderiv_prodMap_of_differentiableOn Ω₀.isOpen O₀.isOpen
+        (hk₁.differentiableOn (by simp)) (hk₂.differentiableOn (by simp)) hk₁s hk₂s p
+        (Opens.mem_prod.1 hp)) S T,
     compCLMOfSubmersion_apply]
   congr 1
   -- Both sides are the fibre integral of `φ` along `k₁ × k₂`, moved between the two products.

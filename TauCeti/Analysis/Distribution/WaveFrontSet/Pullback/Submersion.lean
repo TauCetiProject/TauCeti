@@ -110,16 +110,6 @@ theorem NoOppositeCovectorsOn.compCLMOfSubmersion {μ : Measure E₀} [μ.IsAddH
   have : η₂ = -η₁ := hinj (by rw [hξ₂, map_neg, hξ₁])
   exact h η₁ hη₁ (this ▸ hη₂)
 
-omit [FiniteDimensional ℝ E₀] [MeasurableSpace E₀] [BorelSpace E₀] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] in
-include hk hks in
-/-- The product `k × k` of a submersion with itself is a submersion on `Ω₀ ×ˢ Ω₀`. -/
-private theorem surjective_fderiv_prodMap_self {p : E₀ × E₀}
-    (hp : p ∈ (Ω₀ : Set E₀) ×ˢ (Ω₀ : Set E₀)) : Surjective (fderiv ℝ (Prod.map k k) p) :=
-  surjective_fderiv_prodMap ((hk.contDiffAt (Ω₀.isOpen.mem_nhds hp.1)).differentiableAt (by simp))
-    ((hk.contDiffAt (Ω₀.isOpen.mem_nhds hp.2)).differentiableAt (by simp)) (hks _ hp.1)
-    (hks _ hp.2)
-
 /-- The product `k × k` of a submersion with itself, on the Euclidean products `WithLp 2 (E₀ × E₀)`
 and `WithLp 2 (E × E)`. -/
 private abbrev prodMapL2 (k : E₀ → E) : WithLp 2 (E₀ × E₀) → WithLp 2 (E × E) :=
@@ -144,7 +134,9 @@ private theorem surjective_fderiv_prodMapL2 :
   rw [ContinuousLinearEquiv.comp_fderiv, ContinuousLinearEquiv.comp_right_fderiv,
     ContinuousLinearMap.coe_comp, ContinuousLinearMap.coe_comp]
   exact (ContinuousLinearEquiv.surjective _).comp
-    ((surjective_fderiv_prodMap_self hk hks (hW₀ q hq)).comp (ContinuousLinearEquiv.surjective _))
+    ((surjective_fderiv_prodMap_of_differentiableOn Ω₀.isOpen Ω₀.isOpen
+      (hk.differentiableOn (by simp)) (hk.differentiableOn (by simp)) hks hks _ (hW₀ q hq)).comp
+        (ContinuousLinearEquiv.surjective _))
 
 omit [FiniteDimensional ℝ E₀] [MeasurableSpace E₀] [BorelSpace E₀] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] in
