@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.Grp.Limits
+public import TauCeti.Algebra.Category.Grp.Limits
 public import TauCeti.CategoryTheory.CofilteredSystem
 public import TauCeti.CategoryTheory.Pro.Hom
 
@@ -72,14 +72,10 @@ theorem isIso_lift_mapCone_of_finite {F : I ⥤ Type u} [∀ i, Finite (F.obj i)
   · -- `g` is a retraction of the projection to `F.obj i`, as the projection to `F.obj k₀` is
     -- injective.
     have : g ((e x).val i) = e x := hinj <| (hg _).trans ((e x).prop b)
-    rw [types_comp_apply, TypeCat.ofHom_apply, Function.comp_apply,
-      ← Types.isLimitEquivSections_apply hc, this, Equiv.symm_apply_apply]
-    -- The right side is the identity of `c.pt` applied to `x`.
-    rfl
+    simpa [e] using congrArg e.symm this
   · obtain ⟨k, a, b', h⟩ := Functor.exists_eval_section_apply_map_eq_map hinj hg j
     refine ⟨k, a, b', ConcreteCategory.hom_ext _ _ fun y ↦ ?_⟩
-    rw [types_comp_apply, types_comp_apply, TypeCat.ofHom_apply, Function.comp_apply,
-      Types.isLimitEquivSections_symm_apply, h]
+    simp [e, h]
 
 /-- **A cofiltered system of finite groups with finite limit is pro-constant.** If `F` is a
 cofiltered diagram of finite groups and `c` is a limit cone over `F` with finite vertex, then the
@@ -96,33 +92,42 @@ theorem isIso_lift_mapCone_of_finite_grpCat {F : I ⥤ GrpCat.{u}} [∀ i, Finit
   have : Finite U.sections := .of_equiv c.pt e
   obtain ⟨k₀, hk₀⟩ := U.eventually_injective_eval_section
   have hinj : Injective fun s : U.sections ↦ s.val k₀ := hk₀ k₀ (𝟙 k₀)
-  have hinj' : Injective (GrpCat.sectionsπMonoidHom F k₀) := hinj
+  have hinj' : Injective (GrpCat.sectionsπMonoidHom F k₀) := fun s t h ↦
+    hinj (by simpa using h)
   obtain ⟨i, b, hb⟩ := U.exists_range_map_eq_range_eval_section k₀
   -- The lift of `F.map b` through the projection at `k₀`, which is injective: a homomorphism to
   -- the group of sections.
-  let g : F.obj i →* U.sections := (MonoidHom.ofInjective hinj').symm.toMonoidHom.comp
-    ((F.map b).hom.codRestrict _ fun y ↦ MonoidHom.mem_range.2 (hb.subset (mem_range_self y)))
-  have hg (y : F.obj i) : (g y).val k₀ = U.map b y := MonoidHom.apply_ofInjective_symm hinj' _
+  let r := (F.map b).hom.codRestrict (GrpCat.sectionsπMonoidHom F k₀).range fun y ↦ by
+    simpa [U] using hb.subset (mem_range_self y)
+  let g : F.obj i →* U.sections := (MonoidHom.ofInjective hinj').symm.toMonoidHom.comp r
+  have hg (y : F.obj i) : (g y).val k₀ = U.map b y := by
+    have := MonoidHom.apply_ofInjective_symm hinj' (r y)
+    rw [GrpCat.sectionsπMonoidHom_apply] at this
+    simpa [g, r, U] using this
   -- The cone with vertex `F.obj i` whose legs are the values of `g`.
   let d : Cone F :=
     { pt := F.obj i
       π :=
         { app j := GrpCat.ofHom ((GrpCat.sectionsπMonoidHom F j).comp g)
+          -- The legs are compatible because each `g y` is a section.
           naturality j j' f := by
             ext y
-            exact ((g y).prop f).symm } }
+            simpa [U] using ((g y).prop f).symm } }
   refine (isIso_lift_mapCone_iff c).2 ⟨i, hc.lift d, hc.hom_ext fun j ↦ ?_, fun j ↦ ?_⟩
-  · rw [Category.assoc, hc.fac]
+  · -- `g` is a retraction of the projection to `F.obj i`, as the projection to `F.obj k₀` is
+    -- injective; compare the values at `j` of the sections `g (c.π.app i x)` and `e x`.
+    rw [Category.assoc, hc.fac]
     ext x
-    -- By the definitions of `d` and `e`, the two sides are the values at `j` of the sections
-    -- `g (c.π.app i x)` and `e x`; they agree because `g` is a retraction of the projection to
-    -- `F.obj i`, the projection to `F.obj k₀` being injective.
-    exact congrArg (fun s : U.sections ↦ s.val j) (hinj <| (hg _).trans ((e x).prop b))
+    have : g ((e x).val i) = e x := hinj <| (hg _).trans ((e x).prop b)
+    have h := congrArg (fun s : U.sections ↦ s.val j) this
+    simp only [e, U, Types.isLimitEquivSections_apply] at h
+    simpa [d, U] using h
   · obtain ⟨k, a, b', h⟩ := Functor.exists_eval_section_apply_map_eq_map hinj hg j
     refine ⟨k, a, b', ?_⟩
     rw [hc.fac]
     ext y
-    exact h y
+    -- The leg of `d` at `j` sends `F.map a y` to the value at `j` of `g (F.map a y)`.
+    simpa [d, U] using h y
 
 /-- **A cofiltered system of finite commutative groups with finite limit is pro-constant.** If `F`
 is a cofiltered diagram of finite commutative groups and `c` is a limit cone over `F` with finite
@@ -134,8 +139,10 @@ over `F` with finite vertex, then the comparison from the constant pro-abelian g
 the pro-abelian group presented by `F` is an isomorphism. -/]
 theorem isIso_lift_mapCone_of_finite_commGrpCat {F : I ⥤ CommGrpCat.{u}} [∀ i, Finite (F.obj i)]
     {c : Cone F} (hc : IsLimit c) [Finite c.pt] : IsIso (lift (const.mapCone c)) := by
-  have : Finite ((forget₂ CommGrpCat GrpCat).mapCone c).pt := ‹Finite c.pt›
-  have : ∀ i, Finite ((F ⋙ forget₂ CommGrpCat GrpCat).obj i) := ‹∀ i, Finite (F.obj i)›
+  -- `forget₂ CommGrpCat GrpCat` does not change the underlying types.
+  have : Finite ((forget₂ CommGrpCat GrpCat).mapCone c).pt := inferInstanceAs (Finite c.pt)
+  have (i : I) : Finite ((F ⋙ forget₂ CommGrpCat GrpCat).obj i) :=
+    inferInstanceAs (Finite (F.obj i))
   exact (isIso_lift_mapCone_mapCone_iff (forget₂ CommGrpCat GrpCat) c).1
     (isIso_lift_mapCone_of_finite_grpCat (isLimitOfPreserves _ hc))
 
