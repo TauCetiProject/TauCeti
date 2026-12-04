@@ -47,7 +47,10 @@ The integrand bound, the integrability and the properties of the exponent are ad
 
 ## References
 
+* O. Kallenberg, *Foundations of Modern Probability*, 3rd ed., Springer, 2021, Corollary 7.6,
+  p. 151: the source of the truncation `1_{|x| ≤ 1}` used here.
 * A. Klenke, *Probability Theory*, 2nd ed., Springer, 2014, Definition 16.16 and Theorem 16.17.
+  Klenke truncates with `1_{|x| < 1}`; the two drifts differ by `∫_{|x| = 1} x dν`.
 -/
 
 public section
@@ -61,38 +64,40 @@ namespace TauCeti
 
 /-- The Lévy–Khintchine integrand `e^{itx} - 1 - i t x 1_{|x| ≤ 1}` at frequency `t` and jump
 size `x`. -/
-@[expose] def levyIntegrand (t x : ℝ) : ℂ :=
+def levyIntegrand (t x : ℝ) : ℂ :=
   cexp (t * x * I) - 1 - (if |x| ≤ 1 then (t * x : ℂ) * I else 0)
 
 /-- Unfolding `levyIntegrand`. -/
 theorem levyIntegrand_def (t x : ℝ) :
     levyIntegrand t x = cexp (t * x * I) - 1 - (if |x| ≤ 1 then (t * x : ℂ) * I else 0) :=
-  rfl
+  (rfl)
 
 /-- The Lévy–Khintchine integrand vanishes at frequency `0`. -/
 @[simp]
 theorem levyIntegrand_zero_left (x : ℝ) : levyIntegrand 0 x = 0 := by
-  simp [levyIntegrand]
+  simp [levyIntegrand_def]
 
 /-- Conjugating the Lévy–Khintchine integrand reverses the frequency. -/
+@[simp]
 theorem conj_levyIntegrand (t x : ℝ) :
     starRingEnd ℂ (levyIntegrand t x) = levyIntegrand (-t) x := by
   have hexp : starRingEnd ℂ (cexp (t * x * I)) = cexp ((-t : ℝ) * x * I) := by
     rw [← exp_conj]
     simp
-  unfold levyIntegrand
+  rw [levyIntegrand_def, levyIntegrand_def]
   split_ifs with hx <;> simp [hexp]
 
 /-- The Lévy–Khintchine integrand is Borel measurable in the jump size. -/
 @[fun_prop]
 theorem measurable_levyIntegrand (t : ℝ) : Measurable (levyIntegrand t) :=
   ((by fun_prop : Measurable fun x : ℝ ↦ cexp (t * x * I) - 1).sub
-    (Measurable.ite (measurableSet_le measurable_norm measurable_const) (by fun_prop)
+    (Measurable.ite (measurableSet_le (by fun_prop) measurable_const) (by fun_prop)
       measurable_const))
 
 /-- The Lévy–Khintchine integrand is continuous in the frequency. -/
+@[fun_prop]
 theorem continuous_levyIntegrand_left (x : ℝ) : Continuous fun t : ℝ ↦ levyIntegrand t x := by
-  unfold levyIntegrand
+  simp only [levyIntegrand_def]
   split_ifs <;> fun_prop
 
 /-- **Quadratic bound for the Lévy–Khintchine integrand**:
@@ -106,12 +111,12 @@ theorem norm_levyIntegrand_le (t x : ℝ) :
     simp only [Finset.sum_range_succ, Finset.sum_range_zero, pow_zero, pow_one,
       Nat.factorial_zero, Nat.factorial_one, Nat.cast_one, div_one, zero_add, ofReal_mul,
       Nat.factorial_two, Nat.cast_ofNat, sq_abs] at h
-    rw [levyIntegrand, ite_eq_left hx, min_eq_right hx2, sub_sub]
+    rw [levyIntegrand_def, ite_eq_left hx, min_eq_right hx2, sub_sub]
     calc _ ≤ (t * x) ^ 2 / 2 := h
       _ ≤ (t ^ 2 / 2 + 2) * x ^ 2 := by nlinarith [sq_nonneg x]
   · have hx2 : 1 ≤ x ^ 2 := by
       rw [← sq_abs]; exact one_le_pow₀ (le_of_lt (lt_of_not_ge hx))
-    rw [levyIntegrand, ite_eq_right hx, sub_zero, min_eq_left hx2, mul_one]
+    rw [levyIntegrand_def, ite_eq_right hx, sub_zero, min_eq_left hx2, mul_one]
     calc _ ≤ ‖cexp (t * x * I)‖ + ‖(1 : ℂ)‖ := norm_sub_le _ _
       _ = 2 := by rw [← ofReal_mul, norm_exp_ofReal_mul_I, norm_one]; norm_num
       _ ≤ t ^ 2 / 2 + 2 := by linarith
@@ -168,24 +173,25 @@ theorem integrable_levyIntegrand (T : LevyTriplet) (t : ℝ) :
 /-- The Lévy–Khintchine exponent
 `ψ(t) = i b t - σ² t² / 2 + ∫ (e^{itx} - 1 - i t x 1_{|x| ≤ 1}) dν(x)` of a triplet
 `T = (b, σ², ν)`. -/
-@[expose] def exponent (T : LevyTriplet) (t : ℝ) : ℂ :=
+def exponent (T : LevyTriplet) (t : ℝ) : ℂ :=
   T.drift * t * I - (T.gaussVar : ℂ) * t ^ 2 / 2 + ∫ x, levyIntegrand t x ∂T.levyMeasure
 
 /-- Unfolding `LevyTriplet.exponent`. -/
 theorem exponent_def (T : LevyTriplet) (t : ℝ) :
     T.exponent t =
       T.drift * t * I - (T.gaussVar : ℂ) * t ^ 2 / 2 + ∫ x, levyIntegrand t x ∂T.levyMeasure :=
-  rfl
+  (rfl)
 
 /-- The Lévy–Khintchine exponent vanishes at frequency `0`. -/
 @[simp]
 theorem exponent_zero (T : LevyTriplet) : T.exponent 0 = 0 := by
-  simp [exponent]
+  simp [exponent_def]
 
 /-- The Lévy–Khintchine exponent at `-t` is the conjugate of the exponent at `t`. -/
+@[simp]
 theorem exponent_neg (T : LevyTriplet) (t : ℝ) :
     T.exponent (-t) = starRingEnd ℂ (T.exponent t) := by
-  simp only [exponent, map_add, map_sub, map_mul, map_div₀, map_pow, conj_ofReal, conj_I,
+  simp only [exponent_def, map_add, map_sub, map_mul, map_div₀, map_pow, conj_ofReal, conj_I,
     map_ofNat, ← integral_conj, conj_levyIntegrand, ofReal_neg]
   ring
 
@@ -199,13 +205,13 @@ end LevyTriplet
 
 /-- A measure `μ` on `ℝ` has Lévy–Khintchine triplet `T` when its characteristic function is
 `exp ∘ ψ` for the Lévy–Khintchine exponent `ψ` of `T`. -/
-@[expose] def HasLevyTriplet (μ : Measure ℝ) (T : LevyTriplet) : Prop :=
+def HasLevyTriplet (μ : Measure ℝ) (T : LevyTriplet) : Prop :=
   ∀ t, charFun μ t = cexp (T.exponent t)
 
 /-- Unfolding `HasLevyTriplet`. -/
 theorem hasLevyTriplet_iff {μ : Measure ℝ} {T : LevyTriplet} :
     HasLevyTriplet μ T ↔ ∀ t, charFun μ t = cexp (T.exponent t) :=
-  Iff.rfl
+  (Iff.rfl)
 
 /-- A measure with a Lévy–Khintchine triplet has characteristic function `exp ∘ ψ`. -/
 theorem HasLevyTriplet.charFun_eq {μ : Measure ℝ} {T : LevyTriplet} (h : HasLevyTriplet μ T)
@@ -216,9 +222,8 @@ theorem HasLevyTriplet.charFun_eq {μ : Measure ℝ} {T : LevyTriplet} (h : HasL
 `charFun μ 0 = exp (ψ(0)) = 1`. -/
 theorem HasLevyTriplet.isProbabilityMeasure {μ : Measure ℝ} {T : LevyTriplet}
     (h : HasLevyTriplet μ T) : IsProbabilityMeasure μ := by
-  have h0 := h 0
-  rw [charFun_zero, LevyTriplet.exponent_zero, Complex.exp_zero, ofReal_eq_one,
-    measureReal_def, ENNReal.toReal_eq_one_iff] at h0
+  have h0 : μ Set.univ = 1 := by
+    simpa [measureReal_def, ENNReal.toReal_eq_one_iff] using h.charFun_eq 0
   exact ⟨h0⟩
 
 end TauCeti
