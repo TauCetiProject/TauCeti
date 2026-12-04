@@ -44,8 +44,10 @@ space, by Mathlib's `MeasureTheory.L2.innerProductSpace`.
 
 ## Main statements
 
-* `TauCeti.eLpNorm_fourierRestrictionMeasure_sq`: the square of the norm is
-  `∫∫ w(ξ)² ⟨τ - h(ξ)⟩^{2b} ‖F‖² dτ dm`.
+* `TauCeti.eLpNorm_fourierRestrictionMeasure_sq`, `TauCeti.FourierRestrictionSpace.norm_sq_eq`:
+  the square of the norm is `∫∫ w(ξ)² ⟨τ - h(ξ)⟩^{2b} ‖F‖² dτ dm`.
+* `TauCeti.memLp_fourierRestrictionMeasure_iff`: `F` is in `X^{w,b}_h` exactly when it is
+  measurable for the weighted measure and this integral is finite.
 * `TauCeti.fourierRestrictionMeasure_one_zero`: for `w = 1` and `b = 0` the measure is `dτ dm`,
   whatever `h` is, so `X^{1,0}_h = L²(ℝ × Ξ)`.
 * `TauCeti.absolutelyContinuous_fourierRestrictionMeasure`: if `w ≠ 0` almost everywhere, the
@@ -135,17 +137,13 @@ theorem fourierRestrictionWeight_eq_rpow_mul_rpow {h w w₀ w₁ : Ξ → ℝ} {
     fourierRestrictionWeight h w b p =
       fourierRestrictionWeight h w₀ b₀ p ^ (1 - θ) * fourierRestrictionWeight h w₁ b₁ p ^ θ := by
   obtain ⟨τ, ξ⟩ := p
-  set a : ℝ := 1 + (τ - h ξ) ^ 2
-  have ha : 0 < a := by positivity
-  -- Write each square `v ^ 2` as `|v| ^ (2 : ℝ)`, and collect the powers of `|w₀|`, `|w₁|`, `a`.
-  have hsq (v : ℝ) : v ^ 2 = |v| ^ (2 : ℝ) := by rw [Real.rpow_two, sq_abs]
+  have ha : 0 < 1 + (τ - h ξ) ^ 2 := by positivity
+  -- Write each square `v ^ 2` as `|v| ^ 2`, then collect the powers of `|w₀ ξ|`, `|w₁ ξ|` and of
+  -- `1 + (τ - h ξ) ^ 2`.
   simp only [fourierRestrictionWeight_apply]
-  rw [hsq (w ξ), hsq (w₀ ξ), hsq (w₁ ξ), hw ξ, hb,
-    Real.mul_rpow (by positivity) (by positivity),
-    Real.mul_rpow (by positivity) (by positivity), Real.mul_rpow (by positivity) (by positivity),
-    ← Real.rpow_mul (abs_nonneg _), ← Real.rpow_mul (abs_nonneg _),
-    ← Real.rpow_mul (abs_nonneg _), ← Real.rpow_mul (abs_nonneg _),
-    ← Real.rpow_mul ha.le, ← Real.rpow_mul ha.le, Real.rpow_add ha]
+  rw [← sq_abs (w ξ), ← sq_abs (w₀ ξ), ← sq_abs (w₁ ξ), hw ξ, hb]
+  simp only [mul_pow, Real.mul_rpow, ← Real.rpow_pow_comm, ← Real.rpow_mul, Real.rpow_add ha,
+    abs_nonneg, ha.le, Real.rpow_nonneg, pow_nonneg]
   ring_nf
 
 /-- The weight at `(τ + τ₀, ξ)` is at most `2^{|b|} ⟨τ₀⟩^{2|b|}` times the weight at `(τ, ξ)`, by
@@ -223,16 +221,29 @@ theorem absolutelyContinuous_fourierRestrictionMeasure {m : Measure Ξ} {h w : �
 `∫∫ w(ξ)² ⟨τ - h(ξ)⟩^{2b} ‖F(τ, ξ)‖² dτ dm(ξ)`. -/
 theorem eLpNorm_fourierRestrictionMeasure_sq {E : Type*} [NormedAddCommGroup E] {m : Measure Ξ}
     {h w : Ξ → ℝ} (hh : Measurable h) (hw : Measurable w) (b : ℝ) {F : ℝ × Ξ → E}
-    (hF : AEStronglyMeasurable F (volume.prod m)) :
+    (hF : AEStronglyMeasurable F (fourierRestrictionMeasure m h w b)) :
     eLpNorm F 2 (fourierRestrictionMeasure m h w b) ^ 2 =
       ∫⁻ p, ENNReal.ofReal (fourierRestrictionWeight h w b p) * ‖F p‖ₑ ^ 2 ∂(volume.prod m) := by
-  have h2 := eLpNorm_nnreal_pow_eq_lintegral (p := 2) two_ne_zero
-    (hF.mono_ac (fourierRestrictionMeasure_absolutelyContinuous m h w b))
+  have h2 := eLpNorm_nnreal_pow_eq_lintegral (p := 2) two_ne_zero hF
   simp only [NNReal.coe_ofNat, ENNReal.coe_ofNat, ENNReal.rpow_two] at h2
   rw [h2, fourierRestrictionMeasure_def, lintegral_withDensity_eq_lintegral_mul_non_measurable₀ _
     (measurable_fourierRestrictionWeight hh hw b).ennreal_ofReal.aemeasurable
     (.of_forall fun _ => ENNReal.ofReal_lt_top)]
-  rfl
+  simp only [Pi.mul_apply]
+
+/-- A function is in `X^{w,b}_h` exactly when it is a.e.-strongly measurable for the Fourier
+restriction measure and `∫∫ w(ξ)² ⟨τ - h(ξ)⟩^{2b} ‖F(τ, ξ)‖² dτ dm(ξ)` is finite. -/
+theorem memLp_fourierRestrictionMeasure_iff {E : Type*} [NormedAddCommGroup E] {m : Measure Ξ}
+    {h w : Ξ → ℝ} (hh : Measurable h) (hw : Measurable w) (b : ℝ) {F : ℝ × Ξ → E} :
+    MemLp F 2 (fourierRestrictionMeasure m h w b) ↔
+      AEStronglyMeasurable F (fourierRestrictionMeasure m h w b) ∧
+        ∫⁻ p, ENNReal.ofReal (fourierRestrictionWeight h w b p) * ‖F p‖ₑ ^ 2 ∂(volume.prod m) <
+          ∞ := by
+  refine ⟨fun hF => ⟨hF.aestronglyMeasurable, ?_⟩, fun ⟨hF, hlt⟩ => ?_⟩
+  · rw [← eLpNorm_fourierRestrictionMeasure_sq hh hw b hF.aestronglyMeasurable]
+    exact ENNReal.pow_lt_top hF
+  · rw [← eLpNorm_fourierRestrictionMeasure_sq hh hw b hF, ENNReal.pow_lt_top_iff] at hlt
+    exact hlt.resolve_right two_ne_zero
 
 /-! ### Monotonicity in the weight and in `b` -/
 
@@ -268,6 +279,9 @@ theorem eLpNorm_fourierRestrictionMeasure_le_rpow_mul_rpow {E : Type*} [NormedAd
       eLpNorm F 2 (fourierRestrictionMeasure m h w₀ b₀) ^ (1 - θ) *
         eLpNorm F 2 (fourierRestrictionMeasure m h w₁ b₁) ^ θ := by
   have hθ : 0 ≤ 1 - θ := sub_nonneg.2 hθ₁
+  -- `F` is measurable for `dτ dm`, hence for every Fourier restriction measure.
+  have hF' (w' : Ξ → ℝ) (b' : ℝ) : AEStronglyMeasurable F (fourierRestrictionMeasure m h w' b') :=
+    hF.mono_ac (fourierRestrictionMeasure_absolutelyContinuous m h w' b')
   -- The measure of `w` only depends on `|w|`, which is measurable.
   set v : Ξ → ℝ := fun ξ => |w₀ ξ| ^ (1 - θ) * |w₁ ξ| ^ θ
   have hv : Measurable v := by fun_prop
@@ -278,23 +292,21 @@ theorem eLpNorm_fourierRestrictionMeasure_le_rpow_mul_rpow {E : Type*} [NormedAd
     rw [fourierRestrictionMeasure_def, fourierRestrictionMeasure_def, hwv]
   rw [hμ, ← ENNReal.pow_le_pow_left_iff two_ne_zero, mul_pow, ← ENNReal.pow_rpow_comm,
     ← ENNReal.pow_rpow_comm,
-    eLpNorm_fourierRestrictionMeasure_sq hh hv b hF,
-    eLpNorm_fourierRestrictionMeasure_sq hh hw₀ b₀ hF,
-    eLpNorm_fourierRestrictionMeasure_sq hh hw₁ b₁ hF]
+    eLpNorm_fourierRestrictionMeasure_sq hh hv b (hF' v b),
+    eLpNorm_fourierRestrictionMeasure_sq hh hw₀ b₀ (hF' w₀ b₀),
+    eLpNorm_fourierRestrictionMeasure_sq hh hw₁ b₁ (hF' w₁ b₁)]
   refine le_of_eq_of_le (lintegral_congr fun p => ?_) (ENNReal.lintegral_mul_norm_pow_le
     (by fun_prop) (by fun_prop) hθ hθ₀ (sub_add_cancel 1 θ))
   have hv' : ∀ ξ, |v ξ| = |w₀ ξ| ^ (1 - θ) * |w₁ ξ| ^ θ := fun ξ =>
     abs_of_nonneg (by positivity)
-  rw [fourierRestrictionWeight_eq_rpow_mul_rpow hv' hb,
-    ENNReal.ofReal_mul (by have := fourierRestrictionWeight_nonneg h w₀ b₀ p; positivity),
-    ← ENNReal.ofReal_rpow_of_nonneg (fourierRestrictionWeight_nonneg _ _ _ _) hθ,
-    ← ENNReal.ofReal_rpow_of_nonneg (fourierRestrictionWeight_nonneg _ _ _ _) hθ₀,
-    ENNReal.mul_rpow_of_nonneg _ _ hθ, ENNReal.mul_rpow_of_nonneg _ _ hθ₀]
-  calc _ = ENNReal.ofReal (fourierRestrictionWeight h w₀ b₀ p) ^ (1 - θ) *
-        ENNReal.ofReal (fourierRestrictionWeight h w₁ b₁ p) ^ θ *
-          ((‖F p‖ₑ ^ 2) ^ (1 - θ) * (‖F p‖ₑ ^ 2) ^ θ) := by
-        rw [← ENNReal.rpow_add_of_nonneg _ _ hθ hθ₀, sub_add_cancel, ENNReal.rpow_one]
-    _ = _ := by ring
+  have h₀ := fourierRestrictionWeight_nonneg h w₀ b₀ p
+  have h₁ := fourierRestrictionWeight_nonneg h w₁ b₁ p
+  -- Distribute the powers `1 - θ` and `θ`, and recombine `‖F p‖ₑ ^ 2` from its two powers.
+  rw [fourierRestrictionWeight_eq_rpow_mul_rpow hv' hb, ENNReal.mul_rpow_of_nonneg _ _ hθ,
+    ENNReal.mul_rpow_of_nonneg _ _ hθ₀, ENNReal.ofReal_rpow_of_nonneg h₀ hθ,
+    ENNReal.ofReal_rpow_of_nonneg h₁ hθ₀, mul_mul_mul_comm,
+    ← ENNReal.rpow_add_of_nonneg _ _ hθ hθ₀, sub_add_cancel, ENNReal.rpow_one,
+    ENNReal.ofReal_mul (by positivity)]
 
 /-! ### Shears: changing the dispersion relation -/
 
@@ -324,6 +336,15 @@ abbrev FourierRestrictionSpace (E : Type*) [NormedAddCommGroup E] (m : Measure �
   Lp E 2 (fourierRestrictionMeasure m h w b)
 
 namespace FourierRestrictionSpace
+
+/-- The square of the norm of `F ∈ X^{w,b}_h` is
+`∫∫ w(ξ)² ⟨τ - h(ξ)⟩^{2b} ‖F(τ, ξ)‖² dτ dm(ξ)`. -/
+theorem norm_sq_eq {E : Type*} [NormedAddCommGroup E] {m : Measure Ξ} {h w : Ξ → ℝ}
+    (hh : Measurable h) (hw : Measurable w) {b : ℝ} (F : FourierRestrictionSpace E m h w b) :
+    ‖F‖ ^ 2 = (∫⁻ p, ENNReal.ofReal (fourierRestrictionWeight h w b p) * ‖F p‖ₑ ^ 2
+      ∂(volume.prod m)).toReal := by
+  rw [Lp.norm_def, ← ENNReal.toReal_pow,
+    eLpNorm_fourierRestrictionMeasure_sq hh hw b (Lp.aestronglyMeasurable F)]
 
 variable (𝕜 : Type*) {E : Type*} [NormedRing 𝕜] [NormedAddCommGroup E] [Module 𝕜 E]
   [IsBoundedSMul 𝕜 E] {m : Measure Ξ} [SFinite m] {h₁ h₂ w : Ξ → ℝ} {b : ℝ}
@@ -417,6 +438,15 @@ theorem eLpNorm_fourierRestrictionMeasure_star_comp_neg [InvolutiveNeg Ξ] [Meas
 
 /-! ### Translation in the time frequency -/
 
+/-- The square of the constant `2^{|b|/2} ⟨τ₀⟩^{|b|}` of the translation bound is the constant
+`2^{|b|} ⟨τ₀⟩^{2|b|}` of Peetre's inequality for the weight. -/
+private theorem ofReal_two_rpow_mul_rpow_sq (b τ₀ : ℝ) :
+    ENNReal.ofReal (2 ^ (|b| / 2) * (1 + τ₀ ^ 2) ^ (|b| / 2)) ^ 2 =
+      ENNReal.ofReal (2 ^ |b| * (1 + τ₀ ^ 2) ^ |b|) := by
+  rw [← ENNReal.ofReal_pow (by positivity), mul_pow, ← Real.rpow_mul_natCast (by norm_num),
+    ← Real.rpow_mul_natCast (by positivity)]
+  norm_num
+
 /-- **Translation in the time frequency.** Translating `F` in `τ` by `τ₀`, which is multiplication
 of the function of time by `e^{2πitτ₀}`, has norm at most `2^{|b|/2} ⟨τ₀⟩^{|b|}` on `X^{w,b}_h`. -/
 theorem eLpNorm_fourierRestrictionMeasure_comp_sub_le {E : Type*} [NormedAddCommGroup E]
@@ -432,11 +462,10 @@ theorem eLpNorm_fourierRestrictionMeasure_comp_sub_le {E : Type*} [NormedAddComm
   have hFτ : AEStronglyMeasurable (fun p : ℝ × Ξ => F (p.1 - τ₀, p.2)) (volume.prod m) := by
     have hS := measurePreserving_shear_add_right volume m (g := fun _ : Ξ => -τ₀) measurable_const
     simpa [Function.comp_def, sub_eq_add_neg] using hF.comp_measurePreserving hS
-  rw [← ENNReal.pow_le_pow_left_iff two_ne_zero, mul_pow,
-    eLpNorm_fourierRestrictionMeasure_sq hh hw b hFτ,
-    eLpNorm_fourierRestrictionMeasure_sq hh hw b hF, ← ENNReal.ofReal_pow (by positivity), mul_pow,
-    ← Real.rpow_natCast, ← Real.rpow_natCast, ← Real.rpow_mul (by norm_num),
-    ← Real.rpow_mul (by positivity), show |b| / 2 * ((2 : ℕ) : ℝ) = |b| by push_cast; ring,
+  have hac := fourierRestrictionMeasure_absolutelyContinuous m h w b
+  rw [← ENNReal.pow_le_pow_left_iff two_ne_zero, mul_pow, ofReal_two_rpow_mul_rpow_sq,
+    eLpNorm_fourierRestrictionMeasure_sq hh hw b (hFτ.mono_ac hac),
+    eLpNorm_fourierRestrictionMeasure_sq hh hw b (hF.mono_ac hac),
     ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, ← hT.lintegral_comp_emb hTe]
   refine lintegral_mono fun ⟨τ, ξ⟩ => ?_
   simp only [add_sub_cancel_right]
