@@ -26,7 +26,8 @@ representations. For compatible scalar rings `E → E' → B'` and `E → B`,
 * Adapted from `grh-lean` (https://github.com/lsernau/grh-lean at commit
   `647eeedb4f0aad9f7b0068b7d46818b5e505f4fe`, Apache 2.0, Copyright 2026 Anthropic, PBC),
   `src/Lib/PadicHodge/Crystalline/Basic.lean` (`periodTensorMap`, `tensorAction_periodTensorMap`,
-  `fixedPeriods.periodTensorMap_mem`).
+  `fixedPeriods.periodTensorMap_mem`) and `src/Lib/PadicHodge/Limit/CrystallineLimit.lean`
+  (`New.Period.periodTensorMap_injective`).
 -/
 public section
 open TensorProduct
@@ -57,6 +58,25 @@ theorem span_rTensor_periodInvariants_eq_top {F G B B' V : Type*} (E : Type*)
   have hv : (1 : B') ⊗ₜ[F] v ∈ S := by
     simpa only [hz, LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply, map_one] using hmem z
   simpa only [smul_tmul', smul_eq_mul, mul_one] using Submodule.smul_mem S b' hv
+
+/-- For a flat `R`-module `T` and an injective `G`-equivariant `f : A →ₐ[R] B`, an element of
+`A ⊗[R] T` is `G`-invariant iff its image in `B ⊗[R] T` is `G`-invariant. -/
+theorem invariant_iff_rTensor_invariant {R G A B T : Type*} [CommRing R] [Monoid G]
+    [Semiring A] [Semiring B] [Algebra R A] [Algebra R B] [MulSemiringAction G A]
+    [MulSemiringAction G B] [SMulCommClass G R A] [SMulCommClass G R B] [AddCommGroup T]
+    [Module R T] [Module.Flat R T] (ρ : Representation R G T) (f : A →ₐ[R] B)
+    (hinj : Function.Injective f) (hf : ∀ (g : G) (a : A), f (g • a) = g • f a) (x : A ⊗[R] T) :
+    (∀ g : G, TensorProduct.map (MulSemiringAction.toAlgHom R A g).toLinearMap (ρ g) x = x) ↔
+      ∀ g : G, TensorProduct.map (MulSemiringAction.toAlgHom R B g).toLinearMap (ρ g)
+        (f.toLinearMap.rTensor T x) = f.toLinearMap.rTensor T x := by
+  have hcomm (g : G) (y : A ⊗[R] T) :
+      TensorProduct.map (MulSemiringAction.toAlgHom R B g).toLinearMap (ρ g)
+          (f.toLinearMap.rTensor T y) =
+        f.toLinearMap.rTensor T
+          (TensorProduct.map (MulSemiringAction.toAlgHom R A g).toLinearMap (ρ g) y) :=
+    TensorProduct.inductionOn y (fun _ _ ↦ by simp [hf]) fun _ _ h₁ h₂ ↦ by simp [h₁, h₂]
+  have hmap := Module.Flat.rTensor_preserves_injective_linearMap f.toLinearMap hinj (M := T)
+  exact ⟨fun hx g ↦ by rw [hcomm, hx g], fun hx g ↦ hmap (by rw [← hcomm, hx g])⟩
 
 variable {F G B B' V : Type*} [Field F] [CommRing B] [Algebra F B] [CommRing B'] [Algebra F B']
   [AddCommGroup V] [Module F V] [Monoid G] [MulSemiringAction G B] [SMulCommClass G F B]
