@@ -58,6 +58,7 @@ theorem coboundary_eq_zero_iff (ρ : Representation R Γ T) (x : T) :
 end Basic
 
 /-- The kernel of `ρ.coboundary` is the submodule of `Γ`-invariants `ρ.invariants`. -/
+@[simp]
 theorem ker_coboundary {R Γ T : Type*} [CommRing R] [Group Γ] [AddCommGroup T] [Module R T]
     (ρ : Representation R Γ T) :
     LinearMap.ker ρ.coboundary = ρ.invariants := by
@@ -69,7 +70,7 @@ Mathlib's `groupCohomology.d₀₁ (Rep.of ρ)`. -/
 theorem coboundary_eq_d₀₁.{u} {R Γ T : Type u} [CommRing R] [Group Γ] [AddCommGroup T]
     [Module R T] (ρ : Representation R Γ T) (x : T) (g : Γ) :
     ρ.coboundary x g = (groupCohomology.d₀₁ (Rep.of ρ)).hom x g := by
-  rfl
+  rw [coboundary_apply, groupCohomology.d₀₁_hom_apply, Rep.of_ρ]
 
 /-- If `Z ≤ (Γ → T)` is a finite `R`-submodule containing all coboundaries of `ρ`,
 `ρ.coboundary` is injective, and `finrank R Z = finrank R T`, then every `c ∈ Z` is torsion modulo

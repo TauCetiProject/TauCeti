@@ -7,7 +7,6 @@ module
 
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.AdicCompletion.Pi
-import TauCeti.RingTheory.QuotSMulTop
 
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
@@ -109,6 +108,10 @@ theorem mem_range_finsupp_mapRange_intCast_of_smul_mem {v : X →₀ ℤ_[p]}
 
 end PadicInt
 
+end TauCeti
+
+namespace Submodule
+
 section PadicSubmodule
 
 variable {p : ℕ} [Fact p.Prime]
@@ -138,12 +141,7 @@ theorem free_finite_finrank_eq_of_rank_eq {Γ R T : Type*} [CommRing R] [Algebra
   have hp_reg : IsSMulRegular (QuotSMulTop (0 : ℤ_[p]) Z) (p : ℤ_[p]) := by
     have e : QuotSMulTop (0 : ℤ_[p]) Z ≃ₗ[ℤ_[p]] Z :=
       Module.IsTorsionBy.quotSMulTopEquiv (x := (0 : ℤ_[p])) (M := Z) (fun _ ↦ zero_smul _ _)
-    intro x y hxy
-    apply e.injective
-    have h0 : (p : ℤ_[p]) • (e x - e y) = 0 := by
-      dsimp only at hxy
-      rw [smul_sub, ← map_smul, ← map_smul, hxy, sub_self]
-    exact sub_eq_zero.mp ((smul_eq_zero.mp h0).resolve_left hp_ne)
+    exact (e.isSMulRegular_congr _).mpr (IsSMulRegular.of_ne_zero hp_ne)
   obtain ⟨h_free, h_fin⟩ := TauCeti.free_and_finite_of_isAdicComplete_of_rank_lt_aleph0
     (I := I) (p := (0 : ℤ_[p])) (z := (p : ℤ_[p])) hI (Or.inl rfl) hp_reg
     (h_rank.symm ▸ Cardinal.natCast_lt_aleph0)
@@ -152,4 +150,4 @@ theorem free_finite_finrank_eq_of_rank_eq {Γ R T : Type*} [CommRing R] [Algebra
 
 end PadicSubmodule
 
-end TauCeti
+end Submodule
