@@ -198,8 +198,7 @@ theorem rank_firstJetMatrix_originAndBasisVectors [Fintype σ] [DecidableEq σ] 
   have hle : restrictSupport k {s : σ →₀ ℕ | ↑s.support ⊆ Sᶜ ∧ s.degree = 2} ≤
       restrictTotalDegree σ k 2 := by
     rw [restrictTotalDegree_eq_restrictSupport]
-    exact fun f hf ↦ (mem_restrictSupport_iff _).2
-      (((mem_restrictSupport_iff _).1 hf).trans fun s hs ↦ hs.2.le)
+    exact restrictSupport_mono k fun _ hs ↦ hs.2.le
   have hker : Module.finrank k (LinearMap.ker (firstJetMap (originAndBasisVectors k S) 2)) =
       Sᶜ.ncard.multichoose 2 := by
     rw [ker_firstJetMap_originAndBasisVectors, (Submodule.comapSubtypeEquivOfLe hle).finrank_eq,
