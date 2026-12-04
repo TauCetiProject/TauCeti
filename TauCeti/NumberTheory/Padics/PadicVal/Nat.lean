@@ -38,6 +38,14 @@ Refining `multiplicity_le_nat_log`, for `m ≤ H` the multiplicity `multiplicity
 the number of `i < Nat.log p H` with `p ^ (i + 1) ∣ m`
 (`TauCeti.multiplicity_le_card_filter_pow_dvd`); summing over `m` turns this into Legendre-type
 bounds.
+
+## Provenance
+
+`TauCeti.multiplicity_le_card_filter_pow_dvd` isolates a step of the argument for
+`New.Lift.sum_padicValInt_Icc_le` in `grh-lean`
+(https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic,
+PBC), `grh/src/New/Congruences/Lifting/SidePoints.lean`,
+generalized to arbitrary `p : ℕ`.
 -/
 
 public section

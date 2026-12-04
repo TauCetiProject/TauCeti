@@ -19,6 +19,15 @@ factor. An integer `k` with `k.natAbs < p` has `p`-adic valuation zero
 (`TauCeti.padicValInt_eq_zero_of_natAbs_lt`), and for `k.natAbs ≤ H` the valuation
 `padicValInt p k` is at most the number of `i < Nat.log p H` with `p ^ (i + 1) ∣ k`
 (`TauCeti.padicValInt_le_card_filter_pow_dvd`).
+
+## Provenance
+
+`TauCeti.padicValInt_eq_zero_of_natAbs_lt` and `TauCeti.padicValInt_le_card_filter_pow_dvd`
+isolate steps of the arguments for `New.Lift.noMultipleNear_of_add_lt`
+(`grh/src/New/Congruences/Lifting/CupOrthogonalityBounds.lean`) and
+`New.Lift.sum_padicValInt_Icc_le` (`grh/src/New/Congruences/Lifting/SidePoints.lean`) in
+`grh-lean` (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0,
+Copyright 2026 Anthropic, PBC), generalized to arbitrary `p : ℕ`.
 -/
 
 public section

@@ -28,6 +28,13 @@ the count differs from `(b - a) / r` by less than one.
 `Nat.abs_card_Ioc_filter_modEq_sub_div_lt` is the same statement for natural endpoints, modulus
 and residue. This is the remainder bound for a sieve
 on an arithmetic progression.
+
+## Provenance
+
+`Int.card_Icc_filter_dvd_le` is adapted from `grh-lean`
+(https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic,
+PBC), `grh/src/New/Congruences/Lifting/SidePoints.lean`
+(`New.Lift.card_filter_dvd_Icc_le`), generalized to arbitrary integer intervals `Finset.Icc a b`.
 -/
 
 public section
