@@ -202,6 +202,9 @@ theorem hasGradientAt_multivariateGaussianPDFReal (hS : S.IsHermitian)
     (m y : EuclideanSpace ℝ ι) :
     HasGradientAt (multivariateGaussianPDFReal m S)
       (-multivariateGaussianPDFReal m S y • S⁻¹.toEuclideanLin (y - m)) y := by
+  have hTx (x : EuclideanSpace ℝ ι) :
+      Matrix.toEuclideanCLM (n := ι) (𝕜 := ℝ) S⁻¹ x = S⁻¹.toEuclideanLin x := by
+    rw [← ContinuousLinearMap.coe_coe, Matrix.coe_toEuclideanCLM_eq_toEuclideanLin]
   set T := Matrix.toEuclideanCLM (n := ι) (𝕜 := ℝ) S⁻¹
   have hT : (T : EuclideanSpace ℝ ι →ₗ[ℝ] EuclideanSpace ℝ ι).IsSymmetric := by
     rw [Matrix.coe_toEuclideanCLM_eq_toEuclideanLin, Matrix.isSymmetric_toEuclideanLin_iff]
@@ -210,15 +213,15 @@ theorem hasGradientAt_multivariateGaussianPDFReal (hS : S.IsHermitian)
   -- The density is `C exp(-q / 2)` for the quadratic form `q(x) = ⟪T (x - m), x - m⟫`.
   have hφ : multivariateGaussianPDFReal m S = fun x ↦ C * exp (-1 / 2 * ⟪T (x - m), x - m⟫) := by
     funext x
-    -- `T` is `S⁻¹.toEuclideanLin` by definition (`Matrix.coe_toEuclideanCLM_eq_toEuclideanLin`)
-    change C * exp (-⟪x - m, T (x - m)⟫ / 2) = _
-    rw [real_inner_comm]
+    rw [multivariateGaussianPDFReal_def]
+    beta_reduce
+    rw [hTx, real_inner_comm]
     congr 2
     ring
   have hq := (hT.hasGradientAt_inner_apply_self (y - m)).hasFDerivAt.comp y
     ((hasFDerivAt_id y).sub_const m)
   have h := ((hq.const_mul (-1 / 2 : ℝ)).exp).const_mul C
-  rw [hasGradientAt_iff_hasFDerivAt, hφ, show S⁻¹.toEuclideanLin (y - m) = T (y - m) from rfl]
+  rw [hasGradientAt_iff_hasFDerivAt, hφ, ← hTx]
   refine h.congr_fderiv ?_
   ext v
   simp only [Function.comp_apply, id_eq, neg_smul, map_neg, map_smul, smul_apply, neg_apply,
@@ -231,8 +234,9 @@ covariance parameter `S`. -/
 theorem differentiable_multivariateGaussianPDFReal (m : EuclideanSpace ℝ ι) (S : Matrix ι ι ℝ) :
     Differentiable ℝ (multivariateGaussianPDFReal m S) := by
   have hx : Differentiable ℝ fun x : EuclideanSpace ℝ ι ↦ x - m := differentiable_id.sub_const m
-  have hT : Differentiable ℝ fun x : EuclideanSpace ℝ ι ↦ S⁻¹.toEuclideanLin x :=
-    (Matrix.toEuclideanCLM (n := ι) (𝕜 := ℝ) S⁻¹).differentiable
+  have hT : Differentiable ℝ fun x : EuclideanSpace ℝ ι ↦ S⁻¹.toEuclideanLin x := by
+    simpa only [← ContinuousLinearMap.coe_coe, Matrix.coe_toEuclideanCLM_eq_toEuclideanLin] using
+      (Matrix.toEuclideanCLM (n := ι) (𝕜 := ℝ) S⁻¹).differentiable
   have hq : Differentiable ℝ fun x ↦ ⟪x - m, S⁻¹.toEuclideanLin (x - m)⟫ :=
     hx.inner ℝ (hT.comp hx)
   rw [multivariateGaussianPDFReal_def]
