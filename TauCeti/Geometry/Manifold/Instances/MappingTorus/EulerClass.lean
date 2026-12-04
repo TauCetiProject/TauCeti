@@ -93,11 +93,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {φ : M ≃ₘ⟮I, I⟯ M} {m : ℕ} {o : Manifold.Orientation I M (Fin m)}
 
 omit [IsManifold I ∞ M] [T2Space M] [LocallyCompactSpace M] in
-private theorem finrank_prod_eq (o : Manifold.Orientation I M (Fin m)) :
-    finrank ℝ (ℝ × E) = m + 1 := by
-  rw [finrank_prod, finrank_self, ← o.card_eq, Fintype.card_fin, Nat.add_comm]
-
-omit [IsManifold I ∞ M] [T2Space M] [LocallyCompactSpace M] in
 private theorem finrank_fin_fun_eq (o : Manifold.Orientation I M (Fin m)) :
     finrank ℝ (Fin (finrank ℝ E) → ℝ) = m := by
   rw [finrank_fin_fun, ← o.card_eq, Fintype.card_fin]
@@ -118,7 +113,8 @@ def verticalOrientation :
       (fun y : SmoothMappingTorus φ ↦ (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) y).ker) (Fin m) :=
   letI := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).fiberBundle
   haveI := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).vectorBundle
-  VectorBundleOrientation.transverse (finrank_prod_eq o) (finrank_fin_fun_eq o)
+  VectorBundleOrientation.transverse ((finrank_prod_eq o).trans (Nat.add_comm 1 m))
+    (finrank_fin_fun_eq o)
     (isEmbedding_totalSpace_subbundle (ℝ × E) (Fin (finrank ℝ E) → ℝ)
       fun y : SmoothMappingTorus φ ↦ (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) y).ker).continuous
     (((orientation φ o hφ).reindex (finCongr (Nat.add_comm 1 m))).toVectorBundleOrientation)
@@ -153,7 +149,8 @@ theorem verticalOrientation_mk (t : ℝ) (x : M) :
   let := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).fiberBundle
   have := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).vectorBundle
   have hm : finrank ℝ (TangentSpace I x) = m := o.card_eq.symm.trans (Fintype.card_fin m)
-  have hy : finrank ℝ (TangentSpace (𝓘(ℝ).prod I) (mk φ t x)) = m + 1 := finrank_prod_eq o
+  have hy : finrank ℝ (TangentSpace (𝓘(ℝ).prod I) (mk φ t x)) = m + 1 :=
+    (finrank_prod_eq o).trans (Nat.add_comm 1 m)
   have hV : finrank ℝ (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) (mk φ t x)).ker = m := by
     rw [← (mfderivMkEquiv φ t x).finrank_eq, hm]
   -- The differential `L` of `(t, x) ↦ [t, x]` carries the product orientation of `ℝ × M` to the
@@ -190,11 +187,11 @@ end Orientation
 
 section EulerClass
 
-variable {X M : Type} [NormedAddCommGroup X] [InnerProductSpace ℝ X] [FiniteDimensional ℝ X]
-  [TopologicalSpace M] [ChartedSpace X M] [T2Space M] [LocallyCompactSpace M]
-  [IsManifold 𝓘(ℝ, X) ∞ M] {φ : M ≃ₘ⟮𝓘(ℝ, X), 𝓘(ℝ, X)⟯ M} {n : ℕ}
-  {o : Manifold.Orientation 𝓘(ℝ, X) M (Fin (n + 1))}
-  (hφ : ∀ x, IsOrientationPreservingAt o o φ x) (hX : finrank ℝ X = n + 1)
+variable {E M : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M]
+  [ChartedSpace H M] [T2Space M] [LocallyCompactSpace M] [IsManifold I ∞ M] {φ : M ≃ₘ⟮I, I⟯ M}
+  {n : ℕ} {o : Manifold.Orientation I M (Fin (n + 1))}
+  (hφ : ∀ x, IsOrientationPreservingAt o o φ x) (hE : finrank ℝ E = n + 1)
 
 include hφ
 
@@ -206,18 +203,30 @@ theorem singularCohomologyMap_mk_eulerClass_verticalOrientation (t : ℝ) :
     letI := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).fiberBundle
     haveI := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).vectorBundle
     TopCat.singularCohomologyMap (TopCat.ofHom ⟨mk φ t, (contMDiff_mk φ t).continuous⟩) (n + 1)
-        ((verticalOrientation hφ).eulerClass (by rw [finrank_fin_fun, hX])) =
-      o.toVectorBundleOrientation.eulerClass hX := by
+        ((verticalOrientation hφ).eulerClass (by rw [finrank_fin_fun, hE])) =
+      o.toVectorBundleOrientation.eulerClass hE := by
   let := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).fiberBundle
   have := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).vectorBundle
   -- The differentials of the fibre inclusion form a continuous bundle map `TM → V` over it.
   have hcont := (contMDiff_totalSpace_mfderivMkEquiv φ).continuous.comp
     ((continuous_const (y := t)).prodMk continuous_id)
   refine ((verticalOrientation hφ).eulerClass_eq_singularCohomologyMap_of_fiberwise _
-    o.toVectorBundleOrientation hX (φ := fun x ↦ (mfderivMkEquiv φ t x).toContinuousLinearEquiv)
+    o.toVectorBundleOrientation hE (φ := fun x ↦ (mfderivMkEquiv φ t x).toContinuousLinearEquiv)
     hcont fun x ↦ ?_).symm
   rw [LinearEquiv.toLinearEquiv_toContinuousLinearEquiv, toVectorBundleOrientation_apply]
   exact (verticalOrientation_mk hφ t x).symm
+
+end EulerClass
+
+section EulerChar
+
+variable {X M : Type} [NormedAddCommGroup X] [InnerProductSpace ℝ X] [FiniteDimensional ℝ X]
+  [TopologicalSpace M] [ChartedSpace X M] [T2Space M] [LocallyCompactSpace M]
+  [IsManifold 𝓘(ℝ, X) ∞ M] {φ : M ≃ₘ⟮𝓘(ℝ, X), 𝓘(ℝ, X)⟯ M} {n : ℕ}
+  {o : Manifold.Orientation 𝓘(ℝ, X) M (Fin (n + 1))}
+  (hφ : ∀ x, IsOrientationPreservingAt o o φ x) (hX : finrank ℝ X = n + 1)
+
+include hφ
 
 /-- **The Euler number of the vertical bundle on a fibre.** For a diffeomorphism `φ` preserving an
 orientation `o` of a compact boundaryless manifold `M` of dimension `n + 1`, the Euler class of the
@@ -238,7 +247,7 @@ theorem evalFundamentalClass_mk_eulerClass_verticalOrientation [CompactSpace M] 
     singularCohomologyMap_mk_eulerClass_verticalOrientation hφ hX,
     Manifold.Orientation.evalFundamentalClass_eulerClass_eq_eulerChar]
 
-end EulerClass
+end EulerChar
 
 end SmoothMappingTorus
 
