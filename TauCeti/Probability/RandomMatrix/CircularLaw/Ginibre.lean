@@ -97,8 +97,7 @@ theorem ae_tendsto_eigenvalueMeasure_ginibreComplex
   · -- Singular-value laws converge to a limit whose logarithmic integral is the potential.
     refine ae_of_all _ fun z ↦ ?_
     obtain ⟨ν, -, hlog, hlim⟩ := exists_ae_tendsto_singularValueMeasure_of_hasLaw hY
-      integral_id_properComplexGaussianScalar integral_sq_properComplexGaussianScalar
-      integral_norm_sq_properComplexGaussianScalar z
+      integral_id_properComplexGaussianScalar integral_norm_sq_properComplexGaussianScalar z
     filter_upwards [hlim] with ω hω
     exact ⟨ν, by simpa only [hshift] using hω, hlog⟩
   · -- Small singular values: the logarithmic tails at zero vanish.
