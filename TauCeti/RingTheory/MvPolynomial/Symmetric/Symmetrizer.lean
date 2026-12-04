@@ -180,16 +180,17 @@ theorem _root_.TauCeti.symmetrizer_staircase :
 
 /-- The full symmetrizer, after inserting the staircase in all but the first variable,
 is the last-coordinate functional on bounded powers of the first variable. -/
-@[simp]
-theorem _root_.TauCeti.symmetrizer_X_zero_pow_mul_staircase (i : Fin (n + 1)) :
+-- Rewrite before arithmetic simplification changes the remaining-variable exponents.
+@[simp↓]
+theorem _root_.TauCeti.symmetrizer_X_zero_pow_mul_prod_X_succ_pow (k : ℕ) (hk : k < n + 1) :
     symmetrizer (n + 1) R
-        ((X 0 : MvPolynomial (Fin (n + 1)) R) ^ (i : ℕ) *
+        ((X 0 : MvPolynomial (Fin (n + 1)) R) ^ k *
           ∏ j : Fin n, X j.succ ^ (n - (j.val + 1))) =
-      if (i : ℕ) = n then 1 else 0 := by
+      if k = n then 1 else 0 := by
   classical
-  let d : Fin (n + 1) → ℕ := Fin.cons i.val (fun j : Fin n ↦ n - (j.val + 1))
+  let d : Fin (n + 1) → ℕ := Fin.cons k (fun j : Fin n ↦ n - (j.val + 1))
   have hanti : antisymmetrization (Fin (n + 1)) R
-        ((X 0 : MvPolynomial (Fin (n + 1)) R) ^ (i : ℕ) *
+        ((X 0 : MvPolynomial (Fin (n + 1)) R) ^ k *
           ∏ j : Fin n, X j.succ ^ (n - (j.val + 1))) =
       alternant (Fin (n + 1)) R d := by
     rw [antisymmetrization_apply, alternant_eq_sum]
@@ -207,8 +208,8 @@ theorem _root_.TauCeti.symmetrizer_X_zero_pow_mul_staircase (i : Fin (n + 1)) :
     symm
     apply alternant_eq_zero_of_not_injective
     intro hinj
-    have hi' : i.val < n := by have := i.isLt; omega
-    let j : Fin n := ⟨n - (i.val + 1), by omega⟩
+    have hi' : k < n := by have := hk; omega
+    let j : Fin n := ⟨n - (k + 1), by omega⟩
     have hsame : d 0 = d j.succ := by simp only [d, Fin.cons_zero, Fin.cons_succ]; dsimp [j]; omega
     exact Fin.succ_ne_zero j (hinj hsame).symm
 

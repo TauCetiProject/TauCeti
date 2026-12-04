@@ -237,6 +237,38 @@ theorem symmetricVariablePowerBasis_dim (a : Fin n) :
     (symmetricVariablePowerBasis R a).dim = n :=
   (rfl)
 
+variable (R) in
+/-- The variable power basis indexed by `Fin n`, with no dimension casts at use sites. -/
+noncomputable def symmetricVariableBasis (a : Fin n) :
+    Basis (Fin n) (symmetricSubalgebra (Fin n) R)
+      (Algebra.adjoin (symmetricSubalgebra (Fin n) R) {(X a : MvPolynomial (Fin n) R)}) :=
+  (symmetricVariablePowerBasis R a).basis.reindex
+    (finCongr (symmetricVariablePowerBasis_dim (R := R) a))
+
+/-- The vectors of the variable basis are the bounded powers of its generator. -/
+@[simp]
+theorem symmetricVariableBasis_apply (a : Fin n) (i : Fin n) :
+    symmetricVariableBasis R a i = (symmetricVariablePowerBasis R a).gen ^ (i : ℕ) := by
+  simp [symmetricVariableBasis, Basis.reindex_apply,
+    (symmetricVariablePowerBasis R a).basis_eq_pow]
+
+/-- The specified quotient root is the power-basis generator. -/
+theorem symmetricVariableIsAdjoinRoot_root_eq_gen (a : Fin n) :
+    (symmetricVariableIsAdjoinRoot R a).root = (symmetricVariablePowerBasis R a).gen := by
+  apply Subtype.ext
+  simp
+
+/-- The variable basis agrees with the root-presentation basis after identifying the degrees. -/
+theorem symmetricVariableBasis_eq_reindex [Nontrivial R] (a : Fin n) :
+    symmetricVariableBasis R a = (IsAdjoinRootMonic.basis
+      (R := symmetricSubalgebra (Fin n) R)
+      (S := Algebra.adjoin (symmetricSubalgebra (Fin n) R) {(X a : MvPolynomial (Fin n) R)})
+      (symmetricVariableIsAdjoinRoot R a)).reindex
+      (finCongr (natDegree_symmetricRootPolynomial (R := R) (n := n))) := by
+  ext i
+  simp only [Basis.reindex_apply, symmetricVariableBasis_apply, IsAdjoinRootMonic.basis_apply,
+    symmetricVariableIsAdjoinRoot_root_eq_gen, finCongr_symm, finCongr_apply, Fin.val_cast]
+
 /-- The algebra obtained by adjoining a variable is finite free over the symmetric polynomials. -/
 instance (a : Fin n) : Module.Free (symmetricSubalgebra (Fin n) R)
     (Algebra.adjoin (symmetricSubalgebra (Fin n) R) {(X a : MvPolynomial (Fin n) R)}) :=
