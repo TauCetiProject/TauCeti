@@ -9,13 +9,15 @@ public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Topology.Algebra.Group.Units
 public import Mathlib.Analysis.Complex.Circle
-public import TauCeti.Analysis.Complex.Circle.Basic
 public import TauCeti.Analysis.Matrix.UnitaryGroup.Torus
 public import TauCeti.Analysis.HeisenbergModel.Fock.Basic
+public import TauCeti.Topology.Algebra.Group.FirstCountable
+public import TauCeti.Topology.Algebra.Group.Units
 public import TauCeti.Topology.Instances.Matrix
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
-public import TauCeti.LinearAlgebra.Matrix.PrincipalMinorProd
+public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.PrincipalMinorProd
 public import TauCeti.RepresentationTheory.Compact.Haar
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 
 /-!
 # The maximal compact subgroup `K_ε` of `U(ε)`, its Haar measure and its `K`-type character
@@ -68,6 +70,7 @@ group it is `U(p) × U(q)`, the product of the unitary groups of the two sign bl
 def maxCompact : Subgroup (GL ι ℂ) :=
   unitaryGroup ε ⊓ unitarySubgroup (GL ι ℂ)
 
+@[simp]
 theorem mem_maxCompact_iff {g : GL ι ℂ} :
     g ∈ maxCompact ε ↔ g ∈ unitaryGroup ε ∧ g ∈ unitarySubgroup (GL ι ℂ) :=
   Iff.rfl
@@ -88,13 +91,6 @@ noncomputable instance : MeasurableSpace (maxCompact ε) := borel _
 
 instance : BorelSpace (maxCompact ε) := ⟨rfl⟩
 
-/-- `K_ε` is first countable in the subspace topology: `GL ι ℂ` is first countable by the
-general instance for units of a matrix ring (`TauCeti/Topology/Instances/Matrix.lean`), and
-first countability passes to subspaces. (Mathlib's subtype instance only covers coercions
-of sets, not of subgroups, so the subspace step is recorded here.) -/
-instance : FirstCountableTopology (maxCompact ε) :=
-  Topology.IsInducing.subtypeVal.firstCountableTopology
-
 /-! ### The diagonal torus of `K_ε` -/
 
 /-- The diagonal torus of the maximal compact subgroup `K_ε`: the homomorphism sending
@@ -105,12 +101,12 @@ noncomputable def diagTorusK : (ι → Circle) →* maxCompact ε :=
   (Unitary.toUnits.comp (unitaryTorusHom ι)).codRestrict (maxCompact ε) fun t ↦
     (mem_maxCompact_iff ε).2
       ⟨Matrix.mem_unitaryGroupOf_iff.2 (by
-          simp only [MonoidHom.comp_apply, Unitary.val_toUnits_apply, coe_unitaryTorusHom]
-          exact star_diagonal_mul_signMatrix_mul_diagonal t),
+          rw [MonoidHom.comp_apply, Unitary.val_toUnits_apply, signMatrix_eq_diagonal]
+          exact star_unitaryTorusHom_mul_diagonal_mul_unitaryTorusHom t _),
         by
-          change (Unitary.toUnits.comp (unitaryTorusHom ι)) t ∈ unitarySubgroup (GL ι ℂ)
-          rw [MonoidHom.comp_apply, ← TauCeti.coe_unitarySubgroupUnitsEquiv_symm_apply]
-          exact (unitarySubgroupUnitsEquiv.symm (unitaryTorusHom ι t)).property⟩
+          rw [TauCeti.mem_unitarySubgroup_GL_iff_mem_unitaryGroup]
+          simpa only [MonoidHom.comp_apply, Unitary.val_toUnits_apply] using
+            (unitaryTorusHom ι t).property⟩
 
 /-- The matrix underlying `TauCeti.Fock.diagTorusK ε t` is `diag(t)`. -/
 @[simp]

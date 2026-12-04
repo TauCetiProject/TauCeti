@@ -7,9 +7,6 @@ module
 
 public import Mathlib.Data.Int.Interval
 public import Mathlib.LinearAlgebra.Matrix.Block
-public import Mathlib.Topology.Algebra.Field
-public import Mathlib.Topology.Algebra.Group.Units
-public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.Minor
 import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.LinearAlgebra.Matrix.Triangular
@@ -237,7 +234,7 @@ theorem principalMinorProd_const (g : Matrix ι ι K) (k : ℤ) :
     rcases eq_or_ne k 0 with rfl | hk
     · exact (principalMinorProd_zero g).trans (zpow_zero _).symm
     obtain ⟨a⟩ : Nonempty ι := not_isEmpty_iff.mp fun _ ↦ one_ne_zero (det_isEmpty.symm.trans hg)
-    rw [principalMinorProd_eq_zero_of_det_eq_zero hg (a := a) hk, hg, _root_.zero_zpow k hk]
+    rw [principalMinorProd_eq_zero_of_det_eq_zero hg (a := a) hk, hg, zero_zpow k hk]
   rw [principalMinorProd_eq_prod_Ioc hg (N := k.natAbs) fun _ ↦ le_rfl,
     ← prod_Ioc_ite_div_ite_eq_zpow hg le_rfl]
   refine prod_congr rfl fun t _ ↦ ?_
@@ -252,25 +249,5 @@ theorem principalMinorProd_smul {c : K} (hc : c ≠ 0) (g : Matrix ι ι K) (w :
     (c • g).principalMinorProd w = c ^ (∑ a, w a) * g.principalMinorProd w := by
   rw [smul_eq_diagonal_mul, (blockTriangular_diagonal _).principalMinorProd_mul_left,
     principalMinorProd_diagonal fun _ ↦ hc, prod_zpow_eq_zpow_sum_of_isUnit _ hc.isUnit]
-
-variable [TopologicalSpace K] [IsTopologicalDivisionRing K]
-
-/-- The product of principal minors `m_w` is continuous on the general linear group over a
-topological field: it is a product of determinants of principal submatrices and of
-`det⁻¹` factors, all continuous on invertible matrices, and the denominators do not
-vanish there. -/
-theorem continuous_principalMinorProd (w : ι → ℤ) :
-    Continuous fun g : GeneralLinearGroup ι K ↦ (g : Matrix ι ι K).principalMinorProd w := by
-  have hval : Continuous fun g : GeneralLinearGroup ι K ↦ (g : Matrix ι ι K) :=
-    Units.continuous_val
-  simp only [principalMinorProd_def, principalMinor_def]
-  refine continuous_finsetProd _ fun t _ ↦ (hval.matrix_submatrix _ _).matrix_det.div ?_
-    fun g ↦ ?_
-  · split_ifs
-    · exact hval.matrix_det
-    · exact continuous_const
-  · split_ifs
-    · exact GeneralLinearGroup.det_ne_zero _
-    · exact one_ne_zero
 
 end Matrix
