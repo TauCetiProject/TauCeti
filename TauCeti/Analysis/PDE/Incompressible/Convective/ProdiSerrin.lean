@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Incompressible.Convective.Form
-public import TauCeti.Analysis.Sobolev.GagliardoNirenberg.L2
-public import TauCeti.Analysis.Sobolev.GagliardoNirenberg.Planar
+public import TauCeti.Analysis.Sobolev.GagliardoNirenberg.AnyDimension
 import TauCeti.Analysis.MeanInequalities
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.Holder
@@ -38,13 +37,14 @@ of two solutions, the term `b(w, v, w)` is absorbed by Young's inequality with t
 for every `ν > 0`. At the endpoint `p = ∞`, `q = 2` no interpolation is needed, and
 `|b(w, v, w)| ≤ ‖v‖_∞ ‖w‖₂ ‖∇w‖₂`.
 
-The constant `C(d, p) = TauCeti.prodiSerrinConst d p` depends only on `d` and `p`. Norms of
-gradients are `L²` norms of the pointwise operator norm, which is at most the Hilbert–Schmidt
-norm.
+The constant `C(d, p) = TauCeti.gagliardoNirenbergConst d p` depends only on `d` and `p`; the
+Gagliardo–Nirenberg inequality with this constant is
+`TauCeti.HasWeakFDerivOn.eLpNorm_two_mul_div_sub_two_le`, in
+`TauCeti/Analysis/Sobolev/GagliardoNirenberg/AnyDimension.lean`. Norms of gradients are `L²` norms
+of the pointwise operator norm, which is at most the Hilbert–Schmidt norm.
 
 ## Main declarations
 
-* `TauCeti.prodiSerrinConst`: the constant `C(d, p)`.
 * `TauCeti.HasWeakFDerivOn.norm_integral_inner_apply_le_of_memLp`: the bound on `∫ ⟪(w · ∇) w, v⟫`.
 * `TauCeti.norm_convectiveForm_apply_le_of_memLp`: the bound on `b(w, v, w)`.
 * `TauCeti.norm_convectiveForm_apply_le_add_of_memLp`: its absorbed form.
@@ -71,61 +71,8 @@ open scoped ENNReal NNReal InnerProductSpace
 
 namespace TauCeti
 
-/-- The constant `C(d, p)` in the Gagliardo–Nirenberg inequality
-`‖u‖_{2p / (p - 2)} ≤ C(d, p) ‖u‖₂ ^ (1 - d / p) ‖∇u‖₂ ^ (d / p)` for `d < p`, which bounds the
-convective form against a velocity in `Lᵖ`. In dimension two it is the planar constant
-`TauCeti.planarGagliardoNirenbergConst (2p / (p - 2))`; otherwise it is the power `d / p` of the
-constant of the Sobolev inequality `‖u‖_{2⋆} ≤ C ‖∇u‖₂`. -/
-def prodiSerrinConst (d : ℕ) (p : ℝ≥0) : ℝ≥0 :=
-  if d = 2 then planarGagliardoNirenbergConst (2 * p / (p - 2)) else sobolevConst d 2 ^ (d / p : ℝ)
-
-/-- In dimension two the constant is the planar Gagliardo–Nirenberg constant. -/
-@[simp]
-theorem prodiSerrinConst_two (p : ℝ≥0) :
-    prodiSerrinConst 2 p = planarGagliardoNirenbergConst (2 * p / (p - 2)) := by
-  simp [prodiSerrinConst]
-
-/-- Away from dimension two the constant is a power of the constant of the Sobolev inequality. -/
-theorem prodiSerrinConst_of_ne_two {d : ℕ} (hd : d ≠ 2) (p : ℝ≥0) :
-    prodiSerrinConst d p = sobolevConst d 2 ^ (d / p : ℝ) := by
-  simp [prodiSerrinConst, hd]
-
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {p : ℝ≥0}
-
-/-- **The Gagliardo–Nirenberg inequality at the exponent `2p / (p - 2)`** in dimension `d ≥ 2`,
-for `d < p`: `‖u‖_{2p / (p - 2)} ≤ C(d, p) ‖u‖₂ ^ (1 - d / p) ‖U‖₂ ^ (d / p)`. -/
-private theorem HasWeakFDerivOn.eLpNorm_le_prodiSerrinConst_mul (hd : 2 ≤ finrank ℝ E)
-    (hp : (finrank ℝ E : ℝ) < p) {u : E → E} {U : E → E →L[ℝ] E}
-    (hu : HasWeakFDerivOn volume ⊤ u U) (hu2 : MemLp u 2) (hU : MemLp U 2) :
-    eLpNorm u (2 * p / (p - 2) : ℝ≥0) volume ≤ prodiSerrinConst (finrank ℝ E) p *
-      eLpNorm u 2 volume ^ (1 - finrank ℝ E / p : ℝ) *
-      eLpNorm U 2 volume ^ (finrank ℝ E / p : ℝ) := by
-  have hd' : (2 : ℝ) ≤ finrank ℝ E := by exact_mod_cast hd
-  have hp2 : 2 < p := by exact_mod_cast hd'.trans_lt hp
-  have hp0 : (0 : ℝ) < p := by positivity
-  rcases hd.eq_or_lt with h2 | h3
-  · -- In dimension two this is the planar inequality at the exponent `q = 2p / (p - 2)`.
-    have hp2' : (2 : ℝ) < p := by exact_mod_cast hp2
-    have hq : (2 : ℝ≥0) ≤ 2 * p / (p - 2) := by
-      rw [← NNReal.coe_le_coe, NNReal.coe_two_mul_div_sub_two hp2, NNReal.coe_ofNat,
-        le_div_iff₀ (by linarith)]
-      linarith
-    have h2q : (2 / (2 * p / (p - 2) : ℝ≥0) : ℝ) = 1 - 2 / p := by
-      rw [NNReal.coe_two_mul_div_sub_two hp2]
-      field_simp
-    have h2q' : (1 - 2 / (2 * p / (p - 2) : ℝ≥0) : ℝ) = 2 / p := by
-      rw [h2q, sub_sub_cancel]
-    rw [← h2, prodiSerrinConst_two, Nat.cast_ofNat, ← h2q, ← h2q']
-    exact hu.eLpNorm_le_mul_eLpNorm_rpow_mul_eLpNorm_rpow_of_finrank_eq_two h2.symm hq hu2 hU
-  · -- In dimension `d ≥ 3` this is the `L²`-based inequality with `θ = d / p`.
-    have hθ : (finrank ℝ E / p : ℝ) ∈ Icc (0 : ℝ) 1 :=
-      ⟨by positivity, (div_le_one hp0).2 hp.le⟩
-    have hd0 : (finrank ℝ E : ℝ) ≠ 0 := by positivity
-    rw [prodiSerrinConst_of_ne_two h3.ne', ENNReal.coe_rpow_of_nonneg _ hθ.1]
-    refine hu.eLpNorm_le_mul_eLpNorm_rpow_mul_eLpNorm_rpow h3 hθ ?_ hu2 hU
-    rw [NNReal.inv_coe_two_mul_div_sub_two hp2]
-    field_simp
 
 /-- **The Prodi–Serrin bound on the convective integrand.** Let `d ≥ 2` be the dimension of `E`
 and `d < p < ∞`. A field `u ∈ L²(E, E)` with a weak derivative `U ∈ L²` and a field `v ∈ Lᵖ`
@@ -133,13 +80,14 @@ satisfy
 
 `|∫ ⟪U(x) (u(x)), v(x)⟫| ≤ C(d, p) ‖v‖_p ‖u‖₂ ^ (1 - d / p) ‖U‖₂ ^ (1 + d / p)`
 
-with `C(d, p) = TauCeti.prodiSerrinConst d p`. Here `U(x) (u(x))` is `(u · ∇) u` and `‖U‖₂` is
-the `L²` norm of the pointwise operator norm. -/
+with `C(d, p) = TauCeti.gagliardoNirenbergConst d p`. Here `U(x) (u(x))` is `(u · ∇) u` and
+`‖U‖₂` is the `L²` norm of the pointwise operator norm. -/
 theorem HasWeakFDerivOn.norm_integral_inner_apply_le_of_memLp (hd : 2 ≤ finrank ℝ E)
     (hp : (finrank ℝ E : ℝ) < p) {u : E → E} {U : E → E →L[ℝ] E}
     (hu : HasWeakFDerivOn volume ⊤ u U) (hu2 : MemLp u 2) (hU : MemLp U 2) {v : E → E}
     (hv : MemLp v p) :
-    ‖∫ x, ⟪U x (u x), v x⟫_ℝ‖ ≤ prodiSerrinConst (finrank ℝ E) p * (eLpNorm v p volume).toReal *
+    ‖∫ x, ⟪U x (u x), v x⟫_ℝ‖ ≤ gagliardoNirenbergConst (finrank ℝ E) p *
+      (eLpNorm v p volume).toReal *
       (eLpNorm u 2 volume).toReal ^ (1 - finrank ℝ E / p : ℝ) *
       (eLpNorm U 2 volume).toReal ^ (1 + finrank ℝ E / p : ℝ) := by
   have hp2 : 2 < p := by exact_mod_cast (by exact_mod_cast hd : (2 : ℝ) ≤ _).trans_lt hp
@@ -147,8 +95,8 @@ theorem HasWeakFDerivOn.norm_integral_inner_apply_le_of_memLp (hd : 2 ≤ finran
   have hθ' : 0 ≤ (1 - finrank ℝ E / p : ℝ) :=
     sub_nonneg.2 ((div_le_one (by positivity)).2 hp.le)
   have := ENNReal.HolderTriple.two_mul_div_sub_two hp2
-  have hGN := HasWeakFDerivOn.eLpNorm_le_prodiSerrinConst_mul hd hp hu hu2 hU
-  have hfin : (prodiSerrinConst (finrank ℝ E) p : ℝ≥0∞) *
+  have hGN := hu.eLpNorm_two_mul_div_sub_two_le hd hp hu2 hU
+  have hfin : (gagliardoNirenbergConst (finrank ℝ E) p : ℝ≥0∞) *
       eLpNorm u 2 volume ^ (1 - finrank ℝ E / p : ℝ) *
       eLpNorm U 2 volume ^ (finrank ℝ E / p : ℝ) ≠ ∞ :=
     ENNReal.mul_ne_top (ENNReal.mul_ne_top ENNReal.coe_ne_top
@@ -160,7 +108,7 @@ theorem HasWeakFDerivOn.norm_integral_inner_apply_le_of_memLp (hd : 2 ≤ finran
   rw [ENNReal.toReal_mul, ENNReal.toReal_mul, ← ENNReal.toReal_rpow, ← ENNReal.toReal_rpow,
     ENNReal.coe_toReal] at hreal
   calc _ ≤ (eLpNorm v p volume).toReal * ((eLpNorm U 2 volume).toReal *
-        (prodiSerrinConst (finrank ℝ E) p * (eLpNorm u 2 volume).toReal ^
+        (gagliardoNirenbergConst (finrank ℝ E) p * (eLpNorm u 2 volume).toReal ^
           (1 - finrank ℝ E / p : ℝ) * (eLpNorm U 2 volume).toReal ^ (finrank ℝ E / p : ℝ))) := by
         gcongr
     _ = _ := by
@@ -184,12 +132,12 @@ and `d < p < ∞`. For fields `w, v ∈ H¹(E, E)` with `w` divergence-free and 
 
 `|b(w, v, w)| ≤ C(d, p) ‖v‖_p ‖w‖₂ ^ (1 - d / p) ‖∇w‖₂ ^ (1 + d / p)`
 
-with `C(d, p) = TauCeti.prodiSerrinConst d p`. With `2 / q + d / p = 1` the exponent of `‖w‖₂` is
-`2 / q`. -/
+with `C(d, p) = TauCeti.gagliardoNirenbergConst d p`. With `2 / q + d / p = 1` the exponent of
+`‖w‖₂` is `2 / q`. -/
 theorem norm_convectiveForm_apply_le_of_memLp (hp : (finrank ℝ E : ℝ) < p)
     (hw : IsSolenoidalOn volume ⊤ ⇑(WeakDerivStep.prev _ w))
     (hv : MemLp (⇑(WeakDerivStep.prev _ v)) p) :
-    ‖convectiveForm E hd w v w‖ ≤ prodiSerrinConst (finrank ℝ E) p *
+    ‖convectiveForm E hd w v w‖ ≤ gagliardoNirenbergConst (finrank ℝ E) p *
       (eLpNorm (⇑(WeakDerivStep.prev _ v)) p volume).toReal *
       ‖WeakDerivStep.prev _ w‖ ^ (1 - finrank ℝ E / p : ℝ) *
       ‖WeakDerivStep.weakFDeriv _ w‖ ^ (1 + finrank ℝ E / p : ℝ) := by
@@ -205,14 +153,14 @@ dimension of `E`, `d < p < ∞` and `q = 2p / (p - d)`, so that `2 / q + d / p =
 
 `|b(w, v, w)| ≤ ν ‖∇w‖₂ ^ 2 + ν ^ (1 - q) (C(d, p) ‖v‖_p) ^ q ‖w‖₂ ^ 2`
 
-with `C(d, p) = TauCeti.prodiSerrinConst d p`. In the energy identity for the difference of two
-solutions with viscosity `ν`, the first term is absorbed by the dissipation, and the factor
+with `C(d, p) = TauCeti.gagliardoNirenbergConst d p`. In the energy identity for the difference of
+two solutions with viscosity `ν`, the first term is absorbed by the dissipation, and the factor
 `‖v‖_p ^ q` is integrable in time exactly when `v ∈ L^q(Lᵖ)`. -/
 theorem norm_convectiveForm_apply_le_add_of_memLp (hp : (finrank ℝ E : ℝ) < p)
     (hw : IsSolenoidalOn volume ⊤ ⇑(WeakDerivStep.prev _ w))
     (hv : MemLp (⇑(WeakDerivStep.prev _ v)) p) {ν : ℝ} (hν : 0 < ν) :
     ‖convectiveForm E hd w v w‖ ≤ ν * ‖WeakDerivStep.weakFDeriv _ w‖ ^ 2 +
-      ν ^ (1 - 2 * p / (p - finrank ℝ E) : ℝ) * (prodiSerrinConst (finrank ℝ E) p *
+      ν ^ (1 - 2 * p / (p - finrank ℝ E) : ℝ) * (gagliardoNirenbergConst (finrank ℝ E) p *
         (eLpNorm (⇑(WeakDerivStep.prev _ v)) p volume).toReal) ^ (2 * p / (p - finrank ℝ E) : ℝ) *
       ‖WeakDerivStep.prev _ w‖ ^ 2 := by
   have hp0 : (0 : ℝ) < p := (Nat.cast_nonneg _).trans_lt hp
@@ -220,7 +168,7 @@ theorem norm_convectiveForm_apply_le_add_of_memLp (hp : (finrank ℝ E : ℝ) < 
   have hq : 2 / (1 - finrank ℝ E / p : ℝ) = 2 * p / (p - finrank ℝ E) := by
     field_simp
   refine (norm_convectiveForm_apply_le_of_memLp hd w v hp hw hv).trans ?_
-  set A : ℝ := prodiSerrinConst (finrank ℝ E) p *
+  set A : ℝ := gagliardoNirenbergConst (finrank ℝ E) p *
     (eLpNorm (⇑(WeakDerivStep.prev _ v)) p volume).toReal
   have hA : 0 ≤ A := by positivity
   -- Young's inequality, with `x = A ‖w‖₂ ^ (1 - d / p)` and `x ^ q = A ^ q ‖w‖₂ ^ 2`.
