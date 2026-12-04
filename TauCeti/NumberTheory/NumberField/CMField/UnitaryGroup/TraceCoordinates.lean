@@ -45,52 +45,69 @@ namespace TauCeti.FramedHermitianSpace
 
 variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [DecidableEq ι]
 
+/-- At a single infinite place `w`, the complex embedding `w.embedding` of the Hermitian pairing is
+the complex Euclidean inner product of the local archimedean coordinates with the frame signs
+applied to the second argument. -/
+theorem embedding_gram_eq_inner_sign {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
+    (w : InfinitePlace E) (x y : ι → E) :
+    w.embedding (star x ⬝ᵥ V.gram *ᵥ y) =
+      inner ℂ (WithLp.toLp 2 fun i ↦ V.archCoords x (i, w))
+        (PiLp.sign (𝕜 := ℂ) s (WithLp.toLp 2 fun i ↦ V.archCoords y (i, w))) := by
+  let f := algebraMap E (InfiniteAdeleRing E)
+  let φ : InfiniteAdeleRing E →+* ℂ :=
+    (InfinitePlace.Completion.extensionEmbedding w).comp (Pi.evalRingHom _ w)
+  let A := V.frame.1
+  let u := (↑A⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ (f ∘ x)
+  let v := (↑A⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ (f ∘ y)
+  let J := diagonal fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)
+  have hA : (A : Matrix ι ι (InfiniteAdeleRing E))ᴴ * V.gram.map f * A = J := by
+    simpa [A, f, J, star_eq_conjTranspose] using V.star_mul_gram_mul_fst
+  have hcoord (z : ι → E) : (A : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ
+      ((↑A⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ (f ∘ z)) = f ∘ z := by
+    rw [mulVec_mulVec, Units.mul_inv, one_mulVec]
+  have hpair : f (star x ⬝ᵥ V.gram *ᵥ y) = star u ⬝ᵥ J *ᵥ v := by
+    have hstar : f ∘ star x = star (f ∘ x) := funext fun i ↦ algebraMap_star_comm (x i)
+    have hmap : f ∘ (V.gram *ᵥ y) = V.gram.map f *ᵥ (f ∘ y) :=
+      funext fun i ↦ f.map_mulVec V.gram y i
+    rw [RingHom.map_dotProduct, hstar, hmap, ← hcoord x, ← hcoord y,
+      ← star_dotProduct_conjTranspose_mul_mul_mulVec, hA]
+  have hφ_apply (a : InfiniteAdeleRing E) :
+      φ a = InfinitePlace.Completion.extensionEmbedding w (a w) :=
+    congrArg (InfinitePlace.Completion.extensionEmbedding w) (Pi.evalRingHom_apply _ w a)
+  have hφ : w.embedding (star x ⬝ᵥ V.gram *ᵥ y) = φ (f (star x ⬝ᵥ V.gram *ᵥ y)) :=
+    (RingHom.congr_fun (InfiniteAdeleRing.extensionEmbedding_comp_evalRingHom_comp_algebraMap w)
+      (star x ⬝ᵥ V.gram *ᵥ y)).symm
+  rw [hφ, hpair, RingHom.map_dotProduct, dotProduct, PiLp.inner_apply]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [Function.comp_apply, Function.comp_apply, mulVec_diagonal, map_mul, map_intCast]
+  simp only [Pi.star_apply, hφ_apply, InfiniteAdeleRing.extensionEmbedding_star_apply,
+    RCLike.inner_apply, PiLp.sign_apply, Units.smul_def, zsmul_eq_mul, archCoords_apply,
+    u, v, A, f]
+  ring
+
 /-- The trace of the Hermitian pairing is twice the real Euclidean inner product of the
 archimedean coordinates with the frame signs applied to one argument. -/
 theorem trace_gram_eq_two_mul_inner_archCoords_sign {s : ι → ℤˣ}
     (V : FramedHermitianSpace E s) (x y : ι → E) :
     (Algebra.trace ℚ E (star x ⬝ᵥ V.gram *ᵥ y) : ℝ) =
       2 * ⟪V.archCoords x, PiLp.sign (𝕜 := ℝ) (s ∘ Prod.fst) (V.archCoords y)⟫ := by
-  let f := algebraMap E (InfiniteAdeleRing E)
-  let A := V.frame.1
-  let u := (↑A⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ (f ∘ x)
-  let v := (↑A⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ (f ∘ y)
-  let J := diagonal fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)
-  have hA : (A : Matrix ι ι (InfiniteAdeleRing E))ᴴ * V.gram.map f * A = J := by
-    simpa [A, f, star_eq_conjTranspose] using V.star_mul_gram_mul_fst
-  have hcoord (z : ι → E) : (A : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ
-      ((↑A⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ (f ∘ z)) = f ∘ z := by
-    rw [mulVec_mulVec, Units.mul_inv, one_mulVec]
-  have hpair : f (star x ⬝ᵥ V.gram *ᵥ y) = star u ⬝ᵥ J *ᵥ v := by
-    have hstar : f ∘ star x = star (f ∘ x) :=
-      funext fun i ↦ algebraMap_star_comm (x i)
-    have hmap : f ∘ (V.gram *ᵥ y) = V.gram.map f *ᵥ (f ∘ y) :=
-      funext fun i ↦ f.map_mulVec V.gram y i
-    rw [RingHom.map_dotProduct, hstar, hmap, ← hcoord x, ← hcoord y,
-      ← star_dotProduct_conjTranspose_mul_mul_mulVec, hA]
   let t := PiLp.sign (𝕜 := ℝ) (s ∘ Prod.fst) (V.archCoords y)
   have hinner : ⟪V.archCoords x, t⟫ =
       ∑ w : InfinitePlace E, ∑ i : ι, ⟪V.archCoords x (i, w), t (i, w)⟫ := by
     rw [PiLp.inner_apply, Fintype.sum_prod_type_right]
-  rw [← infiniteAdeleTrace_algebraMap, hpair, infiniteAdeleTrace_apply, hinner, Finset.mul_sum]
+  rw [← infiniteAdeleTrace_algebraMap, infiniteAdeleTrace_apply, hinner, Finset.mul_sum]
   refine Finset.sum_congr rfl fun w _ ↦ ?_
   rw [((inferInstance : IsTotallyComplex E).isComplex w).mult_eq_two, Nat.cast_ofNat]
   congr 1
-  let φ := (InfinitePlace.Completion.extensionEmbedding w).comp (Pi.evalRingHom _ w)
-  have hφ (a : InfiniteAdeleRing E) :
-      φ a = InfinitePlace.Completion.extensionEmbedding w (a w) := by
-    simp [φ]
-  rw [← hφ, RingHom.map_dotProduct, dotProduct, Complex.re_sum]
+  have hemb : InfinitePlace.Completion.extensionEmbedding w
+      ((algebraMap E (InfiniteAdeleRing E) (star x ⬝ᵥ V.gram *ᵥ y)) w) =
+      w.embedding (star x ⬝ᵥ V.gram *ᵥ y) :=
+    RingHom.congr_fun (InfiniteAdeleRing.extensionEmbedding_comp_evalRingHom_comp_algebraMap w)
+      (star x ⬝ᵥ V.gram *ᵥ y)
+  rw [hemb, V.embedding_gram_eq_inner_sign w x y, PiLp.inner_apply, Complex.re_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  have hs : φ ((J *ᵥ v) i) = t (i, w) := by
-    dsimp only [t, J]
-    rw [mulVec_diagonal, map_mul, map_intCast]
-    simp only [PiLp.sign_apply, Function.comp_apply, Units.smul_def, zsmul_eq_mul,
-      hφ, archCoords_apply, v, A, f]
-  simp only [Function.comp_apply, hs]
-  simp only [Pi.star_apply, hφ, InfiniteAdeleRing.extensionEmbedding_star_apply,
-    archCoords_apply, real_inner_eq_re_inner ℂ, RCLike.inner_apply, RCLike.re_to_complex]
-  rw [mul_comm]
+  simp only [t, PiLp.sign_apply, Function.comp_apply, Units.smul_def, zsmul_eq_mul,
+    real_inner_eq_re_inner ℂ, RCLike.inner_apply, RCLike.re_to_complex]
 
 /-- In a positive definite frame the signs are all one, so the trace is twice the ordinary
 Euclidean inner product of the archimedean coordinates. -/
