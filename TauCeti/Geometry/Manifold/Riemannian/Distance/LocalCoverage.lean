@@ -28,6 +28,9 @@ ordinary map that is locally diffeomorphic and injective on a compact closed sou
 the forward bound `‖v‖ ≤ C * ‖df v‖` on the open source ball gives a preimage in that
 open ball with the same radial distance bound.
 
+A `C¹` map with differential norm bounded by a positive constant `C` on the open
+source ball maps that ball into the open target ball of radius `C * R`.
+
 This is the local coverage argument used in pointed geometric convergence, adapted from
 [frenzymath/PoincareConjecture](https://github.com/frenzymath/PoincareConjecture), with
 [frenzymath/lean-eval-submissions](https://github.com/frenzymath/lean-eval-submissions) as a
@@ -228,3 +231,40 @@ theorem eball_subset_image_eball_of_norm_le_mul_norm_mfderiv {f : M → N}
   exact ⟨x, hx, hxy⟩
 
 end IsLocalDiffeomorphOn
+
+namespace ContMDiffOn
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [PseudoEMetricSpace M] [ChartedSpace H M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [IsRiemannianManifold I M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {G : Type*} [TopologicalSpace G] {J : ModelWithCorners ℝ F G}
+  {N : Type*} [PseudoEMetricSpace N] [ChartedSpace G N]
+  [RiemannianBundle (fun y : N ↦ TangentSpace J y)] [IsRiemannianManifold J N]
+
+/-- A `C¹` map on the open source ball of radius `R` whose differential has positive
+norm bound `C` there sends that ball into the open ball of radius `C * R` centered at
+the image of the source center. -/
+theorem image_eball_subset_of_norm_mfderiv_le {f : M → N} {p : M} {R : ℝ≥0∞} {C : ℝ≥0}
+    (hf : ContMDiffOn I J 1 f (Metric.eball p R)) (hC : C ≠ 0)
+    (hbound : ∀ x ∈ Metric.eball p R, ∀ v : TangentSpace I x,
+      ‖mfderiv I J f x v‖ ≤ C * ‖v‖) :
+    f '' Metric.eball p R ⊆ Metric.eball (f p) ((C : ℝ≥0∞) * R) := by
+  rintro _ ⟨x, hx, rfl⟩
+  rw [Metric.mem_eball', IsRiemannianManifold.out (I := I)] at hx
+  obtain ⟨γ, h0, h1, hγ, hlen⟩ := Manifold.exists_lt_of_riemannianEDist_lt hx
+  have hmaps : MapsTo γ (Icc 0 1) (Metric.eball p R) := fun _ ht ↦
+    TauCeti.Manifold.mem_eball_of_pathELength_lt hγ h0 hlen ht
+  have hlength := TauCeti.Manifold.pathELength_comp_le_mul_of_norm_mfderiv_le
+    ((hγ.mdifferentiableOn one_ne_zero).mono Ioo_subset_Icc_self)
+    (fun t ht ↦ (hf.mdifferentiableOn one_ne_zero).mdifferentiableAt
+      (Metric.isOpen_eball.mem_nhds (hmaps (Ioo_subset_Icc_self ht))))
+    (C := C) (fun t ht ↦ hbound (γ t) (hmaps (Ioo_subset_Icc_self ht)) _)
+  have hd := (TauCeti.IsRiemannianManifold.edist_le_pathELength
+    (hf.comp hγ hmaps) zero_le_one).trans hlength
+  rw [Metric.mem_eball']
+  simp only [Function.comp_apply, h0, h1] at hd
+  exact hd.trans_lt (ENNReal.mul_lt_mul_right (ENNReal.coe_ne_zero.2 hC) ENNReal.coe_ne_top hlen)
+
+end ContMDiffOn
