@@ -91,29 +91,12 @@ open Floer ContinuousLinearMap
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
 
 omit [FiniteDimensional ℝ V] in
-/-- Rotated coefficient fields are close when the coefficient fields are: for first-order
-coefficient fields `F = firstOrderJetCoeff A C` and `F' = firstOrderJetCoeff A' C'`, the
-rotations `P`, `P'` of norm at most `1 + ‖A‖` with `‖P - P'‖ ≤ ‖A - A'‖`, the composites differ by
-at most `(1 + ‖A'‖ + 2 ‖F - F'‖) ‖F - F'‖ + ‖F - F'‖ ‖F'‖`. -/
-private theorem norm_comp_sub_comp_le {A A' C C' P P' : V →L[ℝ] V} (hP : ‖P‖ ≤ 1 + ‖A‖)
-    (hPP' : ‖P - P'‖ ≤ ‖A - A'‖) :
-    ‖P.comp (firstOrderJetCoeff A C) - P'.comp (firstOrderJetCoeff A' C')‖ ≤
-      (1 + ‖A'‖ + ‖firstOrderJetCoeff A C - firstOrderJetCoeff A' C'‖) *
-          ‖firstOrderJetCoeff A C - firstOrderJetCoeff A' C'‖ +
-        ‖firstOrderJetCoeff A C - firstOrderJetCoeff A' C'‖ * ‖firstOrderJetCoeff A' C'‖ := by
-  set F := firstOrderJetCoeff A C
-  set F' := firstOrderJetCoeff A' C'
-  have hA : ‖A - A'‖ ≤ ‖F - F'‖ := norm_sub_le_norm_firstOrderJetCoeff_sub A A' C C'
-  have hAn : ‖A‖ ≤ ‖A'‖ + ‖F - F'‖ := by
-    linarith [norm_le_norm_add_norm_sub' A A', hA]
-  have he : P.comp F - P'.comp F' = P.comp (F - F') + (P - P').comp F' := by
-    simp only [comp_sub, sub_comp]
-    abel
-  rw [he]
-  refine (norm_add_le _ _).trans (add_le_add ((opNorm_comp_le _ _).trans ?_)
-    ((opNorm_comp_le _ _).trans ?_))
-  · exact mul_le_mul_of_nonneg_right (hP.trans (by linarith)) (norm_nonneg _)
-  · exact mul_le_mul_of_nonneg_right (hPP'.trans hA) (norm_nonneg _)
+/-- A map `C¹` on `S` is `C¹` at the points `φ'_q(ζ)` of the end `q` with `ζ.1 > 0`. -/
+private theorem contDiffAt_positiveEndChart_of_contDiffOn {u : ℝ × ℝ → V}
+    (hu : ContDiffOn ℝ 1 u thricePuncturedSphereReal) {q : Puncture} {ζ : ℝ × ℝ} (hζ : 0 < ζ.1) :
+    ContDiffAt ℝ 1 u (positiveEndChart q ζ) :=
+  hu.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds
+    (positiveEndChart_mem_thricePuncturedSphereReal hζ))
 
 /-- **The coefficient field on an end, in terms of the end datum.** At the point `φ'_q(ζ)` of the
 end `q` with `ζ.1 ≥ 2`, where the structures are `J_q(t)` and the perturbation is the pair-of-pants
@@ -144,7 +127,7 @@ private theorem norm_floerConformalJetCoeff_comp_sub_le_of_end (ω : SymplecticF
         ‖ω.floerOperator (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
           (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2) (f ∘ positiveEndChart q) ζ‖ := by
   have h := ω.norm_floerConformalJetCoeff_positiveEndChart_comp_endTransferCoeff_sub_le
-    (J := J) (β := fun _ ↦ 1) hH hHs hζ hf rfl (fderiv_const_apply _)
+    (J := J) (β := fun _ ↦ 1) (hH q) hHs hζ hf rfl (fderiv_const_apply _)
   rw [hJ] at h
   -- The structures of the end datum are `J_q(t)`, and the perturbation is that of the pair of
   -- pants; both data only matter at `ζ`, respectively `φ'_q(ζ)`.
@@ -166,26 +149,37 @@ private theorem norm_floerConformalJetCoeff_comp_sub_le_of_end (ω : SymplecticF
     hKs hKt, e₁, e₂, endModelRotation_def]
   simpa only [Prod.mk.eta] using h
 
-omit [FiniteDimensional ℝ V] in
-/-- **Comparing two rotated coefficient fields.** If `X` is within `e` of `P ∘ F` and `P' ∘ F'` is
-within `e'` of `Y`, for first-order coefficient fields `F`, `F'` within `η ≤ 1` of each other with
-`‖F'‖ ≤ B`, and rotations with `‖P‖ ≤ 1 + ‖A‖` and `‖P - P'‖ ≤ ‖A - A'‖` for the leading
-coefficients `A`, `A'` of `F`, `F'`, then `X` is within `e + e' + (2 B + 2) η` of `Y`. -/
-private theorem norm_sub_le_of_firstOrderJetCoeff {X Y F F' : V × V × V →L[ℝ] V}
-    {P P' A A' C C' : V →L[ℝ] V} {e e' η B : ℝ} (hF : F = firstOrderJetCoeff A C)
-    (hF' : F' = firstOrderJetCoeff A' C') (hP : ‖P‖ ≤ 1 + ‖A‖) (hPP' : ‖P - P'‖ ≤ ‖A - A'‖)
-    (hX : ‖X - P.comp F‖ ≤ e) (hY : ‖P'.comp F' - Y‖ ≤ e') (hδ : ‖F - F'‖ ≤ η) (hη : η ≤ 1)
+/-- **Comparing two rotated coefficient fields.** Let `P`, `P'` be the rotations of the end model
+of loops `J_t`, `J'_t` at `ζ`, and let `F`, `F'` be first-order coefficient fields with leading
+coefficients `J_t`, `J'_t`, within `η ≤ 1` of each other, with `‖F'‖ ≤ B`. If `X` is within `e` of
+`P ∘ F` and `P' ∘ F'` is within `e'` of `Y`, then `X` is within `e + e' + (2 B + 2) η` of `Y`. -/
+private theorem norm_sub_le_of_firstOrderJetCoeff (q : Puncture)
+    (J J' : ℝ → AlmostComplexStructure V) (ζ : ℝ × ℝ) {X Y F F' : V × V × V →L[ℝ] V}
+    {C C' : V →L[ℝ] V} {e e' η B : ℝ}
+    (hF : F = firstOrderJetCoeff (J ζ.2).toLinearMap.toContinuousLinearMap C)
+    (hF' : F' = firstOrderJetCoeff (J' ζ.2).toLinearMap.toContinuousLinearMap C')
+    (hX : ‖X - (endModelRotation q J ζ).comp F‖ ≤ e)
+    (hY : ‖(endModelRotation q J' ζ).comp F' - Y‖ ≤ e') (hδ : ‖F - F'‖ ≤ η) (hη : η ≤ 1)
     (hB : ‖F'‖ ≤ B) : ‖X - Y‖ ≤ e + e' + (2 * B + 2) * η := by
-  subst hF hF'
-  have key := norm_comp_sub_comp_le hP hPP' (C := C) (C' := C')
-  have hA' := norm_le_norm_firstOrderJetCoeff_left A' C'
-  have h₀ := norm_nonneg (firstOrderJetCoeff A C - firstOrderJetCoeff A' C')
-  have hmid : ‖P.comp (firstOrderJetCoeff A C) - P'.comp (firstOrderJetCoeff A' C')‖ ≤
-      (2 * B + 2) * η :=
-    key.trans (by nlinarith [norm_nonneg (firstOrderJetCoeff A' C')])
-  have h₁ := norm_sub_le_norm_sub_add_norm_sub X (P.comp (firstOrderJetCoeff A C)) Y
-  have h₂ := norm_sub_le_norm_sub_add_norm_sub (P.comp (firstOrderJetCoeff A C))
-    (P'.comp (firstOrderJetCoeff A' C')) Y
+  have hJJ' : ‖(J ζ.2).toLinearMap.toContinuousLinearMap -
+      (J' ζ.2).toLinearMap.toContinuousLinearMap‖ ≤ ‖F - F'‖ := by
+    subst hF hF'
+    exact norm_sub_le_norm_firstOrderJetCoeff_sub _ _ C C'
+  have hJ' : ‖(J' ζ.2).toLinearMap.toContinuousLinearMap‖ ≤ ‖F'‖ := by
+    subst hF'
+    exact norm_le_norm_firstOrderJetCoeff_left _ C'
+  have hJ := norm_le_norm_add_norm_sub' (J ζ.2).toLinearMap.toContinuousLinearMap
+    (J' ζ.2).toLinearMap.toContinuousLinearMap
+  have h₀ := norm_nonneg (F - F')
+  have h₁ : (1 + ‖(J ζ.2).toLinearMap.toContinuousLinearMap‖) * ‖F - F'‖ ≤ (B + 2) * η :=
+    mul_le_mul (by linarith) hδ h₀ (by linarith [norm_nonneg F'])
+  have h₂ : ‖(J ζ.2).toLinearMap.toContinuousLinearMap -
+      (J' ζ.2).toLinearMap.toContinuousLinearMap‖ * ‖F'‖ ≤ η * B :=
+    mul_le_mul (hJJ'.trans hδ) hB (norm_nonneg _) (by linarith)
+  have hmid := norm_endModelRotation_comp_sub_comp_le q J J' ζ F F'
+  have h₃ := norm_sub_le_norm_sub_add_norm_sub X ((endModelRotation q J ζ).comp F) Y
+  have h₄ := norm_sub_le_norm_sub_add_norm_sub ((endModelRotation q J ζ).comp F)
+    ((endModelRotation q J' ζ).comp F') Y
   linarith
 
 /-- **The rotated coefficient field along a map converging to an orbit.** If `f(s, ·)` converges
@@ -246,45 +240,10 @@ private theorem tendstoUniformlyOn_endModelRotation_comp_floerJetCoeff (ω : Sym
         (-(Jq t (x t)).toLinearMap.toContinuousLinearMap.comp
           (fderiv ℝ (ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) (x t))) :=
     stationaryJetCoeff_eq_firstOrderJetCoeff _ _ _
-  have hP : ‖endModelRotation q (fun t' ↦ Jq t' (f (s, t'))) (s, t)‖ ≤
-      1 + ‖(Jq t (f (s, t))).toLinearMap.toContinuousLinearMap‖ :=
-    norm_endModelRotation_le _ _ _
-  have hPP' : ‖endModelRotation q (fun t' ↦ Jq t' (f (s, t'))) (s, t) -
-      endModelRotation q (fun t ↦ Jq t (x t)) (s, t)‖ ≤
-      ‖(Jq t (f (s, t))).toLinearMap.toContinuousLinearMap -
-        (Jq t (x t)).toLinearMap.toContinuousLinearMap‖ :=
-    norm_endModelRotation_sub_le _ _ _ _
-  have h := norm_sub_le_of_firstOrderJetCoeff hF hSt hP hPP' (by rw [sub_self, norm_zero])
+  have h := norm_sub_le_of_firstOrderJetCoeff q (fun t' ↦ Jq t' (f (s, t')))
+    (fun t ↦ Jq t (x t)) (s, t) hF hSt (by rw [sub_self, norm_zero])
     (by rw [sub_self, norm_zero]) hδ.le hη₁ (hb.trans (le_abs_self Bst))
   linarith
-
-/-- At a point `φ'_q(ζ)` of the end `q` with `ζ.1 ≥ 2`, where the structures are `J_q(t)` and the
-perturbation is the pair-of-pants perturbation, a solution `u` of the Floer equation gives a
-solution `u ∘ φ'_q` of the Floer equation of the end datum at `ζ`. -/
-private theorem floerOperator_comp_positiveEndChart_eq_zero_of_end (ω : SymplecticForm V)
-    {H : Puncture → ℝ → V → ℝ} (hH : ∀ q, Periodic (H q) 1) {q : Puncture}
-    (hHs : ∀ t, ContDiff ℝ 2 (H q t)) {Jq : ℝ → V → AlmostComplexStructure V}
-    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt : ℝ × ℝ → V → ℝ} {ζ : ℝ × ℝ}
-    (hζ : 2 ≤ ζ.1) (hJ : J (positiveEndChart q ζ) = Jq ζ.2)
-    (hKs : Ks (positiveEndChart q ζ) = fun y ↦ pairOfPantsPerturbation H
-      (Complex.equivRealProdCLM.symm (positiveEndChart q ζ)) y 1)
-    (hKt : Kt (positiveEndChart q ζ) = fun y ↦ pairOfPantsPerturbation H
-      (Complex.equivRealProdCLM.symm (positiveEndChart q ζ)) y Complex.I)
-    {u : ℝ × ℝ → V} (hu : DifferentiableAt ℝ u (positiveEndChart q ζ))
-    (hF : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-      (J (positiveEndChart q ζ) (u (positiveEndChart q ζ)))
-      (ω.perturbedFDeriv Ks Kt u (positiveEndChart q ζ) : ℝ × ℝ →ₗ[ℝ] V)) :
-    ω.floerOperator (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-      (fun p ↦ positiveEndHamiltonian H q p.2) (u ∘ positiveEndChart q) ζ = 0 := by
-  rw [ω.perturbedFDeriv_congr u
-    (Ks' := fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
-    (Kt' := fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
-    hKs hKt] at hF
-  have h := ω.floerOperator_comp_positiveEndChart (J := J) hH hHs hζ hu
-  rw [(floerOperator_eq_zero_iff ω J _ _ u _).2 hF, smul_zero, map_zero, smul_zero,
-    sub_zero] at h
-  rw [← h]
-  simp only [floerOperator_def, hJ]
 
 /-- **The pre-gluing error along the end.** Under the hypotheses of
 `exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preglueEnd`, for every
@@ -483,14 +442,12 @@ private theorem eventually_forall_norm_floerConformalJetCoeff_preglueEnd_comp_su
   -- `u` is differentiable along the end, and `U = u ∘ φ'_q` solves the Floer equation of the end
   -- datum there.
   have hud (ζ : ℝ × ℝ) (hζ : T₀ ≤ ζ.1) : DifferentiableAt ℝ u (positiveEndChart q ζ) :=
-    (hu.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds
-      (positiveEndChart_mem_thricePuncturedSphereReal (by linarith)))).differentiableAt
-      one_ne_zero
+    (contDiffAt_positiveEndChart_of_contDiffOn hu (by linarith)).differentiableAt one_ne_zero
   have hUd (ζ : ℝ × ℝ) (hζ : T₀ ≤ ζ.1) : DifferentiableAt ℝ (u ∘ positiveEndChart q) ζ :=
     (hud ζ hζ).comp ζ ((contDiff_positiveEndChart q 1).differentiable one_ne_zero ζ)
   have hUF (ζ : ℝ × ℝ) (hζ : T₀ ≤ ζ.1) :=
-    floerOperator_comp_positiveEndChart_eq_zero_of_end ω hH hHs' (hT₀.trans hζ) (hJeq ζ hζ)
-      (hK ζ hζ).1 (hK ζ hζ).2 (hud ζ hζ) (hF ζ hζ)
+    ω.floerOperator_comp_positiveEndChart_eq_zero_of_two_le (hH q) hHs' (hT₀.trans hζ)
+      (hJeq ζ hζ) (hK ζ hζ).1 (hK ζ hζ).2 (hud ζ hζ) (hF ζ hζ)
   -- The stationary model is bounded, and far out the coefficient field along `U` is close to it.
   obtain ⟨Bst, hBst⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := 1)).exists_bound_of_continuousOn
     ((continuous_stationaryJetCoeff (hJq.continuous.comp (continuous_id.prodMk hxc))
@@ -526,8 +483,7 @@ private theorem eventually_forall_norm_floerConformalJetCoeff_preglueEnd_comp_su
     preglueEnd_comp_positiveEndChart hxp hvp hR1
   have hwd : DifferentiableAt ℝ (preglueEnd q x u v R) (positiveEndChart q (s, t)) :=
     (contDiffAt_preglueEnd_positiveEndChart (n := 1) hx1 hxp hvp hR1
-      (hu.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds
-        (positiveEndChart_mem_thricePuncturedSphereReal (by dsimp only; linarith))))
+      (contDiffAt_positiveEndChart_of_contDiffOn hu (by dsimp only; linarith))
       hv.contDiffAt).differentiableAt one_ne_zero
   -- The coefficient fields along `w_R` and along `u`, read in the chart, are their rotated end
   -- coefficient fields, up to the Floer operator, which vanishes along `u`.
@@ -550,11 +506,6 @@ private theorem eventually_forall_norm_floerConformalJetCoeff_preglueEnd_comp_su
       (positiveEndHamiltonian H q) _ R s t
   have hcl' := hRcl (s - R, t)
   rw [← hFW, uncurry_apply_pair] at hcl'
-  have hP : ‖endModelRotation q
-      (fun t' ↦ Jq t' (preglueEnd q x u v R (positiveEndChart q (s, t')))) (s, t)‖ ≤
-      1 + ‖(Jq t (preglueEnd q x u v R
-        (positiveEndChart q (s, t)))).toLinearMap.toContinuousLinearMap‖ :=
-    norm_endModelRotation_le _ _ _
   have hFw : ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
       (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2)
       (preglueEnd q x u v R ∘ positiveEndChart q) (s, t) =
@@ -588,14 +539,9 @@ private theorem eventually_forall_norm_floerConformalJetCoeff_preglueEnd_comp_su
             (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2) (u ∘ positiveEndChart q)
             (s, t)) :=
       ω.floerJetCoeff_def _ _ _ _ _
-    have hPP' : ‖endModelRotation q
-        (fun t' ↦ Jq t' (preglueEnd q x u v R (positiveEndChart q (s, t')))) (s, t) -
-        endModelRotation q (fun t' ↦ Jq t' (u (positiveEndChart q (s, t')))) (s, t)‖ ≤
-        ‖(Jq t (preglueEnd q x u v R
-          (positiveEndChart q (s, t)))).toLinearMap.toContinuousLinearMap -
-          (Jq t (u (positiveEndChart q (s, t)))).toLinearMap.toContinuousLinearMap‖ :=
-      norm_endModelRotation_sub_le _ _ _ _
-    have h := norm_sub_le_of_firstOrderJetCoeff hFw hFu hP hPP' hEw hEu hcl' hε₁1 hF'
+    have h := norm_sub_le_of_firstOrderJetCoeff q
+      (fun t' ↦ Jq t' (preglueEnd q x u v R (positiveEndChart q (s, t'))))
+      (fun t' ↦ Jq t' (u (positiveEndChart q (s, t')))) (s, t) hFw hFu hEw hEu hcl' hε₁1 hF'
     linarith
   · -- Beyond the height `R` it is the translate of the coefficient field along `v`.
     rw [gluedCoeff_of_nonneg _ _ _ (by linarith : 0 ≤ s - R), curry_apply,
@@ -609,15 +555,10 @@ private theorem eventually_forall_norm_floerConformalJetCoeff_preglueEnd_comp_su
           (ω.floerLinearizationCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
             (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2) v (s - 2 * R, t)) :=
       ω.floerJetCoeff_def _ _ _ _ _
-    have hPP' : ‖endModelRotation q
-        (fun t' ↦ Jq t' (preglueEnd q x u v R (positiveEndChart q (s, t')))) (s, t) -
-        endModelRotation q (fun t' ↦ Jq t' (v (s - 2 * R, t'))) (s, t)‖ ≤
-        ‖(Jq t (preglueEnd q x u v R
-          (positiveEndChart q (s, t)))).toLinearMap.toContinuousLinearMap -
-          (Jq t (v (s - 2 * R, t))).toLinearMap.toContinuousLinearMap‖ :=
-      norm_endModelRotation_sub_le _ _ _ _
-    have h := norm_sub_le_of_firstOrderJetCoeff hFw hFv hP hPP' hEw
-      (by rw [sub_self, norm_zero]) hcl' hε₁1 hF'
+    have h := norm_sub_le_of_firstOrderJetCoeff q
+      (fun t' ↦ Jq t' (preglueEnd q x u v R (positiveEndChart q (s, t'))))
+      (fun t' ↦ Jq t' (v (s - 2 * R, t'))) (s, t) hFw hFv hEw (by rw [sub_self, norm_zero]) hcl'
+      hε₁1 hF'
     linarith
 
 /-- **The rotated cylinder operator.** If the linearized operator `D_v` of the end datum along a
@@ -735,6 +676,79 @@ private theorem tendstoUniformly_of_exp_bounds (ω : SymplecticForm V)
   have hdvx := Periodic.tendstoUniformly_of_forall_mem_Icc_norm_sub_le (hdper hvp) hgp hcbot hdvx'
   exact ⟨hUx, hdUx, hvx, hdvx⟩
 
+/-- **Closeness on `S` from closeness in the end chart.** Let `ε ≥ 0`, and suppose that at every
+point `ζ = (s, t)` with `s ≥ R - 1` and `t ∈ [0, 1]` the coefficient field on conformal jets along
+`w_R = preglueEnd q x u v R` at `φ'_q(ζ)`, composed with the jet coefficient of the transfer, is
+within `ε` of that along `u` if `s < R`, and of the rotated coefficient field `N` of `D_v` at
+`(s - 2R, t)` if `s ≥ R`, where `‖N‖ ≤ B`. Then at a point `z` of `S` below the height `R` of the
+end `q` the coefficient fields along `w_R` and along `u` are within `2 ε` of each other, and beyond
+that height the one along `w_R` has norm at most `2 (B + ε)`, since the jet coefficient of the
+transfer has an inverse of norm at most `2`. -/
+private theorem norm_floerConformalJetCoeff_preglueEnd_le_of_chart (ω : SymplecticForm V)
+    {H : Puncture → ℝ → V → ℝ} {q : Puncture} {Jq : ℝ → V → AlmostComplexStructure V}
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt : ℝ × ℝ → V → ℝ} {x : ℝ → V}
+    {u v : ℝ × ℝ → V} {R ε B : ℝ} (hε : 0 ≤ ε)
+    (hRn : ∀ ζ : ℝ × ℝ, R - 1 ≤ ζ.1 → ζ.2 ∈ Icc (0 : ℝ) 1 →
+      (ζ.1 < R →
+        ‖(ω.floerConformalJetCoeff cylindricalWeight
+            (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt (preglueEnd q x u v R)
+            (positiveEndChart q ζ)).comp (endTransferCoeff q (fun _ ↦ 1) ζ) -
+          (ω.floerConformalJetCoeff cylindricalWeight
+            (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u
+            (positiveEndChart q ζ)).comp (endTransferCoeff q (fun _ ↦ 1) ζ)‖ ≤ ε) ∧
+      (R ≤ ζ.1 →
+        ‖(ω.floerConformalJetCoeff cylindricalWeight
+            (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt (preglueEnd q x u v R)
+            (positiveEndChart q ζ)).comp (endTransferCoeff q (fun _ ↦ 1) ζ) -
+          (endModelRotation q (fun t ↦ Jq t (v (ζ.1 - 2 * R, t))) (ζ.1 - 2 * R, ζ.2)).comp
+            (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
+              (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2) v
+              (ζ.1 - 2 * R, ζ.2))‖ ≤ ε))
+    (hNb : ∀ ζ : ℝ × ℝ, ‖(endModelRotation q (fun t ↦ Jq t (v (ζ.1, t))) ζ).comp
+      (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
+        (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2) v ζ)‖ ≤ B)
+    {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal) :
+    ((positiveEndCoord q z).1 < R →
+      ‖ω.floerConformalJetCoeff cylindricalWeight
+          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt (preglueEnd q x u v R) z -
+        ω.floerConformalJetCoeff cylindricalWeight
+          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u z‖ ≤ 2 * ε) ∧
+    (R ≤ (positiveEndCoord q z).1 →
+      ‖ω.floerConformalJetCoeff cylindricalWeight
+          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt (preglueEnd q x u v R) z‖ ≤
+        2 * (B + ε)) := by
+  have hfract : Int.fract (positiveEndCoord q z).2 ∈ Icc (0 : ℝ) 1 :=
+    ⟨Int.fract_nonneg _, (Int.fract_lt_one _).le⟩
+  refine ⟨fun hzR ↦ ?_, fun hzR ↦ ?_⟩
+  · rcases lt_or_ge (positiveEndCoord q z).1 (R - 1) with h | h
+    · -- Below the height `R - 1` the map `w_R` is `u` near `z`.
+      rw [ω.floerConformalJetCoeff_congr_of_eventuallyEq _ _ _ _
+        (preglueEnd_eventuallyEq_of_lt (Puncture.ne_endCenter hz q) h), sub_self, norm_zero]
+      linarith
+    · rw [← positiveEndChart_endBandCoord q (Puncture.ne_endCenter hz q), endBandCoord_apply]
+      refine (norm_le_two_mul_norm_comp_endTransferCoeff_one q
+        ((positiveEndCoord q z).1, Int.fract (positiveEndCoord q z).2) _).trans ?_
+      rw [sub_comp]
+      linarith [(hRn ((positiveEndCoord q z).1, Int.fract (positiveEndCoord q z).2) h
+        hfract).1 hzR]
+  · rw [← positiveEndChart_endBandCoord q (Puncture.ne_endCenter hz q), endBandCoord_apply]
+    refine (norm_le_two_mul_norm_comp_endTransferCoeff_one q
+      ((positiveEndCoord q z).1, Int.fract (positiveEndCoord q z).2) _).trans ?_
+    have h := (hRn ((positiveEndCoord q z).1, Int.fract (positiveEndCoord q z).2) (by linarith)
+      hfract).2 hzR
+    have hN' := hNb ((positiveEndCoord q z).1 - 2 * R, Int.fract (positiveEndCoord q z).2)
+    have := norm_le_norm_add_norm_sub' ((ω.floerConformalJetCoeff cylindricalWeight
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt (preglueEnd q x u v R)
+      (positiveEndChart q ((positiveEndCoord q z).1, Int.fract (positiveEndCoord q z).2))).comp
+        (endTransferCoeff q (fun _ ↦ 1)
+          ((positiveEndCoord q z).1, Int.fract (positiveEndCoord q z).2)))
+      ((endModelRotation q (fun t ↦ Jq t (v ((positiveEndCoord q z).1 - 2 * R, t)))
+        ((positiveEndCoord q z).1 - 2 * R, Int.fract (positiveEndCoord q z).2)).comp
+        (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
+          (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2) v
+          ((positiveEndCoord q z).1 - 2 * R, Int.fract (positiveEndCoord q z).2)))
+    linarith
+
 /-- **Uniformly bounded right inverses along the pre-glued pair of pants.** Let `u` be a map of the
 pair of pants `S = ℂ ∖ {0, 1}`, `C¹` on `S`, which beyond the height `T₀ ≥ 2` of its end `q` solves
 the Floer equation for structures `J_q(t)` and the pair-of-pants perturbation of period-one `C²`
@@ -827,10 +841,9 @@ theorem exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preg
           (0, t)) atTop (Icc 0 1) := by
     refine Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_
     filter_upwards [ω.eventually_forall_norm_floerConformalJetCoeff_comp_endTransferCoeff_sub_lt
-      hH hHs hJq hJeq hK (fun ζ hζ ↦ (hu.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds
-        (positiveEndChart_mem_thricePuncturedSphereReal (by linarith)))).differentiableAt
-        one_ne_zero) hF (fun _ _ ↦ ⟨rfl, fderiv_const_apply _⟩) hxc hUx.tendstoUniformlyOn
-      hδU hε] with s hs t ht
+      hH hHs hJq hJeq hK (fun ζ hζ ↦
+        (contDiffAt_positiveEndChart_of_contDiffOn hu (by linarith)).differentiableAt one_ne_zero)
+      hF (fun _ _ ↦ ⟨rfl, fderiv_const_apply _⟩) hxc hUx.tendstoUniformlyOn hδU hε] with s hs t ht
     rw [dist_comm, dist_eq_norm,
       endModelCoeff_eq_of_snd_eq q _ _ (show (0, t).2 = (s, t).2 from rfl)]
     exact hs t ht
@@ -841,12 +854,8 @@ theorem exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preg
       (volume.restrict thricePuncturedSphereReal)).toReal
   have hMae : ∀ᵐ z ∂volume.restrict thricePuncturedSphereReal,
       ‖ω.floerConformalJetCoeff cylindricalWeight
-        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u z‖ ≤ BM := by
-    filter_upwards [ae_le_eLpNormEssSup (f := ω.floerConformalJetCoeff cylindricalWeight
-      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u)
-      (μ := volume.restrict thricePuncturedSphereReal)] with z hz
-    rw [← eLpNorm_exponent_top hM.aestronglyMeasurable] at hz
-    exact (toReal_eNorm _).symm.trans_le (ENNReal.toReal_mono hM.eLpNorm_ne_top hz)
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u z‖ ≤ BM :=
+    ae_le_lpNorm_exponent_top hM
   have hBv : 0 ≤ Bv := (norm_nonneg _).trans (hvB 0)
   obtain ⟨δ, hδ, R₀, Cg, hglue⟩ := exists_forall_ge_exists_rightInverse_jetOperator_endGluing q
     hM hN hMG (tendstoUniformlyOn_endModelRotation_comp_floerJetCoeff ω hH hHs hJq hJqp hxc hxp
@@ -858,8 +867,6 @@ theorem exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preg
     (by positivity : 0 < min δ 1 / 2), eventually_ge_atTop (max R₀ (T₀ + 2))]
     with R hRn hRbig
   have hR1 : 1 ≤ R := by linarith [le_max_right R₀ (T₀ + 2)]
-  have hfract (z : ℝ × ℝ) : Int.fract (positiveEndCoord q z).2 ∈ Icc (0 : ℝ) 1 :=
-    ⟨Int.fract_nonneg _, (Int.fract_lt_one _).le⟩
   have hNb (ζ : ℝ × ℝ) : ‖(endModelRotation q (fun t ↦ Jq t (v (ζ.1, t))) ζ).comp
       (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
         (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2) v ζ)‖ ≤ (1 + Bv) * Bv := by
@@ -870,45 +877,9 @@ theorem exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preg
     simp only [Prod.mk.eta]
     linarith
   -- Closeness below the height `R` and beyond it.
-  have hcore (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal)
-      (hzR : (positiveEndCoord q z).1 < R) :
-      ‖ω.floerConformalJetCoeff cylindricalWeight
-          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt (preglueEnd q x u v R) z -
-        ω.floerConformalJetCoeff cylindricalWeight
-          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u z‖ ≤ min δ 1 := by
-    rcases lt_or_ge (positiveEndCoord q z).1 (R - 1) with h | h
-    · rw [ω.floerConformalJetCoeff_congr_of_eventuallyEq _ _ _ _
-        (preglueEnd_eventuallyEq_of_lt (Puncture.ne_endCenter hz q) h), sub_self, norm_zero]
-      positivity
-    · rw [← positiveEndChart_endBandCoord q (Puncture.ne_endCenter hz q), endBandCoord_apply]
-      refine (norm_le_two_mul_norm_comp_endTransferCoeff_one q
-      ((positiveEndCoord q z).1, Int.fract (positiveEndCoord q z).2) _).trans ?_
-      rw [sub_comp]
-      linarith [(hRn ((positiveEndCoord q z).1, Int.fract (positiveEndCoord q z).2) h
-        (hfract z)).1 hzR]
-  have hbeyond (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal)
-      (hzR : R ≤ (positiveEndCoord q z).1) :
-      ‖ω.floerConformalJetCoeff cylindricalWeight
-          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt (preglueEnd q x u v R) z‖ ≤
-        2 * ((1 + Bv) * Bv + 1) := by
-    rw [← positiveEndChart_endBandCoord q (Puncture.ne_endCenter hz q), endBandCoord_apply]
-    refine (norm_le_two_mul_norm_comp_endTransferCoeff_one q
-      ((positiveEndCoord q z).1, Int.fract (positiveEndCoord q z).2) _).trans ?_
-    have h := (hRn ((positiveEndCoord q z).1, Int.fract (positiveEndCoord q z).2) (by linarith)
-      (hfract z)).2 hzR
-    have hN' := hNb ((positiveEndCoord q z).1 - 2 * R, Int.fract (positiveEndCoord q z).2)
-    have := norm_le_norm_add_norm_sub' ((ω.floerConformalJetCoeff cylindricalWeight
-      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt (preglueEnd q x u v R)
-      (positiveEndChart q ((positiveEndCoord q z).1, Int.fract (positiveEndCoord q z).2))).comp
-        (endTransferCoeff q (fun _ ↦ 1)
-          ((positiveEndCoord q z).1, Int.fract (positiveEndCoord q z).2)))
-      ((endModelRotation q (fun t ↦ Jq t (v ((positiveEndCoord q z).1 - 2 * R, t)))
-        ((positiveEndCoord q z).1 - 2 * R, Int.fract (positiveEndCoord q z).2)).comp
-        (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
-          (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2) v
-          ((positiveEndCoord q z).1 - 2 * R, Int.fract (positiveEndCoord q z).2)))
-    have hδ1 := min_le_right δ 1
-    nlinarith
+  have hpt (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) :=
+    norm_floerConformalJetCoeff_preglueEnd_le_of_chart ω (by positivity : 0 ≤ min δ 1 / 2) hRn
+      hNb hz
   -- The coefficient field along `w_R` is continuous on `S`, and bounded.
   have hM'B : ∀ᵐ z ∂volume.restrict thricePuncturedSphereReal,
       ‖ω.floerConformalJetCoeff cylindricalWeight
@@ -922,8 +893,8 @@ theorem exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preg
         (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt (preglueEnd q x u v R) z)
         (ω.floerConformalJetCoeff cylindricalWeight
           (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u z),
-        hcore z hz h, min_le_right δ 1]
-    · exact le_max_of_le_right (hbeyond z hz h)
+        (hpt z hz).1 h, min_le_right δ 1]
+    · exact le_max_of_le_right (((hpt z hz).2 h).trans (by linarith [min_le_right δ 1]))
   have hM'c := ω.continuousOn_floerConformalJetCoeff isWeight_cylindricalWeight
     (J := fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (Ks := Ks) (Kt := Kt)
     (u := preglueEnd q x u v R) (fun z hz ↦ hJ z hz _) (fun z hz ↦ hKs z hz _)
@@ -933,7 +904,7 @@ theorem exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preg
     (memLp_top_of_bound (hM'c.aestronglyMeasurable isOpen_thricePuncturedSphereReal.measurableSet)
       _ hM'B) hM'B
     ((ae_restrict_mem isOpen_thricePuncturedSphereReal.measurableSet).mono fun z hz hzR ↦
-      (hcore z hz hzR).trans (min_le_left _ _))
+      ((hpt z hz).1 hzR).trans (by linarith [min_le_left δ 1]))
     ((ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Icc)).mono fun ζ hζ hζR ↦
       ((hRn ζ (by linarith) hζ.2).2 hζR).trans (by linarith [min_le_left δ 1]))
   exact ⟨Q, by rwa [floerConformalSobolevOperator_def], hQn⟩

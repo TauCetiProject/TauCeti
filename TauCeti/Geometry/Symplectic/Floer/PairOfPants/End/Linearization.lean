@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Linearization.Pullback
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart
+import TauCeti.Geometry.Symplectic.AlmostComplex.Topology
 
 /-!
 # The linearized Floer operator on the ends of the pair of pants
@@ -30,14 +31,16 @@ structures `J(φ'_q(s, t), ·)`. It is `a D_u ξ - b J D_u ξ` at `φ'_q(s, t)`,
 the complex derivative of `φ'_q`
 (`TauCeti.SymplecticForm.floerLinearization_comp_positiveEndChart`). Away from solutions the
 Floer operators correspond in the same way
-(`TauCeti.SymplecticForm.floerOperator_comp_positiveEndChart`), and the zeroth-order parts of the
-linearized operators differ from this correspondence by the term `-b (dJ(·)) F(u)` in the Floer
-operator `F(u)` (`TauCeti.SymplecticForm.floerLinearizationCoeff_comp_positiveEndChart_eq_sub`);
-the Floer operator `F(u)` times the conformal scale of the chart is bounded by `1 + ‖J‖` times that
-of the end datum (`TauCeti.SymplecticForm.positiveEndChartScale_mul_norm_floerOperator_le`).
-Only the regularity of the
-end Hamiltonian `H_q` in the target point is used: when it is `C²`, the Hamiltonian vector fields
-of the components of `K` on the end are differentiable
+(`TauCeti.SymplecticForm.floerOperator_comp_positiveEndChart`), so that the end of a solution
+solves the Floer equation of the end datum
+(`TauCeti.SymplecticForm.floerOperator_comp_positiveEndChart_eq_zero_of_two_le`), and the
+zeroth-order parts of the linearized operators differ from this correspondence by the term
+`-b (dJ(·)) F(u)` in the Floer operator `F(u)`
+(`TauCeti.SymplecticForm.floerLinearizationCoeff_comp_positiveEndChart_eq_sub`); the Floer
+operator `F(u)` times the conformal scale of the chart is bounded by `1 + ‖J‖` times that of the
+end datum (`TauCeti.SymplecticForm.positiveEndChartScale_mul_norm_floerOperator_le`). Only the
+regularity of the end Hamiltonian `H_q` in the target point is used: when it is `C²`, the
+Hamiltonian vector fields of the components of `K` on the end are differentiable
 (`TauCeti.SymplecticForm.differentiableAt_hamiltonianVectorField_perturbation_positiveEndChart`).
 Since `a - b J` multiplies the form
 `g(v, v) = ω(v, J v)` by `a² + b² = det dφ'_q`, the `L²` norms of the two operators, measured by
@@ -91,7 +94,7 @@ differentiable near the point `y`, as the transformation laws under `φ'_q` requ
 pullback of the perturbation along `φ'_q` at `ζ` is the cylindrical datum `H'_q(t) dt` of the end
 Hamiltonian. -/
 private theorem pairOfPantsPerturbation_positiveEndChart_of_two_le (ω : SymplecticForm V)
-    (hH : ∀ q, Periodic (H q) 1) {q : Puncture} (hHs : ∀ t, ContDiff ℝ 2 (H q t)) {ζ : ℝ × ℝ}
+    {q : Puncture} (hH : Periodic (H q) 1) (hHs : ∀ t, ContDiff ℝ 2 (H q t)) {ζ : ℝ × ℝ}
     (hζ : 2 ≤ ζ.1) (y : V) :
     (∀ v : ℂ, ∀ᶠ x in 𝓝 y, DifferentiableAt ℝ (fun x ↦
       pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm (positiveEndChart q ζ)) x v) x) ∧
@@ -113,7 +116,7 @@ private theorem pairOfPantsPerturbation_positiveEndChart_of_two_le (ω : Symplec
       (fun t ↦ (hHs t).differentiable (by norm_num)) hζ v),
     fun v ↦ ω.differentiableAt_hamiltonianVectorField_perturbation_positiveEndChart hKH hHs hζ v y,
     funext (perturbationPullback_positiveEndChart_stdComplexLineReal_of_le hKH hζ),
-    funext (perturbationPullback_positiveEndChart_stdComplexLineImag_of_le hKH (hH q) hζ)⟩
+    funext (perturbationPullback_positiveEndChart_stdComplexLineImag_of_le hKH hH hζ)⟩
 
 /-- **The linearized operator of the pair of pants on its ends.** Let `u` solve the Floer
 equation for the pair-of-pants perturbation of period-one Hamiltonians `H_q` at the point
@@ -150,7 +153,7 @@ theorem floerLinearization_comp_positiveEndChart (ω : SymplecticForm V)
             (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
             u ξ (positiveEndChart q ζ)) := by
   obtain ⟨hK, hX, h₀, hH'⟩ :=
-    ω.pairOfPantsPerturbation_positiveEndChart_of_two_le hH hHs hζ (u (positiveEndChart q ζ))
+    ω.pairOfPantsPerturbation_positiveEndChart_of_two_le (hH q) hHs hζ (u (positiveEndChart q ζ))
   -- The pullback along the positive end chart is the cylindrical datum `H'_q(t) dt` of the end
   -- Hamiltonian, and the linearized operator at `ζ` sees the datum only at `ζ`.
   refine Eq.trans ?_ (ω.floerLinearization_perturbationPullback
@@ -168,7 +171,7 @@ zeroth-order part in the coordinate of `ℂ`, `J = J(φ'_q ζ, u (φ'_q ζ))`, `
 derivative of `J(φ'_q ζ, ·)`, `F(u)` is the Floer operator at `φ'_q ζ` and
 `(a, b) = dφ'_q (1, 0)`. The last term vanishes where `u` solves the Floer equation. -/
 theorem floerLinearizationCoeff_comp_positiveEndChart_eq_sub (ω : SymplecticForm V)
-    (hH : ∀ q, Periodic (H q) 1) {q : Puncture} (hHs : ∀ t, ContDiff ℝ 2 (H q t))
+    {q : Puncture} (hH : Periodic (H q) 1) (hHs : ∀ t, ContDiff ℝ 2 (H q t))
     {J : ℝ × ℝ → V → AlmostComplexStructure V} {u : ℝ × ℝ → V} {ζ : ℝ × ℝ}
     (hζ : 2 ≤ ζ.1) (hu : DifferentiableAt ℝ u (positiveEndChart q ζ)) :
     ω.floerLinearizationCoeff
@@ -210,7 +213,7 @@ Floer operator of the end datum `H'_q(t) dt` along `u ∘ φ'_q` is `a F - b J F
 Floer operator in the coordinate of `ℂ` at `φ'_q ζ`, `J = J(φ'_q ζ, u (φ'_q ζ))` and
 `(a, b) = dφ'_q (1, 0)`. -/
 theorem floerOperator_comp_positiveEndChart (ω : SymplecticForm V)
-    (hH : ∀ q, Periodic (H q) 1) {q : Puncture} (hHs : ∀ t, ContDiff ℝ 2 (H q t))
+    {q : Puncture} (hH : Periodic (H q) 1) (hHs : ∀ t, ContDiff ℝ 2 (H q t))
     {J : ℝ × ℝ → V → AlmostComplexStructure V} {u : ℝ × ℝ → V} {ζ : ℝ × ℝ}
     (hζ : 2 ≤ ζ.1) (hu : DifferentiableAt ℝ u (positiveEndChart q ζ)) :
     ω.floerOperator
@@ -235,13 +238,46 @@ theorem floerOperator_comp_positiveEndChart (ω : SymplecticForm V)
     (hK Complex.I).self_of_nhds)
   rw [floerOperator_def, floerOperator_def, h₀, hH']
 
+/-- **The end of a Floer pair of pants solves the Floer equation of the end datum.** At the
+point `φ'_q(ζ)` of the end `q` with `ζ = (s, t)` and `s ≥ 2`, let the structures be `J_q(t)` and
+the perturbation be the pair-of-pants perturbation of a period-one Hamiltonian `H_q` with each
+`H_q(t)` of class `C²`. If `u` is differentiable at `φ'_q(ζ)` and solves the Floer equation there,
+then `u ∘ φ'_q` solves the Floer equation of the end datum `H'_q(t) dt` at `ζ`. Only the
+Hamiltonian `H_q` of this end enters, whereas
+`TauCeti.SymplecticForm.floerOperator_comp_positiveEndChart_eq_zero`, for perturbations equal to
+`H_q(t) dt` far out on every end, asks every `H_q` to be periodic and differentiable. -/
+theorem floerOperator_comp_positiveEndChart_eq_zero_of_two_le (ω : SymplecticForm V)
+    {q : Puncture} (hH : Periodic (H q) 1) (hHs : ∀ t, ContDiff ℝ 2 (H q t))
+    {Jq : ℝ → V → AlmostComplexStructure V} {J : ℝ × ℝ → V → AlmostComplexStructure V}
+    {Ks Kt : ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V} {ζ : ℝ × ℝ} (hζ : 2 ≤ ζ.1)
+    (hJ : J (positiveEndChart q ζ) = Jq ζ.2)
+    (hKs : Ks (positiveEndChart q ζ) = fun y ↦ pairOfPantsPerturbation H
+      (Complex.equivRealProdCLM.symm (positiveEndChart q ζ)) y 1)
+    (hKt : Kt (positiveEndChart q ζ) = fun y ↦ pairOfPantsPerturbation H
+      (Complex.equivRealProdCLM.symm (positiveEndChart q ζ)) y Complex.I)
+    (hu : DifferentiableAt ℝ u (positiveEndChart q ζ))
+    (hF : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (J (positiveEndChart q ζ) (u (positiveEndChart q ζ)))
+      (ω.perturbedFDeriv Ks Kt u (positiveEndChart q ζ) : ℝ × ℝ →ₗ[ℝ] V)) :
+    ω.floerOperator (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+      (fun p ↦ positiveEndHamiltonian H q p.2) (u ∘ positiveEndChart q) ζ = 0 := by
+  rw [ω.perturbedFDeriv_congr u
+    (Ks' := fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
+    (Kt' := fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
+    hKs hKt] at hF
+  have h := ω.floerOperator_comp_positiveEndChart (J := J) hH hHs hζ hu
+  rw [(floerOperator_eq_zero_iff ω J _ _ u _).2 hF, smul_zero, map_zero, smul_zero,
+    sub_zero] at h
+  rw [← h]
+  simp only [floerOperator_def, hJ]
+
 /-- **The Floer operator on an end, scaled by the chart.** Under the hypotheses of
 `TauCeti.SymplecticForm.floerOperator_comp_positiveEndChart`, the Floer operator `F` in the
 coordinate of `ℂ` at `φ'_q ζ`, times the conformal scale `r` of the chart, has norm at most
 `(1 + ‖J‖) ‖F_end‖`, where `F_end` is the Floer operator of the end datum along `u ∘ φ'_q` at `ζ`
 and `J = J(φ'_q ζ, u (φ'_q ζ))`: `r² F = a F_end + b J F_end` with `|a|, |b| ≤ r`. -/
 theorem positiveEndChartScale_mul_norm_floerOperator_le (ω : SymplecticForm V)
-    (hH : ∀ q, Periodic (H q) 1) {q : Puncture} (hHs : ∀ t, ContDiff ℝ 2 (H q t))
+    {q : Puncture} (hH : Periodic (H q) 1) (hHs : ∀ t, ContDiff ℝ 2 (H q t))
     {J : ℝ × ℝ → V → AlmostComplexStructure V} {u : ℝ × ℝ → V} {ζ : ℝ × ℝ}
     (hζ : 2 ≤ ζ.1) (hu : DifferentiableAt ℝ u (positiveEndChart q ζ)) :
     positiveEndChartScale q ζ * ‖ω.floerOperator
@@ -255,40 +291,11 @@ theorem positiveEndChartScale_mul_norm_floerOperator_le (ω : SymplecticForm V)
           (fun ζ' y ↦ (J (positiveEndChart q ζ') y).toLinearMap.toContinuousLinearMap)
           (fun _ _ ↦ 0) (fun ζ' ↦ positiveEndHamiltonian H q ζ'.2) (u ∘ positiveEndChart q)
           ζ‖ := by
-  have hr := positiveEndChartScale_pos q ζ
-  have hdet := sq_positiveEndChartScale_eq_sq_add_sq q ζ
-  have ha := abs_fst_fderiv_positiveEndChart_le q ζ
-  have hb := abs_snd_fderiv_positiveEndChart_le q ζ
   have hFe := ω.floerOperator_comp_positiveEndChart (J := J) hH hHs hζ hu
   rw [stdComplexLineReal] at hFe
-  set L := J (positiveEndChart q ζ) (u (positiveEndChart q ζ))
-  set a := (fderiv ℝ (positiveEndChart q) ζ (1, 0)).1
-  set b := (fderiv ℝ (positiveEndChart q) ζ (1, 0)).2
-  set r := positiveEndChartScale q ζ
-  set F := ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-    (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
-    (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u
-    (positiveEndChart q ζ)
-  set Fe := ω.floerOperator
-    (fun ζ' y ↦ (J (positiveEndChart q ζ') y).toLinearMap.toContinuousLinearMap)
-    (fun _ _ ↦ 0) (fun ζ' ↦ positiveEndHamiltonian H q ζ'.2) (u ∘ positiveEndChart q) ζ
-  set ℓ := ‖L.toLinearMap.toContinuousLinearMap‖
-  -- `r² F = (a + b J) F_end`, since `(a + b J) (a - b J) = a² + b² = r²`.
-  have h : (a ^ 2 + b ^ 2) • F = a • Fe + b • L Fe := by
-    rw [hFe, map_sub, map_smul, map_smul, L.apply_apply]
-    module
-  rw [← hdet] at h
-  have hn : r ^ 2 * ‖F‖ ≤ r * (1 + ℓ) * ‖Fe‖ := by
-    calc r ^ 2 * ‖F‖ = ‖a • Fe + b • L Fe‖ := by
-          rw [← h, norm_smul, Real.norm_of_nonneg (sq_nonneg r)]
-      _ ≤ |a| * ‖Fe‖ + |b| * (ℓ * ‖Fe‖) := by
-          refine (norm_add_le _ _).trans (add_le_add (by rw [norm_smul, Real.norm_eq_abs]) ?_)
-          rw [norm_smul, Real.norm_eq_abs]
-          gcongr
-          exact L.toLinearMap.toContinuousLinearMap.le_opNorm Fe
-      _ ≤ r * ‖Fe‖ + r * (ℓ * ‖Fe‖) := by gcongr
-      _ = r * (1 + ℓ) * ‖Fe‖ := by ring
-  nlinarith [norm_nonneg F]
+  rw [hFe]
+  exact (J _ _).mul_norm_le_mul_norm_smul_sub_smul
+    (sq_positiveEndChartScale_eq_sq_add_sq q ζ).symm (positiveEndChartScale_pos q ζ) _
 
 end TauCeti.SymplecticForm
 

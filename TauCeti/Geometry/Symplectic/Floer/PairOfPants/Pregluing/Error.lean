@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pregluing
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Transfer
-import TauCeti.Geometry.Symplectic.Floer.EndLinearization.Chart
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Linearization
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 
 /-!
@@ -93,31 +93,20 @@ private theorem floerOperator_comp_positiveEndChart_eq_of_le (ω : SymplecticFor
           (ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt w
             (positiveEndChart q ζ)) := by
   have hR₁ : R₁ ≤ ζ.1 := (le_max_left _ _).trans hζ
-  have h2 : 2 ≤ ζ.1 := (le_max_right _ _).trans hζ
-  have hS := positiveEndChart_mem_thricePuncturedSphereReal (q := q) (by linarith : (0 : ℝ) < ζ.1)
+  have hS := positiveEndChart_mem_thricePuncturedSphereReal (q := q)
+    (by linarith [le_max_right R₁ 2] : (0 : ℝ) < ζ.1)
   obtain ⟨hKs, hKt⟩ := hK _ hS (by rwa [fst_positiveEndCoord_positiveEndChart])
-  -- Beyond the height `2` the pair-of-pants perturbation is `H_q(t) dt` on the end `q`.
-  have hKH (w : ℂ) (y : V) (hw : 2 ≤ q.endSign * (q.endCoord w).re) :
-      pairOfPantsPerturbation H w y = H q (q.endCoord w).im y • q.endAngularForm w :=
-    pairOfPantsPerturbation_eq_smul_endAngularForm hw y
-  -- The pullback at `ζ` sees `Ks` and `Kt` only at `φ'_q ζ`, where they are the components of
-  -- the pair-of-pants perturbation.
-  have hpb (e : ℝ × ℝ) : perturbationPullback (positiveEndChart q) Ks Kt e ζ =
-      perturbationPullback (positiveEndChart q)
+  have h := ω.floerOperator_comp_positiveEndChart (J := J) hH
+    (fun t ↦ hHs.comp (contDiff_const.prodMk contDiff_id)) ((le_max_right _ _).trans hζ) hw
+  -- Both Floer operators see their data only at `ζ`, respectively `φ'_q ζ`.
+  have e₁ : ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt w
+      (positiveEndChart q ζ) = ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
         (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
-        e ζ := by
-    funext y
-    simp only [perturbationPullback_apply, hKs, hKt]
-  have h := ω.floerOperator_comp_of_chart (contDiff_uncurry_positiveEndHamiltonian hHs)
-    ((contDiff_positiveEndChart q 1).differentiable one_ne_zero ζ)
-    (isComplexLinearMap_fderiv_positiveEndChart q ζ) (fderiv_positiveEndChart_ne_zero q ζ)
-    (hJeq ζ hR₁)
-    (by rw [hpb]; exact funext (perturbationPullback_positiveEndChart_stdComplexLineReal_of_le
-      hKH h2))
-    (by rw [hpb]; exact funext (perturbationPullback_positiveEndChart_stdComplexLineImag_of_le
-      hKH hH h2)) hw
-  rwa [stdComplexLineReal_eq, hJeq ζ hR₁] at h
+        (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) w
+        (positiveEndChart q ζ) := by
+    simp only [floerOperator_def, hKs, hKt]
+  rw [e₁, ← stdComplexLineReal_eq, ← hJeq ζ hR₁, ← h]
+  simp only [floerOperator_def, hJeq ζ hR₁]
 
 /-- **The end of a Floer pair of pants solves the Floer equation of the end data.** If `u` is
 `C¹` on `S` and solves `F(u) = 0` there, then beyond the height `max R₁ 2` of the end `q` the Floer
@@ -134,11 +123,15 @@ private theorem floerOperator_comp_positiveEndChart_eq_zero_of_le (ω : Symplect
     {ζ : ℝ × ℝ} (hζ : max R₁ 2 ≤ ζ.1) :
     ω.floerOperator (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
       (fun p ↦ positiveEndHamiltonian H q p.2) (u ∘ positiveEndChart q) ζ = 0 := by
+  have hR₁ : R₁ ≤ ζ.1 := (le_max_left _ _).trans hζ
   have hS := positiveEndChart_mem_thricePuncturedSphereReal (q := q)
     (by linarith [le_max_right R₁ 2] : (0 : ℝ) < ζ.1)
-  rw [floerOperator_comp_positiveEndChart_eq_of_le ω hH hHs hJeq hK hζ
-    ((hu.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds hS)).differentiableAt
-      one_ne_zero), huF _ hS, smul_zero, map_zero, smul_zero, sub_zero]
+  obtain ⟨hKs, hKt⟩ := hK _ hS (by rwa [fst_positiveEndCoord_positiveEndChart])
+  exact ω.floerOperator_comp_positiveEndChart_eq_zero_of_two_le hH
+    (fun t ↦ hHs.comp (contDiff_const.prodMk contDiff_id)) ((le_max_right _ _).trans hζ)
+    (hJeq ζ hR₁) hKs hKt
+    ((hu.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds hS)).differentiableAt one_ne_zero)
+    ((floerOperator_eq_zero_iff ω J _ _ u _).1 (huF _ hS))
 
 /-- The Floer operator `F'` of the end data `(J_e, 0, H_e)` along a map `W` of the end chart,
 read back on `S` by inverting the transformation law under `φ'_q` and multiplied by the conformal
