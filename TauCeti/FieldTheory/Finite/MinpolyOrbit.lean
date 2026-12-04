@@ -52,7 +52,7 @@ polynomial be irreducible.
   `x ^ q ^ n = x` if and only if `deg P ∣ n`.
 * `Irreducible.pow_card_pow_natDegree_sub_one_eq_one`: a root of an irreducible `P` with
   `P(0) ≠ 0` is a `(q ^ deg P - 1)`-th root of unity.
-* `TauCeti.isIntegral_and_natDegree_minpoly_eq_of_orderOf_eq`: an element of order
+* `TauCeti.FiniteField.isIntegral_and_natDegree_minpoly_eq_of_orderOf_eq`: an element of order
   `q ^ r - 1` for `r > 0` is integral over the base field with minimal polynomial of degree `r`.
 * `TauCeti.FiniteField.aroots_eq_map_pow_card_pow`: the roots of an irreducible `P` with
   multiplicity are `x ^ q ^ i`, `i < deg P`.
@@ -402,8 +402,6 @@ theorem splits_minpoly {x : E} (hx : IsIntegral F x) :
 
 end Finite
 
-end FiniteField
-
 /-- Over a finite field with `q` elements, an element of order `q ^ r - 1` in an algebra
 that is a domain is integral with minimal polynomial of degree `r`, provided `r > 0`. -/
 theorem isIntegral_and_natDegree_minpoly_eq_of_orderOf_eq
@@ -429,5 +427,7 @@ theorem isIntegral_and_natDegree_minpoly_eq_of_orderOf_eq
       (hirr.pow_card_pow_natDegree_sub_one_eq_one (minpoly.aeval K x)
         (minpoly.coeff_zero_ne_zero hint hx0))
   exact ⟨hint, Nat.dvd_antisymm hdeg ((Nat.pow_sub_one_dvd_pow_sub_one_iff hq).1 horder)⟩
+
+end FiniteField
 
 end TauCeti

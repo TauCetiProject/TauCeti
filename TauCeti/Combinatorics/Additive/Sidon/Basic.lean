@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Group.Pointwise.Finset.Scalar
 public import Mathlib.Combinatorics.Additive.Energy
 import Mathlib.Data.ZMod.Defs
 public import Mathlib.SetTheory.Cardinal.Finite
+import TauCeti.Data.Finset.Basic
 
 /-!
 # Sidon sets
@@ -41,7 +42,6 @@ the quadruples with `(a₂, b₂) = (a₁, b₁)` or `(a₂, b₂) = (b₁, a₁
   `a, b, c, d ∈ A` with `a ≠ b`, `a - b = c - d` forces `a = c` and `b = d`.
 * `Finset.IsSidon.injOn_sub_offDiag`: subtraction is injective on the off-diagonal pairs
   of a Sidon set.
-* `Finset.mapsTo_sub_offDiag_erase_zero`: differences of off-diagonal pairs are nonzero.
 * `Finset.isSidon_iff_addEnergy`: `A` is a Sidon set if and only if `E[A] + |A| = 2|A|²`.
 * `Finset.IsSidon.card_mul_card_sub_one_le`: a Sidon set `A` in a finite abelian group `G`
   satisfies `|A| (|A| - 1) ≤ |G| - 1`.
@@ -229,14 +229,6 @@ theorem IsSidon.injOn_sub_offDiag [AddCommGroup G] {A : Finset G}
   rw [mem_coe, mem_offDiag] at hp hq
   obtain ⟨h₁, h₂⟩ := hA.eq_and_eq_of_sub_eq_sub hp.1 hp.2.1 hq.1 hq.2.1 hp.2.2 h
   exact Prod.ext h₁ h₂
-
-/-- Subtraction sends off-diagonal pairs to the nonzero elements of a finite group. -/
-theorem mapsTo_sub_offDiag_erase_zero [AddGroup G] [DecidableEq G] [Fintype G]
-    (A : Finset G) :
-    Set.MapsTo (fun p : G × G => p.1 - p.2) A.offDiag (univ.erase (0 : G) : Finset G) := by
-  intro p hp
-  rw [mem_coe, mem_offDiag] at hp
-  simpa [sub_eq_zero] using hp.2.2
 
 /-- The counting bound: a Sidon set `A` in a finite abelian group `G` satisfies
 `|A| (|A| - 1) ≤ |G| - 1`, because the differences of distinct elements of `A` are distinct and

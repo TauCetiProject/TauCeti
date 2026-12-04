@@ -142,7 +142,8 @@ private theorem singerFactor_eq_of_aeval_mul [Finite k] (hθ : orderOf θ = n)
     have hbound : (P - C t * Q).natDegree ≤ 2 :=
       (natDegree_sub_le _ _).trans (max_le (hdeg a b)
         ((natDegree_C_mul_le t Q).trans (hdeg c d)))
-    rw [(isIntegral_and_natDegree_minpoly_eq_of_orderOf_eq (by decide : 0 < 3) hθ).2] at hle
+    rw [(FiniteField.isIntegral_and_natDegree_minpoly_eq_of_orderOf_eq
+      (by decide : 0 < 3) hθ).2] at hle
     omega
   have he := sub_eq_zero.mp hpq
   have ht : 1 = t := by
@@ -169,7 +170,8 @@ private theorem singerFactor_exists_pow [Finite k] (hθ : orderOf θ = n) (a : O
   cases a with
   | none => exact ⟨0, hn, by simp [singerFactor]⟩
   | some a =>
-    obtain ⟨hint, hdeg⟩ := isIntegral_and_natDegree_minpoly_eq_of_orderOf_eq (by decide : 0 < 3) hθ
+    obtain ⟨hint, hdeg⟩ :=
+      FiniteField.isIntegral_and_natDegree_minpoly_eq_of_orderOf_eq (by decide : 0 < 3) hθ
     let F := k⟮θ⟯
     have : FiniteDimensional k F := IntermediateField.adjoin.finiteDimensional hint
     have : Finite F := Module.finite_of_finite k

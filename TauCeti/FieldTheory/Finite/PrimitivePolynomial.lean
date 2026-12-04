@@ -151,7 +151,7 @@ theorem isPrimitivePolynomial_minpoly {L : Type*} [Field L] [Algebra K L] [Finit
     {x : L} (hx : orderOf x = Nat.card K ^ Module.finrank K L - 1) :
     (minpoly K x).IsPrimitivePolynomial ∧ (minpoly K x).natDegree = Module.finrank K L := by
   obtain ⟨hint, hdeg⟩ :=
-    TauCeti.isIntegral_and_natDegree_minpoly_eq_of_orderOf_eq Module.finrank_pos hx
+    TauCeti.FiniteField.isIntegral_and_natDegree_minpoly_eq_of_orderOf_eq Module.finrank_pos hx
   exact ⟨(isPrimitivePolynomial_iff_orderOf_eq (minpoly.aeval K x)).mpr
     ⟨minpoly.monic hint, minpoly.irreducible hint, by rw [hdeg, hx]⟩, hdeg⟩
 
