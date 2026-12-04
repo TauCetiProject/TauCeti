@@ -70,10 +70,7 @@ theorem tridiagonalToeplitz_apply (n : ℕ) (a b : R) (i j : Fin n) :
     tridiagonalToeplitz n a b i j =
       if i = j then a else if i.val + 1 = j.val ∨ j.val + 1 = i.val then b else 0 := by
   rw [tridiagonalToeplitz_def, jacobiMatrix_apply]
-  by_cases h : i = j
-  · simp [h]
-  · have h' : (j : ℕ) ≠ i := fun h' ↦ h (Fin.ext h'.symm)
-    by_cases h₁ : (j : ℕ) = i + 1 <;> by_cases h₂ : (i : ℕ) = j + 1 <;> grind
+  split_ifs <;> grind [Fin.ext_iff]
 
 /-- The diagonal entries of `tridiagonalToeplitz n a b` are `a`. -/
 @[simp]
@@ -126,12 +123,18 @@ theorem pi_mul_succ_div_succ_mem_Ioo {n : ℕ} (j : Fin n) :
   refine ⟨by positivity, (div_lt_iff₀ (by positivity)).2 ?_⟩
   nlinarith [pi_pos]
 
+/-- The sine of a discrete frequency vanishes at the right boundary `n + 1`. -/
+theorem sin_pi_mul_succ_div_succ_mul_succ (n j : ℕ) :
+    sin (π * ((j : ℝ) + 1) / (n + 1) * (n + 1)) = 0 := by
+  rw [div_mul_cancel₀ _ (by positivity), mul_comm]
+  simpa using sin_nat_mul_pi (j + 1)
+
 /-- The sine vectors are nonzero: their first entry is `sin (π (j + 1) / (n + 1)) > 0`. -/
 theorem sineVector_ne_zero (n : ℕ) (j : Fin n) : sineVector n j ≠ 0 := by
   intro h
   have hθ := pi_mul_succ_div_succ_mem_Ioo j
-  have h0 := congrFun h ⟨0, j.pos⟩
-  rw [sineVector_apply, Pi.zero_apply, Fin.val_mk, Nat.cast_zero, zero_add, mul_one] at h0
+  have h0 : sin (π * ((j : ℝ) + 1) / (n + 1)) = 0 := by
+    simpa [sineVector_apply] using congrFun h ⟨0, j.pos⟩
   exact (sin_pos_of_pos_of_lt_pi hθ.1 hθ.2).ne' h0
 
 /-- The sine vectors are nonzero eigenvectors of every symmetric tridiagonal Toeplitz matrix:
@@ -146,11 +149,11 @@ theorem tridiagonalToeplitz_mulVec_sineVector (n : ℕ) (a b : ℝ) (j : Fin n) 
   have hv : sineVector n j = fun k : Fin n ↦ sin (θ * ((k + 1 : ℕ) : ℝ)) := by
     funext k
     rw [sineVector_apply, hθ]
+    congr 1
     push_cast
-    ring_nf
+    ring
   have hₙ : sin (θ * ((n + 1 : ℕ) : ℝ)) = 0 := by
-    rw [show θ * ((n + 1 : ℕ) : ℝ) = ((j + 1 : ℕ) : ℝ) * π by rw [hθ]; push_cast; field_simp]
-    exact sin_nat_mul_pi _
+    simpa [θ] using sin_pi_mul_succ_div_succ_mul_succ n j
   rw [hv]
   funext i
   have h := tridiagonalToeplitz_mulVec_of_zero_boundary a b (w := fun m : ℕ ↦ sin (θ * m))
@@ -178,9 +181,9 @@ theorem sineVector_dotProduct_of_ne {n : ℕ} {j k : Fin n} (hjk : j ≠ k) :
     have hk := pi_mul_succ_div_succ_mem_Ioo k
     have hj := pi_mul_succ_div_succ_mem_Ioo j
     have h' := injOn_cos (Set.Ioo_subset_Icc_self hk) (Set.Ioo_subset_Icc_self hj) h
-    have hn : (0 : ℝ) < n + 1 := by positivity
-    rw [div_left_inj₀ hn.ne', mul_right_inj' pi_ne_zero, add_left_inj] at h'
-    exact hjk (Fin.ext (by exact_mod_cast h'.symm))
+    field_simp at h'
+    have hkj : (k : ℝ) = j := by nlinarith [pi_pos]
+    exact hjk (Fin.ext (by exact_mod_cast hkj.symm))
   have h : (c k - c j) * (sineVector n j ⬝ᵥ sineVector n k) = 0 := by linear_combination key / 2
   exact (mul_eq_zero.1 h).resolve_left (sub_ne_zero.2 hc)
 
@@ -191,8 +194,7 @@ theorem sineVector_dotProduct_self (n : ℕ) (j : Fin n) :
   have hθ' := pi_mul_succ_div_succ_mem_Ioo j
   have hs : sin θ ≠ 0 := (sin_pos_of_pos_of_lt_pi hθ'.1 hθ'.2).ne'
   have hN : sin ((n + 1) * θ) = 0 := by
-    rw [show (n + 1) * θ = ((j + 1 : ℕ) : ℝ) * π by rw [hθ]; push_cast; field_simp]
-    exact sin_nat_mul_pi _
+    simpa only [mul_comm] using sin_pi_mul_succ_div_succ_mul_succ n j
   -- The sum of `cos (2 θ (i + 1))` over `i < n` is `-1`.
   have hsum : ∑ i ∈ range n, cos (2 * θ * i + 2 * θ) = -1 := by
     have h := sin_mul_sum_cos n (2 * θ) (2 * θ)
@@ -204,11 +206,11 @@ theorem sineVector_dotProduct_self (n : ℕ) (j : Fin n) :
   have hterm (l : Fin n) : sineVector n j l * sineVector n j l =
       1 / 2 - cos (2 * θ * (l : ℕ) + 2 * θ) / 2 := by
     rw [← sq, sineVector_apply, sin_sq_eq_half_sub, hθ]
-    ring_nf
+    congr 3
+    ring
   simp only [dotProduct, hterm]
-  rw [Fin.sum_univ_eq_sum_range (fun i ↦ 1 / 2 - cos (2 * θ * i + 2 * θ) / 2), sum_sub_distrib,
-    ← Finset.sum_div _ (fun i : ℕ ↦ cos (2 * θ * i + 2 * θ)), hsum, sum_const, card_range,
-    nsmul_eq_mul]
+  rw [Fin.sum_univ_eq_sum_range (fun i ↦ 1 / 2 - cos (2 * θ * i + 2 * θ) / 2)]
+  simp [sum_sub_distrib, ← Finset.sum_div, hsum]
   ring
 
 /-- The sine vectors are pairwise orthogonal, with squared Euclidean norm `(n + 1) / 2`. -/
