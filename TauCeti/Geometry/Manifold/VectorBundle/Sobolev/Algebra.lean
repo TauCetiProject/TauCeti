@@ -220,42 +220,6 @@ variable (A : FiniteBundleAtlas E M F₁ V₁)
 
 variable {A h}
 
-omit [IsManifold 𝓘(ℝ, E) ∞ M] [T2Space M] [ContMDiffVectorBundle ∞ F₁ V₁ 𝓘(ℝ, E)]
-  [ContMDiffVectorBundle ∞ F₂ V₂ 𝓘(ℝ, E)] in
-/-- If `φ` and `σ` represent `α₀` and `ξ₀`, the pointwise application of the chart data is the
-reading of `x ↦ φ x (σ x)`. -/
-private theorem chartValueL_apply_ae_eq_coord {α₀ : SobolevSection (A.hom (𝕜 := ℝ) h) volume 2 0}
-    {ξ₀ : SobolevSection A volume 2 0} {φ : ∀ x, V₁ x →L[ℝ] V₂ x} {σ : ∀ x, V₁ x}
-    (hφ : α₀.Represents φ) (hσ : ξ₀.Represents σ) (i : Fin A.n) :
-    (fun t ↦ (A.hom (𝕜 := ℝ) h).sectionChartData.chartValueL volume 2 0 i α₀ t
-        (A.sectionChartData.chartValueL volume 2 0 i ξ₀ t))
-      =ᵐ[volume.restrict ((A.ofBaseSet h).image i)]
-        (A.ofBaseSet h).coord i fun x ↦ φ x (σ x) := by
-  filter_upwards [ae_restrict_of_ae_restrict_of_subset (image_ofBaseSet_subset_image_hom A h i)
-      (hφ i), ae_restrict_of_ae_restrict_of_subset (image_ofBaseSet_subset A h i) (hσ i),
-    ae_restrict_mem ((A.ofBaseSet h).image i).isOpen.measurableSet] with t h₁ h₂ ht
-  rw [h₁, h₂, A.coord_hom_apply h i φ σ (image_ofBaseSet_subset A h i ht)]
-
-
-omit [IsManifold 𝓘(ℝ, E) ∞ M] [T2Space M] [ContMDiffVectorBundle ∞ F₁ V₁ 𝓘(ℝ, E)]
-  [ContMDiffVectorBundle ∞ F₂ V₂ 𝓘(ℝ, E)] in
-/-- For representatives `φ` and `σ` of `α₀` and `ξ₀`, the chart data of `w₀` are the chart
-products of those of `α₀` and `ξ₀` exactly when `x ↦ φ x (σ x)` represents `w₀`. -/
-private theorem chartValueL_ae_eq_chartProduct_iff
-    {α₀ : SobolevSection (A.hom (𝕜 := ℝ) h) volume 2 0} {ξ₀ : SobolevSection A volume 2 0}
-    {w₀ : SobolevSection (A.ofBaseSet h) volume 2 0} {φ : ∀ x, V₁ x →L[ℝ] V₂ x} {σ : ∀ x, V₁ x}
-    (hφ : α₀.Represents φ) (hσ : ξ₀.Represents σ) :
-    (∀ i, (A.ofBaseSet h).sectionChartData.chartValueL volume 2 0 i w₀
-      =ᵐ[volume.restrict ((A.ofBaseSet h).sectionChartData.image i)]
-        (A.ofBaseSet h).sectionChartData.chartProduct (A.hom (𝕜 := ℝ) h).sectionChartData
-          A.sectionChartData (ContinuousLinearMap.id ℝ (F₁ →L[ℝ] F₂)) (fun i ↦ i) (fun i ↦ i)
-          α₀ ξ₀ i) ↔ w₀.Represents fun x ↦ φ x (σ x) := by
-  refine forall_congr' fun i ↦ ?_
-  have hprod := EventuallyEq.trans (Eventually.of_forall (f := ae (volume.restrict
-    ((A.ofBaseSet h).image i))) fun t ↦ chartProduct_hom A h α₀ ξ₀ i t)
-      (chartValueL_apply_ae_eq_coord hφ hσ i)
-  exact ⟨fun hw ↦ hw.trans hprod, fun hw ↦ hw.trans hprod.symm⟩
-
 omit [T2Space M] [ContMDiffVectorBundle ∞ F₁ V₁ 𝓘(ℝ, E)]
   [ContMDiffVectorBundle ∞ F₂ V₂ 𝓘(ℝ, E)] in
 /-- The pointwise application of a square-integrable hom section to a square-integrable section is
@@ -278,9 +242,8 @@ private theorem locallyIntegrableSection_apply {α₀ : SobolevSection (A.hom (�
       (fun t ↦ (A.hom (𝕜 := ℝ) h).sectionChartData.chartValueL volume 2 0 i α₀ t
         (A.sectionChartData.chartValueL volume 2 0 i ξ₀ t)) ((A.ofBaseSet h).image i) volume :=
     memLp_one_iff_integrable.1 hmem
-  exact hint.locallyIntegrableOn.congr (chartValueL_apply_ae_eq_coord hφ hσ i)
-
-
+  exact hint.locallyIntegrableOn.congr ((EventuallyEq.of_eq
+    (funext (chartProduct_hom A h α₀ ξ₀ i)).symm).trans (chartProduct_hom_ae_eq_coord hφ hσ i))
 
 variable (A h)
 
@@ -325,9 +288,11 @@ private theorem exists_homProduct (hs : finrank ℝ E < 2 * s) (α : P₁.sobole
     exact P₂.memSobolev_toDistribution s ξ
   have hmem := memSobolev_ofSection_bilin_of_finrank_lt_two_mul P₃ (homApply (V₁ := V₁) (V₂ := V₂))
     hs hφl hσl hα hξ
-  refine ⟨P₃.ofMemSobolev s hmem, (chartValueL_ae_eq_chartProduct_iff hφ hσ).2 <|
-    represents_of_toBundleDistribution_eq (locallyIntegrableSection_apply hφ hσ) ?_⟩
-  simp only [toBundleDistribution_sobolevToL2, toDistribution_ofMemSobolev, homApply_apply]
+  have hw : (sobolevToL2 P₃ (A.ofBaseSet h) hs0 (P₃.ofMemSobolev s hmem)).Represents
+      fun x ↦ α₀.representative x (ξ₀.representative x) :=
+    represents_of_toBundleDistribution_eq (locallyIntegrableSection_apply hφ hσ) (by
+      simp only [toBundleDistribution_sobolevToL2, toDistribution_ofMemSobolev, homApply_apply])
+  exact ⟨P₃.ofMemSobolev s hmem, fun i ↦ (hw i).trans (chartProduct_hom_ae_eq_coord hφ hσ i).symm⟩
 
 variable (hs : finrank ℝ E < 2 * s)
 
@@ -359,7 +324,8 @@ private theorem toDistribution_homMulL [SigmaCompactSpace M] {α : P₁.sobolevS
     (image_ofBaseSet_subset_image_hom A h) (image_ofBaseSet_subset A h)
     (sobolevToL2_injective P₃ (A.ofBaseSet h) hs0) (exists_homProduct P₁ P₂ P₃ A h hs) α ξ
   rw [← toBundleDistribution_sobolevToL2 P₃ (A.ofBaseSet h) hs0, homMulL,
-    toBundleDistribution_eq_ofSection ((chartValueL_ae_eq_chartProduct_iff hφ' hσ').1 hprod)]
+    toBundleDistribution_eq_ofSection fun i ↦
+      (hprod i).trans (chartProduct_hom_ae_eq_coord hφ' hσ' i)]
 
 end Atlas
 
