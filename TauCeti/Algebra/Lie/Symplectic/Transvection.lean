@@ -78,41 +78,6 @@ open Submodule
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
-section CommSemiring
-
-variable {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] {B : BilinForm R M}
-
-/-- The transvection `x ↦ x + c * B x δ • δ` is `1 + c • N(δ)`, where `N(δ)` is the endomorphism
-`x ↦ B x δ • δ`. -/
-theorem transvection_smul_flip_eq_one_add (c : R) (δ : M) :
-    LinearMap.transvection (c • B.flip δ) δ = 1 + c • (B.flip δ).smulRight δ := by
-  ext x
-  simp [LinearMap.transvection.apply, smul_smul]
-
-/-- For an alternating form `B`, the endomorphism `x ↦ B x δ • δ` squares to zero. -/
-theorem smulRight_flip_mul_self (hB : B.IsAlt) (δ : M) :
-    (B.flip δ).smulRight δ * (B.flip δ).smulRight δ = 0 := by
-  ext x
-  simp [hB.self_eq_zero δ]
-
-/-- The endomorphism `x ↦ B x δ • δ` is homogeneous of degree two in `δ`. -/
-theorem smulRight_flip_smul (t : R) (δ : M) :
-    (B.flip (t • δ)).smulRight (t • δ) = (t * t) • (B.flip δ).smulRight δ := by
-  ext x
-  simp only [smulRight_apply, flip_apply, map_smul, LinearMap.smul_apply]
-  module
-
-/-- The endomorphism `x ↦ B x δ • δ` is quadratic in `δ`: the value at a sum is the sum of the
-values plus the polarization `x ↦ B x b • a + B x a • b`. -/
-theorem smulRight_flip_add (a b : M) :
-    (B.flip (a + b)).smulRight (a + b) = (B.flip a).smulRight a + (B.flip b).smulRight b +
-      ((B.flip b).smulRight a + (B.flip a).smulRight b) := by
-  ext x
-  simp [add_smul, smul_add]
-  abel
-
-end CommSemiring
-
 /-! ### Polarization of infinitesimal transvections -/
 
 section Polarization
@@ -167,6 +132,41 @@ theorem transvectionPolar_smul_right (B : BilinForm R V) (a : R) (v w : V) :
 
 end Polarization
 
+section CommSemiring
+
+variable {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] {B : BilinForm R M}
+
+/-- The transvection `x ↦ x + c * B x δ • δ` is `1 + c • N(δ)`, where `N(δ)` is the endomorphism
+`x ↦ B x δ • δ`. -/
+theorem transvection_smul_flip_eq_one_add (c : R) (δ : M) :
+    LinearMap.transvection (c • B.flip δ) δ = 1 + c • (B.flip δ).smulRight δ := by
+  ext x
+  simp [LinearMap.transvection.apply, smul_smul]
+
+/-- For an alternating form `B`, the endomorphism `x ↦ B x δ • δ` squares to zero. -/
+theorem smulRight_flip_mul_self (hB : B.IsAlt) (δ : M) :
+    (B.flip δ).smulRight δ * (B.flip δ).smulRight δ = 0 := by
+  ext x
+  simp [hB.self_eq_zero δ]
+
+/-- The endomorphism `x ↦ B x δ • δ` is homogeneous of degree two in `δ`. -/
+theorem smulRight_flip_smul (t : R) (δ : M) :
+    (B.flip (t • δ)).smulRight (t • δ) = (t * t) • (B.flip δ).smulRight δ := by
+  ext x
+  simp only [smulRight_apply, flip_apply, map_smul, LinearMap.smul_apply]
+  module
+
+/-- The endomorphism `x ↦ B x δ • δ` is quadratic in `δ`: the value at a sum is the sum of the
+values plus the polarization `x ↦ B x b • a + B x a • b`. -/
+theorem smulRight_flip_add (a b : M) :
+    (B.flip (a + b)).smulRight (a + b) = (B.flip a).smulRight a + (B.flip b).smulRight b +
+      transvectionPolar B a b := by
+  ext x
+  simp [add_smul, smul_add]
+  abel
+
+end CommSemiring
+
 section CommRing
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {B : BilinForm R M}
@@ -182,7 +182,7 @@ theorem smulRight_flip_mem_skewAdjointSubmodule (hB : B.IsAlt) (δ : M) :
 times the polarization `x ↦ B x b • a + B x a • b`. -/
 theorem lie_smulRight_flip (hB : B.IsAlt) (a b : M) :
     ⁅(B.flip a).smulRight a, (B.flip b).smulRight b⁆ =
-      B b a • ((B.flip b).smulRight a + (B.flip a).smulRight b) := by
+      B b a • transvectionPolar B a b := by
   ext x
   simp [LieRing.of_associative_ring_bracket, ← hB.neg_eq b a, smul_smul, mul_comm, sub_eq_add_neg]
 
@@ -190,7 +190,7 @@ theorem lie_smulRight_flip (hB : B.IsAlt) (a b : M) :
 endomorphisms `x ↦ B x δ • δ`. -/
 private theorem polarization_mem {S : Submodule R (Module.End R M)}
     (hS : ∀ δ, (B.flip δ).smulRight δ ∈ S) (a b : M) :
-    (B.flip b).smulRight a + (B.flip a).smulRight b ∈ S := by
+    transvectionPolar B a b ∈ S := by
   have h := sub_mem (sub_mem (hS (a + b)) (hS a)) (hS b)
   rw [smulRight_flip_add] at h
   convert h using 1
@@ -251,7 +251,6 @@ theorem transvectionPolar_eq_smulRight_flip_sub (B : BilinForm R V) (v w : V) :
     transvectionPolar B v w = (B.flip (v + w)).smulRight (v + w) -
       (B.flip v).smulRight v - (B.flip w).smulRight w := by
   rw [smulRight_flip_add]
-  unfold transvectionPolar
   abel
 
 /-- Bracketing a mixed rank-one operator with a skew-adjoint operator differentiates each vector. -/
@@ -343,7 +342,8 @@ variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {B : BilinForm
 
 /-- A vector admitting a unit pairing can be evaluated to any prescribed vector by some
 skew-adjoint endomorphism. -/
-theorem evalSkew_surjective_of_eq_one (hB : B.IsAlt) {e w : M} (hw : B e w = 1) :
+theorem skewAdjointLieSubalgebra_apply_surjective_of_apply_eq_one (hB : B.IsAlt) {e w : M}
+    (hw : B e w = 1) :
     Function.Surjective (fun X : skewAdjointLieSubalgebra B ↦ X.val e) := by
   intro v
   refine ⟨transvectionGenerator hB (w + v) - transvectionGenerator hB w -
@@ -380,11 +380,12 @@ section Evaluation
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {B : BilinForm K V}
 
 /-- Over a field, evaluation at a vector with nonzero pairing is surjective. -/
-theorem evalSkew_surjective (hB : B.IsAlt) {e : V} (he : B.flip e ≠ 0) :
+theorem skewAdjointLieSubalgebra_apply_surjective (hB : B.IsAlt) {e : V} (he : B.flip e ≠ 0) :
     Function.Surjective (fun X : skewAdjointLieSubalgebra B ↦ X.val e) := by
-  rw [hB.flip_apply_eq_neg, neg_ne_zero] at he
-  obtain ⟨w, hw⟩ : ∃ w, B e w ≠ 0 := DFunLike.ne_iff.mp he
-  exact evalSkew_surjective_of_eq_one hB (w := (B e w)⁻¹ • w) (by simp [hw])
+  obtain ⟨w, hw⟩ : ∃ w, B w e ≠ 0 := DFunLike.ne_iff.mp he
+  have hew : B e w ≠ 0 := by rwa [← hB.neg_eq w e, neg_ne_zero]
+  exact skewAdjointLieSubalgebra_apply_surjective_of_apply_eq_one hB
+    (w := (B e w)⁻¹ • w) (by simp [hew])
 
 end Evaluation
 
@@ -427,7 +428,7 @@ theorem span_smulRight_flip_eq_skewAdjointSubmodule [FiniteDimensional K V] (hB 
 polarization `x ↦ B x b • a + B x a • b`. -/
 private theorem polarization_mem_of_ne_zero (hB : B.IsAlt) {L : LieSubalgebra K (Module.End K V)}
     {a b : V} (ha : (B.flip a).smulRight a ∈ L) (hb : (B.flip b).smulRight b ∈ L)
-    (hab : B a b ≠ 0) : (B.flip b).smulRight a + (B.flip a).smulRight b ∈ L := by
+    (hab : B a b ≠ 0) : transvectionPolar B a b ∈ L := by
   have hba : B b a ≠ 0 := by rwa [← hB.neg_eq, neg_ne_zero]
   have h := L.smul_mem (B b a)⁻¹ (L.lie_mem ha hb)
   rwa [lie_smulRight_flip hB, inv_smul_smul₀ hba] at h
@@ -443,23 +444,18 @@ private theorem smulRight_flip_mem_of_mem_sup (hB : B.IsAlt)
   intro x hx
   obtain ⟨u, hu, y, hy, rfl⟩ := mem_sup.1 hx
   obtain ⟨t, rfl⟩ := mem_span_singleton.1 hy
-  have hub : (B.flip b).smulRight u + (B.flip u).smulRight b ∈ L := by
+  have hub : transvectionPolar B u b ∈ L := by
     by_cases hub : B u b = 0
     · -- Shift `u` by `u₀` to make the pairing with `b` nonzero, then subtract.
       have h := sub_mem
         (polarization_mem_of_ne_zero hB (hU _ (add_mem hu hu₀)) hb (by simpa [hub] using h₀))
         (polarization_mem_of_ne_zero hB (hU _ hu₀) hb h₀)
-      convert h using 1
-      ext z
-      simp only [smulRight_apply, flip_apply, map_add, LinearMap.add_apply, LinearMap.sub_apply]
-      module
+      simpa only [transvectionPolar_add_left, add_sub_cancel_right] using h
     · exact polarization_mem_of_ne_zero hB (hU _ hu) hb hub
   rw [smulRight_flip_add, smulRight_flip_smul]
   refine add_mem (add_mem (hU _ hu) (L.smul_mem _ hb)) ?_
-  convert L.smul_mem t hub using 1
-  ext z
-  simp only [smulRight_apply, flip_apply, map_smul, LinearMap.add_apply, LinearMap.smul_apply]
-  module
+  rw [transvectionPolar_smul_right]
+  exact L.smul_mem t hub
 
 /-- A Lie algebra of endomorphisms for which `V` is irreducible is nonzero when `V` carries a
 nondegenerate alternating form: otherwise every line would be a submodule, while `V` has

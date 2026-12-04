@@ -49,8 +49,9 @@ private theorem exists_linearEquiv_eval [NeZero (2 : K)] (hB : B.IsAlt) (hC : C.
   let p := (LinearMap.applyₗ e).comp (skewAdjointLieSubalgebra B).incl.toLinearMap
   let q := ((LinearMap.applyₗ d).comp (skewAdjointLieSubalgebra C).incl.toLinearMap).comp
     f.toLinearEquiv.toLinearMap
-  have hp : Function.Surjective p := evalSkew_surjective hB he
-  have hq : Function.Surjective q := (evalSkew_surjective hC hd).comp f.surjective
+  have hp : Function.Surjective p := skewAdjointLieSubalgebra_apply_surjective hB he
+  have hq : Function.Surjective q :=
+    (skewAdjointLieSubalgebra_apply_surjective hC hd).comp f.surjective
   have hker : ker p = ker q := by
     ext X
     rw [LinearMap.mem_ker, LinearMap.mem_ker]
@@ -179,7 +180,10 @@ private theorem exists_similitude_intertwining_of_nontrivial [Nontrivial V]
       ∀ (X : skewAdjointLieSubalgebra B) (v : V), (f X).val (A v) = A (X.val v) := by
   have hne := form_ne_zero_of_lieEquiv hC hmd f
   obtain ⟨e, heB⟩ : ∃ e, B e ≠ 0 := DFunLike.ne_iff.mp hne
-  have hef : B.flip e ≠ 0 := by rwa [hB.flip_apply_eq_neg, neg_ne_zero]
+  obtain ⟨w, hw⟩ : ∃ w, B e w ≠ 0 := DFunLike.ne_iff.mp heB
+  have hef : B.flip e ≠ 0 := DFunLike.ne_iff.mpr ⟨w, by
+    change B w e ≠ 0
+    rwa [← hB.neg_eq e w, neg_ne_zero]⟩
   obtain ⟨c, d, hc, hd, hED⟩ := exists_map_transvectionGenerator_eq_smul hB hC hmd f hef
   have hdf := (flip_apply_eq_zero_iff_of_separatingRight hmd.2 _).not.mpr hd
   obtain ⟨A, hA⟩ := exists_linearEquiv_eval hB hC hef hdf f hc hED
@@ -212,7 +216,7 @@ private theorem exists_similitude_of_nondegenerate_target (hB : B.IsAlt)
         obtain ⟨d, hd⟩ := exists_ne (0 : W)
         have hdf := (flip_apply_eq_zero_iff_of_separatingRight hmd.2 _).not.mpr hd
         have hs : Function.Surjective (fun X : skewAdjointLieSubalgebra B ↦ (f X).val d) :=
-          (evalSkew_surjective hC hdf).comp f.surjective
+          (skewAdjointLieSubalgebra_apply_surjective hC hdf).comp f.surjective
         exact hs.subsingleton
     refine ⟨1, LinearEquiv.ofSubsingleton (R := K) V W, ?_, fun _ ↦ Subsingleton.elim _ _⟩
     intro x y

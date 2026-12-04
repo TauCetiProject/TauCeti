@@ -139,12 +139,6 @@ theorem flip_apply_eq_zero_iff_of_separatingRight {R M : Type*} [CommSemiring R]
     B.flip v = 0 ↔ v = 0 :=
   ⟨separatingRight_iff_linear_flip_nontrivial.mp hB v, fun h ↦ by simp [h]⟩
 
-/-- Switching the arguments of an alternating form negates its evaluation functional. -/
-theorem IsAlt.flip_apply_eq_neg {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
-    {B : LinearMap.BilinForm R M} (hB : B.IsAlt) (v : M) : B.flip v = -B v := by
-  ext x
-  exact (hB.neg_eq v x).symm
-
 /-- A vector is orthogonal to its image under the square of a skew-adjoint operator. -/
 theorem IsAlt.apply_apply_apply_eq_zero_of_mem_skewAdjoint {R M : Type*} [CommRing R]
     [AddCommGroup M] [Module R M] {B : LinearMap.BilinForm R M} (hB : B.IsAlt) {X : Module.End R M}
