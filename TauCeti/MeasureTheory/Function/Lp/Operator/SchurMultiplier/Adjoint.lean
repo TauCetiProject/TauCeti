@@ -17,13 +17,13 @@ the Schur multiplier with symbol `M` into the one with symbol `M⋆`:
 
 `S_M(A)† = S_{M⋆}(A†)`
 
-for `A ∈ S₂(L²(ν), L²(μ))` (`TauCeti.adjoint_schurMultiplier`). The adjoint `A†` lies in
+for `A ∈ S₂(L²(ν), L²(μ))` (`TauCeti.adjoint_schurMultiplierOperator`). The adjoint `A†` lies in
 `S₂(L²(μ), L²(ν))`; the statement takes any `B` there with `B = A†` as operators. In kernel form,
 the conjugate transpose of the kernel `M · k` is `M⋆ · k⋆`
 (`TauCeti.adjointKernel_multiplicationOperator`).
 
 This is a different statement from the adjoint of `S_M` for the Hilbert–Schmidt inner product,
-which is `S_{star M}` (`TauCeti.trace_adjoint_schurMultiplier_comp`).
+which is `S_{star M}` (`TauCeti.trace_adjoint_schurMultiplierOperator_comp`).
 
 ## References
 
@@ -108,24 +108,24 @@ theorem SchattenClass.kernel_eq_adjointKernel {A : SchattenClass 𝕜 2 (Lp 𝕜
 
 /-- **The adjoint of a Schur multiplier**: `S_M(A)† = S_{M⋆}(A†)`, where `M⋆ (y, x) =
 conj (M (x, y))`, for any `B ∈ S₂(L²(μ), L²(ν))` with `B = A†` as operators. -/
-theorem adjoint_schurMultiplier (M : Lp 𝕜 ∞ (μ.prod ν))
+theorem adjoint_schurMultiplierOperator (M : Lp 𝕜 ∞ (μ.prod ν))
     {A : SchattenClass 𝕜 2 (Lp 𝕜 2 ν) (Lp 𝕜 2 μ)} {B : SchattenClass 𝕜 2 (Lp 𝕜 2 μ) (Lp 𝕜 2 ν)}
     (h : B.toContinuousLinearMap = ContinuousLinearMap.adjoint A.toContinuousLinearMap) :
-    ContinuousLinearMap.adjoint (schurMultiplier M A).toContinuousLinearMap =
-      (schurMultiplier (schurSymbolAdjoint M) B).toContinuousLinearMap := by
-  rw [SchattenClass.toContinuousLinearMap_schurMultiplier,
-    SchattenClass.toContinuousLinearMap_schurMultiplier, adjoint_integralOperatorL2,
+    ContinuousLinearMap.adjoint (schurMultiplierOperator M A).toContinuousLinearMap =
+      (schurMultiplierOperator (schurSymbolAdjoint M) B).toContinuousLinearMap := by
+  rw [SchattenClass.toContinuousLinearMap_schurMultiplierOperator,
+    SchattenClass.toContinuousLinearMap_schurMultiplierOperator, adjoint_integralOperatorL2,
     adjointKernel_multiplicationOperator, SchattenClass.kernel_eq_adjointKernel h]
 
 /-- **The adjoint of a Schur multiplier in `S₂`**: if `B = S_M(A)†` and `C = A†` as operators,
 then `B = S_{M⋆}(C)`. -/
-theorem SchattenClass.eq_schurMultiplier_of_adjoint (M : Lp 𝕜 ∞ (μ.prod ν))
+theorem SchattenClass.eq_schurMultiplierOperator_of_adjoint (M : Lp 𝕜 ∞ (μ.prod ν))
     {A : SchattenClass 𝕜 2 (Lp 𝕜 2 ν) (Lp 𝕜 2 μ)} {B C : SchattenClass 𝕜 2 (Lp 𝕜 2 μ) (Lp 𝕜 2 ν)}
     (hB : B.toContinuousLinearMap =
-      ContinuousLinearMap.adjoint (schurMultiplier M A).toContinuousLinearMap)
+      ContinuousLinearMap.adjoint (schurMultiplierOperator M A).toContinuousLinearMap)
     (hC : C.toContinuousLinearMap = ContinuousLinearMap.adjoint A.toContinuousLinearMap) :
-    B = schurMultiplier (schurSymbolAdjoint M) C :=
+    B = schurMultiplierOperator (schurSymbolAdjoint M) C :=
   OperatorGauge.Carrier.toContinuousLinearMap_injective
-    (hB.trans (adjoint_schurMultiplier M hC))
+    (hB.trans (adjoint_schurMultiplierOperator M hC))
 
 end TauCeti

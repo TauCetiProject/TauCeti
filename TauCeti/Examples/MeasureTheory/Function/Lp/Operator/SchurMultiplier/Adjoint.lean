@@ -15,16 +15,19 @@ On `Fin 2` with counting measure, let `M = 1_{(0, 1)}` and let `E_{ab}` be the m
 kernel `1_{(a, b)}`, so that `E₀₁† = E₁₀`
 (`TauCeti.Examples.SchurMultiplierAdjoint.adjoint_matrixUnit_zero_one`).
 
-* `S_M(E₀₁) = E₀₁` (`TauCeti.Examples.SchurMultiplierAdjoint.schurMultiplier_matrixUnit`).
+* `S_M(E₀₁) = E₀₁`
+  (`TauCeti.Examples.SchurMultiplierAdjoint.schurMultiplierOperator_matrixUnit`).
 * The symbol is real, `star M = M`, so the adjoint of `S_M` for the Hilbert–Schmidt pairing is
-  `S_M` itself (`TauCeti.Examples.SchurMultiplierAdjoint.trace_adjoint_schurMultiplier_comp_self`).
+  `S_M` itself
+  (`TauCeti.Examples.SchurMultiplierAdjoint.trace_adjoint_schurMultiplierOperator_comp_self`).
 * The conjugate transpose `M⋆` is `1_{(1, 0)}`
   (`TauCeti.Examples.SchurMultiplierAdjoint.schurSymbolAdjoint_symbol`), and
-  `S_{M⋆}(E₀₁) = 0` (`TauCeti.Examples.SchurMultiplierAdjoint.schurMultiplier_schurSymbolAdjoint`):
+  `S_{M⋆}(E₀₁) = 0`
+  (`TauCeti.Examples.SchurMultiplierAdjoint.schurMultiplierOperator_schurSymbolAdjoint`):
   the Hilbert–Schmidt adjoint `S_{star M}` and the multiplier `S_{M⋆}` of the operator adjoint are
   different maps.
 * `S_M(E₀₁)† = E₁₀ = S_{M⋆}(E₁₀)`
-  (`TauCeti.Examples.SchurMultiplierAdjoint.adjoint_schurMultiplier_matrixUnit`).
+  (`TauCeti.Examples.SchurMultiplierAdjoint.adjoint_schurMultiplierOperator_matrixUnit`).
 -/
 
 public section
@@ -77,11 +80,11 @@ theorem adjoint_matrixUnit_zero_one :
 
 /-- The Schur multiplier with symbol `1_{(c, d)}` sends `E_{ab}` to `E_{ab}` if
 `(a, b) = (c, d)` and to `0` otherwise. -/
-theorem schurMultiplier_symbol_matrixUnit (a b c d : Fin 2) :
-    schurMultiplier (symbol 𝕜 c d) (matrixUnit 𝕜 a b) =
+theorem schurMultiplierOperator_symbol_matrixUnit (a b c d : Fin 2) :
+    schurMultiplierOperator (symbol 𝕜 c d) (matrixUnit 𝕜 a b) =
       if (a, b) = (c, d) then matrixUnit 𝕜 a b else 0 := by
   refine SchattenClass.kernel_injective (Lp.ext (ae_iff_of_countable.2 fun z _ ↦ ?_))
-  rw [ae_iff_of_countable.1 (SchattenClass.kernel_schurMultiplier_ae _ _) z (by simp)]
+  rw [ae_iff_of_countable.1 (SchattenClass.kernel_schurMultiplierOperator_ae _ _) z (by simp)]
   beta_reduce
   rw [kernel_matrixUnit, symbol_apply, matrixUnitKernel_apply]
   by_cases hab : (a, b) = (c, d)
@@ -95,9 +98,9 @@ theorem schurMultiplier_symbol_matrixUnit (a b c d : Fin 2) :
     · simp [hz]
 
 /-- **Check: `S_M(E₀₁) = E₀₁`** for `M = 1_{(0, 1)}`. -/
-theorem schurMultiplier_matrixUnit :
-    schurMultiplier (symbol 𝕜 0 1) (matrixUnit 𝕜 0 1) = matrixUnit 𝕜 0 1 := by
-  rw [schurMultiplier_symbol_matrixUnit, ite_eq_left rfl]
+theorem schurMultiplierOperator_matrixUnit :
+    schurMultiplierOperator (symbol 𝕜 0 1) (matrixUnit 𝕜 0 1) = matrixUnit 𝕜 0 1 := by
+  rw [schurMultiplierOperator_symbol_matrixUnit, ite_eq_left rfl]
 
 /-- The symbol `1_{(a, b)}` is real: `star 1_{(a, b)} = 1_{(a, b)}`. -/
 theorem star_symbol (a b : Fin 2) : star (symbol 𝕜 a b) = symbol 𝕜 a b := by
@@ -107,13 +110,13 @@ theorem star_symbol (a b : Fin 2) : star (symbol 𝕜 a b) = symbol 𝕜 a b := 
 
 /-- **Check: the Hilbert–Schmidt adjoint of `S_M` is `S_M`** for the real symbol
 `M = 1_{(0, 1)}`: `Tr ((S_M A)† B) = Tr (A† S_M B)`. -/
-theorem trace_adjoint_schurMultiplier_comp_self
+theorem trace_adjoint_schurMultiplierOperator_comp_self
     (A B : SchattenClass 𝕜 2 (Lp 𝕜 2 μ₂) (Lp 𝕜 2 μ₂)) :
-    (ContinuousLinearMap.adjoint (schurMultiplier (symbol 𝕜 0 1) A).toContinuousLinearMap ∘L
+    (ContinuousLinearMap.adjoint (schurMultiplierOperator (symbol 𝕜 0 1) A).toContinuousLinearMap ∘L
         B.toContinuousLinearMap).trace =
       (ContinuousLinearMap.adjoint A.toContinuousLinearMap ∘L
-        (schurMultiplier (symbol 𝕜 0 1) B).toContinuousLinearMap).trace := by
-  rw [trace_adjoint_schurMultiplier_comp, star_symbol]
+        (schurMultiplierOperator (symbol 𝕜 0 1) B).toContinuousLinearMap).trace := by
+  rw [trace_adjoint_schurMultiplierOperator_comp, star_symbol]
 
 /-- **Check: `M⋆ = 1_{(b, a)}`** for `M = 1_{(a, b)}`. -/
 theorem schurSymbolAdjoint_symbol (a b : Fin 2) :
@@ -128,18 +131,19 @@ theorem schurSymbolAdjoint_symbol (a b : Fin 2) :
   · rw [ite_eq_right fun h' ↦ h (by simpa using congrArg Prod.swap h'), ite_eq_right h, map_zero]
 
 /-- **Check: `S_{M⋆}(E₀₁) = 0`** for `M = 1_{(0, 1)}`, so `S_{M⋆} ≠ S_{star M} = S_M`. -/
-theorem schurMultiplier_schurSymbolAdjoint :
-    schurMultiplier (schurSymbolAdjoint (symbol 𝕜 0 1)) (matrixUnit 𝕜 0 1) = 0 := by
-  rw [schurSymbolAdjoint_symbol, schurMultiplier_symbol_matrixUnit, ite_eq_right (by decide)]
+theorem schurMultiplierOperator_schurSymbolAdjoint :
+    schurMultiplierOperator (schurSymbolAdjoint (symbol 𝕜 0 1)) (matrixUnit 𝕜 0 1) = 0 := by
+  rw [schurSymbolAdjoint_symbol, schurMultiplierOperator_symbol_matrixUnit,
+    ite_eq_right (by decide)]
 
 /-- **Check: `S_M(E₀₁)† = E₁₀ = S_{M⋆}(E₁₀)`** for `M = 1_{(0, 1)}`. -/
-theorem adjoint_schurMultiplier_matrixUnit :
+theorem adjoint_schurMultiplierOperator_matrixUnit :
     ContinuousLinearMap.adjoint
-        (schurMultiplier (symbol 𝕜 0 1) (matrixUnit 𝕜 0 1)).toContinuousLinearMap =
+        (schurMultiplierOperator (symbol 𝕜 0 1) (matrixUnit 𝕜 0 1)).toContinuousLinearMap =
         (matrixUnit 𝕜 1 0).toContinuousLinearMap ∧
-      schurMultiplier (schurSymbolAdjoint (symbol 𝕜 0 1)) (matrixUnit 𝕜 1 0) =
+      schurMultiplierOperator (schurSymbolAdjoint (symbol 𝕜 0 1)) (matrixUnit 𝕜 1 0) =
         matrixUnit 𝕜 1 0 := by
-  refine ⟨by rw [schurMultiplier_matrixUnit, adjoint_matrixUnit_zero_one], ?_⟩
-  rw [schurSymbolAdjoint_symbol, schurMultiplier_symbol_matrixUnit, ite_eq_left rfl]
+  refine ⟨by rw [schurMultiplierOperator_matrixUnit, adjoint_matrixUnit_zero_one], ?_⟩
+  rw [schurSymbolAdjoint_symbol, schurMultiplierOperator_symbol_matrixUnit, ite_eq_left rfl]
 
 end TauCeti.Examples.SchurMultiplierAdjoint

@@ -12,7 +12,7 @@ public import TauCeti.MeasureTheory.Function.Lp.Operator.SchurMultiplier.Basic
 # Examples: Schur multipliers on `S₂`
 
 These examples check the Schur multiplier `S_M(A) = T_{M · k_A}` of
-`TauCeti.schurMultiplier`.
+`TauCeti.schurMultiplierOperator`.
 
 * **A `2 × 2` symbol.** On `Fin 2` with counting measure and `M = [[1, 2], [3, 4]]`, `S_M`
   multiplies the matrix entries entrywise: `⟪δ_i, S_M(A) δ_j⟫ = M(i, j) ⟪δ_i, A δ_j⟫`, so
@@ -61,15 +61,15 @@ theorem symbolLp_apply (z : Fin 2 × Fin 2) : symbolLp 𝕜 z = symbol z :=
 
 /-- **Check: `S_M` on `M₂`.** For `M = [[1, 2], [3, 4]]`, `S_M([[a, b], [c, d]])` has entries
 `a, 2b, 3c, 4d`. -/
-theorem inner_countHilbertBasis_schurMultiplier_symbolLp
+theorem inner_countHilbertBasis_schurMultiplierOperator_symbolLp
     (A : SchattenClass 𝕜 2 (Lp 𝕜 2 (Measure.count : Measure (Fin 2)))
       (Lp 𝕜 2 (Measure.count : Measure (Fin 2)))) (i j : Fin 2) :
     ⟪L2.countHilbertBasis 𝕜 (Fin 2) i,
-        (schurMultiplier (symbolLp 𝕜) A).toContinuousLinearMap
+        (schurMultiplierOperator (symbolLp 𝕜) A).toContinuousLinearMap
           (L2.countHilbertBasis 𝕜 (Fin 2) j)⟫_𝕜 =
       ((2 * (i : ℕ) + (j : ℕ) + 1 : ℕ) : 𝕜) * ⟪L2.countHilbertBasis 𝕜 (Fin 2) i,
         A.toContinuousLinearMap (L2.countHilbertBasis 𝕜 (Fin 2) j)⟫_𝕜 := by
-  rw [SchattenClass.inner_countHilbertBasis_schurMultiplier, symbolLp_apply]
+  rw [SchattenClass.inner_countHilbertBasis_schurMultiplierOperator, symbolLp_apply]
   rfl
 
 /-- `‖M‖_∞ = 4` for `M = [[1, 2], [3, 4]]`. -/
@@ -80,8 +80,8 @@ theorem norm_symbolLp : ‖symbolLp 𝕜‖ = 4 := by
   · exact (measurable_of_countable _).aestronglyMeasurable
 
 /-- **Check: the norm of `S_M` on `S₂` is `4`** for `M = [[1, 2], [3, 4]]`. -/
-theorem norm_schurMultiplier_symbolLp : ‖schurMultiplier (symbolLp 𝕜)‖ = 4 := by
-  rw [norm_schurMultiplier, norm_symbolLp]
+theorem norm_schurMultiplierOperator_symbolLp : ‖schurMultiplierOperator (symbolLp 𝕜)‖ = 4 := by
+  rw [norm_schurMultiplierOperator, norm_symbolLp]
 
 /-- The matrix unit `E₁₁` on `Fin 2`, as the Hilbert–Schmidt operator of the kernel
 `1_{(1, 1)}`. -/
@@ -97,12 +97,12 @@ theorem kernel_matrixUnitOneOne :
   rw [matrixUnitOneOne, ← kernelUnitary_symm_apply, LinearIsometryEquiv.symm_apply_apply]
 
 /-- **Check: the norm `4` is attained at `E₁₁`**: `S_M(E₁₁) = 4 E₁₁`. -/
-theorem schurMultiplier_symbolLp_matrixUnitOneOne :
-    schurMultiplier (symbolLp 𝕜) matrixUnitOneOne = (4 : 𝕜) • matrixUnitOneOne := by
+theorem schurMultiplierOperator_symbolLp_matrixUnitOneOne :
+    schurMultiplierOperator (symbolLp 𝕜) matrixUnitOneOne = (4 : 𝕜) • matrixUnitOneOne := by
   refine SchattenClass.kernel_injective (Lp.ext ?_)
   rw [SchattenClass.kernel_smul]
   refine ae_iff_of_countable.2 fun z _ ↦ ?_
-  rw [ae_iff_of_countable.1 (SchattenClass.kernel_schurMultiplier_ae _ _) z (by simp),
+  rw [ae_iff_of_countable.1 (SchattenClass.kernel_schurMultiplierOperator_ae _ _) z (by simp),
     ae_iff_of_countable.1 (Lp.coeFn_smul _ _) z (by simp), Pi.smul_apply, smul_eq_mul]
   beta_reduce
   rw [kernel_matrixUnitOneOne, matrixUnitKernel_apply, symbolLp_apply]
@@ -115,23 +115,23 @@ theorem schurMultiplier_symbolLp_matrixUnitOneOne :
 
 /-- **Check: the diagonal symbol gives the zero multiplier.** When `ν` vanishes on singletons,
 the indicator of the diagonal is `0` in `L^∞(μ ⊗ ν)`, so its Schur multiplier is `0`. -/
-theorem schurMultiplier_linftyIndicator_diagonal {α : Type*} [MeasurableSpace α]
+theorem schurMultiplierOperator_linftyIndicator_diagonal {α : Type*} [MeasurableSpace α]
     [MeasurableEq α] {μ ν : Measure α} [SigmaFinite μ] [SigmaFinite ν] [NullSingletonClass ν] :
-    schurMultiplier (linftyIndicator (μ.prod ν) 𝕜 (Set.diagonal α) measurableSet_diagonal) =
+    schurMultiplierOperator (linftyIndicator (μ.prod ν) 𝕜 (Set.diagonal α) measurableSet_diagonal) =
       0 := by
   have h : linftyIndicator (μ.prod ν) 𝕜 (Set.diagonal α) measurableSet_diagonal = 0 := by
     refine Lp.ext ((coeFn_linftyIndicator _).trans ?_ |>.trans (Lp.coeFn_zero _ _ _).symm)
     filter_upwards [measure_eq_zero_iff_ae_notMem.1 (Measure.prod_graph_eq_zero (μ := μ)
       (ν := ν) measurable_id)] with p hp
     simp [Set.indicator_of_notMem fun h : p ∈ Set.diagonal α ↦ hp h.symm]
-  rw [h, schurMultiplier_zero]
+  rw [h, schurMultiplierOperator_zero]
 
 /-! ### The zero measure -/
 
 /-- **Check: the zero measure.** For `μ = ν = 0`, `S_M = 0` and `‖M‖_∞ = 0`. -/
-theorem schurMultiplier_zero_measure {α : Type*} [MeasurableSpace α]
+theorem schurMultiplierOperator_zero_measure {α : Type*} [MeasurableSpace α]
     (M : Lp 𝕜 ∞ ((0 : Measure α).prod (0 : Measure α))) :
-    schurMultiplier M = 0 ∧ ‖M‖ = 0 := by
+    schurMultiplierOperator M = 0 ∧ ‖M‖ = 0 := by
   have h : M = 0 := Lp.ext (by simp [Measure.prod_zero, Filter.EventuallyEq])
   subst h
   simp
