@@ -253,17 +253,10 @@ theorem isRankOne_ofDeltaEqZero (h : ∀ m, delta p (α m) = 0) :
     (ofDeltaEqZero P h).IsRankOne :=
   DeltaLogStructure.isRankOne_ofDeltaEqZero h
 
-omit [Fact p.Prime] in
-/-- `δ` vanishes on the powers `0 ^ n` of zero. -/
-private theorem delta_powersHom_zero (n : Multiplicative ℕ) : delta p (powersHom A 0 n) = 0 := by
-  rcases Nat.eq_zero_or_pos n.toAdd with h | h
-  · simp [h]
-  · simp [zero_pow h.ne']
-
 /-- The **zero chart** on a prism `(A, I)`: the rank-one prelog prism `(A, I, ℕ → A)` with
 `1 ↦ 0` (Koshikawa, Example 3.4). The monoid `ℕ` is written multiplicatively, and `n ↦ 0 ^ n`. -/
 def zeroChart : PrelogPrism p (powersHom A (0 : A)) :=
-  ofDeltaEqZero P delta_powersHom_zero
+  ofDeltaEqZero P fun n ↦ delta_pow_eq_zero delta_zero n.toAdd
 
 @[simp]
 theorem toPrism_zeroChart : (zeroChart P).toPrism = P :=
