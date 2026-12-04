@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Pullback
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
 
 /-!
@@ -35,14 +36,6 @@ public section
 open CategoryTheory Opposite TopologicalSpace AlgebraicGeometry
 
 universe u
-
-/-- If a scheme morphism induces the topology on its source, the preimages of affine opens in
-the target form a basis for the source. -/
-theorem AlgebraicGeometry.Scheme.Hom.isBasis_range_preimage_affineOpens_of_isInducing
-    {X Z : Scheme.{u}} (i : Z ⟶ X) (hi : Topology.IsInducing i) :
-    Opens.IsBasis (Set.range fun V : X.affineOpens ↦ i ⁻¹ᵁ V.val) := by
-  rw [← Set.image_eq_range]
-  exact X.isBasis_affineOpens.of_isInducing hi
 
 namespace TauCeti
 

@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.Over
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Pullback
 
 import Mathlib.LinearAlgebra.TensorProduct.Quotient
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.IdealSheaf.Sequence
 import TauCeti.AlgebraicGeometry.Modules.Differentials.ClosedImmersion
 import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
