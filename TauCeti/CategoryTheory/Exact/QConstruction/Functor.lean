@@ -169,10 +169,12 @@ inflation leg `i`, to `F.mapDeflation p ≫ F.mapInflation i`. -/
       rw [F.mapDeflation_comp _ _ (E.deflations.of_isIso _) hp',
         F.mapInflation_comp _ _ (E.inflations.of_isIso _) hi', Category.assoc,
         F.mapDeflation_comp_mapInflation_of_isIso_assoc]
+  -- `homLift` reads a morphism `Z ⟶ W` as one `mk E Z.obj ⟶ mk E W.obj`. These objects are `Z`
+  -- and `W` only up to unfolding `mk` and `obj`, so the spans and composites below are taken
+  -- between them, and each goal is first restated there.
   map_id Z := by
-    rw [show 𝟙 Z = homMk (𝟙 Z.obj) (E.isDeflation_id _) (𝟙 Z.obj) (E.isInflation_id _) from
-      (homMk_id Z.obj).symm, homLift_homMk, F.mapDeflation_id, F.mapInflation_id,
-      Category.comp_id]
+    change homLift _ _ (𝟙 (mk E Z.obj)) = _
+    rw [← homMk_id, homLift_homMk, F.mapDeflation_id, F.mapInflation_id, Category.comp_id]
   map_comp {Z₁ Z₂ Z₃} f g := by
     obtain ⟨M, p, hp, i, hi, rfl⟩ := homMk_surjective (X := Z₁.obj) (Y := Z₂.obj) f
     obtain ⟨N, q, hq, j, hj, rfl⟩ := homMk_surjective (X := Z₂.obj) (Y := Z₃.obj) g
@@ -180,11 +182,10 @@ inflation leg `i`, to `F.mapDeflation p ≫ F.mapInflation i`. -/
     have sq := (IsPullback.of_hasPullback q i).flip
     have ha := E.isStableUnderBaseChange_deflations.of_isPullback sq.flip hq
     have hb := E.isInflation_of_isPullback sq.flip hi hq
-    refine (congrArg (homLift (X := Z₁.obj) (Y := Z₃.obj) _ _)
-      (homMk_comp_homMk hp hi hq hj sq)).trans ?_
-    rw [homLift_homMk, homLift_homMk, homLift_homMk, F.mapDeflation_comp _ _ ha hp,
-      F.mapInflation_comp _ _ hb hj, Category.assoc, Category.assoc,
-      F.mapInflation_comp_mapDeflation_assoc ha hb hi hq
+    change homLift _ _ (homMk p hp i hi ≫ homMk q hq j hj) = _
+    rw [homMk_comp_homMk hp hi hq hj sq, homLift_homMk, homLift_homMk, homLift_homMk,
+      F.mapDeflation_comp _ _ ha hp, F.mapInflation_comp _ _ hb hj, Category.assoc,
+      Category.assoc, F.mapInflation_comp_mapDeflation_assoc ha hb hi hq
         (E.bicartesianSq_of_isPullback_of_isDeflation hq sq.flip).flip]
 
 variable (F : FunctorData E D)
