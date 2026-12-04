@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Topology.VectorBundle.Thom.FiberwiseEquiv
 public import TauCeti.Topology.VectorBundle.Thom.Sign.Class
-import TauCeti.AlgebraicTopology.Singular.Twisted.ConstantNaturality
+import TauCeti.AlgebraicTopology.Singular.Twisted.Constant.Naturality
 import all TauCeti.Topology.Category.TopPair
 import all TauCeti.Topology.VectorBundle.EulerClass
 import all TauCeti.Topology.VectorBundle.Thom.FiberwiseEquiv

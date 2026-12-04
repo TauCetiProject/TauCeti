@@ -31,7 +31,8 @@ the same formal reason as in the untwisted case.
 
 Simplex-coefficient projections and finite support live in
 `TauCeti.AlgebraicTopology.Singular.Twisted.Coeff`, and the comparison with ordinary singular
-homology for constant systems lives in `TauCeti.AlgebraicTopology.Singular.Twisted.Constant`.
+homology for constant systems lives in
+`TauCeti.AlgebraicTopology.Singular.Twisted.Constant.Basic`.
 
 ## Main declarations
 
