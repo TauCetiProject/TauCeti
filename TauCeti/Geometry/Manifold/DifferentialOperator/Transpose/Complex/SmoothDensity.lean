@@ -68,10 +68,8 @@ private theorem forall_integral_apply_eq_of_forall_ofReal
       Integrable (fun x ↦ D (ContMDiffMap.ofReal u) x) μ)
     {g : C^∞⟮𝓘(ℝ, EM), M; 𝓘(ℝ, ℂ), ℂ⟯} (hg : HasCompactSupport g) :
     ∫ x, D g x ∂μ = ∫ x, g x * h x ∂μ := by
-  have hre : HasCompactSupport g.re :=
-    hg.mono' fun x hx ↦ subset_tsupport _ fun h0 ↦ hx (by simp [h0])
-  have him : HasCompactSupport g.im :=
-    hg.mono' fun x hx ↦ subset_tsupport _ fun h0 ↦ hx (by simp [h0])
+  have hre := ContMDiffMap.hasCompactSupport_re hg
+  have him := ContMDiffMap.hasCompactSupport_im hg
   have huh {u : C^∞⟮𝓘(ℝ, EM), M; ℝ⟯} (hu : HasCompactSupport u) :
       Integrable (fun x ↦ (u x : ℂ) * h x) μ := by
     simpa using ContMDiffMap.integrable_mul_of_hasCompactSupport (μ := μ)
