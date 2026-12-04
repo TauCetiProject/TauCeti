@@ -31,7 +31,7 @@ Kernels are not pointwise, since extension of scalars is not left exact.
   `hasZeroObject`, `hasFiniteBiproducts`).
 -/
 
-@[expose] public section
+public section
 
 universe u
 
@@ -46,7 +46,7 @@ namespace Module
 variable {F : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type u}
 
 /-- Evaluation of modules over `F` at a point `x`. -/
-@[simps, implicit_reducible]
+@[expose, simps, implicit_reducible]
 def evalAt {A : CommAlgCat.{u} R} (x : F.obj (op (op A))) : Module F ⥤ ModuleCat.{u} A where
   obj M := M.obj x
   map f := f.app x
@@ -60,7 +60,7 @@ variable {J : Type*} [Category* J] (K : J ⥤ Module F)
 
 /-- Base change of the diagram of values of `K` at `x` along `φ` is the diagram of values at
 `F(φ) x`. -/
-@[simps!]
+@[expose, simps!]
 noncomputable def diagramBaseChange {A B : CommAlgCat.{u} R} (φ : A ⟶ B)
     (x : F.obj (op (op A))) :
     (K ⋙ evalAt x) ⋙ ModuleCat.extendScalars (φ.hom : A →+* B) ≅ K ⋙ evalAt (F.map φ.op.op x) :=
@@ -90,7 +90,7 @@ lemma map_ι_colimitBaseChange_hom {A B : CommAlgCat.{u} R} (φ : A ⟶ B)
     HasColimit.ι_isoOfNatIso_hom, diagramBaseChange_hom_app, Functor.comp_obj, evalAt_obj]
 
 /-- The pointwise colimit of a diagram of modules over `F`. -/
-@[simps obj baseChange, implicit_reducible]
+@[expose, simps obj baseChange, implicit_reducible]
 noncomputable def colimitObj : Module F where
   obj x := colimit (K ⋙ evalAt x)
   baseChange φ x := colimitBaseChange K φ x
@@ -127,16 +127,8 @@ noncomputable def colimitObj : Module F where
     -- The two sides differ only in writing `(evalAt x).obj (K.obj j)` for `(K.obj j).obj x`.
     rfl
 
-@[reassoc]
-lemma map_ι_colimitObj_baseChange_hom {A B : CommAlgCat.{u} R} (φ : A ⟶ B)
-    (x : F.obj (op (op A))) (j : J) :
-    (ModuleCat.extendScalars (φ.hom : A →+* B)).map (colimit.ι (K ⋙ evalAt x) j) ≫
-        ((colimitObj K).baseChange φ x).hom =
-      ((K.obj j).baseChange φ x).hom ≫ colimit.ι (K ⋙ evalAt (F.map φ.op.op x)) j :=
-  map_ι_colimitBaseChange_hom K φ x j
-
 /-- The cocone of a diagram of modules over `F` with vertex its pointwise colimit. -/
-@[simps]
+@[expose, simps]
 noncomputable def colimitCocone : Cocone K where
   pt := colimitObj K
   ι :=
@@ -145,13 +137,14 @@ noncomputable def colimitCocone : Cocone K where
         (colimit.w (K ⋙ evalAt x) f).trans (Category.comp_id _).symm }
 
 /-- The morphism from the pointwise colimit to the vertex of a cocone. -/
-@[simps]
+@[expose, simps]
 noncomputable def colimitDesc (s : Cocone K) : colimitObj K ⟶ s.pt :=
   ⟨fun x ↦ colimit.desc (K ⋙ evalAt x) ((evalAt x).mapCocone s), fun φ x ↦ by
     apply (isColimitOfPreserves (ModuleCat.extendScalars _) (colimit.isColimit _)).hom_ext
     intro j
     dsimp only [Functor.mapCocone_ι_app, colimit.cocone_ι]
-    rw [map_ι_colimitObj_baseChange_hom_assoc, colimit.ι_desc, ← Functor.map_comp_assoc,
+    rw [colimitObj_baseChange, map_ι_colimitBaseChange_hom_assoc, colimit.ι_desc,
+      ← Functor.map_comp_assoc,
       colimit.ι_desc]
     exact (s.ι.app j).naturality φ x⟩
 
