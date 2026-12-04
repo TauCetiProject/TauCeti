@@ -153,9 +153,11 @@ theorem formCurrentSection_apply_apply (α : RoughForm I M ℝ l) (x : M)
     RoughForm.toDensity_apply_basis, AlternatingMap.toDensity_apply_basis, RoughForm.wedge_def,
     RoughForm.wedgeWith_apply', ContinuousAlternatingMap.coe_toAlternatingMap]
 
-private theorem formCurrentSection_apply_apply_eq (α : RoughForm I M ℝ l) (x : M) :
+/-- Evaluated on the value of an `l`-form `α`, the density-valued `l`-vector of `F` is the density
+of the top form `F ∧ α`, read in degree `finrank ℝ E`. -/
+theorem formCurrentSection_apply_apply_eq (α : RoughForm I M ℝ l) (x : M) :
     o.formCurrentSection F x (α x) =
-      Density.castDegree o.add_eq_finrank ((F.wedge α).toDensity o x) := by
+      Density.castDegree (by simpa using o.card_eq) ((F.wedge α).toDensity o x) := by
   ext v
   rw [formCurrentSection_apply_apply, Density.castDegree_apply]
 
@@ -303,7 +305,7 @@ variable {F}
 
 /-- The current of `F` is the distributional section of its density-valued `l`-vector field, for
 any Borel measurable structure on the model. -/
-private theorem formCurrent_eq_ofSection [MeasurableSpace E] [BorelSpace E] :
+theorem formCurrent_eq_ofSection [MeasurableSpace E] [BorelSpace E] :
     o.formCurrent F =
       BundleDistribution.ofSection I ((E [⋀^Fin l]→L[ℝ] ℝ) →L[ℝ] ℝ) (o.formCurrentSection F) := by
   obtain rfl : ‹MeasurableSpace E› = borel E := BorelSpace.measurable_eq

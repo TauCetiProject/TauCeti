@@ -518,12 +518,14 @@ theorem integralDensity_sub [IsManifold I 1 M] {μ ν : RoughDensity I M m}
   rw [sub_eq_add_neg, integralDensity_add hμ hν.neg, integralDensity_neg, ← sub_eq_add_neg]
 
 /-- A density is integrable exactly when its reading in another, equal, degree is. -/
+@[simp]
 theorem integrableDensity_castDegree_iff {m' : ℕ} (h : m = m') (μ : RoughDensity I M m) :
     IntegrableDensity (fun x ↦ Density.castDegree h (μ x)) ↔ IntegrableDensity μ := by
   subst h
   simp only [Density.castDegree_rfl]
 
 /-- Integration of densities does not see a change of degree. -/
+@[simp]
 theorem integralDensity_castDegree {m' : ℕ} (h : m = m') (μ : RoughDensity I M m) :
     integralDensity (fun x ↦ Density.castDegree h (μ x)) = integralDensity μ := by
   subst h
