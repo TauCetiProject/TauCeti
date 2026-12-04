@@ -95,7 +95,7 @@ theorem coeff_orbitLog_natCast (hd : ∀ i, 0 < d i) (hfin : Tendsto d cofinite 
   rcases Nat.eq_zero_or_pos m with rfl | hm
   -- For `m = 0` no iterate has period `0`, and the right side divides by `0`.
   · simp [(hd i).ne']
-  · exact finsum_ite_mul_succ_eq (hd i) hm fun k => (ε i k : ℚ) / (k : ℕ)
+  · exact finsum_ite_mul_succ_eq hm fun k => (ε i k : ℚ) / (k : ℕ)
 
 /-- **The univariate orbit logarithm has integral numerators.** For `m ≠ 0`, `m` times the
 coefficient of `t^m` in the orbit logarithm of orbits of positive integer periods `d i` is the

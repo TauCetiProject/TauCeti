@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Singular.LefschetzNumber.Surface
 public import TauCeti.Geometry.Manifold.Instances.MappingTorus.ClosedOrbit.Zeta
 import TauCeti.Algebra.BigOperators.Finprod
+import TauCeti.Dynamics.PeriodicPts.Finite
 import TauCeti.Dynamics.PeriodicPts.PeriodicPair
 import TauCeti.RingTheory.NovikovSeries.OrbitZeta.Univariate
 import TauCeti.RingTheory.PowerSeries.Log
@@ -143,15 +144,6 @@ variable {E H M : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimens
   (hrep : ∀ y ∈ periodicPts φ, ∃! i, ∃ j, (⇑φ)^[j] (x i) = y)
   (k : Type) [Field k] [Algebra ℚ k]
 
-omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] [LocallyCompactSpace M] in
-include hfin hxd hd hrep in
-/-- Only finitely many periodic orbits have period at most `C`. -/
-private theorem finite_setOf_le : {i | d i ≤ C}.Finite := by
-  have hx : Function.Injective x := injective_of_existsUnique_iterate
-    (fun i ↦ mk_mem_periodicPts (hd i) (hxd i)) hrep
-  refine ((Set.finite_Icc 1 C).biUnion fun n hn ↦ hfin n hn.1 hn.2).preimage hx.injOn
-    |>.subset fun i hi ↦ Set.mem_biUnion (x := d i) ⟨hd i, hi⟩ (hxd i)
-
 omit [IsManifold I ∞ M] [T2Space M] [LocallyCompactSpace M] in
 include hfin hxd hd hmin hrep in
 /-- For `0 < n ≤ C`, the orbits of period at most `C` whose period divides `n` count the fixed
@@ -198,7 +190,8 @@ theorem mapRingHom_orbitZeta_sub_ofPowerSeries_lefschetzZeta_mem_periodFiltratio
     ∀ n, 0 < n → n ≤ C → ((∑ᶠ y : {y : M // (⇑φ)^[n] y = y}, (SignType.sign (LinearMap.det
         (LinearMap.id - fixedPointDerivative I (⇑φ)^[n] y)) : ℤ) : ℤ) : k) =
       (⟨(⇑φ)^[n], φ.continuous.iterate n⟩ : C(M, M)).lefschetzNumber k := by
-  have := (finite_setOf_le hfin hxd hd hrep).to_subtype
+  have := (finite_setOf_le_of_finite_ptsOfPeriod hfin (injective_of_existsUnique_iterate
+    (fun i ↦ mk_mem_periodicPts (hd i) (hxd i)) hrep) hxd hd).to_subtype
   have := algebraRat.charZero k
   set ε : {i // d i ≤ C} → ℕ → ℤ := fun i n ↦ SignType.sign (LinearMap.det (LinearMap.id -
     fixedPointDerivative I (⇑φ)^[d i * n] ⟨x i, ((hxd i).mul_const n).eq⟩))
@@ -229,8 +222,8 @@ theorem mapRingHom_orbitZeta_sub_ofPowerSeries_lefschetzZeta_mem_periodFiltratio
     rw [coeff_sub, mul_sub, natCast_mul_coeff_orbitLog_natCast
       (d := fun i : {i // d i ≤ C} ↦ d i) (fun i ↦ hd i) (by simp [cofinite_eq_bot]) ε hn.ne',
       finsum_le_ite_mul_eq hfin hxd hd hmin hrep hn hnC, show (n : ℤ) = n • (1 : ℤ) by simp,
-      hℓdef, coeff_ofPowerSeries_nsmul, PowerSeries.coeff_mk, Algebra.smul_def, ← mul_assoc,
-      map_inv₀, map_natCast, mul_inv_cancel₀ (Nat.cast_ne_zero.2 hn.ne'), one_mul]
+      hℓdef, coeff_ofPowerSeries_nsmul, PowerSeries.coeff_mk]
+    simp [Algebra.smul_def, hn.ne']
   refine ⟨fun H n hn hnC ↦ ?_, fun H h hh ↦ ?_⟩
   · rw [← sub_eq_zero, ← hcoeff hn hnC, H n (by exact_mod_cast hnC), mul_zero]
   rcases le_or_gt h 0 with hneg | hpos

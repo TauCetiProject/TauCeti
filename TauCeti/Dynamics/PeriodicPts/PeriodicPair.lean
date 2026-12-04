@@ -156,7 +156,7 @@ theorem finsum_fixedPoints_iterate_eq_finsum_ite {M : Type*} [AddCommMonoid M]
   rw [finsum_curry _ (hGfin.subset fun p hp h ↦ hp (by simp only [h, smul_zero]))]
   refine finsum_congr fun i ↦ ?_
   simp only [hG, smul_ite, smul_zero]
-  exact TauCeti.finsum_ite_mul_succ_eq (hd i) hn fun k ↦ d i • ε i k
+  exact TauCeti.finsum_ite_mul_succ_eq hn fun k ↦ d i • ε i k
 
 variable (f) in
 /-- **One point on each periodic orbit.** Every map `f` has points `x o`, indexed by the periodic

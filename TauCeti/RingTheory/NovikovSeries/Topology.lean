@@ -198,7 +198,7 @@ exactly when its coefficients at the integers `h ≤ m` vanish. -/
 theorem mem_periodFiltration_intCast_add_one_iff {b : NovikovSeries R ℤ (Int.castAddHom ℝ)}
     {m : ℤ} :
     b ∈ periodFiltration R (Int.castAddHom ℝ) (m + 1) ↔ ∀ h : ℤ, h ≤ m → b.coeff h = 0 :=
-  forall_congr' fun h ↦ imp_congr_left <| by
+  mem_periodFiltration.trans <| forall_congr' fun h ↦ imp_congr_left <| by
     simpa using (Int.cast_lt (R := ℝ) (m := h) (n := m + 1)).trans Int.lt_add_one_iff
 
 end Filtration

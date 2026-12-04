@@ -274,17 +274,10 @@ theorem ofPowerSeries_mem_nonnegSubring (f : R⟦X⟧) :
 /-- The image of a power series without constant term lies in the positive ideal. -/
 theorem ofPowerSeries_mem_posIdeal {f : R⟦X⟧} (hf : PowerSeries.constantCoeff f = 0) :
     (⟨ofPowerSeries γ hγ f, ofPowerSeries_mem_nonnegSubring hγ f⟩ : nonnegSubring R N) ∈
-      posIdeal R N := by
-  refine mem_posIdeal.2 fun h hh ↦ ?_
-  by_cases hm : ∃ n : ℕ, n • γ = h
-  · -- Only the constant coefficient sits at a multiple of `γ` of nonpositive period.
-    obtain ⟨n, rfl⟩ := hm
-    obtain rfl : n = 0 := by
-      by_contra hn
-      rw [map_nsmul, nsmul_eq_mul] at hh
-      exact (mul_pos (Nat.cast_pos.2 (Nat.pos_of_ne_zero hn)) hγ).not_ge hh
-    simpa [hf] using coeff_ofPowerSeries_nsmul hγ f 0
-  · exact coeff_ofPowerSeries_of_forall_nsmul_ne hγ (fun n hn ↦ hm ⟨n, hn⟩) f
+      posIdeal R N :=
+  -- Divisibility by `X` lands the image in `U_(N γ)`, and `N γ > 0`.
+  mem_posIdeal.2 fun h hh ↦ mem_periodFiltration.1 (ofPowerSeries_mem_periodFiltration hγ (n := 1)
+    (by simpa using PowerSeries.X_dvd_iff.2 hf)) h (by simpa using hh.trans_lt hγ)
 
 end Filtration
 
