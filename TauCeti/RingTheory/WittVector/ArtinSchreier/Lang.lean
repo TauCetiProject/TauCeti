@@ -287,12 +287,7 @@ theorem one_sub_one_tmul_mem_jacobson [Algebra ℤ_[p] (𝕎 k)]
     simpa only [map_natCast, map_pow, map_sub, map_one,
       Algebra.TensorProduct.includeRight_apply] using
       map_dvd (Algebra.TensorProduct.includeRight (R := ℤ_[p]) (A := 𝕎 k) (B := T)) he
-  have hpW : (p : 𝕎 k) ∈ Ring.jacobson (𝕎 k) :=
-    Ring.mem_jacobson_iff.mpr fun y ↦
-      _root_.WittVector.isUnit_iff_isUnit_coeff_zero.mpr (by
-        rw [← _root_.WittVector.constantCoeff_apply, map_add, map_mul, map_one, map_natCast,
-          CharP.cast_eq_zero, zero_mul, zero_add]
-        exact isUnit_one)
+  have hpW : (p : 𝕎 k) ∈ Ring.jacobson (𝕎 k) := _root_.WittVector.p_mem_jacobson
   have hp_jac : (p : 𝕎 k ⊗[ℤ_[p]] T) ∈ Ring.jacobson (𝕎 k ⊗[ℤ_[p]] T) := by
     simpa only [map_natCast] using
       TauCeti.Ring.algebraMap_mem_jacobson (R := 𝕎 k) (A := 𝕎 k ⊗[ℤ_[p]] T) hpW
