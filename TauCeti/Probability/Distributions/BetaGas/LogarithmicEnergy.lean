@@ -15,6 +15,7 @@ import Mathlib.MeasureTheory.Measure.Prokhorov
 import TauCeti.Analysis.SpecialFunctions.Integrability.Log
 import TauCeti.Data.EReal.Operations
 import TauCeti.Data.EReal.Quantale
+import TauCeti.MeasureTheory.Integral.LogarithmicGrowth
 import TauCeti.MeasureTheory.Measure.LowerSemicontinuousLintegral
 import TauCeti.Topology.Compactness.Normed
 import TauCeti.Topology.Instances.EReal
@@ -197,14 +198,9 @@ theorem tendsto_logarithmicConfinement_of_eventually_le_div_log {V : ℝ → ℝ
 
 /-- The quadratic potential of the Gaussian beta gas is confining. -/
 theorem tendsto_logarithmicConfinement_sq_div_two :
-    Tendsto (logarithmicConfinement (fun x : ℝ ↦ x ^ 2 / 2)) (cocompact ℝ) atTop := by
-  have habs := tendsto_abs_cocompact_atTop
-  refine tendsto_atTop_mono' _ ?_ habs
-  filter_upwards [habs.eventually_ge_atTop 8] with x hx
-  have hpos : 0 < 1 + |x| := by positivity
-  have hlog := Real.log_le_sub_one_of_pos hpos
-  rw [logarithmicConfinement_def, ← sq_abs]
-  nlinarith [mul_nonneg (abs_nonneg x) (sub_nonneg.mpr hx)]
+    Tendsto (logarithmicConfinement (fun x : ℝ ↦ x ^ 2 / 2)) (cocompact ℝ) atTop :=
+  tendsto_logarithmicConfinement_of_eventually_le_div_log (c := 3) (by norm_num)
+    (tendsto_sq_div_two_div_log_abs.eventually_ge_atTop 3)
 
 /-- A lower semicontinuous confinement term tending to infinity at infinity is bounded below. -/
 theorem bddBelow_range_logarithmicConfinement {V : ℝ → ℝ} (hV : LowerSemicontinuous V)
