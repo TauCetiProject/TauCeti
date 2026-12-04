@@ -218,6 +218,13 @@ theorem IsSmoothVertex.basis_repr_self {x : StrongDual ℝ V} (hx : IsSmoothVert
     (j : activeSet (facetPairing i u) c x) : hx.basis.repr (u j) = Finsupp.single j 1 := by
   rw [← hx.basis_apply, Module.Basis.repr_self]
 
+/-- In the basis of active normals at a smooth vertex, the coordinate of the active normal `u l`
+on `j` is `1` when `l = j` and `0` otherwise. -/
+theorem IsSmoothVertex.basis_repr_apply [DecidableEq ι] {x : StrongDual ℝ V}
+    (hx : IsSmoothVertex i u c x) (l j : activeSet (facetPairing i u) c x) :
+    hx.basis.repr (u l) j = if l = j then 1 else 0 := by
+  rw [hx.basis_repr_self, Finsupp.single_apply]
+
 /-- A point is a smooth vertex exactly when the active normals are linearly independent and
 generate the lattice. -/
 theorem isSmoothVertex_iff_linearIndepOn {x : StrongDual ℝ V} :

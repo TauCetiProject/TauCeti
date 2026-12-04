@@ -94,8 +94,7 @@ theorem activeMonomial_eq_X_mul_prod {x : StrongDual ℝ V} {j : ι}
       X j * ∏ l ∈ (toFinite (activeSet (facetPairing i u) c x \ {j})).toFinset, X l := by
   classical
   rw [activeMonomial_def, ← Finset.prod_insert (s := (toFinite _).toFinset)
-    (by simp only [Finite.mem_toFinset, mem_sdiff, mem_singleton_iff, not_true_eq_false,
-      and_false, not_false_eq_true])]
+    (by simp)]
   congr 1
   ext l
   simp only [Finite.mem_toFinset, Finset.mem_insert, mem_sdiff, mem_singleton_iff]
@@ -155,8 +154,8 @@ theorem mk_activeMonomial_edgeEnd (v : (facetPolyhedron i u c).extremePoints ℝ
   have hterm (l : ι) (hlj : l ≠ j) (hlj' : l ≠ j') :
       φ (u l) • Ideal.Quotient.mkₐ k (facetIdeal i u c k) (X l * m) = 0 := by
     by_cases hlv : l ∈ activeSet (facetPairing i u) c v
-    · rw [hφ, hv.basis_repr_self ⟨l, hlv⟩, Finsupp.single_apply,
-        ite_eq_right fun h ↦ hlj (congr_arg Subtype.val h), Int.cast_zero, zero_smul]
+    · rw [hφ, hv.basis_repr_apply ⟨l, hlv⟩ j, ite_eq_right fun h ↦ hlj (congr_arg Subtype.val h),
+        Int.cast_zero, zero_smul]
     · have hlw : l ∉ activeSet (facetPairing i u) c (hΔ.edgeEnd hi v j) := by
         rw [hw]
         exact fun h ↦ h.elim hlj' fun h ↦ hlv h.1

@@ -400,7 +400,7 @@ theorem basis_repr_eq_neg_one_of_mem_activeSet_edgeEnd {j' : ι}
   -- generate `N`, and the value `1` at `u j`.
   have hcoord (k : activeSet (facetPairing i u) c v) :
       hv.basis.coord j (u k) = if k = j then 1 else 0 := by
-    rw [Module.Basis.coord_apply, hv.basis_repr_self, Finsupp.single_apply]
+    rw [Module.Basis.coord_apply, hv.basis_repr_apply]
   have hspan : Submodule.span ℤ (u '' activeSet (facetPairing i u) c w) ≤
       Submodule.comap (hv.basis.coord j) (Ideal.span {a}) := by
     refine Submodule.span_le.2 ?_
