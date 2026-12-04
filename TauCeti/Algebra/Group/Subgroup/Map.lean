@@ -44,6 +44,9 @@ uses it rather than repeating the composition of `MulEquiv.subgroupMap` with
   whose kernel lies in the subgroup.
 * `MonoidHom.subgroupOrderEmbedding`: the order embedding of subgroup lattices induced by an
   injective group homomorphism.
+* `MonoidHom.subgroupComapOrderIsoOfSurjective`: the correspondence theorem, the order isomorphism
+  from the subgroups of the codomain of a surjective group homomorphism to the subgroups of its
+  domain containing the kernel.
 
 ## Main results
 
@@ -120,6 +123,31 @@ theorem _root_.MonoidHom.subgroupOrderEmbedding_apply (f : G →* H)
     (hf : Function.Injective f) (K : Subgroup G) :
     f.subgroupOrderEmbedding hf K = K.map f := by
   rfl
+
+/-- The correspondence theorem for a surjective group homomorphism `f : G →* H`: taking preimages
+identifies the subgroups of `H` with the subgroups of `G` containing the kernel of `f`. The inverse
+takes images. Mathlib's `QuotientGroup.comapMk'OrderIso` is the case of a quotient map. -/
+def _root_.MonoidHom.subgroupComapOrderIsoOfSurjective (f : G →* H)
+    (hf : Function.Surjective f) : Subgroup H ≃o Set.Ici f.ker where
+  toFun K := ⟨K.comap f, f.ker_le_comap K⟩
+  invFun L := L.val.map f
+  left_inv := Subgroup.map_comap_eq_self_of_surjective hf
+  right_inv L := Subtype.ext (Subgroup.comap_map_eq_self L.property)
+  map_rel_iff' := Subgroup.comap_le_comap_of_surjective hf
+
+/-- The correspondence along a surjective homomorphism takes preimages. -/
+@[simp]
+theorem _root_.MonoidHom.coe_subgroupComapOrderIsoOfSurjective_apply (f : G →* H)
+    (hf : Function.Surjective f) (K : Subgroup H) :
+    (f.subgroupComapOrderIsoOfSurjective hf K : Subgroup G) = K.comap f :=
+  (rfl)
+
+/-- The inverse of the correspondence along a surjective homomorphism takes images. -/
+@[simp]
+theorem _root_.MonoidHom.subgroupComapOrderIsoOfSurjective_symm_apply (f : G →* H)
+    (hf : Function.Surjective f) (L : Set.Ici f.ker) :
+    (f.subgroupComapOrderIsoOfSurjective hf).symm L = L.val.map f :=
+  (rfl)
 
 /-- The descending chain condition on subgroups passes along an injective homomorphism from its
 codomain to its domain. -/

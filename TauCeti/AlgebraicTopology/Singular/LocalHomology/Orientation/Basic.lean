@@ -502,6 +502,13 @@ theorem linearEquiv_symm_apply_self (hd : finrank ℝ E = d) {x : M} (z : LocalO
     (linearEquiv hd z).symm z.val = 1 :=
   z.property.linearEquiv_symm_self _
 
+/-- Reversing a local orientation `z` negates the coordinates of every class with respect to it. -/
+theorem linearEquiv_neg_symm_apply (hd : finrank ℝ E = d) {x : M} (z : LocalOrientation M x d)
+    (a : localHomology (A := ModuleCat.{w} ℤ) (ModuleCat.of ℤ (ULift.{w} ℤ)) ({x} : Set M) d) :
+    (linearEquiv hd (-z)).symm a = -(linearEquiv hd z).symm a := by
+  rw [LinearEquiv.symm_apply_eq, linearEquiv_apply, coe_neg, neg_zsmul, zsmul_neg, neg_neg,
+    ← linearEquiv_apply hd z, LinearEquiv.apply_symm_apply]
+
 end LocalOrientation
 
 end Manifold
