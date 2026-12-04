@@ -101,12 +101,9 @@ theorem restrictedL1Norm_le_sqrt_mul_norm_toLp_indicator (x : EuclideanSpace ℝ
     omega
   · -- The first block is everything, so `‖x_S‖₁ ≤ √#S ‖x_S‖ ≤ √s ‖x‖`.
     push Not at h
-    rw [filter_true_of_mem fun j _ ↦ Nat.le_zero.1 (h j)]
-    refine (x.restrictedL1Norm_le_sqrt_card_mul_norm_toLp_indicator S).trans ?_
-    gcongr
-    rw [← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), norm_sq_toLp_indicator,
-      norm_sq_toLp_indicator]
-    exact sum_le_sum_of_subset_of_nonneg (subset_univ S) fun _ _ _ ↦ sq_nonneg _
+    rw [filter_true_of_mem fun j _ ↦ Nat.le_zero.1 (h j), coe_univ, Set.indicator_univ,
+      WithLp.toLp_ofLp]
+    exact (x.restrictedL1Norm_le_sqrt_card_mul_norm S).trans (by gcongr)
 
 /-- **Blocks of decreasing coordinates.** For `s > 0` there is a map `ℓ : ι → ℕ`, the index of
 the block of each coordinate, such that the coordinates of `|x|` decrease from block to block,

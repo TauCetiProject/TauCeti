@@ -17,18 +17,23 @@ Let `f : X ⤏ Y` be a rational map from a reduced scheme to a separated scheme,
 definition `U` of `f`, `π_2` is `π_1` followed by the representative `f_U` of `f`. As rational
 maps, `π_2 = f ∘ π_1`.
 
-For `X` and `Y` integral, `π_1` is an isomorphism over `U`, so it induces an isomorphism of
-function fields and has topological degree `1`. If `f` is dominant, so is `π_2`, and by
-multiplicativity of the topological degree `π_2` has topological degree `e(f)`: its function-field
-map is `f^*` followed by the isomorphism `π_1^* : K(X) → K(Γ_f)`.
+For `X` integral, with no hypothesis on `Y`, the degrees of the projections are computed through
+the factorization `V → Γ_f` of `γ_f`, for `V` the domain of the representative of `f`. It is
+dominant, since `V` is reduced (`Scheme.Hom.isDominant_toImage_of_isReduced`). Followed by `π_1`
+it is the inclusion of `V`, which induces an isomorphism of function fields, so by
+multiplicativity of the topological degree both `V → Γ_f` and `π_1` have topological degree `1`.
+For `Y` integral and `f` dominant, `V → Γ_f` followed by `π_2` is the representative of `f`, which
+has the topological degree `e(f)` of `f`
+(`AlgebraicGeometry.Scheme.PartialMap.domain_ι_toRationalMap_comp`), so `π_2` has topological
+degree `e(f)`.
 
 ## Main results
 
 * `AlgebraicGeometry.Scheme.RationalMap.toRationalMap_graphSnd`: `π_2 = f ∘ π_1` as rational maps.
-* `AlgebraicGeometry.Scheme.RationalMap.topologicalDegree_graphFst`: `π_1` has topological
-  degree `1`.
-* `AlgebraicGeometry.Scheme.RationalMap.topologicalDegree_graphSnd`: for `f` dominant, `π_2` has
-  topological degree `e(f)`.
+* `AlgebraicGeometry.Scheme.RationalMap.topologicalDegree_graphFst`: for `X` integral, `π_1` has
+  topological degree `1`.
+* `AlgebraicGeometry.Scheme.RationalMap.topologicalDegree_graphSnd`: for `X` and `Y` integral and
+  `f` dominant, `π_2` has topological degree `e(f)`.
 -/
 
 public section
@@ -71,29 +76,48 @@ end Reduced
 
 section Integral
 
-variable [IsIntegral X] [IsIntegral (graph f)] [Y.IsSeparated] [QuasiCompact f.domain.ι]
+variable [IsIntegral X]
 
-/-- **The first projection has topological degree one**: `π_1 : Γ_f → X` is an isomorphism over
-the dense domain of definition of `f`, so `π_1^* : K(X) → K(Γ_f)` is an isomorphism. -/
+/-- The factorization `V → Γ_f` of `γ_f` through the graph, followed by `π_1`, is the inclusion
+of `V`, which has topological degree one. -/
+private theorem topologicalDegree_toGraph_mul_topologicalDegree_graphFst :
+    (toGraph f).toRationalMap.topologicalDegree * (graphFst f).toRationalMap.topologicalDegree =
+      1 := by
+  rw [← Hom.topologicalDegree_comp,
+    topologicalDegree_congr (congrArg Hom.toRationalMap (toGraphClosure_graphClosureFst ..)),
+    IsOpenImmersion.topologicalDegree_toRationalMap]
+
+/-- **The first projection has topological degree one.** For a rational map `f : X ⤏ Y` out of an
+integral scheme, the first projection `π_1 : Γ_f → X` has topological degree one:
+`π_1^* : K(X) → K(Γ_f)` is an isomorphism. -/
 @[simp]
-theorem topologicalDegree_graphFst : (graphFst f).toRationalMap.topologicalDegree = 1 := by
-  have : Nonempty X := IsIntegral.nonempty
-  have : Nonempty f.domain := f.dense_domain.nonempty.to_subtype
-  have := (graphFst f).isIso_functionFieldMap_of_isOpenImmersion_morphismRestrict f.domain
-  rw [topologicalDegree_eq_one_iff_isIso, Hom.functionFieldMap_toRationalMap]
-  infer_instance
-
-variable [IsIntegral Y] [f.IsDominant]
+theorem topologicalDegree_graphFst : (graphFst f).toRationalMap.topologicalDegree = 1 :=
+  (mul_eq_one.mp (topologicalDegree_toGraph_mul_topologicalDegree_graphFst f)).2
 
 /-- **The topological degree of the second projection.** For a dominant rational map `f : X ⤏ Y` of
-integral schemes, with `Γ_f` integral, `Y` separated and the inclusion of the domain of
-definition quasi-compact, the second projection `π_2 : Γ_f → Y` has topological degree `e(f)`. -/
+integral schemes, the second projection `π_2 : Γ_f → Y` has topological degree `e(f)`. -/
 @[simp]
-theorem topologicalDegree_graphSnd :
+theorem topologicalDegree_graphSnd [IsIntegral Y] [f.IsDominant] :
     (graphSnd f).toRationalMap.topologicalDegree = f.topologicalDegree := by
-  have : Nonempty X := IsIntegral.nonempty
-  rw [topologicalDegree_congr (toRationalMap_graphSnd f), topologicalDegree_comp,
-    topologicalDegree_graphFst, one_mul]
+  have htoGraph : (toGraph f).toRationalMap.topologicalDegree = 1 :=
+    (mul_eq_one.mp (topologicalDegree_toGraph_mul_topologicalDegree_graphFst f)).1
+  calc (graphSnd f).toRationalMap.topologicalDegree
+      = (toGraph f).toRationalMap.topologicalDegree *
+          (graphSnd f).toRationalMap.topologicalDegree := by rw [htoGraph, one_mul]
+    _ = (toGraph f ≫ graphSnd f).toRationalMap.topologicalDegree :=
+        (Hom.topologicalDegree_comp (toGraph f) (graphSnd f)).symm
+    _ = f.representative.hom.toRationalMap.topologicalDegree :=
+        topologicalDegree_congr (congrArg Hom.toRationalMap (toGraphClosure_graphClosureSnd ..))
+    _ = (f.representative.domain.ι.toRationalMap.comp
+          f.representative.toRationalMap).topologicalDegree :=
+        (topologicalDegree_congr f.representative.domain_ι_toRationalMap_comp).symm
+    _ = f.representative.domain.ι.toRationalMap.topologicalDegree *
+          f.representative.toRationalMap.topologicalDegree :=
+        topologicalDegree_comp _ _
+    _ = f.representative.toRationalMap.topologicalDegree := by
+        rw [IsOpenImmersion.topologicalDegree_toRationalMap, one_mul]
+    _ = f.topologicalDegree :=
+        topologicalDegree_congr f.toRationalMap_representative
 
 end Integral
 

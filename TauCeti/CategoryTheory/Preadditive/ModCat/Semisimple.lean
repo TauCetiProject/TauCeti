@@ -42,6 +42,11 @@ complemented. -/
 abbrev IsSemisimple (M : ModCat.{w} C) : Prop :=
   ComplementedLattice (Subobject M)
 
+/-- A module is semisimple if and only if its lattice of concrete submodules is complemented. -/
+theorem isSemisimple_iff_complementedLattice_submodule (M : ModCat.{w} C) :
+    M.IsSemisimple ↔ ComplementedLattice (Submodule M) :=
+  (Submodule.orderIsoSubobject M).complementedLattice_iff.symm
+
 /-- A module over an essentially small preadditive category is semisimple if and only if it is
 a small coproduct of simple modules. -/
 theorem isSemisimple_iff_exists_iso_sigma [EssentiallySmall.{w} C] (M : ModCat.{w} C) :
@@ -56,7 +61,7 @@ theorem isSemisimple_iff_isLUB_atoms (M : ModCat.{w} C) :
   -- Concrete submodules form a complete lattice, order-isomorphic to the subobjects.
   let e := Submodule.orderIsoSubobject M
   have he : e ⁻¹' {A : Subobject M | IsAtom A} = {S | IsAtom S} := Set.ext e.isAtom_iff
-  rw [IsSemisimple, ← e.complementedLattice_iff, ← e.isLUB_preimage', he, map_top,
+  rw [isSemisimple_iff_complementedLattice_submodule, ← e.isLUB_preimage', he, map_top,
     isLUB_iff_sSup_eq]
   exact ⟨fun _ ↦ sSup_atoms_eq_top, complementedLattice_of_sSup_atoms_eq_top⟩
 

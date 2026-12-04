@@ -21,11 +21,11 @@ vacuously, and `f` grows at least quadratically on the half-line near `0`.
 
 open Set Filter Topology TauCeti.NonlinearProgramming
 
-/-- On the half-line `{y : ℝ | -y ≤ 0}`, the critical cone of `y - y ^ 2` at `0` is `{0}`, and
+/-- On the half-line `{y : ℝ | -y ≤ 0}`, the critical cone of `y - y ^ 2` at `0` is `⊥`, and
 `y - y ^ 2` grows at least quadratically there, by the second-order sufficient condition for the
 Lagrangian `-y ^ 2`. -/
 example : criticalCone (fun y : ℝ ↦ y - y ^ 2) (fun _ : Unit ↦ fun y : ℝ ↦ -y)
-      (Empty.elim : Empty → ℝ → ℝ) 0 = {0} ∧
+      (Empty.elim : Empty → ℝ → ℝ) 0 = ⊥ ∧
     ∃ σ > 0, ∀ᶠ y in 𝓝[feasibleSet (fun _ : Unit ↦ fun y : ℝ ↦ -y)
       (Empty.elim : Empty → ℝ → ℝ)] 0, σ * |y| ^ 2 ≤ y - y ^ 2 := by
   have hf (d : ℝ) : fderiv ℝ (fun y : ℝ ↦ y - y ^ 2) 0 d = d := by
@@ -35,9 +35,9 @@ example : criticalCone (fun y : ℝ ↦ y - y ^ 2) (fun _ : Unit ↦ fun y : ℝ
     rw [(hasDerivAt_neg (0 : ℝ)).hasFDerivAt.fderiv]
     simp
   have hC : criticalCone (fun y : ℝ ↦ y - y ^ 2) (fun _ : Unit ↦ fun y : ℝ ↦ -y)
-      (Empty.elim : Empty → ℝ → ℝ) 0 = {0} := by
+      (Empty.elim : Empty → ℝ → ℝ) 0 = ⊥ := by
     ext d
-    simp only [mem_criticalCone, mem_linearizedCone, hf, hg, mem_singleton_iff]
+    simp only [mem_criticalCone, mem_linearizedCone, hf, hg, Submodule.mem_bot]
     constructor
     · rintro ⟨⟨h1, -⟩, h2⟩
       linarith [h1 () (by simp)]
@@ -57,6 +57,6 @@ example : criticalCone (fun y : ℝ ↦ y - y ^ 2) (fun _ : Unit ↦ fun y : ℝ
     (f := fun y ↦ y - y ^ 2) (L := fun y ↦ -y ^ 2)
     hL.contDiffAt hLx
     (eventually_nhdsWithin_of_forall hLf) fun d hd hd0 ↦ by
-      rw [hC] at hd
+      rw [hC, Submodule.mem_bot] at hd
       exact absurd hd hd0
   exact ⟨σ, hσ, h.mono fun y hy ↦ by simpa using hy⟩

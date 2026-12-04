@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.LocalExtr.Basic
+public import TauCeti.Analysis.Convex.Polyhedron.SignCell.Basic
 
 /-!
 # The feasible set and the linearized cone of a nonlinear program
@@ -36,17 +37,22 @@ order. A tangent direction of the feasible set with this property is critical.
 ## Main definitions
 
 * `TauCeti.NonlinearProgramming.feasibleSet g h`: the feasible set of the constraints `g`, `h`.
-* `TauCeti.NonlinearProgramming.linearizedCone g h x`: the linearized cone at `x`.
-* `TauCeti.NonlinearProgramming.criticalCone f g h x`: the critical cone of `f` at `x`.
+* `TauCeti.NonlinearProgramming.linearizedCone g h x`: the linearized cone at `x`, a
+  `PointedCone ℝ E`, the weak sign cell cone of the derivatives of the active inequality
+  constraints (sign `≤ 0`) and the equality constraints (sign `= 0`).
+* `TauCeti.NonlinearProgramming.criticalCone f g h x`: the critical cone of `f` at `x`, the
+  `PointedCone ℝ E` of the directions of the linearized cone along which `f` does not increase to
+  first order.
 
 ## Main statements
 
 * `TauCeti.NonlinearProgramming.posTangentConeAt_feasibleSet_subset_linearizedCone`: the tangent
   cone of the feasible set is contained in the linearized cone.
-* `TauCeti.NonlinearProgramming.convex_linearizedCone`,
-  `TauCeti.NonlinearProgramming.isClosed_linearizedCone`: the linearized cone is a closed convex
-  cone (see also `add_mem_linearizedCone` and `smul_mem_linearizedCone`), and likewise
-  `convex_criticalCone` and `isClosed_criticalCone` for the critical cone.
+* `TauCeti.NonlinearProgramming.isClosed_linearizedCone`: the linearized cone is closed. Its
+  convexity is `PointedCone.convex`.
+* `TauCeti.NonlinearProgramming.linearizedCone_eq_top_iff`: the linearized cone is the whole
+  space exactly when the relevant derivatives vanish.
+* `TauCeti.NonlinearProgramming.isClosed_criticalCone`: the critical cone is closed.
 * `TauCeti.NonlinearProgramming.mem_criticalCone_of_mem_posTangentConeAt`: a tangent direction
   along which `f` does not increase to first order is critical.
 
@@ -99,55 +105,51 @@ variable [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 section LinearizedCone
 
-/-- The linearized cone at `x` of the constraints `g i ≤ 0` and `h j = 0`: the directions `d`
-with `fderiv ℝ (g i) x d ≤ 0` for every inequality constraint active at `x` (that is,
-`g i x = 0`) and `fderiv ℝ (h j) x d = 0` for every equality constraint. -/
-def linearizedCone (g : ι → E → ℝ) (h : κ → E → ℝ) (x : E) : Set E :=
-  {d | (∀ i, g i x = 0 → fderiv ℝ (g i) x d ≤ 0) ∧ ∀ j, fderiv ℝ (h j) x d = 0}
+/-- The linearized cone at `x` of the constraints `g i ≤ 0` and `h j = 0`: the cone of
+directions `d` with `fderiv ℝ (g i) x d ≤ 0` for every inequality constraint active at `x` (that
+is, `g i x = 0`) and `fderiv ℝ (h j) x d = 0` for every equality constraint. -/
+noncomputable def linearizedCone (g : ι → E → ℝ) (h : κ → E → ℝ) (x : E) : PointedCone ℝ E :=
+  Convex.weakSignCellCone
+    (Sum.elim (fun i : {i // g i x = 0} ↦ fderiv ℝ (g i) x) fun j ↦ fderiv ℝ (h j) x)
+    (Sum.elim (fun _ ↦ .neg) fun _ ↦ .zero)
 
 variable {g : ι → E → ℝ} {h : κ → E → ℝ} {x d : E}
 
 @[simp]
 theorem mem_linearizedCone :
     d ∈ linearizedCone g h x ↔
-      (∀ i, g i x = 0 → fderiv ℝ (g i) x d ≤ 0) ∧ ∀ j, fderiv ℝ (h j) x d = 0 :=
-  Iff.rfl
-
-theorem zero_mem_linearizedCone : (0 : E) ∈ linearizedCone g h x := by
+      (∀ i, g i x = 0 → fderiv ℝ (g i) x d ≤ 0) ∧ ∀ j, fderiv ℝ (h j) x d = 0 := by
+  rw [linearizedCone, ← SetLike.mem_coe, Convex.coe_weakSignCellCone, Convex.mem_weakSignCell,
+    Sum.forall]
   simp
-
-/-- The linearized cone is closed under addition. -/
-theorem add_mem_linearizedCone {d₁ d₂ : E} (hd₁ : d₁ ∈ linearizedCone g h x)
-    (hd₂ : d₂ ∈ linearizedCone g h x) : d₁ + d₂ ∈ linearizedCone g h x :=
-  ⟨fun i hi ↦ by rw [map_add]; exact add_nonpos (hd₁.1 i hi) (hd₂.1 i hi),
-    fun j ↦ by rw [map_add, hd₁.2 j, hd₂.2 j, add_zero]⟩
-
-/-- The linearized cone is closed under multiplication by nonnegative scalars. -/
-theorem smul_mem_linearizedCone {c : ℝ} (hc : 0 ≤ c) (hd : d ∈ linearizedCone g h x) :
-    c • d ∈ linearizedCone g h x :=
-  ⟨fun i hi ↦ by rw [map_smul, smul_eq_mul]; exact mul_nonpos_of_nonneg_of_nonpos hc (hd.1 i hi),
-    fun j ↦ by rw [map_smul, hd.2 j, smul_zero]⟩
-
-/-- The linearized cone is convex. -/
-theorem convex_linearizedCone (g : ι → E → ℝ) (h : κ → E → ℝ) (x : E) :
-    Convex ℝ (linearizedCone g h x) :=
-  fun _ hd₁ _ hd₂ _ _ ha hb _ ↦
-    add_mem_linearizedCone (smul_mem_linearizedCone ha hd₁) (smul_mem_linearizedCone hb hd₂)
 
 /-- The linearized cone is closed, since the derivatives `fderiv ℝ (g i) x` and
 `fderiv ℝ (h j) x` are continuous linear maps. -/
 theorem isClosed_linearizedCone (g : ι → E → ℝ) (h : κ → E → ℝ) (x : E) :
-    IsClosed (linearizedCone g h x) := by
-  simp only [linearizedCone, ofPred_and, ofPred_forall]
-  exact (isClosed_iInter fun i ↦ isClosed_iInter fun _ ↦
-      isClosed_le (fderiv ℝ (g i) x).continuous continuous_const).inter
-    (isClosed_iInter fun j ↦ isClosed_eq (fderiv ℝ (h j) x).continuous continuous_const)
+    IsClosed (linearizedCone g h x : Set E) := by
+  rw [linearizedCone, Convex.coe_weakSignCellCone]
+  exact Convex.isClosed_weakSignCell _ _
+
+/-- The linearized cone is the whole space exactly when the derivatives of the active inequality
+constraints and of the equality constraints all vanish. -/
+theorem linearizedCone_eq_top_iff :
+    linearizedCone g h x = ⊤ ↔
+      (∀ i, g i x = 0 → fderiv ℝ (g i) x = 0) ∧ ∀ j, fderiv ℝ (h j) x = 0 := by
+  refine ⟨fun htop ↦ ?_, fun ⟨hg, hh⟩ ↦ ?_⟩
+  · have hmem (d : E) := mem_linearizedCone.1 (htop ▸ Submodule.mem_top (x := d))
+    refine ⟨fun i hi ↦ ?_, fun j ↦ ContinuousLinearMap.ext fun d ↦ (hmem d).2 j⟩
+    ext d
+    have := (hmem (-d)).1 i hi
+    rw [map_neg] at this
+    exact le_antisymm ((hmem d).1 i hi) (by simpa using this)
+  · ext d
+    simp +contextual [hg, hh]
 
 /-- Without constraints the linearized cone is the whole space. -/
 @[simp]
 theorem linearizedCone_of_isEmpty [IsEmpty ι] [IsEmpty κ] (g : ι → E → ℝ) (h : κ → E → ℝ)
-    (x : E) : linearizedCone g h x = univ := by
-  ext; simp
+    (x : E) : linearizedCone g h x = ⊤ :=
+  linearizedCone_eq_top_iff.2 ⟨isEmptyElim, isEmptyElim⟩
 
 /-- **The tangent cone lies in the linearized cone.** Every tangent direction of the feasible set
 at `x` makes every active inequality constraint nonincreasing and every equality constraint
@@ -156,6 +158,7 @@ assumed. -/
 theorem posTangentConeAt_feasibleSet_subset_linearizedCone (g : ι → E → ℝ) (h : κ → E → ℝ)
     (x : E) : posTangentConeAt (feasibleSet g h) x ⊆ linearizedCone g h x := by
   intro d hd
+  rw [SetLike.mem_coe, mem_linearizedCone]
   refine ⟨fun i hi ↦ ?_, fun j ↦ ?_⟩
   · -- An active constraint attains its maximum `0` on the feasible set at `x`.
     by_cases hdiff : DifferentiableAt ℝ (g i) x
@@ -181,11 +184,19 @@ end LinearizedCone
 section CriticalCone
 
 /-- The critical cone at `x` of the objective `f` and the constraints `g i ≤ 0` and `h j = 0`: the
-directions `d` of the linearized cone along which `f` does not increase to first order,
+cone of directions `d` of the linearized cone along which `f` does not increase to first order,
 `fderiv ℝ f x d ≤ 0`. Second-order optimality conditions test the Hessian of the Lagrangian on
 these directions. -/
-def criticalCone (f : E → ℝ) (g : ι → E → ℝ) (h : κ → E → ℝ) (x : E) : Set E :=
-  {d | d ∈ linearizedCone g h x ∧ fderiv ℝ f x d ≤ 0}
+noncomputable def criticalCone (f : E → ℝ) (g : ι → E → ℝ) (h : κ → E → ℝ) (x : E) :
+    PointedCone ℝ E where
+  carrier := {d | d ∈ linearizedCone g h x ∧ fderiv ℝ f x d ≤ 0}
+  zero_mem' := ⟨zero_mem _, by simp⟩
+  add_mem' hd₁ hd₂ :=
+    ⟨add_mem hd₁.1 hd₂.1, by rw [map_add]; exact add_nonpos hd₁.2 hd₂.2⟩
+  smul_mem' c _ hd :=
+    ⟨Submodule.smul_mem _ c hd.1, by
+      rw [← Nonneg.coe_smul, map_smul, smul_eq_mul]
+      exact mul_nonpos_of_nonneg_of_nonpos c.property hd.2⟩
 
 variable {f : E → ℝ} {g : ι → E → ℝ} {h : κ → E → ℝ} {x d : E}
 
@@ -194,33 +205,13 @@ theorem mem_criticalCone :
     d ∈ criticalCone f g h x ↔ d ∈ linearizedCone g h x ∧ fderiv ℝ f x d ≤ 0 :=
   Iff.rfl
 
-theorem criticalCone_subset_linearizedCone (f : E → ℝ) (g : ι → E → ℝ) (h : κ → E → ℝ) (x : E) :
-    criticalCone f g h x ⊆ linearizedCone g h x :=
+theorem criticalCone_le_linearizedCone (f : E → ℝ) (g : ι → E → ℝ) (h : κ → E → ℝ) (x : E) :
+    criticalCone f g h x ≤ linearizedCone g h x :=
   fun _ hd ↦ hd.1
 
-theorem zero_mem_criticalCone : (0 : E) ∈ criticalCone f g h x :=
-  ⟨zero_mem_linearizedCone, by simp⟩
-
-/-- The critical cone is closed under addition. -/
-theorem add_mem_criticalCone {d₁ d₂ : E} (hd₁ : d₁ ∈ criticalCone f g h x)
-    (hd₂ : d₂ ∈ criticalCone f g h x) : d₁ + d₂ ∈ criticalCone f g h x :=
-  ⟨add_mem_linearizedCone hd₁.1 hd₂.1, by rw [map_add]; exact add_nonpos hd₁.2 hd₂.2⟩
-
-/-- The critical cone is closed under multiplication by nonnegative scalars. -/
-theorem smul_mem_criticalCone {c : ℝ} (hc : 0 ≤ c) (hd : d ∈ criticalCone f g h x) :
-    c • d ∈ criticalCone f g h x :=
-  ⟨smul_mem_linearizedCone hc hd.1, by
-    rw [map_smul, smul_eq_mul]; exact mul_nonpos_of_nonneg_of_nonpos hc hd.2⟩
-
-/-- The critical cone is convex. -/
-theorem convex_criticalCone (f : E → ℝ) (g : ι → E → ℝ) (h : κ → E → ℝ) (x : E) :
-    Convex ℝ (criticalCone f g h x) :=
-  fun _ hd₁ _ hd₂ _ _ ha hb _ ↦
-    add_mem_criticalCone (smul_mem_criticalCone ha hd₁) (smul_mem_criticalCone hb hd₂)
-
-/-- The critical cone is closed. -/
+/-- The critical cone is closed. Its convexity is `PointedCone.convex`. -/
 theorem isClosed_criticalCone (f : E → ℝ) (g : ι → E → ℝ) (h : κ → E → ℝ) (x : E) :
-    IsClosed (criticalCone f g h x) :=
+    IsClosed (criticalCone f g h x : Set E) :=
   (isClosed_linearizedCone g h x).inter
     (isClosed_le (fderiv ℝ f x).continuous continuous_const)
 

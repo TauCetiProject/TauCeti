@@ -18,6 +18,7 @@ import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Distribution.TemperedDistribution.Translation
 import TauCeti.Analysis.Fourier.ChangeOfVariables
+import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.LittlewoodPaley
 import TauCeti.Analysis.InnerProductSpace.OrthogonalFamily
 import TauCeti.Data.Nat.Interval
@@ -311,8 +312,7 @@ theorem integral_fourierInv : ∫ x, 𝓕⁻ (fun ξ ↦ (φ ξ : ℂ)) x = 1 :=
   have h0 : (𝓕 (𝓕⁻ (φ.lowPassSchwartz one_ne_zero)) : 𝓢(E, ℂ)) = φ.lowPassSchwartz one_ne_zero :=
     FourierTransform.fourier_fourierInv_eq _
   have h := congrArg (fun g : 𝓢(E, ℂ) ↦ g 0) h0
-  simp only [SchwartzMap.fourier_coe, Real.fourier_eq, inner_zero_right, neg_zero,
-    AddChar.map_zero_eq_one, one_smul] at h
+  simp only [SchwartzMap.fourier_coe, Real.fourier_apply_zero] at h
   rw [fourierInv_eq_lowPassSchwartz_zero, h, lowPassSchwartz_apply]
   simp [φ.one_of_mem_closedBall (Metric.mem_closedBall_self φ.rIn_pos.le)]
 
@@ -377,8 +377,7 @@ theorem integral_fourierInv_inhomogeneousLittlewoodPaley_succ (j : ℕ) :
   set σ : 𝓢(E, ℂ) := φ.inhomogeneousLittlewoodPaleySchwartz (j + 1) with hσ
   -- The integral of `𝓕⁻ σ` is the value at `0` of its Fourier transform `𝓕 (𝓕⁻ σ) = σ`.
   have h0 : (𝓕 (𝓕⁻ σ : 𝓢(E, ℂ)) : 𝓢(E, ℂ)) 0 = σ 0 := by rw [fourier_fourierInv_eq]
-  simp only [SchwartzMap.fourier_coe, Real.fourier_eq, inner_zero_right, neg_zero,
-    AddChar.map_zero_eq_one, one_smul, SchwartzMap.fourierInv_coe, hσ,
+  simp only [SchwartzMap.fourier_coe, Real.fourier_apply_zero, SchwartzMap.fourierInv_coe, hσ,
     φ.coe_inhomogeneousLittlewoodPaleySchwartz] at h0
   rw [h0, φ.inhomogeneousLittlewoodPaley_succ_apply]
   simp

@@ -29,6 +29,8 @@ conjugacy classes of `GL₂(𝔽_q)` are read off from.
 
 * `TauCeti.FiniteField.pow_card_eq_self_iff_mem_range_algebraMap`: the criterion above, with
   `TauCeti.FiniteField.pow_natCard_eq_self_iff_mem_range_algebraMap` its `Nat.card` spelling.
+* `TauCeti.FiniteField.pow_mem_range_algebraMap_of_orderOf_dvd`: `a ^ m` comes from the base field
+  when the order of `a` divides `m * (q - 1)`.
 * `TauCeti.algebraMap_bijective_of_pow_card_eq_self`: its immediate global consequence, that a
   domain over `K` *all* of whose elements are fixed by the `q`-power map is `K` itself.
 * `TauCeti.FiniteField.exists_natCast_eq_of_pow_eq_self`: its case `K = 𝔽_p` in a domain of
@@ -129,6 +131,17 @@ theorem pow_natCard_eq_self_iff_mem_range_algebraMap (a : L) :
   let _ := Fintype.ofFinite K
   rw [Nat.card_eq_fintype_card]
   exact pow_card_eq_self_iff_mem_range_algebraMap a
+
+/-- Over a field of size `q`, the power `a ^ m` belongs to the image of the base field if the
+multiplicative order of `a` divides `m * (q - 1)`. -/
+theorem pow_mem_range_algebraMap_of_orderOf_dvd {a : L} {m : ℕ}
+    (h : orderOf a ∣ m * (Nat.card K - 1)) : a ^ m ∈ Set.range (algebraMap K L) := by
+  have hone : (a ^ m) ^ (Nat.card K - 1) = 1 := by
+    rw [← pow_mul]
+    exact orderOf_dvd_iff_pow_eq_one.mp h
+  apply (pow_natCard_eq_self_iff_mem_range_algebraMap (a ^ m)).mp
+  rw [← pow_sub_one_mul (Nat.card_pos (α := K)).ne']
+  simp [hone]
 
 /-- **The `q`-th power of an element outside the base field is again outside it**, for any
 commutative domain `L` over a finite field `K` with `q` elements; no quadratic hypothesis on `L`
