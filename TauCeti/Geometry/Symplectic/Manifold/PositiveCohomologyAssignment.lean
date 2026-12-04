@@ -114,8 +114,8 @@ built.
 
 ## Main results
 
-* `TauCeti.PositiveCohomologyAssignment.localCharge_eq_charge_comp_subdisc`: if `σ⁻¹(Z)` is
-  compact and meets the disc `B(z, R)` only in `z`, the local charge of `σ` at `z` is the integer
+* `TauCeti.PositiveCohomologyAssignment.localCharge_eq_charge_comp_subdisc`: if `σ⁻¹(Z)` meets
+  the disc `B(z, R)` only in `z`, the local charge of `σ` at `z` is the integer
   of `σ` on every round disc `B(z, r) ⊆ 𝔻` with `0 < r < R`.
 * `TauCeti.PositiveCohomologyAssignment.charge_eq_sum_localCharge`: for finite `σ⁻¹(Z)`, `I(σ)` is
   the sum of the local charges.
@@ -255,18 +255,17 @@ theorem charge_comp_subdisc_eq_of_le {σ : C(𝔻, Y)} {c : ℂ} {r r' : ℝ} (h
     (Subsingleton.pairwise) hcov (fun _ ↦ h''), Fintype.sum_unique]
   exact (A.charge_congr heq _ _).symm
 
-/-- If `σ⁻¹(Z)` is compact and meets the disc `B(z, R)` only in `z`, then the restriction of `σ`
-to the round subdisc `B(z, r)` has compact preimage of `Z` for every `0 < r < R`: no point of
-`σ⁻¹(Z)` lies on the circle `‖w - z‖ = r`. -/
-theorem isCompact_preimage_comp_subdisc_of_isolated {σ : C(𝔻, Y)} (hσ : IsCompact (σ ⁻¹' Z))
-    {z : 𝔻} {r R : ℝ} (hc : ‖(z : ℂ)‖ + r ≤ 1) (hr : 0 < r) (hrR : r < R)
+/-- If `σ⁻¹(Z)` meets the disc `B(z, R)` only in `z`, then the restriction of `σ` to the round
+subdisc `B(z, r)` has compact preimage of `Z` for every `0 < r < R`: that preimage contains at most
+the centre `0`. -/
+theorem isCompact_preimage_comp_subdisc_of_isolated {σ : C(𝔻, Y)} {z : 𝔻} {r R : ℝ}
+    (hc : ‖(z : ℂ)‖ + r ≤ 1) (hr : 0 < r) (hrR : r < R)
     (hiso : ∀ w, σ w ∈ Z → (w : ℂ) ∈ ball (z : ℂ) R → w = z) :
     IsCompact ((σ.comp (subdisc z r hc hr)) ⁻¹' Z) := by
-  rw [ContinuousMap.coe_comp, preimage_comp]
-  refine isCompact_subdisc_preimage hσ fun w hw hwr ↦ ?_
-  have hwz := hiso w hw (by rwa [mem_ball, dist_eq_norm, hwr])
-  rw [hwz, sub_self, norm_zero] at hwr
-  exact hr.ne hwr
+  refine (subsingleton_singleton (a := (0 : 𝔻))).anti (fun w hw ↦ ?_) |>.isCompact
+  refine subdisc_injective ((hiso _ hw (ball_subset_ball hrR.le
+    (mem_range_subdisc.1 ⟨w, rfl⟩))).trans (coe_injective ?_))
+  simp
 
 /-! ### Local charges -/
 
@@ -274,7 +273,7 @@ open Classical in
 /-- The **local charge** of a disc `σ` at `z ∈ 𝔻`: the limit, as the radius `r` tends to `0`, of
 the integer of `σ` on the round disc `B(z, r)`, with value `0` for a radius at which that disc is
 not defined or the restriction of `σ` does not have compact preimage of `Z`. It is meaningful when
-these integers are eventually constant, which holds at an isolated point of a compact `σ⁻¹(Z)`:
+these integers are eventually constant, which holds at an isolated point of `σ⁻¹(Z)`:
 there it is the integer of `σ` on every small enough round disc about `z`
 (`TauCeti.PositiveCohomologyAssignment.localCharge_eq_charge_comp_subdisc`). Otherwise, for
 instance at a non-isolated point of `σ⁻¹(Z)`, it is an unspecified junk value. -/
@@ -285,18 +284,18 @@ def localCharge (σ : C(𝔻, Y)) (z : 𝔻) : ℤ :=
       A.charge _ h.choose_spec.choose_spec
     else 0
 
-/-- **The local charge at an isolated point.** If `σ⁻¹(Z)` is compact and meets the disc
-`B(z, R)` only in `z`, then the local charge of `σ` at `z` is the integer of `σ` on the round
-disc `B(z, r)` for every `0 < r < R` with `B(z, r) ⊆ 𝔻`. -/
-theorem localCharge_eq_charge_comp_subdisc {σ : C(𝔻, Y)} (hσ : IsCompact (σ ⁻¹' Z)) {z : 𝔻}
-    {r R : ℝ} (hc : ‖(z : ℂ)‖ + r ≤ 1) (hr : 0 < r) (hrR : r < R)
+/-- **The local charge at an isolated point.** If `σ⁻¹(Z)` meets the disc `B(z, R)` only in `z`,
+then the local charge of `σ` at `z` is the integer of `σ` on the round disc `B(z, r)` for every
+`0 < r < R` with `B(z, r) ⊆ 𝔻`. -/
+theorem localCharge_eq_charge_comp_subdisc {σ : C(𝔻, Y)} {z : 𝔻} {r R : ℝ}
+    (hc : ‖(z : ℂ)‖ + r ≤ 1) (hr : 0 < r) (hrR : r < R)
     (hiso : ∀ w, σ w ∈ Z → (w : ℂ) ∈ ball (z : ℂ) R → w = z) :
     A.localCharge σ z =
-      A.charge _ (isCompact_preimage_comp_subdisc_of_isolated hσ hc hr hrR hiso) := by
+      A.charge _ (isCompact_preimage_comp_subdisc_of_isolated hc hr hrR hiso) := by
   refine Tendsto.limUnder_eq (tendsto_const_nhds.congr' ?_)
   filter_upwards [Ioc_mem_nhdsGT hr] with r' ⟨hr', hr'r⟩
   have hc' : ‖(z : ℂ)‖ + r' ≤ 1 := by linarith
-  have h' := isCompact_preimage_comp_subdisc_of_isolated hσ hc' hr' (hr'r.trans_lt hrR) hiso
+  have h' := isCompact_preimage_comp_subdisc_of_isolated hc' hr' (hr'r.trans_lt hrR) hiso
   rw [dite_eq_left ⟨hc', hr', h'⟩]
   refine (A.charge_comp_subdisc_eq_of_le hc' hc hr' hr'r (fun w hw hwb ↦ ?_) _ _).symm
   rw [hiso w hw (ball_subset_ball hrR.le hwb)]
@@ -310,7 +309,7 @@ theorem localCharge_eq_zero {σ : C(𝔻, Y)} (hσ : IsCompact (σ ⁻¹' Z)) {z
   obtain ⟨r, hr, hrε, hc⟩ := exists_pos_lt_and_norm_add_le_one z hε
   have hiso : ∀ w, σ w ∈ Z → (w : ℂ) ∈ ball (z : ℂ) ε → w = z :=
     fun w hw hwb ↦ (hmiss w hw hwb).elim
-  rw [A.localCharge_eq_charge_comp_subdisc hσ hc hr hrε hiso]
+  rw [A.localCharge_eq_charge_comp_subdisc hc hr hrε hiso]
   refine A.charge_eq_zero _ _ fun w hw ↦ hmiss _ hw ?_
   exact ball_subset_ball hrε.le (mem_range_subdisc.1 ⟨w, rfl⟩)
 
@@ -353,7 +352,7 @@ theorem charge_eq_sum_localCharge {σ : C(𝔻, Y)} (h : IsCompact (σ ⁻¹' Z)
     exact isCompact_subdisc_preimage_of_subset_iUnion hc (fun _ ↦ hr) hdisj h hcov z
   rw [A.charge_eq_sum σ h (fun z : s ↦ ((z : 𝔻) : ℂ)) (fun _ ↦ r) hc (fun _ ↦ hr) hdisj hcov hadm,
     ← Finset.sum_coe_sort s]
-  refine Finset.sum_congr rfl fun z _ ↦ (A.localCharge_eq_charge_comp_subdisc h (hc z) hr
+  refine Finset.sum_congr rfl fun z _ ↦ (A.localCharge_eq_charge_comp_subdisc (hc z) hr
     (by linarith : r < 2 * r) (fun w hw hwb ↦ ?_)).symm
   by_contra hwz
   have := hsep z z.property w ((hs w).1 hw) hwz
@@ -362,24 +361,29 @@ theorem charge_eq_sum_localCharge {σ : C(𝔻, Y)} (h : IsCompact (σ ⁻¹' Z)
 
 /-! ### Reparametrizations -/
 
+/-- A point that a map with fibre `{x}` over `y` sends to `y` is `x`. -/
+private theorem eq_of_preimage_singleton_eq {α β : Type*} {ψ : α → β} {x : α} {y : β}
+    (hψ : ψ ⁻¹' {y} = {x}) {v : α} (h : ψ v = y) : v = x := by
+  have hv := mem_preimage.2 (mem_singleton_iff.2 h)
+  rwa [hψ, mem_singleton_iff] at hv
+
 /-- **The degree law for a reparametrization with one point over `Z`.** Let `σ⁻¹(Z)` lie in
 `{φ x}` for a self-map `φ` of `𝔻` whose fibre over `φ x` is `{x}`. Then the integer of `σ ∘ φ` is
 the local index of `φ` at `x` times the integer of `σ`, for any orientation of `𝔻` used on both
-sides. Unlike the degree law of the structure, this does not ask `φ` to be proper: near `x` the map
-`φ` agrees with a proper self-map of `𝔻` whose degree is its local index at `x`
-(`Complex.UnitDisc.exists_isProperMap_eventuallyEq_preimage_eq`), and the two reparametrized discs
-have the same integer on a small round disc about `x`, which contains all their points over `Z`. -/
+sides. Unlike the degree law of the structure, this does not ask `φ` to be proper. -/
 theorem charge_comp_eq_localIndex_mul (o : HomologicalOrientation 𝔻 ℂ 2) {σ : C(𝔻, Y)}
     (h : IsCompact (σ ⁻¹' Z)) {φ : C(𝔻, 𝔻)} {x : 𝔻} (hσ : ∀ v, σ v ∈ Z → v = φ x)
     (hφ : φ ⁻¹' {φ x} = {x}) (h' : IsCompact ((σ.comp φ) ⁻¹' Z)) :
     A.charge (σ.comp φ) h' = o.localIndex o φ x * A.charge σ h := by
-  have hx : ∀ᶠ z in 𝓝[≠] x, φ z ≠ φ x := eventually_nhdsWithin_of_forall fun z hz hφz ↦
-    hz (by simpa [hφ] using (show z ∈ φ ⁻¹' {φ x} from hφz))
+  -- Near `x` the map `φ` agrees with a proper self-map `θ` of `𝔻` whose degree is its local index
+  -- at `x`, and the two reparametrized discs have the same integer on a small round disc about
+  -- `x`, which contains all their points over `Z`.
+  have hx : ∀ᶠ z in 𝓝[≠] x, φ z ≠ φ x := eventually_nhdsWithin_of_forall fun _ hz hφz ↦
+    hz (eq_of_preimage_singleton_eq hφ hφz)
   obtain ⟨θ, hθp, hθφ, hθ, hdeg⟩ := exists_isProperMap_eventuallyEq_preimage_eq hx
   -- Both `σ ∘ φ` and `σ ∘ θ` send only `x` into `Z`.
-  have hpre {ψ : C(𝔻, 𝔻)} (hψ : ψ ⁻¹' {φ x} = {x}) (v : 𝔻) (hv : (σ.comp ψ) v ∈ Z) : v = x := by
-    have hv' : v ∈ ψ ⁻¹' {φ x} := hσ _ hv
-    rwa [hψ] at hv'
+  have hpre {ψ : C(𝔻, 𝔻)} (hψ : ψ ⁻¹' {φ x} = {x}) (v : 𝔻) (hv : (σ.comp ψ) v ∈ Z) : v = x :=
+    eq_of_preimage_singleton_eq hψ (hσ _ hv)
   have hθZ : IsCompact ((σ.comp θ) ⁻¹' Z) :=
     (subsingleton_singleton.anti fun v hv ↦ hpre hθ v hv).isCompact
   -- A round disc `B(x, r)` on which `θ = φ`, carrying the integers of both discs.
@@ -388,24 +392,23 @@ theorem charge_comp_eq_localIndex_mul (o : HomologicalOrientation 𝔻 ℂ 2) {�
   obtain ⟨r, hr, hrρ, hc⟩ := exists_pos_lt_and_norm_add_le_one x hρ
   have hloc {ψ : C(𝔻, 𝔻)} (hψ : ψ ⁻¹' {φ x} = {x}) (hψc : IsCompact ((σ.comp ψ) ⁻¹' Z)) :
       A.charge (σ.comp ψ) hψc = A.charge ((σ.comp ψ).comp (subdisc x r hc hr))
-        (isCompact_preimage_comp_subdisc_of_isolated hψc hc hr hrρ fun v hv _ ↦ hpre hψ v hv) := by
+        (isCompact_preimage_comp_subdisc_of_isolated hc hr hrρ fun v hv _ ↦ hpre hψ v hv) := by
     rw [A.charge_eq_sum _ hψc (fun _ : Unit ↦ (x : ℂ)) (fun _ ↦ r) (fun _ ↦ hc) (fun _ ↦ hr)
       Subsingleton.pairwise (fun v hv ↦ ⟨(), by rw [hpre hψ v hv]; exact mem_ball_self hr⟩)
-      (fun _ ↦ isCompact_preimage_comp_subdisc_of_isolated hψc hc hr hrρ fun v hv _ ↦
-        hpre hψ v hv), Fintype.sum_unique]
+      (fun _ ↦ isCompact_preimage_comp_subdisc_of_isolated hc hr hrρ fun v hv _ ↦ hpre hψ v hv),
+      Fintype.sum_unique]
   rw [hloc hφ h', ← hdeg o, ← A.charge_comp o σ h θ hθp hθZ, hloc hθ hθZ]
   refine A.charge_congr (ContinuousMap.ext fun v ↦ ?_) _ _
   simp only [ContinuousMap.comp_apply]
   rw [hb (mem_ball.1 (ball_subset_ball hrρ.le (mem_range_subdisc.1 ⟨v, rfl⟩))) _ rfl]
 
 /-- **The degree law for local charges.** Let `θ` be a self-map of `𝔻` for which `w` is isolated
-in its fibre `θ⁻¹(θ w)`, and let `θ w` be isolated in `σ⁻¹(Z)`, with `σ⁻¹(Z)` and `(σ ∘ θ)⁻¹(Z)`
-compact. Then the local charge of `σ ∘ θ` at `w` is the local index of `θ` at `w` times the local
-charge of `σ` at `θ w`, for any orientation of `𝔻` used on both sides. So a branched
+in its fibre `θ⁻¹(θ w)`, and let `θ w` be isolated in `σ⁻¹(Z)`. Then the local charge of `σ ∘ θ`
+at `w` is the local index of `θ` at `w` times the local charge of `σ` at `θ w`, for any orientation
+of `𝔻` used on both sides. So a branched
 reparametrization `z ↦ zᵏ` multiplies the local charge at its branch point by `k`, and an
 orientation-preserving embedding keeps it. -/
-theorem localCharge_comp (o : HomologicalOrientation 𝔻 ℂ 2) {σ : C(𝔻, Y)}
-    (h : IsCompact (σ ⁻¹' Z)) {θ : C(𝔻, 𝔻)} (h' : IsCompact ((σ.comp θ) ⁻¹' Z)) {w : 𝔻}
+theorem localCharge_comp (o : HomologicalOrientation 𝔻 ℂ 2) {σ : C(𝔻, Y)} {θ : C(𝔻, 𝔻)} {w : 𝔻}
     (hσ : ∀ᶠ v in 𝓝[≠] θ w, σ v ∉ Z) (hθ : ∀ᶠ u in 𝓝[≠] w, θ u ≠ θ w) :
     A.localCharge (σ.comp θ) w = o.localIndex o θ w * A.localCharge σ (θ w) := by
   obtain ⟨R₁, hR₁, hiso₁⟩ := exists_pos_forall_eq_of_eventually_nhdsNE hσ
@@ -438,21 +441,20 @@ theorem localCharge_comp (o : HomologicalOrientation 𝔻 ℂ 2) {σ : C(𝔻, Y
       (min_le_right _ _)).le) (mem_range_subdisc.1 ⟨u, rfl⟩))).trans ht0.symm), fun hu ↦ hu ▸ hφ0⟩
     rw [← ContinuousMap.comp_apply θ t, ← hsφ, ContinuousMap.comp_apply, hu]
     exact coe_injective (by simp)
-  have hσsφc : IsCompact (((σ.comp s).comp φ) ⁻¹' Z) := by
-    refine (subsingleton_singleton (a := (0 : 𝔻))).anti (fun u hu ↦ ?_) |>.isCompact
-    have hu' : u ∈ φ ⁻¹' {φ 0} := hσs _ hu
-    rwa [hφfib] at hu'
+  have hσsφc : IsCompact (((σ.comp s).comp φ) ⁻¹' Z) :=
+    (subsingleton_singleton (a := (0 : 𝔻))).anti
+      (fun u hu ↦ eq_of_preimage_singleton_eq hφfib (hσs _ hu)) |>.isCompact
   -- `w` is isolated in `(σ ∘ θ)⁻¹(Z)` by the disc `B(w, min ρ₀ R₂)`.
   have hiso (u : 𝔻) (hu : (σ.comp θ) u ∈ Z) (hub : (u : ℂ) ∈ ball (w : ℂ) (min ρ₀ R₂)) :
       u = w :=
     hiso₂ u (hiso₁ _ hu (ball_subset_ball hrR₁.le (hθρ₀ u (ball_subset_ball (min_le_left _ _)
       hub)))) (ball_subset_ball (min_le_right _ _) hub)
-  rw [A.localCharge_eq_charge_comp_subdisc h' hcw hρ hρlt hiso,
-    A.localCharge_eq_charge_comp_subdisc h hc hr hrR₁ hiso₁,
+  rw [A.localCharge_eq_charge_comp_subdisc hcw hρ hρlt hiso,
+    A.localCharge_eq_charge_comp_subdisc hc hr hrR₁ hiso₁,
     A.charge_congr (show (σ.comp θ).comp t = (σ.comp s).comp φ by
       rw [ContinuousMap.comp_assoc, ← hsφ, ContinuousMap.comp_assoc]) _ hσsφc,
-    A.charge_comp_eq_localIndex_mul o (isCompact_preimage_comp_subdisc_of_isolated h hc hr hrR₁
-      hiso₁) hσs hφfib hσsφc]
+    A.charge_comp_eq_localIndex_mul o (isCompact_preimage_comp_subdisc_of_isolated hc hr hrR₁ hiso₁)
+      hσs hφfib hσsφc]
   -- The local index of `φ` at `0` is that of `θ` at `w`, the round discs having local index `1`.
   congr 1
   have hs : o.localIndex o (s.comp φ) 0 = o.localIndex o φ 0 := by
@@ -467,9 +469,8 @@ open Classical in
 orientation, in the sense that `e` read in `ℂ` pulls the canonical orientation of `ℂ` back to its
 restriction to `𝔻`. If `σ⁻¹(Z)` is the finite set `s`, the integer of `σ ∘ e` is the sum of the
 local charges of `σ` at the points of `s` in the image of `e`. -/
-theorem charge_comp_eq_sum_localCharge_of_isOpenEmbedding {σ : C(𝔻, Y)}
-    (h : IsCompact (σ ⁻¹' Z)) (s : Finset 𝔻) (hs : ∀ z, σ z ∈ Z ↔ z ∈ s) {e : C(𝔻, 𝔻)}
-    (he : IsOpenEmbedding e)
+theorem charge_comp_eq_sum_localCharge_of_isOpenEmbedding {σ : C(𝔻, Y)} (s : Finset 𝔻)
+    (hs : ∀ z, σ z ∈ Z ↔ z ∈ s) {e : C(𝔻, 𝔻)} (he : IsOpenEmbedding e)
     (ho : (complexHomologicalOrientation ℂ).comap (isOpenEmbedding_coe.comp he) =
       (complexHomologicalOrientation ℂ).comap isOpenEmbedding_coe)
     (h' : IsCompact ((σ.comp e) ⁻¹' Z)) :
@@ -492,7 +493,7 @@ theorem charge_comp_eq_sum_localCharge_of_isOpenEmbedding {σ : C(𝔻, Y)}
       filter_upwards [(s.erase (e w)).finite_toSet.isClosed.isOpen_compl.mem_nhds
         (by simp)] with v hv hne hvZ
       exact hv (Finset.mem_coe.2 (Finset.mem_erase.2 ⟨hne, (hs v).1 hvZ⟩))
-    rw [A.localCharge_comp O h h' hσ (eventually_nhdsWithin_of_forall fun _ hu ↦
+    rw [A.localCharge_comp O hσ (eventually_nhdsWithin_of_forall fun _ hu ↦
       he.injective.ne hu), O.localIndex_eq_one_of_comap_eq Complex.finrank_real_complex he hO,
       one_mul]
 
@@ -513,7 +514,7 @@ theorem charge_eq_sum_of_isOpenEmbedding {ι : Type*} [Fintype ι] {σ : C(𝔻,
     A.charge σ h = ∑ i, A.charge _ (h' i) := by
   classical
   have hs (z : 𝔻) : σ z ∈ Z ↔ z ∈ hfin.toFinset := by simp
-  simp_rw [A.charge_comp_eq_sum_localCharge_of_isOpenEmbedding h _ hs (he _) (ho _),
+  simp_rw [A.charge_comp_eq_sum_localCharge_of_isOpenEmbedding _ hs (he _) (ho _),
     Finset.sum_filter]
   rw [Finset.sum_comm, A.charge_eq_sum_localCharge h _ hs]
   -- Each point of `σ⁻¹(Z)` lies in the image of exactly one embedding.
@@ -523,12 +524,10 @@ theorem charge_eq_sum_of_isOpenEmbedding {ι : Type*} [Fintype ι] {σ : C(𝔻,
     ((hdisj hji).ne_of_mem hj hi rfl).elim) (by simp)]
   simp [hi]
 
-/-- **Local charges on a round subdisc.** Let `σ⁻¹(Z)` be compact, and let the restriction
-`σ ∘ subdisc c r` of `σ` to the round disc `B(c, r)` also have compact preimage of `Z`. If the
-point `c + r z` is alone in its disc `B(c + r z, R)` among the points of `σ⁻¹(Z)`, then the local
-charge of `σ ∘ subdisc c r` at `z` is the local charge of `σ` at `c + r z`. -/
-theorem localCharge_comp_subdisc {σ : C(𝔻, Y)} (h : IsCompact (σ ⁻¹' Z)) {c : ℂ} {r : ℝ}
-    (hc : ‖c‖ + r ≤ 1) (hr : 0 < r) (h' : IsCompact ((σ.comp (subdisc c r hc hr)) ⁻¹' Z))
+/-- **Local charges on a round subdisc.** If the point `c + r z` is alone in its disc
+`B(c + r z, R)` among the points of `σ⁻¹(Z)`, then the local charge of `σ ∘ subdisc c r` at `z` is
+the local charge of `σ` at `c + r z`. -/
+theorem localCharge_comp_subdisc {σ : C(𝔻, Y)} {c : ℂ} {r : ℝ} (hc : ‖c‖ + r ≤ 1) (hr : 0 < r)
     {z : 𝔻} {R : ℝ} (hR : 0 < R)
     (hiso : ∀ w, σ w ∈ Z → (w : ℂ) ∈ ball (subdisc c r hc hr z : ℂ) R →
       w = subdisc c r hc hr z) :
@@ -538,7 +537,7 @@ theorem localCharge_comp_subdisc {σ : C(𝔻, Y)} (h : IsCompact (σ ⁻¹' Z))
     filter_upwards [(isOpen_ball.preimage continuous_coe).mem_nhds (mem_ball_self hR)]
       with v hv hne hvZ
     exact hne (hiso v hvZ hv)
-  rw [A.localCharge_comp ((complexHomologicalOrientation ℂ).comap isOpenEmbedding_coe) h h' hσ
+  rw [A.localCharge_comp ((complexHomologicalOrientation ℂ).comap isOpenEmbedding_coe) hσ
     (eventually_nhdsWithin_of_forall fun _ hu ↦ subdisc_injective.ne hu),
     HomologicalOrientation.localIndex_subdisc, one_mul]
 
@@ -546,20 +545,20 @@ open Classical in
 /-- **The integer of a round subdisc.** If `σ⁻¹(Z)` is the finite set `s`, the integer of the
 restriction `σ ∘ subdisc c r` of `σ` to the round disc `B(c, r)` is the sum of the local charges
 of `σ` at the points of `s` inside `B(c, r)`. -/
-theorem charge_comp_subdisc_eq_sum_localCharge {σ : C(𝔻, Y)} (h : IsCompact (σ ⁻¹' Z))
-    (s : Finset 𝔻) (hs : ∀ z, σ z ∈ Z ↔ z ∈ s) {c : ℂ} {r : ℝ} (hc : ‖c‖ + r ≤ 1) (hr : 0 < r)
+theorem charge_comp_subdisc_eq_sum_localCharge {σ : C(𝔻, Y)} (s : Finset 𝔻)
+    (hs : ∀ z, σ z ∈ Z ↔ z ∈ s) {c : ℂ} {r : ℝ} (hc : ‖c‖ + r ≤ 1) (hr : 0 < r)
     (h' : IsCompact ((σ.comp (subdisc c r hc hr)) ⁻¹' Z)) :
     A.charge _ h' = ∑ z ∈ s.filter fun z : 𝔻 ↦ (z : ℂ) ∈ ball c r, A.localCharge σ z := by
-  rw [A.charge_comp_eq_sum_localCharge_of_isOpenEmbedding h s hs isOpenEmbedding_subdisc
+  rw [A.charge_comp_eq_sum_localCharge_of_isOpenEmbedding s hs isOpenEmbedding_subdisc
     comap_coe_comp_subdisc_complexHomologicalOrientation h']
   exact Finset.sum_congr (Finset.filter_congr fun _ _ ↦ mem_range_subdisc) fun _ _ ↦ rfl
 
 /-! ### Positivity -/
 
 /-- **Positivity of local charges.** Let `σ` be the restriction to `𝔻` of a map `u` that is
-`J`-holomorphic on the unit disc, with `σ⁻¹(Z)` compact. At an isolated point `z` of `σ⁻¹(Z)` near
+`J`-holomorphic on the unit disc. At an isolated point `z` of `σ⁻¹(Z)` near
 which `σ` is not constant, the local charge of `σ` is positive. -/
-theorem localCharge_pos {σ : C(𝔻, Y)} (hσ : IsCompact (σ ⁻¹' Z)) (u : ℂ → Y)
+theorem localCharge_pos {σ : C(𝔻, Y)} (u : ℂ → Y)
     (hu : ∀ z : 𝔻, u z = σ z)
     (hhol : IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J u
       (ball 0 1))
@@ -568,8 +567,8 @@ theorem localCharge_pos {σ : C(𝔻, Y)} (hσ : IsCompact (σ ⁻¹' Z)) (u : �
     (hnc : ∀ ε > 0, ∃ w : 𝔻, dist (w : ℂ) z < ε ∧ σ w ≠ σ z) :
     0 < A.localCharge σ z := by
   obtain ⟨r, hr, hrR, hc⟩ := exists_pos_lt_and_norm_add_le_one z hR
-  have h := isCompact_preimage_comp_subdisc_of_isolated hσ hc hr hrR hiso
-  rw [A.localCharge_eq_charge_comp_subdisc hσ hc hr hrR hiso]
+  have h := isCompact_preimage_comp_subdisc_of_isolated hc hr hrR hiso
+  rw [A.localCharge_eq_charge_comp_subdisc hc hr hrR hiso]
   set s := subdisc (z : ℂ) r hc hr
   have hs0 : s 0 = z := coe_injective (by simp [s])
   refine A.charge_pos _ h (fun w ↦ u (z + r * w)) (fun w ↦ ?_) ?_ ?_ ⟨0, ?_⟩
@@ -596,7 +595,7 @@ theorem card_le_charge {σ : C(𝔻, Y)} (h : IsCompact (σ ⁻¹' Z)) (u : ℂ 
   rw [A.charge_eq_sum_localCharge h s hs, Finset.card_eq_sum_ones, Nat.cast_sum, Nat.cast_one]
   refine Finset.sum_le_sum fun z hz ↦ ?_
   obtain ⟨R, hR, hiso⟩ := z.exists_pos_forall_mem_ball_eq s
-  exact A.localCharge_pos h u hu hhol ((hs z).2 hz) hR (fun w hw ↦ hiso w ((hs w).1 hw)) (hnc z hz)
+  exact A.localCharge_pos u hu hhol ((hs z).2 hz) hR (fun w hw ↦ hiso w ((hs w).1 hw)) (hnc z hz)
 
 /-- Under the hypotheses of `TauCeti.PositiveCohomologyAssignment.card_le_charge`, the integer of
 `σ` vanishes exactly when `σ` misses `Z`. -/
@@ -620,9 +619,8 @@ theorem localCharge_pos_of_finite {σ : C(𝔻, Y)} (s : Finset 𝔻) (hs : ∀ 
     (hhol : IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J u
       (ball 0 1))
     {z : 𝔻} (hz : σ z ∈ Z) : 0 < A.localCharge σ z := by
-  have h : IsCompact (σ ⁻¹' Z) := (s.finite_toSet.subset fun w hw ↦ (hs w).1 hw).isCompact
   obtain ⟨R, hR, hiso⟩ := z.exists_pos_forall_mem_ball_eq s
-  refine A.localCharge_pos h u hu hhol hz hR (fun w hw ↦ hiso w ((hs w).1 hw)) fun ε hε ↦ ?_
+  refine A.localCharge_pos u hu hhol hz hR (fun w hw ↦ hiso w ((hs w).1 hw)) fun ε hε ↦ ?_
   -- Near `z` there are points of the disc outside the finite set `s`; there `σ` misses `Z`, so it
   -- differs from `σ z ∈ Z`.
   have hnhds : ball (z : ℂ) ε ∩ ball 0 1 ∈ 𝓝 (z : ℂ) :=
@@ -683,14 +681,14 @@ instance : MulAction ℕ+ (PositiveCohomologyAssignment J Z) where
   one_smul A := ext fun σ h ↦ by simp
   mul_smul m n A := ext fun σ h ↦ by simp [mul_assoc]
 
-/-- At an isolated point `z` of a compact `σ⁻¹(Z)`, the local charge of `σ` for `m • A` is `m`
+/-- At an isolated point `z` of `σ⁻¹(Z)`, the local charge of `σ` for `m • A` is `m`
 times its local charge for `A`. -/
-theorem localCharge_smul (m : ℕ+) {σ : C(𝔻, Y)} (hσ : IsCompact (σ ⁻¹' Z)) {z : 𝔻} {R : ℝ}
-    (hR : 0 < R) (hiso : ∀ w, σ w ∈ Z → (w : ℂ) ∈ ball (z : ℂ) R → w = z) :
+theorem localCharge_smul (m : ℕ+) {σ : C(𝔻, Y)} {z : 𝔻} {R : ℝ} (hR : 0 < R)
+    (hiso : ∀ w, σ w ∈ Z → (w : ℂ) ∈ ball (z : ℂ) R → w = z) :
     (m • A).localCharge σ z = (m : ℕ) * A.localCharge σ z := by
   obtain ⟨r, hr, hrR, hc⟩ := exists_pos_lt_and_norm_add_le_one z hR
-  rw [(m • A).localCharge_eq_charge_comp_subdisc hσ hc hr hrR hiso,
-    A.localCharge_eq_charge_comp_subdisc hσ hc hr hrR hiso, charge_smul]
+  rw [(m • A).localCharge_eq_charge_comp_subdisc hc hr hrR hiso,
+    A.localCharge_eq_charge_comp_subdisc hc hr hrR hiso, charge_smul]
 
 /-- The **sum** of positive cohomology assignments `A₁` and `A₂` to closed sets `Z₁` and `Z₂`: the
 assignment to `Z₁ ∪ Z₂` giving a disc the sum of its integers for `A₁` and for `A₂`. It is intended
@@ -738,21 +736,19 @@ theorem smul_add' (m : ℕ+) {Z₁ Z₂ : Set Y} (A₁ : PositiveCohomologyAssig
     m • A₁.add A₂ h₁ h₂ = (m • A₁).add (m • A₂) h₁ h₂ :=
   ext fun σ h ↦ by simp [mul_add]
 
-/-- **Local charges add.** At an isolated point `z` of a compact `σ⁻¹(Z₁ ∪ Z₂)`, the local charge
+/-- **Local charges add.** At an isolated point `z` of `σ⁻¹(Z₁ ∪ Z₂)`, the local charge
 of `σ` for `A₁.add A₂` is the sum of its local charges for `A₁` and for `A₂`. -/
 theorem localCharge_add {Z₁ Z₂ : Set Y} (A₁ : PositiveCohomologyAssignment J Z₁)
     (A₂ : PositiveCohomologyAssignment J Z₂) (h₁ : IsClosed Z₁) (h₂ : IsClosed Z₂) {σ : C(𝔻, Y)}
-    (hσ : IsCompact (σ ⁻¹' (Z₁ ∪ Z₂))) {z : 𝔻} {R : ℝ} (hR : 0 < R)
+    {z : 𝔻} {R : ℝ} (hR : 0 < R)
     (hiso : ∀ w, σ w ∈ Z₁ ∪ Z₂ → (w : ℂ) ∈ ball (z : ℂ) R → w = z) :
     (A₁.add A₂ h₁ h₂).localCharge σ z = A₁.localCharge σ z + A₂.localCharge σ z := by
   obtain ⟨r, hr, hrR, hc⟩ := exists_pos_lt_and_norm_add_le_one z hR
   have hiso₁ (w : 𝔻) (hw : σ w ∈ Z₁) := hiso w (.inl hw)
   have hiso₂ (w : 𝔻) (hw : σ w ∈ Z₂) := hiso w (.inr hw)
-  rw [(A₁.add A₂ h₁ h₂).localCharge_eq_charge_comp_subdisc hσ hc hr hrR hiso,
-    A₁.localCharge_eq_charge_comp_subdisc (hσ.preimage_of_isClosed_subset σ.continuous h₁
-      subset_union_left) hc hr hrR hiso₁,
-    A₂.localCharge_eq_charge_comp_subdisc (hσ.preimage_of_isClosed_subset σ.continuous h₂
-      subset_union_right) hc hr hrR hiso₂]
+  rw [(A₁.add A₂ h₁ h₂).localCharge_eq_charge_comp_subdisc hc hr hrR hiso,
+    A₁.localCharge_eq_charge_comp_subdisc hc hr hrR hiso₁,
+    A₂.localCharge_eq_charge_comp_subdisc hc hr hrR hiso₂]
   exact charge_add A₁ A₂ h₁ h₂ _ _
 
 /-- The **sum** of positive cohomology assignments `A i` to finitely many closed sets `Zs i`: the
@@ -798,20 +794,18 @@ theorem smul_sum (m : ℕ+) {ι : Type*} [Fintype ι] {Zs : ι → Set Y}
     m • sum A hZ = sum (fun i ↦ m • A i) hZ :=
   ext fun σ h ↦ by simp [Finset.mul_sum]
 
-/-- **Local charges add.** At an isolated point `z` of a compact `σ⁻¹(⋃ i, Zs i)`, the local charge
+/-- **Local charges add.** At an isolated point `z` of `σ⁻¹(⋃ i, Zs i)`, the local charge
 of `σ` for the sum of the `A i` is the sum of its local charges for the `A i`. -/
 theorem localCharge_sum {ι : Type*} [Fintype ι] {Zs : ι → Set Y}
     (A : ∀ i, PositiveCohomologyAssignment J (Zs i)) (hZ : ∀ i, IsClosed (Zs i)) {σ : C(𝔻, Y)}
-    (hσ : IsCompact (σ ⁻¹' ⋃ i, Zs i)) {z : 𝔻} {R : ℝ} (hR : 0 < R)
+    {z : 𝔻} {R : ℝ} (hR : 0 < R)
     (hiso : ∀ w, σ w ∈ ⋃ i, Zs i → (w : ℂ) ∈ ball (z : ℂ) R → w = z) :
     (sum A hZ).localCharge σ z = ∑ i, (A i).localCharge σ z := by
   obtain ⟨r, hr, hrR, hc⟩ := exists_pos_lt_and_norm_add_le_one z hR
-  have hσi (i : ι) : IsCompact (σ ⁻¹' Zs i) :=
-    hσ.preimage_of_isClosed_subset σ.continuous (hZ i) (subset_iUnion Zs i)
   have hisoi (i : ι) (w : 𝔻) (hw : σ w ∈ Zs i) := hiso w (mem_iUnion.2 ⟨i, hw⟩)
-  rw [(sum A hZ).localCharge_eq_charge_comp_subdisc hσ hc hr hrR hiso, charge_sum]
+  rw [(sum A hZ).localCharge_eq_charge_comp_subdisc hc hr hrR hiso, charge_sum]
   exact Finset.sum_congr rfl fun i _ ↦
-    ((A i).localCharge_eq_charge_comp_subdisc (hσi i) hc hr hrR (hisoi i)).symm
+    ((A i).localCharge_eq_charge_comp_subdisc hc hr hrR (hisoi i)).symm
 
 /-! ### Naturality -/
 
