@@ -38,6 +38,8 @@ for instance over the Iwasawa algebra `O⟦T⟧`.
 
 ## Main results
 
+* `TauCeti.IsRegularLocalRing.isRegular_of_span_pair_eq_maximalIdeal`: a pair generating the
+  maximal ideal of a two-dimensional regular local ring is a regular sequence.
 * `TauCeti.IsRegularLocalRing.free_of_isWeaklyRegular`: a finite module on which a pair
   generating the maximal ideal is weakly regular is free.
 * `TauCeti.IsRegularLocalRing.free_of_ringKrullDim_le_two`: over a regular local ring of
@@ -80,6 +82,14 @@ theorem exists_span_pair_eq_maximalIdeal (hdim : ringKrullDim A = 2) :
   obtain ⟨x, y, _, rfl⟩ :=
     Finset.card_eq_two.mp (hcard.trans (spanFinrank_maximalIdeal_eq_two hdim))
   exact ⟨x, y, by simpa using hspan⟩
+
+/-- In a two-dimensional regular local ring, any pair generating the maximal ideal is a regular
+sequence. -/
+theorem isRegular_of_span_pair_eq_maximalIdeal (hdim : ringKrullDim A = 2) {x y : A}
+    (hxy : span {x, y} = maximalIdeal A) : RingTheory.Sequence.IsRegular A [x, y] :=
+  isRegular_of_ofList_eq_maximalIdeal
+    (by simpa [ofList_cons, ofList_singleton, ← span_insert] using hxy)
+    (by simp [spanFinrank_maximalIdeal_eq_two hdim])
 
 /-- Over a regular local ring, a finite module is free as soon as some pair generating the
 maximal ideal is a weakly regular sequence on it. The ring then has dimension two, unless the
@@ -148,10 +158,8 @@ theorem free_of_ringKrullDim_le_two (hdim : ringKrullDim A ≤ 2) (M : Type*) [A
   · have := valuationRing_of_ringKrullDim_le_one (Order.le_of_lt_succ hlt)
     infer_instance
   obtain ⟨x, y, hxy⟩ := exists_span_pair_eq_maximalIdeal hdim
-  have hreg : IsRegular A [x, y] := isRegular_of_ofList_eq_maximalIdeal
-    (by simpa [ofList_cons, ofList_singleton, ← span_insert] using hxy)
-    (by simp [spanFinrank_maximalIdeal_eq_two hdim])
-  exact free_of_isWeaklyRegular hxy (hM x y hreg.toIsWeaklyRegular)
+  exact free_of_isWeaklyRegular hxy
+    (hM x y (isRegular_of_span_pair_eq_maximalIdeal hdim hxy).toIsWeaklyRegular)
 
 /-- Over a regular local ring of dimension at most two, the dual `Hom(N, A)` of a finite module `N`
 is free, since a weakly regular pair on `A` is weakly regular on `Hom(N, A)`. -/
