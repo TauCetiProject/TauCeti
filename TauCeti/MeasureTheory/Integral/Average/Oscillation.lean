@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Integral.Average
 import TauCeti.Analysis.MeanInequalities.Pow
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.Lp.Restriction
+import TauCeti.MeasureTheory.Integral.Average.Basic
 import TauCeti.MeasureTheory.Integral.Average.Comparison
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
@@ -156,13 +157,6 @@ theorem setIntegral_norm_sub_setAverage_le_two_mul (hs : μ s ≠ ⊤) (hf : Int
     c (by simp_rw [Real.rpow_one]; exact (hf.sub (integrableOn_const hs)).norm)
 
 omit [CompleteSpace F] in
-private theorem setAverage_eq_zero_of_not_completeSpace_and_integrableOn
-    (h : ¬ (CompleteSpace F ∧ IntegrableOn f s μ)) : ⨍ x in s, f x ∂μ = 0 := by
-  rcases not_and_or.1 h with hC | hf
-  · rw [average, integral_of_not_completeSpace hC]
-  · rw [setAverage_eq, integral_undef hf, smul_zero]
-
-omit [CompleteSpace F] in
 /-- **Restricting the measure costs at most a factor `2` in the mean oscillation.** For any set
 `Ω`, the oscillation of `f` on `s` for `μ.restrict Ω`, about its average for `μ.restrict Ω`, is at
 most twice its oscillation on `s` for `μ`, about its average for `μ`:
@@ -186,7 +180,7 @@ theorem setLIntegral_restrict_enorm_sub_setAverage_le_two_mul (Ω : Set X) :
     -- the mean of `‖f‖` there.
     have hc : ⨍ z in s, f z ∂μ = 0 := by
       rcases not_and_or.1 hint with h | h
-      · exact setAverage_eq_zero_of_not_completeSpace_and_integrableOn h
+      · exact (not_and_or.1 h).elim average_of_not_completeSpace average_undef
       · have hs : μ s = ⊤ :=
           top_unique ((not_ne_iff.1 h).symm.trans_le (Measure.restrict_apply_le _ _))
         simp [setAverage_eq, measureReal_def, hs]
@@ -229,10 +223,8 @@ theorem setLIntegral_enorm_sub_setAverage_rpow_le_of_le {ν ν' : Measure X} (h�
   by_cases hm : AEStronglyMeasurable f (ν.restrict s)
   swap
   · -- `f` is integrable on `s` for neither measure, so both averages vanish.
-    exact hzero (by rw [setAverage_eq, integral_undef fun h ↦ hm h.aestronglyMeasurable,
-        smul_zero])
-      (by simp only [c, setAverage_eq, integral_undef fun h ↦
-        hm (h.aestronglyMeasurable.mono_measure hmono), smul_zero])
+    exact hzero (average_undef fun h ↦ hm h.aestronglyMeasurable)
+      (average_undef fun h ↦ hm (h.aestronglyMeasurable.mono_measure hmono))
   by_cases hfin : ν s = ⊤
   · -- Averages over sets of infinite measure vanish.
     have hfin' : ν' s = ⊤ := top_unique (hfin ▸ Measure.le_iff'.1 hν _)
@@ -329,9 +321,9 @@ private theorem setAverage_norm_sub_setAverage_rpow_le_of_eq_zero {γ : ℝ} (h�
                 norm_add_le (f x - ⨍ y in s, f y ∂μ) ((⨍ y in s, f y ∂μ) - c))
               (zero_le_one.trans hγ)).trans
               (Real.rpow_add_le_mul_rpow_add_rpow (norm_nonneg _) (norm_nonneg _) hγ))
-    rw [setAverage_eq, integral_undef hfa, smul_zero]
+    rw [average_undef hfa]
     exact mul_nonneg (by positivity) (average_nonneg fun _ ↦ by positivity)
-  · rw [setAverage_eq_zero_of_not_completeSpace_and_integrableOn h, h0 h]
+  · rw [(not_and_or.1 h).elim average_of_not_completeSpace average_undef, h0 h]
     exact le_mul_of_one_le_left (average_nonneg fun _ ↦ by positivity)
       (Real.one_le_rpow one_le_two (zero_le_one.trans hγ))
 
@@ -355,7 +347,7 @@ theorem setAverage_norm_sub_setAverage_sq_le_mul {Y E : Type*} [NormedAddCommGro
       simpa only [sub_zero] using
         setAverage_norm_sub_setAverage_sq_le_setAverage_norm_sub_sq measure_ball_lt_top.ne hgt
           (c := 0) (by simpa only [sub_zero] using hg.mono_set hsub)
-    · simp [setAverage_eq_zero_of_not_completeSpace_and_integrableOn h]
+    · simp [(not_and_or.1 h).elim average_of_not_completeSpace average_undef]
   exact hle.trans (μ.setAverage_ball_le_div_pow_mul_setAverage_ball
     (.of_forall fun _ ↦ by positivity) ht hsub hg)
 
@@ -412,8 +404,8 @@ theorem setAverage_norm_sub_setAverage_rpow_le_of_ae_eq_add {Y : Type*} [NormedA
   set m := ⨍ y in ball c ρ, Hh y ∂μ
   -- Compare with the constant `m`, then split `H - m = (Hh - m) + Hw`.
   have hA1 := setAverage_norm_sub_setAverage_rpow_le_of_eq_zero (μ := μ) (s := ball c ρ) (f := H)
-    (c := m) hγ fun h ↦ setAverage_eq_zero_of_not_completeSpace_and_integrableOn fun h' ↦
-      h ⟨h'.1, IntegrableOn.mono_set (hH.integrable (by simpa using hγ)) hρsub⟩
+    (c := m) hγ fun h ↦ average_of_not_completeSpace fun hC ↦
+      h ⟨hC, IntegrableOn.mono_set (hH.integrable (by simpa using hγ)) hρsub⟩
   have hB1 : ⨍ y in ball c ρ, ‖H y - m‖ ^ γ ∂μ ≤
       2 ^ (γ - 1) * ((⨍ y in ball c ρ, ‖Hh y - m‖ ^ γ ∂μ) + ⨍ y in ball c ρ, ‖Hw y‖ ^ γ ∂μ) :=
     setAverage_le_mul_add_of_ae_le ((hrp (hHh.sub (memLp_const m))).mono_set hρsub)
