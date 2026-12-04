@@ -140,6 +140,7 @@ theorem isCompact_levelOpenSubgroup (m : ℕ) :
     (levelOpenSubgroup_le p m)
 
 /-- The volume of `p^m ℤ_p` is `p^{-m}`. -/
+@[simp]
 theorem haar_levelOpenSubgroup (m : ℕ) :
     haar p hp ((levelOpenSubgroup p m).toCompactOpens (isCompact_levelOpenSubgroup p m)) =
       Ring.inverse ((p : A) ^ m) := by
@@ -166,6 +167,20 @@ noncomputable def levelIndicator (m : ℕ) :
   ⟨compactOpenIndicator ((levelOpenSubgroup p m).toCompactOpens (isCompact_levelOpenSubgroup p m))
     1, compactOpenIndicator_mem_compactlySupported _ 1⟩
 
+/-- The function underlying `levelIndicator p m` is the indicator of `p^m ℤ_p`. -/
+@[simp]
+theorem coe_levelIndicator (m : ℕ) :
+    ((levelIndicator (A := A) p m : LocallyConstant (Multiplicative ℚ_[p]) A)) =
+      compactOpenIndicator ((levelOpenSubgroup p m).toCompactOpens
+        (isCompact_levelOpenSubgroup p m)) 1 :=
+  (rfl)
+
+/-- `levelIndicator p m` takes the value `1` on `p^m ℤ_p` and `0` off it. -/
+theorem levelIndicator_apply (m : ℕ) (x : Multiplicative ℚ_[p]) :
+    (levelIndicator (A := A) p m : LocallyConstant (Multiplicative ℚ_[p]) A) x =
+      (levelOpenSubgroup p m : Set (Multiplicative ℚ_[p])).indicator 1 x := by
+  rw [coe_levelIndicator, coe_compactOpenIndicator, OpenSubgroup.coe_toCompactOpens, Pi.one_def]
+
 /-- **`1_{p^m ℤ_p} * 1_{p^m ℤ_p} = p^{-m} • 1_{p^m ℤ_p}`** in `H(ℚ_p, A)` normalised on `ℤ_p`. -/
 theorem convolution_levelIndicator_self (m : ℕ) :
     (haar p hp).convolution (levelIndicator p m) (levelIndicator p m) =
@@ -190,7 +205,7 @@ theorem normalizedIndicator_levelOpenSubgroup (m : ℕ) :
 
 omit [Fact p.Prime] in
 /-- `p` is a unit in `ℤ[1/p]`. -/
-theorem isUnit_natCast_away : IsUnit (p : Localization.Away (p : ℤ)) := by
+private theorem isUnit_natCast_away : IsUnit (p : Localization.Away (p : ℤ)) := by
   simpa using IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (p : ℤ)) (p : ℤ)
 
 /-- In `H(ℚ_p, ℤ[1/p])` normalised on `ℤ_p`, `1_{pℤ_p} * 1_{pℤ_p} = p⁻¹ • 1_{pℤ_p}`. -/
