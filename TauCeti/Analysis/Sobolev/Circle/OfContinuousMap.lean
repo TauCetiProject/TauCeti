@@ -56,6 +56,9 @@ from frequency zero, because differentiation multiplies Fourier coefficients by 
   representative of `a ∈ H^s(E)` is sent back to `a`, regarded as an element of `H⁰(E)`.
 * `TauCeti.CircleSobolev.ofContinuousMap_injective`: a continuous loop is determined by its
   class in `H⁰(E)`.
+* `TauCeti.CircleSobolev.denseRange_ofContinuousMap`: the classes of continuous loops are dense in
+  `H⁰(E)`, so continuous real-linear maps out of `H⁰(E)` are determined by their values on them
+  (`TauCeti.CircleSobolev.continuousLinearMap_ext_ofContinuousMap`).
 * `TauCeti.CircleSobolev.toContinuousMap_eq_iff`: for `s > 1/2`, the continuous representative of
   `a ∈ H^s(E)` is the continuous loop with the Fourier coefficients of `a`.
 * `TauCeti.CircleSobolev.hasDerivAt_toContinuousMap_of_derivative_eq` and
@@ -218,6 +221,24 @@ theorem ofContinuousMap_injective : Function.Injective (ofContinuousMap (E := E)
     (G.integrable AddCircle.haarAddCircle) fun n ↦ by
       rw [← coeff_ofContinuousMap, h, coeff_ofContinuousMap]
   exact ContinuousMap.ext (congrFun ((map_continuous _).ae_eq_iff_eq _ G.continuous |>.1 hae))
+
+/-- The classes of continuous loops are dense in `H⁰(E)`: they contain the Fourier monomials, whose
+finite sums approximate every element. -/
+theorem denseRange_ofContinuousMap : DenseRange (ofContinuousMap (E := E) T) := by
+  set R := LinearMap.range (ofContinuousMap (E := E) T).toLinearMap
+  have hsingle (n : ℤ) (x : E) : single n x ∈ R :=
+    ⟨toContinuousMap T (show (1 : ℝ) / 2 < 1 by norm_num) (single n x),
+      (ofContinuousMap_toContinuousMap T _ _).trans (inclusion_single _ n x)⟩
+  refine fun a ↦ mem_closure_of_tendsto (hasSum_single a) (Filter.Eventually.of_forall fun S ↦ ?_)
+  exact R.sum_mem fun n _ ↦ hsingle n (a.coeff n)
+
+/-- Continuous real-linear maps out of `H⁰(E)` are determined by their values on the classes of
+continuous loops. -/
+theorem continuousLinearMap_ext_ofContinuousMap {G : Type*} [TopologicalSpace G] [T2Space G]
+    [AddCommMonoid G] [Module ℝ G] {A B : CircleSobolev 0 E →L[ℝ] G}
+    (h : ∀ f : C(AddCircle T, E), A (ofContinuousMap T f) = B (ofContinuousMap T f)) : A = B :=
+  DFunLike.coe_injective <|
+    (denseRange_ofContinuousMap T).equalizer A.continuous B.continuous (funext h)
 
 /-- **Continuous weak derivatives are classical derivatives.** If the derivative in `H⁰(E)` of
 `a ∈ H¹(E)` is the class of a continuous loop `g`, then the continuous representative of `a` is
