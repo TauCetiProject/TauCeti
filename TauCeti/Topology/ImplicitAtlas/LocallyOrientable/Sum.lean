@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.ImplicitAtlas.LocallyOrientable.Prod
+public import TauCeti.Topology.ImplicitAtlas.LocallyOrientable.Basic
 public import TauCeti.Topology.ImplicitAtlas.Sum
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.OpenEmbedding
 
