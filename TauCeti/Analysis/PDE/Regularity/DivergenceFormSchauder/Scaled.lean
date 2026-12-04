@@ -865,12 +865,16 @@ private theorem normalized_hypotheses {α : ℝ≥0} {q : ℝ≥0∞} {ratio M :
   -- The bilinear forms of `λ⁻¹ a` are those of `a` scaled by `λ⁻¹`, bounded through the operator
   -- norm, since the generic scalar-multiplication classes on bilinear maps are slow to infer.
   · refine HolderOnWith.of_dist_le fun x hx y hy => ?_
-    rw [dist_eq_norm, Pi.smul_apply, Pi.smul_apply, ← matrixBilinearForm_sub, ← smul_sub,
-      matrixBilinearForm_smul, NNReal.coe_mul, coe_nnNorm, mul_right_comm, mul_comm]
-    refine (ContinuousLinearMap.opNorm_smul_le _ _).trans (mul_le_mul_of_nonneg_left ?_
-      (norm_nonneg _))
-    rw [matrixBilinearForm_sub, ← dist_eq_norm]
-    exact haK.dist_le hx hy
+    have hxy := haK.dist_le hx hy
+    rw [dist_eq_norm, ← matrixBilinearForm_sub] at hxy
+    calc _ = ‖lam⁻¹ • matrixBilinearForm (a x - a y)‖ := by
+          rw [dist_eq_norm, Pi.smul_apply, Pi.smul_apply, ← matrixBilinearForm_sub, ← smul_sub,
+            matrixBilinearForm_smul]
+      _ ≤ ‖lam⁻¹‖ * ‖matrixBilinearForm (a x - a y)‖ := ContinuousLinearMap.opNorm_smul_le _ _
+      _ ≤ ‖lam⁻¹‖ * (Ka * dist x y ^ (α : ℝ)) := by gcongr
+      _ = ((Ka * ‖lam⁻¹‖₊ : ℝ≥0) : ℝ) * dist x y ^ (α : ℝ) := by
+          rw [NNReal.coe_mul, coe_nnNorm]
+          ring
   · rw [NNReal.coe_mul, coe_nnNorm, hnorm, mul_right_comm, ← div_eq_mul_inv, div_le_iff₀ hlam]
     exact hM
   · have hscale :=
