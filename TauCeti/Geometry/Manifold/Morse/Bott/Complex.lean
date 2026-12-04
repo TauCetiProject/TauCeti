@@ -768,6 +768,11 @@ theorem reorient_pushforward (C D : ι) :
     (B.reorient ε).pushforward C D = (ε C * ε D) • B.pushforward C D :=
   (rfl)
 
+/-- A reoriented pushforward vanishes exactly when the original one does. -/
+theorem reorient_pushforward_eq_zero_iff (C D : ι) :
+    (B.reorient ε).pushforward C D = 0 ↔ B.pushforward C D = 0 := by
+  rw [reorient_pushforward, smul_eq_zero_iff_eq]
+
 /-- The signed correspondences of the reoriented data are multiplied by `ε C ε D`. -/
 @[simp]
 theorem correspondence_reorient (C D : ι) :
@@ -812,6 +817,17 @@ theorem reorient_pushforward_mem
   rw [reorient_pushforward, LinearMap.smul_apply, reorient_rank]
   exact (S D _).smul_of_tower_mem _ (hpushforward C D j x hx)
 
+/-- Multiplying the chain on each component `C` by the sign `ε C` maps every total-degree piece
+onto itself. -/
+theorem map_totalDegree_piCongrRight (k : ℤ) :
+    (B.totalDegree S k).map
+        (LinearEquiv.piCongrRight fun C ↦ DistribMulAction.toLinearEquiv R (M C) (ε C) :
+          (∀ C, M C) →ₗ[R] ∀ C, M C) =
+      B.totalDegree S k := by
+  ext x
+  rw [Submodule.map_equiv_eq_comap_symm, Submodule.mem_comap]
+  simp [mem_totalDegree_iff, Submodule.smul_mem_iff']
+
 variable (hboundary : ∀ C j, ∀ x ∈ S C j, B.boundary C x ∈ S C (j - 1))
   (hpushforward : ∀ C D j, ∀ x ∈ S C j,
     B.pushforward C D x ∈ S D (j + bottDegreeShift B.rank C D))
@@ -825,10 +841,7 @@ noncomputable def chainComplexReorientIso :
         (reorient_pushforward_mem ε hpushforward) :=
   B.chainComplexIsoOfLinearEquiv (B.reorient ε) hboundary hpushforward _ _
     (LinearEquiv.piCongrRight fun C ↦ DistribMulAction.toLinearEquiv R (M C) (ε C))
-    (fun k ↦ by
-      ext x
-      rw [Submodule.map_equiv_eq_comap_symm, Submodule.mem_comap, totalDegree_reorient]
-      simp [mem_totalDegree_iff, Submodule.smul_mem_iff'])
+    (fun k ↦ by rw [totalDegree_reorient, map_totalDegree_piCongrRight])
     (fun x ↦ funext fun D ↦ B.differential_reorient_apply ε x D)
 
 /-- The orientation-change isomorphism negates the chains on the components with `ε C = -1`. -/
