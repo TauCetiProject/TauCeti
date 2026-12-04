@@ -33,7 +33,7 @@ The same partitions of unity act on every sheaf of modules over the sheaf of smo
 multiplication with global sections (`SheafOfModules.isPartitionOfUnity_smulEnd`). So on a
 Hausdorff, `σ`-compact finite-dimensional manifold the abelian sheaf underlying every such module
 sheaf is fine and has no higher sheaf cohomology
-(`SheafOfModules.subsingleton_H_smoothSheafCommRing`).
+(`SheafOfModules.subsingleton_H_toSheaf_obj_of_smoothSheafCommRing`).
 
 ## Main declarations
 
@@ -48,10 +48,10 @@ sheaf is fine and has no higher sheaf cohomology
   `smoothSheafAddCommGroup I 𝓘(ℝ, V) M V` vanishes over Hausdorff `σ`-compact open subsets, and
   over all open subsets and globally on any Hausdorff, second-countable finite-dimensional smooth
   real manifold.
-* `SheafOfModules.isFine_smoothSheafCommRing` and
-  `SheafOfModules.subsingleton_H_smoothSheafCommRing`: fineness and positive-degree cohomology
-  vanishing for every sheaf of modules over the sheaf of smooth real functions on a Hausdorff,
-  `σ`-compact finite-dimensional smooth real manifold.
+* `SheafOfModules.isFine_toSheaf_obj_of_smoothSheafCommRing` and
+  `SheafOfModules.subsingleton_H_toSheaf_obj_of_smoothSheafCommRing`: fineness and
+  positive-degree cohomology vanishing for every sheaf of modules over the sheaf of smooth real
+  functions on a Hausdorff, `σ`-compact finite-dimensional smooth real manifold.
 
 ## References
 
@@ -144,7 +144,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 /-- On a Hausdorff, `σ`-compact finite-dimensional smooth real manifold (possibly with boundary or
 corners), the abelian sheaf underlying every sheaf of modules over the sheaf of smooth real
 functions is fine. -/
-instance isFine_smoothSheafCommRing (𝓜 : SheafOfModules.{v}
+instance isFine_toSheaf_obj_of_smoothSheafCommRing (𝓜 : SheafOfModules.{v}
       ((sheafCompose _ (forget₂ CommRingCat RingCat)).obj (smoothSheafCommRing I 𝓘(ℝ) M ℝ))) :
     TopCat.Sheaf.IsFine ((toSheaf _).obj 𝓜) where
   exists_isPartitionOfUnity _ U hU := by
@@ -164,7 +164,7 @@ instance isFine_smoothSheafCommRing (𝓜 : SheafOfModules.{v}
 /-- On a Hausdorff, `σ`-compact finite-dimensional smooth real manifold (possibly with boundary or
 corners), every sheaf of modules over the sheaf of smooth real functions has vanishing sheaf
 cohomology in every positive degree. -/
-theorem subsingleton_H_smoothSheafCommRing (𝓜 : SheafOfModules.{0}
+theorem subsingleton_H_toSheaf_obj_of_smoothSheafCommRing (𝓜 : SheafOfModules.{0}
       ((sheafCompose _ (forget₂ CommRingCat RingCat)).obj (smoothSheafCommRing I 𝓘(ℝ) M ℝ)))
     (n : ℕ) (hn : 0 < n) :
     Subsingleton (((toSheaf _).obj 𝓜).H n) :=

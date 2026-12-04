@@ -18,8 +18,9 @@ sections of `R` which is a partition of unity in the ring-theoretic sense — ea
 on an open set which together with the corresponding member of a cover is everything, and near
 every point only finitely many members are nonzero and they sum to `1` — acts on `M` as a sheaf
 partition of unity (`SheafOfModules.isPartitionOfUnity_smulEnd`). Thus every module sheaf over a
-sheaf of rings with such partitions of unity, such as the sheaf of smooth functions on a
-paracompact manifold, is fine (`TopCat.Sheaf.IsFine`) and hence has no higher sheaf cohomology.
+sheaf of rings with such partitions of unity is fine (`TopCat.Sheaf.IsFine`) and hence has no
+higher sheaf cohomology. This applies to the sheaf of smooth functions on a Hausdorff, `σ`-compact,
+finite-dimensional smooth manifold (`SheafOfModules.isFine_toSheaf_obj_of_smoothSheafCommRing`).
 
 ## Main declarations
 
@@ -67,37 +68,47 @@ theorem smulEnd_hom_app_apply (r : R.obj.obj (op ⊤)) (W : Opens X) (m : M.val.
     (M.smulEnd r).hom.app (op W) m = R.obj.map (Opens.leTop W).op r • m :=
   (rfl)
 
+/-- Over an open `W`, `SheafOfModules.smulEnd M r` is the action of the restriction of `r` to `W`
+on the module of sections of `M` over `W`. -/
+private theorem smulEnd_hom_app (r : R.obj.obj (op ⊤)) (W : Opens X) :
+    (M.smulEnd r).hom.app (op W) =
+      ((M.val.obj (op W)).smul (R.obj.map (Opens.leTop W).op r)).asHom :=
+  rfl
+
+variable (M) in
+/-- Endomorphisms of the abelian sheaf underlying `M` are equal once they agree over every open. -/
+private theorem toSheaf_hom_ext {f g : (toSheaf R).obj M ⟶ (toSheaf R).obj M}
+    (h : ∀ W : Opens X, f.hom.app (op W) = g.hom.app (op W)) : f = g :=
+  Sheaf.hom_ext (NatTrans.ext (funext fun ⟨W⟩ ↦ h W))
+
+/-! In the proofs below, the closing `rfl` only identifies the sections of `(toSheaf R).obj M`
+over `W` with the abelian group underlying `M.val.obj (op W)`, which holds by definition of
+`SheafOfModules.toSheaf`. -/
+
 variable (M) in
 /-- Multiplication by `0` is the zero endomorphism. -/
 @[simp]
 theorem smulEnd_zero : M.smulEnd 0 = 0 := by
-  refine Sheaf.hom_ext (NatTrans.ext (funext fun ⟨W⟩ ↦
-    AddCommGrpCat.ext fun (m : M.val.obj (op W)) ↦ ?_))
-  refine (smulEnd_hom_app_apply 0 W m).trans ?_
-  rw [map_zero, zero_smul]
-  -- Operations on morphisms of abelian sheaves are computed sectionwise by definition.
+  refine toSheaf_hom_ext M fun W ↦ ?_
+  rw [smulEnd_hom_app, map_zero, map_zero, End.zero_asHom, ← InducedCategory.homAddEquiv_apply,
+    map_zero, NatTrans.app_zero]
   rfl
 
 variable (M) in
 /-- Multiplication by `1` is the identity. -/
 @[simp]
 theorem smulEnd_one : M.smulEnd 1 = 𝟙 _ := by
-  refine Sheaf.hom_ext (NatTrans.ext (funext fun ⟨W⟩ ↦
-    AddCommGrpCat.ext fun (m : M.val.obj (op W)) ↦ ?_))
-  refine (smulEnd_hom_app_apply 1 W m).trans ?_
-  rw [map_one, one_smul]
-  -- Operations on morphisms of abelian sheaves are computed sectionwise by definition.
+  refine toSheaf_hom_ext M fun W ↦ ?_
+  rw [smulEnd_hom_app, map_one, map_one, End.one_asHom, TopCat.Sheaf.id_app]
   rfl
 
 /-- Multiplication by a sum is the sum of the multiplications. -/
 @[simp]
 theorem smulEnd_add (r s : R.obj.obj (op ⊤)) :
     M.smulEnd (r + s) = M.smulEnd r + M.smulEnd s := by
-  refine Sheaf.hom_ext (NatTrans.ext (funext fun ⟨W⟩ ↦
-    AddCommGrpCat.ext fun (m : M.val.obj (op W)) ↦ ?_))
-  refine (smulEnd_hom_app_apply (r + s) W m).trans ?_
-  rw [map_add, add_smul]
-  -- Operations on morphisms of abelian sheaves are computed sectionwise by definition.
+  refine toSheaf_hom_ext M fun W ↦ ?_
+  rw [Sheaf.Hom.add_app, smulEnd_hom_app, smulEnd_hom_app, smulEnd_hom_app, map_add, map_add,
+    End.add_asHom]
   rfl
 
 /-- Multiplication by a finite sum is the sum of the multiplications. -/
@@ -114,11 +125,9 @@ acting first. -/
 @[simp]
 theorem smulEnd_mul (r s : R.obj.obj (op ⊤)) :
     M.smulEnd (r * s) = M.smulEnd s ≫ M.smulEnd r := by
-  refine Sheaf.hom_ext (NatTrans.ext (funext fun ⟨W⟩ ↦
-    AddCommGrpCat.ext fun (m : M.val.obj (op W)) ↦ ?_))
-  refine (smulEnd_hom_app_apply (r * s) W m).trans ?_
-  rw [map_mul, mul_smul]
-  -- Operations on morphisms of abelian sheaves are computed sectionwise by definition.
+  refine toSheaf_hom_ext M fun W ↦ ?_
+  rw [TopCat.Sheaf.comp_app, smulEnd_hom_app, smulEnd_hom_app, smulEnd_hom_app, map_mul, map_mul,
+    End.mul_asHom]
   rfl
 
 /-- Multiplication by a global section over `W` only depends on the restriction of the section
