@@ -106,25 +106,13 @@ theorem oneSubLaplacianL_apply (w : Wkp (volume : Measure E) ⊤ p 2) :
   rw [oneSubLaplacianL, _root_.sub_apply, ContinuousLinearMap.comp_apply, valueL_apply,
     valueL_apply]
 
-/-- The operator `μ - Δ` on `W^{2,p}(E)` sends `w` to the class of `x ↦ μ w(x) - tr D²w(x)`,
-where `D²w` is the weak Hessian. -/
-theorem smul_valueL_sub_laplacianL_ae (μ : ℝ) (w : Wkp (volume : Measure E) ⊤ p 2) :
-    ((μ • valueL 2 - valueL 0 ∘L laplacianL 0 : Wkp (volume : Measure E) ⊤ p 2 →L[ℝ]
-        Lp ℝ p ((volume : Measure E).restrict (⊤ : Opens E))) w : E → ℝ) =ᵐ[volume]
-      fun x ↦ μ * value 2 w x - LinearMap.trace ℝ E (iteratedGradient 1 w x) := by
-  rw [← Measure.ae_restrict_coe_opens_top]
-  filter_upwards [Lp.coeFn_sub (μ • valueL 2 w) (valueL 0 (laplacianL 0 w)),
-    Lp.coeFn_smul μ (valueL 2 w), value_laplacianL_zero_ae_eq_trace w] with x h₁ h₂ h₃
-  simp only [_root_.sub_apply, _root_.smul_apply, ContinuousLinearMap.comp_apply, h₁,
-    Pi.sub_apply, h₂, Pi.smul_apply, smul_eq_mul]
-  rw [valueL_apply, valueL_apply, h₃]
-
 /-- `TauCeti.Wkp.oneSubLaplacianL` sends `w` to the class of `x ↦ w(x) - tr D²w(x)`, where `D²w`
 is the weak Hessian. -/
 theorem oneSubLaplacianL_ae (w : Wkp (volume : Measure E) ⊤ p 2) :
     (oneSubLaplacianL w : E → ℝ) =ᵐ[volume]
       fun x ↦ value 2 w x - LinearMap.trace ℝ E (iteratedGradient 1 w x) := by
-  simpa only [oneSubLaplacianL, one_smul, one_mul] using smul_valueL_sub_laplacianL_ae 1 w
+  simpa only [oneSubLaplacianL, one_smul, one_mul] using
+    (smul_valueL_sub_laplacianL_ae 1 w).filter_mono Measure.ae_le_ae_restrict_coe_opens_top
 
 /-- The value of `w ∈ W^{2,p}(E)` and its weak Laplacian lie on the graph of the distributional
 Laplacian on `Lᵖ(E)`. -/
@@ -192,8 +180,9 @@ theorem value_ae_eq_of_smul_value_sub_trace_ae_eq {r : ℝ≥0∞} [Fact (1 ≤ 
     (h : ∀ᵐ x, μ * value 2 v x - LinearMap.trace ℝ E (iteratedGradient 1 v x) =
       μ * value 2 w x - LinearMap.trace ℝ E (iteratedGradient 1 w x)) :
     (value 2 v : E → ℝ) =ᵐ[volume] value 2 w := by
-  have hf := (smul_valueL_sub_laplacianL_ae μ v).trans
-    (EventuallyEq.trans h (smul_valueL_sub_laplacianL_ae μ w).symm)
+  have hv := (smul_valueL_sub_laplacianL_ae μ v).filter_mono Measure.ae_le_ae_restrict_coe_opens_top
+  have hw := (smul_valueL_sub_laplacianL_ae μ w).filter_mono Measure.ae_le_ae_restrict_coe_opens_top
+  have hf := hv.trans (EventuallyEq.trans h hw.symm)
   refine (heatResolventKernel_convolution_smul_valueL_sub_laplacianL_ae_eq hp_top hμ v).symm.trans
     ?_
   rw [convolution_congr (ContinuousLinearMap.lsmul ℝ ℝ) (EventuallyEq.refl _ _) hf]
@@ -239,7 +228,8 @@ theorem smul_valueL_sub_laplacianL_surjective (hp : 1 < p) (hp_top : p ≠ ⊤) 
       exact hg ⟨φ, hφ, hc, fun _ _ ↦ Opens.mem_top _⟩
   refine ⟨w, Lp.ext ?_⟩
   rw [Filter.EventuallyEq, Measure.ae_restrict_coe_opens_top]
-  filter_upwards [smul_valueL_sub_laplacianL_ae μ w, hwv, hwtr, Lp.coeFn_sub (μ • R y') y',
+  filter_upwards [(smul_valueL_sub_laplacianL_ae μ w).filter_mono
+      Measure.ae_le_ae_restrict_coe_opens_top, hwv, hwtr, Lp.coeFn_sub (μ • R y') y',
     Lp.coeFn_smul μ (R y')] with x h₁ h₂ h₃ h₄ h₅
   rw [h₁, h₂, h₃, h₄, Pi.sub_apply, h₅, Pi.smul_apply, coeFn_castLpₗᵢ, smul_eq_mul]
   ring

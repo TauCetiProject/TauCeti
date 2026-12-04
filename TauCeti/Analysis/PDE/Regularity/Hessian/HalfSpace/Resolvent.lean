@@ -51,7 +51,8 @@ with the same right-hand side coincide
 two finite exponents with the same right-hand side agree
 (`TauCeti.Wkp.value_ae_eq_of_smul_value_sub_trace_ae_eq_of_normalHalfSpace`).
 
-Along a linear isometry (`TauCeti.exists_linearIsometryEquiv_preimage_normalHalfSpace`) these
+Along the linear isometry `TauCeti.lineOrthogonalIsometry`
+(`TauCeti.coe_eq_preimage_lineOrthogonalIsometry_symm_normalHalfSpace`) these
 statements carry over to every half-space `H = {x | c₀ < ⟪x, ν⟫}`, `ν ≠ 0`, of a
 finite-dimensional real inner product space `F`, in the form `Δu - μ u = f` of the shifted
 equations `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu - μ u = f`: for `μ > 0` and `1 < p < ∞` the problem is uniquely solvable
@@ -342,7 +343,8 @@ theorem exists_firstOrder_mem_w1p0Submodule_and_smul_value_sub_trace_ae_eq_of_no
   exact ⟨restrictL le_top 2 w,
     firstOrder_restrictL_mem_w1p0Submodule_of_value_ae_eq hp_top μ a f hval.symm,
     smul_value_sub_trace_restrictL_ae_eq μ a f (by
-      filter_upwards [smul_valueL_sub_laplacianL_ae μ w] with x hx
+      filter_upwards [(smul_valueL_sub_laplacianL_ae μ w).filter_mono
+        Measure.ae_le_ae_restrict_coe_opens_top] with x hx
       rw [← hx, hw]),
     (value_restrictL_ae le_top 2 w).trans (ae_restrict_of_ae hval.symm)⟩
 
@@ -384,7 +386,8 @@ private theorem exists_value_ae_eq_and_smul_valueL_sub_laplacianL_ae_eq {a μ : 
     · simp only [k, indicator_of_notMem hy, mul_zero, sub_zero]
   -- `μ v - Δv` is the odd reflection `k - k ∘ ρ` of `μ u - Δu`, since `tr (R ∘ M ∘ R) = tr M`.
   refine ⟨v, hv, ?_⟩
-  filter_upwards [smul_valueL_sub_laplacianL_ae μ v, hv,
+  filter_upwards [(smul_valueL_sub_laplacianL_ae μ v).filter_mono
+      Measure.ae_le_ae_restrict_coe_opens_top, hv,
     traceCLM_ae_eq_sub_comp_normalReflection hvD, hk,
     (measurePreserving_normalReflection (E := E) a).quasiMeasurePreserving.ae_eq_comp hk]
     with x h₁ h₂ h₃ h₄ h₅
@@ -511,8 +514,12 @@ theorem value_ae_eq_of_smul_value_sub_trace_ae_eq_of_normalHalfSpace {r : ℝ≥
       value 2 v := by
   set H := (normalHalfSpace (E := E) a : Set (WithLp 2 (ℝ × E)))
   have hH : MeasurableSet H := (normalHalfSpace (E := E) a).isOpen.measurableSet
-  obtain ⟨f, hf⟩ := exists_lp_ae_eq_smul_value_sub_trace μ u
-  obtain ⟨g, hg⟩ := exists_lp_ae_eq_smul_value_sub_trace μ v
+  set f := (μ • valueL 2 - valueL 0 ∘L laplacianL 0 :
+    Wkp (volume : Measure (WithLp 2 (ℝ × E))) (normalHalfSpace a) p 2 →L[ℝ] _) u
+  set g := (μ • valueL 2 - valueL 0 ∘L laplacianL 0 :
+    Wkp (volume : Measure (WithLp 2 (ℝ × E))) (normalHalfSpace a) r 2 →L[ℝ] _) v
+  have hf := (smul_valueL_sub_laplacianL_ae μ u).symm
+  have hg := (smul_valueL_sub_laplacianL_ae μ v).symm
   -- The two right-hand sides agree on `H`, hence so do their odd extensions everywhere.
   have hfg : (f : WithLp 2 (ℝ × E) → ℝ) =ᵐ[volume.restrict H] g := by
     filter_upwards [hf, h, hg] with x h₁ h₂ h₃
@@ -538,28 +545,6 @@ section InnerHalfSpace
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
   [MeasurableSpace F] [BorelSpace F]
 
-/-- The isometry of `TauCeti.exists_linearIsometryEquiv_preimage_normalHalfSpace` carries
-Lebesgue measure on `H = {x | c₀ < ⟪x, ν⟫}` to Lebesgue measure on the normal half-space, and its
-inverse carries it back. -/
-private theorem exists_linearIsometryEquiv_measurePreserving_restrict_normalHalfSpace
-    {H : Opens F} {ν : F} {c₀ : ℝ} (hν : ν ≠ 0) (hH : ∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) :
-    ∃ (e : F ≃ₗᵢ[ℝ] WithLp 2 (ℝ × (ℝ ∙ (‖ν‖⁻¹ • ν))ᗮ)) (a : ℝ),
-      (H : Set F) = e ⁻¹' (normalHalfSpace (E := (ℝ ∙ (‖ν‖⁻¹ • ν))ᗮ) a) ∧
-      (normalHalfSpace (E := (ℝ ∙ (‖ν‖⁻¹ • ν))ᗮ) a : Set _) = e.symm ⁻¹' (H : Set F) ∧
-      MeasurePreserving e ((volume : Measure F).restrict H)
-        ((volume : Measure (WithLp 2 (ℝ × (ℝ ∙ (‖ν‖⁻¹ • ν))ᗮ))).restrict
-          (normalHalfSpace (E := (ℝ ∙ (‖ν‖⁻¹ • ν))ᗮ) a)) ∧
-      MeasurePreserving e.symm
-        ((volume : Measure (WithLp 2 (ℝ × (ℝ ∙ (‖ν‖⁻¹ • ν))ᗮ))).restrict
-          (normalHalfSpace (E := (ℝ ∙ (‖ν‖⁻¹ • ν))ᗮ) a))
-        ((volume : Measure F).restrict H) := by
-  obtain ⟨e, a, hHe, hWH⟩ := exists_linearIsometryEquiv_preimage_normalHalfSpace hν hH
-  have hr := e.measurePreserving.restrict_preimage (normalHalfSpace a).isOpen.measurableSet
-  have hr' := e.symm.measurePreserving.restrict_preimage H.isOpen.measurableSet
-  rw [← hHe] at hr
-  rw [← hWH] at hr'
-  exact ⟨e, a, hHe, hWH, hr, hr'⟩
-
 /-- **Uniqueness for `Δu - μu = 0` on a half-space of `F`.** For `μ > 0`, `1 ≤ p ≤ ∞` and a
 half-space `H = {x | c₀ < ⟪x, ν⟫}`, `ν ≠ 0`, of a finite-dimensional real inner product space, a
 function `u ∈ W^{2,p}(H)` whose first-order part lies in `W^{1,p}_0(H)` and which solves
@@ -571,15 +556,17 @@ theorem Wkp.eq_zero_of_trace_sub_mul_ae_eq_zero_of_inner_lt {p : ℝ≥0∞} [Fa
     (heq : ∀ᵐ x ∂(volume : Measure F).restrict H,
       LinearMap.trace ℝ F (Wkp.iteratedGradient 1 u x) - μ * Wkp.value 2 u x = 0) :
     u = 0 := by
-  obtain ⟨e, a, -, hWH, -, hr'⟩ :=
-    exists_linearIsometryEquiv_measurePreserving_restrict_normalHalfSpace hν hH
+  have hWH := coe_normalHalfSpace_eq_preimage_lineOrthogonalIsometry hν hH
+  generalize lineOrthogonalIsometry (‖ν‖⁻¹ • ν) (norm_smul_inv_norm hν) = L at hWH
+  have hr' := L.measurePreserving.restrict_preimage H.isOpen.measurableSet
+  rw [← hWH] at hr'
   -- The transport of `u` to the normal half-space solves `μ w - Δw = 0` there.
-  set w := Wkp.compLinearIsometryEquiv e.symm.measurePreserving hWH 2 u
+  set w := Wkp.compLinearIsometryEquiv L.measurePreserving hWH 2 u
   have hw : w = 0 := by
     refine Wkp.eq_zero_of_smul_value_sub_trace_ae_eq_zero_of_normalHalfSpace hμ
       (Wkp.firstOrder_compLinearIsometryEquiv_mem_w1p0Submodule _ hWH hu) ?_
     filter_upwards [Wkp.trace_iteratedGradient_sub_mul_compLinearIsometryEquiv_ae
-      e.symm.measurePreserving hWH μ u, hr'.quasiMeasurePreserving.ae heq] with y h₁ h₂
+      L.measurePreserving hWH μ u, hr'.quasiMeasurePreserving.ae heq] with y h₁ h₂
     rw [Pi.zero_apply]
     linear_combination -h₁ - h₂
   rwa [LinearIsometryEquiv.map_eq_zero_iff] at hw
@@ -597,17 +584,19 @@ theorem Wkp.eq_of_trace_sub_mul_ae_eq_of_inner_lt {p : ℝ≥0∞} [Fact (1 ≤ 
       LinearMap.trace ℝ F (Wkp.iteratedGradient 1 u x) - μ * Wkp.value 2 u x =
         LinearMap.trace ℝ F (Wkp.iteratedGradient 1 v x) - μ * Wkp.value 2 v x) :
     u = v := by
-  obtain ⟨e, a, -, hWH, -, hr'⟩ :=
-    exists_linearIsometryEquiv_measurePreserving_restrict_normalHalfSpace hν hH
+  have hWH := coe_normalHalfSpace_eq_preimage_lineOrthogonalIsometry hν hH
+  generalize lineOrthogonalIsometry (‖ν‖⁻¹ • ν) (norm_smul_inv_norm hν) = L at hWH
+  have hr' := L.measurePreserving.restrict_preimage H.isOpen.measurableSet
+  rw [← hWH] at hr'
   -- The transports of `u` and `v` to the normal half-space solve the same equation there.
-  refine (Wkp.compLinearIsometryEquiv e.symm.measurePreserving hWH 2).injective
+  refine (Wkp.compLinearIsometryEquiv L.measurePreserving hWH 2).injective
     (Wkp.eq_of_smul_value_sub_trace_ae_eq_of_normalHalfSpace hμ
       (Wkp.firstOrder_compLinearIsometryEquiv_mem_w1p0Submodule _ hWH hu)
       (Wkp.firstOrder_compLinearIsometryEquiv_mem_w1p0Submodule _ hWH hv) ?_)
   filter_upwards [Wkp.trace_iteratedGradient_sub_mul_compLinearIsometryEquiv_ae
-      e.symm.measurePreserving hWH μ u,
+      L.measurePreserving hWH μ u,
     Wkp.trace_iteratedGradient_sub_mul_compLinearIsometryEquiv_ae
-      e.symm.measurePreserving hWH μ v, hr'.quasiMeasurePreserving.ae h] with y h₁ h₂ h₃
+      L.measurePreserving hWH μ v, hr'.quasiMeasurePreserving.ae h] with y h₁ h₂ h₃
   linear_combination h₂ - h₁ - h₃
 
 /-- **The Dirichlet problem for `Δu - μu = f` on a half-space.** Let `1 < p < ∞`, `μ > 0`, and let
@@ -624,29 +613,21 @@ theorem Wkp.existsUnique_firstOrder_mem_w1p0Submodule_and_trace_sub_mul_ae_eq_of
     ∃! u : Wkp (volume : Measure F) H p 2, Wkp.firstOrder 1 u ∈ w1p0Submodule volume H p ∧
       ∀ᵐ x ∂(volume : Measure F).restrict H,
         LinearMap.trace ℝ F (Wkp.iteratedGradient 1 u x) - μ * Wkp.value 2 u x = f x := by
-  obtain ⟨e, a, hHe, -, hr, hr'⟩ :=
-    exists_linearIsometryEquiv_measurePreserving_restrict_normalHalfSpace hν hH
-  -- Transport the solution of `μ w - Δw = -f ∘ e⁻¹` on the normal half-space.
-  set g := Lp.compMeasurePreserving e.symm hr' f
+  refine existsUnique_of_exists_of_unique
+    (Wkp.exists_firstOrder_mem_w1p0Submodule_and_trace_sub_mul_ae_eq_of_preimage
+      (lineOrthogonalIsometry (‖ν‖⁻¹ • ν) (norm_smul_inv_norm hν)).symm.measurePreserving
+      (coe_eq_preimage_lineOrthogonalIsometry_symm_normalHalfSpace hν hH) μ (fun f' => ?_) f)
+    fun u v ⟨hu0, hu⟩ ⟨hv0, hv⟩ => Wkp.eq_of_trace_sub_mul_ae_eq_of_inner_lt hμ hν hH hu0 hv0 (by
+      filter_upwards [hu, hv] with x h₁ h₂
+      rw [h₁, h₂])
+  -- Transport the solution of `μ w - Δw = -f'` on the normal half-space.
   obtain ⟨w, hw0, hweq, -⟩ :=
     Wkp.exists_firstOrder_mem_w1p0Submodule_and_smul_value_sub_trace_ae_eq_of_normalHalfSpace hp
-      hp_top hμ a (-g)
-  have hsol : ∀ᵐ x ∂(volume : Measure F).restrict H,
-      LinearMap.trace ℝ F
-          (Wkp.iteratedGradient 1 (Wkp.compLinearIsometryEquiv e.measurePreserving hHe 2 w) x) -
-        μ * Wkp.value 2 (Wkp.compLinearIsometryEquiv e.measurePreserving hHe 2 w) x = f x := by
-    filter_upwards [Wkp.trace_iteratedGradient_sub_mul_compLinearIsometryEquiv_ae
-        e.measurePreserving hHe μ w, hr.quasiMeasurePreserving.ae hweq,
-      hr.quasiMeasurePreserving.ae (Lp.coeFn_neg g),
-      hr.quasiMeasurePreserving.ae (Lp.coeFn_compMeasurePreserving f hr')] with x h₁ h₂ h₃ h₄
-    simp only [Pi.neg_apply, Function.comp_apply, LinearIsometryEquiv.symm_apply_apply] at h₃ h₄
-    rw [h₁]
-    linear_combination -h₂ - h₃ + h₄
-  refine ⟨_, ⟨Wkp.firstOrder_compLinearIsometryEquiv_mem_w1p0Submodule _ hHe hw0, hsol⟩,
-    fun v ⟨hv0, hveq⟩ => Wkp.eq_of_trace_sub_mul_ae_eq_of_inner_lt hμ hν hH hv0
-      (Wkp.firstOrder_compLinearIsometryEquiv_mem_w1p0Submodule _ hHe hw0) ?_⟩
-  filter_upwards [hveq, hsol] with x h₁ h₂
-  rw [h₁, h₂]
+      hp_top hμ _ (-f')
+  refine ⟨w, hw0, ?_⟩
+  filter_upwards [hweq, Lp.coeFn_neg f'] with y h₁ h₂
+  rw [Pi.neg_apply] at h₂
+  linear_combination -h₁ - h₂
 
 /-- **Solutions of `Δu - μu = f` on a half-space agree across exponents.** Let `1 ≤ p, r < ∞`,
 `μ > 0`, and let `H = {x | c₀ < ⟪x, ν⟫}`, `ν ≠ 0`, be a half-space of a finite-dimensional real
@@ -665,26 +646,32 @@ theorem Wkp.value_ae_eq_of_trace_sub_mul_ae_eq_of_inner_lt {p r : ℝ≥0∞} [F
       LinearMap.trace ℝ F (Wkp.iteratedGradient 1 u x) - μ * Wkp.value 2 u x =
         LinearMap.trace ℝ F (Wkp.iteratedGradient 1 v x) - μ * Wkp.value 2 v x) :
     (Wkp.value 2 u : F → ℝ) =ᵐ[(volume : Measure F).restrict H] Wkp.value 2 v := by
-  obtain ⟨e, a, -, hWH, hr₁, hr'⟩ :=
-    exists_linearIsometryEquiv_measurePreserving_restrict_normalHalfSpace hν hH
+  have hHL := coe_eq_preimage_lineOrthogonalIsometry_symm_normalHalfSpace hν hH
+  have hWH := coe_normalHalfSpace_eq_preimage_lineOrthogonalIsometry hν hH
+  generalize lineOrthogonalIsometry (‖ν‖⁻¹ • ν) (norm_smul_inv_norm hν) = L at hHL hWH
+  have hr₁ := L.symm.measurePreserving.restrict_preimage
+    (normalHalfSpace (E := (ℝ ∙ (‖ν‖⁻¹ • ν))ᗮ) (c₀ * ‖ν‖⁻¹)).isOpen.measurableSet
+  have hr' := L.measurePreserving.restrict_preimage H.isOpen.measurableSet
+  rw [← hHL] at hr₁
+  rw [← hWH] at hr'
   -- Transport both functions to the normal half-space, where they solve the same equation.
-  set u' := Wkp.compLinearIsometryEquiv e.symm.measurePreserving hWH 2 u
-  set v' := Wkp.compLinearIsometryEquiv e.symm.measurePreserving hWH 2 v
+  set u' := Wkp.compLinearIsometryEquiv L.measurePreserving hWH 2 u
+  set v' := Wkp.compLinearIsometryEquiv L.measurePreserving hWH 2 v
   have huv := Wkp.value_ae_eq_of_smul_value_sub_trace_ae_eq_of_normalHalfSpace hp_top hr_top hμ
     (Wkp.firstOrder_compLinearIsometryEquiv_mem_w1p0Submodule _ hWH hu)
     (Wkp.firstOrder_compLinearIsometryEquiv_mem_w1p0Submodule _ hWH hv) (u := u') (v := v') (by
       filter_upwards [Wkp.trace_iteratedGradient_sub_mul_compLinearIsometryEquiv_ae
-          e.symm.measurePreserving hWH μ u,
+          L.measurePreserving hWH μ u,
         Wkp.trace_iteratedGradient_sub_mul_compLinearIsometryEquiv_ae
-          e.symm.measurePreserving hWH μ v, hr'.quasiMeasurePreserving.ae h] with y h₁ h₂ h₃
+          L.measurePreserving hWH μ v, hr'.quasiMeasurePreserving.ae h] with y h₁ h₂ h₃
       linear_combination h₂ - h₁ - h₃)
   -- On `H`, `u` and `v` are `u' ∘ e` and `v' ∘ e`.
   have hu' := hr₁.quasiMeasurePreserving.ae
-    (Wkp.value_compLinearIsometryEquiv_ae e.symm.measurePreserving hWH 2 u)
+    (Wkp.value_compLinearIsometryEquiv_ae L.measurePreserving hWH 2 u)
   have hv' := hr₁.quasiMeasurePreserving.ae
-    (Wkp.value_compLinearIsometryEquiv_ae e.symm.measurePreserving hWH 2 v)
+    (Wkp.value_compLinearIsometryEquiv_ae L.measurePreserving hWH 2 v)
   filter_upwards [hu', hv', hr₁.quasiMeasurePreserving.ae huv] with x h₁ h₂ h₃
-  simp only [LinearIsometryEquiv.symm_apply_apply] at h₁ h₂
+  simp only [LinearIsometryEquiv.apply_symm_apply] at h₁ h₂
   rw [← h₁, ← h₂, h₃]
 
 end InnerHalfSpace
