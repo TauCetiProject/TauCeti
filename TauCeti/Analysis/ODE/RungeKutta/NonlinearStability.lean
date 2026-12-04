@@ -31,7 +31,7 @@ and a one-sided Lipschitz bound to prove uniqueness of the stages.
   SIAM J. Numer. Anal. **16** (1979), 46–57, Theorems 2.2 and 3.3.
 * K. Dekker, [*On the iteration error in algebraically stable Runge–Kutta methods*](
   https://ir.cwi.nl/pub/6716), Report NW 138/82, Mathematisch Centrum, Amsterdam, 1982,
-  Section 2 and Lemma 4.1.
+  Section 2, Lemmas 4.1 and 4.2, and the remark following Lemma 4.2.
 -/
 
 public section

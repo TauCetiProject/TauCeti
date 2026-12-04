@@ -13,10 +13,12 @@ import TauCeti.LinearAlgebra.Matrix.PosSemidef
 /-!
 # Quadratic-form bounds for Gram matrices
 
-`Matrix.sum_mul_inner_nonneg_of_quadratic_nonneg` uses `Matrix.posSemidef_gram` and the
-Schur product theorem to lift nonnegativity from scalar vectors to families of vectors in a
-real inner product space. `Matrix.weighted_norm_sq_le_sum_inner_of_quadratic_le` lifts a
-diagonal lower bound in the same way.
+`Matrix.sum_mul_inner_nonneg_of_quadratic_nonneg` and
+`Matrix.weighted_norm_sq_le_sum_inner_of_quadratic_le` show that nonnegativity and weighted
+lower bounds, respectively, for the scalar quadratic form of a real matrix `M` give lower
+bounds on `∑ i, ∑ j, M i j * ⟪u i, u j⟫_ℝ` for families `u` in a real inner product space.
+These bounds transfer matrix conditions on Butcher tableaux to stage differences in
+Runge–Kutta stability estimates.
 -/
 
 public section
