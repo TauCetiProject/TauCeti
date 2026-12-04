@@ -7,8 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Localization
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.ExceptionalCurve.Basic
-public import TauCeti.AlgebraicGeometry.Morphisms.Contraction
-public import TauCeti.AlgebraicGeometry.Morphisms.IsoLocus
 public import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
 
 /-!
@@ -22,7 +20,6 @@ scheme-theoretic fibre over the closed point `p`, the inverse image is the close
 the localized morphism (`Scheme.Hom.comap_ker_residue_pullback_snd_fromSpecStalk`). If `f` is an
 isomorphism off `p`, the localized morphism is an isomorphism off the closed point of the local
 spectrum. This is the reduction to the local-ring problem in Castelnuovo's contraction theorem.
-The localized morphism inherits the contraction property from `IsContraction.pullback_snd`.
 
 ## References
 
@@ -33,7 +30,7 @@ The localized morphism inherits the contraction property from `IsContraction.pul
 
 public section
 
-open CategoryTheory Limits TopologicalSpace
+open CategoryTheory Limits
 
 universe u
 
@@ -48,33 +45,10 @@ theorem comap_pullback_fst_fromSpecStalk {X Y : Scheme.{u}} {E : X.IdealSheafDat
     (hp : ∀ x ∈ (E.support : Set X), f x ⤳ p) :
     (E.comap (pullback.fst f (Y.fromSpecStalk p))).IsExceptionalCurveOfFirstKind := by
   let a := pullback.fst f (Y.fromSpecStalk p)
-  have : IsIso (subschemeMap (E.comap a) E a (E.le_map_comap a)) :=
-    E.isIso_subschemeMap_comap_fromSpecStalk f hp
+  have := E.isIso_subschemeMap_comap_fromSpecStalk f hp
   have : Flat a := inferInstanceAs (Flat (pullback.fst f (Y.fromSpecStalk p)))
   exact hE.comap_of_isIso_subschemeMap a (hE.isEffectiveCartier.comap a)
 
 end IdealSheafData.IsExceptionalCurveOfFirstKind
-
-namespace Hom
-
-open IdealSheafData
-
-variable {X Y : Scheme.{u}} (f : X ⟶ Y) {p : Y}
-
-local notation "s" => Y.fromSpecStalk p
-local notation "g" => pullback.snd f s
-local notation "J" => Hom.ker (Y.fromSpecResidueField p)
-local notation "K" => Hom.ker (Spec.map (Y.residue p))
-
-/-- If `f` is an isomorphism away from a closed point, its localization at that point is
-an isomorphism off the closed point of the local spectrum. -/
-theorem support_ker_residue_compl_le_isoLocus_pullback_snd_fromSpecStalk
-    (hp : IsClosed ({p} : Set Y)) (hU : (J).support.compl ≤ f.isoLocus) :
-    (K).support.compl ≤ (g).isoLocus := by
-  rw [← Y.ker_fromSpecResidueField_comap_fromSpecStalk hp, support_comap]
-  exact ((Y.fromSpecStalk p).preimage_mono hU).trans
-    (f.preimage_isoLocus_le_of_isPullback (IsPullback.of_hasPullback f s).flip)
-
-end Hom
 
 end AlgebraicGeometry.Scheme

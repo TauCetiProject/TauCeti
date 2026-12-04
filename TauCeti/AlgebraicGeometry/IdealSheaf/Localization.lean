@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.ResidueField
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
+public import TauCeti.AlgebraicGeometry.Morphisms.IsoLocus
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
 
@@ -17,6 +18,8 @@ The ideal sheaf of a reduced closed point pulls back to the ideal of the residue
 on the spectrum of the local ring. This identifies the centre of any scheme-theoretic fibre
 over the point after localization. More generally, localizing the base of a closed subscheme
 at a point preserves that subscheme if its support maps into the generizations of the point.
+An isomorphism away from a closed point localizes to an isomorphism away from the closed point
+of its local spectrum.
 
 Adapted from `QPainleve/AlgebraicGeometry/IdealSheaf/ResidueField.lean` in
 [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0).
@@ -29,14 +32,6 @@ open CategoryTheory Limits TopologicalSpace
 universe u
 
 namespace AlgebraicGeometry.Scheme
-
-/-- The ideal sheaf of the residue-field morphism at a closed point is supported exactly
-at that point. -/
-theorem support_ker_fromSpecResidueField_of_isClosed (X : Scheme.{u}) {p : X}
-    (hp : IsClosed ({p} : Set X)) :
-    ((X.fromSpecResidueField p).ker.support : Set X) = {p} := by
-  have := isClosed_singleton_iff_isClosedImmersion.mp hp
-  rw [Hom.support_ker, range_fromSpecResidueField, hp.closure_eq]
 
 /-- Localizing the ideal sheaf of a reduced closed point gives the kernel ideal of the residue
 map on its local spectrum. -/
@@ -59,8 +54,8 @@ support maps into the generizations of `s`. In particular, this applies to every
 thickening of a closed subscheme supported over `s`. -/
 theorem isIso_subschemeMap_comap_fromSpecStalk (I : X.IdealSheafData) (f : X ⟶ S) {s : S}
     (hs : ∀ x ∈ (I.support : Set X), f x ⤳ s) :
-    let g := pullback.fst f (S.fromSpecStalk s)
-    IsIso (subschemeMap (I.comap g) I g (I.le_map_comap g)) :=
+    IsIso (subschemeMap (I.comap (pullback.fst f (S.fromSpecStalk s))) I
+      (pullback.fst f (S.fromSpecStalk s)) (I.le_map_comap _)) :=
   (I.isPullback_subschemeMap_comap f (IsPullback.of_hasPullback f (S.fromSpecStalk s)))
     |>.isIso_fst_of_fromSpecStalk fun x ↦ hs _ (I.range_subschemeι ▸ Set.mem_range_self x)
 
@@ -84,6 +79,18 @@ theorem comap_ker_residue_pullback_snd_fromSpecStalk (hp : IsClosed ({p} : Set Y
     (K).comap g = ((J).comap f).comap a := by
   rw [← Y.ker_fromSpecResidueField_comap_fromSpecStalk hp, ← comap_comp, ← pullback.condition,
     comap_comp]
+
+/-- If `f` is an isomorphism away from a closed point, its localization at that point is
+an isomorphism off the closed point of the local spectrum.
+
+Adapted from `QPainleve/AlgebraicGeometry/IntersectionNumber/ExceptionalCurve/Localization.lean`
+in [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0). -/
+theorem support_ker_residue_compl_le_isoLocus_pullback_snd_fromSpecStalk
+    (hp : IsClosed ({p} : Set Y)) (hU : (J).support.compl ≤ f.isoLocus) :
+    (K).support.compl ≤ (g).isoLocus := by
+  rw [← Y.ker_fromSpecResidueField_comap_fromSpecStalk hp, support_comap]
+  exact ((Y.fromSpecStalk p).preimage_mono hU).trans
+    (f.preimage_isoLocus_le_of_isPullback (IsPullback.of_hasPullback f s).flip)
 
 end Hom
 

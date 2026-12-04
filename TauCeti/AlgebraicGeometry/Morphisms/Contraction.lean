@@ -90,7 +90,7 @@ instance morphismRestrict (f : X ⟶ Y) [IsContraction f] (U : Y.Opens) :
     apply Functor.map_isIso
 
 /-- A flat base change of a contraction is a contraction. -/
-theorem pullback_snd (f : X ⟶ Y) (g : Z ⟶ Y) [IsContraction f] [Flat g] :
+instance pullback_snd (f : X ⟶ Y) (g : Z ⟶ Y) [IsContraction f] [Flat g] :
     IsContraction (pullback.snd f g) where
   toIsProper := inferInstance
   isIso_app U := isIso_app_pullback_snd_of_flat f g (fun V ↦ isIso_app V.val) U
