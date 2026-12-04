@@ -453,9 +453,7 @@ private theorem exists_cutoffs_isEllipticAbove {V W : Type*} [NormedAddCommGroup
   obtain ⟨χ, -, hχ1, -⟩ := TestFunction.exists_cutoff_tsupport_subset (n := ⊤)
     (isCompact_closedBall x (ε / 2)) isOpen_ball (closedBall_subset_ball (by linarith)) hεΩ
   set ψ' : 𝓓(Ω, ℂ) := postcompCLM (𝕜 := ℝ) Complex.ofRealCLM ψ
-  have hψ' : tsupport ψ' ⊆ ball x (ε / 2) := by
-    rw [postcompCLM_apply]
-    exact (tsupport_comp_subset (map_zero _) _).trans hψs
+  have hψ' : tsupport ψ' ⊆ ball x (ε / 2) := (tsupport_postcompCLM_subset _ _).trans hψs
   have hχ (K : Set (CoordinateSpace n)) (hK : K ⊆ closedBall x (ε / 2)) :
       ∀ y ∈ K, (postcompCLM (𝕜 := ℝ) Complex.ofRealCLM χ) y = 1 := fun y hy ↦ by
     simp [(hχ1.self_of_nhdsSet y (hK hy))]

@@ -15,6 +15,7 @@ public import TauCeti.Topology.MetricSpace.Holder
 -- Lipschitz property of `C¹` maps and the continuity of slice derivatives are used only inside the
 -- proofs below.
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
+import TauCeti.Analysis.Complex.Inner
 import Mathlib.Analysis.Calculus.FDeriv.Add
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
@@ -294,6 +295,13 @@ theorem _root_.ContDiff.gradient_right {E : Type*} [NormedAddCommGroup E] [Inner
     ContDiff ℝ m (∇ f) :=
   (toDual ℝ E).symm.contDiff.comp (hf.fderiv_right hmn)
 
+/-- The version of `ContDiff.gradient_right` on an open set: over `ℝ`, the gradient of a function
+that is `C^{m+1}` on an open set is `Cᵐ` there. -/
+theorem _root_.ContDiffOn.gradient_of_isOpen {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [CompleteSpace E] {m n : WithTop ℕ∞} {f : E → ℝ} {s : Set E}
+    (hf : ContDiffOn ℝ n f s) (hs : IsOpen s) (hmn : m + 1 ≤ n) : ContDiffOn ℝ m (∇ f) s :=
+  (toDual ℝ E).symm.contDiff.comp_contDiffOn (hf.fderiv_of_isOpen hs hmn)
+
 /-- Over `ℝ`, the gradient of a `Cⁿ` function with `n ≠ 0` is continuous, as is its Fréchet
 derivative (`ContDiff.continuous_fderiv`). -/
 theorem _root_.ContDiff.continuous_gradient {E : Type*} [NormedAddCommGroup E]
@@ -537,6 +545,23 @@ theorem gradient_apply_eq_fderiv_apply_single {ι : Type*} [Fintype ι] [Decidab
     ∇ f x i = fderiv ℝ f x (EuclideanSpace.single i 1) := by
   rw [← inner_gradient_left, EuclideanSpace.inner_single_right]
   simp
+
+/-- The real coordinate of the gradient on the complex plane is the derivative in direction
+`1`. -/
+theorem re_gradient_eq_fderiv_apply_one (g : ℂ → ℝ) (z : ℂ) :
+    (∇ g z).re = fderiv ℝ g z 1 := by
+  calc
+    _ = inner ℝ (∇ g z) (1 : ℂ) := by
+      rw [real_inner_comm, Complex.real_inner_one_left]
+    _ = _ := inner_gradient_left
+
+/-- The imaginary coordinate of the gradient on the complex plane is the derivative in direction
+`I`. -/
+theorem im_gradient_eq_fderiv_apply_I (g : ℂ → ℝ) (z : ℂ) :
+    (∇ g z).im = fderiv ℝ g z Complex.I := by
+  calc
+    _ = inner ℝ (∇ g z) Complex.I := (Complex.real_inner_I_right _).symm
+    _ = _ := inner_gradient_left
 
 /-- **The gradient of a function of one Euclidean coordinate.** If `f` has derivative `f'` at
 `x i`, then `y ↦ f (y i)` has gradient `f' • eᵢ` at `x`. -/
