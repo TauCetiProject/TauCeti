@@ -430,10 +430,7 @@ exceptional ideal `I · 𝒪 = 𝒪(-E) ≅ 𝒪(1)` is ample on the blowup `Pro
 theorem isAmple_affineBlowupExceptionalIdeal (hI : I.FG) :
     (LineBundleClass.mk
       (isEffectiveCartier_affineBlowupExceptionalIdeal I).toInvertibleSheaf).IsAmple := by
-  have : IsProper (Proj.toSpecCoeff (grade I)) :=
-    (toSpecCoeff_reesAlgebra I).symm ▸ isProper_toSpecZero_reesAlgebra hI
-  have : CompactSpace (Proj (grade I)) :=
-    QuasiCompact.compactSpace_of_compactSpace (Proj.toSpecCoeff (grade I))
+  have := compactSpace_proj_reesAlgebra hI
   rw [mk_affineBlowupExceptionalIdeal]
   exact Proj.isAmple_twistingSheaf (fun a : I ↦ monomialDegreeOne a.property)
     (fun a ↦ monomialDegreeOne_mem_grade a.property) (iSup_basicOpen_monomialDegreeOne_coe I)
