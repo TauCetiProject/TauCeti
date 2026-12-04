@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Polynomial.Laurent.Polynomial
 public import TauCeti.LowDimTopology.Heegaard.CoherentSigns
 public import TauCeti.LowDimTopology.Heegaard.Flavor.ExactSequence
+import TauCeti.LinearAlgebra.Finsupp.BaseChange
 
 /-!
 # The signed minus, infinity and plus differentials of a Heegaard diagram
@@ -400,15 +401,13 @@ and reduction modulo two intertwines the differentials. -/
 theorem minusDifferential_comp_self_eq_zero_of_signedMinusDifferential
     (h : H.signedMinusDifferential ε χ ∘ₗ H.signedMinusDifferential ε χ = 0) :
     H.minusDifferential χ ∘ₗ H.minusDifferential χ = 0 := by
-  refine LinearMap.ext fun c => ?_
   have hsurj : Function.Surjective (mapRingHom (Int.castRingHom (ZMod 2))) := by
     rw [coe_mapRingHom]
     exact map_surjective _ ZMod.intCast_surjective
-  obtain ⟨d, rfl⟩ := Finsupp.mapRange_surjective _ (map_zero _) hsurj c
-  have hd := congr_arg (Finsupp.mapRange (mapRingHom (Int.castRingHom (ZMod 2))) (map_zero _))
-    (LinearMap.congr_fun h d)
-  rwa [LinearMap.comp_apply, mapRange_map_signedMinusDifferential,
-    mapRange_map_signedMinusDifferential, LinearMap.zero_apply, Finsupp.mapRange_zero] at hd
+  rw [LinearMap.eq_finsuppBaseChange_of_comp_mapRange (mapRingHom (Int.castRingHom (ZMod 2)))
+    (H.signedMinusDifferential ε χ) hsurj
+    (LinearMap.ext fun c => (mapRange_map_signedMinusDifferential c).symm)]
+  exact LinearMap.finsuppBaseChange_comp_self_eq_zero _ h
 
 /-- The signed infinity differential squares to zero exactly when the signed minus differential
 does: `CF^∞` is `CF⁻` with `U` inverted. -/
