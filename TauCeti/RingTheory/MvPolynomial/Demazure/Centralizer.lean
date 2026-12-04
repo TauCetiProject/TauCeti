@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.MvPolynomial.Demazure.Basic
 public import TauCeti.RingTheory.MvPolynomial.End
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Adjacent
-public import TauCeti.Algebra.Algebra.Bilinear
 
 /-!
 # The centralizer of polynomial nilHecke operators
@@ -38,9 +37,9 @@ namespace MvPolynomial
 variable {R : Type*} [CommRing R] {n : ℕ}
 
 /-- A polynomial is symmetric if and only if all its adjacent divided differences vanish. -/
-theorem isSymmetric_iff_demazure_eq_zero (p : MvPolynomial (Fin n) R) :
+theorem isSymmetric_iff_adjDemazure_eq_zero (p : MvPolynomial (Fin n) R) :
     p.IsSymmetric ↔ ∀ i : Fin (n - 1), adjDemazure R n i p = 0 := by
-  simp only [isSymmetric_iff_rename_swap_eq, adjDemazure_def, demazure_eq_zero_iff]
+  simp only [isSymmetric_iff_rename_adjacent_swap_eq, adjDemazure_def, demazure_eq_zero_iff]
 
 end MvPolynomial
 
@@ -63,7 +62,8 @@ theorem commute_mulLeft_demazure_iff (p : MvPolynomial σ R) (h : i ≠ j) :
   · intro hp
     apply LinearMap.ext
     intro q
-    exact (demazure_mul_of_rename_eq h hp q).symm
+    simpa only [mul_apply_eq_comp, LinearMap.mulLeft_apply] using
+      (demazure_mul_of_rename_eq h hp q).symm
 
 end MvPolynomial
 
@@ -77,14 +77,14 @@ variable {n : ℕ}
 
 /-- The commutant of the dots and adjacent divided differences consists exactly of
 multiplication by symmetric polynomials. The coefficient is the value at one. -/
-theorem commute_mulLeft_X_and_demazure_iff (f : Module.End R (MvPolynomial (Fin n) R)) :
+theorem commute_mulLeft_X_and_adjDemazure_iff (f : Module.End R (MvPolynomial (Fin n) R)) :
     ((∀ i, Commute f (mulLeft R (X i))) ∧
       ∀ i : Fin (n - 1), Commute f (adjDemazure R n i)) ↔
     f = mulLeft R (f 1) ∧ (f 1).IsSymmetric := by
   constructor
   · rintro ⟨hX, hD⟩
     have hf := (commute_mulLeft_X_iff f).mp hX
-    refine ⟨hf, (isSymmetric_iff_demazure_eq_zero _).mpr fun i => ?_⟩
+    refine ⟨hf, (isSymmetric_iff_adjDemazure_eq_zero _).mpr fun i => ?_⟩
     have hi := hf ▸ hD i
     rw [adjDemazure_def] at hi ⊢
     exact (demazure_eq_zero_iff _).mpr ((commute_mulLeft_demazure_iff _ _).mp hi)
@@ -101,7 +101,7 @@ open MvPolynomial
 
 /-- The centralizer of the polynomial nilHecke generators is the algebra of multiplication
 operators coming from symmetric polynomials. -/
-theorem centralizer_mulLeft_X_union_demazure (R : Type*) [CommRing R] (n : ℕ) :
+theorem centralizer_mulLeft_X_union_adjDemazure (R : Type*) [CommRing R] (n : ℕ) :
     Subalgebra.centralizer R
       (Set.range (fun i : Fin n => LinearMap.mulLeft R (X i : MvPolynomial (Fin n) R)) ∪
         Set.range (adjDemazure R n)) =
@@ -112,18 +112,21 @@ theorem centralizer_mulLeft_X_union_demazure (R : Type*) [CommRing R] (n : ℕ) 
   · intro hf
     have hg := (Subalgebra.mem_centralizer_iff R).mp hf
     have hX : ∀ i, Commute f (LinearMap.mulLeft R (X i)) :=
-      fun i => (hg _ (Or.inl ⟨i, rfl⟩)).symm
-    have hD := fun i => (hg _ (Or.inr ⟨i, rfl⟩)).symm
-    obtain ⟨he, hs⟩ := (LinearMap.commute_mulLeft_X_and_demazure_iff f).mp ⟨hX, hD⟩
-    exact ⟨f 1, hs, (Algebra.lsmul_eq_mulLeft _).trans he.symm⟩
+      fun i => ((commute_iff_eq _ _).mpr (hg _ (Or.inl ⟨i, rfl⟩))).symm
+    have hD := fun i => ((commute_iff_eq _ _).mpr (hg _ (Or.inr ⟨i, rfl⟩))).symm
+    obtain ⟨he, hs⟩ := (LinearMap.commute_mulLeft_X_and_adjDemazure_iff f).mp ⟨hX, hD⟩
+    exact ⟨f 1, (mem_symmetricSubalgebra _).mpr hs,
+      (Algebra.lsmul_eq_mulLeft _).trans he.symm⟩
   · rintro ⟨p, hp, rfl⟩
     rw [Algebra.lsmul_eq_mulLeft]
+    have hs := (mem_symmetricSubalgebra _).mp hp
+    have hcomm := (LinearMap.commute_mulLeft_X_and_adjDemazure_iff
+      (LinearMap.mulLeft R p)).mpr (by
+        simpa only [LinearMap.mulLeft_apply, mul_one] using
+          (And.intro (Eq.refl (LinearMap.mulLeft R p)) hs))
     apply (Subalgebra.mem_centralizer_iff R).mpr
     rintro g (⟨i, rfl⟩ | ⟨i, rfl⟩)
-    · apply LinearMap.ext
-      intro q
-      simp [mul_left_comm]
-    · rw [adjDemazure_def]
-      exact ((MvPolynomial.commute_mulLeft_demazure_iff p _).mpr (hp _)).symm.eq
+    · exact (hcomm.1 i).symm.eq
+    · exact (hcomm.2 i).symm.eq
 
 end TauCeti

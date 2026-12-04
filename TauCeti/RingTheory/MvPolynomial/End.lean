@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.Basic
-public import Mathlib.Algebra.Module.LinearMap.End
+public import TauCeti.Algebra.Algebra.Bilinear
+public import TauCeti.LinearAlgebra.End.Centralizer
 
 /-!
 # Endomorphisms commuting with polynomial multiplication
@@ -32,15 +33,16 @@ theorem commute_mulLeft_X_iff (f : Module.End R (MvPolynomial σ R)) :
   · intro h
     apply LinearMap.ext
     intro p
-    induction p using MvPolynomial.induction_on with
-    | C r =>
-      simpa only [smul_eq_C_mul, mul_one, one_mul, mulLeft_apply, mul_comm] using
-        f.map_smul r (1 : MvPolynomial σ R)
-    | add p q hp hq => simpa [map_add, mul_add] using congrArg₂ (· + ·) hp hq
-    | mul_X p i hp =>
-      have hi := congrArg (fun g : Module.End R (MvPolynomial σ R) => g p) (h i).eq
-      simpa only [mul_apply_eq_comp, mulLeft_apply, mul_comm (X i), hp,
-        mul_assoc, mul_left_comm] using hi
+    have hf : f ∈ Subalgebra.centralizer R
+        (Algebra.lsmul R R (MvPolynomial σ R) '' Set.range (X : σ → MvPolynomial σ R)) := by
+      rw [Subalgebra.mem_centralizer_iff]
+      rintro _ ⟨_, ⟨i, rfl⟩, rfl⟩
+      rw [TauCeti.Algebra.lsmul_eq_mulLeft]
+      exact (h i).symm.eq
+    have hg := (TauCeti.centralizerLsmulAlgEquivEnd _ MvPolynomial.adjoin_range_X
+      ⟨f, hf⟩).map_smul p (1 : MvPolynomial σ R)
+    simpa only [TauCeti.centralizerLsmulAlgEquivEnd_apply, smul_eq_mul, mul_one,
+      mulLeft_apply, mul_comm] using hg
   · intro hf i
     rw [hf]
     apply LinearMap.ext

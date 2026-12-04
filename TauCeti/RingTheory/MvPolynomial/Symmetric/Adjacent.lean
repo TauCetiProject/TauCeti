@@ -21,7 +21,7 @@ public section
 namespace MvPolynomial
 
 /-- A polynomial is symmetric if and only if exchanging any two adjacent variables fixes it. -/
-theorem isSymmetric_iff_rename_swap_eq {R : Type*} [CommSemiring R] {n : ℕ}
+theorem isSymmetric_iff_rename_adjacent_swap_eq {R : Type*} [CommSemiring R] {n : ℕ}
     (p : MvPolynomial (Fin n) R) :
     p.IsSymmetric ↔ ∀ i : Fin (n - 1),
       rename (Equiv.swap (⟨i, by omega⟩ : Fin n) ⟨i + 1, by omega⟩) p = p := by
@@ -37,7 +37,13 @@ theorem isSymmetric_iff_rename_swap_eq {R : Type*} [CommSemiring R] {n : ℕ}
       induction hw using Submonoid.closure_induction with
       | mem w hw =>
         obtain ⟨i, rfl⟩ := hw
-        exact hp i
+        have hleft : (⟨i, by omega⟩ : Fin (n + 1)) = i.castSucc := by
+          apply Fin.ext
+          simp only [Fin.val_castSucc]
+        have hright : (⟨i + 1, by omega⟩ : Fin (n + 1)) = i.succ := by
+          apply Fin.ext
+          simp only [Fin.val_succ]
+        simpa only [hleft, hright] using hp i
       | one => simp
       | mul a b _ _ ha hb =>
         rw [Equiv.Perm.coe_mul, ← rename_rename, hb, ha]
