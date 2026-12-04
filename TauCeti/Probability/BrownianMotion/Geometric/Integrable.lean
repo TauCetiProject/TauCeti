@@ -89,7 +89,7 @@ theorem brownianIntegrable_geometricBrownianMotion (hW : IsPreBrownianReal W P)
       convert hW.integral_rpow_geometricBrownianMotion s μ σ 2 t using 1 <;>
         norm_num
     simp only [Pi.pow_apply, Function.uncurry_apply_pair, hmoment]
-    rw [← NNReal.coe_zero, NNReal.comap_restrict_Ioc]
+    rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc]
     have hcont : Continuous (fun t : ℝ≥0 ↦ s ^ 2 * exp ((2 * μ + σ ^ 2) * t)) := by
       fun_prop
     refine hcont.continuousOn.integrableOn_of_subset_isCompact isCompact_Icc

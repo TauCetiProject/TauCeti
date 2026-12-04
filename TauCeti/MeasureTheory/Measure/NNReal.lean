@@ -17,7 +17,7 @@ finite and atomless; in particular, counting `(0,t]` or `[0,t]` gives the same l
 This explicit reference measure is useful for intensities of temporal random measures,
 without installing a global `MeasureSpace ℝ≥0` instance. More generally, pulling any measure on
 `ℝ` restricted to a nonnegative half-open interval `(a, b]` back to `ℝ≥0` commutes with
-restriction (`NNReal.comap_restrict_Ioc`).
+restriction (`MeasureTheory.Measure.comap_coe_nnreal_restrict_Ioc`).
 -/
 
 public section
@@ -25,18 +25,18 @@ public section
 open MeasureTheory Set
 open scoped ENNReal NNReal
 
-namespace NNReal
+namespace MeasureTheory.Measure
 
 /-- Pulling a measure on `ℝ` restricted to `(a, b]` back to `ℝ≥0` is the restriction of its
 pullback to `(a, b]`. -/
-theorem comap_restrict_Ioc (μ : Measure ℝ) (a b : ℝ≥0) :
+theorem comap_coe_nnreal_restrict_Ioc (μ : Measure ℝ) (a b : ℝ≥0) :
     (μ.restrict (Ioc (a : ℝ) (b : ℝ))).comap ((↑) : ℝ≥0 → ℝ) =
       (μ.comap ((↑) : ℝ≥0 → ℝ)).restrict (Ioc a b) := by
   rw [NNReal.isClosedEmbedding_coe.measurableEmbedding.comap_restrict]
   -- The preimage is definitionally `Ioc a b`: the order on `ℝ≥0` is inherited from `ℝ`.
   congr 1
 
-end NNReal
+end MeasureTheory.Measure
 
 namespace TauCeti
 
