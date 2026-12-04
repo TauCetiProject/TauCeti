@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.InformationTheory.Hamming
-public import TauCeti.Analysis.Convex.Subdifferential
+public import TauCeti.Analysis.Convex.Subdifferential.Basic
 public import TauCeti.Basic.Real.Sign
 import Mathlib.Algebra.Order.Chebyshev
 import TauCeti.InformationTheory.Hamming

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Baire.Lemmas
-public import TauCeti.Analysis.Convex.Subdifferential
+public import TauCeti.Analysis.Convex.Subdifferential.Basic
 import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Analysis.Normed.Module.RCLike.Basic
 import TauCeti.Analysis.Convex.EffectiveDomain

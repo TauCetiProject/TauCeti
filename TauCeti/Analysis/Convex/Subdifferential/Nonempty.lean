@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Convex.Subdifferential
+public import TauCeti.Analysis.Convex.Subdifferential.Basic
 public import Mathlib.Topology.Algebra.Module.Basic
 public import Mathlib.Topology.Instances.Real.Lemmas
 
 import Mathlib.Analysis.Convex.Topology
 import Mathlib.Analysis.LocallyConvex.Separation
 import TauCeti.Analysis.Convex.EpigraphOperations
+import TauCeti.Topology.Instances.EReal
 
 /-!
 # Subgradients of convex functions bounded above near a point
@@ -29,9 +30,9 @@ at `x`. In particular `f` has a subgradient at every point where it is finite an
   strictly above the graph.
 * `TauCeti.mem_interior_epigraph_of_eventually_le`: a point above a local upper bound lies in the
   interior of the real epigraph.
-* `TauCeti.exists_mem_subdifferential_of_eventually_le`: a convex function that is finite at `x`
+* `TauCeti.nonempty_subdifferential_of_eventually_le`: a convex function that is finite at `x`
   and bounded above near `x` has a continuous linear subgradient at `x`.
-* `TauCeti.exists_mem_subdifferential_of_continuousAt`: the same at a point of continuity.
+* `TauCeti.nonempty_subdifferential_of_continuousAt`: the same at a point of continuity.
 
 ## References
 
@@ -76,9 +77,10 @@ variable [AddCommGroup E] [Module ℝ E] [IsTopologicalAddGroup E] [ContinuousSM
 /-- **Subgradients from local upper bounds.** On a real topological vector space, a function with
 convex real epigraph that is finite at `x` and bounded above on a neighbourhood of `x` has a
 continuous linear subgradient at `x`. -/
-theorem exists_mem_subdifferential_of_eventually_le (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2})
-    {x : E} (hxb : f x ≠ ⊥) (hx : f x ≠ ⊤) {M : ℝ} (hM : ∀ᶠ y in 𝓝 x, f y ≤ M) :
-    ∃ u : StrongDual ℝ E, u ∈ subdifferential (topDualPairing ℝ E).flip f x := by
+theorem nonempty_subdifferential_of_eventually_le (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2})
+    {x : E} (hxb : f x ≠ ⊥) {M : ℝ} (hM : ∀ᶠ y in 𝓝 x, f y ≤ M) :
+    (subdifferential (topDualPairing ℝ E).flip f x).Nonempty := by
+  have hx := ne_top_of_le_ne_top (EReal.coe_ne_top M) hM.self_of_nhds
   have hbot := apply_ne_bot_of_eventually_le hf hxb hM
   set epi := {p : E × ℝ | f p.1 ≤ p.2}
   set c : ℝ := (f x).toReal
@@ -116,11 +118,10 @@ theorem exists_mem_subdifferential_of_eventually_le (hf : Convex ℝ {p : E × �
 /-- **Subgradients at points of continuity.** On a real topological vector space, a function with
 convex real epigraph that is finite and continuous at `x` has a continuous linear subgradient
 at `x`. -/
-theorem exists_mem_subdifferential_of_continuousAt (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2})
+theorem nonempty_subdifferential_of_continuousAt (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2})
     {x : E} (hxb : f x ≠ ⊥) (hx : f x ≠ ⊤) (hc : ContinuousAt f x) :
-    ∃ u : StrongDual ℝ E, u ∈ subdifferential (topDualPairing ℝ E).flip f x := by
-  obtain ⟨M, hM⟩ := EReal.lt_iff_exists_real_btwn.1 (lt_top_iff_ne_top.2 hx)
-  exact exists_mem_subdifferential_of_eventually_le hf hxb hx
-    ((hc.eventually (gt_mem_nhds hM.1)).mono fun _ h ↦ h.le)
+    (subdifferential (topDualPairing ℝ E).flip f x).Nonempty := by
+  obtain ⟨M, hM⟩ := hc.exists_eventually_le_real_of_ne_top hx
+  exact nonempty_subdifferential_of_eventually_le hf hxb hM
 
 end TauCeti

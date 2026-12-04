@@ -22,7 +22,7 @@ topological vector space, a convex function that is bounded above near a point w
 
 ## Main results
 
-* `TauCeti.apply_smul_add_smul_eq_bot_of_convex_epigraph`: the value `⊥` at one point propagates
+* `Convex.apply_smul_add_smul_eq_bot_of_convex_epigraph`: the value `⊥` at one point propagates
   along segments towards points of the effective domain.
 * `TauCeti.convex_epigraph_add`: the sum of two convex functions, one of which is never `⊥`, is
   convex.
@@ -49,7 +49,7 @@ variable {E F : Type*} [AddCommGroup E] [Module ℝ E] [AddCommGroup F] [Module 
 
 /-- A function with convex real epigraph that is `⊥` at `x₁` and not `⊤` at `x₂` is `⊥` at every
 convex combination `a • x₁ + b • x₂` with `0 < a`. -/
-theorem apply_smul_add_smul_eq_bot_of_convex_epigraph {f : E → EReal}
+theorem _root_.Convex.apply_smul_add_smul_eq_bot_of_convex_epigraph {f : E → EReal}
     (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) {x₁ x₂ : E} (h₁ : f x₁ = ⊥) (h₂ : f x₂ ≠ ⊤)
     {a b : ℝ} (ha : 0 < a) (hb : 0 ≤ b) (hab : a + b = 1) : f (a • x₁ + b • x₂) = ⊥ := by
   have h := hf.apply_add_smul_eq_bot_of_convex_epigraph (x := x₂) (d := x₁ - x₂) (t := 1) (s := a)
@@ -72,13 +72,13 @@ theorem convex_epigraph_add {f g : E → EReal} (hf : Convex ℝ {p : E × ℝ |
   · rcases ha.eq_or_lt with rfl | ha'
     · obtain rfl : b = 1 := by linarith
       simpa using h₂
-    rw [apply_smul_add_smul_eq_bot_of_convex_epigraph hf hb₁ (hft h₂) ha' hb hab, EReal.bot_add]
+    rw [hf.apply_smul_add_smul_eq_bot_of_convex_epigraph hb₁ (hft h₂) ha' hb hab, EReal.bot_add]
     exact bot_le
   rcases eq_or_ne (f x₂) ⊥ with hb₂ | hb₂
   · rcases hb.eq_or_lt with rfl | hb'
     · obtain rfl : a = 1 := by linarith
       simpa using h₁
-    rw [add_comm (a • x₁), apply_smul_add_smul_eq_bot_of_convex_epigraph hf hb₂ (hft h₁) hb' ha
+    rw [add_comm (a • x₁), hf.apply_smul_add_smul_eq_bot_of_convex_epigraph hb₂ (hft h₁) hb' ha
       (by linarith), EReal.bot_add]
     exact bot_le
   have hgt {x : E} {r : ℝ} (hfb : f x ≠ ⊥) (h : f x + g x ≤ r) : g x ≠ ⊤ := fun h' ↦ by
@@ -88,8 +88,9 @@ theorem convex_epigraph_add {f g : E → EReal} (hf : Convex ℝ {p : E × ℝ |
       (f x).toReal + (g x).toReal ≤ r := by
     have hf' := hft h
     have hg' := hgt hfb h
-    rwa [← EReal.coe_toReal hf' hfb, ← EReal.coe_toReal hg' (hgb x), ← EReal.coe_add,
-      EReal.coe_le_coe_iff] at h
+    lift f x to ℝ using ⟨hf', hfb⟩ with u hu
+    lift g x to ℝ using ⟨hg', hgb x⟩ with v hv
+    norm_cast at h ⊢
   have h₁' := hreal hb₁ h₁
   have h₂' := hreal hb₂ h₂
   calc f (a • x₁ + b • x₂) + g (a • x₁ + b • x₂)
@@ -98,7 +99,7 @@ theorem convex_epigraph_add {f g : E → EReal} (hf : Convex ℝ {p : E × ℝ |
         add_le_add (le_coe_of_convex_epigraph hf (hft h₁) (hft h₂) ha hb hab)
           (le_coe_of_convex_epigraph hg (hgt hb₁ h₁) (hgt hb₂ h₂) ha hb hab)
     _ ≤ ((a * r₁ + b * r₂ : ℝ) : EReal) := by
-      rw [← EReal.coe_add, EReal.coe_le_coe_iff]
+      norm_cast
       nlinarith
 
 /-- Precomposing a function with convex real epigraph with a linear map gives a function with

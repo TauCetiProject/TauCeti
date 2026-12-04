@@ -41,6 +41,14 @@ public section
 
 open Filter Topology
 
+/-- An extended-real function continuous at a point where its value is not `⊤` is bounded
+above by a real constant near that point. -/
+theorem ContinuousAt.exists_eventually_le_real_of_ne_top {E : Type*} [TopologicalSpace E]
+    {f : E → EReal} {x : E} (hc : ContinuousAt f x) (hx : f x ≠ ⊤) :
+    ∃ M : ℝ, ∀ᶠ y in 𝓝 x, f y ≤ M := by
+  obtain ⟨M, hM⟩ := EReal.lt_iff_exists_real_btwn.1 (lt_top_iff_ne_top.2 hx)
+  exact ⟨M, (hc.eventually (gt_mem_nhds hM.1)).mono fun _ h ↦ h.le⟩
+
 namespace EReal
 
 /-- **Limits of sums add** in `EReal`, whenever the sum of the limits is defined. -/

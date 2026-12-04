@@ -10,7 +10,8 @@ public import Mathlib.Topology.Algebra.Module.Basic
 public import Mathlib.Topology.Instances.Real.Lemmas
 
 import TauCeti.Analysis.Convex.EpigraphOperations
-import TauCeti.Analysis.Convex.SubdifferentialNonempty
+import TauCeti.Analysis.Convex.Subdifferential.Nonempty
+import TauCeti.Topology.Instances.EReal
 
 /-!
 # Fenchel–Rockafellar duality
@@ -85,15 +86,13 @@ theorem neg_fenchelConjugate_sub_fenchelConjugate_le (f : E → EReal) (g : F �
   · simp [hΦt]
   rcases eq_or_ne Ψ ⊤ with hΨt | hΨt
   · simp [hΨt]
-  obtain ⟨a, ha⟩ : ∃ a : ℝ, f x = a := ⟨_, (EReal.coe_toReal hft hfb).symm⟩
-  obtain ⟨b, hb⟩ : ∃ b : ℝ, g (A x) = b := ⟨_, (EReal.coe_toReal hgt hgb).symm⟩
-  obtain ⟨c, hc⟩ : ∃ c : ℝ, Φ = c :=
-    ⟨_, (EReal.coe_toReal hΦt (fenchelConjugate_ne_bot _ hft _)).symm⟩
-  obtain ⟨d, hd⟩ : ∃ d : ℝ, Ψ = d :=
-    ⟨_, (EReal.coe_toReal hΨt (fenchelConjugate_ne_bot _ hgt _)).symm⟩
-  rw [ha, hc, ← EReal.coe_sub, EReal.coe_le_coe_iff] at hΦ
-  rw [hb, hd, ← EReal.coe_sub, EReal.coe_le_coe_iff] at hΨ
-  rw [ha, hb, hc, hd, ← EReal.coe_neg, ← EReal.coe_sub, ← EReal.coe_add, EReal.coe_le_coe_iff]
+  have hΦb := fenchelConjugate_ne_bot (topDualPairing ℝ E).flip hft (-(u.comp A))
+  have hΨb := fenchelConjugate_ne_bot (topDualPairing ℝ F).flip hgt u
+  lift f x to ℝ using ⟨hft, hfb⟩ with a ha
+  lift g (A x) to ℝ using ⟨hgt, hgb⟩ with b hb
+  lift Φ to ℝ using ⟨hΦt, hΦb⟩ with c hc
+  lift Ψ to ℝ using ⟨hΨt, hΨb⟩ with d hd
+  norm_cast at hΦ hΨ ⊢
   linarith
 
 /-- **Weak duality.** The dual supremum `⨆ u, -f⋆(-(u ∘ A)) - g⋆(u)` is at most the primal value
@@ -132,19 +131,17 @@ theorem le_neg_fenchelConjugate_sub_fenchelConjugate {f : E → EReal} {g : F �
   have hgb : g z ≠ ⊥ := fun h' ↦ by
     rw [h', EReal.add_bot, le_bot_iff] at hxz
     exact EReal.coe_ne_bot _ hxz
-  rw [← EReal.coe_toReal hft hfb] at hx hxz
-  rw [← EReal.coe_toReal hgt hgb] at hz hxz
+  lift f x to ℝ using ⟨hft, hfb⟩ with fx hfx
+  lift g z to ℝ using ⟨hgt, hgb⟩ with gz hgz
   have ha' : a ≠ ⊤ := ne_top_of_lt hx
   have hb' : b ≠ ⊤ := ne_top_of_lt hz
   rcases eq_or_ne a ⊥ with rfl | ha''
   · simp
   rcases eq_or_ne b ⊥ with rfl | hb''
   · simp
-  rw [← EReal.coe_toReal ha' ha''] at hx ⊢
-  rw [← EReal.coe_toReal hb' hb''] at hz ⊢
-  rw [← EReal.coe_sub, EReal.coe_lt_coe_iff] at hx hz
-  rw [← EReal.coe_add, EReal.coe_le_coe_iff] at hxz
-  rw [← EReal.coe_add, ← EReal.coe_neg, EReal.coe_le_coe_iff]
+  lift a to ℝ using ⟨ha', ha''⟩
+  lift b to ℝ using ⟨hb', hb''⟩
+  norm_cast at hx hz hxz ⊢
   simp only [map_sub] at hxz
   linarith
 
@@ -168,9 +165,7 @@ theorem exists_iInf_add_eq_neg_fenchelConjugate_sub_of_continuousAt {f : E → E
       (le_iInf (neg_fenchelConjugate_sub_fenchelConjugate_le f g A 0))⟩
   have hpt : p ≠ ⊤ := ne_top_of_le_ne_top (EReal.add_ne_top hfx₀ hgx₀) (iInf_le _ x₀)
   -- `g` is bounded above near `A x₀`; as `p ≠ ⊥`, neither `f` nor `g` takes the value `⊥`.
-  obtain ⟨N, hN⟩ : ∃ N : ℝ, ∀ᶠ z in 𝓝 (A x₀), g z ≤ N := by
-    obtain ⟨N, hN⟩ := EReal.lt_iff_exists_real_btwn.1 (lt_top_iff_ne_top.2 hgx₀)
-    exact ⟨N, (hc.eventually (gt_mem_nhds hN.1)).mono fun _ h ↦ h.le⟩
+  obtain ⟨N, hN⟩ := hc.exists_eventually_le_real_of_ne_top hgx₀
   have hbf (x : E) : f x ≠ ⊥ := fun h ↦ hp (le_bot_iff.1 ((iInf_le _ x).trans (by simp [h])))
   have hbg : ∀ z, g z ≠ ⊥ := apply_ne_bot_of_eventually_le hg
     (fun h ↦ hp (le_bot_iff.1 ((iInf_le _ x₀).trans (by simp [h])))) hN
@@ -190,7 +185,7 @@ theorem exists_iInf_add_eq_neg_fenchelConjugate_sub_of_continuousAt {f : E → E
     refine (iInf_le _ x₀).trans ?_
     rw [EReal.coe_add, ← EReal.coe_toReal hfx₀ (hbf x₀)]
     exact add_le_add_right hy _
-  obtain ⟨u, hu⟩ := exists_mem_subdifferential_of_eventually_le hvc (hv0 ▸ hp) (hv0 ▸ hpt) hM
+  obtain ⟨u, hu⟩ := nonempty_subdifferential_of_eventually_le hvc (hv0 ▸ hp) hM
   refine ⟨u, le_antisymm ?_ (le_iInf (neg_fenchelConjugate_sub_fenchelConjugate_le f g A u))⟩
   rw [← EReal.coe_toReal hpt hp]
   refine le_neg_fenchelConjugate_sub_fenchelConjugate (fun x y ↦ ?_) hfx₀ hgx₀
