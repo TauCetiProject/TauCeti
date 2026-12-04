@@ -80,15 +80,14 @@ theorem _root_.AlgHom.map_orderedProdEval (f : B →ₐ[R] C) (x : Fin m → B)
 theorem _root_.AlgHom.map_orderedProdEval_vec2 (f : B →ₐ[R] C) (a b : B)
     (p : MvPolynomial (Fin 2) R) :
     f (orderedProdEval ![a, b] p) = orderedProdEval ![f a, f b] p := by
-  rw [f.map_orderedProdEval]
-  congr 1
+  simpa only [Matrix.vecCons, Fin.comp_cons, Matrix.empty_eq] using f.map_orderedProdEval ![a, b] p
 
 /-- Naturality on a three-variable vector literal. -/
 theorem _root_.AlgHom.map_orderedProdEval_vec3 (f : B →ₐ[R] C) (a b c : B)
     (p : MvPolynomial (Fin 3) R) :
     f (orderedProdEval ![a, b, c] p) = orderedProdEval ![f a, f b, f c] p := by
-  rw [f.map_orderedProdEval]
-  congr 1
+  simpa only [Matrix.vecCons, Fin.comp_cons, Matrix.empty_eq] using
+    f.map_orderedProdEval ![a, b, c] p
 
 /-- In a commutative algebra, ordered evaluation is ordinary polynomial evaluation. -/
 theorem orderedProdEval_eq_aeval {D : Type*} [CommSemiring D] [Algebra R D]

@@ -45,13 +45,13 @@ namespace TauCeti.KLR
 
 open MvPolynomial
 
+namespace QuiverHeckeAlgebra
+
 /-- The sequence idempotents, dots and crossings of the quiver Hecke presentation. -/
 inductive Generator (I : Type*) (n : ℕ)
   | idempotent : (Fin n → I) → Generator I n
   | dot : Fin n → Generator I n
   | crossing : Fin (n - 1) → Generator I n
-
-namespace QuiverHeckeAlgebra
 
 variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
   {A : SymmetrizableDatum I} (P : Parameters A k) (n : ℕ)

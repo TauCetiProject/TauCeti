@@ -237,10 +237,8 @@ noncomputable def orderedEval (x y : A) : MvPolynomial (Fin 2) S →ₗ[S] A :=
 
 theorem orderedEval_X_one_pow_mul_X_zero_pow (x y : A) (a b : ℕ) :
     orderedEval x y (X 1 ^ a * X 0 ^ b : MvPolynomial (Fin 2) S) = y ^ a * x ^ b := by
-  simp only [orderedEval, LinearMap.comp_apply, AlgHom.toLinearMap_apply, map_mul,
-    map_pow, rename_X, Equiv.swap_apply_left, Equiv.swap_apply_right]
-  rw [X_pow_eq_monomial, X_pow_eq_monomial, monomial_mul_monomial, orderedProdEval_monomial]
-  simp [List.ofFn_succ]
+  simp [orderedEval, X_pow_eq_monomial, monomial_mul_monomial, rename_monomial,
+    List.ofFn_succ]
 
 @[simp]
 theorem orderedEval_monomial (x y : A) (s : Fin 2 →₀ ℕ) (a : S) :
