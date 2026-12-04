@@ -40,7 +40,7 @@ Telescoping `μ (E \ A)` in the same way, for `A` whose forward saturation has f
 the level decomposition
 `μ E = ∑' k, μ ({x | k < positiveReturnTime T A x} ∩ A ∩ T^[k] ⁻¹' E)`
 (`TauCeti.measure_eq_tsum_lt_positiveReturnTime_inter_preimage`), which for `E = univ` is the
-identity above.
+`n → ∞` limit of the identity above, that is `∫⁻ x in A, positiveReturnTime T A x ∂μ = μ univ`.
 
 ## Main results
 
