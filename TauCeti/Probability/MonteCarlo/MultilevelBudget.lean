@@ -27,8 +27,8 @@ proves the deterministic form of that theorem, with level ratio `2`.
 ## Main results
 
 * `TauCeti.exists_multilevel_sampleSizes`: for `V l ≤ K 2^(-β l)` and `C l ≤ K 2^(γ l)`, some
-  sample sizes `N l ≥ 1` (for `K > 0`, those proportional to `√(2^(-β l) / 2^(γ l))`, rounded
-  up) reach variance `ε² / 4` at cost `K ∑ 2^(γ l) + 4 ε⁻² (K ∑ 2^((γ - β) l / 2))²`.
+  sample sizes `N l ≥ 1` give variance at most `ε² / 4` at cost at most
+  `K ∑ 2^(γ l) + 4 ε⁻² (K ∑ 2^((γ - β) l / 2))²`.
 * `TauCeti.exists_multilevel_sampleSizes_of_bias`: with the finest level chosen from the bias
   decay, the mean square error is below `ε²`; `TauCeti.exists_multilevel_sampleSizes_of_bias_of_le`
   states the same with the constant enlarged to any `K' ≥ K`.
@@ -135,8 +135,7 @@ theorem natCeil_add_one_le_mul_neg_log {α K ε : ℝ} (hα : 0 < α) (hK : 1 �
 /-- **Multilevel sample sizes.** Let the level variances and costs satisfy `V l ≤ K 2^(-β l)` and
 `C l ≤ K 2^(γ l)`, with a constant `K` of any sign. For `ε > 0` and a finest level `L` there are
 sample sizes `N l ≥ 1` that make the variance `∑_{l ≤ L} V l / N l` at most `ε² / 4` at a cost at
-most `K ∑_{l ≤ L} 2^(γ l) + 4 ε⁻² (K σ)²`, where `σ = ∑_{l ≤ L} 2^((γ - β) l / 2)`. For `K > 0`
-they are `N l = ⌈4 ε⁻² 2^(-(β + γ) l / 2) K σ⌉`; for `K ≤ 0` they are `N l = 1`. -/
+most `K ∑_{l ≤ L} 2^(γ l) + 4 ε⁻² (K σ)²`, where `σ = ∑_{l ≤ L} 2^((γ - β) l / 2)`. -/
 theorem exists_multilevel_sampleSizes (V C : ℕ → ℝ) {β γ K ε : ℝ} (hε : 0 < ε) (L : ℕ)
     (hV : ∀ l : ℕ, V l ≤ K * (2 : ℝ) ^ (-β * l)) (hC : ∀ l : ℕ, C l ≤ K * (2 : ℝ) ^ (γ * l)) :
     ∃ N : ℕ → ℕ, (∀ l ≤ L, 1 ≤ N l) ∧ ∑ l ∈ range (L + 1), V l / N l ≤ ε ^ 2 / 4 ∧
