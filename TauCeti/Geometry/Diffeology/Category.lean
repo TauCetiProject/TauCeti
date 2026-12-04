@@ -317,8 +317,9 @@ abbrev ihomFunctor (X : DiffCat.{u}) : DiffCat.{u} ⥤ DiffCat.{u} where
   map_id _ := hom_ext DSmoothMap.postcomp_id
   map_comp _ _ := hom_ext (DSmoothMap.postcomp_comp _ _).symm
 
-/-- Currying `X ⊗ Y ⟶ Z` into `Y ⟶ X ⟹ Z`: `TauCeti.Diffeology.DSmoothMap.curry` after
-swapping the factors, since `MonoidalClosed` curries out the right factor of `X ⊗ Y`. -/
+/-- Currying `X ⊗ Y ⟶ Z` into `Y ⟶ X ⟹ Z`. `MonoidalClosed` curries out the left factor `X`,
+since `ihom X` is right adjoint to `X ⊗ -`, while `TauCeti.Diffeology.DSmoothMap.curry` curries
+out the right factor of a product; so this is `DSmoothMap.curry` after swapping the factors. -/
 def curryHomEquiv (X Y Z : DiffCat.{u}) : (X ⊗ Y ⟶ Z) ≃ (Y ⟶ of (DSmoothMap X Z)) where
   toFun f := ofHom (DSmoothMap.curry ⟨fun p ↦ f.hom (p.2, p.1), f.hom.dSmooth.comp dSmooth_swap⟩)
   invFun g := ofHom ⟨fun p ↦ g.hom.uncurry (p.2, p.1), g.hom.uncurry.dSmooth.comp dSmooth_swap⟩
