@@ -38,10 +38,10 @@ in particular by reduction to a residue ring, possibly with nilpotents or of cha
 * `TauCeti.IsHeckeEigensequence.apply_mul_of_coprime`: `a` is multiplicative at coprime indices.
 * `TauCeti.IsHeckeEigensequence.apply_prime_pow_add_two`: the recurrence
   `a (ℓ ^ (r + 2)) = a ℓ · a (ℓ ^ (r + 1)) - e ℓ · a (ℓ ^ r)` along the powers of a prime.
-* `TauCeti.isHeckeEigensequence_iff`: conversely, `a 1 = 1`, multiplicativity at coprime
-  indices, the prime-power recurrences and the equations at the index `0` characterize a
-  normalized Hecke eigensequence. This is the ring-valued form of Diamond–Shurman's
-  Proposition 5.8.5.
+* `TauCeti.isHeckeEigensequence_iff_mul_of_coprime_and_prime_pow`: conversely, `a 1 = 1`,
+  multiplicativity at coprime indices, the prime-power recurrences and the equations at the
+  index `0` characterize a normalized Hecke eigensequence. This is the ring-valued form of
+  Diamond–Shurman's Proposition 5.8.5.
 
 ## References
 
@@ -183,8 +183,9 @@ normalized Hecke eigensequence exactly when `a 1 = 1`, `a` is multiplicative at 
 `a` satisfies the recurrence `a (ℓ ^ (r + 2)) = a ℓ · a (ℓ ^ (r + 1)) - e ℓ · a (ℓ ^ r)` along the
 powers of every prime `ℓ`, and the recurrence at the index `0`, `a 0 + e ℓ · a 0 = a ℓ · a 0`,
 holds at every prime. The last condition is automatic for a cusp form, where `a 0 = 0`; for a
-normalized Eisenstein eigenform it says `a ℓ = 1 + e ℓ` unless `a 0 = 0`. -/
-theorem isHeckeEigensequence_iff :
+normalized Eisenstein eigenform it says `a ℓ = 1 + e ℓ` when `a 0` is a non-zero-divisor (e.g.
+over `ℂ` with `a 0 ≠ 0`). -/
+theorem isHeckeEigensequence_iff_mul_of_coprime_and_prime_pow :
     IsHeckeEigensequence e a ↔
       a 1 = 1 ∧ (∀ ℓ : ℕ, ℓ.Prime → a 0 + e ℓ * a 0 = a ℓ * a 0) ∧
         (∀ u v : ℕ, u.Coprime v → a (u * v) = a u * a v) ∧

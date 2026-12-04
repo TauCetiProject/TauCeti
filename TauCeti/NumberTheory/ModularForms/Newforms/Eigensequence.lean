@@ -19,11 +19,13 @@ underlies a full Hecke eigenform, eigen for `T_ℓ` at the good primes and for `
 dividing the level. This identifies the ring-valued predicate with the coefficient
 characterization of `HeckeRing.GL2.Eigenform`.
 
-The same holds for a sequence `b` in a ring `R` realizing `f` through an injective
-`ι : R →+* ℂ` (`TauCeti.IsCuspFormRealization`), with a second Euler sequence in `R` mapping to
-`χ ℓ · ℓ ^ (k - 1)` at the primes. Reduction of such a sequence modulo an ideal of `R` is then a
-normalized Hecke eigensequence over the quotient (`TauCeti.IsHeckeEigensequence.map`): that is the
-form in which a residual eigensystem is read off a characteristic-zero eigenform.
+The same holds for a sequence `b` in a semiring `R` whose image under an injective
+`ι : R →+* ℂ` is the `q`-expansion of `f`, with a second Euler sequence in `R` mapping to
+`χ ℓ · ℓ ^ (k - 1)` at the primes. Stated for a realization in the sense of
+`TauCeti.IsCuspFormRealization`, the eigenform is then the unique cusp form realizing `b`.
+Reduction of such a sequence modulo an ideal of `R` is then a normalized Hecke eigensequence over
+the quotient (`TauCeti.IsHeckeEigensequence.map`): that is the form in which a residual
+eigensystem is read off a characteristic-zero eigenform.
 
 ## Main results
 
@@ -31,7 +33,11 @@ form in which a residual eigensystem is read off a characteristic-zero eigenform
   `f ∈ S_k(N, χ)` is a normalized Hecke eigensequence exactly when `a₁(f) = 1` and `f` underlies a
   full Hecke eigenform of nebentypus `χ`.
 * `HeckeRing.GL2.Eigenform.isHeckeEigensequence_iff_of_qExpansion_coeff_eq`: the same for a
-  sequence in a subring of `ℂ` realizing `f`.
+  sequence `b` in a semiring `R` with `ι ∘ b` the `q`-expansion of `f`, for an injective
+  `ι : R →+* ℂ`.
+* `HeckeRing.GL2.Eigenform.isHeckeEigensequence_iff_of_isCuspFormRealization`: a sequence
+  realized through an injective `ι`, whose realizing cusp form has nebentypus `χ`, is a normalized
+  Hecke eigensequence exactly when `b 1 = 1` and an `Eigenform` of nebentypus `χ` realizes it.
 
 ## References
 
@@ -77,10 +83,10 @@ theorem isHeckeEigensequence_qExpansion_coeff_iff
     abel
 
 /-- **Ring-valued eigensequences realizing a cusp form.** Let `ι : R →+* ℂ` be injective, let
-`b : ℕ → R` realize `f ∈ S_k(N, χ)` through `ι`, and let `e : ℕ → R` map to
-`χ ℓ · ℓ ^ (k - 1)` at every prime `ℓ`, with the nebentypus extended by zero. Then `(e, b)` is a
-normalized Hecke eigensequence exactly when `b 1 = 1` and `f` underlies an `Eigenform` of
-nebentypus `χ`. -/
+`b : ℕ → R` satisfy `ι (b n) = aₙ(f)` for every `n`, for some `f ∈ S_k(N, χ)`, and let
+`e : ℕ → R` map to `χ ℓ · ℓ ^ (k - 1)` at every prime `ℓ`, with the nebentypus extended by zero.
+Then `(e, b)` is a normalized Hecke eigensequence exactly when `b 1 = 1` and `f` underlies an
+`Eigenform` of nebentypus `χ`. -/
 theorem isHeckeEigensequence_iff_of_qExpansion_coeff_eq {R : Type*} [Semiring R]
     {ι : R →+* ℂ} (hι : Function.Injective ι) {e b : ℕ → R}
     {f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k} {χ : (ZMod N)ˣ →* ℂˣ}
@@ -94,5 +100,26 @@ theorem isHeckeEigensequence_iff_of_qExpansion_coeff_eq {R : Type*} [Semiring R]
     (e' := fun ℓ ↦ (MulChar.ofUnitHom χ : DirichletCharacter ℂ N) ℓ * (ℓ : ℂ) ^ (k - 1))
     (a := ι ∘ b) he,
     hιb, isHeckeEigensequence_qExpansion_coeff_iff hχ, hb 1, map_eq_one_iff ι hι]
+
+/-- **Ring-valued eigensequences, for a realization.** Let `ι : R →+* ℂ` be injective, let
+`b : ℕ → R` be realized through `ι` by a cusp form on `Γ₁(N)` of weight `k` lying in
+`S_k(N, χ)`, and let `e : ℕ → R` map to `χ ℓ · ℓ ^ (k - 1)` at every prime `ℓ`, with the
+nebentypus extended by zero. Then `(e, b)` is a normalized Hecke eigensequence exactly when
+`b 1 = 1` and `b` is realized through `ι` by an `Eigenform` of nebentypus `χ`. -/
+theorem isHeckeEigensequence_iff_of_isCuspFormRealization {R : Type*} [Semiring R]
+    {ι : R →+* ℂ} (hι : Function.Injective ι) {e b : ℕ → R} {χ : (ZMod N)ˣ →* ℂˣ}
+    (hb : IsCuspFormRealization N k ι b)
+    (hχ : ∀ f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k,
+      (∀ n : ℕ, (qExpansion 1 f).coeff n = ι (b n)) → f ∈ cuspFormCharSpace k χ)
+    (he : ∀ ℓ : ℕ, ℓ.Prime →
+      ι (e ℓ) = (MulChar.ofUnitHom χ : DirichletCharacter ℂ N) ℓ * (ℓ : ℂ) ^ (k - 1)) :
+    IsHeckeEigensequence e b ↔
+      (∃ F : Eigenform N k,
+        (∀ n : ℕ, (qExpansion 1 F.toCuspForm).coeff n = ι (b n)) ∧ F.χ = χ) ∧ b 1 = 1 := by
+  obtain ⟨f, hf, huniq⟩ := hb.existsUnique
+  rw [isHeckeEigensequence_iff_of_qExpansion_coeff_eq hι (hχ f hf) he hf]
+  refine and_congr_left' (exists_congr fun F ↦ and_congr_left' ⟨?_, huniq _⟩)
+  rintro rfl
+  exact hf
 
 end HeckeRing.GL2.Eigenform
