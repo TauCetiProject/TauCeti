@@ -117,7 +117,7 @@ open scoped ContDiff Manifold Distributions Topology CompactConvergenceCLM
 
 namespace TauCeti
 
-open BundleTest (smulLeftCLM' smulLeftCLM'_apply)
+open BundleTest (smulLeftCLM smulLeftCLM_apply)
 
 /-! ### Scalar tests in charts -/
 
@@ -164,7 +164,7 @@ private def scalarLocalize {ι : Type*} (A : ChartCutoffs I P ⊤ ι) (i : ι) :
 private theorem chartTest_scalarLocalize {ι : Type*} (A : ChartCutoffs I P ⊤ ι) (i : ι)
     (Φ : BundleTest I ℝ (Bundle.Trivial P ℝ)) :
     chartTest (A.chart i) (A.contMDiffOn_chart i) (scalarLocalize A i Φ) =
-      smulLeftCLM' (A.cutoff i) Φ :=
+      smulLeftCLM (A.cutoff i) Φ :=
   A.chartTestCLM_localize (fun _ ↦ Trivial.trivialization P ℝ)
     (fun _ ↦ subset_baseSet_trivial _) i Φ
 
@@ -260,10 +260,10 @@ two families of chart cutoffs recovers it: `∑ᶠ (i, j), B (ρᵢ s) (σⱼ t)
 private theorem finsum_smulLeftCLM_smulLeftCLM {ι κ : Type*} (A : ChartCutoffs I M ⊤ ι)
     (A' : ChartCutoffs J N ⊤ κ) (B : BundleTest I F V →ₗ[ℝ] BundleTest J F' W →ₗ[ℝ] G)
     (s : BundleTest I F V) (t : BundleTest J F' W) :
-    ∑ᶠ p : ι × κ, B (smulLeftCLM' (A.cutoff p.1) s) (smulLeftCLM' (A'.cutoff p.2) t) = B s t := by
+    ∑ᶠ p : ι × κ, B (smulLeftCLM (A.cutoff p.1) s) (smulLeftCLM (A'.cutoff p.2) t) = B s t := by
   -- Only the charts whose cutoffs meet the supports of `s` and of `t` contribute.
   refine (A.finsum_prod_eq_sum_meeting A' s.isCompact_tsupport t.isCompact_tsupport
-    (f := fun i j ↦ B (smulLeftCLM' (A.cutoff i) s) (smulLeftCLM' (A'.cutoff j) t))
+    (f := fun i j ↦ B (smulLeftCLM (A.cutoff i) s) (smulLeftCLM (A'.cutoff j) t))
     (fun i j hi ↦ by rw [A.smulLeftCLM_eq_zero hi subset_rfl, map_zero, LinearMap.zero_apply])
     (fun i j hj ↦ by rw [A'.smulLeftCLM_eq_zero hj subset_rfl, map_zero])).trans ?_
   simp_rw [← map_sum (B _), ← LinearMap.sum_apply, ← map_sum B,
@@ -394,7 +394,7 @@ private theorem localKernel_localize_tensor (A : ChartCutoffs I M ⊤ M) (A' : C
     (h₁ : ∀ ψ, Continuous fun φ ↦ B φ ψ) (h₂ : ∀ φ, Continuous (B φ)) (p : M × N)
     (φ : BundleTest I ℝ (Bundle.Trivial M ℝ)) (ψ : BundleTest J ℝ (Bundle.Trivial N ℝ)) :
     localKernel A A' B h₁ h₂ p (scalarLocalize (A.prod A') p (φ.tensor ψ)) =
-      B (smulLeftCLM' (A.cutoff p.1) φ) (smulLeftCLM' (A'.cutoff p.2) ψ) := by
+      B (smulLeftCLM (A.cutoff p.1) φ) (smulLeftCLM (A'.cutoff p.2) ψ) := by
   rw [localize_prod_tensor, localKernel_prodSMulCLM, chartTest_scalarLocalize,
     chartTest_scalarLocalize]
 
@@ -477,7 +477,7 @@ omit [FiniteDimensional ℝ F] [∀ x, IsTopologicalAddGroup (V x)] [∀ x, Cont
 private theorem frameTest_frameLocalize (A : ChartCutoffs I M ⊤ M)
     (hA : ∀ x, (A.chart x).source ⊆ (trivializationAt F V x).baseSet) (x : M)
     (s : BundleTest I F V) :
-    frameTest A hA x (frameLocalize A hA x s) = smulLeftCLM' (A.cutoff x) s :=
+    frameTest A hA x (frameLocalize A hA x s) = smulLeftCLM (A.cutoff x) s :=
   A.chartTestCLM_localize _ hA x s
 
 omit [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)] in
@@ -489,7 +489,7 @@ private theorem sum_frameTest_coord_frameLocalize (A : ChartCutoffs I M ⊤ M)
     ∑ a, frameTest A hA x (postcompCLM (toSpanSingleton ℝ (Module.finBasis ℝ F a))
         (postcompCLM ((Module.finBasis ℝ F).coord a).toContinuousLinearMap
           (frameLocalize A hA x s))) =
-      smulLeftCLM' (A.cutoff x) s := by
+      smulLeftCLM (A.cutoff x) s := by
   rw [← map_sum, sum_postcompCLM_toSpanSingleton_coord, frameTest_frameLocalize]
 
 omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] [FiniteDimensional ℝ E']
@@ -538,7 +538,7 @@ private theorem productTest_productLocalize (A : ChartCutoffs I M ⊤ M)
     (hA' : ∀ y, (A'.chart y).source ⊆ (trivializationAt F' W y).baseSet) (p : M × N)
     (Φ : BundleTest (I.prod J) (ProjectiveTensor ℝ F F') (ExternalTensor ℝ V W)) :
     productTest A hA A' hA' p (productLocalize A hA A' hA' p Φ) =
-      smulLeftCLM' ((A.prod A').cutoff p) Φ :=
+      smulLeftCLM ((A.prod A').cutoff p) Φ :=
   (A.prod A').chartTestCLM_localize _ (source_subset_baseSet_externalTensor A hA A' hA') p Φ
 
 /-! #### Coordinates in the tensor product of the model fibres -/
@@ -687,7 +687,7 @@ private theorem chartKernel_externalTensor (A : ChartCutoffs I M ⊤ M)
     (h₁ : ∀ t, Continuous fun s ↦ B s t) (h₂ : ∀ s, Continuous (B s)) (p : M × N)
     (s : BundleTest I F V) (t : BundleTest J F' W) :
     chartKernel A hA A' hA' B h₁ h₂ p (s.externalTensor t) =
-      B (smulLeftCLM' (A.cutoff p.1) s) (smulLeftCLM' (A'.cutoff p.2) t) := by
+      B (smulLeftCLM (A.cutoff p.1) s) (smulLeftCLM (A'.cutoff p.2) t) := by
   simp_rw [chartKernel, _root_.sum_apply, ContinuousLinearMap.comp_apply,
     ContinuousLinearMap.toUniformConvergenceCLM_symm_apply,
     postcompCLM_tensorCoord_productLocalize_externalTensor, frameKernel_prodSMulCLM,
