@@ -477,10 +477,8 @@ theorem setIntegral_floerEnergyDensity_le_asymptoticCappedAction_add_of_eq_smul_
   have hE := integrableOn_floerEnergyDensity_of_isComplexLinearMap hω hK hKH hH hu hHx hA hR hJ
     hfloer
   -- The energy density is nonnegative on `S`, so the energy over `Ω` is at most that over `S`.
-  have hmono := setIntegral_mono_set hE
-    ((ae_restrict_iff' isOpen_thricePuncturedSphereReal.measurableSet).2
-      (Eventually.of_forall fun z hz ↦ floerEnergyDensity_nonneg hω (hJ z hz) (hfloer z hz)))
-    (Eventually.of_forall hΩ)
+  have hmono := hω.setIntegral_floerEnergyDensity_mono_set hΩ
+    isOpen_thricePuncturedSphereReal.measurableSet hE hJ hfloer
   rw [hω.integral_floerEnergyDensity_eq_asymptoticCappedAction_of_eq_smul_endAngularForm hK hKH
     hH hu hD₀ hD₁ h₀₁ h₁₀ h₀ h₁ hHx hE hA hR] at hmono
   linarith
