@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Algebra.Bilinear
 public import Mathlib.Algebra.Polynomial.AlgebraMap
-import Mathlib.Algebra.Ring.GeomSum
 import TauCeti.Algebra.Polynomial.AlgebraMap
 import TauCeti.Algebra.Polynomial.LinearFactor
 import TauCeti.Algebra.Polynomial.Semiconj
@@ -69,11 +68,17 @@ section Ring
 
 variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A] {x y : A} {p : R[X]}
 
+/-- The Sylvester operator `mulLeft R y - mulRight R x` sends `a` to `y * a - a * x`. -/
+@[simp]
+theorem mulLeft_sub_mulRight_apply (x y a : A) :
+    (mulLeft R y - mulRight R x) a = y * a - a * x := by
+  rw [LinearMap.sub_apply, mulLeft_apply, mulRight_apply]
+
 /-- If `p(x) = 0` and `p(y)` is left regular, then `a ↦ y * a - a * x` is injective. -/
 theorem mulLeft_sub_mulRight_injective (hx : aeval x p = 0) (hy : IsLeftRegular (aeval y p)) :
     Function.Injective (mulLeft R y - mulRight R x) := by
   refine (injective_iff_map_eq_zero _).2 fun a ha ↦ hy ?_
-  rw [LinearMap.sub_apply, mulLeft_apply, mulRight_apply, sub_eq_zero] at ha
+  rw [mulLeft_sub_mulRight_apply, sub_eq_zero] at ha
   have hsc : SemiconjBy a x y := ha.symm
   have := (hsc.smeval_right p).eq
   simp only [← aeval_eq_smeval, hx, mul_zero] at this
@@ -83,14 +88,8 @@ theorem mulLeft_sub_mulRight_injective (hx : aeval x p = 0) (hy : IsLeftRegular 
 theorem mulLeft_sub_mulRight_surjective (hx : aeval x p = 0) (hy : IsUnit (aeval y p)) :
     Function.Surjective (mulLeft R y - mulRight R x) := by
   -- `p(L) - p(R')` is divisible by `L - R'`, and `p(R') = 0`.
-  have h0 : aeval (mulRight R x) p = 0 := by rw [aeval_mulRight, hx, mulRight_zero_eq_zero]
-  have hdvd : mulLeft R y - mulRight R x ∣ mulLeft R (aeval y p) := by
-    rw [← aeval_mulLeft, ← sub_zero (aeval (mulLeft R y) p), ← h0, aeval_eq_sum_range,
-      aeval_eq_sum_range, ← Finset.sum_sub_distrib]
-    refine Finset.dvd_sum fun i _ ↦ ?_
-    obtain ⟨c, hc⟩ := (commute_mulLeft_right (R := R) y x).sub_dvd_pow_sub_pow i
-    exact ⟨p.coeff i • c, by rw [← smul_sub, hc, mul_smul_comm]⟩
-  obtain ⟨G, hG⟩ := hdvd
+  obtain ⟨G, hG⟩ := (commute_mulLeft_right (R := R) y x).sub_dvd_aeval_sub_aeval p
+  rw [aeval_mulLeft, aeval_mulRight, hx, mulRight_zero_eq_zero, sub_zero] at hG
   intro z
   refine ⟨G (↑hy.unit⁻¹ * z), ?_⟩
   rw [← mul_apply_eq_comp, ← hG, mulLeft_apply, ← mul_assoc, IsUnit.mul_val_inv, one_mul]
@@ -114,10 +113,8 @@ variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A] {x y : A} {p : R[X]}
 unique solution `a` for every `z`. -/
 theorem existsUnique_mul_sub_mul_eq (hx : aeval x p = 0) (hy : IsUnit (aeval y p)) (z : A) :
     ∃! a, y * a - a * x = z := by
-  obtain ⟨a, ha⟩ := LinearMap.mulLeft_sub_mulRight_surjective hx hy z
-  rw [LinearMap.sub_apply, LinearMap.mulLeft_apply, LinearMap.mulRight_apply] at ha
-  refine ⟨a, ha, fun b hb ↦ LinearMap.mulLeft_sub_mulRight_injective hx hy.isRegular.left ?_⟩
-  simp only [LinearMap.sub_apply, LinearMap.mulLeft_apply, LinearMap.mulRight_apply, ha, hb]
+  simpa only [LinearMap.mulLeft_sub_mulRight_apply] using
+    ((Module.End.isUnit_iff _).1 (LinearMap.isUnit_mulLeft_sub_mulRight hx hy)).existsUnique z
 
 end TauCeti
 

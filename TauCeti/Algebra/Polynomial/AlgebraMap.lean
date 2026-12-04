@@ -13,6 +13,7 @@ public import Mathlib.Algebra.Ring.Idempotent
 public import Mathlib.RingTheory.Ideal.Defs
 public import Mathlib.RingTheory.Coprime.Basic
 import Mathlib.Algebra.Polynomial.Div
+import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Module
 import Mathlib.Tactic.Ring
@@ -52,8 +53,10 @@ Evaluation at `a : R` yields scalar towers `R → R[X] → C`
 (`Polynomial.isScalarTower_evalRingHom_left`) and `R[X] → R → C`
 (`Polynomial.isScalarTower_evalRingHom_right`).
 
-Evaluating a polynomial at left or right multiplication by `y` is left or right multiplication by
-its value at `y` (`LinearMap.aeval_mulLeft`, `LinearMap.aeval_mulRight`).
+For commuting elements `a` and `b` of an algebra, `a - b` divides `p(a) - p(b)`
+(`Commute.sub_dvd_aeval_sub_aeval`). Evaluating a polynomial at left or right multiplication by
+`y` is left or right multiplication by its value at `y` (`LinearMap.aeval_mulLeft`,
+`LinearMap.aeval_mulRight`).
 -/
 
 public section
@@ -208,6 +211,20 @@ theorem isIdempotentElem_aeval_mul_of_add_eq_one {A B u v : R[X]} (huv : u * A +
 end Bezout
 
 end Polynomial
+
+namespace Commute
+
+open Polynomial
+
+/-- For commuting elements `a` and `b` of an algebra, `a - b` divides `p(a) - p(b)`. -/
+theorem sub_dvd_aeval_sub_aeval {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A] {a b : A}
+    (h : Commute a b) (p : R[X]) : a - b ∣ aeval a p - aeval b p := by
+  rw [aeval_eq_sum_range, aeval_eq_sum_range, ← Finset.sum_sub_distrib]
+  refine Finset.dvd_sum fun i _ ↦ ?_
+  obtain ⟨c, hc⟩ := h.sub_dvd_pow_sub_pow i
+  exact ⟨p.coeff i • c, by rw [← smul_sub, hc, mul_smul_comm]⟩
+
+end Commute
 
 namespace LinearMap
 

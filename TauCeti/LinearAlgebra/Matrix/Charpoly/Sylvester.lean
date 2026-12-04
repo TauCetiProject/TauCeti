@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Algebra.Sylvester
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import TauCeti.Algebra.Polynomial.AlgebraMap
 import TauCeti.Algebra.Polynomial.LinearFactor
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 
 /-!
 # Sylvester equations and reordering of linear matrix factors
@@ -35,8 +36,8 @@ Over a field the reordering therefore exists exactly where `det Λ ≠ 0`.
 * `Matrix.isUnit_mulLeft_sub_mulRight_of_isCoprime`,
   `Matrix.existsUnique_mul_sub_mul_eq_of_isCoprime`: Sylvester's theorem for matrices with
   coprime characteristic polynomials.
-* `Matrix.existsUnique_mul_sub_mul_eq_of_isRoot`: the same over an algebraically closed field,
-  for matrices without a common eigenvalue.
+* `Matrix.existsUnique_mul_sub_mul_eq_of_isAlgClosed`: the same over an algebraically closed
+  field, for matrices without a common eigenvalue.
 * `Matrix.charmatrix_mul_charmatrix_eq_add_inv`, `Matrix.charpoly_add_inv`,
   `Matrix.charpoly_sub_inv`: the reordering identity and the exchange of characteristic
   polynomials.
@@ -76,7 +77,8 @@ theorem isUnit_mulLeft_sub_mulRight_of_isCoprime (h : IsCoprime X.charpoly Y.cha
 injective. -/
 theorem mul_sub_mul_injective_of_isCoprime (h : IsCoprime X.charpoly Y.charpoly) :
     Function.Injective fun Λ ↦ Y * Λ - Λ * X := fun _ _ hab ↦
-  ((Module.End.isUnit_iff _).1 (isUnit_mulLeft_sub_mulRight_of_isCoprime h)).1 (by simpa using hab)
+  ((Module.End.isUnit_iff _).1 (isUnit_mulLeft_sub_mulRight_of_isCoprime h)).1 <| by
+    simpa only [LinearMap.mulLeft_sub_mulRight_apply] using hab
 
 /-- If the characteristic polynomials of `X` and `Y` are coprime, the Sylvester equation
 `Y * Λ - Λ * X = Z` has a unique solution `Λ` for every `Z`. -/
@@ -87,7 +89,7 @@ theorem existsUnique_mul_sub_mul_eq_of_isCoprime (h : IsCoprime X.charpoly Y.cha
 
 /-- Over an algebraically closed field, if `X` and `Y` have no common eigenvalue, the Sylvester
 equation `Y * Λ - Λ * X = Z` has a unique solution `Λ` for every `Z`. -/
-theorem existsUnique_mul_sub_mul_eq_of_isRoot {K : Type*} [Field K] [IsAlgClosed K]
+theorem existsUnique_mul_sub_mul_eq_of_isAlgClosed {K : Type*} [Field K] [IsAlgClosed K]
     {X Y : Matrix n n K} (h : ∀ a, X.charpoly.IsRoot a → ¬Y.charpoly.IsRoot a)
     (Z : Matrix n n K) : ∃! Λ, Y * Λ - Λ * X = Z := by
   refine existsUnique_mul_sub_mul_eq_of_isCoprime
@@ -99,15 +101,6 @@ end Sylvester
 section Reordering
 
 variable {X Y S T : Matrix n n R}
-
-/-- Two products of monic linear matrix factors agree if and only if the sums and the products
-of their constant terms agree. -/
-theorem charmatrix_mul_charmatrix_eq_iff {S' T' : Matrix n n R} :
-    charmatrix S * charmatrix T = charmatrix S' * charmatrix T' ↔
-      S + T = S' + T' ∧ S * T = S' * T' := by
-  rw [← matPolyEquiv.injective.eq_iff, map_mul, map_mul, matPolyEquiv_charmatrix,
-    matPolyEquiv_charmatrix, matPolyEquiv_charmatrix, matPolyEquiv_charmatrix,
-    X_sub_C_mul_X_sub_C_eq_iff]
 
 /-- **Reordering two linear matrix factors.** If `Y * Λ - Λ * X = 1` for an invertible `Λ`, then
 `(z I - X) (z I - Y) = (z I - (X + Λ⁻¹)) (z I - (Y - Λ⁻¹))`. -/
