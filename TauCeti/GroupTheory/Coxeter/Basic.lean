@@ -246,6 +246,20 @@ every element is the product of a word in the generators, and the only such word
 theorem subsingleton_of_isEmpty [IsEmpty B] : Subsingleton W :=
   cs.wordProd_surjective.subsingleton
 
+/-- A Coxeter system with a unique simple reflection consists of the identity and that
+reflection. -/
+theorem univ_eq_pair_of_unique_index [Fintype W] [DecidableEq W] [Unique B] :
+    (Finset.univ : Finset W) = {1, cs.simple (default : B)} := by
+  have hmem : ∀ w : W, w = 1 ∨ w = cs.simple (default : B) := fun w =>
+    cs.simple_induction_left (p := fun v => v = 1 ∨ v = cs.simple (default : B)) w (Or.inl rfl)
+      fun v i hv => by
+        rw [Subsingleton.elim i (default : B)]
+        rcases hv with h | h
+        · exact Or.inr (by rw [h, mul_one])
+        · exact Or.inl (by rw [h, cs.simple_mul_simple_self])
+  ext w
+  simpa using hmem w
+
 /-- Two simple reflections commute when their entry of the Coxeter matrix is `2`. -/
 theorem commute_simple_of_eq_two {i i' : B} (h : M i i' = 2) :
     Commute (cs.simple i) (cs.simple i') := by

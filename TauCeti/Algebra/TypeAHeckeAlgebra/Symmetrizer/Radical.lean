@@ -15,7 +15,8 @@ import Mathlib.RingTheory.Nilpotent.Basic
 /-!
 # Full Hecke symmetrizers in the Jacobson radical
 
-The full weighted symmetrizer `C(a)` spans a central line in the finite Hecke algebra.
+For a root `a` of the Hecke quadratic relation, the full weighted symmetrizer `C(a)` spans
+a central line in the finite Hecke algebra.
 Its quasi-idempotence scalar is `P(a) = ∑ w, a ^ (2 * length w)`. When this scalar
 vanishes, the line is square-zero and lies in the Jacobson radical, over any commutative
 coefficient ring. Over a field the converse holds: if `P(a)` is nonzero, the normalized
@@ -45,8 +46,8 @@ variable {R : Type*} [CommRing R] {q : Rˣ} {n : ℕ}
 variable {W : Type*} [Group W] [Fintype W]
 variable {cs : CoxeterSystem (CoxeterMatrix.A (n - 1)) W} {a : R}
 
-/-- A full weighted symmetrizer whose normalization vanishes belongs to the Jacobson
-radical. The coefficient ring may have zero divisors. -/
+/-- A full weighted symmetrizer at a root of the Hecke quadratic relation whose normalization
+vanishes belongs to the Jacobson radical. The coefficient ring may have zero divisors. -/
 theorem parabolicEigenSum_univ_mem_jacobson_of_sum_eq_zero
     (ha : a * a = ((q : R) - ↑q⁻¹) * a + 1)
     (hP : (∑ w : W, a ^ (2 * cs.length w)) = 0) :
@@ -61,8 +62,9 @@ section Field
 
 variable {K : Type*} [Field K] {q : Kˣ} {a : K}
 
-/-- Over a field, the full weighted symmetrizer lies in the Jacobson radical exactly when
-its quasi-idempotence scalar vanishes. This includes repeated-root Hecke parameters. -/
+/-- Over a field, the full weighted symmetrizer at a root of the Hecke quadratic relation
+lies in the Jacobson radical exactly when its quasi-idempotence scalar vanishes.
+This includes repeated-root Hecke parameters. -/
 theorem parabolicEigenSum_univ_mem_jacobson_iff
     (ha : a * a = ((q : K) - ↑q⁻¹) * a + 1) :
     parabolicEigenSum (q := q) cs Set.univ a ∈ Ring.jacobson (TypeAHeckeAlgebra K q n) ↔
@@ -75,9 +77,9 @@ theorem parabolicEigenSum_univ_mem_jacobson_iff
     (((Ring.jacobson (TypeAHeckeAlgebra K q n)).restrictScalars K).smul_mem _ hx)
   exact smul_ne_zero (Units.ne_zero _) (parabolicEigenSum_ne_zero cs Set.univ a) he0
 
-/-- On the full symmetrizer line, radical membership is exactly annihilation by the
-normalization scalar. In particular its intersection with the radical is either zero or
-the whole line. -/
+/-- On the full symmetrizer line at a root of the Hecke quadratic relation, radical membership
+is exactly annihilation by the normalization scalar. In particular its intersection with
+the radical is either zero or the whole line. -/
 theorem smul_parabolicEigenSum_univ_mem_jacobson_iff
     (ha : a * a = ((q : K) - ↑q⁻¹) * a + 1) (r : K) :
     r • parabolicEigenSum (q := q) cs Set.univ a ∈ Ring.jacobson (TypeAHeckeAlgebra K q n) ↔
@@ -150,10 +152,7 @@ theorem nonempty_quotient_jacobson_two_algEquiv_of_sq_eq_neg_one (q : Kˣ)
   have hπ : (Algebra.ofId K _).comp χ = π := by
     apply hom_ext
     intro i
-    have hi : i = 0 := by
-      apply Fin.ext
-      omega
-    subst i
+    rw [Fin.eq_zero i]
     simpa [χ, π] using hT.symm
   refine ⟨(AlgEquiv.ofBijective (Algebra.ofId K _) ⟨(algebraMap K _).injective, ?_⟩).symm⟩
   intro x
