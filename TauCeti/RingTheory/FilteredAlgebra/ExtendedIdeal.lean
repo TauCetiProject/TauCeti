@@ -224,10 +224,10 @@ theorem extendedIdealCompletionMap_id :
 theorem extendedIdealCompletionMap_comp (g : B →ₐ[R] C) (f : A →ₐ[R] B) :
     I.extendedIdealCompletionMap (g.comp f) =
       (I.extendedIdealCompletionMap g).comp (I.extendedIdealCompletionMap f) := by
-  ext x k
-  obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective (extendedIdealCompletionProjection I k x)
-  simp only [AlgHom.comp_apply, extendedIdealCompletionProjection_extendedIdealCompletionMap, ← ha,
-    quotient_map_mkₐ, Quotient.mkₐ_eq_mk]
+  rw [extendedIdealCompletionMap, extendedIdealCompletionMap, extendedIdealCompletionMap,
+    ← AlgFiltration.mapCompletionₐ_comp]
+  -- The composite carries the cutoff `id ∘ id`; any two valid cutoffs give the same map.
+  exact AlgFiltration.mapCompletionₐ_eq _ _ _ _ _ _ _ _ _
 
 end Map
 
