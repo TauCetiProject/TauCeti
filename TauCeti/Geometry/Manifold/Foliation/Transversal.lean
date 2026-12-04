@@ -26,7 +26,7 @@ space of leaves. This file sets up the notion and its basic properties. Transver
 for a foliation of a manifold over any nontrivially normed field; completeness refers to the leaves,
 which are defined for real manifolds.
 
-* A transversal has injective differential (`TauCeti.Foliation.IsTransversal.injective_mfderiv`),
+* A transversal has injective differential (`TauCeti.Foliation.IsTransversal.mfderiv_injective`),
   and a nonzero tangent vector of it is never tangent to the foliation
   (`TauCeti.Foliation.IsTransversal.mfderiv_mem_distribution_iff`).
 * A transversal of a foliation of rank `k` of a manifold modelled on a finite-dimensional space
@@ -104,7 +104,7 @@ theorem IsTransversal.disjoint (h : F.IsTransversal J m ι) (z : N) :
   (h.isCompl z).disjoint
 
 /-- A `C^m` transversal, `m ≠ 0`, has injective differential. -/
-theorem IsTransversal.injective_mfderiv (h : F.IsTransversal J m ι) (hm : m ≠ 0) (z : N) :
+theorem IsTransversal.mfderiv_injective (h : F.IsTransversal J m ι) (hm : m ≠ 0) (z : N) :
     Injective (mfderiv J I ι z) :=
   h.isSmoothEmbedding.isImmersion.mfderiv_injective hm z
 
@@ -112,7 +112,7 @@ theorem IsTransversal.injective_mfderiv (h : F.IsTransversal J m ι) (hm : m ≠
 `0`. -/
 theorem IsTransversal.mfderiv_mem_distribution_iff (h : F.IsTransversal J m ι) (hm : m ≠ 0)
     {z : N} {v : TangentSpace J z} : mfderiv J I ι z v ∈ F.distribution (ι z) ↔ v = 0 := by
-  refine ⟨fun hv ↦ h.injective_mfderiv hm z ?_, fun hv ↦ by simp [hv]⟩
+  refine ⟨fun hv ↦ h.mfderiv_injective hm z ?_, fun hv ↦ by simp [hv]⟩
   rw [map_zero]
   exact (Submodule.disjoint_def.mp (h.disjoint z)) _ (LinearMap.mem_range_self _ v) hv
 
@@ -121,7 +121,7 @@ finite-dimensional space `E` and `F` has rank `k`, the model space `G` of a `C^m
 `m ≠ 0`, with nonempty source has `finrank G + k = finrank E`. -/
 theorem IsTransversal.finrank_add_eq [FiniteDimensional 𝕜 E] (h : F.IsTransversal J m ι)
     (hm : m ≠ 0) (z : N) : finrank 𝕜 G + k = finrank 𝕜 E := by
-  have hrange := LinearMap.finrank_range_of_inj (h.injective_mfderiv hm z)
+  have hrange := LinearMap.finrank_range_of_inj (h.mfderiv_injective hm z)
   have hsum := Submodule.finrank_add_eq_of_isCompl (h.isCompl z)
   rw [hrange, F.finrank_distribution] at hsum
   -- The tangent spaces `TangentSpace J z` and `TangentSpace I (ι z)` are `G` and `E` by
