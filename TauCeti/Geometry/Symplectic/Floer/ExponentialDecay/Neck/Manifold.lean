@@ -113,34 +113,6 @@ private theorem isOpen_and_contDiffOn_comp_and_subset {k : WithTop ℕ∞}
     φ.contDiffOn_comp_of_contMDiffOn hk (hu.mono inter_subset_left) fun _ hz ↦ hz.2,
     fun z hz ↦ ⟨hab hz, hBφ (huB z.1 hz.1 z.2)⟩⟩
 
-/-- At a point `z` of an open set on which `u` is `Cⁿ`, with `u z ∈ B ⊆ φ.source`, the coordinate
-map `φ ∘ u` has the energy density of `u` for the cylindrical perturbation, and solves the
-coordinate Floer equation for the structure `J'` read in the chart wherever `u` solves the Floer
-equation for `J`. -/
-private theorem floerEnergyDensity_comp_and_isComplexLinearMap (hω : ω.IsNondegenerate)
-    (φ : PartialDiffeomorph I 𝓘(ℝ, V) M V (⊤ : ℕ∞)) {n : WithTop ℕ∞} (hn : n ≠ 0)
-    (hφ : ∀ y ∈ B, ∀ v w : TangentSpace I y,
-      ω.eval₂ y v w = ω₀ (mvfderiv I φ y v) (mvfderiv I φ y w))
-    (hHH' : ∀ t, ∀ y ∈ B, H t =ᶠ[𝓝 y] H' t ∘ φ) (hH' : ContDiff ℝ 1 (uncurry H'))
-    (hBφ : B ⊆ φ.source) {u : ℝ × ℝ → M} {U : Set (ℝ × ℝ)} (hU : IsOpen U)
-    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n u U) {z : ℝ × ℝ} (hz : z ∈ U) (huz : u z ∈ B) :
-    ω₀.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H' w.2) (φ ∘ u) z =
-        ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z ∧
-      ∀ {J : AlmostComplexStructure (TangentSpace I (u z))} {J' : AlmostComplexStructure V},
-        IsComplexLinearMap J J' (mvfderiv I φ (u z)).toLinearMap →
-        IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
-          (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z).toLinearMap →
-        IsComplexLinearMap (AlmostComplexStructure.product ℝ) J'
-          (ω₀.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H' w.2) (φ ∘ u) z).toLinearMap := by
-  have hum := (hu.contMDiffAt (hU.mem_nhds hz)).mdifferentiableAt hn
-  have hφx := φ.mdifferentiableAt (by simp) (hBφ huz)
-  have hsurj := (φ.bijective_mvfderiv (by simp) (hBφ huz)).surjective
-  have hH'z := (hH'.comp (contDiff_prodMk_right z.2)).differentiable one_ne_zero (φ (u z))
-  exact ⟨hω.floerEnergyDensity_comp hum hφx hsurj (hφ _ huz) EventuallyEq.rfl (hHH' z.2 _ huz)
-      (differentiableAt_const _) hH'z,
-    fun hJJ' hfl ↦ (hω.isComplexLinearMap_perturbedFDeriv_comp_iff hum hφx hsurj (hφ _ huz)
-      EventuallyEq.rfl (hHH' z.2 _ huz) (differentiableAt_const _) hH'z hJJ').2 hfl⟩
-
 omit [FiniteDimensional ℝ E] in
 /-- The energy of `u` over `[a, b] × [0, 1]` is the energy of its coordinate map when the two
 energy densities agree there. -/
@@ -202,7 +174,7 @@ theorem exists_pos_forall_setIntegral_floerEnergyDensity_le_mul_exp_add_exp
   obtain ⟨hU', hcd, hsub⟩ :=
     isOpen_and_contDiffOn_comp_and_subset φ (WithTop.coe_le_coe.2 le_top) hU hu hab huB hBφ
   have hchart (z : ℝ × ℝ) (hz : z ∈ Icc a b ×ˢ Icc (0 : ℝ) 1) :=
-    floerEnergyDensity_comp_and_isComplexLinearMap (n := 2) hω φ (by simp) hφ hHH'
+    hω.floerEnergyDensity_comp_and_isComplexLinearMap_of_contMDiffOn (n := 2) φ (by simp) hφ hHH'
       (hH'.of_le (by norm_num)) hBφ hU hu (hab ⟨hz.1, mem_univ _⟩) (huB z.1 hz.1 z.2)
   have h := hdecay (u := φ ∘ u) (J := J') hU' hcd hsub (fun s hs ↦ congrArg φ (hper s hs)) hJc
     hJM (fun z hz ↦ (hchart z hz).2 (hJJ' z hz) (hfloer z hz)) hclose h₁ h₁₂ h₂
@@ -256,7 +228,7 @@ theorem exists_pos_forall_norm_sub_le_mul_exp_min
   obtain ⟨hU', hcd, hsub⟩ :=
     isOpen_and_contDiffOn_comp_and_subset φ (WithTop.coe_le_coe.2 le_top) hU hu hab huB hBφ
   have hchart (z : ℝ × ℝ) (hz : z ∈ Icc a b ×ˢ Icc (0 : ℝ) 1) :=
-    floerEnergyDensity_comp_and_isComplexLinearMap (n := 2) hω φ (by simp) hφ hHH'
+    hω.floerEnergyDensity_comp_and_isComplexLinearMap_of_contMDiffOn (n := 2) φ (by simp) hφ hHH'
       (hH'.of_le (by norm_num)) hBφ hU hu (hab ⟨hz.1, mem_univ _⟩) (huB z.1 hz.1 z.2)
   have h := hloop (u := φ ∘ u) (J := J') hU' hcd hsub (fun s hs ↦ congrArg φ (hper s hs)) hJc
     hJM (fun z hz ↦ (hchart z hz).2 (hJJ' z hz) (hfloer z hz)) hclose hL s hs t ht
@@ -268,22 +240,6 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
   {ω₀ : SymplecticForm V} {H' : ℝ → V → ℝ}
   {J : ℝ → (y : M) → AlmostComplexStructure (TangentSpace I y)}
   {J' : ℝ → V → AlmostComplexStructure V} {W : Set (ℝ × V)} {x : ℝ → V}
-
-omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ V] in
-/-- The data of a time-dependent family `J_t` on `M`, read in a chart through a family `J'_t` near
-the image of a compact set `B` on which `J_t` is tamed by `ω`, give the hypotheses of the
-small-energy neck estimates for the coordinate maps: `φ(B)` is compact and `J'_t` is tamed by
-`ω₀` on it. -/
-private theorem isCompact_image_and_tames (hω : ω.IsNondegenerate)
-    (φ : PartialDiffeomorph I 𝓘(ℝ, V) M V (⊤ : ℕ∞))
-    (hφ : ∀ y ∈ B, ∀ v w : TangentSpace I y,
-      ω.eval₂ y v w = ω₀ (mvfderiv I φ y v) (mvfderiv I φ y w))
-    (hJJ' : ∀ t, ∀ y ∈ B, IsComplexLinearMap (J t y) (J' t (φ y)) (mvfderiv I φ y).toLinearMap)
-    (hB : IsCompact B) (hBφ : B ⊆ φ.source)
-    (hJt : ∀ t, ∀ y ∈ B, (hω.symplecticFormAt y).Tames (J t y)) :
-    IsCompact (φ '' B) ∧ ∀ t, ∀ y ∈ φ '' B, ω₀.Tames (J' t y) :=
-  ⟨hB.image_of_continuousOn (φ.contMDiffOn.continuousOn.mono hBφ),
-    fun t _ ↦ hω.tames_of_mem_image φ hφ (hJJ' t) hBφ (hJt t)⟩
 
 /-- **`∂ₛ` of a neck in a symplectic chart decays exponentially towards its middle.** Let `φ` be a
 smooth partial diffeomorphism from `M` onto an open subset of `V`, pulling the symplectic form `ω₀`
@@ -326,7 +282,10 @@ theorem exists_pos_forall_norm_fderiv_apply_one_zero_le_mul_sqrt_mul_exp_min
         C * √(∫ z in Icc a b ×ˢ Icc 0 1,
           ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) *
           Real.exp (-(κ * min (s - a) (b - s))) := by
-  obtain ⟨hK, hJ't⟩ := isCompact_image_and_tames hω φ hφ hJJ' hB hBφ hJt
+  -- In the chart, `φ(B)` is compact and `J'` is tamed by `ω₀` over `ℝ × φ(B)`.
+  have hK := hB.image_of_continuousOn (φ.contMDiffOn.continuousOn.mono hBφ)
+  have hJ't : ∀ t, ∀ y ∈ φ '' B, ω₀.Tames (J' t y) := fun t _ ↦
+    hω.tames_of_mem_image φ hφ (hJJ' t) hBφ (hJt t)
   obtain ⟨δ, hδ, ρ, hρ, κ, hκ, C, hderiv⟩ :=
     TauCeti.SymplecticForm.exists_pos_forall_norm_fderiv_apply_one_zero_le_mul_sqrt_mul_exp_min
       (ω := ω₀) hH' hH'per hW hJ' hJ'per hK hBW hJ't hx hx1 hnd
@@ -334,7 +293,7 @@ theorem exists_pos_forall_norm_fderiv_apply_one_zero_le_mul_sqrt_mul_exp_min
   obtain ⟨hU', hcd, hsub⟩ :=
     isOpen_and_contDiffOn_comp_and_subset φ (WithTop.coe_le_coe.2 le_top) hU hu hab huB hBφ
   have hchart (z : ℝ × ℝ) (hz : z ∈ Icc a b ×ˢ Icc (0 : ℝ) 1) :=
-    floerEnergyDensity_comp_and_isComplexLinearMap (n := 3) hω φ (by simp) hφ hHH'
+    hω.floerEnergyDensity_comp_and_isComplexLinearMap_of_contMDiffOn (n := 3) φ (by simp) hφ hHH'
       (hH'.of_le (by norm_num)) hBφ hU hu (hab ⟨hz.1, mem_univ _⟩) (huB z.1 hz.1 z.2)
   have hEq := setIntegral_floerEnergyDensity_comp a b fun z hz ↦ (hchart z hz).1
   have h := hderiv hU' hcd hsub (fun s hs t ↦ congrArg φ (hper s hs t))
@@ -379,7 +338,10 @@ theorem exists_pos_forall_norm_sub_le_mul_exp_min_of_setIntegral_le
       ∫ z in Icc a b ×ˢ Icc 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z ≤ δ →
       ∀ s ∈ Icc (a + ρ) (b - ρ), ∀ t ∈ Icc (0 : ℝ) 1,
         ‖φ (u (s, t)) - x t‖ ≤ C * Real.exp (-(κ * min (s - a) (b - s))) := by
-  obtain ⟨hK, hJ't⟩ := isCompact_image_and_tames hω φ hφ hJJ' hB hBφ hJt
+  -- In the chart, `φ(B)` is compact and `J'` is tamed by `ω₀` over `ℝ × φ(B)`.
+  have hK := hB.image_of_continuousOn (φ.contMDiffOn.continuousOn.mono hBφ)
+  have hJ't : ∀ t, ∀ y ∈ φ '' B, ω₀.Tames (J' t y) := fun t _ ↦
+    hω.tames_of_mem_image φ hφ (hJJ' t) hBφ (hJt t)
   obtain ⟨δ, hδ, ρ, hρ, κ, hκ, C, hloop⟩ :=
     TauCeti.SymplecticForm.exists_pos_forall_norm_sub_le_mul_exp_min_of_setIntegral_le
       (ω := ω₀) hH' hH'per hW hJ' hJ'per hK hBW hJ't hx hx1 hnd
@@ -387,7 +349,7 @@ theorem exists_pos_forall_norm_sub_le_mul_exp_min_of_setIntegral_le
   obtain ⟨hU', hcd, hsub⟩ :=
     isOpen_and_contDiffOn_comp_and_subset φ (WithTop.coe_le_coe.2 le_top) hU hu hab huB hBφ
   have hchart (z : ℝ × ℝ) (hz : z ∈ Icc a b ×ˢ Icc (0 : ℝ) 1) :=
-    floerEnergyDensity_comp_and_isComplexLinearMap (n := 3) hω φ (by simp) hφ hHH'
+    hω.floerEnergyDensity_comp_and_isComplexLinearMap_of_contMDiffOn (n := 3) φ (by simp) hφ hHH'
       (hH'.of_le (by norm_num)) hBφ hU hu (hab ⟨hz.1, mem_univ _⟩) (huB z.1 hz.1 z.2)
   exact hloop hU' hcd hsub (fun s hs t ↦ congrArg φ (hper s hs t))
     (fun s hs t ↦ ⟨u (s, t), huB s hs t, rfl⟩)
@@ -435,7 +397,10 @@ theorem exists_pos_forall_norm_sub_add_norm_fderiv_sub_smulRight_le_mul_exp_min
         ‖fderiv ℝ (φ ∘ u) (s, t) -
           (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω₀.hamiltonianVectorField (H' t) (x t))‖ ≤
           C * Real.exp (-(κ * min (s - a) (b - s))) := by
-  obtain ⟨hK, hJ't⟩ := isCompact_image_and_tames hω φ hφ hJJ' hB hBφ hJt
+  -- In the chart, `φ(B)` is compact and `J'` is tamed by `ω₀` over `ℝ × φ(B)`.
+  have hK := hB.image_of_continuousOn (φ.contMDiffOn.continuousOn.mono hBφ)
+  have hJ't : ∀ t, ∀ y ∈ φ '' B, ω₀.Tames (J' t y) := fun t _ ↦
+    hω.tames_of_mem_image φ hφ (hJJ' t) hBφ (hJt t)
   obtain ⟨δ, hδ, ρ, hρ, κ, hκ, C, hC1⟩ :=
     TauCeti.SymplecticForm.exists_pos_forall_norm_sub_add_norm_fderiv_sub_smulRight_le_mul_exp_min
       (ω := ω₀) hH' hH'per hW hJ' hJ'per hK hBW hJ't hx hx1 hnd
@@ -443,7 +408,7 @@ theorem exists_pos_forall_norm_sub_add_norm_fderiv_sub_smulRight_le_mul_exp_min
   obtain ⟨hU', hcd, hsub⟩ :=
     isOpen_and_contDiffOn_comp_and_subset φ (WithTop.coe_le_coe.2 le_top) hU hu hab huB hBφ
   have hchart (z : ℝ × ℝ) (hz : z ∈ Icc a b ×ˢ Icc (0 : ℝ) 1) :=
-    floerEnergyDensity_comp_and_isComplexLinearMap (n := 3) hω φ (by simp) hφ hHH'
+    hω.floerEnergyDensity_comp_and_isComplexLinearMap_of_contMDiffOn (n := 3) φ (by simp) hφ hHH'
       (hH'.of_le (by norm_num)) hBφ hU hu (hab ⟨hz.1, mem_univ _⟩) (huB z.1 hz.1 z.2)
   exact hC1 hU' hcd hsub (fun s hs t ↦ congrArg φ (hper s hs t))
     (fun s hs t ↦ ⟨u (s, t), huB s hs t, rfl⟩)
