@@ -34,7 +34,7 @@ namespace TauCeti.Examples.DeltaRingTorsion
 
 open DeltaRing
 
-variable (p : ℕ) [hp : Fact p.Prime]
+variable (p : ℕ) [Fact p.Prime]
 
 /-! ### `ℤ_p[C_p]`: reduced, Frobenius not injective -/
 
@@ -66,8 +66,8 @@ theorem x_ne_one : x p ≠ 1 := by
 /-- `φ(x) = x ^ p = 1` in `ℤ_p[C_p]`. -/
 theorem frobenius_x : @frobenius p _ _ _ (deltaRingGroupAlgebra p) (x p) = 1 := by
   let := deltaRingGroupAlgebra p
-  rw [frobenius_monoidAlgebra_single (delta_single_monoidAlgebra _), ← ofAdd_nsmul,
-    nsmul_eq_mul, ZMod.natCast_self, zero_mul, ofAdd_zero, map_one, MonoidAlgebra.one_def]
+  rw [frobenius_monoidAlgebra_single (delta_single_monoidAlgebra _)]
+  simp [← ofAdd_nsmul, MonoidAlgebra.one_def]
 
 /-- **`φ(x − 1) = 0`** in `ℤ_p[C_p]`, although `x − 1 ≠ 0`. -/
 example : @frobenius p _ _ _ (deltaRingGroupAlgebra p) (x p - 1) = 0 ∧ x p - 1 ≠ 0 := by
@@ -102,15 +102,13 @@ theorem snd_φB (z : B p) : (φB p z).snd = p * z.snd :=
 
 /-- `p` is a nonzerodivisor of `ℤ_p ⊕ ℤ_p ε`. -/
 theorem isRegular_natCast_B : IsRegular (p : B p) := by
-  have hp0 : (p : ℤ_[p]) ≠ 0 := Nat.cast_ne_zero.2 hp.out.ne_zero
+  have hpr := (PadicInt.isRegular_natCast_p (p := p)).left
   have key (z : B p) (hz : (p : B p) * z = 0) : z = 0 := by
     have h1 := congrArg fst hz
     have h2 := congrArg snd hz
     simp only [fst_mul, snd_mul, fst_natCast, snd_natCast, fst_zero, snd_zero] at h1 h2
     simp only [smul_eq_mul, op_smul_eq_mul, zero_mul, add_zero] at h2
-    refine TrivSqZeroExt.ext ?_ ?_
-    · exact (mul_eq_zero.1 h1).resolve_left hp0
-    · exact (mul_eq_zero.1 h2).resolve_left hp0
+    exact TrivSqZeroExt.ext (hpr.mul_left_eq_zero_iff.1 h1) (hpr.mul_left_eq_zero_iff.1 h2)
   exact isRegular_iff_eq_zero_of_mul.2 ⟨key, fun z hz ↦ key z (by rw [mul_comm, hz])⟩
 
 /-- `a + bε ↦ a + pbε` is a Frobenius lift of `ℤ_p ⊕ ℤ_p ε`: modulo `p` it is `a ↦ a`,
@@ -135,11 +133,10 @@ def deltaRingB : DeltaRing p (B p) :=
 /-- **The Frobenius of `ℤ_p ⊕ ℤ_p ε` is injective**, so it is `p`-torsion-free. -/
 example : Function.Injective (@frobenius p _ _ _ (deltaRingB p)) := by
   rw [deltaRingB, frobenius_ofFrobeniusLift]
-  have hp0 : (p : ℤ_[p]) ≠ 0 := Nat.cast_ne_zero.2 hp.out.ne_zero
   intro z w h
   refine TrivSqZeroExt.ext ?_ ?_
   · simpa only [fst_φB] using congrArg fst h
-  · simpa only [snd_φB, mul_right_inj' hp0] using congrArg snd h
+  · exact PadicInt.isRegular_natCast_p.left (by simpa only [snd_φB] using congrArg snd h)
 
 /-- **`ℤ_p ⊕ ℤ_p ε` is not reduced**: `ε ≠ 0` but `ε ^ 2 = 0`. -/
 example : ¬ IsReduced (B p) := by
