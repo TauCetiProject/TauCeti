@@ -18,12 +18,14 @@ set_option doc.verso true
 /-!
 # The generic full-Cartan Lie carrier
 
-Both
+The carrier $`Y \times (\Phi \to_0 \mathbb{Z})`, for an abelian Cartan group $`Y` and a root
+index type $`\Phi`, is shared by two $`\mathbb{Z}`-Lie algebra constructions.
+{name (scope := "TauCeti.Algebra.Lie.Chevalley.Basic")}`RootPairing.ChevalleyLieAlgebra` uses it
+for the cocharacter group $`Y` of a root datum.
 {name (scope := "TauCeti.Algebra.Lie.NormTwoShell.FullCartan.Basic")}`Matrix.FullShellLieAlgebra`
-and {name (scope := "TauCeti.Algebra.Lie.Chevalley.Basic")}`RootPairing.ChevalleyLieAlgebra`
-realize a $`\mathbb{Z}`-Lie algebra on $`Y \times (\Phi \to_0 \mathbb{Z})` for an abelian Cartan
-group $`Y` (retaining central directions and torsion with no chosen splitting) and root index type
-$`\Phi`.
+uses it for the norm-two shell of an integer Gram matrix $`B`, where $`Y` may retain central
+directions and torsion with no chosen splitting; there its bracket is a Lie ring when $`B` is
+positive definite with even diagonal.
 This file factors out {forward}`TauCeti.FullCartan`, {forward}`TauCeti.FullCartan.cartan`,
 {forward}`TauCeti.FullCartan.root`, {forward}`TauCeti.FullCartan.linearMap_ext`,
 {forward}`TauCeti.FullCartan.bracketBilin`, and generator-reduction Lie axioms
