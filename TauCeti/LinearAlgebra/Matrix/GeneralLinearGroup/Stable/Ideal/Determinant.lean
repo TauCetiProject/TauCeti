@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DeterminantK1
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stable.Ideal.Units
+import TauCeti.Algebra.Group.Subgroup.SplitKernel
 
 /-!
 # The relative determinant and `SK₁` of an ideal
@@ -54,10 +55,11 @@ relative determinant is an isomorphism `K₁(R, I) ≃* U(R, I)`, and `K₁(R, I
 
 ## Implementation notes
 
-The splitting `TauCeti.idealAlgebraicK1.equivUnitsProdSpecial`, its component lemmas and
-`TauCeti.idealAlgebraicK1.detEquiv` adapt the absolute constructions
-`TauCeti.AlgebraicK1.equivUnitsProdSpecial` and `TauCeti.AlgebraicK1.detEquiv` of
-`TauCeti/LinearAlgebra/Matrix/GeneralLinearGroup/DeterminantK1.lean` from `K₁(R)` to `K₁(R, I)`.
+The splitting `TauCeti.idealAlgebraicK1.equivUnitsProdSpecial` is the splitting
+`MonoidHom.mulEquivKerProdOfRightInverse` of the relative determinant along `u ↦ [(u)]`, with its
+factors swapped. It, its component lemmas and `TauCeti.idealAlgebraicK1.detEquiv` follow the
+absolute `TauCeti.AlgebraicK1.equivUnitsProdSpecial` and `TauCeti.AlgebraicK1.detEquiv` of
+`TauCeti/LinearAlgebra/Matrix/GeneralLinearGroup/DeterminantK1.lean`, from `K₁(R)` to `K₁(R, I)`.
 
 ## References
 
@@ -171,40 +173,39 @@ theorem comap_toAlgebraicK1_specialAlgebraicK1 :
 namespace idealAlgebraicK1
 
 variable (I) in
+/-- The kernel of the relative determinant is `SK₁(R, I)`. -/
+theorem ker_det : (det I).ker = specialIdealAlgebraicK1 I :=
+  (rfl)
+
+variable (I) in
 /-- The **determinant splitting** `K₁(R, I) ≃* U(R, I) × SK₁(R, I)` of an ideal `I` of a
 commutative ring: a class `x` goes to its relative determinant and to `x · [(det x)⁻¹]`. -/
 def equivUnitsProdSpecial :
-    idealAlgebraicK1 I ≃* I.asIdeal.principalUnitGroup × specialIdealAlgebraicK1 I where
-  toFun x := (det I x, ⟨x * ofUnits I (det I x)⁻¹, by simp⟩)
-  invFun p := ofUnits I p.1 * p.2
-  left_inv x := by simp
-  right_inv p := by
-    have hp : det I p.2 = 1 := mem_specialIdealAlgebraicK1_iff.1 p.2.property
-    ext <;> simp [hp, mul_comm]
-  map_mul' x y := by
-    refine Prod.ext (map_mul _ x y) (Subtype.ext ?_)
-    simp only [map_mul, mul_inv]
-    exact mul_mul_mul_comm ..
+    idealAlgebraicK1 I ≃* I.asIdeal.principalUnitGroup × specialIdealAlgebraicK1 I :=
+  -- Split along the section `u ↦ [(u)]` of the relative determinant, whose kernel is `SK₁(R, I)`.
+  ((det I).mulEquivKerProdOfRightInverse (ofUnits I) det_ofUnits fun _ _ ↦ Commute.all _ _).trans <|
+    MulEquiv.prodComm.trans <| .prodCongr (.refl _) (.subgroupCongr (ker_det I))
 
 /-- The first component of the determinant splitting is the relative determinant. -/
 @[simp]
 theorem equivUnitsProdSpecial_apply_fst (x : idealAlgebraicK1 I) :
-    (equivUnitsProdSpecial I x).1 = det I x :=
-  (rfl)
+    (equivUnitsProdSpecial I x).1 = det I x := by
+  simp [equivUnitsProdSpecial, MulEquiv.prodCongr]
 
 /-- The second component of the determinant splitting of `x` is `x · [(det x)⁻¹]`. -/
 @[simp]
 theorem coe_equivUnitsProdSpecial_apply_snd (x : idealAlgebraicK1 I) :
-    ((equivUnitsProdSpecial I x).2 : idealAlgebraicK1 I) = x * ofUnits I (det I x)⁻¹ :=
-  (rfl)
+    ((equivUnitsProdSpecial I x).2 : idealAlgebraicK1 I) = x * ofUnits I (det I x)⁻¹ := by
+  simp [equivUnitsProdSpecial, MulEquiv.prodCongr]
 
 /-- The inverse of the determinant splitting multiplies the class of a unit with a class in
 `SK₁(R, I)`. -/
 @[simp]
 theorem equivUnitsProdSpecial_symm_apply
     (p : I.asIdeal.principalUnitGroup × specialIdealAlgebraicK1 I) :
-    (equivUnitsProdSpecial I).symm p = ofUnits I p.1 * p.2 :=
-  (rfl)
+    (equivUnitsProdSpecial I).symm p = ofUnits I p.1 * p.2 := by
+  rw [mul_comm]
+  simp [equivUnitsProdSpecial, MulEquiv.prodCongr]
 
 /-- The relative determinant is injective when `SK₁(R, I)` is trivial. -/
 theorem det_injective_of_specialIdealAlgebraicK1_eq_bot (h : specialIdealAlgebraicK1 I = ⊥) :

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stable.Ideal
+import TauCeti.Algebra.Group.Subgroup.SplitKernel
 
 /-!
 # Relative `K₁` of a split surjection
@@ -97,60 +98,38 @@ namespace AlgebraicK1
 
 variable {f : R →+* S} {s : S →+* R} (hs : f.comp s = RingHom.id S)
 
-include hs in
-/-- The homomorphism `K₁(S) × K₁(R, ker f) →* K₁(R)`, `(y, z) ↦ s(y) · z`, is bijective when `s` is
-a section of `f`. -/
-private theorem bijective_coprod_map_toAlgebraicK1 :
-    Function.Bijective ((map s).coprod (idealAlgebraicK1.toAlgebraicK1 (ker f))) := by
-  have hexact := idealAlgebraicK1.mulExact_toAlgebraicK1_map
-    (Function.LeftInverse.surjective (f := f) (RingHom.congr_fun hs))
-  refine ⟨(injective_iff_map_eq_one _).2 fun ⟨y, z⟩ h ↦ ?_, fun x ↦ ?_⟩
-  · simp only [MonoidHom.coprod_apply] at h
-    -- Applying `f` kills `z` and recovers `y`.
-    have hy : y = 1 := by
-      simpa [map_map_of_comp_eq_id hs, hexact.apply_apply_eq_one] using congrArg (map f) h
-    subst hy
-    rw [map_one, one_mul] at h
-    rw [idealAlgebraicK1.toAlgebraicK1_injective_of_comp_eq_id hs (h.trans (map_one _).symm),
-      Prod.mk_one_one]
-  · -- `x · s(f(x))⁻¹` dies in `K₁(S)`, so it comes from `K₁(R, ker f)`.
-    obtain ⟨z, hz⟩ := (hexact (x * (map s (map f x))⁻¹)).1 (by
-      rw [map_mul, map_inv, map_map_of_comp_eq_id hs, mul_inv_cancel])
-    refine ⟨(map f x, z), ?_⟩
-    simp only [MonoidHom.coprod_apply, hz]
-    exact mul_inv_cancel_comm_assoc _ _
-
 /-- **The split exact sequence of relative `K₁`.** For a ring homomorphism `f : R →+* S` with a
 section `s`, `K₁(R)` is the product of `K₁(S)` and `K₁(R, ker f)`: the inverse sends `(y, z)` to
 `s(y) · z`. -/
 def equivProdIdealAlgebraicK1 : AlgebraicK1 R ≃* AlgebraicK1 S × idealAlgebraicK1 (ker f) :=
-  (MulEquiv.ofBijective _ (bijective_coprod_map_toAlgebraicK1 hs)).symm
+  -- Split along the section `map s` of `map f`, then identify the kernel of `map f` with
+  -- `K₁(R, ker f)`: the forgetful map is injective, and its image is that kernel by exactness.
+  ((map f).mulEquivKerProdOfRightInverse (map s) (map_map_of_comp_eq_id hs)
+    fun _ _ ↦ Commute.all _ _).trans <| MulEquiv.prodComm.trans <| .prodCongr (.refl _) <|
+      (MulEquiv.subgroupCongr (idealAlgebraicK1.mulExact_toAlgebraicK1_map
+        (Function.LeftInverse.surjective (f := f) (RingHom.congr_fun hs))).monoidHom_ker_eq).trans
+        (MonoidHom.ofInjective (idealAlgebraicK1.toAlgebraicK1_injective_of_comp_eq_id hs)).symm
 
 /-- The inverse of the splitting sends `(y, z)` to `s(y) · z`. -/
 @[simp]
 theorem equivProdIdealAlgebraicK1_symm_apply (p : AlgebraicK1 S × idealAlgebraicK1 (ker f)) :
     (equivProdIdealAlgebraicK1 hs).symm p =
-      map s p.1 * idealAlgebraicK1.toAlgebraicK1 (ker f) p.2 :=
-  (rfl)
+      map s p.1 * idealAlgebraicK1.toAlgebraicK1 (ker f) p.2 := by
+  rw [mul_comm]
+  simp [equivProdIdealAlgebraicK1, MulEquiv.prodCongr, MonoidHom.ofInjective_apply]
 
 /-- The first component of the splitting is the map `K₁(R) → K₁(S)` induced by `f`. -/
 @[simp]
 theorem equivProdIdealAlgebraicK1_apply_fst (x : AlgebraicK1 R) :
     (equivProdIdealAlgebraicK1 hs x).1 = map f x := by
-  conv_rhs => rw [← (equivProdIdealAlgebraicK1 hs).symm_apply_apply x]
-  rw [equivProdIdealAlgebraicK1_symm_apply, map_mul, map_map_of_comp_eq_id hs,
-    (idealAlgebraicK1.mulExact_toAlgebraicK1_map
-      (Function.LeftInverse.surjective (f := f) (RingHom.congr_fun hs))).apply_apply_eq_one,
-    mul_one]
+  simp [equivProdIdealAlgebraicK1, MulEquiv.prodCongr]
 
 /-- The second component of the splitting of `x` maps to `x · s(f(x))⁻¹` in `K₁(R)`. -/
 @[simp]
 theorem toAlgebraicK1_equivProdIdealAlgebraicK1_apply_snd (x : AlgebraicK1 R) :
     idealAlgebraicK1.toAlgebraicK1 (ker f) (equivProdIdealAlgebraicK1 hs x).2 =
       x * (map s (map f x))⁻¹ := by
-  have h := (equivProdIdealAlgebraicK1 hs).symm_apply_apply x
-  rw [equivProdIdealAlgebraicK1_symm_apply, equivProdIdealAlgebraicK1_apply_fst] at h
-  exact eq_mul_inv_of_mul_eq ((mul_comm _ _).trans h)
+  simp [equivProdIdealAlgebraicK1, MulEquiv.prodCongr]
 
 end AlgebraicK1
 
