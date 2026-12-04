@@ -98,6 +98,8 @@ plus one divides the degree.
   `TauCeti.MulAction.eq_top_of_characteristic_of_stabilizer_eq_bot`: in a quasi-primitive action,
   a subgroup acting regularly contains no nontrivial normal subgroup of the whole group other
   than itself, so a regular normal subgroup is characteristically simple.
+* `Subgroup.isPreprimitive_of_isMulCommutative_of_isPretransitive`: a quasi-primitive action of a
+  group with a transitive commutative subgroup is primitive.
 * `MulAction.IsBlock.setOf_stabilizer_eq_of_normal`: for a normal subgroup `N`, the points with a
   given stabilizer in `N` form a block.
 * `TauCeti.MulAction.fixedPoints_stabilizer_eq_singleton_of_normal`: in a faithful primitive
@@ -431,6 +433,61 @@ theorem eq_top_of_characteristic_of_stabilizer_eq_bot {N : Subgroup G} [N.Normal
   rw [hmap, ← MonoidHom.range_eq_map, Subgroup.range_subtype]
 
 end Regular
+
+section Commutative
+
+variable {G X : Type*} [Group G] [MulAction G X] [IsQuasiPreprimitive G X]
+
+open scoped IsMulCommutative IsAddCommutative in
+/-- A group `G` acting quasi-primitively on `X` (Mathlib's `MulAction.IsQuasiPreprimitive`: the
+action is transitive, and so is every normal subgroup that does not fix every point) and having a
+commutative subgroup `N` that is transitive on `X` is preprimitive on `X`. The subgroup `N` is not
+assumed normal. -/
+@[to_additive /-- An additive group `G` acting quasi-primitively on `X` (Mathlib's
+`AddAction.IsQuasiPreprimitive`: the action is transitive, and so is every normal additive
+subgroup that does not fix every point) and having a commutative additive subgroup `N` that is
+transitive on `X` is preprimitive on `X`. The subgroup `N` is not assumed normal. -/]
+theorem _root_.Subgroup.isPreprimitive_of_isMulCommutative_of_isPretransitive (N : Subgroup G)
+    [IsMulCommutative N] [IsPretransitive N X] : IsPreprimitive G X := by
+  rcases isEmpty_or_nonempty X with hX | ⟨⟨a⟩⟩
+  · exact .of_subsingleton
+  refine .of_isTrivialBlock_base a fun {B} ha hB ↦ or_iff_not_imp_right.mpr fun hBuniv ↦ ?_
+  -- The largest normal subgroup of `G` mapping the block `B` to itself is not transitive, since
+  -- `B` is not the whole of `X`; so it fixes every point.
+  have hfix : fixedPoints (stabilizer G B).normalCore X = Set.univ := by
+    by_contra hne
+    have := IsQuasiPreprimitive.isPretransitive_of_normal hne
+    refine hBuniv (Set.eq_univ_of_forall fun x ↦ ?_)
+    obtain ⟨k, rfl⟩ := exists_smul_eq (stabilizer G B).normalCore a x
+    have hk : (k : G) • B = B := mem_stabilizer_iff.mp (Subgroup.normalCore_le _ k.property)
+    have hka : (k : G) • a ∈ (k : G) • B := Set.smul_mem_smul_set ha
+    rwa [hk, ← Subgroup.smul_def] at hka
+  -- An element `n` of `N` mapping `a` into `B` lies in that normal subgroup, so it fixes `a`.
+  have hN (n : N) (hn : n • a ∈ B) : n • a = a := by
+    have hnB : (n : G) ∈ stabilizer G B := hB.smul_eq_of_mem ha hn
+    suffices h : (n : G) ∈ (stabilizer G B).normalCore from
+      mem_fixedPoints.mp (hfix.ge (Set.mem_univ a)) ⟨n, h⟩
+    rw [Subgroup.normalCore_eq_iInf_comap_conj, Subgroup.mem_iInf]
+    intro g
+    rw [Subgroup.mem_comap, MonoidHom.coe_ofClass, MulAut.conj_apply]
+    -- Write `g` as `(g * m) * m⁻¹` with `m : N` and `g * m` fixing `a`, so mapping `B` to itself.
+    -- Conjugation by `m` fixes `n`, so conjugating `n` by `g` is conjugating it by `g * m`.
+    obtain ⟨m, hm⟩ := exists_smul_eq N a (g⁻¹ • a)
+    have hgm : g * m ∈ stabilizer G B := hB.smul_eq_of_mem ha <| by
+      rwa [mul_smul, ← Subgroup.smul_def, hm, smul_inv_smul]
+    have hmn : (m : G) * n * (m : G)⁻¹ = n := congrArg Subtype.val (mul_inv_cancel_comm m n)
+    have hconj : g * m * n * (g * m)⁻¹ = g * n * g⁻¹ :=
+      calc g * m * n * (g * m)⁻¹
+        _ = g * (m * n * (m : G)⁻¹) * g⁻¹ := by simp only [mul_inv_rev, mul_assoc]
+        _ = g * n * g⁻¹ := by rw [hmn]
+    rw [← hconj]
+    exact mul_mem (mul_mem hgm hnB) (inv_mem hgm)
+  intro x hx y hy
+  obtain ⟨n, rfl⟩ := exists_smul_eq N a x
+  obtain ⟨m, rfl⟩ := exists_smul_eq N a y
+  rw [hN n hx, hN m hy]
+
+end Commutative
 
 variable {G X : Type*} [Group G] [MulAction G X] [FaithfulSMul G X]
   [IsPreprimitive G X]
