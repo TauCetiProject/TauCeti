@@ -149,8 +149,8 @@ theorem singularCubicalHomologyIso_inv_eq_neg_one_pow_smul_cellularChainBasis {n
   -- The map of pairs of the characteristic cube carries the class of the identity cube to the
   -- class of the characteristic cube.
   have hfμ : HomologicalComplex.homologyMap (TopPair.cubicalChainComplexMap R f) n κ = μ := by
-    have hcid : (TopPair.Hom.fst f).hom.comp (upCube.{w} n) = characteristicCube C n j :=
-      ContinuousMap.ext fun y ↦ cubeBoundaryPairHom_fst_apply _ _ _
+    have hcid := cubeBoundaryPairHom_fst_comp_upCube (characteristicCube C n j)
+      (mapsTo_characteristicCube_boundary n j)
     have h := hκ.map f
     -- The identity cube is a cube of the ambient space of the cube pair only up to unfolding.
     erw [NormalizedCubicalChain.map_ofCube] at h

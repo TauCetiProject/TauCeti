@@ -39,9 +39,9 @@ cell (`TauCeti.diskBoundaryPairToCube_comp_cubeBoundaryPairHom`), through which 
 `TauCeti.twistedCellularChainGroupIso` acts on the summand of `j`
 (`TauCeti.ι_twistedCellularChainGroupIso_inv`).
 
-So a cubical chain with local coefficients whose boundary lies over the lower skeleton, such as a
-twisted base chain of Brown's model, can be read in the cellular chains with local coefficients
-through its characteristic cubes.
+So a relative cycle that is a linear combination of characteristic cubes with coefficients, such
+as a twisted base chain of Brown's model, can be read in the cellular chains with local
+coefficients summand by summand.
 
 ## Main definitions
 
@@ -108,10 +108,8 @@ private theorem twistedCubicalSingularHomologyIso_hom_characteristicCube_eq
                   (skeletonSystem C L (m + 1 + 1))).map q
                     (eqToHom (skeletonSystem_obj_characteristicCube_eq L j) a)))) := by
   -- The characteristic cube is the image of the identity cube under the map of pairs it defines.
-  have hcid : (Hom.fst (cubeBoundaryPairHom (characteristicCube C (m + 1) j)
-      (mapsTo_characteristicCube_boundary (m + 1) j))).hom.comp (upCube.{u} (m + 1)) =
-        characteristicCube C (m + 1) j :=
-    ContinuousMap.ext fun _ ↦ cubeBoundaryPairHom_fst_apply _ _ _
+  have hcid := cubeBoundaryPairHom_fst_comp_upCube (characteristicCube C (m + 1) j)
+    (mapsTo_characteristicCube_boundary (m + 1) j)
   have hcyc := (cyclesMap_twistedCubicalChainComplexMap_twistedCubicalCycleOfCube
     (cubeBoundaryPairHom (characteristicCube C (m + 1) j)
       (mapsTo_characteristicCube_boundary (m + 1) j)) (skeletonSystem C L (m + 1 + 1))
@@ -165,8 +163,8 @@ private lemma map_default_heq_pathClass_characteristicCube (j : cell C (m + 1)) 
       (diskCenter (m + 1))) = FundamentalGroupoid.mk (upCube.{u} (m + 1) c₀) :=
     congrArg FundamentalGroupoid.mk (ULift.ext (diskBoundaryPairToCube_fst_apply_down _))
   -- The cube is simply connected, and the characteristic cube is the image of the identity cube.
-  have hcid : f.hom.comp (upCube.{u} (m + 1)) = characteristicCube C (m + 1) j :=
-    ContinuousMap.ext fun _ ↦ cubeBoundaryPairHom_fst_apply _ _ _
+  have hcid := cubeBoundaryPairHom_fst_comp_upCube (characteristicCube C (m + 1) j)
+    (mapsTo_characteristicCube_boundary (m + 1) j)
   have key (g : C(Fin (m + 1) → unitInterval, (skeletonPair C (m + 1)).fst))
       (hg : g = characteristicCube C (m + 1) j) :
       g.pathClass 0 c₀ ≍ (characteristicCube C (m + 1) j).pathClass 0 c₀ := by
@@ -299,21 +297,25 @@ theorem twistedCubicalSingularHomologyIso_hom_homologyπ_characteristicCube
       (twistedHomologyCoefficientMap_twistedHomologyDiskBoundaryPairIso_inv_apply _ _ _).symm)
   refine congrArg (twistedHomologyDiskBoundaryPairIso (m + 1) _).inv ?_
   simp only [NatTrans.comp_app, eqToHom_app]
-  -- Every remaining coefficient map is the identity comparison `TopPair.fstPullbackCompIso` or a
-  -- transport `eqToHom` between fibres over equal points, so both sides are `a` transported along
-  -- the image of the path in the cube.
-  refine eq_of_heq ((heq_of_eq ((ConcreteCategory.comp_apply _ _ _).trans
-    (congrArg _ (fstPullbackCompIso_inv_app_apply _ _ _ _ _)))).trans ?_)
-  refine (eqToHom_apply_heq _ _).trans ?_
-  refine HEq.trans ?_ (heq_of_eq (ConcreteCategory.comp_apply _ _ _)).symm
-  refine HEq.trans ?_ (heq_of_eq (ConcreteCategory.comp_apply _ _ _)).symm
-  refine HEq.trans ?_ (eqToHom_apply_heq _ _).symm
-  refine HEq.trans ?_ (heq_of_eq (fstPullbackCompIso_inv_app_apply _ _ _ _ _)).symm
-  refine HEq.trans ?_ (heq_of_eq (fstPullbackCompIso_inv_app_apply _ _ _ _ _)).symm
-  refine HEq.trans ?_ (eqToHom_apply_heq _ _).symm
+  -- Every coefficient map left is made of the identity comparisons `TopPair.fstPullbackCompIso`
+  -- and transports `eqToHom` between fibres over equal points, so it moves no coefficient: on each
+  -- side, peel them off with one application of `hid`.
+  have hid {P Q S : TopPair.{u}} (f : P ⟶ Q) (g : Q ⟶ S)
+      (K : LocalCoefficientSystem.{u, u, u} R S.fst) (x : FundamentalGroupoid P.fst)
+      {M : ModuleCat.{u} R}
+      (h : ((LocalCoefficientSystem.pullback (Hom.fst (f ≫ g)).hom).obj K).obj x = M)
+      (y : ((LocalCoefficientSystem.pullback (Hom.fst f).hom).obj
+        ((LocalCoefficientSystem.pullback (Hom.fst g).hom).obj K)).obj x) :
+      ((fstPullbackCompIso f g K).inv.app x ≫ eqToHom h) y ≍ y :=
+    (heq_of_eq (ConcreteCategory.comp_apply _ _ _)).trans
+      ((eqToHom_apply_heq _ _).trans (heq_of_eq (fstPullbackCompIso_inv_app_apply _ _ _ _ _)))
+  refine eq_of_heq ((hid _ _ _ _ _ _).trans ((pullback_map_default_heq L j a).trans ?_))
+  refine HEq.symm ((heq_of_eq ((ConcreteCategory.comp_apply _ _ _).trans
+    (congrArg _ (fstPullbackCompIso_inv_app_apply _ _ _ _ _)))).trans ((hid _ _ _ _ _ _).trans ?_))
+  -- Both sides are `a` transported along the image of the path in the cube.
   rw [characteristicCubeCenterPath_def, L.map_comp]
-  exact (pullback_map_default_heq L j a).trans ((heq_of_eq (ConcreteCategory.congr_hom
-    (congrArg (_ ≫ ·) (eqToHom_map L _)) a)).trans
-      ((heq_of_eq (ConcreteCategory.comp_apply _ _ _)).trans (eqToHom_apply_heq _ _))).symm
+  exact (eqToHom_apply_heq _ _).trans ((heq_of_eq ((ConcreteCategory.congr_hom
+    (congrArg (_ ≫ ·) (eqToHom_map L _)) a).trans (ConcreteCategory.comp_apply _ _ _))).trans
+      (eqToHom_apply_heq _ _))
 
 end TauCeti
