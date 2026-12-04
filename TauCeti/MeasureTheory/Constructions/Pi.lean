@@ -72,6 +72,11 @@ coordinate `k` at `t` produces two sub-boxes that are almost-everywhere disjoint
 measure whose `k`-th factor has no atoms, as their intersection lies in the coordinate hyperplane
 `x k = t`, which is null by Mathlib's `MeasureTheory.Measure.pi_hyperplane`.
 
+**Mixing two samples.** For independent samples `x⁰`, `x¹` of a product of probability measures
+and a set of indices `s`, the point `s.piecewise x¹ x⁰` reading the coordinates in `s` from `x¹`
+and the others from `x⁰` is again a sample of the product. The vertices of the box spanned by two
+independent points of a product space are of this form, one for each `s`.
+
 **Three and four coordinates.** Mathlib identifies `Fin 2 → β` with `β × β`
 (`MeasurableEquiv.finTwoArrow`, `measurePreserving_finTwoArrow`). `finThreeArrow`
 and `finFourArrow` are the next two cases, identifying `Fin 3 → β` and `Fin 4 → β`
@@ -124,6 +129,8 @@ product of a mixture of laws into products of its components.
   preserving for a probability factor;
 * `TauCeti.measurePreserving_update_update` — the two-coordinate refresh is measure
   preserving;
+* `TauCeti.measurePreserving_piecewise` — choosing each coordinate from one of two independent
+  samples of a product of probability measures is measure preserving;
 * `TauCeti.aeDisjoint_Icc_update` — the two halves of a box cut along a coordinate hyperplane
   are almost-everywhere disjoint;
 * `TauCeti.finThreeArrow` and `TauCeti.finFourArrow`, with
@@ -492,6 +499,36 @@ theorem aeDisjoint_Icc_update [∀ i, PartialOrder (α i)] {μ : ∀ i, Measure 
     AEDisjoint (Measure.pi μ) (Icc a (update b k t)) (Icc (update a k t) b) :=
   measure_mono_null (fun x ⟨⟨_, hx₁⟩, ⟨hx₂, _⟩⟩ =>
     le_antisymm (by simpa using hx₁ k) (by simpa using hx₂ k)) (Measure.pi_hyperplane μ k t)
+
+omit [DecidableEq ι] in
+/-- **Choosing each coordinate from one of two independent samples.** If `x⁰` and `x¹` are
+independent samples of a finite product of probability measures, the point `s.piecewise x¹ x⁰`,
+with the coordinates of `x¹` on `s` and those of `x⁰` off `s`, is again a sample of the product:
+each of its coordinates is a coordinate of `x⁰` or of `x¹`, and distinct coordinates stay
+independent. -/
+theorem measurePreserving_piecewise (μ : ∀ i, Measure (α i)) [∀ i, IsProbabilityMeasure (μ i)]
+    (s : Set ι) [DecidablePred (· ∈ s)] :
+    MeasurePreserving (fun x : (∀ i, α i) × (∀ i, α i) => s.piecewise x.2 x.1)
+      ((Measure.pi μ).prod (Measure.pi μ)) (Measure.pi μ) := by
+  have hm : Measurable fun x : (∀ i, α i) × (∀ i, α i) => s.piecewise x.2 x.1 := by
+    refine Measurable.of_eval fun i => ?_
+    by_cases hi : i ∈ s
+    · simp only [piecewise_eq_of_mem s _ _ hi]
+      fun_prop
+    · simp only [piecewise_eq_of_notMem s _ _ hi]
+      fun_prop
+  refine ⟨hm, (Measure.pi_eq fun A hA => ?_).symm⟩
+  -- A box pulls back to the product of the boxes cut out by `A` on `sᶜ` and on `s`.
+  have hpre : (fun x : (∀ i, α i) × (∀ i, α i) => s.piecewise x.2 x.1) ⁻¹' univ.pi A =
+      univ.pi (fun i => if i ∈ s then univ else A i) ×ˢ
+        univ.pi (fun i => if i ∈ s then A i else univ) := by
+    ext x
+    simp only [mem_preimage, mem_univ_pi, mem_prod]
+    rw [← forall_and]
+    exact forall_congr' fun i => by by_cases hi : i ∈ s <;> simp [hi]
+  rw [Measure.map_apply hm (.univ_pi hA), hpre, Measure.prod_prod, Measure.pi_pi, Measure.pi_pi,
+    ← Finset.prod_mul_distrib]
+  exact Finset.prod_congr rfl fun i _ => by by_cases hi : i ∈ s <;> simp [hi]
 
 section FinArrow
 
