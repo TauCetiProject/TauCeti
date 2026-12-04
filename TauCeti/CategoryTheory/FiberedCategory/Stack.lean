@@ -61,27 +61,20 @@ namespace Cleavage
 
 variable {p} (L L' : p.Cleavage)
 
-/-- The comparison strong transformation between the pseudofunctors of two cleavages has
-equivalences, indeed identities, as components. -/
-lemma isEquivalence_pseudofunctorStrongTrans_app (U : 𝒮) :
-    ((L.pseudofunctorStrongTrans L').app (.mk (op U))).toFunctor.IsEquivalence := by
-  rw [pseudofunctorStrongTrans_app]
-  exact inferInstanceAs (𝟭 _).IsEquivalence
-
 /-- Descent data for the pseudofunctors of two cleavages are equivalent. -/
-lemma isEquivalence_mapDescentData_pseudofunctorStrongTrans {ι : Type w} {S : 𝒮} {X : ι → 𝒮}
+instance isEquivalence_mapDescentData_pseudofunctorStrongTrans {ι : Type w} {S : 𝒮} {X : ι → 𝒮}
     (f : ∀ i, X i ⟶ S) : ((L.pseudofunctorStrongTrans L').mapDescentData f).IsEquivalence :=
-  StrongTrans.isEquivalence_mapDescentData _ f (isEquivalence_pseudofunctorStrongTrans_app L L')
+  StrongTrans.isEquivalence_mapDescentData _ f fun _ ↦ inferInstance
 
 /-- The pseudofunctor of one cleavage is a prestack iff that of another is. -/
 lemma isPrestack_pseudofunctor_iff (J : GrothendieckTopology 𝒮) :
     L.pseudofunctor.IsPrestack J ↔ L'.pseudofunctor.IsPrestack J :=
-  isPrestack_iff_of_isEquivalence _ (isEquivalence_pseudofunctorStrongTrans_app L L')
+  isPrestack_iff_of_isEquivalence (L.pseudofunctorStrongTrans L') fun _ ↦ inferInstance
 
 /-- The pseudofunctor of one cleavage is a stack iff that of another is. -/
 lemma isStack_pseudofunctor_iff (J : GrothendieckTopology 𝒮) :
     L.pseudofunctor.IsStack J ↔ L'.pseudofunctor.IsStack J :=
-  isStack_iff_of_isEquivalence _ (isEquivalence_pseudofunctorStrongTrans_app L L')
+  isStack_iff_of_isEquivalence (L.pseudofunctorStrongTrans L') fun _ ↦ inferInstance
 
 end Cleavage
 
@@ -132,18 +125,28 @@ open Opposite Pseudofunctor CategoryTheory.Functor
 variable {𝒮 : Type u₁} [Category.{v₁} 𝒮] {𝒳 𝒴 : BasedCategory.{v₂, u₂} 𝒮}
   [𝒳.p.IsFibered] [𝒴.p.IsFibered] (F : 𝒳 ⥤ᵇ 𝒴) [F.IsCartesian] (J : GrothendieckTopology 𝒮)
 
+/-- When the functors on fibres of a cartesian functor are equivalences, so are the components of
+the induced strong transformation between the pseudofunctors of cleavages. -/
+lemma isEquivalence_pseudofunctorStrongTrans_app (L : 𝒳.p.Cleavage) (L' : 𝒴.p.Cleavage)
+    (h : ∀ S, (F.fiberFunctor S).IsEquivalence) (U : 𝒮) :
+    ((F.pseudofunctorStrongTrans L L').app (.mk (op U))).toFunctor.IsEquivalence := by
+  rw [pseudofunctorStrongTrans_app, Functor.toCatHom_toFunctor]
+  exact h U
+
 /-- A cartesian functor whose functors on fibres are equivalences preserves and reflects the
 prestack condition. -/
 lemma isPrestack_iff_of_isEquivalence_fiberFunctor (h : ∀ S, (F.fiberFunctor S).IsEquivalence) :
     𝒳.p.IsPrestack J ↔ 𝒴.p.IsPrestack J := by
   rw [(IsPreFibered.cleavage 𝒳.p).isPrestack_iff, (IsPreFibered.cleavage 𝒴.p).isPrestack_iff]
-  exact isPrestack_iff_of_isEquivalence (F.pseudofunctorStrongTrans _ _) fun U ↦ h U
+  exact isPrestack_iff_of_isEquivalence (F.pseudofunctorStrongTrans _ _)
+    (isEquivalence_pseudofunctorStrongTrans_app F _ _ h)
 
 /-- A cartesian functor whose functors on fibres are equivalences preserves and reflects the
 stack condition. -/
 lemma isStack_iff_of_isEquivalence_fiberFunctor (h : ∀ S, (F.fiberFunctor S).IsEquivalence) :
     𝒳.p.IsStack J ↔ 𝒴.p.IsStack J := by
   rw [(IsPreFibered.cleavage 𝒳.p).isStack_iff, (IsPreFibered.cleavage 𝒴.p).isStack_iff]
-  exact isStack_iff_of_isEquivalence (F.pseudofunctorStrongTrans _ _) fun U ↦ h U
+  exact isStack_iff_of_isEquivalence (F.pseudofunctorStrongTrans _ _)
+    (isEquivalence_pseudofunctorStrongTrans_app F _ _ h)
 
 end CategoryTheory.BasedFunctor

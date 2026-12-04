@@ -105,6 +105,13 @@ noncomputable def pseudofunctorStrongTrans :
     Cat.rightUnitor_trans_leftUnitor_symm_naturality_comp _ _ _ _ _
       (L.pullbackIso_hom_app_pullbackComp'_hom_app L' g.as.unop f.as.unop _ _)
 
+/-- The components of the comparison strong transformation between the pseudofunctors of two
+cleavages are equivalences, indeed identities. -/
+instance isEquivalence_pseudofunctorStrongTrans_app (S : LocallyDiscrete 𝒮ᵒᵖ) :
+    ((L.pseudofunctorStrongTrans L').app S).toFunctor.IsEquivalence := by
+  rw [pseudofunctorStrongTrans_app, Cat.Hom.id_toFunctor]
+  exact Equivalence.refl.isEquivalence_functor
+
 section equivalence
 
 
