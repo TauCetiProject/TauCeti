@@ -18,13 +18,13 @@ For `d > 0` and a homeomorphism `e` of a space `V`, a function continuous on `[0
 taken in the group of homeomorphisms of `V`. For the monodromy `e` of a flat bundle over the
 circle `ℝ / dℤ`, these are the continuous sections of the bundle, read on the universal cover.
 
-For `c ≠ 0` and the homeomorphism `v ↦ c • v` this is the extension twisted by the scalar `c`,
-with `g (t + d) = c • g t`: for `c = 1` the periodic extension, for `c = -1` the antiperiodic one.
+For `c ≠ 0` and the homeomorphism `v ↦ c • v` (`Homeomorph.smulOfNeZero`) this is the extension
+twisted by the scalar `c`, with `g (t + d) = c • g t`: for `c = 1` the periodic extension, for
+`c = -1` the antiperiodic one.
 
 ## Main results
 
 * `TauCeti.exists_continuous_add_eq_apply_eqOn`: the extension twisted by a homeomorphism.
-* `TauCeti.exists_continuous_add_eq_smul_eqOn`: the extension twisted by a nonzero scalar.
 -/
 
 public section
@@ -80,12 +80,5 @@ theorem exists_continuous_add_eq_apply_eqOn {d : ℝ} (hd : 0 < d) (e : V ≃ₜ
     congr 3
     ring
   · simpa using hpiece 0 (by simpa using ht)
-
-/-- A function continuous on `[0, d]` with `f d = c • f 0`, where `d > 0` and `c ≠ 0`, agrees on
-`[0, d]` with a continuous function `g` on `ℝ` satisfying `g (t + d) = c • g t`. -/
-theorem exists_continuous_add_eq_smul_eqOn [MulAction ℝ V] [ContinuousConstSMul ℝ V] {d c : ℝ}
-    (hd : 0 < d) (hc : c ≠ 0) {f : ℝ → V} (hf : ContinuousOn f (Icc 0 d)) (hfd : f d = c • f 0) :
-    ∃ g : ℝ → V, Continuous g ∧ (∀ t, g (t + d) = c • g t) ∧ EqOn g f (Icc 0 d) :=
-  exists_continuous_add_eq_apply_eqOn hd (Homeomorph.smulOfNeZero c hc) hf hfd
 
 end TauCeti
