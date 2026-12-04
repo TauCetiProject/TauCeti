@@ -390,9 +390,7 @@ and multiply to `0`. -/
 private theorem prod_idempotents {B : CommAlgCat.{u} R} (φ : of R (R × R) ⟶ B) :
     φ.hom ((1 : R), (0 : R)) + φ.hom ((0 : R), (1 : R)) = 1 ∧
       φ.hom ((1 : R), (0 : R)) * φ.hom ((0 : R), (1 : R)) = 0 := by
-  rw [← map_add, ← map_mul, Prod.mk_add_mk, Prod.mk_mul_mk, add_zero, zero_add, mul_zero,
-    zero_mul]
-  exact ⟨map_one φ.hom, map_zero φ.hom⟩
+  simp [← map_add, ← map_mul, Prod.mk_one_one, Prod.mk_zero_zero]
 
 /-- Each idempotent component of `h_(R × R)` is also an affine open: `V((1, 0)) = D((0, 1))` and
 `V((0, 1)) = D((1, 0))`. -/
