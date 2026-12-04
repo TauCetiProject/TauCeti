@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Forms.Canonical
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Ramification
 import TauCeti.AlgebraicGeometry.LineBundle.Epimorphism
-import TauCeti.AlgebraicGeometry.Modules.FittingIdeal.Image
+import TauCeti.AlgebraicGeometry.Modules.FittingIdeal.Cokernel
 import TauCeti.AlgebraicGeometry.Modules.FittingIdeal.Invertible
 import TauCeti.AlgebraicGeometry.VectorBundle.FittingIdeal
 
@@ -63,7 +63,6 @@ theorem fittingIdeal_zero_cokernel_canonicalBundleMap :
     rw [FiniteLocallyFreeSheaf.pullback_obj_obj, FiniteLocallyFreeSheaf.relativeDifferentials_obj]
   have hF := FiniteLocallyFreeSheaf.relativeDifferentials_obj R X
   let c : E.obj ⟶ F.obj := eqToHom hE ≫ cotangentMap R f ≫ eqToHom hF.symm
-  let eCot := cokernel.mapIso c (cotangentMap R f) (eqToIso hE) (eqToIso hF) (by simp [c])
   let P := Scheme.Modules.pullback f
   let C := (Scheme.Modules.pullbackExteriorPowerComparison f n).app (Y.relativeDifferentials R)
   have hL : ((InvertibleSheaf.pullback f).obj (Y.canonicalBundle R n)).obj =
@@ -74,7 +73,8 @@ theorem fittingIdeal_zero_cokernel_canonicalBundleMap :
   let eK := eqToIso (X.canonicalBundle_obj R n) ≪≫ eqToIso (differentialForms_def R X n) ≪≫
     W.mapIso (eqToIso hF.symm)
   have hc : eqToHom hE.symm ≫ c = cotangentMap R f ≫ eqToHom hF.symm := by simp [c]
-  let eForms := cokernel.mapIso (f.canonicalBundleMap R n).hom (W.map c) eL eK (by
+  have hForms := Scheme.Modules.fittingIdeal_cokernel_congr
+      (f := (f.canonicalBundleMap R n).hom) (g := W.map c) eL eK (by
     let dX := eqToIso (differentialForms_def R X n)
     let kX := eqToIso (X.canonicalBundle_obj R n)
     have hTail :
@@ -92,16 +92,17 @@ theorem fittingIdeal_zero_cokernel_canonicalBundleMap :
         W.map (eqToHom hE.symm)) ≫ W.map c
     simpa only [Category.assoc] using
       congrArg (fun m ↦ eqToHom hL ≫ P.map (eqToHom (differentialForms_def R Y n)) ≫ C ≫ m)
-        hTail)
+        hTail) 0
   have hrankE (x : X) : E.rank x = n :=
     (FiniteLocallyFreeSheaf.rank_pullback_apply f _ x).trans
       (FiniteLocallyFreeSheaf.rank_relativeDifferentials_apply R n (f x))
   rw [ramificationIdealSheaf_eq_fittingIdeal_cokernel]
   calc
-    _ = _ := Scheme.Modules.fittingIdeal_congr _ eForms 0
+    _ = _ := hForms
     _ = _ := Scheme.Modules.fittingIdeal_zero_cokernel_exteriorPower c hrankE
       (FiniteLocallyFreeSheaf.rank_relativeDifferentials_apply R n)
-    _ = _ := Scheme.Modules.fittingIdeal_congr _ eCot 0
+    _ = _ := Scheme.Modules.fittingIdeal_cokernel_congr (f := c) (g := cotangentMap R f)
+      (eqToIso hE) (eqToIso hF) (by simp [c]) 0
 
 /-- The ramification ideal is the image of the pullback on top differential forms after
 tensoring by the dual of the source canonical line bundle. -/
@@ -111,21 +112,12 @@ theorem ramificationIdealSheaf_eq_imageIdealSheaf_canonicalBundleMap :
       (InvertibleSheaf.twistedToUnit ((InvertibleSheaf.pullback f).obj (Y.canonicalBundle R n))
         (X.canonicalBundle R n) (f.canonicalBundleMap R n).hom).imageIdealSheaf := by
   have := SmoothOfRelativeDimension.smooth n (X ↘ Spec (.of R))
-  let L := (InvertibleSheaf.pullback f).obj (Y.canonicalBundle R n)
-  let K := X.canonicalBundle R n
-  let d := (f.canonicalBundleMap R n).hom
-  let φ := InvertibleSheaf.twistedToUnit L K d
-  calc
-    _ = fit₀(cokernel d) := (fittingIdeal_zero_cokernel_canonicalBundleMap R f n).symm
-    _ = fit₀(cokernel d ⊗ (InvertibleSheaf.dual K).obj) :=
-      (Scheme.Modules.fittingIdeal_tensor_of_isInvertible _ _ 0).symm
-    _ = fit₀(cokernel φ) := (Scheme.Modules.fittingIdeal_congr _
-      (InvertibleSheaf.cokernelTwistedToUnitIso L K d) 0).symm
-    _ = _ := (Scheme.Modules.Hom.imageIdealSheaf_eq_fittingIdeal_cokernel φ).symm
+  exact (fittingIdeal_zero_cokernel_canonicalBundleMap R f n).symm.trans
+    (InvertibleSheaf.imageIdealSheaf_twistedToUnit _ _ _).symm
 
 /-- The twisted pullback on top forms identifies its source with the effective Cartier
 ramification ideal. -/
-def canonicalBundleTensorDualIsoRamificationIdeal :
+def pullbackCanonicalBundleTensorDualIsoRamificationIdeal :
     haveI := SmoothOfRelativeDimension.smooth n (X ↘ Spec (.of R))
     ∀ hI : (ramificationIdealSheaf R f).IsEffectiveCartier,
       (InvertibleSheaf.tensorProduct ((InvertibleSheaf.pullback f).obj (Y.canonicalBundle R n))
@@ -148,10 +140,10 @@ def canonicalBundleTensorDualIsoRamificationIdeal :
 /-- The isomorphism with the effective Cartier ramification ideal factors the twisted
 pullback on top forms through its canonical inclusion in the structure sheaf. -/
 @[simp]
-lemma canonicalBundleTensorDualIsoRamificationIdeal_hom_ι :
+lemma pullbackCanonicalBundleTensorDualIsoRamificationIdeal_hom_ι :
     haveI := SmoothOfRelativeDimension.smooth n (X ↘ Spec (.of R))
     ∀ hI : (ramificationIdealSheaf R f).IsEffectiveCartier,
-      (canonicalBundleTensorDualIsoRamificationIdeal R f n hI).hom ≫
+      (pullbackCanonicalBundleTensorDualIsoRamificationIdeal R f n hI).hom ≫
           eqToHom hI.toInvertibleSheaf_obj ≫ (ramificationIdealSheaf R f).sheafι =
         InvertibleSheaf.twistedToUnit ((InvertibleSheaf.pullback f).obj (Y.canonicalBundle R n))
           (X.canonicalBundle R n) (f.canonicalBundleMap R n).hom := by
@@ -167,7 +159,7 @@ lemma canonicalBundleTensorDualIsoRamificationIdeal_hom_ι :
       (ramificationIdealSheaf R f).sheafι = φ.imageIdealSheaf.sheafι := by
     simpa only [eqToHom_refl, Category.comp_id] using square.symm
   -- Cancel the transports to the bundled ideal and then use the image factorization.
-  unfold canonicalBundleTensorDualIsoRamificationIdeal
+  unfold pullbackCanonicalBundleTensorDualIsoRamificationIdeal
   simp only [Iso.trans_hom, asIso_hom, eqToIso.hom]
   -- Use the scheme-module category for the inclusion and both transports.
   change (φ.toImageIdealSheaf ≫ eqToHom ((congrArg Scheme.IdealSheafData.sheaf hImage).symm.trans
@@ -193,17 +185,17 @@ def canonicalBundleIsoPullbackTensorDualRamification :
   let I := hI.toInvertibleSheaf
   let e : L.obj ⊗ K.dual.obj ≅ I.obj :=
     (InvertibleSheaf.tensorProductObjIso L K.dual).symm ≪≫
-      canonicalBundleTensorDualIsoRamificationIdeal R f n hI
+      pullbackCanonicalBundleTensorDualIsoRamificationIdeal R f n hI
   let tK := InvertibleSheaf.tensorRightDualEquivalence K
   let tI := InvertibleSheaf.tensorRightDualEquivalence I
   have hK : (tK.functor ⋙ tK.inverse).obj L.obj = (L.obj ⊗ K.dual.obj) ⊗ K.obj := by
     simp only [tK, Functor.comp_obj, InvertibleSheaf.tensorRightDualEquivalence_functor,
-      InvertibleSheaf.tensorRightDualEquivalence_inverse]
-    rfl
+      InvertibleSheaf.tensorRightDualEquivalence_inverse, Functor.flip_obj_obj,
+      curriedTensor_obj_obj]
   have hIObj : (tI.inverse ⋙ tI.functor).obj K.obj = (K.obj ⊗ I.obj) ⊗ I.dual.obj := by
     simp only [tI, Functor.comp_obj, InvertibleSheaf.tensorRightDualEquivalence_functor,
-      InvertibleSheaf.tensorRightDualEquivalence_inverse]
-    rfl
+      InvertibleSheaf.tensorRightDualEquivalence_inverse, Functor.flip_obj_obj,
+      curriedTensor_obj_obj]
   let e' : L.obj ≅ K.obj ⊗ I.obj :=
     tK.unitIso.app L.obj ≪≫ eqToIso hK ≪≫ (tensorRight K.obj).mapIso e ≪≫ β_ I.obj K.obj
   exact (tI.counitIso.app K.obj).symm ≪≫ eqToIso hIObj ≪≫ (tensorRight I.dual.obj).mapIso e'.symm ≪≫

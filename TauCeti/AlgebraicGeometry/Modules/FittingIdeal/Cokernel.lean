@@ -14,6 +14,7 @@ import TauCeti.AlgebraicGeometry.Modules.FiniteType
 /-!
 # Fitting ideal sheaves of cokernels
 
+Cokernels related by a commutative square of isomorphisms have the same Fitting ideal sheaves.
 We compute the Fitting ideals of the cokernel of an associated sheaf map on a spectrum and
 transport it under pullback. These formulas use the affine equivalence
 for quasi-coherent sheaves and the Fitting ideal base change theorem.
@@ -32,6 +33,16 @@ namespace AlgebraicGeometry.Scheme.Modules
 universe u
 
 variable {X : Scheme.{u}}
+
+/-- Cokernels of two morphisms related by a commutative square of isomorphisms have the same
+Fitting ideal sheaves. -/
+theorem fittingIdeal_cokernel_congr {M N M' N' : X.Modules} {f : M ⟶ N} {g : M' ⟶ N'}
+    [(cokernel f).IsQuasicoherent] [(cokernel f).IsFiniteType]
+    [(cokernel g).IsQuasicoherent] [(cokernel g).IsFiniteType]
+    (e₁ : M ≅ M') (e₂ : N ≅ N') (h : f ≫ e₂.hom = e₁.hom ≫ g) (k : ℕ) :
+    (cokernel f).fittingIdeal (fun U ↦ finite_sections_of_isAffineOpen _ U.val U.property) k =
+      (cokernel g).fittingIdeal (fun U ↦ finite_sections_of_isAffineOpen _ U.val U.property) k :=
+  fittingIdeal_congr _ (cokernel.mapIso f g e₁ e₂ h) k
 
 /-- The Fitting ideal sheaf of the cokernel of an associated sheaf map on a spectrum
 is induced by the Fitting ideal of the corresponding module cokernel. -/
