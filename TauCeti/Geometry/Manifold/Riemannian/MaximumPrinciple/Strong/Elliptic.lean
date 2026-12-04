@@ -7,10 +7,9 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.MaximumPrinciple
 import TauCeti.Geometry.Manifold.Riemannian.Laplacian.ChainRule
-import TauCeti.Geometry.Manifold.ContMDiffMap.ExtChartAt
-import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
+import TauCeti.Geometry.Manifold.ExtChartAt.ClosedBall
 import TauCeti.Geometry.Manifold.Riemannian.Basic
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
+import TauCeti.Topology.Compactness.ContinuousInverse
 import Mathlib.Analysis.InnerProductSpace.EuclideanDist
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 
@@ -38,7 +37,7 @@ sphere, `w = m V - φ` is nonpositive on both spheres and cannot have a nonnegat
 maximum, since there `Δw ≤ 0` while `Δw > K w`. Hence `φ ≥ m V > 0` on the whole open chart ball
 of radius `R`. So the positivity set of `φ` is open and closed.
 
-`TauCeti.Geometry.Manifold.Riemannian.MaximumPrinciple.Strong` proves the corresponding
+`TauCeti.Geometry.Manifold.Riemannian.MaximumPrinciple.Strong.Parabolic` proves the corresponding
 statement for heat supersolutions with evolving metrics on manifolds modelled on an inner
 product space; the statement here holds for every boundaryless model.
 
@@ -65,20 +64,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
   {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
-
-/-- On a compact set `C`, a `C²` function which is nonpositive on `C \ interior C`, and negative
-at every interior point where its Laplacian is nonpositive, is nonpositive on `C`. -/
-private theorem nonpos_of_forall_mem_interior_of_laplaceBeltrami_nonpos [I.Boundaryless]
-    {C : Set M} (hC : IsCompact C) {w : M → ℝ} (hw : ContMDiff I 𝓘(ℝ) 2 w)
-    (hint : ∀ x ∈ interior C, laplaceBeltrami I w x ≤ 0 → w x < 0)
-    (hbdry : ∀ x ∈ C \ interior C, w x ≤ 0) {z : M} (hz : z ∈ C) : w z ≤ 0 := by
-  obtain ⟨x₀, hx₀, hmax⟩ := hC.exists_isMaxOn ⟨z, hz⟩ hw.continuous.continuousOn
-  refine (hmax hz).trans ?_
-  by_cases hx₀i : x₀ ∈ interior C
-  · exact (hint x₀ hx₀i (laplaceBeltrami_nonpos_of_isLocalMax (hw x₀)
-      BoundarylessManifold.isInteriorPoint
-      (hmax.isLocalMax (mem_interior_iff_mem_nhds.mp hx₀i)))).le
-  · exact hbdry x₀ ⟨hx₀, hx₀i⟩
 
 /-- The Laplacian of `e^{-α s} - a` is `e^{-α s} (α² ‖∇s‖² - α Δs)`. -/
 private theorem laplaceBeltrami_exp_neg_mul_sub {s : M → ℝ} (hs : ContMDiff I 𝓘(ℝ) 2 s)
@@ -134,21 +119,6 @@ private theorem exists_lt_sq_mul_norm_sq_mgradient_sub_mul_laplaceBeltrami
   have h4 : |K| + 1 ≤ α * (|K| + 1) := le_mul_of_one_le_left (by positivity) hα1
   nlinarith [le_abs_self K]
 
-omit [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] in
-/-- If `Φ` inverts `G` from a closed ball onto `W`, then the part of `W` that `G` maps into a
-compact subset of the ball is compact. -/
-private theorem isCompact_inter_preimage {G : M → F} {W : Set M} {Φ : F → M} {b : F} {ρ : ℝ}
-    (hΦ : ContinuousOn Φ (closedBall b ρ)) (hΦW : MapsTo Φ (closedBall b ρ) W)
-    (hGΦ : ∀ v ∈ closedBall b ρ, G (Φ v) = v) (hΦG : ∀ x ∈ W, Φ (G x) = x) {A : Set F}
-    (hA : IsCompact A) (hAb : A ⊆ closedBall b ρ) : IsCompact (W ∩ G ⁻¹' A) := by
-  have heq : W ∩ G ⁻¹' A = Φ '' A := by
-    ext x
-    refine ⟨fun hx ↦ ⟨G x, hx.2, hΦG x hx.1⟩, ?_⟩
-    rintro ⟨v, hv, rfl⟩
-    exact ⟨hΦW (hAb hv), by simpa only [mem_preimage, hGΦ v (hAb hv)] using hv⟩
-  rw [heq]
-  exact hA.image_of_continuousOn (hΦ.mono hAb)
-
 /-- **Barrier comparison.** Let `V = e^{-α s} - a` with `a ≥ 0`, where `K < α² ‖∇s‖² - α Δs` on
 the interior of a compact set `C`, and let `φ` satisfy `Δφ ≤ K φ` there. If `m V ≤ φ` on
 `C \ interior C` with `m > 0` and `K > 0`, then `m V ≤ φ` on `C`. -/
@@ -161,11 +131,16 @@ private theorem mul_le_of_barrier [I.Boundaryless] {C : Set M} (hC : IsCompact C
     {z : M} (hz : z ∈ C) : m * (Real.exp (-α * s z) - a) ≤ φ z := by
   have hV : ContMDiff I 𝓘(ℝ) 2 (fun x ↦ Real.exp (-α * s x) - a) :=
     ((Real.contDiff_exp.comp (contDiff_const.mul contDiff_id)).sub contDiff_const).contMDiff.comp hs
-  have hmV : ContMDiff I 𝓘(ℝ) 2 (m • fun x ↦ Real.exp (-α * s x) - a) :=
-    contMDiff_const.mul hV
+  have hmV : ContMDiff I 𝓘(ℝ) 2 (m • fun x ↦ Real.exp (-α * s x) - a) := by
+    have h : (m • fun x ↦ Real.exp (-α * s x) - a) =
+        (fun _ ↦ m) * fun x ↦ Real.exp (-α * s x) - a := by
+      ext
+      simp
+    rw [h]
+    exact contMDiff_const.mul hV
   have hw : ContMDiff I 𝓘(ℝ) 2 ((m • fun x ↦ Real.exp (-α * s x) - a) - φ) := hmV.sub hφ
-  have h := nonpos_of_forall_mem_interior_of_laplaceBeltrami_nonpos hC
-    hw (fun x hx hΔw ↦ ?_) (fun x hx ↦ ?_) hz
+  have h := nonpos_of_forall_mem_interior_of_laplaceBeltrami_nonpos hC hw.continuous.continuousOn
+    (fun x _ ↦ hw x) (fun x hx hΔw ↦ ?_) (fun x hx ↦ ?_) hz
   · simpa only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, sub_nonpos] using h
   · rw [laplaceBeltrami_sub I hmV hφ, laplaceBeltrami_smul I m hV,
       laplaceBeltrami_exp_neg_mul_sub hs] at hΔw
@@ -176,77 +151,6 @@ private theorem mul_le_of_barrier [I.Boundaryless] {C : Set M} (hC : IsCompact C
     have h2 : m * Real.exp (-α * s x) < φ x := by nlinarith [hΔ x hx]
     nlinarith
   · simpa only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, sub_nonpos] using hbdry x hx
-
-omit [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] in
-/-- The squared distance to `a`, read in a chart through `toEuclidean`, has nonzero differential
-at every point of the chart source where it does not vanish. -/
-private theorem mvfderiv_norm_toEuclidean_extChartAt_sub_sq_ne_zero (p : M) {x : M}
-    (hx : x ∈ (extChartAt I p).source) {a : EuclideanSpace ℝ (Fin (Module.finrank ℝ E))}
-    (hne : toEuclidean (extChartAt I p x) ≠ a) :
-    mvfderiv I (fun y ↦ ‖toEuclidean (extChartAt I p y) - a‖ ^ 2) x ≠ 0 := by
-  set T : E ≃L[ℝ] EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) := toEuclidean
-  set u := T (extChartAt I p x) - a
-  let ψ : E → ℝ := fun w ↦ ‖T w - a‖ ^ 2
-  have hψ : HasFDerivAt ψ (2 • (innerSL ℝ u).comp (T : E →L[ℝ] _)) (extChartAt I p x) :=
-    (T.hasFDerivAt.sub_const a).norm_sq
-  have hcomp : (fun y ↦ ‖T (extChartAt I p y) - a‖ ^ 2) = ψ ∘ extChartAt I p := rfl
-  rw [hcomp, Ne, mvfderiv_comp_eq_zero_iff_of_isInvertible hψ.differentiableAt.mdifferentiableAt
-    (isInvertible_mfderiv_extChartAt hx), mvfderiv_eq_fderiv, hψ.fderiv,
-    ContinuousLinearMap.comp_continuousLinearEquiv_eq_zero_iff]
-  intro h
-  have h' := DFunLike.congr_fun h (T.symm u)
-  simp only [FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.coe_comp,
-    Function.comp_apply, ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.apply_symm_apply,
-    innerSL_apply_apply, real_inner_self_eq_norm_sq, zero_apply, smul_eq_zero,
-    OfNat.ofNat_ne_zero, false_or, pow_eq_zero_iff two_ne_zero, norm_eq_zero, sub_eq_zero,
-    u] at h'
-  exact hne h'
-
-omit [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] in
-/-- **Euclidean coordinates around a point.** There are a smooth map `G` from `M` to a Euclidean
-space, an open neighbourhood `W` of `p`, and a closed ball about `G p` on which a continuous `Φ`
-inverts `G` with values in `W`. On `W` the squared distances `‖G - a‖²` have no critical points
-off `G ⁻¹' {a}`. -/
-private theorem exists_euclidean_coordinates [I.Boundaryless] [T2Space M] (p : M) :
-    ∃ (G : M → EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) (W : Set M)
-      (Φ : EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) → M) (ρ : ℝ),
-      ContMDiff I 𝓘(ℝ, EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) 2 G ∧ IsOpen W ∧ p ∈ W ∧
-      0 < ρ ∧ (∀ x ∈ W, ∀ a, G x ≠ a → mvfderiv I (fun y ↦ ‖G y - a‖ ^ 2) x ≠ 0) ∧
-      ContinuousOn Φ (closedBall (G p) ρ) ∧ MapsTo Φ (closedBall (G p) ρ) W ∧
-      (∀ v ∈ closedBall (G p) ρ, G (Φ v) = v) ∧ ∀ x ∈ W, Φ (G x) = x := by
-  set e := extChartAt I p
-  set T : E ≃L[ℝ] EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) := toEuclidean
-  -- A globally smooth map with the germ of the chart at `p`, composed with `T`.
-  obtain ⟨F₀, hF₀⟩ := exists_contMDiffMap_eventuallyEq_extChartAt (I := I) p
-  obtain ⟨W₀, hW₀e, hW₀, hpW₀⟩ := eventually_nhds_iff.1 hF₀
-  set W := W₀ ∩ e.source
-  have hW : IsOpen W := hW₀.inter (isOpen_extChartAt_source p)
-  have hpW : p ∈ W := ⟨hpW₀, mem_extChartAt_source p⟩
-  set G : M → EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) := fun x ↦ T (F₀ x)
-  have hGW (x : M) (hx : x ∈ W) : G x = T (e x) := congrArg T (hW₀e x hx.1)
-  set Φ : EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) → M := fun v ↦ e.symm (T.symm v)
-  have hΦc : ContinuousOn Φ (T.symm ⁻¹' e.target) :=
-    (continuousOn_extChartAt_symm p).comp T.symm.continuous.continuousOn fun _ hv ↦ hv
-  have hO := hΦc.isOpen_inter_preimage
-    ((isOpen_extChartAt_target p).preimage T.symm.continuous) hW
-  have hpO : G p ∈ T.symm ⁻¹' e.target ∩ Φ ⁻¹' W := by
-    simp only [mem_inter_iff, mem_preimage, hGW p hpW, ContinuousLinearEquiv.symm_apply_apply, Φ,
-      e.left_inv (mem_extChartAt_source p)]
-    exact ⟨mem_extChartAt_target p, hpW⟩
-  obtain ⟨ρ₀, hρ₀, hball⟩ := Metric.isOpen_iff.1 hO (G p) hpO
-  have hsub : closedBall (G p) (ρ₀ / 2) ⊆ T.symm ⁻¹' e.target ∩ Φ ⁻¹' W :=
-    (closedBall_subset_ball (half_lt_self hρ₀)).trans hball
-  refine ⟨G, W, Φ, ρ₀ / 2, T.contDiff.contMDiff.comp (F₀.contMDiff.of_le (by simp)), hW, hpW,
-    half_pos hρ₀, fun x hx a hne ↦ ?_, hΦc.mono fun v hv ↦ (hsub hv).1,
-    fun v hv ↦ (hsub hv).2, fun v hv ↦ ?_, fun x hx ↦ ?_⟩
-  · have heq : (fun y ↦ ‖G y - a‖ ^ 2) =ᶠ[𝓝 x] fun y ↦ ‖T (e y) - a‖ ^ 2 :=
-      eventually_of_mem (hW.mem_nhds hx) fun y hy ↦ by simp only [hGW y hy]
-    rw [heq.mvfderiv_eq]
-    exact mvfderiv_norm_toEuclidean_extChartAt_sub_sq_ne_zero p hx.2 (by rwa [← hGW x hx])
-  · rw [hGW _ (hsub hv).2, e.right_inv (hsub hv).1, ContinuousLinearEquiv.apply_symm_apply]
-  · simp only [Φ, hGW x hx, ContinuousLinearEquiv.symm_apply_apply, e.left_inv hx.2]
 
 /-- **The barrier on a chart annulus.** Let `Φ` invert `G` from a closed ball into the open set
 `W`, on which `‖G - G y‖²` has no critical points off `G ⁻¹' {G y}`, and let the closed ball of
@@ -266,9 +170,10 @@ private theorem pos_of_le_norm_sub_of_norm_sub_lt [I.Boundaryless] {φ c : M →
     (hzR : ‖G z - G y‖ < R) : 0 < φ z := by
   have hn : Continuous fun v : F ↦ ‖v - G y‖ := (continuous_id.sub continuous_const).norm
   set C := W ∩ G ⁻¹' ({v | r ≤ ‖v - G y‖} ∩ closedBall (G y) R)
-  have hC : IsCompact C := isCompact_inter_preimage hΦ hΦW hGΦ hΦG
-    ((isCompact_closedBall _ _).inter_left (isClosed_le continuous_const hn))
-    (inter_subset_right.trans hball)
+  have hA : IsCompact ({v | r ≤ ‖v - G y‖} ∩ closedBall (G y) R) :=
+    (isCompact_closedBall _ _).inter_left (isClosed_le continuous_const hn)
+  have hC : IsCompact C := hA.inter_preimage_of_continuousOn_inverse
+    (inter_subset_right.trans hball) hΦ hΦW hGΦ hΦG
   -- Points of `W` strictly inside the annulus are interior points of `C`.
   have hint (x : M) (hx : x ∈ W) (hrx : r < ‖G x - G y‖) (hxR : ‖G x - G y‖ < R) :
       x ∈ interior C :=

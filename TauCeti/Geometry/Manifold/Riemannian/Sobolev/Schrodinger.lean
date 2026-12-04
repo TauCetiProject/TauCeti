@@ -55,6 +55,8 @@ of this operator on `H¹(M)` is therefore available at every configuration with 
 
 * `TauCeti.Manifold.SobolevH1.potentialForm_apply`,
   `TauCeti.Manifold.SobolevH1.potentialForm_ofSmooth`: `P_V(w, v) = ∫ V w v dV`.
+* `TauCeti.Manifold.SobolevH1.dirichletForm_add_potentialForm_ofSmooth_eq_mul_inner`: a smooth
+  eigenfunction of `Δ⁺ + V` is a weak eigenfunction against all of `H¹(M)`.
 * `TauCeti.Manifold.SobolevH1.potentialForm_self_nonneg`,
   `TauCeti.Manifold.SobolevH1.potentialForm_self_le`: `0 ≤ P_V(w, w) ≤ ‖V‖_∞ ‖w‖²_{L²}` for
   `V ≥ 0`.
@@ -168,6 +170,35 @@ theorem potentialForm_ofSmooth_right (V : Lp ℝ ∞ (riemannianVolume I M)) (w 
   refine integral_congr_ae ?_
   filter_upwards [toLp_ofSmooth_ae_eq φ] with x hx
   rw [hx]
+
+/-- **Smooth eigenfunctions are weak eigenfunctions.** On a closed manifold with a `C¹` metric,
+let `V` be a continuous potential represented by `pV ∈ L^∞(M)`. A smooth solution `g` of
+`Δ⁺g + V g = μ g`, where `Δ⁺ = -div grad`, satisfies `D(z, g) + P_V(z, g) = μ ⟪z, g⟫_{L²}` for
+every `z ∈ H¹(M)`. -/
+theorem dirichletForm_add_potentialForm_ofSmooth_eq_mul_inner [I.Boundaryless] [IsManifold I ∞ M]
+    [T2Space M] [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] {V : M → ℝ}
+    (hV : Continuous V) (pV : Lp ℝ ∞ (riemannianVolume I M))
+    (hrepV : pV =ᵐ[riemannianVolume I M] V) {μ : ℝ} {g : C^∞⟮I, M; ℝ⟯}
+    (hg : ∀ x, -laplaceBeltrami I g x + V x * g x = μ * g x) (z : SobolevH1 I M) :
+    dirichletForm z (ofSmooth g) + potentialForm pV z (ofSmooth g) =
+      μ * ⟪toLp z, toLp (ofSmooth g)⟫_ℝ := by
+  have hL2 (f : M → ℝ) (hf : Continuous f) :
+      Integrable (fun x ↦ toLp z x * f x) (riemannianVolume I M) :=
+    (Lp.memLp (toLp z)).integrable_mul
+      (hf.memLp_of_hasCompactSupport (p := 2) (HasCompactSupport.of_compactSpace f))
+  have hP : ∫ x, pV x * toLp z x * g x ∂riemannianVolume I M =
+      ∫ x, toLp z x * (V x * g x) ∂riemannianVolume I M :=
+    integral_congr_ae (hrepV.mono fun x hx ↦ by
+      dsimp only
+      rw [hx]
+      ring)
+  rw [dirichletForm_ofSmooth_right, potentialForm_ofSmooth_right, inner_toLp_ofSmooth_right, hP,
+    ← integral_add (hL2 (fun x ↦ -laplaceBeltrami I g x)
+      (continuous_laplaceBeltrami (g.contMDiff.of_le (by simp))).neg)
+      (hL2 (fun x ↦ V x * g x) (hV.mul (map_continuous g))), ← integral_const_mul]
+  refine integral_congr_ae (Filter.Eventually.of_forall fun x ↦ ?_)
+  dsimp only
+  linear_combination toLp z x * hg x
 
 /-! ### Coercivity -/
 

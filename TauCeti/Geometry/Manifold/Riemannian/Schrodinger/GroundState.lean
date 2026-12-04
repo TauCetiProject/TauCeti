@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Schrodinger.Rayleigh
 public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Regularity
 import TauCeti.MeasureTheory.Integral.ContinuousMap
-import TauCeti.Geometry.Manifold.Riemannian.MaximumPrinciple.StrongElliptic
+import TauCeti.Geometry.Manifold.Riemannian.MaximumPrinciple.Strong.Elliptic
 import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Abs
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 
@@ -144,57 +144,6 @@ theorem exists_lowest_smoothSchrodingerEigenpair [Nonempty M]
 
 /-! ### The principal eigenfunction -/
 
-/-- A smooth eigenfunction `-Δg + V g = μ g` satisfies the weak eigenvalue equation against every
-element of `H¹(M)`. -/
-private theorem dirichletForm_add_potentialForm_ofSmooth_eq_mul_inner {V : M → ℝ}
-    (hV : Continuous V) (pV : Lp ℝ ∞ (riemannianVolume I M))
-    (hrepV : pV =ᵐ[riemannianVolume I M] V) {μ : ℝ} {g : C^∞⟮I, M; ℝ⟯}
-    (hg : ∀ x, -laplaceBeltrami I g x + V x * g x = μ * g x) (z : SobolevH1 I M) :
-    dirichletForm z (ofSmooth g) + potentialForm pV z (ofSmooth g) =
-      μ * ⟪toLp z, toLp (ofSmooth g)⟫_ℝ := by
-  have hL2 (f : M → ℝ) (hf : Continuous f) :
-      Integrable (fun x ↦ toLp z x * f x) (riemannianVolume I M) :=
-    (Lp.memLp (toLp z)).integrable_mul
-      (hf.memLp_of_hasCompactSupport (p := 2) (HasCompactSupport.of_compactSpace f))
-  have hP : ∫ x, pV x * toLp z x * g x ∂riemannianVolume I M =
-      ∫ x, toLp z x * (V x * g x) ∂riemannianVolume I M :=
-    integral_congr_ae (hrepV.mono fun x hx ↦ by
-      dsimp only
-      rw [hx]
-      ring)
-  rw [dirichletForm_ofSmooth_right, potentialForm_ofSmooth_right, inner_toLp_ofSmooth_right, hP,
-    ← integral_add (hL2 (fun x ↦ -laplaceBeltrami I g x)
-      (continuous_laplaceBeltrami (g.contMDiff.of_le (by simp))).neg)
-      (hL2 (fun x ↦ V x * g x) (hV.mul (map_continuous g))), ← integral_const_mul]
-  refine integral_congr_ae (Filter.Eventually.of_forall fun x ↦ ?_)
-  dsimp only
-  linear_combination toLp z x * hg x
-
-omit [I.Boundaryless] [T2Space M] in
-/-- A minimizer of the Rayleigh quotient of `D + P_V` is a weak eigenfunction: the quadratic
-`t ↦ (D + P_V)(w + t v, w + t v) - μ ‖w + t v‖²` is nonnegative and vanishes at `t = 0`. -/
-private theorem dirichletForm_add_potentialForm_eq_mul_inner_of_eq
-    (pV : Lp ℝ ∞ (riemannianVolume I M)) {μ : ℝ}
-    (hμ : ∀ w : SobolevH1 I M, μ * ‖toLp w‖ ^ 2 ≤ dirichletForm w w + potentialForm pV w w)
-    {w : SobolevH1 I M} (hw : dirichletForm w w + potentialForm pV w w = μ * ‖toLp w‖ ^ 2)
-    (v : SobolevH1 I M) :
-    dirichletForm w v + potentialForm pV w v = μ * ⟪toLp w, toLp v⟫_ℝ := by
-  set a := dirichletForm v v + potentialForm pV v v - μ * ‖toLp v‖ ^ 2
-  set b := 2 * (dirichletForm w v + potentialForm pV w v - μ * ⟪toLp w, toLp v⟫_ℝ)
-  have hquad (t : ℝ) : 0 ≤ a * (t * t) + b * t + 0 := by
-    have h := hμ (w + t • v)
-    rw [← real_inner_self_eq_norm_sq] at h hw
-    simp only [a, b, ← real_inner_self_eq_norm_sq, map_add, map_smul, add_apply, smul_apply,
-      smul_eq_mul, inner_add_left, inner_add_right, real_inner_smul_left, real_inner_smul_right,
-      real_inner_comm (toLp v), dirichletForm_comm v w, potentialForm_comm pV v w] at h ⊢
-    nlinarith [h, hw]
-  have hb : b = 0 := by
-    have h := discrim_le_zero hquad
-    rw [discrim, mul_zero, sub_zero] at h
-    exact pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm h (sq_nonneg b))
-  simp only [b, mul_eq_zero, two_ne_zero, false_or, sub_eq_zero] at hb
-  exact hb
-
 /-- At the lowest eigenvalue `μ` of `Δ⁺ + V`, the absolute value of a smooth eigenfunction is a
 smooth eigenfunction, and on a preconnected manifold it is positive everywhere unless the
 eigenfunction vanishes identically. -/
@@ -262,13 +211,19 @@ theorem exists_pos_eigenfunction_neg_laplaceBeltrami_add [ConnectedSpace M] {q :
     set t := v p / φ p
     let g : C^∞⟮I, M; ℝ⟯ := ⟨fun x ↦ v x - t * φ x, hv.sub (contMDiff_const.mul φ.contMDiff)⟩
     have hg (x : M) : -laplaceBeltrami I g x + q x * g x = μ * g x := by
-      have hφ2 : ContMDiff I 𝓘(ℝ) 2 (t • (φ : M → ℝ)) :=
-        contMDiff_const.mul (φ.contMDiff.of_le (by simp))
+      have hφ2 : ContMDiff I 𝓘(ℝ) 2 (t • (φ : M → ℝ)) := by
+        have h : t • (φ : M → ℝ) = (fun _ : M ↦ t) * (φ : M → ℝ) := by
+          ext
+          simp
+        rw [h]
+        exact contMDiff_const.mul (φ.contMDiff.of_le (by simp))
+      have hfun : (fun x ↦ v x - t * φ x) = v - t • (φ : M → ℝ) := by
+        ext
+        simp
       have hΔ : laplaceBeltrami I (fun x ↦ v x - t * φ x) x =
           laplaceBeltrami I v x - t * laplaceBeltrami I φ x := by
-        rw [← laplaceBeltrami_smul I t (φ.contMDiff.of_le (by simp)),
-          ← laplaceBeltrami_sub I (hv.of_le (by simp)) hφ2]
-        rfl
+        rw [hfun, laplaceBeltrami_sub I (hv.of_le (by simp)) hφ2,
+          laplaceBeltrami_smul I t (φ.contMDiff.of_le (by simp))]
       simp only [g, ContMDiffMap.coeFn_mk]
       rw [hΔ]
       linear_combination hvμ x - t * hφ x
