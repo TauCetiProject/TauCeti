@@ -42,6 +42,8 @@ nullspace of `1 - A`, supplied by the Hahn–Banach theorem.
 ## Main results
 
 * `TauCeti.pairing_sub_apply_eq_zero`: the range of `1 - A` annihilates the fixed points of `B`.
+* `TauCeti.finiteDimensional_ker_one_sub_of_adjoint`: the nullspace of `1 - B` is finite
+  dimensional when `B` is adjoint to a compact `A`, even if `B` is not compact.
 * `TauCeti.exists_sub_add_eq_of_injective`: an injective map `ι` from the nullspace of `1 - A` to
   the dual of the nullspace of `1 - B` modifies `1 - A` into a surjection, and the pairing of
   every `b` against the nullspace of `1 - B` is a value of `ι`.
@@ -96,26 +98,56 @@ theorem injective_one_sub_of_surjective_one_sub [CommRing R] [TopologicalSpace M
 
 end General
 
+/-- **The nullspace of `1 - B` is finite dimensional** for `B` adjoint to a compact `A` with
+respect to a pairing that separates the points of `Y`; `B` need not be compact. The pairing
+embeds the nullspace of `1 - B` into the annihilator of the range of `1 - A`, which is the dual of
+the finite-dimensional quotient by that range. -/
+theorem finiteDimensional_ker_one_sub_of_adjoint {𝕜 X Y : Type*} [NontriviallyNormedField 𝕜]
+    [CompleteSpace 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X] [AddCommGroup Y] [TopologicalSpace Y]
+    [IsTopologicalAddGroup Y] [Module 𝕜 Y] {P : X →ₗ[𝕜] Y →ₗ[𝕜] 𝕜} {A : X →L[𝕜] X}
+    {B : Y →L[𝕜] Y} (hP : P.SeparatingRight) (hA : IsCompactOperator A)
+    (hAB : ∀ x y, P (A x) y = P x (B y)) :
+    FiniteDimensional 𝕜 (LinearMap.ker ((1 - B : Y →L[𝕜] Y) : Y →ₗ[𝕜] Y)) := by
+  set Q := LinearMap.range ((1 - A : X →L[𝕜] X) : X →ₗ[𝕜] X)
+  have : FiniteDimensional 𝕜 (X ⧸ Q) := hA.finiteDimensional_quotient_range_one_sub
+  let g : LinearMap.ker ((1 - B : Y →L[𝕜] Y) : Y →ₗ[𝕜] Y) →ₗ[𝕜] Dual 𝕜 X :=
+    P.flip ∘ₗ (LinearMap.ker ((1 - B : Y →L[𝕜] Y) : Y →ₗ[𝕜] Y)).subtype
+  -- `g v` is the functional `x ↦ P x v`, by the definitions of `flip`, `comp` and `subtype`.
+  have hg v x : g v x = P x v := rfl
+  let f : LinearMap.ker ((1 - B : Y →L[𝕜] Y) : Y →ₗ[𝕜] Y) →ₗ[𝕜] Q.dualAnnihilator :=
+    g.codRestrict Q.dualAnnihilator fun v ↦ by
+      rw [Submodule.mem_dualAnnihilator]
+      rintro _ ⟨x, rfl⟩
+      rw [hg, ContinuousLinearMap.coe_coe, sub_apply, one_apply_eq_self]
+      exact pairing_sub_apply_eq_zero hAB x (ContinuousLinearMap.mem_ker_one_sub_iff.mp v.property)
+  have hf : Function.Injective f := (injective_iff_map_eq_zero f).mpr fun v hv ↦
+    -- `(f v : Dual 𝕜 X) x` is `g v x = P x v` by the definition of `codRestrict`.
+    Subtype.ext <| hP _ fun x ↦
+      (hg v x).symm.trans (LinearMap.congr_fun (congrArg Subtype.val hv) x)
+  -- `Dual 𝕜 (X ⧸ Q)` is finite dimensional and isomorphic to the annihilator of `Q`.
+  exact Module.Finite.of_injective (Q.dualQuotEquivDualAnnihilator.symm.toLinearMap ∘ₗ f)
+    (Q.dualQuotEquivDualAnnihilator.symm.injective.comp hf)
+
 variable {𝕜 X Y : Type*} [RCLike 𝕜]
   [NormedAddCommGroup X] [NormedSpace 𝕜 X] [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
 
 variable {P : X →ₗ[𝕜] Y →ₗ[𝕜] 𝕜} {A : X →L[𝕜] X} {B : Y →L[𝕜] Y}
 
 /-- **Pairing the finite-rank modification against the fixed points of `B`.** Let `A` be compact,
-`B` adjoint to `A` for a pairing that separates the points of `Y`, the nullspace of `1 - B` finite
-dimensional, and `ι` an injective linear map from the nullspace of `1 - A` to the dual of the
-nullspace of `1 - B`. Then there is a linear map `ρ` realising each functional on the nullspace of
-`1 - B` as a pairing, and every `b` is `x - A x + ρ (ι φ)` for some `x` and some fixed point `φ`
-of `A`, where `ι φ` is the pairing of `b` against the nullspace of `1 - B`. -/
+`B` adjoint to `A` for a pairing that separates the points of `Y`, and `ι` an injective linear map
+from the nullspace of `1 - A` to the dual of the nullspace of `1 - B`. Then there is a linear map
+`ρ` realising each functional on the nullspace of `1 - B` as a pairing, and every `b` is
+`x - A x + ρ (ι φ)` for some `x` and some fixed point `φ` of `A`, where `ι φ` is the pairing of `b`
+against the nullspace of `1 - B`. -/
 theorem exists_sub_add_eq_of_injective (hP : P.SeparatingRight) (hA : IsCompactOperator A)
     (hAB : ∀ x y, P (A x) y = P x (B y))
-    [FiniteDimensional 𝕜 (LinearMap.ker ((1 - B : Y →L[𝕜] Y) : Y →ₗ[𝕜] Y))]
     {ι : LinearMap.ker ((1 - A : X →L[𝕜] X) : X →ₗ[𝕜] X) →ₗ[𝕜]
       Dual 𝕜 (LinearMap.ker ((1 - B : Y →L[𝕜] Y) : Y →ₗ[𝕜] Y))} (hι : Function.Injective ι) :
     ∃ ρ : Dual 𝕜 (LinearMap.ker ((1 - B : Y →L[𝕜] Y) : Y →ₗ[𝕜] Y)) →ₗ[𝕜] X,
       (∀ ℓ (v : LinearMap.ker ((1 - B : Y →L[𝕜] Y) : Y →ₗ[𝕜] Y)), P (ρ ℓ) v = ℓ v) ∧
       ∀ b : X, ∃ (x : X) (φ : LinearMap.ker ((1 - A : X →L[𝕜] X) : X →ₗ[𝕜] X)),
         x - A x + ρ (ι φ) = b ∧ ∀ v, ι φ v = P b v := by
+  have := finiteDimensional_ker_one_sub_of_adjoint hP hA hAB
   obtain ⟨ρ, hρ⟩ := hP.exists_linearMap_apply_eq (LinearMap.ker ((1 - B : Y →L[𝕜] Y) : Y →ₗ[𝕜] Y))
   let β := P.compl₂ (LinearMap.ker ((1 - B : Y →L[𝕜] Y) : Y →ₗ[𝕜] Y)).subtype
   have hβ (x : X) : β (x - A x) = 0 := LinearMap.ext fun v ↦
@@ -128,18 +160,14 @@ theorem exists_sub_add_eq_of_injective (hP : P.SeparatingRight) (hA : IsCompactO
   rwa [map_add, hβ, zero_add, hβρ] at h
 
 /-- **The nullspace of `1 - B` is no larger than that of `1 - A`**, for `A` compact, `B` adjoint
-to `A`, and a pairing that separates the points of `Y`. When the nullspace of `1 - B` is infinite
-dimensional the inequality holds by the convention `finrank = 0`. -/
+to `A`, and a pairing that separates the points of `Y`. -/
 theorem finrank_ker_one_sub_le (hP : P.SeparatingRight) (hA : IsCompactOperator A)
     (hAB : ∀ x y, P (A x) y = P x (B y)) :
     finrank 𝕜 (LinearMap.ker ((1 - B : Y →L[𝕜] Y) : Y →ₗ[𝕜] Y)) ≤
       finrank 𝕜 (LinearMap.ker ((1 - A : X →L[𝕜] X) : X →ₗ[𝕜] X)) := by
   set V := LinearMap.ker ((1 - B : Y →L[𝕜] Y) : Y →ₗ[𝕜] Y)
   set N := LinearMap.ker ((1 - A : X →L[𝕜] X) : X →ₗ[𝕜] X)
-  by_cases hV : FiniteDimensional 𝕜 V
-  swap
-  · rw [finrank_of_infinite_dimensional hV]
-    exact Nat.zero_le _
+  have : FiniteDimensional 𝕜 V := finiteDimensional_ker_one_sub_of_adjoint hP hA hAB
   have : FiniteDimensional 𝕜 N := hA.finiteDimensional_ker_one_sub
   by_contra! hlt
   obtain ⟨ι, hι⟩ := (finrank_le_iff_exists_linearMap (R := 𝕜) (M := N)
