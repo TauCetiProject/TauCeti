@@ -56,9 +56,7 @@ variable [Module (CentralQuotient K
       (centralElement (twoCocycleOfBilinear K L Φ hΦ hΦs)) a) M))
 
 local notation "J" => currentField (envelopingAction (M := M) Φ hΦ hΦs a)
-  (Iff.mpr (isSmooth_envelopingAction_iff Φ hΦ hΦs a)
-    (Eq.mp (congrArg (fun S ↦ S (ModuleCat.of _ M))
-      (smoothModules_orderLeftIdeal_natCast Φ hΦ hΦs a)) hM))
+  (isSmooth_envelopingAction_of_smoothModules_natCast Φ hΦ hΦs a hM)
 
 /-- The Casimir contraction of normally ordered currents acts coefficientwise by S_n. -/
 theorem ncoeff_normalOrder_currentField_casimir_apply_eq_limSmul (n : ℤ) (v : M) :

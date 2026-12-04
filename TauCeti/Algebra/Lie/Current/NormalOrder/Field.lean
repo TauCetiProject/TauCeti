@@ -56,9 +56,7 @@ variable [Module (CentralQuotient R
       (centralElement (twoCocycleOfBilinear R L Φ hΦ hΦs)) a) M))
 
 local notation "J" => currentField (envelopingAction (M := M) Φ hΦ hΦs a)
-  (Iff.mpr (isSmooth_envelopingAction_iff Φ hΦ hΦs a)
-    (Eq.mp (congrArg (fun S ↦ S (ModuleCat.of _ M))
-      (smoothModules_orderLeftIdeal_natCast Φ hΦ hΦs a)) hM))
+  (isSmooth_envelopingAction_of_smoothModules_natCast Φ hΦ hΦs a hM)
 
 private theorem ncoeff_currentField_eq_zero_of_orderLeftIdeal {v : M} {N : ℕ}
     (hv : ∀ c ∈ orderLeftIdeal Φ hΦ hΦs a N, c • v = 0)
