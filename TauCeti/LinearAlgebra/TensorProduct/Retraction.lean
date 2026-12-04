@@ -26,18 +26,19 @@ inverse.
 
 ## Main results
 
-* `LinearMap.leftInverse_baseChange_comp_mk`, `LinearMap.exists_leftInverse_baseChange_iff`,
+* `LinearMap.comp_mk_apply_of_leftInverse_baseChange`,
+  `LinearMap.exists_leftInverse_baseChange_iff`,
   `LinearMap.exists_leftInverse_baseChange_iff_exists_restrictScalars`: `A`-linear retractions of
   `f.baseChange A` correspond to `R`-linear retractions and to `R`-linear maps `L` with
   `L (f y) = 1 ⊗ₜ y`.
-* `LinearMap.piRight_comp_pi_baseChange`,
-  `LinearMap.exists_leftInverse_pi_baseChange_iff_baseChange_pi`: finite-family naturality and
+* `TauCeti.piRight_comp_baseChange_pi`,
+  `TauCeti.exists_leftInverse_pi_baseChange_iff_baseChange_pi`: finite-family naturality and
   retraction equivalence along `TensorProduct.piRight`.
-* `LinearMap.exists_leftInverse_baseChange_iff_injective`,
-  `LinearMap.exists_leftInverse_pi_baseChange_iff_injective`: over a division-ring scalar tower,
+* `TauCeti.exists_leftInverse_baseChange_iff_injective`,
+  `TauCeti.exists_leftInverse_pi_baseChange_iff_injective`: over a division-ring scalar tower,
   existence of an `A`-linear left inverse is equivalent to injectivity.
-* `LinearMap.exists_leftInverse_baseChange_of_flat`,
-  `LinearMap.exists_leftInverse_pi_baseChange_of_flat`: flat base change of an injective map or a
+* `TauCeti.exists_leftInverse_baseChange_of_flat`,
+  `TauCeti.exists_leftInverse_pi_baseChange_of_flat`: flat base change of an injective map or a
   finite jointly injective family admits an `A`-linear left inverse.
 
 ## Provenance
@@ -62,7 +63,7 @@ variable {R A M N : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
 
 /-- Composing an `R`-linear left inverse of `f.baseChange A` with `TensorProduct.mk R A N 1`
 produces an `R`-linear map sending `f y` to `1 ⊗ₜ y`. -/
-theorem leftInverse_baseChange_comp_mk (f : M →ₗ[R] N)
+theorem comp_mk_apply_of_leftInverse_baseChange (f : M →ₗ[R] N)
     {Φ : A ⊗[R] N →ₗ[R] A ⊗[R] M} (hΦ : Function.LeftInverse Φ (f.baseChange A)) (y : M) :
     (Φ ∘ₗ TensorProduct.mk R A N 1) (f y) = (1 : A) ⊗ₜ[R] y := by
   simpa [LinearMap.baseChange_tmul] using hΦ ((1 : A) ⊗ₜ[R] y)
@@ -75,7 +76,7 @@ theorem exists_leftInverse_baseChange_iff (f : M →ₗ[R] N) :
   constructor
   · rintro ⟨Ψ, hΨ⟩
     exact ⟨Ψ.restrictScalars R ∘ₗ TensorProduct.mk R A N 1,
-      leftInverse_baseChange_comp_mk f hΨ⟩
+      comp_mk_apply_of_leftInverse_baseChange f hΨ⟩
   · rintro ⟨L, hL⟩
     refine ⟨L.liftBaseChange A, fun x ↦ ?_⟩
     induction x with
@@ -88,11 +89,22 @@ theorem exists_leftInverse_baseChange_iff_exists_restrictScalars (f : M →ₗ[R
       ∃ Φ : A ⊗[R] N →ₗ[R] A ⊗[R] M, Function.LeftInverse Φ (f.baseChange A) :=
   ⟨fun ⟨Ψ, hΨ⟩ ↦ ⟨Ψ.restrictScalars R, hΨ⟩, fun ⟨Φ, hΦ⟩ ↦
     (exists_leftInverse_baseChange_iff f).mpr
-      ⟨Φ ∘ₗ TensorProduct.mk R A N 1, leftInverse_baseChange_comp_mk f hΦ⟩⟩
+      ⟨Φ ∘ₗ TensorProduct.mk R A N 1, comp_mk_apply_of_leftInverse_baseChange f hΦ⟩⟩
+
+end Semiring
+
+end LinearMap
+
+namespace TauCeti
+
+section Semiring
+
+variable {R A M : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+  [AddCommMonoid M] [Module R M]
 
 /-- Composing `(LinearMap.pi f).baseChange A` with `TensorProduct.piRight` recovers
 `LinearMap.pi (fun i ↦ (f i).baseChange A)`. -/
-theorem piRight_comp_pi_baseChange {κ : Type*} [Fintype κ] [DecidableEq κ]
+theorem piRight_comp_baseChange_pi {κ : Type*} [Fintype κ] [DecidableEq κ]
     {N : κ → Type*} [∀ i, AddCommMonoid (N i)] [∀ i, Module R (N i)]
     (f : ∀ i : κ, M →ₗ[R] N i) :
     (TensorProduct.piRight R A A N).toLinearMap ∘ₗ (LinearMap.pi f).baseChange A =
@@ -114,7 +126,7 @@ theorem exists_leftInverse_pi_baseChange_iff_baseChange_pi {κ : Type*} [Finite 
   let e := TensorProduct.piRight R A A N
   have hcomp : (e : A ⊗[R] ((i : κ) → N i) → ((i : κ) → A ⊗[R] N i)) ∘
       ((LinearMap.pi f).baseChange A) = (LinearMap.pi fun i ↦ (f i).baseChange A) :=
-    congrArg DFunLike.coe (piRight_comp_pi_baseChange (A := A) f)
+    congrArg DFunLike.coe (piRight_comp_baseChange_pi (A := A) f)
   constructor
   · rintro ⟨Ψ, hΨ⟩
     exact ⟨Ψ ∘ₗ e.toLinearMap, fun x ↦ by simpa [← hcomp] using hΨ x⟩
@@ -143,7 +155,7 @@ theorem exists_leftInverse_baseChange_iff_injective (f : M →ₗ[R] N) :
   have hcoe : (Φ : A ⊗[R] M → A ⊗[R] N) = f.baseChange A := by
     rw [TensorProduct.AlgebraTensorModule.coe_lTensor, LinearMap.baseChange_eq_lTensor]
   have hΦ : LinearMap.ker Φ = ⊥ := LinearMap.ker_eq_bot.mpr (hcoe.symm ▸ hf)
-  exact (exists_leftInverse_baseChange_iff_exists_restrictScalars f).mpr
+  exact (LinearMap.exists_leftInverse_baseChange_iff_exists_restrictScalars f).mpr
     ⟨Φ.leftInverse.restrictScalars R, fun x ↦ by
       rw [LinearMap.restrictScalars_apply, ← congrFun hcoe x]
       exact LinearMap.leftInverse_apply_of_inj hΦ x⟩
@@ -159,7 +171,7 @@ theorem exists_leftInverse_pi_baseChange_iff_injective {κ : Type*} [Finite κ]
   have := Fintype.ofFinite κ
   rw [exists_leftInverse_pi_baseChange_iff_baseChange_pi,
     exists_leftInverse_baseChange_iff_injective K,
-    ← piRight_comp_pi_baseChange (A := A) f, LinearMap.coe_comp]
+    ← piRight_comp_baseChange_pi (A := A) f, LinearMap.coe_comp]
   exact ((TensorProduct.piRight R A A N).injective.of_comp_iff _).symm
 
 /-- Flat base change of an injective `R`-linear map admits an `A`-linear left inverse when `A`
@@ -182,4 +194,4 @@ theorem exists_leftInverse_pi_baseChange_of_flat [Module.Flat R A] {κ : Type*} 
 
 end DivisionRing
 
-end LinearMap
+end TauCeti
