@@ -247,6 +247,10 @@ private theorem norm_integral_cexp_le_succ {j : ℕ} {C : ℝ} (hj : 1 ≤ j) (h
   rw [← hδdef]
   linarith
 
+/-- The van der Corput constant `2^{k+1} - 2` is nonnegative. -/
+private theorem two_pow_succ_sub_two_nonneg (k : ℕ) : (0 : ℝ) ≤ 2 ^ (k + 1) - 2 :=
+  sub_nonneg.2 (le_self_pow₀ (by norm_num) (by omega))
+
 /-- Van der Corput's lemma of order `j ≥ 2` on every subinterval `[c, d]` of `[a, b]`, with the
 lower bound assumed on `[c, d]` only and the derivatives of `φ` taken within `[a, b]`. -/
 private theorem norm_integral_cexp_le_aux {k : ℕ} (hab : a < b) (ht : t ≠ 0)
@@ -269,14 +273,12 @@ private theorem norm_integral_cexp_le_aux {k : ℕ} (hab : a < b) (ht : t ≠ 0)
           (fun x hx ↦ (hdiff x (hsub hx)).hasDerivWithinAt.mono hsub) (hcont.mono hsub) hmono hlow
         rwa [Nat.cast_one, div_one, Real.rpow_neg_one, ← div_eq_mul_inv])
       hν hac hcd hdb hlow
-    norm_num at this ⊢
-    exact this
+    convert this using 2
+    norm_num
   | succ j hj ih =>
     intro ν hν c d hac hcd hdb hlow
     have := norm_integral_cexp_le_succ (j := j) (C := 2 ^ (j + 1) - 2) (by omega) hab ht
-      (by
-        have : (2 : ℝ) ≤ 2 ^ (j + 1) := le_self_pow₀ (by norm_num) (by omega)
-        linarith)
+      (two_pow_succ_sub_two_nonneg j)
       (hφ.of_le (by exact_mod_cast hjk))
       (fun ν hν c d hac hcd hdb _ hlow ↦ ih (by omega) ν hν c d hac hcd hdb hlow)
       hν hac hcd hdb hlow
@@ -291,9 +293,8 @@ theorem norm_integral_cexp_le_of_le_abs_iteratedDerivWithin {k : ℕ} (hk : 2 �
     (hlow : ∀ x ∈ Icc a b, μ ≤ |iteratedDerivWithin k φ (Icc a b) x|) :
     ‖∫ x in a..b, cexp (t * φ x * I)‖ ≤ (2 ^ (k + 1) - 2) * (|t| * μ) ^ (-(1 / k : ℝ)) := by
   rcases hab.eq_or_lt with rfl | hab
-  · have : (2 : ℝ) ≤ 2 ^ (k + 1) := le_self_pow₀ (by norm_num) (by omega)
-    rw [_root_.intervalIntegral.integral_same, norm_zero]
-    exact mul_nonneg (by linarith) (Real.rpow_nonneg (by positivity) _)
+  · rw [_root_.intervalIntegral.integral_same, norm_zero]
+    exact mul_nonneg (two_pow_succ_sub_two_nonneg k) (Real.rpow_nonneg (by positivity) _)
   · exact norm_integral_cexp_le_aux hab ht hφ k hk le_rfl μ hμ a b le_rfl hab.le le_rfl hlow
 
 /-- **Van der Corput's lemma** for the first derivative with an amplitude: under the hypotheses of
@@ -328,11 +329,10 @@ theorem norm_integral_mul_cexp_le_of_le_abs_iteratedDerivWithin {k : ℕ} {ψ ψ
     ‖∫ x in a..b, ψ x * cexp (t * φ x * I)‖ ≤
       (2 ^ (k + 1) - 2) * (|t| * μ) ^ (-(1 / k : ℝ)) * (‖ψ b‖ + ∫ x in a..b, ‖ψ' x‖) := by
   rcases hab.eq_or_lt with rfl | hab'
-  · have : (2 : ℝ) ≤ 2 ^ (k + 1) := le_self_pow₀ (by norm_num) (by omega)
-    rw [_root_.intervalIntegral.integral_same, norm_zero, _root_.intervalIntegral.integral_same,
+  · rw [_root_.intervalIntegral.integral_same, norm_zero, _root_.intervalIntegral.integral_same,
       add_zero]
-    exact mul_nonneg (mul_nonneg (by linarith) (Real.rpow_nonneg (by positivity) _))
-      (norm_nonneg _)
+    exact mul_nonneg (mul_nonneg (two_pow_succ_sub_two_nonneg k)
+      (Real.rpow_nonneg (by positivity) _)) (norm_nonneg _)
   simpa only [smul_eq_mul] using intervalIntegral.norm_integral_smul_le_of_forall_norm_integral_le
     hab (continuousOn_cexp_mul_mul_I hφ.continuousOn) hψ hψ' hψ'i fun x hx ↦
       norm_integral_cexp_le_aux hab' ht hφ k hk le_rfl μ hμ a x le_rfl hx.1 hx.2
