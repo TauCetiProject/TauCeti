@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Ideal.Over
+public import Mathlib.RingTheory.IsTensorProduct
 public import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Quotient
 public import TauCeti.RingTheory.Ideal.AssociatedGraded
 public import TauCeti.RingTheory.ReesAlgebra.Grading
+
+import Mathlib.RingTheory.TensorProduct.Quotient
 
 /-!
 # The associated graded ring as a quotient of the Rees algebra
@@ -37,9 +40,14 @@ to the class of `aᵢ t` is a surjection `(R ⧸ I)[Xᵢ] → R[It] ⧸ I R[It]`
 of the Rees quotient are determined in degrees zero and one, and the Rees quotient is a finitely
 generated `R ⧸ I`-algebra when `I` is finitely generated.
 
+Since `R[It] ⧸ I R[It]` is `(R ⧸ I) ⊗[R] R[It]`, the symbol map also exhibits `gr_I R` as the base
+change of the Rees algebra to the centre `R ⧸ I`, compatibly with the gradings. Geometrically, the
+inverse image of `V(I)` in the blowup `Proj R[It]` is the projective spectrum of `gr_I R`.
+
 ## Main definitions
 
 * `reesAlgebra.toAssociatedGraded I`: the symbol map `R[It] →ₐ[R] gr_I R`.
+* `reesAlgebra.gradedToAssociatedGraded I`: the symbol map as a graded ring homomorphism.
 * `Ideal.ReesQuotient I`: the Rees quotient `R[It] ⧸ I R[It]`, an `R ⧸ I`-algebra.
 * `Ideal.ReesQuotient.mk I n`: the class `x ↦ [x tⁿ]` of an element of `Iⁿ` in degree `n`.
 * `Ideal.ReesQuotient.equivAssociatedGraded I`: the `R ⧸ I`-algebra isomorphism
@@ -68,6 +76,8 @@ generated `R ⧸ I`-algebra when `I` is finitely generated.
 * `Ideal.ReesQuotient.mvPolynomialHom_surjective`: the generator map is onto when the `aᵢ`
   generate `I`; hence `Ideal.ReesQuotient.ringHom_ext` (ring homomorphisms out of the Rees
   quotient are determined in degrees zero and one) and `Ideal.ReesQuotient.finiteType_of_fg`.
+* `reesAlgebra.isBaseChange_toAssociatedGraded`: the symbol map is the base change of `R[It]`
+  along `R → R ⧸ I`.
 
 ## Implementation notes
 
@@ -79,6 +89,9 @@ Mathlib's `Ideal.Quotient.algebraQuotientMapQuotient`.
 
 * The Stacks Project, Chapter 10 (Commutative Algebra), section *Associated graded ring*.
 * M. F. Atiyah and I. G. Macdonald, *Introduction to Commutative Algebra*, Chapter 10.
+* The graded symbol map and its base change are adapted from [QPainleve's graded base change](
+  https://github.com/q-painleve-lean/QPainleve/blob/4699729cb2fef744c02c7a4af1414badd4ad43cb/QPainleve/RingTheory/ReesAlgebra/AssociatedGraded.lean)
+  (Yuma Mizuno, Apache-2.0).
 -/
 
 public section
@@ -519,3 +532,47 @@ theorem ringHom_ext {T : Type*} [Semiring T] {φ ψ : I.ReesQuotient →+* T}
 end ReesQuotient
 
 end Ideal
+
+namespace reesAlgebra
+
+open scoped TensorProduct
+
+variable (I : Ideal R)
+
+/-- The symbol map `R[It] → gr_I R` as a homomorphism of graded rings, for the grading of
+`gr_I R` by its summands `Ideal.AssociatedGraded.grade I`. -/
+noncomputable def gradedToAssociatedGraded :
+    grade I →+*ᵍ Ideal.AssociatedGraded.grade I where
+  toRingHom := (toAssociatedGraded I).toRingHom
+  map_mem {n} x hx := by
+    obtain ⟨r, hr, heq⟩ := mem_grade_iff.mp hx
+    have h : x = ⟨monomial n r, monomial_mem.mpr hr⟩ := Subtype.ext heq.symm
+    rw [h, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, toAssociatedGraded_monomial hr,
+      Ideal.AssociatedGraded.mk_apply]
+    exact Ideal.AssociatedGraded.of_mem_grade _ _
+
+/-- The graded symbol map has the values of the symbol map. -/
+@[simp]
+theorem gradedToAssociatedGraded_apply (x : reesAlgebra I) :
+    gradedToAssociatedGraded I x = toAssociatedGraded I x :=
+  (rfl)
+
+/-- The graded symbol map is surjective. -/
+theorem gradedToAssociatedGraded_surjective :
+    Function.Surjective (gradedToAssociatedGraded I) :=
+  toAssociatedGraded_surjective I
+
+/-- **The associated graded ring is the base change of the Rees algebra to the centre.** The
+symbol map `R[It] → gr_I R` exhibits `gr_I R` as `(R ⧸ I) ⊗[R] R[It]`. -/
+theorem isBaseChange_toAssociatedGraded :
+    IsBaseChange (R ⧸ I) (toAssociatedGraded I).toLinearMap := by
+  let e := Algebra.TensorProduct.quotIdealMapEquivQuotTensor (reesAlgebra I) I
+  refine IsBaseChange.of_equiv
+    (e.symm.trans (Ideal.ReesQuotient.equivAssociatedGraded I)).toLinearEquiv fun x ↦ ?_
+  have hx : e (Ideal.Quotient.mk _ x) = 1 ⊗ₜ[R] x :=
+    Algebra.TensorProduct.quotIdealMapEquivQuotTensor_mk _ _ x
+  simp only [AlgEquiv.toLinearEquiv_apply, AlgEquiv.trans_apply, ← hx,
+    AlgEquiv.symm_apply_apply, Ideal.ReesQuotient.equivAssociatedGraded_quotientMk,
+    AlgHom.toLinearMap_apply]
+
+end reesAlgebra
