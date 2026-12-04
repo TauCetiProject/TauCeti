@@ -11,6 +11,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 import TauCeti.Analysis.SpecialFunctions.Bessel.J
 import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.SinPowMoments
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.PowerSeries
 
 /-!
 # Power series of the Anger and Weber functions, and the Anger function at integer orders
@@ -76,7 +77,7 @@ private theorem integral_mul_cos_mul_sin {g : ℝ → ℂ} (hg : IntervalIntegra
     (z : ℂ) :
     ∫ θ in (0 : ℝ)..π, g θ * cos (z * Real.sin θ) =
       π * T * regularizedHGFun {1} {1 + ν / 2, 1 - ν / 2} (-z ^ 2 / 4) := by
-  have hS := hg.hasSum_integral_sin_pow_mul
+  have hS := hg.hasSum_integral_pow_mul Real.continuous_sin.continuousOn
     (c := fun k => (-1) ^ k * z ^ (2 * k) / ((2 * k)! : ℂ)) (fun k => 2 * k)
     fun θ _ => (hasSum_cos (z * Real.sin θ)).congr_fun fun k => by ring
   simp_rw [hmom] at hS
@@ -99,7 +100,7 @@ private theorem integral_mul_sin_mul_sin {g : ℝ → ℂ} (hg : IntervalIntegra
     (z : ℂ) :
     ∫ θ in (0 : ℝ)..π, g θ * sin (z * Real.sin θ) =
       π * T * (z / 2 * regularizedHGFun {1} {3 / 2 + ν / 2, 3 / 2 - ν / 2} (-z ^ 2 / 4)) := by
-  have hS := hg.hasSum_integral_sin_pow_mul
+  have hS := hg.hasSum_integral_pow_mul Real.continuous_sin.continuousOn
     (c := fun k => (-1) ^ k * z ^ (2 * k + 1) / ((2 * k + 1)! : ℂ)) (fun k => 2 * k + 1)
     fun θ _ => (hasSum_sin (z * Real.sin θ)).congr_fun fun k => by ring
   simp_rw [hmom] at hS

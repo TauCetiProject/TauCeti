@@ -14,12 +14,11 @@ import Mathlib.MeasureTheory.Integral.DominatedConvergence
 # Integrating series in powers of a continuous real function
 
 `IntervalIntegrable.hasSum_integral_pow_mul` integrates a complex series in powers of a
-continuous real function against an integrable weight. Absolute convergence at a point where
-the base has maximal absolute value supplies an integrable bound for the whole interval.
+continuous real function against an integrable weight, provided the series converges
+unconditionally at every point of the interval.
 
-The proof generalizes `IntervalIntegrable.hasSum_integral_sin_pow_mul`, adapted from
-`hasSum_integral_sinPow` in `DLMF/Struve/AngerWeber/IntegralAndSeries.lean` of B. Braams'
-lean-DLMF (Apache-2.0).
+Adapted from `hasSum_integral_sinPow` in
+`DLMF/Struve/AngerWeber/IntegralAndSeries.lean` of B. Braams' lean-DLMF (Apache-2.0).
 -/
 
 public section
@@ -27,8 +26,8 @@ public section
 open MeasureTheory Set
 
 /-- Termwise integration of `f(t) = ∑ₖ cₖ φ(t)^{pₖ}` against an integrable weight `g` on
-`[a, b]`, for a real function `φ` continuous on that interval. Unconditional convergence at a
-point maximizing `|φ|` supplies the summable bound. -/
+`[a, b]`, for a real function `φ` continuous on that interval and a series converging
+unconditionally at every point of the interval. -/
 theorem IntervalIntegrable.hasSum_integral_pow_mul {g : ℝ → ℂ} {a b : ℝ}
     (hg : IntervalIntegrable g volume a b) {φ : ℝ → ℝ} (hφ : ContinuousOn φ (uIcc a b))
     {c : ℕ → ℂ} (p : ℕ → ℕ) {f : ℝ → ℂ}

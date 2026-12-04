@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.MeasureTheory.Function.Jacobian.OneDim
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.PowerSeries
 
@@ -22,12 +23,11 @@ and its moments are Beta integrals:
 These are the integrals behind Poisson's integrals for Bessel-type functions (with
 `s = ν − 1/2`), which are computed by integrating a power series term by term.
 
+This file uses the substitutions `x = t²` and `t = cos θ` from
+`TauCeti.MeasureTheory.Function.Jacobian.OneDim`.
+
 ## Main results
 
-* `intervalIntegral.integral_zero_one_eq_integral_mul_comp_sq`,
-  `intervalIntegral.integral_zero_one_eq_integral_sin_smul_comp_cos`: the substitutions `x = t²`
-  and `t = cos θ` on `[0, 1]`, for any function to a real normed space (see
-  `TauCeti.MeasureTheory.Function.Jacobian.OneDim`).
 * `Complex.intervalIntegrable_one_sub_sq_cpow`: integrability of `(1 − t²)^s` on `[0, 1]`.
 * `Complex.integral_one_sub_sq_cpow_mul_pow`, `Complex.integral_one_sub_sq_cpow_mul_pow_odd`:
   the moments, through `Complex.betaIntegral`.
@@ -68,14 +68,6 @@ theorem intervalIntegrable_one_sub_sq_cpow {s : ℂ} (hs : -1 < s.re) :
   push_cast
   ring_nf
 
-/-- For `t > 0` and every complex `w`, `t (t²)^w = t^{2w+1}`. -/
-theorem ofReal_mul_ofReal_sq_cpow {t : ℝ} (ht : 0 < t) (w : ℂ) :
-    (t : ℂ) * ((t ^ 2 : ℝ) : ℂ) ^ w = (t : ℂ) ^ (2 * w + 1) := by
-  have ht0 : (t : ℂ) ≠ 0 := ofReal_ne_zero.2 ht.ne'
-  rw [sq, ofReal_mul, ofReal_mul_cpow ht.le, cpow_add _ _ ht0, cpow_one, two_mul,
-    cpow_add _ _ ht0]
-  ring
-
 /-- The moments of the weight `(1 − t²)^s` on `[0, 1]`, for `Re s > −1`:
 `∫₀¹ (1 − t²)^s t^m dt = Γ((m + 1)/2) Γ(s + 1) / (2 Γ((m + 1)/2 + s + 1))`. -/
 theorem integral_one_sub_sq_cpow_mul_pow {s : ℂ} (hs : -1 < s.re) (m : ℕ) :
@@ -85,10 +77,8 @@ theorem integral_one_sub_sq_cpow_mul_pow {s : ℂ} (hs : -1 < s.re) (m : ℕ) :
     simp only [div_ofNat_re, add_re, natCast_re, one_re]
     positivity
   have hv : 0 < (s + 1).re := by simp only [add_re, one_re]; linarith
-  have hG : Gamma ((m + 1) / 2 + (s + 1)) ≠ 0 :=
-    Gamma_ne_zero_of_re_pos (by simp only [add_re] at hu hv ⊢; linarith)
-  rw [Gamma_mul_Gamma_eq_betaIntegral hu hv, mul_comm (2 : ℂ), ← div_div,
-    mul_div_cancel_left₀ _ hG, betaIntegral,
+  rw [mul_comm (2 : ℂ), ← div_div, ← betaIntegral_eq_Gamma_mul_div _ _ hu hv,
+    betaIntegral,
     intervalIntegral.integral_zero_one_eq_integral_mul_comp_sq
       (fun x : ℝ => (x : ℂ) ^ ((m + 1) / 2 - 1 : ℂ) * (1 - (x : ℂ)) ^ (s + 1 - 1)),
     ← intervalIntegral.integral_div]

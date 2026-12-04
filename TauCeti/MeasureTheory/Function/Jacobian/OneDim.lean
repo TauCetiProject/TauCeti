@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.Calculus.Darboux
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 
 /-!
 # Change of variables on an interval with a nonvanishing derivative
@@ -157,31 +158,26 @@ theorem integral_eq_integral_Ioo_abs_deriv_smul_of_ne_zero (ht : t₁ ≤ t₂)
 /-- The substitution `x = t²` on `[0, 1]`: `∫₀¹ g(x) dx = ∫₀¹ 2t g(t²) dt`. -/
 theorem integral_zero_one_eq_integral_mul_comp_sq (g : ℝ → F) :
     ∫ x in (0 : ℝ)..1, g x = ∫ t in (0 : ℝ)..1, (2 * t) • g (t ^ 2) := by
-  rw [integral_eq_integral_Ioo_abs_deriv_smul_of_ne_zero (f := fun t : ℝ => t ^ 2)
-    (f' := fun t => 2 * t) zero_le_one (by fun_prop)
-    (fun t _ => by simpa using (hasDerivAt_pow 2 t).hasDerivWithinAt)
-    (fun t ht => mul_ne_zero two_ne_zero (ne_of_gt ht.1)) (Or.inl ⟨by simp, by simp⟩)
-    (fun t ht => by
-      dsimp
-      exact ⟨sq_pos_of_pos ht.1, by nlinarith [ht.1, ht.2]⟩) g,
-    integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo]
-  exact setIntegral_congr_fun measurableSet_Ioo fun t ht => by
-    rw [abs_of_pos (by linarith [ht.1] : (0 : ℝ) < 2 * t)]
+  have h := integral_deriv_smul_comp_of_deriv_nonneg (f := fun t : ℝ => t ^ 2)
+    (f' := fun t => 2 * t) (g := g) (a := 0) (b := 1) (by fun_prop)
+    (fun t _ => by simpa using hasDerivAt_pow 2 t)
+    (fun t ht => by simp only [min_eq_left zero_le_one] at ht; linarith [ht.1])
+  rw [zero_pow (by decide : (2 : ℕ) ≠ 0), one_pow] at h
+  exact h.symm
 
 /-- The substitution `t = cos θ` on `[0, 1]`: `∫₀¹ g(t) dt = ∫₀^{π/2} sin θ g(cos θ) dθ`. -/
 theorem integral_zero_one_eq_integral_sin_smul_comp_cos (g : ℝ → F) :
     ∫ t in (0 : ℝ)..1, g t = ∫ θ in (0 : ℝ)..Real.pi / 2, Real.sin θ • g (Real.cos θ) := by
-  have hsin (t : ℝ) (ht : t ∈ Ioo 0 (Real.pi / 2)) : 0 < Real.sin t :=
-    Real.sin_pos_of_pos_of_lt_pi ht.1 (by linarith [ht.2, Real.pi_pos])
-  rw [integral_eq_integral_Ioo_abs_deriv_smul_of_ne_zero (f := Real.cos)
-    (f' := fun t => -Real.sin t) (by positivity) Real.continuous_cos.continuousOn
-    (fun t _ => (Real.hasDerivAt_cos t).hasDerivWithinAt)
-    (fun t ht => neg_ne_zero.2 (hsin t ht).ne')
-    (Or.inr ⟨Real.cos_zero, Real.cos_pi_div_two⟩)
-    (fun t ht => ⟨Real.cos_pos_of_mem_Ioo ⟨by linarith [ht.1, Real.pi_pos], ht.2⟩,
-      by simpa using Real.cos_lt_cos_of_nonneg_of_le_pi_div_two le_rfl ht.2.le ht.1⟩) g,
-    integral_of_le (by positivity : (0 : ℝ) ≤ Real.pi / 2), integral_Ioc_eq_integral_Ioo]
-  exact setIntegral_congr_fun measurableSet_Ioo fun t ht => by
-    rw [abs_neg, abs_of_pos (hsin t ht)]
+  have h := integral_deriv_smul_comp_of_deriv_nonpos (f := Real.cos)
+    (f' := fun θ => -Real.sin θ) (g := g) (a := 0) (b := Real.pi / 2)
+    Real.continuous_cos.continuousOn (fun θ _ => Real.hasDerivAt_cos θ) (fun θ hθ => by
+      simp only [min_eq_left (by positivity : (0 : ℝ) ≤ Real.pi / 2),
+        max_eq_right (by positivity : (0 : ℝ) ≤ Real.pi / 2)] at hθ
+      exact neg_nonpos.2 (Real.sin_pos_of_pos_of_lt_pi hθ.1
+        (by linarith [hθ.2, Real.pi_pos])).le)
+  simp only [Function.comp_apply, Real.cos_zero, Real.cos_pi_div_two, neg_smul,
+    integral_neg] at h
+  rw [integral_symm 0 1] at h
+  exact neg_injective h.symm
 
 end intervalIntegral
