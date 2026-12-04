@@ -137,6 +137,7 @@ example {R : Type u} [CommRing R] {p q n : ℕ} (h : p + q = n)
 `f : X ⟶ Y` and a morphism `α : P ⟶ f_* Q` of presheaves of algebras, the map on Čech cohomology
 induced by the pullback of Čech cochains from `U` to the inverse-image family preserves the cup
 product. -/
+@[simp]
 theorem homologyMap_cechComplexPullback_cechCupHomology {p q n : ℕ} (h : p + q = n)
     (a : (cechAlgebraComplex U P).homology p) (b : (cechAlgebraComplex U P).homology q) :
     (HomologicalComplex.homologyMap
@@ -159,11 +160,8 @@ theorem homologyMap_cechComplexPullback_cechOneHomology :
         (cechComplexPullback (Q := Q ⋙ forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)) f U
           (Functor.whiskerRight α (forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)))) 0).hom
         (cechOneHomology U P) =
-      cechOneHomology (fun i ↦ (Opens.map f).obj (U i)) Q := by
-  rw [cechOneHomology_def, cechOneHomology_def,
-    HomologicalComplex.homologyMap_homologyπ_moduleCatCyclesMk]
-  congr 2
-  exact cechComplexPullback_cechOne f U α
+      cechOneHomology (fun i ↦ (Opens.map f).obj (U i)) Q :=
+  homologyMap_cechOneHomology _ (cechComplexPullback_cechOne f U α)
 
 end TopCat.Hom
 
@@ -231,6 +229,7 @@ variable {X Y : TopCat.{u}} (f : X ⟶ Y) {R : Type u'} [CommRing R] {P : Y.Pres
 morphism `α : P ⟶ f_* Q` of presheaves of algebras, the pullback
 `TopCat.Hom.cechCohomologyPullback` from the Čech cohomology of `P` on `Y` to that of `Q` on `X`
 satisfies `f^* (x ⌣ y) = f^* x ⌣ f^* y`. -/
+@[simp]
 theorem cechCohomologyPullback_cechCohomologyCup {p q n : ℕ} (h : p + q = n)
     (x : (TauCeti.Topology.cechCohomology Y (ModuleCat.{u} R) p).obj
       (P ⋙ forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)))

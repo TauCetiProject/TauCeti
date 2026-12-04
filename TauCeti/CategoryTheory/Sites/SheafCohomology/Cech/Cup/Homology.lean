@@ -160,6 +160,18 @@ theorem homologyMap_cechCupHomology {C' : Type*} [Category C'] [HasFiniteProduct
       cechCupHomology V G p q n h ((homologyMap φ p).hom α) ((homologyMap φ q).hom β) :=
   TauCeti.CochainComplex.homologyMap_moduleCatHomologyMap₂ _ _ _ _ _ _ _ hφ p q n h α β
 
+/-- **Cochain maps preserving the unit cochain preserve the unit class.** A map of Čech complexes
+`φ : Č(U, F) ⟶ Č(V, G)`, for families `U` and `V` in possibly different categories, that sends the
+unit cochain to the unit cochain sends the unit class to the unit class. -/
+theorem homologyMap_cechOneHomology {C' : Type*} [Category C'] [HasFiniteProducts C']
+    {κ : Type w} {V : κ → C'} {G : C'ᵒᵖ ⥤ AlgCat.{w} R}
+    (φ : cechAlgebraComplex U F ⟶ cechAlgebraComplex V G)
+    (hφ : (φ.f 0).hom (cechOne U F) = cechOne V G) :
+    (homologyMap φ 0).hom (cechOneHomology U F) = cechOneHomology V G := by
+  rw [cechOneHomology_def, cechOneHomology_def, homologyMap_homologyπ_moduleCatCyclesMk]
+  -- `congr 2` reduces to the equality of the cocycles, which is `hφ`
+  congr 2
+
 /-- **Naturality under refinement.** The map on Čech cohomology `Hⁿ(V, F) ⟶ Hⁿ(U, F)` induced by a
 morphism of families `φ : U ⟶ V`, such as a refinement of open covers, preserves cup products. -/
 @[simp]
@@ -181,10 +193,8 @@ theorem homologyMap_cechComplexMap_cechOneHomology {κ : Type w} {V : κ → C}
     (φ : FormalCoproduct.mk _ U ⟶ FormalCoproduct.mk _ V) :
     (homologyMap (cechComplexMap (F ⋙ forget₂ (AlgCat.{w} R) (ModuleCat.{w} R)) φ) 0).hom
         (cechOneHomology V F) =
-      cechOneHomology U F := by
-  rw [cechOneHomology_def, cechOneHomology_def, homologyMap_homologyπ_moduleCatCyclesMk]
-  congr 2
-  exact cechComplexMap_cechOne φ
+      cechOneHomology U F :=
+  homologyMap_cechOneHomology _ (cechComplexMap_cechOne φ)
 
 /-- **Naturality in the coefficients.** The map on Čech cohomology induced by a morphism of
 presheaves of algebras `α : F ⟶ G` preserves cup products. -/
@@ -210,10 +220,8 @@ theorem homologyMap_cechComplexFunctor_map_cechOneHomology {G : Cᵒᵖ ⥤ AlgC
     (homologyMap ((cechComplexFunctor U).map
         (Functor.whiskerRight α (forget₂ (AlgCat.{w} R) (ModuleCat.{w} R)))) 0).hom
         (cechOneHomology U F) =
-      cechOneHomology U G := by
-  rw [cechOneHomology_def, cechOneHomology_def, homologyMap_homologyπ_moduleCatCyclesMk]
-  congr 2
-  exact cechComplexFunctor_map_cechOne α
+      cechOneHomology U G :=
+  homologyMap_cechOneHomology _ (cechComplexFunctor_map_cechOne α)
 
 end Naturality
 
