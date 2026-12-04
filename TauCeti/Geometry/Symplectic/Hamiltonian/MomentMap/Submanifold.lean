@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.RegularValue.Level.Open
-public import TauCeti.Geometry.Manifold.SmoothEmbedding.Diffeomorph
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Level
 
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.RegularLevel

@@ -9,6 +9,8 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Prod
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.Naturality
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ReducedSpace
 
+import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
+
 /-!
 # Reduced spaces of products
 

@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Submanifold
 public import TauCeti.Geometry.Symplectic.Lagrangian.Embedding.Symplectic.Basic
 
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.RegularLevel
+import TauCeti.LinearAlgebra.Dual.Annihilator
 
 /-!
 # Symplectic cross-sections as embedded symplectic submanifolds
@@ -123,20 +124,12 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 
 /-! ### Coordinates of the restriction of a moment map to a subspace -/
 
-omit [TopologicalSpace M] in
-/-- The coordinates of `μ(x)|_S` in the basis `Module.finBasis ℝ S` vanish exactly when `μ(x)`
-vanishes on `S`. -/
-private theorem mem_dualAnnihilator_iff_forall_finBasis {x : M} :
-    μ x ∈ S.dualAnnihilator ↔ ∀ i, μ x (Module.finBasis ℝ S i) = 0 := by
-  rw [← Submodule.dualRestrict_ker_eq_dualAnnihilator, LinearMap.mem_ker]
-  refine ⟨fun h i ↦ ?_, fun h ↦ (Module.finBasis ℝ S).ext h⟩
-  simpa only [Submodule.dualRestrict_apply, LinearMap.zero_apply] using
-    LinearMap.congr_fun h (Module.finBasis ℝ S i)
-
 omit [ChartedSpace H M] [IsManifold I ∞ M] in
 private theorem mem_crossSection_iff {x : M} :
     x ∈ U ∧ μ x ∈ S.dualAnnihilator ↔ x ∈ U ∧ (fun i ↦ μ x (Module.finBasis ℝ S i)) = 0 :=
-  and_congr_right' (mem_dualAnnihilator_iff_forall_finBasis.trans funext_iff.symm)
+  and_congr_right'
+    ((Submodule.mem_dualAnnihilator_iff_forall_basis (Module.finBasis ℝ S) (μ x)).trans
+      funext_iff.symm)
 
 /-- The components of `μ` along `Module.finBasis ℝ S` have a regular point at every point of the
 cross-section as soon as `v ↦ dμ_x(v)|_S` is surjective there. -/
