@@ -15,7 +15,8 @@ import TauCeti.GroupTheory.OrderOfElement.Cauchy
 # Basic results on roots of unity
 
 This file records a criterion for a root of unity congruent to `1` modulo an ideal to equal `1`,
-and counts the square roots of unity in a domain in which `2 ≠ 0`; in any domain the number of
+and characterizes when `-1` is a primitive square root of unity and when `μ₂` has two elements;
+in any domain the number of
 `n`-th roots of unity divides `n`, and a finite group of `N` units is the group of `N`-th roots
 of unity. It transfers `HasEnoughRootsOfUnity` along an injective homomorphism into a domain,
 and with it the nonemptiness of `primitiveRoots n R`. For a prime
@@ -52,15 +53,14 @@ Finally, for `n ∣ m` it records the power map from the `m`-th to the `n`-th ro
   which supplies the nonzero denominators in root averaging.
 * `TauCeti.subsingleton_rootsOfUnity_prime_pow`: in a reduced commutative ring of exponential
   characteristic `p`, the group of `pʲ`-th roots of unity is trivial.
-* `TauCeti.card_rootsOfUnity_two`: in a domain in which `2 ≠ 0`, the group `μ₂ = {±1}` has two
-  elements.
+* `TauCeti.card_rootsOfUnity_two_eq_two_iff`: in a commutative ring without zero divisors, the
+  group `μ₂ = {±1}` has two elements iff `2 ≠ 0`.
 * `TauCeti.card_rootsOfUnity_dvd`: in a domain, the number of `n`-th roots of unity divides `n`.
 * `Subgroup.eq_rootsOfUnity_natCard`: in a domain, a finite group of `N` units is the group of
   `N`-th roots of unity.
 * `TauCeti.exponent_pi_rootsOfUnity_cast_ne_zero`: in a domain, the exponent of a finite product
   of groups `μ_{n i}` is nonzero as soon as each `n i` is.
-* `IsPrimitiveRoot.neg_one_of_two_ne_zero`: when `2 ≠ 0`, `-1` is a primitive square root of
-  unity.
+* `IsPrimitiveRoot.neg_one_iff`: `-1` is a primitive square root of unity iff `2 ≠ 0`.
 * `TauCeti.ne_two_of_not_exists_isPrimitiveRoot`: when `2 ≠ 0`, a ring with no primitive `n`-th
   root of unity has `n ≠ 2`.
 * `IsPrimitiveRoot.neg_of_odd`: when `2 ≠ 0`, the negative of a primitive root of unity of odd
@@ -136,24 +136,18 @@ theorem eq_one_of_pow_eq_one_of_sub_one_mem [NoZeroDivisors R] {I : Ideal R} {n 
   let : IsDomain R := NoZeroDivisors.to_isDomain R
   exact hn (I.mem_of_dvd (sub_one_dvd_natCast_of_pow_eq_one hζ hne) hmem)
 
-/-- In a commutative ring in which `2 ≠ 0`, `-1` is a primitive square root of unity. -/
-theorem _root_.IsPrimitiveRoot.neg_one_of_two_ne_zero (h2 : (2 : R) ≠ 0) :
-    IsPrimitiveRoot (-1 : R) 2 :=
-  have : Nontrivial R := ⟨⟨2, 0, h2⟩⟩
-  IsPrimitiveRoot.neg_one (ringChar R) fun h ↦
-    h2 (by simpa [h] using ringChar.Nat.cast_ringChar (R := R))
+/-- In a commutative ring, `-1` is a primitive square root of unity if and only if `2 ≠ 0`. -/
+@[simp]
+theorem _root_.IsPrimitiveRoot.neg_one_iff :
+    IsPrimitiveRoot (-1 : R) 2 ↔ (2 : R) ≠ 0 := by
+  rw [IsPrimitiveRoot.iff_orderOf, orderOf_eq_prime_iff]
+  simp [neg_eq_iff_add_eq_zero, one_add_one_eq_two]
 
 /-- In a commutative ring in which `2 ≠ 0`, if there is no primitive `n`-th root of unity, then
 `n ≠ 2`. -/
 theorem ne_two_of_not_exists_isPrimitiveRoot (h2 : (2 : R) ≠ 0) {n : ℕ}
     (hno : ¬ ∃ ζ : R, IsPrimitiveRoot ζ n) : n ≠ 2 :=
-  fun h ↦ hno ⟨-1, h ▸ IsPrimitiveRoot.neg_one_of_two_ne_zero h2⟩
-
-/-- In a domain in which `2 ≠ 0`, the group `μ₂ = {±1}` of square roots of unity has two
-elements. -/
-theorem card_rootsOfUnity_two [IsDomain R] (h2 : (2 : R) ≠ 0) :
-    Nat.card (rootsOfUnity 2 R) = 2 :=
-  (IsPrimitiveRoot.neg_one_of_two_ne_zero h2).card_rootsOfUnity
+  fun h ↦ hno ⟨-1, h ▸ IsPrimitiveRoot.neg_one_iff.2 h2⟩
 
 /-- The square root of unity `-1` in a commutative ring. -/
 def negOneRootsOfUnity : rootsOfUnity 2 R :=
@@ -181,6 +175,20 @@ theorem negOneRootsOfUnity_eq_one_iff :
     (negOneRootsOfUnity : rootsOfUnity 2 R) = 1 ↔ (2 : R) = 0 := by
   rw [← Subtype.coe_inj, ← Units.val_inj, coe_negOneRootsOfUnity, Units.val_neg,
     OneMemClass.coe_one, Units.val_one, neg_eq_iff_add_eq_zero, one_add_one_eq_two]
+
+/-- In a commutative ring without zero divisors, the group `μ₂ = {±1}` of square roots of unity
+has two elements if and only if `2 ≠ 0`. -/
+theorem card_rootsOfUnity_two_eq_two_iff [NoZeroDivisors R] :
+    Nat.card (rootsOfUnity 2 R) = 2 ↔ (2 : R) ≠ 0 := by
+  by_cases h2 : (2 : R) = 0
+  · have : Unique (rootsOfUnity 2 R) := ⟨⟨1⟩, fun x ↦ by
+      rcases rootsOfUnity.eq_one_or_eq_negOneRootsOfUnity x with rfl | rfl <;> simp [h2]⟩
+    rw [Nat.card_unique]
+    simp [h2]
+  · have : Nontrivial R := ⟨⟨2, 0, h2⟩⟩
+    let : IsDomain R := NoZeroDivisors.to_isDomain R
+    rw [(IsPrimitiveRoot.neg_one_iff.2 h2).card_rootsOfUnity]
+    simp [h2]
 
 /-- In a domain, the number of `n`-th roots of unity divides `n`: they form a cyclic group, and its
 exponent divides `n`. -/
@@ -234,7 +242,7 @@ theorem exponent_pi_rootsOfUnity_cast_ne_zero {K ι : Type*} [CommRing K] [IsDom
 odd order `n` is a primitive `2n`-th root of unity. -/
 theorem _root_.IsPrimitiveRoot.neg_of_odd {ζ : R} {n : ℕ} (hζ : IsPrimitiveRoot ζ n) (hn : Odd n)
     (h2 : (2 : R) ≠ 0) : IsPrimitiveRoot (-ζ) (2 * n) := by
-  have hneg := IsPrimitiveRoot.neg_one_of_two_ne_zero h2
+  have hneg := IsPrimitiveRoot.neg_one_iff.2 h2
   rw [IsPrimitiveRoot.iff_orderOf, neg_eq_neg_one_mul,
     (Commute.all _ _).orderOf_mul_eq_mul_orderOf_of_coprime, ← hneg.eq_orderOf, ← hζ.eq_orderOf]
   rwa [← hneg.eq_orderOf, ← hζ.eq_orderOf, Nat.coprime_two_left]
