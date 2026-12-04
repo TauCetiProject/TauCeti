@@ -72,7 +72,7 @@ private theorem dualFrobeniusAux_apply_frobenius (f : Module.Dual S M.carrier) (
     dualFrobeniusAux M f (M.frobenius m) = σ (f m) := by
   rw [dualFrobeniusAux, ModuleCat.hom_comp, LinearMap.comp_apply]
   rw [linearization_inv_frobenius]
-  exact (ModuleCat.extendScalarsHomEquivSemilinearMap_symm_apply_tmul σ _ 1 m).trans (one_mul _)
+  exact ModuleCat.extendScalarsHomEquivSemilinearMap_symm_apply_one_tmul σ _ m
 
 /-- The *dual Frobenius* of a linearized Frobenius module: the `σ`-semilinear map on linear forms
 with `F^∨ f (L (s ⊗ m)) = s * σ (f m)`, that is `F^∨ f (F m) = σ (f m)`
