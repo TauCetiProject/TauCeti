@@ -665,10 +665,10 @@ theorem isLocalDiffeomorphAt_circleExp {n : WithTop ℕ∞} (t : ℝ) :
 for every regularity `n`: it is `Circle.exp` after the linear isomorphism `t ↦ 2πt` of `ℝ`. -/
 theorem isLocalDiffeomorph_circleExp_two_pi_mul {n : WithTop ℕ∞} :
     IsLocalDiffeomorph 𝓘(ℝ, ℝ) (𝓡 1) n fun t : ℝ ↦ Circle.exp (2 * Real.pi * t) := by
-  let L : ℝ ≃L[ℝ] ℝ := ContinuousLinearEquiv.smulLeft (Units.mk0 (2 * Real.pi) (by positivity))
-  have hL : ⇑(L.toContDiffDiffeomorph n) = fun t ↦ 2 * Real.pi * t := funext fun t ↦ by
-    rw [ContinuousLinearEquiv.coe_toContDiffDiffeomorph,
-      ContinuousLinearEquiv.smulLeft_apply_apply, Units.smul_def, Units.val_mk0, smul_eq_mul]
+  let L : ℝ ≃L[ℝ] ℝ :=
+    (LinearEquiv.smulOfNeZero ℝ ℝ (2 * Real.pi) (by positivity)).toContinuousLinearEquiv
+  have hL : ⇑(L.toContDiffDiffeomorph n) = fun t ↦ 2 * Real.pi * t := by
+    ext; simp [L]
   intro t
   have h := IsLocalDiffeomorphAt.comp (hf := (L.toContDiffDiffeomorph n).isLocalDiffeomorph t)
     (hg := isLocalDiffeomorphAt_circleExp (L.toContDiffDiffeomorph n t))
