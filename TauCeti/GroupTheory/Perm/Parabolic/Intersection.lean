@@ -56,23 +56,15 @@ private theorem monotone_lex_blocks_of_isMinimalCosetRep (hf : Monotone f) (hg :
 /-- **The intersection along a minimal representative is standard parabolic.** Its simple
 indices keep both the original block and the block of the image fixed. The conjugate subgroup
 is expressed as a comap so that membership means `d * w * d⁻¹ ∈ W_g`. -/
-theorem parabolic_inf_comap_conj_eq (hf : Monotone f) (hg : Monotone g)
+theorem parabolic_levelParabolicSet_inf_comap_conj_eq (hf : Monotone f) (hg : Monotone g)
     (hd : (permCoxeterSystem n).IsMinimalCosetRep (levelParabolicSet f) d) :
     (permCoxeterSystem n).parabolic (levelParabolicSet f) ⊓
         ((permCoxeterSystem n).parabolic (levelParabolicSet g)).comap
           (MulAut.conj d).toMonoidHom =
       (permCoxeterSystem n).parabolic
         (levelParabolicSet f ∩ levelParabolicSet (g ∘ d)) := by
-  have hconj : (fiberSubgroup g).comap (MulAut.conj d).toMonoidHom =
-      fiberSubgroup (g ∘ d) := by
-    rw [Subgroup.comap_equiv_eq_map_symm']
-    have he : (MulAut.conj d).symm = MulAut.conj d⁻¹ := by
-      ext w
-      simp
-    rw [he]
-    exact fiberSubgroup_map_conj d⁻¹ (fun a b => by simp)
   rw [parabolic_levelParabolicSet_eq_fiberSubgroup hf,
-    parabolic_levelParabolicSet_eq_fiberSubgroup hg, hconj, fiberSubgroup_inf]
+    parabolic_levelParabolicSet_eq_fiberSubgroup hg, fiberSubgroup_comap_conj, fiberSubgroup_inf]
   have hlevel : levelParabolicSet (fun x => toLex (f x, g (d x))) =
       levelParabolicSet f ∩ levelParabolicSet (g ∘ d) := by
     ext i
@@ -106,10 +98,10 @@ private theorem val_apply_strandSucc_eq_succ_of_isMinimalCosetRep
   have := val_strandSucc i
   omega
 
-/-- **A shared adjacent block pair gives intertwining simple generators.** Both minimality
-conditions are essential: without the inverse condition the conjugate transposition need not
-be adjacent. -/
-theorem exists_transposition_mul_eq_of_isMinimalCosetRep
+/-- **A shared adjacent block pair gives intertwining simple generators.** Without inverse
+minimality the conjugate transposition need not be adjacent. Forward minimality is used in the
+collision theorem below to turn an arbitrary block collision into an adjacent pair. -/
+theorem exists_mul_transposition_eq_transposition_mul_of_isMinimalCosetRep
     (hf : Monotone f) (hg : Monotone g)
     (hd : (permCoxeterSystem n).IsMinimalCosetRep (levelParabolicSet f) d)
     (hdi : (permCoxeterSystem n).IsMinimalCosetRep (levelParabolicSet g) d⁻¹)
@@ -130,7 +122,7 @@ theorem exists_transposition_mul_eq_of_isMinimalCosetRep
 /-- **A block collision gives intertwining simple generators.** If distinct letters lie in
 one `f`-block and their images lie in one `g`-block, a distinguished double-coset representative
 intertwines a simple generator of each parabolic. -/
-theorem exists_transposition_mul_eq_of_not_injective
+theorem exists_mul_transposition_eq_transposition_mul_of_isMinimalCosetRep_of_not_injective
     (hf : Monotone f) (hg : Monotone g)
     (hd : (permCoxeterSystem n).IsMinimalCosetRep (levelParabolicSet f) d)
     (hdi : (permCoxeterSystem n).IsMinimalCosetRep (levelParabolicSet g) d⁻¹)
@@ -152,8 +144,8 @@ theorem exists_transposition_mul_eq_of_not_injective
         g (d (strand i)) = g (d (strandSucc i)) := by
       simpa only [F, OrderHom.coe_mk, toLex_inj, Prod.mk.injEq, ha, hb] using hi
     have hif : i ∈ levelParabolicSet f := mem_levelParabolicSet.mpr heq.1
-    obtain ⟨j, hj, hij⟩ := exists_transposition_mul_eq_of_isMinimalCosetRep hf hg hd hdi hif
-      (mem_levelParabolicSet.mpr heq.2)
+    obtain ⟨j, hj, hij⟩ := exists_mul_transposition_eq_transposition_mul_of_isMinimalCosetRep
+      hf hg hd hdi hif (mem_levelParabolicSet.mpr heq.2)
     exact ⟨i, hif, j, hj, hij⟩
 
 end TauCeti
