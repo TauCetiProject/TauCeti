@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
 public import TauCeti.Combinatorics.SimpleGraph.Copy
+import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 import TauCeti.Combinatorics.SimpleGraph.Finite
+import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
 /-!
 # The Cartan matrix of a graph carrying a positive additive function
@@ -28,12 +30,14 @@ turns the quadratic form into a sum of squares over the oriented edges,
 
 `2 * (δy)ᵀ (2I - A) (δy) = ∑_i ∑_{j ∼ i} δ i * δ j * (y i - y j)²`
 
-(`SimpleGraph.two_mul_dotProduct_graphCartanMatrix_mulVec`). Nonnegativity is immediate; the form
-vanishes exactly when `y` is constant along edges, hence — on a connected graph — constant. To
-avoid dividing by `δ`, the positivity and vanishing results write `P • x = δ * y` with
-`P = ∏ k, δ k`, so they hold over any commutative ring with a linear order making it a strict
-ordered ring, such as `ℤ`; only the description of the null space as the span of `δ` needs a
-field. Note that `2I - A` is *not* the Laplacian `D - A` unless `G` is `2`-regular, so Mathlib's
+(`SimpleGraph.two_mul_dotProduct_graphCartanMatrix_mulVec`). The form vanishes exactly when `y`
+is constant along edges, hence — on a connected graph — constant. To avoid dividing by `δ`, the
+vanishing criterion writes `P • x = δ * y` with `P = ∏ k, δ k`. Nonnegativity and positive
+semidefiniteness follow from `Matrix.IsSymm.dotProduct_sub_mulVec_nonneg_of_pos_eigenvector` and
+`Matrix.IsSymm.posSemidef_smul_one_sub_of_pos_eigenvector`, since `δ` is an eigenvector of `A`.
+These results work over strictly ordered commutative rings with a linear order, such as `ℤ`; only
+the description of the null space as the span of `δ` needs a field. Note that `2I - A` is *not* the
+Laplacian `D - A` unless `G` is `2`-regular, so Mathlib's
 Laplacian results do not apply directly: the additive function replaces `2`-regularity, and
 `δ i * δ j` is the edge weight it induces.
 
@@ -243,9 +247,11 @@ function. -/
 theorem dotProduct_graphCartanMatrix_mulVec_nonneg (hpos : ∀ i, 0 < δ i)
     (hδ : ∀ i, ∑ j ∈ G.neighborFinset i, δ j = 2 * δ i) (x : V → R) :
     0 ≤ x ⬝ᵥ (graphCartanMatrix G R *ᵥ x) := by
-  obtain ⟨c, hc, y, -, h⟩ := G.exists_mul_dotProduct_graphCartanMatrix_mulVec_eq_sum hpos hδ x
-  refine nonneg_of_mul_nonneg_right (h ▸ sum_nonneg fun i _ ↦ sum_nonneg fun j _ ↦ ?_) hc
-  exact mul_nonneg (mul_pos (hpos i) (hpos j)).le (sq_nonneg _)
+  have heig : G.adjMatrix R *ᵥ δ = (2 : R) • δ :=
+    funext fun i ↦ by simpa only [adjMatrix_mulVec_apply, Pi.smul_apply, smul_eq_mul] using hδ i
+  rw [graphCartanMatrix_eq_two_smul_one_sub_adjMatrix]
+  exact (G.isSymm_adjMatrix (α := R)).dotProduct_sub_mulVec_nonneg_of_pos_eigenvector
+    (fun i j _ ↦ G.adjMatrix_apply_nonneg i j) hpos heig x
 
 /-- **The quadratic form of `2I - A` vanishes exactly on the vectors proportional to `δ` along
 every edge.** The stated condition is `x i / δ i = x j / δ j` cleared of denominators. -/
@@ -266,11 +272,11 @@ theorem dotProduct_graphCartanMatrix_mulVec_eq_zero_iff_forall_adj (hpos : ∀ i
 theorem posSemidef_graphCartanMatrix [StarRing R] [TrivialStar R] (hpos : ∀ i, 0 < δ i)
     (hδ : ∀ i, ∑ j ∈ G.neighborFinset i, δ j = 2 * δ i) :
     (graphCartanMatrix G R).PosSemidef := by
-  refine .of_dotProduct_mulVec_nonneg ?_ fun x ↦ ?_
-  · rw [Matrix.IsHermitian, Matrix.conjTranspose_eq_transpose_of_trivial,
-      isSymm_graphCartanMatrix]
-  · rw [star_trivial]
-    exact dotProduct_graphCartanMatrix_mulVec_nonneg G hpos hδ x
+  have heig : G.adjMatrix R *ᵥ δ = (2 : R) • δ :=
+    funext fun i ↦ by simpa only [adjMatrix_mulVec_apply, Pi.smul_apply, smul_eq_mul] using hδ i
+  rw [graphCartanMatrix_eq_two_smul_one_sub_adjMatrix]
+  exact (G.isSymm_adjMatrix (α := R)).posSemidef_smul_one_sub_of_pos_eigenvector
+    (fun i j _ ↦ G.adjMatrix_apply_nonneg i j) hpos heig
 
 /-- The null vectors of `2I - A`, in edge-local form. -/
 theorem graphCartanMatrix_mulVec_eq_zero_iff_forall_adj (hpos : ∀ i, 0 < δ i)
