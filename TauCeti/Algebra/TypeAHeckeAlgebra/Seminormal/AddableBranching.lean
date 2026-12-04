@@ -56,7 +56,7 @@ theorem strandIncl_seminormalPathIdempotent_eq_sum_addables
             (Fin.cast (YoungDiagram.card_ofPartition u.1).symm i.castSucc))},
         seminormalPathIdempotent hn u.val := by
       rw [strandIncl_seminormalPathIdempotent _ hn, ← Finset.sum_filter]
-      exact Finset.sum_subtype _ (by simp) _
+      exact Finset.sum_subtype _ (by simp [hasSameAdditiveContentPrefix_iff]) _
     _ = _ := (Fintype.sum_equiv e _ _ fun c =>
       congrArg (seminormalPathIdempotent hn) (addLastEquiv_apply _ _ t c).symm).symm
 
