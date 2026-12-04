@@ -227,11 +227,6 @@ private theorem tangentMatrix_injective :
       exact congr_fun (congr_fun hde i) j
   exact congrArg Multiplicative.toAdd htag
 
-private theorem firstOrderMatrix_one_map_fst {C : Type*} [CommRing C] [Algebra R C]
-    (X : Matrix (Fin n) (Fin n) C) :
-    Matrix.GeneralLinearGroup.map (fstHom R C C).toRingHom (firstOrderMatrix 1 X) = 1 :=
-  glDualNumberReduction_firstOrderMatrix 1 X
-
 private theorem tangentMatrix_surjective :
     Function.Surjective (tangentMatrix (R := R) (B := B) n) := by
   intro X
@@ -247,7 +242,7 @@ private theorem tangentMatrix_surjective :
     apply (pointsMulEquiv (R := R) n).injective
     rw [pointsMulEquiv_mapValue]
     simp only [q, MulEquiv.apply_symm_apply, map_one]
-    exact firstOrderMatrix_one_map_fst (R := R) n X'
+    exact glDualNumberReduction_firstOrderMatrix 1 X'
   let d := ((derivationMulEquivTangentKer R (H (R := R) n) B).symm ⟨q, hq⟩).toAdd
   refine ⟨d, ?_⟩
   ext i j

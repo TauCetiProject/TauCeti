@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Functoriality
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DualNumber
+public import TauCeti.RepresentationTheory.OfGL
 
 /-!
 # First-order deformations of a matrix representation and `H¹(G, ad ρ)`
@@ -20,9 +21,9 @@ modulo `ε`, that is, by an element of the kernel of the reduction. A *first-ord
 Every invertible matrix over `A[ε]` reducing to `P` is `(1 + εQ) P` for a unique matrix `Q` over
 `A`. Writing a lift as `g ↦ (1 + ε X(g)) ρ(g)`, the lift is multiplicative exactly when
 `X(gh) = ρ(g) X(h) ρ(g)⁻¹ + X(g)`, that is, when `X` is a `1`-cocycle of the adjoint
-representation `ad ρ` of `G` on `n × n` matrices. Conjugating by `1 + εY` changes `X` by the
-coboundary of `-Y`. So the first-order deformations are in bijection with `H¹(G, ad ρ)`, and this
-bijection is compatible with restriction along group homomorphisms.
+representation `ad ρ = TauCeti.adRepresentation ρ` of `G` on `n × n` matrices. Conjugating by
+`1 + εY` changes `X` by the coboundary of `-Y`. So the first-order deformations are in bijection
+with `H¹(G, ad ρ)`, and this bijection is compatible with restriction along group homomorphisms.
 
 The determinant of `(1 + εQ) P` is `det P + ε tr(Q) det P`. Hence a lift has constant determinant
 (the determinant of `ρ`, viewed over `A[ε]`) exactly when its cocycle takes values in trace-zero
@@ -33,7 +34,6 @@ not formalized in this file.
 
 ## Main definitions
 
-* `TauCeti.adRepresentation ρ`: the adjoint representation `g ↦ (X ↦ ρ(g) X ρ(g)⁻¹)` on matrices.
 * `TauCeti.DualNumberLift ρ`: the lifts of `ρ` to the dual numbers, with the conjugation action
   of the kernel `TauCeti.glDualNumberKernel n A` of the reduction modulo `ε`.
 * `TauCeti.DualNumberDeformation ρ`: the first-order deformations of `ρ`, the orbits of that
@@ -65,35 +65,6 @@ open scoped DualNumber
 
 namespace TauCeti
 
-section adRepresentation
-
-variable {A G G' n : Type*} [CommRing A] [Monoid G] [Monoid G'] [Fintype n] [DecidableEq n]
-
-/-- The adjoint representation of `G` on `n × n` matrices attached to `ρ : G →* GL n A`: the
-element `g` acts by `X ↦ ρ(g) X ρ(g)⁻¹`. -/
-def adRepresentation (ρ : G →* GL n A) : Representation A G (Matrix n n A) where
-  toFun g :=
-    { toFun X := (ρ g : Matrix n n A) * X * ((ρ g)⁻¹ : GL n A)
-      map_add' X Y := by simp [mul_add, add_mul]
-      map_smul' c X := by simp }
-  map_one' := by ext X : 1; simp
-  map_mul' g h := by ext X : 1; simp [mul_assoc]
-
-@[simp]
-theorem adRepresentation_apply (ρ : G →* GL n A) (g : G) (X : Matrix n n A) :
-    adRepresentation ρ g X = (ρ g : Matrix n n A) * X * ((ρ g)⁻¹ : GL n A) :=
-  (rfl)
-
-theorem adRepresentation_comp (ρ : G →* GL n A) (f : G' →* G) :
-    adRepresentation (ρ.comp f) = (adRepresentation ρ).comp f :=
-  (rfl)
-
-theorem trace_adRepresentation (ρ : G →* GL n A) (g : G) (X : Matrix n n A) :
-    trace (adRepresentation ρ g X) = trace X := by
-  rw [adRepresentation_apply, trace_mul_cycle, Units.inv_mul, one_mul]
-
-end adRepresentation
-
 universe u
 
 variable {A G G' n : Type u} [CommRing A] [Group G] [Group G'] [Fintype n] [DecidableEq n]
@@ -101,7 +72,7 @@ variable {A G G' n : Type u} [CommRing A] [Group G] [Group G'] [Fintype n] [Deci
 /-- The identification of the restriction of `ad ρ` along `f : G' →* G` with `ad (ρ ∘ f)`. -/
 def adRepresentationResHom (ρ : G →* GL n A) (f : G' →* G) :
     Rep.res f (Rep.of (adRepresentation ρ)) ⟶ Rep.of (adRepresentation (ρ.comp f)) :=
-  Rep.ofHom ⟨LinearMap.id, fun _ ↦ rfl⟩
+  Rep.ofHom ⟨LinearMap.id, fun _ ↦ by rw [adRepresentation_comp]; rfl⟩
 
 @[simp]
 theorem adRepresentationResHom_hom_apply (ρ : G →* GL n A) (f : G' →* G) (X : Matrix n n A) :
@@ -177,7 +148,7 @@ theorem toHom_eq_firstOrderMatrix (σ : DualNumberLift ρ) (g : G) :
   conv_lhs => rw [eq_firstOrderMatrix (σ.toHom g)]
   simp only [glDualNumberReduction_toHom, cocycleFun]
 
-theorem cocycleFun_mem (σ : DualNumberLift ρ) :
+theorem cocycleFun_mem_cocycles₁ (σ : DualNumberLift ρ) :
     σ.cocycleFun ∈ cocycles₁ (Rep.of (adRepresentation ρ)) := by
   refine (mem_cocycles₁_iff _).2 fun g h ↦ firstOrderMatrix_injective (ρ (g * h)) ?_
   have := σ.toHom.map_mul g h
@@ -189,7 +160,7 @@ variable (ρ) in
 /-- Lifts of `ρ` to the dual numbers are the same as `1`-cocycles of `ad ρ`. -/
 def cocycleEquiv : cocycles₁ (Rep.of (adRepresentation ρ)) ≃ DualNumberLift ρ where
   toFun := ofCocycle ρ
-  invFun σ := ⟨σ.cocycleFun, σ.cocycleFun_mem⟩
+  invFun σ := ⟨σ.cocycleFun, σ.cocycleFun_mem_cocycles₁⟩
   left_inv X := cocycles₁_ext fun g ↦
     firstOrderMatrix_injective (ρ g) ((ofCocycle ρ X).toHom_eq_firstOrderMatrix g).symm
   right_inv σ := by
@@ -346,7 +317,9 @@ theorem equivH1_restrict (f : G' →* G) (x : DualNumberDeformation ρ) :
       map f (adRepresentationResHom ρ f) 1 (equivH1 ρ x) := by
   induction x using Quotient.inductionOn
   rw [← Quotient.mk''_eq_mk, restrict_mk, equivH1_mk, equivH1_mk, H1π_comp_map_apply]
-  congr 1
+  exact congr_arg (H1π _) (cocycles₁_ext fun g ↦ by
+    rw [coe_mapCocycles₁]
+    simpa using (adRepresentationResHom_hom_apply ρ f _).symm)
 
 end DualNumberDeformation
 

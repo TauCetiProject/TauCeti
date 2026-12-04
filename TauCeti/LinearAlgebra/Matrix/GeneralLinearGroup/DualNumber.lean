@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 public import Mathlib.LinearAlgebra.Matrix.DualNumber
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import TauCeti.Algebra.DualNumber.Basic
 
 /-!
 # Invertible matrices over the dual numbers
@@ -81,39 +82,33 @@ theorem dualNumberMatrix_mul (P Q P' Q' : Matrix n n A) :
     dualNumberEquiv_dualNumberMatrix]
   ext1 <;> simp
 
-theorem dualNumberMatrix_one_zero : dualNumberMatrix (1 : Matrix n n A) 0 = 1 := by
-  apply dualNumberEquiv.injective
-  rw [dualNumberEquiv_dualNumberMatrix, map_one]
-  ext1 <;> simp
-
-/-- The invertible matrix `(1 + εQ) P` over the dual numbers, for `P ∈ GL n A`; its inverse is
-`P⁻¹ (1 - εQ)`. -/
-def firstOrderMatrix (P : GL n A) (Q : Matrix n n A) : GL n (DualNumber A) where
-  val := dualNumberMatrix P (Q * P)
-  inv := dualNumberMatrix (P⁻¹ : GL n A) (-((P⁻¹ : GL n A) * Q))
-  val_inv := by
-    rw [dualNumberMatrix_mul, ← dualNumberMatrix_one_zero]
-    congr 1
-    · simp
-    · rw [mul_neg, ← mul_assoc, Units.mul_inv, one_mul, mul_assoc, Units.mul_inv, mul_one,
-        neg_add_cancel]
-  inv_val := by
-    rw [dualNumberMatrix_mul, ← dualNumberMatrix_one_zero]
-    congr 1
-    · simp
-    · rw [neg_mul, mul_assoc, add_neg_cancel]
+/-- The invertible matrix `(1 + εQ) P` over the dual numbers, for `P ∈ GL n A`: the unit
+`1 + εQ` of `A[ε]`-valued matrices, transported along `Matrix.dualNumberEquiv`, times `P`. -/
+def firstOrderMatrix (P : GL n A) (Q : Matrix n n A) : GL n (DualNumber A) :=
+  Units.map (dualNumberEquiv (R := A) (n := n)).symm.toMonoidHom (dualNumberUnit Q) *
+    GeneralLinearGroup.map (inlHom A A) P
 
 @[simp]
 theorem coe_firstOrderMatrix (P : GL n A) (Q : Matrix n n A) :
     (firstOrderMatrix P Q : Matrix n n (DualNumber A)) =
-      dualNumberMatrix P (Q * (P : Matrix n n A)) :=
-  (rfl)
+      dualNumberMatrix P (Q * (P : Matrix n n A)) := by
+  have hP : dualNumberEquiv (GeneralLinearGroup.map (inlHom A A) P : Matrix n n (DualNumber A)) =
+      inl (P : Matrix n n A) := by
+    ext <;> simp [dualNumberEquiv_apply, GeneralLinearGroup.map]
+  have hQ : dualNumberEquiv (Units.map (dualNumberEquiv (R := A) (n := n)).symm.toMonoidHom
+      (dualNumberUnit Q) : Matrix n n (DualNumber A)) = 1 + inr Q := by
+    rw [Units.coe_map, ← coe_dualNumberUnit]
+    exact dualNumberEquiv.apply_symm_apply _
+  apply dualNumberEquiv.injective
+  rw [dualNumberEquiv_dualNumberMatrix, firstOrderMatrix, Units.val_mul, map_mul, hP, hQ]
+  ext1 <;> simp
 
 theorem dualNumberEquiv_firstOrderMatrix (P : GL n A) (Q : Matrix n n A) :
     dualNumberEquiv (firstOrderMatrix P Q : Matrix n n (DualNumber A)) =
       inl (P : Matrix n n A) + inr (Q * P) := by
   rw [coe_firstOrderMatrix, dualNumberEquiv_dualNumberMatrix]
 
+/-- The product `(1 + εQ) P · (1 + εQ') P'` is `(1 + ε(Q + P Q' P⁻¹)) P P'`. -/
 theorem firstOrderMatrix_mul (P P' : GL n A) (Q Q' : Matrix n n A) :
     firstOrderMatrix P Q * firstOrderMatrix P' Q' =
       firstOrderMatrix (P * P') (Q + (P : Matrix n n A) * Q' * (P⁻¹ : GL n A)) := by
@@ -125,9 +120,7 @@ theorem firstOrderMatrix_mul (P P' : GL n A) (Q Q' : Matrix n n A) :
 
 @[simp]
 theorem firstOrderMatrix_one_zero : firstOrderMatrix (1 : GL n A) 0 = 1 := by
-  ext1
-  rw [coe_firstOrderMatrix, zero_mul, Units.val_one, Units.val_one]
-  exact dualNumberMatrix_one_zero
+  simp [firstOrderMatrix]
 
 @[simp]
 theorem firstOrderMatrix_inv (P : GL n A) (Q : Matrix n n A) :
@@ -148,6 +141,7 @@ theorem glDualNumberReduction_firstOrderMatrix (P : GL n A) (Q : Matrix n n A) :
   ext i j
   simp [GeneralLinearGroup.map]
 
+/-- The matrix `Q` in `(1 + εQ) P` is unique. -/
 theorem firstOrderMatrix_injective (P : GL n A) :
     Function.Injective (firstOrderMatrix P) := by
   intro Q Q' h
@@ -173,6 +167,7 @@ theorem firstOrderMatrix_one_mem_glDualNumberKernel (Y : Matrix n n A) :
     firstOrderMatrix 1 Y ∈ glDualNumberKernel n A :=
   MonoidHom.mem_ker.2 (glDualNumberReduction_firstOrderMatrix 1 Y)
 
+/-- The kernel of the reduction modulo `ε` consists exactly of the matrices `1 + εY`. -/
 theorem mem_glDualNumberKernel_iff (β : GL n (DualNumber A)) :
     β ∈ glDualNumberKernel n A ↔ ∃ Y : Matrix n n A, β = firstOrderMatrix 1 Y := by
   constructor
