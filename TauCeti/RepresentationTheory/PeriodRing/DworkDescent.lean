@@ -209,8 +209,9 @@ theorem dwork_framed_descent_twistedInvariant {R G A₀ A B κ : Type*} [CommSem
   have hιg : (ι ∘ fun x : A ↦ g • x) = (fun y : B ↦ g • y) ∘ ι := funext (hιG g)
   have hmap_g : (W.map (fun x : A ↦ g • x)).map ι = (U.map φ).map (fun y : B ↦ g • y) * C := by
     have hmul : (U.map φ * C).map (fun y : B ↦ g • y) =
-        (U.map φ).map (fun y : B ↦ g • y) * C.map (fun y : B ↦ g • y) :=
-      Matrix.map_mul (f := MulSemiringAction.toRingHom G B g)
+        (U.map φ).map (fun y : B ↦ g • y) * C.map (fun y : B ↦ g • y) := by
+      rw [← funext (MulSemiringAction.toRingHom_apply G B g)]
+      exact Matrix.map_mul (f := MulSemiringAction.toRingHom G B g)
     rw [Matrix.map_map, hιg, ← Matrix.map_map, hmap, hmul, hC g]
   have hUg := twistedInvariant_map φ g hφR (hφG g) (hU g)
   rw [Matrix.map_mul, Matrix.map_map, hιR, hmap_g, hmap, ← mul_assoc, hUg]
