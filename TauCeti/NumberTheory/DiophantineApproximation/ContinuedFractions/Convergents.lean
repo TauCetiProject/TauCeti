@@ -47,6 +47,8 @@ non-strictly; the strict bound needs the next error to be nonzero.
 * `Real.convNum_mul_convDen_succ_sub_convNum_succ_mul_convDen`: the determinant identity.
 * `Real.exists_eq_mul_convDen_add_mul_convDen`: two consecutive pairs `(qₙ, pₙ)`, `(qₙ₊₁, pₙ₊₁)`
   form a basis of `ℤ²`.
+* `Real.mul_sub_eq_mul_convErr_add_mul_convErr`: the error is linear in these coordinates,
+  `q ξ - p = a (qₙ ξ - pₙ) + b (qₙ₊₁ ξ - pₙ₊₁)` for `(q, p) = a (qₙ, pₙ) + b (qₙ₊₁, pₙ₊₁)`.
 * `Real.not_terminatedAt_of_convDen_lt`: the expansion continues while the denominators grow.
 * `Real.neg_one_pow_mul_convErr_pos`, `Real.convErr_eq_zero_iff`: before termination the error
   `qₙ ξ - pₙ` has sign `(-1) ^ n`; it vanishes exactly after termination.
@@ -192,6 +194,16 @@ theorem exists_eq_mul_convDen_add_mul_convDen (h : ¬(of ξ).TerminatedAt n) (q 
 noncomputable def convErr (ξ : ℝ) (n : ℕ) : ℝ := ξ.convDen n * ξ - ξ.convNum n
 
 theorem convErr_def (ξ : ℝ) (n : ℕ) : ξ.convErr n = ξ.convDen n * ξ - ξ.convNum n := (rfl)
+
+/-- The error is linear in the coordinates of `exists_eq_mul_convDen_add_mul_convDen`: if
+`(q, p) = a (qₙ, pₙ) + b (qₙ₊₁, pₙ₊₁)`, then `q ξ - p = a (qₙ ξ - pₙ) + b (qₙ₊₁ ξ - pₙ₊₁)`. -/
+theorem mul_sub_eq_mul_convErr_add_mul_convErr {q p a b : ℤ}
+    (hq : q = a * ξ.convDen n + b * ξ.convDen (n + 1))
+    (hp : p = a * ξ.convNum n + b * ξ.convNum (n + 1)) :
+    q * ξ - p = a * ξ.convErr n + b * ξ.convErr (n + 1) := by
+  rw [convErr_def, convErr_def, hq, hp]
+  push_cast
+  ring
 
 theorem convErr_eq_convDen_mul_sub_convergent (ξ : ℝ) (n : ℕ) :
     ξ.convErr n = ξ.convDen n * (ξ - ξ.convergent n) := by

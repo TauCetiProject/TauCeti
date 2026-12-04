@@ -137,10 +137,10 @@ theorem abs_convErr_succ_le_neg_one_pow_mul_sub {ξ : ℝ} {n q : ℕ} (hq : 0 <
   have hE := abs_convErr_eq_mul_abs_convErr_succ_add hc
   obtain ⟨a, b, hqab, hpab⟩ :=
     exists_eq_mul_convDen_add_mul_convDen (mt (terminated_stable n.le_succ) h) q p
-  have hqR : (q : ℝ) = a * ξ.convDen n + b * ξ.convDen (n + 1) := by exact_mod_cast hqab
-  have hpR : (p : ℝ) = a * ξ.convNum n + b * ξ.convNum (n + 1) := by exact_mod_cast hpab
   have herr : (-1) ^ (n + 1) * (q * ξ - p) = -a * |ξ.convErr n| + b * |ξ.convErr (n + 1)| := by
-    rw [abs_convErr, abs_convErr, convErr_def, convErr_def, hqR, hpR]
+    have := mul_sub_eq_mul_convErr_add_mul_convErr hqab hpab
+    push_cast at this
+    rw [abs_convErr, abs_convErr, this]
     ring
   have hF := abs_convErr_pos h
   have hE0 := abs_nonneg (ξ.convErr n)

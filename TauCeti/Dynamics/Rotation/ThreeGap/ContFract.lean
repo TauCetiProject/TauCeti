@@ -111,9 +111,9 @@ private theorem exists_coords (h : ¬(of α).TerminatedAt (k + 1)) (n : ℕ) (p 
     (mt (terminated_stable k.le_succ) h) n p
   refine ⟨c, Real.convDen_add_two hc, Real.abs_convErr_eq_mul_abs_convErr_succ_add hc, a, b, hn,
     ?_⟩
-  have hnR : (n : ℝ) = a * α.convDen k + b * α.convDen (k + 1) := by exact_mod_cast hn
-  have hpR : (p : ℝ) = a * α.convNum k + b * α.convNum (k + 1) := by exact_mod_cast hp
-  rw [Real.abs_convErr, Real.abs_convErr, Real.convErr_def, Real.convErr_def, hnR, hpR]
+  have := Real.mul_sub_eq_mul_convErr_add_mul_convErr hn hp
+  push_cast at this
+  rw [Real.abs_convErr, Real.abs_convErr, this]
   ring
 
 /-- The integer `m = (N - 1 - qₖ) / qₖ₊₁` is the largest with `qₖ + m qₖ₊₁ < N`. -/
@@ -206,15 +206,6 @@ private theorem lengths_mem_Ioo (hk : α.convDen (k + 1) < N) (hN : N ≤ α.con
   have hG := abs_nonneg (α.convErr (k + 2))
   refine ⟨hF, hFE.trans hE1, by nlinarith, by nlinarith [Nat.cast_nonneg (α := ℝ) m]⟩
 
-/-- The signed error of the index `qₖ + m qₖ₊₁` is `eₖ + m eₖ₊₁`. -/
-private theorem convDen_add_mul_mul_sub (m : ℕ) :
-    ((α.convDen k + m * α.convDen (k + 1) : ℕ) : ℝ) * α -
-        ((α.convNum k + m * α.convNum (k + 1) : ℤ) : ℝ) =
-      α.convErr k + m * α.convErr (k + 1) := by
-  rw [Real.convErr_def, Real.convErr_def]
-  push_cast
-  ring
-
 section Range
 
 variable (hk : α.convDen (k + 1) < N) (hN : N ≤ α.convDen (k + 2))
@@ -244,7 +235,7 @@ private theorem fract_convDen_add_mul_mul_of_odd (hodd : Odd k) :
   obtain ⟨-, -, hX0, hX1⟩ := lengths_mem_Ioo hk hN
   set m := (N - 1 - α.convDen k) / α.convDen (k + 1)
   refine Int.fract_eq_iff.2 ⟨by linarith, by linarith, α.convNum k + m * α.convNum (k + 1) - 1, ?_⟩
-  have := convDen_add_mul_mul_sub (α := α) (k := k) m
+  have := Real.mul_sub_eq_mul_convErr_add_mul_convErr (ξ := α) (n := k) (a := 1) (b := m) rfl rfl
   rw [Real.abs_convErr, Real.abs_convErr, hodd.add_one.neg_one_pow, hodd.neg_one_pow]
   push_cast at this ⊢
   linarith
@@ -257,7 +248,7 @@ private theorem fract_convDen_add_mul_mul_of_even (heven : Even k) :
   obtain ⟨-, -, hX0, hX1⟩ := lengths_mem_Ioo hk hN
   set m := (N - 1 - α.convDen k) / α.convDen (k + 1)
   refine Int.fract_eq_iff.2 ⟨hX0.le, hX1, α.convNum k + m * α.convNum (k + 1), ?_⟩
-  have := convDen_add_mul_mul_sub (α := α) (k := k) m
+  have := Real.mul_sub_eq_mul_convErr_add_mul_convErr (ξ := α) (n := k) (a := 1) (b := m) rfl rfl
   rw [Real.abs_convErr, Real.abs_convErr, heven.add_one.neg_one_pow, heven.neg_one_pow]
   push_cast at this ⊢
   linarith
