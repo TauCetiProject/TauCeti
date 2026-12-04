@@ -108,14 +108,14 @@ theorem toUnbundled_val (p : CriticalPair Φ Q t B) :
   -- `(rfl)`, not `rfl`: this theorem is exported while `toUnbundled` is not `@[expose]`.
   (rfl)
 
-/-- The character component of `toUnbundled p` is `p.character`. -/
-@[simp]
+/-- The character component of `toUnbundled p` is `p.character`. Not `@[simp]`:
+`simp` already derives it from `toUnbundled_val` (the simpNF linter flags it otherwise). -/
 theorem toUnbundled_character (p : CriticalPair Φ Q t B) :
     p.toUnbundled.val.fst = p.character :=
   congrArg Prod.fst p.toUnbundled_val
 
-/-- The point component of `toUnbundled p` is `p.point`. -/
-@[simp]
+/-- The point component of `toUnbundled p` is `p.point`. Not `@[simp]`:
+`simp` already derives it from `toUnbundled_val` (the simpNF linter flags it otherwise). -/
 theorem toUnbundled_point (p : CriticalPair Φ Q t B) :
     p.toUnbundled.val.snd = p.point :=
   congrArg Prod.snd p.toUnbundled_val
