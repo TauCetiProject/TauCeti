@@ -45,7 +45,7 @@ private theorem polynomialRelations :
       (fun i : Fin n ↦ LinearMap.mulLeft (symmetricSubalgebra (Fin n) R) (X i))
       (fun r : Fin (n - 1) ↦
         demazureSymmetric R (i := (⟨r, by omega⟩ : Fin n))
-          (j := ⟨r + 1, by omega⟩) (by simp only [ne_eq, Fin.mk.injEq]; omega)) where
+          (j := ⟨r + 1, by omega⟩) (mt Fin.mk.inj (by omega))) where
   dots i j := by
     ext1 f
     simp [mul_left_comm]
@@ -58,10 +58,10 @@ private theorem polynomialRelations :
     exact DFunLike.congr_fun (demazure_comm
       (i := (⟨r, by omega⟩ : Fin n)) (j := ⟨r + 1, by omega⟩)
       (k := ⟨s, by omega⟩) (l := ⟨s + 1, by omega⟩) (by simp) (by simp)
-      (by simp only [ne_eq, Fin.mk.injEq]; omega)
-      (by simp only [ne_eq, Fin.mk.injEq]; omega)
-      (by simp only [ne_eq, Fin.mk.injEq]; omega)
-      (by simp only [ne_eq, Fin.mk.injEq]; omega)).eq f
+      (mt Fin.mk.inj (by omega))
+      (mt Fin.mk.inj (by omega))
+      (mt Fin.mk.inj (by omega))
+      (mt Fin.mk.inj (by omega))).eq f
   braid {r s} hrs := by
     have hs : (⟨s, by omega⟩ : Fin n) = ⟨r + 1, by omega⟩ := Fin.ext (by simpa using hrs.symm)
     ext1 f
@@ -69,8 +69,8 @@ private theorem polynomialRelations :
     exact DFunLike.congr_fun (demazure_braid
       (i := (⟨r, by omega⟩ : Fin n)) (j := ⟨r + 1, by omega⟩)
       (k := ⟨s + 1, by omega⟩) (by simp)
-      (by simp only [ne_eq, Fin.mk.injEq]; omega)
-      (by simp only [ne_eq, Fin.mk.injEq]; omega)) f
+      (mt Fin.mk.inj (by omega))
+      (mt Fin.mk.inj (by omega))) f
   commute_d_x r i h₀ h₁ := by
     ext1 f
     simpa using demazure_X_mul_of_ne (R := R)
@@ -104,7 +104,7 @@ theorem polynomialRepresentation_x (i : Fin n) :
 theorem polynomialRepresentation_d (r : Fin (n - 1)) :
     polynomialRepresentation R n (d r) =
       demazureSymmetric R (i := (⟨r, by omega⟩ : Fin n))
-        (j := ⟨r + 1, by omega⟩) (by simp only [ne_eq, Fin.mk.injEq]; omega) :=
+        (j := ⟨r + 1, by omega⟩) (mt Fin.mk.inj (by omega)) :=
   lift_d _ r
 
 open scoped IsMulCommutative in
@@ -134,7 +134,7 @@ theorem polynomialRepresentation_comp_polynomialMap :
 
 /-- A polynomial in dots acts by multiplication by that polynomial. -/
 @[simp]
-theorem polynomialRepresentation_polynomialMap (p : MvPolynomial (Fin n) R)
+theorem polynomialRepresentation_polynomialMap_apply (p : MvPolynomial (Fin n) R)
     (f : MvPolynomial (Fin n) R) :
     polynomialRepresentation R n (polynomialMap R n p) f = p * f := by
   exact DFunLike.congr_fun
