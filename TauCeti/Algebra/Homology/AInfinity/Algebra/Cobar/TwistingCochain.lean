@@ -35,14 +35,15 @@ When `D` is unital, composing with the cobar universal property
 DG algebra maps `Ω Tᶜ(sA) ⟶ D` (`TauCeti.AInfinityAlgebra.cobarBarHomEquiv`).  The identity of
 `Ω Tᶜ(sA)` corresponds to the canonical `A∞` morphism `A ⟶ Ω Tᶜ(sA)`
 (`TauCeti.AInfinityAlgebra.toCobarBar`), whose Taylor components are `z ↦ (-1) ^ |z| s⁻¹ z`, and
-every `A∞` morphism from `A` to a DG algebra factors uniquely through it by a DG algebra map
-(`TauCeti.AInfinityAlgebra.bijective_comp_toCobarBar`).  Applying `cobarMap` to the induced bar
-coalgebra map makes `Ω Tᶜ(s-)` functorial (`TauCeti.AInfinityHom.cobarBarMap`) and renders the
-adjunction natural in both variables.  Since `Tᶜ(sA)` is the coaugmentation
-coideal of the bar construction of the augmented algebra `R ⊕ A`, the DG algebra `Ω Tᶜ(sA)` is the
-enveloping DG algebra `Ω B (R ⊕ A)`, and this is its universal property among nonunital `A∞`
-morphisms out of `A`.  It holds over any commutative ring: no conilpotence, flatness or field
-hypothesis is involved.
+every `A∞` morphism from `A` to a DG algebra is a DG algebra map composed with it
+(`TauCeti.AInfinityAlgebra.cobarBarHomEquiv_symm_apply`).  Applying `cobarMap` to the induced bar
+coalgebra map makes `Ω Tᶜ(s-)` functorial (`TauCeti.AInfinityHom.cobarBarMap`) and renders
+the correspondence natural in both variables; the resulting bar–cobar adjunction on the
+categories of `A∞` and DG algebras is `TauCeti.AInfinityAlgCat.cobarBarAdjunction`.  Since
+`Tᶜ(sA)` is the coaugmentation coideal of the bar construction of the augmented algebra
+`R ⊕ A`, the DG algebra `Ω Tᶜ(sA)` is the enveloping DG algebra `Ω B (R ⊕ A)`, and this is its
+universal property among nonunital `A∞` morphisms out of `A`.  It holds over any commutative ring:
+no conilpotence, flatness or field hypothesis is involved.
 
 ## Main definitions
 
@@ -58,7 +59,6 @@ hypothesis is involved.
 * `TauCeti.AInfinityAlgebra.taylor_toCobarBar`: the Taylor components of the canonical morphism.
 * `TauCeti.AInfinityAlgebra.cobarBarHomEquiv_symm_apply`: the `A∞` morphism of a DG algebra map
   `Ω Tᶜ(sA) ⟶ D` is that map composed with the canonical morphism.
-* `TauCeti.AInfinityAlgebra.bijective_comp_toCobarBar`: **the universal property of `Ω Tᶜ(sA)`**.
 * `TauCeti.AInfinityHom.cobarBarMap_comp_toCobarBar`: naturality of `toCobarBar` with respect to
   `cobarBarMap`.
 
@@ -373,35 +373,6 @@ theorem cobarBarHomEquiv_symm_apply
   rw [AInfinityStrictHom.taylor_toAInfinityHom_comp, taylor_toCobarBar,
     taylor_cobarBarHomEquiv_symm]
   simp [h]
-
-/-- **The universal property of `Ω Tᶜ(sA)`**: every `A∞` morphism from `A` to a DG algebra `D` is
-the composite of the canonical morphism `A ⟶ Ω Tᶜ(sA)` with exactly one DG algebra map
-`Ω Tᶜ(sA) ⟶ D`. -/
-theorem bijective_comp_toCobarBar :
-    Function.Bijective fun φ : DGAlgHom
-        𝒜.isNonCounitalDGCoalgebra_bar.isDGAlgebra_cobarDifferential hD ↦
-      φ.toNonUnitalDGAlgHom.toAInfinityStrictHom.toAInfinityHom.comp 𝒜.toCobarBar := by
-  convert (cobarBarHomEquiv 𝒜 hD).symm.bijective using 1
-  funext φ
-  exact (cobarBarHomEquiv_symm_apply 𝒜 hD φ).symm
-
-/-- Every `A∞` morphism `f : A ⟶ D` into a DG algebra factors through `toCobarBar` via
-`cobarBarHomEquiv 𝒜 hD f`. -/
-@[simp]
-theorem toAInfinityHom_cobarBarHomEquiv_comp_toCobarBar
-    (f : AInfinityHom 𝒜 hD.toIsNonUnitalDGAlgebra.toAInfinityAlgebra) :
-    (cobarBarHomEquiv 𝒜 hD f).toNonUnitalDGAlgHom.toAInfinityStrictHom.toAInfinityHom.comp
-        𝒜.toCobarBar = f := by
-  rw [← cobarBarHomEquiv_symm_apply 𝒜 hD, Equiv.symm_apply_apply]
-
-/-- Universal factorization characterization: `φ : Ω Tᶜ(sA) ⟶ D` is the DG algebra lift of
-`g : A ⟶ D` if and only if `φ ∘ 𝒜.toCobarBar = g`. -/
-theorem eq_cobarBarHomEquiv_iff
-    (φ : DGAlgHom 𝒜.isNonCounitalDGCoalgebra_bar.isDGAlgebra_cobarDifferential hD)
-    (g : AInfinityHom 𝒜 hD.toIsNonUnitalDGAlgebra.toAInfinityAlgebra) :
-    φ = cobarBarHomEquiv 𝒜 hD g ↔
-      φ.toNonUnitalDGAlgHom.toAInfinityStrictHom.toAInfinityHom.comp 𝒜.toCobarBar = g := by
-  rw [← Equiv.symm_apply_eq, cobarBarHomEquiv_symm_apply]
 
 variable {E : Type uE} [Ring E] [Algebra R E] {ℰ : ℤ → Submodule R E} [GradedAlgebra ℰ]
   {dE : E →ₗ[R] E}
