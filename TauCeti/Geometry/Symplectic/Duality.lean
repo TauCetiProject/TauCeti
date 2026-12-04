@@ -243,6 +243,7 @@ theorem apply_leftAdjointL_apply (ω : SymplecticForm V) (L : V →L[ℝ] V) (v 
     apply_leftAdjointOfNondegenerate_apply]
 
 /-- The `ω`-transpose reverses products: `(L M)ᵀ = Mᵀ Lᵀ`. -/
+@[simp]
 theorem leftAdjointL_mul (ω : SymplecticForm V) (L M : V →L[ℝ] V) :
     ω.leftAdjointL (L * M) = ω.leftAdjointL M * ω.leftAdjointL L :=
   ω.continuousLinearMap_ext_of_apply_eq fun v w ↦ by simp
@@ -259,7 +260,7 @@ noncomputable def leftAdjointRingHom (ω : SymplecticForm V) :
     (V →L[ℝ] V) →+* (V →L[ℝ] V)ᵐᵒᵖ where
   toFun L := MulOpposite.op (ω.leftAdjointL L)
   map_one' := by simp
-  map_mul' L M := by simp [leftAdjointL_mul]
+  map_mul' L M := by simp
   map_zero' := by simp
   map_add' L M := by simp
 
