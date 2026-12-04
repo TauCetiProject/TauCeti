@@ -46,13 +46,6 @@ open scoped ENNReal
 
 namespace TauCeti.W1p
 
-/-- On the real line, the weak gradient of a Sobolev class is its weak derivative in the
-direction `1`. -/
-theorem hasWeakLineDerivOn_one {mu : Measure ℝ} [mu.IsAddHaarMeasure] {Omega : Opens ℝ}
-    {p : ℝ≥0∞} [Fact (1 ≤ p)] (u : W1p mu Omega p) :
-    HasWeakLineDerivOn mu Omega (value u) (gradient u) 1 := by
-  simpa using (hasWeakFDerivOn u).hasWeakLineDerivOn (1 : ℝ)
-
 variable {a b : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 local instance : IsFiniteMeasure (volume.restrict
