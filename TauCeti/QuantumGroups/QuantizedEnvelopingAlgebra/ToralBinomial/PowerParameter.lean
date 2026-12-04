@@ -113,6 +113,17 @@ theorem toralParityFamily_mem_toralBinomialSpan (q : ZMod 2) (n : ℕ) :
   · rw [toralParityFamily_of_ne h]
     exact T_one_mul_toralBinomialPolynomial_mem_toralBinomialSpan 0 n
 
+/-- When `v` is not a root of unity, the value of `[T; 0 choose m]` at `T = v^k`, `k ∈ ℕ`, is the
+Laurent quantum binomial `[k choose m]_v`. -/
+theorem laurentEval_pow_toralBinomialPolynomial_zero
+    (hv : IsGenericQuantumParameter (laurentParameter K)) (k m : ℕ) :
+    laurentEval (Units.mk0 (laurentParameter K) (laurentParameter_ne_zero K) ^ k)
+        (toralBinomialPolynomial (laurentParameter K) 0 m) =
+      algebraMap ℤ[T;T⁻¹] K (laurentQuantumBinomial k m) := by
+  have h := laurentEval_zpow_toralBinomialPolynomial_laurentParameter (k : ℤ) 0
+    (quantumFactorial_ne_zero hv m)
+  rwa [zpow_natCast, add_zero, signedLaurentQuantumBinomial_natCast] at h
+
 /-- The value of `toralParityFamily K q n` at `T = v^k` is `v^(εk) [k choose n]_v` when `v` is not a
 root of unity; it vanishes for `k < n` and is a power of `v` for `k = n`. -/
 theorem laurentEval_pow_toralParityFamily (hv : IsGenericQuantumParameter (laurentParameter K))
@@ -121,9 +132,7 @@ theorem laurentEval_pow_toralParityFamily (hv : IsGenericQuantumParameter (laure
         (toralParityFamily K q n) =
       (if (n : ZMod 2) = q then 1 else laurentParameter K ^ k) *
         algebraMap ℤ[T;T⁻¹] K (laurentQuantumBinomial k n) := by
-  have h := laurentEval_zpow_toralBinomialPolynomial_laurentParameter (K := K) (k : ℤ) 0
-    (quantumFactorial_ne_zero hv n)
-  rw [zpow_natCast, add_zero, signedLaurentQuantumBinomial_natCast] at h
+  have h := laurentEval_pow_toralBinomialPolynomial_zero hv k n
   by_cases hq : (n : ZMod 2) = q
   · simp only [toralParityFamily_of_eq hq, hq, ↓reduceIte, h, one_mul]
   · simp only [toralParityFamily_of_ne hq, hq, ↓reduceIte, map_mul, h, laurentEval_T_one,
@@ -137,7 +146,7 @@ variable {K : Type*} [Field K] [Algebra ℤ[T;T⁻¹] K]
   (hv : IsGenericQuantumParameter (laurentParameter K))
 include hv
 
-private theorem laurentEval_pow_mem_range_of_mem_span {q : ZMod 2} {s : Set ℕ} {f : K[T;T⁻¹]}
+private theorem laurentEval_pow_eq_zero_of_mem_span {q : ZMod 2} {s : Set ℕ} {f : K[T;T⁻¹]}
     (hf : f ∈ Submodule.span K (toralParityFamily K q '' s)) {k : ℕ}
     (hk : ∀ n ∈ s, k < n) :
     laurentEval (Units.mk0 (laurentParameter K) (laurentParameter_ne_zero K) ^ k) f = 0 := by
@@ -174,7 +183,7 @@ theorem mem_toralBinomialSpan_of_mem_span_toralParityFamily {q : ZMod 2} (N : �
       ext; simp only [Set.mem_insert_iff, Set.mem_Ico]; omega
     rw [hIco, Set.image_insert_eq, Submodule.mem_span_insert] at hf
     obtain ⟨a, z, hz, rfl⟩ := hf
-    have hz0 := laurentEval_pow_mem_range_of_mem_span hv hz (k := j) fun n hn => hn.1
+    have hz0 := laurentEval_pow_eq_zero_of_mem_span hv hz (k := j) fun n hn => hn.1
     have hfj := hval j
     rw [map_add, hz0, add_zero, map_smul, laurentEval_pow_toralParityFamily hv,
       laurentQuantumBinomial_self, map_one, mul_one, smul_eq_mul] at hfj
@@ -183,8 +192,7 @@ theorem mem_toralBinomialSpan_of_mem_span_toralParityFamily {q : ZMod 2} (N : �
       · simpa using hfj
       · obtain ⟨r, hr⟩ := hfj
         refine ⟨T (-(j : ℤ)) * r, ?_⟩
-        rw [map_mul, hr, algebraMap_T_eq_laurentParameter_zpow, mul_left_comm, ← zpow_natCast,
-          ← zpow_add₀ (laurentParameter_ne_zero K), neg_add_cancel, zpow_zero, mul_one]
+        simp [hr, algebraMap_T_eq_laurentParameter_zpow, laurentParameter_ne_zero]
     have hE := toralParityFamily_mem_toralBinomialSpan (K := K) q j
     refine add_mem ?_ (ih (j + 1) (by omega) hz fun k => ?_)
     · rw [← hr, algebraMap_smul]; exact Submodule.smul_mem _ r hE
@@ -284,7 +292,7 @@ theorem mapDomainAlgHom_mulRight_toralBinomialPolynomial_mem_toralBinomialSubalg
     (mapDomainAlgHom_mulRight_toralBinomialPolynomial_mem_gradeBy (laurentParameter K ^ d) d c m)
     (mem_span_toralParityFamily_union hv _ _)
   obtain ⟨N, hN⟩ := Submodule.exists_mem_span_image_Iio_of_mem_span_range hq
-  rw [← Set.Ico_bot] at hN
+  rw [← Set.Ico_bot, Nat.bot_eq_zero] at hN
   exact mem_toralBinomialSpan_of_mem_span_toralParityFamily hv N 0 hN hvals
 
 end Power

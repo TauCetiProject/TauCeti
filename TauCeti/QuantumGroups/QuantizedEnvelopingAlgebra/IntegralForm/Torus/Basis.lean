@@ -72,23 +72,6 @@ theorem _root_.Module.Basis.addMonoidAlgebraLift_integralToralFamily (b : Module
 
 end Character
 
-section Values
-
-variable {K : Type*} [Field K]
-
-variable [Algebra ℤ[T;T⁻¹] K]
-
-private theorem laurentEval_pow_toralBinomialPolynomial_zero
-    (hv : IsGenericQuantumParameter (laurentParameter K)) (k m : ℕ) :
-    laurentEval (Units.mk0 (laurentParameter K) (laurentParameter_ne_zero K) ^ k)
-        (toralBinomialPolynomial (laurentParameter K) 0 m) =
-      algebraMap ℤ[T;T⁻¹] K (laurentQuantumBinomial k m) := by
-  have h := laurentEval_zpow_toralBinomialPolynomial_laurentParameter (k : ℤ) 0
-    (quantumFactorial_ne_zero hv m)
-  rwa [zpow_natCast, add_zero, signedLaurentQuantumBinomial_natCast] at h
-
-end Values
-
 section Independence
 
 variable {K : Type*} [Field K] [Algebra ℤ[T;T⁻¹] K] {Y : Type*} [AddCommGroup Y] {κ : Type*}
