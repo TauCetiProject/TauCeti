@@ -20,8 +20,7 @@ after interpreting it as an equality of endpoint-preserving ordinal maps.
 For bottom-preserving maps, append `g` and use the faithful positive ordinal
 interpretation. Faithfulness of this whiskering then detects the original
 mixed cells. Reversing cells and taking finite-order adjoints transfers the
-result to the top-preserving interpretation. Neither argument assumes a
-realization of mixed ordinal maps as cells.
+result to the top-preserving interpretation.
 
 ## References
 
@@ -30,8 +29,6 @@ realization of mixed ordinal maps as cells.
 * E. Riehl and D. Verity, *Homotopy coherent adjunctions and the formal theory
   of monads*, Advances in Mathematics **286** (2016), §3.3.
 
-Reuse Mathlib's cancellation of faithful functors and the strict top/bottom
-duality, rather than introducing a new normal form for mixed cells.
 -/
 
 public noncomputable section
@@ -45,13 +42,9 @@ open TauCeti.SimplexCategory TauCeti.AugmentedSimplexCategory
 instance : botOrdinal.Faithful :=
   Functor.Faithful.of_comp_eq postcomp_g_comp_plusOrdinal.symm
 
-/-- Equal top-preserving ordinal maps come from equal mixed cells. Reversal
-and finite-order adjoints both detect equality. -/
+/-- Equal top-preserving ordinal maps come from equal mixed cells. -/
 instance : topOrdinal.Faithful where
   map_injective {p q} {α β} h := by
-    let : botPreservingToTopPreservingOp.Faithful :=
-      Functor.Faithful.of_comp_eq
-        botPreservingToTopPreservingOp_comp_topPreservingOpToBotPreserving
     rw [topOrdinal_map, topOrdinal_map] at h
     have hb : botOrdinal.map (dualCell α) = botOrdinal.map (dualCell β) := by
       apply botPreservingToTopPreservingOp.map_injective
