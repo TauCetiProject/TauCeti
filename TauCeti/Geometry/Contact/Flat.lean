@@ -70,8 +70,6 @@ equivalence `TauCeti.SmoothTwoForm.IsNondegenerate.interiorEquiv` and its accomp
   are contact only on an open set.
 * `TauCeti.SmoothForm.contMDiffAt_sectionAlong_reebVectorField`: the Reeb vectors of a smooth
   family of one-forms, along points where they are contact, depend smoothly on the parameter.
-* `TauCeti.SmoothForm.reebProj`: the projection `v ↦ v - α(v) R_α` along the Reeb vector, onto
-  `ker α` at contact points.
 
 ## References
 
@@ -234,37 +232,6 @@ theorem contactFlat_reebVectorField_of_isContactFormAt [FiniteDimensional ℝ E]
     α.contactFlat x v (α.reebVectorField x) = α.val x ![v] := by
   rw [contactFlat_apply, mextDeriv_apply_swap, mextDeriv_reebVectorField_left_of_isContactFormAt h,
     apply_reebVectorField_of_isContactFormAt h, neg_zero, zero_add, mul_one]
-
-/-! ### The projection along the Reeb vector -/
-
-/-- The projection `v ↦ v - α(v) R_α` of `T_x M` along the Reeb vector. At a contact point it
-projects onto `ker α_x` (`TauCeti.SmoothForm.apply_reebProj_of_isContactFormAt`). -/
-@[expose]
-def reebProj (α : SmoothForm I M ℝ 1) (x : M) : TangentSpace I x →L[ℝ] TangentSpace I x :=
-  ContinuousLinearMap.id ℝ (TangentSpace I x) - (degreeOneEquiv α x).smulRight (α.reebVectorField x)
-
-theorem reebProj_apply (α : SmoothForm I M ℝ 1) (x : M) (v : TangentSpace I x) :
-    α.reebProj x v = v - α.val x ![v] • α.reebVectorField x := by
-  simp [reebProj]
-
-/-- At a contact point, the projection along the Reeb vector lands in `ker α_x`. -/
-theorem apply_reebProj_of_isContactFormAt [FiniteDimensional ℝ E] {x : M}
-    (h : IsContactFormAt α.val x) (v : TangentSpace I x) : α.val x ![α.reebProj x v] = 0 := by
-  rw [reebProj_apply]
-  exact mem_kerDistribution.1 (sub_smul_reebVectorField_mem_kerDistribution_of_isContactFormAt h v)
-
-/-- The projection along the Reeb vector fixes `ker α_x`. -/
-theorem reebProj_of_apply_eq_zero {x : M} {v : TangentSpace I x} (hv : α.val x ![v] = 0) :
-    α.reebProj x v = v := by
-  rw [reebProj_apply, hv, zero_smul, sub_zero]
-
-/-- A covector composed with the projection along the Reeb vector. -/
-theorem comp_reebProj (x : M) (φ : TangentSpace I x →L[ℝ] ℝ) :
-    φ.comp (α.reebProj x) = φ - φ (α.reebVectorField x) • degreeOneEquiv α x := by
-  ext v
-  simp only [ContinuousLinearMap.comp_apply, reebProj_apply, map_sub, map_smul,
-    sub_apply, smul_apply, degreeOneEquiv_apply_apply_vec, smul_eq_mul]
-  ring
 
 /-! ### Contact flat maps of contact forms -/
 
@@ -439,13 +406,6 @@ section Along
 
 variable {EN HN N : Type*} [NormedAddCommGroup EN] [NormedSpace ℝ EN] [TopologicalSpace HN]
   {J : ModelWithCorners ℝ EN HN} [TopologicalSpace N] [ChartedSpace HN N] {b : N → M}
-
-/-- The values of a one-form along a smooth map form a smooth section of the dual tangent bundle
-along that map. -/
-theorem contMDiff_degreeOneEquiv_comp (α : SmoothForm I M ℝ 1) (hb : ContMDiff J I ∞ b) :
-    ContMDiff J (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞ (fun y ↦ TotalSpace.mk' (E →L[ℝ] ℝ)
-      (E := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) (b y) (degreeOneEquiv α (b y))) :=
-  fun y ↦ contMDiffAt_sectionAlong_degreeOneEquiv_iff.2 ((α.contMDiff.comp hb) y)
 
 /-- The Reeb vectors of a one-form along a smooth map into its contact locus are smooth. -/
 theorem contMDiff_reebVectorField_comp [FiniteDimensional ℝ E] (hb : ContMDiff J I ∞ b)

@@ -122,6 +122,8 @@ private theorem contactLift_apply (q : Q) (e : TangentSpace J q) :
     contactLift g f α q e =
       (α.contactFlat (f q)).inverse ((g.inner (f q) (mfderiv J I f q e)).comp
         (α.reebProj (f q))) :=
+  -- `comp_apply`, `flip_apply` and `compL_apply` hold by `rfl` but cannot be applied here: the
+  -- tangent-space instances do not unify with the model-space instances they expect.
   rfl
 
 /-- The coefficient map `v ↦ h⁻¹ (♭ v ∘ df_q)`, where `h` is the induced metric: the tangent
@@ -133,6 +135,8 @@ private def transverseCoeff (q : Q) : TangentSpace I (f q) →L[ℝ] TangentSpac
 private theorem transverseCoeff_apply (q : Q) (v : TangentSpace I (f q)) :
     transverseCoeff g f α q v =
       ((f.inducedMetric g).inner q).inverse ((α.contactFlat (f q) v).comp (mfderiv J I f q)) :=
+  -- As for `contactLift_apply`, the tangent-space instances block rewriting with `comp_apply`,
+  -- `flip_apply` and `compL_apply`, which hold by `rfl`.
   rfl
 
 variable {g f α} [FiniteDimensional ℝ E]
@@ -150,8 +154,8 @@ omit [FiniteDimensional ℝ E'] [IsManifold J ∞ Q] in
 private theorem apply_contactLift (hα : ∀ q, IsContactFormAt α.val (f q)) (q : Q)
     (e : TangentSpace J q) : α.val (f q) ![contactLift g f α q e] = 0 := by
   rw [← SmoothForm.contactFlat_reebVectorField_of_isContactFormAt (hα q),
-    contactFlat_contactLift hα, ContinuousLinearMap.comp_apply, SmoothForm.reebProj_apply,
-    SmoothForm.apply_reebVectorField_of_isContactFormAt (hα q), one_smul, sub_self, map_zero]
+    contactFlat_contactLift hα, ContinuousLinearMap.comp_apply,
+    SmoothForm.reebProj_reebVectorField_of_isContactFormAt (hα q), map_zero]
 
 omit [FiniteDimensional ℝ E'] [IsManifold J ∞ Q] in
 /-- The `dα`-pairing of the lift of `e` with `w` is `g(df_q e, π w)`. -/
@@ -183,29 +187,18 @@ section Horizontal
 variable (hf : IsHorizontalMap J α.kerDistribution f)
 include hf
 
-omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] [IsManifold J ∞ Q] in
-/-- The tangent images of an isotropic map lie in the kernel of `α`. -/
-private theorem apply_mfderiv_of_isHorizontalMap (q : Q) (t : TangentSpace J q) :
-    α.val (f q) ![mfderiv J I f q t] = 0 :=
-  SmoothForm.mem_kerDistribution.1 (isHorizontalMap_iff_range_mfderiv_le.1 hf q ⟨t, rfl⟩)
-
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] in
 /-- The tangent images of an isotropic map are isotropic for `dα`. -/
 private theorem twoFormL_mfderiv_mfderiv (q : Q) (t t' : TangentSpace J q) :
     twoFormL α (f q) (mfderiv J I f q t) (mfderiv J I f q t') = 0 := by
-  have h := congrArg (fun φ ↦ SmoothBundleForm.eval₂ φ q t t')
-    (SmoothForm.mpullback_mextDerivₗ_eq_zero_of_isHorizontalMap f.contMDiff hf)
-  have hv : (fun k ↦ mfderiv J I f q (![t, t'] k)) = ![mfderiv J I f q t, mfderiv J I f q t'] := by
-    ext k
-    fin_cases k <;> rfl
-  rw [twoFormL_apply, ← hv]
-  simpa [SmoothForm.eval₂_mpullback, SmoothBundleForm.eval₂_apply, mextDerivₗ_apply] using h
+  rw [twoFormL_apply]
+  exact SmoothForm.mextDeriv_mfderiv_mfderiv_of_isHorizontalMap f.contMDiff hf q t t'
 
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] [IsManifold J ∞ Q] in
 private theorem contactFlat_mfderiv (q : Q) (v : TangentSpace I (f q)) (t : TangentSpace J q) :
     α.contactFlat (f q) v (mfderiv J I f q t) = twoFormL α (f q) v (mfderiv J I f q t) := by
-  rw [SmoothForm.contactFlat_apply, twoFormL_apply, apply_mfderiv_of_isHorizontalMap hf, mul_zero,
-    add_zero]
+  rw [SmoothForm.contactFlat_apply, twoFormL_apply,
+    SmoothForm.apply_mfderiv_of_isHorizontalMap hf, mul_zero, add_zero]
 
 omit [FiniteDimensional ℝ E] in
 /-- The coefficient of a vector vanishes exactly when the vector is `dα`-orthogonal to the
@@ -232,7 +225,7 @@ private theorem transverseCoeff_contactLift (q : Q) (e : TangentSpace J q) :
       (f.inducedMetric g).inner q e := by
     ext t
     rw [ContinuousLinearMap.comp_apply, contactFlat_contactLift hα, ContinuousLinearMap.comp_apply,
-      SmoothForm.reebProj_of_apply_eq_zero (apply_mfderiv_of_isHorizontalMap hf q t),
+      SmoothForm.reebProj_of_apply_eq_zero (SmoothForm.apply_mfderiv_of_isHorizontalMap hf q t),
       inducedMetric_inner_apply]
   rw [h, (f.isInvertible_inducedMetric_inner g q).inverse_apply_self]
 
@@ -363,25 +356,25 @@ private theorem isotropicExtension_apply' (q : Q) (v : TangentSpace I (i q)) :
     isotropicExtension gM gN i j α β c C q v =
       c q • (SmoothForm.degreeOneEquiv α (i q) v • β.reebVectorField (j q)) +
         leviExtension gM gN i j C q (leviPart gM i α q v) +
-        transverseExtension gM gN i j α β c q (transverseCoeff gM i α q v) :=
-  rfl
+        transverseExtension gM gN i j α β c q (transverseCoeff gM i α q v) := by
+  rw [isotropicExtension_apply, mul_smul, SmoothForm.degreeOneEquiv_apply_apply_vec]
 
 private theorem leviPart_apply' (q : Q) (v : TangentSpace I (i q)) :
     leviPart gM i α q v = v - SmoothForm.degreeOneEquiv α (i q) v • α.reebVectorField (i q) -
-      contactLift gM i α q (transverseCoeff gM i α q v) :=
-  rfl
+      contactLift gM i α q (transverseCoeff gM i α q v) := by
+  simp [leviPart, SmoothForm.reebProj_apply]
 
 private theorem leviExtension_apply (q : Q) (v : TangentSpace I (i q)) :
     leviExtension gM gN i j C q v = C q (i.normalPart gM q v) +
       mfderiv J K j q (i.tangentialPart gM q v) -
-      mfderiv J K j q (j.tangentialPart gN q (C q (i.normalPart gM q v))) :=
-  rfl
+      mfderiv J K j q (j.tangentialPart gN q (C q (i.normalPart gM q v))) := by
+  simp [leviExtension]
 
 private theorem transverseExtension_apply (q : Q) (e : TangentSpace J q) :
     transverseExtension gM gN i j α β c q e = c q • targetLift gM gN i j β q e +
       (2⁻¹ : ℝ) • mfderiv J K j q (i.tangentialPart gM q (contactLift gM i α q e)) -
-      (c q / 2) • mfderiv J K j q (j.tangentialPart gN q (targetLift gM gN i j β q e)) :=
-  rfl
+      (c q / 2) • mfderiv J K j q (j.tangentialPart gN q (targetLift gM gN i j β q e)) := by
+  simp [transverseExtension]
 
 variable {gM gN i j α β c C} [FiniteDimensional ℝ E] [FiniteDimensional ℝ F]
   (hi : IsHorizontalMap J α.kerDistribution i) (hj : IsHorizontalMap J β.kerDistribution j)
@@ -390,10 +383,7 @@ variable {gM gN i j α β c C} [FiniteDimensional ℝ E] [FiniteDimensional ℝ 
 include hα in
 private theorem apply_leviPart (q : Q) (v : TangentSpace I (i q)) :
     α.val (i q) ![leviPart gM i α q v] = 0 := by
-  rw [leviPart, sub_apply, ← SmoothForm.degreeOneEquiv_apply_apply_vec, map_sub,
-    SmoothForm.degreeOneEquiv_apply_apply_vec, SmoothForm.degreeOneEquiv_apply_apply_vec,
-    SmoothForm.apply_reebProj_of_isContactFormAt (hα q), ContinuousLinearMap.comp_apply,
-    apply_contactLift hα, sub_zero]
+  simp [leviPart, SmoothForm.apply_reebProj_of_isContactFormAt (hα q), apply_contactLift hα]
 
 include hi hα in
 private theorem transverseCoeff_leviPart (q : Q) (v : TangentSpace I (i q)) :
@@ -467,9 +457,7 @@ private theorem normalPart_mem_leviOrthogonal {q : Q} {l : TangentSpace I (i q)}
     α.val (i q) ![i.normalPart gM q l] = 0 ∧
       ∀ t, mextDeriv α.val (i q) ![mfderiv J I i q t, i.normalPart gM q l] = 0 := by
   refine ⟨?_, fun t ↦ ?_⟩
-  · rw [normalPart_apply, ← SmoothForm.degreeOneEquiv_apply_apply_vec, map_sub,
-      SmoothForm.degreeOneEquiv_apply_apply_vec, SmoothForm.degreeOneEquiv_apply_apply_vec, hl,
-      apply_mfderiv_of_isHorizontalMap hi, sub_zero]
+  · simp [normalPart_apply, hl, SmoothForm.apply_mfderiv_of_isHorizontalMap hi]
   · rw [← twoFormL_apply, normalPart_apply, map_sub, hl', twoFormL_mfderiv_mfderiv hi, sub_zero]
 
 omit [FiniteDimensional ℝ E] in
@@ -526,7 +514,7 @@ private theorem twoFormL_leviExtension_transverseExtension {q : Q} {l : TangentS
   obtain ⟨hCl, -, h₁⟩ := mem_leviOrthogonal_map_normalPart (gM := gM) hi hCL hl hl'
   have h₂ (t : TangentSpace J q) : twoFormL β (j q) (mfderiv J K j q t)
       (targetLift gM gN i j β q e) = -(i.inducedMetric gM).inner q e t := by
-    rw [twoFormL_targetLift_right hβ q e (apply_mfderiv_of_isHorizontalMap hj q t),
+    rw [twoFormL_targetLift_right hβ q e (SmoothForm.apply_mfderiv_of_isHorizontalMap hj q t),
       tangentialPart_mfderiv]
   have h₃ := twoFormL_mfderiv_mfderiv hj (α := β) q
   rw [twoFormL_contactLift_right hα q e hl]
@@ -546,7 +534,7 @@ private theorem twoFormL_transverseExtension (hα : ∀ q, IsContactFormAt α.va
   have h₁ (t : TangentSpace J q) (e₀ : TangentSpace J q) :
       twoFormL β (j q) (targetLift gM gN i j β q e₀) (mfderiv J K j q t) =
         (i.inducedMetric gM).inner q e₀ t := by
-    rw [twoFormL_targetLift_left hβ q e₀ (apply_mfderiv_of_isHorizontalMap hj q t),
+    rw [twoFormL_targetLift_left hβ q e₀ (SmoothForm.apply_mfderiv_of_isHorizontalMap hj q t),
       tangentialPart_mfderiv]
   have h₂ (t : TangentSpace J q) (e₀ : TangentSpace J q) :
       twoFormL β (j q) (mfderiv J K j q t) (targetLift gM gN i j β q e₀) =
@@ -577,15 +565,16 @@ include hi in
 private theorem leviPart_mfderiv (q : Q) (t : TangentSpace J q) :
     leviPart gM i α q (mfderiv J I i q t) = mfderiv J I i q t := by
   rw [leviPart, sub_apply, ContinuousLinearMap.comp_apply, transverseCoeff_mfderiv hi q t, map_zero,
-    sub_zero, SmoothForm.reebProj_of_apply_eq_zero (apply_mfderiv_of_isHorizontalMap hi q t)]
+    sub_zero,
+    SmoothForm.reebProj_of_apply_eq_zero (SmoothForm.apply_mfderiv_of_isHorizontalMap hi q t)]
 
 omit [FiniteDimensional ℝ F] [FiniteDimensional ℝ E] in
 include hi in
 /-- **The ambient extension extends `dj_q ∘ di_q⁻¹`.** -/
 private theorem isotropicExtension_mfderiv (q : Q) (t : TangentSpace J q) :
     isotropicExtension gM gN i j α β c C q (mfderiv J I i q t) = mfderiv J K j q t := by
-  simp [isotropicExtension_apply, apply_mfderiv_of_isHorizontalMap hi, leviPart_mfderiv hi,
-    transverseCoeff_mfderiv hi, leviExtension_apply, normalPart_mfderiv, tangentialPart_mfderiv]
+  simp [isotropicExtension_apply, SmoothForm.apply_mfderiv_of_isHorizontalMap hi,
+    leviPart_mfderiv hi, transverseCoeff_mfderiv hi, leviExtension_apply]
 
 include hi hj hα hβ hCL in
 /-- **The ambient extension carries `β` to `c α`.** -/
@@ -594,7 +583,7 @@ private theorem apply_isotropicExtension (q : Q) (v : TangentSpace I (i q)) :
   have hl := (mem_leviOrthogonal_map_normalPart (gM := gM) hi hCL (apply_leviPart (gM := gM) hα q v)
     (twoFormL_mfderiv_leviPart (gM := gM) hi hα q v)).1
   have hdj (t : TangentSpace J q) : SmoothForm.degreeOneEquiv β (j q) (mfderiv J K j q t) = 0 := by
-    rw [SmoothForm.degreeOneEquiv_apply_apply_vec, apply_mfderiv_of_isHorizontalMap hj]
+    rw [SmoothForm.degreeOneEquiv_apply_apply_vec, SmoothForm.apply_mfderiv_of_isHorizontalMap hj]
   have hT (e : TangentSpace J q) :
       SmoothForm.degreeOneEquiv β (j q) (targetLift gM gN i j β q e) = 0 := by
     rw [SmoothForm.degreeOneEquiv_apply_apply_vec, apply_targetLift hβ]
@@ -657,10 +646,8 @@ private theorem injective_isotropicExtension (hc : ∀ q, 0 < c q) (q : Q) :
   have hflat : α.contactFlat (i q) v = 0 := by
     ext w
     rw [SmoothForm.contactFlat_apply, hv₀, zero_mul, add_zero, ← twoFormL_apply, zero_apply]
-    have hw : w = α.reebProj (i q) w + α.val (i q) ![w] • α.reebVectorField (i q) := by
-      rw [SmoothForm.reebProj_apply, sub_add_cancel]
-    rw [hw, map_add, map_smul, hω _ (SmoothForm.apply_reebProj_of_isContactFormAt (hα q) w),
-      twoFormL_swap, twoFormL_apply,
+    rw [← SmoothForm.reebProj_add_smul_reebVectorField (α := α) (i q) w, map_add, map_smul,
+      hω _ (SmoothForm.apply_reebProj_of_isContactFormAt (hα q) w), twoFormL_swap, twoFormL_apply,
       SmoothForm.mextDeriv_reebVectorField_left_of_isContactFormAt (hα q), neg_zero, smul_zero,
       add_zero]
   exact (SmoothForm.isInvertible_contactFlat_of_isContactFormAt (hα q)).bijective.1

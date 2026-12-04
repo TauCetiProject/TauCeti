@@ -113,24 +113,22 @@ private def coisotropicExtension (q : Q) : TangentSpace J (i q) →L[ℝ] Tangen
   (mfderiv I K j q).comp (i.tangentialPart gM q) +
     (σ.flat (j q)).inverse.comp ((gN.inner (j q)).comp ((mfderiv I K j q).comp
       (((j.inducedMetric gN).inner q).inverse.comp ((i.tangentPairing θ q).comp
-        (ContinuousLinearMap.id ℝ (TangentSpace J (i q)) -
-          (mfderiv I J i q).comp (i.tangentialPart gM q))))))
+        (i.normalPart gM q)))))
 
 omit [FiniteDimensional ℝ V] [FiniteDimensional ℝ F] in
 private theorem coisotropicExtension_apply (q : Q) (v : TangentSpace J (i q)) :
     coisotropicExtension θ σ gM gN i j q v =
       mfderiv I K j q (i.tangentialPart gM q v) + (σ.flat (j q)).inverse (gN.inner (j q)
         (mfderiv I K j q (((j.inducedMetric gN).inner q).inverse
-          ((θ.flat (i q) (v - mfderiv I J i q (i.tangentialPart gM q v))).comp
-            (mfderiv I J i q))))) := by
+          ((θ.flat (i q) (i.normalPart gM q v)).comp (mfderiv I J i q))))) := by
   rw [coisotropicExtension, add_apply, ← tangentPairing_apply]
-  simp only [ContinuousLinearMap.comp_apply, sub_apply, ContinuousLinearMap.id_apply]
+  simp only [ContinuousLinearMap.comp_apply]
 
 omit [FiniteDimensional ℝ V] [FiniteDimensional ℝ F] in
 /-- The ambient extension extends `dj_q ∘ di_q⁻¹`. -/
 private theorem coisotropicExtension_mfderiv (q : Q) (u : TangentSpace I q) :
     coisotropicExtension θ σ gM gN i j q (mfderiv I J i q u) = mfderiv I K j q u := by
-  simp only [coisotropicExtension_apply, tangentialPart_mfderiv, sub_self, map_zero,
+  simp only [coisotropicExtension_apply, tangentialPart_mfderiv, normalPart_mfderiv, map_zero,
     ContinuousLinearMap.zero_comp, add_zero]
 
 omit [FiniteDimensional ℝ V] in
@@ -149,7 +147,7 @@ private theorem eval₂_coisotropicExtension_mfderiv {σ : SmoothTwoForm K N}
   -- `g_N(dj_q x, dj_q w)` is the induced metric on `x` and `w`.
   rw [← j.inducedMetric_inner_apply gN,
     (j.isInvertible_inducedMetric_inner gN q).self_apply_inverse, ContinuousLinearMap.comp_apply,
-    flat_apply, SmoothBundleForm.eval₂_sub_left, add_sub_cancel]
+    flat_apply, normalPart_apply, SmoothBundleForm.eval₂_sub_left, add_sub_cancel]
 
 variable {θ σ} {hθ : θ.IsNondegenerate}
 
