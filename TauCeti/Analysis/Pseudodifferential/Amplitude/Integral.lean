@@ -318,9 +318,7 @@ end Amplitude
 
 /-! ### Integrals of classical amplitudes -/
 
-namespace ClassicalAmplitude
-
-open HomogeneousSymbol
+namespace HomogeneousSymbol
 
 omit [CompactSpace Y] [MeasurableSpace Y] [OpensMeasurableSpace Y] in
 /-- The cut-off terms `χ(ξ) t_y(x, z, ξ)` of a family of homogeneous terms with jets jointly
@@ -349,6 +347,12 @@ theorem continuous_iteratedFDeriv_cutoffAmplitude {m' : ℝ}
     (by exact_mod_cast le_top : ((k : ℕ∞) : WithTop ℕ∞) ≤ ∞)]
   exact (ContinuousMultilinearMap.compContinuousLinearMapL (fun _ : Fin k ↦ L)).continuous.comp
     (hc.comp (continuous_fst.prodMk (L.continuous.comp continuous_snd)))
+
+end HomogeneousSymbol
+
+namespace ClassicalAmplitude
+
+open HomogeneousSymbol
 
 variable (a : Y → ClassicalAmplitude n V W m)
   (hjets : ∀ k : ℕ, Continuous
@@ -397,8 +401,8 @@ include hbound in
 /-- Parameter-uniform estimates on the remainders give the parameter-uniform estimates of
 `TauCeti.Amplitude.integral` for the full amplitudes: the remainder after no terms is the full
 amplitude. -/
-theorem exists_bound_toAmplitude (K : Set (CoordinateSpace n × CoordinateSpace n))
-    (hK : IsCompact K) (α γ β : List (Fin n)) :
+theorem exists_uniform_bound_toAmplitude_of_remainder
+    (K : Set (CoordinateSpace n × CoordinateSpace n)) (hK : IsCompact K) (α γ β : List (Fin n)) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ y : Y, ∀ x z, (x, z) ∈ K → ∀ ξ,
       ‖iteratedFDerivAlong ℝ (amplitudeDirections α γ β) (a y).toAmplitude.coefficient
           (x, z, ξ)‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2) := by
@@ -434,7 +438,7 @@ jointly continuous jets away from the zero frequency, and the remainders after `
 some frequency cutoff, amplitude estimates independent of the parameter for every `N`. -/
 def integral : ClassicalAmplitude n V W m where
   toAmplitude := Amplitude.integral μ (fun y ↦ (a y).toAmplitude) hjets
-    (exists_bound_toAmplitude a hbound)
+    (exists_uniform_bound_toAmplitude_of_remainder a hbound)
   term j := HomogeneousSymbol.integral μ (fun y ↦ (a y).term j) (htjets j)
   exists_remainder' := by
     obtain ⟨χ, hχ⟩ := hbound
@@ -449,7 +453,7 @@ amplitudes. -/
 theorem toAmplitude_integral :
     (integral μ a hjets htjets hbound).toAmplitude =
       Amplitude.integral μ (fun y ↦ (a y).toAmplitude) hjets
-        (exists_bound_toAmplitude a hbound) :=
+        (exists_uniform_bound_toAmplitude_of_remainder a hbound) :=
   (rfl)
 
 /-- The homogeneous terms of the integral of classical amplitudes are the integrals of the
@@ -491,7 +495,7 @@ input support. -/
 theorem hasProperInputSupport_integral :
     (integral μ a hjets htjets hbound).toAmplitude.HasProperInputSupport :=
   Amplitude.hasProperInputSupport_integral μ (fun y ↦ (a y).toAmplitude) hjets
-    (exists_bound_toAmplitude a hbound) hsupp
+    (exists_uniform_bound_toAmplitude_of_remainder a hbound) hsupp
 
 include hsupp in
 /-- **The average of classical amplitude quantizations is the quantization of a classical
@@ -506,7 +510,7 @@ theorem quantizeSchwartzValue_leftSymbol_integral [CompleteSpace V] [CompleteSpa
       ∫ y, quantizeAmplitudeValue (a y).toAmplitude.coefficient u x ∂μ := by
   rw [toSymbol_leftSymbol]
   exact Amplitude.quantizeSchwartzValue_leftSymbol_integral μ (fun y ↦ (a y).toAmplitude) hjets
-    (exists_bound_toAmplitude a hbound) hsupp u x
+    (exists_uniform_bound_toAmplitude_of_remainder a hbound) hsupp u x
 
 /-- The principal symbol of the left symbol of the integral of classical amplitudes is the
 integral of the restrictions `c_{y,m}(x, x, ξ)` of the leading terms to the diagonal. -/
