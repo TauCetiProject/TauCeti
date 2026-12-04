@@ -5,17 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.PeriodRing.Admissible
+public import TauCeti.RepresentationTheory.PeriodRing.Cocycle
 public import TauCeti.GroupTheory.TransversalWord
 
 /-!
-# Transversal sums of period-trivialized cocycles
+# Corestriction of period-trivialized cocycles
 
-If `c' : U → T` is a `B`-trivialized cocycle of a finite-index subgroup `U ≤ Γ` with period
-`Y ∈ B ⊗[R] T` (i.e., `1 ⊗ c' u = ρ.periodAction B u Y - Y` for all `u ∈ U`), then for any
-transversal `t : Γ ⧸ U → Γ`, the transversal sum
-`∑ x : Γ ⧸ U, ρ (t x) (c' ⟨lWord U t x g, _⟩)` is `B`-trivialized on `Γ` with period
-`∑ x : Γ ⧸ U, ρ.periodAction B (t x) Y`.
+If `c' ∈ (ρ.comp U.subtype).periodCocycles B` is a `B`-trivialized cocycle of a finite-index
+subgroup `U ≤ Γ` with period `Y ∈ B ⊗[R] T`, then for any transversal `t : Γ ⧸ U → Γ`, the
+transversal sum `g ↦ ∑ x : Γ ⧸ U, ρ (t x) (c' ⟨lWord U t x g, _⟩)` lies in `ρ.periodCocycles B`
+with period `∑ x : Γ ⧸ U, ρ.periodAction B (t x) Y`.
 
 ## Provenance
 
@@ -33,19 +32,23 @@ namespace Representation
 variable {R Γ B T : Type*} [CommRing R] [Group Γ] [CommRing B] [Algebra R B]
   [MulSemiringAction Γ B] [SMulCommClass Γ R B] [AddCommGroup T] [Module R T]
 
-/-- Transversal sum sends a `B`-trivialized cocycle of a finite-index subgroup `U ≤ Γ` with
-period `Y ∈ B ⊗[R] T` to a `B`-trivialized cocycle of `Γ` with period
-`∑ x, ρ.periodAction B (t x) Y`. -/
-theorem one_tmul_sum_lWord_eq_periodAction_sub
+/-- Transversal sum sends a `B`-trivialized cocycle of a finite-index subgroup `U ≤ Γ` to a
+`B`-trivialized cocycle of `Γ` (with period `∑ x, ρ.periodAction B (t x) Y`). -/
+theorem sum_lWord_mem_periodCocycles
     (ρ : Representation R Γ T) (U : Subgroup Γ) [Fintype (Γ ⧸ U)]
     (t : Γ ⧸ U → Γ) (ht : ∀ x : Γ ⧸ U, (QuotientGroup.mk (t x) : Γ ⧸ U) = x)
-    {c' : U → T} {Y : B ⊗[R] T}
-    (hY : ∀ u : U, (1 : B) ⊗ₜ[R] c' u = ρ.periodAction B u.val Y - Y)
-    (g : Γ) :
-    (1 : B) ⊗ₜ[R] (∑ x : Γ ⧸ U,
-      ρ (t x) (c' ⟨TauCeti.lWord U t x g, TauCeti.lWord_mem U t ht x g⟩)) =
-    ρ.periodAction B g (∑ x : Γ ⧸ U, ρ.periodAction B (t x) Y) -
-      ∑ x : Γ ⧸ U, ρ.periodAction B (t x) Y := by
+    {c' : U → T} (hc' : c' ∈ Representation.periodCocycles B (ρ.comp U.subtype)) :
+    (fun g : Γ ↦ ∑ x : Γ ⧸ U,
+      ρ (t x) (c' ⟨TauCeti.lWord U t x g, TauCeti.lWord_mem U t ht x g⟩)) ∈
+      ρ.periodCocycles B := by
+  have hact (u : U) (z : B ⊗[R] T) :
+      Representation.periodAction B (ρ.comp U.subtype) u z = ρ.periodAction B u.val z := by
+    induction z using TensorProduct.inductionOn with
+    | tmul b v => simp [periodAction_tmul, Subgroup.smul_def]
+    | add y₁ y₂ hy₁ hy₂ => simp [map_add, hy₁, hy₂]
+  rw [mem_periodCocycles_iff] at hc' ⊢
+  obtain ⟨Y, hY⟩ := hc'
+  refine ⟨∑ x : Γ ⧸ U, ρ.periodAction B (t x) Y, fun g ↦ ?_⟩
   have hsum : (1 : B) ⊗ₜ[R] (∑ x : Γ ⧸ U,
       ρ (t x) (c' ⟨TauCeti.lWord U t x g, TauCeti.lWord_mem U t ht x g⟩)) =
       ∑ x : Γ ⧸ U, ρ.periodAction B (t x)
@@ -57,7 +60,7 @@ theorem one_tmul_sum_lWord_eq_periodAction_sub
     ((MulAction.bijective g⁻¹).sum_comp _).symm
   rw [hsum, map_sum, hreindex, ← Finset.sum_sub_distrib]
   refine Finset.sum_congr rfl fun x _ ↦ ?_
-  rw [hY ⟨TauCeti.lWord U t x g, TauCeti.lWord_mem U t ht x g⟩, map_sub,
+  rw [hY ⟨TauCeti.lWord U t x g, TauCeti.lWord_mem U t ht x g⟩, hact, map_sub,
     ← ρ.periodAction_mul_apply, ← ρ.periodAction_mul_apply, TauCeti.transversal_mul_lWord]
 
 end Representation

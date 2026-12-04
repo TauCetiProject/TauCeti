@@ -571,7 +571,9 @@ end PadicComplex
 
 namespace TauCeti
 
-variable (p : ℕ) [Fact p.Prime] (K : IntermediateField ℚ_[p] (PadicAlgCl p))
+section CyclotomicCharacter
+
+variable (p : ℕ) [Fact p.Prime] (K : Type*) [Field K] [Algebra K (PadicAlgCl p)]
 
 /-- The continuous cyclotomic character on the native Galois group `Gal(PadicAlgCl p / K)`. -/
 noncomputable def padicAlgClContinuousCyclotomicCharacter :
@@ -587,6 +589,10 @@ theorem padicAlgClContinuousCyclotomicCharacter_apply
     padicAlgClContinuousCyclotomicCharacter p K σ =
       cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv := by
   simp [padicAlgClContinuousCyclotomicCharacter]
+
+end CyclotomicCharacter
+
+variable (p : ℕ) [Fact p.Prime] (K : IntermediateField ℚ_[p] (PadicAlgCl p))
 
 /-- The Tate twist `ℂ_p(i)` as a continuous representation on the fixed carrier `ℂ_p`. -/
 noncomputable def padicComplexTateTwistContinuousRep (i : ℤ) :
@@ -621,19 +627,13 @@ theorem PadicComplex.continuous_twist (p : ℕ) [Fact p.Prime]
     {K : Type*} [Field K] [Algebra K (PadicAlgCl p)] (i : ℤ) :
     Continuous fun τ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p ↦
       PadicComplex.twist i τ.toRingEquiv := by
-  have halg : Continuous (algebraMap ℚ_[p] ℂ_[p]) :=
-    (AddMonoidHomClass.isometry_of_norm (algebraMap ℚ_[p] ℂ_[p])
-      (norm_algebraMap' ℂ_[p])).continuous
-  let χ : (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) →ₜ* ℤ_[p]ˣ :=
-    ⟨(cyclotomicCharacter (PadicAlgCl p) p).comp
-      (MulSemiringAction.toRingAut (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (PadicAlgCl p)),
-      cyclotomicCharacter.continuous p K (PadicAlgCl p)⟩
   have hcont : Continuous fun τ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p ↦
       algebraMap ℚ_[p] ℂ_[p]
-        (((TauCeti.padicIntUnitsInclusion p).comp (χ ^ i) τ : ℚ_[p]ˣ) : ℚ_[p]) :=
-    halg.comp <| Units.continuous_val.comp
-      ((TauCeti.padicIntUnitsInclusion p).comp (χ ^ i)).continuous
+        (((TauCeti.padicIntUnitsInclusion p).comp
+          (TauCeti.padicAlgClContinuousCyclotomicCharacter p K ^ i) τ : ℚ_[p]ˣ) : ℚ_[p]) :=
+    (continuous_algebraMap ℚ_[p] ℂ_[p]).comp <| Units.continuous_val.comp
+      ((TauCeti.padicIntUnitsInclusion p).comp
+        (TauCeti.padicAlgClContinuousCyclotomicCharacter p K ^ i)).continuous
   refine hcont.congr fun τ ↦ ?_
-  rw [PadicComplex.twist_def, ContinuousMonoidHom.comp_toFun, ContinuousMonoidHom.zpow_apply,
-    TauCeti.coe_padicIntUnitsInclusion_apply]
-  rfl
+  simp only [PadicComplex.twist_def, ContinuousMonoidHom.comp_toFun, ContinuousMonoidHom.zpow_apply,
+    TauCeti.coe_padicIntUnitsInclusion_apply, TauCeti.padicAlgClContinuousCyclotomicCharacter_apply]

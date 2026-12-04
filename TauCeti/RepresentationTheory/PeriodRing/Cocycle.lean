@@ -55,7 +55,9 @@ open scoped TensorProduct
 
 namespace Representation
 
-variable {F G : Type*} (B : Type*) {V : Type*} [Field F] [Monoid G]
+section CommRing
+
+variable {F G : Type*} (B : Type*) {V : Type*} [CommRing F] [Monoid G]
   [CommRing B] [Algebra F B] [MulSemiringAction G B] [SMulCommClass G F B]
   [AddCommGroup V] [Module F V]
 
@@ -102,9 +104,13 @@ theorem comp_mem_periodCocycles {W : Type*} [AddCommGroup W] [Module F W]
     periodAction_baseChange (f.intertwiningMap_of_isIntertwiningMap ρ σ hf) g y
   simpa only [Function.comp_apply, LinearMap.baseChange_tmul, map_sub, hfB] using h
 
+end CommRing
+
 section Nontrivial
 
-variable [Nontrivial B]
+variable {F G : Type*} {B : Type*} {V : Type*} [Field F] [Monoid G]
+  [CommRing B] [Algebra F B] [MulSemiringAction G B] [SMulCommClass G F B]
+  [AddCommGroup V] [Module F V] [Nontrivial B]
 
 /-- When `B` is nontrivial, every `B`-trivialized cocycle satisfies
 `c (g * h) = c g + ρ g (c h)`. -/
