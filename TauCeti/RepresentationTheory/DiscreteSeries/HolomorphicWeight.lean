@@ -164,6 +164,28 @@ theorem isHolOfWeight_const_one (ε : n → ℤˣ) (o : n → ℤ) (ε' : n → 
   · exact analyticAt_const
   · simp
 
+/-- A non-degenerate witness: on the one-element index type, with `ε = 1`, the single
+diagonal entry of `h`, raised to the power `k`, is holomorphic of the constant weight
+`fun _ _ ↦ (k : ℤ)`. The extension is the same entry power on tuples of matrices, and the
+transformation factor is genuinely exercised: `Matrix.diagChar (fun _ ↦ (k : ℤ)) b =
+(b 0 0) ^ k`, which is not `1` for general Borel `b`. -/
+theorem isHolOfWeight_finOne_entry_pow (k : ℕ) :
+    IsHolOfWeight (n := Fin 1) (Φ := Fin 1) (1 : Fin 1 → ℤˣ) (0 : Fin 1 → ℤ)
+      (fun _ _ ↦ (k : ℤ))
+      (fun h ↦ (((h 0 : GL (Fin 1) ℂ) : Matrix (Fin 1) (Fin 1) ℂ) 0 0) ^ k) := by
+  refine ⟨fun z ↦ (z 0 0 0) ^ k, fun h b _ _ ↦ ⟨?_, ?_⟩⟩
+  · let e1 : (Fin 1 → Matrix (Fin 1) (Fin 1) ℂ) →L[ℂ] Matrix (Fin 1) (Fin 1) ℂ :=
+      ContinuousLinearMap.proj 0
+    let e2 : Matrix (Fin 1) (Fin 1) ℂ →L[ℂ] (Fin 1 → ℂ) :=
+      ContinuousLinearMap.proj 0
+    let e3 : (Fin 1 → ℂ) →L[ℂ] ℂ :=
+      ContinuousLinearMap.proj 0
+    let e : (Fin 1 → Matrix (Fin 1) (Fin 1) ℂ) →L[ℂ] ℂ := e3.comp (e2.comp e1)
+    exact (e.analyticAt _).pow k
+  · dsimp only
+    rw [Fin.prod_univ_one, Matrix.diagChar_def, Fin.prod_univ_one, zpow_natCast,
+      Matrix.mul_apply, Fin.sum_univ_one, mul_pow, mul_comm]
+
 /-- For a sign vector `ε`, a weight `w` and a matrix `b`, the quotient
 `m_{w + c}(b) / m_c(b)` of products of principal minors `m = Matrix.principalMinorProd`,
 where `c i = 2 * ∑ j, |w j|` if `ε i = 1` and `c i = 0` otherwise. -/
