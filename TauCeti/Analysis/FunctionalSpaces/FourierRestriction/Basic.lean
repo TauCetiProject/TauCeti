@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.MeasureTheory.Integral.MeanInequalities
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.MeasureTheory.Group.Prod
 import TauCeti.MeasureTheory.Measure.WithDensity
 
@@ -266,6 +267,13 @@ theorem eLpNorm_fourierRestrictionMeasure_mono {E : Type*} [NormedAddCommGroup E
 
 /-! ### Interpolation -/
 
+/-- For `0 ≤ θ ≤ 1`, the powers `1 - θ` and `θ` of `a * c` and `b * c` multiply to
+`a ^ (1 - θ) * b ^ θ * c`: the common factor `c` is recombined from its two powers. -/
+private theorem mul_rpow_one_sub_mul_mul_rpow {θ : ℝ} (hθ₀ : 0 ≤ θ) (hθ₁ : θ ≤ 1) (a b c : ℝ≥0∞) :
+    (a * c) ^ (1 - θ) * (b * c) ^ θ = a ^ (1 - θ) * b ^ θ * c := by
+  rw [ENNReal.mul_rpow_of_nonneg _ _ (sub_nonneg.2 hθ₁), ENNReal.mul_rpow_of_nonneg _ _ hθ₀,
+    mul_mul_mul_comm, mul_comm (c ^ (1 - θ)), ENNReal.rpow_mul_rpow_one_sub c hθ₀ hθ₁]
+
 /-- **Interpolation of Fourier restriction norms.** If `|w| = |w₀|^{1-θ} |w₁|^θ` and
 `b = (1 - θ) b₀ + θ b₁` with `0 ≤ θ ≤ 1`, then
 `‖F‖_{X^{w,b}} ≤ ‖F‖_{X^{w₀,b₀}}^{1-θ} ‖F‖_{X^{w₁,b₁}}^θ`. This is Hölder's inequality for the
@@ -301,12 +309,8 @@ theorem eLpNorm_fourierRestrictionMeasure_le_rpow_mul_rpow {E : Type*} [NormedAd
     abs_of_nonneg (by positivity)
   have h₀ := fourierRestrictionWeight_nonneg h w₀ b₀ p
   have h₁ := fourierRestrictionWeight_nonneg h w₁ b₁ p
-  -- Distribute the powers `1 - θ` and `θ`, and recombine `‖F p‖ₑ ^ 2` from its two powers.
-  rw [fourierRestrictionWeight_eq_rpow_mul_rpow hv' hb, ENNReal.mul_rpow_of_nonneg _ _ hθ,
-    ENNReal.mul_rpow_of_nonneg _ _ hθ₀, ENNReal.ofReal_rpow_of_nonneg h₀ hθ,
-    ENNReal.ofReal_rpow_of_nonneg h₁ hθ₀, mul_mul_mul_comm,
-    ← ENNReal.rpow_add_of_nonneg _ _ hθ hθ₀, sub_add_cancel, ENNReal.rpow_one,
-    ENNReal.ofReal_mul (by positivity)]
+  rw [fourierRestrictionWeight_eq_rpow_mul_rpow hv' hb,
+    ← ENNReal.ofReal_rpow_mul_ofReal_rpow h₀ h₁ hθ hθ₀, mul_rpow_one_sub_mul_mul_rpow hθ₀ hθ₁]
 
 /-! ### Shears: changing the dispersion relation -/
 
@@ -349,35 +353,17 @@ theorem norm_sq_eq {E : Type*} [NormedAddCommGroup E] {m : Measure Ξ} {h w : Ξ
 variable (𝕜 : Type*) {E : Type*} [NormedRing 𝕜] [NormedAddCommGroup E] [Module 𝕜 E]
   [IsBoundedSMul 𝕜 E] {m : Measure Ξ} [SFinite m] {h₁ h₂ w : Ξ → ℝ} {b : ℝ}
 
-/-- Shearing from `h₁` to `h₂` and back is the identity. -/
-private theorem shear_shear (hh₁ : Measurable h₁) (hh₂ : Measurable h₂) (hw : Measurable w)
-    (F : FourierRestrictionSpace E m h₂ w b) :
-    Lp.compMeasurePreserving _ (measurePreserving_fourierRestrictionMeasure_shear hh₂ hh₁ hw b)
-      (Lp.compMeasurePreserving _ (measurePreserving_fourierRestrictionMeasure_shear hh₁ hh₂ hw b)
-        F) = F := by
-  -- The composite of the two shears is the identity map, up to the proof of measure preservation.
-  have key : ∀ (f : ℝ × Ξ → ℝ × Ξ) (hf : MeasurePreserving f (fourierRestrictionMeasure m h₂ w b)
-      (fourierRestrictionMeasure m h₂ w b)), f = id → Lp.compMeasurePreserving f hf F = F := by
-    rintro f hf rfl
-    exact Lp.compMeasurePreserving_id_apply F
-  refine (Lp.compMeasurePreserving_comp_apply F _ _).symm.trans (key _ _ ?_)
-  funext ⟨τ, ξ⟩
-  simp only [Function.comp_apply, id_eq, Prod.mk.injEq, and_true]
-  ring
-
 /-- **Changing the dispersion relation.** For two dispersion relations `h₁` and `h₂`, the map
 `F ↦ ((τ, ξ) ↦ F(τ + h₂(ξ) - h₁(ξ), ξ))` is a linear isometry of `X^{w,b}_{h₂}` onto
 `X^{w,b}_{h₁}`. For `h₁ = 0` it identifies `X^{w,b}_h` with `X^{w,b}_0`, the space in which the
-modulation is the time frequency itself. -/
+modulation is the time frequency itself. Its inverse is the shear in the other direction, since
+the two shears compose to the identity. -/
 def shearEquiv (hh₁ : Measurable h₁) (hh₂ : Measurable h₂) (hw : Measurable w) :
-    FourierRestrictionSpace E m h₂ w b ≃ₗᵢ[𝕜] FourierRestrictionSpace E m h₁ w b where
-  toLinearMap := Lp.compMeasurePreservingₗ 𝕜 _
+    FourierRestrictionSpace E m h₂ w b ≃ₗᵢ[𝕜] FourierRestrictionSpace E m h₁ w b :=
+  Lp.compMeasurePreservingₗᵢEquiv 𝕜
     (measurePreserving_fourierRestrictionMeasure_shear hh₁ hh₂ hw b)
-  invFun := Lp.compMeasurePreserving _
     (measurePreserving_fourierRestrictionMeasure_shear hh₂ hh₁ hw b)
-  left_inv := shear_shear hh₁ hh₂ hw
-  right_inv := shear_shear hh₂ hh₁ hw
-  norm_map' F := Lp.norm_compMeasurePreserving F _
+    (.of_forall fun p => Prod.ext (by simp only [Function.comp_apply, id_eq]; ring) rfl)
 
 variable {𝕜}
 
@@ -386,13 +372,13 @@ theorem coeFn_shearEquiv (hh₁ : Measurable h₁) (hh₂ : Measurable h₂) (hw
     (F : FourierRestrictionSpace E m h₂ w b) :
     shearEquiv 𝕜 hh₁ hh₂ hw F =ᵐ[fourierRestrictionMeasure m h₁ w b]
       fun p => F (p.1 + (h₂ p.2 - h₁ p.2), p.2) :=
-  Lp.coeFn_compMeasurePreserving F _
+  Lp.coeFn_compMeasurePreservingₗᵢEquiv 𝕜 _ _ _ F
 
 /-- The inverse of the shear isometry is the shear in the other direction. -/
 @[simp]
 theorem shearEquiv_symm (hh₁ : Measurable h₁) (hh₂ : Measurable h₂) (hw : Measurable w) :
     (shearEquiv (E := E) (m := m) (b := b) 𝕜 hh₁ hh₂ hw).symm = shearEquiv 𝕜 hh₂ hh₁ hw :=
-  (rfl)
+  Lp.compMeasurePreservingₗᵢEquiv_symm 𝕜 _ _ _ _ _ _ (ae_eq_refl _)
 
 end FourierRestrictionSpace
 
