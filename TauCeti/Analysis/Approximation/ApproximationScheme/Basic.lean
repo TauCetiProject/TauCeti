@@ -63,6 +63,12 @@ theorem ext {A B : ApproximationScheme N} (h : A.level = B.level) : A = B := by
 
 variable (A : ApproximationScheme N)
 
+/-- Zero belongs to every level of an approximation scheme. -/
+theorem zero_mem_level (n : ℕ) : (0 : X) ∈ A.level n := by
+  apply A.monotone_level (Nat.zero_le n)
+  rw [A.level_zero]
+  exact Set.mem_singleton 0
+
 /-- A scheme is linear if each level is the carrier of a `Submodule`. -/
 def IsLinear : Prop :=
   ∀ n, ∃ p : Submodule 𝕜 X, (p : Set X) = A.level n
@@ -77,9 +83,8 @@ theorem isLinear_iff :
     rw [← hp] at hx hy ⊢
     exact p.add_mem hx hy
   · intro h n
-    have hz : (0 : X) ∈ A.level 0 := by rw [A.level_zero]; exact Set.mem_singleton 0
     exact ⟨{ carrier := A.level n
-             zero_mem' := A.monotone_level (Nat.zero_le n) hz
+             zero_mem' := A.zero_mem_level n
              add_mem' := fun hx hy ↦ h n hx hy
              smul_mem' := fun c {_} hx ↦ A.smul_mem c hx }, rfl⟩
 
@@ -107,6 +112,11 @@ theorem complexity_le_iff {x : X} {n : ℕ} : A.complexity x ≤ (n : ℕ∞) �
 @[simp]
 theorem complexity_eq_zero_iff {x : X} : A.complexity x = 0 ↔ x = 0 :=
   leastENatBound_eq_zero_iff.trans (by rw [A.level_zero, Set.mem_singleton_iff])
+
+/-- The complexity of zero is zero. -/
+@[simp]
+theorem complexity_zero : A.complexity 0 = 0 :=
+  A.complexity_eq_zero_iff.mpr rfl
 
 /-- Scalar multiplication does not increase complexity. -/
 theorem complexity_smul_le (c : 𝕜) (x : X) : A.complexity (c • x) ≤ A.complexity x :=
