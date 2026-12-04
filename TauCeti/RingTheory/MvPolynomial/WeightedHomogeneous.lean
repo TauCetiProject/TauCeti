@@ -208,7 +208,7 @@ theorem IsWeightedHomogeneous.rename {M : Type*} [AddCommMonoid M]
 
 /-- Renaming variables by an equivalence transports weighted homogeneity by pulling back weights. -/
 theorem isWeightedHomogeneous_rename_equiv_iff {M : Type*} [AddCommMonoid M]
-    (e : σ ≃ τ) (w : τ → M) {φ : MvPolynomial σ R} {m : M} :
+    (φ : MvPolynomial σ R) (e : σ ≃ τ) (w : τ → M) {m : M} :
     (rename e φ).IsWeightedHomogeneous w m ↔ φ.IsWeightedHomogeneous (w ∘ e) m := by
   constructor
   · intro hφ
