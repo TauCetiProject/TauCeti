@@ -27,7 +27,7 @@ inverse.
 
 ## Main results
 
-* `LinearMap.exists_leftInverse_baseChange_iff`,
+* `LinearMap.leftInverse_baseChange_comp_mk`, `LinearMap.exists_leftInverse_baseChange_iff`,
   `LinearMap.exists_leftInverse_baseChange_iff_exists_restrictScalars`: `A`-linear retractions of
   `f.baseChange A` correspond to `R`-linear retractions and to `R`-linear maps `L` with
   `L (f y) = 1 ⊗ₜ y`.
@@ -46,7 +46,7 @@ inverse.
 Adapted from `grh-lean` (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026
 Anthropic, PBC), file `src/Lib/PadicHodge/Crystalline/Regularity.lean`
 (`New.Period.exists_leftInverse_baseChange`), generalized from `B_max / ℚ_[p] / ℤ_[p]` to
-arbitrary commutative rings, division-ring scalar towers, and single-map / finite-family
+arbitrary commutative semirings, division-ring scalar towers, and single-map / finite-family
 characterizations.
 -/
 
@@ -61,6 +61,13 @@ section Semiring
 variable {R A M N : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
   [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
 
+/-- Composing an `R`-linear left inverse of `f.baseChange A` with `TensorProduct.mk R A N 1`
+produces an `R`-linear map sending `f y` to `1 ⊗ₜ y`. -/
+theorem leftInverse_baseChange_comp_mk (f : M →ₗ[R] N)
+    {Φ : A ⊗[R] N →ₗ[R] A ⊗[R] M} (hΦ : Function.LeftInverse Φ (f.baseChange A)) (y : M) :
+    (Φ ∘ₗ TensorProduct.mk R A N 1) (f y) = (1 : A) ⊗ₜ[R] y := by
+  simpa [LinearMap.baseChange_tmul] using hΦ ((1 : A) ⊗ₜ[R] y)
+
 /-- `f.baseChange A` has an `A`-linear left inverse iff some `L : N →ₗ[R] A ⊗[R] M` satisfies
 `L (f y) = 1 ⊗ₜ y` for all `y : M`. -/
 theorem exists_leftInverse_baseChange_iff (f : M →ₗ[R] N) :
@@ -68,8 +75,8 @@ theorem exists_leftInverse_baseChange_iff (f : M →ₗ[R] N) :
       ∃ L : N →ₗ[R] A ⊗[R] M, ∀ y : M, L (f y) = (1 : A) ⊗ₜ[R] y := by
   constructor
   · rintro ⟨Ψ, hΨ⟩
-    exact ⟨Ψ.restrictScalars R ∘ₗ TensorProduct.mk R A N 1, fun y ↦ by
-      simpa [LinearMap.baseChange_tmul] using hΨ ((1 : A) ⊗ₜ[R] y)⟩
+    exact ⟨Ψ.restrictScalars R ∘ₗ TensorProduct.mk R A N 1,
+      leftInverse_baseChange_comp_mk f hΨ⟩
   · rintro ⟨L, hL⟩
     refine ⟨L.liftBaseChange A, fun x ↦ ?_⟩
     induction x with
@@ -81,8 +88,8 @@ theorem exists_leftInverse_baseChange_iff_exists_restrictScalars (f : M →ₗ[R
     (∃ Ψ : A ⊗[R] N →ₗ[A] A ⊗[R] M, Function.LeftInverse Ψ (f.baseChange A)) ↔
       ∃ Φ : A ⊗[R] N →ₗ[R] A ⊗[R] M, Function.LeftInverse Φ (f.baseChange A) :=
   ⟨fun ⟨Ψ, hΨ⟩ ↦ ⟨Ψ.restrictScalars R, hΨ⟩, fun ⟨Φ, hΦ⟩ ↦
-    (exists_leftInverse_baseChange_iff f).mpr ⟨Φ ∘ₗ TensorProduct.mk R A N 1, fun y ↦ by
-      simpa [LinearMap.baseChange_tmul] using hΦ ((1 : A) ⊗ₜ[R] y)⟩⟩
+    (exists_leftInverse_baseChange_iff f).mpr
+      ⟨Φ ∘ₗ TensorProduct.mk R A N 1, leftInverse_baseChange_comp_mk f hΦ⟩⟩
 
 /-- Composing `(LinearMap.pi f).baseChange A` with `TensorProduct.piRight` recovers
 `LinearMap.pi (fun i ↦ (f i).baseChange A)`. -/
@@ -106,25 +113,22 @@ theorem exists_leftInverse_pi_baseChange_iff_baseChange_pi {κ : Type*} [Finite 
   classical
   have := Fintype.ofFinite κ
   let e := TensorProduct.piRight R A A N
-  have hcomp := piRight_comp_pi_baseChange (A := A) f
+  have hcomp : (e : A ⊗[R] ((i : κ) → N i) → ((i : κ) → A ⊗[R] N i)) ∘
+      ((LinearMap.pi f).baseChange A) = (LinearMap.pi fun i ↦ (f i).baseChange A) :=
+    congrArg DFunLike.coe (piRight_comp_pi_baseChange (A := A) f)
   constructor
   · rintro ⟨Ψ, hΨ⟩
-    refine ⟨Ψ ∘ₗ e.toLinearMap, fun x ↦ ?_⟩
-    simpa [LinearMap.comp_apply, e] using (congrArg Ψ (LinearMap.congr_fun hcomp x)).trans (hΨ x)
+    exact ⟨Ψ ∘ₗ e.toLinearMap, fun x ↦ by simpa [← hcomp] using hΨ x⟩
   · rintro ⟨Ψ', hΨ'⟩
-    refine ⟨Ψ' ∘ₗ e.symm.toLinearMap, fun x ↦ ?_⟩
-    have hx : (LinearMap.pi fun i ↦ (f i).baseChange A) x = e ((LinearMap.pi f).baseChange A x) :=
-      (LinearMap.congr_fun hcomp x).symm
-    rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hx, e.symm_apply_apply]
-    exact hΨ' x
+    exact ⟨Ψ' ∘ₗ e.symm.toLinearMap, fun x ↦ by simpa [← hcomp] using hΨ' x⟩
 
 end Semiring
 
 section DivisionRing
 
-variable (K : Type*) {R A M N : Type*} [CommRing R] [DivisionRing K] [CommRing A]
+variable (K : Type*) {R A M N : Type*} [CommSemiring R] [DivisionRing K] [CommRing A]
   [Algebra R K] [Algebra R A] [Module K A] [IsScalarTower R K A]
-  [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+  [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
 
 include K
 
@@ -136,13 +140,12 @@ theorem exists_leftInverse_baseChange_iff_injective (f : M →ₗ[R] N) :
   refine ⟨fun ⟨_, hΨ⟩ ↦ hΨ.injective, fun hf ↦ ?_⟩
   let Φ : A ⊗[R] M →ₗ[K] A ⊗[R] N := TensorProduct.AlgebraTensorModule.lTensor K A f
   have hΦ : LinearMap.ker Φ = ⊥ := LinearMap.ker_eq_bot.mpr hf
-  refine (exists_leftInverse_baseChange_iff f).mpr
-    ⟨Φ.leftInverse.restrictScalars R ∘ₗ TensorProduct.mk R A N 1, fun y ↦ ?_⟩
-  simpa [Φ] using LinearMap.leftInverse_apply_of_inj hΦ ((1 : A) ⊗ₜ[R] y)
+  exact (exists_leftInverse_baseChange_iff_exists_restrictScalars f).mpr
+    ⟨Φ.leftInverse.restrictScalars R, fun x ↦ LinearMap.leftInverse_apply_of_inj hΦ x⟩
 
 /-- Finite-family counterpart of `exists_leftInverse_baseChange_iff_injective`. -/
 theorem exists_leftInverse_pi_baseChange_iff_injective {κ : Type*} [Finite κ]
-    {N : κ → Type*} [∀ i, AddCommGroup (N i)] [∀ i, Module R (N i)]
+    {N : κ → Type*} [∀ i, AddCommMonoid (N i)] [∀ i, Module R (N i)]
     (f : ∀ i : κ, M →ₗ[R] N i) :
     (∃ Ψ : ((i : κ) → A ⊗[R] N i) →ₗ[A] A ⊗[R] M,
         Function.LeftInverse Ψ (LinearMap.pi fun i ↦ (f i).baseChange A)) ↔
@@ -165,13 +168,12 @@ theorem exists_leftInverse_baseChange_of_flat [Module.Flat R A] {f : M →ₗ[R]
 /-- Flat base change of a finite jointly injective family admits an `A`-linear left inverse when
 `A` carries a compatible `K`-module structure over a division ring `K`. -/
 theorem exists_leftInverse_pi_baseChange_of_flat [Module.Flat R A] {κ : Type*} [Finite κ]
-    {N : κ → Type*} [∀ i, AddCommGroup (N i)] [∀ i, Module R (N i)]
-    (f : ∀ i : κ, M →ₗ[R] N i) (hf : ∀ x : M, (∀ i : κ, f i x = 0) → x = 0) :
+    {N : κ → Type*} [∀ i, AddCommMonoid (N i)] [∀ i, Module R (N i)]
+    (f : ∀ i : κ, M →ₗ[R] N i) (hf : Function.Injective (LinearMap.pi f)) :
     ∃ Ψ : ((i : κ) → A ⊗[R] N i) →ₗ[A] A ⊗[R] M,
       Function.LeftInverse Ψ (LinearMap.pi fun i ↦ (f i).baseChange A) := by
   rw [exists_leftInverse_pi_baseChange_iff_baseChange_pi]
-  refine exists_leftInverse_baseChange_of_flat K (f := LinearMap.pi f) ?_
-  simpa [injective_iff_map_eq_zero, funext_iff] using hf
+  exact exists_leftInverse_baseChange_of_flat K hf
 
 end DivisionRing
 
