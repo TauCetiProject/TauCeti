@@ -72,6 +72,11 @@ theorem isSpectralMeasureOf_iff (m : ℝ → ℂ → ℂ) (μ : Measure ℝ) :
       Tendsto (fun t ↦ (m t z).im) atTop (𝓝 (β * z.im + upperHalfPlanePoissonIntegral μ z)) :=
   Iff.rfl
 
+/-- A spectral measure is Poisson-finite. -/
+theorem IsSpectralMeasureOf.isPoissonFinite {m : ℝ → ℂ → ℂ} {μ : Measure ℝ}
+    (h : IsSpectralMeasureOf m μ) : IsPoissonFinite μ :=
+  h.1
+
 /-- **Uniqueness of the spectral measure.** A family of functions on the upper half-plane has at
 most one spectral measure. -/
 theorem IsSpectralMeasureOf.unique {m : ℝ → ℂ → ℂ} {μ ν : Measure ℝ}
@@ -179,12 +184,12 @@ theorem isSpectralMeasureOf_iff_eq_diracDirichletSpectralMeasure
 /-- The Neumann spectral measure is Poisson-finite. -/
 theorem isPoissonFinite_diracSpectralMeasure (hq : LocallyIntegrableOn q (Ici 0)) :
     IsPoissonFinite (diracSpectralMeasure q) :=
-  (isSpectralMeasureOf_diracSpectralMeasure hq).1
+  (isSpectralMeasureOf_diracSpectralMeasure hq).isPoissonFinite
 
 /-- The Dirichlet spectral measure is Poisson-finite. -/
 theorem isPoissonFinite_diracDirichletSpectralMeasure (hq : LocallyIntegrableOn q (Ici 0)) :
     IsPoissonFinite (diracDirichletSpectralMeasure q) :=
-  (isSpectralMeasureOf_diracDirichletSpectralMeasure hq).1
+  (isSpectralMeasureOf_diracDirichletSpectralMeasure hq).isPoissonFinite
 
 /-- **The Neumann spectral measure represents `Im m`.** On the upper half-plane,
 `Im m(z) = β Im z + P[μ_q](z)` for some `β ≥ 0`. -/
