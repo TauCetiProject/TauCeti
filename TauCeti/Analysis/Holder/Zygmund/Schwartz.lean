@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Holder.Zygmund.Basic
 public import TauCeti.Analysis.Sobolev.BesselPotential.Besov
+import TauCeti.Analysis.Distribution.SchwartzSpace.Lp
 
 /-!
 # Schwartz functions in the Hölder–Zygmund identification
@@ -44,21 +45,14 @@ namespace BesovSpace
 
 variable (φ : ContDiffBump (0 : E)) {k : ℕ} {α : ℝ≥0}
 
-/-- A Schwartz function, as a bounded continuous function in `L^∞`, is the Schwartz function as a
-tempered distribution. -/
-private theorem toLpTop_toBoundedContinuousFunction (g : 𝓢(E, F)) :
-    (toLpTop volume ℂ g.toBoundedContinuousFunction : 𝓢'(E, F)) = (g : 𝓢'(E, F)) := by
-  have h : toLpTop volume ℂ g.toBoundedContinuousFunction = g.toLp ∞ volume :=
-    Lp.ext ((coeFn_toLpTop volume g.toBoundedContinuousFunction).trans (g.coeFn_toLp ∞ volume).symm)
-  rw [h, Lp.toTemperedDistribution_toLp_eq]
-
 /-- **The Hölder representative of a Schwartz function.** For `0 < α < 1`, the `C_b^{k,α}`
 representative of a Schwartz function `g`, seen in `𝒞^{k+α}`, is `g`. -/
 @[simp]
 theorem coe_toCkHolderSpace_toBesovSpaceCLM (hα0 : 0 < α) (hα1 : α < 1) (g : 𝓢(E, F)) :
-    ⇑(toCkHolderSpace F φ k hα0 hα1 (SchwartzMap.toBesovSpaceCLM F φ (k + α) ∞ ∞ g)) = ⇑g :=
-  coe_toCkHolderSpace_eq_of_toDistr_eq φ hα0 hα1
-    ((toLpTop_toBoundedContinuousFunction g).trans (SchwartzMap.toDistr_toBesovSpaceCLM ..).symm)
+    ⇑(toCkHolderSpace F φ k hα0 hα1 (SchwartzMap.toBesovSpaceCLM F φ (k + α) ∞ ∞ g)) = ⇑g := by
+  refine coe_toCkHolderSpace_eq_of_toDistr_eq φ hα0 hα1 (f := g.toBoundedContinuousFunction) ?_
+  rw [← SchwartzMap.toLp_top_eq_toLpTop, Lp.toTemperedDistribution_toLp_eq,
+    SchwartzMap.toDistr_toBesovSpaceCLM]
 
 /-- For `0 < α < 1`, a Schwartz function `g`, seen in `𝒞^{k+α}`, is the image under
 `TauCeti.BesovSpace.ofCkHolderSpace` of every element of `C_b^{k,α}` with the same values. -/

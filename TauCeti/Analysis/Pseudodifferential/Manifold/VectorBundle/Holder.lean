@@ -12,8 +12,7 @@ import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Schwartz
 import TauCeti.Analysis.Holder.OpenSet.Comp.Left
 import TauCeti.Analysis.Holder.OpenSet.Cutoff
 import TauCeti.Analysis.Holder.Zygmund.Schwartz
-import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
-import TauCeti.Geometry.Manifold.VectorBundle.Section.TestFunction
+import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Cutoff
 
 /-!
 # Hölder estimates for pseudodifferential operators between bundles
@@ -23,20 +22,21 @@ Let `M` be a compact manifold modelled on `ℝⁿ`, let `E`, `F` be smooth compl
 pseudodifferential operator of order `m` (`TauCeti.sectionClassicalPseudodifferentialOperators`).
 Measure the regularity of sections in the Hölder spaces `C^{k,α}(E)` of finite bundle atlases
 (`TauCeti.HolderSection`), whose norm is the maximum over the charts of the `C^{k,α}` norms of the
-readings of a section. For integers `a`, `b` with `b + m ≤ a` and `0 < α < 1` this file proves
-the **Hölder estimate**
+readings of a section. For natural numbers `a`, `b` with `b + m ≤ a` and `0 < α < 1` this file
+proves the **Hölder estimate**
 
 `‖P u‖_{C^{b,α}(F)} ≤ C ‖u‖_{C^{a,α}(E)}`
 
 for smooth sections `u` of `E`
-(`TauCeti.exists_norm_ofContMDiffSection_apply_le`).
+(`TauCeti.exists_norm_holderSection_ofContMDiffSection_apply_le`).
 The little Hölder space `h^{a,α}(E)` (`TauCeti.HolderSection.littleHolder`) is the closure of the
 smooth sections in `C^{a,α}(E)`, so `P` extends to a bounded operator
 `h^{a,α}(E) → h^{b,α}(F)` (`TauCeti.littleHolderSectionPseudodifferentialCLM`), the unique
 continuous operator agreeing with `P` on smooth sections
 (`TauCeti.littleHolderSectionPseudodifferentialCLM_ofContMDiffSection`,
-`TauCeti.littleHolderSectionPseudodifferentialCLM_eq`). Only the action of `P` on smooth sections
-enters; `P` is not extended to the full Hölder space `C^{a,α}(E)` here.
+`TauCeti.littleHolderSectionPseudodifferentialCLM_unique`), with the same estimate
+(`TauCeti.norm_littleHolderSectionPseudodifferentialCLM_apply_le`). Only the action of `P` on
+smooth sections enters; `P` is not extended to the full Hölder space `C^{a,α}(E)` here.
 
 ## The argument
 
@@ -62,12 +62,13 @@ readings with the Hölder norms of the atlases.
 
 ## Main results
 
-* `TauCeti.exists_norm_ofContMDiffSection_apply_le`: the Hölder estimate
+* `TauCeti.exists_norm_holderSection_ofContMDiffSection_apply_le`: the Hölder estimate
   `‖P u‖_{C^{b,α}} ≤ C ‖u‖_{C^{a,α}}` on smooth sections, for `b + m ≤ a`.
 * `TauCeti.littleHolderSectionPseudodifferentialCLM`: the bounded operator
   `h^{a,α}(E) → h^{b,α}(F)` extending `P`, with
-  `TauCeti.littleHolderSectionPseudodifferentialCLM_ofContMDiffSection` and
-  `TauCeti.littleHolderSectionPseudodifferentialCLM_eq`.
+  `TauCeti.littleHolderSectionPseudodifferentialCLM_ofContMDiffSection`,
+  `TauCeti.norm_littleHolderSectionPseudodifferentialCLM_apply_le` and
+  `TauCeti.littleHolderSectionPseudodifferentialCLM_unique`.
 
 ## References
 
@@ -101,6 +102,23 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   {a b : ℕ} {α : ℝ≥0}
 
 /-! ### Comparing chart readings with Hölder norms -/
+
+omit [T2Space M] [FiniteDimensional ℂ V] in
+/-- On the image of chart `i` of a finite bundle atlas `A`, the chart reading
+`ψ · (ρ ℓ(tᵢ u) ∘ eᵢ⁻¹)` of a section `u`, for `ρ` equal to `1` on the chart domain, is `ψ` times
+`ℓ` of the reading of `u` in chart `i`. -/
+private theorem cutoffPushforwardSchwartz_cutoffFrameCoeff_apply_of_mem_image
+    (A : FiniteBundleAtlas (CoordinateSpace n) M V E) {i : Fin A.n}
+    (ψ : 𝓓(⟨(A.chart i).target, (A.chart i).open_target⟩, ℝ))
+    {ρ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯} (hρ : tsupport ρ ⊆ (A.triv i).baseSet)
+    (hρ1 : ∀ x ∈ A.dom i, ρ x = 1) (ℓ : V →L[ℂ] ℂ) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
+    {y : CoordinateSpace n} (hy : y ∈ A.image i) :
+    (A.chart i).cutoffPushforwardSchwartz (IsManifold.chart_mem_maximalAtlas _) ψ
+        ((A.triv i).cutoffFrameCoeff ρ hρ ℓ u) y = ψ y • ℓ (A.coord i u y) := by
+  have hx := A.symm_mem_dom hy
+  rw [cutoffPushforwardSchwartz_apply, Trivialization.cutoffFrameCoeff_apply, hρ1 _ hx, one_smul,
+    Trivialization.continuousLinearMapAt_apply_of_mem ℂ _ (A.dom_subset_baseSet i hx),
+    FiniteBundleAtlas.coord_def]
 
 omit [T2Space M] [FiniteDimensional ℂ V] in
 /-- **A chart reading of a section is controlled by its Hölder norm.** Let `ψ` be a cutoff with
@@ -138,15 +156,13 @@ private theorem exists_norm_toBesovSpaceCLM_cutoffPushforwardSchwartz_le
       ⇑((A.chart i).cutoffPushforwardSchwartz (IsManifold.chart_mem_maximalAtlas _) ψ
         ((A.triv i).cutoffFrameCoeff ρ hρ ℓ u)) := by
     funext y
-    rw [CkHolderSpaceOn.cutoffSMulL_apply, cutoffPushforwardSchwartz_apply,
-      Trivialization.cutoffFrameCoeff_apply]
+    rw [CkHolderSpaceOn.cutoffSMulL_apply]
     by_cases hy : y ∈ A.image i
-    · have hx := A.symm_mem_dom hy
-      rw [CkHolderSpaceOn.extend_apply_of_mem _ hy, CkHolderSpaceOn.compLeftL_apply,
-        ofContMDiffSection_apply, FiniteBundleAtlas.coord_def, hρ1 _ hx, one_smul,
-        Trivialization.continuousLinearMapAt_apply_of_mem ℂ _ (A.dom_subset_baseSet i hx),
-        ContinuousLinearMap.coe_restrictScalars']
-    · rw [image_eq_zero_of_notMem_tsupport fun h ↦ hy (hψ h), zero_smul, zero_smul]
+    · rw [cutoffPushforwardSchwartz_cutoffFrameCoeff_apply_of_mem_image A ψ hρ hρ1 ℓ u hy,
+        CkHolderSpaceOn.extend_apply_of_mem _ hy, CkHolderSpaceOn.compLeftL_apply,
+        ofContMDiffSection_apply, ContinuousLinearMap.coe_restrictScalars']
+    · rw [cutoffPushforwardSchwartz_apply, image_eq_zero_of_notMem_tsupport fun h ↦ hy (hψ h),
+        zero_smul, zero_smul]
   calc _ ≤ ‖BesovSpace.ofCkHolderSpace ℂ β a α‖ * ‖χ (L _)‖ :=
         BesovSpace.norm_toBesovSpaceCLM_le_norm β hα0 hα1 hf
     _ ≤ ‖BesovSpace.ofCkHolderSpace ℂ β a α‖ * (‖χ‖ * (‖L‖ * ‖w‖)) := by
@@ -189,15 +205,12 @@ private theorem exists_norm_component_le_sum_norm_toBesovSpaceCLM
       ∀ j : Fin B.n, CkHolderSpaceOn b α (B.image j) W) j =
         ∑ l, L l (R (T (SchwartzMap.toBesovSpaceCLM ℂ β (b + α) ∞ ∞ (g l)))) := by
     refine CkHolderSpaceOn.ext fun y ↦ ?_
-    have hx := B.symm_mem_dom y.property
     simp only [CkHolderSpaceOn.sum_apply, L, R, CkHolderSpaceOn.compLeftL_apply,
       CkHolderSpace.restrictOnL_apply, T, BesovSpace.coe_toCkHolderSpace_toBesovSpaceCLM, g,
-      cutoffPushforwardSchwartz_apply, Trivialization.cutoffFrameCoeff_apply,
-      ofContMDiffSection_apply, ContinuousLinearMap.coe_restrictScalars',
-      ContinuousLinearMap.toSpanSingleton_apply, hφ _ y.property, hχ1 _ hx, one_smul,
-      Trivialization.continuousLinearMapAt_apply_of_mem ℂ _ (B.dom_subset_baseSet j hx),
-      LinearMap.coe_toContinuousLinearMap', Module.Basis.coord_apply]
-    rw [FiniteBundleAtlas.coord_def, c.sum_repr]
+      cutoffPushforwardSchwartz_cutoffFrameCoeff_apply_of_mem_image B φ hχ hχ1 _ v y.property,
+      hφ _ y.property, one_smul, ofContMDiffSection_apply, ContinuousLinearMap.coe_restrictScalars',
+      ContinuousLinearMap.toSpanSingleton_apply, LinearMap.coe_toContinuousLinearMap',
+      Module.Basis.coord_apply, c.sum_repr]
   rw [hv, Finset.mul_sum]
   refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun l _ ↦ ?_)
   calc ‖L l (R (T _))‖ ≤ ‖L l‖ * (‖R‖ * (‖T‖ * ‖SchwartzMap.toBesovSpaceCLM ℂ β (b + α) ∞ ∞ (g l)‖))
@@ -214,70 +227,12 @@ private theorem exists_norm_component_le_sum_norm_toBesovSpaceCLM
 
 variable {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯} {m : ℝ}
 
-/-- Cutoffs read in the charts of a finite bundle atlas `A`, from a partition of unity
-subordinate to it: they are supported in the chart images and their readings on `M` add up to
-`1`; and smooth functions supported in the base sets of the trivializations, equal to `1` on the
-chart domains. These are the data through which the readings of sections in the charts of `A`
-enter the estimates of pseudodifferential operators. -/
-private theorem FiniteBundleAtlas.exists_cutoffs {G : Type*} [TopologicalSpace G] {X : M → Type*}
-    [TopologicalSpace (TotalSpace G X)] [∀ x, TopologicalSpace (X x)] [FiberBundle G X]
-    (A : FiniteBundleAtlas (CoordinateSpace n) M G X) :
-    ∃ (ψ : ∀ i, 𝓓(⟨(A.chart i).target, (A.chart i).open_target⟩, ℝ))
-      (ρ : Fin A.n → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯),
-      (∀ i, tsupport (ψ i) ⊆ A.image i) ∧
-      (∀ x, ∑ i, (A.chart i).cutoffPullback (IsManifold.chart_mem_maximalAtlas _) (ψ i) 1 x =
-        1) ∧
-      (∀ i, tsupport (ρ i) ⊆ (A.triv i).baseSet) ∧ ∀ i, ∀ x ∈ A.dom i, ρ i x = 1 := by
-  have := A.compactSpace
-  obtain ⟨σ, hσ⟩ := SmoothPartitionOfUnity.exists_isSubordinate 𝓘(ℝ, CoordinateSpace n)
-    isClosed_univ A.dom A.isOpen_dom fun x _ ↦ A.iUnion_dom.symm ▸ mem_univ x
-  choose ψ hψ hψσ using fun i ↦ (A.chart i).exists_testFunction_apply_eq
-    (contMDiffOn_symm_of_mem_maximalAtlas (IsManifold.chart_mem_maximalAtlas (A.center i)))
-    ((A.isCompact_closure_dom i).of_isClosed_subset (isClosed_tsupport _)
-      ((hσ i).trans subset_closure)) ((hσ i).trans (A.dom_subset_chart_source i))
-  choose θ hθ hθ1 _ hθb _ using fun i ↦
-    (A.isCompact_closure_dom i).exists_contMDiff_one_nhds_tsupport_subset
-      𝓘(ℝ, CoordinateSpace n) (A.triv i).open_baseSet (A.closure_dom_subset_baseSet i)
-  refine ⟨ψ, fun i ↦ ⟨θ i, hθ i⟩,
-    fun i ↦ (hψ i).trans fun y hy ↦ A.mem_image.2 (image_mono (hσ i) hy), fun x ↦ ?_, hθb,
-    fun i x hx ↦ (hθ1 i).self_of_nhdsSet x (subset_closure hx)⟩
-  -- The readings of the cutoffs on `M` are the functions of the partition of unity.
-  have h (i : Fin A.n) :
-      (A.chart i).cutoffPullback (IsManifold.chart_mem_maximalAtlas _) (ψ i) 1 x = σ i x := by
-    by_cases hx : x ∈ (A.chart i).source
-    · rw [cutoffPullback_one_apply_of_mem _ _ hx, hψσ i x hx]
-    · rw [cutoffPullback_apply_of_notMem _ _ _ hx,
-        image_eq_zero_of_notMem_tsupport fun h ↦ hx (A.dom_subset_chart_source i (hσ i h))]
-  simp only [h, ← finsum_eq_sum_of_fintype, σ.sum_eq_one (mem_univ x)]
-
-/-- A cutoff in the target of chart `i` of a finite bundle atlas `A`, equal to `1` on the chart
-image, and a smooth function supported in the base set of the trivialization of chart `i`, equal
-to `1` on the chart domain. Through them the reading of a section in chart `i` of `A` is a chart
-reading of the section. -/
-private theorem FiniteBundleAtlas.exists_cutoff_eq_one {G : Type*} [TopologicalSpace G]
-    {X : M → Type*} [TopologicalSpace (TotalSpace G X)] [∀ x, TopologicalSpace (X x)]
-    [FiberBundle G X] (A : FiniteBundleAtlas (CoordinateSpace n) M G X) (i : Fin A.n) :
-    ∃ (φ : 𝓓(⟨(A.chart i).target, (A.chart i).open_target⟩, ℝ))
-      (χ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯),
-      (∀ y ∈ A.image i, φ y = 1) ∧ tsupport χ ⊆ (A.triv i).baseSet ∧ ∀ x ∈ A.dom i, χ x = 1 := by
-  obtain ⟨θ, hθ, hθ1, hθc, hθs, -⟩ :=
-    (A.isCompact_closure_dom i).exists_contMDiff_one_nhds_tsupport_subset
-      𝓘(ℝ, CoordinateSpace n) ((A.chart i).open_source.inter (A.triv i).open_baseSet)
-      fun x hx ↦ ⟨A.closure_dom_subset_source i hx, A.closure_dom_subset_baseSet i hx⟩
-  obtain ⟨φ, -, hφ⟩ := (A.chart i).exists_testFunction_apply_eq
-    (contMDiffOn_symm_of_mem_maximalAtlas (IsManifold.chart_mem_maximalAtlas (A.center i)))
-    (ψ := ⟨θ, hθ⟩) hθc (hθs.trans inter_subset_left)
-  have h1 : ∀ x ∈ A.dom i, θ x = 1 := fun x hx ↦ hθ1.self_of_nhdsSet x (subset_closure hx)
-  refine ⟨φ, ⟨θ, hθ⟩, fun y hy ↦ ?_, hθs.trans inter_subset_right, h1⟩
-  obtain ⟨x, hx, rfl⟩ := A.mem_image.1 hy
-  exact (hφ x (A.dom_subset_chart_source i hx)).trans (h1 x hx)
-
 /-- **The Hölder estimate for pseudodifferential operators between bundles.** Let `P` be a
 classical pseudodifferential operator of order `m` between bundles over a compact manifold, with
-finite bundle atlases `A` of `E` and `B` of `F`. For `0 < α < 1` and integers `a`, `b` with
-`b + m ≤ a` there is `C` such that `‖P u‖_{C^{b,α}(F)} ≤ C ‖u‖_{C^{a,α}(E)}` for every smooth
+finite bundle atlases `A` of `E` and `B` of `F`. For `0 < α < 1` and natural numbers `a`, `b`
+with `b + m ≤ a` there is `C` such that `‖P u‖_{C^{b,α}(F)} ≤ C ‖u‖_{C^{a,α}(E)}` for every smooth
 section `u` of `E`. -/
-theorem exists_norm_ofContMDiffSection_apply_le
+theorem exists_norm_holderSection_ofContMDiffSection_apply_le
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     (A : FiniteBundleAtlas (CoordinateSpace n) M V E)
     (B : FiniteBundleAtlas (CoordinateSpace n) M W F) (hα0 : 0 < α) (hα1 : α < 1)
@@ -287,7 +242,7 @@ theorem exists_norm_ofContMDiffSection_apply_le
         C * ‖ofContMDiffSection A (k := a) (by simp) hα1.le u‖ := by
   let β : ContDiffBump (0 : CoordinateSpace n) := default
   -- Readings of `u` in the charts of `A`, and of `P u` in the charts of `B`.
-  obtain ⟨ψ, ρ, hψ, hψ1, hρ, hρ1⟩ := FiniteBundleAtlas.exists_cutoffs A
+  obtain ⟨ψ, ρ, hψ, hψ1, hρ, hρ1⟩ := A.exists_cutoffs
   choose φ χ hφ hχ hχ1 using B.exists_cutoff_eq_one
   let bV := Module.finBasis ℂ V
   let cW := Module.finBasis ℂ W
@@ -309,34 +264,32 @@ theorem exists_norm_ofContMDiffSection_apply_le
   have hle : ((b : ℝ) + α) ≤ (a + α) - m := by linarith
   refine ⟨(∑ j, Ct j) * (max C₀ 0 * ((∑ i, ∑ k, Cs i k))), fun u ↦ ?_⟩
   set w := ofContMDiffSection A (k := a) (by simp) hα1.le u
-  have hS := (hC₀ u).trans (mul_le_mul_of_nonneg_right (le_max_left C₀ 0)
-    (Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ norm_nonneg _)) |>.trans
-      (mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun k _ ↦
-        hCs i k u) (le_max_right C₀ 0))
-  simp_rw [← Finset.sum_mul] at hS
   set r : Fin B.n → Fin (Module.finrank ℂ W) → 𝓢(CoordinateSpace n, ℂ) := fun j l ↦
     (B.chart j).cutoffPushforwardSchwartz (IsManifold.chart_mem_maximalAtlas _) (φ j)
       ((B.triv j).cutoffFrameCoeff (χ j) (hχ j) (cW.coord l).toContinuousLinearMap (P u))
-  -- The Hölder–Zygmund norms decrease with the order.
-  have hmono (g : 𝓢(CoordinateSpace n, ℂ)) :
-      ‖SchwartzMap.toBesovSpaceCLM ℂ β (b + α) ∞ ∞ g‖ ≤
-        ‖SchwartzMap.toBesovSpaceCLM ℂ β (a + α - m) ∞ ∞ g‖ := by
-    rw [← SchwartzMap.inclusion_toBesovSpaceCLM hle le_rfl g]
-    exact BesovSpace.norm_inclusion_le _ _ _
-  refine norm_le_of_forall_norm_component_le _
-    (mul_nonneg (mul_nonneg hCt' (mul_nonneg (le_max_right _ _) hCs')) (norm_nonneg _)) fun j ↦ ?_
+  have hS : ∑ j, ∑ l, ‖SchwartzMap.toBesovSpaceCLM ℂ β (a + α - m) ∞ ∞ (r j l)‖ ≤
+      max C₀ 0 * ((∑ i, ∑ k, Cs i k) * ‖w‖) :=
+    calc _ ≤ C₀ * _ := hC₀ u
+      _ ≤ max C₀ 0 * ∑ i, ∑ k, Cs i k * ‖w‖ := by
+          gcongr with i _ k _
+          · exact le_max_left _ _
+          · exact hCs i k u
+      _ = _ := by simp_rw [← Finset.sum_mul]
+  refine norm_le_of_forall_norm_component_le _ (by positivity) fun j ↦ ?_
+  have hCtj := hCt0 j
   calc _ ≤ Ct j * ∑ l, ‖SchwartzMap.toBesovSpaceCLM ℂ β (b + α) ∞ ∞ (r j l)‖ := hCt j (P u)
     _ ≤ Ct j * ∑ j', ∑ l, ‖SchwartzMap.toBesovSpaceCLM ℂ β (a + α - m) ∞ ∞ (r j' l)‖ := by
-        refine mul_le_mul_of_nonneg_left ((Finset.sum_le_sum fun l _ ↦ hmono _).trans ?_) (hCt0 j)
-        exact Finset.single_le_sum
+        gcongr
+        -- The Hölder–Zygmund norms decrease with the order.
+        refine (Finset.sum_le_sum fun l _ ↦ ?_).trans (Finset.single_le_sum
           (f := fun j' ↦ ∑ l, ‖SchwartzMap.toBesovSpaceCLM ℂ β (a + α - m) ∞ ∞ (r j' l)‖)
-          (fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ norm_nonneg _) (Finset.mem_univ j)
-    _ ≤ Ct j * (max C₀ 0 * ((∑ i, ∑ k, Cs i k) * ‖w‖)) := mul_le_mul_of_nonneg_left hS (hCt0 j)
-    _ ≤ (∑ j, Ct j) * (max C₀ 0 * ((∑ i, ∑ k, Cs i k) * ‖w‖)) :=
-        mul_le_mul_of_nonneg_right (Finset.single_le_sum (fun j _ ↦ hCt0 j) (Finset.mem_univ j))
-          (mul_nonneg (le_max_right _ _) (mul_nonneg hCs' (norm_nonneg _)))
+          (fun _ _ ↦ by positivity) (Finset.mem_univ j))
+        rw [← SchwartzMap.inclusion_toBesovSpaceCLM hle le_rfl]
+        exact BesovSpace.norm_inclusion_le _ _ _
+    _ ≤ (∑ j, Ct j) * (max C₀ 0 * ((∑ i, ∑ k, Cs i k) * ‖w‖)) := by
+        gcongr
+        exact Finset.single_le_sum (fun j _ ↦ hCt0 j) (Finset.mem_univ j)
     _ = _ := by ring
-
 
 /-! ### Pseudodifferential operators on the little Hölder spaces -/
 
@@ -345,9 +298,9 @@ variable [∀ x, IsScalarTower ℝ ℂ (E x)] [∀ x, IsScalarTower ℝ ℂ (F x
 /-- **Pseudodifferential operators on the little Hölder spaces.** A classical pseudodifferential
 operator `P` of order `m` between bundles over a compact manifold, as a bounded operator
 `h^{a,α}(E) → h^{b,α}(F)` between the little Hölder spaces of finite bundle atlases, for
-`0 < α < 1` and integers `a`, `b` with `b + m ≤ a`: the extension by continuity of `P` from the
-smooth sections, which are dense in `h^{a,α}(E)`, given by the Hölder estimate
-`TauCeti.exists_norm_ofContMDiffSection_apply_le`. -/
+`0 < α < 1` and natural numbers `a`, `b` with `b + m ≤ a`: the extension by continuity of `P` from
+the smooth sections, which are dense in `h^{a,α}(E)`, given by the Hölder estimate
+`TauCeti.exists_norm_holderSection_ofContMDiffSection_apply_le`. -/
 def littleHolderSectionPseudodifferentialCLM
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     (A : FiniteBundleAtlas (CoordinateSpace n) M V E)
@@ -355,9 +308,10 @@ def littleHolderSectionPseudodifferentialCLM
     (hm : (b : ℝ) + m ≤ a) :
     littleHolder A a α →L[ℝ] littleHolder B b α :=
   littleHolderExtension A B a b hα1.le hα1.le (P.restrictScalars ℝ)
-    (exists_norm_ofContMDiffSection_apply_le hP A B hα0 hα1 hm)
+    (exists_norm_holderSection_ofContMDiffSection_apply_le hP A B hα0 hα1 hm)
 
 /-- On smooth sections, the operator `h^{a,α}(E) → h^{b,α}(F)` of `P` is `P`. -/
+@[simp]
 theorem littleHolderSectionPseudodifferentialCLM_ofContMDiffSection
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     (A : FiniteBundleAtlas (CoordinateSpace n) M V E)
@@ -366,11 +320,25 @@ theorem littleHolderSectionPseudodifferentialCLM_ofContMDiffSection
     (littleHolderSectionPseudodifferentialCLM hP A B a b hα0 hα1 hm
         ⟨_, ofContMDiffSection_mem_littleHolder hα1.le u⟩ : HolderSection B b α) =
       ofContMDiffSection B (by simp) hα1.le (P u) :=
-  littleHolderExtension_ofContMDiffSection A B hα1.le hα1.le _ u
+  littleHolderExtension_ofContMDiffSection hα1.le hα1.le _ u
+
+/-- **The operator of `P` satisfies the Hölder estimate of `P`.** If
+`‖P u‖_{C^{b,α}(F)} ≤ C ‖u‖_{C^{a,α}(E)}` for every smooth section `u` of `E`, the operator
+`h^{a,α}(E) → h^{b,α}(F)` of `P` satisfies the same bound. -/
+theorem norm_littleHolderSectionPseudodifferentialCLM_apply_le
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (A : FiniteBundleAtlas (CoordinateSpace n) M V E)
+    (B : FiniteBundleAtlas (CoordinateSpace n) M W F) (hα0 : 0 < α) (hα1 : α < 1)
+    (hm : (b : ℝ) + m ≤ a) {C : ℝ}
+    (hC : ∀ u, ‖ofContMDiffSection B (k := b) (by simp) hα1.le (P u)‖ ≤
+      C * ‖ofContMDiffSection A (k := a) (by simp) hα1.le u‖) (w : littleHolder A a α) :
+    ‖littleHolderSectionPseudodifferentialCLM hP A B a b hα0 hα1 hm w‖ ≤ C * ‖w‖ :=
+  norm_littleHolderExtension_apply_le (T := P.restrictScalars ℝ) hα1.le hα1.le
+    (exists_norm_holderSection_ofContMDiffSection_apply_le hP A B hα0 hα1 hm) hC w
 
 /-- **Uniqueness.** A continuous operator `h^{a,α}(E) → h^{b,α}(F)` agreeing with `P` on smooth
 sections is the operator of `P`. -/
-theorem littleHolderSectionPseudodifferentialCLM_eq
+theorem littleHolderSectionPseudodifferentialCLM_unique
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     (A : FiniteBundleAtlas (CoordinateSpace n) M V E)
     (B : FiniteBundleAtlas (CoordinateSpace n) M W F) (hα0 : 0 < α) (hα1 : α < 1)
@@ -378,6 +346,6 @@ theorem littleHolderSectionPseudodifferentialCLM_eq
     (hL : ∀ u, (L ⟨_, ofContMDiffSection_mem_littleHolder hα1.le u⟩ : HolderSection B b α) =
       ofContMDiffSection B (by simp) hα1.le (P u)) :
     littleHolderSectionPseudodifferentialCLM hP A B a b hα0 hα1 hm = L :=
-  littleHolderExtension_eq A B hα1.le hα1.le _ L hL
+  littleHolderExtension_unique hα1.le hα1.le _ L hL
 
 end TauCeti
