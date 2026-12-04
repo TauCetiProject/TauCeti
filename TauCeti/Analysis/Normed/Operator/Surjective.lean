@@ -19,7 +19,9 @@ identity is surjective, by the contraction mapping principle; the next two resul
 
 Surjectivity onto a finite-dimensional space is stable under small perturbations in the operator
 norm: the surjective maps form an open subset of the space of continuous linear maps. The source
-is an arbitrary seminormed space over a complete nontrivially normed field.
+is an arbitrary seminormed space over a complete nontrivially normed field. Between Banach spaces
+the surjective maps form an open subset as well, since a surjection has a bounded nonlinear right
+inverse by the open mapping theorem.
 
 Surjectivity onto a complete normed group is stable under perturbations that are small relative
 to the map itself. If `Q` is a surjective linear map from a module `D` over any semiring into a
@@ -44,6 +46,8 @@ locus of such maps inside `E →L[𝕜] F`, not of any one of them.
   stays surjective under a perturbation bounded by `θ < 1` times the map.
 * `ContinuousLinearMap.surjective_of_norm_sub_lt_inv_rightInverse`: a perturbation smaller than
   the reciprocal bound of a given bounded nonlinear right inverse stays surjective.
+* `ContinuousLinearMap.isOpen_setOf_surjective_of_completeSpace`: surjectivity between Banach
+  spaces is an open condition on continuous linear maps.
 * `ContinuousLinearMap.projKerOfRightInverse_comp_ker_subtypeL_injective`: if `A` has a bounded
   linear right inverse `Q`, the projection `ξ ↦ ξ - Q (A ξ)` onto the kernel of `A` is injective
   on the kernel of every `A'` with `‖Q‖ ‖A' - A‖ < 1`.
@@ -183,6 +187,18 @@ theorem surjective_of_norm_sub_lt_inv_rightInverse [CompleteSpace E]
   apply Submodule.eq_top_of_nonempty_interior'
   rw [LinearMap.coe_range, ContinuousLinearMap.coe_coe, hopen.interior_eq]
   exact ⟨0, 0, map_zero S⟩
+
+/-- **Surjectivity between Banach spaces is an open condition** on continuous linear maps: an
+operator within the reciprocal bound of a nonlinear right inverse of a surjection `A`
+(`ContinuousLinearMap.nonlinearRightInverseOfSurjective`) is onto. No complement to the kernel
+of `A` is needed. -/
+theorem isOpen_setOf_surjective_of_completeSpace [CompleteSpace E] [CompleteSpace F] :
+    IsOpen {A : E →L[𝕜] F | Function.Surjective A} := by
+  refine Metric.isOpen_iff.2 fun A (hA : Function.Surjective A) ↦ ?_
+  have hR := A.nonlinearRightInverseOfSurjective_nnNorm_pos (A.range_eq_top_of_surjective hA)
+  refine ⟨_, inv_pos.2 (NNReal.coe_pos.2 hR), fun B hB ↦ ?_⟩
+  rw [Metric.mem_ball, dist_eq_norm] at hB
+  exact surjective_of_norm_sub_lt_inv_rightInverse A B _ hB
 
 /-- **Kernels of operators near a surjection.** If `A` has a bounded linear right inverse `Q` and
 `‖Q‖ ‖A' - A‖ < 1`, then the projection `ξ ↦ ξ - Q (A ξ)` onto the kernel of `A` along the range of
