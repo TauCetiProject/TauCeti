@@ -36,8 +36,8 @@ of total spaces over the identity of the base for every `n`, with no smoothness 
 (`TauCeti.DetBundle.dualAlternatingDiffeomorph`). For the tangent bundle of a manifold it
 identifies the determinant line of the cotangent bundle with the canonical bundle.
 
-For a bundle `E` with model fibre `Fin n → 𝕜`, the determinant line `FiniteRankBundleCore.det` of
-its coordinate core `FiniteRankBundleCore.ofBundle 𝕜 n E` is identified with `det E` by a
+For a bundle `E` with model fibre `Fin r → 𝕜`, the determinant line `FiniteRankBundleCore.det` of
+its coordinate core `FiniteRankBundleCore.ofBundle 𝕜 r E` is identified with `det E` by a
 homeomorphism (`TauCeti.DetBundle.ofBundleDetHomeomorph`) which in the preferred trivializations
 is the fixed coordinate of the rank-one model fibre. Hence it is a `C^n` diffeomorphism of total
 spaces for every `n` (`TauCeti.DetBundle.ofBundleDetDiffeomorph`): the two constructions of the
@@ -177,40 +177,22 @@ variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace 𝕜 EB] {HB : Type*}
   [∀ x, TopologicalSpace (E x)] [TopologicalSpace (TotalSpace (Fin n → 𝕜) E)]
   [FiberBundle (Fin n → 𝕜) E] [VectorBundle 𝕜 (Fin n → 𝕜) E]
 
-/-- The comparison of the determinant line of the coordinate core of `E` with the determinant line
-of `E` is `C^m` on total spaces for every `m`: in the preferred trivializations it is the constant
-linear map `FiniteRankBundleCore.detCoord`. -/
-theorem contMDiff_ofBundleDetHomeomorph :
+/-- The fibrewise comparison `TauCeti.DetBundle.ofBundleDetFiberEquiv` of the determinant line of
+the coordinate core of `E` with the determinant line of `E` is `C^m` on total spaces for every
+`m`: in the preferred trivializations it is the constant linear map
+`FiniteRankBundleCore.detCoord`. -/
+theorem contMDiff_ofBundleDetFiberEquiv :
     ContMDiff (IB.prod 𝓘(𝕜, Fin (FiniteRankBundleCore.ofBundle 𝕜 n E).det.rank → 𝕜))
-      (IB.prod 𝓘(𝕜, 𝕜)) m (ofBundleDetHomeomorph (𝕜 := 𝕜) (n := n) E) := by
-  rw [show ⇑(ofBundleDetHomeomorph (𝕜 := 𝕜) (n := n) E) = _ from
-    funext ofBundleDetHomeomorph_apply]
+      (IB.prod 𝓘(𝕜, 𝕜)) m
+      (fun p : (FiniteRankBundleCore.ofBundle 𝕜 n E).det.core.TotalSpace ↦
+        TotalSpace.mk' 𝕜 (E := DetBundle 𝕜 (Fin n → 𝕜) E) p.proj
+          (ofBundleDetFiberEquiv (𝕜 := 𝕜) (n := n) E p.proj p.snd)) := by
   refine contMDiff_bundleMap_of_constant_coordinates
     (fun x ↦ ofBundleDetFiberEquiv (𝕜 := 𝕜) (n := n) E x)
     ((FiniteRankBundleCore.ofBundle 𝕜 n E).detCoord : _ →L[𝕜] 𝕜) fun a x hx v ↦ ?_
   rw [FiniteRankBundleCore.trivializationAt_core]
   exact trivializationAt_ofBundleDetFiberEquiv (E := E)
     (by simpa only [trivializationAt_eq, trivialization_baseSet] using hx.2) v
-
-/-- The inverse of the comparison of the determinant line of the coordinate core of `E` with the
-determinant line of `E` is `C^m` on total spaces for every `m`: in the preferred trivializations it
-is the constant linear map inverse to `FiniteRankBundleCore.detCoord`. -/
-theorem contMDiff_ofBundleDetHomeomorph_symm :
-    ContMDiff (IB.prod 𝓘(𝕜, 𝕜))
-      (IB.prod 𝓘(𝕜, Fin (FiniteRankBundleCore.ofBundle 𝕜 n E).det.rank → 𝕜)) m
-      (ofBundleDetHomeomorph (𝕜 := 𝕜) (n := n) E).symm := by
-  set A := FiniteRankBundleCore.ofBundle 𝕜 n E
-  rw [show ⇑(ofBundleDetHomeomorph (𝕜 := 𝕜) (n := n) E).symm = _ from
-    funext ofBundleDetHomeomorph_symm_apply]
-  refine contMDiff_bundleMap_of_constant_coordinates
-    (fun x ↦ (ofBundleDetFiberEquiv (𝕜 := 𝕜) (n := n) E x).symm) (A.detCoord.symm : 𝕜 →L[𝕜] _)
-    fun a x hx w ↦ ?_
-  have h := trivializationAt_ofBundleDetFiberEquiv (E := E)
-    (by simpa only [trivializationAt_eq, trivialization_baseSet] using hx.1)
-    ((ofBundleDetFiberEquiv (𝕜 := 𝕜) (n := n) E x).symm w)
-  rw [ContinuousLinearEquiv.apply_symm_apply] at h
-  rw [FiniteRankBundleCore.trivializationAt_core, h, ContinuousLinearEquiv.coe_coe,
-    ContinuousLinearEquiv.symm_apply_apply]
 
 variable (IB m E) in
 /-- **The two determinant lines of a bundle agree as `C^m` line bundles.** For a vector bundle `E`
@@ -225,30 +207,28 @@ two holomorphic determinant lines of a holomorphic vector bundle by a biholomorp
 def ofBundleDetDiffeomorph :
     (FiniteRankBundleCore.ofBundle 𝕜 n E).det.core.TotalSpace ≃ₘ^m⟮
       IB.prod 𝓘(𝕜, Fin (FiniteRankBundleCore.ofBundle 𝕜 n E).det.rank → 𝕜), IB.prod 𝓘(𝕜, 𝕜)⟯
-      TotalSpace 𝕜 (DetBundle 𝕜 (Fin n → 𝕜) E) where
-  toEquiv := (ofBundleDetHomeomorph (𝕜 := 𝕜) (n := n) E).toEquiv
-  contMDiff_toFun := contMDiff_ofBundleDetHomeomorph
-  contMDiff_invFun := contMDiff_ofBundleDetHomeomorph_symm
+      TotalSpace 𝕜 (DetBundle 𝕜 (Fin n → 𝕜) E) :=
+  bundleDiffeomorph (ofBundleDetFiberEquiv E) contMDiff_ofBundleDetFiberEquiv
 
 /-- The underlying homeomorphism of `TauCeti.DetBundle.ofBundleDetDiffeomorph` is
 `TauCeti.DetBundle.ofBundleDetHomeomorph`. -/
 @[simp]
 theorem toHomeomorph_ofBundleDetDiffeomorph :
     (ofBundleDetDiffeomorph IB m E).toHomeomorph = ofBundleDetHomeomorph (𝕜 := 𝕜) (n := n) E :=
-  (rfl)
+  Homeomorph.ext fun p ↦ (bundleDiffeomorph_apply _ _ p).trans (ofBundleDetHomeomorph_apply p).symm
 
 @[simp]
 theorem ofBundleDetDiffeomorph_apply
     (p : (FiniteRankBundleCore.ofBundle 𝕜 n E).det.core.TotalSpace) :
     ofBundleDetDiffeomorph IB m E p =
       ⟨p.proj, ofBundleDetFiberEquiv (𝕜 := 𝕜) (n := n) E p.proj p.snd⟩ :=
-  ofBundleDetHomeomorph_apply p
+  bundleDiffeomorph_apply _ _ p
 
 @[simp]
 theorem ofBundleDetDiffeomorph_symm_apply (p : TotalSpace 𝕜 (DetBundle 𝕜 (Fin n → 𝕜) E)) :
     (ofBundleDetDiffeomorph IB m E).symm p =
       ⟨p.proj, (ofBundleDetFiberEquiv (𝕜 := 𝕜) (n := n) E p.proj).symm p.snd⟩ :=
-  ofBundleDetHomeomorph_symm_apply p
+  bundleDiffeomorph_symm_apply _ _ p
 
 end FiniteRank
 

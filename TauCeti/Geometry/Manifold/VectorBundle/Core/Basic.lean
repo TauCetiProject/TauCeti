@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
-public import TauCeti.Topology.VectorBundle.FiniteRank.Basic
+public import TauCeti.Topology.VectorBundle.Core.Basic
 
 /-!
 # Point-indexed coordinate cores of `C^n` vector bundles
@@ -19,8 +19,7 @@ preserves smoothness:
 
 * the transitions of the core are the coordinate changes of `E` between preferred
   trivializations, so the core of a `C^n` vector bundle is a `C^n` core
-  (`TauCeti.isContMDiff_pointIndexedCore`), and so is its finite-rank presentation
-  `TauCeti.FiniteRankBundleCore.ofBundle` (`TauCeti.FiniteRankBundleCore.isContMDiff_ofBundle`);
+  (`TauCeti.isContMDiff_pointIndexedCore`);
 * in the preferred charts at every point the reconstruction homeomorphism reads as the identity
   of `F`, so it is a `C^n` diffeomorphism of total spaces over the identity of the base
   (`TauCeti.pointIndexedCoreDiffeomorph`), for every regularity and with no smoothness
@@ -55,17 +54,6 @@ instance isContMDiff_pointIndexedCore [ContMDiffVectorBundle n F E IB] :
       pointIndexedCore_localTriv_baseSet, pointIndexedCore_localTriv_baseSet]
     exact (contMDiffOn_coordChangeL (IB := IB) (trivializationAt F E b)
       (trivializationAt F E c)).congr fun x _ ↦ pointIndexedCore_coordChange 𝕜 F E b c x
-
-/-- **The finite-rank coordinate core of a `C^n` vector bundle is `C^n`.** For a bundle with model
-fibre `Fin r → 𝕜`, this is `TauCeti.isContMDiff_pointIndexedCore` for its presentation
-`FiniteRankBundleCore.ofBundle 𝕜 r E`; it makes the operations on finite-rank cores, such as
-`FiniteRankBundleCore.det`, available as `C^n` cores. -/
-instance FiniteRankBundleCore.isContMDiff_ofBundle {r : ℕ} {E : B → Type*}
-    [∀ x, AddCommMonoid (E x)] [∀ x, Module 𝕜 (E x)] [∀ x, TopologicalSpace (E x)]
-    [TopologicalSpace (TotalSpace (Fin r → 𝕜) E)] [FiberBundle (Fin r → 𝕜) E]
-    [VectorBundle 𝕜 (Fin r → 𝕜) E] [ContMDiffVectorBundle n (Fin r → 𝕜) E IB] :
-    (FiniteRankBundleCore.ofBundle 𝕜 r E).core.IsContMDiff IB n :=
-  inferInstanceAs ((pointIndexedCore 𝕜 (Fin r → 𝕜) E).IsContMDiff IB n)
 
 /-- The reconstruction of a point-indexed core is `C^n` on total spaces: in the preferred charts at
 every point it reads as the identity of the model fibre. -/

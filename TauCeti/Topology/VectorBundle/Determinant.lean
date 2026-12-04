@@ -795,7 +795,11 @@ def ofBundleDetFiberEquiv (x : B) :
       (mem_baseSet_trivializationAt (Fin n → 𝕜) E x)).symm.toContinuousLinearEquivOfIsModuleTopology
 
 omit [CompleteSpace 𝕜] in
-private theorem ofBundleDetFiberEquiv_apply (x : B)
+/-- `TauCeti.DetBundle.ofBundleDetFiberEquiv` reads the single coordinate
+`FiniteRankBundleCore.detCoord` of a vector of the core fibre as a vector of `det E` through the
+preferred chart coordinate at `x`. -/
+@[simp]
+theorem ofBundleDetFiberEquiv_apply (x : B)
     (v : (FiniteRankBundleCore.ofBundle 𝕜 n E).det.core.Fiber x) :
     ofBundleDetFiberEquiv (𝕜 := 𝕜) (n := n) E x v = (chartCoord (trivializationAt (Fin n → 𝕜) E x)
       (mem_baseSet_trivializationAt (Fin n → 𝕜) E x)).symm
@@ -806,6 +810,20 @@ private theorem ofBundleDetFiberEquiv_apply (x : B)
     (mem_baseSet_trivializationAt (Fin n → 𝕜) E x)).symm.toContinuousLinearEquivOfIsModuleTopology
       ((FiniteRankBundleCore.ofBundle 𝕜 n E).detCoord v) = _
   rw [LinearEquiv.coe_toContinuousLinearEquivOfIsModuleTopology]
+
+omit [CompleteSpace 𝕜] in
+/-- The inverse of `TauCeti.DetBundle.ofBundleDetFiberEquiv` reads a vector of `det E` in the
+preferred chart coordinate at `x` and places it as the single coordinate
+`FiniteRankBundleCore.detCoord` of the core fibre. -/
+@[simp]
+theorem ofBundleDetFiberEquiv_symm_apply (x : B) (w : DetBundle 𝕜 (Fin n → 𝕜) E x) :
+    (ofBundleDetFiberEquiv (𝕜 := 𝕜) (n := n) E x).symm w =
+      (FiniteRankBundleCore.ofBundle 𝕜 n E).detCoord.symm
+        (chartCoord (trivializationAt (Fin n → 𝕜) E x)
+          (mem_baseSet_trivializationAt (Fin n → 𝕜) E x) w) := by
+  refine (ofBundleDetFiberEquiv (𝕜 := 𝕜) (n := n) E x).symm_apply_eq.2
+    ((ofBundleDetFiberEquiv_apply x _).trans ?_).symm
+  rw [ContinuousLinearEquiv.apply_symm_apply, LinearEquiv.symm_apply_apply]
 
 /-- **The comparison with the determinant of finite-rank cores in charts.** In the preferred
 trivializations at any point `a`, the fibrewise identification
