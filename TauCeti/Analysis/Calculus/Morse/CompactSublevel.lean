@@ -319,19 +319,19 @@ theorem exists_pos_exists_forall_value_negativeGradientFlow_mem_Ioo (hd : Differ
   · linarith [hlt x₀ hx₀, hmax' x hx]
 
 /-- **The spheres below a critical level are compact.** For a function with nondegenerate critical
-points, finitely many of them, and compact sublevel sets, the part at a level `c₃ < v` of the
+points, finitely many of them, and a compact sublevel set at `v`, the part at a level `c₃ < v` of the
 unstable sets of the critical points of value `v` is compact, as soon as no critical value lies in
 `[c₃, v)`. -/
 theorem isCompact_biUnion_unstableSet_inter_level (hfs : ContDiff ℝ 2 f)
     (hf : LipschitzWith K (∇ f)) (hM : HasNondegenerateCriticalPointsOn f univ)
-    (hcompact : ∀ c : ℝ, IsCompact {z | f z ≤ c}) (hfin : {x | fderiv ℝ f x = 0}.Finite)
-    {c₃ v : ℝ} (hv : ∀ a, fderiv ℝ f a = 0 → f a < v → f a < c₃) :
+    (hfin : {x | fderiv ℝ f x = 0}.Finite) {c₃ v : ℝ} (hcompact : IsCompact {z | f z ≤ v})
+    (hv : ∀ a, fderiv ℝ f a = 0 → f a < v → f a < c₃) :
     IsCompact (⋃ p ∈ {p | fderiv ℝ f p = 0 ∧ f p = v},
       Flow.unstableSet (negativeGradientFlow f hf) p ∩ {z | f z = c₃}) := by
   have hsub : {p | fderiv ℝ f p = 0 ∧ f p = v} ⊆ {x | fderiv ℝ f x = 0} := fun p hp ↦ hp.1
   refine (hfin.subset hsub).isCompact_biUnion fun p hp ↦ ?_
   have hpv : f p = v := hp.2
-  exact isCompact_unstableSet_inter_level_of_isCompact_sublevel hfs hf hM (hcompact _)
+  exact isCompact_unstableSet_inter_level_of_isCompact_sublevel hfs hf hM (hpv ▸ hcompact)
     fun a ha hlt ↦ hv a ha.fderiv_eq_zero (hpv ▸ hlt)
 
 end TauCeti

@@ -99,8 +99,9 @@ private theorem two_le_of_finrank_add_two_le {r : ℕ∞} (hr : ((finrank ℝ E 
   le_trans (by exact_mod_cast Nat.le_add_left 2 _) hr
 
 /-- **Slab data below a critical level.** Let `f` be a `C^r` function, `r ≥ 2`, with globally
-Lipschitz gradient, nondegenerate critical points, finitely many of them, and compact sublevel sets.
-Let `v` be a level and `c < v` such that no critical value lies in `[c, v)`. Then there are levels
+Lipschitz gradient and nondegenerate critical points, finitely many of them. Let `v` be a level
+whose sublevel set is compact and `c < v` such that no critical value lies in `[c, v)`. Then there
+are levels
 `c < c₁ < c₂ < c₃ < v`, a time `T > 0` and a finite family `k` of admissible `C^r` perturbations
 supported in the slab `c₁ < f < c₂` such that, for every point `x` at the level `c₃` of the unstable
 set of a critical point of value `v`: the flow carries `x` at time `T` strictly between the levels
@@ -108,8 +109,8 @@ set of a critical point of value `v`: the flow carries `x` at time `T` strictly 
 together with the flow direction. -/
 theorem exists_slab_admissible_family {r : ℕ∞} (hr : 2 ≤ r) (hfs : ContDiff ℝ r f)
     (hf : LipschitzWith K (∇ f)) (hM : HasNondegenerateCriticalPointsOn f univ)
-    (hcompact : ∀ c : ℝ, IsCompact {z | f z ≤ c}) (hfin : {x | fderiv ℝ f x = 0}.Finite)
-    {c v : ℝ} (hcv : c < v) (hv : ∀ a, fderiv ℝ f a = 0 → f a < v → f a < c) :
+    (hfin : {x | fderiv ℝ f x = 0}.Finite) {c v : ℝ} (hcompact : IsCompact {z | f z ≤ v})
+    (hcv : c < v) (hv : ∀ a, fderiv ℝ f a = 0 → f a < v → f a < c) :
     ∃ (c₁ c₂ c₃ T : ℝ) (n : ℕ) (k : Fin n → E → ℝ) (hk : ∀ i, IsAdmissiblePerturbation f (k i)),
       c < c₁ ∧ c₁ < c₂ ∧ c₂ < c₃ ∧ c₃ < v ∧ 0 < T ∧ (∀ i, ContDiff ℝ r (k i)) ∧
       (∀ i, tsupport (k i) ⊆ f ⁻¹' Ioo c₁ c₂) ∧
@@ -127,7 +128,7 @@ theorem exists_slab_admissible_family {r : ℕ∞} (hr : 2 ≤ r) (hfs : ContDif
   obtain ⟨c₃, hc3, h3v⟩ := exists_between hcv
   set C := ⋃ p ∈ {p | fderiv ℝ f p = 0 ∧ f p = v},
     Flow.unstableSet (negativeGradientFlow f hf) p ∩ {z | f z = c₃}
-  have hC : IsCompact C := isCompact_biUnion_unstableSet_inter_level hfs2 hf hM hcompact hfin
+  have hC : IsCompact C := isCompact_biUnion_unstableSet_inter_level hfs2 hf hM hfin hcompact
     fun a ha hlt ↦ (hv a ha hlt).trans hc3
   have hCc : ∀ x ∈ C, f x = c₃ := fun x hx ↦ by
     obtain ⟨p, -, hx⟩ := mem_iUnion₂.1 hx
@@ -479,7 +480,7 @@ private theorem SmallBelow.step {r : ℕ∞} (hr : ((finrank ℝ E + 2 : ℕ) : 
   have hfs2 : ContDiff ℝ 2 f := hfs.of_le (WithTop.coe_le_coe.2 hr2)
   have hd : Differentiable ℝ f := hfs2.differentiable (by norm_num)
   obtain ⟨c₁, c₂, c₃, T, n, k, hka, hc1, h12, h23, h3v, hT, hkr, hk, hslab⟩ :=
-    exists_slab_admissible_family hr2 hfs hf hM hcompact hfin hcv hv
+    exists_slab_admissible_family hr2 hfs hf hM hfin (hcompact v) hcv hv
   have hadm : ∀ i : ι ⊕ Fin n, IsAdmissiblePerturbation f (Sum.elim h k i) := Sum.rec hha hka
   refine ⟨ι ⊕ Fin n, inferInstance, Sum.elim h k, hadm, Sum.rec hhr hkr, Sum.rec
     (fun i z hz ↦ (mem_Iio.1 (hh i hz)).trans (hcv.trans_le hvc'))
