@@ -6,19 +6,23 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Action.Faithful
+public import Mathlib.Algebra.Group.Subgroup.Actions
 import Mathlib.Basic.IsEmpty.Basic
 
 /-!
 # Faithful actions
 
-Two facts on faithful actions (`FaithfulSMul`). A type on which a type with at least two elements
-acts faithfully is not empty. In any semigroup `R` whose left regular action on itself is faithful
+Three facts on faithful actions (`FaithfulSMul`). A type on which a type with at least two
+elements acts faithfully is not empty. A subgroup of a subgroup that acts faithfully acts
+faithfully. In any semigroup `R` whose left regular action on itself is faithful
 (`FaithfulSMul R R`), a left identity exists if and only if a two-sided identity exists.
 
 ## Main results
 
 * `FaithfulSMul.nonempty`: a type with at least two elements acts faithfully only on nonempty
   types.
+* `Subgroup.faithfulSMul_of_le`: a subgroup contained in a subgroup that acts faithfully acts
+  faithfully. For a subgroup of a group that acts faithfully, Mathlib has an instance.
 * `FaithfulSMul.exists_left_identity_iff`: in a semigroup with `FaithfulSMul R R`, a left identity
   exists if and only if a two-sided identity exists.
 -/
@@ -44,3 +48,17 @@ theorem exists_left_identity_iff {R : Type*} [Semigroup R] [FaithfulSMul R R] :
   simpa [smul_eq_mul, mul_assoc] using congrArg (b * ·) (he c)
 
 end FaithfulSMul
+
+/-- Let a group `G` act on `α`. A subgroup contained in a subgroup that acts faithfully on `α`
+acts faithfully on `α`. For the case where `G` itself acts faithfully, Mathlib has an instance. -/
+@[to_additive /-- Let an additive group `G` act on `α`. An additive subgroup contained in an
+additive subgroup that acts faithfully on `α` acts faithfully on `α`. -/]
+theorem Subgroup.faithfulSMul_of_le {G α : Type*} [Group G] [MulAction G α] {H K : Subgroup G}
+    (h : H ≤ K) [FaithfulSMul K α] : FaithfulSMul H α where
+  eq_of_smul_eq_smul {h₁ h₂} hh := by
+    -- The elements `h₁` and `h₂`, seen in `K`, act in the same way, so they are equal.
+    have hK : Subgroup.inclusion h h₁ = Subgroup.inclusion h h₂ :=
+      eq_of_smul_eq_smul fun a : α ↦ by
+        rw [Subgroup.smul_def, Subgroup.smul_def, Subgroup.coe_inclusion, Subgroup.coe_inclusion,
+          ← Subgroup.smul_def, ← Subgroup.smul_def, hh a]
+    exact Subgroup.inclusion_injective h hK

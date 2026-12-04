@@ -9,8 +9,8 @@ public import Mathlib.GroupTheory.GroupAction.MultipleTransitivity
 public import TauCeti.GroupTheory.NormalSubgroup.Socle
 public import TauCeti.GroupTheory.TrivialIntersection
 import TauCeti.Algebra.Group.Action.Faithful
-import TauCeti.Algebra.Group.Subgroup.Finite
 import TauCeti.GroupTheory.GroupAction.FixedPoints
+import TauCeti.GroupTheory.GroupAction.Free
 import TauCeti.GroupTheory.GroupAction.MultipleTransitivity
 import TauCeti.GroupTheory.GroupAction.Primitive.Basic
 import TauCeti.GroupTheory.GroupAction.Primitive.Socle
@@ -51,34 +51,31 @@ so regularly, or primitively.
 
 ## Simple if not regular
 
-For a normal subgroup `N` of `G` and a point `a`, the elements of `N` fixing `a` form a normal
-subgroup of the stabilizer of `a` in `G`, which is transitive on the points other than `a`. So the
-orbits of the stabilizer of `a` in `N` on these points are blocks of a transitive action, and their
-size divides the number `Nat.card Ω - 1` of these points. If the order of the stabilizer of `a` in
-`N` is coprime to this number, the orbits are points, and the stabilizer fixes every point.
-
 Let `N` be a finite minimal normal subgroup of `G` acting faithfully and not freely, hence
 primitively. If `N` is not a simple group, it has `(Nat.card Ω) ^ 2` elements
 (`Subgroup.IsMinimalNormal.isSimpleGroup_or_natCard_eq_sq`), so its point stabilizers have
-`Nat.card Ω` elements, which is coprime to `Nat.card Ω - 1`. They would fix every point and be
-trivial, and `N` would act freely. So `N` is simple.
+`Nat.card Ω` elements, which is coprime to `Nat.card Ω - 1`. They would fix every point
+(`Subgroup.smul_eq_self_of_normal_of_coprime_natCard_stabilizer`) and be trivial, and `N` would
+act freely. So `N` is simple.
 
 ## The two cases
 
-A finite normal subgroup `N` of `G` acting faithfully acts freely if and only if it is commutative:
-a regular normal subgroup of a doubly transitive group of finite degree is elementary abelian,
-and a commutative normal subgroup of a primitive group acts freely. This separates the two cases
-of Burnside's theorem.
+A finite normal subgroup of `G` that acts faithfully acts freely if and only if it is commutative
+(`Subgroup.isCancelSMul_iff_isMulCommutative_of_normal`). This separates the two cases of
+Burnside's theorem: a finite minimal normal subgroup of `G` that acts faithfully and freely is
+regular and elementary abelian (`Subgroup.exists_prime_pow_eq_one_of_normal_of_ne_bot`), and one
+that does not act freely is primitive, simple and not commutative.
 
-Let `G` act faithfully. A commutative minimal normal subgroup is its own centralizer, and one that
-is not commutative acts primitively and not freely, so its centralizer is trivial. Hence every
-nontrivial finite normal subgroup of `G` contains its centralizer. For a finite minimal normal
-subgroup `N` this gives, through `Subgroup.IsMinimalNormal.eq_of_centralizer_le`,
+Let `G` act faithfully. A finite minimal normal subgroup of `G` that is commutative is its own
+centralizer, and one that is not commutative acts primitively and not freely, so its centralizer
+is trivial. A nontrivial finite normal subgroup of `G` contains a minimal normal subgroup of `G`,
+which is finite, and hence contains its own centralizer. For a finite minimal normal subgroup `N`
+this gives, through `Subgroup.IsMinimalNormal.eq_of_centralizer_le`,
 `Subgroup.IsMinimalNormal.socle_eq_of_centralizer_le` and
 `Subgroup.IsMinimalNormal.le_of_centralizer_le`, that `N` is the only minimal normal subgroup of
 `G`, is the socle of `G`, and is contained in every nontrivial normal subgroup of `G`. In
-particular the socle of a finite doubly transitive group acting faithfully on at least two points
-is a minimal normal subgroup.
+particular the socle of a finite group acting faithfully and doubly transitively on at least two
+points is a minimal normal subgroup, and the two cases can be stated for it.
 
 Double transitivity and primitivity are Mathlib's `MulAction.IsMultiplyPretransitive G Ω 2` and
 `MulAction.IsPreprimitive`, which ask for no minimum number of points, and an action is free when
@@ -95,11 +92,6 @@ it is `IsCancelSMul`.
   subgroup acts faithfully, its point stabilizers are trivial-intersection subgroups of it.
 * `Subgroup.IsMinimalNormal.isCancelSMul_or_isPreprimitive`: a finite minimal normal subgroup of a
   group acting doubly transitively acts freely or primitively, if it acts faithfully.
-* `Subgroup.smul_eq_self_of_normal_of_coprime_natCard_stabilizer`: in a doubly transitive action,
-  if the order of the stabilizer of a point `a` in a normal subgroup is coprime to
-  `Nat.card Ω - 1`, then this stabilizer fixes every point.
-* `Subgroup.isCancelSMul_iff_isMulCommutative_of_normal`: a finite normal subgroup of a group
-  acting doubly transitively, if it acts faithfully, acts freely if and only if it is commutative.
 * `Subgroup.IsMinimalNormal.isSimpleGroup_of_not_isCancelSMul`: a finite minimal normal subgroup
   of a group acting doubly transitively is a simple group, if it acts faithfully and not freely.
 * `Subgroup.IsMinimalNormal.isMulCommutative_or_isSimpleGroup`: **Burnside's theorem**. A finite
@@ -109,6 +101,10 @@ it is `IsCancelSMul`.
   normal subgroup of a group acting faithfully and doubly transitively contains its centralizer.
 * `Subgroup.isMinimalNormal_socle_of_isMultiplyPretransitive_two`: the socle of a finite group
   acting faithfully and doubly transitively on at least two points is a minimal normal subgroup.
+* `Subgroup.exists_isCancelSMul_or_isSimpleGroup_of_isMultiplyPretransitive_two`: a finite group
+  acting faithfully and doubly transitively has a normal subgroup contained
+  in every nontrivial normal subgroup that is regular and elementary abelian, or simple, not
+  commutative, with trivial centralizer, primitive and not free.
 
 ## References
 
@@ -222,65 +218,6 @@ theorem IsMinimalNormal.isCancelSMul_or_isPreprimitive [Finite N] [FaithfulSMul 
 
 /-! ### Burnside's theorem -/
 
-/-- Let `G` act doubly transitively on `Ω`, let `N` be a normal subgroup of `G` and `a` a point,
-and suppose that the order of the stabilizer of `a` in `N` is coprime to `Nat.card Ω - 1`. Then
-an element of `N` fixing `a` fixes every point. Indeed, the orbits of the stabilizer of `a` in `N`
-on the other points are permuted transitively by the stabilizer of `a` in `G`, so their common
-size divides the number `Nat.card Ω - 1` of these points. -/
-theorem smul_eq_self_of_normal_of_coprime_natCard_stabilizer [N.Normal]
-    [IsMultiplyPretransitive G Ω 2] {a : Ω}
-    (h : (Nat.card (stabilizer N a)).Coprime (Nat.card Ω - 1)) {n : N} (hn : n • a = a) (w : Ω) :
-    n • w = w := by
-  obtain rfl | hw := eq_or_ne w a
-  · exact hn
-  have hwa : w ∈ SubMulAction.ofStabilizer G a := (SubMulAction.mem_ofStabilizer_iff G a).mpr hw
-  -- The stabilizer of `a` in `G` is transitive on the other points, and the elements of `N` in it
-  -- form a normal subgroup `K` of it. So the orbit of `w` under `K` is a block, and its size
-  -- divides the number of points other than `a`.
-  have := isPretransitive_of_is_two_pretransitive (G := G) (α := Ω)
-  have : IsPretransitive (stabilizer G a) (SubMulAction.ofStabilizer G a) :=
-    is_one_pretransitive_iff.mp (SubMulAction.ofStabilizer.isMultiplyPretransitive.mp ‹_›)
-  have hΩ : (orbit (N.subgroupOf (stabilizer G a))
-      (⟨w, hwa⟩ : SubMulAction.ofStabilizer G a)).ncard ∣ Nat.card Ω - 1 := by
-    rcases finite_or_infinite Ω with _ | _
-    · rw [← SubMulAction.nat_card_ofStabilizer_eq G a]
-      exact (IsBlock.orbit_of_normal _).ncard_dvd_card (nonempty_orbit _)
-    · rw [Nat.card_eq_zero_of_infinite, Nat.zero_sub]
-      exact dvd_zero _
-  -- It also divides the order of `K`, which is the order of the stabilizer of `a` in `N`.
-  have hK : (orbit (N.subgroupOf (stabilizer G a))
-      (⟨w, hwa⟩ : SubMulAction.ofStabilizer G a)).ncard ∣ Nat.card (stabilizer N a) := by
-    rw [← index_stabilizer, ← stabilizer_subgroupOf N a, card_subgroupOf_comm]
-    exact index_dvd_card _
-  -- So this orbit is a single point, and `n`, which is in `K`, fixes `w`.
-  obtain ⟨z, hz⟩ := Set.ncard_eq_one.mp ((h.coprime_dvd_left hK).eq_one_of_dvd hΩ)
-  have hn' : (n : G) ∈ stabilizer G a := (smul_def n a).symm.trans hn
-  have hk : (⟨⟨n, hn'⟩, mem_subgroupOf.mpr n.property⟩ : N.subgroupOf (stabilizer G a)) •
-      (⟨w, hwa⟩ : SubMulAction.ofStabilizer G a) = ⟨w, hwa⟩ :=
-    (Set.mem_singleton_iff.mp (hz.subset (mem_orbit _ _))).trans
-      (Set.mem_singleton_iff.mp (hz.subset (mem_orbit_self _))).symm
-  -- Read the equation `hk` in `Ω`: the element of `K` acts as `n` does.
-  rw [Subtype.ext_iff, smul_def, SubMulAction.val_smul, mk_smul] at hk
-  rw [smul_def, hk]
-
-/-- Let `G` act doubly transitively on `Ω`, and let `N` be a finite normal subgroup of `G` that
-acts faithfully on `Ω`. Then `N` acts freely on `Ω` if and only if it is commutative. -/
-theorem isCancelSMul_iff_isMulCommutative_of_normal (N : Subgroup G) [N.Normal] [Finite N]
-    [FaithfulSMul N Ω] [IsMultiplyPretransitive G Ω 2] :
-    IsCancelSMul N Ω ↔ IsMulCommutative N := by
-  have := isPreprimitive_of_is_two_pretransitive (G := G) (α := Ω) inferInstance
-  refine ⟨fun _ ↦ ?_, fun _ ↦ isCancelSMul_of_normal_of_isMulCommutative N⟩
-  obtain rfl | hN := eq_or_ne N ⊥
-  · infer_instance
-  -- A nontrivial `N` acting faithfully moves a point, so it is transitive, and hence regular, on
-  -- the finite type `Ω`, and a regular normal subgroup of a doubly transitive group is
-  -- commutative.
-  have := (nontrivial_iff_ne_bot N).mpr hN
-  have := FaithfulSMul.nonempty N Ω
-  have := IsQuasiPreprimitive.isPretransitive_of_normal_of_ne_bot (X := Ω) N hN
-  have : Finite Ω := .of_equiv N (regularEquiv N (Classical.arbitrary Ω))
-  exact (N.exists_prime_pow_eq_one_of_regular_normal (Ω := Ω)).1
-
 /-- Let `G` act doubly transitively on `Ω`. A finite minimal normal subgroup of `G` that acts
 faithfully and not freely on `Ω` is a simple group. Indeed, it acts primitively, so if it is not
 simple it has `(Nat.card Ω) ^ 2` elements; its point stabilizers then have `Nat.card Ω` elements,
@@ -318,14 +255,12 @@ theorem IsMinimalNormal.isMulCommutative_or_isSimpleGroup [Finite N] [FaithfulSM
         ∃ p : ℕ, p.Prime ∧ (∀ n : N, n ^ p = 1) ∧ ∃ d : ℕ, Nat.card Ω = p ^ d) ∨
       (IsPreprimitive N Ω ∧ ¬ IsCancelSMul N Ω ∧ IsSimpleGroup N ∧ ¬ IsMulCommutative N) := by
   have := hN.normal
-  have := isPreprimitive_of_is_two_pretransitive (G := G) (α := Ω) inferInstance
-  have htrans := IsQuasiPreprimitive.isPretransitive_of_normal_of_ne_bot (X := Ω) N hN.ne_bot
   by_cases hfree : IsCancelSMul N Ω
-  · -- The regular subgroup `N` is finite and not trivial, so `Ω` is finite and has a point.
+  · -- The nontrivial subgroup `N` acts faithfully, so `Ω` has a point.
     have := (nontrivial_iff_ne_bot N).mpr hN.ne_bot
     have := FaithfulSMul.nonempty N Ω
-    have : Finite Ω := .of_equiv N (regularEquiv N (Classical.arbitrary Ω))
-    exact Or.inl ⟨htrans, hfree, N.exists_prime_pow_eq_one_of_regular_normal⟩
+    obtain ⟨htrans, hab⟩ := N.exists_prime_pow_eq_one_of_normal_of_ne_bot (Ω := Ω) hN.ne_bot
+    exact Or.inl ⟨htrans, hfree, hab⟩
   · exact Or.inr ⟨hN.isCancelSMul_or_isPreprimitive.resolve_left hfree, hfree,
       hN.isSimpleGroup_of_not_isCancelSMul hfree,
       mt (isCancelSMul_iff_isMulCommutative_of_normal N).mpr hfree⟩
@@ -360,14 +295,43 @@ variable (Ω) in
 points. Then the socle of `G` is a minimal normal subgroup of `G`, and so the only one. -/
 theorem isMinimalNormal_socle_of_isMultiplyPretransitive_two [Finite G] [Nontrivial Ω]
     [FaithfulSMul G Ω] [IsMultiplyPretransitive G Ω 2] : (socle G).IsMinimalNormal := by
-  -- `G` moves a point, so it is not trivial, and has a minimal normal subgroup `M`.
+  -- `G` is transitive on at least two points, so it is not trivial, and has a minimal normal
+  -- subgroup `M`.
   have := isPretransitive_of_is_two_pretransitive (G := G) (α := Ω)
-  obtain ⟨a, b, hab⟩ := exists_pair_ne Ω
-  obtain ⟨g, hg⟩ := exists_smul_eq G a b
-  have : Nontrivial G := nontrivial_of_ne g 1 fun h ↦ hab (by rw [← hg, h, one_smul])
+  have : Nontrivial G := (surjective_smul G (Classical.arbitrary Ω)).nontrivial
   obtain ⟨M, hM, -⟩ := exists_isMinimalNormal_le (M := (⊤ : Subgroup G)) top_ne_bot
   have := hM.normal
   rwa [hM.socle_eq_of_centralizer_le
     (centralizer_le_self_of_normal_of_isMultiplyPretransitive_two Ω M hM.ne_bot)]
+
+/-- **Burnside's theorem**, in its combined form. A finite group `G` acting faithfully and doubly
+transitively on a type `Ω` has a normal subgroup contained in every nontrivial normal subgroup,
+and it is either regular and elementary abelian, or a simple group that is not commutative, has
+trivial centralizer, and acts primitively and not freely. When `Ω` has at least two points, this
+subgroup is the socle of `G`; when `Ω` has at most one point, `G` is trivial and the first
+alternative holds for the trivial subgroup. The statement combines
+`Subgroup.isMinimalNormal_socle_of_isMultiplyPretransitive_two`,
+`Subgroup.IsMinimalNormal.isMulCommutative_or_isSimpleGroup` and
+`Subgroup.centralizer_le_self_of_normal_of_isMultiplyPretransitive_two`. -/
+theorem exists_isCancelSMul_or_isSimpleGroup_of_isMultiplyPretransitive_two [Finite G]
+    [FaithfulSMul G Ω] [IsMultiplyPretransitive G Ω 2] :
+    (∃ N : Subgroup G, N.Normal ∧ IsPretransitive N Ω ∧ IsCancelSMul N Ω ∧
+        (∃ p : ℕ, p.Prime ∧ ∀ n : N, n ^ p = 1) ∧ IsMulCommutative N ∧
+        ∀ M : Subgroup G, M.Normal → M ≠ ⊥ → N ≤ M) ∨
+      (∃ T : Subgroup G, T.Normal ∧ IsSimpleGroup T ∧ ¬ IsMulCommutative T ∧
+        centralizer (T : Set G) = ⊥ ∧ IsPreprimitive T Ω ∧ ¬ IsCancelSMul T Ω ∧
+        ∀ M : Subgroup G, M.Normal → M ≠ ⊥ → T ≤ M) := by
+  obtain _ | _ := subsingleton_or_nontrivial Ω
+  · -- A group acting faithfully on at most one point is trivial.
+    exact Or.inl ⟨⊥, inferInstance, inferInstance, isCancelSMul_of_subsingleton,
+      ⟨2, Nat.prime_two, fun _ ↦ Subsingleton.elim _ _⟩, inferInstance, fun _ _ _ ↦ bot_le⟩
+  have hS := isMinimalNormal_socle_of_isMultiplyPretransitive_two (G := G) Ω
+  have hle (M : Subgroup G) := hS.le_of_centralizer_le
+    (centralizer_le_self_of_normal_of_isMultiplyPretransitive_two Ω (socle G) hS.ne_bot) (M := M)
+  obtain ⟨ht, hf, hc, p, hp, hpow, -⟩ | ⟨hprim, hf, hs, hnc⟩ :=
+    hS.isMulCommutative_or_isSimpleGroup (Ω := Ω)
+  · exact Or.inl ⟨socle G, hS.normal, ht, hf, ⟨p, hp, hpow⟩, hc, hle⟩
+  · exact Or.inr ⟨socle G, hS.normal, hs, hnc,
+      centralizer_eq_bot_of_isPreprimitive_of_not_isCancelSMul (socle G) hf, hprim, hf, hle⟩
 
 end Subgroup
