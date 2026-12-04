@@ -9,6 +9,7 @@ public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.NumberTheory.ArithmeticFunction.Defs
 
+import Mathlib.Algebra.Field.ZMod
 import Mathlib.Algebra.MvPolynomial.SchwartzZippel
 import Mathlib.Data.Nat.Factorization.Induction
 import TauCeti.Algebra.MvPolynomial.Eval
