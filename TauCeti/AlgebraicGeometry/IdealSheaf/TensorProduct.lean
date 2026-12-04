@@ -84,6 +84,11 @@ theorem mul_mem_sections_mul {I J : X.IdealSheafData} {U : X.Opens} {s t : Γ(X,
 
 variable (I J : X.IdealSheafData) (U : X.Opens)
 
+/-- The product of the ideals of sections is contained in the sections of the product ideal
+sheaf. -/
+lemma sections_mul_sections_le : I.sections U * J.sections U ≤ (I * J).sections U :=
+  Ideal.mul_le.mpr fun _ hs _ ht ↦ mul_mem_sections_mul hs ht
+
 /-- Multiplication of local functions, as a map from sections of `I` and `J` to sections of
 `I * J`. -/
 def sectionsMul (s : Γ(I.sheaf, U)) (t : Γ(J.sheaf, U)) : Γ((I * J).sheaf, U) :=
