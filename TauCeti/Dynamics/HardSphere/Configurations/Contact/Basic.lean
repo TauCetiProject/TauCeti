@@ -75,6 +75,29 @@ theorem contactPairs_comp (ε : ℝ) (Z : Fin N → X × V) (e : Equiv.Perm (Fin
       _ ↔ s(i, j) ∈ Sym2.map (e.symm : Fin N → Fin N) '' contactPairs ε Z := by
         rw [← he, hinj.mem_set_image]
 
+/-- Contact pairs depend only on the positions. -/
+theorem contactPairs_congr {ε : ℝ} {Z Z' : Fin N → X × V} (h : ∀ i, (Z i).1 = (Z' i).1) :
+    contactPairs ε Z = contactPairs ε Z' := by
+  ext q
+  induction q using Sym2.ind with
+  | h i j => simp only [mk_mem_contactPairs, h]
+
+/-- Being a contact matching depends only on the positions. -/
+theorem isContactMatching_congr {ε : ℝ} {Z Z' : Fin N → X × V} (h : ∀ i, (Z i).1 = (Z' i).1) :
+    IsContactMatching ε Z ↔ IsContactMatching ε Z' := by
+  rw [isContactMatching_iff, isContactMatching_iff, contactPairs_congr h]
+
+/-- Relabelling preserves contact matchings. -/
+theorem IsContactMatching.comp {ε : ℝ} {Z : Fin N → X × V} (hM : IsContactMatching ε Z)
+    (e : Equiv.Perm (Fin N)) : IsContactMatching ε (Z ∘ e) := by
+  rw [isContactMatching_iff, contactPairs_comp]
+  rintro _ ⟨p, hp, rfl⟩ _ ⟨q, hq, rfl⟩ hpq a ha haq
+  have hne : p ≠ q := fun h ↦ hpq (h ▸ rfl)
+  obtain ⟨b, hb, rfl⟩ := Sym2.mem_map.1 ha
+  obtain ⟨c, hc, hcb⟩ := Sym2.mem_map.1 haq
+  rw [e.symm.injective hcb] at hc
+  exact (isContactMatching_iff ε Z).1 hM hp hq hne b hb hc
+
 /-- Translating all positions leaves the unordered contact pairs unchanged. -/
 theorem contactPairs_translate {Y : Type*} [SeminormedAddCommGroup Y]
     (ε : ℝ) (Z : Fin N → Y × V) (a : Y) :

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Dynamics.HardSphere.Configurations.ContactScatter
+public import TauCeti.Dynamics.HardSphere.Configurations.Contact.Scatter
 public import TauCeti.Dynamics.HardSphere.Configurations.SignedContact
 
 /-!
@@ -40,7 +40,7 @@ theorem norm_e₀ : ‖e₀‖ = 1 := by simp
 
 theorem inner_e₀_self : inner ℝ e₀ e₀ = 1 := by simp
 
-/-- The only contact pair is `{0, 1}`. -/
+/-- `{0, 1}` is a contact pair. -/
 theorem mk_mem_contactPairs_outgoing : s(0, 1) ∈ contactPairs 1 outgoing := by
   rw [mk_mem_contactPairs]
   refine ⟨by decide, ?_⟩
@@ -78,9 +78,9 @@ theorem reversal_outgoing :
   obtain ⟨h₀, h₁⟩ := contactScatter_outgoing
   refine ⟨?_, ?_⟩
   · rw [reversal_apply, h₀, neg_zero]
-    rfl
+    simp [outgoing]
   · rw [reversal_apply, h₁]
-    rfl
+    simp [outgoing]
 
 /-- **Check: the reversed state is again outgoing**: its normal relative velocity is `1 > 0`. -/
 theorem normalVelocity_reversal_outgoing :
