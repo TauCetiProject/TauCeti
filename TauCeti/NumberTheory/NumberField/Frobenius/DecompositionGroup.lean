@@ -44,8 +44,6 @@ prime `τ • Q` gives the other.
 
 * `Ideal.orderOf_mk_inertia_eq_inertiaDeg_of_isArithFrobAt`: the order of arithmetic Frobenius
   in the quotient by normal inertia is the residue degree.
-* `Ideal.card_quotient_inertia_eq_card_primesOverFinset_mul_inertiaDeg`: the number of inertia
-  cosets in the Galois group is the number of primes above the base prime times the residue degree.
 
 * `Ideal.isUnramifiedAt_iff_inertia_eq_bot`: unramifiedness at `Q` is triviality of the
   inertia subgroup of `Q` in `Gal(L/K)`.
@@ -106,23 +104,6 @@ section
 variable {K L : Type*} [Field K] [Field L] [NumberField L] [Algebra K L] [IsGalois K L]
 
 /-! ### Unramifiedness and the inertia subgroup -/
-
-/-- The number of cosets of the inertia subgroup at `Q` in the Galois group equals the number
-of primes above the base prime `p` times the residue degree of `Q`. -/
-theorem card_quotient_inertia_eq_card_primesOverFinset_mul_inertiaDeg
-    (Q : Ideal (𝓞 L)) [Q.IsPrime] (p : IsDedekindDomain.HeightOneSpectrum (𝓞 K))
-    [Q.LiesOver p.asIdeal] :
-    Nat.card ((L ≃ₐ[K] L) ⧸ Q.inertia (L ≃ₐ[K] L)) =
-      (IsDedekindDomain.primesOverFinset p.asIdeal (𝓞 L)).card * Q.inertiaDeg (𝓞 K) := by
-  have : CharZero K := (algebraMap K L).charZero
-  have : NumberField K := { to_finiteDimensional := Module.Finite.left ℚ K L }
-  have h := Ideal.ncard_primesOver_mul_card_inertia_mul_finrank (G := L ≃ₐ[K] L) p.asIdeal Q
-  rw [← IsDedekindDomain.coe_primesOverFinset p.ne_bot (𝓞 L), Set.ncard_coe_finset] at h
-  have hi := (Q.inertia (L ≃ₐ[K] L)).card_eq_card_quotient_mul_card_subgroup
-  apply Nat.eq_of_mul_eq_mul_right (Nat.card_pos (α := Q.inertia (L ≃ₐ[K] L)))
-  calc
-    _ = Nat.card (L ≃ₐ[K] L) := hi.symm
-    _ = _ := by simpa only [mul_assoc, mul_comm, mul_left_comm] using h.symm
 
 /-- **Unramified means trivial inertia.** For a finite Galois extension `L / K` of number fields,
 `L / K` is unramified at a prime `Q` of `𝓞 L` exactly when the inertia subgroup of `Q` in
@@ -252,7 +233,10 @@ theorem orderOf_stabilizerHom_eq_inertiaDeg_of_isArithFrobAt (Q : Ideal (𝓞 L)
     Ideal.inertiaDeg_eq_of_isMaximal (Q.under (𝓞 K)) Q]
 
 /-- If inertia is normal in the ambient Galois group, the image of an arithmetic Frobenius in
-that group's quotient by inertia has order the residue degree. -/
+that group's quotient by inertia has order the residue degree.
+
+Adapted from the order formula in Axiom Math's `frobeniusQuotientOrder` in
+*DedekindZetaZeroFree*. -/
 theorem orderOf_mk_inertia_eq_inertiaDeg_of_isArithFrobAt (Q : Ideal (𝓞 L)) [Q.IsPrime]
     [(Q.inertia (L ≃ₐ[K] L)).Normal] {σ : L ≃ₐ[K] L} (hσ : IsArithFrobAt (𝓞 K) σ Q) :
     orderOf (QuotientGroup.mk' (Q.inertia (L ≃ₐ[K] L)) σ) = Q.inertiaDeg (𝓞 K) := by

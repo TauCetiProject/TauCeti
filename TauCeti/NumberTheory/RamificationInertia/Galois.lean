@@ -70,6 +70,9 @@ transitivity.
 * `Ideal.ramificationIdx_mul_inertiaDeg_eq_natCard_iff_forall_smul_eq`: a prime has `e * f = |G|`
   exactly when `G` fixes it.
 * `Ideal.card_inertia_eq_ramificationIdx`: the un-`In` form of the inertia count.
+* `Ideal.card_quotient_inertia_eq_card_primesOverFinset_mul_inertiaDeg`: the number of inertia
+  cosets in a number-field Galois group is the number of primes above the base prime times
+  the residue degree.
 * `Ideal.isUnramifiedAt_pointwise_smul_iff`: unramifiedness is invariant under translation by
   an algebra automorphism.
 * `Ideal.isUnramifiedAt_of_isUnramifiedAt_of_isGaloisGroup`: unramifiedness transfers between
@@ -289,6 +292,28 @@ theorem card_inertia_eq_ramificationIdx (R : Type*) {S : Type*} [CommRing R] [Co
   have := IsGaloisGroup.finite G R S
   (card_inertia_eq_ramificationIdxIn (G := G) (P.under R) P).trans
     (ramificationIdxIn_eq_ramificationIdx (P.under R) P G)
+
+open scoped NumberField in
+/-- The number of cosets of the inertia subgroup at `Q` in the Galois group equals the number
+of primes above the base prime `p` times the residue degree of `Q`.
+
+Adapted from the cardinality formula in Axiom Math's `frobeniusQuotientOrder` in
+*DedekindZetaZeroFree*. -/
+theorem card_quotient_inertia_eq_card_primesOverFinset_mul_inertiaDeg
+    {K L : Type*} [Field K] [Field L] [NumberField L] [Algebra K L] [IsGalois K L]
+    (Q : Ideal (𝓞 L)) [Q.IsPrime] (p : IsDedekindDomain.HeightOneSpectrum (𝓞 K))
+    [Q.LiesOver p.asIdeal] :
+    Nat.card ((L ≃ₐ[K] L) ⧸ Q.inertia (L ≃ₐ[K] L)) =
+      (IsDedekindDomain.primesOverFinset p.asIdeal (𝓞 L)).card * Q.inertiaDeg (𝓞 K) := by
+  have : CharZero K := (algebraMap K L).charZero
+  have : NumberField K := { to_finiteDimensional := Module.Finite.left ℚ K L }
+  have h := Ideal.ncard_primesOver_mul_card_inertia_mul_finrank (G := L ≃ₐ[K] L) p.asIdeal Q
+  rw [← IsDedekindDomain.coe_primesOverFinset p.ne_bot (𝓞 L), Set.ncard_coe_finset] at h
+  have hi := (Q.inertia (L ≃ₐ[K] L)).card_eq_card_quotient_mul_card_subgroup
+  apply Nat.eq_of_mul_eq_mul_right (Nat.card_pos (α := Q.inertia (L ≃ₐ[K] L)))
+  calc
+    _ = Nat.card (L ≃ₐ[K] L) := hi.symm
+    _ = _ := by simpa only [mul_assoc, mul_comm, mul_left_comm] using h.symm
 
 section Unramified
 
