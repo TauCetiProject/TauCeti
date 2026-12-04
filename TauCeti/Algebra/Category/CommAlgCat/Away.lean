@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Category.CommAlgCat.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Defs
 public import Mathlib.RingTheory.Localization.Away.Basic
-import Mathlib.Algebra.Prime.Lemmas
 import TauCeti.RingTheory.Localization.Away.Gluing
 
 /-!
@@ -31,11 +30,6 @@ For a commutative `R`-algebra `A` and `f : A`, this file packages the localizati
 * `TauCeti.CommAlgCat.existsUnique_comp_principalLocalizationMap_eq`: algebra maps into the
   localizations `A[1/fᵢ]` at a family generating the unit ideal that agree on the overlaps glue to
   a unique algebra map into `A`.
-* `CommAlgCat.exists_comp_principalLocalizationMap_eq`: a map into `A[1/f]` with values in the
-  image of an injective `A ⟶ A[1/f]` factors through it.
-* `CommAlgCat.exists_algebraMap_eq_of_awayToAwayRight_eq`: in a domain, if `f` is prime and does not
-  divide `g ≠ 0`, an element of `A[1/f]` agreeing in `A[1/(f g)]` with an element of `A[1/g]`
-  comes from `A`.
 * `CommAlgCat.exists_principalLocalizationMap_comp_comp_eq`: an iterated principal localization
   is dominated by a single principal localization.
 -/
@@ -240,58 +234,6 @@ theorem exists_principalLocalizationMap_comp_comp_eq {A : CommAlgCat.{u} R} {f h
     exact isUnit_of_mul_isUnit_left hu
   refine ⟨awayLift (A := of R (Localization.Away f)) x (awayLift f _ hu₁) hu₂, ?_⟩
   rw [principalLocalizationMap_awayLift, principalLocalizationMap_awayLift]
-
-section Injective
-
-variable {A : CommAlgCat.{u} R}
-
-/-- A map `α : C ⟶ A[1/f]` whose values come from `A`, for `A ⟶ A[1/f]` injective, factors
-through `A ⟶ A[1/f]`. -/
-theorem exists_comp_principalLocalizationMap_eq {f : A}
-    (hinj : Function.Injective (algebraMap A (Localization.Away f))) {C : CommAlgCat.{u} R}
-    (α : C ⟶ of R (Localization.Away f))
-    (hα : ∀ c, ∃ a : A, algebraMap A (Localization.Away f) a = α c) :
-    ∃ γ : C ⟶ A, γ ≫ principalLocalizationMap A f = α := by
-  let ι := (principalLocalizationMap A f).hom
-  have hιapp (a : A) : ι a = algebraMap A (Localization.Away f) a :=
-    principalLocalizationMap_apply A f a
-  have hι : Function.Injective ι := fun a b hab ↦ hinj (by rwa [hιapp, hιapp] at hab)
-  have hrange (c : C) : α.hom c ∈ ι.range := by
-    obtain ⟨a, ha⟩ := hα c
-    exact ⟨a, (hιapp a).trans ha⟩
-  let e := AlgEquiv.ofInjective ι hι
-  refine ⟨ofHom ((e.symm : ι.range →ₐ[R] A).comp (α.hom.codRestrict ι.range hrange)), ?_⟩
-  ext c
-  rw [CommAlgCat.hom_comp, AlgHom.comp_apply, hom_ofHom, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
-    ← AlgEquiv.ofInjective_apply ι hι, AlgEquiv.apply_symm_apply, AlgHom.coe_codRestrict]
-
-/-- In a domain, if `f` is prime and does not divide `g ≠ 0`, then an element of `A[1/f]` that
-agrees in `A[1/(f g)]` with an element of `A[1/g]` comes from `A`. -/
-theorem exists_algebraMap_eq_of_awayToAwayRight_eq [IsDomain A] {f g : A} (hf : Prime f)
-    (hfg : ¬ f ∣ g) (hg : g ≠ 0) (a : Localization.Away f) (b : Localization.Away g)
-    (hab : awayToAwayRight f g a = awayToAwayLeft g f b) :
-    ∃ c : A, algebraMap A (Localization.Away f) c = a := by
-  obtain ⟨⟨a₀, _, m, rfl⟩, ha⟩ := IsLocalization.surj (Submonoid.powers f) a
-  obtain ⟨⟨b₀, _, n, rfl⟩, hb⟩ := IsLocalization.surj (Submonoid.powers g) b
-  dsimp only at ha hb
-  have ha' := congrArg (awayToAwayRight f g) ha
-  have hb' := congrArg (awayToAwayLeft g f) hb
-  rw [map_mul, awayToAwayRight_algebraMap, awayToAwayRight_algebraMap] at ha'
-  rw [map_mul, awayToAwayLeft_algebraMap, awayToAwayLeft_algebraMap] at hb'
-  have hinj := IsLocalization.injective (Localization.Away (f * g))
-    (powers_le_nonZeroDivisors_of_noZeroDivisors (mul_ne_zero hf.ne_zero hg))
-  have heq : a₀ * g ^ n = b₀ * f ^ m := hinj (by
-    rw [map_mul, map_mul, ← ha', ← hb', hab]
-    ring)
-  obtain ⟨c, rfl⟩ := hf.pow_dvd_of_dvd_mul_right m (fun h ↦ hfg (hf.dvd_of_dvd_pow h))
-    ⟨b₀, by rw [heq, mul_comm]⟩
-  refine ⟨c, ?_⟩
-  have hu : IsUnit (algebraMap A (Localization.Away f) (f ^ m)) :=
-    IsLocalization.map_units _ (⟨f ^ m, m, rfl⟩ : Submonoid.powers f)
-  apply hu.mul_left_cancel
-  rw [← map_mul, ← ha, mul_comm]
-
-end Injective
 
 end CommAlgCat
 

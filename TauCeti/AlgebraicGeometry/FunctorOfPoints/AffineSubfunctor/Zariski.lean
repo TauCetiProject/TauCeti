@@ -8,6 +8,9 @@ module
 public import Mathlib.CategoryTheory.Sites.Subsheaf
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.AffineSubfunctor.Basic
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Zariski.Basic
+public import TauCeti.RingTheory.Regular.RegularSequence
+import TauCeti.Algebra.Category.CommAlgCat.Basic
+import TauCeti.RingTheory.Regular.PrimePair
 import Mathlib.Algebra.MvPolynomial.Division
 import Mathlib.RingTheory.Int.Basic
 import Mathlib.RingTheory.Polynomial.Basic
@@ -24,10 +27,10 @@ involve the algebraic Zariski topology on `(CommAlgCat R)ᵒᵖ`.
   opens `D(f)`, `f ∈ I`: for a point of `D(I)`, the sieve of arrows along which it lands in some
   `D(f)` is a Zariski covering sieve. Hence `D(I)` lies in the Zariski sheafification of the
   presheaf union of the `D(f)` (`openSubfunctor_le_sheafify_iSup`).
-* `eq_top_of_isRepresentable_openSubfunctor_pair`: if `A ⟶ A[1/f]` is injective, `A` glues along
-  the cover of `D(f, g)` by `D(f)` and `D(g)` (an element of `A[1/f]` that agrees in
-  `A[1/(f g)]` with an element of `A[1/g]` comes from `A`), and `D(f, g)` is representable, then
-  `(f, g)` is the unit ideal.
+* `eq_top_of_isRepresentable_openSubfunctor_pair`: if `[f, g]` is a weakly `A`-regular sequence,
+  so that `A` glues along the cover of `D(f, g)` by `D(f)` and `D(g)`
+  (`RingTheory.Sequence.IsWeaklyRegular.existsUnique_algebraMap_eq`), and `D(f, g)` is
+  representable, then `(f, g)` is the unit ideal.
 * `not_isRepresentable_openSubfunctor_two_X`: `D(2, x) ⊆ h_{ℤ[x]}` is not representable.
 * `not_exists_closedSubfunctor_eq_sheafify_sup`: on `k[x, y]` for a domain `k`, the Zariski
   sheafification of the presheaf union `V(x) ⊔ V(y)` is not a closed subfunctor: after localizing
@@ -98,14 +101,44 @@ section Representable
 
 variable {A : CommAlgCat.{u} R}
 
-/-- If `A` glues along the cover of `D(f, g)` by `D(f)` and `D(g)`, so that an element of `A[1/f]`
-that agrees in `A[1/(f g)]` with an element of `A[1/g]` comes from `A`, and `A ⟶ A[1/f]` is
-injective, then
-`D(f, g)` is representable only if `(f, g)` is the unit ideal. -/
+/-- For a weakly regular sequence `[f, g]` on `A`, maps `α : C ⟶ A[1/f]` and `β : C ⟶ A[1/g]` that
+agree in `A[1/(f g)]` glue to a map `γ : C ⟶ A`; moreover `A ⟶ A[1/f]` is injective. -/
+private theorem exists_comp_principalLocalizationMap_eq_of_isWeaklyRegular {f g : A}
+    (hfg : RingTheory.Sequence.IsWeaklyRegular A [f, g]) {C : CommAlgCat.{u} R}
+    (α : C ⟶ of R (Localization.Away f)) (β : C ⟶ of R (Localization.Away g))
+    (hαβ : α ≫ awayToAwayRight f g = β ≫ awayToAwayLeft g f) :
+    ∃ γ : C ⟶ A, γ ≫ principalLocalizationMap A f = α ∧
+      Function.Injective (principalLocalizationMap A f).hom := by
+  -- `A ⟶ A[1/f]` is injective since `f` is a non-zero-divisor.
+  have hf : IsSMulRegular A f :=
+    ((RingTheory.Sequence.isWeaklyRegular_cons_iff A f [g]).1 hfg).1
+  have hinj : Function.Injective (principalLocalizationMap A f).hom := fun a b hab ↦ by
+    rw [principalLocalizationMap_apply, principalLocalizationMap_apply, ← sub_eq_zero, ← map_sub,
+      IsLocalization.map_eq_zero_iff (Submonoid.powers f)] at hab
+    obtain ⟨⟨_, n, rfl⟩, hn⟩ := hab
+    exact sub_eq_zero.1 ((hf.pow n) (show f ^ n • (a - b) = f ^ n • 0 by
+      rw [smul_eq_mul, smul_zero]
+      exact hn))
+  -- The `CommAlgCat` overlap maps are the ring-level ones used by the gluing theorem.
+  have hR : (awayToAwayRight f g).hom.toRingHom =
+      IsLocalization.Away.awayToAwayRight f g (P := Localization.Away (f * g)) :=
+    IsLocalization.ringHom_ext (Submonoid.powers f) <| RingHom.ext fun a ↦ by
+      rw [RingHom.comp_apply, RingHom.comp_apply, IsLocalization.Away.awayToAwayRight_eq]
+      exact awayToAwayRight_algebraMap f g a
+  have hL : (awayToAwayLeft g f).hom.toRingHom =
+      IsLocalization.Away.awayToAwayLeft g f (P := Localization.Away (f * g)) :=
+    IsLocalization.ringHom_ext (Submonoid.powers g) <| RingHom.ext fun a ↦ by
+      rw [RingHom.comp_apply, RingHom.comp_apply, IsLocalization.Away.awayToAwayLeft_eq]
+      exact awayToAwayLeft_algebraMap g f a
+  refine (exists_comp_eq_of_injective _ hinj α fun c ↦ ?_).imp fun _ h ↦ ⟨h, hinj⟩
+  obtain ⟨r, ⟨hr, -⟩, -⟩ := hfg.existsUnique_algebraMap_eq (α c) (β c)
+    (by rw [← hR, ← hL]; exact ConcreteCategory.congr_hom hαβ c)
+  exact ⟨r, (principalLocalizationMap_apply A f r).trans hr⟩
+
+/-- If `[f, g]` is a weakly `A`-regular sequence, then `D(f, g)` is representable only if `(f, g)`
+is the unit ideal. -/
 theorem eq_top_of_isRepresentable_openSubfunctor_pair {f g : A}
-    (hinj : Function.Injective (algebraMap A (Localization.Away f)))
-    (hglue : ∀ (a : Localization.Away f) (b : Localization.Away g),
-      awayToAwayRight f g a = awayToAwayLeft g f b → ∃ c : A, algebraMap A _ c = a)
+    (hfg : RingTheory.Sequence.IsWeaklyRegular A [f, g])
     (h : (openSubfunctor A (Ideal.span {f, g})).toFunctor.IsRepresentable) :
     Ideal.span {f, g} = ⊤ := by
   -- A representing algebra `C` with universal point `ψ₀ : A ⟶ C` receives the points
@@ -137,12 +170,10 @@ theorem eq_top_of_isRepresentable_openSubfunctor_pair {f g : A}
   have hαβ : α ≫ awayToAwayRight f g = β ≫ awayToAwayLeft g f := uniq _ _ (by
     rw [← Category.assoc, hα, ← Category.assoc, hβ, principalLocalizationMap_awayToAwayRight,
       principalLocalizationMap_awayToAwayLeft])
-  obtain ⟨γ, hγ⟩ := exists_comp_principalLocalizationMap_eq hinj α fun c ↦
-    hglue (α c) (β c) (ConcreteCategory.congr_hom hαβ c)
+  obtain ⟨γ, hγ, hinj⟩ := exists_comp_principalLocalizationMap_eq_of_isWeaklyRegular hfg α β hαβ
   have hid : ψ₀ ≫ γ = 𝟙 A := by
     ext a
     apply hinj
-    rw [← principalLocalizationMap_apply, ← principalLocalizationMap_apply]
     exact ConcreteCategory.congr_hom
       (show ψ₀ ≫ γ ≫ principalLocalizationMap A f = 𝟙 A ≫ principalLocalizationMap A f by
         rw [hγ, hα, Category.id_comp]) a
@@ -163,12 +194,11 @@ private theorem span_two_X_ne_top : Ideal.span {(2 : Polynomial ℤ), Polynomial
   have h1 : (1 : Polynomial ℤ) ∈ RingHom.ker ε := hle (h ▸ Submodule.mem_top)
   simp [ε] at h1
 
-/-- `D(2, x) ⊆ h_{ℤ[x]}` is not representable: `ℤ[x]` glues along its cover by `D(2)` and `D(x)`,
-but `(2, x)` is a proper ideal. -/
+/-- `D(2, x) ⊆ h_{ℤ[x]}` is not representable: `[2, x]` is a weakly regular sequence on `ℤ[x]`, so
+`ℤ[x]` glues along the cover of `D(2, x)` by `D(2)` and `D(x)`, but `(2, x)` is a proper ideal. -/
 theorem not_isRepresentable_openSubfunctor_two_X :
     ¬ (openSubfunctor (of ℤ (Polynomial ℤ))
       (Ideal.span {(2 : Polynomial ℤ), Polynomial.X})).toFunctor.IsRepresentable := fun h ↦ by
-  have : IsDomain (of ℤ (Polynomial ℤ)) := inferInstanceAs (IsDomain (Polynomial ℤ))
   have h2 : Prime (2 : Polynomial ℤ) := by
     simpa using Polynomial.prime_C_iff.2 Int.prime_two
   have h2X : ¬ (2 : Polynomial ℤ) ∣ Polynomial.X := by
@@ -176,8 +206,7 @@ theorem not_isRepresentable_openSubfunctor_two_X :
     intro h
     simpa using h 1
   exact span_two_X_ne_top <| eq_top_of_isRepresentable_openSubfunctor_pair
-    (IsLocalization.injective _ (powers_le_nonZeroDivisors_of_noZeroDivisors h2.ne_zero))
-    (exists_algebraMap_eq_of_awayToAwayRight_eq h2 h2X Polynomial.X_ne_zero) h
+    (RingTheory.Sequence.isWeaklyRegular_pair_of_prime h2 h2X) h
 
 end Representable
 
