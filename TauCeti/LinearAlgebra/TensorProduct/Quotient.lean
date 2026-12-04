@@ -105,6 +105,19 @@ relations, for instance the rationalisation of a module over an integral group r
   then so is `A ⊗[R] M`.
 * `TauCeti.finite_baseChange_of_finite_quotSMulTop`: in characteristic `ℓ`, `k ⊗_ℤ V` is finitely
   generated over `k` when `V ⧸ ℓV` is finite.
+* `LinearMap.exact_smul_lTensor`, `LinearMap.exact_smul_rTensor`: tensoring preserves exactness of
+  `(r • ·)` followed by a surjective linear map.
+* `LinearMap.lTensor_bijective_of_exact_smul`, `LinearMap.rTensor_bijective_of_exact_smul`: a
+  reduction modulo `r` becomes bijective after tensoring with a module killed by `r`.
+
+## Attribution
+
+`LinearMap.exact_smul_lTensor`, `LinearMap.exact_smul_rTensor`,
+`LinearMap.lTensor_bijective_of_exact_smul`, and `LinearMap.rTensor_bijective_of_exact_smul` are
+adapted from `New.Variety.IsReductionMod.lTensor` and `New.Variety.IsReductionMod.bijective_rTensor`
+in `src/Lib/PadicComparison/Descent/TestCategory.lean` of
+[grh-lean](https://github.com/lsernau/grh-lean) (commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -816,3 +829,51 @@ theorem quotient_iff :
     simp [ts, t, e]
 
 end IsBaseChange
+
+section ReductionMod
+
+variable {R M M' : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+  [AddCommGroup M'] [Module R M'] {r : R}
+
+/-- If `f : M →ₗ[R] M'` is surjective with kernel `r • M`, then `f.lTensor L` has kernel
+`r • (L ⊗[R] M)`. -/
+theorem LinearMap.exact_smul_lTensor (L : Type*) [AddCommGroup L] [Module R L]
+    {f : M →ₗ[R] M'} (hf_exact : Function.Exact (r • ·) f) (hf_surj : Function.Surjective f) :
+    Function.Exact (r • · : L ⊗[R] M → L ⊗[R] M) (f.lTensor L) := by
+  have h := lTensor_exact L (f := DistribSMul.toLinearMap R M r)
+    (fun x ↦ by simpa [Set.mem_range, DistribSMul.toLinearMap_apply] using hf_exact x) hf_surj
+  rwa [LinearMap.lTensor_smul_action] at h
+
+/-- If `f : M →ₗ[R] M'` is surjective with kernel `r • M`, then `f.rTensor L` has kernel
+`r • (M ⊗[R] L)`. -/
+theorem LinearMap.exact_smul_rTensor (L : Type*) [AddCommGroup L] [Module R L]
+    {f : M →ₗ[R] M'} (hf_exact : Function.Exact (r • ·) f) (hf_surj : Function.Surjective f) :
+    Function.Exact (r • · : M ⊗[R] L → M ⊗[R] L) (f.rTensor L) := by
+  have h := rTensor_exact L (f := DistribSMul.toLinearMap R M r)
+    (fun x ↦ by simpa [Set.mem_range, DistribSMul.toLinearMap_apply] using hf_exact x) hf_surj
+  rwa [LinearMap.rTensor_smul_action] at h
+
+/-- If `f : M →ₗ[R] M'` is surjective with kernel `r • M` and `r` kills `L`, then `f.lTensor L` is
+bijective. -/
+theorem LinearMap.lTensor_bijective_of_exact_smul {L : Type*} [AddCommGroup L] [Module R L]
+    {f : M →ₗ[R] M'} (hf_exact : Function.Exact (r • ·) f) (hf_surj : Function.Surjective f)
+    (hL : ∀ y : L, r • y = 0) : Function.Bijective (f.lTensor L) := by
+  have h_exact := f.exact_smul_lTensor L hf_exact hf_surj
+  have h_zero : (DistribSMul.toLinearMap R (L ⊗[R] M) r) = 0 :=
+    TensorProduct.ext' fun x y ↦ by simp [TensorProduct.smul_tmul', hL]
+  exact ⟨(LinearMap.injective_iff_eq_zero_of_exact h_exact).mpr h_zero,
+    LinearMap.lTensor_surjective L hf_surj⟩
+
+/-- If `f : M →ₗ[R] M'` is surjective with kernel `r • M` and `r` kills `L`, then `f.rTensor L` is
+bijective. -/
+theorem LinearMap.rTensor_bijective_of_exact_smul {L : Type*} [AddCommGroup L] [Module R L]
+    {f : M →ₗ[R] M'} (hf_exact : Function.Exact (r • ·) f) (hf_surj : Function.Surjective f)
+    (hL : ∀ y : L, r • y = 0) : Function.Bijective (f.rTensor L) := by
+  have h_exact := f.exact_smul_rTensor L hf_exact hf_surj
+  have h_zero : (DistribSMul.toLinearMap R (M ⊗[R] L) r) = 0 :=
+    TensorProduct.ext' fun x y ↦ by
+      simp [TensorProduct.smul_tmul', TensorProduct.smul_tmul, hL]
+  exact ⟨(LinearMap.injective_iff_eq_zero_of_exact h_exact).mpr h_zero,
+    LinearMap.rTensor_surjective L hf_surj⟩
+
+end ReductionMod
