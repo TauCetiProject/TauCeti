@@ -364,14 +364,9 @@ theorem polylog_inversion (n : ℕ) {z : ℂ} (hz : ¬(z.im = 0 ∧ 0 ≤ z.re �
 `Li₂(z) + Li₂(1/z) = -π²/6 - Log(-z)² / 2`. -/
 theorem polylog_two_add_polylog_two_inv {z : ℂ} (hz : ¬(z.im = 0 ∧ 0 ≤ z.re ∧ z.re ≤ 1)) :
     polylog 2 z + polylog 2 z⁻¹ = -((π : ℂ) ^ 2 / 6) - log (-z) ^ 2 / 2 := by
-  -- The second Bernoulli polynomial is `B₂ = X² - X + 1/6`.
-  have hB2 : Polynomial.bernoulli 2 = .X ^ 2 - .X + .C 6⁻¹ := by
-    norm_num [Polynomial.bernoulli, Finset.sum_range_succ, Polynomial.monomial_one_right_eq_X_pow,
-      Polynomial.monomial_one_one_eq_X]
-    ring
   have h := polylog_inversion 2 hz
-  simp only [hB2, map_add, map_sub, map_pow, Polynomial.aeval_X, Polynomial.aeval_C,
-    eq_ratCast] at h
+  simp only [Polynomial.bernoulli_two, map_add, map_sub, map_pow, Polynomial.aeval_X,
+    Polynomial.aeval_C, eq_ratCast] at h
   have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
   linear_combination (norm := skip) h
   field_simp
