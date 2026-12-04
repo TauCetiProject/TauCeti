@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.RingHomProperties
 public import Mathlib.RingTheory.TensorProduct.Quotient
+import TauCeti.RingTheory.TensorProduct.Quotient
 
 /-!
 # Base-change properties of induced quotient maps
@@ -17,8 +18,6 @@ This applies, in particular, to faithful flatness and finite presentation.
 -/
 
 public section
-
-open scoped TensorProduct
 
 namespace RingHom.IsStableUnderBaseChange
 
@@ -31,13 +30,8 @@ theorem quotientMap
     {A B : Type u} [CommRing A] [CommRing B] (f : A →+* B) (I : Ideal A) (hf : P f) :
     P (Ideal.quotientMap (I.map f) f Ideal.le_comap_map) := by
   algebraize [f]
-  let e := Algebra.TensorProduct.quotIdealMapEquivQuotTensor B I
-  let : Algebra B ((A ⧸ I) ⊗[A] B) := Algebra.TensorProduct.rightAlgebra
   have : Algebra.IsPushout A B (A ⧸ I) (B ⧸ I.map (algebraMap A B)) :=
-    (Algebra.IsPushout.of_equiv e.symm (by
-      ext b
-      exact e.symm_apply_eq.2
-        (Algebra.TensorProduct.quotIdealMapEquivQuotTensor_mk B I b).symm)).symm
+    TauCeti.quotient_map_isPushout B I
   -- The quotient algebra structure on `B ⧸ I.map f` is induced by this very quotient map.
   exact hP A B (A ⧸ I) (B ⧸ I.map (algebraMap A B)) hf
 
