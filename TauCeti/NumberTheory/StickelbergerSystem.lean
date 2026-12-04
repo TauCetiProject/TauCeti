@@ -21,9 +21,8 @@ This file provides the purely algebraic core of this formalism, independent of c
 
 * `TauCeti.IsStickelbergerSystem`: the predicate that a twisting character `ϑ`, a list of
   exponents, and a family `Θ_Q` form a Stickelberger system for a base element `g₀` at which `ϑ`
-  is nontrivial, with `TauCeti.IsStickelbergerSystem.twistChar_ne_one`, the multi-place norm
-  relation `TauCeti.IsStickelbergerSystem.evalMonoidAlgebra_element_union`, and its empty-base
-  specialization `TauCeti.IsStickelbergerSystem.evalMonoidAlgebra_element_of_isAux`.
+  is nontrivial, with `TauCeti.IsStickelbergerSystem.twistChar_ne_one` and the multi-place norm
+  relation `TauCeti.IsStickelbergerSystem.evalMonoidAlgebra_element_union`.
 
 The trivial-character evaluations of `Θ_Q` lie in the image of `algebraMap O K` by
 `TauCeti.evalMonoidAlgebra_const_one_mem_range`.
@@ -101,23 +100,6 @@ theorem evalMonoidAlgebra_element_union
       haux ψ (hMod_mono Finset.subset_union_left hψ) (φ v) hφv
     rw [hinsert, Finset.prod_insert hv,
       ih hdisj' (hAux_anti (Finset.subset_insert _ _) haux) hφ', mul_assoc, mul_comm (∏ _ ∈ _, _)]
-
-/-- Empty-base specialization of `evalMonoidAlgebra_element_union`: for an auxiliary set `I` and
-a character `ψ` of modulus `∅`, evaluating `element I` at `ψ` multiplies the `∅`-evaluation by
-the product of the symmetric Euler factors over `I`. -/
-theorem evalMonoidAlgebra_element_of_isAux
-    (h : IsStickelbergerSystem O C lift IsAux HasModulus q IsFrob g₀ twistChar exponents element)
-    {I : Finset ι} {ψ : G →* K}
-    (hAux_anti : ∀ {A B : Finset ι}, A ⊆ B → IsAux B → IsAux A)
-    (hMod_mono : ∀ {A B : Finset ι}, A ⊆ B → HasModulus A ψ → HasModulus B ψ)
-    (haux : IsAux I) (hψ : HasModulus ∅ ψ)
-    {φ : ι → G} (hφ : ∀ v ∈ I, IsFrob v (φ v)) :
-    evalMonoidAlgebra (lift I) ψ (element I) =
-      evalMonoidAlgebra (lift ∅) ψ (element ∅) *
-        ∏ v ∈ I, symmetricEulerFactor exponents ((twistChar (φ v) : K) * ψ (φ v)) (q v) := by
-  have h' := h.evalMonoidAlgebra_element_union hAux_anti hMod_mono (Finset.disjoint_empty_left I)
-    (by simpa using haux) hψ hφ
-  rwa [Finset.empty_union] at h'
 
 end IsStickelbergerSystem
 
