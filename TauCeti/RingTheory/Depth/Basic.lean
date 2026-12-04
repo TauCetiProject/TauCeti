@@ -110,9 +110,9 @@ The regular-sequence transfer lemmas for linear maps live in
   `TauCeti.RingTheory.Ideal.AssociatedPrime.Localization`.
 * `TauCeti.depth_localizedModule_quotSMulTop_add_one`: dividing a module by an `M`-regular
   element of a prime `p` lowers the depth of the localization at `p` by exactly one.
-* `IsLocalRing.depth_le_depth_localizedModule_add_ringKrullDim_quotient`: localization at a
+* `Ideal.depth_le_depth_localizedModule_add_ringKrullDim_quotient`: localization at a
   prime `p` lowers depth by at most the dimension of `R ⧸ p`.
-* `IsLocalRing.depth_le_depth_add_ringKrullDim_quotient_of_isLocalizedModule`: the same bound
+* `Ideal.depth_le_depth_add_ringKrullDim_quotient_of_isLocalizedModule`: the same bound
   for any presentation of the localized ring and module.
 
 The two quotient-depth results, together with Mathlib's
@@ -891,7 +891,7 @@ theorem depth_localizedModule_quotSMulTop_add_one {a : R}
 
 end TauCeti
 
-namespace IsLocalRing
+namespace Ideal
 
 variable {R : Type u} [CommRing R] [IsLocalRing R] [IsNoetherianRing R]
   {M : Type v} [AddCommGroup M] [Module R M] [Small.{v} R] [Module.Finite R M]
@@ -904,8 +904,8 @@ the associated-prime argument formalized in [AxiomMath/Stacks](
 https://github.com/AxiomMath/Stacks/blob/ea58435651f8d008abd1b5ec5e534e75a56957bb/StacksFrontier/RingTheory/Depth/Localization.lean#L540-L603).
 -/
 theorem depth_le_depth_localizedModule_add_ringKrullDim_quotient (p : Ideal R) [p.IsPrime] :
-    (depth (ModuleCat.of R M) : WithBot ℕ∞) ≤
-      (depth (ModuleCat.of (Localization.AtPrime p)
+    (IsLocalRing.depth (ModuleCat.of R M) : WithBot ℕ∞) ≤
+      (IsLocalRing.depth (ModuleCat.of (Localization.AtPrime p)
         (LocalizedModule p.primeCompl M)) : WithBot ℕ∞) + ringKrullDim (R ⧸ p) := by
   let P : PrimeSpectrum R := ⟨p, inferInstance⟩
   rw [← P.coheight_eq_ringKrullDim_quotient, ← WithBot.coe_add, WithBot.coe_le_coe,
@@ -919,7 +919,7 @@ theorem depth_le_depth_localizedModule_add_ringKrullDim_quotient (p : Ideal R) [
     -- An associated prime containing p would bound the depth by the coheight of p.
     obtain ⟨x, hxp, hreg⟩ := (p.exists_mem_isSMulRegular_iff (M := M)).2 fun q hq hpq ↦ by
       let Q : PrimeSpectrum R := ⟨q, hq.isPrime⟩
-      have hQ : depth (ModuleCat.of R M) ≤ Order.coheight Q := by
+      have hQ : IsLocalRing.depth (ModuleCat.of R M) ≤ Order.coheight Q := by
         apply WithBot.coe_le_coe.mp
         rw [Q.coheight_eq_ringKrullDim_quotient]
         exact depth_le_ringKrullDim_quotient_of_isAssociatedPrime hq
@@ -938,9 +938,9 @@ theorem depth_le_depth_add_ringKrullDim_quotient_of_isLocalizedModule (p : Ideal
     (B : Type*) [CommRing B] [IsLocalRing B] [Algebra R B] [IsLocalization.AtPrime B p]
     {N : Type w} [AddCommGroup N] [Module R N] [Module B N] [IsScalarTower R B N] [Small.{w} B]
     (f : M →ₗ[R] N) [IsLocalizedModule p.primeCompl f] :
-    (depth (ModuleCat.of R M) : WithBot ℕ∞) ≤
-      (depth (ModuleCat.of B N) : WithBot ℕ∞) + ringKrullDim (R ⧸ p) := by
+    (IsLocalRing.depth (ModuleCat.of R M) : WithBot ℕ∞) ≤
+      (IsLocalRing.depth (ModuleCat.of B N) : WithBot ℕ∞) + ringKrullDim (R ⧸ p) := by
   rw [depth_eq_of_isLocalizedModule p B f]
   exact depth_le_depth_localizedModule_add_ringKrullDim_quotient (M := M) p
 
-end IsLocalRing
+end Ideal
