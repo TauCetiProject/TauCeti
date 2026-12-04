@@ -55,6 +55,13 @@ theorem nonwanderingSet_billiardHomeomorph (hk : 2 ≤ k) :
     exact StrictConvexBilliardTable.nonwanderingSet_billiardMap
       (χ := T.toStrictConvexBilliardTable) (by simpa using T.differentiable_deriv hk)
   rw [T.billiardHomeomorph_eq_trans]
+  -- The coercion of `Ψ.trans (β.trans Ψ.symm)` is `Ψ.symm ∘ β ∘ Ψ` by definition of
+  -- `Homeomorph.trans`. No lemma can rewrite it, nor `hβ` below: `β` acts on
+  -- `AddCircle T.toStrictConvexBilliardTable.period × (-1, 1)`, whose period is `ℓ` only by
+  -- definition (`toStrictConvexBilliardTable_period`), so the goal is not type-correct at the
+  -- transparency of `rw` and `simp`. The remaining steps are therefore terms.
+  change nonwanderingSet ((cosPhaseHomeomorph ℓ).symm ∘
+    T.toStrictConvexBilliardTable.billiardHomeomorph ∘ cosPhaseHomeomorph ℓ) = univ
   exact ((cosPhaseHomeomorph ℓ).nonwanderingSet_symm_comp_comp _).trans
     ((congrArg (cosPhaseHomeomorph ℓ ⁻¹' ·) hβ).trans preimage_univ)
 
