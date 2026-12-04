@@ -26,7 +26,7 @@ The existing presentation uses left-to-right products, whereas Mathlib composes 
 right to left. Assigning its generators to the inverses of the two ATLAS permutations satisfies
 all five transcribed relators and generates exactly this model. Consequently the presented group
 surjects onto the model, by the canonical homomorphism `TauCeti.Sporadic.J1.presentationHom`.
-No order or simplicity assertion is made here.
+No assertion about the order or simplicity of the group is made here.
 
 ## References
 

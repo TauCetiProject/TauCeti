@@ -22,7 +22,8 @@ Sending the two generators of the transcribed presentation to `McL.a⁻¹` and `
 satisfies all fifteen relators. Inversion corrects the source's left-to-right composition
 to Mathlib's right-to-left composition. The assigned permutations generate exactly `McL`,
 so `exists_surjective_McL` gives a surjection from the presented group onto this model.
-In particular both groups are nontrivial. No order or simplicity assertion is made here.
+In particular both groups are nontrivial. No assertion about the order or simplicity of
+either group is made here.
 
 The lift and range arguments use `GroupPresentation.homEquiv` and
 `GroupPresentation.exists_surjective_of_closure_range_eq`.
