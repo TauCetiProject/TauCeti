@@ -9,8 +9,8 @@ public import Mathlib.CategoryTheory.Filtered.Connected
 public import Mathlib.CategoryTheory.Limits.Connected
 public import Mathlib.CategoryTheory.Limits.Shapes.ZeroObjects
 public import TauCeti.CategoryTheory.Preadditive.Tower.Difference
-import Mathlib.CategoryTheory.Limits.Constructions.EventuallyConstant
-import TauCeti.CategoryTheory.Functor.InverseSystem
+import Mathlib.Order.SuccPred.Nat
+import TauCeti.CategoryTheory.Limits.Constructions.EventuallyConstant
 
 /-!
 # `lim` and `lim¹` of a tower in a preadditive category
@@ -94,10 +94,7 @@ def isLimitTowerLimCone : IsLimit F.towerLimCone :=
 theorem isIso_towerLimCone_π_app (n : ℕ)
     (h : ∀ m, n ≤ m → IsIso (F.map (homOfLE (Nat.le_succ m)).op)) :
     IsIso (F.towerLimCone.π.app (op n)) :=
-  IsEventuallyConstantTo.isIso_π_of_isLimit (i₀ := op n) (fun _ f ↦ by
-    -- `ℕᵒᵖ` is thin, so `f` is the transition `homOfLE`.
-    rw [Subsingleton.elim f (homOfLE (leOfHom f.unop)).op]
-    exact map_homOfLE_op_mem (MorphismProperty.isomorphisms C) _ fun m hm _ ↦ h m hm)
+  (isEventuallyConstantTo_of_isIso_map_succ (F := F) (m := n) fun m hm ↦ h m hm).isIso_π_of_isLimit
     F.isLimitTowerLimCone
 
 /-- `towerLim F` is isomorphic to the categorical limit of the tower. -/

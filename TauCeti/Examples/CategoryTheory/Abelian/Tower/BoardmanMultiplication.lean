@@ -37,26 +37,27 @@ variable (p : ℕ)
 noncomputable abbrev mulTower : ℕᵒᵖ ⥤ ModuleCat.{0} ℤ :=
   ModuleTower.multiplicationTower (p : ℤ)
 
+/-- The composite transition `A^k ⟶ A^n` of `mulTower p` is multiplication by `p ^ (k - n)`. -/
+theorem mulTower_map_hom {n k : ℕ} (g : op k ⟶ op n) :
+    ((mulTower p).map g).hom = LinearMap.toSpanSingleton ℤ ℤ ((p : ℤ) ^ (k - n)) :=
+  (ModuleTower.map_hom_eq_transitionOfLE _ g).trans
+    (ModuleTower.multiplicationTower_transitionOfLE _ _)
+
 /-- Dropping the first `s` terms of `mulTower p` gives `mulTower p` back: the composite transition
 `A^{s+r} ⟶ A^{s+r'}` is multiplication by `p ^ (r - r')`, like `A^r ⟶ A^{r'}`. -/
 noncomputable def towerShiftIso (s : ℕ) : (mulTower p).towerShift s ≅ mulTower p :=
   NatIso.ofComponents (fun _ ↦ Iso.refl _) fun {X Y} f ↦ by
     induction X with | op X => ?_
     induction Y with | op Y => ?_
-    -- The composite transition `A^k ⟶ A^n` of `mulTower p` is multiplication by `p ^ (k - n)`.
-    have h {n k : ℕ} (g : op k ⟶ op n) :
-        ((mulTower p).map g).hom = LinearMap.toSpanSingleton ℤ ℤ ((p : ℤ) ^ (k - n)) :=
-      (ModuleTower.map_hom_eq_transitionOfLE _ g).trans
-        (ModuleTower.multiplicationTower_transitionOfLE _ _)
     -- Every term of both towers is `ℤ`, but only after unfolding `multiplicationTower`, so `simp`
     -- cannot cancel the identity components: `change` drops them. The two sides are transitions
-    -- out of `A^{s+X}` and out of `A^X`, so `h` computes each side separately, and the final
-    -- `exact` identifies `A^{s+X}` with `A^X`, both `ℤ` by definition.
+    -- out of `A^{s+X}` and out of `A^X`, so `mulTower_map_hom` computes each side separately, and
+    -- the final `exact` identifies `A^{s+X}` with `A^X`, both `ℤ` by definition.
     change (mulTower p).map (homOfLE (Nat.add_le_add_left (leOfHom f.unop) s)).op =
       (mulTower p).map f
-    refine ModuleCat.hom_ext ((h _).trans ?_)
+    refine ModuleCat.hom_ext ((mulTower_map_hom p _).trans ?_)
     rw [Nat.add_sub_add_left]
-    exact (h f).symm
+    exact (mulTower_map_hom p f).symm
 
 /-- Under `towerShiftIso`, the morphism of shifted towers given by the transitions is
 multiplication by `p`. -/
@@ -71,8 +72,7 @@ theorem towerShiftMap_eq (s : ℕ) :
   -- in `towerShiftIso`, `simp` cannot cancel them, so `change` states this. The transition on the
   -- left sends `1` to `1 • p`, which `simp` cannot evaluate for the same reason.
   change _ = (p : ℤ) • (1 : ℤ)
-  simp only [ModuleTower.map_hom_eq_transitionOfLE,
-    ModuleTower.multiplicationTower_transitionOfLE, Nat.succ_eq_add_one, Nat.add_right_comm s 1,
+  simp only [mulTower_map_hom, Nat.succ_eq_add_one, Nat.add_right_comm s 1,
     Nat.add_sub_cancel_left, pow_one, Int.zsmul_eq_mul, mul_one]
   exact one_smul ℤ (p : ℤ)
 
@@ -81,12 +81,15 @@ variable [Fact p.Prime]
 /-- The transitions of `mulTower p` are injective. -/
 theorem mono_mulTower_map (n : ℕ) : Mono ((mulTower p).map (homOfLE (Nat.le_succ n)).op) := by
   have hp : (p : ℤ) ≠ 0 := Int.natCast_ne_zero.2 (Fact.out : p.Prime).ne_zero
-  have : Mono (ModuleCat.ofHom (LinearMap.toSpanSingleton ℤ ℤ (p : ℤ))) :=
-    (ModuleCat.mono_iff_injective _).2 fun (x y : ℤ) (h : x * p = y * p) ↦ mul_right_cancel₀ hp h
+  have : Mono (ModuleCat.ofHom (LinearMap.toSpanSingleton ℤ ℤ (p : ℤ))) := by
+    rw [ModuleCat.mono_iff_injective]
+    intro x y hxy
+    simp only [ModuleCat.hom_ofHom, LinearMap.toSpanSingleton_apply, smul_eq_mul] at hxy
+    exact mul_right_cancel₀ hp hxy
   have h : (mulTower p).map (homOfLE (Nat.le_succ n)).op =
       ModuleCat.ofHom (LinearMap.toSpanSingleton ℤ ℤ (p : ℤ)) :=
-    ModuleCat.hom_ext ((ModuleTower.transition_def _ n).symm.trans
-      (ModuleTower.multiplicationTower_transition (p : ℤ) n))
+    ModuleCat.hom_ext ((mulTower_map_hom p _).trans (congrArg (LinearMap.toSpanSingleton ℤ ℤ)
+      (by rw [Nat.succ_eq_add_one, Nat.add_sub_cancel_left, pow_one])))
   rw [h]
   exact this
 
