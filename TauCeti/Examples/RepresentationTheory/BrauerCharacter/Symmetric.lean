@@ -20,17 +20,17 @@ with `ρ` the `3`-cycle `(0 1 2)` and `s` the transposition `(0 1)`:
 
 * `p = 3`: over every field `k` of characteristic `3` the simple modules are the trivial and sign
   lines (`Representation.IsIrreducible.nonempty_equiv_trivial_or_sign_perm_fin_three`), and they
-  are not isomorphic (`not_nonempty_equiv_trivial_sign`), against the two `3`-regular classes, of
-  `1` and `s`. With `m = 2`, for every `τ : rootsOfUnity 2 k ≃* rootsOfUnity 2 L` into a domain
-  `L`, the Brauer table on the classes of `1` and `s` is `[[1, 1], [1, -1]]`
+  are not isomorphic (`TauCeti.not_nonempty_equiv_trivial_sign`), against the two `3`-regular
+  classes, of `1` and `s`. With `m = 2`, for every `τ : rootsOfUnity 2 k ≃* rootsOfUnity 2 L` into
+  a domain `L`, the Brauer table on the classes of `1` and `s` is `[[1, 1], [1, -1]]`
   (`brauerTableThree_eq`), of determinant `-2` (`det_brauerTableThree`).
 * `p = 2`: over every field `k` of characteristic `2` the simple modules are the trivial line and
   the two-dimensional standard representation
   (`Representation.IsIrreducible.nonempty_equiv_trivial_or_standard_perm_fin_three`), which are not
-  isomorphic, against the two `2`-regular classes, of `1` and `ρ`. Over a field of
-  characteristic `2` with a primitive cube root of unity, with `m = 3`, the Brauer table on the
-  classes of `1` and `ρ` is `[[1, 1], [2, -1]]` (`brauerTableTwo_eq`), of determinant `-3`
-  (`det_brauerTableTwo`).
+  isomorphic (`TauCeti.not_nonempty_equiv_trivial_standardRepresentation`), against the two
+  `2`-regular classes, of `1` and `ρ`. Over a field of characteristic `2` with a primitive cube
+  root of unity, with `m = 3`, the Brauer table on the classes of `1` and `ρ` is
+  `[[1, 1], [2, -1]]` (`brauerTableTwo_eq`), of determinant `-3` (`det_brauerTableTwo`).
 -/
 
 public section
@@ -58,21 +58,12 @@ example : (trivial k S₃ k).IsIrreducible ∧
     (ofLinearCharacter (signLinearCharacter k (Fin 3))).IsIrreducible :=
   ⟨inferInstance, inferInstance⟩
 
-/-- **The trivial and sign lines of `S₃` are not isomorphic in characteristic `3`**: an
-isomorphism would send `1` to a vector `v ≠ 0` with `v = s v = -v`, and `2 ≠ 0`. -/
-theorem not_nonempty_equiv_trivial_sign :
-    ¬ Nonempty ((trivial k S₃ k).Equiv (ofLinearCharacter (signLinearCharacter k (Fin 3)))) := by
-  rintro ⟨φ⟩
-  have h := Representation.IntertwiningMap.isIntertwining _ _ φ.toIntertwiningMap s 1
-  rw [trivial_apply, ofLinearCharacter_apply, signLinearCharacter_swap (by decide), Units.val_neg,
-    Units.val_one, neg_one_mul] at h
-  have hne : φ 1 ≠ 0 := by
-    rw [Ne, ← map_zero φ.toLinearEquiv]
-    exact φ.toLinearEquiv.injective.ne one_ne_zero
-  have h2 : (2 : k) * φ 1 = 0 := by linear_combination h
-  refine hne ((mul_eq_zero.1 h2).resolve_left fun h2' ↦
-    Ring.neg_one_ne_one_of_char_ne_two (by rw [ringChar.eq k 3]; decide) ?_)
-  linear_combination -h2'
+-- They are not isomorphic, since `2 ≠ 0` in characteristic `3`.
+example :
+    ¬ Nonempty ((trivial k S₃ k).Equiv (ofLinearCharacter (signLinearCharacter k (Fin 3)))) :=
+  have : NeZero (2 : k) :=
+    ⟨CharP.cast_ne_zero_of_ne_of_prime k Nat.prime_two (by decide : 3 ≠ 2)⟩
+  not_nonempty_equiv_trivial_sign k (Fin 3)
 
 -- `S₃` has two `3`-regular classes, as many as simple modules in characteristic `3`.
 example : Nat.card (pRegularConjClasses 3 S₃) = 2 :=
@@ -131,15 +122,9 @@ example : (trivial k S₃ k).IsIrreducible ∧ (standardRepresentation k (Fin 3)
   ⟨inferInstance, isIrreducible_standardRepresentation_fin_three
     (CharP.cast_ne_zero_of_ne_of_prime k (by decide : Nat.Prime 3) (by decide : 2 ≠ 3))⟩
 
-omit [CharP k 2] in
-/-- **The trivial line and the standard representation of `S₃` are not isomorphic**: they have
-dimensions `1` and `2`. -/
-theorem not_nonempty_equiv_trivial_standard :
-    ¬ Nonempty ((trivial k S₃ k).Equiv (standardRepresentation k (Fin 3))) := by
-  rintro ⟨φ⟩
-  have h := φ.toLinearEquiv.finrank_eq
-  rw [finrank_self, finrank_augmentationSubrepresentation, Fintype.card_fin] at h
-  exact absurd h (by decide)
+-- They are not isomorphic, having dimensions `1` and `2`.
+example : ¬ Nonempty ((trivial k S₃ k).Equiv (standardRepresentation k (Fin 3))) :=
+  not_nonempty_equiv_trivial_standardRepresentation (by simp)
 
 -- `S₃` has two `2`-regular classes, as many as simple modules in characteristic `2`.
 example : Nat.card (pRegularConjClasses 2 S₃) = 2 :=
