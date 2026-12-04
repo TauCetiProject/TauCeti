@@ -9,10 +9,10 @@ public import TauCeti.RingTheory.Perfectoid.BDeRham.Valuation
 public import TauCeti.RingTheory.Perfectoid.ShiftedFontaineTheta
 
 /-!
-# The `t`-adic filtration and Frobenius-shifted embeddings into `B_dR`
+# The `t`-adic filtration and Frobenius-shifted ring homomorphisms into `B_dR`
 
 For a `p`-adically complete ring `R` with `¬IsUnit (p : R)`, we define the `a`-fold
-Frobenius-shifted embeddings `shiftedToBDeRhamPlus` and `shiftedToBDeRham` of `W(R♭)` into
+Frobenius-shifted ring homomorphisms `shiftedToBDeRhamPlus` and `shiftedToBDeRham` from `W(R♭)` into
 `BDeRhamPlus R p` and `BDeRham R p`, together with the `t`-adic filtration
 `bDeRhamFil ht n = tⁿ · BDeRhamPlus R p` on `BDeRham R p` for any `t : BDeRhamPlus R p` that
 becomes a unit in `BDeRham R p`. When `t` generates `ker (fontaineThetaBDeRhamPlus R p)` (for
@@ -41,7 +41,7 @@ namespace TauCeti
 variable (R : Type*) [CommRing R] (p : ℕ) [Fact p.Prime]
   [Fact ¬IsUnit (p : R)] [IsAdicComplete (span {(p : R)}) R]
 
-/-- The `a`-fold Frobenius-shifted embedding `W(R♭) →+* BDeRhamPlus R p`, `x ↦ φ⁻ᵃ(x)`. -/
+/-- The `a`-fold Frobenius-shifted ring homomorphism `W(R♭) →+* BDeRhamPlus R p`, `x ↦ φ⁻ᵃ(x)`. -/
 noncomputable def shiftedToBDeRhamPlus (a : ℕ) : WittVector p (PreTilt R p) →+* BDeRhamPlus R p :=
   (toBDeRhamPlus R p).comp (WittVector.frobeniusEquiv p (PreTilt R p) ^ a).symm.toRingHom
 
@@ -51,7 +51,7 @@ theorem shiftedToBDeRhamPlus_apply (a : ℕ) (x : WittVector p (PreTilt R p)) :
       toBDeRhamPlus R p ((WittVector.frobeniusEquiv p (PreTilt R p) ^ a).symm x) :=
   (rfl)
 
-/-- The `a`-fold Frobenius-shifted embedding `W(R♭) →+* BDeRham R p`, `ι_a = φ⁻ᵃ`. -/
+/-- The `a`-fold Frobenius-shifted ring homomorphism `W(R♭) →+* BDeRham R p`, `ι_a = φ⁻ᵃ`. -/
 noncomputable def shiftedToBDeRham (a : ℕ) : WittVector p (PreTilt R p) →+* BDeRham R p :=
   (algebraMap (BDeRhamPlus R p) (BDeRham R p)).comp (shiftedToBDeRhamPlus R p a)
 

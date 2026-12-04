@@ -14,8 +14,6 @@ public import TauCeti.RingTheory.Valuation.AdicSeparated
 public import Mathlib.RingTheory.Localization.Algebra
 public import Mathlib.Algebra.Field.Equiv
 
-import Mathlib.RingTheory.AdicCompletion.Completeness
-
 /-!
 # The native de Rham valuation ring
 
