@@ -124,13 +124,6 @@ theorem dualSubmodule_le_torsionPoints {N : ℕ} (hN : v N = 1)
   Submodule.le_torsionPoints_of_nsmul_mem
     (Nat.cast_ne_zero.mp (v.ne_zero_iff.mp (hN ▸ one_ne_zero))) hN_kills
 
-omit [NormedAddCommGroup V] [NormedSpace ℂ V] in
-/-- The valuation of the evaluation of `a • y` at `x`, divided by `s`, is `v a` times that of
-`y`. -/
-private theorem valuation_smul_apply_div (a : ℂ) (y : V → ℂ) (x : V) (s : ℂ) :
-    v ((a • y) x / s) = v a * v (y x / s) := by
-  rw [Pi.smul_apply, smul_eq_mul, mul_div_assoc, map_mul]
-
 /-- If every `y ∈ D.normBall v f` satisfies `v (y x / s) ≤ 1` and some `c ∈ D.normBall v f`
 attains `v (c x / s) = 1`, then `thetaNorm L v D.form f ≠ ⊤`. Otherwise the ball would contain
 `a • c` for any `a : ℂ`, and `v (a * c x / s) = v a ≤ 1` would force `v` to be bounded by `1`, in
@@ -141,7 +134,7 @@ private theorem thetaNorm_ne_top_of_valuation_eq_one {x : V} {s : ℂ}
   intro htop
   have h_le (a : ℂ) : v a ≤ 1 := by
     have h := h_int (a • c) ⟨D.thetaSpace.smul_mem a hc.1, htop ▸ le_top⟩
-    rwa [valuation_smul_apply_div, hc1, mul_one] at h
+    rwa [Pi.smul_apply, smul_eq_mul, mul_div_assoc, map_mul, hc1, mul_one] at h
   have h1 : thetaNorm L v D.form f ≤ 1 := thetaNorm_le_iff.mpr fun t ↦ by
     rw [thetaSize_apply]
     exact ENNReal.coe_le_one_iff.mpr (h_le _)
@@ -260,7 +253,7 @@ theorem IsPositive.thetaNorm_lt_iff_forall_valuation_lt_one (hD : D.IsPositive) 
   · intro h_lt b
     obtain ⟨a, ha, z, hz, rfl⟩ :=
       exists_eq_smul_normBall_of_thetaNorm_lt hD hN hN_kills hf hg.1 h_lt
-    rw [valuation_smul_apply_div]
+    rw [Pi.smul_apply, smul_eq_mul, mul_div_assoc, map_mul]
     exact mul_lt_one_of_lt_of_le ha (h_int b z hz)
   intro h_small
   obtain ⟨b, hb⟩ : ∃ b : I, pt b ∈ L := by simpa using hpt_cover 0 (zero_mem _)
