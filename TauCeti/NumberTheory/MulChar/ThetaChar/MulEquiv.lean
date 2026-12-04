@@ -11,7 +11,7 @@ import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.NumberTheory.MulChar.Duality
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.FieldTheory.Finite.Card
-import TauCeti.FieldTheory.Finite.FrobeniusFixed
+import TauCeti.NumberTheory.MulChar.Kernel
 
 /-!
 # Parameterising multiplicative characters of a finite field by its units
@@ -35,8 +35,6 @@ of `k` the unique unit `x_χ ∈ kˣ` whose `thetaChar` restricts to `χ` on `k`
 
 ## Main results
 
-* `MulChar.injOn_pow_natCard_units_eq_one`: a multiplicative character with trivial kernel on `kˣ`
-  on a commutative `k`-domain `K` is injective on `{x : K | x ^ #kˣ = 1}`.
 * `MulChar.eq_one_of_thetaChar_algebraMap_eq_one`: if `T.thetaChar (|k| - 1) (algebraMap k K a)`
   is trivial on `kˣ`, then `a = 1`.
 * `MulChar.thetaCharHom_apply`:
@@ -73,23 +71,6 @@ public section
 namespace MulChar
 
 open TauCeti.FiniteField
-
-/-- If a multiplicative character `T : MulChar K R` on a domain `K` over a finite field `k` has
-trivial kernel on `kˣ`, then `T` is injective on `{x : K | x ^ #kˣ = 1}`. -/
-theorem injOn_pow_natCard_units_eq_one {k K R : Type*} [Field k] [Finite k]
-    [CommRing K] [IsDomain K] [Algebra k K] [CommMonoidWithZero R] (T : MulChar K R)
-    (hT : ∀ x : kˣ, T (algebraMap k K x) = 1 → x = 1) :
-    Set.InjOn T {x : K | x ^ Nat.card kˣ = 1} := by
-  intro x hx y hy hxy
-  obtain ⟨u, rfl⟩ := pow_natCard_units_eq_one_iff_exists_unit.mp hx
-  obtain ⟨v, rfl⟩ := pow_natCard_units_eq_one_iff_exists_unit.mp hy
-  have huv : T (algebraMap k K (u * v⁻¹ : kˣ)) = 1 := by
-    calc T (algebraMap k K (u * v⁻¹ : kˣ))
-        = T (algebraMap k K u) * T (algebraMap k K (v⁻¹ : kˣ)) := by simp
-      _ = T (algebraMap k K v) * T (algebraMap k K (v⁻¹ : kˣ)) := by rw [hxy]
-      _ = T (algebraMap k K (v * v⁻¹ : k)) := by simp [← map_mul]
-      _ = 1 := by simp
-  exact congrArg (fun w : kˣ ↦ algebraMap k K w) (mul_inv_eq_one.mp (hT _ huv))
 
 /-- If `T : MulChar K ℂ` has trivial kernel on `kˣ` and `a ∈ kˣ` satisfies
 `T.thetaChar (|k| - 1) (algebraMap k K a) (algebraMap k K y) = 1` for all `y ∈ kˣ`, then `a = 1`. -/

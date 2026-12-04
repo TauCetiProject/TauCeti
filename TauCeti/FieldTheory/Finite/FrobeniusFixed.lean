@@ -28,8 +28,7 @@ conjugacy classes of `GL₂(𝔽_q)` are read off from.
 ## Main results
 
 * `TauCeti.FiniteField.pow_card_eq_self_iff_mem_range_algebraMap`: the criterion above, with
-  `TauCeti.FiniteField.pow_natCard_eq_self_iff_mem_range_algebraMap` its `Nat.card` spelling and
-  `TauCeti.FiniteField.pow_natCard_units_eq_one_iff_exists_unit` its unit-power form.
+  `TauCeti.FiniteField.pow_natCard_eq_self_iff_mem_range_algebraMap` its `Nat.card` spelling.
 * `TauCeti.FiniteField.pow_mem_range_algebraMap_of_orderOf_dvd`: `a ^ m` comes from the base field
   when the order of `a` divides `m * (q - 1)`.
 * `TauCeti.FiniteField.splits_of_forall_aeval_eq_zero_pow_natCard_eq` and
@@ -142,26 +141,6 @@ theorem pow_natCard_eq_self_iff_mem_range_algebraMap (a : L) :
   let _ := Fintype.ofFinite K
   rw [Nat.card_eq_fintype_card]
   exact pow_card_eq_self_iff_mem_range_algebraMap a
-
-/-- **An element of a domain over a finite field `K` whose `#Kˣ`-th power is `1` is the image of
-a unit of `K`**, and conversely. -/
-theorem pow_natCard_units_eq_one_iff_exists_unit {a : L} :
-    a ^ Nat.card Kˣ = 1 ↔ ∃ u : Kˣ, algebraMap K L u = a := by
-  refine ⟨fun ha ↦ ?_, ?_⟩
-  · have ha0 : a ≠ 0 := by
-      rintro rfl
-      simp [Nat.card_pos.ne'] at ha
-    have hcard : Nat.card Kˣ + 1 = Nat.card K := by
-      have := Finite.one_lt_card (α := K)
-      rw [Nat.card_units]
-      omega
-    have hpow : a ^ Nat.card K = a := by
-      simp [← hcard, pow_succ, ha]
-    obtain ⟨c, rfl⟩ := (pow_natCard_eq_self_iff_mem_range_algebraMap (K := K) a).mp hpow
-    exact ⟨Units.mk0 c fun hc ↦ ha0 (by simp [hc]), rfl⟩
-  · rintro ⟨u, rfl⟩
-    let _ := Fintype.ofFinite Kˣ
-    simp [← map_pow, ← Units.val_pow_eq_pow_val, Nat.card_eq_fintype_card]
 
 /-- Over a field of size `q`, the power `a ^ m` belongs to the image of the base field if the
 multiplicative order of `a` divides `m * (q - 1)`. -/
