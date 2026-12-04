@@ -36,12 +36,22 @@ gives:
   (`IsExceptionalCurveOfFirstKind.subsingleton_cohomology_succ_trivial_thickening`);
 * regular functions on a thickening restrict surjectively to every smaller thickening
   (`IsExceptionalCurveOfFirstKind.appTop_inclusion_pow_surjective`);
-* over a field `k` over which `X` lies, with `w = dim_k H⁰(E, 𝒪_E)` finite, the restriction of
-  `𝒪_X(-dE)` to `E` has `(d + 1) · w` independent sections
+* over the constant field `Γ(E, 𝒪_E)`, with no base field required, the restriction
+  `𝒪_X(-dE)|_E` has `d + 1` independent sections
+  (`IsExceptionalCurveOfFirstKind.finrank_globalSections_cohomology_zero_pullback_pow`);
+* over a commutative ring `R` over which `X` lies, with `ℓ` the length of `H⁰(E, 𝒪_E)` over `R`,
+  the sections of `𝒪_X(-dE)|_E` have length `(d + 1) · ℓ`
+  (`IsExceptionalCurveOfFirstKind.length_cohomology_zero_pullback_pow`), and those of its
+  restriction to `nE` have length `ℓ · ∑_{j < n} (d + j + 1)`, the layers being `𝒪(d + j)`
+  (`IsExceptionalCurveOfFirstKind.length_cohomology_zero_pullback_pow_thickening`); in particular
+  the ring of regular functions on `nE` has length `ℓ · (n + 1).choose 2`
+  (`IsExceptionalCurveOfFirstKind.length_cohomology_zero_trivial_thickening`);
+* consequently, over a field `k` over which `X` lies, with `w = dim_k H⁰(E, 𝒪_E)` finite, the
+  restriction of `𝒪_X(-dE)` to `E` has `(d + 1) · w` independent sections
   (`IsExceptionalCurveOfFirstKind.finrank_cohomology_zero_pullback_pow`), and its restriction to
-  `nE` has `w · ∑_{j < n} (d + j + 1)`, the layers being `𝒪(d + j)`
-  (`IsExceptionalCurveOfFirstKind.finrank_cohomology_zero_pullback_pow_thickening`); in
-  particular the ring of regular functions on `nE` has dimension `w · (n + 1).choose 2`
+  `nE` has `w · ∑_{j < n} (d + j + 1)`
+  (`IsExceptionalCurveOfFirstKind.finrank_cohomology_zero_pullback_pow_thickening`); the ring of
+  regular functions on `nE` has dimension `w · (n + 1).choose 2`
   (`IsExceptionalCurveOfFirstKind.finrank_cohomology_zero_trivial_thickening`).
 
 For Castelnuovo's contractibility criterion, surjectivity gives the Mittag-Leffler condition
@@ -234,6 +244,135 @@ theorem finrank_globalSections_cohomology_zero_pullback_pow (d : ℕ) :
   rw [hcast] at hκ
   exact hκ.symm
 
+section Ring
+
+variable (R : Type u) [CommRing R] [X.Over (Spec (.of R))]
+
+/-- The sections of the `d`-th conormal power have length `d + 1` times the length of the
+constant field of the exceptional curve. -/
+theorem length_cohomology_zero_pullback_pow (d : ℕ) :
+    Module.length R (Cohomology ((InvertibleSheaf.pullback I.subschemeι).obj
+      (isEffectiveCartier_pow hE.isEffectiveCartier d).toInvertibleSheaf).obj 0) =
+      (d + 1) * Module.length R (Cohomology (InvertibleSheaf.trivial I.subscheme).obj 0) := by
+  let K : Type u := Γ(I.subscheme, ⊤)
+  let : Field K := hE.isField_globalSections.toField
+  let : Algebra R K := (baseRingToGlobalSections R I.subscheme).toAlgebra
+  have hlength (M : I.subscheme.Modules) (hM : 0 < finrank K (Cohomology M 0)) :
+      Module.length R (Cohomology M 0) =
+        (finrank K (Cohomology M 0) : ℕ∞) * Module.length R K := by
+    have := Module.finite_of_finrank_pos hM
+    -- The base ring acts through the global functions on the curve.
+    have : IsScalarTower R K (Cohomology M 0) :=
+      .of_algebraMap_smul fun _ _ ↦ rfl
+    rw [((Module.finBasis K (Cohomology M 0)).equivFun.restrictScalars R).length_eq,
+      Module.length_pi_of_fintype]
+    simp [nsmul_eq_mul]
+  have hdim := hE.finrank_globalSections_cohomology_zero_pullback_pow d
+  have := hE.isIntegral_subscheme
+  rw [hlength _ (hdim.symm ▸ Nat.succ_pos d), hlength _ (by simp [K]),
+    hdim, finrank_globalSections_cohomology_zero_trivial_eq_one, Nat.cast_one, one_mul,
+    Nat.cast_add, Nat.cast_one]
+
+/-- The restriction of `𝒪_X(-dE) ⊗ 𝒪_X(-nE)` to `E` has sections of length `d + n + 1` times
+that of `H⁰(E, 𝒪_E)`. -/
+private lemma length_cohomology_zero_pullback_tensorProduct_pow (d n : ℕ) :
+    Module.length R (Cohomology ((InvertibleSheaf.pullback I.subschemeι).obj
+      ((isEffectiveCartier_pow hE.isEffectiveCartier d).toInvertibleSheaf.tensorProduct
+        (isEffectiveCartier_pow hE.isEffectiveCartier n).toInvertibleSheaf)).obj 0) =
+      ((d + n + 1 : ℕ) : ℕ∞) *
+        Module.length R (Cohomology (InvertibleSheaf.trivial I.subscheme).obj 0) := by
+  obtain ⟨t⟩ := LineBundleClass.nonempty_iso_pullback_obj_of_mk_eq I.subschemeι
+    (LineBundleClass.mk_tensorProduct_pow hE.isEffectiveCartier d n)
+  rw [(cohomologyBaseLinearEquivOfIso R t 0).length_eq,
+    hE.length_cohomology_zero_pullback_pow R (d + n)]
+  push_cast
+  rfl
+
+/-- Vanishing of higher cohomology and the length formula for the sections on thickenings, proved
+together by induction on the thickening. -/
+private lemma subsingleton_and_length_cohomology_pullback_pow_thickening (d n : ℕ) :
+    (∀ q, Subsingleton (Cohomology ((InvertibleSheaf.pullback (I ^ n).subschemeι).obj
+      (isEffectiveCartier_pow hE.isEffectiveCartier d).toInvertibleSheaf).obj (q + 1))) ∧
+    Module.length R (Cohomology ((InvertibleSheaf.pullback (I ^ n).subschemeι).obj
+      (isEffectiveCartier_pow hE.isEffectiveCartier d).toInvertibleSheaf).obj 0) =
+      ((∑ j ∈ Finset.range n, (d + j + 1) : ℕ) : ℕ∞) *
+        Module.length R (Cohomology (InvertibleSheaf.trivial I.subscheme).obj 0) := by
+  induction n with
+  | zero =>
+    rw [pow_zero, one_eq_top]
+    have := subsingleton_cohomology_of_isEmpty
+      ((InvertibleSheaf.pullback (⊤ : X.IdealSheafData).subschemeι).obj
+        (isEffectiveCartier_pow hE.isEffectiveCartier d).toInvertibleSheaf).obj 0
+    exact ⟨fun q ↦ subsingleton_cohomology_of_isEmpty _ _, by simp [Module.length_eq_zero]⟩
+  | succ n ih =>
+    have hJ := isEffectiveCartier_pow hE.isEffectiveCartier n
+    -- The layer `𝒪_X(-(d + n)E)|_E` and the smaller thickening have no higher cohomology, so
+    -- neither has the larger thickening.
+    have hhigher (q : ℕ) : Subsingleton (Cohomology
+        ((InvertibleSheaf.pullback (I ^ (n + 1)).subschemeι).obj
+          (isEffectiveCartier_pow hE.isEffectiveCartier d).toInvertibleSheaf).obj (q + 1)) := by
+      have hle := InvertibleSheaf.length_cohomology_pullback_subschemeι_mul_le
+        (isEffectiveCartier_pow hE.isEffectiveCartier d).toInvertibleSheaf I hJ R (q + 1)
+      rw [← pow_succ'] at hle
+      rw [(Module.length_eq_zero_iff (R := R)).mpr
+          (hE.subsingleton_cohomology_succ_pullback_tensorProduct_pow d n q),
+        (Module.length_eq_zero_iff (R := R)).mpr (ih.1 q), add_zero, nonpos_iff_eq_zero,
+        Module.length_eq_zero_iff] at hle
+      exact hle
+    refine ⟨hhigher, ?_⟩
+    have h := InvertibleSheaf.length_cohomology_pullback_subschemeι_mul
+      (isEffectiveCartier_pow hE.isEffectiveCartier d).toInvertibleSheaf I hJ R
+      (hE.subsingleton_cohomology_succ_pullback_tensorProduct_pow d n 1)
+    rw [← pow_succ'] at h
+    have := ih.1 0
+    have := hhigher 0
+    have := hE.subsingleton_cohomology_succ_pullback_tensorProduct_pow d n 0
+    simp only [Module.length_eq_zero, add_zero] at h
+    rw [← h, hE.length_cohomology_zero_pullback_tensorProduct_pow R d n, ih.2,
+      Finset.sum_range_succ, ← add_mul, ← Nat.cast_add, add_comm (d + n + 1)]
+
+/-- **The lengths of the sections of `𝒪_X(-dE)` on the thickenings of an exceptional curve.**
+Over a commutative ring `R` over which `X` lies, the restriction of `𝒪_X(-dE)` to the `n`-th
+thickening `nE` has sections of length `ℓ · ∑_{j < n} (d + j + 1)` over `R`, where
+`ℓ = ℓ_R H⁰(E, 𝒪_E)`: the layer `𝒪_X(-(d + j)E)|_E` contributes `(d + j + 1) · ℓ`. -/
+theorem length_cohomology_zero_pullback_pow_thickening (d n : ℕ) :
+    Module.length R (Cohomology ((InvertibleSheaf.pullback (I ^ n).subschemeι).obj
+      (isEffectiveCartier_pow hE.isEffectiveCartier d).toInvertibleSheaf).obj 0) =
+      ((∑ j ∈ Finset.range n, (d + j + 1) : ℕ) : ℕ∞) *
+        Module.length R (Cohomology (InvertibleSheaf.trivial I.subscheme).obj 0) :=
+  (hE.subsingleton_and_length_cohomology_pullback_pow_thickening R d n).2
+
+/-- The ideal sheaf of `0 • E` is trivial, so its restriction to `nE` is the structure sheaf. -/
+private lemma mk_pullback_pow_zero_eq_mk_trivial (n : ℕ) :
+    LineBundleClass.mk ((InvertibleSheaf.pullback (I ^ n).subschemeι).obj
+      (isEffectiveCartier_pow hE.isEffectiveCartier 0).toInvertibleSheaf) =
+      LineBundleClass.mk (InvertibleSheaf.trivial (I ^ n).subscheme) := by
+  rw [← LineBundleClass.pullback_mk,
+    LineBundleClass.mk_toInvertibleSheaf_pow hE.isEffectiveCartier, pow_zero,
+    LineBundleClass.pullback_one, LineBundleClass.mk_trivial]
+
+omit hE in
+/-- `∑_{j < n} (j + 1) = (n + 1).choose 2`. -/
+private lemma sum_range_zero_add_add_one_eq_choose (n : ℕ) :
+    ∑ j ∈ Finset.range n, (0 + j + 1) = (n + 1).choose 2 := by
+  rw [Nat.choose_two_right, ← Finset.sum_range_id, Finset.sum_range_succ']
+  simp
+
+/-- **The length of the functions on the thickenings of an exceptional curve.** Over a
+commutative ring `R` over which `X` lies, the global functions on the `n`-th thickening `nE` of an
+exceptional curve of the first kind `E` have length over `R` equal to `(n + 1).choose 2` times the
+length of the global functions on `E`. -/
+theorem length_cohomology_zero_trivial_thickening (n : ℕ) :
+    Module.length R (Cohomology (InvertibleSheaf.trivial (I ^ n).subscheme).obj 0) =
+      ((n + 1).choose 2 : ℕ) *
+        Module.length R (Cohomology (InvertibleSheaf.trivial I.subscheme).obj 0) := by
+  obtain ⟨t⟩ := LineBundleClass.mk_eq_mk_iff.mp (hE.mk_pullback_pow_zero_eq_mk_trivial n)
+  rw [← (cohomologyBaseLinearEquivOfIso R t 0).length_eq,
+    hE.length_cohomology_zero_pullback_pow_thickening R 0 n,
+    sum_range_zero_add_add_one_eq_choose]
+
+end Ring
+
 section Field
 
 variable (k : Type u) [Field k] [X.Over (Spec (.of k))]
@@ -249,22 +388,10 @@ theorem finrank_cohomology_zero_pullback_pow (d : ℕ) :
   rw [finrank_cohomology_eq_finrank_cohomology_zero_trivial_mul k hE.isField_globalSections,
     hE.finrank_globalSections_cohomology_zero_pullback_pow, mul_comm]
 
-/-- The restriction of `𝒪_X(-dE) ⊗ 𝒪_X(-nE)` to `E` has `(d + n + 1) · dim_k H⁰(E, 𝒪_E)`
-sections. -/
-private lemma finrank_cohomology_zero_pullback_tensorProduct_pow (d n : ℕ) :
-    finrank k (Cohomology ((InvertibleSheaf.pullback I.subschemeι).obj
-      ((isEffectiveCartier_pow hE.isEffectiveCartier d).toInvertibleSheaf.tensorProduct
-        (isEffectiveCartier_pow hE.isEffectiveCartier n).toInvertibleSheaf)).obj 0) =
-      (d + n + 1) * finrank k (Cohomology (InvertibleSheaf.trivial I.subscheme).obj 0) := by
-  obtain ⟨t⟩ := LineBundleClass.nonempty_iso_pullback_obj_of_mk_eq I.subschemeι
-    (LineBundleClass.mk_tensorProduct_pow hE.isEffectiveCartier d n)
-  rw [(cohomologyBaseLinearEquivOfIso k t 0).finrank_eq,
-    hE.finrank_cohomology_zero_pullback_pow k (d + n)]
-
 variable [FiniteDimensional k (Cohomology (InvertibleSheaf.trivial I.subscheme).obj 0)]
 
-/-- Finiteness and the dimension formula for the sections on thickenings, proved together by
-induction on the thickening. -/
+/-- Finiteness and the dimension formula for the sections on thickenings, read off from the
+length formula over `k`. -/
 private lemma finiteDimensional_and_finrank_cohomology_zero_pullback_pow_thickening (d n : ℕ) :
     FiniteDimensional k (Cohomology ((InvertibleSheaf.pullback (I ^ n).subschemeι).obj
       (isEffectiveCartier_pow hE.isEffectiveCartier d).toInvertibleSheaf).obj 0) ∧
@@ -272,39 +399,14 @@ private lemma finiteDimensional_and_finrank_cohomology_zero_pullback_pow_thicken
       (isEffectiveCartier_pow hE.isEffectiveCartier d).toInvertibleSheaf).obj 0) =
       (∑ j ∈ Finset.range n, (d + j + 1)) *
         finrank k (Cohomology (InvertibleSheaf.trivial I.subscheme).obj 0) := by
-  induction n with
-  | zero =>
-    rw [pow_zero, one_eq_top]
-    have := subsingleton_cohomology_of_isEmpty
-      ((InvertibleSheaf.pullback (⊤ : X.IdealSheafData).subschemeι).obj
-        (isEffectiveCartier_pow hE.isEffectiveCartier d).toInvertibleSheaf).obj 0
-    exact ⟨inferInstance, by simp [Module.finrank_zero_of_subsingleton]⟩
-  | succ n ih =>
-    have hJ := isEffectiveCartier_pow hE.isEffectiveCartier n
-    have := hE.isIntegral_subscheme
-    -- The layer `𝒪_X(-(d + n)E)|_E` has finite-dimensional sections and no first cohomology.
-    have hlayer : FiniteDimensional k (Cohomology ((InvertibleSheaf.pullback I.subschemeι).obj
-        ((isEffectiveCartier_pow hE.isEffectiveCartier d).toInvertibleSheaf.tensorProduct
-          hJ.toInvertibleSheaf)).obj 0) :=
-      Module.finite_of_finrank_pos (by
-        rw [hE.finrank_cohomology_zero_pullback_tensorProduct_pow k d n]
-        exact Nat.mul_pos (by omega) (finrank_cohomology_zero_trivial_pos k))
-    have hfin := InvertibleSheaf.finiteDimensional_cohomology_pullback_subschemeι_mul k
-      (isEffectiveCartier_pow hE.isEffectiveCartier d).toInvertibleSheaf I hJ hlayer ih.1
-    have hχ := InvertibleSheaf.eulerCharBelow_pullback_subschemeι_mul k
-      (isEffectiveCartier_pow hE.isEffectiveCartier d).toInvertibleSheaf I hJ 1
-      (fun i hi ↦ by obtain rfl : i = 0 := (by omega); exact hlayer)
-      (fun i hi ↦ by obtain rfl : i = 0 := (by omega); exact ih.1)
-      (hE.subsingleton_cohomology_succ_pullback_tensorProduct_pow d n 0)
-    rw [← pow_succ'] at hfin hχ
-    refine ⟨hfin, ?_⟩
-    simp only [eulerCharBelow_succ, eulerCharBelow_zero, pow_zero, one_mul, zero_add] at hχ
-    rw [hE.finrank_cohomology_zero_pullback_tensorProduct_pow k d n, ih.2] at hχ
-    rw [Finset.sum_range_succ]
-    zify
-    rw [hχ]
-    push_cast
-    ring
+  have h := hE.length_cohomology_zero_pullback_pow_thickening k d n
+  rw [Module.length_eq_finrank k (Cohomology (InvertibleSheaf.trivial I.subscheme).obj 0),
+    ← Nat.cast_mul] at h
+  -- Finite length over a field means finite dimension.
+  have := (isFiniteLength_iff_isNoetherian_isArtinian.mp
+    (Module.length_ne_top_iff.mp (h.trans_ne (ENat.natCast_ne_top _)))).1
+  rw [Module.length_eq_finrank] at h
+  exact ⟨inferInstance, by exact_mod_cast h⟩
 
 /-- The sections of `𝒪_X(-dE)` on the thickenings of an exceptional curve `E` are
 finite-dimensional over a field `k` over which `X` lies, provided that `H⁰(E, 𝒪_E)` is. -/
@@ -332,19 +434,10 @@ two variables. -/
 theorem finrank_cohomology_zero_trivial_thickening (n : ℕ) :
     finrank k (Cohomology (InvertibleSheaf.trivial (I ^ n).subscheme).obj 0) =
       (n + 1).choose 2 * finrank k (Cohomology (InvertibleSheaf.trivial I.subscheme).obj 0) := by
-  -- The ideal sheaf of `0 • E` is trivial, so its restriction to `nE` is the structure sheaf.
-  have h : LineBundleClass.mk ((InvertibleSheaf.pullback (I ^ n).subschemeι).obj
-      (isEffectiveCartier_pow hE.isEffectiveCartier 0).toInvertibleSheaf) =
-      LineBundleClass.mk (InvertibleSheaf.trivial (I ^ n).subscheme) := by
-    rw [← LineBundleClass.pullback_mk,
-      LineBundleClass.mk_toInvertibleSheaf_pow hE.isEffectiveCartier, pow_zero,
-      LineBundleClass.pullback_one, LineBundleClass.mk_trivial]
-  obtain ⟨t⟩ := LineBundleClass.mk_eq_mk_iff.mp h
+  obtain ⟨t⟩ := LineBundleClass.mk_eq_mk_iff.mp (hE.mk_pullback_pow_zero_eq_mk_trivial n)
   rw [← (cohomologyBaseLinearEquivOfIso k t 0).finrank_eq,
-    hE.finrank_cohomology_zero_pullback_pow_thickening k 0 n]
-  congr 1
-  rw [Nat.choose_two_right, ← Finset.sum_range_id, Finset.sum_range_succ']
-  simp
+    hE.finrank_cohomology_zero_pullback_pow_thickening k 0 n,
+    sum_range_zero_add_add_one_eq_choose]
 
 end Field
 

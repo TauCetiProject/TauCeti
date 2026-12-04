@@ -51,8 +51,9 @@ rings, such as formal power series rings over a field.
   inducing an isomorphism `A ⧸ 𝔪 ^ (n + 1) ≃ B ⧸ 𝔪_B ^ (n + 1)` preserves the value at `n`.
 * `Ideal.localQuotientHilbertSamuel_map_algebraMap_adicCompletion`: completion preserves the
   Hilbert–Samuel function of every ideal of a noetherian local ring.
-* `Ideal.isRegularLocalRing_and_ringKrullDim_eq_two_of_hilbertSamuel`: a noetherian local
-  ring with the Hilbert–Samuel function of a regular surface point is regular of dimension two.
+* `TauCeti.isRegularLocalRing_and_ringKrullDim_eq_two_of_localQuotientHilbertSamuel`: a
+  noetherian local ring with the Hilbert–Samuel function of a regular surface point is regular of
+  dimension two.
 
 ## References
 
@@ -220,12 +221,22 @@ theorem localQuotientHilbertSamuel_bot_le_mul_of_mem_maximalIdeal
   rw [localQuotientHilbertSamuel_bot]
   exact (TauCeti.length_quotient_anti (pow_le_pow_left' hJ (n + 1))).trans h
 
-/-- A Noetherian local ring with the Hilbert–Samuel function of a regular surface point
-is regular of dimension two. The first-order truncation gives embedding dimension two, and
-the quadratic growth rules out Krull dimension at most one. -/
-theorem isRegularLocalRing_and_ringKrullDim_eq_two_of_hilbertSamuel [IsNoetherianRing A]
+end Ideal
+
+namespace TauCeti
+
+open Ideal IsLocalRing
+
+variable {A : Type*} [CommRing A] [IsLocalRing A]
+
+/-- A Noetherian local ring `(A, 𝔪)` with `ℓ(A ⧸ 𝔪 ^ (n + 1)) = (n + 2).choose 2` for every `n`,
+the Hilbert–Samuel function of a regular surface point, is a regular local ring of Krull
+dimension two. -/
+theorem isRegularLocalRing_and_ringKrullDim_eq_two_of_localQuotientHilbertSamuel
+    [IsNoetherianRing A]
     (h : ∀ n, (⊥ : Ideal A).localQuotientHilbertSamuel n = ((n + 2).choose 2 : ℕ)) :
     IsRegularLocalRing A ∧ ringKrullDim A = 2 := by
+  -- The first-order truncation gives embedding dimension two.
   have hcot := h 1
   rw [localQuotientHilbertSamuel_bot_one (maximalIdeal A).fg_of_isNoetherianRing,
     ← Nat.cast_one, ← Nat.cast_add] at hcot
@@ -236,15 +247,10 @@ theorem isRegularLocalRing_and_ringKrullDim_eq_two_of_hilbertSamuel [IsNoetheria
   have hhi : ringKrullDim A ≤ 2 := by
     simpa [spanFinrank_maximalIdeal_eq_finrank_cotangentSpace, hemb] using
       ringKrullDim_le_spanFinrank_maximalIdeal A
-  obtain ⟨xs, hxs⟩ := TauCeti.exists_isSystemOfParameters A
+  -- In dimension at most one, a principal ideal of definition bounds the growth linearly.
   have hlo : ¬ ringKrullDim A ≤ 1 := by
     intro hd
-    obtain ⟨a, ha⟩ : ∃ a : A, (span {a}).radical = maximalIdeal A := by
-      have hle : xs.length ≤ 1 := by exact_mod_cast hxs.length_eq.le.trans hd
-      match xs with
-      | [] => exact ⟨0, by simpa [Ideal.ofList] using hxs.radical_ofList_eq⟩
-      | [a] => exact ⟨a, by simpa [Ideal.ofList] using hxs.radical_ofList_eq⟩
-      | _ :: _ :: _ => simp at hle
+    obtain ⟨a, ha⟩ := exists_radical_span_singleton_eq_maximalIdeal_of_ringKrullDim_le_one hd
     have ham : a ∈ maximalIdeal A :=
       ha ▸ (span {a}).le_radical (mem_span_singleton_self a)
     have hfin : Module.length A (A ⧸ span {a}) ≠ ⊤ := Module.length_ne_top_iff.mpr
@@ -254,11 +260,11 @@ theorem isRegularLocalRing_and_ringKrullDim_eq_two_of_hilbertSamuel [IsNoetheria
     rw [h, ← ENat.natCast_toNat hfin, ← Nat.cast_one, ← Nat.cast_add, ← Nat.cast_mul] at hb
     have hn := ENat.natCast_le_natCast.mp hb
     have hchoose : (2 * c + 2).choose 2 = (c + 1) * (2 * c + 1) := by
-      rw [Nat.choose_two_right, show 2 * c + 2 - 1 = 2 * c + 1 by omega,
-        show 2 * c + 2 = 2 * (c + 1) by omega, Nat.mul_assoc,
-        Nat.mul_div_cancel_left _ (by decide : 0 < 2)]
+      rw [Nat.choose_two_right, show 2 * c + 2 - 1 = 2 * c + 1 by omega]
+      exact Nat.div_eq_of_eq_mul_left two_pos (by ring)
     rw [hchoose, mul_comm (c + 1)] at hn
     exact (not_le_of_gt (Nat.mul_lt_mul_of_pos_left (Nat.lt_succ_self c) (by omega))) hn
+  obtain ⟨xs, hxs⟩ := exists_isSystemOfParameters A
   have hd : ringKrullDim A = 2 := by
     rw [← hxs.length_eq] at hhi hlo ⊢
     have h₁ : xs.length ≤ 2 := by exact_mod_cast hhi
@@ -266,4 +272,4 @@ theorem isRegularLocalRing_and_ringKrullDim_eq_two_of_hilbertSamuel [IsNoetheria
     exact_mod_cast (show xs.length = 2 by omega)
   exact ⟨(IsRegularLocalRing.iff_finrank_cotangentSpace A).mpr (by simp [hemb, hd]), hd⟩
 
-end Ideal
+end TauCeti
