@@ -60,7 +60,7 @@ which say that near the configuration the derivative of `f₀ ∘ Φ_{-T}` (resp
 along a positively oriented tangent vector of `S` has the sign `ε(y₀) ε(z₀)`. Vectors of the
 tangent lines of `S` converging to a vector of the limiting kernel exist because the comparison
 maps converge to a surjection
-(`ContinuousLinearMap.exists_tendsto_and_eventually_apply_eq_zero_of_surjective`).
+(`ContinuousLinearMap.exists_tendsto_mem_ker_of_surjective`).
 Two functions with positive derivatives along the same tangent vector order `S` alike near the
 point (`IsMorseSmalePair.eventually_lt_iff_lt_of_mvfderiv_pos`), which gives the order statements
 for `f₀ ∘ Φ_{-T}` and `f₁ ∘ Ψ_T` (`eventually_lt_iff_mul_sub_pos_of_sourceBroken`,
@@ -117,7 +117,7 @@ private theorem exists_basis_tendsto_mem_ker {F G : Type*} [NormedAddCommGroup F
       ∀ᶠ n in l, L n (v n) = 0 ∧ v n ≠ 0 := by
   set b₀ := finBasisOfFinrankEq ℝ _ hk
   obtain ⟨v, hv, hvker⟩ :=
-    ContinuousLinearMap.exists_tendsto_and_eventually_apply_eq_zero_of_surjective hL hL₀
+    ContinuousLinearMap.exists_tendsto_mem_ker_of_surjective hL hL₀
       (LinearMap.mem_ker.1 (b₀ 0).property)
   refine ⟨b₀, FiniteDimensional.basisSingleton (Fin 1) hk (-b₀ 0) (neg_ne_zero.2 (b₀.ne_zero 0)),
     v, tendsto_pi_nhds.2 fun i ↦ by rw [Subsingleton.elim i 0]; exact hv,
@@ -188,29 +188,25 @@ private theorem eventually_lt_iff_mul_sub_pos_of_orientation_iff
     ∀ᶠ x in 𝓝[hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r] z,
       (g z < g x ↔ 0 < ε * (h' x - h' z)) := by
   have hC := surjective_pairComparison hφp hφr h hf₀ hz
-  -- The basis of the kernel made of `u`, and the one made of `-u`, of the opposite orientation.
   have hk1 := finrank_ker_pairComparison hC hk
   have hu0' : (⟨u, hu⟩ : LinearMap.ker (hX₀.pairComparison hX₁ φp φr z).toLinearMap) ≠ 0 :=
     fun h0 ↦ hu0 (congrArg Subtype.val h0)
-  set b := FiniteDimensional.basisSingleton (Fin 1) hk1 _ hu0'
-  have hb (i : Fin 1) : (b i : {i // φp.weight i < 0} → ℝ) = u := by
-    simp [b, FiniteDimensional.basisSingleton_apply]
-  set b' := FiniteDimensional.basisSingleton (Fin 1) hk1 _ (neg_ne_zero.2 hu0')
-  have hb' (i : Fin 1) : (b' i : {i // φp.weight i < 0} → ℝ) = -u := by
-    simp [b', FiniteDimensional.basisSingleton_apply]
-  have hob' : b'.orientation = -b.orientation := orientation_basisSingleton_neg hk1 _
   -- One of `u` and `-u` is a positive vector `v` of the kernel, on which both `dg` and `ε dh'` are
   -- positive.
   obtain ⟨v, hv, hgv, hhv⟩ : ∃ v ∈ LinearMap.ker (hX₀.pairComparison hX₁ φp φr z).toLinearMap,
       0 < mvfderiv 𝓘(ℝ, E) g z (hX₀.unstableFrame φp z v) ∧
         0 < ε * mvfderiv 𝓘(ℝ, E) h' z (hX₀.unstableFrame φp z v) := by
-    rcases b.orientation_eq_or_eq_neg (hX₀.pairIntersectionOrientation hX₁ φp φr op or hk z hC)
-      with ho | ho
-    · refine ⟨u, hu, ?_, (hpos hC b hb).1 ho⟩
-      simpa [hb] using hgpos hC b ho.symm
-    · rw [← hob'] at ho
-      refine ⟨-u, by simp [hu], ?_, (hneg hC b' hb').1 ho⟩
-      simpa [hb'] using hgpos hC b' ho.symm
+    rcases exists_basis_orientation_eq_or_neg hk1
+      (hX₀.pairIntersectionOrientation hX₁ φp φr op or hk z hC) hu0' with
+      ⟨β, hβ, ho⟩ | ⟨β, hβ, ho⟩
+    · have hβu (i : Fin 1) : (β i : {i // φp.weight i < 0} → ℝ) = u := by
+        rw [Subsingleton.elim i default, hβ]
+      refine ⟨u, hu, ?_, (hpos hC β hβu).1 ho.symm⟩
+      simpa [hβu] using hgpos hC β ho
+    · have hβu (i : Fin 1) : (β i : {i // φp.weight i < 0} → ℝ) = -u := by
+        rw [Subsingleton.elim i default, hβ, Submodule.coe_neg]
+      refine ⟨-u, by simp [hu], ?_, (hneg hC β hβu).1 ho.symm⟩
+      simpa [hβu] using hgpos hC β ho
   have hεh : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ) (ε • h') z := hh.const_smul ε
   have hεv : 0 < mvfderiv 𝓘(ℝ, E) (ε • h') z (hX₀.unstableFrame φp z v) := by
     rw [mvfderiv_const_smul_field, smul_apply]
