@@ -133,6 +133,10 @@ variable (R σ : Type*) [CommRing R]
 def mk : MvPolynomial σ R →ₐ[R] PolynomialCoinvariant R σ :=
   Ideal.Quotient.mkₐ R _
 
+/-- The coinvariant quotient map is the canonical ideal quotient algebra map. -/
+theorem mk_def : mk R σ = Ideal.Quotient.mkₐ R (symmetricAugmentationIdeal R σ) :=
+  (rfl)
+
 variable {R σ}
 
 /-- Every coinvariant class has a polynomial representative. -/
