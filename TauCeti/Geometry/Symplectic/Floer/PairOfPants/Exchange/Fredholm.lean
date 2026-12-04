@@ -401,8 +401,7 @@ theorem exists_ae_norm_floerConformalJetCoeff_comp_endTransferCoeff_sub_le_of_re
   set S : ℝ → V →L[ℝ] V :=
     fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (positiveEndHamiltonian H inf t)) (x t) with hS_def
   -- The coefficient field is essentially bounded along the end chart, by `B ≥ 1`.
-  have hφ := (positiveEndBandChart inf).quasiMeasurePreserving_chart
-  rw [positiveEndBandChart_chart] at hφ
+  have hφ := quasiMeasurePreserving_positiveEndChart inf
   have hMb := ae_le_lpNorm_exponent_top (hM.comp_quasiMeasurePreserving_top hφ)
   set B := lpNorm (ω.floerConformalJetCoeff cylindricalWeight
     (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u ∘ positiveEndChart inf) ∞

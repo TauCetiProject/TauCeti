@@ -105,8 +105,7 @@ private theorem isCompactOperator_jetOperator_comp_endTransferCoeff_sub_smul (q 
       (M (positiveEndChart q ζ)).comp
           ((positiveEndBandChart q).transferCoeff cylindricalWeight β ζ) -
         β (positiveEndChart q ζ) • G ζ).comp (CylinderSobolev.H1 V).subtypeL) := by
-  have hφ := (positiveEndBandChart q).quasiMeasurePreserving_chart
-  rw [positiveEndBandChart_chart] at hφ
+  have hφ := quasiMeasurePreserving_positiveEndChart q
   refine CylinderSobolev.isCompactOperator_jetOperator_comp_subtypeL_of_eq_zero_of_le_or_le
     ENNReal.ofNat_ne_top
     (((hM.comp_quasiMeasurePreserving_top hφ).clm_comp ∞
@@ -173,8 +172,7 @@ theorem exists_isCompactOperator_positiveEndChartLp_symm_jetOperator_endTransfer
   set E : ℝ × ℝ → V × V × V →L[ℝ] W := fun ζ ↦
     (M (positiveEndChart q ζ)).comp ((positiveEndBandChart q).transferCoeff cylindricalWeight β ζ) -
       β (positiveEndChart q ζ) • G ζ
-  have hφ := (positiveEndBandChart q).quasiMeasurePreserving_chart
-  rw [positiveEndBandChart_chart] at hφ
+  have hφ := quasiMeasurePreserving_positiveEndChart q
   have hEm : MemLp E ∞ stripMeasure :=
     ((hM.comp_quasiMeasurePreserving_top hφ).clm_comp ∞ hT).sub (hβφ.smul hG)
   refine ⟨((jetOperator 2 stripMeasure E).comp (CylinderSobolev.H1 V).subtypeL).comp Q,
@@ -353,8 +351,7 @@ theorem
   -- The correction adding to the frozen model the difference of the principal parts over `U`.
   set P : ℝ × ℝ → V × V × V →L[ℝ] V := (positiveEndChart q ⁻¹' U).indicator fun ζ ↦
     (M (positiveEndChart q ζ)).comp (endPrincipalCoeff q ζ) - (G₀ ζ).comp principalProj
-  have hφ := (positiveEndBandChart q).quasiMeasurePreserving_chart
-  rw [positiveEndBandChart_chart] at hφ
+  have hφ := quasiMeasurePreserving_positiveEndChart q
   have hPm : MemLp P ∞ stripMeasure :=
     (((hM.comp_quasiMeasurePreserving_top hφ).clm_comp ∞
       (memLp_endPrincipalCoeff q)).sub

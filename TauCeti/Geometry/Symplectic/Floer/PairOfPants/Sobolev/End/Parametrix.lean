@@ -180,10 +180,8 @@ private theorem memLp_comp_endTransferCutoffCoeff (q : Puncture)
     have h := hB _ (equivRealProdCLM_symm_positiveEndChart_ne_endCenter q ζ)
     rw [positiveEndChartScale_apply]
     nlinarith [Real.pi_pos]
-  have h := (hM.comp_quasiMeasurePreserving_top
-    (positiveEndBandChart q).quasiMeasurePreserving_chart).clm_comp ∞ hcut
-  rw [positiveEndBandChart_chart] at h
-  exact h
+  exact (hM.comp_quasiMeasurePreserving_top (quasiMeasurePreserving_positiveEndChart q)).clm_comp ∞
+    hcut
 
 /-- Read along the end chart, the part of the coefficient field coming from the derivative of the
 cutoff gives a compact operator on `W^{1,2}` of the cylinder when the derivative of the cutoff
@@ -290,11 +288,8 @@ theorem exists_isCompactOperator_positiveEndChartLp_symm_jetOperator_endTransfer
   have hT := memLp_transferCoeff_positiveEndBandChart (V := V) q hβ hβS hB
   have hN : MemLp (fun ζ ↦ (M (positiveEndChart q ζ)).comp
       ((positiveEndBandChart q).transferCoeff cylindricalWeight β ζ)) ∞
-      stripMeasure := by
-    have h := (hM.comp_quasiMeasurePreserving_top
-        (positiveEndBandChart q).quasiMeasurePreserving_chart).clm_comp ∞ hT
-    rw [positiveEndBandChart_chart] at h
-    exact h
+      stripMeasure :=
+    (hM.comp_quasiMeasurePreserving_top (quasiMeasurePreserving_positiveEndChart q)).clm_comp ∞ hT
   have hC := memLp_comp_endTransferCutoffCoeff q hM hβ fun z hz ↦ (hB z hz).2.2
   have hβφ := memLp_comp_positiveEndChart q hβ.continuous fun z hz ↦ (hB z hz).1
   -- Read along the chart, the coefficient field of `D` applied to the transfer is the cutoff times

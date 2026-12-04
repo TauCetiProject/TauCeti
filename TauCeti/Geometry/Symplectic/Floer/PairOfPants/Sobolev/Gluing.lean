@@ -355,8 +355,7 @@ private theorem ae_norm_comp_endTransferCoeff_sub_le {q : Puncture}
           ((positiveEndBandChart q).transferCoeff cylindricalWeight (endCutoff q 1) ζ) -
         N (ζ + (-(2 * R), 0))‖ ≤ δ * (τ + 1) + 2 * ε₀ := by
   filter_upwards [ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Icc),
-    (positiveEndBandChart q).quasiMeasurePreserving_chart.ae hcore, hend] with ζ hζ hζc hζe hβζ
-  rw [positiveEndBandChart_chart] at hζc
+    (quasiMeasurePreserving_positiveEndChart q).ae hcore, hend] with ζ hζ hζc hζe hβζ
   have hζ1 : R / 2 < ζ.1 := lt_of_not_ge fun h ↦
     hβζ (neckCutoff_two_div_eq_zero (by linarith) (by linarith))
   have hNζ : ζ + (-(2 * R), 0) = (ζ.1 - 2 * R, ζ.2) := by ext <;> simp [sub_eq_add_neg]
@@ -429,7 +428,6 @@ private theorem jetOperator_endSplice_sub_eq {q : Puncture} {R : ℝ}
   set y := cutoffL 2 (contDiff_slowCutoff R) (fun _ ↦ abs_neckCutoff_le_one _ _) hβ (Q₂ P).1
   have hD'Tr := (positiveEndBandChart q).jetOperator_transfer
     (memLp_transferCoeff_endCutoff (V := V) q le_rfl) hM' (y : Lp (V × V × V) 2 stripMeasure)
-  rw [positiveEndBandChart_chart] at hD'Tr
   have hchart : (positiveEndBandChart q).lp P =
       Lp.indicatorMultiplication ℝ 2 (measurableSet_beyond q R) f := by
     rw [hP, endSpliceRhs_apply, LinearIsometryEquiv.apply_symm_apply]
@@ -438,7 +436,8 @@ private theorem jetOperator_endSplice_sub_eq {q : Puncture} {R : ℝ}
     eq_sub_of_add_eq (Lp.indicatorMultiplication_add_compl (measurableSet_beyond q R) f)
   rw [endSplice_apply]
   dsimp only
-  rw [Submodule.coe_add, map_add, coe_farEndTransfer, hD'Tr, map_sub, map_sub, hchart, hχ, hf]
+  rw [Submodule.coe_add, map_add, coe_farEndTransfer, hD'Tr, positiveEndBandChart_chart, map_sub,
+    map_sub, hchart, hχ, hf]
   abel
 
 /-- The cylinder piece `(ξ₂, σ₂) = Q₂ h` of the spliced inverse solves `D_N ξ₂ = h - ι₂ σ₂`, and
@@ -512,15 +511,13 @@ private theorem norm_jetOperator_endSplice_sub_le {q : Puncture} {R L δ ε : �
   set f := η - (jetOperator 2 _ M'
     ((Q₁ η).1 : Lp (V × V × V) 2 (volume.restrict thricePuncturedSphereReal)) + ι₁ (Q₁ η).2)
   have hGR := (hM'.comp_quasiMeasurePreserving_top
-    (positiveEndBandChart q).quasiMeasurePreserving_chart).clm_comp ∞
+    (quasiMeasurePreserving_positiveEndChart q)).clm_comp ∞
       (memLp_transferCoeff_endCutoff q le_rfl)
-  rw [positiveEndBandChart_chart] at hGR
   have hGRB : ∀ᵐ ζ ∂stripMeasure,
       ‖(M' (positiveEndChart q ζ)).comp
           ((positiveEndBandChart q).transferCoeff cylindricalWeight (endCutoff q 1) ζ)‖ ≤
         B' * τ := by
-    filter_upwards [(positiveEndBandChart q).quasiMeasurePreserving_chart.ae hMB'] with ζ hζ
-    rw [positiveEndBandChart_chart] at hζ
+    filter_upwards [(quasiMeasurePreserving_positiveEndChart q).ae hMB'] with ζ hζ
     exact (ContinuousLinearMap.opNorm_comp_le _ _).trans (mul_le_mul hζ (hτ ζ) (norm_nonneg _) hB')
   -- The cylinder piece solves the equation beyond `R`, up to a small error.
   have hζ := ae_endSpliceRhs_sub_eq_smul (q := q) (M' := M') (ι₁ := ι₁) (Q₁ := Q₁) hR hι₂ hQ₂ η

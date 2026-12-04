@@ -141,6 +141,13 @@ theorem ne_positiveEndBandChart_center_iff {q : Puncture} {z : ℝ × ℝ} :
     z ≠ (positiveEndBandChart q).center ↔ Complex.equivRealProdCLM.symm z ≠ q.endCenter :=
   Complex.equivRealProdCLM.symm_apply_eq.not.symm
 
+/-- **The positive end chart is quasi-measure-preserving** from the strip to `S`: the
+quasi-measure-preservation of a conformal band chart, for the positive end chart of `q`. -/
+theorem quasiMeasurePreserving_positiveEndChart (q : Puncture) :
+    QuasiMeasurePreserving (positiveEndChart q) StripSobolev.stripMeasure
+      (volume.restrict thricePuncturedSphereReal) :=
+  (positiveEndBandChart q).quasiMeasurePreserving_chart
+
 /-- **Sections of the cylinder in band coordinates are smooth away from the center.** A `Cⁿ` map
 of period one in the angular coordinate, read in the band coordinates of the end `q`, is `Cⁿ` at
 every point other than the center `c_q` of the end. -/
