@@ -163,9 +163,8 @@ theorem rangeGroupRingPiHomColMap_equivariant (w : Δ →* MonoidAlgebra O G)
     (g : Δ) (t : (groupRingPiHom O τ).range) :
     rangeGroupRingPiHomColMap O τ s j (rangeGroupRingPiHomLeftMul O w τ g t) =
       viaGroupRing O w (τ s) g (rangeGroupRingPiHomColMap O τ s j t) := by
-  ext i
   simp [rangeGroupRingPiHomColMap_apply, rangeGroupRingPiHomLeftMul_apply, viaGroupRing_apply,
-    groupRingPiHom_apply, Matrix.mul_apply, Matrix.mulVec, dotProduct]
+    groupRingPiHom_apply, Matrix.col_mul_eq_mulVec_col]
 
 end PullbackAndColumns
 
