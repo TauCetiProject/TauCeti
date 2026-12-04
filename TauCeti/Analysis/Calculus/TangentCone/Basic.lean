@@ -269,8 +269,9 @@ theorem Convex.add_sub_mem_posTangentConeAt {E : Type*} [NormedAddCommGroup E]
   obtain ⟨α, l, hl, c, d, -, hds, hcd⟩ := exists_fun_of_mem_tangentConeAt hv
   -- Rescale `c n • d n + (y - x)` by `c' (n, k) = c n + k + 1`, which tends to infinity in `k`.
   set c' : α × ℕ → ℝ≥0 := fun p ↦ c p.1 + (p.2 + 1) with hc'
-  have hc'pos (p : α × ℕ) : (0 : ℝ) < c' p := by
-    simp only [hc', NNReal.coe_add, NNReal.coe_natCast, NNReal.coe_one]; positivity
+  have hc'_coe (p : α × ℕ) : (c' p : ℝ) = c p.1 + (p.2 + 1) := by
+    simp only [hc', NNReal.coe_add, NNReal.coe_natCast, NNReal.coe_one]
+  have hc'pos (p : α × ℕ) : (0 : ℝ) < c' p := by rw [hc'_coe]; positivity
   have hcdR : Tendsto (fun n ↦ (c n : ℝ) • d n) l (𝓝 v) := by
     simpa only [NNReal.smul_def] using hcd
   have hcd' : Tendsto (fun p : α × ℕ ↦ (c p.1 : ℝ) • d p.1 + (y - x)) (l ×ˢ atTop)
@@ -282,16 +283,14 @@ theorem Convex.add_sub_mem_posTangentConeAt {E : Type*} [NormedAddCommGroup E]
     have hinv : Tendsto (fun p : α × ℕ ↦ (c' p : ℝ)⁻¹) (l ×ˢ atTop) (𝓝 0) := by
       refine squeeze_zero (fun p ↦ (inv_pos.2 (hc'pos p)).le) (fun p ↦ ?_)
         ((tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).comp tendsto_snd)
-      simp only [Function.comp_apply, one_div, hc', NNReal.coe_add, NNReal.coe_natCast,
-        NNReal.coe_one]
+      rw [Function.comp_apply, one_div, hc'_coe]
       exact inv_anti₀ (by positivity) (by simp)
     simpa using hinv.smul hcd'
   · -- The increment from `x` is a convex combination of `x`, `x + d n` and `y`.
     filter_upwards [tendsto_fst.eventually hds] with p hp
     have hcp : (0 : ℝ) ≤ c p.1 := NNReal.coe_nonneg _
     have hsum : (c p.1 : ℝ) + 1 ≤ c' p := by
-      simp only [hc', NNReal.coe_add, NNReal.coe_natCast, NNReal.coe_one]
-      linarith [p.2.cast_nonneg (α := ℝ)]
+      rw [hc'_coe]; linarith [p.2.cast_nonneg (α := ℝ)]
     have hw : (c p.1 : ℝ) / c' p + (c' p : ℝ)⁻¹ ≤ 1 := by
       rw [← one_div, ← add_div, div_le_one (hc'pos p)]; exact hsum
     have hw₀ : 0 ≤ (c p.1 : ℝ) / c' p := div_nonneg hcp (hc'pos p).le

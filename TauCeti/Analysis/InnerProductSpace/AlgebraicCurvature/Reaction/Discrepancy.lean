@@ -36,8 +36,8 @@ only on the Ricci tensor of `r`, not on its Weyl part.
 
 On the parameter curve `2 a = 2 b + (n - 2) b²` the `Ric₀ ∧ Ric₀` term drops out. All the
 remaining terms are diagonal in an orthonormal eigenbasis `e` of the Ricci tensor, so the
-discrepancy is a combination of the plane curvature tensors `planeCurvature (e i) (e j)`, the
-curvature tensors of `S² × ℝⁿ⁻²`. When `Ric ≥ 0` and
+discrepancy is a combination of the plane curvature tensors `planeCurvature (e i) (e j)`, which
+for `i ≠ j` are curvature tensors of `S² × ℝⁿ⁻²`. When `Ric ≥ 0` and
 `0 ≤ b ≤ (√(2 n (n - 2) + 4) - 2) / (n (n - 2))` every coefficient is nonnegative. This is the
 computation behind Böhm and Wilking's transport of invariant cones.
 
@@ -53,6 +53,8 @@ computation behind Böhm and Wilking's transport of invariant cones.
   `TauCeti.FourTensor.curvatureEndomorphism_boehmWilkingDiscrepancy`.
 * `TauCeti.FourTensor.IsAlgebraicCurvature.boehmWilkingDiscrepancy`: the discrepancy of an
   algebraic curvature tensor is an algebraic curvature tensor.
+* `TauCeti.FourTensor.boehmWilking_denominators_pos_of_two_mul_eq`: on the parameter curve with
+  `0 ≤ b`, the denominators `1 + 2 (n - 1) a` and `1 + (n - 2) b` are positive.
 * `TauCeti.FourTensor.boehmWilkingDiscrepancy_eq_of_two_mul_eq`: the discrepancy formula on the
   parameter curve `2 a = 2 b + (n - 2) b²`.
 * `TauCeti.FourTensor.exists_boehmWilkingDiscrepancy_eq_sum_planeCurvature`: for
@@ -211,6 +213,15 @@ theorem IsAlgebraicCurvature.boehmWilkingDiscrepancy {r : FourTensor V}
       ((hr.boehmWilkingDeformation a b).reactionTensor.boehmWilkingDeformation _ _))
     (mem_algebraicCurvatureSubmodule.mpr hr.reactionTensor)
 
+/-- On the Böhm–Wilking parameter curve `2 a = 2 b + (n - 2) b²` with `2 ≤ n` and `0 ≤ b`, the
+denominators `1 + 2 (n - 1) a` and `1 + (n - 2) b` of the discrepancy formula
+`TauCeti.FourTensor.boehmWilkingDiscrepancy_eq` and of the inverse of `ℓ_(a,b)` are positive. -/
+theorem boehmWilking_denominators_pos_of_two_mul_eq {n a b : ℝ} (hn : 2 ≤ n) (hb : 0 ≤ b)
+    (hab : 2 * a = 2 * b + (n - 2) * b ^ 2) :
+    0 < 1 + 2 * (n - 1) * a ∧ 0 < 1 + (n - 2) * b := by
+  have ha : 0 ≤ a := by nlinarith
+  constructor <;> nlinarith
+
 /-- **The Böhm–Wilking discrepancy on the parameter curve** `2 a = 2 b + (n - 2) b²`, along which
 the `Ric₀ ⊙ Ric₀` term of `TauCeti.FourTensor.boehmWilkingDiscrepancy_eq` vanishes:
 `D_(a,b)(r) = a · Ric ⊙ Ric + b² · Ric₀² ⊙ g + κ I` with
@@ -238,18 +249,21 @@ theorem boehmWilkingDiscrepancy_eq_of_two_mul_eq {r : FourTensor V}
 (Böhm–Wilking, proof of Proposition 3.2). Let `r` be an algebraic curvature tensor with
 nonnegative Ricci curvature on a space of dimension `n ≥ 3`, and let `0 ≤ b` and
 `2 a = 2 b + (n - 2) b²`. If moreover `n (n - 2) b² + 4 b ≤ 2`, that is
-`b ≤ (√(2 n (n - 2) + 4) - 2) / (n (n - 2))`, then in an orthonormal eigenbasis `e` of the Ricci
-tensor `D_(a,b)(r) = ∑ᵢ ∑ⱼ cᵢⱼ planeCurvature (e i) (e j)` with every `cᵢⱼ ≥ 0`. -/
+`b ≤ (√(2 n (n - 2) + 4) - 2) / (n (n - 2))`, then there are an orthonormal eigenbasis `e` of the
+Ricci tensor, with eigenvalues `ρ`, and coefficients `cᵢⱼ ≥ 0` such that
+`D_(a,b)(r) = ∑ᵢ ∑ⱼ cᵢⱼ planeCurvature (e i) (e j)`. -/
 theorem exists_boehmWilkingDiscrepancy_eq_sum_planeCurvature {r : FourTensor V}
     (hr : IsAlgebraicCurvature r) (hric : ∀ u, 0 ≤ ricci r u u)
     (hn : 2 < Module.finrank ℝ V) {a b : ℝ} (hb : 0 ≤ b)
     (hab : 2 * a = 2 * b + ((Module.finrank ℝ V : ℝ) - 2) * b ^ 2)
     (hb' : (Module.finrank ℝ V : ℝ) * ((Module.finrank ℝ V : ℝ) - 2) * b ^ 2 + 4 * b ≤ 2) :
-    ∃ (e : OrthonormalBasis (Fin (Module.finrank ℝ V)) ℝ V) (c : Fin (Module.finrank ℝ V) →
-      Fin (Module.finrank ℝ V) → ℝ), (∀ i j, 0 ≤ c i j) ∧
+    ∃ (e : OrthonormalBasis (Fin (Module.finrank ℝ V)) ℝ V) (ρ : Fin (Module.finrank ℝ V) → ℝ)
+      (c : Fin (Module.finrank ℝ V) → Fin (Module.finrank ℝ V) → ℝ),
+      (∀ i x, ricci r (e i) x = ρ i * ⟪e i, x⟫_ℝ) ∧ (∀ i j, 0 ≤ c i j) ∧
       boehmWilkingDiscrepancy V a b r = ∑ i, ∑ j, c i j • planeCurvature (e i) (e j) := by
   have hn3 : (3 : ℝ) ≤ Module.finrank ℝ V := by exact_mod_cast hn
   have ha0 : 0 ≤ a := by nlinarith
+  obtain ⟨ha, hb0⟩ := boehmWilking_denominators_pos_of_two_mul_eq (by linarith) hb hab
   -- Diagonalize the Ricci endomorphism in an orthonormal basis `e`, with eigenvalues `ρ ≥ 0`.
   have hT := hr.isSymmetric_ricciEndomorphism
   set e := hT.eigenvectorBasis rfl
@@ -280,16 +294,17 @@ theorem exists_boehmWilkingDiscrepancy_eq_sum_planeCurvature {r : FourTensor V}
       exact Finset.sum_nonneg fun i _ ↦ by
         simpa [hT₀, real_inner_smul_right, e.orthonormal.1 i] using mul_self_nonneg (μ i)
     exact div_nonneg (mul_nonneg (mul_nonneg htrace (sq_nonneg b)) (by linarith))
-      (mul_nonneg (by linarith) (by nlinarith))
-  refine ⟨e, fun i j ↦ a * (ρ i * ρ j) + b ^ 2 * (μ i ^ 2 * 1) + κ * (1 / 2) * (1 * 1),
+      (mul_nonneg (by linarith) ha.le)
+  refine ⟨e, ρ, fun i j ↦ a * ρ i * ρ j + b ^ 2 * μ i ^ 2 + κ / 2, hric_e,
     fun i j ↦ by have := hρ i; have := hρ j; positivity, ?_⟩
-  rw [boehmWilkingDiscrepancy_eq_of_two_mul_eq hr hn (by nlinarith) (by nlinarith) hab, ← hκ,
+  rw [boehmWilkingDiscrepancy_eq_of_two_mul_eq hr hn ha.ne' hb0.ne' hab, ← hκ,
     constantCurvature_eq_half_smul_kulkarniNomizu,
     kulkarniNomizu_eq_sum_planeCurvature e hric_e hric_e,
     kulkarniNomizu_eq_sum_planeCurvature e hsq_e hg_e,
     kulkarniNomizu_eq_sum_planeCurvature e hg_e hg_e]
   simp only [Finset.smul_sum, smul_smul, ← Finset.sum_add_distrib, ← add_smul]
-  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring_nf
+  -- Each summand is `cᵢⱼ • planeCurvature (e i) (e j)`; compare the scalar coefficients.
+  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by congr 1; ring
 
 /-- **The Böhm–Wilking discrepancy formula, operator form** (Böhm–Wilking, Theorem 2). On
 bivectors, with `Ric♯` and `Ric₀♯` the Ricci and trace-free Ricci endomorphisms and `A ∧ B`

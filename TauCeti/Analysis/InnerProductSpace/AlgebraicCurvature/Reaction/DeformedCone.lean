@@ -22,10 +22,10 @@ carries a metric of constant positive curvature.
 
 Let `C` be a closed convex cone of algebraic curvature tensors, invariant under `R' = Q(R)`, whose
 elements have nonnegative Ricci curvature, and which contains every plane curvature tensor
-`planeCurvature u v`, the curvature tensor of `S² × ℝⁿ⁻²` along the plane of `u, v` (these are the
-nonnegative rank-one curvature operators). For `0 ≤ b` with `2 a = 2 b + (n - 2) b²` and
-`n (n - 2) b² + 4 b ≤ 2`, that is `b ≤ (√(2 n (n - 2) + 4) - 2) / (n (n - 2))`, the deformed cone
-`ℓ_(a,b)(C)` is again invariant.
+`planeCurvature u v`, which for orthonormal `u, v` is the curvature tensor of `S² × ℝⁿ⁻²` along
+the plane of `u, v` (these are the nonnegative rank-one curvature operators). For `0 ≤ b` with
+`2 a = 2 b + (n - 2) b²` and `n (n - 2) b² + 4 b ≤ 2`, that is
+`b ≤ (√(2 n (n - 2) + 4) - 2) / (n (n - 2))`, the deformed cone `ℓ_(a,b)(C)` is again invariant.
 
 The proof transports the tangency condition of Nagumo's criterion through the linear automorphism
 `ℓ_(a,b)`: since `ℓ_(a,b)⁻¹ Q(ℓ_(a,b) r) = Q(r) + 2 D_(a,b)(r)`, with `D_(a,b)` the Böhm–Wilking
@@ -77,7 +77,7 @@ theorem boehmWilkingDiscrepancy_mem_of_forall_planeCurvature_mem
     (⟨boehmWilkingDiscrepancy V a b r, mem_algebraicCurvatureSubmodule.mpr
       (hr.boehmWilkingDiscrepancy a b)⟩ :
       algebraicCurvatureSubmodule V) ∈ C := by
-  obtain ⟨e, c, hc, hD⟩ :=
+  obtain ⟨e, -, c, -, hc, hD⟩ :=
     exists_boehmWilkingDiscrepancy_eq_sum_planeCurvature hr hric hn hb hab hb'
   have : (⟨boehmWilkingDiscrepancy V a b r, mem_algebraicCurvatureSubmodule.mpr
       (hr.boehmWilkingDiscrepancy a b)⟩ :
@@ -122,10 +122,10 @@ theorem isReactionInvariant_image_boehmWilkingDeformation
     (hb' : (Module.finrank ℝ V : ℝ) * ((Module.finrank ℝ V : ℝ) - 2) * b ^ 2 + 4 * b ≤ 2) :
     IsReactionInvariant (boehmWilkingDeformation a b ''
       (Subtype.val '' (C : Set (algebraicCurvatureSubmodule V)))) := by
-  have hn3 : (3 : ℝ) ≤ Module.finrank ℝ V := by exact_mod_cast hn
-  have ha0 : 0 ≤ a := by nlinarith
-  have ha : 1 + 2 * ((Module.finrank ℝ V : ℝ) - 1) * a ≠ 0 := by nlinarith
-  have hb0 : 1 + ((Module.finrank ℝ V : ℝ) - 2) * b ≠ 0 := by nlinarith
+  obtain ⟨ha, hb0⟩ := boehmWilking_denominators_pos_of_two_mul_eq
+    (by exact_mod_cast hn.le : (2 : ℝ) ≤ Module.finrank ℝ V) hb hab
+  replace ha := ha.ne'
+  replace hb0 := hb0.ne'
   set S := Subtype.val '' (C : Set (algebraicCurvatureSubmodule V))
   have hSconv : Convex ℝ S := C.convex.linear_image (algebraicCurvatureSubmodule V).subtype
   have hScl : IsClosed S :=
