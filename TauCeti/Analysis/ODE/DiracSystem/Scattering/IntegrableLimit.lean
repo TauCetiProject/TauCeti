@@ -48,18 +48,6 @@ namespace TauCeti
 
 variable {q : ℝ → ℂ} {z : ℂ}
 
-/-- The Riccati variable is continuous in time on `(0, ∞)` in the closed upper half-plane. -/
-private theorem continuousOn_time_diracScatteringRiccati (hq : IntegrableOn q (Ici 0))
-    (hz : 0 ≤ z.im) : ContinuousOn (fun s ↦ diracScatteringRiccati q s z) (Ioi 0) := by
-  intro s hs
-  have hsT : s < s + 1 := lt_add_one s
-  have hT : (0 : ℝ) ≤ s + 1 := (le_of_lt hs).trans hsT.le
-  have hc := (absolutelyContinuousOnInterval_diracScatteringRiccati
-    (hq.mono_set Icc_subset_Ici_self) hT hz).continuousOn
-  rw [uIcc_of_le hT] at hc
-  exact (hc s ⟨le_of_lt hs, hsT.le⟩).continuousAt (mem_of_superset (Ioo_mem_nhds hs hsT)
-    Ioo_subset_Icc_self) |>.continuousWithinAt
-
 variable (hq : IntegrableOn q (Ici 0))
 include hq
 
@@ -69,7 +57,8 @@ theorem integrableOn_mul_diracScatteringRiccati_of_integrable (hz : 0 ≤ z.im) 
     IntegrableOn (fun s ↦ q s * diracScatteringRiccati q s z) (Ioi 0) := by
   have hq' : IntegrableOn q (Ioi 0) := hq.mono_set Ioi_subset_Ici_self
   refine hq'.norm.mono' (hq'.aestronglyMeasurable.mul
-    ((continuousOn_time_diracScatteringRiccati hq hz).aestronglyMeasurable measurableSet_Ioi)) ?_
+    (((continuousOn_diracScatteringRiccati_Ici hq.locallyIntegrableOn hz).mono
+      Ioi_subset_Ici_self).aestronglyMeasurable measurableSet_Ioi)) ?_
   filter_upwards [ae_restrict_mem measurableSet_Ioi] with s hs
   rw [norm_mul]
   exact mul_le_of_le_one_right (norm_nonneg _)
