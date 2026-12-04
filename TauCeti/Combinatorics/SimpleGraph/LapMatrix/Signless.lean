@@ -59,9 +59,7 @@ public section
 open Finset Matrix
 
 namespace SimpleGraph
-
 variable {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
-
 /-- The signless Laplacian `Q = D + A` of a simple graph: the sum of the degree matrix and the
 adjacency matrix. -/
 def signlessLapMatrix (R : Type*) [AddMonoidWithOne R] : Matrix V V R :=
@@ -71,6 +69,12 @@ def signlessLapMatrix (R : Type*) [AddMonoidWithOne R] : Matrix V V R :=
 theorem signlessLapMatrix_def (R : Type*) [AddMonoidWithOne R] :
     G.signlessLapMatrix R = G.degMatrix R + G.adjMatrix R :=
   (rfl)
+
+/-- The signless and ordinary Laplacians have equal traces. -/
+theorem trace_signlessLapMatrix_eq_trace_lapMatrix (R : Type*) [NonAssocRing R] :
+    (G.signlessLapMatrix R).trace = (G.lapMatrix R).trace := by
+  simp only [signlessLapMatrix_def, lapMatrix, trace_add, trace_sub, trace_adjMatrix,
+    add_zero, sub_zero]
 
 /-- The diagonal of the signless Laplacian is the degree sequence. -/
 @[simp]
