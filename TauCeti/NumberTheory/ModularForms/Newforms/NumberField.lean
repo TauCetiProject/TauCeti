@@ -179,19 +179,19 @@ eigenform are algebraic integers. -/
 theorem _root_.HeckeRing.GL2.Eigenform.isIntegral_eigenvalueHom (f : Eigenform N k)
     (h₁ : (qExpansion 1 f.toCuspForm).coeff 1 = 1) (T : heckeTCuspPrimeAlgebra N k) :
     IsIntegral ℤ (f.eigenvalueHom h₁ T) := by
-  let A := heckeTCuspPrimeAlgebra N k
-  let O := (integralClosure ℤ ℂ).comap (f.eigenvalueHom h₁)
-  have hle : A ≤ O.map A.val := by
-    apply (heckeTCuspPrimeAlgebra_le_iff N k _).mpr
-    intro p hp
-    refine ⟨⟨_, heckeTCuspNat_mem_heckeTCuspPrimeAlgebra N k hp⟩, ?_, rfl⟩
-    apply ((integralClosure ℤ ℂ).mem_comap (f.eigenvalueHom h₁) _).mpr
-    rw [mem_integralClosure_iff, f.eigenvalueHom_heckeTCuspNat h₁ hp]
-    exact f.isIntegral_qExpansion_coeff h₁ p
-  obtain ⟨S, hS, he⟩ := hle T.property
-  have hST : S = T := Subtype.ext he
-  exact (mem_integralClosure_iff ℤ ℂ).mp
-    (((integralClosure ℤ ℂ).mem_comap (f.eigenvalueHom h₁) T).mp (hST ▸ hS))
+  have hA := heckeTCuspPrimeAlgebra_def N k
+  -- Bundle each term of the adjoin induction as a Hecke operator for the eigenvalue map.
+  let lift (x) (hx : x ∈ _) : heckeTCuspPrimeAlgebra N k := ⟨x, hA.symm ▸ hx⟩
+  refine Algebra.adjoin_induction (p := fun x hx ↦ IsIntegral ℤ (f.eigenvalueHom h₁ (lift x hx)))
+    ?_ ?_ ?_ ?_ (hA ▸ T.property)
+  · rintro _ ⟨⟨p, hp⟩, rfl⟩
+    exact (f.eigenvalueHom_heckeTCuspNat h₁ hp).symm ▸ f.isIntegral_qExpansion_coeff h₁ p
+  · intro z
+    exact ((f.eigenvalueHom h₁).commutes z).symm ▸ isIntegral_algebraMap
+  · intro x y hx hy hix hiy
+    exact (map_add (f.eigenvalueHom h₁) (lift x hx) (lift y hy)).symm ▸ hix.add hiy
+  · intro x y hx hy hix hiy
+    exact (map_mul (f.eigenvalueHom h₁) (lift x hx) (lift y hy)).symm ▸ hix.mul hiy
 
 /-- The Fourier coefficients of a newform are algebraic integers, including at bad primes. -/
 theorem _root_.HeckeRing.GL2.Newform.isIntegral_qExpansion_coeff (f : Newform N k)

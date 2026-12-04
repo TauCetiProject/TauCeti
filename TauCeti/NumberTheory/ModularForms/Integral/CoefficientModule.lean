@@ -42,11 +42,15 @@ variable {N : ℕ} [NeZero N] {k : ℤ}
 /-- The prime Hecke coefficient formula reduces all indices to the first coefficients of
 Hecke and diamond translates. -/
 private theorem qExpansion_coeff_mem_of_hecke_diamond_first
-    (f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k) (hk : 1 ≤ k) (M : Submodule ℤ ℂ)
+    (f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k) (M : Submodule ℤ ℂ)
     (hfirst : ∀ (t : heckeTCuspPrimeAlgebra N k) (d : (ZMod N)ˣ),
       (qExpansion 1 (diamondOpCusp k d (t.val f))).coeff 1 ∈ M) (n : ℕ) :
     ∀ (t : heckeTCuspPrimeAlgebra N k) (d : (ZMod N)ˣ),
       (qExpansion 1 (diamondOpCusp k d (t.val f))).coeff n ∈ M := by
+  by_cases hk : k ≤ 0
+  · intro t d
+    rw [qExpansion_eq_zero_of_weight_nonpos hk, map_zero]
+    exact M.zero_mem
   induction n using Nat.strong_induction_on with
   | _ n ih =>
     intro t d
@@ -84,12 +88,11 @@ private theorem qExpansion_coeff_mem_of_hecke_diamond_first
           exact M.zero_mem
       · exact M.zero_mem
 
-private theorem exists_fg_qExpansion_coeff_mem_of_two_le
-    (f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k) (hk : 2 ≤ k) :
+private theorem exists_fg_qExpansion_coeff_mem_of_finite_heckeAlgebra
+    [Module.Finite ℤ (heckeTCuspPrimeAlgebra N k)] (f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k) :
     ∃ M : Submodule ℤ ℂ, M.FG ∧ ∀ n : ℕ, (qExpansion 1 f).coeff n ∈ M := by
   classical
   have h1 := one_mem_strictPeriods_Gamma1_map N
-  have := heckeTCuspPrimeAlgebra_finite N k hk
   let φ (d : (ZMod N)ˣ) : heckeTCuspPrimeAlgebra N k →ₗ[ℤ] ℂ :=
     { toFun t := CuspForm.qExpansionCoeffₗ one_pos h1 k 1 (diamondOpCusp k d (t.val f))
       map_add' t u := by simp only [AddMemClass.coe_add, LinearMap.add_apply, map_add]
@@ -97,10 +100,13 @@ private theorem exists_fg_qExpansion_coeff_mem_of_two_le
   let M : Submodule ℤ ℂ := ⨆ d, LinearMap.range (φ d)
   have hM : M.FG := Submodule.fg_iSup _ fun d ↦ Submodule.fg_range (φ d)
   refine ⟨M, hM, fun n ↦ ?_⟩
-  have hfirst (t : heckeTCuspPrimeAlgebra N k) (d : (ZMod N)ˣ) : φ d t ∈ M :=
-    (le_iSup (fun e ↦ LinearMap.range (φ e)) d) ⟨t, rfl⟩
-  simpa using qExpansion_coeff_mem_of_hecke_diamond_first f (by omega) M
-    (fun t d ↦ by simpa [φ] using hfirst t d) n 1 1
+  have hφ (t : heckeTCuspPrimeAlgebra N k) (d : (ZMod N)ˣ) :
+      φ d t = (qExpansion 1 (diamondOpCusp k d (t.val f))).coeff 1 :=
+    CuspForm.qExpansionCoeffₗ_apply one_pos h1 1 _
+  have h := qExpansion_coeff_mem_of_hecke_diamond_first f M (fun t d ↦
+    (le_iSup (fun e ↦ LinearMap.range (φ e)) d) ⟨t, hφ t d⟩) n 1 1
+  rw [diamondOpCusp_one, LinearMap.id_apply, Subalgebra.coe_one, one_apply_eq_self] at h
+  exact h
 
 private theorem exists_fg_qExpansion_coeff_mem (f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k) :
     ∃ M : Submodule ℤ ℂ, M.FG ∧ ∀ n : ℕ, (qExpansion 1 f).coeff n ∈ M := by
@@ -112,8 +118,9 @@ private theorem exists_fg_qExpansion_coeff_mem (f : CuspForm ((Gamma1 N).map (ma
     rw [coe_mulModularForm, ModularForm.qExpansion_mul_coe one_pos
       (one_mem_strictPeriods_Gamma1_map N) f E]
     simp only [E, ModularForm.coe_restrict]
+  have := heckeTCuspPrimeAlgebra_finite N (k + 4) (by omega)
   obtain ⟨M, hM, hcoeff⟩ :=
-    exists_fg_qExpansion_coeff_mem_of_two_le (f.mulModularForm E) (by omega)
+    exists_fg_qExpansion_coeff_mem_of_finite_heckeAlgebra (f.mulModularForm E)
   let P : PowerSeries ℤ := 1 + 240 * TauCeti.divisorSumSeries 3
   have hP : PowerSeries.constantCoeff P = (1 : ℤˣ) := by simp [P]
   have hinv : qExpansion 1 (f.mulModularForm E) *
