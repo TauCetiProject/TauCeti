@@ -71,22 +71,19 @@ example (p : I) (hp : (p : ℝ) = 1 / 2) :
     G(Fin 4, p).real {G | ∀ x ∈ ({2, 3} : Finset (Fin 4)), ¬ G.IsExtensionWitness {0} {1} x} =
       9 / 16 := by
   rw [binomialRandom_real_setOf_forall_not_isExtensionWitness (by decide) (by decide) (by decide)]
-  simp [hp]
-  norm_num
+  norm_num [hp]
 
 -- Exactly one witness has probability `6/16`.
 example (p : I) (hp : (p : ℝ) = 1 / 2) :
     G(Fin 4, p).real {G | G.witnessCount {0} {1} {2, 3} = 1} = 6 / 16 := by
   rw [binomialRandom_real_setOf_witnessCount_eq (by decide) (by decide) (by decide)]
-  simp [hp]
-  norm_num
+  norm_num [hp]
 
 -- Exactly two witnesses have probability `1/16`.
 example (p : I) (hp : (p : ℝ) = 1 / 2) :
     G(Fin 4, p).real {G | G.witnessCount {0} {1} {2, 3} = 2} = 1 / 16 := by
   rw [binomialRandom_real_setOf_witnessCount_eq (by decide) (by decide) (by decide)]
-  simp [hp]
-  norm_num
+  norm_num [hp]
 
 -- Three witnesses among two candidates have probability `0`.
 example (p : I) : G(Fin 4, p).real {G | G.witnessCount {0} {1} {2, 3} = 3} = 0 := by
@@ -97,5 +94,4 @@ example (p : I) : G(Fin 4, p).real {G | G.witnessCount {0} {1} {2, 3} = 3} = 0 :
 example (p : I) (hp : (p : ℝ) = 1 / 2) :
     ∫ G, (G.witnessCount {0} {1} ({2, 3} : Finset (Fin 4)) : ℝ) ∂G(Fin 4, p) = 1 / 2 := by
   rw [integral_witnessCount (by decide) (by decide) (by decide)]
-  simp [hp]
-  norm_num
+  norm_num [hp]

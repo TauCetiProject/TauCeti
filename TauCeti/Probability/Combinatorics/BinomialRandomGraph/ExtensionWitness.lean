@@ -178,10 +178,13 @@ theorem hasLaw_witnessCount {s t c : Finset V} (hst : Disjoint s t) (hcs : Disjo
     HasLaw (fun G : SimpleGraph V => G.witnessCount s t c)
       Bin(#c, witnessProbability p #s #t) G(V, p) := by
   classical
-  let X : c → SimpleGraph V → ℕ := fun x => {G | G.IsExtensionWitness s t x}.indicator 1
+  let X : c → SimpleGraph V → ℕ := fun x G => if G.IsExtensionWitness s t x then 1 else 0
   have hX (x : c) : HasLaw (X x) Ber((1 : ℕ), 0, witnessProbability p #s #t) G(V, p) := by
     have h := hasLaw_indicator_one_bernoulliMeasure (M := ℕ) (P := G(V, p))
       (measurableSet_setOf_isExtensionWitness s t (x : V)).nullMeasurableSet
+    have hind : {G | G.IsExtensionWitness s t x}.indicator 1 = X x :=
+      funext fun G => by simp [X, Set.indicator_apply]
+    rw [hind] at h
     have hq : (⟨G(V, p).real {G | G.IsExtensionWitness s t x}, by simp⟩ : I) =
         witnessProbability p #s #t :=
       Subtype.ext (binomialRandom_real_setOf_isExtensionWitness hst
@@ -192,8 +195,8 @@ theorem hasLaw_witnessCount {s t c : Finset V} (hst : Disjoint s t) (hcs : Disjo
       (fun _ (b : Prop) => if b then 1 else 0) fun _ => measurable_from_top
   have hsum : (fun G : SimpleGraph V => G.witnessCount s t c) = fun G => ∑ x, X x G := by
     funext G
-    rw [witnessCount_eq_card_filter, Finset.card_filter, ← Finset.sum_coe_sort c]
-    simp [X, Set.indicator_apply]
+    simp only [X, witnessCount_eq_card_filter, Finset.card_filter]
+    exact (Finset.sum_coe_sort c _).symm
   rw [hsum, ← Fintype.card_coe c]
   exact TauCeti.Probability.iIndepFun.hasLaw_sum_bernoulli hindep hX
 
@@ -205,9 +208,9 @@ theorem binomialRandom_real_setOf_witnessCount_eq {s t c : Finset V} (hst : Disj
     G(V, p).real {G | G.witnessCount s t c = j} =
       ((#c).choose j : ℝ) * (witnessProbability p #s #t : ℝ) ^ j *
         (1 - (witnessProbability p #s #t : ℝ)) ^ (#c - j) := by
-  rw [(hasLaw_witnessCount hst hcs hct).measureReal_eq (p := (· = j)) (measurableSet_singleton j),
-    ← binomial_real_singleton]
-  rfl
+  rw [(hasLaw_witnessCount hst hcs hct).measureReal_eq (p := (· = j))
+    (Set.ofPred_eq_eq_singleton ▸ measurableSet_singleton j), Set.ofPred_eq_eq_singleton,
+    binomial_real_singleton]
 
 /-- **No witness.** For a candidate set `c` disjoint from the disjoint request sets `s` and `t`, no
 vertex of `c` witnesses the request in `G(V, p)` with probability `(1 - q) ^ #c`, where
