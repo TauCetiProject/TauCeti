@@ -230,8 +230,8 @@ theorem extDeriv_codifferential_eq_neg_laplacian_of_extDeriv_eq_zero {l' : ℕ}
     (hdω : ∀ᶠ y in 𝓝 x, extDeriv ω y = 0) :
     extDeriv (o.codifferential hkl ω) x = -Δ ω x := by
   have h := o.codifferential_extDeriv_add_extDeriv_codifferential_eq_neg_laplacian hkl hkl' hω
-  rwa [(show extDeriv ω =ᶠ[𝓝 x] 0 from hdω).codifferential_eq o hkl', codifferential_zero,
-    Pi.zero_apply, zero_add] at h
+  have hdω' : extDeriv ω =ᶠ[𝓝 x] 0 := hdω.mono fun y hy ↦ by rw [hy, Pi.zero_apply]
+  rwa [hdω'.codifferential_eq o hkl', codifferential_zero, Pi.zero_apply, zero_add] at h
 
 /-- **The Laplacian of a closed middle-degree form is determined by its self-dual part.** On a space
 of dimension `2 (k + 1)`, let the `(k + 1)`-form `ω` be of class `C²` at `x` and closed near `x`,
@@ -248,7 +248,8 @@ theorem laplacian_eq_neg_extDeriv_codifferential_of_add_formHodgeStar_eq
   have hδ : o.codifferential hkk Φ =ᶠ[𝓝 x] o.codifferential hkk ω := by
     filter_upwards [hΦ.eventually_nhds, hω.eventually (by simp), hdω] with y hΦy hωy hdωy
     have hω₁ : DifferentiableAt ℝ ω y := hωy.differentiableAt (by norm_num)
-    have hΦy' : (ω + fun z ↦ o.formHodgeStar hkk (ω z)) =ᶠ[𝓝 y] Φ := hΦy
+    have hΦy' : (ω + fun z ↦ o.formHodgeStar hkk (ω z)) =ᶠ[𝓝 y] Φ :=
+      hΦy.mono fun z hz ↦ by rw [Pi.add_apply, hz]
     rw [← hΦy'.codifferential_eq o hkk,
       o.codifferential_add hkk hω₁ (o.differentiableAt_formHodgeStar_comp hkk hω₁),
       o.codifferential_formHodgeStar_eq_zero hkk hkk hdωy, add_zero]
