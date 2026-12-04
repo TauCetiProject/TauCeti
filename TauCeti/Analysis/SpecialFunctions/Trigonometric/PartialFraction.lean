@@ -9,11 +9,13 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Cotangent
 public import TauCeti.Analysis.Normed.Field.PartialFraction
 import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.ComplexDeriv
+import Mathlib.Topology.Algebra.InfiniteSum.NatInt
 import Mathlib.Topology.Algebra.Module.Cardinality
+import TauCeti.Analysis.Complex.LocallyUniformLimit
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.TanhSeries
 
 /-!
-# Locally uniform partial-fraction expansions of the cotangent and the tangent
+# Locally uniform trigonometric partial-fraction expansions
 
 The partial-fraction expansions of `π cot (π z)` and of `-π tan (π z)` pair each pole with its
 negative:
@@ -34,6 +36,14 @@ of the cotangent expansion at `2 z` (`TauCeti.hasSum_cotTerm_two_mul`), with
 both sides are continuous on the complement of `ℤ + 1/2` and agree on a dense subset, so the
 expansion holds there too (`TauCeti.hasSum_neg_pi_mul_tan`).
 
+For the cosecant, the paired poles of `π / sin (π z)` alternate in sign:
+
+`π / sin (π z) = 1 / z + ∑_{n ≥ 1} (-1)^n (1 / (z - n) + 1 / (z + n))` for `z ∉ ℤ`.
+
+The pole at zero is separate. The remaining pairs converge absolutely and locally uniformly on the
+integer complement. Differentiating the cotangent expansion gives the squared cosecant expansion
+`π² / sin² (π z) = ∑_{n ∈ ℤ} 1 / (z - n)²`, with the same convergence and domain.
+
 ## Main results
 
 * `TauCeti.hasSumLocallyUniformlyOn_cotTerm`: the cotangent expansion converges locally uniformly
@@ -41,9 +51,18 @@ expansion holds there too (`TauCeti.hasSum_neg_pi_mul_tan`).
 * `TauCeti.hasSumLocallyUniformlyOn_neg_pi_mul_tan`, `TauCeti.hasSum_neg_pi_mul_tan`: the
   half-integer expansion of `-π tan (π z)`, locally uniformly on `ℂ \ (ℤ + 1/2)` and pointwise.
 
+* `TauCeti.hasSumLocallyUniformlyOn_alternating_cotTerm`, `TauCeti.pi_div_sin_eq_one_div_add_tsum`:
+  the paired expansion of `π / sin (π z)`, locally uniformly on `ℂ \ ℤ` and pointwise.
+* `TauCeti.hasSumLocallyUniformlyOn_pi_sq_div_sin_sq`, `TauCeti.pi_sq_div_sin_sq_eq_tsum`:
+  the integer-indexed expansion of `π² / sin² (π z)`, locally uniformly on `ℂ \ ℤ` and pointwise.
+
 ## References
 
 * [NIST DLMF, §4.22](https://dlmf.nist.gov/4.22).
+* Alex Kontorovich, Terence Tao and contributors, *Prime Number Theorem and More*,
+  [`lemma_abadeuleulmit1` and `lemma_abadeulmit2`][PNT-cosecant], the cosecant expansions.
+
+[PNT-cosecant]: https://github.com/AxiomMath/PrimeNumberTheoremAnd/blob/d71f7b41560c1487cc6b9fbbe6914b55fd8aac13/PrimeNumberTheoremAnd/IEANTN/ZetaAppendix.lean#L3649-L4228
 -/
 
 public section
@@ -141,5 +160,175 @@ integers,
 theorem hasSum_neg_pi_mul_tan {z : ℂ} (hz : ∀ k : ℤ, z ≠ k + 1 / 2) :
     HasSum (fun n : ℕ ↦ 1 / (z - (n + 1 / 2)) + 1 / (z + (n + 1 / 2))) (-(π * tan (π * z))) :=
   hasSumLocallyUniformlyOn_neg_pi_mul_tan.hasSum hz
+
+/-! ### Cosecant expansions -/
+
+private theorem hasSum_alternating_cotTerm {z : ℂ} (hz : z ∈ integerComplement) :
+    HasSum (fun n : ℕ ↦ (-1) ^ (n + 1) * cotTerm z n) (π / sin (π * z) - 1 / z) := by
+  have hz₂ : z / 2 ∈ integerComplement := by
+    rintro ⟨k, hk⟩
+    exact hz ⟨2 * k, by push_cast; rw [hk]; ring⟩
+  have hOdd := (hasSum_cotTerm_two_mul hz).neg
+  have hEven := (hasSumLocallyUniformlyOn_cotTerm.hasSum hz₂).div_const 2
+  have hOdd' : HasSum (fun k : ℕ ↦ (-1) ^ (2 * k + 1) * cotTerm z (2 * k))
+      (-(π * cot (π * z) - π / 2 * cot (π * (z / 2)))) := by
+    refine hOdd.congr_fun fun k ↦ ?_
+    rw [Odd.neg_one_pow (show Odd (2 * k + 1) from ⟨k, rfl⟩), neg_one_mul]
+  have hEven' : HasSum (fun k : ℕ ↦ (-1) ^ (2 * k + 1 + 1) * cotTerm z (2 * k + 1))
+      ((π * cot (π * (z / 2)) - 1 / (z / 2)) / 2) := by
+    refine hEven.congr_fun fun k ↦ ?_
+    rw [cotTerm_div_two, mul_div_cancel_left₀ _ (two_ne_zero : (2 : ℂ) ≠ 0),
+      Even.neg_one_pow (show Even (2 * k + 1 + 1) from ⟨k + 1, by omega⟩), one_mul]
+  have h := hOdd'.even_add_odd (f := fun n ↦ (-1) ^ (n + 1) * cotTerm z n) hEven'
+  suffices hh : (π / sin (π * z) - 1 / z : ℂ) =
+      -(π * cot (π * z) - π / 2 * cot (π * (z / 2))) +
+        (π * cot (π * (z / 2)) - 1 / (z / 2)) / 2 by rw [hh]; exact h
+  set w : ℂ := π * (z / 2)
+  have hdouble : (π : ℂ) * z = 2 * w := by dsimp [w]; ring
+  have hsin := sin_pi_mul_ne_zero hz
+  rw [hdouble, sin_two_mul] at hsin
+  have hs := (mul_ne_zero_iff.mp (mul_ne_zero_iff.mp hsin).1).2
+  have hc := (mul_ne_zero_iff.mp hsin).2
+  have htrig : 1 / sin (2 * w) = cot w - cot (2 * w) := by
+    rw [cot_eq_cos_div_sin, cot_eq_cos_div_sin, sin_two_mul, cos_two_mul]
+    field_simp [hs, hc]
+    ring
+  have hpole : (1 / (z / 2)) / 2 = 1 / z := by field_simp [integerComplement.ne_zero hz]
+  rw [hdouble, div_eq_mul_one_div, htrig]
+  linear_combination hpole
+
+/-- The nonzero poles of the cosecant pair with alternating signs, locally uniformly off `ℤ`. -/
+theorem hasSumLocallyUniformlyOn_alternating_cotTerm :
+    HasSumLocallyUniformlyOn (fun (n : ℕ) z ↦ (-1) ^ (n + 1) * cotTerm z n)
+      (fun z ↦ π / sin (π * z) - 1 / z) integerComplement := by
+  have hSummable : Summable fun n : ℕ ↦ (((n : ℝ) + 1) ^ 2)⁻¹ := by
+    simpa only [Nat.cast_add, Nat.cast_one] using
+      (summable_nat_add_iff 1).mpr (Real.summable_nat_pow_inv.mpr one_lt_two)
+  have hLocal : HasSumLocallyUniformly (fun (n : ℕ) z ↦ (-1) ^ (n + 1) * cotTerm z n)
+      (fun z ↦ ∑' n : ℕ, (-1) ^ (n + 1) * cotTerm z n) := by
+    apply hasSumLocallyUniformly_of_of_forall_exists_nhds
+    intro x
+    refine ⟨Metric.ball x 1, Metric.ball_mem_nhds x one_pos, ?_⟩
+    rw [hasSumUniformlyOn_iff_tendstoUniformlyOn]
+    obtain ⟨R, hR₀, hR⟩ :=
+      (Metric.isBounded_ball (x := x) (r := 1)).exists_pos_norm_le
+    refine tendstoUniformlyOn_tsum_of_cofinite_eventually (hSummable.mul_left (4 * R)) ?_
+    filter_upwards [hSummable.tendsto_cofinite_zero.eventually
+      (ge_mem_nhds (by positivity : 0 < ((2 * R) ^ 2)⁻¹))] with n hn z hz
+    have hn' : 2 * R ≤ (n : ℝ) + 1 := by
+      rwa [inv_le_inv₀ (by positivity) (by positivity), sq_le_sq₀ (by positivity)
+        (by positivity)] at hn
+    have hnorm : ‖(n : ℂ) + 1‖ = (n : ℝ) + 1 := by exact_mod_cast norm_natCast (n + 1)
+    have hbound := norm_one_div_sub_add_one_div_add_le (a := (n : ℂ) + 1) (hR z hz)
+      (by simpa only [hnorm] using hn')
+    simpa only [norm_mul, norm_pow, norm_neg, norm_one, one_pow, one_mul,
+      cotTerm, hnorm, div_eq_mul_inv] using hbound
+  exact hLocal.hasSumLocallyUniformlyOn.congr_right fun z hz ↦
+    (hasSum_alternating_cotTerm hz).tsum_eq
+
+/-- The paired partial-fraction expansion of `π / sin (π z)` at a noninteger `z`. -/
+theorem pi_div_sin_eq_one_div_add_tsum {z : ℂ} (hz : z ∈ integerComplement) :
+    π / sin (π * z) = 1 / z + ∑' n : ℕ, (-1) ^ (n + 1) * cotTerm z n := by
+  rw [(hasSumLocallyUniformlyOn_alternating_cotTerm.hasSum hz).tsum_eq]
+  ring
+
+private theorem cotTerm_hasDerivAt {z : ℂ} (hz : z ∈ integerComplement) (n : ℕ) :
+    HasDerivAt (fun w ↦ cotTerm w n)
+      (-(1 / (z - (n + 1)) ^ 2 + 1 / (z + (n + 1)) ^ 2)) z := by
+  have hsub : z - (n + 1) ≠ 0 := sub_ne_zero.mpr fun h ↦
+    hz ⟨(n : ℤ) + 1, by simpa using h.symm⟩
+  have hadd : z + (n + 1) ≠ 0 := fun h ↦
+    hz ⟨-((n : ℤ) + 1), by simpa using (eq_neg_of_add_eq_zero_left h).symm⟩
+  have h := (((hasDerivAt_id z).sub_const ((n : ℂ) + 1)).inv hsub).add
+    (((hasDerivAt_id z).add_const ((n : ℂ) + 1)).inv hadd)
+  simpa only [cotTerm, one_div, neg_div, neg_add, Pi.inv_apply, Pi.add_def, id_eq] using h
+
+private theorem pi_mul_cot_sub_inv_hasDerivAt {z : ℂ} (hz : z ∈ integerComplement) :
+    HasDerivAt (fun w : ℂ ↦ π * cot (π * w) - 1 / w)
+      (-π ^ 2 / sin (π * z) ^ 2 + 1 / z ^ 2) z := by
+  have hsin := (hasDerivAt_sin (π * z)).comp z ((hasDerivAt_id z).const_mul (π : ℂ))
+  have hcos := (hasDerivAt_cos (π * z)).comp z ((hasDerivAt_id z).const_mul (π : ℂ))
+  have hcot := (hcos.fun_div hsin (sin_pi_mul_ne_zero hz)).const_mul (π : ℂ)
+  have hinv := (hasDerivAt_id z).inv (integerComplement.ne_zero hz)
+  convert hcot.sub hinv using 1
+  · funext w
+    simp only [cot_eq_cos_div_sin, one_div, Pi.sub_apply, Pi.inv_apply, id_eq, Function.comp_apply]
+  · simp only [Function.comp_apply, id_eq, mul_one]
+    field_simp [sin_pi_mul_ne_zero hz, integerComplement.ne_zero hz]
+    linear_combination (π : ℂ) ^ 2 * z ^ 2 * (sin_sq_add_cos_sq (π * z))
+
+private theorem hasSumLocallyUniformly_inv_sub_int_sq :
+    HasSumLocallyUniformly (fun (n : ℤ) (z : ℂ) ↦ 1 / (z - (n : ℂ)) ^ 2)
+      (fun z ↦ ∑' n : ℤ, 1 / (z - (n : ℂ)) ^ 2) := by
+  have hSummable : Summable fun n : ℤ ↦ 1 / (n : ℝ) ^ 2 :=
+    Real.summable_one_div_int_pow.mpr one_lt_two
+  apply hasSumLocallyUniformly_of_of_forall_exists_nhds
+  intro x
+  refine ⟨Metric.ball x 1, Metric.ball_mem_nhds x one_pos, ?_⟩
+  rw [hasSumUniformlyOn_iff_tendstoUniformlyOn]
+  obtain ⟨R, hR₀, hR⟩ := (Metric.isBounded_ball (x := x) (r := 1)).exists_pos_norm_le
+  refine tendstoUniformlyOn_tsum_of_cofinite_eventually (hSummable.mul_left 4) ?_
+  have hInv : Summable fun n : ℤ ↦ (‖(n : ℂ)‖ ^ 2)⁻¹ := by
+    simpa only [one_div, Complex.norm_intCast, sq_abs] using hSummable
+  have hn : ∀ᶠ n : ℤ in cofinite, n ≠ 0 := eventually_cofinite_ne 0
+  filter_upwards [hn, hInv.tendsto_cofinite_zero.eventually
+    (ge_mem_nhds (by positivity : 0 < ((2 * R) ^ 2)⁻¹))] with n hn₀ hn z hz
+  have hn' : 2 * R ≤ ‖(n : ℂ)‖ := by
+    rwa [inv_le_inv₀ (pow_pos (norm_pos_iff.mpr (Int.cast_ne_zero.mpr hn₀)) 2)
+      (by positivity), sq_le_sq₀ (by positivity) (norm_nonneg _)] at hn
+  have hle : ‖(n : ℂ)‖ / 2 ≤ ‖z - n‖ := by
+    have := norm_sub_norm_le (n : ℂ) z
+    rw [norm_sub_rev] at this
+    linarith [hR z hz]
+  have hpos : 0 < ‖(n : ℂ)‖ / 2 := by linarith
+  calc
+    ‖(1 : ℂ) / (z - n) ^ 2‖ = 1 / ‖z - n‖ ^ 2 := by rw [norm_div, norm_one, norm_pow]
+    _ ≤ 1 / (‖(n : ℂ)‖ / 2) ^ 2 := by
+      exact one_div_le_one_div_of_le (sq_pos_of_pos hpos) (pow_le_pow_left₀ hpos.le hle 2)
+    _ = 4 * (1 / (n : ℝ) ^ 2) := by
+      rw [Complex.norm_intCast, div_pow, sq_abs]
+      ring
+
+private theorem hasSum_inv_sub_add_sq {z : ℂ} (hz : z ∈ integerComplement) :
+    HasSum (fun n : ℕ ↦ 1 / (z - (n + 1)) ^ 2 + 1 / (z + (n + 1)) ^ 2)
+      (π ^ 2 / sin (π * z) ^ 2 - 1 / z ^ 2) := by
+  have hOpen : IsOpen integerComplement := isOpen_compl_range_intCast
+  have hDiff := hasSumLocallyUniformlyOn_cotTerm.deriv hOpen fun n z hz ↦
+    (cotTerm_hasDerivAt hz n).differentiableAt.differentiableWithinAt
+  have h := (hDiff.hasSum hz).neg
+  rw [show (π ^ 2 / sin (π * z) ^ 2 - 1 / z ^ 2 : ℂ) =
+      -deriv (fun w : ℂ ↦ π * cot (π * w) - 1 / w) z by
+    rw [(pi_mul_cot_sub_inv_hasDerivAt hz).deriv]
+    ring]
+  refine h.congr_fun fun n ↦ ?_
+  rw [(cotTerm_hasDerivAt hz n).deriv, neg_neg]
+
+private theorem tsum_inv_sub_int_sq_eq_add_tsum (z : ℂ) :
+    (∑' n : ℤ, 1 / (z - (n : ℂ)) ^ 2) =
+      1 / z ^ 2 + (∑' n : ℕ, (1 / (z - (n + 1)) ^ 2 + 1 / (z + (n + 1)) ^ 2)) := by
+  let f : ℤ → ℂ := fun n ↦ 1 / (z - (n : ℂ)) ^ 2
+  have hZ : Summable f := (hasSumLocallyUniformly_inv_sub_int_sq.hasSum (x := z)).summable
+  have h := tsum_nat_add_neg hZ
+  rw [hZ.nat_add_neg.tsum_eq_zero_add] at h
+  have h' : (1 / z ^ 2 + 1 / z ^ 2) +
+      (∑' n : ℕ, (1 / (z - (n + 1)) ^ 2 + 1 / (z + (n + 1)) ^ 2)) =
+        (∑' n : ℤ, 1 / (z - (n : ℂ)) ^ 2) + 1 / z ^ 2 := by
+    simpa only [f, Int.cast_zero, Int.cast_natCast, Int.cast_neg, Int.cast_add, Int.cast_one,
+      sub_zero, sub_neg_eq_add, Nat.cast_add, Nat.cast_one, Nat.cast_zero, neg_zero] using h
+  linear_combination -h'
+
+/-- The squared cosecant expansion converges locally uniformly off the integers. -/
+theorem hasSumLocallyUniformlyOn_pi_sq_div_sin_sq :
+    HasSumLocallyUniformlyOn (fun (n : ℤ) (z : ℂ) ↦ 1 / (z - (n : ℂ)) ^ 2)
+      (fun z ↦ π ^ 2 / sin (π * z) ^ 2) integerComplement := by
+  refine hasSumLocallyUniformly_inv_sub_int_sq.hasSumLocallyUniformlyOn.congr_right fun z hz ↦ ?_
+  dsimp only
+  rw [tsum_inv_sub_int_sq_eq_add_tsum, (hasSum_inv_sub_add_sq hz).tsum_eq]
+  ring
+
+/-- The integer-indexed partial-fraction expansion of `π² / sin² (π z)`. -/
+theorem pi_sq_div_sin_sq_eq_tsum {z : ℂ} (hz : z ∈ integerComplement) :
+    π ^ 2 / sin (π * z) ^ 2 = ∑' n : ℤ, 1 / (z - (n : ℂ)) ^ 2 :=
+  (hasSumLocallyUniformlyOn_pi_sq_div_sin_sq.hasSum hz).tsum_eq.symm
 
 end TauCeti
