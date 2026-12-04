@@ -196,6 +196,33 @@ noncomputable def fourComponentSphereReductionHomotopyEquiv :
           LinearEquiv.refl_apply, LinearEquiv.refl_apply]) ≪≫
     eqToIso (fourComponentSphereComplex_def (R := R)).symm
 
+/-- The chain map from the Bott chain complex of `B` to the finite model is the projection of the
+reduction `TauCeti.BottChainData.fourComponentSphereReduction` on chains. -/
+@[simp]
+theorem fourComponentSphereReductionHomotopyEquiv_hom_f_apply (k : ℤ) (x : B.totalDegree S k) :
+    (((B.fourComponentSphereReductionHomotopyEquiv c hrank hdim hreceive hemit hcomp hboundary
+        hpushforward hincl hproj hhomotopy).hom.f k).hom x :
+        (fourComponentSphereComplex R).X k).val =
+      (B.fourComponentSphereReduction c hrank hdim hreceive hemit hcomp).proj x.val := by
+  rw [fourComponentSphereReduction, LinearSpecialContraction.copy_proj,
+    ← B.reductionHomotopyEquiv_hom_f_apply c B.emitValue _ hboundary hpushforward hincl hproj
+      hhomotopy k x]
+  exact (B.transfer c).chainComplexIsoOfLinearEquiv_hom_f_apply (fourComponentSphere R) _ _ _ _ _ _
+    _ k _
+
+/-- The chain map from the finite model to the Bott chain complex of `B` is the inclusion of the
+reduction `TauCeti.BottChainData.fourComponentSphereReduction` on chains. -/
+@[simp]
+theorem fourComponentSphereReductionHomotopyEquiv_inv_f_apply (k : ℤ)
+    (y : (fourComponentSphereComplex R).X k) :
+    (((B.fourComponentSphereReductionHomotopyEquiv c hrank hdim hreceive hemit hcomp hboundary
+        hpushforward hincl hproj hhomotopy).inv.f k).hom y : B.totalDegree S k).val =
+      (B.fourComponentSphereReduction c hrank hdim hreceive hemit hcomp).incl y.val := by
+  rw [fourComponentSphereReduction, LinearSpecialContraction.copy_incl]
+  exact (B.reductionHomotopyEquiv_inv_f_apply c B.emitValue _ hboundary hpushforward hincl hproj
+    hhomotopy k _).trans (congrArg _ ((B.transfer c).chainComplexIsoOfLinearEquiv_inv_f_apply
+      (fourComponentSphere R) _ _ _ _ _ _ _ k _))
+
 /-- **`H₂ = R` for the Bott chain complex of the four-component sphere**, through its homotopy
 equivalence with the finite model, in which the class of a cycle goes to its coefficient of
 `[C₃]`. -/
@@ -205,6 +232,24 @@ noncomputable def fourComponentSphereReductionHomologyTwoEquiv :
     hpushforward hincl hproj hhomotopy).toHomologyIso 2).toLinearEquiv ≪≫ₗ
     fourComponentSphereHomologyTwoEquiv R
 
+/-- The identification of `H₂` of the Bott chain complex of `B` with `R` sends the class of a
+cycle `z` to the coefficient of `[C₃]` of the projection of `z` by the reduction
+`TauCeti.BottChainData.fourComponentSphereReduction`. -/
+@[simp]
+theorem fourComponentSphereReductionHomologyTwoEquiv_moduleCatKerHomologyClass
+    (z : LinearMap.ker ((B.chainComplex hboundary hpushforward).d 2 1).hom) :
+    B.fourComponentSphereReductionHomologyTwoEquiv c hrank hdim hreceive hemit hcomp hboundary
+        hpushforward hincl hproj hhomotopy
+        ((B.chainComplex hboundary hpushforward).moduleCatKerHomologyClass (by simp) z) =
+      (B.fourComponentSphereReduction c hrank hdim hreceive hemit hcomp).proj
+        (z.val : B.totalDegree S 2).val highCircle 1 := by
+  rw [fourComponentSphereReductionHomologyTwoEquiv, LinearEquiv.trans_apply,
+    Iso.toLinearEquiv_apply, HomotopyEquiv.toHomologyIso_hom,
+    HomologicalComplex.homologyMap_moduleCatKerHomologyClass,
+    fourComponentSphereHomologyTwoEquiv_moduleCatKerHomologyClass]
+  exact congrFun (congrFun (B.fourComponentSphereReductionHomotopyEquiv_hom_f_apply c hrank hdim
+    hreceive hemit hcomp hboundary hpushforward hincl hproj hhomotopy 2 z.val) highCircle) 1
+
 /-- **`H₀ = R` for the Bott chain complex of the four-component sphere**, through its homotopy
 equivalence with the finite model, in which the class of a cycle goes to the sum of its
 coefficients of the point class of `C₀` and of `N`. -/
@@ -213,6 +258,27 @@ noncomputable def fourComponentSphereReductionHomologyZeroEquiv :
   ((B.fourComponentSphereReductionHomotopyEquiv c hrank hdim hreceive hemit hcomp hboundary
     hpushforward hincl hproj hhomotopy).toHomologyIso 0).toLinearEquiv ≪≫ₗ
     fourComponentSphereHomologyZeroEquiv R
+
+/-- The identification of `H₀` of the Bott chain complex of `B` with `R` sends the class of a
+cycle `z` to the sum of the coefficients at the point classes of `C₀` and `N` of the projection of
+`z` by the reduction `TauCeti.BottChainData.fourComponentSphereReduction`. -/
+@[simp]
+theorem fourComponentSphereReductionHomologyZeroEquiv_moduleCatKerHomologyClass
+    (z : LinearMap.ker ((B.chainComplex hboundary hpushforward).d 0 (-1)).hom) :
+    B.fourComponentSphereReductionHomologyZeroEquiv c hrank hdim hreceive hemit hcomp hboundary
+        hpushforward hincl hproj hhomotopy
+        ((B.chainComplex hboundary hpushforward).moduleCatKerHomologyClass (by simp) z) =
+      (B.fourComponentSphereReduction c hrank hdim hreceive hemit hcomp).proj
+          (z.val : B.totalDegree S 0).val lowCircle 0 +
+        (B.fourComponentSphereReduction c hrank hdim hreceive hemit hcomp).proj
+          (z.val : B.totalDegree S 0).val northPole 0 := by
+  rw [fourComponentSphereReductionHomologyZeroEquiv, LinearEquiv.trans_apply,
+    Iso.toLinearEquiv_apply, HomotopyEquiv.toHomologyIso_hom,
+    HomologicalComplex.homologyMap_moduleCatKerHomologyClass,
+    fourComponentSphereHomologyZeroEquiv_moduleCatKerHomologyClass]
+  have h := B.fourComponentSphereReductionHomotopyEquiv_hom_f_apply c hrank hdim hreceive hemit
+    hcomp hboundary hpushforward hincl hproj hhomotopy 0 z.val
+  exact congrArg₂ (· + ·) (congrFun (congrFun h lowCircle) 0) (congrFun (congrFun h northPole) 0)
 
 include hrank hdim hreceive hemit hcomp hincl hproj hhomotopy in
 /-- **The other homology groups of the Bott chain complex of the four-component sphere vanish**:

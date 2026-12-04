@@ -556,9 +556,11 @@ private theorem isHomogeneous_diagonalContraction_proj :
 
 omit [DecidableEq ι] in
 include hhomotopy in
-/-- The homotopy of the diagonal contraction raises the total degree by one. -/
+/-- The homotopy of the diagonal contraction raises the total degree by one, stated at degree
+`-(-1)` as the perturbation lemmas for a perturbation of degree `-1` take it. -/
 private theorem isHomogeneous_diagonalContraction_homotopy :
-    IsHomogeneous (B.diagonalContraction c).homotopy (B.totalDegree S) (B.totalDegree S) 1 := by
+    IsHomogeneous (B.diagonalContraction c).homotopy (B.totalDegree S) (B.totalDegree S)
+      (-(-1)) := by
   refine isHomogeneous_def.2 fun k x hx ↦ ?_
   simp only [mem_totalDegree_iff, diagonalContraction_homotopy, coe_piMap, Pi.map_apply,
     LinearMap.smul_apply, Units.smul_def] at hx ⊢
@@ -582,7 +584,7 @@ private theorem isHomogeneous_perturbationSeries :
       completeOrthogonalIdempotents
   exact (B.diagonalContraction c).isHomogeneous_perturbationSeries
     (B.isHomogeneous_trajectoryDifferential hpushforward)
-    (by simpa using B.isHomogeneous_diagonalContraction_homotopy c hhomotopy)
+    (B.isHomogeneous_diagonalContraction_homotopy c hhomotopy)
     fun z ↦ ⟨Fintype.card ι, by rw [hnil, LinearMap.zero_apply]⟩
 
 include hv hpushforward hhomotopy in
@@ -628,7 +630,7 @@ theorem reduction_incl_mem_totalDegree {k : ℤ} {y : ∀ C, N C}
   rw [reduction, LinearSpecialContraction.copy_incl]
   simpa only [add_zero] using ((B.diagonalContraction c).isHomogeneous_perturb_incl
     (B.isHomogeneous_diagonalContraction_incl c hincl)
-    (by simpa only [neg_neg] using B.isHomogeneous_diagonalContraction_homotopy c hhomotopy)
+    (B.isHomogeneous_diagonalContraction_homotopy c hhomotopy)
     (B.isHomogeneous_perturbationSeries c v hv hpushforward hhomotopy) _ _).map_mem hy
 
 include hv hpushforward hproj hhomotopy in
@@ -638,7 +640,7 @@ theorem reduction_proj_mem_totalDegree {k : ℤ} {x : ∀ C, M C} (hx : x ∈ B.
   rw [reduction, LinearSpecialContraction.copy_proj]
   simpa only [add_zero] using ((B.diagonalContraction c).isHomogeneous_perturb_proj
     (B.isHomogeneous_diagonalContraction_proj c hproj)
-    (by simpa only [neg_neg] using B.isHomogeneous_diagonalContraction_homotopy c hhomotopy)
+    (B.isHomogeneous_diagonalContraction_homotopy c hhomotopy)
     (B.isHomogeneous_perturbationSeries c v hv hpushforward hhomotopy) _ _).map_mem hx
 
 include hv hpushforward hhomotopy in
@@ -647,7 +649,7 @@ theorem reduction_homotopy_mem_totalDegree {k : ℤ} {x : ∀ C, M C} (hx : x �
     (B.reduction c v hv).homotopy x ∈ B.totalDegree S (k + 1) := by
   rw [reduction, LinearSpecialContraction.copy_homotopy]
   simpa only [neg_neg] using ((B.diagonalContraction c).isHomogeneous_perturb_homotopy
-    (by simpa only [neg_neg] using B.isHomogeneous_diagonalContraction_homotopy c hhomotopy)
+    (B.isHomogeneous_diagonalContraction_homotopy c hhomotopy)
     (B.isHomogeneous_perturbationSeries c v hv hpushforward hhomotopy) _ _).map_mem hx
 
 end TauCeti.BottChainData

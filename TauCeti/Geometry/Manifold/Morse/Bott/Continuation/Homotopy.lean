@@ -685,18 +685,22 @@ the homotopy map, from total degree `k` to total degree `k + 1`. -/
 noncomputable def chainHomotopy :
     _root_.Homotopy (Q₀.chainMap hboundary hpushforward hboundary' hpushforward' hQ₀)
       (Q₁.chainMap hboundary hpushforward hboundary' hpushforward' hQ₁) :=
-  B.chainComplexHomotopy B' hboundary hpushforward hboundary' hpushforward' (f := Q₀.map) K.map
-    (fun _ _ hx ↦ Q₁.map_mem_totalDegree hQ₁ hx) Q₁.differential_map
-    (fun _ _ hx ↦ K.map_mem_totalDegree hK hx)
-    fun x ↦ by rw [K.differential_map_add_map_differential, sub_add_cancel]
+  (_root_.Homotopy.ofEq (Q₀.chainMap_eq_chainComplexHom ..)).trans <|
+    (B.chainComplexHomotopy B' hboundary hpushforward hboundary' hpushforward' (f := Q₀.map) K.map
+      (fun _ _ hx ↦ Q₁.map_mem_totalDegree hQ₁ hx) Q₁.differential_map
+      (fun _ _ hx ↦ K.map_mem_totalDegree hK hx)
+      fun x ↦ by rw [K.differential_map_add_map_differential, sub_add_cancel]).trans
+    (_root_.Homotopy.ofEq (Q₁.chainMap_eq_chainComplexHom ..).symm)
 
 /-- The chain homotopy from total degree `i` to total degree `j = i + 1` is the homotopy map. -/
 theorem chainHomotopy_hom_apply {i j : ℤ} (hij : i + 1 = j)
     (x : (B.chainComplex hboundary hpushforward).X i) :
     ((((K.chainHomotopy hboundary hpushforward hboundary' hpushforward' hQ₀ hQ₁ hK).hom i j).hom x :
-        B'.totalDegree S' j)).val = K.map (x : B.totalDegree S i).val :=
-  B.chainComplexHomotopy_hom_apply B' hboundary hpushforward hboundary' hpushforward' K.map _ _ _ _
-    hij x
+        B'.totalDegree S' j)).val = K.map (x : B.totalDegree S i).val := by
+  simp only [chainHomotopy, _root_.Homotopy.trans_hom, _root_.Homotopy.ofEq_hom, Pi.zero_apply,
+    zero_add, add_zero]
+  exact B.chainComplexHomotopy_hom_apply B' hboundary hpushforward hboundary' hpushforward' K.map
+    _ _ _ _ hij x
 
 include hK in
 /-- **Homotopic continuations induce the same map on homology**: if a homotopy `K` between `Q₀`

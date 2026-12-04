@@ -774,10 +774,18 @@ variable (hboundary : ∀ C j, ∀ x ∈ S C j, B.boundary C x ∈ S C (j - 1))
 
 /-- **The continuation chain map**: the continuation map, restricted to the total-degree pieces,
 is a morphism from the Bott chain complex of `B` to that of `B'`. -/
-@[expose] noncomputable def chainMap :
+noncomputable def chainMap :
     B.chainComplex hboundary hpushforward ⟶ B'.chainComplex hboundary' hpushforward' :=
   B.chainComplexHom B' hboundary hpushforward hboundary' hpushforward' Q.map
     (fun _ _ hx ↦ Q.map_mem_totalDegree hQ hx) Q.differential_map
+
+/-- The continuation chain map is the chain map of Bott chain complexes induced by the
+continuation map. -/
+theorem chainMap_eq_chainComplexHom :
+    Q.chainMap hboundary hpushforward hboundary' hpushforward' hQ =
+      B.chainComplexHom B' hboundary hpushforward hboundary' hpushforward' Q.map
+        (fun _ _ hx ↦ Q.map_mem_totalDegree hQ hx) Q.differential_map :=
+  (rfl)
 
 /-- The continuation chain map is the continuation map on chains. -/
 @[simp]

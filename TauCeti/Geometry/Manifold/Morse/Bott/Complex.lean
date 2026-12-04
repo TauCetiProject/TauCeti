@@ -14,6 +14,7 @@ public import Mathlib.Data.ZMod.Basic
 public import Mathlib.LinearAlgebra.Pi
 public import Mathlib.Tactic.Abel
 public import Mathlib.Tactic.Ring
+public import TauCeti.Algebra.Homology.Homotopy
 
 /-!
 # The signs of the Bott complex and its total differential
@@ -782,8 +783,7 @@ include hdg hfg in
 then so does `f`. -/
 theorem differential_apply_eq_of_eq_differential_add (x : ∀ C, M C) :
     B'.differential (f x) = f (B.differential x) := by
-  rw [hfg, hfg, map_add, map_add, differential_differential, B.differential_differential, map_zero,
-    hdg, zero_add, add_zero]
+  simp [hfg, hdg, differential_differential]
 
 /-- **A homotopy of chain maps of Bott chain complexes**: if a map of chains `h` raises the total
 degree by one and `f = D' h + h D + g` for the Bott differentials `D` of `B` and `D'` of `B'`, where
@@ -820,8 +820,9 @@ theorem chainComplexHomotopy_hom_apply {i j : ℤ} (hij : i + 1 = j)
       hh hfg).hom i j =
       B.chainComplexHomotopyComponent B' hboundary hpushforward hboundary' hpushforward' h hh i j
         hij := by
-    simp only [chainComplexHomotopy, Homotopy.equivSubZero, Equiv.coe_fn_symm_mk,
-      Homotopy.trans_hom, Homotopy.ofEq_hom, Homotopy.nullHomotopy'_hom, Pi.zero_apply,
+    rw [chainComplexHomotopy, ← Homotopy.equivSubZero_apply_hom (Homotopy.equivSubZero.symm _),
+      Equiv.apply_symm_apply]
+    simp only [Homotopy.trans_hom, Homotopy.ofEq_hom, Homotopy.nullHomotopy'_hom, Pi.zero_apply,
       ComplexShape.down_Rel, hij, ↓reduceDIte, zero_add]
   rw [hhom]
   exact LinearMap.coe_restrict_apply (fun _ hx ↦ hij ▸ hh i _ hx) x
