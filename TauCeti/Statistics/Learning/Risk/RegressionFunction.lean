@@ -17,8 +17,10 @@ import Mathlib.Probability.Kernel.Disintegration.StandardBorel
 For a finite joint measure of features and Boolean labels, a regression function gives the
 conditional probability of the label `true` as a function of the feature. Its integrals over feature
 sets recover the positive-label rectangle masses, and integrating its complement recovers the
-negative-label masses. `IsRegressionFunction.classificationError_eq_integral` uses these identities
-to express `classificationError` as an integral on the feature marginal.
+negative-label masses. `IsRegressionFunction.integrable_ite_one_sub` establishes integrability
+of conditional error on the feature marginal, and
+`IsRegressionFunction.classificationError_eq_integral` identifies its integral with
+`classificationError`.
 
 A finite joint measure admits a regression function, unique almost everywhere for its feature
 marginal. For a finite feature measure and a Markov kernel, the kernel's mass at `true` is a
@@ -118,6 +120,20 @@ theorem IsRegressionFunction.ae_eq (hη : IsRegressionFunction P η)
   hη.integrable.ae_eq_of_forall_setIntegral_eq η η' hη'.integrable
     (fun _ hA _ ↦ (hη.measureReal_prod_true hA).symm.trans (hη'.measureReal_prod_true hA))
 
+/-- The conditional error of an almost everywhere measurable classifier is integrable
+against the feature marginal of a finite joint measure with a regression function. -/
+theorem IsRegressionFunction.integrable_ite_one_sub (hη : IsRegressionFunction P η)
+    {h : X → Bool} (hh : AEMeasurable h (P.map Prod.fst)) :
+    Integrable (fun x ↦ if h x then 1 - η x else η x) (P.map Prod.fst) := by
+  classical
+  have hs : NullMeasurableSet (h ⁻¹' {true}) (P.map Prod.fst) :=
+    hh.nullMeasurableSet_preimage (measurableSet_singleton true)
+  have hc : Integrable (fun x ↦ 1 - η x) (P.map Prod.fst) :=
+    (integrable_const 1).sub' hη.integrable
+  refine (Integrable.piecewise hs hc.integrableOn hη.integrable.integrableOn).congr
+    (ae_of_all _ fun x ↦ ?_)
+  simp only [Set.piecewise, Set.mem_preimage, Set.mem_singleton_iff]
+
 /-- A measurable classifier's error is the integral of its conditional error probability
 against the feature marginal (Devroye–Györfi–Lugosi, §2.1). -/
 theorem IsRegressionFunction.classificationError_eq_integral (hη : IsRegressionFunction P η)
@@ -132,16 +148,19 @@ theorem IsRegressionFunction.classificationError_eq_integral (hη : IsRegression
     cases hx : h x <;> cases b <;> simp [A, hx]
   have hdisj : Disjoint (A ×ˢ ({false} : Set Bool)) (Aᶜ ×ˢ {true}) :=
     disjoint_prod.mpr (Or.inl disjoint_compl_right)
-  have hpiece (x : X) :
-      A.piecewise (fun y ↦ 1 - η y) η x = (if h x then 1 - η x else η x) := by
-    simp [A, Set.piecewise]
-  have hInt : Integrable (fun x ↦ 1 - η x) (P.map Prod.fst) :=
-    (integrable_const 1).sub' hη.integrable
-  rw [classificationError_def, herror, measureReal_union hdisj
-    (hA.compl.prod (measurableSet_singleton true)), hη.measureReal_prod_false hA,
-    hη.measureReal_prod_true hA.compl]
-  simpa only [hpiece] using (integral_piecewise hA hInt.integrableOn
-    hη.integrable.integrableOn).symm
+  have hmass : classificationError P h = P.real (A ×ˢ {false}) + P.real (Aᶜ ×ˢ {true}) := by
+    rw [classificationError_def, herror, measureReal_union hdisj
+      (hA.compl.prod (measurableSet_singleton true))]
+  rw [hmass, hη.measureReal_prod_false hA, hη.measureReal_prod_true hA.compl,
+    ← integral_add_compl hA (hη.integrable_ite_one_sub hh.aemeasurable)]
+  congr 1
+  · exact setIntegral_congr_fun hA fun x hx ↦ by
+      have htrue : h x = true := Set.mem_singleton_iff.mp (Set.mem_preimage.mp hx)
+      simp only [htrue, ite_true]
+  · exact setIntegral_congr_fun hA.compl fun x hx ↦ by
+      have hnot : h x ≠ true := by
+        simpa only [A, Set.mem_compl_iff, Set.mem_preimage, Set.mem_singleton_iff] using hx
+      exact (ite_eq_right hnot).symm
 
 end TauCeti
 
