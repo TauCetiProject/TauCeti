@@ -699,7 +699,7 @@ theorem dist_pow_smul_eq_mul {g : G} {x : T.V} {p : T.Path x (g • x)}
       refine ⟨(Quiver.Path.nil : T.Path x x).cast rfl (by rw [pow_zero, one_smul]), ?_, ?_, ?_⟩
       · rw [Path.isReduced_cast]
         exact Path.isReduced_nil _ x
-      · rw [← Path.length_darts, Path.darts_cast, Path.darts_nil, List.length_nil, zero_mul]
+      · simp
       · simp
     | succ n ih =>
       obtain ⟨q, hq, hqlen, hqlast⟩ := ih
@@ -714,8 +714,7 @@ theorem dist_pow_smul_eq_mul {g : G} {x : T.V} {p : T.Path x (g • x)}
         rw [hr'darts, List.head?_map, Option.mem_def, Option.map_eq_some_iff] at hf
         obtain ⟨f, hf, rfl⟩ := hf
         exact hqlast e he f hf
-      · rw [Quiver.Path.length_comp, hqlen, ← Path.length_darts _ r', hr'darts,
-          List.length_map, Path.length_darts, Nat.succ_mul]
+      · simp [r', hqlen, add_one_mul]
       · intro e he f hf
         cases hl : (Path.darts T.toSerreGraph p).getLast? with
         | none => simp [List.getLast?_eq_none_iff.mp hl] at hf
