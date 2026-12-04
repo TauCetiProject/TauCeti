@@ -32,12 +32,15 @@ operators of the model fibre (`contMDiffOn_coordChangeL_complex`). The coordinat
 the tensor product are the projective tensor products of these
 (`Bundle.Pretrivialization.tensorProductCoordChange`), a bounded complex-bilinear and hence real
 analytic operation on pairs of operators
-(`ContinuousLinearMap.bilinearRestrictScalars`). Pure tensors of sections are read
+(`ContinuousLinearMap.bilinearRestrictScalars`), so they are `C^n` as well
+(`TauCeti.contMDiffOn_tensorProductCoordChange_complex`). Pure tensors of sections are read
 in the same way in the tensor-product charts, so their regularity needs no real structure on the
 two bundles.
 
 ## Main results
 
+* `TauCeti.contMDiffOn_tensorProductCoordChange_complex`: the complex tensor-product coordinate
+  changes of two `C^n` complex bundles over a real base are `C^n`.
 * `ContMDiffVectorBundle.tensorProduct_restrictScalars`: the complex tensor product of two `C^n`
   complex bundles over a real base is a `C^n` vector bundle.
 * `ContMDiffWithinAt.tmul_section_complex`, `ContMDiffAt.tmul_section_complex`,
@@ -80,8 +83,44 @@ section RealStructure
 
 variable [∀ x, Module ℝ (E₁ x)] [VectorBundle ℝ F₁ E₁]
 
-variable [∀ x, Module ℝ (E₂ x)] [VectorBundle ℝ F₂ E₂]
-  [FiniteDimensional ℂ F₁] [FiniteDimensional ℂ F₂]
+variable [∀ x, Module ℝ (E₂ x)] [VectorBundle ℝ F₂ E₂] [FiniteDimensional ℂ F₁]
+
+namespace TauCeti
+
+/-- For complex bundles over a real base whose underlying real bundles are `C^n`, the complex
+tensor-product transition operator `Bundle.Pretrivialization.tensorProductCoordChange` is `C^n`, as
+a map into the complex-linear operators of the model fibre, on the common base set of the four
+factor trivializations. -/
+theorem contMDiffOn_tensorProductCoordChange_complex
+    [ContMDiffVectorBundle n F₁ E₁ IB] [ContMDiffVectorBundle n F₂ E₂ IB]
+    {e₁ e₁' : Trivialization F₁ (π F₁ E₁)} {e₂ e₂' : Trivialization F₂ (π F₂ E₂)}
+    [MemTrivializationAtlas e₁] [MemTrivializationAtlas e₁']
+    [MemTrivializationAtlas e₂] [MemTrivializationAtlas e₂'] :
+    ContMDiffOn IB 𝓘(ℝ, PF →L[ℂ] PF) n
+      (Pretrivialization.tensorProductCoordChange ℂ e₁ e₁' e₂ e₂')
+      (e₁.baseSet ∩ e₂.baseSet ∩ (e₁'.baseSet ∩ e₂'.baseSet)) := by
+  let s := e₁.baseSet ∩ e₂.baseSet ∩ (e₁'.baseSet ∩ e₂'.baseSet)
+  have h₁ := (contMDiffOn_coordChangeL_complex (IB := IB) (n := n) e₁ e₁').mono
+    fun (_ : B) (hb : _ ∈ s) ↦ ⟨hb.1.1, hb.2.1⟩
+  have h₂ := (contMDiffOn_coordChangeL_complex (IB := IB) (n := n) e₂ e₂').mono
+    fun (_ : B) (hb : _ ∈ s) ↦ ⟨hb.1.2, hb.2.2⟩
+  -- The projective tensor product of operators is complex bilinear and bounded, hence real
+  -- bilinear and bounded, and so real analytic as a map of pairs of operators.
+  have hB : IsBoundedBilinearMap ℝ fun p : (F₁ →L[ℂ] F₁) × (F₂ →L[ℂ] F₂) ↦
+      ProjectiveTensor.mapL p.1 p.2 := by
+    simpa using ((ProjectiveTensor.mapLBilinear ℂ F₁ F₁ F₂ F₂).bilinearRestrictScalars
+      ℝ).isBoundedBilinearMap
+  have hc : ContDiff ℝ n fun p : (F₁ →L[ℂ] F₁) × (F₂ →L[ℂ] F₂) ↦
+      ProjectiveTensor.mapL p.1 p.2 := hB.contDiff
+  have hL : ContMDiffOn IB 𝓘(ℝ, PF →L[ℂ] PF) n
+      (fun b ↦ ProjectiveTensor.mapL (e₁.coordChangeL ℂ e₁' b : F₁ →L[ℂ] F₁)
+        (e₂.coordChangeL ℂ e₂' b : F₂ →L[ℂ] F₂)) s := fun b hb ↦
+    hc.comp_contMDiffWithinAt ((h₁ b hb).prodMk_space (h₂ b hb))
+  exact hL.congr fun b _ ↦ Pretrivialization.tensorProductCoordChange_eq ℂ e₁ e₁' e₂ e₂' b
+
+end TauCeti
+
+variable [FiniteDimensional ℂ F₂]
   [∀ x, TopologicalSpace (E₁ x ⊗[ℂ] E₂ x)] [∀ x, IsModuleTopology ℂ (E₁ x ⊗[ℂ] E₂ x)]
   [∀ x, Module ℝ (E₁ x ⊗[ℂ] E₂ x)] [∀ x, IsScalarTower ℝ ℂ (E₁ x ⊗[ℂ] E₂ x)]
 
@@ -97,46 +136,22 @@ theorem tensorProduct_restrictScalars [ContMDiffVectorBundle n F₁ E₁ IB]
     ContMDiffVectorBundle n PF TE IB := by
   let : VectorBundle ℝ PF TE := VectorBundle.restrictScalars ℝ ℂ PF TE
   refine ContMDiffVectorBundle.mk ?_
-  -- The tensor-product atlas consists of the charts induced by pairs of factor trivializations.
-  rintro _ _ ⟨_, he, rfl⟩ ⟨_, he', rfl⟩
+  -- The tensor-product atlas consists of the charts `e₁.tensorProduct ℂ e₂` induced by pairs of
+  -- factor trivializations.
+  intro _ _ he he'
   obtain ⟨e₁, e₂, _, _, rfl⟩ :=
-    (Bundle.TensorProduct.mem_pretrivializationAtlas_iff ℂ F₁ E₁ F₂ E₂).1 he
+    Bundle.TensorProduct.exists_eq_tensorProduct_of_memTrivializationAtlas he
   obtain ⟨e₁', e₂', _, _, rfl⟩ :=
-    (Bundle.TensorProduct.mem_pretrivializationAtlas_iff ℂ F₁ E₁ F₂ E₂).1 he'
-  let s := e₁.baseSet ∩ e₂.baseSet ∩ (e₁'.baseSet ∩ e₂'.baseSet)
-  have h₁ := (contMDiffOn_coordChangeL_complex (IB := IB) (n := n) e₁ e₁').mono
-    fun (_ : B) (hb : _ ∈ s) ↦ ⟨hb.1.1, hb.2.1⟩
-  have h₂ := (contMDiffOn_coordChangeL_complex (IB := IB) (n := n) e₂ e₂').mono
-    fun (_ : B) (hb : _ ∈ s) ↦ ⟨hb.1.2, hb.2.2⟩
-  -- The projective tensor product of operators is complex bilinear and bounded, hence real
-  -- bilinear and bounded, and so real analytic as a map of pairs of operators.
-  have hB : IsBoundedBilinearMap ℝ fun p : (F₁ →L[ℂ] F₁) × (F₂ →L[ℂ] F₂) ↦
-      TauCeti.ProjectiveTensor.mapL p.1 p.2 := by
-    simpa using ((TauCeti.ProjectiveTensor.mapLBilinear ℂ F₁ F₁ F₂ F₂).bilinearRestrictScalars
-      ℝ).isBoundedBilinearMap
-  have hc : ContDiff ℝ n fun p : (F₁ →L[ℂ] F₁) × (F₂ →L[ℂ] F₂) ↦
-      TauCeti.ProjectiveTensor.mapL p.1 p.2 := hB.contDiff
-  have hL : ContMDiffOn IB 𝓘(ℝ, PF →L[ℂ] PF) n
-      (fun b ↦ TauCeti.ProjectiveTensor.mapL (e₁.coordChangeL ℂ e₁' b : F₁ →L[ℂ] F₁)
-        (e₂.coordChangeL ℂ e₂' b : F₂ →L[ℂ] F₂)) s := fun b hb ↦
-    hc.comp_contMDiffWithinAt ((h₁ b hb).prodMk_space (h₂ b hb))
-  -- On the common base set the real coordinate change of the two charts acts on the model fibre as
-  -- the transition of the underlying pretrivializations, which is the tensor product of the factor
-  -- coordinate changes.
-  have hs (b : B) (hb : b ∈ (Pretrivialization.tensorProduct ℂ e₁ e₂).baseSet ∩
-      (Pretrivialization.tensorProduct ℂ e₁' e₂').baseSet) : b ∈ s := by
-    simpa only [Pretrivialization.tensorProduct_baseSet] using hb
+    Bundle.TensorProduct.exists_eq_tensorProduct_of_memTrivializationAtlas he'
+  rw [Trivialization.baseSet_tensorProduct, Trivialization.baseSet_tensorProduct]
+  -- The real coordinate changes restrict the scalars of the complex ones, which are the tensor
+  -- products of the factor coordinate changes.
   refine ((ContinuousLinearMap.restrictScalarsL ℂ PF PF ℝ ℝ).contMDiff.comp_contMDiffOn
-    (hL.mono hs)).congr fun b hb ↦ ContinuousLinearMap.ext fun u ↦ ?_
-  rw [ContinuousLinearEquiv.coe_coe, Trivialization.coordChangeL_apply _ _ hb, Function.comp_apply,
-    ContinuousLinearMap.coe_restrict_scalarsL', ContinuousLinearMap.coe_restrictScalars',
-    ← Pretrivialization.tensorProductCoordChange_eq,
-    Pretrivialization.tensorProductCoordChange_apply ℂ e₁ e₁' e₂ e₂' b (hs b hb) u]
-  -- The atlas membership unpacks each chart as the raw
-  -- `FiberPrebundle.trivializationOfMemPretrivializationAtlas` of its pretrivialization, defined as
-  -- that pretrivialization with continuity fields added. Mathlib states no unfolding lemma for it,
-  -- so the two charts act on the total space as `Pretrivialization.tensorProduct` by definition.
-  rfl
+    (TauCeti.contMDiffOn_tensorProductCoordChange_complex (e₁ := e₁) (e₁' := e₁') (e₂ := e₂)
+      (e₂' := e₂'))).congr fun b hb ↦ ?_
+  simp [← Trivialization.restrictScalars_coordChangeL ℝ ℂ,
+    Trivialization.coordChangeL_tensorProduct (hb := hb),
+    Pretrivialization.tensorProductCoordChange_eq]
 
 end ContMDiffVectorBundle
 
