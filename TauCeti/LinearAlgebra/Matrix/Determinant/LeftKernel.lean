@@ -25,7 +25,7 @@ matrix `Z`:
 ## Main results
 
 * `Matrix.card_le_card_filter_vecMul_eq_zero`: `q ≤ #{y | y ᵥ* Z = 0}` when `det Z = 0`.
-* `Matrix.eq_zero_of_forall_pow_dvd_dotProduct_smul`: vanishing of `l` from `z`-adic divisibility
+* `TauCeti.eq_zero_of_forall_pow_dvd_dotProduct_smul`: vanishing of `l` from `z`-adic divisibility
   of `l ⬝ᵥ (t • x)` for all `x`.
 * `Matrix.det_ne_zero_of_forall_pow_dvd`: nonsingularity (`Q.det ≠ 0`) over an integral domain from
   `z`-adic divisibility of dot products for left kernel vectors.
@@ -36,7 +36,7 @@ matrix `Z`:
   (https://github.com/lsernau/grh-lean at commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic,
   PBC), file `src/New/Spanning/SecondMoment/PositiveType.lean`, declaration
   `New.card_le_card_filter_vecMul_eq_zero`.
-* `Matrix.eq_zero_of_forall_pow_dvd_dotProduct_smul` and `Matrix.det_ne_zero_of_forall_pow_dvd`:
+* `TauCeti.eq_zero_of_forall_pow_dvd_dotProduct_smul` and `Matrix.det_ne_zero_of_forall_pow_dvd`:
   adapted from `grh-lean` (https://github.com/lsernau/grh-lean at commit
   `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), file
   `src/Lib/PadicHodge/Kisin/PeriodMatrixBasis.lean` (`exists_basis`), generalized from `A_inf` to
@@ -64,7 +64,9 @@ theorem card_le_card_filter_vecMul_eq_zero {Z : Matrix m m k} (hZ : Z.det = 0) :
 
 end FiniteField
 
-section AdicSeparated
+end Matrix
+
+namespace TauCeti
 
 /-- Over a `z`-adically separated commutative ring `A`, if `t ∈ nonZeroDivisors A` and
 `z ^ n ∣ l ⬝ᵥ (t • x)` for all `x` and `n`, then `l = 0`. -/
@@ -79,6 +81,10 @@ theorem eq_zero_of_forall_pow_dvd_dotProduct_smul {d A : Type*} [Fintype d] [Com
   rw [dotProduct_smul, dotProduct_single, mul_one, smul_eq_mul] at h0
   exact (mul_left_mem_nonZeroDivisors_eq_zero_iff ht).mp h0
 
+end TauCeti
+
+namespace Matrix
+
 /-- Over a `z`-adically separated integral domain `A`, if `t ≠ 0` and every left kernel vector `l`
 of `Q` satisfies `z ^ n ∣ l ⬝ᵥ (t • x)` for all `x` and `n`, then `Q.det ≠ 0`. -/
 theorem det_ne_zero_of_forall_pow_dvd {d A : Type*} [Fintype d] [DecidableEq d] [CommRing A]
@@ -87,9 +93,7 @@ theorem det_ne_zero_of_forall_pow_dvd {d A : Type*} [Fintype d] [DecidableEq d] 
     Q.det ≠ 0 := by
   rw [Ne, ← exists_vecMul_eq_zero_iff]
   rintro ⟨l, hl_ne, hl⟩
-  exact hl_ne (eq_zero_of_forall_pow_dvd_dotProduct_smul
+  exact hl_ne (TauCeti.eq_zero_of_forall_pow_dvd_dotProduct_smul
     (mem_nonZeroDivisors_of_ne_zero ht) (hdvd l hl))
-
-end AdicSeparated
 
 end Matrix

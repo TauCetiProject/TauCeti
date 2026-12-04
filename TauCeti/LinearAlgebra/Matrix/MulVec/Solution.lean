@@ -26,7 +26,7 @@ intermediate `S`-subalgebra `SB ⊆ B`.
 
 * `TauCeti.exists_mulVec_eq_smul_of_map_mulVec`: Frobenius scalar-factor descent for
   `U *ᵥ y' = e • x'`.
-* `TauCeti.exists_eq_smul_of_smul_eq_smul_of_mem_subalgebra`: `(z, p)`-saturation of the solution
+* `TauCeti.exists_eq_smul_of_mem_subalgebra_of_smul_eq_smul`: `(z, p)`-saturation of the solution
   submodule when `p` becomes a unit in `SB` and `z` is coprime to `p` in `A`.
 * `TauCeti.exists_spanning_matrix_of_mulVec_eq_smul` and
   `Module.Basis.exists_spanning_matrix_of_mulVec_eq_smul`: given an `S`-submodule `P ≤ d → A`
@@ -85,7 +85,7 @@ variable {d S A B : Type*} [Fintype d] [CommRing S] [CommRing A] [CommRing B]
 /-- If `p : S` becomes a unit in `SB` and `z : S` is coprime to `p` in `A`, then a solution `x`
 of `U *ᵥ y = c • (algebraMap A B ∘ x)` over `SB` with `z • x = p • x'` for some `x' : d → A`
 satisfies `x = p • w` for a solution `w` over `SB`. -/
-theorem exists_eq_smul_of_smul_eq_smul_of_mem_subalgebra [IsScalarTower S A B]
+theorem exists_eq_smul_of_mem_subalgebra_of_smul_eq_smul [IsScalarTower S A B]
     {SB : Subalgebra S B} {U : Matrix d d B} {c : B} {z p : S} {u : B} (hu : u ∈ SB)
     (hup : u * algebraMap S B p = 1)
     (hcop : ∀ a b : A, algebraMap S A z * a = algebraMap S A p * b → algebraMap S A p ∣ a)
