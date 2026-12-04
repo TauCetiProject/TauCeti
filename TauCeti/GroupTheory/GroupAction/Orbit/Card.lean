@@ -107,9 +107,10 @@ theorem sum_eq_sum_natCard_orbit_nsmul {G X M : Type*} [Group G] [MulAction G X]
 /-- **Weighting the points of a finite action by their stabilizers.** For a group `G` acting on
 a finite type `X` and a function `f` constant on the orbits,
 `|G|⁻¹ ∑ₓ f x = ∑_{orbits} |G_x|⁻¹ f x`, where the right side evaluates at one chosen point `x` of
-each orbit. By orbit–stabilizer, an orbit has `|G| / |G_x|` points: averaging over `G` counts a
-point with isotropy `G_x` with weight `|G_x|⁻¹`. For infinite `G`, the stabilizers are infinite as
-well, and both sides are `0`. -/
+each orbit. By orbit–stabilizer, the orbit of `x` has `[G : G_x]` points, and
+`|G| = [G : G_x] · |G_x|`. For finite `G` the orbit thus has `|G| / |G_x|` points, and averaging
+over `G` counts a point with isotropy `G_x` with weight `|G_x|⁻¹`. For infinite `G`, the
+stabilizers have finite index and so are infinite as well, and both sides are `0`. -/
 theorem inv_natCard_mul_sum_eq_sum_quotient {G X K : Type*} [Group G] [MulAction G X]
     [Fintype X] [Fintype (orbitRel.Quotient G X)] [DivisionSemiring K] [CharZero K] (f : X → K)
     (hf : ∀ (g : G) (x : X), f (g • x) = f x) :
@@ -117,7 +118,7 @@ theorem inv_natCard_mul_sum_eq_sum_quotient {G X K : Type*} [Group G] [MulAction
       ∑ ω : orbitRel.Quotient G X, (Nat.card (stabilizer G ω.out) : K)⁻¹ * f ω.out := by
   rw [sum_eq_sum_natCard_orbit_nsmul f hf, Finset.mul_sum]
   refine Finset.sum_congr rfl fun ω _ ↦ ?_
-  -- By orbit–stabilizer, the orbit has `[G : G_x] = |G| / |G_x|` points.
+  -- By orbit–stabilizer, the orbit has `[G : G_x]` points, and `|G| = [G : G_x] · |G_x|`.
   rw [nsmul_eq_mul, Nat.card_coe_set_eq, ← index_stabilizer,
     ← (stabilizer G ω.out).index_mul_card, Nat.cast_mul]
   have hI : ((stabilizer G ω.out).index : K) ≠ 0 := by
