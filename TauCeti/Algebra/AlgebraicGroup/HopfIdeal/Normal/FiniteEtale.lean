@@ -81,7 +81,8 @@ private theorem conjugate_generic_eq (hI : I.IsNormal) (t : WithConv (H →ₐ[k
   have hε : AlgHom.mapValue ε p = t := by
     dsimp only [p]
     rw [map_mul, map_mul, map_inv]
-    simp [generic, tH, ε, AlgHom.mapValue_apply, ← AlgHom.comp_assoc, Algebra.comp_ofId]
+    simp [generic, tH, ε, AlgHom.mapValue_apply, ← AlgHom.comp_assoc, Algebra.comp_ofId,
+      Bialgebra.toConv_counitAlgHom]
   have hp_eq : p = tH := by
     apply WithConv.ofConv_injective
     ext x
