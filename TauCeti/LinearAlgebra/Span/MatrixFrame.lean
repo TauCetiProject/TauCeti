@@ -13,7 +13,6 @@ import Mathlib.Algebra.Algebra.Tower
 import Mathlib.Data.Fintype.Option
 import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import Mathlib.LinearAlgebra.LinearIndependent.Basic
-import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.LinearAlgebra.Span.Basic
 
 /-!
@@ -21,7 +20,11 @@ import Mathlib.LinearAlgebra.Span.Basic
 
 Module-theoretic properties of a finite family `n : ι → X` framed relative to `L : (ι → A) →ₗ[A] X`
 by `τ • n i = L (Qᵀ i)`, together with saturation comparison, semilinear stability, coefficient and
-divisibility detection via `M * Z = c • 1`, and subring span descent along a retraction.
+divisibility detection via `M * Z = algebraMap A B c • 1`, and descent of spans from `A` to `S`
+along an additive map `f : A →+ S` with `f 1 = 1` that transfers linear relations.
+
+These results support frame-type comparisons between a framed lattice and the image of a coordinate
+map up to bounded torsion, as in frame theorems for Kisin modules.
 
 ## Provenance
 
@@ -43,7 +46,7 @@ theorem smul_sum_eq_map_mulVec [Fintype ι] {L : (ι → A) →ₗ[A] X} {Q : Ma
   rw [Finset.smul_sum, Matrix.mulVec_eq_sum, map_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [smul_comm, hn i, ← map_smul]; congr 1; ext j
-  rw [Pi.smul_apply, Pi.smul_apply, smul_eq_mul, op_smul_eq_mul, mul_comm]
+  simp [mul_comm]
 
 /-- If `τ • n i = L (Qᵀ i)`, then `τ` maps `Submodule.span A (Set.range n)` into `range L`. -/
 theorem smul_mem_range_of_mem_span [Finite ι] {L : (ι → A) →ₗ[A] X} {Q : Matrix ι ι A} {τ : A}
@@ -75,9 +78,9 @@ theorem saturation_span_eq_saturation_range [Fintype ι] [DecidableEq ι] {L : (
     (fun _ ↦ smul_mem_span_of_mem_range hn hQ hreg)
 
 /-- Semilinear stability of `Submodule.span S (Set.range n)` under `E • φX`. -/
-theorem smul_map_mem_span_of_map_mul [Fintype ι] {S : Type*} [CommSemiring S] [Algebra S A]
+theorem smul_apply_mem_span_range [Fintype ι] {S : Type*} [CommSemiring S] [Algebra S A]
     [Module S X] [IsScalarTower S A X] {φS : S →+* S} {φA : A →+* A}
-    (hφ : ∀ s, φA (algebraMap S A s) = algebraMap S A (φS s)) (φX : X →ₛₗ[φA] X)
+    (hφ : ∀ s, φA (algebraMap S A s) = algebraMap S A (φS s)) {φX : X →ₛₗ[φA] X}
     {L : (ι → A) →ₗ[A] X} (hφL : ∀ u, φX (L u) = L (φA ∘ u)) {Q : Matrix ι ι A}
     {B : Matrix ι ι S} {τ v E : A} {n : ι → X} (hn : ∀ i, τ • n i = L (Qᵀ i))
     (hφQ : Q.map φA = v • (Q * B.map (algebraMap S A))) (hφτ : φA τ = E * τ * v)
@@ -90,8 +93,8 @@ theorem smul_map_mem_span_of_map_mul [Fintype ι] {S : Type*} [CommSemiring S] [
     rw [mul_comm, mul_smul, ← smul_sum_eq_map_mulVec hn]; simp [algebraMap_smul]
   have h2 : (τ * v) • (E • φX (∑ i, c i • n i)) = φX (L (Q *ᵥ (algebraMap S A ∘ c))) := by
     have hsum : ∑ i, c i • n i = ∑ i, (algebraMap S A ∘ c) i • n i := by simp [algebraMap_smul]
-    rw [← smul_sum_eq_map_mulVec hn, map_smulₛₗ, hφτ, smul_smul, ← hsum, mul_comm E, mul_assoc,
-      mul_comm v E, ← mul_assoc]
+    rw [← smul_sum_eq_map_mulVec hn, map_smulₛₗ, hφτ, smul_smul, ← hsum]
+    congr 1; ring
   rw [h1, h2, hφL, ← map_smul, ← Matrix.smul_mulVec]; congr 1; ext j
   simp only [Function.comp_apply, Matrix.mulVec, dotProduct, map_sum, map_mul,
     Matrix.smul_apply, smul_eq_mul, Finset.mul_sum, hφ]
@@ -118,7 +121,7 @@ theorem algebraMap_mul_mem_of_forall_apply_mem {M Z : Matrix ι ι B} {c : A} {d
     simp_rw [hσeq, Algebra.smul_def, ← map_mul, ← map_sum]
     have hmul : (M *ᵥ (Z *ᵥ (algebraMap A B ∘ t))) i = algebraMap A B (c * t i) := by
       rw [Matrix.mulVec_mulVec, hMZ, Matrix.smul_mulVec, Matrix.one_mulVec]; simp [map_mul]
-    rw [IsScalarTower.algebraMap_apply A B Y, ← hmul]; rfl
+    rw [IsScalarTower.algebraMap_apply A B Y, ← hmul, Matrix.mulVec, dotProduct]
   exact heq ▸ hmem
 
 /-- `A'`-linear independence of `n : ι → X'` from the testing-functional pairing. -/
@@ -160,11 +163,12 @@ theorem mem_smul_span_of_forall_apply_mem_span_singleton {M Z : Matrix ι ι B} 
   rw [DistribSMul.toLinearMap_apply, smul_smul, ← hu i]
 end CoefficientDetection
 
-/-- Descending membership from `Submodule.span A (Set.range n)` to `Submodule.span S (Set.range n)`
-when an additive retraction `f : A →+ S` with `f 1 = 1` transfers linear relations on `V`. -/
-theorem mem_span_subring_of_relation_transfer {S A X ι : Type*} [CommRing S] [CommRing A]
-    [Algebra S A] [AddCommGroup X] [Module S X] [Module A X] [IsScalarTower S A X] [Fintype ι]
-    {V : Set X} {n : ι → X} (hn : ∀ i, n i ∈ V) (f : A →+ S) (hf1 : f 1 = 1)
+/-- Descending membership from `Submodule.span A (Set.range n)` to the `S`-span
+`Submodule.span S (Set.range n)` when an additive map `f : A →+ S` with `f 1 = 1` turns
+`A`-linear relations among elements of `V` into `S`-linear relations. -/
+theorem mem_span_range_of_mem_span_range_of_relation_transfer {S A X ι : Type*} [Ring S] [Ring A]
+    [AddCommGroup X] [Module S X] [Module A X] [Fintype ι]
+    {V : Set X} {n : ι → X} (hn : ∀ i, n i ∈ V) {f : A →+ S} (hf1 : f 1 = 1)
     (htransfer : ∀ (w : Option ι → X) (c : Option ι → A),
       (∀ o, w o ∈ V) → ∑ o, c o • w o = 0 → ∑ o, f (c o) • w o = 0)
     {x : X} (hxV : x ∈ V) (hx : x ∈ Submodule.span A (Set.range n)) :
