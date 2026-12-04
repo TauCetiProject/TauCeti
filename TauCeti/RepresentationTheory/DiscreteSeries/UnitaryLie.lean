@@ -283,13 +283,14 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
 
 /-- The space of real-smooth functions from complex `n × n` matrices to `V`. -/
 @[expose]
-def smoothMatrixFunctions (n : Type*) [Fintype n] [DecidableEq n] (V : Type*)
+def smoothMatrixFunctions (n : Type*) [Fintype n] (V : Type*)
     [NormedAddCommGroup V] [NormedSpace ℂ V] : Submodule ℂ (Matrix n n ℂ → V) where
   carrier := {f : Matrix n n ℂ → V | ContDiff ℝ ∞ f}
   add_mem' hf hg := ContDiff.add (𝕜 := ℝ) (n := ∞) hf hg
   zero_mem' := (contDiff_const : ContDiff ℝ ∞ (0 : Matrix n n ℂ → V))
   smul_mem' c _ hf := ContDiff.const_smul (𝕜 := ℝ) (n := ∞) c hf
 
+omit [DecidableEq n] in
 /-- A function on matrices lies in `smoothMatrixFunctions n V` if and only if it is
 smooth. -/
 @[simp]
@@ -297,11 +298,13 @@ theorem smoothMatrixFunctions.mem_iff {f : Matrix n n ℂ → V} :
     f ∈ smoothMatrixFunctions n V ↔ ContDiff ℝ ∞ f :=
   Iff.rfl
 
+omit [DecidableEq n] in
 /-- A smooth function on matrices is differentiable. -/
 theorem smoothMatrixFunctions.differentiable_coe (f : smoothMatrixFunctions n V) :
     Differentiable ℝ f.val :=
   ContDiff.differentiable (n := ∞) f.property (by simp)
 
+omit [DecidableEq n] in
 /-- A smooth function on matrices is smooth at every point. -/
 theorem smoothMatrixFunctions.contDiffAt_coe (f : smoothMatrixFunctions n V)
     (x : Matrix n n ℂ) : ContDiffAt ℝ ∞ f.val x :=
