@@ -100,7 +100,8 @@ theorem HasWeakLineDerivOn.mem_solenoidalLp [FiniteDimensional ℝ E] {u u' : Lp
         hd.hasFDerivAt
     refine ext_inner_right ℝ fun w ↦ ?_
     rw [(hL.hasLineDerivAt v).lineDeriv, real_inner_comm w (∇ _ x),
-      ← TestFunction.lineDerivCLM_apply_eq_inner, TestFunction.lineDerivCLM_lineDerivCLM_apply]
+      ← TestFunction.lineDerivCLM_apply_eq_inner (k := ⊤) _ le_top,
+      TestFunction.lineDerivCLM_lineDerivCLM_apply _ le_top le_top]
     simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
       LinearIsometryEquiv.coe_toContinuousLinearEquiv, InnerProductSpace.toDual_symm_apply]
     exact (φ.contDiff.contDiffAt.isSymmSndFDerivAt (by simp)).eq v w

@@ -428,6 +428,24 @@ theorem map_comp (g : E' →ₗ[R] E'') (f : E →ₗ[R] E') :
   ext σ c
   simp
 
+/-- A linear equivalence of coefficients induces a linear equivalence of cochains. -/
+def mapEquiv (e : E ≃ₗ[R] E') :
+    PolyhedralCochain R h E k ≃ₗ[R] PolyhedralCochain R h E' k :=
+  LinearEquiv.ofLinearMap (map e.toLinearMap) (map e.symm.toLinearMap)
+    (by rw [← map_comp, LinearEquiv.comp_symm, map_id])
+    (by rw [← map_comp, LinearEquiv.symm_comp, map_id])
+
+@[simp]
+theorem mapEquiv_apply (e : E ≃ₗ[R] E') (x : PolyhedralCochain R h E k) :
+    mapEquiv e x = map e.toLinearMap x := by
+  rw [mapEquiv, LinearEquiv.coe_ofLinearMap]
+
+@[simp]
+theorem mapEquiv_symm (e : E ≃ₗ[R] E') :
+    (mapEquiv (h := h) (k := k) e).symm = mapEquiv e.symm := by
+  ext x
+  rw [mapEquiv, LinearEquiv.symm_ofLinearMap, LinearEquiv.coe_ofLinearMap, mapEquiv_apply]
+
 end map
 
 section restrictScalars

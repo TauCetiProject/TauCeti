@@ -650,7 +650,7 @@ theorem setAverage_closedBall_restrict_norm_sub_le_sqrt_of_setIntegral_le {t X :
   set S := ball z t ∩ Ω
   have hS : μ S ≠ ⊤ := measure_ball_inter_ne_top
   have hdS : (c : ℝ) * μ.real (ball z t) ≤ μ.real S :=
-    μ.mul_measureReal_ball_le_measureReal_ball_inter hd
+    μ.mul_measureReal_ball_le_measureReal_ball_inter_iff.2 hd
   have hcB : 0 < (c : ℝ) * μ.real (ball z t) := mul_pos hc (measureReal_ball_pos μ z ht)
   -- Jensen's inequality.
   have hJ := sq_setAverage_norm_le_setAverage_norm_sq
@@ -710,7 +710,7 @@ theorem norm_setAverage_closedBall_restrict_le_sqrt {S : Set E} {t Φ : ℝ} (hc
   have h0 : 0 < (c : ℝ) * μ.real (ball z t) := mul_pos hc (measureReal_ball_pos μ z ht)
   have hΦ0 : 0 ≤ Φ := (integral_nonneg fun _ => by positivity).trans hΦ
   rw [Real.le_sqrt (norm_nonneg _) (div_nonneg hΦ0 h0.le), le_div_iff₀ h0, mul_comm]
-  exact (mul_le_mul_of_nonneg_right (μ.mul_measureReal_ball_le_measureReal_ball_inter hd)
+  exact (mul_le_mul_of_nonneg_right (μ.mul_measureReal_ball_le_measureReal_ball_inter_iff.2 hd)
     (sq_nonneg _)).trans (h1.trans h2)
 
 /-- **The average over a ball inside a dense set.** If `Ω` has density at least `c` in
@@ -728,7 +728,7 @@ theorem mul_sq_norm_setAverage_ball_inter_le {s R V : ℝ} (hs : 0 < s) (hsR : s
       measure_ball_inter_ne_top 0).congr
       (ae_of_all _ fun _ => by simp only [sub_zero])) (ae_of_all _ fun _ => by positivity)
       hsub.eventuallySubset).trans hΦR)
-  have h2 := μ.mul_measureReal_ball_le_measureReal_ball_inter hd
+  have h2 := μ.mul_measureReal_ball_le_measureReal_ball_inter_iff.2 hd
   rw [(div_eq_iff (measureReal_ball_pos μ z hR).ne').1
     (μ.addHaar_real_ball_div_addHaar_real_ball z z hR hs)] at h2
   exact (mul_le_mul_of_nonneg_right h2 (sq_nonneg _)).trans h1
