@@ -300,16 +300,22 @@ space `𝔱*` (`TauCeti.Lie.IsMaximalTorus.weylGroupMulEquiv_smul`). -/
 def IsMaximalTorus.weylGroupMulEquiv :
     T.normalizerQuotient ≃* (hD.rootPairing hBs hBp hB hV hα).weylGroup :=
   -- The contragredient action on `𝔱*` is faithful because the action on `𝔱` is.
+  -- Both injectivity proofs are ascribed `Function.Injective _`, so that they are recorded with
+  -- the type `MonoidHom.ofInjective` expects rather than the composite type of `.comp`; this lets
+  -- `MonoidHom.ofInjective_apply` and `MonoidHom.apply_ofInjective_symm` rewrite these terms in
+  -- `weylGroupMulEquiv_smul`.
   (MonoidHom.ofInjective
     (f := (LinearMap.GeneralLinearGroup.generalLinearEquiv ℝ _).toMonoidHom.comp
       (T.weylAdjointRepresentation (I := I)).dual.asGroupHom)
-    ((LinearMap.GeneralLinearGroup.generalLinearEquiv ℝ _).injective.comp fun _ _ h ↦
-      ((T.weylAdjointRepresentation (I := I)).dual_injective_iff.2
-        (hT.weylAdjointRepresentation_injective I)) (congrArg Units.val h))).trans <|
+    (show Function.Injective _ from
+      (LinearMap.GeneralLinearGroup.generalLinearEquiv ℝ _).injective.comp fun _ _ h ↦
+        ((T.weylAdjointRepresentation (I := I)).dual_injective_iff.2
+          (hT.weylAdjointRepresentation_injective I)) (congrArg Units.val h))).trans <|
     (MulEquiv.subgroupCongr (range_dual_weylAdjointRepresentation hT hBs hBp hB hD hV hα)).trans
-      (MonoidHom.ofInjective (show Function.Injective ((RootPairing.Equiv.weightHom
+      (MonoidHom.ofInjective (f := (RootPairing.Equiv.weightHom
         (hD.rootPairing hBs hBp hB hV hα)).domRestrict (hD.rootPairing hBs hBp hB hV hα).weylGroup)
-        from (RootPairing.Equiv.weightHom_injective _).comp Subtype.val_injective)).symm
+        (show Function.Injective _ from
+          (RootPairing.Equiv.weightHom_injective _).comp Subtype.val_injective)).symm
 
 /-- **The comparison isomorphism intertwines the actions on `𝔱*`.** The automorphism of the root
 pairing corresponding to an element `w` of the Weyl group acts on the weight space `𝔱*` by the
@@ -322,8 +328,9 @@ theorem IsMaximalTorus.weylGroupMulEquiv_smul (w : T.normalizerQuotient)
   -- Unfold the composite: the weight action of `e w` is the image of `w` in `GL(𝔱*)`.
   rw [← RootPairing.Equiv.weightHom_apply_eq_smul, weylGroupMulEquiv, MulEquiv.trans_apply,
     MulEquiv.trans_apply, ← MonoidHom.domRestrict_apply, MonoidHom.apply_ofInjective_symm,
-    MulEquiv.subgroupCongr_apply]
-  exact DFunLike.congr_fun (MonoidHom.ofInjective_apply _) f
+    MulEquiv.subgroupCongr_apply, MonoidHom.ofInjective_apply, MonoidHom.comp_apply,
+    MulEquiv.coe_toMonoidHom, LinearMap.GeneralLinearGroup.coeFn_generalLinearEquiv,
+    Representation.asGroupHom_apply]
 
 /-- **The comparison isomorphism intertwines the actions on `𝔱`.** The automorphism of the root
 pairing corresponding to an element `w` of the Weyl group acts on the coweight space `𝔱` by
