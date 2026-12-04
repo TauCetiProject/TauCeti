@@ -94,7 +94,7 @@ theorem IsOstrowskiRep.zeckendorf_weight_goldenRatio (hb : IsOstrowskiRep φ b) 
     have hle := (isOstrowskiRep_goldenRatio_iff.mp hb).2.1 k
     have hne := Finsupp.mem_support_iff.mp hk
     have hk1 : b k = 1 := by omega
-    simp [Real.convDen_def, den_convergent_goldenRatio, hk1]
+    simp [hk1]
   rw [← hsum]
   exact Nat.zeckendorf_sum_fib (isZeckendorfRep_map_support hb)
 

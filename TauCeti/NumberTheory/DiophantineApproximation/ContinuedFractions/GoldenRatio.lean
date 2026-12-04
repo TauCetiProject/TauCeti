@@ -119,6 +119,11 @@ theorem den_convergent_goldenRatio (n : ℕ) : (convergent φ n).den = Nat.fib (
   rw [dens_of_goldenRatio] at h
   exact_mod_cast h
 
+/-- The natural convergent denominators of the golden ratio are the Fibonacci numbers. -/
+@[simp]
+theorem _root_.Real.convDen_goldenRatio (k : ℕ) : Real.convDen φ k = Nat.fib (k + 1) := by
+  simp [Real.convDen_def]
+
 /-- The numerator of the `n`-th convergent of the golden ratio is `fib (n + 2)`. -/
 @[simp]
 theorem num_convergent_goldenRatio (n : ℕ) : (convergent φ n).num = Nat.fib (n + 2) := by
