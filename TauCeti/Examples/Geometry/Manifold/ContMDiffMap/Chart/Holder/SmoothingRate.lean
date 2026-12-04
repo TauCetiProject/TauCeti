@@ -13,11 +13,12 @@ import Mathlib.MeasureTheory.Measure.Haar.Unique
 /-!
 # Smoothing `ψ(x) |x|^s` at `0`
 
-Smoothing a `C^s` function `u` by convolution with a mollifier rescaled to width `ε` gives the
-uniform bound `sup ‖u - u ⋆ ρ_ε‖ ≤ C ε^s ‖u‖_{C^s}`. This file computes the value at `0` of the
-standard example showing that the exponent `s` is sharp. On `ℝ`, let `u(x) = ψ(x) |x|^s` with `ψ`
-equal to one on `[-δ, δ]`, and let `ρ` vanish outside `[-1, 1]`, with rescaling
-`ρ_ε(x) = ε⁻¹ ρ(x / ε)` (`Examples.SmoothingRate.rescale`). For `0 < ε ≤ δ`,
+For `0 < s ≤ 1`, smoothing a `C^s` function `u` by convolution with a mollifier rescaled to
+width `ε` gives the uniform bound `sup ‖u - u ⋆ ρ_ε‖ ≤ C ε^s ‖u‖_{C^s}`; for larger `s` a
+mollifier without vanishing moments only gives a lower power of `ε`. This file computes the value
+at `0` of the standard example showing that the exponent `s` is sharp for `0 < s ≤ 1`. On `ℝ`,
+let `u(x) = ψ(x) |x|^s` with `ψ` equal to one on `[-δ, δ]`, and let `ρ` vanish outside `[-1, 1]`,
+with rescaling `ρ_ε(x) = ε⁻¹ ρ(x / ε)` (`Examples.SmoothingRate.rescale`). For `0 < ε ≤ δ`,
 
 `(u ⋆ ρ_ε)(0) = ε^s ∫ |z|^s ρ(z) dz`
 
@@ -26,10 +27,10 @@ equal to one on `[-δ, δ]`, and let `ρ` vanish outside `[-1, 1]`, with rescali
 (`Examples.SmoothingRate.abs_convolution_rescale_zero_sub`). No evenness, smoothness or
 integrability of `ρ` is assumed.
 
-Together with the facts that `u` is `C^s` for smooth compactly supported `ψ`, and that
-`∫ |z|^s ρ(z) dz ≠ 0` (for instance for a nonnegative integrable `ρ` that is not zero almost
-everywhere), this shows the exponent `s` in the bound cannot be improved; those two facts are not
-proved here.
+For `0 < s ≤ 1`, together with the facts that `u` is `C^s` for smooth compactly supported `ψ`,
+and that `∫ |z|^s ρ(z) dz ≠ 0` (for instance for a nonnegative integrable `ρ` that is not zero
+almost everywhere), this shows the exponent `s` in the bound cannot be improved; those two facts
+are not proved here.
 -/
 
 public section
