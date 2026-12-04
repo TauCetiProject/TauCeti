@@ -11,6 +11,7 @@ import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Analysis.Calculus.ContDiff.CPolynomial
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Normed.Module.Multilinear.Curry
+import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
 import TauCeti.Analysis.Normed.Module.Multilinear.Basic
 import TauCeti.Data.ENNReal.Holder
@@ -90,62 +91,6 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
-
-/-- The interpolation step: the product of the bound `X ^ (1 - a / k) Y ^ (a / k)` for the first
-factor and `A ^ (1 - b / k) D ^ (b / k)` for the second factor of a Leibniz term is at most
-`(A X) ^ (1 - (a + b) / k) (A Y + D X) ^ ((a + b) / k)`. -/
-private theorem rpow_mul_rpow_mul_rpow_mul_rpow_le {k a b : ℕ} (hab : a + b ≤ k)
-    (X Y A D : ℝ≥0∞) :
-    X ^ (1 - (a : ℝ) / k) * Y ^ ((a : ℝ) / k) * (A ^ (1 - (b : ℝ) / k) * D ^ ((b : ℝ) / k)) ≤
-      (A * X) ^ (1 - ((a + b : ℕ) : ℝ) / k) * (A * Y + D * X) ^ (((a + b : ℕ) : ℝ) / k) := by
-  have hα : 0 ≤ (a : ℝ) / k := by positivity
-  have hβ : 0 ≤ (b : ℝ) / k := by positivity
-  have hab' : ((a + b : ℕ) : ℝ) / k = (a : ℝ) / k + (b : ℝ) / k := by push_cast; rw [add_div]
-  have hs : 0 ≤ 1 - ((a + b : ℕ) : ℝ) / k :=
-    sub_nonneg.2 (div_le_one_of_le₀ (by exact_mod_cast hab) (Nat.cast_nonneg k))
-  set s := 1 - ((a + b : ℕ) : ℝ) / k with hs_def
-  have h1 : 1 - (a : ℝ) / k = s + (b : ℝ) / k := by rw [hs_def, hab']; ring
-  have h2 : 1 - (b : ℝ) / k = s + (a : ℝ) / k := by rw [hs_def, hab']; ring
-  rw [h1, h2, hab', ENNReal.rpow_add_of_nonneg _ _ hs hβ, ENNReal.rpow_add_of_nonneg _ _ hs hα,
-    ENNReal.rpow_add_of_nonneg _ _ hα hβ]
-  calc X ^ s * X ^ ((b : ℝ) / k) * Y ^ ((a : ℝ) / k) *
-        (A ^ s * A ^ ((a : ℝ) / k) * D ^ ((b : ℝ) / k))
-      = (A * X) ^ s * ((A * Y) ^ ((a : ℝ) / k) * (D * X) ^ ((b : ℝ) / k)) := by
-        rw [ENNReal.mul_rpow_of_nonneg _ _ hs, ENNReal.mul_rpow_of_nonneg _ _ hα,
-          ENNReal.mul_rpow_of_nonneg _ _ hβ]
-        ring
-    _ ≤ (A * X) ^ s * ((A * Y + D * X) ^ ((a : ℝ) / k) * (A * Y + D * X) ^ ((b : ℝ) / k)) :=
-        mul_le_mul' le_rfl (mul_le_mul' (ENNReal.rpow_le_rpow le_self_add hα)
-          (ENNReal.rpow_le_rpow le_add_self hβ))
-
-/-- Splitting off the first argument in `∑ₗ D l ∏_{l' ≠ l} A l'`. -/
-private theorem sum_mul_prod_erase_eq {r : ℕ} (A D : Fin (r + 1) → ℝ≥0∞) :
-    ∑ l, D l * ∏ l' ∈ Finset.univ.erase l, A l' =
-      A 0 * ∑ m : Fin r, D m.succ * ∏ m' ∈ Finset.univ.erase m, A m'.succ +
-        D 0 * ∏ m : Fin r, A m.succ := by
-  -- `D l ∏_{l' ≠ l} A l'` is the product of `A` with its value at `l` replaced by `D l`.
-  have hupd {n : ℕ} (A D : Fin n → ℝ≥0∞) (l : Fin n) :
-      D l * ∏ l' ∈ Finset.univ.erase l, A l' = ∏ l', Function.update A l (D l) l' := by
-    rw [Finset.prod_update_of_mem (Finset.mem_univ l), Finset.sdiff_singleton_eq_erase]
-  have h0 : ∏ l', Function.update A 0 (D 0) l' = D 0 * ∏ m : Fin r, A m.succ := by
-    rw [Fin.prod_univ_succ, Function.update_self]
-    exact congrArg (D 0 * ·)
-      (Finset.prod_congr rfl fun m _ ↦ Function.update_of_ne (Fin.succ_ne_zero m) _ _)
-  have hs (m : Fin r) : ∏ l', Function.update A m.succ (D m.succ) l' =
-      A 0 * ∏ m', Function.update (fun m' ↦ A m'.succ) m (D m.succ) m' := by
-    rw [Fin.prod_univ_succ, Function.update_of_ne (Fin.succ_ne_zero m).symm]
-    exact congrArg (A 0 * ·) (Finset.prod_congr rfl fun m' _ ↦
-      congrFun (Function.update_comp_eq_of_injective A (Fin.succ_injective r) m (D m.succ)) m')
-  calc ∑ l, D l * ∏ l' ∈ Finset.univ.erase l, A l'
-      = ∑ l, ∏ l', Function.update A l (D l) l' :=
-        Finset.sum_congr rfl fun l _ ↦ hupd A D l
-    _ = D 0 * ∏ m : Fin r, A m.succ +
-          ∑ m : Fin r, A 0 * ∏ m', Function.update (fun m' ↦ A m'.succ) m (D m.succ) m' := by
-        rw [Fin.sum_univ_succ, h0, Finset.sum_congr rfl fun m _ ↦ hs m]
-    _ = _ := by
-        rw [add_comm, ← Finset.mul_sum]
-        refine congrArg (· + _) (congrArg (A 0 * ·) (Finset.sum_congr rfl fun m _ ↦ ?_))
-        exact (hupd (fun m' ↦ A m'.succ) (fun m ↦ D m.succ) m).symm
 
 /-- One term of the Leibniz expansion of `Dⁱ (Ψ w₀)`: if the factor `L₁` from `Dᵃ Ψ` and the
 factor `L₂` from `D^{i - a} w₀` satisfy their Gagliardo–Nirenberg type bounds, then their product,
@@ -248,7 +193,7 @@ private theorem exists_multilinearGNBound_succ {p : ℝ≥0∞} (hp : 2 ≤ p) (
         eLpNorm (w 0) ∞ μ * ∑ m : Fin r, eLpNorm (iteratedFDeriv ℝ k (w m.succ)) p μ *
           ∏ m' ∈ Finset.univ.erase m, eLpNorm (w m'.succ) ∞ μ +
         eLpNorm (iteratedFDeriv ℝ k (w 0)) p μ * ∏ m : Fin r, eLpNorm (w m.succ) ∞ μ :=
-    sum_mul_prod_erase_eq _ _
+    Fin.sum_mul_prod_erase_succ _ _
   rw [hfun, hX, hY, mul_assoc, mul_assoc]
   refine (ContinuousLinearMap.eLpNorm_iteratedFDeriv_le_of_bilinear (μ := μ) _
     (B'.contDiff.comp (contDiff_pi.2 fun m ↦ hw m.succ)) (hw 0) (k := i) (by exact_mod_cast hi)
@@ -307,11 +252,14 @@ theorem exists_eLpNorm_iteratedFDeriv_multilinear_le_rpow {p q : ℝ≥0∞} (hp
   -- Pass to the target `ULift G`, in the universe `max u v`.
   set e := (LinearIsometryEquiv.ulift ℝ G).symm
   set B₁ : ContinuousMultilinearMap ℝ F (ULift.{u} G) :=
-    e.toContinuousLinearEquiv.toContinuousLinearMap.compContinuousMultilinearMap B
-  have hB₁ : ‖B₁‖ₑ ≤ ‖B‖ₑ :=
-    eNorm_le_iff_norm_le.2 (ContinuousMultilinearMap.opNorm_le_bound (norm_nonneg _)
-      fun m ↦ (e.norm_map (B m)).trans_le (B.le_opNorm m))
-  have hfun : (fun x ↦ B₁ fun l ↦ w l x) = e ∘ fun x ↦ B fun l ↦ w l x := rfl
+    e.toLinearIsometry.toContinuousLinearMap.compContinuousMultilinearMap B with hB₁_def
+  have hB₁ : ‖B₁‖ₑ = ‖B‖ₑ := by
+    rw [← ofReal_norm, ← ofReal_norm, hB₁_def, LinearIsometry.norm_compContinuousMultilinearMap]
+  have hfun : (fun x ↦ B₁ fun l ↦ w l x) = e ∘ fun x ↦ B fun l ↦ w l x := by
+    funext x
+    rw [hB₁_def, ContinuousLinearMap.compContinuousMultilinearMap_coe, Function.comp_apply,
+      LinearIsometry.coe_toContinuousLinearMap, LinearIsometryEquiv.coe_toLinearIsometry,
+      Function.comp_apply]
   have hwk : ContDiff ℝ k fun x l ↦ w l x := contDiff_pi.2 hw
   have hik' : (i : WithTop ℕ∞) ≤ k := by exact_mod_cast hik
   have heq : eLpNorm (iteratedFDeriv ℝ i fun x ↦ B fun l ↦ w l x) q μ =
@@ -320,9 +268,8 @@ theorem exists_eLpNorm_iteratedFDeriv_multilinear_le_rpow {p q : ℝ≥0∞} (hp
       ((B.contDiff.comp hwk).continuous_iteratedFDeriv hik').aestronglyMeasurable
       ((B₁.contDiff.comp hwk).continuous_iteratedFDeriv hik').aestronglyMeasurable
       (Filter.Eventually.of_forall fun x ↦ by rw [hfun, e.norm_iteratedFDeriv_comp_left])
-  rw [heq, hq']
-  exact (hC (ULift.{u} G) B₁ w hw hc i hik).trans
-    (mul_le_mul' (mul_le_mul' (mul_le_mul' le_rfl hB₁) le_rfl) le_rfl)
+  rw [heq, hq', ← hB₁]
+  exact hC (ULift.{u} G) B₁ w hw hc i hik
 
 /-- **The multilinear Moser product estimate.** For `2 ≤ p < ∞` and every order `k`, there is a
 constant `C` such that for every continuous multilinear map `B` and all compactly supported `C^k`
