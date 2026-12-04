@@ -174,16 +174,8 @@ theorem Invariant.vecMul_transitionMatrix {κ : Kernel S S} {π : Measure S}
     [IsFiniteMeasure π] (hπ : κ.Invariant π) :
     (fun x => π.real {x}) ᵥ* κ.transitionMatrix = fun x => π.real {x} := by
   funext y
-  have hmass : (∑ z, κ z {y} * π {z}) = π {y} := by
-    rw [← lintegral_fintype, ← Measure.bind_apply (measurableSet_singleton y)
-      κ.measurable.aemeasurable, hπ.def]
-  have hsum : (∑ z, κ z {y} * π {z}) ≠ ∞ := hmass.trans_ne (measure_ne_top π {y})
-  have hfinite (z : S) (hz : z ∈ Finset.univ) : κ z {y} * π {z} ≠ ∞ :=
-    (ENNReal.lt_top_of_sum_ne_top hsum hz).ne
-  have hreal := congrArg ENNReal.toReal hmass
-  rw [ENNReal.toReal_sum hfinite] at hreal
-  simpa only [Matrix.vecMul, dotProduct, transitionMatrix_apply, measureReal_def,
-    ENNReal.toReal_mul, mul_comm] using hreal
+  simpa only [Matrix.vecMul, dotProduct, transitionMatrix_apply] using
+    hπ.sum_measureReal_mul_measureReal y
 
 /-- A finite measure is invariant for a finite kernel exactly when its real mass row vector is
 fixed by the real transition matrix: `Σ_x π {x} · P x y = π {y}` for every `y`. -/
