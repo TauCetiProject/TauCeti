@@ -83,7 +83,7 @@ theorem map_constantSection {T T' : ContAction FintypeCat.{u} Gal(Ω/K)} (f : T'
   (rfl)
 
 /-- A chosen point of the Galois site, at which constant germs are taken. -/
-noncomputable def basePoint : (ContAction.fiberFunctor Gal(Ω/K)).Elements :=
+private noncomputable def basePoint : (ContAction.fiberFunctor Gal(Ω/K)).Elements :=
   (ContAction.point Gal(Ω/K)).isCofiltered.nonempty.some
 
 /-- The map from `M` to the stalk at the Galois point of the constant sheaf of groups, sending `m`
@@ -193,7 +193,7 @@ theorem constantStalkContinuousMulEquiv_apply (m : M) :
 @[simp]
 theorem constantStalkContinuousMulEquiv_symm_apply (m : M) :
     (constantStalkContinuousMulEquiv K Ω M).symm (constantStalkHom K Ω M m) = m :=
-  (constantStalkMulEquiv K Ω M).symm_apply_apply m
+  (constantStalkContinuousMulEquiv K Ω M).symm_apply_apply m
 
 /-- **Étale torsors under a constant group over a field.** For a field `K` with separable closure
 `Ω` and a group `M`, the classes of étale torsors over `Spec K` under the constant sheaf of groups

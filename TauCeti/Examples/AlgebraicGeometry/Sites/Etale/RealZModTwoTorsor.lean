@@ -55,7 +55,8 @@ theorem natCard_nonabelianH1 :
       invFun ψ := ⟨ψ, continuous_of_discreteTopology⟩
       left_inv _ := rfl
       right_inv _ := rfl }
-  rw [Nat.card_congr (c.trans (e.monoidHomCongrLeftEquiv.trans MonoidHom.toAdditive))]
+  rw [Nat.card_congr
+    (c.trans (e.monoidHomCongrLeftEquiv.trans AddMonoidHom.toMultiplicative.symm))]
   exact natCard_addMonoidHom_zmod_two
 
 end TauCeti.Examples.RealZModTwoTorsor
