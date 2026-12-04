@@ -37,7 +37,7 @@ theorem mulExact_subtype_ker_map {G M : Type*} [Group G] [MulOneClass M] (f : G 
 ker h'`) gives exactness of `f, h`. -/
 @[to_additive /-- If `f = e ∘ g` and `h' = h ∘ e` with `e` surjective, then exactness of `g, h'`
 (`range g = ker h'`) gives exactness of `f, h`. -/]
-theorem range_eq_ker_of_comp_eq {G H K L : Type*} [Group G] [Group H] [Group K] [Group L]
+theorem range_eq_ker_of_comp_eq {G H K L : Type*} [Group G] [Group H] [Group K] [MulOneClass L]
     {f : G →* K} {g : G →* H} {e : H →* K} {h : K →* L} {h' : H →* L}
     (hf : f = e.comp g) (hh : h' = h.comp e) (hg : g.range = h'.ker)
     (he : Function.Surjective e) : f.range = h.ker := by
