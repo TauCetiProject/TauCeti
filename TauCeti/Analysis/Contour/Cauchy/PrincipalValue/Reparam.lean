@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Contour.Cauchy.PrincipalValue.Basic
+public import TauCeti.Analysis.Contour.Cauchy.PrincipalValue.On
 public import TauCeti.MeasureTheory.Integral.CurveIntegral.Reparam
 
 /-!
@@ -18,7 +18,9 @@ parameter `θ` therefore preserves every truncated integral, with the image inte
 in its induced orientation (`AbsolutelyContinuousOnInterval.integral_truncated_comp`), and with
 them the principal value: its value, whether or not it exists
 (`AbsolutelyContinuousOnInterval.cauchyPVAt_comp`), its limit (`TauCeti.Contour.HasCauchyPVAt.comp`)
-and its existence (`TauCeti.Contour.CauchyPVExistsAt.comp`).
+and its existence (`TauCeti.Contour.CauchyPVExistsAt.comp`). The same holds for the principal value
+excising balls about the points of a finite set (`TauCeti.Contour.HasCauchyPVWith.comp`,
+`TauCeti.Contour.HasCauchyPV.comp`, `TauCeti.Contour.CauchyPVExists.comp`).
 
 ## Main results
 
@@ -27,6 +29,8 @@ and its existence (`TauCeti.Contour.CauchyPVExistsAt.comp`).
   integrable.
 * `TauCeti.Contour.HasCauchyPVAt.comp`, `TauCeti.Contour.CauchyPVExistsAt.comp` — it carries a
   principal value, and its existence, to the reparametrized curve.
+* `TauCeti.Contour.HasCauchyPV.comp`, `TauCeti.Contour.CauchyPVExists.comp` — the same for the
+  principal value excising a finite set.
 -/
 
 public section
@@ -109,5 +113,89 @@ theorem CauchyPVExistsAt.comp (h : CauchyPVExistsAt γ (θ a) (θ b) f z₀)
     (horder : MonotoneOn θ (Icc a b) ∨ AntitoneOn θ (Icc a b)) :
     CauchyPVExistsAt (γ ∘ θ) a b f z₀ :=
   CauchyPVExistsAt.intro (h.hasCauchyPVAt_cauchyPVAt.comp hγ hθ hab horder)
+
+/-! ### Excising a finite set -/
+
+/-- The `1`-form `v ↦ 1_{‖z - s‖ > ε for all s ∈ S} f z v`, whose pairing with the velocity of a
+curve is the integrand of a principal value with the `ε`-balls about the points of `S` excised. -/
+private noncomputable def excisionForm (f : ℂ → ℂ) (S : Finset ℂ) (ε : ℝ) : ℂ → ℂ →L[ℝ] ℂ :=
+  fun z ↦ (if ∃ s ∈ S, ‖z - s‖ ≤ ε then 0 else f z) • ContinuousLinearMap.id ℝ ℂ
+
+private theorem excisionForm_apply (S : Finset ℂ) (ε : ℝ) (z v : ℂ) :
+    excisionForm f S ε z v = if ∃ s ∈ S, ‖z - s‖ ≤ ε then 0 else f z * v := by
+  simp only [excisionForm, smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul, ite_mul,
+    zero_mul]
+
+/-- A monotone or antitone absolutely continuous change of parameter preserves the integrability of
+the integrand of a principal value with the `ε`-balls about the points of `S` excised. -/
+theorem _root_.AbsolutelyContinuousOnInterval.intervalIntegrable_excised_comp {S : Finset ℂ}
+    {ε : ℝ} (hγ : AbsolutelyContinuousOnInterval γ (θ a) (θ b))
+    (hθ : AbsolutelyContinuousOnInterval θ a b) (hab : a ≤ b)
+    (horder : MonotoneOn θ (Icc a b) ∨ AntitoneOn θ (Icc a b))
+    (hint : IntervalIntegrable
+      (fun t ↦ if ∃ s ∈ S, ‖γ t - s‖ ≤ ε then 0 else f (γ t) * deriv γ t) volume (θ a) (θ b)) :
+    IntervalIntegrable (fun t ↦ if ∃ s ∈ S, ‖(γ ∘ θ) t - s‖ ≤ ε then 0
+      else f ((γ ∘ θ) t) * deriv (γ ∘ θ) t) volume a b := by
+  simpa only [excisionForm_apply] using hγ.intervalIntegrable_oneForm_comp
+    (ω := excisionForm f S ε) hθ hab horder (by simpa only [excisionForm_apply])
+
+/-- A monotone or antitone absolutely continuous change of parameter preserves the integral of a
+principal value with the `ε`-balls about the points of `S` excised, with the image interval in its
+induced orientation, when the excised integrand along the original curve is integrable. -/
+theorem _root_.AbsolutelyContinuousOnInterval.integral_excised_comp {S : Finset ℂ} {ε : ℝ}
+    (hγ : AbsolutelyContinuousOnInterval γ (θ a) (θ b))
+    (hθ : AbsolutelyContinuousOnInterval θ a b) (hab : a ≤ b)
+    (horder : MonotoneOn θ (Icc a b) ∨ AntitoneOn θ (Icc a b))
+    (hint : IntervalIntegrable
+      (fun t ↦ if ∃ s ∈ S, ‖γ t - s‖ ≤ ε then 0 else f (γ t) * deriv γ t) volume (θ a) (θ b)) :
+    (∫ t in a..b, if ∃ s ∈ S, ‖(γ ∘ θ) t - s‖ ≤ ε then 0 else f ((γ ∘ θ) t) * deriv (γ ∘ θ) t) =
+      ∫ u in θ a..θ b, if ∃ s ∈ S, ‖γ u - s‖ ≤ ε then 0 else f (γ u) * deriv γ u := by
+  simpa only [excisionForm_apply] using hγ.integral_oneForm_comp
+    (ω := excisionForm f S ε) hθ hab horder (by simpa only [excisionForm_apply])
+
+/-- A monotone or antitone absolutely continuous change of parameter carries a principal value
+excising the finite set `S`, along an absolutely continuous curve, to the same principal value
+along the reparametrized curve, with the image interval in its induced orientation. -/
+theorem HasCauchyPVWith.comp {S : Finset ℂ} {v : ℂ} (h : HasCauchyPVWith γ (θ a) (θ b) f S v)
+    (hγ : AbsolutelyContinuousOnInterval γ (θ a) (θ b))
+    (hθ : AbsolutelyContinuousOnInterval θ a b) (hab : a ≤ b)
+    (horder : MonotoneOn θ (Icc a b) ∨ AntitoneOn θ (Icc a b)) :
+    HasCauchyPVWith (γ ∘ θ) a b f S v := by
+  rw [hasCauchyPVWith_iff] at h ⊢
+  refine ⟨h.1.mono fun _ hε ↦ hγ.intervalIntegrable_excised_comp hθ hab horder hε,
+    h.2.congr' ?_⟩
+  filter_upwards [h.1] with ε hε
+  exact (hγ.integral_excised_comp hθ hab horder hε).symm
+
+/-- A monotone or antitone absolutely continuous change of parameter carries a set-level principal
+value along an absolutely continuous curve to the same principal value along the reparametrized
+curve, with the image interval in its induced orientation. -/
+theorem HasCauchyPV.comp {v : ℂ} (h : HasCauchyPV γ (θ a) (θ b) f v)
+    (hγ : AbsolutelyContinuousOnInterval γ (θ a) (θ b))
+    (hθ : AbsolutelyContinuousOnInterval θ a b) (hab : a ≤ b)
+    (horder : MonotoneOn θ (Icc a b) ∨ AntitoneOn θ (Icc a b)) :
+    HasCauchyPV (γ ∘ θ) a b f v := by
+  obtain ⟨S, hS⟩ := hasCauchyPV_iff.1 h
+  exact hasCauchyPV_iff.2
+    ⟨S, hasCauchyPVWith_iff.1 ((hasCauchyPVWith_iff.2 hS).comp hγ hθ hab horder)⟩
+
+/-- A monotone or antitone absolutely continuous change of parameter carries the existence of a
+set-level principal value along an absolutely continuous curve to the reparametrized curve. -/
+theorem CauchyPVExists.comp (h : CauchyPVExists γ (θ a) (θ b) f)
+    (hγ : AbsolutelyContinuousOnInterval γ (θ a) (θ b))
+    (hθ : AbsolutelyContinuousOnInterval θ a b) (hab : a ≤ b)
+    (horder : MonotoneOn θ (Icc a b) ∨ AntitoneOn θ (Icc a b)) :
+    CauchyPVExists (γ ∘ θ) a b f :=
+  CauchyPVExists.intro (h.hasCauchyPV_cauchyPV.comp hγ hθ hab horder)
+
+/-- A monotone or antitone absolutely continuous change of parameter preserves an existing
+set-level principal value along an absolutely continuous curve, with the image interval in its
+induced orientation. -/
+theorem CauchyPVExists.cauchyPV_comp (h : CauchyPVExists γ (θ a) (θ b) f)
+    (hγ : AbsolutelyContinuousOnInterval γ (θ a) (θ b))
+    (hθ : AbsolutelyContinuousOnInterval θ a b) (hab : a ≤ b)
+    (horder : MonotoneOn θ (Icc a b) ∨ AntitoneOn θ (Icc a b)) :
+    cauchyPV (γ ∘ θ) a b f = cauchyPV γ (θ a) (θ b) f :=
+  (h.hasCauchyPV_cauchyPV.comp hγ hθ hab horder).cauchyPV_eq
 
 end TauCeti.Contour
