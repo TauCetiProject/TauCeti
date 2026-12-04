@@ -61,6 +61,8 @@ affine zero locus of the dehomogenized equations.
   is proper.
 * `TauCeti.isOpen_setOfPred_mulVec_surjective_jacobiMatrixAt_rep`: the points at which the cone
   Jacobian of a fixed family is surjective form an open set.
+* `TauCeti.mulVec_surjective_jacobiMatrixAt_rep_of_sumElim`: smoothness of `X` off a section
+  `X ∩ Z(q)` transverse to `X` makes `X` smooth.
 * `TauCeti.isClosed_complexProjectiveBadRankLocus`: the bad-rank locus is closed.
 * `TauCeti.isOpen_setOfPred_forall_mulVec_surjective_jacobiMatrixAt`: the coefficients whose cone
   Jacobian has full rank at every nonzero common zero form an open set.
@@ -184,6 +186,24 @@ theorem isOpen_setOfPred_mulVec_surjective_jacobiMatrixAt_rep
   exact mulVec_surjective_jacobiMatrixAt_iff_of_mk_eq_mk hp (Projectivization.rep_ne_zero _)
       v.property
     (Projectivization.mk_rep _)
+
+/-- **Smoothness of a zero locus along a transverse section.** If the cone Jacobian of `p` is
+onto at every point of its zero locus `X` off the zero locus `Z(q)` of a family `q`, and `Z(q)` is
+transverse to `X`, that is the joined family `Sum.elim p q` has onto cone Jacobian at every point
+of `X ∩ Z(q)`, then the cone Jacobian of `p` is onto at every point of `X`. -/
+theorem mulVec_surjective_jacobiMatrixAt_rep_of_sumElim {κ : Type*}
+    {p : ι → MvPolynomial (Fin N) ℂ} {q : κ → MvPolynomial (Fin N) ℂ}
+    (hX : ∀ L ∈ complexProjectiveZeroLocus p, L ∉ complexProjectiveZeroLocus q →
+      (jacobiMatrixAt p L.rep).mulVec.Surjective)
+    (htrans : ∀ L ∈ complexProjectiveZeroLocus (Sum.elim p q),
+      (jacobiMatrixAt (Sum.elim p q) L.rep).mulVec.Surjective)
+    {L : ℙ ℂ (Fin N → ℂ)} (hL : L ∈ complexProjectiveZeroLocus p) :
+    (jacobiMatrixAt p L.rep).mulVec.Surjective := by
+  by_cases hq : L ∈ complexProjectiveZeroLocus q
+  · refine mulVec_surjective_jacobiMatrixAt_of_sumElim (htrans L ?_)
+    rw [complexProjectiveZeroLocus_sumElim]
+    exact ⟨hL, hq⟩
+  · exact hX L hL hq
 
 /-! ### The bad-rank locus -/
 

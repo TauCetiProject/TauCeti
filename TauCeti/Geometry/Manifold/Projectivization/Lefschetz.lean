@@ -67,8 +67,8 @@ affine complete-intersection dimension `n - |ι|`.
 
 ## Main results
 
-* `TauCeti.exists_openEmbedding_isMorse_affineChartInvOneAddDistSq`: the Morse function
-  `(1 + ‖z - c‖²)⁻¹` on `X \ H_i`, extended by `0` across `X ∩ H_i`, with its index bound.
+* `TauCeti.exists_openEmbedding_isMorse_affineChartInvOneAddDistSq`: a Morse function on `X \ H_i`
+  with critical points of high index, nonpositive on `X ∩ H_i`.
 * `TauCeti.subsingleton_relHomotopyGroup_notMem_affineOpen`,
   `TauCeti.surjective_homotopyGroupMap_notMem_affineOpen`,
   `TauCeti.bijective_homotopyGroupMap_notMem_affineOpen`: Milnor's Theorem 7.4 on relative
@@ -113,8 +113,8 @@ part `Z ⊆ ℂⁿ` in chart `i` a holomorphically immersed finite-dimensional c
 there are an open embedding `j : Z → X` onto `X \ H_i` and a continuous function `F : X → ℝ`,
 bounded above, nonpositive off the range of `j` and on `X ∩ H_i`, positive off `X ∩ H_i`, with
 compact bands `F ⁻¹' [a, b]` for `0 < a ≤ b`, such that `F ∘ j` is a Morse function all of whose
-critical points have Morse index at least `dim_ℂ E`. One may take
-`F = affineChartInvOneAddDistSq i c` for a generic centre `c ∈ ℂⁿ`. -/
+critical points have Morse index at least `dim_ℂ E`. The proof constructs `F` as
+`affineChartInvOneAddDistSq i c` for a generic centre `c ∈ ℂⁿ`. -/
 theorem exists_openEmbedding_isMorse_affineChartInvOneAddDistSq [FiniteDimensional ℂ E]
     {X : Set (ℙ ℂ (Fin (n + 1) → ℂ))} (hX : IsClosed X) (i : Fin (n + 1)) {Z : Set (Fin n → ℂ)}
     (hZ : Projectivization.affineChart i '' (X ∩ Projectivization.affineOpen i) = Z)
