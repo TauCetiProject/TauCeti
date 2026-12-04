@@ -76,6 +76,26 @@ lemma mem_sections_iff {U : X.Opens} {s : Γ(X, U)} :
     s ∈ I.sections U ↔ I.subschemeι.app U s = 0 :=
   RingHom.mem_ker
 
+/-- The unit function belongs to an ideal sheaf on an open exactly when the open misses its
+support. -/
+theorem one_mem_sections_iff_le_support_compl (U : X.Opens) :
+    (1 : Γ(X, U)) ∈ I.sections U ↔ U ≤ I.support.compl := by
+  rw [I.mem_sections_iff, map_one]
+  constructor
+  · intro h x hx hxI
+    rw [← I.range_subschemeι] at hxI
+    obtain ⟨z, rfl⟩ := hxI
+    have hg := congrArg (I.subscheme.presheaf.germ (I.subschemeι ⁻¹ᵁ U) z hx) h
+    rw [map_one, map_zero] at hg
+    exact one_ne_zero hg
+  · intro h
+    have hpre : I.subschemeι ⁻¹ᵁ U = ⊥ := by
+      ext z
+      refine ⟨fun hz ↦ ?_, fun hz ↦ hz.elim⟩
+      exact h hz (by rw [← I.range_subschemeι]; exact ⟨z, rfl⟩)
+    rw [hpre]
+    exact Subsingleton.elim _ _
+
 /-- Over an affine open, the sections of the ideal sheaf are the ideal it records there. -/
 @[simp]
 lemma sections_eq_ideal (U : X.affineOpens) : I.sections U = I.ideal U :=
