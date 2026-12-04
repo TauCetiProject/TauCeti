@@ -326,8 +326,8 @@ theorem apply_inv_smul_apply_eq_inner_of_apply_apply_eq_mul_inner {c : ℝ}
     (hg : ∀ v w, ω v (J w) = c * ⟪v, w⟫) (u v : V) : ω u (c⁻¹ • J v) = ⟪u, v⟫ := by
   cases subsingleton_or_nontrivial V
   · simp [Subsingleton.elim u 0]
-  have h : ω u (c⁻¹ • J v) = c⁻¹ * ω u (J v) := map_smul (ω.toBilinForm u) c⁻¹ (J v)
-  rw [h, hg, inv_mul_cancel_left₀ (ne_zero_of_apply_apply_eq_mul_inner hg)]
+  rw [← J.apply_smul, hg, real_inner_smul_right,
+    mul_inv_cancel_left₀ (ne_zero_of_apply_apply_eq_mul_inner hg)]
 
 /-- If the inner product of `V` is a multiple of the metric `ω(·, J ·)`,
 `ω(v, J w) = c ⟪v, w⟫`, then `J` is an isometry: `⟪J v, J w⟫ = ⟪v, w⟫`. -/
