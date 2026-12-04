@@ -13,9 +13,11 @@ public import Mathlib.SetTheory.Ordinal.Family
 
 A Boolean-weighted name over a complete lattice of truth values `B` is a well-founded tree whose
 children carry weights in `B`: the name `mk ι child weight` has the children `child i`, and
-`weight i` is the truth value of the assertion that `child i` belongs to it. These names are the
-elements of the Boolean-valued universe of set theory over a complete Boolean algebra `B`. Child
-indices live in a universe `w` separate from the universe of `B`, as in Mathlib's pre-sets `PSet`.
+`weight i` is a lower bound for the truth value of the assertion that `child i` belongs to it.
+That truth value can be larger, for instance when the same child also occurs at another index
+with a larger weight. These names are the elements of the Boolean-valued universe of set theory
+over a complete Boolean algebra `B`. Child indices live in a universe `w` separate from the
+universe of `B`, as in Mathlib's pre-sets `PSet`.
 
 Boolean equality and membership are defined by the usual simultaneous recursion: membership in a
 name is the weighted join of equality with its children,
@@ -61,8 +63,10 @@ universe v w
 namespace TauCeti.Forcing
 
 /-- Well-founded Boolean-weighted names with coefficients in `B`: a name `mk ι child weight` has
-the children `child i` for `i : ι`, and `weight i` is the truth value of the assertion that
-`child i` belongs to the name. -/
+the children `child i` for `i : ι`, and `weight i` is a lower bound for the truth value
+`memVal (child i) (mk ι child weight)` of the assertion that `child i` belongs to the name (see
+`weight_le_memVal_child`). That value can be larger, for instance when the same child also occurs
+at another index with a larger weight. -/
 inductive BName (B : Type v) : Type (max v (w + 1))
   | mk (ι : Type w) (child : ι → BName B) (weight : ι → B)
 
