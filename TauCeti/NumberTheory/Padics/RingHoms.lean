@@ -19,7 +19,7 @@ public import Mathlib.Topology.MetricSpace.Ultra.Basic
 import Mathlib.Data.Int.CardIntervalMod
 import Mathlib.GroupTheory.SpecificGroups.Cyclic
 import Mathlib.RingTheory.LocalRing.RingHom.Basic
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.Topology.Algebra.Ring.Ideal
 
 /-!

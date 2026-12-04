@@ -16,6 +16,7 @@ import TauCeti.Analysis.PDE.Parabolic.IntegrableForcing
 import TauCeti.Analysis.PDE.Parabolic.TimeRegularity
 import TauCeti.Analysis.Semigroups.CauchyProblem.Inhomogeneous
 import TauCeti.Analysis.Sobolev.WeakDeriv.Coordinates
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Matrix
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
 import TauCeti.Analysis.Sobolev.WeakDeriv.WeakLimit
 import TauCeti.MeasureTheory.Function.Holder
@@ -65,10 +66,13 @@ test function at every time, then the solutions are those for `f = 0`.
   it is `‖∇u‖²_{L²}`, with pointwise Hilbert–Schmidt norms
   (`TauCeti.SolenoidalW1p.gradientForm_apply_self`).
 * `TauCeti.SolenoidalW1p.divergenceL`: the functional `v ↦ -∫ ⟪F, ∇v⟫` on `H¹_σ(E)`, which
-  represents `div F`.
+  represents `div F`: for a `C¹` compactly supported `F` it is `v ↦ ⟪div F, v⟫`
+  (`TauCeti.SolenoidalW1p.divergenceL_apply_eq_inner_of_contDiff`).
 * `TauCeti.SolenoidalW1p.gelfandDual_toLpL_solenoidalProjection_apply`: as a functional on
   `H¹_σ(E)`, the Leray projection `ℙf` is `v ↦ ⟪f, v⟫`.
-* `TauCeti.IsLinearStokesSolution`: weak solutions of the linear Stokes system.
+* `TauCeti.IsLinearStokesSolution`: weak solutions of the linear Stokes system. The difference of
+  two weak solutions is a weak solution for the difference of the data
+  (`TauCeti.IsLinearStokesSolution.sub`).
 * `TauCeti.exists_isLinearStokesSolution`: **existence** for every initial value `u₀ ∈ L²_σ(E)`.
 * `TauCeti.IsLinearStokesSolution.exists_continuousOn_ae_eq`: every weak solution has a
   representative `w` continuous on `[a, b]` with values in `L²_σ(E)`.
@@ -182,6 +186,22 @@ theorem divergenceL_apply_apply (F : Lp (E →L[ℝ] E) 2 μ) (v : SolenoidalW1p
     divergenceL μ F v = -∫ x, (F x).hilbertSchmidtInner (weakFDerivL E 2 μ v x) ∂μ := by
   simp only [divergenceL, neg_apply, comp_apply, precomp_apply, lpPairing_eq_integral,
     hilbertSchmidtInnerSL_apply, hilbertSchmidtInnerL_apply]
+
+/-- **`divergenceL` of a `C¹` field is its divergence.** For a `C¹` compactly supported matrix
+field `G`, an orthonormal basis `eᵢ`, and `L²` classes `Gₗ` of `G` and `g` of its divergence
+`∑ᵢ ∂ᵢG eᵢ`, the functional `divergenceL μ Gₗ` on `H¹_σ(E)` is `v ↦ ⟪g, v⟫`. -/
+theorem divergenceL_apply_eq_inner_of_contDiff {G : E → E →L[ℝ] E} (hG : ContDiff ℝ 1 G)
+    (hGc : HasCompactSupport G) {Gₗ : Lp (E →L[ℝ] E) 2 μ} (hGₗ : Gₗ =ᵐ[μ] G) {ι : Type*}
+    [Fintype ι] (b : OrthonormalBasis ι ℝ E) {g : Lp E 2 μ}
+    (hg : g =ᵐ[μ] fun x ↦ ∑ i, fderiv ℝ G x (b i) (b i)) (v : SolenoidalW1p E 2 μ) :
+    divergenceL μ Gₗ v = ⟪g, (toLpL E 2 μ v : Lp E 2 μ)⟫_ℝ := by
+  have hG' : ∫ x, (Gₗ x).hilbertSchmidtInner (weakFDerivL E 2 μ v x) ∂μ =
+      ∫ x, (G x).hilbertSchmidtInner (weakFDerivL E 2 μ v x) ∂μ :=
+    integral_congr_ae (hGₗ.mono fun x hx ↦ by simp only [hx])
+  rw [divergenceL_apply_apply, L2.inner_def, hG',
+    (hasWeakFDerivOn v).integral_hilbertSchmidtInner_eq_neg_integral_inner_sum_fderiv hG hGc
+      (by simp) b, neg_neg]
+  exact integral_congr_ae (hg.mono fun x hx ↦ by simp only [hx])
 
 variable (μ) in
 /-- The **gradient form** `(u, v) ↦ ∫ ⟪∇u, ∇v⟫ ∂μ` on `H¹_σ(E)`, where matrices are paired by the
@@ -302,6 +322,18 @@ theorem congr_lerayProjection (h : IsLinearStokesSolution ν f F a b u)
       lerayProjection_eq_self_iff.2 (toLpL E 2 μ v).property
     filter_upwards [hfg] with t ht
     rw [← hv, ← inner_lerayProjection_left_eq_right, ht, inner_lerayProjection_left_eq_right]
+
+/-- **The difference of two weak solutions is a weak solution.** The difference of weak solutions
+for the data `(f₁, F₁)` and `(f₂, F₂)` is a weak solution for the data `(f₁ - f₂, F₁ - F₂)`. -/
+theorem sub {f₁ f₂ : ℝ → Lp E 2 μ} {F₁ F₂ : ℝ → Lp (E →L[ℝ] E) 2 μ}
+    (h₁ : IsLinearStokesSolution ν f₁ F₁ a b u₁) (h₂ : IsLinearStokesSolution ν f₂ F₂ a b u₂) :
+    IsLinearStokesSolution ν (f₁ - f₂) (F₁ - F₂) a b (u₁ - u₂) where
+  memLp := h₁.memLp.sub h₂.memLp
+  hasWeakLineDerivOn v := by
+    convert (h₁.hasWeakLineDerivOn v).sub (h₂.hasWeakLineDerivOn v) using 1 <;> ext t
+    · simp [inner_sub_left]
+    · simp only [Pi.sub_apply, inner_sub_left, map_sub, sub_apply]
+      ring
 
 /-- The part `div F - ν A u` of the time derivative of a weak solution is square integrable. -/
 private theorem memLp_dual (h : IsLinearStokesSolution ν f F a b u)
@@ -618,7 +650,7 @@ theorem mem_graph_weakLaplacianLp_of_forall_gradientForm_eq
   have hΔ : ⟪e, ∫ x, Δ (φ : E → ℝ) x • (toLpL E 2 volume u : Lp E 2 volume) x⟫_ℝ =
       -∫ x, ⟪e, weakFDerivL E 2 volume u x (∇ (φ : E → ℝ) x)⟫_ℝ := by
     have he := hu.clm_comp (innerSL ℝ e)
-    rw [← integral_inner (TestFunction.integrable_laplacian_smul φ hu.locallyIntegrableOn)]
+    rw [← integral_inner (TestFunction.integrable_laplacian_smul φ le_top hu.locallyIntegrableOn)]
     simpa only [real_inner_smul_right, smul_eq_mul, comp_apply, innerSL_apply_apply] using
       he.integral_laplacian_smul_eq_neg_integral_apply_gradient φ
   rw [hΔ, ← integral_inner (φ.integrable_smul

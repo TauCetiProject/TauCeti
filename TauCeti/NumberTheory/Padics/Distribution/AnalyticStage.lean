@@ -12,7 +12,7 @@ public import Mathlib.Topology.MetricSpace.Ultra.ContinuousMaps
 public import TauCeti.Algebra.Polynomial.Binomial
 public import TauCeti.Analysis.Normed.Module.InfiniteSum
 public import TauCeti.NumberTheory.Padics.Disc
-public import TauCeti.NumberTheory.Padics.PadicIntegers
+public import TauCeti.NumberTheory.Padics.PadicInt.Basic
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Discrete
 import TauCeti.Data.ZMod.Cast
 import Mathlib.Algebra.GroupWithZero.Action.Regular
@@ -474,6 +474,12 @@ theorem reexpand_zero_left (t : ℤ_[p]) (c : ℕ → E) (j : ℕ) : reexpand 0 
   · rcases lt_or_gt_of_ne hn with hnj | hnj
     · simp [reexpandScalar_of_lt _ _ hnj]
     · simp [reexpandScalar, Nat.sub_ne_zero_of_lt hnj]
+
+omit [IsBoundedSMul ℤ_[p] E] [IsUltrametricDist E] [CompleteSpace E] in
+/-- Re-expanding the zero coefficient sequence gives zero. -/
+@[simp]
+theorem reexpand_zero (s t : ℤ_[p]) (j : ℕ) : reexpand s t (fun _ ↦ (0 : E)) j = 0 := by
+  simp [reexpand_def]
 
 omit [IsBoundedSMul ℤ_[p] E] [IsUltrametricDist E] [CompleteSpace E] in
 /-- Re-expanding the coefficients of a polynomial is substituting `s + t X` into it. -/
