@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Combinatorics.SimpleGraph.Maps
-public import Mathlib.Data.Fintype.Card
+public import TauCeti.Combinatorics.SimpleGraph.Finite
 
 /-!
 # Vertex reconstruction of simple graphs
@@ -15,6 +14,13 @@ public import Mathlib.Data.Fintype.Card
 vertex from two graphs. `SimpleGraph.IsReconstructible` asks whether these comparisons
 determine a graph up to isomorphism. The definitions use Mathlib’s `SimpleGraph.induce`
 and `SimpleGraph.Iso`.
+
+For a finite vertex type of size `n`, `SimpleGraph.sum_ncard_edgeSet_induce_compl_singleton`
+counts each edge `n - 2` times in the sum of the vertex-deleted edge counts.
+Corresponding deletions of vertex-hypomorphic graphs have equal edge-set `Set.ncard` values
+(`SimpleGraph.IsHypomorphic.ncard_edgeSet_induce_compl_singleton_eq`), so the graphs themselves
+have the same number of edges on a finite vertex type with at least three vertices
+(`SimpleGraph.IsHypomorphic.ncard_edgeSet_eq`).
 
 See Bondy and Murty, *Graph Theory*, §2.7 for the finite graph reconstruction problem.
 The predicates themselves do not require finiteness.
@@ -33,6 +39,8 @@ graph is reconstructible.
   two vertices, so it is not reconstructible.
 * `SimpleGraph.isReconstructible_top`: on at least three vertices the complete graph is
   reconstructible.
+* `SimpleGraph.IsHypomorphic.ncard_edgeSet_eq`: on at least three vertices, hypomorphic graphs
+  have the same number of edges.
 
 ## References
 
@@ -143,5 +151,28 @@ theorem isReconstructible_top [Fintype V] (hV : 3 ≤ Fintype.card V) :
   have hne : e.symm ⟨u, hvu.symm⟩ ≠ e.symm ⟨w, hvw.symm⟩ :=
     e.symm.injective.ne (Subtype.coe_ne_coe.1 huw)
   simpa using e.map_adj_iff.2 ((top_adj _ _).2 (Subtype.coe_ne_coe.2 hne))
+
+/-- The induced subgraphs on the complement of `{v}` in vertex-hypomorphic graphs have
+equal edge-set `Set.ncard` values, without a finiteness assumption. -/
+theorem IsHypomorphic.ncard_edgeSet_induce_compl_singleton_eq {G H : SimpleGraph V}
+    (h : G.IsHypomorphic H) (v : V) :
+    (G.induce ({v}ᶜ : Set V)).edgeSet.ncard = (H.induce ({v}ᶜ : Set V)).edgeSet.ncard := by
+  obtain ⟨e⟩ := isHypomorphic_iff.mp h v
+  exact Set.ncard_congr' e.mapEdgeSet
+
+/-- Vertex-hypomorphic graphs on a finite vertex type with at least three vertices have
+the same number of edges (Bondy and Murty, *Graph Theory*, Corollary 2.22). -/
+theorem IsHypomorphic.ncard_edgeSet_eq {G H : SimpleGraph V} (h : G.IsHypomorphic H)
+    (hV : 3 ≤ Nat.card V) : G.edgeSet.ncard = H.edgeSet.ncard := by
+  let : Finite V := Nat.finite_of_card_ne_zero (by omega)
+  let := Fintype.ofFinite V
+  have hcard : 3 ≤ Fintype.card V := Nat.card_eq_fintype_card (α := V) ▸ hV
+  have hsum :
+      (∑ v : V, (G.induce ({v}ᶜ : Set V)).edgeSet.ncard) =
+        ∑ v : V, (H.induce ({v}ᶜ : Set V)).edgeSet.ncard :=
+    Finset.sum_congr rfl fun v _ ↦ h.ncard_edgeSet_induce_compl_singleton_eq v
+  rw [G.sum_ncard_edgeSet_induce_compl_singleton,
+    H.sum_ncard_edgeSet_induce_compl_singleton] at hsum
+  exact Nat.eq_of_mul_eq_mul_left (by omega) hsum
 
 end SimpleGraph
