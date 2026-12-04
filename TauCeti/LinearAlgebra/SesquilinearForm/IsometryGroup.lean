@@ -368,21 +368,21 @@ noncomputable def normOneSubgroupEquivIsometryGroup (hB : B.SeparatingLeft)
     · have := congrArg (fun e : B.isometryGroup ↦ (e : V ≃ₗ[K] V) v) hab
       simp only [coe_normOneSubgroupToIsometryGroup_apply] at this
       exact Subtype.ext (Units.ext (smul_left_injective K hv this))
-    obtain ⟨c, hc⟩ := exists_smul_eq_of_finrank_eq_one hV hv ((e : V ≃ₗ[K] V) v)
+    obtain ⟨c, hc, -⟩ := existsUnique_eq_smul_id_of_finrank_eq_one hV
+      (e : V ≃ₗ[K] V).toLinearMap
+    have he (w : V) : (e : V ≃ₗ[K] V) w = c • w := by simpa using LinearMap.congr_fun hc w
     have hc₀ : c ≠ 0 := by
       rintro rfl
-      exact hv ((e : V ≃ₗ[K] V).map_eq_zero_iff.1 (by rw [← hc, zero_smul]))
+      exact hv ((e : V ≃ₗ[K] V).map_eq_zero_iff.1 (by rw [he, zero_smul]))
     have hnorm : σ c * c = 1 := by
       have h := mem_isometryGroup_iff.1 e.property v v
-      simp only [← hc, map_smulₛₗ, LinearMap.smul_apply, RingHom.id_apply, smul_eq_mul] at h
+      simp only [he, map_smulₛₗ, LinearMap.smul_apply, RingHom.id_apply, smul_eq_mul] at h
       have h2 : (σ c * c - 1) * B v v = 0 := by linear_combination h
       exact sub_eq_zero.1 ((mul_eq_zero.1 h2).resolve_right
         (hB.apply_self_ne_zero_of_finrank_eq_one hV hv))
     refine ⟨⟨Units.mk0 c hc₀, TauCeti.mem_normOneSubgroup.2 hnorm⟩,
       Subtype.ext (LinearEquiv.ext fun w ↦ ?_)⟩
-    obtain ⟨a, rfl⟩ := exists_smul_eq_of_finrank_eq_one hV hv w
-    rw [coe_normOneSubgroupToIsometryGroup_apply, LinearEquiv.map_smul, ← hc]
-    exact smul_comm _ _ _
+    rw [coe_normOneSubgroupToIsometryGroup_apply, he, Units.val_mk0]
 
 /-- `normOneSubgroupEquivIsometryGroup` is scalar multiplication by the norm-one unit. -/
 @[simp]
