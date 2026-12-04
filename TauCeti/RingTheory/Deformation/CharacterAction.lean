@@ -29,7 +29,8 @@ map. The matrix-level input is `MonoidHom.eq_one_of_forall_smul_eq_conj`.
 
 * `FramedLift.twist` and `FramedStrictClass.twist` twist framed lifts and their strict classes.
 * `pullbackCharacter` pulls principal-unit-valued characters back along the quotient.
-* `FramedStrictClass.twistAction` is the action of those characters on framed classes, and
+* `FramedStrictClass.twistAction` is the action of those characters on framed classes.
+  `FramedStrictClass.twistAction_apply` computes the action on a class, and
   `FramedStrictClass.forgetFraming_twistAction` relates it to unframed twisting.
 * `FramedStrictClass.twistAction_apply_eq_self_iff` gives trivial stabilizers in rank two
   for nonsolvable residual image.
@@ -276,7 +277,8 @@ def twistAction (q : G →* Q) (hq : IsLocallyConstant q) :
       Equiv.Perm (FramedStrictClass ρbar T A) :=
   (twistEndHom q hq).toHomPerm
 
-private theorem twistAction_apply {q : G →* Q} (hq : IsLocallyConstant q)
+/-- The action on a framed class is twisting by the character pulled back along `q`. -/
+theorem twistAction_apply {q : G →* Q} (hq : IsLocallyConstant q)
     (χ : Q →* (maximalIdeal A.obj.left).principalUnitGroup) (c : FramedStrictClass ρbar T A) :
     twistAction q hq χ c = twist (pullbackCharacter A q χ)
       (isLocallyConstant_pullbackCharacter hq χ) (charTwist_pullbackCharacter_eq q χ) c := by

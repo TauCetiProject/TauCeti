@@ -5,14 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.Solvable
-public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CharTwist
 public import TauCeti.RingTheory.Deformation.FixedDeterminant
 public import TauCeti.Topology.Algebra.Group.LocallyConstant
 
-import Mathlib.RingTheory.LocalRing.ResidueField.Basic
-import Mathlib.RingTheory.LocalRing.RingHom.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonzeroTrace
 
 /-!
@@ -281,30 +277,7 @@ end StrictClass
 section Stabilizers
 
 variable {Γ : Type*} [Group Γ] [TopologicalSpace Γ] {A : ArtinLocalAlg Λ k}
-
-/-- Nonsolvability of the specified reduction implies nonsolvability for the canonical residue
-map used by the matrix self-twist theorem. -/
-theorem Lift.not_isSolvable_residue_range {n : Type*} [Fintype n] [DecidableEq n]
-    {rbar : Γ →* GL n k} (ρ : Lift rbar A)
-    (hr : ¬ Group.IsSolvable rbar.range) :
-    ¬ Group.IsSolvable
-      ((GeneralLinearGroup.map (IsLocalRing.residue A.obj.left)).comp ρ.toMonoidHom).range := by
-  intro h
-  let : IsLocalHom A.augmentation.toRingHom :=
-    IsLocalHom.of_surjective _ A.augmentation_surjective
-  let f := IsLocalRing.ResidueField.lift A.augmentation.toRingHom
-  let r := (GeneralLinearGroup.map (IsLocalRing.residue A.obj.left)).comp ρ.toMonoidHom
-  have hf : f.comp (IsLocalRing.residue A.obj.left) = A.augmentation.toRingHom :=
-    IsLocalRing.ResidueField.lift_comp_residue _
-  have heq : (GeneralLinearGroup.map f).comp r = rbar := by
-    dsimp only [r]
-    rw [← MonoidHom.comp_assoc, ← GeneralLinearGroup.map_comp, hf]
-    exact ρ.map_augmentation_comp'
-  apply hr
-  rw [← heq, MonoidHom.range_comp]
-  exact Group.isSolvable_of_surjective (MonoidHom.subgroupMap_surjective _ r.range)
-
-variable {rbar : Γ →* GL (Fin 2) k}
+  {rbar : Γ →* GL (Fin 2) k}
 
 /-- A twist fixing a rank-two strict deformation with nonsolvable residual image is trivial. -/
 theorem StrictClass.twist_eq_self_iff {χ : Γ →* A.obj.leftˣ} (hc : IsLocallyConstant χ)
