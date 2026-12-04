@@ -22,6 +22,8 @@ representation:
 * `groupCohomology.smul_apply_inv_mul_mul_of_isCocycle₁`: conjugating the argument by `k` and
   then acting by `k` adds `m • f k - f k` to the value at `m`, for any scalar multiplication of
   `G` on `M`: `k • f (k⁻¹ * m * k) = m • f k - f k + f m`.
+* `groupCohomology.IsCocycle₁.smul_apply_eq_self_of_apply_eq_zero`: a `1`-cocycle vanishing at
+  `γ` and at `φ⁻¹ * γ * φ` takes a value at `φ` fixed by `γ`.
 * `groupCohomology.IsCocycle₁.apply_commutatorElement_of_apply_eq_zero`: the value at `⁅g, z⁆`
   for a `1`-cocycle vanishing at `z`.
 * `groupCohomology.smul_zero_of_isCocycle₁`: an action admitting a `1`-cocycle fixes `0`.
@@ -87,6 +89,16 @@ theorem smul_apply_inv_mul_mul_of_isCocycle₁ {G M : Type*} [Group G] [AddCommG
   rw [hmul, hc m k] at h
   rw [eq_sub_of_add_eq h.symm]
   abel
+
+/-- If a `1`-cocycle vanishes at `γ` and at `φ⁻¹ * γ * φ`, then `γ` fixes `c φ`. The scalar
+multiplication need only preserve zero. -/
+theorem IsCocycle₁.smul_apply_eq_self_of_apply_eq_zero {G M : Type*} [Group G] [AddCommGroup M]
+    [SMulZeroClass G M] {c : G → M} (hc : IsCocycle₁ c) {γ φ : G}
+    (hγ : c γ = 0) (hconj : c (φ⁻¹ * γ * φ) = 0) :
+    γ • c φ = c φ := by
+  have h := smul_apply_inv_mul_mul_of_isCocycle₁ hc φ γ
+  rw [hconj, smul_zero, hγ, add_zero] at h
+  exact sub_eq_zero.mp h.symm
 
 /-- If `c z = 0`, the value of a one-cocycle at `⁅g, z⁆` is the difference between `c g` and
 its translate by the conjugate `g * z * g⁻¹`. The scalar multiplication need only preserve zero. -/

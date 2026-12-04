@@ -14,7 +14,8 @@ The canonical map `E* ⊗ F* → (E ⊗ F)*` commutes with precomposition in bot
 In particular it transports the tensor product of transposed endomorphisms to the transpose
 of their tensor product. This applies to grading operators as well as algebra actions.
 Dually to a map `Δ : M → N₁ ⊗ N₂`, tensor duality gives the bilinear cup product
-`a ∪ b = (a ⊗ b) ∘ Δ` of linear forms on `N₁` and on `N₂` (`LinearMap.cupProduct`).
+`a ∪ b = (a ⊗ b) ∘ Δ` of linear forms on `N₁` and on `N₂` (`LinearMap.cupProduct`), natural in
+maps intertwining the diagonals (`LinearMap.cupProduct_comp_comp`).
 For finite projective modules the map is Mathlib's equivalence `TensorProduct.dualDistribEquiv`,
 and for linear isomorphisms `α` and `β` naturality reads: pairing with dual factors transported
 by `α⁻¹` and `β⁻¹` is pairing after `(α ⊗ β)⁻¹`
@@ -87,6 +88,19 @@ theorem cupProduct_apply_eq_comp_rid_lTensor {M N₁ N₂ : Type*} [AddCommMonoi
       a ∘ₗ (TensorProduct.rid R N₁).toLinearMap ∘ₗ ε.lTensor N₁ :=
     TensorProduct.ext' fun _ _ ↦ by simp [mul_comm]
   rw [cupProduct_apply, ← comp_assoc, h, comp_assoc, comp_assoc]
+
+/-- **Naturality of the cup product.** If linear maps `g₀`, `g₁` and `g₂` intertwine two diagonals,
+`(g₁ ⊗ g₂) ∘ Δ = Δ' ∘ g₀`, then the cup product along `Δ` of linear forms pulled back along `g₁`
+and `g₂` is the pullback along `g₀` of their cup product along `Δ'`. -/
+theorem cupProduct_comp_comp {M N₁ N₂ M' N₁' N₂' : Type*} [AddCommMonoid M] [Module R M]
+    [AddCommMonoid N₁] [Module R N₁] [AddCommMonoid N₂] [Module R N₂] [AddCommMonoid M']
+    [Module R M'] [AddCommMonoid N₁'] [Module R N₁'] [AddCommMonoid N₂'] [Module R N₂']
+    {Δ : M →ₗ[R] N₁ ⊗[R] N₂} {Δ' : M' →ₗ[R] N₁' ⊗[R] N₂'} {g₀ : M →ₗ[R] M'} {g₁ : N₁ →ₗ[R] N₁'}
+    {g₂ : N₂ →ₗ[R] N₂'} (h : TensorProduct.map g₁ g₂ ∘ₗ Δ = Δ' ∘ₗ g₀) (a : N₁' →ₗ[R] R)
+    (b : N₂' →ₗ[R] R) :
+    Δ.cupProduct (a ∘ₗ g₁) (b ∘ₗ g₂) = Δ'.cupProduct a b ∘ₗ g₀ := by
+  rw [cupProduct_apply, cupProduct_apply, TensorProduct.map_comp, comp_assoc, comp_assoc, h,
+    comp_assoc]
 
 end LinearMap
 

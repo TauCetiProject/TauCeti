@@ -381,6 +381,13 @@ theorem slice_apply (x : X) : e.slice he s x = (e (s, x)).2 := by
 theorem slice_symm_apply (y : Y) : (e.slice he s).symm y = (e.symm (s, y)).2 := by
   rfl
 
+/-- As a function, the slice is the second component of `e` along `x ↦ (s, x)`. -/
+theorem coe_slice : (e.slice he s : X → Y) = fun x ↦ (e (s, x)).2 := (rfl)
+
+/-- As a function, the inverse of the slice is the second component of `e⁻¹` along
+`y ↦ (s, y)`. -/
+theorem coe_slice_symm : ((e.slice he s).symm : Y → X) = fun y ↦ (e.symm (s, y)).2 := (rfl)
+
 /-- The source of the slice is the slice of the source. -/
 @[simp]
 theorem mem_slice_source {x : X} : x ∈ (e.slice he s).source ↔ (s, x) ∈ e.source := by
