@@ -215,8 +215,8 @@ theorem nnHolderNorm_le_interpolate (hβα : β ≤ α) (hα : α ≠ 0) (f : Ho
 
 /-- **The interpolation bound for the exponent inclusion.** For `β ≤ α` with `α ≠ 0`, the
 `C^{0,β}` norm of a bounded `α`-Hölder function `f` is at most `s + ‖f‖^θ (2 s)^(1 - θ)`, with
-`s = ‖f‖_∞` its supremum norm, `‖f‖` its `C^{0,α}` norm and `θ = β / α`. So on a bounded set of
-`C^{0,α}(X)` the `C^{0,β}` norm is small whenever the supremum norm is. -/
+`s = ‖f‖_∞` its supremum norm, `‖f‖` its `C^{0,α}` norm and `θ = β / α`. So for `β < α`, on a
+bounded set of `C^{0,α}(X)` the `C^{0,β}` norm is small whenever the supremum norm is. -/
 theorem norm_inclusionL_le_interpolate (hβα : β ≤ α) (hα : α ≠ 0) (f : HolderSpace α X Y) :
     ‖inclusionL hβα f‖ ≤ ‖f.toBoundedContinuousFunction‖ +
       ‖f‖ ^ ((β / α : ℝ≥0) : ℝ) *
