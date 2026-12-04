@@ -22,8 +22,6 @@ division algebra, which is not a matrix algebra over `k(ρ)`: the Schur index is
 the Brauer class `β(ρ)` is nontrivial although all traces are real. So a definition of `β` that
 is trivial whenever the traces are real would be wrong.
 
-This is the first Check of ArithmeticGaloisRepresentations §5.5 (*The image algebra*).
-
 ## Main results
 
 * `TauCeti.Examples.QuaternionImageAlgebra.characterField_eq_bot`: `k(ρ) = ℝ`.
@@ -54,51 +52,34 @@ theorem characterField_eq_bot : quaternionGroupTwoRep.characterField ℝ = ⊥ :
     Quaternion.trace_toComplexMatrix]
   exact ⟨_, rfl⟩
 
-/-- The `ℝ`-algebra map `ℍ → End_ℂ(ℂ²)`: Hamilton's quaternions as complex `2 × 2` matrices. -/
-noncomputable def quaternionToEnd : ℍ[ℝ] →ₐ[ℝ] Module.End ℂ (Fin 2 → ℂ) :=
-  ((Matrix.toLinAlgEquiv' (R := ℂ) (n := Fin 2)).restrictScalars ℝ).toAlgHom.comp
-    (Quaternion.toComplexMatrix : ℍ[ℝ] →⋆ₐ[ℝ] Matrix (Fin 2) (Fin 2) ℂ).toAlgHom
-
-/-- `quaternionToEnd q` is the linear map of the complex matrix of `q`. -/
-theorem quaternionToEnd_apply (q : ℍ[ℝ]) :
-    quaternionToEnd q = Matrix.toLin' (Quaternion.toComplexMatrix q) :=
-  (rfl)
-
-/-- `ℍ → End_ℂ(ℂ²)` is injective. -/
-theorem quaternionToEnd_injective : Function.Injective quaternionToEnd :=
-  (Matrix.toLin' (R := ℂ) (n := Fin 2)).injective.comp Quaternion.toComplexMatrix_injective
-
-/-- `ρ(g)` is the image of the quaternion `quaternionGroupTwoToQuaternion g`. -/
-theorem quaternionToEnd_quaternionGroupTwoToQuaternion (g : QuaternionGroup 2) :
-    quaternionToEnd (quaternionGroupTwoToQuaternion g) = quaternionGroupTwoRep g := by
-  rw [quaternionToEnd_apply, quaternionGroupTwoRep_apply,
-    quaternionGroupTwoMatrix_eq_toComplexMatrix]
-
 /-- **Over `ℝ`, the image algebra is the image of `ℍ`.** -/
 theorem restrictScalars_imageAlgebra_eq_range :
-    (quaternionGroupTwoRep.imageAlgebra ℝ).restrictScalars ℝ = quaternionToEnd.range := by
+    (quaternionGroupTwoRep.imageAlgebra ℝ).restrictScalars ℝ = Quaternion.toComplexEnd.range := by
   apply le_antisymm
-  · -- Over `k(ρ) = ℝ`, the image of `ℍ` is a `k(ρ)`-subalgebra containing every `ρ(g)`.
-    let S : Subalgebra (quaternionGroupTwoRep.characterField ℝ) (Module.End ℂ (Fin 2 → ℂ)) :=
-      { quaternionToEnd.range.toSubsemiring with
-        algebraMap_mem' := fun c ↦ by
-          obtain ⟨r, hr⟩ : (c : ℂ) ∈ (⊥ : IntermediateField ℝ ℂ) :=
-            characterField_eq_bot ▸ c.property
-          refine ⟨algebraMap ℝ ℍ[ℝ] r, ?_⟩
-          change quaternionToEnd _ = _
-          rw [AlgHom.commutes, IsScalarTower.algebraMap_apply ℝ ℂ (Module.End ℂ (Fin 2 → ℂ)),
-            IsScalarTower.algebraMap_apply (quaternionGroupTwoRep.characterField ℝ) ℂ
-              (Module.End ℂ (Fin 2 → ℂ))]
-          exact congrArg _ hr }
-    have hS : quaternionGroupTwoRep.imageAlgebra ℝ ≤ S :=
-      (Representation.imageAlgebra_le_iff _ _ _).mpr fun g ↦
-        ⟨_, quaternionToEnd_quaternionGroupTwoToQuaternion g⟩
-    exact fun x hx ↦ hS hx
-  · rintro _ ⟨q, rfl⟩
+  · -- `B(ρ)` is the `k(ρ)`-span of the `ρ(g)`, and `k(ρ) = ℝ`.
+    intro x hx
+    have hx' : x ∈ Submodule.span (quaternionGroupTwoRep.characterField ℝ)
+        (Set.range quaternionGroupTwoRep) := by
+      rw [← Representation.toSubmodule_imageAlgebra, Subalgebra.mem_toSubmodule]
+      exact (Subalgebra.mem_restrictScalars _).mp hx
+    clear hx
+    induction hx' using Submodule.span_induction with
+    | mem y hy =>
+      obtain ⟨g, rfl⟩ := hy
+      exact ⟨_, toComplexEnd_quaternionGroupTwoToQuaternion g⟩
+    | zero => exact zero_mem _
+    | add y z _ _ hy hz => exact add_mem hy hz
+    | smul c y _ hy =>
+      have hc : (c : ℂ) ∈ (⊥ : IntermediateField ℝ ℂ) := characterField_eq_bot ▸ c.property
+      obtain ⟨r, hr⟩ := IntermediateField.mem_bot.mp hc
+      rw [← algebraMap_smul ℂ c y, IntermediateField.algebraMap_apply, ← hr, algebraMap_smul]
+      exact Subalgebra.smul_mem _ hy r
+  · intro x hx
+    obtain ⟨q, rfl⟩ := (AlgHom.mem_range _).mp hx
     have hmem (g : QuaternionGroup 2) :
-        quaternionToEnd (quaternionGroupTwoToQuaternion g) ∈
+        Quaternion.toComplexEnd (quaternionGroupTwoToQuaternion g) ∈
           (quaternionGroupTwoRep.imageAlgebra ℝ).restrictScalars ℝ := by
-      rw [quaternionToEnd_quaternionGroupTwoToQuaternion]
+      rw [toComplexEnd_quaternionGroupTwoToQuaternion]
       exact Representation.apply_mem_imageAlgebra _ _ g
     -- `q = re + imI i + imJ j + imK k`, and `i`, `j`, `k` are the images of `a 1`, `xa 0`, `xa 3`.
     have hq : q = algebraMap ℝ ℍ[ℝ] q.re + q.imI • quaternionGroupTwoToQuaternion (a 1) +
@@ -108,7 +89,6 @@ theorem restrictScalars_imageAlgebra_eq_range :
       have h3 : (3 : ZMod (2 * 2)).val = 3 := by decide
       ext <;> simp [quaternionGroupTwoToQuaternion_a, quaternionGroupTwoToQuaternion_xa, h1, h3,
         Quaternion.coe_ofComplex, Quaternion.coeComplex, pow_succ]
-    change quaternionToEnd q ∈ _
     rw [hq, map_add, map_add, map_add, map_smul, map_smul, map_smul, AlgHom.commutes]
     exact add_mem (add_mem (add_mem (algebraMap_mem _ _) (Subalgebra.smul_mem _ (hmem _) _))
       (Subalgebra.smul_mem _ (hmem _) _)) (Subalgebra.smul_mem _ (hmem _) _)
@@ -117,23 +97,28 @@ theorem restrictScalars_imageAlgebra_eq_range :
 noncomputable def imageAlgebraEquivQuaternion :
     (quaternionGroupTwoRep.imageAlgebra ℝ).restrictScalars ℝ ≃ₐ[ℝ] ℍ[ℝ] :=
   (Subalgebra.equivOfEq _ _ restrictScalars_imageAlgebra_eq_range).trans
-    (AlgEquiv.ofInjective quaternionToEnd quaternionToEnd_injective).symm
+    (AlgEquiv.ofInjective Quaternion.toComplexEnd Quaternion.toComplexEnd_injective).symm
+
+/-- The inverse of `imageAlgebraEquivQuaternion` sends `q` to `Quaternion.toComplexEnd q`. -/
+@[simp]
+theorem coe_imageAlgebraEquivQuaternion_symm_apply (q : ℍ[ℝ]) :
+    ((imageAlgebraEquivQuaternion.symm q : _) : Module.End ℂ (Fin 2 → ℂ)) =
+      Quaternion.toComplexEnd q := by
+  simp [imageAlgebraEquivQuaternion]
+
+/-- `imageAlgebraEquivQuaternion x` is the quaternion whose image in `End_ℂ(ℂ²)` is `x`. -/
+@[simp]
+theorem toComplexEnd_imageAlgebraEquivQuaternion
+    (x : (quaternionGroupTwoRep.imageAlgebra ℝ).restrictScalars ℝ) :
+    Quaternion.toComplexEnd (imageAlgebraEquivQuaternion x) = x := by
+  rw [← coe_imageAlgebraEquivQuaternion_symm_apply, AlgEquiv.symm_apply_apply]
 
 /-- The image algebra has no zero divisors, being a copy of `ℍ`. -/
-theorem eq_zero_or_eq_zero_of_mul_eq_zero {x y : quaternionGroupTwoRep.imageAlgebra ℝ}
-    (h : x * y = 0) :
-    x = 0 ∨ y = 0 := by
-  have hmem (z : quaternionGroupTwoRep.imageAlgebra ℝ) :
-      (z : Module.End ℂ (Fin 2 → ℂ)) ∈ quaternionToEnd.range :=
-    restrictScalars_imageAlgebra_eq_range ▸ (Subalgebra.mem_restrictScalars _).mpr z.property
-  obtain ⟨p, hp⟩ := hmem x
-  obtain ⟨q, hq⟩ := hmem y
-  have hpq : quaternionToEnd (p * q) = quaternionToEnd 0 := by
-    rw [map_mul, map_zero]
-    exact (congrArg₂ (· * ·) hp hq).trans (congrArg Subtype.val h)
-  refine (mul_eq_zero.mp (quaternionToEnd_injective hpq)).imp (fun hp0 ↦ ?_) fun hq0 ↦ ?_
-  · exact Subtype.ext (hp.symm.trans (by rw [hp0, map_zero]; rfl))
-  · exact Subtype.ext (hq.symm.trans (by rw [hq0, map_zero]; rfl))
+instance instNoZeroDivisorsImageAlgebra :
+    NoZeroDivisors (quaternionGroupTwoRep.imageAlgebra ℝ) :=
+  -- `B(ρ)` and its restriction of scalars to `ℝ` have the same elements.
+  MulEquiv.noZeroDivisors (A := quaternionGroupTwoRep.imageAlgebra ℝ) ℍ[ℝ]
+    imageAlgebraEquivQuaternion.toMulEquiv
 
 /-- **The Schur index is `2`**: `B(ρ)` is a division algebra, not a matrix algebra over `k(ρ)`. -/
 theorem schurIndex_eq_two : quaternionGroupTwoRep.schurIndex ℝ = 2 := by
@@ -153,11 +138,12 @@ theorem schurIndex_eq_two : quaternionGroupTwoRep.schurIndex ℝ = 2 := by
     Matrix.single i i 1
   have hE (i : Fin 2) : e.symm (E i) ≠ 0 := by
     rw [ne_eq, map_eq_zero_iff _ e.symm.injective]
-    exact fun h ↦ one_ne_zero (congrFun (congrFun h i) i |>.symm.trans (by simp [E]) |>.symm)
+    intro h
+    simpa [E] using congrFun (congrFun h i) i
   have h01 : e.symm (E 0) * e.symm (E 1) = 0 := by
     rw [← map_mul]
     simp [E]
-  exact (eq_zero_or_eq_zero_of_mul_eq_zero h01).elim (hE 0) (hE 1)
+  exact (mul_eq_zero.mp h01).elim (hE 0) (hE 1)
 
 /-- **The Brauer class is nontrivial** although every trace of `ρ` is real. -/
 theorem brauerClass_ne_one : quaternionGroupTwoRep.brauerClass ℝ ≠ 1 := by
