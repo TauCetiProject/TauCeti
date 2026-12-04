@@ -45,34 +45,11 @@ variable [CommSemiring k] [Semiring A] [Algebra k A]
 local notation "S₀" => G.piece 0
 local notation "T₀" => trivialGrading k S₀
 
-/-- The base acts on the regular suffix by left multiplication. -/
-local instance suffixBaseModule : Module S₀ A :=
-  inferInstanceAs (Module (SetLike.GradeZero.subalgebra G.piece) A)
-
-/-- The balancing and outer actions on a suffix commute. -/
-local instance suffixActionsComm : SMulCommClass S₀ Aᵐᵒᵖ A :=
-  inferInstanceAs (SMulCommClass (SetLike.GradeZero.subalgebra G.piece) Aᵐᵒᵖ A)
-
 /-- The right base action preserves the generator factor. -/
 local instance generatorGradedSMul : SetLike.GradedSMul (ofDecomposition T₀).opposite.piece
     V₀[G].piece := by
   rw [ofDecomposition_piece]
   exact instGradedSMulTrivialGradingOpposite k S₀ (M := G.piece 1)
-
-/-- The left base action on the suffix preserves each piece. -/
-local instance suffixBaseGradedSMul : SetLike.GradedSMul T₀ G.piece where
-  smul_mem {i j s a} hs ha := by
-    rcases (mem_trivialGrading_iff k S₀).1 hs with rfl | rfl
-    · -- The restricted scalar action computes to multiplication in the ambient algebra.
-      change s.val * a ∈ G.piece (0 + j)
-      exact SetLike.mul_mem_graded s.prop ha
-    · -- The restricted zero scalar is ambient zero multiplication, independently of its degree.
-      change (0 : A) * a ∈ _
-      simp
-
-/-- The suffix's right action respects its grading. -/
-local instance suffixGradedSMul : SetLike.GradedSMul G.opposite.piece G.piece := by
-  simpa only [ofDecomposition_piece_eq] using instGradedSMulOppositeSelf G.piece
 
 end Semiring
 
@@ -82,8 +59,8 @@ local notation "S₀" => G.piece 0
 local notation "V₁" => G.piece 1
 local notation "T₀" => trivialGrading k S₀
 
-attribute [local instance] suffixBaseModule suffixActionsComm generatorGradedSMul
-  suffixBaseGradedSMul suffixGradedSMul
+attribute [local instance] degreeZeroModule degreeZeroActionsComm generatorGradedSMul
+  degreeZeroGradedSMul oppositeGradedSMul
 
 section
 
@@ -92,7 +69,7 @@ variable [SetLike.GradedMonoid G.piece]
 /-- The induced right module of generators, before its internal shift. -/
 abbrev firstLetterModuleCarrier := BalancedTensorProduct k S₀ V₁ A
 
-local notation "P" => G.firstLetterModuleCarrier
+local notation "P₁" => G.firstLetterModuleCarrier
 
 /-- Total grading before shifting the generating factor. -/
 abbrev unshiftedFirstLetterGrading :=
@@ -101,9 +78,9 @@ abbrev unshiftedFirstLetterGrading :=
 section BundledModule
 
 /-- The outer right action multiplies the suffix. -/
-local instance firstLetterRightModule : Module Aᵐᵒᵖ P := BalancedTensorProduct.rightModule Aᵐᵒᵖ
+local instance firstLetterRightModule : Module Aᵐᵒᵖ P₁ := BalancedTensorProduct.rightModule Aᵐᵒᵖ
 /-- The outer action extends the ground scalars. -/
-local instance firstLetterRightTower : IsScalarTower k Aᵐᵒᵖ P :=
+local instance firstLetterRightTower : IsScalarTower k Aᵐᵒᵖ P₁ :=
   BalancedTensorProduct.rightIsScalarTower Aᵐᵒᵖ
 /-- The outer right action adds degrees before the shift. -/
 local instance firstLetterGradedSMul :
@@ -112,10 +89,11 @@ local instance firstLetterGradedSMul :
 
 /-- The underlying graded module before shifting. -/
 abbrev unshiftedFirstLetterModule : GradedModuleCat G.opposite.piece where
-  carrier := P
+  carrier := P₁
   grading := unshiftedFirstLetterGrading G
 
-/-- The graded right module freely induced over the base ring from the degree-one bimodule. -/
+/-- The induced graded right module `A₁ ⊗_{A₀} A`, shifted so the tensors `v ⊗ 1`
+lie in degree one. -/
 abbrev firstLetterModule : GradedModuleCat G.opposite.piece :=
   (unshiftedFirstLetterModule G).shiftObj 1
 
@@ -129,18 +107,54 @@ instance instModuleFirstLetterModule : Module Aᵐᵒᵖ G.firstLetterModule :=
 def firstLetterTensor (x : V₁) (a : A) : G.firstLetterModuleCarrier :=
   BalancedTensorProduct.tmul k S₀ x a
 
+/-- The pure tensor is additive in the generator. -/
+@[simp] theorem firstLetterTensor_add_left (v w : V₁) (a : A) :
+    G.firstLetterTensor (v + w) a = G.firstLetterTensor v a + G.firstLetterTensor w a :=
+  BalancedTensorProduct.add_tmul k S₀ v w a
+
+/-- The pure tensor is additive in the suffix. -/
+@[simp] theorem firstLetterTensor_add_right (v : V₁) (a b : A) :
+    G.firstLetterTensor v (a + b) = G.firstLetterTensor v a + G.firstLetterTensor v b :=
+  BalancedTensorProduct.tmul_add k S₀ v a b
+
+/-- Balancing transfers right multiplication on the generator to left multiplication on the
+suffix. -/
+theorem firstLetterTensor_balance (s : S₀) (v : V₁) (a : A) :
+    G.firstLetterTensor (op s • v) a = G.firstLetterTensor v (s • a) :=
+  BalancedTensorProduct.balance k S₀ s v a
+
 /-- The right action on a pure tensor multiplies its suffix on the right. -/
-@[simp] theorem firstLetterTensor_smul (v : V₁) (a b : A) :
+@[simp] theorem smul_firstLetterTensor (v : V₁) (a b : A) :
     op a • G.firstLetterTensor v b = G.firstLetterTensor v (b * a) :=
   BalancedTensorProduct.smul_tmul_right (k := k) (A := S₀) Aᵐᵒᵖ (op a) v b
+
+/-- Induction on the first-letter module by pure tensors and addition. -/
+@[elab_as_elim]
+theorem firstLetterModule.induction_on {motive : G.firstLetterModule → Prop}
+    (z : G.firstLetterModule) (tensor : ∀ v a, motive (G.firstLetterTensor v a))
+    (add : ∀ x y, motive x → motive y → motive (x + y)) : motive z :=
+  BalancedTensorProduct.induction_on k S₀ (M := V₁) (N := A) (P := motive) z tensor add
+
+/-- Graded morphisms out of the first-letter module are determined by their values on pure
+tensors. -/
+@[ext]
+theorem firstLetterModule_hom_ext {N : GradedModuleCat.{u} G.opposite.piece}
+    {f g : G.firstLetterModule ⟶ N}
+    (h : ∀ v a, f.hom (G.firstLetterTensor v a) = g.hom (G.firstLetterTensor v a)) : f = g := by
+  refine hom_ext (LinearMap.ext fun z => ?_)
+  induction z using firstLetterModule.induction_on G with
+  | tensor v a => exact h v a
+  | add x y hx hy => simp only [map_add, hx, hy]
 
 /-- Include a strand into the whole induced module. -/
 def firstLetterInclusion (p : ℤ) : G.firstLetterStrand p →ₗ[k] G.firstLetterModule :=
   BalancedTensorProduct.map LinearMap.id (G.piece p).subtype (fun _ _ => rfl) (fun _ _ => rfl)
 
+-- Omit the bundled linear-map type from the simp key of the evaluation lemmas.
 /-- Inclusion forgets only the assigned degree of the suffix. -/
 @[simp] theorem firstLetterInclusion_tmul (p : ℤ) (x : V₁) (y : G.piece p) :
-    G.firstLetterInclusion p (G.firstLetterTmul x y) = G.firstLetterTensor x y.val :=
+    DFunLike.coe (F := no_index (_)) (G.firstLetterInclusion p) (G.firstLetterTmul x y) =
+      G.firstLetterTensor x y.val :=
   BalancedTensorProduct.map_tmul ..
 
 /-- Every homogeneous tensor is represented by a strand of one smaller suffix degree. -/
@@ -176,20 +190,18 @@ theorem isGeneratedInDegree_one_firstLetterModule :
     G.firstLetterModule.grading.IsGeneratedInDegree Aᵐᵒᵖ 1 := by
   apply (isGeneratedInDegree_iff _ _).2
   intro z
-  induction z using BalancedTensorProduct.induction_on with
-  | ht v a =>
+  induction z using firstLetterModule.induction_on G with
+  | tensor v a =>
     have hv : G.firstLetterTensor v 1 ∈ G.firstLetterModule.grading.piece 1 := by
       rw [← zero_add (1 : ℤ), G.firstLetterModule_piece]
       exact ⟨G.firstLetterTmul v (1 : S₀), G.firstLetterInclusion_tmul 0 v 1⟩
     have he : op a • G.firstLetterTensor v 1 = G.firstLetterTensor v a := by
-      simpa only [one_mul] using G.firstLetterTensor_smul v a 1
-    -- The induction principle uses raw balanced tensors; expose the presentation abbreviation.
-    change G.firstLetterTensor v a ∈ _
+      simpa only [one_mul] using G.smul_firstLetterTensor v a 1
     rw [← he]
     exact Submodule.smul_mem _ (op a) (Submodule.subset_span hv)
-  | ha x y hx hy => exact Submodule.add_mem _ hx hy
+  | add x y hx hy => exact Submodule.add_mem _ hx hy
 
-private def wholeMul : P →ₗ[k] A :=
+private def wholeMul : P₁ →ₗ[k] A :=
   BalancedTensorProduct.lift ((LinearMap.mul k A).comp (G.piece 1).subtype)
     (fun s v a => mul_assoc v.val s.val a)
 
@@ -200,12 +212,11 @@ private theorem wholeMul_tmul (v : V₁) (a : A) :
 private def wholeMulOp : G.firstLetterModule →ₗ[Aᵐᵒᵖ] Aᵐᵒᵖ where
   toFun z := op (wholeMul G z)
   map_add' x y := by simp
-  map_smul' s z := by
-    -- Scalar multiplication on the left regular opposite module is opposite multiplication.
-    change op (wholeMul G (s • z)) = s * op (wholeMul G z)
-    apply unop_injective
-    exact BalancedTensorProduct.lift_smul_right Aᵐᵒᵖ _ _
-      (fun t v a => (mul_assoc v.val a t.unop).symm) s z
+  map_smul' s z := unop_injective <| BalancedTensorProduct.lift_smul_right Aᵐᵒᵖ _ _
+    (fun t v a => (mul_assoc v.val a t.unop).symm) s z
+
+@[simp] private theorem wholeMulOp_apply (z : G.firstLetterModule) :
+    DFunLike.coe (F := no_index (_)) (wholeMulOp G) z = op (wholeMul G z) := rfl
 
 private theorem wholeMul_inclusion (p : ℤ) (z : G.firstLetterStrand p) :
     wholeMul G (G.firstLetterInclusion p z) = (G.firstLetterMul p z).val := by
@@ -225,17 +236,15 @@ attribute [local instance] firstLetterRightTower firstLetterGradedSMul
 
 private theorem wholeMulOp_mem (z : G.firstLetterModule) :
     wholeMulOp G z ∈ gradedPositiveMulIdeal G.opposite.piece 1 := by
-  induction z using BalancedTensorProduct.induction_on with
-  | ht v a =>
+  induction z using firstLetterModule.induction_on G with
+  | tensor v a =>
     have hv : op v.val ∈ gradedPositiveMulIdeal G.opposite.piece 1 := by
       simpa using mul_mem_gradedPositiveMulIdeal G.opposite.piece (e := 1) zero_lt_one
         ((G.op_mem_opposite_piece_iff _ _).2 v.prop)
     have hx := (gradedPositiveMulIdeal G.opposite.piece 1).smul_mem (op a) hv
-    -- Unfold the opposite-valued linear map to apply the pure tensor formula in A.
-    change op (wholeMul G (G.firstLetterTensor v a)) ∈ _
-    rw [wholeMul_tmul]
+    rw [wholeMulOp_apply, wholeMul_tmul]
     exact hx
-  | ha x y hx hy => simpa only [map_add] using
+  | add x y hx hy => simpa only [map_add] using
       (gradedPositiveMulIdeal G.opposite.piece 1).add_mem hx hy
 
 /-- The positive right ideal as the kernel of the projection to the regular head. -/
@@ -244,10 +253,11 @@ abbrev rightAugmentationIdealModule :=
 
 local notation "K₁" => G.rightAugmentationIdealModule
 
-private theorem rightAugmentationIdealModule_ext_iff (t s : K₁) :
-    t = s ↔ t.val.val.unop = s.val.val.unop :=
-  ⟨fun h => congrArg (fun y : K₁ => y.val.val.unop) h,
-    fun h => Subtype.ext (Subtype.ext (unop_injective h))⟩
+/-- An element of the augmentation kernel is determined by its value in the algebra. -/
+@[ext]
+theorem rightAugmentationIdealModule.ext {t s : K₁}
+    (h : t.val.val.unop = s.val.val.unop) : t = s :=
+  Subtype.ext (Subtype.ext (unop_injective h))
 
 /-- Multiplication into the augmentation kernel, with the right action encoded by the opposite. -/
 def firstPresentationMap : G.firstLetterModule ⟶ K₁ := by
@@ -262,7 +272,8 @@ def firstPresentationMap : G.firstLetterModule ⟶ K₁ := by
   apply (mem_ker_piece _ _).2
   apply (mem_ofIdeal_piece_iff _).2
   -- Forget the two codomain restrictions to test degree in the ambient opposite algebra.
-  change op (wholeMul G z) ∈ G.opposite.piece p
+  change wholeMulOp G z ∈ G.opposite.piece p
+  rw [wholeMulOp_apply]
   apply (G.op_mem_opposite_piece_iff _ _).2
   have hz' : z ∈ G.firstLetterModule.grading.piece ((p - 1) + 1) := by simpa using hz
   rw [G.firstLetterModule_piece] at hz'
@@ -270,21 +281,28 @@ def firstPresentationMap : G.firstLetterModule ⟶ K₁ := by
   rw [wholeMul_inclusion]
   simpa using (G.firstLetterMul (p - 1) w).prop
 
+private theorem firstPresentationMap_hom_apply (z : G.firstLetterModule) :
+    (G.firstPresentationMap.hom z).val.val.unop = wholeMul G z := by
+  -- The two value projections forget the codomain restrictions and `unop` cancels `op`.
+  rfl
+
 /-- The presentation sends a pure tensor to the product with the suffix on the right. -/
 @[simp] theorem firstPresentationMap_tensor (v : V₁) (a : A) :
-    (G.firstPresentationMap.hom (G.firstLetterTensor v a)).val.val.unop = v.val * a :=
-  wholeMul_tmul G v a
+    (DFunLike.coe (F := no_index (_)) G.firstPresentationMap.hom
+      (G.firstLetterTensor v a)).val.val.unop = v.val * a :=
+  (firstPresentationMap_hom_apply G _).trans (wholeMul_tmul G v a)
 
 /-- Multiplication on the induced module restricts to the balanced strand maps. -/
 theorem firstPresentationMap_inclusion (p : ℤ) (z : G.firstLetterStrand p) :
     (G.firstPresentationMap.hom (G.firstLetterInclusion p z)).val.val.unop =
-      (G.firstLetterMul p z).val := wholeMul_inclusion G p z
+      (G.firstLetterMul p z).val :=
+  (firstPresentationMap_hom_apply G _).trans (wholeMul_inclusion G p z)
 
 private theorem firstPresentationMap_inclusion_eq_iff (p : ℤ) (z w : G.firstLetterStrand p) :
     G.firstPresentationMap.hom (G.firstLetterInclusion p z) =
       G.firstPresentationMap.hom (G.firstLetterInclusion p w) ↔
     G.firstLetterMul p z = G.firstLetterMul p w := by
-  rw [G.rightAugmentationIdealModule_ext_iff, G.firstPresentationMap_inclusion,
+  rw [rightAugmentationIdealModule.ext_iff (G := G), G.firstPresentationMap_inclusion,
     G.firstPresentationMap_inclusion]
   exact Subtype.val_injective.eq_iff
 
@@ -313,12 +331,13 @@ theorem epi_firstPresentationMap_of_eq_span
     intro x hx
     let v : G.piece 1 := ⟨x.unop, (G.mem_opposite_piece_iff _ _).1 hx⟩
     refine ⟨G.firstLetterTensor v 1, ?_⟩
-    -- Unfold the opposite-valued map so that the tensor with unit suffix evaluates in A.
-    change op (wholeMul G (G.firstLetterTensor v 1)) = x
-    rw [wholeMul_tmul, mul_one]
+    rw [wholeMulOp_apply, wholeMul_tmul, mul_one]
     exact op_unop x
   obtain ⟨z, hz⟩ := hr ht
-  exact ⟨z, (G.rightAugmentationIdealModule_ext_iff _ _).2 (congrArg unop hz)⟩
+  refine ⟨z, rightAugmentationIdealModule.ext G ?_⟩
+  rw [firstPresentationMap_hom_apply]
+  rw [wholeMulOp_apply G z] at hz
+  exact congrArg unop hz
 
 /-- For a right Koszul algebra, multiplication surjects onto the positive right ideal. -/
 theorem IsRightKoszul.epi_firstPresentationMap {G : InternalGrading k A ℤ}
@@ -340,7 +359,7 @@ theorem firstLetterMul_surjective_of_epi (h : Epi G.firstPresentationMap) (p : �
     ((GradedModuleCat.epi_iff_surjective _).1 h) _ ht
   rw [G.firstLetterModule_piece] at hz
   obtain ⟨w, rfl⟩ := hz
-  have he' := (G.rightAugmentationIdealModule_ext_iff _ _).1 he
+  have he' := rightAugmentationIdealModule.ext_iff.1 he
   rw [G.firstPresentationMap_inclusion] at he'
   exact ⟨w, Subtype.ext he'⟩
 
