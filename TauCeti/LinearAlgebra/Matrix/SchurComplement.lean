@@ -29,8 +29,9 @@ when the perturbed matrix is invertible. These results specialize Mathlib's
 `Matrix.det_add_replicateCol_mul_replicateRow` and `Matrix.add_mul_mul_inv_eq_sub` to a single
 column and row, over any commutative ring; the scalar inverse is `Ring.inverse`.
 
-For a block matrix `S` on `m ⊕ n` with `S` and its bottom-right block invertible, Mathlib's
-`Matrix.invOf_fromBlocks₂₂_eq` reads off the first block row of `S⁻¹`: the inverse of its
+Mathlib's block-inverse formula `Matrix.invOf_fromBlocks₂₂_eq` is restated with `⁻¹` under
+`IsUnit` hypotheses. For a block matrix `S` on `m ⊕ n` with `S` and its bottom-right block
+invertible, it reads off the first block row of `S⁻¹`: the inverse of its
 top-left block is the Schur complement `S₁₁ - S₁₂ S₂₂⁻¹ S₂₁`, and the regression coefficient
 `S₁₂ S₂₂⁻¹` is `-(P₁₁⁻¹ P₁₂)` for the blocks of `P = S⁻¹`. The diagonal blocks of a
 positive-definite matrix, being positive definite, are invertible.
@@ -50,6 +51,8 @@ Mathlib's `Matrix.det_one_sub_mul_comm` says that `A * B` and `B * A` have the s
   complement of the complementary principal block, whenever that block is invertible.
 * `Matrix.PosDef.inv_inv_apply_self_eq_sub`: the same identity for positive-definite matrices,
   whose principal blocks are always invertible.
+* `Matrix.isUnit_det_schur_of_fromBlocks₂₂` and `Matrix.inv_fromBlocks₂₂_eq`: the Schur
+  complement `A - B D⁻¹ C` is invertible, and the block-inverse formula through it.
 * `Matrix.inv_toBlocks₁₁_nonsing_inv` and `Matrix.toBlocks₁₂_mul_inv_toBlocks₂₂`: the Schur
   complement and the regression coefficient of `S` from the blocks of `S⁻¹`.
 * `Matrix.PosDef.isUnit_det_toBlocks₁₁` and `Matrix.PosDef.isUnit_det_toBlocks₂₂`: the diagonal
@@ -238,48 +241,49 @@ section BlockInverse
 
 variable {m n α : Type*} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n] [CommRing α]
 
-/-- The first block row of the inverse of `fromBlocks A B C D`, for invertible `D`, through the
-Schur complement `A - B D⁻¹ C`, which is then invertible too. This is Mathlib's
-`Matrix.invOf_fromBlocks₂₂_eq` with `⁻¹` in place of `⅟`. -/
-private theorem nonsing_inv_fromBlocks_toBlocks₁ {A : Matrix m m α} {B : Matrix m n α}
+/-- If `fromBlocks A B C D` and `D` are invertible, so is the Schur complement `A - B D⁻¹ C`. This
+is Mathlib's `Matrix.invertibleOfFromBlocks₂₂Invertible` with `IsUnit` in place of `Invertible`. -/
+theorem isUnit_det_schur_of_fromBlocks₂₂ {A : Matrix m m α} {B : Matrix m n α}
     {C : Matrix n m α} {D : Matrix n n α} (h : IsUnit (fromBlocks A B C D).det)
-    (hD : IsUnit D.det) :
-    IsUnit (A - B * D⁻¹ * C).det ∧ (fromBlocks A B C D)⁻¹.toBlocks₁₁ = (A - B * D⁻¹ * C)⁻¹ ∧
-      (fromBlocks A B C D)⁻¹.toBlocks₁₂ = -((A - B * D⁻¹ * C)⁻¹ * B * D⁻¹) := by
+    (hD : IsUnit D.det) : IsUnit (A - B * D⁻¹ * C).det := by
   let := D.invertibleOfIsUnitDet hD
   let := (fromBlocks A B C D).invertibleOfIsUnitDet h
   let := invertibleOfFromBlocks₂₂Invertible A B C D
-  have hinv := invOf_fromBlocks₂₂_eq A B C D
-  have hU := isUnit_det_of_invertible (A - B * ⅟D * C)
-  simp only [invOf_eq_nonsing_inv] at hinv hU
-  exact ⟨hU, by rw [hinv, toBlocks_fromBlocks₁₁], by rw [hinv, toBlocks_fromBlocks₁₂]⟩
+  simpa only [invOf_eq_nonsing_inv] using isUnit_det_of_invertible (A - B * ⅟D * C)
+
+/-- **The block-inverse formula** for `fromBlocks A B C D` with `D` invertible, through the Schur
+complement `A - B D⁻¹ C`. This is Mathlib's `Matrix.invOf_fromBlocks₂₂_eq` with `⁻¹` in place
+of `⅟`. -/
+theorem inv_fromBlocks₂₂_eq {A : Matrix m m α} {B : Matrix m n α} {C : Matrix n m α}
+    {D : Matrix n n α} (h : IsUnit (fromBlocks A B C D).det) (hD : IsUnit D.det) :
+    (fromBlocks A B C D)⁻¹ = fromBlocks (A - B * D⁻¹ * C)⁻¹ (-((A - B * D⁻¹ * C)⁻¹ * B * D⁻¹))
+      (-(D⁻¹ * C * (A - B * D⁻¹ * C)⁻¹)) (D⁻¹ + D⁻¹ * C * (A - B * D⁻¹ * C)⁻¹ * B * D⁻¹) := by
+  let := D.invertibleOfIsUnitDet hD
+  let := (fromBlocks A B C D).invertibleOfIsUnitDet h
+  let := invertibleOfFromBlocks₂₂Invertible A B C D
+  simpa only [invOf_eq_nonsing_inv] using invOf_fromBlocks₂₂_eq A B C D
 
 variable {S : Matrix (m ⊕ n) (m ⊕ n) α}
-
-/-- The first block row of `S⁻¹`, for `S` and its bottom-right block invertible. -/
-private theorem nonsing_inv_toBlocks₁ (hS : IsUnit S.det) (h₂₂ : IsUnit S.toBlocks₂₂.det) :
-    IsUnit (S.toBlocks₁₁ - S.toBlocks₁₂ * S.toBlocks₂₂⁻¹ * S.toBlocks₂₁).det ∧
-      S⁻¹.toBlocks₁₁ = (S.toBlocks₁₁ - S.toBlocks₁₂ * S.toBlocks₂₂⁻¹ * S.toBlocks₂₁)⁻¹ ∧
-      S⁻¹.toBlocks₁₂ = -((S.toBlocks₁₁ - S.toBlocks₁₂ * S.toBlocks₂₂⁻¹ * S.toBlocks₂₁)⁻¹ *
-        S.toBlocks₁₂ * S.toBlocks₂₂⁻¹) := by
-  have h := nonsing_inv_fromBlocks_toBlocks₁ (by rwa [fromBlocks_toBlocks]) h₂₂
-  rwa [fromBlocks_toBlocks] at h
 
 /-- **The Schur complement through the inverse.** If `S` and its bottom-right block are
 invertible, the inverse of the top-left block of `S⁻¹` is the Schur complement
 `S₁₁ - S₁₂ S₂₂⁻¹ S₂₁`. -/
 theorem inv_toBlocks₁₁_nonsing_inv (hS : IsUnit S.det) (h₂₂ : IsUnit S.toBlocks₂₂.det) :
     (S⁻¹.toBlocks₁₁)⁻¹ = S.toBlocks₁₁ - S.toBlocks₁₂ * S.toBlocks₂₂⁻¹ * S.toBlocks₂₁ := by
-  obtain ⟨hU, h₁₁, -⟩ := nonsing_inv_toBlocks₁ hS h₂₂
-  rw [h₁₁, nonsing_inv_nonsing_inv _ hU]
+  rw [← fromBlocks_toBlocks S] at hS
+  conv_lhs => rw [← fromBlocks_toBlocks S, inv_fromBlocks₂₂_eq hS h₂₂, toBlocks_fromBlocks₁₁]
+  exact nonsing_inv_nonsing_inv _ (isUnit_det_schur_of_fromBlocks₂₂ hS h₂₂)
 
 /-- **The regression coefficient through the inverse.** If `S` and its bottom-right block are
 invertible, `S₁₂ S₂₂⁻¹ = -(P₁₁⁻¹ P₁₂)` for the blocks of `P = S⁻¹`. -/
 theorem toBlocks₁₂_mul_inv_toBlocks₂₂ (hS : IsUnit S.det) (h₂₂ : IsUnit S.toBlocks₂₂.det) :
     S.toBlocks₁₂ * S.toBlocks₂₂⁻¹ = -((S⁻¹.toBlocks₁₁)⁻¹ * S⁻¹.toBlocks₁₂) := by
-  obtain ⟨hU, h₁₁, h₁₂⟩ := nonsing_inv_toBlocks₁ hS h₂₂
-  rw [h₁₁, h₁₂, nonsing_inv_nonsing_inv _ hU, Matrix.mul_neg, neg_neg, ← Matrix.mul_assoc,
-    mul_nonsing_inv_cancel_left _ _ hU]
+  rw [← fromBlocks_toBlocks S] at hS
+  conv_rhs => rw [← fromBlocks_toBlocks S, inv_fromBlocks₂₂_eq hS h₂₂, toBlocks_fromBlocks₁₁,
+    toBlocks_fromBlocks₁₂]
+  rw [nonsing_inv_nonsing_inv _ (isUnit_det_schur_of_fromBlocks₂₂ hS h₂₂), Matrix.mul_neg,
+    neg_neg, ← Matrix.mul_assoc, mul_nonsing_inv_cancel_left _ _
+      (isUnit_det_schur_of_fromBlocks₂₂ hS h₂₂)]
 
 end BlockInverse
 

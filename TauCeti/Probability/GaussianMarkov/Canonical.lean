@@ -32,6 +32,11 @@ keeps the canonical form, with parameters read off the blocks of `Q`.
 
 ## Main results
 
+* `TauCeti.Probability.integral_eval_gaussianLaw`,
+  `TauCeti.Probability.covariance_eval_gaussianLaw` and
+  `TauCeti.Probability.integral_eval_gaussianCanonical` — the coordinate means and covariances
+  of `N(μ, S)`, and the coordinate means `Q⁻¹ b` of `N_C(b, Q)`;
+* `TauCeti.Probability.gaussianLaw_zero_right` — `N(μ, 0)` is the point mass at `μ`;
 * `TauCeti.Probability.gaussianLaw_eq_withDensity` — the density of `N(μ, S)` on `ι → ℝ` for
   positive definite `S`;
 * `TauCeti.Probability.gaussianCanonical_eq_withDensity` — the canonical density
@@ -75,8 +80,29 @@ instance (μ : ι → ℝ) (S : Matrix ι ι ℝ) : IsGaussian (gaussianLaw μ S
 @[simp]
 theorem map_toLp_gaussianLaw (μ : ι → ℝ) (S : Matrix ι ι ℝ) :
     (gaussianLaw μ S).map (WithLp.toLp 2) = multivariateGaussian (WithLp.toLp 2 μ) S := by
-  rw [gaussianLaw_def, Measure.map_map (by fun_prop) (by fun_prop)]
-  exact Measure.map_id
+  rw [gaussianLaw_def, Measure.map_map (by fun_prop) (by fun_prop),
+    show WithLp.toLp 2 ∘ WithLp.ofLp = id from funext (WithLp.toLp_ofLp 2), Measure.map_id]
+
+/-- Each coordinate of `N(μ, S)` has as mean the matching coordinate of `μ`. No hypothesis on
+`S` is needed. -/
+@[simp]
+theorem integral_eval_gaussianLaw (μ : ι → ℝ) (S : Matrix ι ι ℝ) (i : ι) :
+    ∫ x, x i ∂gaussianLaw μ S = μ i := by
+  rw [gaussianLaw_def, integral_map (by fun_prop) (continuous_apply i).aestronglyMeasurable]
+  exact integral_eval_multivariateGaussian _ S i
+
+/-- For positive semidefinite `S`, the coordinates `x i` and `x j` of `N(μ, S)` have covariance
+`S i j`. -/
+theorem covariance_eval_gaussianLaw (μ : ι → ℝ) {S : Matrix ι ι ℝ} (hS : S.PosSemidef)
+    (i j : ι) : cov[fun x ↦ x i, fun x ↦ x j; gaussianLaw μ S] = S i j := by
+  rw [gaussianLaw_def, covariance_map (continuous_apply i).aestronglyMeasurable
+    (continuous_apply j).aestronglyMeasurable (by fun_prop)]
+  exact covariance_eval_multivariateGaussian hS i j
+
+/-- The Gaussian law with zero covariance is the point mass at its mean. -/
+@[simp]
+theorem gaussianLaw_zero_right (μ : ι → ℝ) : gaussianLaw μ 0 = Measure.dirac μ := by
+  rw [gaussianLaw_def, multivariateGaussian_zero_right, Measure.map_dirac' (by fun_prop)]
 
 /-- **The density of a nondegenerate Gaussian law on `ι → ℝ`.** For positive definite `S`,
 `N(μ, S)` is Lebesgue measure with density
@@ -114,6 +140,12 @@ instance (b : ι → ℝ) (Q : Matrix ι ι ℝ) : IsGaussian (gaussianCanonical
   rw [gaussianCanonical_def]
   infer_instance
 
+/-- Each coordinate of `N_C(b, Q)` has as mean the matching coordinate of `Q⁻¹ b`. -/
+@[simp]
+theorem integral_eval_gaussianCanonical (b : ι → ℝ) (Q : Matrix ι ι ℝ) (i : ι) :
+    ∫ x, x i ∂gaussianCanonical b Q = (Q⁻¹ *ᵥ b) i := by
+  rw [gaussianCanonical_def, integral_eval_gaussianLaw]
+
 /-- A Gaussian law with invertible precision `Q` is in canonical form with linear term `Q μ`. -/
 theorem gaussianLaw_inv_eq_gaussianCanonical (μ : ι → ℝ) {Q : Matrix ι ι ℝ} (hQ : IsUnit Q.det) :
     gaussianLaw μ Q⁻¹ = gaussianCanonical (Q *ᵥ μ) Q := by
@@ -140,8 +172,8 @@ theorem gaussianCanonical_eq_withDensity (b : ι → ℝ) {Q : Matrix ι ι ℝ}
       dotProduct_sub, hcross, dotProduct_comm x b, dotProduct_comm (Q⁻¹ *ᵥ b) b]
     ring
   have hdetinv : (Q⁻¹).det ^ (-(1 : ℝ) / 2) = √Q.det := by
-    simp [Matrix.det_nonsing_inv, Real.sqrt_eq_rpow, Real.inv_rpow hQ.det_pos.le,
-      ← Real.rpow_neg hQ.det_pos.le]
+    rw [Matrix.det_nonsing_inv, Ring.inverse_eq_inv', Real.inv_rpow hQ.det_pos.le,
+      ← Real.rpow_neg hQ.det_pos.le, Real.sqrt_eq_rpow]
     norm_num
   rw [Matrix.nonsing_inv_nonsing_inv _ hdet, hquad, hdetinv, mul_assoc _ (exp _), ← exp_add]
   congr 2
@@ -201,11 +233,10 @@ private theorem inv_mulVec_comp_inl_sub (b : ι ⊕ ι' → ℝ) {Q : Matrix (ι
   -- the `ι`-block of `b = Q (Q⁻¹ b)`
   have hb : b ∘ Sum.inl = Q.toBlocks₁₁ *ᵥ ((Q⁻¹ *ᵥ b) ∘ Sum.inl) +
       Q.toBlocks₁₂ *ᵥ ((Q⁻¹ *ᵥ b) ∘ Sum.inr) := by
-    have hQv : Q *ᵥ (Q⁻¹ *ᵥ b) = b := Matrix.mulVec_nonsing_inv_mulVec hQ.det_pos.ne'.isUnit b
-    generalize Q⁻¹ *ᵥ b = v at hQv ⊢
-    rw [← hQv]
-    funext i
-    simp [Matrix.mulVec, dotProduct, Fintype.sum_sum_type, Matrix.toBlocks₁₁, Matrix.toBlocks₁₂]
+    have hblock (v : ι ⊕ ι' → ℝ) :
+        (Q *ᵥ v) ∘ Sum.inl = Q.toBlocks₁₁ *ᵥ (v ∘ Sum.inl) + Q.toBlocks₁₂ *ᵥ (v ∘ Sum.inr) := by
+      conv_lhs => rw [← Q.fromBlocks_toBlocks, Matrix.fromBlocks_mulVec, Sum.elim_comp_inl]
+    rw [← hblock, Matrix.mulVec_nonsing_inv_mulVec hQ.det_pos.ne'.isUnit]
   rw [hb]
   simp only [Matrix.mulVec_sub, Matrix.mulVec_add,
     Matrix.nonsing_inv_mulVec_mulVec hQ.isUnit_det_toBlocks₁₁, ← Matrix.mulVec_mulVec]
