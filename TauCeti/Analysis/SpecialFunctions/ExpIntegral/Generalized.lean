@@ -18,8 +18,7 @@ This file defines the generalized exponential integral of complex order `p`,
 `E_p(z) = z^{p−1} Γ(1 − p, z)` (DLMF 8.19.1), as the principal power times the principal upper
 incomplete Gamma function `Complex.upperIncompleteGamma`, together with its continuation
 `E_p(e^w)` to the logarithmic plane through `Complex.upperIncompleteGammaLog`. The exponential
-integral `E₁ = Γ(0, ·)` is the case `p = 1`, and `Ein`, `Ei` and the sine and cosine integrals
-are expressed through `E₁`.
+integral `E₁ = Γ(0, ·)` is the case `p = 1`.
 
 ## Main definitions
 
