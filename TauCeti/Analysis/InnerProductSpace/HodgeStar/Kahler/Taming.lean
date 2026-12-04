@@ -35,6 +35,8 @@ cone of positive `(1,1)`-forms and `K = 1`.
 `TauCeti.AlmostComplexStructure`), and, since the distance to the cone is at most the norm, the
 pairing with `ω` is almost nonnegative, `-(√2 ∫ dist(ξ, positiveCone)) ≤ ∫ ⟪ω, ξ⟫`
 (`TauCeti.AlmostComplexStructure.neg_sqrt_two_mul_integral_infDist_le_integral_inner_kahlerForm`).
+Hence if that pairing is at most `-a < 0` while the integrated distance is at most `K / √r`, then
+`r ≤ 2 K² / a²` (`TauCeti.AlmostComplexStructure.le_two_mul_sq_div_sq_of_integral_infDist_le`).
 
 In Taubes's analysis of Seiberg–Witten solutions near a pseudoholomorphic curve, the dilated
 curvature currents are approximately positive for the normal linearization `J_N` of the almost
@@ -211,6 +213,26 @@ theorem neg_sqrt_two_mul_integral_infDist_le_integral_inner_kahlerForm
   have hD := integral_mono (integrable_infDist_positiveCone J₀ hξ) hξ.norm
     fun x ↦ infDist_positiveCone_le_norm J₀ (ξ x)
   linarith [integral_norm_le_integral_inner_kahlerForm_add_mul_integral_infDist hJ hξ]
+
+/-- **No large parameters for negative pairing.** Let `J₀` be orthogonal and let `ξ` be an
+integrable field of two-vectors whose integrated distance to the positive cone is at most `K / √r`.
+If the pairing of `ξ` with the Kähler two-vector is at most `-a` with `a > 0`, then
+`r ≤ 2 K² / a²`. -/
+theorem le_two_mul_sq_div_sq_of_integral_infDist_le {J₀ : AlmostComplexStructure V} {r a : ℝ}
+    (hJ : ∀ v w, ⟪J₀ v, J₀ w⟫ = ⟪v, w⟫) (hξ : Integrable ξ μ) (hr : 0 < r) (ha : 0 < a)
+    (hD : ∫ x, infDist (ξ x) (J₀.positiveCone : Set (⋀[ℝ]^2 V)) ∂μ ≤ K / √r)
+    (harea : ∫ x, ⟪J₀.kahlerForm, ξ x⟫ ∂μ ≤ -a) :
+    r ≤ 2 * K ^ 2 / a ^ 2 := by
+  have h := neg_sqrt_two_mul_integral_infDist_le_integral_inner_kahlerForm hJ hξ
+  have hq : 0 < √r := Real.sqrt_pos.2 hr
+  -- From `-(√2 K) / √r ≤ -a`: `a √r ≤ √2 K`, and squaring gives `a² r ≤ 2 K²`.
+  have hle : a * √r ≤ √2 * K :=
+    (le_div_iff₀ hq).1 (by rw [mul_div_assoc]; nlinarith [Real.sqrt_nonneg 2])
+  have hsq : (a * √r) ^ 2 ≤ (√2 * K) ^ 2 :=
+    pow_le_pow_left₀ (mul_nonneg ha.le hq.le) hle 2
+  rw [mul_pow, mul_pow, Real.sq_sqrt hr.le, Real.sq_sqrt zero_le_two] at hsq
+  rw [le_div_iff₀ (by positivity)]
+  linarith
 
 end KahlerForm
 

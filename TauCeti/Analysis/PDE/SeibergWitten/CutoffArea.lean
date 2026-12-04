@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Function.L2Space
 public import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.Taming
 public import TauCeti.Analysis.PDE.SeibergWitten.ConeDefect
 
@@ -33,9 +32,10 @@ so the area of `Θ` is almost nonnegative and almost equal to its mass:
 where `K` is the constant of the cone defect estimate, which depends only on Taubes's coarse
 constants, the volume, the bound on the forcing and the bound on `χ'`. The inputs on the cone
 side are the Kähler-form cases of the taming estimate, in the namespace
-`TauCeti.AlmostComplexStructure`: `neg_sqrt_two_mul_integral_infDist_le_integral_inner_kahlerForm`
-and `integral_norm_le_integral_inner_kahlerForm_add_mul_integral_infDist`, which hold for any
-integrable field of two-vectors and an orthogonal `J`.
+`TauCeti.AlmostComplexStructure`: `neg_sqrt_two_mul_integral_infDist_le_integral_inner_kahlerForm`,
+`integral_norm_le_integral_inner_kahlerForm_add_mul_integral_infDist` and the threshold
+`le_two_mul_sq_div_sq_of_integral_infDist_le`, which hold for any integrable field of two-vectors
+and an orthogonal `J`.
 
 **Taubes's area inequality.** Hence a label `E` with large-parameter solutions at arbitrarily
 large `r`, with uniform coarse constants, has `⟨c₁(E) ∪ [ω], [X]⟩ ≥ 0`. Quantitatively, if the
@@ -63,8 +63,6 @@ is not used here.
   area by at most `O(r^(-1/2))`.
 * `TauCeti.SeibergWitten.le_two_mul_sq_div_sq_of_integral_inner_kahlerForm_le_neg`: a solution
   whose cutoff current has area at most `-a < 0` has `r ≤ 2 K² / a²`.
-* `TauCeti.SeibergWitten.le_two_mul_sq_div_sq_of_integral_infDist_le`: the same threshold for any
-  integrable field of two-vectors whose cone defect is at most `K / √r`.
 
 ## References
 
@@ -95,27 +93,6 @@ variable {e : OrthonormalBasis (Fin 4) ℝ V} {J : AlmostComplexStructure V}
   (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2)
   {χ : ℝ → ℝ} {r C M N : ℝ}
   {X Fβ : Type*} [MeasurableSpace X] {μ : Measure X} [NormedAddCommGroup Fβ]
-
-omit [FiniteDimensional ℂ W] in
-/-- **No large parameters for negative area.** Let `J` be orthogonal and let `Θ` be an integrable
-field of two-vectors whose integrated distance to the positive cone is at most `K / √r`. If the
-pairing of `Θ` with the Kähler two-vector is at most `-a` with `a > 0`, then `r ≤ 2 K² / a²`. -/
-theorem le_two_mul_sq_div_sq_of_integral_infDist_le {Θ : X → ⋀[ℝ]^2 V} {K a : ℝ}
-    (hJ : ∀ v w, ⟪J v, J w⟫ = ⟪v, w⟫) (hΘi : Integrable Θ μ) (hr : 0 < r) (ha : 0 < a)
-    (hD : ∫ x, infDist (Θ x) (J.positiveCone : Set (⋀[ℝ]^2 V)) ∂μ ≤ K / √r)
-    (harea : ∫ x, ⟪J.kahlerForm, Θ x⟫ ∂μ ≤ -a) :
-    r ≤ 2 * K ^ 2 / a ^ 2 := by
-  have h :=
-    AlmostComplexStructure.neg_sqrt_two_mul_integral_infDist_le_integral_inner_kahlerForm hJ hΘi
-  have hq : 0 < √r := Real.sqrt_pos.2 hr
-  -- From `-(√2 K) / √r ≤ -a`: `a √r ≤ √2 K`, and squaring gives `a² r ≤ 2 K²`.
-  have hle : a * √r ≤ √2 * K :=
-    (le_div_iff₀ hq).1 (by rw [mul_div_assoc]; nlinarith [Real.sqrt_nonneg 2])
-  have hsq : (a * √r) ^ 2 ≤ (√2 * K) ^ 2 :=
-    pow_le_pow_left₀ (mul_nonneg ha.le hq.le) hle 2
-  rw [mul_pow, mul_pow, Real.sq_sqrt hr.le, Real.sq_sqrt zero_le_two] at hsq
-  rw [le_div_iff₀ (by positivity)]
-  linarith
 
 include h₀ h₂₃ hQ he hρ h₂
 
@@ -253,7 +230,7 @@ theorem le_two_mul_sq_div_sq_of_integral_inner_kahlerForm_le_neg [IsFiniteMeasur
     r ≤ 2 * (C + 2 * C * (C + μ.real univ) / 4 + 12 * C ^ 2 + 4 * C * N +
         2 * M * (2 * C * (C + μ.real univ) +
           C ^ 2 * (√(2 * C * (C + μ.real univ)) + 1) ^ 2)) ^ 2 / a ^ 2 := by
-  exact le_two_mul_sq_div_sq_of_integral_infDist_le
+  exact AlmostComplexStructure.le_two_mul_sq_div_sq_of_integral_infDist_le
     (AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃) hΘi (by linarith) ha
     (integral_infDist_positiveCone_le h₀ h₂₃ hQ hkl he hρ h₂ hr hC hCr hN hχ hχ₁ hχ' hφ hβ hF hη
       hFm hΘ hJlin hDα' hδ hβ2 hDα2 hDbar2 hL1 hφβ hβK hgrad hDbar) harea
