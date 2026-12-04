@@ -113,7 +113,7 @@ theorem mem_conjugateFractionalIdeal_iff {B : FractionalIdeal (𝓞 K)⁰ K} {x 
 of the ring of integers. -/
 theorem conjugateFractionalIdeal_coeIdeal (I : Ideal (𝓞 K)) :
     conjugateFractionalIdeal K I = (I.map (ringOfIntegersComplexConj K) : Ideal (𝓞 K)) := by
-  rw [conjugateFractionalIdeal, ringEquivOfRingEquiv_coeIdeal]
-  rfl
+  rw [conjugateFractionalIdeal, ringEquivOfRingEquiv_coeIdeal, AlgEquiv.toRingEquiv_toRingHom,
+    Ideal.map_coe]
 
 end TauCeti.NumberField.IsCMField
