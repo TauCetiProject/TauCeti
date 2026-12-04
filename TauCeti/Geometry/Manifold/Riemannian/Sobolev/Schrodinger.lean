@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.Holder
 public import TauCeti.Geometry.Manifold.Riemannian.Poisson
 import TauCeti.MeasureTheory.Function.L2Space.Pairing
+import TauCeti.MeasureTheory.Integral.ContinuousMap
 
 /-!
 # Schrödinger operators with a nonnegative potential on a closed manifold
@@ -55,6 +56,8 @@ of this operator on `H¹(M)` is therefore available at every configuration with 
 
 * `TauCeti.Manifold.SobolevH1.potentialForm_apply`,
   `TauCeti.Manifold.SobolevH1.potentialForm_ofSmooth`: `P_V(w, v) = ∫ V w v dV`.
+* `TauCeti.Manifold.SobolevH1.dirichletForm_add_potentialForm_ofSmooth_self`: for a continuous
+  potential, `D(v, v) + P_V(v, v) = ∫ ‖∇v‖² + V v² dV` for a smooth function `v`.
 * `TauCeti.Manifold.SobolevH1.dirichletForm_add_potentialForm_ofSmooth_eq_mul_inner`: a smooth
   eigenfunction of `Δ⁺ + V` is a weak eigenfunction against all of `H¹(M)`.
 * `TauCeti.Manifold.SobolevH1.potentialForm_self_nonneg`,
@@ -170,6 +173,23 @@ theorem potentialForm_ofSmooth_right (V : Lp ℝ ∞ (riemannianVolume I M)) (w 
   refine integral_congr_ae ?_
   filter_upwards [toLp_ofSmooth_ae_eq φ] with x hx
   rw [hx]
+
+/-- For a continuous potential `V` represented by `pV ∈ L^∞(M)`, the Schrödinger form of a smooth
+function `v` is `D(v, v) + P_V(v, v) = ∫ ‖∇v‖² + V v² dV`. -/
+theorem dirichletForm_add_potentialForm_ofSmooth_self {V : M → ℝ} (hV : Continuous V)
+    (pV : Lp ℝ ∞ (riemannianVolume I M)) (hrepV : pV =ᵐ[riemannianVolume I M] V)
+    (v : C^∞⟮I, M; ℝ⟯) :
+    dirichletForm (ofSmooth v) (ofSmooth v) + potentialForm pV (ofSmooth v) (ofSmooth v) =
+      ∫ x, ‖mgradient I v x‖ ^ 2 + V x * v x ^ 2 ∂riemannianVolume I M := by
+  rw [dirichletForm_ofSmooth, potentialForm_ofSmooth, integral_add]
+  · simp only [real_inner_self_eq_norm_sq]
+    congr 1
+    exact integral_congr_ae (hrepV.mono fun x hx ↦ by
+      dsimp only
+      rw [hx, pow_two, mul_assoc])
+  · have hgrad := (continuous_norm_mgradient (v.contMDiff.of_le (by simp))).pow 2
+    exact hgrad.integrable_of_compactSpace
+  · exact (hV.mul ((map_continuous v).pow 2)).integrable_of_compactSpace
 
 /-- **Smooth eigenfunctions are weak eigenfunctions.** On a closed manifold with a `C¹` metric,
 let `V` be a continuous potential represented by `pV ∈ L^∞(M)`. A smooth solution `g` of

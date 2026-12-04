@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Schrodinger.Rayleigh
 public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Regularity
-import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.Geometry.Manifold.Riemannian.MaximumPrinciple.Strong.Elliptic
 import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Abs
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
@@ -94,28 +93,6 @@ private theorem exists_ofSmooth_of_weakSchrodingerEigenfunction {V : M → ℝ}
   simp only [sub_mul] at h
   linarith
 
-omit [I.Boundaryless] [T2Space M] in
-private theorem integral_sq_eq_norm_toLp_ofSmooth_sq (v : C^∞⟮I, M; ℝ⟯) :
-    (∫ x, v x ^ 2 ∂riemannianVolume I M) = ‖toLp (ofSmooth v)‖ ^ 2 :=
-  (integral_congr_ae ((toLp_ofSmooth_ae_eq v).mono fun _ hx ↦ by rw [hx])).symm.trans
-    (integral_toLp_sq_eq_norm_sq _)
-
-omit [I.Boundaryless] [T2Space M] in
-private theorem dirichletForm_add_potentialForm_ofSmooth_self {V : M → ℝ} (hV : Continuous V)
-    (pV : Lp ℝ ∞ (riemannianVolume I M)) (hrepV : pV =ᵐ[riemannianVolume I M] V)
-    (v : C^∞⟮I, M; ℝ⟯) :
-    dirichletForm (ofSmooth v) (ofSmooth v) + potentialForm pV (ofSmooth v) (ofSmooth v) =
-      ∫ x, ‖mgradient I v x‖ ^ 2 + V x * v x ^ 2 ∂riemannianVolume I M := by
-  rw [dirichletForm_ofSmooth, potentialForm_ofSmooth, integral_add]
-  · simp only [real_inner_self_eq_norm_sq]
-    congr 1
-    exact integral_congr_ae (hrepV.mono fun x hx ↦ by
-      dsimp only
-      rw [hx, pow_two, mul_assoc])
-  · have hgrad := (continuous_norm_mgradient (v.contMDiff.of_le (by simp))).pow 2
-    exact hgrad.integrable_of_compactSpace
-  · exact (hV.mul ((map_continuous v).pow 2)).integrable_of_compactSpace
-
 /-- A smooth real potential has a nonzero smooth eigenfunction attaining the lowest Rayleigh
 bound on a nonempty closed manifold. -/
 theorem exists_lowest_smoothSchrodingerEigenpair [Nonempty M]
@@ -136,9 +113,9 @@ theorem exists_lowest_smoothSchrodingerEigenpair [Nonempty M]
   refine ⟨lam, u, fun hu₀ ↦ hw₀ (by rw [hu, hu₀, map_zero]), hΔ, ?_, fun v ↦ ?_⟩
   · have h := hw w
     rw [hu, real_inner_self_eq_norm_sq, dirichletForm_add_potentialForm_ofSmooth_self
-      hV.continuous pV hrep u, ← integral_sq_eq_norm_toLp_ofSmooth_sq u] at h
+      hV.continuous pV hrep u, norm_toLp_ofSmooth_sq u] at h
     exact h.symm
-  · rw [integral_sq_eq_norm_toLp_ofSmooth_sq,
+  · rw [← norm_toLp_ofSmooth_sq v,
       ← dirichletForm_add_potentialForm_ofSmooth_self hV.continuous pV hrep]
     exact hbound (ofSmooth v)
 
@@ -237,7 +214,7 @@ theorem exists_pos_eigenfunction_neg_laplaceBeltrami_add [ConnectedSpace M] {q :
     exact lt_irrefl 0 h
   · let v' : C^∞⟮I, M; ℝ⟯ := ⟨v, hv⟩
     have h1 : ∫ x, v x ^ 2 ∂riemannianVolume I M = ‖toLp (ofSmooth v')‖ ^ 2 :=
-      integral_sq_eq_norm_toLp_ofSmooth_sq v'
+      (norm_toLp_ofSmooth_sq v').symm
     have h2 : dirichletForm (ofSmooth v') (ofSmooth v') +
         potentialForm pV (ofSmooth v') (ofSmooth v') =
           ∫ x, ‖mgradient I v x‖ ^ 2 + q x * v x ^ 2 ∂riemannianVolume I M :=
