@@ -94,23 +94,12 @@ theorem covolumeLE_of_normSqAt_le {h : ℝ}
   have hsum := covolumeLE_sum_of_normSqAt_le (h := fun _ ↦ h) hy
   simpa [Finset.sum_const, Finset.card_univ, nsmul_eq_mul] using hsum
 
-
 /-- The union of two families has covolume budget at most the sum of their budgets.
 In particular, added vectors may be charged their individual logarithmic squared lengths. -/
 theorem CovolumeLE.sumElim (hy : L.CovolumeLE y c) (hz : L.CovolumeLE z d) :
     L.CovolumeLE (Sum.elim y z) (c + d) := by
   rw [L.covolumeLE_iff, liftCoordMatrix_sumElim]
   exact (L.covolumeLE_iff.mp hy).fromCols (L.covolumeLE_iff.mp hz) L.posDef_gram.posSemidef
-
-/-- Adjoining vectors of uniformly bounded logarithmic squared norm to a family charges the
-covolume budget the cardinality of the adjoined family times the bound. This is Fischer's
-inequality together with Hadamard's, through `CovolumeLE.sumElim` and
-`covolumeLE_of_normSqAt_le`. -/
-theorem CovolumeLE.sumElim_of_normSqAt_le (hy : L.CovolumeLE y c) {h : ℝ}
-    (hz : ∀ (σ : ℂ ≃+* ℂ) j, L.normSqAt σ (z j) ≤ Real.exp h) :
-    L.CovolumeLE (Sum.elim y z) (c + Fintype.card p * h) :=
-  hy.sumElim (covolumeLE_of_normSqAt_le hz)
-
 
 /-- The covolume budget bounds every field conjugate of the Gram determinant of the
 distinguished lift. The automorphism need not preserve the complex inner product. -/
