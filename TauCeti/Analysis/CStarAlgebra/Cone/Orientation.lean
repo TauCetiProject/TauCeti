@@ -65,6 +65,23 @@ def reparamHomotopy (Γ : C(I × I, I))
   toHom_apply_zero _ := by rw [ContinuousMap.nonUnitalStarAlgHomOfPointwise_apply]; rfl
   toHom_apply_one _ := by rw [ContinuousMap.nonUnitalStarAlgHomOfPointwise_apply]; rfl
 
+/-- At time `s`, `reparamHomotopy` sends `f` to its reparametrization along `Γ.curry s`. -/
+@[simp]
+theorem reparamHomotopy_toHom_apply (Γ : C(I × I, I))
+    (h0 : ∀ s, Γ.curry s 0 = 0 ∨ Γ.curry s 0 = 1)
+    (h1 : ∀ s, Γ.curry s 1 = 0 ∨ Γ.curry s 1 = 1) (f : CStarSuspension A) (s : I) :
+    (reparamHomotopy A Γ h0 h1).toHom f s = reparam A (Γ.curry s) (h0 s) (h1 s) f := by
+  rw [reparamHomotopy, ContinuousMap.nonUnitalStarAlgHomOfPointwise_apply]; rfl
+
+/-- The stage of `reparamHomotopy` at time `s` is the reparametrization along `Γ.curry s`. -/
+@[simp]
+theorem eval_reparamHomotopy (Γ : C(I × I, I))
+    (h0 : ∀ s, Γ.curry s 0 = 0 ∨ Γ.curry s 0 = 1)
+    (h1 : ∀ s, Γ.curry s 1 = 0 ∨ Γ.curry s 1 = 1) (s : I) :
+    (reparamHomotopy A Γ h0 h1).eval s = reparam A (Γ.curry s) (h0 s) (h1 s) := by
+  ext f
+  simp
+
 end Reparam
 
 section Orientation
