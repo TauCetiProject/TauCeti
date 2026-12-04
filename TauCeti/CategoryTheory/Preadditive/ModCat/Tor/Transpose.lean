@@ -9,7 +9,7 @@ public import TauCeti.CategoryTheory.Abelian.Projective.Dimension
 public import TauCeti.CategoryTheory.Exact.Stable.Basic
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Grothendieck
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Proj.Transpose
-public import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.DimensionShift
+public import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.LongExact
 import Mathlib.Algebra.Category.Grp.Limits
 import Mathlib.Algebra.Category.Grp.Zero
 import TauCeti.CategoryTheory.Exact.Abelian
@@ -172,11 +172,10 @@ section Formula
 
 variable [EssentiallySmall.{v} C] {S S' : ShortComplex (ModCat.{v} C)}
 
-private theorem torOneToTensorObj_injective (hS : S.ShortExact) [Projective S.X₂] :
-    Function.Injective (hS.torOneToTensorObj (transpose f)) := by
-  rw [← hS.torOneIsoTensorObjKernel_hom_comp_ι _ (isZero_tor_succ_of_projective _ S.X₂ 0),
-    ← AddCommGrpCat.mono_iff_injective]
-  infer_instance
+private theorem torConnectingToTensorObj_injective (hS : S.ShortExact) [Projective S.X₂] :
+    Function.Injective (hS.torConnectingToTensorObj (transpose f)) :=
+  (AddCommGrpCat.mono_iff_injective _).1
+    (hS.mono_torConnectingToTensorObj _ (isZero_tor_succ_of_projective _ S.X₂ 0))
 
 private theorem tensor_map_symm_connecting (hS : S.ShortExact) (φ : cokernel f.hom ⟶ S.X₃) :
     (tensor.obj (transpose f)).map S.f
@@ -185,7 +184,7 @@ private theorem tensor_map_symm_connecting (hS : S.ShortExact) (φ : cokernel f.
   rw [map_zero,
     connecting_apply f hS φ _ (connectingLift_comp f hS φ) _ (connectingKer_comp f hS φ),
     transposeTensorObjAddEquiv_map_symm_mk, connectingKer_comp, QuotientAddGroup.eq_zero_iff]
-  exact ⟨connectingLift f hS φ, rfl⟩
+  exact ⟨connectingLift f hS φ, by simp only [Preadditive.leftComp, AddMonoidHom.mk'_apply]⟩
 
 /-- The map `Hom(coker f, S.X₃) ⟶ Tor₁(Tr f, S.X₃)` whose boundary is the connecting map. -/
 private def toTorTranspose (hS : S.ShortExact) [Projective S.X₂] :
@@ -196,9 +195,9 @@ private def toTorTranspose (hS : S.ShortExact) [Projective S.X₂] :
     (((transposeTensorObjAddEquiv f S.X₁).symm.toAddMonoidHom.comp (connecting f hS)).codRestrict
       _ (tensor_map_symm_connecting f hS))
 
-private theorem torOneToTensorObj_toTorTranspose (hS : S.ShortExact) [Projective S.X₂]
+private theorem torConnectingToTensorObj_toTorTranspose (hS : S.ShortExact) [Projective S.X₂]
     (φ : cokernel f.hom ⟶ S.X₃) :
-    hS.torOneToTensorObj (transpose f) (toTorTranspose f hS φ) =
+    hS.torConnectingToTensorObj (transpose f) (toTorTranspose f hS φ) =
       (transposeTensorObjAddEquiv f S.X₁).symm (connecting f hS φ) := by
   rw [← hS.torOneIsoTensorObjKernel_hom_comp_ι _ (isZero_tor_succ_of_projective _ S.X₂ 0)]
   simp only [toTorTranspose, AddMonoidHom.comp_apply, ConcreteCategory.comp_apply,
@@ -216,25 +215,26 @@ private theorem toTorTranspose_eq_zero_iff (hS : S.ShortExact) [Projective S.X�
   rw [ExactStructure.mem_projectiveStableIdeal_iff_of_isDeflation
       ((ExactStructure.abelian_isDeflation_iff S.g).2 inferInstance)
       ((ExactStructure.abelian_isProjective_iff S.X₂).2 inferInstance),
-    ← connecting_eq_zero_iff, ← (torOneToTensorObj_injective f hS).eq_iff, map_zero,
-    torOneToTensorObj_toTorTranspose, AddEquiv.map_eq_zero_iff]
+    ← connecting_eq_zero_iff, ← (torConnectingToTensorObj_injective f hS).eq_iff, map_zero,
+    torConnectingToTensorObj_toTorTranspose, AddEquiv.map_eq_zero_iff]
 
 private theorem toTorTranspose_surjective (hS : S.ShortExact) [Projective S.X₂] :
     Function.Surjective (toTorTranspose f hS) := by
   intro y
   obtain ⟨κ, hκ⟩ := QuotientAddGroup.mk_surjective (transposeTensorObjAddEquiv f S.X₁
-    (hS.torOneToTensorObj (transpose f) y))
+    (hS.torConnectingToTensorObj (transpose f) y))
   rw [← AddEquiv.symm_apply_eq] at hκ
   -- The boundary lands in the kernel of `Tr f ⊗ S.f`, so `κ ≫ S.f` is a restriction along `f`.
-  have hy : (tensor.obj (transpose f)).map S.f (hS.torOneToTensorObj (transpose f) y) = 0 := by
-    rw [← ConcreteCategory.comp_apply, ShortComplex.ShortExact.torOneToTensorObj_comp]
-    rfl
+  have hy :
+      (tensor.obj (transpose f)).map S.f (hS.torConnectingToTensorObj (transpose f) y) = 0 := by
+    rw [← ConcreteCategory.comp_apply, ShortComplex.ShortExact.torConnectingToTensorObj_comp]
+    simp
   have hκ' : ((κ ≫ S.f : P₁.obj ⟶ S.X₂) :
       (P₁.obj ⟶ S.X₂) ⧸ (Preadditive.leftComp S.X₂ f.hom).range) = 0 := by
     rw [← transposeTensorObjAddEquiv_map_symm_mk, hκ, hy, map_zero]
   obtain ⟨φ, hφ⟩ := exists_connecting_eq f hS κ hκ'
-  refine ⟨φ, torOneToTensorObj_injective f hS ?_⟩
-  rw [torOneToTensorObj_toTorTranspose, hφ, hκ]
+  refine ⟨φ, torConnectingToTensorObj_injective f hS ?_⟩
+  rw [torConnectingToTensorObj_toTorTranspose, hφ, hκ]
 
 /-- The Auslander–Bridger isomorphism computed with a short exact sequence whose middle term is
 projective. -/
@@ -254,18 +254,21 @@ private theorem stableHomAddEquivTorTransposeOfShortExact_map (hS : S.ShortExact
         ((ExactStructure.abelian (ModCat.{v} C)).projectiveStableFunctor.map φ) =
       toTorTranspose f hS φ := by
   rw [stableHomAddEquivTorTransposeOfShortExact, AddEquiv.trans_apply,
-    ← MorphismIdeal.homAddEquiv_mk, AddEquiv.symm_apply_apply]
-  rfl
+    ← MorphismIdeal.homAddEquiv_mk, AddEquiv.symm_apply_apply, AddEquiv.trans_apply,
+    QuotientAddGroup.quotientAddEquivOfEq_mk]
+  -- `quotientKerEquivOfSurjective` acts on classes by `kerLift`.
+  exact QuotientAddGroup.kerLift_mk _ _
 
 private theorem toTorTranspose_comp (hS : S.ShortExact) (hS' : S'.ShortExact) [Projective S.X₂]
     [Projective S'.X₂] (α : S ⟶ S') (φ : cokernel f.hom ⟶ S.X₃) :
     toTorTranspose f hS' (φ ≫ α.τ₃) =
       ((tor 1).obj (transpose f)).map α.τ₃ (toTorTranspose f hS φ) := by
-  apply torOneToTensorObj_injective f hS'
-  have h := ConcreteCategory.congr_hom (hS.torOneToTensorObj_naturality hS' α (transpose f))
+  apply torConnectingToTensorObj_injective f hS'
+  have h := ConcreteCategory.congr_hom
+    (hS.torConnectingToTensorObj_naturality_shortComplex hS' α (transpose f))
     (toTorTranspose f hS φ)
   simp only [ConcreteCategory.comp_apply] at h
-  rw [h, torOneToTensorObj_toTorTranspose, torOneToTensorObj_toTorTranspose,
+  rw [h, torConnectingToTensorObj_toTorTranspose, torConnectingToTensorObj_toTorTranspose,
     connecting_comp f hS hS' α φ]
   apply (transposeTensorObjAddEquiv f S'.X₁).injective
   rw [connecting_apply f hS φ _ (connectingLift_comp f hS φ) _ (connectingKer_comp f hS φ),
@@ -280,24 +283,41 @@ def stableHomAddEquivTorTranspose (N : ModCat.{v} C) :
       ((tor 1).obj (transpose f)).obj N :=
   stableHomAddEquivTorTransposeOfShortExact f (Projective.kernelShortComplex_shortExact N)
 
-/-- The Auslander–Bridger isomorphism, followed by the boundary
-`Tor₁(Tr f, N) ⟶ Tr f ⊗_C K` for the chosen projective presentation `0 ⟶ K ⟶ P ⟶ N ⟶ 0` and by
-`Tr f ⊗_C K ≃ coker(Hom(P₀, K) ⟶ Hom(P₁, K))`, sends the class of `φ : coker f ⟶ N` to the class
-of `κ`, for any lift `ψ : P₀ ⟶ P` of `P₀ ⟶ coker f ⟶ N` and any `κ : P₁ ⟶ K` with
-`κ ≫ (K ⟶ P) = f ≫ ψ`. -/
-theorem transposeTensorObjAddEquiv_stableHomAddEquivTorTranspose (N : ModCat.{v} C)
-    (φ : cokernel f.hom ⟶ N) (ψ : P₀.obj ⟶ Projective.over N)
-    (hψ : ψ ≫ Projective.π N = cokernel.π f.hom ≫ φ) (κ : P₁.obj ⟶ kernel (Projective.π N))
-    (hκ : κ ≫ kernel.ι (Projective.π N) = f.hom ≫ ψ) :
-    transposeTensorObjAddEquiv f _
-        ((Projective.kernelShortComplex_shortExact N).torOneToTensorObj (transpose f)
-          (stableHomAddEquivTorTranspose f N
+/-- The Auslander–Bridger isomorphism can be computed with any short exact sequence whose middle
+term is projective. -/
+private theorem stableHomAddEquivTorTranspose_map (hS : S.ShortExact) [Projective S.X₂]
+    (φ : cokernel f.hom ⟶ S.X₃) :
+    stableHomAddEquivTorTranspose f S.X₃
+        ((ExactStructure.abelian (ModCat.{v} C)).projectiveStableFunctor.map φ) =
+      toTorTranspose f hS φ := by
+  -- Compare `S` with the chosen projective presentation of `S.X₃`.
+  let τ₂ := Projective.factorThru S.g (Projective.π S.X₃)
+  let α : S ⟶ Projective.kernelShortComplex S.X₃ :=
+    { τ₁ := kernel.lift _ (S.f ≫ τ₂) (by rw [Category.assoc, Projective.factorThru_comp, S.zero])
+      τ₂ := τ₂
+      τ₃ := 𝟙 S.X₃
+      comm₁₂ := kernel.lift_ι _ _ _
+      comm₂₃ := by rw [Category.comp_id]; exact Projective.factorThru_comp _ _ }
+  have h := toTorTranspose_comp f hS (Projective.kernelShortComplex_shortExact S.X₃) α φ
+  rw [Category.comp_id, CategoryTheory.Functor.map_id, AddCommGrpCat.id_apply] at h
+  rw [stableHomAddEquivTorTranspose, stableHomAddEquivTorTransposeOfShortExact_map, h]
+
+/-- The Auslander–Bridger isomorphism, followed by the boundary `Tor₁(Tr f, S.X₃) ⟶ Tr f ⊗_C S.X₁`
+of a short exact sequence `0 ⟶ S.X₁ ⟶ S.X₂ ⟶ S.X₃ ⟶ 0` with `S.X₂` projective and by
+`Tr f ⊗_C S.X₁ ≃ coker(Hom(P₀, S.X₁) ⟶ Hom(P₁, S.X₁))`, sends the class of `φ : coker f ⟶ S.X₃`
+to the class of `κ`, for any lift `ψ : P₀ ⟶ S.X₂` of `P₀ ⟶ coker f ⟶ S.X₃` and any
+`κ : P₁ ⟶ S.X₁` with `κ ≫ S.f = f ≫ ψ`. -/
+theorem transposeTensorObjAddEquiv_stableHomAddEquivTorTranspose (hS : S.ShortExact)
+    [Projective S.X₂] (φ : cokernel f.hom ⟶ S.X₃) (ψ : P₀.obj ⟶ S.X₂)
+    (hψ : ψ ≫ S.g = cokernel.π f.hom ≫ φ) (κ : P₁.obj ⟶ S.X₁) (hκ : κ ≫ S.f = f.hom ≫ ψ) :
+    transposeTensorObjAddEquiv f S.X₁
+        (hS.torConnectingToTensorObj (transpose f)
+          (stableHomAddEquivTorTranspose f S.X₃
             ((ExactStructure.abelian (ModCat.{v} C)).projectiveStableFunctor.map φ))) =
-      (κ : (P₁.obj ⟶ kernel (Projective.π N)) ⧸
-        (Preadditive.leftComp (kernel (Projective.π N)) f.hom).range) := by
-  rw [stableHomAddEquivTorTranspose, stableHomAddEquivTorTransposeOfShortExact_map,
-    torOneToTensorObj_toTorTranspose, AddEquiv.apply_symm_apply]
-  exact connecting_apply f (Projective.kernelShortComplex_shortExact N) φ ψ hψ κ hκ
+      (κ : (P₁.obj ⟶ S.X₁) ⧸ (Preadditive.leftComp S.X₁ f.hom).range) := by
+  rw [stableHomAddEquivTorTranspose_map f hS, torConnectingToTensorObj_toTorTranspose,
+    AddEquiv.apply_symm_apply]
+  exact connecting_apply f hS φ ψ hψ κ hκ
 
 /-- The Auslander–Bridger isomorphism is natural in the left module. -/
 theorem stableHomAddEquivTorTranspose_naturality {N N' : ModCat.{v} C} (g : N ⟶ N')
