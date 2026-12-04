@@ -348,13 +348,6 @@ theorem cast {x' y' : 𝔸.LetterVertex} (hx : x = x') (hy : y = y') {p q : 𝔸
 
 end Homotopic
 
-/-- The reverse of a path with transported endpoints is the reverse path with transported
-endpoints. -/
-theorem reverse_cast {x y x' y' : 𝔸.LetterVertex} (hx : x = x') (hy : y = y') (p : 𝔸.Path x y) :
-    (Quiver.Path.cast hx hy p).reverse = Quiver.Path.cast hy hx p.reverse := by
-  subst hx hy
-  rfl
-
 /-- Transporting a vertex group letter along an equality of vertices transports the element. -/
 theorem cast_ofVertex {a a' : Γ.V} (h : a = a') (g : 𝔸.vertexGroup a) :
     Quiver.Path.cast (congrArg LetterVertex.mk h) (congrArg LetterVertex.mk h) (ofVertex g) =

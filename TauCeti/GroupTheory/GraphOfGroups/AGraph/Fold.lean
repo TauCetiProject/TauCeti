@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Graph.Serre.Fold
 public import TauCeti.GroupTheory.GraphOfGroups.AGraph.Comparison
+import TauCeti.Algebra.Group.Equiv.Defs
 import TauCeti.GroupTheory.GraphOfGroups.Rank
 import TauCeti.GroupTheory.Rank
 
@@ -509,16 +510,17 @@ private theorem homotopic_mapPath_connector_comp (hsrc : B.graph.src f₁ = B.gr
     rw [mul_eq_one_iff_eq_inv, ← map_inv]
     have h₁ := B.labelω_rev f₁
     rw [← hα, ← map_inv] at h₁
-    simp only [MulEquiv.cast_apply] at h₁ ⊢
-    exact eq_of_heq ((cast_heq _ _).trans ((cast_heq _ _).symm.trans ((heq_of_eq h₁).trans
-      ((cast_heq _ _).trans (cast_heq _ _).symm))))
+    -- Both sides transport the two sides of `h₁`.
+    exact eq_of_heq <| (MulEquiv.cast_heq _ _).trans <| (MulEquiv.cast_heq _ _).symm.trans <|
+      (heq_of_eq h₁).trans <| (MulEquiv.cast_heq _ _).trans (MulEquiv.cast_heq _ _).symm
   · -- `((f₁⁻¹)_α)⁻¹ = (f₁)_ω`, which is `(f₂)_ω`.
     rw [← map_inv]
     have h₁ := B.labelω_def f₁
     rw [← map_inv] at h₁
-    simp only [MulEquiv.cast_apply] at hω h₁ ⊢
-    exact (cast_heq _ _).trans ((cast_heq _ _).symm.trans ((heq_of_eq h₁).symm.trans
-      ((heq_of_eq hω).symm.trans ((cast_heq _ _).trans (cast_heq _ _).symm))))
+    -- Both sides transport the two sides of `h₁` followed by `hω`.
+    exact (MulEquiv.cast_heq _ _).trans <| (MulEquiv.cast_heq _ _).symm.trans <|
+      (heq_of_eq (h₁.symm.trans hω.symm)).trans <|
+        (MulEquiv.cast_heq _ _).trans (MulEquiv.cast_heq _ _).symm
 
 /-- A path `X` reading like a transport along `a = a'` on the left also does on the right. -/
 private theorem homotopic_comp_reverse_of_forall {a a' : 𝔸.LetterVertex} {X : 𝔸.Path a' a}
@@ -527,7 +529,7 @@ private theorem homotopic_comp_reverse_of_forall {a a' : 𝔸.LetterVertex} {X :
     {z : 𝔸.LetterVertex} (Q : 𝔸.Path z a) (h : a = a') :
     Path.Homotopic (Q.comp X.reverse) (Quiver.Path.cast rfl h Q) := by
   have := (hX Q.reverse h).reverse
-  rwa [Quiver.Path.reverse_comp, Quiver.Path.reverse_reverse, Path.reverse_cast,
+  rwa [Quiver.Path.reverse_comp, Quiver.Path.reverse_reverse, Quiver.Path.reverse_cast,
     Quiver.Path.reverse_reverse] at this
 
 /-- Conjugating a closed path by a path reading like a transport gives the transported element of
@@ -612,12 +614,12 @@ private theorem exists_path_dart (hsrc : B.graph.src f₁ = B.graph.src f₂)
         ((heq_ofVertex_comp_ofDart_comp_ofVertex (congrArg LetterVertex.as hs)
           (congrArg LetterVertex.as ht) ?_ ?_ ?_).trans
             (heq_of_eq ((B.fold htgt he).toHom_mapLetter_dart e)).symm)))
-    · simp only [MulEquiv.cast_apply, fold_labelα]
-      exact (cast_heq _ _).trans (cast_heq _ _).symm
+    · rw [fold_labelα]
+      exact (MulEquiv.cast_heq _ _).trans (MulEquiv.cast_heq _ _).symm
     · -- The type of a dart of the fold is its type in `B`.
       rfl
-    · simp only [MulEquiv.cast_apply, labelω_fold]
-      exact (cast_heq _ _).trans (cast_heq _ _).symm
+    · rw [labelω_fold]
+      exact (MulEquiv.cast_heq _ _).trans (MulEquiv.cast_heq _ _).symm
   exact key ▸ .refl _
 
 /-- The vertex groups of the fold are read along closed paths of `B`: an element of `B_{y₂}`, read
@@ -679,8 +681,8 @@ private theorem heq_labelα_rev
     (hω : MulEquiv.cast (M := fun e => 𝔸.vertexGroup (Γ.tgt e)) he (B.labelω f₂) = B.labelω f₁) :
     HEq (B.labelα (B.graph.rev f₂)) (B.labelα (B.graph.rev f₁)) := by
   rw [labelω_def, labelω_def, map_inv, inv_inj] at hω
-  simp only [MulEquiv.cast_apply, cast_cast] at hω
-  exact (cast_heq _ _).symm.trans ((heq_of_eq hω).trans (cast_heq _ _))
+  exact (MulEquiv.cast_heq _ _).symm.trans <| (MulEquiv.cast_heq he _).symm.trans <|
+    (heq_of_eq hω).trans (MulEquiv.cast_heq _ _)
 
 /-- An element of the vertex group of `B` at `z` lies in the vertex group of the fold at the image
 of `z`. -/
@@ -720,16 +722,12 @@ theorem subgroup_fold (hsrc : B.graph.src f₁ = B.graph.src f₂)
       exact SerreGraph.foldLift_mapV_foldV htgt B.typ he.symm z
     · rw [Subgroup.mem_comap, MulEquiv.coe_toMonoidHom]
       exact cast_mem_fold_grp hc (SerreGraph.foldHom_mapV htgt hsrc z).symm _
-    · have hc {e e' : Γ.E} (h : e = e') (a : 𝔸.vertexGroup (Γ.src e)) :
-          HEq (MulEquiv.cast (M := fun e => 𝔸.vertexGroup (Γ.src e)) h a) a := by
-        subst h
-        rfl
-      refine eq_of_heq (HEq.trans ?_ (hc _ _).symm)
+    · refine eq_of_heq (HEq.trans ?_ (MulEquiv.cast_heq _ _).symm)
       rw [one_mul, fold_labelα]
       rcases (SerreGraph.foldHom_mapE_eq_iff htgt hsrc).1
           (rfl : (SerreGraph.foldHom htgt hsrc).mapE f = _) with h | ⟨rfl, h⟩ | ⟨rfl, h⟩
       · exact congr_arg_heq B.labelα h
-      · exact (hc he _).symm.trans ((heq_of_eq hα).trans
+      · exact (MulEquiv.cast_heq he _).symm.trans ((heq_of_eq hα).trans
           (congr_arg_heq B.labelα h.symm))
       · exact (heq_labelα_rev hω).trans (congr_arg_heq B.labelα h.symm)
 
