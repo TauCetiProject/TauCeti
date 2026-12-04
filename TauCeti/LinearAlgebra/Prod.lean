@@ -100,6 +100,8 @@ quadratic forms with the subgroup preserving both summands.
   (`LinearMap.subsingleton_quotient_range_of_surjective_prod`).
 * `LinearMap.injective_prod_of_finrank_ker_eq_one`: a linear form not vanishing on the
   one-dimensional kernel of `g` completes `g` to an injective map `(l, g)`.
+* `LinearMap.injective_coprod_subtype_of_leftInverse`: for a section `j` of `P` and a submodule
+  `Q` on which `P` vanishes, `(m, q) ↦ j m + q` is injective.
 * `LinearMap.surjective_coprod_neg_assoc_outer` and its converse
   `LinearMap.surjective_coprod_neg_assoc_symm_outer`: transversality of one bracketing of an
   iterated fibre product gives transversality of the outer fibre product of the other; the inner
@@ -808,6 +810,18 @@ theorem injective_prod_of_finrank_ker_eq_one {K V W : Type*} [DivisionRing K] [A
   have hw' : w = a • v := (congrArg Subtype.val ha).symm
   rw [hw', map_smul, smul_eq_mul] at hw₁
   rw [hw', (mul_eq_zero.1 hw₁).resolve_right hl, zero_smul]
+
+/-- If `j` is a section of `P` and `P` vanishes on `Q`, then `(m, q) ↦ j m + q` is injective. -/
+theorem injective_coprod_subtype_of_leftInverse {R M L : Type*} [Ring R] [AddCommGroup M]
+    [Module R M] [AddCommGroup L] [Module R L] {j : M →ₗ[R] L} {P : L →ₗ[R] M}
+    {Q : Submodule R L} (hj : Function.LeftInverse P j) (hQ : Q ≤ ker P) :
+    Function.Injective (j.coprod Q.subtype) := by
+  refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
+  rw [coprod_apply, Submodule.subtype_apply] at hx
+  have h1 : x.1 = 0 := by
+    simpa [hj x.1, mem_ker.1 (hQ x.2.property)] using congrArg P hx
+  rw [h1, map_zero, zero_add] at hx
+  exact Prod.ext h1 (Subtype.ext hx)
 
 section KerProdMap
 
