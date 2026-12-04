@@ -185,11 +185,18 @@ noncomputable def baseChangeSectionMulEquiv (s : Y ⟶ X) (G : Grp (Over X)) :
 theorem baseChangeSectionMulEquiv_apply_left (s : Y ⟶ X) (G : Grp (Over X))
     (P : 𝟙_ (Over Y) ⟶ ((Over.pullback s).mapGrp.obj G).X) :
     (baseChangeSectionMulEquiv s G P).left = P.left ≫ Limits.pullback.fst G.X.hom s := by
-  simp only [baseChangeSectionMulEquiv, Iso.groupIsoToMulEquiv, Functor.mapIso_hom,
-    yonedaGrpObj_map, yonedaMonObj_map, Iso.op_hom, Quiver.Hom.unop_op]
+  -- The coercions of the multiplicative equivalence and the forward group morphism
+  -- compute to the same function; Mathlib has no named application lemma for this.
+  have groupIsoToMulEquiv_apply {M N : GrpCat.{u}} (e : M ≅ N) (p : M) :
+      e.groupIsoToMulEquiv p = e.hom p := rfl
+  rw [← baseChangePointMulEquiv_apply_left s G (𝟙_ (Over Y)) P]
+  unfold baseChangeSectionMulEquiv
+  -- The carriers of the Yoneda group objects reduce to the relative point sets.
+  rewrite (config := { transparency := .default })
+    [MulEquiv.trans_apply, groupIsoToMulEquiv_apply]
   -- The forward Yoneda map precomposes by the identity on the underlying scheme.
-  dsimp [MulEquiv.trans, MonoidHom.toMulEquiv]
-  exact mapPullbackAdj_homEquiv_symm_left s G (𝟙_ (Over Y)) P
+  simp only [Functor.mapIso_hom, yonedaGrpObj_map, yonedaMonObj_map, Iso.op_hom,
+    Quiver.Hom.unop_op]
 
 /-- The identity point of a base change projects to the identity point of the original group
 scheme. -/

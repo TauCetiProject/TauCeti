@@ -72,20 +72,20 @@ theorem fractionRingReductionHom_injOn_pow_eq_one_of_isUnit
     Set.InjOn (A.fractionRingReductionHom K) {P | P ^ n = 1} := by
   let s := Spec.map (CommRingCat.ofHom (algebraMap R K))
   let r := Spec.map (CommRingCat.ofHom (IsLocalRing.residue R))
-  let e := GroupScheme.baseChangeSectionMulEquiv s (Grp.mk A.toOver)
+  let e : (𝟙_ (Over (Spec (.of K))) ⟶ (A.baseChange s).toOver) ≃* _ :=
+    GroupScheme.baseChangeSectionMulEquiv s (Grp.mk A.toOver)
   let : IsCommMonObj
       (A.baseChange (Spec.map (CommRingCat.ofHom (algebraMap R K)))).toOver :=
     (A.baseChange s).toAbelianVariety.isCommMonObj
   intro P hP Q hQ hred
   simp only [Set.mem_ofPred_eq] at hP hQ
   have hc : Commute P Q := Commute.all _ _
-  have heP : e P ^ n = 1 := (map_pow e P n).symm.trans
-    ((congrArg e hP).trans (map_one e))
-  have heQ : e Q ^ n = 1 := (map_pow e Q n).symm.trans
-    ((congrArg e hQ).trans (map_one e))
+  have map_torsion (T : 𝟙_ (Over (Spec (.of K))) ⟶ (A.baseChange s).toOver)
+      (hT : T ^ n = 1) : e T ^ n = 1 := by
+    rw [← map_pow e T n, hT, map_one]
   apply e.injective
   apply GroupScheme.eq_of_fractionRingReductionHom_eq_of_pow_eq_one A.toOver K hn
-    (hc.map e) heP heQ
+    (hc.map e) (map_torsion P hP) (map_torsion Q hQ)
   have h := congrArg (GroupScheme.baseChangeSectionMulEquiv r (Grp.mk A.toOver)) hred
   exact (A.baseChangeSectionMulEquiv_fractionRingReductionHom K P).symm.trans
     (h.trans (A.baseChangeSectionMulEquiv_fractionRingReductionHom K Q))
