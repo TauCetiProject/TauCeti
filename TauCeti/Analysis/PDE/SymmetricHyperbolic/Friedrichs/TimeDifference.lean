@@ -37,14 +37,6 @@ namespace TauCeti.SymmetricHyperbolic.LatticeGrid
 
 variable {n N : ℕ}
 
-/-- The discrete norms of increasing order increase. -/
-theorem higherGridNorm_mono (h : ℝ) {r r' : ℕ} (hr : r ≤ r') (v : State n N) :
-    higherGridNorm h r v ≤ higherGridNorm h r' v := by
-  rw [higherGridNorm_def, higherGridNorm_def]
-  exact Finset.sum_le_sum_of_subset_of_nonneg
-    (fun α hα ↦ mem_multiIndicesLE.2 ((mem_multiIndicesLE.1 hα).trans hr))
-    fun _ _ _ ↦ gridNorm_nonneg h _
-
 /-- **The change of the Friedrichs operator.** For `h > 0`, `k ≥ 0` and coefficients with
 `|aᵢ(j) ξ| ≤ Λ |ξ|`, `‖P w − w‖_h ≤ (h²/2n) Σᵢ ‖D₊ᵢD₊ᵢ w‖_h + k Λ Σᵢ ‖D₊ᵢ w‖_h`. -/
 theorem gridNorm_friedrichsOp_sub_le {h k Λ : ℝ} (hh : 0 < h) (hk : 0 ≤ k) (hn : n ≠ 0)
