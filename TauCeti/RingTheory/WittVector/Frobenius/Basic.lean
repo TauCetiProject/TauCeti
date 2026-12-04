@@ -37,8 +37,6 @@ inverse of `V`, a frame in the sense of displays.
   homomorphism `f`.
 * `WittVector.map_iterate_verschiebung` : `W(f) (Vⁿ x) = Vⁿ (W(f) x)` for every ring
   homomorphism `f`.
-* `WittVector.iterate_verschiebung_coeff_self` : the `n`-th coordinate of `Vⁿ x` is the zeroth
-  coordinate of `x`.
 * `WittVector.semiconj_map_frobeniusEquiv`, `WittVector.semiconj_map_frobeniusEquiv_symm`,
   `WittVector.map_frobeniusEquiv`, `WittVector.map_frobeniusEquiv_symm` : for perfect rings of
   characteristic `p`, `W(f)` commutes with `φ` and `φ⁻¹`.
@@ -92,12 +90,6 @@ theorem map_frobenius (f : R →+* S) (x : WittVector p R) :
 theorem map_iterate_verschiebung (f : R →+* S) (x : WittVector p R) (n : ℕ) :
     map f (verschiebung^[n] x) = verschiebung^[n] (map f x) :=
   Function.Semiconj.iterate_right (map_verschiebung f) n x
-
-/-- The `n`-th coordinate of `Vⁿ x` is the zeroth coordinate of `x`. -/
-@[simp]
-theorem iterate_verschiebung_coeff_self (x : WittVector p R) (n : ℕ) :
-    (verschiebung^[n] x).coeff n = x.coeff 0 := by
-  simpa using iterate_verschiebung_coeff x n 0
 
 section Perfect
 
