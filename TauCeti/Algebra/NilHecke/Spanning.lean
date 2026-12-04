@@ -40,19 +40,7 @@ variable {R : Type*} [CommRing R] {n : ℕ}
 private theorem prod_map_d_braidWord (i j : Fin (n - 1)) :
     ((CoxeterSystem.braidWord (CoxeterMatrix.A (n - 1)) i j).map (d (R := R))).prod =
       ((CoxeterSystem.braidWord (CoxeterMatrix.A (n - 1)) j i).map d).prod := by
-  rcases eq_or_ne i j with rfl | hij
-  · rfl
-  have hv : (i : ℕ) ≠ (j : ℕ) := fun h ↦ hij (Fin.ext h)
-  by_cases hadj : (i : ℕ) + 1 = j ∨ (j : ℕ) + 1 = i
-  · rw [CoxeterSystem.braidWord, coxeterMatrixA_eq_three hadj,
-      CoxeterSystem.braidWord, coxeterMatrixA_eq_three hadj.symm,
-      prod_map_alternatingWord_three, prod_map_alternatingWord_three]
-    exact (d_braid hadj).symm
-  · have h2 : (i : ℕ) + 2 ≤ j ∨ (j : ℕ) + 2 ≤ i := by omega
-    rw [CoxeterSystem.braidWord, coxeterMatrixA_eq_two h2,
-      CoxeterSystem.braidWord, coxeterMatrixA_eq_two h2.symm,
-      prod_map_alternatingWord_two, prod_map_alternatingWord_two]
-    exact (commute_d h2).eq
+  exact prod_map_braidWord_coxeterMatrixA d (fun h ↦ (commute_d h).eq) d_braid i j
 
 /-- The product of crossings along any reduced expression for a permutation. -/
 def dPerm (w : Equiv.Perm (Fin n)) : NilHeckeAlgebra R n :=
