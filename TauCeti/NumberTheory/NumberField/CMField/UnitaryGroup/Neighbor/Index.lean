@@ -93,19 +93,21 @@ subgroup `K₀` (`TauCeti.integralAdelicUnitaryGroup`), that is, when `g` has
 integral entries, equivalently when `g` maps `L` into itself. -/
 theorem relIndexLattice_eq_one_iff {g : finiteAdelicUnitaryGroup E ι} :
     relIndexLattice g = 1 ↔ g ∈ integralAdelicUnitaryGroup E ι := by
-  rw [relIndexLattice_def, AddSubgroup.relIndex_eq_one, mem_integralAdelicUnitaryGroup_iff]
+  rw [relIndexLattice_def, AddSubgroup.relIndex_eq_one]
   constructor
-  · intro h i j
+  · intro h
+    rw [mem_integralAdelicUnitaryGroup_iff]
+    intro i j
     have hs : (Pi.single j 1 : ι → 𝔸ᶠ[E]) ∈ FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι := by
       rw [FiniteAdeleRing.mem_piIntegralAdeles]
       intro k
       by_cases hk : k = j <;> simp [hk]
     simpa [Matrix.mulVec_single_one] using mem_comap_piIntegralAdeles.1 (h hs) i
-  · intro h a ha
+  · intro hg a ha
     rw [mem_comap_piIntegralAdeles]
-    intro i
-    rw [Matrix.mulVec, dotProduct]
-    exact sum_mem fun j _ ↦ mul_mem (h i j) (FiniteAdeleRing.mem_piIntegralAdeles.1 ha j)
+    exact (FiniteAdeleRing.forall_mulVec_mem_integralAdeles_iff
+      (mem_integralAdelicUnitaryGroup_iff_mem_range_integralGL.1 hg)).2
+      (FiniteAdeleRing.mem_piIntegralAdeles.1 ha)
 
 /-- The lattice index of the identity is `1`: the identity lies in `K₀`. -/
 @[simp]
@@ -119,13 +121,10 @@ theorem comap_piIntegralAdeles_eq_of_mem {k : finiteAdelicUnitaryGroup E ι}
     (FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι).comap
         (((k : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom) =
       FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι := by
-  have hle {k : finiteAdelicUnitaryGroup E ι} (hk : k ∈ integralAdelicUnitaryGroup E ι) :
-      FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι ≤
-        (FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι).comap
-          (((k : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom) :=
-    AddSubgroup.relIndex_eq_one.1 (relIndexLattice_eq_one_iff.2 hk)
-  refine le_antisymm (fun a ha ↦ ?_) (hle hk)
-  simpa [Matrix.mulVec_mulVec] using hle (inv_mem hk) ha
+  ext a
+  rw [mem_comap_piIntegralAdeles, FiniteAdeleRing.forall_mulVec_mem_integralAdeles_iff
+    (mem_integralAdelicUnitaryGroup_iff_mem_range_integralGL.1 hk),
+    FiniteAdeleRing.mem_piIntegralAdeles]
 
 /-- The lattice index is invariant under left multiplication by `K₀`. -/
 theorem relIndexLattice_mul_left_of_mem {k : finiteAdelicUnitaryGroup E ι}
