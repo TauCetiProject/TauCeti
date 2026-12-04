@@ -470,7 +470,7 @@ theorem conleyZehnderIndex_trans {A B C : GLSymplectic n ℝ} (γ₁ : Path A B)
 theorem conleyZehnderIndex_cast {A B A' B' : GLSymplectic n ℝ} (γ : Path A B) (hA : A' = A)
     (hB : B' = B) : conleyZehnderIndex (γ.cast hA hB) = conleyZehnderIndex γ := by
   subst hA hB
-  rfl
+  rw [Path.cast_rfl_rfl]
 
 /-- Reversing a path negates its Conley–Zehnder index. -/
 @[simp]

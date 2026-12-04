@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Analysis.Matrix.SymplecticGroup.ConleyZehnder.Parity
 public import TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.Weight
-import TauCeti.LinearAlgebra.Matrix.Charpoly.FinTwo
+import TauCeti.Data.SignType.Parity
+import TauCeti.LinearAlgebra.Matrix.Determinant.Reindex
 
 /-!
 # Four-twist labels of orbit tori from Conley–Zehnder indices
@@ -38,9 +39,9 @@ The determinant signs that the return map prescribes on the sign characters of t
   (`TauCeti.twistLabel_orbitTorusTwistSign_eq_ite_odd`).
 
 In particular the positive hyperbolic orbits, of label `(-, 0)`, are those of even index
-(`TauCeti.GLSymplectic.two_lt_trace_iff_even`), while the elliptic and negative hyperbolic orbits
-have odd index, and a negative hyperbolic orbit is told apart from an elliptic one by the parity of
-`CZ(γ) + CZ(γ²)`.
+(`TauCeti.GLSymplectic.two_lt_trace_iff_even_conleyZehnderIndex_fin_one`), while the elliptic
+and negative hyperbolic orbits have odd index, and a negative hyperbolic orbit is told apart from
+an elliptic one by the parity of `CZ(γ) + CZ(γ²)`.
 
 **The local zeta factor.** When every iterate of `B` is nondegenerate, the local series
 `f = f_(σ, i)` of the orbit torus, with `σ = (CZ(γ) odd)` and `i` the parity of `CZ(γ) + CZ(γ²)`,
@@ -61,8 +62,6 @@ rather than the determinant signs of their return maps, enter the comparison of 
   `(-1) ^ (1 - CZ(γ))`.
 * `TauCeti.twistLabel_orbitTorusTwistSign_eq_ite_odd`: its twist label is the parity of
   `CZ(γ) + CZ(γ²)`.
-* `TauCeti.GLSymplectic.two_lt_trace_iff_even`: a nondegenerate return map is positive hyperbolic
-  exactly when the index is even.
 * `TauCeti.X_mul_derivative_torusWeightSeries_of_conleyZehnderIndex_eq`: the logarithmic
   derivative of the local series is `∑_{k ≥ 1} (-1) ^ (1 - CZ(γᵏ)) t ^ k`.
 
@@ -83,11 +82,6 @@ open PowerSeries Matrix
 namespace TauCeti
 
 variable {B : GLSymplectic (Fin 1) ℝ}
-
-/-- Reindexing a matrix in the coordinates `Fin 1 ⊕ Fin 1` to `Fin 2` keeps `det (1 - M ^ k)`. -/
-private theorem det_one_sub_reindex_pow (M : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ) (k : ℕ) :
-    (1 - reindex finSumFinEquiv finSumFinEquiv M ^ k).det = (1 - M ^ k).det := by
-  rw [← det_reindexAlgEquiv ℝ ℝ finSumFinEquiv, map_sub, map_one, map_pow, coe_reindexAlgEquiv]
 
 /-- **The untwisted sign of an orbit torus is the parity of the index.** If a path `γ` of
 symplectic matrices from the identity to the return map `B`, without the eigenvalue `1`, has
@@ -117,45 +111,8 @@ theorem twistLabel_orbitTorusTwistSign_eq_ite_odd (γ₁ : Path 1 B) (γ₂ : Pa
   have hs := GLSymplectic.sign_det_one_add_eq_negOnePow γ₁ γ₂ hB h₁ h₂
   have hiff : (1 + ((B : GL (Fin 1 ⊕ Fin 1) ℝ) :
       Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ)).det < 0 ↔ Odd (k₁ + k₂) := by
-    rw [← sign_eq_neg_one_iff, ← Int.negOnePow_eq_neg_one_iff, ← Units.val_eq_neg_one, ← hs]
-    generalize SignType.sign (1 + ((B : GL (Fin 1 ⊕ Fin 1) ℝ) :
-      Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ)).det = s
-    cases s <;> decide
-  have hdet : (1 + reindex finSumFinEquiv finSumFinEquiv
-      ((B : GL (Fin 1 ⊕ Fin 1) ℝ) : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ)).det =
-      (1 + ((B : GL (Fin 1 ⊕ Fin 1) ℝ) : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ)).det := by
-    rw [← det_reindexAlgEquiv ℝ ℝ finSumFinEquiv, map_add, map_one, coe_reindexAlgEquiv]
-  simp only [twistLabel_orbitTorusTwistSign, hdet, hiff]
-
-namespace GLSymplectic
-
-/-- **Positive hyperbolic orbits have even index.** A real symplectic `2 × 2` matrix `B` without
-the eigenvalue `1` is positive hyperbolic, `2 < trace B`, exactly when the Conley–Zehnder index of
-a path from the identity to `B` is even. -/
-theorem two_lt_trace_iff_even (γ : Path 1 B)
-    (hB : (1 - ((B : GL (Fin 1 ⊕ Fin 1) ℝ) : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ)).det ≠ 0)
-    {k : ℤ} (hk : conleyZehnderIndex γ = k) :
-    2 < ((B : GL (Fin 1 ⊕ Fin 1) ℝ) : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ).trace ↔
-      Even k := by
-  set M := ((B : GL (Fin 1 ⊕ Fin 1) ℝ) : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ)
-  have hdet : M.det = 1 := SymplecticGroup.det_eq_one (mem_iff_mem_symplecticGroup.1 B.property)
-  have htr : (reindex finSumFinEquiv finSumFinEquiv M).trace = M.trace := by
-    simp only [trace, diag, reindex_apply, submatrix_apply]
-    exact Equiv.sum_comp finSumFinEquiv.symm fun i ↦ M i i
-  have h₁ : (1 - M).det = 2 - M.trace := by
-    have h := det_one_sub_reindex_pow M 1
-    rw [pow_one, pow_one, det_one_sub_fin_two, det_reindex_self, hdet, htr] at h
-    rw [← h]
-    ring
-  have hs := sign_det_one_sub_eq_negOnePow γ hB hk
-  rw [Fintype.card_fin, Nat.cast_one] at hs
-  rw [← sub_neg, ← h₁, ← sign_eq_neg_one_iff,
-    show Even k ↔ Odd (1 - k) by simp [Int.odd_sub, parity_simps],
-    ← Int.negOnePow_eq_neg_one_iff, ← Units.val_eq_neg_one, ← hs]
-  generalize SignType.sign (1 - M).det = s
-  cases s <;> decide
-
-end GLSymplectic
+    rw [← sign_eq_neg_one_iff, SignType.eq_neg_one_iff_odd_of_coe_eq_negOnePow hs]
+  simp only [twistLabel_orbitTorusTwistSign, det_one_add_reindex, hiff]
 
 /-- **Orbit-torus weights are local zeta factors, with the label from Conley–Zehnder indices.**
 Let `γ k` be paths of symplectic matrices from the identity to the iterates `B ^ k` of the return
@@ -185,10 +142,8 @@ theorem X_mul_derivative_torusWeightSeries_of_conleyZehnderIndex_eq
     rw [GLSymplectic.conleyZehnderIndex_cast, hc 1 one_ne_zero]
   have hσ : orbitTorusTwistSign (reindex finSumFinEquiv finSumFinEquiv M) 0 = 1 ↔ Odd (c 1) := by
     have hs := orbitTorusTwistSign_zero_eq_negOnePow _ (by simpa using hB 1 one_ne_zero) h₁
-    rw [show Odd (c 1) ↔ Even (1 - c 1) by simp [Int.even_sub, parity_simps],
-      ← Int.negOnePow_eq_one_iff, ← Units.val_eq_one, ← hs]
-    generalize orbitTorusTwistSign (reindex finSumFinEquiv finSumFinEquiv M) 0 = s
-    cases s <;> decide
+    rw [SignType.eq_one_iff_even_of_coe_eq_negOnePow hs]
+    simp [Int.even_sub, parity_simps]
   have key := X_mul_derivative_torusWeightSeries_orbitTorusTwistSign hdet hP
   rw [decide_eq_decide.2 hσ, twistLabel_orbitTorusTwistSign_eq_ite_odd _ (γ 2)
     (hB 2 two_ne_zero) h₁ (hc 2 two_ne_zero)] at key
