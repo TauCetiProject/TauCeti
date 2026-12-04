@@ -17,7 +17,10 @@ Write a square matrix `A` over a field as `A = D + L + U`, with `D` its diagonal
 its strictly lower and strictly upper triangular parts, and put `L' = D⁻¹ * L`, `U' = D⁻¹ * U`.
 When the diagonal entries of `A` are nonzero, the Jacobi matrix is `-(L' + U')`. The matrix `A` is
 *consistently ordered* (`Matrix.IsConsistentlyOrdered`) if the characteristic polynomial of
-`z • L' + z⁻¹ • U'` does not depend on `z ≠ 0`. This is the hypothesis of D. M. Young's theory of
+`z • L' + z⁻¹ • U'` does not depend on `z ≠ 0`. Here `D⁻¹` is Mathlib's matrix inverse, which is
+`0` when `D` is singular, so a matrix with a zero diagonal entry is consistently ordered for
+trivial reasons; the notion is meaningful only for nonzero diagonal entries, which all the results
+on the Jacobi and SOR matrices below assume. This is the hypothesis of D. M. Young's theory of
 successive over-relaxation, which relates the eigenvalues of the SOR matrix to those of the
 Jacobi matrix and so determines the optimal relaxation parameter.
 
@@ -26,10 +29,12 @@ vector: if the indices carry levels `b i` such that every nonzero off-diagonal e
 `A j i`, with `i < j` has `b j = b i + 1`, then `A` is consistently ordered, since conjugating
 `L' + U'` by `diagonal (z ^ b ·)` multiplies `L'` by `z` and `U'` by `z⁻¹`. Monotone levels
 joining adjacent indices (`Matrix.isConsistentlyOrdered_of_monotone`) and tridiagonal matrices
-(`Matrix.isConsistentlyOrdered_of_isUpperHessenberg`) are special cases.
+(`Matrix.isConsistentlyOrdered_of_isUpperHessenberg_of_isUpperHessenberg_transpose`) are
+special cases.
 
 Young's relation is proved through the determinant identity
-`det (t - sorMatrix A ω) = det ((t + ω - 1) • 1 + ω • (t • L' + U'))`. For `t = z ^ 2` the matrix
+`det (t - sorMatrix A ω) = det ((t + ω - 1) • 1 + ω • (t • L' + U'))`
+(`Matrix.det_scalar_sub_sorMatrix`). For `t = z ^ 2` the matrix
 `t • L' + U'` is `z • (z • L' + z⁻¹ • U')`, whose characteristic polynomial consistent ordering
 replaces by that of `L' + U'`.
 
@@ -38,7 +43,8 @@ replaces by that of `L' + U'`.
 * `Matrix.IsConsistentlyOrdered A`: the characteristic polynomial of `z • L' + z⁻¹ • U'` does not
   depend on `z ≠ 0`.
 * `Matrix.isConsistentlyOrdered_of_levels`, `Matrix.isConsistentlyOrdered_of_monotone`,
-  `Matrix.isConsistentlyOrdered_of_isUpperHessenberg`: criteria for consistent ordering.
+  `Matrix.isConsistentlyOrdered_of_isUpperHessenberg_of_isUpperHessenberg_transpose`: criteria
+  for consistent ordering.
 * `Matrix.IsConsistentlyOrdered.charpoly_smul_add_inv_smul_eq_charpoly_jacobiMatrix`: for
   `z ≠ 0`, `z • L' + z⁻¹ • U'` has the characteristic polynomial of the Jacobi matrix.
 * `Matrix.IsConsistentlyOrdered.neg_mem_spectrum_jacobiMatrix`: the spectrum of the Jacobi matrix
@@ -76,7 +82,11 @@ variable [DecidableEq ι] [LT ι] [DecidableLT ι]
 
 /-- A square matrix `A` is *consistently ordered* if the characteristic polynomial of
 `z • (D⁻¹ * L) + z⁻¹ • (D⁻¹ * U)` is the same for every `z ≠ 0`, where `D`, `L` and `U` are the
-diagonal, the strictly lower and the strictly upper triangular parts of `A`. -/
+diagonal, the strictly lower and the strictly upper triangular parts of `A`.
+
+Here `D⁻¹` is Mathlib's matrix inverse, which is `0` when `D` is singular, so every matrix with a
+zero diagonal entry satisfies this definition trivially. The notion is meaningful only when the
+diagonal entries of `A` are nonzero, the hypothesis `hD` of Young's relation. -/
 def IsConsistentlyOrdered (A : Matrix ι ι K) : Prop :=
   ∀ z : K, z ≠ 0 →
     (z • ((diagonal A.diag)⁻¹ * strictLowerPart A) +
@@ -127,7 +137,7 @@ theorem isConsistentlyOrdered_of_levels (A : Matrix ι ι K) (b : ι → ℕ)
         ring
   have hdet : (diagonal fun i ↦ z ^ b i).det ≠ 0 := by
     simp [det_diagonal, Finset.prod_ne_zero_iff, hz]
-  exact mul_left_cancel₀ (C_ne_zero.mpr hdet) (C_det_mul_charpoly_of_mul_eq_mul hS)
+  exact charpoly_eq_of_mul_eq_mul hdet hS
 
 /-- **A criterion for consistent ordering.** If `b` is a monotone labelling of the indices by
 levels and every nonzero off-diagonal entry of `A` joins adjacent levels, then `A` is
@@ -143,7 +153,8 @@ theorem isConsistentlyOrdered_of_monotone (A : Matrix ι ι K) (b : ι → ℕ) 
 
 /-- A tridiagonal matrix, one whose entries off the three central diagonals vanish, is
 consistently ordered. -/
-theorem isConsistentlyOrdered_of_isUpperHessenberg {n : ℕ} {A : Matrix (Fin n) (Fin n) K}
+theorem isConsistentlyOrdered_of_isUpperHessenberg_of_isUpperHessenberg_transpose {n : ℕ}
+    {A : Matrix (Fin n) (Fin n) K}
     (hA : A.IsUpperHessenberg) (hAt : Aᵀ.IsUpperHessenberg) : A.IsConsistentlyOrdered := by
   rw [isUpperHessenberg_fin_iff] at hA hAt
   refine isConsistentlyOrdered_of_monotone A Fin.val (fun _ _ h ↦ h) fun i j hij h ↦ ?_
@@ -187,30 +198,6 @@ theorem IsConsistentlyOrdered.neg_mem_spectrum_jacobiMatrix (hA : A.IsConsistent
     ← mem_spectrum_iff_isRoot_charpoly]
   exact hμ
 
-/-- The determinant identity behind Young's relation:
-`det (t - sorMatrix A ω) = det ((t + ω - 1) • 1 + ω • (t • (D⁻¹ * L) + D⁻¹ * U))` when the
-diagonal entries of `A` are nonzero. -/
-private theorem eval_charpoly_sorMatrix (hD : ∀ i, A i i ≠ 0) (ω t : K) :
-    (sorMatrix A ω).charpoly.eval t =
-      ((t + ω - 1) • 1 + ω • (t • ((diagonal A.diag)⁻¹ * strictLowerPart A) +
-        (diagonal A.diag)⁻¹ * strictUpperPart A)).det := by
-  have hu : ∀ i, IsUnit (A i i) := fun i ↦ (hD i).isUnit
-  have hDD : diagonal A.diag * (diagonal A.diag)⁻¹ = 1 :=
-    mul_nonsing_inv _ (isUnit_det_diagonal_diag hu)
-  -- Multiply `t - sorMatrix A ω` on the left by `D + ω • L` and factor out `D`.
-  have hP : (diagonal A.diag + ω • strictLowerPart A) * (scalar ι t - sorMatrix A ω) =
-      diagonal A.diag * ((t + ω - 1) • 1 + ω • (t • ((diagonal A.diag)⁻¹ * strictLowerPart A) +
-        (diagonal A.diag)⁻¹ * strictUpperPart A)) := by
-    rw [Matrix.mul_sub, diagonal_add_smul_strictLowerPart_mul_sorMatrix hu, scalar_apply,
-      ← smul_one_eq_diagonal, Matrix.mul_smul, Matrix.mul_one, Matrix.mul_add, Matrix.mul_smul,
-      Matrix.mul_one, Matrix.mul_smul, Matrix.mul_add, Matrix.mul_smul, ← Matrix.mul_assoc,
-      ← Matrix.mul_assoc, hDD, Matrix.one_mul, Matrix.one_mul]
-    module
-  have hdet := congrArg det hP
-  rw [det_mul, det_mul, det_diagonal_add_smul_strictLowerPart, det_diagonal] at hdet
-  rw [eval_charpoly]
-  exact mul_left_cancel₀ (Finset.prod_ne_zero_iff.mpr fun i _ ↦ hD i) hdet
-
 /-- **Young's relation, for a square eigenvalue.** If `A` is consistently ordered with nonzero
 diagonal entries, `ω ≠ 0` and `z ≠ 0`, then `z ^ 2` is an eigenvalue of the SOR matrix with
 relaxation parameter `ω` exactly when `(z ^ 2 + ω - 1) / (ω * z)` is an eigenvalue of the Jacobi
@@ -236,8 +223,8 @@ theorem IsConsistentlyOrdered.sq_mem_spectrum_sorMatrix_iff (hA : A.IsConsistent
     simp only [smul_sub, smul_add, smul_smul, h₀, h₁, h₂]
     module
   rw [mem_spectrum_iff_isRoot_charpoly, mem_spectrum_iff_isRoot_charpoly, IsRoot.def,
-    IsRoot.def, eval_charpoly_sorMatrix hD, hmat, det_smul, ← eval_charpoly, hcp,
-    mul_eq_zero_iff_left (pow_ne_zero _ hωz)]
+    IsRoot.def, eval_charpoly, det_scalar_sub_sorMatrix (fun i ↦ (hD i).isUnit), hmat, det_smul,
+    ← eval_charpoly, hcp, mul_eq_zero_iff_left (pow_ne_zero _ hωz)]
 
 /-- **Young's relation.** If `A` is consistently ordered with nonzero diagonal entries and
 `ω ≠ 0`, a nonzero square `λ` is an eigenvalue of the SOR matrix with relaxation parameter `ω`
@@ -282,14 +269,13 @@ theorem IsConsistentlyOrdered.mem_spectrum_sorMatrix_iff [IsAlgClosed K]
   cases isEmpty_or_nonempty ι
   · simp [spectrum.of_subsingleton]
   obtain ⟨μ, hμ⟩ := spectrum.nonempty_of_isAlgClosed_of_finiteDimensional K (jacobiMatrix A)
-  rw [show (∃ μ ∈ spectrum K (jacobiMatrix A), lam + ω - 1 = 0) ↔ lam + ω - 1 = 0 from
-    ⟨fun ⟨_, _, h⟩ ↦ h, fun h ↦ ⟨μ, hμ, h⟩⟩]
+  have hex : (∃ μ ∈ spectrum K (jacobiMatrix A), lam + ω - 1 = 0) ↔ lam + ω - 1 = 0 :=
+    ⟨fun ⟨_, _, h⟩ ↦ h, fun h ↦ ⟨μ, hμ, h⟩⟩
+  rw [hex]
   rcases not_and_or.mp h with hω | hlam
-  · rw [not_not.mp hω, sorMatrix_zero fun i ↦ (hD i).isUnit, spectrum.one_eq,
-      Set.mem_singleton_iff, add_zero, sub_eq_zero]
-  · rw [not_not.mp hlam, spectrum.zero_mem_iff, isUnit_iff_isUnit_det,
-      det_sorMatrix fun i ↦ (hD i).isUnit, isUnit_iff_ne_zero, not_not,
-      pow_eq_zero_iff Fintype.card_ne_zero, zero_add, sub_eq_zero, sub_eq_zero, eq_comm]
+  · simp [not_not.mp hω, sorMatrix_zero fun i ↦ (hD i).isUnit, sub_eq_zero]
+  · simp [not_not.mp hlam, spectrum.zero_mem_iff, isUnit_iff_isUnit_det,
+      det_sorMatrix fun i ↦ (hD i).isUnit, sub_eq_zero, eq_comm (b := (1 : K))]
 
 end Young
 
