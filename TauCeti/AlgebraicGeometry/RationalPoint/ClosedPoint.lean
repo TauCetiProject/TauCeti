@@ -71,6 +71,8 @@ theorem natCard_subtype_apply_closedPoint [Finite L] (a : X ⟶ Spec (.of k)) (x
     Nat.card {p : {p : Spec (.of L) ⟶ X // p ≫ a = Spec.algebraMap k L} //
       p.val (IsLocalRing.closedPoint L) = x} =
       if a.residueDegree x ∣ Module.finrank k L then a.residueDegree x else 0 := by
+  -- The local `Over` instance makes `X ↘ Spec (.of k)` reduce to `a` in both the
+  -- residue-degree comparison and the domain condition on points in the fibre equivalence.
   let : X.Over (Spec (.of k)) := ⟨a⟩
   have hd : a.residueDegree x = Module.finrank k (X.residueField x) :=
     X.residueDegree_over_eq_finrank x
@@ -100,6 +102,8 @@ theorem range_apply_closedPoint [Finite L] (a : X ⟶ Spec (.of k)) [LocallyOfFi
     Set.range (fun p : {p : Spec (.of L) ⟶ X // p ≫ a = Spec.algebraMap k L} ↦
       p.val (IsLocalRing.closedPoint L)) =
       {x : X | x ∈ closedPoints X ∧ a.residueDegree x ∣ Module.finrank k L} := by
+  -- The `Over` projection reduces to `a`, so the fibre equivalence uses the given
+  -- equation of morphisms over the base without a transport.
   let : X.Over (Spec (.of k)) := ⟨a⟩
   ext x
   have hd : a.residueDegree x = Module.finrank k (X.residueField x) :=
@@ -173,9 +177,11 @@ theorem numberOfRationalPoints_eq_sum_closedPointDegrees [Finite L]
           Equiv.subtypeEquivRight fun x ↦ by
             rw [hC, a.mem_closedPointsOfDegree_iff]
             exact ⟨fun h ↦ ⟨h.1.1, h.2⟩, fun h ↦ ⟨⟨h.1, h.2 ▸ hd'⟩, h.2⟩⟩
-      simp only [Finset.sum_const, nsmul_eq_mul, ← Fintype.card_subtype,
-        ← Nat.card_eq_fintype_card, Nat.card_congr f, ← a.closedPointCount_def, Nat.cast_id,
-        Nat.mul_comm]
+      have hCount : a.closedPointCount d =
+          ((Finset.univ : Finset C).filter (fun x ↦ a.residueDegree x.val = d)).card := by
+        rw [a.closedPointCount_def, ← Nat.card_congr f, Nat.card_eq_fintype_card,
+          Fintype.card_subtype]
+      rw [Finset.sum_const_nat (fun _ _ ↦ rfl), hCount, Nat.mul_comm]
 
 /-- **Closed-point divisor sum.** For a positive degree `r`, the number of points over the
 degree-`r` extension of the base field is `∑_{d ∣ r} d a_d`, where `a_d` counts the closed
