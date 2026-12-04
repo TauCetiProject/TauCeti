@@ -36,6 +36,10 @@ condition `p ∈ I + φ(I) A` on the ideal `I = (E)` of the Breuil–Kisin prism
 
 * `TauCeti.frobenius_powerSeries_wittVector`, `TauCeti.frobenius_X_powerSeries_wittVector`: its
   Frobenius `∑ aₙ uⁿ ↦ ∑ σ(aₙ) u ^ (p n)` and `φ(u) = u ^ p`.
+* `TauCeti.RingTheory.Prismatic.BreuilKisin.monoidFrobenius_apply` computes the Frobenius of
+  the prelog chart `n ↦ u ^ n` as `n ↦ p * n`.
+* `TauCeti.RingTheory.Prismatic.BreuilKisin.alpha_monoidFrobenius` shows that this chart
+  intertwines the monoid and ring Frobenius maps.
 * `TauCeti.isDistinguished_powerSeries_wittVector_iff`: a power series over `W(k)` is
   distinguished exactly when its constant coefficient is.
 * `TauCeti.isDistinguished_coe_of_isEisensteinAt`: Eisenstein polynomials are distinguished.
@@ -100,6 +104,41 @@ theorem isDistinguished_powerSeries_wittVector_iff (f : (WittVector p k)⟦X⟧)
   isDistinguished_powerSeries_iff WittVector.isRegular_natCast f
 
 end PerfectRing
+
+namespace RingTheory.Prismatic.BreuilKisin
+
+/-- The prelog chart `α` of `W(k)⟦u⟧` sends `n` to `u ^ n`. -/
+def alpha (p : ℕ) (k : Type*) [Fact p.Prime] [CommRing k] :
+    Multiplicative ℕ →* (WittVector p k)⟦X⟧ :=
+  powersHom _ PowerSeries.X
+
+/-- Evaluating the chart at `n` gives the corresponding power of `u`. -/
+@[simp]
+theorem alpha_apply (p : ℕ) (k : Type*) [Fact p.Prime] [CommRing k] (n : Multiplicative ℕ) :
+    alpha p k n = PowerSeries.X ^ n.toAdd :=
+  powersHom_apply _ _
+
+/-- The rank-one monoid Frobenius of the Breuil–Kisin chart is the `p`-th power map
+(Koshikawa, Remark 2.3). -/
+def monoidFrobenius (p : ℕ) : Multiplicative ℕ →* Multiplicative ℕ :=
+  powMonoidHom p
+
+/-- In additive notation, the monoid Frobenius sends `n` to `p * n`. -/
+@[simp]
+theorem monoidFrobenius_apply (p : ℕ) (n : Multiplicative ℕ) :
+    (monoidFrobenius p n).toAdd = p * n.toAdd := by
+  rw [monoidFrobenius, powMonoidHom_apply, toAdd_pow, Nat.nsmul_eq_mul]
+
+/-- The prelog chart `α` intertwines the monoid Frobenius with the Frobenius of `W(k)⟦u⟧`
+for a perfect ring `k` of characteristic `p`. -/
+theorem alpha_monoidFrobenius (p : ℕ) [Fact p.Prime] {k : Type*} [CommRing k]
+    [CharP k p] [PerfectRing k p] (n : Multiplicative ℕ) :
+    alpha p k (monoidFrobenius p n) = frobenius p (WittVector p k)⟦X⟧ (alpha p k n) := by
+  have hX : frobenius p (WittVector p k)⟦X⟧ PowerSeries.X = PowerSeries.X ^ p :=
+    frobenius_X_powerSeries_wittVector
+  simp only [alpha_apply, monoidFrobenius_apply, map_pow, hX, pow_mul]
+
+end RingTheory.Prismatic.BreuilKisin
 
 section PerfectField
 
