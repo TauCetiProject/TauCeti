@@ -6,25 +6,24 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.DiracSystem.Scattering.Riccati
-import TauCeti.Analysis.ODE.Propagator.CoshSinh
+import TauCeti.Analysis.ODE.DiracSystem.Constant
 
 /-!
 # The scattering functions of a constant potential
 
-For the constant potential `q = c` and a spectral parameter `z`, the Dirac coefficient `K`
-(`TauCeti.diracCoeff`) is constant in time and squares to the scalar `|c|² - z²`
-(`TauCeti.diracCoeff_const_mul_self`). So for `κ ≠ 0` with `κ² = |c|² - z²` the fundamental matrix
-is `M_c(t, z) = cosh(tκ) + (sinh(tκ) / κ) K` (`TauCeti.diracFundamentalMatrix_const`), and for
-`z² = |c|²` it is `1 + t K` (`TauCeti.diracFundamentalMatrix_const_of_sq_eq`). Conjugating by the
-change of basis and the gauge of the scattering matrix gives the scattering functions in closed
-form (`TauCeti.diracScatteringA_const`, `TauCeti.diracScatteringB_const`,
+For the constant potential `q = c`, a spectral parameter `z` and `κ ≠ 0` with
+`κ² = |c|² - z²`, the fundamental matrix is `M_c(t, z) = cosh(tκ) + (sinh(tκ) / κ) K` for the
+constant Dirac coefficient `K` (`TauCeti.diracFundamentalMatrix_const`). Conjugating by the change
+of basis and the gauge of the scattering matrix gives the scattering matrix
+(`TauCeti.diracScatteringMatrix_const`) and the scattering functions in closed form
+(`TauCeti.diracScatteringA_const`, `TauCeti.diracScatteringB_const`,
 `TauCeti.diracScatteringRho_const`):
 
 * `a(t, z) = e^{itz} (cosh(tκ) - iz sinh(tκ) / κ)`,
 * `b(t, z) = e^{itz} c sinh(tκ) / κ`,
 * `ρ(t, z) = c sinh(tκ) / (κ cosh(tκ) - iz sinh(tκ))`.
 
-At `z = 0` and `κ = |c|` these are `TauCeti.diracScatteringA_const_zero` and
+At `z = 0` and `κ = |c|` these give `TauCeti.diracScatteringA_const_zero` and
 `TauCeti.diracScatteringB_const_zero`.
 -/
 
@@ -33,54 +32,6 @@ public section
 open Complex Matrix MeasureTheory Set ComplexConjugate
 
 namespace TauCeti
-
-/-- For a constant potential the Dirac coefficient squares to the scalar `|c|² - z²`. -/
-theorem diracCoeff_const_mul_self (c z : ℂ) (s : ℝ) :
-    diracCoeff (fun _ ↦ c) z s * diracCoeff (fun _ ↦ c) z s = ((‖c‖ : ℂ) ^ 2 - z ^ 2) • 1 := by
-  have h : (‖c‖ : ℂ) ^ 2 = (c.re : ℂ) ^ 2 + (c.im : ℂ) ^ 2 := by
-    rw [← ofReal_pow, Complex.sq_norm, normSq_apply]
-    push_cast
-    ring
-  rw [h, diracCoeff_def]
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two] <;> ring
-
-/-- For a constant potential the Dirac coefficient does not depend on the time. -/
-theorem diracCoeff_const_apply (c z : ℂ) (s : ℝ) :
-    diracCoeff (fun _ ↦ c) z s = diracCoeff (fun _ ↦ c) z 0 := by
-  simp only [diracCoeff_def]
-
-/-- **The fundamental matrix of a constant potential.** If `κ ≠ 0` and `κ² = |c|² - z²`, then
-`M_c(t, z) = cosh(tκ) + (sinh(tκ) / κ) K` for the constant Dirac coefficient `K`. -/
-theorem diracFundamentalMatrix_const (c z : ℂ) {κ : ℂ} (hκ : κ ≠ 0)
-    (hκ2 : κ ^ 2 = (‖c‖ : ℂ) ^ 2 - z ^ 2) (t : ℝ) :
-    diracFundamentalMatrix (fun _ ↦ c) t z =
-      cosh (t * κ) • 1 + (sinh (t * κ) / κ) • diracCoeff (fun _ ↦ c) z 0 := by
-  have hP : (fun s ↦ toEuclideanCLM (n := Fin 2) (𝕜 := ℂ) (diracCoeff (fun _ ↦ c) z s)) =
-      fun _ ↦ toEuclideanCLM (n := Fin 2) (𝕜 := ℂ) (diracCoeff (fun _ ↦ c) z 0) :=
-    funext fun s ↦ by rw [diracCoeff_const_apply]
-  have hKK : toEuclideanCLM (n := Fin 2) (𝕜 := ℂ) (diracCoeff (fun _ ↦ c) z 0) *
-      toEuclideanCLM (n := Fin 2) (𝕜 := ℂ) (diracCoeff (fun _ ↦ c) z 0) = κ ^ 2 • 1 := by
-    rw [← map_mul, diracCoeff_const_mul_self, hκ2, map_smul, map_one]
-  apply EquivLike.injective (toEuclideanCLM (n := Fin 2) (𝕜 := ℂ))
-  rw [toEuclideanCLM_diracFundamentalMatrix, hP,
-    propagator_const_eq_cosh_add_sinh_of_sq_eq hκ hKK, sub_zero]
-  simp only [map_add, map_smul, map_one]
-
-/-- **The fundamental matrix of a constant potential at `z² = |c|²`.** Then the Dirac coefficient
-`K` squares to zero and `M_c(t, z) = 1 + t K`. -/
-theorem diracFundamentalMatrix_const_of_sq_eq (c z : ℂ) (hz : z ^ 2 = (‖c‖ : ℂ) ^ 2) (t : ℝ) :
-    diracFundamentalMatrix (fun _ ↦ c) t z = 1 + (t : ℂ) • diracCoeff (fun _ ↦ c) z 0 := by
-  have hP : (fun s ↦ toEuclideanCLM (n := Fin 2) (𝕜 := ℂ) (diracCoeff (fun _ ↦ c) z s)) =
-      fun _ ↦ toEuclideanCLM (n := Fin 2) (𝕜 := ℂ) (diracCoeff (fun _ ↦ c) z 0) :=
-    funext fun s ↦ by rw [diracCoeff_const_apply]
-  have hKK : toEuclideanCLM (n := Fin 2) (𝕜 := ℂ) (diracCoeff (fun _ ↦ c) z 0) *
-      toEuclideanCLM (n := Fin 2) (𝕜 := ℂ) (diracCoeff (fun _ ↦ c) z 0) = 0 := by
-    rw [← map_mul, diracCoeff_const_mul_self, hz, sub_self, zero_smul, map_zero]
-  apply EquivLike.injective (toEuclideanCLM (n := Fin 2) (𝕜 := ℂ))
-  rw [toEuclideanCLM_diracFundamentalMatrix, hP, propagator_const_eq_one_add_of_sq_eq_zero hKK,
-    sub_zero]
-  simp only [map_add, map_smul, map_one]
 
 /-- **The scattering matrix of a constant potential.** If `κ ≠ 0` and `κ² = |c|² - z²`, then with
 `C = cosh(tκ)` and `S = sinh(tκ) / κ`, `G(t, z)` is

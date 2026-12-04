@@ -56,11 +56,12 @@ theorem norm_sq_diracScatteringRho_const (c : ℂ) {x : ℝ} (hx : ‖c‖ < |x|
   have hden : (l : ℂ) * I * co - I * x * (s * I) = (x * s : ℝ) + (l * co : ℝ) * I := by
     push_cast
     linear_combination (-(x : ℂ) * s) * I_sq
-  rw [hden, norm_div, norm_mul, norm_mul, norm_I, mul_one, div_pow, mul_pow, Complex.norm_real,
-    Real.norm_eq_abs, sq_abs, Complex.sq_norm ((x * s : ℝ) + (l * co : ℝ) * I), normSq_add_mul_I]
-  have hsc : s ^ 2 + co ^ 2 = 1 := Real.sin_sq_add_cos_sq _
+  rw [hden]
+  simp only [norm_div, norm_mul, norm_I, mul_one, div_pow, mul_pow, Complex.norm_real,
+    Real.norm_eq_abs, sq_abs]
+  rw [Complex.sq_norm ((x * s : ℝ) + (l * co : ℝ) * I), normSq_add_mul_I]
   congr 1
-  nlinarith [hsc, hl2]
+  linear_combination l ^ 2 * Real.sin_sq_add_cos_sq (l * T) - s ^ 2 * hl2
 
 /-- **At `x = 0`.** For a constant potential `c`, `ρ(T, 0) = (c / |c|) tanh(|c| T)`. -/
 theorem diracScatteringRho_const_zero (c : ℂ) (T : ℝ) :
