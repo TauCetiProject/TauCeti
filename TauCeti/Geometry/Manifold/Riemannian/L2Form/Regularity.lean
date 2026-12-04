@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.Measure.Chart
 public import TauCeti.Geometry.Manifold.Riemannian.L2Form.HodgeDecomposition
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmoothDensity
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.ChartCutoffs
+import TauCeti.Analysis.Distribution.OfFun
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Geometry.Manifold.ContMDiff.LocalRepresentative
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
@@ -422,6 +423,25 @@ variable {t : Trivialization (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
   (hw : AEMeasurable w (volume.restrict c.target)) (hw0 : ∀ y ∈ c.target, 0 < w y)
 
 include hμ hw hw0 in
+/-- The component along `v` of the pairing with `u`, in the chart `c` and the frame `t`, is the
+regular distribution of the chart reading of the pairing along `v`. -/
+private theorem chartComponent_testPairing (v : CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ) :
+    t.chartComponent c hc hct (testPairing u) v =
+      Distribution.ofFun ⟨c.target, c.open_target⟩ (fun y ↦ (chartPairing u t c w v y : ℂ))
+        volume ⊤ := by
+  have hP : LocallyIntegrableOn (chartPairing u t c w v) c.target volume :=
+    (locallyIntegrableOn_iff c.open_target.isLocallyClosed).2 fun K hKt hK ↦
+      integrableOn_chartPairing u hc hct hμ hw hw0 hK hKt v
+  have hPC : LocallyIntegrableOn (fun y ↦ (chartPairing u t c w v y : ℂ)) c.target volume :=
+    Complex.ofRealCLM.locallyIntegrableOn_comp hP
+  ext φ
+  rw [Bundle.Trivialization.chartComponent_apply, testPairing_apply_eq_testPairingₗ,
+    testPairingₗ_chartTestCLM_postcompCLM_eq_integralAgainstBilinCLM u hc hct hμ hw hw0,
+    TestFunction.integralAgainstBilinCLM_eq_integral hP, Distribution.ofFun_apply hPC,
+    ← integral_complex_ofReal]
+  simp [Complex.real_smul]
+
+include hμ hw hw0 in
 /-- Near a point of the chart target outside the singular support of the component of the pairing
 with `u` along `v`, the chart reading of the pairing along `v` agrees almost everywhere with a
 smooth function. -/
@@ -435,36 +455,25 @@ private theorem exists_contDiffOn_ae_eq_chartPairing (v : CoordinateSpace n [⋀
   have hUt : IsOpen (U ∩ c.target) := hU.inter c.open_target
   refine ⟨U ∩ c.target, hUt, ⟨hyU, hy₀⟩, inter_subset_right, fun y ↦ (f y).re,
     (Complex.reCLM.contDiff.comp_contDiffOn hf).mono inter_subset_left, ?_⟩
-  have hP : LocallyIntegrableOn (chartPairing u t c w v) c.target volume :=
-    (locallyIntegrableOn_iff c.open_target.isLocallyClosed).2 fun K hKt hK ↦
-      integrableOn_chartPairing u hc hct hμ hw hw0 hK hKt v
-  have hPC : LocallyIntegrableOn (fun y ↦ (chartPairing u t c w v y : ℂ)) (U ∩ c.target) volume :=
-    (locallyIntegrableOn_iff hUt.isLocallyClosed).2 fun K hKt hK ↦
-      (integrableOn_chartPairing u hc hct hμ hw hw0 hK (hKt.trans inter_subset_right) v).ofReal
-  have hf' : LocallyIntegrableOn f (U ∩ c.target) volume :=
+  let Ω' : TopologicalSpace.Opens (CoordinateSpace n) := ⟨U ∩ c.target, hUt⟩
+  have hΩ' : Ω' ≤ ⟨c.target, c.open_target⟩ := inter_subset_right
+  have hP : LocallyIntegrableOn (fun y ↦ (chartPairing u t c w v y : ℂ)) c.target volume :=
+    Complex.ofRealCLM.locallyIntegrableOn_comp <|
+      (locallyIntegrableOn_iff c.open_target.isLocallyClosed).2 fun K hKt hK ↦
+        integrableOn_chartPairing u hc hct hμ hw hw0 hK hKt v
+  have hf' : LocallyIntegrableOn f Ω' volume :=
     (hf.continuousOn.mono inter_subset_left).locallyIntegrableOn hUt.measurableSet
-  -- Tested against smooth functions supported in `U ∩ c.target`, the chart reading and `f` have
-  -- the same integrals, since both represent the component of the pairing there.
-  have h0 := hUt.ae_eq_zero_of_integral_contDiff_smul_eq_zero (μ := volume) (hPC.sub hf')
-    fun g hg hgc hgU ↦ by
-      let φ : 𝓓(⟨c.target, c.open_target⟩, ℝ) :=
-        ⟨g, hg.of_le (mod_cast le_top), hgc, hgU.trans inter_subset_right⟩
-      have hint {h : CoordinateSpace n → ℂ} (hh : LocallyIntegrableOn h (U ∩ c.target) volume) :
-          Integrable (fun y ↦ g y • h y) :=
-        ((hh.integrableOn_compact_subset hgU hgc.isCompact).continuousOn_smul
-          hg.continuous.continuousOn hgc.isCompact).integrable_of_forall_notMem_eq_zero
-          fun y hy ↦ by simp [image_eq_zero_of_notMem_tsupport hy]
-      have h1 := hT φ (hgU.trans inter_subset_left)
-      rw [Bundle.Trivialization.chartComponent_apply, testPairing_apply_eq_testPairingₗ,
-        testPairingₗ_chartTestCLM_postcompCLM_eq_integralAgainstBilinCLM u hc hct hμ hw hw0,
-        TestFunction.integralAgainstBilinCLM_eq_integral hP, ← integral_complex_ofReal] at h1
-      simp_rw [Pi.sub_apply, smul_sub]
-      rw [integral_sub (hint hPC) (hint hf')]
-      refine sub_eq_zero.2 ((integral_congr_ae (Filter.Eventually.of_forall fun y ↦ ?_)).trans h1)
-      simp [φ, Complex.real_smul]
-  rw [Filter.EventuallyEq, ae_restrict_iff' hUt.measurableSet]
-  filter_upwards [h0] with y hy hyU
-  simpa using congrArg Complex.re (sub_eq_zero.1 (hy hyU))
+  -- On `U ∩ c.target`, the component of the pairing is the regular distribution of `f`.
+  have hres : (Distribution.restrictCLM (t.chartComponent c hc hct (testPairing u) v) :
+      𝓓'(Ω', ℂ)) = Distribution.ofFun Ω' f volume ⊤ := by
+    ext φ
+    rw [Distribution.restrictCLM_apply, Distribution.ofFun_apply hf', hT,
+      TestFunction.coe_monoCLM_of_le le_rfl hΩ']
+    rw [TestFunction.coe_monoCLM_of_le le_rfl hΩ']
+    exact φ.tsupport_subset.trans inter_subset_left
+  rw [chartComponent_testPairing u hc hct hμ hw hw0, Distribution.restrictCLM_ofFun hΩ' hP] at hres
+  filter_upwards [Distribution.ofFun_injective (hP.mono_set hΩ') hf' hres] with y hy
+  simpa using congrArg Complex.re hy
 
 /-- The frame `t` at `c⁻¹ y`, read in the fibre of `k`-forms carrying the Gram metric. -/
 private def chartFrame
