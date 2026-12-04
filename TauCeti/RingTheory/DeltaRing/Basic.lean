@@ -616,6 +616,11 @@ theorem isDeltaMap_intCastRingHom : IsDeltaMap p (Int.castRingHom A) := by
   | succ n ih => rw [step, ih]
   | pred n ih => rw [← ih, ← step, sub_add_cancel]
 
+/-- The structure map `ℤ → A` into a `δ`-ring is a `δ`-map. -/
+theorem isDeltaMap_algebraMap_int : IsDeltaMap p (algebraMap ℤ A) := by
+  rw [algebraMap_int_eq]
+  exact isDeltaMap_intCastRingHom
+
 /-- In a `δ`-ring, `δ` of the integer `n` is the integer `(n - n ^ p) / p` (Bhatt and Scholze,
 *Prisms and prismatic cohomology*, Example 2.6). -/
 theorem delta_intCast (n : ℤ) : delta p (n : A) = ((n - n ^ p) / p : ℤ) := by

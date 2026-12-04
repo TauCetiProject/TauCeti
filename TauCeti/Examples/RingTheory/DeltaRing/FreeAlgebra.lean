@@ -34,8 +34,8 @@ example {B S : Type*} [CommRing B] [DeltaRing p B] (s : S) :
 -- `δ` of a scalar `b` in the free `δ`-algebra is the scalar `δ b`.
 example {B S : Type*} [CommRing B] [DeltaRing p B] (b : B) :
     delta p (algebraMap B (FreeDeltaAlgebra p B S) b) =
-      algebraMap B (FreeDeltaAlgebra p B S) (delta p b) :=
-  (isDeltaMap_algebraMap.map_delta b).symm
+      algebraMap B (FreeDeltaAlgebra p B S) (delta p b) := by
+  simp
 
 -- At `p = 2` over `B = ℤ`, the `δ`-map `FreeDeltaAlgebra 2 ℤ Unit → ℤ` with `x_0 ↦ 2` sends `x_1`
 -- to `-1`.

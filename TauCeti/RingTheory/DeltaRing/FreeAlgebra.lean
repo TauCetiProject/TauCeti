@@ -28,6 +28,8 @@ As for `TauCeti.FreeDeltaRing`, the free `δ`-algebra is a type synonym, here fo
 
 * `TauCeti.FreeDeltaAlgebra p B S`: the free `δ`-`B`-algebra on `S`, with generators
   `TauCeti.FreeDeltaAlgebra.X s n` standing for `x_{s,n}`.
+* `TauCeti.FreeDeltaAlgebra.ofFreeDeltaRing`: the inclusion of the free `δ`-ring, a `δ`-map
+  (`TauCeti.FreeDeltaAlgebra.isDeltaMap_ofFreeDeltaRing`).
 * `TauCeti.FreeDeltaAlgebra.lift`: the universal property, `(S → D) ≃` the `B`-algebra maps
   `FreeDeltaAlgebra p B S →ₐ[B] D` that are `δ`-maps.
 
@@ -39,6 +41,8 @@ As for `TauCeti.FreeDeltaRing`, the free `δ`-algebra is a type synonym, here fo
 * `TauCeti.FreeDeltaAlgebra.frobenius_X`: `φ x_{s,n} = x_{s,n} ^ p + p * x_{s,n+1}`.
 * `TauCeti.FreeDeltaAlgebra.lift_apply_X`: the `δ`-map attached to `f` sends `x_{s,n}` to
   `δ^[n] (f s)`.
+* `TauCeti.FreeDeltaAlgebra.algHom_ext`: `B`-algebra maps out of the free `δ`-algebra agreeing
+  on every `x_{s,n}` are equal.
 * `TauCeti.FreeDeltaAlgebra.isDeltaMap_ext`: `B`-algebra `δ`-maps out of the free `δ`-algebra
   agreeing on every `x_{s,0}` are equal.
 
@@ -92,43 +96,74 @@ theorem equivTensorProduct_X (s : S) (n : ℕ) :
     equivTensorProduct p B S (X s n) = (1 : B) ⊗ₜ FreeDeltaRing.X s n :=
   (equivTensorProduct p B S).apply_symm_apply _
 
-variable [Fact p.Prime] [DeltaRing p B]
+variable (B) in
+/-- The inclusion of the free `δ`-ring, `x_{s,n} ↦ x_{s,n}`, as the ring homomorphism
+`y ↦ 1 ⊗ y`. -/
+def ofFreeDeltaRing : FreeDeltaRing p S →+* FreeDeltaAlgebra p B S :=
+  (equivTensorProduct p B S).symm.toRingHom.comp
+    (Algebra.TensorProduct.includeRight (R := ℤ) (A := B) (B := FreeDeltaRing p S) :
+      FreeDeltaRing p S →+* B ⊗[ℤ] FreeDeltaRing p S)
 
-private theorem isDeltaMap_algebraMap_int (A : Type*) [CommRing A] [DeltaRing p A] :
-    IsDeltaMap p (algebraMap ℤ A) := by
-  rw [algebraMap_int_eq]
-  exact isDeltaMap_intCastRingHom
+/-- The inclusion of the free `δ`-ring sends `x_{s,n}` to `x_{s,n}`. -/
+@[simp]
+theorem ofFreeDeltaRing_X (s : S) (n : ℕ) :
+    ofFreeDeltaRing B (FreeDeltaRing.X (p := p) s n) = X s n :=
+  (rfl)
+
+/-- Two `B`-algebra maps out of the free `δ`-algebra agreeing on every generator `x_{s,n}` are
+equal. -/
+@[ext]
+theorem algHom_ext {D : Type*} [Semiring D] [Algebra B D] {f g : FreeDeltaAlgebra p B S →ₐ[B] D}
+    (h : ∀ s n, f (X s n) = g (X s n)) : f = g := by
+  have hr := FreeDeltaRing.ringHom_ext
+    (f := (f : FreeDeltaAlgebra p B S →+* D).comp (ofFreeDeltaRing B))
+    (g := (g : FreeDeltaAlgebra p B S →+* D).comp (ofFreeDeltaRing B))
+    fun s n => by simpa using h s n
+  -- On `B ⊗ 1` both maps are the structure map `B → D`, and on `1 ⊗ FreeDeltaRing p S` they
+  -- agree by `hr`. (`Algebra.TensorProduct.ext` would need `Algebra ℤ D`, which a semiring `D`
+  -- does not carry.)
+  have := Algebra.TensorProduct.ringHom_ext
+    (f := (f : FreeDeltaAlgebra p B S →+* D).comp (equivTensorProduct p B S).symm.toRingHom)
+    (g := (g : FreeDeltaAlgebra p B S →+* D).comp (equivTensorProduct p B S).symm.toRingHom)
+    (RingHom.ext fun b => by
+      have hb : algebraMap B (B ⊗[ℤ] FreeDeltaRing p S) b = b ⊗ₜ 1 := by
+        rw [Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self_apply]
+      simp only [RingHom.comp_apply, Algebra.TensorProduct.includeLeftRingHom_apply, ← hb]
+      simp only [RingEquiv.toRingHom_eq_coe, AlgEquiv.coe_toRingEquiv,
+        AlgEquiv.commutes, RingHom.coe_coe, AlgHom.commutes])
+    hr
+  exact AlgHom.ext fun x => RingHom.congr_fun this (equivTensorProduct p B S x)
+
+variable [Fact p.Prime] [DeltaRing p B]
 
 variable (p B S) in
 /-- The `δ`-structure of the free `δ`-algebra: the tensor product `δ`-structure on
 `B ⊗[ℤ] FreeDeltaRing p S`. -/
 @[instance_reducible]
 def instDeltaRing : DeltaRing p (FreeDeltaAlgebra p B S) :=
-  DeltaRing.tensorProduct p (isDeltaMap_algebraMap_int B)
-    (isDeltaMap_algebraMap_int (FreeDeltaRing p S))
+  DeltaRing.tensorProduct p isDeltaMap_algebraMap_int isDeltaMap_algebraMap_int
 
 attribute [instance] instDeltaRing
 
 /-- The structure map `B → FreeDeltaAlgebra p B S` is a `δ`-map. -/
 theorem isDeltaMap_algebraMap : IsDeltaMap p (algebraMap B (FreeDeltaAlgebra p B S)) :=
-  isDeltaMap_includeLeft_tensorProduct (isDeltaMap_algebraMap_int B)
-    (isDeltaMap_algebraMap_int (FreeDeltaRing p S))
+  isDeltaMap_includeLeft_tensorProduct isDeltaMap_algebraMap_int isDeltaMap_algebraMap_int
+
+/-- `δ` of a scalar `b` in the free `δ`-algebra is the scalar `δ b`. -/
+@[simp]
+theorem delta_algebraMap (b : B) :
+    delta p (algebraMap B (FreeDeltaAlgebra p B S) b) = algebraMap B _ (delta p b) :=
+  (isDeltaMap_algebraMap.map_delta b).symm
 
 /-- The inclusion of the free `δ`-ring, `x_{s,n} ↦ x_{s,n}`, is a `δ`-map. -/
-theorem isDeltaMap_includeRight :
-    IsDeltaMap p ((equivTensorProduct p B S).symm.toRingHom.comp
-      (Algebra.TensorProduct.includeRight (R := ℤ) (A := B) (B := FreeDeltaRing p S) :
-        FreeDeltaRing p S →+* B ⊗[ℤ] FreeDeltaRing p S)) :=
-  isDeltaMap_includeRight_tensorProduct (isDeltaMap_algebraMap_int B)
-    (isDeltaMap_algebraMap_int (FreeDeltaRing p S))
+theorem isDeltaMap_ofFreeDeltaRing : IsDeltaMap p (ofFreeDeltaRing (p := p) B (S := S)) :=
+  isDeltaMap_includeRight_tensorProduct isDeltaMap_algebraMap_int isDeltaMap_algebraMap_int
 
 /-- `δ x_{s,n} = x_{s,n+1}` in the free `δ`-algebra. -/
 @[simp]
 theorem delta_X (s : S) (n : ℕ) :
     delta p (X s n : FreeDeltaAlgebra p B S) = X s (n + 1) := by
-  have h := (isDeltaMap_includeRight (p := p) (B := B)).map_delta (FreeDeltaRing.X s n)
-  simp only [RingHom.coe_comp, Function.comp_apply, FreeDeltaRing.delta_X] at h
-  exact h.symm
+  simpa using ((isDeltaMap_ofFreeDeltaRing (p := p) (B := B)).map_delta (FreeDeltaRing.X s n)).symm
 
 /-- `δ^[k] x_{s,n} = x_{s,n+k}` in the free `δ`-algebra. -/
 @[simp]
@@ -149,33 +184,15 @@ section Lift
 
 variable {D : Type*} [CommRing D] [DeltaRing p D] [Algebra B D]
 
-omit [Fact p.Prime] [DeltaRing p B] [DeltaRing p D] in
-/-- A `B`-algebra map out of the free `δ`-algebra is determined by its values on the image of
-the free `δ`-ring. -/
-private theorem algHom_ext {f g : FreeDeltaAlgebra p B S →ₐ[B] D}
-    (h : ∀ y : FreeDeltaRing p S, f ((equivTensorProduct p B S).symm (1 ⊗ₜ y)) =
-      g ((equivTensorProduct p B S).symm (1 ⊗ₜ y))) : f = g := by
-  refine AlgHom.ext fun x => ?_
-  obtain ⟨x, rfl⟩ := (equivTensorProduct p B S).symm.surjective x
-  induction x using TensorProduct.inductionOn with
-  | tmul b y =>
-    have hb : (equivTensorProduct p B S).symm (b ⊗ₜ y) =
-        algebraMap B _ b * (equivTensorProduct p B S).symm (1 ⊗ₜ y) := by
-      rw [← (equivTensorProduct p B S).symm.commutes b, ← map_mul,
-        Algebra.TensorProduct.algebraMap_apply, Algebra.TensorProduct.tmul_mul_tmul, one_mul,
-        Algebra.algebraMap_self_apply, mul_one]
-    rw [hb, map_mul, map_mul, AlgHom.commutes, AlgHom.commutes, h]
-  | add x y hx hy => simp only [map_add, hx, hy]
-
 /-- Two `B`-algebra maps out of the free `δ`-algebra that are `δ`-maps and agree on every
 generator `x_{s,0}` are equal. -/
 theorem isDeltaMap_ext {f g : FreeDeltaAlgebra p B S →ₐ[B] D}
     (hf : IsDeltaMap p (f : FreeDeltaAlgebra p B S →+* D))
     (hg : IsDeltaMap p (g : FreeDeltaAlgebra p B S →+* D))
     (h : ∀ s, f (X s 0) = g (X s 0)) : f = g := by
-  have hr := FreeDeltaRing.isDeltaMap_ext (hf.comp isDeltaMap_includeRight)
-    (hg.comp isDeltaMap_includeRight) fun s => h s
-  exact algHom_ext fun y => RingHom.congr_fun hr y
+  have hr := FreeDeltaRing.isDeltaMap_ext (hf.comp isDeltaMap_ofFreeDeltaRing)
+    (hg.comp isDeltaMap_ofFreeDeltaRing) fun s => h s
+  exact algHom_ext fun s n => RingHom.congr_fun hr (FreeDeltaRing.X s n)
 
 variable (p B) in
 /-- The `B`-algebra map out of the free `δ`-algebra attached to `f : S → D`, sending `x_{s,n}`
@@ -190,18 +207,15 @@ include hD
 
 private theorem isDeltaMap_liftAlgHom (f : S → D) :
     IsDeltaMap p (liftAlgHom p B f : FreeDeltaAlgebra p B S →+* D) :=
-  isDeltaMap_productMap (isDeltaMap_algebraMap_int B)
-    (isDeltaMap_algebraMap_int (FreeDeltaRing p S))
+  isDeltaMap_productMap isDeltaMap_algebraMap_int isDeltaMap_algebraMap_int
     (f := (Algebra.ofId B D).restrictScalars ℤ)
     (g := (FreeDeltaRing.lift p S D f).val.toIntAlgHom) hD (FreeDeltaRing.lift p S D f).property
 
 omit hD [DeltaRing p B] in
 private theorem liftAlgHom_X (f : S → D) (s : S) (n : ℕ) :
     liftAlgHom p B f (X s n) = (delta p)^[n] (f s) := by
-  change Algebra.TensorProduct.lift (Algebra.ofId B D)
-    (FreeDeltaRing.lift p S D f).val.toIntAlgHom (fun _ _ => Commute.all _ _)
-    ((1 : B) ⊗ₜ[ℤ] FreeDeltaRing.X s n) = _
-  rw [Algebra.TensorProduct.lift_tmul, map_one, one_mul]
+  rw [liftAlgHom, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, equivTensorProduct_X,
+    Algebra.TensorProduct.lift_tmul, map_one, one_mul]
   exact FreeDeltaRing.lift_apply_X f s n
 
 variable (p B S) in
