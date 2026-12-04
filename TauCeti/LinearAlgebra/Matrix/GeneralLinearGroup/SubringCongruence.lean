@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.Submonoid.Units
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.Data.Matrix.Basic
+public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
 
 /-!
 # Congruence subgroups of `GL_n` attached to a subring and a unit
@@ -30,6 +31,16 @@ modular forms.
 ## Main results
 
 * `TauCeti.mem_subringCongruenceSubgroup`: membership in terms of the matrix subring `𝒪.matrix`.
+* `TauCeti.mem_subringCongruenceSubgroup_one_of_mem_unitaryGroupOf`: for a subring `𝒪` stable
+  under `star` and an invertible `A` with `A` and `A⁻¹` in `𝒪.matrix`, an element of
+  `Matrix.unitaryGroupOf A` with entries in `𝒪` lies in the subgroup of level `1`.
+
+## References
+
+`TauCeti.mem_subringCongruenceSubgroup_one_of_mem_unitaryGroupOf` follows the Lean project
+grh-lean (https://github.com/lsernau/grh-lean, `72fead102f663d5c7a407964a13dc0cf9d977207`,
+Apache 2.0, Copyright 2026 Anthropic, PBC), file `src/Lib/DiscreteSeries/Bruhat/BigCell.lean`
+(declaration `New.Filling.mem_intGL_of_isIntMatrix`).
 -/
 
 public section
@@ -78,5 +89,18 @@ theorem mem_subringCongruenceSubgroup {g : Rˣ} {γ : GL n R} :
   -- Membership in the subgroup is membership in its carrier.
   (and_congr_left' ((Submonoid.mem_units_iff _ _).trans
     (and_congr Subring.mem_toSubmonoid Subring.mem_toSubmonoid))).trans and_assoc
+
+/-- Let `𝒪` be a subring stable under `star`, and let `A` be invertible with `A` and `A⁻¹` in
+`𝒪.matrix`. An element `g` of `Matrix.unitaryGroupOf A` whose entries lie in `𝒪` lies in the
+congruence subgroup of level `1` over `𝒪`: its inverse `A⁻¹ * star g * A` has entries in `𝒪`. -/
+theorem mem_subringCongruenceSubgroup_one_of_mem_unitaryGroupOf [StarRing R]
+    (h𝒪 : ∀ x ∈ 𝒪, star x ∈ 𝒪) {A : Matrix n n R} (hA : IsUnit A) (hA𝒪 : A ∈ 𝒪.matrix)
+    (hA𝒪' : A⁻¹ ∈ 𝒪.matrix) {g : GL n R} (hg : g ∈ unitaryGroupOf A)
+    (hg𝒪 : (g : Matrix n n R) ∈ 𝒪.matrix) : g ∈ subringCongruenceSubgroup n 𝒪 1 := by
+  refine mem_subringCongruenceSubgroup.2 ⟨hg𝒪, ?_, ?_⟩
+  · rw [val_inv_of_mem_unitaryGroupOf hA hg]
+    exact mul_mem (mul_mem hA𝒪' (Subring.mem_matrix.2 fun i j ↦
+      h𝒪 _ (Subring.mem_matrix.1 hg𝒪 j i))) hA𝒪
+  · simpa using sub_mem hg𝒪 (one_mem _)
 
 end TauCeti
