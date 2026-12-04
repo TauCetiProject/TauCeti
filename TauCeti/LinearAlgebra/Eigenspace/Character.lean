@@ -16,14 +16,14 @@ Let `ρ : A →ₐ[R] Module.End R M` be a representation of an `R`-algebra `A` 
 consists of pairwise commuting endomorphisms, for instance the inclusion of a commutative
 subalgebra of `Module.End R M`. For a function `χ : A → R`, the *generalized character space*
 
-`ρ.maxGenEigenspace χ = ⨅ a, (ρ a).maxGenEigenspace (χ a)`
+`ρ.maxGenCharSpace χ = ⨅ a, (ρ a).maxGenEigenspace (χ a)`
 
 consists of the vectors killed by a power of `ρ a - χ a` for every `a`. It plays for commuting
 algebras of operators the role that Mathlib's `LieModule.genWeightSpace` plays for nilpotent Lie
 algebras.
 
 Over a domain acting torsion-freely, only characters carry nonzero generalized character spaces:
-if `ρ.maxGenEigenspace χ ≠ ⊥`, then `χ` is an `R`-algebra homomorphism `A →ₐ[R] R`. The
+if `ρ.maxGenCharSpace χ ≠ ⊥`, then `χ` is an `R`-algebra homomorphism `A →ₐ[R] R`. The
 generalized character spaces of distinct characters are independent, and only finitely many of
 them are nonzero on a Noetherian module. Over a field, in finite dimension and when every `ρ a`
 is triangularizable (automatic over an algebraically closed field), they also span, so the module
@@ -39,22 +39,22 @@ generalized eigenspaces of the generators alone.
 
 ## Main definitions
 
-* `AlgHom.maxGenEigenspace`: the generalized character space of `ρ` for `χ : A → R`.
-* `AlgHom.eigenvalueHomOfMaxGenEigenspace`: an eigenvalue function with a nonzero generalized
+* `AlgHom.maxGenCharSpace`: the generalized character space of `ρ` for `χ : A → R`.
+* `AlgHom.eigenvalueHomOfMaxGenCharSpace`: an eigenvalue function with a nonzero generalized
   character space, as an algebra homomorphism `A →ₐ[R] R`.
 
 ## Main results
 
-* `AlgHom.maxGenEigenspace_eq_iInf_of_adjoin_eq_top`: for a character, it suffices to intersect
+* `AlgHom.maxGenCharSpace_eq_biInf_of_adjoin_eq_top`: for a character, it suffices to intersect
   over a generating set.
-* `AlgHom.iSupIndep_maxGenEigenspace`: the generalized character spaces of the characters are
+* `AlgHom.iSupIndep_maxGenCharSpace`: the generalized character spaces of the characters are
   independent.
-* `AlgHom.finite_setOf_maxGenEigenspace_ne_bot`: only finitely many characters occur in a
+* `AlgHom.finite_setOf_maxGenCharSpace_ne_bot`: only finitely many characters occur in a
   Noetherian module.
-* `AlgHom.iSup_maxGenEigenspace_eq_top`, `AlgHom.isInternal_maxGenEigenspace`,
-  `AlgHom.isInternal_maxGenEigenspace_of_isAlgClosed`: in finite dimension, with triangularizable
+* `AlgHom.iSup_maxGenCharSpace_eq_top`, `AlgHom.isInternal_maxGenCharSpace`,
+  `AlgHom.isInternal_maxGenCharSpace_of_isAlgClosed`: in finite dimension, with triangularizable
   operators, the module is the internal direct sum of the generalized character spaces.
-* `AlgHom.maxGenEigenspace_ne_bot_iff`: a generalized character space is nonzero exactly when the
+* `AlgHom.maxGenCharSpace_ne_bot_iff`: a generalized character space is nonzero exactly when the
   joint eigenspace for the same function is.
 
 ## References
@@ -79,41 +79,41 @@ variable [Algebra R A] (ρ : A →ₐ[R] Module.End R M)
 /-- The **generalized character space** of an algebra representation
 `ρ : A →ₐ[R] Module.End R M` for a function `χ : A → R`: the simultaneous maximal generalized
 eigenspace of the operators `ρ a`, for the eigenvalues `χ a`. -/
-def maxGenEigenspace (χ : A → R) : Submodule R M :=
+def maxGenCharSpace (χ : A → R) : Submodule R M :=
   ⨅ a, (ρ a).maxGenEigenspace (χ a)
 
-theorem maxGenEigenspace_def (χ : A → R) :
-    ρ.maxGenEigenspace χ = ⨅ a, (ρ a).maxGenEigenspace (χ a) :=
+theorem maxGenCharSpace_def (χ : A → R) :
+    ρ.maxGenCharSpace χ = ⨅ a, (ρ a).maxGenEigenspace (χ a) :=
   (rfl)
 
 @[simp]
-theorem mem_maxGenEigenspace {χ : A → R} {m : M} :
-    m ∈ ρ.maxGenEigenspace χ ↔ ∀ a, ∃ k : ℕ, ((ρ a - χ a • 1) ^ k) m = 0 :=
+theorem mem_maxGenCharSpace {χ : A → R} {m : M} :
+    m ∈ ρ.maxGenCharSpace χ ↔ ∀ a, ∃ k : ℕ, ((ρ a - χ a • 1) ^ k) m = 0 :=
   mem_iInf_maxGenEigenspace_iff ρ χ m
 
-theorem maxGenEigenspace_le (χ : A → R) (a : A) :
-    ρ.maxGenEigenspace χ ≤ (ρ a).maxGenEigenspace (χ a) :=
+theorem maxGenCharSpace_le (χ : A → R) (a : A) :
+    ρ.maxGenCharSpace χ ≤ (ρ a).maxGenEigenspace (χ a) :=
   iInf_le _ a
 
 /-- The joint eigenspace for `χ` lies in the generalized character space for `χ`. -/
-theorem iInf_eigenspace_le_maxGenEigenspace (χ : A → R) :
-    ⨅ a, (ρ a).eigenspace (χ a) ≤ ρ.maxGenEigenspace χ :=
+theorem iInf_eigenspace_le_maxGenCharSpace (χ : A → R) :
+    ⨅ a, (ρ a).eigenspace (χ a) ≤ ρ.maxGenCharSpace χ :=
   iInf_mono fun _ ↦ eigenspace_le_maxGenEigenspace
 
 /-- A generalized character space is invariant under the operators of a commuting
 representation. -/
-theorem mapsTo_maxGenEigenspace (hρ : ∀ a b, Commute (ρ a) (ρ b)) (a : A) (χ : A → R) :
-    Set.MapsTo (ρ a) (ρ.maxGenEigenspace χ) (ρ.maxGenEigenspace χ) := by
+theorem mapsTo_maxGenCharSpace (hρ : ∀ a b, Commute (ρ a) (ρ b)) (a : A) (χ : A → R) :
+    Set.MapsTo (ρ a) (ρ.maxGenCharSpace χ) (ρ.maxGenCharSpace χ) := by
   intro m hm
-  simp only [maxGenEigenspace_def, SetLike.mem_coe, Submodule.mem_iInf] at hm ⊢
+  simp only [maxGenCharSpace_def, SetLike.mem_coe, Submodule.mem_iInf] at hm ⊢
   exact fun b ↦ mapsTo_maxGenEigenspace_of_comm (hρ b a) (χ b) (hm b)
 
 /-- If `A` is generated by `s` as an `R`-algebra, the generalized character space of a character
 `χ` is the simultaneous maximal generalized eigenspace of the generators. -/
-theorem maxGenEigenspace_eq_iInf_of_adjoin_eq_top (hρ : ∀ a b, Commute (ρ a) (ρ b)) {s : Set A}
+theorem maxGenCharSpace_eq_biInf_of_adjoin_eq_top (hρ : ∀ a b, Commute (ρ a) (ρ b)) {s : Set A}
     (hs : Algebra.adjoin R s = ⊤) (χ : A →ₐ[R] R) :
-    ρ.maxGenEigenspace χ = ⨅ a ∈ s, (ρ a).maxGenEigenspace (χ a) := by
-  refine le_antisymm (le_iInf₂ fun a _ ↦ ρ.maxGenEigenspace_le χ a) (le_iInf fun a ↦ ?_)
+    ρ.maxGenCharSpace χ = ⨅ a ∈ s, (ρ a).maxGenEigenspace (χ a) := by
+  refine le_antisymm (le_iInf₂ fun a _ ↦ ρ.maxGenCharSpace_le χ a) (le_iInf fun a ↦ ?_)
   have ha : a ∈ Algebra.adjoin R s := hs ▸ Algebra.mem_top
   induction ha using Algebra.adjoin_induction with
   | mem a ha => exact biInf_le (fun a ↦ (ρ a).maxGenEigenspace (χ a)) ha
@@ -132,10 +132,10 @@ section Domain
 
 variable [IsDomain R] [IsTorsionFree R M]
 
-/-- The **character of a nonzero generalized character space**: if `ρ.maxGenEigenspace χ ≠ ⊥`
+/-- The **character of a nonzero generalized character space**: if `ρ.maxGenCharSpace χ ≠ ⊥`
 for a commuting representation `ρ`, then `χ` is an `R`-algebra homomorphism `A →ₐ[R] R`. -/
-def eigenvalueHomOfMaxGenEigenspace (hρ : ∀ a b, Commute (ρ a) (ρ b)) (χ : A → R)
-    (h : ρ.maxGenEigenspace χ ≠ ⊥) : A →ₐ[R] R where
+def eigenvalueHomOfMaxGenCharSpace (hρ : ∀ a b, Commute (ρ a) (ρ b)) (χ : A → R)
+    (h : ρ.maxGenCharSpace χ ≠ ⊥) : A →ₐ[R] R where
   toFun := χ
   map_one' := map_one_of_iInf_genEigenspace_ne_bot ρ χ ⊤ h
   map_mul' := map_mul_of_iInf_genEigenspace_ne_bot_of_commute ρ χ ⊤ h hρ
@@ -147,23 +147,23 @@ def eigenvalueHomOfMaxGenEigenspace (hρ : ∀ a b, Commute (ρ a) (ρ b)) (χ :
       map_one_of_iInf_genEigenspace_ne_bot ρ χ ⊤ h]
 
 @[simp]
-theorem eigenvalueHomOfMaxGenEigenspace_apply (hρ : ∀ a b, Commute (ρ a) (ρ b)) (χ : A → R)
-    (h : ρ.maxGenEigenspace χ ≠ ⊥) (a : A) :
-    ρ.eigenvalueHomOfMaxGenEigenspace hρ χ h a = χ a :=
+theorem eigenvalueHomOfMaxGenCharSpace_apply (hρ : ∀ a b, Commute (ρ a) (ρ b)) (χ : A → R)
+    (h : ρ.maxGenCharSpace χ ≠ ⊥) (a : A) :
+    ρ.eigenvalueHomOfMaxGenCharSpace hρ χ h a = χ a :=
   (rfl)
 
 /-- The generalized character spaces of the characters of `A` are independent. -/
-theorem iSupIndep_maxGenEigenspace (hρ : ∀ a b, Commute (ρ a) (ρ b)) :
-    iSupIndep fun χ : A →ₐ[R] R ↦ ρ.maxGenEigenspace χ :=
+theorem iSupIndep_maxGenCharSpace (hρ : ∀ a b, Commute (ρ a) (ρ b)) :
+    iSupIndep fun χ : A →ₐ[R] R ↦ ρ.maxGenCharSpace χ :=
   (independent_iInf_maxGenEigenspace_of_forall_mapsTo ρ fun a b μ ↦
     mapsTo_maxGenEigenspace_of_comm (hρ b a) μ).comp DFunLike.coe_injective
 
 /-- Only finitely many characters of `A` have a nonzero generalized character space in a
 Noetherian module. -/
-theorem finite_setOf_maxGenEigenspace_ne_bot [IsNoetherian R M]
+theorem finite_setOf_maxGenCharSpace_ne_bot [IsNoetherian R M]
     (hρ : ∀ a b, Commute (ρ a) (ρ b)) :
-    {χ : A →ₐ[R] R | ρ.maxGenEigenspace χ ≠ ⊥}.Finite :=
-  WellFoundedGT.finite_ne_bot_of_iSupIndep (ρ.iSupIndep_maxGenEigenspace hρ)
+    {χ : A →ₐ[R] R | ρ.maxGenCharSpace χ ≠ ⊥}.Finite :=
+  WellFoundedGT.finite_ne_bot_of_iSupIndep (ρ.iSupIndep_maxGenCharSpace hρ)
 
 end Domain
 
@@ -176,48 +176,48 @@ variable {K V : Type*} [Field K] [Algebra K A] [AddCommGroup V] [Module K V]
 
 /-- In finite dimension, if every operator `ρ a` is triangularizable, the generalized character
 spaces of the characters of `A` span the whole space. -/
-theorem iSup_maxGenEigenspace_eq_top (hρ : ∀ a b, Commute (ρ a) (ρ b))
+theorem iSup_maxGenCharSpace_eq_top (hρ : ∀ a b, Commute (ρ a) (ρ b))
     (htri : ∀ a, ⨆ μ, (ρ a).maxGenEigenspace μ = ⊤) :
-    ⨆ χ : A →ₐ[K] K, ρ.maxGenEigenspace χ = ⊤ := by
+    ⨆ χ : A →ₐ[K] K, ρ.maxGenCharSpace χ = ⊤ := by
   have := End.iSup_iInf_maxGenEigenspace_eq_top_of_iSup_maxGenEigenspace_eq_top_of_commute
     ρ (fun a b _ ↦ hρ a b) htri
   refine eq_top_iff.mpr <| this.ge.trans <| iSup_le fun χ ↦ ?_
-  rw [← maxGenEigenspace_def]
-  by_cases h : ρ.maxGenEigenspace χ = ⊥
+  rw [← maxGenCharSpace_def]
+  by_cases h : ρ.maxGenCharSpace χ = ⊥
   · exact h.le.trans bot_le
-  · exact le_iSup_of_le (ρ.eigenvalueHomOfMaxGenEigenspace hρ χ h) le_rfl
+  · exact le_iSup_of_le (ρ.eigenvalueHomOfMaxGenCharSpace hρ χ h) le_rfl
 
 /-- **Primary decomposition under a commuting algebra of operators.** In finite dimension, if
 every operator `ρ a` is triangularizable, the space is the internal direct sum of the generalized
 character spaces of the characters of `A`. -/
-theorem isInternal_maxGenEigenspace [DecidableEq (A →ₐ[K] K)] (hρ : ∀ a b, Commute (ρ a) (ρ b))
+theorem isInternal_maxGenCharSpace [DecidableEq (A →ₐ[K] K)] (hρ : ∀ a b, Commute (ρ a) (ρ b))
     (htri : ∀ a, ⨆ μ, (ρ a).maxGenEigenspace μ = ⊤) :
-    DirectSum.IsInternal fun χ : A →ₐ[K] K ↦ ρ.maxGenEigenspace χ :=
+    DirectSum.IsInternal fun χ : A →ₐ[K] K ↦ ρ.maxGenCharSpace χ :=
   (DirectSum.isInternal_submodule_iff_iSupIndep_and_iSup_eq_top _).mpr
-    ⟨ρ.iSupIndep_maxGenEigenspace hρ, ρ.iSup_maxGenEigenspace_eq_top hρ htri⟩
+    ⟨ρ.iSupIndep_maxGenCharSpace hρ, ρ.iSup_maxGenCharSpace_eq_top hρ htri⟩
 
 /-- Over an algebraically closed field, a finite-dimensional space is the internal direct sum of
 the generalized character spaces of a commuting algebra of operators. -/
-theorem isInternal_maxGenEigenspace_of_isAlgClosed [IsAlgClosed K] [DecidableEq (A →ₐ[K] K)]
+theorem isInternal_maxGenCharSpace_of_isAlgClosed [IsAlgClosed K] [DecidableEq (A →ₐ[K] K)]
     (hρ : ∀ a b, Commute (ρ a) (ρ b)) :
-    DirectSum.IsInternal fun χ : A →ₐ[K] K ↦ ρ.maxGenEigenspace χ :=
-  ρ.isInternal_maxGenEigenspace hρ fun a ↦ End.iSup_maxGenEigenspace_eq_top (ρ a)
+    DirectSum.IsInternal fun χ : A →ₐ[K] K ↦ ρ.maxGenCharSpace χ :=
+  ρ.isInternal_maxGenCharSpace hρ fun a ↦ End.iSup_maxGenEigenspace_eq_top (ρ a)
 
 /-- In finite dimension, the generalized character space of a commuting representation for `χ`
 is nonzero exactly when the joint eigenspace for `χ` is nonzero. -/
-theorem maxGenEigenspace_ne_bot_iff (hρ : ∀ a b, Commute (ρ a) (ρ b)) (χ : A → K) :
-    ρ.maxGenEigenspace χ ≠ ⊥ ↔ ⨅ a, (ρ a).eigenspace (χ a) ≠ ⊥ := by
-  refine ⟨fun h ↦ ?_, fun h ↦ ne_bot_of_le_ne_bot h (ρ.iInf_eigenspace_le_maxGenEigenspace χ)⟩
+theorem maxGenCharSpace_ne_bot_iff (hρ : ∀ a b, Commute (ρ a) (ρ b)) (χ : A → K) :
+    ρ.maxGenCharSpace χ ≠ ⊥ ↔ ⨅ a, (ρ a).eigenspace (χ a) ≠ ⊥ := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ne_bot_of_le_ne_bot h (ρ.iInf_eigenspace_le_maxGenCharSpace χ)⟩
   -- Restricted to the generalized character space `W`, each `ρ a` has the single generalized
   -- eigenvalue `χ a`, so a joint eigenvector there has eigenvalues `χ`.
-  set W := ρ.maxGenEigenspace χ
+  set W := ρ.maxGenCharSpace χ
   have : Nontrivial W := Submodule.nontrivial_iff_ne_bot.mpr h
-  let f (a : A) : Module.End K W := (ρ a).restrict (ρ.mapsTo_maxGenEigenspace hρ a χ)
+  let f (a : A) : Module.End K W := (ρ a).restrict (ρ.mapsTo_maxGenCharSpace hρ a χ)
   have htri (a : A) : ⨆ μ, (f a).maxGenEigenspace μ = ⊤ := by
     -- The restriction of `ρ a` to `W` has the whole of `W` as its block for `χ a`.
     have hW : (f a).maxGenEigenspace (χ a) = ⊤ :=
       (genEigenspace_restrict (ρ a) W ⊤ (χ a) _).trans
-        (Submodule.comap_subtype_eq_top.mpr (ρ.maxGenEigenspace_le χ a))
+        (Submodule.comap_subtype_eq_top.mpr (ρ.maxGenCharSpace_le χ a))
     exact eq_top_iff.mpr (hW ▸ le_iSup _ (χ a))
   obtain ⟨χ', v, hv, hχ'⟩ := TauCeti.exists_jointEigenvector_of_pairwise_commute f
     (fun a b _ ↦ LinearMap.restrict_commute (hρ a b) _ _) htri
@@ -229,7 +229,7 @@ theorem maxGenEigenspace_ne_bot_iff (hρ : ∀ a b, Commute (ρ a) (ρ b)) (χ :
     have heq : χ' a = χ a := by
       by_contra hne
       exact hv <| Submodule.coe_eq_zero.mp <| Submodule.disjoint_def.mp
-        (disjoint_genEigenspace (ρ a) hne 1 ⊤) _ hva (ρ.maxGenEigenspace_le χ a v.property)
+        (disjoint_genEigenspace (ρ a) hne 1 ⊤) _ hva (ρ.maxGenCharSpace_le χ a v.property)
     rwa [← heq]
   exact (Submodule.ne_bot_iff _).mpr
     ⟨v, (Submodule.mem_iInf _).mpr hmem, by simpa using hv⟩
