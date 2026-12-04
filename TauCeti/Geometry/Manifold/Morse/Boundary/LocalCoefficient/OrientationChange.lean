@@ -176,9 +176,11 @@ private theorem twistedMorseComplexXEquiv_reverseXIso_inv (n : ℤ)
     simp [reverseXIso, LinearEquiv.toModuleIso, LinearEquiv.ofSubmodules_symm_apply,
       LinearEquiv.piCongrRight_symm, hp]
 
-/-- **The Morse complexes with coefficients in `L` do not depend on the orientations.** Negating
+/-- **Reversing orientations gives isomorphic Morse complexes with coefficients in `L`.** Negating
 the values of the chains at the critical points of `S` is an isomorphism from the Morse complex
-with coefficients in `L` for `𝔬` to the one for the orientations reversed on `S`. -/
+with coefficients in `L` for `𝔬` to the one for the orientations reversed on `S`. This covers any
+two orientations with the same Morse charts, since they differ by such a reversal
+(`TauCeti.MorseOrientation.exists_reverse_eq`). -/
 noncomputable def twistedMorseComplexReverseIso :
     hX.twistedMorseComplex 𝔬 L hf hsq ≅
       hX.twistedMorseComplex (𝔬.reverse S) L hf
