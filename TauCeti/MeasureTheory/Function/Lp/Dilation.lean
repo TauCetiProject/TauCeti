@@ -62,6 +62,8 @@ the `Lᵖ` seminorm on `s`, for any set `s`. The codomain only needs a continuou
 * `MeasureTheory.MemLp.comp_continuousLinearEquiv`: so composing with `e` preserves `Lᵖ`, and
   `MeasureTheory.MemLp.comp_continuousLinearEquiv_restrict_preimage` carries `Lᵖ` on `s` to `Lᵖ`
   on `e ⁻¹' s`.
+* `MeasureTheory.MemLp.restrict_Ici_smul_comp_mul`: the dilation `c • f(c ·)`, for `c > 0`, of a
+  function in `Lᵖ` on `[0, ∞)` is again in `Lᵖ` on `[0, ∞)`.
 -/
 
 public section
@@ -397,5 +399,22 @@ theorem MemLp.memLp_scaled_density_and_ae_zero
   have hs' : t < c * |c⁻¹ * s| := by rwa [habs]
   simp only [smul_eq_mul] at hs
   simp only [hs hs', smul_zero]
+
+/-- If `f` is in `Lᵖ` on `[0, ∞)` and `c > 0`, then so is the dilated function `c • f(c ·)`. -/
+theorem MemLp.restrict_Ici_smul_comp_mul {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {p : ℝ≥0∞} {f : ℝ → F} (hf : MemLp f p (volume.restrict (Set.Ici 0))) {c : ℝ} (hc : 0 < c) :
+    MemLp (fun u ↦ c • f (c * u)) p (volume.restrict (Set.Ici 0)) := by
+  have hmeas : Measurable fun u : ℝ ↦ c * u := measurable_const_mul c
+  have hmap : Measure.map (fun u : ℝ ↦ c * u) (volume.restrict (Set.Ici 0)) =
+      ENNReal.ofReal |c⁻¹| • volume.restrict (Set.Ici 0) := by
+    have hpre : (fun u : ℝ ↦ c * u) ⁻¹' Set.Ici 0 = Set.Ici 0 := by
+      ext u
+      simp [mul_nonneg_iff_of_pos_left hc]
+    rw [← hpre, ← Measure.restrict_map hmeas measurableSet_Ici, Real.map_volume_mul_left hc.ne',
+      Measure.restrict_smul, hpre]
+  have hf' : MemLp f p (Measure.map (fun u : ℝ ↦ c * u) (volume.restrict (Set.Ici 0))) := by
+    rw [hmap]
+    exact hf.smul_measure ENNReal.ofReal_ne_top
+  exact (hf'.comp_of_map hmeas.aemeasurable).const_smul c
 
 end MeasureTheory

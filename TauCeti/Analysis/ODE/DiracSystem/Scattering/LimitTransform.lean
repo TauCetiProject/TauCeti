@@ -7,19 +7,20 @@ module
 
 public import TauCeti.Analysis.ODE.DiracSystem.Scattering.NumeratorLimit
 public import TauCeti.Analysis.ODE.DiracSystem.Scattering.Transform
-public import TauCeti.Analysis.ODE.DiracSystem.Scattering.RealPotential.Basic
-public import TauCeti.Analysis.ODE.DiracSystem.Scattering.RealPotential.Limit
 public import TauCeti.Analysis.ODE.DiracSystem.Scattering.FirstOrder.Reflection
 public import TauCeti.Analysis.ODE.DiracSystem.Scattering.Reflection.Integrable
+import TauCeti.MeasureTheory.Function.Lp.Dilation
+import TauCeti.MeasureTheory.Function.Lp.Modulation
 import TauCeti.MeasureTheory.Function.Lp.Restriction
+import TauCeti.MeasureTheory.Function.Lp.Translation
 
 /-!
 # Elementary rules of the non-linear Fourier transform
 
 For a potential `q` square-integrable on `[0, ∞)` and `z` in the open upper half-plane, the
-finite-time translation, modulation, dilation and conjugation rules of the scattering functions
-(Transform.lean, RealPotential/Basic.lean) pass to the infinite-time data `a(∞, ·)`, `b(∞, ·)`
-and the non-linear Fourier transform `q^ = ρ(∞, ·)`:
+finite-time translation, modulation and dilation rules of the scattering functions
+(Transform.lean) pass to the infinite-time data `a(∞, ·)`, `b(∞, ·)` and the non-linear Fourier
+transform `q^ = ρ(∞, ·)`:
 
 * **translation**, for `t₀ ≥ 0` and `q^{t₀}(u) = q(u - t₀) 1_{u ≥ t₀}`:
   `a_{q^{t₀}}(∞, z) = a_q(∞, z)` and `(q^{t₀})^(z) = e^{2izt₀} q^(z)`
@@ -29,10 +30,10 @@ and the non-linear Fourier transform `q^ = ρ(∞, ·)`:
 * **modulation**, for `ξ ∈ ℝ`: `(q e^{2iξ·})^(z) = q^(z + ξ)`, and likewise for `a`, `b`
   (`TauCeti.diracScatteringRhoLimit_mul_exp` and its companions);
 * **dilation**, for `c > 0`: `(c q(c ·))^(z) = q^(z / c)`, and likewise for `a`, `b`
-  (`TauCeti.diracScatteringRhoLimit_mul_comp_mul` and its companions);
-* **conjugation**: `(conj q)^(-conj z) = conj q^(z)`, and for potentials real almost everywhere
-  `q^(-conj z) = conj q^(z)` (`TauCeti.diracScatteringRhoLimit_conj_potential`,
-  `TauCeti.diracScatteringRhoLimit_neg_conj_of_ae_im_eq_zero` and the companions for `b`).
+  (`TauCeti.diracScatteringRhoLimit_mul_comp_mul` and its companions).
+
+The conjugation rule `(conj q)^(-conj z) = conj q^(z)` and its consequence
+`q^(-conj z) = conj q^(z)` for potentials real almost everywhere are in RealPotential/Limit.lean.
 
 For a potential integrable on `[0, ∞)` with `L = ∫₀^∞ |q|`, the **first-order approximation**
 `|q^(z) - ∫₀^∞ q(s) e^{2izs} ds| ≤ sinh L - L + L (cosh L - 1)` holds on the closed half-plane
@@ -41,8 +42,8 @@ term is Mathlib's Fourier transform `𝓕(q 1_{[0, ∞)})(-x / π)`
 (`TauCeti.integral_Ioi_mul_exp_eq_fourier_indicator` in `TauCeti.Analysis.Fourier.HalfLine`).
 
 The transformed potentials are again square-integrable on `[0, ∞)`
-(`TauCeti.memLp_restrict_Ici_indicator_comp_sub`, `TauCeti.memLp_restrict_Ici_mul_exp`,
-`TauCeti.memLp_restrict_Ici_mul_comp_mul`).
+(`MeasureTheory.MemLp.restrict_Ici_indicator_comp_sub`,
+`MeasureTheory.MemLp.cexp_I_mul_ofReal_mul`, `MeasureTheory.MemLp.restrict_Ici_smul_comp_mul`).
 
 ## References
 
@@ -53,59 +54,25 @@ The transformed potentials are again square-integrable on `[0, ∞)`
 public section
 
 open Complex MeasureTheory Set Filter
-open scoped Topology ComplexConjugate Interval Real
+open scoped Topology Interval Real
 
 namespace TauCeti
 
 variable {q : ℝ → ℂ} {z : ℂ}
 
-/-! ### The transformed potentials are square-integrable -/
+/-! ### Auxiliary lemmas -/
 
-/-- If `q` is square-integrable on `[0, ∞)` and `t₀ ≥ 0`, then so is the translate
-`q^{t₀}(u) = q(u - t₀) 1_{u ≥ t₀}`. -/
-theorem memLp_restrict_Ici_indicator_comp_sub (hq : MemLp q 2 (volume.restrict (Ici 0)))
-    {t₀ : ℝ} (ht₀ : 0 ≤ t₀) :
-    MemLp ((Ici t₀).indicator fun u ↦ q (u - t₀)) 2 (volume.restrict (Ici 0)) := by
-  have hmp : MeasurePreserving (fun u : ℝ ↦ u - t₀) (volume.restrict (Ici t₀))
-      (volume.restrict (Ici 0)) := by
-    have h := (measurePreserving_sub_right (volume : Measure ℝ) t₀).restrict_preimage
-      (measurableSet_Ici (a := (0 : ℝ)))
-    have hpre : (fun u : ℝ ↦ u - t₀) ⁻¹' Ici 0 = Ici t₀ := by
-      ext u
-      simp
-    rwa [hpre] at h
-  rw [memLp_indicator_iff_restrict measurableSet_Ici.nullMeasurableSet,
-    Measure.restrict_restrict measurableSet_Ici, Ici_inter_Ici, max_eq_left ht₀]
-  exact hq.comp_measurePreserving hmp
+private theorem memLp_mul_exp (hq : MemLp q 2 (volume.restrict (Ici 0))) (ξ : ℝ) :
+    MemLp (fun u ↦ q u * exp (2 * I * (u * ξ))) 2 (volume.restrict (Ici 0)) :=
+  (hq.cexp_I_mul_ofReal_mul (2 * ξ)).ae_eq (ae_of_all _ fun u ↦ by
+    rw [mul_comm]
+    congr 2
+    push_cast
+    ring)
 
-/-- If `q` is square-integrable on `[0, ∞)` and `ξ ∈ ℝ`, then so is the modulated potential
-`q e^{2iξ·}`. -/
-theorem memLp_restrict_Ici_mul_exp (hq : MemLp q 2 (volume.restrict (Ici 0))) (ξ : ℝ) :
-    MemLp (fun u ↦ q u * exp (2 * I * (u * ξ))) 2 (volume.restrict (Ici 0)) := by
-  refine hq.of_le (hq.aestronglyMeasurable.mul (by fun_prop : Continuous fun u : ℝ ↦
-    exp (2 * I * (u * ξ))).aestronglyMeasurable) (ae_of_all _ fun u ↦ ?_)
-  rw [norm_mul, show 2 * I * ((u : ℂ) * ξ) = ((2 * u * ξ : ℝ) : ℂ) * I by push_cast; ring,
-    norm_exp_ofReal_mul_I, mul_one]
-
-/-- If `q` is square-integrable on `[0, ∞)` and `c > 0`, then so is the dilated potential
-`c q(c ·)`. -/
-theorem memLp_restrict_Ici_mul_comp_mul (hq : MemLp q 2 (volume.restrict (Ici 0))) {c : ℝ}
-    (hc : 0 < c) :
-    MemLp (fun u ↦ (c : ℂ) * q (c * u)) 2 (volume.restrict (Ici 0)) := by
-  have hmeas : Measurable fun u : ℝ ↦ c * u := measurable_const_mul c
-  have hmap : Measure.map (fun u : ℝ ↦ c * u) (volume.restrict (Ici 0)) =
-      ENNReal.ofReal |c⁻¹| • volume.restrict (Ici 0) := by
-    have hpre : (fun u : ℝ ↦ c * u) ⁻¹' Ici 0 = Ici 0 := by
-      ext u
-      simp [mul_nonneg_iff_of_pos_left hc]
-    rw [← hpre, ← Measure.restrict_map hmeas measurableSet_Ici, Real.map_volume_mul_left hc.ne',
-      Measure.restrict_smul, hpre]
-  have hq' : MemLp q 2 (Measure.map (fun u : ℝ ↦ c * u) (volume.restrict (Ici 0))) := by
-    rw [hmap]
-    exact hq.smul_measure ENNReal.ofReal_ne_top
-  exact (hq'.comp_of_map hmeas.aemeasurable).const_mul (c : ℂ)
-
-/-! ### Auxiliary limits -/
+private theorem memLp_mul_comp_mul (hq : MemLp q 2 (volume.restrict (Ici 0))) {c : ℝ}
+    (hc : 0 < c) : MemLp (fun u ↦ (c : ℂ) * q (c * u)) 2 (volume.restrict (Ici 0)) := by
+  simpa only [Complex.real_smul] using hq.restrict_Ici_smul_comp_mul hc
 
 private theorem tendsto_comp_add (t₀ : ℝ) {f : ℝ → ℂ} {w : ℂ} (hf : Tendsto f atTop (𝓝 w)) :
     Tendsto (fun t ↦ f (t + t₀)) atTop (𝓝 w) :=
@@ -127,9 +94,6 @@ private theorem im_div_pos {c : ℝ} (hc : 0 < c) (hz : 0 < z.im) : 0 < (z / c).
   rw [div_ofReal_im]
   exact div_pos hz hc
 
-private theorem im_neg_conj_pos (hz : 0 < z.im) : 0 < (-conj z).im := by
-  simpa using hz
-
 /-! ### Translation -/
 
 section Translation
@@ -143,7 +107,7 @@ theorem diracScatteringALimit_indicator_comp_sub :
     diracScatteringALimit ((Ici t₀).indicator fun u ↦ q (u - t₀)) z =
       diracScatteringALimit q z := by
   refine tendsto_nhds_unique (tendsto_comp_add t₀ <| tendsto_diracScatteringA
-    (memLp_restrict_Ici_indicator_comp_sub hq ht₀) hz) ((tendsto_diracScatteringA hq hz).congr' ?_)
+    (hq.restrict_Ici_indicator_comp_sub ht₀) hz) ((tendsto_diracScatteringA hq hz).congr' ?_)
   filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht
   exact (diracScatteringA_indicator_comp_sub (hq.integrableOn_Icc_of_Ici one_le_two) ht ht₀
     z).symm
@@ -154,7 +118,7 @@ theorem diracScatteringRhoLimit_indicator_comp_sub :
     diracScatteringRhoLimit ((Ici t₀).indicator fun u ↦ q (u - t₀)) z =
       exp (2 * I * (t₀ * z)) * diracScatteringRhoLimit q z := by
   refine tendsto_nhds_unique (tendsto_comp_add t₀ <| tendsto_diracScatteringRho
-    (memLp_restrict_Ici_indicator_comp_sub hq ht₀) hz)
+    (hq.restrict_Ici_indicator_comp_sub ht₀) hz)
     (((tendsto_diracScatteringRho hq hz).const_mul _).congr' ?_)
   filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht
   rw [diracScatteringRho_def, diracScatteringRho_def,
@@ -185,7 +149,7 @@ include hq hz
 theorem diracScatteringALimit_mul_exp :
     diracScatteringALimit (fun u ↦ q u * exp (2 * I * (u * ξ))) z =
       diracScatteringALimit q (z + ξ) :=
-  tendsto_nhds_unique (tendsto_diracScatteringA (memLp_restrict_Ici_mul_exp hq ξ) hz)
+  tendsto_nhds_unique (tendsto_diracScatteringA (memLp_mul_exp hq ξ) hz)
     ((tendsto_diracScatteringA hq (im_add_ofReal_pos ξ hz)).congr fun t ↦
       (diracScatteringA_mul_exp q ξ t z).symm)
 
@@ -193,7 +157,7 @@ theorem diracScatteringALimit_mul_exp :
 theorem diracScatteringRhoLimit_mul_exp :
     diracScatteringRhoLimit (fun u ↦ q u * exp (2 * I * (u * ξ))) z =
       diracScatteringRhoLimit q (z + ξ) :=
-  tendsto_nhds_unique (tendsto_diracScatteringRho (memLp_restrict_Ici_mul_exp hq ξ) hz)
+  tendsto_nhds_unique (tendsto_diracScatteringRho (memLp_mul_exp hq ξ) hz)
     ((tendsto_diracScatteringRho hq (im_add_ofReal_pos ξ hz)).congr fun t ↦ by
       rw [diracScatteringRho_def, diracScatteringRho_def, diracScatteringA_mul_exp,
         diracScatteringB_mul_exp])
@@ -218,7 +182,7 @@ include hq hc hz
 /-- **Dilation of `a(∞, ·)`.** For `c > 0` and `Im z > 0`, `a_{c q(c ·)}(∞, z) = a_q(∞, z / c)`. -/
 theorem diracScatteringALimit_mul_comp_mul :
     diracScatteringALimit (fun u ↦ (c : ℂ) * q (c * u)) z = diracScatteringALimit q (z / c) := by
-  refine tendsto_nhds_unique (tendsto_diracScatteringA (memLp_restrict_Ici_mul_comp_mul hq hc) hz)
+  refine tendsto_nhds_unique (tendsto_diracScatteringA (memLp_mul_comp_mul hq hc) hz)
     ((tendsto_comp_mul hc (tendsto_diracScatteringA hq (im_div_pos hc hz))).congr' ?_)
   filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht
   exact (diracScatteringA_mul_comp_mul (integrableOn_uIcc hq hc ht) z).symm
@@ -228,7 +192,7 @@ theorem diracScatteringRhoLimit_mul_comp_mul :
     diracScatteringRhoLimit (fun u ↦ (c : ℂ) * q (c * u)) z =
       diracScatteringRhoLimit q (z / c) := by
   refine tendsto_nhds_unique
-    (tendsto_diracScatteringRho (memLp_restrict_Ici_mul_comp_mul hq hc) hz)
+    (tendsto_diracScatteringRho (memLp_mul_comp_mul hq hc) hz)
     ((tendsto_comp_mul hc (tendsto_diracScatteringRho hq (im_div_pos hc hz))).congr' ?_)
   filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht
   rw [diracScatteringRho_def, diracScatteringRho_def,
@@ -242,63 +206,6 @@ theorem diracScatteringBLimit_mul_comp_mul :
     diracScatteringRhoLimit_mul_comp_mul hq hc hz, diracScatteringALimit_mul_comp_mul hq hc hz]
 
 end Dilation
-
-/-! ### Conjugation and real potentials -/
-
-section Conjugation
-
-variable (hq : MemLp q 2 (volume.restrict (Ici 0))) (hz : 0 < z.im)
-include hq hz
-
-/-- **The conjugate potential.** For `Im z > 0`, `(conj q)^(-conj z) = conj q^(z)`. -/
-theorem diracScatteringRhoLimit_conj_potential :
-    diracScatteringRhoLimit (fun s ↦ conj (q s)) (-conj z) =
-      conj (diracScatteringRhoLimit q z) := by
-  have hq' : MemLp (fun s ↦ conj (q s)) 2 (volume.restrict (Ici 0)) := hq.star
-  refine tendsto_nhds_unique (tendsto_diracScatteringRho hq' (im_neg_conj_pos hz))
-    (((continuous_conj.tendsto _).comp (tendsto_diracScatteringRho hq hz)).congr' ?_)
-  filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht
-  have hqt := hq.integrableOn_Icc_of_Ici one_le_two (b := t)
-  simp only [Function.comp_apply, diracScatteringRho_def, map_div₀,
-    diracScatteringA_conj_potential hqt ht, diracScatteringB_conj_potential hqt ht]
-
-/-- **The conjugate potential.** For `Im z > 0`, `b_{conj q}(∞, -conj z) = conj b_q(∞, z)`. -/
-theorem diracScatteringBLimit_conj_potential :
-    diracScatteringBLimit (fun s ↦ conj (q s)) (-conj z) = conj (diracScatteringBLimit q z) := by
-  rw [diracScatteringBLimit_def, diracScatteringBLimit_def, map_mul,
-    diracScatteringRhoLimit_conj_potential hq hz,
-    diracScatteringALimit_conj_potential (hq.locallyIntegrableOn one_le_two)]
-
-variable (hre : ∀ᵐ s ∂volume.restrict (Ici 0), (q s).im = 0)
-include hre
-
-/-- **Real potentials.** For a potential real almost everywhere and `Im z > 0`,
-`q^(-conj z) = conj q^(z)`. -/
-theorem diracScatteringRhoLimit_neg_conj_of_ae_im_eq_zero :
-    diracScatteringRhoLimit q (-conj z) = conj (diracScatteringRhoLimit q z) := by
-  have hc : q =ᵐ[volume.restrict (Ici 0)] fun s ↦ conj (q s) :=
-    hre.mono fun _ hs ↦ (conj_eq_iff_im.mpr hs).symm
-  have hq' : MemLp (fun s ↦ conj (q s)) 2 (volume.restrict (Ici 0)) := hq.ae_eq hc
-  refine tendsto_nhds_unique (tendsto_diracScatteringRho hq (im_neg_conj_pos hz)) ?_
-  rw [← diracScatteringRhoLimit_conj_potential hq hz]
-  refine (tendsto_diracScatteringRho hq' (im_neg_conj_pos hz)).congr' ?_
-  filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht
-  have hct : ∀ᵐ u, u ∈ Ι 0 t → q u = conj (q u) := by
-    rw [uIoc_of_le ht]
-    exact (ae_restrict_iff' measurableSet_Ioc).mp
-      (ae_restrict_of_ae_restrict_of_subset (Ioc_subset_Ioi_self.trans Ioi_subset_Ici_self) hc)
-  rw [diracScatteringRho_def, diracScatteringRho_def, diracScatteringA_congr_ae hct,
-    diracScatteringB_congr_ae hct]
-
-/-- **Real potentials.** For a potential real almost everywhere and `Im z > 0`,
-`b(∞, -conj z) = conj b(∞, z)`. -/
-theorem diracScatteringBLimit_neg_conj_of_ae_im_eq_zero :
-    diracScatteringBLimit q (-conj z) = conj (diracScatteringBLimit q z) := by
-  rw [diracScatteringBLimit_def, diracScatteringBLimit_def, map_mul,
-    diracScatteringRhoLimit_neg_conj_of_ae_im_eq_zero hq hz hre,
-    diracScatteringALimit_neg_conj_of_ae_im_eq_zero (hq.locallyIntegrableOn one_le_two) hre]
-
-end Conjugation
 
 /-! ### First-order approximation -/
 
