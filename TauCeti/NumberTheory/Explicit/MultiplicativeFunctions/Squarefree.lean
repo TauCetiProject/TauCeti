@@ -233,8 +233,8 @@ private theorem integral_moebiusSum_sqrt_div_eq_mul_tsum {x : ℝ} (hx : 0 ≤ x
     refine Summable.of_nonneg_of_le (fun n ↦ mul_nonneg (cutoff_nonneg n) (abs_nonneg _))
       (fun n ↦ mul_le_of_le_one_right (cutoff_nonneg n) ?_) ?_
     · exact_mod_cast (ArithmeticFunction.abs_moebius_le_one (n := n))
-    · simpa [cutoff, div_eq_mul_inv] using
-        (Real.summable_nat_pow_inv.mpr (show 1 < (2 : ℕ) by decide)).mul_left x
+    · have htwo : 1 < (2 : ℕ) := by decide
+      simpa [cutoff, div_eq_mul_inv] using (Real.summable_nat_pow_inv.mpr htwo).mul_left x
   have sum_eq (u : ℝ) (hu : u ∈ Set.Ioc 0 x) : moebiusSum √(x / u) = ∑' n, term n u :=
     moebiusSum_sqrt_div_eq_tsum_indicator hx hu.1
   rw [intervalIntegral.integral_of_le hx, setIntegral_congr_fun measurableSet_Ioc sum_eq,
@@ -243,7 +243,7 @@ private theorem integral_moebiusSum_sqrt_div_eq_mul_tsum {x : ℝ} (hx : 0 ≤ x
     ∑' n : ℕ, ∫ u in Set.Ioc 0 x, term n u =
         ∑' n : ℕ, x * ((μ n : ℝ) / (n : ℝ) ^ 2) := by
       refine tsum_congr fun n ↦ ?_
-      change (∫ u in Set.Ioc 0 x, (Set.Ioc 0 (cutoff n)).indicator (fun _ ↦ (μ n : ℝ)) u) = _
+      dsimp only [term]
       rw [indicator_integral]
       dsimp [cutoff]
       ring
