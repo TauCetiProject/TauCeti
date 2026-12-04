@@ -37,13 +37,13 @@ variable {R S : Type*} [CommRing R] [Ring S] [Algebra R S] {f : R[X]}
 /-- The last coefficient of the reduced representative in a monic root presentation.
 For a relator of degree zero this functional is zero. -/
 def lastCoeff : S →ₗ[R] R :=
-  lcoeff R (f.natDegree - 1) ∘ₗ h.modByMonicHom
+  LinearMap.proj (f.natDegree - 1) ∘ₗ h.coeff
 
 /-- Coefficient extraction on a represented polynomial reads the last remainder coefficient. -/
 @[simp]
 theorem lastCoeff_map (p : R[X]) :
     h.lastCoeff (h.map p) = (p %ₘ f).coeff (f.natDegree - 1) := by
-  simp [lastCoeff]
+  simp [lastCoeff, coeff, liftPolyₗ]
 
 /-- Evaluation followed by coefficient extraction reads the last coefficient of the remainder. -/
 theorem lastCoeff_aeval (p : R[X]) :
@@ -67,14 +67,14 @@ theorem lastCoeff_comp_adjoinRootAlgEquiv :
 /-- Coefficient extraction is the last coordinate of the root power basis. -/
 theorem lastCoeff_eq_repr (hd : 0 < f.natDegree) (b : S) :
     h.lastCoeff b = h.basis.repr b ⟨f.natDegree - 1, Nat.sub_one_lt_of_lt hd⟩ := by
-  simp [lastCoeff, basis_repr]
+  exact h.coeff_apply_lt b _ (Nat.sub_one_lt_of_lt hd)
 
 /-- Bounded powers have last coefficient zero except at the highest power. -/
 @[simp]
 theorem lastCoeff_root_pow {k : ℕ} (hk : k < f.natDegree) :
     h.lastCoeff (h.root ^ k) = if k + 1 = f.natDegree then 1 else 0 := by
-  simpa using h.lastCoeff_adjoinRootAlgEquiv (AdjoinRoot.root f ^ k) |>.trans
-    (AdjoinRoot.lastCoeff_root_pow h.monic hk)
+  have hi : f.natDegree - 1 = k ↔ k + 1 = f.natDegree := by omega
+  simp [lastCoeff, h.coeff_root_pow hk, Pi.single_apply, hi]
 
 /-- The root power basis is the image of the monic quotient's power basis. -/
 theorem basis_eq_map :

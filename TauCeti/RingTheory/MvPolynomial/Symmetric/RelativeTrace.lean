@@ -158,7 +158,7 @@ theorem symmetricVariableDualBasis_apply (a : Fin n) (i : Fin n) :
 
 /-- On the intermediate symmetric-variable algebra the full symmetrizer, with the
 remaining-variable staircase inserted, is exactly the relative trace. -/
-theorem coe_symmetricVariableTrace_zero_eq_symmetrizer
+theorem coe_symmetricVariableTrace_zero_eq_symmetrizer_mul_prod_X_succ_pow
     (b : Algebra.adjoin (symmetricSubalgebra (Fin (n + 1)) R)
       {(X 0 : MvPolynomial (Fin (n + 1)) R)}) :
     (symmetricVariableTrace R 0 b : MvPolynomial (Fin (n + 1)) R) =
