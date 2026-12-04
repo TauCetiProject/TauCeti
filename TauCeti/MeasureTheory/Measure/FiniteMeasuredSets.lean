@@ -564,8 +564,9 @@ theorem isometry_toCompletion : Isometry (toCompletion (μ := μ)) := fun s t �
 two sets agree almost everywhere. -/
 theorem inseparable_toCompletion_iff (s : FiniteMeasuredSets μ)
     (t : FiniteMeasuredSets μ.completion) :
-    Inseparable s.toCompletion t ↔ (s : Set α) =ᵐ[μ] (t : Set (NullMeasurableSpace α μ)) :=
-  (subtype_inseparable_iff _ _).trans (MeasuredSets.inseparable_toCompletion_iff s.val t.val)
+    Inseparable s.toCompletion t ↔ (s : Set α) =ᵐ[μ] (t : Set (NullMeasurableSpace α μ)) := by
+  rw [inseparable_iff, coe_toCompletion, Measure.ae_completion]
+  rfl
 
 /-- The inclusion of measurable sets into null-measurable sets induces an isometry of the metric
 spaces of finite-measure sets modulo null sets. -/

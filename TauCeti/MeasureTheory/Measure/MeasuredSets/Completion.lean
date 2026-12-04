@@ -73,13 +73,14 @@ theorem MeasuredSets.surjective_map_toCompletion :
     Function.Surjective (SeparationQuotient.map (MeasuredSets.toCompletion (μ := μ))) := by
   intro t
   obtain ⟨t, rfl⟩ := SeparationQuotient.surjective_mk t
-  have ht : NullMeasurableSet (α := α) (t : Set (NullMeasurableSpace α μ)) μ := t.property
-  obtain ⟨s, hs, hts⟩ := ht
-  let s' : MeasuredSets μ := ⟨s, hs⟩
-  refine ⟨SeparationQuotient.mk s', ?_⟩
+  let t' : Set α := (t : Set (NullMeasurableSpace α μ))
+  -- `NullMeasurableSet t' μ` is defined as measurability in `NullMeasurableSpace α μ`.
+  have ht : NullMeasurableSet t' μ := t.property
+  let s : MeasuredSets μ := ⟨toMeasurable μ t', measurableSet_toMeasurable μ t'⟩
+  refine ⟨SeparationQuotient.mk s, ?_⟩
   rw [SeparationQuotient.map_mk MeasuredSets.isometry_toCompletion.uniformContinuous,
     SeparationQuotient.mk_eq_mk, MeasuredSets.inseparable_toCompletion_iff]
-  exact hts.symm
+  exact ht.toMeasurable_ae_eq
 
 /-- Completing a measure does not change the space of measurable sets modulo null sets, with the
 symmetric-difference extended distance. -/
