@@ -51,7 +51,6 @@ example (s : ContinuousRep Γ A N) (g : Γ) (hM : 2 ≤ finrank A M) (hs : (s g 
 /-- For `ρ` trivial of rank one, the identity at `g` forces `s(g) = 1`. -/
 example (s : ContinuousRep Γ A N) (g : Γ) (hM : finrank A M = 1)
     (h : aeval (s g) (ContinuousRep.trivial Γ A M g).charpoly = 0) : s g = 1 := by
-  rwa [ContinuousRep.charpoly_trivial_apply, hM, pow_one, map_sub, aeval_X, map_one,
-    sub_eq_zero] at h
+  simpa [hM, sub_eq_zero] using h
 
 end TauCeti.Examples.CharpolyIdentity

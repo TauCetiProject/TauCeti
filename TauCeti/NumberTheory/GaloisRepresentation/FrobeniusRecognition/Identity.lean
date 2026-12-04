@@ -79,10 +79,9 @@ theorem aeval_charpoly_eq_zero_of_mem_frobeniusSet
     rw [hΦ'eq, SemiconjBy, ← map_mul, ← map_mul, inv_mul_cancel_right]
   have h2 : s τ * aeval (s Φ) (ρ Φ).charpoly = aeval (s Φ') (ρ Φ).charpoly * s τ := by
     simpa only [aeval_eq_smeval] using (hsc.smeval_right (ρ Φ).charpoly).eq
-  calc aeval (s Φ') (ρ Φ).charpoly = aeval (s Φ') (ρ Φ).charpoly * s τ * s τ⁻¹ := by
-        rw [mul_assoc, ← map_mul, mul_inv_cancel, map_one, mul_one]
-    _ = s τ * aeval (s Φ) (ρ Φ).charpoly * s τ⁻¹ := by rw [h2]
-    _ = 0 := by rw [hΦ0, mul_zero, zero_mul]
+  rw [hΦ0, mul_zero] at h2
+  -- `s τ` is a unit, so it cancels.
+  exact ((Group.isUnit τ).map s).mul_left_eq_zero.1 h2.symm
 
 end Spread
 
