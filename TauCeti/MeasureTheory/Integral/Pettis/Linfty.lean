@@ -104,13 +104,13 @@ theorem dunfordLinftyCLM_toLp {g : S → 𝕜} (hg : MemLp g ∞ μ) (x' : Stron
   rw [hs]
 
 /-- The integral of a constant multiple of an indicator against a scalar function. -/
-private theorem integral_indicator_const_mul {A : Set S} (hA : MeasurableSet A) (c : 𝕜)
+private theorem integral_indicator_const_mul {A : Set S} (hA : NullMeasurableSet A μ) (c : 𝕜)
     (h : S → 𝕜) : ∫ s, A.indicator (fun _ ↦ c) s * h s ∂μ = c * ∫ s in A, h s ∂μ := by
-  simp_rw [← indicator_mul_left, integral_indicator hA, integral_const_mul]
+  simp_rw [← indicator_mul_left, integral_indicator₀ hA, integral_const_mul]
 
 /-- The functional of the class of `c 𝟙_A` is `c` times the Dunford set integral over `A`. -/
-theorem dunfordLinftyCLM_toLp_indicator {A : Set S} (hA : MeasurableSet A) (c : 𝕜) :
-    dunfordLinftyCLM f hf (((memLp_top_const c).indicator hA.nullMeasurableSet).toLp _) =
+theorem dunfordLinftyCLM_toLp_indicator {A : Set S} (hA : NullMeasurableSet A μ) (c : 𝕜) :
+    dunfordLinftyCLM f hf (((memLp_top_const c).indicator hA).toLp _) =
       c • dunfordSetIntegral f hf A :=
   ContinuousLinearMap.ext fun x' ↦ by
     rw [dunfordLinftyCLM_toLp, integral_indicator_const_mul hA, smul_apply,
@@ -157,7 +157,7 @@ private theorem dunfordLinftyCLM_mem_range [CompleteSpace X] (hP : PettisIntegra
     rw [dual_def, map_smul, hx, smul_eq_mul, hD]
     simp only [SimpleFunc.const_zero, SimpleFunc.coe_piecewise, SimpleFunc.coe_const,
       FunLike.coe_zero, Set.piecewise_eq_indicator]
-    exact (integral_indicator_const_mul hA c _).symm
+    exact (integral_indicator_const_mul hA.nullMeasurableSet c _).symm
   | add _ hφ hψ =>
     obtain ⟨x, hx⟩ := hφ
     obtain ⟨y, hy⟩ := hψ
@@ -173,7 +173,7 @@ theorem pettisIntegrable_iff_range_dunfordLinftyCLM_subset [CompleteSpace X]
     PettisIntegrable 𝕜 f μ ↔ range (dunfordLinftyCLM f hf) ⊆ range (inclusionInDoubleDual 𝕜 X) := by
   refine ⟨fun hP ↦ range_subset_iff.2 (dunfordLinftyCLM_mem_range hP), fun h ↦ ?_⟩
   refine pettisIntegrable_iff_forall_dunfordSetIntegral_mem_range.2 ⟨hf, fun A hA ↦ ?_⟩
-  simpa [dunfordLinftyCLM_toLp_indicator hA] using
+  simpa [dunfordLinftyCLM_toLp_indicator hA.nullMeasurableSet] using
     h (mem_range_self (((memLp_top_const (1 : 𝕜)).indicator hA.nullMeasurableSet).toLp _))
 
 section Pettis
@@ -247,14 +247,14 @@ theorem pettisLinftyCLM_toLp {φ : S → 𝕜} (hφ : MemLp φ ∞ μ) :
   simp only [Pi.smul_apply', map_smul, smul_eq_mul]
 
 /-- The value of the Pettis integration operator at the class of `𝟙_A` is the Pettis integral of
-`f` over the measurable set `A`. -/
-theorem pettisLinftyCLM_toLp_indicator {A : Set S} (hA : MeasurableSet A) :
-    pettisLinftyCLM f hf (((memLp_top_const (1 : 𝕜)).indicator hA.nullMeasurableSet).toLp _) =
-      pettisIntegral 𝕜 (μ.restrict A) f := by
-  rw [pettisLinftyCLM_toLp, ← pettisIntegral_indicator hA]
-  congr 1
-  ext s
-  by_cases hs : s ∈ A <;> simp [hs]
+`f` over the null-measurable set `A`. -/
+theorem pettisLinftyCLM_toLp_indicator {A : Set S} (hA : NullMeasurableSet A μ) :
+    pettisLinftyCLM f hf (((memLp_top_const (1 : 𝕜)).indicator hA).toLp _) =
+      pettisIntegral 𝕜 (μ.restrict A) f :=
+  (pettisLinftyCLM_apply_eq_iff _ _).2 fun x' ↦ by
+    rw [hf.strongDual_apply_pettisIntegral_restrict hA,
+      ← dunfordLinftyCLM_apply (hf := hf.weaklyIntegrable), dunfordLinftyCLM_toLp_indicator hA,
+      one_smul, dunfordSetIntegral_apply]
 
 end Pettis
 
