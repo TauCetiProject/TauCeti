@@ -226,8 +226,9 @@ theorem exists_aut_gen_eq_iff_signCondition [Finite ι] {d : ι → ℤ} (hd : �
     (hroot : ∀ i, root i ^ 2 = algebraMap ℚ L (d i)) (ε : ι → ℤˣ) :
     (∃ σ : IntermediateField.adjoin ℚ (Set.range root) ≃ₐ[ℚ]
         IntermediateField.adjoin ℚ (Set.range root),
-      ∀ i, σ (gen root i) = (ε i : ℤ) • gen root i) ↔ SignCondition d ε :=
-  exists_aut_gen_eq_iff (d := ratUnits d hd) hroot ε
+      ∀ i, σ (gen root i) = (ε i : ℤ) • gen root i) ↔ SignCondition d ε := by
+  simpa [signCondition_iff, Units.val_mk0] using
+    exists_aut_gen_eq_iff (d := ratUnits d hd) (by simpa [Units.val_mk0] using hroot) ε
 
 end Galois
 
