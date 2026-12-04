@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.BetaGas.Basic
+import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Analysis.SpecialFunctions.Log.Limits
 import TauCeti.Analysis.SpecialFunctions.Log.Asymptotics
 import TauCeti.MeasureTheory.Integral.Asymptotics
@@ -63,8 +64,8 @@ theorem prod_abs_sub_rpow_le_coord_prod (n : ℕ) {β : ℝ} (hβ : 0 ≤ β)
           Real.rpow_le_rpow (abs_nonneg _) (hdiff i j) hβ
         _ = f i ^ β * f j ^ β :=
           Real.mul_rpow (by positivity) (by positivity)
-    _ = ∏ i : Fin n, (f i ^ β) ^ (n - 1) :=
-      prod_prod_Ioi_mul_eq_prod_pow n (fun i => f i ^ β)
+    _ = ∏ i : Fin n, (f i ^ β) ^ (n - 1) := by
+      rw [Fin.prod_prod_Ioi_mul, ← Finset.prod_pow]
     _ = ∏ i : Fin n, f i ^ (β * ((n - 1 : ℕ) : ℝ)) := by
       apply Finset.prod_congr rfl
       intro i _
@@ -181,14 +182,12 @@ theorem integrable_betaGasWeight_quadratic (n : ℕ) {β : ℝ} (hβ : 0 < β) :
   let β' : ℝ := max β 2
   have hβ' : 1 < β' := lt_of_lt_of_le one_lt_two (le_max_right _ _)
   have hββ' : β ≤ β' := le_max_left _ _
-  have h := (TauCeti.Real.tendsto_rpow_div_log_atTop (r := 2) (by norm_num)).comp
-    (Filter.tendsto_comap (f := fun x : ℝ => |x|))
-  have h' := h.const_mul_atTop (by norm_num : (0 : ℝ) < 1 / 2)
   have hlimit : Filter.Tendsto (fun x : ℝ => (x ^ 2 / 2) / log |x|)
       (Filter.comap (fun x : ℝ => |x|) Filter.atTop) Filter.atTop := by
-    convert h' using 1
+    convert TauCeti.Real.tendsto_const_mul_abs_rpow_div_log_abs_atTop
+      (c := 1 / 2) (r := 2) (by norm_num) (by norm_num) using 1
     funext x
-    simp only [Function.comp_apply, Real.rpow_two, sq_abs]
+    simp only [Real.rpow_two, sq_abs]
     ring
   apply integrable_betaGasWeight_of_eventually_le_div_log n hβ hβ' hββ' (by fun_prop)
   filter_upwards [hlimit.eventually_gt_atTop (2 * β' / β)] with x hx

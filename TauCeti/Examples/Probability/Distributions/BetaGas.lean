@@ -31,8 +31,9 @@ variable (hliminf :
       (Filter.comap (fun x : ℝ => |x|) Filter.atTop))
 
 example : ∀ᶠ x in Filter.comap (fun x : ℝ => |x|) Filter.atTop,
-    (-1 : ℝ) < (x ^ 2 / 2) / log |x| :=
-  TauCeti.Real.tendsto_quadratic_div_log_abs_atTop.eventually_gt_atTop (-1)
+    (-1 : ℝ) < (3 * |x| ^ (1 : ℝ)) / log |x| :=
+  (TauCeti.Real.tendsto_const_mul_abs_rpow_div_log_abs_atTop
+    (c := 3) (r := 1) (by norm_num) (by norm_num)).eventually_gt_atTop (-1)
 
 example : Integrable (fun x : ℝ => (1 + |x|) ^ (-2 : ℝ) * exp (-0 * (0 : ℝ))) :=
   TauCeti.integrable_one_add_abs_rpow_mul_exp_neg_of_log_growth
@@ -71,6 +72,14 @@ example (hint : Integrable (betaGasWeight n β V)
     0 < betaGasPartitionFunction n β V :=
   betaGasPartitionFunction_pos_of_integrable n β V hint
 
+example : (0 < betaGasPartitionFunction n β V) ↔
+    Integrable (betaGasWeight n β V) (volume : Measure (Fin n → ℝ)) :=
+  betaGasPartitionFunction_pos_iff n β V
+
+example : IsProbabilityMeasure (betaGasMeasure n β V) ↔
+    Integrable (betaGasWeight n β V) (volume : Measure (Fin n → ℝ)) :=
+  isProbabilityMeasure_betaGasMeasure_iff n β V
+
 example (n : ℕ) (β : ℝ) (V : ℝ → ℝ)
     (hint : ¬ Integrable (betaGasWeight n β V) (volume : Measure (Fin n → ℝ)))
     (x : Fin n → ℝ) : betaGasPDFReal n β V x = 0 := by
@@ -108,7 +117,11 @@ example (V : ℝ → ℝ) :
 
 example (V : ℝ → ℝ) :
     betaGasWeight 2 0 V (fun _ => 0) = 1 := by
-  simp [betaGasWeight_def]
+  simp
+
+example (β : ℝ) (V : ℝ → ℝ) (x : Fin 0 → ℝ) :
+    betaGasWeight 0 β V x = 1 := by
+  simp
 
 example (n : ℕ) (β : ℝ) : Measurable (betaGasPDFReal n β (fun t => t ^ 2 / 2)) := by
   fun_prop
@@ -148,8 +161,14 @@ example : Integrable (betaGasWeight n β (fun t => t ^ 2 / 2))
   let β' : ℝ := max β 2
   have hβ' : 1 < β' := lt_of_lt_of_le one_lt_two (le_max_right _ _)
   have hββ' : β ≤ β' := le_max_left _ _
-  have hRatio := TauCeti.Real.tendsto_quadratic_div_log_abs_atTop.eventually_gt_atTop
-    (2 * β' / β)
+  have hlimit : Filter.Tendsto (fun x : ℝ => (x ^ 2 / 2) / log |x|)
+      (Filter.comap (fun x : ℝ => |x|) Filter.atTop) Filter.atTop := by
+    convert TauCeti.Real.tendsto_const_mul_abs_rpow_div_log_abs_atTop
+      (c := 1 / 2) (r := 2) (by norm_num) (by norm_num) using 1
+    funext x
+    simp only [Real.rpow_two, sq_abs]
+    ring
+  have hRatio := hlimit.eventually_gt_atTop (2 * β' / β)
   apply integrable_betaGasWeight_of_eventually_le_div_log n hβ hβ' hββ' (by fun_prop)
   filter_upwards [hRatio] with x hx
   exact hx.le
@@ -160,7 +179,7 @@ example (n : ℕ) {β : ℝ} (hβ : 0 < β) :
   integrable_betaGasWeight_quadratic n hβ
 
 example (n : ℕ) : Integrable (hermiteBetaPDFReal (-1) n) :=
-  integrable_hermiteBetaPDFReal_all (-1) n
+  integrable_hermiteBetaPDFReal (-1) n
 
 example : ¬ Integrable (fun x : ℝ => |x| ^ (-1 : ℝ) * exp (-1 * x ^ 2)) := by
   intro h

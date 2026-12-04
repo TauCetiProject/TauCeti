@@ -100,59 +100,43 @@ Vandermonde determinant. -/
 theorem hermiteBetaWeight_eq (β : ℝ) (n : ℕ) (x : Fin n → ℝ) :
     hermiteBetaWeight β n x =
       rexp (-(β * n / 4) * ∑ i, x i ^ 2) * |(Matrix.vandermonde x).det| ^ β := by
-  rw [hermiteBetaWeight_def, Matrix.det_vandermonde, Finset.abs_prod,
-    ← Real.finsetProd_rpow _ _ fun _ _ ↦ abs_nonneg _]
-  congr 1
-  refine Finset.prod_congr rfl fun i _ ↦ ?_
-  rw [Finset.abs_prod, ← Real.finsetProd_rpow _ _ fun _ _ ↦ abs_nonneg _]
-  exact Finset.prod_congr rfl fun j _ ↦ by rw [abs_sub_comm]
+  have h := betaGasWeight_eq n β (fun t => t ^ 2 / 2) x
+  rw [← Finset.sum_div] at h
+  have hcoef : -(β * (n : ℝ) / 2) * ((∑ i, x i ^ 2) / 2) =
+      -(β * n / 4) * ∑ i, x i ^ 2 := by ring
+  rw [hcoef] at h
+  exact h
 
 /-- The Hermite beta weight is nonnegative. -/
 theorem hermiteBetaWeight_nonneg (β : ℝ) (n : ℕ) (x : Fin n → ℝ) :
-    0 ≤ hermiteBetaWeight β n x := by
-  rw [hermiteBetaWeight_eq]
-  positivity
+    0 ≤ hermiteBetaWeight β n x :=
+  betaGasWeight_nonneg n β _ x
 
 /-- The Hermite beta weight is positive at configurations without collisions. -/
 theorem hermiteBetaWeight_pos {x : Fin n → ℝ} (hx : Function.Injective x) :
-    0 < hermiteBetaWeight β n x := by
-  rw [hermiteBetaWeight_eq]
-  exact mul_pos (exp_pos _)
-    (rpow_pos_of_pos (abs_pos.2 (Matrix.det_vandermonde_ne_zero_iff.2 hx)) _)
+    0 < hermiteBetaWeight β n x :=
+  betaGasWeight_pos n β _ hx
 
 /-- For `β ≠ 0` the Hermite beta weight vanishes exactly at the configurations with a
 collision. -/
 theorem hermiteBetaWeight_eq_zero_iff (hβ : β ≠ 0) {x : Fin n → ℝ} :
-    hermiteBetaWeight β n x = 0 ↔ ¬Function.Injective x := by
-  refine ⟨fun h hx ↦ (hermiteBetaWeight_pos hx).ne' h, fun hx ↦ ?_⟩
-  have hdet : (Matrix.vandermonde x).det = 0 :=
-    by_contra fun h ↦ hx (Matrix.det_vandermonde_ne_zero_iff.1 h)
-  rw [hermiteBetaWeight_eq, hdet, abs_zero, zero_rpow hβ, mul_zero]
+    hermiteBetaWeight β n x = 0 ↔ ¬Function.Injective x :=
+  betaGasWeight_eq_zero_iff n hβ _
 
 /-- The Hermite beta weight is invariant under permutations of the coordinates. -/
 @[simp]
 theorem hermiteBetaWeight_comp_perm (β : ℝ) (n : ℕ) (σ : Equiv.Perm (Fin n))
-    (x : Fin n → ℝ) : hermiteBetaWeight β n (x ∘ σ) = hermiteBetaWeight β n x := by
-  have hV : Matrix.vandermonde (x ∘ σ) = (Matrix.vandermonde x).submatrix σ id := by
-    ext i j
-    simp [Matrix.vandermonde_apply]
-  rw [hermiteBetaWeight_eq, hermiteBetaWeight_eq, hV, Matrix.det_permute, abs_mul]
-  simp only [Function.comp_apply, Equiv.sum_comp σ fun i ↦ x i ^ 2]
-  rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with h | h <;> simp [h]
+    (x : Fin n → ℝ) : hermiteBetaWeight β n (x ∘ σ) = hermiteBetaWeight β n x :=
+  betaGasWeight_comp_perm n β _ σ x
 
 /-- The Hermite beta weight is measurable. -/
-theorem measurable_hermiteBetaWeight (β : ℝ) (n : ℕ) : Measurable (hermiteBetaWeight β n) := by
-  simp_rw [funext (hermiteBetaWeight_def β n)]
-  fun_prop
+theorem measurable_hermiteBetaWeight (β : ℝ) (n : ℕ) : Measurable (hermiteBetaWeight β n) :=
+  measurable_betaGasWeight n β (by fun_prop)
 
 /-- For `β ≥ 0` the Hermite beta weight is continuous. -/
 theorem continuous_hermiteBetaWeight (hβ : 0 ≤ β) (n : ℕ) :
-    Continuous (hermiteBetaWeight β n) := by
-  simp_rw [funext (hermiteBetaWeight_def β n)]
-  refine (continuous_exp.comp (continuous_const.mul (continuous_finsetSum _ fun i _ ↦
-    (continuous_apply i).pow 2))).mul
-      (continuous_finsetProd _ fun i _ ↦ continuous_finsetProd _ fun j _ ↦ ?_)
-  exact (continuous_rpow_const hβ).comp ((continuous_apply i).sub (continuous_apply j)).abs
+    Continuous (hermiteBetaWeight β n) :=
+  continuous_betaGasWeight n hβ (by fun_prop)
 
 /-- **Gaussian domination of the Hermite beta weight**: for `β ≥ 0` the weight is at most a
 product of one-dimensional Gaussian factors, one for each coordinate. -/
@@ -264,8 +248,8 @@ theorem measurable_hermiteBetaPDF (β : ℝ) (n : ℕ) : Measurable (hermiteBeta
 coordinates. -/
 @[simp]
 theorem hermiteBetaPDFReal_comp_perm (β : ℝ) (n : ℕ) (σ : Equiv.Perm (Fin n))
-    (x : Fin n → ℝ) : hermiteBetaPDFReal β n (x ∘ σ) = hermiteBetaPDFReal β n x := by
-  rw [hermiteBetaPDFReal_def, hermiteBetaWeight_comp_perm, hermiteBetaPDFReal_def]
+    (x : Fin n → ℝ) : hermiteBetaPDFReal β n (x ∘ σ) = hermiteBetaPDFReal β n x :=
+  betaGasPDFReal_comp_perm n β _ σ x
 
 /-- The normalized Hermite beta density is invariant under permutations of the coordinates. -/
 @[simp]
@@ -274,14 +258,9 @@ theorem hermiteBetaPDF_comp_perm (β : ℝ) (n : ℕ) (σ : Equiv.Perm (Fin n)) 
   rw [hermiteBetaPDF_def, hermiteBetaPDFReal_comp_perm, hermiteBetaPDF_def]
 
 /-- The Hermite beta density is integrable for every inverse temperature. -/
-theorem integrable_hermiteBetaPDFReal_all (β : ℝ) (n : ℕ) :
+theorem integrable_hermiteBetaPDFReal (β : ℝ) (n : ℕ) :
     Integrable (hermiteBetaPDFReal β n) :=
   integrable_betaGasPDFReal n β _
-
-/-- For `β > 0` the normalized Hermite beta density is integrable. -/
-theorem integrable_hermiteBetaPDFReal (_hβ : 0 < β) (n : ℕ) :
-    Integrable (hermiteBetaPDFReal β n) :=
-  integrable_hermiteBetaPDFReal_all β n
 
 /-- For `β > 0` the normalized Hermite beta density integrates to `1`. -/
 theorem integral_hermiteBetaPDFReal (hβ : 0 < β) (n : ℕ) :
@@ -291,7 +270,7 @@ theorem integral_hermiteBetaPDFReal (hβ : 0 < β) (n : ℕ) :
 /-- For `β > 0` the `ℝ≥0∞`-valued Hermite beta density has total mass `1`. -/
 theorem lintegral_hermiteBetaPDF (hβ : 0 < β) (n : ℕ) : ∫⁻ x, hermiteBetaPDF β n x = 1 := by
   simp_rw [hermiteBetaPDF_def]
-  rw [← ofReal_integral_eq_lintegral_ofReal (integrable_hermiteBetaPDFReal_all β n)
+  rw [← ofReal_integral_eq_lintegral_ofReal (integrable_hermiteBetaPDFReal β n)
       (Filter.Eventually.of_forall (hermiteBetaPDFReal_nonneg β n)),
     integral_hermiteBetaPDFReal hβ n, ENNReal.ofReal_one]
 
@@ -329,30 +308,15 @@ theorem hermiteBetaEnsemble_zero_left (hn : n ≠ 0) : hermiteBetaEnsemble 0 n =
 respect to Lebesgue measure. -/
 theorem integral_hermiteBetaEnsemble_eq_integral_smul {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] (β : ℝ) (n : ℕ) (f : (Fin n → ℝ) → E) :
-    ∫ x, f x ∂hermiteBetaEnsemble β n = ∫ x, hermiteBetaPDFReal β n x • f x := by
-  rw [hermiteBetaEnsemble_def, integral_withDensity_eq_integral_toReal_smul
-    (measurable_hermiteBetaPDF β n) (Filter.Eventually.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
-  simp_rw [hermiteBetaPDF_def, ENNReal.toReal_ofReal (hermiteBetaPDFReal_nonneg β n _)]
+    ∫ x, f x ∂hermiteBetaEnsemble β n = ∫ x, hermiteBetaPDFReal β n x • f x :=
+  integral_betaGasMeasure_eq_integral_smul n β _ f
 
 /-- The Hermite beta ensemble is invariant under permutations of the coordinates. -/
 theorem measurePreserving_comp_perm_hermiteBetaEnsemble (β : ℝ) (n : ℕ)
     (σ : Equiv.Perm (Fin n)) :
     MeasurePreserving (fun x : Fin n → ℝ ↦ x ∘ σ) (hermiteBetaEnsemble β n)
-      (hermiteBetaEnsemble β n) := by
-  let e : (Fin n → ℝ) ≃ᵐ (Fin n → ℝ) := MeasurableEquiv.arrowCongr' σ.symm (.refl ℝ)
-  have he : ⇑e = fun x ↦ x ∘ σ := by
-    ext x i
-    rw [← MeasurableEquiv.coe_toEquiv]
-    exact Equiv.arrowCongr'_apply σ.symm (Equiv.refl ℝ) x i
-  have hvol : MeasurePreserving e volume volume :=
-    volume_preserving_arrowCongr' σ.symm (.refl ℝ) (.id volume)
-  have hpdf : hermiteBetaPDF β n ∘ e = hermiteBetaPDF β n := by
-    funext x
-    simp [he]
-  rw [← he]
-  refine ⟨e.measurable, ?_⟩
-  conv_lhs => rw [hermiteBetaEnsemble_def, ← hpdf]
-  rw [e.measurableEmbedding.map_withDensity_comp, hvol.map_eq, hermiteBetaEnsemble_def]
+      (hermiteBetaEnsemble β n) :=
+  measurePreserving_comp_perm_betaGasMeasure n β _ σ
 
 /-- **The one-point Hermite beta ensemble is Gaussian**: for `β > 0` and `n = 1` the ensemble is
 the centred Gaussian of variance `2 / β`, whose density is proportional to `exp (-β x² / 4)`. -/

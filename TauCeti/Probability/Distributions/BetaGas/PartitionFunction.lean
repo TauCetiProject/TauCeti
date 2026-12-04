@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.Gaussian.Moments
 public import TauCeti.Probability.Distributions.BetaGas.Basic
 
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
+import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 import TauCeti.MeasureTheory.Measure.Lebesgue.DifferenceMidpoint
 
@@ -118,13 +119,10 @@ private theorem betaGasWeight_two_quadratic_eq (β : ℝ) (x : Fin 2 → ℝ) :
     betaGasWeight 2 β (fun t => t ^ 2 / 2) x =
       twoParticleGaussianBetaGasWeight β (x 0, x 1) := by
   rw [betaGasWeight_quadratic_eq_exp_mul_prod, twoParticleGaussianBetaGasWeight]
-  have hlast : Finset.Ioi (1 : Fin 2) = ∅ := by
-    ext i
-    simp only [Finset.mem_Ioi, Finset.notMem_empty, iff_false]
-    omega
   have hExp : -(β * (2 : ℝ) / 4) * (x 0 ^ 2 + x 1 ^ 2) =
       -β / 2 * (x 0 ^ 2 + x 1 ^ 2) := by ring
-  simp [Fin.sum_univ_two, Fin.prod_univ_two, hlast, hExp]
+  rw [TauCeti.prod_prod_Ioi_eq_of_two (m := 0)]
+  simp [Fin.sum_univ_two, hExp]
 
 private theorem betaGasPartitionFunction_two_quadratic_eq_pair (β : ℝ) :
     betaGasPartitionFunction 2 β (fun t => t ^ 2 / 2) =
