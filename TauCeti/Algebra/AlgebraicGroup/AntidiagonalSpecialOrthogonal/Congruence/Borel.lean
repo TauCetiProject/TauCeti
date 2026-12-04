@@ -36,7 +36,8 @@ In the namespace `TauCeti.AntidiagonalSpecialOrthogonal`:
   field of characteristic not two, the Borel subgroups of `SO_l` are exactly its conjugates.
 
 That any two Borel subgroups of `SO_l` are conjugate is the general
-`TauCeti.HopfIdeal.IsBorelOverAlgClosed.exists_conjugate_eq`.
+`TauCeti.HopfIdeal.IsBorelOverAlgClosed.exists_conjugate_eq`; the conjugate characterization
+specializes `TauCeti.HopfIdeal.IsBorelOverAlgClosed.isBorelOverAlgClosed_iff_exists_eq_conjugate`.
 
 ## References
 
@@ -167,8 +168,8 @@ theorem isBorelOverAlgClosed_specialOrthogonal_iff_exists_eq_conjugate [IsAlgClo
         (FiniteTypeCommHopfAlgCat.of k (SpecialOrthogonal.coordinateHopfAlgebra k l)) I ↔
       ∃ g : WithConv (SpecialOrthogonal.coordinateHopfAlgebra k l →ₐ[k] k),
         I = (specialOrthogonalBorelHopfIdeal l hi).conjugate g :=
-  have hB := isBorelOverAlgClosed_specialOrthogonalBorelHopfIdeal l hi
-  ⟨fun hI ↦ (hB.exists_conjugate_eq hI).imp fun _ hg ↦ hg.symm, fun ⟨g, hg⟩ ↦ hg ▸ hB.conjugate g⟩
+  HopfIdeal.IsBorelOverAlgClosed.isBorelOverAlgClosed_iff_exists_eq_conjugate
+    (isBorelOverAlgClosed_specialOrthogonalBorelHopfIdeal l hi) I
 
 end Field
 
