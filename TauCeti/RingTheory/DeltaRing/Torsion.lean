@@ -46,11 +46,14 @@ theorem frobenius_eq_zero_of_natCast_mul_eq_zero {x : A} (hx : (p : A) * x = 0) 
   have h0 : delta p ((p : A) * x) = 0 := by rw [hx, delta_zero]
   rw [delta_mul, delta_natCast_self] at h0
   rw [frobenius_apply]
-  obtain ⟨q, hq⟩ : ∃ q, p = q + 2 := ⟨p - 2, by have := hp.out.two_le; omega⟩
-  generalize hP : (p : A) = P at h0 hx ⊢
-  subst hq
-  simp only [show q + 2 - 1 = q + 1 by omega] at h0
-  linear_combination h0 + (P ^ q * x ^ (q + 1)) * hx
+  -- `linear_combination` cannot handle the truncated exponent `p - 1`, so write `p = k + 1 + 1`
+  -- (using `2 ≤ p`, so that `p ^ (p - 1) = p ^ k * p` exposes a factor `p` to cancel with `hx`).
+  -- The cast `(p : A)` is generalized first, so that substituting `p` leaves it as one atom.
+  obtain ⟨k, hk⟩ : ∃ k, p = k + 1 + 1 := ⟨p - 2, by have := hp.out.two_le; omega⟩
+  generalize (p : A) = P at h0 hx ⊢
+  subst hk
+  rw [Nat.add_sub_cancel] at h0
+  linear_combination h0 + (P ^ k * x ^ (k + 1)) * hx
 
 /-- In a `δ`-ring, `p x = 0` implies `x ^ (p + 1) = 0`: `x ^ p = φ(x) - p δ(x)`. -/
 private theorem pow_succ_eq_zero_of_natCast_mul_eq_zero {x : A} (hx : (p : A) * x = 0) :
@@ -59,20 +62,11 @@ private theorem pow_succ_eq_zero_of_natCast_mul_eq_zero {x : A} (hx : (p : A) * 
   rw [frobenius_apply] at h
   linear_combination x * h - delta p x * hx
 
-omit hp [DeltaRing p A] in
-private theorem isRegular_natCast_of_forall (hP : ∀ x : A, (p : A) * x = 0 → x = 0) :
-    IsRegular (p : A) :=
-  isLeftRegular_iff_isRegular.mp fun a b hab ↦ by
-    have : (p : A) * (a - b) = 0 := by
-      rw [mul_sub, sub_eq_zero]
-      exact hab
-    exact sub_eq_zero.mp (hP _ this)
-
 /-- **A `δ`-ring with injective Frobenius lift is `p`-torsion-free** (Bhatt and Scholze,
 Lemma 2.28). -/
 theorem isRegular_natCast_of_injective_frobenius (h : Function.Injective (frobenius p A)) :
     IsRegular (p : A) :=
-  isRegular_natCast_of_forall fun _ hx ↦
+  isLeftRegular_iff_isRegular.mp <| isLeftRegular_iff_right_eq_zero_of_mul.mpr fun _ hx ↦
     h ((frobenius_eq_zero_of_natCast_mul_eq_zero hx).trans (map_zero _).symm)
 
 /-- **A perfect `δ`-ring is `p`-torsion-free.** -/
@@ -81,7 +75,7 @@ theorem IsPerfect.isRegular_natCast (h : IsPerfect p A) : IsRegular (p : A) :=
 
 /-- **A reduced `δ`-ring is `p`-torsion-free** (Bhatt and Scholze, Lemma 2.28). -/
 theorem isRegular_natCast_of_isReduced [IsReduced A] : IsRegular (p : A) :=
-  isRegular_natCast_of_forall fun x hx ↦
+  isLeftRegular_iff_isRegular.mp <| isLeftRegular_iff_right_eq_zero_of_mul.mpr fun x hx ↦
     IsReduced.eq_zero x ⟨_, pow_succ_eq_zero_of_natCast_mul_eq_zero hx⟩
 
 end TauCeti.DeltaRing
