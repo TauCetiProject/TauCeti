@@ -352,12 +352,6 @@ theorem comap_blowupLift_comap_blowupToBase (hg : (I.comap g).IsEffectiveCartier
     (I.comap I.blowupToBase).comap (I.blowupLift g hg) = I.comap g := by
   rw [← comap_comp, blowupLift_blowupToBase]
 
-/-- The exceptional ideal pulls back along the blowup lift to an effective Cartier ideal. -/
-theorem isEffectiveCartier_comap_blowupLift_comap_blowupToBase
-    (hg : (I.comap g).IsEffectiveCartier) :
-    ((I.comap I.blowupToBase).comap (I.blowupLift g hg)).IsEffectiveCartier := by
-  simpa only [comap_blowupLift_comap_blowupToBase] using hg
-
 /-! ### The comparison is a closed immersion -/
 
 /-- The comparison of affine blowups `Proj S[J't] ⟶ Spec S ×_{Spec R} Proj R[Jt]`, for an

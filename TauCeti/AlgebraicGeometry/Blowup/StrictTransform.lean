@@ -141,9 +141,7 @@ is the lift to the blowup. -/
 theorem blowupStrictTransformIso_inv_subschemeι (hg : (I.comap g).IsEffectiveCartier) :
     (I.blowupStrictTransformIso g hg).inv ≫ (I.blowupMap g).ker.subschemeι = I.blowupLift g hg := by
   have := hg.isIso_blowupToBase
-  rw [blowupStrictTransformIso, Iso.trans_inv, Iso.symm_inv, asIso_inv, asIso_hom,
-    Category.assoc, blowupLift_eq_inv_blowupToBase_comp_blowupMap]
-  exact congrArg (inv (I.comap g).blowupToBase ≫ ·) (I.blowupMap g).toImage_imageι
+  simp [blowupStrictTransformIso, blowupLift_eq_inv_blowupToBase_comp_blowupMap]
 
 /-- The strict-transform isomorphism commutes with the maps to the ambient scheme. -/
 @[reassoc (attr := simp)]

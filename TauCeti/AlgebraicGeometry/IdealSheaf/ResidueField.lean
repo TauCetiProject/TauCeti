@@ -39,7 +39,7 @@ theorem ker_fromSpecResidueField_eq_vanishingIdeal (p : X) :
     (X.fromSpecResidueField p).ker =
       IdealSheafData.vanishingIdeal ⟨closure {p}, isClosed_closure⟩ := by
   rw [Hom.ker_eq_vanishingIdeal_closure_range, range_fromSpecResidueField]
-  rfl
+  exact congrArg _ (Closeds.ext (by rw [Closeds.coe_closure, Closeds.coe_mk]))
 
 /-- The support of the residue-field ideal of a closed point is its singleton. -/
 theorem support_ker_fromSpecResidueField_of_isClosed {p : X} (hp : IsClosed ({p} : Set X)) :
