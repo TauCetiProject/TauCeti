@@ -239,9 +239,8 @@ theorem sum_finite_setOf_add_eq_eq_single {T : Type*} [AddCommMonoid T]
   refine Finset.sum_eq_single (0, h) (fun q hqs hq => hf q fun hA => hq (Prod.ext hA ?_))
     fun hq => hf₀ ?_
   · simpa [hA] using ((Finite.mem_toFinset _).1 hqs).1
-  · rw [Finite.mem_toFinset, mem_ofPred_eq, zero_add, not_and, not_and_or, not_not,
-      not_not] at hq
-    exact hq rfl
+  · by_contra hab
+    exact hq ((Finite.mem_toFinset _).2 ⟨zero_add h, not_or.1 hab⟩)
 
 /-- For Novikov series `a` and `b` and an exponent `h`, only finitely many pairs `(u, v)` with
 `u + v = h` have nonzero coefficient product `a.coeff u * b.coeff v`. -/

@@ -236,12 +236,9 @@ theorem coeff_trilinearProduct_eq_sum {a : NovikovSeries V H N} {b : NovikovSeri
   · obtain ⟨htA, hΩ, ha, hb⟩ := (Set.Finite.mem_toFinset _).1 ht
     exact hab t.1 t.2.1 t.2.2 htA hΩ ha hb
   · -- a triple of `s` outside the support has a vanishing factor
-    rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, not_and_or, not_and_or, not_and_or] at ht
-    rcases ht with ht | ht | ht | ht
-    · exact absurd (hs t hts) ht
-    · rw [not_not.1 ht, map_zero, LinearMap.zero_apply, LinearMap.zero_apply]
-    · rw [not_not.1 ht, map_zero, LinearMap.zero_apply]
-    · rw [not_not.1 ht, map_zero]
+    simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, hs t hts, true_and, not_and_or,
+      not_not] at ht
+    rcases ht with ht | ht | ht <;> simp [ht]
 
 /-- **The pairings of the coefficients of the product**: `p ((a ⋆ b)_h, c)` is the sum of
 `Ω_A(a_u, b_(u'), c)` over the triples of support exponents with `A + u + u' = h`. -/
