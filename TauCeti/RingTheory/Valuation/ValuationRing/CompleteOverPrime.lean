@@ -116,15 +116,14 @@ theorem exists_isAdicComplete_valuationRing_of_isRegular {B : Type u} [CommRing 
     exists_isAdicComplete_valuationRing_of_not_isNilpotent (hqm ha) ha_nil
   exact ⟨W, h1, h2, h3, h4, y, hcomp, hne, fun z hz ↦ hnu z (hqm hz)⟩
 
-/-- Any `PreValuationRing` `U` with a regular non-unit `u` admits a local ring homomorphism
+/-- Any local ring `U` with a regular non-unit `u` admits a local ring homomorphism
 `φ : U →+* W` into a `(φ u)`-adically complete, absolutely integrally closed valuation domain `W`
 in the same universe with `φ u ≠ 0`. -/
-theorem exists_isAdicComplete_of_preValuationRing {U : Type u} [CommRing U] [PreValuationRing U]
+theorem exists_isAdicComplete_of_isLocalRing {U : Type u} [CommRing U] [IsLocalRing U]
     {u : U} (hu_reg : IsRegular u) (hu : ¬IsUnit u) :
     ∃ (W : Type u) (_ : CommRing W) (_ : IsDomain W) (_ : ValuationRing W)
       (_ : IsAbsolutelyIntegrallyClosed W) (φ : U →+* W),
       IsAdicComplete (span {φ u}) W ∧ φ u ≠ 0 ∧ IsLocalHom φ := by
-  have : Nontrivial U := nontrivial_of_ne u 1 fun h ↦ hu (h ▸ isUnit_one)
   obtain ⟨W, h1, h2, h3, h4, φ, hcomp, hne, hnu⟩ :=
     exists_isAdicComplete_valuationRing_of_isRegular
       (IsLocalRing.maximalIdeal.isMaximal U).ne_top hu_reg ((IsLocalRing.mem_maximalIdeal _).mpr hu)
