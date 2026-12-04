@@ -84,7 +84,7 @@ namespace HomComplex
 
 -- The encoding of cochains is exposed, as in Mathlib's `CochainComplex.HomComplex`: the abelian
 -- group structure and the component lemmas `Cochain.mk_v`, `Cochain.add_v`, … are definitional.
-@[expose] public section
+@[expose] public section CochainEncoding
 
 /-- A term of `HomComplex.Triplet r` is a pair `p q : ZMod n` with `p + r = q`. This type makes
 the abelian group structure on cochains a `Pi` instance. -/
@@ -99,7 +99,7 @@ structure Triplet (r : ZMod n) where
 variable (K L) in
 /-- A cochain of degree `r : ZMod n` from `K` to `L`: a map `K.X p ⟶ L.X q` for all
 `p q : ZMod n` with `p + r = q`. -/
-def Cochain (r : ZMod n) := ∀ T : Triplet r, K.X T.p ⟶ L.X T.q
+def Cochain (r : ZMod n) : Type v := ∀ T : Triplet r, K.X T.p ⟶ L.X T.q
 
 namespace Cochain
 
@@ -119,7 +119,7 @@ def v (z : Cochain K L r) (p q : ZMod n) (hpq : p + r = q) : K.X p ⟶ L.X q :=
 
 end Cochain
 
-end
+end CochainEncoding
 
 namespace Cochain
 
@@ -497,6 +497,13 @@ def equivHomotopy (φ₁ φ₂ : K ⟶ L) :
 theorem coe_equivHomotopy_apply {φ₁ φ₂ : K ⟶ L} (ho : Homotopy φ₁ φ₂) :
     (equivHomotopy K L φ₁ φ₂ ho : Cochain K L (-1)) = Cochain.ofHomotopy ho :=
   (rfl)
+
+@[simp]
+theorem equivHomotopy_symm_apply_hom {φ₁ φ₂ : K ⟶ L}
+    (z : {z : Cochain K L (-1) // Cochain.ofHom φ₁ = δ (-1) 0 z + Cochain.ofHom φ₂})
+    (i j : ZMod n) (hij : i + -1 = j) :
+    ((equivHomotopy K L φ₁ φ₂).symm z).hom i j = z.val.v i j hij :=
+  dite_eq_left hij
 
 /-- **Degree-zero coboundaries are the null-homotopic morphisms.** -/
 theorem ofHom_mem_coboundary_iff (φ : K ⟶ L) :

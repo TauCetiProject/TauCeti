@@ -68,6 +68,18 @@ theorem cochainZeroLinearEquiv_apply (z : Cochain K L 0) :
     cochainZeroLinearEquiv (R := R) K L z = (z.v 0 0 (add_zero 0), z.v 1 1 (add_zero 1)) :=
   (rfl)
 
+@[simp]
+theorem cochainZeroLinearEquiv_symm_v_zero_zero
+    (f : EvenCochain ((ofPeriodicComplex C R).obj K) ((ofPeriodicComplex C R).obj L)) :
+    ((cochainZeroLinearEquiv (R := R) K L).symm f).v 0 0 (add_zero 0) = f.1 :=
+  Cochain.ofHoms_v _ 0
+
+@[simp]
+theorem cochainZeroLinearEquiv_symm_v_one_one
+    (f : EvenCochain ((ofPeriodicComplex C R).obj K) ((ofPeriodicComplex C R).obj L)) :
+    ((cochainZeroLinearEquiv (R := R) K L).symm f).v 1 1 (add_zero 1) = f.2 :=
+  Cochain.ofHoms_v _ 1
+
 /-- Cochains of degree `1` between two-periodic complexes are the odd maps between the attached
 duplexes: pairs of maps from degree `0` to degree `1` and from degree `1` to degree `0`. -/
 def cochainOneLinearEquiv :
@@ -94,6 +106,18 @@ def cochainOneLinearEquiv :
 @[simp]
 theorem cochainOneLinearEquiv_apply (z : Cochain K L 1) :
     cochainOneLinearEquiv (R := R) K L z = (z.v 0 1 (zero_add 1), z.v 1 0 (by decide)) :=
+  (rfl)
+
+@[simp]
+theorem cochainOneLinearEquiv_symm_v_zero_one
+    (f : OddCochain ((ofPeriodicComplex C R).obj K) ((ofPeriodicComplex C R).obj L)) :
+    ((cochainOneLinearEquiv (R := R) K L).symm f).v 0 1 (zero_add 1) = f.1 :=
+  (rfl)
+
+@[simp]
+theorem cochainOneLinearEquiv_symm_v_one_zero
+    (f : OddCochain ((ofPeriodicComplex C R).obj K) ((ofPeriodicComplex C R).obj L)) :
+    ((cochainOneLinearEquiv (R := R) K L).symm f).v 1 0 (by decide) = f.2 :=
   (rfl)
 
 /-- On cochains of degree `0`, the differential of the periodic Hom complex is the even
