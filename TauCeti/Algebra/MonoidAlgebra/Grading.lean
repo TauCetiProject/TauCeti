@@ -37,6 +37,7 @@ When `w : M →+ ι` takes values in a linearly ordered additive monoid or commu
 * `AddMonoidAlgebra.gradeBy_eq_supported`: the piece of grade `i` consists of the elements
   supported on `f ⁻¹' {i}`.
 * `AddMonoidAlgebra.gradeBy_eq_bot`: the piece of a grade that no element of `M` has vanishes.
+* `AddMonoidAlgebra.disjoint_gradeBy`: graded pieces of distinct degrees meet only in `0`.
 * `AddMonoidAlgebra.basisGradeBy`: the basis of the piece of grade `i` given by the elements
   `single m 1` with `f m = i`.
 * `AddMonoidAlgebra.finrank_gradeBy`: the rank of the piece of grade `i` is the number of
@@ -80,6 +81,14 @@ theorem gradeBy_eq_bot {f : M → ι} {i : ι} (h : ∀ m, f m ≠ i) : gradeBy 
   (Submodule.eq_bot_iff _).2 fun a ha ↦ by
     rw [← coeff_inj, coeff_zero, ← Finsupp.support_eq_empty, Finset.eq_empty_iff_forall_notMem]
     exact fun m hm ↦ h m (ha m hm)
+
+/-- Graded pieces of distinct degrees meet only in `0`. -/
+theorem disjoint_gradeBy (f : M → ι) {i j : ι} (h : i ≠ j) :
+    Disjoint (gradeBy R f i) (gradeBy R f j) := by
+  refine Submodule.disjoint_def.mpr fun x hi hj => ?_
+  rw [mem_gradeBy_iff] at hi hj
+  refine coeff_injective (Finsupp.support_eq_empty.mp (Finset.coe_eq_empty.mp ?_))
+  exact Set.eq_empty_of_forall_notMem fun m hm => h ((hi hm).symm.trans (hj hm))
 
 /-- The piece of grade `i` of `R[M]` for the grading by `f` has a basis indexed by the fibre
 `f ⁻¹' {i}`, consisting of the elements `single m 1` with `f m = i`. -/
