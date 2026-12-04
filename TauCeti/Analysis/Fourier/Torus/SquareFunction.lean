@@ -13,7 +13,6 @@ import TauCeti.Analysis.Fourier.Torus.Projection
 import TauCeti.Analysis.Fourier.Torus.Uniqueness
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 import TauCeti.MeasureTheory.Function.Lp.SquareFunction
-import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 
 /-!
 # The Littlewood–Paley square function theorem on the torus
@@ -479,19 +478,6 @@ private theorem littlewoodPaleyBlock_sum_range {L : ℕ}
     · exact hL j k hk _
   rw [← mul_assoc, ← Complex.ofReal_mul, h, Complex.ofReal_zero, zero_mul]
 
-/-- The square function of the periodic blocks is the increasing limit of its truncations to
-the blocks `Δⱼ`, `j < J`. -/
-private theorem eLpNorm_tsum_eq_iSup (p : ℝ≥0∞) (f : L²(UnitAddTorus d)) :
-    eLpNorm (fun z ↦ (∑' j, ‖littlewoodPaleyBlock φ j f z‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p volume =
-      ⨆ J, eLpNorm (fun z ↦ (∑ j ∈ Finset.range J, ‖littlewoodPaleyBlock φ j f z‖ₑ ^ 2) ^
-        (2⁻¹ : ℝ)) p volume := by
-  simp_rw [ENNReal.tsum_eq_iSup_nat, ENNReal.iSup_rpow_of_pos (by norm_num : (0 : ℝ) < 2⁻¹)]
-  refine eLpNorm_iSup_eq_iSup_eLpNorm (fun J ↦ ?_) (.of_forall fun z a b hab ↦ ?_)
-  · exact (Finset.aemeasurable_fun_sum _ fun j _ ↦
-      (Lp.aestronglyMeasurable _).eNorm.pow_const 2).pow_const _
-  · exact ENNReal.rpow_le_rpow (Finset.sum_le_sum_of_subset (Finset.range_subset_range.2 hab))
-      (by norm_num)
-
 /-- **The Littlewood–Paley square function inequality on the torus.** Let `φ` be a smooth bump
 function on `ℝᵈ`, let `Δⱼ` be the periodic Littlewood–Paley blocks on `L²(𝕋ᵈ)`, the Fourier
 multipliers with the pieces `ψⱼ` of the inhomogeneous partition built from `φ` sampled on `ℤᵈ`, and
@@ -517,7 +503,8 @@ theorem exists_eLpNorm_tsum_enorm_littlewoodPaleyBlock_sq_rpow_le {p : ℝ≥0�
     refine ENNReal.mul_ne_top (ENNReal.mul_ne_top ?_ ENNReal.coe_ne_top) ENNReal.ofReal_ne_top
     exact ENNReal.rpow_ne_top_of_nonneg ENNReal.toReal_nonneg (by simp)
   refine ⟨K.toNNReal, fun f ↦ ?_⟩
-  rw [ENNReal.coe_toNNReal hK, eLpNorm_tsum_eq_iSup]
+  rw [ENNReal.coe_toNNReal hK,
+    eLpNorm_tsum_enorm_sq_rpow_eq_iSup fun j ↦ Lp.aestronglyMeasurable _]
   refine iSup_le fun J ↦ ?_
   -- Replace `f` by its low-pass truncation `g`, a trigonometric polynomial with the same blocks
   -- `Δⱼ`, `j < J`.

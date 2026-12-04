@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.MeanInequalities
 import TauCeti.MeasureTheory.Function.Lp.Duality
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 
 /-!
 # Reverse square function inequalities by duality
@@ -38,6 +39,8 @@ sum of functions peaking at one point.
 
 ## Main results
 
+* `TauCeti.eLpNorm_tsum_enorm_sq_rpow_eq_iSup`: the `Lᵖ` seminorm of a square function is the
+  supremum of those of its truncations to finitely many terms.
 * `TauCeti.enorm_inner_sum_le_mul_lintegral_tsum_enorm_sq_rpow`: the pairing bound.
 * `TauCeti.eLpNorm_le_mul_eLpNorm_tsum_enorm_sq_rpow`: the reverse square function inequality.
 * `TauCeti.eLpNorm_top_tsum_enorm_sq_rpow_sum_le`: the `L^∞` bound for the square function of a
@@ -60,6 +63,19 @@ namespace TauCeti
 
 variable {α ι 𝕜 F : Type*} {mα : MeasurableSpace α} {μ : Measure α} [RCLike 𝕜]
   [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
+
+/-- **Truncation of the square function.** The square function `(∑ⱼ ‖gⱼ‖²)^{1/2}` of a sequence
+of almost everywhere strongly measurable functions is the increasing limit of its truncations
+`(∑_{j < J} ‖gⱼ‖²)^{1/2}`, so its `Lᵖ` seminorm is the supremum of theirs. -/
+theorem eLpNorm_tsum_enorm_sq_rpow_eq_iSup {ε : Type*} [TopologicalSpace ε] [ContinuousENorm ε]
+    {g : ℕ → α → ε} (hg : ∀ j, AEStronglyMeasurable (g j) μ) {p : ℝ≥0∞} :
+    eLpNorm (fun x ↦ (∑' j, ‖g j x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p μ =
+      ⨆ J, eLpNorm (fun x ↦ (∑ j ∈ Finset.range J, ‖g j x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p μ := by
+  simp_rw [ENNReal.tsum_eq_iSup_nat, ENNReal.iSup_rpow_of_pos (by norm_num : (0 : ℝ) < 2⁻¹)]
+  exact eLpNorm_iSup_eq_iSup_eLpNorm
+    (fun J ↦ (Finset.aemeasurable_fun_sum _ fun j _ ↦ (hg j).eNorm.pow_const 2).pow_const _)
+    (.of_forall fun x a b hab ↦ ENNReal.rpow_le_rpow
+      (Finset.sum_le_sum_of_subset (Finset.range_subset_range.2 hab)) (by norm_num))
 
 /-- **The pairing bound.** Let `Bᵢ` be bounded operators on `L²(μ, F)` and let `W i` be finite
 windows, each with at most `L` elements, such that every index lies in at most `L` of them and
