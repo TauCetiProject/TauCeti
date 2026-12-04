@@ -104,7 +104,9 @@ followed by the contraction. -/
 @[simp]
 theorem genericι_ofContraction : (M.ofContraction f g w hc).genericι = M.genericι ≫ f := by
   simp only [ofContraction, genericι_ofIsPullback]
-  exact Category.comp_id _
+  -- The total space of `ofIsPullback` is `Y` by definition (`ofIsPullback_total` is `rfl`),
+  -- so the transport is `eqToHom_refl`.
+  exact (congrArg ((M.genericι ≫ f) ≫ ·) (eqToHom_refl Y rfl)).trans (Category.comp_id _)
 
 /-- The contraction of total spaces defines a morphism of models. -/
 def contractionHom : M ⟶ M.ofContraction f g w hc where
