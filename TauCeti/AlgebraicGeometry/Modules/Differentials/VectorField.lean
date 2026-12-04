@@ -220,6 +220,19 @@ noncomputable instance : Module Γ(X, ⊤) (X.VectorField k) where
   add_smul _ _ _ := ext fun _ ↦ by simp [add_smul]
   zero_smul _ := ext fun _ ↦ by simp
 
+instance : IsScalarTower k Γ(X, ⊤) (X.VectorField k) where
+  smul_assoc c f D := ext fun U ↦ by
+    ext a
+    simp only [app_smul, app_smul_globalSection, smul_apply]
+    rw [Algebra.smul_def c f, map_mul, Scheme.presheaf_map_algebraMap, ← Algebra.smul_def,
+      smul_assoc]
+
+instance : SMulCommClass k Γ(X, ⊤) (X.VectorField k) where
+  smul_comm c f D := ext fun U ↦ by
+    ext a
+    simp only [app_smul, app_smul_globalSection, smul_apply]
+    exact smul_comm _ _ _
+
 /-- The Lie bracket of vector fields, the commutator `⁅D, E⁆_U = D_U ∘ E_U - E_U ∘ D_U` on every
 open `U`. -/
 noncomputable instance : Bracket (X.VectorField k) (X.VectorField k) :=
@@ -290,16 +303,17 @@ to `f`. -/
 theorem pPow_smul (f : Γ(X, ⊤)) (D : X.VectorField k) :
     (f • D).pPow p = f ^ p • D.pPow p + ((f • D).app ⊤)^[p - 1] f • D := by
   ext U : 1
-  rcases subsingleton_or_nontrivial Γ(X, U) with _ | _
-  · ext a
+  rcases U.carrier.eq_empty_or_nonempty with hU | hU
+  · have : Subsingleton Γ(X, U) :=
+      CommRingCat.subsingleton_of_isTerminal (X.sheaf.isTerminalOfEqEmpty (SetLike.ext' hU))
+    ext a
     exact Subsingleton.elim _ _
-  have : CharP Γ(X, U) p :=
-    (CharP.charP_iff_prime_eq_zero Fact.out).mpr (SchemeCharP.natCast_eq_zero ‹_› U)
-  have : ExpChar Γ(X, U) p := .prime Fact.out
+  have : Nonempty U := hU.to_subtype
+  have := SchemeCharP.charP_sections ‹_› U
   have h : Function.Semiconj (X.presheaf.map (homOfLE le_top : U ⟶ ⊤).op) ((f • D).app ⊤)
       ((f • D).app U) := fun b ↦ ((f • D).app_map _ b).symm
-  rw [app_add, app_smul_globalSection, app_smul_globalSection, h.iterate_right, pPow_app,
-    pPow_app, app_smul_globalSection, Derivation.pPow_smul, map_pow]
+  rw [app_add, app_smul_globalSection, app_smul_globalSection, h.iterate_right]
+  simp [pPow_app, Derivation.pPow_smul]
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 

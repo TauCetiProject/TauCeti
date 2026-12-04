@@ -157,7 +157,6 @@ theorem iterate_leibniz_of_natCast_eq_zero (p : ℕ) [hp : Fact p.Prime] (hA : (
   rcases subsingleton_or_nontrivial A with _ | _
   · exact Subsingleton.elim _ _
   have : CharP A p := (CharP.charP_iff_prime_eq_zero hp.out).mpr hA
-  have : ExpChar A p := .prime hp.out
   exact iterate_leibniz p D a b
 
 variable (p : ℕ) [ExpChar A p]
