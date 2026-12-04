@@ -145,16 +145,6 @@ theorem degree_frequencyNumerator_lt (b : Fin L → K) :
   simp only [frequencyNumerator, finsetSum_coeff]
   exact Finset.sum_eq_zero fun r _ => coeff_monomial_of_ne _ (by omega)
 
-/-- Cancelling a monic factor `e` from a product of degree `< n` lowers the bound by `deg e`. -/
-private theorem degree_lt_of_monic_mul {e q : K[X]} {n : ℕ} (he : e.Monic)
-    (h : (e * q).degree < n) : q.degree < ((n - e.natDegree : ℕ) : WithBot ℕ) := by
-  rcases eq_or_ne q 0 with rfl | hq
-  · simp
-  rw [mul_comm, he.degree_mul, degree_eq_natDegree hq, degree_eq_natDegree he.ne_zero,
-    ← Nat.cast_add, Nat.cast_lt] at h
-  rw [degree_eq_natDegree hq, Nat.cast_lt]
-  omega
-
 /-- The entries of `H_m(b) c` are the coefficients of `T^(L-1-i)` in `p_c · T^L α`, where
 `p_c = ∑_j c_j T^j`. -/
 private theorem mulVec_apply_eq_coeff (b : Fin L → K) (c : Fin (m + 1) → K) (i : Fin (L - m)) :
@@ -403,11 +393,11 @@ theorem IsFrequencyPadeApproximant.isCoprime (h : IsFrequencyPadeApproximant m b
   have hq₂deg : (e * q₂).natDegree = e.natDegree + q₂.natDegree := he.natDegree_mul hq₂
   refine hb (m - 1) (by omega) (mem_hankelArc_iff_exists_isFrequencyPadeApproximant.mpr
     ⟨q₁, q₂, isFrequencyPadeApproximant_iff_degree_lt.mpr ⟨hq₂, by omega, ?_, ?_⟩⟩)
-  · have h := degree_lt_of_monic_mul he h₁deg
+  · have h := he.degree_lt_of_mul_lt h₁deg
     rwa [hq₂deg, Nat.add_sub_cancel_left] at h
   · rw [show e * q₂ * frequencyNumerator b - X ^ L * (e * q₁) =
       e * (q₂ * frequencyNumerator b - X ^ L * q₁) by ring] at hE
-    exact (degree_lt_of_monic_mul he hE).trans_le (by exact_mod_cast (by omega))
+    exact (he.degree_lt_of_mul_lt hE).trans_le (by exact_mod_cast (by omega))
 
 /-- On the stratum `A_m ∖ A_(m-1)`, a Padé approximant of level `m` whose denominator has degree
 `m' < m` has error of valuation exactly `-L-1+m-m'`: the coefficient of `T^(-L-1+m-m')` in
