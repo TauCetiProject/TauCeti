@@ -88,7 +88,8 @@ theorem norm_sq_eq_real_inner_sq_add_real_inner_mul_I_sq (v w : ℂ) (hw : ‖w�
 
 /-- The real inner product of `z * u` with `u` is `Re z * ‖u‖ ^ 2`. -/
 theorem real_inner_mul_self_left (z u : ℂ) : inner ℝ (z * u) u = z.re * ‖u‖ ^ 2 := by
-  rw [Complex.inner, map_mul, mul_left_comm, mul_conj, normSq_eq_norm_sq, re_mul_ofReal, conj_re]
+  simp [Complex.inner, Complex.sq_norm, Complex.normSq_apply]
+  ring
 
 /-- The real inner product of `u` with `z * u` is `Re z * ‖u‖ ^ 2`. -/
 theorem real_inner_mul_self_right (z u : ℂ) : inner ℝ u (z * u) = z.re * ‖u‖ ^ 2 := by

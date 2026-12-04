@@ -71,7 +71,9 @@ theorem isANStable_repeatedNode : repeatedNode.IsANStable := by
   have hu : ∀ i, (fun _ ↦ (1 - z 0)⁻¹) i =
       1 + ∑ j, (repeatedNode.A i j : ℂ) * (z j * (fun _ ↦ (1 - z 0)⁻¹) j) := fun i ↦ by
     fin_cases i <;>
-    · simp [repeatedNode, Fin.sum_univ_two, hzw]
+    · simp only [Fin.isValue, repeatedNode, Fin.zero_eta, Fin.mk_one, of_apply, cons_val',
+        cons_val_fin_one, cons_val_zero, cons_val_one, Fin.sum_univ_two, Complex.ofReal_one,
+        Complex.ofReal_zero, hzw, one_mul, zero_mul, add_zero, zero_add]
       field_simp
       ring
   rw [anStabilityFunction_eq_of_forall_eq hdet hu]

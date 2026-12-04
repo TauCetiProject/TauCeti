@@ -50,8 +50,8 @@ stability.
 * `TauCeti.ButcherTableau.norm_one_add_sum_sq`: the identity for `‖K‖²` above.
 * `TauCeti.ButcherTableau.isANStable_of_isAlgebraicallyStable`: algebraic stability implies
   AN-stability.
-* `TauCeti.ButcherTableau.isAlgebraicallyStable_of_anStabilityFunction_le`: if `‖K(ε ζ)‖ ≤ 1`
-  for small `ε > 0` whenever `Re ζ ≤ 0`, the tableau is algebraically stable.
+* `TauCeti.ButcherTableau.isAlgebraicallyStable_of_eventually_anStabilityFunction_le`: if
+  `‖K(ε ζ)‖ ≤ 1` for small `ε > 0` whenever `Re ζ ≤ 0`, the tableau is algebraically stable.
 * `TauCeti.ButcherTableau.isAlgebraicallyStable_of_isANStable`: for pairwise distinct nodes,
   AN-stability implies algebraic stability.
 * `TauCeti.ButcherTableau.isANStable_of_isBNStable`: BN-stability implies AN-stability.
@@ -84,6 +84,12 @@ step of size `h` from `y` leads to `K(Z) y`. -/
 noncomputable def anStabilityFunction (z : Fin s → ℂ) : ℂ :=
   1 + ∑ i, (T.b i : ℂ) * z i *
     ((1 - T.A.map ((↑) : ℝ → ℂ) * diagonal z)⁻¹ *ᵥ fun _ ↦ (1 : ℂ)) i
+
+/-- Unfolding `anStabilityFunction`, with no condition on `det (1 - A Z)`. -/
+theorem anStabilityFunction_def (z : Fin s → ℂ) :
+    T.anStabilityFunction z = 1 + ∑ i, (T.b i : ℂ) * z i *
+      ((1 - T.A.map ((↑) : ℝ → ℂ) * diagonal z)⁻¹ *ᵥ fun _ ↦ (1 : ℂ)) i :=
+  (rfl)
 
 /-- A tableau is **AN-stable** when `‖K(Z)‖ ≤ 1` for every `z` with nonpositive real parts,
 equal entries at equal nodes, and `det (1 - A Z) ≠ 0` (Burrage and Butcher, 1979). -/
@@ -245,9 +251,7 @@ private theorem sum_mul_re_nonpos_and {ζ : Fin s → ℂ}
     rwa [show P (fun _ ↦ 1) = ∑ i, T.b i * (ζ i).re by simp [P]] at h
   have hQ : Tendsto (fun ε ↦ Q (u ε)) (𝓝[>] 0)
       (𝓝 (∑ i, ∑ j, T.algStabMatrix i j * ⟪ζ i, ζ j⟫_ℝ)) := by
-    have hQc : Continuous Q := continuous_finsetSum _ fun i _ ↦ continuous_finsetSum _
-      fun j _ ↦ continuous_const.mul ((continuous_const.mul (continuous_apply i)).inner
-        (continuous_const.mul (continuous_apply j)))
+    have hQc : Continuous Q := by fun_prop
     have h := (hQc.tendsto _).comp hu
     rwa [show Q (fun _ ↦ 1) = ∑ i, ∑ j, T.algStabMatrix i j * ⟪ζ i, ζ j⟫_ℝ by simp [Q]] at h
   refine ⟨?_, fun h0 ↦ ?_⟩
@@ -264,7 +268,7 @@ private theorem sum_mul_re_nonpos_and {ζ : Fin s → ℂ}
 If `‖K(ε ζ)‖ ≤ 1` for all small `ε > 0` whenever every `ζ i` has nonpositive real part, then the
 tableau is algebraically stable (Burrage and Butcher, 1979). No condition on the nodes is
 needed. -/
-theorem isAlgebraicallyStable_of_anStabilityFunction_le
+theorem isAlgebraicallyStable_of_eventually_anStabilityFunction_le
     (hT : ∀ ζ : Fin s → ℂ, (∀ i, (ζ i).re ≤ 0) →
       ∀ᶠ ε : ℝ in 𝓝[>] 0, ‖T.anStabilityFunction fun i ↦ (ε : ℂ) * ζ i‖ ≤ 1) :
     T.IsAlgebraicallyStable := by
@@ -292,7 +296,7 @@ theorem isAlgebraicallyStable_of_anStabilityFunction_le
 Butcher, 1979). -/
 theorem isAlgebraicallyStable_of_isANStable (hc : Function.Injective T.c) (hT : T.IsANStable) :
     T.IsAlgebraicallyStable :=
-  isAlgebraicallyStable_of_anStabilityFunction_le fun ζ hζ ↦ by
+  isAlgebraicallyStable_of_eventually_anStabilityFunction_le fun ζ hζ ↦ by
     filter_upwards [self_mem_nhdsWithin,
       nhdsWithin_le_nhds (T.tendsto_one_sub_mul_diagonal_inv_mulVec ζ).1] with ε hε hdet
     refine hT _ (fun i ↦ ?_) (fun i j hij ↦ by rw [hc hij]) hdet
