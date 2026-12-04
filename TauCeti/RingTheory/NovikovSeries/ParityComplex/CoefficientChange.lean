@@ -23,7 +23,8 @@ coefficients from `ℤ` to `ℚ`. This file does so for an arbitrary ring homomo
 
 Changing the coefficients commutes with moving a series to degree `0` and restricting it to `ker ψ`
 (`TauCeti.NovikovSeries.shiftToKer_map`), hence with the parity matrix
-(`TauCeti.NovikovSeries.parityMatrix_map_mapRingHom`): the parity matrix of `P_ρ D` is `P_ρ`
+(`TauCeti.NovikovSeries.parityMatrix_map_mapRingHom`, both in
+`TauCeti.RingTheory.NovikovSeries.ParityComplex.Basic`): the parity matrix of `P_ρ D` is `P_ρ`
 applied to the parity matrix of `D`. So the parity complex of `P_ρ D` has, in the same bases of
 generators, the differentials of the parity complex of `D` with `ρ` applied to their entries. If
 a ring homomorphism `φ : Q →+* Q'` into a reduced Artinian algebra over `Nov(S, K, N|K)` is
@@ -50,8 +51,6 @@ nonzero components.
 
 ## Main results
 
-* `TauCeti.NovikovSeries.parityMatrix_map_mapRingHom`: changing coefficients commutes with the
-  parity matrix.
 * `TauCeti.NovikovSeries.map_parityComplexTorsion_map_mapRingHom`,
   `TauCeti.NovikovSeries.map_parityComplexTorsionClass_map_mapRingHom`: a map of reduced Artinian
   algebras compatible with changing coefficients sends the parity torsion, and its class, to those
@@ -80,36 +79,6 @@ namespace TauCeti.NovikovSeries
 open Matrix HomologicalComplex
 
 variable {R S H : Type*} [AddCommGroup H] {N : H →+ ℝ} (ψ : H →+ ℤ)
-
-section Semiring
-
-variable [CommSemiring R] [CommSemiring S]
-
-/-- **Changing coefficients commutes with `shiftToKer`.** Applying an additive map `ρ` to the
-coefficients of a series and then moving it to degree `0` and restricting it to `ker ψ` is the same
-as doing so first and then applying `ρ`. -/
-@[simp]
-theorem shiftToKer_map (ρ : R →+ S) (g : H) (d : ℤ) (a : NovikovSeries R H N) :
-    shiftToKer ψ g d (map ρ (AddMonoidHom.id H) exists_period_rescale_id a) =
-      map ρ (AddMonoidHom.id ψ.ker) exists_period_rescale_id (shiftToKer ψ g d a) := by
-  ext k
-  simp
-
-variable (ρ : R →+* S)
-
-/-- **Changing coefficients commutes with the parity matrix.** Applying `ρ` to the coefficients of
-the entries of `D` and then taking the parity matrix is the same as taking the parity matrix of `D`
-and then applying `ρ` to the coefficients of its entries. -/
-@[simp]
-theorem parityMatrix_map_mapRingHom {ι : Type*} (g : H) (deg : ι → ℤ)
-    (D : Matrix ι ι (NovikovSeries R H N)) :
-    parityMatrix ψ g deg (D.map (mapRingHom ρ (AddMonoidHom.id H) exists_period_rescale_id)) =
-      (parityMatrix ψ g deg D).map
-        (mapRingHom ρ (AddMonoidHom.id ψ.ker) exists_period_rescale_id) := by
-  ext i k
-  simp only [parityMatrix_apply, Matrix.map_apply, mapRingHom_apply, shiftToKer_map]
-
-end Semiring
 
 section ParityComplex
 
