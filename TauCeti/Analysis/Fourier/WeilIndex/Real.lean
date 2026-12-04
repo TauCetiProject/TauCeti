@@ -12,7 +12,7 @@ public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
-import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalSum
+import TauCeti.LinearAlgebra.QuadraticForm.Matrix
 
 /-!
 # The Weil index over `ℝ`
@@ -191,7 +191,7 @@ theorem weilIndex_smul_proj_zero_zero {a : ℝ} (ha : a ≠ 0) :
   -- The limit `(i / (2a))^{1/2}` is `√|(2a)⁻¹| exp (πi sgn(a) / 4)`.
   have hroot : (I / (2 * a)) ^ (1 / 2 : ℂ) = √|(2 * a)⁻¹| * cexp (π * Real.sign a / 4 * I) := by
     rw [show I / (2 * a) = (((2 * a)⁻¹ : ℝ) : ℂ) * I by push_cast; ring,
-      Complex.ofReal_mul_I_cpow_one_half (inv_ne_zero h2a), Real.sign_inv, hsign]
+      Complex.ofReal_mul_I_cpow_one_half, Real.sign_inv, hsign]
   rw [weilIndex_eq_of_tendsto (tendsto_integral_fourierChar_smul_proj_zero_zero_mul ha),
     QuadraticMap.det_toMatrix'_polarBilin_smul_proj_zero_zero, hroot, ← mul_assoc, hcancel,
     one_mul]

@@ -16,7 +16,7 @@ The principal square root has nonnegative real part, and its real part is strict
 exactly on the slit plane. These facts control the branches in algebraic transformations
 involving sums of principal roots. The file also records the values `√i = e^{π i / 4}` and
 `√(-i τ) = (√i)⁻¹ √τ` for `τ` in the open upper half-plane, the half-power
-`(c i) ^ (1 / 2) = √|c| e^{π i sgn(c) / 4}` of a nonzero real multiple of `i`
+`(c i) ^ (1 / 2) = √|c| e^{π i sgn(c) / 4}` of a real multiple of `i`
 (`Complex.ofReal_mul_I_cpow_one_half`), the splitting `√(r z) = √r √z`
 for real `r ≥ 0` and the identification of the real square root of `x ≥ 0` with the complex
 half-power `x ^ (1 / 2)`, records that the real square root of a nonnegative real, cast to `ℂ`,
@@ -71,10 +71,12 @@ theorem sqrt_I_eq_exp : sqrt I = exp (π * I / 4) := by
   congr 1
   ring
 
-/-- The principal half-power of a nonzero real multiple of `i`:
+/-- The principal half-power of a real multiple of `i`:
 `(c i) ^ (1 / 2) = √|c| e^{π i sgn(c) / 4}`. -/
-theorem ofReal_mul_I_cpow_one_half {c : ℝ} (hc : c ≠ 0) :
+theorem ofReal_mul_I_cpow_one_half (c : ℝ) :
     ((c : ℂ) * I) ^ (1 / 2 : ℂ) = √|c| * exp (π * Real.sign c / 4 * I) := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · simp
   -- Split `c i = |c| (sgn(c) i)`; the unit factor `sgn(c) i = ±i` has half-power `e^{±π i / 4}`.
   have hsplit : (c : ℂ) * I = (|c| : ℝ) * ((Real.sign c : ℂ) * I) := by
     rcases hc.lt_or_gt with hc | hc
