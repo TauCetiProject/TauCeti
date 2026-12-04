@@ -97,7 +97,7 @@ noncomputable def frobeniusSubOne : M.carrier →ₗ[σ.eqLocus (RingHom.id S)] 
   M.fixedRingFrobenius - 1
 
 /-- `F - 1` is the difference of the `S^{σ = 1}`-linear Frobenius and the identity. -/
-theorem frobeniusSubOne_eq : M.frobeniusSubOne = M.fixedRingFrobenius - 1 := (rfl)
+theorem frobeniusSubOne_def : M.frobeniusSubOne = M.fixedRingFrobenius - 1 := (rfl)
 
 @[simp]
 theorem frobeniusSubOne_apply (m : M.carrier) : M.frobeniusSubOne m = M.frobenius m - m := (rfl)
