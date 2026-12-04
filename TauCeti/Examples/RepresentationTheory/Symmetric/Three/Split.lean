@@ -15,13 +15,15 @@ import TauCeti.RepresentationTheory.Simple.Basic
 /-!
 # Examples: every field of characteristic `2` splits `S₃`
 
-A Check for ModularCharactersAndBlocks §2.3. At `p = 2` the `p'`-exponent of `S₃` is `e' = 3`, but
-`𝔽₂`, which contains no primitive cube root of unity, already splits `S₃`: its simple modules are
-the trivial line and the two-dimensional standard representation
+The residue-field splitting theorem says that a field of characteristic `p` containing a
+primitive `e'`-th root of unity, where `e'` is the `p'`-part of the exponent of a finite group `G`,
+splits `G`. At `p = 2` the `p'`-exponent of `S₃` is `e' = 3`, but `𝔽₂`, which contains no
+primitive cube root of unity, already splits `S₃`: its simple modules are the trivial line and the
+two-dimensional standard representation
 (`Representation.IsIrreducible.nonempty_equiv_trivial_or_standard_perm_fin_three`), and both have
-only scalar endomorphisms (`TauCeti.finrank_intertwiningMap_standardRepresentation_fin_three` for
-the standard one). So the root-of-unity hypothesis of the residue-field splitting theorem is
-sufficient, not necessary.
+only scalar endomorphisms (`Representation.finrank_intertwiningMap_trivial_self` and
+`TauCeti.finrank_intertwiningMap_standardRepresentation_fin_three`). So the root-of-unity
+hypothesis of that theorem is sufficient, not necessary.
 
 * `TauCeti.Examples.SymmetricThreeSplit.scalarSchur_perm_fin_three`: over every field of
   characteristic `2`, every simple finite-dimensional representation of `S₃` has a
@@ -35,19 +37,6 @@ open CategoryTheory Representation
 namespace TauCeti.Examples.SymmetricThreeSplit
 
 variable {k : Type} [Field k]
-
-/-- The trivial line has a one-dimensional space of endomorphisms: every linear map of `k`
-intertwines the trivial representation. -/
-theorem finrank_intertwiningMap_trivial_self {G : Type} [Monoid G] :
-    Module.finrank k (IntertwiningMap (trivial k G k) (trivial k G k)) = 1 := by
-  let e : IntertwiningMap (trivial k G k) (trivial k G k) ≃ₗ[k] (k →ₗ[k] k) :=
-    { toFun f := f.toLinearMap
-      invFun l := ⟨l, fun g ↦ by ext; simp⟩
-      map_add' _ _ := rfl
-      map_smul' _ _ := rfl
-      left_inv _ := rfl
-      right_inv _ := rfl }
-  rw [e.finrank_eq, Module.finrank_linearMap, Module.finrank_self, one_mul]
 
 /-- **Every field of characteristic `2` splits `S₃`**: every simple finite-dimensional
 representation of `S₃` over it has a one-dimensional endomorphism space, although the field need
