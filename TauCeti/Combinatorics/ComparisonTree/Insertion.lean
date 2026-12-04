@@ -18,6 +18,18 @@ tree that sorts `n` items with depth at most the sum of `Nat.clog 2 i` for `1 �
 The list-valued trees work over every linear order, including inputs with ties; the final
 permutation-valued tree returns the ranking on inputs with pairwise different values.
 
+## Main definitions
+
+* `TauCeti.CompTree.binaryInsert`: insert an item into a sorted list by bisection.
+* `TauCeti.CompTree.binaryInsertionSort`: sort a list by successive binary insertions.
+
+## Main results
+
+* `TauCeti.CompTree.depth_binaryInsert_le`: the logarithmic depth bound for one insertion.
+* `TauCeti.CompTree.depth_binaryInsertionSort_le`: the sum of logarithmic insertion bounds.
+* `TauCeti.CompTree.exists_sorting_tree_depth_le`: a permutation-valued sorting tree with
+  this depth bound for every number of items.
+
 ## References
 
 * Carnegie Mellon University, *Algorithms* (15-451), Fall 2011, Lecture 6, §6.4.1:
@@ -163,18 +175,6 @@ theorem eval_binaryInsertionSort_perm (l : List (Fin n)) (x : Fin n → β) :
     simp only [binaryInsertionSort, eval_bind]
     exact (eval_insertAux_perm _ a _ x).trans (ih.cons a)
 
-/-- The output of binary insertion sort is sorted by the input values, allowing ties. -/
-theorem eval_binaryInsertionSort_pairwise (l : List (Fin n)) (x : Fin n → β) :
-    ((binaryInsertionSort l).eval x).Pairwise (fun i j => x i ≤ x j) := by
-  induction l with
-  | nil => simp
-  | cons a l ih =>
-    simp only [binaryInsertionSort, eval_bind]
-    have hp := eval_binaryInsertionSort_perm l x
-    exact eval_insertAux_pairwise _ a _ x ih (by
-      rw [hp.length_eq]
-      exact Nat.lt_of_lt_of_le (Nat.lt_succ_self _) (Nat.le_pow_clog (by decide) _))
-
 /-- On a nonempty list, sorting evaluates the tail first and inserts the head into that output. -/
 @[simp]
 theorem eval_binaryInsertionSort_cons (a : Fin n) (l : List (Fin n)) (x : Fin n → β) :
@@ -182,6 +182,15 @@ theorem eval_binaryInsertionSort_cons (a : Fin n) (l : List (Fin n)) (x : Fin n 
       (binaryInsert a ((binaryInsertionSort l).eval x)).eval x := by
   have hp := eval_binaryInsertionSort_perm l x
   simp only [binaryInsertionSort, eval_bind, binaryInsert, hp.length_eq]
+
+/-- The output of binary insertion sort is sorted by the input values, allowing ties. -/
+theorem eval_binaryInsertionSort_pairwise (l : List (Fin n)) (x : Fin n → β) :
+    ((binaryInsertionSort l).eval x).Pairwise (fun i j => x i ≤ x j) := by
+  induction l with
+  | nil => simp
+  | cons a l ih =>
+    rw [eval_binaryInsertionSort_cons]
+    exact eval_binaryInsert_pairwise _ _ _ ih
 
 /-- Sorting a list by binary insertion has depth at most the sum of the logarithmic insertion
 bounds for its successive lengths. -/
@@ -222,10 +231,7 @@ theorem exists_sorting_tree_depth_le (n : ℕ) :
     simp only [eval_map]
     dsimp only [f]
     rw [dite_eq_left hp]
-    apply Equiv.ext
-    intro i
-    have hi := congrArg (fun e : Equiv.Perm (Fin n) => e ((toPerm s hp).symm i)) he
-    simpa using hi.symm
+    exact Equiv.trans_eq_refl_iff_symm_eq.mp he
   · simpa only [depth_map, List.length_finRange] using
       depth_binaryInsertionSort_le (List.finRange n)
 

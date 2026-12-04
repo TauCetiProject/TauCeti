@@ -41,10 +41,14 @@ compose trees, respectively.
   on an input.
 * `TauCeti.CompTree.depth`: the largest number of comparisons on any branch.
 * `TauCeti.CompTree.reverse`: the tree in which every comparison `(i, j)` becomes `(j, i)`.
+* `TauCeti.CompTree.map`, `TauCeti.CompTree.bind`: relabel leaves and compose trees.
 
 ## Main results
 
 * `TauCeti.CompTree.cost_le_depth`: the cost on every input is at most the depth.
+* `TauCeti.CompTree.eval_bind`, `TauCeti.CompTree.cost_bind`: composition evaluates the selected
+  continuation and adds its cost.
+* `TauCeti.CompTree.depth_bind_le`: a uniform continuation depth bound bounds composition depth.
 * `TauCeti.CompTree.exists_comparison_certificate`: comparisons on a computation suffice to
   reproduce its output.
 * `TauCeti.CompTree.eval_comp_of_strictMono`, `TauCeti.CompTree.cost_comp_of_strictMono`: output
@@ -166,6 +170,23 @@ theorem map_leaf {δ : Type*} (f : α → δ) (a : α) : (leaf a : CompTree n α
 theorem map_node {δ : Type*} (f : α → δ) (i j : Fin n) (l r : CompTree n α) :
     (node i j l r).map f = node i j (l.map f) (r.map f) := (rfl)
 
+/-- Relabelling by the identity leaves the tree unchanged. -/
+@[simp]
+theorem map_id (t : CompTree n α) : t.map id = t := by
+  induction t <;> simp_all
+
+/-- Successive relabellings compose their label functions. -/
+@[simp]
+theorem map_map {δ ε : Type*} (t : CompTree n α) (f : α → δ) (g : δ → ε) :
+    (t.map f).map g = t.map (g ∘ f) := by
+  induction t <;> simp_all
+
+/-- Reversing comparisons commutes with relabelling leaves. -/
+@[simp]
+theorem reverse_map {δ : Type*} (t : CompTree n α) (f : α → δ) :
+    (t.map f).reverse = t.reverse.map f := by
+  induction t <;> simp_all
+
 /-- Relabelling applies `f` to the output. -/
 @[simp]
 theorem eval_map {δ : Type*} (f : α → δ) (t : CompTree n α) (x : Fin n → β) :
@@ -202,6 +223,39 @@ theorem bind_leaf {δ : Type*} (a : α) (f : α → CompTree n δ) :
 theorem bind_node {δ : Type*} (i j : Fin n) (l r : CompTree n α)
     (f : α → CompTree n δ) :
     (node i j l r).bind f = node i j (l.bind f) (r.bind f) := (rfl)
+
+/-- Replacing each leaf by itself leaves the tree unchanged. -/
+@[simp]
+theorem bind_leaf_right (t : CompTree n α) : t.bind leaf = t := by
+  induction t <;> simp_all
+
+/-- Tree composition is associative. -/
+theorem bind_assoc {δ ε : Type*} (t : CompTree n α) (f : α → CompTree n δ)
+    (g : δ → CompTree n ε) : (t.bind f).bind g = t.bind (fun a => (f a).bind g) := by
+  induction t <;> simp_all
+
+/-- Relabelling a composite relabels each continuation. -/
+@[simp]
+theorem map_bind {δ ε : Type*} (t : CompTree n α) (f : α → CompTree n δ) (g : δ → ε) :
+    (t.bind f).map g = t.bind (fun a => (f a).map g) := by
+  induction t <;> simp_all
+
+/-- Composing after relabelling selects continuations with the relabelled output. -/
+@[simp]
+theorem bind_map {δ ε : Type*} (t : CompTree n α) (f : α → δ) (g : δ → CompTree n ε) :
+    (t.map f).bind g = t.bind (g ∘ f) := by
+  induction t <;> simp_all
+
+/-- Relabelling is composition with a leaf for each new label. -/
+theorem map_eq_bind {δ : Type*} (t : CompTree n α) (f : α → δ) :
+    t.map f = t.bind (leaf ∘ f) := by
+  induction t <;> simp_all
+
+/-- Reversing a composite reverses the initial tree and every continuation. -/
+@[simp]
+theorem reverse_bind {δ : Type*} (t : CompTree n α) (f : α → CompTree n δ) :
+    (t.bind f).reverse = t.reverse.bind (fun a => (f a).reverse) := by
+  induction t <;> simp_all
 
 /-- Composition first evaluates `t` and then the tree selected by its output. -/
 @[simp]
