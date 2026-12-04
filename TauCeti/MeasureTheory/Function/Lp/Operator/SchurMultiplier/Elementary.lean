@@ -19,8 +19,9 @@ two-sided multiplication
 `S_{f ⊗ g}(A) = D_f A D_g`,
 
 so `D_f A D_g` is again Hilbert–Schmidt, namely the element `S_{f ⊗ g} A` of `S₂`. Since symbols
-multiply pointwise, Schur multipliers commute with each other, and in particular with the
-elementary ones: every Schur multiplier is **bimodular**,
+multiply pointwise, Schur multipliers commute with each other
+(`TauCeti.commute_schurMultiplierOperator`), and in particular with the elementary ones: every
+Schur multiplier is **bimodular**,
 
 `S_M(D_f A D_g) = D_f S_M(A) D_g`.
 
@@ -28,7 +29,6 @@ elementary ones: every Schur multiplier is **bimodular**,
 
 * `TauCeti.SchattenClass.toContinuousLinearMap_schurMultiplierOperator_prodMul`:
   `S_{f ⊗ g}(A) = D_f A D_g`.
-* `TauCeti.commute_schurMultiplierOperator`: `S_M S_N = S_N S_M`.
 * `TauCeti.SchattenClass.toContinuousLinearMap_schurMultiplierOperator_of_eq_comp`: bimodularity,
   `S_M(C) = D_f S_M(A) D_g` whenever `C = D_f A D_g`.
 * `TauCeti.schurMultiplierOperator_schurMultiplierOperator_prodMul`: bimodularity in `S₂`,
@@ -53,12 +53,6 @@ namespace TauCeti
 variable {α β 𝕜 : Type*} [RCLike 𝕜] {mα : MeasurableSpace α} {mβ : MeasurableSpace β}
   {μ : Measure α} {ν : Measure β} [SigmaFinite μ] [SigmaFinite ν]
 
-/-- **Schur multipliers commute**: `S_M S_N = S_N S_M`, since symbols multiply pointwise. -/
-theorem commute_schurMultiplierOperator (M N : Lp 𝕜 ∞ (μ.prod ν)) :
-    Commute (schurMultiplierOperator M) (schurMultiplierOperator N) := by
-  rw [commute_iff_eq, ContinuousLinearMap.mul_def, ContinuousLinearMap.mul_def,
-    ← schurMultiplierOperator_mul, ← schurMultiplierOperator_mul, mul_comm]
-
 /-- **Bimodularity of Schur multipliers** in `S₂`: `S_M(S_{f ⊗ g} A) = S_{f ⊗ g}(S_M A)`, where
 `S_{f ⊗ g} A` is the Hilbert–Schmidt operator `D_f A D_g`
 (`TauCeti.SchattenClass.toContinuousLinearMap_schurMultiplierOperator_prodMul`). -/
@@ -72,6 +66,7 @@ namespace SchattenClass
 
 /-- **Elementary symbols.** For `f ∈ L^∞(μ)` and `g ∈ L^∞(ν)`, the Schur multiplier with symbol
 `(x, y) ↦ f x * g y` is the two-sided multiplication `S_{f ⊗ g}(A) = D_f A D_g`. -/
+@[simp]
 theorem toContinuousLinearMap_schurMultiplierOperator_prodMul (f : Lp 𝕜 ∞ μ) (g : Lp 𝕜 ∞ ν)
     (A : SchattenClass 𝕜 2 (Lp 𝕜 2 ν) (Lp 𝕜 2 μ)) :
     (schurMultiplierOperator (prodMul f g) A).toContinuousLinearMap =
