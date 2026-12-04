@@ -135,6 +135,6 @@ theorem exists_bounded_analytic_quadratic_chart {n : ℕ} {K : Set (Matrix (Fin 
   · intro x hx
     have hcon := transpose_sqrtNearOne_mul_mul_sqrtNearOne (hsym 0 (Metric.mem_ball_self hr))
       (hsym x (hsub hx)) ((hZ x hx).trans_le (min_le_left ..))
-    rw [ha, ← LinearMap.BilinForm.comp_apply, Matrix.toBilin'_comp, hcon]
+    rw [ha, ← LinearMap.BilinForm.comp_apply, Matrix.toLin'_apply', Matrix.toBilin'_comp, hcon]
 
 end TauCeti

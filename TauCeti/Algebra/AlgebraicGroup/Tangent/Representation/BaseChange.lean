@@ -196,7 +196,7 @@ theorem map_coact_cotangentDualBaseChangeEquiv :
     (k := R) (K := S) (H := H) (M := Module.Dual R (Bialgebra.CotangentSpace R H)) f) z
   rw [LinearEquiv.conjRingEquiv_apply_apply] at h
   rw [LinearMap.comp_apply, LinearMap.comp_apply, ← LinearEquiv.coe_baseChange,
-    LinearEquiv.coe_coe, (LinearEquiv.eq_symm_apply _).mpr h,
+    LinearEquiv.coe_toLinearMap, (LinearEquiv.eq_symm_apply _).mpr h,
     endOfPoint_liftEquiv_baseChange_cancelBaseChange_symm]
 
 end Adjoint

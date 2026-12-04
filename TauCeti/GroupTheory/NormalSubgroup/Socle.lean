@@ -32,6 +32,12 @@ subgroups are elementary abelian, so the exponent of the socle is squarefree.
 * `Subgroup.map_socle`: a group isomorphism maps the socle onto the socle.
 * `Subgroup.characteristic_socle`: the socle is a characteristic subgroup.
 * `Subgroup.socle_eq_bot_iff`: a finite group has trivial socle exactly when it is trivial.
+* `Subgroup.IsMinimalNormal.socle_eq_of_forall_eq`,
+  `Subgroup.IsMinimalNormal.socle_eq_sup_of_forall_eq_or_eq`: the socle of a group with exactly one
+  minimal normal subgroup `N` is `N`, and with exactly the minimal normal subgroups `K` and `L` it
+  is `K ⊔ L`.
+* `Subgroup.IsMinimalNormal.socle_eq_of_centralizer_le`: a minimal normal subgroup containing its
+  centralizer is the socle.
 * `Subgroup.socle_eq_top`: the socle of a simple group is the whole group.
 * `Subgroup.exists_iSupIndep_iSup_eq_socle`: the socle of a finite group is the join of an
   independent finite family of minimal normal subgroups.
@@ -93,6 +99,25 @@ theorem map_socle {G' : Type*} [Group G'] (e : G ≃* G') :
 /-- The socle is a characteristic subgroup, hence a normal subgroup. -/
 instance characteristic_socle : (socle G).Characteristic :=
   characteristic_iff_map_eq.2 map_socle
+
+/-- A minimal normal subgroup `N` to which every minimal normal subgroup is equal is the socle. -/
+theorem IsMinimalNormal.socle_eq_of_forall_eq {N : Subgroup G} (hN : N.IsMinimalNormal)
+    (h : ∀ M : Subgroup G, M.IsMinimalNormal → M = N) : socle G = N :=
+  le_antisymm (socle_le_iff.mpr fun _ hM ↦ (h _ hM).le) (le_socle hN)
+
+/-- If `K` and `L` are minimal normal subgroups and every minimal normal subgroup is `K` or `L`,
+then the socle is `K ⊔ L`. -/
+theorem IsMinimalNormal.socle_eq_sup_of_forall_eq_or_eq {K L : Subgroup G}
+    (hK : K.IsMinimalNormal) (hL : L.IsMinimalNormal)
+    (h : ∀ M : Subgroup G, M.IsMinimalNormal → M = K ∨ M = L) : socle G = K ⊔ L :=
+  le_antisymm
+    (socle_le_iff.mpr fun _ hM ↦ (h _ hM).elim (fun e ↦ e ▸ le_sup_left) fun e ↦ e ▸ le_sup_right)
+    (sup_le (le_socle hK) (le_socle hL))
+
+/-- A minimal normal subgroup that contains its centralizer is the socle. -/
+theorem IsMinimalNormal.socle_eq_of_centralizer_le {N : Subgroup G} (hN : N.IsMinimalNormal)
+    (hC : centralizer (N : Set G) ≤ N) : socle G = N :=
+  hN.socle_eq_of_forall_eq fun _ hM ↦ hN.eq_of_centralizer_le hC hM
 
 /-- A finite group has trivial socle exactly when it is trivial. -/
 theorem socle_eq_bot_iff [Finite G] : socle G = ⊥ ↔ Subsingleton G := by

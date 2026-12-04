@@ -256,6 +256,14 @@ noncomputable def isoMkOfFrobenius {M N : FrobeniusModuleCat σ} (e : M.carrier 
 @[simp] theorem isoMkOfFrobenius_inv_hom_f {M N : FrobeniusModuleCat σ}
     (e : M.carrier ≅ N.carrier) (h) : (isoMkOfFrobenius e h).inv.hom.f = e.inv := (rfl)
 
+/-- A square of isomorphisms built by `isoMkOfFrobenius` commutes as soon as the square of
+underlying module maps does. -/
+theorem isoMkOfFrobenius_hom_naturality {M M' N N' : FrobeniusModuleCat σ}
+    (e : M.carrier ≅ N.carrier) (he) (e' : M'.carrier ≅ N'.carrier) (he') (φ : M ⟶ M')
+    (ψ : N ⟶ N') (hsq : φ.hom.f ≫ e'.hom = e.hom ≫ ψ.hom.f) :
+    φ ≫ (isoMkOfFrobenius e' he').hom = (isoMkOfFrobenius e he).hom ≫ ψ :=
+  hom_ext <| by simp only [comp_hom_f, isoMkOfFrobenius_hom_hom_f, hsq]
+
 end Frobenius
 
 section OfFrobenius
@@ -279,6 +287,23 @@ theorem ofFrobenius_linearization_hom :
   (ModuleCat.extendScalarsHomEquivSemilinearMap σ M M).apply_symm_apply F
 
 end OfFrobenius
+
+/-- The semilinear Frobenius of a linearized module has invertible linearization. -/
+instance (M : FrobeniusModuleCat σ) :
+    IsIso ((ModuleCat.extendScalarsHomEquivSemilinearMap σ _ _).symm M.frobenius) := by
+  rw [← M.linearization_hom_eq]
+  infer_instance
+
+/-- Reconstructing a linearized module from its semilinear Frobenius recovers the module. -/
+@[simp] theorem ofFrobenius_frobenius (M : FrobeniusModuleCat σ) :
+    ofFrobenius M.carrier M.frobenius = M := by
+  obtain ⟨V, L⟩ := M
+  -- The constructor ofFrobenius keeps V definitionally and packages its linearization
+  -- with asIso, so congrArg reduces structure equality to equality of those isomorphisms.
+  apply congrArg (FrobeniusModuleCat.mk V)
+  apply Iso.ext
+  rw [asIso_hom]
+  exact (linearization_hom_eq (mk V L)).symm
 
 section Monoidal
 

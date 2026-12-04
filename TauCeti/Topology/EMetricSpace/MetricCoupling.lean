@@ -43,8 +43,8 @@ These distances use the following facts proved here.
 
 The cross distances take values in `[0, ∞]`. On ordinary pseudometric spaces this is no extra
 generality where it matters: a metric coupling with one finite cross distance has only finite ones
-(`TauCeti.IsMetricCoupling.ne_top`), so a metric coupling is either a finite pseudometric coupling
-or identically `∞`.
+(`TauCeti.IsMetricCoupling.ne_top_iff`), so a metric coupling is either a finite pseudometric
+coupling or identically `∞`.
 
 ## Main definitions
 
@@ -226,13 +226,16 @@ theorem le_edist_add_add_edist (hf : IsMetricCoupling f) (x x' : X) (y y' : Y) :
     _ ≤ edist x x' + (f x' y' + edist y' y) := by gcongr; exact hf.le_add_edist_right x' y y'
     _ = edist x x' + f x' y' + edist y' y := (add_assoc _ _ _).symm
 
-/-- A metric coupling with one finite cross distance has finite cross distances throughout the
-finite-distance components of the two points. In particular, on ordinary pseudometric spaces a
+/-- Whether a cross distance of a metric coupling is finite depends only on the finite-distance
+components of the two points: if `x` is at finite distance from `x₀` and `y` from `y₀`, then
+`f x y` is finite exactly when `f x₀ y₀` is. In particular, on ordinary pseudometric spaces a
 metric coupling is either finite everywhere or identically `∞`. -/
-theorem ne_top (hf : IsMetricCoupling f) {x₀ x : X} {y₀ y : Y} (h : f x₀ y₀ ≠ ∞)
-    (hx : edist x x₀ ≠ ∞) (hy : edist y₀ y ≠ ∞) : f x y ≠ ∞ :=
-  ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨ENNReal.add_ne_top.2 ⟨hx, h⟩, hy⟩)
-    (hf.le_edist_add_add_edist x x₀ y y₀)
+theorem ne_top_iff (hf : IsMetricCoupling f) {x₀ x : X} {y₀ y : Y} (hx : edist x₀ x ≠ ∞)
+    (hy : edist y₀ y ≠ ∞) : f x y ≠ ∞ ↔ f x₀ y₀ ≠ ∞ := by
+  refine ⟨fun h ↦ ne_top_of_le_ne_top ?_ (hf.le_edist_add_add_edist x₀ x y₀ y),
+    fun h ↦ ne_top_of_le_ne_top ?_ (hf.le_edist_add_add_edist x x₀ y y₀)⟩
+  · exact ENNReal.add_ne_top.2 ⟨ENNReal.add_ne_top.2 ⟨hx, h⟩, by rwa [edist_comm]⟩
+  · exact ENNReal.add_ne_top.2 ⟨ENNReal.add_ne_top.2 ⟨by rwa [edist_comm], h⟩, hy⟩
 
 /-- The cross distances of a metric coupling are jointly continuous: by
 `TauCeti.IsMetricCoupling.le_edist_add_add_edist` they are `2`-Lipschitz for the product distance,

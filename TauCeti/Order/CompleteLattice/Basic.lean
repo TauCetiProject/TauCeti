@@ -18,6 +18,8 @@ This file adds supremum and infimum identities for complete lattices that are no
 
 ## Main declarations
 
+* `TauCeti.iSup_comp_ne_top`: a supremum different from `⊤` stays different from `⊤` along any
+  reindexing, for instance along a subsequence.
 * `TauCeti.iSup_fin_succ`: a supremum over `Fin (n + 1)` splits into its first member and the
   supremum of its tail.
 * `TauCeti.iSup_int_eq_sup_pos_mul_sup_zero_sup_pos_mul_neg`: for `c ≠ 0`, a supremum over
@@ -36,6 +38,12 @@ This file adds supremum and infimum identities for complete lattices that are no
 public section
 
 namespace TauCeti
+
+/-- A supremum different from `⊤` stays different from `⊤` along any reindexing `g`, for instance
+along a subsequence. -/
+theorem iSup_comp_ne_top {ι ι' α : Type*} [CompleteLattice α] {f : ι' → α} (hf : ⨆ y, f y ≠ ⊤)
+    (g : ι → ι') : ⨆ x, f (g x) ≠ ⊤ :=
+  ne_top_of_le_ne_top hf (iSup_comp_le f g)
 
 /-- Splitting the supremum of a family indexed by `Fin (n + 1)` off its first member. -/
 theorem iSup_fin_succ {α : Type*} [CompleteLattice α] {n : ℕ}

@@ -62,6 +62,9 @@ theorem cohomologyOnPullback_resolutionClass {n : ℕ} (U : X.Opens)
   let pb := (Opens.map g.base).sheafPullback AddCommGrpCat.{u}
     (Opens.grothendieckTopology X) (Opens.grothendieckTopology Y)
   have : Mono (pb.map ((toSheaf X).map (P.ι.f 0))) := Functor.map_mono _ _
+  -- Recorded once, so that the instances `∀ j, (toSheaf X ⋙ pb).PreservesLeftHomologyOf _` needed
+  -- by `CochainComplex.map_exactAt_succ` below stay within the size limit of instance synthesis.
+  have : (toSheaf X ⋙ pb).PreservesHomology := inferInstance
   refine (cohomologyOnPullback_apply g M n U _).trans ?_
   -- The resolution `pb (toSheaf X P)` appears as `(toSheaf X ⋙ pb)` applied to `P` in the
   -- hypotheses supplied by `InjectiveResolution` and as nested `mapHomologicalComplex` in the

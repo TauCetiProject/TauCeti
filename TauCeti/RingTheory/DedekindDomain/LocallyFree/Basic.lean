@@ -247,7 +247,7 @@ theorem isLocallyFreeOfRank_one_groupRing_iff :
     have hψ : ψ.restrictScalars (v.adicCompletionIntegers K) =
         ((tensorBasis A G _).equiv b (.refl G)).toLinearMap :=
       (tensorBasis A G _).ext fun g ↦ by
-        rw [LinearMap.restrictScalars_apply, LinearEquiv.coe_coe, Basis.equiv_apply,
+        rw [LinearMap.restrictScalars_apply, LinearEquiv.coe_toLinearMap, Basis.equiv_apply,
           Equiv.refl_apply, hb, tensorBasis_apply, map_smul,
           CentralBaseChange.freeHomEquiv_symm_apply_tmul_single]
     have hbij : Function.Bijective ψ := by
@@ -279,7 +279,7 @@ theorem isLocallyFreeOfRank_one_of_ne_bot {I : Ideal A} (hI : I ≠ ⊥) :
       have : f (1 ⊗ₜ ⟨a, ha⟩) ∈ LinearMap.range f := LinearMap.mem_range_self f _
       rw [hx, Submodule.span_singleton_eq_bot.mpr rfl, Submodule.mem_bot] at this
       simp only [f, LinearMap.coe_comp, Function.comp_apply, LinearMap.baseChange_tmul,
-        Submodule.coe_subtype, LinearEquiv.coe_coe, AlgebraTensorModule.rid_tmul,
+        Submodule.coe_subtype, LinearEquiv.coe_toLinearMap, AlgebraTensorModule.rid_tmul,
         Algebra.smul_def, mul_one] at this
       exact ha0 (FaithfulSMul.algebraMap_injective A _ (this.trans (map_zero _).symm))
     -- `𝒪_v ⊗[A] I ≃ range f = (x) ≃ 𝒪_v ≃ 𝒪_v ⊗[A] A¹`, and `𝒪_v`-linear maps are

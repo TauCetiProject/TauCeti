@@ -60,6 +60,7 @@ of `𝒪`.
 * `TauCeti.cyclotomicFrobenius_X`, `TauCeti.cyclotomicFrobenius_C`,
   `TauCeti.cyclotomicFrobenius_X_eq_X_mul`: the values of `φ` on `X` and on constants, and the
   factorization `φ(X) = X q`.
+* `TauCeti.constantCoeff_cyclotomicFrobenius`: `φ` applies `σ` to constant coefficients.
 * `TauCeti.cyclotomicFrobenius_cyclotomicSubst`: `φ ∘ γ_a = γ_a ∘ φ`.
 * `TauCeti.cyclotomicFrobenius_injective`: `φ` is injective when `σ` is and `𝒪` has no zero
   divisors.
@@ -241,6 +242,16 @@ theorem cyclotomicFrobenius_X : cyclotomicFrobenius p σ X = (1 + X) ^ p - 1 := 
 @[simp]
 theorem cyclotomicFrobenius_C (c : O) : cyclotomicFrobenius p σ (C c) = C (σ c) := by
   simp [cyclotomicFrobenius_eq_cyclotomicSubst]
+
+/-- `φ_σ` applies `σ` to constant coefficients. -/
+@[simp]
+theorem constantCoeff_cyclotomicFrobenius (f : O⟦X⟧) :
+    constantCoeff (cyclotomicFrobenius p σ f) = σ (constantCoeff f) := by
+  rw [cyclotomicFrobenius_apply]
+  refine (constantCoeff_subst_of_constantCoeff_zero (S := O)
+    (show constantCoeff ((1 + X) ^ p - 1 : O⟦X⟧) = 0 by simp) _).trans ?_
+  rw [Algebra.algebraMap_self, RingHom.id_apply, ← coeff_zero_eq_constantCoeff_apply, coeff_map,
+    coeff_zero_eq_constantCoeff_apply, AlgHom.coe_toRingHom]
 
 /-- `φ(X) = X q` with `q = ∑_{i < p} (1 + X) ^ i`, a series with constant coefficient `p`. -/
 theorem cyclotomicFrobenius_X_eq_X_mul :

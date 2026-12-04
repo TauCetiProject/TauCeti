@@ -150,7 +150,7 @@ theorem IsSymm.dotProduct_eq_zero_of_mem_eigenspace {ι R : Type*} [Fintype ι] 
     [CommRing R] [NoZeroDivisors R] {A : Matrix ι ι R} (hA : A.IsSymm) {μ ν : R} (h : μ ≠ ν)
     {u v : ι → R} (hu : u ∈ Module.End.eigenspace A.toLin' μ)
     (hv : v ∈ Module.End.eigenspace A.toLin' ν) : u ⬝ᵥ v = 0 := by
-  rw [Module.End.mem_eigenspace_iff, toLin'_apply] at hu hv
+  rw [Module.End.mem_eigenspace_iff, Matrix.toLin'_apply', mulVecLin_apply] at hu hv
   have key := hA.dotProduct_mulVec_comm (x := u) (y := v)
   rw [hu, hv, dotProduct_smul, dotProduct_smul, dotProduct_comm v, smul_eq_mul, smul_eq_mul,
     ← sub_eq_zero, ← sub_mul] at key

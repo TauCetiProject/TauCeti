@@ -67,6 +67,8 @@ compatible with the embedding `ιⁿ : 𝓛ⁿM → 𝓛ⁿ⁺¹M` repeating the
 ## Main results
 
 * `TauCeti.Manifold.dist_geodesicSegment_apply`: the geodesic segment travels at unit speed.
+* `TauCeti.Manifold.dist_geodesicSegmentUnitPath`: distance on the unit-time parametrization
+  scales by the distance between the endpoints.
 * `TauCeti.Manifold.lipschitzWith_geodesicSegment`, `TauCeti.Manifold.lipschitzWith_brokenGeodesic`,
   `TauCeti.Manifold.lipschitzWith_brokenGeodesicLoop`: broken geodesics are `1`-Lipschitz.
 * `TauCeti.Manifold.geodesicSegment_self`: the segment from a point to itself is the constant
@@ -184,21 +186,21 @@ so that it is at `exp_x (min (t / dist x y) 1 • log_x y)` at time `t`
 segment from a point to itself is the constant path of length zero
 (`TauCeti.Manifold.geodesicSegment_self`). -/
 def geodesicSegment : C({p : M × M // dist p.1 p.2 < r}, MoorePath M) where
-  toFun p := (MoorePath.ofUnitPath (geodesicSegmentUnitPath hr p)).rescale (nndist p.val.1 p.val.2)
+  toFun p := (MoorePath.ofUnitPath (geodesicSegmentUnitPath hr p)).rescale (nnDist p.val.1 p.val.2)
   continuous_toFun :=
     (continuous_rescale_ofUnitPath (isPathInterpolation_geodesicInterpolation hr)
-      continuous_subtypeVal (by fun_prop) (fun p ↦ p.property) fun _ ↦ nndist_eq_zero.1).congr
-      fun p ↦ congrArg (fun f ↦ (MoorePath.ofUnitPath f).rescale (nndist p.val.1 p.val.2))
+      continuous_subtypeVal (by fun_prop) (fun p ↦ p.property) fun _ ↦ nnDist_eq_zero.1).congr
+      fun p ↦ congrArg (fun f ↦ (MoorePath.ofUnitPath f).rescale (nnDist p.val.1 p.val.2))
         (geodesicInterpolation_of_dist_lt hr p.val p.property)
 
 theorem geodesicSegment_def (p : {p : M × M // dist p.1 p.2 < r}) :
     geodesicSegment hr p =
-      (MoorePath.ofUnitPath (geodesicSegmentUnitPath hr p)).rescale (nndist p.val.1 p.val.2) :=
+      (MoorePath.ofUnitPath (geodesicSegmentUnitPath hr p)).rescale (nnDist p.val.1 p.val.2) :=
   (rfl)
 
 @[simp]
 theorem length_geodesicSegment (p : {p : M × M // dist p.1 p.2 < r}) :
-    (geodesicSegment hr p).length = nndist p.val.1 p.val.2 := by
+    (geodesicSegment hr p).length = nnDist p.val.1 p.val.2 := by
   rw [geodesicSegment_def, MoorePath.length_rescale]
 
 /-- The geodesic segment from `x` to `y` is at `exp_x (min (t / dist x y) 1 • log_x y)` at time
@@ -219,20 +221,20 @@ theorem source_geodesicSegment (p : {p : M × M // dist p.1 p.2 < r}) :
 @[simp]
 theorem target_geodesicSegment (p : {p : M × M // dist p.1 p.2 < r}) :
     (geodesicSegment hr p).target = p.val.2 := by
-  rcases eq_or_ne (nndist p.val.1 p.val.2) 0 with hp | hp
+  rcases eq_or_ne (nnDist p.val.1 p.val.2) 0 with hp | hp
   · rw [geodesicSegment_def, hp, MoorePath.rescale_zero, MoorePath.target_refl,
-      MoorePath.source_ofUnitPath, geodesicSegmentUnitPath_zero, nndist_eq_zero.1 hp]
+      MoorePath.source_ofUnitPath, geodesicSegmentUnitPath_zero, nnDist_eq_zero.1 hp]
   · rw [geodesicSegment_def, MoorePath.target_rescale _ hp, MoorePath.target_ofUnitPath,
       geodesicSegmentUnitPath_one]
 
 /-- At the time `s * dist x y`, the geodesic segment from `x` to `y` is at the point of parameter
 `s` of the radial geodesic on the unit interval. -/
-theorem geodesicSegment_apply_nndist_mul (p : {p : M × M // dist p.1 p.2 < r})
+theorem geodesicSegment_apply_nnDist_mul (p : {p : M × M // dist p.1 p.2 < r})
     (s : unitInterval) :
-    geodesicSegment hr p (nndist p.val.1 p.val.2 * unitInterval.toNNReal s) =
+    geodesicSegment hr p (nnDist p.val.1 p.val.2 * unitInterval.toNNReal s) =
       geodesicSegmentUnitPath hr p s := by
-  rcases eq_or_ne (nndist p.val.1 p.val.2) 0 with hp | hp
-  · rw [geodesicSegmentUnitPath_of_eq hr p (nndist_eq_zero.1 hp), hp, zero_mul,
+  rcases eq_or_ne (nnDist p.val.1 p.val.2) 0 with hp | hp
+  · rw [geodesicSegmentUnitPath_of_eq hr p (nnDist_eq_zero.1 hp), hp, zero_mul,
       ← MoorePath.source_def, source_geodesicSegment]
   · rw [geodesicSegment_def, MoorePath.rescale_apply, MoorePath.length_ofUnitPath, one_mul,
       mul_div_cancel_left₀ _ hp, MoorePath.ofUnitPath_apply, unitInterval.coe_toNNReal,
@@ -241,7 +243,7 @@ theorem geodesicSegment_apply_nndist_mul (p : {p : M × M // dist p.1 p.2 < r})
 /-- The geodesic segment between equal points is the constant Moore path of length zero. -/
 theorem geodesicSegment_of_eq (p : {p : M × M // dist p.1 p.2 < r}) (hp : p.val.1 = p.val.2) :
     geodesicSegment hr p = MoorePath.refl p.val.1 := by
-  rw [geodesicSegment_def, nndist_eq_zero.2 hp, MoorePath.rescale_zero,
+  rw [geodesicSegment_def, nnDist_eq_zero.2 hp, MoorePath.rescale_zero,
     MoorePath.source_ofUnitPath, geodesicSegmentUnitPath_zero]
 
 /-- The geodesic segment from a point to itself is the constant Moore path of length zero. -/
@@ -258,7 +260,7 @@ theorem dist_geodesicSegment_apply (p : {p : M × M // dist p.1 p.2 < r}) {s t :
   obtain ⟨⟨x, y⟩, hxy⟩ := p
   rw [length_geodesicSegment] at hs ht
   rcases eq_or_lt_of_le (dist_nonneg : 0 ≤ dist x y) with h0 | hpos
-  · have hd : nndist x y = 0 := by rw [← NNReal.coe_eq_zero, coe_nndist, ← h0]
+  · have hd : nnDist x y = 0 := by rw [← NNReal.coe_eq_zero, coe_nnDist, ← h0]
     rw [hd, nonpos_iff_eq_zero] at hs ht
     simp [hs, ht]
   have hy := (hr x).mem_image_riemannianExp_ball subset_rfl hxy
@@ -274,6 +276,33 @@ theorem dist_geodesicSegment_apply (p : {p : M × M // dist p.1 p.2 < r}) {s t :
     dist_riemannianExp_smul_riemannianExp_smul hmin ⟨by positivity, hs'⟩ ⟨by positivity, ht'⟩,
     ← hnorm, ← sub_div, abs_div, abs_of_pos hpos]
   field_simp
+
+/-- The distance along a unit-time short segment is its end-to-end distance times
+the distance between parameters. -/
+theorem dist_geodesicSegmentUnitPath (x y : M) (hxy : dist x y < r) (s t : unitInterval) :
+    dist (geodesicSegmentUnitPath hr ⟨(x, y), hxy⟩ s)
+      (geodesicSegmentUnitPath hr ⟨(x, y), hxy⟩ t) = dist x y * dist s t := by
+  rw [← geodesicSegment_apply_nnDist_mul hr _ s, ← geodesicSegment_apply_nnDist_mul hr _ t,
+    dist_geodesicSegment_apply hr _]
+  · simp only [NNReal.coe_mul, coe_nnDist, unitInterval.coe_toNNReal, Subtype.dist_eq,
+      Real.dist_eq, ← mul_sub, abs_mul, abs_of_nonneg dist_nonneg]
+  all_goals
+    rw [length_geodesicSegment]
+    exact mul_le_of_le_one_right zero_le (unitInterval.toNNReal_le_one _)
+
+/-- Every point of a unit-time short segment lies within the end-to-end distance of its start. -/
+theorem dist_geodesicSegmentUnitPath_le_dist
+    (p : {p : M × M // dist p.1 p.2 < r}) (s : unitInterval) :
+    dist (geodesicSegmentUnitPath hr p s) p.val.1 ≤ dist p.val.1 p.val.2 := by
+  obtain ⟨⟨x, y⟩, hxy⟩ := p
+  calc
+    _ = dist (geodesicSegmentUnitPath hr ⟨(x, y), hxy⟩ s)
+        (geodesicSegmentUnitPath hr ⟨(x, y), hxy⟩ 0) := by
+      rw [geodesicSegmentUnitPath_zero]
+    _ = dist x y * dist s 0 := dist_geodesicSegmentUnitPath hr x y hxy s 0
+    _ ≤ _ := mul_le_of_le_one_right dist_nonneg (by
+      rw [Subtype.dist_eq, Icc.coe_zero, Real.dist_eq, sub_zero, abs_of_nonneg s.property.1]
+      exact s.property.2)
 
 /-- The geodesic segment is `1`-Lipschitz in its time: it travels at unit speed up to its length,
 and stops there. -/
@@ -302,9 +331,9 @@ private theorem forall_dist_tail_lt {n : ℕ} {q : Fin (n + 2) → M}
 
 /-- The distances between consecutive vertices of `q 0, …, q (n + 1)`, after the first one, are
 those of `q 1, …, q (n + 1)`. -/
-private theorem tail_nndist_castSucc_succ {n : ℕ} (q : Fin (n + 2) → M) :
-    Fin.tail (fun k : Fin (n + 1) ↦ nndist (q k.castSucc) (q k.succ)) =
-      fun k : Fin n ↦ nndist (Fin.tail q k.castSucc) (Fin.tail q k.succ) := by
+private theorem tail_nnDist_castSucc_succ {n : ℕ} (q : Fin (n + 2) → M) :
+    Fin.tail (fun k : Fin (n + 1) ↦ nnDist (q k.castSucc) (q k.succ)) =
+      fun k : Fin n ↦ nnDist (Fin.tail q k.castSucc) (Fin.tail q k.succ) := by
   funext k
   simp only [Fin.tail, Fin.succ_castSucc]
 
@@ -317,14 +346,14 @@ points. -/
 def brokenGeodesic (n : ℕ) (q : Fin (n + 1) → M)
     (h : ∀ i : Fin n, dist (q i.castSucc) (q i.succ) < r) : MoorePath M :=
   brokenMoorePath (isPathInterpolation_geodesicInterpolation hr) n q
-    (fun i ↦ nndist (q i.castSucc) (q i.succ)) fun i ↦ ⟨h i, nndist_eq_zero.1⟩
+    (fun i ↦ nnDist (q i.castSucc) (q i.succ)) fun i ↦ ⟨h i, nnDist_eq_zero.1⟩
 
 /-- Broken geodesics are the broken Moore paths of the geodesic interpolation in which each arc
 lasts the distance between its end points. -/
 theorem brokenGeodesic_eq_brokenMoorePath (n : ℕ) (q : Fin (n + 1) → M)
     (h : ∀ i : Fin n, dist (q i.castSucc) (q i.succ) < r) :
     brokenGeodesic hr n q h = brokenMoorePath (isPathInterpolation_geodesicInterpolation hr) n q
-      (fun i ↦ nndist (q i.castSucc) (q i.succ)) fun i ↦ ⟨h i, nndist_eq_zero.1⟩ :=
+      (fun i ↦ nnDist (q i.castSucc) (q i.succ)) fun i ↦ ⟨h i, nnDist_eq_zero.1⟩ :=
   (rfl)
 
 @[simp]
@@ -355,7 +384,7 @@ theorem brokenGeodesic_succ (n : ℕ) (q : Fin (n + 2) → M)
         (by
           rw [target_geodesicSegment]
           exact (source_brokenGeodesic hr n (Fin.tail q) h').symm) := by
-  rw [brokenGeodesic, brokenMoorePath_succ _ n q _ _ fun i ↦ ⟨h' i, nndist_eq_zero.1⟩]
+  rw [brokenGeodesic, brokenMoorePath_succ _ n q _ _ fun i ↦ ⟨h' i, nnDist_eq_zero.1⟩]
   congr 1
   rw [geodesicSegment_def, geodesicInterpolation_of_dist_lt hr _ (h 0)]
 
@@ -371,7 +400,7 @@ theorem brokenGeodesic_congr {n : ℕ} {q q' : Fin (n + 1) → M}
 @[simp]
 theorem length_brokenGeodesic (n : ℕ) (q : Fin (n + 1) → M)
     (h : ∀ i : Fin n, dist (q i.castSucc) (q i.succ) < r) :
-    (brokenGeodesic hr n q h).length = ∑ i : Fin n, nndist (q i.castSucc) (q i.succ) :=
+    (brokenGeodesic hr n q h).length = ∑ i : Fin n, nnDist (q i.castSucc) (q i.succ) :=
   length_brokenMoorePath _ _ _ _ _
 
 /-- The broken geodesic through a constant tuple is the constant path of length zero. -/
@@ -393,7 +422,7 @@ theorem continuous_brokenGeodesic (n : ℕ) :
     Continuous fun q : {q : Fin (n + 1) → M // ∀ i : Fin n, dist (q i.castSucc) (q i.succ) < r} ↦
       brokenGeodesic hr n q.val q.property :=
   continuous_brokenMoorePath _ n continuous_subtypeVal
-    (continuous_pi fun _ ↦ ((continuous_apply _).comp continuous_subtypeVal).nndist
+    (continuous_pi fun _ ↦ ((continuous_apply _).comp continuous_subtypeVal).nnDist
       ((continuous_apply _).comp continuous_subtypeVal)) _
 
 /-- Repeating the first vertex does not change the broken geodesic: the geodesic segment from
@@ -427,7 +456,7 @@ at `q i` at the time `d(q 0, q 1) + ⋯ + d(q (i - 1), q i)`. -/
 theorem brokenGeodesic_apply_partialSum (n : ℕ) (q : Fin (n + 1) → M)
     (h : ∀ i : Fin n, dist (q i.castSucc) (q i.succ) < r) (i : Fin (n + 1)) :
     brokenGeodesic hr n q h
-      (Fin.partialSum (fun k : Fin n ↦ nndist (q k.castSucc) (q k.succ)) i) = q i := by
+      (Fin.partialSum (fun k : Fin n ↦ nnDist (q k.castSucc) (q k.succ)) i) = q i := by
   induction n with
   | zero =>
     rw [Fin.fin_one_eq_zero i, Fin.partialSum_zero, brokenGeodesic_zero, MoorePath.refl_apply]
@@ -437,7 +466,7 @@ theorem brokenGeodesic_apply_partialSum (n : ℕ) (q : Fin (n + 1) → M)
     · rw [Fin.partialSum_zero, ← MoorePath.source_def, MoorePath.source_trans,
         source_geodesicSegment]
       exact congrArg q Fin.castSucc_zero
-    · rw [Fin.partialSum_succ', tail_nndist_castSucc_succ,
+    · rw [Fin.partialSum_succ', tail_nnDist_castSucc_succ,
         ← length_geodesicSegment hr ⟨(q (Fin.castSucc 0), q (Fin.succ 0)), h 0⟩,
         MoorePath.trans_apply_length_add]
       exact ih (Fin.tail q) (forall_dist_tail_lt h) j
@@ -447,9 +476,9 @@ the time `d(q 0, q 1) + ⋯ + d(q (i - 1), q i) + t`, for `t ≤ d(q i, q (i + 1
 of time `t` of the geodesic segment from `q i` to `q (i + 1)`. -/
 theorem brokenGeodesic_apply_partialSum_add (n : ℕ) (q : Fin (n + 1) → M)
     (h : ∀ i : Fin n, dist (q i.castSucc) (q i.succ) < r) (i : Fin n) {t : ℝ≥0}
-    (ht : t ≤ nndist (q i.castSucc) (q i.succ)) :
+    (ht : t ≤ nnDist (q i.castSucc) (q i.succ)) :
     brokenGeodesic hr n q h
-      (Fin.partialSum (fun k : Fin n ↦ nndist (q k.castSucc) (q k.succ)) i.castSucc + t) =
+      (Fin.partialSum (fun k : Fin n ↦ nnDist (q k.castSucc) (q k.succ)) i.castSucc + t) =
       geodesicSegment hr ⟨(q i.castSucc, q i.succ), h i⟩ t := by
   induction n with
   | zero => exact i.elim0
@@ -457,20 +486,20 @@ theorem brokenGeodesic_apply_partialSum_add (n : ℕ) (q : Fin (n + 1) → M)
     rw [brokenGeodesic_succ hr n q h (forall_dist_tail_lt h)]
     induction i using Fin.cases with
     | zero =>
-      have h0 : Fin.partialSum (fun k : Fin (n + 1) ↦ nndist (q k.castSucc) (q k.succ))
+      have h0 : Fin.partialSum (fun k : Fin (n + 1) ↦ nnDist (q k.castSucc) (q k.succ))
           (Fin.castSucc 0) = 0 := by
         rw [Fin.castSucc_zero, Fin.partialSum_zero]
       rw [h0, zero_add, MoorePath.trans_apply_of_le]
       rwa [length_geodesicSegment]
     | succ j =>
-      have ht' : t ≤ nndist (Fin.tail q j.castSucc) (Fin.tail q j.succ) := by
+      have ht' : t ≤ nnDist (Fin.tail q j.castSucc) (Fin.tail q j.succ) := by
         simpa only [Fin.tail, Fin.succ_castSucc] using ht
-      have hj : Fin.partialSum (fun k : Fin (n + 1) ↦ nndist (q k.castSucc) (q k.succ))
-          j.succ.castSucc = nndist (q (Fin.castSucc 0)) (q (Fin.succ 0)) +
-            Fin.partialSum (fun k : Fin n ↦ nndist (Fin.tail q k.castSucc) (Fin.tail q k.succ))
+      have hj : Fin.partialSum (fun k : Fin (n + 1) ↦ nnDist (q k.castSucc) (q k.succ))
+          j.succ.castSucc = nnDist (q (Fin.castSucc 0)) (q (Fin.succ 0)) +
+            Fin.partialSum (fun k : Fin n ↦ nnDist (Fin.tail q k.castSucc) (Fin.tail q k.succ))
               j.castSucc := by
-        rw [← Fin.succ_castSucc, Fin.partialSum_succ', tail_nndist_castSucc_succ]
-      rw [hj, add_assoc (nndist (q (Fin.castSucc 0)) (q (Fin.succ 0))),
+        rw [← Fin.succ_castSucc, Fin.partialSum_succ', tail_nnDist_castSucc_succ]
+      rw [hj, add_assoc (nnDist (q (Fin.castSucc 0)) (q (Fin.succ 0))),
         ← length_geodesicSegment hr ⟨(q (Fin.castSucc 0), q (Fin.succ 0)), h 0⟩,
         MoorePath.trans_apply_length_add, ih (Fin.tail q) (forall_dist_tail_lt h) j ht']
       simp only [Fin.tail, Fin.succ_castSucc]
@@ -480,7 +509,7 @@ vertices: the broken geodesic reaches its last vertex at its length. -/
 theorem length_brokenGeodesic_eq_partialSum (n : ℕ) (q : Fin (n + 1) → M)
     (h : ∀ i : Fin n, dist (q i.castSucc) (q i.succ) < r) :
     (brokenGeodesic hr n q h).length =
-      Fin.partialSum (fun k : Fin n ↦ nndist (q k.castSucc) (q k.succ)) (Fin.last n) := by
+      Fin.partialSum (fun k : Fin n ↦ nnDist (q k.castSucc) (q k.succ)) (Fin.last n) := by
   rw [length_brokenGeodesic, Fin.partialSum_last]
 
 end Broken
@@ -500,9 +529,9 @@ private theorem forall_dist_snoc_lt {n : ℕ} {q : Fin (n + 1) → M}
   exact dist_add_one_lt_of_forall_dist_sub_one_lt h i
 
 /-- The edges of `q 0, …, q n, q 0` are the cyclic edges of `q`. -/
-private theorem nndist_snoc_castSucc_succ {n : ℕ} (q : Fin (n + 1) → M) :
-    (fun k : Fin (n + 1) ↦ nndist ((Fin.snoc q (q 0) : Fin (n + 2) → M) k.castSucc)
-      ((Fin.snoc q (q 0) : Fin (n + 2) → M) k.succ)) = fun k ↦ nndist (q k) (q (k + 1)) :=
+private theorem nnDist_snoc_castSucc_succ {n : ℕ} (q : Fin (n + 1) → M) :
+    (fun k : Fin (n + 1) ↦ nnDist ((Fin.snoc q (q 0) : Fin (n + 2) → M) k.castSucc)
+      ((Fin.snoc q (q 0) : Fin (n + 2) → M) k.succ)) = fun k ↦ nnDist (q k) (q (k + 1)) :=
   funext fun k ↦ by rw [Fin.snoc_castSucc, Fin.snoc_self_zero_succ]
 
 include hr
@@ -539,12 +568,12 @@ from each point to the preceding one. -/
 @[simp]
 theorem length_brokenGeodesicLoop (n : ℕ) (q : Fin (n + 1) → M)
     (h : ∀ i, dist (q i) (q (i - 1)) < r) :
-    (brokenGeodesicLoop hr n q h).length = ∑ i, nndist (q i) (q (i - 1)) := by
+    (brokenGeodesicLoop hr n q h).length = ∑ i, nnDist (q i) (q (i - 1)) := by
   rw [← MooreFreeLoopSpace.length_toMoorePath,
     toMoorePath_brokenGeodesicLoop hr n q h (forall_dist_snoc_lt h), length_brokenGeodesic,
-    ← Equiv.sum_comp (Equiv.addRight 1) fun i ↦ nndist (q i) (q (i - 1))]
+    ← Equiv.sum_comp (Equiv.addRight 1) fun i ↦ nnDist (q i) (q (i - 1))]
   simp only [Fin.snoc_castSucc, Fin.snoc_self_zero_succ, Equiv.coe_addRight, add_sub_cancel_right,
-    nndist_comm]
+    nnDist_comm]
 
 /-- The closed broken geodesic through a constant tuple is the constant loop of length zero. -/
 @[simp]
@@ -624,9 +653,9 @@ it is at `q i` at the time `d(q 0, q 1) + ⋯ + d(q (i - 1), q i)`. -/
 theorem brokenGeodesicLoop_apply_partialSum (n : ℕ) (q : Fin (n + 1) → M)
     (h : ∀ i, dist (q i) (q (i - 1)) < r) (i : Fin (n + 1)) :
     (brokenGeodesicLoop hr n q h).toMoorePath
-      (Fin.partialSum (fun k ↦ nndist (q k) (q (k + 1))) i.castSucc) = q i := by
+      (Fin.partialSum (fun k ↦ nnDist (q k) (q (k + 1))) i.castSucc) = q i := by
   rw [toMoorePath_brokenGeodesicLoop hr n q h (forall_dist_snoc_lt h),
-    ← nndist_snoc_castSucc_succ q,
+    ← nnDist_snoc_castSucc_succ q,
     brokenGeodesic_apply_partialSum, Fin.snoc_castSucc]
 
 /-- **Between two vertices the closed broken geodesic runs along the geodesic segment joining
@@ -635,13 +664,13 @@ at the point of time `t` of the geodesic segment from `q i` to `q (i + 1)`, wher
 `q 0`. -/
 theorem brokenGeodesicLoop_apply_partialSum_add (n : ℕ) (q : Fin (n + 1) → M)
     (h : ∀ i, dist (q i) (q (i - 1)) < r) (i : Fin (n + 1)) {t : ℝ≥0}
-    (ht : t ≤ nndist (q i) (q (i + 1))) :
+    (ht : t ≤ nnDist (q i) (q (i + 1))) :
     (brokenGeodesicLoop hr n q h).toMoorePath
-      (Fin.partialSum (fun k ↦ nndist (q k) (q (k + 1))) i.castSucc + t) =
+      (Fin.partialSum (fun k ↦ nnDist (q k) (q (k + 1))) i.castSucc + t) =
       geodesicSegment hr ⟨(q i, q (i + 1)), dist_add_one_lt_of_forall_dist_sub_one_lt h i⟩ t := by
   have hs := brokenGeodesic_apply_partialSum_add hr (n + 1) _ (forall_dist_snoc_lt h) i
     (t := t) (by rwa [Fin.snoc_castSucc, Fin.snoc_self_zero_succ])
-  rw [nndist_snoc_castSucc_succ q] at hs
+  rw [nnDist_snoc_castSucc_succ q] at hs
   rw [toMoorePath_brokenGeodesicLoop hr n q h (forall_dist_snoc_lt h), hs]
   simp only [Fin.snoc_castSucc, Fin.snoc_self_zero_succ]
 
@@ -652,40 +681,30 @@ passes through `q i`, and `d = d(q i, q (i + 1))`. For `a ∈ [0, 1]`, the radia
 theorem geodesicInterpolation_brokenGeodesicLoop_apply (n : ℕ) (q : Fin (n + 1) → M)
     (h : ∀ i, dist (q i) (q (i - 1)) < r) (i : Fin (n + 1)) (a u : unitInterval) :
     geodesicInterpolation hr ((brokenGeodesicLoop hr n q h).toMoorePath
-        (Fin.partialSum (fun k ↦ nndist (q k) (q (k + 1))) i.castSucc),
+        (Fin.partialSum (fun k ↦ nnDist (q k) (q (k + 1))) i.castSucc),
       (brokenGeodesicLoop hr n q h).toMoorePath
-        (Fin.partialSum (fun k ↦ nndist (q k) (q (k + 1))) i.castSucc +
-          nndist (q i) (q (i + 1)) * unitInterval.toNNReal a)) u =
+        (Fin.partialSum (fun k ↦ nnDist (q k) (q (k + 1))) i.castSucc +
+          nnDist (q i) (q (i + 1)) * unitInterval.toNNReal a)) u =
       (brokenGeodesicLoop hr n q h).toMoorePath
-        (Fin.partialSum (fun k ↦ nndist (q k) (q (k + 1))) i.castSucc +
-          nndist (q i) (q (i + 1)) * unitInterval.toNNReal (u * a)) := by
+        (Fin.partialSum (fun k ↦ nnDist (q k) (q (k + 1))) i.castSucc +
+          nnDist (q i) (q (i + 1)) * unitInterval.toNNReal (u * a)) := by
   have hd : dist (q i) (q (i + 1)) < r := dist_add_one_lt_of_forall_dist_sub_one_lt h i
   set p : {p : M × M // dist p.1 p.2 < r} := ⟨(q i, q (i + 1)), hd⟩
   -- On its `i`-th arc the loop is the radial geodesic from `q i` to `q (i + 1)`.
   have key : ∀ b : unitInterval, (brokenGeodesicLoop hr n q h).toMoorePath
-      (Fin.partialSum (fun k ↦ nndist (q k) (q (k + 1))) i.castSucc +
-        nndist (q i) (q (i + 1)) * unitInterval.toNNReal b) = geodesicSegmentUnitPath hr p b :=
+      (Fin.partialSum (fun k ↦ nnDist (q k) (q (k + 1))) i.castSucc +
+        nnDist (q i) (q (i + 1)) * unitInterval.toNNReal b) = geodesicSegmentUnitPath hr p b :=
     fun b ↦ by
       rw [brokenGeodesicLoop_apply_partialSum_add hr n q h i
         (mul_le_of_le_one_right zero_le (unitInterval.toNNReal_le_one b))]
-      exact geodesicSegment_apply_nndist_mul hr p b
+      exact geodesicSegment_apply_nnDist_mul hr p b
   have h0 := key 0
   rw [unitInterval.toNNReal_zero, mul_zero, add_zero, geodesicSegmentUnitPath_zero] at h0
   rw [h0, key a, key (u * a)]
   -- The point `y` at the parameter `a` is closer to `q i` than `r`.
-  have hlen : nndist (q i) (q (i + 1)) * unitInterval.toNNReal a ≤
-      (geodesicSegment hr p).length := by
-    rw [length_geodesicSegment]
-    exact mul_le_of_le_one_right zero_le (unitInterval.toNNReal_le_one a)
   have hy : dist (q i) (geodesicSegmentUnitPath hr p a) < r := by
-    rw [← geodesicSegment_apply_nndist_mul hr p a]
-    conv_lhs => rw [show q i = geodesicSegment hr p 0 by
-      rw [← MoorePath.source_def, source_geodesicSegment]]
-    rw [dist_geodesicSegment_apply hr p zero_le hlen]
-    refine lt_of_le_of_lt ?_ hd
-    rw [NNReal.coe_zero, zero_sub, abs_neg, NNReal.abs_eq, NNReal.coe_mul, coe_nndist,
-      unitInterval.coe_toNNReal]
-    exact mul_le_of_le_one_right dist_nonneg a.property.2
+    rw [dist_comm]
+    exact (dist_geodesicSegmentUnitPath_le_dist hr p a).trans_lt hd
   -- The logarithm of `y` at `q i` is `a • log_{q i} (q (i + 1))`.
   have hv : (a : ℝ) • riemannianLog I M (q i) (ball 0 r) (q (i + 1)) ∈
       ball (0 : TangentSpace I (q i)) r := by
@@ -714,9 +733,9 @@ theorem continuous_brokenGeodesicLoop (n : ℕ) :
 theorem length_brokenGeodesicLoop_eq_partialSum (n : ℕ) (q : Fin (n + 1) → M)
     (h : ∀ i, dist (q i) (q (i - 1)) < r) :
     (brokenGeodesicLoop hr n q h).length =
-      Fin.partialSum (fun k ↦ nndist (q k) (q (k + 1))) (Fin.last (n + 1)) := by
+      Fin.partialSum (fun k ↦ nnDist (q k) (q (k + 1))) (Fin.last (n + 1)) := by
   rw [← MooreFreeLoopSpace.length_toMoorePath,
-    toMoorePath_brokenGeodesicLoop hr n q h (forall_dist_snoc_lt h), ← nndist_snoc_castSucc_succ q,
+    toMoorePath_brokenGeodesicLoop hr n q h (forall_dist_snoc_lt h), ← nnDist_snoc_castSucc_succ q,
     length_brokenGeodesic_eq_partialSum]
 
 end Loop
@@ -781,7 +800,7 @@ theorem length_cyclicDistanceCutBrokenGeodesic_le {n : ℕ} {δ : Fin (n + 1) �
     ((cyclicDistanceCutBrokenGeodesic hr hδ q).length : ℝ) ≤ ∑ i, δ i := by
   rw [cyclicDistanceCutBrokenGeodesic_apply, length_brokenGeodesicLoop, NNReal.coe_sum]
   exact Finset.sum_le_sum fun i _ ↦ by
-    rw [coe_nndist]
+    rw [coe_nnDist]
     exact mem_cyclicDistanceCut.1 q.property i
 
 end Cut

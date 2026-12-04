@@ -119,7 +119,7 @@ theorem isPullback_branchSchemeToSingularLocus :
 /-- The two branches vary étale over the singular subscheme. -/
 instance etale_branchSchemeToSingularLocus : Etale (branchSchemeToSingularLocus R) := by
   let e : (Fin 2 → R) ≃ₐ[R] R × R :=
-    AlgEquiv.ofRingEquiv (f := RingEquiv.piFinTwo fun _ : Fin 2 ↦ R) (by intro r; rfl)
+    AlgEquiv.ofCommutes (e := RingEquiv.piFinTwo fun _ : Fin 2 ↦ R) (by intro r; rfl)
   have : Algebra.Etale R (R × R) := Algebra.Etale.of_equiv e
   have : Etale (Spec.map (CommRingCat.ofHom (algebraMap R (R × R)))) :=
     (HasRingHomProperty.Spec_iff (P := @Etale)).mpr

@@ -457,11 +457,12 @@ theorem exists_apply_unramifiedQuotientFrobenius_eq_of_isOfFinAddOrder
       f.val (unramifiedQuotientFrobenius K) = m := by
   let e := quotientSeparableClosureInertiaSubgroupEquivZHat K
   obtain ⟨f, hf⟩ := zHat.exists_apply_gen_eq_of_isOfFinAddOrder.{u} hm
-  refine ⟨cocyclesMap1 zHat.{u} _ _ _ e (AddMonoidHom.id _) continuous_id (fun q x ↦ ?_) f, ?_⟩
-  · rw [AddMonoidHom.id_apply, AddMonoidHom.id_apply, ContinuousMonoidHom.coe_coe,
+  refine ⟨cocyclesMap1 zHat.{u} _ _ _ e.toContinuousMonoidHom (AddMonoidHom.id _) continuous_id
+      (fun q x ↦ ?_) f, ?_⟩
+  · rw [AddMonoidHom.id_apply, AddMonoidHom.id_apply, ContinuousMulEquiv.coe_toContinuousMonoidHom,
       MulAction.compHom_smul_def e.symm.toMonoidHom]
     exact congrArg (· • x) (e.symm_apply_apply q)
-  · rw [cocyclesMap1_apply, AddMonoidHom.id_apply, ContinuousMonoidHom.coe_coe,
+  · rw [cocyclesMap1_apply, AddMonoidHom.id_apply, ContinuousMulEquiv.coe_toContinuousMonoidHom,
       quotientSeparableClosureInertiaSubgroupEquivZHat_unramifiedQuotientFrobenius, hf]
 
 /-- **Unramified `H¹` is the Frobenius coinvariant quotient of `M^{I_K}`**: for a topological
@@ -493,13 +494,16 @@ theorem unramifiedH1AddEquivCoinvariants_quotientH1AddEquivUnramifiedH1_mk
     AddEquiv.symm_apply_apply, explicitMap1Equiv_apply, zHat.h1AddEquivCoinvariants_apply]
   refine (congrArg (fun x ↦ QuotientAddGroup.quotientAddEquivOfEq _ (zHat.evalGen.{u} _ x))
     (explicitMap1_mk (AbsoluteGaloisGroup K ⧸ separableClosureInertiaSubgroup K) _ zHat.{u} _
-      (quotientSeparableClosureInertiaSubgroupEquivZHat K).symm (AddEquiv.refl _).toAddMonoidHom
+      (quotientSeparableClosureInertiaSubgroupEquivZHat K).symm.toContinuousMonoidHom
+      (AddEquiv.refl _).toAddMonoidHom
       continuous_of_discreteTopology _ f)).trans ?_
   rw [zHat.evalGen_mk, QuotientAddGroup.quotientAddEquivOfEq_mk]
   refine congrArg QuotientAddGroup.mk <| (cocyclesMap1_apply _ _ zHat.{u} _
-    (quotientSeparableClosureInertiaSubgroupEquivZHat K).symm (AddEquiv.refl _).toAddMonoidHom
+    (quotientSeparableClosureInertiaSubgroupEquivZHat K).symm.toContinuousMonoidHom
+    (AddEquiv.refl _).toAddMonoidHom
     continuous_of_discreteTopology _ f zHat.gen).trans ?_
-  rw [AddEquiv.coe_toAddMonoidHom, AddEquiv.refl_apply, ContinuousMonoidHom.coe_coe,
+  rw [AddEquiv.coe_toAddMonoidHom, AddEquiv.refl_apply,
+      ContinuousMulEquiv.coe_toContinuousMonoidHom,
     quotientSeparableClosureInertiaSubgroupEquivZHat_symm_gen]
 
 /-- On the coinvariant class of the Frobenius value of a `1`-cocycle `f` of `G_K ⧸ I_K`,

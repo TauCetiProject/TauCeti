@@ -70,7 +70,7 @@ theorem specialLinearRestrictedRoot_apply (i j : Fin (r + 1)) (H : specialLinear
       ((H : sl (Fin (r + 1)) A) : Matrix (Fin (r + 1)) (Fin (r + 1)) A) i i -
         ((H : sl (Fin (r + 1)) A) : Matrix (Fin (r + 1)) (Fin (r + 1)) A) j j := by
   rw [specialLinearRestrictedRoot, LinearMap.comp_apply, LinearMap.sub_apply,
-    specialLinearEpsilon_apply, specialLinearEpsilon_apply, LinearEquiv.coe_coe,
+    specialLinearEpsilon_apply, specialLinearEpsilon_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.coe_ofEq_apply]
 
 /-- On `H ∈ specialLinearDiagonalCartan r A`, the functional `e_i - e_j` is `εᵢ - εⱼ`. -/
@@ -79,7 +79,7 @@ theorem specialLinearRestrictedRoot_apply_mk (i j : Fin (r + 1))
     specialLinearRestrictedRoot r A i j
         ⟨H, mem_specialLinearDiagonalCartan_iff_mem_specialLinearDiagonal.mp H.property⟩ =
       (specialLinearEpsilon r A i - specialLinearEpsilon r A j) H := by
-  rw [specialLinearRestrictedRoot, LinearMap.comp_apply, LinearEquiv.coe_coe]
+  rw [specialLinearRestrictedRoot, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   exact congrArg _ (Subtype.ext (LinearEquiv.coe_ofEq_apply _ _))
 
 /-- On `H ∈ specialLinearDiagonalCartan r K`, the functional `e_i - e_j` with `i ≠ j` is the root

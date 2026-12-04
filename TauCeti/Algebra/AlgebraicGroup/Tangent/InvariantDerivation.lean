@@ -134,7 +134,7 @@ theorem counit_leftInvariantDerivation (d : Derivation R H (CounitAlgebra R H R)
       ((CounitAlgebra.algEquivSelf R H R).toLinearMap ∘ₗ d.toLinearMap))
     (Coalgebra.comul (R := R) (A := H) h)
   rw [LinearMap.comp_apply, ← leftInvariantDerivation_apply] at h'
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, Coalgebra.rTensor_counit_comul,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Coalgebra.rTensor_counit_comul,
     TensorProduct.lid_tmul, one_smul, AlgEquiv.toLinearMap_apply, Derivation.coeFn_coe] at h'
   exact h'
 
@@ -175,7 +175,7 @@ theorem iterate_leftInvariantDerivation_apply (d : Derivation R H (CounitAlgebra
     (Coalgebra.lTensor_counit_comul (R := R) ((leftInvariantDerivation d)^[n] h))
   rw [TensorProduct.rid_tmul, one_smul] at hcounit
   rw [← hcounit, comul_iterate_leftInvariantDerivation, ← LinearMap.lTensor_comp_apply,
-    tensorComponent_def, LinearMap.comp_apply, LinearEquiv.coe_coe]
+    tensorComponent_def, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
 
 /-- The counit of an iterated invariant derivation splits across any representation of
 comultiplication, with independently specified iteration counts on its two factors. -/

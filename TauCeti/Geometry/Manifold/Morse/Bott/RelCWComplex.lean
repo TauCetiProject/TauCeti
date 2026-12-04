@@ -186,7 +186,7 @@ private theorem exists_relCWComplex_univ_union_iUnion_negativeDiscBundle
           Limits.Sigma.ι_mapIso_hom_assoc, Limits.Sigma.ι_map, TopCat.ext_iff,
           ConcreteCategory.comp_apply, Iso.symm_hom, TopCat.isoOfHomeo_inv]
         refine fun x ↦ congrArg _ (Subtype.ext ?_)
-        simp only [eD, eS, ConcreteCategory.hom_ofHom, ContinuousMap.coe_mk,
+        simp only [eD, eS, ConcreteCategory.hom_ofHom, Homeomorph.coe_toContinuousMap,
           coe_subbundleTotalSpaceHomeomorph_symm_apply, ContinuousMap.inclusion_apply_coe]
         -- Both are `x` in `ν⁻ a`: `inclusion` keeps it, inside a pair `simp` cannot rewrite in.
         rfl)

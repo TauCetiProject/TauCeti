@@ -5,15 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Basic.ENNReal.Real
 public import Mathlib.Data.Set.Finite.Basic
-import Mathlib.Basic.ENNReal.Inv
+import Mathlib.Basic.ENNReal.BigOperators
 
 /-!
 # Multiples and quotients of natural numbers in `ℝ≥0∞`
 
 * `ENNReal.natCast_div_natCast_lt_ofReal_iff`: for a positive natural number `n`, the quotient
   `m / n` in `ℝ≥0∞` is below `ENNReal.ofReal ε` exactly when `m < ε * n` in `ℝ`.
+* `ENNReal.sum_natCast_div_natCast_le_ofReal_iff`: for positive natural denominators `d h`, a
+  finite sum of quotients `a h / d h` in `ℝ≥0∞` is at most `ofReal θ`, for `θ ≥ 0`, exactly when
+  the same sum in `ℝ` is at most `θ`. This reads a weighted order computed in `ℝ≥0∞` back in `ℝ`.
 * `ENNReal.natCast_mul_ofReal_le_ofReal_iff`: for `b ≥ 0`, the multiple `n * ofReal a` in `ℝ≥0∞`
   is at most `ofReal b` exactly when `n * a ≤ b` in `ℝ`. This reads a bound `#Z * δ ≤ E` on a
   number of points carrying a quantum `δ` of energy back in `ℝ`.
@@ -36,6 +40,17 @@ theorem natCast_div_natCast_lt_ofReal_iff {m n : ℕ} (hn : 0 < n) {ε : ℝ} :
   rw [ENNReal.div_lt_iff (by simp [hn.ne']) (by simp), ← ENNReal.ofReal_natCast n,
     ← ENNReal.ofReal_mul' (Nat.cast_nonneg n)]
   exact ENNReal.natCast_lt_ofReal
+
+/-- For positive natural denominators `d h` and `θ ≥ 0`, a finite sum of quotients `a h / d h` of
+natural numbers is at most `ofReal θ` in `ℝ≥0∞` exactly when it is at most `θ` in `ℝ`. -/
+theorem sum_natCast_div_natCast_le_ofReal_iff {κ : Type*} {s : Finset κ} {a d : κ → ℕ}
+    (hd : ∀ h ∈ s, 0 < d h) {θ : ℝ} (hθ : 0 ≤ θ) :
+    ∑ h ∈ s, (a h : ℝ≥0∞) / d h ≤ ENNReal.ofReal θ ↔ ∑ h ∈ s, (a h : ℝ) / d h ≤ θ := by
+  have hq (h : κ) (hh : h ∈ s) : ENNReal.ofReal ((a h : ℝ) / d h) = (a h : ℝ≥0∞) / d h := by
+    rw [ENNReal.ofReal_div_of_pos (Nat.cast_pos.mpr (hd h hh)), ENNReal.ofReal_natCast,
+      ENNReal.ofReal_natCast]
+  rw [← ENNReal.ofReal_le_ofReal_iff hθ, ENNReal.ofReal_sum_of_nonneg fun h _ ↦ by positivity,
+    Finset.sum_congr rfl hq]
 
 /-- For `b ≥ 0`, the multiple `n * ofReal a` in `ℝ≥0∞` is at most `ofReal b` exactly when
 `n * a ≤ b` in `ℝ`. -/

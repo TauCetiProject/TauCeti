@@ -118,7 +118,7 @@ noncomputable def twistedCochainComplexIsoOfOpSmulEq
       refine (twistedCochainComplexXEquiv m'.mem_graded m'.twisting hM (i + 1)).injective
         (Subtype.ext ?_)
       simp only [ModuleCat.hom_comp, LinearMap.comp_apply, LinearEquiv.toModuleIso_hom,
-        ModuleCat.hom_ofHom, LinearEquiv.coe_coe, twistedCochainComplexXEquiv_d,
+        ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap, twistedCochainComplexXEquiv_d,
         twistedCochainComplexXEquiv_twistedCochainComplexXEquivCocycle]
       rw [twistedDifferential_congr_of_op_smul_eq hmm']
 

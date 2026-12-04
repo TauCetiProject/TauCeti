@@ -57,6 +57,9 @@ null-measurable set `s`, the weight `N⁺ - N⁻` counts only preimages in `s`; 
   almost-everywhere congruence of weighted fiber sums for locally Lipschitz maps.
 * `LocallyLipschitzOn.tsum_fiber_interior_ae_eq`: a set that agrees almost everywhere with its
   interior has the same weighted fiber sums as its interior, almost everywhere.
+* `LocallyLipschitzOn.image_ae_eq_image_of_subset`: shrinking the carrier of a locally Lipschitz
+  map by a null set changes its image only by a null set for normalized Hausdorff measure in the
+  source dimension.
 * `TauCeti.lintegral_normDet_fderiv_mul_eq_lintegral_tsum_of_injective_fderiv`: the weighted
   area formula with multiplicity on a measurable set of points with injective derivative.
 * `LipschitzOnWith.lintegral_tsum_fiber_comparison_of_biLipschitz`: weighted area comparison for
@@ -325,6 +328,17 @@ theorem tsum_fiber_interior_ae_eq {f : F → Y} {s : Set F} (hf : LocallyLipschi
       fun y ↦ ∑' x : ↥(s ∩ f ⁻¹' {y}), w x :=
   hf.tsum_fiber_congr_ae_set interior_subset subset_rfl
     (by simpa only [InnerProductSpace.euclideanHausdorffMeasure_eq_volume] using hs.symm) w
+
+/-- Shrinking the carrier of a locally Lipschitz map by a null set changes its image only by a set
+null for normalized Hausdorff measure in the dimension of the source. -/
+theorem image_ae_eq_image_of_subset {f : F → Y} {s t : Set F} (hf : LocallyLipschitzOn s f)
+    (hts : t ⊆ s) (hst : t =ᵐ[volume] s) : f '' t =ᵐ[μHE[finrank ℝ F]] f '' s := by
+  have hnull : μHE[finrank ℝ F] (s \ t) = 0 := by
+    rw [InnerProductSpace.euclideanHausdorffMeasure_eq_volume]
+    exact (ae_eq_set.1 hst).2
+  refine ae_eq_set.2 ⟨by simp [sdiff_eq_empty.2 (image_mono hts)], measure_mono_null
+    (subset_image_sdiff f s t)
+    (hf.euclideanHausdorffMeasure_image_eq_zero_of_subset sdiff_subset _ hnull)⟩
 
 end Interior
 

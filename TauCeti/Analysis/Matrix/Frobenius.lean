@@ -69,6 +69,15 @@ and the inner product together.
 * `Matrix.UnitaryGroup.frobenius_norm_mul_left` and
   `Matrix.UnitaryGroup.frobenius_norm_mul_right` — left and right unitary multiplication preserve
   the Frobenius norm.
+* `IsStarProjection.frobenius_norm_mul_le_left` and
+  `IsStarProjection.frobenius_norm_mul_le_right` — left and right multiplication by a star
+  projection do not increase the Frobenius norm.
+* `Matrix.frobenius_norm_le_of_norm_le` and `Matrix.frobenius_norm_of_ite_le` — entrywise
+  monotonicity and entrywise masking contraction of the Frobenius norm.
+  (The star-projection and entrywise-masking Frobenius bounds are adapted from
+  `norm_proj_mul_le` and `norm_entryMask_le` in
+  `src/Lib/General/LinearAlgebra/MatricesNearIdentity.lean` of `lsernau/grh-lean`, commit
+  `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC.)
 * `Matrix.UnitaryGroup.frobenius_inner_conj` and `Matrix.UnitaryGroup.frobenius_real_inner_conj` —
   conjugation preserves the scalar and real inner products.
 * `Matrix.frobenius_inner_lie_left` — the adjoint of commutation by `X` is commutation by `Xᴴ`.
@@ -542,6 +551,44 @@ theorem abs_apply_le_sqrt_trace_mul_transpose (L : Matrix m n ℝ) (i : m) (j : 
   refine (norm_apply_le_frobenius_norm L i j).trans (le_of_eq ?_)
   rw [frobenius_norm_def, ← Real.sqrt_eq_rpow]
   simp [trace, Matrix.mul_apply, sq]
+
+/-- Entrywise monotonicity of the Frobenius norm. -/
+theorem frobenius_norm_le_of_norm_le [SeminormedAddCommGroup E] {A B : Matrix m n E}
+    (h : ∀ i j, ‖A i j‖ ≤ ‖B i j‖) : ‖A‖ ≤ ‖B‖ := by
+  rw [← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), frobenius_norm_sq_eq_sum_norm_sq,
+    frobenius_norm_sq_eq_sum_norm_sq]
+  gcongr
+  exact h _ _
+
+/-- Zeroing out any subset of entries of a matrix does not increase its Frobenius norm. -/
+theorem frobenius_norm_of_ite_le [SeminormedAddCommGroup E] (r : m → n → Prop) [DecidableRel r]
+    (X : Matrix m n E) : ‖Matrix.of fun i j ↦ if r i j then X i j else 0‖ ≤ ‖X‖ :=
+  frobenius_norm_le_of_norm_le fun i j ↦ by by_cases hij : r i j <;> simp [hij]
+
+/-- Left multiplication by a star projection does not increase the Frobenius norm. -/
+theorem _root_.IsStarProjection.frobenius_norm_mul_le_left {P : Matrix m m 𝕜}
+    (hP : IsStarProjection P) (X : Matrix m n 𝕜) : ‖P * X‖ ≤ ‖X‖ := by
+  classical
+  have h_two : (2 : ℝ) • (P * X) = (2 * P - 1) * X + X := by
+    rw [Matrix.sub_mul, Matrix.one_mul, sub_add_cancel]
+    rw [two_mul, Matrix.add_mul, two_smul]
+  have h_unitary : ‖(2 * P - 1) * X‖ = ‖X‖ :=
+    UnitaryGroup.frobenius_norm_mul_left ⟨2 * P - 1, hP.two_mul_sub_one_mem_unitary⟩ X
+  have h_sum : 2 * ‖P * X‖ ≤ ‖X‖ + ‖X‖ := by
+    calc 2 * ‖P * X‖ = ‖(2 : ℝ) • (P * X)‖ := (norm_smul_of_nonneg zero_le_two _).symm
+      _ = ‖(2 * P - 1) * X + X‖ := by rw [h_two]
+      _ ≤ ‖(2 * P - 1) * X‖ + ‖X‖ := norm_add_le _ _
+      _ = ‖X‖ + ‖X‖ := by rw [h_unitary]
+  linarith
+
+/-- Right multiplication by a star projection does not increase the Frobenius norm. -/
+theorem _root_.IsStarProjection.frobenius_norm_mul_le_right {P : Matrix n n 𝕜}
+    (hP : IsStarProjection P) (X : Matrix m n 𝕜) : ‖X * P‖ ≤ ‖X‖ := by
+  have hP' : Pᴴ = P := hP.isSelfAdjoint
+  calc ‖X * P‖ = ‖(X * P)ᴴ‖ := (frobenius_norm_conjTranspose (X * P)).symm
+    _ = ‖P * Xᴴ‖ := by rw [conjTranspose_mul, hP']
+    _ ≤ ‖Xᴴ‖ := hP.frobenius_norm_mul_le_left Xᴴ
+    _ = ‖X‖ := frobenius_norm_conjTranspose X
 
 end Matrix
 

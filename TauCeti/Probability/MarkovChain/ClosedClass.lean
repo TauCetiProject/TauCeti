@@ -203,7 +203,8 @@ of each of its states. -/
 theorem meanReturnTime_subtype (x : s) :
     (κ.subtype hs).meanReturnTime x = κ.meanReturnTime x.val := by
   rw [meanReturnTime_def, meanReturnTime_def, ← markovChainLaw_dirac_subtype_map κ hs x,
-    (MeasurableEmbedding.piMap fun _ : ℕ => MeasurableEmbedding.subtypeVal hs).lintegral_map]
+    (MeasurableEmbedding.piMap (fun _ : ℕ => MeasurableEmbedding.subtypeVal hs)
+      (Set.to_countable _)).lintegral_map]
   congr 1
   funext ω
   exact congrArg ENat.toENNReal
@@ -215,7 +216,8 @@ theorem meanReturnTime_subtype (x : s) :
 theorem isRecurrent_subtype_iff (x : s) :
     (κ.subtype hs).IsRecurrent x ↔ κ.IsRecurrent x.val := by
   rw [isRecurrent_iff, isRecurrent_iff, ← markovChainLaw_dirac_subtype_map κ hs x,
-    (MeasurableEmbedding.piMap fun _ : ℕ => MeasurableEmbedding.subtypeVal hs).map_apply]
+    (MeasurableEmbedding.piMap (fun _ : ℕ => MeasurableEmbedding.subtypeVal hs)
+      (Set.to_countable _)).map_apply]
   have heq : (Pi.map fun _ : ℕ => (Subtype.val : s → S)) ⁻¹'
       {ω : ℕ → S | hittingAfter (fun n ω => ω n) {x.val} 1 ω ≠ ⊤} =
       {ω : ℕ → s | hittingAfter (fun n ω => ω n) {x} 1 ω ≠ ⊤} := by

@@ -356,6 +356,12 @@ lemma interPairMapOfSubset_fst {C : Set X} (h : A ∩ B ⊆ C) :
     Hom.fst (interPairMapOfSubset h) = TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩ :=
   ofSubsetMap_fst (X := TopCat.of A) _ _
 
+/-- The inclusion `(A, A ∩ B) ⟶ (X, C)` is the map of pairs induced by the inclusion of `A`. -/
+lemma interPairMapOfSubset_eq_ofSubsetMap {C : Set X} (h : A ∩ B ⊆ C) :
+    interPairMapOfSubset h = ofSubsetMap (X := TopCat.of A)
+      (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩) fun x hx ↦ h ⟨x.property, hx⟩ :=
+  hom_ext_of_fst _ ((interPairMapOfSubset_fst h).trans (ofSubsetMap_fst _ _).symm)
+
 @[simp]
 lemma interPairMapOfSubset_eq_excisionMap :
     interPairMapOfSubset (Set.inter_subset_right : A ∩ B ⊆ B) = excisionMap A B :=

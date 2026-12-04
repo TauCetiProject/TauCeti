@@ -165,7 +165,7 @@ private theorem restrictComponentGL_comp_baseChange
     Function.comp_apply, LinearMap.GeneralLinearGroup.congrLinearEquiv_apply,
     LinearMap.GeneralLinearGroup.coe_ofLinearEquiv, LinearMap.coe_comp, Function.comp_apply]
   rw [← h]
-  simp only [LinearEquiv.coe_coe, LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply,
+  simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply,
     LinearMap.GeneralLinearGroup.coe_toLinearEquiv, tensorAutEvaluation_coe]
 
 /-- The restricted components are natural in the comodule. -/
@@ -220,7 +220,7 @@ private theorem restrictComponentGL_tensor [U.LaxMonoidal] [NatTrans.IsMonoidal 
   have h₄ := LinearMap.congr_fun
     (scalarExtensionComponent_natural R H₂ A η (Functor.LaxMonoidal.μ U M N))
     ((TensorProduct.AlgebraTensorModule.distribBaseChange R A _ _).symm (x ⊗ₜ[A] y))
-  simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe,
+  simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
     TensorProduct.map_tmul] at h₁ h₂ h₃ h₄ ⊢
   -- Move both fibre comparisons out through the tensor comparison, then use the tensor law and
   -- the naturality of `η` along the tensorator of `U`.
@@ -278,7 +278,7 @@ theorem scalarExtensionComponent_tensorAutRestrict
   have h := LinearMap.congr_fun
     (scalarExtensionComponent_tensorAutRestrict_comp_baseChange U e A η M) y
   rw [← LinearEquiv.coe_baseChange] at h
-  simpa only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe,
+  simpa only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.symm_apply_apply] using h
 
 variable (B : Type u) [CommSemiring B] [Algebra R B]
@@ -507,7 +507,7 @@ theorem rTensor_coact_fiberLinearEquiv (M : FGComoduleCat.{u, u, u} k H₁) (x :
   have hφ : (bialgHomOfFunctor U e : H₁ →ₐ[k] H₂).toLinearMap =
       (bialgHomOfFunctor U e : H₁ →ₗ[k] H₂) :=
     BialgHom.toAlgHom_toLinearMap _
-  simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe,
+  simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
     Comodule.pointsAction_toLinearMap, LinearMap.baseChange_tmul, Comodule.endOfPoint_tmul,
     one_smul, BialgHom.mapDomain_apply, AlgHom.id_comp, AlgHom.toLinearMap_id,
     LinearMap.lTensor_id, LinearMap.id_apply, hφ] at h

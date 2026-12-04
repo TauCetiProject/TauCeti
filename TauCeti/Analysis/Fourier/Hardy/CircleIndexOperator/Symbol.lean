@@ -46,7 +46,7 @@ namespace TauCeti
 
 local notation "ι" => OrthonormalBasis.repr (OrthonormalBasis.singleton (Fin 1) ℝ)
 local notation "L²" => Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))
-local notation "Q" => HilbertBasis.projection (fourierBasis (T := 1)) (Set.Ioi (0 : ℤ))
+local notation "Q" => HilbertBasis.projection (AddCircle.fourierBasis (T := 1)) (Set.Ioi (0 : ℤ))
 
 private theorem coefficient_circlePositiveBranch (g : CoordinateSpace 1 → ℂ →L[ℂ] ℂ)
     (hg : ContDiff ℝ ∞ g) (x ξ : CoordinateSpace 1) :
@@ -68,8 +68,8 @@ def circleHardyProjectionSymbol (ρ : FrequencyCutoff (CoordinateSpace 1)) :
 def circleFourierIndexSymbol (ρ : FrequencyCutoff (CoordinateSpace 1)) : ClassicalSymbol 1 ℂ ℂ 0 :=
   let branch := HomogeneousSymbol.ofPositiveBranch
     (fun x : CoordinateSpace 1 ↦
-      (fourier (T := 1) 1 ↑((ι).symm x) - 1) • ContinuousLinearMap.id ℂ ℂ) (by
-      simp only [fourier_coe_apply, Int.cast_one, Complex.ofReal_one, mul_one, div_one]
+      (AddCircle.fourier (T := 1) 1 ↑((ι).symm x) - 1) • ContinuousLinearMap.id ℂ ℂ) (by
+      simp only [AddCircle.fourier_coe_apply, Int.cast_one, Complex.ofReal_one, mul_one, div_one]
       exact ((contDiff_const.mul (Complex.ofRealCLM.contDiff.comp
         (ι).symm.toContinuousLinearEquiv.contDiff)).cexp.sub contDiff_const).smul contDiff_const)
   ClassicalSymbol.ofSpatial (fun _ ↦ ContinuousLinearMap.id ℂ ℂ) contDiff_const +
@@ -102,7 +102,7 @@ theorem coefficient_toSymbol_circleHardyProjectionSymbol (ρ : FrequencyCutoff (
 @[simp]
 theorem coefficient_toSymbol_circleFourierIndexSymbol (ρ : FrequencyCutoff (CoordinateSpace 1))
     (x ξ : CoordinateSpace 1) : (circleFourierIndexSymbol ρ).toSymbol.coefficient (x, ξ) =
-      (1 + (fourier (T := 1) 1 ↑((ι).symm x) - 1) *
+      (1 + (AddCircle.fourier (T := 1) 1 ↑((ι).symm x) - 1) *
         (if 0 < (ι).symm ξ then (ρ ξ : ℂ) else 0)) • ContinuousLinearMap.id ℂ ℂ := by
   simp only [circleFourierIndexSymbol, ClassicalSymbol.toSymbol_add, Symbol.coefficient_add,
     Pi.add_apply, ClassicalSymbol.toSymbol_ofSpatial, Symbol.coefficient_ofSpatial,
@@ -147,7 +147,7 @@ theorem coefficient_principal_circleFourierIndexSymbol
     (ρ : FrequencyCutoff (CoordinateSpace 1)) (x ξ : CoordinateSpace 1) :
     (circleFourierIndexSymbol ρ).principal.coefficient (x, ξ) =
       if ξ = 0 then 0 else
-        (if 0 < (ι).symm ξ then fourier (T := 1) 1 ↑((ι).symm x) else 1) •
+        (if 0 < (ι).symm ξ then AddCircle.fourier (T := 1) 1 ↑((ι).symm x) else 1) •
           ContinuousLinearMap.id ℂ ℂ := by
   rcases eq_or_ne ξ 0 with rfl | hξ
   · simp
@@ -164,7 +164,7 @@ theorem isElliptic_circleFourierIndexSymbol (ρ : FrequencyCutoff (CoordinateSpa
   intro x ξ hξ
   simp only [coefficient_principal_circleFourierIndexSymbol, hξ, ite_false]
   split_ifs
-  · let z := fourier (T := 1) 1 ↑((ι).symm x)
+  · let z := AddCircle.fourier (T := 1) 1 ↑((ι).symm x)
     have happ : ⇑(z • ContinuousLinearMap.id ℂ ℂ) = (z * ·) := by
       funext w
       simp only [smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul]
@@ -223,7 +223,7 @@ theorem memℓp_circleHardyProjectionSample (ρ : FrequencyCutoff (CoordinateSpa
 /-- The positive Fourier projection is the diagonal multiplier with the full symbol samples. -/
 theorem fourierBasis_projection_Ioi_eq_diagonal_circleHardyProjectionSample
     (ρ : FrequencyCutoff (CoordinateSpace 1)) :
-    Q = (fourierBasis (T := 1)).diagonal
+    Q = (AddCircle.fourierBasis (T := 1)).diagonal
       ⟨circleHardyProjectionSample ρ, memℓp_circleHardyProjectionSample ρ⟩ := by
   have h := memℓp_circleHardyProjectionSample ρ
   rw [circleHardyProjectionSample_eq_indicator] at h
@@ -236,32 +236,33 @@ the next character for `n > 0` and fixes it for `n ≤ 0`. -/
 theorem coefficient_toSymbol_circleFourierIndexSymbol_apply_fourier
     (ρ : FrequencyCutoff (CoordinateSpace 1)) (n : ℤ) (x : ℝ) :
     (circleFourierIndexSymbol ρ).toSymbol.coefficient (ι x, ι (2 * Real.pi * (n : ℝ)))
-      (fourier (T := 1) n ↑x) = fourier (T := 1) (if 0 < n then n + 1 else n) ↑x := by
+      (AddCircle.fourier (T := 1) n ↑x) = AddCircle.fourier (T := 1) (if 0 < n then n + 1 else n)
+          ↑x := by
   rw [coefficient_toSymbol_circleFourierIndexSymbol]
   simp only [LinearIsometryEquiv.symm_apply_apply]
   rw [← circleHardyProjectionSample_eq_cutoff, circleHardyProjectionSample_eq]
   simp only [smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul]
   by_cases hn : 0 < n
-  · simp only [ite_eq_left hn, fourier_add]
+  · simp only [ite_eq_left hn, AddCircle.fourier_add]
     ring
   · simp [hn]
 
 /-- The bounded operator realizing the circle index symbol on the Fourier lattice.
 It multiplies the strictly positive projection by the first character and fixes its complement. -/
 def circleFourierIndexSymbolOperator : L² →L[ℂ] L² :=
-  (Lp.multiplicationOperator (E := ℂ) (fourierLp (T := 1) ∞ 1) ∘L Q) +
+  (Lp.multiplicationOperator (E := ℂ) (AddCircle.fourierLp (T := 1) ∞ 1) ∘L Q) +
     (ContinuousLinearMap.id ℂ _ - Q)
 
 /-- Apply the circle index symbol operator to a function using its positive-frequency part. -/
 theorem circleFourierIndexSymbolOperator_apply (f : L²) :
-    circleFourierIndexSymbolOperator f = fourierLp (T := 1) ∞ 1 • Q f + (f - Q f) := by
+    circleFourierIndexSymbolOperator f = AddCircle.fourierLp (T := 1) ∞ 1 • Q f + (f - Q f) := by
   simp [circleFourierIndexSymbolOperator, Lp.multiplicationOperator_apply]
 
 /-- The circle index symbol operator shifts strictly positive Fourier modes and fixes the others. -/
 @[simp]
 theorem circleFourierIndexSymbolOperator_fourierLp (n : ℤ) :
-    circleFourierIndexSymbolOperator (fourierLp (T := 1) 2 n) =
-      fourierLp (T := 1) 2 (if 0 < n then n + 1 else n) := by
+    circleFourierIndexSymbolOperator (AddCircle.fourierLp (T := 1) 2 n) =
+      AddCircle.fourierLp (T := 1) 2 (if 0 < n then n + 1 else n) := by
   rw [circleFourierIndexSymbolOperator_apply, fourierBasis_projection_fourierLp]
   by_cases hn : 0 < n <;> simp [hn, fourierLp_smul_fourierLp, add_comm 1 n]
 
@@ -269,8 +270,9 @@ theorem circleFourierIndexSymbolOperator_fourierLp (n : ℤ) :
 and shifts the positive coefficients up by one. The output coefficient at frequency `1` is zero. -/
 @[simp]
 theorem fourierCoeff_circleFourierIndexSymbolOperator (f : L²) (n : ℤ) :
-    fourierCoeff (circleFourierIndexSymbolOperator f) n =
-      if n ≤ 0 then fourierCoeff f n else if n = 1 then 0 else fourierCoeff f (n - 1) := by
+    AddCircle.fourierCoeff (circleFourierIndexSymbolOperator f) n =
+      if n ≤ 0 then AddCircle.fourierCoeff f n else if n = 1 then 0 else AddCircle.fourierCoeff f
+          (n - 1) := by
   rw [circleFourierIndexSymbolOperator_apply, ← inner_fourierBasis_left _ n]
   simp only [inner_add_right, inner_sub_right, inner_fourierBasis_left, fourierCoeff_fourierLp_smul,
     fourierCoeff_fourierBasis_projection, Set.indicator_apply, Set.mem_Ioi]
@@ -279,7 +281,8 @@ theorem fourierCoeff_circleFourierIndexSymbolOperator (f : L²) (n : ℤ) :
 /-- The Hardy projection and the strictly positive projection differ by the constant mode. -/
 theorem hardySubmodule_starProjection_sub_fourierBasis_projection_Ioi :
     hardySubmodule.starProjection - Q =
-      InnerProductSpace.rankOne ℂ (fourierBasis (T := 1) 0) (fourierBasis (T := 1) 0) := by
+      InnerProductSpace.rankOne ℂ (AddCircle.fourierBasis (T := 1) 0) (AddCircle.fourierBasis (T :=
+          1) 0) := by
   ext1 f
   apply Lp.ext
   apply Integrable.ae_eq_of_forall_fourierCoeff_eq
@@ -289,7 +292,7 @@ theorem hardySubmodule_starProjection_sub_fourierBasis_projection_Ioi :
     InnerProductSpace.rankOne_apply, inner_sub_right, inner_smul_right]
   simp only [inner_fourierBasis_left, fourierCoeff_hardySubmodule_starProjection,
     fourierCoeff_fourierBasis_projection, Set.indicator_apply, Set.mem_Ioi]
-  rw [coe_fourierBasis, fourierCoeff_fourierLp]
+  rw [AddCircle.coe_fourierBasis, fourierCoeff_fourierLp]
   rcases lt_trichotomy n 0 with hn | rfl | hn
   · simp [hn.ne, not_le.mpr hn, not_lt.mpr hn.le]
   · simp
@@ -298,9 +301,10 @@ theorem hardySubmodule_starProjection_sub_fourierBasis_projection_Ioi :
 /-- The difference of the original circle operator and the sampled symbol operator is rank one. -/
 theorem circleFourierIndexOperator_sub_circleFourierIndexSymbolOperator :
     circleFourierIndexOperator - circleFourierIndexSymbolOperator =
-      InnerProductSpace.rankOne ℂ (fourierBasis (T := 1) 1 - fourierBasis (T := 1) 0)
-        (fourierBasis (T := 1) 0) := by
-  let M := Lp.multiplicationOperator (E := ℂ) (fourierLp (T := 1) ∞ 1) (p := 2)
+      InnerProductSpace.rankOne ℂ (AddCircle.fourierBasis (T := 1) 1 - AddCircle.fourierBasis (T :=
+          1) 0)
+        (AddCircle.fourierBasis (T := 1) 0) := by
+  let M := Lp.multiplicationOperator (E := ℂ) (AddCircle.fourierLp (T := 1) ∞ 1) (p := 2)
   calc
     _ = (M - ContinuousLinearMap.id ℂ _) ∘L
         (hardySubmodule.starProjection - Q) := by
@@ -320,7 +324,8 @@ theorem circleFourierIndexOperator_sub_circleFourierIndexSymbolOperator :
 coefficient times the difference between the first and constant modes. -/
 theorem circleFourierIndexOperator_sub_circleFourierIndexSymbolOperator_apply (f : L²) :
     (circleFourierIndexOperator - circleFourierIndexSymbolOperator) f =
-      fourierCoeff f 0 • (fourierBasis (T := 1) 1 - fourierBasis (T := 1) 0) := by
+      AddCircle.fourierCoeff f 0 • (AddCircle.fourierBasis (T := 1) 1 - AddCircle.fourierBasis (T
+          := 1) 0) := by
   rw [circleFourierIndexOperator_sub_circleFourierIndexSymbolOperator,
     InnerProductSpace.rankOne_apply, inner_fourierBasis_left]
 
@@ -328,7 +333,8 @@ theorem circleFourierIndexOperator_sub_circleFourierIndexSymbolOperator_apply (f
 theorem rank_circleFourierIndexOperator_sub_circleFourierIndexSymbolOperator :
     (circleFourierIndexOperator - circleFourierIndexSymbolOperator).rank = 1 := by
   rw [circleFourierIndexOperator_sub_circleFourierIndexSymbolOperator]
-  have hb : Orthonormal ℂ (fourierBasis (T := 1)) := (fourierBasis (T := 1)).orthonormal
+  have hb : Orthonormal ℂ (AddCircle.fourierBasis (T := 1)) := (AddCircle.fourierBasis (T :=
+      1)).orthonormal
   exact InnerProductSpace.rank_rankOne
     (sub_ne_zero.mpr (hb.linearIndependent.injective.ne (by decide))) (hb.ne_zero 0)
 

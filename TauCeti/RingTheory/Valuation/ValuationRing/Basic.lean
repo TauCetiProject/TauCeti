@@ -294,7 +294,7 @@ theorem valuation_apply (z : K) : valuation A K z = Quotient.mk'' z :=
 
 /-- Every element of the value group of a valuation ring is a value of its valuation. -/
 theorem valuation_surjective : Function.Surjective (valuation A K) :=
-  fun a ↦ Quotient.inductionOn' a fun z ↦ ⟨z, (valuation_apply z).symm⟩
+  fun a ↦ Quotient.inductionOn a fun z ↦ ⟨z, (valuation_apply z).symm⟩
 
 /-- In a valuation ring `A` with fraction field `K`, the fraction `x / y` has value at most that of
 `x' / y'` exactly when `x' y` divides `x y'`. -/

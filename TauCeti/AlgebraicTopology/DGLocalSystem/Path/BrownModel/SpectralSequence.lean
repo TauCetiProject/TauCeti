@@ -180,7 +180,7 @@ private theorem cubicalChainModuleLinearMap_stageComparison (q : ℤ) {f}
         (stageComparison M p hM q f) =
       M.fibrationComparison p f := by
   rw [rowFiniteIndexFiltration_eq_supported] at hf
-  rw [stageComparison, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  rw [stageComparison, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.ofInjective_symm_apply, LinearMap.codRestrict_apply, LinearMap.comp_apply,
     LinearMap.comp_apply]
   -- Restricting a vector of the stage `q` to the generators of index at most `q` fixes it.

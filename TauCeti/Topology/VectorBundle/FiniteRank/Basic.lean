@@ -8,7 +8,9 @@ module
 public import TauCeti.Topology.VectorBundle.Core.Basic
 public import TauCeti.Topology.VectorBundle.Descent
 public import Mathlib.Algebra.Category.ModuleCat.Basic
+public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
+public import Mathlib.Topology.Algebra.Module.Equiv.Pi
 
 /-!
 # The category of finite-rank point-indexed vector-bundle cores
@@ -48,7 +50,9 @@ A map into the total space of `trivial 𝕜 B n` is continuous exactly when its 
 coordinate vector in `Fin n → 𝕜` are (`continuous_trivial_iff`). Hence bundle maps into a trivial
 core are exactly the fibrewise linear maps to `Fin n → 𝕜` that are continuous on the source total
 space: `continuous_fiberMap_trivial` gives one direction, and over a complete scalar field
-`toTrivial` gives the other.
+`toTrivial` gives the other. For a map between trivial cores,
+`continuous_fiberMap_trivial_trivial` gives continuity in operator norm. The fibre map
+of a core automorphism has nonzero determinant.
 
 The construction uses Mathlib's vector-bundle cores and preadditive-category interfaces,
 and the coordinate descent and Hom-bundle inversion API in the imported modules.
@@ -174,6 +178,13 @@ variable {A D C : FiniteRankBundleCore 𝕜 B}
     e.hom.fiberMap x (e.inv.fiberMap x v) = v := by
   rw [← ContinuousLinearMap.comp_apply, ← fiberMap_comp, e.inv_hom_id, fiberMap_id,
     ContinuousLinearMap.id_apply]
+
+/-- An automorphism of a finite-rank core has nonzero determinant on every fibre. -/
+theorem _root_.CategoryTheory.Iso.det_fiberMap_hom_ne_zero (e : A ≅ A) (x : B) :
+    (e.hom.fiberMap x).det ≠ 0 := by
+  have h : Function.LeftInverse (e.inv.fiberMap x) (e.hom.fiberMap x) :=
+    e.fiberMap_hom_inv_id_apply x
+  exact fun hz ↦ (LinearMap.det_eq_zero_iff_ker_ne_bot.mp hz) (LinearMap.ker_eq_bot.mpr h.injective)
 
 /-- Evaluating the fibre map of `eqToHom h` casts the coordinate index along the rank equality. -/
 @[simp] theorem fiberMap_eqToHom_apply (h : A = D) (x : B)
@@ -301,6 +312,24 @@ theorem continuous_fiberMap_trivial (f : A ⟶ trivial 𝕜 B n) :
   have h := f.continuous_totalSpaceMap
   rw [CoordinateHom.totalSpaceMap_def] at h
   exact continuous_trivial_snd.comp h
+
+/-- A morphism between two trivial cores gives a continuous family of operators on
+their fixed model fibres. -/
+theorem continuous_fiberMap_trivial_trivial {m : ℕ} (f : trivial 𝕜 B m ⟶ trivial 𝕜 B n) :
+    Continuous f.fiberMap := by
+  refine continuous_iff_continuousAt.mpr fun x ↦ ?_
+  have hc := VectorBundleCore.continuousOn_inChartCoordinates
+    (Z := (trivial 𝕜 B m).core) (W := (trivial 𝕜 B n).core) (i := x) (j := x)
+    f.continuous_fiberMap.continuousOn
+  simp only [VectorBundleCore.baseSet_at, localTriv_baseSet_trivial, Set.univ_inter] at hc
+  refine (hc.congr fun y _ ↦ ?_).continuousAt Filter.univ_mem
+  apply ContinuousLinearMap.ext
+  intro v
+  simp only [inChartCoordinates_core_apply, coordChange_trivial]
+  -- `ContinuousLinearMap.id_apply` does not fire syntactically because the source fibre is
+  -- `Fin (trivial 𝕜 B m).rank → 𝕜`; that rank is `m` by `rfl` (`rank_trivial`), so both
+  -- identity maps reduce to their argument definitionally.
+  rfl
 
 /-- Multiplying the coordinates of the trivial core by a continuous scalar function is continuous
 on its total space. -/

@@ -189,11 +189,9 @@ theorem quasiPeriod_legendre_covolume (L : PeriodPair) :
         L.quasiPeriod ⟨_, L.ω₂_mem_lattice⟩ * L.ω₁ =
       (Real.pi / ZLattice.covolume L.lattice : ℝ) *
         (conj L.ω₁ * L.ω₂ - conj L.ω₂ * L.ω₁) := by
-  have harea : ZLattice.covolume L.lattice = |(conj L.ω₁ * L.ω₂).im| := by
-    simpa using ZLattice.covolume_eq_abs_im L.lattice L.latticeBasis
   have hδ : (conj L.ω₁ * L.ω₂).im ≠ 0 := by
     have := ZLattice.covolume_pos L.lattice MeasureTheory.volume
-    rw [harea] at this
+    rw [L.covolume_lattice] at this
     exact abs_pos.mp this
   have hdiv : (L.ω₂ / L.ω₁).im = (conj L.ω₁ * L.ω₂).im / normSq L.ω₁ := by
     simpa [mul_comm] using Complex.div_im_eq_im_mul_conj_div_normSq L.ω₂ L.ω₁
@@ -204,10 +202,10 @@ theorem quasiPeriod_legendre_covolume (L : PeriodPair) :
   have hδc : ((conj L.ω₁ * L.ω₂).im : ℂ) ≠ 0 := by exact_mod_cast hδ
   rcases hδ.lt_or_gt with hδ | hδ
   · rw [L.quasiPeriod_legendre_of_im_neg (hdiv ▸ div_neg_of_neg_of_pos hδ hnorm),
-      harea, abs_of_neg hδ, hdiff]
+      L.covolume_lattice, abs_of_neg hδ, hdiff]
     push_cast
     field_simp [hδc]
-  · rw [L.quasiPeriod_legendre (hdiv ▸ div_pos hδ hnorm), harea, abs_of_pos hδ]
+  · rw [L.quasiPeriod_legendre (hdiv ▸ div_pos hδ hnorm), L.covolume_lattice, abs_of_pos hδ]
     rw [hdiff]
     push_cast
     field_simp [hδc]

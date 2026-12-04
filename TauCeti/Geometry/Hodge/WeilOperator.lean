@@ -237,7 +237,7 @@ theorem weilOperator_comap {W' : Type*} [AddCommGroup W'] [Module ℂ W'] {ω' :
       e.symm.toLinearMap ∘ₗ hs.weilOperator ∘ₗ e.toLinearMap := by
   symm
   refine (hs.comap e he).weilOperator_unique _ fun p x hx ↦ ?_
-  simp only [comap_piece, Submodule.mem_comap, LinearEquiv.coe_coe] at hx
+  simp only [comap_piece, Submodule.mem_comap, LinearEquiv.coe_toLinearMap] at hx
   simpa using congrArg e.symm (hs.weilOperator_apply_of_mem hx)
 
 /-- In weight one the Weil operator acts on `H^{1,0}` by `i`. Together with the next lemma this

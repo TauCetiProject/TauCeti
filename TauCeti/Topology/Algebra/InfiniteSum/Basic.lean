@@ -20,6 +20,9 @@ the defining predicates.
 
 * `tprod_subtype_eq_of_mulIndicator_eq`, `tsum_subtype_eq_of_indicator_eq`: products (sums)
   over two subtypes agree when the factors (summands), extended by one (zero), agree.
+* `hasProd_map_ite_mem`, `hasSum_map_ite_mem`: a family supported in a finite set `s` and given
+  there by a homomorphism `φ` applied to `f m` has product (sum) `φ (∏ m ∈ s, f m)`
+  (`φ (∑ m ∈ s, f m)`).
 * `tprod_subtype_ite`, `tsum_subtype_ite`: restricting a product (sum) over a set `A` by
   `if p x.val then g x.val else 1` (`0`).
 * `Pairwise.hasProd_mulIndicator_apply_of_mem`, `Pairwise.tprod_mulIndicator_apply_of_mem`
@@ -33,6 +36,9 @@ the defining predicates.
   the factors (summands).
 * `hasProd_union_leftCoset`, `hasSum_union_leftAddCoset`: a product (sum) over the union of a
   subgroup `s` and a left coset `g • s` (`g +ᵥ s`) with `g ∉ s`, computed coset by coset.
+* `Finset.tprod_preimage_fiberwise`, `Finset.tsum_preimage_fiberwise`: decomposition of an
+  infinite product (sum) over `χ ⁻¹' F` for `F : Finset α` into the finite product (sum) over
+  fibers `a ∈ F`.
 -/
 
 public section
@@ -48,6 +54,20 @@ theorem tprod_subtype_eq_of_mulIndicator_eq {α β : Type*} [CommMonoid α] [Top
     (h : ∀ b, {b | p b}.mulIndicator g b = {b | q b}.mulIndicator g' b) :
     ∏' b : {b // p b}, g b = ∏' b : {b // q b}, g' b :=
   (tprod_subtype {b | p b} g).trans <| (tprod_congr h).trans (tprod_subtype {b | q b} g').symm
+
+/-- A family supported in a finite set `s` and given there by `φ (f m)` has product
+`φ (∏ m ∈ s, f m)` for any monoid homomorphism `φ`. -/
+@[to_additive /-- A family supported in a finite set `s` and given there by `φ (f m)` sums to
+`φ (∑ m ∈ s, f m)` for any additive monoid homomorphism `φ`. -/]
+theorem hasProd_map_ite_mem {ι α β F : Type*} [CommMonoid α] [CommMonoid β]
+    [TopologicalSpace β] [FunLike F α β] [MonoidHomClass F α β] [DecidableEq ι]
+    (φ : F) (s : Finset ι) (f : ι → α)
+    (L : SummationFilter ι := SummationFilter.unconditional ι) [L.LeAtTop] :
+    HasProd (fun m ↦ φ (if m ∈ s then f m else 1)) (φ (∏ m ∈ s, f m)) L := by
+  have h : HasProd (fun m ↦ φ (if m ∈ s then f m else 1))
+      (∏ m ∈ s, φ (if m ∈ s then f m else 1)) L :=
+    hasProd_prod_of_ne_finset_one fun m hm ↦ by simp [hm]
+  rwa [← map_prod, Finset.prod_ite_mem, Finset.inter_self] at h
 
 /-- Restricting a product over a set `A` by `if p x.val then g x.val else 1` equals the product
 over `{x ∈ A | p x}`. -/
@@ -78,6 +98,24 @@ theorem hasProd_union_leftCoset {α G : Type*} [CommMonoid α] [TopologicalSpace
   exact ha.mul_disjoint hdisj ((Subgroup.leftCosetEquivSubgroup g).symm.hasProd_iff.mp hb)
 
 end TauCeti
+
+namespace Finset
+
+/-- For a finite subset `F : Finset α`, when each fiber `i : χ ⁻¹' {a} ↦ f i` is multipliable for
+`a ∈ F`, the infinite product over `χ ⁻¹' F` decomposes as the finite product over `a ∈ F` of the
+fiber products. -/
+@[to_additive /-- For a finite subset `F : Finset α`, when each fiber `i : χ ⁻¹' {a} ↦ f i` is
+summable for `a ∈ F`, the infinite sum over `χ ⁻¹' F` decomposes as the finite sum over `a ∈ F` of
+the fiber sums. -/]
+theorem tprod_preimage_fiberwise {ι α E : Type*} [CommMonoid E] [TopologicalSpace E]
+    [ContinuousMul E] [T2Space E] {χ : ι → α} {f : ι → E} (F : Finset α)
+    (hm : ∀ a ∈ F, Multipliable fun i : χ ⁻¹' {a} ↦ f i) :
+    ∏' i : χ ⁻¹' (F : Set α), f i = ∏ a ∈ F, ∏' i : χ ⁻¹' {a}, f i := by
+  rw [← Finset.set_biUnion_preimage_singleton χ F]
+  exact Multipliable.tprod_finset_bUnion_disjoint
+    (fun _ _ _ _ h ↦ Disjoint.preimage χ (Set.disjoint_singleton.mpr h)) hm
+
+end Finset
 
 namespace Pairwise
 

@@ -34,7 +34,7 @@ def flattenFinsupp (𝕜 : Type*) [Semiring 𝕜] (k : ℕ) : (ℕ →₀ (Fin k
       (Finsupp.mapRange.linearEquiv (Finsupp.linearEquivFunOnFinite 𝕜 𝕜 (Fin k)).symm).toLinearMap
 theorem flattenFinsupp_apply_pair {𝕜 : Type*} [Semiring 𝕜] (k : ℕ) (f : ℕ →₀ (Fin k → 𝕜))
     (n : ℕ) (i : Fin k) : flattenFinsupp 𝕜 k f (Nat.pair n i.val) = f n i := by
-  simp only [flattenFinsupp, LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+  simp only [flattenFinsupp, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
     Finsupp.lmapDomain_apply]
   exact (Finsupp.mapDomain_apply_of_injective (pair_fin_injective k) _ (n, i)).trans (by simp)
 @[simp] theorem flattenFinsupp_apply {𝕜 : Type*} [Semiring 𝕜] (k : ℕ) (f : ℕ →₀ (Fin k → 𝕜))
@@ -43,7 +43,7 @@ theorem flattenFinsupp_apply_pair {𝕜 : Type*} [Semiring 𝕜] (k : ℕ) (f : 
   split_ifs with hk
   · conv_lhs => rw [← Nat.pair_unpair m]
     exact flattenFinsupp_apply_pair k f m.unpair.1 ⟨m.unpair.2, hk⟩
-  · simp only [flattenFinsupp, LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+  · simp only [flattenFinsupp, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
       Finsupp.lmapDomain_apply]
     refine Finsupp.mapDomain_of_notMem_range _ _ fun ⟨⟨_, i⟩, hm⟩ ↦ hk ?_
     simpa only [← hm, Nat.unpair_pair] using i.isLt

@@ -60,9 +60,15 @@ maps on the plumbed sphere is computed.
   inclusion of the first piece.
 * `TauCeti.ThricePuncturedSphere.Puncture.plumbingMap_image_inter`: the two pieces overlap
   exactly in the image of the neck `-L < Re z < 0`.
+* `TauCeti.ThricePuncturedSphere.Puncture.disjoint_truncation_image_plumbingMap`: for
+  `R + R' < L` the truncation `S_R` of `S` and the image of the truncation `S_{R'}` of `S'` are
+  disjoint.
 * `TauCeti.ThricePuncturedSphere.Puncture.aedisjoint_truncation_inter_image`: in real coordinates,
   the part `s_q ≤ L/2` of the truncation `S_R` of `S` and the image under the plumbing map of the
   part `-s_∞ ≤ L/2` of the truncation `S_R` of `S'` meet only in the null circle `s_q = L/2`.
+* `TauCeti.ThricePuncturedSphere.Puncture.disjoint_truncation_image_plumbingMap_closedBall`: for
+  `R + ρ < L` the truncation `S_R` of `S` and the image of the disc `‖w‖ ≤ 2 exp (2πρ)` of the
+  plane are disjoint.
 
 * `TauCeti.ThricePuncturedSphere.Puncture.contDiff_plumbingMap`,
   `TauCeti.ThricePuncturedSphere.Puncture.contDiff_realChart_plumbingMap`: the plumbing map is
@@ -347,6 +353,26 @@ theorem re_endCoord_inf_sub_endCenter_div (q : Puncture) (L : ℝ) {w : ℂ}
   rw [plumbingMap_sub_endCenter_div] at h
   linarith
 
+/-- **A truncation and a plumbed disc are disjoint.** For a finite end `q` and `R + ρ < L`, the
+truncation `S_R` of the receiving thrice-punctured sphere and the image under the plumbing map of
+the closed disc `‖w‖ ≤ 2 exp (2πρ)` of the inserted plane are disjoint. The center `0` of the disc
+goes to the puncture `c_q`, which is not in `S_R`. Any other point of the disc lies outside the
+circle `s = -ρ` of the end at `∞` (`lt_neg_re_endCoord_inf_iff`), so its image has longitudinal
+coordinate at least `L - ρ > R` on the end `q` (`re_endCoord_plumbingMap`). -/
+theorem disjoint_truncation_image_plumbingMap_closedBall {q : Puncture} (hq : q ≠ inf)
+    {R ρ L : ℝ} (hRL : R + ρ < L) :
+    Disjoint (truncation R) (q.plumbingMap L '' Metric.closedBall 0 (2 * exp (2 * π * ρ))) := by
+  refine Set.disjoint_left.2 fun w hw ⟨w', hw', hww'⟩ ↦ ?_
+  obtain ⟨hw0, hw1, hR⟩ := mem_truncation.1 hw
+  rcases eq_or_ne w' 0 with rfl | hw'0
+  · exact ne_endCenter ⟨hw0, hw1⟩ q (by rw [← hww', plumbingMap_zero])
+  have hρ : -(inf.endCoord w').re ≤ ρ :=
+    not_lt.1 fun h ↦ (not_lt.2 (mem_closedBall_zero_iff.1 hw'))
+      ((lt_neg_re_endCoord_inf_iff hw'0).1 h)
+  have h := hR q
+  rw [endSign_eq_one hq, one_mul, ← hww', re_endCoord_plumbingMap q L hw'0] at h
+  linarith
+
 /-- **The plumbing map on discs.** At a positive end `q`, undoing the plumbing map of neck length
 `L` sends `w` into the disc `‖·‖ ≤ 2 exp (2πR)` bounded by the circle `s = -R` of the end at `∞`
 exactly when `w` lies in the disc `‖w - c_q‖ ≤ exp (-2π(L - R)) / 2` bounded by the circle
@@ -514,6 +540,20 @@ theorem plumbingMap_image_inter {q : Puncture} (hq : q ≠ inf) (L : ℝ) :
     refine ⟨⟨w', ⟨hinf, hw'⟩, rfl⟩,
       q.ne_zero_and_ne_one_of_endSign_mul_re_endCoord_pos (by rw [endSign_eq_one hq]; linarith),
       by linarith⟩
+
+/-- **The two truncated pieces are disjoint.** For `R + R' < L`, the truncation `S_R` of the
+receiving thrice-punctured sphere and the image under the plumbing map of the truncation `S_{R'}`
+of the inserted one are disjoint: on the first the longitudinal coordinate of the end `q` is at
+most `R`, and on the second it is at least `L - R'` (`re_endCoord_plumbingMap`). -/
+theorem disjoint_truncation_image_plumbingMap {q : Puncture} (hq : q ≠ inf) {R R' L : ℝ}
+    (hRL : R + R' < L) : Disjoint (truncation R) (q.plumbingMap L '' truncation R') := by
+  refine Set.disjoint_left.2 fun w hw ⟨w', hw', hww'⟩ ↦ ?_
+  have h := (mem_truncation.1 hw).2.2 q
+  have h' := (mem_truncation.1 hw').2.2 inf
+  rw [endSign_eq_one hq, one_mul, ← hww', re_endCoord_plumbingMap q L (mem_truncation.1 hw').1]
+    at h
+  rw [endSign_inf, neg_one_mul] at h'
+  linarith
 
 /-- The point of the inserted pair of pants that the plumbing map sends to `w`. It lies in the
 thrice-punctured sphere because `w` avoids the center of the end `q` and the image of `1`. -/

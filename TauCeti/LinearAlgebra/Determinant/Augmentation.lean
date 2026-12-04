@@ -218,7 +218,7 @@ private theorem coe_lid_detLineCompEquiv_fst_tmul (F : M →ₗ[K] N × V) [Fini
         TauCeti.detLine K (N ⧸ range (fst K N V)) →ₗ[K] K)) (by simp)]
   · simp only [map_smul, TensorProduct.congr_tmul, LinearEquiv.refl_apply, TensorProduct.lid_tmul,
       SetLike.val_smul, detLineEquivOfBijective_tmul_ιMulti h _ _ (Fin.elim0 ∘ Fin.cast hcoker),
-      LinearEquiv.coe_coe, TauCeti.detLineEquivOfFinrankEqZero_ιMulti, one_smul,
+      LinearEquiv.coe_toLinearMap, TauCeti.detLineEquivOfFinrankEqZero_ιMulti, one_smul,
       coe_detLineFstEquiv_tmul _ _ (Fin.elim0 ∘ Fin.cast h₀)]
     -- The second components of `a` are those of `F ∘ u`.
     have ha : (fun i ↦ (a i : N × V).2) = (fun i ↦ (F (u i)).2) ∘ Fin.cast hK' :=
@@ -273,7 +273,8 @@ theorem detLineEquivOfBijectiveProd_eq_trans_detLineCongr {V' : Type*} [AddCommG
   refine LinearEquiv.toLinearMap_injective (TensorProduct.ext ?_)
   refine LinearMap.ext_on_range (exteriorPower.ιMulti_span K _ (ker f))
     fun u ↦ LinearMap.ext fun φ ↦ Subtype.ext ?_
-  simp only [compr₂ₛₗ_apply, TensorProduct.mk_apply, LinearEquiv.coe_coe, LinearEquiv.trans_apply,
+  simp only [compr₂ₛₗ_apply, TensorProduct.mk_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.trans_apply,
     coe_detLineEquivOfBijectiveProd_tmul f g' h' u φ 0, LinearEquiv.coe_detLineCongr,
     coe_detLineEquivOfBijectiveProd_tmul f g h u φ 0, map_smul, ExteriorAlgebra.map_apply_ιMulti]
   congr 2

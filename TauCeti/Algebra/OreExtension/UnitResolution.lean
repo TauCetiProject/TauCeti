@@ -301,7 +301,7 @@ theorem extOneAddEquiv_symm_mk (n : N) :
   simp only [extOneAddEquiv, AddEquiv.symm_trans_apply,
     LinearEquiv.coe_toAddEquiv, ← LinearEquiv.coe_toAddEquiv_symm, LinearEquiv.coe_addEquiv_apply,
     Submodule.Quotient.equiv_symm, Submodule.Quotient.equiv_apply, Submodule.mapQ_apply,
-    LinearEquiv.coe_coe, LinearEquiv.symm_symm, ModuleCat.homSelfLinearEquiv_symm_apply]
+    LinearEquiv.coe_toLinearMap, LinearEquiv.symm_symm, ModuleCat.homSelfLinearEquiv_symm_apply]
   -- `homCokernelEquivExt_mk` is stated for `(unitShortComplex σ).f`, which is `mulXSubOne σ` by
   -- the `ShortComplex.mk` projection; `simp` does not see through it.
   exact homCokernelEquivExt_mk ℤ (unitShortComplex_shortExact σ) N _

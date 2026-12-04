@@ -133,7 +133,7 @@ theorem of_baseChange [Algebra.IsCentral L (L ⊗[K] A)] : Algebra.IsCentral K A
       (⇑((_root_.TensorProduct.lid K A).toLinearMap.comp
         (_root_.TensorProduct.map g LinearMap.id))) hl
     simp only [LinearMap.coe_comp, Function.comp_apply, _root_.TensorProduct.map_tmul,
-      LinearMap.id_coe, id_eq, LinearEquiv.coe_coe, _root_.TensorProduct.lid_tmul, hg1,
+      LinearMap.id_coe, id_eq, LinearEquiv.coe_toLinearMap, _root_.TensorProduct.lid_tmul, hg1,
       one_smul] at this
     exact Algebra.mem_bot.mpr ⟨g l, by rw [Algebra.algebraMap_eq_smul_one, this]⟩
 

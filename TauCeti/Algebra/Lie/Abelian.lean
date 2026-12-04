@@ -15,7 +15,8 @@ its module structure. This allows a vector space, for example a space of extra c
 directions, to occur as an abelian factor in a product of Lie algebras.
 
 `TauCeti.isLieAbelian_of_commRing` records that a commutative ring is an abelian Lie algebra
-under the commutator bracket `LieRing.ofAssociativeRing`.
+under the commutator bracket `LieRing.ofAssociativeRing`. A Lie algebra linearly equivalent to
+its scalar ring is abelian by `TauCeti.isLieAbelian_of_linearEquiv_self`.
 -/
 
 public section
@@ -72,5 +73,15 @@ theorem isLieAbelian_of_commRing (R : Type*) [CommRing R] : IsLieAbelian R :=
   isMulCommutative_iff_isLieAbelian.mp inferInstance
 
 end CommRing
+
+/-- A Lie algebra whose underlying module is linearly equivalent to its scalar ring is abelian. -/
+theorem isLieAbelian_of_linearEquiv_self {R L : Type*} [CommRing R] [LieRing L]
+    [LieAlgebra R L] (e : R ≃ₗ[R] L) : IsLieAbelian L := by
+  refine ⟨fun x y ↦ ?_⟩
+  obtain ⟨a, rfl⟩ := e.surjective x
+  obtain ⟨b, rfl⟩ := e.surjective y
+  have h : ⁅e (a • (1 : R)), e (b • (1 : R))⁆ = 0 := by
+    simp only [map_smul, smul_lie, lie_smul, lie_self, smul_zero]
+  simpa only [smul_eq_mul, mul_one] using h
 
 end TauCeti

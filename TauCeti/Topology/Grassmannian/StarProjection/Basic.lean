@@ -190,9 +190,7 @@ theorem coe_spanLine (w : E) (hw : w ≠ 0) :
 /-- The value of `spanLine 𝕜 w hw` is the projection `v ↦ ‖w‖⁻² ⟪w, v⟫ w`. -/
 theorem coe_spanLine_eq_inv_norm_sq_smul (w : E) (hw : w ≠ 0) :
     (spanLine 𝕜 w hw : E →L[𝕜] E) = (‖w‖ ^ 2 : 𝕜)⁻¹ • InnerProductSpace.rankOne 𝕜 w w := by
-  ext1 v
-  rw [coe_spanLine, Submodule.starProjection_singleton]
-  simp [div_eq_inv_mul, mul_smul]
+  rw [coe_spanLine, Submodule.starProjection_span_singleton_eq_inv_norm_sq_smul_rankOne]
 
 /-- For a unit vector `w`, the value of `spanLine 𝕜 w hw` is the projection `v ↦ ⟪w, v⟫ w`. -/
 theorem coe_spanLine_of_norm_eq_one {w : E} (hw : w ≠ 0) (h : ‖w‖ = 1) :
@@ -314,7 +312,7 @@ theorem forall_range_le_iff_eq_top {S : Submodule 𝕜 E} (hk : k ≠ 0)
     (∀ Q : grassmannian 𝕜 E k, (Q : E →L[𝕜] E).range ≤ S) ↔ S = ⊤ := by
   refine ⟨fun h ↦ ?_, fun h _ ↦ h ▸ le_top⟩
   by_contra hS
-  obtain ⟨v, -, hvS⟩ := IsConcreteLE.exists_of_lt (lt_top_iff_ne_top.2 hS)
+  obtain ⟨v, -, hvS⟩ := exists_mem_notMem_of_lt (lt_top_iff_ne_top.2 hS)
   obtain ⟨T, hvT, hT⟩ := Submodule.exists_mem_rank_eq v hk hkE
   have : FiniteDimensional 𝕜 T := Module.finite_of_rank_eq_nat hT
   refine hvS <| h ⟨T.starProjection, starProjection_mem (finrank_eq_of_rank_eq hT)⟩ ?_

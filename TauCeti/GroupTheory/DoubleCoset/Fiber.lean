@@ -13,7 +13,8 @@ public import TauCeti.GroupTheory.DoubleCoset.Orbits
 If `H` has finite index in `K`, every fibre of the map from `H`-orbits to `K`-orbits
 is finite. The cosets of `H` in `K` cover each fibre by translating a representative of
 the larger orbit. This applies even when the ambient action has nontrivial stabilizers.
-So there are finitely many `H`-orbits when there are finitely many `K`-orbits.
+So there are finitely many `H`-orbits when there are finitely many `K`-orbits, and the number
+of `H`-orbits is at most the number of `K`-orbits times the relative index.
 
 When the stabilizer of the representative acts trivially on the coset space, distinct
 cosets give distinct `H`-orbits. The resulting equivalence counts the fibre by the
@@ -98,7 +99,7 @@ theorem finite_fiber_orbitRel_map_of_isFiniteRelIndex {H K : Subgroup G}
     (h : H ≤ K) [H.IsFiniteRelIndex K] (p : orbitRel.Quotient K X) :
     Finite {q : orbitRel.Quotient H X //
       Setoid.map_of_le (TauCeti.MulAction.orbitRel_le_of_subgroup_le (X := X) h) q = p} := by
-  induction p using Quotient.inductionOn' with
+  induction p using Quotient.inductionOn with
   | h x =>
     have : (H.subgroupOf K).FiniteIndex := inferInstance
     have : Finite (K ⧸ H.subgroupOf K) := inferInstance
@@ -112,6 +113,35 @@ theorem finite_orbitRelQuotient_of_le {H K : Subgroup G} (h : H ≤ K) [H.IsFini
   have := finite_fiber_orbitRel_map_of_isFiniteRelIndex (X := X) h
   Finite.of_equiv _ (Equiv.sigmaFiberEquiv
     (Setoid.map_of_le (TauCeti.MulAction.orbitRel_le_of_subgroup_le (X := X) h)))
+
+/-- Restricting the action from `K` to `J` increases the orbit count by at most a factor
+of `[K : J]`. The inequality uses the convention `Nat.card = 0` for infinite types. -/
+theorem natCard_orbitRelQuotient_le_mul_relIndex {J K : Subgroup G} (hJK : J ≤ K)
+    [J.IsFiniteRelIndex K] :
+    Nat.card (orbitRel.Quotient J X) ≤ Nat.card (orbitRel.Quotient K X) * J.relIndex K := by
+  classical
+  let f : orbitRel.Quotient J X → orbitRel.Quotient K X :=
+    Setoid.map_of_le (TauCeti.MulAction.orbitRel_le_of_subgroup_le hJK)
+  have hsurj : Function.Surjective f := Setoid.map_of_le_surjective _
+  by_cases hfin : Finite (orbitRel.Quotient K X)
+  · have : (J.subgroupOf K).FiniteIndex := inferInstance
+    have hfiber (q : orbitRel.Quotient K X) :
+        ∃ g : (K ⧸ J.subgroupOf K) → {p // f p = q}, Function.Surjective g := by
+      induction q using Quotient.inductionOn with
+      | h x => exact ⟨cosetToOrbitRelMapFiber hJK x, cosetToOrbitRelMapFiber_surjective hJK x⟩
+    choose g hg using hfiber
+    let e := Equiv.sigmaFiberEquiv f
+    have h : Function.Surjective (fun p : orbitRel.Quotient K X × (K ⧸ J.subgroupOf K) ↦
+        e ⟨p.1, g p.1 p.2⟩) := by
+      intro q
+      obtain ⟨⟨a, b⟩, rfl⟩ := e.surjective q
+      obtain ⟨c, rfl⟩ := hg a b
+      exact ⟨(a, c), rfl⟩
+    simpa only [Nat.card_prod, ← Subgroup.index_eq_card, Subgroup.relIndex] using
+      Nat.card_le_card_of_surjective _ h
+  · have hfin' : ¬ Finite (orbitRel.Quotient J X) := fun h ↦ hfin (Finite.of_surjective f hsurj)
+    have := not_finite_iff_infinite.mp hfin'
+    simp [Nat.card_eq_zero_of_infinite]
 
 /-- The fibre over the orbit of `x` is the orbit space for the action of the stabilizer of
 `x` on the cosets of the smaller subgroup.

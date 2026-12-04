@@ -105,6 +105,7 @@ algebra keeps the invariant submodules too
 * `Representation.cyclicSubrepresentation_le_iff`
 * `Representation.toSubmodule_cyclicSubrepresentation`
 * `Representation.mem_cyclicSubrepresentation_iff`
+* `Representation.mem_of_mem_cyclicSubrepresentation`
 * `Subrepresentation.mem_toSubmodule`
 * `Subrepresentation.toSubmodule_bot`
 * `Subrepresentation.toSubmodule_top`
@@ -692,6 +693,12 @@ theorem mem_cyclicSubrepresentation_iff {v w : W} :
     w ∈ cyclicSubrepresentation ρ v ↔ w ∈ Submodule.span A (Set.range fun g ↦ ρ g v) := by
   rw [← Subrepresentation.mem_toSubmodule, toSubmodule_cyclicSubrepresentation]
 
+/-- Any submodule containing every translate `ρ g v` contains every vector of
+`cyclicSubrepresentation ρ v`. -/
+theorem mem_of_mem_cyclicSubrepresentation {p : Submodule A W} {v w : W}
+    (h : ∀ g, ρ g v ∈ p) (hw : w ∈ cyclicSubrepresentation ρ v) : w ∈ p :=
+  Submodule.span_le.mpr (Set.range_subset_iff.mpr h) (mem_cyclicSubrepresentation_iff.mp hw)
+
 end Cyclic
 
 end Representation
@@ -701,17 +708,18 @@ namespace MonoidHom
 variable {k : Type*} [Semiring k] {H K : Type*} [Monoid H] [Monoid K]
   {V : Type*} [AddCommMonoid V] [Module k V]
 
-/-- Restriction along a surjective monoid homomorphism identifies invariant subspaces: a subspace
-invariant under `ρ ∘ f` is invariant under `ρ`, because `f` is onto.  Both directions keep the
-underlying submodule. -/
-def resSubrepresentationOrderIso (f : H →* K) (hf : Function.Surjective f)
-    (ρ : Representation k K V) :
+/-- Restriction along a monoid homomorphism `f` identifies invariant subspaces as soon as every
+operator `ρ y` is some `ρ (f x)`, for instance when `f` is surjective: a subspace invariant under
+`ρ ∘ f` is then invariant under `ρ`.  Both directions keep the underlying submodule. -/
+def resSubrepresentationOrderIso (f : H →* K) (ρ : Representation k K V)
+    (hf : Set.range ρ ⊆ Set.range (ρ.comp f)) :
     Subrepresentation (ρ.comp f) ≃o Subrepresentation ρ where
   toFun S :=
     { toSubmodule := S.toSubmodule
-      apply_mem_toSubmodule := fun h v hv ↦ by
-        obtain ⟨g, rfl⟩ := hf h
-        exact S.apply_mem_toSubmodule g hv }
+      apply_mem_toSubmodule := fun y v hv ↦ by
+        obtain ⟨x, hx⟩ := hf ⟨y, rfl⟩
+        rw [← hx]
+        exact S.apply_mem_toSubmodule x hv }
   invFun S := S.res f
   left_inv S := by ext; rfl
   right_inv S := by ext; rfl
@@ -719,16 +727,17 @@ def resSubrepresentationOrderIso (f : H →* K) (hf : Function.Surjective f)
 
 /-- The forward invariant-subspace correspondence preserves the underlying submodule. -/
 @[simp]
-theorem resSubrepresentationOrderIso_apply_toSubmodule (f : H →* K) (hf : Function.Surjective f)
-    (ρ : Representation k K V) (S : Subrepresentation (ρ.comp f)) :
-    (MonoidHom.resSubrepresentationOrderIso f hf ρ S).toSubmodule = S.toSubmodule :=
+theorem resSubrepresentationOrderIso_apply_toSubmodule (f : H →* K) (ρ : Representation k K V)
+    (hf : Set.range ρ ⊆ Set.range (ρ.comp f)) (S : Subrepresentation (ρ.comp f)) :
+    (MonoidHom.resSubrepresentationOrderIso f ρ hf S).toSubmodule = S.toSubmodule :=
   (rfl)
 
 /-- The inverse invariant-subspace correspondence preserves the underlying submodule. -/
 @[simp]
 theorem resSubrepresentationOrderIso_symm_apply_toSubmodule (f : H →* K)
-    (hf : Function.Surjective f) (ρ : Representation k K V) (S : Subrepresentation ρ) :
-    ((MonoidHom.resSubrepresentationOrderIso f hf ρ).symm S).toSubmodule = S.toSubmodule :=
+    (ρ : Representation k K V) (hf : Set.range ρ ⊆ Set.range (ρ.comp f))
+    (S : Subrepresentation ρ) :
+    ((MonoidHom.resSubrepresentationOrderIso f ρ hf).symm S).toSubmodule = S.toSubmodule :=
   (rfl)
 
 end MonoidHom
@@ -766,7 +775,7 @@ identifies the two lattices. -/
 theorem MonoidHom.isIrreducible_comp_surjective_iff (f : H →* K) (hf : Function.Surjective f)
     (ρ : Representation k K V) :
     Representation.IsIrreducible (ρ.comp f) ↔ Representation.IsIrreducible ρ :=
-  (f.resSubrepresentationOrderIso hf ρ).isSimpleOrder_iff
+  (f.resSubrepresentationOrderIso ρ (hf.range_comp ρ).ge).isSimpleOrder_iff
 
 /-- Restriction along a monoid isomorphism preserves irreducibility. -/
 @[simp]
