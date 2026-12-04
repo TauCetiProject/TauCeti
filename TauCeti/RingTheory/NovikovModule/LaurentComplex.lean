@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.GradedCochainComplex
 public import TauCeti.Algebra.Homology.Periodic.Unfold
+public import TauCeti.RingTheory.NovikovModule.FinsuppKernelMap
 public import TauCeti.RingTheory.NovikovModule.Specialization
 
 import TauCeti.Algebra.Torsor.Sigma
@@ -14,16 +15,15 @@ import TauCeti.Algebra.Torsor.Sigma
 /-!
 # The integer-graded complex of finite combinations of a kernel
 
-Let `m : S₁ → S₀ → R` be a kernel whose rows `m p` are finite combinations. It acts on finite
-combinations of generators by `a ↦ ∑ₚ a(p) m(p, ·)` (`TauCeti.NovikovModule.finsuppKernelMap`),
-and composites of these maps are given by composites of kernels
-(`TauCeti.NovikovModule.finsuppKernelMap_comp`). Grade the generators by integer degrees
-`d : S → ℤ`. A kernel `δ` raising degrees by one with `δ ∘ δ = 0` as a composite kernel then gives
-a cochain complex of `R`-modules, whose term of degree `n` is the module of finite combinations of
-the generators of degree `n` (`TauCeti.NovikovModule.finsuppKernelComplex`). Kernels of degree `0`
-commuting with the differentials give chain maps, and kernels of degree `-1` give homotopies, so
-kernels inverse to each other up to kernel homotopies give a homotopy equivalence
-(`TauCeti.NovikovModule.finsuppKernelComplexHomotopyEquiv`). No finiteness of the set of
+A kernel `m : S₁ → S₀ → R` whose rows `m p` are finite combinations acts on finite combinations
+of generators (`TauCeti.NovikovModule.finsuppKernelMap`), and composites of these maps are given by
+composites of kernels (`TauCeti.NovikovModule.finsuppKernelMap_comp`). Grade the generators by
+integer degrees `d : S → ℤ`. A kernel `δ` raising degrees by one with `δ ∘ δ = 0` as a composite
+kernel then gives a cochain complex of `R`-modules, whose term of degree `n` is the module of
+finite combinations of the generators of degree `n` (`TauCeti.NovikovModule.finsuppKernelComplex`).
+Kernels of degree `0` commuting with the differentials give chain maps, and kernels of degree `-1`
+give homotopies, so kernels inverse to each other up to kernel homotopies give a homotopy
+equivalence (`TauCeti.NovikovModule.finsuppKernelComplexHomotopyEquiv`). No finiteness of the set of
 generators is assumed.
 
 For the Laurent kernels of the finite Laurent model, on generators `Σ i, P i` with each `P i` a
@@ -41,13 +41,12 @@ and its homology in degree `m` is the homology of the cyclic complex in degree `
 In capped Hamiltonian Floer theory on a positively monotone target, the generators are the capped
 contractible periodic orbits, `H` is the period group, `φ` is twice the first Chern number and `n`
 is twice the minimal Chern number. The Floer differential, continuation maps, PSS maps and their
-homotopies are Laurent kernels, and the finite Laurent complex is the Floer complex over the group
-ring `R[H]` with its integer grading, before completion and before the specialization `t ↦ 1`.
+homotopies are Laurent kernels, and the finite Laurent complex is the integer-graded Floer complex
+of finite combinations of capped orbits, as a complex of `R`-modules, before completion and before
+the specialization `t ↦ 1`.
 
 ## Main definitions
 
-* `TauCeti.NovikovModule.finsuppKernelMap`: the map of finite combinations given by a kernel with
-  finite rows.
 * `TauCeti.NovikovModule.finsuppKernelComplex`: the integer-graded complex of finite combinations
   of a differential kernel.
 * `TauCeti.NovikovModule.finsuppKernelComplexHom`,
@@ -60,7 +59,8 @@ ring `R[H]` with its integer grading, before completion and before the specializ
 
 ## Main results
 
-* `TauCeti.NovikovModule.finsuppKernelMap_comp`: composition of maps is composition of kernels.
+* `TauCeti.NovikovModule.finsuppKernelComplexHom_comp`: composition of chain maps is composition
+  of kernels.
 * `TauCeti.NovikovModule.existsUnique_degree_eq`: an orbit meets a degree congruent to its degree
   modulo `n` in exactly one generator.
 * `TauCeti.NovikovModule.finsuppKernelComplexHomologyIso`: the homology of the finite Laurent
@@ -83,112 +83,6 @@ open Function CategoryTheory
 namespace TauCeti
 
 namespace NovikovModule
-
-section FinsuppKernelMap
-
-variable {R S₁ S₂ S₀ : Type*} [Semiring R]
-
-/-- The map of finite combinations given by a kernel `m` whose rows are finite combinations: it
-sends `a` to `∑ₚ a(p) m(p, ·)`, and in particular the generator `p` to the row `m p`
-(`TauCeti.NovikovModule.finsuppKernelMap_single`). -/
-def finsuppKernelMap (m : S₁ → S₀ → R) (hm : ∀ p, (support (m p)).Finite) :
-    (S₁ →₀ R) →ₗ[R] (S₀ →₀ R) :=
-  Finsupp.linearCombination R fun p ↦ Finsupp.ofSupportFinite (m p) (hm p)
-
-variable {m : S₁ → S₀ → R} {hm : ∀ p, (support (m p)).Finite}
-
-/-- The map of a kernel sends a multiple of a generator to the same multiple of its row. -/
-@[simp]
-theorem finsuppKernelMap_single (p : S₁) (r : R) :
-    finsuppKernelMap m hm (Finsupp.single p r) = r • Finsupp.ofSupportFinite (m p) (hm p) :=
-  Finsupp.linearCombination_single R r p
-
-/-- The coefficient of `q` in the image of `a` is `∑ₚ a(p) m(p, q)`. -/
-theorem finsuppKernelMap_apply (a : S₁ →₀ R) (q : S₀) :
-    finsuppKernelMap m hm a q = ∑ᶠ p, a p * m p q := by
-  rw [finsuppKernelMap, Finsupp.linearCombination_apply, Finsupp.sum, Finsupp.finsetSum_apply]
-  simp only [Finsupp.smul_apply, Finsupp.ofSupportFinite_coe, smul_eq_mul]
-  exact (finsum_eq_sum_of_support_subset _ fun p hp ↦ Finsupp.mem_support_iff.2
-    (left_ne_zero_of_mul (Function.mem_support.1 hp))).symm
-
-/-- **Composition of maps is composition of kernels.** -/
-theorem finsuppKernelMap_comp {m' : S₀ → S₂ → R} (hm' : ∀ p, (support (m' p)).Finite) :
-    finsuppKernelMap m' hm' ∘ₗ finsuppKernelMap m hm =
-      finsuppKernelMap (kernelComp m m') fun _ ↦ finite_support_kernelComp (hm _) hm' := by
-  refine Finsupp.lhom_ext fun p r ↦ Finsupp.ext fun q ↦ ?_
-  rw [LinearMap.comp_apply, finsuppKernelMap_single, finsuppKernelMap_single, map_smul,
-    Finsupp.smul_apply, Finsupp.smul_apply, finsuppKernelMap_apply]
-  simp only [Finsupp.ofSupportFinite_coe, kernelComp_apply]
-
-/-- **Composition of maps is composition of kernels**, on a finite combination. -/
-theorem finsuppKernelMap_finsuppKernelMap {m' : S₀ → S₂ → R}
-    (hm' : ∀ p, (support (m' p)).Finite) (a : S₁ →₀ R) :
-    finsuppKernelMap m' hm' (finsuppKernelMap m hm a) =
-      finsuppKernelMap (kernelComp m m') (fun _ ↦ finite_support_kernelComp (hm _) hm') a :=
-  LinearMap.congr_fun (finsuppKernelMap_comp hm') a
-
-/-- The map of a kernel depends only on the kernel, not on the proof that its rows are finite. -/
-theorem finsuppKernelMap_congr {m' : S₁ → S₀ → R} {hm' : ∀ p, (support (m' p)).Finite}
-    (h : ∀ p q, m p q = m' p q) : finsuppKernelMap m hm = finsuppKernelMap m' hm' := by
-  obtain rfl : m = m' := funext fun p ↦ funext (h p)
-  rfl
-
-/-- The map of a sum of kernels is the sum of their maps. -/
-theorem finsuppKernelMap_add {m' : S₁ → S₀ → R} (hm' : ∀ p, (support (m' p)).Finite) :
-    finsuppKernelMap (m + m') (fun p ↦ ((hm p).union (hm' p)).subset (support_add _ _)) =
-      finsuppKernelMap m hm + finsuppKernelMap m' hm' := by
-  refine Finsupp.lhom_ext fun p r ↦ Finsupp.ext fun q ↦ ?_
-  simp [Finsupp.ofSupportFinite_coe, mul_add]
-
-/-- The identity kernel gives the identity map. -/
-theorem finsuppKernelMap_ite_eq [DecidableEq S₁] :
-    finsuppKernelMap (fun p q : S₁ ↦ if p = q then (1 : R) else 0)
-      (finite_support_diagonal fun _ ↦ 1) = LinearMap.id := by
-  refine Finsupp.lhom_ext fun p r ↦ Finsupp.ext fun q ↦ ?_
-  simp [Finsupp.ofSupportFinite_coe, Finsupp.single_apply]
-
-/-- A kernel of degree `c` sends finite combinations of generators of degree `a` to finite
-combinations of generators of degree `a + c`. -/
-theorem isHomogeneous_finsuppKernelMap {d₁ : S₁ → ℤ} {d₀ : S₀ → ℤ} {c : ℤ}
-    (hmd : ∀ p q, m p q ≠ 0 → d₀ q = d₁ p + c) :
-    LinearMap.IsHomogeneous (finsuppKernelMap m hm)
-      (fun a ↦ Finsupp.supported R R {p | d₁ p = a})
-      (fun a ↦ Finsupp.supported R R {q | d₀ q = a}) c := by
-  rw [LinearMap.isHomogeneous_def]
-  intro a x hx
-  rw [Finsupp.mem_supported'] at hx ⊢
-  intro q hq
-  rw [finsuppKernelMap_apply]
-  refine finsum_eq_zero_of_forall_eq_zero fun p ↦ ?_
-  by_cases hp : d₁ p = a
-  · by_cases hpq : m p q = 0
-    · rw [hpq, mul_zero]
-    · exact (hq (show d₀ q = a + c by rw [hmd p q hpq, hp])).elim
-  · rw [hx p hp, zero_mul]
-
-end FinsuppKernelMap
-
-section Sub
-
-variable {R S₁ S₀ : Type*} [Ring R] {m m' k : S₁ → S₀ → R} {δ₁ : S₁ → S₁ → R}
-  {δ₀ : S₀ → S₀ → R}
-
-/-- **Chain homotopies from kernel homotopies.** If a kernel `k` is a kernel homotopy between
-kernels `m` and `m'`, `m - m' = k δ₀ + δ₁ k` as composite kernels, then its map is a homotopy
-between their maps on finite combinations: `m a - m' a = δ₀ (k a) + k (δ₁ a)`. -/
-theorem finsuppKernelMap_sub_finsuppKernelMap (hm : ∀ p, (support (m p)).Finite)
-    (hm' : ∀ p, (support (m' p)).Finite) (hk : ∀ p, (support (k p)).Finite)
-    (hδ₁ : ∀ p, (support (δ₁ p)).Finite) (hδ₀ : ∀ p, (support (δ₀ p)).Finite)
-    (hmk : ∀ p q, m p q - m' p q = kernelComp k δ₀ p q + kernelComp δ₁ k p q) (a : S₁ →₀ R) :
-    finsuppKernelMap m hm a - finsuppKernelMap m' hm' a =
-      finsuppKernelMap δ₀ hδ₀ (finsuppKernelMap k hk a) +
-        finsuppKernelMap k hk (finsuppKernelMap δ₁ hδ₁ a) := by
-  rw [finsuppKernelMap_finsuppKernelMap, finsuppKernelMap_finsuppKernelMap, ← LinearMap.sub_apply,
-    ← LinearMap.add_apply]
-  refine LinearMap.congr_fun (Finsupp.lhom_ext fun p r ↦ Finsupp.ext fun q ↦ ?_) a
-  simp [Finsupp.ofSupportFinite_coe, ← mul_sub, ← mul_add, hmk]
-
-end Sub
 
 section Complex
 
@@ -253,6 +147,7 @@ def finsuppKernelComplexHom (Φ : S₁ → S₀ → R) (hΦ : ∀ p, (support (�
       exact LinearMap.congr_fun (finsuppKernelMap_congr fun p q ↦ (hΦδ p q).symm) _
 
 /-- In each degree, the chain map of a kernel is the map of the kernel. -/
+@[simp]
 theorem finsuppKernelComplexXEquiv_finsuppKernelComplexHom_f {Φ : S₁ → S₀ → R}
     {hΦ : ∀ p, (support (Φ p)).Finite} {hΦd : ∀ p q, Φ p q ≠ 0 → d₀ q = d₁ p}
     {hΦδ : ∀ p q, kernelComp δ₁ Φ p q = kernelComp Φ δ₀ p q} (n : ℤ)
@@ -278,6 +173,21 @@ def finsuppKernelComplexHomotopy {Φ Ψ : S₁ → S₀ → R} {hΦ : ∀ p, (su
   gradedCochainComplexHomotopy _ _ _ _ (finsuppKernelMap K hK)
     (isHomogeneous_finsuppKernelMap fun p q h ↦ by rw [hKd p q h, sub_eq_add_neg]) fun _ x ↦
       sub_eq_iff_eq_add.1 (finsuppKernelMap_sub_finsuppKernelMap hΦ hΨ hK hδ₁ hδ₀ hΦΨ x)
+
+/-- In each degree, the homotopy of a kernel is the map of the kernel. -/
+theorem finsuppKernelComplexXEquiv_finsuppKernelComplexHomotopy_hom {Φ Ψ : S₁ → S₀ → R}
+    {hΦ : ∀ p, (support (Φ p)).Finite} {hΦd : ∀ p q, Φ p q ≠ 0 → d₀ q = d₁ p}
+    {hΦδ : ∀ p q, kernelComp δ₁ Φ p q = kernelComp Φ δ₀ p q}
+    {hΨ : ∀ p, (support (Ψ p)).Finite} {hΨd : ∀ p q, Ψ p q ≠ 0 → d₀ q = d₁ p}
+    {hΨδ : ∀ p q, kernelComp δ₁ Ψ p q = kernelComp Ψ δ₀ p q} {K : S₁ → S₀ → R}
+    {hK : ∀ p, (support (K p)).Finite} {hKd : ∀ p q, K p q ≠ 0 → d₀ q = d₁ p - 1}
+    {hΦΨ : ∀ p q, Φ p q - Ψ p q = kernelComp K δ₀ p q + kernelComp δ₁ K p q} (p q : ℤ)
+    (hpq : p + -1 = q) (x : (finsuppKernelComplex R d₁ δ₁ hδ₁ hδ₁d hδδ₁).X p) :
+    (finsuppKernelComplexXEquiv R d₀ δ₀ hδ₀ hδ₀d hδδ₀ q
+      (((finsuppKernelComplexHomotopy (hΦ := hΦ) (hΦd := hΦd) (hΦδ := hΦδ) (hΨ := hΨ)
+        (hΨd := hΨd) (hΨδ := hΨδ) K hK hKd hΦΨ).hom p q).hom x) : S₀ →₀ R) =
+      finsuppKernelMap K hK (finsuppKernelComplexXEquiv R d₁ δ₁ hδ₁ hδ₁d hδδ₁ p x) :=
+  gradedCochainComplexXEquiv_gradedCochainComplexHomotopy_hom_apply _ _ _ _ _ _ _ p q hpq x
 
 /-- Composition of the chain maps of kernels is the chain map of the composite kernel. -/
 theorem finsuppKernelComplexHom_comp {Φ : S₁ → S₀ → R} {hΦ : ∀ p, (support (Φ p)).Finite}
@@ -306,12 +216,41 @@ theorem finsuppKernelComplexHom_ite_eq [DecidableEq S₁]
     {hδ : ∀ p q, kernelComp δ₁ (fun p q ↦ if p = q then (1 : R) else 0) p q =
       kernelComp (fun p q ↦ if p = q then (1 : R) else 0) δ₁ p q} :
     finsuppKernelComplexHom (fun p q ↦ if p = q then (1 : R) else 0)
-      (finite_support_diagonal fun _ ↦ 1) hd hδ = 𝟙 (finsuppKernelComplex R d₁ δ₁ hδ₁ hδ₁d hδδ₁) :=
-  gradedCochainComplex_hom_ext fun n x ↦
-    (finsuppKernelComplexXEquiv_finsuppKernelComplexHom_f n x).trans
-      (by rw [finsuppKernelMap_ite_eq]; rfl)
+      (finite_support_diagonal fun _ ↦ 1) hd hδ =
+      𝟙 (finsuppKernelComplex R d₁ δ₁ hδ₁ hδ₁d hδδ₁) := by
+  unfold finsuppKernelComplexHom
+  simp only [finsuppKernelMap_ite_eq]
+  exact gradedCochainComplexHom_id
 
-variable [DecidableEq S₁] [DecidableEq S₀]
+variable [DecidableEq S₁]
+
+/-- The homotopy from the composite of the chain maps of kernels `Φ` and `Ψ` to the identity given
+by a kernel homotopy `K` of degree `-1` between `Φ Ψ` and the identity kernel,
+`Φ Ψ - 1 = K δ₁ + δ₁ K` as composite kernels. -/
+private def finsuppKernelComplexHomCompHomotopyId {Φ : S₁ → S₀ → R} {Ψ : S₀ → S₁ → R}
+    {hΦ : ∀ p, (support (Φ p)).Finite} {hΨ : ∀ p, (support (Ψ p)).Finite}
+    {hΦd : ∀ p q, Φ p q ≠ 0 → d₀ q = d₁ p} {hΨd : ∀ p q, Ψ p q ≠ 0 → d₁ q = d₀ p}
+    {hΦδ : ∀ p q, kernelComp δ₁ Φ p q = kernelComp Φ δ₀ p q}
+    {hΨδ : ∀ p q, kernelComp δ₀ Ψ p q = kernelComp Ψ δ₁ p q} (K : S₁ → S₁ → R)
+    (hK : ∀ p, (support (K p)).Finite) (hKd : ∀ p q, K p q ≠ 0 → d₁ q = d₁ p - 1)
+    (hΦΨ : ∀ p q, kernelComp Φ Ψ p q - (if p = q then 1 else 0) =
+      kernelComp K δ₁ p q + kernelComp δ₁ K p q) :
+    Homotopy (finsuppKernelComplexHom (hδ₁ := hδ₁) (hδ₁d := hδ₁d) (hδδ₁ := hδδ₁) (hδ₀ := hδ₀)
+        (hδ₀d := hδ₀d) (hδδ₀ := hδδ₀) Φ hΦ hΦd hΦδ ≫ finsuppKernelComplexHom Ψ hΨ hΨd hΨδ)
+      (𝟙 _) :=
+  (Homotopy.ofEq (gradedCochainComplexHom_comp _ _ _ _ _ _).symm).trans
+    ((gradedCochainComplexHomotopy _ _ _ _ (finsuppKernelMap K hK)
+      (isHomogeneous_finsuppKernelMap fun p q h ↦ by rw [hKd p q h, sub_eq_add_neg])
+      fun _ x ↦ by
+        have h := finsuppKernelMap_sub_finsuppKernelMap
+          (fun p ↦ finite_support_kernelComp (hΦ p) hΨ) (finite_support_diagonal fun _ ↦ 1) hK hδ₁
+          hδ₁ hΦΨ x
+        rw [finsuppKernelMap_ite_eq, LinearMap.id_apply] at h
+        rw [LinearMap.comp_apply, LinearMap.id_apply, ← sub_eq_iff_eq_add,
+          finsuppKernelMap_finsuppKernelMap, h]).trans
+      (Homotopy.ofEq gradedCochainComplexHom_id))
+
+variable [DecidableEq S₀]
 
 /-- **The homotopy equivalence given by kernels.** Chain kernels `Φ` and `Ψ` of degree `0`
 between differential kernels `δ₁` and `δ₀`, inverse to each other up to kernel homotopies `K` and
@@ -335,48 +274,44 @@ def finsuppKernelComplexHomotopyEquiv (Φ : S₁ → S₀ → R) (Ψ : S₀ → 
       (finsuppKernelComplex R d₀ δ₀ hδ₀ hδ₀d hδδ₀) where
   hom := finsuppKernelComplexHom Φ hΦ hΦd hΦδ
   inv := finsuppKernelComplexHom Ψ hΨ hΨd hΨδ
-  homotopyHomInvId :=
-    (Homotopy.ofEq (gradedCochainComplexHom_comp _ _ _ _ _ _).symm).trans
-      ((gradedCochainComplexHomotopy _ _ _ _ (finsuppKernelMap K hK)
-        (isHomogeneous_finsuppKernelMap fun p q h ↦ by rw [hKd p q h, sub_eq_add_neg])
-        fun _ x ↦ by
-          have h := finsuppKernelMap_sub_finsuppKernelMap
-            (fun p ↦ finite_support_kernelComp (hΦ p) hΨ) (finite_support_diagonal fun _ ↦ 1) hK hδ₁
-            hδ₁ hΦΨ x
-          rw [finsuppKernelMap_ite_eq, LinearMap.id_apply] at h
-          rw [LinearMap.comp_apply, LinearMap.id_apply, ← sub_eq_iff_eq_add,
-            finsuppKernelMap_finsuppKernelMap, h]).trans
-        (Homotopy.ofEq gradedCochainComplexHom_id))
-  homotopyInvHomId :=
-    (Homotopy.ofEq (gradedCochainComplexHom_comp _ _ _ _ _ _).symm).trans
-      ((gradedCochainComplexHomotopy _ _ _ _ (finsuppKernelMap K' hK')
-        (isHomogeneous_finsuppKernelMap fun p q h ↦ by rw [hK'd p q h, sub_eq_add_neg])
-        fun _ x ↦ by
-          have h := finsuppKernelMap_sub_finsuppKernelMap
-            (fun p ↦ finite_support_kernelComp (hΨ p) hΦ) (finite_support_diagonal fun _ ↦ 1) hK'
-            hδ₀ hδ₀ hΨΦ x
-          rw [finsuppKernelMap_ite_eq, LinearMap.id_apply] at h
-          rw [LinearMap.comp_apply, LinearMap.id_apply, ← sub_eq_iff_eq_add,
-            finsuppKernelMap_finsuppKernelMap, h]).trans
-        (Homotopy.ofEq gradedCochainComplexHom_id))
+  homotopyHomInvId := finsuppKernelComplexHomCompHomotopyId K hK hKd hΦΨ
+  homotopyInvHomId := finsuppKernelComplexHomCompHomotopyId K' hK' hK'd hΨΦ
+
+section HomotopyEquiv
+
+variable {Φ : S₁ → S₀ → R} {Ψ : S₀ → S₁ → R} {K : S₁ → S₁ → R} {K' : S₀ → S₀ → R}
+  {hΦ : ∀ p, (support (Φ p)).Finite} {hΨ : ∀ p, (support (Ψ p)).Finite}
+  {hK : ∀ p, (support (K p)).Finite} {hK' : ∀ p, (support (K' p)).Finite}
+  {hΦd : ∀ p q, Φ p q ≠ 0 → d₀ q = d₁ p} {hΨd : ∀ p q, Ψ p q ≠ 0 → d₁ q = d₀ p}
+  {hKd : ∀ p q, K p q ≠ 0 → d₁ q = d₁ p - 1} {hK'd : ∀ p q, K' p q ≠ 0 → d₀ q = d₀ p - 1}
+  {hΦδ : ∀ p q, kernelComp δ₁ Φ p q = kernelComp Φ δ₀ p q}
+  {hΨδ : ∀ p q, kernelComp δ₀ Ψ p q = kernelComp Ψ δ₁ p q}
+  {hΦΨ : ∀ p q, kernelComp Φ Ψ p q - (if p = q then 1 else 0) =
+    kernelComp K δ₁ p q + kernelComp δ₁ K p q}
+  {hΨΦ : ∀ p q, kernelComp Ψ Φ p q - (if p = q then 1 else 0) =
+    kernelComp K' δ₀ p q + kernelComp δ₀ K' p q}
+
+/-- The forward map of the homotopy equivalence given by kernels is the chain map of `Φ`. -/
+@[simp]
+theorem finsuppKernelComplexHomotopyEquiv_hom :
+    (finsuppKernelComplexHomotopyEquiv (hδ₁ := hδ₁) (hδ₁d := hδ₁d) (hδδ₁ := hδδ₁) (hδ₀ := hδ₀)
+        (hδ₀d := hδ₀d) (hδδ₀ := hδδ₀) Φ Ψ K K' hΦ hΨ hK hK' hΦd hΨd hKd hK'd hΦδ hΨδ hΦΨ
+        hΨΦ).hom =
+      finsuppKernelComplexHom Φ hΦ hΦd hΦδ :=
+  (rfl)
+
+/-- The backward map of the homotopy equivalence given by kernels is the chain map of `Ψ`. -/
+@[simp]
+theorem finsuppKernelComplexHomotopyEquiv_inv :
+    (finsuppKernelComplexHomotopyEquiv (hδ₁ := hδ₁) (hδ₁d := hδ₁d) (hδδ₁ := hδδ₁) (hδ₀ := hδ₀)
+        (hδ₀d := hδ₀d) (hδδ₀ := hδδ₀) Φ Ψ K K' hΦ hΨ hK hK' hΦd hΨd hKd hK'd hΦδ hΨδ hΦΨ
+        hΨΦ).inv =
+      finsuppKernelComplexHom Ψ hΨ hΨd hΨδ :=
+  (rfl)
+
+end HomotopyEquiv
 
 end Maps
-
-section LaurentKernel
-
-variable {R H ι₁ ι₀ B : Type*} [Zero R] [AddGroup H] [AddGroupWithOne B] {P₁ : ι₁ → Type*}
-  {P₀ : ι₀ → Type*} [∀ i, AddTorsor H (P₁ i)] [∀ k, AddTorsor H (P₀ k)]
-  {d₁ : (Σ i, P₁ i) → ℤ} {d₀ : (Σ k, P₀ k) → ℤ} {c : ℤ} {m : (Σ i, P₁ i) → (Σ k, P₀ k) → R}
-
-/-- A Laurent kernel for integer degrees is a Laurent kernel for the degrees cast to any additive
-group with one, for instance read modulo `n` in `ZMod n`. -/
-theorem IsLaurentKernel.intCast (hm : IsLaurentKernel d₁ d₀ c m) {c' : B} (hc : (c : B) = c') :
-    IsLaurentKernel (fun p ↦ (d₁ p : B)) (fun q ↦ (d₀ q : B)) c' m where
-  apply_vadd_vadd := hm.apply_vadd_vadd
-  finite_support := hm.finite_support
-  degree_eq p q h := by rw [hm.degree_eq p q h, Int.cast_add, hc]
-
-end LaurentKernel
 
 section Unfold
 
@@ -385,15 +320,15 @@ variable {H ι : Type*} [AddGroup H] {P : ι → Type*} [∀ i, AddTorsor H (P i
 
 /-- If translating by a period `g` shifts the degrees by `φ g`, a multiple of `n`, then the
 degrees read modulo `n` are invariant under the periods. -/
-theorem intCast_apply_vadd (hφn : φ.range = AddSubgroup.zmultiples (n : ℤ))
+theorem intCast_apply_vadd (hφn : φ.range ≤ AddSubgroup.zmultiples (n : ℤ))
     (hd : ∀ i (g : H) (p : P i), d ⟨i, g +ᵥ p⟩ = φ g + d ⟨i, p⟩) (i : ι) (g : H) (p : P i) :
     ((d ⟨i, g +ᵥ p⟩ : ℤ) : ZMod n) = d ⟨i, p⟩ := by
-  have hg : (n : ℤ) ∣ φ g := Int.mem_zmultiples_iff.1 (hφn ▸ AddMonoidHom.mem_range.2 ⟨g, rfl⟩)
+  have hg : (n : ℤ) ∣ φ g := Int.mem_zmultiples_iff.1 (hφn (AddMonoidHom.mem_range.2 ⟨g, rfl⟩))
   rw [hd, Int.cast_add, (ZMod.intCast_zmod_eq_zero_iff_dvd _ n).2 hg, zero_add]
 
 /-- The degree modulo `n` of the orbit of a generator is the degree of the generator modulo `n`,
 when translating by periods shifts degrees by multiples of `n`. -/
-theorem orbitDegree_intCast_fst (hφn : φ.range = AddSubgroup.zmultiples (n : ℤ))
+theorem orbitDegree_intCast_fst (hφn : φ.range ≤ AddSubgroup.zmultiples (n : ℤ))
     (hd : ∀ i (g : H) (p : P i), d ⟨i, g +ᵥ p⟩ = φ g + d ⟨i, p⟩) (p : Σ i, P i) :
     orbitDegree (fun p ↦ (d p : ZMod n)) p.fst = d p :=
   orbitDegree_apply (intCast_apply_vadd hφn hd) p.snd
@@ -407,7 +342,7 @@ theorem existsUnique_degree_eq (hφ : Injective φ) (hφn : φ.range = AddSubgro
   set p₀ := Classical.arbitrary (P i)
   obtain ⟨g, hg⟩ : m - d ⟨i, p₀⟩ ∈ φ.range :=
     hφn ▸ Int.mem_zmultiples_iff.2 ((ZMod.intCast_eq_intCast_iff_dvd_sub _ _ n).1
-      ((orbitDegree_intCast_fst hφn hd ⟨i, p₀⟩).symm.trans hm))
+      ((orbitDegree_intCast_fst hφn.le hd ⟨i, p₀⟩).symm.trans hm))
   have hgp : d ⟨i, g +ᵥ p₀⟩ = m := by rw [hd, hg, sub_add_cancel]
   exact ⟨g +ᵥ p₀, hgp, fun q hq ↦ TauCeti.AddTorsor.injective_of_forall_vadd_eq_add
     (d := fun x ↦ d ⟨i, x⟩) (hd i) hφ (hq.trans hgp.symm)⟩
@@ -420,12 +355,12 @@ def degreeEquivOrbitDegree (hφ : Injective φ) (hφn : φ.range = AddSubgroup.z
     (hd : ∀ i (g : H) (p : P i), d ⟨i, g +ᵥ p⟩ = φ g + d ⟨i, p⟩) (m : ℤ) :
     ({p | d p = m} : Set (Σ i, P i)) ≃ {i // orbitDegree (fun p ↦ (d p : ZMod n)) i = m} where
   toFun p :=
-    ⟨p.val.fst, (orbitDegree_intCast_fst hφn hd p.val).trans (congrArg Int.cast p.property)⟩
+    ⟨p.val.fst, (orbitDegree_intCast_fst hφn.le hd p.val).trans (congrArg Int.cast p.property)⟩
   invFun i := ⟨⟨i.val, (existsUnique_degree_eq hφ hφn hd i.property).exists.choose⟩,
     (existsUnique_degree_eq hφ hφn hd i.property).exists.choose_spec⟩
   left_inv p := by
     have hu := existsUnique_degree_eq hφ hφn hd
-      ((orbitDegree_intCast_fst hφn hd p.val).trans (congrArg Int.cast p.property))
+      ((orbitDegree_intCast_fst hφn.le hd p.val).trans (congrArg Int.cast p.property))
     exact Subtype.ext (Sigma.ext rfl (heq_of_eq (hu.unique hu.exists.choose_spec p.property)))
   right_inv _ := rfl
 
@@ -454,6 +389,9 @@ theorem cyclicMatrix_eq_apply_degreeEquivOrbitDegree_symm {R : Type*} [AddCommMo
       ((degreeEquivOrbitDegree hφ hφn hd (m + 1)).symm k) := by
   set p := (degreeEquivOrbitDegree hφ hφn hd m).symm i
   set q := (degreeEquivOrbitDegree hφ hφn hd (m + 1)).symm k
+  -- The orbits of `p` and `q` are `i` and `k` by definition
+  -- (`fst_degreeEquivOrbitDegree_symm_apply` is `rfl`), so their points in these orbits are
+  -- elements of `P i.val` and `P k.val`, and `δ p q` is `δ ⟨i.val, p.snd⟩ ⟨k.val, q.snd⟩`.
   rw [cyclicMatrix_apply hδ.apply_vadd_vadd (show P i.val from (p : Σ i, P i).snd),
     orbitSum_apply]
   refine (finsum_eq_single _ (show P k.val from (q : Σ i, P i).snd) fun r hr ↦ ?_).trans rfl
@@ -487,13 +425,13 @@ variable {R : Type u} [CommRing R] {H : Type*} [AddGroup H] {ι : Type v} [Finty
 its cyclic specialization: the generator of degree `m` of an orbit goes to that orbit. -/
 private def finsuppKernelComplexXEquivCyclic (m : ℤ) :
     (finsuppKernelComplex R d δ hδ.finite_support hδ.degree_eq hδδ).X m ≃ₗ[R]
-      (cyclicComplex R (fun p ↦ (d p : ZMod n)) (intCast_apply_vadd hφn hd) δ
+      (cyclicComplex R (fun p ↦ (d p : ZMod n)) (intCast_apply_vadd hφn.le hd) δ
         (hδ.intCast Int.cast_one) hδδ).X (m : ZMod n) :=
   finsuppKernelComplexXEquiv R d δ hδ.finite_support hδ.degree_eq hδδ m ≪≫ₗ
     Finsupp.supportedEquivFinsupp _ ≪≫ₗ
     Finsupp.domLCongr (degreeEquivOrbitDegree hφ hφn hd m) ≪≫ₗ
     Finsupp.linearEquivFunOnFinite R R _ ≪≫ₗ
-    (cyclicComplexBasis R _ (intCast_apply_vadd hφn hd) δ (hδ.intCast Int.cast_one) hδδ
+    (cyclicComplexBasis R _ (intCast_apply_vadd hφn.le hd) δ (hδ.intCast Int.cast_one) hδδ
       (m : ZMod n)).equivFun.symm
 
 /-- The coordinate of the image of `x` on the orbit `i` is the coefficient of `x` on the generator
@@ -501,7 +439,7 @@ of degree `m` of `i`. -/
 private theorem cyclicComplexBasis_repr_finsuppKernelComplexXEquivCyclic (m : ℤ)
     (x : (finsuppKernelComplex R d δ hδ.finite_support hδ.degree_eq hδδ).X m)
     (i : {i // orbitDegree (fun p ↦ (d p : ZMod n)) i = (m : ZMod n)}) :
-    (cyclicComplexBasis R _ (intCast_apply_vadd hφn hd) δ (hδ.intCast Int.cast_one) hδδ
+    (cyclicComplexBasis R _ (intCast_apply_vadd hφn.le hd) δ (hδ.intCast Int.cast_one) hδδ
       (m : ZMod n)).repr (finsuppKernelComplexXEquivCyclic hφ hφn hd hδ hδδ m x) i =
       (finsuppKernelComplexXEquiv R d δ hδ.finite_support hδ.degree_eq hδδ m x : (Σ i, P i) →₀ R)
         ((degreeEquivOrbitDegree hφ hφn hd m).symm i) := by
@@ -520,7 +458,7 @@ that orbit. -/
 def finsuppKernelComplexIsoUnfold :
     finsuppKernelComplex R d δ hδ.finite_support hδ.degree_eq hδδ ≅
       (PeriodicComplex.unfoldFunctor (ModuleCat.{max u v} R) n).obj
-        (cyclicComplex R (fun p ↦ (d p : ZMod n)) (intCast_apply_vadd hφn hd) δ
+        (cyclicComplex R (fun p ↦ (d p : ZMod n)) (intCast_apply_vadd hφn.le hd) δ
           (hδ.intCast Int.cast_one) hδδ) :=
   HomologicalComplex.Hom.isoOfComponents
     (fun m ↦ (finsuppKernelComplexXEquivCyclic hφ hφn hd hδ hδδ m).toModuleIso)
@@ -528,28 +466,17 @@ def finsuppKernelComplexIsoUnfold :
       subst hij
       ext x : 2
       rw [PeriodicComplex.unfoldFunctor_obj_d]
-      refine (cyclicComplexBasis R (fun p ↦ (d p : ZMod n)) (intCast_apply_vadd hφn hd) δ
+      refine (cyclicComplexBasis R (fun p ↦ (d p : ZMod n)) (intCast_apply_vadd hφn.le hd) δ
         (hδ.intCast Int.cast_one) hδδ ((i + 1 : ℤ) : ZMod n)).repr.injective
         (Finsupp.ext fun k ↦ ?_)
       simp only [ModuleCat.hom_comp, LinearMap.comp_apply, LinearEquiv.toModuleIso_hom,
         ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap]
       rw [cyclicComplexBasis_repr_finsuppKernelComplexXEquivCyclic,
         finsuppKernelComplexXEquiv_d rfl, finsuppKernelMap_apply,
-        ← (cyclicComplexBasis R (fun p ↦ (d p : ZMod n)) (intCast_apply_vadd hφn hd) δ
+        ← (cyclicComplexBasis R (fun p ↦ (d p : ZMod n)) (intCast_apply_vadd hφn.le hd) δ
           (hδ.intCast Int.cast_one) hδδ (i : ZMod n)).sum_repr
           (finsuppKernelComplexXEquivCyclic hφ hφn hd hδ hδδ i x)]
       simp only [map_sum, map_smul]
-      have hdj (j : {j // orbitDegree (fun p ↦ (d p : ZMod n)) j = (i : ZMod n)}) :
-          (cyclicComplexBasis R (fun p ↦ (d p : ZMod n)) (intCast_apply_vadd hφn hd) δ
-            (hδ.intCast Int.cast_one) hδδ ((i + 1 : ℤ) : ZMod n)).repr
-            (((cyclicComplex R (fun p ↦ (d p : ZMod n)) (intCast_apply_vadd hφn hd) δ
-              (hδ.intCast Int.cast_one) hδδ).d (i : ZMod n) ((i + 1 : ℤ) : ZMod n)).hom
-              (cyclicComplexBasis R (fun p ↦ (d p : ZMod n)) (intCast_apply_vadd hφn hd) δ
-                (hδ.intCast Int.cast_one) hδδ (i : ZMod n) j)) k = cyclicMatrix δ j.val k.val := by
-        rw [cyclicComplex_d_basis, map_sum, Finsupp.finsetSum_apply]
-        simp only [map_smul, Module.Basis.repr_self, Finsupp.smul_apply, smul_eq_mul]
-        rw [Finset.sum_eq_single k (fun c _ hc ↦ by rw [Finsupp.single_eq_of_ne' hc, mul_zero])
-          (fun h ↦ (h (Finset.mem_univ k)).elim), Finsupp.single_eq_same, mul_one]
       rw [Finsupp.finsetSum_apply,
         finsum_eq_sum_degreeEquivOrbitDegree_symm (hφ := hφ) (hφn := hφn) (hd := hd) fun p hp ↦
         by_contra fun h ↦ hp (by
@@ -559,7 +486,7 @@ def finsuppKernelComplexIsoUnfold :
       refine Finset.sum_congr rfl fun j _ ↦ ?_
       rw [Finsupp.smul_apply, smul_eq_mul, cyclicComplexBasis_repr_finsuppKernelComplexXEquivCyclic,
         ← cyclicMatrix_eq_apply_degreeEquivOrbitDegree_symm hδ]
-      exact congrArg (_ * ·) (hdj j)
+      exact congrArg (_ * ·) (cyclicComplexBasis_repr_cyclicComplex_d_basis _ _ j k)
 
 /-- In degree `m`, the isomorphism with the unfolded cyclic complex sends a combination of
 generators of degree `m` to the combination of their orbits: its coordinate on the orbit `i` is
@@ -567,7 +494,7 @@ the coefficient of the generator of degree `m` of `i`. -/
 theorem cyclicComplexBasis_repr_finsuppKernelComplexIsoUnfold_hom_f (m : ℤ)
     (x : (finsuppKernelComplex R d δ hδ.finite_support hδ.degree_eq hδδ).X m)
     (i : {i // orbitDegree (fun p ↦ (d p : ZMod n)) i = (m : ZMod n)}) :
-    (cyclicComplexBasis R _ (intCast_apply_vadd hφn hd) δ (hδ.intCast Int.cast_one) hδδ
+    (cyclicComplexBasis R _ (intCast_apply_vadd hφn.le hd) δ (hδ.intCast Int.cast_one) hδδ
       (m : ZMod n)).repr (((finsuppKernelComplexIsoUnfold hφ hφn hd hδ hδδ).hom.f m).hom x) i =
       (finsuppKernelComplexXEquiv R d δ hδ.finite_support hδ.degree_eq hδδ m x : (Σ i, P i) →₀ R)
         ((degreeEquivOrbitDegree hφ hφn hd m).symm i) :=
@@ -578,7 +505,7 @@ theorem cyclicComplexBasis_repr_finsuppKernelComplexIsoUnfold_hom_f (m : ℤ)
 in degree `m` is the homology of its cyclic specialization in degree `m` modulo `n`. -/
 def finsuppKernelComplexHomologyIso (m : ℤ) :
     (finsuppKernelComplex R d δ hδ.finite_support hδ.degree_eq hδδ).homology m ≅
-      (cyclicComplex R (fun p ↦ (d p : ZMod n)) (intCast_apply_vadd hφn hd) δ
+      (cyclicComplex R (fun p ↦ (d p : ZMod n)) (intCast_apply_vadd hφn.le hd) δ
         (hδ.intCast Int.cast_one) hδδ).homology (m : ZMod n) :=
   (HomologicalComplex.homologyFunctor _ _ m).mapIso
       (finsuppKernelComplexIsoUnfold hφ hφn hd hδ hδδ) ≪≫
