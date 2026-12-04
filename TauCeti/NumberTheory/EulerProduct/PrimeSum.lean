@@ -14,6 +14,7 @@ import Mathlib.NumberTheory.EulerProduct.Basic
 import Mathlib.NumberTheory.LSeries.Deriv
 import Mathlib.NumberTheory.LSeries.Linearity
 import Mathlib.NumberTheory.LSeries.WeakPNT
+import TauCeti.NumberTheory.Chebyshev.PrimeSumTransfer
 import TauCeti.NumberTheory.LSeries.WienerIkehara.Smoothed
 
 /-!
@@ -51,19 +52,16 @@ statement is the prime number theorem.
   coefficients under a majorant, `TauCeti.LSeries.wienerIkehara_of_norm_le`, gives
   `∑_{n ≤ x} log p · ∑ j, α p j ^ k = c x + o(x)`.
 * The proper prime powers contribute at most `#ι (ψ(x) - θ(x)) = o(x)`, so
-  `∑_{p ≤ x} log p · ∑ j, α p j = c x + o(x)`.
+  `∑_{p ≤ x} log p · ∑ j, α p j = c x + o(x)`
+  (`TauCeti.tendsto_sum_primesLE_div_of_tendsto_sum_Icc_div`).
 * Finally `|∑_{p ≤ x} a_p (log x - log p)| ≤ #ι (π(x) log x - θ(x)) = o(x)` for `|a_p| ≤ #ι`,
-  which replaces `log p` by `log x`.
+  which replaces `log p` by `log x`
+  (`TauCeti.tendsto_sum_primesLE_mul_log_div_of_tendsto_sum_primesLE_log_mul_div`).
 
 ## Main results
 
-* `TauCeti.tendsto_sum_mul_log_div_of_hasProd_eulerFactor`: under the hypotheses above,
-  `(∑_{p ≤ x} ∑ j, α p j) · log x / x → c`.
-* `TauCeti.tendsto_sum_primesLE_div_of_tendsto_sum_Icc_div`: for coefficients dominated by
-  `C Λ(n)`, an asymptotic `A x + o(x)` for the partial sums passes to the sums over the primes.
-* `TauCeti.tendsto_sum_primesLE_mul_log_div_of_tendsto_sum_primesLE_log_mul_div`: for bounded
-  coefficients at the primes, `∑_{p ≤ x} log p · a p = A x + o(x)` gives
-  `∑_{p ≤ x} a p = A x / log x + o(x / log x)`.
+* `TauCeti.tendsto_sum_primesLE_mul_log_div_of_hasProd_inv_prod_one_sub`: under the hypotheses
+  above, `(∑_{p ≤ x} ∑ j, α p j) · log x / x → c`.
 
 ## Implementation notes
 
@@ -97,9 +95,9 @@ private noncomputable def logCoeff (α : Nat.Primes → ι → ℂ) (n : ℕ) : 
 private lemma logCoeff_prime_pow (α : Nat.Primes → ι → ℂ) (p : Nat.Primes) (k : ℕ) :
     logCoeff α ((p : ℕ) ^ (k + 1)) = (∑ j, α p j ^ (k + 1)) / ((k + 1 : ℕ) : ℂ) := by
   have h : IsPrimePow ((p : ℕ) ^ (k + 1)) := (Nat.Primes.prodNatEquiv (p, k)).property
-  have he : Nat.Primes.prodNatEquiv.symm ⟨_, h⟩ = (p, k) := by
-    rw [Equiv.symm_apply_eq]
-    rfl
+  have he : Nat.Primes.prodNatEquiv.symm ⟨_, h⟩ = (p, k) :=
+    Nat.Primes.prodNatEquiv.symm_apply_eq.mpr
+      (Subtype.ext (Nat.Primes.coe_prodNatEquiv_apply p k).symm)
   simp only [logCoeff, h, ↓reduceDIte, he]
 
 private lemma logCoeff_of_not_isPrimePow {n : ℕ} (h : ¬ IsPrimePow n) : logCoeff α n = 0 := by
@@ -117,7 +115,8 @@ private lemma norm_logCoeff_le (hα : ∀ p j, ‖α p j‖ ≤ 1) (n : ℕ) :
     ‖logCoeff α n‖ ≤ Fintype.card ι := by
   by_cases h : IsPrimePow n
   · obtain ⟨⟨p, k⟩, hpk⟩ := Nat.Primes.prodNatEquiv.surjective ⟨n, h⟩
-    obtain rfl : (p : ℕ) ^ (k + 1) = n := congrArg Subtype.val hpk
+    obtain rfl : (p : ℕ) ^ (k + 1) = n :=
+      (Nat.Primes.coe_prodNatEquiv_apply p k).symm.trans (congrArg Subtype.val hpk)
     rw [logCoeff_prime_pow, norm_div]
     refine div_le_of_le_mul₀ (norm_nonneg _) (Nat.cast_nonneg _) ?_
     refine (norm_sum_pow_le hα p (k + 1)).trans ?_
@@ -141,12 +140,16 @@ private lemma norm_logMul_logCoeff_le (hα : ∀ p j, ‖α p j‖ ≤ 1) (n : �
     ‖LSeries.logMul (logCoeff α) n‖ ≤ Fintype.card ι * Λ n := by
   by_cases h : IsPrimePow n
   · obtain ⟨⟨p, k⟩, hpk⟩ := Nat.Primes.prodNatEquiv.surjective ⟨n, h⟩
-    obtain rfl : (p : ℕ) ^ (k + 1) = n := congrArg Subtype.val hpk
-    rw [logMul_logCoeff_prime_pow, norm_mul, ArithmeticFunction.vonMangoldt_apply_pow
-      k.succ_ne_zero, ArithmeticFunction.vonMangoldt_apply_prime p.prop, Complex.norm_real,
-      Real.norm_of_nonneg (Real.log_nonneg (by exact_mod_cast p.prop.one_lt.le)), mul_comm]
-    exact mul_le_mul_of_nonneg_right (norm_sum_pow_le hα p (k + 1))
-      (Real.log_nonneg (by exact_mod_cast p.prop.one_lt.le))
+    obtain rfl : (p : ℕ) ^ (k + 1) = n :=
+      (Nat.Primes.coe_prodNatEquiv_apply p k).symm.trans (congrArg Subtype.val hpk)
+    have hlog : 0 ≤ Real.log p := Real.log_nonneg (by exact_mod_cast p.prop.one_lt.le)
+    -- `Λ (p ^ (k + 1)) = log p`, and the parameter sum is bounded by `#ι`
+    have hΛ : Λ ((p : ℕ) ^ (k + 1)) = Real.log p := by
+      rw [ArithmeticFunction.vonMangoldt_apply_pow k.succ_ne_zero,
+        ArithmeticFunction.vonMangoldt_apply_prime p.prop]
+    rw [logMul_logCoeff_prime_pow, hΛ, norm_mul, Complex.norm_real, Real.norm_of_nonneg hlog,
+      mul_comm]
+    exact mul_le_mul_of_nonneg_right (norm_sum_pow_le hα p (k + 1)) hlog
   · simpa [LSeries.logMul, logCoeff_of_not_isPrimePow h] using
       mul_nonneg (Nat.cast_nonneg _) ArithmeticFunction.vonMangoldt_nonneg
 
@@ -179,7 +182,9 @@ private lemma hasProd_exp_LSeries_logCoeff (hα : ∀ p j, ‖α p j‖ ≤ 1) {
       exact hn (by simp [LSeries.term_def, logCoeff_of_not_isPrimePow h])
     have h := (hasSum_subtype_iff_of_support_subset hsupp).mpr
       (LSeriesSummable_logCoeff hα hs).hasSum
-    exact (Nat.Primes.prodNatEquiv.hasSum_iff.mpr h :)
+    -- reindex by `prodNatEquiv`, under which `(p, k)` corresponds to `p ^ (k + 1)`
+    refine (Nat.Primes.prodNatEquiv.hasSum_iff.mpr h).congr_fun fun ⟨p, k⟩ ↦ ?_
+    simp only [Function.comp_apply, Nat.Primes.coe_prodNatEquiv_apply]
   -- at each prime, the sum over `k` is the sum of the logarithms of the local factors
   have hfib (p : Nat.Primes) : HasSum (fun k : ℕ ↦ LSeries.term (logCoeff α) s (p ^ (k + 1)))
       (∑ j, -log (1 - α p j * (p : ℂ) ^ (-s))) := by
@@ -268,73 +273,13 @@ private lemma tendsto_sum_Icc_logMul_logCoeff_div (hα : ∀ p j, ‖α p j‖ �
     exact (((hM s hs).deriv.continuousAt.neg).div (hM s hs).continuousAt
       (hM0 s hs)).continuousWithinAt
 
-/-- **Removing the proper prime powers.** If `‖f n‖ ≤ C Λ(n)` and the partial sums of `f` are
-`A x + o(x)`, then so are its partial sums over the primes: the proper prime powers up to `x`
-contribute at most `C (ψ(x) - θ(x)) = o(x)`. -/
-theorem tendsto_sum_primesLE_div_of_tendsto_sum_Icc_div {f : ℕ → ℂ} {C : ℝ} {A : ℂ}
-    (hf : ∀ n, ‖f n‖ ≤ C * Λ n)
-    (h : Tendsto (fun x : ℝ ↦ (∑ n ∈ Icc 1 ⌊x⌋₊, f n) / x) atTop (𝓝 A)) :
-    Tendsto (fun x : ℝ ↦ (∑ p ∈ Nat.primesLE ⌊x⌋₊, f p) / x) atTop (𝓝 A) := by
-  have hnp : Tendsto (fun x : ℝ ↦ (∑ n ∈ Icc 1 ⌊x⌋₊ with ¬ n.Prime, f n) / x) atTop (𝓝 0) := by
-    refine squeeze_zero_norm' ?_
-      (mul_zero C ▸ (isLittleO_psi_sub_theta_id.tendsto_div_nhds_zero).const_mul C)
-    filter_upwards [eventually_gt_atTop 0] with x hx
-    rw [norm_div, Complex.norm_real, Real.norm_of_nonneg hx.le, Pi.sub_apply, id, mul_div_assoc',
-      psi_sub_theta_eq_sum_not_prime, ← Finset.Icc_add_one_left_eq_Ioc, zero_add, mul_sum]
-    gcongr
-    exact (norm_sum_le _ _).trans (sum_le_sum fun n _ ↦ hf n)
-  have hfilter (N : ℕ) : {n ∈ Icc 1 N | n.Prime} = Nat.primesLE N := by
-    ext n
-    simp only [mem_filter, mem_Icc, Nat.mem_primesLE]
-    exact ⟨fun h ↦ ⟨h.1.2, h.2⟩, fun h ↦ ⟨⟨h.2.one_lt.le, h.1⟩, h.2⟩⟩
-  refine (sub_zero A ▸ h.sub hnp).congr fun x ↦ ?_
-  rw [← sub_div, ← sum_filter_add_sum_filter_not (Icc 1 ⌊x⌋₊) Nat.Prime, add_sub_cancel_right,
-    hfilter]
-
-/-- **Replacing `log p` by `log x`.** If `‖a p‖ ≤ C` at the primes and
-`∑_{p ≤ x} log p · a p = A x + o(x)`, then `∑_{p ≤ x} a p = A x / log x + o(x / log x)`: the
-difference `∑_{p ≤ x} a p (log x - log p)` is at most `C (π(x) log x - θ(x)) = o(x)`. -/
-theorem tendsto_sum_primesLE_mul_log_div_of_tendsto_sum_primesLE_log_mul_div {a : ℕ → ℂ} {C : ℝ}
-    {A : ℂ} (ha : ∀ p, p.Prime → ‖a p‖ ≤ C)
-    (h : Tendsto (fun x : ℝ ↦ (∑ p ∈ Nat.primesLE ⌊x⌋₊, (Real.log p : ℂ) * a p) / x) atTop
-      (𝓝 A)) :
-    Tendsto (fun x : ℝ ↦ (∑ p ∈ Nat.primesLE ⌊x⌋₊, a p) * (Real.log x : ℂ) / x) atTop (𝓝 A) := by
-  have hlog : Tendsto (fun x : ℝ ↦ ((∑ p ∈ Nat.primesLE ⌊x⌋₊, a p) * (Real.log x : ℂ) -
-      ∑ p ∈ Nat.primesLE ⌊x⌋₊, (Real.log p : ℂ) * a p) / x) atTop (𝓝 0) := by
-    refine squeeze_zero_norm' ?_
-      (mul_zero C ▸ (isLittleO_primeCounting_mul_log_sub_theta.tendsto_div_nhds_zero).const_mul C)
-    filter_upwards [eventually_ge_atTop 1] with x hx
-    have hle (p : ℕ) (hp : p ∈ Nat.primesLE ⌊x⌋₊) : Real.log p ≤ Real.log x :=
-      Real.log_le_log (by exact_mod_cast (Nat.prime_of_mem_primesLE hp).pos)
-        ((Nat.cast_le.mpr (Nat.le_of_mem_primesLE hp)).trans (Nat.floor_le (by linarith)))
-    rw [norm_div, Complex.norm_real, Real.norm_of_nonneg (by linarith), id, mul_div_assoc',
-      ← Nat.primesLE_card_eq_primeCounting, theta_eq_sum_primesLE]
-    gcongr
-    calc ‖(∑ p ∈ Nat.primesLE ⌊x⌋₊, a p) * (Real.log x : ℂ) -
-          ∑ p ∈ Nat.primesLE ⌊x⌋₊, (Real.log p : ℂ) * a p‖
-        = ‖∑ p ∈ Nat.primesLE ⌊x⌋₊, a p * ((Real.log x - Real.log p : ℝ) : ℂ)‖ := by
-          rw [sum_mul, ← sum_sub_distrib]
-          congr 1
-          refine sum_congr rfl fun p _ ↦ ?_
-          push_cast
-          ring
-      _ ≤ ∑ p ∈ Nat.primesLE ⌊x⌋₊, C * (Real.log x - Real.log p) := by
-          refine (norm_sum_le _ _).trans (sum_le_sum fun p hp ↦ ?_)
-          rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (sub_nonneg.mpr (hle p hp))]
-          exact mul_le_mul_of_nonneg_right (ha p (Nat.prime_of_mem_primesLE hp))
-            (sub_nonneg.mpr (hle p hp))
-      _ = C * (#(Nat.primesLE ⌊x⌋₊) * Real.log x - ∑ p ∈ Nat.primesLE ⌊x⌋₊, Real.log p) := by
-          rw [← mul_sum, sum_sub_distrib, sum_const, nsmul_eq_mul]
-  refine (add_zero A ▸ h.add hlog).congr fun x ↦ ?_
-  rw [← add_div, add_sub_cancel]
-
 /-- **Prime sums of Satake parameters from the Euler product** (Kedlaya, Theorem 24.2, for the
 sequence indexed by the rational primes). Let `α p j`, `j ∈ ι`, be complex numbers of modulus at
 most `1`, and suppose that the Euler product `∏_p ∏_j (1 - α p j p ^ (-s))⁻¹` equals
 `(s - 1) ^ (-c) M(s)` on `Re s > 1`, where `c ∈ ℤ` and `M` is holomorphic and nonvanishing at
 every point of the closed half-plane `Re s ≥ 1`. Then the sums `∑_{p ≤ x} ∑ j, α p j` over the
 primes `p ≤ x` are `c x / log x + o(x / log x)`. -/
-theorem tendsto_sum_mul_log_div_of_hasProd_eulerFactor (hα : ∀ p j, ‖α p j‖ ≤ 1)
+theorem tendsto_sum_primesLE_mul_log_div_of_hasProd_inv_prod_one_sub (hα : ∀ p j, ‖α p j‖ ≤ 1)
     {M : ℂ → ℂ} {c : ℤ}
     (hM : ∀ s : ℂ, 1 ≤ s.re → AnalyticAt ℂ M s) (hM0 : ∀ s : ℂ, 1 ≤ s.re → M s ≠ 0)
     (hprod : ∀ s : ℂ, 1 < s.re →
