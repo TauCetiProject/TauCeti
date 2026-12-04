@@ -149,8 +149,9 @@ theorem surjective_sectionsFunctor_μ_iff_pullback [IsOpenImmersion g] (hU : U �
     | add x y hx hy =>
       obtain ⟨r, hr⟩ := hx
       obtain ⟨s, hs⟩ := hy
-      exact ⟨r + s, (map_add μ₁ r s).trans ((congrArg₂ (· + ·) hr hs).trans
-        ((map_add a (μ₀ x) (μ₀ y)).symm.trans (congrArg a (map_add μ₀ x y).symm)))⟩
+      refine ⟨r + s, ?_⟩
+      rw [map_add μ₁, hr, hs, map_add μ₀]
+      exact (map_add a (μ₀ x) (μ₀ y)).symm
   · intro h t
     obtain ⟨s, hs⟩ := h (a t)
     suffices ∃ v, a (μ₀ v) = μ₁ s from this.imp fun v hv ↦ ha.injective (hv.trans hs)
@@ -163,8 +164,9 @@ theorem surjective_sectionsFunctor_μ_iff_pullback [IsOpenImmersion g] (hU : U �
     | add x y hx hy =>
       obtain ⟨r, hr⟩ := hx
       obtain ⟨s, hs⟩ := hy
-      exact ⟨r + s, (congrArg a (map_add μ₀ r s)).trans ((map_add a (μ₀ r) (μ₀ s)).trans
-        ((congrArg₂ (· + ·) hr hs).trans (map_add μ₁ x y).symm))⟩
+      refine ⟨r + s, ?_⟩
+      rw [map_add μ₀, map_add μ₁, ← hr, ← hs]
+      exact map_add a (μ₀ r) (μ₀ s)
 
 variable {Z : Scheme.{u}} (f : Z ⟶ Y)
 /-- The composition comparison carries the pullback of a section to its iterated pullback. -/

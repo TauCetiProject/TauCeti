@@ -245,12 +245,11 @@ theorem surjective_sectionsFunctor_μ_twistingSheaf (m n : ℕ) (b : Module.Basi
   suffices hP : d p ∈ P by
     obtain ⟨z, hz⟩ := AddMonoidHom.mem_range.mp hP
     exact ⟨z, he.injective (hz.trans hp)⟩
-  have hm : (p : _root_.SymmetricAlgebra R M) ∈ 𝒜 m * 𝒜 n := by
-    rw [← pow_add]
-    exact p.property
+  have hmn : 𝒜 m * 𝒜 n = 𝒜 (m + n) := by rw [← pow_add]
+  have hm : (p : _root_.SymmetricAlgebra R M) ∈ 𝒜 m * 𝒜 n := hmn.ge p.property
   -- A product `x * y` of forms of degrees `m` and `n` is the image of `(x / 1) ⊗ (y / 1)`.
   refine Submodule.mul_induction_on' (C := fun q hq ↦
-    d ⟨q, by simpa only [← pow_add] using hq⟩ ∈ P) (fun x hx y hy ↦ ?_)
+    d ⟨q, hmn.le hq⟩ ∈ P) (fun x hx y hy ↦ ?_)
     (fun x hx y hy h₁ h₂ ↦ ?_) hm
   · let x' := Proj.toTwistingSheaf 𝒜 (rfl : (m : ℤ) = m) ⊤ ⟨x, hx⟩
     let y' := Proj.toTwistingSheaf 𝒜 (rfl : (n : ℤ) = n) ⊤ ⟨y, hy⟩
@@ -260,7 +259,8 @@ theorem surjective_sectionsFunctor_μ_twistingSheaf (m n : ℕ) (b : Module.Basi
       x' y'
     rw [Scheme.Modules.tmulRight_apply] at hmul
     exact hmul.trans (Proj.mul_toTwistingSheaf rfl rfl ⊤ ⟨x, hx⟩ ⟨y, hy⟩)
-  · exact map_add d (⟨x, by simpa only [← pow_add] using hx⟩)
-      (⟨y, by simpa only [← pow_add] using hy⟩) ▸ P.add_mem h₁ h₂
+  · have hadd := P.add_mem h₁ h₂
+    rw [← map_add] at hadd
+    exact hadd
 
 end TauCeti.SymmetricAlgebra
