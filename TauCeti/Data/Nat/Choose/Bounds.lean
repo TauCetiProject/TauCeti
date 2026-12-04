@@ -32,8 +32,13 @@ In the same way `k! ≤ choose m k · m ^ k` for `k ≤ m` bounds the factorial-
 `∑_{k ≤ m} k! · A ^ k`, which collects the factors `k!` relating the iterated derivatives of a
 polynomial of degree `m` to its Hasse derivatives, by `(1 + m A) ^ m`.
 
+Each term of the binomial expansion satisfies `(m+n choose m) uᵐ vⁿ ≤ (u+v)^(m+n)`
+for nonnegative `u` and `v`.
+
 ## Main results
 
+* `TauCeti.choose_mul_pow_mul_pow_le_add_pow`: the single-term binomial bound
+  `(m+n choose m) uᵐ vⁿ ≤ (u+v)^(m+n)` for `u, v ≥ 0`.
 * `Nat.add_two_le_add_choose`: `n + 2 ≤ C(n + d, d)` for `d ≥ 2` and `n ≥ 1`, so there are at
   least `n + 2` monomials of degree `d` in `n + 1` variables.
 * `Nat.mul_succ_div_two_add_one_le_two_pow`: `n (n + 1) / 2 + 1 ≤ 2 ^ n`.

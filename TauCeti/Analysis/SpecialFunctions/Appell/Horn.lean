@@ -53,6 +53,7 @@ The bidisc `Complex.appellBidisc` comes from `TauCeti.Analysis.SpecialFunctions.
 
 ## Main results
 
+* `Complex.pochZ_add_one`: the shift recurrence away from a zero shifted parameter.
 * `Complex.summable_hornG2`, `Complex.summable_hornG3`: absolute convergence.
 * `Complex.analyticOnNhd_hornG2`, `Complex.analyticOnNhd_hornG3`: analyticity.
 -/
@@ -74,6 +75,13 @@ At a nonpositive integer `a` it is `0`, since Mathlib assigns `Γ(a) = 0` there.
 def pochZ (a : ℂ) (k : ℤ) : ℂ := Gamma (a + k) / Gamma a
 
 theorem pochZ_def (a : ℂ) (k : ℤ) : pochZ a k = Gamma (a + k) / Gamma a := (rfl)
+
+/-- The shift recurrence for the integer-index Gamma quotient, valid when `a + k ≠ 0`,
+including at negative integer poles. -/
+theorem pochZ_add_one (a : ℂ) (k : ℤ) (h : a + k ≠ 0) :
+    pochZ a (k + 1) = (a + k) * pochZ a k := by
+  rw [pochZ_def, pochZ_def, Int.cast_add, Int.cast_one, ← add_assoc, Gamma_add_one _ h,
+    mul_div_assoc]
 
 /-- The integer-index Gamma quotient vanishes when its parameter is a nonpositive integer. -/
 @[simp] theorem pochZ_neg_natCast_left (m : ℕ) (k : ℤ) : pochZ (-m) k = 0 := by

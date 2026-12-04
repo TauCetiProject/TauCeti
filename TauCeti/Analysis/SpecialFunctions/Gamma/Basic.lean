@@ -121,6 +121,11 @@ These bounds control the growth of hypergeometric coefficients.
   `n^(s - 1) n! / (s)ₙ → Γ(s)` (DLMF 5.8.1 in Pochhammer form).
 * `Complex.tendsto_ascPochhammer_eval_div_natCast_cpow_mul_factorial`:
   `(s)ₙ / (n^(s - 1) n!) → (Γ(s))⁻¹`.
+* `Complex.exists_norm_le_mul_pow_of_tendsto_div_natCast_cpow`: if `uₙ / n^w` converges,
+  then `‖uₙ‖ ≤ C σⁿ` for every `σ > 1`.
+* `Complex.exists_norm_ascPochhammer_eval_le`: `‖(s)ₙ‖ ≤ C σⁿ n!` for every `σ > 1`.
+* `Complex.exists_factorial_le_mul_pow_mul_norm_ascPochhammer_eval`:
+  `n! ≤ C σⁿ ‖(s)ₙ‖` for every `σ > 1`, away from the nonpositive integers.
 * `Complex.tendsto_inv_Gamma_add_natCast_mul_factorial_mul_cpow`:
   `n! n^(s - 1) / Γ(s + n) → 1` for every complex `s`, including the poles.
 * `Complex.isEquivalent_factorial_div_ascPochhammer_eval_succ`:
