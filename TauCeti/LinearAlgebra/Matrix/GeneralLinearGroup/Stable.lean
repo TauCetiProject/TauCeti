@@ -68,6 +68,8 @@ the centralizer of `E_∞(A)`, and with it the center of `GL_∞(A)`, is trivial
 * `TauCeti.coe_stabilizeGL_mem_unitary`: stabilization preserves unitary matrices.
 * `Function.Embedding.extendGL_castLEEmb`: stabilization is extension by the identity along the
   inclusion `Fin m ↪ Fin n` of the first `m` indices.
+* `TauCeti.stabilizeGL_extendGL_succEmb`: the stabilization `g ↦ diag(g, 1)` commutes with the
+  lower inclusion `g ↦ diag(1, g)`.
 * `TauCeti.StableGeneralLinearGroup.mem_elementarySubgroup_iff`: an element of `GL_∞(A)` is
   stably elementary exactly when it is represented by an elementary matrix of some size.
 * `TauCeti.StableGeneralLinearGroup.elementarySubgroup_normal`: `E_∞(A)` is normal.
@@ -213,6 +215,15 @@ theorem _root_.Function.Embedding.extendGL_castLEEmb {m n : ℕ} (h : m ≤ n) :
   · have : ¬((i : ℕ) < m ∧ (j : ℕ) < m) := fun h' ↦
       hij.elim (· ⟨⟨i, h'.1⟩, Fin.ext rfl⟩) (· ⟨⟨j, h'.2⟩, Fin.ext rfl⟩)
     simp [coe_stabilizeGL_apply, this]
+
+/-- The stabilization `g ↦ diag(g, 1)` commutes with the lower inclusion `g ↦ diag(1, g)`: both
+composites send `g` to `diag(1, g, 1)`. -/
+theorem stabilizeGL_extendGL_succEmb (n : ℕ) (g : GL (Fin n) A) :
+    stabilizeGL A (Nat.le_succ (n + 1)) ((Fin.succEmb n).extendGL A g) =
+      (Fin.succEmb (n + 1)).extendGL A (stabilizeGL A (Nat.le_succ n) g) := by
+  rw [← Function.Embedding.extendGL_castLEEmb, ← Function.Embedding.extendGL_castLEEmb,
+    Function.Embedding.extendGL_extendGL, Function.Embedding.extendGL_extendGL]
+  congr 1
 
 /-- Stabilization sends an elementary matrix to the elementary matrix with the same parameter at
 the same pair of indices. -/
