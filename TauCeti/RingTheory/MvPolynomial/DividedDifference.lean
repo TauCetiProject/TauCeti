@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.Prime
 public import TauCeti.RingTheory.MvPolynomial.WeightFiltration
+public import TauCeti.RingTheory.MvPolynomial.Rescale
 public import Mathlib.Algebra.MvPolynomial.CommRing
 public import Mathlib.Algebra.MvPolynomial.Rename
 public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
@@ -190,6 +191,34 @@ theorem firstDividedDifference_mem_weightFiltration {u v n : ℕ}
   have ha' := Finset.mem_range.mp ha
   have he : m 0 - 1 - a + a + 1 = m 0 := by omega
   exact Or.inl (by nlinarith)
+
+/-- Rescaling the first variable multiplies its divided difference by the same scalar.
+Both copies of the first variable in the target must be rescaled together. -/
+theorem firstDividedDifference_rescale (a b : R) (Q : MvPolynomial (Fin 2) R) :
+    firstDividedDifference (rescale ![a, b] Q) =
+      C a * rescale ![a, a, b] (firstDividedDifference Q) := by
+  induction Q using induction_on' with
+  | add p q hp hq => simp [hp, hq, mul_add]
+  | monomial m c =>
+    rw [rescale_monomial, firstDividedDifference_monomial,
+      firstDividedDifference_monomial]
+    simp only [Nat.succ_eq_add_one, Nat.reduceAdd, Finsupp.prod_pow, Fin.prod_univ_two,
+      Fin.isValue, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
+      map_mul, algHom_C, algebraMap_eq, map_pow, rescale_X,
+      Matrix.cons_val, map_sum]
+    simp only [mul_pow, Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro r hr
+    have he : m 0 = 1 + r + (m 0 - 1 - r) := by
+      have := Finset.mem_range.mp hr
+      omega
+    have hpow : (C a : MvPolynomial (Fin 3) R) ^ m 0 =
+        C a * C a ^ r * C a ^ (m 0 - 1 - r) := by
+      calc
+        _ = C a ^ (1 + r + (m 0 - 1 - r)) := by rw [← he]
+        _ = _ := by rw [pow_add, pow_add, pow_one]
+    rw [hpow]
+    ring
 
 section CommRing
 
