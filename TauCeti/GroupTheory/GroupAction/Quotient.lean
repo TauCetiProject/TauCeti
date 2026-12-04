@@ -8,12 +8,13 @@ module
 public import Mathlib.GroupTheory.GroupAction.Quotient
 
 /-!
-# Evaluation lemmas for orbit-stabilizer decompositions
+# Evaluation lemmas for orbit-stabilizer decompositions, and faithful coset actions
 
 Mathlib's `MulAction.selfEquivSigmaOrbits'`, `MulAction.selfEquivSigmaOrbitsQuotientStabilizer'`,
 and `MulAction.selfEquivSigmaOrbitsQuotientStabilizer` decompose a `G`-set `X` into a disjoint
 union of orbits and coset spaces `G ⧸ stabilizer G (φ ω)`. This file records the evaluation of
-their inverse equivalences on points and cosets.
+their inverse equivalences on points and cosets. It also characterises when `G` acts faithfully
+on the left cosets `G ⧸ H` of a subgroup: exactly when the normal core of `H` is trivial.
 
 ## Main results
 
@@ -25,6 +26,8 @@ their inverse equivalences on points and cosets.
 * `MulAction.selfEquivSigmaOrbitsQuotientStabilizer_symm_mk` (and
   `AddAction.selfEquivSigmaOrbitsQuotientStabilizer_symm_mk`): the inverse of
   `selfEquivSigmaOrbitsQuotientStabilizer` sends `⟨ω, QuotientGroup.mk g⟩` to `g • ω.out`.
+* `Subgroup.faithfulSMul_quotient_iff_normalCore_eq_bot`: `G` acts faithfully on `G ⧸ H` if and
+  only if the normal core of `H` is trivial.
 -/
 
 public section
@@ -62,3 +65,16 @@ theorem selfEquivSigmaOrbitsQuotientStabilizer_symm_mk
   selfEquivSigmaOrbitsQuotientStabilizer'_symm_mk Quotient.out_eq' ω g
 
 end MulAction
+
+namespace Subgroup
+
+variable {G : Type*} [Group G]
+
+/-- `G` acts faithfully on the left cosets of `H` if and only if the normal core of `H`, the
+kernel of this action, is trivial. -/
+theorem faithfulSMul_quotient_iff_normalCore_eq_bot (H : Subgroup G) :
+    FaithfulSMul G (G ⧸ H) ↔ H.normalCore = ⊥ := by
+  rw [faithfulSMul_iff, normalCore_eq_ker, eq_bot_iff_forall]
+  simp [Equiv.Perm.ext_iff]
+
+end Subgroup
