@@ -82,7 +82,6 @@ theorem weightedStrongIntegralL1_apply (μ : Measure X)
   rfl
 
 /-- The strong integral of the class of an integrable scalar function. -/
-@[simp]
 theorem weightedStrongIntegralL1_toL1 (μ : Measure X)
     (hint : ∀ (f : X →₁[μ] 𝕜) (v : E), Integrable (fun x => f x • K x v) μ)
     (hbdd : ∃ C : ℝ, ∀ᵐ x ∂μ, ‖K x‖ ≤ C) {f : X → 𝕜}
