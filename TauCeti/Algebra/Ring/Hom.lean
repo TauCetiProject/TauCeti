@@ -363,4 +363,47 @@ theorem isDomain_of_forall_map_pow_mul_map_pow_eq_one {R S : Type*} [Ring R]
     · rw [zero_pow hn, mul_zero] at h1; exact zero_ne_one h1⟩
   NoZeroDivisors.to_isDomain R
 
+/-- Given an injective ring homomorphism `ι : K →+* L` and a ring homomorphism `χ : R →+* L`
+whose image lies in the range of `ι`, the unique ring homomorphism `R →+* K` lifting `χ`
+across `ι`. -/
+noncomputable def liftOfInjective {R K L : Type*} [NonAssocSemiring R] [NonAssocSemiring K]
+    [NonAssocSemiring L] (ι : K →+* L) (hι : Function.Injective ι) (χ : R →+* L)
+    (h : ∀ x, ∃ y, ι y = χ x) : R →+* K where
+  toFun x := Function.invFun ι (χ x)
+  map_one' := hι <| by rw [Function.invFun_eq (h 1), map_one, map_one]
+  map_mul' x y := hι <| by
+    rw [Function.invFun_eq (h (x * y)), map_mul, map_mul,
+      Function.invFun_eq (h x), Function.invFun_eq (h y)]
+  map_zero' := hι <| by rw [Function.invFun_eq (h 0), map_zero, map_zero]
+  map_add' x y := hι <| by
+    rw [Function.invFun_eq (h (x + y)), map_add, map_add,
+      Function.invFun_eq (h x), Function.invFun_eq (h y)]
+
+/-- Pointwise defining property of `RingHom.liftOfInjective`:
+`ι (ι.liftOfInjective hι χ h x) = χ x`. -/
+@[simp]
+theorem apply_liftOfInjective {R K L : Type*} [NonAssocSemiring R] [NonAssocSemiring K]
+    [NonAssocSemiring L] (ι : K →+* L) (hι : Function.Injective ι) (χ : R →+* L)
+    (h : ∀ x, ∃ y, ι y = χ x) (x : R) :
+    ι (ι.liftOfInjective hι χ h x) = χ x :=
+  Function.invFun_eq (h x)
+
+/-- Bundled lifting property of `RingHom.liftOfInjective`:
+`ι.comp (ι.liftOfInjective hι χ h) = χ`. -/
+@[simp]
+theorem comp_liftOfInjective {R K L : Type*} [NonAssocSemiring R] [NonAssocSemiring K]
+    [NonAssocSemiring L] (ι : K →+* L) (hι : Function.Injective ι) (χ : R →+* L)
+    (h : ∀ x, ∃ y, ι y = χ x) :
+    ι.comp (ι.liftOfInjective hι χ h) = χ :=
+  RingHom.ext (apply_liftOfInjective ι hι χ h)
+
+/-- Uniqueness of `RingHom.liftOfInjective`: any ring homomorphism `φ : R →+* K` satisfying
+`ι.comp φ = χ` equals `ι.liftOfInjective hι χ h`. -/
+theorem eq_liftOfInjective {R K L : Type*} [NonAssocSemiring R] [NonAssocSemiring K]
+    [NonAssocSemiring L] (ι : K →+* L) (hι : Function.Injective ι) (χ : R →+* L)
+    (h : ∀ x, ∃ y, ι y = χ x) (φ : R →+* K) (hφ : ι.comp φ = χ) :
+    φ = ι.liftOfInjective hι χ h :=
+  RingHom.ext fun x ↦ hι <| by
+    rw [apply_liftOfInjective, ← RingHom.comp_apply, hφ]
+
 end RingHom

@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.RingTheory.Perfectoid.Chart
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Map
 public import TauCeti.RingTheory.WittVector.PadicInt
+import TauCeti.Algebra.Ring.Hom
 import TauCeti.RingTheory.WittVector.FiniteField
 import TauCeti.RingTheory.WittVector.Units
 
@@ -125,26 +126,24 @@ include h
 
 /-- The unique ring homomorphism `Λ →+* K` lifting `j ∘ thetaConst p A f : Λ →+* L` across `ι`. -/
 noncomputable def thetaConstLift : 𝕎 𝔽_[A, p, f] →+* K :=
-  (RingEquiv.ofLeftInverse (Function.leftInverse_invFun ι.injective)).symm.toRingHom.comp
-    ((j.comp (thetaConst p A f)).codRestrict ι.range h)
+  ι.liftOfInjective ι.injective (j.comp (thetaConst p A f)) h
 
 /-- Pointwise defining property of `thetaConstLift`: `ι (thetaConstLift ι j h c) = j (θ|_Λ c)`. -/
 @[simp]
 theorem thetaConstLift_spec (c : 𝕎 𝔽_[A, p, f]) :
-    ι (thetaConstLift ι j h c) = j (thetaConst p A f c) := by
-  simpa [thetaConstLift, RingHom.codRestrict] using Function.invFun_eq (h c)
+    ι (thetaConstLift ι j h c) = j (thetaConst p A f c) :=
+  RingHom.apply_liftOfInjective ι ι.injective (j.comp (thetaConst p A f)) h c
 
 /-- Bundled lifting property of `thetaConstLift`: `ι ∘ thetaConstLift ι j h = j ∘ θ|_Λ`. -/
 @[simp]
 theorem comp_thetaConstLift : ι.comp (thetaConstLift ι j h) = j.comp (thetaConst p A f) :=
-  RingHom.ext (thetaConstLift_spec ι j h)
+  RingHom.comp_liftOfInjective ι ι.injective (j.comp (thetaConst p A f)) h
 
 /-- Uniqueness of `thetaConstLift`: any ring homomorphism `φ : Λ →+* K` with
 `ι ∘ φ = j ∘ θ|_Λ` equals `thetaConstLift ι j h`. -/
 theorem eq_thetaConstLift (φ : 𝕎 𝔽_[A, p, f] →+* K)
     (hφ : ι.comp φ = j.comp (thetaConst p A f)) : φ = thetaConstLift ι j h :=
-  RingHom.ext fun c ↦ ι.injective <| by
-    rw [thetaConstLift_spec, ← RingHom.comp_apply, hφ, RingHom.comp_apply]
+  RingHom.eq_liftOfInjective ι ι.injective (j.comp (thetaConst p A f)) h φ hφ
 
 /-- The lifted map `thetaConstLift : Λ →+* K` is injective whenever `K` has characteristic zero. -/
 theorem thetaConstLift_injective [IsDomain (PreTilt A p)] (hf : f ≠ 0) [CharZero K] :
