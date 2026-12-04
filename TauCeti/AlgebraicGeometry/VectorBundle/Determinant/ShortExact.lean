@@ -112,6 +112,9 @@ private lemma map_tensorWedge {U V : X.Opens} (j : V ⟶ U) (v : Fin n → Γ(E.
       tensorWedge E G (E.obj.obj.presheaf.map j.op ∘ v) (G.obj.obj.presheaf.map j.op ∘ w) := by
   simp only [tensorWedge, map_tmulRight]
   simp only [wedgeSection, exteriorPowerSections_restrict_mk]
+  -- The sides differ only in the codomain that `Function.comp` records for the restricted tuples:
+  -- `Γ(G, V)` here, and the definitionally equal `PresheafOfModulesOfCommRing.obj G.val (op V)` in
+  -- the statement of `exteriorPowerSections_restrict_mk`.
   rfl
 
 /-- On an affine open, the sections of `⋀ⁿ E ⊗ ⋀ʳ G` are the tensor product of the exterior powers
@@ -220,8 +223,13 @@ private lemma equivOnFrame_restrict {U : X.Opens} {V : FrameOpens E G} (j : V.va
   have hf : f.app V.val ∘ (E.obj.obj.presheaf.map j.op ∘ v) =
       M.presheaf.map j.op ∘ (f.app U ∘ v) :=
     funext fun i ↦ Hom.naturality_apply f j (v i)
-  rw [hg, equivOnFrame_apply]
-  erw [Fin.comp_append, hf]
+  have happ : Fin.append (f.app V.val ∘ (E.obj.obj.presheaf.map j.op ∘ v))
+      (M.presheaf.map j.op ∘ z) = M.presheaf.map j.op ∘ Fin.append (f.app U ∘ v) z := by
+    rw [hf, Fin.comp_append]
+  rw [hg, equivOnFrame_apply, happ, wedgeSection]
+  -- As in `map_tensorWedge`, the sides differ only in the codomain recorded by `Function.comp`:
+  -- `Γ(M, V)` here, and `PresheafOfModulesOfCommRing.obj M.val (op V)` in
+  -- `exteriorPowerSections_restrict_mk`.
   rfl
 
 private lemma equivOnFrame_naturality {U V : FrameOpens E G} (j : V.val ⟶ U.val)
@@ -304,6 +312,9 @@ theorem eq_exteriorPowerShortExactIso_hom (φ : D[n,E.obj.obj] ⊗ D[r,G.obj.obj
     φ = (exteriorPowerShortExactIso h).hom := by
   apply SheafOfModules.hom_ext_of_isBasis (isBasis_frameOpens E G)
   intro U s
+  -- `hom_ext_of_isBasis` compares the underlying maps `φ.val.app (op U)` of sheaves of modules;
+  -- `Hom.app φ U` is that map seen through `forget₂`, the form used by `Hom.app_smul` and by the
+  -- wedge formula `exteriorPowerShortExactIso_hom_app`.
   change φ.app U.val s = (exteriorPowerShortExactIso h).hom.app U.val s
   obtain ⟨a, v, z, rfl⟩ := exists_smul_tensorWedge h U s
   simp only [Hom.app_smul]

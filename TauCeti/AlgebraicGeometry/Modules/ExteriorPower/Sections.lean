@@ -87,6 +87,10 @@ lemma exteriorPowerSections_naturality {N : X.Modules} (φ : M ⟶ N) (U : X.Ope
     (sectionsFunctor U).map ((SheafOfModules.exteriorPower X.sheaf n).map φ)
       (M.exteriorPowerSections U n (ModuleCat.exteriorPower.mk m))
   rw [ModuleCat.exteriorPower.map_mk]
+  -- `(SheafOfModules.exteriorPower X.sheaf n).map φ` treats `φ` as a morphism of sheaves of modules
+  -- over `TauCeti.SheafOfModules.ringCatSheaf X.sheaf`, which agrees with `X.ringCatSheaf` only up
+  -- to unfolding. The goal is therefore not type-correct at reducible transparency, and neither
+  -- `rw` nor `simp` can match `exteriorPowerSections_mk` in it.
   erw [N.exteriorPowerSections_mk U, M.exteriorPowerSections_mk U]
   exact (SheafOfModules.exteriorPower_map_val_app_mk n φ (op U) m).symm
 
@@ -122,6 +126,10 @@ theorem exteriorPowerSections_restrict_mk (i : V ⟶ U) (n : ℕ) (m : Fin n →
     (presheaf (X := X) ((SheafOfModules.exteriorPower X.sheaf n).obj M)).map i.op
         (M.exteriorPowerSections U n (ModuleCat.exteriorPower.mk m)) =
       M.exteriorPowerSections V n (ModuleCat.exteriorPower.mk (M.presheaf.map i.op ∘ m)) := by
+  -- The restricted tuple `M.presheaf.map i.op ∘ m` is valued in the carrier
+  -- `PresheafOfModulesOfCommRing.obj M.val (op V)`, while `exteriorPowerSections_mk` takes tuples
+  -- valued in the definitionally equal `Γ(M, V)`. So `rw` and `simp` match only the left-hand
+  -- occurrence.
   erw [M.exteriorPowerSections_mk U, M.exteriorPowerSections_mk V]
   exact SheafOfModules.exteriorPower_obj_map_mk (R := X.sheaf) M i.op m
 

@@ -22,7 +22,7 @@ ranks of `E` and `G` at every point.
 Over an affine open `U`, taking sections gives a short exact sequence
 `0 → Γ(E, U) → Γ(M, U) → Γ(G, U) → 0` of modules over `Γ(X, U)`
 (`AlgebraicGeometry.Scheme.Modules.shortExact_map_sectionsFunctor`), which splits since `Γ(G, U)`
-is projective (`AlgebraicGeometry.Scheme.Modules.nonempty_sectionsEquivProd`). So
+is projective (`AlgebraicGeometry.Scheme.Modules.nonempty_linearEquiv_prod_sections`). So
 `Γ(M, U) ≅ Γ(E, U) × Γ(G, U)` is finitely generated and projective, and the rank of `M` at a point
 of `U`, being the rank of `Γ(M, U)` at the corresponding prime
 (`TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.rankAtStalk_sections`), is the sum of the ranks.
@@ -67,7 +67,7 @@ instance _root_.AlgebraicGeometry.Scheme.Modules.isClosedUnderExtensions_isFinit
     refine S.X₂.isFiniteLocallyFree_iff_forall_isAffineOpen.2 fun U hU ↦ ?_
     obtain ⟨_, _⟩ := S.X₁.isFiniteLocallyFree_iff_forall_isAffineOpen.1 h₁ U hU
     obtain ⟨_, _⟩ := S.X₃.isFiniteLocallyFree_iff_forall_isAffineOpen.1 h₃ U hU
-    obtain ⟨e⟩ := Scheme.Modules.nonempty_sectionsEquivProd hS hU
+    obtain ⟨e⟩ := Scheme.Modules.nonempty_linearEquiv_prod_sections hS hU
     exact ⟨Module.Finite.equiv e.symm, Module.Projective.of_equiv e.symm⟩
 
 namespace FiniteLocallyFreeSheaf
@@ -80,11 +80,11 @@ theorem rank_apply_of_shortExact {E F G : FiniteLocallyFreeSheaf X} {f : E.obj �
   obtain ⟨U, hU, hxU, -⟩ := exists_isAffineOpen_mem_and_subset (x := x) (U := ⊤) trivial
   obtain ⟨_, _⟩ := E.obj.isFiniteLocallyFree_iff_forall_isAffineOpen.1 E.property U hU
   obtain ⟨_, _⟩ := G.obj.isFiniteLocallyFree_iff_forall_isAffineOpen.1 G.property U hU
-  obtain ⟨e⟩ := Scheme.Modules.nonempty_sectionsEquivProd h hU
+  obtain ⟨e⟩ := Scheme.Modules.nonempty_linearEquiv_prod_sections h hU
   have hx : hU.fromSpec (hU.primeIdealOf ⟨x, hxU⟩) = x := hU.fromSpec_primeIdealOf ⟨x, hxU⟩
   rw [← hx, ← F.rankAtStalk_sections hU, ← E.rankAtStalk_sections hU,
-    ← G.rankAtStalk_sections hU, Module.rankAtStalk_eq_of_equiv e, Module.rankAtStalk_prod]
-  rfl
+    ← G.rankAtStalk_sections hU, Module.rankAtStalk_eq_of_equiv e, Module.rankAtStalk_prod,
+    Pi.add_apply]
 
 namespace FixedRank
 

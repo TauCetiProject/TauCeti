@@ -22,7 +22,8 @@ applied to the map from `M₁` onto that kernel, this gives exactness in the mid
 sections over an affine open take short exact sequences of module sheaves with quasicoherent end
 terms to short exact sequences of modules
 (`AlgebraicGeometry.Scheme.Modules.shortExact_map_sectionsFunctor`), which split when the
-quotient has projective sections (`AlgebraicGeometry.Scheme.Modules.nonempty_sectionsEquivProd`).
+quotient has projective sections
+(`AlgebraicGeometry.Scheme.Modules.nonempty_linearEquiv_prod_sections`).
 
 This turns resolutions of quasicoherent sheaves into resolutions of their modules of sections over
 affine opens, as used for pseudo-coherent sheaves.
@@ -89,7 +90,7 @@ theorem shortExact_map_sectionsFunctor {S : ShortComplex X.Modules} (hS : S.Shor
 
 /-- Over an affine open, the sections of an extension of quasicoherent sheaves whose quotient has
 projective sections split: `Γ(M₂, U) ≅ Γ(M₁, U) × Γ(M₃, U)`. -/
-lemma nonempty_sectionsEquivProd {S : ShortComplex X.Modules} (hS : S.ShortExact)
+lemma nonempty_linearEquiv_prod_sections {S : ShortComplex X.Modules} (hS : S.ShortExact)
     [S.X₁.IsQuasicoherent] [S.X₃.IsQuasicoherent] {U : X.Opens}
     (hU : IsAffineOpen U) [Module.Projective Γ(X, U) Γ(S.X₃, U)] :
     Nonempty (Γ(S.X₂, U) ≃ₗ[Γ(X, U)] Γ(S.X₁, U) × Γ(S.X₃, U)) := by
