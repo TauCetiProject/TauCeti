@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Complex.RiemannSurface.Differential.Divisor
 public import TauCeti.Analysis.Contour.Residue.ChangeOfVariables
 
 /-!
-# The residue of a meromorphic `1`-form
+# The residue of a `1`-form
 
 Let `ω` be a `1`-form on a Riemann surface `X`, written `ω = f(z) dz` in a chart `z` at a point
 `x`. Its **residue** at `x` (`TauCeti.RiemannSurface.OneForm.residue`) is the residue of `f` at the
@@ -18,10 +18,12 @@ the residue does not: changing to a chart `w` replaces `f(z)` by `f(z(w)) · dz/
 of this pull-back is the residue of `f` by the change of variables formula for residues
 (`TauCeti.Contour.residue_comp_mul_deriv`). So the residue may be computed in any chart of the
 maximal atlas (`TauCeti.RiemannSurface.OneForm.residue_eq_of_mem_maximalAtlas`). Unlike the value
-of a function, the residue is attached to the `1`-form `f(z) dz` and not to the function `f`.
+of a function, the residue is attached to the `1`-form `f(z) dz` and not to the function `f`. As
+in the plane, it is defined at every isolated singularity of `ω`, removable, a pole or essential.
 
-The residue is additive on meromorphic `1`-forms, homogeneous, and vanishes where `ω` is
-holomorphic, in particular off the support of the divisor of `ω` on a compact Riemann surface
+The residue is additive on `1`-forms with an isolated singularity at the point, such as meromorphic
+ones, homogeneous, and vanishes where `ω` is holomorphic, in particular off the support of the
+divisor of `ω` on a compact Riemann surface
 (`TauCeti.RiemannSurface.OneForm.residue_eq_zero_of_notMem_support`). The differential of any
 function has residue `0` (`TauCeti.RiemannSurface.OneForm.residue_mvfderiv`), and the
 logarithmic differential `df / f` has residue the order of `f`

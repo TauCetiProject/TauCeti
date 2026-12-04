@@ -35,9 +35,9 @@ Mathlib's `mellinInv σ f y` is `(1 / 2π) ∫ y^{-(σ + i t)} • f(σ + i t) d
 whenever `f` is integrable on the vertical line `Re s = σ`, and the norm of `mellinInv σ f y` is at
 most `(y^{-σ} / 2π) ∫ ‖f(σ + i t)‖ dt`.
 
-When `f : ℂ → ℂ` is meromorphic in a strip `σ₀ ≤ Re z ≤ σ₁` with finitely many poles `S` inside the
-open strip `σ₀ < Re z < σ₁`, integrable on both boundary lines, and decays on horizontal segments at
-heights `±T`, applying
+When `f : ℂ → ℂ` is analytic in a strip `σ₀ ≤ Re z ≤ σ₁` off a finite set `S` of points of the open
+strip `σ₀ < Re z < σ₁`, which may be isolated singularities of any kind, is integrable on both
+boundary lines, and decays on horizontal segments at heights `±T`, applying
 `TauCeti.Contour.integral_vertical_sub_eq_two_pi_mul_sum_residue`
 to `z ↦ x^{-z} f(z)` shifts the Mellin inversion contour across `S`:
 

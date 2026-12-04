@@ -9,16 +9,17 @@ public import TauCeti.Analysis.Complex.RiemannSurface.Differential.Residue.Basic
 public import TauCeti.Analysis.Contour.Residue.Cutoff
 
 /-!
-# The residue of a meromorphic `1`-form as an integral in a chart
+# The residue of a `1`-form as an integral in a chart
 
-Let `ω` be a `1`-form on a Riemann surface `X`, meromorphic at `x`, and let `e` be a chart of the
-maximal atlas at `x` whose target contains a closed disc `|z - c| ≤ R` with `e x` in its interior,
-such that `ω` is holomorphic at every other point over that disc. Writing `ω = f(z) dz` in the
-chart, the residue of `ω` at `x` is computed by integrals of `f` in the chart:
+Let `ω` be a `1`-form on a Riemann surface `X`, and let `e` be a chart of the maximal atlas at `x`
+whose target contains a closed disc `|z - c| ≤ R` with `e x` in its interior, such that `ω` is
+holomorphic at every point over that disc other than `x`, where it may have an isolated singularity
+of any kind (removable, a pole or essential). Writing `ω = f(z) dz` in the chart, the residue of `ω`
+at `x` is computed by integrals of `f` in the chart:
 
 * `∮_{|z - c| = R} f dz = 2πi · Res_x ω`
-  (`TauCeti.RiemannSurface.OneForm.circleIntegral_coeff_eq_residue`); this only needs `ω` to be
-  meromorphic over the disc with nonnegative order away from `x`
+  (`TauCeti.RiemannSurface.OneForm.circleIntegral_coeff_eq_residue`); a variant asks instead for `ω`
+  meromorphic over the disc, of nonnegative order away from `x`
   (`TauCeti.RiemannSurface.OneForm.circleIntegral_coeff_eq_residue_of_order_nonneg`);
 * for a real cutoff `χ`, `C¹` at every point of the closed disc, equal to `1` near `e x` and
   vanishing on the boundary circle,
@@ -33,10 +34,10 @@ Riemann surface the sum of the residues of a `1`-form meromorphic everywhere is 
 (`TauCeti.RiemannSurface.OneForm.finite_support_residue`).
 
 These are the local ingredients of the residue theorem on a compact Riemann surface proved by
-Stokes' theorem (Forster, Theorem 10.21): with cutoffs `χᵢ` in coordinate discs about the poles,
-`(1 - Σ χᵢ) ω` is a smooth compactly supported `1`-form, the integral of its exterior derivative
-over `X` vanishes, and the contribution of the `i`-th disc is `2πi` times the residue at the `i`-th
-pole.
+Stokes' theorem (Forster, Theorem 10.21): with cutoffs `χᵢ` in coordinate discs about the
+singularities, `(1 - Σ χᵢ) ω` is a smooth compactly supported `1`-form, the integral of its exterior
+derivative over `X` vanishes, and the contribution of the `i`-th disc is `2πi` times the residue at
+the `i`-th singularity.
 
 ## References
 

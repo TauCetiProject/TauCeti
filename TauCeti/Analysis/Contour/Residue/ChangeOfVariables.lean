@@ -83,8 +83,9 @@ theorem residue_deriv_eq_zero {E : Type*} [NormedAddCommGroup E] [NormedSpace �
     (isConnected_ball_sdiff_singleton (by simp [Complex.rank_real_complex]) z₀ hε).isPreconnected
     with h0 | hne
   · -- Either `g'` vanishes on the punctured disc,
-    rw [residue_congr_nhdsNE (show deriv g =ᶠ[𝓝[≠] z₀] fun _ ↦ (0 : E) from
-      eventually_of_mem (sdiff_mem_nhdsWithin_compl (ball_mem_nhds z₀ hε) _) fun z hz ↦ h0 hz)]
+    have hzero : deriv g =ᶠ[𝓝[≠] z₀] fun _ ↦ (0 : E) :=
+      eventually_of_mem (sdiff_mem_nhdsWithin_compl (ball_mem_nhds z₀ hε) _) fun z hz ↦ h0 hz
+    rw [residue_congr_nhdsNE hzero]
     exact residue_eq_zero_of_analyticAt analyticAt_const
   -- or its zeros there are isolated, and only finitely many lie in the closed annulus
   -- `ε / 4 ≤ |z - z₀| ≤ ε / 2`: some circle `|z - z₀| = r` in it avoids them all.

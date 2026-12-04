@@ -11,11 +11,12 @@ public import TauCeti.Analysis.Contour.Residue.Theorem
 import TauCeti.MeasureTheory.Integral.Circle.Integral
 
 /-!
-# The residue as the integral of a cutoff against a meromorphic function
+# The residue at an isolated singularity as the integral of a cutoff
 
-Let `f` be meromorphic at a point `z₀` of the open disc `|z - c| < R` and holomorphic at every
-other point of the closed disc `|z - c| ≤ R`, and let `χ` be a real function, `C¹` at every point
-of the closed disc, equal to `1` near `z₀` and vanishing on the circle `|z - c| = R`. The `1`-form
+Let `f` be holomorphic at every point of the closed disc `|z - c| ≤ R` other than a point `z₀` of
+the open disc `|z - c| < R`, where `f` may have an isolated singularity of any kind (removable, a
+pole or essential), and let `χ` be a real function, `C¹` at every point of the closed disc, equal to
+`1` near `z₀` and vanishing on the circle `|z - c| = R`. The `1`-form
 `(1 - χ) f dz` is then `C¹` at every point of the closed disc
 (`TauCeti.Contour.contDiffAt_one_sub_mul_smul_dzForm`), it agrees with `f dz` on the boundary
 circle, and away from `z₀` its exterior derivative is `-dχ ∧ f dz`, since `f dz` is closed
@@ -29,8 +30,9 @@ of the derivative of the cutoff,
 (`TauCeti.Contour.integral_mul_fderiv_sub_fderiv_closedBall_eq_neg_residue`).
 
 This is the computation in a coordinate disc in the proof of the residue theorem on a compact
-Riemann surface by Stokes' theorem: the contribution of a pole of a meromorphic `1`-form to the
-integral of `d((1 - Σ χᵢ) ω)` is `2πi` times its residue.
+Riemann surface by Stokes' theorem: the contribution of an isolated singularity of a `1`-form, such
+as a pole of a meromorphic `1`-form, to the integral of `d((1 - Σ χᵢ) ω)` is `2πi` times its
+residue.
 
 ## Main declarations
 
