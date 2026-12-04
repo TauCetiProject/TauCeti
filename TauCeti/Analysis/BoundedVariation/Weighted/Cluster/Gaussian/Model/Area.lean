@@ -33,8 +33,8 @@ is `P_γ(x + Ω^m) = Σ_{i<j} A^m_ij(x)` (`TauCeti.modelCluster_perimeter`).
 ## Main statements
 
 * `TauCeti.modelInterfaceArea`: the model interface area `A^m_ij(x)`;
-* `TauCeti.mem_essentialBoundary_translatedModelCell_of_simpleTie`: a simple tie of the face lies
-  on the essential boundary of both cells;
+* `TauCeti.mem_essentialBoundary_translatedModelCell_of_simpleTie`: a simple tie of the face `ij`
+  lies on the essential boundary of the cell `x + Ω^m_i`;
 * `TauCeti.modelCluster_interface_ae_eq_vadd_modelInterface`: interface and closed face agree up
   to an `H^{q−2}`-null set;
 * `TauCeti.modelCluster_interfaceArea`, `TauCeti.modelCluster_perimeter`: the interface areas
