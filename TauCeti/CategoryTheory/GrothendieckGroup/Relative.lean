@@ -75,7 +75,8 @@ split, as all short exact sequences of finitely generated projective modules do.
   `TauCeti.RelativeK0.of_symm` (`(Q, α⁻¹, P) = -(P, α, Q)`), `TauCeti.RelativeK0.of_mapIso`
   (`(P, T γ, Q) = 0` for every isomorphism `γ : P ≅ Q`), `TauCeti.RelativeK0.of_conjugate`
   (`(Q, σ β σ⁻¹, Q) = (P, β, P)` for every isomorphism `σ : T P ≅ T Q`) and
-  `TauCeti.RelativeK0.of_biprod_refl` (`(P ⊞ S, α ⊞ id, Q ⊞ S) = (P, α, Q)`).
+  `TauCeti.RelativeK0.of_biprod_refl` (`(P ⊞ S, α ⊞ id, Q ⊞ S) = (P, α, Q)`). The first
+  relation is also stated with the direct sum written out, as `TauCeti.RelativeK0.of_biprod_mk`.
 * `TauCeti.RelativeK0.exists_eq_of`: every element of `K₀(T)` is the class of a single triple.
 * `TauCeti.RelativeK0.of_trans_commutatorElement_trans`: commutators of automorphisms have
   trivial class.
@@ -404,14 +405,23 @@ theorem of_conjugate {P Q : C} (σ : T.obj P ≅ T.obj Q) (β : T.obj P ≅ T.ob
   rw [of_trans, of_trans, of_symm]
   abel
 
+/-- The direct-sum relation for triples written out: the class of `(P ⊞ P', α ⊞ α', Q ⊞ Q')`,
+with `α ⊞ α'` read through the identifications `T (X ⊞ Y) ≅ T X ⊞ T Y`, is the sum of the classes
+of `(P, α, Q)` and `(P', α', Q')`. -/
+theorem of_biprod_mk {P Q P' Q' : C} (α : T.obj P ≅ T.obj Q) (α' : T.obj P' ≅ T.obj Q') :
+    (of ⟨P ⊞ P', Q ⊞ Q', T.mapBiprod P P' ≪≫ biprod.mapIso α α' ≪≫
+      (T.mapBiprod Q Q').symm⟩ : RelativeK0 T) = of ⟨P, Q, α⟩ + of ⟨P', Q', α'⟩ :=
+  -- The triple on the left is `tripleBiprod T (P, α, Q) (P', α', Q')`, by the definition of
+  -- `tripleBiprod`.
+  of_tripleBiprod ⟨P, Q, α⟩ ⟨P', Q', α'⟩
+
 /-- Adding the identity triple `(S, id, S)` does not change the class of a triple `(P, α, Q)`:
 `(P ⊞ S, α ⊞ id, Q ⊞ S) = (P, α, Q)`, with `α ⊞ id` read through the identifications
 `T (X ⊞ Y) ≅ T X ⊞ T Y`. -/
 theorem of_biprod_refl {P Q : C} (α : T.obj P ≅ T.obj Q) (S : C) :
     (of ⟨P ⊞ S, Q ⊞ S, T.mapBiprod P S ≪≫ biprod.mapIso α (Iso.refl _) ≪≫
-      (T.mapBiprod Q S).symm⟩ : RelativeK0 T) = of ⟨P, Q, α⟩ :=
-  -- The triple is `tripleBiprod T (P, α, Q) (S, id, S)`, by the definition of `tripleBiprod`.
-  (of_tripleBiprod ⟨P, Q, α⟩ ⟨S, S, Iso.refl _⟩).trans (by rw [of_refl, add_zero])
+      (T.mapBiprod Q S).symm⟩ : RelativeK0 T) = of ⟨P, Q, α⟩ := by
+  rw [of_biprod_mk, of_refl, add_zero]
 
 /-- The classes of triples generate the relative group. -/
 theorem closure_range_of : AddSubgroup.closure (Set.range (of : T ⊡ T → RelativeK0 T)) = ⊤ :=

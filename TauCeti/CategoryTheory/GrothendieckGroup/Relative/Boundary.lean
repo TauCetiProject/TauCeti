@@ -12,7 +12,6 @@ public import TauCeti.CategoryTheory.GrothendieckGroup.Relative
 
 import TauCeti.CategoryTheory.GrothendieckGroup.Relative.StableIso
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Elementary
-import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Basic
 
 /-!
 # The boundary map `K₁ᴮ(D) → K₀(T)` of a summand-dense functor
@@ -81,7 +80,7 @@ public section
 
 namespace TauCeti
 
-open CategoryTheory CategoryTheory.Limits CategoryTheory.Limits.CategoricalPullback
+open CategoryTheory CategoryTheory.Limits
 
 universe w w' v v' v'' v''' u u' u'' u'''
 
@@ -138,9 +137,7 @@ private lemma autClass_biprod {W W' : D} {P P' : C} (e : W ≅ T.obj P) (e' : W'
     (β' := biprod.mapIso (e.symm ≪≫ β ≪≫ e) (e'.symm ≪≫ β' ≪≫ e')) (biprod.mapIso e e')
     (by ext <;> simp)]
   simp only [autClass, Iso.symm_symm_eq]
-  -- The triple on the left is the direct sum of the two triples on the right, by the definition
-  -- of `tripleBiprod`.
-  exact of_tripleBiprod ⟨P, P, e.symm ≪≫ β ≪≫ e⟩ ⟨P', P', e'.symm ≪≫ β' ≪≫ e'⟩
+  exact of_biprod_mk _ _
 
 /-- The transported class of `α ⊞ 1` does not depend on the complement: two complements are
 compared on `(X ⊞ Y) ⊞ (X ⊞ Y')` through the automorphism exchanging the two copies of `X`. -/
@@ -281,14 +278,14 @@ theorem exact_bassK1Map_boundary : Function.Exact (BassK1.map T) (boundary.{w} T
   -- `γ = e⁻¹ (α ⊞ 1) e`; unfolding `tripleBiprod` writes it as `(P ⊞ S, γ', P ⊞ S)`, where `γ'` is
   -- `γ ⊞ 1` read through `T (P ⊞ S) ≅ T P ⊞ T S`.
   dsimp only [tripleBiprod] at φ
-  -- The components `f` and `g` of `φ` are isomorphisms `P ⊞ S ≅ S'`, and the compatibility square
-  -- of `φ` says `T f = γ' ≫ T g`.
+  -- The components `f` and `g` of `φ` are isomorphisms `P ⊞ S ≅ S'`.
   let f : P ⊞ S ≅ S' := asIso φ.hom.fst
   let g : P ⊞ S ≅ S' := asIso φ.hom.snd
   let γ := e.symm ≪≫ biprod.mapIso α (Iso.refl Y) ≪≫ e
+  -- The compatibility square `φ.hom.w` reads `T f ≫ 1 = γ' ≫ T g`, as `φ` ends at `(S', 1, S')`.
   have hφ : T.mapIso f = (T.mapBiprod P S ≪≫ biprod.mapIso γ (Iso.refl _) ≪≫
-      (T.mapBiprod P S).symm) ≪≫ T.mapIso g := by
-    simpa only [Iso.trans_refl] using mapIso_asIso_fst_trans_iso φ.hom
+      (T.mapBiprod P S).symm) ≪≫ T.mapIso g :=
+    Iso.ext (by simpa [f, g, γ] using φ.hom.w)
   refine ⟨BassK1.of (g.symm ≪≫ f), ?_⟩
   rw [BassK1.map_of, Functor.mapIso_trans, hφ, Functor.mapIso_symm, BassK1.of_conjugate]
   refine (BassK1.of_congr (T.mapBiprod P S) (b := biprod.mapIso γ (Iso.refl _))
