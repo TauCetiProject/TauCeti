@@ -44,7 +44,9 @@ theorem boardman_constTower :
       IsZero constTower.boardmanRQ.towerLim :=
   ⟨Functor.isZero_towerLimOne_boardmanQ_of_isIso isIso_constTower_map,
     Functor.isZero_towerLimOne_const _,
-    Functor.isZero_towerLim_boardmanRQ_of_isIso isIso_constTower_map⟩
+    Functor.isZero_towerLim_boardmanRQ_of_epi fun n ↦
+      have := isIso_constTower_map n
+      inferInstance⟩
 
 /-- For a tower of abelian groups that is zero from some index `s₀` on, all three terms of
 Boardman's sequence vanish: the tower is pro-zero. -/
