@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import TauCeti.Topology.JacobsonSpace
 import TauCeti.RingTheory.FiniteType.ULift
+import Mathlib.RingTheory.Jacobson.Ring
 
 /-!
 # Closed points in the image of a finite-type morphism
@@ -151,6 +152,24 @@ theorem exists_finite_affine_charts {K : Type u} [CommRing K] {X : Scheme.{u}}
     exact ⟨i, (𝒰.X i).isoSpec.hom y, by simp [φ, hy]⟩
 
 end Chart
+
+/-- A nonempty scheme locally of finite type over a field has a point defined over a finite
+extension. A point of the source supplies a nonempty affine chart. -/
+theorem exists_finite_extension_point {k : Type u} [Field k] {X : Scheme.{u}}
+    (f : X ⟶ Spec (.of k)) [LocallyOfFiniteType f] (x : X) :
+    ∃ (K : Type u) (_ : Field K) (g : Spec (.of K) ⟶ X), IsFinite (g ≫ f) := by
+  obtain ⟨R, d, _, y, φ, hφ, _, hft⟩ := f.exists_isOpenImmersion_finiteType x
+  have : Nontrivial R := y.nontrivial
+  obtain ⟨m, hm⟩ := Ideal.exists_maximal R
+  let _ : m.IsMaximal := hm
+  let K := R ⧸ m
+  let _ : Field K := Ideal.Quotient.field m
+  let q : R ⟶ CommRingCat.of K := CommRingCat.ofHom (Ideal.Quotient.mk m)
+  have hq : ((φ ≫ q).hom).FiniteType :=
+    (RingHom.FiniteType.of_surjective q.hom Ideal.Quotient.mk_surjective).comp hft
+  refine ⟨K, inferInstance, Spec.map q ≫ d, ?_⟩
+  rw [Category.assoc, ← hφ, ← Spec.map_comp, IsFinite.SpecMap_iff]
+  exact RingHom.finite_iff_finiteType_of_isJacobsonRing.mpr hq
 
 variable {X Y : Scheme.{u}} (f : X ⟶ Y) [LocallyOfFiniteType f] [JacobsonSpace Y]
 

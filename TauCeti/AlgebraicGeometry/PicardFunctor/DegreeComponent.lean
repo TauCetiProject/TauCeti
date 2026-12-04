@@ -13,6 +13,7 @@ public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.BaseChange
 public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Fppf
 public import TauCeti.AlgebraicGeometry.PicardFunctor.SheafPoints
 public import TauCeti.CategoryTheory.Sites.Whiskering
+import TauCeti.CategoryTheory.Sites.Subsheaf
 
 /-!
 # Degree components of the relative Picard fppf sheaf
@@ -325,6 +326,18 @@ theorem isSheaf_relativePicardDegreeFppfSubfunctor (d : ℤ) :
     _ = relativePicardFppfSheafFiberDegree f (𝟙 _) ((relativePicardFppfSheaf f).obj.map ι.op σ) :=
         (relativePicardFppfSheafFiberDegree_map f ι.op (𝟙 _) σ).symm
     _ = d := hι K (𝟙 _)
+
+/-- A Picard section has degree `d` if and only if its restriction along a covering singleton
+has degree `d`. -/
+theorem mem_relativePicardDegreeFppfSubfunctor_obj_iff_of_cover {U V : Over S} (j : U ⟶ V)
+    (hcover : Sieve.generate (Presieve.singleton j) ∈ (Scheme.fppfTopology.over S) V)
+    {d : ℤ} (s : (relativePicardFppfSheaf f).obj.obj (op V)) :
+    s ∈ (relativePicardDegreeFppfSubfunctor f d).obj (op V) ↔
+      (relativePicardFppfSheaf f).obj.map j.op s ∈
+        (relativePicardDegreeFppfSubfunctor f d).obj (op U) :=
+  (relativePicardDegreeFppfSubfunctor f d).mem_obj_iff_of_covering_singleton
+    ((relativePicardFppfSheaf f).isSheaf_obj_comp (forget AddCommGrpCat))
+    (isSheaf_relativePicardDegreeFppfSubfunctor f d) j hcover s
 
 /-- **The degree-`d` component `Picᵈ_{X/S}`** of the relative Picard fppf sheaf, as an fppf sheaf
 of sets on schemes over `S`. -/
@@ -639,6 +652,20 @@ theorem picardSheafPoints.ofLineBundleClass_mem_relativePicardDegreeFppfSubfunct
   exact (relativePicardToFppfSheaf_app_mem_relativePicardDegreeFppfSubfunctor_iff_eulerDegree_eq
     _ _ _).trans (by rw [LineBundleClass.eulerDegree_pullback_of_isIso _
       (pullback.condition.symm.trans (Category.comp_id _))])
+
+/-- At any geometric point over a field, the fibre degree of an ordinary line-bundle
+class equals its Euler degree over the ground field. -/
+@[simp]
+theorem relativePicardFppfSheafFiberDegree_ofLineBundleClass
+    {k Ω : Type u} [Field k] [Field Ω] [IsAlgClosed Ω] [X.Over (Spec (.of k))]
+    [QuasiCompact (X ↘ Spec (.of k))] [QuasiSeparated (X ↘ Spec (.of k))]
+    (ξ : Spec (.of Ω) ⟶ Spec (.of k)) (a : LineBundleClass X) :
+    relativePicardFppfSheafFiberDegree (X ↘ Spec (.of k)) (T := op (Over.mk (𝟙 _))) ξ
+        (picardSheafPoints.ofLineBundleClass (X ↘ Spec (.of k)) (Additive.ofMul a)) =
+      a.eulerDegree k :=
+  (mem_relativePicardDegreeFppfSubfunctor_obj_iff _ _).1
+    ((picardSheafPoints.ofLineBundleClass_mem_relativePicardDegreeFppfSubfunctor_iff a).2 rfl)
+    Ω ξ
 
 end FieldPoint
 

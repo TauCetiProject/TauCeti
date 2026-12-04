@@ -21,8 +21,7 @@ import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Section
 import TauCeti.AlgebraicGeometry.LineBundle.BaseChange
 import TauCeti.AlgebraicGeometry.LineBundle.GroundFieldSection
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RationalPoint
-import TauCeti.AlgebraicGeometry.RationalPoint.Basic
-import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.PicZero
+import TauCeti.AlgebraicGeometry.RationalPoint.Degree
 
 /-!
 # Ground-field twists with one section and vanishing first cohomology
@@ -55,23 +54,11 @@ variable {k : Type u} [Field k] [IsSepClosed k] {X : Scheme.{u}}
 private theorem exists_eulerDegree_eq_nat (n : ℕ) :
     ∃ M : InvertibleSheaf X, M.eulerDegree k = n := by
   have := SmoothOfRelativeDimension.smooth 1 (X ↘ Spec (.of k))
-  obtain ⟨hI, hDVR, hcoheight, -, -⟩ := high_degree_hypotheses_of_smooth (k := k) (X := X)
-  have := hI
-  have := hDVR
-  have : Fact (∀ x : X, Order.coheight x ≤ 1) := ⟨hcoheight⟩
-  have hdim : topologicalKrullDim X = 1 :=
-    topologicalKrullDim_eq_of_smoothOfRelativeDimension (X ↘ Spec (.of k))
-  have : X.IsCurveOver k := { topologicalKrullDim_eq_one := hdim }
-  have : IsNoetherian X := Scheme.IsCurveOver.isNoetherian k X
-  have := finiteDimensional_cohomology_one_trivial_of_isProper k hdim
+  have := GeometricallyIntegral.isIntegral_of_subsingleton (X ↘ Spec (.of k))
   obtain ⟨⟨p, hp⟩⟩ := (Scheme.Hom.denseRange_rationalSections (X ↘ Spec (.of k))).nonempty
-  let x : CodimensionOnePoint X :=
-    ⟨p (IsLocalRing.closedPoint k), Scheme.IsCurveOver.coheight_section_eq_one k hp⟩
-  obtain ⟨a, ha⟩ := SchemeWeilDivisor.eulerDegreeHom_surjective k (x₀ := x)
-    (residueDegree_eq_one_of_section hp (IsLocalRing.closedPoint k)) (n : ℤ)
-  obtain ⟨M, hM⟩ := LineBundleClass.mk_surjective a.toMul
-  rw [LineBundleClass.eulerDegreeHom_apply, ← hM, LineBundleClass.eulerDegree_mk] at ha
-  exact ⟨M, ha⟩
+  obtain ⟨a, ha⟩ := LineBundleClass.eulerDegree_surjective_of_smooth_of_section hp (n : ℤ)
+  obtain ⟨M, rfl⟩ := LineBundleClass.mk_surjective a
+  exact ⟨M, by rwa [LineBundleClass.eulerDegree_mk] at ha⟩
 
 private theorem exists_positive_nonspecial_twist (K : Type u) [Field K] [Algebra k K]
     (L : InvertibleSheaf
