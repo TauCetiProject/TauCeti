@@ -265,17 +265,7 @@ private theorem exists_norm_le_mul_norm_lineMap_apply (hp : 1 < p) {b : E → E}
       rw [hb0]
       funext x
       simp⟩) hp_top hΩ hbdry hAt (Λ := max 1 Λ) (fun y => by
-      calc ‖(1 - t) • ContinuousLinearMap.id ℝ E + t • A y‖
-          ≤ (1 - t) * 1 + t * Λ := by
-            refine (norm_add_le _ _).trans (add_le_add ?_ ?_) <;>
-              rw [norm_smul, Real.norm_of_nonneg (by linarith [ht.1, ht.2])]
-            · exact mul_le_mul_of_nonneg_left (ContinuousLinearMap.norm_id_le) (by linarith [ht.2])
-            · exact mul_le_mul_of_nonneg_left (hAΛ y) ht.1
-        _ ≤ (1 - t) * max 1 Λ + t * max 1 Λ :=
-            add_le_add (mul_le_mul_of_nonneg_left (by exact_mod_cast le_max_left _ _)
-              (by linarith [ht.2])) (mul_le_mul_of_nonneg_left
-                (by exact_mod_cast le_max_right _ _) ht.1)
-        _ = max 1 Λ := by push_cast; ring)
+      simpa using ContinuousLinearMap.norm_one_sub_smul_id_add_smul_le (hAΛ y) ht)
     hW hΩW (lam := min 1 lam) (lt_min one_pos hlam)
     (fun y hy => ContinuousLinearMap.min_one_mul_norm_sq_le_inner_one_sub_smul_id_add_smul_apply
       (hell y hy) ht)

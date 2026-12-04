@@ -34,7 +34,7 @@ public section
 
 noncomputable section
 
-open InnerProductSpace MeasureTheory Metric Set
+open InnerProductSpace MeasureTheory Set
 open scoped NNReal
 
 namespace TauCeti
@@ -83,12 +83,7 @@ theorem MemVMO.exists_memVMO_forall_inner_and_eqOn {A : X → V →L[ℝ] V} (hA
       beta_reduce
       rw [h0, ContinuousLinearMap.id_apply, real_inner_self_eq_norm_sq]
       exact mul_le_of_le_one_left (sq_nonneg _) (min_le_left _ _)
-  · -- A convex combination of `I` and `A y`, both in the closed ball of radius `max 1 Λ`.
-    have h := (convex_closedBall (0 : V →L[ℝ] V) (max 1 Λ))
-      (mem_closedBall_zero_iff.2 (ContinuousLinearMap.norm_id_le.trans (le_max_left _ _)))
-      (mem_closedBall_zero_iff.2 ((hAΛ y).trans (le_max_right _ _)))
-      (sub_nonneg.2 (hψ01 y).2) (hψ01 y).1 (sub_add_cancel 1 (ψ y))
-    exact mem_closedBall_zero_iff.1 h
+  · exact ContinuousLinearMap.norm_one_sub_smul_id_add_smul_le (hAΛ y) (hψ01 y)
   · beta_reduce
     rw [show ψ y = 1 from hψK hy]
     module
