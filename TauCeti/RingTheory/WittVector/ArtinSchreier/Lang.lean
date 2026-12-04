@@ -16,6 +16,7 @@ import Mathlib.LinearAlgebra.TensorProduct.Projective
 import Mathlib.RingTheory.TensorProduct.Finite
 import Mathlib.RingTheory.WittVector.Identities
 import TauCeti.RingTheory.AdicCompletion.Finite
+import TauCeti.RingTheory.TensorProduct.Basic
 import TauCeti.RingTheory.WittVector.ArtinSchreier.Basic
 
 /-!
@@ -49,6 +50,8 @@ with the Weil-pair action.
   `W(k) ⊗[ℤ_[p]] T` when `k` is perfect and absolutely integrally closed.
 * `TauCeti.WittVector.surjective_mul_frobeniusTensor_sub_id`: `(1 ⊗ a) * (φ ⊗ id) - id` is
   surjective on `W(k) ⊗[ℤ_[p]] T` when `1 - a` is nilpotent modulo `p`.
+* `TauCeti.WittVector.one_sub_one_tmul_mem_jacobson`: `1 - 1 ⊗ a` lies in the Jacobson radical of
+  `W(k) ⊗[ℤ_[p]] T` when `1 - a` is nilpotent modulo `p`.
 * `TauCeti.WittVector.exists_isUnit_mul_frobeniusTensor_eq`: Lang's equation `(1 ⊗ a) * φ(y) = y`
   has a unit solution in `W(k) ⊗[ℤ_[p]] T` when `1 - a` is nilpotent modulo `p`.
 * `TauCeti.WittVector.exists_unramified_period`: existence of an unramified period unit in
@@ -74,23 +77,9 @@ namespace TauCeti.WittVector
 
 open _root_.WittVector
 
-variable {p : ℕ} [Fact p.Prime] {k : Type*} [CommRing k]
+variable {p : ℕ} [Fact p.Prime] {k : Type*} [CommRing k] [CharP k p]
 
 local notation "𝕎" => _root_.WittVector p
-
-/-- If `(1 - a) ^ e = p * b` in `T`, then `(1 - 1 ⊗ a) ^ e = (p : W(k)) • (1 ⊗ b)` in
-`W(k) ⊗[ℤ_[p]] T`. -/
-theorem one_sub_one_tmul_pow_eq_smul [Algebra ℤ_[p] (𝕎 k)]
-    {T : Type*} [CommRing T] [Algebra ℤ_[p] T] {a b : T} {e : ℕ}
-    (hb : (1 - a) ^ e = (p : T) * b) :
-    (1 - (1 : 𝕎 k) ⊗ₜ[ℤ_[p]] a) ^ e = (p : 𝕎 k) • ((1 : 𝕎 k) ⊗ₜ[ℤ_[p]] b) := by
-  have h1 : (1 - (1 : 𝕎 k) ⊗ₜ[ℤ_[p]] a) ^ e = (1 : 𝕎 k) ⊗ₜ[ℤ_[p]] ((1 - a) ^ e) := by
-    rw [Algebra.TensorProduct.one_def, ← TensorProduct.tmul_sub, Algebra.TensorProduct.tmul_pow,
-      one_pow]
-  rw [h1, hb, ← nsmul_eq_mul, ← TensorProduct.smul_tmul, nsmul_eq_mul, mul_one]
-  simp [TensorProduct.smul_tmul']
-
-variable [CharP k p]
 
 /-- The Witt Frobenius as a `ℤ_[p]`-algebra endomorphism of `W(k)`. -/
 def frobeniusAlgHom [Algebra ℤ_[p] (𝕎 k)] (hAlg : algebraMap ℤ_[p] (𝕎 k) = padicConstants p k) :
@@ -113,9 +102,9 @@ def frobeniusTensor [Algebra ℤ_[p] (𝕎 k)] (hAlg : algebraMap ℤ_[p] (𝕎 
 theorem frobeniusTensor_tmul [Algebra ℤ_[p] (𝕎 k)]
     (hAlg : algebraMap ℤ_[p] (𝕎 k) = padicConstants p k)
     {T : Type*} [CommRing T] [Algebra ℤ_[p] T] (w : 𝕎 k) (t : T) :
-    frobeniusTensor hAlg T (w ⊗ₜ[ℤ_[p]] t) = _root_.WittVector.frobenius w ⊗ₜ[ℤ_[p]] t := by rfl
+    frobeniusTensor hAlg T (w ⊗ₜ[ℤ_[p]] t) = _root_.WittVector.frobenius w ⊗ₜ[ℤ_[p]] t := by
+  simp [frobeniusTensor]
 
-@[simp]
 theorem frobeniusTensor_one_tmul [Algebra ℤ_[p] (𝕎 k)]
     (hAlg : algebraMap ℤ_[p] (𝕎 k) = padicConstants p k)
     {T : Type*} [CommRing T] [Algebra ℤ_[p] T] (t : T) :
@@ -133,7 +122,6 @@ theorem frobeniusTensor_pow_tmul [Algebra ℤ_[p] (𝕎 k)]
   | succ r ih =>
     rw [pow_succ', AlgHom.mul_apply, ih, frobeniusTensor_tmul, Function.iterate_succ_apply']
 
-@[simp]
 theorem frobeniusTensor_pow_one_tmul [Algebra ℤ_[p] (𝕎 k)]
     (hAlg : algebraMap ℤ_[p] (𝕎 k) = padicConstants p k)
     {T : Type*} [CommRing T] [Algebra ℤ_[p] T] (r : ℕ) (t : T) :
@@ -141,6 +129,13 @@ theorem frobeniusTensor_pow_one_tmul [Algebra ℤ_[p] (𝕎 k)]
   induction r with
   | zero => rfl
   | succ r ih => rw [pow_succ', AlgHom.mul_apply, ih, frobeniusTensor_one_tmul]
+
+private lemma frobeniusTensor_pow_frobeniusTensor [Algebra ℤ_[p] (𝕎 k)]
+    (hAlg : algebraMap ℤ_[p] (𝕎 k) = padicConstants p k)
+    {T : Type*} [CommRing T] [Algebra ℤ_[p] T] (n : ℕ) (x : 𝕎 k ⊗[ℤ_[p]] T) :
+    (frobeniusTensor hAlg T ^ n) (frobeniusTensor hAlg T x) =
+      frobeniusTensor hAlg T ((frobeniusTensor hAlg T ^ n) x) := by
+  simp only [← AlgHom.mul_apply, ← pow_succ, pow_succ']
 
 /-- The base-changed linear map `(φ - id) ⊗ id` acts on `W(k) ⊗[ℤ_[p]] T` as
 `frobeniusTensor - id`. -/
@@ -169,7 +164,8 @@ theorem mapTensor_tmul {k' : Type*} [CommRing k'] [CharP k' p] [Algebra ℤ_[p] 
     (hAlg : algebraMap ℤ_[p] (𝕎 k) = padicConstants p k) [Algebra ℤ_[p] (𝕎 k')]
     (hAlg' : algebraMap ℤ_[p] (𝕎 k') = padicConstants p k')
     {T : Type*} [CommRing T] [Algebra ℤ_[p] T] (f : k →+* k') (w : 𝕎 k) (t : T) :
-    mapTensor hAlg hAlg' T f (w ⊗ₜ[ℤ_[p]] t) = _root_.WittVector.map f w ⊗ₜ[ℤ_[p]] t := by rfl
+    mapTensor hAlg hAlg' T f (w ⊗ₜ[ℤ_[p]] t) = _root_.WittVector.map f w ⊗ₜ[ℤ_[p]] t := by
+  simp [mapTensor]
 
 @[simp]
 theorem mapTensor_id [Algebra ℤ_[p] (𝕎 k)]
@@ -276,9 +272,11 @@ theorem exists_one_tmul_mul_eq_of_mul_frobeniusTensor_eq [IsDomain k]
     have hstep1 : α * φ (mapTensor hAlg hAlg T f y) = mapTensor hAlg hAlg T f y := by
       simpa [φ, α] using
         one_tmul_pow_mul_frobeniusTensor_pow_mapTensor_eq_of_mul_frobeniusTensor_eq hAlg hy_eq f 1
-    have hiter := congrArg (φ ^ n) hstep1
-    rw [map_mul, frobeniusTensor_pow_one_tmul, ← AlgHom.mul_apply, ← pow_succ, pow_succ',
-      AlgHom.mul_apply] at hiter
+    have hiter : α * φ ((φ ^ n) (mapTensor hAlg hAlg T f y)) =
+        (φ ^ n) (mapTensor hAlg hAlg T f y) := by
+      have h := congrArg (φ ^ n) hstep1
+      simpa only [map_mul, φ, α, frobeniusTensor_pow_one_tmul,
+        frobeniusTensor_pow_frobeniusTensor] using h
     exact hy.mul_left_cancel <| by
       calc y * φ z = (α * φ y) * φ z := by rw [hy_eq]
         _ = α * φ (y * z) := by rw [map_mul, mul_assoc]
@@ -288,13 +286,22 @@ theorem exists_one_tmul_mul_eq_of_mul_frobeniusTensor_eq [IsDomain k]
 
 variable [PerfectRing k p]
 
-/-- For perfect `k` and finite projective `ℤ_[p]`-algebra `T`, `W(k) ⊗[ℤ_[p]] T` is `(p)`-adically
-complete as a `W(k)`-module. -/
-theorem isAdicComplete_span_natCast_tensor [Algebra ℤ_[p] (𝕎 k)]
-    (T : Type*) [CommRing T] [Algebra ℤ_[p] T] [Module.Projective ℤ_[p] T]
-    [Module.Finite ℤ_[p] T] :
-    IsAdicComplete (Ideal.span {(p : 𝕎 k)}) (𝕎 k ⊗[ℤ_[p]] T) :=
-  IsAdicComplete.of_finite_projective (Ideal.span {(p : 𝕎 k)}) (𝕎 k ⊗[ℤ_[p]] T)
+private lemma isAdicComplete_span_natCast_tensor [Algebra ℤ_[p] (𝕎 k)]
+    (R : Type*) [CommRing R] (T : Type*) [CommRing T] [Algebra ℤ_[p] T]
+    [Module.Projective ℤ_[p] T] [Module.Finite ℤ_[p] T] [Algebra R (𝕎 k ⊗[ℤ_[p]] T)] :
+    IsAdicComplete (Ideal.span {(p : R)}) (𝕎 k ⊗[ℤ_[p]] T) := by
+  have := IsAdicComplete.of_finite_projective (Ideal.span {(p : 𝕎 k)}) (𝕎 k ⊗[ℤ_[p]] T)
+  have hW : IsAdicComplete (Ideal.span {(p : 𝕎 k ⊗[ℤ_[p]] T)}) (𝕎 k ⊗[ℤ_[p]] T) := by
+    have hmap : (Ideal.span {(p : 𝕎 k)}).map (algebraMap (𝕎 k) (𝕎 k ⊗[ℤ_[p]] T)) =
+        Ideal.span {(p : 𝕎 k ⊗[ℤ_[p]] T)} := by
+      simp [Ideal.map_span]
+    rw [← hmap]
+    exact (IsAdicComplete.map_algebraMap_iff (Ideal.span {(p : 𝕎 k)}) (𝕎 k ⊗[ℤ_[p]] T)).mpr
+      inferInstance
+  have hR : (Ideal.span {(p : R)}).map (algebraMap R (𝕎 k ⊗[ℤ_[p]] T)) =
+      Ideal.span {(p : 𝕎 k ⊗[ℤ_[p]] T)} := by
+    simp [Ideal.map_span]
+  exact (IsAdicComplete.map_algebraMap_iff (Ideal.span {(p : R)}) (𝕎 k ⊗[ℤ_[p]] T)).mp (hR ▸ hW)
 
 /-- The map `φ ⊗ id - id` is surjective on `W(k) ⊗[ℤ_[p]] T` whenever `k` is perfect and
 absolutely integrally closed. -/
@@ -331,12 +338,9 @@ theorem surjective_mul_frobeniusTensor_sub_id [IsAbsolutelyIntegrallyClosed k]
       refine ⟨n + (1 - α) ^ m * x, φ x, ?_⟩
       simp only [hv, map_add, map_mul, map_pow, map_sub, map_one, φ, α, frobeniusTensor_one_tmul]
       ring
-  have := isAdicComplete_span_natCast_tensor (p := p) (k := k) T
   let I : Ideal ℤ := Ideal.span {(p : ℤ)}
-  have hI : I.map (algebraMap ℤ (𝕎 k)) = Ideal.span {(p : 𝕎 k)} := by simp [I, Ideal.map_span]
   have : IsAdicComplete I (𝕎 k ⊗[ℤ_[p]] T) :=
-    (IsAdicComplete.map_algebraMap_iff (R := ℤ) (S := 𝕎 k) I (𝕎 k ⊗[ℤ_[p]] T)).mp
-      (hI ▸ inferInstance)
+    isAdicComplete_span_natCast_tensor (p := p) (k := k) ℤ T
   let P : (𝕎 k ⊗[ℤ_[p]] T) →ₗ[ℤ] (𝕎 k ⊗[ℤ_[p]] T) :=
     ((AddMonoidHom.mulLeft α).comp φ.toAddMonoidHom - AddMonoidHom.id _).toIntLinearMap
   apply surjective_of_mkQ_comp_surjective (I := I) (f := P)
@@ -344,10 +348,28 @@ theorem surjective_mul_frobeniusTensor_sub_id [IsAbsolutelyIntegrallyClosed k]
   refine ⟨n, (Submodule.Quotient.eq _).mpr ?_⟩
   have hdiff : P n - v = -((p : ℤ) • (((1 : 𝕎 k) ⊗ₜ[ℤ_[p]] b) * w)) := by
     have hPz : P n = α * φ n - n := by simp [P]
-    rw [hPz, hv, one_sub_one_tmul_pow_eq_smul hb]
+    rw [hPz, hv, Algebra.TensorProduct.one_sub_one_tmul_pow_eq_smul (c := (p : ℤ_[p]))
+      (by simpa [Algebra.smul_def] using hb)]
     simp only [Algebra.smul_def, map_natCast]
     ring
   rw [hdiff]; exact neg_mem (Submodule.smul_mem_smul (Ideal.subset_span rfl) Submodule.mem_top)
+
+/-- If `k` is perfect, `T` is a finite projective `ℤ_[p]`-algebra, and `1 - a` is nilpotent modulo
+`p`, then `1 - 1 ⊗ a` lies in the Jacobson radical of `W(k) ⊗[ℤ_[p]] T`. -/
+theorem one_sub_one_tmul_mem_jacobson [Algebra ℤ_[p] (𝕎 k)]
+    {T : Type*} [CommRing T] [Algebra ℤ_[p] T] [Module.Projective ℤ_[p] T]
+    [Module.Finite ℤ_[p] T] (a : T) (h_nilp : ∃ e : ℕ, (p : T) ∣ (1 - a) ^ e) :
+    1 - (1 : 𝕎 k) ⊗ₜ[ℤ_[p]] a ∈ Ideal.jacobson (⊥ : Ideal (𝕎 k ⊗[ℤ_[p]] T)) := by
+  obtain ⟨e, b, hb⟩ := h_nilp
+  have := isAdicComplete_span_natCast_tensor (p := p) (k := k) (𝕎 k ⊗[ℤ_[p]] T) T
+  refine Ideal.isRadical_jacobson _ ⟨e, ?_⟩
+  rw [Ideal.jacobson_bot]
+  refine IsAdicComplete.le_jacobson (Ideal.span {(p : 𝕎 k ⊗[ℤ_[p]] T)}) ?_
+  rw [Ideal.mem_span_singleton,
+    Algebra.TensorProduct.one_sub_one_tmul_pow_eq_smul (c := (p : ℤ_[p]))
+      (by simpa [Algebra.smul_def] using hb),
+    Algebra.smul_def, map_natCast, map_natCast]
+  exact dvd_mul_right _ _
 
 /-- **Lang's equation in `W(k) ⊗[ℤ_[p]] T`.** If `k` is perfect and absolutely integrally closed,
 `T` is a finite projective `ℤ_[p]`-algebra, and `1 - a` is nilpotent modulo `p`, then there exists
@@ -358,22 +380,11 @@ theorem exists_isUnit_mul_frobeniusTensor_eq [IsAbsolutelyIntegrallyClosed k]
     [Module.Finite ℤ_[p] T] (a : T) (h_nilp : ∃ e : ℕ, (p : T) ∣ (1 - a) ^ e) :
     ∃ y : 𝕎 k ⊗[ℤ_[p]] T, IsUnit y ∧
       ((1 : 𝕎 k) ⊗ₜ[ℤ_[p]] a) * frobeniusTensor hAlg T y = y := by
-  obtain ⟨e, b, hb⟩ := h_nilp
   let α : 𝕎 k ⊗[ℤ_[p]] T := 1 ⊗ₜ[ℤ_[p]] a
-  obtain ⟨x, hx⟩ := surjective_mul_frobeniusTensor_sub_id hAlg a ⟨e, b, hb⟩ 1
+  obtain ⟨x, hx⟩ := surjective_mul_frobeniusTensor_sub_id hAlg a h_nilp 1
   refine ⟨(1 - α) * x + 1, ?_, ?_⟩
-  · have := isAdicComplete_span_natCast_tensor (p := p) (k := k) T
-    have : IsAdicComplete ((Ideal.span {(p : 𝕎 k)}).map
-        (algebraMap (𝕎 k) (𝕎 k ⊗[ℤ_[p]] T))) (𝕎 k ⊗[ℤ_[p]] T) :=
-      (IsAdicComplete.map_algebraMap_iff (Ideal.span {(p : 𝕎 k)}) (𝕎 k ⊗[ℤ_[p]] T)).mpr
-        inferInstance
-    refine Ring.mem_jacobson_iff.mp (Ideal.jacobson_bot.le (Ideal.isRadical_jacobson _ ⟨e, ?_⟩)) x
-    rw [Ideal.jacobson_bot]
-    refine IsAdicComplete.le_jacobson ((Ideal.span {(p : 𝕎 k)}).map
-      (algebraMap (𝕎 k) (𝕎 k ⊗[ℤ_[p]] T))) ?_
-    rw [Ideal.map_span, Set.image_singleton, Ideal.mem_span_singleton,
-      one_sub_one_tmul_pow_eq_smul hb, Algebra.smul_def]
-    exact dvd_mul_right _ _
+  · exact Ring.mem_jacobson_iff.mp
+      (Ideal.jacobson_bot.le (one_sub_one_tmul_mem_jacobson a h_nilp)) x
   · rw [map_add, map_mul, map_sub, map_one, frobeniusTensor_one_tmul]
     linear_combination (1 - α) * hx
 

@@ -33,6 +33,10 @@ characteristic zero, `Algebra.TensorProduct.factorial_mul_tmul_factorial_inv`).
 For any `A ⊗[R] B`-algebra `Q` forming scalar towers with both `A` and `B`,
 `TauCeti.algebraMap_tensorProduct_tmul` expands `algebraMap (A ⊗[R] B) Q (a ⊗ₜ b)` as the product
 `algebraMap A Q a * algebraMap B Q b`.
+
+When `(1 - a) ^ e = c • b` in an `R`-algebra `B`,
+`Algebra.TensorProduct.one_sub_one_tmul_pow_eq_smul` transfers the relation to
+`(1 - 1 ⊗ₜ a) ^ e = algebraMap R A c • (1 ⊗ₜ b)` in `A ⊗[R] B`.
 -/
 
 public section
@@ -97,6 +101,15 @@ theorem sum_tmul_eq_one [Fintype T] [Fintype U] (he : ∑ t, e t = 1) (hf : ∑ 
   simp only [← TensorProduct.tmul_sum, ← TensorProduct.sum_tmul, he, hf, one_def]
 
 end Idempotents
+
+/-- If `(1 - a) ^ e = c • b` in an `R`-algebra `B`, then
+`(1 - 1 ⊗ₜ a) ^ e = algebraMap R A c • (1 ⊗ₜ b)` in `A ⊗[R] B`. -/
+theorem one_sub_one_tmul_pow_eq_smul {R A B : Type*} [CommSemiring R]
+    [Ring A] [Algebra R A] [Ring B] [Algebra R B] {c : R} {a b : B} {e : ℕ}
+    (hb : (1 - a) ^ e = c • b) :
+    (1 - (1 : A) ⊗ₜ[R] a) ^ e = algebraMap R A c • ((1 : A) ⊗ₜ[R] b) := by
+  rw [one_def, ← TensorProduct.tmul_sub, tmul_pow, one_pow, hb, ← TensorProduct.smul_tmul,
+    Algebra.smul_def, mul_one, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
 
 end Algebra.TensorProduct
 
