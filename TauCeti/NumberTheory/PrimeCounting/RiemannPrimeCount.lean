@@ -33,8 +33,9 @@ nonzero terms. It is the prime count to which the explicit formula for `ψ` tran
 
 ## References
 
-* B. Riemann, *Über die Anzahl der Primzahlen unter einer gegebenen Grösse* (1859), where `π*`
-  is the function `f(x)`.
+* B. Riemann, *Über die Anzahl der Primzahlen unter einer gegebenen Grösse* (1859). Riemann's
+  `f(x)` is the half-weight version `π*₀` (`TauCeti.riemannPrimeCountHalf`), which takes the
+  average of the left and right limits at a jump; `π*` is its right-continuous counterpart.
 * The grouping by exponent uses Mathlib's `Chebyshev.sum_PrimePow_eq_sum_sum`, and the Abel
   summation follows Mathlib's proof of `Chebyshev.primeCounting_eq_theta_div_log_add_integral`.
 -/
@@ -72,7 +73,7 @@ theorem riemannPrimeCount_eq_zero_of_lt_two {x : ℝ} (hx : x < 2) : riemannPrim
   · rw [ArithmeticFunction.map_zero, zero_div]
   · rw [ArithmeticFunction.vonMangoldt_apply_one, zero_div]
 
-/-- Grouping the prime powers by exponent, for any `N ≥ log x / log 2`. -/
+/-- `π*(x) = ∑_{1 ≤ k ≤ N} π(x^{1/k}) / k` for `x ≥ 0` and any `N ≥ ⌊log x / log 2⌋₊`. -/
 theorem riemannPrimeCount_eq_sum_primeCounting' {x : ℝ} (hx : 0 ≤ x) {N : ℕ}
     (hN : ⌊log x / log 2⌋₊ ≤ N) :
     riemannPrimeCount x = ∑ k ∈ Icc 1 N, (Nat.primeCounting ⌊x ^ ((1 : ℝ) / k)⌋₊ : ℝ) / k := by

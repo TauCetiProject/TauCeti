@@ -8,7 +8,11 @@ module
 public import Mathlib.Topology.Order.LeftRightLim
 public import TauCeti.NumberTheory.PrimeCounting.RiemannPrimeCount
 
+import TauCeti.Analysis.SpecialFunctions.Log.Basic
+import TauCeti.NumberTheory.AbelSummation
 import TauCeti.NumberTheory.ArithmeticFunction.VonMangoldt
+import TauCeti.NumberTheory.Chebyshev.Basic
+import TauCeti.NumberTheory.PrimeCounting
 
 /-!
 # Half-weight prime-counting functions
@@ -56,56 +60,6 @@ open Finset Filter Real Topology
 open scoped Chebyshev ArithmeticFunction.vonMangoldt
 
 namespace TauCeti
-
-/-! ### The summatory function and its left limit -/
-
-section LeftLim
-
-variable {M : Type*} [AddCommMonoid M] [TopologicalSpace M]
-
-/-- Just to the left of `x`, the integer part is `⌈x⌉₊ - 1`. -/
-private theorem eventually_floor_eq_ceil_sub_one (x : ℝ) :
-    ∀ᶠ y in 𝓝[<] x, ⌊y⌋₊ = ⌈x⌉₊ - 1 := by
-  rcases le_or_gt x 0 with hx | hx
-  · filter_upwards [self_mem_nhdsWithin] with y hy
-    rw [Nat.floor_of_nonpos ((Set.mem_Iio.mp hy).le.trans hx), Nat.ceil_eq_zero.mpr hx]
-  · have h1 : 1 ≤ ⌈x⌉₊ := Nat.one_le_iff_ne_zero.mpr (Nat.ceil_pos.mpr hx).ne'
-    have hm : ((⌈x⌉₊ - 1 : ℕ) : ℝ) < x := by
-      rw [Nat.cast_sub h1, Nat.cast_one, sub_lt_iff_lt_add]
-      exact Nat.ceil_lt_add_one hx.le
-    filter_upwards [Ioo_mem_nhdsLT hm] with y ⟨hy1, hy2⟩
-    rw [Nat.floor_eq_iff ((Nat.cast_nonneg _).trans hy1.le)]
-    refine ⟨hy1.le, ?_⟩
-    rw [Nat.cast_sub h1, Nat.cast_one, sub_add_cancel]
-    exact hy2.trans_le (Nat.le_ceil x)
-
-private theorem filter_natCast_lt_eq (x : ℝ) :
-    {n ∈ Ioc 0 ⌊x⌋₊ | ((n : ℕ) : ℝ) < x} = Ioc 0 (⌈x⌉₊ - 1) := by
-  ext n
-  simp only [mem_filter, mem_Ioc, ← Nat.lt_ceil]
-  constructor
-  · rintro ⟨⟨h0, -⟩, h⟩
-    omega
-  · rintro ⟨h0, h⟩
-    exact ⟨⟨h0, Nat.le_floor (Nat.lt_ceil.mp (by omega)).le⟩, by omega⟩
-
-/-- The summatory function `y ↦ ∑_{0 < n ≤ y} f(n)` tends, from the left of `x`, to the sum over
-`0 < n < x`. -/
-theorem tendsto_sum_Ioc_floor_nhdsLT (f : ℕ → M) (x : ℝ) :
-    Tendsto (fun y : ℝ ↦ ∑ n ∈ Ioc 0 ⌊y⌋₊, f n) (𝓝[<] x)
-      (𝓝 (∑ n ∈ Ioc 0 ⌊x⌋₊ with ((n : ℕ) : ℝ) < x, f n)) := by
-  rw [filter_natCast_lt_eq]
-  exact tendsto_const_nhds.congr'
-    ((eventually_floor_eq_ceil_sub_one x).mono fun y hy ↦ by simp only [hy])
-
-/-- The left limit at `x` of the summatory function `y ↦ ∑_{0 < n ≤ y} f(n)` is the sum over
-`0 < n < x`. -/
-theorem leftLim_sum_Ioc_floor [T2Space M] (f : ℕ → M) (x : ℝ) :
-    Function.leftLim (fun y : ℝ ↦ ∑ n ∈ Ioc 0 ⌊y⌋₊, f n) x =
-      ∑ n ∈ Ioc 0 ⌊x⌋₊ with ((n : ℕ) : ℝ) < x, f n :=
-  leftLim_eq_of_tendsto (tendsto_sum_Ioc_floor_nhdsLT f x)
-
-end LeftLim
 
 /-! ### The half-weight sum -/
 
@@ -232,18 +186,12 @@ theorem psiHalf_le_psi (x : ℝ) : psiHalf x ≤ ψ x := by
   rw [psiHalf_def, Chebyshev.psi]
   exact halfWeightSum_le_sum ArithmeticFunction.vonMangoldt_nonneg
 
-private theorem log_floor_le_log {x : ℝ} (hx : 1 ≤ x) : log ⌊x⌋₊ ≤ log x := by
-  rcases Nat.eq_zero_or_pos ⌊x⌋₊ with h | h
-  · rw [h, Nat.cast_zero, log_zero]
-    exact log_nonneg hx
-  · exact log_le_log (Nat.cast_pos.mpr h) (Nat.floor_le (by linarith))
-
 /-- `ψ(x) - ψ₀(x) ≤ (log x)/2` for `x ≥ 1`: the jump of `ψ` at `x` is `Λ(x) ≤ log x`. -/
 theorem psi_sub_psiHalf_le {x : ℝ} (hx : 1 ≤ x) : ψ x - psiHalf x ≤ log x / 2 := by
   rw [psiHalf_def, Chebyshev.psi]
   refine (sum_sub_halfWeightSum_le ArithmeticFunction.vonMangoldt_nonneg).trans ?_
   gcongr
-  exact ArithmeticFunction.vonMangoldt_le_log.trans (log_floor_le_log hx)
+  exact ArithmeticFunction.vonMangoldt_le_log.trans (log_natCast_floor_le_log hx)
 
 /-- A bound `|ψ(y) - G(y)| ≤ B(y)` on `(a, x]`, with `G` and `B` continuous from the left at `x`,
 holds for `ψ₀(x)`. -/
@@ -262,13 +210,9 @@ noncomputable def thetaHalf (x : ℝ) : ℝ :=
 theorem thetaHalf_def (x : ℝ) :
     thetaHalf x = halfWeightSum (fun n ↦ if n.Prime then log n else 0) x := (rfl)
 
-private theorem theta_eq_sum (x : ℝ) :
-    θ x = ∑ n ∈ Ioc 0 ⌊x⌋₊, if n.Prime then log n else 0 := by
-  rw [Chebyshev.theta, sum_filter]
-
 private theorem theta_eq_fun_sum :
     θ = fun y ↦ ∑ n ∈ Ioc 0 ⌊y⌋₊, if n.Prime then log n else 0 :=
-  funext theta_eq_sum
+  funext Chebyshev.theta_eq_sum_Ioc_ite
 
 /-- `θ₀(x) = (θ(x) + θ(x⁻))/2` for every real `x`. -/
 theorem thetaHalf_eq_add_leftLim_div_two (x : ℝ) :
@@ -280,7 +224,8 @@ theorem thetaHalf_natCast (n : ℕ) :
     thetaHalf n = θ n - (if n.Prime then log n else 0) / 2 := by
   rcases eq_or_ne n 0 with rfl | hn
   · simp [thetaHalf_def, halfWeightSum_def]
-  · rw [thetaHalf_def, halfWeightSum_natCast _ hn, theta_eq_sum, Nat.floor_natCast]
+  · rw [thetaHalf_def, halfWeightSum_natCast _ hn, Chebyshev.theta_eq_sum_Ioc_ite,
+    Nat.floor_natCast]
 
 theorem thetaHalf_of_natCast_floor_ne {x : ℝ} (hx : (⌊x⌋₊ : ℝ) ≠ x) : thetaHalf x = θ x := by
   rw [thetaHalf_def, halfWeightSum_of_natCast_floor_ne _ hx, theta_eq_fun_sum]
@@ -298,7 +243,7 @@ theorem theta_sub_thetaHalf_le {x : ℝ} (hx : 1 ≤ x) : θ x - thetaHalf x ≤
   rw [thetaHalf_def, theta_eq_fun_sum]
   refine (sum_sub_halfWeightSum_le (ite_prime_log_nonneg _)).trans ?_
   gcongr
-  refine le_trans ?_ (log_floor_le_log hx)
+  refine le_trans ?_ (log_natCast_floor_le_log hx)
   split_ifs
   exacts [le_rfl, log_natCast_nonneg _]
 
@@ -324,19 +269,13 @@ theorem primeCountingHalf_def (x : ℝ) :
 private theorem primeCounting_eq_fun_sum :
     (fun y : ℝ ↦ (Nat.primeCounting ⌊y⌋₊ : ℝ)) =
       fun y ↦ ∑ n ∈ Ioc 0 ⌊y⌋₊, if n.Prime then 1 else 0 :=
-  funext fun y ↦ by
-    rw [← Nat.primesLE_card_eq_primeCounting, Nat.primesLE_eq_filter_Ioc_zero, card_eq_sum_ones,
-      Nat.cast_sum, sum_filter, Nat.cast_one]
-
-private theorem primeCounting_eq_sum (x : ℝ) :
-    (Nat.primeCounting ⌊x⌋₊ : ℝ) = ∑ n ∈ Ioc 0 ⌊x⌋₊, if n.Prime then 1 else 0 :=
-  congrFun primeCounting_eq_fun_sum x
+  funext fun _ ↦ Nat.cast_primeCounting_eq_sum_Ioc_ite _
 
 /-- `π₀(x) = (π(x) + π(x⁻))/2` for every real `x`, where `π(x) = π(⌊x⌋₊)`. -/
 theorem primeCountingHalf_eq_add_leftLim_div_two (x : ℝ) :
     primeCountingHalf x = (Nat.primeCounting ⌊x⌋₊ +
       Function.leftLim (fun y : ℝ ↦ (Nat.primeCounting ⌊y⌋₊ : ℝ)) x) / 2 := by
-  rw [primeCounting_eq_fun_sum, primeCounting_eq_sum, primeCountingHalf_def,
+  rw [primeCounting_eq_fun_sum, Nat.cast_primeCounting_eq_sum_Ioc_ite, primeCountingHalf_def,
     halfWeightSum_eq_add_leftLim_div_two]
 
 /-- `π₀(n) = π(n) - 1 / 2` if `n` is prime, and `π₀(n) = π(n)` otherwise. -/
@@ -344,12 +283,12 @@ theorem primeCountingHalf_natCast (n : ℕ) :
     primeCountingHalf n = Nat.primeCounting n - (if n.Prime then 1 else 0) / 2 := by
   rcases eq_or_ne n 0 with rfl | hn
   · simp [primeCountingHalf_def, halfWeightSum_def, Nat.not_prime_zero]
-  · rw [primeCountingHalf_def, halfWeightSum_natCast _ hn, ← Nat.floor_natCast (R := ℝ) n,
-      primeCounting_eq_sum, Nat.floor_natCast]
+  · rw [primeCountingHalf_def, halfWeightSum_natCast _ hn, Nat.cast_primeCounting_eq_sum_Ioc_ite]
 
 theorem primeCountingHalf_of_natCast_floor_ne {x : ℝ} (hx : (⌊x⌋₊ : ℝ) ≠ x) :
     primeCountingHalf x = Nat.primeCounting ⌊x⌋₊ := by
-  rw [primeCountingHalf_def, halfWeightSum_of_natCast_floor_ne _ hx, primeCounting_eq_sum]
+  rw [primeCountingHalf_def, halfWeightSum_of_natCast_floor_ne _ hx,
+    Nat.cast_primeCounting_eq_sum_Ioc_ite]
 
 private theorem ite_prime_one_nonneg (n : ℕ) : (0 : ℝ) ≤ if n.Prime then 1 else 0 := by
   split_ifs
@@ -357,13 +296,13 @@ private theorem ite_prime_one_nonneg (n : ℕ) : (0 : ℝ) ≤ if n.Prime then 1
 
 theorem primeCountingHalf_le_primeCounting (x : ℝ) :
     primeCountingHalf x ≤ Nat.primeCounting ⌊x⌋₊ := by
-  rw [primeCountingHalf_def, primeCounting_eq_sum]
+  rw [primeCountingHalf_def, Nat.cast_primeCounting_eq_sum_Ioc_ite]
   exact halfWeightSum_le_sum (ite_prime_one_nonneg _)
 
 /-- `π(x) - π₀(x) ≤ 1/2` for every real `x`. -/
 theorem primeCounting_sub_primeCountingHalf_le (x : ℝ) :
     Nat.primeCounting ⌊x⌋₊ - primeCountingHalf x ≤ 1 / 2 := by
-  rw [primeCountingHalf_def, primeCounting_eq_sum]
+  rw [primeCountingHalf_def, Nat.cast_primeCounting_eq_sum_Ioc_ite]
   refine (sum_sub_halfWeightSum_le (ite_prime_one_nonneg _)).trans ?_
   gcongr
   split_ifs
@@ -375,7 +314,7 @@ theorem abs_primeCountingHalf_sub_le {G B : ℝ → ℝ} {a x : ℝ} (ha : a < x
     (h : ∀ y ∈ Set.Ioc a x, |(Nat.primeCounting ⌊y⌋₊ : ℝ) - G y| ≤ B y)
     (hG : ContinuousWithinAt G (Set.Iio x) x) (hB : ContinuousWithinAt B (Set.Iio x) x) :
     |primeCountingHalf x - G x| ≤ B x := by
-  simp only [primeCounting_eq_sum] at h
+  simp only [Nat.cast_primeCounting_eq_sum_Ioc_ite] at h
   exact abs_halfWeightSum_sub_le _ ha h hG hB
 
 /-- The **half-weight Riemann prime count** `π*₀(x) = ∑_{0 < n ≤ x} w_x(n) Λ(n) / log n`, which
