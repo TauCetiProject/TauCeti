@@ -255,7 +255,6 @@ theorem leftAdjointL_one (ω : SymplecticForm V) : ω.leftAdjointL 1 = 1 :=
 /-- The `ω`-transpose `L ↦ Lᵀ` as a ring homomorphism into the opposite ring: it is additive,
 reverses products (`TauCeti.SymplecticForm.leftAdjointL_mul`) and fixes the identity
 (`TauCeti.SymplecticForm.leftAdjointL_one`). -/
-@[expose]
 noncomputable def leftAdjointRingHom (ω : SymplecticForm V) :
     (V →L[ℝ] V) →+* (V →L[ℝ] V)ᵐᵒᵖ where
   toFun L := MulOpposite.op (ω.leftAdjointL L)
@@ -268,7 +267,7 @@ noncomputable def leftAdjointRingHom (ω : SymplecticForm V) :
 @[simp]
 theorem leftAdjointRingHom_apply (ω : SymplecticForm V) (L : V →L[ℝ] V) :
     ω.leftAdjointRingHom L = MulOpposite.op (ω.leftAdjointL L) :=
-  rfl
+  (rfl)
 
 section Exponential
 

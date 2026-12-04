@@ -143,7 +143,6 @@ theorem norm_toContinuousLinearMap_expConj_sub_le (J : AlmostComplexStructure V)
 anticommutes with `J` (`TauCeti.AlmostComplexStructure.eventually_expCoord_mem_tangentSpace`) and
 inverts the chart: `J.expConj (J.expCoord J') = J'`
 (`TauCeti.AlmostComplexStructure.eventually_expConj_expCoord`). -/
-@[expose]
 def expCoord (J J' : AlmostComplexStructure V) : V →L[ℝ] V :=
   (2⁻¹ : ℝ) • log (-(LinearMap.toContinuousLinearMap J'.toLinearMap *
     LinearMap.toContinuousLinearMap J.toLinearMap))
@@ -152,7 +151,7 @@ def expCoord (J J' : AlmostComplexStructure V) : V →L[ℝ] V :=
 theorem expCoord_def (J J' : AlmostComplexStructure V) :
     J.expCoord J' = (2⁻¹ : ℝ) • log (-(LinearMap.toContinuousLinearMap J'.toLinearMap *
       LinearMap.toContinuousLinearMap J.toLinearMap)) :=
-  rfl
+  (rfl)
 
 /-- The exponential coordinate of `J` at itself is `0`. -/
 @[simp]
@@ -249,7 +248,8 @@ theorem eventually_expCoord_mem_tangentSpace (J : AlmostComplexStructure V) :
   have hjj : j * j = -1 := J.toContinuousLinearMap_mul_self
   -- The conjugation `c Y = J Y J⁻¹ = -(J Y J)`; `J` intertwines `Y` with `c Y`.
   set c : (V →L[ℝ] V) →L[ℝ] V →L[ℝ] V := -ContinuousLinearMap.mulLeftRight ℝ _ j j
-  have hc (Y : V →L[ℝ] V) : c Y = -(j * Y * j) := rfl
+  have hc (Y : V →L[ℝ] V) : c Y = -(j * Y * j) := by
+    simp only [c, _root_.neg_apply, ContinuousLinearMap.mulLeftRight_apply]
   have hc_semi (Y : V →L[ℝ] V) : SemiconjBy j Y (c Y) := by
     simp only [SemiconjBy, hc, neg_mul, mul_assoc, hjj, mul_neg, neg_neg, mul_one]
   filter_upwards [eventually_map_expCoord_eq_neg J c, eventually_exp_two_smul_expCoord J,
