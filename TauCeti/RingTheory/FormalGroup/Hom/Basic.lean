@@ -48,6 +48,7 @@ series, commuting with `FormalGroup.homDefect` (`FormalGroup.map_homDefect`):
 isomorphisms between `F` and `G` to ones between `F.map φ` and `G.map φ`, compatibly with
 identities, composition, inverses and strictness. Base change along the identity ring
 homomorphism does nothing, and successive base changes agree with base change along the composite.
+`TauCeti.FormalGroupIso.ofEq` identifies equal endpoint laws by the identity coordinate.
 
 The bundles `TauCeti.FormalGroupHom`, `TauCeti.FormalGroupIso`, and
 `TauCeti.FormalGroupIso.IsStrict` are adapted from Wenrong Zou's Mathlib PR #38213
@@ -668,15 +669,6 @@ theorem ext {f g : FormalGroupIso F G} (h : f.toHom = g.toHom) : f = g := by
   cases hinv
   rfl
 
-/-- Isomorphisms with equal endpoints are equal when their forward power series agree. -/
-theorem cast_eq_of_toPowerSeries_eq {F G F' G' : FormalGroup R}
-    (hF : F = F') (hG : G = G') (e : FormalGroupIso F G) (e' : FormalGroupIso F' G')
-    (he : e.toHom.toPowerSeries = e'.toHom.toPowerSeries) :
-    cast (congrArg₂ FormalGroupIso hF hG) e = e' := by
-  subst F'
-  subst G'
-  exact FormalGroupIso.ext (FormalGroupHom.ext he)
-
 /-- A strict isomorphism has linear coefficient one. -/
 class IsStrict (f : FormalGroupIso F G) : Prop where
   /-- The forward coordinate is tangent to the identity. -/
@@ -710,6 +702,20 @@ theorem refl_toHom (F : FormalGroup R) : (refl F).toHom = FormalGroupHom.id F :=
 
 @[simp]
 theorem refl_invHom (F : FormalGroup R) : (refl F).invHom = FormalGroupHom.id F := (rfl)
+
+/-- Equal formal group laws are isomorphic by the identity coordinate. -/
+noncomputable def ofEq (h : F = G) : FormalGroupIso F G := h ▸ refl F
+
+/-- Transport along reflexivity is the identity formal group isomorphism. -/
+@[simp]
+theorem _root_.FormalGroup.ofEq_rfl (F : FormalGroup R) :
+    ofEq (rfl : F = F) = refl F := by rfl
+
+/-- The forward series of the isomorphism induced by equality is `X`. -/
+@[simp]
+theorem ofEq_toHom_toPowerSeries (h : F = G) : (ofEq h).toHom.toPowerSeries = PowerSeries.X := by
+  cases h
+  rw [FormalGroup.ofEq_rfl, refl_toHom, FormalGroupHom.id_toPowerSeries]
 
 /-- The inverse followed by the forward map is the identity homomorphism. -/
 @[simp]

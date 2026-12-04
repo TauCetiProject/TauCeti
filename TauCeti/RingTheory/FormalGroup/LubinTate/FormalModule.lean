@@ -65,7 +65,8 @@ interpolate the sum of the three variables.
   formal modules.
 * `TauCeti.IsLubinTateSeries.map_formalModuleHom_toPowerSeries`: the construction commutes with
   base change along `φ : O → O'`, when `φ π` is a uniformizer of `O'` and the image of `f` is
-  Lubin–Tate for it.
+  Lubin–Tate for it. The lemma `TauCeti.IsLubinTateSeries.map_of_irreducible` supplies the
+  Lubin–Tate condition for the other image series.
 * `TauCeti.IsLubinTateSeries.map_formalGroupIso`: the coordinate isomorphism `[u]_(f, g)`
   commutes with the same base change, including the strict comparison for `u = 1`.
 * `TauCeti.IsLubinTatePolynomial.formalModule_act_uniformizer_pow`: for a Lubin–Tate polynomial
@@ -418,6 +419,27 @@ theorem formalGroupIso_trans_formalGroupIso (u v : Oˣ) :
 
 section BaseChange
 
+omit hf in
+/-- A coefficient map from a DVR that carries one Lubin–Tate series for a uniformizer
+to a Lubin–Tate series also carries every series for that uniformizer and residue exponent. -/
+theorem map_of_irreducible {S : Type*} [CommRing S] [IsLocalRing S] {q q' : ℕ}
+    (φ : O →+* S) (hg : IsLubinTateSeries π q g) (hf₀ : IsLubinTateSeries π q f)
+    (hf₁ : IsLubinTateSeries (φ π) q' (f.map φ)) :
+    IsLubinTateSeries (φ π) q' (g.map φ) := by
+  have hres : residue S (φ π) = if 1 = q' then 1 else 0 := by
+    simpa only [PowerSeries.coeff_map, hf₁.coeff_one, PowerSeries.coeff_X_pow] using
+      congrArg (PowerSeries.coeff 1) hf₁.map_residue
+  have hzero : residue S (φ π) = 0 := by
+    split at hres
+    · have hunit : IsUnit (1 - π) := isUnit_one_sub_self_of_mem_nonunits _ hπ.not_isUnit
+      have hne : residue S (φ (1 - π)) ≠ 0 :=
+        (residue_ne_zero_iff_isUnit _).2 (hunit.map φ)
+      exact (hne (by simp only [map_sub, map_one, hres, sub_self])).elim
+    · exact hres
+  have hnonunit : ¬ IsUnit (φ π) := fun hu ↦ (residue_ne_zero_iff_isUnit _).2 hu hzero
+  exact hg.map φ hf₀ hf₁ (hφ :=
+    TauCeti.IsDiscreteValuationRing.isLocalHom_of_not_isUnit_map φ hπ hnonunit)
+
 variable {O' : Type*} [CommRing O'] [IsDomain O'] [IsDiscreteValuationRing O']
   (φ : O →+* O')
   (hf' : IsLubinTateSeries (φ π) (Nat.card (ResidueField O')) (f.map φ))
@@ -435,8 +457,7 @@ image of `f` is Lubin–Tate for it: then so is the image of `g` (`TauCeti.IsLub
 and the image of `[a]_(f, g)` is `[φ a]_(f', g')` for the images `f'` and `g'` of `f` and `g`. -/
 theorem map_formalModuleHom_toPowerSeries (a : O) :
     (hf.formalModuleHom hg hπ a).toPowerSeries.map φ =
-      (hf'.formalModuleHom (hg.map φ hf hf' (hφ :=
-        TauCeti.IsDiscreteValuationRing.isLocalHom_of_not_isUnit_map φ hπ hπ'.not_isUnit))
+      (hf'.formalModuleHom (hg.map_of_irreducible hπ φ hf hf')
         hπ' (φ a)).toPowerSeries := by
   obtain ⟨h₀, h₁, h⟩ := (hf.formalModuleHom_eq_iff hg hπ a _).1 rfl
   refine ((hf'.formalModuleHom_eq_iff _ hπ' (φ a) _).2
@@ -455,24 +476,23 @@ theorem map_formalModule_act (a : O) :
 
 include hg in
 /-- The comparison `[u]_(f, g)` of Lubin–Tate laws commutes with coefficient base change along `φ`
-when `φ π` is a uniformizer and `f.map φ` is Lubin–Tate for it. In particular this applies to
-the strict comparison at `u = 1`. -/
+when `φ π` is a uniformizer and `f.map φ` is Lubin–Tate for it. The canonical isomorphisms
+between equal laws identify the endpoints. This includes the strict comparison at `u = 1`. -/
 theorem map_formalGroupIso (u : Oˣ) :
-    cast (congrArg₂ FormalGroupIso
-      (hg.map_formalGroup hπ φ (hg.map φ hf hf' (hφ :=
-        TauCeti.IsDiscreteValuationRing.isLocalHom_of_not_isUnit_map φ hπ hπ'.not_isUnit)) hπ')
-      (hf.map_formalGroup hπ φ hf' hπ')) ((hf.formalGroupIso hg hπ u).map φ) =
-      hf'.formalGroupIso (hg.map φ hf hf' (hφ :=
-        TauCeti.IsDiscreteValuationRing.isLocalHom_of_not_isUnit_map φ hπ hπ'.not_isUnit))
-        hπ' (Units.map φ u) := by
-  have hg' : IsLubinTateSeries (φ π) (Nat.card (ResidueField O')) (g.map φ) :=
-    hg.map φ hf hf' (hφ :=
-      TauCeti.IsDiscreteValuationRing.isLocalHom_of_not_isUnit_map φ hπ hπ'.not_isUnit)
-  apply FormalGroupIso.cast_eq_of_toPowerSeries_eq
-    (hg.map_formalGroup hπ φ hg' hπ') (hf.map_formalGroup hπ φ hf' hπ')
-  simp only [FormalGroupIso.map_toHom, formalGroupIso_toHom, FormalGroupHom.map_toPowerSeries,
-    Units.coe_map]
-  exact hf.map_formalModuleHom_toPowerSeries hg hπ φ hf' hπ' (u : O)
+    (hf.formalGroupIso hg hπ u).map φ =
+      (FormalGroupIso.ofEq (hg.map_formalGroup hπ φ
+        (hg.map_of_irreducible hπ φ hf hf') hπ')).trans
+        ((hf'.formalGroupIso (hg.map_of_irreducible hπ φ hf hf')
+          hπ' (Units.map φ u)).trans
+          (FormalGroupIso.ofEq (hf.map_formalGroup hπ φ hf' hπ').symm)) := by
+  apply FormalGroupIso.ext
+  apply FormalGroupHom.ext
+  simp only [FormalGroupIso.trans_toHom, FormalGroupHom.comp_toPowerSeries,
+    FormalGroupIso.ofEq_toHom_toPowerSeries, PowerSeries.X_subst,
+    PowerSeries.subst_X, FormalGroupHom.hasSubst]
+  simpa only [FormalGroupIso.map_toHom, formalGroupIso_toHom, FormalGroupHom.map_toPowerSeries,
+    Units.coe_map, MonoidHom.coe_ofClass] using
+    hf.map_formalModuleHom_toPowerSeries hg hπ φ hf' hπ' (u : O)
 
 end BaseChange
 
