@@ -201,8 +201,9 @@ variable {G : Type*} [DivInvMonoid G] [MeasurableSpace G] [MeasurableMul₂ G] [
 independent with laws `μ` and `ν`, then `x - y` has law `μ ∗ ν.neg`. -/]
 theorem Measure.mconv_inv_eq_map_div (μ ν : Measure G) [SFinite ν] :
     μ ∗ₘ ν.inv = (μ.prod ν).map (fun p ↦ p.1 / p.2) := by
-  rw [mconv, Measure.inv, ← map_id (μ := μ), map_prod_map _ _ measurable_id measurable_inv,
-    map_map measurable_mul (measurable_id.prodMap measurable_inv), map_id]
+  have h : μ.prod (ν.map Inv.inv) = (μ.prod ν).map (Prod.map id Inv.inv) := by
+    simpa using map_prod_map μ ν measurable_id measurable_inv
+  rw [mconv, Measure.inv, h, map_map measurable_mul (measurable_id.prodMap measurable_inv)]
   simp [comp_def, div_eq_mul_inv]
 
 /-- **The law of a coordinatewise quotient of independent product samples.** If `x` and `y` are
@@ -215,11 +216,14 @@ theorem Measure.pi_mconv_inv_eq_map_div {ι : Type*} [Fintype ι] (μ ν : ι �
     [∀ i, IsFiniteMeasure (μ i)] [∀ i, IsFiniteMeasure (ν i)] :
     Measure.pi (fun i ↦ μ i ∗ₘ (ν i).inv) =
       ((Measure.pi μ).prod (Measure.pi ν)).map (fun p ↦ p.1 / p.2) := by
+  -- `MeasurableEquiv.arrowProdEquivProdArrow` has no `_apply` simp lemma, so unfold it to reach
+  -- the `@[simps]` lemmas of the underlying `Equiv.arrowProdEquivProdArrow`.
+  have h : ((fun p : (ι → G) × (ι → G) ↦ p.1 / p.2) ∘
+      MeasurableEquiv.arrowProdEquivProdArrow G G ι) =
+        fun (z : ι → G × G) i ↦ (z i).1 / (z i).2 := by
+    funext z i; simp [MeasurableEquiv.arrowProdEquivProdArrow]
   rw [← (measurePreserving_arrowProdEquivProdArrow G G ι μ ν).map_eq,
-    map_map (by fun_prop) (MeasurableEquiv.measurable _),
-    show ((fun p : (ι → G) × (ι → G) ↦ p.1 / p.2) ∘ MeasurableEquiv.arrowProdEquivProdArrow G G ι) =
-      fun (z : ι → G × G) i ↦ (z i).1 / (z i).2 by
-        funext z i; simp [MeasurableEquiv.arrowProdEquivProdArrow, Equiv.arrowProdEquivProdArrow],
+    map_map (by fun_prop) (MeasurableEquiv.measurable _), h,
     pi_map_pi (f := fun _ (q : G × G) ↦ q.1 / q.2) fun _ ↦ by fun_prop]
   simp_rw [Measure.mconv_inv_eq_map_div]
 
