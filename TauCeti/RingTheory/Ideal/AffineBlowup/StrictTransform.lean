@@ -32,14 +32,22 @@ variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
 local notation "B" => I.affineBlowup a S
 local notation "e" => algebraMap R B a
 
+/-- Every element of the chart ring is a fraction `y / aᵏ` with `y ∈ Iᵏ`, written as an equation
+in the chart ring. -/
+private theorem exists_pow_mul_eq_algebraMap_affineBlowup (ha : a ∈ I) (z : B) :
+    ∃ k : ℕ, ∃ y ∈ I ^ k, e ^ k * z = algebraMap R B y := by
+  obtain ⟨k, y, hy, hz⟩ := (mem_affineBlowup_iff ha).mp z.property
+  refine ⟨k, y, hy, Subtype.ext ?_⟩
+  rwa [Subalgebra.coe_mul, Subalgebra.coe_pow, Subalgebra.coe_algebraMap,
+    Subalgebra.coe_algebraMap]
+
 private theorem pow_dvd_iff_of_affineBlowup_fraction [NoZeroDivisors I.AssociatedGraded]
     (ha : a ∈ I) (ha₂ : a ∉ I ^ 2) (haReg : IsLeftRegular a)
     {m n : ℕ} {z : B} {x : R} (hx : e ^ n * z = algebraMap R B x) :
     e ^ m ∣ z ↔ x ∈ I ^ (n + m) := by
   constructor
   · rintro ⟨w, rfl⟩
-    obtain ⟨k, y, hy, hw⟩ := (mem_affineBlowup_iff ha).mp w.property
-    have hw' : e ^ k * w = algebraMap R B y := Subtype.ext hw
+    obtain ⟨k, y, hy, hw'⟩ := exists_pow_mul_eq_algebraMap_affineBlowup ha w
     have heq : a ^ k * x = a ^ (n + m) * y :=
       algebraMap_affineBlowup_injective (I := I) (S := S) haReg (by
         rw [map_mul, map_pow, ← hx, map_mul, map_pow, pow_add, ← hw']
@@ -60,7 +68,10 @@ private theorem pow_dvd_iff_of_affineBlowup_fraction [NoZeroDivisors I.Associate
     -- injective function leaves a beta-redex on each side.
     beta_reduce
     rw [hx, ← mul_assoc, ← pow_add]
-    exact Subtype.ext hv.symm
+    apply Subtype.ext
+    rw [Subalgebra.coe_algebraMap, Subalgebra.coe_mul, Subalgebra.coe_pow,
+      Subalgebra.coe_algebraMap]
+    exact hv.symm
 
 /-- On the blowup chart of an order-one nonzerodivisor, the exceptional parameter is prime
 when the associated graded ring of the center has no zero divisors. -/
@@ -75,10 +86,8 @@ theorem prime_algebraMap_affineBlowup [NoZeroDivisors I.AssociatedGraded]
     have htop : I = ⊤ := eq_top_of_isUnit_mem I (by simpa using h) isUnit_one
     exact ha₂ (by simp [htop, pow_two])
   intro z w hzw
-  obtain ⟨n, x, hx, hzx⟩ := (mem_affineBlowup_iff ha).mp z.property
-  obtain ⟨m, y, hy, hwy⟩ := (mem_affineBlowup_iff ha).mp w.property
-  have hz : e ^ n * z = algebraMap R B x := Subtype.ext hzx
-  have hw : e ^ m * w = algebraMap R B y := Subtype.ext hwy
+  obtain ⟨n, x, hx, hz⟩ := exists_pow_mul_eq_algebraMap_affineBlowup ha z
+  obtain ⟨m, y, hy, hw⟩ := exists_pow_mul_eq_algebraMap_affineBlowup ha w
   have hmul : e ^ (n + m) * (z * w) = algebraMap R B (x * y) := by
     rw [map_mul, ← hz, ← hw, pow_add]
     ring

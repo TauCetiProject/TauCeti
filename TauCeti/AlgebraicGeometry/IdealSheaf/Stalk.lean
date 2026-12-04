@@ -200,9 +200,8 @@ theorem ideal_comap_fromSpecStalk_top (I : X.IdealSheafData) (x : X) :
   obtain ⟨_, ⟨U, hU : IsAffineOpen U, rfl⟩, hxU, -⟩ :=
     X.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ x) isOpen_univ
   rw [← hU.fromSpecStalk_eq_fromSpecStalk hxU, IsAffineOpen.fromSpecStalk,
-    comap_SpecMap_fromSpec_eq_ofIdealTop, ← I.stalkIdeal_eq_map ⟨U, hU⟩ x hxU]
-  simp only [ofIdealTop_ideal, homOfLE_refl, op_id, CategoryTheory.Functor.map_id,
-    CommRingCat.hom_id, Ideal.map_id]
+    comap_SpecMap_fromSpec_eq_ofIdealTop, ← I.stalkIdeal_eq_map ⟨U, hU⟩ x hxU,
+    ← equivOfIsAffine_apply, ← equivOfIsAffine_symm_apply, equivOfIsAffine.apply_symm_apply]
 
 /-- **Inclusion of ideal sheaves is checked on stalks.** An ideal sheaf is contained in another
 exactly when its stalk ideal is contained in the other's at every point. -/

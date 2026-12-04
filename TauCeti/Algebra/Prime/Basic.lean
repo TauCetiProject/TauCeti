@@ -43,5 +43,5 @@ theorem Prime.dvd_of_dvd_pow_mul_of_not_dvd (hp : Prime p) (hreg : IsLeftRegular
   | n + 1, ⟨y, hy⟩ => by
     rw [pow_succ', mul_assoc] at hy
     obtain ⟨w, rfl⟩ := (hp.dvd_mul.mp (hy ▸ dvd_mul_right p _)).resolve_left ha
-    exact hp.dvd_of_dvd_pow_mul_of_not_dvd hreg ha (n := n)
-      ⟨w, hreg (show p * (p ^ n * b) = p * (a * w) by rw [hy, mul_left_comm])⟩
+    refine hp.dvd_of_dvd_pow_mul_of_not_dvd hreg ha (n := n) (hreg.dvd_cancel_left.mp ⟨w, ?_⟩)
+    rw [hy, mul_left_comm, ← mul_assoc]
