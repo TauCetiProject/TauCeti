@@ -81,24 +81,27 @@ theorem brauerCharacter_baseChange_standardRepresentation_r :
     TauCeti.toRepresentation_augmentationSubrepresentation]
   exact brauerCharacter_standardRepresentation_r τ
 
-/-- The Brauer table of `S₃` at `p = 2` read on the scalar extensions to `K` of the trivial line
-and the standard representation over `k`: columns the classes of `1` and of `r`. -/
+/-- The table of Brauer values at `p = 2` of the scalar extensions to `K` of the trivial line and
+the standard representation over `k`: rows these two representations, columns the classes of `1`
+and of `r`. When `CharP k 2` it is the `2`-modular Brauer table of `S₃`. -/
 noncomputable def brauerTable : Matrix (Fin 2) (Fin 2) L :=
   !![((trivial k (Equiv.Perm (Fin 3)) k).baseChange K).brauerCharacter 2 τ 1,
       ((trivial k (Equiv.Perm (Fin 3)) k).baseChange K).brauerCharacter 2 τ r;
     ((TauCeti.standardRepresentation k (Fin 3)).baseChange K).brauerCharacter 2 τ 1,
       ((TauCeti.standardRepresentation k (Fin 3)).baseChange K).brauerCharacter 2 τ r]
 
-/-- **The Brauer table of `S₃` at `p = 2` over `k`, read on `K`,** is `[[1, 1], [2, -1]]` for
-every `τ`: the trivial line has values `(1, 1)` and the standard representation `(2, -1)` on the
-classes of `1` and `r`. -/
+/-- **The table of Brauer values of the trivial line and the standard representation over `k`,
+read on `K`,** is `[[1, 1], [2, -1]]` for every `τ`: the trivial line has values `(1, 1)` and the
+standard representation `(2, -1)` on the classes of `1` and `r`. When `CharP k 2` it is the
+`2`-modular Brauer table of `S₃`. -/
 theorem brauerTable_eq : brauerTable (k := k) τ = !![1, 1; 2, -1] := by
   rw [brauerTable, brauerCharacter_baseChange_trivial τ (by simp),
     brauerCharacter_baseChange_trivial τ (by rw [orderOf_r]; decide),
     brauerCharacter_baseChange_standardRepresentation_one,
     brauerCharacter_baseChange_standardRepresentation_r]
 
-/-- The Brauer table of `S₃` at `p = 2` over `k`, read on `K`, has determinant `-3`. -/
+/-- The table of Brauer values of the trivial line and the standard representation over `k`,
+read on `K`, has determinant `-3`. -/
 theorem det_brauerTable : (brauerTable (k := k) τ).det = -3 := by
   rw [brauerTable_eq, Matrix.det_fin_two_of]
   ring

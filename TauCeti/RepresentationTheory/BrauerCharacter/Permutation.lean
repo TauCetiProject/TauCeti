@@ -33,10 +33,12 @@ The augmentation subrepresentation of `k[Ω]`, the vectors whose coefficients su
 trivial quotient `k`, so at a `p`-regular element its Brauer character is that of `k[Ω]` less `1`
 (`Representation.brauerCharacter_augmentationSubrepresentation`), in every characteristic.
 
-Neither characteristic polynomial depends on the field beyond the change of coefficients, so for
-every field `k`, with no root of unity, and every extension `K` of `k`, the scalar extensions
-`K ⊗ k[Ω]` and `K ⊗ ker(sum)` have the Brauer characters, computed over `K`, of `K[Ω]` and of its
-augmentation subrepresentation (`Representation.brauerCharacter_baseChange_ofMulAction`,
+The scalar extension `K ⊗ k[Ω]` is `K[Ω]`, and the characteristic polynomial of the augmentation
+subrepresentation does not depend on the field beyond the change of coefficients. So for every
+field `k`, which need not contain a primitive `m`-th root of unity, and every extension `K` of `k`,
+the scalar extensions `K ⊗ k[Ω]` and `K ⊗ ker(sum)` have the Brauer characters, computed over `K`,
+of `K[Ω]` and of its augmentation subrepresentation
+(`Representation.brauerCharacter_baseChange_ofMulAction`,
 `Representation.brauerCharacter_baseChange_augmentationSubrepresentation`). When `K` contains a
 primitive `m`-th root of unity, the results above evaluate them.
 
@@ -49,9 +51,10 @@ primitive `m`-th root of unity, the results above evaluate them.
 * `Representation.brauerCharacter_augmentationSubrepresentation`: the Brauer character of the
   augmentation subrepresentation is that of `k[Ω]` less `1`.
 * `Representation.brauerCharacter_baseChange_ofMulAction`,
-  `Representation.brauerCharacter_baseChange_augmentationSubrepresentation`: over a field `k`
-  without roots of unity, the scalar extensions of `k[Ω]` and of its augmentation subrepresentation
-  to `K` have the Brauer characters of `K[Ω]` and of its augmentation subrepresentation.
+  `Representation.brauerCharacter_baseChange_augmentationSubrepresentation`: for every field `k`,
+  which need not contain a primitive `m`-th root of unity, the scalar extensions of `k[Ω]` and of
+  its augmentation subrepresentation to `K` have the Brauer characters of `K[Ω]` and of its
+  augmentation subrepresentation.
 
 ## References
 
@@ -161,8 +164,7 @@ theorem brauerCharacter_baseChange_ofMulAction (τ' : rootsOfUnity m K ≃* root
     (g : G) :
     ((ofMulAction k G Ω).baseChange K).brauerCharacter p τ' g =
       (ofMulAction K G Ω).brauerCharacter p τ' g :=
-  brauerCharacter_baseChange_eq_of_charpoly p _ K _ τ'
-    (charpoly_ofMulAction_map (algebraMap k K) g).symm
+  congrFun (Equiv.brauerCharacter_eq p τ' (baseChangeOfMulActionEquiv k K G Ω)) g
 
 omit [IsDomain L] in
 /-- **The Brauer character of the scalar extension of the augmentation subrepresentation** of
