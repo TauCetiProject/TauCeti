@@ -48,6 +48,8 @@ The motivating instance is a degree-`2` field extension `E/F`, where this embeds
 ## Main results
 
 * `TauCeti.unitsLeftMulMatrix_injective`: the embedding is injective.
+* `TauCeti.toMatrix_algEquiv_mul_leftMulMatrix`, `TauCeti.conj_unitsLeftMulMatrix`: an algebra
+  isomorphism `S ≃ₐ[R] T` conjugates the embedding of `Sˣ` into that of `Tˣ`, by its matrix.
 * `TauCeti.val_det_unitsLeftMulMatrix`: its determinant is `Algebra.norm R`.
 * `TauCeti.trace_unitsLeftMulMatrix`: its trace is `Algebra.trace R S`.
 
@@ -97,6 +99,28 @@ theorem unitsLeftMulMatrix_map_algebraMap (r : Rˣ) :
   ext : 1
   rw [coe_unitsLeftMulMatrix, Units.coe_map, MonoidHom.coe_ofClass,
     Algebra.leftMulMatrix_algebraMap, Matrix.GeneralLinearGroup.coe_scalar]
+
+variable {T : Type*} [Semiring T] [Algebra R T] (bT : Module.Basis ι R T)
+
+/-- The matrix of an algebra isomorphism `e : S ≃ₐ[R] T`, in bases `b` and `bT`, intertwines left
+multiplication by `x` and by `e x`. -/
+theorem toMatrix_algEquiv_mul_leftMulMatrix (e : S ≃ₐ[R] T) (x : S) :
+    LinearMap.toMatrix b bT e.toLinearMap * Algebra.leftMulMatrix b x =
+      Algebra.leftMulMatrix bT (e x) * LinearMap.toMatrix b bT e.toLinearMap := by
+  rw [Algebra.leftMulMatrix_apply, Algebra.leftMulMatrix_apply, ← LinearMap.toMatrix_comp,
+    ← LinearMap.toMatrix_comp]
+  congr 1
+  exact LinearMap.ext fun y ↦ by simp
+
+/-- Conjugating by the matrix of an algebra isomorphism `e : S ≃ₐ[R] T`, in bases `b` and `bT`,
+carries left multiplication by a unit `u` to left multiplication by its image under `e`. -/
+theorem conj_unitsLeftMulMatrix (e : S ≃ₐ[R] T) {g : GL ι R}
+    (hg : (g : Matrix ι ι R) = LinearMap.toMatrix b bT e.toLinearMap) (u : Sˣ) :
+    MulAut.conj g (unitsLeftMulMatrix b u) = unitsLeftMulMatrix bT (Units.map (e : S →* T) u) := by
+  ext : 1
+  rw [MulAut.conj_apply, Units.val_mul, Units.val_mul, coe_unitsLeftMulMatrix,
+    coe_unitsLeftMulMatrix, Units.coe_map, MonoidHom.coe_ofClass, hg,
+    toMatrix_algEquiv_mul_leftMulMatrix, ← hg, mul_assoc, Units.mul_inv, mul_one]
 
 end Semiring
 
