@@ -14,9 +14,11 @@ import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Basic
 # Hodge–Tate frames and kernel elimination from diagonal-power period matrices
 
 For a commutative ring `R` with `θ : R →+* ℂ_p`, a faithful `R`-algebra `K` (such as
-`B_dR⁺ ⊆ B_dR`), and a unit `t : Kˣ` on which `φK` acts by `c : Rˣ` with `θ c = χ(g)`,
-invariance `N * (W * diag (t ^ k i)).map φK = W * diag (t ^ k i)` implies the column Hodge–Tate
-equation for `W.map θ` (`PadicComplex.col_eq_of_mul_diagonal_zpow_eq`). Any matrix satisfying this
+`B_dR⁺ ⊆ B_dR`), ring endomorphisms `φR` of `R` and `φK` of `K` such that `φK` extends `φR` on `R`
+and `θ ∘ φR = g • θ`, and a unit `t : Kˣ` with `φK t = c • t` (`c : Rˣ`) and
+`θ c = twist 1 g.toRingEquiv`, invariance `N * (W * diag (t ^ k i)).map φK = W * diag (t ^ k i)`
+implies the column Hodge–Tate equation for `W.map θ`
+(`PadicComplex.col_eq_of_mul_diagonal_zpow_eq`). Any matrix satisfying this
 equation intertwines the twisted Galois action with `v ↦ N *ᵥ (g • v)`
 (`PadicComplex.mulVec_twist_of_col_eq`), so along `F ≥ 𝓝 1` a singular such matrix admits an
 algebraic, integral, single-weight-supported, eventually `F`-fixed kernel vector with a coordinate
@@ -118,8 +120,8 @@ variable {p : ℕ} [Fact p.Prime] {ι R K : Type*} [Fintype ι] [DecidableEq ι]
   [CommRing R] [CommRing K] [Algebra R K] [FaithfulSMul R K]
 
 /-- Invariance of `W * diag (t ^ k i)` under `M ↦ N * M.map φK` over a faithful `R`-algebra `K`
-implies the column Hodge–Tate equation of weights `k` for `W.map θ` when `φK t = c • t` with
-`θ c = twist 1 g.toRingEquiv`. -/
+implies the column Hodge–Tate equation of weights `k` for `W.map θ`, when `φK` extends `φR` on `R`,
+`θ ∘ φR = g • θ`, `φK t = c • t`, and `θ c = twist 1 g.toRingEquiv`. -/
 theorem col_eq_of_mul_diagonal_zpow_eq {θ : R →+* ℂ_[p]}
     {g : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p} {φR : R →+* R} {φK : K →+* K}
     (hφ : ∀ x : R, φK (algebraMap R K x) = algebraMap R K (φR x))
@@ -131,20 +133,21 @@ theorem col_eq_of_mul_diagonal_zpow_eq {θ : R →+* ℂ_[p]}
       W.map (algebraMap R K) * Matrix.diagonal fun i ↦ ((t ^ k i : Kˣ) : K)) (l : ι) :
     N.map θ *ᵥ (g • (W.map θ).col l) = twist (-k l) g.toRingEquiv • (W.map θ).col l := by
   have htz (n : ℤ) : φK ((t ^ n : Kˣ) : K) = algebraMap R K ((c ^ n : Rˣ) : R) * (t ^ n : Kˣ) := by
-    have hz := congrArg (fun u : Kˣ ↦ ((u ^ n : Kˣ) : K))
-      (Units.ext ht : Units.map φK.toMonoidHom t = Units.map (algebraMap R K).toMonoidHom c * t)
+    have hu : Units.map φK.toMonoidHom t = Units.map (algebraMap R K).toMonoidHom c * t :=
+      Units.ext (by
+        simpa only [Units.coe_map, Units.val_mul, RingHom.toMonoidHom_eq_coe,
+          MonoidHom.coe_ofClass] using ht)
+    have hz := congrArg (fun u : Kˣ ↦ ((u ^ n : Kˣ) : K)) hu
     rwa [← map_zpow, mul_zpow, ← map_zpow] at hz
   have hθc (n : ℤ) : θ ((c ^ n : Rˣ) : R) = twist n g.toRingEquiv := by
+    have hu : Units.map θ.toMonoidHom c = Units.mk0 (twist 1 g.toRingEquiv) (twist_ne_zero 1 _) :=
+      Units.ext (by
+        simpa only [Units.coe_map, Units.val_mk0, RingHom.toMonoidHom_eq_coe,
+          MonoidHom.coe_ofClass] using hc)
     have hz : θ ((c ^ n : Rˣ) : R) = (twist 1 g.toRingEquiv) ^ n := by
-      have h := congrArg (fun u : ℂ_[p]ˣ ↦ ((u ^ n : ℂ_[p]ˣ) : ℂ_[p])) (Units.ext hc :
-        Units.map θ.toMonoidHom c = Units.mk0 (twist 1 g.toRingEquiv) (twist_ne_zero 1 _))
+      have h := congrArg (fun u : ℂ_[p]ˣ ↦ ((u ^ n : ℂ_[p]ˣ) : ℂ_[p])) hu
       rwa [← map_zpow, Units.val_zpow_eq_zpow_val, Units.val_mk0] at h
-    rw [hz]; clear hz
-    induction n with
-    | zero => simp [twist_zero]
-    | succ m ih => rw [zpow_add_one₀ (twist_ne_zero 1 _), ih, ← twist_add]
-    | pred m ih =>
-      rw [zpow_sub_one₀ (twist_ne_zero 1 _), ih, ← twist_neg, ← twist_add, sub_eq_add_neg]
+    rw [hz, ← twist_zsmul, smul_eq_mul, mul_one]
   funext i
   have hentry : (∑ m, N i m * φR (W m l)) * ((c ^ k l : Rˣ) : R) = W i l := by
     apply FaithfulSMul.algebraMap_injective R K
@@ -169,8 +172,10 @@ variable {θ : R →+* ℂ_[p]}
   {φK : (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) → K →+* K}
   {t : Kˣ} {c : (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) → Rˣ}
 
-/-- Kernel elimination for a singular reduction `W.map θ` of an eventually invariant diagonal-power
-period matrix `W * diag (t ^ k i)` along `F ≥ 𝓝 1`. -/
+/-- Kernel elimination for a singular reduction `W.map θ` of a diagonal-power period matrix
+`W * diag (t ^ k i)` that is eventually invariant along `F ≥ 𝓝 1` under `M ↦ N g * M.map (φK g)`,
+assuming the `θ`/`φR`/`φK`/`t`/`c` compatibility hypotheses of `col_eq_of_mul_diagonal_zpow_eq`
+for all `g`. -/
 theorem exists_mem_ker_of_not_isUnit_mul_diagonal_zpow
     {F : Filter (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)} (hF : 𝓝 1 ≤ F)
     (hφ : ∀ g x, φK g (algebraMap R K x) = algebraMap R K (φR g x))
@@ -187,8 +192,11 @@ theorem exists_mem_ker_of_not_isUnit_mul_diagonal_zpow
   exists_mem_ker_of_not_isUnit_of_col_eq hF (N := fun g ↦ (N g).map θ) hW <|
     hinv.mono fun g hg ↦ col_eq_of_mul_diagonal_zpow_eq (hφ g) (hθ g) (ht g) (hc g) hg
 
-/-- An invertible reduction `W.map θ` of an eventually invariant diagonal-power period matrix
-`W * diag (t ^ k i)` near `1` is a column Hodge–Tate frame of weights `k`. -/
+/-- An invertible reduction `W.map θ` of a diagonal-power period matrix `W * diag (t ^ k i)`
+that is eventually invariant along `comap j (𝓝 1)` under the matrix of `ρ g` in `e` via `α`
+(`M ↦ (((ρ g).toMatrix e e).map α).map (algebraMap R K) * M.map (φK (j g))`), with `θ.comp α = γ`
+and the `θ`/`φR`/`φK`/`t`/`c` compatibility hypotheses of `col_eq_of_mul_diagonal_zpow_eq`, is a
+column Hodge–Tate frame of weights `k`. -/
 theorem isHodgeTateFrame_of_mul_diagonal_zpow {Γ A T : Type*} [Monoid Γ] [CommSemiring A]
     [AddCommMonoid T] [Module A T] {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)}
     {ρ : Representation A Γ T} {γ : A →+* ℂ_[p]} {e : Module.Basis ι A T}
