@@ -32,9 +32,8 @@ seen as a manifold over itself.
 * **Local versus global `Lᵖ`.** The constant `1` is locally `Lᵖ` for every `p`, but for
   `0 < p < ∞` it is not in `Lᵖ(eˣ dx)`, since `∫ eˣ dx = ∞`
   (`TauCeti.RealLineMeasureCheck.not_memLp_one_expMeasure`); at `p = ∞` it is, with
-  `‖1‖_{L^∞} = 1` (`TauCeti.RealLineMeasureCheck.eLpNorm_one_top_expMeasure`). So the global
-  `Lᵖ` spaces of `dx` and `eˣ dx` differ while their local `Lᵖ` classes agree.
-* **A singular power.** `|x|^{-1/2}` is locally `Lᵖ` exactly for `p < 2`
+  `‖1‖_{L^∞} = 1` (`TauCeti.RealLineMeasureCheck.eLpNorm_one_top_expMeasure`).
+* **A singular power.** For finite `p`, `|x|^{-1/2}` is locally `Lᵖ` exactly when `p < 2`
   (`TauCeti.RealLineMeasureCheck.memLpLocM_abs_rpow_neg_half_iff`), and is then locally `Lᵖ` in
   every chart of the `C¹` maximal atlas
   (`TauCeti.RealLineMeasureCheck.memLpLoc_extend_abs_rpow_neg_half`).
@@ -157,25 +156,11 @@ theorem eLpNorm_one_top_expMeasure : eLpNorm (fun _ : ℝ ↦ (1 : ℝ)) ∞ exp
 
 /-! ### A singular power -/
 
-private theorem memLpLoc_univ_abs_rpow_iff {p : ℝ≥0∞} (hp : p ≠ ∞) {s : ℝ} :
-    MemLpLoc p univ (fun x : ℝ ↦ |x| ^ s) ↔ -1 < s * p.toReal := by
-  have hfin : (Module.finrank ℝ ℝ : ℝ) = 1 := by simp
-  simp only [← Real.norm_eq_abs]
-  constructor
-  · intro h
-    have hK := memLpLoc_iff.1 h (Metric.closedBall 0 1) (subset_univ _)
-      (isCompact_closedBall 0 1)
-    rw [Metric.isBounded_closedBall.memLp_norm_rpow_restrict_iff
-      (Metric.closedBall_mem_nhds 0 one_pos) hp, hfin] at hK
-    exact hK
-  · intro h
-    refine memLpLoc_iff.2 fun K _ hK ↦ ?_
-    exact hK.isBounded.memLp_norm_rpow_restrict hp (by rwa [hfin])
-
-/-- `|x|^{-1/2}` is locally `Lᵖ` on the line exactly for `p < 2`. -/
+/-- For finite `p`, `|x|^{-1/2}` is locally `Lᵖ` on the line exactly when `p < 2`. -/
 theorem memLpLocM_abs_rpow_neg_half_iff {p : ℝ≥0∞} (hp : p ≠ ∞) :
     MemLpLocM 𝓘(ℝ, ℝ) p (fun x : ℝ ↦ |x| ^ (-1 / 2 : ℝ)) ↔ p < 2 := by
-  rw [memLpLocM_modelWithCornersSelf_iff, memLpLoc_univ_abs_rpow_iff hp]
+  simp only [memLpLocM_modelWithCornersSelf_iff, ← Real.norm_eq_abs,
+    memLpLoc_norm_rpow_iff_lt_finrank Filter.univ_mem hp, Module.finrank_self, Nat.cast_one]
   rw [← ENNReal.toReal_lt_toReal hp (by simp), ENNReal.toReal_ofNat]
   constructor <;> intro h <;> linarith
 
@@ -192,18 +177,18 @@ theorem memLpLoc_extend_abs_rpow_neg_half {p : ℝ≥0∞} (hp : p < 2)
 /-- `|x|^{-1/3}` is locally `L²` on the line. -/
 theorem memLpLocM_abs_rpow_neg_third :
     MemLpLocM 𝓘(ℝ, ℝ) 2 (fun x : ℝ ↦ |x| ^ (-1 / 3 : ℝ)) := by
-  rw [memLpLocM_modelWithCornersSelf_iff, memLpLoc_univ_abs_rpow_iff (by simp)]
+  simp only [memLpLocM_modelWithCornersSelf_iff, ← Real.norm_eq_abs,
+    memLpLoc_norm_rpow_iff_lt_finrank Filter.univ_mem ENNReal.ofNat_ne_top]
   norm_num
 
 /-- `∫_{-1}^{1} |x|^{-2/3} dx = 6`. -/
 theorem integral_abs_rpow_neg_two_thirds : ∫ x in (-1 : ℝ)..1, |x| ^ (-2 / 3 : ℝ) = 6 := by
   have h := integral_norm_rpow_ball (E := ℝ) (mu := volume) (s := -2 / 3) (by norm_num)
     zero_le_one
-  rw [intervalIntegral.integral_of_le (by norm_num), integral_Ioc_eq_integral_Ioo]
-  rw [Real.ball_eq_Ioo, Real.volume_real_Ioo] at h
+  rw [Real.ball_eq_Ioo, zero_sub, zero_add] at h
   simp only [Real.norm_eq_abs] at h
-  norm_num at h
-  rw [show (-2 / 3 : ℝ) = -(2 / 3) by ring, h]
+  rw [intervalIntegral.integral_of_le (by norm_num), integral_Ioc_eq_integral_Ioo, h]
+  norm_num [Real.volume_real_Ioo]
 
 /-- Composing `|x|^{-1/3}` with the homeomorphism `y ↦ y³` gives `|y|⁻¹`. -/
 theorem abs_rpow_neg_third_comp_cube :
