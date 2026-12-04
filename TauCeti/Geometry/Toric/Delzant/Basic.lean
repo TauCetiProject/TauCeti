@@ -195,6 +195,18 @@ theorem facetPairing_eq_zero_iff {j : ι} : facetPairing i u j = 0 ↔ i (u j) =
   · ext x
     simp [h]
 
+/-- The facets in `s`, active at `v`, pass through `v`. -/
+theorem apply_eq_of_coe_eq_activeSet {s : Finset ι} {v : StrongDual ℝ V}
+    (hs : (s : Set ι) = activeSet (facetPairing i u) c v) : ∀ j ∈ s, v (i (u j)) = c j :=
+  fun j hj ↦ by rwa [← Finset.mem_coe, hs, mem_activeSet, facetPairing_apply] at hj
+
+/-- If all the coordinates `⟨x, u j⟩ - c j`, `j ∈ s`, of `x` relative to the facets but the
+`j₀`-th vanish, their sum is the `j₀`-th. -/
+theorem sum_apply_sub_eq_single_of_mem {s : Finset ι} {x : StrongDual ℝ V} {j₀ : ι}
+    (hj₀ : j₀ ∈ s) (h : ∀ j ∈ s, j ≠ j₀ → x (i (u j)) = c j) :
+    ∑ j ∈ s, (x (i (u j)) - c j) = x (i (u j₀)) - c j₀ :=
+  Finset.sum_eq_single_of_mem j₀ hj₀ fun k hk hkj ↦ by rw [h k hk hkj, sub_self]
+
 theorem isSmoothVertex_def {x : StrongDual ℝ V} :
     IsSmoothVertex i u c x ↔
       ∃ b : Module.Basis (activeSet (facetPairing i u) c x) ℤ N, ∀ j, b j = u j :=
