@@ -50,8 +50,9 @@ therefore neither zero nor a unit
 which is why the torsion of a based complex over a Novikov ring with torsion in its deck group is
 read in the whole total ring of fractions, not in its units. Unlike the Novikov ring of `ℤ/2` with
 the zero period (`TauCeti.RingTheory.NovikovSeries.Examples.PartialAcyclicity`), whose total ring
-of fractions is `ℚ × ℚ`, here the period is nonzero and the components are Laurent series fields,
-in which the series `1 - X` of the free factor is inverted.
+of fractions is `ℚ × ℚ`, here the period is nonzero and the characters `χ_s` embed the
+components into the Laurent series field `ℚ⸨X⸩`, where the series `1 - X` of the free factor
+becomes invertible.
 
 ## Main definitions
 
@@ -106,9 +107,23 @@ theorem period_apply (h : ℤ × ZMod 2) : period h = h.1 :=
 def torsionDeck : NovikovSeries ℤ (ℤ × ZMod 2) period :=
   single (0, 1) 1
 
+/-- The deck monomial `g` is the monomial `e^(0, 1)`. -/
+theorem torsionDeck_def : torsionDeck = single (0, 1) 1 :=
+  (rfl)
+
 /-- The deck monomial `t = e^(1, 0)` of the generator of the free factor `ℤ`, of period `1`. -/
 def freeDeck : NovikovSeries ℤ (ℤ × ZMod 2) period :=
   single (1, 0) 1
+
+/-- The deck monomial `t` is the monomial `e^(1, 0)`. -/
+theorem freeDeck_def : freeDeck = single (1, 0) 1 :=
+  (rfl)
+
+/-- The deck monomial `g` of the torsion factor squares to `1`. -/
+@[simp]
+theorem torsionDeck_mul_torsionDeck : torsionDeck * torsionDeck = 1 := by
+  rw [torsionDeck_def, single_mul_single, mul_one]
+  rfl
 
 /-- The sign character `(n, ε) ↦ s ^ ε` of `ℤ × ℤ/2`, for a sign `s`. -/
 private def sign (s : ℤˣ) : Multiplicative (ℤ × ZMod 2) →* ℤ :=
@@ -148,10 +163,16 @@ theorem coeff_character (s : ℤˣ) (a : NovikovSeries ℤ (ℤ × ZMod 2) perio
     rintro ⟨m, ε⟩ ⟨-, rfl⟩
     fin_cases ε
     exacts [Finset.mem_insert_self _ _, Finset.mem_insert_of_mem (Finset.mem_singleton_self _)]
-  rw [character, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
-    coeff_toLaurentSeries, RingHom.comp_apply, mapRingHom_apply,
-    coeff_map_eq_sum _ _ _ _ _ hs (by simp), Finset.sum_pair (by simp)]
+  simp only [character, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
+    coeff_toLaurentSeries, mapRingHom_apply]
+  rw [coeff_map_eq_sum _ _ _ _ _ hs (by simp), Finset.sum_pair (by simp)]
   simp [sign_zero, sign_one]
+
+/-- The character `χ_s` vanishes on `a` exactly when `a(n, 0) + s a(n, 1) = 0` for every `n`. -/
+theorem character_eq_zero_iff {s : ℤˣ} {a : NovikovSeries ℤ (ℤ × ZMod 2) period} :
+    character s a = 0 ↔ ∀ n, a.coeff (n, 0) + s * a.coeff (n, 1) = 0 := by
+  simp only [HahnSeries.ext_iff, funext_iff, coeff_character, HahnSeries.coeff_zero,
+    Int.cast_eq_zero]
 
 /-- The character `χ_s` sends the deck monomial `g` of the torsion factor to the sign `s`. -/
 @[simp]
@@ -176,12 +197,10 @@ private theorem two_ne_zero_laurentSeries : (2 : ℚ⸨X⸩) ≠ 0 := by
 private theorem mul_one_add_eq_zero_of_character_eq_zero {s : ℤˣ}
     {a : NovikovSeries ℤ (ℤ × ZMod 2) period} (h : character s a = 0) :
     a * (1 + single (0, 1) (s : ℤ)) = 0 := by
-  have hn (m : ℤ) : a.coeff (m, 0) + s * a.coeff (m, 1) = 0 := by
-    have := congrArg (fun f : ℚ⸨X⸩ ↦ f.coeff m) h
-    simpa only [coeff_character, HahnSeries.coeff_zero, Int.cast_eq_zero] using this
+  have hn := character_eq_zero_iff.1 h
   have hs : (s : ℤ) * s = 1 := by rw [← Units.val_mul, Int.units_mul_self, Units.val_one]
   ext ⟨n, ε⟩
-  rw [mul_add, mul_one, coeff_add, coeff_mul_single, coeff_zero, Prod.mk_sub_mk, sub_zero,
+  simp only [mul_add, mul_one, coeff_add, coeff_mul_single, coeff_zero, Prod.mk_sub_mk, sub_zero,
     CharTwo.sub_eq_add]
   obtain rfl | rfl : ε = 0 ∨ ε = 1 := by decide +revert
   · simpa [mul_comm] using hn n
@@ -201,9 +220,8 @@ theorem character_ne_zero_of_mem_nonZeroDivisors (s : ℤˣ)
 theorem eq_zero_of_character_eq_zero {a : NovikovSeries ℤ (ℤ × ZMod 2) period}
     (h₁ : character 1 a = 0) (h₂ : character (-1) a = 0) : a = 0 := by
   ext ⟨n, ε⟩
-  have e₁ := congrArg (fun f : ℚ⸨X⸩ ↦ f.coeff n) h₁
-  have e₂ := congrArg (fun f : ℚ⸨X⸩ ↦ f.coeff n) h₂
-  simp only [coeff_character, HahnSeries.coeff_zero, Int.cast_eq_zero] at e₁ e₂
+  have e₁ := character_eq_zero_iff.1 h₁ n
+  have e₂ := character_eq_zero_iff.1 h₂ n
   obtain rfl | rfl : ε = 0 ∨ ε = 1 := by decide +revert
   all_goals push_cast at e₁ e₂; simp only [coeff_zero]; omega
 
@@ -220,6 +238,14 @@ def fractionCharacter (s : ℤˣ) :
 theorem fractionCharacter_algebraMap (s : ℤˣ) (a : NovikovSeries ℤ (ℤ × ZMod 2) period) :
     fractionCharacter s (algebraMap _ _ a) = character s a :=
   IsLocalization.lift_eq _ _
+
+/-- On a fraction `a / d`, the extended character is `χ_s a / χ_s d`. -/
+theorem fractionCharacter_mk' (s : ℤˣ) (a : NovikovSeries ℤ (ℤ × ZMod 2) period)
+    (d : nonZeroDivisors (NovikovSeries ℤ (ℤ × ZMod 2) period)) :
+    fractionCharacter s (IsLocalization.mk' _ a d) = character s a / character s d := by
+  rw [eq_div_iff (character_ne_zero_of_mem_nonZeroDivisors s d.property),
+    ← fractionCharacter_algebraMap, ← _root_.map_mul, IsLocalization.mk'_spec,
+    fractionCharacter_algebraMap]
 
 /-- The two characters together embed the total ring of fractions of `Nov(ℤ, ℤ × ℤ/2, period)`
 into the product `ℚ⸨X⸩ × ℚ⸨X⸩` of two Laurent series fields. -/
@@ -268,6 +294,7 @@ theorem nontrivial_maximalSpectrum :
 
 /-- The components of the componentwise inverse of an element of the Novikov ring are the inverses
 of its components: `χ_s (a⁺) = (χ_s a)⁻¹`, which is `0` when `χ_s a = 0`. -/
+@[simp]
 theorem fractionCharacter_componentwiseInv (s : ℤˣ) (a : NovikovSeries ℤ (ℤ × ZMod 2) period) :
     fractionCharacter s (IsArtinianRing.componentwiseInv (algebraMap _ _ a)) =
       (character s a)⁻¹ := by
@@ -280,6 +307,10 @@ theorem fractionCharacter_componentwiseInv (s : ℤˣ) (a : NovikovSeries ℤ (�
 component where `g = 1`. -/
 def mixedDifferential : NovikovSeries ℤ (ℤ × ZMod 2) period :=
   (1 + torsionDeck) * (1 - freeDeck)
+
+/-- The series `mixedDifferential` is `(1 + g) (1 - t)`. -/
+theorem mixedDifferential_def : mixedDifferential = (1 + torsionDeck) * (1 - freeDeck) :=
+  (rfl)
 
 /-- On the component where `g = 1`, the series `(1 + g) (1 - t)` is `2 (1 - X)`. -/
 @[simp]
@@ -301,7 +332,7 @@ theorem prod_fractionCharacter_componentwiseInv_mixedDifferential :
     ((fractionCharacter 1).prod (fractionCharacter (-1)))
         (IsArtinianRing.componentwiseInv (algebraMap _ _ mixedDifferential)) =
       ((2 * (1 - HahnSeries.single 1 1))⁻¹, 0) := by
-  simp [fractionCharacter_componentwiseInv]
+  simp
 
 variable {G : Type*} [Group G]
   (m' : G →* (FractionRing (NovikovSeries ℤ (ℤ × ZMod 2) period))ˣ)
