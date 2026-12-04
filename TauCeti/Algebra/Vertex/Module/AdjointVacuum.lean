@@ -58,13 +58,22 @@ theorem vacuum_eval_injective :
 
 end Hom
 
+end TauCeti.FormalVertexAxioms.WeakModule
+
+namespace Submodule
+
+variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
+  [HasUniqueDiv V] {A : TauCeti.FormalVertexAxioms R V}
+
+open scoped VertexOperator
+
 /-- A stable submodule of the adjoint action containing the vacuum contains every state. -/
 theorem eq_top_of_adjoint_vacuum_mem (p : Submodule R V)
     (hp : A.adjointWeakModule.IsStable p) (hv : A.vacuum ∈ p) : p = ⊤ := by
   apply top_unique
   intro a _
   have h := (A.adjointWeakModule.isStable_iff p).1 hp a (-1) A.vacuum hv
-  simpa only [FormalVertexAxioms.adjointWeakModule_field,
-    FormalVertexAxioms.ncoeff_neg_one_field_apply_vacuum] using h
+  simpa only [TauCeti.FormalVertexAxioms.adjointWeakModule_field,
+    TauCeti.FormalVertexAxioms.ncoeff_neg_one_field_apply_vacuum] using h
 
-end TauCeti.FormalVertexAxioms.WeakModule
+end Submodule
