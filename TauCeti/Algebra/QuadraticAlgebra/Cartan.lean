@@ -15,6 +15,8 @@ public import TauCeti.Algebra.QuadraticAlgebra.UnitMatrix
 -- `Algebra.leftMulMatrix_quadraticAlgebra`.
 public import Mathlib.RingTheory.QuadraticAlgebra
 public import Mathlib.GroupTheory.Index
+-- `MonoidHom.range_eq_map_conj`, in two proofs.
+import TauCeti.GroupTheory.Subgroup.RangeConj
 -- `QuadraticAlgebra.algEquivProdOfIdempotent`, in one proof only.
 import TauCeti.Algebra.QuadraticAlgebra.Split
 
@@ -395,17 +397,6 @@ theorem map_extendedCartan_le :
 
 end Functoriality
 
-/-- If `f z = c * g (e z) * c⁻¹` for a multiplicative equivalence `e`, then the range of `f` is
-the conjugate of the range of `g` by `c`. -/
-private theorem range_eq_map_conj {G H K : Type*} [Group G] [Group H] [Group K] (f : G →* K)
-    (g : H →* K) (e : G ≃* H) (c : K) (h : ∀ z, f z = c * g (e z) * c⁻¹) :
-    f.range = g.range.map (MulAut.conj c).toMonoidHom := by
-  have hf : f = ((MulAut.conj c).toMonoidHom.comp g).comp e.toMonoidHom := by
-    ext z
-    simp [h]
-  rw [hf, MonoidHom.range_comp, MonoidHom.range_eq_top.2 e.surjective, ← MonoidHom.range_eq_map,
-    MonoidHom.range_comp]
-
 section ChangeGenerator
 
 variable {a' b' : R} (u : Rˣ) (k : R) (ha : a' = (u : R) ^ 2 * a - (u : R) * b * k - k ^ 2)
@@ -430,9 +421,10 @@ conjugates the Cartan subgroup of `QuadraticAlgebra R a' b'` onto that of
 `QuadraticAlgebra R a b` by `!![1, k; 0, u]`. -/
 theorem cartan_eq_map_conj_changeGeneratorEquiv :
     cartan a b = (cartan a' b').map (MulAut.conj (GL2Borel.mk 1 u k)).toMonoidHom := by
-  refine range_eq_map_conj _ _
-    (Units.mapEquiv (changeGeneratorEquiv a b u k ha hb : QuadraticAlgebra R a' b' ≃* _)).symm
-    _ fun z ↦ ?_
+  refine MonoidHom.range_eq_map_conj _ _
+    (Units.mapEquiv
+      (changeGeneratorEquiv a b u k ha hb : QuadraticAlgebra R a' b' ≃* _)).symm.toMonoidHom
+    (MulEquiv.surjective _) _ fun z ↦ ?_
   rw [← unitsLeftMulMatrix_changeGeneratorEquiv u k ha hb]
   exact congrArg _ (Units.ext
     ((changeGeneratorEquiv a b u k ha hb).apply_symm_apply (z : QuadraticAlgebra R a b)).symm)
@@ -477,6 +469,7 @@ theorem periodMatrixGroup_eq_map_conj_cartan :
     rw [MonoidHom.range_comp, MonoidHom.range_eq_top.2 periodUnitMatrixEquiv.surjective,
       ← MonoidHom.range_eq_map, Subgroup.range_subtype]
   rw [← hp]
-  exact range_eq_map_conj _ _ (MulEquiv.refl _) _ fun z ↦ (coe_periodUnitMatrixEquiv z).trans (h z)
+  exact MonoidHom.range_eq_map_conj _ _ (MonoidHom.id _) Function.surjective_id _
+    fun z ↦ (coe_periodUnitMatrixEquiv z).trans (h z)
 
 end QuadraticAlgebra
