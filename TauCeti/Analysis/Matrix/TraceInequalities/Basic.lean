@@ -116,10 +116,11 @@ theorem convexOn_re_trace_cfc {f : ℝ → ℝ} {I : Set ℝ} (hf : ConvexOn ℝ
           hC.eigenvectorUnitary) i i) +
         b * RCLike.re (((hC.eigenvectorUnitary : Matrix ι ι 𝕜)ᴴ * B *
           hC.eigenvectorUnitary) i i) := by
-    have h := congrFun₂ hC.conjStarAlgAut_star_eigenvectorUnitary i i
-    simp only [Unitary.conjStarAlgAut_star_apply, diagonal_apply_eq, Function.comp_apply] at h
+    have h := congrFun₂ hC.star_eigenvectorUnitary_mul_mul_eigenvectorUnitary i i
+    simp only [star_eq_conjTranspose, diagonal_apply_eq, Function.comp_apply] at h
     rw [← RCLike.ofReal_re (K := 𝕜) (hC.eigenvalues i), ← h]
-    simp [star_eq_conjTranspose, Matrix.mul_add, Matrix.add_mul, RCLike.smul_re]
+    simp only [Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul, Matrix.smul_mul,
+      Matrix.add_apply, Matrix.smul_apply, map_add, RCLike.smul_re]
   have hC {A B : Matrix ι ι 𝕜} (hA : A.IsHermitian) (hB : B.IsHermitian) (a b : ℝ) :
       (a • A + b • B).IsHermitian :=
     (hA.smul (IsSelfAdjoint.all a)).add (hB.smul (IsSelfAdjoint.all b))
