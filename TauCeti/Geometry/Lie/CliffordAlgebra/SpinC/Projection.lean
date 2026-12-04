@@ -233,27 +233,6 @@ theorem coe_realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv :
 
 /-! ### The central direction -/
 
-/-- The squaring map of the circle doubles the tangent vectors at the identity. -/
-private theorem mfderiv_sq_one (v : GroupLieAlgebra (𝓡 1) Circle) :
-    mfderiv (𝓡 1) (𝓡 1) (fun z : Circle ↦ z ^ 2) 1 v = (2 : ℝ) • v := by
-  have hdiag : MDifferentiableAt (𝓡 1) ((𝓡 1).prod (𝓡 1)) (fun z : Circle ↦ (z, z)) 1 :=
-    mdifferentiableAt_id.prodMk mdifferentiableAt_id
-  have hmul : MDifferentiableAt ((𝓡 1).prod (𝓡 1)) (𝓡 1)
-      (fun p : Circle × Circle ↦ p.1 * p.2) ((1 : Circle), (1 : Circle)) :=
-    (contMDiff_mul (𝓡 1) 1).mdifferentiableAt one_ne_zero
-  -- Squaring is multiplication after the diagonal; generalize to rewrite the dependent `mfderiv`.
-  suffices h : ∀ f : Circle → Circle,
-      f = (fun p : Circle × Circle ↦ p.1 * p.2) ∘ (fun z ↦ (z, z)) →
-        mfderiv (𝓡 1) (𝓡 1) f 1 v = (2 : ℝ) • v from
-    h _ (funext fun z ↦ by simp [sq])
-  have hd : mfderiv (𝓡 1) ((𝓡 1).prod (𝓡 1)) (fun z : Circle ↦ (z, z)) 1 v = (v, v) := by
-    rw [show (fun z : Circle ↦ (z, z)) = fun z ↦ (id z, id z) from rfl,
-      mfderiv_prodMk mdifferentiableAt_id mdifferentiableAt_id, mfderiv_id]
-    rfl
-  rintro f rfl
-  rw [mfderiv_comp_apply_of_eq 1 hmul hdiag rfl, hd]
-  exact (mfderiv_mul_apply_one v v).trans (two_smul ℝ v).symm
-
 /-- **The central circle in `spinᶜ(n) ≃ so(n) × u(1)`.** The differential of `[s, z] ↦ (π(s), z²)`
 sends the tangent vector `v` of the central circle `[1, z]` to `(0, 2 v)`: the central circle has
 trivial rotation part and determinant `z²`. -/
@@ -280,7 +259,9 @@ theorem realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_groupLieAlgebraMap_of
     ← ContinuousLinearMap.comp_apply, ← MonoidHom.groupLieAlgebraMap_comp _ _ hφ hι,
     MonoidHom.groupLieAlgebraMap_apply, hcomp, mfderiv_prodMk mdifferentiableAt_const
       ((contMDiff_pow (I := 𝓡 1) (n := ∞) 2).mdifferentiableAt (by simp)), mfderiv_const]
-  exact Prod.ext rfl (mfderiv_sq_one v)
+  -- The first zero is that of the model space of `SO(n)`, the second that of its tangent Lie
+  -- algebra, which is the model space by definition.
+  exact Prod.ext rfl (GroupLieAlgebra.mfderiv_sq_one_apply v)
 
 /-- **The inverse of `spinᶜ(n) ≃ so(n) × u(1)` on `u(1)`.** An infinitesimal change `v` of the
 determinant character lifts to the central circle with half its size: `(0, v)` corresponds to the

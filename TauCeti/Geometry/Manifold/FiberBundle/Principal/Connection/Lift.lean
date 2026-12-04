@@ -43,6 +43,9 @@ For `Spinᶜ(n)`, `SO(n) × U(1)` and `[s, z] ↦ (π(s), z²)` this is the `Spi
 
 * `TauCeti.PrincipalBundle.IsConnectionForm.liftForm`: the lift of connection forms is a
   connection form.
+* `TauCeti.PrincipalBundle.FiberProd.mpullback_mpullback_mpullback_eq_mpullback_proj`: if `f`
+  covers the identity of `B`, forms pulled back from `B` through the fibre product pull back along
+  `f` to forms pulled back from `B` to `R`.
 * `TauCeti.PrincipalBundle.FiberProd.liftForm_add_mpullback_proj_left`,
   `TauCeti.PrincipalBundle.FiberProd.liftForm_add_mpullback_proj_right`: changing one connection
   by a form from the base changes the lift by its pullback.
@@ -114,8 +117,8 @@ product form on its image `df(v)`. -/
 theorem liftForm_apply (x : ManifoldTotalSpace K R) (v : TangentSpace (IB.prod IK) x) :
     (liftForm hf e A A').val x ![v] =
       e.symm ((prodForm A A').val (f x) ![mfderiv (IB.prod IK) (IB.prod (IG.prod IH)) f x v]) := by
-  rw [liftForm, SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply, SmoothForm.mpullback_apply_one]
-  rfl
+  rw [liftForm, SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply, SmoothForm.mpullback_apply_one,
+    ContinuousLinearEquiv.coe_coe]
 
 /-- **Reading the lift through `e`.** Applying `e` to the lift gives the pullback of the product
 form. -/
@@ -124,6 +127,25 @@ theorem mapCoeff_liftForm :
       SmoothForm.mpullback f hf (prodForm A A') := by
   rw [liftForm, ← LinearMap.comp_apply, ← SmoothForm.mapCoeff_comp,
     ContinuousLinearEquiv.coe_comp_coe_symm, SmoothForm.mapCoeff_id, LinearMap.id_apply]
+
+/-- **Forms from the base pull back to forms from the base.** If `f` covers the identity of `B`
+and a smooth map `g` from the fibre product to a manifold `M` covers the identity of `B` through
+`p : M → B`, then pulling a form `b` on `B` back along `p`, `g` and `f` gives its pullback `π_R^* b`
+to `R`. -/
+theorem mpullback_mpullback_mpullback_eq_mpullback_proj {EM HM M F : Type*}
+    [NormedAddCommGroup EM] [NormedSpace ℝ EM] [TopologicalSpace HM] {IM : ModelWithCorners ℝ EM HM}
+    [TopologicalSpace M] [ChartedSpace HM M] [IsManifold IM 1 M]
+    [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (hproj : ∀ x, ManifoldTotalSpace.proj (G × H) (FiberProd P Q) (f x) =
+      ManifoldTotalSpace.proj K R x)
+    {g : ManifoldTotalSpace (G × H) (FiberProd P Q) → M} {p : M → B}
+    (hg : ContMDiff (IB.prod (IG.prod IH)) IM ∞ g) (hp : ContMDiff IM IB ∞ p)
+    (hgp : ∀ y, p (g y) = ManifoldTotalSpace.proj (G × H) (FiberProd P Q) y)
+    (b : SmoothForm IB B F 1) :
+    SmoothForm.mpullback f hf (SmoothForm.mpullback g hg (SmoothForm.mpullback p hp b)) =
+      SmoothForm.mpullback _ (ManifoldTotalSpace.contMDiff_proj ∞ K R IB IK) b := by
+  rw [SmoothForm.mpullback_mpullback, SmoothForm.mpullback_mpullback]
+  exact SmoothForm.mpullback_congr _ _ (funext fun x ↦ (hgp (f x)).trans (hproj x)) _
 
 /-- **Changing the first connection by a form from the base.** If `f` covers the identity of `B`,
 then replacing `A` by `A + π_P^* b` for an `EG`-valued one-form `b` on `B` adds to the lift the
@@ -137,13 +159,9 @@ theorem liftForm_add_mpullback_proj_left
       liftForm hf e A A' +
         SmoothForm.mapCoeff ((e.symm : EG × EH →L[ℝ] EK).comp (ContinuousLinearMap.inl ℝ EG EH))
           (SmoothForm.mpullback _ (ManifoldTotalSpace.contMDiff_proj ∞ K R IB IK) b) := by
-  have key : SmoothForm.mpullback f hf (SmoothForm.mpullback _ contMDiff_fiberwiseMap_fst
-      (SmoothForm.mpullback _ (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG) b)) =
-        SmoothForm.mpullback _ (ManifoldTotalSpace.contMDiff_proj ∞ K R IB IK) b := by
-    rw [SmoothForm.mpullback_mpullback, SmoothForm.mpullback_mpullback]
-    exact SmoothForm.mpullback_congr _ _ (funext fun x ↦ by
-      simpa only [Function.comp_apply, ManifoldTotalSpace.homeomorph_symm_fiberwiseMap] using
-        hproj x) _
+  have key := mpullback_mpullback_mpullback_eq_mpullback_proj hf hproj contMDiff_fiberwiseMap_fst
+    (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG) (fun y ↦ by
+      simp only [ManifoldTotalSpace.proj, ManifoldTotalSpace.homeomorph_symm_fiberwiseMap]) b
   rw [liftForm, liftForm, prodForm_add_left, map_add, map_add, SmoothForm.mpullback_mapCoeff, key,
     ← LinearMap.comp_apply (SmoothForm.mapCoeff (e.symm : EG × EH →L[ℝ] EK))
       (SmoothForm.mapCoeff (ContinuousLinearMap.inl ℝ EG EH)), ← SmoothForm.mapCoeff_comp]
@@ -160,13 +178,9 @@ theorem liftForm_add_mpullback_proj_right
       liftForm hf e A A' +
         SmoothForm.mapCoeff ((e.symm : EG × EH →L[ℝ] EK).comp (ContinuousLinearMap.inr ℝ EG EH))
           (SmoothForm.mpullback _ (ManifoldTotalSpace.contMDiff_proj ∞ K R IB IK) a) := by
-  have key : SmoothForm.mpullback f hf (SmoothForm.mpullback _ contMDiff_fiberwiseMap_snd
-      (SmoothForm.mpullback _ (ManifoldTotalSpace.contMDiff_proj ∞ H Q IB IH) a)) =
-        SmoothForm.mpullback _ (ManifoldTotalSpace.contMDiff_proj ∞ K R IB IK) a := by
-    rw [SmoothForm.mpullback_mpullback, SmoothForm.mpullback_mpullback]
-    exact SmoothForm.mpullback_congr _ _ (funext fun x ↦ by
-      simpa only [Function.comp_apply, ManifoldTotalSpace.homeomorph_symm_fiberwiseMap] using
-        hproj x) _
+  have key := mpullback_mpullback_mpullback_eq_mpullback_proj hf hproj contMDiff_fiberwiseMap_snd
+    (ManifoldTotalSpace.contMDiff_proj ∞ H Q IB IH) (fun y ↦ by
+      simp only [ManifoldTotalSpace.proj, ManifoldTotalSpace.homeomorph_symm_fiberwiseMap]) a
   rw [liftForm, liftForm, prodForm_add_right, map_add, map_add, SmoothForm.mpullback_mapCoeff, key,
     ← LinearMap.comp_apply (SmoothForm.mapCoeff (e.symm : EG × EH →L[ℝ] EK))
       (SmoothForm.mapCoeff (ContinuousLinearMap.inr ℝ EG EH)), ← SmoothForm.mapCoeff_comp]
