@@ -18,23 +18,26 @@ Let `R → S` be a map of commutative semirings, `K` a field with an `S`-algebra
 `μ : A ⊗[R] M →ₗ[S] N` corresponds by adjunction to `A →ₗ[S] (M →ₗ[R] N)`, which extends uniquely
 to `K ⊗[S] A →ₗ[K] (M →ₗ[R] N)`. Since `K` is a field, `K`-linear maps out of `K ⊗[S] A` can be
 prescribed freely on a `K`-linearly independent family or outside a subspace. Pulling back along
-`a ↦ 1 ⊗ₜ a` yields `S`-linear extensions `μ : A ⊗[R] M →ₗ[S] N` of arbitrary `f : M →ₗ[R] N`,
-characterized by `(1 : K) ⊗ₜ[S] a ≠ 0` (or `Nontrivial (K ⊗[S] A)` when `A` is an `S`-algebra and
-`a = 1`).
+`a ↦ 1 ⊗ₜ a` yields `S`-linear extensions `μ : A ⊗[R] M →ₗ[S] N` of arbitrary `f : M →ₗ[R] N`
+whenever `(1 : K) ⊗ₜ[S] a ≠ 0` (or `Nontrivial (K ⊗[S] A)` when `A` is an `S`-algebra and `a = 1`);
+when `M →ₗ[R] N` is nontrivial, this condition is also necessary.
 
 ## Main results
 
 * `TauCeti.TensorProduct.tmul_ne_zero_of_linearMap_tmul_ne_zero`: `μ (a ⊗ₜ m) ≠ 0` implies
   `(1 : K) ⊗ₜ[S] a ≠ 0` in `K ⊗[S] A`.
+* `TauCeti.TensorProduct.extendOfBaseChange`: pulls back `Ψ : K ⊗[S] A →ₗ[K] (M →ₗ[R] N)` to
+  `A ⊗[R] M →ₗ[S] N` satisfying `a ⊗ₜ m ↦ Ψ (1 ⊗ₜ a) m`.
 * `Submodule.exists_linearMap_tmul_eq_and_eq_zero_of_notMem`,
   `TauCeti.TensorProduct.exists_linearMap_tmul_eq_of_tmul_ne_zero`,
   `TauCeti.TensorProduct.forall_exists_linearMap_tmul_eq_iff`: extension of `f` on `a ⊗ₜ m`
-  (optionally vanishing on `P ⊗ M`) and exact `iff` characterization.
+  (optionally vanishing on `P ⊗ M`), and an exact `iff` characterization when `M →ₗ[R] N` is
+  nontrivial.
 * `TauCeti.TensorProduct.exists_linearMap_tmul_eq_of_linearIndependent`: simultaneous extension on
   a family whose images in `K ⊗[S] A` are `K`-linearly independent.
 * `LinearMap.exists_linearMap_one_tmul_eq`,
   `TauCeti.TensorProduct.forall_exists_linearMap_one_tmul_eq_iff`: `a = 1` specializations for
-  an `S`-algebra `A`.
+  an `S`-algebra `A` (with an exact `iff` characterization when `M →ₗ[R] N` is nontrivial).
 
 ## References
 
@@ -68,6 +71,18 @@ theorem tmul_ne_zero_of_linearMap_tmul_ne_zero {a : A} {m : M} {μ : A ⊗[R] M 
   intro h0
   exact hμ (by simpa [g] using congrArg (LinearMap.liftBaseChange K g) h0)
 
+/-- Pull back a `K`-linear map `Ψ : K ⊗[S] A →ₗ[K] (M →ₗ[R] N)` along `a ↦ 1 ⊗ₜ a` to an
+`S`-linear map `A ⊗[R] M →ₗ[S] N`. -/
+noncomputable def extendOfBaseChange [Module R N] [IsScalarTower R S N] [SMulCommClass R K N]
+    (Ψ : K ⊗[S] A →ₗ[K] (M →ₗ[R] N)) : A ⊗[R] M →ₗ[S] N :=
+  AlgebraTensorModule.lift ((LinearMap.liftBaseChangeEquiv K).symm Ψ)
+
+@[simp]
+theorem extendOfBaseChange_tmul [Module R N] [IsScalarTower R S N] [SMulCommClass R K N]
+    (Ψ : K ⊗[S] A →ₗ[K] (M →ₗ[R] N)) (a : A) (m : M) :
+    extendOfBaseChange Ψ (a ⊗ₜ[R] m) = Ψ ((1 : K) ⊗ₜ[S] a) m := by
+  rw [extendOfBaseChange, AlgebraTensorModule.lift_tmul, LinearMap.liftBaseChangeEquiv_symm_apply]
+
 end Semiring
 
 section Field
@@ -88,12 +103,10 @@ theorem _root_.Submodule.exists_linearMap_tmul_eq_and_eq_zero_of_notMem (P : Sub
   obtain ⟨Ψ, hΨ_zero, hΨ_a⟩ :=
     LinearMap.exists_extend_of_notMem (K := K) (p := P.baseChange K)
       (v := (1 : K) ⊗ₜ[S] a) (0 : P.baseChange K →ₗ[K] (M →ₗ[R] N)) ha f
-  refine ⟨AlgebraTensorModule.lift ((LinearMap.liftBaseChangeEquiv K).symm Ψ),
-    fun m ↦ ?_, fun b hb m ↦ ?_⟩
-  · rw [AlgebraTensorModule.lift_tmul, LinearMap.liftBaseChangeEquiv_symm_apply, hΨ_a]
-  · rw [AlgebraTensorModule.lift_tmul, LinearMap.liftBaseChangeEquiv_symm_apply]
-    simpa using DFunLike.congr_fun
-      (LinearMap.congr_fun hΨ_zero ⟨_, Submodule.tmul_mem_baseChange_of_mem 1 hb⟩) m
+  refine ⟨extendOfBaseChange Ψ, fun m ↦ by rw [extendOfBaseChange_tmul, hΨ_a], fun b hb m ↦ ?_⟩
+  rw [extendOfBaseChange_tmul]
+  simpa using DFunLike.congr_fun
+    (LinearMap.congr_fun hΨ_zero ⟨_, Submodule.tmul_mem_baseChange_of_mem 1 hb⟩) m
 
 /-- If `(1 : K) ⊗ₜ[S] a ≠ 0` in `K ⊗[S] A`, then every `f : M →ₗ[R] N` extends to an `S`-linear
 map `μ : A ⊗[R] M →ₗ[S] N` with `μ (a ⊗ₜ m) = f m` for all `m : M`. -/
@@ -109,8 +122,9 @@ theorem forall_exists_linearMap_tmul_eq_iff [Nontrivial (M →ₗ[R] N)] (a : A)
       (1 : K) ⊗ₜ[S] a ≠ 0 := by
   refine ⟨fun h ↦ ?_, exists_linearMap_tmul_eq_of_tmul_ne_zero⟩
   obtain ⟨f, hf⟩ := exists_ne (0 : M →ₗ[R] N)
-  obtain ⟨m, hm⟩ : ∃ m : M, f m ≠ 0 := by_contra fun h0 ↦ hf (LinearMap.ext (by simpa using h0))
+  obtain ⟨m, hm⟩ := DFunLike.ne_iff.mp hf
   obtain ⟨μ, hμ⟩ := h f
+  rw [LinearMap.zero_apply] at hm
   exact tmul_ne_zero_of_linearMap_tmul_ne_zero (by rwa [hμ m])
 
 /-- If `a : ι → A` has `K`-linearly independent images `(1 : K) ⊗ₜ[S] a i` in `K ⊗[S] A`, then
@@ -121,11 +135,11 @@ theorem exists_linearMap_tmul_eq_of_linearIndependent {ι : Type*} {a : ι → A
     ∃ μ : A ⊗[R] M →ₗ[S] N, ∀ (i : ι) (m : M), μ (a i ⊗ₜ[R] m) = f i m := by
   let : AddCommGroup N := Module.addCommMonoidToAddCommGroup K
   obtain ⟨Ψ, hΨ⟩ := LinearMap.exists_extend ((Module.Basis.span ha).constr K f)
-  refine ⟨AlgebraTensorModule.lift ((LinearMap.liftBaseChangeEquiv K).symm Ψ), fun i m ↦ ?_⟩
+  refine ⟨extendOfBaseChange Ψ, fun i m ↦ ?_⟩
   have hΨi : Ψ ((1 : K) ⊗ₜ[S] a i) = f i := by
     have h := LinearMap.congr_fun hΨ (Module.Basis.span ha i)
     simpa [Module.Basis.span_apply] using h.trans (Module.Basis.constr_basis _ K f i)
-  rw [AlgebraTensorModule.lift_tmul, LinearMap.liftBaseChangeEquiv_symm_apply, hΨi]
+  rw [extendOfBaseChange_tmul, hΨi]
 
 end Field
 
