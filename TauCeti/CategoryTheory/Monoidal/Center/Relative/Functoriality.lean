@@ -24,9 +24,8 @@ For the identity functor of `C`, a half-braiding relative to `𝟭 C` is the sam
 the compatibility with the unit being automatic (`CategoryTheory.HalfBraiding.β_tensorUnit_hom`).
 So `ofCenter (𝟭 C)` is an equivalence, `Functor.RelativeCenter.centerEquiv C`, from `Center C` to
 the centre of `𝟭 C`, whose inverse `Functor.RelativeCenter.toCenter C` keeps the half-braiding.
-This equivalence is monoidal. It identifies the relative centre with the Drinfeld centre in the
-absolute case, and `ofCenter F` is the comparison through which induction and coinduction
-functors into the centre of `F` are related to those into the Drinfeld centre.
+This equivalence is monoidal, with `toCenter C` monoidal with identity unit and tensorator. It
+identifies the relative centre with the Drinfeld centre in the absolute case.
 
 ## Main declarations
 
@@ -40,6 +39,7 @@ functors into the centre of `F` are related to those into the Drinfeld centre.
 
 * A. M. Gainutdinov, J. Haferkamp, C. Schweigert, *Davydov–Yetter cohomology, comonads and
   Ocneanu rigidity*, Adv. Math. 414 (2023), arXiv:1910.06094, Section 3.2.
+* The construction follows Mathlib's `CategoryTheory.Center`, by Kim Morrison.
 -/
 
 public section
@@ -59,7 +59,6 @@ variable {X : C} (b : HalfBraiding X) (F : C ⥤ D) [F.Monoidal]
 
 /-- The half-braiding relative to a monoidal functor `F` on `F.obj X` induced by a half-braiding
 `b` on `X`: its component at `U` is `F.map (b.β U)`, conjugated by the tensorator of `F`. -/
-@[expose]
 def map : F.RelativeHalfBraiding (F.obj X) where
   β U := Functor.Monoidal.μIso F X U ≪≫ F.mapIso (b.β U) ≪≫ (Functor.Monoidal.μIso F U X).symm
   monoidal U U' := by
@@ -78,8 +77,8 @@ def map : F.RelativeHalfBraiding (F.obj X) where
   naturality f := by
     simp only [Iso.trans_hom, Functor.Monoidal.μIso_hom, Functor.mapIso_hom, Iso.symm_hom,
       Functor.Monoidal.μIso_inv]
-    rw [μ_natural_right_assoc, ← F.map_comp_assoc, b.naturality, F.map_comp_assoc,
-      ← δ_natural_left, Category.assoc, Category.assoc]
+    rw [μ_natural_right_assoc, ← F.map_comp_assoc, b.naturality]
+    simp
 
 /-- The components of the transported half-braiding. -/
 @[simp]
@@ -110,8 +109,8 @@ def ofCenter : Center C ⥤ F.RelativeCenter where
   obj X := ⟨F.obj X.1, X.2.map F⟩
   map f := ⟨F.map f.f, fun U ↦ by
     simp only [HalfBraiding.map_β_hom]
-    rw [μ_natural_left_assoc, ← F.map_comp_assoc, f.comm, F.map_comp_assoc,
-      ← δ_natural_right, Category.assoc, Category.assoc]⟩
+    rw [μ_natural_left_assoc, ← F.map_comp_assoc, f.comm]
+    simp⟩
   map_id X := by ext; exact F.map_id _
   map_comp f g := by ext; exact F.map_comp _ _
 
@@ -218,6 +217,24 @@ private lemma id_whiskerRight_comp_β {X : C} (b : HalfBraiding X) (U : C) :
   rw [HalfBraiding.map_id_β_hom]
   simp
 
+-- Similarly, the objects of `Center C` and of the centre of `𝟭 C` related by `toCenter C` agree
+-- only up to unfolding `toCenter C`. The four lemmas below state the conditions on the identity
+-- unit and tensorator of `toCenter C` in terms of `C`, and are applied by `exact`.
+
+private lemma id_whiskerRight_comp_eq {X U : C} {f g : X ⊗ U ⟶ U ⊗ X} (h : f = g) :
+    𝟙 X ▷ U ≫ f = g ≫ U ◁ 𝟙 X := by
+  simp [h]
+
+private lemma id_associativity (X Y Z : C) :
+    𝟙 (X ⊗ Y) ▷ Z ≫ 𝟙 _ ≫ (α_ X Y Z).hom = (α_ X Y Z).hom ≫ X ◁ 𝟙 (Y ⊗ Z) ≫ 𝟙 _ := by
+  simp
+
+private lemma id_left_unitality (X : C) : (λ_ X).hom = 𝟙 (𝟙_ C) ▷ X ≫ 𝟙 _ ≫ (λ_ X).hom := by
+  simp
+
+private lemma id_right_unitality (X : C) : (ρ_ X).hom = X ◁ 𝟙 (𝟙_ C) ≫ 𝟙 _ ≫ (ρ_ X).hom := by
+  simp
+
 variable (C)
 
 /-- The functor from the centre of the identity functor of `C` to the centre of `C`: a
@@ -253,14 +270,49 @@ def centerEquiv : Center C ≌ (𝟭 C).RelativeCenter where
 noncomputable instance : (centerEquiv C).functor.Monoidal :=
   inferInstanceAs (ofCenter (𝟭 C)).Monoidal
 
-/-- The inverse of `centerEquiv C` is monoidal, with the structure transported from that of
-`ofCenter (𝟭 C)` along the equivalence. -/
+/-- The functor `toCenter C` is monoidal, with identity unit and tensorator: the unit and tensor
+products of the centre of `𝟭 C` have the same objects and half-braidings as those of `Center C`. -/
+noncomputable instance : (toCenter C).Monoidal :=
+  Functor.CoreMonoidal.toMonoidal
+    { εIso :=
+        { hom := ⟨𝟙 _, fun U ↦ by exact id_whiskerRight_comp_eq (by simp; rfl)⟩
+          inv := ⟨𝟙 _, fun U ↦ by exact id_whiskerRight_comp_eq (by simp; rfl)⟩
+          hom_inv_id := by ext; exact Category.id_comp _
+          inv_hom_id := by ext; exact Category.id_comp _ }
+      μIso X Y :=
+        { hom := ⟨𝟙 _, fun U ↦ by exact id_whiskerRight_comp_eq (by simp; rfl)⟩
+          inv := ⟨𝟙 _, fun U ↦ by exact id_whiskerRight_comp_eq (by simp; rfl)⟩
+          hom_inv_id := by ext; exact Category.id_comp _
+          inv_hom_id := by ext; exact Category.id_comp _ }
+      μIso_hom_natural_left _ _ := by
+        ext; exact (Category.comp_id _).trans (Category.id_comp _).symm
+      μIso_hom_natural_right _ _ := by
+        ext; exact (Category.comp_id _).trans (Category.id_comp _).symm
+      associativity X Y Z := by ext; exact id_associativity X.obj Y.obj Z.obj
+      left_unitality X := by ext; exact id_left_unitality X.obj
+      right_unitality X := by ext; exact id_right_unitality X.obj }
+
+/-- The unit of `toCenter C` has identity underlying morphism. -/
+@[simp] lemma toCenter_ε_f : (ε (toCenter C)).f = 𝟙 _ := rfl
+
+/-- The counit of `toCenter C` has identity underlying morphism. -/
+@[simp] lemma toCenter_η_f : (η (toCenter C)).f = 𝟙 _ := rfl
+
+/-- The tensorator of `toCenter C` has identity underlying morphism. -/
+@[simp] lemma toCenter_μ_f (X Y : (𝟭 C).RelativeCenter) : (μ (toCenter C) X Y).f = 𝟙 _ := rfl
+
+/-- The inverse tensorator of `toCenter C` has identity underlying morphism. -/
+@[simp] lemma toCenter_δ_f (X Y : (𝟭 C).RelativeCenter) : (δ (toCenter C) X Y).f = 𝟙 _ := rfl
+
+/-- The inverse of `centerEquiv C` is the monoidal functor `toCenter C`. -/
 noncomputable instance : (centerEquiv C).inverse.Monoidal :=
-  (centerEquiv C).inverseMonoidal
+  inferInstanceAs (toCenter C).Monoidal
 
 /-- `centerEquiv C` is a monoidal equivalence. -/
-instance : (centerEquiv C).IsMonoidal :=
-  inferInstance
+instance : (centerEquiv C).IsMonoidal where
+  leftAdjoint_ε := by ext; exact (Category.comp_id _).symm
+  leftAdjoint_μ X Y := by
+    ext; exact (by simp : 𝟙 (X.obj ⊗ Y.obj) = 𝟙 _ ≫ 𝟙 _ ≫ (𝟙 X.obj ⊗ₘ 𝟙 Y.obj))
 
 end id
 
