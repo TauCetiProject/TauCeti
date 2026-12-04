@@ -30,7 +30,7 @@ is not Hausdorff.
 ## Main declarations
 
 * `TauCeti.flatShift`: the flat shift.
-* `TauCeti.contDiff_flatShift`, `TauCeti.strictMono_flatShift`, `TauCeti.surjective_flatShift`:
+* `TauCeti.contDiff_flatShift`, `TauCeti.flatShift_strictMono`, `TauCeti.flatShift_surjective`:
   it is smooth, strictly increasing and surjective.
 * `TauCeti.hasDerivAt_flatShift`, `TauCeti.one_le_deriv_flatShift`: its derivative is
   `1 + u⁻² expNegInvGlue u ≥ 1`.
@@ -84,10 +84,10 @@ theorem contDiff_flatShift {n : ℕ∞} : ContDiff ℝ n flatShift :=
 theorem continuous_flatShift : Continuous flatShift :=
   contDiff_flatShift (n := 0).continuous
 
-theorem strictMono_flatShift : StrictMono flatShift :=
+theorem flatShift_strictMono : StrictMono flatShift :=
   strictMono_id.add_monotone expNegInvGlue.monotone
 
-theorem surjective_flatShift : Function.Surjective flatShift := by
+theorem flatShift_surjective : Function.Surjective flatShift := by
   refine continuous_flatShift.surjective ?_ ?_
   · exact tendsto_atTop_mono self_le_flatShift tendsto_id
   · refine tendsto_id.congr' ?_
@@ -108,7 +108,7 @@ theorem one_le_deriv_flatShift (u : ℝ) : 1 ≤ deriv flatShift u := by
 
 /-- The flat shift as a homeomorphism of `ℝ`. -/
 def flatShiftHomeomorph : ℝ ≃ₜ ℝ :=
-  (strictMono_flatShift.orderIsoOfSurjective flatShift surjective_flatShift).toHomeomorph
+  (flatShift_strictMono.orderIsoOfSurjective flatShift flatShift_surjective).toHomeomorph
 
 @[simp]
 theorem coe_flatShiftHomeomorph : ⇑flatShiftHomeomorph = flatShift := (rfl)

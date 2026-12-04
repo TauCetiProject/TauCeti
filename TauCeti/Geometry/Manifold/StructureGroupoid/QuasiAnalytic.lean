@@ -29,12 +29,12 @@ identity germs at the points of `U` converge both to the identity germ at `x` an
 `e` at `x`, which cannot be separated.
 
 We prove that pseudogroups of analytic maps on a normed space are quasi-analytic
-(`StructureGroupoid.isQuasiAnalyticAt_of_analyticOnNhd`), by the local identity principle
+(`TauCeti.isQuasiAnalyticAt_of_analyticOnNhd`), by the local identity principle
 `AnalyticAt.eventuallyEq_of_frequently_eventuallyEq`; in particular the pseudogroup
 `contDiffGroupoid ω 𝓘(𝕜, E)` of analytic local diffeomorphisms is
-(`StructureGroupoid.isQuasiAnalyticAt_contDiffGroupoid_omega`). The pseudogroups
+(`TauCeti.isQuasiAnalyticAt_contDiffGroupoid_omega`). The pseudogroups
 `contDiffGroupoid n 𝓘(ℝ, ℝ)` of `C^n` local diffeomorphisms of the line, with `n` finite or `∞`,
-are quasi-analytic at no point (`StructureGroupoid.not_isQuasiAnalyticAt_contDiffGroupoid`): a
+are quasi-analytic at no point (`TauCeti.not_isQuasiAnalyticAt_contDiffGroupoid`): a
 translate of the flat shift `TauCeti.flatShift` is the identity to the left of the point and
 differs from the identity on each of its neighbourhoods.
 
@@ -93,6 +93,10 @@ theorem IsQuasiAnalyticAt.mono (h : G.IsQuasiAnalyticAt x) (hle : G' ≤ G) :
 
 end Topological
 
+end StructureGroupoid
+
+namespace TauCeti
+
 section Analytic
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {E : Type*} [NormedAddCommGroup E]
@@ -103,7 +107,7 @@ are analytic on their sources is quasi-analytic at every point: a member that is
 points arbitrarily close to `x` is the identity near `x`, by the local identity principle. -/
 theorem isQuasiAnalyticAt_of_analyticOnNhd {G : StructureGroupoid E}
     (hG : ∀ e ∈ G, AnalyticOnNhd 𝕜 e e.source) (x : E) : G.IsQuasiAnalyticAt x :=
-  isQuasiAnalyticAt_iff_frequently.2 fun e he hx ↦
+  StructureGroupoid.isQuasiAnalyticAt_iff_frequently.2 fun e he hx ↦
     (hG e he x hx).eventuallyEq_of_frequently_eventuallyEq analyticAt_id
 
 /-- The pseudogroup of analytic local diffeomorphisms of a normed space is quasi-analytic at every
@@ -111,7 +115,7 @@ point. -/
 theorem isQuasiAnalyticAt_contDiffGroupoid_omega (x : E) :
     (contDiffGroupoid ω 𝓘(𝕜, E)).IsQuasiAnalyticAt x :=
   isQuasiAnalyticAt_of_analyticOnNhd (𝕜 := 𝕜) (fun _ he _ hz ↦
-    (TauCeti.contDiffAt_of_mem_contDiffGroupoid he hz).analyticAt) x
+    (contDiffAt_of_mem_contDiffGroupoid he hz).analyticAt) x
 
 end Analytic
 
@@ -120,21 +124,19 @@ section Smooth
 /-- The flat shift conjugated by the translation by `x`: the identity on `(-∞, x]`. -/
 private noncomputable def translatedFlatShift (x : ℝ) : OpenPartialHomeomorph ℝ ℝ :=
   ((Homeomorph.addRight (-x)).trans
-    (TauCeti.flatShiftHomeomorph.trans (Homeomorph.addRight x))).toOpenPartialHomeomorph
+    (flatShiftHomeomorph.trans (Homeomorph.addRight x))).toOpenPartialHomeomorph
 
 private theorem translatedFlatShift_apply (x u : ℝ) :
-    translatedFlatShift x u = TauCeti.flatShift (u + -x) + x := by
+    translatedFlatShift x u = flatShift (u + -x) + x := by
   simp [translatedFlatShift]
 
 private theorem translatedFlatShift_mem {n : ℕ∞} (x : ℝ) :
     translatedFlatShift x ∈ contDiffGroupoid n 𝓘(ℝ, ℝ) := by
-  have h₁ : ContDiff ℝ n fun u ↦ TauCeti.flatShift (u + -x) + x :=
-    (TauCeti.contDiff_flatShift.comp (contDiff_id.add contDiff_const)).add contDiff_const
-  have h₂ : ContDiff ℝ n fun u ↦ TauCeti.flatShiftHomeomorph.symm (u + -x) + x :=
-    (TauCeti.contDiff_flatShiftHomeomorph_symm.comp (contDiff_id.add contDiff_const)).add
-      contDiff_const
-  -- For the model `𝓘(ℝ, ℝ)`, membership is smoothness of the map and of its inverse on `univ`.
-  simp only [contDiffGroupoid, mem_groupoid_of_pregroupoid, contDiffPregroupoid]
+  have h₁ : ContDiff ℝ n fun u ↦ flatShift (u + -x) + x :=
+    (contDiff_flatShift.comp (contDiff_id.add contDiff_const)).add contDiff_const
+  have h₂ : ContDiff ℝ n fun u ↦ flatShiftHomeomorph.symm (u + -x) + x :=
+    (contDiff_flatShiftHomeomorph_symm.comp (contDiff_id.add contDiff_const)).add contDiff_const
+  refine mem_contDiffGroupoid_iff_contDiffOn.2 ?_
   simpa [translatedFlatShift, Homeomorph.addRight_symm] using ⟨h₁.contDiffOn, h₂.contDiffOn⟩
 
 /-- **The smooth pseudogroup of the line is not quasi-analytic.** For `n` finite or `∞`, the
@@ -144,17 +146,17 @@ theorem not_isQuasiAnalyticAt_contDiffGroupoid {n : ℕ∞} (x : ℝ) :
     ¬ (contDiffGroupoid n 𝓘(ℝ, ℝ)).IsQuasiAnalyticAt x := by
   intro h
   have hEq : EqOn (translatedFlatShift x) id (Iio x) := fun u (hu : u < x) ↦ by
-    simp [translatedFlatShift_apply, TauCeti.flatShift_of_nonpos (by linarith : u + -x ≤ 0)]
+    simp [translatedFlatShift_apply, flatShift_of_nonpos (by linarith : u + -x ≤ 0)]
   have hx := h _ (translatedFlatShift_mem x) (mem_univ x) (Iio x) isOpen_Iio (subset_univ _)
     (by simp) hEq
   -- Translating back to `0` would make the flat shift the identity near `0`.
-  have h0 : TauCeti.flatShift =ᶠ[𝓝 0] id := by
+  have h0 : flatShift =ᶠ[𝓝 0] id := by
     have ht : Tendsto (· + x) (𝓝 (0 : ℝ)) (𝓝 x) := by
       simpa using ((continuous_add_const x).tendsto (0 : ℝ))
     filter_upwards [ht.eventually hx] with v hv
     simpa [translatedFlatShift_apply] using hv
-  exact lt_irrefl _ (TauCeti.flatShift_eventuallyEq_id_iff.1 h0)
+  exact lt_irrefl _ (flatShift_eventuallyEq_id_iff.1 h0)
 
 end Smooth
 
-end StructureGroupoid
+end TauCeti
