@@ -102,6 +102,19 @@ private theorem segmentPoint_eq_add (Φ : M → E') (γ x : ℝ → M) :
     segmentPoint Φ γ x = fun z ↦ Φ (γ z.2) + smoothTransition z.1 • (Φ (x z.2) - Φ (γ z.2)) :=
   funext fun z ↦ by rw [segmentPoint, AffineMap.lineMap_apply_module', add_comm]
 
+/-- The derivative in `s` of the straight cylinder `segmentPoint Φ γ x` at `z = (s, t)`: the
+derivative of the profile at `s` times `Φ (x t) - Φ (γ t)`. -/
+private def segmentDerivS (Φ : M → E') (γ x : ℝ → M) (z : ℝ × ℝ) : E' :=
+  deriv smoothTransition z.1 • (Φ (x z.2) - Φ (γ z.2))
+
+variable (I) in
+/-- The derivative in `t` of the straight cylinder `segmentPoint Φ γ x` at `z = (s, t)`: the
+interpolation with weight `p(s)` of the velocities of `Φ ∘ γ` and `Φ ∘ x` at `t`. -/
+private def segmentDerivT (Φ : M → E') (γ x : ℝ → M) (z : ℝ × ℝ) : E' :=
+  mvfderiv I Φ (γ z.2) (Manifold.curveVelocity I γ z.2) + smoothTransition z.1 •
+    (mvfderiv I Φ (x z.2) (Manifold.curveVelocity I x z.2) -
+      mvfderiv I Φ (γ z.2) (Manifold.curveVelocity I γ z.2))
+
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [T2Space M] in
 /-- The straight cylinder, retracted to `M` by a `C²` map `R` on a set `V` containing it, is a
 cylinder from `γ` to `x` as soon as `R ∘ Φ` is the identity on a set containing both loops. -/
@@ -132,12 +145,8 @@ private theorem mpullback_comp_segmentPoint_apply {φ : RoughForm I M F 2} {Φ :
     (hR : MDifferentiableAt 𝓘(ℝ, E') I R (segmentPoint Φ γ x z)) :
     mpullback 𝓘(ℝ, ℝ × ℝ) I (R ∘ segmentPoint Φ γ x) φ z ![(1, 0), (0, 1)] =
       φ (R (segmentPoint Φ γ x z))
-        ![mfderiv 𝓘(ℝ, E') I R (segmentPoint Φ γ x z)
-            (deriv smoothTransition z.1 • (Φ (x z.2) - Φ (γ z.2))),
-          mfderiv 𝓘(ℝ, E') I R (segmentPoint Φ γ x z)
-            (mvfderiv I Φ (γ z.2) (Manifold.curveVelocity I γ z.2) + smoothTransition z.1 •
-              (mvfderiv I Φ (x z.2) (Manifold.curveVelocity I x z.2) -
-                mvfderiv I Φ (γ z.2) (Manifold.curveVelocity I γ z.2)))] := by
+        ![mfderiv 𝓘(ℝ, E') I R (segmentPoint Φ γ x z) (segmentDerivS Φ γ x z : E'),
+          mfderiv 𝓘(ℝ, E') I R (segmentPoint Φ γ x z) (segmentDerivT I Φ γ x z : E')] := by
   have hd (y : ℝ → M) (hy : ContMDiff 𝓘(ℝ) I 1 y) : HasDerivAt (fun t ↦ Φ (y t))
       (mvfderiv I Φ (y z.2) (Manifold.curveVelocity I y z.2)) z.2 :=
     Manifold.hasDerivAt_comp_curve (hΦ.mdifferentiableAt one_ne_zero)
@@ -146,8 +155,7 @@ private theorem mpullback_comp_segmentPoint_apply {φ : RoughForm I M F 2} {Φ :
     (smoothTransition.contDiff (n := 1)).differentiable one_ne_zero z.1 |>.hasDerivAt
   have key (A B : E') (hA : HasDerivAt (fun t ↦ Φ (γ t)) A z.2)
       (hB : HasDerivAt (fun t ↦ Φ (x t)) B z.2) : DifferentiableAt ℝ (segmentPoint Φ γ x) z ∧
-      fderiv ℝ (segmentPoint Φ γ x) z (1, 0) =
-        deriv smoothTransition z.1 • (Φ (x z.2) - Φ (γ z.2)) ∧
+      fderiv ℝ (segmentPoint Φ γ x) z (1, 0) = segmentDerivS Φ γ x z ∧
       fderiv ℝ (segmentPoint Φ γ x) z (0, 1) = A + smoothTransition z.1 • (B - A) := by
     rw [segmentPoint_eq_add]
     have hc : HasFDerivAt
@@ -156,14 +164,14 @@ private theorem mpullback_comp_segmentPoint_apply {φ : RoughForm I M F 2} {Φ :
         ((hB.hasFDerivAt.comp z hasFDerivAt_snd).sub (hA.hasFDerivAt.comp z hasFDerivAt_snd)))
     refine ⟨hc.differentiableAt, ?_⟩
     rw [hc.fderiv]
-    constructor <;> simp
+    constructor <;> simp [segmentDerivS]
   obtain ⟨hcd, h₁, h₂⟩ := key _ _ (hd γ hγ) (hd x hx)
   have hmf (v : ℝ × ℝ) : mfderiv 𝓘(ℝ, ℝ × ℝ) I (R ∘ segmentPoint Φ γ x) z v =
       mfderiv 𝓘(ℝ, E') I R (segmentPoint Φ γ x z) (fderiv ℝ (segmentPoint Φ γ x) z v) := by
     rw [(hR.hasMFDerivAt.comp z hcd.hasFDerivAt.hasMFDerivAt).mfderiv]
     exact ContinuousLinearMap.comp_apply _ _ _
   refine (mpullback_apply_pair _ φ z (1, 0) (0, 1)).trans ?_
-  rw [hmf, hmf, h₁, h₂, comp_apply]
+  rw [hmf, hmf, h₁, h₂, comp_apply, segmentDerivT]
 
 end Segment
 
@@ -183,12 +191,8 @@ private theorem tendsto_segmentPoint (hΦ : ContMDiff I 𝓘(ℝ, E') 1 Φ)
     let L := l ×ˢ (𝓝[Icc (0 : ℝ) 1] s₀ ×ˢ 𝓝[Icc (0 : ℝ) 1] t₀)
     let V : ℝ → E' := fun t ↦ mvfderiv I Φ (x t) (Manifold.curveVelocity I x t)
     Tendsto (fun q : ι × (ℝ × ℝ) ↦ segmentPoint Φ (γ q.1) x q.2) L (𝓝 (Φ (x t₀))) ∧
-      Tendsto (fun q : ι × (ℝ × ℝ) ↦
-        deriv smoothTransition q.2.1 • (Φ (x q.2.2) - Φ (γ q.1 q.2.2))) L (𝓝 0) ∧
-      Tendsto (fun q : ι × (ℝ × ℝ) ↦ mvfderiv I Φ (γ q.1 q.2.2)
-        (Manifold.curveVelocity I (γ q.1) q.2.2) + smoothTransition q.2.1 •
-          (V q.2.2 - mvfderiv I Φ (γ q.1 q.2.2) (Manifold.curveVelocity I (γ q.1) q.2.2))) L
-        (𝓝 (V t₀)) := by
+      Tendsto (fun q : ι × (ℝ × ℝ) ↦ segmentDerivS Φ (γ q.1) x q.2) L (𝓝 0) ∧
+      Tendsto (fun q : ι × (ℝ × ℝ) ↦ segmentDerivT I Φ (γ q.1) x q.2) L (𝓝 (V t₀)) := by
   intro L V
   -- The fibre part of the tangent map of `Φ` is continuous on the tangent bundle.
   have hΨ : Continuous fun v : TangentBundle I M ↦ mvfderiv I Φ v.proj v.snd :=
@@ -215,8 +219,10 @@ private theorem tendsto_segmentPoint (hΦ : ContMDiff I 𝓘(ℝ, E') 1 Φ)
   have hdp := (((smoothTransition.contDiff (n := 1)).continuous_deriv le_rfl).tendsto s₀).comp hs
   refine ⟨?_, ?_, ?_⟩
   · simpa [segmentPoint_eq_add] using ha.add (hp.smul (hb.sub ha))
-  · simpa using hdp.smul (hb.sub ha)
-  · simpa using hA.add (hp.smul (hB.sub hA))
+  · simpa [segmentDerivS] using hdp.smul (hb.sub ha)
+  · have h := hA.add (hp.smul (hB.sub hA))
+    rw [sub_self, smul_zero, add_zero] at h
+    exact h
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] in
 /-- Along loops converging in `C¹`, the integrand of the area of the retracted straight cylinder
@@ -228,12 +234,9 @@ private theorem tendsto_apply_segmentPoint {φ : RoughForm I M F 2} (hφ : IsSmo
       (⟨γ p.1 p.2, Manifold.curveVelocity I (γ p.1) p.2⟩ : TangentBundle I M))
       (l ×ˢ 𝓝[Icc 0 1] t₀) (𝓝 ⟨x t₀, Manifold.curveVelocity I x t₀⟩)) :
     Tendsto (fun q : ι × (ℝ × ℝ) ↦ φ (R (segmentPoint Φ (γ q.1) x q.2))
-        ![mfderiv 𝓘(ℝ, E') I R (segmentPoint Φ (γ q.1) x q.2)
-            (deriv smoothTransition q.2.1 • (Φ (x q.2.2) - Φ (γ q.1 q.2.2))),
+        ![mfderiv 𝓘(ℝ, E') I R (segmentPoint Φ (γ q.1) x q.2) (segmentDerivS Φ (γ q.1) x q.2 : E'),
           mfderiv 𝓘(ℝ, E') I R (segmentPoint Φ (γ q.1) x q.2)
-            (mvfderiv I Φ (γ q.1 q.2.2) (Manifold.curveVelocity I (γ q.1) q.2.2) +
-              smoothTransition q.2.1 • (mvfderiv I Φ (x q.2.2) (Manifold.curveVelocity I x q.2.2) -
-                mvfderiv I Φ (γ q.1 q.2.2) (Manifold.curveVelocity I (γ q.1) q.2.2)))])
+            (segmentDerivT I Φ (γ q.1) x q.2 : E')])
       (l ×ˢ (𝓝[Icc (0 : ℝ) 1] s₀ ×ˢ 𝓝[Icc (0 : ℝ) 1] t₀)) (𝓝 0) := by
   obtain ⟨hc, hv₁, hv₂⟩ := tendsto_segmentPoint (s₀ := s₀) hΦ hx hlim
   have hRx := hR.contMDiffAt (hVo.mem_nhds hΦV)
@@ -248,20 +251,14 @@ private theorem tendsto_apply_segmentPoint {φ : RoughForm I M F 2} (hφ : IsSmo
       (Φ (x t₀), v)) le_rfl).tendsto.comp
       (((tangentBundleModelSpaceHomeomorph 𝓘(ℝ, E')).symm.continuous.tendsto _).comp
         (hc.prodMk_nhds hf))
-  have h := hφ.tendsto_apply (x := fun q : ι × (ℝ × ℝ) ↦ R (segmentPoint Φ (γ q.1) x q.2))
-    (hRx.continuousAt.tendsto.comp hc)
-    (v := fun q ↦ ![mfderiv 𝓘(ℝ, E') I R (segmentPoint Φ (γ q.1) x q.2)
-        (deriv smoothTransition q.2.1 • (Φ (x q.2.2) - Φ (γ q.1 q.2.2))),
-      mfderiv 𝓘(ℝ, E') I R (segmentPoint Φ (γ q.1) x q.2)
-        (mvfderiv I Φ (γ q.1 q.2.2) (Manifold.curveVelocity I (γ q.1) q.2.2) +
-          smoothTransition q.2.1 • (mvfderiv I Φ (x q.2.2) (Manifold.curveVelocity I x q.2.2) -
-            mvfderiv I Φ (γ q.1 q.2.2) (Manifold.curveVelocity I (γ q.1) q.2.2)))])
-    (v₀ := ![mfderiv 𝓘(ℝ, E') I R (Φ (x t₀)) 0, mfderiv 𝓘(ℝ, E') I R (Φ (x t₀))
-      (mvfderiv I Φ (x t₀) (Manifold.curveVelocity I x t₀))]) fun j ↦ by
-      fin_cases j
-      · exact hT _ _ hv₁
-      · exact hT _ _ hv₂
-  rwa [ContinuousAlternatingMap.map_coord_zero _ 0 (by simp)] at h
+  -- The limit of the integrand has the zero vector as its first argument.
+  rw [← (φ (R (Φ (x t₀)))).map_coord_zero (m := ![mfderiv 𝓘(ℝ, E') I R (Φ (x t₀)) 0,
+    mfderiv 𝓘(ℝ, E') I R (Φ (x t₀)) (mvfderiv I Φ (x t₀) (Manifold.curveVelocity I x t₀))]) 0
+    (by simp)]
+  refine hφ.tendsto_apply (hRx.continuousAt.tendsto.comp hc) fun j ↦ ?_
+  fin_cases j
+  · exact hT _ _ hv₁
+  · exact hT _ _ hv₂
 
 end Joint
 
