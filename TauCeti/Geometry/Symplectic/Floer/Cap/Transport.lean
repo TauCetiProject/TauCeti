@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Cap.PairOfPants
+public import TauCeti.Topology.Homotopy.HomotopyGroup.Conjugation.Homotopy
 public import TauCeti.Topology.Homotopy.HomotopyGroup.Conjugation.LoopTrans
 
 /-!
@@ -94,6 +95,14 @@ along `p.trans q` glued to the reverse reparametrization
 (`TauCeti.Floer.SphericalCapClass.transport_transport`), which turns the seams of the conjugated
 pair of pants into the concatenated seams.
 
+Transport depends on the path only through its homotopy class, up to a path of loops. A homotopy
+`H` relative to the end points from `p` to `p'` conjugates by the path `H.eval s` at time `s`
+(`Path.Homotopy.conjLoop`), and its trace at `γ` is a path of loops from `p.conjLoop γ` to
+`p'.conjLoop γ`. Transport along `p` is transport along `p'` followed by gluing that path of loops
+(`TauCeti.Floer.RawCap.transport_eq_comp_transport`,
+`TauCeti.Floer.SphericalCapClass.transport_eq_glue_transport`). The seams of a pair of pants may
+therefore be moved within their homotopy classes.
+
 Transport along a free homotopy of loops depends only on the homotopy up to deformation through
 free homotopies with the same end: along a continuous family `F μ` of free homotopies ending at
 one loop, starting from loops `γ₀ μ` with caps `d μ`, both continuous in `μ`, the transported cap
@@ -124,6 +133,9 @@ continuously with `μ`, so they are homotopic.
   transport along a constant path only reparametrizes.
 * `TauCeti.Floer.RawCap.transport_trans`, `TauCeti.Floer.SphericalCapClass.transport_trans`:
   transport along a concatenated path is successive transport, up to a reparametrization.
+* `TauCeti.Floer.RawCap.transport_eq_comp_transport`,
+  `TauCeti.Floer.SphericalCapClass.transport_eq_glue_transport`: transport along homotopic paths
+  agrees up to the path of loops traced by conjugation along the homotopy.
 * `TauCeti.Floer.SphericalCapClass.transport_transport`: successive transport is transport along
   the concatenated path, up to the reverse reparametrization.
 * `TauCeti.Floer.SphericalCapClass.transport_transportAlong`: transport along a free homotopy of
@@ -281,6 +293,24 @@ theorem transport_trans {z : X} (p : Path x y) (q : Path y z) (D : RawCap γ) :
       (congrArg (· ≫ c) (Path.mk_conjLoopTransPath_comp_map p q D).symm).trans <|
         (Category.assoc _ _ c).trans <| congrArg (_ ≫ ·) <| (Category.assoc _ _ _).symm.trans <|
           congrArg (· ≫ _) ((FundamentalGroupoid.map q.conjLoop).map_comp _ _).symm
+
+/-- **Transport along homotopic paths.** If `H` is a homotopy relative to the end points from `p`
+to `p'`, transport along `p` is transport along `p'` after gluing the path of loops
+`s ↦ (H.eval s).conjLoop γ` from `p.conjLoop γ` to `p'.conjLoop γ`, the trace at `γ` of
+conjugation along `H` (`Path.Homotopy.conjLoop`). -/
+theorem transport_eq_comp_transport {p p' : Path x y} (H : Path.Homotopy p p') (D : RawCap γ) :
+    transport p D =
+      FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk (H.conjLoop.evalAt γ)) ≫
+        transport p' D := by
+  -- Insert the comparison of the contractions at the constant loop, then move the trace of
+  -- `H.conjLoop` across the conjugated disc by naturality of the traces of a homotopy. The
+  -- objects of these morphisms agree only after unfolding `FundamentalGroupoid.map`, so the steps
+  -- are chained as terms.
+  rw [transport_def, transport_def]
+  exact (congrArg (_ ≫ ·) H.mk_evalAt_conjLoop_comp_mk_conjLoopContraction.symm).trans <|
+    (Category.assoc _ _ _).symm.trans <|
+      (congrArg (· ≫ _) (Path.Homotopic.Quotient.map_trans_evalAt H.conjLoop D)).trans
+        (Category.assoc _ _ _)
 
 /-- Transport along equal paths agrees up to the identification of the conjugated loops. -/
 private theorem transport_eq_eqToHom_comp {p q : Path x y} (h : p = q) (D : RawCap γ) :
@@ -585,6 +615,18 @@ theorem transport_refl (q : SphericalCapClass ω c γ) :
         (Path.Homotopic.Quotient.mk (Path.conjLoopReflPath γ)))) q := by
   induction q using induction_on with
   | h D => rw [transport_mk, glue_mk, RawCap.transport_refl]
+
+/-- **Transport of cap classes along homotopic paths.** If `H` is a homotopy relative to the end
+points from `p` to `p'`, transport along `p` is transport along `p'` followed by gluing the trace at
+`γ` of conjugation along `H` (`Path.Homotopy.conjLoop`), a path of loops from `p.conjLoop γ` to
+`p'.conjLoop γ`. -/
+theorem transport_eq_glue_transport {p p' : Path x y} (H : Path.Homotopy p p')
+    (q : SphericalCapClass ω c γ) :
+    transport p q =
+      glue (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk (H.conjLoop.evalAt γ)))
+        (transport p' q) := by
+  induction q using induction_on with
+  | h D => rw [transport_mk, transport_mk, glue_mk, RawCap.transport_eq_comp_transport H]
 
 variable [PathConnectedSpace X]
 
