@@ -92,6 +92,7 @@ theorem holderWith_cubeRoot : HolderWith 2 (1 / 3) cubeRoot := by
     holderWith_abs_rpow_mul_sign_pow (β := 1 / 3) (div_le_one_of_le₀ (by norm_num) (by simp)) 1
 
 /-- The cube root is continuous. -/
+@[continuity, fun_prop]
 theorem continuous_cubeRoot : Continuous cubeRoot :=
   holderWith_cubeRoot.continuous (by norm_num)
 
