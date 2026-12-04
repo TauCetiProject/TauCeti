@@ -46,7 +46,7 @@ lowest terms, and its junk values are exactly at its poles.
   `TauCeti.hasDerivAt_nevilleTheta_s_zero`; hence `sn(0) = 0`, `cn(0) = dn(0) = 1`
   (`TauCeti.jacobiSnTau_zero`, `TauCeti.jacobiCnTau_zero`, `TauCeti.jacobiDnTau_zero`).
 * `TauCeti.differentiable_nevilleTheta`: each `θ_p(·|τ)` is entire.
-* `TauCeti.nevilleTheta_eq_zero_iff`: the zero set of each Neville theta, using
+* `TauCeti.nevilleTheta_eq_zero_iff_zeroOffset`: the zero set of each Neville theta, using
   `TauCeti.JacobiLetter.zeroOffset` for its half-period offset.
 * `TauCeti.nevilleTheta_ne_zero_of_eq_zero`: two different Neville thetas have no common zero.
 * `TauCeti.meromorphic_jacobiGlaisherTau`: these two facts, and each `pq(·|τ)` is meromorphic.
@@ -280,7 +280,7 @@ end JacobiLetter
 
 /-- The zeros of the Neville thetas: `θ_p(u|τ) = 0` exactly when `u/θ₃²(0|τ)` is
 `(m + a + (n + b)τ)π` with `(a, b) = JacobiLetter.zeroOffset p` and `m, n ∈ ℤ`. -/
-theorem nevilleTheta_eq_zero_iff {τ : ℂ} (hτ : 0 < τ.im) (p : JacobiLetter)
+theorem nevilleTheta_eq_zero_iff_zeroOffset {τ : ℂ} (hτ : 0 < τ.im) (p : JacobiLetter)
     (u : ℂ) : nevilleTheta p τ u = 0 ↔ ∃ m n : ℤ, u / jacobiThetaThree 0 τ ^ 2 =
       (((m + p.zeroOffset.1 : ℝ) : ℂ) + ((n + p.zeroOffset.2 : ℝ) : ℂ) * τ) * π := by
   cases p
@@ -298,8 +298,8 @@ the four disjoint translates of the lattice `2Kℤ + 2iK′ℤ` by `0, K, K + iK
 theorem nevilleTheta_ne_zero_of_eq_zero {τ : ℂ} (hτ : 0 < τ.im) {p q : JacobiLetter}
     (hpq : p ≠ q) {u : ℂ} (hp : nevilleTheta p τ u = 0) : nevilleTheta q τ u ≠ 0 := by
   intro hq
-  obtain ⟨m, n, hmn⟩ := (nevilleTheta_eq_zero_iff hτ p u).1 hp
-  obtain ⟨m', n', hmn'⟩ := (nevilleTheta_eq_zero_iff hτ q u).1 hq
+  obtain ⟨m, n, hmn⟩ := (nevilleTheta_eq_zero_iff_zeroOffset hτ p u).1 hp
+  obtain ⟨m', n', hmn'⟩ := (nevilleTheta_eq_zero_iff_zeroOffset hτ q u).1 hq
   -- `1` and `τ` are linearly independent over `ℝ`
   have key : ∀ a b c d : ℝ, ((a : ℂ) + b * τ) * π = (c + d * τ) * π → a = c ∧ b = d := by
     intro a b c d h
@@ -322,7 +322,7 @@ theorem nevilleTheta_ne_zero_of_eq_zero {τ : ℂ} (hτ : 0 < τ.im) {p q : Jaco
     | exact half _ _ h1 | exact half _ _ h1.symm | exact half _ _ h2 | exact half _ _ h2.symm
 
 /-- Each Glaisher quotient is meromorphic on `ℂ`, for every `τ`. -/
-theorem meromorphic_jacobiGlaisherTau_apply (p q : JacobiLetter) (τ : ℂ) :
+theorem meromorphic_jacobiGlaisherTau_of_any (p q : JacobiLetter) (τ : ℂ) :
     Meromorphic (jacobiGlaisherTau p q τ) := by
   rw [funext (jacobiGlaisherTau_def p q τ)]
   exact fun u ↦ ((differentiable_nevilleTheta p τ).analyticAt u).meromorphicAt.div
@@ -336,6 +336,6 @@ theorem meromorphic_jacobiGlaisherTau {τ : ℂ} (hτ : 0 < τ.im) (p q : Jacobi
       (p ≠ q → ∀ u, nevilleTheta p τ u = 0 → nevilleTheta q τ u ≠ 0) ∧
       Meromorphic (jacobiGlaisherTau p q τ) :=
   ⟨differentiable_nevilleTheta p τ, fun hpq _ ↦ nevilleTheta_ne_zero_of_eq_zero hτ hpq,
-    meromorphic_jacobiGlaisherTau_apply p q τ⟩
+    meromorphic_jacobiGlaisherTau_of_any p q τ⟩
 
 end TauCeti
