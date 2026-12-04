@@ -57,6 +57,8 @@ corresponding constructions in Mathlib's `Geometry/Manifold/Riemannian/Basic.lea
   neighborhood, this chart and a left inverse on its image are both `r`-Lipschitz.
 * `TauCeti.Manifold.edist_le_mul_riemannianEDist`: a `C¹` map whose differential stretches tangent
   vectors by at most `C ≠ 0` is `C`-Lipschitz from the Riemannian distance.
+* `TauCeti.Manifold.norm_sub_le_mul_toReal_riemannianEDist`: the same bound in real numbers for
+  points at finite Riemannian distance, where `C = 0` is allowed.
 * `TauCeti.Manifold.norm_sub_le_mul_dist_of_mem_ball`: a uniform differential bound on a ball
   controls distances from its center.
 * `TauCeti.Manifold.exists_open_lipschitzOnWith_extChartAt` and
@@ -222,6 +224,38 @@ theorem edist_le_mul_riemannianEDist {f : M → F}
   calc edist (f x) (f y) = C * (edist (f x) (f y) / C) :=
         (ENNReal.mul_div_cancel hC0' ENNReal.coe_ne_top).symm
     _ ≤ C * riemannianEDist I x y := by gcongr
+
+/-- **A map with bounded differential is Lipschitz for finite Riemannian distances.** If a `C¹` map
+`f` to a real normed space stretches every tangent vector by a factor at most `C`, then
+`‖f x - f y‖ ≤ C d(x, y)` whenever the Riemannian distance `d(x, y)` is finite. (For a continuous
+metric, this is exactly when `y` lies in the connected component of `x`.) Unlike
+`TauCeti.Manifold.edist_le_mul_riemannianEDist`, the constant `C` may vanish, since the distance is
+finite. -/
+theorem norm_sub_le_mul_toReal_riemannianEDist {f : M → F}
+    (hf : ContMDiff I 𝓘(ℝ, F) 1 f) {C : ℝ≥0}
+    (hC : ∀ x (v : TangentSpace I x), ‖mvfderiv I f x v‖ ≤ C * ‖v‖) {x y : M}
+    (hxy : riemannianEDist I x y ≠ ⊤) :
+    ‖f x - f y‖ ≤ C * (riemannianEDist I x y).toReal := by
+  set d := (riemannianEDist I x y).toReal
+  -- For every nonzero bound `K ≥ C`, this is `edist_le_mul_riemannianEDist` in real numbers.
+  have key : ∀ K : ℝ≥0, C ≤ K → K ≠ 0 → ‖f x - f y‖ ≤ K * d := fun K hCK hK0 ↦ by
+    have hKe : ∀ z (v : TangentSpace I z), ‖mvfderiv I f z v‖ₑ ≤ K * ‖v‖ₑ := fun z v ↦ by
+      rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_coe_nnreal,
+        ← ENNReal.ofReal_mul K.coe_nonneg]
+      exact ENNReal.ofReal_le_ofReal ((hC z v).trans (by gcongr))
+    rw [← dist_eq_norm, dist_edist, ← ENNReal.coe_toReal, ← ENNReal.toReal_mul]
+    exact ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top hxy)
+      (edist_le_mul_riemannianEDist hf hK0 hKe x y)
+  -- Letting `K` decrease to `C` gives the bound with `C`, also when `C = 0`.
+  refine le_of_forall_pos_lt_add fun δ hδ ↦ ?_
+  have hε : 0 < δ / (d + 1) := by positivity
+  have h := key (C + (δ / (d + 1)).toNNReal) le_self_add
+    ((Real.toNNReal_pos.2 hε).trans_le le_add_self).ne'
+  rw [NNReal.coe_add, Real.coe_toNNReal _ hε.le, add_mul] at h
+  have hδd : δ / (d + 1) * d < δ := by
+    rw [div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]
+    nlinarith
+  linarith
 
 end Path
 

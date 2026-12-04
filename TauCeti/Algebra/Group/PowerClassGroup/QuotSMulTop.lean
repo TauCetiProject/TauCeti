@@ -19,6 +19,8 @@ is the group `G ⧸ Gⁿ` of `n`th power classes, written additively.
 ## Main results
 
 * `TauCeti.zsmulTop_toAddSubgroup_eq_powerSubgroup`: `n • G` is the additive form of `Gⁿ`.
+* `TauCeti.quotSMulTop_mk_eq_zero_iff`: the class of `g` vanishes modulo `n` exactly when `g` is
+  an `n`th power.
 * `TauCeti.quotSMulTopPowerClassEquiv`: the additive equivalence between reduction modulo `n` and
   the group of `n`th power classes. It is natural in `G`
   (`TauCeti.quotSMulTopPowerClassEquiv_map`).
@@ -45,6 +47,15 @@ theorem zsmulTop_toAddSubgroup_eq_powerSubgroup {G : Type*} [CommGroup G] (n : �
     exact ⟨y.toMul, by simp [natCast_zsmul]⟩
   · rintro ⟨y, hy⟩
     exact ⟨Additive.ofMul y, by simpa [natCast_zsmul] using congrArg Additive.ofMul hy⟩
+
+/-- The class of `g` in the reduction `QuotSMulTop n (Additive G)` modulo `n` vanishes exactly when
+`g` is an `n`th power in `G`. -/
+theorem quotSMulTop_mk_eq_zero_iff {G : Type*} [CommGroup G] (n : ℕ) (g : G) :
+    (Submodule.Quotient.mk (Additive.ofMul g) : QuotSMulTop (n : ℤ) (Additive G)) = 0 ↔
+      g ∈ (powMonoidHom n : G →* G).range := by
+  rw [Submodule.Quotient.mk_eq_zero, ← Submodule.mem_toAddSubgroup,
+    zsmulTop_toAddSubgroup_eq_powerSubgroup, Additive.mem_toAddSubgroup, toMul_ofMul,
+    powerSubgroup_eq_range_powMonoidHom]
 
 /-- Reduction modulo `n` of a commutative group, written additively, is its group of `n`th power
 classes. -/

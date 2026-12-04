@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecificLimits.Basic
 public import Mathlib.Order.Filter.Ultrafilter.Basic
 public import Mathlib.Topology.Compactness.Compact
 public import TauCeti.Topology.Algebra.Group.Separation
+import Mathlib.Analysis.Calculus.FDeriv.Add
 
 /-!
 # The exponential of a compact commutative group with one chart
@@ -43,6 +44,9 @@ additive. `G` is Hausdorff because `φ` separates the points of a neighbourhood 
   `hasStrictFDerivAt_φ_chartExp`: `chartExp ψ` is continuous, `ψ (φ (e v)) = e v` near `0`,
   `φ (e v) - v = O(‖v‖²)`, and `φ ∘ e` has strict derivative the identity at `0`
   (`hasFDerivAt_φ_chartExp` is the derivative).
+* `hasFDerivAt_φ_chartExp_of_hasFDerivAt`: for every `u`, if the translation by `e u` read in the
+  chart, `q ↦ φ (e u + ψ q)`, has derivative `g'` at `0`, over any normed field over which `V` is
+  a normed space, then `φ ∘ e` has derivative `g'` at `u`.
 
 ## References
 
@@ -558,6 +562,29 @@ theorem hasStrictFDerivAt_φ_chartExp :
 theorem hasFDerivAt_φ_chartExp :
     HasFDerivAt (fun v ↦ φ (chartExp ψ v)) (ContinuousLinearMap.id ℝ V) 0 :=
   (hasStrictFDerivAt_φ_chartExp hφ0 hψφ hφ hψ hm).hasFDerivAt
+
+/-- **The derivative of the exponential of a compact commutative group with one chart, read in
+the chart.** For a chart as in `tendsto_nsmul_chartExp` and any `u : V`, if the translation by
+`chartExp ψ u` read in the chart, `q ↦ φ (chartExp ψ u + ψ q)`, has derivative `g'` at `0` over a
+normed field `𝕜` over which `V` is a normed space, then `φ ∘ chartExp ψ` has derivative `g'` at
+`u`. No compatibility between the `𝕜`-structure of `V` and its real structure is assumed. -/
+theorem hasFDerivAt_φ_chartExp_of_hasFDerivAt {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    [NormedSpace 𝕜 V] {u : V} {g' : V →L[𝕜] V}
+    (hg : HasFDerivAt (fun q ↦ φ (chartExp ψ u + ψ q)) g' 0) :
+    HasFDerivAt (fun v ↦ φ (chartExp ψ v)) g' u := by
+  -- the derivative at `0` is the identity over `𝕜` too: `φ (e v) - φ (e 0) - (v - 0) = o(v - 0)`
+  -- does not involve the scalars
+  have h₀ : HasFDerivAt (fun v ↦ φ (chartExp ψ v)) (ContinuousLinearMap.id 𝕜 V) 0 := by
+    have h := hasFDerivAt_iff_isLittleO.1 (hasFDerivAt_φ_chartExp hφ0 hψφ hφ hψ hm)
+    rw [hasFDerivAt_iff_isLittleO]
+    simpa using h
+  -- `φ (e (u + v)) = φ (e u + ψ (φ (e v)))` for `v` near `0`
+  have heq : (fun v ↦ φ (chartExp ψ (u + v))) =ᶠ[𝓝 0]
+      fun v ↦ φ (chartExp ψ u + ψ (φ (chartExp ψ v))) :=
+    (eventually_ψ_φ_chartExp hφ0 hψφ hφ hψ hm).mono fun v hv ↦ by simp only [map_add, hv]
+  have hg' : HasFDerivAt (fun q ↦ φ (chartExp ψ u + ψ q)) g' (φ (chartExp ψ 0)) := by
+    rwa [map_zero, hφ0]
+  simpa using (hasFDerivAt_comp_add_left u).1 ((hg'.comp 0 h₀).congr_of_eventuallyEq heq)
 
 /-- For a chart as in `tendsto_nsmul_chartExp`, `chartExp ψ` is continuous. -/
 theorem continuous_chartExp : Continuous (chartExp ψ) :=
