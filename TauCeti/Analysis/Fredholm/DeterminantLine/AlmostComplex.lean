@@ -61,6 +61,19 @@ in that setting, for an operator `A` intertwining almost complex structures `J` 
   transport is natural (`TauCeti.detLineOrientationTransport_map_detLineCongr`). So the canonical
   orientation of a Cauchy–Riemann operator does not depend on the trivialization in which it is
   written.
+* **Direct sums.** For compact perturbations `B` of `A` and `B'` of `A'`, the canonical
+  orientation of `B ⊕ B'`, built from `A ⊕ A'` with the product almost complex structures
+  (`TauCeti.AlmostComplexStructure.prod`), is the direct sum of the canonical orientations of `B`
+  and `B'` (`LinearMap.detLineProdMapEquiv`), normalized by the sign
+  `(-1) ^ (dim coker B * dim coker B')`
+  (`TauCeti.IsComplexLinearMap.map_detLineCongrOfEq_canonicalDetLineOrientation_prodMap`). The
+  complex orientation of `A ⊕ A'` is the direct sum of those of `A` and `A'`
+  (`TauCeti.IsComplexLinearMap.IsComplexPositiveDetLine.detLineProdMapEquiv_symm_tmul`), and
+  orientation transport commutes with direct sums
+  (`TauCeti.detLineOrientationTransport_prodMap`). So determinant signs multiply
+  (`TauCeti.IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_prodMap`): the determinant
+  sign of the normal operator of a disjoint union of curves, which is the direct sum of the normal
+  operators of its components, is the product of their signs.
 * **Complex modules.** On real Banach spaces with compatible complex module structures, with the
   almost complex structures of multiplication by `i`, the construction is
   `ContinuousLinearMap.IsFredholm.canonicalDetLineOrientation`
@@ -90,6 +103,10 @@ in that setting, for an operator `A` intertwining almost complex structures `J` 
   orientation is natural under isomorphisms intertwining the almost complex structures.
 * `TauCeti.IsComplexLinearMap.canonicalDetLineOrientation_ofComplexModule`: for complex module
   structures the construction is `ContinuousLinearMap.IsFredholm.canonicalDetLineOrientation`.
+* `TauCeti.IsComplexLinearMap.map_detLineCongrOfEq_canonicalDetLineOrientation_prodMap`: the
+  canonical orientation of a direct sum is the normalized direct sum of the canonical orientations.
+* `TauCeti.IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_prodMap`: the determinant
+  sign of the canonical orientation of a direct sum is the product of the determinant signs.
 
 ## References
 
@@ -516,6 +533,217 @@ theorem IsComplexLinearMap.map_detLineCongr_canonicalDetLineOrientation
   exact (LinearMap.detLineCongrOfEq_detLineCongr _ _ _ _ _ _ v).symm
 
 end Congr
+
+/-! ### Direct sums -/
+
+section DirectSum
+
+variable {E' F' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [CompleteSpace E']
+  [NormedAddCommGroup F'] [NormedSpace ℝ F'] [CompleteSpace F']
+  {J₁ : AlmostComplexStructure E'} {J₁' : AlmostComplexStructure F'} {A' B' : E' →L[ℝ] F'}
+
+omit [CompleteSpace E] [CompleteSpace F] [CompleteSpace E'] [CompleteSpace F'] in
+/-- For `T = T₁` and `S = S₁`, the identification of the determinant lines of `T ⊕ S` and
+`T₁ ⊕ S₁` carries the orientation of the normalized direct sum of `x` and `y` to that of the
+normalized direct sum of their identifications. -/
+private theorem map_detLineCongrOfEq_rayOfNeZero_prodMap {T T₁ : E →L[ℝ] F} {S S₁ : E' →L[ℝ] F'}
+    [FiniteDimensional ℝ (LinearMap.ker (T : E →ₗ[ℝ] F))]
+    [FiniteDimensional ℝ (F ⧸ LinearMap.range (T : E →ₗ[ℝ] F))]
+    [FiniteDimensional ℝ (LinearMap.ker (S : E' →ₗ[ℝ] F'))]
+    [FiniteDimensional ℝ (F' ⧸ LinearMap.range (S : E' →ₗ[ℝ] F'))]
+    [FiniteDimensional ℝ (LinearMap.ker (T₁ : E →ₗ[ℝ] F))]
+    [FiniteDimensional ℝ (F ⧸ LinearMap.range (T₁ : E →ₗ[ℝ] F))]
+    [FiniteDimensional ℝ (LinearMap.ker (S₁ : E' →ₗ[ℝ] F'))]
+    [FiniteDimensional ℝ (F' ⧸ LinearMap.range (S₁ : E' →ₗ[ℝ] F'))]
+    (h : (T : E →ₗ[ℝ] F) = T₁) (h' : (S : E' →ₗ[ℝ] F') = S₁)
+    (hTS : ((T.prodMap S : E × E' →L[ℝ] F × F') : E × E' →ₗ[ℝ] F × F') = T₁.prodMap S₁)
+    {x : (T : E →ₗ[ℝ] F).detLine} {y : (S : E' →ₗ[ℝ] F').detLine} (hx : x ≠ 0) (hy : y ≠ 0) :
+    Module.Ray.map (LinearMap.detLineCongrOfEq hTS)
+        (rayOfNeZero ℝ ((-1 : ℝ) ^ (finrank ℝ (F ⧸ T.range) * finrank ℝ (F' ⧸ S.range)) •
+          ((LinearMap.detLineProdMapEquiv (T : E →ₗ[ℝ] F) (S : E' →ₗ[ℝ] F')).symm (x ⊗ₜ y) :
+            (T.prodMap S : E × E' →ₗ[ℝ] F × F').detLine))
+          (LinearMap.neg_one_pow_smul_detLineProdMapEquiv_symm_tmul_ne_zero _ _ _ hx hy)) =
+      rayOfNeZero ℝ ((-1 : ℝ) ^ (finrank ℝ (F ⧸ T₁.range) * finrank ℝ (F' ⧸ S₁.range)) •
+          ((LinearMap.detLineProdMapEquiv (T₁ : E →ₗ[ℝ] F) (S₁ : E' →ₗ[ℝ] F')).symm
+            (LinearMap.detLineCongrOfEq h x ⊗ₜ LinearMap.detLineCongrOfEq h' y) :
+            (T₁.prodMap S₁ : E × E' →ₗ[ℝ] F × F').detLine))
+        (LinearMap.neg_one_pow_smul_detLineProdMapEquiv_symm_tmul_ne_zero _ _ _
+          ((LinearEquiv.map_ne_zero_iff _).2 hx) ((LinearEquiv.map_ne_zero_iff _).2 hy)) := by
+  have e := LinearMap.detLineCongrOfEq_neg_one_pow_smul_detLineProdMapEquiv_symm_tmul h h' x y
+  refine (Module.Ray.map_apply _ _ _).trans ?_
+  -- The two vectors agree by `e`, read through `ContinuousLinearMap.coe_prodMap`.
+  congr 1
+
+omit [CompleteSpace E] [CompleteSpace F] [CompleteSpace E'] [CompleteSpace F'] in
+/-- For `T₁ = T` and `S₁ = S`, the identification of the determinant lines of `T ⊕ S` and
+`T₁ ⊕ S₁`, read on the determinant line of `(T₁ : E →ₗ[ℝ] F).prodMap S₁`, carries the orientation
+of the normalized direct sum of the identifications of `x` and `y` to that of the normalized
+direct sum of `x` and `y`. -/
+private theorem map_detLineCongrOfEq_rayOfNeZero_prodMap_coe {T T₁ : E →L[ℝ] F}
+    {S S₁ : E' →L[ℝ] F'} [FiniteDimensional ℝ (LinearMap.ker (T : E →ₗ[ℝ] F))]
+    [FiniteDimensional ℝ (F ⧸ LinearMap.range (T : E →ₗ[ℝ] F))]
+    [FiniteDimensional ℝ (LinearMap.ker (S : E' →ₗ[ℝ] F'))]
+    [FiniteDimensional ℝ (F' ⧸ LinearMap.range (S : E' →ₗ[ℝ] F'))]
+    [FiniteDimensional ℝ (LinearMap.ker (T₁ : E →ₗ[ℝ] F))]
+    [FiniteDimensional ℝ (F ⧸ LinearMap.range (T₁ : E →ₗ[ℝ] F))]
+    [FiniteDimensional ℝ (LinearMap.ker (S₁ : E' →ₗ[ℝ] F'))]
+    [FiniteDimensional ℝ (F' ⧸ LinearMap.range (S₁ : E' →ₗ[ℝ] F'))]
+    (h : (T₁ : E →ₗ[ℝ] F) = T) (h' : (S₁ : E' →ₗ[ℝ] F') = S) (hTS : T.prodMap S = T₁.prodMap S₁)
+    {x : (T₁ : E →ₗ[ℝ] F).detLine} {y : (S₁ : E' →ₗ[ℝ] F').detLine} (hx : x ≠ 0) (hy : y ≠ 0) :
+    Module.Ray.map (LinearMap.detLineCongrOfEq
+        ((congrArg ((↑) : (E × E' →L[ℝ] F × F') → E × E' →ₗ[ℝ] F × F') hTS).trans
+          (ContinuousLinearMap.coe_prodMap T₁ S₁)))
+        (rayOfNeZero ℝ ((-1 : ℝ) ^ (finrank ℝ (F ⧸ T.range) * finrank ℝ (F' ⧸ S.range)) •
+          ((LinearMap.detLineProdMapEquiv (T : E →ₗ[ℝ] F) (S : E' →ₗ[ℝ] F')).symm
+            (LinearMap.detLineCongrOfEq h x ⊗ₜ LinearMap.detLineCongrOfEq h' y) :
+            (T.prodMap S : E × E' →ₗ[ℝ] F × F').detLine))
+          (LinearMap.neg_one_pow_smul_detLineProdMapEquiv_symm_tmul_ne_zero _ _ _
+            ((LinearEquiv.map_ne_zero_iff _).2 hx) ((LinearEquiv.map_ne_zero_iff _).2 hy))) =
+      rayOfNeZero ℝ ((-1 : ℝ) ^ (finrank ℝ (F ⧸ LinearMap.range (T₁ : E →ₗ[ℝ] F)) *
+          finrank ℝ (F' ⧸ LinearMap.range (S₁ : E' →ₗ[ℝ] F'))) •
+        (LinearMap.detLineProdMapEquiv (T₁ : E →ₗ[ℝ] F) (S₁ : E' →ₗ[ℝ] F')).symm (x ⊗ₜ y))
+        (LinearMap.neg_one_pow_smul_detLineProdMapEquiv_symm_tmul_ne_zero _ _ _ hx hy) := by
+  have e := LinearMap.detLineCongrOfEq_neg_one_pow_smul_detLineProdMapEquiv_symm_tmul h.symm
+    h'.symm (LinearMap.detLineCongrOfEq h x) (LinearMap.detLineCongrOfEq h' y)
+  simp only [LinearMap.detLineCongrOfEq_apply_detLineCongrOfEq] at e
+  refine (Module.Ray.map_apply _ _ _).trans ?_
+  -- The two vectors agree by `e`, read through `ContinuousLinearMap.coe_prodMap`.
+  congr 1
+
+/-- The segment `t ↦ A + t (B - A)` of Fredholm operators, as a function given only through its
+values. Keeping it opaque avoids unfolding it when determinant lines of its values are compared. -/
+private theorem exists_segment (hAF : A.IsFredholm) (hK : IsCompactOperator ⇑(B - A)) :
+    ∃ P : ℝ → E →L[ℝ] F, (∀ t, P t = A + t • (B - A)) ∧ ContinuousOn P (uIcc 0 1) ∧
+      ∀ t ∈ uIcc (0 : ℝ) 1, (P t).IsFredholm :=
+  ⟨_, fun _ ↦ rfl, (by fun_prop : Continuous fun t : ℝ ↦ A + t • (B - A)).continuousOn,
+    fun t _ ↦ hAF.add_of_isCompactOperator (by simpa using hK.smul t)⟩
+
+/-- **Canonical orientations of direct sums.** Let `A` and `A'` be Fredholm operators intertwining
+almost complex structures, and `B`, `B'` operators with `B - A` and `B' - A'` compact. If `u` and
+`u'` lie in the canonical orientations of the determinant lines of `B` and `B'`, built from `A` and
+`A'`, then the canonical orientation of `B ⊕ B'`, built from `A ⊕ A'` with the product almost
+complex structures, is that of the direct sum of `u` and `u'`
+(`LinearMap.detLineProdMapEquiv`), normalized by the sign
+`(-1) ^ (dim coker B * dim coker B')` of `TauCeti.detLineOrientationTransport_prodMap`. It is
+read on the determinant line of `(B : E →ₗ[ℝ] F).prodMap B'` through
+`ContinuousLinearMap.coe_prodMap`. -/
+theorem IsComplexLinearMap.map_detLineCongrOfEq_canonicalDetLineOrientation_prodMap
+    (hA : IsComplexLinearMap J J' (A : E →ₗ[ℝ] F)) (hAF : A.IsFredholm)
+    (hK : IsCompactOperator ⇑(B - A)) (hA' : IsComplexLinearMap J₁ J₁' (A' : E' →ₗ[ℝ] F'))
+    (hA'F : A'.IsFredholm) (hK' : IsCompactOperator ⇑(B' - A'))
+    (hKp : IsCompactOperator ⇑(B.prodMap B' - A.prodMap A'))
+    [FiniteDimensional ℝ (LinearMap.ker (B : E →ₗ[ℝ] F))]
+    [FiniteDimensional ℝ (F ⧸ LinearMap.range (B : E →ₗ[ℝ] F))]
+    [FiniteDimensional ℝ (LinearMap.ker (B' : E' →ₗ[ℝ] F'))]
+    [FiniteDimensional ℝ (F' ⧸ LinearMap.range (B' : E' →ₗ[ℝ] F'))]
+    {u : (B : E →ₗ[ℝ] F).detLine} {u' : (B' : E' →ₗ[ℝ] F').detLine} (hu : u ≠ 0) (hu' : u' ≠ 0)
+    (hou : rayOfNeZero ℝ u hu = hA.canonicalDetLineOrientation hAF hK)
+    (hou' : rayOfNeZero ℝ u' hu' = hA'.canonicalDetLineOrientation hA'F hK') :
+    Module.Ray.map (LinearMap.detLineCongrOfEq (ContinuousLinearMap.coe_prodMap B B'))
+        ((hA.prodMap hA').canonicalDetLineOrientation (hAF.prodMap hA'F) hKp) =
+      rayOfNeZero ℝ ((-1 : ℝ) ^ (finrank ℝ (F ⧸ LinearMap.range (B : E →ₗ[ℝ] F)) *
+          finrank ℝ (F' ⧸ LinearMap.range (B' : E' →ₗ[ℝ] F'))) •
+        (LinearMap.detLineProdMapEquiv (B : E →ₗ[ℝ] F) (B' : E' →ₗ[ℝ] F')).symm (u ⊗ₜ u'))
+        (LinearMap.neg_one_pow_smul_detLineProdMapEquiv_symm_tmul_ne_zero _ _ _ hu hu') := by
+  -- Transport along the segments `P` from `A` to `B` and `P'` from `A'` to `B'` carries complex
+  -- positive elements `z` and `z'` of the determinant lines of `A` and `A'` to `u` and `u'`, so
+  -- transport along `P ⊕ P'` carries the normalized direct sum of `z` and `z'` to that of `u` and
+  -- `u'` (`hsplit`). The complex orientation of `A ⊕ A'` is the direct sum of `z` and `z'`
+  -- (`hstart`), and the canonical orientation of `B ⊕ B'` is its transport along `P ⊕ P'`.
+  obtain ⟨_, _⟩ := And.intro hAF.finite_ker hAF.finite_coker
+  obtain ⟨_, _⟩ := And.intro hA'F.finite_ker hA'F.finite_coker
+  obtain ⟨_, _⟩ := And.intro (hAF.prodMap hA'F).finite_ker (hAF.prodMap hA'F).finite_coker
+  obtain ⟨P, hP, hPc, hPF⟩ := exists_segment hAF hK
+  obtain ⟨P', hP', hP'c, hP'F⟩ := exists_segment hA'F hK'
+  obtain ⟨_, _⟩ := And.intro (hPF 0 left_mem_uIcc).finite_ker (hPF 0 left_mem_uIcc).finite_coker
+  obtain ⟨_, _⟩ := And.intro (hP'F 0 left_mem_uIcc).finite_ker (hP'F 0 left_mem_uIcc).finite_coker
+  obtain ⟨_, _⟩ := And.intro (hPF 1 right_mem_uIcc).finite_ker (hPF 1 right_mem_uIcc).finite_coker
+  obtain ⟨_, _⟩ :=
+    And.intro (hP'F 1 right_mem_uIcc).finite_ker (hP'F 1 right_mem_uIcc).finite_coker
+  have hQ₀ : A.prodMap A' = (P 0).prodMap (P' 0) := by
+    rw [hP, hP', zero_smul, add_zero, zero_smul, add_zero]
+  have hQ₁ : (P 1).prodMap (P' 1) = B.prodMap B' := by
+    rw [hP, hP', one_smul, add_sub_cancel, one_smul, add_sub_cancel]
+  have hQ (t : ℝ) : (P t).prodMap (P' t) = A.prodMap A' + t • (B.prodMap B' - A.prodMap A') := by
+    ext <;> simp [hP, hP']
+  obtain ⟨z, hz, hz0⟩ := hA.exists_isComplexPositiveDetLine
+  obtain ⟨z', hz', hz0'⟩ := hA'.exists_isComplexPositiveDetLine
+  have h₀ : (A : E →ₗ[ℝ] F) = P 0 := by rw [hP, zero_smul, add_zero]
+  have h₀' : (A' : E' →ₗ[ℝ] F') = P' 0 := by rw [hP', zero_smul, add_zero]
+  have h₁ : (B : E →ₗ[ℝ] F) = P 1 := by rw [hP, one_smul, add_sub_cancel]
+  have h₁' : (B' : E' →ₗ[ℝ] F') = P' 1 := by rw [hP', one_smul, add_sub_cancel]
+  have hsplit := detLineOrientationTransport_prodMap hPc hP'c hPF hP'F
+    ((LinearEquiv.map_ne_zero_iff _).2 hz0) ((LinearEquiv.map_ne_zero_iff _).2 hz0')
+    ((LinearEquiv.map_ne_zero_iff _).2 hu) ((LinearEquiv.map_ne_zero_iff _).2 hu')
+    (hA.detLineOrientationTransport_eq_of_canonicalDetLineOrientation hAF hK hP hPc hPF hz hz0
+      hu hou h₀ h₁)
+    (hA'.detLineOrientationTransport_eq_of_canonicalDetLineOrientation hA'F hK' hP' hP'c hP'F hz'
+      hz0' hu' hou' h₀' h₁')
+  -- The complex orientation of `A ⊕ A'` is that of the direct sum of `z` and `z'`, whose
+  -- normalizing sign is `1` since the cokernel of `A` is complex. Read at `P 0 ⊕ P' 0`, it is
+  -- where `hsplit` starts.
+  have hstart := map_detLineCongrOfEq_rayOfNeZero_prodMap h₀ h₀'
+    (congrArg ((↑) : (E × E' →L[ℝ] F × F') → E × E' →ₗ[ℝ] F × F') hQ₀) hz0 hz0'
+  simp only [(hA.even_finrank_quotient_range.mul_right _).neg_one_pow, one_smul] at hstart
+  rw [← IsComplexLinearMap.complexDetLineOrientation_eq
+    (F := ((A.prodMap A' : E × E' →L[ℝ] F × F') : E × E' →ₗ[ℝ] F × F')) (hA.prodMap hA')
+    (hz.detLineProdMapEquiv_symm_tmul hz')] at hstart
+  -- Where `hsplit` ends, at `P 1 ⊕ P' 1`, it is read back at `B ⊕ B'`.
+  have hend := map_detLineCongrOfEq_rayOfNeZero_prodMap_coe h₁ h₁' hQ₁ hu hu'
+  rw [(hA.prodMap hA').canonicalDetLineOrientation_eq_map (hAF.prodMap hA'F) hKp hQ
+      (hPc.prod_mapL ℝ hP'c) (fun t ht ↦ (hPF t ht).prodMap (hP'F t ht)), hstart,
+    LinearMap.map_detLineCongrOfEq_map_detLineCongrOfEq, ← hend]
+  exact congrArg _ hsplit
+
+/-- **Determinant signs multiply over direct sums.** Let `A` and `A'` be Fredholm operators
+intertwining almost complex structures, and `B`, `B'` operators with `B - A` and `B' - A'`
+compact. The determinant sign (`Module.Ray.detLineSign`) of the canonical orientation of
+`B ⊕ B'`, built from `A ⊕ A'` with the product almost complex structures, is the product of the
+determinant signs of the canonical orientations of `B` and `B'`. -/
+theorem IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_prodMap
+    (hA : IsComplexLinearMap J J' (A : E →ₗ[ℝ] F)) (hAF : A.IsFredholm)
+    (hK : IsCompactOperator ⇑(B - A)) (hA' : IsComplexLinearMap J₁ J₁' (A' : E' →ₗ[ℝ] F'))
+    (hA'F : A'.IsFredholm) (hK' : IsCompactOperator ⇑(B' - A'))
+    (hKp : IsCompactOperator ⇑(B.prodMap B' - A.prodMap A')) :
+    ((hA.prodMap hA').canonicalDetLineOrientation (hAF.prodMap hA'F) hKp).detLineSign =
+      (hA.canonicalDetLineOrientation hAF hK).detLineSign *
+        (hA'.canonicalDetLineOrientation hA'F hK').detLineSign := by
+  have hBF : B.IsFredholm := by simpa using hAF.add_of_isCompactOperator hK
+  have hB'F : B'.IsFredholm := by simpa using hA'F.add_of_isCompactOperator hK'
+  have := hBF.finite_ker
+  have := hBF.finite_coker
+  have := hB'F.finite_ker
+  have := hB'F.finite_coker
+  -- Split the canonical orientation of `B ⊕ B'` through vectors of those of `B` and `B'`.
+  set o := hA.canonicalDetLineOrientation hAF hK
+  set o' := hA'.canonicalDetLineOrientation hA'F hK'
+  rw [← Module.Ray.detLineSign_map_detLineCongrOfEq (ContinuousLinearMap.coe_prodMap B B'),
+    hA.map_detLineCongrOfEq_canonicalDetLineOrientation_prodMap hAF hK hA' hA'F hK' hKp
+      o.someVector_ne_zero o'.someVector_ne_zero o.someVector_ray o'.someVector_ray]
+  by_cases hb : Function.Bijective B ∧ Function.Bijective B'
+  · -- The cokernels vanish, so the normalizing sign is `1`, and the trivializations given by
+    -- bijectivity multiply.
+    obtain ⟨hb, hb'⟩ := hb
+    have hp := Module.Ray.detLineSign_rayOfNeZero (f := (B : E →ₗ[ℝ] F)) hb o.someVector_ne_zero
+    have hp' := Module.Ray.detLineSign_rayOfNeZero (f := (B' : E' →ₗ[ℝ] F')) hb'
+      o'.someVector_ne_zero
+    rw [o.someVector_ray] at hp
+    rw [o'.someVector_ray] at hp'
+    have hbb : Function.Bijective ((B : E →ₗ[ℝ] F).prodMap (B' : E' →ₗ[ℝ] F')) := hb.prodMap hb'
+    have hs : (-1 : ℝ) ^ (finrank ℝ (F ⧸ LinearMap.range (B : E →ₗ[ℝ] F)) *
+        finrank ℝ (F' ⧸ LinearMap.range (B' : E' →ₗ[ℝ] F'))) = 1 := by
+      rw [LinearMap.finrank_quotient_range_eq_zero_of_surjective (f := (B : E →ₗ[ℝ] F)) hb.2,
+        zero_mul, pow_zero]
+    rw [Module.Ray.detLineSign_rayOfNeZero hbb, LinearEquiv.map_smul, hs, one_smul,
+      LinearMap.detLineEquivOfBijective_detLineProdMapEquiv_symm_tmul (B : E →ₗ[ℝ] F)
+        (B' : E' →ₗ[ℝ] F') hb hb', sign_mul, hp, hp']
+  · -- If `B` or `B'` is not bijective, neither is `B ⊕ B'`, and both sides are `0`.
+    rw [Module.Ray.detLineSign_of_not_bijective fun h ↦ hb (Prod.map_bijective.1 h)]
+    rcases not_and_or.1 hb with h | h
+    · rw [Module.Ray.detLineSign_of_not_bijective h, zero_mul]
+    · rw [Module.Ray.detLineSign_of_not_bijective h, mul_zero]
+
+end DirectSum
 
 end TauCeti
 
