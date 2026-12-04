@@ -16,6 +16,8 @@ import TauCeti.NumberTheory.MulChar.Prod
 At coprime levels `m` and `n`, lifting and multiplying identifies pairs of Dirichlet
 characters with characters of level `m * n`. This is `MulChar.coprodEquiv` transported
 along the Chinese remainder isomorphism `ZMod.chineseRemainder`.
+`DirichletCharacter.coprimeLevelEquiv_apply_chineseRemainder_symm` evaluates the assembled
+character on the Chinese remainder lift of a pair.
 
 `DirichletCharacter.conductor_eq_mul_coprimeLevelEquiv_symm` gives the conductor as the product
 of the two factor conductors, using `DirichletCharacter.conductor_mul_of_coprime` and Mathlib's
@@ -80,6 +82,24 @@ theorem coprimeLevelEquiv_symm_apply_snd (h : m.Coprime n)
     (χ : DirichletCharacter R (m * n)) (y : ZMod n) :
     ((coprimeLevelEquiv h).symm χ).2 y = χ ((ZMod.chineseRemainder h).symm (1, y)) := by
   simpa [coprimeLevelEquiv] using equivToUnitHom_symm_comp_chineseRemainder_apply h χ (1, y)
+
+/-- The character assembled by `coprimeLevelEquiv` evaluates on the Chinese remainder lift
+of a pair as the product of the values of the two characters. -/
+@[simp↓]
+theorem coprimeLevelEquiv_apply_chineseRemainder_symm
+    (χ : DirichletCharacter R m) (ψ : DirichletCharacter R n) (h : m.Coprime n)
+    (x : ZMod m × ZMod n) :
+    coprimeLevelEquiv h (χ, ψ) ((ZMod.chineseRemainder h).symm x) = χ x.1 * ψ x.2 := by
+  obtain ⟨a, b⟩ := x
+  let e := ZMod.chineseRemainder h
+  let ξ := coprimeLevelEquiv h (χ, ψ)
+  have hξ : (coprimeLevelEquiv h).symm ξ = (χ, ψ) := MulEquiv.symm_apply_apply _ _
+  calc
+    ξ (e.symm (a, b)) = ξ (e.symm (a, 1)) * ξ (e.symm (1, b)) := by
+      rw [← map_mul, ← map_mul]
+      simp only [Prod.mk_mul_mk, mul_one, one_mul]
+    _ = χ a * ψ b := by
+      rw [← coprimeLevelEquiv_symm_apply_fst h ξ, ← coprimeLevelEquiv_symm_apply_snd h ξ, hξ]
 
 /-- The conductor of a character modulo `m * n`, for coprime `m` and `n`, is the product of the
 conductors of its two Chinese remainder factors. -/

@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
 import Mathlib.Algebra.Group.Units.Opposite
 import Mathlib.Algebra.Group.Equiv.Opposite
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
 # Inverse transpose on the general linear group
@@ -32,6 +33,8 @@ part of the pinned type-`A` graph automorphism.
 * `Matrix.GeneralLinearGroup.unop_transposeMulEquiv_eq_inverseTranspose_inv`: transpose is
   inverse transpose of the inverse.
 * `Matrix.GeneralLinearGroup.map_inverseTranspose`: naturality under ring homomorphisms.
+* `Matrix.GeneralLinearGroup.inverseTranspose_mem_range_map_subtype_iff`: inverse transpose
+  preserves the invertible matrices that come from a subring.
 * `TauCeti.inverseTranspose_diagGL`: action on diagonal matrices.
 * `TauCeti.inverseTranspose_permutationGL`: permutation matrices are fixed.
 * `TauCeti.inverseTranspose_transvectionUnit`: action on elementary transvections.
@@ -97,6 +100,16 @@ theorem map_inverseTranspose (f : A →+* B) (g : GL n A) :
       inverseTranspose (Units.map (MonoidHom.ofClass (f.mapMatrix (m := n))) g) := by
   apply Units.ext
   simp [coe_inverseTranspose, ← map_inv, Matrix.transpose_map]
+
+/-- An invertible matrix over a commutative ring `S` comes from a subring `s` exactly when its
+inverse transpose does: both conditions ask that the entries of `g` and of `g⁻¹` lie in `s`. -/
+theorem inverseTranspose_mem_range_map_subtype_iff {S : Type*} [CommRing S] (s : Subring S)
+    {g : GL n S} :
+    inverseTranspose g ∈ (map (n := n) s.subtype).range ↔ g ∈ (map (n := n) s.subtype).range := by
+  simp only [mem_range_map_subtype_iff, ← map_inv, coe_inverseTranspose, inv_inv,
+    transpose_apply]
+  exact ⟨fun h ↦ ⟨fun i j ↦ h.2 j i, fun i j ↦ h.1 j i⟩,
+    fun h ↦ ⟨fun i j ↦ h.2 j i, fun i j ↦ h.1 j i⟩⟩
 
 end Matrix.GeneralLinearGroup
 

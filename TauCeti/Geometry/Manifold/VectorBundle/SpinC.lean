@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.CliffordAlgebra.SpinC.HalfSpin
+public import TauCeti.Geometry.Manifold.VectorBundle.Associated.Determinant
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.Metric
 public import TauCeti.Topology.VectorBundle.Associated.Determinant
 
@@ -48,8 +49,11 @@ with the representation therefore descends to the fibers:
   isomorphisms form an isomorphism of topological line bundles `det W^ε ≃ L`
   (`Orientation.spinorDetHomeomorph`), a homeomorphism of total spaces that is linear on each
   fiber, by the descent of determinant maps to associated bundles
-  (`TauCeti.AssociatedBundle.detHomeomorph`). That it is smooth, or unitary for the descended
-  metrics, is not established here.
+  (`TauCeti.AssociatedBundle.detHomeomorph`). It is moreover a `C^k` diffeomorphism of total
+  spaces for every `k` (`Orientation.spinorDetDiffeomorph`), measured in the charts of the
+  associated bundles, which are those of `P`; when `P` is a `C^k` principal bundle these charts
+  form the `C^k` structures of `W^ε`, of its complex determinant line and of `L`. That it is
+  unitary for the descended metrics is not established here.
 * When the Clifford generators act skew-adjointly, `Spinᶜ(4)` acts isometrically on `W^ε`
   (`Orientation.SpinCHalfSpinor.isIsometricSMul`). Given this, the fibers of the spinor bundle
   carry the Hermitian inner product of the associated bundle
@@ -228,6 +232,52 @@ theorem spinorDetHomeomorph_symm_apply (h₂ : finrank ℂ (SpinCHalfSpinor o hQ
     (o.spinorDetHomeomorph hQ b ρ ε P h₂ η hη).symm z =
       ⟨z.proj, (o.spinorDetEquiv hQ b ρ ε P h₂ η hη z.proj).symm z.snd⟩ :=
   AssociatedBundle.detHomeomorph_symm_apply _ _ _ _ z
+
+variable (k : ℕ∞ω) in
+/-- **The determinant line of the spinor bundle as a smooth line bundle.** If `W^ε` has complex
+dimension two, a nonzero alternating form `η` on the model half-spinors induces a `C^k`
+diffeomorphism `det W^ε ≃ L` from the total space of the complex determinant line of the spinor
+bundle `W^ε` to that of the determinant line `L` of the principal `Spinᶜ(4)`-bundle `P`, for every
+`k`, over the identity of the base and given on each fiber by `Orientation.spinorDetEquiv`
+(`Orientation.spinorDetDiffeomorph_apply`). Smoothness is measured in the charts of the associated
+bundles, which come from the trivializations of `P`. Its underlying homeomorphism is
+`Orientation.spinorDetHomeomorph` (`Orientation.toHomeomorph_spinorDetDiffeomorph`). -/
+def spinorDetDiffeomorph (h₂ : finrank ℂ (SpinCHalfSpinor o hQ b ρ ε) = 2)
+    (η : SpinCHalfSpinor o hQ b ρ ε [⋀^Fin 2]→ₗ[ℂ] spinCGroup.DetFiber 4 hpos) (hη : η ≠ 0) :
+    TotalSpace ℂ (DetBundle ℂ (SpinCHalfSpinor o hQ b ρ ε) (o.spinorBundle hQ b ρ ε P))
+      ≃ₘ^k⟮IB.prod 𝓘(ℝ, ℂ), IB.prod 𝓘(ℝ, spinCGroup.DetFiber 4 hpos)⟯
+      TotalSpace (spinCGroup.DetFiber 4 hpos) (spinCGroup.detLineBundle 4 hpos P) :=
+  AssociatedBundle.detDiffeomorph SpinC P k h₂ (spinCGroup.DetFiber.finrank_eq 4 hpos)
+    (SpinCHalfSpinor.alternatingMap_apply_smul o hQ b ρ ε h₂ η) hη
+
+@[simp]
+theorem spinorDetDiffeomorph_apply (h₂ : finrank ℂ (SpinCHalfSpinor o hQ b ρ ε) = 2)
+    (η : SpinCHalfSpinor o hQ b ρ ε [⋀^Fin 2]→ₗ[ℂ] spinCGroup.DetFiber 4 hpos) (hη : η ≠ 0)
+    (k : ℕ∞ω)
+    (w : TotalSpace ℂ (DetBundle ℂ (SpinCHalfSpinor o hQ b ρ ε) (o.spinorBundle hQ b ρ ε P))) :
+    o.spinorDetDiffeomorph hQ b ρ ε P (IB := IB) k h₂ η hη w =
+      ⟨w.proj, o.spinorDetEquiv hQ b ρ ε P h₂ η hη w.proj w.snd⟩ := by
+  rw [spinorDetEquiv_apply]
+  exact AssociatedBundle.detDiffeomorph_apply _ _ _ _ w
+
+@[simp]
+theorem spinorDetDiffeomorph_symm_apply (h₂ : finrank ℂ (SpinCHalfSpinor o hQ b ρ ε) = 2)
+    (η : SpinCHalfSpinor o hQ b ρ ε [⋀^Fin 2]→ₗ[ℂ] spinCGroup.DetFiber 4 hpos) (hη : η ≠ 0)
+    (k : ℕ∞ω) (z : TotalSpace (spinCGroup.DetFiber 4 hpos) (spinCGroup.detLineBundle 4 hpos P)) :
+    (o.spinorDetDiffeomorph hQ b ρ ε P (IB := IB) k h₂ η hη).symm z =
+      ⟨z.proj, (o.spinorDetEquiv hQ b ρ ε P h₂ η hη z.proj).symm z.snd⟩ :=
+  AssociatedBundle.detDiffeomorph_symm_apply _ _ _ _ z
+
+/-- The underlying homeomorphism of `Orientation.spinorDetDiffeomorph` is
+`Orientation.spinorDetHomeomorph`. -/
+@[simp]
+theorem toHomeomorph_spinorDetDiffeomorph (h₂ : finrank ℂ (SpinCHalfSpinor o hQ b ρ ε) = 2)
+    (η : SpinCHalfSpinor o hQ b ρ ε [⋀^Fin 2]→ₗ[ℂ] spinCGroup.DetFiber 4 hpos) (hη : η ≠ 0)
+    (k : ℕ∞ω) :
+    (o.spinorDetDiffeomorph hQ b ρ ε P (IB := IB) k h₂ η hη).toHomeomorph =
+      o.spinorDetHomeomorph hQ b ρ ε P h₂ η hη :=
+  AssociatedBundle.toHomeomorph_detDiffeomorph _ _ _ _
+
 
 end Normed
 

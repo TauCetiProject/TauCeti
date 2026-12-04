@@ -73,6 +73,11 @@ clears the entries of `g` above the diagonal by an upper-unitriangular matrix ac
   upper-triangular subgroup of `GL_m(R ⧸ I)`.
 * `TauCeti.exists_mem_upperUnitriangularGroup_isLowerTriangular_inv_mul`: the Iwahori
   factorization of `B(I)` for `I` in the Jacobson radical.
+* `TauCeti.diagGL_mem_upperTriangularCongruenceSubgroup`,
+  `TauCeti.isUnit_diag_of_mem_upperTriangularCongruenceSubgroup`,
+  `TauCeti.inv_diagGL_mul_mem_upperUnitriangularCongruenceSubgroup_iff`: every diagonal matrix of
+  units lies in `B(I)`, the diagonal entries of `g ∈ B(I)` are units when `I ≤ Ring.jacobson R`,
+  and `(diagGL d)⁻¹ * g ∈ U(I)` iff the diagonal of `g` is congruent to `d` modulo `I`.
 
 ## References
 
@@ -433,5 +438,38 @@ theorem exists_mem_upperUnitriangularGroup_isLowerTriangular_inv_mul (hI : I ≤
       fun i ↦ (hP.apply_of_eq rfl).trans (one_apply_eq i)⟩
   refine ⟨hPU.toGL⁻¹, inv_mem (UpperUnitriangularGroup.toGL_mem_upperUnitriangularGroup hPU), ?_⟩
   rwa [inv_inv, Units.val_mul, hPU.coe_toGL]
+
+/-- Every diagonal matrix of units lies in the upper-triangular congruence subgroup modulo `I`. -/
+theorem diagGL_mem_upperTriangularCongruenceSubgroup (d : m → Rˣ) :
+    diagGL d ∈ upperTriangularCongruenceSubgroup m I :=
+  mem_upperTriangularCongruenceSubgroup_iff.mpr fun _ _ hji ↦ by simp [hji.ne']
+
+/-- If `I` lies in the Jacobson radical, every diagonal entry of an element of the
+upper-triangular congruence subgroup modulo `I` is a unit. -/
+theorem isUnit_diag_of_mem_upperTriangularCongruenceSubgroup (hI : I ≤ Ring.jacobson R)
+    {g : GL m R} (hg : g ∈ upperTriangularCongruenceSubgroup m I) (i : m) :
+    IsUnit ((g : Matrix m m R) i i) :=
+  have := isLocalHom_of_le_jacobson hI
+  isUnit_of_map_unit (Ideal.Quotient.mk I) _ <| by
+    rw [← UpperTriangularCongruenceSubgroup.diag_apply_val ⟨g, hg⟩]
+    exact Units.isUnit _
+
+/-- Dividing an element `g` of the upper-triangular congruence subgroup modulo `I` on the left by
+`diagGL d` lands in the upper-unitriangular congruence subgroup modulo `I` iff the diagonal of `g`
+is congruent to `d` modulo `I`. -/
+theorem inv_diagGL_mul_mem_upperUnitriangularCongruenceSubgroup_iff {g : GL m R}
+    (hg : g ∈ upperTriangularCongruenceSubgroup m I) {d : m → Rˣ} :
+    (diagGL d)⁻¹ * g ∈ upperUnitriangularCongruenceSubgroup m I ↔
+      ∀ i, (g : Matrix m m R) i i - (d i : R) ∈ I := by
+  rw [mem_upperUnitriangularCongruenceSubgroup_iff]
+  have hlow : ∀ ⦃i j : m⦄, j < i → (((diagGL d)⁻¹ * g : GL m R) : Matrix m m R) i j ∈ I := by
+    intro i j hji
+    rw [Units.val_mul, ← map_inv, diagGL_coe, Matrix.diagonal_mul]
+    exact Ideal.mul_mem_left _ _ (mem_upperTriangularCongruenceSubgroup_iff.mp hg hji)
+  refine ⟨fun ⟨_, hdiag⟩ i ↦ ?_, fun hd ↦ ⟨hlow, fun i ↦ ?_⟩⟩
+  · have h := Ideal.mul_mem_left I (d i : R) (hdiag i)
+    simpa [← map_inv, Matrix.diagonal_mul, mul_sub, ← mul_assoc] using h
+  · have h := Ideal.mul_mem_left I ((d i)⁻¹ : Rˣ) (hd i)
+    simpa [← map_inv, Matrix.diagonal_mul, mul_sub] using h
 
 end TauCeti

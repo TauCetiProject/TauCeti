@@ -15,6 +15,7 @@ import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import TauCeti.Analysis.Distribution.TemperedDistribution.SmulLeft
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
+import TauCeti.Analysis.Distribution.TestFunction.Postcomp
 import TauCeti.Analysis.Distribution.TestFunction.SmulLeft
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
@@ -115,7 +116,7 @@ private theorem exists_norm_complexPairing_bilinLeftCLM_le (T : 𝓓'(Ω, ℂ)) 
       ‖T.complexPairing (bilinLeftCLM (ContinuousLinearMap.mul ℂ ℂ) (ψ.smooth ⊤) φ)‖ ≤
         C * s.sup (schwartzSeminormFamily ℂ E ℂ) ψ := by
   let K : Compacts E := ⟨tsupport φ, φ.hasCompactSupport⟩
-  obtain ⟨N, C, hC, hT⟩ := T.exists_norm_complexPairing_le (K := K) φ.tsupport_subset
+  obtain ⟨N, C, -, hC, hT⟩ := T.exists_norm_complexPairing_le (K := K) φ.tsupport_subset
   -- `φ` as a test function supported in `K`, to which the Leibniz bound applies.
   let φK : 𝓓_{K}(E, ℂ) := .of_support_subset φ.contDiff (subset_tsupport φ)
   set A := ContDiffMapSupportedIn.supSeminorm ℂ E ℂ ⊤ K N φK
@@ -649,7 +650,7 @@ theorem exists_mem_nhds_forall_cutoffTempered_mapCLM_conjCLE
   let ⟨U, hU, hUΩ, hT⟩ := h
   ⟨U, hU, hUΩ, fun ψ hψ ↦ by
     rw [cutoffTempered_mapCLM_conjCLE]
-    exact hP _ (hT _ ((tsupport_comp_subset (map_zero conjCLE) ψ).trans hψ))⟩
+    exact hP _ (hT _ ((tsupport_postcompCLM_subset _ ψ).trans hψ))⟩
 
 end LocalProperty
 

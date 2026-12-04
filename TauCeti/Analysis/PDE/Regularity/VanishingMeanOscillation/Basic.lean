@@ -15,6 +15,7 @@ import TauCeti.Analysis.Sobolev.W1p.CompactSupport
 import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.MeasureTheory.Function.LpSeminorm.Absorption
 import TauCeti.MeasureTheory.Function.LpSeminorm.Ball
+import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Integral.Average
 
 /-!
@@ -301,7 +302,7 @@ private theorem setIntegral_cutoff_test_eq (hUΩ : U ≤ Ω) {u : W1p volume Ω 
     (hts : tsupport (fun x => ζ x * φ x) ⊆ U) :
     ∫ x in U, matrixBilinearForm (a x) (ζ x • ∇ φ x + φ x • ∇ ζ x)
       (W1p.gradient u x) = ∫ x in U, ⟪G x, ζ x • ∇ φ x + φ x • ∇ ζ x⟫_ℝ := by
-  obtain ⟨ψ, hψ, hgradψ⟩ := exists_testFunction_mul hζ (Ω := ⊤) (by simp) φ
+  obtain ⟨ψ, hψ, hgradψ⟩ := exists_testFunction_mul (Ω := ⊤) le_top hζ.contDiffOn φ (by simp)
   rw [← hψ] at hts
   have h := setIntegral_test_eq hUΩ hu ⟨ψ, ψ.contDiff, ψ.hasCompactSupport, hts.trans hUΩ⟩ hts
   simpa only [TestFunction.coe_mk, hgradψ] using h
@@ -659,10 +660,14 @@ theorem mul_ofReal_mul_ofReal_div_sub_add_le {C A Gq X ε ε' : ℝ≥0∞} {c L
         (ENNReal.ofReal t * ENNReal.ofReal (Lam * (c / (t - s)))) * ε * X) := by ring
     _ = _ := by rw [e1, e2, hεε', mul_one]
 
+namespace Internal
+
 /-- The arithmetic of the step between concentric balls: with `L = c₀ / (t - s)` the gradient
 bound of the cutoff, the bound produced by the whole-space estimate is at most
-`C ((1 + t / (t - s)) A + t / (t - s) ε X)`. -/
-private theorem step_bound_le {CW CD : ℝ≥0} {A At X Y Gq ε ε' : ℝ≥0∞} {c₀ Lam K s t : ℝ}
+`C ((1 + t / (t - s)) A + t / (t - s) ε X)`. The same arithmetic serves the step between
+concentric half-balls at a flat boundary portion. -/
+theorem mul_add_add_le_mul_one_add_ofReal_div_sub_mul_add_ofReal_div_sub_mul {CW CD : ℝ≥0}
+    {A At X Y Gq ε ε' : ℝ≥0∞} {c₀ Lam K s t : ℝ}
     (hc₀ : 0 ≤ c₀) (hLam : 0 ≤ Lam) (hK : 0 ≤ K) (hs : 0 < s) (hst : s < t) (hAt : At ≤ A)
     (hεε' : ε * ε' = 1) (hY : Y ≤ ENNReal.ofReal (K * t) * ε * X) (hGq : Gq ≤ At * ε') :
     (CW : ℝ≥0∞) * (At + ENNReal.ofReal (Lam * (c₀ / (t - s))) * Y +
@@ -710,6 +715,8 @@ private theorem step_bound_le {CW CD : ℝ≥0} {A At X Y Gq ε ε' : ℝ≥0∞
             _ ≤ S * τ * A := by gcongr
         · gcongr
     _ = CW * S * ((1 + τ) * A + τ * ε * X) := by ring
+
+end Internal
 
 /-- The gradient of the extended cutoff `ζ (u - c)` lies in `Lᵖ`: if `g` is a.e. the indicator of
 a measurable set `V` of finite measure of the product-rule combination `ζ ∇u + (u - c) ∇ζ`, with
@@ -807,9 +814,8 @@ private theorem exists_eLpNorm_gradient_ball_le_step {p q : ℝ≥0∞} [Fact (1
   have ht : 0 < t := hs.trans hst
   -- A cutoff between `B_s` and `B_t`.
   obtain ⟨ζ, hζ, hζc, hζr, hζ1, htsb, hgrad⟩ := hcut x₀ hs.le hst
-  have hζabs (x : EuclideanSpace ℝ (Fin (n + 1))) : |ζ x| ≤ 1 := by
-    obtain ⟨h0, h1⟩ := hζr (mem_range_self x)
-    rwa [abs_of_nonneg h0]
+  have hζabs (x : EuclideanSpace ℝ (Fin (n + 1))) : |ζ x| ≤ 1 :=
+    (abs_of_nonneg (hζr (mem_range_self x)).1).trans_le (hζr (mem_range_self x)).2
   have hballt : ball x₀ t ⊆ (Ω : Set _) := (ball_subset_ball htR).trans hball
   have hle : volume.restrict (ball x₀ t) ≤ volume.restrict (ball x₀ R) :=
     Measure.restrict_mono (ball_subset_ball htR) le_rfl
@@ -832,17 +838,16 @@ private theorem exists_eLpNorm_gradient_ball_le_step {p q : ℝ≥0∞} [Fact (1
   -- Sobolev–Poincaré for `u` and Hölder's inequality for `G` on `B_t`.
   have hSP := W1p.eLpNorm_value_sub_setAverage_le_of_memLp u hball hp_top hqp hv hg hδ hδn ht
     htR
-  have hHol : eLpNorm G q (volume.restrict (ball x₀ t)) ≤
-      eLpNorm G p (volume.restrict (ball x₀ t)) * volume (ball x₀ t) ^ δ := by
-    have h := eLpNorm_le_eLpNorm_mul_rpow_measure_univ hqp hG'.aestronglyMeasurable
-    rwa [Measure.restrict_apply_univ, one_div, one_div, hδ] at h
+  have hHol := hδ ▸ eLpNorm_restrict_le_mul_measure_rpow_of_subset hqp subset_rfl
+    hG'.aestronglyMeasurable
   have hεε' : volume (ball x₀ t) ^ (-δ) * volume (ball x₀ t) ^ δ = 1 := by
     rw [← ENNReal.rpow_add _ _ (measure_ball_pos volume x₀ ht).ne' measure_ball_lt_top.ne,
       neg_add_cancel, ENNReal.rpow_zero]
   calc eLpNorm (W1p.gradient u) p (volume.restrict (ball x₀ s))
       ≤ CW * eLpNorm F p volume := hlow.trans (hW ha hbd hosc x₀ w F hw0 hweq hwp hF)
     _ ≤ _ := (mul_le_mul_right hFle _).trans
-        (step_bound_le hc₀ hLam hK hs hst (eLpNorm_mono_measure _ hle) hεε' hSP hHol)
+        (Internal.mul_add_add_le_mul_one_add_ofReal_div_sub_mul_add_ofReal_div_sub_mul
+          hc₀ hLam hK hs hst (eLpNorm_mono_measure _ hle) hεε' hSP hHol)
 
 end Step
 
