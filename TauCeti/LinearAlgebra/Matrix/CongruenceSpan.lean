@@ -34,7 +34,7 @@ radius estimates for Frobenius matrices over formal power series (specialized in
 * `Matrix.mulVec_mem_span_natCongruentSet_of_mul_eq_natCast`: if
   `M.map (Ideal.Quotient.mk I) * M'.map ((Ideal.Quotient.mk I).comp (algebraMap S B)) = (r : ℕ)`,
   then `M' *ᵥ y` lies in `Submodule.span S (natCongruentSet S M I)`.
-* `Matrix.sq_nsmul_mem_span_natCongruentSet`: `c ^ 2 • x` lies in the `S`-span of
+* `AlgHom.sq_nsmul_mem_span_natCongruentSet`: `c ^ 2 • x` lies in the `S`-span of
   `natCongruentSet S (V.val.map ev) I` when `c • ev` of `V` and `V⁻¹` are approximated in `S`.
 
 ## References
@@ -91,16 +91,22 @@ theorem mulVec_mem_span_natCongruentSet_of_mul_eq_natCast {S B : Type*} [CommSem
   exact (Matrix.range_mulVecLin M').trans_le (Submodule.span_mono hcols)
     (LinearMap.mem_range_self _ y)
 
+end Matrix
+
+namespace AlgHom
+
+open Matrix
+
 /-- If `ev : R →ₐ[S] B`, `I : Ideal B`, and `V : (Matrix d d R)ˣ` satisfy that every entry of
 `c • ev V` and `c • ev V⁻¹` is congruent modulo `I` to an element of `S`, then `c ^ 2 • x` lies in
-`Submodule.span S (natCongruentSet S (V.val.map ev) I)` for every `x : d → S`. -/
+`Submodule.span S (Matrix.natCongruentSet S (V.val.map ev) I)` for every `x : d → S`. -/
 theorem sq_nsmul_mem_span_natCongruentSet {S R B : Type*} [CommRing S] [Semiring R] [CommRing B]
     [Algebra S R] [Algebra S B] {d : Type*} [Fintype d] [DecidableEq d]
     (ev : R →ₐ[S] B) (I : Ideal B) (V : (Matrix d d R)ˣ) {c : ℕ}
     (hV : ∀ i j : d, ∃ s : S, algebraMap S B s - c • ev (V.val i j) ∈ I)
     (hVinv : ∀ i j : d, ∃ s : S, algebraMap S B s - c • ev (V⁻¹.val i j) ∈ I)
     (x : d → S) :
-    c ^ 2 • x ∈ Submodule.span S (natCongruentSet S (V.val.map ev) I) := by
+    c ^ 2 • x ∈ Submodule.span S (Matrix.natCongruentSet S (V.val.map ev) I) := by
   choose sV hsV using hV
   choose sVinv hsVinv using hVinv
   let q : B →+* B ⧸ I := Ideal.Quotient.mk I
@@ -126,7 +132,7 @@ theorem sq_nsmul_mem_span_natCongruentSet {S R B : Type*} [CommRing S] [Semiring
     simp [-nsmul_eq_mul, -nsmul_one, sub_mulVec, smul_mulVec, mulVec_mulVec]
   rw [hsplit]
   exact add_mem
-    (mulVec_mem_span_natCongruentSet_of_mul_eq_natCast (V.val.map ev) I _ 0 hMM' x)
-    (mulVec_mem_span_natCongruentSet_of_mul_eq_natCast (V.val.map ev) I M c hM (M' *ᵥ x))
+    (Matrix.mulVec_mem_span_natCongruentSet_of_mul_eq_natCast (V.val.map ev) I _ 0 hMM' x)
+    (Matrix.mulVec_mem_span_natCongruentSet_of_mul_eq_natCast (V.val.map ev) I M c hM (M' *ᵥ x))
 
-end Matrix
+end AlgHom
