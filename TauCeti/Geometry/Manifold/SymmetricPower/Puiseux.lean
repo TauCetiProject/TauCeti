@@ -8,13 +8,14 @@ module
 public import TauCeti.Geometry.Manifold.SymmetricPower.Manifold
 import Mathlib.Geometry.Manifold.MFDeriv.Atlas
 import Mathlib.Geometry.Manifold.MFDeriv.FDeriv
+import TauCeti.Analysis.Complex.RootsOfUnity.Branches
 import TauCeti.Analysis.Polynomial.Puiseux.Monic
 import TauCeti.Geometry.Manifold.SymmetricPower.Diagonal
 import TauCeti.Geometry.Manifold.SymmetricPower.Incidence
 import TauCeti.Topology.Covering.PowerSubstitution
 
 /-!
-# Puiseux parametrization of holomorphic curves in a symmetric power across the diagonal
+# Puiseux parametrization and normalization of holomorphic curves in a symmetric power
 
 Let `α` be a Hausdorff complex curve and `f : ℂ → Sym α n` a holomorphic curve in its symmetric
 power. The *incidence correspondence* `{(t, z) | z ∈ f t}` of `f` is the pullback of the universal
@@ -33,15 +34,22 @@ there are holomorphic maps `σ₀, …, σₙ₋₁` from a disc around `0` to `
 counted with multiplicity, and pairwise distinct for `τ ≠ 0`
 (`TauCeti.exists_pos_mdifferentiableOn_ofFn_eq_add_pow_factorial`). Thus the maps
 `τ ↦ (w + τ ^ N, σₖ τ)` cover the incidence correspondence over a neighbourhood of `w` by
-holomorphic discs, including its fibre over `w` itself. These discs are the local input for
-normalizing the pulled-back universal divisor across the diagonal: near `w` its normalization is
-the quotient of their disjoint union by the substitutions `τ ↦ ζ τ` with `ζ ^ N = 1`, which is
-not constructed here. This normalization is the inverse construction in Lipshitz's
-identification of holomorphic disks in `Sym^g(Σ)` with branched holomorphic curves in
-`Σ × [0, 1] × ℝ`. For a holomorphic curve on an open preconnected set that leaves the diagonal
-somewhere, the discs exist at every parameter
+holomorphic discs, including its fibre over `w` itself. For a holomorphic curve on an open
+preconnected set that leaves the diagonal somewhere, the discs exist at every parameter
 (`TauCeti.exists_pos_mdifferentiableOn_ofFn_eq_add_pow_factorial_of_isPreconnected`); its chart
 coordinates are analytic there (`TauCeti.analyticAt_symChartAt_of_mdifferentiableOn`).
+
+**Normalization.** These discs overlap: the rotation `τ ↦ c τ` by `c = e^(2πi/N)` fixes
+`w + τ ^ N`, so it permutes the maps, `σ_(π k) τ = σ_k (c τ)` for a permutation `π` of the labels
+(`TauCeti.exists_perm_pow_apply_eq_of_map_eq`). A cycle of `π` of length `k` gives one branch of
+the normalization of the pulled-back universal divisor at `w`: its maps are invariant under the
+`(N / k)`-th roots of unity, so they descend through `τ ↦ τ ^ (N / k)` to one holomorphic map `v`
+on a disc (`TauCeti.mdifferentiableOn_descendPow`), and `τ ↦ (w + τ ^ k, v τ)` is injective. The
+branches of distinct cycles meet only over `w`, and the ramification orders `k` sum to `n`
+(`TauCeti.exists_mdifferentiableOn_coe_add_eq_sum_map_nthRoots`). So near `w` the normalization
+of the incidence correspondence is a disjoint union of discs, mapped to it by these branches.
+This normalization is the inverse construction in Lipshitz's identification of holomorphic disks
+in `Sym^g(Σ)` with branched holomorphic curves in `Σ × [0, 1] × ℝ`.
 
 The proof reads `f` in the elementary-symmetric chart at `f w`. Each block of its coordinates is
 the vector of lower coefficients of a monic polynomial, whose roots are the coordinates of the
@@ -60,6 +68,12 @@ single exponent `n!` serves all blocks.
 * `TauCeti.exists_pos_mdifferentiableOn_ofFn_eq_add_pow_factorial_of_isPreconnected`: the Puiseux
   parametrization at every parameter of a holomorphic curve on an open preconnected set that leaves
   the diagonal somewhere.
+* `TauCeti.exists_mdifferentiableOn_coe_add_eq_sum_map_nthRoots`: the local normalization of the
+  incidence correspondence at a parameter where the curve meets the diagonal only there, by
+  injective holomorphic branches with ramification orders summing to `n`.
+* `TauCeti.exists_mdifferentiableOn_coe_add_eq_sum_map_nthRoots_of_isPreconnected`: the same at
+  every parameter of a holomorphic curve on an open preconnected set that leaves the diagonal
+  somewhere.
 
 ## References
 
@@ -173,6 +187,143 @@ theorem exists_pos_mdifferentiableOn_ofFn_eq_add_pow_factorial_of_isPreconnected
     hf.continuousOn.continuousAt (hUo.mem_nhds ht)
   have han (t : ℂ) (ht : t ∈ U) := analyticAt_symChartAt_of_mdifferentiableOn hUo hf ht
   exact exists_pos_mdifferentiableOn_ofFn_eq_add_pow_factorial (hcont w hw) (han w hw)
+    (eventually_nodup_of_isPreconnected hU hcont (fun t ht _ => han t ht) hnodup hw)
+
+/-- The setting of the normalization branches: for `N = n!` there are holomorphic maps `u i` on a
+disc `ball 0 ρ`, `0 < ρ ≤ 1`, listing the points of `f (w + ζ ^ N)`, distinct off the centre, and a
+permutation `σ` of their labels through which the rotation `ζ ↦ c ζ` by a primitive `N`-th root of
+unity `c` acts: `u_(σʲ i)(ζ) = u_i(cʲ ζ)`. -/
+private theorem exists_perm_mdifferentiableOn_branches {w : ℂ} (hf : ContinuousAt f w)
+    (ha : AnalyticAt ℂ (fun t => symChartAt (K := ℂ) (f w) (f t)) w)
+    (hnd : ∀ᶠ t in 𝓝[≠] w, (f t : Multiset α).Nodup) :
+    ∃ ρ > 0, ρ ≤ 1 ∧ ∃ c : ℂ, IsPrimitiveRoot c n.factorial ∧
+      ∃ (u : Fin n → ℂ → α) (σ : Equiv.Perm (Fin n)),
+      (∀ i, MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) (u i) (ball 0 ρ)) ∧
+      (∀ ζ ∈ ball (0 : ℂ) ρ,
+        (f (w + ζ ^ n.factorial) : Multiset α) = Finset.univ.val.map fun i => u i ζ) ∧
+      (∀ ζ ∈ ball (0 : ℂ) ρ, ζ ≠ 0 → Injective fun i => u i ζ) ∧
+      ∀ j i, ∀ ζ ∈ ball (0 : ℂ) ρ, u ((σ ^ j) i) ζ = u i (c ^ j * ζ) := by
+  obtain ⟨r, hr, u, hud, hu⟩ := exists_pos_mdifferentiableOn_ofFn_eq_add_pow_factorial hf ha hnd
+  set N := n.factorial
+  have hN : N ≠ 0 := n.factorial_ne_zero
+  set ρ := min r 1
+  have hρ : 0 < ρ := lt_min hr one_pos
+  have hρr : ball (0 : ℂ) ρ ⊆ ball 0 r := ball_subset_ball (min_le_left _ _)
+  have hroots (ζ : ℂ) (hζ : ζ ∈ ball (0 : ℂ) ρ) :
+      (f (w + ζ ^ N) : Multiset α) = Finset.univ.val.map fun i => u i ζ := by
+    rw [← (hu ζ (hρr hζ)).1, Sym.coe_ofFn, Fin.univ_val_map]
+  have hinj (ζ : ℂ) (hζ : ζ ∈ ball (0 : ℂ) ρ) (hζ0 : ζ ≠ 0) : Injective fun i => u i ζ :=
+    (hu ζ (hρr hζ)).2 hζ0
+  -- the `N`-th power of `c ζ` is that of `ζ`, so rotation by `c` does not change `f (w + ζ ^ N)`
+  have hc := Complex.isPrimitiveRoot_exp N hN
+  have hcn : ‖Complex.exp (2 * Real.pi * Complex.I / N)‖ = 1 := hc.norm'_eq_one hN
+  obtain ⟨σ, hσ⟩ := exists_perm_pow_apply_eq_of_map_eq hρ hcn
+    (fun i => (hud i).continuousOn.mono hρr) hinj fun ζ hζ => by
+      rw [← hroots ζ hζ, ← hroots _ (by simpa [hcn] using hζ), mul_pow, hc.pow_eq_one, one_mul]
+  exact ⟨ρ, hρ, min_le_right _ _, _, hc, u, σ, fun i => (hud i).mono hρr, hroots, hinj, hσ⟩
+
+/-- **Local normalization of the incidence correspondence across the diagonal.** Let `f` be a
+curve in the symmetric power of a Hausdorff complex curve `α`, continuous at `w` and with analytic
+coordinates at `w` in the chart at `f w`, such that `f t` has no repeated point for `t ≠ w` near
+`w`. Then near `w` the incidence correspondence `{(t, z) | z ∈ f t}` is parametrized by finitely
+many holomorphic branches `τ ↦ (w + τ ^ kₐ, vₐ τ)` on a disc `ball 0 δ`, with ramification orders
+`kₐ ≥ 1` summing to `n`:
+
+* for `s` in a disc `ball 0 ε`, `f (w + s)` consists, with multiplicity, of the values `vₐ τ` at
+  the `kₐ`-th roots `τ` of `s`, over all branches `a`, and these roots lie in `ball 0 δ`;
+* each `vₐ` is holomorphic on `ball 0 δ`, and `vₐ τ` is a point of `f (w + τ ^ kₐ)`;
+* each branch `τ ↦ (τ ^ kₐ, vₐ τ)` is injective on `ball 0 δ`, and the branches of distinct `a`
+  meet only over `s = 0`.
+
+So the disjoint union of the discs, mapped by `τ ↦ (w + τ ^ kₐ, vₐ τ)`, is the normalization of
+the incidence correspondence over a neighbourhood of `w`, and `kₐ` is the number of points of
+`f t` that come together at `t = w` along the branch `a`. The branches are the cycles of the
+rotation `τ ↦ e^(2πi/n!) τ` on the `n` maps of
+`TauCeti.exists_pos_mdifferentiableOn_ofFn_eq_add_pow_factorial`. -/
+theorem exists_mdifferentiableOn_coe_add_eq_sum_map_nthRoots {w : ℂ} (hf : ContinuousAt f w)
+    (ha : AnalyticAt ℂ (fun t => symChartAt (K := ℂ) (f w) (f t)) w)
+    (hnd : ∀ᶠ t in 𝓝[≠] w, (f t : Multiset α).Nodup) :
+    ∃ (ι : Type) (_ : Fintype ι) (k : ι → ℕ) (v : ι → ℂ → α), ∃ ε > 0, ∃ δ > 0,
+      (∀ a, 0 < k a) ∧ ∑ a, k a = n ∧
+      (∀ s ∈ ball (0 : ℂ) ε, (f (w + s) : Multiset α) = ∑ a, (nthRoots (k a) s).map (v a)) ∧
+      (∀ a, ∀ s ∈ ball (0 : ℂ) ε, ∀ τ ∈ nthRoots (k a) s, τ ∈ ball (0 : ℂ) δ) ∧
+      (∀ a, MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) (v a) (ball 0 δ)) ∧
+      (∀ a, ∀ τ ∈ ball (0 : ℂ) δ, v a τ ∈ f (w + τ ^ k a)) ∧
+      (∀ a, InjOn (fun τ => (τ ^ k a, v a τ)) (ball 0 δ)) ∧
+      (∀ a a', a ≠ a' → ∀ τ ∈ ball (0 : ℂ) δ, ∀ τ' ∈ ball (0 : ℂ) δ, τ ≠ 0 →
+        (τ ^ k a, v a τ) ≠ (τ' ^ k a', v a' τ')) := by
+  classical
+  set N := n.factorial
+  have hN : N ≠ 0 := n.factorial_ne_zero
+  have : NeZero N := ⟨hN⟩
+  obtain ⟨ρ, hρ, hρ1, c, hc, u, σ, hud, hroots, hinj, hσ⟩ :=
+    exists_perm_mdifferentiableOn_branches hf ha hnd
+  -- the branches of the normalization are the descents of the `u i` along the cycles of `σ`
+  have hper (i : Fin n) := minimalPeriod_dvd_and_pos_and_div_ne_zero hρ hc hN hσ hinj i
+  have (i : Fin n) : NeZero (N / minimalPeriod σ i) := ⟨(hper i).2.2⟩
+  set δ := ρ ^ N
+  have hδ : 0 < δ := by positivity
+  have hδ1 : δ ≤ 1 := pow_le_one₀ hρ.le hρ1
+  refine ⟨Quotient (Equiv.Perm.SameCycle.setoid σ), inferInstance,
+    fun q => minimalPeriod σ q.out, fun q => descendPow (N / minimalPeriod σ q.out) (u q.out),
+    δ ^ (n + 1), by positivity, δ, hδ, fun q => (hper q.out).2.1, ?_, fun s hs => ?_,
+    fun q s hs τ hτ => ?_, fun q => ?_, fun q τ hτ => ?_, fun q => ?_,
+    fun q q' hqq' τ hτ τ' hτ' hτ0 => ?_⟩
+  · -- the ramification orders are the lengths of the cycles of `σ`, which partition the labels
+    simpa using σ.sum_quotient_sameCycle_sum_range fun _ => (1 : ℕ)
+  · -- each `s` near `0` is `ζ ^ N` for some `ζ ∈ ball 0 ρ`
+    have hs' : s ∈ (· ^ N) '' ball (0 : ℂ) ρ := by
+      rw [image_pow_ball hρ.le]
+      exact ball_subset_ball (pow_le_of_le_one hδ.le hδ1 (Nat.succ_ne_zero n)) hs
+    obtain ⟨ζ, hζ, rfl⟩ := hs'
+    rw [hroots ζ hζ]
+    exact map_univ_eq_sum_map_nthRoots_descendPow hρ hc hN hσ hinj hζ
+  · -- a `k`-th root of `s ∈ ball 0 δ ^ (n + 1)`, `k ≤ n`, lies in `ball 0 δ`
+    have hk0 := (hper q.out).2.1
+    rw [mem_nthRoots hk0] at hτ
+    rw [mem_ball_zero_iff] at hs ⊢
+    rw [← hτ, norm_pow] at hs
+    exact (pow_lt_pow_iff_left₀ (norm_nonneg τ) hδ.le hk0.ne').1
+      (hs.trans_le (pow_le_pow_of_le_one hδ.le hδ1
+        (minimalPeriod_le_card.trans_eq (Fintype.card_fin n) |>.trans n.le_succ)))
+  · -- the descent of a holomorphic invariant branch is holomorphic
+    have h := mdifferentiableOn_descendPow isOpen_ball (hud q.out)
+      fun ζ hζ ξ => apply_rootsOfUnity_smul_eq_of_apply_pow_eq hρ hc hN hσ hinj q.out hζ ξ
+    rw [image_pow_ball hρ.le] at h
+    exact h.mono (ball_subset_ball (pow_le_pow_of_le_one hρ.le hρ1 (Nat.div_le_self N _)))
+  · obtain ⟨ζ, hζ, -, hτk, hvζ⟩ := exists_pow_eq_and_descendPow_eq hρ hρ1 hc hN hσ hinj q.out hτ
+    dsimp only
+    rw [hvζ, hτk, ← Sym.mem_coe, hroots ζ hζ]
+    exact Multiset.mem_map_of_mem _ (Finset.mem_univ_val _)
+  · -- injectivity of a single branch, and disjointness of distinct branches off the centre
+    exact injOn_pow_descendPow hρ hρ1 hc hN hσ hinj q.out
+  · exact pow_descendPow_ne_of_not_sameCycle hρ hρ1 hc hN hσ hinj
+      (fun h => hqq' (Quotient.out_equiv_out.1 h.symm)) hτ hτ' hτ0
+
+/-- **Local normalization of a holomorphic curve leaving the diagonal.** Let `f` be holomorphic on
+an open preconnected set `U` for the elementary-symmetric charts of `Sym α n`, with `f t` free of
+repeated points for some `t ∈ U`. Then at every `w ∈ U` the incidence correspondence of `f` is
+parametrized near `w` by the normalization branches of
+`TauCeti.exists_mdifferentiableOn_coe_add_eq_sum_map_nthRoots`. -/
+theorem exists_mdifferentiableOn_coe_add_eq_sum_map_nthRoots_of_isPreconnected {U : Set ℂ}
+    (hUo : IsOpen U) (hU : IsPreconnected U)
+    (hf : letI := symChartedSpace (K := ℂ) (α := α) (n := n)
+      MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ, Fin n → ℂ) f U)
+    (hnodup : ∃ t ∈ U, (f t : Multiset α).Nodup) {w : ℂ} (hw : w ∈ U) :
+    ∃ (ι : Type) (_ : Fintype ι) (k : ι → ℕ) (v : ι → ℂ → α), ∃ ε > 0, ∃ δ > 0,
+      (∀ a, 0 < k a) ∧ ∑ a, k a = n ∧
+      (∀ s ∈ ball (0 : ℂ) ε, (f (w + s) : Multiset α) = ∑ a, (nthRoots (k a) s).map (v a)) ∧
+      (∀ a, ∀ s ∈ ball (0 : ℂ) ε, ∀ τ ∈ nthRoots (k a) s, τ ∈ ball (0 : ℂ) δ) ∧
+      (∀ a, MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) (v a) (ball 0 δ)) ∧
+      (∀ a, ∀ τ ∈ ball (0 : ℂ) δ, v a τ ∈ f (w + τ ^ k a)) ∧
+      (∀ a, InjOn (fun τ => (τ ^ k a, v a τ)) (ball 0 δ)) ∧
+      (∀ a a', a ≠ a' → ∀ τ ∈ ball (0 : ℂ) δ, ∀ τ' ∈ ball (0 : ℂ) δ, τ ≠ 0 →
+        (τ ^ k a, v a τ) ≠ (τ' ^ k a', v a' τ')) := by
+  let := symChartedSpace (K := ℂ) (α := α) (n := n)
+  have hcont (t : ℂ) (ht : t ∈ U) : ContinuousAt f t :=
+    hf.continuousOn.continuousAt (hUo.mem_nhds ht)
+  have han (t : ℂ) (ht : t ∈ U) := analyticAt_symChartAt_of_mdifferentiableOn hUo hf ht
+  exact exists_mdifferentiableOn_coe_add_eq_sum_map_nthRoots (hcont w hw) (han w hw)
     (eventually_nodup_of_isPreconnected hU hcont (fun t ht _ => han t ht) hnodup hw)
 
 end Curve
