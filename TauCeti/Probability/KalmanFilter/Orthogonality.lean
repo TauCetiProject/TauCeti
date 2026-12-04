@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Probability.Moments.Covariance
 public import TauCeti.Probability.KalmanFilter.Recursion
-import TauCeti.Probability.Moments.CrossCovariance
+public import TauCeti.Probability.Moments.CrossCovariance
 
 /-!
 # The orthogonality principle of the Kalman filter
@@ -42,6 +42,13 @@ the state rest on.
   zero, is uncorrelated with the observations up to time `k`, and has covariance `P(k|k)`.
 * `TauCeti.StateSpaceModel.IsSecondOrderModel.predError_orthogonal`: the same for the prediction
   error `x (k + 1) - x̂(k+1|k)`, with covariance `P(k+1|k)`.
+* `TauCeti.StateSpaceModel.IsSecondOrderModel.memLp_state`,
+  `TauCeti.StateSpaceModel.IsSecondOrderModel.hasCrossCov_state_w`,
+  `TauCeti.StateSpaceModel.IsSecondOrderModel.hasCrossCov_obs_v` and their companions: the state
+  and the observations are square integrable and uncorrelated with the later noises.
+* `TauCeti.StateSpaceModel.IsSecondOrderModel.hasCrossCov_filtError_w`,
+  `TauCeti.StateSpaceModel.IsSecondOrderModel.hasCrossCov_predError_v` and their companions: the
+  filtering and prediction errors are uncorrelated with the later noises.
 
 ## Implementation notes
 
@@ -122,43 +129,48 @@ variable {M : StateSpaceModel ι κ} {x : ℕ → Ω → EuclideanSpace ℝ ι}
 semidefinite. -/
 theorem posSemidef_P₀ [IsFiniteMeasure P] (h : M.IsSecondOrderModel P x y w v) :
     M.P₀.PosSemidef :=
-  HasCrossCov.posSemidef h.cov_init h.memLp_init
+  (hasCrossCov_iff.mpr h.cov_init).posSemidef h.memLp_init
 
 /-- The process-noise covariances `Q k` of a second-order model on a finite measure space are
 positive semidefinite. -/
 theorem posSemidef_Q [IsFiniteMeasure P] (h : M.IsSecondOrderModel P x y w v) (k : ℕ) :
     (M.Q k).PosSemidef :=
-  HasCrossCov.posSemidef (h.cov_w k) (h.memLp_w k)
+  (hasCrossCov_iff.mpr (h.cov_w k)).posSemidef (h.memLp_w k)
 
 /-- The observation-noise covariances `R k` of a second-order model on a finite measure space are
 positive semidefinite. -/
 theorem posSemidef_R [IsFiniteMeasure P] (h : M.IsSecondOrderModel P x y w v) (k : ℕ) :
     (M.R k).PosSemidef :=
-  HasCrossCov.posSemidef (h.cov_v k) (h.memLp_v k)
+  (hasCrossCov_iff.mpr (h.cov_v k)).posSemidef (h.memLp_v k)
 
 /-! ### The state and the observations against the noises -/
 
 variable (h : M.IsSecondOrderModel P x y w v)
 include h
 
-private theorem memLp_x (k : ℕ) : MemLp (x k) 2 P := by
+/-- The state of a second-order model is square integrable. -/
+theorem memLp_state (k : ℕ) : MemLp (x k) 2 P := by
   induction k with
   | zero => exact h.memLp_init
   | succ k ih =>
     rw [funext (h.state_succ k)]
     exact (memLp_toEuclideanLin _ ih).add (h.memLp_w k)
 
-private theorem memLp_y (k : ℕ) : MemLp (y k) 2 P := by
+/-- The observations of a second-order model are square integrable. -/
+theorem memLp_obs (k : ℕ) : MemLp (y k) 2 P := by
   rw [funext (h.obs k)]
-  exact (memLp_toEuclideanLin _ (h.memLp_x k)).add (h.memLp_v k)
+  exact (memLp_toEuclideanLin _ (h.memLp_state k)).add (h.memLp_v k)
 
-private theorem hasCrossCov_w_v (j k : ℕ) : HasCrossCov P (w j) (v k) 0 :=
+/-- The process noises are uncorrelated with the observation noises. -/
+theorem hasCrossCov_w_v (j k : ℕ) : HasCrossCov P (w j) (v k) 0 :=
   hasCrossCov_zero_iff.mpr (h.cov_w_v j k)
 
-private theorem hasCrossCov_w_w {j k : ℕ} (hjk : j ≠ k) : HasCrossCov P (w j) (w k) 0 :=
+/-- The process noises at distinct times are uncorrelated. -/
+theorem hasCrossCov_w_w {j k : ℕ} (hjk : j ≠ k) : HasCrossCov P (w j) (w k) 0 :=
   hasCrossCov_zero_iff.mpr (h.cov_w_w j k hjk)
 
-private theorem hasCrossCov_v_v {j k : ℕ} (hjk : j ≠ k) : HasCrossCov P (v j) (v k) 0 :=
+/-- The observation noises at distinct times are uncorrelated. -/
+theorem hasCrossCov_v_v {j k : ℕ} (hjk : j ≠ k) : HasCrossCov P (v j) (v k) 0 :=
   hasCrossCov_zero_iff.mpr (h.cov_v_v j k hjk)
 
 /-- The filtering error is the corrected prediction error:
@@ -185,34 +197,34 @@ private theorem predError_succ_eq (k : ℕ) (ω : Ω) :
 variable [IsProbabilityMeasure P]
 
 /-- The state `x i` is uncorrelated with the process noises from time `i` on. -/
-private theorem hasCrossCov_x_w {i j : ℕ} (hij : i ≤ j) : HasCrossCov P (x i) (w j) 0 := by
+theorem hasCrossCov_state_w {i j : ℕ} (hij : i ≤ j) : HasCrossCov P (x i) (w j) 0 := by
   induction i with
   | zero => exact hasCrossCov_zero_iff.mpr (h.cov_init_w j)
   | succ i ih =>
     rw [funext (h.state_succ i)]
-    simpa using HasCrossCov.add_left (memLp_toEuclideanLin _ (h.memLp_x i)) (h.memLp_w i)
-      (h.memLp_w j) ((ih (by omega)).map_left (M.A i)) (h.hasCrossCov_w_w (by omega))
+    simpa using HasCrossCov.map_add_left (M.A i) (h.memLp_state i) (h.memLp_w i) (h.memLp_w j)
+      (ih (by omega)) (h.hasCrossCov_w_w (by omega))
 
 /-- The state is uncorrelated with every observation noise. -/
-private theorem hasCrossCov_x_v (i j : ℕ) : HasCrossCov P (x i) (v j) 0 := by
+theorem hasCrossCov_state_v (i j : ℕ) : HasCrossCov P (x i) (v j) 0 := by
   induction i with
   | zero => exact hasCrossCov_zero_iff.mpr (h.cov_init_v j)
   | succ i ih =>
     rw [funext (h.state_succ i)]
-    simpa using HasCrossCov.add_left (memLp_toEuclideanLin _ (h.memLp_x i)) (h.memLp_w i)
-      (h.memLp_v j) (ih.map_left (M.A i)) (h.hasCrossCov_w_v i j)
+    simpa using HasCrossCov.map_add_left (M.A i) (h.memLp_state i) (h.memLp_w i) (h.memLp_v j)
+      ih (h.hasCrossCov_w_v i j)
 
 /-- The observation `y i` is uncorrelated with the process noises from time `i` on. -/
-private theorem hasCrossCov_y_w {i j : ℕ} (hij : i ≤ j) : HasCrossCov P (y i) (w j) 0 := by
+theorem hasCrossCov_obs_w {i j : ℕ} (hij : i ≤ j) : HasCrossCov P (y i) (w j) 0 := by
   rw [funext (h.obs i)]
-  simpa using HasCrossCov.add_left (memLp_toEuclideanLin _ (h.memLp_x i)) (h.memLp_v i)
-    (h.memLp_w j) ((h.hasCrossCov_x_w hij).map_left (M.C i)) (h.hasCrossCov_w_v j i).symm
+  simpa using HasCrossCov.map_add_left (M.C i) (h.memLp_state i) (h.memLp_v i) (h.memLp_w j)
+    (h.hasCrossCov_state_w hij) (h.hasCrossCov_w_v j i).symm
 
 /-- The observation `y i` is uncorrelated with the observation noises after time `i`. -/
-private theorem hasCrossCov_y_v {i j : ℕ} (hij : i < j) : HasCrossCov P (y i) (v j) 0 := by
+theorem hasCrossCov_obs_v {i j : ℕ} (hij : i < j) : HasCrossCov P (y i) (v j) 0 := by
   rw [funext (h.obs i)]
-  simpa using HasCrossCov.add_left (memLp_toEuclideanLin _ (h.memLp_x i)) (h.memLp_v i)
-    (h.memLp_v j) ((h.hasCrossCov_x_v i j).map_left (M.C i)) (h.hasCrossCov_v_v hij.ne)
+  simpa using HasCrossCov.map_add_left (M.C i) (h.memLp_state i) (h.memLp_v i) (h.memLp_v j)
+    (h.hasCrossCov_state_v i j) (h.hasCrossCov_v_v hij.ne)
 
 omit h
 
@@ -239,12 +251,11 @@ private structure IsErrorSpec (P : Measure Ω) (x : ℕ → Ω → EuclideanSpac
 private theorem isErrorSpec_zero (h : M.IsSecondOrderModel P x y w v) :
     IsErrorSpec P x y w v (fun ω ↦ x 0 ω - M.m₀) M.P₀ 0 0 0 0 := by
   have hx := h.memLp_init
-  have h0 : HasCrossCov P (x 0) (x 0) M.P₀ := h.cov_init
+  have h0 : HasCrossCov P (x 0) (x 0) M.P₀ := hasCrossCov_iff.mpr h.cov_init
   refine ⟨hx.sub (memLp_const _), ?_, ?_, h0.sub_const_left hx _, fun i hi ↦ absurd hi
     (Nat.not_lt_zero i), fun j _ ↦ (hasCrossCov_zero_iff.mpr (h.cov_init_w j)).sub_const_left hx _,
     fun j _ ↦ (hasCrossCov_zero_iff.mpr (h.cov_init_v j)).sub_const_left hx _⟩
-  · rw [integral_sub (hx.integrable one_le_two) (integrable_const _), integral_const,
-      h.integral_init, probReal_univ, one_smul, sub_self]
+  · simp [integral_sub (hx.integrable one_le_two) (integrable_const _), h.integral_init]
   · simpa using ((h0.sub_const_left hx _).symm.sub_const_left hx _).symm
 
 /-- The correction step: if `ε` is a prediction error at time `k` with covariance `Pk` and the
@@ -263,35 +274,34 @@ private theorem IsErrorSpec.correct (h : M.IsSecondOrderModel P x y w v) {k : �
   have hv := h.memLp_v k
   have hε2 := hε.memLp
   have hf2 := (memLp_toEuclideanLin G hε2).sub (memLp_toEuclideanLin K hv)
-  have hvR : HasCrossCov P (v k) (v k) (M.R k) := h.cov_v k
+  have hvR : HasCrossCov P (v k) (v k) (M.R k) := hasCrossCov_iff.mpr (h.cov_v k)
   have hvε : HasCrossCov P (v k) ε 0 := by simpa using (hε.cov_v k le_rfl).symm
   have hfε := HasCrossCov.map_sub_map_left G K hε2 hv hε2 hε.cov_self hvε
   have hfv := HasCrossCov.map_sub_map_left G K hε2 hv hv (hε.cov_v k le_rfl) hvR
   refine ⟨hf2, ?_, ?_, ?_, fun i hi ↦ ?_, fun j hj ↦ ?_, fun j hj ↦ ?_⟩
-  · rw [integral_sub ((memLp_toEuclideanLin G hε2).integrable one_le_two)
+  · simp [integral_sub ((memLp_toEuclideanLin G hε2).integrable one_le_two)
       ((memLp_toEuclideanLin K hv).integrable one_le_two),
       integral_toEuclideanLin G (hε2.integrable one_le_two),
-      integral_toEuclideanLin K (hv.integrable one_le_two), hε.integral_eq_zero, h.integral_v,
-      map_zero, map_zero, sub_zero]
+      integral_toEuclideanLin K (hv.integrable one_le_two), hε.integral_eq_zero, h.integral_v]
   · -- The covariance is the Joseph form of the Kalman gain.
     convert HasCrossCov.map_sub_map_left G K hε2 hv hf2 hfε.symm hfv.symm using 1
     rw [← joseph_kalmanGain hPk.isHermitian.isSymm hR.isHermitian.isSymm hS]
     simp [G, K, transpose_sub, Matrix.mul_assoc, hPk.isHermitian.isSymm.eq,
       hR.isHermitian.isSymm.eq]
-  · convert HasCrossCov.map_sub_map_left G K hε2 hv (h.memLp_x k) hε.cov_state
-      (h.hasCrossCov_x_v k k).symm using 1
+  · convert HasCrossCov.map_sub_map_left G K hε2 hv (h.memLp_state k) hε.cov_state
+      (h.hasCrossCov_state_v k k).symm using 1
     simp [G, K, measurementUpdate_def, Matrix.sub_mul]
   · rcases Nat.lt_succ_iff_lt_or_eq.mp hi with hi | hik
-    · simpa using HasCrossCov.map_sub_map_left G K hε2 hv (h.memLp_y i) (hε.cov_obs i hi)
-        (h.hasCrossCov_y_v hi).symm
+    · simpa using HasCrossCov.map_sub_map_left G K hε2 hv (h.memLp_obs i) (hε.cov_obs i hi)
+        (h.hasCrossCov_obs_v hi).symm
     · -- The cross-covariance with `y k` is `(1 - K C) P Cᵀ - K R = P Cᵀ - K S = 0`.
       subst i
-      have hy := h.memLp_y k
+      have hy := h.memLp_obs k
       rw [funext (h.obs k)] at hy ⊢
-      have hxC := memLp_toEuclideanLin (M.C k) (h.memLp_x k)
+      have hxC := memLp_toEuclideanLin (M.C k) (h.memLp_state k)
       convert HasCrossCov.map_sub_map_left G K hε2 hv hy
         (HasCrossCov.add_right hε2 hxC hv (hε.cov_state.map_right (M.C k)) (hε.cov_v k le_rfl))
-        (HasCrossCov.add_right hv hxC hv ((h.hasCrossCov_x_v k k).symm.map_right (M.C k)) hvR)
+        (HasCrossCov.add_right hv hxC hv ((h.hasCrossCov_state_v k k).symm.map_right (M.C k)) hvR)
         using 1
       have hKS := kalmanGain_mul_innovationCov hS
       simp only [innovationCov_def, G, K, Matrix.sub_mul, Matrix.one_mul, Matrix.mul_add,
@@ -312,28 +322,27 @@ private theorem IsErrorSpec.predict (h : M.IsSecondOrderModel P x y w v) {k : �
   have hf2 := hf.memLp
   have hw := h.memLp_w k
   have hAf := memLp_toEuclideanLin (M.A k) hf2
-  have hwQ : HasCrossCov P (w k) (w k) (M.Q k) := h.cov_w k
+  have hwQ : HasCrossCov P (w k) (w k) (M.Q k) := hasCrossCov_iff.mpr (h.cov_w k)
   have hfw := hf.cov_w k le_rfl
   have he2 : MemLp (fun ω ↦ (M.A k).toEuclideanLin (f ω) + w k ω) 2 P := hAf.add hw
   -- The cross-covariances with `A k Z + w k` for `Z` the filtering error and the state.
   have hfe := HasCrossCov.add_right hf2 hAf hw (hf.cov_self.map_right (M.A k)) hfw
   have hwe := HasCrossCov.add_right hw hAf hw (hfw.symm.map_right (M.A k)) hwQ
-  have hxA := memLp_toEuclideanLin (M.A k) (h.memLp_x k)
+  have hxA := memLp_toEuclideanLin (M.A k) (h.memLp_state k)
   have hfx := HasCrossCov.add_right hf2 hxA hw (hf.cov_state.map_right (M.A k)) hfw
   have hwx := HasCrossCov.add_right hw hxA hw
-    ((h.hasCrossCov_x_w le_rfl).symm.map_right (M.A k)) hwQ
+    ((h.hasCrossCov_state_w le_rfl).symm.map_right (M.A k)) hwQ
   refine ⟨he2, ?_, ?_, ?_, fun i hi ↦ ?_, fun j hj ↦ ?_, fun j hj ↦ ?_⟩
-  · rw [integral_add (hAf.integrable one_le_two)
-      (hw.integrable one_le_two), integral_toEuclideanLin _ (hf2.integrable one_le_two),
-      hf.integral_eq_zero, h.integral_w, map_zero, add_zero]
+  · simp [integral_add (hAf.integrable one_le_two) (hw.integrable one_le_two),
+      integral_toEuclideanLin _ (hf2.integrable one_le_two), hf.integral_eq_zero, h.integral_w]
   · simpa [timeUpdate_def, Matrix.mul_assoc] using
       HasCrossCov.map_add_left (M.A k) hf2 hw he2 hfe hwe
   · rw [funext (h.state_succ k)]
     have hx2 : MemLp (fun ω ↦ (M.A k).toEuclideanLin (x k ω) + w k ω) 2 P := hxA.add hw
     simpa [timeUpdate_def, Matrix.mul_assoc] using
       HasCrossCov.map_add_left (M.A k) hf2 hw hx2 hfx hwx
-  · simpa using HasCrossCov.map_add_left (M.A k) hf2 hw (h.memLp_y i) (hf.cov_obs i hi)
-      (h.hasCrossCov_y_w (by omega : i ≤ k)).symm
+  · simpa using HasCrossCov.map_add_left (M.A k) hf2 hw (h.memLp_obs i) (hf.cov_obs i hi)
+      (h.hasCrossCov_obs_w (by omega : i ≤ k)).symm
   · simpa using HasCrossCov.map_add_left (M.A k) hf2 hw (h.memLp_w j) (hf.cov_w j (by omega))
       (h.hasCrossCov_w_w (by omega : k ≠ j))
   · simpa using HasCrossCov.map_add_left (M.A k) hf2 hw (h.memLp_v j) (hf.cov_v j hj)
@@ -390,7 +399,7 @@ theorem filtError_orthogonal (h : M.IsSecondOrderModel P x y w v) (k : ℕ)
           ⟪a, (M.filtCov k).toEuclideanLin b⟫ := by
   have he := h.isErrorSpec_filtError k hR
   exact ⟨he.integral_eq_zero, fun i hi ↦ hasCrossCov_zero_iff.mp (he.cov_obs i (by omega)),
-    he.cov_self⟩
+    hasCrossCov_iff.mp he.cov_self⟩
 
 /-- **The orthogonality principle for the predicted mean.** In a second-order model on a
 probability space whose observation-noise covariances up to time `k` are positive definite, the
@@ -408,7 +417,41 @@ theorem predError_orthogonal (h : M.IsSecondOrderModel P x y w v) (k : ℕ)
           ⟪a, (M.predCov (k + 1)).toEuclideanLin b⟫ := by
   have he := h.isErrorSpec_predError (k + 1) fun j hj ↦ hR j (by omega)
   exact ⟨he.integral_eq_zero, fun i hi ↦ hasCrossCov_zero_iff.mp (he.cov_obs i (by omega)),
-    he.cov_self⟩
+    hasCrossCov_iff.mp he.cov_self⟩
+
+/-! ### The errors against the later noises -/
+
+/-- In a second-order model on a probability space whose observation-noise covariances up to
+time `k` are positive definite, the filtering error `x k - x̂(k|k)` is uncorrelated with the
+process noises from time `k` on. -/
+theorem hasCrossCov_filtError_w (h : M.IsSecondOrderModel P x y w v) {k j : ℕ} (hkj : k ≤ j)
+    (hR : ∀ i ≤ k, (M.R i).PosDef) :
+    HasCrossCov P (fun ω ↦ x k ω - M.filtMean (fun i ↦ y i ω) k) (w j) 0 :=
+  (h.isErrorSpec_filtError k hR).cov_w j hkj
+
+/-- In a second-order model on a probability space whose observation-noise covariances up to
+time `k` are positive definite, the filtering error `x k - x̂(k|k)` is uncorrelated with the
+observation noises after time `k`. -/
+theorem hasCrossCov_filtError_v (h : M.IsSecondOrderModel P x y w v) {k j : ℕ} (hkj : k < j)
+    (hR : ∀ i ≤ k, (M.R i).PosDef) :
+    HasCrossCov P (fun ω ↦ x k ω - M.filtMean (fun i ↦ y i ω) k) (v j) 0 :=
+  (h.isErrorSpec_filtError k hR).cov_v j hkj
+
+/-- In a second-order model on a probability space whose observation-noise covariances before
+time `k` are positive definite, the prediction error `x k - x̂(k|k-1)` is uncorrelated with the
+process noises from time `k` on. -/
+theorem hasCrossCov_predError_w (h : M.IsSecondOrderModel P x y w v) {k j : ℕ} (hkj : k ≤ j)
+    (hR : ∀ i < k, (M.R i).PosDef) :
+    HasCrossCov P (fun ω ↦ x k ω - M.predMean (fun i ↦ y i ω) k) (w j) 0 :=
+  (h.isErrorSpec_predError k hR).cov_w j hkj
+
+/-- In a second-order model on a probability space whose observation-noise covariances before
+time `k` are positive definite, the prediction error `x k - x̂(k|k-1)` is uncorrelated with the
+observation noises from time `k` on. -/
+theorem hasCrossCov_predError_v (h : M.IsSecondOrderModel P x y w v) {k j : ℕ} (hkj : k ≤ j)
+    (hR : ∀ i < k, (M.R i).PosDef) :
+    HasCrossCov P (fun ω ↦ x k ω - M.predMean (fun i ↦ y i ω) k) (v j) 0 :=
+  (h.isErrorSpec_predError k hR).cov_v j hkj
 
 end IsSecondOrderModel
 
