@@ -31,7 +31,7 @@ normal in the decomposition group
 (`ValuationSubring.inertiaGroup.conj_mem_of_mem_decompGroup`).
 
 Mathlib's `ValuationSubring.decompositionSubgroup` and `ValuationSubring.inertiaSubgroup`
-cover only the finite automorphism group `L ≃ₐ[K] L` of one finite Galois extension; the
+are stated only for the automorphism group `L ≃ₐ[K] L` of a single field extension; the
 present definitions are the form read at a fixed algebraic closure, where `Γ` is an
 arbitrary (for instance profinite) group acting on `Ω`.
 
