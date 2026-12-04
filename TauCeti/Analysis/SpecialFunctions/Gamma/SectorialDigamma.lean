@@ -242,7 +242,7 @@ theorem norm_digamma_sub_log_le_of_abs_arg_le {s : ℂ} {δ : ℝ}
   have hc : 0 < (1 - Real.cos δ) / 2 :=
     half_pos (TauCeti.one_sub_cos_pos hδ (by linarith [Real.pi_pos]))
   have h := norm_digamma_sub_log_le_of_mul_norm_add_le hslit hc
-    (fun t ht ↦ mul_norm_add_le_norm_add_ofReal_of_abs_arg_le hδ hs ht)
+    (fun t _ ↦ mul_norm_add_le_norm_add_ofReal_of_abs_arg_le hδ.le hs)
   convert h using 1
   have heq : (((1 - Real.cos δ) / 2) ^ 2)⁻¹ = 4 / (1 - Real.cos δ) ^ 2 := by
     field_simp
