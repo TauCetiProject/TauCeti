@@ -365,6 +365,13 @@ theorem IsSymmetricDesign.replication_eq (h : IsSymmetricDesign inc v k ℓ) :
 theorem IsSymmetricDesign.lt (h : IsSymmetricDesign inc v k ℓ) : ℓ < k :=
   h.replication_eq ▸ h.toIsTwoDesign.lt_replication
 
+/-- A symmetric design has as many points as blocks, so there is a bijection from the points to
+the blocks. -/
+theorem IsSymmetricDesign.nonempty_equiv (h : IsSymmetricDesign inc v k ℓ) : Nonempty (P ≃ L) :=
+  have := h.finite_points
+  have := h.finite_blocks
+  Finite.card_eq.1 (h.card_points.trans h.card_blocks_eq.symm)
+
 /-- The parameter relation `k (k - 1) = ℓ (v - 1)` of a symmetric `2`-`(v, k, ℓ)` design, in the
 form `k + ℓ (v - 1) = k²`. -/
 theorem IsSymmetricDesign.add_mul_sub_one_eq_sq (h : IsSymmetricDesign inc v k ℓ) :
@@ -383,9 +390,7 @@ private theorem IsSymmetricDesign.incMatrix_transpose_mul_rat [Fintype P] [Decid
   let := Fintype.ofFinite L
   classical
   have hr : replication v k ℓ = k := h.replication_eq
-  have hcard : Fintype.card P = Fintype.card L := by
-    rw [← Nat.card_eq_fintype_card, ← Nat.card_eq_fintype_card, h.card_points, h.card_blocks_eq]
-  let e : P ≃ L := Fintype.equivOfCardEq hcard
+  obtain ⟨e⟩ := h.nonempty_equiv
   let N : Matrix P L ℚ := incMatrix ℚ inc
   let N' : Matrix P P ℚ := N.submatrix (Equiv.refl P) e
   let J : Matrix P P ℚ := Matrix.of fun _ _ ↦ 1

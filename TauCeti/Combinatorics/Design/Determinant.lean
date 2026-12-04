@@ -79,12 +79,9 @@ and `v` is even, then `k - ℓ` is a perfect square. -/
 theorem IsSymmetricDesign.isSquare_of_even (h : IsSymmetricDesign inc v k ℓ) (hv : Even v) :
     IsSquare (k - ℓ) := by
   have := h.finite_points
-  have := h.finite_blocks
   let := Fintype.ofFinite P
-  let := Fintype.ofFinite L
   classical
-  have hcard : Fintype.card P = Fintype.card L := by
-    rw [← Nat.card_eq_fintype_card, ← Nat.card_eq_fintype_card, h.card_points, h.card_blocks_eq]
+  obtain ⟨e⟩ := h.nonempty_equiv
   have hℓk : ℓ < k := h.lt
   -- `v - 1 = 2 j + 1`, so `(det N)² = (k (k - ℓ) ^ j)² (k - ℓ)`.
   obtain ⟨j, hj⟩ : ∃ j, v - 1 = 2 * j + 1 := by
@@ -93,8 +90,8 @@ theorem IsSymmetricDesign.isSquare_of_even (h : IsSymmetricDesign inc v k ℓ) (
   set m : ℕ := k - ℓ with hm
   have hk0 : (k : ℚ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
   have hm0 : (m : ℚ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
-  have hdet := h.det_sq (R := ℚ) (Fintype.equivOfCardEq hcard)
-  set D := ((incMatrix ℚ inc).submatrix id (Fintype.equivOfCardEq hcard)).det
+  have hdet := h.det_sq (R := ℚ) e
+  set D := ((incMatrix ℚ inc).submatrix id e).det
   have hmcast : (k : ℚ) - ℓ = m := by rw [hm, Nat.cast_sub hℓk.le]
   rw [hmcast, hj] at hdet
   rw [← Rat.isSquare_natCast_iff]
