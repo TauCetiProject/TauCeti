@@ -65,23 +65,6 @@ namespace TauCeti.AlgebraicGeometry
 
 variable {X S T T' : Scheme.{u}} {i : T ⟶ T'} {a : T ⟶ X} {f : X ⟶ S} {h : T' ⟶ S}
 
-namespace LocalLiftDerivation
-
-/-- The open `U.ι ''ᵁ ((T'.homOfLE hVU) ''ᵁ U'')` of `T'` contains `V.ι ''ᵁ U''`. -/
-theorem image_le_image_image {U V : T'.Opens} (hVU : V ≤ U) {U'' : V.toScheme.Opens}
-    {U₀ : U.toScheme.Opens} (e : U'' ≤ T'.homOfLE hVU ⁻¹ᵁ U₀) : V.ι ''ᵁ U'' ≤ U.ι ''ᵁ U₀ :=
-  (V.ι.image_mono e).trans (Scheme.ι_image_homOfLE_le_ι_image hVU U₀)
-
-/-- On sections, the inclusion of `V ≤ U` is restriction in `T'`. -/
-theorem homOfLE_appLE_sectionsEquiv {U V : T'.Opens} (hVU : V ≤ U) {U'' : V.toScheme.Opens}
-    {U₀ : U.toScheme.Opens} (e : U'' ≤ T'.homOfLE hVU ⁻¹ᵁ U₀) (z : Γ(T', U.ι ''ᵁ U₀)) :
-    (T'.homOfLE hVU).appLE U₀ U'' e (sectionsEquiv U₀ z) =
-      sectionsEquiv U'' (T'.presheaf.map (homOfLE (image_le_image_image hVU e)).op z) := by
-  rw [Scheme.homOfLE_appLE]
-  rfl
-
-end LocalLiftDerivation
-
 namespace ThickeningLift
 
 variable [IsFirstOrderThickening i]
@@ -131,9 +114,8 @@ theorem restrictLE_localVAdd {U V : T'.Opens} (hVU : V ≤ U) (D : LocalLiftDeri
     Scheme.Hom.congr_appLE _ hb W U'' e₀ (by rw [← hb]; exact e₀),
     ← Scheme.Hom.appLE_comp_appLE _ _ _ _ _ e₂ e₁, CommRingCat.comp_apply,
     LocalLiftDerivation.toLiftDerivation_apply, LocalLiftDerivation.toLiftDerivation_apply,
-    LocalLiftDerivation.homOfLE_appLE_sectionsEquiv hVU e₁,
-    ← LocalLiftDerivation.apply_map_self]
-  rfl
+    Scheme.homOfLE_appLE]
+  exact congrArg (_ + ·) (D.apply_map_self _ _ _ x).symm
 
 end ThickeningLift
 

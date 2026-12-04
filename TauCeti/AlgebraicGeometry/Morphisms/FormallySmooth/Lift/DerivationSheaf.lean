@@ -182,19 +182,13 @@ private theorem val_eq_val_of_compatible {k l : ι} {V : X.Opens} {U' : T'.Opens
   congrArg (fun D : LocalLiftDerivation i a f (U k ⊓ U l) ↦ D.val V ⟨U', le_inf hk hl, h⟩ x)
     (hsf k l)
 
-/-- An open contained in `⨆ U k` is covered by its intersections with the `U k`. -/
-private theorem le_iSup_inf {U' : T'.Opens} (hU' : U' ≤ ⨆ k, U k) : U' ≤ ⨆ k, U' ⊓ U k :=
-  fun x hx ↦ by
-    obtain ⟨k, hk⟩ := TopologicalSpace.Opens.mem_iSup.1 (hU' hx)
-    exact TopologicalSpace.Opens.mem_iSup.2 ⟨k, hx, hk⟩
-
 /-- Sections of `T'` over an open of `⨆ U k` that agree on its intersections with the `U k` are
 equal. -/
 private theorem eq_of_inf_eq {U' : T'.Opens} (hU' : U' ≤ ⨆ k, U k) (s t : Γ(T', U'))
     (h : ∀ k, T'.presheaf.map (homOfLE (inf_le_left : U' ⊓ U k ≤ U')).op s =
       T'.presheaf.map (homOfLE (inf_le_left : U' ⊓ U k ≤ U')).op t) : s = t :=
-  T'.sheaf.eq_of_locally_eq' (fun k ↦ U' ⊓ U k) U' (fun _ ↦ homOfLE inf_le_left) (le_iSup_inf hU')
-    s t h
+  T'.sheaf.eq_of_locally_eq' (fun k ↦ U' ⊓ U k) U' (fun _ ↦ homOfLE inf_le_left)
+    ((le_inf le_rfl hU').trans (inf_iSup_eq U' U).le) s t h
 
 include hsf in
 /-- The values of compatible local derivations on the intersections of an open `U' ≤ ⨆ U k` with
@@ -204,7 +198,7 @@ private theorem exists_glue {V : X.Opens} {U' : T'.Opens} (hU' : U' ≤ ⨆ k, U
     ∃! s : Γ(T', U'), ∀ k, T'.presheaf.map (homOfLE (inf_le_left : U' ⊓ U k ≤ U')).op s =
       (sf k).val V ⟨U' ⊓ U k, inf_le_right, (i.preimage_mono inf_le_left).trans h⟩ x := by
   refine T'.sheaf.existsUnique_gluing' (fun k ↦ U' ⊓ U k) U' (fun _ ↦ homOfLE inf_le_left)
-    (le_iSup_inf hU') _ fun k l ↦ ?_
+    ((le_inf le_rfl hU').trans (inf_iSup_eq U' U).le) _ fun k l ↦ ?_
   have h₁₂ : i ⁻¹ᵁ ((U' ⊓ U k) ⊓ (U' ⊓ U l)) ≤ a ⁻¹ᵁ V :=
     (i.preimage_mono (inf_le_left.trans inf_le_left)).trans h
   have e₁ := (sf k).apply_map_self ⟨inf_le_right, (i.preimage_mono inf_le_left).trans h⟩
@@ -245,7 +239,8 @@ private theorem isLocalLiftDerivation_glueData :
     IsLocalLiftDerivation i a f (glueData sf hsf) := by
   have hcov {U' : T'.Opens} (hU' : U' ≤ ⨆ k, U k) : i ⁻¹ᵁ U' ≤ ⨆ k, i ⁻¹ᵁ (U' ⊓ U k) := by
     intro t ht
-    obtain ⟨k, hk⟩ := TopologicalSpace.Opens.mem_iSup.1 (le_iSup_inf hU' ht)
+    obtain ⟨k, hk⟩ :=
+      TopologicalSpace.Opens.mem_iSup.1 (((le_inf le_rfl hU').trans (inf_iSup_eq U' U).le) ht)
     exact TopologicalSpace.Opens.mem_iSup.2 ⟨k, hk⟩
   constructor
   · intro V U' h x y
@@ -330,10 +325,6 @@ theorem preimage_image_le {V : X.Opens} {U'' : U.toScheme.Opens}
   rw [← image_morphismRestrict_preimage]
   exact ((i ⁻¹ᵁ U).ι.image_mono h).trans ((i ⁻¹ᵁ U).ι.image_preimage_le (a ⁻¹ᵁ V))
 
-/-- The image in `T'` of an open of `U` lies in `U`. -/
-theorem image_le (U'' : U.toScheme.Opens) : U.ι ''ᵁ U'' ≤ U :=
-  Scheme.Opens.ι_image_le U U''
-
 /-- Restriction along an inclusion of equal opens is injective. -/
 private theorem injective_map_homOfLE {Y : Scheme.{u}} {A B : Y.Opens} (hAB : A = B) :
     Function.Injective (Y.presheaf.map (homOfLE hAB.le).op) := by
@@ -381,13 +372,13 @@ theorem app_sectionsEquiv_eq_appLE_iff {V : X.Opens} {U'' : U.toScheme.Opens}
 noncomputable def toLiftDerivationData (D : LocalLiftDerivation i a f U) :
     LiftDerivationData (i ∣_ U) ((i ⁻¹ᵁ U).ι ≫ a) :=
   fun V U'' x ↦ sectionsEquiv U''.val
-    (D.val V ⟨U.ι ''ᵁ U''.val, image_le U''.val, preimage_image_le U''.property⟩ x)
+    (D.val V ⟨U.ι ''ᵁ U''.val, U.ι_image_le U''.val, preimage_image_le U''.property⟩ x)
 
 /-- The values of `toLiftDerivationData D`. -/
 theorem toLiftDerivationData_apply (D : LocalLiftDerivation i a f U) (V : X.Opens) (U'')
     (x : Γ(X, V)) :
     toLiftDerivationData D V U'' x = sectionsEquiv U''.val
-      (D.val V ⟨U.ι ''ᵁ U''.val, image_le U''.val, preimage_image_le U''.property⟩ x) :=
+      (D.val V ⟨U.ι ''ᵁ U''.val, U.ι_image_le U''.val, preimage_image_le U''.property⟩ x) :=
   (rfl)
 
 /-- The values of a local derivation over `U`, indexed by the opens of the scheme `U`, form a
@@ -407,7 +398,7 @@ theorem isLiftDerivation_toLiftDerivationData (D : LocalLiftDerivation i a f U) 
     obtain ⟨x', rfl⟩ := (sectionsEquiv U'').surjective x'
     obtain ⟨y', rfl⟩ := (sectionsEquiv U'').surjective y'
     rw [toLiftDerivationData_apply, toLiftDerivationData_apply, toLiftDerivationData_apply,
-      D.isLocalLiftDerivation.leibniz V _ ⟨image_le U'', preimage_image_le h⟩ x y x' y'
+      D.isLocalLiftDerivation.leibniz V _ ⟨U.ι_image_le U'', preimage_image_le h⟩ x y x' y'
         ((app_sectionsEquiv_eq_appLE_iff h x x').1 hx)
         ((app_sectionsEquiv_eq_appLE_iff h y y').1 hy),
       map_add, map_mul, map_mul]
@@ -524,7 +515,7 @@ noncomputable def toLiftDerivation :
 theorem toLiftDerivation_apply (D : LocalLiftDerivation i a f U) (V : X.Opens) (U'')
     (x : Γ(X, V)) :
     (toLiftDerivation D).val V U'' x = sectionsEquiv U''.val
-      (D.val V ⟨U.ι ''ᵁ U''.val, image_le U''.val, preimage_image_le U''.property⟩ x) :=
+      (D.val V ⟨U.ι ''ᵁ U''.val, U.ι_image_le U''.val, preimage_image_le U''.property⟩ x) :=
   (rfl)
 
 end LocalLiftDerivation
