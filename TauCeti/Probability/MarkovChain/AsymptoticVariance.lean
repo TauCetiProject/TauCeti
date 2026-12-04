@@ -113,15 +113,6 @@ theorem asymptoticVariance_add_const (κ : Kernel S S) (π : Measure S) [IsProba
   simp only [asymptoticVariance_def, h, add_sub_add_right_eq_sub,
     variance_add_const Measurable.of_discrete.aestronglyMeasurable]
 
-omit [DecidableEq S] in
-/-- The centred function `f - E_π f` has `π`-mean zero, as a weighted sum over the states. -/
-private theorem sum_measureReal_mul_sub_integral {π : Measure S} [IsProbabilityMeasure π]
-    (f : S → ℝ) :
-    ∑ x, π.real {x} * (f x - ∫ y, f y ∂π) = 0 := by
-  simp only [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, sum_measureReal_singleton,
-    Finset.coe_univ, probReal_univ, one_mul, integral_fintype Integrable.of_finite, smul_eq_mul,
-    sub_self]
-
 omit [MeasurableSpace S] [MeasurableSingletonClass S] in
 /-- For weights `w` and a function `d` of `w`-mean zero, the quadratic form of
 `Γ x y = w x Z x y + w y Z y x + w x w y - w x [x = y]` is `2 ⟨d, Z d⟩_w - ⟨d, d⟩_w`. -/
@@ -155,7 +146,7 @@ theorem asymptoticVariance_eq_sum_sum (κ : Kernel S S) (π : Measure S) [IsProb
       (π.real {x} * κ.fundamentalMatrix π x y + π.real {y} * κ.fundamentalMatrix π y x +
         π.real {x} * π.real {y} - if x = y then π.real {x} else 0) * (f y - ∫ z, f z ∂π) := by
   rw [asymptoticVariance_def, TauCeti.variance_fintype]
-  exact (sum_sum_mul_mul_eq _ (sum_measureReal_mul_sub_integral f)).symm
+  exact (sum_sum_mul_mul_eq _ (TauCeti.sum_measureReal_mul_sub_integral f)).symm
 
 section Poisson
 
@@ -178,7 +169,7 @@ theorem asymptoticVariance_eq_of_sub_transitionMatrix_mulVec_eq (hπ : κ.Invari
   have hf (x : S) : f x - ∫ y, f y ∂π = g x - (κ.transitionMatrix *ᵥ g) x := by
     simpa using (congrFun hg x).symm
   have h0 : ∑ x, π.real {x} * (g x - (κ.transitionMatrix *ᵥ g) x) = 0 := by
-    simpa only [hf] using sum_measureReal_mul_sub_integral (π := π) f
+    simpa only [hf] using TauCeti.sum_measureReal_mul_sub_integral (ν := π) f
   rw [asymptoticVariance_def, TauCeti.variance_fintype, hZ]
   simp only [hf]
   -- Pointwise, `2 a (g - c) - a ^ 2 = g ^ 2 - (P g) ^ 2 - 2 c a` for `a = g - P g`.
