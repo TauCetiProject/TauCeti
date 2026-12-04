@@ -33,13 +33,17 @@ onto the products of eigenfunctions with eigenvalue of `L_{M × N}` at most `R²
 
 * only finitely many pairs `(i, j)` are kept by `Π_R`
   (`TauCeti.Manifold.SobolevH1.finite_setOf_add_add_one_le`), so `Π_R` is the projection onto the
-  `Finset` of those pairs, to which the amplification formulas below apply;
+  `Finset` of those pairs, to which the amplification formulas
+  `TauCeti.Manifold.prodL2Equiv_rTensorCompletion_symm_projection_coe_finset` and
+  `TauCeti.Manifold.prodL2Equiv_lTensorCompletion_symm_projection_coe_finset` of
+  `TauCeti.Geometry.Manifold.Riemannian.Prod.L2` apply;
 * `Π_R` has finite rank
   (`TauCeti.Manifold.SobolevH1.hasFiniteRange_projection_setOf_add_add_one_le`);
 * every bounded operator `T` on `L²(M × N)` is approximated by `T ∘ Π_R` in the operator norm from
   `H¹(M × N)` to the target, `‖T ∘ J - T ∘ Π_R ∘ J‖ ≤ ‖T‖ / R`, where `J : H¹(M × N) → L²(M × N)`
   is the value map
-  (`TauCeti.Manifold.SobolevH1.norm_comp_toLp_sub_comp_projection_prod_comp_toLp_le`);
+  (`TauCeti.Manifold.SobolevH1.norm_comp_toLp_sub_comp_projection_prod_comp_toLp_le`).
+
 Combined with the amplification formulas of `TauCeti.Geometry.Manifold.Riemannian.Prod.L2`: for
 the amplification `S ⊗ 1` of a bounded operator `S` on `L²(M)`, read on `L²(M × N)` through the
 unitary `L²(M) ⊗̂ L²(N) ≃ L²(M × N)`, the truncation `(S ⊗ 1) ∘ Π_R` is the finite sum of rank-one
@@ -52,7 +56,11 @@ representation is not formalized here.
 
 Together these approximate the bounded amplified terms `S ⊗ 1` and `1 ⊗ S'` of an operator on
 `M × N`, in the norm of `H¹(M × N) → L²(M × N)`, by finite-rank operators built from finitely many
-products of eigenfunctions, with error at most `‖S‖ / R`.
+products of eigenfunctions. The error is at most `‖S‖ / R` (respectively `‖S'‖ / R`): apply
+`TauCeti.Manifold.SobolevH1.norm_comp_toLp_sub_comp_projection_prod_comp_toLp_le` to the
+amplification read on `L²(M × N)`, whose norm is at most `‖S‖` by
+`ContinuousLinearMap.norm_rTensorCompletion_le` (or `ContinuousLinearMap.norm_lTensorCompletion_le`)
+and the unitarity of `prodL2Equiv`. That operator-norm corollary is not stated here.
 
 ## References
 
