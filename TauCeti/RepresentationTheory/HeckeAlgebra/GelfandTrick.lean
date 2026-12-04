@@ -29,7 +29,7 @@ on `K`-fixed vectors (`Subgroup.IsHeckeFunction.heckeOp_comp`).
 
 If `τ : G ≃* G` is a group automorphism such that `τ g⁻¹ ∈ K * g * K` (that is,
 `∃ a ∈ K, ∃ b ∈ K, τ g⁻¹ = a * g * b`) for every `g : G`, then `τ` automatically preserves `K`
-(`Subgroup.map_mem_iff_of_inv_mem_doubleCoset`) and:
+(`Subgroup.map_mem_iff_of_inv_mem_doubleCoset`, `Subgroup.map_eq_self_of_inv_mem_doubleCoset`) and:
 1. For any ring endomorphism `σ : A →+* A`, the dual function `f^∨(g) = σ (f g⁻¹)` is again a
    Hecke function (`Subgroup.IsHeckeFunction.dual`), and for any `G`-invariant pairing
    `B : W →ₛₗ[σ] W' →ₗ[A] Z`, `B (π.heckeOp K f v) v' = B v (π'.heckeOp K f^∨ v')`
@@ -215,19 +215,13 @@ private theorem apply_map_inv_of_doubleCoset {K : Subgroup G} {f : G → A}
   obtain ⟨a, ha, b, hb, hg⟩ := hτg g
   rw [hg, hf.mul_right _ hb, hf.mul_left _ ha]
 
-private theorem map_eq_self_of_inv_mem_doubleCoset {K : Subgroup G} {τ : G ≃* G}
-    (hτg : ∀ g : G, ∃ a ∈ K, ∃ b ∈ K, τ g⁻¹ = a * g * b) :
-    K.map (τ : G →* G) = K := by
-  ext g
-  rw [← τ.toMonoidHom_eq_coe, Subgroup.mem_map_equiv,
-    ← K.map_mem_iff_of_inv_mem_doubleCoset hτg (τ.symm g), τ.apply_symm_apply]
-
 /-- If `τ : G ≃* G` sends every `g⁻¹` into `K * g * K`, then for any Hecke function `f` and ring
 endomorphism `σ : A →+* A`, the dual function `g ↦ σ (f g⁻¹)` is again a Hecke function. -/
 theorem Subgroup.IsHeckeFunction.dual {K : Subgroup G} {f : G → A} (hf : K.IsHeckeFunction f)
     (σ : A →+* A) (τ : G ≃* G) (hτg : ∀ g : G, ∃ a ∈ K, ∃ b ∈ K, τ g⁻¹ = a * g * b) :
     K.IsHeckeFunction (fun g ↦ σ (f g⁻¹)) := by
-  let e := TauCeti.QuotientGroup.congrOfMapEq τ (map_eq_self_of_inv_mem_doubleCoset hτg)
+  have hmap := K.map_eq_self_of_inv_mem_doubleCoset τ τ.surjective hτg
+  let e := TauCeti.QuotientGroup.congrOfMapEq τ hmap
   have hinv : ∀ g : G, ∀ k ∈ K, f (g * k)⁻¹ = f g⁻¹ := fun g k hk ↦ by
     rw [mul_inv_rev, hf.mul_left _ (K.inv_mem hk)]
   refine ⟨(hf.finite_support.image e).subset fun q hq ↦ ⟨e.symm q, ?_, e.apply_symm_apply q⟩,
@@ -236,8 +230,7 @@ theorem Subgroup.IsHeckeFunction.dual {K : Subgroup G} {f : G → A} (hf : K.IsH
   have h1 : f (e (e.symm q)).out⁻¹ = f (e.symm q).out := by
     have heq : e (e.symm q) = ((τ (e.symm q).out : G) : G ⧸ K) := by
       simpa only [QuotientGroup.out_eq'] using
-        TauCeti.QuotientGroup.congrOfMapEq_mk τ
-          (map_eq_self_of_inv_mem_doubleCoset hτg) (e.symm q).out
+        TauCeti.QuotientGroup.congrOfMapEq_mk τ hmap (e.symm q).out
     rw [heq, QuotientGroup.apply_out_mk (f := fun g ↦ f g⁻¹) hinv, ← map_inv,
       apply_map_inv_of_doubleCoset hf τ hτg]
   rw [e.apply_symm_apply] at h1
@@ -254,7 +247,8 @@ theorem Subgroup.IsHeckeFunction.heckeOp_adjoint {K : Subgroup G} {f : G → A}
     (hv : ∀ k ∈ K, π k v = v) (hv' : ∀ k ∈ K, π' k v' = v')
     (hB : ∀ (g : G) (x : W) (y : W'), B (π g x) (π' g y) = B x y) :
     B (π.heckeOp K f v) v' = B v (π'.heckeOp K (fun g ↦ σ (f g⁻¹)) v') := by
-  let e := TauCeti.QuotientGroup.congrOfMapEq τ (map_eq_self_of_inv_mem_doubleCoset hτg)
+  have hmap := K.map_eq_self_of_inv_mem_doubleCoset τ τ.surjective hτg
+  let e := TauCeti.QuotientGroup.congrOfMapEq τ hmap
   have hmove (x : G) (w : W) (w' : W') : B w (π' x w') = B (π x⁻¹ w) w' := by
     rw [← hB x⁻¹ w (π' x w'), ← mul_apply_eq_comp, ← map_mul, inv_mul_cancel, map_one,
       one_apply_eq_self]
@@ -262,7 +256,7 @@ theorem Subgroup.IsHeckeFunction.heckeOp_adjoint {K : Subgroup G} {f : G → A}
       f (e q).out⁻¹ = f q.out ∧ B v (π' (e q).out v') = B (π q.out v) v' := by
     have heq : e q = ((τ q.out : G) : G ⧸ K) := by
       simpa only [QuotientGroup.out_eq'] using
-        TauCeti.QuotientGroup.congrOfMapEq_mk τ (map_eq_self_of_inv_mem_doubleCoset hτg) q.out
+        TauCeti.QuotientGroup.congrOfMapEq_mk τ hmap q.out
     obtain ⟨a, ha, b, hb, hg⟩ := hτg q.out⁻¹
     rw [inv_inv] at hg
     refine ⟨?_, ?_⟩
@@ -480,11 +474,12 @@ theorem Subgroup.IsHeckeFunction.heckeConv_comm {K : Subgroup G} {f f' : G → A
     fun g k hk ↦ by
       rw [hf'.mul_right _ hk, mul_inv_rev, mul_assoc, hf.mul_left _ (K.inv_mem hk)]
   rw [(QuotientGroup.finsum_mulLeft_eq (x * b) (fun g ↦ f' g * f (g⁻¹ * x)) hF).symm]
-  let e := TauCeti.QuotientGroup.congrOfMapEq τ (map_eq_self_of_inv_mem_doubleCoset hτg)
+  have hmap := K.map_eq_self_of_inv_mem_doubleCoset τ τ.surjective hτg
+  let e := TauCeti.QuotientGroup.congrOfMapEq τ hmap
   refine (finsum_congr fun q ↦ ?_).trans (finsum_comp_equiv e)
   have heq : e q = ((τ q.out : G) : G ⧸ K) := by
     simpa only [QuotientGroup.out_eq'] using
-      TauCeti.QuotientGroup.congrOfMapEq_mk τ (map_eq_self_of_inv_mem_doubleCoset hτg) q.out
+      TauCeti.QuotientGroup.congrOfMapEq_mk τ hmap q.out
   rw [heq, QuotientGroup.apply_out_mk (f := fun g ↦ f' (x * b * g) * f ((x * b * g)⁻¹ * x))
     fun g k hk ↦ by rw [← mul_assoc]; exact hF (x * b * g) k hk]
   have hf'_eq : f' (x * b * τ q.out) = f' (q.out⁻¹ * x) := by
