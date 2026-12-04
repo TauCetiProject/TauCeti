@@ -16,6 +16,9 @@ import Mathlib.Data.Nat.Choose.Factorization
 Successively choosing the parts of a multinomial coefficient lets us apply the binomial
 multiplicity bound from Kummer's theorem to each choice. The resulting size bound is useful
 for clearing multinomial denominators in a local ring.
+
+The product of the factorials of the parts divides the factorial of their sum `N`, so it is at
+most `N ^ N` (`Nat.prod_factorial_le_sum_pow_sum`).
 -/
 
 public section
@@ -42,3 +45,13 @@ theorem factorization_multinomial_le_mul_log {ι : Type*} (s : Finset ι) (a : �
       _ = _ := by rw [← one_add_mul, Nat.add_comm 1, Nat.sub_add_cancel hcard]
 
 end Finset
+
+namespace Nat
+
+/-- The product of the factorials of the parts is at most `N ^ N`, where `N` is the sum of the
+parts: it divides `N !`, the quotient being the multinomial coefficient. -/
+theorem prod_factorial_le_sum_pow_sum {ι : Type*} (s : Finset ι) (a : ι → ℕ) :
+    ∏ i ∈ s, (a i).factorial ≤ (∑ i ∈ s, a i) ^ ∑ i ∈ s, a i :=
+  (le_of_dvd (factorial_pos _) (prod_factorial_dvd_factorial_sum s a)).trans (factorial_le_pow _)
+
+end Nat
