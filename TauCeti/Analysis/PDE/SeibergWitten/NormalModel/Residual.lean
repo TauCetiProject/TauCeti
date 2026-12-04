@@ -162,13 +162,10 @@ theorem baseCouplingDefect_apply (u₀ : W) (P : EuclideanSpace ℝ (Fin 4)) :
       (0, -(P 0 • (ιMulti ℝ 2 ![e 0, e 2] - ιMulti ℝ 2 ![e 1, e 3]) +
           P 1 • (ιMulti ℝ 2 ![e 0, e 3] + ιMulti ℝ 2 ![e 1, e 2])),
         (2 * ((P 2 : ℂ) + P 3 * I)) • ρ (ι Q (e 0)) u₀) := by
-  refine Prod.ext rfl (Prod.ext rfl ?_)
-  simp only [baseCouplingDefect, ContinuousLinearMap.prod_apply, smul_apply, add_apply,
-    ContinuousLinearMap.smulRight_apply, PiLp.proj_apply]
-  rw [← Complex.coe_smul, ← Complex.coe_smul, ← Complex.coe_smul, smul_smul, ← add_smul,
-    smul_smul]
-  push_cast
-  ring_nf
+  simp only [baseCouplingDefect, ContinuousLinearMap.prod_apply, zero_apply, neg_apply, smul_apply,
+    add_apply, ContinuousLinearMap.smulRight_apply, PiLp.proj_apply, Prod.mk.injEq, true_and]
+  rw [← Complex.coe_smul, ← Complex.coe_smul, ← Complex.coe_smul]
+  module
 
 /-- The squared norm of the curvature component of the defect of a base coupling is
 `2 (P₀² + P₁²)`. -/

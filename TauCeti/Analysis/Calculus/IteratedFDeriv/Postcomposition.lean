@@ -40,9 +40,12 @@ theorem LinearIsometry.eLpNorm_iteratedFDeriv_comp_left (g : F →ₗᵢ[𝕜] G
   let Φ := ContinuousLinearMap.compContinuousMultilinearMapL 𝕜 (fun _ : Fin n ↦ E) F G
     g.toContinuousLinearMap
   rw [show iteratedFDeriv 𝕜 n (g ∘ f) = fun x ↦ Φ (iteratedFDeriv 𝕜 n f x) from
-    funext fun x ↦ g.toContinuousLinearMap.iteratedFDeriv_comp_left hf.contDiffAt hn]
-  exact (AddMonoidHomClass.isometry_of_norm Φ fun M ↦ g.norm_compContinuousMultilinearMap M)
-    |>.eLpNorm_comp_of_map_zero (map_zero Φ) _ p μ
+    funext fun x ↦ (g.toContinuousLinearMap.iteratedFDeriv_comp_left hf.contDiffAt hn).trans
+      (ContinuousLinearMap.compContinuousMultilinearMapL_apply ..).symm]
+  refine (AddMonoidHomClass.isometry_of_norm Φ fun M ↦ ?_).eLpNorm_comp_of_map_zero
+    (map_zero Φ) _ p μ
+  rw [ContinuousLinearMap.compContinuousMultilinearMapL_apply]
+  exact g.norm_compContinuousMultilinearMap M
 
 /-- Postcomposition with a linear isometry preserves the `Lᵖ` norm of the derivatives of order at
 most the smoothness of a function. -/
@@ -59,10 +62,12 @@ theorem ContinuousLinearMap.eLpNorm_iteratedFDeriv_comp_left_le (g : F →L[𝕜
     eLpNorm (iteratedFDeriv 𝕜 n (g ∘ f)) p μ ≤ ‖g‖₊ • eLpNorm (iteratedFDeriv 𝕜 n f) p μ := by
   let Φ := ContinuousLinearMap.compContinuousMultilinearMapL 𝕜 (fun _ : Fin n ↦ E) F G g
   rw [show iteratedFDeriv 𝕜 n (g ∘ f) = fun x ↦ Φ (iteratedFDeriv 𝕜 n f x) from
-    funext fun x ↦ g.iteratedFDeriv_comp_left hf.contDiffAt hn]
+    funext fun x ↦ (g.iteratedFDeriv_comp_left hf.contDiffAt hn).trans
+      (ContinuousLinearMap.compContinuousMultilinearMapL_apply ..).symm]
   refine eLpNorm_le_nnreal_smul_eLpNorm_of_ae_le_mul (Φ.continuous.comp_aestronglyMeasurable hfm)
     (ae_of_all _ fun x ↦ ?_) p
-  rw [← NNReal.coe_le_coe, coe_nnNorm, NNReal.coe_mul, coe_nnNorm, coe_nnNorm]
+  rw [← NNReal.coe_le_coe, coe_nnNorm, NNReal.coe_mul, coe_nnNorm, coe_nnNorm,
+    ContinuousLinearMap.compContinuousMultilinearMapL_apply]
   exact g.norm_compContinuousMultilinearMap_le _
 
 /-- Postcomposition with a continuous linear map `g` multiplies the `Lᵖ` norm of the derivatives of
