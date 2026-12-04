@@ -129,10 +129,8 @@ equals the absolute value of its time coordinate.
 This is intentionally not @[simp]: keep `IsNull` abstract unless coordinates are requested. -/
 theorem _root_.Prod.isNull_minkowskiForm_iff (v : ℝ × E) :
     (minkowskiForm E).IsNull v ↔ ‖v.2‖ = |v.1| ∧ v ≠ 0 := by
-  have h : ‖v.2‖ ^ 2 = |v.1| ^ 2 ↔ ‖v.2‖ = |v.1| :=
-    sq_eq_sq₀ (norm_nonneg _) (abs_nonneg _)
   rw [LinearMap.BilinForm.isNull_iff, minkowskiForm_apply_self, neg_add_eq_sub, sub_eq_zero]
-  rw [← sq_abs v.1, h]
+  rw [sq_eq_sq_iff_abs_eq_abs, abs_norm]
 
 /-- A vector is causal for `minkowskiForm` exactly when it is nonzero and its spatial norm
 is at most the absolute value of its time coordinate.
@@ -140,11 +138,9 @@ is at most the absolute value of its time coordinate.
 This is intentionally not @[simp]: keep `IsCausal` abstract unless coordinates are requested. -/
 theorem _root_.Prod.isCausal_minkowskiForm_iff (v : ℝ × E) :
     (minkowskiForm E).IsCausal v ↔ ‖v.2‖ ≤ |v.1| ∧ v ≠ 0 := by
-  have h : ‖v.2‖ ^ 2 ≤ |v.1| ^ 2 ↔ ‖v.2‖ ≤ |v.1| :=
-    sq_le_sq₀ (norm_nonneg _) (abs_nonneg _)
   rw [LinearMap.BilinForm.isCausal_iff, minkowskiForm_apply_self, neg_add_eq_sub,
     sub_nonpos]
-  rw [← sq_abs v.1, h]
+  rw [sq_le_sq, abs_norm]
 
 /-- A vector is spacelike for `minkowskiForm` exactly when it is zero or its spatial norm
 exceeds the absolute value of its time coordinate.
@@ -152,10 +148,8 @@ exceeds the absolute value of its time coordinate.
 This is intentionally not @[simp]: keep `IsSpacelike` abstract unless coordinates are requested. -/
 theorem _root_.Prod.isSpacelike_minkowskiForm_iff (v : ℝ × E) :
     (minkowskiForm E).IsSpacelike v ↔ |v.1| < ‖v.2‖ ∨ v = 0 := by
-  have h : |v.1| ^ 2 < ‖v.2‖ ^ 2 ↔ |v.1| < ‖v.2‖ :=
-    sq_lt_sq₀ (abs_nonneg _) (norm_nonneg _)
   rw [LinearMap.BilinForm.isSpacelike_iff, minkowskiForm_apply_self, neg_add_eq_sub,
     sub_pos]
-  rw [← sq_abs v.1, h]
+  rw [sq_lt_sq, abs_norm]
 
 end TauCeti
