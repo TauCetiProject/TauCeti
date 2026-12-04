@@ -108,9 +108,10 @@ abbrev standardBlock : FiniteIsocrystal.{u} σ :=
   of σ (Fin r → L) (standardBlockFrobenius σ.toRingEquiv π s r)
     (standardBlockFrobenius_bijective hπ)
 
-/-- The Frobenius of `D(s, r)` is `standardBlockFrobenius`. -/
-theorem standardBlock_frobenius (x : Fin r → L) :
-    (standardBlock σ hπ s r).frobenius x = standardBlockFrobenius σ.toRingEquiv π s r x := (rfl)
+/-- The Frobenius of `D(s, r)` is `standardBlockFrobenius`, as functions; rewriting with this
+moves statements about the Frobenius of `D(s, r)` and its iterates to `standardBlockFrobenius`. -/
+theorem standardBlock_frobenius :
+    ⇑(standardBlock σ hπ s r).frobenius = ⇑(standardBlockFrobenius σ.toRingEquiv π s r) := (rfl)
 
 /-- The standard block `D(s, r)` has rank `r`. -/
 theorem finrank_standardBlock : Module.finrank L (standardBlock σ hπ s r) = r :=
@@ -120,14 +121,13 @@ variable {σ hπ s r} [NeZero r]
 
 /-- The basis vectors of `D(s, r)` are the iterates of the Frobenius on `e_0`. -/
 theorem standardBlock_frobenius_iterate_single_zero (i : Fin r) :
-    (standardBlock σ hπ s r).frobenius^[i] (Pi.single 0 1) = Pi.single i 1 :=
-  standardBlockFrobenius_iterate_single_zero i
+    (standardBlock σ hπ s r).frobenius^[i] (Pi.single 0 1) = Pi.single i 1 := by
+  rw [standardBlock_frobenius, standardBlockFrobenius_iterate_single_zero]
 
 /-- The `r`-th iterate of the Frobenius of `D(s, r)` multiplies `e_0` by `π ^ s`. -/
 theorem standardBlock_frobenius_iterate_rank_single_zero :
     (standardBlock σ hπ s r).frobenius^[r] (Pi.single 0 1) = π ^ s • Pi.single 0 1 := by
-  rw [Pi.smul_single_one]
-  exact standardBlockFrobenius_iterate_rank_single_zero
+  rw [Pi.smul_single_one, standardBlock_frobenius, standardBlockFrobenius_iterate_rank_single_zero]
 
 variable {D : FiniteIsocrystal.{u} σ}
 
@@ -151,9 +151,9 @@ private theorem liftLinearMap_frobenius (v : D) (hv : D.frobenius^[r] v = π ^ s
     obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (NeZero.ne r)
     induction i using Fin.lastCases with
     | last =>
-      rw [standardBlockFrobenius_single_last, map_one, mul_one, ← Pi.smul_single_one, map_smul,
-        liftLinearMap_single, liftLinearMap_single, Fin.val_zero, iterate_zero_apply,
-        ← iterate_succ_apply' D.frobenius, Fin.val_last, hv]
+      rw [standardBlockFrobenius_single_last, ← Pi.smul_single_one, map_smul, liftLinearMap_single,
+        liftLinearMap_single, ← iterate_succ_apply' D.frobenius]
+      simpa using hv.symm
     | cast i =>
       rw [standardBlockFrobenius_single_castSucc, map_one, liftLinearMap_single,
         liftLinearMap_single, Fin.val_succ, Fin.val_castSucc, iterate_succ_apply']
@@ -244,10 +244,7 @@ theorem standardBlock_frobenius_iterate_rank_eq_smul_iff (hσπ : σ π = π) (v
   simp only [funext_iff, mem_fixedField_zpowers_iff, AlgEquiv.coe_pow, Pi.smul_apply,
     smul_eq_mul]
   refine forall_congr' fun i => ?_
-  -- The Frobenius of `standardBlock σ hπ s r` is `standardBlockFrobenius` by definition
-  -- (`standardBlock_frobenius`), so `standardBlockFrobenius_iterate_rank_apply` computes its
-  -- `r`-th iterate.
-  rw [show (standardBlock σ hπ s r).frobenius^[r] v i = π ^ s * σ^[r] (v i) from
+  rw [standardBlock_frobenius,
     standardBlockFrobenius_iterate_rank_apply (σ := σ.toRingEquiv) hσπ v i]
   exact mul_right_inj' (zpow_ne_zero s hπ)
 
@@ -279,8 +276,8 @@ noncomputable def standardBlockDiagonal :
   map_mul' x y := standardBlock_end_ext (by
     simp only [End.mul_asHom, hom_comp, LinearMap.comp_apply]
     rw [diagonal_hom_single_zero, diagonal_hom_single_zero, ← Pi.smul_single_one _ (y : L),
-      map_smul, diagonal_hom_single_zero, ← Pi.single_smul, smul_eq_mul, IntermediateField.coe_mul,
-      mul_comm])
+      map_smul, diagonal_hom_single_zero]
+    simp [← Pi.single_smul, mul_comm])
   map_zero' := standardBlock_end_ext (by rw [diagonal_hom_single_zero]; simp)
   map_add' x y := standardBlock_end_ext (by
     rw [End.add_asHom, hom_add, LinearMap.add_apply, diagonal_hom_single_zero,
@@ -318,9 +315,9 @@ private theorem frobenius_iterate_rank_frobeniusEquiv_symm (hσπ : σ π = π) 
         ((standardBlock σ hπ s r).frobeniusEquiv.symm (Pi.single 0 1)) =
       π ^ s • (standardBlock σ hπ s r).frobeniusEquiv.symm (Pi.single 0 1) := by
   refine (standardBlock σ hπ s r).frobenius_injective ?_
-  rw [← iterate_succ_apply' (standardBlock σ hπ s r).frobenius, iterate_succ_apply,
-    frobenius_frobeniusEquiv_symm, standardBlock_frobenius_iterate_rank_single_zero, map_smulₛₗ,
-    frobenius_frobeniusEquiv_symm, apply_zpow hσπ]
+  rw [← iterate_succ_apply' (standardBlock σ hπ s r).frobenius,
+    frobenius_iterate_succ_frobeniusEquiv_symm, standardBlock_frobenius_iterate_rank_single_zero,
+    map_smulₛₗ, frobenius_frobeniusEquiv_symm, apply_zpow hσπ]
 
 /-- The endomorphism `Π` of `D(s, r)`, sending `e_0` to `Φ⁻¹ e_0`; it is the unique
 endomorphism with `Π (Φ e_i) = e_i` for every basis vector `e_i`
@@ -340,8 +337,8 @@ theorem standardBlockShift_hom_frobenius_single (hσπ : σ π = π) (i : Fin r)
     (standardBlockShift (hπ := hπ) (s := s) hσπ).asHom.hom
       ((standardBlock σ hπ s r).frobenius (Pi.single i 1)) = Pi.single i 1 := by
   rw [Hom.hom_frobenius, standardBlock_hom_single, standardBlockShift_hom_single_zero,
-    ← iterate_succ_apply' (standardBlock σ hπ s r).frobenius, iterate_succ_apply,
-    frobenius_frobeniusEquiv_symm, standardBlock_frobenius_iterate_single_zero]
+    ← iterate_succ_apply' (standardBlock σ hπ s r).frobenius,
+    frobenius_iterate_succ_frobeniusEquiv_symm, standardBlock_frobenius_iterate_single_zero]
 
 /-- The powers of `Π` act on `e_0` as the powers of `Φ⁻¹`. -/
 theorem standardBlockShift_pow_hom_single_zero (hσπ : σ π = π) (k : ℕ) :
@@ -357,9 +354,9 @@ private theorem frobeniusEquiv_symm_iterate_rank_single_zero (hσπ : σ π = π
     (standardBlock σ hπ s r).frobeniusEquiv.symm^[r] (Pi.single 0 1) =
       π ^ (-s) • Pi.single 0 1 := by
   refine (standardBlock σ hπ s r).frobenius_injective.iterate r ?_
-  rw [(RightInverse.iterate (frobenius_frobeniusEquiv_symm _) r) _, iterate_map_smulₛₗ,
-    standardBlock_frobenius_iterate_rank_single_zero, smul_smul, iterate_zpow hσπ,
-    ← zpow_add₀ hπ, neg_add_cancel, zpow_zero, one_smul]
+  rw [frobenius_iterate_frobeniusEquiv_symm_iterate, iterate_map_smulₛₗ,
+    standardBlock_frobenius_iterate_rank_single_zero, iterate_zpow hσπ, smul_smul, ← zpow_add₀ hπ]
+  simp
 
 /-- **The relation `Π ^ r = π ^ (-s)`** in the endomorphism algebra of `D(s, r)`, where
 `π ^ (-s)` acts through the diagonal embedding of the field fixed by `σ ^ r`. -/
@@ -377,7 +374,8 @@ theorem standardBlockShift_pow_rank (hσπ : σ π = π) :
   refine (Pi.basisFun L (Fin r)).ext fun i => ?_
   rw [Pi.basisFun_apply, standardBlock_hom_single, standardBlockShift_pow_hom_single_zero,
     frobeniusEquiv_symm_iterate_rank_single_zero hσπ, iterate_map_smulₛₗ, iterate_zpow hσπ,
-    standardBlock_frobenius_iterate_single_zero, LinearMap.smul_apply, LinearMap.id_apply]
+    standardBlock_frobenius_iterate_single_zero]
+  simp
 
 /-- **The relation `Π x = σ(x) Π`** for `x` in the field fixed by `σ ^ r`. -/
 theorem standardBlockShift_mul_diagonal (hσπ : σ π = π)
@@ -390,8 +388,8 @@ theorem standardBlockShift_mul_diagonal (hσπ : σ π = π)
     hom_frobeniusEquiv_symm, standardBlockDiagonal_hom_single_zero,
     ← Pi.smul_single_one _ (x : L), map_smul, standardBlockShift_hom_single_zero,
     ← Pi.smul_single_one _ (y : L), LinearEquiv.map_smulₛₗ, hxy]
-  congr 1
-  simp
+  -- The scalars agree because `σ⁻¹ (σ x) = x`.
+  rw [RingHom.coe_coe, AlgEquiv.symm_apply_apply]
 
 /-! ### The cyclic presentation -/
 
@@ -403,8 +401,7 @@ theorem standardBlockShift_pow_hom_single_rev_zero (hσπ : σ π = π) (i : Fin
     simp only [Fin.val_rev, Fin.val_zero]
     omega
   rw [standardBlock_hom_single, standardBlockShift_pow_hom_single_zero, hidx, iterate_add_apply,
-    (RightInverse.iterate (frobenius_frobeniusEquiv_symm _) i) _,
-    standardBlock_frobenius_iterate_single_zero]
+    frobenius_iterate_frobeniusEquiv_symm_iterate, standardBlock_frobenius_iterate_single_zero]
 
 /-- Endomorphisms of `D(s, r)` are determined by their value on the last basis vector. -/
 private theorem end_ext_rev_zero {f g : End (standardBlock σ hπ s r)}
