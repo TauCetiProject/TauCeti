@@ -425,6 +425,12 @@ theorem isClosedSubfunctor_idempotentComponent (b : Bool) :
     IsClosedSubfunctor (idempotentComponent R b) :=
   isClosedSubfunctor_closedSubfunctor (of R (R × R)) _
 
+/-- On a representable functor `h_A`, restricting the point `φ : A ⟶ B` along `ψ : B ⟶ C` gives
+`φ ≫ ψ`. -/
+theorem yoneda_obj_map_op_op {A B C : CommAlgCat.{u} R} (φ : A ⟶ B) (ψ : B ⟶ C) :
+    (yoneda.obj (op A)).map ψ.op.op φ.op = (φ ≫ ψ).op := by
+  simp [yoneda_obj_map]
+
 /-- The two idempotent components of `h_(R × R)` are Zariski-jointly surjective: a point
 `φ : R × R ⟶ B` lies in the component `V((0, 1))` over `B[1/φ (1, 0)]` and in `V((1, 0))` over
 `B[1/φ (0, 1)]`. -/
@@ -432,7 +438,7 @@ theorem jointlySurjectiveZariski_idempotentComponent :
     JointlySurjectiveZariski (idempotentComponent R) := by
   rw [jointlySurjectiveZariski_iff]
   intro B x
-  let φ : of R (R × R) ⟶ B := x.unop
+  obtain ⟨φ, rfl⟩ : ∃ φ : of R (R × R) ⟶ B, φ.op = x := ⟨x.unop, Quiver.Hom.op_unop x⟩
   obtain ⟨hsum, hmul⟩ := prod_idempotents φ
   refine ⟨2, ![φ.hom ((0 : R), (1 : R)), φ.hom ((1 : R), (0 : R))], ?_, fun k ↦ ?_⟩
   · rw [Ideal.eq_top_iff_one, ← hsum, add_comm]
@@ -444,14 +450,11 @@ theorem jointlySurjectiveZariski_idempotentComponent :
     have hu := IsLocalization.Away.algebraMap_isUnit (S := Localization.Away e) e
     rw [← hu.mul_right_eq_zero, ← map_mul, hm, map_zero]
   fin_cases k
-  -- The yoneda action on `x = φ.op` is precomposition: `F.map ψ.op.op x = (φ ≫ ψ).op`.
   · refine ⟨false, ?_⟩
-    change (φ ≫ principalLocalizationMap B _).op ∈ _
-    rw [mem_idempotentComponent_iff]
+    rw [yoneda_obj_map_op_op, mem_idempotentComponent_iff]
     exact kill _ _ (by rw [mul_comm]; exact hmul)
   · refine ⟨true, ?_⟩
-    change (φ ≫ principalLocalizationMap B _).op ∈ _
-    rw [mem_idempotentComponent_iff]
+    rw [yoneda_obj_map_op_op, mem_idempotentComponent_iff]
     exact kill _ _ hmul
 
 end Idempotent
