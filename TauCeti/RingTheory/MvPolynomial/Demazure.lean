@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.DividedDifference
-public import TauCeti.RingTheory.MvPolynomial.Prime
+public import TauCeti.LinearAlgebra.Finsupp.LMapDomain
+public import TauCeti.LinearAlgebra.SymmetricAlgebra.NonZeroDivisors
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.LinearCombination
@@ -40,37 +41,14 @@ open MvPolynomial
 variable (R : Type*) [CommRing R] {σ : Type*} [DecidableEq σ]
   {i j : σ}
 
-private theorem demazure_sub_swap_mem_span (h : i ≠ j) (m : σ →₀ R) :
-    m - Finsupp.lmapDomain R R (Equiv.swap i j) m ∈
-      R ∙ (Finsupp.basisSingleOne (R := R) i - Finsupp.basisSingleOne (R := R) j) := by
-  refine Submodule.mem_span_singleton.2 ⟨m i - m j, ?_⟩
-  ext l
-  rcases eq_or_ne l i with rfl | hi
-  · simp [Finsupp.lmapDomain_apply, Finsupp.mapDomain_equiv_apply, h]
-  rcases eq_or_ne l j with rfl | hj
-  · simp [Finsupp.lmapDomain_apply, Finsupp.mapDomain_equiv_apply, h.symm]
-  · simp [Finsupp.lmapDomain_apply, Finsupp.mapDomain_equiv_apply, hi, hj,
-      Equiv.swap_apply_of_ne_of_ne]
-
-omit [DecidableEq σ] in
-private theorem demazure_isLeftRegular_ι_sub (h : i ≠ j) :
-    IsLeftRegular (SymmetricAlgebra.ι R (σ →₀ R)
-      (Finsupp.basisSingleOne (R := R) i - Finsupp.basisSingleOne (R := R) j)) := by
-  classical
-  let e := SymmetricAlgebra.equivMvPolynomial (Finsupp.basisSingleOne (R := R) (ι := σ))
-  intro p q hpq
-  apply e.injective
-  apply (isRegular_X_sub_X (R := R) h).left
-  simpa only [map_mul, map_sub, SymmetricAlgebra.equivMvPolynomial_ι_apply, e] using
-    congrArg e hpq
-
 /-- The polynomial Demazure operator for an ordered pair of distinct variables, obtained from
 `SymmetricAlgebra.dividedDifference` by the polynomial presentation of the symmetric algebra. -/
 noncomputable def demazure (h : i ≠ j) : MvPolynomial σ R →ₗ[R] MvPolynomial σ R :=
   (SymmetricAlgebra.equivMvPolynomial (Finsupp.basisSingleOne (R := R) (ι := σ))).toLinearEquiv.conj
     (SymmetricAlgebra.dividedDifference (Finsupp.lmapDomain R R (Equiv.swap i j))
       (Finsupp.basisSingleOne (R := R) i - Finsupp.basisSingleOne (R := R) j)
-      (demazure_sub_swap_mem_span R h) (demazure_isLeftRegular_ι_sub R h))
+      (Finsupp.sub_lmapDomain_swap_mem_span · i j)
+      ((Finsupp.basisSingleOne (R := R)).isRegular_ι_sub h).left)
 
 variable {R}
 
@@ -85,7 +63,8 @@ theorem X_sub_X_mul_demazure (h : i ≠ j) (f : MvPolynomial σ R) :
   have key := congrArg e (SymmetricAlgebra.ι_mul_dividedDifference
     (σ := Finsupp.lmapDomain R R (Equiv.swap i j))
     (ℓ := Finsupp.basisSingleOne (R := R) i - Finsupp.basisSingleOne (R := R) j)
-    (hσ := demazure_sub_swap_mem_span R h) (hℓ := demazure_isLeftRegular_ι_sub R h) (e.symm f))
+    (hσ := (Finsupp.sub_lmapDomain_swap_mem_span · i j))
+    (hℓ := ((Finsupp.basisSingleOne (R := R)).isRegular_ι_sub h).left) (e.symm f))
   have he := AlgHom.congr_fun hσ f
   simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom] at he
   rw [he] at key
