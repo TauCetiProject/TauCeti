@@ -45,14 +45,15 @@ variable (k : Type u) [Field k]
 /-- The coordinate power `t ↦ t ^ p` of the projective line over a field, with no markings, as a
 prestable map to `ℙ¹_k` over `Spec k`. When `p` is the characteristic of `k`, this is the relative
 Frobenius. -/
-def frobenius (p : ℕ) : PrestableMap (projectiveLine k ↘ Spec (.of k)) 0 where
+def coordinatePowerMap (p : ℕ) : PrestableMap (projectiveLine k ↘ Spec (.of k)) 0 where
   curve := projectiveLinePointedPrestableFamily k
   map := coordinatePower k p
   w := comp_over (coordinatePower k p) (Spec (.of k))
 
 /-- **For `p > 0`, the coordinate power `t ↦ t ^ p` is a stable map**: it fixes `[1 : 0]` and
 `[0 : 1]`, so it is not constant and contracts no component. -/
-theorem isStableMap_frobenius {p : ℕ} (hp : 0 < p) : (frobenius k p).IsStableMap := by
+theorem isStableMap_coordinatePowerMap {p : ℕ} (hp : 0 < p) :
+    (coordinatePowerMap k p).IsStableMap := by
   refine PrestableMap.isStableMap_of_iso_projectiveLine_of_not_subsingleton _ (Iso.refl _)
     (Category.id_comp _) fun h ↦ ?_
   let z : Spec (.of k) := Classical.arbitrary _
@@ -143,8 +144,8 @@ variable (p : ℕ) [Fact p.Prime] [CharP k p]
 /-- **The translation `t ↦ t + ε` commutes with the relative Frobenius**, since
 `(t + ε) ^ p = t ^ p + ε ^ p = t ^ p`. -/
 theorem translationAut_comp_map :
-    (translationAut k).asIso.hom.hom ≫ ((frobenius k p).pullback (dualNumberBase k)).map =
-      ((frobenius k p).pullback (dualNumberBase k)).map := by
+    (translationAut k).asIso.hom.hom ≫ ((coordinatePowerMap k p).pullback (dualNumberBase k)).map =
+      ((coordinatePowerMap k p).pullback (dualNumberBase k)).map := by
   have : CharP (DualNumber k) p :=
     charP_of_injective_algebraMap (algebraMap k (DualNumber k)).injective p
   have : ExpChar (DualNumber k) p := ExpChar.prime Fact.out
@@ -155,7 +156,7 @@ theorem translationAut_comp_map :
   -- so the map is first restated with that source.
   obtain ⟨M, hM⟩ :
       ∃ M : ((projectiveLinePointedPrestableFamily k).pullback (dualNumberBase k)).total ⟶ _,
-      M = ((frobenius k p).pullback (dualNumberBase k)).map := ⟨_, rfl⟩
+      M = ((coordinatePowerMap k p).pullback (dualNumberBase k)).map := ⟨_, rfl⟩
   have hfst : M ≫ Limits.pullback.fst _ _ = (deformationIso k).hom ≫
       baseChangeProjection k (DualNumber k) ≫ coordinatePower k p := by
     rw [hM, deformationIso_hom_baseChangeProjection_assoc]
@@ -171,35 +172,37 @@ theorem translationAut_comp_map :
       translationBy_hom_comp_coordinatePower_assoc _ p hε]
   · rw [Category.assoc, hsnd, PointedPrestableFamily.Hom.hom_comp_toBase]
 
-/-- The automorphism `t ↦ t + ε` of the base change of the relative Frobenius to `k[ε]`. -/
-def frobeniusTranslationAut : Aut ((frobenius k p).pullback (dualNumberBase k)) :=
+/-- The automorphism `t ↦ t + ε` of the base change of the relative Frobenius
+`coordinatePowerMap k p` to `k[ε]`. -/
+def coordinatePowerMapTranslationAut : Aut ((coordinatePowerMap k p).pullback (dualNumberBase k)) :=
   .of <| PrestableMap.isoMk (translationAut k).asIso (translationAut_comp_map k p)
 
-theorem frobeniusTranslationAut_asIso_hom_curve :
-    (frobeniusTranslationAut k p).asIso.hom.curve = (translationAut k).asIso.hom := by
-  simp only [frobeniusTranslationAut]
+theorem coordinatePowerMapTranslationAut_asIso_hom_curve :
+    (coordinatePowerMapTranslationAut k p).asIso.hom.curve = (translationAut k).asIso.hom := by
+  simp only [coordinatePowerMapTranslationAut]
   exact PrestableMap.isoMk_hom_curve _ _
 
 /-- **The translation `t ↦ t + ε` is an infinitesimal automorphism of the relative Frobenius**:
 it comes from the vector field `∂/∂t`, which is killed by precomposition with the Frobenius. It is
-nontrivial by `frobeniusTranslationAut_ne_one`. -/
-theorem frobeniusTranslationAut_mem_infinitesimalAut :
-    frobeniusTranslationAut k p ∈ (frobenius k p).infinitesimalAut := by
+nontrivial by `coordinatePowerMapTranslationAut_ne_one`. -/
+theorem coordinatePowerMapTranslationAut_mem_infinitesimalAut :
+    coordinatePowerMapTranslationAut k p ∈ (coordinatePowerMap k p).infinitesimalAut := by
   rw [PrestableMap.mem_infinitesimalAut_iff, PrestableMap.pullbackSectionι_fstHom_specSplitEpi,
-    frobeniusTranslationAut_asIso_hom_curve]
+    coordinatePowerMapTranslationAut_asIso_hom_curve]
   exact dualNumberDeformationι_translationAut k
 
-theorem frobeniusTranslationAut_ne_one : frobeniusTranslationAut k p ≠ 1 := fun h ↦ by
+theorem coordinatePowerMapTranslationAut_ne_one : coordinatePowerMapTranslationAut k p ≠ 1 := by
+  intro h
   have h' := congr(($h).asIso.hom.curve)
-  rw [frobeniusTranslationAut_asIso_hom_curve] at h'
+  rw [coordinatePowerMapTranslationAut_asIso_hom_curve] at h'
   exact translationAut_ne_one k (Aut.ext (Iso.ext h'))
 
 /-- **The relative Frobenius of `ℙ¹_k` has trivial automorphism group**: an automorphism `σ` of
 the source with `F ∘ σ = F` is the identity. -/
-theorem subsingleton_aut_frobenius : Subsingleton (Aut (frobenius k p)) := by
+theorem subsingleton_aut_coordinatePowerMap : Subsingleton (Aut (coordinatePowerMap k p)) := by
   have : ExpChar k p := ExpChar.prime Fact.out
   -- Every automorphism of `F` is the identity on the source curve.
-  have h (e : Aut (frobenius k p)) : e.asIso.hom.curve.hom = 𝟙 (projectiveLine k) :=
+  have h (e : Aut (coordinatePowerMap k p)) : e.asIso.hom.curve.hom = 𝟙 (projectiveLine k) :=
     eq_id_of_comp_coordinatePower_eq k p _ e.asIso.hom.hom_comp_map
   exact ⟨fun e e' ↦ Aut.ext <| Iso.ext <| PrestableMap.hom_ext <|
     PointedPrestableFamily.hom_ext <| (h e).trans (h e').symm⟩
@@ -207,10 +210,11 @@ theorem subsingleton_aut_frobenius : Subsingleton (Aut (frobenius k p)) := by
 /-- **The relative Frobenius of `ℙ¹_k` is stable with trivial automorphism group, but has
 nontrivial infinitesimal automorphisms.** It is not generically separable, so the vanishing of
 infinitesimal automorphisms of stable maps needs generic separability. -/
-example : (frobenius k p).IsStableMap ∧ Subsingleton (Aut (frobenius k p)) ∧
-    Nontrivial (frobenius k p).infinitesimalAut :=
-  ⟨isStableMap_frobenius k (Fact.out : p.Prime).pos, subsingleton_aut_frobenius k p,
-    ⟨⟨⟨_, frobeniusTranslationAut_mem_infinitesimalAut k p⟩, 1, fun h ↦
-      frobeniusTranslationAut_ne_one k p congr(Subtype.val $h)⟩⟩⟩
+example : (coordinatePowerMap k p).IsStableMap ∧ Subsingleton (Aut (coordinatePowerMap k p)) ∧
+    Nontrivial (coordinatePowerMap k p).infinitesimalAut :=
+  ⟨isStableMap_coordinatePowerMap k (Fact.out : p.Prime).pos,
+    subsingleton_aut_coordinatePowerMap k p,
+    ⟨⟨⟨_, coordinatePowerMapTranslationAut_mem_infinitesimalAut k p⟩, 1, fun h ↦
+      coordinatePowerMapTranslationAut_ne_one k p congr(Subtype.val $h)⟩⟩⟩
 
 end TauCeti.Examples.StableMapsFrobenius
