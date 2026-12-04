@@ -18,13 +18,13 @@ import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.BigOperators.Pi
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Field.ZMod
-import Mathlib.Data.Finset.Max
 import Mathlib.Data.Finset.Powerset
 import Mathlib.Data.Fintype.Powerset
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Dimension.Finite
 import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 import Mathlib.RingTheory.Finiteness.Basic
+import TauCeti.LinearAlgebra.LinearIndependent.Lemmas
 
 /-!
 # The Frankl–Wilson and Alon–Babai–Suzuki inequalities
@@ -68,29 +68,6 @@ public section
 
 namespace Finset
 
-private lemma coeff_eq_zero_of_triangular {R ι X : Type*} [Semiring R] [NoZeroDivisors R]
-    [Fintype ι] (κ : ι → ℕ) (v : ι → X → R) (x : ι → X)
-    (hdiag : ∀ i, v i (x i) ≠ 0)
-    (hoff : ∀ i j, i ≠ j → κ j ≤ κ i → v i (x j) = 0)
-    {c : ι → R} (hc : ∀ j, ∑ i, c i * v i (x j) = 0) : ∀ i, c i = 0 := by
-  classical
-  by_contra! hne
-  let t : Finset ι := univ.filter (fun i ↦ c i ≠ 0)
-  have ht : t.Nonempty := by
-    obtain ⟨i, hi⟩ := hne
-    exact ⟨i, mem_filter.mpr ⟨mem_univ i, hi⟩⟩
-  obtain ⟨j, hjt, hjmin⟩ := mem_image.mp (min'_mem (t.image κ) (ht.image _))
-  have hjne : c j ≠ 0 := (mem_filter.mp hjt).2
-  have hsum : ∑ i, c i * v i (x j) = c j * v j (x j) := by
-    refine sum_eq_single j (fun i _ hij ↦ ?_) (fun hj ↦ absurd (mem_univ j) hj)
-    by_cases hic : c i = 0
-    · simp [hic]
-    · have hit : i ∈ t := mem_filter.mpr ⟨mem_univ i, hic⟩
-      have hle : κ j ≤ κ i := hjmin ▸ min'_le _ _ (mem_image_of_mem _ hit)
-      rw [hoff i j hij hle, mul_zero]
-  have hzero : c j * v j (x j) = 0 := hsum ▸ hc j
-  exact (mul_eq_zero.mp hzero).elim hjne (hdiag j)
-
 section
 
 variable {α : Type*} [DecidableEq α]
@@ -125,25 +102,25 @@ private lemma fwPoly_eq_zero_of_card_le {F : Finset (Finset α)} {L : Finset ℕ
     exact hAB (eq_of_subset_of_card_le hsub hcard)
   exact prod_eq_zero (mem_filter.mpr ⟨hinter, hlt⟩) (sub_self _)
 
-private lemma fwPoly_coeff_eq_zero {F : Finset (Finset α)} {L : Finset ℕ}
-    (h : Set.IsIntersectingOf (L : Set ℕ) (F : Set (Finset α))) {c : F → ℤ}
-    (hc : ∀ B : F, ∑ A : F, c A * fwPoly L A.val B.val = 0) : ∀ A : F, c A = 0 :=
-  coeff_eq_zero_of_triangular (fun A : F ↦ #A.val) (fun A : F ↦ fwPoly L A.val) Subtype.val
+private lemma linearIndependent_fwPoly_restrict {F : Finset (Finset α)} {L : Finset ℕ}
+    (h : Set.IsIntersectingOf (L : Set ℕ) (F : Set (Finset α))) :
+    LinearIndependent ℤ (fun A : F ↦ fun B : F ↦ fwPoly L A.val B.val) :=
+  LinearIndependent.of_dual_eq_zero_of_not_lt _
+    (fun B : F ↦ LinearMap.proj B) (fun A : F ↦ #A.val)
+    (fun B A hBA hlt ↦ fwPoly_eq_zero_of_card_le h A.property B.property
+      (Subtype.coe_ne_coe.mpr hBA.symm) (not_lt.mp hlt))
     (fun A ↦ fwPoly_self_ne_zero L A.val)
-    (fun A B hAB hcard ↦ fwPoly_eq_zero_of_card_le h A.property B.property
-      (Subtype.coe_ne_coe.mpr hAB) hcard) hc
 
-private lemma multilinearMonomial_mul_coeff_eq_zero {J : Finset (Finset α)} {g : Finset α → ℤ}
-    (hg : ∀ I ∈ J, g I ≠ 0) {d : J → ℤ}
-    (hd : ∀ I₀ : J, ∑ I : J, d I * (multilinearMonomial ℤ I.val * g) I₀.val = 0) :
-    ∀ I : J, d I = 0 :=
-  coeff_eq_zero_of_triangular (fun I : J ↦ #I.val)
-    (fun I : J ↦ multilinearMonomial ℤ I.val * g) Subtype.val
-    (fun I ↦ by simpa [multilinearMonomial] using hg I.val I.property)
-    (fun I I₀ hII₀ hcard ↦ by
+private lemma linearIndependent_multilinearMonomial_mul {J : Finset (Finset α)}
+    {g : Finset α → ℤ} (hg : ∀ I ∈ J, g I ≠ 0) :
+    LinearIndependent ℤ (fun I : J ↦ multilinearMonomial ℤ I.val * g) :=
+  LinearIndependent.of_dual_eq_zero_of_not_lt _
+    (fun I₀ : J ↦ LinearMap.proj I₀.val) (fun I : J ↦ I.val)
+    (fun I₀ I hI₀I hnotlt ↦ by
       have hnsub : ¬ I.val ⊆ I₀.val := fun hsub ↦
-        hII₀ (Subtype.ext (eq_of_subset_of_card_le hsub hcard))
-      simp [multilinearMonomial, hnsub]) hd
+        hnotlt (lt_of_le_of_ne hsub (Subtype.coe_ne_coe.mpr hI₀I.symm))
+      simp [multilinearMonomial, hnsub])
+    (fun I ↦ by simpa [multilinearMonomial] using hg I.val I.property)
 
 end
 
@@ -261,12 +238,9 @@ subsets of an `n`-element set meet in a number of elements belonging to `L`, the
 theorem card_le_sum_choose_of_isIntersectingOf (F : Finset (Finset α)) (L : Finset ℕ)
     (h : Set.IsIntersectingOf (L : Set ℕ) (F : Set (Finset α))) :
     #F ≤ ∑ i ∈ range (#L + 1), (Fintype.card α).choose i := by
-  have hli : LinearIndependent ℤ (fun A : F ↦ fwPoly L A.val) := by
-    rw [Fintype.linearIndependent_iff]
-    intro c hc
-    exact fwPoly_coeff_eq_zero h fun B ↦ by
-      simpa only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] using
-        congr_fun hc B.val
+  have hli : LinearIndependent ℤ (fun A : F ↦ fwPoly L A.val) :=
+    (linearIndependent_fwPoly_restrict h).of_comp
+      (LinearMap.funLeft ℤ ℤ (Subtype.val : F → Finset α))
   rw [← Fintype.card_coe F]
   exact card_le_sum_choose_of_linearIndependent
     (fun A : F ↦ fwPoly_mem_multilinearSubmodule L A.val) hli
@@ -287,16 +261,16 @@ private lemma linearIndependent_fwPoly_elim_abs {F : Finset (Finset α)} {K L : 
   have hc_sum : ∀ B : Finset α, ∑ x : F ⊕ J, c x * v x B = 0 := fun B ↦ by
     have hB : (∑ x : F ⊕ J, c x • v x) B = 0 := congr_fun hc B
     simpa only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul] using hB
-  have hF : ∀ A : F, c (Sum.inl A) = 0 := by
-    refine fwPoly_coeff_eq_zero h fun B ↦ ?_
-    have hgB : g B.val = 0 := prod_eq_zero (hK B.val B.property) (sub_self _)
-    have htot := hc_sum B.val
-    rw [Fintype.sum_sum_type] at htot
-    simp only [v, Sum.elim_inl, Sum.elim_inr, Pi.mul_apply, hgB, mul_zero, sum_const_zero,
-      add_zero] at htot
-    exact htot
+  have hF : ∀ A : F, c (Sum.inl A) = 0 :=
+    Fintype.linearIndependent_iff.mp (linearIndependent_fwPoly_restrict h) _ <| funext fun B ↦ by
+      have hgB : g B.val = 0 := prod_eq_zero (hK B.val B.property) (sub_self _)
+      have htot := hc_sum B.val
+      rw [Fintype.sum_sum_type] at htot
+      simpa only [v, Sum.elim_inl, Sum.elim_inr, Pi.mul_apply, hgB, mul_zero, sum_const_zero,
+        add_zero, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] using htot
   have hJ : ∀ I : J, c (Sum.inr I) = 0 := by
-    refine multilinearMonomial_mul_coeff_eq_zero (g := g) (fun I hIJ ↦ ?_) fun I₀ ↦ ?_
+    refine Fintype.linearIndependent_iff.mp
+      (linearIndependent_multilinearMonomial_mul (g := g) fun I hIJ ↦ ?_) _ (funext fun B ↦ ?_)
     · obtain ⟨i, hi, hi'⟩ := mem_biUnion.mp hIJ
       have hIcard : #I ≤ d := (mem_powersetCard.mp hi').2 ▸ Nat.le_of_lt_succ (mem_range.mp hi)
       rw [prod_ne_zero_iff]
@@ -304,11 +278,11 @@ private lemma linearIndependent_fwPoly_elim_abs {F : Finset (Finset α)} {K L : 
       have hkd : d < k := by have := hKL k hk; omega
       rw [sub_ne_zero]
       exact_mod_cast (hIcard.trans_lt hkd).ne
-    · have htot := hc_sum I₀.val
+    · have htot := hc_sum B
       rw [Fintype.sum_sum_type] at htot
-      simp only [v, Sum.elim_inl, Sum.elim_inr] at htot
-      have hF0 : ∑ A : F, c (Sum.inl A) * fwPoly L A.val I₀.val = 0 := by simp [hF]
-      rwa [hF0, zero_add] at htot
+      have hF0 : ∑ A : F, c (Sum.inl A) * fwPoly L A.val B = 0 := by simp [hF]
+      simpa only [v, Sum.elim_inl, Sum.elim_inr, hF0, zero_add,
+        Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] using htot
   rintro (A | I)
   · exact hF A
   · exact hJ I
@@ -380,21 +354,17 @@ theorem card_le_sum_choose_of_natCast_card_notMem (F : Finset (Finset α))
     (hinter : ∀ A ∈ F, ∀ B ∈ F, A ≠ B → ((#(A ∩ B) : ℕ) : R) ∈ L) :
     #F ≤ ∑ i ∈ range (#L + 1), (Fintype.card α).choose i := by
   let f : F → Finset α → R := fun A B ↦ ∏ l ∈ L, ((#(A.val ∩ B) : R) - l)
-  have hli : LinearIndependent R f := by
-    rw [Fintype.linearIndependent_iff]
-    intro c hc
-    refine coeff_eq_zero_of_triangular (fun _ : F ↦ 0) f Subtype.val
+  have hli : LinearIndependent R f :=
+    LinearIndependent.of_pairwise_dual_eq_zero_ne_zero f
+      (fun B : F ↦ LinearMap.proj B.val)
+      (fun B A hBA ↦
+        prod_eq_zero (hinter A.val A.property B.val B.property
+          (Subtype.coe_ne_coe.mpr hBA.symm)) (sub_self _))
       (fun B ↦ by
         dsimp [f]
         rw [← ne_eq, prod_ne_zero_iff]
         intro l hl
         exact sub_ne_zero.mpr fun heq ↦ hsize B.val B.property (by simpa [← heq] using hl))
-      (fun A B hAB _ ↦
-        prod_eq_zero (hinter A.val A.property B.val B.property (Subtype.coe_ne_coe.mpr hAB))
-          (sub_self _))
-      fun B ↦ by
-        simpa only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] using
-          congr_fun hc B.val
   rw [← Fintype.card_coe F]
   exact card_le_sum_choose_of_linearIndependent (v := f)
     (fun A ↦ prod_card_inter_sub_mem_multilinearSubmodule A.val L) hli
