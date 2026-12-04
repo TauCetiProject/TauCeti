@@ -402,8 +402,7 @@ precomposition with an affine equivalence of Euclidean spaces. -/
 def _root_.AffineEquiv.polynomialsDegLECongr (e : EuclideanSpace ℝ ι ≃ᵃ[ℝ] EuclideanSpace ℝ κ)
     (m : ℕ) :
     polynomialsDegLE κ m ≃ₗ[ℝ] polynomialsDegLE ι m :=
-  ((LinearEquiv.funCongrLeft ℝ ℝ e.toEquiv).submoduleMap (polynomialsDegLE κ m)).trans
-    (LinearEquiv.ofEq _ _ (e.map_funLeft_polynomialsDegLE m))
+  (LinearEquiv.funCongrLeft ℝ ℝ e.toEquiv).ofSubmodules _ _ (e.map_funLeft_polynomialsDegLE m)
 
 @[simp]
 theorem _root_.AffineEquiv.coe_polynomialsDegLECongr_apply
