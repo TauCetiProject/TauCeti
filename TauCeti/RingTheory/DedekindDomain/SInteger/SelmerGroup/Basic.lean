@@ -55,8 +55,7 @@ maps below therefore live in the same `IsDedekindDomain.selmerGroup` namespace a
 * `IsDedekindDomain.mk_mem_selmerGroup_iff_mem_unitsNDivisible`: the Selmer condition on a
   representative is `n`-divisibility of its principal `𝒪_S`-ideal;
   `IsDedekindDomain.mk_mem_selmerGroup_empty_iff_mem_unitsNDivisible` is the case `S = ∅` read over
-  `R` itself, and `IsDedekindDomain.mem_unitsNDivisible_iff_forall_dvd` the valuation form of
-  `n`-divisibility.
+  `R` itself.
 * `IsDedekindDomain.selmerGroup.fromSUnitLift_injective`: **exactness on the left** — the left-hand
   map is injective, because an `n`-th root in `K` of an `S`-unit is itself an `S`-unit.
 * `IsDedekindDomain.selmerGroup.ker_toClassGroup`: **exactness in the middle** — a Selmer class has
@@ -104,22 +103,6 @@ variable {R : Type*} [CommRing R] [IsDedekindDomain R] (K : Type*) [Field K] [Al
   [IsFractionRing R K] (S : Set (HeightOneSpectrum R)) (n : ℕ)
 
 /-! ### The Selmer condition as `n`-divisibility of an ideal -/
-
-variable {K n} in
-/-- A unit `u` of `K` lies in `unitsNDivisible R K n` exactly when its `v`-adic valuation is
-divisible by `n` at every height-one prime `v` of `R`. -/
-lemma mem_unitsNDivisible_iff_forall_dvd {u : Kˣ} :
-    u ∈ unitsNDivisible R K n ↔
-      ∀ v : HeightOneSpectrum R, (n : ℤ) ∣ Multiplicative.toAdd (v.valuationOfNeZero u) := by
-  rw [mem_unitsNDivisible]
-  refine forall_congr' fun v ↦ ?_
-  have hv : Multiplicative.toAdd (v.valuationOfNeZero u) =
-      -count K v (spanSingleton R⁰ (u : K)) := by
-    have h := adicOrd_eq_fractionalIdeal_count (R := R) (K := K) v (Additive.ofMul u)
-    rw [coe_toPrincipalIdeal, toMul_ofMul, adicOrd_ofMul, ← valuationOfNeZero_eq] at h
-    rw [← h, neg_neg]
-    rfl
-  rw [hv, Int.dvd_neg]
 
 /-- The class of `u` lies in the Selmer group `K⟮∅, n⟯` exactly when the principal fractional ideal
 `(u)` of `R` has all of its multiplicities divisible by `n`. -/

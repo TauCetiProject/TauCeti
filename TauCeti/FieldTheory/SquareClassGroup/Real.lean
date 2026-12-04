@@ -137,6 +137,7 @@ theorem natCard_units_quotient_square_real : Nat.card (ℝˣ ⧸ Subgroup.square
 
 /-- The real square-class group has exactly two elements, the trivial class and the class of
 `-1`. -/
+@[simp]
 theorem natCard_squareClassGroup_real : Nat.card (SquareClassGroup ℝ) = 2 := by
   rw [← natCard_multiplicativeSquareClassGroup]
   exact natCard_units_quotient_square_real
@@ -146,6 +147,7 @@ instance : Finite (SquareClassGroup ℝ) :=
   Nat.finite_of_card_ne_zero (natCard_squareClassGroup_real ▸ two_ne_zero)
 
 /-- The real square-class group is a line over `ZMod 2`. -/
+@[simp]
 theorem finrank_squareClassGroup_real : Module.finrank (ZMod 2) (SquareClassGroup ℝ) = 1 := by
   have h := Module.natCard_eq_pow_finrank (K := ZMod 2) (V := SquareClassGroup ℝ)
   rw [natCard_squareClassGroup_real, Nat.card_zmod] at h
@@ -159,6 +161,7 @@ noncomputable def squareClassGroupRealEquiv : SquareClassGroup ℝ ≃ₗ[ZMod 2
   LinearEquiv.ofFinrankEq _ _ (by rw [finrank_squareClassGroup_real, Module.finrank_self])
 
 /-- The sign of the square class of a real unit `u` is `0` if `u` is positive and `1` otherwise. -/
+@[simp]
 theorem squareClassGroupRealEquiv_squareClass (u : ℝˣ) :
     squareClassGroupRealEquiv (squareClass u) = if 0 < (u : ℝ) then 0 else 1 := by
   split_ifs with hu

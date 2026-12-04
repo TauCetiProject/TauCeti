@@ -141,17 +141,9 @@ the image of `Kˣ / (Kˣ)²` under the narrow principal class map: it is spanned
 of principal ideals. -/
 theorem ker_toClassGroupElementaryTwoQuotient :
     LinearMap.ker (toClassGroupElementaryTwoQuotient K) =
-      LinearMap.range (TauCeti.elementaryTwoQuotientMap (mkPrincipal (K := K))) := by
-  refine le_antisymm (fun e he ↦ ?_) ?_
-  · obtain ⟨g, hg, rfl⟩ := (toClassGroup (K := K)).exists_mem_ker_elementaryTwoQuotientMk_eq
-      toClassGroup_surjective (LinearMap.mem_ker.mp he)
-    obtain ⟨x, rfl⟩ := toClassGroup_ker (K := K) ▸ hg
-    exact ⟨TauCeti.elementaryTwoQuotientMk x, TauCeti.elementaryTwoQuotientMap_mk _ x⟩
-  · rintro _ ⟨e, rfl⟩
-    obtain ⟨x, rfl⟩ := TauCeti.elementaryTwoQuotientMk_surjective e
-    rw [LinearMap.mem_ker, TauCeti.elementaryTwoQuotientMap_mk,
-      toClassGroupElementaryTwoQuotient_mk, toClassGroup_mkPrincipal,
-      TauCeti.elementaryTwoQuotientMk_one]
+      LinearMap.range (TauCeti.elementaryTwoQuotientMap (mkPrincipal (K := K))) :=
+  (toClassGroup (K := K)).ker_elementaryTwoQuotientMap_eq_range_elementaryTwoQuotientMap
+    toClassGroup_surjective _ toClassGroup_ker.symm
 
 /-- **The narrow 2-rank exceeds the ordinary one by the dimension of the kernel.** The 2-rank of
 the class group plus the dimension of the kernel of `Cl⁺(K) / Cl⁺(K)² → Cl(K) / Cl(K)²` is the

@@ -32,8 +32,9 @@ image of `K⟮∅, 2⟯`.
   square exactly when the signature of `x` comes from `K⟮∅, 2⟯`.
 * `TauCeti.finrank_ker_toClassGroupElementaryTwoQuotient`: the kernel of
   `Cl⁺(K) / Cl⁺(K)² → Cl(K) / Cl(K)²` has dimension `j`.
-* `TauCeti.add_signatureDefect_ringOfIntegers` and `TauCeti.signatureDefect_ringOfIntegers`: the
-  relation `t + j = u` between the 2-ranks of the class group and of the narrow class group.
+* `TauCeti.classGroupTwoRank_add_signatureDefect_ringOfIntegers` and
+  `TauCeti.signatureDefect_ringOfIntegers`: the relation `t + j = u` between the 2-ranks of the
+  class group and of the narrow class group.
 
 ## References
 
@@ -57,12 +58,8 @@ theorem isSquare_mkPrincipal_iff_mem_selmerSignatureImage (x : Kˣ) :
     IsSquare (NarrowClassGroup.mkPrincipal x) ↔
       squareClassSignature K (squareClass x) ∈
         selmerSignatureImage K (∅ : Set (HeightOneSpectrum (𝓞 K))) := by
-  have key (y : Kˣ) :
-      y ∈ unitsNDivisible (𝓞 K) K 2 ↔ toPrincipalIdeal (𝓞 K) K y ∈ nDivisible (𝓞 K) K 2 := by
-    rw [mem_unitsNDivisible, mem_nDivisible]
-    simp only [coe_toPrincipalIdeal]
   simp only [mem_selmerSignatureImage_iff_exists_mk_mem,
-    mk_mem_selmerGroup_empty_iff_mem_unitsNDivisible, key]
+    mk_mem_selmerGroup_empty_iff_mem_unitsNDivisible, mem_unitsNDivisible_iff_toPrincipalIdeal_mem]
   constructor
   · rintro ⟨C, hC⟩
     obtain ⟨I, rfl⟩ := NarrowClassGroup.mk_surjective C
@@ -115,7 +112,7 @@ theorem finrank_ker_toClassGroupElementaryTwoQuotient :
 /-- **`t + j = u` for the ring of integers.** The 2-rank `t` of the class group of `𝓞 K` and the
 signature defect `j` of the Selmer group `K⟮∅, 2⟯` add up to the 2-rank `u` of the narrow class
 group. -/
-theorem add_signatureDefect_ringOfIntegers :
+theorem classGroupTwoRank_add_signatureDefect_ringOfIntegers :
     ClassGroup.twoRank (𝓞 K) + signatureDefect K (∅ : Set (HeightOneSpectrum (𝓞 K))) =
       NarrowClassGroup.twoRank K := by
   rw [← finrank_ker_toClassGroupElementaryTwoQuotient,
@@ -126,6 +123,6 @@ is the 2-rank of the narrow class group minus that of the class group of `𝓞 K
 theorem signatureDefect_ringOfIntegers :
     signatureDefect K (∅ : Set (HeightOneSpectrum (𝓞 K))) =
       NarrowClassGroup.twoRank K - ClassGroup.twoRank (𝓞 K) := by
-  rw [← add_signatureDefect_ringOfIntegers, Nat.add_sub_cancel_left]
+  rw [← classGroupTwoRank_add_signatureDefect_ringOfIntegers, Nat.add_sub_cancel_left]
 
 end TauCeti
