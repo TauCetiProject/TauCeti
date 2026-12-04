@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.LowEnergyNeck.Manifold
+import TauCeti.Topology.Separation.Regular
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
@@ -499,31 +500,6 @@ theorem tendstoUniformlyOn_Iic_of_floer
 
 /-! ### The asymptotic orbits of the solutions -/
 
-omit [NormedSpace ℝ F] [FiniteDimensional ℝ F] in
-/-- If `e(u_k(s, t))` is eventually within `ε` of `e(x(t))` far out along the end, for every
-`ε > 0`, and the loops of each `u_k` converge to an orbit `y_k`, then `y_k(0) → x(0)` in `M`. -/
-private theorem tendsto_apply_zero_of_forall_exists_eventually_dist_lt
-    (he : Continuous e) (he_inj : Injective e) {u : ℕ → ℝ × ℝ → M} {x : ℝ → M} {l : Filter ℝ}
-    [l.NeBot] (hux : ∀ ε > 0, ∃ R : Set ℝ, R ∈ l ∧ ∀ᶠ k in atTop, ∀ s ∈ R, ∀ t ∈ Icc (0 : ℝ) 1,
-      dist (e (u k (s, t))) (e (x t)) < ε)
-    {y : ℕ → ℝ → M}
-    (huy : ∀ k, TendstoUniformlyOn (fun s t ↦ e (u k (s, t))) (fun t ↦ e (y k t)) l (Icc 0 1)) :
-    Tendsto (fun k ↦ y k 0) atTop (𝓝 (x 0)) := by
-  -- A continuous injective map from a compact space to a Hausdorff space is an embedding.
-  refine (he.isClosedEmbedding he_inj).isEmbedding.tendsto_nhds_iff.2 ?_
-  refine Metric.tendsto_atTop.2 fun ε hε ↦ ?_
-  obtain ⟨R, hR, hRk⟩ := hux (ε / 2) (by positivity)
-  obtain ⟨N, hN⟩ := eventually_atTop.1 hRk
-  refine ⟨N, fun k hk ↦ ?_⟩
-  -- At a height in `R` where the loop of `u_k` is close to `y_k`, compare through `u_k(s, 0)`.
-  obtain ⟨s, hs, hsy⟩ := Filter.nonempty_of_mem (inter_mem hR
-    (Metric.tendstoUniformlyOn_iff.1 (huy k) (ε / 2) (by positivity)))
-  have h₀ : (0 : ℝ) ∈ Icc (0 : ℝ) 1 := ⟨le_rfl, zero_le_one⟩
-  calc dist (e (y k 0)) (e (x 0))
-      ≤ dist (e (y k 0)) (e (u k (s, 0))) + dist (e (u k (s, 0))) (e (x 0)) := dist_triangle _ _ _
-    _ < ε / 2 + ε / 2 := add_lt_add (hsy 0 h₀) (hN k hk s hs 0 h₀)
-    _ = ε := by ring
-
 /-- **Without energy escaping along the positive end, the solutions eventually converge to the
 asymptotic orbit of their limit.** Under the hypotheses of
 `IsNondegenerate.exists_eventually_forall_dist_lt_of_floer_atTop`, let `x` be a `1`-periodic orbit,
@@ -559,11 +535,17 @@ theorem eventually_eq_of_floer_atTop
     (huy : ∀ k, TendstoUniformlyOn (fun s t ↦ e (u k (s, t))) (fun t ↦ e (y k t)) atTop
       (Icc 0 1)) :
     ∀ᶠ k in atTop, y k = x := by
-  have hy0 := tendsto_apply_zero_of_forall_exists_eventually_dist_lt he.continuous he_inj
-    (fun ε hε ↦ by
-      obtain ⟨R, hR⟩ := exists_eventually_forall_dist_lt_of_floer_atTop hω hH hHper hJ hX he
-        he_inj hde hc hJc hiso hu hper hfl hE hconv hv hε
-      exact ⟨Ici R, Ici_mem_atTop R, hR.mono fun k hk s hs ↦ hk s hs⟩) huy
+  -- `e(y_k(0))` is the limit along the end of `e(u_k(s, 0))`, which tends to `e(x(0))` jointly
+  -- in `k` and `s`, and `e` is an embedding of the compact manifold `M`.
+  have h₀ : (0 : ℝ) ∈ Icc (0 : ℝ) 1 := ⟨le_rfl, zero_le_one⟩
+  have hy0 : Tendsto (fun k ↦ y k 0) atTop (𝓝 (x 0)) :=
+    (he.continuous.isClosedEmbedding he_inj).isEmbedding.tendsto_nhds_iff.2 <|
+      Tendsto.tendsto_of_forall_tendsto (f := fun k s ↦ e (u k (s, 0)))
+        (Metric.tendsto_nhds.2 fun ε hε ↦ by
+          obtain ⟨R, hR⟩ := exists_eventually_forall_dist_lt_of_floer_atTop hω hH hHper hJ hX he
+            he_inj hde hc hJc hiso hu hper hfl hE hconv hv hε
+          exact (hR.prod_mk (eventually_ge_atTop R)).mono fun p hp ↦ hp.1 p.2 hp.2 0 h₀)
+        fun k ↦ (huy k).tendsto_at h₀
   -- The orbit `x` is isolated, and `y_k` starts close to `x 0`.
   exact (hy0.eventually (hiso x hx)).mono fun k hk ↦ hk (y k) (hy k) rfl
 
@@ -600,11 +582,15 @@ theorem eventually_eq_of_floer_atBot
     (huy : ∀ k, TendstoUniformlyOn (fun s t ↦ e (u k (s, t))) (fun t ↦ e (y k t)) atBot
       (Icc 0 1)) :
     ∀ᶠ k in atTop, y k = x := by
-  have hy0 := tendsto_apply_zero_of_forall_exists_eventually_dist_lt he.continuous he_inj
-    (fun ε hε ↦ by
-      obtain ⟨R, hR⟩ := exists_eventually_forall_dist_lt_of_floer_atBot hω hH hHper hJ hX he
-        he_inj hde hc hJc hiso hu hper hfl hE hconv hv hε
-      exact ⟨Iic R, Iic_mem_atBot R, hR.mono fun k hk s hs ↦ hk s hs⟩) huy
+  have h₀ : (0 : ℝ) ∈ Icc (0 : ℝ) 1 := ⟨le_rfl, zero_le_one⟩
+  have hy0 : Tendsto (fun k ↦ y k 0) atTop (𝓝 (x 0)) :=
+    (he.continuous.isClosedEmbedding he_inj).isEmbedding.tendsto_nhds_iff.2 <|
+      Tendsto.tendsto_of_forall_tendsto (f := fun k s ↦ e (u k (s, 0)))
+        (Metric.tendsto_nhds.2 fun ε hε ↦ by
+          obtain ⟨R, hR⟩ := exists_eventually_forall_dist_lt_of_floer_atBot hω hH hHper hJ hX he
+            he_inj hde hc hJc hiso hu hper hfl hE hconv hv hε
+          exact (hR.prod_mk (eventually_le_atBot R)).mono fun p hp ↦ hp.1 p.2 hp.2 0 h₀)
+        fun k ↦ (huy k).tendsto_at h₀
   exact (hy0.eventually (hiso x hx)).mono fun k hk ↦ hk (y k) (hy k) rfl
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

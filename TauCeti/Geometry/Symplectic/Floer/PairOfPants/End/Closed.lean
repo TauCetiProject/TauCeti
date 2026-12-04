@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Closed
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.OffFinset
 import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Uniform
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Regularity
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Manifold.Translation
 import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
@@ -73,9 +74,12 @@ structures are uniformly tame: `c ‖d e v‖² ≤ ω(v, J_q(t, x) v)` with `c 
 
 ## References
 
+* A. Floer, *Symplectic fixed points and holomorphic spheres*, Comm. Math. Phys. **120** (1989),
+  575–611, on the compactness of spaces of connecting trajectories up to breaking.
 * D. Salamon, *Lectures on Floer homology*, in *Symplectic geometry and topology*, IAS/Park City
   Math. Ser. 7 (1999), Lecture 1, on finite-energy Floer trajectories and their limits at
-  nondegenerate orbits.
+  nondegenerate orbits, and Lecture 3, on the compactness of the moduli spaces of Floer
+  trajectories.
 * M. Schwarz, *Cohomology operations from S¹-cobordisms in Floer homology*, PhD thesis,
   ETH Zürich (1995), on the asymptotics of the pair-of-pants product.
 -/
@@ -303,29 +307,19 @@ private theorem exists_eventually_setLIntegral_comp_positiveEndChart_lt (q : Pun
         (u k ∘ positiveEndChart q) z) < ENNReal.ofReal δ := by
   intro δ hδ
   obtain ⟨R₁, hR₁⟩ := hE δ hδ
-  set R := max R₁ (max T₀ (max a 0))
-  -- The part of the end beyond `R` in `U ∩ S`, an open set containing `φ'_q(ζ)` for `ζ.1 > R`.
-  set U' := (U ∩ thricePuncturedSphereReal) ∩ (fun z ↦ (positiveEndCoord q z).1) ⁻¹' Ioi R
-  have hU' : IsOpen U' := ContinuousOn.isOpen_inter_preimage (fun z hz ↦
-    (continuousAt_fst_positiveEndCoord q
-      (ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz.2) q)).continuousWithinAt)
-    (hU.inter isOpen_thricePuncturedSphereReal) isOpen_Ioi
-  have hR₀ : max T₀ (max a 0) ≤ R := le_max_right R₁ _
-  have hR : a ≤ R ∧ 0 ≤ R :=
-    ⟨(le_max_left a 0).trans ((le_max_right T₀ _).trans hR₀),
-      (le_max_right a 0).trans ((le_max_right T₀ _).trans hR₀)⟩
-  have haU' (ζ : ℝ × ℝ) (hζ : R < ζ.1) : positiveEndChart q ζ ∈ U' :=
-    ⟨⟨haU ζ (hR.1.trans_lt hζ), positiveEndChart_mem_thricePuncturedSphereReal
-      (hR.2.trans_lt hζ)⟩, by simpa only [mem_preimage, fst_positiveEndCoord_positiveEndChart]⟩
-  refine ⟨R, hR₁.mono fun k hk ↦ lt_of_le_of_lt ?_ hk⟩
+  -- An open part `U'` of `U` beyond the height `R₁` of the end, containing `φ'_q(ζ)` for
+  -- `ζ.1 > a'`.
+  obtain ⟨a', U', hU', hU'U, hU'R, haU'⟩ :=
+    exists_isOpen_forall_add_mem_sdiff q 0 hU (a₀ := a) (by simpa using haU) ∅ R₁
+  have hU'U' (z : ℝ × ℝ) (hz : z ∈ U') : z ∈ U := by simpa using (hU'U z hz).1
+  refine ⟨max a' T₀, hR₁.mono fun k hk ↦ lt_of_le_of_lt ?_ hk⟩
   calc _ ≤ ∫⁻ z in U', ENNReal.ofReal (ω.floerEnergyDensity
           (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) (u k) z) :=
         setLIntegral_floerEnergyDensity_comp_positiveEndChart_le_of_isOpen q hKH hH hHd hU'
-          ((hu k).mono fun z hz ↦ hz.1.1) ((le_max_left T₀ _).trans hR₀) haU'
-    _ ≤ _ := by
-        refine lintegral_mono_set fun z hz ↦ ⟨hz.1.1, ?_⟩
-        exact (le_max_left _ _).trans_lt hz.2
+          ((hu k).mono hU'U') (le_max_right _ _)
+          fun ζ hζ ↦ haU' ζ ((le_max_left _ _).trans_lt hζ)
+    _ ≤ _ := lintegral_mono_set fun z hz ↦ (⟨hU'U' z hz, hU'R z hz⟩ : z ∈ U ∩ {z | R₁ < _})
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
 /-- The data of `IsNondegenerate.tendstoUniformlyOn_Ici_comp_positiveEndChart_of_floer` read in
