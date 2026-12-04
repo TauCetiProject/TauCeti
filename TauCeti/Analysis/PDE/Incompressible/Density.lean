@@ -52,6 +52,7 @@ in `Lᵖ`.
   test fields.
 * `TauCeti.HasWeakFDerivOn.exists_mem_solenoidalSubmodule_eLpNorm_sub_le`: simultaneous
   approximation in `Lᵖ` of a solenoidal field and its weak derivative.
+* `TauCeti.SolenoidalW1p.IsTestField`: an element of `W^{1,p}_σ(E)` given by a test field.
 * `TauCeti.SolenoidalW1p.dense_setOf_exists_mem_solenoidalSubmodule`: the same density in the
   space `W^{1,p}_σ(E)` itself. So a continuous linear functional on `H¹_σ(E)` is determined by its
   values on solenoidal test fields.
@@ -167,14 +168,22 @@ theorem HasWeakFDerivOn.exists_mem_solenoidalSubmodule_eLpNorm_sub_le (hp1 : 1 <
     exact (eLpNorm_add_le Fact.out).trans <| add_le_add hn' <| (hK _ hfp).trans <|
       (mul_le_mul_right (hψu.trans (min_le_right _ _)) _).trans ENNReal.mul_div_le
 
+/-- An element `v` of `W^{1,p}_σ(E)` *is given by the test field* `φ` when its field and its weak
+derivative are the classes in `Lᵖ` of `φ` and of the derivative of `φ`. -/
+structure SolenoidalW1p.IsTestField (v : SolenoidalW1p E p μ) (φ : 𝓓((⊤ : Opens E), E)) :
+    Prop where
+  /-- The field of `v` is the class of `φ`. -/
+  toLpL_eq : (SolenoidalW1p.toLpL E p μ v : Lp E p μ) = TestFunction.ambientToLp ℝ p μ φ
+  /-- The weak derivative of `v` is the class of the derivative of `φ`. -/
+  weakFDerivL_eq : SolenoidalW1p.weakFDerivL E p μ v =
+    TestFunction.ambientToLp ℝ p μ (TestFunction.fderivCLM ℝ ⊤ ⊤ φ)
+
 /-- **Solenoidal test fields are dense in `W^{1,p}_σ(E)`.** For `1 < p < ∞`, the elements of
-`W^{1,p}_σ(E)` whose field and weak derivative are the classes of a solenoidal test field `φ` and of
-its derivative are dense. For `p = 2` this is density in `H¹_σ(E)`. -/
+`W^{1,p}_σ(E)` given by a solenoidal test field (`TauCeti.SolenoidalW1p.IsTestField`) are dense.
+For `p = 2` this is density in `H¹_σ(E)`. -/
 theorem SolenoidalW1p.dense_setOf_exists_mem_solenoidalSubmodule (hp1 : 1 < p) (hp : p ≠ ∞) :
-    Dense {v : SolenoidalW1p E p μ | ∃ φ ∈ TestFunction.solenoidalSubmodule (⊤ : Opens E),
-      (SolenoidalW1p.toLpL E p μ v : Lp E p μ) = TestFunction.ambientToLp ℝ p μ φ ∧
-      SolenoidalW1p.weakFDerivL E p μ v =
-        TestFunction.ambientToLp ℝ p μ (TestFunction.fderivCLM ℝ ⊤ ⊤ φ)} := by
+    Dense {v : SolenoidalW1p E p μ |
+      ∃ φ ∈ TestFunction.solenoidalSubmodule (⊤ : Opens E), v.IsTestField φ} := by
   open SolenoidalW1p in
   refine Metric.dense_iff.2 fun v ε hε ↦ ?_
   -- Approximate the field of `v` and its weak derivative by a solenoidal test field `φ`.
@@ -192,12 +201,11 @@ theorem SolenoidalW1p.dense_setOf_exists_mem_solenoidalSubmodule (hp1 : 1 < p) (
   refine ⟨w, ?_, φ, hφ, hw, hw'⟩
   -- The squared norm of `w - v` is the sum of two squares, each at most `(ε / 2)²`.
   have e₁ : ‖toLpL E p μ (w - v)‖ ≤ ε / 2 := by
-    rw [map_sub, ← Submodule.norm_coe, Submodule.coe_sub, hw, ← dist_eq_norm, Lp.dist_def,
-      eLpNorm_congr_ae ((TestFunction.coeFn_ambientToLp φ).sub .rfl)]
+    rw [map_sub, ← Submodule.norm_coe, Submodule.coe_sub, hw, TestFunction.norm_ambientToLp_sub]
     exact ENNReal.toReal_le_of_le_ofReal (half_pos hε).le h₁
   have e₂ : ‖weakFDerivL E p μ (w - v)‖ ≤ ε / 2 := by
-    rw [map_sub, hw', ← dist_eq_norm, Lp.dist_def, eLpNorm_congr_ae
-      ((TestFunction.coeFn_ambientToLp_fderivCLM (k := ⊤) le_top φ).sub .rfl)]
+    rw [map_sub, hw', TestFunction.norm_ambientToLp_sub,
+      TestFunction.fderivCLM_apply_of_le φ le_top]
     exact ENNReal.toReal_le_of_le_ofReal (half_pos hε).le h₂
   have e := norm_sq_eq_norm_toLpL_sq_add_norm_weakFDerivL_sq (w - v)
   rw [Metric.mem_ball, dist_eq_norm]

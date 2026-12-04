@@ -438,11 +438,7 @@ the values at the element `v` of `H¹_σ(E)` given by `φ` of the functionals of
 `∫ ⟪f, φ⟫ - ν ∫ ⟪∇u, ∇φ⟫ + ∫ ⟪u, (u·∇)φ⟫ = (ℙf - ν A u - B(u, u)) v`. -/
 private theorem deriv_eq_apply (hd : finrank ℝ E ∈ Icc 2 4) (g : Lp E 2 (volume : Measure E))
     (w : SolenoidalW1p E 2 (volume : Measure E)) {v : SolenoidalW1p E 2 (volume : Measure E)}
-    {φ : 𝓓((⊤ : Opens E), E)}
-    (hv : (toLpL E 2 volume v : Lp E 2 (volume : Measure E)) =
-      TestFunction.ambientToLp ℝ 2 volume φ)
-    (hv' : weakFDerivL E 2 volume v =
-      TestFunction.ambientToLp ℝ 2 volume (TestFunction.fderivCLM ℝ ⊤ ⊤ φ)) :
+    {φ : 𝓓((⊤ : Opens E), E)} (hv : v.IsTestField φ) :
     ∫ x, ⟪g x, φ x⟫_ℝ ∂volume - ν * ∫ x, (weakFDerivL E 2 volume w x).hilbertSchmidtInner
         (fderiv ℝ (φ : E → E) x) ∂volume +
       ∫ x, ⟪(toLpL E 2 volume w : Lp E 2 (volume : Measure E)) x,
@@ -451,7 +447,7 @@ private theorem deriv_eq_apply (hd : finrank ℝ E ∈ Icc 2 4) (g : Lp E 2 (vol
         (toLpL E 2 volume).gelfandDual (solenoidalProjection volume g)) v := by
   have hD := TestFunction.coeFn_ambientToLp_fderivCLM (p := 2) (ν := (volume : Measure E))
     (k := ⊤) le_top φ
-  rw [← hv'] at hD
+  rw [← hv.weakFDerivL_eq] at hD
   have h₁ : gradientForm volume w v = ∫ x, (weakFDerivL E 2 volume w x).hilbertSchmidtInner
       (fderiv ℝ (φ : E → E) x) ∂volume := by
     rw [gradientForm_apply_apply]
@@ -466,7 +462,8 @@ private theorem deriv_eq_apply (hd : finrank ℝ E ∈ Icc 2 4) (g : Lp E 2 (vol
     filter_upwards [hD] with x hx
     rw [hx, real_inner_comm]
   simp only [add_apply, sub_apply, neg_apply, smul_apply, smul_eq_mul]
-  rw [h₁, h₂, gelfandDual_toLpL_solenoidalProjection_apply, hv, TestFunction.inner_ambientToLp]
+  rw [h₁, h₂, gelfandDual_toLpL_solenoidalProjection_apply, hv.toLpL_eq,
+    TestFunction.inner_ambientToLp]
   ring
 
 /-- **The time derivative of a weak solution.** In dimension `d ∈ {2, 3, 4}`, if
@@ -485,10 +482,7 @@ theorem hasWeakLineDerivOn_gelfandDual (hd : finrank ℝ E ∈ Icc 2 4)
     exact_mod_cast hd.2
   -- Test against the elements of `H¹_σ(E)` given by solenoidal test fields, which are dense.
   let S := {v : SolenoidalW1p E 2 (volume : Measure E) |
-    ∃ φ ∈ TestFunction.solenoidalSubmodule (⊤ : Opens E),
-      (toLpL E 2 volume v : Lp E 2 (volume : Measure E)) = TestFunction.ambientToLp ℝ 2 volume φ ∧
-      weakFDerivL E 2 volume v =
-        TestFunction.ambientToLp ℝ 2 volume (TestFunction.fderivCLM ℝ ⊤ ⊤ φ)}
+    ∃ φ ∈ TestFunction.solenoidalSubmodule (⊤ : Opens E), v.IsTestField φ}
   refine hasWeakLineDerivOn_of_forall_clm_comp ?_ ?_
     (fun v : S ↦ apply ℝ ℝ (v : SolenoidalW1p E 2 (volume : Measure E))) (fun y z hyz ↦ ?_) ?_
   · exact IntegrableOn.locallyIntegrableOn
@@ -502,10 +496,11 @@ theorem hasWeakLineDerivOn_gelfandDual (hd : finrank ℝ E ∈ Icc 2 4)
       (SolenoidalW1p.dense_setOf_exists_mem_solenoidalSubmodule ENNReal.one_lt_two
         ENNReal.ofNat_ne_top)
       y.continuous z.continuous fun v hv ↦ hyz ⟨v, hv⟩
-  · rintro ⟨v, φ, hφ, hv, hv'⟩
+  · rintro ⟨v, φ, hφ, hv⟩
     refine ((h.hasWeakLineDerivOn φ hφ).congr_ae (.of_forall fun t ↦ ?_)).congr_ae_deriv
-      (.of_forall fun t ↦ deriv_eq_apply hd (f t) (u t) hv hv')
-    rw [apply_apply, gelfandDual_apply, Submodule.coe_inner, hv, TestFunction.inner_ambientToLp]
+      (.of_forall fun t ↦ deriv_eq_apply hd (f t) (u t) hv)
+    rw [apply_apply, gelfandDual_apply, Submodule.coe_inner, hv.toLpL_eq,
+      TestFunction.inner_ambientToLp]
 
 /-- **The time derivative of a weak solution is integrable**: in dimension `d ∈ {2, 3, 4}`, if
 `f ∈ L^{4/d}(a, b; L²)`, for instance if `f ∈ L²(a, b; L²)`, then the time derivative
@@ -526,16 +521,25 @@ theorem memLp_neg_smul_gradientForm_sub_convectiveFormL_add_gelfandDual
     (h.memLp_convectiveFormL hd)).add
     (((toLpL E 2 volume).gelfandDual.comp (solenoidalProjection volume)).comp_memLp' hf)
 
-/-- In dimension two, the time derivative of a weak solution without the force lies in
-`L²(a, b; (H¹_σ)*)`. -/
-private theorem memLp_two_of_finrank_eq_two (hd : finrank ℝ E ∈ Icc 2 4) (hd₂ : finrank ℝ E = 2)
-    (h : IsNavierStokesWeakSolution ν f u₀ a b u) :
-    MemLp (fun t ↦ -(ν • gradientForm volume) (u t) - convectiveFormL hd (u t) (u t)) 2
-      (volume.restrict (Ioo a b)) := by
-  have h₂ := h.memLp_convectiveFormL hd
-  rw [hd₂, Nat.cast_ofNat, show (4 : ℝ≥0∞) / 2 = 2 from
+/-- In dimension two, if `f ∈ L¹(a, b; L²)`, the time derivative of a weak solution is `D + ℙf`
+with `D ∈ L²(a, b; (H¹_σ)*)` and `ℙf ∈ L¹(a, b; L²)`, as the Gelfand-triple identities require. -/
+private theorem exists_hasWeakLineDerivOn_gelfandDual_of_finrank_eq_two (hd : finrank ℝ E = 2)
+    (h : IsNavierStokesWeakSolution ν f u₀ a b u) (hf : IntegrableOn f (Ioo a b)) :
+    ∃ hd' : finrank ℝ E ∈ Icc 2 4,
+      HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩
+        (fun t ↦ (toLpL E 2 volume).gelfandDual (toLpL E 2 volume (u t)))
+        (fun t ↦ -(ν • gradientForm volume) (u t) - convectiveFormL hd' (u t) (u t) +
+          (toLpL E 2 volume).gelfandDual (solenoidalProjection volume (f t))) 1 ∧
+      MemLp (fun t ↦ -(ν • gradientForm volume) (u t) - convectiveFormL hd' (u t) (u t)) 2
+        (volume.restrict (Ioo a b)) ∧
+      IntegrableOn (fun t ↦ solenoidalProjection (volume : Measure E) (f t)) (Ioo a b) := by
+  have hd' : finrank ℝ E ∈ Icc 2 4 := by rw [hd]; norm_num
+  have h₂ := h.memLp_convectiveFormL hd'
+  rw [hd, Nat.cast_ofNat, show (4 : ℝ≥0∞) / 2 = 2 from
     ((ENNReal.eq_div_iff two_ne_zero ENNReal.ofNat_ne_top).2 (by norm_num)).symm] at h₂
-  exact ((ν • gradientForm volume).comp_memLp' h.memLp).neg.sub h₂
+  exact ⟨hd', h.hasWeakLineDerivOn_gelfandDual hd' hf,
+    ((ν • gradientForm volume).comp_memLp' h.memLp).neg.sub h₂,
+    (solenoidalProjection (volume : Measure E)).integrable_comp hf⟩
 
 /-- **Weak solutions in the plane are continuous in time.** In dimension two, if
 `f ∈ L¹(a, b; L²)`, then a weak solution agrees almost everywhere on `(a, b)` with a function `w`
@@ -548,12 +552,8 @@ theorem exists_continuousOn_ae_eq_of_finrank_eq_two (hd : finrank ℝ E = 2)
   · -- On an empty interval, the constant `u₀` will do.
     refine ⟨fun _ ↦ u₀, continuousOn_const, ?_, rfl⟩
     simp [Ioo_eq_empty_of_le hba, EventuallyEq]
-  have hd' : finrank ℝ E ∈ Icc 2 4 := by rw [hd]; norm_num
-  have hPf : IntegrableOn (fun t ↦ solenoidalProjection (volume : Measure E) (f t)) (Ioo a b) :=
-    (solenoidalProjection (volume : Measure E)).integrable_comp hf
-  obtain ⟨w, hw, hwu⟩ := (h.hasWeakLineDerivOn_gelfandDual hd' hf)
-    |>.exists_continuousOn_ae_eq_of_gelfandDual_add h.memLp
-      (h.memLp_two_of_finrank_eq_two hd' hd) hPf
+  obtain ⟨_, hD, hD₂, hPf⟩ := h.exists_hasWeakLineDerivOn_gelfandDual_of_finrank_eq_two hd hf
+  obtain ⟨w, hw, hwu⟩ := hD.exists_continuousOn_ae_eq_of_gelfandDual_add h.memLp hD₂ hPf
   refine ⟨w, hw, hwu, ?_⟩
   -- The weakly continuous representative takes the value `u₀` at `a`, and agrees with `w` on
   -- `[a, b]`, since both are weakly continuous there and agree almost everywhere.
@@ -582,12 +582,8 @@ theorem norm_sq_add_two_mul_integral_eq_of_finrank_eq_two (hd : finrank ℝ E = 
     (hs : s ∈ Icc a b) (ht : t ∈ Icc a b) :
     ‖w t‖ ^ 2 + 2 * ν * ∫ r in s..t, gradientForm volume (u r) (u r) =
       ‖w s‖ ^ 2 + 2 * ∫ r in s..t, ⟪f r, (w r : Lp E 2 (volume : Measure E))⟫_ℝ := by
-  have hd' : finrank ℝ E ∈ Icc 2 4 := by rw [hd]; norm_num
-  have hPf : IntegrableOn (fun t ↦ solenoidalProjection (volume : Measure E) (f t)) (Ioo a b) :=
-    (solenoidalProjection (volume : Measure E)).integrable_comp hf
-  have hid := HasWeakLineDerivOn.norm_sq_sub_norm_sq_eq_of_gelfandDual_add
-    (h.hasWeakLineDerivOn_gelfandDual hd' hf) h.memLp (h.memLp_two_of_finrank_eq_two hd' hd)
-    hPf hw hwu hs ht
+  obtain ⟨_, hD, hD₂, hPf⟩ := h.exists_hasWeakLineDerivOn_gelfandDual_of_finrank_eq_two hd hf
+  have hid := hD.norm_sq_sub_norm_sq_eq_of_gelfandDual_add h.memLp hD₂ hPf hw hwu hs ht
   have hD : IntegrableOn (fun r ↦ -(ν * gradientForm volume (u r) (u r))) (Ioo a b) :=
     ((((gradientForm volume).comp_memLp' h.memLp).integrable_apply h.memLp).const_mul ν).neg
   have hfw : IntegrableOn (fun r ↦ ⟪f r, (w r : Lp E 2 (volume : Measure E))⟫_ℝ) (Ioo a b) :=
