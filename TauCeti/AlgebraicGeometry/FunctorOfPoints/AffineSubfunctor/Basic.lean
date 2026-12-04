@@ -29,6 +29,8 @@ ideal of `B`.
   `h_A` (`closedSubfunctorIso_hom_ι`).
 * `openSubfunctorAwayIso`: `D(f)` is represented by `A[1/f]`, compatibly with the inclusion
   (`openSubfunctorAwayIso_hom_ι`).
+* `mem_iSup_openSubfunctor_span_singleton_iff`: the presheaf union of the principal opens `D(f)`,
+  `f ∈ I`, consists of the points sending some `f ∈ I` to a unit.
 * `exists_finset_of_mem_openSubfunctor`: for a point of `D(I)` there are finitely many `f ∈ I`
   whose images generate the unit ideal of the test algebra (the algebraic input for covering
   `D(I)` by the principal opens `D(f)`; the Zariski cover itself is not stated here).
@@ -263,6 +265,16 @@ theorem openSubfunctor_monotone : Monotone (openSubfunctor A) :=
 theorem mem_openSubfunctor_span_singleton_iff {f : A} {B : CommAlgCat.{u} R} (φ : A ⟶ B) :
     φ.op ∈ (openSubfunctor A (Ideal.span {f})).obj (op (op B)) ↔ IsUnit (φ.hom f) := by
   rw [mem_openSubfunctor_iff, Ideal.map_span, Set.image_singleton, Ideal.span_singleton_eq_top]
+
+/-- A point lies in the presheaf union of the principal opens `D(f)`, `f ∈ I`, exactly when it
+sends some `f ∈ I` to a unit. -/
+theorem mem_iSup_openSubfunctor_span_singleton_iff {I : Ideal A} {B : CommAlgCat.{u} R}
+    (φ : A ⟶ B) :
+    φ.op ∈ (⨆ f : I, openSubfunctor A (Ideal.span {(f : A)})).obj (op (op B)) ↔
+      ∃ f ∈ I, IsUnit (φ.hom f) := by
+  rw [Subfunctor.iSup_obj, Set.mem_iUnion]
+  exact ⟨fun ⟨f, h⟩ ↦ ⟨f, f.property, (mem_openSubfunctor_span_singleton_iff φ).1 h⟩,
+    fun ⟨f, hf, h⟩ ↦ ⟨⟨f, hf⟩, (mem_openSubfunctor_span_singleton_iff φ).2 h⟩⟩
 
 @[simp]
 theorem openSubfunctor_top : openSubfunctor A ⊤ = ⊤ :=

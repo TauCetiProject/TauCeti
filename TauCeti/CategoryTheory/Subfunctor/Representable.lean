@@ -94,8 +94,8 @@ theorem yoneda_obj_map_op_op {B C : D} (φ : A ⟶ B) (v : B ⟶ C) :
 subfunctor `G` exactly when `φ ≫ v` lies in `G`. -/
 theorem mem_sieveOfSection_op_iff (G : Subfunctor (yoneda.obj (Opposite.op A))) {B C : D}
     (φ : A ⟶ B) (v : B ⟶ C) :
-    G.sieveOfSection (show (yoneda.obj (Opposite.op A)).obj (Opposite.op (Opposite.op B)) from
-        φ.op) v.op ↔ (φ ≫ v).op ∈ G.obj (Opposite.op (Opposite.op C)) := by
+    G.sieveOfSection (U := Opposite.op (Opposite.op B)) φ.op v.op ↔
+      (φ ≫ v).op ∈ G.obj (Opposite.op (Opposite.op C)) := by
   rw [← yoneda_obj_map_op_op]
   exact Iff.rfl
 

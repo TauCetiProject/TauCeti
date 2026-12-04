@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.FunctorOfPoints.AffineSubfunctor.Basic
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Zariski.Basic
 public import TauCeti.RingTheory.Regular.RegularSequence
 import TauCeti.Algebra.Category.CommAlgCat.Basic
+import TauCeti.Algebra.MvPolynomial.Division
 import TauCeti.RingTheory.Regular.PrimePair
 import Mathlib.Algebra.MvPolynomial.Division
 import Mathlib.RingTheory.Int.Basic
@@ -55,22 +56,12 @@ section Cover
 
 variable {A : CommAlgCat.{u} R}
 
-/-- A point lies in the presheaf union of the principal opens `D(f)`, `f ∈ I`, exactly when it
-sends some `f ∈ I` to a unit. -/
-theorem mem_iSup_openSubfunctor_span_singleton_iff {I : Ideal A} {B : CommAlgCat.{u} R}
-    (φ : A ⟶ B) :
-    φ.op ∈ (⨆ f : I, openSubfunctor A (Ideal.span {(f : A)})).obj (op (op B)) ↔
-      ∃ f ∈ I, IsUnit (φ.hom f) := by
-  rw [Subfunctor.iSup_obj, Set.mem_iUnion]
-  exact ⟨fun ⟨f, h⟩ ↦ ⟨f, f.property, (mem_openSubfunctor_span_singleton_iff φ).1 h⟩,
-    fun ⟨f, hf, h⟩ ↦ ⟨⟨f, hf⟩, (mem_openSubfunctor_span_singleton_iff φ).2 h⟩⟩
-
 /-- `D(I)` is covered by the principal opens `D(f)`, `f ∈ I`: for a point `φ` of `D(I)`, the
 sieve of arrows `B ⟶ C` along which `φ` lands in some `D(f)` is a Zariski covering sieve. -/
 theorem sieveOfSection_iSup_openSubfunctor_mem_zariskiTopology {I : Ideal A}
     {B : CommAlgCat.{u} R} {φ : A ⟶ B} (hφ : φ.op ∈ (openSubfunctor A I).obj (op (op B))) :
     (⨆ f : I, openSubfunctor A (Ideal.span {(f : A)})).sieveOfSection
-        (show (yoneda.obj (op A)).obj (op (op B)) from φ.op) ∈
+        (U := op (op B)) φ.op ∈
       zariskiTopology R (op B) := by
   classical
   obtain ⟨s, hs, hspan⟩ := exists_finset_of_mem_openSubfunctor hφ
@@ -116,9 +107,7 @@ private theorem exists_comp_principalLocalizationMap_eq_of_isWeaklyRegular {f g 
     rw [principalLocalizationMap_apply, principalLocalizationMap_apply, ← sub_eq_zero, ← map_sub,
       IsLocalization.map_eq_zero_iff (Submonoid.powers f)] at hab
     obtain ⟨⟨_, n, rfl⟩, hn⟩ := hab
-    exact sub_eq_zero.1 ((hf.pow n) (show f ^ n • (a - b) = f ^ n • 0 by
-      rw [smul_eq_mul, smul_zero]
-      exact hn))
+    exact sub_eq_zero.1 ((hf.pow n).right_eq_zero_of_smul (by rwa [smul_eq_mul]))
   -- The `CommAlgCat` overlap maps are the ring-level ones used by the gluing theorem.
   have hR : (awayToAwayRight f g).hom.toRingHom =
       IsLocalization.Away.awayToAwayRight f g (P := Localization.Away (f * g)) :=
@@ -174,9 +163,9 @@ theorem eq_top_of_isRepresentable_openSubfunctor_pair {f g : A}
   have hid : ψ₀ ≫ γ = 𝟙 A := by
     ext a
     apply hinj
-    exact ConcreteCategory.congr_hom
-      (show ψ₀ ≫ γ ≫ principalLocalizationMap A f = 𝟙 A ≫ principalLocalizationMap A f by
-        rw [hγ, hα, Category.id_comp]) a
+    have hcomp : ψ₀ ≫ γ ≫ principalLocalizationMap A f = 𝟙 A ≫ principalLocalizationMap A f := by
+      rw [hγ, hα, Category.id_comp]
+    exact ConcreteCategory.congr_hom hcomp a
   have hmem := (e.homEquiv γ.op).property
   rw [key, hid, mem_openSubfunctor_iff, CommAlgCat.hom_id] at hmem
   simpa using hmem
@@ -202,7 +191,8 @@ theorem not_isRepresentable_openSubfunctor_two_X :
   have h2 : Prime (2 : Polynomial ℤ) := by
     simpa using Polynomial.prime_C_iff.2 Int.prime_two
   have h2X : ¬ (2 : Polynomial ℤ) ∣ Polynomial.X := by
-    rw [show (2 : Polynomial ℤ) = Polynomial.C 2 by simp, Polynomial.C_dvd_iff_dvd_coeff]
+    have h2C : (2 : Polynomial ℤ) = Polynomial.C 2 := by simp
+    rw [h2C, Polynomial.C_dvd_iff_dvd_coeff]
     intro h
     simpa using h 1
   exact span_two_X_ne_top <| eq_top_of_isRepresentable_openSubfunctor_pair
@@ -215,17 +205,6 @@ end Representable
 section Union
 
 variable {k : Type u} [CommRing k] [IsDomain k]
-
-/-- If `s ^ n * x_i` is divisible by `x_j` for `i ≠ j`, then `s` vanishes at the origin. -/
-private theorem eval_zero_eq_zero_of_mem_span {i j : Fin 2} (hij : i ≠ j)
-    {s : MvPolynomial (Fin 2) k} {n : ℕ}
-    (h : s ^ n * MvPolynomial.X i ∈ Ideal.span {MvPolynomial.X j}) :
-    MvPolynomial.eval 0 s = 0 := by
-  rw [Ideal.mem_span_singleton] at h
-  have hp : Prime (MvPolynomial.X j : MvPolynomial (Fin 2) k) := MvPolynomial.prime_X
-  obtain ⟨t, rfl⟩ := hp.dvd_of_dvd_pow ((hp.dvd_or_dvd h).resolve_right
-    (MvPolynomial.X_dvd_X.not.2 (Ne.symm hij)))
-  simp
 
 /-- On `k[x, y]` for a domain `k`, the Zariski sheafification of the presheaf union
 `V(x) ⊔ V(y)` is not a closed subfunctor. -/
@@ -270,7 +249,13 @@ theorem not_exists_closedSubfunctor_eq_sheafify_sup :
     obtain ⟨⟨_, m, rfl⟩, hm⟩ := h
     dsimp only at hm
     rw [← hs, ← map_pow, ← map_mul, Ideal.Quotient.eq_zero_iff_mem] at hm
-    exact hεs (eval_zero_eq_zero_of_mem_span hij (hj hm))
+    -- `x_j ∣ sᵐ x_i` with `i ≠ j` gives `x_j ∣ sᵐ`, hence `x_j ∣ s`, so `s` vanishes at `0`.
+    have hdvd : MvPolynomial.X j ^ 1 ∣ MvPolynomial.X i ^ 1 * s ^ m := by
+      rw [pow_one, pow_one, mul_comm]
+      exact Ideal.mem_span_singleton.1 (hj hm)
+    obtain ⟨t, rfl⟩ := MvPolynomial.prime_X.dvd_of_dvd_pow
+      (by simpa using (MvPolynomial.X_pow_dvd_X_pow_mul_iff hij.symm).1 hdvd)
+    exact hεs (by simp)
   rcases hSi with h | h
   · rw [CommAlgCat.hom_comp, AlgHom.comp_apply] at h
     exact key (i := 0) (j := 1) (by decide) h fun ha ↦ (Ideal.mem_inf.1 ha).2
