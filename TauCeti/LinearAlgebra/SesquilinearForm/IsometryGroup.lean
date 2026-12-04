@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.Subgroup.Ker
 public import Mathlib.Algebra.Module.Torsion.Free
 public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
+public import TauCeti.Algebra.Ring.Involution
 
 /-!
 # Isometry and similitude groups of a sesquilinear form
@@ -43,6 +44,9 @@ similitude group `GU(0)` is `Sˣ` rather than trivial.
 * `LinearMap.similitudeToLinearEquiv`, `LinearMap.similitudeMultiplier`: the action and the
   multiplier of a similitude, as group homomorphisms.
 * `LinearMap.isometryToSimilitude`: an isometry is a similitude of multiplier `1`.
+* `LinearMap.normOneSubgroupToIsometryGroup`: for a form `B : M →ₛₗ[σ] M →ₗ[R] N`, scalar
+  multiplication by the units `c` with `σ c * c = 1` (`TauCeti.normOneSubgroup σ`), as a
+  homomorphism into the isometry group.
 * `LinearMap.skewAdjointAddSubgroup`: the endomorphisms `X` with `B (X x) y = -B x (X y)`, the
   infinitesimal counterpart of the isometry group.
 
@@ -54,6 +58,8 @@ similitude group `GU(0)` is `Sˣ` rather than trivial.
   same isometries and the same similitudes.
 * `LinearMap.isometryGroup_smul`: the forms `B` and `c • B` have the same isometries for a unit `c`.
 * `LinearMap.isometryGroup_flip`: the forms `B` and `B.flip` have the same isometries.
+* `LinearMap.smulOfUnit_mem_isometryGroup`: multiplication by a unit `c` with `σ c * c = 1` is an
+  isometry of every form `B : M →ₛₗ[σ] M →ₗ[R] N`.
 * `LinearMap.similitudeToLinearEquiv_injective`: for a nonzero form, with multipliers in a
   cancellative ring acting on `N` without torsion, a similitude is determined by its action.
 * `LinearMap.similitudeMultiplier_surjective_of_eq_zero`: for the zero form every unit is a
@@ -128,6 +134,35 @@ theorem isometryGroup_smul {c : S} (hc : IsUnit c) : (c • B).isometryGroup = B
     (B.isometryGroup_le_isometryGroup_smul c)
 
 end SMul
+
+/-! ### Scalar multiplication by norm-one units -/
+
+section NormOne
+
+variable {σ : R →+* R} (B : M →ₛₗ[σ] M →ₗ[R] N)
+
+/-- Multiplication by a unit `c` with `σ c * c = 1` is an isometry of a `σ`-sesquilinear form. -/
+theorem smulOfUnit_mem_isometryGroup {c : Rˣ} (hc : c ∈ TauCeti.normOneSubgroup σ) :
+    LinearEquiv.smulOfUnit c ∈ B.isometryGroup :=
+  mem_isometryGroup_iff.2 fun x y ↦ by
+    simp only [LinearEquiv.smulOfUnit, DistribMulAction.toLinearEquiv_apply, Units.smul_def]
+    rw [map_smulₛₗ, map_smulₛₗ, RingHom.id_apply, LinearMap.smul_apply, smul_smul, mul_comm,
+      TauCeti.mem_normOneSubgroup.1 hc, one_smul]
+
+/-- Scalar multiplication by the units `c` with `σ c * c = 1`, as a homomorphism into the
+isometry group of a `σ`-sesquilinear form. -/
+def normOneSubgroupToIsometryGroup : TauCeti.normOneSubgroup σ →* B.isometryGroup where
+  toFun c := ⟨LinearEquiv.smulOfUnit c, B.smulOfUnit_mem_isometryGroup c.property⟩
+  map_one' := by ext; simp [LinearEquiv.smulOfUnit]
+  map_mul' a b := by ext; simp [LinearEquiv.smulOfUnit, mul_smul]
+
+/-- `normOneSubgroupToIsometryGroup` multiplies by the unit. -/
+@[simp]
+theorem coe_normOneSubgroupToIsometryGroup_apply (c : TauCeti.normOneSubgroup σ) (x : M) :
+    ((B.normOneSubgroupToIsometryGroup c : M ≃ₗ[R] M) : M → M) x = ((c : Rˣ) : R) • x := by
+  simp [normOneSubgroupToIsometryGroup, LinearEquiv.smulOfUnit, Units.smul_def]
+
+end NormOne
 
 /-! ### The similitude group -/
 
