@@ -198,6 +198,14 @@ theorem shiftToKer_zero_algebraMap (g : H) (b : NovikovSeries R ψ.ker (N.comp �
     shiftToKer ψ g 0 (algebraMap _ (NovikovSeries R H N) b) = b := by
   simp [shiftToKer, single_zero_one]
 
+/-- A series on `ker ψ` has `ψ`-degree `0`. -/
+theorem algebraMap_mem_gradeBy_zero (v : NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)) :
+    algebraMap _ (NovikovSeries R H N) v ∈ gradeBy R N ψ 0 := by
+  refine mem_gradeBy_iff.2 fun _ hh ↦ Set.mem_singleton_iff.2 ?_
+  by_contra hψh
+  exact mem_support.1 hh
+    (coeff_algebraMap_addSubgroup_of_notMem v (mt AddMonoidHom.mem_ker.1 hψh))
+
 variable (ψ) in
 /-- On the unit, in degree `0`, moving to degree `0` and restricting to `ker ψ` gives the unit. -/
 @[simp]

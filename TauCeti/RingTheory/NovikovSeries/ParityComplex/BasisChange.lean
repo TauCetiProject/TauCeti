@@ -209,14 +209,6 @@ theorem intCast_deg_eq_of_parityBasisChange_ne_zero (hψ : ∀ h, Even (ψ h))
   push_cast at h2
   exact (sub_eq_zero.1 h2).symm
 
-/-- A series on `ker ψ` has `ψ`-degree `0`. -/
-theorem algebraMap_mem_gradeBy_zero (v : NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)) :
-    algebraMap _ (NovikovSeries R H N) v ∈ gradeBy R N ψ 0 := by
-  refine mem_gradeBy_iff.2 fun _ hh ↦ Set.mem_singleton_iff.2 ?_
-  by_contra hψh
-  exact mem_support.1 hh
-    (coeff_algebraMap_addSubgroup_of_notMem v (mt AddMonoidHom.mem_ker.1 hψh))
-
 /-- Multiplying a generator `a` by a series on `ker ψ`, the diagonal matrix
 `diagonal (Pi.mulSingle a u)`, is degree-preserving. -/
 theorem diagonal_mulSingle_algebraMap_apply_mem_gradeBy [DecidableEq ι] (a : ι)
