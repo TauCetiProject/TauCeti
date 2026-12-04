@@ -11,11 +11,12 @@ import Mathlib.Analysis.Normed.Ring.Units
 /-!
 # Spectral perturbation of normal elements
 
-`TauCeti.exists_mem_spectrum_norm_sub_le_of_isStarNormal` bounds the displacement of
-spectral values under an arbitrary additive perturbation. It uses
-`Units.exists_mem_spectrum_norm_eq_inv_norm_inv` to find a spectral value from the
-norm of the inverse, and `Units.add` to show that a smaller perturbation preserves
-invertibility.
+`Units.exists_mem_spectrum_norm_eq_inv_norm_inv` gives a spectral value of modulus
+`‖↑u⁻¹‖⁻¹` for a normal unit `u` in a nontrivial complex C⋆-algebra.
+`TauCeti.exists_mem_spectrum_norm_sub_le_of_isStarNormal` shows that when `a` is normal,
+every spectral value of `a + b` lies within `‖b‖` of some spectral value of `a`.
+This spectral stability bound is the C⋆-algebra form of the normal-matrix case of
+the Bauer–Fike theorem.
 -/
 
 open scoped Pointwise
@@ -27,7 +28,8 @@ public theorem Units.exists_mem_spectrum_norm_eq_inv_norm_inv
     ∃ z ∈ spectrum ℂ (u : A), ‖z‖ = ‖(↑u⁻¹ : A)‖⁻¹ := by
   obtain ⟨w, hw, hwNorm⟩ := spectrum.exists_eNorm_eq_spectralRadius (↑u⁻¹ : A)
   rw [IsStarNormal.spectralRadius_eq_nnNorm, eNorm_eq_nnNorm, ENNReal.coe_inj] at hwNorm
-  have hnorm : ‖w‖ = ‖(↑u⁻¹ : A)‖ := congrArg NNReal.toReal hwNorm
+  have hnorm : ‖w‖ = ‖(↑u⁻¹ : A)‖ := by
+    rw [← coe_nnNorm w, ← coe_nnNorm (↑u⁻¹ : A), hwNorm]
   have hinv : w⁻¹ ∈ spectrum ℂ (u : A) := Set.mem_inv.mp (by rwa [spectrum.map_inv])
   exact ⟨w⁻¹, hinv, (norm_inv w).trans (congrArg Inv.inv hnorm)⟩
 
