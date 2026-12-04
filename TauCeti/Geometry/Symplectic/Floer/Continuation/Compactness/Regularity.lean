@@ -52,7 +52,8 @@ the continuation homotopy of `C³` Hamiltonians is `C³`
 
 The limit `v` is a continuation cylinder of finite energy on the whole cylinder minus the translates
 of `Z`. Energy may also escape along the cylinder as `s → ±∞`, which is how Floer cylinders break
-off its ends; that breaking and the bubbles at the points of `Z` are not treated here.
+off its ends; that breaking is not treated here. The bubbles at the points of `Z` are in
+`TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.Bubble`.
 
 ## References
 

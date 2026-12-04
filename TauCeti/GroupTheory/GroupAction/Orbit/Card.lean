@@ -30,9 +30,10 @@ For a group `G` acting on a finite type `X`, the multiset of the sizes of the or
 change of the acting group that does not change the orbits, and by an equivariant bijection of
 the underlying types. It also computes the natural cardinality of a cyclic orbit in terms of
 `Function.minimalPeriod` and bounds the length of a list of group elements with distinct images of
-a point by the size of the orbit of that point. Finally, for a finite group `G` and a function `f`
-constant on orbits, it shows that `|G|⁻¹ ∑ₓ f x` is the sum of `f` over the orbits, each orbit
-weighted by the inverse order of the stabilizer of one of its points.
+a point by the size of the orbit of that point. Finally, for a function `f` constant on orbits, it
+writes `∑ₓ f x` as the sum of `f` over the orbits, each orbit weighted by its size, and
+`|G|⁻¹ ∑ₓ f x` as the same sum with each orbit weighted by the inverse order of the stabilizer of
+one of its points.
 
 By orbit–stabilizer, a point has finite orbit exactly when its stabilizer has finite index. Since
 the stabilizer in a subgroup is the restriction of the ambient stabilizer, finiteness of an orbit
@@ -55,6 +56,8 @@ passes from a subgroup to any subgroup relative to which it has finite index.
   natural cardinality.
 * `MulAction.orbitRel.Quotient.card_filter_quotient_mk`: the fiber of the orbit quotient
   map has the cardinality of the corresponding orbit.
+* `MulAction.sum_eq_sum_natCard_orbit_nsmul`: for a function constant on orbits, `∑ₓ f x` is the
+  sum over the orbits of `|G • x| • f x`, each orbit represented by one of its points.
 * `MulAction.inv_natCard_mul_sum_eq_sum_quotient`: for a function constant on orbits,
   `|G|⁻¹ ∑ₓ f x` is the sum over the orbits of `|G_x|⁻¹ f x`, each point weighted by the inverse
   order of its stabilizer.
@@ -83,28 +86,44 @@ theorem natCard_orbit_zpowers {G β : Type*} [Group G] [MulAction G β] (a : G) 
     Nat.card (orbit (Subgroup.zpowers a) b) = Function.minimalPeriod (a • ·) b :=
   (Nat.card_congr (orbitZPowersEquiv a b)).trans (Nat.card_zmod _)
 
-/-- **Weighting the points of a finite action by their stabilizers.** For a finite group `G`
-acting on a finite type `X` and a function `f` constant on the orbits,
-`|G|⁻¹ ∑ₓ f x = ∑_{orbits} |G_x|⁻¹ f x`, where the right side evaluates at one chosen point `x` of
-each orbit. By orbit–stabilizer, an orbit has `|G| / |G_x|` points: averaging over `G` counts a
-point with isotropy `G_x` with weight `|G_x|⁻¹`. -/
-theorem inv_natCard_mul_sum_eq_sum_quotient {G X K : Type*} [Group G] [Finite G] [MulAction G X]
-    [Fintype X] [Fintype (orbitRel.Quotient G X)] [DivisionRing K] [CharZero K] (f : X → K)
+/-- **Summing over the orbits.** For a function `f` constant on the orbits of a group action on
+a finite type `X`, `∑ₓ f x = ∑_{orbits} |G • x| • f x`, where the right side evaluates at one
+chosen point `x` of each orbit. The group need not be finite. -/
+@[to_additive /-- **Summing over the orbits.** For a function `f` constant on the orbits of an
+additive group action on a finite type `X`, `∑ₓ f x = ∑_{orbits} |G +ᵥ x| • f x`, where the right
+side evaluates at one chosen point `x` of each orbit. The group need not be finite. -/]
+theorem sum_eq_sum_natCard_orbit_nsmul {G X M : Type*} [Group G] [MulAction G X] [Fintype X]
+    [Fintype (orbitRel.Quotient G X)] [AddCommMonoid M] (f : X → M)
     (hf : ∀ (g : G) (x : X), f (g • x) = f x) :
-    (Nat.card G : K)⁻¹ * ∑ x, f x =
-      ∑ ω : orbitRel.Quotient G X, (Nat.card (stabilizer G ω.out) : K)⁻¹ * f ω.out := by
+    ∑ x, f x = ∑ ω : orbitRel.Quotient G X, Nat.card (orbit G ω.out) • f ω.out := by
   classical
-  rw [← (selfEquivSigmaOrbits G X).symm.sum_comp, Fintype.sum_sigma, Finset.mul_sum]
+  rw [← (selfEquivSigmaOrbits G X).symm.sum_comp, Fintype.sum_sigma]
   refine Finset.sum_congr rfl fun ω _ ↦ ?_
   have hconst (y : orbit G ω.out) : f ((selfEquivSigmaOrbits G X).symm ⟨ω, y⟩) = f ω.out := by
     obtain ⟨_, g, rfl⟩ := y
     exact hf g _
-  simp only [hconst, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← Nat.card_eq_fintype_card,
-    Nat.card_coe_set_eq]
-  -- By orbit–stabilizer, the orbit has `[G : G_x] = |G| / |G_x|` points.
-  rw [← index_stabilizer, ← (stabilizer G ω.out).index_mul_card, Nat.cast_mul]
-  have hI : ((stabilizer G ω.out).index : K) ≠ 0 :=
-    Nat.cast_ne_zero.mpr Subgroup.index_ne_zero_of_finite
+  simp only [hconst, Finset.sum_const, Finset.card_univ, Nat.card_eq_fintype_card]
+
+/-- **Weighting the points of a finite action by their stabilizers.** For a group `G` acting on
+a finite type `X` and a function `f` constant on the orbits,
+`|G|⁻¹ ∑ₓ f x = ∑_{orbits} |G_x|⁻¹ f x`, where the right side evaluates at one chosen point `x` of
+each orbit. By orbit–stabilizer, the orbit of `x` has `[G : G_x]` points, and
+`|G| = [G : G_x] · |G_x|`. For finite `G` the orbit thus has `|G| / |G_x|` points, and averaging
+over `G` counts a point with isotropy `G_x` with weight `|G_x|⁻¹`. For infinite `G`, the
+stabilizers have finite index and so are infinite as well, and both sides are `0`. -/
+theorem inv_natCard_mul_sum_eq_sum_quotient {G X K : Type*} [Group G] [MulAction G X]
+    [Fintype X] [Fintype (orbitRel.Quotient G X)] [DivisionSemiring K] [CharZero K] (f : X → K)
+    (hf : ∀ (g : G) (x : X), f (g • x) = f x) :
+    (Nat.card G : K)⁻¹ * ∑ x, f x =
+      ∑ ω : orbitRel.Quotient G X, (Nat.card (stabilizer G ω.out) : K)⁻¹ * f ω.out := by
+  rw [sum_eq_sum_natCard_orbit_nsmul f hf, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun ω _ ↦ ?_
+  -- By orbit–stabilizer, the orbit has `[G : G_x]` points, and `|G| = [G : G_x] · |G_x|`.
+  rw [nsmul_eq_mul, Nat.card_coe_set_eq, ← index_stabilizer,
+    ← (stabilizer G ω.out).index_mul_card, Nat.cast_mul]
+  have hI : ((stabilizer G ω.out).index : K) ≠ 0 := by
+    rw [index_stabilizer, Nat.cast_ne_zero]
+    exact ((Set.ncard_pos (Set.toFinite _)).2 ⟨ω.out, mem_orbit_self _⟩).ne'
   simp [mul_assoc, hI]
 
 section OrbitFiniteness

@@ -23,6 +23,8 @@ almost surely `±1`, so it agrees with an independent almost surely `±1` variab
 probability `1/2`. The corresponding results in `ProbabilityTheory.HasLaw` transfer the
 integrability and expectation of arbitrary observables, raw moments, mean, variance, MGF, CGF,
 and characteristic function to random variables with this law.
+`HasKWiseIndepSigns` packages Rademacher marginals with bounded-subfamily independence,
+and `HasKWiseIndepSigns.indepFun_of_two_le` gives independence of distinct signs.
 -/
 
 public section
@@ -284,6 +286,29 @@ theorem _root_.ProbabilityTheory.HasLaw.ae_norm_eq_one_of_rademacherMeasure
     ∀ᵐ ω ∂μ, ‖ε ω‖ = 1 :=
   (ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure h.map_eq).mono fun ω hω ↦ by
     rcases hω with hω | hω <;> simp [hω]
+
+/-- The coordinates of `ε` have Rademacher law, and every subfamily of at most `m`
+coordinates is mutually independent under `μ`. -/
+structure HasKWiseIndepSigns {Ω ι : Type*} [MeasurableSpace Ω]
+    (μ : Measure Ω) (ε : Ω → ι → ℝ) (m : ℕ) : Prop where
+  /-- Each sign has law `rademacherMeasure`, regardless of the independence order `m`. -/
+  hasLaw (j : ι) : HasLaw (fun ω ↦ ε ω j) rademacherMeasure μ
+  /-- The coordinates indexed by a finite set of size at most `m` are jointly independent. -/
+  iIndepFun (s : Finset ι) (hs : s.card ≤ m) : iIndepFun (fun j : s ↦ fun ω ↦ ε ω j) μ
+
+/-- Under `HasKWiseIndepSigns` with `2 ≤ m`, distinct signs are independent. -/
+theorem HasKWiseIndepSigns.indepFun_of_two_le {Ω ι : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} {ε : Ω → ι → ℝ} {m : ℕ} (hε : HasKWiseIndepSigns μ ε m) (hm : 2 ≤ m)
+    {j l : ι} (hjl : j ≠ l) :
+    (fun ω ↦ ε ω j) ⟂ᵢ[μ] (fun ω ↦ ε ω l) := by
+  classical
+  let s : Finset ι := {j, l}
+  let j': s := ⟨j, by simp [s]⟩
+  let l': s := ⟨l, by simp [s]⟩
+  have hs : s.card = 2 := Finset.card_pair_eq_two_iff.mpr hjl
+  have hindep : ProbabilityTheory.iIndepFun (fun i : s ↦ fun ω ↦ ε ω i) μ :=
+    hε.iIndepFun s (hs.le.trans hm)
+  exact hindep.indepFun (fun he ↦ hjl (congrArg Subtype.val he) : j' ≠ l')
 
 /-- An almost surely `±1`-valued variable `g` equals an independent Rademacher variable `d` with
 probability `1/2`. -/
