@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Distributions.Bernoulli
 public import TauCeti.Probability.Distributions.Poisson.Basic
 public import TauCeti.MeasureTheory.OptimalTransport.Coupling
+import TauCeti.Topology.UnitInterval.NNReal
 
 /-!
 # Coupling a Bernoulli law with a Poisson law
@@ -28,17 +29,11 @@ open scoped ENNReal unitInterval
 
 namespace TauCeti.Probability
 
-/-- The two scalar representations of the transferred mass agree, by coercion and
-`unitInterval.coe_symm_eq`. -/
-private theorem coe_toNNReal_symm (p : I) :
-    (unitInterval.toNNReal (σ p) : ℝ≥0∞) = ENNReal.ofReal (1 - (p : ℝ)) := by
-  rw [← ENNReal.ofReal_coe_nnreal, unitInterval.coe_toNNReal, unitInterval.coe_symm_eq]
-
 /-- The domination needed for the local subtraction follows from
 `smul_dirac_zero_le_poissonMeasure` after converting the transferred mass. -/
 private theorem toNNReal_symm_smul_dirac_zero_le_poissonMeasure (p : I) :
     unitInterval.toNNReal (σ p) • dirac 0 ≤ poissonMeasure (unitInterval.toNNReal p) := by
-  rw [ENNReal.smul_def, coe_toNNReal_symm, ← unitInterval.coe_toNNReal p]
+  rw [ENNReal.smul_def, unitInterval.coe_toNNReal_symm, ← unitInterval.coe_toNNReal p]
   exact smul_dirac_zero_le_poissonMeasure _
 
 /-- The coupling moves mass `1 - p` from the Poisson zero atom to `(0, 0)` and sends
@@ -66,7 +61,7 @@ theorem bernoulliPoissonCoupling_apply (p : I) (s : Set (ℕ × ℕ)) :
     Measure.map_apply Measurable.of_discrete MeasurableSet.of_discrete,
     Measure.sub_apply MeasurableSet.of_discrete (toNNReal_symm_smul_dirac_zero_le_poissonMeasure p)]
   simp only [coe_nnreal_smul_apply, ← smul_eq_mul, Measure.dirac_apply,
-    coe_toNNReal_symm, Set.smul_indicator_one_apply, hindicator]
+    unitInterval.coe_toNNReal_symm, Set.smul_indicator_one_apply, hindicator]
 
 /-- The marginals of `bernoulliPoissonCoupling p` are the Bernoulli law on `{0, 1}`
 with success probability `p` and the Poisson law with rate `p`, respectively. -/
