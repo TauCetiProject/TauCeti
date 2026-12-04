@@ -426,13 +426,13 @@ theorem cosetEquivRight_symm_inclusion {n : ℕ} (b : stage R q n) :
 
 attribute [local instance] rightStageModule
 
-/-- The ascending coset products form a basis over the opposite of the preceding stage. -/
-noncomputable def cosetRightBasis (n : ℕ) :
-    Module.Basis (Fin (n + 1)) (stage R q n)ᵐᵒᵖ (stage R q (n + 1)) := by
+/-- Right coset coordinates, linear over the opposite of the preceding stage. -/
+noncomputable def cosetRightEquivFun (n : ℕ) :
+    stage R q (n + 1) ≃ₗ[(stage R q n)ᵐᵒᵖ] (Fin (n + 1) → (stage R q n)ᵐᵒᵖ) := by
   let e : stage R q (n + 1) ≃+ (Fin (n + 1) → (stage R q n)ᵐᵒᵖ) :=
     (cosetEquivRight R q n).symm.toAddEquiv.trans
       (AddEquiv.piCongrRight fun _ => opAddEquiv)
-  exact Module.Basis.ofEquivFun
+  exact
     { e with
       toFun := fun x i => op ((cosetEquivRight R q n).symm x i)
       invFun := fun a => cosetEquivRight R q n (fun i => unop (a i))
@@ -442,13 +442,29 @@ noncomputable def cosetRightBasis (n : ℕ) :
         simp only [rightStageModule_smul, unop_op, cosetEquivRight_symm_mul,
           Pi.smul_apply, op_smul_eq_mul, RingHom.id_apply, smul_eq_mul, op_mul] }
 
+/-- The right-stage coordinate map takes opposites of the right coset coefficients. -/
+@[simp]
+theorem cosetRightEquivFun_apply (n : ℕ) (x : stage R q (n + 1)) :
+    cosetRightEquivFun (R := R) (q := q) n x =
+      fun m => op ((cosetEquivRight R q n).symm x m) := (rfl)
+
+/-- The inverse right-stage coordinate map reconstructs from the unopposed coefficients. -/
+@[simp]
+theorem cosetRightEquivFun_symm_apply (n : ℕ) (a : Fin (n + 1) → (stage R q n)ᵐᵒᵖ) :
+    (cosetRightEquivFun (R := R) (q := q) n).symm a =
+      cosetEquivRight R q n (fun m => unop (a m)) := (rfl)
+
+/-- The ascending coset products form a basis over the opposite of the preceding stage. -/
+noncomputable def cosetRightBasis (n : ℕ) :
+    Module.Basis (Fin (n + 1)) (stage R q n)ᵐᵒᵖ (stage R q (n + 1)) :=
+  Module.Basis.ofEquivFun (cosetRightEquivFun n)
+
 /-- Right-stage basis coordinates are the opposites of the existing right coset coordinates. -/
 @[simp]
 theorem cosetRightBasis_repr (n : ℕ) (x : stage R q (n + 1)) (m : Fin (n + 1)) :
     (cosetRightBasis (R := R) (q := q) n).repr x m =
       op ((cosetEquivRight R q n).symm x m) := by
-  rw [cosetRightBasis, Module.Basis.ofEquivFun_repr_apply]
-  rfl
+  simp [cosetRightBasis]
 
 /-- The right-stage basis vector is the ascending product of generators. -/
 @[simp]
@@ -456,9 +472,7 @@ theorem coe_cosetRightBasis (n : ℕ) (m : Fin (n + 1)) :
     (cosetRightBasis (R := R) (q := q) n m : InfiniteTypeAHeckeAlgebra R q) =
       reverse q (cosetRep q n m) := by
   classical
-  rw [cosetRightBasis, Module.Basis.coe_ofEquivFun]
-  dsimp only [LinearEquiv.symm, LinearMap.inverse]
-  simp [coe_cosetEquivRight_apply, Pi.single_apply, apply_ite]
+  simp [cosetRightBasis, Module.Basis.coe_ofEquivFun, Pi.single_apply, apply_ite]
 
 variable {n : ℕ}
 

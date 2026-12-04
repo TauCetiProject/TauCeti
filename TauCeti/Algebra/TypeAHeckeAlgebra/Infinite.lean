@@ -352,6 +352,7 @@ noncomputable abbrev rightStageModule (n : ℕ) :
 attribute [local instance] rightStageModule
 
 /-- The right action is multiplication by the included element of the preceding stage. -/
+@[simp]
 theorem rightStageModule_smul (n : ℕ) (b : (stage R q n)ᵐᵒᵖ)
     (x : stage R q (n + 1)) :
     b • x = x * Subalgebra.inclusion (stage_mono n.le_succ) (unop b) := (rfl)
