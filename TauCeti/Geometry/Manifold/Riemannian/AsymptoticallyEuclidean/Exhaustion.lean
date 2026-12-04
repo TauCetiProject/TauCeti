@@ -136,41 +136,6 @@ variable {M : Type*} [MetricSpace M] [ChartedSpace H M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [IsRiemannianManifold I M]
   {φ : EuclideanSpace ℝ (Fin n) → M}
 
-/-- The radial segment from a point `x` of an end with `R < ‖x‖ ≤ b` to the sphere of radius `b`
-has length at most `L b`, where `L` bounds the differential of the end on `{R < ‖z‖ ≤ b}`. -/
-private theorem dist_smul_le (h : IsAsymptoticallyEuclideanEnd I t R φ) {b L : ℝ} (hL : 0 ≤ L)
-    (hdφ : ∀ z ∈ (closedBall (0 : EuclideanSpace ℝ (Fin n)) R)ᶜ ∩ closedBall 0 b,
-      ∀ v : EuclideanSpace ℝ (Fin n), ‖mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ z v‖ ≤ L * ‖v‖)
-    {x : EuclideanSpace ℝ (Fin n)} (hxR : R < ‖x‖) (hxb : ‖x‖ ≤ b) :
-    ‖(b / ‖x‖) • x‖ = b ∧ dist (φ x) (φ ((b / ‖x‖) • x)) ≤ L * b := by
-  have hx0 : 0 < ‖x‖ := h.radius_pos.trans hxR
-  have hb0 : 0 < b := hx0.trans_le hxb
-  set c := b / ‖x‖
-  have hc : 1 ≤ c := (one_le_div hx0).2 hxb
-  have hcx : c * ‖x‖ = b := div_mul_cancel₀ b hx0.ne'
-  have hnorm : ‖c • x - x‖ ≤ b := by
-    rw [show c • x - x = (c - 1) • x by module, norm_smul, Real.norm_of_nonneg (by linarith),
-      sub_mul, hcx]
-    linarith
-  refine ⟨by rw [norm_smul, Real.norm_of_nonneg (by linarith), hcx], ?_⟩
-  -- The segment from `x` to `c • x` consists of the points `(1 + θ (c - 1)) • x`, `θ ∈ [0, 1]`.
-  have hseg {z} (hz : z ∈ segment ℝ x (c • x)) :
-      z ∈ (closedBall (0 : EuclideanSpace ℝ (Fin n)) R)ᶜ ∩ closedBall 0 b := by
-    rw [segment_eq_image'] at hz
-    obtain ⟨θ, ⟨hθ0, hθ1⟩, rfl⟩ := hz
-    have h0 : 0 ≤ θ * (c - 1) := mul_nonneg hθ0 (by linarith)
-    have h1 : θ * (c - 1) ≤ c - 1 := mul_le_of_le_one_left (by linarith) hθ1
-    have hz : ‖x + θ • (c • x - x)‖ = (1 + θ * (c - 1)) * ‖x‖ := by
-      rw [show x + θ • (c • x - x) = (1 + θ * (c - 1)) • x by module, norm_smul,
-        Real.norm_of_nonneg (by linarith)]
-    simp only [mem_inter_iff, mem_compl_iff, mem_closedBall_zero_iff, not_le, hz]
-    constructor <;> nlinarith
-  refine (edist_le_ofReal (mul_nonneg hL hb0.le)).1
-    (IsRiemannianManifold.edist_le_of_norm_mfderiv_le (I := I) (fun z hz ↦ ?_)
-      fun z hz ↦ (hdφ z (hseg hz) _).trans (mul_le_mul_of_nonneg_left hnorm hL))
-  exact (h.contMDiffOn.contMDiffAt (isClosed_closedBall.isOpen_compl.mem_nhds
-    (hseg hz).1)).of_le (by simp)
-
 /-- **The part of an end near its inner sphere is bounded.** For every `b`, the image of
 `{x : R < ‖x‖ ≤ b}` under an end is a bounded subset of `M`. -/
 theorem isBounded_image_inter_closedBall (h : IsAsymptoticallyEuclideanEnd I t R φ) (b : ℝ) :
@@ -180,17 +145,40 @@ theorem isBounded_image_inter_closedBall (h : IsAsymptoticallyEuclideanEnd I t R
     refine image_eq_empty.2 (eq_empty_of_forall_notMem fun x ⟨hxR, hxb⟩ ↦ ?_)
     simp only [mem_compl_iff, mem_closedBall_zero_iff, not_le] at hxR hxb
     linarith
-  -- Each point of the image is joined to the image of the sphere of radius `b` by the image of a
-  -- radial segment of bounded length.
   obtain ⟨L, hL, hdφ⟩ := h.exists_norm_mfderiv_le b
   -- The image of the sphere of radius `b` is compact, hence of bounded diameter `D`.
-  obtain ⟨D, hD⟩ := isBounded_iff.1 ((isCompact_sphere (0 : EuclideanSpace ℝ (Fin n)) b
-    ).image_of_continuousOn (h.contMDiffOn.continuousOn.mono fun y hy ↦ by
-      simpa [mem_sphere_zero_iff_norm.1 hy] using hRb)).isBounded
+  obtain ⟨D, hD⟩ := isBounded_iff.1 (h.isCompact_image_preimage_norm isCompact_singleton
+    (by simpa using hRb)).isBounded
+  -- Each point `φ x` of the image is joined to the image of the sphere of radius `b` by the image
+  -- of the radial segment from `x` to `c • x`, `c = b / ‖x‖`, of length at most `L b`.
   have key (x) (hx : x ∈ (closedBall (0 : EuclideanSpace ℝ (Fin n)) R)ᶜ ∩ closedBall 0 b) :
-      ∃ x' ∈ sphere (0 : EuclideanSpace ℝ (Fin n)) b, dist (φ x) (φ x') ≤ L * b := by
-    obtain ⟨hn, hd⟩ := h.dist_smul_le hL hdφ (by simpa using hx.1) (by simpa using hx.2)
-    exact ⟨_, mem_sphere_zero_iff_norm.2 hn, hd⟩
+      ∃ x' ∈ norm ⁻¹' {b}, dist (φ x) (φ x') ≤ L * b := by
+    have hxR : R < ‖x‖ := by simpa using hx.1
+    have hxb : ‖x‖ ≤ b := mem_closedBall_zero_iff.1 hx.2
+    have hx0 : 0 < ‖x‖ := h.radius_pos.trans hxR
+    set c := b / ‖x‖
+    have hc : 1 ≤ c := (one_le_div hx0).2 hxb
+    have hcx : c * ‖x‖ = b := div_mul_cancel₀ b hx0.ne'
+    have hnorm : ‖c • x - x‖ ≤ b := by
+      rw [show c • x - x = (c - 1) • x by module, norm_smul, Real.norm_of_nonneg (by linarith),
+        sub_mul, hcx]
+      linarith
+    -- The segment from `x` to `c • x` consists of the points `(1 + θ (c - 1)) • x`, `θ ∈ [0, 1]`.
+    have hseg {z} (hz : z ∈ segment ℝ x (c • x)) :
+        z ∈ (closedBall (0 : EuclideanSpace ℝ (Fin n)) R)ᶜ ∩ closedBall 0 b := by
+      rw [segment_eq_image'] at hz
+      obtain ⟨θ, ⟨hθ0, hθ1⟩, rfl⟩ := hz
+      have h0 : 0 ≤ θ * (c - 1) := mul_nonneg hθ0 (by linarith)
+      have h1 : θ * (c - 1) ≤ c - 1 := mul_le_of_le_one_left (by linarith) hθ1
+      have hz : ‖x + θ • (c • x - x)‖ = (1 + θ * (c - 1)) * ‖x‖ := by
+        rw [show x + θ • (c • x - x) = (1 + θ * (c - 1)) • x by module, norm_smul,
+          Real.norm_of_nonneg (by linarith)]
+      simp only [mem_inter_iff, mem_compl_iff, mem_closedBall_zero_iff, not_le, hz]
+      constructor <;> nlinarith
+    refine ⟨c • x, by rw [mem_preimage, mem_singleton_iff, norm_smul,
+      Real.norm_of_nonneg (by linarith), hcx], ?_⟩
+    exact h.dist_le_of_norm_mfderiv_le (fun z hz ↦ (hseg hz).1)
+      fun z hz ↦ (hdφ z (hseg hz) _).trans (mul_le_mul_of_nonneg_left hnorm hL)
   refine isBounded_iff.2 ⟨L * b + D + L * b, ?_⟩
   rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩
   obtain ⟨x', hx', hxx'⟩ := key x hx
