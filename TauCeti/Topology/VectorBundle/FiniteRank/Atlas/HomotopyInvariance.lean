@@ -29,6 +29,12 @@ stratumwise isomorphisms assemble by `TauCeti.FiniteRankAtlas.ofStratumCoordinat
 map which is bijective on every fibre, hence an isomorphism
 (`TauCeti.FiniteRankAtlas.isIso_iff_bijective`).
 
+The same criterion shows that a pulled-back bundle map is an isomorphism exactly when the original
+map is bijective on the fibres over the image (`TauCeti.FiniteRankAtlas.isIso_pullbackMap_iff`,
+`TauCeti.FiniteRankAtlas.pullbackIsoOfBijective`). Two isomorphisms `σ₀ σ₁ : A ≅ D` of atlases over
+`X` are *homotopic through isomorphisms* (`CategoryTheory.Iso.FiniteRankAtlasHomotopic`) when they
+are the ends of an isomorphism between the pullbacks of `A` and `D` to `X × [0, 1]`.
+
 ## References
 
 * A. Hatcher, *Vector Bundles and K-Theory*, §1.2, Theorem 1.6.
@@ -36,7 +42,71 @@ map which is bijective on every fibre, hence an isomorphism
 
 public section
 
-open Bundle CategoryTheory unitInterval
+open Bundle CategoryTheory
+
+namespace TauCeti.FiniteRankAtlas
+
+section PullbackIso
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {X X' : Type*} [TopologicalSpace X]
+  [TopologicalSpace X'] (f : C(X', X)) {A D : FiniteRankAtlas 𝕜 X}
+
+/-- A pulled-back bundle morphism is an isomorphism exactly when the original morphism is
+bijective on every fibre over the image of the map. -/
+theorem isIso_pullbackMap_iff (g : A ⟶ D) :
+    IsIso (pullbackMap f g) ↔ ∀ x', Function.Bijective (g.fiberMap (f x')) := by
+  simp only [isIso_iff_bijective, fiberMap_pullbackMap]
+  -- The fibre `(A.pullback f).Fiber x'` is `A.Fiber (f x')` by definition (the rank of
+  -- `pullback` is exposed for this), so the two sides agree after unfolding it.
+  exact Iff.rfl
+
+/-- The isomorphism `A.pullback f ≅ D.pullback f` given by a bundle morphism `g : A ⟶ D` that is
+bijective on every fibre over the image of `f`. -/
+noncomputable def pullbackIsoOfBijective (g : A ⟶ D)
+    (hg : ∀ x', Function.Bijective (g.fiberMap (f x'))) : A.pullback f ≅ D.pullback f :=
+  haveI := (isIso_pullbackMap_iff f g).2 hg
+  asIso (pullbackMap f g)
+
+@[simp]
+theorem pullbackIsoOfBijective_hom (g : A ⟶ D)
+    (hg : ∀ x', Function.Bijective (g.fiberMap (f x'))) :
+    (pullbackIsoOfBijective f g hg).hom = pullbackMap f g := (rfl)
+
+theorem fiberMap_pullbackIsoOfBijective_hom (g : A ⟶ D)
+    (hg : ∀ x', Function.Bijective (g.fiberMap (f x'))) (x' : X') :
+    (pullbackIsoOfBijective f g hg).hom.fiberMap x' = g.fiberMap (f x') := by
+  rw [pullbackIsoOfBijective_hom, fiberMap_pullbackMap]
+
+end PullbackIso
+
+end TauCeti.FiniteRankAtlas
+
+namespace CategoryTheory.Iso
+
+open TauCeti
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {X : Type*} [TopologicalSpace X]
+  {A D : FiniteRankAtlas 𝕜 X}
+
+/-- Two isomorphisms `σ₀ σ₁ : A ≅ D` of bundle atlases over `X` are *homotopic through
+isomorphisms* when they are the two ends of a continuous path of isomorphisms: an isomorphism of
+the pullbacks of `A` and `D` to `X × [0, 1]` whose fibre maps over `(x, 0)` and `(x, 1)` are
+those of `σ₀` and `σ₁`. -/
+-- Expose the definition so that a homotopy can be built and destructured as an existential.
+@[expose]
+def FiniteRankAtlasHomotopic (σ₀ σ₁ : A ≅ D) : Prop :=
+  ∃ σ : A.pullback (ContinuousMap.fst : C(X × unitInterval, X)) ≅ D.pullback ContinuousMap.fst,
+    ∀ x, σ.hom.fiberMap (x, 0) = σ₀.hom.fiberMap x ∧ σ.hom.fiberMap (x, 1) = σ₁.hom.fiberMap x
+
+/-- Every isomorphism is homotopic to itself through the constant path. -/
+theorem FiniteRankAtlasHomotopic.refl (σ : A ≅ D) : σ.FiniteRankAtlasHomotopic σ :=
+  ⟨(FiniteRankAtlas.pullbackFunctor 𝕜 ContinuousMap.fst).mapIso σ, fun x ↦
+    ⟨FiniteRankAtlas.fiberMap_pullbackMap _ σ.hom (x, 0),
+      FiniteRankAtlas.fiberMap_pullbackMap _ σ.hom (x, 1)⟩⟩
+
+end CategoryTheory.Iso
+
+open unitInterval
 
 namespace TauCeti.FiniteRankAtlas
 

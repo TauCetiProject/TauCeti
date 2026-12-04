@@ -397,7 +397,7 @@ theorem exists_contDiffOn_eval₂_mfderiv_torusAngleMap_section_eq_zero (h : σ.
     intro c hcU
     have h := extDerivWithin_mpullbackWithin (φ := σ.val) ((hs c hcU).of_le (by simp))
       hU.uniqueDiffOn (subset_closure (hU.interior_eq.symm ▸ hcU)) hcU (σ.mdifferentiable _)
-    rw [(SmoothForm.isClosed_def σ).1 hσ, mpullbackWithin_zero] at h
+    rw [(SmoothForm.isClosed_def σ).1 hσ, map_zero] at h
     rwa [← extDerivWithin_of_isOpen hU hcU]
   obtain ⟨β, hβs, hβ0, hβ⟩ := hUc.exists_contDiffOn_forall_extDeriv_eq hU (r := ⊤) le_top hρs hdρ
   -- Read `β` as a map `k = -β♯ : 𝔤* → 𝔤 = 𝔤**`: a one-form on `𝔤*` is a functional on `𝔤*`.

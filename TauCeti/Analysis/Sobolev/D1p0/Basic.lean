@@ -145,6 +145,22 @@ theorem D1p0.coe_ofTestFunctionₗ (phi : 𝓓(Omega, ℝ)) :
       gradientTestFunctionLp p phi := by
   simp [D1p0.ofTestFunctionₗ]
 
+/-- **Test gradients restrict into `D^{1,p}_0(Ω)`.** A class `f ∈ Lᵖ(mu; E)` equal on `Ω` to the
+gradient of a test function `φ ∈ C_c^∞(Ω)` lies in `D^{1,p}_0(Ω)` once moved to `Lᵖ(Ω, E)`, where
+that space lives. -/
+theorem LpToLpRestrictCLM_mem_d1p0Submodule_of_ae_eq_gradient {f : Lp E p mu}
+    (phi : 𝓓(Omega, ℝ)) (hf : f =ᵐ[mu.restrict Omega] ∇ (phi : E → ℝ)) :
+    LpToLpRestrictCLM E E ℝ mu p (Omega : Set E) f ∈ d1p0Submodule mu Omega p := by
+  have heq : LpToLpRestrictCLM E E ℝ mu p (Omega : Set E) f =
+      (D1p0.ofTestFunctionₗ mu Omega p phi : Lp E p (mu.restrict Omega)) := by
+    rw [D1p0.coe_ofTestFunctionₗ]
+    refine Lp.ext ?_
+    filter_upwards [LpToLpRestrictCLM_coeFn ℝ (Omega : Set E) f, hf,
+      gradientTestFunctionLp_apply_ae p phi] with x h₁ h₂ h₃
+    rw [h₁, h₂, h₃]
+  rw [heq]
+  exact (D1p0.ofTestFunctionₗ mu Omega p phi).property
+
 /-- The norm of a test function in `D^{1,p}_0(Ω)` is the `Lᵖ` norm of its derivative. -/
 theorem D1p0.norm_ofTestFunctionₗ (phi : 𝓓(Omega, ℝ)) :
     ‖D1p0.ofTestFunctionₗ mu Omega p phi‖ = (eLpNorm (fderiv ℝ (phi : E → ℝ)) p mu).toReal := by

@@ -322,16 +322,12 @@ theorem mpullback_riemannianVolumeForm_apply_of_isOrientationPreservingAt
   ext v
   let := o.fact_finrank_tangentSpace x
   let := o'.fact_finrank_tangentSpace (f x)
-  obtain ⟨e, he, hmap⟩ := (Manifold.Orientation.isOrientationPreservingAt_iff _ _ _ _).1 ho
-  have he_apply (u : TangentSpace I x) : e u = mfderiv I I' f x u :=
-    DFunLike.congr_fun he u
-  let φ : TangentSpace I x ≃ₗᵢ[ℝ] TangentSpace I' (f x) :=
-    e.toLinearEquiv.isometryOfInner fun u w ↦ by
-      simpa only [LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv,
-          he_apply] using
-        hinner u w
+  obtain ⟨φ, hφ⟩ :=
+    TauCeti.exists_linearIsometryEquiv_eq_mfderiv_of_isInvertible ho.isInvertible_mfderiv hinner
+  have hmap := (Manifold.Orientation.isOrientationPreservingAt_iff_of_coe_eq o o' f x
+    φ.toContinuousLinearEquiv (ContinuousLinearMap.ext hφ)).1 ho
   have hcomp : (fun i ↦ mfderiv I I' f x (v i)) = φ ∘ v :=
-    funext fun i ↦ (he_apply (v i)).symm
+    funext fun i ↦ (hφ (v i)).symm
   have hsymm : φ.symm ∘ (φ ∘ v) = v := funext fun i ↦ φ.symm_apply_apply (v i)
   rw [mpullback_apply, riemannianVolumeForm_apply, riemannianVolumeForm_apply, hcomp, ← hmap]
   exact ((o.orientationAt x).volumeForm_map φ (φ ∘ v)).trans
