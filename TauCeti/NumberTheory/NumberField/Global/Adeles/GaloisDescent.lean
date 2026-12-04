@@ -118,8 +118,8 @@ theorem adeleBaseChangeAlgEquiv_lTensor (σ : L ≃ₐ[K] L) (t : AdeleRing (�
   induction t using TensorProduct.inductionOn with
   | tmul a x =>
     rw [LinearMap.lTensor_tmul, adeleBaseChangeAlgEquiv_tmul, adeleBaseChangeAlgEquiv_tmul,
-      map_mul, adeleGaloisAction_adeleExtension, adeleGaloisAction_algebraMap]
-    rfl
+      map_mul, adeleGaloisAction_adeleExtension, adeleGaloisAction_algebraMap,
+      AlgHom.toLinearMap_apply, AlgEquiv.coe_toAlgHom]
   | add s t hs ht => rw [map_add, map_add, hs, ht, map_add, map_add]
 
 variable [IsGalois K L]
