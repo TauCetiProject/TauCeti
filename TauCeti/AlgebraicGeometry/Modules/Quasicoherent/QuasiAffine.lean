@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Quasicoherent
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import Mathlib.AlgebraicGeometry.QuasiAffine
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Quasicoherent.Refinement
-import TauCeti.AlgebraicGeometry.LineBundle.TwistedSections
+import TauCeti.AlgebraicGeometry.LineBundle.Twisted.Sections
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Extension.FinitePresentation
 
 /-!
