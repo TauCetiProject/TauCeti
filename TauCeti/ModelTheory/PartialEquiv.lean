@@ -25,6 +25,7 @@ every partial equivalence preserves quantifier-free formulas.
 
 * `FirstOrder.Language.PartialEquiv.toEquiv_apply_of_le`: a larger partial equivalence agrees
   with a smaller one on the smaller domain.
+* `FirstOrder.Language.PartialEquiv.domRestrict_dom`: the domain of a restriction to a substructure.
 * `FirstOrder.Language.PartialEquiv.mem_cod_comp`: the codomain of a composite.
 * `FirstOrder.Language.PartialEquiv.cod_comp_eq_cod_iff`: a composite has the codomain of the
   second partial equivalence exactly when the codomain of the first is the domain of the second.
@@ -44,6 +45,12 @@ namespace FirstOrder.Language.PartialEquiv
 
 variable {L : Language.{u, v}} {M : Type w} {N : Type w'} {P : Type w''}
 variable [L.Structure M] [L.Structure N] [L.Structure P]
+
+/-- The domain of a partial equivalence restricted to `A` is `A`. -/
+@[simp]
+theorem domRestrict_dom (f : M ≃ₚ[L] N) {A : L.Substructure M} (h : A ≤ f.dom) :
+    (f.domRestrict h).dom = A :=
+  rfl
 
 /-- A larger partial equivalence takes the same values on the domain of a smaller one. -/
 theorem toEquiv_apply_of_le {f g : M ≃ₚ[L] N} (h : f ≤ g) {x : M} (hx : x ∈ f.dom) :
