@@ -10,6 +10,7 @@ public import Mathlib.Data.Matrix.Block
 public import Mathlib.Order.Lattice.Nat
 public import Mathlib.Logic.Equiv.Fin.Basic
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
+import TauCeti.Logic.Equiv.Fin.Basic
 
 /-!
 # Coordinate tensors, restriction and tensor rank
@@ -59,6 +60,8 @@ restriction of `Nat.unaryCast r`, and it is monotone under restriction.
   indices gives a restriction of `t`.
 * `TauCeti.CoordTensor.antisymmRel_restrictLE_of_coeff_eq`: relabelling the indices by bijections
   gives an equivalent tensor.
+* `TauCeti.CoordTensor.hasDecomposition_card`: a decomposition whose terms are indexed by a finite
+  type is one with as many terms as the cardinality of that type.
 * `TauCeti.CoordTensor.coeff_unaryCast`: the coordinates of `Nat.unaryCast r`.
 * `TauCeti.CoordTensor.restrictLE_unaryCast_iff`: `t` is a restriction of `Nat.unaryCast r`
   exactly when it has a decomposition with `r` terms.
@@ -224,6 +227,15 @@ theorem hasDecomposition_iff {t : CoordTensor F ι} {r : ℕ} :
       ∃ A : ∀ p, Matrix (Fin (t.dim p)) (Fin r) F, t.coeff = fun x => ∑ i, ∏ p, A p (x p) i :=
   Iff.rfl
 
+/-- A decomposition whose terms are indexed by a finite type `κ` is one with `Fintype.card κ`
+terms. -/
+theorem hasDecomposition_card {κ : Type*} [Fintype κ] {t : CoordTensor F ι}
+    (A : ∀ p, Matrix (Fin (t.dim p)) κ F) (h : t.coeff = fun x => ∑ i, ∏ p, A p (x p) i) :
+    t.HasDecomposition (Fintype.card κ) := by
+  refine ⟨fun p x i => A p x ((Fintype.equivFin κ).symm i), ?_⟩
+  rw [h]
+  exact funext fun x => (Equiv.sum_comp (Fintype.equivFin κ).symm _).symm
+
 end Decomposition
 
 section Restriction
@@ -351,17 +363,10 @@ theorem restrictLE.mul {s s' t t' : CoordTensor F ι} (h : s.restrictLE t)
   simp only [mulVec, dotProduct, Finset.sum_mul_sum, ← Fintype.sum_prod_type']
   refine Fintype.sum_equiv ((Equiv.arrowProdEquivProdArrow _ _ _).symm.trans
     (Equiv.piCongrRight fun p => finProdFinEquiv)) _ _ fun y => ?_
-  -- `Fin.divNat` and `Fin.modNat` are the components of `finProdFinEquiv.symm`.
-  have hdiv (p : ι) : (finProdFinEquiv (y.1 p, y.2 p)).divNat = y.1 p := by
-    simpa only [finProdFinEquiv_symm_apply] using
-      congrArg Prod.fst (finProdFinEquiv.symm_apply_apply (y.1 p, y.2 p))
-  have hmod (p : ι) : (finProdFinEquiv (y.1 p, y.2 p)).modNat = y.2 p := by
-    simpa only [finProdFinEquiv_symm_apply] using
-      congrArg Prod.snd (finProdFinEquiv.symm_apply_apply (y.1 p, y.2 p))
   simp only [kroneckerPi_apply, dim_mul, reindex_apply, Equiv.trans_apply, Equiv.piCongrRight_apply,
     Pi.map_apply, Equiv.arrowProdEquivProdArrow_symm_apply, submatrix_apply,
     finProdFinEquiv_symm_apply, Equiv.symm_apply_apply, kroneckerMap_apply,
-    Finset.prod_mul_distrib, coeff_mul, hdiv, hmod]
+    Finset.prod_mul_distrib, coeff_mul, Fin.divNat_finProdFinEquiv, Fin.modNat_finProdFinEquiv]
   ring
 
 /-- The image of the coordinates of `Nat.unaryCast r` under a Kronecker product of matrices
@@ -411,21 +416,12 @@ noncomputable def tensorRank (t : CoordTensor F ι) : ℕ :=
 theorem tensorRank_def (t : CoordTensor F ι) : t.tensorRank = sInf {r | t.HasDecomposition r} := by
   rw [tensorRank]
 
-/-- A decomposition whose terms are indexed by a finite type `κ` is one with `Fintype.card κ`
-terms. -/
-private theorem exists_coeff_eq_sum_prod_fin_card {κ : Type*} [Fintype κ] {t : CoordTensor F ι}
-    (A : ∀ p, Matrix (Fin (t.dim p)) κ F) (h : t.coeff = fun x => ∑ i, ∏ p, A p (x p) i) :
-    t.HasDecomposition (Fintype.card κ) := by
-  refine ⟨fun p x i => A p x ((Fintype.equivFin κ).symm i), ?_⟩
-  rw [h]
-  exact funext fun x => (Equiv.sum_comp (Fintype.equivFin κ).symm _).symm
-
 /-- A decomposition of `t` whose terms are indexed by a finite type `κ` bounds the tensor rank by
 the cardinality of `κ`. -/
 theorem tensorRank_le_card {κ : Type*} [Fintype κ] {t : CoordTensor F ι}
     (A : ∀ p, Matrix (Fin (t.dim p)) κ F) (h : t.coeff = fun x => ∑ i, ∏ p, A p (x p) i) :
     t.tensorRank ≤ Fintype.card κ :=
-  Nat.sInf_le (exists_coeff_eq_sum_prod_fin_card A h)
+  Nat.sInf_le (hasDecomposition_card A h)
 
 /-- With at least one party, every tensor is the sum of one product of vectors for each of its
 index tuples. -/
@@ -454,7 +450,7 @@ theorem tensorRank_le_iff [Nonempty ι] {t : CoordTensor F ι} {r : ℕ} :
   obtain ⟨A, hA⟩ : t.HasDecomposition t.tensorRank := by
     rw [tensorRank_def]
     exact Nat.sInf_mem (s := {r | t.HasDecomposition r})
-      ⟨_, exists_coeff_eq_sum_prod_fin_card B hB⟩
+      ⟨_, hasDecomposition_card B hB⟩
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le h
   -- pad the decomposition with `k` zero columns
   refine ⟨fun p x => Fin.append (A p x) 0, ?_⟩
