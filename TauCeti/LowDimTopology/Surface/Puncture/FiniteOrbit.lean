@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.Automorphism.FiniteConjugacyOrbit.OuterHom
+public import TauCeti.GroupTheory.Automorphism.FiniteConjugacyOrbit
 public import TauCeti.GroupTheory.GroupAction.Orbit.Card
 public import TauCeti.LowDimTopology.Surface.Puncture.OuterAction
 public import TauCeti.LowDimTopology.Surface.Puncture.Permutation
@@ -91,7 +91,7 @@ theorem hasFiniteConjugacyOrbitUnder_mappingClassAut_iff {x : S.carrier}
     orbit]
   simp only [Subgroup.smul_def, S.coe_smul_eq_outerAction_smul]
   rw [← Subgroup.topEquiv.symm.surjective.range_comp]
-  rfl
+  simp [Function.comp_def]
 
 /-- **Finite `PMod_{g,n}`-orbits.** A representation has finite conjugacy orbit under the
 automorphisms representing `PMod_{g,n}` exactly when its class has finite `PMod_{g,n}`-orbit. -/
