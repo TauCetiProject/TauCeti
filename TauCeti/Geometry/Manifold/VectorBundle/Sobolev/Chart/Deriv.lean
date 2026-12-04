@@ -328,15 +328,10 @@ theorem exists_norm_le_norm_lowerOrder_add_sum_norm_chartDerivDataL :
   -- A common bound `R` for the coefficients expressing directional derivatives along `b`.
   set r : Fin (finrank ℝ (E →L[ℝ] F)) → Fin (finrank ℝ F) → Fin (finrank ℝ E) → ℝ :=
     fun a j m ↦ |(finBasis ℝ F).coord j (finBasis ℝ (E →L[ℝ] F) a (b m))|
-  set R := ∑ a, ∑ j, ∑ m, r a j m
+  obtain ⟨R, hR⟩ := Finite.exists_le fun t : Fin (finrank ℝ (E →L[ℝ] F)) × Fin (finrank ℝ F) ×
+    Fin (finrank ℝ E) ↦ r t.1 t.2.1 t.2.2
   have hS : 0 ≤ S := Finset.sum_nonneg fun _ _ ↦ by positivity
-  have hr (a j m) : r a j m ≤ R :=
-    ((Finset.single_le_sum (fun m _ ↦ abs_nonneg _) (Finset.mem_univ m)).trans
-      (Finset.single_le_sum (f := fun j ↦ ∑ m, r a j m)
-        (fun j _ ↦ Finset.sum_nonneg fun m _ ↦ abs_nonneg _) (Finset.mem_univ j))).trans
-      (Finset.single_le_sum (f := fun a ↦ ∑ j, ∑ m, r a j m)
-        (fun a _ ↦ Finset.sum_nonneg fun j _ ↦ Finset.sum_nonneg fun m _ ↦ abs_nonneg _)
-        (Finset.mem_univ a))
+  have hr (a j m) : r a j m ≤ R := hR (a, j, m)
   refine ⟨S * (Fintype.card (Fin (finrank ℝ E)) * R), fun i w j ↦ ?_⟩
   set d := ∑ a, ‖C.chartDerivDataL μ p k i w a‖
   have hline (m : Fin (finrank ℝ E)) : ‖Wkp.lineDerivL (b m) k (w i j)‖ ≤ R * d := by

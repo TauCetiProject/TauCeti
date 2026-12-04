@@ -164,30 +164,10 @@ as one of order `k + 1`. -/
 theorem zeroOneLowerOrdersL_sobolevSuccL_add (d : ℕ) (w : SobolevSection A μ p (k + d + 1)) :
     zeroOneLowerOrdersL A μ p k d (hD.sobolevSuccL A hDs μ p (k + d) w) =
       hD.sobolevSuccL A hDs μ p k
-        (A.sectionChartData.lowerOrdersL μ p (k + 1) d ((Nat.add_right_comm k d 1) ▸ w)) := by
-  refine Subtype.ext <| SectionChartData.eq_of_chartValueL_ae_eq fun (i : Fin A.n) ↦
-    (ae_image_tangentHom_iff A μ i).2 ?_
-  have hDu := A.sectionChartData.hasWeakFDerivOn_chartValueL_chartDerivDataL μ p (k + d) i w
-  have hlow : A.sectionChartData.chartValueL μ p (k + 1) i
-      (A.sectionChartData.lowerOrdersL μ p (k + 1) d ((Nat.add_right_comm k d 1) ▸ w)) =
-        A.sectionChartData.chartValueL μ p (k + d + 1) i w :=
-    (A.sectionChartData.chartValueL_lowerOrdersL μ p (k + 1) d _ i).trans
-      (A.sectionChartData.chartValueL_eqRec μ p (Nat.add_right_comm k d 1) w i)
-  have hDu' : HasWeakFDerivOn μ (A.image i) (A.sectionChartData.chartValueL μ p (k + 1) i
-      (A.sectionChartData.lowerOrdersL μ p (k + 1) d ((Nat.add_right_comm k d 1) ▸ w))) _ :=
-    hlow ▸ hDu
-  have hcoe : A.tangentHom.sectionChartData.chartValueL μ p k i
-      ((zeroOneLowerOrdersL A μ p k d (hD.sobolevSuccL A hDs μ p (k + d) w) :
-        SobolevSection A.tangentHom μ p k) : A.tangentHom.sectionChartData.SobolevData μ p k) =
-      A.tangentHom.sectionChartData.chartValueL μ p (k + d) i
-        ((hD.sobolevSuccL A hDs μ p (k + d) w : SobolevSection A.tangentHom μ p (k + d)) :
-          A.tangentHom.sectionChartData.SobolevData μ p (k + d)) := by
+        (A.sectionChartData.lowerOrdersL μ p (k + 1) d ((Nat.add_right_comm k d 1) ▸ w)) :=
+  Subtype.ext <| by
     rw [coe_zeroOneLowerOrdersL]
-    exact A.tangentHom.sectionChartData.chartValueL_lowerOrdersL μ p k d _ i
-  rw [hcoe]
-  filter_upwards [chartValueL_sobolevSuccL_ae A hD hDs μ p (k + d) w hDu,
-    chartValueL_sobolevSuccL_ae A hD hDs μ p k _ hDu'] with y h₁ h₂
-  rw [h₁, h₂, hlow]
+    exact A.lowerOrdersL_firstOrderSobolevSuccL_add μ p complexAntilinearPartL _ _ _ k d w
 
 /-- **Compatibility with the order.** Forgetting the highest weak derivative of the realization of
 a Sobolev section of order `k + 2` gives the realization of the section regarded as one of order
@@ -207,18 +187,11 @@ theorem chartValueL_sobolevSuccL_ofContMDiffSection_ae
     A.tangentHom.sectionChartData.chartValueL μ p k i
         ((hD.sobolevSuccL A hDs μ p k (SobolevSection.ofContMDiffSection A μ p (k + 1) s) :
           SobolevSection A.tangentHom μ p k) : A.tangentHom.sectionChartData.SobolevData μ p k)
-      =ᵐ[μ.restrict (A.image i)] A.tangentHom.coord i (D s) := by
-  have : ∀ x, ContinuousSMul ℂ (V x) := VectorBundle.continuousSMul ℂ F V
-  have hcoord := SobolevSection.chartValueL_ofContMDiffSection_ae A μ p (k + 1) s i
-  have hc : ContDiffOn ℝ 1 (A.coord i s) (A.image i) :=
-    ((A.contDiffOn_coord s.contMDiff i).of_le (by exact_mod_cast Nat.le_add_left 1 k)).mono
-      (A.image_subset_target_inter_preimage_baseSet i)
-  filter_upwards [chartValueL_sobolevSuccL_ae A hD hDs μ p k _
-      ((hc.hasWeakFDerivOn_fderiv (μ := μ) (Ω := A.image i)).congr_ae hcoord.symm),
-    hcoord, ae_restrict_mem (A.image i).isOpen.measurableSet] with y h hc' hy
-  rw [h, hc']
-  exact (A.coord_tangentHom_eq_complexAntilinearPartL_fderiv_add_chartZeroOrder hD hy
-    ((s.contMDiff _).mdifferentiableAt (by simp))).symm
+      =ᵐ[μ.restrict (A.image i)] A.tangentHom.coord i (D s) :=
+  haveI : ∀ x, ContinuousSMul ℂ (V x) := VectorBundle.continuousSMul ℂ F V
+  chartValueL_firstOrderSobolevSuccL_ofContMDiffSection_ae k (fun s _ _ hz ↦
+    A.coord_tangentHom_eq_complexAntilinearPartL_fderiv_add_chartZeroOrder hD hz
+      ((s.contMDiff _).mdifferentiableAt one_ne_zero)) s i
 
 /-- **Zeroth-order perturbations.** The realizations at order `k + 1` of two smooth real
 Cauchy–Riemann operators `D` and `D'` differ by a zeroth-order term: in chart `i`, the difference

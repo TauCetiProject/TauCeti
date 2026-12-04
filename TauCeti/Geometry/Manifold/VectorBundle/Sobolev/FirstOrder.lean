@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Sobolev.Wkp.SmoothCoefficients
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.CovariantDerivative
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Chart.Deriv
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ContMDiffSection
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
-import TauCeti.Analysis.Sobolev.Wkp.SmoothCoefficients
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Transfer
 
 /-!
@@ -107,6 +107,24 @@ def zeroOrderL (k : ℕ) {i : Fin A.n}
       (ContinuousLinearMap.proj (R := ℝ) (φ := fun i : Fin A.sectionChartData.n ↦
         ∀ _ : Fin (finrank ℝ F), Wkp μ (A.sectionChartData.image i) p (k + 1)) i))
 
+/-- The zeroth-order term is the multiplier `TauCeti.Wkp.contDiffOnCLMApplyL` by `Zᵢ` applied to
+the chart-`i` components of the tuple with their highest weak derivative forgotten. -/
+theorem zeroOrderL_apply (k : ℕ) {i : Fin A.n}
+    (hZ : ContDiffOn ℝ ∞ (A.chartZeroOrder D i)
+      ((A.chart i).target ∩ (A.chart i).symm ⁻¹' (A.triv i).baseSet))
+    (w : A.sectionChartData.SobolevData μ p (k + 1)) :
+    A.zeroOrderL μ p k hZ w =
+      Wkp.contDiffOnCLMApplyL (Omega := A.sectionChartData.image i)
+        ((A.chart i).isOpen_inter_preimage_symm (A.triv i).open_baseSet).uniqueDiffOn
+        (A.isCompact_closure_image i)
+        (A.closure_image_subset_target_inter_preimage_baseSet i) k (finBasis ℝ F)
+        (finBasis ℝ (E →L[ℝ] F)) hZ
+        (SectionChartData.SobolevData.mapL (fun _ ↦ Wkp.lowerOrderL k) w i) := by
+  simp only [zeroOrderL, ContinuousLinearMap.comp_apply]
+  congr 1
+  funext j
+  exact (SectionChartData.SobolevData.mapL_apply (fun _ ↦ Wkp.lowerOrderL k) w i j).symm
+
 /-- The components of the zeroth-order term are, almost everywhere, those of `Zᵢ` applied to the
 chart data. -/
 theorem zeroOrderL_apply_ae (k : ℕ) {i : Fin A.n}
@@ -173,17 +191,9 @@ theorem exists_norm_zeroOrderL_apply_le (k : ℕ) {i : Fin A.n}
     (A.closure_image_subset_target_inter_preimage_baseSet i) k (finBasis ℝ F)
     (finBasis ℝ (E →L[ℝ] F)) hZ (mu := μ) (p := p)
   refine ⟨‖T‖, fun w c ↦ ?_⟩
-  -- the zeroth-order term is the multiplier `T` applied to the chart-`i` components of `w` with
-  -- their highest weak derivative forgotten, which are those of the lowered tuple
-  have hw : A.zeroOrderL μ p k hZ w =
-      T ((SectionChartData.SobolevData.mapL fun _ ↦ Wkp.lowerOrderL k) w i) := by
-    simp only [zeroOrderL, ContinuousLinearMap.comp_apply]
-    congr 1
-    funext j
-    exact (SectionChartData.SobolevData.mapL_apply (fun _ ↦ Wkp.lowerOrderL k) w i j).symm
   calc ‖A.zeroOrderL μ p k hZ w c‖ ≤ ‖A.zeroOrderL μ p k hZ w‖ := norm_le_pi_norm _ c
     _ ≤ ‖T‖ * ‖(SectionChartData.SobolevData.mapL fun _ ↦ Wkp.lowerOrderL k) w i‖ := by
-        rw [hw]
+        rw [A.zeroOrderL_apply μ p k hZ w]
         exact T.le_opNorm _
     _ ≤ _ := mul_le_mul_of_nonneg_left
         (norm_le_pi_norm ((SectionChartData.SobolevData.mapL fun _ ↦ Wkp.lowerOrderL k) w) i)
