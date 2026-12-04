@@ -9,6 +9,8 @@ public import Mathlib.Topology.Homotopy.Contractible
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Cayley.Topology
 public import TauCeti.Topology.UnitInterval
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Polar
+import TauCeti.Topology.Homotopy.DeformationRetract
+import TauCeti.Topology.Homotopy.Homotopic.Rel
 
 /-!
 # The spaces of tame and compatible almost complex structures are contractible
@@ -246,18 +248,8 @@ def compatibleCayleyContraction (hcover : ∀ x, ∃ i, x ∈ U i)
         ∀ x, (hσ.symplecticFormAt x).Compatible (J.almostComplexStructureAt x)})
       (ContinuousMap.const _ ⟨J₀, h₀⟩) {⟨J₀, h₀⟩} :=
   let _ := frameTopology (n := n) e U hU
-  let F := tameCayleyContraction e U hU hσ J₀ hcover h₀
-  { toFun := fun p ↦ ⟨(F (p.1, ⟨p.2, fun x ↦ (p.2.property x).tames⟩)).val,
-      compatible_tameCayleyContraction e U hU hσ hcover h₀ p.1 p.2.property⟩
-    continuous_toFun := Continuous.subtype_mk (continuous_subtypeVal.comp
-      (F.continuous.comp (continuous_fst.prodMk
-        ((continuous_subtypeVal.comp continuous_snd).subtype_mk _)))) _
-    map_zero_left J := Subtype.ext (by simp [F])
-    map_one_left J := Subtype.ext (by simp [F])
-    prop' t J hJ := by
-      rw [Set.mem_singleton_iff] at hJ
-      subst hJ
-      exact Subtype.ext <| by simpa using congrArg Subtype.val (F.eq_fst t rfl) }
+  (tameCayleyContraction e U hU hσ J₀ hcover h₀).restrictSubtype (fun _ hJ x ↦ (hJ x).tames) h₀
+    fun t _ hJ ↦ compatible_tameCayleyContraction e U hU hσ hcover h₀ t hJ
 
 /-- The deformation `compatibleCayleyContraction` is `tameCayleyContraction` on the compatible
 structures. -/
@@ -270,8 +262,9 @@ theorem coe_compatibleCayleyContraction_apply (hcover : ∀ x, ∃ i, x ∈ U i)
     let _ := frameTopology (n := n) e U hU
     (compatibleCayleyContraction e U hU hσ J₀ hcover h₀ (t, J) :
         ContMDiffAlmostComplexStructure I n M) =
-      tameCayleyContraction e U hU hσ J₀ hcover h₀ (t, ⟨J, fun x ↦ (J.property x).tames⟩) :=
-  (rfl)
+      tameCayleyContraction e U hU hσ J₀ hcover h₀ (t, ⟨J, fun x ↦ (J.property x).tames⟩) := by
+  intro _
+  exact ContinuousMap.HomotopyRel.coe_restrictSubtype_apply ..
 
 /-- **The tame almost complex structures form a contractible space.** On a Hausdorff σ-compact
 manifold with finite-dimensional model, the `Cⁿ` almost complex structures tamed by a
@@ -329,22 +322,16 @@ def tameCayleyContraction (hcover : ∀ x, ∃ i, x ∈ U i) (h₀ : σ.Compatib
       (ContinuousMap.const _ ⟨J₀, h₀.tames⟩) {⟨J₀, h₀.tames⟩} :=
   let _ := frameTopology e U hU
   let _ := ContMDiffAlmostComplexStructure.frameTopology (n := ⊤) e U hU
-  let Ψ := (Homeomorph.subtype (.refl _) fun J ↦ hσ.tames_iff).trans
+  let Ψ := (Homeomorph.subtype (p := σ.Tames) (.refl _) fun _ ↦ hσ.tames_iff).trans
     (toContMDiffSubtypeHomeomorph e U hU _)
   let F := ContMDiffAlmostComplexStructure.tameCayleyContraction e U hU hσ (J₀.toContMDiff ⊤)
     hcover (by simpa using hσ.compatible_iff.mp h₀)
-  { toFun := fun p ↦ Ψ.symm (F (p.1, Ψ p.2))
-    continuous_toFun := Ψ.symm.continuous.comp
-      (F.continuous.comp (continuous_fst.prodMk (Ψ.continuous.comp continuous_snd)))
-    map_zero_left J := (congrArg Ψ.symm (F.apply_zero _)).trans (Ψ.symm_apply_apply J)
-    map_one_left J := (congrArg Ψ.symm (F.apply_one _)).trans (Subtype.ext
-      ((coe_toContMDiffSubtypeHomeomorph_symm_apply e U hU _ _).trans (toContMDiff_toSmooth J₀)))
-    prop' t J hJ := by
-      rw [Set.mem_singleton_iff] at hJ
-      subst hJ
-      exact (congrArg Ψ.symm (F.eq_fst t (x := Ψ _)
-        (Subtype.ext (coe_toContMDiffSubtypeHomeomorph_apply e U hU _ _)))).trans
-        (Ψ.symm_apply_apply _) }
+  (((F.precomp Ψ.toContinuousMap).compContinuousMap Ψ.symm.toContinuousMap).cast
+    (g₀ := .id _) (g₁ := .const _ (⟨J₀, h₀.tames⟩ : {J // σ.Tames J}))
+    (ContinuousMap.ext Ψ.symm_apply_apply)
+    (ContinuousMap.ext fun _ ↦ Subtype.ext ((coe_toContMDiffSubtypeHomeomorph_symm_apply e U hU _
+      _).trans (toContMDiff_toSmooth J₀)))).mono
+    (Set.singleton_subset_iff.2 (Subtype.ext (coe_toContMDiffSubtypeHomeomorph_apply e U hU _ _)))
 
 /-- At regularity `⊤`, the structure `tameCayleyContraction` assigns to `J` at time `t` is the one
 `TauCeti.ContMDiffAlmostComplexStructure.tameCayleyContraction` assigns to `J` at regularity `⊤`. -/
@@ -357,8 +344,12 @@ theorem toContMDiff_tameCayleyContraction (hcover : ∀ x, ∃ i, x ∈ U i) (h�
       (ContMDiffAlmostComplexStructure.tameCayleyContraction e U hU hσ (J₀.toContMDiff ⊤) hcover
         ((congrArg (fun A ↦ ∀ x, (hσ.symplecticFormAt x).Compatible (A x))
           (toContMDiff_almostComplexStructureAt J₀ ⊤)).mpr (hσ.compatible_iff.mp h₀))
-        (t, toContMDiffSubtypeHomeomorph e U hU _ ⟨J.val, hσ.tames_iff.mp J.property⟩)).val :=
-  (congrArg (·.toContMDiff ⊤) (coe_toContMDiffSubtypeHomeomorph_symm_apply e U hU _ _)).trans
+        (t, toContMDiffSubtypeHomeomorph e U hU _ ⟨J.val, hσ.tames_iff.mp J.property⟩)).val := by
+  intro _ _
+  rw [tameCayleyContraction]
+  simp only [ContinuousMap.HomotopyRel.mono_apply, ContinuousMap.HomotopyRel.cast_apply,
+    ContinuousMap.HomotopyRel.compContinuousMap_apply, ContinuousMap.HomotopyRel.precomp_apply]
+  exact (congrArg (·.toContMDiff ⊤) (coe_toContMDiffSubtypeHomeomorph_symm_apply e U hU _ _)).trans
     (ContMDiffAlmostComplexStructure.toSmooth_toContMDiff _)
 
 /-- **The smooth Cayley contraction at every point.** At every point `x`, the structure
@@ -413,18 +404,8 @@ def compatibleCayleyContraction (hcover : ∀ x, ∃ i, x ∈ U i) (h₀ : σ.Co
       (ContinuousMap.id {J : SmoothAlmostComplexStructure I M // σ.Compatible J})
       (ContinuousMap.const _ ⟨J₀, h₀⟩) {⟨J₀, h₀⟩} :=
   let _ := frameTopology e U hU
-  let F := tameCayleyContraction e U hU hσ J₀ hcover h₀
-  { toFun := fun p ↦ ⟨(F (p.1, ⟨p.2, p.2.property.tames⟩)).val,
-      compatible_tameCayleyContraction e U hU hσ hcover h₀ p.1 p.2.property⟩
-    continuous_toFun := Continuous.subtype_mk (continuous_subtypeVal.comp
-      (F.continuous.comp (continuous_fst.prodMk
-        ((continuous_subtypeVal.comp continuous_snd).subtype_mk _)))) _
-    map_zero_left J := Subtype.ext (by simp [F])
-    map_one_left J := Subtype.ext (by simp [F])
-    prop' t J hJ := by
-      rw [Set.mem_singleton_iff] at hJ
-      subst hJ
-      exact Subtype.ext <| by simpa using congrArg Subtype.val (F.eq_fst t rfl) }
+  (tameCayleyContraction e U hU hσ J₀ hcover h₀).restrictSubtype (fun _ hJ ↦ hJ.tames) h₀
+    fun t _ hJ ↦ compatible_tameCayleyContraction e U hU hσ hcover h₀ t hJ
 
 /-- The deformation `compatibleCayleyContraction` is `tameCayleyContraction` on the compatible
 smooth structures. -/
@@ -434,8 +415,9 @@ theorem coe_compatibleCayleyContraction_apply (hcover : ∀ x, ∃ i, x ∈ U i)
     (J : {J : SmoothAlmostComplexStructure I M // σ.Compatible J}) :
     let _ := frameTopology e U hU
     (compatibleCayleyContraction e U hU hσ J₀ hcover h₀ (t, J) : SmoothAlmostComplexStructure I M) =
-      tameCayleyContraction e U hU hσ J₀ hcover h₀ (t, ⟨J, J.property.tames⟩) :=
-  (rfl)
+      tameCayleyContraction e U hU hσ J₀ hcover h₀ (t, ⟨J, J.property.tames⟩) := by
+  intro _
+  exact ContinuousMap.HomotopyRel.coe_restrictSubtype_apply ..
 
 include hσ in
 /-- **The tame smooth almost complex structures form a contractible space.** On a Hausdorff

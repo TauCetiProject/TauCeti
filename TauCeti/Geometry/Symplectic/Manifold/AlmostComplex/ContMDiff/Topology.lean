@@ -53,8 +53,9 @@ the structures compatible with `σ`.
 * `TauCeti.ContMDiffAlmostComplexStructure.isHomeomorph_smoothEquiv_frameTopology`: for `n = ∞`,
   the identification with smooth almost complex structures is a homeomorphism for the `C^∞`
   topology.
-* `TauCeti.SmoothAlmostComplexStructure.toContMDiffSubtypeHomeomorph`: so viewing smooth almost
-  complex structures at regularity `∞` is a homeomorphism on the structures satisfying any
+* `TauCeti.SmoothAlmostComplexStructure.toContMDiffHomeomorph`,
+  `TauCeti.SmoothAlmostComplexStructure.toContMDiffSubtypeHomeomorph`: so viewing smooth almost
+  complex structures at regularity `∞` is a homeomorphism, also on the structures satisfying any
   pointwise condition.
 * `TauCeti.ContMDiffAlmostComplexStructure.isCompletelyMetrizableSpace_frameTopology`,
   `TauCeti.ContMDiffAlmostComplexStructure.baireSpace_frameTopology`: on a Lindelöf manifold with
@@ -297,11 +298,42 @@ end ContMDiffAlmostComplexStructure
 
 namespace SmoothAlmostComplexStructure
 
-/-- **Smooth structures as structures of regularity `⊤`, on a subtype.** For the `C^∞` topologies
-of a frame system of `End(TM)`, viewing a smooth almost complex structure as one of regularity `⊤`
+/-- **Smooth structures as structures of regularity `⊤`.** For the `C^∞` topologies of a frame
+system of `End(TM)`, viewing a smooth almost complex structure as one of regularity `⊤`
 (`TauCeti.SmoothAlmostComplexStructure.toContMDiff`) is a homeomorphism, the inverse of
-`TauCeti.ContMDiffAlmostComplexStructure.smoothEquiv`. It restricts to a homeomorphism between the
-structures satisfying any pointwise condition `P`. -/
+`TauCeti.ContMDiffAlmostComplexStructure.smoothEquiv`. -/
+def toContMDiffHomeomorph :
+    let _ := frameTopology e U hU
+    let _ := ContMDiffAlmostComplexStructure.frameTopology (n := ⊤) e U hU
+    SmoothAlmostComplexStructure I M ≃ₜ ContMDiffAlmostComplexStructure I ⊤ M :=
+  let _ := frameTopology e U hU
+  let _ := ContMDiffAlmostComplexStructure.frameTopology (n := ⊤) e U hU
+  { toEquiv := ContMDiffAlmostComplexStructure.smoothEquiv.symm
+    continuous_toFun := ((Equiv.isHomeomorph_symm_iff _).2
+      (ContMDiffAlmostComplexStructure.isHomeomorph_smoothEquiv_frameTopology e U hU)).continuous
+    continuous_invFun :=
+      (ContMDiffAlmostComplexStructure.isHomeomorph_smoothEquiv_frameTopology e U hU).continuous }
+
+/-- The homeomorphism `toContMDiffHomeomorph` views a smooth structure at regularity `⊤`. -/
+@[simp]
+theorem toContMDiffHomeomorph_apply (J : SmoothAlmostComplexStructure I M) :
+    let _ := frameTopology e U hU
+    let _ := ContMDiffAlmostComplexStructure.frameTopology (n := ⊤) e U hU
+    toContMDiffHomeomorph e U hU J = J.toContMDiff ⊤ :=
+  ContMDiffAlmostComplexStructure.smoothEquiv_symm_apply J
+
+/-- The inverse of `toContMDiffHomeomorph` views a structure of regularity `⊤` as a smooth
+structure. -/
+@[simp]
+theorem toContMDiffHomeomorph_symm_apply (J : ContMDiffAlmostComplexStructure I ⊤ M) :
+    let _ := frameTopology e U hU
+    let _ := ContMDiffAlmostComplexStructure.frameTopology (n := ⊤) e U hU
+    (toContMDiffHomeomorph e U hU).symm J = J.toSmooth :=
+  ContMDiffAlmostComplexStructure.smoothEquiv_apply J
+
+/-- **Smooth structures as structures of regularity `⊤`, on a subtype.** The homeomorphism
+`toContMDiffHomeomorph` restricts to a homeomorphism between the structures satisfying any
+pointwise condition `P`. -/
 def toContMDiffSubtypeHomeomorph (P : ∀ x, AlmostComplexStructure (TangentSpace I x) → Prop) :
     let _ := frameTopology e U hU
     let _ := ContMDiffAlmostComplexStructure.frameTopology (n := ⊤) e U hU
@@ -309,25 +341,8 @@ def toContMDiffSubtypeHomeomorph (P : ∀ x, AlmostComplexStructure (TangentSpac
       {J : ContMDiffAlmostComplexStructure I ⊤ M // ∀ x, P x (J.almostComplexStructureAt x)} :=
   let _ := frameTopology e U hU
   let _ := ContMDiffAlmostComplexStructure.frameTopology (n := ⊤) e U hU
-  { toFun J := ⟨J.val.toContMDiff ⊤, (congrArg (fun A ↦ ∀ x, P x (A x))
-      (toContMDiff_almostComplexStructureAt J.val ⊤)).mpr J.property⟩
-    invFun J := ⟨J.val.toSmooth, (congrArg (fun A ↦ ∀ x, P x (A x))
-      ((toContMDiff_almostComplexStructureAt J.val.toSmooth ⊤).symm.trans
-        (congrArg ContMDiffAlmostComplexStructure.almostComplexStructureAt
-          (ContMDiffAlmostComplexStructure.toSmooth_toContMDiff J.val)))).mpr J.property⟩
-    left_inv J := Subtype.ext (toContMDiff_toSmooth J.val)
-    right_inv J := Subtype.ext (ContMDiffAlmostComplexStructure.toSmooth_toContMDiff J.val)
-    continuous_toFun := by
-      refine Continuous.subtype_mk ?_ _
-      refine (((Equiv.isHomeomorph_symm_iff _).2
-        (ContMDiffAlmostComplexStructure.isHomeomorph_smoothEquiv_frameTopology e U hU)).continuous
-        |>.comp continuous_subtypeVal |>.congr fun J ↦ ?_)
-      exact ContMDiffAlmostComplexStructure.smoothEquiv_symm_apply J.val
-    continuous_invFun := by
-      refine Continuous.subtype_mk ?_ _
-      refine (((ContMDiffAlmostComplexStructure.isHomeomorph_smoothEquiv_frameTopology
-        e U hU).continuous.comp continuous_subtypeVal).congr fun J ↦ ?_)
-      exact ContMDiffAlmostComplexStructure.smoothEquiv_apply J.val }
+  (toContMDiffHomeomorph e U hU).subtype fun J ↦ by
+    rw [toContMDiffHomeomorph_apply, toContMDiff_almostComplexStructureAt]
 
 /-- The homeomorphism `toContMDiffSubtypeHomeomorph` views a smooth structure at regularity `⊤`. -/
 @[simp]
@@ -338,7 +353,7 @@ theorem coe_toContMDiffSubtypeHomeomorph_apply
     let _ := ContMDiffAlmostComplexStructure.frameTopology (n := ⊤) e U hU
     (toContMDiffSubtypeHomeomorph e U hU P J : ContMDiffAlmostComplexStructure I ⊤ M) =
       J.val.toContMDiff ⊤ :=
-  (rfl)
+  toContMDiffHomeomorph_apply e U hU J.val
 
 /-- The inverse of `toContMDiffSubtypeHomeomorph` views a structure of regularity `⊤` as a smooth
 structure. -/
@@ -350,7 +365,7 @@ theorem coe_toContMDiffSubtypeHomeomorph_symm_apply
     let _ := ContMDiffAlmostComplexStructure.frameTopology (n := ⊤) e U hU
     ((toContMDiffSubtypeHomeomorph e U hU P).symm J : SmoothAlmostComplexStructure I M) =
       J.val.toSmooth :=
-  (rfl)
+  toContMDiffHomeomorph_symm_apply e U hU J.val
 
 end SmoothAlmostComplexStructure
 
