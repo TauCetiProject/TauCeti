@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.Real.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 
 /-!
 # The iterated logarithm and the scale `√(k * log (log k))`
@@ -37,10 +38,7 @@ theorem log_log_add_one_sub_log_log_le {x : ℝ} (hx : 1 < x) :
   have hl : 0 < log x := log_pos hx
   have hl1 : 0 < log (x + 1) := log_pos (by linarith)
   have h1 : log (x + 1) - log x ≤ 1 / x := by
-    rw [← log_div (by linarith) hx0.ne']
-    refine (log_le_sub_one_of_pos (by positivity)).trans_eq ?_
-    field_simp
-    ring
+    linarith [log_sub_one_div_le_log (a := x + 1) (m := x) (by linarith) hx0.le le_rfl]
   rw [← log_div hl1.ne' hl.ne']
   refine (log_le_sub_one_of_pos (div_pos hl1 hl)).trans ?_
   rw [div_sub_one hl.ne', ← div_div]
