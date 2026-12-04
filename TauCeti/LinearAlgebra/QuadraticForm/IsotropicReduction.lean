@@ -160,8 +160,7 @@ theorem IsMaxIsotropic.symplecticNormalSubmodule (hW : Q.IsMaxIsotropic W)
   apply Submodule.comap_injective_of_surjective (X.comap D.subtype).mkQ_surjective
   rw [orthogonal, hp]
   ext v
-  change ((v : M) ∈ W ⊔ X ∧ (v : M) ∈ D) ↔
-    Submodule.Quotient.mk v ∈ Q.polarBilin.symplecticNormalSubmodule X W
+  simp only [Submodule.mem_comap, Submodule.mem_inf, Submodule.subtype_apply, Submodule.mkQ_apply]
   rw [and_iff_left v.property, LinearMap.mk_mem_symplecticNormalSubmodule_iff_of_le hXD]
 
 /-- The isotropic reduction map on actual maximal isotropic subspaces. -/
