@@ -170,9 +170,9 @@ theorem mem_toralBinomialSpan_of_mem_span_toralParityFamily {q : ZMod 2} (N : �
     exact hf ▸ zero_mem _
   | succ d ih =>
     intro f hf hval
-    rw [show Set.Ico j N = insert j (Set.Ico (j + 1) N) by
-        ext; simp only [Set.mem_insert_iff, Set.mem_Ico]; omega, Set.image_insert_eq,
-      Submodule.mem_span_insert] at hf
+    have hIco : Set.Ico j N = insert j (Set.Ico (j + 1) N) := by
+      ext; simp only [Set.mem_insert_iff, Set.mem_Ico]; omega
+    rw [hIco, Set.image_insert_eq, Submodule.mem_span_insert] at hf
     obtain ⟨a, z, hz, rfl⟩ := hf
     have hz0 := laurentEval_pow_mem_range_of_mem_span hv hz (k := j) fun n hn => hn.1
     have hfj := hval j
@@ -188,12 +188,13 @@ theorem mem_toralBinomialSpan_of_mem_span_toralParityFamily {q : ZMod 2} (N : �
     have hE := toralParityFamily_mem_toralBinomialSpan (K := K) q j
     refine add_mem ?_ (ih (j + 1) (by omega) hz fun k => ?_)
     · rw [← hr, algebraMap_smul]; exact Submodule.smul_mem _ r hE
-    · have := sub_mem (hval k) (show laurentEval (w ^ k) (a • toralParityFamily K q j) ∈ _ by
+    · have hak : laurentEval (w ^ k) (a • toralParityFamily K q j) ∈
+          (algebraMap ℤ[T;T⁻¹] K).range := by
         rw [map_smul, laurentEval_pow_toralParityFamily hv, smul_eq_mul, ← hr]
         split_ifs
         · rw [one_mul, ← map_mul]; exact RingHom.mem_range_self _ _
-        · rw [mul_left_comm, ← map_mul]; exact hT k _)
-      simpa [map_add] using this
+        · rw [mul_left_comm, ← map_mul]; exact hT k _
+      simpa [map_add] using sub_mem (hval k) hak
 
 /-- When `v` is not a root of unity, every Laurent polynomial is a `K`-combination of the
 `toralParityFamily K q n` and the `toralParityFamily K (q + 1) n`. -/
