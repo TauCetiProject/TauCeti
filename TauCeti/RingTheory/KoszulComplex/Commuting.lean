@@ -35,8 +35,9 @@ Euler operators `x_j ∂/∂x_j + x_j ∂φ/∂x_j` on the Laurent polynomial ri
 
 The Koszul contraction `ι_i` (`TauCeti.koszulCochainContraction`), the interior product with
 the dual basis vector `e_i^*`, satisfies Cartan's formula `d ∘ ι_i + ι_i ∘ d = D i`
-(`TauCeti.koszulCochainDifferential_koszulCochainContraction_add`). Hence each `D i` acts on the
-Koszul complex by a map homotopic to zero, and annihilates Koszul cohomology.
+(`TauCeti.koszulCochainDifferential_koszulCochainContraction_add`) for any family. When the
+`D j` commute pairwise, `D i` acting on the coefficients is a chain endomorphism of the Koszul
+complex and `ι_i` is a null-homotopy of it, so `D i` annihilates Koszul cohomology.
 
 For a finite index type, the top-degree cochains are all cocycles, and the top cohomology is
 the cokernel `M ⧸ ∑ᵢ range (D i)` of the family (`TauCeti.koszulTopCohomologyEquiv`).
@@ -62,7 +63,7 @@ the cokernel `M ⧸ ∑ᵢ range (D i)` of the family (`TauCeti.koszulTopCohomol
   `Q`; this is how a filtration of `M` compatible with the `D j` filters the Koszul complex.
 * `TauCeti.koszulCoboundaries_le_koszulCocycles`: coboundaries are cocycles.
 * `TauCeti.koszulCochainDifferential_koszulCochainContraction_add`: Cartan's formula
-  `d ∘ ι_i + ι_i ∘ d = D i`, with no commutation hypothesis.
+  `d ∘ ι_i + ι_i ∘ d = D i`, which holds for any family.
 * `TauCeti.comp_mem_koszulCoboundaries_of_mem_koszulCocycles`: applying `D i` to the
   coefficients of a cocycle gives a coboundary.
 * `TauCeti.map_koszulCoboundaries_card`: the coefficients of the top-degree coboundaries on the
@@ -277,8 +278,9 @@ theorem koszulCochainContraction_comp {N : Type*} [AddCommGroup N] [Module R N]
   by_cases hi : i ∈ J <;> simp [hi]
 
 /-- **Cartan's homotopy formula for the Koszul complex**: `d ∘ ι_i + ι_i ∘ d` applies `D i` to
-every coefficient. Thus the Koszul contraction is a null-homotopy of the action of `D i` on the
-Koszul complex. No commutation hypothesis is needed. -/
+every coefficient. This identity holds for any family; when the `D j` commute pairwise, it makes
+the Koszul contraction a null-homotopy of the chain endomorphism of the Koszul complex given by
+`D i`. -/
 theorem koszulCochainDifferential_koszulCochainContraction_add (i : ι) (ω : Finset ι → M) :
     koszulCochainDifferential D (koszulCochainContraction R i ω) +
       koszulCochainContraction R i (koszulCochainDifferential D ω) = D i ∘ ω := by
@@ -307,8 +309,8 @@ theorem koszulCochainDifferential_koszulCochainContraction_add (i : ι) (ω : Fi
     rw [add_left_comm, ← sum_add_distrib, sum_eq_zero fun j hj ↦ by
       simpa only [smul_smul] using hpair j hj, add_zero]
 
-/-- **Each member of the family annihilates Koszul cohomology**: applying `D i` to the
-coefficients of a cocycle gives a coboundary. -/
+/-- Applying `D i` to the coefficients of a cocycle gives a coboundary. When the `D j` commute
+pairwise, so that Koszul cohomology is defined, this says that `D i` annihilates it. -/
 theorem comp_mem_koszulCoboundaries_of_mem_koszulCocycles (i : ι) {q : ℕ} {ω : Finset ι → M}
     (hω : ω ∈ koszulCocycles D q) : D i ∘ ω ∈ koszulCoboundaries D q := by
   have hd : koszulCochainDifferential D ω = 0 := hω.2
