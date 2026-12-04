@@ -38,7 +38,6 @@ theorem iff_det_pos_of_toBlocks₁₁_posDef {𝕜 m l : Type*} [Field 𝕜] [Pa
       fromBlocks A B Bᴴ D = fromBlocks A B T.toBlocks₂₁ D := congrArg (fromBlocks A B · D) hBC
       _ = T := fromBlocks_toBlocks T
   rw [← hTeq]
-  have := StarOrderedRing.isStrictOrderedRing_of_isDomain 𝕜
   have := StarOrderedRing.posMulReflectLT 𝕜
   refine ⟨PosDef.det_pos, fun hdet ↦ ?_⟩
   let _ := hA.isUnit.invertible
@@ -63,7 +62,6 @@ theorem iff_forall_det_leadingMinor_pos {𝕜 : Type*} [Field 𝕜] [PartialOrde
     [StarOrderedRing 𝕜] {n : ℕ}
     {M : Matrix (Fin n) (Fin n) 𝕜} (hM : M.IsHermitian) :
     M.PosDef ↔ ∀ (k : ℕ) (hk : k ≤ n), 0 < (M.submatrix (Fin.castLE hk) (Fin.castLE hk)).det := by
-  have := StarOrderedRing.isStrictOrderedRing_of_isDomain 𝕜
   have := StarOrderedRing.posMulReflectLT 𝕜
   refine ⟨fun h k hk ↦ (h.submatrix (Fin.castLE_injective hk)).det_pos, ?_⟩
   induction n with

@@ -7,40 +7,21 @@ module
 
 public import Mathlib.Algebra.Order.Star.Basic
 import Mathlib.Algebra.Order.GroupWithZero.Basic
-import Mathlib.Algebra.Order.Ring.Defs
+public import Mathlib.Algebra.Order.Ring.Star
 
 /-!
-# Strict order on star-ordered domains
+# Strict inequalities in star-ordered fields
 
-`StarOrderedRing.isStrictOrderedRing_of_isDomain` uses `StarOrderedRing.induction_on`
-to show that multiplication preserves strict inequalities. For fields,
-`StarOrderedRing.posMulReflectLT` shows that multiplication also reflects strict inequalities.
+`StarOrderedRing.posMulReflectLT` shows that multiplication by a positive element
+reflects strict inequalities in a star-ordered field.
 -/
 
 public section
-
-/-- In a star-ordered integral domain, multiplication by a positive element is strictly
-monotone. -/
-theorem StarOrderedRing.isStrictOrderedRing_of_isDomain (R : Type*) [CommRing R] [IsDomain R]
-    [PartialOrder R] [StarRing R] [StarOrderedRing R] : IsStrictOrderedRing R := by
-  refine IsStrictOrderedRing.of_mul_pos fun a b ha hb ↦ ?_
-  have hnonneg (c : R) (hc : 0 ≤ c) : 0 ≤ a * c := by
-    induction hc using StarOrderedRing.induction_on with
-    | star_mul_self x =>
-      have heq : a * (star x * x) = star x * a * x := by ac_rfl
-      rw [heq]
-      exact star_left_conjugate_nonneg ha.le x
-    | zero => rw [mul_zero]
-    | add x y _ _ hx hy =>
-      rw [mul_add]
-      exact add_nonneg hx hy
-  exact lt_of_le_of_ne (hnonneg b hb.le) (mul_ne_zero ha.ne' hb.ne').symm
 
 /-- In a star-ordered field, multiplication by a positive element reflects strict
 inequalities. -/
 theorem StarOrderedRing.posMulReflectLT (R : Type*) [Field R] [PartialOrder R] [StarRing R]
     [StarOrderedRing R] : PosMulReflectLT R := by
-  have := StarOrderedRing.isStrictOrderedRing_of_isDomain R
   apply posMulReflectLE_iff_posMulReflectLT.mp
   refine { elim := ?_ }
   intro a b c h
