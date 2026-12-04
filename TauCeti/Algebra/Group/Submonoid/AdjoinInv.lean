@@ -157,8 +157,7 @@ private theorem unit_inv_pow_mul_eq {k l : ℕ} {g h : M}
   have hcancel (m n : ℕ) (x : T) :
       ((hf.unit⁻¹ ^ m * hf.unit⁻¹ ^ n : Tˣ) : T) * (((hf.unit ^ n : Tˣ) : T) * x) =
         ((hf.unit⁻¹ ^ m : Tˣ) : T) * x := by
-    rw [Units.val_mul, mul_assoc, ← mul_assoc ((hf.unit⁻¹ ^ n : Tˣ) : T), ← Units.val_mul,
-      inv_pow hf.unit n, inv_mul_cancel, Units.val_one, one_mul]
+    rw [← mul_assoc, ← Units.val_mul, inv_pow hf.unit n, inv_mul_cancel_right]
   rw [← hcancel k l, hT, (Commute.pow_pow_self hf.unit⁻¹ k l).eq, hcancel]
 
 /-- **The extension of `f` to `M.adjoinInv u`.** If `u ∈ M` commutes with every element of `M`
@@ -221,5 +220,25 @@ theorem adjoinInvLift_unique {F : M.adjoinInv u →* T} (hF : F.comp (inclusion 
   adjoinInv_hom_ext hu (hF.trans (adjoinInvLift_comp_inclusion hu hcomm f hf).symm)
 
 end Lift
+
+section DivisionMonoid
+
+variable {H : Type*} [DivisionMonoid H] (hu : u ∈ M) (hcomm : ∀ g ∈ M, Commute u g) (f : M →* H)
+  (hf : IsUnit (f ⟨u, hu⟩))
+
+/-- For a target with inverses, such as a group, the value of the extension on `u⁻¹ ^ k * g` is
+`(f u)⁻¹ ^ k * f g`. -/
+theorem adjoinInvLift_eq_inv_pow_mul {x : M.adjoinInv u} {k : ℕ} {g : G} (hg : g ∈ M)
+    (hx : u⁻¹ ^ k * g = x) :
+    adjoinInvLift hu hcomm f hf x = (f ⟨u, hu⟩)⁻¹ ^ k * f ⟨g, hg⟩ := by
+  rw [adjoinInvLift_eq hu hcomm f hf hg hx, Units.val_pow_eq_pow_val, Units.val_inv_eq_inv_val,
+    IsUnit.unit_spec]
+
+/-- For a target with inverses, such as a group, the extension sends `u⁻¹` to `(f u)⁻¹`. -/
+theorem adjoinInvLift_inv_eq_inv :
+    adjoinInvLift hu hcomm f hf ⟨u⁻¹, inv_mem_adjoinInv⟩ = (f ⟨u, hu⟩)⁻¹ := by
+  rw [adjoinInvLift_inv, Units.val_inv_eq_inv_val, IsUnit.unit_spec]
+
+end DivisionMonoid
 
 end Submonoid

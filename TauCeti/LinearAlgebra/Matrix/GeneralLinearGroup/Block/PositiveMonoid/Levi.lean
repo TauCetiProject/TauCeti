@@ -128,8 +128,8 @@ theorem eq_positiveParahoricLeviExponent
 theorem positiveParahoricLeviExponent_inv :
     positiveParahoricLeviExponent b K hK hπ hϖ ι hz hcomm ⟨z⁻¹, inv_mem_adjoinInv⟩ =
       (positiveParahoricExponent b K hK hπ hϖ ⟨ι z, hz⟩)⁻¹ := by
-  rw [positiveParahoricLeviExponent, adjoinInvLift_inv, Units.val_inv_eq_inv_val,
-    IsUnit.unit_spec, MonoidHom.comp_apply, submonoidComap_mk hz]
+  rw [positiveParahoricLeviExponent, adjoinInvLift_inv_eq_inv, MonoidHom.comp_apply,
+    submonoidComap_mk hz]
 
 /-- The exponent of `z⁻¹ ^ k * g`, for `g ∈ Δ⁺`, is `e(ι g) - k • e(ι z)`, written
 multiplicatively. -/
@@ -138,10 +138,8 @@ theorem positiveParahoricLeviExponent_eq {x : ((positiveParahoricMonoid b K ϖ).
     positiveParahoricLeviExponent b K hK hπ hϖ ι hz hcomm x =
       (positiveParahoricExponent b K hK hπ hϖ ⟨ι z, hz⟩)⁻¹ ^ k *
         positiveParahoricExponent b K hK hπ hϖ ⟨ι g, hg⟩ := by
-  rw [positiveParahoricLeviExponent, adjoinInvLift_eq hz hcomm _ _ hg hx, Units.val_pow_eq_pow_val,
-    Units.val_inv_eq_inv_val, IsUnit.unit_spec, MonoidHom.comp_apply, MonoidHom.comp_apply,
-    submonoidComap_mk hz,
-    submonoidComap_mk hg]
+  rw [positiveParahoricLeviExponent, adjoinInvLift_eq_inv_pow_mul hz hcomm _ _ hg hx,
+    MonoidHom.comp_apply, MonoidHom.comp_apply, submonoidComap_mk hz, submonoidComap_mk hg]
 
 /-- **The exponent in terms of cocharacters.** If `ι z = ν_s(ϖ)` and `ι g = q₁ ν_a(ϖ) q₂` with `s`,
 `a` antitone and `q₁`, `q₂ ∈ 𝒬`, the exponent of `z⁻¹ ^ k * g` is `a ∘ b - k • (s ∘ b)`. -/
@@ -200,12 +198,10 @@ theorem positiveParahoricLeviCharacter_apply (u : T → A) (μ : T → I → ℤ
     positiveParahoricLeviCharacter b K hK hπ hϖ ι hz hcomm u μ x =
       ∏ τ, u τ ^ ((positiveParahoricLeviExponent b K hK hπ hϖ ι hz hcomm x).toAdd ⬝ᵥ μ τ) := by
   obtain ⟨k, g, hg, hx⟩ := (mem_adjoinInv_iff hcomm).mp x.property
-  rw [positiveParahoricLeviCharacter, adjoinInvLift_eq hz hcomm _ _ hg hx,
-    positiveParahoricLeviExponent_eq hK hπ hϖ hz hcomm hg hx, Units.val_pow_eq_pow_val,
-    Units.val_inv_eq_inv_val, IsUnit.unit_spec, MonoidHom.comp_apply, MonoidHom.comp_apply,
-    submonoidComap_mk hz,
-    submonoidComap_mk hg, positiveParahoricCharacter_apply,
-    positiveParahoricCharacter_apply]
+  rw [positiveParahoricLeviCharacter, adjoinInvLift_eq_inv_pow_mul hz hcomm _ _ hg hx,
+    positiveParahoricLeviExponent_eq hK hπ hϖ hz hcomm hg hx, MonoidHom.comp_apply,
+    MonoidHom.comp_apply, submonoidComap_mk hz, submonoidComap_mk hg,
+    positiveParahoricCharacter_apply, positiveParahoricCharacter_apply]
   simp only [toAdd_mul, toAdd_pow, toAdd_inv, add_dotProduct, smul_dotProduct, neg_dotProduct]
   simp only [nsmul_eq_mul, _root_.zpow_add, _root_.zpow_neg, _root_.zpow_mul', zpow_natCast,
     Finset.prod_mul_distrib, Finset.prod_inv_distrib, Finset.prod_pow]
@@ -231,8 +227,8 @@ theorem positiveParahoricLeviCharacter_comp_inclusion (u : T → A) (μ : T → 
 theorem positiveParahoricLeviCharacter_inv (u : T → A) (μ : T → I → ℤ) :
     positiveParahoricLeviCharacter b K hK hπ hϖ ι hz hcomm u μ ⟨z⁻¹, inv_mem_adjoinInv⟩ =
       (positiveParahoricCharacter b K hK hπ hϖ u μ ⟨ι z, hz⟩)⁻¹ := by
-  rw [positiveParahoricLeviCharacter, adjoinInvLift_inv, Units.val_inv_eq_inv_val,
-    IsUnit.unit_spec, MonoidHom.comp_apply, submonoidComap_mk hz]
+  rw [positiveParahoricLeviCharacter, adjoinInvLift_inv_eq_inv, MonoidHom.comp_apply,
+    submonoidComap_mk hz]
 
 /-- **Uniqueness of the Levi character.** A homomorphism out of `Δ⁺.adjoinInv z` that agrees on
 `Δ⁺` with the weight character of the image under `ι` is the Levi character. -/
