@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Cylinder
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ContractibleAction.Basic
 import TauCeti.MeasureTheory.Integral.PolarCoord
@@ -715,6 +716,32 @@ theorem pairOfPantsCoreChart_mem_thricePuncturedSphereReal (z : ℝ × ℝ) :
   have h := truncation_subset 0 (pairOfPantsCoreChart_mem_preimage_truncation z)
   rwa [mem_thricePuncturedSphereReal_iff]
 
+/-- The core chart lies at height at most `0` on every end. -/
+theorem fst_positiveEndCoord_pairOfPantsCoreChart_nonpos (p : Puncture) (z : ℝ × ℝ) :
+    (positiveEndCoord p (pairOfPantsCoreChart z)).1 ≤ 0 :=
+  (mem_preimage_truncation_iff.1 (pairOfPantsCoreChart_mem_preimage_truncation z)).2 p
+
+open Puncture in
+/-- The circles at height `0` of the three ends lie at height at most `0` on every end. -/
+theorem fst_positiveEndCoord_endChart_zero_nonpos (q p : Puncture) (t : ℝ) :
+    (positiveEndCoord q (endChart p (0, t))).1 ≤ 0 := by
+  rcases eq_or_ne q inf with rfl | hq
+  · exact fst_positiveEndCoord_inf_endChart_zero_nonpos p t
+  rcases eq_or_ne p q with rfl | hpq
+  · simp [fst_positiveEndCoord_endChart]
+  rw [fst_positiveEndCoord, endSign_eq_one hq, one_mul]
+  refine re_endCoord_nonpos_of_le_norm_sub_endCenter hq ?_
+  have hw := norm_equivRealProdCLM_symm_endChart_zero_sub_endCenter p t
+  rcases eq_or_ne p inf with rfl | hp
+  · -- The circle at height `0` of the output end is the circle `‖w‖ = 2`.
+    rw [endCenter_inf, sub_zero, endScale_inf, show ‖(2 : ℂ)‖ = 2 by norm_num] at hw
+    have := norm_sub_norm_le (Complex.equivRealProdCLM.symm (endChart inf (0, t))) q.endCenter
+    linarith [q.norm_endCenter_le_one]
+  · have := one_sub_norm_sub_endCenter_le hp hq hpq.symm
+      (Complex.equivRealProdCLM.symm (endChart p (0, t)))
+    rw [hw, norm_endScale hp] at this
+    linarith
+
 /-- **The input loop of the core chart.** For `s = 0` the core chart runs through the collared
 concatenation of the end charts of the input ends `0` and `1` at height `0`, the circles of
 radius `1/2` about `0` and about `1`, both starting at `1/2`. -/
@@ -1258,6 +1285,21 @@ theorem norm_symm_pairOfPantsOutputCylinder (z : ℝ × ℝ) :
 theorem pairOfPantsOutputCylinder_mem_thricePuncturedSphereReal (z : ℝ × ℝ) :
     pairOfPantsOutputCylinder z ∈ thricePuncturedSphereReal :=
   mem_thricePuncturedSphereReal_of_two_le_norm (norm_symm_pairOfPantsOutputCylinder z).ge
+
+open Puncture in
+/-- The output cylinder lies at height at most `0` on every end. -/
+theorem fst_positiveEndCoord_pairOfPantsOutputCylinder_nonpos (p : Puncture) (z : ℝ × ℝ) :
+    (positiveEndCoord p (pairOfPantsOutputCylinder z)).1 ≤ 0 := by
+  have hn := norm_symm_pairOfPantsOutputCylinder z
+  rcases eq_or_ne p inf with rfl | hp
+  · refine fst_positiveEndCoord_inf_le_of_norm_le (fun h ↦ ?_) (by rw [hn]; simp)
+    rw [h, norm_zero] at hn
+    norm_num at hn
+  rw [fst_positiveEndCoord, endSign_eq_one hp, one_mul]
+  refine re_endCoord_nonpos_of_le_norm_sub_endCenter hp ?_
+  have := norm_sub_norm_le (Complex.equivRealProdCLM.symm (pairOfPantsOutputCylinder z))
+    p.endCenter
+  linarith [p.norm_endCenter_le_one]
 
 /-- **The output cylinder starts at the output loop of the core chart.** -/
 theorem pairOfPantsOutputCylinder_mk_zero (t : ℝ) :

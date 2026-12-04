@@ -29,6 +29,8 @@ ring of global sections of a perfect scheme, which is the zero ring for the empt
 * `IsPRadical.isHomeomorph_comap`: a `p`-radical ring map induces a homeomorphism of prime spectra.
 * `IsPRadical.bijective_comp`: if `p = 0` in `K` and `M` is a perfect ring, then precomposition
   with a `p`-radical map `i : K →+* L` is a bijection `(L →+* M) → (K →+* M)`.
+* `IsPRadical.liftEquiv`: the inverse of this bijection, the extension along `i`, as an
+  equivalence `(K →+* M) ≃ (L →+* M)`.
 
 ## References
 
@@ -91,5 +93,28 @@ theorem bijective_comp [hp : Fact p.Prime] (hK : (p : K) = 0) [PerfectRing M p] 
   have : CharP L p :=
     (CharP.charP_iff_prime_eq_zero hp.out).2 (by rw [← map_natCast i, hK, map_zero])
   exact ⟨PerfectRing.lift i j p, PerfectRing.lift_comp i j p⟩
+
+/-- **Ring maps into a perfect ring extend uniquely along a `p`-radical map**, as an equivalence:
+if `p = 0` in `K` and `M` is a perfect ring, a ring map `K →+* M` extends along `i` to `L →+* M`,
+with inverse `f ↦ f.comp i`. Unlike Mathlib's `PerfectRing.liftEquiv`, no `ExpChar` instance is
+assumed, so `M` may be the zero ring. -/
+noncomputable def liftEquiv [Fact p.Prime] (hK : (p : K) = 0) [PerfectRing M p] :
+    (K →+* M) ≃ (L →+* M) :=
+  (Equiv.ofBijective _ (bijective_comp i p hK)).symm
+
+@[simp]
+theorem liftEquiv_symm_apply [Fact p.Prime] (hK : (p : K) = 0) [PerfectRing M p] (f : L →+* M) :
+    (liftEquiv i p hK).symm f = f.comp i :=
+  (rfl)
+
+@[simp]
+theorem liftEquiv_comp [Fact p.Prime] (hK : (p : K) = 0) [PerfectRing M p] (j : K →+* M) :
+    (liftEquiv i p hK j).comp i = j := by
+  simpa only [liftEquiv_symm_apply] using (liftEquiv i p hK).symm_apply_apply j
+
+@[simp]
+theorem liftEquiv_comp_self [Fact p.Prime] (hK : (p : K) = 0) [PerfectRing M p] (f : L →+* M) :
+    liftEquiv i p hK (f.comp i) = f := by
+  simpa only [liftEquiv_symm_apply] using (liftEquiv i p hK).apply_symm_apply f
 
 end IsPRadical
