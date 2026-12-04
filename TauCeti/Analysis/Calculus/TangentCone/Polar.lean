@@ -97,7 +97,8 @@ theorem exists_hasFDerivAt_neg_isMinOn_iff :
   -- Correct `-φ (y - x)` by its positive part on `S`; the correction is `o(‖y - x‖)`.
   have hx : S.indicator (fun y ↦ max (φ (y - x)) 0) x = 0 :=
     indicator_apply_eq_zero.2 fun _ ↦ by simp
-  refine ⟨fun y ↦ -φ (y - x) + S.indicator (fun y ↦ max (φ (y - x)) 0) y, ?_, fun y hy ↦ ?_⟩
+  refine ⟨fun y ↦ -φ (y - x) + S.indicator (fun y ↦ max (φ (y - x)) 0) y, ?_,
+    isMinOn_iff.2 fun y hy ↦ ?_⟩
   · rw [hasFDerivAt_iff_isLittleO_nhds_zero]
     refine Asymptotics.IsLittleO.of_bound fun ε hε ↦ ?_
     have hS := eventually_apply_sub_le_mul_norm_sub_of_posTangentConeAt hφ hε
@@ -109,9 +110,14 @@ theorem exists_hasFDerivAt_neg_isMinOn_iff :
     filter_upwards [hS0] with k hk
     have hεk : 0 ≤ ε * ‖k‖ := by positivity
     by_cases hkS : x + k ∈ S
-    · simpa [-map_sub, hx, indicator_of_mem hkS, abs_of_nonneg] using ⟨hk hkS, hεk⟩
+    · have hmax : |max (φ k) 0| ≤ ε * ‖k‖ := by
+        rw [abs_of_nonneg (le_max_right _ _)]
+        exact max_le (hk hkS) hεk
+      simp only [add_sub_cancel_left, indicator_of_mem hkS, hx, sub_self, map_zero, neg_zero,
+        add_zero, sub_zero, neg_apply, sub_neg_eq_add, Real.norm_eq_abs]
+      rwa [add_comm (-φ k), neg_add_cancel_right]
     · simpa [-map_sub, hx, indicator_of_notMem hkS] using hεk
-  · simp only [mem_ofPred_eq, sub_self, map_zero, neg_zero, hx, add_zero, indicator_of_mem hy]
+  · simp only [sub_self, map_zero, neg_zero, hx, add_zero, indicator_of_mem hy]
     linarith [le_max_left (φ (y - x)) 0]
 
 end TauCeti

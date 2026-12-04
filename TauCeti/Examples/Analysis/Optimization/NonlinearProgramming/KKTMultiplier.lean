@@ -81,10 +81,10 @@ example : ¬ ∀ φ : StrongDual ℝ ℝ,
   -- The objective `x` has a minimum at `0` on the feasible set `{0}`, but no multiplier.
   have hmin : IsLocalMinOn id (feasibleSet (fun _ : Unit ↦ fun x : ℝ ↦ x ^ 2)
       (Empty.elim : Empty → ℝ → ℝ)) 0 :=
-    IsMinOn.isLocalMinOn fun y hy ↦ by
+    (isMinOn_iff.2 fun y hy ↦ by
       have hy0 : y = 0 :=
         pow_eq_zero_iff two_ne_zero |>.1 <| le_antisymm ((mem_feasibleSet.1 hy).1 ()) (sq_nonneg y)
-      simp [hy0]
+      simp [hy0]).isLocalMinOn
   obtain ⟨p, hp⟩ := hmin.kktMultipliers_nonempty differentiableAt_id hG
   have h := fderiv_add_sum_add_sum_eq_zero_iff_forall.1
     (mem_kktMultipliers.1 hp).fderiv_add_sum_add_sum_eq_zero 1
