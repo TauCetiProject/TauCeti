@@ -26,9 +26,10 @@ decomposition groups, and preserves the `q`-power Frobenius condition on residue
 * `ValuationSubring.decompositionSubgroupComap` (`ValuationSubring.coe_decompositionSubgroupComap`,
   `ValuationSubring.decompositionSubgroupComap_injective`): the induced injective homomorphism
   `(A.comap (c : L' →+* L)).decompositionSubgroup K' →* A.decompositionSubgroup K`.
-* `ValuationSubring.restrict_smul`, `ValuationSubring.residueField_mapEquiv_restrict_smul`:
+* `ValuationSubring.ringEquivRestrict_smul_decompositionSubgroupComap`,
+  `ValuationSubring.residueField_mapEquiv_ringEquivRestrict_smul_decompositionSubgroupComap`:
   equivariance of the restricted ring isomorphism `A' ≃+* A` and its induced residue-field
-  isomorphism.
+  isomorphism along `decompositionSubgroupComap`.
 * `ValuationSubring.residue_smul_decompositionSubgroupComap_eq_pow_iff`: compatibility with the
   `q`-power Frobenius action on residue fields.
 * `ValuationSubring.decompositionSubgroupComap_mem_inertiaSubgroup_iff`,
@@ -93,7 +94,8 @@ theorem decompositionSubgroupComap_injective :
 
 /-- The restricted isomorphism `A.comap (c : L' →+* L) ≃+* A` intertwines the
 decomposition-group actions. -/
-theorem restrict_smul (g : (A.comap (c : L' →+* L)).decompositionSubgroup K')
+theorem ringEquivRestrict_smul_decompositionSubgroupComap
+    (g : (A.comap (c : L' →+* L)).decompositionSubgroup K')
     (x : A.comap (c : L' →+* L)) :
     c.restrict (A.comap (c : L' →+* L)) A (fun _ ↦ mem_comap) (g • x) =
       A.decompositionSubgroupComap c φ hφ g •
@@ -103,7 +105,7 @@ theorem restrict_smul (g : (A.comap (c : L' →+* L)).decompositionSubgroup K')
       c.restrict_apply_coe (A.comap (c : L' →+* L)) A (fun _ ↦ mem_comap), hφ]
 
 /-- The induced residue-field isomorphism intertwines the decomposition-group actions. -/
-theorem residueField_mapEquiv_restrict_smul
+theorem residueField_mapEquiv_ringEquivRestrict_smul_decompositionSubgroupComap
     (g : (A.comap (c : L' →+* L)).decompositionSubgroup K')
     (r : ResidueField (A.comap (c : L' →+* L))) :
     ResidueField.mapEquiv (c.restrict (A.comap (c : L' →+* L)) A (fun _ ↦ mem_comap)) (g • r) =
@@ -111,7 +113,7 @@ theorem residueField_mapEquiv_restrict_smul
         ResidueField.mapEquiv (c.restrict (A.comap (c : L' →+* L)) A (fun _ ↦ mem_comap)) r := by
   obtain ⟨x, rfl⟩ := residue_surjective r
   simp only [← ResidueField.residue_smul, ResidueField.mapEquiv_apply, ResidueField.map_residue,
-    RingEquiv.coe_toRingHom, A.restrict_smul c φ hφ g x]
+    RingEquiv.coe_toRingHom, A.ringEquivRestrict_smul_decompositionSubgroupComap c φ hφ g x]
 
 /-- `decompositionSubgroupComap` acts as `r ↦ r ^ q` on `ResidueField A` iff `g` does on `A'`. -/
 theorem residue_smul_decompositionSubgroupComap_eq_pow_iff
@@ -121,7 +123,8 @@ theorem residue_smul_decompositionSubgroupComap_eq_pow_iff
   let e := ResidueField.mapEquiv (c.restrict (A.comap (c : L' →+* L)) A (fun _ ↦ mem_comap))
   rw [e.surjective.forall]
   refine forall_congr' fun r ↦ ?_
-  rw [← A.residueField_mapEquiv_restrict_smul c φ hφ g r, ← map_pow]
+  rw [← A.residueField_mapEquiv_ringEquivRestrict_smul_decompositionSubgroupComap c φ hφ g r,
+    ← map_pow]
   exact e.injective.eq_iff
 
 /-- `decompositionSubgroupComap` maps `g` into `A.inertiaSubgroup K` iff `g` is inertial. -/
