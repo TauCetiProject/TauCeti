@@ -39,6 +39,15 @@ theorem IsLyndon.flatten_replicate_lt (hv : v.IsLyndon) (huv : u < v) (m : ℕ) 
     rw [replicate_succ, flatten_cons]
     exact (append_left_lt ih).trans ((hv.append_lt_iff hu).mpr huv)
 
+/-- Every power of a word smaller than a Lyndon word is smaller than every positive
+power of that Lyndon word. -/
+theorem IsLyndon.flatten_replicate_lt_flatten_replicate
+    (hv : v.IsLyndon) (huv : u < v) (m : ℕ) {n : ℕ} (hn : n ≠ 0) :
+    (replicate m u).flatten < (replicate n v).flatten := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+  rw [replicate_succ, flatten_cons]
+  exact Lex.append_right (· < ·) _ (hv.flatten_replicate_lt huv m)
+
 /-- Powers of Lyndon words of the same positive length are strictly ordered exactly
 when their roots are. The common length is expressed as equality of the products of
 the exponents and root lengths. -/
@@ -62,10 +71,7 @@ theorem IsLyndon.flatten_replicate_lt_flatten_replicate_iff
         rw [replicate_succ, flatten_cons]
         exact (prefix_append _ _).le'
       exact (not_lt_of_ge (hlt.trans_le hle).le h).elim
-  · intro huv
-    obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
-    rw [replicate_succ, flatten_cons]
-    exact Lex.append_right (· < ·) _ (hv.flatten_replicate_lt huv m)
+  · exact fun huv ↦ hv.flatten_replicate_lt_flatten_replicate huv m hn
 
 /-- Extending two Lyndon words to a common positive multiple of their lengths preserves
 and reflects their lexicographic order. -/
