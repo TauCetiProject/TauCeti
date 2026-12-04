@@ -56,7 +56,6 @@ lemma NatTrans.isPullback_of_preimage_range {J : Type u} [Category.{v} J]
 noncomputable def Subfunctor.preimageIsoRangeInf {C : Type u} [Category.{v} C]
     {V' V : C ⥤ Type w} (u : V' ⟶ V) [Mono u] (U : Subfunctor V) :
     (U.preimage u).toFunctor ≅ (Subfunctor.range u ⊓ U).toFunctor :=
-  haveI : IsIso (Subfunctor.toRange u) := inferInstance
   have hinv_u : inv (Subfunctor.toRange u) ≫ u = (Subfunctor.range u).ι :=
     (IsIso.inv_comp_eq (Subfunctor.toRange u)).mpr (Subfunctor.toRange_ι u).symm
   have hhom : Subfunctor.range ((U.preimage u).ι ≫ u) ≤ Subfunctor.range u ⊓ U := by
@@ -65,24 +64,14 @@ noncomputable def Subfunctor.preimageIsoRangeInf {C : Type u} [Category.{v} C]
   have hinv : Subfunctor.range (Subfunctor.homOfLe (inf_le_left : Subfunctor.range u ⊓ U ≤
       Subfunctor.range u) ≫ inv (Subfunctor.toRange u)) ≤ U.preimage u := by
     rintro c _ ⟨y, rfl⟩
-    rw [Subfunctor.preimage_obj, Set.mem_preimage]
-    have hcomp : (Subfunctor.homOfLe (inf_le_left : Subfunctor.range u ⊓ U ≤ Subfunctor.range u) ≫
-        inv (Subfunctor.toRange u)) ≫ u = (Subfunctor.range u ⊓ U).ι := by
-      rw [Category.assoc, hinv_u, Subfunctor.homOfLe_ι]
-    have happ : u.app c ((Subfunctor.homOfLe (inf_le_left : Subfunctor.range u ⊓ U ≤
-        Subfunctor.range u) ≫ inv (Subfunctor.toRange u)).app c y) = y.val := by
-      simpa [Subfunctor.ι_app] using congrArg (fun f ↦ f.app c y) hcomp
-    rw [happ]
-    exact y.property.2
+    have hval : u.app c ((inv ((Subfunctor.toRange u).app c)) ⟨y.val, y.property.1⟩) = y.val := by
+      simpa using
+        ConcreteCategory.congr_hom (NatTrans.congr_app hinv_u c) ⟨y.val, y.property.1⟩
+    simpa [Subfunctor.preimage_obj, hval] using y.property.2
   { hom := Subfunctor.lift ((U.preimage u).ι ≫ u) hhom
     inv := Subfunctor.lift (Subfunctor.homOfLe inf_le_left ≫ inv (Subfunctor.toRange u)) hinv
-    hom_inv_id := (cancel_mono (U.preimage u).ι).mp <| (cancel_mono u).mp <| by
-      rw [Category.assoc, Category.assoc, Subfunctor.lift_ι_assoc _ hinv, Category.assoc, hinv_u,
-        Subfunctor.homOfLe_ι, Subfunctor.lift_ι _ hhom, Category.id_comp]
-    inv_hom_id := (cancel_mono (Subfunctor.range u ⊓ U).ι).mp <| by
-      rw [Category.assoc, Subfunctor.lift_ι _ hhom, ← Category.assoc,
-        Subfunctor.lift_ι _ hinv, Category.assoc, hinv_u, Subfunctor.homOfLe_ι,
-        Category.id_comp] }
+    hom_inv_id := (cancel_mono (U.preimage u).ι).mp <| (cancel_mono u).mp <| by simp [hinv_u]
+    inv_hom_id := (cancel_mono (Subfunctor.range u ⊓ U).ι).mp <| by simp [hinv_u] }
 
 @[reassoc (attr := simp)]
 lemma Subfunctor.preimageIsoRangeInf_hom_ι {C : Type u} [Category.{v} C]
@@ -98,9 +87,7 @@ lemma Subfunctor.preimageIsoRangeInf_hom_comp_left {C : Type u} [Category.{v} C]
     (Subfunctor.preimageIsoRangeInf u U).hom ≫
         Subfunctor.homOfLe (inf_le_left : Subfunctor.range u ⊓ U ≤ Subfunctor.range u) =
       (U.preimage u).ι ≫ Subfunctor.toRange u :=
-  (cancel_mono (Subfunctor.range u).ι).mp <| by
-    rw [Category.assoc, Subfunctor.homOfLe_ι, Category.assoc, Subfunctor.toRange_ι,
-      Subfunctor.preimageIsoRangeInf_hom_ι]
+  (cancel_mono (Subfunctor.range u).ι).mp <| by simp
 
 @[reassoc (attr := simp)]
 lemma Subfunctor.preimageIsoRangeInf_hom_comp_right {C : Type u} [Category.{v} C]
@@ -108,8 +95,6 @@ lemma Subfunctor.preimageIsoRangeInf_hom_comp_right {C : Type u} [Category.{v} C
     (Subfunctor.preimageIsoRangeInf u U).hom ≫
         Subfunctor.homOfLe (inf_le_right : Subfunctor.range u ⊓ U ≤ U) =
       U.fromPreimage u :=
-  (cancel_mono U.ι).mp <| by
-    rw [Category.assoc, Subfunctor.homOfLe_ι, Subfunctor.fromPreimage_ι,
-      Subfunctor.preimageIsoRangeInf_hom_ι]
+  (cancel_mono U.ι).mp <| by simp [Subfunctor.fromPreimage_ι]
 
 end CategoryTheory
