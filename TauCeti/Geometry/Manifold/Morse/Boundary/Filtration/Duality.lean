@@ -80,10 +80,11 @@ In the namespace `TauCeti.MorseBoundaryCoeffs`:
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 
-* `morseCohomologyOnEquivNegHomologyOn`: mod-two duality for the bands of a Morse–Smale
-  pseudo-gradient.
-* `signedMorseCohomologyOnEquivNegHomologyOn`: integral duality for the bands of a Morse–Smale
-  pseudo-gradient on an oriented manifold.
+* `morseCohomologyOnEquivNegHomologyOn`, `morseCohomologyOnEquivNegHomologyOn_homologyπ`: mod-two
+  duality for the bands of a Morse–Smale pseudo-gradient, and its value on classes.
+* `signedMorseCohomologyOnEquivNegHomologyOn`,
+  `signedMorseCohomologyOnEquivNegHomologyOn_homologyπ`: integral duality for the bands of a
+  Morse–Smale pseudo-gradient on an oriented manifold, and its value on classes.
 
 ## References
 
@@ -335,7 +336,7 @@ theorem IsMorseSmale.morseBoundaryCoeffs_neg_coeff (q p : criticalPoints 𝓘(�
       (-1) ^ manifoldMorseIndex 𝓘(ℝ, E) f p * (hMS.morseBoundaryCoeffs hf).coeff
         (Set.equivOfEq criticalPoints_neg p) (Set.equivOfEq criticalPoints_neg q) := by
   rw [IsMorseSmale.morseBoundaryCoeffs_coeff, IsMorseSmale.morseBoundaryCoeffs_coeff,
-    hMS.morseBoundaryCoeff_neg hf, show (-1 : ZMod 2) = 1 from rfl, one_pow, one_mul]
+    hMS.morseBoundaryCoeff_neg hf, CharTwo.neg_one_eq_one, one_pow, one_mul]
 
 /-- **Mod-two duality for the bands of a Morse function.** For a Morse–Smale pseudo-gradient `X`
 adapted to a Morse function `f` on a compact manifold of dimension `n`, and `t` the image of `s`
@@ -349,9 +350,38 @@ noncomputable def IsMorseSmale.morseCohomologyOnEquivNegHomologyOn {i k : ℕ}
   (hMS.morseBoundaryCoeffs hf).cohomologyOnEquivNegHomologyOn hf hst
     (hMS.morseBoundaryCoeffs_neg_coeff hf) hik
 
+/-- **Mod-two duality on classes.** The mod-two duality for the bands of a Morse function sends the
+class of a cocycle of `f` to the class of the same cocycle read as a cycle of `-f`. -/
+theorem IsMorseSmale.morseCohomologyOnEquivNegHomologyOn_homologyπ {i k : ℕ}
+    (hik : i + k = finrank ℝ E)
+    (x : ((hMS.morseBoundaryCoeffs hf).cochainComplexOn s).cycles i) :
+    hMS.morseCohomologyOnEquivNegHomologyOn hf hst hik
+        (((hMS.morseBoundaryCoeffs hf).cochainComplexOn s).homologyπ i x) =
+      (((hMS.neg hf).morseBoundaryCoeffs hf.neg).complexOn t).homologyπ k
+        ((((hMS.neg hf).morseBoundaryCoeffs hf.neg).complexOn t).liftCycles
+          (((hMS.morseBoundaryCoeffs hf).cochainComplexOn s).iCycles i ≫
+            ModuleCat.ofHom ((hMS.morseBoundaryCoeffs hf).dualToNegChain hf hst i k))
+          (k - 1) (by rcases k with _ | k <;> simp)
+          ((hMS.morseBoundaryCoeffs hf).iCycles_comp_ofHom_dualToNegChain_comp_d hf hst
+            (hMS.morseBoundaryCoeffs_neg_coeff hf) i k) x) :=
+  (hMS.morseBoundaryCoeffs hf).cohomologyOnEquivNegHomologyOn_homologyπ hf hst
+    (hMS.morseBoundaryCoeffs_neg_coeff hf) hik x
+
 variable (𝔬 : MorseOrientation f X) (oM : Manifold.Orientation 𝓘(ℝ, E) M (Fin (finrank ℝ E)))
   {R : Type*} [CommRing R]
   (hsq : hX.signedMorseBoundary 𝔬 hf R ∘ₗ hX.signedMorseBoundary 𝔬 hf R = 0)
+
+/-- The integral boundary coefficients of `-f` for `-X` and the dual orientation data are the
+transposes of those of `f` up to the sign `(-1) ^ ind_f p`. -/
+theorem IsMorseSmale.signedMorseBoundaryCoeffs_dual_coeff (q p : criticalPoints 𝓘(ℝ, E) (-f)) :
+    ((hX.neg hf).signedMorseBoundaryCoeffs (𝔬.dual hX hf oM) hf.neg R
+        ((hMS.signedMorseBoundary_dual_comp_signedMorseBoundary_dual_eq_zero_iff 𝔬 hf oM).2
+          hsq)).coeff q p =
+      (-1) ^ manifoldMorseIndex 𝓘(ℝ, E) f p * (hX.signedMorseBoundaryCoeffs 𝔬 hf R hsq).coeff
+        (Set.equivOfEq criticalPoints_neg p) (Set.equivOfEq criticalPoints_neg q) := by
+  rw [signedMorseBoundaryCoeffs_coeff, signedMorseBoundaryCoeffs_coeff,
+    hMS.signedMorseBoundaryCoeff_dual 𝔬 hf oM]
+  simp
 
 /-- **Integral duality for the bands of a Morse function.** For a Morse–Smale pseudo-gradient `X`
 adapted to a Morse function `f` on a compact manifold of dimension `n` oriented by `oM`, and `t`
@@ -367,10 +397,28 @@ noncomputable def IsMorseSmale.signedMorseCohomologyOnEquivNegHomologyOn {i k : 
         ((hMS.signedMorseBoundary_dual_comp_signedMorseBoundary_dual_eq_zero_iff 𝔬 hf oM).2
           hsq)).complexOn t).homology k :=
   (hX.signedMorseBoundaryCoeffs 𝔬 hf R hsq).cohomologyOnEquivNegHomologyOn hf hst
-    (fun q p ↦ by
-      rw [signedMorseBoundaryCoeffs_coeff, signedMorseBoundaryCoeffs_coeff,
-        hMS.signedMorseBoundaryCoeff_dual 𝔬 hf oM]
-      simp) hik
+    (hMS.signedMorseBoundaryCoeffs_dual_coeff hf 𝔬 oM hsq) hik
+
+/-- **Integral duality on classes.** The integral duality for the bands of a Morse function sends
+the class of a cocycle of `f` to the class of the same cocycle read as a cycle of `-f`. -/
+theorem IsMorseSmale.signedMorseCohomologyOnEquivNegHomologyOn_homologyπ {i k : ℕ}
+    (hik : i + k = finrank ℝ E)
+    (x : ((hX.signedMorseBoundaryCoeffs 𝔬 hf R hsq).cochainComplexOn s).cycles i) :
+    hMS.signedMorseCohomologyOnEquivNegHomologyOn hf hst 𝔬 oM hsq hik
+        (((hX.signedMorseBoundaryCoeffs 𝔬 hf R hsq).cochainComplexOn s).homologyπ i x) =
+      (((hX.neg hf).signedMorseBoundaryCoeffs (𝔬.dual hX hf oM) hf.neg R
+        ((hMS.signedMorseBoundary_dual_comp_signedMorseBoundary_dual_eq_zero_iff 𝔬 hf oM).2
+          hsq)).complexOn t).homologyπ k
+        ((((hX.neg hf).signedMorseBoundaryCoeffs (𝔬.dual hX hf oM) hf.neg R
+          ((hMS.signedMorseBoundary_dual_comp_signedMorseBoundary_dual_eq_zero_iff 𝔬 hf oM).2
+            hsq)).complexOn t).liftCycles
+          (((hX.signedMorseBoundaryCoeffs 𝔬 hf R hsq).cochainComplexOn s).iCycles i ≫
+            ModuleCat.ofHom ((hX.signedMorseBoundaryCoeffs 𝔬 hf R hsq).dualToNegChain hf hst i k))
+          (k - 1) (by rcases k with _ | k <;> simp)
+          ((hX.signedMorseBoundaryCoeffs 𝔬 hf R hsq).iCycles_comp_ofHom_dualToNegChain_comp_d hf
+            hst (hMS.signedMorseBoundaryCoeffs_dual_coeff hf 𝔬 oM hsq) i k) x) :=
+  (hX.signedMorseBoundaryCoeffs 𝔬 hf R hsq).cohomologyOnEquivNegHomologyOn_homologyπ hf hst
+    (hMS.signedMorseBoundaryCoeffs_dual_coeff hf 𝔬 oM hsq) hik x
 
 end IsAdaptedPseudoGradient
 
