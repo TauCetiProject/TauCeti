@@ -363,7 +363,6 @@ theorem variationMeasure_toReal_schwarzRearrangement_eq_withDensity (u : W1p mu 
   rw [← ofReal_norm, innerSL_apply_norm, ofReal_norm]
 
 /-- The `L¹` norm of `W1p.value (W1p.schwarzRearrangement u)` equals that of `(W1p.value u)⁺`. -/
-@[simp]
 theorem norm_value_schwarzRearrangement_eq_posPart (u : W1p mu ⊤ 1) :
     ‖W1p.value (W1p.schwarzRearrangement u)‖ = ‖Lp.posPart (W1p.value u)‖ := by
   have hu_int := W1p.integrable_value u
@@ -545,7 +544,6 @@ theorem variationMeasure_toReal_schwarzRearrangementNorm_eq_withDensity (u : W1p
   rw [← ofReal_norm, innerSL_apply_norm, ofReal_norm]
 
 /-- Absolute-value Schwarz rearrangement preserves the `L¹` value norm. -/
-@[simp]
 theorem norm_value_schwarzRearrangementNorm (u : W1p mu ⊤ 1) :
     ‖W1p.value (W1p.schwarzRearrangementNorm u)‖ = ‖W1p.value u‖ := by
   have hae := W1p.value_posPart_add_posPart_neg_ae ENNReal.one_ne_top u
