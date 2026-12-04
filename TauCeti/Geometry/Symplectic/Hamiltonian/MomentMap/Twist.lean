@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Module.DoubleDual
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Section
 import TauCeti.Analysis.Calculus.DifferentialForm.Gradient
 import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.TangentLattice
+import TauCeti.Geometry.Manifold.GroupAction.InvariantForm
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree
 
 /-!
@@ -197,7 +198,7 @@ theorem mfderiv_momentTwist {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
   rw [hφ, mfderiv_comp x hA hι, ContinuousLinearMap.comp_apply, mfderiv_prod_eq_add_apply hA,
     add_comm, h1, h2]
   congr 1
-  exact mfderiv_mulInvariantExp_smul (I := I) (G := G) x _ _
+  exact mfderiv_mulInvariantExp_smul_const (I := I) (G := G) x _ _
 
 section Invariant
 
@@ -284,8 +285,7 @@ theorem eval₂_mfderiv_momentTwist (h : σ.HamiltonianTorusData μ) {k : Strong
     fderiv ℝ k (c x)
       (LinearMap.toContinuousLinearMap (h.toIsMomentMap.differential x w) : StrongDual ℝ E)
   have hpres : SmoothBundleForm.eval₂ σ (g • x) (A v) (A w) = SmoothBundleForm.eval₂ σ x v w :=
-    (SmoothForm.eval₂_mpullback _ (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ x _
-      _).symm.trans (by rw [h.mpullback_smul])
+    SmoothForm.eval₂_mfderiv_smul_of_mpullback_smul_eq (I := I) h.mpullback_smul g x v w
   have horb : SmoothBundleForm.eval₂ σ (g • x) (fundamentalVectorField I' η (g • x))
       (fundamentalVectorField I' ζ (g • x)) = 0 :=
     h.eval₂_fundamentalVectorField_fundamentalVectorField _ _ _

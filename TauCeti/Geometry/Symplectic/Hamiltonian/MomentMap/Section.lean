@@ -68,7 +68,7 @@ Unqualified names below are in the namespace `TauCeti.SmoothTwoForm.HamiltonianT
 
 * `TauCeti.mfderiv_torusAngleMap_inl`, `TauCeti.mfderiv_torusAngleMap_inr`,
   `TauCeti.mfderiv_torusAngleMap`: the differential of the angle map.
-* `TauCeti.mfderiv_mulInvariantExp_smul`: the differential `Y ↦ Y_M` of the orbit map
+* `TauCeti.mfderiv_mulInvariantExp_smul_const`: the differential `Y ↦ Y_M` of the orbit map
   `X ↦ exp X • y`.
 * `eval₂_fundamentalVectorField_mfderiv_smul`: `σ(ξ_M, d(g •) v) = dμ_x(v)(ξ)` at `g • x`.
 * `eval₂_fundamentalVectorField_mfderiv_smul_section`: `σ(Y_M, d(g •)(ds b)) = b Y` along a
@@ -208,7 +208,7 @@ theorem mfderiv_torusAngleMap_inl {s : StrongDual ℝ E → M} {U : Set (StrongD
 omit [FiniteDimensional ℝ E'] [IsManifold I' ∞ M] in
 /-- **The differential of the exponential orbit map.** The map `X ↦ exp X • y` from `𝔤 = E` to `M`
 has differential `Y ↦ Y_M (exp X • y)` at `X`. -/
-theorem mfderiv_mulInvariantExp_smul (y : M) (X Y : E) :
+theorem mfderiv_mulInvariantExp_smul_const (y : M) (X Y : E) :
     mfderiv 𝓘(ℝ, E) I' (fun X : E ↦ mulInvariantExp (I := I) (G := G) (X : GroupLieAlgebra I G) • y)
         X Y =
       fundamentalVectorField (I := I) (G := G) I' (Y : GroupLieAlgebra I G)
