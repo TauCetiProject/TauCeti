@@ -345,7 +345,8 @@ private theorem summable_coe_pow_apply_and_tsum_mem_amiceCoeff {x : AmiceRing R}
   · exact (norm_coe_pow_apply_le x k n).trans (hM k hk).le
 
 /-- **The geometric series in the Amice ring**: over a complete ultrametric normed commutative
-ring, if the Gauss norm of `x` is less than `1`, then `1 - x` is a unit, with inverse `∑_k xᵏ`. -/
+ring, if the Gauss norm of `x` is less than `1`, then `1 - x` is a unit. The proof inverts it by
+the coefficientwise geometric series `∑_k xᵏ`. -/
 theorem isUnit_one_sub {x : AmiceRing R} (hx : laurentGaussNorm 1 (x : ℤ → R) < 1) :
     IsUnit (1 - x) := by
   set r := laurentGaussNorm 1 (x : ℤ → R)
