@@ -260,9 +260,8 @@ theorem bijective_cochainToNegChain (hst : -s = t) {i k : ℕ} (hik : k + i = fi
   · -- The cochain with values `c q * (-1) ^ ((i + 1).choose 2)` is sent to `c`.
     refine ⟨ModuleCat.ofHom (ULift.moduleEquiv.symm.toLinearMap ∘ₗ Finsupp.linearCombination R
       fun p ↦ c (e.symm p) * (-1) ^ (i + 1).choose 2), Finsupp.ext fun q ↦ ?_⟩
-    rw [cochainToNegChain_apply C hf hst hik, ModuleCat.hom_ofHom, LinearMap.comp_apply,
-      Finsupp.linearCombination_single, one_smul, e.symm_apply_apply]
-    simp [mul_assoc, neg_one_pow_mul_neg_one_pow]
+    rw [cochainToNegChain_apply C hf hst hik]
+    simp [e, mul_assoc, neg_one_pow_mul_neg_one_pow]
 
 /-- **The coboundary of `f` is the boundary of `-f`.** Reading cochains of `f` with values in `s`
 as chains of `-f` with values in `-s` carries the coboundary `a ↦ a ∘ ∂` of `f` from index `i` to
@@ -280,8 +279,8 @@ theorem cochainToNegChain_comp_boundaryOn (hst : -s = t) (i k : ℕ)
     let _ := Fintype.ofFinite (MorseGenerators E (-f) (k + 1) t)
     set e := hf.morseGeneratorsNegEquiv (j := k + 1) (k := i) (by omega) hst
     ext q
-    have hq : manifoldMorseIndex 𝓘(ℝ, E) f q.val = i + 1 :=
-      (hf.morseGeneratorsNegEquiv hik hst q).property.1
+    have hq : manifoldMorseIndex 𝓘(ℝ, E) f q.val = i + 1 := by
+      simpa using (hf.morseGeneratorsNegEquiv hik hst q).property.1
     -- The value of `a` on the boundary of `q` is the sum of its values at the critical points `r`
     -- of index `i` weighted by the boundary coefficients from `q` to `r`.
     have hlin (c : MorseGenerators E f i s →₀ R) :
