@@ -68,17 +68,17 @@ closure of `ℤ` in `K`. -/
 @[simp]
 theorem index_toSubalgebra (O : NumberFieldOrder K) :
     IntegralOrder.index O.toSubalgebra = O.index := by
-  rw [IntegralOrder.index_def, index_eq_addSubgroup_index, AddSubgroup.relIndex]
-  -- identify the integral closure, as an additive subgroup of `K`, with `𝓞 K`
-  let e : (Subalgebra.toSubmodule (integralClosure ℤ K)).toAddSubgroup →+ 𝓞 K :=
-    { toFun x := ⟨x.val, x.property⟩, map_zero' := rfl, map_add' _ _ := rfl }
-  rw [← AddSubgroup.index_comap_of_surjective _ (f := e) fun y => ⟨⟨y.val, y.property⟩, rfl⟩]
-  refine congrArg AddSubgroup.index (AddSubgroup.ext fun x => ?_)
-  rw [AddSubgroup.mem_comap, Submodule.mem_toAddSubgroup, Subalgebra.mem_toSubmodule,
-    mem_toRingOfIntegers, AddSubgroup.mem_addSubgroupOf, Submodule.mem_toAddSubgroup,
-    Subalgebra.mem_toSubmodule]
-  -- `e x` has the same underlying element of `K` as `x`, by construction of `e`
-  exact Iff.rfl
+  let f : 𝓞 K →+ K := (algebraMap (𝓞 K) K).toAddMonoidHom
+  -- the coercion `𝓞 K → K` has image the integral closure and pulls `O` back to its copy in `𝓞 K`
+  have hrange : f.range = (Subalgebra.toSubmodule (integralClosure ℤ K)).toAddSubgroup := by
+    ext x
+    simp [f, mem_integralClosure_iff, IsIntegralClosure.isIntegral_iff (A := 𝓞 K)]
+  have hcomap : (Subalgebra.toSubmodule O.toSubalgebra).toAddSubgroup.comap f =
+      (Subalgebra.toSubmodule O.toRingOfIntegers).toAddSubgroup := by
+    ext x
+    simp [f]
+  rw [IntegralOrder.index_def, index_eq_addSubgroup_index, ← hcomap, AddSubgroup.index_comap,
+    hrange]
 
 /-- **Finiteness of overorders.** An order of a number field is contained in only finitely many
 orders. -/
