@@ -106,6 +106,25 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] {H : Puncture → ℝ → M → ℝ}
   {e : M → F}
 
+omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace M] in
+/-- The core-perturbed datum `K + δ_s ds + δ_t dt` as a one-form on `ℂ`: its components are
+`K_s + δ_s` and `K_t + δ_t` in the real coordinates of `S`, and beyond the height `2` on an end `q`
+whose core contains the support of `δ` it is `H_q(t) dt`. -/
+private theorem exists_eq_pairOfPantsPerturbation_add {δs δt : ℝ × ℝ → M → ℝ} {D : Set (ℝ × ℝ)}
+    {q : Puncture} (hcore : ∀ z ∈ D, (positiveEndCoord q z).1 ≤ 1)
+    (hs : ∀ z ∉ D, δs z = 0) (ht : ∀ z ∉ D, δt z = 0) :
+    ∃ K : ℂ → M → ℂ →L[ℝ] ℝ,
+      ((fun z x ↦ K (equivRealProdCLM.symm z) x 1) =
+        fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1 + δs z x) ∧
+      ((fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) =
+        fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I + δt z x) ∧
+      ∀ w x, 2 ≤ q.endSign * (q.endCoord w).re →
+        K w x = H q (q.endCoord w).im x • q.endAngularForm w :=
+  ⟨fun w x ↦ pairOfPantsPerturbation H w x +
+      (δs (equivRealProdCLM w) x • reCLM + δt (equivRealProdCLM w) x • imCLM),
+    by funext z x; simp, by funext z x; simp,
+    fun _ x hw ↦ pairOfPantsPerturbation_add_eq_smul_endAngularForm hcore hs ht hw x⟩
+
 section Solution
 
 variable [IsManifold I (⊤ : ℕ∞) M] {ω : SmoothTwoForm I M}
@@ -150,21 +169,12 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_pairOfPa
         TendstoUniformly (fun n t ↦ e (u (endChart q (q.endSign * σ n, t)))) (e ∘ y) atTop ∧
         ∀ t, Tendsto (fun n ↦ u (endChart q (q.endSign * σ n, t))) atTop (𝓝 (y t)) := by
   -- The perturbed datum as a one-form, whose `ds` and `dt` components are those of `K + δ`.
-  set K : ℂ → M → ℂ →L[ℝ] ℝ := fun w x ↦ pairOfPantsPerturbation H w x +
-    (δs (equivRealProdCLM w) x • reCLM + δt (equivRealProdCLM w) x • imCLM)
-  have hK1 : (fun z x ↦ K (equivRealProdCLM.symm z) x 1) =
-      fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1 + δs z x := by
-    funext z x
-    simp [K]
-  have hKI : (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) =
-      fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I + δt z x := by
-    funext z x
-    simp [K]
+  obtain ⟨K, hK1, hKI, hKH⟩ := exists_eq_pairOfPantsPerturbation_add hcore hs ht
   rw [← hK1, ← hKI] at hfloer hE
   -- Beyond the height `max T₀ 2` the datum is `H_q(t) dt` and the structures are `J_q`.
   exact hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_finset q
-    (T₀ := max T₀ 2) (fun w x hw ↦ pairOfPantsPerturbation_add_eq_smul_endAngularForm hcore hs ht
-      ((le_max_right T₀ 2).trans hw) x) hH hHs he hB he_inj hde hu huB
+    (T₀ := max T₀ 2) (fun w x hw ↦ hKH w x ((le_max_right T₀ 2).trans hw)) hH hHs he hB he_inj
+    hde hu huB
     (fun s t x hs' ↦ hJe s t x ((le_max_left T₀ 2).trans hs')) hc hJc hfloer hE
 
 end Solution
@@ -354,16 +364,7 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_pairOfPants
       (fun z hz x ↦ ((contMDiffAt_uncurry_pairOfPantsPerturbation hH hHs hz x w).add
         hδ.contMDiffAt).of_le (by norm_num)) α).mono (prod_mono sdiff_subset subset_rfl)
   -- The perturbed datum as a one-form, whose `ds` and `dt` components are those of `K + δ`.
-  set K : ℂ → M → ℂ →L[ℝ] ℝ := fun w x ↦ pairOfPantsPerturbation H w x +
-    (δs (equivRealProdCLM w) x • reCLM + δt (equivRealProdCLM w) x • imCLM)
-  have hK1 : (fun z x ↦ K (equivRealProdCLM.symm z) x 1) =
-      fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1 + δs z x := by
-    funext z x
-    simp [K]
-  have hKI : (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) =
-      fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I + δt z x := by
-    funext z x
-    simp [K]
+  obtain ⟨K, hK1, hKI, hKH⟩ := exists_eq_pairOfPantsPerturbation_add hcore hs ht
   have hXs := hX δs hδs 1
   have hXt := hX δt hδt Complex.I
   rw [← hK1] at hXs
@@ -371,8 +372,8 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_pairOfPants
   rw [← hK1, ← hKI] at hfloer hE
   -- Beyond the height `max T₀ 2` the datum is `H_q(t) dt` and the structures are `J_q`.
   exact hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_floer_of_finset q
-    (T₀ := max T₀ 2) (fun w x hw ↦ pairOfPantsPerturbation_add_eq_smul_endAngularForm hcore hs ht
-      ((le_max_right T₀ 2).trans hw) x) (hH q) ((hHs q).of_le (by norm_num))
+    (T₀ := max T₀ 2) (fun w x hw ↦ hKH w x ((le_max_right T₀ 2).trans hw)) (hH q)
+    ((hHs q).of_le (by norm_num))
     (fun s t x hs' ↦ hJe s t x ((le_max_left T₀ 2).trans hs')) hJq he he_inj hde hc hJc hnd hJ
     hXs hXt hu hfloer hE
 
