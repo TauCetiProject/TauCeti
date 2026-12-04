@@ -22,9 +22,9 @@ import Mathlib.Analysis.SpecialFunctions.NonIntegrable
 -- `MeasureTheory.lintegral_enorm_rpow_indicator_one`, used only inside the lower bound on the
 -- strong type constant.
 import TauCeti.MeasureTheory.Integral.Lebesgue.Indicator
--- `Mathlib.Analysis.SpecialFunctions.ImproperIntegrals` is imported privately: it supplies
--- `integral_Ioi_rpow_of_lt`, used only inside the computation of the `Lᵖ` norms.
-import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+-- `TauCeti.Analysis.SpecialFunctions.ImproperIntegrals` is imported privately: it supplies
+-- `TauCeti.lintegral_Ioi_ofReal_rpow_of_lt`, used only inside the computation of the `Lᵖ` norms.
+import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
 
 /-!
 # The maximal function of the indicator of an interval
@@ -295,13 +295,12 @@ private theorem setLIntegral_Ici_rpow_maximalFunction_indicator_Icc (hab : a < b
           ENNReal.ofReal_rpow_of_nonneg (by positivity) (by linarith), Real.rpow_neg hxa.le,
           ← div_eq_mul_inv, ← Real.div_rpow (by positivity) hxa.le, div_div]
     _ = ∫⁻ y in Ioi (b - a), ENNReal.ofReal (((b - a) / 2) ^ p * y ^ (-p)) := hpre
-    _ = ENNReal.ofReal (∫ y in Ioi (b - a), ((b - a) / 2) ^ p * y ^ (-p)) :=
-        (ofReal_integral_eq_lintegral_ofReal
-          ((integrableOn_Ioi_rpow_of_lt hp' hba).const_mul _)
-          ((ae_restrict_iff' measurableSet_Ioi).2
-            (.of_forall fun y (hy : b - a < y) => by positivity [hba.trans hy]))).symm
+    _ = ENNReal.ofReal (((b - a) / 2) ^ p) * ∫⁻ y in Ioi (b - a), ENNReal.ofReal (y ^ (-p)) := by
+        simp_rw [ENNReal.ofReal_mul (by positivity : (0 : ℝ) ≤ ((b - a) / 2) ^ p)]
+        exact lintegral_const_mul _ (by fun_prop)
     _ = _ := by
-        rw [integral_const_mul, integral_Ioi_rpow_of_lt hp' hba, Real.div_rpow hba.le zero_le_two,
+        rw [lintegral_Ioi_ofReal_rpow_of_lt hp' hba, ← ENNReal.ofReal_mul (by positivity),
+          Real.div_rpow hba.le zero_le_two,
           Real.rpow_add_one hba.ne', Real.rpow_neg hba.le, Real.rpow_neg zero_le_two]
         have hp1 : -p + 1 ≠ 0 := by linarith
         have hp2 : p - 1 ≠ 0 := by linarith
