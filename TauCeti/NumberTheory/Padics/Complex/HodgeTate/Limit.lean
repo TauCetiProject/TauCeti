@@ -6,20 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Ring.Basic
-public import Mathlib.Topology.MetricSpace.Ultra.Basic
 public import Mathlib.Topology.UniformSpace.UniformConvergence
 public import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Twist
-import Mathlib.Analysis.Normed.Group.Ultra
+import TauCeti.Analysis.Normed.Ring.Ultra
 
 /-!
 # Limits of Hodge–Tate jumps under uniform trace readouts
 
-When a scalar invariant is uniformly read out from trace functionals by ultrametric combinations
-with coefficients of norm at most `1` and a uniform factor `t`, uniform convergence of weighted
-traces forces convergence of the weighted invariants:
+Combining the general ultrametric readout limit theorem
+`TendstoUniformly.tendsto_sum_mul_of_isUltrametricDist` (in `TauCeti.Analysis.Normed.Ring.Ultra`)
+with cyclotomic twisting of Hodge–Tate jumps yields convergence and relation transfer for
+Hodge–Tate jump multiplicities under uniform trace limits:
 
-* `TendstoUniformly.tendsto_sum_mul_of_isUltrametricDist`: general ultrametric readout limit
-  across an isometric ring homomorphism `γ : K →+* E` into an ultrametric seminormed ring `E`.
 * `PadicComplex.tendsto_hodgeTateJump_of_cyclotomic_twist`: specialization to `hodgeTateJump` via
   `hodgeTateJump_twist_of_cyclotomic`.
 * `PadicComplex.rel_hodgeTateJump_of_cyclotomic_twist`: transfer of multiset relations `(R', R₀)`
@@ -42,45 +40,6 @@ traces forces convergence of the weighted invariants:
 public section
 
 open Filter Topology
-
-/-- If `c` and `c_approx η i` are read out along an isometric ring homomorphism `γ : K →+* E` into
-an ultrametric seminormed commutative ring `E` by `t * ∑ s, z η s * γ (tr (y η s))` with a uniform
-factor `t : E` and `‖z η s‖ ≤ 1`, then uniform convergence `∑ i, a η i * tr_approx η i → tr` along
-`F` implies `∑ i, a η i * c_approx η i → c` along `F`. -/
-theorem TendstoUniformly.tendsto_sum_mul_of_isUltrametricDist
-    {K E A I : Type*} [SeminormedCommRing K] [SeminormedCommRing E] [IsUltrametricDist E]
-    {ι S : I → Type*} [∀ η, Fintype (ι η)] [∀ η, Fintype (S η)]
-    {F : Filter I} {γ : K →+* E} (hγ : ∀ x : K, ‖γ x‖ = ‖x‖)
-    {a : (η : I) → ι η → K} {tr : A → K} {tr_approx : (η : I) → ι η → A → K}
-    (h_conv : TendstoUniformly (fun η y ↦ ∑ i : ι η, a η i * tr_approx η i y) tr F)
-    {c : K} {c_approx : (η : I) → ι η → K}
-    (t : E) (y : (η : I) → S η → A) (z : (η : I) → S η → E)
-    (hz : ∀ᶠ η in F, ∀ s : S η, ‖z η s‖ ≤ 1)
-    (hc : ∀ᶠ η in F, γ c = t * ∑ s : S η, z η s * γ (tr (y η s)))
-    (hc_approx : ∀ᶠ η in F, ∀ i : ι η,
-      γ (c_approx η i) = t * ∑ s : S η, z η s * γ (tr_approx η i (y η s))) :
-    Tendsto (fun η : I ↦ ∑ i : ι η, a η i * c_approx η i) F (nhds c) := by
-  refine Metric.tendsto_nhds.mpr fun ε hε ↦ ?_
-  obtain ⟨δ, hδ, hδε⟩ := exists_pos_mul_lt hε ‖t‖
-  filter_upwards [Metric.tendstoUniformly_iff.mp h_conv δ hδ, hz, hc, hc_approx]
-    with η hη hζη hcη hc_approxη
-  have hdiff : dist (∑ i : ι η, a η i * c_approx η i) c =
-      ‖t * ∑ s : S η, z η s * γ (tr (y η s) - ∑ i : ι η, a η i * tr_approx η i (y η s))‖ := by
-    rw [dist_eq_norm', ← hγ, map_sub, map_sum, hcη]
-    congr 1
-    simp only [map_mul, hc_approxη, Finset.mul_sum, map_sub, map_sum, mul_sub, ← mul_assoc,
-      mul_left_comm (γ (a η _)) t]
-    rw [Finset.sum_comm, ← Finset.sum_sub_distrib]
-    refine Finset.sum_congr rfl fun s _ ↦ ?_
-    congr 1
-    exact Finset.sum_congr rfl fun i _ ↦ by ring
-  rw [hdiff]
-  refine (norm_mul_le t _).trans_lt ((mul_le_mul_of_nonneg_left
-    (IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg hδ.le fun s _ ↦ ?_)
-    (norm_nonneg t)).trans_lt hδε)
-  refine (norm_mul_le (z η s) _).trans ?_
-  rw [hγ, ← dist_eq_norm]
-  exact (mul_le_mul (hζη s) (hη (y η s)).le dist_nonneg zero_le_one).trans_eq (one_mul δ)
 
 namespace PadicComplex
 
