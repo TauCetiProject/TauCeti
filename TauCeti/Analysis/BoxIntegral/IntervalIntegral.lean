@@ -103,7 +103,7 @@ theorem splitUpper_intervalBox (hac : a < c) (hcb : c < b) :
   grind
 
 /-- The endpoint differences of `G` telescope over a partition of a one-dimensional box. -/
-theorem _root_.BoxIntegral.Prepartition.IsPartition.sum_sub_eq
+theorem _root_.BoxIntegral.Prepartition.IsPartition.sum_sub_lower_upper_fin_one
     {A : Type*} [AddCommGroup A] {I : Box (Fin 1)} {π : Prepartition I}
     (hπ : π.IsPartition) (G : ℝ → A) :
     (∑ J ∈ π.boxes, (G (J.lower 0) - G (J.upper 0))) = G (I.lower 0) - G (I.upper 0) := by
