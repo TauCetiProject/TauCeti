@@ -512,9 +512,10 @@ private theorem IsStronglyPrimitive.comp_subtype_of_forall_exists [TopologicalSp
   have hN₁ := ker_le_of_equiv_semisimplification_ind p hp e₁
   -- Extend `τ^ss` across `ker ρ`.
   obtain ⟨H, hH₁H, hNH, τ', hτ', hτ'N⟩ := exists_extension_of_forall_mem_trivial
-    (N := ρ.ker) (fun g₁ hg₁ ↦ hN₁ (MonoidHom.mem_ker.mpr (MonoidHom.mem_ker.mp hg₁)))
-    τ.semisimplification fun h hh ↦ semisimplification_apply_eq_one_of_mem_ker p e₁ h
-      (MonoidHom.mem_ker.mpr (MonoidHom.mem_ker.mp hh))
+    (N := ρ.ker) (fun g₁ hg₁ ↦ hN₁ <| by
+      rw [MonoidHom.mem_ker, MonoidHom.comp_apply]; exact MonoidHom.mem_ker.mp hg₁)
+    τ.semisimplification fun h hh ↦ semisimplification_apply_eq_one_of_mem_ker p e₁ h <| by
+      rw [MonoidHom.mem_ker, MonoidHom.comp_apply]; exact MonoidHom.mem_ker.mp hh
   have hG := Subgroup.mul_eq_univ_of_ker_le himage hNH
   -- `H` is a proper open subgroup of `G` of finite index.
   have hidx : H₁.index = H.index := Subgroup.index_eq_index_of_mul_eq_univ hG hH₁H

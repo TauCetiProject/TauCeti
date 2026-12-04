@@ -187,7 +187,8 @@ theorem ker_ind_le_range {φ : G →* H} (hφ : Function.Injective φ) (ρ : Rep
     simpa [MonoidHom.mem_ker.mp hh] using (ind_mk φ ρ h 1 a).symm
   have h2 := congrArg (IndV.retract hφ ρ) h1
   rw [IndV.retract_mk_of_notMem_range hφ ρ (fun hr' ↦ hr (by simpa using inv_mem hr'))] at h2
-  exact ha (by simpa using (h2.trans (by simpa using IndV.retract_mk hφ ρ 1 a)).symm)
+  have h3 : IndV.retract hφ ρ (IndV.mk φ ρ 1 a) = a := by simpa using IndV.retract_mk hφ ρ 1 a
+  exact ha (h2.trans h3).symm
 
 /-- On the canonical generator `IndV.mk φ ρ 1 a`, the induced action of `φ g` coincides with the
 original action of `g`. -/
