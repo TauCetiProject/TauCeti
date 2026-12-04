@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.RingTheory.Polynomial.DegreeLT
 import TauCeti.Algebra.Polynomial.Degree.Operations
 import Mathlib.Tactic.LinearCombination
@@ -57,9 +56,6 @@ map of `g` and `h` on these degree bounds, in the explicit form consumed by Hens
   with `R[X]_d`.
 * `Polynomial.Monic.sub_mem_degreeLT`: the difference of two monic polynomials of the same degree
   `n` has degree `< n`.
-* `Polynomial.natDegree_X_pow_sub_le_of_mem_degreeLT`,
-  `Polynomial.derivative_X_sub_of_mem_degreeLT_one`: `natDegree ≤ n` and derivative `1`
-  (when `n = 1`) for `X ^ n - r` with `r ∈ R[X]_n`.
 * `Polynomial.Monic.mul_add_mul_eq_iff`: given a Bézout relation `u * g + v * h = 1`, the
   solution of `g * b + h * a = c` with `deg a < deg g` is `a = (v * c) %ₘ g` and
   `b = u * c + h * ((v * c) /ₘ g)`.
@@ -69,9 +65,7 @@ map of `g` and `h` on these degree bounds, in the explicit form consumed by Hens
 Stated over an arbitrary commutative ring, with the trivial ring dispatched by `nontriviality`
 rather than excluded by hypothesis; `mem_degreeLT_natDegree_iff` and
 `mem_degreeLT_succ_iff_natDegree_le` need only a semiring, `finrank_degreeLT` a semiring with the
-strong rank condition, and `Monic.sub_mem_degreeLT`,
-`natDegree_X_pow_sub_le_of_mem_degreeLT`, `derivative_X_sub_of_mem_degreeLT_one`, and
-`divByMonic_mem_degreeLT` only a ring.
+strong rank condition, and `Monic.sub_mem_degreeLT` and `divByMonic_mem_degreeLT` only a ring.
 
 ## Provenance
 
@@ -239,20 +233,6 @@ theorem divByMonic_mem_degreeLT (hq : q ∈ degreeLT R (g.natDegree + n)) :
   refine Nat.sub_lt_left_of_lt_add ?_ <| (natDegree_lt_iff_degree_lt hq0).mpr hq
   by_contra! hcon
   exact h <| (divByMonic_eq_zero_iff hg).mpr <| degree_lt_degree hcon
-
-/-- Subtracting a polynomial `r ∈ R[X]_n` from `X ^ n` yields a polynomial of `natDegree ≤ n`. -/
-theorem natDegree_X_pow_sub_le_of_mem_degreeLT {n : ℕ} {r : R[X]} (hr : r ∈ degreeLT R n) :
-    (X ^ n - r).natDegree ≤ n := by
-  simpa using natDegree_sub_le_of_le (natDegree_X_pow_le n)
-    (natDegree_le_of_degree_le (mem_degreeLT.mp hr).le)
-
-/-- For a polynomial `r` of degree `< 1`, the derivative of `X - r` is `1`. -/
-theorem derivative_X_sub_of_mem_degreeLT_one {r : R[X]} (hr : r ∈ degreeLT R 1) :
-    (X - r).derivative = 1 := by
-  have hderiv : r.derivative = 0 := by
-    simpa only [Function.iterate_one] using
-      iterate_derivative_eq_zero (Nat.lt_succ_of_le (mem_degreeLT_succ_iff_natDegree_le.mp hr))
-  simp [hderiv]
 
 end Ring
 

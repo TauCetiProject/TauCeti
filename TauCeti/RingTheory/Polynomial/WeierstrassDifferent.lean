@@ -137,7 +137,8 @@ theorem _root_.RingHom.map_aeval_derivative_X_pow_sub_dvd_pow (θ : S →+* O)
       (p : O) ^ (if e = 1 then 0 else padicValNat p e + 1) := by
   by_cases h1 : e = 1
   · subst h1
-    simp [derivative_X_sub_of_mem_degreeLT_one hr]
+    rw [eq_C_of_natDegree_le_zero (mem_degreeLT_succ_iff_natDegree_le.mp hr)]
+    simp
   · simpa [h1] using θ.map_aeval_derivative_X_pow_sub_dvd hdiv hr
       (c := ((p ^ (padicValNat p e + 1) : ℕ) : Λ))
       (by simpa using hlift h1) (hndvd h1)
