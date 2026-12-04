@@ -107,7 +107,7 @@ theorem ouKernel_apply [DecidableEq ι] (t : ℝ) (x : EuclideanSpace ℝ ι) :
 
 /-- For `t ≤ 0` there is no noise, and the Ornstein–Uhlenbeck kernel at `x` is the point mass at
 `e^(-t) • x`. -/
-theorem ouKernel_of_nonpos {t : ℝ} (ht : t ≤ 0) (x : EuclideanSpace ℝ ι) :
+theorem ouKernel_apply_of_nonpos {t : ℝ} (ht : t ≤ 0) (x : EuclideanSpace ℝ ι) :
     ouKernel t x = Measure.dirac (Real.exp (-t) • x) := by
   have hσ : √(1 - Real.exp (-2 * t)) = 0 :=
     Real.sqrt_eq_zero'.2 (sub_nonpos.2 (Real.one_le_exp (by linarith)))
@@ -118,7 +118,7 @@ theorem ouKernel_of_nonpos {t : ℝ} (ht : t ≤ 0) (x : EuclideanSpace ℝ ι) 
 @[simp]
 theorem ouKernel_zero : ouKernel (ι := ι) 0 = Kernel.id := by
   ext1 x
-  simp [ouKernel_of_nonpos le_rfl, Kernel.id_apply]
+  simp [ouKernel_apply_of_nonpos le_rfl, Kernel.id_apply]
 
 /-- The Ornstein–Uhlenbeck kernels form a semigroup: running the process for time `t` and then
 for time `s` is running it for time `s + t`. -/
@@ -152,7 +152,7 @@ theorem ouSemigroup_eq_integral_stdGaussian (t : ℝ) (f : EuclideanSpace ℝ ι
 /-- For `t ≤ 0` the Ornstein–Uhlenbeck semigroup is the rescaling `f ↦ f (e^(-t) • ·)`. -/
 theorem ouSemigroup_of_nonpos {t : ℝ} (ht : t ≤ 0) (f : EuclideanSpace ℝ ι → ℝ)
     (x : EuclideanSpace ℝ ι) : ouSemigroup t f x = f (Real.exp (-t) • x) := by
-  rw [ouSemigroup_def, ouKernel_of_nonpos ht, integral_dirac]
+  rw [ouSemigroup_def, ouKernel_apply_of_nonpos ht, integral_dirac]
 
 /-- At time `0` the Ornstein–Uhlenbeck semigroup is the identity. -/
 @[simp]
