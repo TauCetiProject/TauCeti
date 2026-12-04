@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.RingTheory.Polynomial.Hermite.Heat
 import TauCeti.Analysis.SpecialFunctions.Hermite.Orthogonality
+import TauCeti.Probability.Distributions.Gaussian.Affine
 
 /-!
 # Hermite polynomials with a variance parameter against a centred Gaussian
@@ -18,7 +19,8 @@ variance parameter is the variance of the law are orthogonal, with
 the moments of the Wick powers of a Gaussian random variable. The case `v = 0` is included:
 there `N(0, 0)` is the Dirac mass at `0` and `Hₙ(x; 0) = xⁿ`.
 
-The proof scales the standard Gaussian by `√v` (`ProbabilityTheory.gaussianReal_map_const_mul`)
+The proof scales the standard Gaussian by `√v`
+(`TauCeti.Probability.gaussianReal_zero_one_map_const_mul`)
 and uses `Hₙ(√v z; v) = √vⁿ Heₙ(z)` (`TauCeti.eval_hermiteHeat_sq_mul`) to reduce to the
 orthogonality relation `TauCeti.integral_hermite_mul_hermite_gaussianReal` of the probabilists'
 Hermite polynomials.
@@ -49,11 +51,8 @@ theorem integral_eval_hermiteHeat_mul_eval_hermiteHeat_gaussianReal (m n : ℕ) 
     ∫ x, (hermiteHeat m (v : ℝ)).eval x * (hermiteHeat n (v : ℝ)).eval x ∂gaussianReal 0 v =
       if m = n then (n.factorial : ℝ) * (v : ℝ) ^ n else 0 := by
   -- `N(0, v)` is the image of the standard Gaussian under `z ↦ √v z`.
-  have hmap : gaussianReal 0 v = (gaussianReal 0 1).map (√(v : ℝ) * ·) := by
-    rw [gaussianReal_map_const_mul, mul_zero, mul_one]
-    congr
-    ext
-    simp
+  have hmap := (Probability.gaussianReal_zero_one_map_const_mul √(v : ℝ)
+    (Real.sq_sqrt v.coe_nonneg)).symm
   have hscale (k : ℕ) (z : ℝ) :
       (hermiteHeat k (v : ℝ)).eval (√(v : ℝ) * z) = √(v : ℝ) ^ k * aeval z (hermite k) := by
     rw [← eval_hermiteHeat_sq_mul, Real.sq_sqrt v.coe_nonneg]

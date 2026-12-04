@@ -36,8 +36,8 @@ which make chaoses of different orders orthogonal.
 * `TauCeti.wickPower_eq_mul_hermite`: `:W(h)ⁿ: = ‖h‖ⁿ Heₙ(W(h)/‖h‖)` at every `h`.
 * `TauCeti.wickPower_zero`, `TauCeti.wickPower_one`, `TauCeti.wickPower_of_norm_eq_zero`: the
   first two orders and the value at zero norm.
-* `TauCeti.IsIsonormal.wickPower_ae_eq`: for an isonormal process the same holds almost surely at
-  every `h`, including `h = 0`.
+* `TauCeti.IsIsonormal.wickPower_ae_eq_eval_hermiteHeat`: for an isonormal process the same
+  holds almost surely at every `h`, including `h = 0`.
 * `TauCeti.IsIsonormal.memLp_wickPower`: every Wick power has finite moments of every order.
 * `TauCeti.IsIsonormal.integral_wickPower`: `E[:W(h)ⁿ:]` is `1` for `n = 0` and `0` otherwise.
 * `TauCeti.IsIsonormal.integral_wickPower_mul`: the covariance of two Wick powers,
@@ -130,7 +130,7 @@ namespace IsIsonormal
 
 /-- For an isonormal process, `:W(h)ⁿ: = Hₙ(W h; ‖h‖²)` almost surely at every `h`; at `h = 0`
 this uses `W 0 = 0` almost surely. -/
-theorem wickPower_ae_eq (hW : IsIsonormal W P) (n : ℕ) (h : H) :
+theorem wickPower_ae_eq_eval_hermiteHeat (hW : IsIsonormal W P) (n : ℕ) (h : H) :
     wickPower W n h =ᵐ[P] fun ω ↦ (hermiteHeat n (‖h‖ ^ 2)).eval (W h ω) := by
   rcases eq_or_ne h 0 with rfl | hh
   · have h0 : W 0 =ᵐ[P] fun _ ↦ 0 := by simpa using hW.ae_eq_add 0 0 0 0
@@ -143,18 +143,19 @@ theorem wickPower_ae_eq (hW : IsIsonormal W P) (n : ℕ) (h : H) :
 
 /-- The Wick power of order `1` is `W h`, almost surely. -/
 theorem wickPower_one_ae_eq (hW : IsIsonormal W P) (h : H) : wickPower W 1 h =ᵐ[P] W h := by
-  simpa using hW.wickPower_ae_eq 1 h
+  simpa using hW.wickPower_ae_eq_eval_hermiteHeat 1 h
 
 /-- The Wick power of order `2` is `W(h)² - ‖h‖²`, almost surely. -/
 theorem wickPower_two_ae_eq (hW : IsIsonormal W P) (h : H) :
     wickPower W 2 h =ᵐ[P] fun ω ↦ W h ω ^ 2 - ‖h‖ ^ 2 := by
-  simpa [hermiteHeat_two] using hW.wickPower_ae_eq 2 h
+  simpa [hermiteHeat_two] using hW.wickPower_ae_eq_eval_hermiteHeat 2 h
 
 /-- **Homogeneity.** `:W(a h)ⁿ: = aⁿ :W(h)ⁿ:` almost surely. -/
 theorem wickPower_smul_ae_eq (hW : IsIsonormal W P) (n : ℕ) (a : ℝ) (h : H) :
     wickPower W n (a • h) =ᵐ[P] fun ω ↦ a ^ n * wickPower W n h ω := by
   have hlin : W (a • h) =ᵐ[P] fun ω ↦ a * W h ω := by simpa using hW.ae_eq_add a 0 h 0
-  filter_upwards [hW.wickPower_ae_eq n (a • h), hW.wickPower_ae_eq n h, hlin] with ω h₁ h₂ h₃
+  filter_upwards [hW.wickPower_ae_eq_eval_hermiteHeat n (a • h),
+    hW.wickPower_ae_eq_eval_hermiteHeat n h, hlin] with ω h₁ h₂ h₃
   rw [h₁, h₂, h₃, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs, eval_hermiteHeat_sq_mul_mul]
 
 /-- **Binomial formula for orthogonal sums.** If `⟪h, k⟫ = 0`, then almost surely
@@ -165,8 +166,9 @@ theorem wickPower_add_ae_eq (hW : IsIsonormal W P) (m : ℕ) {h k : H} (hhk : �
   have hlin : W (h + k) =ᵐ[P] fun ω ↦ W h ω + W k ω := by simpa using hW.ae_eq_add 1 1 h k
   have hnorm : ‖h + k‖ ^ 2 = ‖h‖ ^ 2 + ‖k‖ ^ 2 := by
     rw [sq, sq, sq, norm_add_sq_eq_norm_sq_add_norm_sq_real hhk]
-  filter_upwards [hW.wickPower_ae_eq m (h + k), hlin, ae_all_iff.2 fun i ↦ hW.wickPower_ae_eq i h,
-    ae_all_iff.2 fun j ↦ hW.wickPower_ae_eq j k] with ω h₁ h₂ h₃ h₄
+  filter_upwards [hW.wickPower_ae_eq_eval_hermiteHeat m (h + k), hlin,
+    ae_all_iff.2 fun i ↦ hW.wickPower_ae_eq_eval_hermiteHeat i h,
+    ae_all_iff.2 fun j ↦ hW.wickPower_ae_eq_eval_hermiteHeat j k] with ω h₁ h₂ h₃ h₄
   simp only [h₁, h₂, h₃, h₄, hnorm, eval_hermiteHeat_add_add]
 
 /-- A polynomial in a coordinate of an isonormal process has finite moments of every order. -/
@@ -177,7 +179,7 @@ private theorem memLp_eval (hW : IsIsonormal W P) (q : ℝ[X]) (h : H) {p : ℝ�
 /-- Every Wick power of an isonormal process has finite moments of every order. -/
 theorem memLp_wickPower (hW : IsIsonormal W P) (n : ℕ) (h : H) {p : ℝ≥0∞} (hp : p ≠ ∞) :
     MemLp (wickPower W n h) p P :=
-  (hW.memLp_eval _ h hp).ae_eq (hW.wickPower_ae_eq n h).symm
+  (hW.memLp_eval _ h hp).ae_eq (hW.wickPower_ae_eq_eval_hermiteHeat n h).symm
 
 /-- The orthogonality relation for the Hermite polynomials with variance parameter `‖h‖²`
 along `W h`, which has law `N(0, ‖h‖²)`. -/
@@ -195,7 +197,7 @@ private theorem integral_eval_hermiteHeat_mul (hW : IsIsonormal W P) (m n : ℕ)
 theorem integral_wickPower (hW : IsIsonormal W P) (n : ℕ) (h : H) :
     ∫ ω, wickPower W n h ω ∂P = if n = 0 then 1 else 0 := by
   have := hW.integral_eval_hermiteHeat_mul 0 n h
-  rw [integral_congr_ae (hW.wickPower_ae_eq n h)]
+  rw [integral_congr_ae (hW.wickPower_ae_eq_eval_hermiteHeat n h)]
   rcases eq_or_ne n 0 with rfl | hn
   · simpa using this
   · simpa [hn, hn.symm] using this
@@ -239,7 +241,7 @@ theorem integral_wickPower_mul (hW : IsIsonormal W P) (n m : ℕ) (h g : H) :
   set A : ℕ → ℝ[X] := fun i ↦ hermiteHeat i (‖h‖ ^ 2)
   set B : ℕ → ℝ[X] := fun j ↦ hermiteHeat j (‖k‖ ^ 2)
   have hB (j : ℕ) : ∫ ω, (B j).eval (W k ω) ∂P = if j = 0 then 1 else 0 := by
-    rw [← integral_congr_ae (hW.wickPower_ae_eq j k), hW.integral_wickPower]
+    rw [← integral_congr_ae (hW.wickPower_ae_eq_eval_hermiteHeat j k), hW.integral_wickPower]
   calc ∫ ω, wickPower W n h ω * wickPower W m g ω ∂P
       = ∫ ω, ∑ j ∈ range (m + 1), (m.choose j : ℝ) * a ^ (m - j) *
           ((A n).eval (W h ω) * (A (m - j)).eval (W h ω) * (B j).eval (W k ω)) ∂P := by
@@ -247,8 +249,8 @@ theorem integral_wickPower_mul (hW : IsIsonormal W P) (n m : ℕ) (h g : H) :
         rw [← hg]
         filter_upwards [hW.wickPower_add_ae_eq m hahk,
           ae_all_iff.2 fun i ↦ hW.wickPower_smul_ae_eq i a h,
-          ae_all_iff.2 fun i ↦ hW.wickPower_ae_eq i h,
-          ae_all_iff.2 fun j ↦ hW.wickPower_ae_eq j k] with ω h₁ h₂ h₃ h₄
+          ae_all_iff.2 fun i ↦ hW.wickPower_ae_eq_eval_hermiteHeat i h,
+          ae_all_iff.2 fun j ↦ hW.wickPower_ae_eq_eval_hermiteHeat j k] with ω h₁ h₂ h₃ h₄
         simp only [h₁, h₂, h₃, h₄, mul_sum]
         exact sum_congr rfl fun j _ ↦ by ring
     _ = ∑ j ∈ range (m + 1), (m.choose j : ℝ) * a ^ (m - j) *
