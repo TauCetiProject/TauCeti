@@ -34,6 +34,8 @@ conditional probability given `b x` is integrated over `x`.
 * `TauCeti.continuous_atomInformation_ofReal`: `p ↦ -log p` (with value `∞` for `p ≤ 0`) is
   continuous from `ℝ` to `ℝ≥0∞`.
 * `TauCeti.ofReal_mul_atomInformation_ofReal`: `p * I(p) = negMulLog p` for `p ≥ 0`.
+* `TauCeti.toReal_atomInformation_measure`: on a probability space, the real part of
+  `I(μ s)` is `-log μ(s)`.
 * `TauCeti.conditionalLabelEntropy_eq_of_ae_eq`: the value is unchanged when the conditional
   distribution is replaced by a kernel agreeing with it almost everywhere for the law of `b`.
 * `TauCeti.conditionalLabelEntropy_comp_self`, `TauCeti.conditionalLabelEntropy_self`: a
@@ -153,6 +155,16 @@ theorem ofReal_mul_atomInformation_ofReal {p : ℝ} (hp : 0 ≤ p) :
   rcases hp.eq_or_lt with rfl | hp
   · simp
   rw [atomInformation_ofReal_of_pos hp, Real.ofReal_negMulLog hp.le]
+
+/-- On a probability space, the real part of the information `atomInformation (μ s)` is
+`-log μ(s)`, also for `μ s = 0`, where both sides are `0`. -/
+theorem toReal_atomInformation_measure {X : Type*} {mX : MeasurableSpace X} {μ : Measure X}
+    [IsProbabilityMeasure μ] (s : Set X) :
+    (atomInformation (μ s)).toReal = -log (μ.real s) := by
+  by_cases h : μ s = 0
+  · simp [h, Measure.real]
+  rw [atomInformation_of_ne_zero h]
+  exact ENNReal.toReal_ofReal (neg_nonneg.2 (log_nonpos measureReal_nonneg measureReal_le_one))
 
 variable {X Y Z : Type*} {mX : MeasurableSpace X} [MeasurableSpace Y] [StandardBorelSpace Y]
   [Nonempty Y] [MeasurableSpace Z] {μ : Measure X} [IsFiniteMeasure μ]
