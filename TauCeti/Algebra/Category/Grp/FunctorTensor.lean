@@ -280,18 +280,25 @@ lemma objectwiseTensor.shortExact_map_obj {S : ShortComplex (C ⥤ AddCommGrpCat
     (hsurj c) (S.f.app c).hom.toIntLinearMap
     ((AddCommGrpCat.mono_iff_injective _).mp (hSc c).mono_f) (hex c) (K.obj c)
 
-/-- Flip-form evaluation of a short exact sequence pulled back along `φ : C' ⥤ C` and tensored with
-an arbitrary functor `S : C' ⥤ AddCommGrpCat` agrees with mapping the pulled-back complex by
+/-- The short complex of endofunctors on `C' ⥤ AddCommGrpCat` obtained by pulling back a short
+complex `T` along `φ : C' ⥤ C` and applying `(objectwiseTensor C').flip`. -/
+noncomputable abbrev objectwiseTensor.flipShortComplex {C' : Type u'} [Category.{v'} C']
+    (φ : C' ⥤ C) (T : ShortComplex (C ⥤ AddCommGrpCat.{w})) :
+    ShortComplex ((C' ⥤ AddCommGrpCat.{w}) ⥤ (C' ⥤ AddCommGrpCat.{w})) :=
+  ShortComplex.mk
+    ((objectwiseTensor C').flip.map (φ.whiskerLeft T.f))
+    ((objectwiseTensor C').flip.map (φ.whiskerLeft T.g))
+    (by
+      rw [← Functor.map_comp, ← Functor.whiskerLeft_comp, T.zero]
+      exact (((Functor.whiskeringLeft C' C AddCommGrpCat.{w}).obj φ ⋙
+        (objectwiseTensor C').flip).map_zero _ _))
+
+/-- For any short complex `T`, evaluating `objectwiseTensor.flipShortComplex φ T` at
+`S : C' ⥤ AddCommGrpCat` agrees with mapping the pulled-back complex by
 `(objectwiseTensor C').obj S`. -/
 lemma objectwiseTensor.map_flip_evaluation_eq {C' : Type u'} [Category.{v'} C'] (φ : C' ⥤ C)
     (T : ShortComplex (C ⥤ AddCommGrpCat.{w})) (S : C' ⥤ AddCommGrpCat.{w}) :
-    (ShortComplex.mk
-        ((objectwiseTensor C').flip.map (φ.whiskerLeft T.f))
-        ((objectwiseTensor C').flip.map (φ.whiskerLeft T.g))
-        (by
-          rw [← Functor.map_comp, ← Functor.whiskerLeft_comp, T.zero]
-          exact (((Functor.whiskeringLeft C' C AddCommGrpCat.{w}).obj φ ⋙
-            (objectwiseTensor C').flip).map_zero _ _))).map ((evaluation _ _).obj S) =
+    (objectwiseTensor.flipShortComplex φ T).map ((evaluation _ _).obj S) =
       (T.map ((Functor.whiskeringLeft C' C AddCommGrpCat.{w}).obj φ)).map
         ((objectwiseTensor C').obj S) :=
   rfl
@@ -302,14 +309,7 @@ exactness. -/
 lemma objectwiseTensor.shortExact_map_flip_evaluation {C' : Type u'} [Category.{v'} C']
     (φ : C' ⥤ C) {T : ShortComplex (C ⥤ AddCommGrpCat.{w})} (hT : T.ShortExact) [T.X₃.HasFlatValues]
     (S : C' ⥤ AddCommGrpCat.{w}) :
-    ((ShortComplex.mk
-        ((objectwiseTensor C').flip.map (φ.whiskerLeft T.f))
-        ((objectwiseTensor C').flip.map (φ.whiskerLeft T.g))
-        (by
-          rw [← Functor.map_comp, ← Functor.whiskerLeft_comp, T.zero]
-          exact (((Functor.whiskeringLeft C' C AddCommGrpCat.{w}).obj φ ⋙
-            (objectwiseTensor C').flip).map_zero _ _))).map
-      ((evaluation _ _).obj S)).ShortExact := by
+    ((objectwiseTensor.flipShortComplex φ T).map ((evaluation _ _).obj S)).ShortExact := by
   rw [objectwiseTensor.map_flip_evaluation_eq]
   have : (T.map ((Functor.whiskeringLeft C' C AddCommGrpCat.{w}).obj φ)).X₃.HasFlatValues :=
     inferInstanceAs (φ ⋙ T.X₃).HasFlatValues

@@ -15,12 +15,14 @@ import TauCeti.CategoryTheory.Abelian.FunctorCohomology.FlatPresentation
 /-!
 # Tensoring degree-two Ext classes between flat-valued functors
 
-Given flat-valued functors `N, K : C ⥤ AddCommGrpCat`, this file proves that every degree-two class
-`ξ ∈ Ext²(N, K)` extends to a family of classes in `Ext²(S ⊗ φ^* N, S ⊗ φ^* K)` for arbitrary
-`φ : D ⥤ C` and arbitrary `S : D ⥤ AddCommGrpCat`, compatible with `TotalExt` classes,
-exact-functor tensoring on flat-valued `S`, and restriction
-(`CategoryTheory.Abelian.exists_isTensorClass`). This allows tensoring degree-two classes, such as
-a first Chern class, with arbitrary (not necessarily flat-valued) coefficient functors.
+Given flat-valued functors `N, K : C ⥤ AddCommGrpCat.{max u v w}` on a category `C : Type u` with
+`[Category.{v} C]`, this file proves that every degree-two class `ξ ∈ Ext²(N, K)` extends to a
+family of classes in `Ext²(S ⊗ φ^* N, S ⊗ φ^* K)` indexed by categories `D : Type u` with
+`[Category.{v} D]` and `[HasExt (D ⥤ AddCommGrpCat.{max u v w})]`, functors `φ : D ⥤ C`, and
+arbitrary `S : D ⥤ AddCommGrpCat.{max u v w}`, compatible with `TotalExt` classes, exact-functor
+tensoring on flat-valued `S`, and restriction (`CategoryTheory.Abelian.exists_isTensorClass`). This
+allows tensoring degree-two classes, such as a first Chern class, with arbitrary (not necessarily
+flat-valued) coefficient functors.
 
 ## Main definitions and results
 
@@ -43,8 +45,10 @@ short exact sequences via `CategoryTheory.Abelian.TotalExt.comp_degreeTwo_comm`.
 Adapted and generalized from `grh-lean` (https://github.com/lsernau/grh-lean, commit
 `cf8d57980d503952316f62ee86a46790e7d60e8c`, Apache 2.0, Copyright 2026 Anthropic, PBC), file
 `src/Lib/Cohomology/TorsionTheories.lean` (`New.Variety.TensorClassFamily`,
-`New.Variety.IsTensorClass`, `New.Variety.exists_isTensorClass`), generalized to arbitrary
-universes `u, v, w, t` over `exists_flat_projective_shortExact` and `TotalExt.comp_degreeTwo_comm`.
+`New.Variety.IsTensorClass`, `New.Variety.exists_isTensorClass`), generalized from `Type 1`
+categories and `AddCommGrpCat.{1}` to categories `C, D : Type u` with `[Category.{v} _]`, functors
+to `AddCommGrpCat.{w}` (specialized to `AddCommGrpCat.{max u v w}` in `exists_isTensorClass` to
+match `exists_flat_projective_shortExact`), and `Ext` universe `t`.
 -/
 
 public section
@@ -55,8 +59,9 @@ universe t w v u
 
 namespace CategoryTheory.Abelian
 
-/-- A family of degree-two `Ext` classes in `Ext²(S ⊗ φ^* N, S ⊗ φ^* K)`, indexed by functors
-`φ : D ⥤ C` and `S : D ⥤ AddCommGrpCat`. -/
+/-- A family of degree-two `Ext` classes in `Ext²(S ⊗ φ^* N, S ⊗ φ^* K)`, indexed by categories
+`D : Type u` with `[Category.{v} D]` and `[HasExt.{t} (D ⥤ AddCommGrpCat.{w})]`, functors
+`φ : D ⥤ C`, and functors `S : D ⥤ AddCommGrpCat.{w}`. -/
 abbrev TensorClassFamily {C : Type u} [Category.{v} C] (N K : C ⥤ AddCommGrpCat.{w}) :
     Type (max t (u + 1) (v + 1) (w + 1)) :=
   ∀ (D : Type u) [Category.{v} D] [HasExt.{t} (D ⥤ AddCommGrpCat.{w})]
@@ -128,7 +133,8 @@ theorem IsTensorClass.totalExt_restrict (hh : IsTensorClass ξ h)
 end TotalExt
 
 /-- Every degree-two class `ξ ∈ Ext²(N, K)` between flat-valued functors
-`N, K : C ⥤ AddCommGrpCat` admits a `TensorClassFamily` satisfying `IsTensorClass`. -/
+`N, K : C ⥤ AddCommGrpCat.{max u v w}` (where `C : Type u` and `[Category.{v} C]`) admits a
+`TensorClassFamily` satisfying `IsTensorClass`. -/
 theorem exists_isTensorClass {C : Type u} [Category.{v} C]
     [HasExt.{t} (C ⥤ AddCommGrpCat.{max u v w})]
     {N K : C ⥤ AddCommGrpCat.{max u v w}} [N.HasFlatValues] [K.HasFlatValues]
@@ -153,8 +159,8 @@ theorem exists_isTensorClass {C : Type u} [Category.{v} C]
   · intro D _ _ φ S _
     rw [← hξ]
     simp only [Ext.mapExactFunctor_comp, Ext.mapExactFunctor_extClass, Ext.mapExactFunctor_mk₀]
-    -- The flip-form evaluated complexes agree with the doubly mapped complexes
-    -- ((objectwiseTensor D).obj S)` by `objectwiseTensor.map_flip_evaluation_eq`.
+    -- The flip-form evaluated complexes agree with the doubly mapped complexes by
+    -- `objectwiseTensor.map_flip_evaluation_eq`.
     rfl
   · intro D _ _ φ S E _ _ ψ
     simp only [Ext.mapExactFunctor_comp, Ext.mapExactFunctor_extClass, Ext.mapExactFunctor_mk₀]
