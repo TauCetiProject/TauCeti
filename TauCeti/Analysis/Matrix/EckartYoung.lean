@@ -105,6 +105,7 @@ theorem truncSVD_zero (A : Matrix m n 𝕜) : truncSVD A 0 = 0 := by
   simp [truncSVD_apply]
 
 /-- The squared tail vanishes from the number of columns on. -/
+@[simp]
 theorem tailSq_eq_zero_of_card_le (A : Matrix m n 𝕜) {k : ℕ} (hk : Fintype.card n ≤ k) :
     tailSq A k = 0 := by
   rw [tailSq_def, Finset.Ico_eq_empty_of_le hk, Finset.sum_empty]
@@ -152,6 +153,7 @@ theorem toEuclideanLin_truncSVD (A : Matrix m n 𝕜) (k : ℕ) :
     simp [OrthonormalBasis.inner_eq_zero _ hij]
 
 /-- From the number of columns on, the truncated singular value expansion is `A` itself. -/
+@[simp]
 theorem truncSVD_eq_self_of_card_le (A : Matrix m n 𝕜) {k : ℕ} (hk : Fintype.card n ≤ k) :
     truncSVD A k = A := by
   refine toEuclideanLin.injective ?_

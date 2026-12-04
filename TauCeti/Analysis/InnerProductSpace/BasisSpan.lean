@@ -123,6 +123,7 @@ theorem orthogonal_spanIndices (b : OrthonormalBasis ι 𝕜 E) (s : Set ι) :
   simp [b.repr_apply_apply]
 
 /-- Projection onto a coordinate span keeps the selected basis vectors and kills the others. -/
+@[simp]
 theorem starProjection_spanIndices_apply_self (b : OrthonormalBasis ι 𝕜 E) (s : Set ι)
     [DecidablePred (· ∈ s)] (j : ι) :
     letI : FiniteDimensional 𝕜 E := Module.Finite.of_basis b.toBasis
