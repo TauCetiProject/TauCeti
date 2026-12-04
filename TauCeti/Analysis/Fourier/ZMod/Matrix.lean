@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Fourier.ZMod
+public import Mathlib.LinearAlgebra.Matrix.Circulant
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.UnitaryGroup
 import Mathlib.LinearAlgebra.Matrix.ToLin
-public import TauCeti.LinearAlgebra.Matrix.Circulant
+public import TauCeti.Topology.Algebra.InfiniteSum.DiscreteConvolution
 
 /-!
 # The discrete Fourier matrix and circulant matrices

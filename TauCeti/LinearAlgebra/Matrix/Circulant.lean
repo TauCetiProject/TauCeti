@@ -9,7 +9,6 @@ public import Mathlib.Data.ZMod.Defs
 public import Mathlib.LinearAlgebra.Matrix.Circulant
 import Mathlib.GroupTheory.SpecificGroups.Cyclic.Subgroup
 import TauCeti.Data.ZMod.Units
-public import TauCeti.Topology.Algebra.InfiniteSum.DiscreteConvolution
 
 /-!
 # The commutant of the cyclic shift
@@ -28,9 +27,6 @@ the coefficients. The shift has entries `0` and `1` only, so no commutativity of
 is needed.
 
 ## Main results
-
-* `Matrix.circulant_mulVec_eq_addRingConvolution`: a circulant matrix acts by additive
-  convolution with its first column.
 
 * `Matrix.mul_circulant_single_apply`, `Matrix.circulant_single_mul_apply`: multiplying by
   `circulant (Pi.single k a)` on the right or on the left translates the column index by `k` or
@@ -51,16 +47,6 @@ public section
 namespace Matrix
 
 variable {α m n : Type*}
-
-open scoped DiscreteConvolution in
-/-- Over a finite additive group, multiplication by a circulant matrix is left additive
-convolution by its first column. -/
-theorem circulant_mulVec_eq_addRingConvolution
-    [AddGroup n] [Fintype n] [NonUnitalNonAssocSemiring α] [TopologicalSpace α]
-    (f g : n → α) : circulant f *ᵥ g = f ⋆ᵣ₊ g := by
-  funext k
-  simp only [DiscreteConvolution.addRingConvolution_eq_tsum_sub, tsum_fintype,
-    mulVec, dotProduct, circulant_apply]
 
 section Apply
 
