@@ -19,11 +19,12 @@ Cauchy integral of `f` at a point `a` sees only the mass of `f` in the disc thro
 
 `∫ (a - z)⁻¹ • f z dz = a⁻¹ • ∫_{‖z‖ < ‖a‖} f z dz`
 
-(`TauCeti.integral_sub_inv_smul_eq_inv_smul_setIntegral_ball`). This is the planar form of
-Newton's theorem that a spherical shell exerts no force inside it and attracts outside it as if its
-mass were at the centre: the circle average of `(a - z)⁻¹` over the circle `‖z‖ = r` is `a⁻¹` when
-`r < ‖a‖` and `0` when `r > ‖a‖` (`TauCeti.integral_neg_pi_pi_circleMap_sub_inv`), and polar
-coordinates reduce the integral to these circle averages. For the indicator of a disc this is
+(`Function.IsRadial.integral_sub_inv_smul_eq_inv_smul_setIntegral_ball`). This is the planar
+form of Newton's theorem that a spherical shell exerts no force inside it and attracts outside it
+as if its mass were at the centre: the circle average of `(a - z)⁻¹` over the circle
+`‖z‖ = r` is `a⁻¹` when `r < ‖a‖` and `0` when `r > ‖a‖`
+(`TauCeti.integral_neg_pi_pi_circleMap_sub_inv`), and polar coordinates reduce the integral to
+these circle averages. For the indicator of a disc this is
 `TauCeti.integral_sub_inv_ball_zero`.
 
 The formula computes the velocity of a radial vorticity in the plane, by the Biot–Savart law.
@@ -46,8 +47,8 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
 /-- **The Cauchy integral of a radial density.** If `f` is radial and
 `z ↦ (a - z)⁻¹ • f z` is integrable, then `∫ (a - z)⁻¹ • f z = a⁻¹ • ∫_{‖z‖ < ‖a‖} f z`: the part
 of `f` outside the circle through `a` contributes nothing. -/
-theorem integral_sub_inv_smul_eq_inv_smul_setIntegral_ball {f : ℂ → V}
-    (hf : f.IsRadial) {a : ℂ}
+theorem _root_.Function.IsRadial.integral_sub_inv_smul_eq_inv_smul_setIntegral_ball
+    {f : ℂ → V} (hf : f.IsRadial) {a : ℂ}
     (hint : Integrable fun z ↦ (a - z)⁻¹ • f z) :
     ∫ z, (a - z)⁻¹ • f z = a⁻¹ • ∫ z in ball (0 : ℂ) ‖a‖, f z := by
   by_cases hV : CompleteSpace V

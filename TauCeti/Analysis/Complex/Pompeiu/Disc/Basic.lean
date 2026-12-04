@@ -7,9 +7,6 @@ module
 
 public import TauCeti.Analysis.Complex.CauchyKernel
 public import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
-public import TauCeti.MeasureTheory.Integral.Circle.Reciprocal
-public import TauCeti.MeasureTheory.Integral.PolarCoord
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.Complex.Pompeiu.Radial
 import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 
@@ -40,7 +37,8 @@ namespace TauCeti
 
 /-- The unnormalized reciprocal integral on a disc, computed by its circular averages.
 Total division includes a pole at the center and a zero radius. This is Newton's theorem
-`TauCeti.integral_sub_inv_smul_eq_inv_smul_setIntegral_ball` for the indicator of the disc. -/
+`Function.IsRadial.integral_sub_inv_smul_eq_inv_smul_setIntegral_ball` for the indicator of the
+disc. -/
 theorem integral_sub_inv_ball_zero {r : ℝ} (hr : 0 ≤ r) (w : ℂ) :
     (∫ z in ball (0 : ℂ) r, (w - z)⁻¹) =
       (π : ℂ) * (min r ‖w‖ : ℝ)^2 / w := by
@@ -57,7 +55,7 @@ theorem integral_sub_inv_ball_zero {r : ℝ} (hr : 0 ≤ r) (w : ℂ) :
   have hb : ball (0 : ℂ) ‖w‖ ∩ ball 0 r = ball 0 (min r ‖w‖) := by
     ext z
     simp [lt_min_iff, and_comm]
-  have h := integral_sub_inv_smul_eq_inv_smul_setIntegral_ball hrad (hsmul ▸ hint)
+  have h := hrad.integral_sub_inv_smul_eq_inv_smul_setIntegral_ball (hsmul ▸ hint)
   rw [hsmul, integral_indicator measurableSet_ball, setIntegral_indicator measurableSet_ball, hb,
     setIntegral_const, Complex.volume_real_ball 0 (le_min hr (norm_nonneg w))] at h
   rw [h, Complex.real_smul, mul_one, smul_eq_mul]

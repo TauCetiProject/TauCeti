@@ -78,8 +78,9 @@ Identify the plane with `ℂ` by an orientation-preserving isometry, under which
 `r < |x|` and `0` if `r > |x|` (`Complex.circleAverage_sub_inv_of_notMem_closedBall`,
 `Complex.circleAverage_sub_inv_of_mem_ball`), which gives the shell theorem. This is the planar
 analogue of Newton's theorem on the attraction of spherical shells, and integrating it over the
-radii gives the formula (`TauCeti.integral_sub_inv_smul_eq_inv_smul_setIntegral_ball`). The
-results for `ω = W(‖·‖²)` follow from the formula; the Biot–Savart law is not used.
+radii gives the formula
+(`Function.IsRadial.integral_sub_inv_smul_eq_inv_smul_setIntegral_ball`). The results for
+`ω = W(‖·‖²)` follow from the formula; the Biot–Savart law is not used.
 
 ## References
 
@@ -207,7 +208,7 @@ theorem intervalIntegral_biotSavartKernel_sub_circleMap_of_norm_lt_abs {x : ℂ}
   rw [intervalIntegral_biotSavartKernel_sub_circleMap, havg, neg_zero, map_zero, mul_zero]
 
 /-- The radial formula on `ℂ`. Since `K w = (i / 2π) conj (w⁻¹)`, this is Newton's theorem
-`TauCeti.integral_sub_inv_smul_eq_inv_smul_setIntegral_ball` for the Cauchy kernel. -/
+`Function.IsRadial.integral_sub_inv_smul_eq_inv_smul_setIntegral_ball` for the Cauchy kernel. -/
 private theorem integral_smul_biotSavartKernel_sub_of_radial {ω : ℂ → ℝ}
     (hω : ∀ z w : ℂ, ‖z‖ = ‖w‖ → ω z = ω w) {x : ℂ}
     (hint : Integrable fun z ↦ ω z • Complex.orientation.biotSavartKernel (x - z)) :
@@ -229,7 +230,7 @@ private theorem integral_smul_biotSavartKernel_sub_of_radial {ω : ℂ → ℝ}
   simp_rw [hK]
   -- The circle through `x` is null, so the open and the closed disc carry the same vorticity.
   rw [integral_const_mul, integral_conj,
-    TauCeti.integral_sub_inv_smul_eq_inv_smul_setIntegral_ball hrad hcauchy,
+    hrad.integral_sub_inv_smul_eq_inv_smul_setIntegral_ball hcauchy,
     integral_complex_ofReal, setIntegral_congr_set (volume.addHaar_closedBall_ae_eq_ball 0 ‖x‖),
     biotSavartKernel_eq_mul_conj_inv x, real_smul, smul_eq_mul, map_mul, conj_ofReal]
   ring
