@@ -184,9 +184,7 @@ theorem map_signedMinusCoefficient :
       H.minusCoefficient χ x y := by
   rcases (H.minusDomains χ x y).finite_or_infinite with hfin | hinf
   · rw [signedMinusCoefficient_eq_sum hfin, minusCoefficient_eq_sum hfin, Polynomial.map_sum]
-    refine Finset.sum_congr rfl fun D _ => ?_
-    rw [Polynomial.map_mul, Polynomial.map_C, Polynomial.map_pow, Polynomial.map_X, eq_intCast,
-      ZMod.intCast_eq_one_iff_odd.mpr (by simp [← Int.natAbs_odd]), map_one, one_mul]
+    exact Finset.sum_congr rfl fun D _ => by simp
   · rw [signedMinusCoefficient_eq_zero_of_infinite hinf, minusCoefficient_eq_zero_of_infinite hinf,
       Polynomial.map_zero]
 
@@ -245,9 +243,7 @@ theorem mapRange_map_signedMinusDifferential (c : H.Generator →₀ ℤ[X]) :
       H.minusDifferential χ (c.mapRange (mapRingHom (Int.castRingHom (ZMod 2))) (map_zero _)) := by
   induction c using Finsupp.induction_linear with
   | zero => simp
-  | add c d hc hd =>
-    rw [map_add, Finsupp.mapRange_add (map_add _), hc, hd, Finsupp.mapRange_add (map_add _),
-      map_add]
+  | add c d hc hd => simp only [map_add, Finsupp.mapRange_add (map_add _), hc, hd]
   | single x a =>
     ext y
     simp
@@ -314,6 +310,18 @@ theorem signedInfinityDifferential_apply (c : H.Generator →₀ ℤ[T;T⁻¹]) 
       c.sum fun x a => a * toLaurent (H.signedMinusCoefficient ε χ x y) :=
   Finsupp.linearCombination_equivFunOnFinite_symm_apply _ c y
 
+/-- The signed infinity differential vanishes exactly when all of the signed minus coefficients
+vanish, that is exactly when the signed minus differential vanishes
+(`signedMinusDifferential_eq_zero_iff`). -/
+theorem signedInfinityDifferential_eq_zero_iff :
+    H.signedInfinityDifferential ε χ = 0 ↔ ∀ x y, H.signedMinusCoefficient ε χ x y = 0 :=
+  Finsupp.linearCombination_equivFunOnFinite_symm_eq_zero_iff.trans (by simp)
+
+/-- When the signed minus differential vanishes, so does the signed infinity differential. -/
+theorem signedInfinityDifferential_eq_zero_of_signedMinusDifferential_eq_zero
+    (h : H.signedMinusDifferential ε χ = 0) : H.signedInfinityDifferential ε χ = 0 :=
+  signedInfinityDifferential_eq_zero_iff.mpr (signedMinusDifferential_eq_zero_iff.mp h)
+
 /-- On chains with polynomial coefficients the signed infinity differential is the signed minus
 differential: including `CF⁻` into `CF^∞` intertwines the two differentials. -/
 theorem signedInfinityDifferential_mapRange_toLaurent (c : H.Generator →₀ ℤ[X]) :
@@ -334,9 +342,7 @@ theorem mapRange_map_signedInfinityDifferential (c : H.Generator →₀ ℤ[T;T�
     (RingHom.congr_fun (toLaurent_comp_mapRingHom _) p).symm
   induction c using Finsupp.induction_linear with
   | zero => simp
-  | add c d hc hd =>
-    rw [map_add, Finsupp.mapRange_add (map_add _), hc, hd, Finsupp.mapRange_add (map_add _),
-      map_add]
+  | add c d hc hd => simp only [map_add, Finsupp.mapRange_add (map_add _), hc, hd]
   | single x a =>
     ext y
     simp [hmap]

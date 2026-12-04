@@ -121,6 +121,11 @@ public section
 
 namespace TauCeti
 
+/-- Every sign `±1 ∈ ℤˣ` is `1` in a ring of characteristic two, for instance in `ZMod 2`. -/
+@[simp]
+theorem intCast_intUnits_eq_one {R : Type*} [Ring R] [CharP R 2] (u : ℤˣ) : ((u : ℤ) : R) = 1 := by
+  rcases Int.units_eq_one_or u with rfl | rfl <;> simp [CharTwo.neg_eq]
+
 namespace HeegaardRegionSystem
 
 universe u v w
@@ -464,8 +469,7 @@ theorem intCast_signedHatCoefficient :
   rcases (H.hatDomains χ x y).finite_or_infinite with hfin | hinf
   · have := hfin.fintype
     rw [signedHatCoefficient_eq_sum, Int.cast_sum, hatCoefficient_def, ← Nat.card_coe_set_eq,
-      Nat.card_eq_fintype_card, Finset.sum_congr rfl fun D _ =>
-        ZMod.intCast_eq_one_iff_odd.mpr (by simp [← Int.natAbs_odd])]
+      Nat.card_eq_fintype_card]
     simp
   · rw [signedHatCoefficient_of_infinite hinf, hatCoefficient_def, hinf.ncard, Int.cast_zero,
       Nat.cast_zero]
