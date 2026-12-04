@@ -79,6 +79,13 @@ design of the additive API follows that of Mathlib's `HahnSeries` in
   natural multiples are pairwise distinct, the geometric series `∑ₖ r e^(k h)` with `r ≠ 0` is a
   Novikov series exactly when the period of `h` is positive; it is then
   `TauCeti.NovikovSeries.geometric`.
+* `TauCeti.NovikovSeries.range_coeff_subset_range_coeff_iff`: over a nontrivial coefficient type,
+  every Novikov series for the period map `N` is one for `N'` exactly when every exponent of
+  positive `N`-period has positive `N'`-period, that is, when `N = 0` or `N'` is a positive
+  multiple of `N`.
+* `TauCeti.NovikovSeries.range_coeff_eq_range_coeff_iff`: two period maps have the same Novikov
+  series exactly when one is a positive multiple of the other, so period maps that are not
+  positively proportional give different completions of the group ring.
 
 ## References
 
@@ -761,6 +768,62 @@ theorem ofFinsupp_surjective_iff [AddMonoid R] [Nontrivial R] :
     simp [hN]
 
 end Surjective
+
+section PeriodMap
+
+variable {R H : Type*} [AddGroup H] {N N' : H →+ ℝ}
+
+/-- **Comparing the Novikov conditions of two period maps.** Over a nontrivial coefficient type,
+every coefficient function that is a Novikov series for the period map `N` is one for `N'`
+exactly when every exponent of positive `N`-period has positive `N'`-period. By
+`AddMonoidHom.forall_pos_imp_pos_iff` this says that `N` vanishes or `N'` is a positive multiple
+of `N`. -/
+theorem range_coeff_subset_range_coeff_iff [Zero R] [Nontrivial R] :
+    range (coeff : NovikovSeries R H N → H → R) ⊆ range (coeff : NovikovSeries R H N' → H → R) ↔
+      ∀ h, 0 < N h → 0 < N' h := by
+  refine ⟨fun hsub h hh => ?_, fun hpos => ?_⟩
+  · -- If `N h > 0`, the geometric series `∑ₖ r e^(k h)` is a Novikov series for `N`, hence for
+    -- `N'`, which forces `N' h > 0`.
+    obtain ⟨r, hr⟩ := exists_ne (0 : R)
+    obtain ⟨b, hb⟩ := hsub ⟨geometric N hh r, rfl⟩
+    refine (forall_finite_lt_indicator_range_nsmul_iff (N := N')
+      (N.nsmul_left_injective_of_map_ne_zero hh.ne') hr).1 fun C => ?_
+    simpa only [hb, coeff_geometric] using b.finite_lt C
+  · rintro _ ⟨a, rfl⟩
+    rcases AddMonoidHom.forall_pos_imp_pos_iff.1 hpos with rfl | ⟨c, hc, rfl⟩
+    · -- For the zero period map the support is finite.
+      exact ⟨⟨a.coeff, fun C => (a.finite_lt 1).subset fun g hg => ⟨hg.1, by simp⟩⟩, rfl⟩
+    · refine ⟨⟨a.coeff, fun C => (a.finite_lt (C / c)).subset fun g hg => ⟨hg.1, ?_⟩⟩, rfl⟩
+      rw [lt_div_iff₀ hc]
+      simpa [mul_comm] using hg.2
+
+/-- **Two period maps have the same Novikov series exactly when they are proportional.** Over a
+nontrivial coefficient type, the period maps `N` and `N'` admit the same coefficient functions as
+Novikov series exactly when `N'` is a positive multiple of `N`. Both completions contain the group
+ring `R[H]` (`TauCeti.NovikovSeries.ofFinsupp`), so for period maps that are not positively
+proportional, for instance a zero and a nonzero one, they are different completions of the same
+group ring. -/
+theorem range_coeff_eq_range_coeff_iff [Zero R] [Nontrivial R] :
+    range (coeff : NovikovSeries R H N → H → R) = range (coeff : NovikovSeries R H N' → H → R) ↔
+      ∃ c : ℝ, 0 < c ∧ N' = c • N := by
+  rw [Subset.antisymm_iff, range_coeff_subset_range_coeff_iff,
+    range_coeff_subset_range_coeff_iff]
+  refine ⟨fun ⟨h₁, h₂⟩ => ?_, ?_⟩
+  · rcases AddMonoidHom.forall_pos_imp_pos_iff.1 h₁ with rfl | hc
+    · -- If `N = 0`, then `N'` has no positive value, so it vanishes as well.
+      refine ⟨1, one_pos, ?_⟩
+      rw [one_smul]
+      by_contra hN'
+      obtain ⟨h, hh⟩ := N'.exists_pos_of_ne_zero hN'
+      simpa using h₂ h hh
+    · exact hc
+  · rintro ⟨c, hc, rfl⟩
+    refine ⟨fun h hh => ?_, fun h hh => ?_⟩
+    · simpa using mul_pos hc hh
+    · simp only [AddMonoidHom.smul_apply, smul_eq_mul] at hh
+      exact pos_of_mul_pos_right hh hc.le
+
+end PeriodMap
 
 end NovikovSeries
 

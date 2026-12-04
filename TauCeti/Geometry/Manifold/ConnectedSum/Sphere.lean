@@ -254,7 +254,7 @@ variable {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {n : �
 punctured summand. -/
 theorem contMDiff_homeomorphPuncture_symm (ds' : IsLocalDiffeomorph 𝓘(ℝ, E) I n s') :
     ContMDiff I 𝓘(ℝ, E) n h.homeomorphPuncture.symm := by
-  refine ContMDiff.of_comp_isLocalDiffeomorph ds' h.homeomorphPuncture.symm.continuous ?_
+  refine (ds'.comp_contMDiff_iff h.homeomorphPuncture.symm.continuous).1 ?_
   convert contMDiff_subtypeVal (I := I) (n := n) (U := puncture s) using 1
   ext y
   obtain ⟨w, rfl⟩ := h.homeomorphPuncture.surjective y
@@ -264,8 +264,8 @@ theorem contMDiff_homeomorphPuncture_symm (ds' : IsLocalDiffeomorph 𝓘(ℝ, E)
 summand. -/
 theorem contMDiff_homeomorphPuncture (ds' : IsLocalDiffeomorph 𝓘(ℝ, E) I n s') :
     ContMDiff 𝓘(ℝ, E) I n h.homeomorphPuncture :=
-  ContMDiff.of_comp_isLocalDiffeomorph isLocalDiffeomorph_subtype_val
-    h.homeomorphPuncture.continuous (by convert ds'.contMDiff using 1; ext; simp)
+  (isLocalDiffeomorph_subtype_val.comp_contMDiff_iff h.homeomorphPuncture.continuous).1
+    (by convert ds'.contMDiff using 1; ext; simp)
 
 variable [IsManifold I n M] [IsManifold I n N]
   (he : IsOpenEmbedding e) (hs : IsOpenEmbedding s) (de : IsLocalDiffeomorph 𝓘(ℝ, E) I n e)

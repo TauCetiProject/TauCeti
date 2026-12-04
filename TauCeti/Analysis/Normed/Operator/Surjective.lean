@@ -56,6 +56,10 @@ locus of such maps inside `E →L[𝕜] F`, not of any one of them.
 * `ContinuousLinearMap.exists_rightInverse_of_norm_sub_mul_le_half`: a perturbation `T` of an
   operator `T₀` with a right inverse `Q₀`, with `‖T - T₀‖ ‖Q₀‖ ≤ 1 / 2`, has a right inverse of
   norm at most `2 ‖Q₀‖`.
+* `ContinuousLinearMap.eventually_exists_rightInverse_norm_le` and
+  `ContinuousLinearMap.exists_eventually_nhdsSet_rightInverse_norm_le`: along a continuous family
+  of operators, right inverses persist near a point with twice the norm, and over a compact set of
+  parameters they can be chosen with norms bounded by one constant.
 * `ContinuousLinearMap.surjective_coprod_toSpanSingleton_iff`: a continuous linear map extended
   by the line through a vector is surjective exactly when its range and the vector span the
   target.
@@ -154,7 +158,7 @@ end LinearMap
 
 namespace ContinuousLinearMap
 
-open Set
+open Filter Set Topology
 
 variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E]
@@ -268,6 +272,37 @@ theorem exists_rightInverse_of_norm_sub_mul_le_half [CompleteSpace F] {T₀ : E 
   T.exists_rightInverse_of_norm_comp_sub_id_le_half Q₀ <| by
     rw [← hQ₀, ← sub_comp]
     exact (opNorm_comp_le _ _).trans h
+
+/-- **Right inverses along a family.** If a family of operators `A` is continuous at `x` and `A x`
+has a bounded linear right inverse `Q₀`, then near `x` every `A y` has a bounded linear right
+inverse of norm at most `2 ‖Q₀‖`. -/
+theorem eventually_exists_rightInverse_norm_le [CompleteSpace F] {X : Type*} [TopologicalSpace X]
+    {A : X → E →L[𝕜] F} {x : X} (hA : ContinuousAt A x) {Q₀ : F →L[𝕜] E}
+    (hQ₀ : (A x).comp Q₀ = ContinuousLinearMap.id 𝕜 F) :
+    ∀ᶠ y in 𝓝 x, ∃ Q : F →L[𝕜] E, (A y).comp Q = ContinuousLinearMap.id 𝕜 F ∧ ‖Q‖ ≤ 2 * ‖Q₀‖ := by
+  have h : Tendsto (fun y ↦ ‖A y - A x‖ * ‖Q₀‖) (𝓝 x) (𝓝 0) := by
+    simpa using ((hA.sub_const (A x)).norm).mul_const ‖Q₀‖
+  filter_upwards [h.eventually (ge_mem_nhds (by norm_num : (0 : ℝ) < 1 / 2))] with y hy
+  exact exists_rightInverse_of_norm_sub_mul_le_half hQ₀ (A y) hy
+
+/-- **Uniformly bounded right inverses over a compact set.** If a family of operators `A` is
+continuous at each point of a compact set `K`, and `A x` has a bounded linear right inverse for
+every `x ∈ K`, then on a neighbourhood of `K` every `A x` has a bounded linear right inverse of norm
+at most a single constant `C`. -/
+theorem exists_eventually_nhdsSet_rightInverse_norm_le [CompleteSpace F] {X : Type*}
+    [TopologicalSpace X] {A : X → E →L[𝕜] F} {K : Set X} (hK : IsCompact K)
+    (hA : ∀ x ∈ K, ContinuousAt A x)
+    (hQ : ∀ x ∈ K, ∃ Q : F →L[𝕜] E, (A x).comp Q = ContinuousLinearMap.id 𝕜 F) :
+    ∃ C : ℝ, ∀ᶠ x in 𝓝ˢ K,
+      ∃ Q : F →L[𝕜] E, (A x).comp Q = ContinuousLinearMap.id 𝕜 F ∧ ‖Q‖ ≤ C := by
+  choose Q hQ using hQ
+  -- Cover `K` by finitely many neighbourhoods on which the right inverse at the centre corrects.
+  obtain ⟨t, ht⟩ := hK.elim_nhds_subcover_nhdsSet' _ fun x hx ↦
+    eventually_exists_rightInverse_norm_le (hA x hx) (hQ x hx)
+  refine ⟨∑ x ∈ t, 2 * ‖Q x x.property‖, Filter.mem_of_superset ht fun y hy ↦ ?_⟩
+  obtain ⟨x, hxt, Q', hQ', hQ'n⟩ := mem_iUnion₂.1 hy
+  exact ⟨Q', hQ', hQ'n.trans (Finset.single_le_sum (f := fun x : K ↦ 2 * ‖Q x x.property‖)
+    (fun _ _ ↦ by positivity) hxt)⟩
 
 /-- A continuous linear map and a vector together span the target exactly when the map extended
 by the line through the vector is surjective. -/
