@@ -13,6 +13,7 @@ import Mathlib.RingTheory.PowerSeries.Derivative
 import TauCeti.Analysis.Analytic.Binomial
 import TauCeti.Analysis.SpecialFunctions.Jacobi.Legendre
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.RingTheory.Polynomial.ShiftedLegendre.Rodrigues
 import TauCeti.RingTheory.PowerSeries.Binomial
 
 /-!
@@ -34,6 +35,7 @@ is the principal power, because both factors have positive real part.
 
 ## Main results
 
+* `Complex.legP_succ_succ`: Bonnet's recurrence for `Pₙ(z) = P*ₙ((1 - z)/2)` at complex arguments.
 * `Complex.mk_legP_sq_mul_eq_one`: the formal identity `(1 - 2zX + X²) G² = 1` in `ℂ⟦X⟧`.
 * `Complex.hasSum_legP_mul_pow`: **the generating function** (DLMF 14.7.19 and its complex form
   of DLMF §14.21(iii)), `∑ₙ Pₙ(z) hⁿ = (1 - 2zh + h²)^{-1/2}` for `|h| < |z ± w|`.
@@ -70,6 +72,19 @@ open Polynomial
 
 namespace Complex
 
+/-- Bonnet's recurrence for the Legendre polynomials at `z`:
+`(n + 2) Pₙ₊₂(z) = (2n + 3) z Pₙ₊₁(z) - (n + 1) Pₙ(z)`. -/
+theorem legP_succ_succ (n : ℕ) (z : ℂ) :
+    ((n : ℂ) + 2) * ((shiftedLegendre (n + 2)).map (Int.castRingHom ℂ)).eval ((1 - z) / 2) =
+      (2 * n + 3) * z * ((shiftedLegendre (n + 1)).map (Int.castRingHom ℂ)).eval ((1 - z) / 2) -
+        ((n : ℂ) + 1) * ((shiftedLegendre n).map (Int.castRingHom ℂ)).eval ((1 - z) / 2) := by
+  have h := congrArg (fun p : ℤ[X] => (p.map (Int.castRingHom ℂ)).eval ((1 - z) / 2))
+    (shiftedLegendre_succ_succ n)
+  simp only [Polynomial.map_sub, Polynomial.map_mul, Polynomial.map_add, Polynomial.map_natCast,
+    Polynomial.map_ofNat, Polynomial.map_one, Polynomial.map_X, eval_sub, eval_mul, eval_add,
+    eval_natCast, eval_ofNat, eval_one, eval_X] at h
+  linear_combination h
+
 /-- Bonnet's recurrence as a differential equation for the formal generating function
 `G = ∑ₙ Pₙ(z) Xⁿ`: `(1 - 2zX + X²) G' = (z - X) G`. -/
 private theorem mk_legP_ode (z : ℂ) :
@@ -80,8 +95,11 @@ private theorem mk_legP_ode (z : ℂ) :
           ((shiftedLegendre n).map (Int.castRingHom ℂ)).eval ((1 - z) / 2) := by
   have h0 : 2 * ((shiftedLegendre 2).map (Int.castRingHom ℂ)).eval ((1 - z) / 2) =
       3 * z ^ 2 - 1 := by
-    convert legP_succ_succ 0 z using 1 <;> simp
-    ring
+    have h := legP_succ_succ 0 z
+    simp only [Nat.cast_zero, zero_add, mul_zero, shiftedLegendre_one, Polynomial.map_sub,
+      Polynomial.map_one, Polynomial.map_mul, Polynomial.map_ofNat, map_X, eval_sub, eval_one,
+      eval_mul, eval_ofNat, eval_X, shiftedLegendre_zero, mul_one] at h
+    linear_combination h
   set P : ℕ → ℂ := fun n => ((shiftedLegendre n).map (Int.castRingHom ℂ)).eval ((1 - z) / 2)
   -- Put each power of X on the left so coefficient extraction uses the shift lemmas.
   have hdistrib : (1 - PowerSeries.C (2 * z) * PowerSeries.X + PowerSeries.X ^ 2) *
@@ -93,12 +111,16 @@ private theorem mk_legP_ode (z : ℂ) :
   rcases n with _ | _ | n
   · simp only [map_add, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_zero_X_mul,
       PowerSeries.coeff_derivative, PowerSeries.coeff_mk, PowerSeries.coeff_mul_C]
-    simp [P]
+    simp only [P, zero_add, shiftedLegendre_one, Polynomial.map_sub, Polynomial.map_one,
+      Polynomial.map_mul, Polynomial.map_ofNat, map_X, eval_sub, eval_one, eval_mul, eval_ofNat,
+      eval_X, Nat.cast_zero, mul_one, mul_zero, sub_zero, add_zero, shiftedLegendre_zero, one_mul]
     ring
   · simp only [map_add, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_succ_X_mul,
       PowerSeries.coeff_zero_X_mul, PowerSeries.coeff_derivative, PowerSeries.coeff_mk,
       PowerSeries.coeff_mul_C]
-    simp [P]
+    simp only [P, zero_add, Nat.reduceAdd, Nat.cast_one, shiftedLegendre_one, Polynomial.map_sub,
+      Polynomial.map_one, Polynomial.map_mul, Polynomial.map_ofNat, map_X, eval_sub, eval_one,
+      eval_mul, eval_ofNat, eval_X, Nat.cast_zero, mul_one, add_zero, shiftedLegendre_zero]
     linear_combination h0
   · simp only [map_add, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_succ_X_mul,
       PowerSeries.coeff_derivative, PowerSeries.coeff_mk, PowerSeries.coeff_mul_C]
