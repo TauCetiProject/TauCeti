@@ -21,6 +21,9 @@ monodromy operator `N` with `N Φ = p Φ N` on a finite-dimensional isocrystal i
 
 * `WittVector.FractionRing.eq_zero_of_frobenius_mul_p_pow_eq`: in `K(p, k)`,
   `φ(a) p ^ n = a` with `n ≥ 1` forces `a = 0`.
+* `WittVector.FractionRing.iterate_frobenius_algebraMap_div_pow`: an iterate of the
+  Frobenius of `K(p, k)` acts on a fraction `x / p ^ n` with `x ∈ W(k)` through the Witt vector
+  Frobenius on `x`.
 -/
 
 public section
@@ -73,5 +76,18 @@ theorem eq_zero_of_frobenius_mul_p_pow_eq {a : K(p, k)} {n : ℕ} (hn : n ≠ 0)
   simp only [map_mul, map_pow, map_natCast, CharP.cast_eq_zero, zero_pow hn, mul_zero, zero_mul,
     WittVector.constantCoeff_apply, coeff_frobenius_charP] at h0
   exact mul_ne_zero hu (pow_ne_zero _ hw) h0.symm
+
+variable {p k} in
+/-- An iterate of the Frobenius of `K(p, k)` on a fraction `x / p ^ n` with `x ∈ W(k)` is the
+same iterate of the Witt vector Frobenius on `x`, divided by `p ^ n`. -/
+theorem iterate_frobenius_algebraMap_div_pow (m n : ℕ) (x : WittVector p k) :
+    (FractionRing.frobenius p k)^[m] (algebraMap (WittVector p k) K(p, k) x / (p : K(p, k)) ^ n) =
+      algebraMap (WittVector p k) K(p, k) (WittVector.frobenius^[m] x) / (p : K(p, k)) ^ n := by
+  induction m with
+  | zero => rfl
+  | succ m ih =>
+    rw [Function.iterate_succ_apply', ih, Function.iterate_succ_apply']
+    -- The Frobenius of `K(p, k)` is the extension of `frobeniusEquiv p k` to the fraction field.
+    simp [FractionRing.frobenius]
 
 end WittVector.FractionRing

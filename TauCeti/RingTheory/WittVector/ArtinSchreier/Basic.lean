@@ -10,7 +10,7 @@ public import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 public import TauCeti.RingTheory.WittVector.PadicConstants
 
 import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
-import TauCeti.RingTheory.WittVector.DifferenceEquation
+import TauCeti.RingTheory.WittVector.Complete
 
 /-!
 # Scalar Artin–Schreier–Witt equations
@@ -32,7 +32,7 @@ adapted from `New.Period.Witt.exists_map_sub_mul_map_eq` and
 `New.Period.Witt.artin_schreier_witt` (file `src/Lib/PadicHodge/PeriodRings/Ainf.lean`)
 in grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0,
 Copyright 2026 Anthropic, PBC). The lifting step is the adic surjectivity criterion
-`WittVector.surjective_of_surjective_constantCoeff_comp`; the finite-level exact sequence is
+`TauCeti.WittVector.surjective_of_surjective_constantCoeff_comp`; the finite-level exact sequence is
 developed here using the canonical p-adic constants.
 The generalisation to absolutely integrally closed perfect rings follows grh-lean: the
 polynomial-root step follows `New.Variety.IsAbsIntegrallyClosed.exists_pow_sub_mul_eq`
@@ -63,7 +63,7 @@ coefficient of `s`. -/
 theorem surjective_map_sub_mul_map (s : WittVector p k) (F G : k →+* k)
     (h : Function.Surjective fun x ↦ F x - constantCoeff s * G x) :
     Function.Surjective fun b : WittVector p k ↦ map F b - s * map G b := by
-  refine surjective_of_surjective_constantCoeff_comp
+  refine TauCeti.WittVector.surjective_of_surjective_constantCoeff_comp
     ((map F).toAddMonoidHom - (AddMonoidHom.mulLeft s).comp (map G).toAddMonoidHom) fun y ↦ ?_
   obtain ⟨t, ht⟩ := h y
   refine ⟨teichmuller p t, ?_⟩

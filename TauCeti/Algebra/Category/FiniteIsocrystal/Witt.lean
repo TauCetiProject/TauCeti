@@ -23,7 +23,7 @@ So every short exact sequence of such isocrystals splits. Together with the exis
 simple standard sub-block in every nonzero isocrystal, this gives the semisimplicity part of the
 Dieudonné–Manin classification over `K(p, k)`. The coefficient input is the surjectivity of
 every nonzero scalar difference polynomial in `φ^f` on `K(p, k)`
-(`WittVector.FractionRing.surjective_sum_mul_frobenius_iterate`).
+(`TauCeti.WittVector.FractionRing.surjective_sum_mul_iterate_frobenius`).
 -/
 
 public section
@@ -45,7 +45,7 @@ theorem isSplitEpi_of_epi_of_eq_frobenius_pow
   apply isSplitEpi_of_surjective_sum_mul_iterate _ g
   intro s a ha
   simpa only [hσ, RingAut.coe_pow, ← Function.iterate_mul] using
-    WittVector.FractionRing.surjective_sum_mul_frobenius_iterate hf s a ha
+    WittVector.FractionRing.surjective_sum_mul_iterate_frobenius hf s a ha
 
 /-- A short exact sequence of finite isocrystals over the fraction field of the Witt vectors of
 an algebraically closed field splits when the coefficient automorphism is a positive power of the
