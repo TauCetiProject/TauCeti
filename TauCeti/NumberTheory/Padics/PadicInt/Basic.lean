@@ -17,6 +17,7 @@ import Mathlib.RingTheory.Filtration
 import Mathlib.Data.Int.Associated
 import Mathlib.Topology.Algebra.Ring.Compact
 import TauCeti.LinearAlgebra.Quotient.Pi.SpanSingleton
+import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.Ideal.Operations
 
 /-!
@@ -82,7 +83,7 @@ The ring `ℤ_[p]` is also profinite in the sequence-ultralimit sense
 * `PadicInt.isAdicComplete_span_p`: `ℤ_[p]` is complete for the `p`-adic topology.
 * `PadicInt.isAdicComplete_span_natCast`: `ℤ_[p]` is complete for the `p`-adic topology as a
   `ℤ`-module, whose steps `(p) ^ n • ℤ_[p]` are the multiples of `p ^ n`
-  (`PadicInt.mem_span_natCast_pow_smul_top_iff`, and
+  (`Ideal.mem_span_natCast_pow_smul_top_iff`, and
   `PadicInt.intCast_mem_span_natCast_pow_smul_top_iff` for integers).
 * `PadicInt.intCast_not_surjective`: not every `p`-adic integer is an integer.
 * `PadicInt.bijective_zsmul_quotient_intCast_range`: multiplication by `p` is bijective on
@@ -346,22 +347,14 @@ instance isAdicComplete_span_p : IsAdicComplete (Ideal.span {(p : ℤ_[p])}) ℤ
 
 /-- `ℤ_[p]` is complete for the `p`-adic topology as a `ℤ`-module: the ideal `(p)` of `ℤ`
 extends to the ideal `(p)` of `ℤ_[p]`. -/
-instance isAdicComplete_span_natCast : IsAdicComplete (Ideal.span {(p : ℤ)}) ℤ_[p] := by
-  rw [← IsAdicComplete.map_algebraMap_iff (S := ℤ_[p]), Ideal.map_span, Set.image_singleton,
-    map_natCast]
-  infer_instance
-
-/-- An element of `ℤ_[p]` lies in the step `(p) ^ n • ℤ_[p]` of the `p`-adic filtration of the
-`ℤ`-module `ℤ_[p]` exactly when `p ^ n` divides it. -/
-theorem mem_span_natCast_pow_smul_top_iff (n : ℕ) (x : ℤ_[p]) :
-    x ∈ (Ideal.span {(p : ℤ)} ^ n • ⊤ : Submodule ℤ ℤ_[p]) ↔ (p : ℤ_[p]) ^ n ∣ x := by
-  rw [Ideal.mem_span_singleton_pow_smul_top_iff_algebraMap_pow_dvd, map_natCast]
+instance isAdicComplete_span_natCast : IsAdicComplete (Ideal.span {(p : ℤ)}) ℤ_[p] :=
+  (IsAdicComplete.span_natCast_iff (S := ℤ_[p]) p).mpr inferInstance
 
 /-- An integer lies in the step `(p) ^ n • ℤ_[p]` of the `p`-adic filtration of the `ℤ`-module
 `ℤ_[p]` exactly when `p ^ n` divides it in `ℤ`. -/
 theorem intCast_mem_span_natCast_pow_smul_top_iff (n : ℕ) (a : ℤ) :
     (a : ℤ_[p]) ∈ (Ideal.span {(p : ℤ)} ^ n • ⊤ : Submodule ℤ ℤ_[p]) ↔ (p : ℤ) ^ n ∣ a := by
-  rw [mem_span_natCast_pow_smul_top_iff, pow_p_dvd_int_iff]
+  rw [Ideal.mem_span_natCast_pow_smul_top_iff, pow_p_dvd_int_iff]
 
 /-- `ℤ_pˣ` is compact: Mathlib's `Units.instCompactSpaceOfT1SpaceOfContinuousMul` for the units
 of the compact `T₁` topological monoid `ℤ_p`. It is recorded as a shortcut instance because the
