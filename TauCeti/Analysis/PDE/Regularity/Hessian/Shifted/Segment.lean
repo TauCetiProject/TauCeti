@@ -133,7 +133,8 @@ private theorem exists_lp_contraction_sub_one {lam Lam : ℝ} (ha : AEStronglyMe
 
 /-- `(L₁ - L₀) z` is the contraction of `D²z` with `a - I`, for `L₀ = Δ - μ` and
 `L₁ = ∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼ - μ` on `W^{2,p}(Ω)`. -/
-theorem coeFn_sub_ae_eq_contraction_sub_one {μ : ℝ} {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
+private theorem coeFn_sub_ae_eq_contraction_sub_one {μ : ℝ}
+    {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
     {L₀ L₁ : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) Ω p 2 →L[ℝ]
       Lp ℝ p ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict Ω)}
     (hL₀ : ∀ u, ∀ᵐ x ∂(volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict Ω,
