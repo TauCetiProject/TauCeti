@@ -70,15 +70,8 @@ private theorem fderiv_hamiltonianVectorField_apply_mem_iff (hL : ω₀.IsLagran
   · simp_rw [← ω₀.apply_fderiv_hamiltonianVectorField hd]
     refine ⟨fun h w hw ↦ hL.symplecticForm_apply_eq_zero h hw, fun h ↦ ?_⟩
     exact isCoisotropic_iff.1 hL.isCoisotropic _ (mem_orthogonal_iff'.2 h)
-  · -- Otherwise both derivatives vanish: `df = ω♭ ∘ X_f`, so `X_f` is not differentiable at `x`.
-    have hX : ¬ DifferentiableAt ℝ (ω₀.hamiltonianVectorField f) x := fun h ↦ hd <| by
-      have hdf : fderiv ℝ f = fun y ↦
-          ω₀.toBilinForm.toContinuousBilinearMap (ω₀.hamiltonianVectorField f y) :=
-        funext fun y ↦ ContinuousLinearMap.ext fun w ↦ by
-          rw [LinearMap.toContinuousBilinearMap_apply]
-          exact (ω₀.apply_hamiltonianVectorField f y w).symm
-      rw [hdf]
-      exact ω₀.toBilinForm.toContinuousBilinearMap.differentiableAt.comp x h
+  · -- Otherwise both derivatives vanish, as `X_f` is differentiable exactly where `df` is.
+    have hX := mt ω₀.differentiableAt_hamiltonianVectorField_iff.1 hd
     simp [fderiv_zero_of_not_differentiableAt hd, fderiv_zero_of_not_differentiableAt hX]
 
 /-- **The observables of a constant Lagrangian polarization.** For a Lagrangian subspace `L` of a
@@ -156,6 +149,8 @@ theorem preservesDistribution_strongDualCotangentFiber_iff {n : WithTop ℕ∞} 
   rw [preservesDistribution_strongDualCotangentFiber_iff_add (hf.of_le hn)]
   constructor
   · intro h
+    have hf₀ (α : StrongDual ℝ V) : ContDiff ℝ n fun q ↦ f (q, α) :=
+      hf.comp (contDiff_id.prodMk contDiff_const)
     -- The momentum part of `f` at `q` is the linear functional `α ↦ f(q, α) - f(q, 0)` on `V*`,
     -- evaluation at a unique vector `v(q)` of `V`.
     let ψ : V → StrongDual ℝ (StrongDual ℝ V) := fun q ↦
@@ -164,12 +159,11 @@ theorem preservesDistribution_strongDualCotangentFiber_iff {n : WithTop ℕ∞} 
       simpa [ψ, eq_sub_iff_add_eq, add_comm] using (h q 0 α).symm
     refine ⟨fun q ↦ f (q, 0), fun q ↦ (inclusionInDoubleDualEquiv ℝ V).symm (ψ q), ?_, ?_,
       fun q α ↦ ?_⟩
-    · exact hf.comp (contDiff_id.prodMk contDiff_const)
+    · exact hf₀ 0
     · refine (inclusionInDoubleDualEquiv ℝ V).symm.contDiff.comp
         ((contDiff_clm_apply_iff (f := ψ)).2 fun α ↦ ?_)
       simp_rw [hψ]
-      exact (hf.comp (contDiff_id.prodMk contDiff_const)).sub
-        (hf.comp (contDiff_id.prodMk contDiff_const))
+      exact (hf₀ α).sub (hf₀ 0)
     · rw [apply_inclusionInDoubleDualEquiv_symm, hψ, sub_add_cancel]
   · rintro ⟨u, v, -, -, hfuv⟩ q α β
     have hfd : DifferentiableAt ℝ f (q, α) := ((hf.of_le hn).differentiable (by simp)) _
