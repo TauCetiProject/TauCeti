@@ -333,26 +333,6 @@ private theorem exists_lineDerivOp_sub_eq_and_norm_le (hU : HasWeakFDerivOn volu
   refine (norm_inner_le_norm _ _).trans ?_
   simpa using (U x - adjoint (U x)).le_opNorm (b k)
 
-/-- The component along `e` of the complexification of `u` is the complexification of the
-component of `u`. -/
-private theorem toDistr_postcomp_innerSL {s : ℝ}
-    {w : H^{s}(E, WithLp 2 (Complexification E))}
-    (hw : w.toDistr =
-      ((WithLp.complexificationOfRealₗᵢ E).toContinuousLinearMap.compLp u : Lp _ 2 volume))
-    (e : E) :
-    (BesselPotentialSpace.postcomp E s 2
-      (innerSL ℂ (WithLp.complexificationOfRealₗᵢ E e)) w).toDistr = (componentL e).compLp u := by
-  ext ψ
-  rw [BesselPotentialSpace.toDistr_postcomp_apply, hw, ← Lp.toTemperedDistribution_compLp_apply]
-  congr 2
-  refine Lp.ext ?_
-  filter_upwards [(innerSL ℂ (WithLp.complexificationOfRealₗᵢ E e)).coeFn_compLp
-    ((WithLp.complexificationOfRealₗᵢ E).toContinuousLinearMap.compLp u),
-    (WithLp.complexificationOfRealₗᵢ E).toContinuousLinearMap.coeFn_compLp u,
-    (componentL e).coeFn_compLp u] with x h₁ h₂ h₃
-  rw [h₁, h₂, h₃, innerSL_apply_apply, componentL_apply]
-  exact WithLp.inner_complexificationOfRealₗᵢ e (u x)
-
 /-- The components of a real `Hˢ` field lie in `B^s_{2,∞}`, with norms bounded by its `Hˢ`
 norm. -/
 private theorem exists_toDistr_eq_compLp_componentL_and_norm_le (φ : ContDiffBump (0 : E))
@@ -365,15 +345,12 @@ private theorem exists_toDistr_eq_compLp_componentL_and_norm_le (φ : ContDiffBu
   set B : H^{s}(E, ℂ) →L[ℂ] BesovSpace ℂ φ s 2 ∞ := BesselPotentialSpace.toBesovSpace φ
   refine ⟨‖B‖, norm_nonneg _, fun {u w} hw e he ↦ ⟨B (BesselPotentialSpace.postcomp E s 2
     (innerSL ℂ (WithLp.complexificationOfRealₗᵢ E e)) w), ?_, ?_⟩⟩
-  · rw [← toDistr_postcomp_innerSL hw]
-    exact BesselPotentialSpace.toDistr_toBesovSpace _
-  · have hpost : ‖BesselPotentialSpace.postcomp E s 2
-        (innerSL ℂ (WithLp.complexificationOfRealₗᵢ E e))‖ ≤ 1 :=
-      (BesselPotentialSpace.norm_postcomp_le _).trans_eq (by
-        rw [innerSL_apply_norm, LinearIsometry.norm_map, he])
-    refine (B.le_opNorm _).trans ?_
+  · exact (BesselPotentialSpace.toDistr_toBesovSpace _).trans
+      (BesselPotentialSpace.toDistr_postcomp_innerSL_complexificationOfRealₗᵢ hw e)
+  · refine (B.le_opNorm _).trans ?_
     gcongr
-    simpa using ContinuousLinearMap.le_of_opNorm_le _ hpost w
+    simpa using ContinuousLinearMap.le_of_opNorm_le _
+      ((BesselPotentialSpace.norm_postcomp_innerSL_complexificationOfRealₗᵢ_le e).trans_eq he) w
 
 /-- For `s > d / 2 + 1`, the weak derivative of a real `Hˢ` field is square integrable and
 essentially bounded. -/
