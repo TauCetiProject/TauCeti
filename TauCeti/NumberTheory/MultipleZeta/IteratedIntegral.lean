@@ -27,7 +27,7 @@ compact subintervals of `(0, 1)`. Brown writes the integration variables in incr
 his word is the reverse of ours.
 
 This file records the kernels, the singleton integrals
-`I_{a,b}(0) = log (b / a)` and `I_{a,b}(1) = log ((1 - a) / (1 - b))`, the positivity of the
+`I_{a,b}(0) = log (b / a)` and `I_{a,b}(1) = log ((1 - a) / (1 - b))`, the nonnegativity of the
 iterated integrals over `0 < a ≤ b < 1`, and the shuffle product formula
 `I_{a,b}(u) I_{a,b}(v) = ∑_{w ∈ u sh v} I_{a,b}(w)`. Combined with the endpoint limit, the
 shuffle formula yields the shuffle relation between multiple zeta values, the second half of the
@@ -116,7 +116,8 @@ multiplicity. For instance `I(01) ^ 2 = 4 I(0011) + 2 I(0101)`. -/
 theorem iteratedIntegral_kernel_mul (ha : a ∈ Ioo 0 1) (hb : b ∈ Ioo 0 1) (u v : List Bool) :
     iteratedIntegral kernel a b u * iteratedIntegral kernel a b v =
       ((List.shuffles u v).map (iteratedIntegral kernel a b)).sum :=
-  iteratedIntegral_mul isOpen_Ioo ordConnected_Ioo continuousOn_kernel ha hb u v
+  iteratedIntegral_mul (fun c ↦ (continuousOn_kernel c).mono (ordConnected_Ioo.uIcc_subset ha hb))
+    u v
 
 end MultipleZeta
 

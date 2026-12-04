@@ -12,26 +12,28 @@ public import TauCeti.Data.List.Shuffle
 /-!
 # Iterated integrals on an interval and the shuffle product
 
-Fix an alphabet `ι` and, for each letter `c`, a kernel `κ c : ℝ → ℝ`. The *iterated integral*
-of a word `w = c₁ c₂ ⋯ c_n` from `a` to `b` is
+Fix an alphabet `ι` and, for each letter `c`, a kernel `κ c : ℝ → ℝ`. For `a < b`, the
+*iterated integral* of a word `w = c₁ c₂ ⋯ c_n` from `a` to `b` is
 ```text
 I_{a,b}(c₁ ⋯ c_n) = ∫_{b > t₁ > t₂ > ⋯ > t_n > a} κ_{c₁}(t₁) κ_{c₂}(t₂) ⋯ κ_{c_n}(t_n) dt,
 ```
 defined recursively by `I_{a,b}([]) = 1` and `I_{a,b}(c :: u) = ∫_a^b κ_c(t) I_{a,t}(u) dt`: the
-first letter carries the outermost integral and the largest integration variable. These are
-Chen's iterated integrals of the one-forms `κ_c(t) dt` along the segment from `a` to `b`. With the
-kernels `1/t` and `1/(1 - t)` on `(0, 1)` they give the integral representation of multiple zeta
-values and multiple polylogarithms.
+first letter carries the outermost integral and the largest integration variable. Up to reversing
+the word, these are Chen's iterated integrals of the one-forms `κ_c(t) dt` along the segment from
+`a` to `b`; Chen puts the first form at the smallest integration variable. With the kernels `1/t`
+and `1/(1 - t)` on `(0, 1)` they give the integral representation of multiple zeta values and
+multiple polylogarithms.
 
 When the kernels are continuous on an open interval `s` containing `a`, each `b ↦ I_{a,b}(w)` is
 continuous on `s`, and `b ↦ I_{a,b}(c :: u)` has derivative `κ_c(b) I_{a,b}(u)` there. The main
-result is the *shuffle product formula*: for `b ∈ s`,
+result is the *shuffle product formula*: for kernels continuous on `[[a, b]]`,
 ```text
 I_{a,b}(u) · I_{a,b}(v) = ∑_{w ∈ u sh v} I_{a,b}(w),
 ```
 the shuffles counted with multiplicity (`List.shuffles`). Geometrically, the product of two
 simplices is cut into simplices, one for each interleaving of the two orders of integration
-variables; the proof here instead differentiates both sides in `b` and inducts on the words.
+variables; the proof here instead differentiates both sides in `b` and inducts on the words, after
+extending the kernels continuously from `[[a, b]]` to `ℝ`.
 
 ## Main definitions
 
@@ -41,6 +43,8 @@ variables; the proof here instead differentiates both sides in `b` and inducts o
 
 * `TauCeti.continuousOn_iteratedIntegral`, `TauCeti.hasDerivAt_iteratedIntegral_cons`: regularity
   and the derivative in the upper endpoint, for kernels continuous on an open interval.
+* `TauCeti.iteratedIntegral_congr`: the iterated integrals from `a` to `b` only depend on the
+  kernels on `[[a, b]]`.
 * `TauCeti.iteratedIntegral_nonneg`: nonnegative kernels give nonnegative iterated integrals.
 * `TauCeti.iteratedIntegral_mul`: the shuffle product formula.
 
@@ -87,6 +91,17 @@ theorem iteratedIntegral_singleton (κ : ι → ℝ → ℝ) (a b : ℝ) (c : ι
     iteratedIntegral κ a b [c] = ∫ t in a..b, κ c t := by
   simp [iteratedIntegral_cons]
 
+/-- The iterated integrals from `a` to `b` only depend on the values of the kernels on
+`[[a, b]]`. -/
+theorem iteratedIntegral_congr {κ' : ι → ℝ → ℝ} (h : ∀ c, EqOn (κ c) (κ' c) (uIcc a b))
+    (w : List ι) : iteratedIntegral κ a b w = iteratedIntegral κ' a b w := by
+  induction w generalizing b with
+  | nil => simp
+  | cons c u ih =>
+    simp only [iteratedIntegral_cons]
+    refine intervalIntegral.integral_congr fun t ht ↦ ?_
+    rw [h c ht, ih fun c' ↦ (h c').mono (uIcc_subset_uIcc_left ht)]
+
 /-- Nonnegative kernels give nonnegative iterated integrals over `[a, b]`. -/
 theorem iteratedIntegral_nonneg (hab : a ≤ b) (hκ : ∀ c, ∀ t ∈ Icc a b, 0 ≤ κ c t)
     (w : List ι) : 0 ≤ iteratedIntegral κ a b w := by
@@ -129,28 +144,30 @@ theorem hasDerivAt_iteratedIntegral_cons (hs : IsOpen s) (hs' : s.OrdConnected)
   hasDerivAt_iteratedIntegral_cons_of_continuousOn hs hs' hκ ha hb c
     (continuousOn_iteratedIntegral hs hs' hκ ha u)
 
+/-- For continuous kernels, the iterated integral of a word is continuous in its upper
+endpoint. -/
+private theorem continuous_iteratedIntegral (hκ : ∀ c, Continuous (κ c)) (w : List ι) :
+    Continuous fun b ↦ iteratedIntegral κ a b w :=
+  continuousOn_univ.1 <| continuousOn_iteratedIntegral isOpen_univ ordConnected_univ
+    (fun c ↦ (hκ c).continuousOn) (mem_univ a) w
+
 /-- Prepending a letter `c` to every word of a list `L` and summing the iterated integrals is
 integrating `κ_c(t)` against the sum of the iterated integrals of the words of `L`. -/
-private theorem sum_map_iteratedIntegral_cons (hs : IsOpen s) (hs' : s.OrdConnected)
-    (hκ : ∀ c, ContinuousOn (κ c) s) (ha : a ∈ s) (hb : b ∈ s) (c : ι) (L : List (List ι)) :
+private theorem sum_map_iteratedIntegral_cons (hκ : ∀ c, Continuous (κ c)) (c : ι)
+    (L : List (List ι)) :
     (L.map fun w ↦ iteratedIntegral κ a b (c :: w)).sum =
       ∫ t in a..b, κ c t * (L.map fun w ↦ iteratedIntegral κ a t w).sum := by
-  have hsub := hs'.uIcc_subset ha hb
-  have hcont := continuousOn_iteratedIntegral hs hs' hκ ha
+  have hcont := continuous_iteratedIntegral (a := a) hκ
   induction L with
   | nil => simp
   | cons w L ih =>
     rw [List.map_cons, List.sum_cons, ih, iteratedIntegral_cons, ← intervalIntegral.integral_add]
     · simp only [List.map_cons, List.sum_cons, mul_add]
-    · exact (((hκ c).mul (hcont w)).mono hsub).intervalIntegrable
-    · exact (((hκ c).mul (continuousOn_list_sum L fun w _ ↦ hcont w)).mono hsub)
-        |>.intervalIntegrable
+    · exact ((hκ c).mul (hcont w)).intervalIntegrable _ _
+    · exact ((hκ c).mul (continuous_list_sum L fun w _ ↦ hcont w)).intervalIntegrable _ _
 
-/-- The *shuffle product formula*: for kernels continuous on an open interval `s` containing `a`
-and `b`, the product of the iterated integrals of two words is the sum of the iterated integrals
-of their shuffles, counted with multiplicity. -/
-theorem iteratedIntegral_mul (hs : IsOpen s) (hs' : s.OrdConnected)
-    (hκ : ∀ c, ContinuousOn (κ c) s) (ha : a ∈ s) (hb : b ∈ s) (u v : List ι) :
+/-- The shuffle product formula for continuous kernels. -/
+private theorem iteratedIntegral_mul_of_continuous (hκ : ∀ c, Continuous (κ c)) (u v : List ι) :
     iteratedIntegral κ a b u * iteratedIntegral κ a b v =
       ((List.shuffles u v).map (iteratedIntegral κ a b)).sum := by
   induction u generalizing v b with
@@ -159,8 +176,14 @@ theorem iteratedIntegral_mul (hs : IsOpen s) (hs' : s.OrdConnected)
   induction v generalizing b with
   | nil => simp
   | cons y v ih₂ =>
-    have hsub := hs'.uIcc_subset ha hb
-    have hcont := continuousOn_iteratedIntegral hs hs' hκ ha
+    have hcont := continuous_iteratedIntegral (a := a) hκ
+    have hderiv (c : ι) (w : List ι) (t : ℝ) :=
+      hasDerivAt_iteratedIntegral_cons isOpen_univ ordConnected_univ (fun c ↦ (hκ c).continuousOn)
+        (mem_univ a) (mem_univ t) c w
+    have hIx := ((hκ x).mul ((hcont u).mul (hcont (y :: v)))).intervalIntegrable
+      (μ := MeasureTheory.volume) a b
+    have hIy := ((hκ y).mul ((hcont (x :: u)).mul (hcont v))).intervalIntegrable
+      (μ := MeasureTheory.volume) a b
     -- The left side vanishes at `b = a`, so it is the integral of its derivative, computed by the
     -- product rule. The right side is a sum of integrals against `κ_x` and `κ_y`, and the
     -- integrands agree with those of the left side by the induction hypotheses.
@@ -170,19 +193,33 @@ theorem iteratedIntegral_mul (hs : IsOpen s) (hs' : s.OrdConnected)
       rw [intervalIntegral.integral_eq_sub_of_hasDerivAt
         (f := fun t ↦ iteratedIntegral κ a t (x :: u) * iteratedIntegral κ a t (y :: v))]
       · simp
-      · intro t ht
-        convert (hasDerivAt_iteratedIntegral_cons hs hs' hκ ha (hsub ht) x u).mul
-          (hasDerivAt_iteratedIntegral_cons hs hs' hκ ha (hsub ht) y v) using 1
+      · intro t _
+        convert (hderiv x u t).mul (hderiv y v t) using 1
         ring
-      · exact ((((hκ x).mul ((hcont u).mul (hcont _))).add
-          ((hκ y).mul ((hcont _).mul (hcont v)))).mono hsub).intervalIntegrable
-    rw [hprod, intervalIntegral.integral_add, List.shuffles_cons_cons, List.map_append,
-      List.sum_append, List.map_map, List.map_map, Function.comp_def, Function.comp_def,
-      sum_map_iteratedIntegral_cons hs hs' hκ ha hb, sum_map_iteratedIntegral_cons hs hs' hκ ha hb]
-    · congr 1 <;> refine intervalIntegral.integral_congr fun t ht ↦ ?_
-      · rw [ih₁ (hsub ht) (y :: v)]
-      · rw [ih₂ (hsub ht)]
-    · exact (((hκ x).mul ((hcont u).mul (hcont _))).mono hsub).intervalIntegrable
-    · exact (((hκ y).mul ((hcont _).mul (hcont v))).mono hsub).intervalIntegrable
+      · exact hIx.add hIy
+    simp only [List.shuffles_cons_cons, List.map_append, List.sum_append, List.map_map,
+      Function.comp_def]
+    rw [hprod, intervalIntegral.integral_add, sum_map_iteratedIntegral_cons hκ,
+      sum_map_iteratedIntegral_cons hκ]
+    · congr 1 <;> refine intervalIntegral.integral_congr fun t _ ↦ ?_
+      · rw [ih₁ (y :: v)]
+      · rw [ih₂]
+    · exact hIx
+    · exact hIy
+
+/-- The *shuffle product formula*: for kernels continuous on `[[a, b]]`, the product of the
+iterated integrals of two words is the sum of the iterated integrals of their shuffles, counted
+with multiplicity. -/
+theorem iteratedIntegral_mul (hκ : ∀ c, ContinuousOn (κ c) (uIcc a b)) (u v : List ι) :
+    iteratedIntegral κ a b u * iteratedIntegral κ a b v =
+      ((List.shuffles u v).map (iteratedIntegral κ a b)).sum := by
+  -- Composing with the projection onto `[[a, b]]` extends the kernels continuously to `ℝ`
+  -- without changing the iterated integrals.
+  let κ' c t := κ c (projIcc (a ⊓ b) (a ⊔ b) inf_le_sup t)
+  have hκ' : iteratedIntegral κ a b = iteratedIntegral κ' a b :=
+    funext <| iteratedIntegral_congr fun c t ht ↦ by simp [κ', projIcc_of_mem _ ht]
+  rw [hκ']
+  exact iteratedIntegral_mul_of_continuous (fun c ↦ (hκ c).comp_continuous
+    (continuous_subtypeVal.comp continuous_projIcc) fun t ↦ (projIcc _ _ _ t).property) u v
 
 end TauCeti
