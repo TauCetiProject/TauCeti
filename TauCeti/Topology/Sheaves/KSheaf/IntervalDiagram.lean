@@ -169,10 +169,10 @@ theorem isPure_comp_intervalDiagramTotalFunctor_comp_extendFunctor_iff [Finite S
   · -- The local lower bounds of the values give one for the total, lowered by `#S - 1`.
     choose U hU M hM using fun I ↦ (hF I).exists_mem_nhds_exactAt x
     obtain ⟨M₀, hM₀⟩ := Finite.exists_ge M
-    refine ⟨⋂ I, U I, Filter.iInter_mem.2 hU, M₀ + 1 - Nat.card S, fun K hK i hi ↦
+    refine ⟨⋂ I, U I, Filter.iInter_mem.2 hU, M₀ + 1 - Nat.card (LinearExtension S), fun K hK i hi ↦
       IntervalDiagram.exactAt_extend_total _ N i fun s hs ↦
         hM _ K (hK.trans (Set.iInter_subset _ _)) _ ?_⟩
-    have hs' : #s ≤ Nat.card S := by
+    have hs' : #s ≤ Nat.card (LinearExtension S) := by
       rw [← Nat.card_eq_finsetCard s]
       exact Finite.card_subtype_le _
     have := hM₀ (flagInterval hs)
