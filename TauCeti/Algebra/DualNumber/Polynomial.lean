@@ -6,17 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.DualNumber
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Algebra.Polynomial.Taylor
-public import Mathlib.RingTheory.DualNumber
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
-public import Mathlib.RingTheory.LocalRing.RingHom.Basic
+import Mathlib.Algebra.Polynomial.Inductions
 
 /-!
 # Polynomials evaluated at `ε`
 
 Since `ε² = 0`, evaluating a polynomial `p` at the dual-number unit `ε` keeps only its first two
 coefficients: the classical part of `p(ε)` is the constant coefficient of `p` and its
-infinitesimal part is the linear coefficient.
+infinitesimal part is the linear coefficient. More generally, over a commutative algebra `A`,
+evaluating at `a + ε` gives `p(a) + ε p′(a)`.
 
 Evaluation at `ε` kills `X²`, and over a commutative ring it identifies the quotient `R[X] ⧸ (X²)`
 with the dual numbers, the class of `X` going to `ε`. Rings presented as such quotients, such as
@@ -30,8 +31,6 @@ the truncated polynomial ring `k[t] ⧸ (t²)` of the cusp `k[t², t³]`, thereb
 
 ## Main results
 
-* `TauCeti.isLocalRing_polynomialQuotientSpanXSq`: over a field `K`, the ring `K[X] ⧸ (X²)` is
-  local, like `K[ε]`.
 * `TauCeti.isMulCommutative_units_polynomialQuotientSpanXSq`: the units of `R[X] ⧸ (X²)` commute,
   so every subgroup of them is normal.
 -/
@@ -44,7 +43,7 @@ namespace DualNumber
 
 section Eval
 
-variable {R B : Type*} [CommSemiring R] [CommRing B] [Algebra R B]
+variable {R B : Type*} [CommSemiring R] [Semiring B] [Algebra R B]
 
 /-- A polynomial evaluated at `ε` is its constant coefficient plus its linear coefficient
 times `ε`. -/
@@ -52,10 +51,10 @@ theorem aeval_eps (p : R[X]) :
     aeval (eps : DualNumber B) p =
       TrivSqZeroExt.inl (algebraMap R B (p.coeff 0)) +
         TrivSqZeroExt.inr (algebraMap R B (p.coeff 1)) := by
-  rw [← zero_add (eps : DualNumber B),
-    aeval_add_of_sq_eq_zero _ _ _ (by rw [sq, eps_mul_eps]),
-    ← coeff_zero_eq_aeval_zero', ← coeff_zero_eq_aeval_zero']
-  ext <;> simp [coeff_derivative, Algebra.algebraMap_eq_smul_one]
+  conv_lhs => rw [← divX_mul_X_add p, ← divX_mul_X_add p.divX]
+  simp only [map_add, map_mul, aeval_X, aeval_C, add_mul, mul_assoc, eps_mul_eps, mul_zero,
+    zero_add, coeff_divX]
+  ext <;> simp [Algebra.algebraMap_eq_smul_one]
 
 /-- The classical part of a polynomial evaluated at `ε` is its constant coefficient. -/
 @[simp]
@@ -68,6 +67,26 @@ theorem fst_aeval_eps (p : R[X]) :
 theorem snd_aeval_eps (p : R[X]) :
     (aeval (eps : DualNumber B) p).snd = algebraMap R B (p.coeff 1) := by
   simp [aeval_eps, Algebra.algebraMap_eq_smul_one]
+
+/-- A polynomial evaluated at `a + ε` is `p(a) + ε p′(a)`. -/
+theorem aeval_inl_add_eps {A : Type*} [CommRing A] [Algebra R A] (a : A) (p : R[X]) :
+    aeval (TrivSqZeroExt.inl a + eps : DualNumber A) p =
+      TrivSqZeroExt.inl (aeval a p) + TrivSqZeroExt.inr (aeval a (derivative p)) := by
+  rw [aeval_add_of_sq_eq_zero p _ _ eps_pow_two, ← TrivSqZeroExt.inlAlgHom_apply R A A,
+    aeval_algHom_apply, aeval_algHom_apply]
+  simp [TrivSqZeroExt.inl_mul_eq_smul, inr_eq_smul_eps]
+
+/-- The classical part of a polynomial evaluated at `a + ε` is `p(a)`. -/
+@[simp]
+theorem fst_aeval_inl_add_eps {A : Type*} [CommRing A] [Algebra R A] (a : A) (p : R[X]) :
+    (aeval (TrivSqZeroExt.inl a + eps : DualNumber A) p).fst = aeval a p := by
+  simp [aeval_inl_add_eps]
+
+/-- The infinitesimal part of a polynomial evaluated at `a + ε` is `p′(a)`. -/
+@[simp]
+theorem snd_aeval_inl_add_eps {A : Type*} [CommRing A] [Algebra R A] (a : A) (p : R[X]) :
+    (aeval (TrivSqZeroExt.inl a + eps : DualNumber A) p).snd = aeval a (derivative p) := by
+  simp [aeval_inl_add_eps]
 
 end Eval
 
@@ -134,11 +153,6 @@ variable (R)
 theorem dualNumberPolynomialQuotientAlgEquiv_symm_eps :
     (dualNumberPolynomialQuotientAlgEquiv R).symm eps = Ideal.Quotient.mk _ X := by
   rw [AlgEquiv.symm_apply_eq, Polynomial.dualNumberPolynomialQuotientAlgEquiv_mk, aeval_X]
-
-/-- Over a field `K`, the ring `K[X] ⧸ (X²)` is local, like the dual numbers `K[ε]`. -/
-instance isLocalRing_polynomialQuotientSpanXSq (K : Type*) [Field K] :
-    IsLocalRing (K[X] ⧸ Ideal.span {(X : K[X]) ^ 2}) :=
-  (dualNumberPolynomialQuotientAlgEquiv K).symm.toRingEquiv.isLocalRing
 
 /-- The units of `R[X] ⧸ (X²)` commute, so every subgroup of them is normal. Instance search does
 not find this through the commutative ring structure of the quotient unaided. -/

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.GroupWithZero.Defs
 public import Mathlib.Topology.Compactness.Compact
 public import Mathlib.Topology.Compactness.SigmaCompact
 public import Mathlib.Topology.Connected.Basic
@@ -17,23 +18,25 @@ import TauCeti.Topology.Separation.InvFunOn
 # Compactness utilities
 
 General lemmas about compact and σ-compact subsets of topological spaces, limits along
-ultrafilters of families eventually in a compact set, cluster points over `b` of maps whose
-graph frequently meets a compact set along a filter `l ≤ 𝓝 b`
-(`IsCompact.exists_mem_mapClusterPt_of_frequently_prodMk_mem`), families whose values tend to the
-cocompact filter, whose images therefore lie in no fixed compact set, and passing from constants
-valid near each point of a compact set to one constant valid on all of it, also for eventual
-bounds along a filter (`IsCompact.exists_eventually_forall_le_of_forall`). Maps converging
+ultrafilters of families eventually in a compact set, compact sets containing a whole sequence
+that eventually lies in a compact set (`IsCompact.exists_isCompact_forall_mem_of_eventually_mem`),
+cluster points over `b` of maps whose graph frequently meets a compact set along a filter
+`l ≤ 𝓝 b` (`IsCompact.exists_mem_mapClusterPt_of_frequently_prodMk_mem`), families whose values
+tend to the cocompact filter, whose images therefore lie in no fixed compact set, and passing from
+constants valid near each point of a compact set to one constant valid on all of it, also for
+eventual bounds along a filter (`IsCompact.exists_eventually_forall_le_of_forall`), and for
+positive multipliers `c` with `c * g ≤ h` near each point, one of which then works on a
+neighbourhood of the set (`IsCompact.exists_pos_eventually_nhdsSet_mul_le`). Maps converging
 continuously on a compact set eventually map it into any open set containing the image under the
 limit (`IsCompact.eventually_forall_mem_of_tendsto_prod_nhds`), and the same holds for a family
 jointly continuous within `P × s` along `{p₀} × K` with `K ⊆ s`
-(`IsCompact.eventually_forall_mem_of_continuousWithinAt`). A property that eventually holds
-along a filter on a neighbourhood of each point of a compact set eventually holds on one open set
-containing it (`IsCompact.exists_isOpen_eventually_forall`). If `F (x, p) → x` along `𝓝 x ×ˢ l`
-for each point `x` of a compact set `K`, a single set `V ∈ l` moves every point of `K` within a
-member of a given cover by neighbourhoods (`IsCompact.lebesgue_number_lemma_of_tendsto`).
-The fibres over `w` of a closed set `C ⊆ P × X` that near `w₀` all lie in a fixed compact set are
-eventually contained in every open neighbourhood of the fibre over `w₀`
-(`IsClosed.eventually_preimage_prodMk_subset`).
+(`IsCompact.eventually_forall_mem_of_continuousWithinAt`). A property that eventually holds along a
+filter on a neighbourhood of each point of a compact set eventually holds on one open set containing
+it (`IsCompact.exists_isOpen_eventually_forall`). If `F (x, p) → x` along `𝓝 x ×ˢ l` for each point
+`x` of a compact set `K`, a single set `V ∈ l` moves every point of `K` within a member of a given
+cover by neighbourhoods (`IsCompact.lebesgue_number_lemma_of_tendsto`). The fibres over `w` of a
+closed set `C ⊆ P × X` that near `w₀` all lie in a fixed compact set are eventually contained in
+every open neighbourhood of the fibre over `w₀` (`IsClosed.eventually_preimage_prodMk_subset`).
 
 A continuous injection on a compact set `K` with values in a Hausdorff space restricts to a closed
 embedding of `K` (`IsCompact.isClosedEmbedding_domRestrict`). So neighbourhoods of a point of `K`
@@ -47,6 +50,9 @@ lie in any open set containing the points of `K` mapped to `y`
 
 A nonempty compact set totally ordered by specialization contains a point specializing all of its
 points (`IsCompact.exists_forall_specializes`).
+
+If two functions agree off a compact set, compactness of a closed sublevel passes from one to the
+other (`IsCompact.setOf_le_of_eqOn_compl`).
 
 The part of a compact set lying in one member of a cover by open sets meeting it in pairwise
 disjoint sets is compact (`IsCompact.inter_of_subset_iUnion`); so is the preimage of the compact
@@ -141,6 +147,28 @@ theorem _root_.IsCompact.exists_eventually_forall_le_of_forall {ι α : Type*} [
   refine ⟨N, ?_⟩
   filter_upwards [hM, hM'] with n hn hn' y hy
   exacts [hy.elim (fun hy ↦ (hn y hy).trans hMN) fun hy ↦ (hn' y hy).trans hM'N]
+
+/-- **A positive multiplier valid near each point of a compact set is uniform near the set.** If
+`g ≥ 0` near a compact set `K` and near each point of `K` some `c > 0` gives `c * g ≤ h`, then a
+single `c > 0` gives `c * g ≤ h` on a neighbourhood of `K`. -/
+theorem _root_.IsCompact.exists_pos_eventually_nhdsSet_mul_le {α : Type*} [Mul α] [Zero α] [One α]
+    [LinearOrder α] [ZeroLEOneClass α] [NeZero (1 : α)] [MulPosMono α] {K : Set X}
+    (hK : IsCompact K) {g h : X → α} (hg : ∀ᶠ y in 𝓝ˢ K, 0 ≤ g y)
+    (hloc : ∀ x ∈ K, ∃ c > 0, ∀ᶠ y in 𝓝 x, c * g y ≤ h y) :
+    ∃ c > 0, ∀ᶠ y in 𝓝ˢ K, c * g y ≤ h y := by
+  -- Shrinking a multiplier keeps it valid where `g ≥ 0`, so the smaller of two multipliers works
+  -- wherever either does.
+  have : Nonempty (Ioi (0 : α)) := ⟨⟨1, zero_lt_one⟩⟩
+  obtain ⟨c, hc⟩ := hK.exists_forall_of_forall_exists_eventually (r := (· ≥ ·))
+    (p := fun (c : Ioi (0 : α)) y ↦ ∀ᶠ z in 𝓝 y, 0 ≤ g z ∧ (c : α) * g z ≤ h z)
+    (fun _ _ hab _ hy ↦ hy.mono fun _ hz ↦
+      ⟨hz.1, (mul_le_mul_of_nonneg_right (Subtype.coe_le_coe.2 hab) hz.1).trans hz.2⟩)
+    fun x hx ↦ by
+      obtain ⟨c, hc, hx'⟩ := hloc x hx
+      exact ⟨⟨c, hc⟩, nhdsWithin_le_nhds
+        ((eventually_nhdsSet_iff_forall.1 hg x hx).and hx').eventually_nhds⟩
+  exact ⟨c, c.property,
+    eventually_nhdsSet_iff_forall.2 fun y hy ↦ (hc y hy).mono fun _ ↦ And.right⟩
 
 /-- **Connected components of a compact set are compact.** The connected component of a compact
 set `K` at a point is closed in `K`, hence compact; it is empty at a point outside `K`. -/
@@ -244,6 +272,17 @@ theorem _root_.IsCompact.exists_tendsto_of_eventually_mem {ι : Type*} {s : Set 
     ∃ x ∈ s, Tendsto u U (𝓝 x) := by
   obtain ⟨x, hx, h⟩ := hs.ultrafilter_le_nhds' (U.map u) (Ultrafilter.mem_map.2 hu)
   exact ⟨x, hx, by rwa [Ultrafilter.coe_map] at h⟩
+
+/-- A sequence that eventually lies in a compact set `K` lies, as a whole, in some compact set:
+adjoin its finitely many earlier values to `K`. -/
+theorem _root_.IsCompact.exists_isCompact_forall_mem_of_eventually_mem {u : ℕ → X} {K : Set X}
+    (hK : IsCompact K) (hu : ∀ᶠ n in atTop, u n ∈ K) :
+    ∃ B : Set X, IsCompact B ∧ ∀ n, u n ∈ B := by
+  obtain ⟨N, hN⟩ := eventually_atTop.1 hu
+  refine ⟨u '' Iio N ∪ K, ((finite_Iio N).image u).isCompact.union hK, fun n ↦ ?_⟩
+  rcases lt_or_ge n N with h | h
+  · exact Or.inl (mem_image_of_mem u h)
+  · exact Or.inr (hN n h)
 
 /-- If the graph `t ↦ (t, γ t)` frequently meets a compact set `C` along a filter `l ≤ 𝓝 b` on a
 Hausdorff space, then `C` contains a point `(b, y)` at which `γ` accumulates along `l`. -/
@@ -547,6 +586,19 @@ theorem isOpen_forall_prodMk_mem (hι : Continuous ι) (hW : IsOpen W) :
         fun _ h y ↦ h _ (Set.mem_range_self y)
 
 end TubeLemma
+
+/-- **Compact sublevels survive modification on a compact set.** If `g` agrees with `f` off a
+compact set `K`, the sublevel of `f` at `c` is compact and the sublevel of `g` at `c` is closed,
+then the sublevel of `g` at `c` is compact: it lies in the union of the sublevel of `f` and `K`. -/
+theorem _root_.IsCompact.setOf_le_of_eqOn_compl {α : Type*} [LE α] {f g : X → α} {K : Set X}
+    {c : α} (hf : IsCompact {x | f x ≤ c}) (hK : IsCompact K) (hfg : EqOn f g Kᶜ)
+    (hg : IsClosed {x | g x ≤ c}) : IsCompact {x | g x ≤ c} := by
+  refine (hf.union hK).of_isClosed_subset hg fun x hx ↦ ?_
+  by_cases hxK : x ∈ K
+  · exact Or.inr hxK
+  · refine Or.inl ?_
+    rw [mem_ofPred_eq, hfg hxK]
+    exact hx
 
 end TauCeti
 
