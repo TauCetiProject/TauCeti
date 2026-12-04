@@ -5,20 +5,26 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
+public import Mathlib.Topology.Algebra.InfiniteSum.Real
 import Mathlib.Analysis.MeanInequalities
+import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
+import TauCeti.Analysis.MeanInequalities.Young
 import TauCeti.Analysis.SpecialFunctions.Pow.Absorb
 
 /-!
-# Hardy's inequality for finite sections
+# Hardy's inequality for finite sections and series
 
 For `p > 1`, real numbers `aₙ ≥ 0` and every `N`, the averages `αₙ = (a₀ + ⋯ + aₙ) / (n + 1)`
 satisfy
 
 `∑_{n < N} αₙ ^ p ≤ (p / (p - 1)) ^ p ∑_{n < N} aₙ ^ p`.
 
-Only the terms `aₙ` with `n < N` enter, so nonnegativity is needed only for them. This file does
-not prove that the constant `(p / (p - 1)) ^ p` is best possible.
+Only the terms `aₙ` with `n < N` enter, so nonnegativity is needed only for them.
+For a nonzero nonnegative sequence with finite `∑ₙ aₙ ^ p`, the series `∑ₙ αₙ ^ p` is finite
+and strictly less than `(p / (p - 1)) ^ p ∑ₙ aₙ ^ p`. The real form is
+`TauCeti.tsum_hardy_lt_real` and the extended nonnegative real form is `TauCeti.tsum_hardy_lt`.
+This file does not prove that the constant `(p / (p - 1)) ^ p` is best possible.
 
 ## Main results
 
@@ -27,6 +33,9 @@ not prove that the constant `(p / (p - 1)) ^ p` is best possible.
 * `TauCeti.sum_range_hardy_le`: Hardy's inequality for finite sections, for `a` nonnegative.
 * `TauCeti.sum_range_hardy_le_of_forall_mem_range`: the same inequality when `aₙ ≥ 0` only for
   `n < N`.
+* `TauCeti.tsum_hardy_lt_real`: summability and the strict Hardy bound for real series.
+* `TauCeti.tsum_hardy_lt`: strict Hardy inequality for nonzero sequences in `ℝ≥0∞` whose
+  `p`-th powers have finite sum.
 
 ## Proof route
 
@@ -38,6 +47,9 @@ side telescopes to `-N α_{N-1} ^ p ≤ 0`, so `(p - 1) ∑ αₙ ^ p ≤ p ∑ 
 inequality (`Real.inner_le_Lp_mul_Lq_of_nonneg`) with the exponents `p` and `p / (p - 1)` bounds
 the right side by `p (∑ aₙ ^ p) ^ (1 / p) (∑ αₙ ^ p) ^ ((p - 1) / p)`, and absorbing the factor
 `(∑ αₙ ^ p) ^ ((p - 1) / p)` (`Real.le_rpow_mul_of_le_mul_rpow_mul_rpow`) gives the result.
+For the series, normalize `α` by `p / (p - 1)`. The normalized average is strictly below `a`
+at its first nonzero term, making Young's inequality (`Real.young_inequality_of_nonneg`)
+strict there.
 
 ## References
 
@@ -48,6 +60,7 @@ the right side by `p (∑ aₙ ^ p) ^ (1 / p) (∑ αₙ ^ p) ^ ((p - 1) / p)`, 
 public section
 
 open Finset
+open scoped ENNReal
 
 namespace TauCeti
 
@@ -174,5 +187,93 @@ theorem sum_range_hardy_le_of_forall_mem_range {p : ℝ} (hp : 1 < p) {a : ℕ �
   have hr : ∑ n ∈ range N, max (a n) 0 ^ p = ∑ n ∈ range N, a n ^ p :=
     sum_congr rfl fun n hn ↦ by rw [hk n (mem_range.1 hn)]
   rwa [sum_congr rfl fun n hn ↦ by rw [hl n hn], hr] at h
+
+/-- For `p > 1`, the Hardy averages of a nonzero nonnegative real sequence with summable
+`p`-th powers also have summable `p`-th powers and satisfy the strict Hardy bound. -/
+theorem tsum_hardy_lt_real {p : ℝ} (hp : 1 < p)
+    {a : ℕ → ℝ} (ha : ∀ n, 0 ≤ a n) (hne : a ≠ 0) (hs : Summable (fun n ↦ a n ^ p)) :
+    Summable (fun n ↦ ((∑ k ∈ range (n + 1), a k) / ((n : ℝ) + 1)) ^ p) ∧
+    (∑' n, ((∑ k ∈ range (n + 1), a k) / ((n : ℝ) + 1)) ^ p) <
+      (p / (p - 1)) ^ p * ∑' n, a n ^ p := by
+  classical
+  let C : ℝ := p / (p - 1)
+  let α (n : ℕ) : ℝ := (∑ k ∈ range (n + 1), a k) / ((n : ℝ) + 1)
+  let b (n : ℕ) : ℝ := α n / C
+  have hp0 : 0 < p := zero_lt_one.trans hp
+  have hp1 : 0 < p - 1 := sub_pos.mpr hp
+  have hC : 1 < C := (one_lt_div hp1).2 (by linarith)
+  have hc : 0 < C := zero_lt_one.trans hC
+  have hα (n : ℕ) : C * b n = α n := mul_div_cancel₀ _ hc.ne'
+  have hb (n : ℕ) : 0 ≤ b n :=
+    div_nonneg (div_nonneg (sum_nonneg fun k _ ↦ ha k) (by positivity)) hc.le
+  have hex : ∃ n, a n ≠ 0 := Function.ne_iff.mp hne
+  let m := Nat.find hex
+  have hm : 0 < a m := lt_of_le_of_ne (ha m) (Nat.find_spec hex).symm
+  have hfirst : ∑ k ∈ range m, a k = 0 :=
+    sum_eq_zero fun k hk ↦ not_not.mp (Nat.find_min hex (mem_range.mp hk))
+  have hαm : α m ≤ a m := by
+    dsimp only [α]
+    rw [sum_range_succ, hfirst, zero_add]
+    exact div_le_self hm.le (le_add_of_nonneg_left (Nat.cast_nonneg m))
+  have hlt : b m < a m := (div_lt_iff₀ hc).2 (hαm.trans_lt (lt_mul_of_one_lt_right hm hC))
+  have hab : a ≠ b := Function.ne_iff.mpr ⟨m, hlt.ne'⟩
+  have hsplit : C ^ p = C * C ^ (p - 1) := by
+    rw [Real.rpow_sub_one hc.ne', mul_div_cancel₀ _ hc.ne']
+  have hfinite (N : ℕ) : ∑ n ∈ range N, b n ^ p ≤ ∑ n ∈ range N, a n * b n ^ (p - 1) := by
+    have ht : (p - 1) * (∑ n ∈ range N, α n ^ p) ≤
+        p * (∑ n ∈ range N, a n * α n ^ (p - 1)) :=
+      sum_range_hardy_rpow_le_mul_sum hp0.le fun n _ ↦ ha n
+    simp_rw [← hα, Real.mul_rpow hc.le (hb _), mul_left_comm (a _), ← mul_sum] at ht
+    have hpc : (p - 1) * C = p := by dsimp only [C]; field_simp
+    rw [hsplit, ← mul_assoc, ← mul_assoc, hpc, mul_assoc] at ht
+    exact (mul_le_mul_iff_right₀ (Real.rpow_pos_of_pos hc _)).mp
+      ((mul_le_mul_iff_right₀ hp0).mp ht)
+  obtain ⟨hsb, hsum⟩ := Real.summable_rpow_and_tsum_lt_of_sum_range_le_mul_rpow
+    hp ha hb hs hab hfinite
+  have hpow (n : ℕ) : α n ^ p = C ^ p * b n ^ p := by
+    rw [← hα, Real.mul_rpow hc.le (hb n)]
+  have hsα : Summable (fun n ↦ α n ^ p) := by simpa only [hpow] using hsb.mul_left (C ^ p)
+  have hltα : (∑' n, α n ^ p) < C ^ p * ∑' n, a n ^ p := by
+    simpa only [hpow, tsum_mul_left] using mul_lt_mul_of_pos_left hsum (Real.rpow_pos_of_pos hc p)
+  exact ⟨hsα, hltα⟩
+
+/-- **Strict Hardy inequality for series.** For `p > 1`, a nonzero sequence in `ℝ≥0∞` with
+finite sum of `p`-th powers satisfies the strict Hardy bound. See Hardy–Littlewood–Pólya,
+*Inequalities*, Theorem 326. -/
+theorem tsum_hardy_lt {p : ℝ} (hp : 1 < p) {a : ℕ → ℝ≥0∞} (hne : a ≠ 0)
+    (hs : (∑' n, a n ^ p) ≠ ⊤) :
+    (∑' n : ℕ, ((∑ k ∈ range (n + 1), a k) / ((n : ℝ≥0∞) + 1)) ^ p) <
+      ENNReal.ofReal ((p / (p - 1)) ^ p) * ∑' n, a n ^ p := by
+  have hp0 : 0 < p := zero_lt_one.trans hp
+  have hterm (n : ℕ) : a n ^ p ≠ ⊤ :=
+    ((le_tsum (fun n ↦ a n ^ p) n).trans_lt hs.lt_top).ne
+  have ha (n : ℕ) : a n ≠ ⊤ := by
+    exact fun hn ↦ hterm n ((ENNReal.rpow_eq_top_iff_of_pos hp0).2 hn)
+  let b (n : ℕ) : ℝ := (a n).toReal
+  have hb (n : ℕ) : 0 ≤ b n := ENNReal.toReal_nonneg
+  have hbne : b ≠ 0 := by
+    obtain ⟨n, hn⟩ : ∃ n, a n ≠ 0 := Function.ne_iff.mp hne
+    exact Function.ne_iff.mpr ⟨n, (ENNReal.toReal_pos hn (ha n)).ne'⟩
+  have hsb : Summable (fun n ↦ b n ^ p) := by
+    simpa only [← ENNReal.toReal_rpow] using ENNReal.summable_toReal hs
+  obtain ⟨hsα, hlt⟩ := tsum_hardy_lt_real hp hb hbne hsb
+  let α (n : ℕ) : ℝ := (∑ k ∈ range (n + 1), b k) / ((n : ℝ) + 1)
+  have hα (n : ℕ) : 0 ≤ α n := div_nonneg (sum_nonneg fun k _ ↦ hb k) (by positivity)
+  have hcast (n : ℕ) :
+      ENNReal.ofReal (α n ^ p) = ((∑ k ∈ range (n + 1), a k) / ((n : ℝ≥0∞) + 1)) ^ p := by
+    rw [← ENNReal.ofReal_rpow_of_nonneg (hα n) hp0.le]
+    dsimp only [α]
+    rw [ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_sum_of_nonneg (fun k _ ↦ hb k),
+      ENNReal.ofReal_add (Nat.cast_nonneg n) zero_le_one,
+      ENNReal.ofReal_natCast, ENNReal.ofReal_one]
+    simp only [b, ENNReal.ofReal_toReal (ha _)]
+  have hbcast (n : ℕ) : ENNReal.ofReal (b n ^ p) = a n ^ p := by
+    simpa only [← ENNReal.toReal_rpow] using ENNReal.ofReal_toReal (hterm n)
+  simp_rw [← hcast, ← hbcast]
+  rw [← ENNReal.ofReal_tsum_of_nonneg (fun n ↦ Real.rpow_nonneg (hα n) _) hsα,
+    ← ENNReal.ofReal_tsum_of_nonneg (fun n ↦ Real.rpow_nonneg (hb n) _) hsb,
+    ← ENNReal.ofReal_mul (Real.rpow_nonneg (by positivity) _)]
+  exact (ENNReal.ofReal_lt_ofReal_iff_of_nonneg (tsum_nonneg fun n ↦
+    Real.rpow_nonneg (hα n) _)).2 hlt
 
 end TauCeti

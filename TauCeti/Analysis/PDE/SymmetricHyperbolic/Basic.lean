@@ -164,6 +164,16 @@ theorem LinearSystem.isPropagationSpeed_iff (S : LinearSystem n N) (c : ℝ) :
             c * (ξ ⬝ᵥ (S.A0 t x *ᵥ ξ)) :=
   Iff.rfl
 
+/-- A speed `c` bounds the spatial part of the symbol from below:
+`0 ≤ c ⟪A⁰ξ, ξ⟫ + Σⱼ wⱼ ⟪Aʲξ, ξ⟫` for every direction `‖w‖ ≤ 1`. -/
+theorem LinearSystem.IsPropagationSpeed.dotProduct_add_sum_nonneg {S : LinearSystem n N} {c : ℝ}
+    (hc : S.IsPropagationSpeed c) (t : ℝ) (x : EuclideanSpace ℝ (Fin n))
+    {w : EuclideanSpace ℝ (Fin n)} (hw : ‖w‖ ≤ 1) (ξ : Fin N → ℝ) :
+    0 ≤ c * (ξ ⬝ᵥ (S.A0 t x *ᵥ ξ)) + ∑ j, w j * (ξ ⬝ᵥ (S.A j t x *ᵥ ξ)) := by
+  have h := ((S.isPropagationSpeed_iff c).1 hc).2 t x w hw ξ
+  simp only [sum_mulVec, smul_mulVec, dotProduct_sum, dotProduct_smul, smul_eq_mul] at h
+  linarith [neg_abs_le (∑ j, w j * (ξ ⬝ᵥ (S.A j t x *ᵥ ξ)))]
+
 /-- A classical solution with source `F` has joint `C¹` regularity on the closed slab and
 satisfies the equation pointwise on the open slab. -/
 def LinearSystem.IsClassicalSolution (S : LinearSystem n N)
