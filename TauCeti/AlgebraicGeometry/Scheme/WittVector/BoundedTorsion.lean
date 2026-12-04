@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Frobenius.Basic
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Module
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Power
-public import TauCeti.AlgebraicGeometry.IdealSheaf.Subscheme
 public import TauCeti.AlgebraicGeometry.Scheme.WittVector.Ideal
 public import TauCeti.RingTheory.WittVector.BoundedTorsion
 
@@ -36,8 +36,11 @@ The proofs are sectionwise. The ring-level input is `WittVector.forall_nsmul_mem
 characteristic `p`, `e` carries `W(J)` into `W(I)` exactly when `a ^ p ^ k ∈ I` for `a ∈ J`, read
 off the Teichmüller representatives, whose `k`-th Witt coordinate after multiplying by `p ^ k` is
 `a ^ p ^ k`. Over an arbitrary open `U`, the sections of `WI` are the Witt vectors with coordinates
-in the kernel of `Γ(X, U) → Γ(V(I), ι⁻¹ U)`, which is described through affine opens by
-`AlgebraicGeometry.Scheme.IdealSheafData.mem_ker_subschemeι_app_iff`.
+in the kernel of `Γ(X, U) → Γ(V(I), ι⁻¹ U)`, that is, in the sections
+`AlgebraicGeometry.Scheme.IdealSheafData.sections` of `I` over `U`, which are described through
+affine opens by
+`AlgebraicGeometry.Scheme.IdealSheafData.mem_sections_of_forall_affineOpens` and
+`AlgebraicGeometry.Scheme.IdealSheafData.map_mem_ideal`.
 
 ## Main definitions
 
@@ -102,7 +105,9 @@ def wittIdealSheafInclusion {I J : X.IdealSheafData} (h : I ≤ J) :
   (KernelFork.IsLimit.lift' (J.isLimitWittIdealSheafKernelFork p) (I.wittIdealSheafι p) <|
     (J.comp_wittVectorSheafRestrict_eq_zero_iff p _).2 fun U y hy ↦
       (J.mem_range_wittIdealSheafι_app_iff p U y).2 <| WittVector.ideal_mono
-        (ker_subschemeι_app_mono h U) ((I.mem_range_wittIdealSheafι_app_iff p U y).1 hy)).val
+        (fun _ ha ↦ RingHom.mem_ker.2 <| (J.mem_sections_iff).1 <|
+          sections_mono h U <| (I.mem_sections_iff).2 <| RingHom.mem_ker.1 ha)
+        ((I.mem_range_wittIdealSheafι_app_iff p U y).1 hy)).val
 
 @[reassoc (attr := simp)]
 theorem wittIdealSheafInclusion_wittIdealSheafι {I J : X.IdealSheafData} (h : I ≤ J) :
@@ -181,8 +186,10 @@ theorem isKilledBy_cokernel_wittIdealSheafInclusion_iff (hX : (p : Γ(X, ⊤)) =
       exact hy0 ▸ Ideal.zero_mem _
     · refine (WittVector.forall_nsmul_mem_ideal_iff he).2 (fun a ha ↦ ?_) y hy
       -- Over a general open `U`, test membership in the kernels on affine opens `V ⊆ U`.
-      rw [mem_ker_subschemeι_app_iff] at ha ⊢
-      exact fun V hV ↦ map_pow (X.presheaf.map (homOfLE hV).op).hom a _ ▸ H V _ (ha V hV)
+      have ha : a ∈ J.sections U := (J.mem_sections_iff).2 (RingHom.mem_ker.1 ha)
+      refine RingHom.mem_ker.2 <| (I.mem_sections_iff).1 <| mem_sections_of_forall_affineOpens
+        fun V i ↦ ?_
+      exact map_pow (X.presheaf.map i.op).hom a _ ▸ H V _ (map_mem_ideal ha V i)
 
 /-- **Witt ideal sheaves agree up to bounded torsion along uniform `p`-powers.** Let `p` vanish
 on `X` and `I ≤ J` be ideal sheaves. The inclusion `WI ⟶ WJ` is an isomorphism modulo the
