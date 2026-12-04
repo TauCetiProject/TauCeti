@@ -24,6 +24,8 @@ Rewriting Kummer's carry condition (`Nat.factorization_choose`) at digit `i` as
   valuation at least `log p (m + k) - log p m`.
 * `Nat.not_dvd_choose_pow_factorization` and `Nat.dvd_choose_of_lt_pow_factorization`: divisibility
   of `n.choose i` by `p` at and below `p ^ (n.factorization p)`.
+* `Nat.factorization_choose_pow_of_le_factorization`: for `p ^ j ∣ n ≠ 0`,
+  `(n.choose (p ^ j)).factorization p = n.factorization p - j`.
 
 ## References
 
@@ -106,6 +108,39 @@ theorem dvd_choose_of_lt_pow_factorization {p n i : ℕ} (hi0 : 1 ≤ i)
     have := factorization_le_factorization_choose_add (p := p) hle (by omega)
     exact hp.dvd_iff_one_le_factorization (choose_pos hle).ne' |>.mpr (by omega)
   · simp [factorization_eq_zero_of_not_prime _ hp] at hilt; omega
+
+/-- **Kummer's theorem at a prime power dividing `n`.** For `p` prime, `n ≠ 0` and
+`j ≤ n.factorization p`, adding `p ^ j` and `n - p ^ j` in base `p` carries exactly at the digits
+`j, …, n.factorization p - 1`, so `(n.choose (p ^ j)).factorization p = n.factorization p - j`. -/
+theorem factorization_choose_pow_of_le_factorization {p n j : ℕ} (hp : p.Prime) (hn : n ≠ 0)
+    (hj : j ≤ n.factorization p) :
+    (n.choose (p ^ j)).factorization p = n.factorization p - j := by
+  set a := n.factorization p
+  have hpa : p ^ a ∣ n := ordProj_dvd n p
+  have hpjn : p ^ j ∣ n := (pow_dvd_pow p hj).trans hpa
+  have hlog : a ≤ log p n :=
+    le_log_of_pow_le hp.one_lt (le_of_dvd (Nat.pos_of_ne_zero hn) hpa)
+  rw [factorization_choose_eq_card_lt_mod hp (le_of_dvd (Nat.pos_of_ne_zero hn) hpjn)
+    (lt_succ_self _), ← card_Ioc j a]
+  congr 1
+  ext i
+  simp only [mem_filter, mem_Ico, mem_Ioc]
+  constructor
+  · rintro ⟨-, hlt⟩
+    have hji : j < i := lt_of_not_ge fun hij ↦ by
+      rw [mod_eq_zero_of_dvd (pow_dvd_pow p hij)] at hlt
+      exact absurd hlt (Nat.not_lt_zero _)
+    refine ⟨hji, le_of_not_gt fun hai ↦ ?_⟩
+    rw [mod_eq_of_lt (Nat.pow_lt_pow_right hp.one_lt hji)] at hlt
+    have hne : n % p ^ i ≠ 0 := fun h0 ↦
+      (Nat.pow_succ_factorization_not_dvd hn hp) ((pow_dvd_pow p hai).trans (dvd_of_mod_eq_zero h0))
+    exact (le_of_dvd (Nat.pos_of_ne_zero hne)
+      ((Nat.dvd_mod_iff (pow_dvd_pow p hji.le)).mpr hpjn)).not_gt hlt
+  · rintro ⟨hji, hia⟩
+    refine ⟨⟨by omega, by omega⟩, ?_⟩
+    rw [mod_eq_zero_of_dvd ((pow_dvd_pow p hia).trans hpa),
+      mod_eq_of_lt (Nat.pow_lt_pow_right hp.one_lt hji)]
+    exact pow_pos hp.pos j
 
 /-- For `k ≤ m` and a prime `p`, every power `p ^ i` with `m < p ^ i ≤ m + k` is a carry when
 adding `k` and `m` in base `p`, so `(m + k).choose k` has `p`-adic valuation at least
