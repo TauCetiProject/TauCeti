@@ -69,8 +69,7 @@ def linearIterate {E V : Type*} [Semiring E] [AddCommMonoid V] [Module E V]
   toFun := φ^[n]
   map_add' := iterate_map_add φ n
   map_smul' a v := by
-    rw [TauCeti.iterate_map_smulₛₗ φ, hn]
-    rfl
+    simp only [TauCeti.iterate_map_smulₛₗ φ, hn, id_eq, RingHom.id_apply]
 
 @[simp↓] theorem linearIterate_apply {E V : Type*} [Semiring E] [AddCommMonoid V] [Module E V]
     {σ : E →+* E} (φ : V →ₛₗ[σ] V) {n : ℕ} (hn : (σ : E → E)^[n] = _root_.id) (v : V) :
