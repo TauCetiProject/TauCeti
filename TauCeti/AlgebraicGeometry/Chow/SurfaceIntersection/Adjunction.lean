@@ -8,8 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.EulerCharacteristic
 public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.ProjectivePlane
 public import TauCeti.AlgebraicGeometry.Cohomology.Genus
+public import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.Finite
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Over
-import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.Finite
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.HigherCohomology
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.TwistingSheaf
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Dimension
@@ -57,7 +57,7 @@ field by `TauCeti.AlgebraicGeometry.projectivePlaneCurve.genus_eq`.
   curve of degree `d`.
 * `Chow.finrank_cohomology_zero_subscheme_projectivePlane`: `dim_k H⁰(C, 𝒪_C) = 1` for a plane
   curve of degree `d > 0`.
-* `Chow.two_mul_finrank_cohomology_one_projectivePlane`: `2p_a(C) = (d - 1)(d - 2)` for a plane
+* `Chow.two_mul_genus_subscheme_projectivePlane`: `2p_a(C) = (d - 1)(d - 2)` for a plane
   curve of degree `d > 0`.
 
 ## References
@@ -84,14 +84,6 @@ section Surface
 
 variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))] [X.IsProjectiveOver k]
   {I : X.IdealSheafData}
-
-/-- The subscheme of an ideal sheaf on a projective scheme is projective, so its cohomology is
-finite-dimensional and its genus is defined. -/
-local instance (J : X.IdealSheafData) :
-    FiniteDimensional k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial J.subscheme).obj 1) :=
-  have : J.subscheme.IsProjectiveOver k :=
-    Scheme.IsProjectiveOver.of_isClosedImmersion k J.subschemeι
-  Scheme.Modules.finite_cohomology_of_isProjectiveOver k _ 1
 
 /-- On a projective scheme of dimension at most two, the Euler characteristic of the structure
 sheaf of an effective Cartier divisor `C = V(I)` is `χ(𝒪_X) - χ(𝒪_X(-C))`, the ideal class being
@@ -226,15 +218,16 @@ projective plane `Proj (Sym V)`, with `V` of dimension three over `k`, whose ide
 class of `𝒪(-d)` with `d > 0`. Then `2p_a(C) = (d - 1)(d - 2)` for the arithmetic genus
 `p_a(C) = dim_k H¹(C, 𝒪_C)` (the `Scheme.genus` of `C`). The curve may be singular, reducible or
 nonreduced; for a smooth plane curve this is its genus `(d - 1)(d - 2)/2`. -/
-theorem two_mul_finrank_cohomology_one_projectivePlane (hV : finrank k V = 3)
+theorem two_mul_genus_subscheme_projectivePlane (hV : finrank k V = 3)
     {I : (Proj 𝒮).IdealSheafData} (hI : I.IsEffectiveCartier) {d : ℤ}
     (hd : LineBundleClass.mk hI.toInvertibleSheaf =
       LineBundleClass.mk ⟨Proj.twistingSheaf 𝒮 1, inferInstance⟩ ^ (-d)) (hd₀ : 0 < d) :
-    2 * (finrank k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial I.subscheme).obj 1) : ℤ) =
-      (d - 1) * (d - 2) := by
+    letI := Module.finite_of_finrank_eq_succ hV
+    2 * (I.subscheme.genus k : ℤ) = (d - 1) * (d - 2) := by
   have h := two_mul_eulerCharBelow_subscheme_projectivePlane hV hI hd
   rw [LineBundleClass.eulerCharBelow_one, Scheme.Modules.eulerCharBelow_two,
     finrank_cohomology_zero_subscheme_projectivePlane hV hI hd hd₀, Nat.cast_one] at h
+  rw [Scheme.genus_def]
   linear_combination -h
 
 end ProjectivePlane
