@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 public import TauCeti.Geometry.Manifold.Morse.Hessian
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Differential
 import TauCeti.Geometry.Manifold.ExtChartAt
+import TauCeti.Topology.Sets.Compacts
 
 /-!
 # Persistence of nondegenerate critical points on a manifold
@@ -202,9 +203,8 @@ private theorem eventually_forall_norm_fderiv_sub_le {f : C^n⟮I, M; 𝓘(ℝ),
         fderiv ℝ (fderiv ℝ (f ∘ (extChartAt I x).symm)) z‖ ≤ δ := by
   have hn' : ((2 : ℕ) : ℕ∞ω) ≤ n := by exact_mod_cast hn
   let K : TopologicalSpace.Compacts (extChartAt I x).target :=
-    ⟨Subtype.val ⁻¹' closedBall (extChartAt I x x) r,
-      Topology.IsInducing.subtypeVal.isCompact_preimage' (isCompact_closedBall _ r)
-        (by simpa only [Subtype.range_coe] using hr)⟩
+    Topology.IsInducing.subtypeVal.preimageCompacts (isCompact_closedBall _ r)
+      (by simpa only [Subtype.range_coe] using hr)
   filter_upwards [ContMDiffMap.ball_chartCkSeminorm_mem_nhds x K 2 hn' f hδ] with g hg z hz
   exact norm_fderiv_sub_le_of_mem_ball_chartCkSeminorm hn' hg (z := ⟨z, hr hz⟩) hz
 
@@ -375,8 +375,8 @@ private theorem exists_mem_nhds_eventually_forall_isManifoldNondegenerateCritica
       (by rwa [extChartAt_to_inv (I := I) x])))
   have hBT : closedBall (φ x) r ⊆ φ.target := fun z hz ↦ (hB hz).1
   let K : TopologicalSpace.Compacts φ.target :=
-    ⟨Subtype.val ⁻¹' closedBall (φ x) r, Topology.IsInducing.subtypeVal.isCompact_preimage'
-      (isCompact_closedBall _ r) (by simpa only [Subtype.range_coe] using hBT)⟩
+    Topology.IsInducing.subtypeVal.preimageCompacts (isCompact_closedBall _ r)
+      (by simpa only [Subtype.range_coe] using hBT)
   have hn' : ((2 : ℕ) : ℕ∞ω) ≤ n := by exact_mod_cast hn
   obtain ⟨δ, hδ, hpert⟩ :=
     exists_pos_forall_mem_ball_chartCkSeminorm_isManifoldNondegenerateCriticalPoint hn' x K
