@@ -108,9 +108,7 @@ private theorem eventually_norm_succMap_pow_single_lt (hcont : ∀ n, Continuous
   have hg : Continuous fun v : V k ↦ (succMap t ^ (k - n)) (Pi.single k v) n :=
     (continuous_apply n).comp ((continuous_succMap_pow t hcont _).comp (continuous_single k))
   have hg0 : (succMap t ^ (k - n)) (Pi.single k (0 : V k)) n = 0 := by simp
-  have := hg.continuousAt (x := 0)
-  rw [ContinuousAt, hg0] at this
-  exact this.norm.eventually (gt_mem_nhds (by rw [norm_zero]; positivity))
+  exact (hg.tendsto' 0 0 hg0).norm.eventually (gt_mem_nhds (by rw [norm_zero]; positivity))
 
 /-- Every family is the image under the shift map of some family, up to an error whose `k`-th
 term lies in a prescribed neighbourhood `Uₖ` of zero. -/
@@ -150,8 +148,8 @@ private theorem exists_shift_eq [∀ n, CompleteSpace (V n)] (hcont : ∀ n, Con
   have hmap : t n (∑' j, (succMap t ^ j) e (n + 1)) = ∑' j, (succMap t ^ (j + 1)) e n := by
     rw [(hsum (n + 1)).map_tsum (t n) (hcont n)]
     simp only [pow_succ', AddMonoid.End.coe_mul, Function.comp_apply, succMap_apply]
-  rw [shift_mk_apply, succMap_apply, hmap, (hsum n).tsum_eq_zero_add, pow_zero,
-    AddMonoid.End.coe_one, id_eq, add_sub_cancel_right]
+  rw [shift_mk_apply, succMap_apply, hmap, (hsum n).tsum_eq_zero_add]
+  simp
 
 /-- **The shift map of a tower of complete normed groups with dense transitions is surjective.**
 If the terms `Vₙ` of a tower are complete normed abelian groups and the transitions
