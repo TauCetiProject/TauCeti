@@ -134,24 +134,6 @@ theorem archCoordsAt_neg (w : InfinitePlace E) (y : ι → E) :
   ext i
   simp [archCoordsAt_apply]
 
-/-- The complex matrix of an element of `adelicUnitaryGroup E s` at an infinite place `w`,
-bundled as a multiplicative homomorphism. -/
-def archMatrixAt (w : InfinitePlace E) : adelicUnitaryGroup E s →* Matrix ι ι ℂ :=
-  ((RingHom.mapMatrix ((InfinitePlace.Completion.extensionEmbedding w).comp
-      (Pi.evalRingHom _ w))).toMonoidHom.comp
-    (Units.coeHom (Matrix ι ι (InfiniteAdeleRing E)))).comp
-    ((MonoidHom.fst (GL ι (InfiniteAdeleRing E)) (GL ι 𝔸ᶠ[E])).comp
-      (adelicUnitaryGroup E s).subtype)
-
-/-- Entrywise formula for `TauCeti.FramedHermitianSpace.archMatrixAt`. -/
-@[simp]
-theorem archMatrixAt_apply (w : InfinitePlace E) (g : adelicUnitaryGroup E s) (i j : ι) :
-    archMatrixAt w g i j =
-      InfinitePlace.Completion.extensionEmbedding w
-        (((g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).1 :
-          Matrix ι ι (InfiniteAdeleRing E)) i j w) :=
-  (rfl)
-
 /-- The archimedean coordinates determine the rational vector. -/
 theorem archCoords_injective : Function.Injective V.archCoords := by
   intro y z h

@@ -345,13 +345,6 @@ theorem finprod_eq_prod_sum_infinitePlace {M : Type*} [CommMonoid M]
     · exact Finset.inl_mem_disjSum.mpr (by_contra fun h ↦ hv (hf v h))
     · simp
 
-/-- A nonzero algebraic integer `π` has `∏ u, u π ^ mult u ≥ 1` over the infinite places `u`: the
-product is the absolute value of the norm of `π`, a nonzero integer. -/
-theorem one_le_prod_infinitePlace_pow_mult {π : 𝓞 K} (hπ0 : π ≠ 0) :
-    1 ≤ ∏ u : InfinitePlace K, u (π : K) ^ u.mult := by
-  rw [InfinitePlace.prod_eq_abs_norm, ← Algebra.coe_norm_int]
-  exact_mod_cast Int.one_le_abs (Algebra.norm_ne_zero_iff.2 hπ0)
-
 /-- A nonzero algebraic integer `π` that is not a unit has `∏ u, u π ^ mult u > 1` over the
 infinite places `u`: the product is the absolute value of the norm of `π`, a nonzero integer
 other than `±1`. -/

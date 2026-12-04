@@ -78,7 +78,7 @@ theorem embedding_gram_eq_inner_sign {s : ι → ℤˣ} (V : FramedHermitianSpac
   ring
 
 /-- Local Cauchy–Schwarz bound for the Hermitian pairing at a single infinite place `w`. -/
-theorem norm_embedding_gram_le {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
+theorem infinitePlace_gram_le {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
     (w : InfinitePlace E) (x y : ι → E) :
     w (star x ⬝ᵥ V.gram *ᵥ y) ≤ ‖V.archCoordsAt w x‖ * ‖V.archCoordsAt w y‖ := by
   rw [← InfinitePlace.norm_embedding_eq, V.embedding_gram_eq_inner_sign w x y]
