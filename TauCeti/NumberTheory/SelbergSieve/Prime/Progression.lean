@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import Mathlib.Algebra.Order.Floor.Semifield
 public import Mathlib.NumberTheory.PrimeCounting
 public import Mathlib.NumberTheory.SelbergSieve
+public import TauCeti.NumberTheory.Chebyshev.ResidueClass
 import TauCeti.Data.Int.CardIntervalMod
 import TauCeti.Data.Nat.Squarefree
 import TauCeti.NumberTheory.PrimeCounting
@@ -36,6 +37,9 @@ The upper bounds for primes in progressions obtained from this sieve are in
 * `SieveDistribution.primeCountAP x q a`: the number of primes in the progression up to `x`.
 
 ## Main results
+
+* `SieveDistribution.primeCountAP_eq_chebyshev_primeCountAP`: for nonzero modulus,
+  the Chebyshev count agrees with the sieve count at the natural representative.
 
 * `BoundingSieve.multSum_primeProgression`, `BoundingSieve.rem_primeProgression`: the divisor sum
   and the remainder at `d`, as a count of supported multiples.
@@ -65,6 +69,12 @@ def primeCountAP (x : ℝ) (q a : ℕ) : ℕ :=
 `Nat.primesLE` at the natural floor of `x`. -/
 @[simp] theorem primeCountAP_def (x : ℝ) (q a : ℕ) :
     primeCountAP x q a = #((Nat.primesLE ⌊x⌋₊).filter (· ≡ a [MOD q])) := (rfl)
+
+/-- For a nonzero modulus `q`, counting primes up to `x` congruent to the natural representative
+`a.val` modulo `q` gives the Chebyshev prime count for the class `a`. -/
+theorem primeCountAP_eq_chebyshev_primeCountAP (q : ℕ) [NeZero q] (a : ZMod q) (x : ℝ) :
+    primeCountAP x q a.val = Chebyshev.primeCountAP q a x := by
+  rw [primeCountAP_def, ← Chebyshev.primeCountAP_natCast, ZMod.natCast_zmod_val]
 
 end SieveDistribution
 

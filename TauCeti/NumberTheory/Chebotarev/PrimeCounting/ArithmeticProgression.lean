@@ -7,8 +7,6 @@ module
 
 public import TauCeti.NumberTheory.Chebotarev.PrimeCounting.VonMangoldt
 public import TauCeti.NumberTheory.Chebotarev.PrimesCongruent
-public import TauCeti.NumberTheory.Chebyshev.ResidueClass
-public import TauCeti.NumberTheory.SelbergSieve.Prime.Progression
 import TauCeti.NumberTheory.Chebotarev.CyclotomicRamification
 
 /-!
@@ -31,9 +29,6 @@ in the fibre of the class `[g] ^ 2` and not in that of `g`. A coefficient testin
 unpowered Frobenius class would put the second term in the fibre of `g`.
 
 ## Main results
-
-* `NumberField.Chebotarev.primeCountAP_eq_sieveDistribution_primeCountAP`: for nonzero modulus,
-  `Chebyshev.primeCountAP` agrees with the sieve count `SieveDistribution.primeCountAP`.
 
 * `NumberField.Chebotarev.idealPrimePowerOf_mem_frobeniusPrimePowerSet_galEquivZMod_symm_iff`:
   away from the level, `𝔭 ^ (k + 1)` lies in the cyclotomic fibre tagged by `a` exactly when
@@ -59,17 +54,6 @@ open IsDedekindDomain IsCyclotomicExtension TauCeti
 open scoped NumberField ArithmeticFunction.vonMangoldt IsMulCommutative
 
 namespace NumberField.Chebotarev
-
-/-- For a nonzero modulus `q`, counting primes up to `x` in the class `a` gives the same result
-as counting primes up to `x` congruent to its natural representative `a.val` modulo `q`. -/
-theorem primeCountAP_eq_sieveDistribution_primeCountAP (q : ℕ) [NeZero q] (a : ZMod q) (x : ℝ) :
-    Chebyshev.primeCountAP q a x = SieveDistribution.primeCountAP x q a.val := by
-  have ha : (a.val : ZMod q) = a := ZMod.natCast_zmod_val a
-  calc
-    Chebyshev.primeCountAP q a x = Chebyshev.primeCountAP q (a.val : ZMod q) x :=
-      congrArg (fun b ↦ Chebyshev.primeCountAP q b x) ha.symm
-    _ = SieveDistribution.primeCountAP x q a.val := by
-      rw [Chebyshev.primeCountAP_natCast, SieveDistribution.primeCountAP_def]
 
 variable (F : Type*) [Field F] [NumberField F] (n : ℕ) [NeZero n]
   [IsCyclotomicExtension {n} ℚ F] [IsGalois ℚ F]
