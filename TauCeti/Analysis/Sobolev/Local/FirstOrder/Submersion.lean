@@ -130,21 +130,17 @@ theorem HasWeakFDerivOn.comp_contDiffOn_of_surjective_fderiv {Ω : Opens E} {Ω�
     hθ.exists_straightening_of_surjective_fderiv Ω₀.isOpen hx₀ (hsurj x₀ hx₀)
   refine ⟨⟨Ω₁, hΩ₁o⟩, hx₀₁, ?_⟩
   have hv := (hu.comp_surjective (μ := μ₀) (hsurj x₀ hx₀)).comp_contDiffOn_diffeo
-    (U := ⟨Ω₁, hΩ₁o⟩) hΨ hdet fun x hx ↦ by
-      change fderiv ℝ θ x₀ (Ψ x) ∈ Ω
-      rw [hAΨ]
-      exact hmaps (hΩ₁ hx)
+    (U := ⟨Ω₁, hΩ₁o⟩) hΨ hdet fun x hx ↦ by simpa [hAΨ] using hmaps (hΩ₁ hx)
   have hfun : (fun x ↦ (u ∘ fderiv ℝ θ x₀) (Ψ x)) = fun x ↦ u (θ x) :=
     funext fun x ↦ by rw [Function.comp_apply, hAΨ]
   rw [hfun] at hv
   refine hv.congr_ae_deriv ?_
   filter_upwards [ae_restrict_mem hΩ₁o.measurableSet] with x hx
-  have hΨd : HasFDerivAt Ψ (fderiv ℝ Ψ x) x :=
-    ((hΨ.differentiableOn one_ne_zero x hx).differentiableAt (hΩ₁o.mem_nhds hx)).hasFDerivAt
   have hd : fderiv ℝ θ x = (fderiv ℝ θ x₀).comp (fderiv ℝ Ψ x) := by
-    have hθΨ : θ = fun x ↦ fderiv ℝ θ x₀ (Ψ x) := funext fun x ↦ (hAΨ x).symm
+    have hθΨ : θ = fderiv ℝ θ x₀ ∘ Ψ := funext fun x ↦ (hAΨ x).symm
     conv_lhs => rw [hθΨ]
-    exact ((fderiv ℝ θ x₀).hasFDerivAt.comp x hΨd).fderiv
+    exact (fderiv ℝ θ x₀).fderiv_comp_left
+      ((hΨ.differentiableOn one_ne_zero x hx).differentiableAt (hΩ₁o.mem_nhds hx))
   simp only [hAΨ, hd, ContinuousLinearMap.comp_assoc]
 
 end Submersion
