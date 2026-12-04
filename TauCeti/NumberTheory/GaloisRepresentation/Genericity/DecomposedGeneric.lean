@@ -20,6 +20,7 @@ import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
 import TauCeti.NumberTheory.NumberField.SplitsCompletely.Basic
 import TauCeti.NumberTheory.NumberField.SplittingField
+import TauCeti.RingTheory.Ideal.LiesOver
 
 /-!
 # Decomposed generic primes
@@ -250,11 +251,6 @@ theorem isCompletelySplitStronglyGenericPrime_iff_forall_isStronglyGenericAt :
           IsArithFrobAt (𝓞 F) σ Q → r.IsStronglyGenericAt (Q.inertia Gal(L/F)) σ p := by
   refine and_congr_right fun hp ↦ ?_
   have : Fact p.Prime := ⟨hp⟩
-  -- For a prime `𝔮` of `F` above `p`, the characteristic lies in `𝔮` exactly when `p` divides it.
-  have hchar (𝔮 : Ideal (𝓞 F)) [𝔮.LiesOver (span {(p : ℤ)})] :
-      (ringChar k : 𝓞 F) ∈ 𝔮 ↔ p ∣ ringChar k := by
-    rw [← map_natCast (algebraMap ℤ (𝓞 F)), ← mem_comap, ← under_def,
-      ← 𝔮.over_def (span {(p : ℤ)}), mem_span_singleton, Int.natCast_dvd_natCast]
   constructor
   · rintro ⟨hsplit, hgen⟩
     -- Strong genericity at a prime of `F` above `p`, read as a height-one prime.
@@ -265,7 +261,8 @@ theorem isCompletelySplitStronglyGenericPrime_iff_forall_isStronglyGenericAt :
       Set.nonempty_coe_sort.mp inferInstance
     have := h𝔮.1
     have := h𝔮.2
-    refine ⟨fun h ↦ (hgen' 𝔮).ringChar_notMem (by simpa [hchar] using h), hsplit,
+    refine ⟨fun h ↦ (hgen' 𝔮).ringChar_notMem
+      (by simpa using (natCast_mem_iff_dvd_of_liesOver 𝔮).mpr h), hsplit,
       fun Q _ _ σ hσ ↦ ?_⟩
     have : Q.LiesOver (heightOneSpectrumOfLiesOver p (Q.under (𝓞 F))).asIdeal := by
       rw [heightOneSpectrumOfLiesOver_asIdeal]
@@ -275,7 +272,8 @@ theorem isCompletelySplitStronglyGenericPrime_iff_forall_isStronglyGenericAt :
   · rintro ⟨hdvd, hsplit, hgen⟩
     refine ⟨hsplit, fun v hv ↦ ?_⟩
     have := (liesOver_span_natCast_iff v.isPrime.ne_top).mpr hv
-    refine isStronglyGenericPrime_iff.mpr ⟨by rwa [hchar], fun Q _ _ σ hσ ↦ ?_⟩
+    refine isStronglyGenericPrime_iff.mpr
+      ⟨mt (natCast_mem_iff_dvd_of_liesOver (p := p) v.asIdeal).mp hdvd, fun Q _ _ σ hσ ↦ ?_⟩
     have : Q.LiesOver (span {(p : ℤ)}) := LiesOver.trans Q v.asIdeal _
     rw [absNorm_eq_of_ncard_primesOver_eq_finrank v.asIdeal hsplit]
     exact hgen Q σ hσ
