@@ -11,6 +11,7 @@ public import Mathlib.RepresentationTheory.Basic
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import Mathlib.NumberTheory.LegendreSymbol.AddCharacter
 import TauCeti.RepresentationTheory.LinearCharacter.Basic
+import TauCeti.RingTheory.RootsOfUnity.Basic
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
@@ -71,7 +72,7 @@ theorem finrank_span_range_χ : finrank ℚ (Submodule.span ℚ (Set.range (χ h
       · -- `ζ² = -1 - ζ`, from `ζ³ = 1` and `ζ ≠ 1`.
         have h2 : ζ ^ 2 = (-1 : ℚ) • (1 : K) + (-1 : ℚ) • ζ := by
           simp only [neg_smul, one_smul]
-          linear_combination hζ.geom_sum_eq_zero_of_three
+          linear_combination hζ.one_add_add_sq
         rw [h2]
         exact add_mem (Submodule.smul_mem _ _ (Submodule.subset_span ⟨0, by simp⟩))
           (Submodule.smul_mem _ _ (Submodule.subset_span ⟨1, by simp⟩))

@@ -59,8 +59,6 @@ divisible by `p ^ r` as a product of differences with exponents prime to `p`.
   root of order greater than two.
 * `IsPrimitiveRoot.ratCast_ne`: a primitive root of unity of order greater than two in a field of
   characteristic zero is not rational.
-* `IsPrimitiveRoot.geom_sum_eq_zero_of_three`: a primitive cube root of unity `ζ` satisfies
-  `1 + ζ + ζ ^ 2 = 0`.
 * `IsPrimitiveRoot.of_algebraMap_eq_pow`: if `ζ` is a primitive `m * ℓ`-th root of unity and `η`
   maps to `ζ ^ ℓ`, then `η` is a primitive `m`-th root of unity.
 * `IsPrimitiveRoot.autToPow_eq_one_iff`: the cyclotomic character kills an automorphism exactly
@@ -139,12 +137,6 @@ theorem _root_.IsPrimitiveRoot.ratCast_ne {K : Type*} [Field K] [CharZero K] {ζ
   exact absurd (Nat.le_of_dvd two_pos h2) (by omega)
 
 variable {R : Type u} [CommRing R] [IsDomain R]
-
-/-- The powers `1, ζ, ζ ^ 2` of a primitive cube root of unity `ζ` sum to zero. This is
-`IsPrimitiveRoot.geom_sum_eq_zero` with the sum written out. -/
-theorem _root_.IsPrimitiveRoot.geom_sum_eq_zero_of_three {ζ : R} (hζ : IsPrimitiveRoot ζ 3) :
-    1 + ζ + ζ ^ 2 = 0 := by
-  simpa [Finset.sum_range_succ] using hζ.geom_sum_eq_zero (by decide)
 
 /-- If `ζ` is a primitive `m * ℓ`-th root of unity and `η` maps to `ζ ^ ℓ`, then `η` is a
 primitive `m`-th root of unity. -/
