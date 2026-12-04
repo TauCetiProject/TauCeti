@@ -151,13 +151,4 @@ theorem natCard_eq_of_natCard_primaryComponent_eq {G H : Type*} [AddCommGroup G]
 
 end AddCommGroup
 
-/-- **A prime not dividing the exponent does not divide the order.** If a finite group `G` is
-killed by `n` and the prime `p` does not divide `n`, then `p` does not divide `#G` (Cauchy). -/
-@[to_additive]
-theorem _root_.Group.not_dvd_natCard_of_pow_eq_one {G : Type*} [Group G] [Finite G] {p n : ℕ}
-    (hp : p.Prime) (hpn : ¬ p ∣ n) (hG : ∀ x : G, x ^ n = 1) : ¬ p ∣ Nat.card G := fun h ↦ by
-  have := Fact.mk hp
-  obtain ⟨x, hx⟩ := exists_prime_orderOf_dvd_card' p h
-  exact hpn (hx ▸ orderOf_dvd_of_pow_eq_one (hG x))
-
 end TauCeti

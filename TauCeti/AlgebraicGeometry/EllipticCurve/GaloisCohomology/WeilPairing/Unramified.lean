@@ -8,8 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.Isogeny.Unramified
 public import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.WeilPairing.Local
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.Duality.Unramified
-import TauCeti.Algebra.Group.Primary.Card
 import TauCeti.Algebra.Group.Subgroup.Ker
+import TauCeti.GroupTheory.OrderOfElement.Cauchy
 
 /-!
 # Unramified local Tate duality for elliptic torsion and isogeny kernels

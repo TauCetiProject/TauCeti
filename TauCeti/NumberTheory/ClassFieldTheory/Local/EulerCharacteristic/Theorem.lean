@@ -11,7 +11,7 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Local.EulerCharacteristic.Fo
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.EulerCharacteristic.Induced
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.EulerCharacteristic.ModularInduction
 
-import TauCeti.Algebra.Group.Primary.Card
+import TauCeti.GroupTheory.OrderOfElement.Cauchy
 
 /-!
 # Tate's local Euler characteristic formula
