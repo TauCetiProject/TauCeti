@@ -222,8 +222,9 @@ theorem maxGenEigenspace_ne_bot_iff (hρ : ∀ a b, Commute (ρ a) (ρ b)) (χ :
     (fun a b _ ↦ LinearMap.restrict_commute (hρ a b) _ _) htri
   have hmem (a : A) : (v : V) ∈ (ρ a).eigenspace (χ a) := by
     have hva : (v : V) ∈ (ρ a).eigenspace (χ' a) := by
-      -- The restriction acts on `v` through `ρ a`, by `LinearMap.coe_restrict_apply`.
-      exact mem_eigenspace_iff.mpr (congr_arg Subtype.val (mem_eigenspace_iff.mp (hχ' a)))
+      -- The restriction acts on `v` through `ρ a`.
+      rw [mem_eigenspace_iff, ← Submodule.coe_smul, ← mem_eigenspace_iff.mp (hχ' a)]
+      exact (LinearMap.coe_restrict_apply _ v).symm
     have heq : χ' a = χ a := by
       by_contra hne
       exact hv <| Submodule.coe_eq_zero.mp <| Submodule.disjoint_def.mp

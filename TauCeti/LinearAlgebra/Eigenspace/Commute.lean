@@ -66,7 +66,8 @@ theorem genEigenspace_inf_le_mul (f g : End R M) (μ ν : R) (k l : ℕ∞) (h :
     rw [sub_mul, smul_mul_assoc, one_mul, sub_add_cancel]
   have hcomm : Commute ((f - μ • 1) * g) (μ • g) :=
     (hfμ.mul_left (Commute.refl g)).smul_right μ
-  simpa [hfg] using (inf_le_inf hP (genEigenspace_le_smul g ν μ l)).trans
+  rw [hfg]
+  simpa only [zero_add] using (inf_le_inf hP (genEigenspace_le_smul g ν μ l)).trans
     (genEigenspace_inf_le_add _ _ 0 (μ * ν) k l hcomm)
 
 variable [IsDomain R] [IsTorsionFree R M]
