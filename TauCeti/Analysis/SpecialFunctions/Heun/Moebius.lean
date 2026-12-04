@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 public import TauCeti.Analysis.SpecialFunctions.Heun.Basic
 import Mathlib.Analysis.Calculus.Deriv.Shift
+import Mathlib.Analysis.Calculus.InverseFunctionTheorem.Deriv
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
@@ -37,8 +38,6 @@ The fifth parameter `ε` is unchanged by the last two maps (for the last one,
 
 * `TauCeti.heun_moebius_div`, `TauCeti.heun_moebius_one_sub`, `TauCeti.heun_moebius_div_sub_one`:
   the three homographies.
-* `TauCeti.isOpen_image_div_sub_one`: the image of an open set avoiding `1` under
-  `z ↦ z/(z - 1)` is open.
 
 ## References
 
@@ -128,27 +127,6 @@ theorem heunEps_moebius_div_sub_one (α β γ δ : ℂ) :
   simp only [heunEps]
   ring
 
-/-- The image of an open set `U` with `1 ∉ U` under `z ↦ z/(z - 1)` is open: off `1` the map is a
-continuous involution, so the image is the set of points `y ≠ 1` with `y/(y - 1) ∈ U`. -/
-theorem isOpen_image_div_sub_one {U : Set ℂ} (hU : IsOpen U) (h₁ : 1 ∉ U) :
-    IsOpen ((fun z ↦ z / (z - 1)) '' U) := by
-  have hinv {z : ℂ} (hz : z - 1 ≠ 0) : z / (z - 1) / (z / (z - 1) - 1) = z := by
-    field_simp
-    ring
-  have himage : (fun z ↦ z / (z - 1)) '' U = {y | y ≠ 1} ∩ (fun y ↦ y / (y - 1)) ⁻¹' U := by
-    ext y
-    refine ⟨?_, fun ⟨hy, hyU⟩ ↦ ⟨_, hyU, hinv (sub_ne_zero.2 hy)⟩⟩
-    rintro ⟨z, hz, rfl⟩
-    have hz1 : z - 1 ≠ 0 := sub_ne_zero.2 (ne_of_mem_of_not_mem hz h₁)
-    have hy1 : z / (z - 1) - 1 ≠ 0 := by
-      rw [div_sub_one hz1]
-      simp [hz1]
-    exact ⟨sub_ne_zero.1 hy1, by simpa [hinv hz1] using hz⟩
-  rw [himage]
-  exact ContinuousOn.isOpen_inter_preimage
-    (continuousOn_id.div (continuousOn_id.sub continuousOn_const) fun y hy ↦ sub_ne_zero.2 hy)
-    isOpen_ne hU
-
 /-- The left side of Heun's equation with `(a, q; α, β, γ, δ)` for `(1 - z) ^ (-α) w(z/(z - 1))`
 at a point `z ∉ {0, a}` with `1 - z` in the slit plane, near whose image `w` is analytic, is
 `(1 - z) ^ (-α) ((z - 1) ^ 4)⁻¹` times the left side of the equation with
@@ -223,14 +201,22 @@ theorem heun_moebius_div_sub_one {a q α β γ δ : ℂ} (ha : a ≠ 1) {U : Set
       (α + 1 - β) w ((fun z ↦ z / (z - 1)) '' U)) :
     IsHeunSolutionOn a q α β γ δ (fun z ↦ (1 - z) ^ (-α) * w (z / (z - 1))) U := by
   have h₁ : 1 ∉ U := fun h ↦ slitPlane_ne_zero (hU' 1 h) (sub_self 1)
-  have hV := isOpen_image_div_sub_one hU h₁
-  have hwa (z : ℂ) (hz : z ∈ U) : AnalyticAt ℂ w (z / (z - 1)) :=
-    hw.differentiableOn.analyticAt (hV.mem_nhds ⟨z, hz, rfl⟩)
+  have hφa (z : ℂ) (hz : z ∈ U) : AnalyticAt ℂ (fun y ↦ y / (y - 1)) z :=
+    analyticAt_id.div (analyticAt_id.sub analyticAt_const)
+      (sub_ne_zero.2 (ne_of_mem_of_not_mem hz h₁))
+  -- `z ↦ z/(z - 1)` has nonzero derivative on `U`, so it maps neighbourhoods onto
+  -- neighbourhoods (inverse function theorem) and `w` is analytic on the image of `U`
+  have hwa (z : ℂ) (hz : z ∈ U) : AnalyticAt ℂ w (z / (z - 1)) := by
+    have hz1 : z - 1 ≠ 0 := sub_ne_zero.2 (ne_of_mem_of_not_mem hz h₁)
+    have hd : deriv (fun y ↦ y / (y - 1)) z ≠ 0 := by
+      rw [((hasDerivAt_id' z).fun_div ((hasDerivAt_id' z).sub_const 1) hz1).deriv]
+      simp [hz1]
+    refine hw.differentiableOn.analyticAt ?_
+    rw [← (hφa z hz).hasStrictDerivAt.map_nhds_eq hd]
+    exact Filter.image_mem_map (hU.mem_nhds hz)
   refine isHeunSolutionOn_iff.mpr ⟨fun z hz ↦ ?_, fun z hz ↦ ?_⟩
-  · have hz1 : z - 1 ≠ 0 := sub_ne_zero.2 (ne_of_mem_of_not_mem hz h₁)
-    exact (((analyticAt_const.sub analyticAt_id).cpow analyticAt_const (hU' z hz)).mul
-      ((hwa z hz).comp_of_eq (analyticAt_id.div (analyticAt_id.sub analyticAt_const) hz1)
-        rfl)).differentiableAt.differentiableWithinAt
+  · exact (((analyticAt_const.sub analyticAt_id).cpow analyticAt_const (hU' z hz)).mul
+      ((hwa z hz).comp_of_eq (hφa z hz) rfl)).differentiableAt.differentiableWithinAt
   rw [heun_lhs_moebius_div_sub_one ha (hUs z hz).1 (hUs z hz).2 (hU' z hz) (hwa z hz),
     hw.eq ⟨z, hz, rfl⟩, mul_zero]
 
