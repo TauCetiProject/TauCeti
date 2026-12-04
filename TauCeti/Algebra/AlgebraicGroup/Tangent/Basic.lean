@@ -826,19 +826,21 @@ namespace Derivation
 
 /-- **The Leibniz rule in plain coefficients.** A tangent vector `d` with values in `B`, read in
 `B` as the linear map `δ = algEquivSelf ∘ d`, satisfies `δ ∘ mul = 1 ⊠ δ + δ ⊠ 1` in the
-convolution algebra. -/
+convolution algebra. It is stated with `δ.ofConv ∘ mul`, the form of the Leibniz hypothesis of
+`Derivation.ofConvLeibniz`. -/
 theorem toConv_algEquivSelf_comp_comp_mul' [CommSemiring B] [Algebra R B]
     (d : Derivation R A (Bialgebra.CounitAlgebra R A B)) :
-    toConv ((Bialgebra.CounitAlgebra.algEquivSelf R A B).toLinearMap ∘ₗ
-        (d : A →ₗ[R] Bialgebra.CounitAlgebra R A B) ∘ₗ LinearMap.mul' R A) =
+    toConv ((toConv ((Bialgebra.CounitAlgebra.algEquivSelf R A B).toLinearMap ∘ₗ
+        (d : A →ₗ[R] Bialgebra.CounitAlgebra R A B))).ofConv ∘ₗ LinearMap.mul' R A) =
       mulTensor 1 (toConv ((Bialgebra.CounitAlgebra.algEquivSelf R A B).toLinearMap ∘ₗ
           (d : A →ₗ[R] Bialgebra.CounitAlgebra R A B))) +
         mulTensor (toConv ((Bialgebra.CounitAlgebra.algEquivSelf R A B).toLinearMap ∘ₗ
           (d : A →ₗ[R] Bialgebra.CounitAlgebra R A B))) 1 := by
   refine ofConv_injective (TensorProduct.ext' fun x y => ?_)
-  simp only [LinearMap.comp_apply, LinearMap.mul'_apply, ofConv_add, LinearMap.add_apply,
-    mulTensor_apply_tmul, LinearMap.convOne_apply, AlgEquiv.toLinearMap_apply,
-    Derivation.coeFn_coe, Bialgebra.CounitAlgebra.algEquivSelf_apply_mul]
+  simp only [LinearMap.comp_apply, LinearMap.mul'_apply, ofConv_add,
+    LinearMap.add_apply, mulTensor_apply_tmul, LinearMap.convOne_apply,
+    AlgEquiv.toLinearMap_apply, Derivation.coeFn_coe,
+    Bialgebra.CounitAlgebra.algEquivSelf_apply_mul]
   ring
 
 end Derivation

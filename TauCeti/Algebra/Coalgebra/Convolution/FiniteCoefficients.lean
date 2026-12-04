@@ -9,6 +9,7 @@ public import TauCeti.Algebra.HopfAlgebra.FiniteDual.Characters
 public import Mathlib.LinearAlgebra.Contraction
 public import TauCeti.Algebra.WithConv
 import TauCeti.Algebra.Coalgebra.Convolution
+import TauCeti.Algebra.Coalgebra.Convolution.Scalar
 
 /-!
 # Characters of a convolution algebra after extending coefficients
@@ -70,9 +71,9 @@ theorem existsUnique_groupLike_algHom_coefficients [IsIntegrallyClosedIn R S]
     ∃! u : GroupLike R A, ∀ f : WithConv (A →ₗ[R] S), χ f = f.ofConv u.val := by
   obtain ⟨u, hu, huniq⟩ := existsUnique_groupLike_algHom R A S
     ((χ.restrictScalars R).comp (Algebra.ofId R S).convPostcomp)
-  have heq : χ = evalGroupLike R A u :=
+  have heq : χ = u.isGroupLikeElem_val.evalConv :=
     algHom_ext_convPostcomp fun φ ↦ by simpa using hu φ
-  refine ⟨u, fun f ↦ by rw [heq, evalGroupLike_apply], ?_⟩
+  refine ⟨u, fun f ↦ by rw [heq, IsGroupLikeElem.evalConv_apply], ?_⟩
   intro v hv
   apply huniq v
   intro φ

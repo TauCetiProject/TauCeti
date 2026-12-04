@@ -221,8 +221,8 @@ private theorem convPostcomp_toConv_algEquivSelf_comp_mul' (M : ℕ)
         mulTensor ((Ideal.Quotient.mkₐ k (Ideal.span {(X : R⟦X⟧) ^ M})).convPostcomp
           (toConv ((CounitAlgebra.algEquivSelf k H R⟦X⟧).toLinearMap ∘ₗ
             (d : H →ₗ[k] CounitAlgebra k H R⟦X⟧)))) 1 := by
-  rw [convPostcomp_toConv_algEquivSelf_comp, ← Derivation.toConv_algEquivSelf_comp_comp_mul',
-    ofConv_toConv, LinearMap.comp_assoc]
+  rw [convPostcomp_toConv_algEquivSelf_comp]
+  exact Derivation.toConv_algEquivSelf_comp_comp_mul' _
 
 /-- The exponential series of a tangent vector whose convolution element `δ` has values in `(t)`.
 -/
@@ -445,9 +445,10 @@ theorem convPostcomp_mkₐ_congruenceLoopExpEquiv_symm_apply (hN : N ≠ 0)
 
 /-- **Compatibility in `N`.** The exponential does not depend on the level: on `t ^ N' 𝔤_R⟦t⟧`
 with `N ≤ N'`, the exponential for `K_N'` is that for `K_N`. -/
-theorem congruenceLoopExpEquiv_apply_of_le {N' : ℕ} (hN : N ≠ 0) (hN' : N' ≠ 0) (hNN' : N ≤ N')
+theorem congruenceLoopExpEquiv_apply_of_le {N' : ℕ} (hN : N ≠ 0) (hNN' : N ≤ N')
     (d : congruenceTangent k H (Ideal.span {(X : R⟦X⟧) ^ N'})) :
-    (congruenceLoopExpEquiv k H R hN' d : WithConv (H →ₐ[k] R⟦X⟧)) =
+    (congruenceLoopExpEquiv k H R ((Nat.pos_of_ne_zero hN).trans_le hNN').ne' d :
+        WithConv (H →ₐ[k] R⟦X⟧)) =
       congruenceLoopExpEquiv k H R hN ⟨d, congruenceTangent_mono
         (Ideal.span_singleton_le_span_singleton.2 (pow_dvd_pow X hNN')) d.property⟩ :=
   (rfl)

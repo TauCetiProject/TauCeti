@@ -149,11 +149,10 @@ private noncomputable def expPointOfNilpotent (d : Derivation k H (CounitAlgebra
     WithConv (H →ₐ[k] B) :=
   toConv (AlgHom.ofLinearMap (IsNilpotent.exp (toConv
       ((CounitAlgebra.algEquivSelf k H B).toLinearMap ∘ₗ (d : H →ₗ[k] CounitAlgebra k H B)))).ofConv
-    (ofConv_exp_apply_one hd (by
-      rw [← d.toConv_algEquivSelf_comp_comp_mul', ofConv_toConv, LinearMap.comp_assoc]))
+    (ofConv_exp_apply_one hd d.toConv_algEquivSelf_comp_comp_mul')
     fun a b => by
-      have h := congrArg (fun F => F.ofConv (a ⊗ₜ[k] b)) (toConv_exp_comp_mul' hd (by
-        rw [← d.toConv_algEquivSelf_comp_comp_mul', ofConv_toConv, LinearMap.comp_assoc]))
+      have h := congrArg (fun F => F.ofConv (a ⊗ₜ[k] b))
+        (toConv_exp_comp_mul' hd d.toConv_algEquivSelf_comp_comp_mul')
       simpa only [ofConv_toConv, LinearMap.comp_apply, LinearMap.mul'_apply,
         mulTensor_apply_tmul] using h)
 
