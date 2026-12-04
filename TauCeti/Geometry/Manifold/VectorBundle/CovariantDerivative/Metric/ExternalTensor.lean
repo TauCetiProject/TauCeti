@@ -132,14 +132,10 @@ theorem IsMetricCompatible.externalTensor (h₁ : cov₁.IsMetricCompatible)
   refine ContinuousLinearMap.coe_injective (TensorProduct.ext' fun v w ↦ ?_)
   refine ContinuousLinearMap.coe_injective (TensorProduct.ext' fun v' w' ↦ ?_)
   ext X
-  -- The vectors `v`, `v'` of the fibre of the pullback of `V` at `p` are vectors of `V p.1`, and
-  -- the zero tensor vanishes on them by definition; likewise for `W`.
-  have e₁ : cov₁.derivMetricTensor p.1 v v' X.1 = 0 :=
-    (congrArg (fun T ↦ T v v' X.1)
-      (congrFun (isMetricCompatible_iff_derivMetricTensor_eq_zero.1 h₁) p.1)).trans rfl
-  have e₂ : cov₂.derivMetricTensor p.2 w w' X.2 = 0 :=
-    (congrArg (fun T ↦ T w w' X.2)
-      (congrFun (isMetricCompatible_iff_derivMetricTensor_eq_zero.1 h₂) p.2)).trans rfl
-  simpa [e₁, e₂] using derivMetricTensor_externalTensor_tmul cov₁ cov₂ p v v' w w' X
+  -- `v`, `v'` lie in the fibre of the pullback of `V` at `p`, which is `V p.1` only by
+  -- definition, so the vanishing lemmas are instantiated explicitly; likewise for `W`.
+  simpa [h₁.derivMetricTensor_apply_eq_zero p.1 v v' X.1,
+    h₂.derivMetricTensor_apply_eq_zero p.2 w w' X.2] using
+    derivMetricTensor_externalTensor_tmul cov₁ cov₂ p v v' w w' X
 
 end CovariantDerivative
