@@ -55,12 +55,15 @@ theorem ordinalInterpretation_map_top_eq_gluing (r : minus ⟶ plus) :
 
 /-- Concatenating the two mixed paths glues their ordinals, reversing the
 diagrammatic order of factors. -/
+@[simp]
 theorem plusOrdinal_obj_mixed_comp (p : plus ⟶ minus) (r : minus ⟶ plus) :
     plusOrdinal.obj (p ≫ r) = AugmentedSimplexCategory.inclusion.obj
       (EndpointGluing.functor.obj (topOrdinal.obj r, botOrdinal.obj p)) := by
   rw [plusOrdinal_obj, ordinalInterpretation.map_comp]
   -- Cat evaluation needs the concrete categories behind the named endpoints.
   erw [Cat.Hom.comp_obj, ordinalInterpretation_map_top_eq_gluing]
+  -- Evaluate functor composition, prod', the constant and identity functors;
+  -- botOrdinal.obj is evaluation of ordinalInterpretation at the empty ordinal.
   rfl
 
 /-- Right whiskering fixes the top-preserving factor of endpoint gluing and

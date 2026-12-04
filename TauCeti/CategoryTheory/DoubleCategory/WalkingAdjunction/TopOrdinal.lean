@@ -101,6 +101,7 @@ theorem topOrdinal_obj_g : topOrdinal.obj g = TopPreserving.mk 0 := by
 
 /-- A right adjoint followed by a positive endopath has the ordinal of cuts
 of the positive ordinal: one more vertex, including for an empty endopath. -/
+@[simp]
 theorem topOrdinal_obj_g_comp (r : plus ⟶ plus) :
     topOrdinal.obj (g ≫ r) = TopPreserving.mk (plusOrdinal.obj r).card := by
   have hr : (f ≫ g).loopPow (plusOrdinal.obj r).card = r := by

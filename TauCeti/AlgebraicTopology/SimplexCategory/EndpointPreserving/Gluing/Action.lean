@@ -48,6 +48,7 @@ private theorem tensor_gluing_obj (A : AugmentedSimplexCategory) (X : BotPreserv
   | star =>
     simp only [forgetBot_obj, EndpointGluing.functor_obj, card_star,
       TopPreserving.mk, Nat.zero_add]
+    -- tensorObj with star is the identity; inclusion.obj and SimplexCategory.mk recover X.obj.
     rfl
   | of A =>
     rw [forgetBot_obj]
