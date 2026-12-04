@@ -29,6 +29,8 @@ symmetrizer and the column antisymmetrizer of a Young tableau and its transpose.
 
 ## Main definitions and results
 
+* `MonoidAlgebra.charTwistHom ι χ`: the monoid homomorphism `Γ →* k[G]` sending `g` to
+  `single (ι g) (χ g)` (`charTwistHom_apply`, `lift_charTwistHom`).
 * `MonoidAlgebra.charTwistAlgHom χ`: the algebra endomorphism of `k[G]` scaling `single g a` by
   `χ g` (`charTwistAlgHom_single`, `coeff_charTwistAlgHom`, `charTwistAlgHom_one`,
   `charTwistAlgHom_comp`, `mapDomainAlgHom_comp_charTwistAlgHom`).
@@ -52,28 +54,52 @@ symmetrizer and the column antisymmetrizer of a Young tableau and its transpose.
 generalized from `grh-lean` (https://github.com/lsernau/grh-lean at commit `647eeedb4f`,
 Apache 2.0, Copyright 2026 Anthropic, PBC), file
 `src/Lib/Cohomology/ProjectiveLine/PerfectLine.lean` (`New.Variety.PerfectLine.charTwist` and
-`charTwist_comp_discToTorus`).
+`charTwist_comp_discToTorus`). `MonoidAlgebra.charTwistHom` and `MonoidAlgebra.lift_charTwistHom`
+are adapted and generalized from `src/Lib/PadicHodge/Limit/TraceLimit.lean`
+(`New.GaloisRep.tateTwistHom` and `New.GaloisRep.viaGroupRing_tateTwistHom`) at commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`.
 -/
 
 public section
 
 namespace MonoidAlgebra
 
+section Semiring
+
+variable {k Γ G : Type*} [Semiring k] [Monoid Γ] [Monoid G]
+
+/-- The monoid homomorphism `Γ →* k[G]` sending `g` to `single (ι g) (χ g)`. -/
+noncomputable def charTwistHom (ι : Γ →* G) (χ : Γ →* k) : Γ →* MonoidAlgebra k G where
+  toFun g := single (ι g) (χ g)
+  map_one' := by rw [map_one, map_one, one_def]
+  map_mul' g₁ g₂ := by rw [map_mul, map_mul, single_mul_single]
+
+/-- `charTwistHom ι χ` sends `g` to `single (ι g) (χ g)`. -/
+@[simp]
+theorem charTwistHom_apply (ι : Γ →* G) (χ : Γ →* k) (g : Γ) :
+    charTwistHom ι χ g = single (ι g) (χ g) := by
+  rfl
+
+end Semiring
+
 variable {k G : Type*} [CommSemiring k] [Monoid G]
+
+/-- The `k`-algebra lift of `ρ : G →* A` on `charTwistHom ι χ g` is `χ g • ρ (ι g)`. -/
+theorem lift_charTwistHom {Γ A : Type*} [Monoid Γ] [Semiring A] [Algebra k A]
+    (ι : Γ →* G) (χ : Γ →* k) (ρ : G →* A) (g : Γ) :
+    lift k A G ρ (charTwistHom ι χ g) = χ g • ρ (ι g) := by
+  simp [lift_single, Algebra.smul_def]
 
 /-- The algebra endomorphism of `k[G]` scaling each basis element `g` by `χ g`. -/
 noncomputable def charTwistAlgHom (χ : G →* k) :
     MonoidAlgebra k G →ₐ[k] MonoidAlgebra k G :=
-  lift k (MonoidAlgebra k G) G
-    { toFun := fun g ↦ single g (χ g)
-      map_one' := by rw [map_one, one_def]
-      map_mul' := fun g h ↦ by rw [single_mul_single, map_mul] }
+  lift k (MonoidAlgebra k G) G (charTwistHom (MonoidHom.id G) χ)
 
 /-- `charTwistAlgHom χ` scales `single g a` by `χ g`. -/
 @[simp]
 theorem charTwistAlgHom_single (χ : G →* k) (g : G) (a : k) :
     charTwistAlgHom χ (single g a) = single g (χ g * a) := by
-  simp only [charTwistAlgHom, lift_single, MonoidHom.coe_mk, OneHom.coe_mk, smul_single,
+  simp only [charTwistAlgHom, lift_single, charTwistHom_apply, MonoidHom.id_apply, smul_single,
     smul_eq_mul]
   rw [mul_comm]
 
