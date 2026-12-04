@@ -296,35 +296,36 @@ open Filter Topology
 /-- **Kernel vectors of convergent maps.** If continuous linear maps `C n` into a
 finite-dimensional space tend to a surjection `L`, then every vector `k` of the kernel of `L` is
 a limit of vectors `v n` of the kernels of the `C n`. -/
-theorem exists_tendsto_and_eventually_apply_eq_zero {V W : Type*}
-    [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCommGroup W] [NormedSpace ℝ W]
-    [FiniteDimensional ℝ W] {ι : Type*} {l : Filter ι}
-    {C : ι → V →L[ℝ] W} {L : V →L[ℝ] W} (hC : Tendsto C l (𝓝 L)) (hL : Function.Surjective L)
+theorem exists_tendsto_and_eventually_apply_eq_zero {𝕜 V W : Type*} [NontriviallyNormedField 𝕜]
+    [CompleteSpace 𝕜] [NormedAddCommGroup V] [NormedSpace 𝕜 V] [NormedAddCommGroup W]
+    [NormedSpace 𝕜 W] [FiniteDimensional 𝕜 W] {ι : Type*} {l : Filter ι}
+    {C : ι → V →L[𝕜] W} {L : V →L[𝕜] W} (hC : Tendsto C l (𝓝 L)) (hL : Function.Surjective L)
     {k : V}
     (hk : L k = 0) : ∃ v : ι → V, Tendsto v l (𝓝 k) ∧ ∀ᶠ n in l, C n (v n) = 0 := by
+  have := FiniteDimensional.completeSpace 𝕜 W
   obtain ⟨s, hs⟩ := L.toLinearMap.exists_rightInverse_of_surjective (LinearMap.range_eq_top.2 hL)
-  set R : W →L[ℝ] V := LinearMap.toContinuousLinearMap s
+  set R : W →L[𝕜] V := LinearMap.toContinuousLinearMap s
   have hLR : L.comp R = 1 := by
     ext w
     simpa [R] using LinearMap.congr_fun hs w
   -- `C n ∘ R` tends to the identity, so it is eventually invertible; correct `k` by its inverse.
   have hA : Tendsto (fun n ↦ (C n).comp R) l (𝓝 1) := by
     rw [← hLR]
-    exact ((ContinuousLinearMap.compL ℝ W V W).flip R).continuous.tendsto L |>.comp hC
+    exact ((ContinuousLinearMap.compL 𝕜 W V W).flip R).continuous.tendsto L |>.comp hC
   refine ⟨fun n ↦ k - R (Ring.inverse ((C n).comp R) (C n k)), ?_, ?_⟩
   · have hinv : Tendsto (fun n ↦ Ring.inverse ((C n).comp R)) l (𝓝 1) := by
       simpa [Function.comp_def] using
-        (NormedRing.inverse_continuousAt (1 : (W →L[ℝ] W)ˣ)).tendsto.comp hA
+        (NormedRing.inverse_continuousAt (1 : (W →L[𝕜] W)ˣ)).tendsto.comp hA
     have hCk : Tendsto (fun n ↦ C n k) l (𝓝 0) := by
       simpa [hk, Function.comp_def] using
-        (ContinuousLinearMap.apply ℝ W k).continuous.tendsto L |>.comp hC
-    have := (isBoundedBilinearMap_apply.continuous.tendsto ((1 : W →L[ℝ] W), (0 : W))).comp
+        (ContinuousLinearMap.apply 𝕜 W k).continuous.tendsto L |>.comp hC
+    have := (isBoundedBilinearMap_apply.continuous.tendsto ((1 : W →L[𝕜] W), (0 : W))).comp
       (hinv.prodMk_nhds hCk)
     simpa using tendsto_const_nhds.sub ((R.continuous.tendsto 0).comp this)
   · filter_upwards [hA.eventually (Units.isOpen.mem_nhds isUnit_one)] with n ⟨u, hu⟩
     have : (C n).comp R * Ring.inverse ((C n).comp R) = 1 := by
       rw [← hu, Ring.inverse_unit, Units.mul_inv]
-    have h' := congrArg (fun T : W →L[ℝ] W ↦ T (C n k)) this
+    have h' := congrArg (fun T : W →L[𝕜] W ↦ T (C n k)) this
     simp only [mul_apply_eq_comp, ContinuousLinearMap.comp_apply,
       one_apply_eq_self] at h'
     rw [map_sub, h', sub_self]

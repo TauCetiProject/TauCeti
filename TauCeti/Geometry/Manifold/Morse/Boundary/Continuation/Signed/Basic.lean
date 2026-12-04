@@ -53,7 +53,7 @@ followed by the bijection of critical points `Φ⁻¹ q ↦ q`
   (`IsMorseSmalePair.signedMorseBoundary_comp_signedContinuationMap_eq_iff`, in the namespace
   `TauCeti.IsAdaptedPseudoGradient`). These counts agree, by the oriented ends of the
   one-dimensional intersections, so the integral continuation map is a chain map
-  (`TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.SignedChainMap`).
+  (`TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.Signed.ChainMap`).
 * **Augmentations.** When `(X₀, Φ^* X₁)` is a Morse–Smale pair of pseudo-gradients adapted to Morse
   functions, the integral continuation map commutes with the augmentations of `f₀` and of `f₁`
   (`IsMorseSmalePair.signedMorseAugmentation_comp_signedContinuationMap` and its applied form

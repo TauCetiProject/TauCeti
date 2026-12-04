@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.Signed
+public import TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.Signed.Basic
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Pair.SignedChainMap
 
 /-!

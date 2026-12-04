@@ -255,7 +255,8 @@ ordering the records near every other nearby record `z` as `g z.2.1` does. If `x
 configuration broken at the source, of sign `ε`, then `ψ` has a local minimum at `x` if `ε = 1`
 and a local maximum if `ε = -1`; at a configuration broken at the target, the other way round. -/
 private theorem exists_coordinate_of_notMem {g : M → M → ℝ}
-    (hg : h.IsIncreasingAlongOrientation hf₀ 𝔬₀ 𝔬₁ hind g)
+    (hg : h.IsIncreasingAlongOrientation (𝔬₀.coord_mfderiv_chart p) (𝔬₁.coord_mfderiv_chart r)
+      hf₀ (𝔬₀.orientation p) (𝔬₁.orientation r) (hind.trans (add_comm _ _)) g)
     {Uref : pairRecordClosure hX₀ hX₁ p r c₀ c₁ → Set (pairRecordClosure hX₀ hX₁ p r c₀ c₁)}
     (hUref : IsRecordCoordinates g Uref) (x : pairRecordClosure hX₀ hX₁ p r c₀ c₁)
     (hx : (x : M × M × M).2.1 ∉ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r) :
@@ -382,10 +383,7 @@ private theorem exists_isOrientingCoordinates_pairRecordClosure :
       exact Subtype.ext ((hrec w hw).trans (by rw [hmid]; exact (hrec w' hw').symm))
   refine exists_isOrientingCoordinates_of_forall_notMem hUref hcoh _
     fun x hx ↦ exists_coordinate_of_notMem h h₀ h₁ hf₀ hf₁ 𝔬₀ 𝔬₁ hind hc₀ hgap₀ hc₁ hgap₁
-      (fun z hz ↦ ?_) hUref x hx
-  rw [hG z hz]
-  exact ⟨(hgp ⟨z, hz⟩ ⟨z, hz⟩ (hg.mem _)).1.mdifferentiableAt (by simp),
-    (hgp ⟨z, hz⟩ ⟨z, hz⟩ (hg.mem _)).2⟩
+      (isIncreasingAlongOrientation_of_forall_mem hg.mem hgp hG) hUref x hx
 
 include h h₀ h₁ hf₀ hf₁ hind hc₀ hgap₀ hc₁ hgap₁ in
 /-- **Local models of the compactified intersection.** The closure of the records of the points of
