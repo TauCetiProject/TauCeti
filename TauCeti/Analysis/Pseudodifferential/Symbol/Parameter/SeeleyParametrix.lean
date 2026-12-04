@@ -194,8 +194,8 @@ Seeley's parametrix of `P' - z`,
 
 This is `exists_norm_quantizeSobolev_le_and_expansionRightParametrix_eq_add_of_laplaceType` (in the
 namespace `TauCeti.ParameterSymbol`) without its bounds on Sobolev spaces, for every complete
-normed space `V`, such as the matrices `ℂ^ι` of the reading of an operator between bundles in a
-frame. -/
+normed space `V`, such as `ℂ^ι`, the frame coefficients of the sections in the reading of an
+operator between bundles in a frame. -/
 theorem exists_quantizeSchwartzValue_expansionRightParametrix_eq_add_of_laplaceType
     {U : Set (CoordinateSpace n)} (hU : IsOpen U) {μ : ℝ} (hμ : 0 < μ)
     (hprin : ∀ x ∈ U, ∀ ξ, ∃ q : ℝ, μ * ‖ξ‖ ^ 2 ≤ q ∧
