@@ -126,12 +126,12 @@ theorem exists_algEquiv_smul_padicPrime_asIdeal_eq {N : Type*} [Field N] [Algebr
 
 /-- **An embedding of `K` into `ℚ̄_p` inducing a given place above `p`.** For every
 finite place `v` of a number field `K` lying above the rational prime `p`, there is a
-ring homomorphism `σ : K →+* ℚ̄_p` whose induced prime (`RingHom.padicPrime`) is `v`.
-The embedding is the restriction to `K` of an embedding of the normal closure of `K`
-in its algebraic closure, corrected by a Galois automorphism of the normal closure
-so that it induces `v`. -/
+ring homomorphism `σ : K →+* ℚ̄_p` whose induced prime (`RingHom.padicPrime`) is `v`. -/
 theorem exists_ringHom_padicPrime_eq (hv : (p : 𝓞 K) ∈ v.asIdeal) :
     ∃ σ : K →+* PadicAlgCl p, σ.padicPrime p = v := by
+  -- The embedding is the restriction to `K` of an embedding of the normal closure
+  -- of `K` in its algebraic closure, corrected by a Galois automorphism of the
+  -- normal closure so that it induces `v`.
   -- the normal closure of `K` in its algebraic closure, as a type
   set N := ↥(IntermediateField.normalClosure ℚ K (AlgebraicClosure K))
   have : NumberField N := NumberField.of_module_finite ℚ N
@@ -245,12 +245,12 @@ theorem IsPlaceOver.centerIdeal_integralClosure_under
 
 /-- **Every place above `v` is a pullback of `intQpBar p`.** For every place `A` of
 the algebraic closure of `K` above a finite place `v` above `p`, there is an embedding
-`e : Ω →+* ℚ̄_p` with `A` equal to the pullback of `intQpBar p` along `e`: take an
-embedding inducing `v`, extend it to `Ω`, and move the pullback place onto `A` by the
-transitivity of the Galois action on the places above `v`. -/
+`e : Ω →+* ℚ̄_p` with `A` equal to the pullback of `intQpBar p` along `e`. -/
 theorem IsPlaceOver.exists_comap_intQpBar_eq (hv : (p : 𝓞 K) ∈ v.asIdeal)
     (h : A.IsPlaceOver v) :
     ∃ e : AlgebraicClosure K →+* PadicAlgCl p, (PadicAlgCl.intQpBar p).comap e = A := by
+  -- Take an embedding inducing `v`, extend it to `Ω`, and move the pullback place
+  -- onto `A` by the transitivity of the Galois action on the places above `v`.
   obtain ⟨σ, hσ⟩ := RingHom.exists_ringHom_padicPrime_eq p hv
   -- extend `σ` to the algebraic closure, using `σ` as the `K`-algebra structure
   let : Algebra K (PadicAlgCl p) := σ.toAlgebra
