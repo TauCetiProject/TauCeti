@@ -12,7 +12,6 @@ import Mathlib.Analysis.Calculus.BumpFunction.Normed
 import Mathlib.MeasureTheory.Integral.CircleIntegral
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
-import TauCeti.Analysis.Contour.Winding.Integer
 import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Basic
 import TauCeti.Analysis.Contour.Winding.Number.Circle.Loop
 import TauCeti.Analysis.Normed.Module.Alternating.Bilinear
@@ -20,7 +19,6 @@ import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
 import TauCeti.Topology.Discrete
 import TauCeti.Analysis.Contour.Winding.Number.Homotopy
 import TauCeti.Analysis.Contour.Winding.RealIntegral.Basic
-import TauCeti.Analysis.Contour.AbsolutelyContinuous
 
 /-!
 # Integer disc charges of the cutoff current
@@ -174,24 +172,15 @@ theorem exists_int_integral_cutoffCurrent_closedBall {α : ℂ → ℂ}
   have hderiv : deriv γ = fun θ ↦ fderiv ℝ α (circleMap z₀ r θ) (circleMap 0 r θ * I) :=
     funext fun θ ↦ ((hα.differentiable two_ne_zero _).hasFDerivAt.comp_hasDerivAt θ
       (hasDerivAt_circleMap z₀ r θ)).deriv
-  have hγ₀ (θ : ℝ) : γ θ ≠ 0 := ne_zero_of_cutoff_eq_one hχ₀ (hbd θ)
-  have hγc : Continuous γ := hα.continuous.comp (continuous_circleMap z₀ r)
-  -- The index integrand `γ⁻¹ γ'` of the boundary loop is continuous, hence integrable.
-  have hint : IntervalIntegrable (fun θ ↦ (γ θ - 0)⁻¹ * deriv γ θ) volume (-π) π := by
-    simp_rw [sub_zero, hderiv]
-    exact ((hγc.inv₀ hγ₀).mul (((hα.continuous_fderiv two_ne_zero).comp
-      (continuous_circleMap z₀ r)).clm_apply ((continuous_circleMap 0 r).mul
-        continuous_const))).intervalIntegrable _ _
   have hclosed : γ (-π) = γ π := congrArg α (circleMap_neg_pi z₀ r)
-  have hdiff (θ : ℝ) (_ : θ ∈ Ioo (min (-π) π) (max (-π) π) \ ∅) : DifferentiableAt ℝ γ θ :=
-    (hα.differentiable two_ne_zero).differentiableAt.comp θ (differentiable_circleMap z₀ r θ)
-  obtain ⟨n, hn⟩ := Contour.exists_int_windingNumber_of_closed hclosed countable_empty
-    hγc.continuousOn hdiff (fun θ _ ↦ hγ₀ θ)
+  -- The boundary loop is `C¹`, hence absolutely continuous, and it avoids `0`.
+  have hac : AbsolutelyContinuousOnInterval γ (-π) π :=
+    ((hα.comp (contDiff_circleMap z₀ r)).of_le one_le_two).contDiffOn.absolutelyContinuousOnInterval
+  have hw : (0 : ℂ) ∉ γ '' uIcc (-π) π := fun ⟨θ, _, h⟩ ↦ ne_zero_of_cutoff_eq_one hχ₀ (hbd θ) h
+  obtain ⟨n, hn⟩ := hac.exists_int_windingNumber hclosed hw
   refine ⟨n, hn, ?_⟩
   -- The winding number of the boundary loop is `(2π)⁻¹` times its real winding integral.
-  have hac := ContinuousOn.absolutelyContinuousOnInterval_of_intervalIntegrable_inv_sub_mul_deriv
-    hγc.continuousOn countable_empty hdiff (fun θ _ ↦ hγ₀ θ) hint
-  have hreal := hac.windingNumber_eq_real_integral hclosed fun ⟨θ, _, h⟩ ↦ hγ₀ θ h
+  have hreal := hac.windingNumber_eq_real_integral (by rw [hclosed]) hw
   rw [hn, ← ofReal_intCast, ofReal_inj] at hreal
   rw [integral_cutoffCurrent_closedBall hr hα hb hχ hχ₀ hbd]
   calc ∫ θ in -π..π, phaseForm α (circleMap z₀ r θ) (fun _ ↦ circleMap 0 r θ * I)

@@ -24,8 +24,8 @@ imaginary part of the winding number,
 `Im n_w(γ) = (log ‖γ a - w‖ - log ‖γ b - w‖) / 2π` — so the winding number of an *open* arc is
 real exactly when its two endpoints are equidistant from `w`. Its argument records the real part
 modulo `1`: `2π · Re n_w(γ) = arg (γ b - w) - arg (γ a - w)` in `Real.Angle`. Closing the curve
-(`γ a = γ b`) makes the right-hand side `1`, which is the integrality of the winding number off
-the curve (`AbsolutelyContinuousOnInterval.exists_int_windingNumber`).
+(`γ a = γ b`) makes the endpoint ratio `1` and the angle difference `0`, which is the integrality of
+the winding number off the curve (`AbsolutelyContinuousOnInterval.exists_int_windingNumber`).
 
 The identity is the mod-`1` bookkeeping that Hungerbühler–Wasem Proposition 2.2 telescopes. There
 a closed piecewise-`C¹` immersion `Λ` is cut at the finitely many parameters where it meets `z₀`
