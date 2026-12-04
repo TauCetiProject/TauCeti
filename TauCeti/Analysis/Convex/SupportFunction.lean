@@ -52,8 +52,9 @@ space satisfies these hypotheses (`TauCeti.fenchelConjugate_innerₗ_supportFunc
   Hilbert space case of the former.
 
 * `Set.realSupportFunction`: the real supremum of inner products in a given direction
-  (`Set.realSupportFunction_eq_sSup`); it is attained on nonempty compact sets
-  (`Set.realSupportFunction_spec`) and satisfies the closed-ball estimate
+  (`Set.realSupportFunction_eq_sSup`); it is invariant under convex hull and closure
+  (`Set.realSupportFunction_convexHull`, `Set.realSupportFunction_closure`), is attained on
+  nonempty compact sets (`Set.realSupportFunction_spec`), and satisfies the closed-ball estimate
   `Set.abs_realSupportFunction_sub_le_of_subset_closedBall`.
 
 ## References
@@ -291,6 +292,19 @@ theorem realSupportFunction_def (K : Set E) (u : E) :
 /-- The real support function of a singleton is the inner product with its point. -/
 @[simp] theorem realSupportFunction_singleton (x u : E) : realSupportFunction {x} u = ⟪x, u⟫ := by
   rw [realSupportFunction_def, supportFunction_singleton, EReal.toReal_coe, innerₗ_apply_apply]
+
+/-- Taking the convex hull of a set does not change its real support function. -/
+@[simp] theorem realSupportFunction_convexHull (K : Set E) :
+    realSupportFunction (convexHull ℝ K) = realSupportFunction K := by
+  funext u
+  rw [realSupportFunction_def, realSupportFunction_def, TauCeti.supportFunction_convexHull]
+
+/-- Taking the closure of a set does not change its real support function. -/
+@[simp] theorem realSupportFunction_closure (K : Set E) :
+    realSupportFunction (closure K) = realSupportFunction K := by
+  funext u
+  rw [realSupportFunction_def, realSupportFunction_def,
+    TauCeti.supportFunction_closure _ TauCeti.continuous_innerₗ_apply_left]
 
 /-- For a nonempty set with bounded-above inner product values, the real and extended-real
 support functions agree after coercion. -/
