@@ -36,13 +36,10 @@ variable {Γ A M : Type*} [Monoid Γ] [TopologicalSpace Γ] [CommRing A] [Topolo
 `(χ(g) - 1)^m` on the line `A`. -/
 theorem aeval_ofCharacter_charpoly_trivial_apply (χ : Γ →ₜ* Aˣ) (g : Γ) (a : A) :
     aeval (ofCharacter χ g) (trivial Γ A M g).charpoly a = ((χ g : A) - 1) ^ finrank A M * a := by
-  rw [charpoly_trivial_apply, map_pow, map_sub, aeval_X, map_one]
-  induction finrank A M generalizing a with
-  | zero => simp
-  | succ n ih =>
-    rw [pow_succ, mul_apply_eq_comp, ih, LinearMap.sub_apply, ofCharacter_apply,
-      one_apply_eq_self, pow_succ]
-    ring
+  have hs : ofCharacter χ g - 1 = ((χ g : A) - 1) • (1 : Module.End A A) := by
+    ext
+    simp
+  simp [charpoly_trivial_apply, hs, smul_pow]
 
 /-- Over a domain, `P_ρ(g)(s(g)) ≠ 0` for `ρ` trivial and `s` a character with `χ(g) ≠ 1`. -/
 theorem aeval_ofCharacter_charpoly_trivial_ne_zero [IsDomain A] (χ : Γ →ₜ* Aˣ) {g : Γ}
