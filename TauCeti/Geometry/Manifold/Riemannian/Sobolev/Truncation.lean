@@ -69,7 +69,7 @@ namespace TauCeti.Manifold.SobolevH1
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [CompactSpace M] [IsManifold I ∞ M]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [CompactSpace M] [IsManifold I 1 M]
   [MeasurableSpace M] [BorelSpace M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
   {ι : Type*} {b : HilbertBasis ι ℝ (Lp ℝ 2 (riemannianVolume I M))}
@@ -112,7 +112,8 @@ theorem projection_setOf_add_one_le_apply_mem (hu : ∀ i, toLp (u i) = b i)
 
 /-! ### The truncation estimate in `H¹` -/
 
-variable [T2Space M] [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
+variable [IsManifold I ∞ M] [T2Space M]
+  [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
 
 /-- **The spectral truncation estimate in `H¹`.** Let a Hilbert basis `b` of `L²(M)` consist of the
 values of weak eigenfunctions `uᵢ` with eigenvalues `μᵢ`, and let
@@ -151,8 +152,9 @@ theorem norm_comp_toLp_sub_comp_projection_comp_toLp_le (hu : ∀ i, toLp (u i) 
     ‖T ∘L toLp - T ∘L b.projection {i | μ i + 1 ≤ R ^ 2} ∘L (toLp : SobolevH1 I M →L[ℝ] _)‖ ≤
       ‖T‖ / R := by
   refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun w ↦ ?_
-  rw [div_mul_eq_mul_div, le_div_iff₀ hR, mul_comm]
-  simpa using mul_norm_apply_sub_apply_projection_le hu hμ T hR.le w
+  rw [div_mul_eq_mul_div, le_div_iff₀ hR, mul_comm _ R]
+  simp only [sub_apply, ContinuousLinearMap.comp_apply]
+  exact mul_norm_apply_sub_apply_projection_le hu hμ T hR.le w
 
 /-- **Norm convergence of the spectral truncations.** Let a Hilbert basis `b` of `L²(M)` consist of
 the values of weak eigenfunctions `uᵢ` with eigenvalues `μᵢ`. For every bounded operator `T` on
