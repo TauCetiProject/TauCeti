@@ -79,38 +79,39 @@ theorem isClosed_ambientNullAugmentation_iff (P : Measure Ω) (𝒢 : Filtration
 
 /-- Augmented events are precisely the ambient-measurable events having an original
 filtration-measurable representative modulo null sets. -/
-theorem measurableSet_ambientNullAugmentation_iff (ℱ : Filtration ι m) (P : Measure Ω)
+theorem measurableSet_ambientNullAugmentation_iff (P : Measure Ω) (ℱ : Filtration ι m)
     (i : ι) (s : Set Ω) :
     MeasurableSet[ambientNullAugmentation P ℱ i] s ↔
       MeasurableSet s ∧ ∃ t, MeasurableSet[ℱ i] t ∧ s =ᵐ[P] t := by
   rw [ambientNullAugmentation_apply, measurableSet_inf, measurableSet_nullAugment_iff]
 
 /-- All ambient-measurable null events are known at every time. -/
-theorem measurableSet_ambientNullAugmentation_of_null (ℱ : Filtration ι m) (P : Measure Ω)
+theorem measurableSet_ambientNullAugmentation_of_null (P : Measure Ω) (ℱ : Filtration ι m)
     (i : ι) {s : Set Ω} (hs : MeasurableSet s) (hP : P s = 0) :
     MeasurableSet[ambientNullAugmentation P ℱ i] s :=
-  (ambientNullAugmentation P).isClosed_closure ℱ i s hs hP
+  (isClosed_ambientNullAugmentation_iff P _).mp ((ambientNullAugmentation P).isClosed_closure ℱ)
+    i s hs hP
 
 /-- The augmentation is closed under ambient-measurable changes on null sets. -/
-theorem measurableSet_ambientNullAugmentation_congr (ℱ : Filtration ι m) (P : Measure Ω)
+theorem measurableSet_ambientNullAugmentation_congr (P : Measure Ω) (ℱ : Filtration ι m)
     (i : ι) {s t : Set Ω} (hs : MeasurableSet s)
     (ht : MeasurableSet[ambientNullAugmentation P ℱ i] t) (hst : s =ᵐ[P] t) :
     MeasurableSet[ambientNullAugmentation P ℱ i] s := by
-  obtain ⟨_, u, hu, htu⟩ := (ℱ.measurableSet_ambientNullAugmentation_iff P i t).mp ht
-  exact (ℱ.measurableSet_ambientNullAugmentation_iff P i s).mpr ⟨hs, u, hu, hst.trans htu⟩
+  obtain ⟨_, u, hu, htu⟩ := (measurableSet_ambientNullAugmentation_iff P ℱ i t).mp ht
+  exact (measurableSet_ambientNullAugmentation_iff P ℱ i s).mpr ⟨hs, u, hu, hst.trans htu⟩
 
 /-- If the only ambient-measurable null event is empty, every filtration is unchanged.
 This applies, for example, to a finite discrete space charging every point. -/
 theorem ambientNullAugmentation_eq_self_of_forall_measure_eq_zero_eq_empty
-    (ℱ : Filtration ι m) (P : Measure Ω)
+    (P : Measure Ω) (ℱ : Filtration ι m)
     (hP : ∀ s : Set Ω, MeasurableSet s → P s = 0 → s = ∅) :
     ambientNullAugmentation P ℱ = ℱ :=
-  ClosureOperator.IsClosed.closure_eq fun i s hs hnull ↦
-    (hP s hs hnull).symm ▸ @MeasurableSet.empty Ω (ℱ i)
+  ((isClosed_ambientNullAugmentation_iff P ℱ).mpr fun i s hs hnull ↦
+    (hP s hs hnull).symm ▸ @MeasurableSet.empty Ω (ℱ i)).closure_eq
 
 /-- Equivalent measures give the same original-space augmentation. -/
-theorem ambientNullAugmentation_eq_of_absolutelyContinuous (ℱ : Filtration ι m)
-    {P Q : Measure Ω} (hPQ : P ≪ Q) (hQP : Q ≪ P) :
+theorem ambientNullAugmentation_eq_of_absolutelyContinuous {P Q : Measure Ω}
+    (ℱ : Filtration ι m) (hPQ : P ≪ Q) (hQP : Q ≪ P) :
     ambientNullAugmentation P ℱ = ambientNullAugmentation Q ℱ := by
   apply Filtration.ext
   funext i
@@ -120,13 +121,13 @@ theorem ambientNullAugmentation_eq_of_absolutelyContinuous (ℱ : Filtration ι 
 /-- Completing after original-space null augmentation gives the same completed filtration
 as completing directly. Equality is stated at each time to keep the ambient spaces explicit.
 Use this lemma by rewriting: simplification expands the filtration evaluations first. -/
-theorem nullAugment_ambientNullAugmentation_apply (ℱ : Filtration ι m) (P : Measure Ω) (i : ι) :
+theorem nullAugment_ambientNullAugmentation_apply (P : Measure Ω) (ℱ : Filtration ι m) (i : ι) :
     (ambientNullAugmentation P ℱ).nullAugment P i = ℱ.nullAugment P i := by
   apply le_antisymm
   · intro s hs
     obtain ⟨t, ht, hst⟩ :=
       ((ambientNullAugmentation P ℱ).measurableSet_nullAugment_iff P i s).mp hs
-    obtain ⟨_, u, hu, htu⟩ := (ℱ.measurableSet_ambientNullAugmentation_iff P i t).mp ht
+    obtain ⟨_, u, hu, htu⟩ := (measurableSet_ambientNullAugmentation_iff P ℱ i t).mp ht
     exact (ℱ.measurableSet_nullAugment_iff P i s).mpr ⟨u, hu, hst.trans htu⟩
   · intro s hs
     obtain ⟨t, ht, hst⟩ := (ℱ.measurableSet_nullAugment_iff P i s).mp hs
@@ -213,7 +214,7 @@ theorem ambientNullAugmentation_of_ae_eq (hX : Adapted ℱ X)
     (hY : ∀ i, Measurable (Y i)) (hXY : ∀ i, X i =ᵐ[P] Y i) :
     Adapted (Filtration.ambientNullAugmentation P ℱ) Y := by
   intro i s hs
-  exact (ℱ.measurableSet_ambientNullAugmentation_iff P i _).mpr
+  exact (Filtration.measurableSet_ambientNullAugmentation_iff P ℱ i _).mpr
     ⟨hY i hs, X i ⁻¹' s, hX i hs, (hXY i).symm.preimage s⟩
 
 end MeasureTheory.Adapted
