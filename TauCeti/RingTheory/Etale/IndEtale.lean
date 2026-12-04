@@ -150,7 +150,8 @@ a domain `R` comes from an étale `R`-algebra, which is quasi-finite and hence a
 instance isAlgebraic [IsDomain R] [IndEtale R S] : _root_.Algebra.IsAlgebraic R S where
   isAlgebraic x := by
     obtain ⟨D, _, _, _, g, y, hy, -⟩ := exists_etale_aeval_eq_zero (R := R) ![x] 0 (map_zero _)
-    rw [← show g (y 0) = x from congrFun hy 0]
+    have hx : g (y 0) = x := by simpa using congrFun hy 0
+    rw [← hx]
     exact (_root_.Algebra.IsAlgebraic.isAlgebraic (y 0)).algHom g
 
 /-- Ind-étale algebras are stable under arbitrary base change: tensoring a filtered étale

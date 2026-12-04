@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Etale.IndEtale
 import Mathlib.Algebra.GCDMonoid.IntegrallyClosed
 import Mathlib.RingTheory.PrincipalIdealDomain
 import TauCeti.RingTheory.Etale.IndEtale.Normal
+import TauCeti.RingTheory.Localization.Normal
 import TauCeti.RingTheory.Valuation.ValuationRing.Criterion
 
 /-!
@@ -57,7 +58,6 @@ ring and `S` a local ring that is ind-étale over `R`. Then `S` is a valuation r
 by `TauCeti.Algebra.IndEtale.isDomain_of_isLocalRing`. -/
 @[stacks 0ASK "valuation ring part, for local rings ind-étale over a valuation ring"]
 theorem valuationRing_of_isLocalRing : ValuationRing S :=
-  have := isIntegrallyClosed_localization_under R S
   have := isIntegrallyClosed_of_isLocalRing R S
   ValuationRing.of_isAlgebraic R
 

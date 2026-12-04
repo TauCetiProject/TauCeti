@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Etale.IndEtale.Normal
 public import TauCeti.RingTheory.StrictHenselization.IndEtale
 public import TauCeti.RingTheory.StrictHenselization.Local
+import TauCeti.RingTheory.Localization.Normal
 
 /-!
 # Strict henselizations of normal domains
@@ -50,7 +51,6 @@ variable (R Ω : Type u) [CommRing R] [IsDomain R] [IsIntegrallyClosed R] [CommR
 particular so is the strict henselization of a local ring that is an integrally closed domain. -/
 @[stacks 06DI "strict henselization, domain part"]
 instance isDomain_algebra : IsDomain (algebra R Ω) :=
-  have := Algebra.IndEtale.isIntegrallyClosed_localization_under R (algebra R Ω)
   Algebra.IndEtale.isDomain_of_isLocalRing R (algebra R Ω)
 
 /-- **The strict henselization of a normal domain is integrally closed.** For an integrally closed
@@ -59,7 +59,6 @@ integrally closed domain; in particular so is the strict henselization of a loca
 integrally closed domain. -/
 @[stacks 06DI "strict henselization"]
 instance isIntegrallyClosed_algebra : IsIntegrallyClosed (algebra R Ω) :=
-  have := Algebra.IndEtale.isIntegrallyClosed_localization_under R (algebra R Ω)
   Algebra.IndEtale.isIntegrallyClosed_of_isLocalRing R (algebra R Ω)
 
 -- The colimit of the étale neighbourhoods of `ℤ` pointed in any field, such as an algebraic

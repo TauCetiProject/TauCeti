@@ -35,8 +35,6 @@ resolution is carried to `A`.
   when `R_𝔭` is an integrally closed domain.
 * `TauCeti.Algebra.IndEtale.isIntegrallyClosed_of_isLocalRing`: under the same hypotheses, it is
   integrally closed.
-* `TauCeti.Algebra.IndEtale.isIntegrallyClosed_localization_under`: these hypotheses hold when `R`
-  is an integrally closed domain.
 
 ## References
 
@@ -154,15 +152,6 @@ private theorem exists_etale_eval_scaleRoots_eq_zero [IndEtale R A] {p : A[X]} (
   exact ⟨D, inferInstance, inferInstance, inferInstance, g, Q.map (MvPolynomial.aeval y).toRingHom,
     y (Sum.inr 0), y (Sum.inr 1), hQ.map _, by simpa [x] using hgy (Sum.inr 0),
     by simpa [x] using hgy (Sum.inr 1), hrel.symm.trans hPy⟩
-
-variable (R A) in
-/-- The localization of an integrally closed domain `R` at the prime under the maximal ideal of a
-local `R`-algebra `A` is integrally closed. This supplies the hypothesis of
-`TauCeti.Algebra.IndEtale.isDomain_of_isLocalRing` and
-`TauCeti.Algebra.IndEtale.isIntegrallyClosed_of_isLocalRing` when `R` is a normal domain. -/
-theorem isIntegrallyClosed_localization_under [IsDomain R] [IsIntegrallyClosed R] :
-    IsIntegrallyClosed (Localization.AtPrime ((maximalIdeal A).under R)) :=
-  isIntegrallyClosed_of_isLocalization _ _ ((maximalIdeal A).under R).primeCompl_le_nonZeroDivisors
 
 variable [IndEtale R A] [IsDomain (Localization.AtPrime ((maximalIdeal A).under R))]
   [IsIntegrallyClosed (Localization.AtPrime ((maximalIdeal A).under R))]
