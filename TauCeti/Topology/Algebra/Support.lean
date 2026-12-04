@@ -34,6 +34,8 @@ function transported along a homeomorphism, next to Mathlib's `mulTSupport_comp_
 * `Homeomorph.tsupport_comp_symm_subset_interior_image`: support in the interior of a set is
   transported to support in the interior of its image, with multiplicative version
   `Homeomorph.mulTSupport_comp_symm_subset_interior_image`.
+* `TauCeti.preimage_one_subset_tsupport`: the set where a function equals one lies in its
+  topological support.
 * `TauCeti.eq_zero_of_notMem_tsupport_norm`: a section of a family of normed groups vanishes off
   the topological support of its fibre norm, and `TauCeti.tsupport_norm_smul_subset_left`: the
   topological support of the fibre norm of `c • X` lies in that of `c`.
@@ -139,6 +141,11 @@ theorem disjoint_mulTSupport_iff_eventuallyEq {Y M : Type*} [TopologicalSpace Y]
     {f : Y → M} {s : Set Y} : Disjoint s (mulTSupport f) ↔ f =ᶠ[𝓝ˢ s] 1 := by
   simp only [Set.disjoint_left, Filter.EventuallyEq, eventually_nhdsSet_iff_forall,
     notMem_mulTSupport_iff_eventuallyEq]
+
+/-- The set where a function equals one lies in its topological support. -/
+theorem preimage_one_subset_tsupport {Y M : Type*} [TopologicalSpace Y] [Zero M] [One M]
+    [NeZero (1 : M)] (χ : Y → M) : χ ⁻¹' {1} ⊆ tsupport χ :=
+  fun x hx => subset_tsupport χ <| by simp [Set.mem_singleton_iff.mp (Set.mem_preimage.mp hx)]
 
 open scoped Topology in
 /-- A function whose topological support lies in `Set.Ioi a` vanishes near every point `r ≤ a`. -/

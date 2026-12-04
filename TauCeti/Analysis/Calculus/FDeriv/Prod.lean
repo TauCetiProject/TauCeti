@@ -107,6 +107,8 @@ In the same algebra setting, the map `(y, w) ↦ (y, f y * w)`, which rescales t
   second coordinate, with no differentiability assumption.
 * `TauCeti.fderiv_apply_fst`: the first coordinate of the derivative of a map into a product is
   the derivative of its first coordinate.
+* `TauCeti.fderiv_apply_of_fst_eventuallyEq`: a map of products preserving the first coordinate
+  near a point has derivative `v ↦ (v.1, D v)`, with `D` the derivative of its second coordinate.
 * `HasDerivAt.hasFDerivAt_comp_snd`: a function `p ↦ x p.2` of a scalar second variable alone has
   derivative `(σ, τ) ↦ τ • x'`.
 * `HasDerivAt.hasFDerivAt_comp_fst_sub_comp_snd`: the map `p ↦ u₁ p.1 - u₂ p.2` of two scalar
@@ -338,6 +340,17 @@ coordinate `x ↦ (f x).1`. -/
 theorem fderiv_apply_fst {f : E → F × G} {L : E →L[𝕜] F} (hf : DifferentiableAt 𝕜 f a)
     (hL : HasFDerivAt (fun x ↦ (f x).1) L a) (v : E) : (fderiv 𝕜 f a v).1 = L v := by
   simp [← hL.fderiv, fderiv.fst hf]
+
+/-- The derivative of a map of products that preserves the first coordinate near `x` preserves
+that coordinate. Its second component is the derivative of the second coordinate function. -/
+theorem fderiv_apply_of_fst_eventuallyEq {f : E × F → E × G} {x : E × F}
+    (hf : (fun q ↦ (f q).1) =ᶠ[nhds x] Prod.fst) (hd : DifferentiableAt 𝕜 f x) (v : E × F) :
+    fderiv 𝕜 f x v = (v.1, fderiv 𝕜 (fun q ↦ (f q).2) x v) := by
+  have hD := hf.fderiv_eq (𝕜 := 𝕜)
+  rw [fderiv.fst hd, fderiv_fst] at hD
+  refine Prod.ext ?_ ?_
+  · simpa using DFunLike.congr_fun hD v
+  · simp [fderiv.snd hd]
 
 /-- A function `p ↦ x p.2` of a scalar second variable alone, where `x` has derivative `x'` at
 `z.2`, has derivative `(σ, τ) ↦ τ • x'` at `z`. -/
