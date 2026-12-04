@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Regularity.Hessian.ZeroOrderShift
 import TauCeti.Analysis.Matrix.Contraction
 import TauCeti.Analysis.PDE.Regularity.Hessian.Resolvent
-import TauCeti.Analysis.PDE.Regularity.Hessian.ShiftedSegment
+import TauCeti.Analysis.PDE.Regularity.Hessian.Shifted.Segment
 import TauCeti.Analysis.Sobolev.W1p.Density
 import TauCeti.Analysis.Sobolev.Wkp.Chain
 import TauCeti.Analysis.Sobolev.Wkp.FirstOrderZero
@@ -80,7 +80,8 @@ alone does not give a contraction.
   (`TauCeti.Wkp.value_ae_eq_of_smul_value_sub_trace_ae_eq`). Along the segment, agreement passes
   from one parameter to the next by a contraction whose iterates agree in both spaces, since equal
   values have equal weak Hessians
-  (`TauCeti.Wkp.value_ae_eq_of_coeFn_ae_eq_of_forall_norm_le_lineMap`).
+  (`TauCeti.Wkp.value_ae_eq_of_coeFn_ae_eq_of_forall_norm_le_lineMap`, through
+  `TauCeti.PDE.value_ae_eq_of_sum_mul_inner_sub_mul_ae_eq_of_forall_norm_le_lineMap`).
 
 ## References
 
@@ -191,12 +192,8 @@ theorem exists_forall_existsUnique_sum_mul_inner_sub_mul_eq_of_memVMO (hp : 1 < 
   have hiff : ∀ v, (∀ᵐ x, ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 v x
       (EuclideanSpace.single i 1), EuclideanSpace.single j 1⟫_ℝ - μ * Wkp.value 2 v x = f x) ↔
         L₁ v = f := fun v => by
-    rw [Lp.ext_iff, Filter.EventuallyEq, Measure.ae_restrict_coe_opens_top]
-    refine ⟨fun h => ?_, fun h => ?_⟩ <;>
-      filter_upwards [h, (hL₁ v).filter_mono Measure.ae_le_ae_restrict_coe_opens_top]
-        with x hx hx'
-    · rw [hx', contraction_apply, hx]
-    · rw [← hx, hx', contraction_apply]
+    rw [← Measure.ae_restrict_coe_opens_top, ae_sum_mul_inner_sub_mul_eq_iff_coeFn_ae_eq hL₁,
+      Lp.ext_iff]
   -- `Δ - μ` is onto, hence so is `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼ - μ`, by the method of continuity.
   obtain ⟨u, ⟨-, hu⟩, huniq⟩ :=
     Wkp.existsUnique_firstOrder_mem_w1p0Submodule_and_eq_of_forall_norm_le_lineMap
@@ -234,21 +231,6 @@ theorem exists_forall_value_ae_eq_of_sum_mul_inner_sub_mul_ae_eq_of_memVMO (hp :
   have hμ0 : 0 < μ := zero_lt_one.trans_le (hlam₁.trans ((le_max_left _ _).trans hμ))
   obtain ⟨L₀, L₁, hL₀, hL₁, hLK, hnorm⟩ := hseg₁ μ ((le_max_left _ _).trans hμ)
   obtain ⟨L₀', L₁', hL₀', hL₁', hLK', hnorm'⟩ := hseg₂ μ ((le_max_right _ _).trans hμ)
-  have hn := fun t ht u hu => (hnorm t ht u hu).trans
-    (mul_le_mul_of_nonneg_right (le_add_of_nonneg_right hC₂) (norm_nonneg _))
-  have hn' := fun t ht u hu => (hnorm' t ht u hu).trans
-    (mul_le_mul_of_nonneg_right (le_add_of_nonneg_left hC₁) (norm_nonneg _))
-  have hcompat : ∀ z z', (Wkp.value 2 z : EuclideanSpace ℝ (Fin (n + 1)) → ℝ)
-      =ᵐ[(volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
-        (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1))))] Wkp.value 2 z' →
-      ((L₁ - L₀) z : EuclideanSpace ℝ (Fin (n + 1)) → ℝ)
-        =ᵐ[(volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
-          (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1))))] (L₁' - L₀') z' :=
-    fun z z' hz => by
-      filter_upwards [coeFn_sub_ae_eq_contraction_sub_one hL₀ hL₁ z,
-        coeFn_sub_ae_eq_contraction_sub_one hL₀' hL₁' z',
-        Wkp.iteratedGradient_ae_eq_of_value_ae_eq 1 hz] with x h₁ h₂ h₃
-      rw [h₁, h₂, h₃]
   -- At `t = 0` both solutions are convolutions with the heat resolvent kernel.
   have h₀ := fun (v : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ p 2)
       (w : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ r 2)
@@ -264,13 +246,10 @@ theorem exists_forall_value_ae_eq_of_sum_mul_inner_sub_mul_ae_eq_of_memVMO (hp :
       rw [h₁, h₂] at hx
       linarith))
   rw [Filter.EventuallyEq, ← Measure.ae_restrict_coe_opens_top]
-  refine Wkp.value_ae_eq_of_coeFn_ae_eq_of_forall_norm_le_lineMap (add_nonneg hC₁ hC₂)
-    (add_nonneg hK₁ hK₂) hn hn' (surjective_trace_sub_mul hp hp_top hμ0 hL₀)
-    (surjective_trace_sub_mul hr hr_top hμ0 hL₀')
-    (fun z => (hLK z).trans (by gcongr; linarith)) (fun z => (hLK' z).trans (by gcongr; linarith))
-    hcompat h₀ (W1p.mem_w1p0Submodule_top hp_top _) (W1p.mem_w1p0Submodule_top hr_top _) ?_
-  filter_upwards [ae_restrict_of_ae h, hL₁ u, hL₁' w] with x hx h₁ h₂
-  rw [h₁, h₂, contraction_apply, contraction_apply, hx]
+  exact value_ae_eq_of_sum_mul_inner_sub_mul_ae_eq_of_forall_norm_le_lineMap hK₁ hK₂ hC₁ hC₂ hL₀
+    hL₁ hL₀' hL₁' hLK hLK' hnorm hnorm' (surjective_trace_sub_mul hp hp_top hμ0 hL₀)
+    (surjective_trace_sub_mul hr hr_top hμ0 hL₀') h₀ (W1p.mem_w1p0Submodule_top hp_top _)
+    (W1p.mem_w1p0Submodule_top hr_top _) (ae_restrict_of_ae h)
 
 /-- **`W^{2,r}` regularity for Krylov's shifted equation.** Let `1 < p, r < ∞`, and let `a` be a
 coefficient matrix on `ℝ^{n+1}`, uniformly elliptic with constants `λ, Λ`, whose operators `a(x)`
