@@ -15,7 +15,8 @@ public import TauCeti.AlgebraicGeometry.GroupScheme.Diagonalizable.Smooth
 
 The split torus `𝔾_m^n` is a reductive affine group scheme over every commutative base ring
 (`TauCeti.SplitTorus.reductiveCommHopfAlgPropertyOver_coordinateRing`): it is smooth over the
-base (`TauCeti.GroupScheme.algebraSmooth_monoidAlgebra`), and its geometric fibers are split tori
+base (`TauCeti.SplitTorus.algebraSmooth_coordinateRing`, from
+`TauCeti.GroupScheme.algebraSmooth_monoidAlgebra`), and its geometric fibers are split tori
 over fields (`TauCeti.DiagonalizableGroup.baseChangeCoordinateRingIso`), which are reductive
 (`TauCeti.splitTorusCommHopfAlgProperty.reductive`).
 
@@ -32,14 +33,21 @@ namespace TauCeti.SplitTorus
 
 universe u
 
+/-- The coordinate algebra of the split torus is smooth over every commutative ring. -/
+theorem algebraSmooth_coordinateRing (R : Type u) [CommRing R] (σ : Type u) [Finite σ] :
+    Algebra.Smooth R (DiagonalizableGroup.coordinateRing R (characterGroup σ)) := by
+  have : AddGroup.FG (σ →₀ ℤ) := Module.Finite.iff_addGroup_fg.mp inferInstance
+  -- By definition, the coordinate algebra of the split torus is the group algebra
+  -- `R[Multiplicative (σ →₀ ℤ)]`.
+  change Algebra.Smooth R (MonoidAlgebra R (Multiplicative (σ →₀ ℤ)))
+  exact GroupScheme.algebraSmooth_monoidAlgebra (σ →₀ ℤ) R
+
 /-- **The split torus `𝔾_m^n` is reductive over every commutative ring.** -/
 theorem reductiveCommHopfAlgPropertyOver_coordinateRing (R : Type u) [CommRing R] (n : ℕ) :
     reductiveCommHopfAlgPropertyOver R
       (DiagonalizableGroup.coordinateRing R (characterGroup (ULift.{u} (Fin n)))) := by
   rw [reductiveCommHopfAlgPropertyOver_iff]
-  have : AddGroup.FG (ULift.{u} (Fin n) →₀ ℤ) := Module.Finite.iff_addGroup_fg.mp inferInstance
-  refine ⟨GroupScheme.algebraSmooth_monoidAlgebra (ULift.{u} (Fin n) →₀ ℤ) R,
-    fun k _ _ _ => ?_⟩
+  refine ⟨algebraSmooth_coordinateRing R _, fun k _ _ _ => ?_⟩
   have hsplit : splitTorusCommHopfAlgProperty k
       (DiagonalizableGroup.coordinateRing k (characterGroup (ULift.{u} (Fin n)))) :=
     (splitTorusCommHopfAlgProperty_iff k _).2 ⟨n, ⟨Iso.refl _⟩⟩
