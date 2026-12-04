@@ -359,7 +359,8 @@ theorem exists_map_stdSymplecticRep_eq {U₁ U₂ : Submodule k ((Fin n ⊕ Fin 
     (stdSymplecticBilinForm_nondegenerate k n) h₁ h₂ h
   have hA : LinearMap.toMatrix' (g : ((Fin n ⊕ Fin n) → k) →ₗ[k] (Fin n ⊕ Fin n) → k) ∈
       Matrix.symplecticGroup (Fin n) k :=
-    (toMatrix'_mem_symplecticGroup_iff k n).mpr (BilinForm.isIsometry_iff.mpr g.map_app')
+    (toMatrix'_mem_symplecticGroup_iff k n).mpr
+      (BilinForm.isIsometry_iff.mpr fun x y ↦ g.map_app y x)
   refine ⟨⟨_, hA⟩, ?_⟩
   simpa only [stdSymplecticRep_apply, LinearMap.mulVecLin_toMatrix'] using hg
 
