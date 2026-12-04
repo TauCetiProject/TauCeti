@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Codifferential
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Local
 import TauCeti.Analysis.InnerProductSpace.Covector
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
+import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Naturality
 
 /-!
 # Hodge star, codifferential and Laplacians under local isometries
@@ -54,8 +55,7 @@ operator natural under `φ`, on forms supported in a chart where the metric is a
 * `TauCeti.RoughForm.hodgeStar_mpullback`, `TauCeti.IsLocalRiemannianIsometry.hodgeStar_mpullback`:
   the Hodge star commutes with pullback.
 * `TauCeti.IsLocalRiemannianIsometry.codifferential_mpullback`: so does the codifferential.
-* `TauCeti.SmoothForm.laplacian_mpullback`,
-  `TauCeti.IsLocalRiemannianIsometry.hodgeLaplacian_mpullback`: so does the Laplacian.
+* `TauCeti.IsLocalRiemannianIsometry.hodgeLaplacian_mpullback`: so does the Hodge Laplacian.
 * `TauCeti.IsLocalRiemannianIsometry.integralTopForm_inner_mpullback`: an orientation-preserving
   local isometry which is an open embedding preserves the `L²` pairing of forms.
 -/
@@ -170,39 +170,6 @@ theorem codifferential_mpullback (hφ : IsLocalRiemannianIsometry I J φ)
 end IsLocalRiemannianIsometry
 
 /-! ### Laplacians -/
-
-namespace SmoothForm
-
-variable [IsManifold I ∞ M] [IsManifold J ∞ N]
-
-omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [RiemannianBundle (fun y : N ↦ TangentSpace J y)] in
-/-- **The Laplacian commutes with pullback when its two operator families do.** If smooth pullback
-along `φ` intertwines the differentials `D'` on `N` with `D` on `M` and the codifferentials `δ'`
-with `δ`, it intertwines the Laplacians `δ' D' + D' δ'` and `δ D + D δ`. -/
-theorem laplacian_mpullback (hφ : ContMDiff I J ∞ φ)
-    {D : ∀ k, SmoothForm I M ℝ k →ₗ[ℝ] SmoothForm I M ℝ (k + 1)}
-    {δ : ∀ {k l : ℕ}, k + 1 + l = m → SmoothForm I M ℝ (k + 1) →ₗ[ℝ] SmoothForm I M ℝ k}
-    {D' : ∀ k, SmoothForm J N ℝ k →ₗ[ℝ] SmoothForm J N ℝ (k + 1)}
-    {δ' : ∀ {k l : ℕ}, k + 1 + l = m → SmoothForm J N ℝ (k + 1) →ₗ[ℝ] SmoothForm J N ℝ k}
-    (hD : ∀ k (α : SmoothForm J N ℝ k), D k (mpullback φ hφ α) = mpullback φ hφ (D' k α))
-    (hδ : ∀ {k l : ℕ} (hkl : k + 1 + l = m) (β : SmoothForm J N ℝ (k + 1)),
-      δ hkl (mpullback φ hφ β) = mpullback φ hφ (δ' hkl β))
-    {k l : ℕ} (hkl : k + l = m) (α : SmoothForm J N ℝ k) :
-    laplacian D δ hkl (mpullback φ hφ α) = mpullback φ hφ (laplacian D' δ' hkl α) := by
-  match k, l, hkl with
-  | 0, 0, hkl => simp [laplacian_zero_zero]
-  | 0, l + 1, hkl =>
-    rw [laplacian_zero_add_one D δ hkl (by omega), laplacian_zero_add_one D' δ' hkl (by omega),
-      hD, hδ]
-  | k + 1, 0, hkl =>
-    rw [laplacian_add_one_zero D δ hkl, laplacian_add_one_zero D' δ' hkl, hδ, hD]
-  | k + 1, l + 1, hkl =>
-    rw [laplacian_add_one_add_one D δ hkl (by omega),
-      laplacian_add_one_add_one D' δ' hkl (by omega), map_add, hD, hδ, hδ, hD]
-
-end SmoothForm
 
 namespace IsLocalRiemannianIsometry
 

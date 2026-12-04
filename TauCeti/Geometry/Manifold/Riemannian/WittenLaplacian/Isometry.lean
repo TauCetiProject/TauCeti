@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.HodgeStar
 public import TauCeti.Geometry.Manifold.Riemannian.WittenLaplacian
+import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Naturality
 
 /-!
 # The Witten Laplacian under local isometries
