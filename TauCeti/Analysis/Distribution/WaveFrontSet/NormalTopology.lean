@@ -46,12 +46,11 @@ The normal topology is the coarsest topology finer than both the topology of `�
 locally convex topology defined by these seminorms. Here `𝓓'(Ω)` carries Mathlib's topology of
 uniform convergence on compact sets of test functions; Brouder, Dang and Hélein use the strong
 topology of uniform convergence on bounded sets, which is the same since bounded sets of test
-functions are relatively compact. The normal topology makes `𝓓'_Γ(Ω)` a Hausdorff topological
-group, on which multiplication by each complex scalar is continuous, in which a net converges
-exactly when it converges in `𝓓'(Ω)` and in every seminorm (in fact, convergence in `𝓓'(Ω)` with
-eventual boundedness in every seminorm suffices), and a map into
-`𝓓'_Γ(Ω)` is continuous exactly when its composite with the inclusion into `𝓓'(Ω)` and its
-composites with all the seminorms are continuous. For `Γ ⊆ Γ'` the inclusion
+functions are relatively compact. The normal topology makes `𝓓'_Γ(Ω)` a Hausdorff complex
+topological vector space, in which a net converges exactly when it converges in `𝓓'(Ω)` and in
+every seminorm (in fact, convergence in `𝓓'(Ω)` with eventual boundedness in every seminorm
+suffices), and a map into `𝓓'_Γ(Ω)` is continuous exactly when its composite with the inclusion
+into `𝓓'(Ω)` and its composites with all the seminorms are continuous. For `Γ ⊆ Γ'` the inclusion
 `𝓓'_Γ(Ω) → 𝓓'_Γ'(Ω)` is continuous, and multiplication by a smooth real-valued function,
 differentiation and restriction to an open subset are continuous linear maps of these spaces.
 Continuity into `𝓓'_Γ(Ω)` is local: a map is continuous when its restrictions to the members of
