@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Curves.StableMaps.Category
 public import TauCeti.AlgebraicGeometry.Curves.StableMaps.ProjectiveLine
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Points
 public import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
 
 /-!

@@ -5,149 +5,114 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Retract
+public import TauCeti.CategoryTheory.Retract.Basic
 
 /-!
 # Equivariant retracts
 
-Let `A` and `B` be objects of a category `C`, each carrying an indexed family of endomorphisms
-`fA j : A ⟶ A` and `fB j : B ⟶ B`. An *equivariant retract* of `B` onto `A` is a retract
-`i : A ⟶ B`, `r : B ⟶ A` (so `i ≫ r = 𝟙 A`) such that both `i` and `r` intertwine the two
-families: `fA j ≫ i = i ≫ fB j` and `fB j ≫ r = r ≫ fA j` for every `j`.
-
-When `C` is the derived category of `S`-modules and the families are the actions of the elements
-of an `S`-algebra `R`, this is the notion of an `R`-equivariant direct summand used in the
-automorphy lifting arguments of Allen et al. (§4.2): the idempotent `r ≫ i` of `B` commutes with
-the `R`-action, and the complementary idempotent splits off the other summand. In those
-applications the families are the Hecke actions on cohomology complexes, and an equivariant
-retract transports Hecke operators from the larger complex to the summand. The definition
-records only the two commuting equations; no ring laws on the index type are assumed.
-
-## Main definitions
-
-* `TauCeti.EquivariantRetract A B fA fB`: a `CategoryTheory.Retract A B` whose inclusion and
-  retraction intertwine `fA` and `fB`.
-* `TauCeti.EquivariantRetract.refl`: the identity equivariant retract of `A` onto itself.
-* `TauCeti.EquivariantRetract.trans`: the composite of two equivariant retracts.
-* `TauCeti.EquivariantRetract.map`: the image of an equivariant retract under a functor, for the
-  image families.
-
-## Main results
-
-* `TauCeti.EquivariantRetract.ext`: an equivariant retract is determined by its inclusion and
-  retraction.
-* `TauCeti.EquivariantRetract.i_comp_comp_r`: the action on `A` is the compression
-  `i ≫ fB j ≫ r` of the action on `B`.
-* `CategoryTheory.Retract.idem` and `TauCeti.EquivariantRetract.comm_r_comp_i`: the endomorphism
-  `r ≫ i` of `B` is idempotent and, for an equivariant retract, commutes with every `fB j`.
+An `EquivariantRetract` models a direct summand stable under a family of endomorphisms:
+its inclusion and projection intertwine the operators on the summand and the ambient object.
+`EquivariantRetract.refl a` is the identity retract with the family `a` on both sides.
+`EquivariantRetract.trans` composes equivariant retracts, using `Retract.trans`.
+`EquivariantRetract.map` transports equivariant retracts along functors, using `Retract.map`.
+`EquivariantRetract.i_comp_comp_r` recovers each operator on the summand as the compression
+`i ≫ b j ≫ r` of the corresponding ambient operator.
+For any `Retract`, `Retract.r_comp_i_idempotent` gives the associated idempotent on the ambient
+object. For an `EquivariantRetract`, this idempotent commutes with the ambient operators.
 
 ## References
 
-* P. B. Allen, F. Calegari, A. Caraiani, T. Gee, D. Helm, B. V. Le Hung, J. Newton, P. Scholze,
-  R. Taylor, J. A. Thorne, *Potential automorphy over CM fields*, Ann. of Math. 197 (2023),
-  §4.2 (equivariant direct summands, after Theorem 4.2.1).
+* P. Allen, F. Calegari, A. Caraiani, T. Gee, D. Helm, B. Le Hung, J. Newton, P. Scholze,
+  R. Taylor and J. Thorne, *Potential automorphy over CM fields*, Ann. of Math. 197 (2023),
+  §4.2, p. 969 (after Theorem 4.2.1), for the notion of an `R`-equivariant direct summand.
 -/
 
 public section
 
-universe w v v' u u'
-
-namespace CategoryTheory.Retract
-
-variable {C : Type u} [Category.{v} C] {A B : C}
-
-/-- For a retract `h` of `B` onto `A`, the endomorphism `h.r ≫ h.i` of `B` is idempotent. -/
-@[reassoc]
-lemma idem (h : Retract A B) : (h.r ≫ h.i) ≫ h.r ≫ h.i = h.r ≫ h.i := by
-  simp
-
-end CategoryTheory.Retract
+open CategoryTheory
 
 namespace TauCeti
 
-open CategoryTheory
+variable {C : Type*} [Category* C] {ι : Type*} {X Y : C}
 
-variable {C : Type u} [Category.{v} C] {D : Type u'} [Category.{v'} D] {ι : Type w}
-
-/-- An **equivariant retract** of `B` onto `A`, for indexed families `fA` of endomorphisms of `A`
-and `fB` of endomorphisms of `B`: a retract `i : A ⟶ B`, `r : B ⟶ A` with `i ≫ r = 𝟙 A` such
-that `fA j ≫ i = i ≫ fB j` and `fB j ≫ r = r ≫ fA j` for every `j`. -/
-structure EquivariantRetract (A B : C) (fA : ι → (A ⟶ A)) (fB : ι → (B ⟶ B))
-    extends Retract A B where
-  /-- The inclusion intertwines the two families. -/
-  i_comm (j : ι) : fA j ≫ i = i ≫ fB j
-  /-- The retraction intertwines the two families. -/
-  r_comm (j : ι) : fB j ≫ r = r ≫ fA j
+/-- A `Retract X Y` whose inclusion and projection intertwine the operators `a j` and `b j`
+for every index `j`. No algebraic laws on the families are required. -/
+structure EquivariantRetract (a : ι → (X ⟶ X)) (b : ι → (Y ⟶ Y)) extends Retract X Y where
+  /-- The inclusion intertwines each pair of operators. -/
+  i_w (j : ι) : a j ≫ i = i ≫ b j
+  /-- The projection intertwines each pair of operators. -/
+  r_w (j : ι) : b j ≫ r = r ≫ a j
 
 namespace EquivariantRetract
 
-attribute [reassoc] i_comm r_comm
+attribute [reassoc] i_w r_w
 
-variable {A B Z : C} {fA : ι → (A ⟶ A)} {fB : ι → (B ⟶ B)} {fZ : ι → (Z ⟶ Z)}
+variable {a : ι → (X ⟶ X)} {b : ι → (Y ⟶ Y)}
 
-/-- An equivariant retract is determined by its inclusion and retraction. -/
+/-- Equivariant retracts are determined by their inclusion and projection. -/
 @[ext]
-lemma ext {h h' : EquivariantRetract A B fA fB} (hi : h.i = h'.i) (hr : h.r = h'.r) :
-    h = h' := by
-  obtain ⟨⟨i, r, _⟩, _, _⟩ := h
-  obtain ⟨⟨i', r', _⟩, _, _⟩ := h'
-  dsimp only at hi hr
-  subst hi hr
+theorem ext {e e' : EquivariantRetract a b} (hi : e.i = e'.i) (hr : e.r = e'.r) : e = e' := by
+  rcases e with ⟨⟨i, r, h⟩, hi₁, hr₁⟩
+  rcases e' with ⟨⟨i', r', h'⟩, hi₂, hr₂⟩
+  cases hi
+  cases hr
   rfl
 
-/-- Forgetting the commuting equations is injective. -/
-lemma toRetract_injective :
-    Function.Injective (toRetract : EquivariantRetract A B fA fB → Retract A B) :=
+/-- Forgetting the intertwining equations is injective. -/
+theorem toRetract_injective :
+    Function.Injective (toRetract : EquivariantRetract a b → Retract X Y) :=
   fun _ _ h ↦ ext congr($(h).i) congr($(h).r)
 
-/-- The action on `A` is the compression of the action on `B` by the inclusion and the
-retraction. -/
+/-- Each operator on the summand is the compression of the ambient operator by the inclusion
+and the projection. -/
 @[reassoc (attr := simp)]
-lemma i_comp_comp_r (h : EquivariantRetract A B fA fB) (j : ι) : h.i ≫ fB j ≫ h.r = fA j := by
-  rw [← h.i_comm_assoc, Retract.retract, Category.comp_id]
+theorem i_comp_comp_r (e : EquivariantRetract a b) (j : ι) : e.i ≫ b j ≫ e.r = a j := by
+  rw [← e.i_w_assoc, Retract.retract, Category.comp_id]
 
-/-- The idempotent `h.r ≫ h.i` of `B` commutes with every endomorphism of the family on `B`. -/
+/-- The identity inclusion and projection give an `EquivariantRetract` for `a`. -/
+def refl (a : ι → (X ⟶ X)) : EquivariantRetract a a where
+  toRetract := Retract.refl X
+  i_w j := by simp
+  r_w j := by simp
+
+/-- The underlying retract of `EquivariantRetract.refl` is `Retract.refl`. -/
+@[simp]
+theorem toRetract_refl (a : ι → (X ⟶ X)) : (refl a).toRetract = Retract.refl X := by rfl
+
+/-- The composite of an equivariant retract of `Y` onto `X` and one of `Z` onto `Y`. -/
+def trans {Z : C} {c : ι → (Z ⟶ Z)} (e : EquivariantRetract a b) (e' : EquivariantRetract b c) :
+    EquivariantRetract a c where
+  toRetract := e.toRetract.trans e'.toRetract
+  i_w j := by simp [e.i_w_assoc, e'.i_w]
+  r_w j := by simp [e'.r_w_assoc, e.r_w]
+
+/-- The underlying retract of a composite is the composite of the underlying retracts. -/
+@[simp]
+theorem toRetract_trans {Z : C} {c : ι → (Z ⟶ Z)} (e : EquivariantRetract a b)
+    (e' : EquivariantRetract b c) : (e.trans e').toRetract = e.toRetract.trans e'.toRetract := by
+  rfl
+
+/-- A functor sends an equivariant retract to an equivariant retract for the image operators. -/
+def map {D : Type*} [Category* D] (e : EquivariantRetract a b) (F : C ⥤ D) :
+    EquivariantRetract (F.map ∘ a) (F.map ∘ b) where
+  toRetract := e.toRetract.map F
+  i_w j := by
+    simpa only [Function.comp_apply, Retract.map_i, Functor.map_comp] using
+      congrArg F.map (e.i_w j)
+  r_w j := by
+    simpa only [Function.comp_apply, Retract.map_r, Functor.map_comp] using
+      congrArg F.map (e.r_w j)
+
+/-- The underlying retract of a mapped equivariant retract is the mapped underlying retract. -/
+@[simp]
+theorem toRetract_map {D : Type*} [Category* D] (e : EquivariantRetract a b) (F : C ⥤ D) :
+    (e.map F).toRetract = e.toRetract.map F := by rfl
+
+/-- The ambient idempotent of an equivariant retract commutes with every ambient operator. -/
 @[reassoc]
-lemma comm_r_comp_i (h : EquivariantRetract A B fA fB) (j : ι) :
-    fB j ≫ h.r ≫ h.i = (h.r ≫ h.i) ≫ fB j := by
-  rw [h.r_comm_assoc, Category.assoc, h.i_comm]
-
-variable (A fA) in
-/-- The identity inclusion and retraction form an equivariant retract of `A` onto itself. -/
-def refl : EquivariantRetract A A fA fA where
-  toRetract := Retract.refl A
-  i_comm _ := by simp
-  r_comm _ := by simp
-
-variable (A fA) in
-/-- Forgetting the commuting equations of `refl A fA` gives `Retract.refl A`. -/
-@[simp]
-lemma refl_toRetract : (refl A fA).toRetract = Retract.refl A := (rfl)
-
-/-- The composite of an equivariant retract of `B` onto `A` and one of `Z` onto `B`. -/
-def trans (h : EquivariantRetract A B fA fB) (h' : EquivariantRetract B Z fB fZ) :
-    EquivariantRetract A Z fA fZ where
-  toRetract := h.toRetract.trans h'.toRetract
-  i_comm j := by simp [h.i_comm_assoc, h'.i_comm]
-  r_comm j := by simp [h'.r_comm_assoc, h.r_comm]
-
-/-- Forgetting the commuting equations of a composite gives the composite retract. -/
-@[simp]
-lemma trans_toRetract (h : EquivariantRetract A B fA fB) (h' : EquivariantRetract B Z fB fZ) :
-    (h.trans h').toRetract = h.toRetract.trans h'.toRetract := (rfl)
-
-/-- The image of an equivariant retract under a functor `F`, for the image families
-`F.map (fA j)` and `F.map (fB j)`. -/
-def map (h : EquivariantRetract A B fA fB) (F : C ⥤ D) :
-    EquivariantRetract (F.obj A) (F.obj B) (fun j ↦ F.map (fA j)) (fun j ↦ F.map (fB j)) where
-  toRetract := h.toRetract.map F
-  i_comm j := by simp only [Retract.map_i, ← F.map_comp, h.i_comm]
-  r_comm j := by simp only [Retract.map_r, ← F.map_comp, h.r_comm]
-
-/-- Forgetting the commuting equations of the image under `F` gives the image retract. -/
-@[simp]
-lemma map_toRetract (h : EquivariantRetract A B fA fB) (F : C ⥤ D) :
-    (h.map F).toRetract = h.toRetract.map F := (rfl)
+theorem r_comp_i_comm (e : EquivariantRetract a b) (j : ι) :
+    b j ≫ (e.r ≫ e.i) = (e.r ≫ e.i) ≫ b j := by
+  simp only [Category.assoc, e.r_w_assoc j, e.i_w j]
 
 end EquivariantRetract
 

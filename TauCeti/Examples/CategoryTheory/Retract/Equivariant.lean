@@ -22,17 +22,17 @@ open CategoryTheory TauCeti
 -- Identity maps on `A` give an equivariant retract of `A` onto itself, whose underlying retract
 -- is `Retract.refl A`.
 example {C : Type*} [Category C] (A : C) (f : ℕ → (A ⟶ A)) :
-    (EquivariantRetract.refl A f).toRetract = Retract.refl A := by
+    (EquivariantRetract.refl f).toRetract = Retract.refl A := by
   simp
 
 example {C : Type*} [Category C] (A : C) (f : ℕ → (A ⟶ A)) :
-    (EquivariantRetract.refl A f).i = 𝟙 A ∧ (EquivariantRetract.refl A f).r = 𝟙 A := by
+    (EquivariantRetract.refl f).i = 𝟙 A ∧ (EquivariantRetract.refl f).r = 𝟙 A := by
   simp
 
 -- Multiplication by `n` on `ℤ` is `ModuleCat.ofHom (LinearMap.lsmul ℤ ℤ n)` in `ModuleCat ℤ`.
 -- Identity inclusion and retraction do not form an equivariant retract between `ℤ` with
 -- multiplication by `1` and `ℤ` with multiplication by `2`.
-example (h : EquivariantRetract (ModuleCat.of ℤ ℤ) (ModuleCat.of ℤ ℤ)
+example (h : EquivariantRetract (X := ModuleCat.of ℤ ℤ) (Y := ModuleCat.of ℤ ℤ)
       (fun _ : Unit ↦ ModuleCat.ofHom (LinearMap.lsmul ℤ ℤ 1))
       (fun _ ↦ ModuleCat.ofHom (LinearMap.lsmul ℤ ℤ 2))) :
     ¬ (h.i = 𝟙 _ ∧ h.r = 𝟙 _) := by
@@ -42,12 +42,12 @@ example (h : EquivariantRetract (ModuleCat.of ℤ ℤ) (ModuleCat.of ℤ ℤ)
 
 -- Indeed no equivariant retract of this kind exists: equivariance forces `i 1 = 2 * i 1`, so
 -- `i = 0`, contradicting `i ≫ r = 𝟙`.
-example : IsEmpty (EquivariantRetract (ModuleCat.of ℤ ℤ) (ModuleCat.of ℤ ℤ)
+example : IsEmpty (EquivariantRetract (X := ModuleCat.of ℤ ℤ) (Y := ModuleCat.of ℤ ℤ)
     (fun _ : Unit ↦ ModuleCat.ofHom (LinearMap.lsmul ℤ ℤ 1))
     (fun _ ↦ ModuleCat.ofHom (LinearMap.lsmul ℤ ℤ 2))) := by
   refine ⟨fun h ↦ ?_⟩
   have hi : h.i.hom 1 = 2 * h.i.hom 1 := by
-    simpa using congr($(h.i_comm ()).hom 1)
+    simpa using congr($(h.i_w ()).hom 1)
   have h0 : h.i.hom 1 = 0 := by lia
   have hr := congr($(h.retract).hom 1)
   simp only [ModuleCat.hom_comp, LinearMap.comp_apply, h0, map_zero, ModuleCat.hom_id,
