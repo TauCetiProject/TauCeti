@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Disk.LinearIsometry
-public import TauCeti.Topology.CWComplex.Abstract.FiberwiseCell.Attachment
+public import TauCeti.Topology.CWComplex.Abstract.FiberwiseCell.Reattachment.Basic
 public import TauCeti.Topology.Homotopy.FiberHomotopyEquiv.Basic
 import TauCeti.Topology.Homotopy.Homotopic.Rel
 import TauCeti.Topology.Homotopy.Trans
