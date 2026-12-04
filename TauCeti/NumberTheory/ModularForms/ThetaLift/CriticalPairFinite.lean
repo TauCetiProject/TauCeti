@@ -22,6 +22,13 @@ The unbundled set below is the one counted by `New.Data.finite_criticalPair` in
 norm-one character together with a point `z` with `1 ≤ z ≤ t`, of weight `-c` with
 `z ≤ c(w) ≤ B` at every infinite place and tame part supported on `Q`, where the
 presentation by a weight and residue characters is an existence condition, not data.
+
+Staging: the transfer theorem `CriticalPair.finite_of_unbundled_finite` is conditional. It takes
+finiteness of `unbundledCriticalPairSet` as a hypothesis; that hypothesis is the unbundled
+§1.6(b) count, proved separately as `TauCeti.GlobalNumberFields.finite_normOneCriticalPairs`
+(TauCeti PR #50573, still in flight), whose theorem discharges the hypothesis once it lands.
+As in `CriticalPair`, the local notation `U` denotes the relative norm-one ideles, the kernel
+of the norm map from `E` to its maximal real subfield.
 -/
 
 public section
@@ -52,12 +59,16 @@ def unbundledCriticalPairSet (Φ : CMType E) (Q : Finset (HeightOneSpectrum (�
           ∏ w : Q, (η w (w.val.integralUnitsReduction
             ⟨IdeleGroup.toFiniteIdele (𝓞 E) E x.val, hx⟩) : ℂ)}
 
+namespace CriticalPair
+
+variable {Φ : CMType E} {Q : Finset (HeightOneSpectrum (𝓞 E))} {t B : ℕ}
+
 omit [IsCMField E] in
 /-- Membership in the unbundled critical-pair set, unfolded: a character--point pair lies in
 the set exactly when the point is critical, the character is principal-trivial, and some weight
 and residue characters present the character on integral ideles. -/
-theorem mem_unbundledCriticalPairSet_iff {Φ : CMType E}
-    {Q : Finset (HeightOneSpectrum (𝓞 E))} {t B : ℕ} {χ : U →ₜ* Circle} {z : ℕ} :
+@[simp]
+theorem mem_unbundledCriticalPairSet_iff {χ : U →ₜ* Circle} {z : ℕ} :
     (χ, z) ∈ unbundledCriticalPairSet Φ Q t B ↔
       z ∈ Set.Icc 1 t ∧
       (∀ x : U, x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → χ x = 1) ∧
@@ -68,10 +79,6 @@ theorem mem_unbundledCriticalPairSet_iff {Φ : CMType E}
             ∏ w : Q, (η w (w.val.integralUnitsReduction
               ⟨IdeleGroup.toFiniteIdele (𝓞 E) E x.val, hx⟩) : ℂ) :=
   Iff.rfl
-
-namespace CriticalPair
-
-variable {Φ : CMType E} {Q : Finset (HeightOneSpectrum (𝓞 E))} {t B : ℕ}
 
 /-- The character and point of a bundled critical pair satisfy the unbundled §1.6(b)
 conditions, with the pair's intrinsic negative weight and its residue characters as the
@@ -105,13 +112,13 @@ theorem toUnbundled_val (p : CriticalPair Φ Q t B) :
 @[simp]
 theorem toUnbundled_character (p : CriticalPair Φ Q t B) :
     p.toUnbundled.val.fst = p.character :=
-  (rfl)
+  congrArg Prod.fst p.toUnbundled_val
 
 /-- The point component of `toUnbundled p` is `p.point`. -/
 @[simp]
 theorem toUnbundled_point (p : CriticalPair Φ Q t B) :
     p.toUnbundled.val.snd = p.point :=
-  (rfl)
+  congrArg Prod.snd p.toUnbundled_val
 
 /-- The character and the point determine a bundled critical pair: every other field is a
 proposition, so the passage to unbundled pairs loses no information. -/
