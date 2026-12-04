@@ -59,7 +59,7 @@ least `2 a √t - 4 M₁ √t`, while it is at most `sup ‖D²u‖ ‖h‖²`
 (`ContDiff.abs_add_sub_two_mul_le_of_norm_iteratedFDeriv_two_le`).
 
 For the Hölder constant `H` of the Hessian, the second difference along `r e`, `‖e‖ = 1`, is
-`r² D²u(0)(e, e)` up to `H r^(2 + α)`
+`r² D²u(0)(e, e)` up to `2 H r^(2 + α)`
 (`ContDiff.norm_add_sub_two_smul_sub_iteratedFDeriv_two_le`). At `r₁ = a √t` the second
 difference is at least `2 √t` as above, and at `r₂ = 4 a² √t` it is at most `2 r₂ + 4 M₁ √t`,
 since the datum is at most `r₂` at `±r₂ e` and `0` at `0`. The two scales give incompatible
@@ -259,7 +259,7 @@ theorem exists_le_of_holderWith_iteratedFDeriv_two_heatCauchyPotential_min_norm_
   have hA : 0 ≤ A := NNReal.coe_nonneg _
   have ha : 0 < a := by positivity
   have hB : 0 < B := by positivity
-  refine ⟨1 / (a ^ 2 * (a ^ (α : ℝ) + B ^ (α : ℝ))), by positivity, 1 / a ^ 2, by positivity,
+  refine ⟨1 / (2 * a ^ 2 * (a ^ (α : ℝ) + B ^ (α : ℝ))), by positivity, 1 / a ^ 2, by positivity,
     fun {t} ht ht₀ {H} hH => ?_⟩
   set u := heatCauchyPotential (fun y : E ↦ min ‖y‖ 1) t with hudef
   have hu : ContDiff ℝ 2 u :=
@@ -270,10 +270,10 @@ theorem exists_le_of_holderWith_iteratedFDeriv_two_heatCauchyPotential_min_norm_
   have hs : 0 < s := Real.sqrt_pos.2 ht
   have hnorm (r : ℝ) (hr : 0 ≤ r) : ‖r • e‖ = r := by
     rw [norm_smul, he, mul_one, Real.norm_of_nonneg hr]
-  -- Along `r e`, the second difference at `0` is `r² q` up to `H r^(2 + α)`, `q = D²u(0)(e, e)`.
+  -- Along `r e`, the second difference at `0` is `r² q` up to `2 H r^(2 + α)`, `q = D²u(0)(e, e)`.
   set q : ℝ := iteratedFDeriv ℝ 2 u 0 ![e, e]
   have htaylor (r : ℝ) (hr : 0 ≤ r) :
-      |u (r • e) + u (-(r • e)) - 2 * u 0 - r ^ 2 * q| ≤ H * r ^ (α : ℝ) * r ^ 2 := by
+      |u (r • e) + u (-(r • e)) - 2 * u 0 - r ^ 2 * q| ≤ 2 * H * r ^ (α : ℝ) * r ^ 2 := by
     have h := hu.norm_add_sub_two_smul_sub_iteratedFDeriv_two_le (x := 0) (h := r • e)
       (hH.holderOnWith _)
     have hq : iteratedFDeriv ℝ 2 u 0 ![r • e, r • e] = r ^ 2 * q := by
@@ -293,7 +293,7 @@ theorem exists_le_of_holderWith_iteratedFDeriv_two_heatCauchyPotential_min_norm_
   rw [Real.mul_rpow ha.le hs.le] at t₁
   rw [Real.mul_rpow hB.le hs.le] at t₂
   have h2s : 2 * (a * s) - 4 * A * s = 2 * s := by rw [hadef]; ring
-  have hkey := one_le_of_two_scales (q := q) (X := H * s ^ (α : ℝ)) (P := a ^ (α : ℝ))
+  have hkey := one_le_of_two_scales (q := q) (X := 2 * H * s ^ (α : ℝ)) (P := a ^ (α : ℝ))
     (Q := B ^ (α : ℝ)) hA hadef hBdef hs
     (by linarith [h2s]) (by linarith)
   rw [rpow_neg_one_add_div_two ht, ← hsdef, ← div_eq_mul_inv, div_div,
