@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.Morse.Boundary.Filtration.Integral
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Filtration.ModTwo
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Opposite
 public import Mathlib.LinearAlgebra.Dual.Defs
+import TauCeti.Algebra.Ring.Parity
 
 /-!
 # Duality between the bands of a Morse function and of its negation
@@ -210,12 +211,6 @@ theorem bijective_dualToNegChain {i k : ℕ} (hik : i + k = finrank ℝ E) :
   rw [dualToNegChain, dite_eq_left hik]
   exact LinearEquiv.bijective _
 
-/-- The sign `(-1) ^ ((i + 1).choose 2)` changes by `(-1) ^ (i + 1)` from `i` to `i + 1`, since
-`(i + 2).choose 2 = (i + 1) + (i + 1).choose 2`. -/
-private theorem neg_one_pow_add_two_choose_two (i : ℕ) :
-    (-1 : R) ^ (i + 2).choose 2 = (-1) ^ (i + 1) * (-1) ^ (i + 1).choose 2 := by
-  rw [Nat.choose_succ_succ' (i + 1), Nat.choose_one_right, pow_add]
-
 /-! ### The coboundary of `f` is the boundary of `-f` -/
 
 variable {C' : MorseBoundaryCoeffs E (-f) R}
@@ -258,7 +253,7 @@ theorem dualToNegChain_comp_dualMap_boundaryOn (i k : ℕ) :
     have hq : Set.equivOfEq criticalPoints_neg (e.symm q).val = q.val := Subtype.ext (by simp [e])
     have hind : manifoldMorseIndex 𝓘(ℝ, E) f (p.val : M) = i + 1 := by simpa [P] using P.property.1
     rw [C.dualToNegChain_apply_of_add_eq hf hst hik, e.apply_symm_apply, hC', hP, hq, hind,
-      map_smul, smul_eq_mul, neg_one_pow_add_two_choose_two]
+      map_smul, smul_eq_mul, neg_one_pow_add_one_choose_two (i + 1)]
     ring
   · rw [C.dualToNegChain_eq_zero hf hst (by omega), C.dualToNegChain_eq_zero hf hst hik,
       LinearMap.zero_comp, LinearMap.comp_zero]
