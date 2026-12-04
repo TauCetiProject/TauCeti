@@ -36,8 +36,8 @@ Its commutant is the scalars, it is irreducible, and its character is `2` at `1`
 ## Main results
 
 * `TauCeti.quaternionGroupTwoMatrix_eq_toComplexMatrix`: its matrices in quaternion coordinates.
-* `TauCeti.det_quaternionGroupTwoMatrix`: its matrices have determinant one.
-* `TauCeti.quaternionGroupTwoRep_preserves_alternatingForm`: it preserves the standard
+* `QuaternionGroup.det_quaternionGroupTwoMatrix`: its matrices have determinant one.
+* `QuaternionGroup.quaternionGroupTwoRep_area`: the representation preserves the standard
   alternating form on `ℂ²` by `Matrix.mulVec_area_fin_two`.
 * `TauCeti.exists_eq_algebraMap_of_commute_quaternionGroupTwoRep`: its commutant is the scalars.
 * `TauCeti.isIrreducible_quaternionGroupTwoRep`: it is irreducible.
@@ -133,7 +133,7 @@ noncomputable def quaternionGroupTwoToSpecialLinear :
 
 /-- Coercing the special linear representation to matrices recovers `quaternionGroupTwoMatrix`. -/
 @[simp]
-theorem coe_quaternionGroupTwoToSpecialLinear (g : QuaternionGroup 2) :
+theorem _root_.QuaternionGroup.coe_quaternionGroupTwoToSpecialLinear (g : QuaternionGroup 2) :
     (quaternionGroupTwoToSpecialLinear g : Matrix (Fin 2) (Fin 2) ℂ) =
       quaternionGroupTwoMatrix g := by
   rw [quaternionGroupTwoToSpecialLinear, MonoidHom.comp_apply, specialUnitaryGroup.coe_toSL,
@@ -146,19 +146,19 @@ theorem quaternionGroupTwoToSpecialLinear_injective :
 
 /-- Every matrix of `quaternionGroupTwoMatrix` has determinant one. -/
 @[simp]
-theorem det_quaternionGroupTwoMatrix (g : QuaternionGroup 2) :
+theorem _root_.QuaternionGroup.det_quaternionGroupTwoMatrix (g : QuaternionGroup 2) :
     (quaternionGroupTwoMatrix g).det = 1 := by
-  simpa only [coe_quaternionGroupTwoToSpecialLinear] using
+  simpa only [QuaternionGroup.coe_quaternionGroupTwoToSpecialLinear] using
     (quaternionGroupTwoToSpecialLinear g).det_coe
 
 /-- The action of `quaternionGroupTwoRep` preserves the standard alternating form
 `(x, y) ↦ x 0 * y 1 - x 1 * y 0` on `Fin 2 → ℂ`. -/
-theorem quaternionGroupTwoRep_preserves_alternatingForm
+theorem _root_.QuaternionGroup.quaternionGroupTwoRep_area
     (g : QuaternionGroup 2) (x y : Fin 2 → ℂ) :
     quaternionGroupTwoRep g x 0 * quaternionGroupTwoRep g y 1 -
       quaternionGroupTwoRep g x 1 * quaternionGroupTwoRep g y 0 = x 0 * y 1 - x 1 * y 0 := by
   simp only [quaternionGroupTwoRep_apply, Matrix.toLin'_apply', Matrix.mulVecLin_apply]
-  rw [Matrix.mulVec_area_fin_two, det_quaternionGroupTwoMatrix, one_mul]
+  rw [Matrix.mulVec_area_fin_two, QuaternionGroup.det_quaternionGroupTwoMatrix, one_mul]
 
 /-- A matrix commuting with `ρ(i)` and `ρ(j)` is a scalar. -/
 theorem exists_eq_smul_one_of_commute_quaternionGroupTwoMatrix {N : Matrix (Fin 2) (Fin 2) ℂ}
