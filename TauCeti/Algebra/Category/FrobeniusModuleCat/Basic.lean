@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Adjunction
 public import Mathlib.CategoryTheory.Endofunctor.Algebra
 public import Mathlib.CategoryTheory.Monoidal.Transport
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
+public import TauCeti.Algebra.Module.ScalarDifference
 
 /-!
 # Linearized Frobenius modules
@@ -217,18 +218,10 @@ theorem map_comp_linearization_hom_iff {M N : FrobeniusModuleCat σ}
     (f : M.carrier ⟶ N.carrier) :
     (ModuleCat.extendScalars σ).map f ≫ N.linearization.hom = M.linearization.hom ≫ f ↔
       ∀ m, f (M.frobenius m) = N.frobenius (f m) := by
-  -- Both sides of `h` evaluated at `1 ⊗ m` are, by definition, `L (1 ⊗ f m)` and `f (L (1 ⊗ m))`:
-  -- `(extendScalars σ).map f` sends `1 ⊗ m` to `1 ⊗ f m` (`ModuleCat.ExtendScalars.map_tmul`). That
-  -- lemma and `ModuleCat.comp_apply` cannot be rewritten with, because `1 ⊗ m` here uses the module
-  -- `S` over itself rather than its restriction of scalars along `σ`; so the identifications are
-  -- left to definitional unfolding.
-  refine ⟨fun h m ↦ ?_, fun h ↦ ModuleCat.ExtendScalars.hom_ext fun m ↦ ?_⟩
-  · rw [frobenius_apply, frobenius_apply]
-    exact (congrArg (fun φ : (ModuleCat.extendScalars σ).obj M.carrier ⟶ N.carrier ↦
-      φ ((1 : S) ⊗ₜ m)) h).symm
-  · have := h m
-    rw [frobenius_apply, frobenius_apply] at this
-    exact this.symm
+  rw [M.linearization_hom_eq, N.linearization_hom_eq]
+  exact
+    (TauCeti.LinearMap.commutes_with_semilinearMap_iff_linearization_square
+      f.hom f.hom M.frobenius N.frobenius).symm
 
 /-- A morphism of linearized Frobenius modules commutes with the Frobenii. -/
 @[simp]

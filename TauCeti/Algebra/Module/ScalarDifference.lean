@@ -6,12 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Basic
+public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 
 /-!
 # Scalar differences acting on modules
 
 The commutation equation `u + Φ • v = v + Γ • u` gives an equality of scalar differences.
 When the actions on `v` have compatible slopes, the same equality annihilates `u - s • v`.
+
+`TauCeti.LinearMap.commutes_with_semilinearMap_iff_linearization_square` compares
+intertwining semilinear operators with commuting with their linearizations under
+`ModuleCat.extendScalarsHomEquivSemilinearMap`.
 
 ## Provenance
 
@@ -48,5 +53,41 @@ theorem sub_one_smul_sub_smul_eq_zero {O : Type*} [CommSemiring O] [Algebra O A]
     · simp [hΦ, sub_smul, add_smul, mul_smul]
   rw [smul_sub, hcomm, smul_algebra_smul_comm, hslope, sub_self]
 
+
+namespace LinearMap
+
+open CategoryTheory
+open scoped ChangeOfRings
+
+/-- Linear maps intertwine two `σ`-semilinear maps exactly when the square between their
+linearizations under `ModuleCat.extendScalarsHomEquivSemilinearMap` commutes. -/
+theorem commutes_with_semilinearMap_iff_linearization_square
+    {R : Type u} {S : Type v} [CommRing R] [CommRing S] {σ : R →+* S}
+    {M N : ModuleCat.{max w v} R} {P Q : ModuleCat.{max w v} S}
+    (f : M →ₗ[R] N) (g : P →ₗ[S] Q) (F : M →ₛₗ[σ] P) (G : N →ₛₗ[σ] Q) :
+    (∀ m, g (F m) = G (f m)) ↔
+      (ModuleCat.extendScalars σ).map (ModuleCat.ofHom f) ≫
+          (ModuleCat.extendScalarsHomEquivSemilinearMap σ N Q).symm G =
+        (ModuleCat.extendScalarsHomEquivSemilinearMap σ M P).symm F ≫ ModuleCat.ofHom g := by
+  have eval (m : M) :
+      ((ModuleCat.extendScalars σ).map (ModuleCat.ofHom f) ≫
+          (ModuleCat.extendScalarsHomEquivSemilinearMap σ N Q).symm G) ((1 : S) ⊗ₜ[R,σ] m) =
+          G (f m) ∧
+        ((ModuleCat.extendScalarsHomEquivSemilinearMap σ M P).symm F ≫
+          ModuleCat.ofHom g) ((1 : S) ⊗ₜ[R,σ] m) = g (F m) := by
+    have evalLinearization {X : ModuleCat.{max w v} R} {Y : ModuleCat.{max w v} S}
+        (H : X →ₛₗ[σ] Y) (x : X) :
+        (ModuleCat.extendScalarsHomEquivSemilinearMap σ X Y).symm H ((1 : S) ⊗ₜ[R,σ] x) =
+          H x :=
+      (ModuleCat.extendScalarsHomEquivSemilinearMap_symm_apply_tmul σ H 1 x).trans (one_smul S _)
+    -- The composites evaluate by `ModuleCat.comp_apply` and `ModuleCat.ExtendScalars.map_tmul`.
+    -- These computations are definitional for the displayed tensors.
+    exact ⟨evalLinearization G (f m), congrArg g (evalLinearization F m)⟩
+  refine ⟨fun h ↦ ModuleCat.ExtendScalars.hom_ext fun m ↦ ?_, fun h m ↦ ?_⟩
+  · exact (eval m).1.trans ((h m).symm.trans (eval m).2.symm)
+  · have hm := congrArg (fun k : (ModuleCat.extendScalars σ).obj M ⟶ Q ↦ k ((1 : S) ⊗ₜ[R,σ] m)) h
+    exact (eval m).2.symm.trans (hm.symm.trans (eval m).1)
+
+end LinearMap
 
 end TauCeti
