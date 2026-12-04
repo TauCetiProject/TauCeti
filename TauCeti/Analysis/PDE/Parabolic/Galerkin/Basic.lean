@@ -10,7 +10,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Deriv
 public import TauCeti.Analysis.InnerProductSpace.GelfandTriple
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
-import Mathlib.MeasureTheory.Function.L2Space
+import TauCeti.Analysis.Normed.Operator.Bilinear
 import TauCeti.Analysis.ODE.Caratheodory
 import TauCeti.Analysis.PDE.Parabolic.EnergyEstimate.Basic
 import TauCeti.Analysis.ODE.Regularity
@@ -311,17 +311,19 @@ theorem exists_galerkinSolution_and_norm_sq_add_mul_integral_le (S : W →ₗᵢ
       ∀ t ∈ Icc a b, ‖ι (S (uW t))‖ ^ 2 + α * ∫ s in a..t, ‖uW s‖ ^ 2 ≤
         Real.exp (2 * β * (t - a)) * (‖ι (S x)‖ ^ 2 + α⁻¹ * ∫ s in a..t, ‖f s‖ ^ 2) := by
   set S' : W →L[ℝ] V := S.toContinuousLinearMap
+  have hS' : ‖S'‖ ≤ 1 := S.norm_toContinuousLinearMap_le
   -- Restriction of functionals and of the energy operators from `V` to `W`.
   let R : StrongDual ℝ V →L[ℝ] StrongDual ℝ W := (ContinuousLinearMap.compL ℝ W V ℝ).flip S'
-  have hR (φ : StrongDual ℝ V) (k : W) : R φ k = φ (S k) := rfl
-  have hRle (φ : StrongDual ℝ V) : ‖R φ‖ ≤ ‖φ‖ :=
-    ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun k ↦ by
-      simpa [hR] using (φ.le_opNorm (S k))
+  have hR (φ : StrongDual ℝ V) (k : W) : R φ k = φ (S k) := by simp [R, S']
+  have hRle (φ : StrongDual ℝ V) : ‖R φ‖ ≤ ‖φ‖ := by
+    simpa [R] using (φ.opNorm_comp_le S').trans (mul_le_of_le_one_right (norm_nonneg φ) hS')
   set AW : ℝ → W →L[ℝ] StrongDual ℝ W := fun t ↦ (A t).bilinearComp S' S'
-  have hAW (t : ℝ) (k l : W) : AW t k l = A t (S k) (S l) := rfl
+  have hAW (t : ℝ) (k l : W) : AW t k l = A t (S k) (S l) := by
+    simp [AW, S', ContinuousLinearMap.bilinearComp_apply]
   have hAWle (t : ℝ) : ‖AW t‖ ≤ ‖A t‖ :=
-    ContinuousLinearMap.opNorm_le_bound₂ _ (norm_nonneg (A t)) fun k l ↦ by
-      simpa [hAW] using (A t).le_opNorm₂ (S k) (S l)
+    (ContinuousLinearMap.norm_bilinearComp_le (A t) S' S').trans <| by
+      simpa using mul_le_mul (mul_le_of_le_one_right (norm_nonneg (A t)) hS') hS'
+        (norm_nonneg S') (norm_nonneg (A t))
   obtain ⟨uW, hu, hua, hu2, hu', hd, hE⟩ :=
     exists_hasWeakLineDerivOn_gelfandDual_and_norm_sq_add_mul_integral_le_of_finiteDimensional
       (ι := ι ∘L S') (A := AW) (f := fun t ↦ R (f t)) hι
@@ -330,16 +332,13 @@ theorem exists_galerkinSolution_and_norm_sq_add_mul_integral_le (S : W →ₗᵢ
       (hAg.mono fun t ht k ↦ by simpa [hAW, S'] using ht (S k)) x
   refine ⟨uW, _, hu, hua, hu2, hu', hd, fun t k ↦ by simp [hR, hAW], fun t ht ↦ ?_⟩
   -- The forcing restricted to `W` has smaller norm, so the estimate in `W` gives the one in `V`.
-  have hf2 : IntegrableOn (fun s ↦ ‖f s‖ ^ 2) (Ioo a b) :=
-    (memLp_two_iff_integrable_sq_norm hf.aestronglyMeasurable).1 hf
-  have hRf2 : IntegrableOn (fun s ↦ ‖R (f s)‖ ^ 2) (Ioo a b) :=
-    (memLp_two_iff_integrable_sq_norm (R.comp_memLp' hf).aestronglyMeasurable).1 (R.comp_memLp' hf)
-  have hint : ∫ s in a..t, ‖R (f s)‖ ^ 2 ≤ ∫ s in a..t, ‖f s‖ ^ 2 := by
-    refine intervalIntegral.integral_mono_on ht.1 ?_ ?_ fun s _ ↦ by gcongr; exact hRle _
-    · exact (intervalIntegrable_iff_integrableOn_Ioo_of_le ht.1).2
-        (hRf2.mono_set (Ioo_subset_Ioo_right ht.2))
-    · exact (intervalIntegrable_iff_integrableOn_Ioo_of_le ht.1).2
-        (hf2.mono_set (Ioo_subset_Ioo_right ht.2))
+  have hsub : volume.restrict (Ioo a t) ≤ volume.restrict (Ioo a b) :=
+    Measure.restrict_mono (Ioo_subset_Ioo_right ht.2) le_rfl
+  have hint := integral_norm_sq_le_sq_mul_of_norm_le (c := 1)
+    ((R.comp_memLp' hf).mono_measure hsub) (hf.mono_measure hsub)
+    (Eventually.of_forall fun s ↦ (one_mul ‖f s‖).symm ▸ hRle (f s))
+  simp only [Function.comp_apply, one_pow, one_mul, ← integral_Ioc_eq_integral_Ioo,
+    ← intervalIntegral.integral_of_le ht.1] at hint
   refine (hE t ht).trans ?_
   gcongr
   simp [S']
