@@ -247,22 +247,6 @@ theorem Section.rightHom_map_section {G' : Type*} [Group G'] {S' : GroupExtensio
     (g : G) : S'.rightHom (φ (σ g)) = β g := by
   rw [← MonoidHom.comp_apply, hright, MonoidHom.comp_apply, Section.rightHom_section]
 
-/-- A homomorphism `φ` of extensions inducing `β` on the quotient groups sends the value of a
-section `σ` at `g` to the value of any section `σ'` of the target at `β g`, up to a kernel
-element on the left. -/
-@[to_additive
-  /-- A homomorphism `φ` of additive extensions inducing `β` on the quotient groups sends the
-  value of a section `σ` at `g` to the value of any section `σ'` of the target at `β g`, up to a
-  kernel element on the left. -/]
-theorem Section.exists_map_section_eq_inl_mul {G' : Type*} [Group G']
-    {S' : GroupExtension N' E' G'} (σ : S.Section) (σ' : S'.Section) (φ : E →* E') (β : G →* G')
-    (hright : S'.rightHom.comp φ = β.comp S.rightHom) (g : G) :
-    ∃ a, φ (σ g) = S'.inl a * σ' (β g) := by
-  obtain ⟨a, ha⟩ : φ (σ g) * (σ' (β g))⁻¹ ∈ S'.inl.range := by
-    rw [S'.range_inl_eq_ker_rightHom, MonoidHom.mem_ker, map_mul, map_inv,
-      σ.rightHom_map_section φ β hright, Section.rightHom_section, mul_inv_cancel]
-  exact ⟨a, by rw [ha, inv_mul_cancel_right]⟩
-
 /-- **A homomorphism of extensions over the identity of the quotient group is surjective as soon
 as its restriction `f` to the kernel terms is.** It meets every fibre of the projection, because
 it covers the identity, and within a fibre it reaches every translate of the kernel, because `f`

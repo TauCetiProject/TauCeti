@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.GroupExtension.Commutator
 public import TauCeti.GroupTheory.GroupExtension.FactorSetOfSection
+public import TauCeti.GroupTheory.GroupExtension.Lift
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.HomologicalCommutator
 import TauCeti.GroupTheory.GroupExtension.Gauge
 
