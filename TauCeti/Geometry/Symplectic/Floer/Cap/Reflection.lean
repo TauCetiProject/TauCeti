@@ -65,6 +65,8 @@ raw cap of the reflected smooth cap (`TauCeti.Floer.RawCap.reflect_eq_vadd_homot
   reverses the glued sphere and the recapping class.
 * `TauCeti.Floer.RawCap.reflect_bijective`, `TauCeti.Floer.SphericalCapClass.reflect_bijective`:
   reflection is a bijection.
+* `TauCeti.Floer.RawCap.reflect_reflect`, `TauCeti.Floer.SphericalCapClass.reflect_reflect`:
+  reflection is an involution, up to the identification `γ.symm.symm = γ`.
 * `TauCeti.Floer.IsSmoothBasedCap.homotopyClass_comp_prodMap_neg`,
   `TauCeti.Floer.RawCap.reflect_eq_vadd_homotopyClass`: the reflected raw cap of a smooth cap is
   the raw cap of the reflected smooth cap, and reflection of any raw cap is computed against it.
@@ -161,6 +163,22 @@ theorem reflect_bijective : Function.Bijective (reflect : RawCap γ → RawCap �
   bijective_of_vadd (Equiv.neg _).bijective reflect_vadd fun ⟨D'⟩ ↦ by
     rw [← Path.symm_symm γ]
     exact ⟨reflect D'⟩
+
+/-- **Reflection is an involution.** Reflecting a raw cap twice gives back the raw cap, read as a
+raw cap of `γ.symm.symm`, which is `γ` only up to `Path.symm_symm`. -/
+@[simp]
+theorem reflect_reflect (D : RawCap γ) :
+    reflect (reflect D) = eqToHom (congrArg FundamentalGroupoid.mk (Path.symm_symm γ)) ≫ D := by
+  obtain ⟨P, rfl⟩ := Path.Homotopic.Quotient.mk_surjective D
+  -- Composing with `eqToHom` along an equality of loops is casting the disc.
+  have hcast : ∀ {γ' : Ω X x} (h : γ' = γ) (D : RawCap γ),
+      eqToHom (congrArg FundamentalGroupoid.mk h) ≫ D = Path.Homotopic.Quotient.cast D h rfl := by
+    rintro _ rfl D
+    rw [eqToHom_refl, Category.id_comp, Path.Homotopic.Quotient.cast_rfl_rfl]
+  rw [reflect_mk, reflect_mk, hcast (Path.symm_symm γ), ← Path.Homotopic.Quotient.mk_cast]
+  -- Every loop of the disc is reversed twice.
+  exact congrArg _ (Path.ext (funext fun s ↦ by
+    simp only [Path.cast_coe, Path.map_coe, Function.comp_apply, Path.symm_symm]))
 
 end Topological
 
@@ -337,6 +355,15 @@ theorem reflect_bijective :
     Function.Bijective (reflect : SphericalCapClass ω c γ → SphericalCapClass ω c γ.symm) :=
   bijective_of_vsub reflect_mk RawCap.reflect_bijective.2 (φ := Neg.neg) (fun _ ↦ neg_eq_zero.1)
     reflect_vsub_reflect
+
+/-- **Reflection of cap classes is an involution.** Reflecting a cap class twice gives back the cap
+class, read as a cap class of `γ.symm.symm`, which is `γ` only up to `Path.symm_symm`. -/
+@[simp]
+theorem reflect_reflect (q : SphericalCapClass ω c γ) :
+    reflect (reflect q) =
+      glue (eqToHom (congrArg FundamentalGroupoid.mk (Path.symm_symm γ))) q := by
+  induction q using induction_on with
+  | h D => rw [reflect_mk, reflect_mk, glue_mk, RawCap.reflect_reflect]
 
 end Topological
 
