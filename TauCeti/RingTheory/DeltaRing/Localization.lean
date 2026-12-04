@@ -44,6 +44,7 @@ The resulting ring homomorphism `B → W₂(B)` is a section of the zeroth coord
   exists, and is then unique, if and only if each `i (φ s)` is a unit.
 * `TauCeti.DeltaRing.isUnit_algebraMap_frobenius_of_forall_mem`: the unit condition holds when
   `φ` maps `S` into itself.
+* `TauCeti.DeltaRing.isUnit_algebraMap_frobenius_int`: it holds for every localization of `ℤ`.
 * `TauCeti.DeltaRing.algebraMap_pow_mul_frobenius_mul_delta_mk'`: the value of `δ` on a fraction.
 * `TauCeti.DeltaRing.isDeltaMap_iff_comp_algebraMap` and `TauCeti.DeltaRing.isDeltaMap_lift`:
   the universal property of the localization among `δ`-rings.
@@ -120,6 +121,12 @@ unit for every `s ∈ S`. -/
 theorem isUnit_algebraMap_frobenius_of_forall_mem (hS : ∀ s ∈ S, frobenius p A s ∈ S) (s : S) :
     IsUnit (algebraMap A B (frobenius p A s)) :=
   IsLocalization.map_units B ⟨_, hS s s.property⟩
+
+/-- On `ℤ`, whose Frobenius lift is the identity, the unit condition holds for every localization:
+the structure map sends `φ s` to a unit for every `s ∈ S`. -/
+theorem isUnit_algebraMap_frobenius_int {S : Submonoid ℤ} {B : Type*} [CommRing B] [Algebra ℤ B]
+    [IsLocalization S B] (s : S) : IsUnit (algebraMap ℤ B (frobenius p ℤ s)) :=
+  isUnit_algebraMap_frobenius_of_forall_mem (fun _ hs => by rwa [frobenius_int, RingHom.id_apply]) s
 
 section Localization
 

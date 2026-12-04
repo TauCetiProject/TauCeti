@@ -57,22 +57,15 @@ variable (p : ℕ) [hp : Fact p.Prime]
 
 /-- `(p)` is a prime ideal of `ℤ`. -/
 local instance instIsPrimeSpanNatCast : (Ideal.span {(p : ℤ)}).IsPrime :=
-  (Ideal.span_singleton_prime (by exact_mod_cast hp.out.ne_zero)).2
-    (Nat.prime_iff_prime_int.1 hp.out)
-
-/-- The Frobenius lift of `ℤ` is the identity, so `δ` extends to `ℤ_(p)`. -/
-theorem isUnit_algebraMap_frobenius_int_localization (s : (Ideal.span {(p : ℤ)}).primeCompl) :
-    IsUnit (algebraMap ℤ (Localization.AtPrime (Ideal.span {(p : ℤ)})) (frobenius p ℤ s)) :=
-  isUnit_algebraMap_frobenius_of_forall_mem
-    (fun _ hs => by rwa [frobenius_int, RingHom.id_apply]) s
+  Ideal.isPrime_span_singleton_of_prime (Nat.prime_iff_prime_int.1 hp.out)
 
 /-- The `δ`-structure on `ℤ_(p)` extending that of `ℤ`. -/
 noncomputable local instance instDeltaRingLocalizationAtPrime :
     DeltaRing p (Localization.AtPrime (Ideal.span {(p : ℤ)})) :=
-  localization (isUnit_algebraMap_frobenius_int_localization p)
+  localization (isUnit_algebraMap_frobenius_int (S := (Ideal.span {(p : ℤ)}).primeCompl))
 
 /-- `p` lies in the Jacobson radical of `ℤ_(p)`, its maximal ideal. -/
-theorem natCast_mem_jacobson_localization :
+private theorem natCast_mem_jacobson_localization :
     (p : Localization.AtPrime (Ideal.span {(p : ℤ)})) ∈
       Ring.jacobson (Localization.AtPrime (Ideal.span {(p : ℤ)})) := by
   rw [IsLocalRing.ringJacobson_eq_maximalIdeal,
