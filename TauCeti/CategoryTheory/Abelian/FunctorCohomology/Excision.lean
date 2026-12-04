@@ -64,10 +64,21 @@ theorem Subfunctor.bijective_precomp_relativeFreeMap_of_le [HasExt.{t} (C ⥤ Ad
     ⟨hS.precomp_mk₀_g_injective F fun m _ y ↦ ⟨0, @Subsingleton.elim _ (h₁ m) _ _⟩,
       fun x ↦ Ext.contravariant_sequence_exact₂ hS F x (@Subsingleton.elim _ (h₁ n) _ _)⟩
   rw [Subfunctor.relativeFreeTripleShortComplex_g] at hg
+  have haux : ∀ {A₂ A₃ : C ⥤ AddCommGrpCat.{w}} (h₂ : A₂ = _) (h₃ : A₃ = _),
+      Function.Bijective ((Ext.mk₀ (eqToHom h₂ ≫
+        Subfunctor.relativeFreeMap (U' := U') (U := Subfunctor.range U.ι ⊔ U') (𝟙 V)
+          (by rw [Subfunctor.preimage_id]; exact le_sup_right) ≫
+        eqToHom h₃.symm)).precomp F (zero_add n)) →
+      Function.Bijective ((Ext.mk₀ (Subfunctor.relativeFreeMap (U' := U')
+        (U := Subfunctor.range U.ι ⊔ U') (𝟙 V)
+        (by rw [Subfunctor.preimage_id]; exact le_sup_right))).precomp F (zero_add n)) := by
+    rintro _ _ rfl rfl h; simpa using h
+  have hg' := haux (Subfunctor.relativeFreeTripleShortComplex_X₂ U.ι U')
+    (Subfunctor.relativeFreeTripleShortComplex_X₃ U.ι U') hg
   have hstep : ∀ (W : Subfunctor V) (hW : U' ≤ W), Subfunctor.range U.ι ⊔ U' = W →
       Function.Bijective ((Ext.mk₀ (Subfunctor.relativeFreeMap (U' := U') (U := W) (𝟙 V)
         (by rw [Subfunctor.preimage_id]; exact hW))).precomp F (zero_add n)) := by
-    rintro _ _ rfl; exact hg
+    rintro _ _ rfl; exact hg'
   exact hstep U h_le hU
 
 /-- **Excision** for relative free abelian functors: if `u : V' ⟶ V` is a monomorphism and
@@ -79,9 +90,18 @@ theorem Subfunctor.isExtEquivFor_relativeFreeMap_excision [HasExt.{t} (C ⥤ Add
       (Functor.whiskerRight (Subfunctor.range u ⊔ U).ι AddCommGrpCat.free)) :
     IsExtEquivFor.{t} F (Subfunctor.relativeFreeMap u (le_rfl : U.preimage u ≤ U.preimage u)) := by
   have hS := Subfunctor.shortExact_relativeFreeTripleShortComplex u U
-  rw [← Subfunctor.relativeFreeTripleShortComplex_f u U]
-  refine (isExtEquivFor_iff_of_shortExact hS).mpr ?_
-  rw [Subfunctor.relativeFreeTripleShortComplex_X₃]
-  exact (isExtEquivFor_iff_of_shortExact (Subfunctor.range u ⊔ U).shortExact_free).mp h_eq
+  have hf : IsExtEquivFor.{t} F (Subfunctor.relativeFreeTripleShortComplex u U).f :=
+    (isExtEquivFor_iff_of_shortExact hS).mpr <| by
+      rw [Subfunctor.relativeFreeTripleShortComplex_X₃]
+      exact (isExtEquivFor_iff_of_shortExact (Subfunctor.range u ⊔ U).shortExact_free).mp h_eq
+  rw [Subfunctor.relativeFreeTripleShortComplex_f] at hf
+  have haux : ∀ {A₁ A₂ : C ⥤ AddCommGrpCat.{w}} (h₁ : A₁ = _) (h₂ : A₂ = _),
+      IsExtEquivFor.{t} F (eqToHom h₁ ≫
+        Subfunctor.relativeFreeMap u (le_rfl : U.preimage u ≤ U.preimage u) ≫ eqToHom h₂.symm) →
+      IsExtEquivFor.{t} F
+        (Subfunctor.relativeFreeMap u (le_rfl : U.preimage u ≤ U.preimage u)) := by
+    rintro _ _ rfl rfl h; simpa using h
+  exact haux (Subfunctor.relativeFreeTripleShortComplex_X₁ u U)
+    (Subfunctor.relativeFreeTripleShortComplex_X₂ u U) hf
 
 end CategoryTheory
