@@ -119,6 +119,21 @@ private theorem integrable_prod_gaussianReal (a b : ℝ≥0) :
   exact ⟨(h1 a).comp_fst _, (h1 b).comp_snd _, (h2 a).comp_fst _, (h2 b).comp_snd _,
     (h1 a).mul_prod (h1 b)⟩
 
+/-- For `‖σ‖ ≤ v`, neither coordinate variance in `complexGaussianScalar v σ` is truncated. -/
+private theorem coe_toNNReal_variances_of_norm_le {v : ℝ≥0} {σ : ℂ} (hσ : ‖σ‖ ≤ v) :
+    (((v + ‖σ‖) / 2).toNNReal : ℝ) = (v + ‖σ‖) / 2 ∧
+      (((v - ‖σ‖) / 2).toNNReal : ℝ) = (v - ‖σ‖) / 2 :=
+  ⟨Real.coe_toNNReal _ (by positivity), Real.coe_toNNReal _ (by linarith)⟩
+
+/-- The integral of `f + g i` for integrable real functions `f` and `g` is
+`∫ f + (∫ g) i`. -/
+private theorem integral_ofReal_add_ofReal_mul_I {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {f g : α → ℝ} (hf : Integrable f μ) (hg : Integrable g μ) :
+    ∫ x, ((f x : ℂ) + (g x : ℂ) * I) ∂μ = (∫ x, f x ∂μ : ℝ) + (∫ x, g x ∂μ : ℝ) * I := by
+  rw [integral_add, integral_mul_const, integral_complex_ofReal, integral_complex_ofReal]
+  · exact hf.ofReal
+  · exact hg.ofReal.mul_const I
+
 /-- A complex Gaussian with prescribed pseudo-variance is centred. -/
 @[simp]
 theorem integral_id_complexGaussianScalar (v : ℝ≥0) (σ : ℂ) :
@@ -128,20 +143,19 @@ theorem integral_id_complexGaussianScalar (v : ℝ≥0) (σ : ℂ) :
   obtain ⟨i₁, i₂, -, -, -⟩ := integrable_prod_gaussianReal ((v + ‖σ‖) / 2).toNNReal
     ((v - ‖σ‖) / 2).toNNReal
   rw [complexGaussianScalar_def, integral_map (by fun_prop) (by fun_prop), integral_const_mul,
-    integral_add (f := fun p : ℝ × ℝ ↦ (p.1 : ℂ)) (g := fun p : ℝ × ℝ ↦ (p.2 : ℂ) * I) i₁.ofReal
-      (i₂.ofReal.mul_const I), integral_mul_const, integral_complex_ofReal,
-    integral_complex_ofReal, h₁, h₂]
-  simp
+    integral_ofReal_add_ofReal_mul_I i₁ i₂]
+  simp [h₁, h₂]
 
 /-- For `‖σ‖ ≤ v`, the pseudo-variance `E w²` of `complexGaussianScalar v σ` is `σ`. -/
 theorem integral_sq_complexGaussianScalar {v : ℝ≥0} {σ : ℂ} (hσ : ‖σ‖ ≤ v) :
     ∫ w, w ^ 2 ∂complexGaussianScalar v σ = σ := by
+  obtain ⟨ha, hb⟩ := coe_toNNReal_variances_of_norm_le hσ
   set a := ((v + ‖σ‖) / 2).toNNReal
   set b := ((v - ‖σ‖) / 2).toNNReal
   obtain ⟨-, -, h₁₁, h₂₂, h₁₂⟩ := integral_prod_gaussianReal a b
   obtain ⟨-, -, i₁₁, i₂₂, i₁₂⟩ := integrable_prod_gaussianReal a b
   have hab : (a : ℝ) - b = ‖σ‖ := by
-    rw [Real.coe_toNNReal _ (by positivity), Real.coe_toNNReal _ (by linarith)]
+    rw [ha, hb]
     ring
   have hω : exp ((arg σ / 2 : ℝ) * I) ^ 2 * ‖σ‖ = σ := by
     have h2 : ((2 : ℕ) : ℂ) * ((arg σ / 2 : ℝ) * I) = arg σ * I := by
@@ -156,15 +170,14 @@ theorem integral_sq_complexGaussianScalar {v : ℝ≥0} {σ : ℂ} (hσ : ‖σ�
     linear_combination ω ^ 2 * (p.2 : ℂ) ^ 2 * I_sq
   rw [complexGaussianScalar_def, integral_map (by fun_prop) (by fun_prop)]
   simp_rw [hpt]
-  rw [integral_const_mul, integral_add (f := fun p : ℝ × ℝ ↦ ((p.1 ^ 2 - p.2 ^ 2 : ℝ) : ℂ))
-    (g := fun p : ℝ × ℝ ↦ ((2 * (p.1 * p.2) : ℝ) : ℂ) * I) (i₁₁.sub i₂₂).ofReal
-    ((i₁₂.const_mul 2).ofReal.mul_const I),
-    integral_mul_const, integral_complex_ofReal, integral_complex_ofReal, integral_sub i₁₁ i₂₂,
-    integral_const_mul, h₁₁, h₂₂, h₁₂, hab, mul_zero, ofReal_zero, zero_mul, add_zero, hω]
+  rw [integral_const_mul, integral_ofReal_add_ofReal_mul_I (i₁₁.sub' i₂₂) (i₁₂.const_mul 2),
+    integral_sub i₁₁ i₂₂, integral_const_mul, h₁₁, h₂₂, h₁₂, hab]
+  simpa using hω
 
 /-- For `‖σ‖ ≤ v`, the variance `E |w|²` of `complexGaussianScalar v σ` is `v`. -/
 theorem integral_norm_sq_complexGaussianScalar {v : ℝ≥0} {σ : ℂ} (hσ : ‖σ‖ ≤ v) :
     ∫ w, ‖w‖ ^ 2 ∂complexGaussianScalar v σ = v := by
+  obtain ⟨ha, hb⟩ := coe_toNNReal_variances_of_norm_le hσ
   set a := ((v + ‖σ‖) / 2).toNNReal
   set b := ((v - ‖σ‖) / 2).toNNReal
   obtain ⟨-, -, h₁₁, h₂₂, -⟩ := integral_prod_gaussianReal a b
@@ -174,8 +187,7 @@ theorem integral_norm_sq_complexGaussianScalar {v : ℝ≥0} {σ : ℂ} (hσ : �
     rw [norm_mul, norm_exp_ofReal_mul_I, one_mul, ← normSq_eq_norm_sq, normSq_add_mul_I]
   rw [complexGaussianScalar_def, integral_map (by fun_prop) (by fun_prop)]
   simp_rw [hpt]
-  rw [integral_add i₁₁ i₂₂, h₁₁, h₂₂, Real.coe_toNNReal _ (by positivity),
-    Real.coe_toNNReal _ (by linarith)]
+  rw [integral_add i₁₁ i₂₂, h₁₁, h₂₂, ha, hb]
   ring
 
 /-- The complex Gaussian with variance `1` and pseudo-variance `0` is the standard proper complex
