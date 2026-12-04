@@ -239,11 +239,8 @@ right convolution operator of `stage h ν`, which depends continuously on `stage
 instance : ContinuousMul (LocallyAnalyticDistribution p K) where
   continuous_mul := continuous_iff.mpr fun h ↦ by
     simp only [stage_mul_eq_comp_convolveFunRightStage]
-    have hconv : Continuous (convolveFunRightStage (p := p) (K := K) (h := h)) :=
-      AddMonoidHomClass.continuous_of_bound (convolveFunRightStage (p := p) (K := K) (h := h)) 1
-        fun φ ↦ by simpa only [one_mul] using opNorm_convolveFunRightStage_le φ
-    have hs : Continuous (stage (p := p) (K := K) h) := continuous_stage h
-    exact (hs.comp continuous_fst).clm_comp (hconv.comp (hs.comp continuous_snd))
+    exact ((continuous_stage h).comp continuous_fst).clm_comp
+      (continuous_convolveFunRightStage.comp ((continuous_stage h).comp continuous_snd))
 
 instance : IsTopologicalRing (LocallyAnalyticDistribution p K) where
 

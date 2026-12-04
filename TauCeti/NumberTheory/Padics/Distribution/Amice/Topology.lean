@@ -112,6 +112,10 @@ topology of the Gauss norms at all radii below `1`. -/
 noncomputable def amiceTransformContinuousAlgEquiv :
     LocallyAnalyticDistribution p K ≃A[K] _root_.PowerSeries.OnOpenDisc.subring K 1 where
   toAlgEquiv := amiceTransformAlgEquiv
+  -- The fields are stated with the raw structure projections `toFun` and `invFun`. The `AlgEquiv`
+  -- coercion and its `symm` are these projections by the definition of the `EquivLike` instance,
+  -- so `change` restates the goals through the coercion (instead of a chain of `Equiv` and
+  -- `AlgEquiv` coercion rewrites), where `amiceTransformAlgEquiv_toLinearEquiv` applies.
   continuous_toFun := by
     change Continuous amiceTransformAlgEquiv
     rw [← AlgEquiv.coe_toLinearEquiv, amiceTransformAlgEquiv_toLinearEquiv]
