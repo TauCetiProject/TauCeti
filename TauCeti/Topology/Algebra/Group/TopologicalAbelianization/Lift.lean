@@ -122,16 +122,14 @@ theorem topologicalClosure_commutator_le_ker (f : G →ₜ* A) :
 `G` to a commutative `T1` group correspond to continuous homomorphisms out of
 `TopologicalAbelianization G`: `lift f` factors `f` through the quotient, and the inverse
 composes with the quotient projection. -/
-noncomputable def lift : (G →ₜ* A) ≃ (TopologicalAbelianization G →ₜ* A) where
-  toFun f := ContinuousMonoidHom.quotientLift f _ (topologicalClosure_commutator_le_ker f)
-  invFun F := F.comp (Subgroup.quotientMkContinuousMonoidHom (commutator G).topologicalClosure)
-  left_inv f := ContinuousMonoidHom.quotientLift_comp_quotientMk f _ _
-  right_inv F := (ContinuousMonoidHom.quotientLift_unique _ _ _ F fun _ ↦ by simp).symm
+noncomputable def lift : (G →ₜ* A) ≃ (TopologicalAbelianization G →ₜ* A) :=
+  ((Subgroup.quotientContinuousMonoidHomEquiv (commutator G).topologicalClosure).trans
+    (Equiv.subtypeUnivEquiv topologicalClosure_commutator_le_ker)).symm
 
 /-- The lift of `f` evaluates as `f` on the class of an element. -/
 @[simp]
-theorem lift_mk (f : G →ₜ* A) (x : G) : lift f (x : TopologicalAbelianization G) = f x :=
-  ContinuousMonoidHom.quotientLift_mk f _ (topologicalClosure_commutator_le_ker f) x
+theorem lift_mk (f : G →ₜ* A) (x : G) : lift f (x : TopologicalAbelianization G) = f x := by
+  simp [lift, Equiv.subtypeUnivEquiv]
 
 /-- The inverse of `lift` composes with the quotient projection. -/
 @[simp]
