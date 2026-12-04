@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Order.Floor.Semiring
 import Mathlib.Algebra.Order.Field.GeomSum
 import TauCeti.Algebra.Order.Field.GeomSum
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import TauCeti.Analysis.SpecialFunctions.Log.LtExpNegOne
 
 /-!
 # The multilevel Monte Carlo complexity theorem
@@ -25,11 +26,12 @@ proves the deterministic form of that theorem, with level ratio `2`.
 
 ## Main results
 
-* `TauCeti.exists_multilevel_sampleSizes`: for `V l ≤ K 2^(-β l)` and `C l ≤ K 2^(γ l)`, the
-  sample sizes proportional to `√(2^(-β l) / 2^(γ l))`, rounded up, reach variance `ε² / 4` at
-  cost `K ∑ 2^(γ l) + 4 ε⁻² (K ∑ 2^((γ - β) l / 2))²`.
+* `TauCeti.exists_multilevel_sampleSizes`: for `V l ≤ K 2^(-β l)` and `C l ≤ K 2^(γ l)`, some
+  sample sizes `N l ≥ 1` (for `K > 0`, those proportional to `√(2^(-β l) / 2^(γ l))`, rounded
+  up) reach variance `ε² / 4` at cost `K ∑ 2^(γ l) + 4 ε⁻² (K ∑ 2^((γ - β) l / 2))²`.
 * `TauCeti.exists_multilevel_sampleSizes_of_bias`: with the finest level chosen from the bias
-  decay, the mean square error is below `ε²`.
+  decay, the mean square error is below `ε²`; `TauCeti.exists_multilevel_sampleSizes_of_bias_of_le`
+  states the same with the constant enlarged to any `K' ≥ K`.
 * `TauCeti.exists_multilevel_sampleBudget_of_lt`, `TauCeti.exists_multilevel_sampleBudget_of_eq`,
   `TauCeti.exists_multilevel_sampleBudget_of_gt`: the cost bounds `ε⁻²`, `ε⁻² (log ε)²` and
   `ε ^ (-2 - (γ - β) / α)` in the three regimes `γ < β`, `β = γ`, `β < γ`.
@@ -92,6 +94,24 @@ theorem sum_range_two_rpow_natCeil_le {α ρ K ε : ℝ} (hα : 0 < α) (hρ : 0
   push_cast
   nlinarith
 
+/-- At the level `L = ⌈log (2 K / ε) / (α log 2)⌉₊` with `α > 0` and `0 < ε ≤ min 1 (2 K)`, the
+first cost term `K ∑_{l ≤ L} 2 ^ (ρ l)` with `ρ > 0` is at most
+`K · 2 ^ (2ρ) / (2 ^ ρ - 1) · (2 K) ^ (ρ / α) · ε ^ q` for every exponent `q ≤ -ρ / α`. -/
+theorem mul_sum_range_two_rpow_natCeil_le {α ρ q K ε : ℝ} (hα : 0 < α) (hρ : 0 < ρ)
+    (hq : q ≤ -(ρ / α)) (hε : 0 < ε) (hε1 : ε ≤ 1) (hεK : ε ≤ 2 * K) :
+    K * ∑ l ∈ range (⌈log (2 * K / ε) / (α * log 2)⌉₊ + 1), (2 : ℝ) ^ (ρ * l) ≤
+      K * ((2 : ℝ) ^ (2 * ρ) / ((2 : ℝ) ^ ρ - 1)) * (2 * K) ^ (ρ / α) * ε ^ q := by
+  have hK : 0 ≤ K := by linarith
+  have hr : 1 < (2 : ℝ) ^ ρ := one_lt_rpow one_lt_two hρ
+  have hc : 0 ≤ (2 : ℝ) ^ (2 * ρ) / ((2 : ℝ) ^ ρ - 1) * (2 * K) ^ (ρ / α) :=
+    mul_nonneg (div_nonneg (by positivity) (by linarith)) (rpow_nonneg (by linarith) _)
+  calc _ ≤ K * ((2 : ℝ) ^ (2 * ρ) / ((2 : ℝ) ^ ρ - 1) * (2 * K) ^ (ρ / α) * ε ^ (-(ρ / α))) :=
+        mul_le_mul_of_nonneg_left (sum_range_two_rpow_natCeil_le hα hρ hε hεK) hK
+    _ ≤ K * ((2 : ℝ) ^ (2 * ρ) / ((2 : ℝ) ^ ρ - 1) * (2 * K) ^ (ρ / α) * ε ^ q) :=
+        mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
+          (rpow_le_rpow_of_exponent_ge hε hε1 hq) hc) hK
+    _ = _ := by ring
+
 /-- At the level `L = ⌈log (2 K / ε) / (α log 2)⌉₊` with `α > 0`, `2 K ≥ 1` and `0 < ε < e⁻¹`,
 the number of levels `L + 1` is at most `((log (2 K) + 1) / (α log 2) + 2) |log ε|`. -/
 theorem natCeil_add_one_le_mul_neg_log {α K ε : ℝ} (hα : 0 < α) (hK : 1 ≤ 2 * K) (hε : 0 < ε)
@@ -99,8 +119,8 @@ theorem natCeil_add_one_le_mul_neg_log {α K ε : ℝ} (hα : 0 < α) (hK : 1 �
     (⌈log (2 * K / ε) / (α * log 2)⌉₊ : ℝ) + 1 ≤
       ((log (2 * K) + 1) / (α * log 2) + 2) * -log ε := by
   have hD : 0 < α * log 2 := mul_pos hα (log_pos one_lt_two)
-  have hM : 1 ≤ -log ε := by linarith [log_lt_log hε hεe, log_exp (-1)]
-  have hε1 : ε ≤ 1 := hεe.le.trans (exp_le_one_iff.mpr (by norm_num))
+  have hM : 1 ≤ -log ε := one_le_neg_log_of_lt_exp_neg_one hε hεe
+  have hε1 : ε ≤ 1 := (lt_one_of_lt_exp_neg_one hεe).le
   have hlogK : 0 ≤ log (2 * K) := log_nonneg hK
   have h := Nat.ceil_lt_add_one (div_nonneg (log_nonneg (by rw [le_div_iff₀ hε]; linarith))
     hD.le : 0 ≤ log (2 * K / ε) / (α * log 2))
@@ -113,10 +133,10 @@ theorem natCeil_add_one_le_mul_neg_log {α K ε : ℝ} (hα : 0 < α) (hK : 1 �
   linarith [add_mul ((log (2 * K) + 1) / (α * log 2)) 2 (-log ε)]
 
 /-- **Multilevel sample sizes.** Let the level variances and costs satisfy `V l ≤ K 2^(-β l)` and
-`C l ≤ K 2^(γ l)`, with a constant `K` of any sign. For `ε > 0` and a finest level `L`, the sample
-sizes `N l = ⌈4 ε⁻² 2^(-(β + γ) l / 2) K σ⌉`, `σ = ∑_{l ≤ L} 2^((γ - β) l / 2)`, are at least `1`,
-make the variance `∑_{l ≤ L} V l / N l` at most `ε² / 4`, and cost at most
-`K ∑_{l ≤ L} 2^(γ l) + 4 ε⁻² (K σ)²`. -/
+`C l ≤ K 2^(γ l)`, with a constant `K` of any sign. For `ε > 0` and a finest level `L` there are
+sample sizes `N l ≥ 1` that make the variance `∑_{l ≤ L} V l / N l` at most `ε² / 4` at a cost at
+most `K ∑_{l ≤ L} 2^(γ l) + 4 ε⁻² (K σ)²`, where `σ = ∑_{l ≤ L} 2^((γ - β) l / 2)`. For `K > 0`
+they are `N l = ⌈4 ε⁻² 2^(-(β + γ) l / 2) K σ⌉`; for `K ≤ 0` they are `N l = 1`. -/
 theorem exists_multilevel_sampleSizes (V C : ℕ → ℝ) {β γ K ε : ℝ} (hε : 0 < ε) (L : ℕ)
     (hV : ∀ l : ℕ, V l ≤ K * (2 : ℝ) ^ (-β * l)) (hC : ∀ l : ℕ, C l ≤ K * (2 : ℝ) ^ (γ * l)) :
     ∃ N : ℕ → ℕ, (∀ l ≤ L, 1 ≤ N l) ∧ ∑ l ∈ range (L + 1), V l / N l ≤ ε ^ 2 / 4 ∧
@@ -194,6 +214,26 @@ theorem exists_multilevel_sampleSizes_of_bias (bias V C : ℕ → ℝ) {α β γ
   have : bias L ^ 2 ≤ (ε / 2) ^ 2 := sq_le_sq' (abs_le.mp hbL).1 (abs_le.mp hbL).2
   nlinarith
 
+/-- **Bias cutoff and sample sizes, with an enlarged constant.** If the bias, the level variances
+and the level costs are bounded with a constant `K`, then the conclusion of
+`exists_multilevel_sampleSizes_of_bias` holds for every constant `K' ≥ K`, with the level
+`L = ⌈log (2 K' / ε) / (α log 2)⌉₊`. -/
+theorem exists_multilevel_sampleSizes_of_bias_of_le (bias V C : ℕ → ℝ) {α β γ K K' ε : ℝ}
+    (hKK' : K ≤ K') (hα : 0 < α) (hε : 0 < ε)
+    (hbias : ∀ l : ℕ, |bias l| ≤ K * (2 : ℝ) ^ (-α * l))
+    (hV : ∀ l : ℕ, V l ≤ K * (2 : ℝ) ^ (-β * l)) (hC : ∀ l : ℕ, C l ≤ K * (2 : ℝ) ^ (γ * l)) :
+    ∃ N : ℕ → ℕ, (∀ l ≤ ⌈log (2 * K' / ε) / (α * log 2)⌉₊, 1 ≤ N l) ∧
+      bias ⌈log (2 * K' / ε) / (α * log 2)⌉₊ ^ 2 +
+        ∑ l ∈ range (⌈log (2 * K' / ε) / (α * log 2)⌉₊ + 1), V l / N l < ε ^ 2 ∧
+      ∑ l ∈ range (⌈log (2 * K' / ε) / (α * log 2)⌉₊ + 1), (N l : ℝ) * C l ≤
+        K' * ∑ l ∈ range (⌈log (2 * K' / ε) / (α * log 2)⌉₊ + 1), (2 : ℝ) ^ (γ * l) +
+          4 / ε ^ 2 * (K' * ∑ l ∈ range (⌈log (2 * K' / ε) / (α * log 2)⌉₊ + 1),
+            (2 : ℝ) ^ ((γ - β) / 2 * l)) ^ 2 := by
+  have hle (l : ℕ) (a : ℝ) : K * (2 : ℝ) ^ (a * l) ≤ K' * (2 : ℝ) ^ (a * l) :=
+    mul_le_mul_of_nonneg_right hKK' (by positivity)
+  exact exists_multilevel_sampleSizes_of_bias bias V C hα hε (fun l => (hbias l).trans (hle l _))
+    (fun l => (hV l).trans (hle l _)) (fun l => (hC l).trans (hle l _))
+
 /-- **The multilevel complexity theorem, case `γ < β`.** Under `|bias l| ≤ K 2^(-α l)`,
 `V l ≤ K 2^(-β l)` and `C l ≤ K 2^(γ l)` with `0 < γ < β`, `γ ≤ 2 α` and `K` of any sign, there is
 `c₄ > 0` such that for every `ε ∈ (0, e⁻¹)` some level `L` and sample sizes `N l ≥ 1` give mean
@@ -209,8 +249,6 @@ theorem exists_multilevel_sampleBudget_of_lt (bias V C : ℕ → ℝ) {α β γ 
   have hα : 0 < α := by linarith
   set K' := max K 1
   have hK' : 1 ≤ K' := le_max_right K 1
-  have hle (l : ℕ) (a : ℝ) : K * (2 : ℝ) ^ (a * l) ≤ K' * (2 : ℝ) ^ (a * l) :=
-    mul_le_mul_of_nonneg_right (le_max_left K 1) (by positivity)
   have hr : (2 : ℝ) ^ ((γ - β) / 2) < 1 := rpow_lt_one_of_one_lt_of_neg one_lt_two (by linarith)
   have hr1 : 1 < (2 : ℝ) ^ γ := one_lt_rpow one_lt_two hγ
   set cA := K' * ((2 : ℝ) ^ (2 * γ) / ((2 : ℝ) ^ γ - 1)) * (2 * K') ^ (γ / α)
@@ -221,14 +259,10 @@ theorem exists_multilevel_sampleBudget_of_lt (bias V C : ℕ → ℝ) {α β γ 
     have : 0 < 1 - (2 : ℝ) ^ ((γ - β) / 2) := by linarith
     positivity
   refine ⟨cA + cB, add_pos hcA hcB, fun ε hε hεe => ?_⟩
-  have hε1 : ε ≤ 1 := hεe.le.trans (exp_le_one_iff.mpr (by norm_num))
-  obtain ⟨N, hN, hmse, hcost⟩ := exists_multilevel_sampleSizes_of_bias bias V C (K := K') hα hε
-    (fun l => (hbias l).trans (hle l _)) (fun l => (hV l).trans (hle l _))
-    (fun l => (hC l).trans (hle l _))
+  have hε1 : ε ≤ 1 := (lt_one_of_lt_exp_neg_one hεe).le
+  obtain ⟨N, hN, hmse, hcost⟩ := exists_multilevel_sampleSizes_of_bias_of_le bias V C
+    (K' := K') (le_max_left K 1) hα hε hbias hV hC
   refine ⟨_, N, hN, hmse, hcost.trans ?_⟩
-  have hA := sum_range_two_rpow_natCeil_le hα hγ hε (by linarith : ε ≤ 2 * K')
-  have hεA : ε ^ (-(γ / α)) ≤ ε ^ (-2 : ℝ) := rpow_le_rpow_of_exponent_ge hε hε1
-    (by rw [neg_le_neg_iff, div_le_iff₀ hα]; linarith)
   have hσ : ∑ l ∈ range (⌈log (2 * K' / ε) / (α * log 2)⌉₊ + 1),
       (2 : ℝ) ^ ((γ - β) / 2 * l) ≤ (1 - (2 : ℝ) ^ ((γ - β) / 2))⁻¹ := by
     simp_rw [rpow_mul_natCast zero_le_two, range_eq_Ico]
@@ -237,11 +271,8 @@ theorem exists_multilevel_sampleBudget_of_lt (bias V C : ℕ → ℝ) {α β γ 
       (2 : ℝ) ^ ((γ - β) / 2 * l) := sum_nonneg fun _ _ => by positivity
   rw [add_mul]
   refine add_le_add ?_ ?_
-  · calc _ ≤ K' * ((2 : ℝ) ^ (2 * γ) / ((2 : ℝ) ^ γ - 1) * (2 * K') ^ (γ / α) *
-          ε ^ (-(γ / α))) := mul_le_mul_of_nonneg_left hA (by linarith)
-      _ ≤ K' * ((2 : ℝ) ^ (2 * γ) / ((2 : ℝ) ^ γ - 1) * (2 * K') ^ (γ / α) *
-          ε ^ (-2 : ℝ)) := by gcongr
-      _ = cA * ε ^ (-2 : ℝ) := by ring
+  · exact mul_sum_range_two_rpow_natCeil_le hα hγ
+      (by rw [neg_le_neg_iff, div_le_iff₀ hα]; linarith) hε hε1 (by linarith)
   · rw [rpow_neg hε.le, rpow_two, mul_pow]
     calc 4 / ε ^ 2 * (K' ^ 2 * _ ^ 2) ≤ 4 / ε ^ 2 * (K' ^ 2 *
           ((1 - (2 : ℝ) ^ ((γ - β) / 2))⁻¹) ^ 2) := by gcongr
@@ -261,8 +292,6 @@ theorem exists_multilevel_sampleBudget_of_eq (bias V C : ℕ → ℝ) {α β K :
   have hα : 0 < α := by linarith
   set K' := max K 1
   have hK' : 1 ≤ K' := le_max_right K 1
-  have hle (l : ℕ) (a : ℝ) : K * (2 : ℝ) ^ (a * l) ≤ K' * (2 : ℝ) ^ (a * l) :=
-    mul_le_mul_of_nonneg_right (le_max_left K 1) (by positivity)
   have hr1 : 1 < (2 : ℝ) ^ β := one_lt_rpow one_lt_two hβ
   have hlogK : 0 ≤ log (2 * K') := log_nonneg (by linarith)
   set cA := K' * ((2 : ℝ) ^ (2 * β) / ((2 : ℝ) ^ β - 1)) * (2 * K') ^ (β / α)
@@ -271,15 +300,11 @@ theorem exists_multilevel_sampleBudget_of_eq (bias V C : ℕ → ℝ) {α β K :
     (by positivity)
   refine ⟨cA + 4 * K' ^ 2 * cL ^ 2, add_pos_of_pos_of_nonneg hcA (by positivity),
     fun ε hε hεe => ?_⟩
-  have hε1 : ε ≤ 1 := hεe.le.trans (exp_le_one_iff.mpr (by norm_num))
-  have hM : 1 ≤ -log ε := by linarith [log_lt_log hε hεe, log_exp (-1)]
-  obtain ⟨N, hN, hmse, hcost⟩ := exists_multilevel_sampleSizes_of_bias bias V C (K := K') hα hε
-    (fun l => (hbias l).trans (hle l _)) (fun l => (hV l).trans (hle l _))
-    (fun l => (hC l).trans (hle l _))
+  have hε1 : ε ≤ 1 := (lt_one_of_lt_exp_neg_one hεe).le
+  have hM : 1 ≤ -log ε := one_le_neg_log_of_lt_exp_neg_one hε hεe
+  obtain ⟨N, hN, hmse, hcost⟩ := exists_multilevel_sampleSizes_of_bias_of_le bias V C
+    (K' := K') (le_max_left K 1) hα hε hbias hV hC
   refine ⟨_, N, hN, hmse, hcost.trans ?_⟩
-  have hA := sum_range_two_rpow_natCeil_le hα hβ hε (by linarith : ε ≤ 2 * K')
-  have hεA : ε ^ (-(β / α)) ≤ ε ^ (-2 : ℝ) := rpow_le_rpow_of_exponent_ge hε hε1
-    (by rw [neg_le_neg_iff, div_le_iff₀ hα]; linarith)
   have hlog1 : 1 ≤ log ε ^ 2 := by nlinarith
   have hL := natCeil_add_one_le_mul_neg_log hα (by linarith : 1 ≤ 2 * K') hε hεe
   simp only [sub_self, zero_div, zero_mul, rpow_zero, sum_const, card_range, nsmul_eq_mul,
@@ -287,13 +312,10 @@ theorem exists_multilevel_sampleBudget_of_eq (bias V C : ℕ → ℝ) {α β K :
   push_cast
   rw [add_mul]
   refine add_le_add ?_ ?_
-  · calc _ ≤ K' * ((2 : ℝ) ^ (2 * β) / ((2 : ℝ) ^ β - 1) * (2 * K') ^ (β / α) *
-          ε ^ (-(β / α))) := mul_le_mul_of_nonneg_left hA (by linarith)
-      _ ≤ K' * ((2 : ℝ) ^ (2 * β) / ((2 : ℝ) ^ β - 1) * (2 * K') ^ (β / α) *
-          (ε ^ (-2 : ℝ) * log ε ^ 2)) := by
-        gcongr
-        exact hεA.trans (le_mul_of_one_le_right (by positivity) hlog1)
-      _ = cA * (ε ^ (-2 : ℝ) * log ε ^ 2) := by ring
+  · refine (mul_sum_range_two_rpow_natCeil_le hα hβ (q := -2)
+      (by rw [neg_le_neg_iff, div_le_iff₀ hα]; linarith) hε hε1 (by linarith)).trans ?_
+    rw [← mul_assoc]
+    exact le_mul_of_one_le_right (mul_pos hcA (rpow_pos_of_pos hε _)).le hlog1
   · rw [rpow_neg hε.le, rpow_two]
     calc 4 / ε ^ 2 * (K' * _) ^ 2 ≤ 4 / ε ^ 2 * (K' * (cL * -log ε)) ^ 2 := by
           gcongr
@@ -317,8 +339,6 @@ theorem exists_multilevel_sampleBudget_of_gt (bias V C : ℕ → ℝ) {α β γ 
   have hρ : 0 < (γ - β) / 2 := by linarith
   set K' := max K 1
   have hK' : 1 ≤ K' := le_max_right K 1
-  have hle (l : ℕ) (a : ℝ) : K * (2 : ℝ) ^ (a * l) ≤ K' * (2 : ℝ) ^ (a * l) :=
-    mul_le_mul_of_nonneg_right (le_max_left K 1) (by positivity)
   have hr1 : 1 < (2 : ℝ) ^ γ := one_lt_rpow one_lt_two hγ
   have hrρ : 1 < (2 : ℝ) ^ ((γ - β) / 2) := one_lt_rpow one_lt_two hρ
   set cA := K' * ((2 : ℝ) ^ (2 * γ) / ((2 : ℝ) ^ γ - 1)) * (2 * K') ^ (γ / α)
@@ -329,16 +349,11 @@ theorem exists_multilevel_sampleBudget_of_gt (bias V C : ℕ → ℝ) {α β γ 
   have hcσ : 0 < cσ := mul_pos (div_pos (by positivity) (by linarith)) (by positivity)
   refine ⟨cA + 4 * K' ^ 2 * cσ ^ 2, add_pos hcA (mul_pos (by positivity) (pow_pos hcσ 2)),
     fun ε hε hεe => ?_⟩
-  have hε1 : ε ≤ 1 := hεe.le.trans (exp_le_one_iff.mpr (by norm_num))
-  obtain ⟨N, hN, hmse, hcost⟩ := exists_multilevel_sampleSizes_of_bias bias V C (K := K') hα hε
-    (fun l => (hbias l).trans (hle l _)) (fun l => (hV l).trans (hle l _))
-    (fun l => (hC l).trans (hle l _))
+  have hε1 : ε ≤ 1 := (lt_one_of_lt_exp_neg_one hεe).le
+  obtain ⟨N, hN, hmse, hcost⟩ := exists_multilevel_sampleSizes_of_bias_of_le bias V C
+    (K' := K') (le_max_left K 1) hα hε hbias hV hC
   refine ⟨_, N, hN, hmse, hcost.trans ?_⟩
-  have hA := sum_range_two_rpow_natCeil_le hα hγ hε (by linarith : ε ≤ 2 * K')
   have hσ := sum_range_two_rpow_natCeil_le hα hρ hε (by linarith : ε ≤ 2 * K')
-  have hεA : ε ^ (-(γ / α)) ≤ ε ^ (-2 - (γ - β) / α) := rpow_le_rpow_of_exponent_ge hε hε1
-    (by have : β / α ≤ 2 := (div_le_iff₀ hα).mpr (by linarith)
-        linarith [sub_div γ β α])
   have hεσ : ε ^ (-2 : ℝ) * (ε ^ (-((γ - β) / 2 / α))) ^ 2 = ε ^ (-2 - (γ - β) / α) := by
     rw [← rpow_natCast, ← rpow_mul hε.le, ← rpow_add hε]
     congr 1
@@ -346,11 +361,9 @@ theorem exists_multilevel_sampleBudget_of_gt (bias V C : ℕ → ℝ) {α β γ 
     ring
   rw [add_mul]
   refine add_le_add ?_ ?_
-  · calc _ ≤ K' * ((2 : ℝ) ^ (2 * γ) / ((2 : ℝ) ^ γ - 1) * (2 * K') ^ (γ / α) *
-          ε ^ (-(γ / α))) := mul_le_mul_of_nonneg_left hA (by linarith)
-      _ ≤ K' * ((2 : ℝ) ^ (2 * γ) / ((2 : ℝ) ^ γ - 1) * (2 * K') ^ (γ / α) *
-          ε ^ (-2 - (γ - β) / α)) := by gcongr
-      _ = cA * ε ^ (-2 - (γ - β) / α) := by ring
+  · have : β / α ≤ 2 := (div_le_iff₀ hα).mpr (by linarith)
+    exact mul_sum_range_two_rpow_natCeil_le hα hγ (by linarith [sub_div γ β α]) hε hε1
+      (by linarith)
   · have h4 : 4 / ε ^ 2 = 4 * ε ^ (-2 : ℝ) := by rw [rpow_neg hε.le, rpow_two, div_eq_mul_inv]
     rw [h4, ← hεσ]
     calc 4 * ε ^ (-2 : ℝ) * (K' * _) ^ 2 ≤ 4 * ε ^ (-2 : ℝ) *
