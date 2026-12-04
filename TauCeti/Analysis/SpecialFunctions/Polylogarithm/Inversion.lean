@@ -84,7 +84,7 @@ private theorem polylog_neg_nat_succ_add_pow_mul_inv_of_eq_const (r : ℕ) (c : 
     rw [deriv_const, mul_zero, deriv_fun_add hdiff1 (hdiff2.const_mul _),
       deriv_const_mul _ hdiff2] at hderiv
     have h1 := polylog_neg_nat_succ r z
-    have h2 := mul_deriv_polylog_neg_nat_comp_inv r hz1
+    have h2 := mul_deriv_polylog_neg_nat_comp_inv r z
     linear_combination (norm := (rw [pow_succ]; ring)) h1 + hderiv - (-1 : ℂ) ^ r * h2
 
 /-- In strictly negative weights `-(r + 1)`, `polylog (-(r + 1)) z + (-1) ^ (r + 1) *
