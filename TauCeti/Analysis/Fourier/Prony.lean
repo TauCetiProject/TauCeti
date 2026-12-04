@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.Vandermonde
 public import TauCeti.LinearAlgebra.Matrix.Hankel
 
 import Mathlib.LinearAlgebra.Matrix.Nondegenerate
+import TauCeti.Algebra.Polynomial.Eval.Degree
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.InjOn
 import TauCeti.LinearAlgebra.Lagrange
 
@@ -56,18 +57,6 @@ noncomputable section
 open Polynomial Matrix Function Finset Lagrange
 
 namespace TauCeti
-
-/-- If two weighted power sums `∑ᵢ cᵢ zᵢ ^ k` and `∑ⱼ dⱼ wⱼ ^ k` agree for every `k < n`, then
-`∑ᵢ cᵢ f (zᵢ) = ∑ⱼ dⱼ f (wⱼ)` for every polynomial `f` of natural degree less than `n`. -/
-theorem sum_mul_eval_eq_of_sum_mul_pow_eq {R ι κ : Type*} [CommSemiring R] [Fintype ι]
-    [Fintype κ] {z c : ι → R} {w d : κ → R} {n : ℕ}
-    (h : ∀ k < n, ∑ i, c i * z i ^ k = ∑ j, d j * w j ^ k) {f : R[X]} (hf : f.natDegree < n) :
-    ∑ i, c i * f.eval (z i) = ∑ j, d j * f.eval (w j) := by
-  simp only [eval_eq_sum_range' hf, Finset.mul_sum]
-  rw [Finset.sum_comm, Finset.sum_comm (s := (univ : Finset κ))]
-  refine Finset.sum_congr rfl fun k hk => ?_
-  simp only [mul_left_comm (c _), mul_left_comm (d _), ← Finset.mul_sum,
-    h k (Finset.mem_range.mp hk)]
 
 /-- **Prony's method.** For distinct nodes `z` and nonzero weights `c` in an integral domain,
 with samples `h k = ∑ⱼ cⱼ zⱼ ^ k`: the Hankel matrix `hankelMatrix h M = (h (k + l))` factors as
