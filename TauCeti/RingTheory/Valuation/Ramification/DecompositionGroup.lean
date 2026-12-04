@@ -29,8 +29,10 @@ elements for the same `q` differ by inertia
 (`ValuationSubring.IsFrob.inv_mul_mem_inertiaGroup`). In particular the inertia group is
 normal in the decomposition group
 (`ValuationSubring.inertiaGroup.conj_mem_of_mem_decompositionGroup`), in fact a normal
-subgroup of it (`ValuationSubring.inertiaGroup_subgroupOf_normal`), and both groups
-conjugate under translation of the place (`ValuationSubring.decompositionGroup_smul`,
+subgroup of it
+(`ValuationSubring.normal_inertiaGroup_subgroupOf_decompositionGroup`), and both
+groups conjugate under translation of the place
+(`ValuationSubring.decompositionGroup_smul`,
 `ValuationSubring.inertiaGroup_smul`).
 
 Mathlib's `ValuationSubring.decompositionSubgroup` and `ValuationSubring.inertiaSubgroup`
@@ -249,11 +251,11 @@ theorem inertiaGroup.conj_mem_of_mem_decompositionGroup {σ g : Γ}
   rwa [(A.mem_decompositionGroup_iff Γ).mp hg] at h
 
 /-- **The inertia group is a normal subgroup of the decomposition group.** -/
-instance inertiaGroup_subgroupOf_normal :
-    ((A.inertiaGroup Γ).subgroupOf (A.decompositionGroup Γ)).Normal where
-  conj_mem x hx g := by
-    rw [Subgroup.mem_subgroupOf] at hx ⊢
-    exact ValuationSubring.inertiaGroup.conj_mem_of_mem_decompositionGroup Γ A hx g.property
+instance normal_inertiaGroup_subgroupOf_decompositionGroup :
+    ((A.inertiaGroup Γ).subgroupOf (A.decompositionGroup Γ)).Normal :=
+  (Subgroup.normal_subgroupOf_iff (A.inertiaGroup_le_decompositionGroup Γ)).mpr
+    fun _ _ hσ hg =>
+      ValuationSubring.inertiaGroup.conj_mem_of_mem_decompositionGroup Γ A hσ hg
 
 /-- **Conjugation of inertia groups.** The inertia group of the translated place
 `g • A` is the conjugate of the inertia group of `A` by `g`. -/
