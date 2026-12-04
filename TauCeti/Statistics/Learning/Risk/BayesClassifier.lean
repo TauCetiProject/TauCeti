@@ -15,7 +15,8 @@ The plug-in rule `bayesClassifier` thresholds a real-valued score at one half, a
 For an `IsRegressionFunction`, `classificationError_bayesClassifier` computes the
 risk of this rule via the conditional error integral. The excess-risk identity
 `classificationError_sub_bayesClassifier` weights disagreement with the rule by the
-conditional label margin, giving the comparison `classificationError_bayesClassifier_le`.
+conditional label margin, giving the comparison `classificationError_bayesClassifier_le` and the
+absolute score error bound `classificationError_bayesClassifier_sub_bayesClassifier_le`.
 
 ## References
 
@@ -149,5 +150,37 @@ theorem classificationError_bayesClassifier_le (hη : IsRegressionFunction P η)
       exact measureReal_mono hsub
     _ = classificationError P g := by
       simp only [classificationError_def, measureReal_def, measure_toMeasurable, E]
+
+/-- The excess `classificationError` of the plug-in rule `bayesClassifier ηhat` is at most twice
+its integrated absolute score error. Only the half-threshold set of `ηhat` needs to be measurable,
+and its absolute error relative to the regression function `η` must be integrable under the feature
+marginal (Devroye–Györfi–Lugosi, Theorem 2.2). -/
+theorem classificationError_bayesClassifier_sub_bayesClassifier_le
+    (hη : IsRegressionFunction P η) {ηhat : X → ℝ}
+    (hthreshold : MeasurableSet {x | 1 / 2 ≤ ηhat x})
+    (herr : Integrable (fun x ↦ |ηhat x - η x|) (P.map Prod.fst)) :
+    classificationError P (bayesClassifier ηhat) - classificationError P (bayesClassifier η) ≤
+      2 * ∫ x, |ηhat x - η x| ∂(P.map Prod.fst) := by
+  have hh : Measurable (bayesClassifier ηhat) := measurable_bayesClassifier hthreshold
+  rw [classificationError_sub_bayesClassifier hη hh, ← integral_const_mul]
+  refine integral_mono_of_nonneg ?_ (herr.const_mul 2) (ae_of_all _ fun x ↦ ?_)
+  · exact ae_of_all _ fun x ↦ by
+      dsimp only [Pi.zero_apply]
+      split <;> positivity
+  · dsimp only
+    split_ifs with hne
+    · rw [abs_le]
+      have hlo : -|ηhat x - η x| ≤ ηhat x - η x := neg_abs_le _
+      have hhi : ηhat x - η x ≤ |ηhat x - η x| := le_abs_self _
+      cases hηx : bayesClassifier η x
+      · have hhatle : 1 / 2 ≤ ηhat x := bayesClassifier_eq_true_iff.mp
+          (Bool.eq_true_of_not_eq_false (by simpa only [hηx] using hne))
+        have hηlt : η x < 1 / 2 := bayesClassifier_eq_false_iff.mp hηx
+        constructor <;> linarith
+      · have hhatlt : ηhat x < 1 / 2 := bayesClassifier_eq_false_iff.mp
+          (Bool.eq_false_of_not_eq_true (by simpa only [hηx] using hne))
+        have hηle : 1 / 2 ≤ η x := bayesClassifier_eq_true_iff.mp hηx
+        constructor <;> linarith
+    · positivity
 
 end TauCeti
