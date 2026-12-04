@@ -11,6 +11,7 @@ public import Mathlib.Geometry.Manifold.VectorBundle.Tangent
 public import TauCeti.Geometry.Manifold.PartitionOfUnity.Basic
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import Mathlib.Geometry.Manifold.Algebra.Monoid
+import TauCeti.Geometry.Manifold.Algebra.SmoothFunctions
 import TauCeti.Geometry.Manifold.BumpFunction
 
 /-!
@@ -294,8 +295,8 @@ maps the support of the remainder `(1 - ∑ ρ i) χ` away from `y`. The cutoff
 `χ = ∑ ρ i χ + (1 - ∑ ρ i) χ` thus splits into pieces supported in the sets `U (c i)` and a piece
 vanishing near the points of `supp χ` over `y`.
 
-The functions `ρ i` are subordinate to `U` and sum to one on a compact neighbourhood of
-`supp χ ∩ f⁻¹(y)` in `f⁻¹(O)` (`IsCompact.exists_finite_smooth_sum_eq_one_subordinate`). -/
+The proof takes `ρ` from `IsCompact.exists_finite_smooth_sum_eq_one_subordinate`, summing to one
+on a compact neighbourhood of `supp χ ∩ f⁻¹(y)` in `f⁻¹(O)`. -/
 theorem HasCompactSupport.exists_tsupport_subset_notMem_image_tsupport_one_sub_sum_mul
     [IsManifold I ∞ M] {χ : C^∞⟮I, M; ℝ⟯} (hχ : HasCompactSupport χ) {Y : Type*}
     [TopologicalSpace Y] [T1Space Y] {f : M → Y} (hf : Continuous f) {y : Y} {O : Set Y}
@@ -320,9 +321,7 @@ theorem HasCompactSupport.exists_tsupport_subset_notMem_image_tsupport_one_sub_s
   have hxL : x ∈ interior L := hKL ⟨tsupport_mul_subset_right hx, hxy⟩
   refine (notMem_tsupport_iff_eventuallyEq.2 ?_) (tsupport_mul_subset_left hx)
   filter_upwards [isOpen_interior.mem_nhds hxL] with w hw
-  change 1 - ContMDiffMap.coeFnRingHom (∑ i, ρ i) w = 0
-  rw [map_sum, Finset.sum_apply]
-  simp [h1 w (interior_subset hw)]
+  simp [ContMDiffMap.coe_sum, Finset.sum_apply, h1 w (interior_subset hw)]
 
 variable (I) in
 /-- Decompose a compactly supported `C^k` vector field `X` into a finite sum of compactly
