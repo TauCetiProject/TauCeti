@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.Perm.Cycle.Concrete
 public import TauCeti.RepresentationTheory.BrauerCharacter.Permutation
 public import TauCeti.RepresentationTheory.Symmetric.Standard
+public import TauCeti.RepresentationTheory.Symmetric.Three.Endomorphism
 
 /-!
 # Examples: the Brauer character of `Ind_1^{S₃}(1)` at `p = 2`
@@ -25,6 +26,10 @@ fixed points on `Fin 3` less one (`Representation.brauerCharacter_augmentationSu
 The standard representation is irreducible in characteristic `2`, since `3 ≠ 0` there
 (`TauCeti.isIrreducible_standardRepresentation_fin_three`), so the Brauer character of `k[S₃]` is
 twice the sum of the Brauer characters of these two simple modules at every element of `S₃`.
+
+Over `𝔽₂`, which splits `S₃` without containing a primitive cube root of unity, the standard
+representation is a simple module whose endomorphism ring is `𝔽₂`
+(`TauCeti.endAlgEquivStandardRepresentationFinThree`).
 -/
 
 public section
@@ -137,5 +142,14 @@ theorem brauerCharacter_regular_eq (g : Equiv.Perm (Fin 3)) :
     push_cast
     ring
   · simp [brauerCharacter_of_not_coprime 2 τ _ hg]
+
+-- Over `𝔽₂` the endomorphism ring of the standard representation of `S₃` is `𝔽₂`.
+noncomputable example :
+    ZMod 2 ≃ₐ[ZMod 2] IntertwiningMap (TauCeti.standardRepresentation (ZMod 2) (Fin 3))
+      (TauCeti.standardRepresentation (ZMod 2) (Fin 3)) :=
+  TauCeti.endAlgEquivStandardRepresentationFinThree (ZMod 2)
+
+-- Over `𝔽₂` the endomorphisms of the standard representation of `S₃` form a line.
+example := TauCeti.finrank_intertwiningMap_standardRepresentation_fin_three (k := ZMod 2)
 
 end TauCeti.Examples.BrauerCharacterPermutation

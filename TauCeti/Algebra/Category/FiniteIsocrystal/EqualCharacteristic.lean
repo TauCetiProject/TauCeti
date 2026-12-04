@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import TauCeti.Algebra.Category.FiniteIsocrystal.Splitting
 public import TauCeti.RingTheory.LaurentSeries.DifferenceEquation.Frobenius
 
@@ -44,10 +43,9 @@ theorem isSplitEpi_of_epi (hσ : σ.toRingEquiv = LaurentSeries.coefficientFrobe
 splits for positive coefficient Frobenius. -/
 noncomputable def splittingOfShortExact
     (hσ : σ.toRingEquiv = LaurentSeries.coefficientFrobenius p f)
-    (hf : 0 < f) (S : ShortComplex (FiniteIsocrystal σ)) (hS : S.ShortExact) : S.Splitting := by
-  letI := hS.epi_g
-  letI := isSplitEpi_of_epi hσ hf S.g
-  exact ShortComplex.Splitting.ofExactOfSection S hS.exact (section_ S.g)
-    (IsSplitEpi.id _) hS.mono_f
+    (hf : 0 < f) (S : ShortComplex (FiniteIsocrystal σ)) (hS : S.ShortExact) : S.Splitting :=
+  splittingOfShortExactOfSurjectiveSumMulIterate (fun s a ha => by
+    simpa only [hσ] using
+      LaurentSeries.surjective_sum_mul_coefficientFrobenius (p := p) hf a ha) S hS
 
 end TauCeti.FiniteIsocrystal

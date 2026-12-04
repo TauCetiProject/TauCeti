@@ -261,19 +261,12 @@ theorem exists_over_comp_left_eq_of_mem_fppfTopology {R : Type u} [CommRing R]
           eqToHom (algSpec_obj_left (R := CommRingCat.of R) (Opposite.op A)) = g := by
   let _ := (algSpec.fullyFaithful (R := CommRingCat.of R)).full
   let _ := (algSpec.fullyFaithful (R := CommRingCat.of R)).faithful
-  have : Scheme.fppfPrecoverage.HasIsos := ⟨fun g _ ↦ g.singleton_mem_fppfPrecoverage⟩
   rw [fppfTopology_def, Functor.mem_inducedTopology_iff_of_isCoverDense,
-    GrothendieckTopology.mem_over_iff,
-    Precoverage.mem_toGrothendieck_iff_of_isStableUnderComposition] at hS
-  obtain ⟨P, ⟨hsurj, -⟩, hPS⟩ := hS
-  rw [Scheme.jointlySurjectivePrecoverage,
-    Presieve.mem_comap_jointlySurjectivePrecoverage_iff] at hsurj
+    GrothendieckTopology.mem_over_iff] at hS
   have hleftA := algSpec_obj_left (R := CommRingCat.of R) (Opposite.op A)
-  obtain ⟨Z, g, hgP, hz⟩ := hsurj ((Scheme.forget_obj _).symm ▸ eqToHom hleftA.symm z₀)
-  simp only [Scheme.forget_obj, Scheme.forget_map, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk,
-    Set.mem_range] at hz
-  obtain ⟨z, hgz⟩ := hz
-  obtain ⟨B, ψ, hB, hψS, hfac⟩ := (Sieve.overEquiv_iff _ _).mp (hPS Z g hgP)
+  obtain ⟨Z, g, hgS, z, hgz⟩ :=
+    Scheme.exists_mem_range_of_mem_fppfTopology hS (eqToHom hleftA.symm z₀)
+  obtain ⟨B, ψ, hB, hψS, hfac⟩ := (Sieve.overEquiv_iff _ _).mp hgS
   refine ⟨Z, g ≫ ((algSpec (CommRingCat.of R)).obj (Opposite.op A)).hom, z,
     g ≫ eqToHom hleftA, B, ψ, hB, ?_, hψS, ?_⟩
   · rw [Scheme.Hom.comp_apply, hgz, ← Scheme.Hom.comp_apply, eqToHom_trans, eqToHom_refl]; rfl
