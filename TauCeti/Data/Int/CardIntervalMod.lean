@@ -116,11 +116,20 @@ theorem abs_card_Ioc_filter_modEq_sub_div_lt {r : ℕ} (hr : 0 < r) {a b : ℕ} 
   simpa only [Int.cast_natCast] using h
 
 /-- The number of indices `k < ⌊Y⌋₊` for which `u * (k + 1) ≡ a` modulo `q` differs
-from `Y / q` by at most one when `u` is coprime to the positive modulus `q`. -/
+from `Y / q` by at most one when `u` is coprime to `q`. -/
 theorem abs_card_range_filter_mul_succ_modEq_sub_div_le_one {K : Type*}
     [Field K] [LinearOrder K] [IsStrictOrderedRing K] [FloorSemiring K]
-    {q : ℕ} (hq : 0 < q) (a : ℕ) {u : ℕ} (hu : u.Coprime q) {Y : K} (hY : 0 ≤ Y) :
+    {q : ℕ} (a : ℕ) {u : ℕ} (hu : u.Coprime q) {Y : K} (hY : 0 ≤ Y) :
     |(#{k ∈ range ⌊Y⌋₊ | u * (k + 1) ≡ a [MOD q]} : K) - Y / q| ≤ 1 := by
+  rcases Nat.eq_zero_or_pos q with rfl | hq
+  · have hu' : u = 1 := by simpa [Nat.Coprime] using hu
+    have hcard : #{k ∈ range ⌊Y⌋₊ | u * (k + 1) ≡ a [MOD 0]} ≤ 1 := by
+      apply Finset.card_le_one.mpr
+      intro k hk l hl
+      simp only [mem_filter, hu', one_mul, Nat.modEq_zero_iff] at hk hl
+      exact Nat.add_right_cancel (hk.2.trans hl.2.symm)
+    rw [Nat.cast_zero, div_zero, sub_zero, abs_of_nonneg (Nat.cast_nonneg _)]
+    exact_mod_cast hcard
   have hgcd : (u : ℤ).gcd q = 1 := by simpa using hu
   obtain ⟨b, _, hb⟩ := Int.exists_dvd_progressionTerm_iff_modEq ((u : ℤ) - a) hq hgcd
   have hcong (k : ℕ) : u * (k + 1) ≡ a [MOD q] ↔ k ≡ b [MOD q] := by

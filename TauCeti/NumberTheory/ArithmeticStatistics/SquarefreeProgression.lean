@@ -71,7 +71,7 @@ private theorem mem_residueInterval {q a n : ℕ} {X : ℝ} (hX : 0 ≤ X) :
   simp only [Finset.mem_filter, Finset.mem_Ioc, Nat.le_floor_iff hX, and_assoc]
   rw [Nat.ModEq]
 
-private theorem abs_weighted_card_sub_le_one {q a : ℕ} (hq : 0 < q) (ha : a.Coprime q)
+private theorem abs_weighted_card_sub_le_one {q a : ℕ} (ha : a.Coprime q)
     {X : ℝ} (hX₀ : 0 ≤ X) (d : ℕ) :
     |(ArithmeticFunction.moebius d : ℝ) *
         ((residueInterval q a X).filter (fun n => d ^ 2 ∣ n)).card -
@@ -87,7 +87,7 @@ private theorem abs_weighted_card_sub_le_one {q a : ℕ} (hq : 0 < q) (ha : a.Co
       ring
     rw [residueInterval, hCard, he, ← mul_sub]
     refine (ArithmeticFunction.abs_moebius_mul_le _ _).trans ?_
-    exact Nat.abs_card_range_filter_mul_succ_modEq_sub_div_le_one hq a (hcop.pow_left 2) hY
+    exact Nat.abs_card_range_filter_mul_succ_modEq_sub_div_le_one a (hcop.pow_left 2) hY
   · have hEmpty : (residueInterval q a X).filter (fun n ↦ d ^ 2 ∣ n) = ∅ := by
       apply Finset.filter_eq_empty_iff.mpr
       intro n hn hdn
@@ -98,7 +98,7 @@ private theorem abs_weighted_card_sub_le_one {q a : ℕ} (hq : 0 < q) (ha : a.Co
       exact hcop (hn'.of_dvd_left ((dvd_pow_self d two_ne_zero).trans hdn))
     simp [hEmpty, coprimeMoebiusTerm, hcop]
 
-private theorem abs_squarefree_card_sub_div_mul_sum_le {q a : ℕ} (hq : 0 < q) (ha : a.Coprime q)
+private theorem abs_squarefree_card_sub_div_mul_sum_le {q a : ℕ} (ha : a.Coprime q)
     {X : ℝ} (hX₀ : 0 ≤ X) :
     |(((residueInterval q a X).filter Squarefree).card : ℝ) -
       (X / q) * ∑ d ∈ Finset.range (⌊Real.sqrt X⌋₊ + 1), coprimeMoebiusTerm q d| ≤
@@ -134,7 +134,7 @@ private theorem abs_squarefree_card_sub_div_mul_sum_le {q a : ℕ} (hq : 0 < q) 
   calc
     _ ≤ ∑ d ∈ D, |(ArithmeticFunction.moebius d : ℝ) * A d - (X / q) * coprimeMoebiusTerm q d| :=
     Finset.abs_sum_le_sum_abs _ _
-    _ ≤ ∑ _d ∈ D, (1 : ℝ) := Finset.sum_le_sum fun d _ => abs_weighted_card_sub_le_one hq ha hX₀ d
+    _ ≤ ∑ _d ∈ D, (1 : ℝ) := Finset.sum_le_sum fun d _ => abs_weighted_card_sub_le_one ha hX₀ d
     _ = _ := by simp [D, T, Finset.sum_const, nsmul_eq_mul, Nat.cast_add]
 
 private theorem div_mul_one_div_natFloor_sqrt_le_two_mul_sqrt {q : ℕ} (hq : 0 < q)
@@ -191,7 +191,7 @@ private theorem abs_squarefree_residue_count_sub_le_of_one_le {q a : ℕ} (hq : 
   calc
     _ ≤ |((S.filter Squarefree).card : ℝ) - M| + |M - Z| := abs_sub_le _ _ _
     _ ≤ (T : ℝ) + 1 + 2 * Real.sqrt X :=
-      add_le_add (abs_squarefree_card_sub_div_mul_sum_le hq ha hX₀)
+      add_le_add (abs_squarefree_card_sub_div_mul_sum_le ha hX₀)
         (hTailError.trans (div_mul_one_div_natFloor_sqrt_le_two_mul_sqrt hq hX))
     _ ≤ _ := by linarith only [hTle, hsqrt]
 
