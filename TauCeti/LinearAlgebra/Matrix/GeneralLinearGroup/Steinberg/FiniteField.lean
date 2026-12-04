@@ -19,6 +19,12 @@ trivial. The diagonal-subgroup description of the symbol subgroup then gives inj
 stable Steinberg projection on the diagonal subgroup. Consequently the projection is injective
 precisely when its kernel is contained in the diagonal subgroup.
 
+The finite-field vanishing theorem for `K₂` is due to Robert Steinberg (Milnor, Corollary 9.13).
+The comparison with the tensor-symbol presentation was motivated by the formalization of this
+corollary in `unconditional/CFSGOutsideClean/MilnorK2.lean` of
+[AxiomMath/CFSG-applications](https://github.com/AxiomMath/CFSG-applications), revision
+`3e9c51c6670343c4a740818fa1027f5fe3252b7b`.
+
 ## Main results
 
 * `TauCeti.steinbergSymbol_eq_one_of_finite`: all stable Steinberg symbols vanish.
@@ -32,6 +38,8 @@ precisely when its kernel is contained in the diagonal subgroup.
 
 ## References
 
+* J. Milnor, *Introduction to Algebraic K-Theory*, Annals of Mathematics Studies 72 (1971), §9,
+  Corollary 9.13.
 * C. A. Weibel, *The K-book: An Introduction to Algebraic K-Theory*, Chapter III, Corollary 6.1.1.
 -/
 
@@ -45,7 +53,7 @@ variable {F : Type*} [Field F] [Finite F]
 @[simp]
 theorem steinbergSymbol_eq_one_of_finite (u v : Fˣ) (huv : Commute u v) :
     steinbergSymbol u v huv = 1 :=
-  congrArg Additive.toMul ((SymbolGroup.isSteinbergPairing_steinbergSymbol F).eq_zero_of_finite u v)
+  ofMul_eq_zero.mp ((SymbolGroup.isSteinbergPairing_steinbergSymbol F).eq_zero_of_finite u v)
 
 namespace AlgebraicK2
 
