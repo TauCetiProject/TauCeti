@@ -6,15 +6,25 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.GeneratingVector.Signature
-public import TauCeti.GroupTheory.PresentedGroup
+public import Mathlib.GroupTheory.PresentedGroup
 import Mathlib.GroupTheory.Commutator.Basic
 
 /-!
 # Presented signature groups
 
-Using `Signature` and `PresentedGroup`, this file defines `SignatureGroup` and its universal
-property `SignatureGroup.homEquiv`. In genus zero,
-`SignatureGroup.lift_C_castLE_surjective_of_h_eq_zero` drops the last peripheral generator.
+The standard orbifold group `SignatureGroup σ` has presentation
+`⟨a_i, b_i, c_j | c_j ^ m_j, ∏ ⁅a_i, b_i⁆ ∏ c_j⟩`. Its universal property
+`SignatureGroup.homEquiv` identifies homomorphisms to any group with tuples satisfying those
+relations. For finite targets, the surjective maps whose peripheral images have the prescribed
+exact orders give generating vectors for surface actions of signature `σ`.
+In genus zero, `SignatureGroup.lift_C_castLE_surjective_of_h_eq_zero` drops the last peripheral
+generator.
+
+## References
+
+* T. Breuer, *Characters and Automorphism Groups of Compact Riemann Surfaces*,
+  Theorem 3.2 and §3.3.
+* S. A. Broughton, *Classifying finite group actions on surfaces of low genus*, §§1–2.
 -/
 
 public section
@@ -60,12 +70,23 @@ def B (i : Fin σ.h) : SignatureGroup σ := PresentedGroup.of (Sum.inr (Sum.inl 
 /-- The peripheral generator at branch point `j` in the signature group. -/
 def C (j : Fin σ.r) : SignatureGroup σ := PresentedGroup.of (Sum.inr (Sum.inr j))
 
+/-- The generator from the first handle summand is `A i`. -/
+@[simp] theorem of_inl (i : Fin σ.h) :
+    PresentedGroup.of (rels := signatureRelators σ) (Sum.inl i) = A i := (rfl)
+
+/-- The generator from the second handle summand is `B i`. -/
+@[simp] theorem of_inr_inl (i : Fin σ.h) :
+    PresentedGroup.of (rels := signatureRelators σ) (Sum.inr (Sum.inl i)) = B i := (rfl)
+
+/-- The generator from the peripheral summand is `C j`. -/
+@[simp] theorem of_inr_inr (j : Fin σ.r) :
+    PresentedGroup.of (rels := signatureRelators σ) (Sum.inr (Sum.inr j)) = C j := (rfl)
+
 /-- The peripheral generator `C j` satisfies the power relation prescribed by `σ.m j`. -/
 @[simp] theorem C_pow (j : Fin σ.r) : C j ^ σ.m j = 1 := by
   have h := PresentedGroup.one_of_mem (rels := signatureRelators σ)
     (mem_signatureRelators_iff.mpr (Or.inl ⟨j, rfl⟩))
-  rw [map_pow] at h
-  exact h
+  simpa only [map_pow, ← PresentedGroup.of.eq_def, of_inr_inr] using h
 
 /-- The ordered product of the handle commutators followed by the peripheral generators is
 trivial in the signature group. -/
@@ -73,9 +94,8 @@ trivial in the signature group. -/
     (List.ofFn fun i ↦ ⁅A (σ := σ) i, B i⁆).prod * (List.ofFn (C (σ := σ))).prod = 1 := by
   have h := PresentedGroup.one_of_mem (rels := signatureRelators σ)
     (mem_signatureRelators_iff.mpr (Or.inr rfl))
-  simp only [map_mul, map_list_prod, List.map_ofFn, Function.comp_def,
-    map_commutatorElement] at h
-  exact h
+  simpa only [map_mul, map_list_prod, List.map_ofFn, Function.comp_def,
+    map_commutatorElement, ← PresentedGroup.of.eq_def, of_inl, of_inr_inl, of_inr_inr] using h
 
 /-- Possible images of the signature generators in `G`, subject to the surface and power
 relations, with no generation or exact order condition. -/
@@ -94,6 +114,15 @@ relations, with no generation or exact order condition. -/
 section
 
 variable {G : Type*} [Group G]
+
+/-- Homomorphisms out of the signature group agree if they agree on each family of generators. -/
+@[ext] theorem hom_ext {f g : SignatureGroup σ →* G} (ha : ∀ i, f (A i) = g (A i))
+    (hb : ∀ i, f (B i) = g (B i)) (hc : ∀ j, f (C j) = g (C j)) : f = g := by
+  apply PresentedGroup.ext
+  rintro (i | i | j)
+  · simpa only [of_inl] using ha i
+  · simpa only [of_inr_inl] using hb i
+  · simpa only [of_inr_inr] using hc j
 
 /-- Evaluation on `A`, `B`, and `C` identifies homomorphisms from the signature group to `G`
 with tuples satisfying its defining relations. -/
@@ -115,12 +144,14 @@ def homEquiv : (SignatureGroup σ →* G) ≃ HomTuple σ G where
     · simpa only [map_mul, map_list_prod, List.map_ofFn, Function.comp_def,
         map_commutatorElement, FreeGroup.lift_apply_of, Sum.elim_inl, Sum.elim_inr]
         using t.surface_relation)
-  left_inv f := PresentedGroup.ext fun
-    | .inl _ => PresentedGroup.toGroup.of _
-    | .inr (.inl _) => PresentedGroup.toGroup.of _
-    | .inr (.inr _) => PresentedGroup.toGroup.of _
+  left_inv f := by
+    apply hom_ext <;> intro i <;>
+      simp only [← of_inl, ← of_inr_inl, ← of_inr_inr, PresentedGroup.toGroup.of,
+        Sum.elim_inl, Sum.elim_inr]
   right_inv t := by
-    apply HomTuple.ext <;> funext i <;> exact PresentedGroup.toGroup.of _
+    apply HomTuple.ext <;> funext i <;>
+      simp only [← of_inl, ← of_inr_inl, ← of_inr_inr, PresentedGroup.toGroup.of,
+        Sum.elim_inl, Sum.elim_inr]
 
 /-- The first handle entry of `homEquiv f` is the image of `A i`. -/
 @[simp] theorem homEquiv_apply_a (f : SignatureGroup σ →* G) (i : Fin σ.h) :
@@ -158,7 +189,8 @@ theorem closure_range_generators :
   rw [Set.union_assoc, ← Set.Sum.elim_range, ← Set.Sum.elim_range]
   have h : Sum.elim (A (σ := σ)) (Sum.elim B C) = PresentedGroup.of := by
     funext x
-    rcases x with (i | i | j) <;> rfl
+    rcases x with (i | i | j) <;>
+      simp only [Sum.elim_inl, Sum.elim_inr, of_inl, of_inr_inl, of_inr_inr]
   rw [h, PresentedGroup.closure_range_of]
 
 /-- In genus zero with `n + 1` peripheral generators, the last is the inverse of the ordered
