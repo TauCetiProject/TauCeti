@@ -86,12 +86,11 @@ noncomputable abbrev unitMixedComplex : MixedComplex (ModuleCat R) :=
   (MixedComplex.ofComplex _).obj
     ((HomologicalComplex.single _ (ComplexShape.down ℤ) 0).obj (ModuleCat.of R R))
 
-open ComplexShape in
 /-- The degree-zero identification of the normalized Hochschild mixed complex of `R` over itself
 with `R`, through `zeroEquiv`. -/
 noncomputable def mixedComplexXZeroIso : (mixedComplex R R).complex.X 0 ≅ ModuleCat.of R R :=
-  eqToIso (by rw [mixedComplex_complex]; rfl) ≪≫
-    (chainComplex R R).extendXIso _ (embeddingDownNatDownInt_f 0) ≪≫ chainComplexXIso R R 0 ≪≫
+  eqToIso (congrArg (·.X 0) (mixedComplex_complex R R)) ≪≫
+    (chainComplex R R).extendXIso _ (i' := 0) (by simp) ≪≫ chainComplexXIso R R 0 ≪≫
     (zeroEquiv R R).toModuleIso
 
 /-- The normalized Hochschild mixed complex of `R` over itself is isomorphic to `(R, 0, 0)`. -/
@@ -115,14 +114,11 @@ noncomputable def mixedComplexIso : mixedComplex R R ≅ unitMixedComplex R :=
         · exact ((isZero_mixedComplex_X R h).eq_of_src _ _).symm
       · rw [(mixedComplex R R).shape_B i j hij, zero_comp])
 
-/-- **Check** (RefinedTraceMethods §1.2): the mixed complex of `R` as an `R`-algebra is
-quasi-isomorphic to `(R, 0, 0)`. -/
+/-- The normalized Hochschild mixed complex of `R` over itself is quasi-isomorphic to
+`(R, 0, 0)`. -/
 theorem quasiIso_mixedComplexIso :
-    MixedComplex.quasiIso (ModuleCat R) (mixedComplexIso R).hom :=
-  by
-    rw [MixedComplex.mem_quasiIso_iff]
-    have : IsIso (mixedComplexIso R).hom.hom :=
-      inferInstanceAs (IsIso ((MixedComplex.forget _).map (mixedComplexIso R).hom))
-    exact quasiIso_of_isIso _
+    MixedComplex.quasiIso (ModuleCat R) (mixedComplexIso R).hom := by
+  rw [MixedComplex.mem_quasiIso_iff, mixedComplexIso, MixedComplex.isoMk_hom_hom]
+  infer_instance
 
 end TauCeti.Examples.HochschildSelf

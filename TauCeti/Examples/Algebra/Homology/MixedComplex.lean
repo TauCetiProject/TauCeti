@@ -71,8 +71,9 @@ noncomputable def twoTermBFamily (i j : ℤ) : (twoTermComplex k).X i ⟶ (twoTe
 lemma twoTermBFamily_zero_one : twoTermBFamily k 0 1 = twoTermB k := by
   simp [twoTermBFamily]
 
-lemma twoTermBFamily_of_ne {i j : ℤ} (h : ¬ (i = 0 ∧ j = 1)) : twoTermBFamily k i j = 0 :=
-  by simp [twoTermBFamily, h]
+lemma twoTermBFamily_eq_zero_of_not {i j : ℤ} (h : ¬ (i = 0 ∧ j = 1)) :
+    twoTermBFamily k i j = 0 := by
+  simp [twoTermBFamily, h]
 
 /-- `b² = 0` holds, as in every chain complex. -/
 example (i j l : ℤ) : (twoTermComplex k).d i j ≫ (twoTermComplex k).d j l = 0 :=
@@ -80,21 +81,21 @@ example (i j l : ℤ) : (twoTermComplex k).d i j ≫ (twoTermComplex k).d j l = 
 
 /-- `B` raises degree by one. -/
 lemma twoTermBFamily_shape (i j : ℤ) (h : i + 1 ≠ j) : twoTermBFamily k i j = 0 :=
-  twoTermBFamily_of_ne k (by omega)
+  twoTermBFamily_eq_zero_of_not k (by omega)
 
 /-- `B² = 0`. -/
-lemma twoTermBFamily_comp (i j l : ℤ) : twoTermBFamily k i j ≫ twoTermBFamily k j l = 0 := by
+lemma twoTermBFamily_comp_twoTermBFamily (i j l : ℤ) :
+    twoTermBFamily k i j ≫ twoTermBFamily k j l = 0 := by
   by_cases h : i = 0 ∧ j = 1
-  · rw [twoTermBFamily_of_ne k (i := j) (j := l) (by omega), comp_zero]
-  · rw [twoTermBFamily_of_ne k h, zero_comp]
+  · rw [twoTermBFamily_eq_zero_of_not k (i := j) (j := l) (by omega), comp_zero]
+  · rw [twoTermBFamily_eq_zero_of_not k h, zero_comp]
 
 /-- `bB + Bb` is the identity in degree `0`. -/
-lemma twoTerm_d_B_add_B_d_zero :
+lemma twoTerm_d_B_add_B_d_zero_eq_id :
     (twoTermComplex k).d 0 (0 - 1) ≫ twoTermBFamily k (0 - 1) 0 +
       twoTermBFamily k 0 (0 + 1) ≫ (twoTermComplex k).d (0 + 1) 0 = 𝟙 _ := by
-  rw [twoTermBFamily_of_ne k (by omega), comp_zero, zero_add, zero_add, twoTermBFamily_zero_one,
-    HomologicalComplex.double_d _ _ (by simp)]
-  simp [twoTermB]
+  simp [twoTermBFamily_eq_zero_of_not, twoTermBFamily_zero_one, HomologicalComplex.double_d,
+    twoTermB]
 
 /-- For nonzero `k`, the relation `bB + Bb = 0` fails in degree `0`, so the two-term complex with
 `B` the identity is not a mixed complex. -/
@@ -103,7 +104,7 @@ theorem not_d_B_add_B_d [Nontrivial k] :
       twoTermBFamily k i (i + 1) ≫ (twoTermComplex k).d (i + 1) i = 0 := by
   intro h
   have h0 := h 0
-  rw [twoTerm_d_B_add_B_d_zero] at h0
+  rw [twoTerm_d_B_add_B_d_zero_eq_id] at h0
   have hX : ¬ IsZero ((twoTermComplex k).X 0) := fun hz ↦
     not_subsingleton k (ModuleCat.isZero_iff_subsingleton.1
       (hz.of_iso (HomologicalComplex.doubleXIso₁ _ _ (by simp)).symm))
