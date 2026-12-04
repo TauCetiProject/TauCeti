@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Ring.QPochhammer.Basic
 public import TauCeti.NumberTheory.HeckeRing.GLn.HeckePolynomial.Basic
 
-import Mathlib.Algebra.Polynomial.RingDivision
 import TauCeti.Algebra.Polynomial.Reverse
 import TauCeti.Algebra.Ring.QPochhammer.Polynomial
 
@@ -24,10 +23,6 @@ factorization of reciprocal Hecke polynomials translates via polynomial reflecti
 
 ## Main results
 
-* `TauCeti.coeff_reflect_glnHeckePolynomial`, `TauCeti.coeff_reflect_glnHeckePolynomial_of_lt`:
-  coefficients of the reciprocal Hecke polynomial `(glnHeckePolynomial n q T).reflect n`.
-* `TauCeti.reflect_glnHeckePolynomial_comp_C_mul_X`: rescaling `X ↦ a X` on the reciprocal Hecke
-  polynomial twists the eigenvalues `Tᵢ ↦ a^i Tᵢ`.
 * `TauCeti.glnHeckePolynomial_pow_mul_eq_mul_prod_X_sub_C`,
   `TauCeti.scaleRoots_glnHeckePolynomial_eq_mul_prod_X_sub_C`,
   `TauCeti.scaleRoots_glnHeckePolynomial_eq_mul_prod_X_sub_C_of_eval`: factorization of the
@@ -47,42 +42,9 @@ namespace TauCeti
 
 open Finset Polynomial
 
-section Ring
-
-variable {A : Type*} [Ring A] {n : ℕ}
-
-/-- The `i`-th coefficient of the reciprocal Hecke polynomial `(glnHeckePolynomial n q T).reflect n`
-is `(-1)^i q^{i(i-1)/2} Tᵢ`. -/
-theorem coeff_reflect_glnHeckePolynomial (q : A) (T : Fin (n + 1) → A) (i : Fin (n + 1)) :
-    ((glnHeckePolynomial n q T).reflect n).coeff i =
-      (-1) ^ (i : ℕ) * q ^ (i : ℕ).choose 2 * T i := by
-  rw [coeff_reflect, revAt_le i.is_le, coeff_glnHeckePolynomial]
-
-/-- The reciprocal Hecke polynomial `(glnHeckePolynomial n q T).reflect n` has no coefficients
-beyond degree `n`. -/
-theorem coeff_reflect_glnHeckePolynomial_of_lt (q : A) (T : Fin (n + 1) → A) {k : ℕ} (hk : n < k) :
-    ((glnHeckePolynomial n q T).reflect n).coeff k = 0 := by
-  rw [coeff_reflect, revAt_eq_self_of_lt hk, coeff_glnHeckePolynomial_of_lt q T hk]
-
-end Ring
-
 section CommRing
 
 variable {A : Type*} [CommRing A]
-
-/-- Substituting `a X` into the reciprocal Hecke polynomial twists the eigenvalues `Tᵢ` by `a^i`. -/
-theorem reflect_glnHeckePolynomial_comp_C_mul_X {n : ℕ} (q a : A) (T : Fin (n + 1) → A) :
-    ((glnHeckePolynomial n q T).reflect n).comp (C a * X) =
-      (glnHeckePolynomial n q fun i ↦ a ^ (i : ℕ) * T i).reflect n := by
-  ext k
-  rw [comp_C_mul_X_coeff]
-  rcases le_or_gt k n with hk | hk
-  · let i : Fin (n + 1) := ⟨k, Nat.lt_succ_of_le hk⟩
-    rw [show k = (i : ℕ) from rfl, coeff_reflect_glnHeckePolynomial,
-      coeff_reflect_glnHeckePolynomial]
-    ring
-  · rw [coeff_reflect_glnHeckePolynomial_of_lt q T hk, zero_mul,
-      coeff_reflect_glnHeckePolynomial_of_lt q _ hk]
 
 /-- If the reciprocal Hecke polynomial of `T'` factors as the rescaled reciprocal Hecke polynomial
 of `T` times a `q`-Pochhammer factor, with `μ * a = 1`, then twisting `T'` by `a^i` factors as
