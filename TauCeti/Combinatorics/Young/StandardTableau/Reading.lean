@@ -180,27 +180,23 @@ theorem colSuperstandard_apply_val (μ : YoungDiagram) (c : ↥μ.cells) :
     (colSuperstandard μ c).val = YoungDiagram.readingIndex μ.transpose c.val.swap := by
   rw [colSuperstandard, transposeEquiv_symm_apply_val, rowSuperstandard_apply_val]
 
-/-- Column indices in the column-reading tableau are monotone in the labels. -/
-theorem monotone_colIndex_colSuperstandard :
-    Monotone (YoungTableau.colIndex (colSuperstandard μ).toTableau) := by
-  intro a b hab
-  obtain ⟨c, rfl⟩ := (colSuperstandard μ).surjective a
-  obtain ⟨e, rfl⟩ := (colSuperstandard μ).surjective b
-  simp only [← toTableau_apply, YoungTableau.colIndex_apply]
-  by_contra h
-  have hlt := YoungDiagram.readingIndex_lt_readingIndex_of_fst_lt
-    (μ := μ.transpose) (c := e.val.swap) (d := c.val.swap)
-    (by simp) (not_le.mp h)
-  have hval := Fin.le_def.mp hab
-  simp only [colSuperstandard_apply_val] at hval
-  omega
-
 /-- Transposing the column-superstandard tableau of `μ` gives the row-superstandard tableau of the
 transposed diagram: this is the defining property of `colSuperstandard`. -/
 @[simp]
 theorem transpose_colSuperstandard (μ : YoungDiagram) :
     (colSuperstandard μ).transpose = rowSuperstandard μ.transpose := by
   rw [colSuperstandard, ← transposeEquiv_apply, Equiv.apply_symm_apply]
+
+/-- Column indices in the column-reading tableau are monotone in the labels. -/
+theorem monotone_colIndex_colSuperstandard :
+    Monotone (YoungTableau.colIndex (colSuperstandard μ).toTableau) := by
+  intro a b hab
+  have h := monotone_rowIndex_rowSuperstandard (μ := μ.transpose)
+    ((Fin.cast_le_cast _).mpr hab :
+      Fin.cast (YoungDiagram.card_transpose μ).symm a ≤
+        Fin.cast (YoungDiagram.card_transpose μ).symm b)
+  simpa only [← transpose_colSuperstandard μ, transpose_toTableau,
+    YoungTableau.rowIndex_transpose, Fin.cast_cast, Fin.cast_eq_self] using h
 
 /-- Every Young diagram carries a standard Young tableau. -/
 instance instNonempty (μ : YoungDiagram) : Nonempty (StandardYoungTableau μ) :=

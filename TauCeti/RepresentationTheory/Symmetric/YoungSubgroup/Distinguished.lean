@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Young.RowStandardTableau
 public import TauCeti.Combinatorics.Young.StandardTableau.Order
-public import TauCeti.RepresentationTheory.Symmetric.YoungSubgroup.Parabolic
+public import TauCeti.RepresentationTheory.Symmetric.YoungSubgroup.RowStandardTableau
 
 /-!
 # Distinguished row-column matchings
@@ -46,44 +45,38 @@ private theorem rowIndex_inv_colSuperstandard
   let c := colSuperstandard μ
   have hc' := (isMinimalCosetRep_levelParabolicSet_iff
     monotone_colIndex_colSuperstandard).mp hc
-  have hrow (j : ℕ) :
-      ∀ i : Fin (μ.colLen j),
-        rowIndex r.toTableau (d⁻¹ (c ⟨(i, j), YoungDiagram.mem_iff_lt_colLen.mpr i.isLt⟩)) = i := by
-    let f (i : Fin (μ.colLen j)) : Fin (μ.colLen j) :=
-      ⟨rowIndex r.toTableau (d⁻¹ (c ⟨(i, j), YoungDiagram.mem_iff_lt_colLen.mpr i.isLt⟩)), by
-        have he := hmatch (d⁻¹ (c ⟨(i, j), YoungDiagram.mem_iff_lt_colLen.mpr i.isLt⟩))
-        simp only [c, Equiv.Perm.inv_def, Equiv.apply_symm_apply,
-          ← StandardYoungTableau.toTableau_apply, colIndex_apply] at he
-        simpa only [r, c, Equiv.Perm.inv_def, ← StandardYoungTableau.toTableau_apply,
-          ← he] using YoungDiagram.mem_iff_lt_colLen.mp
-            (rowIndex_colIndex_mem r.toTableau
-              (d⁻¹ (c ⟨(i, j), YoungDiagram.mem_iff_lt_colLen.mpr i.isLt⟩)))⟩
-    have hf : StrictMono f := by
-      intro a b hab
-      have hd := hc' (c.col_strict (Fin.lt_def.mp hab)
-        (YoungDiagram.mem_iff_lt_colLen.mpr b.isLt))
-        (by simp only [c, ← StandardYoungTableau.toTableau_apply, colIndex_apply])
-      have hle := monotone_rowIndex_rowSuperstandard hd.le
-      apply Fin.mk_lt_mk.mpr
-      refine lt_of_le_of_ne hle ?_
-      intro he
-      have heq := (rowIndex_colIndex_injective r.toTableau) (Prod.ext he (by
-        simp only [r, ← hmatch, Equiv.Perm.inv_def, Equiv.apply_symm_apply,
-          c, ← StandardYoungTableau.toTableau_apply, colIndex_apply]))
-      have heq' := c.injective (d.symm.injective heq)
-      exact (ne_of_lt hab) (Fin.ext (congrArg (fun p : ↥μ.cells => p.val.1) heq'))
-    intro i
-    exact congrArg Fin.val (congrFun hf.eq_id i)
-  obtain ⟨⟨⟨i, j⟩, hij⟩, rfl⟩ := c.surjective k
-  simpa only [r, c, ← StandardYoungTableau.toTableau_apply, rowIndex_apply] using
-    hrow j ⟨i, YoungDiagram.mem_iff_lt_colLen.mp hij⟩
+  let s : RowStandardTableau μ.transpose :=
+    { toTableau := YoungTableau.transpose (relabel d⁻¹ c.toTableau)
+      row_strict' := fun h hmem => by
+        simp only [YoungTableau.transpose_apply, YoungDiagram.transposeCellsEquiv_apply,
+          relabel_apply, Fin.cast_lt_cast]
+        exact hc' (c.col_strict h (YoungDiagram.mem_transpose.mp hmem))
+          (by simp only [c, colIndex_apply, Prod.swap]) }
+  have ht : Monotone (colIndex (YoungTableau.transpose r.toTableau)) := by
+    intro a b hab
+    simpa only [colIndex_transpose, r, rowIndex_rowSuperstandard] using
+      Fin.le_def.mp (youngBlock_mono (shapePartition μ) ((Fin.cast_le_cast _).mpr hab))
+  have hs : Function.Injective fun k =>
+      (rowIndex s.toTableau k, colIndex (YoungTableau.transpose r.toTableau) k) := by
+    intro a b hab
+    simp only [s, rowIndex_transpose, colIndex_relabel, inv_inv,
+      colIndex_transpose] at hab
+    have heq := rowIndex_colIndex_injective r.toTableau
+      (Prod.ext (congrArg Prod.snd hab) (by
+        simpa only [r, c, hmatch] using congrArg Prod.fst hab))
+    exact Fin.cast_injective _ heq
+  have h := congrFun (s.colIndex_eq_of_monotone_of_injective
+    (YoungTableau.transpose r.toTableau) ht hs)
+    (Fin.cast (YoungDiagram.card_transpose μ).symm (d⁻¹ k))
+  simpa only [s, colIndex_transpose, rowIndex_relabel, inv_inv,
+    Fin.cast_cast, Fin.cast_eq_self, Equiv.Perm.inv_def, Equiv.symm_apply_apply, r, c] using h
 
 /-- Among representatives minimal on both prescribed sides, collision-freeness is equivalent
 to being the row-reading-to-column-reading permutation. -/
-theorem injective_rowIndex_colIndex_iff_of_isMinimalCosetRep
+theorem injective_rowIndex_colIndex_iff_eq_relabelPerm
     {d : Equiv.Perm (Fin μ.card)}
     (hr : (permCoxeterSystem μ.card).IsMinimalCosetRep
-      (levelParabolicSet (rowIndex (rowSuperstandard μ).toTableau)) d)
+      (youngParabolicSet (shapePartition μ)) d)
     (hc : (permCoxeterSystem μ.card).IsMinimalCosetRep
       (levelParabolicSet (colIndex (colSuperstandard μ).toTableau)) d⁻¹) :
     Function.Injective (fun k => (rowIndex (rowSuperstandard μ).toTableau k,
@@ -93,23 +86,19 @@ theorem injective_rowIndex_colIndex_iff_of_isMinimalCosetRep
   · intro hinj
     let r := StandardYoungTableau.rowSuperstandard μ
     let c := StandardYoungTableau.colSuperstandard μ
-    have hr' := (isMinimalCosetRep_levelParabolicSet_iff monotone_rowIndex_rowSuperstandard).mp hr
-    let s : RowStandardTableau μ :=
-      { toTableau := relabel d r.toTableau
-        row_strict' := fun h hmem => by
-          simp only [relabel_apply]
-          exact hr' (r.row_strict h hmem)
-            (by simp only [r, rowIndex_apply]) }
+    let s := RowStandardTableau.ofIsMinimalCosetRep hr
     have hs : Function.Injective fun k => (rowIndex s.toTableau k, colIndex c.toTableau k) := by
       intro a b hab
       apply d.symm.injective
       apply hinj
-      simpa only [s, rowIndex_relabel, Equiv.Perm.inv_def, Equiv.apply_symm_apply] using hab
+      simpa only [s, RowStandardTableau.toTableau_ofIsMinimalCosetRep, rowIndex_relabel,
+        Equiv.Perm.inv_def, Equiv.apply_symm_apply] using hab
     have hcol := s.colIndex_eq_of_monotone_of_injective c.toTableau
       monotone_colIndex_colSuperstandard hs
     have hmatch (k : Fin μ.card) : colIndex c.toTableau (d k) = colIndex r.toTableau k := by
       have h := congrFun hcol (d k)
-      simpa only [s, colIndex_relabel, Equiv.Perm.inv_def, Equiv.symm_apply_apply] using h
+      simpa only [s, RowStandardTableau.toTableau_ofIsMinimalCosetRep, colIndex_relabel,
+        Equiv.Perm.inv_def, Equiv.symm_apply_apply] using h
     apply Equiv.ext
     intro k
     apply rowIndex_colIndex_injective c.toTableau
@@ -130,7 +119,7 @@ and target-column sides. It carries row reading to column reading. -/
 theorem existsUnique_isMinimalCosetRep_row_column :
     ∃! d : Equiv.Perm (Fin μ.card),
       (permCoxeterSystem μ.card).IsMinimalCosetRep
-        (levelParabolicSet (rowIndex (rowSuperstandard μ).toTableau)) d ∧
+        (youngParabolicSet (shapePartition μ)) d ∧
       (permCoxeterSystem μ.card).IsMinimalCosetRep
         (levelParabolicSet (colIndex (colSuperstandard μ).toTableau)) d⁻¹ ∧
       Function.Injective (fun k => (rowIndex (rowSuperstandard μ).toTableau k,
@@ -139,9 +128,11 @@ theorem existsUnique_isMinimalCosetRep_row_column :
   let c := colSuperstandard μ
   let w := relabelPerm r.toTableau c.toTableau
   have hr : (permCoxeterSystem μ.card).IsMinimalCosetRep
-      (levelParabolicSet (rowIndex r.toTableau)) w := by
-    refine (isMinimalCosetRep_levelParabolicSet_iff monotone_rowIndex_rowSuperstandard).mpr ?_
-    intro a b hab he
+      (youngParabolicSet (shapePartition μ)) w := by
+    refine (isMinimalCosetRep_youngParabolicSet_iff (shapePartition μ) w).mpr ?_
+    intro a b he hab
+    have he : rowIndex r.toTableau a = rowIndex r.toTableau b := by
+      simpa only [r, rowIndex_rowSuperstandard] using congrArg Fin.val he
     apply c.lt_of_colIndex_lt
     · simpa only [w, relabelPerm_apply, rowIndex_apply, rowIndex_def,
         Equiv.symm_apply_apply] using he
@@ -158,7 +149,7 @@ theorem existsUnique_isMinimalCosetRep_row_column :
         rowIndex_def, Equiv.symm_apply_apply] using
         (c.lt_iff_rowIndex_lt he).mp hab
   refine ⟨w, ⟨hr, hc, ?_⟩, fun d hd => ?_⟩
-  · exact (injective_rowIndex_colIndex_iff_of_isMinimalCosetRep hr hc).mpr rfl
-  · exact (injective_rowIndex_colIndex_iff_of_isMinimalCosetRep hd.1 hd.2.1).mp hd.2.2
+  · exact (injective_rowIndex_colIndex_iff_eq_relabelPerm hr hc).mpr rfl
+  · exact (injective_rowIndex_colIndex_iff_eq_relabelPerm hd.1 hd.2.1).mp hd.2.2
 
 end TauCeti
