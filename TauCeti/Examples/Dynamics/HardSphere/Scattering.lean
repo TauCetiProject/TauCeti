@@ -119,7 +119,7 @@ theorem separateReflection_e₀_zero : separateReflection e₀ (e₀, 0) = (-e�
 
 /-- **Non-example: separate reflection.** It preserves the kinetic energy of `((1, 0), 0)` but
 changes its total momentum from `(1, 0)` to `(−1, 0)`. -/
-theorem separateReflection_nonexample :
+theorem kineticEnergy_separateReflection_and_totalMomentum_ne :
     kineticEnergy ![(separateReflection e₀ (e₀, 0)).1, (separateReflection e₀ (e₀, 0)).2] =
         kineticEnergy ![e₀, 0] ∧
       totalMomentum ![e₀, 0] = e₀ ∧
@@ -144,7 +144,7 @@ theorem freeFlow_witnessState_fst :
   simp
 
 /-- **Check: the free flow keeps `P` and `H`** of the witness state, `(0.9, 0.9)` and `0.81`. -/
-theorem invariants_freeFlow_witnessState :
+theorem totalMomentum_freeFlow_witnessState_and_kineticEnergy :
     totalMomentum (fun i ↦ (freeFlow 2 (EuclideanSpace ℝ (Fin 2)) 2 1 witnessState i).2) =
         (9 / 10 : ℝ) • (e₀ + ey) ∧
       kineticEnergy (fun i ↦ (freeFlow 2 (EuclideanSpace ℝ (Fin 2)) 2 1 witnessState i).2) =
