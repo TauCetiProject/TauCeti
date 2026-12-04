@@ -131,14 +131,13 @@ theorem _root_.MeasurableEquiv.internalEnergy_map {Y : Type*} [MeasurableSpace Y
     (e : X ≃ᵐ Y) [SigmaFinite m] :
     internalEnergy U (m.map e) (μ.map e) = internalEnergy U m μ := by
   have he : MeasurableEmbedding e := e.measurableEmbedding
-  obtain ⟨hsing, hderiv⟩ := e.singularPart_map_and_rnDeriv_comp_map μ m
   have hmass : (μ.map e).singularPart (m.map e) univ = μ.singularPart m univ := by
-    rw [hsing, he.map_apply, preimage_univ]
+    rw [e.singularPart_map, he.map_apply, preimage_univ]
   have hIntegral (φ : ℝ≥0∞ → ℝ≥0∞) :
       ∫⁻ y, φ ((μ.map e).rnDeriv (m.map e) y) ∂m.map e =
         ∫⁻ x, φ (μ.rnDeriv m x) ∂m := by
     rw [he.lintegral_map]
-    exact lintegral_congr_ae (hderiv.fun_comp φ)
+    exact lintegral_congr_ae ((e.rnDeriv_map μ m).fun_comp φ)
   rw [internalEnergy_def, internalEnergy_def, hmass,
     hIntegral (fun r ↦ ENNReal.ofReal (U r.toReal)),
     hIntegral (fun r ↦ ENNReal.ofReal (-U r.toReal))]
