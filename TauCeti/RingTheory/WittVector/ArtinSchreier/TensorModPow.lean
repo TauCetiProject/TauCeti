@@ -22,6 +22,8 @@ with an algebra map `R →+* W(K)`, we study the Artin–Schreier–Witt sequenc
 
 ## Main results
 
+* `TauCeti.WittVector.frobeniusAlgHom`, `TauCeti.WittVector.mapAlgHom`: promote Witt-vector
+  Frobenius and `WittVector.map f` to `R`-algebra homomorphisms when they commute with `algebraMap`.
 * `TauCeti.WittVector.surjective_rTensor_frobenius_sub_id`: `φ - 1` is surjective on `M` when `K`
   is perfect of characteristic `p` and absolutely integrally closed, and Frobenius fixes the image
   of `R`.
@@ -66,6 +68,37 @@ variable {R : Type*} [CommRing R] [Algebra R (_root_.WittVector p K)]
 
 local notation "𝕎" => _root_.WittVector p
 
+/-- The Witt-vector Frobenius `𝕎 K →+* 𝕎 K` promoted to an `R`-algebra endomorphism when it fixes
+the image of `R`. -/
+def frobeniusAlgHom
+    (hφ : ∀ r : R, frobenius (algebraMap R (𝕎 K) r) = algebraMap R (𝕎 K) r) :
+    𝕎 K →ₐ[R] 𝕎 K where
+  toRingHom := frobenius
+  commutes' := hφ
+
+/-- Applying `frobeniusAlgHom` agrees with Witt-vector Frobenius. -/
+@[simp]
+theorem frobeniusAlgHom_apply
+    (hφ : ∀ r : R, frobenius (algebraMap R (𝕎 K) r) = algebraMap R (𝕎 K) r) (x : 𝕎 K) :
+    frobeniusAlgHom hφ x = frobenius x := by
+  rfl
+
+/-- The functorial Witt-vector map `𝕎 K →+* 𝕎 L` promoted to an `R`-algebra homomorphism when it
+commutes with the `R`-algebra structure maps. -/
+def mapAlgHom {L : Type*} [CommRing L] [Algebra R (𝕎 L)] (f : K →+* L)
+    (hf : ∀ r : R, _root_.WittVector.map f (algebraMap R (𝕎 K) r) = algebraMap R (𝕎 L) r) :
+    𝕎 K →ₐ[R] 𝕎 L where
+  toRingHom := _root_.WittVector.map f
+  commutes' := hf
+
+/-- Applying `mapAlgHom` agrees with `WittVector.map`. -/
+@[simp]
+theorem mapAlgHom_apply {L : Type*} [CommRing L] [Algebra R (𝕎 L)] (f : K →+* L)
+    (hf : ∀ r : R, _root_.WittVector.map f (algebraMap R (𝕎 K) r) = algebraMap R (𝕎 L) r)
+    (x : 𝕎 K) :
+    mapAlgHom f hf x = _root_.WittVector.map f x := by
+  rfl
+
 /-- When `K` is perfect, absolutely integrally closed of characteristic `p`, and Frobenius fixes
 the image of `R`, `φ - 1` is surjective on `W(K) ⊗[R] (R ⧸ p^m R)`. -/
 theorem surjective_rTensor_frobenius_sub_id [CharP K p] [PerfectRing K p]
@@ -73,13 +106,13 @@ theorem surjective_rTensor_frobenius_sub_id [CharP K p] [PerfectRing K p]
     (hφ : ∀ r : R, frobenius (algebraMap R (𝕎 K) r) = algebraMap R (𝕎 K) r) (m : ℕ) :
     Function.Surjective fun d : 𝕎 K ⊗[R] (R ⧸ Ideal.span {(p : R) ^ m}) ↦
       LinearMap.rTensor (R ⧸ Ideal.span {(p : R) ^ m})
-        ({ toRingHom := frobenius, commutes' := hφ } : 𝕎 K →ₐ[R] 𝕎 K).toLinearMap d - d := by
+        (frobeniusAlgHom hφ).toLinearMap d - d := by
   intro d
   obtain ⟨x, rfl⟩ := (Ideal.span {(p : R) ^ m}).exists_tmul_one_eq d
   obtain ⟨y, hy⟩ := _root_.WittVector.surjective_frobenius_sub_mul (p := p) (k := K) 1 x
   simp only [one_mul] at hy
-  exact ⟨y ⊗ₜ[R] 1, by simp only [LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply, AlgHom.coe_mk,
-    ← TensorProduct.sub_tmul, hy]⟩
+  exact ⟨y ⊗ₜ[R] 1, by simp only [LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply,
+    frobeniusAlgHom_apply, ← TensorProduct.sub_tmul, hy]⟩
 
 /-- If `φ(d) - d ∈ W(𝔪) · (1 ⊗ 1)`, where `𝔪` is prime and `O` is closed under roots of
 `z ^ p - z = a` (`a ∈ O`), then `d - 1 ⊗ c ∈ W(𝔪) · (1 ⊗ 1)` for some `c : ℤ`. -/
@@ -88,12 +121,12 @@ theorem exists_sub_one_tmul_intCast_mem_tensorIdealModPow [CharP K p] [PerfectRi
     (hφ : ∀ r : R, frobenius (algebraMap R (𝕎 K) r) = algebraMap R (𝕎 K) r) {m : ℕ}
     {d : 𝕎 K ⊗[R] (R ⧸ Ideal.span {(p : R) ^ m})}
     (hd : LinearMap.rTensor (R ⧸ Ideal.span {(p : R) ^ m})
-        ({ toRingHom := frobenius, commutes' := hφ } : 𝕎 K →ₐ[R] 𝕎 K).toLinearMap d - d ∈
+        (frobeniusAlgHom hφ).toLinearMap d - d ∈
       tensorIdealModPow p R 𝔪 m) :
     ∃ c : ℤ, d - (1 : 𝕎 K) ⊗ₜ[R] (c : R ⧸ Ideal.span {(p : R) ^ m}) ∈
       tensorIdealModPow p R 𝔪 m := by
   obtain ⟨x, rfl⟩ := (Ideal.span {(p : R) ^ m}).exists_tmul_one_eq d
-  simp only [LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply, AlgHom.coe_mk,
+  simp only [LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply, frobeniusAlgHom_apply,
     ← TensorProduct.sub_tmul, tmul_one_mem_tensorIdealModPow_iff] at hd
   obtain ⟨c, hc⟩ := exists_sub_intCast_mem_idealModPow hO hd
   refine ⟨c, ?_⟩
@@ -130,11 +163,10 @@ theorem eventually_apply_tensorProductMap_sub_mem_tensorIdealModPow {G T : Type*
     (L : (𝕎 K ⊗[R] T) →ₗ[𝕎 K] (𝕎 K ⊗[R] (R ⧸ Ideal.span {(p : R) ^ m}))) (v : 𝕎 K ⊗[R] T) :
     ∀ᶠ g : G in F,
       L (TensorProduct.map
-          ({ toRingHom := _root_.WittVector.map (σ g), commutes' := hR g } :
-            𝕎 K →ₐ[R] 𝕎 K).toLinearMap (ρ g) v - v) ∈ tensorIdealModPow p R 𝔪 m := by
+          (mapAlgHom (σ g) (hR g)).toLinearMap (ρ g) v - v) ∈ tensorIdealModPow p R 𝔪 m := by
   have hpm (d : 𝕎 K ⊗[R] (R ⧸ Ideal.span {(p : R) ^ m})) : p ^ m • d = 0 := by
     rw [← Nat.cast_smul_eq_nsmul R, Nat.cast_pow]
-    exact d.smul_eq_zero_of_mem (Ideal.subset_span rfl)
+    exact d.smul_eq_zero_of_mem_of_quotient (Ideal.subset_span rfl)
   induction v using TensorProduct.inductionOn with
   | tmul a y =>
     obtain ⟨d, hd⟩ := (Ideal.span {(p : R) ^ m}).exists_tmul_one_eq (L ((1 : 𝕎 K) ⊗ₜ[R] y))
@@ -145,10 +177,9 @@ theorem eventually_apply_tensorProductMap_sub_mem_tensorIdealModPow {G T : Type*
     filter_upwards [hW a d, hT y] with g hg ⟨w, hw⟩
     have hsub :
         L (TensorProduct.map
-            ({ toRingHom := _root_.WittVector.map (σ g), commutes' := hR g } :
-              𝕎 K →ₐ[R] 𝕎 K).toLinearMap (ρ g) (a ⊗ₜ[R] y) - a ⊗ₜ[R] y) =
+            (mapAlgHom (σ g) (hR g)).toLinearMap (ρ g) (a ⊗ₜ[R] y) - a ⊗ₜ[R] y) =
           ((_root_.WittVector.map (σ g) a - a) * d) ⊗ₜ[R] 1 := by
-      simp only [TensorProduct.map_tmul, AlgHom.toLinearMap_apply, AlgHom.coe_mk,
+      simp only [TensorProduct.map_tmul, AlgHom.toLinearMap_apply, mapAlgHom_apply,
         eq_add_of_sub_eq hw, TensorProduct.tmul_add, TensorProduct.tmul_smul, map_sub, map_add,
         map_nsmul, hpm, zero_add, hL, ← TensorProduct.sub_tmul, sub_mul]
     rwa [hsub, tmul_one_mem_tensorIdealModPow_iff]

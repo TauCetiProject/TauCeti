@@ -37,7 +37,7 @@ tensor products involving quotient algebras:
   rings is the product of the quotients by the extended ideals. This comparison is used for base
   change and descent of totally split algebras.
 * **Normal forms and annihilation in `A ⊗[R] (R ⧸ I)`** (`Ideal.exists_tmul_one_eq`,
-  `Ideal.one_tmul_intCast`, `TensorProduct.smul_eq_zero_of_mem`): every element of
+  `Ideal.one_tmul_intCast`, `TensorProduct.smul_eq_zero_of_mem_of_quotient`): every element of
   `A ⊗[R] (R ⧸ I)` has the form `x ⊗ 1`, integer casts move between factors (`1 ⊗ c = c ⊗ 1`), and
   every element of `I` annihilates `A ⊗[R] (R ⧸ I)`.
 -/
@@ -315,7 +315,8 @@ theorem Ideal.one_tmul_intCast {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
   rw [← zsmul_one (R := R ⧸ I) c, TensorProduct.tmul_smul, TensorProduct.smul_tmul', zsmul_one]
 
 /-- Every element `r ∈ I` annihilates `A ⊗[R] (R ⧸ I)`. -/
-theorem TensorProduct.smul_eq_zero_of_mem {R A : Type*} [CommRing R] [Semiring A] [Algebra R A]
+theorem TensorProduct.smul_eq_zero_of_mem_of_quotient
+    {R A : Type*} [CommRing R] [Semiring A] [Algebra R A]
     {I : Ideal R} (d : A ⊗[R] (R ⧸ I)) {r : R} (hr : r ∈ I) :
     r • d = 0 := by
   obtain ⟨x, rfl⟩ := I.exists_tmul_one_eq d
