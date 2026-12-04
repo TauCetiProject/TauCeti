@@ -8,8 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Affine
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pregluing
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange
-import TauCeti.Geometry.Symplectic.Floer.Manifold.Affine
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pullback
 
 /-!
 # Pre-gluing a Floer cylinder at a moved end of the pair of pants
@@ -77,7 +75,7 @@ open Filter Set Topology Function ContinuousLinearMap TauCeti.ThricePuncturedSph
   TauCeti.ThricePuncturedSphere.Puncture
 open scoped Manifold
 open TauCeti.Complex (realChart contDiff_realChart realChart_add_mul_realChart_sub_div
-  realChart_sub_div_realChart_add_mul)
+  realChart_sub_div_realChart_add_mul realChart_ofReal_add)
 
 namespace TauCeti
 
@@ -299,53 +297,6 @@ open Floer
 
 variable [FiniteDimensional ℝ V]
 
-/-- **A solution read in a moved end chart.** Let `A(w) = c + a w`, `a ≠ 0`, and let the datum
-`w ↦ K(A w) ∘ (a ·)` be `H_q(t) dt` beyond `T₀` on the end `q`, for a period-one Hamiltonian `H_q`
-differentiable in the target point. If `u` solves the Floer equation `(du - X_K)^{0,1} = 0` at the
-image under the moved end chart `A ∘ φ'_q` of a point `ζ` with `s ≥ T₀`, for an almost complex
-structure equal to `J_q(t)` there, then `u ∘ A ∘ φ'_q` solves the Floer equation of the end data
-`(J_q(t), 0, H'_q(t))` at `ζ`. -/
-theorem floerOperator_comp_realChart_add_mul_comp_positiveEndChart_eq_zero
-    (ω : SymplecticForm V) {K : ℂ → V → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → V → ℝ} {q : Puncture}
-    {c a : ℂ} (ha : a ≠ 0) {T₀ : ℝ}
-    (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
-      (K (c + a * w) x).comp (ContinuousLinearMap.mul ℝ ℂ a) =
-        H q (q.endCoord w).im x • q.endAngularForm w)
-    (hH : Periodic (H q) 1) (hHd : ∀ t, Differentiable ℝ (H q t))
-    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Jq : ℝ → V → AlmostComplexStructure V}
-    {u : ℝ × ℝ → V} {ζ : ℝ × ℝ} (hζ : T₀ ≤ ζ.1)
-    (hJq : J (realChart (fun w ↦ c + a * w) (positiveEndChart q ζ)) = Jq ζ.2)
-    (hu : DifferentiableAt ℝ u (realChart (fun w ↦ c + a * w) (positiveEndChart q ζ)))
-    (hfloer : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-      (J (realChart (fun w ↦ c + a * w) (positiveEndChart q ζ))
-        (u (realChart (fun w ↦ c + a * w) (positiveEndChart q ζ))))
-      (ω.perturbedFDeriv (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u
-        (realChart (fun w ↦ c + a * w) (positiveEndChart q ζ)) : ℝ × ℝ →ₗ[ℝ] V)) :
-    ω.floerOperator (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-      (fun p ↦ positiveEndHamiltonian H q p.2)
-      (u ∘ realChart (fun w ↦ c + a * w) ∘ positiveEndChart q) ζ = 0 := by
-  set p := positiveEndChart q ζ
-  -- At `p`, the datum read through `A` is `H_q(t)` times the angular form of `q`, so the
-  -- components of `K` at `A p` are differentiable in the target point.
-  have hKp (x : V) := hKH (Complex.equivRealProdCLM.symm p) x (by
-    rw [← fst_positiveEndCoord, fst_positiveEndCoord_positiveEndChart]
-    exact hζ)
-  have hA : DifferentiableAt ℝ (realChart fun w ↦ c + a * w) p :=
-    (contDiff_realChart (n := 1) (by fun_prop)).differentiable one_ne_zero p
-  -- Read through `A`, `u` solves the Floer equation for `w ↦ K(A w) ∘ (a ·)` at `p`.
-  have h₁ := SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_comp_realChart_add_mul
-    (ω := ω.constSmooth) (K := K) hu.mdifferentiableAt
-    (mdifferentiableAt_apply_of_comp_mul_eq ha (hHd _).mdifferentiable hKp 1 _)
-    (mdifferentiableAt_apply_of_comp_mul_eq ha (hHd _).mdifferentiable hKp Complex.I _)
-    (by rw [toLinearMap_perturbedMFDeriv_constSmooth]; exact hfloer)
-  -- In the positive end chart of `q`, this is the cylindrical equation of the end.
-  have h₂ := (SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart_iff
-    (ω := ω.constSmooth) (K := fun w x ↦ (K (c + a * w) x).comp (ContinuousLinearMap.mul ℝ ℂ a))
-    hKH hH (fun t ↦ (hHd t).mdifferentiable) hζ (hu.comp p hA).mdifferentiableAt).2 h₁
-  rw [toLinearMap_perturbedMFDeriv_constSmooth, hJq] at h₂
-  exact (ω.floerOperator_eq_zero_iff (fun p y ↦ Jq p.2 y) _ _ _ ζ).2 h₂
-
 /-- **The pre-gluing error at a moved end.** Let `A(w) = c + a w`, `a ≠ 0`, and let the datum
 `w ↦ K(A w) ∘ (a ·)` be `H_q(t) dt` beyond `T₀` on the end `q`, for a one-periodic `C²` Hamiltonian
 `H_q`. Let `u` be differentiable and solve the Floer equation `(du - X_K)^{0,1} = 0` at the points
@@ -418,36 +369,34 @@ theorem exists_eventually_norm_floerOperator_preglueAffineEnd_comp_le_of_floer
 
 /-- **The pre-gluing error at the output end of the input-exchange family.** For `0 ≤ c ≤ 1`, let
 `u` solve the Floer equation of the input-exchange datum `TauCeti.Floer.exchangePerturbation H c`
-at the points of the recentred output end chart `z ↦ c + φ'_∞(z)` beyond the height `2`, for an
-almost complex structure which is `J_∞(t)` there, with `J_∞` continuous, and for one-periodic `C²`
-Hamiltonians `H`. Let `x` be a one-periodic orbit of the end Hamiltonian `H'_∞` of the positive
-output end, and `v` a Floer cylinder for `J_∞`, `H'_∞`, of period one in `t`. If `u` read in the
-recentred chart converges to `x` in `C¹` at the exponential rate `κ > 0` as `s → ∞`, and `v` as
-`s → -∞`, then for every large `R` the Floer operator of the pre-glued map at the recentred output
-end, read in the recentred chart, is at most `C' e^{-κR}` on `(2, ∞) × [0, 1]`. -/
+at the points of the recentred output end chart `ζ ↦ φ'_∞(ζ) + (c, 0)` beyond the height `2`,
+for an almost complex structure which is `J_∞(t)` there, with `J_∞` continuous, and for
+one-periodic `C²` Hamiltonians `H`. Let `x` be a one-periodic orbit of the end Hamiltonian `H'_∞`
+of the positive output end, and `v` a Floer cylinder for `J_∞`, `H'_∞`, of period one in `t`. If
+`u` read in the recentred chart converges to `x` in `C¹` at the exponential rate `κ > 0` as
+`s → ∞`, and `v` as `s → -∞`, then for every large `R` the Floer operator of the pre-glued map at
+the recentred output end, read in the recentred chart, is at most `C' e^{-κR}` on
+`(2, ∞) × [0, 1]`. -/
 theorem exists_eventually_norm_floerOperator_preglueAffineEnd_comp_le_of_exchange
     (ω : SymplecticForm V) {H : Puncture → ℝ → V → ℝ} (hH : Periodic (H inf) 1)
     (hHs : ContDiff ℝ 2 (uncurry (H inf))) {c : ℝ} (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) {x : ℝ → V}
     {u v : ℝ × ℝ → V} {J : ℝ × ℝ → V → AlmostComplexStructure V}
     {Jq : ℝ → V → AlmostComplexStructure V} {C κ : ℝ}
-    (hJq : ∀ ζ : ℝ × ℝ, 2 ≤ ζ.1 →
-      J (realChart (fun w ↦ c + 1 * w) (positiveEndChart inf ζ)) = Jq ζ.2)
+    (hJq : ∀ ζ : ℝ × ℝ, 2 ≤ ζ.1 → J (positiveEndChart inf ζ + (c, 0)) = Jq ζ.2)
     (hJc : Continuous (uncurry fun t y ↦ (Jq t y).toLinearMap.toContinuousLinearMap))
-    (hu : ∀ ζ : ℝ × ℝ, 2 < ζ.1 →
-      DifferentiableAt ℝ u (realChart (fun w ↦ c + 1 * w) (positiveEndChart inf ζ)))
+    (hu : ∀ ζ : ℝ × ℝ, 2 < ζ.1 → DifferentiableAt ℝ u (positiveEndChart inf ζ + (c, 0)))
     (hfloer : ∀ ζ : ℝ × ℝ, 2 < ζ.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-      (J (realChart (fun w ↦ c + 1 * w) (positiveEndChart inf ζ))
-        (u (realChart (fun w ↦ c + 1 * w) (positiveEndChart inf ζ))))
+      (J (positiveEndChart inf ζ + (c, 0)) (u (positiveEndChart inf ζ + (c, 0))))
       (ω.perturbedFDeriv (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x Complex.I) u
-        (realChart (fun w ↦ c + 1 * w) (positiveEndChart inf ζ)) : ℝ × ℝ →ₗ[ℝ] V))
+        (positiveEndChart inf ζ + (c, 0)) : ℝ × ℝ →ₗ[ℝ] V))
     (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (positiveEndHamiltonian H inf t) (x t)) t)
     (hxper : Periodic x 1) (hκ : 0 < κ)
     (hu' : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
-      ‖u (realChart (fun w ↦ c + 1 * w) (positiveEndChart inf (s, t))) - x t‖ ≤
+      ‖u (positiveEndChart inf (s, t) + (c, 0)) - x t‖ ≤
         C * Real.exp (-(κ * s)))
     (hdu : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
-      ‖fderiv ℝ (u ∘ realChart (fun w ↦ c + 1 * w) ∘ positiveEndChart inf) (s, t) -
+      ‖fderiv ℝ (fun ζ ↦ u (positiveEndChart inf ζ + (c, 0))) (s, t) -
         (snd ℝ ℝ ℝ).smulRight
           (ω.hamiltonianVectorField (positiveEndHamiltonian H inf t) (x t))‖ ≤
         C * Real.exp (-(κ * s)))
@@ -464,8 +413,8 @@ theorem exists_eventually_norm_floerOperator_preglueAffineEnd_comp_le_of_exchang
     ∃ C', ∀ᶠ R in atTop, ∀ z ∈ Ioi 2 ×ˢ Icc (0 : ℝ) 1,
       ‖ω.floerOperator (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
         (fun p ↦ positiveEndHamiltonian H inf p.2)
-        (preglueAffineEnd c 1 inf x u v R ∘ realChart (fun w ↦ c + 1 * w) ∘
-          positiveEndChart inf) z‖ ≤ C' * Real.exp (-(κ * R)) := by
+        (fun ζ ↦ preglueAffineEnd c 1 inf x u v R (positiveEndChart inf ζ + (c, 0))) z‖ ≤
+          C' * Real.exp (-(κ * R)) := by
   -- Far out on the output end, the input-exchange datum recentred at `c` is `H_∞(t) dt`.
   have hKH (w : ℂ) (y : V) (hw : 2 ≤ inf.endSign * (inf.endCoord w).re) :
       (exchangePerturbation H c (c + 1 * w) y).comp (ContinuousLinearMap.mul ℝ ℂ 1) =
@@ -474,8 +423,13 @@ theorem exists_eventually_norm_floerOperator_preglueAffineEnd_comp_le_of_exchang
     rw [one_mul, add_comm, ← exchangePerturbation_add_eq_smul_endAngularForm hc₀ hc₁ hw y]
     ext v
     simp
-  exact ω.exists_eventually_norm_floerOperator_preglueAffineEnd_comp_le_of_floer one_ne_zero hKH
-    hH hHs hJq hJc hu hfloer hx hxper hκ hu' hdu hvd hv hdv hvper hvF
+  -- The recentred chart `w ↦ c + 1 w` is the translation by `(c, 0)`.
+  have hA (z : ℝ × ℝ) : realChart (fun w ↦ (c : ℂ) + 1 * w) z = z + (c, 0) := by
+    simp only [one_mul, realChart_ofReal_add]
+  simp only [← hA] at hJq hu hfloer hu' hdu
+  simpa only [comp_def, hA] using
+    ω.exists_eventually_norm_floerOperator_preglueAffineEnd_comp_le_of_floer one_ne_zero hKH hH
+      hHs hJq hJc hu hfloer hx hxper hκ hu' hdu hvd hv hdv hvper hvF
 
 end SymplecticForm
 
