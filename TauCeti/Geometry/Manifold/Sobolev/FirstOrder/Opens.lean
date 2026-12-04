@@ -7,24 +7,21 @@ module
 
 public import TauCeti.Geometry.Manifold.Sobolev.FirstOrder
 import TauCeti.Geometry.Manifold.ExtChartAt
-import TauCeti.Geometry.Manifold.Measure.MemLpLoc.Opens
 
 /-!
 # Restriction and locality of first-order local Sobolev functions on a manifold
 
 A member `u` of `W^{1,p}_loc(M; F)` (`TauCeti.MemW1pLocM`) restricts to a member of
 `W^{1,p}_loc(U; F)` on every open subset `U`, for the charts that `U` inherits from `M`
-(`TauCeti.MemW1pLocM.comp_subtypeVal`): the inherited chart targets are open subsets of the
-ambient ones, on which the representatives agree. Conversely, on a boundaryless `C¹` manifold,
-membership is local: it holds when it holds on the open sets of some cover
-(`TauCeti.memW1pLocM_of_forall_exists_opens`, `TauCeti.memW1pLocM_iff_of_iSup_eq_top`). The
+(`TauCeti.MemW1pLocM.comp_subtypeVal`): the interiors of the inherited chart targets are subsets
+of the interiors of the ambient ones, on which the representatives agree. Conversely, on a
+boundaryless `C¹` manifold, membership is local: it holds when it holds on the open sets of some
+cover (`TauCeti.memW1pLocM_of_forall_exists_opens`, `TauCeti.memW1pLocM_iff_of_iSup_eq_top`). The
 proof reads the restriction near a point in the restricted chart `(chartAt H z).restr U`, which
 lies in the maximal atlas of `M` and has the target of the inherited chart
 (`TopologicalSpace.Opens.extend_restr_chartAt_target`), and then uses the independence of the
 atlas (`TauCeti.memW1pLoc_extend_of_forall_exists`), as for local `Lᵖ` functions in
 `TauCeti.Geometry.Manifold.Measure.MemLpLoc.Opens`.
-
-These are the restriction and locality properties of `SobolevMapsBetweenManifolds` §4.1.
 
 ## Main results
 

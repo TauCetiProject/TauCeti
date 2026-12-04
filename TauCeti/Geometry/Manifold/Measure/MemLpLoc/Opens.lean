@@ -22,12 +22,8 @@ lies in the maximal atlas of `M` and has the target of the chart at `z` that `U`
 (`TopologicalSpace.Opens.extend_restr_chartAt_target`), and then uses the independence of the
 atlas (`TauCeti.memLpLoc_extend_of_forall_exists`).
 
-These are the restriction and locality properties of `SobolevMapsBetweenManifolds` §3.2.
-
 ## Main results
 
-* `TopologicalSpace.Opens.extend_restr_chartAt_target`: the restricted chart has the target of
-  the inherited chart.
 * `TauCeti.MemLpLocM.comp_subtypeVal`: restriction to an open subset.
 * `TauCeti.memLpLocM_iff_forall_exists_opens`, `TauCeti.memLpLocM_iff_of_iSup_eq_top`: locality
   on boundaryless `C¹` manifolds.
@@ -37,30 +33,6 @@ public section
 
 open MeasureTheory Set TopologicalSpace
 open scoped ENNReal Manifold Topology
-
-namespace TopologicalSpace.Opens
-
-variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
-  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-
-/-- The chart `chartAt H z` restricted to an open set `U ∋ z` has the same extended target as the
-chart at `z` that `U` inherits from `M`. -/
-theorem extend_restr_chartAt_target (U : Opens M) {z : M} (hzU : z ∈ U) :
-    (((chartAt H z).restr U).extend I).target = (extChartAt I (⟨z, hzU⟩ : U)).target := by
-  rw [U.extChartAt_target_eq]
-  ext w
-  simp [U.isOpen.interior_eq, and_assoc, and_comm, and_left_comm]
-
-/-- On the target of the chart at `z` that an open set `U ∋ z` inherits, the inverse of the
-restricted chart `(chartAt H z).restr U`, extended, is the inverse of the inherited chart followed
-by the inclusion. -/
-theorem extend_restr_chartAt_symm_apply (U : Opens M) {z : M} (hzU : z ∈ U) {w : E}
-    (hw : w ∈ (extChartAt I (⟨z, hzU⟩ : U)).target) :
-    (((chartAt H z).restr U).extend I).symm w = ((extChartAt I (⟨z, hzU⟩ : U)).symm w : M) := by
-  rw [U.coe_extChartAt_symm_apply _ hw]
-  rfl
-
-end TopologicalSpace.Opens
 
 namespace TauCeti
 
