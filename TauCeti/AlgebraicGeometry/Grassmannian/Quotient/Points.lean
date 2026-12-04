@@ -109,7 +109,7 @@ def quotientPoint [Epi q] (U : Y.affineOpens) :
     letI := π.sectionsAlgebra U
     G(k, Γ(Y, U) ⊗[R] M; Γ(Y, U)) :=
   letI := π.sectionsAlgebra U
-  haveI : Q.IsQuasicoherent := Scheme.Modules.isQuasicoherent_of_isFiniteLocallyFree hQ
+  haveI : Q.IsQuasicoherent := Q.isQuasicoherent_of_isFiniteLocallyFree hQ
   haveI : Module.Finite Γ(Y, U) Γ(Q, U) :=
     ((Q.isFiniteLocallyFree_iff_forall_isAffineOpen).1 hQ U U.property).1
   haveI : Module.Projective Γ(Y, U) Γ(Q, U) :=
@@ -221,7 +221,7 @@ theorem classifiedQuotientπ_ofQuotientQuotientHom [Epi q] :
   classifiedQuotientπ_classifiedQuotientDesc _ _ _ _
 
 instance isIso_ofQuotientQuotientHom [Epi q] : IsIso (ofQuotientQuotientHom q hQ hk) := by
-  have : Q.IsQuasicoherent := Scheme.Modules.isQuasicoherent_of_isFiniteLocallyFree hQ
+  have : Q.IsQuasicoherent := Q.isQuasicoherent_of_isFiniteLocallyFree hQ
   refine Scheme.Modules.Hom.isIso_of_bijective_app _ (U := fun U : Y.affineOpens ↦ U.val)
     (fun U ↦ U.property) (iSup_affineOpens_eq_top Y) fun U ↦ ?_
   -- `q` factors as the surjection `classifiedQuotientπ` followed by the morphism, and the kernel

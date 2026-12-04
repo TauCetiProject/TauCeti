@@ -96,7 +96,7 @@ instance (E : FiniteLocallyFreeSheaf X) : (dual E).obj.IsFiniteType :=
 
 /-- The dual of a finite locally free sheaf is quasi-coherent. -/
 instance (E : FiniteLocallyFreeSheaf X) : (dual E).obj.IsQuasicoherent :=
-  Scheme.Modules.isQuasicoherent_of_isFiniteLocallyFree (dual E).property
+  (dual E).obj.isQuasicoherent_of_isFiniteLocallyFree (dual E).property
 
 /-- In the category of sheaves of modules, the underlying sheaf of a finite locally free sheaf
 `E` has left dual `𝓗om(E, 𝒪_X)`. The evaluation is the evaluation of the internal Hom, and the
