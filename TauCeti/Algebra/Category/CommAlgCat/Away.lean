@@ -80,6 +80,12 @@ theorem isUnit_principalLocalizationMap_comp_apply {A B : CommAlgCat.{u} R} (f :
     (u : of R (Localization.Away f) ⟶ B) : IsUnit ((principalLocalizationMap A f ≫ u) f) :=
   (IsLocalization.Away.algebraMap_isUnit f).map u.hom
 
+/-- The principal localization map sends its denominator to a unit. -/
+theorem isUnit_principalLocalizationMap_hom_self (A : CommAlgCat.{u} R) (f : A) :
+    IsUnit ((principalLocalizationMap A f).hom f) := by
+  rw [principalLocalizationMap_hom_apply]
+  exact IsLocalization.Away.algebraMap_isUnit f
+
 /-- The image of an ideal under the principal localization map is its image under the algebra
 map. -/
 @[simp]
