@@ -42,16 +42,23 @@ def map (f : R →+* S) : NilHeckeAlgebra R n →+* NilHeckeAlgebra S n := by
   letI : Algebra R (NilHeckeAlgebra S n) := Algebra.compHom _ f
   exact (lift x d relations).toRingHom
 
+-- Unfold coefficient change once, with the same restricted scalar action as in its definition.
+private theorem map_apply (f : R →+* S) (z : NilHeckeAlgebra R n) :
+    map f z = (letI : Algebra R (NilHeckeAlgebra S n) := Algebra.compHom _ f
+      lift x d relations) z := rfl
+
 /-- Coefficient change fixes the dot generators. -/
 @[simp]
 theorem map_x (f : R →+* S) (i : Fin n) : map f (x i) = x i := by
   let : Algebra R (NilHeckeAlgebra S n) := Algebra.compHom _ f
+  rw [map_apply]
   exact lift_x relations i
 
 /-- Coefficient change fixes the crossing generators. -/
 @[simp]
 theorem map_d (f : R →+* S) (r : Fin (n - 1)) : map f (d r) = d r := by
   let : Algebra R (NilHeckeAlgebra S n) := Algebra.compHom _ f
+  rw [map_apply]
   exact lift_d relations r
 
 /-- The coefficient map acts on scalars by the given ring homomorphism. -/
@@ -59,6 +66,7 @@ theorem map_d (f : R →+* S) (r : Fin (n - 1)) : map f (d r) = d r := by
 theorem map_algebraMap (f : R →+* S) (a : R) :
     map (n := n) f (algebraMap R _ a) = algebraMap S _ (f a) := by
   let : Algebra R (NilHeckeAlgebra S n) := Algebra.compHom _ f
+  rw [map_apply]
   exact (lift x d relations).commutes a
 
 /-- Coefficient change is semilinear for the given coefficient homomorphism. -/
@@ -73,10 +81,15 @@ theorem map_id : map (n := n) (RingHom.id R) = RingHom.id _ := by
   apply ringHom_ext <;> simp
 
 /-- Successive changes of coefficients agree with their composite. -/
-@[simp]
 theorem map_comp (f : R →+* S) (g : S →+* T) :
     map (n := n) (g.comp f) = (map g).comp (map f) := by
   apply ringHom_ext <;> simp
+
+/-- Successive coefficient changes on an element combine into a single change. -/
+@[simp]
+theorem map_map (f : R →+* S) (g : S →+* T) (z : NilHeckeAlgebra R n) :
+    map g (map f z) = map (g.comp f) z := by
+  rw [map_comp, RingHom.comp_apply]
 
 section ScalarExtension
 
@@ -157,7 +170,7 @@ theorem baseChangeAlgEquiv_symm_map (z : NilHeckeAlgebra R n) :
 
 /-- Extending scalars along the identity gives the tensor product's left unit equivalence. -/
 @[simp]
-theorem baseChangeAlgEquiv_refl :
+theorem baseChangeAlgEquiv_self_eq_lid :
     baseChangeAlgEquiv (R := R) (S := R) (n := n) =
       Algebra.TensorProduct.lid R (NilHeckeAlgebra R n) := by
   apply AlgEquiv.coe_toAlgHom_injective
