@@ -156,11 +156,6 @@ private noncomputable def energyDensityDeriv (S : LinearSystem n N)
   timeDeriv u T t x ⬝ᵥ (S.A0 t x *ᵥ u t x) + u t x ⬝ᵥ (matDt S.A0 t x *ᵥ u t x) +
     u t x ⬝ᵥ (S.A0 t x *ᵥ timeDeriv u T t x)
 
-private theorem continuous_A0
-    (hA0 : Continuous fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ of.symm (S.A0 p.1 p.2)) :
-    Continuous fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ S.A0 p.1 p.2 :=
-  continuous_matrix fun a b ↦ (continuous_apply b).comp ((continuous_apply a).comp hA0)
-
 private theorem continuousOn_timeDeriv (hu : S.IsClassicalSolution F T u) (hT : 0 < T) :
     ContinuousOn (fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ timeDeriv u T p.1 p.2)
       (Icc 0 T ×ˢ univ) :=
@@ -185,7 +180,7 @@ private theorem continuousOn_energyDensityDeriv (hu : S.IsClassicalSolution F T 
   have hv := continuousOn_timeDeriv hu hT
   have hw : ContinuousOn (fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ u p.1 p.2) (Icc 0 T ×ˢ univ) :=
     hu.contDiffOn.continuousOn
-  have hM := (continuous_A0 hA0.continuous).continuousOn (s := Icc 0 T ×ˢ univ)
+  have hM := hA0.continuous.continuousOn (s := Icc 0 T ×ˢ univ)
   have hM' := (continuous_matDt hA0).continuousOn (s := Icc 0 T ×ˢ univ)
   exact ((hdot.comp_continuousOn (hv.prodMk (hmv.comp_continuousOn (hM.prodMk hw)))).add
     (hdot.comp_continuousOn (hw.prodMk (hmv.comp_continuousOn (hM'.prodMk hw))))).add
@@ -268,7 +263,7 @@ theorem LinearSystem.continuousOn_integral_dotProduct_A0 (S : LinearSystem n N)
     continuous_fst.matrix_mulVec continuous_snd
   refine continuousOn_integral_of_compact_support (isCompact_closedBall 0 R)
     (hdot.comp_continuousOn (hu.prodMk
-      (hmv.comp_continuousOn ((continuous_A0 hA0).continuousOn.prodMk hu)))) fun t x ht hx ↦ ?_
+      (hmv.comp_continuousOn (hA0.continuousOn.prodMk hu)))) fun t x ht hx ↦ ?_
   simp [hR t ht x (by simpa using hx)]
 
 /-- **Derivative of the energy.** For a classical solution `u` on `[0, T]` vanishing outside the
@@ -286,8 +281,7 @@ theorem LinearSystem.IsClassicalSolution.hasDerivAt_integral_dotProduct_A0
   have hcont (s : ℝ) (hs : s ∈ Ioo 0 T) :
       Continuous fun x ↦ u s x ⬝ᵥ (S.A0 s x *ᵥ u s x) :=
     have hus := (hu.contDiff_space hs).continuous
-    hus.dotProduct (((continuous_A0 hA0.continuous).comp
-      (continuous_const.prodMk continuous_id)).matrix_mulVec hus)
+    hus.dotProduct ((hA0.continuous.comp (continuous_const.prodMk continuous_id)).matrix_mulVec hus)
   rw [integral_energyMatrix_eq hu ht hA0 hA hS0 hS hR]
   exact hasDerivAt_integral_of_compact_support (Ioo_mem_nhds ht.1 ht.2)
     (isCompact_closedBall 0 R) hcont
