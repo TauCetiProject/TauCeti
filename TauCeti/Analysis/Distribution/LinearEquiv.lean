@@ -53,8 +53,8 @@ transforms under them.
   `Distribution.complexPairing_transportCLM`, and functoriality
   `Distribution.transportCLM_trans`, `Distribution.transportCLM_symm_transportCLM`,
   `Distribution.transportCLM_transportCLM_symm`, and its compatibility with restriction
-  `Distribution.restrictCLM_transportCLM` and with maps of values
-  `Distribution.mapCLM_transportCLM`.
+  `Distribution.restrictCLM_transportCLM`, with scalars acting on the values
+  `Distribution.transportCLM_smul`, and with maps of values `Distribution.mapCLM_transportCLM`.
 
 ## References
 
@@ -272,7 +272,16 @@ theorem restrictCLM_transportCLM {Ω'' : Opens E'} {V' : Opens E} (e : E' ≃L[�
   ext y
   simp [hΩ'', hV']
 
+/-- Transport commutes with multiplication by scalars acting on the values. -/
+@[simp]
+theorem transportCLM_smul {𝕜 : Type*} [Monoid 𝕜] [DistribMulAction 𝕜 F] [SMulCommClass ℝ 𝕜 F]
+    [ContinuousConstSMul 𝕜 F] (e : E' ≃L[ℝ] E) (h : MapsTo e Ω' V) (c : 𝕜)
+    (T : 𝓓'^{n}(V, F)) : transportCLM e h (c • T) = c • transportCLM e h T := by
+  ext φ
+  simp
+
 /-- Transport commutes with applying a continuous linear map `A` to the values. -/
+@[simp]
 theorem mapCLM_transportCLM {F' : Type*} [AddCommGroup F'] [Module ℝ F'] [TopologicalSpace F']
     [IsTopologicalAddGroup F'] [ContinuousSMul ℝ F'] (A : F →L[ℝ] F') (e : E' ≃L[ℝ] E)
     (h : MapsTo e Ω' V) (T : 𝓓'^{n}(V, F)) :

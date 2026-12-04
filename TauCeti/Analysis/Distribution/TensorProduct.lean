@@ -570,6 +570,7 @@ theorem restrictCLM_tensorProduct_prod :
 /-- **Conjugation of a tensor product.** The complex conjugate of `S ⊗ T` is the tensor product of
 the complex conjugates of `S` and `T`. In particular the tensor product of real distributions is
 real. -/
+@[simp]
 theorem mapCLM_conj_tensorProduct :
     mapCLM conjCLE.toContinuousLinearMap (S.tensorProduct T hV) =
       (mapCLM conjCLE.toContinuousLinearMap S).tensorProduct

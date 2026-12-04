@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Distribution.WaveFrontSet.Pullback.Submersion
+public import TauCeti.Analysis.Distribution.Submersion
 public import TauCeti.Geometry.Manifold.ModelWithCorners.ProdWithLp
 public import TauCeti.Geometry.Manifold.ModelWithCorners.RestrictScalars.LinearEquiv
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.ChartFamily
@@ -352,19 +352,13 @@ theorem tensorProduct_add (T' : BundleDistribution J N ℝ (Trivial N ℝ)) :
 theorem smul_tensorProduct (a : ℝ) : (a • S).tensorProduct T = a • S.tensorProduct T := by
   refine ((eq_tensorProduct_iff).2 fun α ↦ ?_).symm
   rw [chartReading_smul, chartReading_tensorProduct, chartReading_smul,
-    Distribution.smul_tensorProduct, smul_comm]
-  congr 1
-  ext φ
-  simp [transportCLM_apply]
+    Distribution.smul_tensorProduct, smul_comm, transportCLM_smul]
 
 /-- The tensor product is homogeneous in the second factor. -/
 theorem tensorProduct_smul (a : ℝ) : S.tensorProduct (a • T) = a • S.tensorProduct T := by
   refine ((eq_tensorProduct_iff).2 fun α ↦ ?_).symm
   rw [chartReading_smul, chartReading_tensorProduct, chartReading_smul,
-    Distribution.tensorProduct_smul, smul_comm]
-  congr 1
-  ext φ
-  simp [transportCLM_apply]
+    Distribution.tensorProduct_smul, smul_comm, transportCLM_smul]
 
 /-- The tensor product with zero on the left is zero. -/
 @[simp]

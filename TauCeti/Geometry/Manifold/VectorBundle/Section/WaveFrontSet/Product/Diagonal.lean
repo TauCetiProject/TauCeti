@@ -51,8 +51,6 @@ Euclidean pullback of `S_x ⊗ T_x` along the diagonal is `S_x T_x`
 
 ## Main declarations
 
-* `TauCeti.diagonalWithLp`: the diagonal `x ↦ (x, x)`, as a smooth map into `M × M` with the
-  Euclidean product model.
 * `TauCeti.BundleDistribution.NoOppositeCovectors.comp_mfderiv_diagonalWithLp_ne_zero`: the
   tensor product of distributions with no opposite covectors can be pulled back along the
   diagonal.
@@ -79,24 +77,8 @@ open scoped Manifold ContDiff Distributions
 namespace TauCeti
 
 variable {E H : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace H] (I : ModelWithCorners ℝ E H)
-  (M : Type*) [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-
-/-- The **diagonal** `x ↦ (x, x)` of `M`, as a smooth map into `M × M` with the Euclidean product
-model `I.prodWithLp I`: the diagonal embedding `TauCeti.SmoothEmbedding.diagonal`, whose model is
-`I.prod I`, followed by the identity of `M × M` from the model `I.prod I` to `I.prodWithLp I`. The
-pullback of scalar distributions along it is defined on the readings in the preferred charts of
-`I.prodWithLp I`, whose model space is an inner product space. -/
-def diagonalWithLp : C^∞⟮I, M; I.prodWithLp I, M × M⟯ :=
-  ⟨fun x ↦ (x, x), ((prodContinuousLinearEquiv 2 ℝ E E).symm.toTransContinuousLinearEquiv
-    (I.prod I) (M × M) (n := ∞)).contMDiff.comp (contMDiff_id.prodMk contMDiff_id)⟩
-
-variable {I M}
-
-omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] in
-@[simp]
-theorem diagonalWithLp_apply (x : M) : diagonalWithLp I M x = (x, x) :=
-  (rfl)
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
 
 namespace BundleDistribution
 
