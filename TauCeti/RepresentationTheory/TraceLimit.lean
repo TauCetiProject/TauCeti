@@ -27,9 +27,10 @@ to `MonoidAlgebra O G` (`eventually_trace_sub_sum_mem_closedBall`).
 When `r` has nondegenerate trace pairing on `Submodule.span K (Set.range r)` (in particular for any
 semisimple matrix representation over a characteristic-zero field via
 `TauCeti.RepresentationTheory.Semisimple.TraceForm` and
-`MonoidHom.eq_zero_of_mem_span_of_forall_trace_mul_eq_zero`), `K`-linear relations among images of
-elements of `MonoidAlgebra O G` in each `ρ θ i`, with coefficients whose weighted traces converge
-uniformly and whose limit combination yields a `θ`-independent matrix `M` in `r`, force `M = 0`
+`MonoidHom.eq_zero_of_mem_span_of_forall_trace_mul_eq_zero`) and `F` is a nontrivial filter,
+`K`-linear relations among the `MonoidAlgebra.lift` images of elements of `MonoidAlgebra O G` in
+each `ρ θ i`, with coefficients whose weighted traces converge uniformly along `F` and whose lifted
+limit combination yields a `θ`-independent matrix `M` in `r`, force `M = 0`
 (`matrix_eq_zero_of_trace_limit_relation`). Directly from pointwise trace convergence (with no
 coefficient ring, norm, or ultrametric assumption), annihilating polynomials of bounded degree pass
 to pointwise trace limits (`aeval_eq_zero_of_trace_limit`,
@@ -90,10 +91,15 @@ theorem eventually_trace_sub_sum_mem_closedBall
         ← dist_eq_norm] using (hη g).le)
   simpa [D, hact] using hbound
 
-/-- If `∑ l ∈ S, c l θ i • ρ θ i (y θ l) = 0` in every approximating representation, the
-`a · c`-weighted traces `∑ i, a θ i * c l θ i * tr (ρ θ i ·)` converge uniformly to `b l • tr r`,
-and `∑ l ∈ S, b l • r (y θ l) = M` is independent of `θ`, then `M = 0`, provided `r` has
-nondegenerate trace pairing on the `K`-span of its image. -/
+/-- Let `O` be a commutative semiring with `algebraMap O K` landing in the closed unit ball of an
+ultrametric normed commutative ring `K`, let `F` be a nontrivial filter (`[F.NeBot]`), and suppose
+`r` has nondegenerate trace pairing on `Submodule.span K (Set.range r)`. If for every `θ` and `i`
+the `MonoidAlgebra.lift` images of `y θ l : MonoidAlgebra O G` satisfy
+`∑ l ∈ S, c l θ i • MonoidAlgebra.lift O _ G (ρ θ i) (y θ l) = 0`, for each `l ∈ S` the weighted
+traces `∑ i, a η i * c l η i * (ρ η i ·).trace` converge uniformly along `F` to
+`b l * (r ·).trace`, and the lifted limit combination
+`∑ l ∈ S, b l • MonoidAlgebra.lift O _ G r (y θ l)` equals a `θ`-independent matrix `M`, then
+`M = 0`. -/
 theorem matrix_eq_zero_of_trace_limit_relation {α : Type*}
     (hO : ∀ c : O, ‖algebraMap O K c‖ ≤ 1) [F.NeBot]
     (hr_nondeg : ∀ M ∈ Submodule.span K (Set.range r), (∀ g : G, (M * r g).trace = 0) → M = 0)
@@ -131,6 +137,10 @@ theorem matrix_eq_zero_of_trace_limit_relation {α : Type*}
 
 end UltrametricTraceLimit
 
+end TauCeti.RepresentationTheory
+
+namespace MonoidHom
+
 /-- Expanding `Polynomial.aeval (φ s) P * φ g` by coefficients expresses its trace as a finite sum
 of traces of `φ (s ^ l * g)`. -/
 theorem trace_aeval_mul_eq_sum_range {K G n : Type*} [CommRing K] [Monoid G] [Fintype n]
@@ -140,11 +150,16 @@ theorem trace_aeval_mul_eq_sum_range {K G n : Type*} [CommRing K] [Monoid G] [Fi
   rw [Polynomial.aeval_eq_sum_range' hP]
   simp [Finset.sum_mul, Matrix.trace_sum, Matrix.trace_smul, map_mul, map_pow]
 
-/-- Annihilating polynomials of bounded degree pass to pointwise trace limits: if `Q θ i`
+end MonoidHom
+
+namespace TauCeti.RepresentationTheory
+
+/-- Annihilating polynomials of bounded degree pass to pointwise trace limits over a Hausdorff
+topological commutative ring `K` with continuous addition along a nontrivial filter `F`: if `Q θ i`
 annihilates `ρ θ i s` for all `θ` and `i`, all degrees are strictly below `N`, and for each `l < N`
-and `g : G` the traces weighted by `a η i * (Q η i).coeff l` converge to `P.coeff l * (r g).trace`,
-then `P` annihilates `r s`, provided `r` has nondegenerate trace pairing on the `K`-span of its
-image. -/
+and `g : G` the traces weighted by `a η i * (Q η i).coeff l` converge along `F` to
+`P.coeff l * (r g).trace`, then `P` annihilates `r s`, provided `r` has nondegenerate trace pairing
+on `Submodule.span K (Set.range r)`. -/
 theorem aeval_eq_zero_of_trace_limit {K G I m : Type*} [CommRing K] [TopologicalSpace K]
     [ContinuousAdd K] [T2Space K] [Monoid G] [Fintype m] [DecidableEq m]
     {ι : I → Type*} [∀ η, Fintype (ι η)]
@@ -177,16 +192,17 @@ theorem aeval_eq_zero_of_trace_limit {K G I m : Type*} [CommRing K] [Topological
       refine Finset.sum_eq_zero fun i _ ↦ ?_
       have hsum : ∑ l ∈ Finset.range N, a η i * (Q η i).coeff l * (ρ η i (s ^ l * g)).trace =
           a η i * (Polynomial.aeval (ρ η i s) (Q η i) * ρ η i g).trace := by
-        rw [trace_aeval_mul_eq_sum_range (ρ η i) s g (hQ η i), Finset.mul_sum]
+        rw [(ρ η i).trace_aeval_mul_eq_sum_range s g (hQ η i), Finset.mul_sum]
         simp [mul_assoc]
       rw [hsum, h_kill η i, zero_mul, Matrix.trace_zero, mul_zero]
-    rw [← trace_aeval_mul_eq_sum_range r s g hP] at h_lim
+    rw [← r.trace_aeval_mul_eq_sum_range s g hP] at h_lim
     exact (tendsto_const_nhds_iff.mp (h_lim.congr h_lhs)).symm
 
-/-- Over a characteristic-zero topological field `K`, annihilating polynomials of bounded degree
-pass to pointwise trace limits for any semisimple matrix representation `r`: if `Q θ i` annihilates
-`ρ θ i s` with `deg (Q θ i) < N`, `deg P < N`, and for each `l < N` and `g : G` the traces weighted
-by `a η i * (Q η i).coeff l` converge to `P.coeff l * (r g).trace`, then `P` annihilates `r s`. -/
+/-- Over a characteristic-zero Hausdorff topological field `K` with continuous addition, along a
+nontrivial filter `F`, annihilating polynomials of bounded degree pass to pointwise trace limits for
+any semisimple matrix representation `r`: if `Q θ i` annihilates `ρ θ i s` with `deg (Q θ i) < N`,
+`deg P < N`, and for each `l < N` and `g : G` the traces weighted by `a η i * (Q η i).coeff l`
+converge along `F` to `P.coeff l * (r g).trace`, then `P` annihilates `r s`. -/
 theorem aeval_eq_zero_of_trace_limit_semisimple {K G I m : Type*} [Field K] [CharZero K]
     [TopologicalSpace K] [ContinuousAdd K] [T2Space K] [Monoid G] [Fintype m] [DecidableEq m]
     {ι : I → Type*} [∀ η, Fintype (ι η)]
