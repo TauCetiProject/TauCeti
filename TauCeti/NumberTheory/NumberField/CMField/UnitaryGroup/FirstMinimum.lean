@@ -104,6 +104,11 @@ theorem archCoords_neg (y : ι → E) : V.archCoords (-y) = -V.archCoords y := b
   apply eq_neg_of_add_eq_zero_left
   rw [← archCoords_add, neg_add_cancel, archCoords_zero]
 
+/-- Subtraction of rational vectors becomes subtraction in the inverse frame. -/
+@[simp]
+theorem archCoords_sub (y z : ι → E) : V.archCoords (y - z) = V.archCoords y - V.archCoords z := by
+  simp only [sub_eq_add_neg, archCoords_add, archCoords_neg]
+
 /-- The archimedean coordinates determine the rational vector. -/
 theorem archCoords_injective : Function.Injective V.archCoords := by
   intro y z h
