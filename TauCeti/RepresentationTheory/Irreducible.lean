@@ -62,6 +62,8 @@ an algebra are those of the whole algebra.
 * `Representation.isIrreducible_of_linearEquiv`: irreducibility transports along an
   equivariant linear equivalence.
 * `Representation.Equiv.isIrreducible`: the same for Mathlib's bundled `Representation.Equiv`.
+* `Representation.IsIrreducible.nonempty_equiv_of_ne_zero`: a nonzero intertwining map between
+  irreducible representations makes them equivalent.
 * `Representation.isIrreducible_toRepresentation_of_isAtom`: an atom of the lattice of
   subrepresentations carries an irreducible representation.
 * `Representation.isIrreducible_of_asAlgebraHom_surjective`: a representation on a nonzero space
@@ -206,6 +208,13 @@ theorem Equiv.isIrreducible {W : Type*} [AddCommGroup W] [Module k W]
     {ρ : Representation k G V} {σ : Representation k G W} (e : ρ.Equiv σ)
     (h : ρ.IsIrreducible) : σ.IsIrreducible :=
   isIrreducible_of_linearEquiv e.toLinearEquiv e.toIntertwiningMap.isIntertwining h
+
+/-- **A nonzero intertwining map between irreducible representations makes them equivalent**: by
+Schur's lemma `Representation.IsIrreducible.bijective_or_eq_zero` it is bijective. -/
+theorem IsIrreducible.nonempty_equiv_of_ne_zero {W : Type*} [AddCommGroup W] [Module k W]
+    {ρ : Representation k G V} {σ : Representation k G W} [ρ.IsIrreducible] [σ.IsIrreducible]
+    (f : IntertwiningMap ρ σ) (hf : f ≠ 0) : Nonempty (ρ.Equiv σ) :=
+  ⟨f.ofBijective ((bijective_or_eq_zero f).resolve_right hf)⟩
 
 /-- A subrepresentation that is an **atom** of the lattice of subrepresentations -- nonzero, with
 no subrepresentation strictly between it and zero -- carries an irreducible representation.  The
