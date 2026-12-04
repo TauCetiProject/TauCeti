@@ -201,6 +201,14 @@ noncomputable def rep (c : SimilarityClass k) : Module.End k (Fin c.dim → k) :
 theorem ofEnd_rep (c : SimilarityClass k) : ofEnd c.rep = c := by
   rw [rep, ofEnd_toLin', Classical.choose_spec (ConjClasses.exists_rep c.2)]
 
+/-- The chosen representative of the class of `g` is the identity exactly when `g` is. -/
+@[simp]
+theorem rep_ofEnd_eq_one_iff {V : Type*} [AddCommGroup V] [Module k V] [Module.Finite k V]
+    {g : Module.End k V} : (ofEnd g).rep = 1 ↔ g = 1 :=
+  let ⟨e, he⟩ := ofEnd_eq_iff.1 (ofEnd_rep (ofEnd g))
+  ⟨fun h ↦ LinearMap.ext fun x ↦ by simpa [h] using (he (e.symm x)).symm,
+    fun h ↦ LinearMap.ext fun y ↦ e.injective (by simpa [h] using he y)⟩
+
 /-- Two classes of size `0` are equal. -/
 theorem eq_of_dim_eq_zero {c c' : SimilarityClass k} (h : c.dim = 0) (h' : c'.dim = 0) :
     c = c' := by
