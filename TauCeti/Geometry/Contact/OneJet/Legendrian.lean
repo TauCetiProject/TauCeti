@@ -124,12 +124,13 @@ for the Cartan contact structure. -/
 theorem isLegendrianEmbedding_zeroSection :
     IsLegendrianEmbedding I (cartanDistribution I ℝ V)
       (zeroSection (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V)) := by
-  have h := isLegendrianEmbedding_jet (I := I) (contMDiff_zeroSection ℝ V)
-  -- The first jet of the zero section is zero, by linearity of the first-jet extension.
-  have hjet : jet I ℝ (fun _ ↦ 0 : Π x, V x) = 0 :=
-    funext fun x ↦ (by simpa using jet_const_smul (I := I) (F := ℝ) (0 : ℝ) (0 : Π x, V x) x :
-      jet I ℝ (0 : Π x, V x) x = 0)
-  rw [hjet] at h
-  exact h
+  -- The zero section of `J¹V` is the graph of the first jet of the zero section of `V`: both
+  -- send `y` to the point `⟨y, 0⟩` of the total space, by definition of `zeroSection`.
+  have hzero : zeroSection (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V) =
+      fun y ↦ TotalSpace.mk' (ℝ × (E →L[ℝ] ℝ)) y (jet I ℝ (0 : Π x, V x) y) :=
+    funext fun y ↦ by rw [jet_zero]; rfl
+  rw [hzero]
+  -- The zero section of `V` is `fun y ↦ ⟨y, 0⟩` by definition, so it is the graph of `s := 0`.
+  exact isLegendrianEmbedding_jet (s := 0) (contMDiff_zeroSection ℝ V)
 
 end TauCeti.FirstJetBundle

@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Distribution.Horizontal
 public import TauCeti.Geometry.Manifold.VectorBundle.ZeroSection
 import Mathlib.Geometry.Manifold.MFDeriv.Tangent
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.VectorBundle.FirstJet.Sequence
 import TauCeti.Geometry.Manifold.VectorBundle.Submersion
 import TauCeti.Geometry.Manifold.VectorBundle.TotalSpace.MFDeriv
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
@@ -443,10 +444,7 @@ theorem mfderiv_mem_cartanDistribution_iff {σ : Π x, FirstJetBundle I F V x} {
   have hev : (fun y ↦ (φ y).1) =ᶠ[𝓝 x] fun y ↦ (trivializationAt F V x ⟨y, s y⟩).2 := by
     filter_upwards [(isOpen_baseSet (H := H) F V x).mem_nhds (mem_baseSet_self F V x)]
       with y hyx
-    simp only [φ, s, trivializationAt_apply_snd, value_apply]
-    exact (congrArg Prod.fst (coordChange_apply I F V y x y (σ y))).trans
-      ((trivializationAt F V y).coordChangeL_apply (R := 𝕜) (trivializationAt F V x)
-        ⟨mem_baseSet_trivializationAt F V y, ((mem_baseSet_iff F V).1 hyx).1⟩ _)
+    exact (trivializationAt_value hyx (σ y)).symm
   have hφ : MDifferentiableAt I 𝓘(𝕜, F × (E →L[𝕜] F)) φ x := h.2.mdifferentiableAt
   -- The value component of the fibre derivative is the derivative coordinate of `j¹s(x)`.
   have hval (u : TangentSpace I x) :
@@ -459,10 +457,9 @@ theorem mfderiv_mem_cartanDistribution_iff {σ : Π x, FirstJetBundle I F V x} {
           exact (congrArg (fun T ↦ T u) (jet_snd_eq_mvfderiv I F s x)).symm
   -- The value coordinates of `σ x` and of `j¹s(x)` agree.
   have hfst : (σ x).1 = (jet I F s x).1 := by
-    rw [jet_fst]
-    dsimp only [s]
-    rw [value_apply, Trivialization.mk_symm _ (mem_baseSet_trivializationAt F V x),
-      (trivializationAt F V x).apply_symm_apply' (mem_baseSet_trivializationAt F V x)]
+    have hx := mem_baseSet_self (H := H) F V x
+    rw [jet_fst, trivializationAt_value hx, trivializationAt_apply_snd]
+    exact congrArg Prod.fst (coordChange_self_apply hx (σ x)).symm
   simp only [mem_cartanDistribution_iff, e₂, hval, e₁]
   exact ⟨fun h' ↦ Prod.ext hfst (ContinuousLinearMap.ext fun u ↦ (h' u).symm),
     fun h' u ↦ congrArg (fun j : FirstJetBundle I F V x ↦ j.2 u) h'.symm⟩
