@@ -140,9 +140,8 @@ theorem isOfTypeFPn_zero : IsOfTypeFPn R G 0 :=
     (Module.Finite.of_restrictScalars_finite R (MonoidAlgebra R G) _)
 
 variable (R G) in
-/-- Over a nontrivial coefficient ring, type `FP_1` is equivalent to finite generation of the
-group, by the augmentation ideal criterion (Brown, *Euler characteristics of discrete groups and
-G-spaces*, §4). -/
+/-- Over a nontrivial coefficient ring, a group is of type `FP_1` if and only if it is finitely
+generated (Brown, *Cohomology of Groups*, VIII.5). -/
 theorem isOfTypeFPn_one_iff_fg [Nontrivial R] : IsOfTypeFPn R G 1 ↔ Group.FG G := by
   have hfp := Module.FinitePresentation.fg_ker_iff (Representation.augmentationToTrivial R G)
     (Representation.augmentationToTrivial_surjective R G)
