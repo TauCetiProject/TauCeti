@@ -90,6 +90,16 @@ theorem isNonscalarMul_iff {c : Circuit V R s} {k : Fin s} :
 def nonscalarCount (c : Circuit V R s) : ℕ :=
   Nat.card {k // c.IsNonscalarMul k}
 
+/-- The number of nonscalar multiplications is the cardinality of the type of their positions. -/
+theorem nonscalarCount_def (c : Circuit V R s) :
+    c.nonscalarCount = Nat.card {k // c.IsNonscalarMul k} :=
+  (rfl)
+
+/-- The number of nonscalar multiplications as the cardinality of a finset of positions. -/
+theorem nonscalarCount_eq_card_filter (c : Circuit V R s) [DecidablePred c.IsNonscalarMul] :
+    c.nonscalarCount = (Finset.univ.filter c.IsNonscalarMul).card :=
+  Nat.card_eq_fintype_card.trans (Fintype.card_subtype _)
+
 /-- A circuit has at most as many nonscalar multiplications as gates. -/
 theorem nonscalarCount_le (c : Circuit V R s) : c.nonscalarCount ≤ s :=
   (Finite.card_subtype_le _).trans_eq (Nat.card_eq_fintype_card.trans (Fintype.card_fin s))
@@ -139,9 +149,8 @@ private theorem homogeneousComponent_two_val_mem_span (c : Circuit V R s) (k : F
       simp only [linProd, hk, g, h]
 
 /-- **The quadratic parts of the values.** There are polynomials `u m` and `v m` for each
-nonscalar multiplication `m` of `c` (its two argument values) such that the degree-two component
-of every value of `c` is a linear combination of the products of the degree-one components of
-`u m` and `v m`. -/
+nonscalar multiplication `m` of `c` such that the degree-two component of every value of `c` is a
+linear combination of the products of the degree-one components of `u m` and `v m`. -/
 theorem exists_homogeneousComponent_two_val_mem_span (c : Circuit V R s) :
     ∃ u v : {k // c.IsNonscalarMul k} → MvPolynomial V R, ∀ k,
       homogeneousComponent 2 (c.val k) ∈ Submodule.span R
@@ -204,6 +213,11 @@ def bilinearForms (T : Fin a → Fin b → Fin c → R) (l : Fin c) :
     MvPolynomial (Fin a ⊕ Fin b) R :=
   ∑ i, ∑ j, C (T i j l) * X (.inl i) * X (.inr j)
 
+/-- The `l`-th bilinear form of `T` as a sum of monomials `T i j l x_i y_j`. -/
+theorem bilinearForms_apply (T : Fin a → Fin b → Fin c → R) (l : Fin c) :
+    bilinearForms T l = ∑ i, ∑ j, C (T i j l) * X (.inl i) * X (.inr j) :=
+  (rfl)
+
 /-- The coefficient of `x_i y_j` in the `l`-th bilinear form of `T` is `T i j l`. -/
 @[simp]
 theorem coeff_bilinearForms (T : Fin a → Fin b → Fin c → R) (l : Fin c) (i : Fin a)
@@ -249,10 +263,11 @@ theorem Circuit.exists_eq_sum_of_val_eq_bilinearForms {T : Fin a → Fin b → F
   refine ⟨fun i m ↦ ![(u (e.symm m).2).coeff (x i), (v (e.symm m).2).coeff (x i)] (e.symm m).1,
     fun j m ↦ ![(v (e.symm m).2).coeff (y j), (u (e.symm m).2).coeff (y j)] (e.symm m).1,
     fun l m ↦ w l (e.symm m).2, fun i j l ↦ ?_⟩
-  rw [e.symm.sum_comp (fun p ↦ ![(u p.2).coeff (x i), (v p.2).coeff (x i)] p.1 *
-      ![(v p.2).coeff (y j), (u p.2).coeff (y j)] p.1 * w l p.2), Fintype.sum_prod_type,
-    Fin.sum_univ_two, ← coeff_bilinearForms T l i j,
-    ← homogeneousComponent_eq_self (isHomogeneous_bilinearForms T l), ← hw l, coeff_sum,
+  have hTc : T i j l = (∑ m, w l m •
+      (homogeneousComponent 1 (u m) * homogeneousComponent 1 (v m))).coeff (x i + y j) := by
+    rw [hw l, homogeneousComponent_eq_self (isHomogeneous_bilinearForms T l), coeff_bilinearForms]
+  rw [hTc, ← e.sum_comp]
+  simp only [Equiv.symm_apply_apply, Fintype.sum_prod_type, Fin.sum_univ_two, coeff_sum,
     ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun m _ ↦ ?_
   rw [AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul,

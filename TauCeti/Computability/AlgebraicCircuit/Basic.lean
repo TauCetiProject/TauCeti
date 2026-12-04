@@ -445,9 +445,9 @@ theorem Computes.mul (hf : Computes f s) (hg : Computes g t) :
     Computes (f * g) (s + t + 1) :=
   hf.gate₂ hg .mul (· * ·) Gate.eval_mul
 
-/-- Every polynomial is computed by some circuit: build it from constants by adding and by
-multiplying by variables. -/
+/-- Every polynomial is computed by some circuit. -/
 theorem exists_computes (f : MvPolynomial V R) : ∃ s, Computes f s := by
+  -- Build it from constants by adding and by multiplying by variables.
   induction f using MvPolynomial.induction_on with
   | C a => exact ⟨1, computes_C a⟩
   | add p q hp hq =>
@@ -458,10 +458,10 @@ theorem exists_computes (f : MvPolynomial V R) : ∃ s, Computes f s := by
     obtain ⟨s, hs⟩ := hp
     exact ⟨_, hs.mul (computes_X v)⟩
 
-/-- Every finite family of polynomials is computed by one circuit: concatenate circuits for its
-members. -/
+/-- Every finite family of polynomials is computed by one circuit. -/
 theorem exists_computesAll {ι : Type*} [Finite ι] (f : ι → MvPolynomial V R) :
     ∃ s, ComputesAll f s := by
+  -- Concatenate circuits for the members of the family.
   classical
   have : Fintype ι := Fintype.ofFinite ι
   suffices ∀ S : Finset ι, ∃ s, ∃ c : Circuit V R s, ∀ i ∈ S, ∃ k, c.val k = f i by
