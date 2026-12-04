@@ -58,15 +58,13 @@ steps prove it for all of them.
 `o` itself, the class of the homological orientation of `o`, the sign is the same for every
 surface: there is one `ε = ±1` with `⟨[η], [C]_o⟩ = ε ∫_C η` for every compact connected
 boundaryless surface `C` charted in a plane, every orientation `o` of `C` and every closed two-form
-`η` on `C`
+`η` on `C`, and with the same `ε`, `⟨[β], u_*[C]_o⟩ = ε ∫_C u^* β` for every smooth map `u : C → X`
+and every closed two-form `β` on `X`
 (`TauCeti.exists_forall_closedFormHomologyPeriod_intFundamentalClass_eq_mul_integralTopForm`).
 Indeed the collapse map `f : C → S²` has degree `d = ±1` for `o` and the orientation of the sphere,
 and the degree computes both the image of the fundamental class, `f_*[C]_o = d [S²]`
 (`TauCeti.Manifold.Orientation.mapFundamentalClass_eq_degreeAtRegularValue_smul`), and the integral
-of the pulled-back area form, so the sign for `C` is the sign for `S²`. Consequently the periods on
-the classes `u_*[C]_o` of all closed oriented surfaces `u : C → X` are integrals with one common
-sign: for a symplectic form, the symplectic areas of the classes of all closed pseudoholomorphic
-curves, with their complex orientations, have one common sign.
+of the pulled-back area form, so the sign for `C` is the sign for `S²`.
 
 ## Main results
 
@@ -82,8 +80,8 @@ curves, with their complex orientations, have one common sign.
   `TauCeti.closedFormHomologyPeriod_singularHomologyMap_eq_zero_iff`: the same for the image of the
   fundamental class under a smooth map `u : C → X` and the pullbacks `u^* β`.
 * `TauCeti.exists_forall_closedFormHomologyPeriod_intFundamentalClass_eq_mul_integralTopForm`: on
-  the fundamental classes of the homological orientations of smooth orientations, the sign is the
-  same for all closed oriented surfaces.
+  the fundamental classes of the homological orientations of smooth orientations and on their
+  images under smooth maps, the sign is the same for all closed oriented surfaces.
 
 ## References
 
@@ -172,6 +170,28 @@ variable {W H C : Type} [NormedAddCommGroup W] [NormedSpace ℝ W] [FiniteDimens
   [TopologicalSpace C] [ChartedSpace H C] [IsManifold I ∞ C] [T2Space C] [CompactSpace C]
   [ConnectedSpace C]
 
+/-- A map `f : C → S²` collapsing the complement of a disc of a compact connected oriented surface
+`C` has a regular value `y` at which its degree `d` is `±1`, and pulling the area form of `S²` back
+along `f` multiplies its integral by `d`. -/
+private theorem exists_contMDiff_sphere_integralTopForm_mpullback_sphereAreaForm
+    (hW : finrank ℝ W = 2) (o : Manifold.Orientation I C (Fin 2)) :
+    ∃ (f : C → sphere (0 : ℝ³) 1) (y : sphere (0 : ℝ³) 1) (hf : ContMDiff I (𝓡 2) ∞ f),
+      IsRegularValue I (𝓡 2) f y ∧
+      (degreeAtRegularValue o sphereOrientation₂ f y = 1 ∨
+        degreeAtRegularValue o sphereOrientation₂ f y = -1) ∧
+      integralTopForm o (closedForms.mpullback f hf 2 sphereAreaForm).val.val =
+        degreeAtRegularValue o sphereOrientation₂ f y *
+          integralTopForm sphereOrientation₂ sphereAreaForm.val.val := by
+  have := connectedSpace_sphere (E := ℝ³) 2
+  obtain ⟨f, y, hf, hy, hd⟩ :=
+    exists_contMDiff_sphere_degreeAtRegularValue_eq_one_or_eq_neg_one hW o sphereOrientation₂
+  have hfp : IsProperMap f := hf.continuous.isProperMap
+  refine ⟨f, y, hf, hy, hd, ?_⟩
+  rw [closedForms.coe_mpullback, SmoothForm.coe_mpullback,
+    integralTopForm_mpullback_eq_degree_mul o sphereOrientation₂ hf hfp
+      sphereAreaForm.val.isSmoothForm (isClosed_tsupport _).isCompact,
+    degree_eq_degreeAtRegularValue o sphereOrientation₂ hf hfp hy]
+
 /-- Pulling the area form of `S²` back along a map collapsing the complement of a disc of a
 compact connected oriented surface `C` multiplies its integral by a sign `d`, and its period on a
 fundamental class of `C` is `±d` times its period on a fundamental class of `S²`. -/
@@ -186,10 +206,8 @@ private theorem exists_closedFormHomologyPeriod_mpullback_sphereAreaForm (hW : f
         s * d * closedFormHomologyPeriod sphereAreaForm ν ∧
       integralTopForm o (closedForms.mpullback f hf 2 sphereAreaForm).val.val =
         d * integralTopForm sphereOrientation₂ sphereAreaForm.val.val := by
-  have := connectedSpace_sphere (E := ℝ³) 2
-  obtain ⟨f, y, hf, hy, hd⟩ :=
-    exists_contMDiff_sphere_degreeAtRegularValue_eq_one_or_eq_neg_one hW o sphereOrientation₂
-  have hfp : IsProperMap f := hf.continuous.isProperMap
+  obtain ⟨f, y, hf, hy, hd, hint⟩ :=
+    exists_contMDiff_sphere_integralTopForm_mpullback_sphereAreaForm hW o
   obtain ⟨s, hs, hmap⟩ :=
     Manifold.Orientation.exists_singularHomologyMap_int_eq_degreeAtRegularValue_smul (k := 1)
     hW finrank_euclideanSpace_fin o sphereOrientation₂ (f := ⟨f, hf.continuous⟩)
@@ -198,14 +216,10 @@ private theorem exists_closedFormHomologyPeriod_mpullback_sphereAreaForm (hW : f
   -- degree `2`, which is the same degree by definition, so that it rewrites the period below.
   have hmap' : ContinuousMap.singularHomologyMap ℤ 2 ⟨f, hf.continuous⟩ μ =
       (s * degreeAtRegularValue o sphereOrientation₂ f y) • ν := hmap
-  refine ⟨f, hf, s, degreeAtRegularValue o sphereOrientation₂ f y, hs, hd, ?_, ?_⟩
-  · rw [closedFormHomologyPeriod_mpullback, hmap', map_zsmul, zsmul_eq_mul]
-    push_cast
-    ring
-  · rw [closedForms.coe_mpullback, SmoothForm.coe_mpullback,
-      integralTopForm_mpullback_eq_degree_mul o sphereOrientation₂ hf hfp
-        sphereAreaForm.val.isSmoothForm (isClosed_tsupport _).isCompact,
-      degree_eq_degreeAtRegularValue o sphereOrientation₂ hf hfp hy]
+  refine ⟨f, hf, s, degreeAtRegularValue o sphereOrientation₂ f y, hs, hd, ?_, hint⟩
+  rw [closedFormHomologyPeriod_mpullback, hmap', map_zsmul, zsmul_eq_mul]
+  push_cast
+  ring
 
 /-- On `S²` the period of the area form on a fundamental class is `±` its integral. Both are
 compared with the torus `ℝ / ℤ × ℝ / ℤ` along a map collapsing the complement of a disc, and on
@@ -289,10 +303,9 @@ private theorem closedFormHomologyPeriod_intFundamentalClass_mul_integralTopForm
         integralTopForm o η.val := by
   have := connectedSpace_sphere (E := ℝ³) 2
   have h2 : finrank ℝ (EuclideanSpace ℝ (Fin 2)) = 1 + 1 := finrank_euclideanSpace_fin
-  obtain ⟨f, y, hf, hy, hd⟩ :=
-    exists_contMDiff_sphere_degreeAtRegularValue_eq_one_or_eq_neg_one (I := 𝓘(ℝ, E))
-      (by simpa using hE) o sphereOrientation₂
-  have hfp : IsProperMap f := hf.continuous.isProperMap
+  obtain ⟨f, y, hf, hy, hd, hη₀⟩ :=
+    exists_contMDiff_sphere_integralTopForm_mpullback_sphereAreaForm (I := 𝓘(ℝ, E))
+      (by simpa using hE) o
   set d := degreeAtRegularValue o sphereOrientation₂ f y
   set c := (o.toHomologicalOrientation hE).intFundamentalClass hE
   -- The degree formula `f_*[C] = d [S²]`, carried to integer coefficients.
@@ -301,6 +314,9 @@ private theorem closedFormHomologyPeriod_intFundamentalClass_mul_integralTopForm
   have hint := (o.toHomologicalOrientation hE).map_uliftIntIso_mapFundamentalClass hE
     ⟨f, hf.continuous⟩
   rw [hmap] at hint
+  -- `hint` is stated in degree `1 + 1` and with the map of `singularHomologyFunctor` on
+  -- `TopCat.ofHom ⟨f, _⟩`; by definition this is `ContinuousMap.singularHomologyMap` in degree `2`,
+  -- so `hint` closes the goal below up to pulling the integer `d` out of the linear map.
   have hmapℤ : ContinuousMap.singularHomologyMap ℤ 2 ⟨f, hf.continuous⟩ c =
       d • sphereIntFundamentalClass := by
     rw [sphereIntFundamentalClass, HomologicalOrientation.intFundamentalClass_def]
@@ -310,12 +326,6 @@ private theorem closedFormHomologyPeriod_intFundamentalClass_mul_integralTopForm
       d * closedFormHomologyPeriod sphereAreaForm sphereIntFundamentalClass := by
     refine (closedFormHomologyPeriod_mpullback hf sphereAreaForm c).trans ?_
     rw [hmapℤ, map_zsmul, zsmul_eq_mul]
-  have hη₀ : integralTopForm o η₀.val.val =
-      d * integralTopForm sphereOrientation₂ sphereAreaForm.val.val := by
-    rw [closedForms.coe_mpullback, SmoothForm.coe_mpullback,
-      integralTopForm_mpullback_eq_degree_mul o sphereOrientation₂ hf hfp
-        sphereAreaForm.val.isSmoothForm (isClosed_tsupport _).isCompact,
-      degree_eq_degreeAtRegularValue o sphereOrientation₂ hf hfp hy]
   have key := closedFormHomologyPeriod_mul_integralTopForm_comm o c η₀ η
   rw [hη₀, hper] at key
   have hdd : (d : ℝ) * d = 1 := by rcases hd with h | h <;> simp [d, h]
@@ -338,18 +348,32 @@ integral of `η` over `C`:
 
 `⟨[η], [C]_o⟩ = ε ∫_C η`.
 
+With the same sign `ε`, for every smooth map `u : C → X` to a manifold `X` and every closed two-form
+`β` on `X`, the period of `β` on the image `u_*[C]_o` is `ε ∫_C u^* β`.
+
 For a single surface and an arbitrary fundamental class this is
 `TauCeti.exists_closedFormHomologyPeriod_eq_mul_integralTopForm`, whose sign depends on the class;
 here the class is the one selected by `o`, and the sign is the same for all surfaces, being that of
 `S²`. -/
 theorem exists_forall_closedFormHomologyPeriod_intFundamentalClass_eq_mul_integralTopForm :
     ∃ ε : ℤ, (ε = 1 ∨ ε = -1) ∧
-      ∀ {E C : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+      (∀ {E C : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
         [TopologicalSpace C] [ChartedSpace E C] [IsManifold 𝓘(ℝ, E) ∞ C] [T2Space C]
         [CompactSpace C] [ConnectedSpace C] (hE : finrank ℝ E = 1 + 1)
         (o : Manifold.Orientation 𝓘(ℝ, E) C (Fin 2)) (η : closedForms 𝓘(ℝ, E) C 2),
         closedFormHomologyPeriod η ((o.toHomologicalOrientation hE).intFundamentalClass hE) =
-          ε * integralTopForm o η.val := by
+          ε * integralTopForm o η.val) ∧
+      ∀ {E C W' H' X : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+        [TopologicalSpace C] [ChartedSpace E C] [IsManifold 𝓘(ℝ, E) ∞ C] [T2Space C]
+        [CompactSpace C] [ConnectedSpace C] [NormedAddCommGroup W'] [NormedSpace ℝ W']
+        [FiniteDimensional ℝ W'] [TopologicalSpace H'] {J : ModelWithCorners ℝ W' H'}
+        [TopologicalSpace X] [ChartedSpace H' X] [IsManifold J ∞ X] [T2Space X]
+        [SigmaCompactSpace X] (hE : finrank ℝ E = 1 + 1)
+        (o : Manifold.Orientation 𝓘(ℝ, E) C (Fin 2)) {u : C → X} (hu : ContMDiff 𝓘(ℝ, E) J ∞ u)
+        (β : closedForms J X 2),
+        closedFormHomologyPeriod β (ContinuousMap.singularHomologyMap ℤ 2 ⟨u, hu.continuous⟩
+            ((o.toHomologicalOrientation hE).intFundamentalClass hE)) =
+          ε * integralTopForm o (mpullback 𝓘(ℝ, E) J u β.val.val) := by
   have := connectedSpace_sphere (E := ℝ³) 2
   have hν : IsFundamentalClass (M := sphere (0 : ℝ³) 1) (N := ModuleCat.of ℤ ℤ)
       sphereIntFundamentalClass := by
@@ -358,13 +382,26 @@ theorem exists_forall_closedFormHomologyPeriod_intFundamentalClass_eq_mul_integr
       (HomologicalOrientation.isFundamentalClass_fundamentalClass _ _)
   obtain ⟨ε, hε, hS⟩ := exists_closedFormHomologyPeriod_eq_mul_integralTopForm
     finrank_euclideanSpace_fin sphereOrientation₂ hν
-  refine ⟨ε, hε, fun hE o η ↦ ?_⟩
-  have key := closedFormHomologyPeriod_intFundamentalClass_mul_integralTopForm_sphere hE o η
-  rw [hS sphereAreaForm] at key
   have hA : integralTopForm sphereOrientation₂ sphereAreaForm.val.val ≠ 0 := by
     rw [integralTopForm_sphereAreaForm]
     positivity
-  exact mul_right_cancel₀ hA (key.trans (by ring))
+  have hC : ∀ {E C : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+      [TopologicalSpace C] [ChartedSpace E C] [IsManifold 𝓘(ℝ, E) ∞ C] [T2Space C]
+      [CompactSpace C] [ConnectedSpace C] (hE : finrank ℝ E = 1 + 1)
+      (o : Manifold.Orientation 𝓘(ℝ, E) C (Fin 2)) (η : closedForms 𝓘(ℝ, E) C 2),
+      closedFormHomologyPeriod η ((o.toHomologicalOrientation hE).intFundamentalClass hE) =
+        ε * integralTopForm o η.val := fun hE o η ↦ by
+    have key := closedFormHomologyPeriod_intFundamentalClass_mul_integralTopForm_sphere hE o η
+    rw [hS sphereAreaForm] at key
+    exact mul_right_cancel₀ hA (key.trans (by ring))
+  refine ⟨ε, hε, hC, ?_⟩
+  -- The image `u_*[C]_o` is the period of the pullback `u^* β` on `[C]_o`. The class `[C]_o`
+  -- lives in the homology of `singularHomologyFunctor` in degree `1 + 1`, which is by definition
+  -- the homology of the singular chains in degree `2` where `closedFormHomologyPeriod_mpullback`
+  -- is stated; the placeholders below are filled by unification up to this definitional equality.
+  intro E C W' H' X _ _ _ _ _ _ _ _ _ _ _ _ _ J _ _ _ _ _ hE o u hu β
+  refine (closedFormHomologyPeriod_mpullback hu β _).symm.trans ((hC hE o _).trans ?_)
+  rw [closedForms.coe_mpullback, SmoothForm.coe_mpullback]
 
 variable {W' H' X : Type} [NormedAddCommGroup W'] [NormedSpace ℝ W'] [FiniteDimensional ℝ W']
   [TopologicalSpace H'] {J : ModelWithCorners ℝ W' H'} [TopologicalSpace X] [ChartedSpace H' X]
