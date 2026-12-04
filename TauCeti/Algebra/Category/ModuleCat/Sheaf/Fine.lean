@@ -68,9 +68,9 @@ theorem smulEnd_hom_app_apply (r : R.obj.obj (op ⊤)) (W : Opens X) (m : M.val.
     (M.smulEnd r).hom.app (op W) m = R.obj.map (Opens.leTop W).op r • m :=
   (rfl)
 
-variable (M) in
-/-- Endomorphisms of the abelian sheaf underlying `M` are equal once they agree on every section. -/
-private theorem toSheaf_hom_ext {f g : (toSheaf R).obj M ⟶ (toSheaf R).obj M}
+/-- Morphisms between the abelian sheaves underlying two `R`-module sheaves `M` and `N` are equal
+once they agree on every section of `M`. -/
+theorem toSheaf_hom_ext {N : SheafOfModules.{v} R} {f g : (toSheaf R).obj M ⟶ (toSheaf R).obj N}
     (h : ∀ (W : Opens X) (m : M.val.obj (op W)), f.hom.app (op W) m = g.hom.app (op W) m) :
     f = g :=
   Sheaf.hom_ext (TopCat.Presheaf.ext fun W ↦ AddCommGrpCat.ext (h W))
@@ -83,19 +83,19 @@ variable (M) in
 /-- Multiplication by `0` is the zero endomorphism. -/
 @[simp]
 theorem smulEnd_zero : M.smulEnd 0 = 0 :=
-  toSheaf_hom_ext M fun W m ↦ by simp; rfl
+  toSheaf_hom_ext fun W m ↦ by simp; rfl
 
 variable (M) in
 /-- Multiplication by `1` is the identity. -/
 @[simp]
 theorem smulEnd_one : M.smulEnd 1 = 𝟙 _ :=
-  toSheaf_hom_ext M fun W m ↦ by simp; rfl
+  toSheaf_hom_ext fun W m ↦ by simp; rfl
 
 /-- Multiplication by a sum is the sum of the multiplications. -/
 @[simp]
 theorem smulEnd_add (r s : R.obj.obj (op ⊤)) :
     M.smulEnd (r + s) = M.smulEnd r + M.smulEnd s :=
-  toSheaf_hom_ext M fun W m ↦ by simp [add_smul]; rfl
+  toSheaf_hom_ext fun W m ↦ by simp [add_smul]; rfl
 
 /-- Multiplication by a finite sum is the sum of the multiplications. -/
 @[simp]
@@ -111,7 +111,7 @@ acting first. -/
 @[simp]
 theorem smulEnd_mul (r s : R.obj.obj (op ⊤)) :
     M.smulEnd (r * s) = M.smulEnd s ≫ M.smulEnd r :=
-  toSheaf_hom_ext M fun W m ↦ by simp [mul_smul]; rfl
+  toSheaf_hom_ext fun W m ↦ by simp [mul_smul]; rfl
 
 /-- Multiplication by a global section over `W` only depends on the restriction of the section
 to any open `V` containing `W`. -/
