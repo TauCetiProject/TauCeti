@@ -22,6 +22,8 @@ one-degenerate order by peeling off leaves, and gives a height criterion for acy
   vertex has at most one neighbour of height at most its own is acyclic.
 * `SimpleGraph.IsAcyclic.exists_degree_le_one`: a nonempty finite forest has a vertex of degree
   at most one.
+* `SimpleGraph.IsAcyclic.involutive_of_forall_adj`: a permutation of a finite forest that moves
+  vertices only to neighbours is an involution.
 * `SimpleGraph.IsAcyclic.degree_le_one_of_isRegularOfDegree`: a nonempty finite regular
   forest has degree at most one.
 * `List.exists_perm_isOneDegenerateOrder`: a list on which a graph induces a forest can be
@@ -147,6 +149,39 @@ theorem IsAcyclic.exists_degree_le_one {V : Type*} {G : SimpleGraph V}
   have hle : ∑ _v : V, 2 ≤ ∑ v, G.degree v := Finset.sum_le_sum fun v _ ↦ h v
   simp only [Finset.sum_const, Finset.card_univ, smul_eq_mul, Fintype.card_eq_nat_card] at hle
   omega
+
+/-- A permutation of a finite forest that sends every moved vertex to a neighbour is an
+involution: its nontrivial cycles can only exchange the endpoints of an edge. -/
+theorem IsAcyclic.involutive_of_forall_adj {V : Type*} {G : SimpleGraph V}
+    [Finite V] (hG : G.IsAcyclic)
+    (σ : Equiv.Perm V) (hadj : ∀ v, σ v ≠ v → G.Adj v (σ v)) :
+    Function.Involutive σ := by
+  classical
+  -- On the vertices in cycles longer than two, successor and predecessor would be distinct
+  -- neighbours. A nonempty induced forest cannot have this property at every vertex.
+  let S := {v : V | σ (σ v) ≠ v}
+  have hnext {v : V} (hv : v ∈ S) : σ v ∈ S := fun h ↦ hv (σ.injective h)
+  have hprev {v : V} (hv : v ∈ S) : σ.symm v ∈ S := by
+    intro h
+    apply hv
+    simpa using congrArg σ h
+  have hmove {v : V} (hv : v ∈ S) : σ v ≠ v := by
+    intro h
+    exact hv (by rw [h, h])
+  intro v
+  by_contra hv
+  let : Nonempty S := ⟨⟨v, hv⟩⟩
+  let := Fintype.ofFinite S
+  obtain ⟨w, hw⟩ := (hG.induce S).exists_degree_le_one
+  let a : S := ⟨σ w.val, hnext w.property⟩
+  let b : S := ⟨σ.symm w.val, hprev w.property⟩
+  have ha : a ∈ (G.induce S).neighborFinset w := by
+    simpa using hadj _ (hmove w.property)
+  have hb : b ∈ (G.induce S).neighborFinset w := by
+    simpa [b] using (hadj _ (hmove (hprev w.property))).symm
+  have hab : a = b := (Finset.card_le_one.mp hw) a ha b hb
+  apply w.property
+  simpa [a, b] using congrArg (fun x : S ↦ σ x.val) hab
 
 /-- In an acyclic graph, an off-path neighbour `x` of the start of a path is not adjacent to any
 later vertex of the path. -/
