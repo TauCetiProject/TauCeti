@@ -27,11 +27,11 @@ Lipschitz and passes through the centre (`Set.IsLipschitzChart.symm_mem_of_mul_n
 cusp `{(s, t) | √|s| < t}` contains no cone at the origin, so no chart, with any Lipschitz
 constant, is centred there.
 
-Its complement `{(s, t) | t < √|s|}`, the exterior of the cusp, fails the predicate at the origin
-as well, since reflecting the normal coordinate of a chart of a set gives a chart of its exterior
-(`Set.IsLipschitzChart.compl_closure`), and the exterior of the complement is the cusp. Yet the
-complement satisfies the cone condition: every point of its closure is the vertex of a closed
-quadrant, a circular cone of half-aperture `π / 4`, lying in the complement except for the vertex.
+Its exterior `{(s, t) | t < √|s|}`, the complement of its closure, fails the predicate at the
+origin as well, since reflecting the normal coordinate of a chart of a set gives a chart of its
+exterior (`Set.IsLipschitzChart.compl_closure`), and the exterior of this exterior is the cusp. Yet
+the exterior satisfies the cone condition: every point of its closure is the vertex of a closed
+quadrant, a circular cone of half-aperture `π / 4`, lying in the exterior except for the vertex.
 So a definition of Lipschitz domains through cone conditions alone would accept it.
 
 ## Main declarations
@@ -60,15 +60,13 @@ So a definition of Lipschitz domains through cone conditions alone would accept 
   point.
 * `TauCeti.not_exists_isLipschitzChart_sqrtAbsCusp`, `TauCeti.not_isLipschitzDomain_sqrtAbsCusp`:
   no chart of the cusp is centred at the origin.
-* `TauCeti.closure_setOfPred_apply_fst_lt_snd`, `TauCeti.closure_setOfPred_snd_lt_apply_fst`: the
-  closures of the strict epigraph and hypograph of a continuous function.
 * `TauCeti.sqrtAbsCuspCompl`: the complement `{(s, t) | t < √|s|}` of the closed cusp, with
   `TauCeti.compl_closure_sqrtAbsCusp`, `TauCeti.closure_sqrtAbsCusp` and
   `TauCeti.closure_sqrtAbsCuspCompl`.
 * `TauCeti.not_exists_isLipschitzChart_sqrtAbsCuspCompl`,
-  `TauCeti.not_isLipschitzDomain_sqrtAbsCuspCompl`: no chart of the complement of the cusp is
+  `TauCeti.not_isLipschitzDomain_sqrtAbsCuspCompl`: no chart of the exterior of the cusp is
   centred at the origin.
-* `TauCeti.exists_cone_diff_singleton_subset_sqrtAbsCuspCompl`: the complement of the cusp
+* `TauCeti.exists_cone_diff_singleton_subset_sqrtAbsCuspCompl`: the exterior of the cusp
   satisfies the cone condition.
 
 ## References
@@ -481,34 +479,6 @@ theorem not_isLipschitzDomainWith_slitUnitDisc (L : ℝ≥0) :
     ¬ slitUnitDisc.IsLipschitzDomainWith (E := ℝ) L := fun H =>
   not_isLipschitzDomain_slitUnitDisc H.isLipschitzDomain
 
-/-! ### Closures of strict epigraphs and hypographs -/
-
-/-- The closure of the strict epigraph `{(s, t) | f s < t}` of a continuous function `f` is the
-epigraph `{(s, t) | f s ≤ t}`. -/
-theorem closure_setOfPred_apply_fst_lt_snd {E : Type*} [SeminormedAddCommGroup E] {f : E → ℝ}
-    (hf : Continuous f) :
-    closure {x : WithLp 2 (E × ℝ) | f x.fst < x.snd} = {x | f x.fst ≤ x.snd} := by
-  refine Subset.antisymm (closure_lt_subset_le (by fun_prop) (by fun_prop))
-    fun x hx => Metric.mem_closure_iff.2 fun ε hε => ⟨x + WithLp.toLp 2 (0, ε / 2), ?_, ?_⟩
-  · simp only [mem_ofPred_eq, WithLp.add_fst, WithLp.add_snd, WithLp.toLp_fst,
-      WithLp.toLp_snd, add_zero]
-    linarith [mem_ofPred.1 hx, half_pos hε]
-  · rw [dist_self_add_right, WithLp.norm_toLp_snd, Real.norm_of_nonneg (half_pos hε).le]
-    exact half_lt_self hε
-
-/-- The closure of the strict hypograph `{(s, t) | t < f s}` of a continuous function `f` is the
-hypograph `{(s, t) | t ≤ f s}`. -/
-theorem closure_setOfPred_snd_lt_apply_fst {E : Type*} [SeminormedAddCommGroup E] {f : E → ℝ}
-    (hf : Continuous f) :
-    closure {x : WithLp 2 (E × ℝ) | x.snd < f x.fst} = {x | x.snd ≤ f x.fst} := by
-  refine Subset.antisymm (closure_lt_subset_le (by fun_prop) (by fun_prop))
-    fun x hx => Metric.mem_closure_iff.2 fun ε hε => ⟨x - WithLp.toLp 2 (0, ε / 2), ?_, ?_⟩
-  · simp only [mem_ofPred_eq, WithLp.sub_fst, WithLp.sub_snd, WithLp.toLp_fst,
-      WithLp.toLp_snd, sub_zero]
-    linarith [mem_ofPred.1 hx, half_pos hε]
-  · rw [dist_self_sub_right, WithLp.norm_toLp_snd, Real.norm_of_nonneg (half_pos hε).le]
-    exact half_lt_self hε
-
 /-! ### The square-root cusp -/
 
 /-- The cusp `{(s, t) | √|s| < t}` in the Euclidean plane. -/
@@ -608,7 +578,7 @@ theorem not_isLipschitzDomainWith_sqrtAbsCusp (L : ℝ≥0) :
 theorem closure_sqrtAbsCusp : closure sqrtAbsCusp = {x | √|x.fst| ≤ x.snd} :=
   closure_setOfPred_apply_fst_lt_snd (f := fun s => √|s|) (by fun_prop)
 
-/-! ### The complement of the cusp -/
+/-! ### The exterior of the cusp -/
 
 /-- The region `{(s, t) | t < √|s|}` below the square-root cusp in the Euclidean plane. It is the
 complement of the closed cusp (`TauCeti.compl_closure_sqrtAbsCusp`), that is, the interior of the
@@ -616,12 +586,12 @@ complement of `TauCeti.sqrtAbsCusp`. -/
 def sqrtAbsCuspCompl : Set (WithLp 2 (ℝ × ℝ)) :=
   {x | x.snd < √|x.fst|}
 
-/-- Membership in the complement of the cusp. -/
+/-- Membership in the exterior of the cusp. -/
 @[simp]
 theorem mem_sqrtAbsCuspCompl {x : WithLp 2 (ℝ × ℝ)} : x ∈ sqrtAbsCuspCompl ↔ x.snd < √|x.fst| :=
   Iff.rfl
 
-/-- The complement of the cusp is open. -/
+/-- The exterior of the cusp is open. -/
 theorem isOpen_sqrtAbsCuspCompl : IsOpen sqrtAbsCuspCompl :=
   isOpen_lt (by fun_prop) (by fun_prop)
 
@@ -630,7 +600,7 @@ theorem compl_closure_sqrtAbsCusp : (closure sqrtAbsCusp)ᶜ = sqrtAbsCuspCompl 
   ext x
   simp
 
-/-- The closure of the complement of the cusp is the region on or below the graph of `√|s|`. -/
+/-- The closure of the exterior of the cusp is the region on or below the graph of `√|s|`. -/
 @[simp]
 theorem closure_sqrtAbsCuspCompl : closure sqrtAbsCuspCompl = {x | x.snd ≤ √|x.fst|} :=
   closure_setOfPred_snd_lt_apply_fst (f := fun s => √|s|) (by fun_prop)
@@ -640,13 +610,13 @@ theorem compl_closure_sqrtAbsCuspCompl : (closure sqrtAbsCuspCompl)ᶜ = sqrtAbs
   ext x
   simp
 
-/-- The vertex of the cusp lies on the frontier of its complement. -/
+/-- The vertex of the cusp lies on the frontier of its exterior. -/
 theorem zero_mem_frontier_sqrtAbsCuspCompl :
     (0 : WithLp 2 (ℝ × ℝ)) ∈ frontier sqrtAbsCuspCompl := by
   rw [frontier, isOpen_sqrtAbsCuspCompl.interior_eq, closure_sqrtAbsCuspCompl]
   simp
 
-/-- **The complement of the cusp is not Lipschitz at the vertex.** No Lipschitz chart, with any
+/-- **The exterior of the cusp is not Lipschitz at the vertex.** No Lipschitz chart, with any
 constant `K` and any cylinder, is centred at the origin. Reflecting the normal coordinate of such a
 chart would give a chart of the exterior of `TauCeti.sqrtAbsCuspCompl`, which is the cusp, centred
 at its vertex (`TauCeti.not_exists_isLipschitzChart_sqrtAbsCusp`). -/
@@ -658,7 +628,7 @@ theorem not_exists_isLipschitzChart_sqrtAbsCuspCompl :
   rw [compl_closure_sqrtAbsCuspCompl] at hc'
   exact not_exists_isLipschitzChart_sqrtAbsCusp ⟨_, _, K, h, r, hc', by simp [he0]⟩
 
-/-- The complement of the cusp has no centred Lipschitz chart at the vertex, for any constant
+/-- The exterior of the cusp has no centred Lipschitz chart at the vertex, for any constant
 `L`. -/
 theorem not_isLipschitzDomainAtWith_sqrtAbsCuspCompl (L : ℝ≥0) :
     ¬ sqrtAbsCuspCompl.IsLipschitzDomainAtWith (E := ℝ) L 0 := by
@@ -666,16 +636,16 @@ theorem not_isLipschitzDomainAtWith_sqrtAbsCuspCompl (L : ℝ≥0) :
   rintro ⟨e, φ, a, b, he, hc⟩
   exact not_exists_isLipschitzChart_sqrtAbsCuspCompl ⟨e, φ, L, a, b, hc.toIsLipschitzChart, he⟩
 
-/-- The complement of the cusp is not a Lipschitz domain. -/
+/-- The exterior of the cusp is not a Lipschitz domain. -/
 theorem not_isLipschitzDomain_sqrtAbsCuspCompl : ¬ sqrtAbsCuspCompl.IsLipschitzDomain ℝ :=
   fun H => not_isLipschitzDomain_sqrtAbsCusp (compl_closure_sqrtAbsCuspCompl ▸ H.compl_closure)
 
-/-- The complement of the cusp is not a Lipschitz domain with any constant `L`. -/
+/-- The exterior of the cusp is not a Lipschitz domain with any constant `L`. -/
 theorem not_isLipschitzDomainWith_sqrtAbsCuspCompl (L : ℝ≥0) :
     ¬ sqrtAbsCuspCompl.IsLipschitzDomainWith (E := ℝ) L := fun H =>
   not_isLipschitzDomain_sqrtAbsCuspCompl H.isLipschitzDomain
 
-/-- The complement of the cusp grows as `|s|` increases and `t` decreases: from a point `x` of its
+/-- The exterior of the cusp grows as `|s|` increases and `t` decreases: from a point `x` of its
 closure, every `y` with `|x.fst| ≤ |y.fst|` and `y.snd ≤ x.snd`, one of the two strictly, lies in
 `TauCeti.sqrtAbsCuspCompl`. -/
 private theorem mem_sqrtAbsCuspCompl_of_abs_le_of_le {x y : WithLp 2 (ℝ × ℝ)}
@@ -690,7 +660,7 @@ private theorem mem_sqrtAbsCuspCompl_of_abs_le_of_le {x y : WithLp 2 (ℝ × ℝ
       _ ≤ √|x.fst| := hx
       _ ≤ √|y.fst| := Real.sqrt_le_sqrt hf
 
-/-- **The complement of the cusp satisfies the cone condition.** Every point `x` of the closure of
+/-- **The exterior of the cusp satisfies the cone condition.** Every point `x` of the closure of
 `TauCeti.sqrtAbsCuspCompl` is the vertex of an infinite closed circular cone of half-aperture
 `π / 4`, `{y | ‖y - x‖ ≤ √2 ⟪e, y - x⟫}` for a unit vector `e`, whose points other than `x` lie
 in `TauCeti.sqrtAbsCuspCompl`. In particular every point of `TauCeti.sqrtAbsCuspCompl` is the
