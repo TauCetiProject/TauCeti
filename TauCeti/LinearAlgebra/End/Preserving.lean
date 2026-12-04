@@ -78,11 +78,11 @@ of `p`. -/
 def endPreservingRestrictHom (p : Submodule R M) : p.endPreserving S →ₐ[R] Module.End R p :=
   AlgHom.restrictEnd
     { toFun := fun f : p.endPreserving S ↦ f.val.restrictScalars R
-      map_one' := rfl
-      map_mul' := fun _ _ ↦ rfl
-      map_zero' := rfl
-      map_add' := fun _ _ ↦ rfl
-      commutes' := fun _ ↦ rfl }
+      map_one' := by ext; simp
+      map_mul' := fun _ _ ↦ by ext; simp
+      map_zero' := by ext; simp
+      map_add' := fun _ _ ↦ by ext; simp
+      commutes' := fun _ ↦ by ext; simp }
     p fun f _ hx ↦ f.prop _ hx
 
 @[simp]
