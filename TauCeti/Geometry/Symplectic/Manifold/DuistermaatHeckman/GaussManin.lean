@@ -41,10 +41,11 @@ flow moving the levels over the segment along it at unit speed
 `Φ (p, t)` lies over `c₀ + t (c₁ - c₀)`, the point `ψ_(1 - t) (Φ (p, t))` lies over `c₁`, so it is
 `i₁ (L (p, t))` for a unique `L (p, t) ∈ P₁`. The map `L : P₀ × [0, 1] → P₁` is smooth, because
 `i₁` is a smooth embedding, and `G`-equivariant, and it joins the map `p ↦ i₁⁻¹ (ψ_1 (Φ (p, 0)))`,
-which depends only on the starting map of `Φ`, to `e`. Equivariantly homotopic maps induce the same
-map on the de Rham cohomology of orbit spaces
-(`ProperSMul.deRhamCohomology_map_orbitRelQuotientMap_eq_of_homotopy`), so `Θ_e^*` and `Θ_{e'}^*`
-both equal the map induced by this common starting map.
+which depends only on the starting map of `Φ`, to `e`. A diffeomorphism of orbit spaces induced by
+an equivariant diffeomorphism acts on de Rham cohomology as the map induced by any equivariant map
+equivariantly homotopic to it
+(`ProperSMul.deRhamCohomology_equivOfDiffeomorph_orbitRelQuotientDiffeomorph_eq_map_of_homotopy`),
+so `Θ_e^*` and `Θ_{e'}^*` both equal the map induced by this common starting map.
 
 Neither closedness nor nondegeneracy of `σ`, nor compactness of `M`, is used, and the presentation
 of the level `μ⁻¹(c₀)` plays no role beyond the common starting map of the two homotopies.
@@ -76,22 +77,55 @@ namespace IsMomentMap
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
-  [CompactSpace G] [T2Space G]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
   {K : Type*} [TopologicalSpace K] {J : ModelWithCorners ℝ F K}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace K M] [IsManifold J ∞ M] [T2Space M]
-  [BoundarylessManifold J M] [SigmaCompactSpace M] [MulAction G M] [ContMDiffSMul I J ∞ G M]
-  {σ : SmoothTwoForm J M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
-  {c₀ c₁ : Module.Dual ℝ (GroupLieAlgebra I G)}
-  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
-  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [I'.Boundaryless]
-  {P₀ : Type*} [TopologicalSpace P₀] [ChartedSpace H' P₀] [IsManifold I' ∞ P₀] [MulAction G P₀]
-  [ContMDiffSMul I I' ∞ G P₀] [ProperSMul G P₀] [IsCancelSMul G P₀]
-  {P₁ : Type*} [TopologicalSpace P₁] [ChartedSpace H' P₁] [IsManifold I' ∞ P₁] [MulAction G P₁]
-  [ContMDiffSMul I I' ∞ G P₁] [ProperSMul G P₁] [IsCancelSMul G P₁]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace K M] [MulAction G M]
+  {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)} {c₀ c₁ : Module.Dual ℝ (GroupLieAlgebra I G)}
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+  {P₀ : Type*} [TopologicalSpace P₀] [ChartedSpace H' P₀] [MulAction G P₀]
+  {P₁ : Type*} [TopologicalSpace P₁] [ChartedSpace H' P₁] [MulAction G P₁]
+
+/-- Pushing a level homotopy `Ψ` into the level over `c₁` by a flow `ψ` that moves the levels over
+the segment at unit speed, `(p, t) ↦ ψ_(1 - t) (Ψ (p, t))`, and lifting the result through the
+embedding `i₁` gives a smooth equivariant homotopy in `P₁` from the lift of `ψ_1 ∘ Ψ (·, 0)` to
+the end map `f`. -/
+private theorem exists_lift_flow_comp_homotopy {ψ : Flow ℝ M}
+    (hψ : ContMDiff (𝓘(ℝ).prod J) J ∞ (fun p : ℝ × M ↦ ψ p.1 p.2))
+    (hψμ : ∀ x {s t : ℝ}, s ∈ Icc (0 : ℝ) 1 → t ∈ Icc (0 : ℝ) 1 → μ x = c₀ + s • (c₁ - c₀) →
+      μ (ψ (t - s) x) = c₀ + t • (c₁ - c₀))
+    (hψG : ∀ (g : G) t x, ψ t (g • x) = g • ψ t x) {i₁ : P₁ → M}
+    (hi₁ : Manifold.IsSmoothEmbedding I' J ∞ i₁) (hi₁G : ∀ (g : G) p, i₁ (g • p) = g • i₁ p)
+    (hi₁μ : μ ⁻¹' {c₁} ⊆ range i₁) {f : P₀ → P₁} {Ψ : P₀ × Icc (0 : ℝ) 1 → M}
+    (hΨ : ContMDiff (I'.prod (𝓡∂ 1)) J ∞ Ψ)
+    (hΨμ : ∀ p t, μ (Ψ (p, t)) = c₀ + (t : ℝ) • (c₁ - c₀))
+    (hΨG : ∀ (g : G) p t, Ψ (g • p, t) = g • Ψ (p, t)) (hΨ₁ : ∀ p, Ψ (p, 1) = i₁ (f p)) :
+    ∃ L : P₀ × Icc (0 : ℝ) 1 → P₁, ContMDiff (I'.prod (𝓡∂ 1)) I' ∞ L ∧
+      (∀ (g : G) p t, L (g • p, t) = g • L (p, t)) ∧
+      (∀ p, i₁ (L (p, 0)) = ψ 1 (Ψ (p, 0))) ∧ ∀ p, L (p, 1) = f p := by
+  have hmem (q : P₀ × Icc (0 : ℝ) 1) : ψ (1 - q.2) (Ψ q) ∈ range i₁ := by
+    refine hi₁μ ?_
+    rw [mem_preimage, mem_singleton_iff]
+    simpa using hψμ (Ψ q) q.2.property (t := 1) (by simp) (hΨμ q.1 q.2)
+  choose L hL using hmem
+  have hL' : i₁ ∘ L = fun q ↦ ψ (1 - q.2) (Ψ q) := funext hL
+  refine ⟨L, ?_, fun g p t ↦ hi₁.isEmbedding.injective ?_, fun p ↦ ?_, fun p ↦ ?_⟩
+  · rw [hi₁.contMDiff_iff_comp, hL']
+    exact hψ.comp ((contMDiff_const.sub (contMDiff_subtypeVal_Icc.comp contMDiff_snd)).prodMk hΨ)
+  · rw [hL, hi₁G, hL, hΨG, hψG]
+  · simp [hL]
+  · refine hi₁.isEmbedding.injective ?_
+    simp [hL, hΨ₁]
+
+variable [FiniteDimensional ℝ E] [LieGroup I ∞ G] [CompactSpace G] [T2Space G]
+  [FiniteDimensional ℝ F] [IsManifold J ∞ M] [T2Space M] [BoundarylessManifold J M]
+  [SigmaCompactSpace M] [ContMDiffSMul I J ∞ G M] {σ : SmoothTwoForm J M}
+  [FiniteDimensional ℝ E'] [I'.Boundaryless]
+  [IsManifold I' ∞ P₀] [ContMDiffSMul I I' ∞ G P₀] [ProperSMul G P₀] [IsCancelSMul G P₀]
+  [IsManifold I' ∞ P₁] [ContMDiffSMul I I' ∞ G P₁] [ProperSMul G P₁] [IsCancelSMul G P₁]
 
 /-- **The Gauss–Manin transport between reduced spaces is well defined.** Let a compact Lie group
 `G` act smoothly on `M` with a `G`-invariant moment map `μ`, proper when read in a basis `b` of `𝔤`,
@@ -130,51 +164,21 @@ theorem equivOfDiffeomorph_orbitRelQuotientDiffeomorph_eq
   let _ := orbitRelQuotientChartedSpace I G I' P₀
   let _ := orbitRelQuotientChartedSpace I G I' P₁
   obtain ⟨ψ, hψ, hψμ, hψG⟩ := h.exists_equivariant_flow_apply_eq_add_smul hμG b hμp hreg
-  -- Pushing a level homotopy into the level over `c₁` by the flow and lifting it through `i₁`
-  -- gives an equivariant homotopy in `P₁` from the lift of `ψ_1 ∘ Φ (·, 0)` to the end map.
-  have hpush (f : P₀ ≃ₘ⟮I', I'⟯ P₁) (Ψ : P₀ × Icc (0 : ℝ) 1 → M)
-      (hΨ : ContMDiff (I'.prod (𝓡∂ 1)) J ∞ Ψ)
-      (hΨμ : ∀ p t, μ (Ψ (p, t)) = c₀ + (t : ℝ) • (c₁ - c₀))
-      (hΨG : ∀ (g : G) p t, Ψ (g • p, t) = g • Ψ (p, t)) (hΨ₁ : ∀ p, Ψ (p, 1) = i₁ (f p)) :
-      ∃ L : P₀ × Icc (0 : ℝ) 1 → P₁, ContMDiff (I'.prod (𝓡∂ 1)) I' ∞ L ∧
-        (∀ (g : G) p t, L (g • p, t) = g • L (p, t)) ∧
-        (∀ p, i₁ (L (p, 0)) = ψ 1 (Ψ (p, 0))) ∧ ∀ p, L (p, 1) = f p := by
-    have hmem (q : P₀ × Icc (0 : ℝ) 1) : ψ (1 - q.2) (Ψ q) ∈ range i₁ := by
-      refine hi₁μ ?_
-      rw [mem_preimage, mem_singleton_iff]
-      simpa using hψμ (Ψ q) q.2.property (t := 1) (by simp) (hΨμ q.1 q.2)
-    choose L hL using hmem
-    have hL' : i₁ ∘ L = fun q ↦ ψ (1 - q.2) (Ψ q) := funext hL
-    refine ⟨L, ?_, fun g p t ↦ hi₁.isEmbedding.injective ?_, fun p ↦ ?_, fun p ↦ ?_⟩
-    · rw [hi₁.contMDiff_iff_comp, hL']
-      exact hψ.comp ((contMDiff_const.sub (contMDiff_subtypeVal_Icc.comp contMDiff_snd)).prodMk hΨ)
-    · rw [hL, hi₁G, hL, hΨG, hψG]
-    · simp [hL]
-    · refine hi₁.isEmbedding.injective ?_
-      simp [hL, hΨ₁]
-  obtain ⟨L, hL, hLG, hL₀, hL₁⟩ := hpush e Φ hΦ hΦμ hΦG hΦ₁
-  obtain ⟨L', hL', hL'G, hL'₀, hL'₁⟩ := hpush e' Φ' hΦ' hΦ'μ hΦ'G hΦ'₁
-  -- Both homotopies start at the same equivariant map `f₀ = L (·, 0)`, which is `L (·, 0)` by
-  -- definition.
-  let f₀ : P₀ →[G] P₁ := ⟨fun p ↦ L (p, 0), fun g p ↦ hLG g p 0⟩
+  obtain ⟨L, hL, hLG, hL₀, hL₁⟩ :=
+    exists_lift_flow_comp_homotopy hψ hψμ hψG hi₁ hi₁G hi₁μ hΦ hΦμ hΦG hΦ₁
+  obtain ⟨L', hL', hL'G, hL'₀, hL'₁⟩ :=
+    exists_lift_flow_comp_homotopy hψ hψμ hψG hi₁ hi₁G hi₁μ hΦ' hΦ'μ hΦ'G hΦ'₁
+  -- Both homotopies start at `f₀ := L (·, 0)`: `L' (·, 0)` agrees with it because `i₁` is
+  -- injective and `Φ`, `Φ'` start at the same map.
+  let f₀ : P₀ →ₑ[MulEquiv.refl G] P₁ := ⟨fun p ↦ L (p, 0), fun g p ↦ hLG g p 0⟩
   have hf₀ : ContMDiff I' I' ∞ f₀ := hL.comp (contMDiff_id.prodMk contMDiff_const)
   have hL'L (p : P₀) : L' (p, 0) = L (p, 0) :=
     hi₁.isEmbedding.injective (by rw [hL'₀, hΦ₀, hL₀])
-  have hmap (f : P₀ ≃ₘ⟮I', I'⟯ P₁) (hf : ∀ (g : G) p, f (g • p) = g • f p)
-      (Ψ : P₀ × Icc (0 : ℝ) 1 → P₁) (hΨ : ContMDiff (I'.prod (𝓡∂ 1)) I' ∞ Ψ)
-      (hΨG : ∀ (g : G) p t, Ψ (g • p, t) = g • Ψ (p, t)) (hΨ₀ : ∀ p, Ψ (p, 0) = f₀ p)
-      (hΨ₁ : ∀ p, Ψ (p, 1) = f p) (c : deRhamCohomology _ _ k) :
-      deRhamCohomology.equivOfDiffeomorph
-          (orbitRelQuotientDiffeomorph I I le_rfl (MulEquiv.refl G) f hf) k c =
-        deRhamCohomology.map (MulActionHom.orbitRelQuotientMap f₀)
-          (contMDiff_orbitRelQuotientMap (I := I) (I₂ := I) le_rfl hf₀) k c := by
-    rw [deRhamCohomology.equivOfDiffeomorph_apply, deRhamCohomology.map_congr _
-      (contMDiff_orbitRelQuotientMap (I := I) (I₂ := I) le_rfl f.contMDiff)
-      (coe_orbitRelQuotientDiffeomorph I I le_rfl (MulEquiv.refl G) f hf)]
-    exact LinearMap.congr_fun (deRhamCohomology_map_orbitRelQuotientMap_eq_of_homotopy
-      (I := I) (I₂ := I) (f₁ := ⟨f, hf⟩) hf₀ f.contMDiff hΨ hΨG hΨ₀ hΨ₁ k).symm c
-  exact LinearEquiv.ext fun c ↦ (hmap e he L hL hLG (fun _ ↦ rfl) hL₁ c).trans
-    (hmap e' he' L' hL' hL'G hL'L hL'₁ c).symm
+  refine LinearEquiv.toLinearMap_injective ?_
+  rw [deRhamCohomology_equivOfDiffeomorph_orbitRelQuotientDiffeomorph_eq_map_of_homotopy
+      (I := I) (I₂ := I) _ e he hf₀ hL hLG (fun _ ↦ rfl) hL₁ k,
+    deRhamCohomology_equivOfDiffeomorph_orbitRelQuotientDiffeomorph_eq_map_of_homotopy
+      (I := I) (I₂ := I) _ e' he' hf₀ hL' hL'G hL'L hL'₁ k]
 
 end IsMomentMap
 

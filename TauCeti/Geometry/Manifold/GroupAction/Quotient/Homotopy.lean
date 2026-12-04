@@ -30,9 +30,12 @@ For `N = [0, 1]` this says that an equivariant homotopy between two equivariant 
 (`MulActionHom.orbitRelQuotientMap`). By homotopy invariance of de Rham cohomology
 (`TauCeti.deRhamCohomology.map_eq_of_homotopy`), equivariantly homotopic maps therefore induce the
 same map `H^k(M₂ ⧸ G₂) → H^k(M ⧸ G)` in every degree
-(`ProperSMul.deRhamCohomology_map_orbitRelQuotientMap_eq_of_homotopy`). In particular two
-equivariant diffeomorphisms joined by an equivariant homotopy induce diffeomorphisms of orbit
-spaces (`ProperSMul.orbitRelQuotientDiffeomorph`) acting in the same way on de Rham cohomology
+(`ProperSMul.deRhamCohomology_map_orbitRelQuotientMap_eq_of_homotopy`). In particular the
+diffeomorphism of orbit spaces (`ProperSMul.orbitRelQuotientDiffeomorph`) induced by an
+equivariant diffeomorphism acts on de Rham cohomology as the map induced by any equivariant map
+equivariantly homotopic to it
+(`ProperSMul.deRhamCohomology_equivOfDiffeomorph_orbitRelQuotientDiffeomorph_eq_map_of_homotopy`),
+so two equivariant diffeomorphisms joined by an equivariant homotopy act in the same way
 (`ProperSMul.deRhamCohomology_equivOfDiffeomorph_orbitRelQuotientDiffeomorph_eq_of_homotopy`).
 
 ## Main results
@@ -41,8 +44,12 @@ spaces (`ProperSMul.orbitRelQuotientDiffeomorph`) acting in the same way on de R
   descends to a smooth family of maps of orbit spaces.
 * `ProperSMul.deRhamCohomology_map_orbitRelQuotientMap_eq_of_homotopy`: equivariantly homotopic
   maps induce the same map on the de Rham cohomology of the orbit spaces.
-* `ProperSMul.deRhamCohomology_equivOfDiffeomorph_orbitRelQuotientDiffeomorph_eq_of_homotopy`: the
-  same for the diffeomorphisms of orbit spaces induced by equivariant diffeomorphisms.
+* `ProperSMul.deRhamCohomology_equivOfDiffeomorph_orbitRelQuotientDiffeomorph_eq_map_of_homotopy`:
+  the diffeomorphism of orbit spaces induced by an equivariant diffeomorphism acts on cohomology as
+  the map induced by any equivariant map equivariantly homotopic to it.
+* `ProperSMul.deRhamCohomology_equivOfDiffeomorph_orbitRelQuotientDiffeomorph_eq_of_homotopy`:
+  equivariantly homotopic equivariant diffeomorphisms induce the same isomorphism on the cohomology
+  of the orbit spaces.
 
 ## References
 
@@ -148,22 +155,33 @@ theorem deRhamCohomology_map_orbitRelQuotientMap_eq_of_homotopy {f₀ f₁ : M �
     induction q using Quotient.inductionOn with
     | h x => simp [hΨmk, h₀, h₁]
 
-variable (I I₂) in
-/-- The diffeomorphism of orbit spaces induced by an equivariant diffeomorphism `e` is the map of
-orbit spaces induced by `e` as an equivariant map. -/
-theorem coe_orbitRelQuotientDiffeomorph {m : ℕ∞ω} (hm : m ≤ ∞) (φ : G ≃* G₂)
-    (e : M ≃ₘ^m⟮I', I₂'⟯ M₂) (he : ∀ (g : G) x, e (g • x) = φ g • e x) :
+/-- **A diffeomorphism equivariantly homotopic to an equivariant map acts on the cohomology of
+orbit spaces as that map.** Let `G` and `G₂` act freely and properly on `M` and `M₂`, let
+`e : M ≃ M₂` be a diffeomorphism and `f₀ : M → M₂` a smooth map, both equivariant along an
+isomorphism `φ : G ≃* G₂`, and let `Φ : M × [0, 1] → M₂` be a smooth homotopy from `f₀` to `e`
+that is equivariant in its first argument. Then the diffeomorphism of orbit spaces
+`M ⧸ G ≃ M₂ ⧸ G₂` induced by `e` acts on de Rham cohomology in every degree as the map of orbit
+spaces induced by `f₀`. -/
+theorem deRhamCohomology_equivOfDiffeomorph_orbitRelQuotientDiffeomorph_eq_map_of_homotopy
+    (φ : G ≃* G₂) (e : M ≃ₘ⟮I', I₂'⟯ M₂) (he : ∀ (g : G) x, e (g • x) = φ g • e x)
+    {f₀ : M →ₑ[φ] M₂} (hf₀ : ContMDiff I' I₂' ∞ f₀) {Φ : M × Icc (0 : ℝ) 1 → M₂}
+    (hΦ : ContMDiff (I'.prod (𝓡∂ 1)) I₂' ∞ Φ)
+    (hΦG : ∀ (g : G) x t, Φ (g • x, t) = φ g • Φ (x, t)) (h₀ : ∀ x, Φ (x, 0) = f₀ x)
+    (h₁ : ∀ x, Φ (x, 1) = e x) (k : ℕ) :
     letI := orbitRelQuotientChartedSpace I G I' M
     letI := orbitRelQuotientChartedSpace I₂ G₂ I₂' M₂
-    ⇑(orbitRelQuotientDiffeomorph I I₂ hm φ e he) =
-      MulActionHom.orbitRelQuotientMap (⟨e, he⟩ : M →ₑ[φ] M₂) := by
+    (deRhamCohomology.equivOfDiffeomorph (orbitRelQuotientDiffeomorph I I₂ le_rfl φ e he) k :
+        _ →ₗ[ℝ] _) =
+      deRhamCohomology.map (MulActionHom.orbitRelQuotientMap f₀)
+        (contMDiff_orbitRelQuotientMap (I := I) (I₂ := I₂) le_rfl hf₀) k := by
   let _ := orbitRelQuotientChartedSpace I G I' M
   let _ := orbitRelQuotientChartedSpace I₂ G₂ I₂' M₂
-  funext q
-  induction q using Quotient.inductionOn with
-  | h x =>
-    rw [MulActionHom.orbitRelQuotientMap_mk]
-    exact orbitRelQuotientDiffeomorph_mk I I₂ hm φ e he x
+  rw [deRhamCohomology_map_orbitRelQuotientMap_eq_of_homotopy (I := I) (I₂ := I₂)
+    (f₁ := ⟨e, he⟩) hf₀ e.contMDiff hΦ hΦG h₀ h₁ k]
+  refine LinearMap.ext fun c ↦ ?_
+  rw [LinearEquiv.coe_toLinearMap, deRhamCohomology.equivOfDiffeomorph_apply]
+  exact LinearMap.congr_fun (deRhamCohomology.map_congr _ _
+    (coe_orbitRelQuotientDiffeomorph I I₂ le_rfl φ e he) k) c
 
 /-- **Equivariantly homotopic diffeomorphisms act in the same way on the cohomology of orbit
 spaces.** Let `G` and `G₂` act freely and properly on `M` and `M₂`, and let `e, e' : M ≃ M₂` be
@@ -183,12 +201,11 @@ theorem deRhamCohomology_equivOfDiffeomorph_orbitRelQuotientDiffeomorph_eq_of_ho
       deRhamCohomology.equivOfDiffeomorph (orbitRelQuotientDiffeomorph I I₂ le_rfl φ e' he') k := by
   let _ := orbitRelQuotientChartedSpace I G I' M
   let _ := orbitRelQuotientChartedSpace I₂ G₂ I₂' M₂
-  have h := deRhamCohomology_map_orbitRelQuotientMap_eq_of_homotopy (I := I) (I₂ := I₂)
-    (f₀ := ⟨e, he⟩) (f₁ := ⟨e', he'⟩) e.contMDiff e'.contMDiff hΦ hΦG h₀ h₁ k
-  refine LinearEquiv.ext fun c ↦ ?_
-  rw [deRhamCohomology.equivOfDiffeomorph_apply, deRhamCohomology.equivOfDiffeomorph_apply,
-    deRhamCohomology.map_congr _ _ (coe_orbitRelQuotientDiffeomorph I I₂ le_rfl φ e he),
-    deRhamCohomology.map_congr _ _ (coe_orbitRelQuotientDiffeomorph I I₂ le_rfl φ e' he')]
-  exact LinearMap.congr_fun h c
+  refine LinearEquiv.toLinearMap_injective ?_
+  rw [deRhamCohomology_equivOfDiffeomorph_orbitRelQuotientDiffeomorph_eq_map_of_homotopy
+      (f₀ := ⟨e, he⟩) φ e he e.contMDiff (Φ := fun p ↦ e p.1) (e.contMDiff.comp contMDiff_fst)
+      (fun g x _ ↦ he g x) (fun _ ↦ rfl) (fun _ ↦ rfl) k,
+    deRhamCohomology_equivOfDiffeomorph_orbitRelQuotientDiffeomorph_eq_map_of_homotopy
+      (f₀ := ⟨e, he⟩) φ e' he' e.contMDiff hΦ hΦG h₀ h₁ k]
 
 end ProperSMul
