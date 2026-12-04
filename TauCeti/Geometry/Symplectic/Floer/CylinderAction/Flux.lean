@@ -28,13 +28,13 @@ Since `J ∂_s u = ∂_t u - X`, it is
 
 `σ(J ∂_s u, ∂_s u) = -(σ(∂_s u, ∂_t u) + θ_t(∂_s u))`
 
-(`TauCeti.AlmostComplexStructure.eval_apply_self_eq_neg_of_add_apply_sub_eq_zero`), minus the sum
+(`TauCeti.AlmostComplexStructure.apply_apply_self_eq_neg_of_add_apply_sub_eq_zero`), minus the sum
 of the area density and the flux density. Over a rectangle `[a₁, b₁] × [a₂, b₂]` the energy is
 therefore minus the area `∫ u^* σ` minus the flux `∫ ∫ θ_t(∂_s u) ds dt`
-(`TauCeti.setIntegral_eval_apply_self_eq_neg_rectangleIntegral_add`); on the strip
+(`TauCeti.setIntegral_apply_apply_self_eq_neg_rectangleIntegral_add`); on the strip
 `[s₀, s₁] × [0, 1]` it is minus the action with a flux term `TauCeti.cylinderFluxAction` of the
 cylinder `u` rescaled to `[0, 1] × [0, 1]`
-(`TauCeti.setIntegral_eval_apply_self_eq_neg_cylinderFluxAction`).
+(`TauCeti.setIntegral_apply_apply_self_eq_neg_cylinderFluxAction`).
 No closedness or nondegeneracy of `σ` and no relation between `σ` and `J` are needed for these
 identities.
 
@@ -52,11 +52,11 @@ particular, when `σ(J ·, ·)` is nonnegative this integral is nonpositive
 
 ## Main results
 
-* `TauCeti.AlmostComplexStructure.eval_apply_self_eq_neg_of_add_apply_sub_eq_zero`: the energy
+* `TauCeti.AlmostComplexStructure.apply_apply_self_eq_neg_of_add_apply_sub_eq_zero`: the energy
   density of the Floer equation with a flux term.
-* `TauCeti.setIntegral_eval_apply_self_eq_neg_rectangleIntegral_add`: the energy over a rectangle
+* `TauCeti.setIntegral_apply_apply_self_eq_neg_rectangleIntegral_add`: the energy over a rectangle
   is minus the area minus the flux.
-* `TauCeti.setIntegral_eval_apply_self_eq_neg_cylinderFluxAction`: the energy over a strip is
+* `TauCeti.setIntegral_apply_apply_self_eq_neg_cylinderFluxAction`: the energy over a strip is
   minus the action with a flux term of the rescaled cylinder.
 * `TauCeti.cylinderFluxAction_comp_prodMap_affine_nonpos`: the integral of the action one-form
   along a Floer cylinder is nonpositive.
@@ -93,7 +93,7 @@ for every alternating form `f`,
 
 When `f(J ·, ·)` is a metric, the left side is the energy density `|∂_s u|²`, and the right side is
 minus the sum of the area density `f(∂_s u, ∂_t u)` and the flux density `(ι_X f)(∂_s u)`. -/
-theorem eval_apply_self_eq_neg_of_add_apply_sub_eq_zero (J : AlmostComplexStructure V)
+theorem apply_apply_self_eq_neg_of_add_apply_sub_eq_zero (J : AlmostComplexStructure V)
     (f : V [⋀^Fin 2]→L[ℝ] ℝ) {v w x : V} (h : v + J (w - x) = 0) :
     f ![J v, v] = -(f ![v, w] + f ![x, v]) := by
   have hJv : J v = w - x := by
@@ -118,7 +118,7 @@ continuous in the time and the point. If a `C¹` map `u` solves the Floer equati
 `∂_s u + J (∂_t u - X_t(u)) = 0` on the rectangle `[a₁, b₁] × [a₂, b₂]`, for any almost complex
 structures `J`, then its energy `∫ σ(J ∂_s u, ∂_s u)` over the rectangle is minus the area
 `∫ u^* σ` minus the flux `∫_{a₂}^{b₂} ∫_{a₁}^{b₁} θ_t(∂_s u(s, t)) ds dt`. -/
-theorem setIntegral_eval_apply_self_eq_neg_rectangleIntegral_add (hσ : IsSmoothForm I 0 σ)
+theorem setIntegral_apply_apply_self_eq_neg_rectangleIntegral_add (hσ : IsSmoothForm I 0 σ)
     {a b : ℝ × ℝ} (hab : a ≤ b) (hθ : ∀ x, ∀ t ∈ Icc a.2 b.2,
       ContMDiffAt (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] ℝ)) 0
         (fun q : ℝ × M ↦ Bundle.TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] ℝ)
@@ -144,7 +144,7 @@ theorem setIntegral_eval_apply_self_eq_neg_rectangleIntegral_add (hσ : IsSmooth
       mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0)] =
       -(σ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)] + F z) := by
     intro z hz
-    rw [(J z).eval_apply_self_eq_neg_of_add_apply_sub_eq_zero (σ (u z)) (hJ z hz), hF]
+    rw [(J z).apply_apply_self_eq_neg_of_add_apply_sub_eq_zero (σ (u z)) (hJ z hz), hF]
     simp only [RoughForm.interior_apply, hvel]
     -- The interior product inserts `X` in front of `![∂_s u]`, which is `![X, ∂_s u]` entrywise.
     congr 3
@@ -178,7 +178,7 @@ theorem setIntegral_eval_apply_self_eq_neg_rectangleIntegral_add (hσ : IsSmooth
 Floer equation `∂_s u + J (∂_t u - X_t(u)) = 0` on `[s₀, s₁] × [0, 1]`, its energy there is minus
 the action with a flux term, for `θ_t = ι_(X_t) σ`, of `u` restricted to the strip and rescaled to
 `[0, 1] × [0, 1]`. -/
-theorem setIntegral_eval_apply_self_eq_neg_cylinderFluxAction (hσ : IsSmoothForm I 0 σ)
+theorem setIntegral_apply_apply_self_eq_neg_cylinderFluxAction (hσ : IsSmoothForm I 0 σ)
     (hθ : ∀ x, ∀ t ∈ Icc (0 : ℝ) 1,
       ContMDiffAt (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] ℝ)) 0
         (fun q : ℝ × M ↦ Bundle.TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] ℝ)
@@ -194,12 +194,12 @@ theorem setIntegral_eval_apply_self_eq_neg_cylinderFluxAction (hσ : IsSmoothFor
         (u ∘ Prod.map (fun s ↦ s₀ + (s₁ - s₀) * s) id) := by
   have hθt (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : IsSmoothForm I 0 (RoughForm.interior (X t) σ) :=
     (isSmoothForm_def _ _).mpr fun x ↦ (hθ x t ht).comp x (contMDiffAt_const.prodMk contMDiffAt_id)
-  rw [setIntegral_eval_apply_self_eq_neg_rectangleIntegral_add hσ
+  rw [setIntegral_apply_apply_self_eq_neg_rectangleIntegral_add hσ
       (Prod.mk_le_mk.2 ⟨hs, zero_le_one⟩) hθ hu J hJ,
     cylinderFluxAction_comp_prodMap_affine hσ hθt hu]
 
 /-- **The action one-form integrates to a nonpositive number along a Floer cylinder.** Under the
-hypotheses of `TauCeti.setIntegral_eval_apply_self_eq_neg_cylinderFluxAction`, if moreover
+hypotheses of `TauCeti.setIntegral_apply_apply_self_eq_neg_cylinderFluxAction`, if moreover
 `σ(J z v, v) ≥ 0` for every tangent vector `v` at `u z` and every `z` in the strip, as for
 structures `J` for which `σ(J ·, ·)` is a metric, then the action with a flux term of the
 rescaled cylinder, the integral of `Y_X` along the paths `u (s, ·)` from `s = s₀` to `s = s₁`, is
@@ -218,7 +218,7 @@ theorem cylinderFluxAction_comp_prodMap_affine_nonpos (hσ : IsSmoothForm I 0 σ
       0 ≤ σ (u z) ![J z v, v]) :
     cylinderFluxAction σ (fun t ↦ RoughForm.interior (X t) σ)
       (u ∘ Prod.map (fun s ↦ s₀ + (s₁ - s₀) * s) id) ≤ 0 := by
-  have hE := setIntegral_eval_apply_self_eq_neg_cylinderFluxAction hσ hθ hu hs J hJ
+  have hE := setIntegral_apply_apply_self_eq_neg_cylinderFluxAction hσ hθ hu hs J hJ
   have h : 0 ≤ ∫ z in Icc (s₀, 0) (s₁, 1), σ (u z)
       ![J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0)), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0)] :=
     setIntegral_nonneg measurableSet_Icc fun z hz ↦ hpos z hz _
