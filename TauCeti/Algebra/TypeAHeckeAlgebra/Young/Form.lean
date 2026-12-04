@@ -85,28 +85,6 @@ private theorem youngPermutationModuleForm_eq_parabolic (x y :
     simp
   exact LinearMap.congr_fun (LinearMap.congr_fun h x) y
 
-/-- The integral Young permutation-module form is symmetric. -/
-theorem youngPermutationModuleForm_isSymm :
-    (youngPermutationModuleForm (R := R) q μ).IsSymm := by
-  refine ⟨fun x y => ?_⟩
-  rw [youngPermutationModuleForm_eq_parabolic, youngPermutationModuleForm_eq_parabolic]
-  exact (permutationModuleForm_isSymm _ _).eq _ _
-
-/-- The ambient Young permutation-module form is nondegenerate at every unit parameter. -/
-theorem youngPermutationModuleForm_nondegenerate :
-    (youngPermutationModuleForm (R := R) q μ).Nondegenerate := by
-  let e := (youngParabolicEquiv (R := R) q μ).restrictScalars R
-  have h : youngPermutationModuleForm (R := R) q μ =
-      LinearMap.BilinForm.congr e.symm (permutationModuleForm
-        (permCoxeterSystem μ.card) (youngParabolicSet (shapePartition μ))) := by
-    ext x y
-    simpa only [LinearMap.BilinForm.congr_apply, LinearEquiv.symm_symm, e,
-      LinearEquiv.restrictScalars_apply] using
-      youngPermutationModuleForm_eq_parabolic q μ x y
-  rw [h]
-  exact LinearMap.BilinForm.Nondegenerate.congr e.symm
-    (permutationModuleForm_nondegenerate _ _)
-
 /-- Reversal is the adjoint of the Hecke action on the Young permutation module. -/
 theorem youngPermutationModuleForm_smul (a : TypeAHeckeAlgebra R q μ.card)
     (x y : youngPermutationModule q (shapePartition μ)) :

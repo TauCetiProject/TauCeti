@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Parabolic.PermutationModule
 public import TauCeti.Algebra.TypeAHeckeAlgebra.CanonicalTrace
-public import Mathlib.LinearAlgebra.Dual.Basis
-public import Mathlib.LinearAlgebra.BilinearForm.Properties
+public import TauCeti.LinearAlgebra.BilinearForm.BasisToDual
 
 /-!
 # The integral form on parabolic Hecke permutation modules
@@ -48,27 +47,6 @@ It is not obtained by dividing the restricted canonical trace by a parabolic nor
 noncomputable abbrev permutationModuleForm :
     LinearMap.BilinForm R (permutationModule (q := q) cs J) :=
   (permutationModuleBasis (q := q) cs J).toDual
-
-/-- The integral permutation-module form is symmetric. -/
-theorem permutationModuleForm_isSymm :
-    (permutationModuleForm (q := q) cs J).IsSymm := by
-  classical
-  apply (LinearMap.BilinForm.isSymm_iff_basis (permutationModuleBasis cs J)).mpr
-  intro d e
-  simp only [Module.Basis.toDual_apply]
-  split_ifs <;> simp_all
-
-/-- The integral permutation-module form is nondegenerate at every unit parameter,
-even when the restricted canonical trace is zero. -/
-theorem permutationModuleForm_nondegenerate :
-    (permutationModuleForm (q := q) cs J).Nondegenerate := by
-  classical
-  have hleft : (permutationModuleForm (q := q) cs J).SeparatingLeft := by
-    intro x hx
-    exact (permutationModuleBasis cs J).toDual_inj x (LinearMap.ext hx)
-  refine ⟨hleft, fun x hx => hleft x fun y => ?_⟩
-  rw [(permutationModuleForm_isSymm cs J).eq]
-  exact hx y
 
 open Classical in
 /-- The coefficient matrix of a simple generator in the coset basis. Its off-diagonal
