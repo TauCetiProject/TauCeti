@@ -28,7 +28,8 @@ give a Lipschitz estimate for the assembled secant error.
 Locally, the same gluing needs no convex carrier: a common Lipschitz bound on the members of a
 finite closed cover holds on a neighbourhood of every interior point of their union, so the map
 is locally Lipschitz there and its derivative is bounded by the common constant. This is how a
-continuous piecewise polynomial on a mesh is seen to be Lipschitz on the open mesh domain.
+continuous piecewise polynomial on a mesh is seen to be locally Lipschitz on the open mesh domain,
+with derivative bounded by the common constant.
 
 Two Lipschitz maps that agree on a continuous level set glue on the associated
 sublevel and superlevel sets with the larger of their Lipschitz constants.

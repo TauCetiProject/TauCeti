@@ -30,8 +30,8 @@ problems.
 
 ## Main results
 
-* `TauCeti.SimplicialMesh.exists_lipschitzOnWith_of_contDiffOn`: a function that is `C¹` on each
-  closed cell has a common Lipschitz constant on the closed cells.
+* `TauCeti.SimplicialMesh.exists_lipschitzOnWith_of_contDiffOn`: a function that is `C^n`, for
+  some `n ≠ 0`, on each closed cell has a common Lipschitz constant on the closed cells.
 * `TauCeti.SimplicialMesh.exists_W1p_of_lipschitzOnWith`: a function with a common Lipschitz
   constant on the closed cells is the value of an element of `W^{1,p}` of the open domain, whose
   weak gradient is its classical gradient.
@@ -57,13 +57,13 @@ namespace SimplicialMesh
 
 variable {d : ℕ} (M : SimplicialMesh d)
 
-/-- A function that is `C¹` on each closed cell of a mesh is Lipschitz on every closed cell with
-one common constant. -/
+/-- A function that is `C^n`, for some `n ≠ 0`, on each closed cell of a mesh is Lipschitz on every
+closed cell with one common constant. -/
 theorem exists_lipschitzOnWith_of_contDiffOn {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] {f : EuclideanSpace ℝ (Fin d) → F}
-    (hf : ∀ i, ContDiffOn ℝ 1 f (M.cell i).closedInterior) :
+    [NormedSpace ℝ F] {f : EuclideanSpace ℝ (Fin d) → F} {n : WithTop ℕ∞}
+    (hf : ∀ i, ContDiffOn ℝ n f (M.cell i).closedInterior) (hn : n ≠ 0) :
     ∃ K, ∀ i, LipschitzOnWith K f (M.cell i).closedInterior := by
-  choose K hK using fun i => (hf i).exists_lipschitzOnWith one_ne_zero
+  choose K hK using fun i => (hf i).exists_lipschitzOnWith hn
     (M.cell i).convex_closedInterior (M.cell i).isCompact_closedInterior
   exact ⟨Finset.univ.sup K, fun i => (hK i).weaken (Finset.le_sup (Finset.mem_univ i))⟩
 
