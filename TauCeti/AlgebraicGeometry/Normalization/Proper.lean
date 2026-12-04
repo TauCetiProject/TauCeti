@@ -72,8 +72,30 @@ theorem isIso_app_toNormalization [UniversallyClosed f] (W : f.normalization.Ope
   refine f.toNormalization.isIso_app_of_isBasis (B := fun i : ι ↦ i.val.1)
     f.fromNormalization.isBasis_range_affineOpens_le_preimage (fun i ↦ ?_) W
   obtain ⟨⟨V, U⟩, hVU⟩ := i
+  let U' := f.fromNormalization ⁻¹ᵁ U
+  have hU' : IsAffineOpen U' := U.property.preimage _
+  have : IsAffine U' := hU'
   have := f.isIso_toNormalization_app_preimage U.property
-  exact f.toNormalization.isIso_app_of_isIso_app_of_le (U.property.preimage _) V.property hVU
+  have : CompactSpace (f.toNormalization ⁻¹ᵁ U') :=
+    isCompact_iff_compactSpace.mp (f.toNormalization.isCompact_preimage hU'.isCompact)
+  have : QuasiSeparatedSpace (f.toNormalization ⁻¹ᵁ U') :=
+    (isQuasiSeparated_iff_quasiSeparatedSpace _ (f.toNormalization ⁻¹ᵁ U').isOpen).mp
+      (f.toNormalization.isQuasiSeparated_preimage hU'.isQuasiSeparated)
+  -- Over the affine open `U'`, the restriction is an isomorphism on global sections.
+  have : IsIso (f.toNormalization ∣_ U').appTop := by
+    rw [appTop, morphismRestrict_app']
+    refine (f.toNormalization.appLE_congr _ U'.ι_image_top
+      ((image_morphismRestrict_preimage _ _ _).trans (congrArg _ U'.ι_image_top))
+      (fun {_ _} a ↦ IsIso a)).mpr ?_
+    rw [← app_eq_appLE]
+    infer_instance
+  have h := (f.toNormalization ∣_ U').isIso_app_of_isIso_appTop_of_isAffine (U'.ι ⁻¹ᵁ V)
+  have hV : U'.ι ''ᵁ U'.ι ⁻¹ᵁ V = V := by
+    rw [image_preimage_eq_opensRange_inf, Scheme.Opens.opensRange_ι, inf_eq_right.mpr hVU]
+  rw [morphismRestrict_app'] at h
+  rw [app_eq_appLE]
+  exact (f.toNormalization.appLE_congr _ hV
+    ((image_morphismRestrict_preimage _ _ _).trans (congrArg _ hV)) (fun {_ _} a ↦ IsIso a)).mp h
 
 /-- The source map in the relative normalization of a proper morphism is a contraction. -/
 instance isContraction_toNormalization [IsProper f] : IsContraction f.toNormalization where
