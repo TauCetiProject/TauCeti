@@ -93,23 +93,21 @@ theorem totalWeight_eq_sum_edgeFinset (F : SimpleGraph V) [Fintype F.edgeSet] :
 theorem totalWeight_bot : totalWeight w (⊥ : SimpleGraph V) = 0 := by
   simp [totalWeight_def]
 
-variable [Finite V]
-
-/-- Deleting an edge `f` of `F` lowers the weight of `F` by `w f`. -/
-theorem totalWeight_deleteEdges_add {f : Sym2 V} (hf : f ∈ F.edgeSet) :
+/-- Deleting an edge `f` from a finite-edge graph `F` reduces its weight by `w f`. -/
+theorem totalWeight_deleteEdges_add [Finite F.edgeSet] {f : Sym2 V} (hf : f ∈ F.edgeSet) :
     totalWeight w (F.deleteEdges {f}) + w f = totalWeight w F := by
   rw [totalWeight_def, totalWeight_def, edgeSet_deleteEdges, add_comm,
-    ← finsum_mem_insert w (s := F.edgeSet \ {f}) (fun h ↦ h.2 rfl) (Set.toFinite _),
+    ← finsum_mem_insert w (s := F.edgeSet \ {f}) (fun h ↦ h.2 rfl)
+      ((Set.toFinite F.edgeSet).subset Set.sdiff_subset),
     Set.insert_sdiff_singleton, Set.insert_eq_of_mem hf]
 
-/-- Adding the edge `uv` to a graph `H` that does not contain it raises the weight of `H` by
-`w s(u, v)`. -/
-theorem totalWeight_sup_edge (huv : u ≠ v) (h : ¬H.Adj u v) :
+/-- Adding a new edge `uv` to a finite-edge graph `H` adds `w s(u, v)` to its weight. -/
+theorem totalWeight_sup_edge [Finite H.edgeSet] (huv : u ≠ v) (h : ¬H.Adj u v) :
     totalWeight w (H ⊔ edge u v) = totalWeight w H + w s(u, v) := by
   rw [totalWeight_def, totalWeight_def, edgeSet_sup, edgeSet_edge_of_ne huv, Set.union_singleton,
     finsum_mem_insert w ((mem_edgeSet H).not.mpr h) (Set.toFinite _), add_comm]
 
-variable {w}
+variable [Finite V] {w}
 
 /-- Exchanging an edge `f` of `F` for an edge `uv` of weight at most `w f` does not raise the weight
 of `F`. -/
