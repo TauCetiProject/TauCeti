@@ -41,14 +41,14 @@ drives the polynomial lower bound for the least singular value of a random matri
 * `TauCeti.neg_mem_symmetricGAP`: the progression is symmetric.
 * `TauCeti.add_mem_symmetricGAP_add` and `TauCeti.symmetricGAP_add_subset`: the sum of two
   progressions with the same generators lies in the progression with the summed dimensions.
-* `TauCeti.image_symmetricGAP`: an additive homomorphism maps a progression to the progression
-  with the image generators.
+* `AddMonoidHom.image_symmetricGAP`: an additive homomorphism maps a progression to the
+  progression with the image generators.
 * `TauCeti.card_symmetricGAP_le` and `TauCeti.card_symmetricGAP_eq_iff`: the cardinality is at
   most the volume, with equality exactly for proper progressions.
 * `TauCeti.card_symmetricGAP_smul_le`: dilating the dimensions by `k ≥ 1` multiplies the volume
   bound by at most `k ^ r`, where `r` is the rank.
-* `TauCeti.isProperGAP_of_linearIndependent`: progressions with `ℤ`-linearly independent
-  generators are proper.
+* `LinearIndependent.isProperGAP`: progressions with `ℤ`-linearly independent generators are
+  proper.
 
 ## References
 
@@ -154,7 +154,7 @@ theorem symmetricGAP_add_subset (v : ι → G) (N M : ι → ℕ) :
 
 /-- An additive homomorphism maps the progression with generators `v` onto the progression with
 generators `f ∘ v` and the same dimensions. -/
-theorem image_symmetricGAP (f : G →+ H) (v : ι → G) (N : ι → ℕ) :
+theorem _root_.AddMonoidHom.image_symmetricGAP (f : G →+ H) (v : ι → G) (N : ι → ℕ) :
     (symmetricGAP v N).image f = symmetricGAP (f ∘ v) N := by
   simp only [symmetricGAP, image_image]
   congr 1
@@ -195,7 +195,7 @@ theorem IsProperGAP.mono {v : ι → G} {N M : ι → ℕ} (h : IsProperGAP v M)
 
 omit [DecidableEq ι] [DecidableEq G] in
 /-- A progression whose generators are linearly independent over `ℤ` is proper. -/
-theorem isProperGAP_of_linearIndependent {v : ι → G} (hv : LinearIndependent ℤ v)
+theorem _root_.LinearIndependent.isProperGAP {v : ι → G} (hv : LinearIndependent ℤ v)
     (N : ι → ℕ) : IsProperGAP v N :=
   (isProperGAP_iff v N).2 fun _ _ _ _ h ↦ funext (Fintype.linearIndependent_iffₛ.1 hv _ _ h)
 
