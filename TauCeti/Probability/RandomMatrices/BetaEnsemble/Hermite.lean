@@ -30,9 +30,8 @@ identification is proved in this file; the gradient identity and the resulting s
 Ornstein–Uhlenbeck Dyson generator are in
 `TauCeti.Probability.DysonBrownianMotion.GeneratorSymmetry`.
 
-The weight is bounded by a product of one-dimensional Gaussians, because
-`|xᵢ - xⱼ| ^ β ≤ exp (β (|xᵢ| + |xⱼ|))`. The general beta-gas logarithmic-growth criterion
-proves its integrability, and it is continuous and positive off the collision hyperplanes, so its
+The general beta-gas logarithmic-growth criterion proves the weight's integrability, and it is
+continuous and positive off the collision hyperplanes, so its
 integral, the partition function, is positive. Dividing by it
 gives a probability density for every `β > 0` and every `n`, without the explicit value of the
 partition function (the Gaussian Selberg integral). The weight is the Gaussian factor times the
@@ -51,7 +50,6 @@ ensemble is the centred Gaussian of variance `2 / β`.
 ## Main results
 
 * `TauCeti.Probability.hermiteBetaWeight_eq`: the weight in terms of the Vandermonde determinant.
-* `TauCeti.Probability.hermiteBetaWeight_le`: domination by a product of Gaussians.
 * `TauCeti.Probability.integrable_hermiteBetaWeight` and
   `TauCeti.Probability.hermiteBetaPartition_pos`: the partition function is finite and positive.
 * `TauCeti.Probability.isProbabilityMeasure_hermiteBetaEnsemble`.
@@ -88,6 +86,11 @@ variable {β : ℝ} {n : ℕ}
 `Fin n → ℝ`. -/
 def hermiteBetaWeight (β : ℝ) (n : ℕ) (x : Fin n → ℝ) : ℝ :=
   betaGasWeight n β (fun t => t ^ 2 / 2) x
+
+/-- The quadratic beta-gas weight agrees with the Hermite beta-ensemble weight. -/
+theorem betaGasWeight_quadratic_eq_hermite (n : ℕ) (β : ℝ) (x : Fin n → ℝ) :
+    betaGasWeight n β (fun t => t ^ 2 / 2) x = hermiteBetaWeight β n x := by
+  rw [hermiteBetaWeight]
 
 /-- Defining formula for `TauCeti.Probability.hermiteBetaWeight`. -/
 theorem hermiteBetaWeight_def (β : ℝ) (n : ℕ) (x : Fin n → ℝ) :
@@ -138,44 +141,6 @@ theorem continuous_hermiteBetaWeight (hβ : 0 ≤ β) (n : ℕ) :
     Continuous (hermiteBetaWeight β n) :=
   continuous_betaGasWeight n hβ (by fun_prop)
 
-/-- **Gaussian domination of the Hermite beta weight**: for `β ≥ 0` the weight is at most a
-product of one-dimensional Gaussian factors, one for each coordinate. -/
-theorem hermiteBetaWeight_le (hβ : 0 ≤ β) (n : ℕ) (x : Fin n → ℝ) :
-    hermiteBetaWeight β n x ≤ ∏ i, (rexp (8 * β * n) * rexp (-(β * n / 8) * x i ^ 2)) := by
-  -- each repulsion factor is at most `exp (β (|xᵢ| + |xⱼ|))`
-  have hpair (i j : Fin n) : |x i - x j| ^ β ≤ rexp (β * (|x i| + |x j|)) := by
-    calc |x i - x j| ^ β ≤ rexp |x i - x j| ^ β := by
-          gcongr
-          linarith [add_one_le_exp |x i - x j|]
-      _ = rexp (β * |x i - x j|) := by rw [← exp_mul, mul_comm]
-      _ ≤ rexp (β * (|x i| + |x j|)) := by gcongr; exact abs_sub _ _
-  -- the sum over pairs `i < j` is at most the sum over all pairs, `2 n ∑ᵢ |xᵢ|`
-  have hsum : ∑ i, ∑ j ∈ Finset.Ioi i, β * (|x i| + |x j|) ≤ ∑ i, 2 * β * n * |x i| := by
-    calc ∑ i, ∑ j ∈ Finset.Ioi i, β * (|x i| + |x j|)
-        ≤ ∑ i, ∑ j, β * (|x i| + |x j|) := Finset.sum_le_sum fun i _ ↦
-          Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) fun j _ _ ↦ by positivity
-      _ = ∑ i, 2 * β * n * |x i| := by
-          simp only [mul_add, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ,
-            Fintype.card_fin, nsmul_eq_mul, ← Finset.mul_sum]
-          ring
-  calc hermiteBetaWeight β n x
-      ≤ rexp (-(β * n / 4) * ∑ i, x i ^ 2) *
-          ∏ i, ∏ j ∈ Finset.Ioi i, rexp (β * (|x i| + |x j|)) := by
-        rw [hermiteBetaWeight_def]
-        gcongr with i _ j _
-        exact hpair i j
-    _ ≤ rexp (∑ i, (8 * β * n + -(β * n / 8) * x i ^ 2)) := by
-        simp only [← exp_sum, ← exp_add]
-        gcongr
-        rw [Finset.mul_sum]
-        refine (add_le_add le_rfl hsum).trans ?_
-        rw [← Finset.sum_add_distrib]
-        refine Finset.sum_le_sum fun i _ ↦ ?_
-        have hβn : 0 ≤ β * n := by positivity
-        nlinarith [mul_nonneg hβn (sq_nonneg (|x i| - 8)), sq_abs (x i)]
-    _ = ∏ i, (rexp (8 * β * n) * rexp (-(β * n / 8) * x i ^ 2)) := by
-        simp only [exp_sum, exp_add]
-
 /-- For `β > 0` the Hermite beta weight is integrable. -/
 theorem integrable_hermiteBetaWeight (hβ : 0 < β) (n : ℕ) :
     Integrable (hermiteBetaWeight β n) :=
@@ -187,6 +152,11 @@ theorem integrable_hermiteBetaWeight (hβ : 0 < β) (n : ℕ) :
 `TauCeti.Probability.hermiteBetaWeight` over `Fin n → ℝ`. -/
 def hermiteBetaPartition (β : ℝ) (n : ℕ) : ℝ :=
   betaGasPartitionFunction n β (fun t => t ^ 2 / 2)
+
+/-- The quadratic beta-gas and Hermite beta-ensemble partition functions agree. -/
+theorem betaGasPartitionFunction_quadratic_eq_hermite (n : ℕ) (β : ℝ) :
+    betaGasPartitionFunction n β (fun t => t ^ 2 / 2) = hermiteBetaPartition β n := by
+  rw [hermiteBetaPartition]
 
 /-- Defining formula for `TauCeti.Probability.hermiteBetaPartition`. -/
 theorem hermiteBetaPartition_def (β : ℝ) (n : ℕ) :
@@ -216,6 +186,11 @@ theorem hermiteBetaPartition_one (β : ℝ) : hermiteBetaPartition β 1 = √(4 
 /-- The **normalized Hermite beta density**, the weight divided by the partition function. -/
 def hermiteBetaPDFReal (β : ℝ) (n : ℕ) (x : Fin n → ℝ) : ℝ :=
   betaGasPDFReal n β (fun t => t ^ 2 / 2) x
+
+/-- The quadratic beta-gas density is the Hermite beta-ensemble density. -/
+theorem betaGasPDFReal_quadratic_eq_hermite (n : ℕ) (β : ℝ) (x : Fin n → ℝ) :
+    betaGasPDFReal n β (fun t => t ^ 2 / 2) x = hermiteBetaPDFReal β n x := by
+  rw [hermiteBetaPDFReal]
 
 /-- Defining formula for `TauCeti.Probability.hermiteBetaPDFReal`. -/
 theorem hermiteBetaPDFReal_def (β : ℝ) (n : ℕ) (x : Fin n → ℝ) :
@@ -282,6 +257,11 @@ probability measure for `β > 0`
 (`TauCeti.Probability.isProbabilityMeasure_hermiteBetaEnsemble`). -/
 def hermiteBetaEnsemble (β : ℝ) (n : ℕ) : Measure (Fin n → ℝ) :=
   betaGasMeasure n β (fun t => t ^ 2 / 2)
+
+/-- The quadratic beta-gas measure is the Hermite beta ensemble. -/
+theorem betaGasMeasure_quadratic_eq_hermite (n : ℕ) (β : ℝ) :
+    betaGasMeasure n β (fun t => t ^ 2 / 2) = hermiteBetaEnsemble β n := by
+  rw [hermiteBetaEnsemble]
 
 /-- Defining formula for `TauCeti.Probability.hermiteBetaEnsemble`. -/
 theorem hermiteBetaEnsemble_def (β : ℝ) (n : ℕ) :

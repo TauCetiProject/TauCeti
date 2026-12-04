@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.Probability.Distributions.BetaGas.Normalizability
-import TauCeti.Probability.Distributions.BetaGas.Hermite
+import TauCeti.Probability.RandomMatrices.BetaEnsemble.Hermite
 import TauCeti.Probability.Distributions.BetaGas.PartitionFunction
 import TauCeti.Analysis.SpecialFunctions.Log.Asymptotics
 import TauCeti.MeasureTheory.Integral.Asymptotics
@@ -144,6 +144,14 @@ example : (∫ x, betaGasPDFReal n β V x
     ∂(volume : Measure (Fin n → ℝ))) = 1 :=
   integral_betaGasPDFReal_eq_one n β V
     (betaGasPartitionFunction_pos_of_lt_liminf_div_log n hβ hβ' hββ' hV hliminf)
+
+example (n : ℕ) (β : ℝ) (x : Fin n → ℝ) :
+    betaGasWeight n β (fun t => t ^ 2 / 2) x = hermiteBetaWeight β n x :=
+  betaGasWeight_quadratic_eq_hermite n β x
+
+example (n : ℕ) (β : ℝ) (x : Fin n → ℝ) :
+    betaGasPDFReal n β (fun t => t ^ 2 / 2) x = hermiteBetaPDFReal β n x :=
+  betaGasPDFReal_quadratic_eq_hermite n β x
 
 example : IsProbabilityMeasure (betaGasMeasure 0 β (fun t => t ^ 2 / 2)) := by
   rw [betaGasMeasure_quadratic_eq_hermite]
