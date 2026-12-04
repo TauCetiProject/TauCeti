@@ -13,9 +13,7 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
 import Mathlib.MeasureTheory.Function.L1Space.Integrable
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
-import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
-import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
@@ -47,8 +45,8 @@ at most `|x - Re e| ^ s`.
 
 * `TauCeti.integrableOn_norm_rpow_ball`: integrability on a centred ball, and
   `TauCeti.integrableOn_norm_rpow_ball_iff`: its converse on a nontrivial space.
-* `TauCeti.integrable_norm_rpow_mul_max_one_sub_norm`: the kernel cut off by
-  `max (1 - ‖x‖) 0` is integrable on the whole space.
+* `TauCeti.integrable_norm_rpow_mul_of_support_subset_ball`: the kernel times a bounded cutoff
+  supported in a centred ball is integrable on the whole space.
 * `TauCeti.integral_norm_rpow_ball`: the exact radial integral.
 * `TauCeti.integrableOn_norm_rpow_compl_closedBall_iff`,
   `TauCeti.memLp_norm_rpow_compl_closedBall_iff`: integrability and `Lᵖ` membership outside a
@@ -168,17 +166,14 @@ theorem integrableOn_norm_rpow_ball {s : ℝ} (hs : -(Module.finrank ℝ E : ℝ
     rw [neg_neg, one_mul, Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg x) _)]
   · exact (by fun_prop : Measurable fun x : E => ‖x‖ ^ s).aestronglyMeasurable
 
-/-- The kernel `x ↦ ‖x‖ ^ s` cut off by `max (1 - ‖x‖) 0` is integrable when `-dim E < s`. -/
-theorem integrable_norm_rpow_mul_max_one_sub_norm {s : ℝ}
-    (hs : -(Module.finrank ℝ E : ℝ) < s) :
-    Integrable (fun x : E => ‖x‖ ^ s * max (1 - ‖x‖) 0) mu := by
-  refine ((integrableOn_norm_rpow_ball (mu := mu) hs (R := 1)).integrable_indicator
-    measurableSet_ball).mono' (by fun_prop) (Filter.Eventually.of_forall fun x ↦ ?_)
-  rw [Real.norm_of_nonneg (mul_nonneg (by positivity) (max_one_sub_norm_mem_Icc x).1)]
-  by_cases hx : x ∈ ball (0 : E) 1
-  · rw [indicator_of_mem hx]
-    exact norm_rpow_mul_max_one_sub_norm_le s x
-  · rw [indicator_of_notMem hx, max_eq_right (by simpa [mem_ball_zero_iff] using hx), mul_zero]
+/-- When `-dim E < s`, the kernel `x ↦ ‖x‖ ^ s` times an almost everywhere bounded cutoff `c`
+supported in a centred ball is integrable on the whole space. -/
+theorem integrable_norm_rpow_mul_of_support_subset_ball {s : ℝ}
+    (hs : -(Module.finrank ℝ E : ℝ) < s) {R C : ℝ} {c : E → ℝ} (hc : AEStronglyMeasurable c mu)
+    (hcC : ∀ᵐ x ∂mu, ‖c x‖ ≤ C) (hcR : Function.support c ⊆ ball 0 R) :
+    Integrable (fun x : E => ‖x‖ ^ s * c x) mu :=
+  (integrableOn_iff_integrable_of_support_subset ((Function.support_mul_subset_right _ _).trans
+    hcR)).1 ((integrableOn_norm_rpow_ball hs).mul_bdd hc.restrict (ae_restrict_of_ae hcC))
 
 /-- On a nontrivial space, the kernel `x ↦ ‖x‖ ^ s` is integrable on a ball of positive radius
 centred at the origin exactly when `-dim E < s`. -/

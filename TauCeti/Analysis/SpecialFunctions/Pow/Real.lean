@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Convex.Quasiconvex
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
-import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.Real.Sqrt
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 
@@ -97,9 +96,7 @@ for `t ≤ 0`.
 A two-sided real exponential with positive decay rate is little-o of every real power of
 `|x|` outside compact subsets of the real line.
 
-On a seminormed group, the cut-off `x ↦ max (1 - ‖x‖) 0` does not increase a power `‖x‖ ^ s`; on
-its support `‖x‖ ≤ 1`, where a nonnegative power `‖x‖ ^ a` equals its truncation
-`min (‖x‖ ^ a) 1`, which is bounded by `1`.
+On a seminormed group, the truncated cusp `x ↦ min (‖x‖ ^ a) 1` is bounded by `1`.
 
 A positive real raised to a finitely supported sum of exponents is the product of the powers:
 `a ^ (∑ᶠ i, f i) = ∏ᶠ i, a ^ f i`, the `finsum` form of `Real.rpow_sum_of_pos`.
@@ -224,12 +221,8 @@ with the corresponding integral of `q`-th powers.
   nonnegative on `μ.support`.
 * `TauCeti.continuousOn_rpow_mul_comp_add`: continuity on `(0, ∞)` of
   `t ↦ t ^ q * g (c * t ^ p + φ)` for any continuous `g : ℝ → ℝ`.
-* `TauCeti.norm_rpow_mul_max_one_sub_norm_le`: the cut-off `x ↦ max (1 - ‖x‖) 0` does not
-  increase the cusp `‖x‖ ^ s`.
 * `TauCeti.abs_min_norm_rpow_one_le_one`: the truncated cusp `x ↦ min (‖x‖ ^ a) 1` is bounded
   by `1`.
-* `TauCeti.norm_rpow_mul_max_one_sub_norm_eq_min_mul`: on the support of the cut-off, the cusp
-  `‖x‖ ^ a`, `a ≥ 0`, agrees with its truncation `min (‖x‖ ^ a) 1`.
 -/
 
 public section
@@ -893,24 +886,10 @@ theorem continuousOn_rpow_mul_comp_add {c p q φ : ℝ} {g : ℝ → ℝ} (hg : 
       (ContinuousOn.rpow_const continuousOn_id fun _ ht ↦ Or.inl (Set.mem_Ioi.mp ht).ne')).add
       continuousOn_const))
 
-/-- The cut-off `max (1 - ‖x‖) 0` does not increase the cusp `‖x‖ ^ s`. -/
-theorem norm_rpow_mul_max_one_sub_norm_le {E : Type*} [SeminormedAddCommGroup E] (s : ℝ)
-    (x : E) : ‖x‖ ^ s * max (1 - ‖x‖) 0 ≤ ‖x‖ ^ s :=
-  mul_le_of_le_one_right (by positivity) (max_one_sub_norm_mem_Icc x).2
-
 /-- The truncated cusp `min (‖x‖ ^ a) 1` has absolute value at most `1`. -/
 theorem abs_min_norm_rpow_one_le_one {E : Type*} [SeminormedAddCommGroup E] (a : ℝ) (x : E) :
     |min (‖x‖ ^ a) 1| ≤ 1 := by
   rw [abs_of_nonneg (le_min (by positivity) zero_le_one)]
   exact min_le_right _ _
-
-/-- On the support of the cut-off `max (1 - ‖x‖) 0`, the cusp `‖x‖ ^ a`, `a ≥ 0`, agrees with its
-truncation `min (‖x‖ ^ a) 1`. -/
-theorem norm_rpow_mul_max_one_sub_norm_eq_min_mul {E : Type*} [SeminormedAddCommGroup E] {a : ℝ}
-    (ha : 0 ≤ a) (x : E) :
-    ‖x‖ ^ a * max (1 - ‖x‖) 0 = min (‖x‖ ^ a) 1 * max (1 - ‖x‖) 0 := by
-  rcases lt_or_ge ‖x‖ 1 with hx | hx
-  · rw [min_eq_left (Real.rpow_le_one (norm_nonneg x) hx.le ha)]
-  · simp [max_eq_right (by linarith : 1 - ‖x‖ ≤ 0)]
 
 end TauCeti

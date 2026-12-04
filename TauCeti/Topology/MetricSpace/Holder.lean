@@ -13,8 +13,6 @@ public import Mathlib.Topology.ExtendFrom
 import Mathlib.Analysis.MeanInequalitiesPow
 import Mathlib.Topology.Algebra.MetricSpace.Lipschitz
 import Mathlib.Topology.Instances.ENNReal.Lemmas
-import TauCeti.Analysis.Normed.Group.Basic
-import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.SpecificLimits.DyadicSum
 
 /-!
@@ -68,9 +66,7 @@ particular by an isometric star), and satisfies the Leibniz estimate
 `[f g]_r ≤ ‖f‖_∞ [g]_r + ‖g‖_∞ [f]_r` for products of bounded maps into a seminormed ring.
 
 By subadditivity of `t ↦ t ^ α`, the cusp `x ↦ ‖x‖ ^ α` is `α`-Hölder with constant `1` for
-`α ≤ 1`, and so is its truncation `x ↦ min (‖x‖ ^ α) 1`. The cut-off `x ↦ max (1 - ‖x‖) 0` is
-`1`-Lipschitz and bounded by `1`, hence `α`-Hölder with constant `3` for `α ≤ 1`, and by the
-Leibniz estimate the cut-off cusp `x ↦ ‖x‖ ^ α max (1 - ‖x‖) 0` is `α`-Hölder with constant `4`.
+`α ≤ 1`, and so is its truncation `x ↦ min (‖x‖ ^ α) 1`.
 
 For an `α`-Hölder `f` and a `β`-Hölder `g` between pseudo-extended metric spaces, the
 `α β`-Hölder seminorm of `f ∘ g` is at most the seminorm of `f` times the `α`-th power of the
@@ -174,10 +170,6 @@ every compact subset of an open subset of a locally compact space is continuous 
   `α ≤ 1`.
 * `TauCeti.holderWith_min_norm_rpow_one`: so is the truncated cusp `x ↦ min (‖x‖ ^ α) 1`.
 * `TauCeti.holderWith_min_norm_rpow_smul`: so is the truncated cusp taken along a unit vector.
-* `TauCeti.lipschitzWith_max_one_sub_norm`, `TauCeti.holderWith_max_one_sub_norm`: the cut-off
-  `x ↦ max (1 - ‖x‖) 0` is `1`-Lipschitz, and `α`-Hölder with constant `3` for `α ≤ 1`.
-* `TauCeti.holderWith_norm_rpow_mul_max_one_sub_norm`: the cut-off cusp
-  `x ↦ ‖x‖ ^ α max (1 - ‖x‖) 0` is `α`-Hölder with constant `4` for `α ≤ 1`.
 -/
 
 public section
@@ -1076,41 +1068,6 @@ theorem holderWith_min_norm_rpow_one {E : Type*} [SeminormedAddCommGroup E] {α 
     (hα : α ≤ 1) : HolderWith 1 α (fun x : E ↦ min (‖x‖ ^ (α : ℝ)) 1) := by
   simpa [Function.comp_def] using
     (LipschitzWith.id.min_const 1).comp_holderWith (holderWith_norm_rpow (E := E) hα)
-
-/-- The cut-off `x ↦ max (1 - ‖x‖) 0` is `1`-Lipschitz. -/
-theorem lipschitzWith_max_one_sub_norm {E : Type*} [SeminormedAddCommGroup E] :
-    LipschitzWith 1 fun x : E ↦ max (1 - ‖x‖) 0 := by
-  refine LipschitzWith.of_dist_le_mul fun x y ↦ ?_
-  rw [NNReal.coe_one, one_mul, Real.dist_eq, dist_eq_norm]
-  refine (abs_max_sub_max_le_abs _ _ _).trans ?_
-  rw [sub_sub_sub_cancel_left, abs_sub_comm]
-  exact abs_norm_sub_norm_le x y
-
-/-- For `α ≤ 1`, the cut-off `x ↦ max (1 - ‖x‖) 0` is `α`-Hölder with constant `3`. -/
-theorem holderWith_max_one_sub_norm {E : Type*} [SeminormedAddCommGroup E] {α : ℝ≥0}
-    (hα : α ≤ 1) : HolderWith 3 α fun x : E ↦ max (1 - ‖x‖) 0 := by
-  have hb : ∀ x ∈ univ, ‖max (1 - ‖x‖) 0‖ ≤ ((1 : ℝ≥0) : ℝ) := fun (x : E) _ ↦
-    (norm_max_one_sub_norm_le_one x).trans_eq NNReal.coe_one.symm
-  have h := holderOnWith_univ.1
-    ((lipschitzWith_max_one_sub_norm.lipschitzOnWith (s := univ)).holderOnWith_of_norm_le hb hα)
-  rwa [show (1 + 2 * 1 : ℝ≥0) = 3 by norm_num] at h
-
-/-- For `α ≤ 1`, the cut-off cusp `x ↦ ‖x‖ ^ α max (1 - ‖x‖) 0` is `α`-Hölder with constant `4`:
-it is the product of the truncated cusp and the cut-off, both bounded by `1`. -/
-theorem holderWith_norm_rpow_mul_max_one_sub_norm {E : Type*} [NormedAddCommGroup E] {α : ℝ≥0}
-    (hα : α ≤ 1) : HolderWith 4 α fun x : E ↦ ‖x‖ ^ (α : ℝ) * max (1 - ‖x‖) 0 := by
-  have hk (x : E) : ‖min (‖x‖ ^ (α : ℝ)) 1‖₊ ≤ 1 := by
-    simpa [← NNReal.coe_le_coe] using abs_min_norm_rpow_one_le_one (α : ℝ) x
-  have hc (x : E) : ‖max (1 - ‖x‖) 0‖₊ ≤ 1 := by
-    exact_mod_cast norm_max_one_sub_norm_le_one x
-  have h : eHolderNorm α ((fun x : E ↦ min (‖x‖ ^ (α : ℝ)) 1) * fun x ↦ max (1 - ‖x‖) 0) ≤ 4 :=
-    (eHolderNorm_mul_le hk hc).trans <| by
-      grw [(holderWith_max_one_sub_norm hα).eHolderNorm_le,
-        (holderWith_min_norm_rpow_one hα).eHolderNorm_le]
-      norm_num
-  intro x y
-  simp only [norm_rpow_mul_max_one_sub_norm_eq_min_mul α.coe_nonneg]
-  exact (eHolderNorm_le_iff.1 h x y).trans_eq (by norm_num)
 
 /-- Along a unit vector `v`, the cusp `x ↦ ‖x‖ ^ α`, `α ≤ 1`, truncated at height `1` is
 `α`-Hölder with constant `1`. -/
