@@ -199,14 +199,9 @@ theorem envelopingAdicMap_comp (g : L' →ₗ⁅R⁆ L'') (f : L →ₗ⁅R⁆ L
 theorem envelopingAdicLift_comp_envelopingAdicMap [IsAdicComplete I B] (φ : L' →ₗ⁅R⁆ B)
     (f : L →ₗ⁅R⁆ L') :
     (I.envelopingAdicLift φ).comp (I.envelopingAdicMap f) = I.envelopingAdicLift (φ.comp f) := by
-  have h : (_root_.UniversalEnvelopingAlgebra.lift R φ).comp
-      (TauCeti.UniversalEnvelopingAlgebra.map R f) =
-        _root_.UniversalEnvelopingAlgebra.lift R (φ.comp f) :=
-    _root_.UniversalEnvelopingAlgebra.hom_ext R (LieHom.ext fun x => by
-      simp only [AlgHom.coe_toLieHom, LieHom.comp_apply, AlgHom.comp_apply,
-        TauCeti.UniversalEnvelopingAlgebra.map_ι, _root_.UniversalEnvelopingAlgebra.lift_ι_apply])
   rw [envelopingAdicLift, envelopingAdicMap,
-    extendedIdealCompletionExtension_comp_extendedIdealCompletionMap, h, envelopingAdicLift]
+    extendedIdealCompletionExtension_comp_extendedIdealCompletionMap,
+    TauCeti.UniversalEnvelopingAlgebra.lift_comp_map, envelopingAdicLift]
 
 end Map
 
