@@ -39,7 +39,7 @@ theorem coverDivisor_eq_sub [Neg G] (n : ℤ) (R S : G) :
 /-- The formal cover divisor has unweighted degree zero. -/
 @[simp]
 theorem degree_coverDivisor [Neg G] (n : ℤ) (R S : G) : degree (coverDivisor n R S) = 0 := by
-  rw [coverDivisor_eq_sub, degree_sub, map_zsmul]
+  rw [coverDivisor_eq_sub, map_sub, map_zsmul]
   simp only [degree_pointDifference, smul_zero, sub_zero]
 
 /-- The Abel sum (the sum of points with their integer coefficients) of `coverDivisor n R S`
