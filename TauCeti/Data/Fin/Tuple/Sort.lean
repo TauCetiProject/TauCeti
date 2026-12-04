@@ -14,9 +14,9 @@ import TauCeti.Data.Set.Finite
 /-!
 # Sorted tuples
 
-A monotone tuple `f : Fin n → α` is the sorted arrangement of its values, so it is determined by
-how often each value occurs. Two monotone tuples in which every value `a` occurs equally often,
-`#{i | f i = a} = #{i | g i = a}`, are therefore equal; the same holds for antitone tuples.
+A monotone map `f : ι → α` on a finite linear order is uniquely determined by how often each value
+occurs: two monotone maps in which every value `a` occurs equally often,
+`#{i | f i = a} = #{i | g i = a}`, are equal; the same holds for antitone maps.
 
 For an injective tuple `b` in a linear order, the increasing rearrangement `b ∘ Tuple.sort b` is
 the increasing enumeration of the set of entries of `b`, so it only depends on that set. The entry
@@ -25,8 +25,10 @@ deleting the entry at `k` from `b` deletes the entry at that position from the r
 
 ## Main results
 
-* `Monotone.eq_of_card_filter_eq`: two monotone tuples with the same fibre cardinalities are equal.
-* `Antitone.eq_of_card_filter_eq`: two antitone tuples with the same fibre cardinalities are equal.
+* `Monotone.eq_of_card_filter_eq`: two monotone maps on a finite linear order with the same fibre
+  cardinalities are equal.
+* `Antitone.eq_of_card_filter_eq`: two antitone maps on a finite linear order with the same fibre
+  cardinalities are equal.
 * `Tuple.comp_sort_eq_comp_sort_of_range_eq`: injective tuples with the same set of entries have
   the same increasing rearrangement.
 * `Tuple.val_sort_symm_apply`: the position of `b k` in the increasing rearrangement of an
@@ -39,19 +41,34 @@ public section
 
 open Finset
 
-variable {n : ℕ} {α : Type*} [PartialOrder α] [DecidableEq α] {f g : Fin n → α}
+variable {ι α : Type*} [LinearOrder ι] [Fintype ι] [PartialOrder α] [DecidableEq α] {f g : ι → α}
 
-/-- Two monotone tuples in which every value occurs equally often are equal. -/
+/-- Two monotone maps on a finite linear order in which every value occurs equally often are
+equal. -/
 theorem Monotone.eq_of_card_filter_eq (hf : Monotone f) (hg : Monotone g)
     (h : ∀ a, #{i | f i = a} = #{i | g i = a}) : f = g := by
-  refine List.ofFn_injective ((List.perm_iff_count.2 fun a ↦ ?_).eq_of_sortedLE
-    hf.sortedLE_ofFn hg.sortedLE_ofFn)
-  rw [List.count_ofFn, List.count_ofFn, h]
+  let e : Fin (Fintype.card ι) ≃o ι := Fintype.orderIsoFinOfCardEq ι rfl
+  have hcomp : f ∘ e = g ∘ e := by
+    refine List.ofFn_injective ((List.perm_iff_count.2 fun a ↦ ?_).eq_of_sortedLE
+      (hf.comp e.monotone).sortedLE_ofFn (hg.comp e.monotone).sortedLE_ofFn)
+    have hre (u : ι → α) : #{k | (u ∘ e) k = a} = #{i | u i = a} := by
+      rw [← Fintype.card_subtype, ← Fintype.card_subtype]
+      exact Fintype.card_congr (Equiv.subtypeEquivOfSubtype (p := (u · = a)) e.toEquiv)
+    rw [List.count_ofFn, List.count_ofFn, hre f, hre g, h]
+  funext i
+  simpa using congrFun hcomp (e.symm i)
 
-/-- Two antitone tuples in which every value occurs equally often are equal. -/
+/-- Two antitone maps on a finite linear order in which every value occurs equally often are
+equal. -/
 theorem Antitone.eq_of_card_filter_eq (hf : Antitone f) (hg : Antitone g)
-    (h : ∀ a, #{i | f i = a} = #{i | g i = a}) : f = g :=
-  Monotone.eq_of_card_filter_eq (α := αᵒᵈ) hf hg h
+    (h : ∀ a, #{i | f i = a} = #{i | g i = a}) : f = g := by
+  have hcomp : OrderDual.toDual ∘ f = OrderDual.toDual ∘ g :=
+    Monotone.eq_of_card_filter_eq (monotone_toDual_comp_iff.2 hf) (monotone_toDual_comp_iff.2 hg)
+      fun a ↦ by
+        simpa [Function.comp_apply, ← Equiv.eq_symm_apply] using
+          h (OrderDual.ofDual a)
+  funext i
+  exact OrderDual.toDual.injective (congrFun hcomp i)
 
 namespace Tuple
 
