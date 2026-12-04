@@ -73,6 +73,20 @@ theorem topOrdinal_map {p q : minus ⟶ plus} (α : p ⟶ q) :
     topOrdinal.map α =
       (botPreservingToTopPreservingOp.map (botOrdinal.map (dualCell α))).unop := (rfl)
 
+/-- Taking left adjoints of the top interpretation recovers the reversed bottom map. -/
+@[simp]
+theorem topPreservingOpToBotPreserving_map_topOrdinal_map
+    {p q : minus ⟶ plus} (α : p ⟶ q) :
+    topPreservingOpToBotPreserving.map (topOrdinal.map α).op =
+      botOrdinal.map (dualCell α) := by
+  rw [topOrdinal_map]
+  -- Normalize the exchanged endpoints before cancelling opposite/unop.
+  erw [Quiver.Hom.op_unop]
+  apply eq_of_heq
+  exact (Functor.hcongr_hom
+    botPreservingToTopPreservingOp_comp_topPreservingOpToBotPreserving
+    (botOrdinal.map (dualCell α)))
+
 /-- The dimension of the top ordinal counts alternating pairs in the mixed path. -/
 theorem topOrdinal_obj_eq (p : minus ⟶ plus) :
     topOrdinal.obj p = TopPreserving.mk (p.length / 2) := by
