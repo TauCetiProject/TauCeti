@@ -56,6 +56,8 @@ interpolation (`TauCeti.Probability.hasDerivAt_integral_multivariateGaussian_int
 * `Matrix.IsHermitian.norm_iteratedFDeriv_two_trace_inv_add_sub_smul_one_le`: along an affine
   family `y ↦ A + Λ y`, Hermitian at `x`, the second derivative of the resolvent trace at `x` has
   norm at most `2 N ‖Λ‖² |Im z|⁻³`.
+* `Matrix.contDiff_trace_inv_add_sub_smul_one`: along an affine family `y ↦ A + Λ y` with
+  `A + Λ y - z • 1` invertible for every `y`, the resolvent trace is smooth.
 
 ## References
 
@@ -247,5 +249,24 @@ theorem norm_iteratedFDeriv_two_trace_inv_add_sub_smul_one_le {𝕜 E : Type*} [
     _ = _ := by ring
 
 end IsHermitian
+
+/-- **Smoothness of resolvent traces along affine families.** If `A + Λ y - z • 1` is invertible
+for every `y`, for instance when every `A + Λ y` is Hermitian and `z` is nonreal, then
+`y ↦ tr((A + Λ y - z • 1)⁻¹)` is smooth. With
+`IsHermitian.norm_iteratedFDeriv_two_trace_inv_add_sub_smul_one_le` this gives the `C²`
+hypotheses of Gaussian interpolation. -/
+theorem contDiff_trace_inv_add_sub_smul_one {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {A : Matrix n n 𝕜} {Λ : E →L[ℝ] Matrix n n 𝕜} {z : 𝕜}
+    (h : ∀ x, IsUnit (A + Λ x - z • 1)) {k : WithTop ℕ∞} :
+    ContDiff ℝ k (fun y ↦ (A + Λ y - z • 1)⁻¹.trace) := by
+  let L := (traceLinearMap n ℝ 𝕜).toContinuousLinearMap
+  have heq : (fun y ↦ (A + Λ y - z • 1)⁻¹.trace) =
+      L ∘ fun y ↦ Ring.inverse ((A - z • 1) + Λ y) := by
+    ext y
+    simp [L, nonsing_inv_eq_ringInverse, add_sub_right_comm]
+  rw [heq, contDiff_iff_contDiffAt]
+  intro x
+  have hu : IsUnit ((A - z • 1) + Λ x) := by simpa only [add_sub_right_comm] using h x
+  exact L.contDiff.contDiffAt.comp x ((contDiffAt_const.add Λ.contDiff.contDiffAt).inverse hu)
 
 end Matrix
