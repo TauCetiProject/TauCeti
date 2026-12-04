@@ -89,15 +89,9 @@ theorem coefficientMul_mul (a b : A) : coefficientMul (α := α) (μ := μ) (a *
   ext f s
   simp [mul_assoc]
 
-variable [IsTopologicalGroup G]
+section Translate
 
-/-- A coefficient multiplier is a left multiplier of the convolution algebra. -/
-theorem coefficientMul_apply_mul (a : A) (f g : ConvolutionAlgebra α μ) :
-    coefficientMul a (f * g) = coefficientMul a f * g := by
-  apply ext
-  simp [α.smul_convolution]
-
-variable [MeasurableMul G] [μ.IsMulLeftInvariant]
+variable [ContinuousMul G] [MeasurableMul G] [μ.IsMulLeftInvariant]
 
 /-- The twisted left translations, as a monoid homomorphism into the group of linear isometric
 equivalences for the L¹ norm. The canonical group multipliers thus form a left action. -/
@@ -129,17 +123,29 @@ theorem ofConv_translateLIE_symm (r : G) (f : ConvolutionAlgebra α μ) :
     ((translateLIE r).symm f).ofConv = α.translate r⁻¹ f.ofConv :=
   (rfl)
 
-/-- A group multiplier is a left multiplier of the convolution algebra. -/
-theorem translateLIE_apply_mul (r : G) (f g : ConvolutionAlgebra α μ) :
-    translateLIE r (f * g) = translateLIE r f * g := by
-  apply ext
-  simp [α.translate_convolution]
-
 /-- The coefficient and group multipliers satisfy covariance. -/
 theorem translateLIE_coefficientMul (r : G) (a : A) (f : ConvolutionAlgebra α μ) :
     translateLIE r (coefficientMul a f) = coefficientMul (α r a) (translateLIE r f) := by
   ext s
   simp [map_mul]
+
+end Translate
+
+variable [IsTopologicalGroup G]
+
+/-- A coefficient multiplier is a left multiplier of the convolution algebra. -/
+theorem coefficientMul_apply_mul (a : A) (f g : ConvolutionAlgebra α μ) :
+    coefficientMul a (f * g) = coefficientMul a f * g := by
+  apply ext
+  simp [α.smul_convolution]
+
+variable [MeasurableMul G] [μ.IsMulLeftInvariant]
+
+/-- A group multiplier is a left multiplier of the convolution algebra. -/
+theorem translateLIE_apply_mul (r : G) (f g : ConvolutionAlgebra α μ) :
+    translateLIE r (f * g) = translateLIE r f * g := by
+  apply ext
+  simp [α.translate_convolution]
 
 variable [LocallyCompactSpace G]
 
