@@ -27,8 +27,9 @@ relative shuffle map `TopCat.shuffleRel` of `(X, A)` and `Y`: tensoring on the l
 the singular chains of `B` splits in each degree, and the relative shuffle map followed by the
 quotient modulo the chains of `A × Y ∪ X × B` vanishes on `C(X, A; R) ⊗ C(B; S)`.
 
-It is natural in maps of pairs (`TopCat.shufflePair_naturality`). When the interiors of `A × Y`
-and `X × B` cover their union, in particular when `A` and `B` are open, it is a quasi-isomorphism
+It is natural in maps of pairs (`TopCat.shufflePair_naturality`) and in the coefficients
+(`TopCat.shufflePair_coefficient_naturality`). When the interiors of `A × Y` and `X × B` cover
+their union, in particular when `A` and `B` are open, it is a quasi-isomorphism
 (`TopCat.quasiIso_shufflePair`, `TopCat.quasiIso_shufflePair_of_isOpen`): this is the **relative
 Eilenberg–Zilber theorem for a product of pairs**. The tensored sequence maps to the singular
 chain sequence of the triple `(X × Y, A × Y ∪ X × B, A × Y)`, by the relative shuffle maps of
@@ -70,6 +71,7 @@ chain-level constructions are not compared here.
 * `TopCat.singularChainComplexπ_tensorHom_singularChainComplexπ_shufflePair`: the shuffle map of a
   product of pairs is induced by the absolute shuffle map.
 * `TopCat.shufflePair_naturality`: naturality in maps of both pairs.
+* `TopCat.shufflePair_coefficient_naturality`: naturality in the coefficients.
 * `TopCat.singularHomologyCrossRel_comp_singularHomologyMap`: the relative cross product restricts
   to the product of pairs through `shufflePair`.
 * `TopCat.singularHomologyCross_comp_singularHomologyπ_union`: so does the absolute cross product,

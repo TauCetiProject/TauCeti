@@ -25,6 +25,15 @@ Equivalently, the inverse identifications `R ≅ Hₙ₊₁(M, M ∖ {x}; R)` an
 (`TauCeti.singularHomologyComplSingletonIsoOfOrientation_inv_coefficient_naturality`): for module
 coefficients, the class corresponding to `r : R` goes to the class corresponding to `ψ r`.
 
+The same holds for a chart into a real normed space of dimension `0`, where the identification
+`H_0(M, M ∖ {x}; R) ≅ R` is the augmentation
+(`TauCeti.singularHomologyComplSingletonIsoOfFinrankEqZero_hom_coefficient_naturality`,
+`TauCeti.singularHomologyComplSingletonIsoOfFinrankEqZero_inv_coefficient_naturality`). Hence for a
+finite-dimensional real normed space `F` of every dimension `d`, including `0`, the identification
+`H_d(F, F ∖ {0}; R) ≅ R` selected by an orientation of `F` is natural in the coefficients
+(`Orientation.localHomologyIso_hom_coefficient_naturality`,
+`Orientation.localHomologyIso_inv_coefficient_naturality`).
+
 The integral local orientations of Tau Ceti are generators of local homology with coefficients
 `ULift ℤ`, while homology with coefficients in the ring `ℤ` is the setting of cross products and
 of the Künneth theorem. The two are compared by `TopPair.uliftIntSingularHomologyIso`, which is the
@@ -40,6 +49,12 @@ coefficients `ℤ`, for instance for cross products of generators, apply to loca
 
 * `TauCeti.singularHomologyComplSingletonIsoOfOrientation_hom_coefficient_naturality`: the
   oriented local homology isomorphism is natural in the coefficients.
+* `TauCeti.singularHomologyComplSingletonIsoOfFinrankEqZero_hom_coefficient_naturality`: the
+  augmentation isomorphism of the local homology of a zero-dimensional chart is natural in the
+  coefficients.
+* `Orientation.localHomologyIso_hom_coefficient_naturality`: the local homology isomorphism
+  selected by an orientation of a finite-dimensional real normed space is natural in the
+  coefficients, in every dimension.
 * `OpenPartialHomeomorph.uliftIntSingularHomologyIso_hom_localOrientationOfOrientedChart`: read
   with coefficients `ℤ`, the local orientation selected by an oriented chart is the generator
   selected by it.
@@ -154,6 +169,17 @@ theorem singularHomologyComplSingletonIsoOfFinrankEqZero_inv_coefficient_natural
     ((congrArg (· ≫ _) h2).trans (Category.assoc _ _ _)))).trans ?_
   exact (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _) h3).trans (Category.assoc _ _ _))
 
+/-- **The augmentation isomorphism of the local homology of a zero-dimensional chart is natural in
+the coefficients**: the identification `H_0(M, M ∖ {x}; R) ≅ R` carries the map induced by a
+morphism of coefficients `ψ : R ⟶ R'` to `ψ`. -/
+@[reassoc]
+theorem singularHomologyComplSingletonIsoOfFinrankEqZero_hom_coefficient_naturality
+    (φ : OpenPartialHomeomorph M N) {x : M} (hx : x ∈ φ.source) (h : finrank ℝ N = 0) :
+    (TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M))).singularHomologyCoefficientMap ψ 0 ≫
+        (singularHomologyComplSingletonIsoOfFinrankEqZero R' φ hx h).hom =
+      (singularHomologyComplSingletonIsoOfFinrankEqZero R φ hx h).hom ≫ ψ := by
+  rw [← Iso.inv_comp_eq, ← Category.assoc, ← Iso.eq_comp_inv,
+    singularHomologyComplSingletonIsoOfFinrankEqZero_inv_coefficient_naturality]
 
 /-- **The local homology isomorphism selected by an orientation is natural in the coefficients.**
 For an orientation `ω` of `F` of dimension `d`, the identification `H_d(F, F ∖ {0}; R) ≅ R` selected
@@ -171,9 +197,8 @@ theorem _root_.Orientation.localHomologyIso_hom_coefficient_naturality {d : ℕ}
         (Orientation.localHomologyIso R' positiveOrientation hF).hom =
         (Orientation.localHomologyIso R positiveOrientation hF).hom ≫ ψ := by
       rw [Orientation.localHomologyIso_positiveOrientation,
-        Orientation.localHomologyIso_positiveOrientation, ← Iso.inv_comp_eq, ← Category.assoc,
-        ← Iso.eq_comp_inv,
-        singularHomologyComplSingletonIsoOfFinrankEqZero_inv_coefficient_naturality]
+        Orientation.localHomologyIso_positiveOrientation,
+        singularHomologyComplSingletonIsoOfFinrankEqZero_hom_coefficient_naturality]
     have hcard : Nat.card (Fin 0) = finrank ℝ F := by simp [hF]
     rcases ω.eq_or_eq_neg positiveOrientation hcard with rfl | rfl
     · exact hpos
