@@ -254,14 +254,14 @@ theorem expIntegralE_zero_left (z : ℂ) : expIntegralE 0 z = cexp (-z) / z := b
 theorem expIntegralE_one_left (z : ℂ) : expIntegralE 1 z = upperIncompleteGamma 0 z := by
   rw [expIntegralE_def, sub_self, cpow_zero, one_mul]
 
-/-- The junk value `E_p(0) = 0`, for every `p`. For `p ≠ 1` the factor `0^{p−1}` vanishes; for
-`p = 1` the ray integral `∫₀^∞ t⁻¹ e^{−t} dt` defining `Γ(0, 0)` diverges, so the Bochner integral
-is `0`. DLMF's value `1/(p − 1)` for `Re p > 1` is the limit of `E_p` at `0`, not its value
-there. -/
+/-- The junk value `E_p(0) = 0`, for every `p`. DLMF's value `1/(p − 1)` for `Re p > 1` is the
+limit of `E_p` at `0`, not its value there. -/
 @[simp]
 theorem expIntegralE_zero_right (p : ℂ) : expIntegralE p 0 = 0 := by
   rcases ne_or_eq p 1 with hp | rfl
+  -- For `p ≠ 1`, the factor `0^{p−1}` vanishes.
   · rw [expIntegralE_def, zero_cpow (sub_ne_zero.2 hp), zero_mul]
+  -- For `p = 1`, the ray integral defining `Γ(0, 0)` diverges, so its Bochner integral is zero.
   rw [expIntegralE_one_left, upperIncompleteGamma_def, integral_undef, mul_zero]
   -- `t⁻¹ e^{−t} ≥ e^{−1} t⁻¹` on `(0, 1]`, and `t⁻¹` is not integrable there
   intro h
