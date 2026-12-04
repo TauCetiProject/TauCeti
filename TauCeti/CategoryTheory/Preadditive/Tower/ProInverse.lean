@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Preadditive.Tower.Lim
-import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Order.PartialSups
 import TauCeti.CategoryTheory.Limits.Shapes.Kernels
 import TauCeti.CategoryTheory.Functor.InverseSystem
@@ -69,81 +68,6 @@ universe v u
 variable {C : Type u} [Category.{v} C]
 
 namespace Functor
-
-section Sum
-
-variable [Preadditive C] (F : ℕᵒᵖ ⥤ C)
-
-/-- The transition `Fₖ ⟶ Fₙ` of a tower when `n ≤ k`, and `0` otherwise. -/
-private def towerTransition (n k : ℕ) : F.obj (op k) ⟶ F.obj (op n) :=
-  if h : n ≤ k then F.map (homOfLE h).op else 0
-
-private lemma towerTransition_of_le {n k : ℕ} (h : n ≤ k) :
-    F.towerTransition n k = F.map (homOfLE h).op := by
-  simp [towerTransition, h]
-
-private lemma towerTransition_comp {n m k : ℕ} (hnm : n ≤ m) (hmk : m ≤ k) :
-    F.towerTransition m k ≫ F.towerTransition n m = F.towerTransition n k := by
-  rw [towerTransition_of_le F hnm, towerTransition_of_le F hmk,
-    towerTransition_of_le F (hnm.trans hmk), map_homOfLE_op_comp_map_homOfLE_op]
-
-variable [HasProduct fun n : ℕ ↦ F.obj (op n)]
-
-/-- The finite sum `∑_{a ≤ k < b} πₖ ≫ (Fₖ ⟶ Fₙ)`, for `n ≤ a`. -/
-private def towerSum (n a b : ℕ) : (∏ᶜ fun n : ℕ ↦ F.obj (op n)) ⟶ F.obj (op n) :=
-  ∑ k ∈ Finset.Ico a b, Pi.π _ k ≫ F.towerTransition n k
-
-/-- The product–difference map telescopes the sums `towerSum`. -/
-@[reassoc]
-private lemma towerDifference_comp_towerSum {n a b : ℕ} (hna : n ≤ a) (hab : a ≤ b) :
-    F.towerDifference ≫ F.towerSum n a b =
-      Pi.π _ a ≫ F.towerTransition n a - Pi.π _ b ≫ F.towerTransition n b := by
-  induction b, hab using Nat.le_induction with
-  | base => simp [towerSum]
-  | succ b hab ih =>
-    have hnb : n ≤ b := hna.trans hab
-    rw [towerSum, Finset.sum_Ico_succ_top hab, ← towerSum, Preadditive.comp_add, ih,
-      towerDifference_π_assoc, Preadditive.sub_comp, Category.assoc,
-      ← towerTransition_of_le F (Nat.le_succ b), towerTransition_comp F hnb (Nat.le_succ b)]
-    abel
-
-private lemma towerSum_add {n a b c : ℕ} (hab : a ≤ b) (hbc : b ≤ c) :
-    F.towerSum n a b + F.towerSum n b c = F.towerSum n a c :=
-  Finset.sum_Ico_consecutive _ hab hbc
-
-private lemma towerSum_comp {n m a b : ℕ} (hnm : n ≤ m) (hma : m ≤ a) :
-    F.towerSum m a b ≫ F.towerTransition n m = F.towerSum n a b := by
-  rw [towerSum, towerSum, Preadditive.sum_comp]
-  refine Finset.sum_congr rfl fun k hk ↦ ?_
-  rw [Category.assoc, towerTransition_comp F hnm (hma.trans (Finset.mem_Ico.1 hk).1)]
-
-private lemma towerSum_self_succ (n : ℕ) : F.towerSum n n (n + 1) = Pi.π _ n := by
-  simp [towerSum, towerTransition_of_le F le_rfl]
-
-/-- Splitting `∑_{n ≤ k < b}` at `n + 1` and at `a`. -/
-private lemma towerSum_sub_towerSum_comp {n a b : ℕ} (hna : n ≤ a) (hab : a ≤ b)
-    (hnb : n + 1 ≤ b) :
-    F.towerSum n n a - F.towerSum (n + 1) (n + 1) b ≫ F.map (homOfLE (Nat.le_succ n)).op =
-      Pi.π _ n - F.towerSum a a b ≫ F.map (homOfLE hna).op := by
-  have hsplit₁ := F.towerSum_add (n := n) (Nat.le_succ n) hnb
-  have hsplit₂ := F.towerSum_add (n := n) hna hab
-  rw [towerSum_self_succ, ← F.towerSum_comp (Nat.le_succ n) le_rfl,
-    towerTransition_of_le F (Nat.le_succ n)] at hsplit₁
-  rw [← F.towerSum_comp hna le_rfl, towerTransition_of_le F hna] at hsplit₂
-  rw [sub_eq_sub_iff_add_eq_add, hsplit₁, ← hsplit₂]
-
-variable {F} in
-@[reassoc]
-private lemma map_comp_towerSum {G : ℕᵒᵖ ⥤ C} [HasProduct fun n : ℕ ↦ G.obj (op n)]
-    (α : F ⟶ G) {n a b : ℕ} (hna : n ≤ a) :
-    Limits.Pi.map (fun n ↦ α.app (op n)) ≫ G.towerSum n a b =
-      F.towerSum n a b ≫ α.app (op n) := by
-  rw [towerSum, towerSum, Preadditive.comp_sum, Preadditive.sum_comp]
-  refine Finset.sum_congr rfl fun k hk ↦ ?_
-  have hnk : n ≤ k := hna.trans (Finset.mem_Ico.1 hk).1
-  simp [towerTransition_of_le _ hnk]
-
-end Sum
 
 /-- A *pro-inverse* with offset `σ` of a morphism of towers `α : F ⟶ G`: morphisms
 `β n : G_{σ n} ⟶ Fₙ`, for some `σ` with `n ≤ σ n`, such that `β n ≫ αₙ` and `α_{σ n} ≫ β n` are
