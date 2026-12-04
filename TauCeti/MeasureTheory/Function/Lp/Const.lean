@@ -94,7 +94,7 @@ theorem norm_const_two_sq (c : F) : ‖Lp.const 2 μ c‖ ^ 2 = ‖c‖ ^ 2 * μ
 /-- The constant class of `c • d` is `c • Lp.const p μ d`. -/
 theorem const_smul {𝕜 : Type*} [NormedRing 𝕜] [Module 𝕜 F] [IsBoundedSMul 𝕜 F] (c : 𝕜) (d : F) :
     Lp.const p μ (c • d) = c • Lp.const p μ d :=
-  rfl
+  (Lp.constₗ p μ 𝕜).map_smul c d
 
 end MeasureTheory.Lp
 

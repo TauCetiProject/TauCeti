@@ -44,9 +44,8 @@ theorem integralOperatorL2_const_one :
       Lp.const 2 (μ.prod μ) 1 := by
     simp
   ext1 f
-  rw [← hK, integralOperatorL2_prodMul_star, InnerProductSpace.rankOne_apply,
-    Measure.starProjection_range_constₗ, L2.inner_const_one, average_eq_integral,
-    ← Lp.const_smul, smul_eq_mul, mul_one]
+  rw [← hK, integralOperatorL2_prodMul_star, Measure.starProjection_range_constₗ]
+  simp [InnerProductSpace.rankOne_apply, average_eq_integral, ← Lp.const_smul]
 
 /-- **Hilbert–Schmidt norm of the constant kernel.** `‖T_1‖₂ = 1 = ‖1‖_{L²(μ ⊗ μ)}`. -/
 theorem schattenGauge_two_integralOperatorL2_const_one :
