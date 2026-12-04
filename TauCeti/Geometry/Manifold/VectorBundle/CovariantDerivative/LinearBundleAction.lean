@@ -24,8 +24,12 @@ covariant derivative
 `g⁻¹`, at the point `g⁻¹ • y`, in the direction of the tangent vector moved back by `g⁻¹`, and move
 the result forward by `g`. It is characterized by
 `(g • ∇) (g • σ) y = Φ g y ∘ ∇ σ (g⁻¹ • y) ∘ d(g⁻¹ •)_y`
-(`TauCeti.LinearBundleAction.mapCovariantDerivative_apply_smul`), so a connection is invariant
-under the action exactly when it is fixed by every `g`. These maps form an action of `G` on
+(`TauCeti.LinearBundleAction.mapCovariantDerivative_apply_smul`), so a connection `∇` with
+`g • ∇ = ∇` for every `g` is invariant under the action:
+`∇ (g • σ) y = Φ g y ∘ ∇ σ (g⁻¹ • y) ∘ d(g⁻¹ •)_y`. The converse fails: invariance only constrains
+`∇` on sections differentiable at the point, while a covariant derivative takes arbitrary values on
+the other sections, so an invariant connection need not equal `g • ∇`. These maps form an action of
+`G` on
 covariant derivatives: `1 • ∇ = ∇` and `k • (g • ∇) = (k * g) • ∇`
 (`TauCeti.LinearBundleAction.mapCovariantDerivative_one`,
 `TauCeti.LinearBundleAction.mapCovariantDerivative_mapCovariantDerivative`).
@@ -217,6 +221,11 @@ theorem mapCovariantDerivative_one (cov : CovariantDerivative IB F E) :
   have hid : (fun z : B ↦ (1 : G)⁻¹ • z) = id := funext fun z ↦ by simp
   ext σ y v
   rw [mapCovariantDerivative_apply, hsec, hid, mfderiv_id]
+  -- `Φ.map_one` moves a section; take the section `z ↦ ∇ σ z v`, which evaluates every
+  -- `∇ σ z` on the same vector `v`, since each tangent space `TangentSpace IB z` is the model
+  -- space `EB`. The identity `mfderiv_id` is applied to `v` by definition (`id_apply`), which
+  -- `rw` cannot do here, since `TangentSpace IB (1⁻¹ • y)` is only definitionally the tangent
+  -- space at `y`.
   exact Φ.map_one (fun z ↦ cov σ z v) y
 
 /-- **The action law.** Moving a connection by `g` and then by `k` is moving it by `k * g`. -/
@@ -237,10 +246,12 @@ theorem mapCovariantDerivative_mapCovariantDerivative (g k : G)
           (mfderiv IB IB (fun z : B ↦ k⁻¹ • z) y v) := by
     rw [hmul, mfderiv_comp y (Φ.mdifferentiable_inv_smul (hΦ g) _)
       (Φ.mdifferentiable_inv_smul (hΦ k) _)]
-    rfl
+    exact ContinuousLinearMap.comp_apply (M₂ := EB) (M₃ := EB) _ _ v
   ext σ y v
   rw [mapCovariantDerivative_apply, mapCovariantDerivative_apply, mapCovariantDerivative_apply,
     hsec, hD]
+  -- `Φ.map_mul` moves a section; as in `mapCovariantDerivative_one`, take the section evaluating
+  -- every `∇ τ z` on the same vector, since each tangent space `TangentSpace IB z` is `EB`.
   exact (Φ.map_mul k g (fun z ↦ cov (fun z ↦ Φ (k * g)⁻¹ z (σ ((k * g)⁻¹⁻¹ • z))) z
     (mfderiv IB IB (fun z : B ↦ g⁻¹ • z) (k⁻¹ • y)
       (mfderiv IB IB (fun z : B ↦ k⁻¹ • z) y v))) y).symm
