@@ -45,6 +45,8 @@ in `G`.
   the coordinate-ring and points-level base-change equivalences agree.
 * `TauCeti.DiagonalizableGroup.baseChangePointsMulEquiv_mapDomain`: under a homomorphism
   `G →* G'`, the base-changed points map is precomposition of characters.
+* `TauCeti.DiagonalizableGroup.baseChangePointsMulEquiv_pointsBaseChange`: the character of the
+  base change of a `k`-point is its character followed by `kˣ → Kˣ`.
 
 ## References
 
@@ -231,6 +233,22 @@ theorem mapDomain_baseChangePointsMulEquiv_symm_apply (φ : G →* G') (χ : G' 
   simp
 
 end MapDomain
+
+section PointsBaseChange
+
+variable {k K : Type*} [CommSemiring k] [CommSemiring K] [Algebra k K]
+
+/-- The character of the base change of a `k`-point of `k[G]` is the character of that point
+followed by `kˣ → Kˣ`. -/
+-- Not `@[simp]`: `baseChangePointsMulEquiv_apply` already rewrites the left-hand side, so it is not
+-- in simp normal form.
+theorem baseChangePointsMulEquiv_pointsBaseChange (f : WithConv (MonoidAlgebra k G →ₐ[k] k)) :
+    baseChangePointsMulEquiv (AlgHom.pointsBaseChange (k := k) (A := MonoidAlgebra k G) K f) =
+      (Units.map (algebraMap k K : k →* K)).comp (pointsMulEquiv f) := by
+  ext g
+  simp [pointsMulEquiv_apply]
+
+end PointsBaseChange
 
 end DiagonalizableGroup
 
