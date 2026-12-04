@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.Bundle
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.Pullback
 public import TauCeti.Topology.VectorBundle.Pullback
 import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.BundleMap.CutoffFrame
 import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.Gluing
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 
@@ -214,55 +215,6 @@ private theorem precompCLM_toSpanSingletonSection_precompCLM {ε : ∀ y, V y �
     φ).trans (congrArg (fun g ↦ BundleTest.smulLeftCLM g φ) (ContMDiffMap.ext fun x ↦ ?_))
   rw [ContMDiffMap.comp_apply, contractSection_apply hε, ← pullback_apply_of_contMDiffMap f s]
   exact contractSection_apply _ _ x
-
-omit [MeasurableSpace E'] [BorelSpace E'] [∀ y, IsTopologicalAddGroup (V y)]
-  [∀ y, ContinuousSMul ℝ (V y)] in
-/-- **Contraction in a cut-off frame.** For a cutoff `ψ` supported in the base set of a
-trivialization `t` of `V`, summing the contractions of `T` with the cut-off dual frame of `ψ`,
-weighted by the contractions of a covector field `ε` with the cut-off frame, gives `ψ²` times the
-contraction of `T` with `ε`. -/
-theorem sum_smulLeftDualCLM_mapCLM_cutoffDualFrame (t : Trivialization F (π F V))
-    [MemTrivializationAtlas t] {ψ : C^∞⟮J, Y; ℝ⟯} (hψ : tsupport ψ ⊆ t.baseSet)
-    {ε : ∀ y, V y →L[ℝ] Trivial Y ℝ y}
-    (hε : ContMDiff J (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
-      (fun y ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun y ↦ V y →L[ℝ] Trivial Y ℝ y) y (ε y)))
-    (T : BundleDistribution J Y F V) :
-    ∑ j, BundleTest.smulLeftDualCLM
-        (contractSection hε (t.cutoffFrameSection ψ hψ (Module.finBasis ℝ F j)))
-        (mapCLM (t.contMDiff_cutoffDualFrame hψ
-          (LinearMap.toContinuousLinearMap ((Module.finBasis ℝ F).coord j))) T) =
-      BundleTest.smulLeftDualCLM (ψ * ψ) (mapCLM hε T) := by
-  have hA : ContMDiff J (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
-      (fun y ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun y ↦ V y →L[ℝ] Trivial Y ℝ y) y
-        ((ψ * ψ : C^∞⟮J, Y; ℝ⟯) y • ε y)) :=
-    (ψ * ψ).contMDiff.smul_section hε
-  rw [← mapCLM_eq_sum_smulLeftDualCLM hA _ _ _ fun y ↦ ?_]
-  · exact mapCLM_eq_smulLeftDualCLM hA _ hε (fun _ ↦ rfl) T
-  · -- The frame and the dual frame reproduce `ψ² v`.
-    refine ContinuousLinearMap.ext fun v ↦ ?_
-    have hv := congrArg (ε y) (t.sum_cutoffDualFrame_smul_cutoffFrameSection
-      (Module.finBasis ℝ F) hψ y v)
-    simp only [map_sum, map_smul, smul_eq_mul] at hv
-    simp only [ContMDiffMap.coe_mul, Pi.mul_apply, _root_.smul_apply, FunLike.coe_sum,
-      Finset.sum_apply, contractSection_apply, smul_eq_mul]
-    rw [← sq, ← hv]
-    exact Finset.sum_congr rfl fun j _ ↦ mul_comm _ _
-
-omit [MeasurableSpace E'] [BorelSpace E'] [∀ y, IsTopologicalAddGroup (V y)]
-  [∀ y, ContinuousSMul ℝ (V y)] in
-/-- **Contraction in the cut-off frame of a frame cutoff.** Summing the contractions of `T` with the
-dual frame `εʲ` of a frame cutoff `ψ`, weighted by the contractions of a covector field `ε` with the
-frame `eⱼ`, gives `ψ²` times the contraction of `T` with `ε`. -/
-theorem _root_.TauCeti.FrameCutoff.sum_smulLeftDualCLM_mapCLM_dualFrame (d : FrameCutoff J F V)
-    {ε : ∀ y, V y →L[ℝ] Trivial Y ℝ y}
-    (hε : ContMDiff J (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
-      (fun y ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun y ↦ V y →L[ℝ] Trivial Y ℝ y) y (ε y)))
-    (T : BundleDistribution J Y F V) :
-    ∑ j, BundleTest.smulLeftDualCLM (contractSection hε (d.frame j))
-        (mapCLM (d.contMDiff_dualFrame j) T) =
-      BundleTest.smulLeftDualCLM (d.cutoff * d.cutoff) (mapCLM hε T) := by
-  simp only [FrameCutoff.frame_def, FrameCutoff.dualFrame_def]
-  exact sum_smulLeftDualCLM_mapCLM_cutoffDualFrame _ d.tsupport_subset hε T
 
 include h in
 /-- **The local pullback on contracted tests.** Over the set where the cutoff `ψ` of a cut-off frame
