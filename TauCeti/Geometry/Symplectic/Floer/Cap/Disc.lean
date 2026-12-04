@@ -145,6 +145,11 @@ theorem transportAlong_id_eq_mk_of_forall_apply_eq {X Z : Type*} [TopologicalSpa
     (Subsingleton.elim (α := RawCap (Path.refl b)) _ _)
   have hL : L.Homotopic (Path.refl _) :=
     Path.Homotopic.of_coe_eq (funext hLL') (funext fun a ↦ by simp [Φ]) (hL'.map Φ)
+  -- The goal is a composite of `≫` and `Groupoid.inv` of path classes, in which `⟦L⟧` never
+  -- occurs syntactically, and it cannot be reassociated categorically to `⟦Q⟧ ≫ ⟦L⟧` because
+  -- that is type-correct only after unfolding `Path.conjLoop`, whose definition is not exposed.
+  -- The composite is by definition the class of the concatenated path, so the reassociation is
+  -- done as a homotopy of paths, after which `L` is cancelled by `hL`.
   exact Path.Homotopic.Quotient.eq.2 <| Path.Homotopic.trans
     ⟨(Path.Homotopy.transAssoc _ _ _).hcomp (Path.Homotopy.refl _)⟩ <| Path.Homotopic.trans
       ⟨Path.Homotopy.transAssoc _ _ _⟩ <| ((Path.Homotopic.refl Q).hcomp hL).trans
