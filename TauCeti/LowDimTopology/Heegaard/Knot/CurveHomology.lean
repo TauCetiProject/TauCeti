@@ -24,15 +24,17 @@ it is `(n_z(φ) - n_w(φ))` times the meridian `μ` of the knot. In `S³` the me
 This file develops the class in the complement for the incidence data
 `TauCeti.HeegaardRegionSystem`, with two basepoints `w` and `z` singled out among the basepoints.
 The knot meets `Σ` only at `w` and `z`, so the boundaries of the domains with multiplicity zero
-at both basepoints bound in `Y ∖ K`, while the boundary of a domain meeting the basepoints does
-not. Accordingly `TauCeti.HeegaardRegionSystem.KnotCurveHomology w z` is the group of `1`-cycles
-of `α ∪ β` modulo combinations of whole curves and boundaries of domains with multiplicity zero
-at `w` and at `z`. It maps onto `TauCeti.HeegaardRegionSystem.CurveHomology`, which allows the
+at both basepoints bound in `Y ∖ K`, while the boundary of a domain meeting the basepoints need
+not bound there: its class is `(n_z(D) - n_w(D)) μ`, as computed below. Accordingly
+`TauCeti.HeegaardRegionSystem.KnotCurveHomology w z` is the group of `1`-cycles of `α ∪ β` modulo
+combinations of whole curves and boundaries of domains with multiplicity zero at `w` and at `z`.
+It maps onto `TauCeti.HeegaardRegionSystem.CurveHomology`, which allows the
 boundaries of all domains. The class `TauCeti.HeegaardRegionSystem.knotMeridian w z` of the
-boundary of the region containing `z` plays the role of the meridian: in `Σ ∖ {w, z}` the boundary
-of that region is homologous to a small circle around `z`, the boundary of a meridian disk of the
-knot. That identification with `H₁(Y ∖ K)` and with relative spin^c structures is geometric and
-is not formalized here; as for `CurveHomology`, the group only sees classes carried by `α ∪ β`.
+boundary of the region containing `z` plays the role of the meridian: when `w` and `z` lie in
+different regions, in `Σ ∖ {w, z}` the boundary of that region is homologous to a small circle
+around `z`, the boundary of a meridian disk of the knot. That identification with `H₁(Y ∖ K)`
+and with relative spin^c structures is geometric and is not formalized here; as for
+`CurveHomology`, the group only sees classes carried by `α ∪ β`.
 
 The combinatorial counterpart of Lemma 2.5 holds for every domain `D`: the class of its boundary
 is `(n_z(D) - n_w(D)) μ`, since `D - n_w(D) - (n_z(D) - n_w(D)) R_z` vanishes at both basepoints
@@ -241,13 +243,13 @@ noncomputable def knotMeridian (w z : Basepoint) : H.KnotCurveHomology w z :=
 variable {H} {w z : Basepoint}
 
 /-- **The boundary of a domain in the knot complement.** The boundary of every domain `D` has
-class `(n_z(D) - n_w(D)) μ` in `KnotCurveHomology w z`: the domain
-`D - n_w(D) - (n_z(D) - n_w(D)) R_z` has multiplicity zero at `w` and at `z`, where `R_z` is the
-region containing `z`, and the whole surface has no boundary. -/
+class `(n_z(D) - n_w(D)) μ` in `KnotCurveHomology w z`. -/
 theorem KnotCurveHomology.mk_domainBoundary (D : Region → ℤ) :
     KnotCurveHomology.mk H w z ⟨H.domainBoundary D, H.domainBoundary_mem_arcCycles D⟩ =
       (D (H.basepoint z) - D (H.basepoint w)) • H.knotMeridian w z := by
   classical
+  -- With `R_z` the region containing `z`, the domain `D - n_w(D) - (n_z(D) - n_w(D)) R_z` has
+  -- multiplicity zero at `w` and at `z`, and the whole surface has no boundary.
   set k := D (H.basepoint z) - D (H.basepoint w) with hk
   rw [knotMeridian, ← map_zsmul, mk_eq_mk_iff, AddSubgroup.coe_zsmul]
   have hE := domainBoundary_mem_knotArcRelations (H := H) (w := w) (z := z)
