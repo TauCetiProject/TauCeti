@@ -246,13 +246,13 @@ private theorem verticalIntegrable_dualMellinCutoffKernel (hφ : ContDiffOn ℝ 
     rw [him]
     nlinarith [abs_nonneg t, sq_abs t]
   have hc' : 0 < |c| := abs_pos.mpr hc0
-  rw [div_mul_eq_mul_div, le_div_iff₀ hc', mul_comm _ |c|, ← div_eq_mul_inv,
-    le_div_iff₀ (by positivity)]
-  calc |c| * ‖mellin φ (-s) * G (β - s) / s‖ * (1 + t ^ 2)
-      ≤ ‖mellin φ (-s) * G (β - s) / s‖ * ‖s‖ * (1 + |s.im|) ^ 2 := by
-        rw [mul_comm |c|, mul_assoc, mul_assoc]
-        gcongr
-    _ ≤ K := hb
+  have hK0 : 0 ≤ K := (by positivity : (0 : ℝ) ≤ _).trans hb
+  calc ‖mellin φ (-s) * G (β - s) / s‖
+      = ‖mellin φ (-s) * G (β - s) / s‖ * ‖s‖ * (1 + |s.im|) ^ 2 /
+          (‖s‖ * (1 + |s.im|) ^ 2) := by
+        field_simp [(hc'.trans_le hre).ne']
+    _ ≤ K / (|c| * (1 + t ^ 2)) := by gcongr
+    _ = K / |c| * (1 + t ^ 2)⁻¹ := by rw [div_mul_eq_div_div, div_eq_mul_inv]
 
 /-- **Moving the line of the dual kernel between two lines.** For `Re β - κ < σ₀ ≤ σ₁` with
 `σ₀ ≠ 0 < σ₁`, the inverse Mellin integrals on the two lines differ by the residue
@@ -319,6 +319,13 @@ theorem dualMellinCutoffKernel_eq_mellinInv_add (hφ : ContDiffOn ℝ ∞ φ (Io
   · rw [mellinInv_dualMellinCutoffKernel_eq hφ hφc hGd hG hβ h.le two_ne_zero (by linarith) hx]
     simp [show ¬c < 0 by linarith]
 
+/-- The inverse Mellin integral on a line `Re s = c` is at most `C x^{-c}` for all `x > 0`, with a
+nonnegative constant `C`: the `L¹` norm of the integrand on that line over `2π`. -/
+private theorem exists_norm_mellinInv_le_rpow (c : ℝ) (F : ℂ → ℂ) :
+    ∃ C, 0 ≤ C ∧ ∀ x, 0 < x → ‖mellinInv c F x‖ ≤ C * x ^ (-c) :=
+  ⟨(2 * π)⁻¹ * ∫ t : ℝ, ‖F (c + t * I)‖, by positivity,
+    fun x hx ↦ (norm_mellinInv_le c F hx.le).trans_eq (by ring)⟩
+
 /-- The decay `‖F₂(φ, G, β, x)‖ ≤ C x^{-c}` on a line `Re s = c > 0`, read off from the inverse
 Mellin integral on that line. -/
 private theorem exists_norm_dualMellinCutoffKernel_le_rpow_of_pos
@@ -326,11 +333,11 @@ private theorem exists_norm_dualMellinCutoffKernel_le_rpow_of_pos
     (hφc : IsCompact (tsupport φ ∩ Ioi 0)) (hGd : DifferentiableOn ℂ G {w | w.re < κ})
     (hG : HasVerticalStripGrowth G) (hβ : β.re - κ < 2) {c : ℝ} (hc₀ : β.re - κ < c) (hc0 : 0 < c) :
     ∃ C, ∀ x, 0 < x → ‖dualMellinCutoffKernel φ G β x‖ ≤ C * x ^ (-c) := by
-  refine ⟨(2 * π)⁻¹ * ∫ t : ℝ, ‖mellin φ (-(c + t * I)) * G (β - (c + t * I)) / (c + t * I)‖,
-    fun x hx ↦ ?_⟩
+  obtain ⟨C, -, hC⟩ := exists_norm_mellinInv_le_rpow c (fun s ↦ mellin φ (-s) * G (β - s) / s)
+  refine ⟨C, fun x hx ↦ ?_⟩
   rw [dualMellinCutoffKernel_eq_mellinInv_add hφ hφc hGd hG hβ hc₀ hc0.ne' hx]
   simp only [hc0.not_gt, ↓reduceIte, add_zero]
-  exact (norm_mellinInv_le c _ hx.le).trans_eq (by ring)
+  exact hC x hx
 
 /-- **Size of the dual kernel near `0`.** Under the hypotheses of
 `TauCeti.dualMellinCutoffKernel_eq_mellinInv_add`, for every `c` with `Re β - κ < c`,
@@ -351,15 +358,13 @@ theorem exists_norm_dualMellinCutoffKernel_le_one_add_rpow (hφ : ContDiffOn ℝ
   obtain ⟨C₂, hC₂⟩ := exists_norm_dualMellinCutoffKernel_le_rpow_of_pos hφ hφc hGd hG hβ
     (c := max 1 (β.re - κ + 1)) (by linarith [le_max_right 1 (β.re - κ + 1)])
     (by linarith [le_max_left 1 (β.re - κ + 1)])
-  set C₁ := (2 * π)⁻¹ *
-    ∫ t : ℝ, ‖mellin φ (-(c₁ + t * I)) * G (β - (c₁ + t * I)) / (c₁ + t * I)‖
-  have hC₁ : 0 ≤ C₁ := by positivity
+  obtain ⟨C₁, hC₁, hm₁⟩ :=
+    exists_norm_mellinInv_le_rpow c₁ (fun s ↦ mellin φ (-s) * G (β - s) / s)
   refine ⟨C₁ + ‖mellin φ 0 * G β‖ + max C₂ 0, fun x hx ↦ ?_⟩
   have hone : 1 ≤ 1 + x ^ (-c) := by linarith [Real.rpow_nonneg hx.le (-c)]
   rcases le_or_gt x 1 with hx1 | hx1
   · rw [dualMellinCutoffKernel_eq_mellinInv_add hφ hφc hGd hG hβ hc₁₀ hc₁0 hx]
-    have hm := (norm_mellinInv_le c₁
-      (fun s ↦ mellin φ (-s) * G (β - s) / s) hx.le).trans_eq (by ring : _ = C₁ * x ^ (-c₁))
+    have hm := hm₁ x hx
     have hr : ‖(if c₁ < 0 then mellin φ 0 * G β else 0)‖ ≤ ‖mellin φ 0 * G β‖ := by
       split_ifs
       · exact le_rfl

@@ -132,7 +132,8 @@ theorem _root_.MeasureTheory.IntegrableOn.exists_norm_mellinCutoffKernel_le_rpow
       _ ≤ I := setIntegral_mono_set h.norm (ae_of_all _ fun _ ↦ norm_nonneg _)
           (ae_of_all _ (Ioi_subset_Ioi hx.le))
       _ = I * B ^ σ * B ^ (-σ) := by
-          rw [mul_assoc, ← Real.rpow_add hBpos, add_neg_cancel, Real.rpow_zero, mul_one]
+          rw [mul_assoc, ← Real.rpow_add hBpos]
+          simp
       _ ≤ I * B ^ σ * x ^ (-σ) := mul_le_mul_of_nonneg_left
           (Real.rpow_le_rpow_of_nonpos hx hxB.le (neg_nonpos.mpr hσ)) hC
 
