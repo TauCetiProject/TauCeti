@@ -48,6 +48,8 @@ of `A`, every `A`-linear map sends the scalar product `I • ⊤` into `I • �
   vectors.
 * `Submodule.map_eq_self_of_finite`: an injective semilinear endomorphism stabilizing a finite
   submodule `N` maps `N` onto itself.
+* `LinearMap.map_span_singleton_of_apply_eq_smul`: a linear endomorphism maps the line through
+  an eigenvector with a unit eigenvalue onto itself.
 * `Submodule.mapIic_symm_apply`: the inverse of `Submodule.mapIic` takes inverse images along the
   inclusion.
 * `Submodule.map_equiv_eq_iff`: a semilinear equivalence carries `p` onto `q` exactly when it
@@ -258,6 +260,11 @@ theorem map_equivMapOfInjective_comap_subtype {N : Type*} [AddCommMonoid N] [Mod
     LinearMap.ext fun x => Submodule.coe_equivMapOfInjective_apply f hf B x
   rw [← Submodule.map_comp, hcomp, Submodule.map_comp, Submodule.map_comap_subtype,
     Submodule.map_comap_subtype, Submodule.map_inf f hf]
+
+/-- The line spanned by an eigenvector `v` of `f` for a unit eigenvalue `c` is `f`-invariant. -/
+theorem map_span_singleton_of_apply_eq_smul (f : M →ₗ[R] M) {c : R} (hc : IsUnit c) {v : M}
+    (hv : f v = c • v) : (R ∙ v).map f = R ∙ v := by
+  rw [Submodule.map_span_singleton, hv, Submodule.span_singleton_smul_eq hc]
 
 end LinearMap
 
