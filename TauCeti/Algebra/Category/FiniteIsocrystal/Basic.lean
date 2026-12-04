@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.Linear.Basic
 public import Mathlib.CategoryTheory.Preadditive.Biproducts
 public import Mathlib.RingTheory.Finiteness.Basic
 public import TauCeti.CategoryTheory.Preadditive.Endomorphism
+import TauCeti.GroupTheory.GroupAction.Hom
 
 /-!
 # The category of finite isocrystals
@@ -136,6 +137,17 @@ theorem frobenius_frobeniusEquiv_symm (D : FiniteIsocrystal.{u} σ) (x : D) :
 theorem frobeniusEquiv_symm_frobenius (D : FiniteIsocrystal.{u} σ) (x : D) :
     D.frobeniusEquiv.symm (D.frobenius x) = x :=
   D.frobeniusEquiv.symm_apply_apply x
+
+/-- The `n`-th iterate of the Frobenius is `σ ^ n`-semilinear. -/
+theorem frobenius_iterate_smul (D : FiniteIsocrystal.{u} σ) (n : ℕ) (a : L) (x : D) :
+    D.frobenius^[n] (a • x) = σ^[n] a • D.frobenius^[n] x := by
+  simpa using TauCeti.iterate_map_smulₛₗ D.frobenius n a x
+
+/-- The `n`-th iterate of the inverse Frobenius is `σ⁻ⁿ`-semilinear. -/
+theorem frobeniusEquiv_symm_iterate_smul (D : FiniteIsocrystal.{u} σ) (n : ℕ) (a : L)
+    (x : D) :
+    D.frobeniusEquiv.symm^[n] (a • x) = σ.symm^[n] a • D.frobeniusEquiv.symm^[n] x := by
+  simpa using TauCeti.iterate_map_smulₛₗ D.frobeniusEquiv.symm n a x
 
 /-- The Frobenius commutes with scalars from `E`, since `σ` fixes them. -/
 theorem frobenius_algebraMap_smul (D : FiniteIsocrystal.{u} σ) (c : E) (x : D) :

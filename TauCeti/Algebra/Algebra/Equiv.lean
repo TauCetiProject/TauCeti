@@ -20,7 +20,9 @@ The underlying ring automorphism of an algebra automorphism turns the identity a
 automorphisms admits at most one isomorphism from any algebra
 (`AlgEquiv.subsingleton_of_subsingleton_aut`). A group homomorphism into the algebra
 endomorphisms, lifted to the automorphisms through `AlgEquiv.algHomUnitsEquiv`, still acts by the
-same endomorphisms (`AlgEquiv.algHomUnitsEquiv_comp_toHomUnits_apply`).
+same endomorphisms (`AlgEquiv.algHomUnitsEquiv_comp_toHomUnits_apply`). The iterates of an
+automorphism and of its inverse cancel (`AlgEquiv.iterate_apply_iterate_symm_apply`,
+`AlgEquiv.iterate_symm_apply_iterate_apply`).
 
 The remaining lemmas relate the action of an algebra automorphism on one factor to its action
 on a product or quotient with a fixed cancellable factor. An automorphism negating a nonzero
@@ -39,6 +41,18 @@ variable {R A : Type*} [CommSemiring R]
 section Semiring
 
 variable [Semiring A] [Algebra R A]
+
+/-- `n` steps of an algebra automorphism `σ` cancel `n` steps of `σ⁻¹`. -/
+@[simp]
+theorem iterate_apply_iterate_symm_apply (σ : A ≃ₐ[R] A) (n : ℕ) (a : A) :
+    σ^[n] (σ.symm^[n] a) = a :=
+  (Function.RightInverse.iterate (fun x => σ.apply_symm_apply x) n) a
+
+/-- `n` steps of the inverse `σ⁻¹` of an algebra automorphism cancel `n` steps of `σ`. -/
+@[simp]
+theorem iterate_symm_apply_iterate_apply (σ : A ≃ₐ[R] A) (n : ℕ) (a : A) :
+    σ.symm^[n] (σ^[n] a) = a :=
+  (Function.LeftInverse.iterate (fun x => σ.symm_apply_apply x) n) a
 
 /-- The identity algebra automorphism is the identity ring automorphism. -/
 @[simp]

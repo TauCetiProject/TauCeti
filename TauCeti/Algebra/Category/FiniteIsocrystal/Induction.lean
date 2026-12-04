@@ -12,8 +12,10 @@ public import Mathlib.Logic.Equiv.Fin.Rotate
 public import TauCeti.Algebra.Category.FiniteIsocrystal.Basic
 public import TauCeti.GroupTheory.GroupAction.Hom
 public import TauCeti.RingTheory.Isocrystal.StandardBlock
+import TauCeti.Algebra.Algebra.Equiv
 import TauCeti.Algebra.Ring.Hom
 import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.Mk
 import TauCeti.Logic.Function.Iterate
 
 /-!
@@ -74,32 +76,6 @@ namespace TauCeti.FiniteIsocrystal
 
 variable {E E' L : Type*} [CommRing E] [CommRing E'] [Field L] [Algebra E L] [Algebra E' L]
   {σ : L ≃ₐ[E] L} {σ' : L ≃ₐ[E'] L} {f : ℕ}
-
-/-- `n` steps of `σ` cancel `n` steps of `σ⁻¹`. -/
-@[simp]
-private theorem iterate_apply_iterate_symm_apply (n : ℕ) (a : L) : σ^[n] (σ.symm^[n] a) = a :=
-  (RightInverse.iterate (fun x => σ.apply_symm_apply x) n) a
-
-/-- `n` steps of `σ⁻¹` cancel `n` steps of `σ`. -/
-@[simp]
-private theorem iterate_symm_apply_iterate_apply (n : ℕ) (a : L) : σ.symm^[n] (σ^[n] a) = a :=
-  (LeftInverse.iterate (fun x => σ.symm_apply_apply x) n) a
-
-/-- Below the last index, `finRotate f` sends `k` to `k + 1`. -/
-private theorem finRotate_mk_of_add_one_lt {k : ℕ} (hk : k + 1 < f) :
-    finRotate f ⟨k, by omega⟩ = ⟨k + 1, hk⟩ :=
-  Fin.ext (Fin.coe_finRotate_of_add_one_lt hk)
-
-/-- The `n`-th iterate of the Frobenius is `σ ^ n`-semilinear. -/
-private theorem frobenius_iterate_smul (D : FiniteIsocrystal.{u} σ) (n : ℕ) (a : L) (x : D) :
-    D.frobenius^[n] (a • x) = σ^[n] a • D.frobenius^[n] x := by
-  simpa using TauCeti.iterate_map_smulₛₗ D.frobenius n a x
-
-/-- The `n`-th iterate of the inverse Frobenius is `σ⁻ⁿ`-semilinear. -/
-private theorem frobeniusEquiv_symm_iterate_smul (D : FiniteIsocrystal.{u} σ) (n : ℕ) (a : L)
-    (x : D) :
-    D.frobeniusEquiv.symm^[n] (a • x) = σ.symm^[n] a • D.frobeniusEquiv.symm^[n] x := by
-  simpa using TauCeti.iterate_map_smulₛₗ D.frobeniusEquiv.symm n a x
 
 /-! ### Pull -/
 
@@ -298,7 +274,7 @@ private noncomputable def coordEquiv (b : Module.Basis ι L V) :
   map_smul' a y := funext fun p => by
     simp [iterate_map_mul]
   left_inv y := ext fun i => by
-    simp only [mk_apply, iterate_symm_apply_iterate_apply]
+    simp only [mk_apply, AlgEquiv.iterate_symm_apply_iterate_apply]
     exact b.equivFun.symm_apply_apply (y i)
   right_inv z := funext fun p => by simp
 
@@ -358,6 +334,12 @@ def indFrobenius (Φ' : V →ₛₗ[τ] V) :
           j.isLt.le, show f - j = 1 by omega, iterate_one, iterate_zero_apply]
     · rw [Fin.coe_finRotate_of_add_one_lt (by omega), iterate_succ_apply, σ.symm_apply_apply]
 
+/-- The copy of index `i` of the induced Frobenius is the copy of the preceding index
+`(finRotate f).symm i`, with `Φ'` applied when that index is the last one. -/
+theorem indFrobenius_apply (Φ' : V →ₛₗ[τ] V) (y : IndSpace σ f V) (i : Fin f) :
+    indFrobenius hτ Φ' y i = if ((finRotate f).symm i : ℕ) + 1 = f
+      then Φ' (y ((finRotate f).symm i)) else y ((finRotate f).symm i) := (rfl)
+
 /-- The induced Frobenius sends the copy of index `j` to the copy of index `j + 1`, applying `Φ'`
 at the wraparound `j + 1 = f`. -/
 theorem indFrobenius_apply_finRotate (Φ' : V →ₛₗ[τ] V) (y : IndSpace σ f V)
@@ -367,6 +349,7 @@ theorem indFrobenius_apply_finRotate (Φ' : V →ₛₗ[τ] V) (y : IndSpace σ 
     Equiv.symm_apply_apply]
 
 /-- The induced Frobenius on an element supported in the copy of index `j`. -/
+@[simp]
 theorem indFrobenius_single (Φ' : V →ₛₗ[τ] V)
     (j : Fin f) (v : V) :
     indFrobenius hτ Φ' (IndSpace.single j v) =
@@ -412,7 +395,7 @@ theorem indFrobenius_iterate_single_zero [NeZero f]
   induction k with
   | zero => rfl
   | succ k ih =>
-    rw [iterate_succ_apply', ih (by omega), indFrobenius_single, finRotate_mk_of_add_one_lt hk]
+    rw [iterate_succ_apply', ih (by omega), indFrobenius_single, Fin.finRotate_mk hk]
     simp [hk.ne]
 
 /-- The copy of index `i` of the `i`-th iterate of the induced Frobenius is the copy of
@@ -425,7 +408,7 @@ theorem indFrobenius_iterate_apply_self [NeZero f]
   | zero => rfl
   | succ k ih =>
     have h := indFrobenius_apply_finRotate hτ Φ' ((indFrobenius hτ Φ')^[k] y) ⟨k, by omega⟩
-    simp only [finRotate_mk_of_add_one_lt hk, hk.ne, ↓reduceIte] at h
+    simp only [Fin.finRotate_mk hk, hk.ne, ↓reduceIte] at h
     rw [iterate_succ_apply', h, ih]
 
 /-- The `f`-th iterate of the induced Frobenius acts on the copy of index `0` by `Φ'`. -/
@@ -498,7 +481,8 @@ theorem indStandardBlockEquiv_apply (y : IndSpace σ f (Fin r → L)) (k : Fin r
 theorem indStandardBlockEquiv_symm_apply (z : Fin (r * f) → L) (i : Fin f) (k : Fin r) :
     (indStandardBlockEquiv (σ := σ) r).symm z i k = σ.symm^[i] (z (finProdFinEquiv (k, i))) := by
   obtain ⟨y, rfl⟩ := (indStandardBlockEquiv (σ := σ) r).surjective z
-  rw [LinearEquiv.symm_apply_apply, indStandardBlockEquiv_apply, iterate_symm_apply_iterate_apply]
+  rw [LinearEquiv.symm_apply_apply, indStandardBlockEquiv_apply,
+    AlgEquiv.iterate_symm_apply_iterate_apply]
 
 /-- **The induction of a standard block.** `indStandardBlockEquiv` intertwines the Frobenius of
 the induction of `D(s, r)` along `ρ = σ ^ f` with the Frobenius of `D(s, r * f)`. -/
@@ -608,7 +592,7 @@ private def fromInd {D : FiniteIsocrystal.{u} σ} {D' : FiniteIsocrystal.{u} σ'
   map_smul' a y := by
     simp only [IndSpace.smul_apply, RingHom.id_apply, Finset.smul_sum]
     refine Finset.sum_congr rfl fun i _ => ?_
-    rw [map_smul, frobenius_iterate_smul, iterate_apply_iterate_symm_apply]
+    rw [map_smul, frobenius_iterate_smul, AlgEquiv.iterate_apply_iterate_symm_apply]
 
 omit [NeZero f] in
 private theorem fromInd_apply {D : FiniteIsocrystal.{u} σ} {D' : FiniteIsocrystal.{u} σ'}
