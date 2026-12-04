@@ -72,8 +72,7 @@ theorem setLIntegral_eNorm_sub_taylorPolynomial_le [Nontrivial E] {m : ℕ}
     dsimp only [g]
     rw [← piecewise_eq_indicator]
     refine ContinuousOn.measurable_piecewise ?_ continuousOn_const hΩ.measurableSet
-    have hc := (hu.continuousOn_iteratedFDerivWithin le_rfl hΩ.uniqueDiffOn).congr
-      (fun _ hw ↦ (iteratedFDerivWithin_of_isOpen (m + 1) hΩ hw).symm)
+    have hc := ContinuousOn.continuousOn_iteratedFDeriv hu hΩ le_rfl
     refine (ENNReal.continuous_ofReal.comp_continuousOn
       (hc.norm.mul
         (((continuous_const (y := x)).sub continuous_id).norm.pow m).continuousOn)).congr ?_

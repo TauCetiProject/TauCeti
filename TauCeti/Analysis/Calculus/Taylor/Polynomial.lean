@@ -120,8 +120,7 @@ theorem continuousOn_taylorPolynomial_center {m : ℕ} {u : E → F} {s : Set E}
   simp only [taylorPolynomial_apply]
   refine continuousOn_finsetSum _ fun j hj ↦ ContinuousOn.const_smul ?_ _
   have hjm : j ≤ m := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
-  have hc := (hu.continuousOn_iteratedFDerivWithin (by exact_mod_cast hjm) hs.uniqueDiffOn).congr
-    (fun _ hy ↦ (iteratedFDerivWithin_of_isOpen j hs hy).symm)
+  have hc := ContinuousOn.continuousOn_iteratedFDeriv hu hs (by exact_mod_cast hjm)
   exact hc.eval (continuous_pi fun _ ↦ (continuous_const.sub continuous_id)).continuousOn
 
 /-- The Taylor remainder, integrated along the segment starting at the evaluation point

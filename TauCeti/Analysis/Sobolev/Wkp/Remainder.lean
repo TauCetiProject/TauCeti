@@ -62,7 +62,7 @@ theorem norm_value_sub_averagedTaylorPolynomialL_ballBump_le_of_contDiffOn
   have hmem := memLp_iteratedFDeriv_of_contDiffOn (m + 1) u hf hu (m + 1) le_rfl
   have hgrad := congrArg ENNReal.ofReal
     (norm_iteratedGradient_eq_lpNorm_of_contDiffOn m u hf hu).symm
-  rw [lpNorm, ENNReal.ofReal_toReal hmem.eLpNorm_ne_top, ofReal_norm, Lp.eNorm_def] at hgrad
+  rw [ofReal_lpNorm hmem, ofReal_norm, Lp.eNorm_def] at hgrad
   have h := eLpNorm_sub_averagedTaylorPolynomialLp_ballBump_le Ω.isOpen hb hf hρ hstar hdiam hu
   have hva := (hv.trans (hu.sub hQ)).mono fun x hx ↦ by
     simpa only [Pi.sub_apply] using hx
