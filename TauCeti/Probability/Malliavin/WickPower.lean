@@ -172,8 +172,7 @@ theorem wickPower_add_ae_eq (hW : IsIsonormal W P) (m : ℕ) {h k : H} (hhk : �
 /-- A polynomial in a coordinate of an isonormal process has finite moments of every order. -/
 private theorem memLp_eval (hW : IsIsonormal W P) (q : ℝ[X]) (h : H) {p : ℝ≥0∞} (hp : p ≠ ∞) :
     MemLp (fun ω ↦ q.eval (W h ω)) p P :=
-  memLp_eval_of_forall_integrable_pow (fun x _ _ ↦ norm_pow x _) hp
-    (fun k ↦ (hW.hasLaw h).integrable_fun_comp (integrable_pow_gaussianReal 0 _ k)) q
+  (hW.hasLaw h).memLp_comp (memLp_eval_gaussianReal 0 _ q hp)
 
 /-- Every Wick power of an isonormal process has finite moments of every order. -/
 theorem memLp_wickPower (hW : IsIsonormal W P) (n : ℕ) (h : H) {p : ℝ≥0∞} (hp : p ≠ ∞) :
