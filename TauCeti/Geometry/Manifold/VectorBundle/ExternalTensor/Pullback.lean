@@ -61,16 +61,6 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] {n :
   [TopologicalSpace (TotalSpace G W)] [FiberBundle G W] [VectorBundle 𝕜 G W]
   (f : C^n⟮IM, M; IB, B⟯) (g : C^n⟮IN, N; IB', B'⟯)
 
-/-- The preferred trivialization of a pullback bundle `φ*E` at `x` is the pullback along `φ` of
-the preferred trivialization of `E` at `φ x`. This is how `FiberBundle.pullback` chooses its
-preferred trivializations, so it holds by definition. -/
-private theorem trivializationAt_pullback {B₀ B₀' F₀ : Type*} [TopologicalSpace B₀]
-    [TopologicalSpace B₀'] [TopologicalSpace F₀] {E : B₀ → Type*}
-    [TopologicalSpace (TotalSpace F₀ E)] [∀ b, TopologicalSpace (E b)] [∀ b, Nonempty (E b)]
-    [FiberBundle F₀ E] (φ : C(B₀', B₀)) (x : B₀') :
-    trivializationAt F₀ (φ *ᵖ E) x = (trivializationAt F₀ E (φ x)).pullback φ :=
-  rfl
-
 /-- Over the product of the preimages of the base sets of atlas trivializations `t` of `V` and
 `t'` of `W`, the trivialization of `(f × g)*(V ⊠ W)` pulled back from `t ⊠ t'` and the
 trivialization of `f*V ⊠ g*W` induced by the pullbacks of `t` and `t'` give a vector the same
@@ -146,11 +136,12 @@ private theorem eventually_snd_trivializationAt_eq (q₀ : M × N) :
       ((ContinuousMap.ofClass f).prodMap (ContinuousMap.ofClass g) *ᵖ (ExternalTensor 𝕜 V W)) q₀ =
         (trivializationAt (ProjectiveTensor 𝕜 F G) (ExternalTensor 𝕜 V W) (f q₀.1, g q₀.2)).pullback
           ((ContinuousMap.ofClass f).prodMap (ContinuousMap.ofClass g)) :=
-    trivializationAt_pullback _ q₀
+    FiberBundle.pullback_trivializationAt' _ q₀
   filter_upwards [hU] with q hq z
   rw [ExternalTensor.trivializationAt_eq, h, ExternalTensor.trivializationAt_eq]
   exact snd_pullback_externalTensor_eq f g _ _ _ _
-    (trivializationAt_pullback _ q₀.1) (trivializationAt_pullback _ q₀.2) hq z
+    (FiberBundle.pullback_trivializationAt' _ q₀.1)
+    (FiberBundle.pullback_trivializationAt' _ q₀.2) hq z
 
 /-- **The pullback of an external tensor product along a product map** is the external tensor
 product of the pullbacks: the identity of the fibres `V (f x) ⊗ W (g y)` is a `C^n` map from the

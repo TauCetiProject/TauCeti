@@ -242,16 +242,9 @@ support of `S ⊠ T`. Here `S` and `T` are functionals on the tests of any bundl
 theorem _root_.TauCeti.BundleTest.IsProperOnSupport.externalTensorProduct
     (hS : IsProperOnSupport ⇑S f) (hT : IsProperOnSupport ⇑T g) :
     IsProperOnSupport ⇑(BundleTest.externalTensorProduct S T) (f.prodMap g) := by
-  rw [isProperOnSupport_iff]
-  intro L hL
-  refine ((hS.isCompact (hL.image continuous_fst)).prod
-    (hT.isCompact (hL.image continuous_snd))).of_isClosed_subset
-    ((isClosed_dsupport _).inter (hL.isClosed.preimage (f.prodMap g).contMDiff.continuous))
-    fun z hz ↦ ?_
-  obtain ⟨hz, hzL⟩ := hz
-  obtain ⟨hzS, hzT⟩ := dsupport_externalTensorProduct_subset S T hz
-  exact ⟨⟨hzS, _, hzL, by rw [ContMDiffMap.prodMap_apply]⟩,
-    ⟨hzT, _, hzL, by rw [ContMDiffMap.prodMap_apply]⟩⟩
+  rw [ContMDiffMap.coe_prodMap]
+  exact hS.prodMap hT (dsupport_externalTensorProduct_subset S T) f.contMDiff.continuous
+    g.contMDiff.continuous
 
 end IsProperOnSupport
 
