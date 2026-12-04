@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Order.Ring.IsNonarchimedean
 public import Mathlib.Analysis.LocallyConvex.SeparatingDual
 public import Mathlib.Analysis.LocallyConvex.WithSeminorms
+public import TauCeti.Analysis.Normed.Module.Seminorm.Orthogonal
 public import TauCeti.Topology.MetricSpace.SphericallyComplete
 import Mathlib.LinearAlgebra.LinearPMap
 import TauCeti.Analysis.Normed.Module.Seminorm.Nonarchimedean
@@ -37,6 +38,8 @@ subspace closures, and separate points in every `T₀` space.
   dominating nonarchimedean seminorm is continuous.
 * `Submodule.exists_strongDual_eq_zero_apply_eq_one_norm_le_of_isNonarchimedean`: quantitative
   separation of a vector from a submodule with respect to a continuous nonarchimedean seminorm.
+* `Seminorm.IsOrthogonalOn.exists_strongDual_coordinate_of_isNonarchimedean`: coordinate
+  functionals of an orthogonal family for a continuous nonarchimedean seminorm.
 * `WithSeminorms.exists_extension_of_isNonarchimedean`: continuous extension of a linear map from
   a subspace of a nonarchimedean locally convex space into a spherically complete ultrapseudometric
   space.
@@ -214,6 +217,36 @@ theorem exists_strongDual_eq_zero_apply_eq_one_norm_le_of_isNonarchimedean (U : 
 end SeminormSeparation
 
 end Submodule
+
+namespace Seminorm.IsOrthogonalOn
+
+variable {K V ι : Type*} [NormedField K] [IsUltrametricDist K]
+  [TauCeti.SphericallyCompleteSpace K]
+  [AddCommGroup V] [Module K V] [TopologicalSpace V] [IsTopologicalAddGroup V] {q : Seminorm K V}
+
+/-- A term `v j` of a `q`-orthogonal family on `T` with `q (v j) ≠ 0`, for a continuous
+nonarchimedean seminorm `q`, has a coordinate functional: a continuous linear functional equal to
+`1` at `v j`, vanishing at the other terms, and bounded by `q / q (v j)`. -/
+theorem exists_strongDual_coordinate_of_isNonarchimedean {v : ι → V} {T : Set ι}
+    (hT : q.IsOrthogonalOn v T) (hq : IsNonarchimedean q) (hqc : Continuous q) {j : ι}
+    (hj : j ∈ T) (hpos : 0 < q (v j)) :
+    ∃ ℓ : StrongDual K V, (∀ i ∈ T, i ≠ j → ℓ (v i) = 0) ∧ ℓ (v j) = 1 ∧
+      ∀ x, ‖ℓ x‖ * q (v j) ≤ q x := by
+  have hdist (u : V) (hu : u ∈ span K (v '' (T \ {j}))) : q (v j) ≤ q (u - v j) := by
+    obtain ⟨l, hl, rfl⟩ := (Finsupp.mem_span_image_iff_linearCombination K).1 hu
+    have hm : l - Finsupp.single j 1 ∈ Finsupp.supported K K T :=
+      sub_mem (Finsupp.supported_mono sdiff_subset hl) (Finsupp.single_mem_supported K 1 hj)
+    have hlj : l j = 0 := Finsupp.notMem_support_iff.1 fun h ↦ ((Finsupp.mem_supported _ _).1 hl
+      (Finset.mem_coe.2 h)).2 rfl
+    simpa [hlj] using isOrthogonalOn_def.1 hT _ hm j
+  obtain ⟨ℓ, hℓU, hℓ1, hℓq⟩ :=
+    (span K (v '' (T \ {j}))).exists_strongDual_eq_zero_apply_eq_one_norm_le_of_isNonarchimedean
+      hq hqc hpos hdist
+  refine ⟨ℓ, fun i hi hij ↦ hℓU _ (subset_span ⟨i, ⟨hi, hij⟩, rfl⟩), hℓ1, fun x ↦ ?_⟩
+  rw [mul_comm]
+  exact (le_inv_mul_iff₀ hpos).1 (hℓq x)
+
+end Seminorm.IsOrthogonalOn
 
 namespace WithSeminorms
 

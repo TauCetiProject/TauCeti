@@ -58,89 +58,18 @@ open Filter Set Submodule Topology
 namespace Seminorm
 
 variable {K V : Type*} [NormedField K] [AddCommGroup V] [Module K V] {q : Seminorm K V}
-
-/-- If `w` is at least as close to `0` as to every point of a submodule `F`, then adding a
-multiple of `w` to a point `z` of `F` does not decrease either seminorm. -/
-private theorem max_le_apply_smul_add (hq : IsNonarchimedean q) {F : Submodule K V} {w : V}
-    (hw : ∀ z ∈ F, q w ≤ q (w - z)) (a : K) {z : V} (hz : z ∈ F) :
-    max (‖a‖ * q w) (q z) ≤ q (a • w + z) := by
-  have h₁ : ‖a‖ * q w ≤ q (a • w + z) := by
-    rcases eq_or_ne a 0 with rfl | ha
-    · simp
-    have : a • w + z = a • (w - (-a⁻¹) • z) := by
-      rw [smul_sub, smul_smul, mul_neg, mul_inv_cancel₀ ha, neg_smul, one_smul, sub_neg_eq_add]
-    rw [this, map_smul_eq_mul]
-    exact mul_le_mul_of_nonneg_left (hw _ (F.smul_mem _ hz)) (norm_nonneg a)
-  refine max_le h₁ ?_
-  calc q z = q ((a • w + z) + -(a • w)) := by rw [add_neg_cancel_comm]
-    _ ≤ max (q (a • w + z)) (q (-(a • w))) := hq _ _
-    _ = max (q (a • w + z)) (‖a‖ * q w) := by rw [map_neg_eq_map, map_smul_eq_mul]
-    _ ≤ q (a • w + z) := max_le le_rfl h₁
-
-/-- Adjoining to a `q`-orthogonal family `v` on `A` a vector `v n` at least as close to `0` as to
-every point of the span keeps the family orthogonal. -/
-private theorem orthogonal_insert (hq : IsNonarchimedean q) {v : ℕ → V} {A : Set ℕ}
-    (hA : ∀ l ∈ Finsupp.supported K K A, ∀ i,
-      ‖l i‖ * q (v i) ≤ q (Finsupp.linearCombination K v l))
-    {n : ℕ} (hn : ∀ z ∈ span K (v '' A), q (v n) ≤ q (v n - z)) :
-    ∀ l ∈ Finsupp.supported K K (insert n A), ∀ i,
-      ‖l i‖ * q (v i) ≤ q (Finsupp.linearCombination K v l) := by
-  intro l hl i
-  have hl' : l.erase n ∈ Finsupp.supported K K A := by
-    rw [Finsupp.mem_supported] at hl ⊢
-    intro j hj
-    rw [Finset.mem_coe, Finsupp.support_erase, Finset.mem_erase] at hj
-    exact (Set.mem_insert_iff.1 (hl hj.2)).resolve_left hj.1
-  have hz : Finsupp.linearCombination K v (l.erase n) ∈ span K (v '' A) :=
-    (Finsupp.mem_span_image_iff_linearCombination K).2 ⟨_, hl', rfl⟩
-  have hsplit : Finsupp.linearCombination K v l =
-      l n • v n + Finsupp.linearCombination K v (l.erase n) := by
-    conv_lhs => rw [← Finsupp.single_add_erase n l]
-    rw [map_add, Finsupp.linearCombination_single]
-  have hmax := max_le_apply_smul_add hq hn (l n) hz
-  rw [hsplit]
-  rcases eq_or_ne i n with rfl | hi
-  · exact (le_max_left _ _).trans hmax
-  · rw [← Finsupp.erase_ne hi]
-    exact (hA _ hl' i).trans ((le_max_right _ _).trans hmax)
-
-variable [IsUltrametricDist K] [TauCeti.SphericallyCompleteSpace K] [TopologicalSpace V]
+  [IsUltrametricDist K] [TauCeti.SphericallyCompleteSpace K] [TopologicalSpace V]
   [IsTopologicalAddGroup V]
-
-/-- A term `v j` of a `q`-orthogonal family on `T` with `q (v j) ≠ 0` has a coordinate functional:
-a continuous functional equal to `1` at `v j`, vanishing at the other terms, and bounded by
-`q / q (v j)`. -/
-private theorem exists_coordinate (hq : IsNonarchimedean q) (hqc : Continuous q) {v : ℕ → V}
-    {T : Set ℕ} (hT : ∀ l ∈ Finsupp.supported K K T, ∀ i,
-      ‖l i‖ * q (v i) ≤ q (Finsupp.linearCombination K v l))
-    {j : ℕ} (hj : j ∈ T) (hpos : 0 < q (v j)) :
-    ∃ ℓ : StrongDual K V, (∀ i ∈ T, i ≠ j → ℓ (v i) = 0) ∧ ℓ (v j) = 1 ∧
-      ∀ x, ‖ℓ x‖ * q (v j) ≤ q x := by
-  have hdist (u : V) (hu : u ∈ span K (v '' (T \ {j}))) : q (v j) ≤ q (u - v j) := by
-    obtain ⟨l, hl, rfl⟩ := (Finsupp.mem_span_image_iff_linearCombination K).1 hu
-    have hm : l - Finsupp.single j 1 ∈ Finsupp.supported K K T :=
-      sub_mem (Finsupp.supported_mono sdiff_subset hl) (Finsupp.single_mem_supported K 1 hj)
-    have hlj : l j = 0 := Finsupp.notMem_support_iff.1 fun h ↦ ((Finsupp.mem_supported _ _).1 hl
-      (Finset.mem_coe.2 h)).2 rfl
-    simpa [hlj] using hT _ hm j
-  obtain ⟨ℓ, hℓU, hℓ1, hℓq⟩ :=
-    (span K (v '' (T \ {j}))).exists_strongDual_eq_zero_apply_eq_one_norm_le_of_isNonarchimedean
-      hq hqc hpos hdist
-  refine ⟨ℓ, fun i hi hij ↦ hℓU _ (subset_span ⟨i, ⟨hi, hij⟩, rfl⟩), hℓ1, fun x ↦ ?_⟩
-  rw [mul_comm]
-  exact (le_inv_mul_iff₀ hpos).1 (hℓq x)
 
 /-- Along a weakly null sequence, the late terms `v n` with `c ≤ q (v n)` are at least as close to
 `0` as to every point of the span of a finite `q`-orthogonal family of terms of positive
 seminorm. -/
 private theorem eventually_le_apply_sub (hq : IsNonarchimedean q) (hqc : Continuous q)
     {v : ℕ → V} (hv : ∀ ℓ : StrongDual K V, Tendsto (fun n ↦ ℓ (v n)) atTop (𝓝 0))
-    {T : Finset ℕ} (hT : ∀ l ∈ Finsupp.supported K K (T : Set ℕ), ∀ i,
-      ‖l i‖ * q (v i) ≤ q (Finsupp.linearCombination K v l))
-    (hpos : ∀ j ∈ T, 0 < q (v j)) {c : ℝ} (hc : 0 < c) :
+    {T : Finset ℕ} (hT : q.IsOrthogonalOn v T) (hpos : ∀ j ∈ T, 0 < q (v j)) {c : ℝ} (hc : 0 < c) :
     ∀ᶠ n in atTop, c ≤ q (v n) → ∀ z ∈ span K (v '' T), q (v n) ≤ q (v n - z) := by
   choose! ℓ hℓ0 hℓ1 hℓq using fun j (hj : j ∈ T) ↦
-    exists_coordinate hq hqc hT (Finset.mem_coe.2 hj) (hpos j hj)
+    hT.exists_strongDual_coordinate_of_isNonarchimedean hq hqc (Finset.mem_coe.2 hj) (hpos j hj)
   -- The coordinate functionals give a projection `P` onto the span with `q (P x) ≤ q x`.
   let P : V →ₗ[K] V := ∑ j ∈ T, (ℓ j : V →ₗ[K] K).smulRight (v j)
   have hP (x : V) : P x = ∑ j ∈ T, ℓ j x • v j := by simp [P]
@@ -182,9 +111,8 @@ private theorem eventually_le_apply_sub (hq : IsNonarchimedean q) (hqc : Continu
 /-- A `q`-orthogonal family `v` on `A` whose terms have seminorm at least `c > 0` admits a
 continuous functional equal to `1` at every term. -/
 private theorem exists_strongDual_apply_eq_one (hq : IsNonarchimedean q) (hqc : Continuous q)
-    {v : ℕ → V} {A : Set ℕ} (hA : ∀ l ∈ Finsupp.supported K K A, ∀ i,
-      ‖l i‖ * q (v i) ≤ q (Finsupp.linearCombination K v l))
-    {c : ℝ} (hc : 0 < c) (hcA : ∀ j ∈ A, c ≤ q (v j)) {j₀ : ℕ} (hj₀ : j₀ ∈ A) :
+    {v : ℕ → V} {A : Set ℕ} (hA : q.IsOrthogonalOn v A) {c : ℝ} (hc : 0 < c)
+    (hcA : ∀ j ∈ A, c ≤ q (v j)) {j₀ : ℕ} (hj₀ : j₀ ∈ A) :
     ∃ ℓ : StrongDual K V, ∀ j ∈ A, ℓ (v j) = 1 := by
   -- Separate `v j₀` from the span of the differences `v j - v j₀`.
   have hdist (u : V) (hu : u ∈ span K ((fun j ↦ v j - v j₀) '' A)) : c ≤ q (u - v j₀) := by
@@ -207,7 +135,7 @@ private theorem exists_strongDual_apply_eq_one (hq : IsNonarchimedean q) (hqc : 
         simp only [m, s]
         rw [Finsupp.sum_sub_index (fun _ _ _ ↦ rfl), Finsupp.sum_single_index rfl]
         ring
-      exact h
+      rwa [Finsupp.sum] at h
     have hne : m.support.Nonempty := by
       rw [← Finset.ne_empty_iff_nonempty]
       intro h
@@ -220,7 +148,7 @@ private theorem exists_strongDual_apply_eq_one (hq : IsNonarchimedean q) (hqc : 
     rw [hlc]
     calc c ≤ q (v i) := hcA i ((Finsupp.mem_supported _ _).1 hm (Finset.mem_coe.2 hi))
       _ ≤ ‖m i‖ * q (v i) := le_mul_of_one_le_left (apply_nonneg q _) hle
-      _ ≤ q (Finsupp.linearCombination K v m) := hA m hm i
+      _ ≤ q (Finsupp.linearCombination K v m) := isOrthogonalOn_def.1 hA m hm i
   obtain ⟨ℓ, hℓU, hℓ1, -⟩ :=
     exists_strongDual_eq_zero_apply_eq_one_norm_le_of_isNonarchimedean _ hq hqc hc hdist
   refine ⟨ℓ, fun j hj ↦ ?_⟩
@@ -232,11 +160,8 @@ some unbounded set `A` of such indices carries a `q`-orthogonal family. -/
 private theorem exists_orthogonal_unbounded (hq : IsNonarchimedean q) (hqc : Continuous q)
     {v : ℕ → V} (hv : ∀ ℓ : StrongDual K V, Tendsto (fun n ↦ ℓ (v n)) atTop (𝓝 0))
     {c : ℝ} (hc : 0 < c) (hfreq : ∃ᶠ n in atTop, c ≤ q (v n)) :
-    ∃ A : Set ℕ, (∀ N, ∃ j ∈ A, N ≤ j) ∧ (∀ j ∈ A, c ≤ q (v j)) ∧
-      ∀ l ∈ Finsupp.supported K K A, ∀ i,
-        ‖l i‖ * q (v i) ≤ q (Finsupp.linearCombination K v l) := by
-  let Good : Finset ℕ → Prop := fun T ↦ (∀ l ∈ Finsupp.supported K K (T : Set ℕ), ∀ i,
-      ‖l i‖ * q (v i) ≤ q (Finsupp.linearCombination K v l)) ∧ ∀ j ∈ T, c ≤ q (v j)
+    ∃ A : Set ℕ, (∀ N, ∃ j ∈ A, N ≤ j) ∧ (∀ j ∈ A, c ≤ q (v j)) ∧ q.IsOrthogonalOn v A := by
+  let Good : Finset ℕ → Prop := fun T ↦ q.IsOrthogonalOn v T ∧ ∀ j ∈ T, c ≤ q (v j)
   have hstep (T : Finset ℕ) (hT : Good T) (N : ℕ) : ∃ n, N ≤ n ∧ c ≤ q (v n) ∧
       ∀ z ∈ span K (v '' T), q (v n) ≤ q (v n - z) := by
     have hev := eventually_le_apply_sub hq hqc hv hT.1 (fun j hj ↦ hc.trans_le (hT.2 j hj)) hc
@@ -251,7 +176,7 @@ private theorem exists_orthogonal_unbounded (hq : IsNonarchimedean q) (hqc : Con
   have hgood (k : ℕ) : Good (S k) := by
     induction k with
     | zero =>
-      refine ⟨fun l hl i ↦ ?_, by simp [S]⟩
+      refine ⟨isOrthogonalOn_def.2 fun l hl i ↦ ?_, by simp [S]⟩
       have hl0 : l = 0 := by simpa [S] using hl
       simp [hl0]
     | succ k ih =>
@@ -259,7 +184,7 @@ private theorem exists_orthogonal_unbounded (hq : IsNonarchimedean q) (hqc : Con
       rw [hS]
       refine ⟨?_, fun j hj ↦ ?_⟩
       · rw [Finset.coe_insert]
-        exact orthogonal_insert hq ih.1 horth
+        exact ih.1.insert hq horth
       · rcases Finset.mem_insert.1 hj with rfl | hj
         exacts [hck, ih.2 j hj]
   have hmono : Monotone fun k ↦ (S k : Set ℕ) :=
@@ -267,14 +192,14 @@ private theorem exists_orthogonal_unbounded (hq : IsNonarchimedean q) (hqc : Con
       rw [hS, Finset.coe_insert]
       exact subset_insert _ _
   refine ⟨⋃ k, (S k : Set ℕ), fun N ↦ ⟨g (S N) N, mem_iUnion.2 ⟨N + 1, ?_⟩,
-    (hg _ (hgood N) N).1⟩, fun j hj ↦ ?_, fun l hl i ↦ ?_⟩
+    (hg _ (hgood N) N).1⟩, fun j hj ↦ ?_, isOrthogonalOn_def.2 fun l hl i ↦ ?_⟩
   · rw [hS, Finset.coe_insert]
     exact mem_insert _ _
   · obtain ⟨k, hk⟩ := mem_iUnion.1 hj
     exact (hgood k).2 j hk
   · obtain ⟨k, hk⟩ := hmono.directed_le.exists_mem_subset_of_finset_subset_biUnion
       ((Finsupp.mem_supported _ _).1 hl)
-    exact (hgood k).1 l ((Finsupp.mem_supported _ _).2 hk) i
+    exact isOrthogonalOn_def.1 (hgood k).1 l ((Finsupp.mem_supported _ _).2 hk) i
 
 /-- **Nonarchimedean Schur property**, seminorm form: over a spherically complete field, a
 continuous nonarchimedean seminorm tends to `0` along every weakly null sequence. -/
