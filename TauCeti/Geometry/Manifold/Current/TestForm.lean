@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.DifferentialForm.TestDual
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.DualDensityTest
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.SmulLeft
+import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
@@ -28,6 +29,11 @@ is the case `V = Aₖ` of `TauCeti.DualDensityTest.doubleDualEquiv`, and it send
 the form `α` with `φ (α x) = s x φ` for every `φ : Aₖ x → D x`. The identification is an
 isomorphism of topological vector spaces for the test topologies on both sides, and it preserves
 the exact support. It involves no orientation, metric or choice of frame.
+
+Since an alternating `k`-form on `E` vanishes when `k` exceeds the dimension of `E`, every test
+`k`-form and every `k`-current is then zero (`TauCeti.TestForm.eq_zero_of_finrank_lt`,
+`TauCeti.Current.eq_zero_of_finrank_lt`). This is the manifold counterpart of the Euclidean
+`TestFunction.eq_zero_of_finrank_lt` (`TauCeti/Analysis/Distribution/TestFunction/TopDegree.lean`).
 
 ## Main definitions
 
@@ -126,6 +132,21 @@ theorem formEquiv_apply_eq_zero_iff {s : TestForm I M k} {x : M} :
   DualDensityTest.doubleDualEquiv_apply_eq_zero_iff (F := E [⋀^Fin k]→L[ℝ] ℝ)
     (V := fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ)
 
+/-- A test `k`-form is zero when `k` exceeds the dimension. -/
+theorem eq_zero_of_finrank_lt (h : Module.finrank ℝ E < k) (s : TestForm I M k) : s = 0 := by
+  apply formEquiv.injective
+  rw [formEquiv.map_zero]
+  refine BundleTest.ext fun x ↦ ?_
+  rw [BundleTest.zero_apply]
+  -- `TangentSpace I x` is the model space `E` by definition.
+  have hx : Module.finrank ℝ (TangentSpace I x) = Module.finrank ℝ E := rfl
+  exact (formEquiv s x).eq_zero_of_finrank_lt (by simpa [hx] using h)
+
+/-- The test `k`-forms form a subsingleton when `k` exceeds the dimension. -/
+theorem subsingleton_of_finrank_lt (h : Module.finrank ℝ E < k) :
+    Subsingleton (TestForm I M k) :=
+  ⟨fun s t ↦ (eq_zero_of_finrank_lt h s).trans (eq_zero_of_finrank_lt h t).symm⟩
+
 /-- The identification of test forms with compactly supported smooth forms commutes with
 multiplication by smooth functions. -/
 @[simp]
@@ -137,5 +158,21 @@ theorem formEquiv_smulLeftCLM (ρ : C^∞⟮I, M; ℝ⟯) (s : TestForm I M k) :
     BundleTest.smulLeftCLM_apply, map_smul, formDensityDoubleDualEquiv_formEquiv_apply]
 
 end TestForm
+
+namespace Current
+
+variable {I M k}
+
+/-- A `k`-current is zero when `k` exceeds the dimension. -/
+theorem eq_zero_of_finrank_lt (h : Module.finrank ℝ E < k) (T : Current I M k) : T = 0 := by
+  ext s
+  rw [TestForm.eq_zero_of_finrank_lt h s, map_zero, _root_.zero_apply]
+
+/-- The `k`-currents form a subsingleton when `k` exceeds the dimension. -/
+theorem subsingleton_of_finrank_lt (h : Module.finrank ℝ E < k) :
+    Subsingleton (Current I M k) :=
+  ⟨fun T S ↦ (eq_zero_of_finrank_lt h T).trans (eq_zero_of_finrank_lt h S).symm⟩
+
+end Current
 
 end TauCeti

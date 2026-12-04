@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Gauss.Distance
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Uniform
+import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential.VariableBase
@@ -72,6 +73,8 @@ smoothly varying segments interpolate broken geodesics through finitely many nea
   `TauCeti.Manifold.contMDiffOn_toReal_edist_sq`,
   `TauCeti.Manifold.contMDiffAt_toReal_edist_sq`: the squared norm of the logarithm and the squared
   Riemannian distance are jointly smooth in both endpoints.
+* `TauCeti.Manifold.contMDiffAt_toReal_edist`: away from the diagonal, so is the Riemannian
+  distance itself.
 * `IsCompact.exists_pos_contMDiffAt_riemannianExp_smul_riemannianLog`,
   `TauCeti.Manifold.exists_pos_contMDiffAt_riemannianExp_smul_riemannianLog`: a single radius
   gives smooth segments from each point of a compact set, or between any two points of a compact
@@ -316,6 +319,21 @@ theorem contMDiffAt_toReal_edist_sq (hWo : IsOpen W)
     fun q hq ↦ (hW q hq).isLocalDiffeomorphOn
   rw [setOf_mem_riemannianExp_image_ball_eq hW] at hP
   exact (contMDiffOn_toReal_edist_sq hWo hW).contMDiffAt (hP.mem_nhds ⟨hx, hxy⟩)
+
+/-- **The Riemannian distance is jointly smooth away from the diagonal.** At every pair `(x, y)` of
+distinct points with `x` in an open uniformly normal set `W` of radius `r` and
+`edist x y < ENNReal.ofReal r`, the distance `z ↦ (edist z.1 z.2).toReal` is smooth. -/
+theorem contMDiffAt_toReal_edist (hWo : IsOpen W)
+    (hW : ∀ q ∈ W, IsNormalDomain I M q (Metric.ball 0 r)) {x y : M} (hx : x ∈ W)
+    (hxy : edist x y < ENNReal.ofReal r) (hne : x ≠ y) :
+    ContMDiffAt (I.prod I) 𝓘(ℝ) ∞ (fun z : M × M ↦ (edist z.1 z.2).toReal) (x, y) := by
+  have hpos : (edist x y).toReal ^ 2 ≠ 0 :=
+    pow_ne_zero _ (ENNReal.toReal_ne_zero.2 ⟨(edist_pos.2 hne).ne', (hxy.trans_le le_top).ne⟩)
+  refine ((Real.contDiffAt_sqrt hpos).comp_contMDiffAt (x := (x, y))
+    (f := fun z : M × M ↦ (edist z.1 z.2).toReal ^ 2)
+    (contMDiffAt_toReal_edist_sq hWo hW hx hxy)).congr_of_eventuallyEq <|
+      Filter.Eventually.of_forall fun z ↦ ?_
+  simp [Real.sqrt_sq ENNReal.toReal_nonneg]
 
 /-- **Short geodesic segments near a compact set.** For a compact set `K` of points of a
 Riemannian manifold there is a radius `r > 0` such that the tangent ball of radius `r` at every

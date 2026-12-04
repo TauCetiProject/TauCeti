@@ -59,6 +59,8 @@ a finite Parseval frame `(vᵢ)` for the real inner product, such as a real orth
   real inner product, `⟪v, w⟫ - i ⟪v, i w⟫` is a Hermitian form.
 * `TauCeti.extendRCLike_innerₗ_eq_inner`: when the real inner product is the real part of a complex
   one, `⟪v, w⟫ - i ⟪v, i w⟫` is that complex inner product.
+* `TauCeti.inner_apply_eq_neg_inner_apply_of_isometry`: an endomorphism that a real isometry onto
+  a complex inner product space carries to multiplication by `i` is skew-adjoint.
 * `TauCeti.sum_extendRCLike_innerₗ_smul_eq`: a Parseval frame `y = ∑ᵢ ⟪vᵢ, y⟫ vᵢ` for the real
   inner product gives `∑ᵢ ⟪vᵢ, y⟫_ℂ vᵢ = 2 y` for the complex pairings.
 -/
@@ -247,5 +249,17 @@ theorem extendRCLike_innerₗ_eq_inner {E : Type*} [SeminormedAddCommGroup E]
   rw [extendRCLike_innerₗ_apply, inner_real_eq_re_inner ℂ, inner_real_eq_re_inner ℂ,
     inner_smul_right]
   apply Complex.ext <;> simp
+
+/-- An endomorphism `J` of a real inner product space that a real isometry `κ` onto a complex inner
+product space carries to multiplication by `i`, `κ (J s) = i • κ s`, is skew-adjoint:
+`⟪J u, w⟫ = -⟪u, J w⟫`. -/
+theorem inner_apply_eq_neg_inner_apply_of_isometry {V W : Type*} [NormedAddCommGroup V]
+    [InnerProductSpace ℝ V] [NormedAddCommGroup W] [InnerProductSpace ℂ W] (κ : V ≃ₗᵢ[ℝ] W)
+    {J : V →L[ℝ] V} (hκJ : ∀ s, κ (J s) = Complex.I • κ s) (u w : V) :
+    ⟪J u, w⟫_ℝ = -⟪u, J w⟫_ℝ := by
+  let : InnerProductSpace ℝ W := InnerProductSpace.rclikeToReal ℂ W
+  rw [← κ.inner_map_map, ← κ.inner_map_map, hκJ, hκJ, real_inner_eq_re_inner ℂ,
+    real_inner_eq_re_inner ℂ, inner_smul_left, inner_smul_right]
+  simp
 
 end TauCeti
