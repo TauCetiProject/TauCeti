@@ -34,11 +34,13 @@ The upper bounds for primes in progressions obtained from this sieve are in
 ## Main definitions
 
 * `BoundingSieve.primeProgression k a x z`: the sieve.
-* `SieveDistribution.primeCountAP x q a`: the number of primes in the progression up to `x`.
+* `TauCeti.SieveDistribution.primeCountAP x q a`: the number of primes in the progression up to `x`.
 
 ## Main results
 
-* `SieveDistribution.primeCountAP_eq_chebyshev_primeCountAP`: for nonzero modulus,
+* `TauCeti.SieveDistribution.primeCountAP_eq_chebyshev_primeCountAP_natCast`: the sieve count
+  agrees with the Chebyshev count for the class of any natural residue.
+* `TauCeti.SieveDistribution.primeCountAP_eq_chebyshev_primeCountAP`: for nonzero modulus,
   the Chebyshev count agrees with the sieve count at the natural representative.
 
 * `BoundingSieve.multSum_primeProgression`, `BoundingSieve.rem_primeProgression`: the divisor sum
@@ -59,7 +61,7 @@ public noncomputable section
 open Finset ArithmeticFunction
 open scoped ArithmeticFunction.zeta
 
-namespace SieveDistribution
+namespace TauCeti.SieveDistribution
 
 /-- The number of primes `p ≤ x` such that `p ≡ a (mod q)`, with real cutoff rounded down. -/
 def primeCountAP (x : ℝ) (q a : ℕ) : ℕ :=
@@ -67,16 +69,22 @@ def primeCountAP (x : ℝ) (q a : ℕ) : ℕ :=
 
 /-- The sieve progression prime count is the cardinality of the congruence filter on
 `Nat.primesLE` at the natural floor of `x`. -/
-@[simp] theorem primeCountAP_def (x : ℝ) (q a : ℕ) :
+theorem primeCountAP_def (x : ℝ) (q a : ℕ) :
     primeCountAP x q a = #((Nat.primesLE ⌊x⌋₊).filter (· ≡ a [MOD q])) := (rfl)
+
+/-- Counting primes up to `x` in the natural residue `a` gives the Chebyshev count for
+the class of `a` in `ZMod q`, including for modulus zero. -/
+@[simp] theorem primeCountAP_eq_chebyshev_primeCountAP_natCast (x : ℝ) (q a : ℕ) :
+    primeCountAP x q a = Chebyshev.primeCountAP q (a : ZMod q) x := by
+  rw [primeCountAP_def, Chebyshev.primeCountAP_natCast]
 
 /-- For a nonzero modulus `q`, counting primes up to `x` congruent to the natural representative
 `a.val` modulo `q` gives the Chebyshev prime count for the class `a`. -/
 theorem primeCountAP_eq_chebyshev_primeCountAP (q : ℕ) [NeZero q] (a : ZMod q) (x : ℝ) :
     primeCountAP x q a.val = Chebyshev.primeCountAP q a x := by
-  rw [primeCountAP_def, ← Chebyshev.primeCountAP_natCast, ZMod.natCast_zmod_val]
+  rw [primeCountAP_eq_chebyshev_primeCountAP_natCast, ZMod.natCast_zmod_val]
 
-end SieveDistribution
+end TauCeti.SieveDistribution
 
 namespace BoundingSieve
 
