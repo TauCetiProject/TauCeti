@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Convex.DoublyStochasticMatrix
 public import Mathlib.Basic.Real.Basic
+public import Mathlib.LinearAlgebra.Matrix.Permutation
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 
@@ -19,6 +20,8 @@ by the number of ports. Involutivity gives symmetry via port reversal, and the r
 formula partitions the port set into fibers of the destination map. With a nonempty
 port type, the rows of `TauCeti.normAdj` sum to one, and for an involution it belongs
 to Mathlib’s `doublyStochastic` submonoid.
+The identity `TauCeti.normAdj_eq_compression_permMatrix` expresses its action on
+vertex functions using Mathlib’s `Equiv.Perm.permMatrix` on vertex-port pairs.
 Conversely, `TauCeti.exists_involutive_adjCount_eq` guarantees that every symmetric
 natural-number matrix whose rows sum to the number of ports is `adjCount R` for
 some involutive `R`.
@@ -32,7 +35,7 @@ some involutive `R`.
 public section
 
 open Finset
-open scoped BigOperators
+open scoped BigOperators Matrix
 
 namespace TauCeti
 
@@ -164,5 +167,24 @@ theorem normAdj_mem_doublyStochastic [Fintype V] [Nonempty P]
       (∑ v, normAdj R v w) = ∑ v, normAdj R w v :=
         Finset.sum_congr rfl fun v _ ↦ (isSymm_normAdj hR).apply w v
       _ = 1 := sum_normAdj R w
+
+/-- The normalized adjacency of a permutation of vertex-port pairs acts on a vertex
+function by lifting it constantly across ports, applying the permutation matrix, and
+averaging over ports. No involutivity or nonempty port assumption is needed
+(Reingold–Vadhan–Wigderson, proof of Claim 4.2). -/
+theorem normAdj_eq_compression_permMatrix [Fintype V] [DecidableEq P]
+    (R : Equiv.Perm (V × P)) (β : V → ℝ) :
+    normAdj R *ᵥ β =
+      fun v ↦ (∑ i : P, (R.permMatrix ℝ *ᵥ fun x ↦ β x.1) (v, i)) /
+        (Fintype.card P : ℝ) := by
+  have haction : R.permMatrix ℝ *ᵥ (fun x ↦ β x.1) = fun x ↦ β (R x).1 :=
+    PEquiv.toMatrix_toPEquiv_mulVec R _
+  rw [haction]
+  funext v
+  have hfiber : (∑ w, (adjCount R v w : ℝ) * β w) = ∑ i : P, β (R (v, i)).1 := by
+    simpa only [adjCount_apply, Finset.sum_const, nsmul_eq_mul] using
+      Finset.sum_fiberwise' univ (fun i : P ↦ (R (v, i)).1) β
+  simp only [Matrix.mulVec_apply_eq_sum, normAdj_apply, div_mul_eq_mul_div,
+    ← Finset.sum_div, hfiber]
 
 end TauCeti
