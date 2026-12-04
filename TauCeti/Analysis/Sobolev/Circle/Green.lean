@@ -147,15 +147,6 @@ theorem ker_laplacianRealization (hT : T ≠ 0) :
     rw [laplacianRealization_single]
     simp
 
-/-- `-∂²` is symmetric on `H²` for the inner product of `H⁰`. -/
-private theorem inner_laplacian_inclusion_comm (T : ℝ) (a b : CircleSobolev 2 F) :
-    ⟪laplacian T (by norm_num : (0 : ℝ) + 2 ≤ 2) a, inclusion zero_le_two b⟫_ℂ =
-      ⟪inclusion zero_le_two a, laplacian T (by norm_num : (0 : ℝ) + 2 ≤ 2) b⟫_ℂ := by
-  rw [inner_eq_tsum, inner_eq_tsum]
-  congr 1
-  ext n
-  simp only [coeff_laplacian, coeff_inclusion, inner_smul_left, inner_smul_right, conj_ofReal]
-
 /-- For `T ≠ 0`, the shift `-1 - Δ : H² → H⁰` is invertible: it is `-(1 + Δ)`. -/
 private theorem isInvertible_neg_one_smul_inclusion_sub_laplacian (hT : T ≠ 0) :
     ((-1 : ℂ) • inclusion (E := F) (zero_le_two : (0 : ℝ) ≤ 2) -
@@ -175,7 +166,8 @@ private theorem isInvertible_neg_one_smul_inclusion_sub_laplacian (hT : T ≠ 0)
 theorem isSelfAdjoint_laplacianRealization [CompleteSpace F] (hT : T ≠ 0) :
     IsSelfAdjoint (laplacianRealization F T) := by
   rw [laplacianRealization_def]
-  exact ContinuousLinearMap.isSelfAdjoint_domainOperator (inner_laplacian_inclusion_comm T)
+  exact ContinuousLinearMap.isSelfAdjoint_domainOperator
+    (inner_laplacian_inclusion_comm T _ zero_le_two)
     (c := -1) (by simp) (isInvertible_neg_one_smul_inclusion_sub_laplacian hT).surjective
 
 /-- **`-∂²` has compact resolvent** on `H⁰` with domain `H²`, for `T ≠ 0` and finite-dimensional
@@ -219,7 +211,8 @@ theorem greenOperator_laplacianRealization_eq :
       (inclusion (by norm_num : (0 : ℝ) ≤ 0 + 2)).comp (greenOperator T) := by
   refine continuousLinearMap_ext_single fun n x ↦ ?_
   rw [greenOperator_laplacianRealization_single, ContinuousLinearMap.comp_apply,
-    greenOperator_single, inclusion_single, map_smul, ← ofReal_inv, ← inv_pow, inv_div]
+    greenOperator_single, inclusion_single]
+  simp [div_pow]
 
 /-- The Green operator of `-∂²` multiplies the `n`-th Fourier coefficient by `(T/(2πn))²`, which
 is `0` for `n = 0`. -/
@@ -237,14 +230,8 @@ theorem laplacianRealization_greenOperator (hT : T ≠ 0) (f : CircleSobolev 0 F
         ⟨(laplacianRealization F T).greenOperator hA h f,
           (laplacianRealization F T).greenOperator_mem_domain hA h f⟩ =
       f - single 0 (f.coeff 0) := by
-  refine CircleSobolev.ext (funext fun n ↦ ?_)
-  rw [coeff_laplacianRealization_apply, coeff_greenOperator_laplacianRealization, smul_smul,
-    ← ofReal_mul, ← mul_pow, coeff_sub, Pi.sub_apply, coeff_single]
-  rcases eq_or_ne n 0 with rfl | hn
-  · simp
-  · have : (2 * π * n : ℝ) ≠ 0 := by simp [hn, Real.pi_ne_zero]
-    have h1 : 2 * π * n / T * (T / (2 * π * n)) = 1 := by field_simp
-    rw [h1, one_pow, ofReal_one, one_smul, Pi.single_eq_of_ne hn, sub_zero]
+  rw [← laplacian_greenOperator hT f]
+  exact CircleSobolev.ext (funext fun n ↦ by simp)
 
 /-- On the circle of length `2π`, the Green operator of `-∂²` multiplies `x e^{ikx}` by `1 / k²`,
 read as `0` at the constant mode `k = 0`. -/
