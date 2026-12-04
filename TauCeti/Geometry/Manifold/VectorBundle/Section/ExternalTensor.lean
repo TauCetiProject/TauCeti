@@ -155,10 +155,10 @@ variable [IsManifold I ∞ M] [IsManifold J ∞ N] [ContMDiffVectorBundle ∞ F 
 by `g`. -/
 theorem smulLeftCLM_mulProd_externalTensor (f : C^∞⟮I, M; ℝ⟯) (g : C^∞⟮J, N; ℝ⟯)
     (s : BundleTest I F V) (t : BundleTest J G W) :
-    smulLeftCLM (f.mulProd g) (s.externalTensor t) =
-      (smulLeftCLM f s).externalTensor (smulLeftCLM g t) := by
+    smulLeftCLM' (f.mulProd g) (s.externalTensor t) =
+      (smulLeftCLM' f s).externalTensor (smulLeftCLM' g t) := by
   refine BundleTest.ext fun p ↦ ?_
-  simp only [smulLeftCLM_apply, externalTensor_apply, ContMDiffMap.mulProd_apply]
+  simp only [smulLeftCLM'_apply, externalTensor_apply, ContMDiffMap.mulProd_apply]
   exact (ExternalTensor.smul_tmul_smul _ _ _ _).symm
 
 /-! ### Continuity in each factor -/

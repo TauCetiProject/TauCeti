@@ -336,11 +336,11 @@ private theorem sum_smulLeftCLM_iteratedLineDerivOp_cutoffTempered
     (hg : ∀ i, ContDiff ℝ ∞ (g i)) (T : 𝓓'(Ω, ℂ)) {χ ψ : 𝓓(Ω, ℂ)}
     (h : ∀ x ∈ tsupport ψ, χ x = 1) :
     ∑ i ∈ t, TemperedDistribution.smulLeftCLM ℂ
-        (fun x ↦ c i * TestFunction.smulLeftCLM (hg i) ψ x) (∂^{m i} (T.cutoffTempered χ)) =
+        (fun x ↦ c i * TestFunction.smulLeftCLM' (hg i) ψ x) (∂^{m i} (T.cutoffTempered χ)) =
       (∑ i ∈ t, c i • smulLeftCLM (hg i) (∂^{m i} T)).cutoffTempered ψ := by
   rw [cutoffTempered_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  set ψi := TestFunction.smulLeftCLM (hg i) ψ
+  set ψi := TestFunction.smulLeftCLM' (hg i) ψ
   have hψi : tsupport ψi ⊆ tsupport ψ :=
     (TestFunction.tsupport_smulLeftCLM_subset (hg i) ψ).trans inter_subset_right
   rw [show (fun x ↦ c i * ψi x) = c i • (ψi : CoordinateSpace n → ℂ) from
@@ -356,15 +356,15 @@ support. -/
 private theorem exists_hasCompactSpatialSupport_cutoff {V W : Type*} [NormedAddCommGroup V]
     [NormedSpace ℂ V] [NormedAddCommGroup W] [NormedSpace ℂ W] (hg : ∀ i, ContDiff ℝ ∞ (g i))
     {M : ℕ} (hk : ∀ i ∈ t, k i ≤ M) (A : ι → V →L[ℂ] W) (ψ : 𝓓(Ω, ℂ)) :
-    ∃ hβ : ∀ i ∈ t, ContDiff ℝ ∞ fun y ↦ c i * TestFunction.smulLeftCLM (hg i) ψ y,
-      (∀ i ∈ t, HasCompactSupport fun y ↦ c i * TestFunction.smulLeftCLM (hg i) ψ y) ∧
+    ∃ hβ : ∀ i ∈ t, ContDiff ℝ ∞ fun y ↦ c i * TestFunction.smulLeftCLM' (hg i) ψ y,
+      (∀ i ∈ t, HasCompactSupport fun y ↦ c i * TestFunction.smulLeftCLM' (hg i) ψ y) ∧
       (ClassicalSymbol.ofDifferentialSymbol M t m
-        (fun i y ↦ (c i * TestFunction.smulLeftCLM (hg i) ψ y) • A i)
+        (fun i y ↦ (c i * TestFunction.smulLeftCLM' (hg i) ψ y) • A i)
         (fun i hi ↦ (hβ i hi).smul contDiff_const) hk).toSymbol.HasCompactSpatialSupport := by
   have hβc (i : ι) (_ : i ∈ t) :
-      HasCompactSupport fun y ↦ c i * TestFunction.smulLeftCLM (hg i) ψ y :=
-    (TestFunction.smulLeftCLM (hg i) ψ).hasCompactSupport.mul_left
-  exact ⟨fun i _ ↦ contDiff_const.mul (TestFunction.smulLeftCLM (hg i) ψ).contDiff, hβc,
+      HasCompactSupport fun y ↦ c i * TestFunction.smulLeftCLM' (hg i) ψ y :=
+    (TestFunction.smulLeftCLM' (hg i) ψ).hasCompactSupport.mul_left
+  exact ⟨fun i _ ↦ contDiff_const.mul (TestFunction.smulLeftCLM' (hg i) ψ).contDiff, hβc,
     ClassicalSymbol.hasCompactSpatialSupport_toSymbol_ofDifferentialSymbol M t m _ _ hk
       fun i hi ↦ (hβc i hi).smul_right⟩
 
@@ -377,21 +377,21 @@ private theorem exists_cutoff_coefficient_eq {V W : Type*} [NormedAddCommGroup V
     {M : ℕ} (hk : ∀ i ∈ t, k i ≤ M) (A : ι → V →L[ℂ] W) (ψ : 𝓓(Ω, ℂ)) {φ : 𝓓(Ω, ℂ)}
     {b : ι → CoordinateSpace n → V →L[ℂ] W} (hb : ∀ i ∈ t, ContDiff ℝ ∞ (b i))
     (hbψ : ∀ᶠ y in 𝓝ˢ (tsupport φ), ψ y = 1 ∧ ∀ i, b i y = (c i * g i y) • A i) :
-    ∃ hβ : ∀ i ∈ t, ContDiff ℝ ∞ fun y ↦ c i * TestFunction.smulLeftCLM (hg i) ψ y,
-      (∀ i ∈ t, HasCompactSupport fun y ↦ c i * TestFunction.smulLeftCLM (hg i) ψ y) ∧
+    ∃ hβ : ∀ i ∈ t, ContDiff ℝ ∞ fun y ↦ c i * TestFunction.smulLeftCLM' (hg i) ψ y,
+      (∀ i ∈ t, HasCompactSupport fun y ↦ c i * TestFunction.smulLeftCLM' (hg i) ψ y) ∧
       (ClassicalSymbol.ofDifferentialSymbol M t m
-        (fun i y ↦ (c i * TestFunction.smulLeftCLM (hg i) ψ y) • A i)
+        (fun i y ↦ (c i * TestFunction.smulLeftCLM' (hg i) ψ y) • A i)
         (fun i hi ↦ (hβ i hi).smul contDiff_const) hk).toSymbol.HasCompactSpatialSupport ∧
       ∀ᶠ y in 𝓝ˢ (tsupport φ), ∀ ξ,
         (ClassicalSymbol.ofDifferentialSymbol M t m
-          (fun i y ↦ (c i * TestFunction.smulLeftCLM (hg i) ψ y) • A i)
+          (fun i y ↦ (c i * TestFunction.smulLeftCLM' (hg i) ψ y) • A i)
           (fun i hi ↦ (hβ i hi).smul contDiff_const) hk).toSymbol.coefficient (y, ξ) =
         (ClassicalSymbol.ofDifferentialSymbol M t m b hb hk).toSymbol.coefficient (y, ξ) := by
   obtain ⟨hβ, hβc, hc⟩ := exists_hasCompactSpatialSupport_cutoff (c := c) (m := m) hg hk A ψ
   refine ⟨hβ, hβc, hc, ?_⟩
   filter_upwards [hbψ] with y ⟨hψy, hby⟩ ξ
   simp only [ClassicalSymbol.coefficient_toSymbol_ofDifferentialSymbol, differentialSymbol_def,
-    hby, TestFunction.smulLeftCLM_apply, hψy, Complex.real_smul, mul_one]
+    hby, TestFunction.smulLeftCLM'_apply, hψy, Complex.real_smul, mul_one]
 
 /-- The analytic core of elliptic regularity: given cutoffs `χ = 1` on the supports of `ψ` and
 `φ`, and a symbol elliptic above some radius whose coefficients are those of `P` where `ψ = 1`
@@ -593,7 +593,7 @@ theorem IsMicrolocallySobolevAt.of_sum_smul_smulLeftCLM_iteratedLineDerivOp
     fun y hy ↦ hχ1.self_of_nhdsSet y (ball_subset_closedBall (hψs hy))] at hu
   -- Since `ψ x = 1`, the cut-off symbol has the principal symbol of `P` at `(x, ξ)`.
   have hprin : ((ClassicalSymbol.ofDifferentialSymbol M t m
-      (fun i y ↦ (c i * TestFunction.smulLeftCLM (hg i) ψ y) • ContinuousLinearMap.id ℂ ℂ)
+      (fun i y ↦ (c i * TestFunction.smulLeftCLM' (hg i) ψ y) • ContinuousLinearMap.id ℂ ℂ)
       (fun i hi ↦ (hβ i hi).smul contDiff_const) hk).principal.coefficient
         (x, ξ)).IsInvertible := by
     rw [ClassicalSymbol.coefficient_principal_ofDifferentialSymbol _ _ _ _ _ _ hξ0,
@@ -1309,9 +1309,9 @@ private theorem memSobolev_cutoffTempered_of_isEllipticAbove_sigma {p : ℝ≥0�
   rw [hU.toBesselPotentialSpace_toDistr] at hu
   have hPψ : TemperedDistribution.MemSobolev s p (∑ a ∈ Finset.univ.sigma t,
       PointwiseConvergenceCLM.postcomp _ (A a) (TemperedDistribution.smulLeftCLM _
-        (fun y ↦ 1 * TestFunction.smulLeftCLM (hg a.1 a.2) ψ y) (∂^{v a.1 a.2} U))) := by
+        (fun y ↦ 1 * TestFunction.smulLeftCLM' (hg a.1 a.2) ψ y) (∂^{v a.1 a.2} U))) := by
     refine (TemperedDistribution.memSobolev_iff_forall_postcomp_coord b).2 fun j ↦ ?_
-    rw [postcomp_coord_sum_sigma b (fun q a y ↦ 1 * TestFunction.smulLeftCLM (hg q a) ψ y) U j]
+    rw [postcomp_coord_sum_sigma b (fun q a y ↦ 1 * TestFunction.smulLeftCLM' (hg q a) ψ y) U j]
     simp only [hUc]
     rw [Finset.sum_congr rfl fun i _ ↦ sum_smulLeftCLM_iteratedLineDerivOp_cutoffTempered
       (hg (i, j)) (S i) hχψ, ← cutoffTempered_sum, ← hRS j]
