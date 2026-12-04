@@ -11,6 +11,8 @@ import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Conjugation
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.LowPass
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Paraproduct.Estimate
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.PowerSingularity
+import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Product
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
 # Divergence of the resonant series of a function with non-integrable square
@@ -70,39 +72,13 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 namespace TauCeti.BesovSpace
 
-/-- A function whose square is not locally integrable has an infinite weighted square integral
-against some nonnegative smooth compactly supported weight. -/
-private theorem exists_lintegral_ofReal_mul_enorm_sq_eq_top {f : E → ℂ}
-    (hf : AEStronglyMeasurable f volume) (hsq : ¬LocallyIntegrable (fun x ↦ f x * f x) volume) :
-    ∃ ψ : E → ℝ, ContDiff ℝ (⊤ : ℕ∞) ψ ∧ HasCompactSupport ψ ∧ (∀ x, 0 ≤ ψ x) ∧
-      ∫⁻ x, ENNReal.ofReal (ψ x) * ‖f x‖ₑ ^ 2 = ⊤ := by
-  obtain ⟨K, hK, hKi⟩ : ∃ K, IsCompact K ∧ ¬IntegrableOn (fun x ↦ f x * f x) K volume := by
-    by_contra! h
-    exact hsq (locallyIntegrable_iff.2 h)
-  obtain ⟨R, hR, hKR⟩ := hK.isBounded.subset_closedBall_lt 0 0
-  let b : ContDiffBump (0 : E) := ⟨R, R + 1, hR, by linarith⟩
-  refine ⟨b, b.contDiff, b.hasCompactSupport, fun x ↦ b.nonneg, eq_top_iff.2 ?_⟩
-  have hinf : ∫⁻ x in K, ‖f x * f x‖ₑ = ⊤ := by
-    by_contra h
-    exact hKi ⟨(hf.mul hf).restrict, lt_top_iff_ne_top.2 h⟩
-  calc ⊤ = ∫⁻ x in K, ‖f x * f x‖ₑ := hinf.symm
-    _ = ∫⁻ x in K, ENNReal.ofReal (b x) * ‖f x‖ₑ ^ 2 := by
-      refine setLIntegral_congr_fun hK.measurableSet fun x hx ↦ ?_
-      rw [b.one_of_mem_closedBall (hKR hx), ENNReal.ofReal_one, one_mul, eNorm_mul, sq]
-    _ ≤ ∫⁻ x, ENNReal.ofReal (b x) * ‖f x‖ₑ ^ 2 := setLIntegral_le_lintegral _ _
-
-/-- The pairing of the square of an almost everywhere real bounded function `g` with a nonnegative
-smooth compactly supported weight `ψ` is the weighted square integral `∫ ψ |g|²`. -/
-private theorem enorm_toTemperedDistribution_smul_apply {ψ : E → ℝ}
-    (hψd : ContDiff ℝ (⊤ : ℕ∞) ψ) (hψc : HasCompactSupport ψ) (hψ0 : ∀ x, 0 ≤ ψ x)
+/-- The pairing of the square of an almost everywhere real bounded function `g` with a Schwartz
+function `Ψ` taking the nonnegative real values `ψ` is the weighted square integral `∫ ψ |g|²`. -/
+private theorem enorm_toTemperedDistribution_smul_apply {ψ : E → ℝ} (hψ0 : ∀ x, 0 ≤ ψ x)
+    {Ψ : 𝓢(E, ℂ)} (hΨ : ∀ x, Ψ x = ψ x)
     (g : Lp ℂ ∞ (volume : Measure E)) (hg : ∀ᵐ x, conj (g x) = g x) :
-    ‖((g • g : Lp ℂ ∞ (volume : Measure E)) : 𝓢'(E, ℂ))
-        ((hψc.comp_left Complex.ofReal_zero).toSchwartzMap
-          (Complex.ofRealCLM.contDiff.comp hψd))‖ₑ =
+    ‖((g • g : Lp ℂ ∞ (volume : Measure E)) : 𝓢'(E, ℂ)) Ψ‖ₑ =
       ∫⁻ x, ENNReal.ofReal (ψ x) * ‖g x‖ₑ ^ 2 := by
-  set Ψ : 𝓢(E, ℂ) := (hψc.comp_left Complex.ofReal_zero).toSchwartzMap
-    (Complex.ofRealCLM.contDiff.comp hψd)
-  have hΨ (x : E) : Ψ x = (ψ x : ℂ) := rfl
   have hpt : ∀ᵐ x, Ψ x • (g • g : Lp ℂ ∞ (volume : Measure E)) x =
       ((ψ x * ‖g x‖ ^ 2 : ℝ) : ℂ) := by
     filter_upwards [hg, Lp.coeFn_lpSMul (r := ∞) g g] with x hx hxs
@@ -138,10 +114,14 @@ theorem not_tendsto_lowPass_smul_lowPass (u : BesovSpace ℂ φ s ∞ q)
   have hp : p ≠ ∞ := by
     rintro rfl
     exact hsq (((Lp.memLp f).mul (r := ∞) (Lp.memLp f)).locallyIntegrable le_top)
+  -- A nonnegative bump `ψ` with `∫ ψ |f|² = ∞`, seen as a Schwartz function `Ψ`.
   obtain ⟨ψ, hψd, hψc, hψ0, hψinf⟩ :=
-    exists_lintegral_ofReal_mul_enorm_sq_eq_top (Lp.aestronglyMeasurable f) hsq
+    exists_lintegral_ofReal_mul_enorm_eq_top_of_not_locallyIntegrable (g := fun x ↦ f x * f x)
+      ((Lp.aestronglyMeasurable f).mul (Lp.aestronglyMeasurable f)) hsq
+  simp_rw [eNorm_mul, ← sq] at hψinf
   set Ψ : 𝓢(E, ℂ) := (hψc.comp_left Complex.ofReal_zero).toSchwartzMap
     (Complex.ofRealCLM.contDiff.comp hψd)
+  have hΨ (x : E) : Ψ x = ψ x := HasCompactSupport.toSchwartzMap_toFun _ _ x
   -- The pairings with `Ψ` converge, so they are bounded.
   have hev := ((PointwiseConvergenceCLM.evalCLM (.id ℂ) ℂ Ψ).continuous.tendsto T).comp hT
   obtain ⟨C, hC⟩ := isBounded_iff_forall_norm_le.1 (Metric.isBounded_range_of_tendsto _ hev)
@@ -173,8 +153,8 @@ theorem not_tendsto_lowPass_smul_lowPass (u : BesovSpace ℂ φ s ∞ q)
               ((Lp.aestronglyMeasurable _).eNorm.pow_const 2)
       _ ≤ ENNReal.ofReal C := by
           refine liminf_le_of_frequently_le' (.of_forall fun i ↦ ?_)
-          rw [← enorm_toTemperedDistribution_smul_apply hψd hψc hψ0 _
-            (ae_apply_lowPass_eq hL (ns i)), ← ofReal_norm]
+          rw [← enorm_toTemperedDistribution_smul_apply hψ0 hΨ _ (ae_apply_lowPass_eq hL (ns i)),
+            ← ofReal_norm]
           exact ENNReal.ofReal_le_ofReal (hC _ ⟨ns i, rfl⟩)
   rw [hψinf] at hfatou
   exact ENNReal.ofReal_ne_top (top_le_iff.1 hfatou)
@@ -196,13 +176,13 @@ theorem not_tendsto_sum_block_smul_sum_block {N : ℕ}
   -- Read `u` in `𝒞^{s'}`, `s' = min s (-1) < 0`, where both paraproducts converge.
   have hs : min s (-1) < 0 := (min_le_right _ _).trans_lt (by norm_num)
   set v := (u.memBesov_toDistr.mono (min_le_left s (-1)) le_top).toBesovSpace
-  have h₁ := (hasSum_paraproductNegCLM (r := ∞) (q := ∞) hN hs v v).tendsto_sum_nat
-  have h₂ := (hasSum_paraproductRightNegCLM (r := ∞) (q := ∞) hN hs v v).tendsto_sum_nat
-  refine not_tendsto_lowPass_smul_lowPass u hf hreal hsq _ ((h₁.add h₂).add hT |>.congr
-    fun M ↦ ?_)
-  rw [lowPass_smul_lowPass N M u u]
-  simp only [v, lowPass_eq_sum, block_eq_of_toDistr_eq (MemBesov.toDistr_toBesovSpace _),
-    ← Lp.toTemperedDistributionCLM_apply, map_add, map_sum]
+  have hv : v.toDistr = u.toDistr := MemBesov.toDistr_toBesovSpace _
+  -- Bony's decomposition of `S_M v · S_M v` would then converge.
+  refine not_tendsto_lowPass_smul_lowPass v (hv.trans hf) hreal hsq _
+    (tendsto_lowPass_smul_lowPass_of_hasSum (r := ∞) v v
+      (hasSum_paraproductNegCLM (q := ∞) hN hs v v)
+      (hasSum_paraproductRightNegCLM (q := ∞) hN hs v v) (hT.congr fun M ↦ ?_))
+  simp only [block_eq_of_toDistr_eq hv]
 
 /-- **The resonant series of `‖x‖ ^ (-n/2)` diverges.** In dimension `n ≥ 1`, the function
 `‖x‖ ^ (-n/2)` cut off outside the unit ball defines an element `u` of `𝒞^{-n/2}` whose truncated
