@@ -75,23 +75,28 @@ variable {E HM M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDime
   {H : ℝ → M → ℝ} {u : ℝ × ℝ → M}
 
 omit [I.Boundaryless] [T2Space M] in
-/-- Along a solution of the Floer equation for almost complex structures tamed by `ω`, the Floer
-energy over `[-n, n] × [0, 1]` is nonnegative, and it is also the Lebesgue integral of the
-energy density. -/
-private theorem IsNondegenerate.integral_floerEnergyDensity_Icc_neg_nonneg_and_lintegral_eq
-    (hω : ω.IsNondegenerate) (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H))
-    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u)
+/-- Along a solution of the Floer equation for almost complex structures tamed by `ω`, all of whose
+loops have caps, the Floer energy over `[-n, n] × [0, 1]` is the drop
+`A_H(u(-n, ·)) - A_H(u(n, ·))` of the contractible action. So this drop is nonnegative, and it is
+also the Lebesgue integral of the energy density. -/
+private theorem IsNondegenerate.contractibleLoopAction_sub_nonneg_and_lintegral_eq
+    (hω : ω.IsNondegenerate) (hωe : IsWeaklyExact ω.val)
+    (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H)) (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 u)
+    (hper : ∀ z : ℝ × ℝ, u (z.1, z.2 + 1) = u z)
     (J : ∀ z, AlmostComplexStructure (TangentSpace I (u z)))
     (hJ : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, (hω.symplecticFormAt (u z)).Tames (J z))
     (hfloer : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal +
       J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag -
-        ω.hamiltonianVectorField (H z.2) (u z)) = 0) (n : ℕ) :
-    0 ≤ ∫ z in Icc (-(n : ℝ)) n ×ˢ Icc 0 1,
-        ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z ∧
+        ω.hamiltonianVectorField (H z.2) (u z)) = 0)
+    (hcap : ∀ b, ∃ w, IsCap I w fun t ↦ u (b, t)) (n : ℕ) :
+    0 ≤ contractibleLoopAction ω.val H (fun t ↦ u (-n, t)) -
+        contractibleLoopAction ω.val H (fun t ↦ u (n, t)) ∧
       ∫⁻ z in Icc (-(n : ℝ)) n ×ˢ Icc 0 1,
           ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) =
-        ENNReal.ofReal (∫ z in Icc (-(n : ℝ)) n ×ˢ Icc 0 1,
-          ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) := by
+        ENNReal.ofReal (contractibleLoopAction ω.val H (fun t ↦ u (-n, t)) -
+          contractibleLoopAction ω.val H (fun t ↦ u (n, t))) := by
+  rw [← hω.integral_floerEnergyDensity_eq_contractibleLoopAction_sub hωe hH hu hper
+    (neg_le_self n.cast_nonneg) (hcap n).choose_spec]
   have hsub : Icc (-(n : ℝ)) n ×ˢ Icc (0 : ℝ) 1 ⊆ (univ : Set ℝ) ×ˢ Icc 0 1 :=
     prod_mono (subset_univ _) le_rfl
   have hnonneg : ∀ z ∈ Icc (-(n : ℝ)) n ×ˢ Icc (0 : ℝ) 1,
@@ -100,7 +105,7 @@ private theorem IsNondegenerate.integral_floerEnergyDensity_Icc_neg_nonneg_and_l
   refine ⟨setIntegral_nonneg (measurableSet_Icc.prod measurableSet_Icc) hnonneg, ?_⟩
   exact (ofReal_integral_eq_lintegral_ofReal
     ((hω.continuous_floerEnergyDensity_zero_left
-      (Floer.contMDiff_uncurry_comp_snd hH) hu).continuousOn
+      (Floer.contMDiff_uncurry_comp_snd hH) (hu.of_le one_le_two)).continuousOn
       |>.integrableOn_compact (isCompact_Icc.prod isCompact_Icc))
     (ae_restrict_of_forall_mem (measurableSet_Icc.prod measurableSet_Icc) hnonneg)).symm
 
@@ -172,12 +177,8 @@ theorem IsNondegenerate.contractibleLoopAction_le_of_tendsto
   -- On each rectangle `[-n, n] × [0, 1]` the energy is nonnegative and is the drop of the action.
   refine le_of_tendsto_of_tendsto' (htop.comp hn) (hbot.comp (tendsto_neg_atTop_atBot.comp hn))
     fun n ↦ ?_
-  have h := (hω.integral_floerEnergyDensity_Icc_neg_nonneg_and_lintegral_eq hH
-      (hu.of_le one_le_two) J hJ hfloer n).1
-  rw [hω.integral_floerEnergyDensity_eq_contractibleLoopAction_sub hωe hH hu hper
-    (neg_le_self n.cast_nonneg) (hcap n).choose_spec] at h
-  simp only [comp_apply]
-  linarith
+  exact sub_nonneg.1
+    (hω.contractibleLoopAction_sub_nonneg_and_lintegral_eq hωe hH hu hper J hJ hfloer hcap n).1
 
 /-- **The energy identity of a Floer cylinder for a weakly exact form.** Under the hypotheses of
 `TauCeti.SmoothTwoForm.IsNondegenerate.contractibleLoopAction_le_of_tendsto`, the energy of `u` is
@@ -215,15 +216,9 @@ theorem IsNondegenerate.lintegral_floerEnergyDensity_eq_contractibleLoopAction_s
   have hE (n : ℕ) : ∫⁻ z in Icc (-(n : ℝ)) n ×ˢ Icc 0 1,
       ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) =
       ENNReal.ofReal (-A n - -A (-n)) := by
-    rw [(hω.integral_floerEnergyDensity_Icc_neg_nonneg_and_lintegral_eq hH
-      (hu.of_le one_le_two) J hJ hfloer n).2,
-      hω.integral_floerEnergyDensity_eq_contractibleLoopAction_sub hωe hH hu hper
-        (neg_le_self n.cast_nonneg) (hcap n).choose_spec]
-    congr 1
-    simp only [A]
-    ring
-  rw [setLIntegral_univ_prod_eq_ofReal_of_tendsto hE hbot.neg htop.neg]
-  congr 1
-  ring
+    rw [neg_sub_neg]
+    exact (hω.contractibleLoopAction_sub_nonneg_and_lintegral_eq hωe hH hu hper J hJ hfloer hcap
+      n).2
+  rw [setLIntegral_univ_prod_eq_ofReal_of_tendsto hE hbot.neg htop.neg, neg_sub_neg]
 
 end TauCeti.SmoothTwoForm

@@ -447,20 +447,13 @@ theorem IsWeaklyExact.tendsto_contractibleLoopAction_of_isCap {φ : RoughForm I 
       (l ×ˢ 𝓝[Icc 0 1] t) (𝓝 ⟨x t, Manifold.curveVelocity I x t⟩)) :
     Tendsto (fun i ↦ contractibleLoopAction φ Ham (γ i)) l
       (𝓝 (contractibleLoopAction φ Ham x)) := by
-  have hI : uIcc (0 : ℝ) 1 = Icc 0 1 := uIcc_of_le zero_le_one
-  -- The Hamiltonian terms converge with the points.
-  have hham : Tendsto (fun i ↦ ∫ t in (0 : ℝ)..1, Ham t (γ i t)) l
-      (𝓝 (∫ t in (0 : ℝ)..1, Ham t (x t))) := by
-    refine tendsto_intervalIntegral_of_tendsto_prod
-      (hγ.mono fun i hi ↦ (hHam.comp (continuous_id.prodMk hi.1.continuous)).continuousOn)
-      fun t ht ↦ ?_
-    rw [hI] at ht ⊢
-    have hbase : Tendsto (fun p : ι × ℝ ↦ γ p.1 p.2) (l ×ˢ 𝓝[Icc 0 1] t) (𝓝 (x t)) :=
-      ((FiberBundle.continuous_proj E (TangentSpace I)).tendsto _).comp (hlim t ht)
-    exact (hHam.tendsto (t, x t)).comp
-      ((tendsto_snd.mono_right nhdsWithin_le_nhds).prodMk_nhds hbase)
   simp only [contractibleLoopAction_def]
-  exact (hw.tendsto_capArea_of_isCap hφ hv hγ hlim).sub hham
+  refine (hw.tendsto_capArea_of_isCap hφ hv hγ hlim).sub ?_
+  -- The Hamiltonian terms converge with the points.
+  rw [← uIcc_of_le zero_le_one] at hlim
+  exact tendsto_intervalIntegral_comp_of_tendsto_prod hHam
+    (hγ.mono fun _ hi ↦ hi.1.continuous.continuousOn) fun t ht ↦
+      ((FiberBundle.continuous_proj E (TangentSpace I)).tendsto _).comp (hlim t ht)
 
 end WeaklyExact
 

@@ -17,8 +17,11 @@ jointly as `i` tends along a filter `l` and `t` tends to `t₀` within `[a, b]`,
 `t₀ ∈ [a, b]`. Then the limit `g` is continuous on `[a, b]`
 (`TauCeti.continuousOn_of_tendsto_prod`), `G i` converges to `g` uniformly on the compact
 interval, and the integrals of `G i` over `a..b` tend to that of `g`
-(`TauCeti.tendsto_intervalIntegral_of_tendsto_prod`). Likewise, for continuous functions `G i` of
-two variables converging jointly on the rectangle `[a, b] × [c, d]`, the iterated integrals
+(`TauCeti.tendsto_intervalIntegral_of_tendsto_prod`). In particular, for curves `γ i` converging
+jointly to `x` in a topological space and a jointly continuous `H`, the integrals of
+`H t (γ i t)` tend to that of `H t (x t)`
+(`TauCeti.tendsto_intervalIntegral_comp_of_tendsto_prod`). Likewise, for continuous functions
+`G i` of two variables converging jointly on the rectangle `[a, b] × [c, d]`, the iterated integrals
 `∫ s in a..b, ∫ t in c..d, G i (s, t)` converge
 (`TauCeti.tendsto_intervalIntegral_intervalIntegral_of_tendsto_prod`), as used for the rectangle
 integrals of cylinders.
@@ -57,6 +60,22 @@ theorem tendsto_intervalIntegral_of_tendsto_prod {ι E : Type*} [NormedAddCommGr
   have hsnd : Tendsto (fun p : ι × ℝ ↦ p.2) (l ×ˢ 𝓝[[[a, b]]] t) (𝓝[[[a, b]]] t) := tendsto_snd
   exact (((hg t ht).tendsto.comp hsnd).prodMk_nhds (hlim t ht)).mono_right
     (nhds_le_uniformity _)
+
+/-- **Integrals along jointly converging curves.** Let `H : ℝ → X → E` be jointly continuous and
+let the curves `γ i` be eventually continuous on `[a, b]`. If `γ i t` tends to `x t₀` as `i` tends
+along `l` and `t` tends to `t₀` within `[a, b]`, for every `t₀ ∈ [a, b]`, then
+`∫ t in a..b, H t (γ i t) ∂μ` tends to `∫ t in a..b, H t (x t) ∂μ`. -/
+theorem tendsto_intervalIntegral_comp_of_tendsto_prod {ι X E : Type*} [TopologicalSpace X]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure ℝ} [IsLocallyFiniteMeasure μ]
+    {l : Filter ι} [l.IsCountablyGenerated] {H : ℝ → X → E} (hH : Continuous (Function.uncurry H))
+    {γ : ι → ℝ → X} {x : ℝ → X} {a b : ℝ} (hγ : ∀ᶠ i in l, ContinuousOn (γ i) [[a, b]])
+    (hlim : ∀ t ∈ [[a, b]],
+      Tendsto (fun p : ι × ℝ ↦ γ p.1 p.2) (l ×ˢ 𝓝[[[a, b]]] t) (𝓝 (x t))) :
+    Tendsto (fun i ↦ ∫ t in a..b, H t (γ i t) ∂μ) l (𝓝 (∫ t in a..b, H t (x t) ∂μ)) :=
+  tendsto_intervalIntegral_of_tendsto_prod
+    (hγ.mono fun _ hi ↦ hH.comp_continuousOn (continuousOn_id.prodMk hi)) fun t ht ↦
+      (hH.tendsto (t, x t)).comp ((tendsto_snd.mono_right nhdsWithin_le_nhds).prodMk_nhds
+        (hlim t ht))
 
 /-- **Iterated integrals of a jointly converging family.** Let the functions `G i` of two
 variables be eventually continuous. If `G i z` tends to `g z₀` as `i` tends along `l` and `z`
