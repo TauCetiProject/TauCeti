@@ -188,6 +188,23 @@ theorem comap_eq_of_map_maximalIdeal_le {S : Type*} [CommRing S]
   · simpa only [mem_nonunits_comap, hg ⟨x, nonunits_subset hx⟩] using
       hnon _ (hQ (Ideal.mem_map_of_mem _ (coe_mem_nonunits_iff.mp hx)))
 
+/-- The maximal ideal `A.nonunits` of a valuation subring absorbs multiplication by
+elements of `A` on the right: if `y ∈ A.nonunits` and `s ∈ A` then
+`y * s ∈ A.nonunits`. -/
+theorem mem_nonunits_mul (A : ValuationSubring K) {y s : K} (hy : y ∈ A.nonunits)
+    (hs : s ∈ A) : y * s ∈ A.nonunits := by
+  rw [mem_nonunits_iff_exists_mem_maximalIdeal] at hy ⊢
+  obtain ⟨hyA, hy⟩ := hy
+  exact ⟨A.mul_mem _ _ hyA hs, Ideal.mul_mem_right ⟨s, hs⟩ _ hy⟩
+
+/-- The maximal ideal `A.nonunits` of a valuation subring absorbs multiplication by
+elements of `A` on the left: if `s ∈ A` and `y ∈ A.nonunits` then
+`s * y ∈ A.nonunits`. -/
+theorem mem_nonunits_mul_left (A : ValuationSubring K) {y s : K} (hs : s ∈ A)
+    (hy : y ∈ A.nonunits) : s * y ∈ A.nonunits := by
+  rw [mul_comm]
+  exact A.mem_nonunits_mul hy hs
+
 section Pointwise
 
 open scoped Pointwise
