@@ -446,6 +446,22 @@ theorem mapEquiv_symm (e : E ≃ₗ[R] E') :
   ext x
   rw [mapEquiv, LinearEquiv.symm_ofLinearMap, LinearEquiv.coe_ofLinearMap, mapEquiv_apply]
 
+/-- The identity on coefficients induces the identity on cochains. -/
+@[simp]
+theorem mapEquiv_refl :
+    mapEquiv (h := h) (k := k) (LinearEquiv.refl R E) =
+      LinearEquiv.refl R (PolyhedralCochain R h E k) := by
+  ext x
+  simp
+
+/-- Changing coefficients by a composite equivalence is the composite of the changes. -/
+theorem _root_.LinearEquiv.polyhedralCochain_mapEquiv_trans
+    (e : E ≃ₗ[R] E') (f : E' ≃ₗ[R] E'') :
+    mapEquiv (h := h) (k := k) (e.trans f) = (mapEquiv e).trans (mapEquiv f) := by
+  ext x
+  simp only [LinearEquiv.trans_apply, mapEquiv_apply, LinearEquiv.coe_trans, map_comp,
+    LinearMap.comp_apply]
+
 end map
 
 section restrictScalars
