@@ -32,9 +32,9 @@ embeds into their product.
   quotients by its minimal primes.
 * `Ideal.notMem_radical_iff_exists_mem_minimalPrimes_notMem`: an element lies outside `I.radical`
   if and only if some minimal prime over `I` does not contain it.
-* `Ideal.le_nilradical_iff_forall_mem_minimalPrimes`: an ideal lies in the nilradical if and only
+* `Ideal.le_nilradical_iff_forall_mem_minimalPrimes_le`: an ideal lies in the nilradical if and only
   if it lies in every minimal prime.
-* `Ideal.eq_bot_of_forall_mem_minimalPrimes`: in a reduced ring, an ideal contained in every
+* `Ideal.eq_bot_of_forall_mem_minimalPrimes_le`: in a reduced ring, an ideal contained in every
   minimal prime is zero.
 * `Ideal.comap_mem_minimalPrimes_of_ringEquiv`, `minimalPrimes.equivOfRingEquiv`: a ring
   isomorphism `A ≃+* B` identifies the minimal primes of `A` with those of `B`.
@@ -67,14 +67,14 @@ theorem notMem_radical_iff_exists_mem_minimalPrimes_notMem {A : Type*} [CommSemi
 
 /-- An ideal lies in the nilradical if and only if it lies in every minimal prime, since the
 minimal primes intersect in the nilradical. -/
-theorem le_nilradical_iff_forall_mem_minimalPrimes {A : Type*} [CommSemiring A] {J : Ideal A} :
+theorem le_nilradical_iff_forall_mem_minimalPrimes_le {A : Type*} [CommSemiring A] {J : Ideal A} :
     J ≤ nilradical A ↔ ∀ p ∈ minimalPrimes A, J ≤ p := by
   rw [nilradical, Ideal.zero_eq_bot, ← Ideal.sInf_minimalPrimes, le_sInf_iff, minimalPrimes]
 
 /-- In a reduced ring, an ideal contained in every minimal prime is zero. -/
-theorem eq_bot_of_forall_mem_minimalPrimes {A : Type*} [CommSemiring A] [IsReduced A]
+theorem eq_bot_of_forall_mem_minimalPrimes_le {A : Type*} [CommSemiring A] [IsReduced A]
     {J : Ideal A} (h : ∀ p ∈ minimalPrimes A, J ≤ p) : J = ⊥ :=
-  le_bot_iff.1 <| (le_nilradical_iff_forall_mem_minimalPrimes.2 h).trans
+  le_bot_iff.1 <| (le_nilradical_iff_forall_mem_minimalPrimes_le.2 h).trans
     (nilradical_eq_zero A).le
 
 /-- The pullback of a minimal prime along a ring isomorphism is a minimal prime. -/

@@ -16,7 +16,7 @@ Since `Ann_R M` is the contraction of `Ann_S M`, an element of `R` killing `M` l
 `q ∩ R` with `Ann_S M ⊆ q`. So if every irreducible component of `Spec R` lies under a point of
 the closed subset `V(Ann_S M)` of `Spec S`, in the sense that every minimal prime `𝔭` of `R`
 contains `q ∩ R` for such a prime `q`, then `Ann_R M` lies in the intersection of the minimal
-primes, the nilradical of `R` (`Ideal.le_nilradical_iff_forall_mem_minimalPrimes`). When `R` is
+primes, the nilradical of `R` (`Ideal.le_nilradical_iff_forall_mem_minimalPrimes_le`). When `R` is
 reduced, `Ann_R M = 0`. Nothing is claimed about `Ann_S M`: components of `Spec S` meeting no
 such `q` may lie outside `V(Ann_S M)`.
 
@@ -113,7 +113,7 @@ theorem annihilator_eq_bot_of_forall_mem_minimalPrimes_exists_le [IsReduced R]
     (hpt : ∀ p ∈ minimalPrimes R, ∃ y : Ideal S, y.IsPrime ∧ Module.annihilator S M ≤ y ∧
       Disjoint (T : Set R) (y.comap (algebraMap R S)) ∧ p ≤ y.comap (algebraMap R S)) :
     Module.annihilator R M = ⊥ := by
-  refine Ideal.eq_bot_of_forall_mem_minimalPrimes fun p hp ↦ ?_
+  refine Ideal.eq_bot_of_forall_mem_minimalPrimes_le fun p hp ↦ ?_
   obtain ⟨y, hy, hMy, hTy, hpy⟩ := hpt p hp
   obtain ⟨q, hq, -, hqp⟩ :=
     exists_mem_minimalPrimes_le_and_comap_eq_of_isLocalization T e hM hp hMy hTy hpy
