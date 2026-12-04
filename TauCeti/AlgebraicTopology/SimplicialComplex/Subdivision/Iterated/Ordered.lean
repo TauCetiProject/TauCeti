@@ -383,6 +383,19 @@ theorem OrderedSimplicialChain.iteratedSubdivision_succ (n r : ℕ) :
           OrderedSimplicialChain.iteratedSubdivision K R n r :=
   (rfl)
 
+theorem OrderedSimplicialChain.iteratedSubdivision_zero_apply (n : ℕ)
+    (z : OrderedSimplicialChain K R n) :
+    OrderedSimplicialChain.iteratedSubdivision K R n 0 z = z :=
+  (rfl)
+
+theorem OrderedSimplicialChain.iteratedSubdivision_succ_apply (n r : ℕ)
+    (z : OrderedSimplicialChain K R n) :
+    OrderedSimplicialChain.iteratedSubdivision K R n (r + 1) z =
+      OrderedSimplicialChain.subdivision R
+        (subdivisionBarycenter (K.orderedIteratedBarycentricSubdivision r).2) n
+          (OrderedSimplicialChain.iteratedSubdivision K R n r z) :=
+  (rfl)
+
 /-- The degreewise iterated subdivision chain map is the iterated subdivision operator. -/
 @[simp]
 theorem iteratedSubdivisionHomotopyEquiv_hom_f (r n : ℕ) :
@@ -392,7 +405,11 @@ theorem iteratedSubdivisionHomotopyEquiv_hom_f (r n : ℕ) :
           eqToHom (orderedSimplicialChainComplex_X R n).symm := by
   induction r with
   | zero =>
-    change 𝟙 _ = eqToHom (orderedSimplicialChainComplex_X R n) ≫
+    rw [iteratedSubdivisionHomotopyEquiv_zero, HomotopyEquiv.refl_hom, HomologicalComplex.id_f,
+      OrderedSimplicialChain.iteratedSubdivision_zero]
+    -- `sd^0 K` is `K` by definition (`orderedIteratedBarycentricSubdivision_zero`), so this
+    -- `LinearMap.id` is the identity of `C_n(K)`; say so, for `ModuleCat.ofHom_id` to apply.
+    change _ = eqToHom (orderedSimplicialChainComplex_X R n) ≫
       ModuleCat.ofHom (LinearMap.id : OrderedSimplicialChain K R n →ₗ[R] _) ≫
         eqToHom (orderedSimplicialChainComplex_X R n).symm
     simp
@@ -400,6 +417,9 @@ theorem iteratedSubdivisionHomotopyEquiv_hom_f (r n : ℕ) :
     rw [iteratedSubdivisionHomotopyEquiv_succ_hom, HomologicalComplex.comp_f, ih,
       subdivisionChainMap_f, OrderedSimplicialChain.iteratedSubdivision_succ]
     simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
+    -- Both sides are `ofHom (Sd ∘ₗ Sd^r)` up to `ModuleCat.ofHom_comp`; they differ only in
+    -- writing `sd^(r + 1) K` as `sd (sd^r K)`, which holds by definition
+    -- (`orderedIteratedBarycentricSubdivision_succ`).
     rfl
 
 /-- The homotopy inverse of the iterated subdivision chain map is the chain map `λ_r#` induced by
@@ -482,16 +502,18 @@ theorem support_orderedIteratedBarycentricSubdivisionRealizationHomeomorph_subse
       c.val.val := by
   induction r with
   | zero =>
+    rw [OrderedSimplicialChain.iteratedSubdivision_zero_apply] at hd
     obtain rfl := Finset.mem_singleton.1 (Finsupp.support_single_subset hd)
-    exact hx
+    exact (congrArg (fun y : Realization K ↦ y.val.support)
+      (orderedIteratedBarycentricSubdivisionRealizationHomeomorph_zero_apply K x)).trans_subset hx
   | succ r ih =>
     -- The cell `d` occurs in `Sd e` for a cell `e` of `Sd^r c`.
+    rw [OrderedSimplicialChain.iteratedSubdivision_succ_apply] at hd
     set z := OrderedSimplicialChain.iteratedSubdivision K R n r (Finsupp.single c 1)
-    replace hd : d ∈ (OrderedSimplicialChain.subdivision R
-        (subdivisionBarycenter (K.orderedIteratedBarycentricSubdivision r).2) n z).support := hd
     rw [← z.sum_single, Finsupp.sum, map_sum] at hd
     obtain ⟨e, he, hd⟩ := Finsupp.mem_support_finsetSum _ hd
     rw [← Finsupp.smul_single_one, map_smul] at hd
+    rw [orderedIteratedBarycentricSubdivisionRealizationHomeomorph_succ_apply]
     exact ih he (support_orderedBarycentricSubdivisionRealizationHomeomorph_subset _ e
       (Finsupp.support_smul hd) hx)
 
