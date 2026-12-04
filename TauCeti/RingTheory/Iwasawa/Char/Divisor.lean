@@ -222,12 +222,8 @@ theorem finrank_baseChange_le_charDivisor [IsNoetherianRing A] [Module.Finite A 
   -- The structure map extends to a local homomorphism `A_𝔭 → F`, and
   -- `F ⊗_A M = F ⊗_{A_𝔭} M_𝔭`, whose dimension is at most the length of `M_𝔭`.
   let Aₚ := Localization.AtPrime 𝔭.asIdeal
-  have hunit (s : 𝔭.asIdeal.primeCompl) : IsUnit (algebraMap A F s) :=
-    isUnit_iff_ne_zero.mpr fun hs ↦ s.property (hF ▸ RingHom.mem_ker.mpr hs :)
-  let : Algebra Aₚ F := (IsLocalization.lift (M := 𝔭.asIdeal.primeCompl) hunit).toAlgebra
-  have : IsScalarTower A Aₚ F := .of_algebraMap_eq fun a ↦ (IsLocalization.lift_eq hunit a).symm
-  have : IsLocalHom (algebraMap Aₚ F) := IsLocalization.AtPrime.isLocalHom_lift 𝔭.asIdeal hunit
-    fun a ha ↦ Ideal.mem_comap.mpr ((RingHom.mem_ker.mp (hF ▸ ha)).symm ▸ zero_mem _)
+  obtain ⟨_, _, _⟩ :=
+    IsLocalization.AtPrime.exists_algebra_isScalarTower_isLocalHom (S := Aₚ) 𝔭.asIdeal F hF
   have e : F ⊗[Aₚ] LocalizedModule 𝔭.asIdeal.primeCompl M ≃ₗ[F] F ⊗[A] M :=
     (TensorProduct.AlgebraTensorModule.congr (.refl F F)
       (LocalizedModule.isBaseChange 𝔭.asIdeal.primeCompl M).equiv).symm ≪≫ₗ
