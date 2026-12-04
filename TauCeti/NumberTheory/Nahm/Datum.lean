@@ -548,11 +548,7 @@ denominator is `4`. -/
 
 example : IsQuadraticStrongPeriod !![(1 / 2 : ℚ)] 0 0 2 :=
   ⟨two_pos, fun n u ↦ ⟨n 0 * u 0 + u 0 ^ 2, by
-    simp only [Fin.isValue, Int.cast_add, Int.cast_mul, Int.cast_pow, one_div, nsmul_eq_mul,
-      Nat.cast_ofNat, quadraticExponent_def, dotProduct, Finset.univ_unique, Fin.default_eq_zero,
-      Function.comp_apply, Pi.add_apply, Pi.mul_apply, Pi.ofNat_apply, Int.cast_ofNat, mulVec,
-      of_apply, cons_val', cons_val_fin_one, Finset.sum_singleton, zero_mul,
-      Finset.sum_const_zero, add_zero]
+    norm_num [quadraticExponent_def, dotProduct, mulVec]
     ring⟩⟩
 
 example : ¬ IsQuadraticDenominator !![(1 / 2 : ℚ)] 0 0 2 := by
