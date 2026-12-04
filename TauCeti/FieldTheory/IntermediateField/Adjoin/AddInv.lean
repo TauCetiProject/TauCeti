@@ -200,7 +200,7 @@ theorem addInvCharacter_apply_eq_one_iff_forall_mem_adjoin :
   have hext := adjoin_algHom_ext k
     (φ₁ := ((g : Ω →ₐ[k⟮x + x⁻¹⟯] Ω).restrictScalars k).comp k⟮x⟯.val) (φ₂ := k⟮x⟯.val)
     (by rintro _ rfl; exact hg)
-  exact congr($hext ⟨y, hy⟩)
+  simpa using DFunLike.congr_fun hext ⟨y, hy⟩
 
 /-- If `x` already lies in `k(x + x⁻¹)`, the character `δ` is trivial. -/
 theorem addInvCharacter_eq_one_of_mem (hx : x ∈ k⟮x + x⁻¹⟯) : addInvCharacter k x = 1 :=
@@ -238,7 +238,7 @@ theorem addInvCharacter_eq_one_iff [Normal k Ω] :
   obtain ⟨g, hg⟩ := (Normal.minpoly_eq_iff_mem_orbit Ω).1 hconj.symm
   have hgx : g x = x⁻¹ := by simpa only [AlgEquiv.smul_def] using hg
   have hxx : x⁻¹ = x :=
-    hgx.symm.trans ((addInvCharacter_apply_eq_one_iff g).1 (DFunLike.congr_fun h g))
+    hgx.symm.trans ((addInvCharacter_apply_eq_one_iff g).1 (by rw [h, MonoidHom.one_apply]))
   rcases inv_eq_self₀.1 hxx with rfl | rfl | rfl
   · exact hx (neg_mem (one_mem L))
   · exact hx0 rfl
