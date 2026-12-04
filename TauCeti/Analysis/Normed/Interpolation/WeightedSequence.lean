@@ -620,8 +620,7 @@ theorem kMethodENorm_weightedLp_of_sumSpaceEmbed_eq_single
     ring
   rw [kMethodENorm_def, eLpNorm_congr_ae h, eLpNorm_const_smul,
     eLpNorm_comp_mul_left_multHaar (phi θ) hρ, Real.eNorm_of_nonneg (by positivity),
-    kMethodConst_def]
-  rfl
+    kMethodConst_def, phi.eq_unfold]
 
 /-! ### The isomorphism with `ℓ^q` -/
 
