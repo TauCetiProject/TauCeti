@@ -101,26 +101,17 @@ theorem hom_localVAdd_appLE {U : T'.Opens} (D : LocalLiftDerivation i a f U)
 theorem restrictLE_localVAdd {U V : T'.Opens} (hVU : V ≤ U) (D : LocalLiftDerivation i a f U)
     (b : ThickeningLift (i ∣_ U) ((i ⁻¹ᵁ U).ι ≫ a) f (U.ι ≫ h)) :
     restrictLE hVU (D +ᵥ b) = LocalLiftDerivation.restrict hVU D +ᵥ restrictLE hVU b := by
-  have hb := restrictLE_hom hVU b
-  have hDb := restrictLE_hom hVU (D +ᵥ b)
   refine ThickeningLift.ext <| Scheme.Hom.ext_of_appLE_eq_appLE (hom_base_eq _ _)
     fun W U'' e e' x ↦ ?_
   have e₀ : U'' ≤ (restrictLE hVU b).hom ⁻¹ᵁ W := le_preimage_hom _ _ e
-  have e₁ : U'' ≤ T'.homOfLE hVU ⁻¹ᵁ (T'.homOfLE hVU ''ᵁ U'') :=
-    ((T'.homOfLE hVU).preimage_image_eq U'').ge
-  have e₂ : T'.homOfLE hVU ''ᵁ U'' ≤ b.hom ⁻¹ᵁ W := by
+  have e₁ : T'.homOfLE hVU ''ᵁ U'' ≤ b.hom ⁻¹ᵁ W := by
     refine ((T'.homOfLE hVU).image_mono e₀).trans ?_
-    rw [hb, Scheme.Hom.comp_preimage]
+    rw [restrictLE_hom, Scheme.Hom.comp_preimage]
     exact (T'.homOfLE hVU).image_preimage_le _
-  have e₃ : T'.homOfLE hVU ''ᵁ U'' ≤ (D +ᵥ b).hom ⁻¹ᵁ W := le_preimage_hom _ _ e₂
-  rw [Scheme.Hom.congr_appLE _ hDb W U'' e (by rw [← hDb]; exact e),
-    ← Scheme.Hom.appLE_comp_appLE _ _ _ _ _ e₃ e₁, CommRingCat.comp_apply,
-    hom_localVAdd_appLE _ _ e₂, map_add, hom_localVAdd_appLE _ _ e₀,
-    Scheme.Hom.congr_appLE _ hb W U'' e₀ (by rw [← hb]; exact e₀),
-    ← Scheme.Hom.appLE_comp_appLE _ _ _ _ _ e₂ e₁, CommRingCat.comp_apply,
-    LocalLiftDerivation.toLiftDerivation_apply, LocalLiftDerivation.toLiftDerivation_apply,
-    Scheme.homOfLE_appLE, Scheme.Opens.sectionsEquiv_apply, Scheme.Opens.sectionsEquiv_apply,
-    LocalLiftDerivation.restrict_val]
+  rw [restrictLE_hom_appLE hVU _ e (le_preimage_hom _ _ e₁), hom_localVAdd_appLE _ _ e₁,
+    hom_localVAdd_appLE _ _ e₀, restrictLE_hom_appLE hVU _ e₀ e₁, map_add]
+  simp only [LocalLiftDerivation.toLiftDerivation_apply, Scheme.Opens.ι_appIso_hom_apply,
+    Scheme.homOfLE_appLE, LocalLiftDerivation.restrict_val]
   exact congrArg (_ + ·) (D.apply_map_self _ _ _ x).symm
 
 /-- The zero local derivation acts trivially. -/
