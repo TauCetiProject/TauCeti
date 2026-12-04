@@ -50,7 +50,8 @@ operator topologies as soon as the operators themselves do.
   gives more than continuity in `L²(E, μ)`: for every `δ > 0`, the quadratic forms
   `q_y(x) = re ⟪P y x, x⟫` on `H^m(M; E)` satisfy `|q_y - q_{y₀}| ≤ δ q_{y₀}` for `y` near `y₀`
   (`TauCeti.IsSectionClassicalElliptic.eventually_abs_re_inner_sub_le`). If moreover every `A y`
-  is strictly positive, then for `0 ≤ θ ≤ 1` and every `ε > 0`, for `y` near `y₀`
+  is self-adjoint with compact resolvent, then `A y` is strictly positive for `y` near `y₀`, and
+  for `0 ≤ θ ≤ 1` and every `ε > 0`, for `y` near `y₀`
   `(1 - ε) A_{y₀}^{-θ} ≤ A_y^{-θ} ≤ (1 + ε) A_{y₀}^{-θ}` as positive operators
   (`TauCeti.IsSectionClassicalElliptic.eventually_smul_negPow_le_and_negPow_le_smul`), so the
   quadratic forms of the fractional powers `A_y^{-θ}` are continuous at `y₀` relative to the norm
@@ -381,12 +382,6 @@ variable {X : Type*} [TopologicalSpace X]
     (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ (P y) hm.le))
   (h : ∀ y, (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ (P y)
     hm.le).HasCompactResolvent)
-  (hpos : ∀ y (u : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
-      (P y) hm.le).domain),
-    0 ≤ RCLike.re ⟪sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
-      (P y) hm.le u, (u : LpSection ℂ V E 2 μ)⟫_ℂ)
-  (hker : ∀ y, (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ (P y)
-    hm.le).ker = ⊥)
 
 /-- **The quadratic forms of a continuous family are relatively close.** On a compact manifold,
 let `y ↦ P y` be a family of classical pseudodifferential operators `Γ(E) → Γ(E)` of order `m > 0`
@@ -461,13 +456,13 @@ theorem IsSectionClassicalElliptic.eventually_abs_re_inner_sub_le
     (le_max_right C 0) (fun u ↦ (hC u).trans (mul_le_mul_of_nonneg_right (le_max_left C 0)
       (norm_nonneg _))) L hL w).trans (mul_le_mul_of_nonneg_right hy.le hP₀)
 
-include hA h hpos hker in
+include hA h in
 /-- **Relative continuity of the fractional powers in a parameter.** On a compact manifold, let
 `y ↦ P y` be a family of classical pseudodifferential operators `Γ(E) → Γ(E)` of order `m > 0`
-whose realizations `A y` in `L²(E, μ)` are self-adjoint with compact resolvent and strictly
-positive, with `P y₀` elliptic and the extensions `H^{m/2}(M; E) → H^{m/2 - m}(M; E)` of the `P y`
-continuous in `y` at `y₀` in the operator norm. Then for `0 ≤ θ ≤ 1` and every `ε > 0`, for all `y`
-near `y₀`,
+whose realizations `A y` in `L²(E, μ)` are self-adjoint with compact resolvent, with `P y₀`
+elliptic, `A y₀` strictly positive and the extensions `H^{m/2}(M; E) → H^{m/2 - m}(M; E)` of the
+`P y` continuous in `y` at `y₀` in the operator norm. Then `A y` is strictly positive for `y` near
+`y₀`, and for `0 ≤ θ ≤ 1` and every `ε > 0`, for all `y` near `y₀`,
 
 `(1 - ε) A_{y₀}^{-θ} ≤ A_y^{-θ} ≤ (1 + ε) A_{y₀}^{-θ}`
 
@@ -479,6 +474,12 @@ the Sobolev scale that the continuity of `A_y^{-θ}` in the operator norm of `L�
 theorem IsSectionClassicalElliptic.eventually_smul_negPow_le_and_negPow_le_smul
     (hP : ∀ y, P y ∈ sectionClassicalPseudodifferentialOperators m) {y₀ : X}
     (hPe : IsSectionClassicalElliptic m (P y₀))
+    (hpos₀ : ∀ u : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
+        (P y₀) hm.le).domain,
+      0 ≤ RCLike.re ⟪sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
+        (P y₀) hm.le u, (u : LpSection ℂ V E 2 μ)⟫_ℂ)
+    (hker₀ : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ (P y₀)
+      hm.le).ker = ⊥)
     (hc : ContinuousAt (fun y ↦ sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b (P y)
       (((1 / 2 : ℝ≥0) : ℝ) * m) (((1 / 2 : ℝ≥0) : ℝ) * m - m)) y₀) {θ : ℝ≥0} (hθ : θ ≤ 1) {ε : ℝ}
     (hε : 0 < ε) :
@@ -497,23 +498,35 @@ theorem IsSectionClassicalElliptic.eventually_smul_negPow_le_and_negPow_le_smul
   have hδ1 : δ < 1 := (min_le_right _ _).trans_lt one_half_lt_one
   obtain ⟨hk₁, hk₂⟩ := one_sub_le_inv_rpow_and_inv_rpow_le hδ (min_le_right _ _) (min_le_left _ _)
     (θ := θ) (mod_cast hθ)
-  filter_upwards [hPe.eventually_abs_re_inner_sub_le hm hP (hA y₀) (h y₀) (hpos y₀) (hker y₀) hc
-    hδ] with y hy
-  -- `A_y ≤ (1 + δ) A_{y₀}` and `(1 - δ) A_{y₀} ≤ A_y` as forms on the common domain `H^m(M; E)`.
+  filter_upwards [hPe.eventually_abs_re_inner_sub_le hm hP (hA y₀) (h y₀) hpos₀ hker₀ hc hδ]
+    with y hy
+  -- `(1 - δ) A_{y₀} ≤ A_y` as forms on the common domain `H^m(M; E)`.
+  have hle (u : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ (P y)
+      hm.le).domain) :
+      (1 - δ) * RCLike.re ⟪sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ
+          hρψ (P y₀) hm.le (Submodule.inclusion (domain_sectionChartSobolevRealization_eq hμ he ψ t
+            ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ (P y) hm.le (P y₀)).le u),
+          (u : LpSection ℂ V E 2 μ)⟫_ℂ ≤
+        RCLike.re ⟪sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ (P y)
+          hm.le u, (u : LpSection ℂ V E 2 μ)⟫_ℂ := by
+    obtain ⟨x, hx₁, hx₂⟩ := exists_re_inner_sectionChartSobolevRealization_eq hm (P y) (P y₀) u
+    rw [hx₁, hx₂]
+    linarith [(abs_le.1 (hy x)).1]
+  -- Hence `A_y` is strictly positive, and `A_y ≤ (1 + δ) A_{y₀}` and `(1 - δ) A_{y₀} ≤ A_y` give
+  -- the comparison of the powers.
   have h₁ := LinearPMap.inv_rpow_smul_negPow_le_negPow (hA := hA y₀) (h := h y₀) (hB := hA y)
-    (hBc := h y) (hpos y) (hker y) (domain_sectionChartSobolevRealization_eq
+    (hBc := h y) (fun u ↦ (mul_nonneg (sub_pos.2 hδ1).le (hpos₀ _)).trans (hle u))
+    (LinearPMap.ker_eq_bot_of_mul_re_inner_le (hA y₀) (h y₀) hpos₀ hker₀ _ (sub_pos.2 hδ1) hle)
+    (domain_sectionChartSobolevRealization_eq
       hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ (P y₀) hm.le (P y)).le (c := 1 + δ)
     (by positivity) (fun u ↦ by
       obtain ⟨x, hx₁, hx₂⟩ := exists_re_inner_sectionChartSobolevRealization_eq hm (P y₀) (P y) u
       rw [hx₁, hx₂]
       linarith [(abs_le.1 (hy x)).2]) hθ
   have h₂ := LinearPMap.inv_rpow_smul_negPow_le_negPow (hA := hA y) (h := h y) (hB := hA y₀)
-    (hBc := h y₀) (hpos y₀) (hker y₀) (domain_sectionChartSobolevRealization_eq
+    (hBc := h y₀) hpos₀ hker₀ (domain_sectionChartSobolevRealization_eq
       hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ (P y) hm.le (P y₀)).le (c := (1 - δ)⁻¹)
-    (inv_pos.2 (sub_pos.2 hδ1)) (fun u ↦ by
-      obtain ⟨x, hx₁, hx₂⟩ := exists_re_inner_sectionChartSobolevRealization_eq hm (P y) (P y₀) u
-      rw [hx₁, hx₂, le_inv_mul_iff₀ (sub_pos.2 hδ1)]
-      linarith [(abs_le.1 (hy x)).1]) hθ
+    (inv_pos.2 (sub_pos.2 hδ1)) (fun u ↦ (le_inv_mul_iff₀ (sub_pos.2 hδ1)).2 (hle u)) hθ
   rw [inv_inv] at h₂
   have hk₀ : 0 < (1 - δ) ^ (θ : ℝ) := Real.rpow_pos_of_pos (sub_pos.2 hδ1) _
   refine ⟨(smul_le_smul_of_nonneg_right hk₁ (LinearPMap.negPow_nonneg _)).trans h₁, ?_⟩
@@ -526,7 +539,7 @@ theorem IsSectionClassicalElliptic.eventually_smul_negPow_le_and_negPow_le_smul
         smul_le_smul_of_nonneg_left h₂ (inv_nonneg.2 hk₀.le)
     _ ≤ _ := smul_le_smul_of_nonneg_right hk₂ (LinearPMap.negPow_nonneg _)
 
-include hA h hpos hker in
+include hA h in
 /-- **Continuity of the fractional powers relative to a negative Sobolev norm.** Under the
 hypotheses of
 `TauCeti.IsSectionClassicalElliptic.eventually_smul_negPow_le_and_negPow_le_smul`, for `0 ≤ θ ≤ 1`
@@ -536,6 +549,12 @@ there is `C` such that for every `ε > 0`, for all `y` near `y₀` and all smoot
 theorem IsSectionClassicalElliptic.exists_eventually_abs_re_inner_negPow_sub_le
     (hP : ∀ y, P y ∈ sectionClassicalPseudodifferentialOperators m) {y₀ : X}
     (hPe : IsSectionClassicalElliptic m (P y₀))
+    (hpos₀ : ∀ u : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
+        (P y₀) hm.le).domain,
+      0 ≤ RCLike.re ⟪sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
+        (P y₀) hm.le u, (u : LpSection ℂ V E 2 μ)⟫_ℂ)
+    (hker₀ : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ (P y₀)
+      hm.le).ker = ⊥)
     (hc : ContinuousAt (fun y ↦ sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b (P y)
       (((1 / 2 : ℝ≥0) : ℝ) * m) (((1 / 2 : ℝ≥0) : ℝ) * m - m)) y₀) {θ : ℝ≥0} (hθ : θ ≤ 1) :
     ∃ C, ∀ ε > 0, ∀ᶠ y in 𝓝 y₀, ∀ u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯,
@@ -547,16 +566,16 @@ theorem IsSectionClassicalElliptic.exists_eventually_abs_re_inner_negPow_sub_le
           ContMDiffSection.toLp 2 μ u⟫_ℂ| ≤
         ε * C * ‖toSectionChartSobolevSpace he ψ t ρ hρ b (-(((θ / 2 : ℝ≥0) : ℝ) * m)) u‖ ^ 2 := by
   set A₀ := sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ (P y₀) hm.le
-  obtain ⟨C, hC⟩ := hPe.exists_norm_negPow_toLp_le hm (hA y₀) (h y₀) (hpos y₀) (hker y₀) (hP y₀)
+  obtain ⟨C, hC⟩ := hPe.exists_norm_negPow_toLp_le hm (hA y₀) (h y₀) hpos₀ hker₀ (hP y₀)
     (θ / 2) (r := -(((θ / 2 : ℝ≥0) : ℝ) * m)) (by simp)
   refine ⟨C ^ 2, fun ε hε ↦ ?_⟩
-  filter_upwards [hPe.eventually_smul_negPow_le_and_negPow_le_smul hm hA h hpos hker hP hc hθ hε]
-    with y hy u
+  filter_upwards [hPe.eventually_smul_negPow_le_and_negPow_le_smul hm hA h hP hpos₀ hker₀ hc hθ
+    hε] with y hy u
   set f := ContMDiffSection.toLp 2 μ u
   -- `re ⟪A_{y₀}^{-θ} f, f⟫ = ‖A_{y₀}^{-θ/2} f‖² ≤ C² ‖u‖²_{H^{-θ m / 2}}`.
   have hS : RCLike.re ⟪A₀.negPow (hA y₀) (h y₀) θ f, f⟫_ℂ =
       ‖A₀.negPow (hA y₀) (h y₀) (θ / 2) f‖ ^ 2 :=
-    LinearPMap.re_inner_negPow_apply_eq_norm_sq (hpos y₀) θ f
+    LinearPMap.re_inner_negPow_apply_eq_norm_sq hpos₀ θ f
   have hSC : RCLike.re ⟪A₀.negPow (hA y₀) (h y₀) θ f, f⟫_ℂ ≤
       C ^ 2 * ‖toSectionChartSobolevSpace he ψ t ρ hρ b (-(((θ / 2 : ℝ≥0) : ℝ) * m)) u‖ ^ 2 := by
     rw [hS, ← mul_pow]
