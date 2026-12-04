@@ -70,6 +70,13 @@ through the periodic-resolution calculations `Rep.FiniteCyclicGroup.groupCohomol
 
 ## Main results
 
+* `Rep.FiniteCyclicGroup.norm_comp_apply_sub_id_eq_zero` and
+  `Rep.FiniteCyclicGroup.apply_sub_id_comp_norm_eq_zero`: the norm and `ρ(g) - 𝟙` compose to zero in
+  both orders, using Mathlib lemmas `Representation.norm_comp_self` and
+  `Representation.self_comp_norm`.
+  On trivial coefficients the norm is multiplication by the group order, by
+  `Rep.norm_trivial_hom_apply` from `TauCeti.RepresentationTheory.Invariants`.
+
 * `Rep.FiniteCyclicGroup.natCard_tateCohomology_eq_of_modEq`: Tate degrees congruent modulo two
   have the same cardinality. This is the form the Herbrand quotient is computed with.
 * `Rep.FiniteCyclicGroup.shortExact_map_periodicFunctor`: a short exact sequence of
@@ -97,6 +104,22 @@ universe u
 open CategoryTheory LinearMap Rep
 
 namespace Rep.FiniteCyclicGroup
+
+section Norm
+
+variable {R G : Type*} [Semiring R] [Group G] [Fintype G] (M : Rep R G) (g : G)
+
+/-- The norm annihilates the image of `ρ(g) - 𝟙` for any element `g` of a finite group. -/
+@[simp]
+theorem norm_comp_apply_sub_id_eq_zero : M.ρ.norm ∘ₗ (M.ρ g - LinearMap.id) = 0 := by
+  rw [LinearMap.comp_sub, Representation.norm_comp_self, LinearMap.comp_id, sub_self]
+
+/-- The norm takes values fixed by `g`, so composing it with `ρ(g) - 𝟙` gives zero. -/
+@[simp]
+theorem apply_sub_id_comp_norm_eq_zero : (M.ρ g - LinearMap.id) ∘ₗ M.ρ.norm = 0 := by
+  rw [LinearMap.sub_comp, Representation.self_comp_norm, LinearMap.id_comp, sub_self]
+
+end Norm
 
 section Generator
 
@@ -442,7 +465,8 @@ noncomputable def periodicScIsoOdd {j : ℕ} (hj : Odd j) :
   (HomologicalComplex.shortComplexFunctor (ModuleCat R) (ComplexShape.down ℕ) j).mapIso
       (periodicFunctorObjIso (R := R) (G := G) (g := g) M) ≪≫
     HomologicalComplex.alternatingConstScIsoOdd (ModuleCat.of R M.V)
-    (by ext; simp [sub_hom, applyAsHom, norm]) (by ext; simp [sub_hom, applyAsHom, norm])
+    (ModuleCat.hom_ext (apply_sub_id_comp_norm_eq_zero M g))
+    (ModuleCat.hom_ext (norm_comp_apply_sub_id_eq_zero M g))
     (fun _ _ => ComplexShape.down_nat_odd_add) down_rel_prev
     (down_rel_next (by rintro rfl; simp at hj)) hj
 
@@ -453,7 +477,8 @@ noncomputable def periodicScIsoEven {j : ℕ} (hj : Even j) (hj0 : j ≠ 0) :
   (HomologicalComplex.shortComplexFunctor (ModuleCat R) (ComplexShape.down ℕ) j).mapIso
       (periodicFunctorObjIso (R := R) (G := G) (g := g) M) ≪≫
     HomologicalComplex.alternatingConstScIsoEven (ModuleCat.of R M.V)
-    (by ext; simp [sub_hom, applyAsHom, norm]) (by ext; simp [sub_hom, applyAsHom, norm])
+    (ModuleCat.hom_ext (apply_sub_id_comp_norm_eq_zero M g))
+    (ModuleCat.hom_ext (norm_comp_apply_sub_id_eq_zero M g))
     (fun _ _ => ComplexShape.down_nat_odd_add) down_rel_prev (down_rel_next hj0) hj
 
 /-- The odd-degree identification `periodicScIsoOdd` is the identity on the first object. -/
