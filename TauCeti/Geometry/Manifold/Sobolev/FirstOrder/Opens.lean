@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Sobolev.FirstOrder
 import TauCeti.Geometry.Manifold.ExtChartAt
+import TauCeti.Geometry.Manifold.Measure.MemLpLoc.Opens
 
 /-!
 # Restriction and locality of first-order local Sobolev functions on a manifold
@@ -20,7 +21,8 @@ membership is local: it holds when it holds on the open sets of some cover
 proof reads the restriction near a point in the restricted chart `(chartAt H z).restr U`, which
 lies in the maximal atlas of `M` and has the target of the inherited chart
 (`TopologicalSpace.Opens.extend_restr_chartAt_target`), and then uses the independence of the
-atlas (`TauCeti.memW1pLoc_extend_of_forall_exists`).
+atlas (`TauCeti.memW1pLoc_extend_of_forall_exists`), as for local `Lᵖ` functions in
+`TauCeti.Geometry.Manifold.Measure.MemLpLoc.Opens`.
 
 These are the restriction and locality properties of `SobolevMapsBetweenManifolds` §4.1.
 
@@ -51,16 +53,6 @@ theorem MemW1pLocM.comp_subtypeVal [OpensMeasurableSpace E] (hu : MemW1pLocM I p
     (interior_mono (U.extChartAt_target_subset x))
   simp only [Function.comp_apply, U.coe_extChartAt_symm_apply x (interior_subset hy)]
 
-omit [MeasureSpace E] in
-/-- The chart `chartAt H z` restricted to an open set `U ∋ z` has the same extended target as the
-chart at `z` that `U` inherits from `M`. -/
-theorem _root_.TopologicalSpace.Opens.extend_restr_chartAt_target (U : Opens M) {z : M}
-    (hzU : z ∈ U) :
-    (((chartAt H z).restr U).extend I).target = (extChartAt I (⟨z, hzU⟩ : U)).target := by
-  rw [U.extChartAt_target_eq]
-  ext w
-  simp [U.isOpen.interior_eq, and_assoc, and_comm, and_left_comm]
-
 /-- **Locality.** On a boundaryless `C¹` manifold, a function is in `W^{1,p}_loc(M; F)` when every
 point has an open neighbourhood `U` on which its restriction is in `W^{1,p}_loc(U; F)`. -/
 theorem memW1pLocM_of_forall_exists_opens [FiniteDimensional ℝ E] [BorelSpace E]
@@ -81,9 +73,7 @@ theorem memW1pLocM_of_forall_exists_opens [FiniteDimensional ℝ E] [BorelSpace 
     Opens.ext (U.extend_restr_chartAt_target hzU)
   rw [hΩ]
   refine hz.congr fun w hw ↦ ?_
-  rw [Function.comp_apply, Function.comp_apply, Function.comp_apply,
-    U.coe_extChartAt_symm_apply _ hw]
-  rfl
+  simp only [Function.comp_apply, U.extend_restr_chartAt_symm_apply hzU hw]
 
 /-- **Locality.** On a boundaryless `C¹` manifold, `W^{1,p}_loc(M; F)` membership is membership of
 the restrictions to the open sets of some open cover. -/
