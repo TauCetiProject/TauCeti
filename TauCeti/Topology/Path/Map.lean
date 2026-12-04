@@ -12,7 +12,8 @@ public import Mathlib.Topology.Path
 
 Mathlib's `Path.map'` transports a path along a map that is only continuous on the range of the
 path, and records the coercion of the image path only for its continuous special case
-`Path.map` (`Path.map_coe`). This file supplies the corresponding statement for `Path.map'`.
+`Path.map` (`Path.map_coe`). This file supplies the corresponding statement for `Path.map'`, and
+the extension of an image path to the real line (`Path.extend_map`).
 
 It also records that a map carries the concatenation of two composable paths onto the
 concatenation of two composable paths exactly when it carries each path onto the corresponding
@@ -43,6 +44,13 @@ variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] {x y : X}
 theorem map'_coe (γ : Path x y) {f : X → Y} (h : ContinuousOn f (Set.range γ)) :
     ⇑(γ.map' h) = f ∘ γ :=
   rfl
+
+/-- Extending the image of a path along a continuous map `f` to the real line is the composite of
+`f` with the extension of the path. -/
+@[simp]
+theorem extend_map (γ : Path x y) {f : X → Y} (h : Continuous f) (t : ℝ) :
+    (γ.map h).extend t = f (γ.extend t) :=
+  (rfl)
 
 /-- A map `f` carries the concatenation `Γ.trans Γ'` onto `γ.trans γ'` if and only if it
 carries `Γ` onto `γ` and `Γ'` onto `γ'`. -/
