@@ -31,6 +31,9 @@ Laplacian at `R²` is the projection
 
 onto the products of eigenfunctions with eigenvalue of `L_{M × N}` at most `R²`. This file shows:
 
+* only finitely many pairs `(i, j)` are kept by `Π_R`
+  (`TauCeti.Manifold.SobolevH1.finite_setOf_add_add_one_le`), so `Π_R` is the projection onto the
+  `Finset` of those pairs, to which the amplification formulas below apply;
 * `Π_R` has finite rank
   (`TauCeti.Manifold.SobolevH1.hasFiniteRange_projection_setOf_add_add_one_le`);
 * every bounded operator `T` on `L²(M × N)` is approximated by `T ∘ Π_R` in the operator norm from
@@ -87,6 +90,19 @@ variable
   {b' : HilbertBasis κ ℝ (Lp ℝ 2 (riemannianVolume J N))}
   {u : ι → C^∞⟮I, M; ℝ⟯} {v : κ → C^∞⟮J, N; ℝ⟯} {μ : ι → ℝ} {ν : κ → ℝ}
 
+/-- **Finiteness of the product spectral truncation indices.** Let `uᵢ` and `vⱼ` be smooth
+eigenfunctions, `Δ uᵢ = -μᵢ uᵢ` and `Δ vⱼ = -νⱼ vⱼ`, whose classes form Hilbert bases `b` of `L²(M)`
+and `b'` of `L²(N)`. Then only finitely many pairs `(i, j)` satisfy `μᵢ + νⱼ + 1 ≤ C`. -/
+theorem finite_setOf_add_add_one_le (hu : ∀ i, toLp (ofSmooth (u i)) = b i)
+    (hμ : ∀ i, smoothLaplaceBeltrami I M (u i) = -μ i • u i)
+    (hv : ∀ j, toLp (ofSmooth (v j)) = b' j)
+    (hν : ∀ j, smoothLaplaceBeltrami J N (v j) = -ν j • v j)
+    (C : ℝ) : {p : ι × κ | μ p.1 + ν p.2 + 1 ≤ C}.Finite :=
+  finite_setOf_add_one_le (μ := fun p ↦ μ p.1 + ν p.2)
+    (toLp_ofSmooth_prod_mul_eq_mapₗᵢ_tensorProduct hu hv)
+    (fun p ↦ ofSmooth_mem_weakEigenspace_of_smoothLaplaceBeltrami_eq
+      (Manifold.smoothLaplaceBeltrami_prod_mul_of_eq_neg_smul (hμ p.1) (hν p.2))) C
+
 /-- **The spectral truncation of the product Laplacian has finite rank.** Let `uᵢ` and `vⱼ` be
 smooth eigenfunctions, `Δ uᵢ = -μᵢ uᵢ` and `Δ vⱼ = -νⱼ vⱼ`, whose classes form Hilbert bases `b` of
 `L²(M)` and `b'` of `L²(N)`. In the product basis `B` of `L²(M × N)`, the projection onto the
@@ -100,10 +116,7 @@ theorem hasFiniteRange_projection_setOf_add_add_one_le (hu : ∀ i, toLp (ofSmoo
         {p | μ p.1 + ν p.2 + 1 ≤ C} :
       Lp ℝ 2 (riemannianVolume (I.prod J) (M × N)) →ₗ[ℝ]
         Lp ℝ 2 (riemannianVolume (I.prod J) (M × N))).HasFiniteRange :=
-  hasFiniteRange_projection_setOf_add_one_le (μ := fun p ↦ μ p.1 + ν p.2)
-    (toLp_ofSmooth_prod_mul_eq_mapₗᵢ_tensorProduct hu hv)
-    (fun p ↦ ofSmooth_mem_weakEigenspace_of_smoothLaplaceBeltrami_eq
-      (Manifold.smoothLaplaceBeltrami_prod_mul_of_eq_neg_smul (hμ p.1) (hν p.2))) C
+  HilbertBasis.hasFiniteRange_projection _ _ (finite_setOf_add_add_one_le hu hμ hv hν C)
 
 /-- **The spectral truncation estimate on a closed product.** Let `uᵢ` and `vⱼ` be smooth
 eigenfunctions, `Δ uᵢ = -μᵢ uᵢ` and `Δ vⱼ = -νⱼ vⱼ`, whose classes form Hilbert bases `b` of `L²(M)`

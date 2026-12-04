@@ -40,6 +40,8 @@ and then every truncation `Π_R f` is a finite combination of smooth eigenfuncti
 
 ## Main results
 
+* `TauCeti.Manifold.SobolevH1.finite_setOf_add_one_le`: only finitely many indices are kept by
+  `Π_R`.
 * `TauCeti.Manifold.SobolevH1.hasFiniteRange_projection_setOf_add_one_le`: the truncation `Π_R`
   has finite rank.
 * `TauCeti.Manifold.SobolevH1.projection_setOf_add_one_le_apply_mem`: its values are the values in
@@ -77,9 +79,10 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 /-! ### Finite rank -/
 
-/-- Only finitely many eigenvalues `μᵢ + 1` of the shifted Laplacian in an eigenbasis lie below
-any bound. -/
-private theorem finite_setOf_add_one_le (hu : ∀ i, toLp (u i) = b i)
+/-- **Finiteness of the spectral truncation indices.** If a Hilbert basis `b` of `L²(M)` consists of
+the values of weak eigenfunctions `uᵢ` with eigenvalues `μᵢ`, then only finitely many eigenvalues
+`μᵢ + 1` of the shifted Laplacian `Δ⁺ + 1` lie below any bound `C`. -/
+theorem finite_setOf_add_one_le (hu : ∀ i, toLp (u i) = b i)
     (hμ : ∀ i, u i ∈ weakEigenspace I M (μ i)) (C : ℝ) : {i | μ i + 1 ≤ C}.Finite := by
   have hon : Orthonormal ℝ (toLp ∘ u) := by
     simpa only [Function.comp_def, hu] using b.orthonormal
