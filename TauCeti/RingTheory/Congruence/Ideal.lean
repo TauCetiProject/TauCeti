@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.Ideal.Maps
 `Ideal.toRingCon` uses `ringConGen` to identify every element of an ideal with zero.
 For a two-sided ideal, `Ideal.toRingCon_iff` describes this congruence by adding ideal elements.
 In the other direction, `RingCon.zeroIdeal` uses `RingHom.ker` on the quotient map.
+The two constructions form the Galois connection `Ideal.gc_toRingCon`.
 -/
 
 public section
@@ -28,12 +29,12 @@ def RingCon.zeroIdeal (c : RingCon R) : Ideal R :=
   RingHom.ker c.mk'
 
 /-- The underlying set of `c.zeroIdeal` is the zero class of `c`. -/
-@[simp] theorem RingCon.zeroIdeal_eq_setOf (c : RingCon R) : (c.zeroIdeal : Set R) = {a | c a 0} :=
+@[simp] theorem RingCon.coe_zeroIdeal (c : RingCon R) : (c.zeroIdeal : Set R) = {a | c a 0} :=
   Set.ext fun _ ↦ RingHom.mem_ker.trans c.eq
 
 /-- An element belongs to `c.zeroIdeal` exactly when it is related to `0` by `c`. -/
 @[simp] theorem RingCon.mem_zeroIdeal_iff (c : RingCon R) {a : R} : a ∈ c.zeroIdeal ↔ c a 0 :=
-  Set.ext_iff.mp c.zeroIdeal_eq_setOf a
+  Set.ext_iff.mp c.coe_zeroIdeal a
 
 /-- The Bourne congruence of `I` is contained in `c` exactly when `I` lies in its zero class. -/
 @[simp] theorem Ideal.toRingCon_le_iff (I : Ideal R) {c : RingCon R} :
@@ -42,17 +43,23 @@ def RingCon.zeroIdeal (c : RingCon R) : Ideal R :=
   exact ⟨fun h x hx ↦ c.mem_zeroIdeal_iff.mpr (h x 0 ⟨hx, rfl⟩),
     fun h x y ⟨hx, hy⟩ ↦ hy ▸ c.mem_zeroIdeal_iff.mp (h hx)⟩
 
+/-- The Bourne congruence and the zero-class ideal form a Galois connection. -/
+theorem Ideal.gc_toRingCon : GaloisConnection (Ideal.toRingCon (R := R)) RingCon.zeroIdeal :=
+  fun I _ ↦ I.toRingCon_le_iff
+
+/-- Every member of `I` is related to zero in `I.toRingCon`. -/
+theorem Ideal.toRingCon_of_mem (I : Ideal R) {a : R} (ha : a ∈ I) : I.toRingCon a 0 :=
+  I.toRingCon.mem_zeroIdeal_iff.mp ((Ideal.gc_toRingCon.le_u_l I) ha)
+
 /-- An equality after adding elements of `I` gives a relation in `I.toRingCon`. This direction
 does not require `I` to be two-sided. -/
 theorem Ideal.toRingCon_of_add_eq_add (I : Ideal R) {a b i j : R}
     (hi : i ∈ I) (hj : j ∈ I) (h : a + i = b + j) : I.toRingCon a b := by
-  have hI : I ≤ I.toRingCon.zeroIdeal := (I.toRingCon_le_iff).mp le_rfl
   have hadd (x : R) {k : R} (hk : k ∈ I) : I.toRingCon (x + k) x := by
-    have hz : I.toRingCon k 0 := I.toRingCon.mem_zeroIdeal_iff.mp (hI hk)
-    simpa only [add_zero] using I.toRingCon.add (I.toRingCon.refl x) hz
+    simpa only [add_zero] using I.toRingCon.add (I.toRingCon.refl x) (I.toRingCon_of_mem hk)
   exact I.toRingCon.trans (I.toRingCon.symm (hadd a hi)) (h.symm ▸ hadd b hj)
 
--- Not @[simp]: the criterion introduces two existential witnesses.
+-- Intentionally not a simp lemma: expanding this relation introduces two existential witnesses.
 /-- For a two-sided ideal `I`, elements are related by `I.toRingCon` exactly when they
 can be made equal by adding possibly different elements of `I` (the Bourne criterion).
 See Bourne, *On the homomorphism theorem for semirings* (1952). -/
@@ -81,6 +88,7 @@ theorem Ideal.toRingCon_iff (I : Ideal R) [I.IsTwoSided] {a b : R} :
             by simpa only [add_mul] using congrArg (· * z) hxy⟩
         · exact ⟨y * k, I.mul_mem_left y hk, y * l, I.mul_mem_left y hl,
             by simpa only [mul_add] using congrArg (y * ·) hzw⟩ }
+  have hc : ∀ {x y}, c x y ↔ r x y := RingCon.rel_mk.trans Con.rel_mk
   have hle : I.toRingCon ≤ c := I.toRingCon_le_iff.mpr fun {x} hx ↦
-    c.mem_zeroIdeal_iff.mpr ⟨0, I.zero_mem, x, hx, by rw [add_zero, zero_add]⟩
-  exact ⟨fun h ↦ hle h, fun ⟨_, hi, _, hj, h⟩ ↦ I.toRingCon_of_add_eq_add hi hj h⟩
+    c.mem_zeroIdeal_iff.mpr (hc.mpr ⟨0, I.zero_mem, x, hx, by rw [add_zero, zero_add]⟩)
+  exact ⟨fun h ↦ hc.mp (hle h), fun ⟨_, hi, _, hj, h⟩ ↦ I.toRingCon_of_add_eq_add hi hj h⟩
