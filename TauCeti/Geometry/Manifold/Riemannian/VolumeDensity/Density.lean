@@ -23,9 +23,11 @@ density `ρ_g`, `TauCeti.riemannianDensity`. On an oriented manifold it is the d
 Riemannian volume form (`TauCeti.toDensity_riemannianVolumeForm`).
 
 In the chart at `α`, read in the reindexed standard model basis, the coefficient of `ρ_g` is the
-chart volume density `√(det g)` (`TauCeti.inChartAt_riemannianDensity`). For a smooth metric this
-coefficient is smooth, so `ρ_g` is a smooth section of the density line, which vanishes nowhere
-(`TauCeti.contMDiff_riemannianDensity`). Consequently, for a continuous Riemannian metric and a
+chart volume density `√(det g)` (`TauCeti.inChartAt_riemannianDensity`). For a `C^n` metric this
+coefficient is `C^n`, so `ρ_g` is a `C^n` section of the density line
+(`TauCeti.contMDiff_riemannianDensity`) that vanishes nowhere
+(`TauCeti.riemannianDensity_ne_zero`); for a smooth metric it is a smooth density section
+`TauCeti.riemannianDensitySection`. Consequently, for a continuous Riemannian metric and a
 continuous compactly supported function `f`, the density `f ρ_g` is integrable and its integral is
 the integral of `f` against the Riemannian volume measure
 (`TauCeti.integral_riemannianVolume_eq_integralDensity`): `∫ f d(vol_g) = ∫ f ρ_g`. This holds
@@ -34,6 +36,8 @@ without an orientation and on manifolds with boundary.
 ## Main definitions
 
 * `TauCeti.riemannianDensity I M m`: the Riemannian density of degree `m = dim M`.
+* `TauCeti.riemannianDensitySection I M`: for a smooth metric, the Riemannian density as a smooth
+  section of the density line.
 
 ## Main results
 
@@ -45,7 +49,7 @@ without an orientation and on manifolds with boundary.
 * `TauCeti.integral_riemannianVolume_eq_integralDensity`: `∫ f d(vol_g) = ∫ f ρ_g` for continuous
   compactly supported `f`.
 * `TauCeti.riemannianDensity_ne_zero`: `ρ_g` vanishes nowhere.
-* `TauCeti.contMDiff_riemannianDensity`: for a smooth metric, `ρ_g` is a smooth section of the
+* `TauCeti.contMDiff_riemannianDensity`: for a `C^n` metric, `ρ_g` is a `C^n` section of the
   density line `TauCeti.DensityBundle I M`.
 
 ## References
@@ -110,19 +114,20 @@ section Smooth
 -- The Riemannian density of degree `dim M` is a section of the density line `DensityBundle I M`.
 local instance : Fact (finrank ℝ E = finrank ℝ E) := ⟨rfl⟩
 
-/-- **The Riemannian density is smooth.** For a smooth metric, the Riemannian density `ρ_g` is a
-smooth section of the density line: on the preferred local tangent frame at `α` it is the chart
-volume density `√(det g)`, which is smooth on the base set of the chart. -/
-theorem contMDiff_riemannianDensity [FiniteDimensional ℝ E] [IsManifold I ∞ M]
-    [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] :
-    ContMDiff I (I.prod 𝓘(ℝ)) ∞ (fun x ↦
+/-- **The Riemannian density is smooth.** For a `C^n` metric, the Riemannian density is a `C^n`
+section of the density line `TauCeti.DensityBundle I M`. -/
+theorem contMDiff_riemannianDensity {n : ℕ∞ω} [FiniteDimensional ℝ E] [IsManifold I 1 M]
+    [IsManifold I (n + 1) M]
+    [IsContMDiffRiemannianBundle I n E (fun x : M ↦ TangentSpace I x)] :
+    ContMDiff I (I.prod 𝓘(ℝ)) n (fun x ↦
       TotalSpace.mk' ℝ (E := DensityBundle I M) x (riemannianDensity I M (finrank ℝ E) x)) := by
-  have : IsManifold I ((∞ : ℕ∞ω) + 1) M := IsManifold.of_le (n := ∞) (by simp)
+  -- On the preferred local tangent frame at `α`, the Riemannian density is the chart volume
+  -- density `√(det g)`, which is `C^n` on the base set of the chart.
   refine Density.contMDiff_section_iff.2 fun α ↦ ?_
   have hU := (trivializationAt E (TangentSpace I) α).open_baseSet.mem_nhds
     (mem_baseSet_trivializationAt E (TangentSpace I) α)
   refine ContMDiffAt.congr_of_eventuallyEq
-    ((contMDiffOn_chartVolumeDensity (I := I) (n := ∞) α).contMDiffAt hU) ?_
+    ((contMDiffOn_chartVolumeDensity (I := I) (n := n) α).contMDiffAt hU) ?_
   filter_upwards [hU] with x hx
   have hbasis : (fun i ↦ (trivializationAt E (TangentSpace I) α).symm x (finBasis ℝ E i)) =
       ⇑((trivializationAt E (TangentSpace I) α).basisAt (finBasis ℝ E) hx) := by
@@ -132,6 +137,26 @@ theorem contMDiff_riemannianDensity [FiniteDimensional ℝ E] [IsManifold I ∞ 
   rw [Module.Basis.reindex_refl, Equiv.refl_symm, Equiv.coe_refl, Matrix.submatrix_id_id]
     at hgram
   rw [hbasis, riemannianDensity_apply, hgram, chartVolumeDensity_def]
+
+variable [FiniteDimensional ℝ E] [IsManifold I ∞ M]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+
+variable (I M) in
+/-- For a smooth metric, the Riemannian density `ρ_g` of degree `dim M`, as a smooth section of the
+density line `TauCeti.DensityBundle I M`. -/
+@[expose] def riemannianDensitySection : Cₛ^∞⟮I; ℝ, DensityBundle I M⟯ :=
+  have : IsManifold I ((∞ : ℕ∞ω) + 1) M := IsManifold.of_le (n := ∞) (by simp)
+  ⟨fun x ↦ riemannianDensity I M (finrank ℝ E) x, contMDiff_riemannianDensity⟩
+
+/-- The smooth Riemannian density section evaluates to the Riemannian density. -/
+@[simp]
+theorem riemannianDensitySection_apply (x : M) :
+    riemannianDensitySection I M x = riemannianDensity I M (finrank ℝ E) x :=
+  rfl
+
+/-- The smooth Riemannian density section vanishes nowhere. -/
+theorem riemannianDensitySection_ne_zero (x : M) : riemannianDensitySection I M x ≠ 0 :=
+  riemannianDensity_ne_zero x
 
 end Smooth
 

@@ -10,11 +10,9 @@ public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Density
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.WithFiberMetric
 import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.Existence
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
-import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.DualDensity
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
-import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Density
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Inner
-import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 
 /-!
 # The density transpose of a differential operator
@@ -45,8 +43,9 @@ Density transposition reverses composition (`LinearMap.densityTranspose_comp`).
 
 Choose a smooth Riemannian metric on `M`, with Riemannian density `ρ` and volume measure `dV`
 (`TauCeti.riemannianDensity`, `TauCeti.riemannianVolume`), and smooth fibre metrics `g` on `V` and
-`h` on `W`. The fibre isomorphism `v ↦ (w ↦ g(v, w) ρ)` of `V` onto `Hom(V, |Λ|)` is smooth, and it
-turns the pairing of densities into the inner product: `∫ (v ↦ g(t, v) ρ)(s) = ∫ g(t, s) dV`
+`h` on `W`. The fibre isomorphism `v ↦ (w ↦ g(v, w) ρ)` of `V` onto `Hom(V, |Λ|)`
+(`TauCeti.dualDensityEquiv`) is smooth, and it turns the pairing of densities into the inner
+product: `∫ (v ↦ g(t, v) ρ)(s) = ∫ g(t, s) dV`
 (`TauCeti.integral_riemannianVolume_eq_integralDensity`). Under these isomorphisms a formal adjoint
 of `P` for `g`, `h` and `dV`, a differential operator of order at most `m`
 (`LinearMap.formalAdjoint_riemannianVolume_mem_differentialOperators`), becomes a density
@@ -167,154 +166,6 @@ theorem IsDensityTranspose.comp {R : Cₛ^∞⟮I; F', W⟯ →ₗ[ℝ] Cₛ^∞
   (hR (P s) σ (hsσ.imp (·.of_isClosed_subset (P s).isClosed_tsupport (hPs s)) _root_.id)).trans
     (hP s (S σ) (hsσ.imp _root_.id (·.of_isClosed_subset (S σ).isClosed_tsupport (hSs σ))))
 
-/-! ### The dual-density bundle of a bundle with a fibre metric -/
-
-section DualDensity
-
-variable [FiniteDimensional ℝ F] [ContMDiffVectorBundle ∞ F V I]
-  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
-  {μ : Cₛ^∞⟮I; ℝ, DensityBundle I M⟯}
-
-/-- The fibre map `v ↦ (w ↦ g(v, w) μ)` from `V` to its dual-density bundle. -/
-private def dualDensityMap (g : ContMDiffRiemannianMetric I ∞ F V) (hμ : ∀ x, μ x ≠ 0) (x : M) :
-    V x →ₗ[ℝ] (V x →L[ℝ] DensityBundle I M x) where
-  toFun v := (scalarDualDensityEquiv μ hμ x 1).comp (g.inner x v)
-  map_add' v w := by rw [map_add, ContinuousLinearMap.comp_add]
-  map_smul' c v := by rw [map_smul, ContinuousLinearMap.comp_smul, RingHom.id_apply]
-
-omit [FiniteDimensional ℝ F] [ContMDiffVectorBundle ∞ F V I] [∀ x, IsTopologicalAddGroup (V x)]
-  [∀ x, ContinuousSMul ℝ (V x)] in
-private theorem dualDensityMap_apply_apply (g : ContMDiffRiemannianMetric I ∞ F V)
-    (hμ : ∀ x, μ x ≠ 0) (x : M) (v w : V x) :
-    dualDensityMap g hμ x v w = g.inner x v w • μ x := by
-  simp [dualDensityMap, scalarDualDensityEquiv_apply_apply]
-
-omit [ContMDiffVectorBundle ∞ F V I] in
-/-- A fibre metric and a density without zeros identify each fibre of `V` with its dual densities:
-the map is injective, since `g(v, v) > 0` for `v ≠ 0`, between spaces of the same dimension. -/
-private theorem bijective_dualDensityMap (g : ContMDiffRiemannianMetric I ∞ F V)
-    (hμ : ∀ x, μ x ≠ 0) (x : M) : Function.Bijective (dualDensityMap g hμ x) := by
-  have := VectorBundle.finiteDimensional ℝ F V x
-  have := FiberBundle.t2Space F V x
-  have := VectorBundle.finiteDimensional ℝ ℝ (DensityBundle I M) x
-  have : FiniteDimensional ℝ (V x →L[ℝ] DensityBundle I M x) :=
-    (toContinuousLinearMap : (V x →ₗ[ℝ] DensityBundle I M x) ≃ₗ[ℝ] _).finiteDimensional
-  have hinj : Function.Injective (dualDensityMap g hμ x) := by
-    refine (injective_iff_map_eq_zero _).2 fun v hv ↦ by_contra fun hv₀ ↦ ?_
-    have h := DFunLike.congr_fun hv v
-    rw [dualDensityMap_apply_apply, zero_apply, smul_eq_zero, or_iff_left (hμ x)] at h
-    exact (g.pos x v hv₀).ne' h
-  have hrank : finrank ℝ (V x) = finrank ℝ (V x →L[ℝ] DensityBundle I M x) := by
-    rw [← (toContinuousLinearMap : (V x →ₗ[ℝ] DensityBundle I M x) ≃ₗ[ℝ] _).finrank_eq,
-      finrank_linearMap, VectorBundle.finrank_eq ℝ ℝ (DensityBundle I M) x, finrank_self,
-      mul_one]
-  exact ⟨hinj, (injective_iff_surjective_of_finrank_eq_finrank hrank).1 hinj⟩
-
-/-- A fibre metric `g` and a density `μ` without zeros identify `V` with its dual-density bundle:
-`v ↦ (w ↦ g(v, w) μ)`. -/
-private def dualDensityEquiv (g : ContMDiffRiemannianMetric I ∞ F V) (hμ : ∀ x, μ x ≠ 0)
-    (x : M) : V x ≃L[ℝ] (V x →L[ℝ] DensityBundle I M x) :=
-  have := VectorBundle.finiteDimensional ℝ F V x
-  have := FiberBundle.t2Space F V x
-  (LinearEquiv.ofBijective _ (bijective_dualDensityMap g hμ x)).toContinuousLinearEquiv
-
-omit [ContMDiffVectorBundle ∞ F V I] in
-private theorem dualDensityEquiv_apply_apply (g : ContMDiffRiemannianMetric I ∞ F V)
-    (hμ : ∀ x, μ x ≠ 0) (x : M) (v w : V x) :
-    dualDensityEquiv g hμ x v w = g.inner x v w • μ x := by
-  have := VectorBundle.finiteDimensional ℝ F V x
-  have := FiberBundle.t2Space F V x
-  rw [dualDensityEquiv, LinearEquiv.coe_toContinuousLinearEquiv', LinearEquiv.ofBijective_apply,
-    dualDensityMap_apply_apply]
-
-omit [ContMDiffVectorBundle ∞ F V I] in
-/-- The identification of `V` with its dual-density bundle is smooth on total spaces. -/
-private theorem contMDiff_dualDensityEquiv (g : ContMDiffRiemannianMetric I ∞ F V)
-    (hμ : ∀ x, μ x ≠ 0) :
-    ContMDiff (I.prod 𝓘(ℝ, F)) (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞ fun p : TotalSpace F V ↦
-      TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun x ↦ V x →L[ℝ] DensityBundle I M x) p.proj
-        (dualDensityEquiv g hμ p.proj p.snd) := by
-  -- `v ↦ g(v, ·)` is a smooth bundle map into the dual bundle, and post-composing with the
-  -- smooth family of maps `t ↦ t μ` from the trivial line to the density line is smooth.
-  have hg := (TauCeti.contMDiff_hom_bundle_iff (fun x ↦ g.inner x)).1 g.contMDiff
-  have hψ : ContMDiff (I.prod 𝓘(ℝ, ℝ)) (I.prod 𝓘(ℝ, ℝ)) ∞ fun p : TotalSpace ℝ (Trivial M ℝ) ↦
-      TotalSpace.mk' ℝ (E := DensityBundle I M) p.proj
-        (scalarDualDensityEquiv μ hμ p.proj 1 p.snd) :=
-    (TauCeti.contMDiff_hom_bundle_iff (fun x ↦ scalarDualDensityEquiv μ hμ x 1)).1
-      ((contMDiff_scalarDualDensityEquiv hμ).comp
-        (Bundle.Trivial.contMDiff_mk_iff.2 ⟨contMDiff_id, contMDiff_const⟩))
-  refine ((TauCeti.contMDiff_clm_bundle_postcomp (fun x ↦ scalarDualDensityEquiv μ hμ x 1)
-    hψ).comp hg).congr fun p ↦ ?_
-  have h : dualDensityEquiv g hμ p.proj p.snd =
-      (scalarDualDensityEquiv μ hμ p.proj 1).comp (g.inner p.proj p.snd) := by
-    ext w
-    simp [dualDensityEquiv_apply_apply]
-  simp only [Function.comp_apply, h]
-
-/-- The identification of the smooth sections of `V` with those of its dual-density bundle. -/
-private def dualDensitySectionEquiv (g : ContMDiffRiemannianMetric I ∞ F V)
-    (hμ : ∀ x, μ x ≠ 0) :
-    Cₛ^∞⟮I; F, V⟯ ≃ₗ[ℝ] Cₛ^∞⟮I; F →L[ℝ] ℝ, fun x ↦ V x →L[ℝ] DensityBundle I M x⟯ :=
-  ContMDiffSection.mapEquiv (fun x ↦ (dualDensityEquiv g hμ x).toLinearEquiv)
-    (contMDiff_dualDensityEquiv g hμ) (by
-      simpa only [ContinuousLinearEquiv.coe_symm_toLinearEquiv] using
-        contMDiff_bundle_symm _ (contMDiff_dualDensityEquiv g hμ))
-
-omit [ContMDiffVectorBundle ∞ F V I] in
-private theorem dualDensitySectionEquiv_apply_apply (g : ContMDiffRiemannianMetric I ∞ F V)
-    (hμ : ∀ x, μ x ≠ 0) (t : Cₛ^∞⟮I; F, V⟯) (x : M) (v : V x) :
-    dualDensitySectionEquiv g hμ t x v = g.inner x (t x) v • μ x := by
-  simp [dualDensitySectionEquiv, dualDensityEquiv_apply_apply]
-
-omit [ContMDiffVectorBundle ∞ F V I] in
-private theorem dualDensitySectionEquiv_mem_differentialOperators
-    (g : ContMDiffRiemannianMetric I ∞ F V) (hμ : ∀ x, μ x ≠ 0) :
-    (dualDensitySectionEquiv g hμ).toLinearMap ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯
-      Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F →L[ℝ] ℝ, fun x ↦ V x →L[ℝ] DensityBundle I M x⟯ 0 := by
-  rw [dualDensitySectionEquiv, ContMDiffSection.mapEquiv_toLinearMap]
-  exact mapLinearMap_mem_differentialOperators_zero _ _
-
-omit [ContMDiffVectorBundle ∞ F V I] in
-private theorem dualDensitySectionEquiv_symm_mem_differentialOperators
-    (g : ContMDiffRiemannianMetric I ∞ F V) (hμ : ∀ x, μ x ≠ 0) :
-    (dualDensitySectionEquiv g hμ).symm.toLinearMap ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯
-      Cₛ^∞⟮I; F →L[ℝ] ℝ, fun x ↦ V x →L[ℝ] DensityBundle I M x⟯ Cₛ^∞⟮I; F, V⟯ 0 := by
-  simp only [dualDensitySectionEquiv, ContMDiffSection.mapEquiv_symm,
-    ContMDiffSection.mapEquiv_toLinearMap]
-  exact mapLinearMap_mem_differentialOperators_zero _ _
-
-omit [ContMDiffVectorBundle ∞ F V I] in
-private theorem tsupport_dualDensitySectionEquiv (g : ContMDiffRiemannianMetric I ∞ F V)
-    (hμ : ∀ x, μ x ≠ 0) (t : Cₛ^∞⟮I; F, V⟯) :
-    (dualDensitySectionEquiv g hμ t).tsupport = t.tsupport := by
-  simp [dualDensitySectionEquiv]
-
-omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [FiniteDimensional ℝ F]
-  [ContMDiffVectorBundle ∞ F V I] [∀ x, IsTopologicalAddGroup (V x)]
-  [∀ x, ContinuousSMul ℝ (V x)] in
-/-- Transport of sections to the copy of `V` carrying the metric `g` is linear over the smooth
-functions. -/
-private theorem contMDiffSectionEquiv_mem_differentialOperators
-    (g : ContinuousRiemannianMetric F V) :
-    (WithFiberMetric.contMDiffSectionEquiv (IB := I) (n := ∞) g).toLinearMap ∈
-      differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F, WithFiberMetric g⟯ 0 :=
-  mem_differentialOperators_zero_iff.2 fun f s ↦ by
-    ext x
-    simp [WithFiberMetric.contMDiffSectionEquiv_apply, ContMDiffSection.smul_apply]
-
-omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [FiniteDimensional ℝ F]
-  [ContMDiffVectorBundle ∞ F V I] [∀ x, IsTopologicalAddGroup (V x)]
-  [∀ x, ContinuousSMul ℝ (V x)] in
-private theorem contMDiffSectionEquiv_symm_mem_differentialOperators
-    (g : ContinuousRiemannianMetric F V) :
-    (WithFiberMetric.contMDiffSectionEquiv (IB := I) (n := ∞) g).symm.toLinearMap ∈
-      differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, WithFiberMetric g⟯ Cₛ^∞⟮I; F, V⟯ 0 :=
-  mem_differentialOperators_zero_iff.2 fun f s ↦ by
-    ext x
-    simp [WithFiberMetric.contMDiffSectionEquiv_symm_apply, ContMDiffSection.smul_apply]
-
-end DualDensity
-
 /-! ### Transfer to a Riemannian volume -/
 
 section Riemannian
@@ -324,20 +175,9 @@ variable [FiniteDimensional ℝ F] [ContMDiffVectorBundle ∞ F V I]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
--- The Riemannian density of degree `dim M` is a section of the density line `DensityBundle I M`.
-local instance : Fact (finrank ℝ E = finrank ℝ E) := ⟨rfl⟩
-
 local instance : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
   IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
     (IB := I) (n := ∞) (F := E) (V := fun x : M ↦ TangentSpace I x)
-
-variable (I M) in
-/-- The Riemannian density, as a smooth section of the density line. -/
-private def riemannianDensitySection : Cₛ^∞⟮I; ℝ, DensityBundle I M⟯ :=
-  ⟨fun x ↦ riemannianDensity I M (finrank ℝ E) x, contMDiff_riemannianDensity⟩
-
-private theorem riemannianDensitySection_ne_zero (x : M) : riemannianDensitySection I M x ≠ 0 :=
-  riemannianDensity_ne_zero x
 
 variable [MeasurableSpace M] [BorelSpace M] [SigmaCompactSpace M]
 
@@ -350,6 +190,8 @@ private theorem integralDensity_dualDensitySectionEquiv (g : ContMDiffRiemannian
       ∫ x, ⟪WithFiberMetric.contMDiffSectionEquiv g.toContinuousRiemannianMetric t x,
         WithFiberMetric.contMDiffSectionEquiv g.toContinuousRiemannianMetric s x⟫
         ∂riemannianVolume I M := by
+  -- The Riemannian density of degree `dim M` is the one compared with the volume measure.
+  have : Fact (finrank ℝ E = finrank ℝ E) := ⟨rfl⟩
   set e := WithFiberMetric.contMDiffSectionEquiv (IB := I) (n := ∞) g.toContinuousRiemannianMetric
   have hc : IsCompact (e t).tsupport ∨ IsCompact (e s).tsupport := by
     simpa [e, WithFiberMetric.tsupport_contMDiffSectionEquiv] using h
@@ -357,7 +199,7 @@ private theorem integralDensity_dualDensitySectionEquiv (g : ContMDiffRiemannian
     (ContMDiffSection.continuous_inner (e t) (e s)) (ContMDiffSection.hasCompactSupport_inner hc)]
   congr 1
   funext x
-  simp [e, dualDensitySectionEquiv_apply_apply, riemannianDensitySection]
+  simp [e]
 
 variable [T2Space M]
 
@@ -451,9 +293,11 @@ private theorem exists_isDensityTranspose_of_contMDiffRiemannianMetric
       P.IsDensityTranspose Q := by
   -- `P` read on the copies of `V` and `W` carrying the metrics, and its formal adjoint.
   have hP' := comp_mem_differentialOperators
-    (contMDiffSectionEquiv_mem_differentialOperators (I := I) gW.toContinuousRiemannianMetric)
-    (comp_mem_differentialOperators hP (contMDiffSectionEquiv_symm_mem_differentialOperators
-      (I := I) gV.toContinuousRiemannianMetric))
+    (WithFiberMetric.contMDiffSectionEquiv_mem_differentialOperators (IB := I) (n := ∞)
+      gW.toContinuousRiemannianMetric)
+    (comp_mem_differentialOperators hP
+      (WithFiberMetric.contMDiffSectionEquiv_symm_mem_differentialOperators (IB := I) (n := ∞)
+        gV.toContinuousRiemannianMetric))
   rw [add_zero, zero_add] at hP'
   have hA := formalAdjoint_riemannianVolume_mem_differentialOperators hP'
   refine ⟨_, ?_, isDensityTranspose_of_isFormalAdjoint gV gW
@@ -462,9 +306,11 @@ private theorem exists_isDensityTranspose_of_contMDiffRiemannianMetric
     (isFormalAdjoint_formalAdjoint_riemannianVolume_of_mem_differentialOperators hP')⟩
   simpa using comp_mem_differentialOperators
     (dualDensitySectionEquiv_mem_differentialOperators gV riemannianDensitySection_ne_zero)
-    (comp_mem_differentialOperators (contMDiffSectionEquiv_symm_mem_differentialOperators _)
+    (comp_mem_differentialOperators
+      (WithFiberMetric.contMDiffSectionEquiv_symm_mem_differentialOperators _)
       (comp_mem_differentialOperators hA
-        (comp_mem_differentialOperators (contMDiffSectionEquiv_mem_differentialOperators _)
+        (comp_mem_differentialOperators
+          (WithFiberMetric.contMDiffSectionEquiv_mem_differentialOperators _)
           (dualDensitySectionEquiv_symm_mem_differentialOperators gW
             riemannianDensitySection_ne_zero))))
 
@@ -474,21 +320,6 @@ end Riemannian
 
 variable [T2Space M] [SigmaCompactSpace M] [FiniteDimensional ℝ F] [ContMDiffVectorBundle ∞ F V I]
 
-omit [FiniteDimensional ℝ F] [ContMDiffVectorBundle ∞ F V I] in
-/-- To prove a statement, it suffices to prove it for an arbitrary smooth Riemannian metric on `M`
-and the Borel σ-algebra. -/
-private theorem of_forall_riemannianBundle {p : Prop}
-    (h : ∀ [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-      [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
-      [MeasurableSpace M] [BorelSpace M], p) : p := by
-  obtain ⟨g⟩ := nonempty_contMDiffRiemannianMetric (IB := I) (n := ⊤) (F := E)
-    (E := fun x : M ↦ TangentSpace I x)
-  let : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
-  have : IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x) :=
-    ⟨⟨g.inner, g.contMDiff, fun _ _ _ ↦ rfl⟩⟩
-  borelize M
-  exact h
-
 /-- **Uniqueness of density transposes.** On a σ-compact Hausdorff manifold, a linear operator
 between smooth sections of vector bundles of finite rank has at most one density transpose. -/
 theorem IsDensityTranspose.unique (h₁ : P.IsDensityTranspose Q₁) (h₂ : P.IsDensityTranspose Q₂) :
@@ -496,8 +327,9 @@ theorem IsDensityTranspose.unique (h₁ : P.IsDensityTranspose Q₁) (h₂ : P.I
   have := VectorBundle.isTopologicalAddGroup ℝ F V
   have := VectorBundle.continuousSMul ℝ F V
   obtain ⟨gV⟩ := nonempty_contMDiffRiemannianMetric (IB := I) (n := ⊤) (F := F) (E := V)
-  exact of_forall_riemannianBundle (I := I) (M := M)
-    (IsDensityTranspose.unique_of_contMDiffRiemannianMetric gV h₁ h₂)
+  refine of_forall_riemannianBundle (I := I) (M := M) fun {_ _} ↦ ?_
+  borelize M
+  exact IsDensityTranspose.unique_of_contMDiffRiemannianMetric gV h₁ h₂
 
 /-- A density transpose of `P` is `LinearMap.densityTranspose P`. -/
 theorem IsDensityTranspose.densityTranspose_eq (h : P.IsDensityTranspose Q) :
@@ -528,8 +360,9 @@ theorem exists_isDensityTranspose_of_mem_differentialOperators {m : ℕ}
   have := VectorBundle.continuousSMul ℝ F' W
   obtain ⟨gV⟩ := nonempty_contMDiffRiemannianMetric (IB := I) (n := ⊤) (F := F) (E := V)
   obtain ⟨gW⟩ := nonempty_contMDiffRiemannianMetric (IB := I) (n := ⊤) (F := F') (E := W)
-  exact of_forall_riemannianBundle (I := I) (M := M)
-    (exists_isDensityTranspose_of_contMDiffRiemannianMetric gV gW hP)
+  refine of_forall_riemannianBundle (I := I) (M := M) fun {_ _} ↦ ?_
+  borelize M
+  exact exists_isDensityTranspose_of_contMDiffRiemannianMetric gV gW hP
 
 /-- `LinearMap.densityTranspose P` is a density transpose of a differential operator `P`. -/
 theorem isDensityTranspose_densityTranspose_of_mem_differentialOperators {m : ℕ}

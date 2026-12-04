@@ -1,0 +1,199 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
+public import TauCeti.Geometry.Manifold.DifferentialOperator.Section
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Density
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Trivial
+
+/-!
+# The dual-density bundle of a bundle with a fibre metric
+
+Let `V` be a smooth real vector bundle of finite rank over a manifold `M`, and let `|Λ|` be the
+density line of `M` (`TauCeti.DensityBundle`). A smooth fibre metric `g` on `V` and a smooth density
+`μ` without zeros identify `V` with its dual-density bundle `Hom(V, |Λ|)` by
+`v ↦ (w ↦ g(v, w) μ)` (`TauCeti.dualDensityEquiv g hμ`): the map is injective since `g` is positive
+definite, between fibres of the same dimension. This is the metric generalization of the scalar
+identification `TauCeti.scalarDualDensityEquiv`, and it is smooth on total spaces
+(`TauCeti.contMDiff_dualDensityEquiv`): it is `v ↦ g(v, ·)`, a smooth map into the dual bundle,
+followed by the smooth family `t ↦ t μ` of maps from the trivial line to the density line.
+
+On smooth sections it gives an isomorphism `Γ(V) ≃ Γ(Hom(V, |Λ|))`
+(`TauCeti.dualDensitySectionEquiv g hμ`) which, with its inverse, is a differential operator of
+order `0` (`TauCeti.dualDensitySectionEquiv_mem_differentialOperators`) and preserves closed
+supports (`TauCeti.tsupport_dualDensitySectionEquiv`). This is how smooth sections of `V` are read
+as test sections of the dual-density bundle, on which distributional sections of `V` act.
+
+## Main definitions
+
+* `TauCeti.dualDensityEquiv g hμ x`: the fibre isomorphism `v ↦ (w ↦ g(v, w) μ_x)`.
+* `TauCeti.dualDensitySectionEquiv g hμ`: the induced isomorphism of smooth sections.
+
+## Main results
+
+* `TauCeti.contMDiff_dualDensityEquiv`: the fibre isomorphisms are smooth on total spaces.
+* `TauCeti.dualDensitySectionEquiv_mem_differentialOperators`,
+  `TauCeti.dualDensitySectionEquiv_symm_mem_differentialOperators`: the isomorphism of sections
+  and its inverse are differential operators of order `0`.
+* `TauCeti.tsupport_dualDensitySectionEquiv`, `TauCeti.tsupport_dualDensitySectionEquiv_symm`: they
+  preserve closed supports.
+
+## References
+
+* L. Hörmander, *The Analysis of Linear Partial Differential Operators I*, second edition,
+  Springer, 1990, §6.3 (distribution densities on manifolds).
+* J. M. Lee, *Introduction to Smooth Manifolds*, second edition, Springer, 2013, Chapter 16
+  (densities).
+-/
+
+public noncomputable section
+
+open Bundle
+open scoped Manifold ContDiff
+
+namespace TauCeti
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  {μ : Cₛ^∞⟮I; ℝ, DensityBundle I M⟯}
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
+  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
+  [FiberBundle F V] [VectorBundle ℝ F V]
+
+/-- The fibre map `v ↦ (w ↦ g(v, w) μ)` from `V` to its dual-density bundle. -/
+private def dualDensityMap (g : ContMDiffRiemannianMetric I ∞ F V) (hμ : ∀ x, μ x ≠ 0) (x : M) :
+    V x →ₗ[ℝ] (V x →L[ℝ] DensityBundle I M x) where
+  toFun v := (scalarDualDensityEquiv μ hμ x 1).comp (g.inner x v)
+  map_add' v w := by rw [map_add, ContinuousLinearMap.comp_add]
+  map_smul' c v := by rw [map_smul, ContinuousLinearMap.comp_smul, RingHom.id_apply]
+
+omit [FiniteDimensional ℝ F] [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)] in
+private theorem dualDensityMap_apply_apply (g : ContMDiffRiemannianMetric I ∞ F V)
+    (hμ : ∀ x, μ x ≠ 0) (x : M) (v w : V x) :
+    dualDensityMap g hμ x v w = g.inner x v w • μ x := by
+  simp [dualDensityMap, scalarDualDensityEquiv_apply_apply]
+
+/-- A fibre metric and a density without zeros identify each fibre of `V` with its dual densities:
+the map is injective, since `g(v, v) > 0` for `v ≠ 0`, between spaces of the same dimension. -/
+private theorem bijective_dualDensityMap (g : ContMDiffRiemannianMetric I ∞ F V)
+    (hμ : ∀ x, μ x ≠ 0) (x : M) : Function.Bijective (dualDensityMap g hμ x) := by
+  have := VectorBundle.finiteDimensional ℝ F V x
+  have := FiberBundle.t2Space F V x
+  have := VectorBundle.finiteDimensional ℝ ℝ (DensityBundle I M) x
+  have : FiniteDimensional ℝ (V x →L[ℝ] DensityBundle I M x) :=
+    (LinearMap.toContinuousLinearMap :
+      (V x →ₗ[ℝ] DensityBundle I M x) ≃ₗ[ℝ] _).finiteDimensional
+  have hinj : Function.Injective (dualDensityMap g hμ x) := by
+    refine (injective_iff_map_eq_zero _).2 fun v hv ↦ by_contra fun hv₀ ↦ ?_
+    have h := DFunLike.congr_fun hv v
+    rw [dualDensityMap_apply_apply, zero_apply, smul_eq_zero,
+      or_iff_left (hμ x)] at h
+    exact (g.pos x v hv₀).ne' h
+  have hrank : Module.finrank ℝ (V x) = Module.finrank ℝ (V x →L[ℝ] DensityBundle I M x) := by
+    rw [← (LinearMap.toContinuousLinearMap :
+        (V x →ₗ[ℝ] DensityBundle I M x) ≃ₗ[ℝ] _).finrank_eq,
+      Module.finrank_linearMap, VectorBundle.finrank_eq ℝ ℝ (DensityBundle I M) x,
+      Module.finrank_self, mul_one]
+  exact ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hrank).1 hinj⟩
+
+/-- A fibre metric `g` and a density `μ` without zeros identify `V` with its dual-density bundle:
+`v ↦ (w ↦ g(v, w) μ)`. -/
+def dualDensityEquiv (g : ContMDiffRiemannianMetric I ∞ F V) (hμ : ∀ x, μ x ≠ 0)
+    (x : M) : V x ≃L[ℝ] (V x →L[ℝ] DensityBundle I M x) :=
+  have := VectorBundle.finiteDimensional ℝ F V x
+  have := FiberBundle.t2Space F V x
+  (LinearEquiv.ofBijective _ (bijective_dualDensityMap g hμ x)).toContinuousLinearEquiv
+
+@[simp]
+theorem dualDensityEquiv_apply_apply (g : ContMDiffRiemannianMetric I ∞ F V)
+    (hμ : ∀ x, μ x ≠ 0) (x : M) (v w : V x) :
+    dualDensityEquiv g hμ x v w = g.inner x v w • μ x := by
+  have := VectorBundle.finiteDimensional ℝ F V x
+  have := FiberBundle.t2Space F V x
+  rw [dualDensityEquiv, LinearEquiv.coe_toContinuousLinearEquiv', LinearEquiv.ofBijective_apply,
+    dualDensityMap_apply_apply]
+
+/-- The identification of `V` with its dual-density bundle is smooth on total spaces. -/
+theorem contMDiff_dualDensityEquiv (g : ContMDiffRiemannianMetric I ∞ F V)
+    (hμ : ∀ x, μ x ≠ 0) :
+    ContMDiff (I.prod 𝓘(ℝ, F)) (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞ fun p : TotalSpace F V ↦
+      TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun x ↦ V x →L[ℝ] DensityBundle I M x) p.proj
+        (dualDensityEquiv g hμ p.proj p.snd) := by
+  -- `v ↦ g(v, ·)` is a smooth bundle map into the dual bundle, and post-composing with the
+  -- smooth family of maps `t ↦ t μ` from the trivial line to the density line is smooth.
+  have hg := (TauCeti.contMDiff_hom_bundle_iff (fun x ↦ g.inner x)).1 g.contMDiff
+  have hψ : ContMDiff (I.prod 𝓘(ℝ, ℝ)) (I.prod 𝓘(ℝ, ℝ)) ∞ fun p : TotalSpace ℝ (Trivial M ℝ) ↦
+      TotalSpace.mk' ℝ (E := DensityBundle I M) p.proj
+        (scalarDualDensityEquiv μ hμ p.proj 1 p.snd) :=
+    (TauCeti.contMDiff_hom_bundle_iff (fun x ↦ scalarDualDensityEquiv μ hμ x 1)).1
+      ((contMDiff_scalarDualDensityEquiv hμ).comp
+        (Bundle.Trivial.contMDiff_mk_iff.2 ⟨contMDiff_id, contMDiff_const⟩))
+  refine ((TauCeti.contMDiff_clm_bundle_postcomp (fun x ↦ scalarDualDensityEquiv μ hμ x 1)
+    hψ).comp hg).congr fun p ↦ ?_
+  have h : dualDensityEquiv g hμ p.proj p.snd =
+      (scalarDualDensityEquiv μ hμ p.proj 1).comp (g.inner p.proj p.snd) := by
+    ext w
+    simp [dualDensityEquiv_apply_apply]
+  simp only [Function.comp_apply, h]
+
+/-- A fibre metric `g` and a density `μ` without zeros identify the smooth sections of `V` with
+those of its dual-density bundle: `t ↦ (x ↦ (v ↦ g(t x, v) μ x))`. -/
+def dualDensitySectionEquiv (g : ContMDiffRiemannianMetric I ∞ F V)
+    (hμ : ∀ x, μ x ≠ 0) :
+    Cₛ^∞⟮I; F, V⟯ ≃ₗ[ℝ] Cₛ^∞⟮I; F →L[ℝ] ℝ, fun x ↦ V x →L[ℝ] DensityBundle I M x⟯ :=
+  ContMDiffSection.mapEquiv (fun x ↦ (dualDensityEquiv g hμ x).toLinearEquiv)
+    (contMDiff_dualDensityEquiv g hμ) (by
+      simpa only [ContinuousLinearEquiv.coe_symm_toLinearEquiv] using
+        contMDiff_bundle_symm _ (contMDiff_dualDensityEquiv g hμ))
+
+@[simp]
+theorem dualDensitySectionEquiv_apply_apply (g : ContMDiffRiemannianMetric I ∞ F V)
+    (hμ : ∀ x, μ x ≠ 0) (t : Cₛ^∞⟮I; F, V⟯) (x : M) (v : V x) :
+    dualDensitySectionEquiv g hμ t x v = g.inner x (t x) v • μ x := by
+  simp [dualDensitySectionEquiv, dualDensityEquiv_apply_apply]
+
+/-- The identification of the smooth sections of `V` with those of its dual-density bundle is a
+differential operator of order `0`. -/
+theorem dualDensitySectionEquiv_mem_differentialOperators
+    (g : ContMDiffRiemannianMetric I ∞ F V) (hμ : ∀ x, μ x ≠ 0) :
+    (dualDensitySectionEquiv g hμ).toLinearMap ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯
+      Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F →L[ℝ] ℝ, fun x ↦ V x →L[ℝ] DensityBundle I M x⟯ 0 := by
+  rw [dualDensitySectionEquiv, ContMDiffSection.mapEquiv_toLinearMap]
+  exact mapLinearMap_mem_differentialOperators_zero _ _
+
+/-- The inverse identification of the smooth sections of the dual-density bundle of `V` with those
+of `V` is a differential operator of order `0`. -/
+theorem dualDensitySectionEquiv_symm_mem_differentialOperators
+    (g : ContMDiffRiemannianMetric I ∞ F V) (hμ : ∀ x, μ x ≠ 0) :
+    (dualDensitySectionEquiv g hμ).symm.toLinearMap ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯
+      Cₛ^∞⟮I; F →L[ℝ] ℝ, fun x ↦ V x →L[ℝ] DensityBundle I M x⟯ Cₛ^∞⟮I; F, V⟯ 0 := by
+  simp only [dualDensitySectionEquiv, ContMDiffSection.mapEquiv_symm,
+    ContMDiffSection.mapEquiv_toLinearMap]
+  exact mapLinearMap_mem_differentialOperators_zero _ _
+
+/-- The identification of the smooth sections of `V` with those of its dual-density bundle
+preserves closed supports. -/
+@[simp]
+theorem tsupport_dualDensitySectionEquiv (g : ContMDiffRiemannianMetric I ∞ F V)
+    (hμ : ∀ x, μ x ≠ 0) (t : Cₛ^∞⟮I; F, V⟯) :
+    (dualDensitySectionEquiv g hμ t).tsupport = t.tsupport := by
+  simp [dualDensitySectionEquiv]
+
+/-- The inverse identification of the smooth sections of the dual-density bundle of `V` with those
+of `V` preserves closed supports. -/
+@[simp]
+theorem tsupport_dualDensitySectionEquiv_symm (g : ContMDiffRiemannianMetric I ∞ F V)
+    (hμ : ∀ x, μ x ≠ 0)
+    (σ : Cₛ^∞⟮I; F →L[ℝ] ℝ, fun x ↦ V x →L[ℝ] DensityBundle I M x⟯) :
+    ((dualDensitySectionEquiv g hμ).symm σ).tsupport = σ.tsupport := by
+  rw [← tsupport_dualDensitySectionEquiv g hμ, LinearEquiv.apply_symm_apply]
+
+end TauCeti
