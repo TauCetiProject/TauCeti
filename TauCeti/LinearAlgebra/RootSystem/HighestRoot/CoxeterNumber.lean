@@ -48,8 +48,6 @@ Coxeter element and the quotient `|Φ| / r` are that number by
 
 ## Main results
 
-* `TauCeti.HasCartanType.height_highestRoot_eq`: bases of the same Cartan type have highest roots
-  of the same height.
 * `TauCeti.HasCartanType.height_highestRoot_add_one`: for a base of valid Cartan type `t`,
   `ht(θ) + 1 = t.coxeterNumber`.
 * `RootPairing.Base.height_highestRoot_add_one_eq_orderOf_wordProd`: **the highest root has height
@@ -75,18 +73,6 @@ section HasCartanType
 variable {ι R M N : Type*} [CommRing R] [IsDomain R] [CharZero R] [AddCommGroup M] [Module R M]
   [AddCommGroup N] [Module R N] {P : RootPairing ι R M N} [Finite ι] [Nonempty ι]
   [P.IsCrystallographic] [P.IsReduced]
-
-/-- **Bases of the same Cartan type have highest roots of the same height**, for finite reduced
-crystallographic root pairings over possibly different characteristic-zero domains. -/
-theorem HasCartanType.height_highestRoot_eq {ι₂ R₂ M₂ N₂ : Type*} [CommRing R₂] [IsDomain R₂]
-    [CharZero R₂] [AddCommGroup M₂] [Module R₂ M₂] [AddCommGroup N₂] [Module R₂ N₂]
-    {P₂ : RootPairing ι₂ R₂ M₂ N₂} [Finite ι₂] [Nonempty ι₂] [P₂.IsCrystallographic]
-    [P₂.IsReduced] {b : P.Base} {b₂ : P₂.Base} {t : DynkinType} (h : HasCartanType P b t)
-    (h₂ : HasCartanType P₂ b₂ t) : b.height b.highestRoot = b₂.height b₂.highestRoot := by
-  obtain ⟨e, he⟩ := (hasCartanType_iff b t).mp h
-  obtain ⟨e₂, he₂⟩ := (hasCartanType_iff b₂ t).mp h₂
-  exact b.height_highestRoot_eq_of_cartanMatrixEq b₂ (e.trans e₂.symm) fun i j ↦ by
-    simp only [Equiv.trans_apply, he₂, he, Equiv.apply_symm_apply]
 
 /-- **For a base of valid Cartan type `t`, the highest root has height `h - 1`**, where `h` is the
 Coxeter number `t.coxeterNumber`. -/
