@@ -35,9 +35,9 @@ vectors fixed by both `φ` and `ψ`. It need not be surjective: on a polynomial 
 
 ## Main results
 
-* `TauCeti.isIdempotentElem_comp`: `φ ∘ₗ ψ` is idempotent.
+* `LinearMap.isIdempotentElem_comp_of_comp_eq_id`: `φ ∘ₗ ψ` is idempotent.
 * `LinearMap.isIdempotentElem_id_sub_comp_of_comp_eq_id`: `id - φ ∘ₗ ψ` is idempotent, the
-  complement of the idempotent `φ ∘ₗ ψ` of `TauCeti.isIdempotentElem_comp`.
+  complement of the idempotent `φ ∘ₗ ψ` of `LinearMap.isIdempotentElem_comp_of_comp_eq_id`.
 * `LinearMap.comp_id_sub_comp_of_comp_eq_id` and `LinearMap.id_sub_comp_comp_of_comp_eq_id`:
   `ψ ∘ₗ (id - φ ∘ₗ ψ) = 0` and `(id - φ ∘ₗ ψ) ∘ₗ φ = 0`.
 * `LinearMap.range_comp_of_comp_eq_id` and `LinearMap.ker_comp_of_comp_eq_id`: the range of
@@ -58,27 +58,20 @@ vectors fixed by both `φ` and `ψ`. It need not be surjective: on a polynomial 
 
 public section
 
-namespace TauCeti
-
-variable {A : Type*} [Semiring A] {X : Type*} [AddCommMonoid X] [Module A X]
-  {M : Type*} [AddCommMonoid M] [Module A M]
-
-/-- The idempotent `i ∘ p` of `End_A M` attached to a retract `X` of `M`, with inclusion `i` and
-retraction `p`. -/
-theorem isIdempotentElem_comp {i : X →ₗ[A] M} {p : M →ₗ[A] X} (hip : p ∘ₗ i = .id) :
-    IsIdempotentElem (i ∘ₗ p : Module.End A M) := by
-  unfold IsIdempotentElem
-  ext x
-  simp [← LinearMap.comp_apply p i, hip]
-
-end TauCeti
-
 namespace LinearMap
 
 section Semiring
 
 variable {R M N : Type*} [Semiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
   [Module R N] {φ : N →ₗ[R] M} {ψ : M →ₗ[R] N}
+
+/-- If `ψ ∘ₗ φ = id`, then `φ ∘ₗ ψ` is an idempotent of `Module.End R M`: the idempotent attached
+to the retract `N` of `M`, with inclusion `φ` and retraction `ψ`. -/
+theorem isIdempotentElem_comp_of_comp_eq_id (h : ψ ∘ₗ φ = id) :
+    IsIdempotentElem (φ ∘ₗ ψ : Module.End R M) := by
+  unfold IsIdempotentElem
+  ext x
+  simp [← comp_apply ψ φ, h]
 
 /-- If `ψ ∘ₗ φ = id`, the range of `φ ∘ₗ ψ` is the range of `φ`. -/
 theorem range_comp_of_comp_eq_id (h : ψ ∘ₗ φ = id) : range (φ ∘ₗ ψ) = range φ :=
@@ -102,7 +95,7 @@ variable {φ : N →ₗ[R] M} {ψ : M →ₗ[R] N}
 /-- If `ψ ∘ₗ φ = id`, then `id - φ ∘ₗ ψ` is idempotent. -/
 theorem isIdempotentElem_id_sub_comp_of_comp_eq_id (h : ψ ∘ₗ φ = id) :
     IsIdempotentElem (id - φ ∘ₗ ψ) :=
-  (TauCeti.isIdempotentElem_comp h).one_sub
+  (isIdempotentElem_comp_of_comp_eq_id h).one_sub
 
 /-- If `ψ ∘ₗ φ = id`, then `ψ` kills the range of `id - φ ∘ₗ ψ`. -/
 theorem comp_id_sub_comp_of_comp_eq_id (h : ψ ∘ₗ φ = id) : ψ ∘ₗ (id - φ ∘ₗ ψ) = 0 := by
@@ -149,7 +142,7 @@ theorem isCompl_range_ker_of_comp_eq_id (h : ψ ∘ₗ φ = id) : IsCompl (range
 theorem projection_range_ker_of_comp_eq_id (h : ψ ∘ₗ φ = id) :
     (range φ).projection (ker ψ) (isCompl_range_ker_of_comp_eq_id h) = φ ∘ₗ ψ :=
   IsIdempotentElem.ext (Submodule.isIdempotentElem_projection _)
-    (TauCeti.isIdempotentElem_comp h)
+    (isIdempotentElem_comp_of_comp_eq_id h)
     ⟨by rw [Submodule.range_projection, range_comp_of_comp_eq_id h],
       by rw [Submodule.ker_projection, ker_comp_of_comp_eq_id h]⟩
 
@@ -160,7 +153,7 @@ theorem projection_ker_range_of_comp_eq_id (h : ψ ∘ₗ φ = id) :
     (isIdempotentElem_id_sub_comp_of_comp_eq_id h)
     ⟨by rw [Submodule.range_projection, ker_eq_range_of_comp_eq_id h],
       by rw [Submodule.ker_projection, ← IsIdempotentElem.range_eq_ker
-        (TauCeti.isIdempotentElem_comp h), range_comp_of_comp_eq_id h]⟩
+        (isIdempotentElem_comp_of_comp_eq_id h), range_comp_of_comp_eq_id h]⟩
 
 end Ring
 
