@@ -43,7 +43,8 @@ on `Cᵢ`: it is nilpotent on each generator, uniformly in the powers of the twi
 * `TauCeti.halfSerreAd_halfSerreString`: `eᵢ sᵣ = [r + 1]_t sᵣ₊₁` when `[r + 1]_t! ≠ 0`.
 * `TauCeti.halfSerreAd_iterate_halfSerreGenerator`: `eᵢ^r θⱼ = [r]_t! sᵣ` when `[r]_t! ≠ 0`.
 * `TauCeti.halfSerreString_serreLength_eq_zero`: `s_(1 - aᵢⱼ) = 0`, for every `t`.
-* `TauCeti.halfSerreRemoveRight_halfSerreString`: the strings lie in `ker Rᵢ`.
+* `TauCeti.halfSerreRemoveRight_halfSerreString`: the strings `sᵣ`, `j ≠ i`, `r ≤ 1 - aᵢⱼ`, lie in
+  `ker Rᵢ` when `[1 - aᵢⱼ]_(qᵢ)! ≠ 0` for all `i ≠ j`.
 * `TauCeti.toSubmodule_halfSerreStringSubalgebra`: `Cᵢ = ker Rᵢ`, under the factorial and
   geometric-sum hypotheses.
 * `TauCeti.exists_halfSerreAd_iterate_eq_zero`: `eᵢ` is locally nilpotent on `Cᵢ` when
