@@ -51,6 +51,9 @@ norm is integrable. The threshold `2 d` comes from the crude covering argument a
 * `Matrix.unitaryGroupOf.measure_setOf_norm_mul_le_le_of_isMulRightInvariant` and
   `Matrix.unitaryGroupOf.lintegral_norm_mul_rpow_neg_le_of_isMulRightInvariant`: the
   corresponding right-invariant bounds for `j s * y`.
+* `Matrix.unitaryGroupOf.integrable_and_integral_norm_mul_rpow_neg_le`: if the translated norm is
+  a.e. measurable and `B` has finite measure, the inverse power is integrable and the same bound
+  holds for its real integral.
 * `Matrix.unitaryGroupOf.integrable_norm_mul_rpow_neg` and
   `Matrix.unitaryGroupOf.integrable_norm_mul_rpow_neg_of_isMulRightInvariant`: integrability of
   inverse norm powers for continuous `j` when the ball `{s | ‖j s - 1‖ ≤ 1}` has finite measure.
@@ -188,6 +191,33 @@ theorem lintegral_norm_mul_rpow_neg_le (ν : Measure S) [ν.IsMulLeftInvariant]
         ν {s | ‖(((j s : unitaryGroupOf J) : GL n 𝕜) : Matrix n n 𝕜) - 1‖ ≤ 1} := by
   exact lintegral_norm_rpow_neg_le_of_cover ν hJ (fun s ↦ y * j s)
     (fun _ _ ↦ measure_setOf_norm_mul_le_le ν hJ j y one_pos) hA
+
+/-- For `A > 2 * finrank ℝ (Matrix n n 𝕜)`, the inverse power of the translated matrix operator
+norm is integrable if that norm is a.e. measurable and the left-invariant measure `ν` has finite
+mass on the pulled-back radius-one ball about the identity. Its integral is bounded by the mass
+of that ball times the covering constant, uniformly in the translate. -/
+theorem integrable_and_integral_norm_mul_rpow_neg_le (ν : Measure S) [ν.IsMulLeftInvariant]
+    (hJ : J ∈ unitary (Matrix n n 𝕜)) (j : S →* unitaryGroupOf J) (g : unitaryGroupOf J)
+    (hj : AEMeasurable (fun r ↦ ‖((g * j r : unitaryGroupOf J) : GL n 𝕜).val‖) ν)
+    (hν : ν {r | ‖((j r : GL n 𝕜) : Matrix n n 𝕜) - 1‖ ≤ 1} ≠ ⊤)
+    {A : ℝ} (hA : 2 * finrank ℝ (Matrix n n 𝕜) < A) :
+    let f := fun r ↦ ‖((g * j r : unitaryGroupOf J) : GL n 𝕜).val‖ ^ (-A)
+    Integrable f ν ∧ ∫ r, f r ∂ν ≤
+      (3 ^ finrank ℝ (Matrix n n 𝕜) * A / (A - 2 * finrank ℝ (Matrix n n 𝕜))) *
+        ν.real {r | ‖((j r : GL n 𝕜) : Matrix n n 𝕜) - 1‖ ≤ 1} := by
+  dsimp only
+  have hnonneg : 0 ≤ᵐ[ν] fun r ↦ ‖((g * j r : unitaryGroupOf J) : GL n 𝕜).val‖ ^ (-A) :=
+    .of_forall fun _ ↦ Real.rpow_nonneg (norm_nonneg _) _
+  have hle := lintegral_norm_mul_rpow_neg_le ν hJ j g hA
+  have hm := (hj.pow_const (-A)).aestronglyMeasurable
+  have hlt := hle.trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hν.lt_top)
+  refine ⟨⟨hm, (hasFiniteIntegral_iff_ofReal hnonneg).2 hlt⟩, ?_⟩
+  rw [integral_eq_lintegral_of_nonneg_ae hnonneg hm]
+  have hA₀ : 0 < A := lt_of_le_of_lt (by positivity) hA
+  have hC : 0 ≤ (3 : ℝ) ^ finrank ℝ (Matrix n n 𝕜) * A / (A - 2 * finrank ℝ (Matrix n n 𝕜)) :=
+    div_nonneg (by positivity) (sub_pos.mpr hA).le
+  simpa only [measureReal_def, ENNReal.toReal_mul, ENNReal.toReal_ofReal hC] using
+    ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hν) hle
 
 variable [TopologicalSpace S]
 
