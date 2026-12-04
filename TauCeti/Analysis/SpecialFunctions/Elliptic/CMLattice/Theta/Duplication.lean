@@ -49,11 +49,6 @@ namespace IsNormalizedPointed
 
 variable {L : PeriodPair} {t a₁ : ℂ}
 
-/-- For a normalised pointed lattice, `3 ℘ (t)² - g₂ / 4 = 1`, that is, `℘'' (t) = 2`. -/
-theorem three_mul_weierstrassP_sq_sub_g₂_div_four (h : L.IsNormalizedPointed t a₁) :
-    3 * ℘[L] t ^ 2 - L.g₂ / 4 = 1 := by
-  linear_combination (-1 / 4 : ℂ) * h.g₂_eq
-
 /-- For a normalised pointed lattice, `c₀ = (T_t σ) (0)` satisfies `c₀⁴ = 1`. -/
 theorem twistedTranslate_reducedSigma_zero_pow_four (h : L.IsNormalizedPointed t a₁) :
     (ZLattice.sigmaSignData L.lattice).twistedTranslate t L.reducedSigma 0 ^ 4 = 1 := by
