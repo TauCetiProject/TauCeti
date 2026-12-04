@@ -6,63 +6,31 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.RestrictedRamification.Basic
-import Mathlib.NumberTheory.NumberField.Discriminant.Different
-import TauCeti.Algebra.Squarefree
-import TauCeti.NumberTheory.Multiquadratic.Quadratic.Discriminant
+import TauCeti.NumberTheory.NumberField.RestrictedRamification.Quadratic
 
 /-!
-# Check: a square root of `3` does not lie in `ℚ_S` for `S` the places above `2`
+# Check: an odd prime dividing a squarefree radicand keeps its square root out of `ℚ_S`
 
-Let `S` be a set of finite places of `ℚ` and `Ω` any field extension of `ℚ`. If `x² = a` with `a`
-a squarefree integer and a prime `p ∣ a` lies below no place of `S`, then `x` does not lie in the
-maximal extension `ℚ_S` unramified outside `S`: the field `ℚ(x)` has discriminant
-`fundamentalDiscriminant a`
-(`TauCeti.Multiquadratic.discr_adjoin_singleton_eq_fundamentalDiscriminant`), a multiple of `a`,
-so `p` ramifies in it (`NumberField.not_dvd_discr_iff_isUnramifiedIn`).
+Let `S` be the set of finite places of `ℚ` above `2` and `Ω` any field extension of `ℚ`. If
+`x² = a` with `a` a squarefree integer and an odd prime `p` divides `a`, then `x` does not lie in
+the maximal extension `ℚ_S` unramified outside `S`: no place above `2` lies above `p`, so this is
+the case `S` = places above `2` of
+`TauCeti.RestrictedRamification.notMem_maxUnramifiedOutside_of_sq_eq_of_dvd`.
 
-For `S` the places above `2` this applies to every odd prime `p ∣ a`. In particular a root `x` of
-`X² - 3` does not lie in `ℚ_S`: `ℚ(x) ≅ ℚ(√3)` has discriminant `12`, and `3 ∉ S`. This is the
-counterpart of the roots `i`, `√2` that do lie in `ℚ_S` (`Examples/NumberTheory/NumberField/
-RestrictedRamification/Roots.lean`).
+In particular a root `x` of `X² - 3` does not lie in `ℚ_S`: `ℚ(x) ≅ ℚ(√3)` has discriminant `12`,
+and `3 ∉ S`. This is the counterpart of the roots `i`, `√2`, `√-2` that do lie in `ℚ_S`
+(`Examples/NumberTheory/NumberField/RestrictedRamification/Roots.lean`).
 -/
 
 public section
-
-open IntermediateField IsDedekindDomain
 
 open scoped NumberField
 
 namespace TauCeti.Examples.RestrictedRamification
 
-open TauCeti.Multiquadratic TauCeti.RestrictedRamification
+open TauCeti.RestrictedRamification
 
 variable {Ω : Type*} [Field Ω] [Algebra ℚ Ω] {x : Ω}
-
-/-- **A prime dividing a squarefree radicand keeps the root out of `ℚ_S`.** If `x² = a` with `a` a
-squarefree integer, and a prime `p ∣ a` lies below no place of `S`, then `x ∉ ℚ_S`: `p` divides
-the discriminant `fundamentalDiscriminant a` of `ℚ(x)`, so it ramifies there. -/
-theorem notMem_maxUnramifiedOutside_of_sq_eq_of_dvd {S : Set (HeightOneSpectrum (𝓞 ℚ))} {a : ℤ}
-    (hsf : Squarefree a) (hx : x ^ 2 = a) {p : ℕ} (hp : p.Prime) (hpa : (p : ℤ) ∣ a)
-    (hS : ∀ v ∈ S, (p : 𝓞 ℚ) ∉ v.asIdeal) :
-    x ∉ maxUnramifiedOutside ℚ Ω S := by
-  -- The `ℚ`-algebra structure on `Ω` is unique; use the canonical one of a characteristic-zero
-  -- field, in which the discriminant of `ℚ(x)` is computed below.
-  have := algebraRat.charZero Ω
-  obtain rfl : ‹Algebra ℚ Ω› = DivisionRing.toRatAlgebra := Subsingleton.elim _ _
-  have hp' := Nat.prime_iff_prime_int.1 hp
-  refine notMem_maxUnramifiedOutside_of_not_isUnramifiedIn hp hS ?_
-  have hx' : x ^ 2 = algebraMap ℤ Ω a := by rw [hx, eq_intCast]
-  -- `a ≠ 1` as `p ∣ a`, so `a` is not a rational square and `ℚ(x)` has discriminant
-  -- `fundamentalDiscriminant a`.
-  have hd := discr_adjoin_singleton_eq_fundamentalDiscriminant hsf hx'
-    (not_isSquare_intCast_of_squarefree_of_ne_one hsf (by rintro rfl; exact hp'.not_dvd_one hpa))
-  extract_lets hint at hd
-  have hfin := adjoin.finiteDimensional hint
-  have : NumberField ℚ⟮x⟯ := { to_finiteDimensional := hfin }
-  -- `p ∣ a ∣ fundamentalDiscriminant a`, so `p` ramifies over `ℤ`.
-  obtain ⟨c, -, hc⟩ := exists_sq_mul_eq_fundamentalDiscriminant a
-  rw [← NumberField.not_dvd_discr_iff_isUnramifiedIn ℚ⟮x⟯ (𝓞 ℚ⟮x⟯) hp', not_not, hd, ← hc]
-  exact hpa.mul_left _
 
 /-- **An odd prime dividing a squarefree radicand keeps the root out of `ℚ_S`, `S` the places
 above `2`.** If `x² = a` with `a` a squarefree integer and an odd prime `p` divides `a`, then
