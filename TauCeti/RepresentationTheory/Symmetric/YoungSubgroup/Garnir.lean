@@ -48,6 +48,37 @@ theorem mem_rowGarnirParabolicSet {μ : YoungDiagram} {i j : ℕ}
       μ.readingIndex (i, j) ≤ (k : ℕ) ∧ (k : ℕ) + 1 ≤ μ.readingIndex (i + 1, j) :=
   Iff.rfl
 
+end TauCeti
+
+namespace YoungDiagram
+
+open TauCeti
+
+/-- The Garnir belt merged into one block, together with the remaining pieces of the rows.
+The adjacent transpositions crossing either boundary of the belt are omitted; every row
+transposition supported entirely outside the belt is retained. -/
+def rowGarnirMergedParabolicSet (μ : YoungDiagram) (i j : ℕ) : Set (Fin (μ.card - 1)) :=
+  rowGarnirParabolicSet μ i j ∪
+    {k | k ∈ youngParabolicSet (shapePartition μ) ∧
+      ((k : ℕ) + 1 < μ.readingIndex (i, j) ∨ μ.readingIndex (i + 1, j) < k)}
+
+/-- The merged generator set consists of belt generators and row generators whose two
+strands both lie strictly outside the belt interval. -/
+@[simp]
+theorem mem_rowGarnirMergedParabolicSet {μ : YoungDiagram} {i j : ℕ}
+    {k : Fin (μ.card - 1)} :
+    k ∈ rowGarnirMergedParabolicSet μ i j ↔
+      k ∈ rowGarnirParabolicSet μ i j ∨
+        k ∈ youngParabolicSet (shapePartition μ) ∧
+          ((k : ℕ) + 1 < μ.readingIndex (i, j) ∨ μ.readingIndex (i + 1, j) < k) :=
+  Iff.rfl
+
+end YoungDiagram
+
+namespace TauCeti
+
+open BraidGroup YoungTableau
+
 /-- A generator is in the Garnir parabolic precisely when both of its strands are in the
 row-reading belt. -/
 theorem mem_rowGarnirParabolicSet_iff_strand_mem_rowGarnirBelt {μ : YoungDiagram} {i j : ℕ}
