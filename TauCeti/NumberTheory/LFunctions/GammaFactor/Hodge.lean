@@ -30,7 +30,8 @@ formulas are, at a complex place with embeddings `τ, τ'`,
 `ε_v = i^{Σ_{h ∈ H_τ} |h - w/2| + Σ_{h ∈ H_τ'} |h - w/2|}`,
 
 and at a real place, with multiplicities `d_± = n/2` for even `n` and
-`d_± = (n ± (-1)^{w/2 + (n-1)/2} det ℛ(c_v)) / 2` for odd `n` (then `w` is even),
+`d_± = (n ± (-1)^{w/2 + (n-1)/2} det ℛ(c_v)) / 2` for odd `n` (then `w` is even; this sign
+corrects BLGGT's printed `(-1)^{w/2}`, see below),
 
 `L_v(s) = Γ_ℝ(s - w/2)^{d_+} Γ_ℝ(s + 1 - w/2)^{d_-}`
 `         ∏_{h ∈ H_τ, h < w/2} Γ_ℂ(s - h) / Γ_ℂ(s - w/2)`,
@@ -41,6 +42,11 @@ number `w/2`, which is `tr ℛ(c_v)`. Each of the `(n-1)/2` pairs `{h, w - h}` w
 a plane whose two lines `c_v` swaps, contributing `-1` to `det ℛ(c_v)`; whence the factor
 `(-1)^{(n-1)/2}`. For the adjoint of a weight-two newform (`n = 3`, `w = 0`, `det = 1`) this gives
 `Γ_ℝ(s + 1) Γ_ℂ(s + 1)` and `ε_∞ = 1`.
+
+This sign departs from the cited source: BLGGT print `d_± = (n ± (-1)^{w/2} det ℛ(c_v)) / 2`.
+The extra factor `(-1)^{(n-1)/2}` is a correction justified by the trace argument above; the two
+formulas agree when `n ≡ 1 mod 4` and differ (swapping `d_+` and `d_-`) when `n ≡ 3 mod 4`, as for
+the adjoint example, where the printed form would give `Γ_ℝ(s) Γ_ℂ(s + 1)`.
 
 These quotients are meromorphic expressions: the powers of `Γ_ℂ(s - w/2)` cancel. Mathlib's
 `Gammaℂ` takes the junk value `0` at its poles, so evaluating the displayed quotient literally is
@@ -113,13 +119,20 @@ conjugation has determinant `δ`: `n / 2` for even `n`, and `(n + (-1)^{w/2 + (n
 odd `n`. Here `(-1)^{(n-1)/2} δ` is the trace of complex conjugation, its eigenvalue on the line of
 Hodge–Tate number `w / 2`. It is meaningful only for even `w` when `n` is odd; this holds for pure
 data at a real place, whose Hodge multiset, symmetric under `h ↦ w - h` and of odd cardinality,
-contains `w / 2`. Otherwise `w / 2` is integer division. -/
+contains `w / 2`. Otherwise `w / 2` is integer division.
+
+BLGGT §5.1 print `(n + (-1)^{w/2} δ) / 2`; the extra factor `(-1)^{(n-1)/2}` is a correction
+justified by this trace argument, and the two formulas differ when `n ≡ 3 mod 4`. -/
 def realPlaceMultiplicityPos (n : ℕ) (w : ℤ) (δ : ℤˣ) : ℕ :=
   n / 2 + if Odd n ∧ (-1) ^ (w / 2 + (n / 2 : ℕ)) * δ = 1 then 1 else 0
 
 /-- The multiplicity `d_-` at a real place of a system of rank `n` and weight `w` whose complex
 conjugation has determinant `δ`: `n / 2` for even `n`, and `(n - (-1)^{w/2 + (n-1)/2} δ) / 2` for
-odd `n`. It is meaningful only for even `w` when `n` is odd, as for `realPlaceMultiplicityPos`. -/
+odd `n`. It is meaningful only for even `w` when `n` is odd, as for `realPlaceMultiplicityPos`.
+
+BLGGT §5.1 print `(n - (-1)^{w/2} δ) / 2`; the extra factor `(-1)^{(n-1)/2}` is the same
+trace-based correction as for `realPlaceMultiplicityPos`, and the two formulas differ when
+`n ≡ 3 mod 4`. -/
 def realPlaceMultiplicityNeg (n : ℕ) (w : ℤ) (δ : ℤˣ) : ℕ :=
   n / 2 + if Odd n ∧ (-1) ^ (w / 2 + (n / 2 : ℕ)) * δ ≠ 1 then 1 else 0
 
