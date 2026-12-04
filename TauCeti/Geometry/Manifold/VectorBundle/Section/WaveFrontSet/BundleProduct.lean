@@ -71,7 +71,7 @@ with `α ⊗ β`, this local product is `∑ᵢⱼ (α(eᵢ) ⟨S, εⁱ⟩) (β
 product commutes with multiplication by smooth functions
 (`TauCeti.BundleDistribution.smulLeftDualCLM_product`) and is bilinear; and
 `∑ᵢ α(eᵢ) ⟨S, εⁱ⟩ = ψ² ⟨S, α⟩`
-(`TauCeti.BundleDistribution.sum_smulLeftDualCLM_mapCLM_cutoffDualFrame`), so it is
+(`TauCeti.FrameCutoff.sum_smulLeftDualCLM_mapCLM_dualFrame`), so it is
 `ψ² ψ'² ⟨S, α⟩ ⟨T, β⟩`, which is `⟨S, α⟩ ⟨T, β⟩` where `ψ = ψ' = 1`. Expanding a test in the frame
 of a second pair of cutoffs then shows that the local products of two pairs agree on their
 overlap, so they glue (`TauCeti.BundleTest.glue`) to `S T`. Near each point the wave front set of
@@ -242,9 +242,9 @@ private theorem localProduct_precompCLM (d : FrameCutoff I F V × FrameCutoff I 
       ← product_smulLeftDualCLM, ← smulLeftDualCLM_product]
   -- Summing, the weighted contractions add up to `ψ² ⟨S, α⟩` and `ψ'² ⟨T, β⟩`.
   have hA : ∑ i, A i = BundleTest.smulLeftDualCLM (d.1.cutoff * d.1.cutoff) (mapCLM hα S) :=
-    sum_smulLeftDualCLM_mapCLM_cutoffDualFrame _ d.1.tsupport_subset hα S
+    d.1.sum_smulLeftDualCLM_mapCLM_dualFrame hα S
   have hB : ∑ j, B j = BundleTest.smulLeftDualCLM (d.2.cutoff * d.2.cutoff) (mapCLM hβ T) :=
-    sum_smulLeftDualCLM_mapCLM_cutoffDualFrame _ d.2.tsupport_subset hβ T
+    d.2.sum_smulLeftDualCLM_mapCLM_dualFrame hβ T
   calc localProduct h d (precompCLM (contMDiff_bundleTensorCovector hα hβ) φ)
       = ∑ i, ∑ j, product (A i) (B j) (hAB i j) φ := by
         simp only [localProduct, _root_.sum_apply, hterm]
@@ -584,8 +584,7 @@ image of `S` under the bundle map `v ↦ v ⊗ u x`. -/
 theorem bundleProduct_ofSection (S : BundleDistribution I M F V) (u : Cₛ^∞⟮I; F', W⟯)
     (h : NoOppositeCovectors S (ofSection I F' u)) :
     S.bundleProduct (ofSection I F' u) h =
-      mapCLM ((Manifold.contMDiff_hom_iff fun x ↦ bundleTmulRight F (E₁ := V) x (u x)).2
-        fun _ hs ↦ (hs.tmul_section u.contMDiff).congr fun x ↦ by simp) S := by
+      mapCLM (contMDiff_bundleTmulRight (V := V) u.contMDiff) S := by
   refine ((eq_bundleProduct_iff h).2 fun α β hα hβ ↦ ?_).symm
   have hβu : ofSection I ℝ (W := Trivial M ℝ) (fun x ↦ β x (u x)) =
       ofSection I ℝ (W := Trivial M ℝ) (contractSection hβ u) :=

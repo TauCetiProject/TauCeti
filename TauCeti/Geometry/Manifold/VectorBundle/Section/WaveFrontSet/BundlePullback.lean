@@ -248,6 +248,22 @@ theorem sum_smulLeftDualCLM_mapCLM_cutoffDualFrame (t : Trivialization F (π F V
     rw [← sq, ← hv]
     exact Finset.sum_congr rfl fun j _ ↦ mul_comm _ _
 
+omit [MeasurableSpace E'] [BorelSpace E'] [∀ y, IsTopologicalAddGroup (V y)]
+  [∀ y, ContinuousSMul ℝ (V y)] in
+/-- **Contraction in the cut-off frame of a frame cutoff.** Summing the contractions of `T` with the
+dual frame `εʲ` of a frame cutoff `ψ`, weighted by the contractions of a covector field `ε` with the
+frame `eⱼ`, gives `ψ²` times the contraction of `T` with `ε`. -/
+theorem _root_.TauCeti.FrameCutoff.sum_smulLeftDualCLM_mapCLM_dualFrame (d : FrameCutoff J F V)
+    {ε : ∀ y, V y →L[ℝ] Trivial Y ℝ y}
+    (hε : ContMDiff J (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
+      (fun y ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun y ↦ V y →L[ℝ] Trivial Y ℝ y) y (ε y)))
+    (T : BundleDistribution J Y F V) :
+    ∑ j, BundleTest.smulLeftDualCLM (contractSection hε (d.frame j))
+        (mapCLM (d.contMDiff_dualFrame j) T) =
+      BundleTest.smulLeftDualCLM (d.cutoff * d.cutoff) (mapCLM hε T) := by
+  simp only [FrameCutoff.frame_def, FrameCutoff.dualFrame_def]
+  exact sum_smulLeftDualCLM_mapCLM_cutoffDualFrame _ d.tsupport_subset hε T
+
 include h in
 /-- **The local pullback on contracted tests.** Over the set where the cutoff `ψ` of a cut-off frame
 is `1`, the local pullback contracted with the pullback `f^* ε` of a covector field is the scalar
@@ -268,7 +284,7 @@ private theorem localPullback_precompCLM (d : FrameCutoff J F V) {ε : ∀ y, V 
       (mapCLM hε T)), ∀ x, f x = p.proj → p.snd ∘L mfderiv I J f x ≠ 0 := fun p hp ↦
     waveFrontSet_mapCLM_cond f h hε p (BundleTest.waveFrontSet_smulLeftDualCLM_subset _ _ hp).1
   have hsum : ∑ j, S j = BundleTest.smulLeftDualCLM (d.cutoff * d.cutoff) (mapCLM hε T) :=
-    sum_smulLeftDualCLM_mapCLM_cutoffDualFrame _ d.tsupport_subset hε T
+    d.sum_smulLeftDualCLM_mapCLM_dualFrame hε T
   calc _ = ∑ j, BundleDistribution.pullback (S j) f (hS j) φ := by
         simp only [localPullback, _root_.sum_apply, mapCLM_apply]
         refine Finset.sum_congr rfl fun j _ ↦ ?_

@@ -981,16 +981,29 @@ variable [NormedSpace ℝ F] [FiniteDimensional ℝ F] [∀ x, AddCommGroup (V x
 
 /-- The cut-off frame `eᵢ = ψ t⁻¹ bᵢ` of a frame cutoff, for the basis `(bᵢ)` of the model fibre
 given by `Module.finBasis`. -/
-@[expose] def frame (d : FrameCutoff I F V) (i : Fin (Module.finrank ℝ F)) : Cₛ^∞⟮I; F, V⟯ :=
+def frame (d : FrameCutoff I F V) (i : Fin (Module.finrank ℝ F)) : Cₛ^∞⟮I; F, V⟯ :=
   (trivializationAt F V d.base).cutoffFrameSection d.cutoff d.tsupport_subset
     (Module.finBasis ℝ F i)
 
+/-- The cut-off frame of a frame cutoff is the cut-off frame section of its trivialization. -/
+theorem frame_def (d : FrameCutoff I F V) (i : Fin (Module.finrank ℝ F)) :
+    d.frame i = (trivializationAt F V d.base).cutoffFrameSection d.cutoff d.tsupport_subset
+      (Module.finBasis ℝ F i) :=
+  (rfl)
+
 /-- The cut-off dual frame `εⁱ = ψ bᵢ* ∘ t` of a frame cutoff, for the basis `(bᵢ)` of the model
 fibre given by `Module.finBasis`. -/
-@[expose] def dualFrame (d : FrameCutoff I F V) (i : Fin (Module.finrank ℝ F)) (x : M) :
+def dualFrame (d : FrameCutoff I F V) (i : Fin (Module.finrank ℝ F)) (x : M) :
     V x →L[ℝ] Trivial M ℝ x :=
   (trivializationAt F V d.base).cutoffDualFrame d.cutoff
     (LinearMap.toContinuousLinearMap ((Module.finBasis ℝ F).coord i)) x
+
+omit [ContMDiffVectorBundle ∞ F V I] in
+/-- The cut-off dual frame of a frame cutoff is the cut-off dual frame of its trivialization. -/
+theorem dualFrame_def (d : FrameCutoff I F V) (i : Fin (Module.finrank ℝ F)) :
+    d.dualFrame i = (trivializationAt F V d.base).cutoffDualFrame d.cutoff
+      (LinearMap.toContinuousLinearMap ((Module.finBasis ℝ F).coord i)) :=
+  (rfl)
 
 /-- The cut-off dual frame of a frame cutoff is a smooth section of the dual bundle. -/
 theorem contMDiff_dualFrame [FiniteDimensional ℝ EM] [IsManifold I ∞ M] [T2Space M]

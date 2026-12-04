@@ -665,6 +665,18 @@ theorem contMDiff_bundleTensorCovector [FiniteDimensional ℝ E] [IsManifold I �
     (Bundle.Trivial.contMDiff_mk_iff.1 (hε.clm_bundle_apply hs)).2
   exact (hεs.smul_section hφ).congr fun x ↦ by simp
 
+/-- Right tensoring with a smooth section `u` of `W`, the bundle map `v ↦ v ⊗ u x`
+(`TauCeti.bundleTmulRight`), is a smooth section of the Hom bundle from `V` to `V ⊗ W`. -/
+theorem contMDiff_bundleTmulRight [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M]
+    [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
+    [∀ x, IsTopologicalAddGroup (W x)] [∀ x, ContinuousSMul ℝ (W x)]
+    [ContMDiffVectorBundle ∞ F V I] [ContMDiffVectorBundle ∞ F' W I] {u : ∀ x, W x}
+    (hu : ContMDiff I (I.prod 𝓘(ℝ, F')) ∞ (fun x ↦ TotalSpace.mk' F' x (u x))) :
+    ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] ProjectiveTensor ℝ F F')) ∞
+      (fun x ↦ TotalSpace.mk' (F →L[ℝ] ProjectiveTensor ℝ F F')
+        (E := fun x ↦ V x →L[ℝ] V x ⊗[ℝ] W x) x (bundleTmulRight F x (u x))) :=
+  (Manifold.contMDiff_hom_iff _).2 fun _ hs ↦ (hs.tmul_section hu).congr fun x ↦ by simp
+
 end Covector
 
 end TauCeti
