@@ -8,10 +8,10 @@ module
 public import TauCeti.Geometry.Manifold.Current.Boundary
 public import TauCeti.Geometry.Manifold.Density.TopForm
 public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection
 import TauCeti.Analysis.Normed.Module.Alternating.Wedge.ContinuousLinearMap
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.BoundarylessStokes
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
-import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection
 
 /-!
 # The current of a form on an oriented manifold
@@ -61,6 +61,10 @@ Euclidean counterpart, for forms on an open subset of an oriented vector space, 
 * `TauCeti.Manifold.Orientation.continuous_formCurrentSection`: the field of a continuous form is
   continuous.
 * `TauCeti.Manifold.Orientation.formCurrent_apply`: `[F] ζ = ∫_M F ∧ ζ` for continuous `F`.
+* `TauCeti.Manifold.Orientation.formCurrent_of_not_locallyIntegrableSection`: the current is zero
+  when the field is not locally integrable.
+* `TauCeti.Manifold.Orientation.integrableTopForm_wedge_formEquiv`: `F ∧ ζ` is integrable for
+  continuous `F` and a test form `ζ`.
 * `TauCeti.Manifold.Orientation.formCurrent_smul`, `TauCeti.Manifold.Orientation.formCurrent_zero`,
   `TauCeti.Manifold.Orientation.formCurrent_neg`, `TauCeti.Manifold.Orientation.formCurrent_add`:
   linearity in the form.
@@ -305,6 +309,14 @@ private theorem formCurrent_eq_ofSection [MeasurableSpace E] [BorelSpace E] :
   obtain rfl : ‹MeasurableSpace E› = borel E := BorelSpace.measurable_eq
   rfl
 
+/-- The current of a form whose density-valued `l`-vector field is not locally integrable is
+zero. -/
+theorem formCurrent_of_not_locallyIntegrableSection [MeasurableSpace E] [BorelSpace E]
+    (hF : ¬LocallyIntegrableSection I ((E [⋀^Fin l]→L[ℝ] ℝ) →L[ℝ] ℝ) (o.formCurrentSection F)) :
+    o.formCurrent F = 0 := by
+  rw [formCurrent_eq_ofSection,
+    BundleDistribution.ofSection_eq_zero_of_not_locallyIntegrableSection hF]
+
 /-- **The current of a continuous form** `F` evaluates a test form `ζ` to the integral of the top
 form `F ∧ ζ` over `M`. -/
 theorem formCurrent_apply (hF : Continuous fun x ↦ TotalSpace.mk' (E [⋀^Fin j]→L[ℝ] ℝ) x (F x))
@@ -320,7 +332,7 @@ theorem formCurrent_apply (hF : Continuous fun x ↦ TotalSpace.mk' (E [⋀^Fin 
 include o in
 /-- On an oriented manifold, the top form `F ∧ ζ` of a continuous form `F` and a test form `ζ` is
 integrable. -/
-private theorem integrableTopForm_wedge_formEquiv
+theorem integrableTopForm_wedge_formEquiv
     (hF : Continuous fun x ↦ TotalSpace.mk' (E [⋀^Fin j]→L[ℝ] ℝ) x (F x)) (s : TestForm I M l) :
     IntegrableTopForm (F.wedge ⇑(TestForm.formEquiv s)) := by
   borelize E
