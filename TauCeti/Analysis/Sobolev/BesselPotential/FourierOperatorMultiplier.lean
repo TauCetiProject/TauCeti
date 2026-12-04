@@ -30,6 +30,8 @@ integrable field the operator is the one on `L²`
 * `BesselPotentialSpace.fourierOperatorMultiplierCLM s m : Hˢ(E, F) →L[ℂ] Hˢ(E, G)`, characterized
   by `BesselPotentialSpace.toLp_fourierOperatorMultiplierCLM`, with
   `BesselPotentialSpace.norm_fourierOperatorMultiplierCLM_le` (`‖T_m‖ ≤ ‖m‖_∞` for every real `s`).
+* `BesselPotentialSpace.isStarProjection_fourierOperatorMultiplierCLM`: a symbol that is almost
+  everywhere an orthogonal projection gives an orthogonal projection of `Hˢ`.
 * `BesselPotentialSpace.fourierOperatorMultiplierCLM_inclusion`: `T_m` commutes with the inclusions
   `Hˢ ⊆ Hʳ`, `r ≤ s`, and `BesselPotentialSpace.inclusionLp_fourierOperatorMultiplierCLM`: for
   `s ≥ 0` it commutes with the inclusion `Hˢ ⊆ L²`.
@@ -103,6 +105,21 @@ theorem norm_fourierOperatorMultiplierCLM_le :
     ‖(fourierOperatorMultiplierCLM s m : H^{s}(E, F) →L[ℂ] H^{s}(E, G))‖ ≤ ‖m‖ :=
   ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg m)
     (norm_fourierOperatorMultiplierCLM_apply_le m)
+
+/-- A Fourier multiplier on `Hˢ(E, F)` whose symbol is almost everywhere an orthogonal projection is
+an orthogonal projection of the Hilbert space `Hˢ`: it is the `L²` multiplier conjugated by the
+isometry `u ↦ J^s u` of `Hˢ` onto `L²`. -/
+theorem isStarProjection_fourierOperatorMultiplierCLM {m : Lp (F →L[ℂ] F) ∞ (volume : Measure E)}
+    (hm : ∀ᵐ ξ, IsStarProjection (m ξ)) :
+    IsStarProjection (fourierOperatorMultiplierCLM s m) := by
+  have h : fourierOperatorMultiplierCLM s m =
+      (toLpₗᵢ E F s 2).symm.conjStarAlgEquiv (Lp.fourierOperatorMultiplierCLM m) := by
+    ext1 u
+    rw [LinearIsometryEquiv.conjStarAlgEquiv_apply_apply, LinearIsometryEquiv.symm_symm,
+      LinearIsometryEquiv.eq_symm_apply, toLpₗᵢ_apply, toLpₗᵢ_apply,
+      toLp_fourierOperatorMultiplierCLM]
+  rw [h]
+  exact (Lp.isStarProjection_fourierOperatorMultiplierCLM hm).map _
 
 /-- **The multiplier commutes with the inclusions** `Hˢ ⊆ Hʳ`, `r ≤ s`. -/
 theorem fourierOperatorMultiplierCLM_inclusion (h : r ≤ s) (u : H^{s}(E, F)) :

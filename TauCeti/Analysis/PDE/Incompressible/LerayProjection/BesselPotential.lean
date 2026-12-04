@@ -112,17 +112,15 @@ theorem coeFn_fourier_toLp_lerayProjectionCLM (u : H^{s}(E, E_ℂ)) :
   rw [toLp_lerayProjectionCLM]
   exact coeFn_fourier_complexLerayProjection _
 
-/-- The Leray projection is an orthogonal projection of the Hilbert space `Hˢ(E; E_ℂ)`: it is the
-complex Leray projection conjugated by the isometry `u ↦ J^s u` of `Hˢ` onto `L²`. -/
+/-- The Leray projection is an orthogonal projection of the Hilbert space `Hˢ(E; E_ℂ)`, since its
+symbol `P(ξ)` is an orthogonal projection at every frequency. -/
 theorem isStarProjection_lerayProjectionCLM :
     IsStarProjection (lerayProjectionCLM s (E := E)) := by
-  have h : lerayProjectionCLM s =
-      (toLpₗᵢ E E_ℂ s 2).symm.conjStarAlgEquiv (complexLerayProjection E) := by
-    ext1 u
-    rw [LinearIsometryEquiv.conjStarAlgEquiv_apply_apply, LinearIsometryEquiv.symm_symm,
-      LinearIsometryEquiv.eq_symm_apply, toLpₗᵢ_apply, toLpₗᵢ_apply, toLp_lerayProjectionCLM]
+  rw [lerayProjectionCLM_eq_fourierOperatorMultiplierCLM]
+  refine isStarProjection_fourierOperatorMultiplierCLM ?_
+  filter_upwards [coeFn_lerayProjectionSymbolLinfty] with ξ h
   rw [h]
-  exact isStarProjection_complexLerayProjection.map _
+  exact isStarProjection_lerayProjectionSymbol ξ
 
 /-- The Leray projection on `Hˢ` is idempotent. -/
 @[simp]

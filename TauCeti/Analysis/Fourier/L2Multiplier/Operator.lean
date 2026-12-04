@@ -25,7 +25,7 @@ such as that of the Leray projection, `1 - ξ ⊗ ξ / ‖ξ‖²`, are of this 
 ## Main declarations
 
 * `MeasureTheory.Lp.fourierOperatorMultiplierCLM`: the Fourier multiplier on `L²` with symbol in
-  `L^∞(E; F →L[ℂ] G)`.
+  `L^∞(E; F →L[ℂ] G)`, unfolded by `MeasureTheory.Lp.fourierOperatorMultiplierCLM_apply`.
 * `MeasureTheory.Lp.coeFn_fourier_fourierOperatorMultiplierCLM`: `(T_m f)^(ξ) = m(ξ) f̂(ξ)` for
   almost every `ξ`, and `MeasureTheory.Lp.fourierOperatorMultiplierCLM_eq_iff`, which characterizes
   `T_m f` by it.
@@ -58,11 +58,20 @@ def fourierOperatorMultiplierCLM (m : Lp (F →L[ℂ] G) ∞ (volume : Measure E
 
 variable (m : Lp (F →L[ℂ] G) ∞ (volume : Measure E)) (f : Lp F 2 (volume : Measure E))
 
+/-- The multiplier with symbol `m` is `f ↦ 𝓕⁻ (ξ ↦ m(ξ) (𝓕 f)(ξ))`. This unfolds the definition:
+on `L²`, `𝓕` and `𝓕⁻` are by definition `fourierTransformₗᵢ` and its inverse. -/
+theorem fourierOperatorMultiplierCLM_apply :
+    fourierOperatorMultiplierCLM m f = 𝓕⁻ (operatorMultiplication 2 m (𝓕 f)) := by
+  simp only [fourierOperatorMultiplierCLM, ContinuousLinearMap.coe_comp, Function.comp_apply,
+    ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv]
+  -- the instances define `𝓕` and `𝓕⁻` on `L²` as `fourierTransformₗᵢ` and its inverse
+  rfl
+
 /-- On the Fourier side, the multiplier with symbol `m` is the pointwise multiplication by `m`. -/
 @[simp]
 theorem fourier_fourierOperatorMultiplierCLM :
-    𝓕 (fourierOperatorMultiplierCLM m f) = operatorMultiplication 2 m (𝓕 f) :=
-  fourier_fourierInv_eq _
+    𝓕 (fourierOperatorMultiplierCLM m f) = operatorMultiplication 2 m (𝓕 f) := by
+  rw [fourierOperatorMultiplierCLM_apply, fourier_fourierInv_eq]
 
 /-- **The symbol of an operator-valued multiplier**: `(T_m f)^(ξ) = m(ξ) f̂(ξ)` for almost every
 `ξ`. -/
@@ -119,8 +128,9 @@ theorem isStarProjection_fourierOperatorMultiplierCLM {m : Lp (F →L[ℂ] F) �
       (operatorMultiplicationStarAlgHom ℂ F volume m) := by
     ext1 f
     rw [LinearIsometryEquiv.conjStarAlgEquiv_apply_apply, LinearIsometryEquiv.symm_symm,
-      operatorMultiplicationStarAlgHom_apply]
-    rfl
+      operatorMultiplicationStarAlgHom_apply, LinearIsometryEquiv.eq_symm_apply]
+    -- the Fourier transform `𝓕` on `L²` is `fourierTransformₗᵢ` by definition of the instance
+    exact fourier_fourierOperatorMultiplierCLM m f
   rw [h]
   exact (hm'.map _).map _
 
