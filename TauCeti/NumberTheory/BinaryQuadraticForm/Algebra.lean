@@ -37,9 +37,9 @@ noncomputable abbrev basis (f : BinaryQuadraticForm R) : Module.Basis (Fin 2) R 
 noncomputable abbrev powerBasis (f : BinaryQuadraticForm R) : PowerBasis R (RootAlgebra f) :=
   TauCeti.QuadraticAlgebra.adjoinRootPowerBasis (f.a * f.c) f.b
 
-/-- The discriminant of the canonical binary quadratic basis is `b² - 4ac`. -/
-theorem discr_basis (f : BinaryQuadraticForm R) :
-    Algebra.discr R (basis f) = f.b ^ 2 - 4 * f.a * f.c := by
-  rw [TauCeti.QuadraticAlgebra.discr_adjoinRootBasis, mul_assoc]
+/-- The discriminant of the canonical binary quadratic basis is the form discriminant
+`f.discrim` (`b² - 4ac`). -/
+theorem discr_basis (f : BinaryQuadraticForm R) : Algebra.discr R (basis f) = f.discrim := by
+  rw [TauCeti.QuadraticAlgebra.discr_adjoinRootBasis, discrim_def, _root_.discrim, mul_assoc]
 
 end TauCeti.BinaryQuadraticForm

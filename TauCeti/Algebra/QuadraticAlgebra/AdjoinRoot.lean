@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.AdjoinRoot
 public import Mathlib.RingTheory.QuadraticAlgebra
+public import TauCeti.Algebra.QuadraticAlgebra.Basic
 
 /-!
 # Polynomial presentation of quadratic algebras
@@ -24,12 +25,6 @@ open Polynomial
 namespace TauCeti.QuadraticAlgebra
 
 open _root_.QuadraticAlgebra
-
-/-- The universal map from a quadratic algebra sends `ω` to the chosen root. -/
-theorem lift_omega {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A] {a b : R}
-    (u : {x : A // x * x = a • 1 + b • x}) :
-    lift u (omega : _root_.QuadraticAlgebra R a b) = u.val :=
-  congrArg Subtype.val (lift.symm_apply_apply u)
 
 variable {R : Type*} [CommRing R]
 
