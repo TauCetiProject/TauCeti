@@ -13,7 +13,7 @@ public import Mathlib.RingTheory.Complex
 import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.FinTwo
 
 /-!
-# Plane rotations in complex coordinates
+# Plane rotations in complex and Euclidean coordinates
 
 `planeRotation` lifts `TauCeti.orthogonalRotation` to `Matrix.specialOrthogonalGroup`, negating
 the angle to use the counterclockwise convention. The theorem `planeRotation_add` composes
@@ -21,8 +21,9 @@ rotations by adding angles, while `planeRotation_zero` and `planeRotation_neg` g
 and inverse.
 The lemma `coe_planeRotation` gives the cosine and sine matrix, and
 `basisOneI_equivFun_symm_planeRotation_mulVec` identifies its action with complex multiplication.
-The point `planePoint` gives the unit-circle coordinates, and
-The lemma `planeRotation_toEuclideanLin_planePoint` describes how rotation shifts its angle.
+`planePoint φ` is the unit vector `(cos φ, sin φ)` in `EuclideanSpace ℝ (Fin 2)`, and
+`planeRotation_toEuclideanLin_planePoint` shows that `planeRotation θ` maps it to
+`planePoint (φ + θ)`.
 
 See Vilenkin and Klimyk, *Representation of Lie Groups and Special Functions*, vol. 1,
 §4.1.1, pp. 165–166.
