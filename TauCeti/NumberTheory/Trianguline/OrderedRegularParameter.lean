@@ -115,7 +115,8 @@ theorem IsRegularTriangulineParameter.isOrderedRegularTriangulineParameter
     (h : IsRegularTriangulineParameter p δ) : IsOrderedRegularTriangulineParameter p δ := by
   intro i j hij a he
   refine (isRegularTriangulineParameter_iff.1 h hij.ne' a).1 ?_
-  rw [show (fun σ ↦ -(a σ : ℤ)) = -(fun σ ↦ (a σ : ℤ)) from rfl, algebraicCharacter_neg, ← he]
+  have hneg : (fun σ ↦ -(a σ : ℤ)) = -(fun σ ↦ (a σ : ℤ)) := funext fun _ ↦ by simp
+  rw [hneg, algebraicCharacter_neg, ← he]
   -- `δ_j / δ_i = (δ_i / δ_j)⁻¹`; `rw [inv_div]` does not fire on `Kˣ →* Eˣ`.
   exact (inv_div (δ i) (δ j)).symm
 
@@ -194,8 +195,8 @@ theorem not_isRegularTriangulineParameter_one_algebraicCharacter_one_padic :
   rw [isRegularTriangulineParameter_pair_iff]
   intro h
   refine (h 1).1.1 ?_
-  rw [show (fun σ ↦ -((1 : (ℚ_[p] →ₐ[ℚ_[p]] ℚ_[p]) → ℕ) σ : ℤ)) = -1 from rfl,
-    algebraicCharacter_neg]
+  have h1 : (fun σ ↦ -((1 : (ℚ_[p] →ₐ[ℚ_[p]] ℚ_[p]) → ℕ) σ : ℤ)) = -1 := funext fun _ ↦ by simp
+  rw [h1, algebraicCharacter_neg]
   exact one_div (algebraicCharacter ℚ_[p] ℚ_[p] ℚ_[p] 1)
 
 end Padic

@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.LocalField.Uniformizer
-public import TauCeti.NumberTheory.LocalField.Units.Decomposition
+public import TauCeti.NumberTheory.LocalField.Unramified.Character
+
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # Valuations of continuous homomorphisms into the units of a local field
@@ -66,7 +67,7 @@ theorem _root_.ContinuousMonoidHom.normalizedValuation_apply_eq_one_of_compactSp
 theorem valuation_apply_eq_one_of_mem_unitFiltration_zero (χ : Kˣ →ₜ* Lˣ) {u : Kˣ}
     (hu : u ∈ unitFiltration K 0) : valuation L (χ u : L) = 1 := by
   rw [← normalizedValuation_eq_one_iff]
-  exact (χ.comp ⟨(unitFiltration K 0).subtype, continuous_subtypeVal⟩
+  exact (χ.comp (ContinuousMonoidHom.subgroupSubtype (unitFiltration K 0))
     ).normalizedValuation_apply_eq_one_of_compactSpace ⟨u, hu⟩
 
 /-- **Valuations of the values of a continuous character.** If `χ : Kˣ → Lˣ` is continuous and
@@ -75,11 +76,12 @@ theorem normalizedValuation_apply_eq_zpow_of_isUniformizer (χ : Kˣ →ₜ* Lˣ
     (hπ : IsUniformizer K π) (x : Kˣ) :
     normalizedValuation L (χ x) =
       normalizedValuation L (χ π) ^ (normalizedValuation K x).toAdd := by
-  have hu := mul_zpow_neg_mem_unitFiltration_zero ((isUniformizer_def π).1 hπ) x
-  have h := valuation_apply_eq_one_of_mem_unitFiltration_zero χ hu
-  rw [← normalizedValuation_eq_one_iff, map_mul, map_mul, map_zpow, map_zpow,
-    mul_eq_one_iff_eq_inv, ← zpow_neg, neg_neg] at h
-  exact h
+  -- `v_L ∘ χ : Kˣ → ℤ` is trivial on `U(K,0)`, so it is the unramified character of `v_L(χ(π))`.
+  let δ : Kˣ →* Multiplicative ℤ := (normalizedValuation L).comp χ.toMonoidHom
+  have hδ (u : Kˣ) (hu : valuation K (u : K) = 1) : δ u = 1 :=
+    (normalizedValuation_eq_one_iff _).2 <|
+      valuation_apply_eq_one_of_mem_unitFiltration_zero χ ((mem_unitFiltration_zero u).2 hu)
+  simpa [δ, unramifiedCharacter_apply] using apply_eq_unramifiedCharacter_of_isUniformizer hδ hπ x
 
 /-- A continuous character `χ : Kˣ → Lˣ` sends one uniformizer to an element of valuation `1`
 exactly when it sends every element of `Kˣ` to one. -/
