@@ -142,6 +142,32 @@ lemma towerLimOneMap_comp [HasCokernel F.towerDifference] [HasCokernel G.towerDi
   ext
   simp [towerLimOneMap, ← Limits.Pi.map_comp_map]
 
+@[simp]
+lemma towerLimMap_zero [HasKernel F.towerDifference] [HasKernel G.towerDifference] :
+    towerLimMap (0 : F ⟶ G) = 0 := by
+  ext
+  simp [towerLimMap]
+
+@[simp]
+lemma towerLimOneMap_zero [HasCokernel F.towerDifference] [HasCokernel G.towerDifference] :
+    towerLimOneMap (0 : F ⟶ G) = 0 := by
+  have : (Limits.Pi.map fun n ↦ (0 : F.obj (op n) ⟶ G.obj (op n))) = 0 :=
+    Pi.hom_ext _ _ fun n ↦ by simp
+  ext
+  simp [towerLimOneMap, this]
+
+/-- A vanishing composite of morphisms of towers induces a vanishing composite on `lim`. -/
+lemma towerLimMap_comp_eq_zero [HasKernel F.towerDifference] [HasKernel G.towerDifference]
+    [HasKernel H.towerDifference] {α : F ⟶ G} {β : G ⟶ H} (h : α ≫ β = 0) :
+    towerLimMap α ≫ towerLimMap β = 0 := by
+  rw [← towerLimMap_comp, h, towerLimMap_zero]
+
+/-- A vanishing composite of morphisms of towers induces a vanishing composite on `lim¹`. -/
+lemma towerLimOneMap_comp_eq_zero [HasCokernel F.towerDifference] [HasCokernel G.towerDifference]
+    [HasCokernel H.towerDifference] {α : F ⟶ G} {β : G ⟶ H} (h : α ≫ β = 0) :
+    towerLimOneMap α ≫ towerLimOneMap β = 0 := by
+  rw [← towerLimOneMap_comp, h, towerLimOneMap_zero]
+
 /-- The morphism induced on `lim` is the morphism of limits of the towers. -/
 @[reassoc]
 lemma towerLimMap_ι_π [HasKernel F.towerDifference] [HasKernel G.towerDifference] (α : F ⟶ G)

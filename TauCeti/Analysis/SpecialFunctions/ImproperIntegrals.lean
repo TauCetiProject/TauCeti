@@ -68,6 +68,8 @@ zero and one.
 * `TauCeti.integrableOn_exp_neg_div_Ioi` and `TauCeti.integrableOn_exp_div_Iic`:
   tail integrability of `exp (-t) / t` on `(a, ∞)` for `a > 0` and `exp u / u` on `(-∞, y]`
   for `y < 0`.
+* `TauCeti.integrableOn_rpow_mul_sqrt_div_sub_one`: `w ↦ w ^ a √(w / (w - 1))` is integrable
+  on `(1, ∞)` for `a < -1`.
 -/
 
 public section
@@ -534,5 +536,36 @@ theorem integrableOn_exp_div_Iic {y : ℝ} (hy : y < 0) :
     simpa [Function.comp_def, div_neg] using hcomp.neg
   rw [integrableOn_Iic_iff_integrableOn_Iio]
   exact hIio
+
+/-- For `a < -1`, the function `w ↦ w ^ a √(w / (w - 1))` is integrable on `(1, ∞)`: near `1`
+it is `O((w - 1) ^ (-1 / 2))`, and on `(2, ∞)` it is at most `√2 w ^ a`. -/
+theorem integrableOn_rpow_mul_sqrt_div_sub_one {a : ℝ} (ha : a < -1) :
+    IntegrableOn (fun w : ℝ ↦ w ^ a * √(w / (w - 1))) (Ioi 1) := by
+  have hmeas : AEStronglyMeasurable (fun w : ℝ ↦ w ^ a * √(w / (w - 1))) :=
+    (by fun_prop : Measurable fun w : ℝ ↦ w ^ a * √(w / (w - 1))).aestronglyMeasurable
+  rw [← Ioc_union_Ioi_eq_Ioi one_le_two]
+  refine IntegrableOn.union ?_ ?_
+  · have hi : IntegrableOn (fun w : ℝ ↦ √2 * (w - 1) ^ (-1 / 2 : ℝ)) (Ioc 1 2) := by
+      refine (intervalIntegrable_iff_integrableOn_Ioc_of_le one_le_two).1 ?_
+      simpa [one_add_one_eq_two] using ((intervalIntegral.intervalIntegrable_rpow' (a := 0) (b := 1)
+        (by norm_num : (-1 : ℝ) < -1 / 2)).comp_sub_right 1).const_mul √2
+    refine hi.mono' hmeas.restrict ?_
+    filter_upwards [ae_restrict_mem measurableSet_Ioc] with w ⟨hw1, hw2⟩
+    have hw0 : 0 < w - 1 := by linarith
+    rw [Real.norm_of_nonneg (by positivity)]
+    have hpow : w ^ a ≤ 1 := Real.rpow_le_one_of_one_le_of_nonpos hw1.le (by linarith)
+    have hsq : √(w / (w - 1)) ≤ √2 * (w - 1) ^ (-1 / 2 : ℝ) := by
+      rw [Real.sqrt_div' _ hw0.le, div_eq_mul_inv, Real.sqrt_eq_rpow (w - 1),
+        ← Real.rpow_neg hw0.le, show -(1 / 2 : ℝ) = -1 / 2 by ring]
+      gcongr
+    calc w ^ a * √(w / (w - 1)) ≤ 1 * (√2 * (w - 1) ^ (-1 / 2 : ℝ)) := by gcongr
+      _ = _ := one_mul _
+  · refine ((integrableOn_Ioi_rpow_of_lt ha two_pos).const_mul √2).mono' hmeas.restrict ?_
+    filter_upwards [ae_restrict_mem measurableSet_Ioi] with w hw
+    have hw2 : (2 : ℝ) < w := hw
+    rw [Real.norm_of_nonneg (by positivity), mul_comm]
+    gcongr
+    rw [div_le_iff₀ (by linarith)]
+    linarith
 
 end TauCeti
