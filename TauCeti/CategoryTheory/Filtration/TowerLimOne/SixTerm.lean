@@ -143,7 +143,7 @@ theorem isComplete_of_isSeparated_of_isZero_towerLimOne (hF : F.IsSeparated)
   have : (Monotone.functor (Nat.mono_cast (α := ℤ))).Final :=
     Nat.mono_cast.final_functor_iff.mpr fun p ↦ ⟨p.toNat, Int.self_le_toNat p⟩
   exact .mk ((Functor.Initial.isLimitWhiskerEquiv _ _)
-    ((F.quotientTower.isLimitTowerLimCone).ofIsoLimit e.symm))
+    (F.quotientTowerCone_eq_whisker ▸ (F.quotientTower.isLimitTowerLimCone).ofIsoLimit e.symm))
 
 /-- **Completeness through `lim¹`.** When countable products are exact, a decreasing filtration
 is complete exactly when it is separated and the steps `F^n X` (`n : ℕ`) have `lim¹ = 0`. -/

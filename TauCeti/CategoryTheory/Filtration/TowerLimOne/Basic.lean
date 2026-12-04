@@ -126,6 +126,12 @@ lemma quotientTowerCone_π_app (F : FilteredObject C ℤᵒᵖ) (n : ℕ) :
     F.quotientTowerCone.π.app (op n) = cokernel.π (F.stepι (op (n : ℤ))) :=
   (rfl)
 
+/-- The cone over the quotient tower is the cone `quotientCone` of all projections, whiskered
+along the inclusion `ℕ → ℤ`. -/
+lemma quotientTowerCone_eq_whisker (F : FilteredObject C ℤᵒᵖ) :
+    F.quotientTowerCone = F.quotientCone.whisker (Monotone.functor (Nat.mono_cast (α := ℤ))).op :=
+  (rfl)
+
 end Quotient
 
 namespace IsComplete
