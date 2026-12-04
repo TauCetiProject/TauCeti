@@ -128,8 +128,7 @@ theorem isSheaf_functor :
     Presheaf.IsSheaf (zariskiTopology R) (unopUnop _ ⋙ functor.{u, v, u} (R := R) (M := M) k) := by
   rw [isSheaf_iff_isSheaf_of_type, ← zariskiCoverage_toGrothendieck, Presieve.isSheaf_coverage]
   intro X S hS
-  rw [show (zariskiCoverage R).coverings = (zariskiPrecoverage R).coverings from
-    congrArg Precoverage.coverings (zariskiCoverage_toPrecoverage R)] at hS
+  rw [zariskiCoverage_toPrecoverage] at hS
   obtain ⟨n, f, hf, rfl⟩ := mem_zariskiPrecoverage_iff.1 hS
   rw [principalLocalizationPresieve_eq_ofArrows, Presieve.isSheafFor_arrows_iff]
   intro x hx
