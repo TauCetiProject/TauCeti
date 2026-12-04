@@ -9,6 +9,7 @@ public import TauCeti.Probability.Moments.Covariance
 public import TauCeti.Statistics.MissingData.MultipleImputation.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.Prod
 import Mathlib.MeasureTheory.Integral.Pi
+import Mathlib.Probability.Moments.Basic
 import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.Probability.Moments.Mixture
 
@@ -90,7 +91,7 @@ private lemma integrable_sq_and_variance_comp_map_inner [IsFiniteMeasure ν] [Is
     exact variance_congr
       (hgood.mono fun z hz ↦ by
         simp only [Kernel.map_apply κ hf]
-        exact integral_map_inner (hz.integrable one_le_two) w)
+        exact (innerSL ℝ w).integral_id_map (hz.integrable one_le_two))
 
 /-- **Rubin's combining rules along a direction.** Let the `D ≥ 2` imputations be drawn
 independently from `ν`, and let `θ` be drawn from `κ ∘ₘ ν`, with `‖θ‖²` integrable, independently
@@ -120,7 +121,8 @@ theorem integral_rubinTotalVariance_inner (h2 : Integrable (fun x ↦ ‖x‖ ^ 
     (Measure.tendsto_eval_ae_ae (μ := fun _ : Fin D ↦ ν) (i := d)).eventually hgood
   have hmw (z : Fin D → M) (hz : ∀ d, MemLp id 2 (κ (z d))) (d : Fin D) :
       ∫ x, x ∂(κ.map f) (z d) = ⟪w, ∫ x, x ∂κ (z d)⟫ := by
-    rw [Kernel.map_apply κ hf, integral_map_inner ((hz d).integrable one_le_two)]
+    rw [Kernel.map_apply κ hf]
+    exact (innerSL ℝ w).integral_id_map ((hz d).integrable one_le_two)
   have hbar (z : Fin D → M) (hz : ∀ d, MemLp id 2 (κ (z d))) :
       miMean (κ.map f) z = ⟪w, (D : ℝ)⁻¹ • ∑ d, ∫ x, x ∂κ (z d)⟫ := by
     simp only [miMean_def, inner_smul_right, inner_sum, hmw z hz]

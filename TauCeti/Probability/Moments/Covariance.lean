@@ -113,15 +113,6 @@ theorem covariance_eq_integral_mul_add {Ω : Type*} [MeasurableSpace Ω] {ν : M
   simp only [Pi.mul_apply]
   ring
 
-/-- The mean of the scalar projection of an integrable vector is the projection of its mean. -/
-theorem integral_map_inner {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    [CompleteSpace E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
-    (h : Integrable id μ) (w : E) :
-    ∫ x, x ∂μ.map (fun x ↦ ⟪w, x⟫) = ⟪w, ∫ x, x ∂μ⟫ := by
-  have hf : Measurable fun x : E ↦ ⟪w, x⟫ := by fun_prop
-  rw [integral_map (f := fun x : ℝ ↦ x) hf.aemeasurable aestronglyMeasurable_id]
-  exact integral_inner h w
-
 /-- The variance of a scalar projection is the covariance form evaluated twice in that
 direction, provided the vector has a finite second moment. -/
 theorem variance_map_inner {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
@@ -129,7 +120,7 @@ theorem variance_map_inner {E : Type*} [NormedAddCommGroup E] [InnerProductSpace
     (h : MemLp id 2 μ) (w : E) :
     variance id (μ.map (fun x ↦ ⟪w, x⟫)) = covarianceBilin μ w w := by
   have hf : Measurable fun x : E ↦ ⟪w, x⟫ := by fun_prop
-  rw [variance_map aemeasurable_id hf.aemeasurable, Function.id_comp, covarianceBilin_self h]
+  rw [variance_id_map hf.aemeasurable, covarianceBilin_self h]
 
 variable {ι : Type*}
 
