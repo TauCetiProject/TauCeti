@@ -183,6 +183,15 @@ theorem classifiedKernelι_classifiedQuotientπ :
     classifiedKernelι f hf ≫ classifiedQuotientπ f hf = 0 :=
   (classifiedKernelData f hf).ι_π
 
+/-- The projection onto the classified quotient kills every section of the classified kernel. -/
+@[simp]
+theorem classifiedQuotientπ_app_classifiedKernelι_app (U : Y.Opens)
+    (c : Γ(classifiedKernel f hf, U)) :
+    (classifiedQuotientπ f hf).app U ((classifiedKernelι f hf).app U c) = 0 := by
+  rw [← ConcreteCategory.comp_apply, ← Scheme.Modules.Hom.comp_app,
+    classifiedKernelι_classifiedQuotientπ, Scheme.Modules.Hom.zero_app]
+  simp
+
 /-- **The classified quotient is the cokernel of the classified kernel.** -/
 def isColimitClassifiedQuotient :
     IsColimit (CokernelCofork.ofπ (classifiedQuotientπ f hf)
