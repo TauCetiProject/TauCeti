@@ -13,7 +13,7 @@ import Mathlib.RingTheory.Finiteness.Cofinite
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.Normed.Module.RieszLemma
 import TauCeti.Analysis.Normed.Operator.ClosedRange
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.KerOneSub
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 import TauCeti.Analysis.Normed.Operator.Compact.Eigenspace
 import TauCeti.LinearAlgebra.End.RangePow
 

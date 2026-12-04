@@ -15,7 +15,7 @@ import Mathlib.LinearAlgebra.Dimension.Free
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.Analysis.Normed.Operator.Compact.RieszTheory
 import TauCeti.LinearAlgebra.SesquilinearForm.Separating
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.KerOneSub
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 /-!
 # The Fredholm alternative in dual systems

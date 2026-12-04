@@ -51,6 +51,8 @@ then Mathlib's algebraic flip `LinearMap.flip` applies to it.
   continuous linear equivalences is the image of the kernel of `T` under `f`.
 * `LinearMap.flip_coeLMₛₗ_comp_apply`: evaluation of the algebraic flip of such a family `μ`,
   `((ContinuousLinearMap.coeLMₛₗ σ₂₃).comp μ).flip y x = μ x y`.
+* `ContinuousLinearMap.mem_ker_one_sub_iff`: `y` lies in the kernel of `1 - B` exactly when
+  `B y = y`.
 -/
 
 public section
@@ -142,6 +144,12 @@ theorem ker_equiv_comp_comp_symm {R E F E' F' : Type*} [Semiring R] [Topological
     ContinuousLinearEquiv.toLinearMap_toContinuousLinearMap, LinearEquiv.ker_comp,
     LinearMap.ker_comp, Submodule.comap_equiv_eq_map_symm, ContinuousLinearEquiv.toLinearEquiv_symm,
     LinearEquiv.symm_symm, ContinuousLinearEquiv.toLinearMap_toContinuousLinearMap]
+
+/-- A vector lies in the nullspace of `1 - B` exactly when it is a fixed point of `B`. -/
+theorem mem_ker_one_sub_iff {R N : Type*} [Ring R] [TopologicalSpace N] [AddCommGroup N]
+    [IsTopologicalAddGroup N] [Module R N] {B : N →L[R] N} {y : N} :
+    y ∈ LinearMap.ker ((1 - B : N →L[R] N) : N →ₗ[R] N) ↔ B y = y := by
+  simp [sub_eq_zero, eq_comm (a := B y)]
 
 end ContinuousLinearMap
 
