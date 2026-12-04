@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.DifferentialForm.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.TestDual
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.DualDensityTest
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.SmulLeft
@@ -181,6 +182,13 @@ theorem formEquiv_ofFunction (χ : C^∞⟮I, M; ℝ⟯) (hχ : HasCompactSuppor
 theorem formEquiv_ofFunction_apply (χ : C^∞⟮I, M; ℝ⟯) (hχ : HasCompactSupport χ) (x : M)
     (v : Fin 0 → TangentSpace I x) : formEquiv (ofFunction χ hχ) x v = χ x := by
   simp [formEquiv_ofFunction]
+
+/-- The zero-form of `TauCeti.TestForm.ofFunction χ` is the zero-form of the function `χ`. -/
+theorem coe_formEquiv_ofFunction (χ : C^∞⟮I, M; ℝ⟯) (hχ : HasCompactSupport χ) :
+    ⇑(formEquiv (ofFunction χ hχ)) = RoughForm.ofFunction I χ := by
+  funext x
+  ext v
+  rw [formEquiv_ofFunction_apply, RoughForm.ofFunction_apply]
 
 /-- Two test zero-forms of functions agree at a point where the functions agree. -/
 theorem ofFunction_apply_eq {χ ψ : C^∞⟮I, M; ℝ⟯} (hχ : HasCompactSupport χ)

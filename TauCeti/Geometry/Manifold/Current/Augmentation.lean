@@ -32,6 +32,7 @@ This is the manifold counterpart of `Distribution.augmentation` on open subsets 
 * `TauCeti.Current.augmentation`, `TauCeti.Current.augmentation_eq`: the augmentation and its
   independence of the cutoff.
 * `TauCeti.Current.augmentation_add`, `TauCeti.Current.augmentation_smul`,
+  `TauCeti.Current.augmentation_neg`, `TauCeti.Current.augmentation_sub`,
   `TauCeti.Current.augmentation_dirac`, `TauCeti.Current.augmentation_boundaryCLM`,
   `TauCeti.Current.enorm_augmentation_le_mass`.
 * `TauCeti.Current.boundaryCLM_ne_dirac`: a point current bounds no compactly supported
@@ -94,34 +95,45 @@ theorem augmentation_of_not_isCompact (hT : ¬IsCompact (BundleTest.dsupport T))
 @[simp]
 theorem augmentation_zero : augmentation (0 : Current I M 0) = 0 := by
   obtain ⟨χ, hχ, h₁⟩ := (isCompact_empty (X := M)).exists_contMDiffMap_one_nhds_hasCompactSupport I
-  rw [augmentation_eq 0 hχ (by rwa [FunLike.coe_zero, BundleTest.dsupport_zero]), zero_apply]
+  rw [augmentation_eq 0 hχ (by rwa [dsupport_zero]), zero_apply]
 
 /-- The augmentation is additive on compactly supported zero-currents. -/
 theorem augmentation_add (hT : IsCompact (BundleTest.dsupport T))
     (hS : IsCompact (BundleTest.dsupport S)) :
     augmentation (T + S) = augmentation T + augmentation S := by
   obtain ⟨χ, hχ, h₁⟩ := (hT.union hS).exists_contMDiffMap_one_nhds_hasCompactSupport I
-  rw [augmentation_eq (T + S) hχ (h₁.filter_mono (nhdsSet_mono (by
-      rw [FunLike.coe_add]; exact BundleTest.dsupport_add_subset T S))),
+  rw [augmentation_eq (T + S) hχ (h₁.filter_mono (nhdsSet_mono (dsupport_add_subset T S))),
     augmentation_eq T hχ (h₁.filter_mono (nhdsSet_mono subset_union_left)),
     augmentation_eq S hχ (h₁.filter_mono (nhdsSet_mono subset_union_right)), add_apply]
 
 /-- The augmentation is homogeneous. -/
+@[simp]
 theorem augmentation_smul (T : Current I M 0) (a : ℝ) :
     augmentation (a • T) = a * augmentation T := by
   rcases eq_or_ne a 0 with rfl | ha
   · rw [zero_smul, augmentation_zero, zero_mul]
-  have hsub (b : ℝ) (S : Current I M 0) : BundleTest.dsupport (b • S) ⊆ BundleTest.dsupport S := by
-    rw [FunLike.coe_smul]
-    exact BundleTest.dsupport_smul_subset b S
   by_cases hT : IsCompact (BundleTest.dsupport T)
   · obtain ⟨χ, hχ, h₁⟩ := hT.exists_contMDiffMap_one_nhds_hasCompactSupport I
-    rw [augmentation_eq (a • T) hχ (h₁.filter_mono (nhdsSet_mono (hsub a T))),
+    rw [augmentation_eq (a • T) hχ (h₁.filter_mono (nhdsSet_mono (dsupport_smul_subset a T))),
       augmentation_eq T hχ h₁, smul_apply, smul_eq_mul]
   · have hTa : ¬IsCompact (BundleTest.dsupport (a • T)) := fun h ↦ hT <| by
       rw [← inv_smul_smul₀ ha T]
-      exact h.of_isClosed_subset (BundleTest.isClosed_dsupport _) (hsub a⁻¹ (a • T))
+      exact h.of_isClosed_subset (BundleTest.isClosed_dsupport _) (dsupport_smul_subset a⁻¹ (a • T))
     rw [augmentation_of_not_isCompact hT, augmentation_of_not_isCompact hTa, mul_zero]
+
+/-- The augmentation commutes with negation. -/
+@[simp]
+theorem augmentation_neg (T : Current I M 0) : augmentation (-T) = -augmentation T := by
+  rw [← neg_one_smul ℝ T, augmentation_smul, neg_one_mul]
+
+/-- The augmentation is subtractive on compactly supported zero-currents. -/
+theorem augmentation_sub (hT : IsCompact (BundleTest.dsupport T))
+    (hS : IsCompact (BundleTest.dsupport S)) :
+    augmentation (T - S) = augmentation T - augmentation S := by
+  have hS' : IsCompact (BundleTest.dsupport (-S)) := by
+    rw [← neg_one_smul ℝ S]
+    exact hS.of_isClosed_subset (BundleTest.isClosed_dsupport _) (dsupport_smul_subset _ S)
+  rw [sub_eq_add_neg, augmentation_add hT hS', augmentation_neg, ← sub_eq_add_neg]
 
 /-- The unit point current has augmentation one. -/
 @[simp]
