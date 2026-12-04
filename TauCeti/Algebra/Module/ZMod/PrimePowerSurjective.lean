@@ -29,6 +29,8 @@ When `p` is prime and `ι` is finite, a family `ψ : ι → A →+ ZMod (p ^ ν)
 
 ## Main results
 
+* `AddSubmonoid.eq_top_of_forall_exists_add_nsmul`: an additive submonoid of an additive
+  commutative monoid that hits every element modulo `p • M` equals `⊤` whenever `p ^ k • M = 0`.
 * `AddSubmonoid.eq_top_of_surjective_cast`: an additive submonoid of `ι → ZMod (p ^ ν)` surjecting
   onto `ι → ZMod p` under coordinatewise `ZMod.cast` equals `⊤`.
 * `AddMonoidHom.surjective_of_surjective_cast`: an additive homomorphism `A →+ ι → ZMod (p ^ ν)`
@@ -50,6 +52,24 @@ linear-independence corollary.
 
 public section
 
+/-- **Nilpotent additive lifting.** In an additive commutative monoid `M`, if an additive submonoid
+`S` hits every element modulo `p • M` and `p ^ k • M = 0`, then `S = ⊤`. -/
+theorem AddSubmonoid.eq_top_of_forall_exists_add_nsmul {M : Type*} [AddCommMonoid M] {p k : ℕ}
+    (S : AddSubmonoid M) (hstep : ∀ v : M, ∃ w ∈ S, ∃ t : M, v = w + p • t)
+    (hkill : ∀ t : M, p ^ k • t = 0) : S = ⊤ := by
+  have hind (n : ℕ) (v : M) : ∃ w ∈ S, ∃ t : M, v = w + p ^ n • t := by
+    induction n with
+    | zero => exact ⟨0, S.zero_mem, v, by simp⟩
+    | succ n ih =>
+      obtain ⟨w, hw, t, rfl⟩ := ih
+      obtain ⟨w', hw', t', rfl⟩ := hstep t
+      refine ⟨w + p ^ n • w', S.add_mem hw (S.nsmul_mem hw' _), t', ?_⟩
+      rw [smul_add, ← add_assoc, smul_smul, pow_succ]
+  rw [eq_top_iff]
+  intro v _
+  obtain ⟨w, hw, t, rfl⟩ := hind k v
+  simpa [hkill t] using hw
+
 /-- An additive submonoid `S` of `ι → ZMod (p ^ ν)` that surjects onto `ι → ZMod p` under
 coordinatewise `ZMod.cast` is all of `ι → ZMod (p ^ ν)`. -/
 theorem AddSubmonoid.eq_top_of_surjective_cast {p ν : ℕ} {ι : Type*}
@@ -67,27 +87,14 @@ theorem AddSubmonoid.eq_top_of_surjective_cast {p ν : ℕ} {ι : Type*}
     obtain ⟨⟨w, hw⟩, hvw⟩ := hsurj fun i ↦ (v i).cast
     have heq : w = v := funext fun i ↦ by simpa only [ZMod.cast_id] using congrFun hvw i
     exact heq ▸ hw
-  have hstep (v : ι → ZMod (p ^ ν)) : ∃ w ∈ S, ∃ t : ι → ZMod (p ^ ν), v = w + p • t := by
-    obtain ⟨⟨w, hw⟩, hvw⟩ := hsurj fun i ↦ (v i).cast
-    choose t ht using fun i ↦
-      (ZMod.cast_eq_cast_iff_natCast_dvd_sub (dvd_pow_self p hν.ne') (v i) (w i)).mp
-        (congrFun hvw i).symm
-    refine ⟨w, hw, t, funext fun i ↦ ?_⟩
-    simp [nsmul_eq_mul, ← ht i]
-  have hind (k : ℕ) (v : ι → ZMod (p ^ ν)) :
-      ∃ w ∈ S, ∃ t : ι → ZMod (p ^ ν), v = w + p ^ k • t := by
-    induction k with
-    | zero => exact ⟨0, S.zero_mem, v, by simp⟩
-    | succ k ih =>
-      obtain ⟨w, hw, t, rfl⟩ := ih
-      obtain ⟨w', hw', t', rfl⟩ := hstep t
-      refine ⟨w + p ^ k • w', S.add_mem hw (S.nsmul_mem hw' _), t', ?_⟩
-      rw [smul_add, ← add_assoc, smul_smul, pow_succ]
-  rw [eq_top_iff]
-  intro v _
-  obtain ⟨w, hw, t, rfl⟩ := hind ν v
-  have hpν : p ^ ν • t = 0 := funext fun i ↦ by simp [Pi.smul_apply, nsmul_eq_mul]
-  simpa [hpν] using hw
+  refine S.eq_top_of_forall_exists_add_nsmul (p := p) (k := ν) (fun v ↦ ?_) fun t ↦
+    funext fun i ↦ by simp [Pi.smul_apply, nsmul_eq_mul]
+  obtain ⟨⟨w, hw⟩, hvw⟩ := hsurj fun i ↦ (v i).cast
+  choose t ht using fun i ↦
+    (ZMod.cast_eq_cast_iff_natCast_dvd_sub (dvd_pow_self p hν.ne') (v i) (w i)).mp
+      (congrFun hvw i).symm
+  refine ⟨w, hw, t, funext fun i ↦ ?_⟩
+  simp [nsmul_eq_mul, ← ht i]
 
 /-- An additive homomorphism `f : A →+ ι → ZMod (p ^ ν)` is surjective if its reduction modulo `p`
 is surjective. -/
