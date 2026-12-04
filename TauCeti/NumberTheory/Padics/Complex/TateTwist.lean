@@ -413,11 +413,8 @@ theorem twist_neg (i : ℤ) (σ : PadicAlgCl p ≃+* PadicAlgCl p) :
 /-- `χ(σ) ^ (n • i)` is the `n`-th integer power of `χ(σ) ^ i`. -/
 theorem twist_zsmul (n i : ℤ) (σ : PadicAlgCl p ≃+* PadicAlgCl p) :
     twist (n • i) σ = twist i σ ^ n := by
-  cases n with
-  | ofNat m =>
-    simpa only [Int.ofNat_eq_natCast, natCast_zsmul, zpow_natCast] using twist_nsmul m i σ
-  | negSucc m =>
-    rw [zpow_negSucc, negSucc_zsmul, twist_neg, ← twist_nsmul]
+  simpa only [twistHom, MonoidHom.coe_mk, OneHom.coe_mk, ← ofAdd_zsmul, toAdd_ofAdd] using
+    map_zpow (twistHom σ) (Multiplicative.ofAdd i) n
 
 /-- `χ(σ) ^ u y = χ(σ) ^ v x` exactly when `χ(σ) ^ (u - v) y = x`. -/
 private theorem twist_mul_eq_twist_mul_iff (u v : ℤ) (σ : PadicAlgCl p ≃+* PadicAlgCl p)
