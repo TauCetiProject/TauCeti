@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.QuantumGroups.HalfAlgebra.SerreGrading
+public import TauCeti.QuantumGroups.HalfAlgebra.Serre.Grading
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Grading
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Serre
 
@@ -52,8 +52,7 @@ theorem positiveHalfSerre_mem_gradedPiece {ν : ι →₀ ℕ} {x : HalfSerre D 
     positiveHalfSerre D q x ∈ gradedPiece D q (Finsupp.mapRange.addMonoidHom
       (Nat.castAddMonoidHom ℤ) ν) :=
   GradedAlgebra.map_mem_of_mem_wordSpan (positiveHalfSerre D q) _
-    (fun i => by simpa using e_mem_gradedPiece (D := D) (q := q) i)
-    ((halfSerreGradedPiece_def D q ν) ▸ hx)
+    (fun i => by simpa using e_mem_gradedPiece (D := D) (q := q) i) hx
 
 /-- `T / I_S → U`, `θᵢ ↦ Fᵢ`, sends the piece of degree `ν ∈ Q⁺` into the piece of degree `-ν`. -/
 theorem negativeHalfSerre_mem_gradedPiece {ν : ι →₀ ℕ} {x : HalfSerre D q}
@@ -62,8 +61,7 @@ theorem negativeHalfSerre_mem_gradedPiece {ν : ι →₀ ℕ} {x : HalfSerre D 
       (Nat.castAddMonoidHom ℤ) ν) :=
   GradedAlgebra.map_mem_of_mem_wordSpan (negativeHalfSerre D q)
     (-Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ))
-    (fun i => by simpa using f_mem_gradedPiece (D := D) (q := q) i)
-    ((halfSerreGradedPiece_def D q ν) ▸ hx)
+    (fun i => by simpa using f_mem_gradedPiece (D := D) (q := q) i) hx
 
 end QuantizedEnvelopingAlgebra
 
