@@ -57,10 +57,18 @@ variable {X H : Type*} [MeasurableSpace X] [AddCommGroup H] [Module ℂ H] (μ :
 /-- The **polarized complex measure** `μ_(ψ,ξ) = ¼ (μ_(ξ+ψ) + i μ_(ξ+iψ) - μ_(ξ-ψ) - i μ_(ξ-iψ))`
 of a family of measures `μ` indexed by the vectors of a complex vector space, each `μ_v` regarded
 as a complex measure with constant density `1`. -/
-@[expose] noncomputable def polarizedMeasure (ψ ξ : H) : ComplexMeasure X :=
+noncomputable def polarizedMeasure (ψ ξ : H) : ComplexMeasure X :=
   (1 / 4 : ℂ) •
     ((μ (ξ + ψ)).withDensityᵥ (fun _ ↦ (1 : ℂ)) + I • (μ (ξ + I • ψ)).withDensityᵥ (fun _ ↦ 1) -
       (μ (ξ - ψ)).withDensityᵥ (fun _ ↦ 1) - I • (μ (ξ - I • ψ)).withDensityᵥ (fun _ ↦ 1))
+
+/-- The polarized measure is the four-term polarization of the measures `μ_v`, each regarded as a
+complex measure with constant density `1`. -/
+theorem polarizedMeasure_def (ψ ξ : H) :
+    polarizedMeasure μ ψ ξ = (1 / 4 : ℂ) •
+      ((μ (ξ + ψ)).withDensityᵥ (fun _ ↦ (1 : ℂ)) + I • (μ (ξ + I • ψ)).withDensityᵥ (fun _ ↦ 1) -
+        (μ (ξ - ψ)).withDensityᵥ (fun _ ↦ 1) - I • (μ (ξ - I • ψ)).withDensityᵥ (fun _ ↦ 1)) :=
+  (rfl)
 
 variable [∀ v, IsFiniteMeasure (μ v)]
 

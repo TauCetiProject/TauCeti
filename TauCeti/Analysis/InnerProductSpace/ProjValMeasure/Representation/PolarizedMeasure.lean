@@ -107,7 +107,7 @@ theorem integral_representationPolarizedMeasure (ψ ξ : H) (f : C(K, ℂ)) :
     ∫ᵛ x, f x ∂[ContinuousLinearMap.mul ℝ ℂ; representationPolarizedMeasure π ψ ξ] =
       ⟪ψ, π f ξ⟫_ℂ := by
   have hf (μ : ComplexMeasure K) : μ.Integrable f := f.integrable _
-  rw [representationPolarizedMeasure, TauCeti.polarizedMeasure, integral_smul_vectorMeasure_mul,
+  rw [representationPolarizedMeasure, TauCeti.polarizedMeasure_def, integral_smul_vectorMeasure_mul,
     integral_sub_vectorMeasure (hf _) (hf _), integral_sub_vectorMeasure (hf _) (hf _),
     integral_add_vectorMeasure (hf _) (hf _)]
   simp only [integral_smul_vectorMeasure_mul, integral_diagComplex]

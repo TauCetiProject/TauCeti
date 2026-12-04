@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.OfSpectralFamily.Polarization
+public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Polarization
 public import Mathlib.MeasureTheory.VectorMeasure.Operations
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
 
@@ -19,13 +20,14 @@ completes the inverse construction from `E` to a projection-valued measure.
 
 Applying `E(s)` to the second vector restricts the polarized measure to `(-∞, s]`: both complex
 measures take the value `⟪ψ, E(min t s) ξ⟫` on `(-∞, t]`
-(`TauCeti.SpectralFamily.polarizedComplexMeasure_apply_right`). So `P(B) E(s) = P(B ∩ (-∞, s])`,
-and the Dynkin π-λ theorem on the half-lines extends this to multiplicativity
-`P(B) P(C) = P(B ∩ C)` for all Borel sets (`TauCeti.SpectralFamily.proj_mul_proj`): complements
-use finite additivity, and countable disjoint unions the countable additivity of the polarized
-measures. Each `P(B)` is therefore an orthogonal projection, and the `P(B)` form the
-**projection-valued measure** of `E` (`TauCeti.SpectralFamily.toProjValMeasure`), with diagonal
-measures `μ_ξ`, `P((-∞, t]) = E(t)` and `P((a, b]) = E(b) - E(a)`.
+(`TauCeti.SpectralFamily.polarizedComplexMeasure_right_eq_restrict`). So
+`P(B) E(s) = P(B ∩ (-∞, s])`, and the Dynkin π-λ theorem on the half-lines extends this to
+multiplicativity `P(B) P(C) = P(B ∩ C)` for all Borel sets
+(`TauCeti.SpectralFamily.proj_mul_proj`): complements use finite additivity, and countable
+disjoint unions the countable additivity of the polarized measures. Each `P(B)` is therefore an
+orthogonal projection, and the `P(B)` form the **projection-valued measure** of `E`
+(`TauCeti.SpectralFamily.toProjValMeasure`), with diagonal measures `μ_ξ`, `P((-∞, t]) = E(t)`
+and `P((a, b]) = E(b) - E(a)`.
 
 It is the only projection-valued measure on `ℝ` whose spectral family is `E`
 (`TauCeti.SpectralFamily.eq_toProjValMeasure_iff`), so spectral families and projection-valued
@@ -50,7 +52,7 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteS
   (E : SpectralFamily H)
 
 /-- Applying `E(s)` to the second vector restricts the polarized measure to `(-∞, s]`. -/
-theorem polarizedComplexMeasure_apply_right (ψ ξ : H) (s : ℝ) :
+theorem polarizedComplexMeasure_right_eq_restrict (ψ ξ : H) (s : ℝ) :
     E.polarizedComplexMeasure ψ (E s ξ) = (E.polarizedComplexMeasure ψ ξ).restrict (Iic s) := by
   refine VectorMeasure.ext_of_Iic (fun t ↦ ?_) ?_
   · rw [polarizedComplexMeasure_Iic, apply_apply,
@@ -63,7 +65,7 @@ theorem polarizedComplexMeasure_apply_right (ψ ξ : H) (s : ℝ) :
 theorem proj_mul_eq_proj_inter_Iic {B : Set ℝ} (hB : MeasurableSet B) (s : ℝ) :
     E.proj B * E s = E.proj (B ∩ Iic s) :=
   (E.eq_proj_iff _ _).2 fun ψ ξ ↦ by
-    rw [mul_apply_eq_comp, inner_proj, polarizedComplexMeasure_apply_right,
+    rw [mul_apply_eq_comp, inner_proj, polarizedComplexMeasure_right_eq_restrict,
       VectorMeasure.restrict_apply _ measurableSet_Iic hB]
 
 /-- `P(Cᶜ) = 1 - P(C)`. -/
@@ -127,6 +129,13 @@ theorem toProjValMeasure_proj (B : Set ℝ) (hB : MeasurableSet B) :
 @[simp]
 theorem toProjValMeasure_diag (ξ : H) : E.toProjValMeasure.diag ξ = E.diag ξ :=
   (rfl)
+
+/-- The polarized measures of `E.toProjValMeasure` are the polarized measures `μ_(ψ,ξ)` of `E`. -/
+@[simp]
+theorem toProjValMeasure_polarizedComplexMeasure (ψ ξ : H) :
+    E.toProjValMeasure.polarizedComplexMeasure ψ ξ = E.polarizedComplexMeasure ψ ξ := by
+  ext B hB
+  rw [ProjValMeasure.polarizedComplexMeasure_apply _ _ _ B hB, toProjValMeasure_proj, inner_proj]
 
 /-- The projection-valued measure of `E` assigns `E(b) - E(a)` to `(a, b]`. -/
 theorem toProjValMeasure_proj_Ioc {a b : ℝ} (hab : a ≤ b) :
