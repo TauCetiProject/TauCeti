@@ -414,6 +414,13 @@ theorem chainComplexOnInclusion_f_apply (hpq : ∀ C, p C → q C)
     ((B.chainComplexOnInclusion p hp hboundary hpushforward hq hpq hlow).f k).hom x =
       Submodule.inclusion (B.restrict_totalDegree_le p hp hq hpq k) x := (rfl)
 
+/-- The inclusion of a lower part preserves the underlying chain. -/
+theorem chainComplexOnInclusion_f_apply_coe (hpq : ∀ C, p C → q C)
+    (hlow : ∀ C D, p C → q D → ¬p D → B.pushforward C D = 0) (k : ℤ)
+    (x : (B.restrict p hp).totalDegree (restrictGrading p S) k) :
+    (((B.chainComplexOnInclusion p hp hboundary hpushforward hq hpq hlow).f k).hom x :
+        (B.restrict q hq).totalDegree (restrictGrading q S) k).val = x.val := (rfl)
+
 instance mono_chainComplexOnInclusion (hpq : ∀ C, p C → q C)
     (hlow : ∀ C D, p C → q D → ¬p D → B.pushforward C D = 0) :
     Mono (B.chainComplexOnInclusion p hp hboundary hpushforward hq hpq hlow) :=

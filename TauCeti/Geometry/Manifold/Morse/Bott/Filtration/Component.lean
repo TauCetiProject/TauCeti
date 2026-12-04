@@ -164,7 +164,8 @@ noncomputable def componentComplexScIso (C : ι) (n : ℤ) :
         ULift.moduleEquiv.symm).toModuleIso
     (ModuleCat.hom_ext (LinearMap.ext fun (x : (B.componentData v hv C).totalDegree
         (restrictGrading (· = C) S) (n + 1)) ↦ ULift.ext (Subtype.ext (by
-      -- On chains, the square states `∂ (x C) = (-1)^λ_C • (-1)^λ_C • ∂ (x C)`.
+      -- On chains, the square states `∂ (x C) = (-1)^λ_C • (-1)^λ_C • ∂ (x C)`; the terms of the
+      -- complexes are the modules of chains only after unfolding, so `change` states it there.
       change (((B.componentChains hboundary C).d (n - B.rank C + 1) (n - B.rank C)).hom
           ((B.componentData v hv C).componentTotalDegreeEquiv C 1
             (by rw [restrict_rank]; ring : _ = n - B.rank C + 1) x) : S C _).val =
@@ -178,7 +179,9 @@ noncomputable def componentComplexScIso (C : ι) (n : ℤ) :
         Int.units_mul_self, one_smul, one_smul]))))
     (ModuleCat.hom_ext (LinearMap.ext fun (x : (B.componentData v hv C).totalDegree
         (restrictGrading (· = C) S) n) ↦ ULift.ext (Subtype.ext (by
-      -- On chains, the square states `∂ ((-1)^λ_C • x C) = (-1)^λ_C • ∂ (x C)`.
+      -- On chains, the square states `∂ ((-1)^λ_C • x C) = (-1)^λ_C • ∂ (x C)`; as above, the
+      -- terms of the complexes are the modules of chains only after unfolding, so `change` states
+      -- it there.
       change (((B.componentChains hboundary C).d (n - B.rank C) (n - B.rank C - 1)).hom
           ((B.componentData v hv C).componentTotalDegreeEquiv C (B.rank C : ℤ).negOnePow
             (by rw [restrict_rank] : _ = n - B.rank C) x) : S C _).val =
@@ -231,18 +234,19 @@ noncomputable def complexOnBicone :
     (fun _ hD ↦ hD ▸ C.property) fun D E hD hE _ ↦ hv D E (hs D E (hD ▸ C.property) hE).le
   ι_π C D := by
     ext k x : 3
-    refine Subtype.ext (funext fun E ↦ ?_)
     rw [comp_f, ModuleCat.hom_comp, LinearMap.comp_apply]
-    refine (congrFun ((B.chainComplexOnRestriction_f_apply_coe (· = D.val) _ hboundary hpushforward
-      (q := fun E ↦ v E ∈ s) _ _ _ k _).trans (congrArg (restrictProj R _)
-        ((congrArg Subtype.val (B.chainComplexOnInclusion_f_apply (· = C.val) _ hboundary
-          hpushforward (q := fun E ↦ v E ∈ s) _ _ _ k x)).trans
-          (Submodule.coe_inclusion _ _)))) E).trans ?_
     split_ifs with h
     · subst h
-      rw [B.restrictProj_eq_self _ _ x.property]
-      rfl
-    · change _ = 0
+      rw [eqToHom_refl, id_f, ModuleCat.hom_id, LinearMap.id_apply]
+      refine Subtype.ext ?_
+      -- The terms of `chainComplexOn` compute to the total-degree submodules only after unfolding,
+      -- so `erw` is needed to rewrite under `Subtype.val`.
+      erw [chainComplexOnRestriction_f_apply_coe, chainComplexOnInclusion_f_apply_coe]
+      exact B.restrictProj_eq_self _ _ x.property
+    · rw [zero_f, ModuleCat.hom_zero, LinearMap.zero_apply]
+      refine Subtype.ext (funext fun E ↦ ?_)
+      erw [chainComplexOnRestriction_f_apply_coe, chainComplexOnInclusion_f_apply_coe,
+        ZeroMemClass.coe_zero, Pi.zero_apply]
       by_cases hE : E = D.val
       · subst hE
         simp only [restrictProj_apply, ite_true]
@@ -270,11 +274,9 @@ noncomputable def isBilimitComplexOnBicone :
           ModuleCat.ofHom ((restrictProj R (· = C.val)).restrict (p := T) (q := T) (hT C)) := by
       refine ModuleCat.hom_ext (LinearMap.ext fun x ↦ Subtype.ext ?_)
       rw [comp_f, ModuleCat.hom_comp, LinearMap.comp_apply]
-      exact ((congrArg Subtype.val
-        (B.chainComplexOnInclusion_f_apply (· = C.val) _ hboundary hpushforward
-          (q := fun D ↦ v D ∈ s) _ _ _ k _)).trans (Submodule.coe_inclusion _ _)).trans
-        (B.chainComplexOnRestriction_f_apply_coe (· = C.val) _ hboundary hpushforward
-          (q := fun D ↦ v D ∈ s) _ _ _ k x)
+      -- As in `complexOnBicone`, `erw` unfolds `chainComplexOn` under `Subtype.val`.
+      erw [complexOnBicone_ι, complexOnBicone_π, chainComplexOnInclusion_f_apply_coe,
+        chainComplexOnRestriction_f_apply_coe, ModuleCat.hom_ofHom, LinearMap.coe_restrict_apply]
     rw [show (∑ C, (B.complexOnBicone v hv hboundary hpushforward s hs).π C ≫
         (B.complexOnBicone v hv hboundary hpushforward s hs).ι C).f k =
           ∑ C, ((B.complexOnBicone v hv hboundary hpushforward s hs).π C ≫

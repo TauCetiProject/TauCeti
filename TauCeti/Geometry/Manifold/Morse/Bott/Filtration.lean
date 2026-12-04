@@ -234,19 +234,14 @@ theorem bandSequence_g_comp_adjacentBandSequence_f :
       B.sublevelInclusion v hv hboundary hpushforward h₁₂ ≫
         (B.bandSequence v hv hboundary hpushforward (h₀₁.trans h₁₂)).g := by
   ext k x : 3
-  refine Subtype.ext (funext fun C ↦ ?_)
   rw [comp_f, comp_f, ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply,
     LinearMap.comp_apply]
-  refine (congrFun (((congrArg Subtype.val
-      (B.chainComplexOnInclusion_f_apply (fun C ↦ v C ∈ Ioc b₀ b₁) _ hboundary hpushforward
-        (q := fun C ↦ v C ∈ Ioc b₀ b₂) _ _ _ k _)).trans (Submodule.coe_inclusion _ _)).trans
-        (B.chainComplexOnRestriction_f_apply_coe (fun C ↦ v C ∈ Ioc b₀ b₁) _ hboundary hpushforward
-          (q := fun C ↦ v C ∈ Iic b₁) _ _ _ k x)) C).trans ?_
-  refine Eq.trans ?_ (congrFun ((B.chainComplexOnRestriction_f_apply_coe (fun C ↦ v C ∈ Ioc b₀ b₂) _
-    hboundary hpushforward (q := fun C ↦ v C ∈ Iic b₂) _ _ _ k _).trans
-      (congrArg (restrictProj R _) ((congrArg Subtype.val
-        (B.chainComplexOnInclusion_f_apply (fun C ↦ v C ∈ Iic b₁) _ hboundary hpushforward
-          (q := fun C ↦ v C ∈ Iic b₂) _ _ _ k x)).trans (Submodule.coe_inclusion _ _)))) C).symm
+  dsimp only [bandSequence, adjacentBandSequence, sublevelInclusion, chainComplexOnShortComplex]
+  refine Subtype.ext (funext fun C ↦ ?_)
+  -- The terms of `chainComplexOn` compute to the total-degree submodules only after unfolding, so
+  -- `erw` is needed to rewrite under `Subtype.val`.
+  erw [chainComplexOnInclusion_f_apply_coe, chainComplexOnRestriction_f_apply_coe,
+    chainComplexOnRestriction_f_apply_coe, chainComplexOnInclusion_f_apply_coe]
   by_cases hC : v C ≤ b₁
   · simp [hC, hC.trans h₁₂]
   · simp [hC, B.apply_eq_zero_of_mem_restrict_totalDegree _ _ x.property hC]
@@ -258,13 +253,11 @@ theorem bandSequence_g_comp_adjacentBandSequence_g :
         (B.adjacentBandSequence v hv hboundary hpushforward h₀₁ h₁₂).g =
       (B.bandSequence v hv hboundary hpushforward h₁₂).g := by
   ext k x : 3
-  refine Subtype.ext (funext fun C ↦ ?_)
   rw [comp_f, ModuleCat.hom_comp, LinearMap.comp_apply]
-  refine (congrFun ((B.chainComplexOnRestriction_f_apply_coe _ _ hboundary hpushforward _ _ _ k
-      _).trans (congrArg (restrictProj R _)
-        (B.chainComplexOnRestriction_f_apply_coe _ _ hboundary hpushforward _ _ _ k x))) C).trans ?_
-  refine Eq.trans ?_
-    (congrFun (B.chainComplexOnRestriction_f_apply_coe _ _ hboundary hpushforward _ _ _ k x) C).symm
+  dsimp only [bandSequence, adjacentBandSequence, chainComplexOnShortComplex]
+  refine Subtype.ext (funext fun C ↦ ?_)
+  erw [chainComplexOnRestriction_f_apply_coe, chainComplexOnRestriction_f_apply_coe,
+    chainComplexOnRestriction_f_apply_coe]
   by_cases hC : v C ∈ Ioc b₁ b₂
   · simp only [restrictProj_apply, hC, ite_true,
       show v C ∈ Ioc b₀ b₂ from ⟨h₀₁.trans_lt hC.1, hC.2⟩]
@@ -277,18 +270,12 @@ theorem sublevelInclusion_comp_bandSequence_g_eq_zero :
         B.sublevelInclusion v hv hboundary hpushforward h₁₂ ≫
           (B.bandSequence v hv hboundary hpushforward (h₀₁.trans h₁₂)).g = 0 := by
   ext k x : 3
+  rw [comp_f, comp_f, zero_f, ModuleCat.hom_comp, ModuleCat.hom_comp, ModuleCat.hom_zero,
+    LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.zero_apply]
+  dsimp only [bandSequence, sublevelInclusion, chainComplexOnShortComplex]
   refine Subtype.ext (funext fun C ↦ ?_)
-  rw [comp_f, comp_f, ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply,
-    LinearMap.comp_apply, zero_f, ModuleCat.hom_zero, LinearMap.zero_apply]
-  refine (congrFun ((B.chainComplexOnRestriction_f_apply_coe (fun C ↦ v C ∈ Ioc b₀ b₂) _ hboundary
-    hpushforward (q := fun C ↦ v C ∈ Iic b₂) _ _ _ k _).trans (congrArg (restrictProj R _)
-      (((congrArg Subtype.val (B.chainComplexOnInclusion_f_apply (fun C ↦ v C ∈ Iic b₁) _ hboundary
-        hpushforward (q := fun C ↦ v C ∈ Iic b₂) _ _ _ k _)).trans
-        (Submodule.coe_inclusion _ _)).trans
-        ((congrArg Subtype.val (B.chainComplexOnInclusion_f_apply (fun C ↦ v C ∈ Iic b₀) _ hboundary
-          hpushforward (q := fun C ↦ v C ∈ Iic b₁) _ _ _ k x)).trans
-          (Submodule.coe_inclusion _ _))))) C).trans ?_
-  change _ = 0
+  erw [chainComplexOnRestriction_f_apply_coe, chainComplexOnInclusion_f_apply_coe,
+    chainComplexOnInclusion_f_apply_coe, ZeroMemClass.coe_zero, Pi.zero_apply]
   by_cases hC : v C ≤ b₀
   · simp [hC]
   · simp [B.apply_eq_zero_of_mem_restrict_totalDegree _ _ x.property hC]
