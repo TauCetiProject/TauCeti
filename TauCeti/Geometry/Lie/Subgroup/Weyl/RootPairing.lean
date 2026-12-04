@@ -123,6 +123,27 @@ variable {T : Subgroup G} [IsMulCommutative T]
 
 /-! ### The root reflections in the Weyl group -/
 
+omit [CompactSpace G] [IsMulCommutative T] in
+/-- A reflection along a vector `c` with `α_i(c) = 2` that is `B`-orthogonal to `ker α_i` is the
+coreflection of the root pairing in `±α_i`: such a `c` is the coroot of `α_i`. -/
+private theorem coreflection_eq_reflection {i : ι} {γ : ↥(range α ∪ -range α)}
+    (hi : (γ : Dual ℝ _) = α i ∨ (γ : Dual ℝ _) = -α i)
+    {c : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule} (hc : α i c = 2)
+    (hcB : ∀ X, α i X = 0 → B (X : LeftInvariantDerivation I G) c = 0) :
+    ((hD.rootPairing hBs hBp hB hV hα).coreflection γ).toLinearMap =
+      (Module.reflection hc).toLinearMap := by
+  have hBt := B.anisotropic_toQuadraticMap_restrict hBp.anisotropic
+    (lieSubalgebraOfSubgroup (I := I) T).toSubmodule
+  have hcr : B.coroot hBt (α i) = c :=
+    LinearMap.BilinForm.eq_of_apply_eq_of_forall_ker_orthogonal hBp.anisotropic
+      ((LinearMap.BilinForm.apply_coroot (hα i)).trans hc.symm)
+      (fun _ hX ↦ LinearMap.BilinForm.apply_coroot_eq_zero_of_apply_eq_zero hBs hX) hcB
+  refine LinearMap.ext fun X ↦ ?_
+  rw [LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, Module.reflection_apply,
+    RootPairing.coreflection_apply]
+  rcases hi with hi | hi <;>
+    simp [RootPairing.root', IsRootPlaneDecomposition.rootPairing_coroot, hi, hcr]
+
 section Reflection
 
 include hT hBs hBp hB hD hV hα
@@ -136,22 +157,13 @@ theorem IsMaximalTorus.exists_weylAdjointRepresentation_eq_coreflection
     (γ : ↥(range α ∪ -range α)) :
     ∃ w : T.normalizerQuotient, T.weylAdjointRepresentation (I := I) w =
       ((hD.rootPairing hBs hBp hB hV hα).coreflection γ).toLinearMap := by
-  have hBt := B.anisotropic_toQuadraticMap_restrict hBp.anisotropic
-    (lieSubalgebraOfSubgroup (I := I) T).toSubmodule
   obtain ⟨i, hi⟩ : ∃ i, (γ : Dual ℝ _) = α i ∨ (γ : Dual ℝ _) = -α i := by
     rcases γ.property with ⟨i, hi⟩ | ⟨i, hi⟩
     · exact ⟨i, Or.inl hi.symm⟩
     · exact ⟨i, Or.inr (by rw [hi, neg_neg])⟩
-  obtain ⟨c, hc, -, huniq, n, hn, -⟩ :=
+  obtain ⟨c, hc, hcB, -, n, hn, -⟩ :=
     hT.exists_weylAdjointRepresentation_eq_reflection hBs hBp hB (hD.isRootPlane i) (hα i) (hV i)
-  -- The coroot of `α_i` in the invariant metric is the coroot `c` of the rank-one reflection.
-  have hcr : B.coroot hBt (α i) = c := huniq _ (LinearMap.BilinForm.apply_coroot (hα i))
-    fun _ hX ↦ LinearMap.BilinForm.apply_coroot_eq_zero_of_apply_eq_zero hBs hX
-  refine ⟨n, hn.trans (LinearMap.ext fun X ↦ ?_)⟩
-  rw [LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, Module.reflection_apply,
-    RootPairing.coreflection_apply]
-  rcases hi with hi | hi <;>
-    simp [RootPairing.root', IsRootPlaneDecomposition.rootPairing_coroot, hi, hcr]
+  exact ⟨n, hn.trans (coreflection_eq_reflection hBs hBp hB hD hV hα hi hc hcB).symm⟩
 
 end Reflection
 
@@ -202,8 +214,6 @@ theorem IsMaximalTorus.closure_setOf_weylAdjointRepresentation_eq_coreflection_e
   have := hT.finite_normalizerQuotient I
   have hsep : B.SeparatingLeft :=
     LinearMap.BilinForm.separatingLeft_of_anisotropic hBp.anisotropic
-  have hBt := B.anisotropic_toQuadraticMap_restrict hBp.anisotropic
-    (lieSubalgebraOfSubgroup (I := I) T).toSubmodule
   have hpos (v : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule) (hv : v ≠ 0) :
       0 < B.restrict (lieSubalgebraOfSubgroup (I := I) T).toSubmodule v v := by
     have := hBp (v : LeftInvariantDerivation I G) (Submodule.coe_eq_zero.not.2 hv)
@@ -222,12 +232,8 @@ theorem IsMaximalTorus.closure_setOf_weylAdjointRepresentation_eq_coreflection_e
     exact ⟨c, hc, hcB, n, hn⟩
   · -- A reflection along a coroot orthogonal to `ker α_i` is the coreflection of `α_i`.
     rintro w ⟨i, c, hc, hcB, hw⟩
-    have hcr : B.coroot hBt (α i) = c :=
-      LinearMap.BilinForm.eq_of_apply_eq_of_forall_ker_orthogonal hBp.anisotropic
-        ((LinearMap.BilinForm.apply_coroot (hα i)).trans hc.symm)
-        (fun _ hX ↦ LinearMap.BilinForm.apply_coroot_eq_zero_of_apply_eq_zero hBs hX) hcB
-    refine ⟨⟨α i, Or.inl (mem_range_self i)⟩, hw.trans (LinearMap.ext fun X ↦ ?_)⟩
-    simp [Module.reflection_apply, RootPairing.coreflection_apply, RootPairing.root', hcr]
+    exact ⟨⟨α i, Or.inl (mem_range_self i)⟩,
+      hw.trans (coreflection_eq_reflection hBs hBp hB hD hV hα (Or.inl rfl) hc hcB).symm⟩
 
 end Generation
 
@@ -237,30 +243,15 @@ section Comparison
 
 variable [ConnectedSpace G]
 
-/-- The weight action of the Weyl group of a root pairing, as an isomorphism onto its image in the
-automorphisms of the weight space. -/
-private def weylGroupWeightHomEquiv {ι R M N : Type*} [CommRing R] [AddCommGroup M]
-    [Module R M] [AddCommGroup N] [Module R N] (P : RootPairing ι R M N) :
-    P.weylGroup ≃* ((RootPairing.Equiv.weightHom P).domRestrict P.weylGroup).range :=
-  MonoidHom.ofInjective ((RootPairing.Equiv.weightHom_injective P).comp Subtype.val_injective)
-
-/-- The inverse of `weylGroupWeightHomEquiv` sends an automorphism of the weight space in the image
-to a Weyl group element with that weight map. -/
-private theorem weightHom_weylGroupWeightHomEquiv_symm {ι R M N : Type*} [CommRing R]
-    [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] (P : RootPairing ι R M N)
-    (x : ((RootPairing.Equiv.weightHom P).domRestrict P.weylGroup).range) :
-    RootPairing.Equiv.weightHom P ((weylGroupWeightHomEquiv P).symm x) = x :=
-  MonoidHom.apply_ofInjective_symm _ x
-
 include hT hBs hBp hB hD hV hα
 
-/-- **The Weyl group acts on `𝔱` through the group generated by the coreflections.** For a maximal
-torus of a compact connected Lie group, the image of the Weyl group `N(T) / T` in the general linear
-group of `𝔱` is the subgroup generated by the coreflections `X ↦ X - γ(X) γ^∨` of the real roots. -/
-theorem IsMaximalTorus.range_asGroupHom_weylAdjointRepresentation :
-    (T.weylAdjointRepresentation (I := I)).asGroupHom.range =
-      Subgroup.closure (range fun γ ↦ LinearMap.GeneralLinearGroup.ofLinearEquiv
-        ((hD.rootPairing hBs hBp hB hV hα).coreflection γ)) := by
+/-- A monoid homomorphism out of the Weyl group sending every element that acts on `𝔱` by the
+coreflection of a real root `γ` to `F γ` has image the subgroup generated by the `F γ`. -/
+private theorem range_eq_closure_of_coreflection {H : Type*} [Group H]
+    (φ : T.normalizerQuotient →* H) (F : ↥(range α ∪ -range α) → H)
+    (hφ : ∀ w γ, T.weylAdjointRepresentation (I := I) w =
+      ((hD.rootPairing hBs hBp hB hV hα).coreflection γ).toLinearMap → φ w = F γ) :
+    φ.range = Subgroup.closure (range F) := by
   rw [MonoidHom.range_eq_map,
     ← hT.closure_setOf_weylAdjointRepresentation_eq_coreflection_eq_top hBs hBp hB hD hV hα,
     MonoidHom.map_closure]
@@ -268,12 +259,20 @@ theorem IsMaximalTorus.range_asGroupHom_weylAdjointRepresentation :
   ext u
   constructor
   · rintro ⟨w, ⟨γ, hγ⟩, rfl⟩
-    exact ⟨γ, Units.ext <| LinearMap.ext fun X ↦ by
-      simp [Representation.asGroupHom_apply, hγ]⟩
+    exact ⟨γ, (hφ w γ hγ).symm⟩
   · rintro ⟨γ, rfl⟩
     obtain ⟨w, hw⟩ := hT.exists_weylAdjointRepresentation_eq_coreflection hBs hBp hB hD hV hα γ
-    exact ⟨w, ⟨γ, hw⟩, Units.ext <| LinearMap.ext fun X ↦ by
-      simp [Representation.asGroupHom_apply, hw]⟩
+    exact ⟨w, ⟨γ, hw⟩, hφ w γ hw⟩
+
+/-- **The Weyl group acts on `𝔱` through the group generated by the coreflections.** For a maximal
+torus of a compact connected Lie group, the image of the Weyl group `N(T) / T` in the general linear
+group of `𝔱` is the subgroup generated by the coreflections `X ↦ X - γ(X) γ^∨` of the real roots. -/
+theorem IsMaximalTorus.range_asGroupHom_weylAdjointRepresentation :
+    (T.weylAdjointRepresentation (I := I)).asGroupHom.range =
+      Subgroup.closure (range fun γ ↦ LinearMap.GeneralLinearGroup.ofLinearEquiv
+        ((hD.rootPairing hBs hBp hB hV hα).coreflection γ)) :=
+  range_eq_closure_of_coreflection hT hBs hBp hB hD hV hα _ _ fun _ _ hγ ↦
+    Units.ext <| LinearMap.ext fun X ↦ by simp [Representation.asGroupHom_apply, hγ]
 
 /-- The contragredient action of the Weyl group on `𝔱*` has the image of the abstract Weyl group
 acting on the weight space. -/
@@ -283,25 +282,13 @@ private theorem range_dual_weylAdjointRepresentation :
         (T.weylAdjointRepresentation (I := I)).dual.asGroupHom).range =
       ((RootPairing.Equiv.weightHom (hD.rootPairing hBs hBp hB hV hα)).domRestrict
         (hD.rootPairing hBs hBp hB hV hα).weylGroup).range := by
-  rw [RootPairing.range_weylGroup_weightHom, MonoidHom.range_eq_map,
-    ← hT.closure_setOf_weylAdjointRepresentation_eq_coreflection_eq_top hBs hBp hB hD hV hα,
-    MonoidHom.map_closure]
-  congr 1
-  ext u
-  constructor
-  · rintro ⟨w, ⟨γ, hγ⟩, rfl⟩
-    refine ⟨γ, LinearEquiv.toLinearMap_injective ?_⟩
-    rw [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-      LinearMap.GeneralLinearGroup.generalLinearEquiv_to_linearMap,
-      Representation.asGroupHom_apply,
-      hD.dual_weylAdjointRepresentation_eq_reflection hBs hBp hB hV hα hγ]
-  · rintro ⟨γ, rfl⟩
-    obtain ⟨w, hw⟩ := hT.exists_weylAdjointRepresentation_eq_coreflection hBs hBp hB hD hV hα γ
-    refine ⟨w, ⟨γ, hw⟩, LinearEquiv.toLinearMap_injective ?_⟩
-    rw [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-      LinearMap.GeneralLinearGroup.generalLinearEquiv_to_linearMap,
-      Representation.asGroupHom_apply,
-      hD.dual_weylAdjointRepresentation_eq_reflection hBs hBp hB hV hα hw]
+  rw [RootPairing.range_weylGroup_weightHom]
+  refine range_eq_closure_of_coreflection hT hBs hBp hB hD hV hα _ _ fun _ _ hγ ↦
+    LinearEquiv.toLinearMap_injective ?_
+  rw [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    LinearMap.GeneralLinearGroup.generalLinearEquiv_to_linearMap,
+    Representation.asGroupHom_apply,
+    hD.dual_weylAdjointRepresentation_eq_reflection hBs hBp hB hV hα hγ]
 
 /-- **The geometric Weyl group is the abstract Weyl group.** For a maximal torus `T` of a compact
 connected Lie group, a symmetric positive definite invariant form `B` on `𝔤` and a decomposition of
@@ -320,7 +307,9 @@ def IsMaximalTorus.weylGroupMulEquiv :
       ((T.weylAdjointRepresentation (I := I)).dual_injective_iff.2
         (hT.weylAdjointRepresentation_injective I)) (congrArg Units.val h))).trans <|
     (MulEquiv.subgroupCongr (range_dual_weylAdjointRepresentation hT hBs hBp hB hD hV hα)).trans
-      (weylGroupWeightHomEquiv (hD.rootPairing hBs hBp hB hV hα)).symm
+      (MonoidHom.ofInjective (show Function.Injective ((RootPairing.Equiv.weightHom
+        (hD.rootPairing hBs hBp hB hV hα)).domRestrict (hD.rootPairing hBs hBp hB hV hα).weylGroup)
+        from (RootPairing.Equiv.weightHom_injective _).comp Subtype.val_injective)).symm
 
 /-- **The comparison isomorphism intertwines the actions on `𝔱*`.** The automorphism of the root
 pairing corresponding to an element `w` of the Weyl group acts on the weight space `𝔱*` by the
@@ -332,7 +321,8 @@ theorem IsMaximalTorus.weylGroupMulEquiv_smul (w : T.normalizerQuotient)
       (T.weylAdjointRepresentation (I := I)).dual w f := by
   -- Unfold the composite: the weight action of `e w` is the image of `w` in `GL(𝔱*)`.
   rw [← RootPairing.Equiv.weightHom_apply_eq_smul, weylGroupMulEquiv, MulEquiv.trans_apply,
-    MulEquiv.trans_apply, weightHom_weylGroupWeightHomEquiv_symm, MulEquiv.subgroupCongr_apply]
+    MulEquiv.trans_apply, ← MonoidHom.domRestrict_apply, MonoidHom.apply_ofInjective_symm,
+    MulEquiv.subgroupCongr_apply]
   exact DFunLike.congr_fun (MonoidHom.ofInjective_apply _) f
 
 /-- **The comparison isomorphism intertwines the actions on `𝔱`.** The automorphism of the root
@@ -347,15 +337,9 @@ theorem IsMaximalTorus.coweightMap_weylGroupMulEquiv_apply (w : T.normalizerQuot
   rw [← sub_eq_zero, ← Module.forall_dual_apply_eq_zero_iff ℝ]
   intro f
   -- Transposition: `f (g.coweightMap X) = (g • f) X` for an automorphism `g` of the root pairing.
-  have h := congrArg (fun φ ↦ φ f) (RootPairing.Hom.weight_coweight_transpose_apply _ _ X
-    (hT.weylGroupMulEquiv hBs hBp hB hD hV hα w : (hD.rootPairing hBs hBp hB hV hα).Aut).toHom)
-  have hs := congrArg (fun g ↦ g X) (weylGroupMulEquiv_smul hT hBs hBp hB hD hV hα w f)
-  simp only [Representation.dual_apply, Module.Dual.transpose_apply, LinearMap.comp_apply] at hs
-  simp only [RootPairing.flip_toLinearMap, LinearMap.toLinearMap_toPerfPair,
-    LinearMap.dualMap_apply, LinearMap.flip_apply,
-    IsRootPlaneDecomposition.rootPairing_toLinearMap_apply] at h
-  rw [map_sub, sub_eq_zero, ← h, ← hs, ← RootPairing.Equiv.weightHom_apply_eq_smul,
-    RootPairing.Equiv.weightHom_apply, RootPairing.Equiv.weightEquiv_apply]
+  simpa [Representation.dual_apply, Module.Dual.transpose_apply, sub_eq_zero] using
+    (RootPairing.Equiv.toLinearMap_smul_apply _
+      (hT.weylGroupMulEquiv hBs hBp hB hD hV hα w : (hD.rootPairing hBs hBp hB hV hα).Aut) f X).symm
 
 /-- **The comparison isomorphism intertwines the actions on `𝔱`, as linear maps.** The coweight
 map of the automorphism of the root pairing corresponding to an element `w` of the Weyl group is
