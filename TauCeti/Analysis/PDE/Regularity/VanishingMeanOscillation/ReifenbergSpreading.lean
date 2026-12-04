@@ -264,8 +264,10 @@ theorem exists_volume_lt_maximalFunction_inter_ball_lt_of_ball_inter_subset {lam
   -- The comparison with a flat problem on `B(x₀, R/4)` above `H = {δ R < ⟪z - x₀, ν⟫}`.
   set H : Opens (EuclideanSpace ℝ (Fin (n + 1))) :=
     ⟨{z | δ * R < ⟪z - x₀, ν⟫_ℝ}, isOpen_lt continuous_const (by fun_prop)⟩
+  have hH : ∀ z, z ∈ H ↔ δ * R < ⟪z - x₀, ν⟫_ℝ := fun z => by
+    simp only [H, Opens.mem_mk, mem_ofPred_eq]
   obtain ⟨v, hv0, hvA, hvu⟩ := hcomp (H := H) ha (div_mul_cancel₀ Lam hlam.ne').ge ham hA hfin hG
-    hu hdens hR hν (fun z => Iff.rfl) hin hout
+    hu hdens hR hν hH hin hout
   have hηt := setAverage_norm_indicator_gradient_sub_sq_le_of_maximalFunction_le hγ hlam ht
     (mem_ball.2 (by linarith [dist_triangle y x x₀, mem_ball.1 hy])) hosc hMu hMG hvu
   -- The spreading near the flat-boundary solution `v`, with `|B(x₀, R/8)| = 8⁻ᵈ |B(x₀, R)|`.
@@ -273,8 +275,7 @@ theorem exists_volume_lt_maximalFunction_inter_ball_lt_of_ball_inter_subset {lam
     (c₀ := δ * R + ⟪x₀, ν⟫_ℝ) (η := max C 0 * 2 ^ (n + 1) * (2 * δ ^ γ + δ)) (v := v) (t := t)
     (hA.lower_bound hz) (hA.upper_bound hz) (fun h => by simp [h] at hν)
     (fun z => by
-      change δ * R < ⟪z - x₀, ν⟫_ℝ ↔ _
-      rw [inner_sub_left]
+      rw [hH, inner_sub_left]
       constructor <;> intro h <;> linarith)
     hv0 hvA (((memLp_indicator_iff_restrict Omega.isOpen.measurableSet.nullMeasurableSet).2
       (Lp.memLp _)).restrict _) (by linarith) hy hMu (by linarith) (hηt.trans_eq (by ring))
