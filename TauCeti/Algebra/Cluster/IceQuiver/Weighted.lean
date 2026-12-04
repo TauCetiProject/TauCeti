@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Cluster.ExchangeMatrix.Mutation.Basic
+public import TauCeti.Logic.Equiv.Basic
 public import Mathlib.Algebra.Order.Field.Rat
 
 import Mathlib.Tactic.FieldSimp
@@ -587,23 +588,20 @@ section Relabelling
 
 variable {I' I'' K'' : Type*} {row' : K' ↪ I'} {row'' : K'' ↪ I''}
 
-private theorem symm_row_eq (eI : I ≃ I') (eK : K ≃ K')
-    (h : ∀ k, eI (row k) = row' (eK k)) (k : K') :
-    eI.symm (row' k) = row (eK.symm k) := by
-  simp [Equiv.symm_apply_eq, h]
-
 private noncomputable def reindexFun (eI : I ≃ I') (eK : K ≃ K')
     (h : ∀ k, eI (row k) = row' (eK k)) (q : WeightedIceQuiver row) :
     WeightedIceQuiver row' :=
   ofFullMatrix (q.weight ∘ eI.symm) (q.fullMatrix.submatrix eI.symm eI.symm)
-    (q.isFullMatrix.submatrix eI.symm eK.symm (symm_row_eq eI eK h))
+    (q.isFullMatrix.submatrix eI.symm eK.symm (congrFun
+      ((Equiv.comp_eq_comp_iff_symm_comp_eq_comp_symm eK eI row row').mp (funext h))))
 
 /-- Simultaneously relabel all vertices and mutable directions, preserving the full matrix
 and its chosen weights. Frozen vertices are relabelled automatically. -/
 noncomputable def reindex (eI : I ≃ I') (eK : K ≃ K')
     (h : ∀ k, eI (row k) = row' (eK k)) : WeightedIceQuiver row ≃ WeightedIceQuiver row' where
   toFun := reindexFun eI eK h
-  invFun := reindexFun eI.symm eK.symm (symm_row_eq eI eK h)
+  invFun := reindexFun eI.symm eK.symm (congrFun
+    ((Equiv.comp_eq_comp_iff_symm_comp_eq_comp_symm eK eI row row').mp (funext h)))
   left_inv q := by
     apply ext_weight_fullMatrix
     · simp [reindexFun, Function.comp_def]
@@ -632,7 +630,8 @@ theorem fullMatrix_reindex (eI : I ≃ I') (eK : K ≃ K')
 theorem reindex_symm (eI : I ≃ I') (eK : K ≃ K')
     (h : ∀ k, eI (row k) = row' (eK k)) :
     (reindex eI eK h).symm =
-      reindex eI.symm eK.symm (by exact symm_row_eq eI eK h) := by
+      reindex eI.symm eK.symm (congrFun
+        ((Equiv.comp_eq_comp_iff_symm_comp_eq_comp_symm eK eI row row').mp (funext h))) := by
   apply Equiv.ext
   intro q
   rfl
@@ -643,11 +642,15 @@ theorem toExchangeMatrix_reindex (eI : I ≃ I') (eK : K ≃ K')
     (h : ∀ k, eI (row k) = row' (eK k)) (q : WeightedIceQuiver row) :
     (reindex eI eK h q).toExchangeMatrix =
       ExchangeMatrix.reindex eI eK h q.toExchangeMatrix := by
+  have hr (k : K') : eI.symm (row' k) = row (eK.symm k) := by
+    simpa only [Function.comp_apply] using
+      congrFun
+        ((Equiv.comp_eq_comp_iff_symm_comp_eq_comp_symm eK eI row row').mp (funext h)) k
   ext i k
   · apply Int.cast_injective (α := ℚ)
-    rw [← fullMatrix_apply_col, fullMatrix_reindex, Matrix.submatrix_apply, symm_row_eq eI eK h]
+    rw [← fullMatrix_apply_col, fullMatrix_reindex, Matrix.submatrix_apply, hr]
     simp
-  · rw [← weight_row, weight_reindex, Function.comp_apply, symm_row_eq eI eK h]
+  · rw [← weight_row, weight_reindex, Function.comp_apply, hr]
     simp
 
 /-- Identity relabelling leaves a weighted ice quiver unchanged. -/
@@ -688,7 +691,8 @@ theorem reindex_ofFullMatrix (eI : I ≃ I') (eK : K ≃ K')
     (hM : IsFullMatrix row s M) :
     reindex eI eK h (ofFullMatrix s M hM) =
       ofFullMatrix (s ∘ eI.symm) (M.submatrix eI.symm eI.symm)
-        (hM.submatrix eI.symm eK.symm (by exact symm_row_eq eI eK h)) := by
+        (hM.submatrix eI.symm eK.symm (congrFun
+          ((Equiv.comp_eq_comp_iff_symm_comp_eq_comp_symm eK eI row row').mp (funext h)))) := by
   apply ext_weight_fullMatrix <;> simp
 
 /-- Integrality of the full row and column at a vertex is invariant under relabelling. -/
