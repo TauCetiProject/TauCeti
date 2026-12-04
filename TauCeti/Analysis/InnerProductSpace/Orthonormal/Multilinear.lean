@@ -139,8 +139,9 @@ induces with the vectors of an orthonormal basis `b` of `K` in the last slot: if
 `ContinuousLinearMap.opNorm_le_sum_norm_apply_orthonormalBasis` to the last slot of a multilinear
 map. -/
 theorem opNorm_le_sum_of_apply_snoc_orthonormalBasis {F ι : Type*} [NormedAddCommGroup F]
-    [InnerProductSpace 𝕜 F] [Fintype ι] {n : ℕ} (K : Submodule 𝕜 F) [K.HasOrthogonalProjection]
-    (b : OrthonormalBasis ι 𝕜 K) {M : ContinuousMultilinearMap 𝕜 (fun _ : Fin (n + 1) ↦ F) G}
+    [InnerProductSpace 𝕜 F] [Fintype ι] {n : ℕ}
+    (M : ContinuousMultilinearMap 𝕜 (fun _ : Fin (n + 1) ↦ F) G) (K : Submodule 𝕜 F)
+    [K.HasOrthogonalProjection] (b : OrthonormalBasis ι 𝕜 K)
     (hM : ∀ m, M m = M (Fin.snoc (Fin.init m) (K.starProjection (m (Fin.last n)))))
     (N : ι → ContinuousMultilinearMap 𝕜 (fun _ : Fin n ↦ F) G)
     (hN : ∀ i p, M (Fin.snoc p (b i : F)) = N i p) :
