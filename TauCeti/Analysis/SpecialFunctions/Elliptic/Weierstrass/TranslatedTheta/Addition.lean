@@ -158,13 +158,12 @@ private theorem exp_form_self_sq (ht : t ∉ L.lattice) (h2t : 2 * t ∈ L.latti
   have h2ut : 2 * (u + t) ∈ L.lattice := by rw [mul_add]; exact add_mem h2u h2t
   have h₁₃ : t - (u + t) ∉ L.lattice := fun h ↦ hu (by simpa using neg_mem h)
   have h₂₃ : u - (u + t) ∉ L.lattice := fun h ↦ ht (by simpa using neg_mem h)
-  have hsum := L.weierstrassP_add_add_eq_zero ht hu hut' h2t h2u h2ut htu h₁₃ h₂₃
-  have hg₂ := L.g₂_eq_four_mul_weierstrassP_sq_add ht hu h2t h2u htu
+  have hc := L.deriv_derivWeierstrassP_eq_mul ht hu hut' h2t h2u h2ut htu h₁₃ h₂₃
+  rw [L.deriv_derivWeierstrassP ht] at hc
   have h := L.weierstrassP_add_sub_mul_translatedTheta_sq_mul ht h2t hut'
   rw [L.translatedTheta_sq ht h2t hu] at h
   apply mul_left_cancel₀ (pow_ne_zero 2 hσu)
-  linear_combination -h + L.reducedSigma u ^ 2 * L.reducedSigma t ^ 4 *
-    ((℘[L] u - ℘[L] t) * hsum + hg₂ / 4)
+  linear_combination -h - L.reducedSigma u ^ 2 * L.reducedSigma t ^ 4 * hc / 2
 
 /-- **`c₀⁴ (3 ℘ (t)² - g₂ / 4) = 1`.** At a half-period `t ∉ Λ`, the fourth power of
 `c₀ = (T_t σ) (0)` is the inverse of `3 ℘ (t)² - g₂ / 4 = ℘'' (t) / 2`. -/
