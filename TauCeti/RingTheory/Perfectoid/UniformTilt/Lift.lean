@@ -31,9 +31,10 @@ nilpotence in the tilt are detected on zeroth coordinates. The unit conditions a
 Tate rings `B♭` and `B`, not in their integral subrings.
 
 For `k = O_F`, the valuation ring of a perfectoid field `F` of characteristic `p` with
-pseudouniformiser `ϖ`, these are the two descriptions of a point of the period domain
-`D(p) ∩ D([ϖ])` of `Spa(W(O_F), W(O_F))` with values in an untilt: by its tilted map `O_F → B♭⁺`,
-or by the map `θ_B ∘ W(f)` on Witt vectors.
+pseudouniformiser `ϖ`, these are the two descriptions of a point of `D([ϖ])` in
+`Spa(W(O_F), W(O_F))` with values in an untilt: by its tilted map `O_F → B♭⁺`, or by the map
+`θ_B ∘ W(f)` on Witt vectors. When moreover `p` is invertible in `B`, the point lies in the period
+domain `D(p) ∩ D([ϖ])`.
 
 ## Main definitions
 
