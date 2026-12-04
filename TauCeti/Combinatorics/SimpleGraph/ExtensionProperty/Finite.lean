@@ -12,6 +12,7 @@ public import TauCeti.Combinatorics.SimpleGraph.ExtensionProperty
 
 `SimpleGraph.HasExtensionPropertyUpTo` restricts the requests in the full
 `SimpleGraph.HasExtensionProperty` to a given total size.
+`SimpleGraph.HasExtensionPropertyUpTo.mono` lowers the bound, and
 `SimpleGraph.hasExtensionProperty_iff` characterizes full extension by all finite bounds.
 -/
 
@@ -30,20 +31,39 @@ def HasExtensionPropertyUpTo (G : SimpleGraph V) (d : ℕ) : Prop :=
 
 /-- Bounded extension is the existence of a witness for every disjoint request of size
 at most `d`. -/
-@[simp] theorem hasExtensionPropertyUpTo_def (G : SimpleGraph V) (d : ℕ) :
+theorem hasExtensionPropertyUpTo_def (G : SimpleGraph V) (d : ℕ) :
     G.HasExtensionPropertyUpTo d ↔
       ∀ s t : Finset V, Disjoint s t → s.card + t.card ≤ d →
         ∃ z, z ∉ t ∧ (∀ u ∈ s, G.Adj z u) ∧ ∀ w ∈ t, ¬ G.Adj z w := Iff.rfl
+
+/-- The bounded extension property becomes stronger as the bound increases. -/
+theorem hasExtensionPropertyUpTo_antitone (G : SimpleGraph V) :
+    Antitone G.HasExtensionPropertyUpTo := by
+  intro d d' hd
+  simp only [hasExtensionPropertyUpTo_def]
+  intro h s t hst hcard
+  exact h s t hst (hcard.trans hd)
+
+/-- Bounded extension at `d'` gives bounded extension at every smaller bound `d`. -/
+theorem HasExtensionPropertyUpTo.mono {G : SimpleGraph V} {d d' : ℕ}
+    (h : G.HasExtensionPropertyUpTo d') (hd : d ≤ d') : G.HasExtensionPropertyUpTo d :=
+  hasExtensionPropertyUpTo_antitone G hd h
+
+/-- A graph with the full extension property has the bounded extension property at any bound. -/
+theorem HasExtensionProperty.hasExtensionPropertyUpTo {G : SimpleGraph V}
+    (h : G.HasExtensionProperty) (d : ℕ) : G.HasExtensionPropertyUpTo d := by
+  simp only [hasExtensionProperty_def] at h
+  simp only [hasExtensionPropertyUpTo_def]
+  intro s t hst _
+  exact h s t hst
 
 /-- A graph has the full extension property if and only if it has the bounded extension
 property at every bound `d`. -/
 theorem hasExtensionProperty_iff (G : SimpleGraph V) :
     G.HasExtensionProperty ↔ ∀ d, G.HasExtensionPropertyUpTo d := by
+  refine ⟨fun h d ↦ h.hasExtensionPropertyUpTo d, ?_⟩
   simp only [hasExtensionProperty_def, hasExtensionPropertyUpTo_def]
-  constructor
-  · intro h d s t hst _
-    exact h s t hst
-  · intro h s t hst
-    exact h (s.card + t.card) s t hst le_rfl
+  intro h s t hst
+  exact h (s.card + t.card) s t hst le_rfl
 
 end SimpleGraph
