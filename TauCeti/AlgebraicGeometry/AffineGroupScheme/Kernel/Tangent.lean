@@ -12,9 +12,10 @@ public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Tangent
 /-!
 # Lie algebras of affine group-scheme kernels
 
-`TauCeti.GroupScheme.lie_kernel_inclusion_eq_ker_differential` identifies the differential of
-`kernel.ι` with the inclusion of the kernel of the differential, using the affine group-scheme
-anti-equivalence and `TauCeti.CommHopfAlgCat.kernelLieEquiv`.
+`TauCeti.GroupScheme.ker_incl_comp_kernelLieEquiv_eq_differential_kernelι` identifies
+the differential of the kernel inclusion with the Lie ideal inclusion composed with
+`TauCeti.GroupScheme.kernelLieEquiv`, using the affine group-scheme anti-equivalence
+and `TauCeti.CommHopfAlgCat.kernelLieEquiv`.
 -/
 
 public section
@@ -41,8 +42,7 @@ without a smoothness hypothesis (Milne, *Algebraic Groups*, 10.14). -/
 noncomputable def kernelLieEquiv {G H : AffineGroupSchemeCat S} (f : G ⟶ H)
     (B : Type v) [CommRing B] [Algebra R B] :
     (kernelObject f).LieAt B ≃ₗ⁅B⁆ LieHom.ker (differential f B) :=
-  let i := (forget₂ (CommHopfAlgCat R) (CommBialgCat R)).mapIso (asIso (kernelQuotientLift f))
-  let e := (CommBialgCat.bialgEquivOfIso i).derivationCompLieEquiv (B := B)
+  let e := (CommHopfAlgCat.ofIso (asIso (kernelQuotientLift f))).derivationCompLieEquiv (B := B)
   let φ := ((Coord).map f).unop
   let k := CommHopfAlgCat.kernelLieEquiv (B := B) φ
   have hd : differential f B = derivationCompLieHom φ.hom :=
@@ -57,15 +57,16 @@ precomposition with the quotient comparison. -/
     (↑(kernelLieEquiv f B x) : G.LieAt B) =
       ↑(CommHopfAlgCat.kernelLieEquiv (B := B) ((Coord).map f).unop
         (derivationCompLieHom (kernelQuotientLift f).hom x)) := by
-  let i := (forget₂ (CommHopfAlgCat R) (CommBialgCat R)).mapIso (asIso (kernelQuotientLift f))
-  let k := CommHopfAlgCat.kernelLieEquiv (B := B) ((Coord).map f).unop
-  -- The final transport preserves the underlying value definitionally.
-  change (↑(k ((CommBialgCat.bialgEquivOfIso i).derivationCompLieEquiv x)) : G.LieAt B) = _
-  rw [BialgEquiv.derivationCompLieEquiv_apply]
-  -- The forward bialgebra map of the comparison is definitionally `(kernelQuotientLift f).hom`.
-  rfl
+  rw [kernelLieEquiv]
+  dsimp only
+  refine (congrArg (fun y : LieHom.ker (differential f B) ↦ (y : G.LieAt B))
+    (LieEquiv.trans_apply _ _ x)).trans ?_
+  refine (LieEquiv.ofEq_apply _ _ _ _).trans ?_
+  rw [LieEquiv.trans_apply, BialgEquiv.derivationCompLieEquiv_apply,
+    TauCeti.CommHopfAlgCat.coe_ofIso, asIso_hom]
+
 /-- The comparison `kernelLieEquiv` commutes with the inclusion into the source Lie algebra. -/
-@[simp] theorem lie_kernel_inclusion_eq_ker_differential {G H : AffineGroupSchemeCat S}
+@[simp] theorem ker_incl_comp_kernelLieEquiv_eq_differential_kernelι {G H : AffineGroupSchemeCat S}
     (f : G ⟶ H) (B : Type v) [CommRing B] [Algebra R B] :
     (LieHom.ker (differential f B)).incl.comp (kernelLieEquiv f B).toLieHom =
       differential (kernelι f) B := by
@@ -81,10 +82,10 @@ precomposition with the quotient comparison. -/
 
 /-- Pulling a Lie ideal element back to the affine kernel and applying the differential of
 the inclusion recovers the element in the ambient Lie algebra. -/
-@[simp↓] theorem kernelLieEquiv_symm_apply {G H : AffineGroupSchemeCat S} (f : G ⟶ H)
+@[simp↓] theorem differential_kernelι_kernelLieEquiv_symm {G H : AffineGroupSchemeCat S} (f : G ⟶ H)
     {B : Type v} [CommRing B] [Algebra R B] (x : LieHom.ker (differential f B)) :
     differential (kernelι f) B ((kernelLieEquiv f B).symm x) = (x : G.LieAt B) := by
-  rw [← lie_kernel_inclusion_eq_ker_differential, LieHom.comp_apply, LieEquiv.coe_coe,
+  rw [← ker_incl_comp_kernelLieEquiv_eq_differential_kernelι, LieHom.comp_apply, LieEquiv.coe_coe,
     LieEquiv.apply_symm_apply, LieIdeal.incl_apply]
 
 end GroupScheme

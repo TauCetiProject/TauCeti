@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Equivalence
 public import TauCeti.AlgebraicGeometry.GroupScheme.Kernel
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Basic
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Scheme.Kernel
 
 /-!
 # Affine kernels and their coordinate Hopf algebras
@@ -70,11 +70,7 @@ theorem comp_eq_zero_iff_kernelHopfIdeal_le {G H L : AffineGroupSchemeCat S}
     g.hom ≫ f.hom = 0 ↔
       (kernelHopfIdeal ((Coord).map f).unop).toIdeal ≤
         RingHom.ker ((Coord).map g).unop.hom.toAlgHom.toRingHom := by
-  let i : (Coord) ⋙ hopfSpec S ≅ (affineGroupSchemeProperty S).ι :=
-    Functor.isoWhiskerLeft (Coord)
-        (commHopfAlgCatOpEquivAffineGroupSchemeCat.functorCompιIso S).symm ≪≫
-      (Functor.associator _ _ _).symm ≪≫
-      Functor.isoWhiskerRight (E).counitIso _ ≪≫ Functor.leftUnitor _
+  let i := commHopfAlgCatOpEquivAffineGroupSchemeCat.inverseCompHopfSpecIso S
   have hn : (hopfSpec S).map ((Coord).map (g ≫ f)) ≫ i.hom.app H =
       i.hom.app L ≫ (g.hom ≫ f.hom) := i.hom.naturality (g ≫ f)
   have hz : g.hom ≫ f.hom = 0 ↔ (hopfSpec S).map ((Coord).map (g ≫ f)) = 0 := by
@@ -84,14 +80,15 @@ theorem comp_eq_zero_iff_kernelHopfIdeal_le {G H L : AffineGroupSchemeCat S}
     · apply (cancel_epi (i.hom.app L)).mp
       rw [← hn, h, zero_comp, comp_zero]
   rw [hz, ← comp_eq_unit_comp_counit_iff, Functor.map_comp]
-  rw [← hopfSpec_map_counit_unit (R := R)]
+  rw [← hopfSpec_map_unitBialgHom_comp_counitBialgHom_eq_zero (R := R)]
   let := (hopfSpec.fullyFaithful (R := S)).faithful
   rw [Functor.map_injective_iff, ← unop_comp]
   exact ⟨congrArg Quiver.Hom.unop, fun h ↦ Quiver.Hom.unop_inj h⟩
 
 /-- The coordinate map of `AffineGroupSchemeCat.kernelι` factors through the quotient
 by the kernel Hopf ideal. -/
-noncomputable def kernelQuotientLift {G H : AffineGroupSchemeCat S} (f : G ⟶ H) :=
+noncomputable def kernelQuotientLift {G H : AffineGroupSchemeCat S} (f : G ⟶ H) :
+    quotient _ (kernelHopfIdeal ((Coord).map f).unop) ⟶ ((Coord).obj (kernelObject f)).unop :=
   liftQuotient (kernelHopfIdeal ((Coord).map f).unop)
     ((Coord).map (AffineGroupSchemeCat.kernelι f)).unop
     ((comp_eq_zero_iff_kernelHopfIdeal_le f _).mp (by
@@ -106,41 +103,37 @@ noncomputable def kernelQuotientLift {G H : AffineGroupSchemeCat S} (f : G ⟶ H
 /-- The factorization `kernelQuotientLift` is an isomorphism by the kernel universal property. -/
 instance isIso_kernelQuotientLift {G H : AffineGroupSchemeCat S} (f : G ⟶ H) :
     IsIso (kernelQuotientLift f) := by
-  let J := kernelHopfIdeal ((Coord).map f).unop
-  let Q := quotient _ J
-  let q := mkQuotient _ J
-  let ι := AffineGroupSchemeCat.kernelι f
-  let j := ((Coord).map ι).unop
-  let φ := kernelQuotientLift f
-  have hφ : q ≫ φ = j := kernelQuotientLift_fac f
-  let P := (E).functor.obj (op Q)
-  let e : op Q ≅ (Coord).obj P := (E).unitIso.app (op Q)
-  let k : P ⟶ G := (Coord).preimage (e.inv ≫ q.op)
-  have hk : ((Coord).map k).unop = q ≫ e.inv.unop := by
-    simp only [k, Functor.map_preimage, unop_comp, Quiver.Hom.unop_op]
-  have hk₀ : k.hom ≫ f.hom = 0 := (comp_eq_zero_iff_kernelHopfIdeal_le f k).mpr (by
-    rw [hk]
-    intro x hx
-    have hxq : q.hom x = 0 :=
-      (mkQuotient_eq_zero_iff _ J x).mpr (HopfIdeal.mem_toIdeal.mp hx)
-    simp only [RingHom.mem_ker, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
-      BialgHom.coe_toAlgHom, CommHopfAlgCat.hom_comp, BialgHom.comp_apply, hxq, map_zero])
-  let l := AffineGroupSchemeCat.kernelLift k hk₀
-  have hl : l ≫ ι = k := AffineGroupSchemeCat.kernelLift_ι k hk₀
-  let ψ := ((Coord).map l).unop ≫ e.hom.unop
-  have hψ : j ≫ ψ = q := by
-    have hm := congrArg (fun t ↦ ((Coord).map t).unop) hl
-    rw [Functor.map_comp, unop_comp, hk] at hm
-    have he : e.inv.unop ≫ e.hom.unop = 𝟙 Q := by
-      rw [← unop_comp, e.hom_inv_id, unop_id]
-    dsimp only [j, ψ]
-    rw [← Category.assoc, hm, Category.assoc, he, Category.comp_id]
-  have : Epi j := inferInstanceAs (Epi (((Coord).map ι).unop))
-  have hleft : φ ≫ ψ = 𝟙 _ := (cancel_epi q).mp (by
-    rw [← Category.assoc, hφ, hψ, Category.comp_id])
-  have hright : ψ ≫ φ = 𝟙 _ := (cancel_epi j).mp (by
-    rw [← Category.assoc, hψ, hφ, Category.comp_id])
-  exact ⟨⟨ψ, hleft, hright⟩⟩
+  let F := hopfSpec S
+  let i := commHopfAlgCatOpEquivAffineGroupSchemeCat.inverseCompHopfSpecIso S
+  let K := kernelObject f
+  let φ := ((Coord).map f).unop
+  let q := mkQuotient _ (kernelHopfIdeal φ)
+  have hn {X Y : AffineGroupSchemeCat S} (g : X ⟶ Y) :
+      F.map ((Coord).map g) ≫ i.hom.app Y = i.hom.app X ≫ g.hom :=
+    i.hom.naturality g
+  have hK : IsPullback (F.map ((Coord).map (kernelι f)))
+      (0 : F.obj ((Coord).obj K) ⟶ Grp.trivial _)
+      (F.map ((Coord).map f)) (0 : Grp.trivial _ ⟶ F.obj ((Coord).obj H)) :=
+    (GroupScheme.isPullback_kernel f.hom).of_iso' (i.app K) (i.app G) (Iso.refl _) (i.app H)
+      (hn (kernelι f)).symm (by simp) (hn f).symm (by simp)
+  have hQ : IsPullback (F.map q.op)
+      (0 : F.obj (op (quotient _ (kernelHopfIdeal φ))) ⟶ Grp.trivial _)
+      (F.map ((Coord).map f)) (0 : Grp.trivial _ ⟶ F.obj ((Coord).obj H)) := by
+    simpa only [F, q, φ, kernelSpecι_def, quotientSpecι_def, Quiver.Hom.op_unop] using
+      isPullback_kernelSpec φ
+  let e := hK.isoIsPullback _ _ hQ
+  have he : F.map (kernelQuotientLift f).op = e.hom := by
+    apply hQ.hom_ext
+    · rw [IsPullback.isoIsPullback_hom_fst, ← F.map_comp, ← op_comp,
+        kernelQuotientLift_fac, Quiver.Hom.op_unop]
+    · simp only [comp_zero]
+  let ff := hopfSpec.fullyFaithful (R := S)
+  have he' : (kernelQuotientLift f).op = (ff.preimageIso e).hom :=
+    ff.map_injective (he.trans (ff.map_preimage e.hom).symm)
+  have : IsIso (kernelQuotientLift f).op := by
+    rw [he']
+    infer_instance
+  exact isIso_of_op (kernelQuotientLift f)
 
 end GroupScheme
 end TauCeti

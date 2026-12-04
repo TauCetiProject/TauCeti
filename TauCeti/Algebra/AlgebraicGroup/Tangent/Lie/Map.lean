@@ -202,6 +202,11 @@ noncomputable def _root_.BialgEquiv.derivationCompLieEquiv (e : A' ≃ₐc[R] A)
     (x : Derivation R A (Bialgebra.CounitAlgebra R A B)) :
     e.derivationCompLieEquiv x = derivationCompLieHom e.toBialgHom x := by rfl
 
+/-- The inverse of `BialgEquiv.derivationCompLieEquiv` precomposes by the inverse bialgebra map. -/
+@[simp] theorem _root_.BialgEquiv.derivationCompLieEquiv_symm_apply (e : A' ≃ₐc[R] A)
+    (x : Derivation R A' (Bialgebra.CounitAlgebra R A' B)) :
+    e.derivationCompLieEquiv.symm x = derivationCompLieHom e.symm.toBialgHom x := by rfl
+
 end LieHom
 
 section FiniteDimensional

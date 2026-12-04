@@ -23,7 +23,8 @@ this file composes them into the equivalence with the category
 `TauCeti.AffineGroupSchemeCat` of the parent file.
 
 `TauCeti.AffineGroupSchemeCat.hopfSpecCoordinateHopfAlgebraIso` identifies an affine group
-scheme with the Hopf spectrum of its coordinate algebra, using the counit of this equivalence.
+scheme with the Hopf spectrum of its coordinate algebra, as a component of
+`TauCeti.commHopfAlgCatOpEquivAffineGroupSchemeCat.inverseCompHopfSpecIso`.
 -/
 
 public section
@@ -64,6 +65,19 @@ noncomputable def commHopfAlgCatOpEquivAffineGroupSchemeCat.functorCompιIso (S 
     Functor.isoWhiskerLeft (hopfSpec S).toEssImage (ObjectProperty.ιOfLECompιIso _) ≪≫
     (hopfSpec S).toEssImageCompι
 
+/-- Taking coordinates via the affine Hopf anti-equivalence and then taking the Hopf
+spectrum recovers the underlying group scheme. -/
+@[simps! hom_app inv_app]
+noncomputable def commHopfAlgCatOpEquivAffineGroupSchemeCat.inverseCompHopfSpecIso
+    (S : CommRingCat.{u}) :
+    (commHopfAlgCatOpEquivAffineGroupSchemeCat S).inverse ⋙ hopfSpec S ≅
+      (affineGroupSchemeProperty S).ι :=
+  let e := commHopfAlgCatOpEquivAffineGroupSchemeCat S
+  Functor.isoWhiskerLeft e.inverse
+      (commHopfAlgCatOpEquivAffineGroupSchemeCat.functorCompιIso S).symm ≪≫
+    (Functor.associator _ _ _).symm ≪≫
+    Functor.isoWhiskerRight e.counitIso _ ≪≫ Functor.leftUnitor _
+
 /-- The object produced by the affine Hopf/group-scheme anti-equivalence is the bundled Hopf
 spectrum. -/
 noncomputable def commHopfAlgCatOpEquivAffineGroupSchemeCat.functorObjIso
@@ -97,10 +111,7 @@ noncomputable def AffineGroupSchemeCat.hopfSpecCoordinateHopfAlgebraIso
     (R : Type u) [CommRing R] (G : AffineGroupSchemeCat (CommRingCat.of R)) :
     (hopfSpec (CommRingCat.of R)).obj
         ((commHopfAlgCatOpEquivAffineGroupSchemeCat (CommRingCat.of R)).inverse.obj G) ≅ G.obj :=
-  ((commHopfAlgCatOpEquivAffineGroupSchemeCat.functorCompιIso (CommRingCat.of R)).app
-      ((commHopfAlgCatOpEquivAffineGroupSchemeCat (CommRingCat.of R)).inverse.obj G)).symm ≪≫
-    (affineGroupSchemeProperty (CommRingCat.of R)).ι.mapIso
-      ((commHopfAlgCatOpEquivAffineGroupSchemeCat (CommRingCat.of R)).counitIso.app G)
+  (commHopfAlgCatOpEquivAffineGroupSchemeCat.inverseCompHopfSpecIso (CommRingCat.of R)).app G
 
 /-- To identify the inverse image of a property of affine group schemes
 under the Hopf-algebra/group-scheme anti-equivalence, it suffices to identify that property on
