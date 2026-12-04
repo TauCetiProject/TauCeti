@@ -27,13 +27,13 @@ variable [AddCommMonoid R] [LinearOrder R] [IsOrderedAddMonoid R]
 
 /-- A nonempty closed walk of nonnegative weight contains a simple cycle of nonnegative weight.
 The cycle is given as a path together with its closing arrow, whose arrows form a sublist
-of the original walk's arrows. The structural decomposition is shared with
-`exists_cycle_lengths_sum` through `closed_induction`, based on
-`exists_eq_comp_comp_of_not_isPath`. -/
+of the original walk's arrows. -/
 theorem exists_isPath_cons_walkWeight_nonneg (w : Assignment Q R) {a : V}
     (p : ArrowWalk Q a a) (hp : 0 < p.length) (hw : 0 ≤ walkWeight w p) :
     ∃ (b c : V) (q : ArrowWalk Q b c) (e : Q c b),
       q.IsPath ∧ 0 ≤ walkWeight w (q.cons e) ∧ (q.cons e).arrows <+ p.arrows := by
+  -- The structural decomposition is shared with `exists_cycle_lengths_sum` through
+  -- `closed_induction`, based on `exists_eq_comp_comp_of_not_isPath`.
   induction p using closed_induction with
   | nil a => simp at hp
   | cycle p e hpath => exact ⟨_, _, p, e, hpath, hw, List.Sublist.refl _⟩

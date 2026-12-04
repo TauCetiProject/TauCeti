@@ -15,8 +15,7 @@ import Mathlib.Tactic.NormNum
 # Maximum cycle mean of a two-vertex matrix
 
 For the matrix with a zero loop at the first vertex and both off-diagonal weights one,
-the maximum cycle mean is one. A maximizing simple cycle has length two: the zero loop
-cannot attain it, and the loop at the second vertex has bottom weight.
+the maximum cycle mean is one, attained by a simple cycle of length two.
 
 The matrix is from J. van der Woude and G. J. Olsder, *On a proof of the general version of
 the spectral theorem in max-plus algebra* (2005), Example 4.1,
@@ -27,7 +26,7 @@ open Matrix
 
 namespace TauCeti.MaxPlus.Examples
 
-/-- The two-cycle, rather than the loop, attains the maximum cycle mean. -/
+/-- The maximum cycle mean is one, attained by a simple two-cycle. -/
 example : let A : Matrix (Fin 2) (Fin 2) (WithBot ℚ) := !![0, 1; 1, ⊥]
     IsGreatest A.cycleMeans (1 : ℚ) ∧
       ∃ c : Fin 2 → Fin 2, Function.Injective c ∧ A.cycleWeight c = 2 := by
