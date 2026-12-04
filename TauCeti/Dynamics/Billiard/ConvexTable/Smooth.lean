@@ -186,14 +186,13 @@ private theorem hasDerivAt_conj_mul_apply_exitParam_sub (hk : 2 ≤ k) {s δ d :
   have hτ₁ := T.deriv_billiardLift_fst (s := s) hδ
   rw [real_smul] at hchord
   rw [T.billiardLift_fst hδ] at hτ₁ ⊢
-  have hc : conj (exp (δ * I)) * exp (δ * I) = 1 := by simp [← exp_conj, ← exp_add]
+  have he := T.conj_exp_mul_deriv_mul_self s δ
   have ht := T.conj_deriv_mul_deriv s
   set L := ‖T (T.exitParam s δ) - T s‖
   set w := exp ((T.billiardLift (s, δ)).2 * I)
   rw [hchord, hτ₁]
-  simp only [map_mul, conj_I, conj_ofReal, real_smul]
-  linear_combination (-I * T.curvature s * L + d * w) * conj (deriv T s) * deriv T s * hc +
-    (-I * T.curvature s * L + d * w - conj (exp (δ * I))) * ht
+  simp only [map_mul, conj_I, conj_ofReal, real_smul] at he ⊢
+  linear_combination (-I * T.curvature s * L + d * w) * he - conj (exp (δ * I)) * ht
 
 /-- **The derivative of the exit parameter in the base point.** If the table is `C²`, then on
 the open strip `∂s₁/∂s = (κ(s) L − sin δ) / sin δ₁`, where `κ` is the curvature,
