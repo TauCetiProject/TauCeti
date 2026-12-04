@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Kernel.CondDistrib
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
+import TauCeti.Analysis.SpecialFunctions.Log.MulLog
 import TauCeti.Probability.Kernel.CondDistrib
 import TauCeti.Probability.Kernel.Sub
 
@@ -151,7 +152,7 @@ theorem ofReal_mul_atomInformation_ofReal {p : ℝ} (hp : 0 ≤ p) :
     ENNReal.ofReal p * atomInformation (ENNReal.ofReal p) = ENNReal.ofReal (negMulLog p) := by
   rcases hp.eq_or_lt with rfl | hp
   · simp
-  rw [atomInformation_ofReal_of_pos hp, ← ENNReal.ofReal_mul hp.le, negMulLog, neg_mul, mul_neg]
+  rw [atomInformation_ofReal_of_pos hp, Real.ofReal_negMulLog hp.le]
 
 variable {X Y Z : Type*} {mX : MeasurableSpace X} [MeasurableSpace Y] [StandardBorelSpace Y]
   [Nonempty Y] [MeasurableSpace Z] {μ : Measure X} [IsFiniteMeasure μ]

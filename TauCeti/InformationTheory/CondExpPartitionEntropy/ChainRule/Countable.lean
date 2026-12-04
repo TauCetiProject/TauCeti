@@ -31,19 +31,6 @@ namespace TauCeti
 variable {X ι κ : Type*} {m mX : MeasurableSpace X} {μ : Measure X} [IsFiniteMeasure μ]
   {a : X → ι} {b : X → κ}
 
-private theorem ofReal_condAtomProb_ae_eq_condLExp {c : X → ι} {i : ι}
-    (hi : NullMeasurableSet (c ⁻¹' {i}) μ) :
-    (fun x ↦ ENNReal.ofReal (condAtomProb μ m c i x)) =ᵐ[μ]
-      condLExp m μ ((c ⁻¹' {i}).indicator 1) := by
-  rw [condAtomProb_def]
-  have heq : (fun x ↦ ENNReal.ofReal ((c ⁻¹' {i}).indicator (1 : X → ℝ) x)) =
-      (c ⁻¹' {i}).indicator (1 : X → ℝ≥0∞) := by
-    ext x
-    by_cases hx : x ∈ c ⁻¹' {i} <;> simp [hx]
-  rw [← heq]
-  exact (condLExp_ofReal m ((integrable_const 1).indicator₀ hi) (.of_forall fun x ↦
-    indicator_nonneg (fun _ _ ↦ zero_le_one) x)).symm
-
 /-- The conditional probabilities of the countably many atoms of the pair inside one
 atom of the first label add up to that first atom's conditional probability. -/
 theorem tsum_ofReal_condAtomProb_pair_ae_eq [Countable κ] {i : ι}
@@ -62,12 +49,14 @@ theorem tsum_ofReal_condAtomProb_pair_ae_eq [Countable κ] {i : ι}
   have hpair (j : κ) :
       (fun x ↦ ENNReal.ofReal (condAtomProb μ m (fun y ↦ (a y, b y)) (i, j) x)) =ᵐ[μ]
         condLExp m μ (f j) := by
-    simpa only [f, preimage_prodMk_singleton] using
-      (ofReal_condAtomProb_ae_eq_condLExp (m := m) (c := fun y ↦ (a y, b y)) (i := (i, j))
+    simpa only [f, condAtomProb_def, preimage_prodMk_singleton] using
+      (MeasureTheory.ofReal_condExp_indicator_ae_eq_condLExp (m := m)
+        (A := (fun y ↦ (a y, b y)) ⁻¹' {(i, j)})
         (by rw [preimage_prodMk_singleton]; exact hi.inter (hb j)))
   filter_upwards [ae_all_iff.2 hpair, condLExp_tsum m hf,
-    ofReal_condAtomProb_ae_eq_condLExp (m := m) hi] with x hj hcond hi'
+    MeasureTheory.ofReal_condExp_indicator_ae_eq_condLExp (m := m) hi] with x hj hcond hi'
   rw [hsum, ENNReal.tsum_apply] at hcond
+  rw [← condAtomProb_def] at hi'
   exact (tsum_congr hj).trans (hcond.symm.trans hi'.symm)
 
 private theorem lintegral_condAtomRatio_row [Countable κ] {i : ι}
