@@ -21,11 +21,15 @@ import TauCeti.RepresentationTheory.AsAlgebraHom
 
 For a finite family of matrix representations `τ s : G →* Matrix (m s) (m s) K` over a commutative
 `O`-algebra `K`, `groupRingPiHom O τ : MonoidAlgebra O G →ₐ[O] ∀ s, Matrix (m s) (m s) K` has image
-`T` presenting the quotient of `MonoidAlgebra O G` by the common kernel of the linear extensions.
-When each `τ s` lands in a finitely generated `O`-submodule (e.g. when conjugate to matrices over a
-finitely generated `O`-submodule of `K`), `T` is finite over any Noetherian ring `O`, and therefore
-automatically finite free over a PID `O` when `K` is `O`-torsion-free via
-`Matrix.instIsTorsionFree` and `Module.free_of_finite_type_torsion_free'`. Along
+`T` presenting the quotient of `MonoidAlgebra O G` by the congruence of having equal images under
+every linear extension `MonoidAlgebra.lift O (Matrix (m s) (m s) K) G (τ s)` (whose zero fiber is
+characterized by `rangeRestrict_groupRingPiHom_eq_zero_iff`). When each `τ s` lands in a finitely
+generated `O`-submodule (e.g. when conjugate to matrices over a finitely generated `O`-submodule of
+`K`), `T` is finitely generated as an `O`-module over any Noetherian ring `O`. Over a PID `O` with
+`O`-torsion-free `K`, downstream callers importing `Mathlib.LinearAlgebra.FreeModule.PID` and
+`TauCeti.Data.Matrix.Torsion` can install the `Module.Finite O T` theorem's result as a local
+instance and synthesize `Module.Free O T` automatically via `inferInstance` (using
+`Matrix.instIsTorsionFree` and `Module.free_of_finite_type_torsion_free'`). Along
 `w : Δ →* MonoidAlgebra O G`, the column maps `rangeGroupRingPiHomColMap` form a jointly injective
 `Δ`-equivariant family from `rangeGroupRingPiHomLeftMul O w τ` into `viaGroupRing O w (τ s)`.
 
@@ -58,8 +62,8 @@ noncomputable def groupRingPiHom (τ : ∀ s : κ, G →* Matrix (m s) (m s) K) 
     (y : MonoidAlgebra O G) (s : κ) :
     groupRingPiHom O τ y s = MonoidAlgebra.lift O (Matrix (m s) (m s) K) G (τ s) y := by rfl
 
-/-- The kernel of `MonoidAlgebra O G → (groupRingPiHom O τ).range` is the common kernel of the
-linear extensions `MonoidAlgebra.lift O _ G (τ s)`. -/
+/-- The zero fiber of `MonoidAlgebra O G → (groupRingPiHom O τ).range` consists of the elements
+lying in the zero fiber of every linear extension `MonoidAlgebra.lift O _ G (τ s)`. -/
 theorem rangeRestrict_groupRingPiHom_eq_zero_iff (τ : ∀ s : κ, G →* Matrix (m s) (m s) K)
     (y : MonoidAlgebra O G) :
     (groupRingPiHom O τ).rangeRestrict y = 0 ↔
@@ -91,7 +95,8 @@ theorem finite_range_groupRingPiHom [IsNoetherianRing O] [Finite κ]
     Submodule.span_le.2 (Set.range_subset_iff.2 (hM_mem s)) h
 
 /-- If `O` is Noetherian, `κ` is finite, and each `τ s` is conjugate by `P s` to matrices over a
-finitely generated `O`-submodule `A s` of `K`, then `(groupRingPiHom O τ).range` is finite. -/
+finitely generated `O`-submodule `A s` of `K`, then `(groupRingPiHom O τ).range` is finitely
+generated as an `O`-module. -/
 theorem finite_range_groupRingPiHom_of_conj [IsNoetherianRing O] [Finite κ]
     {τ : ∀ s : κ, G →* Matrix (m s) (m s) K}
     (hτ : ∀ s : κ, ∃ (A : Submodule O K) (P : (Matrix (m s) (m s) K)ˣ),
@@ -110,9 +115,11 @@ theorem finite_range_groupRingPiHom_of_conj [IsNoetherianRing O] [Finite κ]
   simp only [L, LinearMap.comp_apply, LinearMap.mulLeftRight_apply, hmap]
   simp [mul_assoc]
 
--- Over a PID `O`, if `K` is `O`-torsion-free and `(groupRingPiHom O τ).range` is finite over `O`,
--- then `Module.Free O (groupRingPiHom O τ).range` is synthesized automatically via
--- `Matrix.instIsTorsionFree` and `Module.free_of_finite_type_torsion_free'`.
+-- Over a PID `O` with `O`-torsion-free `K`, once `Mathlib.LinearAlgebra.FreeModule.PID` and
+-- `TauCeti.Data.Matrix.Torsion` are imported and the `Module.Finite O (groupRingPiHom O τ).range`
+-- result is installed as a local instance, `Module.Free O (groupRingPiHom O τ).range` is
+-- synthesized automatically by `inferInstance` via `Matrix.instIsTorsionFree` and
+-- `Module.free_of_finite_type_torsion_free'`.
 example [IsDomain O] [IsPrincipalIdealRing O] [Module.IsTorsionFree O K]
     (τ : ∀ s : κ, G →* Matrix (m s) (m s) K) [Module.Finite O (groupRingPiHom O τ).range] :
     Module.Free O (groupRingPiHom O τ).range :=
