@@ -44,6 +44,7 @@ which quantifies over both subgroups. Neither reduces a comparison to generators
   commutators with each joined subgroup lie in that join.
 * `TauCeti.commutator_le_iff_map_mk'_eq_bot`: `⁅A, B⁆ ≤ N` for a normal `N` says that the images
   of `A` and `B` in `G ⧸ N` commute.
+* `Subgroup.commutator_sup_sup_le`: `⁅A ⊔ N, B ⊔ N⁆ ≤ ⁅A, B⁆ ⊔ N` for a normal `N`.
 * `TauCeti.commutator_commutator_le_of_rotate`: the Three Subgroups Lemma relative to a normal
   subgroup `N`.
 * `TauCeti.le_centralizer_of_le_normalizer_of_inf_eq_bot`: two subgroups that normalize each
@@ -383,6 +384,18 @@ and `B` in the quotient `G ⧸ N` commute. -/
 theorem commutator_le_iff_map_mk'_eq_bot {A B : Subgroup G} [N.Normal] :
     ⁅A, B⁆ ≤ N ↔ ⁅A.map (QuotientGroup.mk' N), B.map (QuotientGroup.mk' N)⁆ = ⊥ := by
   rw [← map_commutator, Subgroup.map_eq_bot_iff, QuotientGroup.ker_mk']
+
+/-- Enlarging both factors of a commutator by a normal subgroup `N` enlarges the commutator only
+by `N`: `⁅A ⊔ N, B ⊔ N⁆ ≤ ⁅A, B⁆ ⊔ N`, since modulo `N` the factors `A ⊔ N` and `B ⊔ N` have the
+same images as `A` and `B`. -/
+theorem _root_.Subgroup.commutator_sup_sup_le (A B : Subgroup G) [N.Normal] :
+    ⁅A ⊔ N, B ⊔ N⁆ ≤ ⁅A, B⁆ ⊔ N := by
+  have hN : N.map (QuotientGroup.mk' N) = ⊥ := by
+    rw [Subgroup.map_eq_bot_iff, QuotientGroup.ker_mk']
+  have h := comap_map_eq (QuotientGroup.mk' N) ⁅A, B⁆
+  rw [QuotientGroup.ker_mk'] at h
+  rw [← h, ← map_le_iff_le_comap]
+  simp [map_commutator, Subgroup.map_sup, hN]
 
 /-- **The Three Subgroups Lemma** relative to a normal subgroup: if `⁅⁅H₂, H₃⁆, H₁⁆` and
 `⁅⁅H₃, H₁⁆, H₂⁆` lie in a normal subgroup `N`, then so does `⁅⁅H₁, H₂⁆, H₃⁆`. Mathlib's

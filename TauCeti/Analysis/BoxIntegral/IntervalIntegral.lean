@@ -11,7 +11,9 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 /-!
 # One-dimensional box integrals and interval integrals
 
-`TauCeti.BoxIntegral.intervalBox` realizes a nondegenerate real interval as a box on `Fin 1`.
+`TauCeti.BoxIntegral.intervalBox` realizes a nondegenerate real interval as a box on `Fin 1`,
+and every box on `Fin 1` is the interval box of its endpoints
+(`BoxIntegral.Box.eq_intervalBox_lower_upper`).
 For a Bochner integrable function, the box integral agrees with its interval integral for
 any non-Riemann integration parameters, in particular Henstock–Kurzweil parameters.
 -/
@@ -73,6 +75,11 @@ theorem ae_eq_intervalBox {E : Type*} {a b : ℝ} (hab : a < b) {f g : ℝ → E
 theorem intervalBox_le_intervalBox_iff {a b c d : ℝ} (hab : a < b) (hcd : c < d) :
     intervalBox c d hcd ≤ intervalBox a b hab ↔ a ≤ c ∧ d ≤ b := by
   simp [Box.le_iff_bounds, intervalBox, Pi.le_def]
+
+/-- A one-dimensional box is the interval box of its endpoints. -/
+theorem _root_.BoxIntegral.Box.eq_intervalBox_lower_upper (J : Box (Fin 1)) :
+    J = intervalBox (J.lower 0) (J.upper 0) (J.lower_lt_upper 0) :=
+  Box.ext fun x => by simp [Box.mem_def, Fin.forall_fin_one]
 
 /-- Splitting at an interior point gives the lower interval box. -/
 theorem splitLower_intervalBox (hac : a < c) (hcb : c < b) :

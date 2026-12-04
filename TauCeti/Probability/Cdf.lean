@@ -27,6 +27,8 @@ nonnegative point `x` it is the mass `μ` gives to the initial segment below the
 
 ## Main results
 
+* `MeasureTheory.Measure.integral_indicator_Iic_one_eq_cdf` identifies the integral of a
+  half-line indicator with the cdf of a real probability measure;
 * `MeasureTheory.Measure.cdf_conv` computes the cdf of a convolution;
 * `MeasureTheory.Measure.memLp_cdf_comp` proves `Lᵖ` membership of a cdf composed with an
   a.e. measurable function on a finite measure space;
@@ -176,6 +178,11 @@ theorem continuousOn_cdf_zero : ContinuousOn (cdf (0 : Measure ℝ)) {0}ᶜ := b
 end ProbabilityTheory
 
 namespace MeasureTheory.Measure
+
+/-- The integral of the indicator of `(-∞, x]` under a real probability law is its cdf at `x`. -/
+theorem integral_indicator_Iic_one_eq_cdf (μ : Measure ℝ) [IsProbabilityMeasure μ] (x : ℝ) :
+    ∫ y, (Iic x).indicator (1 : ℝ → ℝ) y ∂μ = cdf μ x := by
+  rw [integral_indicator_one measurableSet_Iic, cdf_eq_real]
 
 /-- A cdf composed with an a.e. measurable function belongs to every `Lᵖ` on a finite measure
 space, since its values lie in `[0, 1]`. -/

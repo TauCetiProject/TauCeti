@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.Submodule.Range
 public import Mathlib.LinearAlgebra.Span.Defs
+import TauCeti.Algebra.Group.Semiconj
 
 /-!
 # Stabilising ranges of iterates
@@ -32,12 +33,8 @@ variable [Semiring R] [AddCommMonoid M] [Module R M] {f : Module.End R M} {n : �
 
 /-- An endomorphism preserves the kernel of each of its powers. -/
 theorem mapsTo_ker_pow (f : Module.End R M) (n : ℕ) :
-    Set.MapsTo f (ker (f ^ n)) (ker (f ^ n)) := by
-  intro x hx
-  apply mem_ker.mpr
-  have hcomm : (f ^ n) (f x) = f ((f ^ n) x) :=
-    LinearMap.congr_fun (Commute.self_pow f n).eq.symm x
-  rw [hcomm, mem_ker.mp hx, map_zero]
+    Set.MapsTo f (ker (f ^ n)) (ker (f ^ n)) := fun _ ↦
+  SemiconjBy.apply_eq_zero (Commute.self_pow f n)
 
 /-- An endomorphism preserves the range of each of its powers. -/
 theorem mapsTo_range_pow (f : Module.End R M) (n : ℕ) :

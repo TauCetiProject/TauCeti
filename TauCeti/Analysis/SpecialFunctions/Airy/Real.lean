@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.Airy.Scorer
+public import TauCeti.Analysis.SpecialFunctions.Airy.Scorer.Basic
 import TauCeti.Analysis.Calculus.Deriv.Star
 import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 import TauCeti.Analysis.Complex.IteratedDeriv
