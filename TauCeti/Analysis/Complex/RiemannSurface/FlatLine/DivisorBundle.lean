@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Polynomial.SymmetricPower
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 import TauCeti.Algebra.Module.Submodule.OrbitRelQuotient
+import TauCeti.Geometry.Manifold.Quotient.Descent
 import TauCeti.GroupTheory.GroupAction.Free
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 
@@ -284,29 +285,13 @@ variable [DiscreteTopology L]
 
 /-- The projection of the divisor bundle to the torus is holomorphic. -/
 theorem contMDiff_proj (n : WithTop ℕ∞) :
-    ContMDiff 𝓘(ℂ, ℂ × (Fin m → ℂ)) 𝓘(ℂ) n (proj (ψ := ψ) (m := m)) := by
-  refine ((isLocalDiffeomorph_addQuotientMk (G := DivisorBundleLattice ψ m)
-    (M := ℂ × (Fin m → ℂ)) (I := 𝓘(ℂ, ℂ × (Fin m → ℂ))) (n := ⊤)).contMDiff_comp_iff
-    Quotient.mk_surjective le_top).1 ?_
-  have h : proj ∘ (Quotient.mk (AddAction.orbitRel (DivisorBundleLattice ψ m) (ℂ × (Fin m → ℂ))))
-      = Quotient.mk (AddAction.orbitRel L ℂ) ∘ Prod.fst := funext proj_mk
-  rw [h]
-  exact ((isLocalDiffeomorph_addQuotientMk (G := L) (M := ℂ) (I := 𝓘(ℂ)) (n := ⊤)).contMDiff.of_le
-    le_top).comp (contMDiff_iff_contDiff.2 contDiff_fst)
+    ContMDiff 𝓘(ℂ, ℂ × (Fin m → ℂ)) 𝓘(ℂ) n (proj (ψ := ψ) (m := m)) :=
+  contMDiff_addOrbitRelQuotientMap (n := ⊤) le_top (contMDiff_iff_contDiff.2 contDiff_fst)
 
 /-- The components of the divisor bundle are holomorphic. -/
 theorem contMDiff_component (n : WithTop ℕ∞) (j : Fin m) :
-    ContMDiff 𝓘(ℂ, ℂ × (Fin m → ℂ)) 𝓘(ℂ, ℂ × ℂ) n (component (ψ := ψ) j) := by
-  refine ((isLocalDiffeomorph_addQuotientMk (G := DivisorBundleLattice ψ m)
-    (M := ℂ × (Fin m → ℂ)) (I := 𝓘(ℂ, ℂ × (Fin m → ℂ))) (n := ⊤)).contMDiff_comp_iff
-    Quotient.mk_surjective le_top).1 ?_
-  have h : component j ∘
-      (Quotient.mk (AddAction.orbitRel (DivisorBundleLattice ψ m) (ℂ × (Fin m → ℂ)))) =
-      Quotient.mk (AddAction.orbitRel (FlatLineLattice (ψ ^ ((j : ℕ) + 1))) (ℂ × ℂ)) ∘
-        fun p ↦ (p.1, p.2 j) := funext (component_mk j)
-  rw [h]
-  exact ((isLocalDiffeomorph_addQuotientMk (G := FlatLineLattice (ψ ^ ((j : ℕ) + 1)))
-    (M := ℂ × ℂ) (I := 𝓘(ℂ, ℂ × ℂ)) (n := ⊤)).contMDiff.of_le le_top).comp
+    ContMDiff 𝓘(ℂ, ℂ × (Fin m → ℂ)) 𝓘(ℂ, ℂ × ℂ) n (component (ψ := ψ) j) :=
+  contMDiff_addOrbitRelQuotientMap (n := ⊤) le_top
     (contMDiff_iff_contDiff.2 (contDiff_fst.prodMk (contDiff_pi.1 contDiff_snd j)))
 
 end DivisorBundle
