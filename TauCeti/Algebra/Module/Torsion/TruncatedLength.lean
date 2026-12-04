@@ -43,8 +43,9 @@ torsion length `2`, but truncated torsion lengths `1` and `2` at `n = 1`.
 * `TauCeti.truncatedTorsionLength_zero`: the value at `n = 0` is `0`.
 * `LinearEquiv.truncatedTorsionLength_eq`: invariance under linear isomorphisms.
 * `TauCeti.truncatedTorsionLength_eq_zero_of_isTorsionFree`: torsion-free modules have value `0`.
-* `TauCeti.truncatedTorsionLength_prod`: additivity on binary products.
-* `TauCeti.truncatedTorsionLength_mono`: monotonicity in `n`.
+* `TauCeti.truncatedTorsionLength_prod`, `TauCeti.truncatedTorsionLength_pi`: additivity on binary
+  and finite products.
+* `TauCeti.truncatedTorsionLength_monotone`: monotonicity in `n`.
 * `TauCeti.truncatedTorsionLength_ne_top`: finiteness for finitely generated modules over a
   Noetherian ring of Krull dimension at most one, such as a discrete valuation ring.
 * `TauCeti.truncatedTorsionLength_quotient_span_pow`: the value on `R ⧸ (π ^ a)` is
@@ -66,6 +67,8 @@ public section
 
 open Module Submodule
 open scoped Pointwise
+
+universe u
 
 namespace TauCeti
 
@@ -119,10 +122,9 @@ theorem truncatedTorsionLength_eq_zero_of_isTorsionFree [IsTorsionFree R M] (n :
 /-- For a torsion module `M`, the truncated torsion length is the length of `M ⧸ π ^ n M`. -/
 theorem truncatedTorsionLength_of_isTorsion (hM : IsTorsion R M) (n : ℕ) :
     truncatedTorsionLength R M π n = length R (QuotSMulTop (π ^ n) M) := by
-  have htop : torsion R M = ⊤ :=
-    eq_top_iff.mpr fun x _ ↦ (mem_torsion_iff x).mpr (@hM x)
   rw [truncatedTorsionLength_def]
-  exact (QuotSMulTop.congr (π ^ n) (LinearEquiv.ofTop _ htop)).length_eq
+  exact (QuotSMulTop.congr (π ^ n)
+    (LinearEquiv.ofTop _ ((isTorsion'_iff_torsion'_eq_top _).mp hM))).length_eq
 
 /-- The truncated torsion length of a product is the sum of those of the factors. -/
 theorem truncatedTorsionLength_prod (n : ℕ) :
@@ -135,13 +137,34 @@ theorem truncatedTorsionLength_prod (n : ℕ) :
     (QuotSMulTop.equivTensorQuot _ _).symm.prodCongr
       (QuotSMulTop.equivTensorQuot _ _).symm).length_eq
 
+/-- The truncated torsion length of a finite product is the sum of those of the factors. -/
+theorem truncatedTorsionLength_pi {ι : Type*} [Fintype ι] (M : ι → Type u)
+    [∀ i, AddCommGroup (M i)] [∀ i, Module R (M i)] (n : ℕ) :
+    truncatedTorsionLength R (∀ i, M i) π n = ∑ i, truncatedTorsionLength R (M i) π n := by
+  -- Reduce to `ι = Fin k`, then split off one factor at a time.
+  suffices h : ∀ (k : ℕ) (M : Fin k → Type u) [∀ i, AddCommGroup (M i)] [∀ i, Module R (M i)],
+      truncatedTorsionLength R (∀ i, M i) π n = ∑ i, truncatedTorsionLength R (M i) π n by
+    let e := (Fintype.equivFin ι).symm
+    rw [← (LinearEquiv.piCongrLeft R M e).truncatedTorsionLength_eq, h]
+    exact e.sum_comp fun i ↦ truncatedTorsionLength R (M i) π n
+  intro k
+  induction k with
+  | zero =>
+    intro M _ _
+    rw [Finset.univ_eq_empty, Finset.sum_empty, truncatedTorsionLength_def, length_eq_zero_iff]
+    infer_instance
+  | succ k ih =>
+    intro M _ _
+    rw [← (Fin.consLinearEquiv R M).truncatedTorsionLength_eq, truncatedTorsionLength_prod, ih,
+      Fin.sum_univ_succ]
+
 /-- The truncated torsion length is bounded by the length of the torsion submodule. -/
 theorem truncatedTorsionLength_le_length_torsion (n : ℕ) :
     truncatedTorsionLength R M π n ≤ length R (torsion R M) :=
   length_le_of_surjective _ (mkQ_surjective _)
 
 /-- The truncated torsion length is monotone in `n`. -/
-theorem truncatedTorsionLength_mono : Monotone (truncatedTorsionLength R M π) := by
+theorem truncatedTorsionLength_monotone : Monotone (truncatedTorsionLength R M π) := by
   intro m n hmn
   have hle : (π ^ n) • (⊤ : Submodule R (torsion R M)) ≤ (π ^ m) • ⊤ := by
     simp only [← ideal_span_singleton_smul]
@@ -166,19 +189,15 @@ theorem truncatedTorsionLength_quotient_span_pow {π : R} (hπ : π ∈ nonZeroD
   let I : Ideal R := Ideal.span {π ^ a}
   have htors : IsTorsion R (R ⧸ I) :=
     Ideal.isTorsion_quotient_of_mem (Ideal.mem_span_singleton_self _) (pow_mem hπ a)
-  -- `π ^ n` times `R ⧸ (π ^ a)` is the image of `(π ^ n)`, and `(π ^ a) ⊔ (π ^ n) = (π ^ min n a)`.
-  have hmap : (π ^ n) • (⊤ : Submodule R (R ⧸ I)) = map I.mkQ (Ideal.span {π ^ n}) := by
-    rw [← ideal_span_singleton_smul, ← range_mkQ, ← Submodule.map_top, ← map_smul'',
-      Ideal.smul_eq_mul, Ideal.mul_top]
   have hsup : I ⊔ Ideal.span {π ^ n} = Ideal.span {π ^ min n a} := by
     rcases le_total n a with h | h
     · rw [min_eq_left h, sup_eq_right]
       exact Ideal.span_singleton_le_span_singleton.mpr (pow_dvd_pow π h)
     · rw [min_eq_right h, sup_eq_left]
       exact Ideal.span_singleton_le_span_singleton.mpr (pow_dvd_pow π h)
-  rw [truncatedTorsionLength_of_isTorsion π htors, ← Ring.ord_pow hπ, Ring.ord]
-  exact ((quotEquivOfEq _ _ hmap).trans <| (quotientQuotientEquivQuotientSup I _).trans <|
-    quotEquivOfEq _ _ hsup).length_eq
+  rw [truncatedTorsionLength_of_isTorsion π htors, ← Ring.ord_pow hπ, Ring.ord,
+    (quotEquivOfEq _ _ (ideal_span_singleton_smul _ _).symm).length_eq,
+    Ideal.length_quotient_quotient_smul_top, (quotEquivOfEq _ _ hsup).length_eq]
 
 /-- For an irreducible element `π` of a principal ideal domain, the cyclic module `R ⧸ (π ^ a)`
 has truncated torsion length `min n a` at `π` and `n`. -/
@@ -195,16 +214,9 @@ theorem truncatedTorsionLength_eq_sum_min {F : Type*} [AddCommGroup F] [Module R
     [IsTorsionFree R F] {ι : Type*} [Fintype ι] {e : ι → ℕ} {π : R}
     (hπ : π ∈ nonZeroDivisors R) (f : M ≃ₗ[R] F × ∀ i, R ⧸ Ideal.span {π ^ e i}) (n : ℕ) :
     truncatedTorsionLength R M π n = ∑ i, min n (e i) • Ring.ord R π := by
-  have htors (i : ι) : IsTorsion R (R ⧸ Ideal.span {π ^ e i}) :=
-    Ideal.isTorsion_quotient_of_mem (Ideal.mem_span_singleton_self _) (pow_mem hπ _)
-  rw [f.truncatedTorsionLength_eq, truncatedTorsionLength_prod,
-    truncatedTorsionLength_eq_zero_of_isTorsionFree, zero_add,
-    truncatedTorsionLength_of_isTorsion π (IsTorsion.pi htors),
-    (quotEquivOfEq _ _ (ideal_span_singleton_smul _ _).symm).length_eq,
-    length_pi_quotient_smul_top]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [(quotEquivOfEq _ _ (ideal_span_singleton_smul _ _)).length_eq,
-    ← truncatedTorsionLength_of_isTorsion π (htors i), truncatedTorsionLength_quotient_span_pow hπ]
+  simp only [f.truncatedTorsionLength_eq, truncatedTorsionLength_prod,
+    truncatedTorsionLength_eq_zero_of_isTorsionFree, zero_add, truncatedTorsionLength_pi,
+    truncatedTorsionLength_quotient_span_pow hπ]
 
 /-- **Truncated torsion lengths over a discrete valuation ring.** A finitely generated module over
 a discrete valuation ring with uniformizer `ϖ` has truncated torsion lengths
