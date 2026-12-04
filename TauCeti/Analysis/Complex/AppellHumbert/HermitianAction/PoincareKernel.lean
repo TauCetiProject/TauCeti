@@ -13,18 +13,15 @@ import TauCeti.Algebra.Module.ZLattice.ComapIndex
 # The Poincaré kernel of a Hermitian action and its unfolding
 
 Let `h : TauCeti.IsHermitianAction L F B β` be a Hermitian action of a `StarRing R` on a complex
-normed space `V` with subgroup `L`. Since `B` is Hermitian, the complex bilinear part of
-`h.appellHumbertData` vanishes and its Hermitian part is `B`
-(`TauCeti.IsHermitianAction.complexBilinearPart_appellHumbertData`,
-`TauCeti.IsHermitianAction.hermitianPart_appellHumbertData`).
-
-The **Poincaré kernel** of `h` is
+normed space `V` with subgroup `L`. The **Poincaré kernel** of `h` is
 `K (x, y) = exp (-B (x, x)) · P_{B (x, ·)} (y)` (`TauCeti.IsHermitianAction.poincareKernel`).
 It satisfies the left translation law
 `K (x + l, y) = χ (l)⁻¹ exp (-(B (l, x) + B (l, l) / 2)) K (x, y)` for `l ∈ L`
-(`TauCeti.IsHermitianAction.poincareKernel_add_left`). When `R` is commutative, the factors of
-automorphy on the two sides cancel, so `x ↦ K (F (star a) x, F a x)` is `L`-periodic
-(`TauCeti.IsHermitianAction.poincareKernel_map_add`).
+(`TauCeti.IsHermitianAction.poincareKernel_add_left`), and when `V` is finite-dimensional and `L`
+is discrete its defining series converges to `K (x, y)`
+(`TauCeti.IsHermitianAction.hasSum_poincareKernel`). When `R` is commutative, the left translation
+law and `TauCeti.AppellHumbertData.poincareSeries_add` cancel on the two sides, so
+`x ↦ K (F (star a) x, F a x)` is `L`-periodic (`TauCeti.IsHermitianAction.poincareKernel_map_add`).
 
 When `V` is finite-dimensional, `L` is discrete, and `c ∈ R` has `κ = c - star c` acting
 injectively on `V`, the quadratic Gauss factor `exp (B (x, F (κ (star β · κ - c)) x))` descends to
@@ -53,23 +50,6 @@ variable {V R : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] {L : Submodule
 
 include h
 
-private theorem apply_I_smul (u v : V) : B (I • u) v = -I * B u v := by
-  have h1 : conj (B (I • u) v) = conj (-I * B u v) := by
-    rw [h.conj_apply, map_smul, smul_eq_mul, map_mul, map_neg, conj_I, neg_neg, h.conj_apply]
-  exact star_injective h1
-
-/-- Because `B` is Hermitian, the complex bilinear part of `h.appellHumbertData` vanishes. -/
-@[simp]
-theorem complexBilinearPart_appellHumbertData : h.appellHumbertData.complexBilinearPart = 0 := by
-  ext u v
-  simp [AppellHumbertData.complexBilinearPart_apply, h.apply_I_smul, ← mul_assoc]
-
-/-- Because `B` is Hermitian, the Hermitian part of `h.appellHumbertData` is `B`. -/
-@[simp]
-theorem hermitianPart_appellHumbertData : h.appellHumbertData.hermitianPart = B := by
-  ext u v
-  simp [AppellHumbertData.hermitianPart_apply]
-
 /-- The **Poincaré kernel** `K (x, y) = exp (-B (x, x)) * P_{B (x, ·)} (y)` of a Hermitian
 action. -/
 noncomputable def poincareKernel (x y : V) : ℂ :=
@@ -93,31 +73,6 @@ theorem poincareKernel_eq_tsum (x y : V) :
     zero_apply, zero_div, zero_add]
   rw [← mul_assoc, mul_comm (exp _), mul_assoc, ← exp_add]
   congr 2; simp only [map_add, map_sub]; ring
-
-private theorem semichar_inv_eq_exp (l : L) :
-    (h.appellHumbertData.semichar l : ℂ)⁻¹ = exp (B l (F β l) - B l l / 2) := by
-  have h1 : (h.appellHumbertData.semichar l : ℂ) =
-      exp (π * I * (h.appellHumbertData.riemannForm l (F β l) : ℂ)) := by
-    rw [h.semichar_appellHumbertData_apply, Circle.coe_exp]
-    congr 1; push_cast; ring
-  have h2 : B (F β l) l - B l (F β l) =
-      2 * π * I * (h.appellHumbertData.riemannForm l (F β l) : ℂ) := by
-    simpa only [h.form_appellHumbertData] using h.appellHumbertData.form_sub_form (l : V) (F β l)
-  have h3 : B (F β l) l = B l l - B l (F β l) := by
-    rw [h.apply_map, h.star_eq, map_sub, map_one, sub_apply, one_apply_eq_self, map_sub]
-  rw [h1, ← exp_neg]
-  congr 1
-  linear_combination (1 / 2 : ℂ) * h2 - (1 / 2 : ℂ) * h3
-
-private theorem exp_eq_of_mem_lattice {x y : V} {s t : ℂ} (hx : x ∈ L) (hy : y ∈ L)
-    (hst : s = t + B x y - B y x) : exp s = exp t := by
-  obtain ⟨k, hk⟩ := h.exists_riemannForm_eq_intCast hx hy
-  have hsub : B y x - B x y = 2 * π * I * (k : ℂ) := by
-    have h0 := h.appellHumbertData.form_sub_form x y
-    rw [h.form_appellHumbertData, h.riemannForm_appellHumbertData_apply, hk] at h0
-    exact h0
-  rw [Complex.exp_eq_exp_iff_exists_int]
-  exact ⟨-k, by push_cast; linear_combination hst - hsub⟩
 
 /-- Left translation law for the Poincaré kernel:
 `K (x + l, y) = χ (l)⁻¹ * exp (-(B l x + B l l / 2)) * K (x, y)` for `l ∈ L`. -/
@@ -153,7 +108,9 @@ theorem poincareKernel_add_left (x y : V) {l : V} (hl : l ∈ L) :
         ring
     _ = _ := by rw [hexp]; ring
 
-private theorem hasSum_poincareKernel [FiniteDimensional ℂ V] [DiscreteTopology L] (x y : V) :
+/-- Convergence of the defining series of the Poincaré kernel for a finite-dimensional space `V`
+and discrete subgroup `L`. -/
+theorem hasSum_poincareKernel [FiniteDimensional ℂ V] [DiscreteTopology L] (x y : V) :
     HasSum (fun l : L ↦ (h.appellHumbertData.semichar l : ℂ)⁻¹ *
         exp (B x (y - x + l) - B l y - B l l / 2))
       (h.poincareKernel x y) := by
@@ -185,23 +142,8 @@ theorem poincareKernel_map_add (a : R) (x : V) {l : V} (hl : l ∈ L) :
   have hR : h.poincareKernel (F (star a) x) (F a x + F a l) =
       D.factor ⟨F a l, h.map_mem a hl⟩ (F a x) *
         h.poincareKernel (F (star a) x) (F a x) := by
-    rw [poincareKernel_def, poincareKernel_def, mul_left_comm]
-    congr 1
-    set m₀ : L := ⟨F a l, h.map_mem a hl⟩
-    have hterm (m : L) : (D.factor m (F a x + m₀))⁻¹ *
-        exp (D.complexBilinearPart (F a x + m₀ + m) (F a x + m₀ + m) / 2 +
-          B (F (star a) x) (F a x + m₀ + m)) =
-        D.factor m₀ (F a x) * ((D.factor (m + m₀) (F a x))⁻¹ *
-          exp (D.complexBilinearPart (F a x + ↑(m + m₀)) (F a x + ↑(m + m₀)) / 2 +
-            B (F (star a) x) (F a x + ↑(m + m₀)))) := by
-      rw [D.factor_cocycle m m₀ (F a x), Submodule.coe_add, add_comm (m : V) m₀, ← add_assoc]
-      field_simp [D.factor_ne_zero]
-    rw [AppellHumbertData.poincareSeries_def, AppellHumbertData.poincareSeries_def]
-    simp_rw [show h.appellHumbertData = D from rfl, show F a l = (m₀ : V) from rfl, hterm]
-    rw [tsum_mul_left]
-    congr 1
-    exact (Equiv.addRight m₀).tsum_eq fun m ↦ (D.factor m (F a x))⁻¹ *
-      exp (D.complexBilinearPart (F a x + m) (F a x + m) / 2 + B (F (star a) x) (F a x + m))
+    rw [poincareKernel_def, poincareKernel_def,
+      D.poincareSeries_add (B (F (star a) x)) (F a x) ⟨F a l, h.map_mem a hl⟩, mul_left_comm]
   rw [map_add, map_add, h.poincareKernel_add_left _ _ (h.map_mem (star a) hl), hR,
     AppellHumbertData.factor_def, h.form_appellHumbertData]
   have hsemi : D.semichar ⟨F (star a) l, h.map_mem (star a) hl⟩ =
@@ -262,6 +204,49 @@ theorem exp_apply_map_eq_of_sub_mem (c : R) {x y : V}
   simp only [map_add, add_apply, h.apply_map]
   linear_combination h1 + h2 + h3
 
+private noncomputable def comapProdEquiv [FiniteDimensional ℂ V] (c : R)
+    (hκ : Function.Injective (F (c - star c))) :
+    L × (ZLattice.comap ℂ L (F (c - star c) : V →ₗ[ℂ] V) ⧸
+      L.submoduleOf (ZLattice.comap ℂ L (F (c - star c) : V →ₗ[ℂ] V))) ≃ L :=
+  let κ := c - star c
+  let M := ZLattice.comap ℂ L (F κ : V →ₗ[ℂ] V)
+  let Q := M ⧸ L.submoduleOf M
+  let hbij : Function.Bijective (F κ : V →ₗ[ℂ] V) :=
+    ⟨hκ, LinearMap.injective_iff_surjective.mp hκ⟩
+  let eLin : V ≃ₗ[ℂ] V := LinearEquiv.ofBijective (F κ : V →ₗ[ℂ] V) hbij
+  let eMul : M ≃ L :=
+    { toFun u := ⟨F κ u, u.property⟩
+      invFun l := ⟨eLin.symm l, by simp [M, ZLattice.comap, eLin]⟩
+      left_inv u := Subtype.ext (eLin.symm_apply_apply u)
+      right_inv l := Subtype.ext (eLin.apply_symm_apply l) }
+  let hadd (p : L × Q) : (p.2.out : V) + p.1 ∈ M := by
+    simp only [M, ZLattice.comap, Submodule.mem_comap, LinearMap.coe_restrictScalars, map_add]
+    exact add_mem p.2.out.property (h.map_mem κ p.1.property)
+  let mkQ : M → Q := Submodule.Quotient.mk
+  let eRep : L × Q ≃ M :=
+    { toFun p := ⟨(p.2.out : V) + p.1, hadd p⟩
+      invFun u :=
+        (⟨(u : V) - ((mkQ u).out : V),
+          (Submodule.Quotient.eq (L.submoduleOf M)).mp (Quotient.out_eq' _).symm⟩, mkQ u)
+      left_inv p := by
+        have hmk : mkQ ⟨(p.2.out : V) + p.1, hadd p⟩ = p.2 := by
+          trans mkQ p.2.out
+          · rw [Submodule.Quotient.eq]
+            simp [Submodule.submoduleOf]
+          · exact Quotient.out_eq p.2
+        refine Prod.ext (Subtype.ext ?_) hmk
+        dsimp only
+        rw [hmk]
+        exact add_sub_cancel_left _ _
+      right_inv u := Subtype.ext (add_sub_cancel _ _) }
+  eRep.trans eMul
+
+private theorem comapProdEquiv_apply [FiniteDimensional ℂ V] (c : R)
+    (hκ : Function.Injective (F (c - star c))) (m : L)
+    (z : ZLattice.comap ℂ L (F (c - star c) : V →ₗ[ℂ] V) ⧸
+      L.submoduleOf (ZLattice.comap ℂ L (F (c - star c) : V →ₗ[ℂ] V))) :
+    (comapProdEquiv h c hκ (m, z) : V) = F (c - star c) ((z.out : V) + m) := rfl
+
 /-- Unfolding the Poincaré kernel `K (F (star c) x, F c x)` by `l = F (c - star c) (m + z)` with
 `m ∈ L` and `z ∈ (c - star c)⁻¹ L ⧸ L`. -/
 theorem hasSum_poincareKernel_map [FiniteDimensional ℂ V] [DiscreteTopology L]
@@ -283,24 +268,20 @@ theorem hasSum_poincareKernel_map [FiniteDimensional ℂ V] [DiscreteTopology L]
   have hfin : Finite Q := ZLattice.finite_quotient_comap_complex_of_det_ne_zero L
     (fun l hl ↦ h.map_mem κ hl) hdet
   let _ : Fintype Q := Fintype.ofFinite Q
-  let eMul : M ≃ L :=
-    (LinearEquiv.ofBijective (F κ : V →ₗ[ℂ] V) hbij).subtypeEquivOfSubtype
-  let eRep : L × Q ≃ M :=
-    ((QuotientAddGroup.preimageMkEquivAddSubgroupProdSet
-        (L.submoduleOf M).toAddSubgroup Set.univ).trans
-      (.prodCongr (L.submoduleOfEquivOfLe (fun l hl ↦ h.map_mem κ hl)).toEquiv
-        (Equiv.Set.univ Q))).symm.trans (Equiv.Set.univ M)
-  have hre := (eRep.trans eMul).hasSum_iff.mpr (h.hasSum_poincareKernel (F (star c) x) (F c x))
+  have hre := (comapProdEquiv h c hκ).hasSum_iff.mpr
+    (h.hasSum_poincareKernel (F (star c) x) (F c x))
   refine hre.prod_fiberwise fun m ↦ ?_
   rw [finsum_eq_sum_of_fintype]
   refine (hasSum_fintype _).congr_fun fun z ↦ ?_
   have hsub : (z.out : V) - ((z.out : V) + m) ∈ L := by simp
-  dsimp only [Function.comp_apply, Equiv.trans_apply]
+  dsimp only [Function.comp_apply]
   rw [h.exp_apply_map_eq_of_sub_mem c z.out.property hsub, h.semichar_inv_eq_exp, ← exp_add,
     ← exp_add]
   congr 1
-  have hval : (eMul (eRep (m, z)) : V) = F κ ((z.out : V) + m) := rfl
-  rw [hval, show F c x - F (star c) x = F κ x by simp [κ, map_sub, sub_apply]]
+  have hval : (comapProdEquiv h c hκ (m, z) : V) = F κ ((z.out : V) + m) :=
+    comapProdEquiv_apply h c hκ m z
+  have hsubF : F c x - F (star c) x = F κ x := by simp [κ, map_sub, sub_apply]
+  rw [hval, hsubF]
   set w : V := (z.out : V) + m
   have hw : (m : V) + x + z.out = w + x := by simp [w]; abel
   rw [hw]

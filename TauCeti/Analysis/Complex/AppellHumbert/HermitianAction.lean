@@ -249,6 +249,52 @@ theorem hasPositiveRiemannForm : B.HasPositiveRiemannForm := by
 theorem semichar_apply_sq_eq_one (l : L) : h.appellHumbertData.semichar l ^ 2 = 1 :=
   AppellHumbertData.semichar_ofCanonicalSemichar_apply_sq_eq_one _ _ _ _ _ l
 
+private theorem apply_I_smul (u v : V) : B (I • u) v = -I * B u v := by
+  have h1 : conj (B (I • u) v) = conj (-I * B u v) := by
+    rw [h.conj_apply, map_smul, smul_eq_mul, map_mul, map_neg, conj_I, neg_neg, h.conj_apply]
+  exact star_injective h1
+
+/-- Because `B` is Hermitian, the complex bilinear part of `h.appellHumbertData` vanishes. -/
+@[simp]
+theorem complexBilinearPart_appellHumbertData : h.appellHumbertData.complexBilinearPart = 0 := by
+  ext u v
+  simp [AppellHumbertData.complexBilinearPart_apply, h.apply_I_smul, ← mul_assoc]
+
+/-- Because `B` is Hermitian, the Hermitian part of `h.appellHumbertData` is `B`. -/
+@[simp]
+theorem hermitianPart_appellHumbertData : h.appellHumbertData.hermitianPart = B := by
+  ext u v
+  simp [AppellHumbertData.hermitianPart_apply]
+
+/-- The inverse of the canonical semicharacter on `l ∈ L` as an exponential of `B`:
+`χ (l)⁻¹ = exp (B (l, F (β) l) - B (l, l) / 2)`. -/
+theorem semichar_inv_eq_exp (l : L) :
+    (h.appellHumbertData.semichar l : ℂ)⁻¹ = exp (B l (F β l) - B l l / 2) := by
+  have h1 : (h.appellHumbertData.semichar l : ℂ) =
+      exp (π * I * (h.appellHumbertData.riemannForm l (F β l) : ℂ)) := by
+    rw [h.semichar_appellHumbertData_apply, Circle.coe_exp]
+    congr 1; push_cast; ring
+  have h2 : B (F β l) l - B l (F β l) =
+      2 * π * I * (h.appellHumbertData.riemannForm l (F β l) : ℂ) := by
+    simpa only [h.form_appellHumbertData] using h.appellHumbertData.form_sub_form (l : V) (F β l)
+  have h3 : B (F β l) l = B l l - B l (F β l) := by
+    rw [h.apply_map, h.star_eq, map_sub, map_one, sub_apply, one_apply_eq_self, map_sub]
+  rw [h1, ← exp_neg]
+  congr 1
+  linear_combination (1 / 2 : ℂ) * h2 - (1 / 2 : ℂ) * h3
+
+/-- Because the Riemann form of `B` is integral on `L`, shifting an exponent by
+`B (x, y) - B (y, x)` for `x, y ∈ L` leaves `exp` unchanged. -/
+theorem exp_eq_of_mem_lattice {x y : V} {s t : ℂ} (hx : x ∈ L) (hy : y ∈ L)
+    (hst : s = t + B x y - B y x) : exp s = exp t := by
+  obtain ⟨k, hk⟩ := h.exists_riemannForm_eq_intCast hx hy
+  have hsub : B y x - B x y = 2 * π * I * (k : ℂ) := by
+    have h0 := h.appellHumbertData.form_sub_form x y
+    rw [h.form_appellHumbertData, h.riemannForm_appellHumbertData_apply, hk] at h0
+    exact h0
+  rw [Complex.exp_eq_exp_iff_exists_int]
+  exact ⟨-k, by push_cast; linear_combination hst - hsub⟩
+
 /-- An entire function `f` with `N_l f = ψ (l) f` for every `l ∈ L` and a unitary character `ψ` of
 `L` is a theta function of the datum of the Hermitian action twisted by `ψ`. -/
 theorem mem_thetaSpace_add_ofAddChar {ψ : AddChar L Circle} {f : V → ℂ}
