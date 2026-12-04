@@ -110,17 +110,17 @@ theorem IsSemisimplePoint.mapDomain {g : WithConv (H₂ →ₐ[k] K)}
 /-- Semisimplicity of points is invariant under precomposition by a bialgebra isomorphism. -/
 theorem isSemisimplePoint_mapDomain_iff
     (e : H₁ ≃ₐc[k] H₂) (g : WithConv (H₂ →ₐ[k] K)) :
-    IsSemisimplePoint (BialgHom.mapDomain (e : H₁ →ₐc[k] H₂) g) ↔ IsSemisimplePoint g := by
+    IsSemisimplePoint (BialgHom.mapDomain e.toBialgHom g) ↔ IsSemisimplePoint g := by
   constructor
   · intro hg
-    have h := hg.mapDomain (e.symm : H₂ →ₐc[k] H₁)
-    have he : BialgHom.mapDomain (e.symm : H₂ →ₐc[k] H₁)
-        (BialgHom.mapDomain (e : H₁ →ₐc[k] H₂) g) = g := by
+    have h := hg.mapDomain e.symm.toBialgHom
+    have he : BialgHom.mapDomain e.symm.toBialgHom
+        (BialgHom.mapDomain e.toBialgHom g) = g := by
       rw [← BialgEquiv.mapDomainMulEquiv_symm_apply e, ← BialgEquiv.mapDomainMulEquiv_apply e]
       exact (BialgEquiv.mapDomainMulEquiv (A := K) e).left_inv g
     rwa [he] at h
   · intro hg
-    exact hg.mapDomain (e : H₁ →ₐc[k] H₂)
+    exact hg.mapDomain e.toBialgHom
 
 end MapDomain
 

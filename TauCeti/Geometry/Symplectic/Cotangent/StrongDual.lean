@@ -165,6 +165,11 @@ coordinate vanishes. -/
     z ∈ strongDualCotangentZeroSection ↔ z.2 = 0 := by
   simp [strongDualCotangentZeroSection, LinearMap.range_inl]
 
+/-- The zero section of the normed cotangent space is the range of the inclusion of `V`. -/
+theorem strongDualCotangentZeroSection_eq_range_inl :
+    strongDualCotangentZeroSection = LinearMap.range (LinearMap.inl ℝ V (StrongDual ℝ V)) :=
+  (rfl)
+
 /-- The vertical subspace `{0} × V*` of the normed linear cotangent space `V × StrongDual ℝ V`:
 the kernel of the projection to `V`. -/
 def strongDualCotangentFiber : Submodule ℝ (V × StrongDual ℝ V) :=

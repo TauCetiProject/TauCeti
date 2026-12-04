@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.RieszTransform.Kernel
+public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
 import Mathlib.Analysis.SpecialFunctions.NonIntegrable
 import TauCeti.Analysis.SpecialFunctions.Log.DivSub
 public import Mathlib.Basic.Real.Sign
@@ -21,7 +22,9 @@ the support of its argument
 `R_v f (x) = (v / π) ∫ f(y) / (x - y) dy`.
 
 The Hilbert transform is the model Calderón–Zygmund operator. This file computes its exact `L²`
-norm and shows, on an explicit example, that it is not bounded on `L¹`:
+norm, shows on explicit examples that it is not bounded on `L¹` and that its commutator with `x` is
+unbounded, and shows that its products with multiplication operators are not Calderón–Zygmund
+operators:
 
 * `H` is an isometry of `L²(ℝ)`, and more generally `‖R_v f‖ = |v| ‖f‖`
   (`TauCeti.norm_rieszTransform_real_apply`). In higher dimensions a single Riesz transform is
@@ -45,6 +48,17 @@ norm and shows, on an explicit example, that it is not bounded on `L¹`:
   Coifman–Rochberg–Weiss theorem bounds the commutator `[b, R_v]` for `b` of bounded mean
   oscillation, and `x` is not of bounded mean oscillation
   (`ContinuousLinearMap.bmoSeminorm_eq_top`), so the hypothesis on `b` cannot be dropped.
+
+* Multiplying the Hilbert transform by a bounded function leaves the Calderón–Zygmund operators
+  unless the function is constant: for `v ≠ 0` and `a ∈ L^∞(ℝ)`, the operator `M_a R_v`,
+  `f ↦ a · R_v f`, has a standard kernel if and only if `a` is almost everywhere constant
+  (`TauCeti.exists_hasStandardKernel_multiplicationOperator_comp_rieszTransform_iff`), and so has
+  `R_v M_a`, `f ↦ R_v (a · f)`, the adjoint of `-M_{conj a} R_v`
+  (`TauCeti.exists_hasStandardKernel_rieszTransform_comp_multiplicationOperator_iff`). The kernel
+  `a(x) v / (π (x - y))` that `M_a R_v` would have off the diagonal fails the smoothness estimate
+  in `x` at large distances unless `a` is constant. So the Calderón–Zygmund operators are closed
+  under adjoints and linear combinations, but not under composition with multiplication
+  operators.
 
 ## References
 
@@ -306,5 +320,176 @@ theorem not_exists_eLpNorm_smul_rieszTransform_sub_rieszTransform_le [Nontrivial
     exact (memLp_indicator_const p measurableSet_Icc.nullMeasurableSet c
       (Or.inr measure_Icc_lt_top.ne)).eLpNorm_ne_top
   exact (ENNReal.mul_ne_top ENNReal.coe_ne_top hfp) (top_le_iff.1 (htop ▸ hC f _ hgf))
+
+/-! ### Multiplying the Hilbert transform by a bounded function
+
+The Calderón–Zygmund operators are closed under adjoints and linear combinations, but not under
+composition with multiplication operators: for `v ≠ 0` and `a ∈ L^∞(ℝ)` the operators `M_a R_v`
+and `R_v M_a` have a standard kernel only when `a` is almost everywhere constant. Off the support
+of `f = 1_{[2N, 3N]} e`, the operator `M_a R_v` takes the value
+`a(x) (v / π) log |(x - 2N) / (x - 3N)| e`, whose logarithm tends to `log (2 / 3)` as `N → ∞`. A
+standard kernel `K` of `M_a R_v` would give the value `(∫_{[2N, 3N]} K x y dy) e`, and by the
+smoothness estimate in the first variable these integrals at two points `x₁` and `x₂` differ by
+`O(N^{-δ})`. So `a(x₁) = a(x₂)`. -/
+
+section Multiplication
+
+open Filter Topology
+
+omit [CompleteSpace F] in
+/-- Integrals of a standard kernel on the real line over `[2N, 3N]` in the second variable become
+independent of the first variable as `N → ∞`. -/
+private theorem HasStandardKernel.tendsto_setIntegral_Icc_sub_setIntegral_Icc
+    {T : Lp F 2 (volume : Measure ℝ) →L[ℂ] Lp F 2 (volume : Measure ℝ)} {K : ℝ → ℝ → ℂ}
+    {C : ℝ≥0} {δ : ℝ} (h : HasStandardKernel T K C δ) (x₁ x₂ : ℝ) :
+    Tendsto (fun N : ℝ ↦ (∫ y in Icc (2 * N) (3 * N), K x₁ y) - ∫ y in Icc (2 * N) (3 * N), K x₂ y)
+      atTop (𝓝 0) := by
+  set m := max |x₁| |x₂|
+  have hm₁ : |x₁| ≤ m := le_max_left _ _
+  have hm₂ : |x₂| ≤ m := le_max_right _ _
+  have hδ := h.exponent_pos
+  refine squeeze_zero_norm' ?_
+    ((tendsto_const_nhds (x := C * dist x₁ x₂ ^ δ)).div_atTop (tendsto_rpow_atTop hδ))
+  filter_upwards [eventually_gt_atTop (4 * m), eventually_gt_atTop 0] with N hNm hN
+  -- Every point of `[2N, 3N]` is at distance at least `N` from `x₁` and from `x₂`.
+  have hfar (x : ℝ) (hx : |x| ≤ m) (y : ℝ) (hy : y ∈ Icc (2 * N) (3 * N)) : N ≤ dist y x := by
+    rw [Real.dist_eq]
+    linarith [hy.1, le_abs_self x, le_abs_self (y - x), abs_nonneg x]
+  have hint (x : ℝ) (hx : |x| ≤ m) : IntegrableOn (K x) (Icc (2 * N) (3 * N)) :=
+    (h.continuousOn_of_notMem fun hmem ↦ by
+      linarith [hfar x hx x hmem, dist_self x]).integrableOn_compact isCompact_Icc
+  rw [← integral_sub (hint x₁ hm₁) (hint x₂ hm₂)]
+  calc ‖∫ y in Icc (2 * N) (3 * N), (K x₁ y - K x₂ y)‖
+      ≤ C * dist x₁ x₂ ^ δ / N ^ (1 + δ) * volume.real (Icc (2 * N) (3 * N)) := by
+        refine norm_setIntegral_le_of_norm_le_const measure_Icc_lt_top fun y hy ↦ ?_
+        have hd := hfar x₁ hm₁ y hy
+        have hsep : 2 * dist x₁ x₂ < dist y x₁ := by
+          have : dist x₁ x₂ ≤ |x₁| + |x₂| := by rw [Real.dist_eq]; exact abs_sub _ _
+          linarith
+        have hK := h.norm_sub_add_norm_sub_le y x₁ x₂ hsep
+        rw [Module.finrank_self, Nat.cast_one] at hK
+        refine (le_add_of_nonneg_left (norm_nonneg _)).trans (hK.trans ?_)
+        gcongr
+      _ = C * dist x₁ x₂ ^ δ / N ^ δ := by
+        rw [Real.volume_real_Icc_of_le (by linarith), Real.rpow_add hN, Real.rpow_one]
+        have := (Real.rpow_pos_of_pos hN δ).ne'
+        field_simp
+        ring
+
+/-- The ratio `(x - 2N) / (x - 3N)` tends to `2 / 3` as `N → ∞`, and so does its logarithm to
+`log (2 / 3)`. -/
+private theorem tendsto_log_sub_two_mul_div_sub_three_mul (x : ℝ) :
+    Tendsto (fun N : ℝ ↦ Real.log ((x - 2 * N) / (x - 3 * N))) atTop (𝓝 (Real.log (2 / 3))) := by
+  have h : Tendsto (fun N : ℝ ↦ (x * N⁻¹ - 2) / (x * N⁻¹ - 3)) atTop
+      (𝓝 ((x * 0 - 2) / (x * 0 - 3))) :=
+    ((tendsto_inv_atTop_zero.const_mul x).sub_const 2).div
+      ((tendsto_inv_atTop_zero.const_mul x).sub_const 3) (by norm_num)
+  rw [show (x * 0 - 2) / (x * 0 - 3) = (2 / 3 : ℝ) by norm_num] at h
+  refine ((Real.continuousAt_log (by norm_num)).tendsto.comp h).congr' ?_
+  filter_upwards [eventually_gt_atTop |x|, eventually_gt_atTop 0] with N hx hN
+  have : x - 3 * N ≠ 0 := by linarith [le_abs_self x]
+  rw [Function.comp_apply]
+  congr 1
+  field_simp
+
+/-- Off `[2N, 3N]`, an operator `M_a R_v` with a standard kernel `K` acts on `1_{[2N, 3N]} e` both
+through the Hilbert transform of the interval and through the kernel. -/
+private theorem ae_mul_log_eq_setIntegral_of_hasStandardKernel [Nontrivial F] {v : ℝ}
+    {a : Lp ℂ ∞ (volume : Measure ℝ)} {K : ℝ → ℝ → ℂ} {C : ℝ≥0} {δ : ℝ}
+    (h : HasStandardKernel ((Lp.multiplicationOperator a).comp (rieszTransform F v)) K C δ)
+    {N : ℝ} (hN : 0 ≤ N) :
+    ∀ᵐ x, x ∉ Icc (2 * N) (3 * N) →
+      a x * ((v / π * Real.log ((x - 2 * N) / (x - 3 * N)) : ℝ) : ℂ) =
+        ∫ y in Icc (2 * N) (3 * N), K x y := by
+  obtain ⟨e, he⟩ := exists_ne (0 : F)
+  set f : Lp F 2 (volume : Measure ℝ) :=
+    indicatorConstLp (s := Icc (2 * N) (3 * N)) 2 measurableSet_Icc measure_Icc_lt_top.ne e
+  have hf : (f : ℝ → F) =ᵐ[volume] (Icc (2 * N) (3 * N)).indicator fun _ ↦ e :=
+    indicatorConstLp_coeFn
+  have hf0 : ∀ᵐ y, y ∉ Icc (2 * N) (3 * N) → f y = 0 := by
+    filter_upwards [hf] with y hy hys
+    rw [hy, indicator_of_notMem hys]
+  filter_upwards [h.ae_apply_eq_integral f _ isCompact_Icc hf0,
+    ae_rieszTransform_indicatorConstLp_eq_log_smul v (by linarith : 2 * N ≤ 3 * N) e,
+    Lp.multiplicationOperator_ae a (rieszTransform F v f)] with x hK hR hM hx
+  refine smul_left_injective ℂ he ?_
+  -- Both sides are applied to `e`: the Hilbert transform of the interval against the kernel.
+  calc (a x * ((v / π * Real.log ((x - 2 * N) / (x - 3 * N)) : ℝ) : ℂ)) • e
+      = a x • rieszTransform F v f x := by rw [hR hx, mul_smul, Complex.coe_smul]
+    _ = ((Lp.multiplicationOperator a).comp (rieszTransform F v)) f x := hM.symm
+    _ = ∫ y, K x y • f y := hK hx
+    _ = ∫ y, (Icc (2 * N) (3 * N)).indicator (K x) y • e := by
+      refine integral_congr_ae ?_
+      filter_upwards [hf] with y hy
+      by_cases hmem : y ∈ Icc (2 * N) (3 * N) <;> simp [hy, hmem]
+    _ = (∫ y in Icc (2 * N) (3 * N), K x y) • e := by
+      rw [integral_smul_const, integral_indicator measurableSet_Icc]
+
+/-- **Multiples of the Hilbert transform by bounded functions.** On the real line, for `v ≠ 0` and
+`a ∈ L^∞(ℝ)`, the operator `M_a R_v`, `f ↦ a · R_v f`, has a standard kernel if and only if `a` is
+almost everywhere constant. So the Calderón–Zygmund operators are not closed under composition with
+multiplication operators. -/
+theorem exists_hasStandardKernel_multiplicationOperator_comp_rieszTransform_iff [Nontrivial F]
+    {v : ℝ} (hv : v ≠ 0) (a : Lp ℂ ∞ (volume : Measure ℝ)) :
+    (∃ (K : ℝ → ℝ → ℂ) (C : ℝ≥0) (δ : ℝ),
+        HasStandardKernel ((Lp.multiplicationOperator a).comp (rieszTransform F v)) K C δ) ↔
+      ∃ c : ℂ, a =ᵐ[volume] fun _ ↦ c := by
+  refine ⟨fun ⟨K, C, δ, h⟩ ↦ ?_, fun ⟨c, hc⟩ ↦ ?_⟩
+  · set ℓ : ℝ → ℝ → ℂ := fun N x ↦ ((v / π * Real.log ((x - 2 * N) / (x - 3 * N)) : ℝ) : ℂ)
+    set I : ℝ → ℝ → ℂ := fun N x ↦ ∫ y in Icc (2 * N) (3 * N), K x y
+    have hall : ∀ᵐ x, ∀ n : ℕ, x ∉ Icc (2 * (n : ℝ)) (3 * n) → a x * ℓ n x = I n x :=
+      ae_all_iff.2 fun n ↦ ae_mul_log_eq_setIntegral_of_hasStandardKernel h n.cast_nonneg
+    have hL : ((v / π * Real.log (2 / 3) : ℝ) : ℂ) ≠ 0 :=
+      Complex.ofReal_ne_zero.2 (mul_ne_zero (div_ne_zero hv Real.pi_ne_zero)
+        (Real.log_neg (by norm_num) (by norm_num)).ne)
+    -- At two points where all the identities hold, `a` takes the same value.
+    have key (x₁ x₂ : ℝ) (h₁ : ∀ n : ℕ, x₁ ∉ Icc (2 * (n : ℝ)) (3 * n) → a x₁ * ℓ n x₁ = I n x₁)
+        (h₂ : ∀ n : ℕ, x₂ ∉ Icc (2 * (n : ℝ)) (3 * n) → a x₂ * ℓ n x₂ = I n x₂) :
+        a x₁ = a x₂ := by
+      have hn : Tendsto (fun n : ℕ ↦ (n : ℝ)) atTop atTop := tendsto_natCast_atTop_atTop
+      have hℓ (x : ℝ) : Tendsto (fun n : ℕ ↦ a x * ℓ n x) atTop
+          (𝓝 (a x * ((v / π * Real.log (2 / 3) : ℝ) : ℂ))) :=
+        tendsto_const_nhds.mul ((Complex.continuous_ofReal.tendsto _).comp
+          ((tendsto_const_nhds.mul (tendsto_log_sub_two_mul_div_sub_three_mul x)).comp hn))
+      have hnot (x : ℝ) : ∀ᶠ n : ℕ in atTop, x ∉ Icc (2 * (n : ℝ)) (3 * n) := by
+        filter_upwards [hn.eventually (eventually_gt_atTop |x|)] with n hx hmem
+        linarith [hmem.1, le_abs_self x, abs_nonneg x]
+      have hI := (h.tendsto_setIntegral_Icc_sub_setIntegral_Icc x₁ x₂).comp hn
+      have hlim := ((hℓ x₁).sub (hℓ x₂)).congr' (by
+        filter_upwards [hnot x₁, hnot x₂] with n hn₁ hn₂
+        rw [h₁ n hn₁, h₂ n hn₂])
+      have := tendsto_nhds_unique hlim hI
+      rwa [← sub_mul, mul_eq_zero, sub_eq_zero, or_iff_left hL] at this
+    obtain ⟨x₀, hx₀⟩ := hall.exists
+    exact ⟨a x₀, hall.mono fun x hx ↦ key x x₀ hx hx₀⟩
+  · rw [Lp.multiplicationOperator_of_ae_eq_const hc, ContinuousLinearMap.smul_comp,
+      ContinuousLinearMap.id_comp]
+    exact ⟨_, _, _, (hasStandardKernel_rieszTransform v).smul c⟩
+
+/-- **The Hilbert transform of multiples by bounded functions.** On the real line, for `v ≠ 0` and
+`a ∈ L^∞(ℝ)`, the operator `R_v M_a`, `f ↦ R_v (a · f)`, has a standard kernel if and only if `a`
+is almost everywhere constant. Its adjoint is `-M_{conj a} R_v`. -/
+theorem exists_hasStandardKernel_rieszTransform_comp_multiplicationOperator_iff [Nontrivial F]
+    {v : ℝ} (hv : v ≠ 0) (a : Lp ℂ ∞ (volume : Measure ℝ)) :
+    (∃ (K : ℝ → ℝ → ℂ) (C : ℝ≥0) (δ : ℝ),
+        HasStandardKernel ((rieszTransform F v).comp (Lp.multiplicationOperator a)) K C δ) ↔
+      ∃ c : ℂ, a =ᵐ[volume] fun _ ↦ c := by
+  refine ⟨fun ⟨K, C, δ, h⟩ ↦ ?_, fun ⟨c, hc⟩ ↦ ?_⟩
+  · have h' := h.adjoint
+    rw [ContinuousLinearMap.adjoint_comp, Lp.adjoint_multiplicationOperator,
+      adjoint_rieszTransform, ContinuousLinearMap.comp_neg] at h'
+    have h'' := h'.neg
+    rw [neg_neg] at h''
+    obtain ⟨c, hc⟩ :=
+      (exists_hasStandardKernel_multiplicationOperator_comp_rieszTransform_iff hv (star a)).1
+        ⟨_, _, _, h''⟩
+    refine ⟨star c, ?_⟩
+    filter_upwards [Lp.coeFn_star a, hc] with x h₁ h₂
+    rw [← h₂, h₁, Pi.star_apply, star_star]
+  · rw [Lp.multiplicationOperator_of_ae_eq_const hc, ContinuousLinearMap.comp_smul,
+      ContinuousLinearMap.comp_id]
+    exact ⟨_, _, _, (hasStandardKernel_rieszTransform v).smul c⟩
+
+end Multiplication
 
 end TauCeti

@@ -13,7 +13,7 @@ import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Data.Nat.Digits.Lemmas
 import TauCeti.Data.Nat.Factorial.Basic
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
 # Factorials in p-adic fields
@@ -37,12 +37,17 @@ one-parameter subgroup. Divisibility by each fixed prime power suffices for the 
 * `TauCeti.div_sub_log_le_multiplicity_factorial`: Legendre's lower bound with the number of
   base-`p` digits, `v_p(n!) ≥ n / (p - 1) - (⌊log_p n⌋ + 1)`, and its form in `ℕ`,
   `TauCeti.le_sub_one_mul_multiplicity_factorial_add_log`.
+* `TauCeti.div_sub_ceil_logb_le_multiplicity_factorial`: the ceiling-log lower bound for
+  `multiplicity p n!`, alongside `TauCeti.multiplicity_factorial_le_div`.
 * `TauCeti.div_sub_log_le_multiplicity_prod_factorial`,
   `TauCeti.div_sub_logb_le_multiplicity_prod_factorial`: its form for a multi-index `κ`,
   `v_p(∏ᵢ κᵢ!) ≥ |κ| / (p - 1) - #supp(κ) (⌊log_p |κ|⌋ + 1)`, and the weaker form with
   `log_p max(|κ|, 1) + 1`.
 * `Padic.norm_factorial_mul`: `‖(p k)!‖ = p ^ (-k) ‖k!‖` in `ℚ_[p]`, by Legendre's formula.
 * `Padic.rpow_neg_div_le_norm_factorial`: `p ^ (-n / (p - 1)) ≤ ‖n!‖` in `ℚ_[p]`.
+* `Padic.norm_factorial_le_rpow_log_add_one_sub_div`: the upper bound
+  `‖n!‖ ≤ p ^ (Nat.log p n + 1 - n / (p - 1))` in `ℚ_[p]`, from
+  `TauCeti.div_sub_log_le_multiplicity_factorial` and `Padic.norm_natCast_eq_rpow`.
 
 ## Provenance
 
@@ -152,6 +157,24 @@ theorem div_sub_log_le_multiplicity_factorial (p : ℕ) [hp : Fact p.Prime] (n :
   rw [sub_le_iff_le_add, div_le_iff₀ hp1]
   linarith
 
+/-- For prime `p`, the valuation `multiplicity p n!` falls short of `n / (p - 1)` by at most
+`⌈log_p(n + 1)⌉`, including for `n = 0`. The corresponding upper bound is
+`multiplicity_factorial_le_div`; together these give the two-sided bound.
+Cf. Kedlaya, *Fourier transforms and p-adic Weil II*, Lemma 4.1.1. -/
+theorem div_sub_ceil_logb_le_multiplicity_factorial (p : ℕ) [Fact p.Prime] (n : ℕ) :
+    (n : ℝ) / ((p : ℝ) - 1) - (⌈Real.logb p (↑(n + 1) : ℝ)⌉ : ℝ) ≤
+      multiplicity p n.factorial := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  have hpow : p ^ Nat.log p n < n + 1 :=
+    (Nat.pow_log_le_self p hn).trans_lt (Nat.lt_succ_self _)
+  have hdigits : Nat.log p n + 1 ≤ Nat.clog p (n + 1) :=
+    (Nat.lt_clog_iff_pow_lt (Fact.out : p.Prime).one_lt).2 hpow
+  have hceil : (Nat.log p n : ℝ) + 1 ≤ (⌈Real.logb p (↑(n + 1) : ℝ)⌉ : ℝ) := by
+    rw [Real.ceil_logb_natCast (Nat.cast_nonneg _), Int.clog_natCast]
+    exact_mod_cast hdigits
+  exact (sub_le_sub_left hceil _).trans (div_sub_log_le_multiplicity_factorial p n)
+
 /-- The `p`-adic valuation of `∏ᵢ κᵢ!` is the sum of those of the `κᵢ!`. -/
 private theorem multiplicity_prod_factorial (p : ℕ) [Fact p.Prime] {ι : Type*} (κ : ι →₀ ℕ) :
     multiplicity p (κ.prod fun _ k ↦ k.factorial) =
@@ -236,10 +259,18 @@ variable {p : ℕ} [Fact p.Prime]
 formula. This gives the factorial denominator bound for the p-adic exponential. -/
 theorem rpow_neg_div_le_norm_factorial (n : ℕ) :
     (p : ℝ) ^ (-((n : ℝ) / ((p : ℝ) - 1))) ≤ ‖(n ! : ℚ_[p])‖ := by
-  rw [norm_natCast_eq_zpow (factorial_ne_zero _), ← Real.rpow_intCast]
-  simp only [Int.cast_neg, Int.cast_natCast, Nat.padicValNat_def]
+  rw [norm_natCast_eq_rpow (factorial_ne_zero _), Nat.padicValNat_def]
   exact Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast (Fact.out : p.Prime).one_le)
     (neg_le_neg (TauCeti.multiplicity_factorial_le_div p n))
+
+/-- The norm of `n!` in `ℚ_[p]` is bounded above by `p ^ (Nat.log p n + 1 - n / (p - 1))`,
+by Legendre's bound with the number of base-`p` digits. This includes `n = 0`, since
+`Nat.log p 0 = 0`. -/
+theorem norm_factorial_le_rpow_log_add_one_sub_div (n : ℕ) :
+    ‖(n ! : ℚ_[p])‖ ≤ (p : ℝ) ^ ((Nat.log p n + 1 : ℝ) - (n : ℝ) / ((p : ℝ) - 1)) := by
+  rw [norm_natCast_eq_rpow (factorial_ne_zero _), Nat.padicValNat_def]
+  refine Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast (Fact.out : p.Prime).one_le) ?_
+  linarith [TauCeti.div_sub_log_le_multiplicity_factorial p n]
 
 /-- The factorial of `p k` has `p`-adic norm `p ^ (-k) ‖k!‖`: by Legendre's formula, passing from
 `k!` to `(p k)!` raises the valuation by `k`. -/

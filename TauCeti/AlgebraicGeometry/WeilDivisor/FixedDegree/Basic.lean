@@ -47,7 +47,7 @@ lemma ext {D E : EffectiveDivisorOfDegree X d} (h : (D : WeilDivisor X) = E) : D
 
 /-- The zero effective divisor, regarded as the unique effective divisor of degree `0`. -/
 abbrev zero (X : Type*) : EffectiveDivisorOfDegree X 0 :=
-  ⟨0, le_rfl, degree_zero⟩
+  ⟨0, le_rfl, map_zero degree⟩
 
 /-- The underlying Weil divisor of the degree-zero effective divisor is zero. -/
 @[simp]

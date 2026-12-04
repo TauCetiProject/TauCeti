@@ -216,6 +216,22 @@ theorem IsHomogeneousAbove.mono {a : Symbol n V W m} (ha : a.IsHomogeneousAbove 
     (h : R ≤ R') : a.IsHomogeneousAbove μ R' :=
   fun x ξ hξ => ha x ξ (h.trans hξ)
 
+/-- Homogeneity above a radius transports along an equality of degrees, for instance when the
+degree is rewritten into a form that is equal but not syntactically so. -/
+theorem IsHomogeneousAbove.congr_degree {μ' : ℝ} {a : Symbol n V W m}
+    (ha : a.IsHomogeneousAbove μ R) (h : μ = μ') : a.IsHomogeneousAbove μ' R :=
+  h ▸ ha
+
+/-- Homogeneity above a radius does not depend on the order in which the symbol is read. -/
+@[simp]
+theorem isHomogeneousAbove_inclusion_iff {m' : ℝ} {a : Symbol n V W m} (h : m ≤ m') :
+    (inclusion h a).IsHomogeneousAbove μ R ↔ a.IsHomogeneousAbove μ R := by
+  simp only [isHomogeneousAbove_iff, coefficient_inclusion]
+
+theorem IsHomogeneousAbove.inclusion {m' : ℝ} {a : Symbol n V W m}
+    (ha : a.IsHomogeneousAbove μ R) (h : m ≤ m') : (inclusion h a).IsHomogeneousAbove μ R :=
+  (isHomogeneousAbove_inclusion_iff h).2 ha
+
 /-- The cut-off term `χ(ξ) a(x, ξ)` of a homogeneous symbol of degree `m` is homogeneous of degree
 `m` above the radius `2`, where the cutoff is `1`. -/
 theorem isHomogeneousAbove_cutoffSymbol (χ : FrequencyCutoff (CoordinateSpace n))

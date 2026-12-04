@@ -79,6 +79,8 @@ dilates of the unit ball, shows that a full lattice in a real normed space of di
   for any orthonormal basis `o`.
 * `ZLattice.ncard_closedBall_inter_isBigO`: a full lattice has `O(R^n)` points in the ball of
   radius `R`.
+* `Submodule.instVAddInvariantMeasure`: translation by a `ℤ`-submodule preserves any
+  left-invariant measure.
 
 ## References
 
@@ -93,6 +95,13 @@ open Asymptotics Filter Metric Module MeasureTheory Submodule
 open LinearMap (BilinForm)
 
 namespace TauCeti
+
+/-- Translation by vectors in a `ℤ`-submodule preserves any left-invariant measure. -/
+instance _root_.Submodule.instVAddInvariantMeasure {E : Type*} [AddCommGroup E] [Module ℤ E]
+    [MeasurableSpace E] [MeasurableConstVAdd E E] (L : Submodule ℤ E) (μ : Measure E)
+    [μ.IsAddLeftInvariant] :
+    VAddInvariantMeasure L E μ :=
+  inferInstanceAs (VAddInvariantMeasure L.toAddSubmonoid E μ)
 
 /-- The covolume of a `ℤ`-submodule is nonnegative, with no finite-dimensionality or lattice
 hypotheses. -/
@@ -161,8 +170,6 @@ theorem _root_.ZLattice.covolume_le_covolume_of_le {L₁ L₂ : Submodule ℤ E}
     measureReal_def]
   refine ENNReal.toReal_mono (ZSpan.fundamentalDomain_isBounded _).measure_lt_top.ne ?_
   have : MeasurableVAdd L₁ E := (inferInstance : MeasurableVAdd L₁.toAddSubgroup E)
-  have : VAddInvariantMeasure L₁ E μ :=
-    (inferInstance : VAddInvariantMeasure L₁.toAddSubgroup E μ)
   refine h₁.measure_le_of_aedisjoint_vadd
     (ZSpan.fundamentalDomain_measurableSet b₂).nullMeasurableSet
     fun g hg ↦ Disjoint.aedisjoint <| Set.disjoint_left.2 ?_

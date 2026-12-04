@@ -25,7 +25,7 @@ public section
 
 namespace TauCeti.DeRham
 
-open KaehlerDifferential
+open _root_.KaehlerDifferential
 
 variable {A B : Type*} [CommRing A] [CommRing B] [Algebra A B] {n : ℕ}
 
@@ -33,7 +33,7 @@ variable {A B : Type*} [CommRing A] [CommRing B] [Algebra A B] {n : ℕ}
 `b ^ m`. In prime characteristic this is linearity for the action through Frobenius. -/
 theorem d_pow_smul_of_natCast_eq_zero {m : ℕ} (b : B) (ω : Forms A B n) (hm : (m : B) = 0) :
     d A B n (b ^ m • ω) = b ^ m • d A B n ω :=
-  d_smul_of_D_eq_zero ((D A B).map_pow_eq_zero_of_natCast_eq_zero b hm) ω
+  d_smul_of_D_eq_zero ((D A B).map_pow_eq_zero_of_natCast_eq_zero hm b) ω
 
 /-- In characteristic `p`, the de Rham differential commutes with multiplication by
 `p`-th powers. This gives the scalar identity for the action through Frobenius in prime

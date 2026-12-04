@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.Matrix.Normed
+public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 public import Mathlib.Topology.Instances.Matrix
 import Mathlib.Analysis.Asymptotics.Lemmas
 import Mathlib.Topology.UniformSpace.Matrix
@@ -31,7 +32,9 @@ instance is activated by `Matrix.Norms.Elementwise`, alongside the norm.
 
 Over a seminormed ring, a family of matrices whose entries are bounded along a filter, multiplied
 on either side by a family tending to `0`, tends to `0`. This is entrywise the corresponding
-fact for the ring of entries, so it needs no matrix norm.
+fact for the ring of entries, so it needs no matrix norm. A square matrix `G` with
+`‖G *ᵥ v‖ ≤ q ‖v‖` for every vector `v` in the maximum norm, with `q < 1`, has powers tending
+to `0`.
 
 Over a normed field, square matrices `g` tending to the identity along a filter have inverses with
 bounded entries, and if `g - 1 = O(a)` entrywise, then so is `g⁻¹ - 1 = -g⁻¹ (g - 1)`.
@@ -45,8 +48,22 @@ bounded entries, and if `g - 1 = O(a)` entrywise, then so is `g⁻¹ - 1 = -g⁻
 * `Matrix.ofContinuousLinearEquiv`: `Matrix.of` as a continuous linear equivalence from entry
   functions to matrices with the topology of the `L∞` operator norm.
 * `Matrix.properSpace`: properness for the entrywise sup norm, scoped with the norm.
+* `Matrix.norm_mul_apply_le_of_le`: entrywise bounds on a matrix product.
+* `Matrix.norm_mul_le_card_mul_norm`, `Matrix.norm_mul_le_two_mul_norm`: entrywise norm bounds on
+  products, with a factor given by the inner dimension.
+* `Matrix.norm_adjugate_fin_two`, `Matrix.norm_inv_fin_two_of_det_eq_one`: adjugation and
+  determinant-one inversion preserve the entrywise norm in dimension two. For this height on
+  integral matrices, see Bakker and Tsimerman, *p-torsion monodromy representations of elliptic
+  curves over geometric function fields*, §3.3, p. 721.
+* `Matrix.norm_mulVec_apply_le`: `‖(A *ᵥ v) i‖ ≤ (∑ j, ‖A i j‖) * ‖v‖` in the maximum norm.
+* `Matrix.isBoundedBilinearMap_mulVec`: `(A, v) ↦ A *ᵥ v` is a bounded bilinear map for the
+  `L∞` operator norm.
+* `Matrix.linfty_opNorm_le_card_mul_of_norm_apply_le`: entries of norm at most `c ≥ 0` give `L∞`
+  operator norm at most `card n * c`.
 * `Matrix.isBoundedUnder_le_mul_tendsto_zero`, `Matrix.tendsto_zero_mul_isBoundedUnder_le`: an
   entrywise bounded family times a family tending to `0`, in either order, tends to `0`.
+* `Matrix.isTopologicallyNilpotent_of_norm_mulVec_le`: a square matrix contracting the maximum
+  norm on vectors has powers tending to `0`.
 * `Matrix.isBigO_inv_apply_of_tendsto_one`, `Matrix.isBigO_inv_sub_one_apply_of_tendsto_one`:
   entrywise control of the inverses of matrices tending to the identity.
 -/
@@ -54,6 +71,77 @@ bounded entries, and if `g - 1 = O(a)` entrywise, then so is `g⁻¹ - 1 = -g⁻
 public section
 
 namespace Matrix
+
+/-- Bounds on the entries of row `i` of `A` and column `j` of `B` bound entry
+`(i, j)` of their product. -/
+theorem norm_mul_apply_le_of_le {R m n p : Type*} [NonUnitalSeminormedRing R] [Fintype n]
+    (A : Matrix m n R) (B : Matrix n p R) (i : m) (j : p) {a b : ℝ}
+    (hA : ∀ k, ‖A i k‖ ≤ a) (hB : ∀ k, ‖B k j‖ ≤ b) :
+    ‖(A * B) i j‖ ≤ Fintype.card n * (a * b) := by
+  rw [Matrix.mul_apply]
+  calc
+    _ ≤ ∑ k, ‖A i k * B k j‖ := norm_sum_le _ _
+    _ ≤ ∑ _k : n, a * b := Finset.sum_le_sum fun k _ ↦
+      (norm_mul_le _ _).trans (mul_le_mul (hA k) (hB k) (norm_nonneg _)
+        ((norm_nonneg _).trans (hA k)))
+    _ = _ := by simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+
+section
+open scoped Matrix.Norms.Elementwise
+
+/-- The entrywise norm of a product is bounded by the cardinality of its inner dimension
+times the product of the entrywise norms. -/
+theorem norm_mul_le_card_mul_norm {R m k n : Type*} [NonUnitalSeminormedRing R]
+    [Fintype m] [Fintype k] [Fintype n] (A : Matrix m k R) (B : Matrix k n R) :
+    ‖A * B‖ ≤ (Fintype.card k : ℝ) * ‖A‖ * ‖B‖ := by
+  refine (Matrix.norm_le_iff (by positivity)).2 fun i j ↦ ?_
+  simpa only [mul_assoc] using
+    norm_mul_apply_le_of_le A B i j (fun _ ↦ norm_apply_le_norm A) (fun _ ↦ norm_apply_le_norm B)
+
+/-- The entrywise norm of a product with inner dimension two is bounded by twice the product
+of the entrywise norms. -/
+theorem norm_mul_le_two_mul_norm {R m n : Type*} [NonUnitalSeminormedRing R]
+    [Fintype m] [Fintype n] (A : Matrix m (Fin 2) R) (B : Matrix (Fin 2) n R) :
+    ‖A * B‖ ≤ 2 * ‖A‖ * ‖B‖ := by
+  simpa using norm_mul_le_card_mul_norm A B
+
+/-- The adjugate of a two-by-two matrix has the same entrywise norm as the original matrix. -/
+theorem norm_adjugate_fin_two {R : Type*} [SeminormedCommRing R]
+    (A : Matrix (Fin 2) (Fin 2) R) : ‖A.adjugate‖ = ‖A‖ := by
+  simp only [norm_eq_sup_sup_nnNorm, Finset.univ_fin2, Finset.sup_insert, Finset.sup_singleton,
+    adjugate_fin_two, of_apply, cons_val_zero, cons_val_one, nnNorm_neg]
+  ac_rfl
+
+/-- A two-by-two matrix with determinant one and its inverse have the same entrywise norm. -/
+theorem norm_inv_fin_two_of_det_eq_one {R : Type*} [SeminormedCommRing R]
+    {A : Matrix (Fin 2) (Fin 2) R} (hA : A.det = 1) : ‖A⁻¹‖ = ‖A‖ := by
+  have hinv : A⁻¹ = A.adjugate := by
+    rw [Matrix.inv_def, hA, Ring.inverse_one, one_smul]
+  rw [hinv, norm_adjugate_fin_two]
+
+end
+
+/-- Entry `i` of a matrix–vector product is bounded by the sum of the norms of the entries of row
+`i` times the maximum norm of the vector. -/
+theorem norm_mulVec_apply_le {R m n : Type*} [NonUnitalSeminormedRing R] [Fintype n]
+    (A : Matrix m n R) (v : n → R) (i : m) : ‖(A *ᵥ v) i‖ ≤ (∑ j, ‖A i j‖) * ‖v‖ := by
+  rw [Finset.sum_mul]
+  exact (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ ↦ (norm_mul_le _ _).trans
+    (mul_le_mul_of_nonneg_left (norm_le_pi_norm v j) (norm_nonneg _)))
+
+open scoped Matrix.Norms.Operator in
+/-- A matrix whose entries have norm at most `c` has `L∞` operator norm at most `card n * c`. -/
+theorem linfty_opNorm_le_card_mul_of_norm_apply_le {α m n : Type*} [Fintype m] [Fintype n]
+    [SeminormedAddCommGroup α] {A : Matrix m n α} {c : ℝ} (hc : 0 ≤ c)
+    (hA : ∀ i j, ‖A i j‖ ≤ c) : ‖A‖ ≤ Fintype.card n * c := by
+  have hsum (i : m) : ∑ j, ‖A i j‖₊ ≤ (Fintype.card n : NNReal) * c.toNNReal := by
+    calc ∑ j, ‖A i j‖₊ ≤ ∑ _j : n, c.toNNReal :=
+          Finset.sum_le_sum fun j _ ↦ by
+            rw [← NNReal.coe_le_coe, coe_nnNorm, Real.coe_toNNReal _ hc]; exact hA i j
+      _ = (Fintype.card n : NNReal) * c.toNNReal := by simp
+  rw [linfty_opNorm_def]
+  exact (NNReal.coe_le_coe.mpr (Finset.sup_le fun i _ ↦ hsum i)).trans_eq
+    (by rw [NNReal.coe_mul, NNReal.coe_natCast, Real.coe_toNNReal _ hc])
 
 /-- The topology underlying the `L∞` operator norm on finite matrices. -/
 protected noncomputable abbrev linftyOpTopologicalSpace
@@ -162,6 +250,51 @@ theorem tendsto_zero_mul_isBoundedUnder_le {H : ι → Matrix l m R} {F : ι →
     tendsto_finsetSum _ fun k _ ↦ (hH i k).zero_mul_isBoundedUnder_le (hF k j)
 
 end
+
+section MulVec
+
+open scoped Matrix.Norms.Operator
+
+/-- Multiplying a matrix by a vector is a bounded bilinear map, for the `L∞` operator norm on
+matrices and the maximum norm on vectors. -/
+theorem isBoundedBilinearMap_mulVec {𝕜 α m n : Type*} [CommSemiring 𝕜] [SeminormedRing α]
+    [Algebra 𝕜 α] [Fintype m] [Fintype n] :
+    IsBoundedBilinearMap 𝕜 fun p : Matrix m n α × (n → α) ↦ p.1 *ᵥ p.2 where
+  add_left := add_mulVec
+  smul_left := smul_mulVec
+  add_right := mulVec_add
+  smul_right c A v := mulVec_smul A c v
+  bound := ⟨1, one_pos, fun A v ↦ by simpa using linfty_opNorm_mulVec A v⟩
+
+end MulVec
+
+section Contraction
+
+open Filter Topology
+
+variable {n R : Type*} [Fintype n] [DecidableEq n] [SeminormedRing R]
+
+/-- A square matrix that contracts the maximum norm on vectors, `‖G *ᵥ v‖ ≤ q * ‖v‖` for every
+`v` with `q < 1`, is topologically nilpotent: its powers tend to `0`. -/
+theorem isTopologicallyNilpotent_of_norm_mulVec_le {G : Matrix n n R} {q : ℝ} (hq : q < 1)
+    (h : ∀ v, ‖G *ᵥ v‖ ≤ q * ‖v‖) : IsTopologicallyNilpotent G := by
+  -- Replace `q` by the nonnegative bound `r = max q 0`, so that the bound can be iterated.
+  set r := max q 0
+  have hrv (v : n → R) : ‖G *ᵥ v‖ ≤ r * ‖v‖ :=
+    (h v).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg v))
+  have hpow (k : ℕ) (v : n → R) : ‖(G ^ k) *ᵥ v‖ ≤ r ^ k * ‖v‖ := by
+    induction k generalizing v with
+    | zero => simp
+    | succ k ih =>
+      rw [pow_succ', ← mulVec_mulVec, pow_succ', mul_assoc]
+      exact (hrv _).trans (mul_le_mul_of_nonneg_left (ih v) (le_max_right _ _))
+  refine tendsto_iff_forall_tendsto_mulVec.2 fun v ↦ ?_
+  rw [zero_mulVec]
+  refine squeeze_zero_norm (fun k ↦ hpow k v) ?_
+  simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (le_max_right q 0)
+    (max_lt hq one_pos)).mul_const ‖v‖
+
+end Contraction
 
 section Inverse
 

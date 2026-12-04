@@ -39,8 +39,9 @@ specializations of the negative-binomial ones.
 * `integrable_pow_geometricMeasure_iff` and `pgf_geometricMeasure` give the exact
   probability-generating domain and probability-generating function on the native carrier.
 * `charFun_map_cast_geometricMeasure` computes its characteristic function.
-* `geometricMeasure_real_Iic` and `geometricMeasure_memoryless` give the cumulative mass and the
-  division-free memoryless identity on the native carrier.
+* `geometricMeasure_real_Iic`, `geometricMeasure_real_Iio` and `geometricMeasure_memoryless` give
+  the cumulative masses up to and strictly below a count, and the division-free memoryless
+  identity, on the native carrier.
 
 ## References
 
@@ -153,6 +154,44 @@ theorem integral_id_map_cast_geometricMeasure :
       integral_id_map_cast_negativeBinomialMeasure zero_le_one
         (unitInterval.coe_pos.mpr (unitInterval.pos_iff_ne_zero.mpr hp)) p.property.2, one_mul]
 
+/-- The nonnegative extended integral of a geometric failure count equals its mean. -/
+theorem lintegral_cast_geometricMeasure (p : unitInterval) :
+    ∫⁻ n, (n : ℝ≥0∞) ∂geometricMeasure p = ENNReal.ofReal ((1 - (p : ℝ)) / p) := by
+  rw [← integral_id_map_cast_geometricMeasure (p := p),
+    integral_map (φ := (Nat.cast : ℕ → ℝ)) (f := fun x : ℝ ↦ x)
+      (measurable_of_countable _).aemeasurable (by fun_prop),
+    ofReal_integral_eq_lintegral_ofReal integrable_cast_geometricMeasure
+      (.of_forall fun n ↦ Nat.cast_nonneg n)]
+  simp
+
+/-- At a nonzero parameter, each successive singleton mass is the preceding mass
+multiplied by the failure probability. -/
+theorem geometricMeasure_singleton_succ (hp : p ≠ 0) (n : ℕ) :
+    geometricMeasure p {n + 1} = ENNReal.ofReal (1 - (p : ℝ)) * geometricMeasure p {n} := by
+  simp only [geometricMeasure_singleton hp, ← ENNReal.ofReal_mul (sub_nonneg.mpr p.property.2)]
+  congr 1
+  ring
+
+/-- The expected excess above a natural threshold for a geometric number of failures is the
+mean multiplied by the probability of reaching that threshold. -/
+theorem lintegral_sub_geometricMeasure (p : unitInterval) (N : ℕ) :
+    ∫⁻ n, ((n - N : ℕ) : ℝ≥0∞) ∂geometricMeasure p =
+      ENNReal.ofReal (1 - (p : ℝ)) ^ N * ENNReal.ofReal ((1 - (p : ℝ)) / p) := by
+  by_cases hp : p = 0
+  · subst p
+    simp [geometricMeasure_zero]
+  induction N with
+  | zero => simpa using lintegral_cast_geometricMeasure p
+  | succ N ih =>
+    rw [pow_succ', mul_assoc, ← ih, lintegral_countable', lintegral_countable',
+      ← ENNReal.tsum_mul_left]
+    rw [tsum_eq_zero_add' CompleteLattice.summable]
+    simp only [Nat.zero_sub, Nat.cast_zero, zero_mul, zero_add]
+    apply tsum_congr
+    intro n
+    rw [Nat.succ_sub_succ_eq_sub, geometricMeasure_singleton_succ hp]
+    ac_rfl
+
 /-- The variance of the real cast of a geometric law. -/
 theorem variance_id_map_cast_geometricMeasure :
     variance id ((geometricMeasure p).map (Nat.cast : ℕ → ℝ)) =
@@ -173,35 +212,31 @@ theorem charFun_map_cast_geometricMeasure (hp : p ≠ 0) (t : ℝ) :
       (unitInterval.coe_pos.mpr (unitInterval.pos_iff_ne_zero.mpr hp)) p.property.2,
     Complex.ofReal_one, Complex.cpow_one]
 
-/-- The cumulative mass of a nonzero-parameter geometric law on its native carrier. -/
-theorem geometricMeasure_real_Iic (hp : p ≠ 0) (n : ℕ) :
-    (geometricMeasure p).real {k | k ≤ n} = 1 - (1 - (p : ℝ)) ^ (n + 1) := by
-  have hset : {k : ℕ | k ≤ n} = (Finset.Iic n : Set ℕ) := by ext k; simp
-  rw [hset, ← sum_measureReal_singleton]
-  simp_rw [geometricMeasure_real_singleton hp]
-  have hIic : Finset.Iic n = Finset.range (n + 1) := by ext k; simp
-  rw [hIic, ← Finset.sum_mul]
-  have h := geom_sum_mul_of_le_one (sub_le_self 1 p.property.1) (n + 1)
-  convert h using 1
-  ring
-
-/-- The upper-tail mass of a nonzero-parameter geometric law on its native carrier. -/
-theorem geometricMeasure_real_Ici (hp : p ≠ 0) (n : ℕ) :
-    (geometricMeasure p).real {k | n ≤ k} = (1 - (p : ℝ)) ^ n := by
-  have hcompl : {k : ℕ | n ≤ k} = {k : ℕ | k < n}ᶜ := by ext k; simp
-  rw [hcompl, probReal_compl_eq_one_sub (MeasurableSet.of_discrete :
-    MeasurableSet {k : ℕ | k < n})]
+/-- The cumulative mass strictly below `n` of a nonzero-parameter geometric law on its native
+carrier. -/
+theorem geometricMeasure_real_Iio (hp : p ≠ 0) (n : ℕ) :
+    (geometricMeasure p).real {k | k < n} = 1 - (1 - (p : ℝ)) ^ n := by
   have hset : {k : ℕ | k < n} = (Finset.range n : Set ℕ) := by ext k; simp
   rw [hset, ← sum_measureReal_singleton]
   simp_rw [geometricMeasure_real_singleton hp]
   rw [← Finset.sum_mul]
   calc
-    1 - (∑ i ∈ Finset.range n, (1 - (p : ℝ)) ^ i) * (p : ℝ) =
-        1 - (∑ i ∈ Finset.range n, (1 - (p : ℝ)) ^ i) *
-          (1 - (1 - (p : ℝ))) := by ring
-    _ = (1 - (p : ℝ)) ^ n := by
-      rw [geom_sum_mul_of_le_one (sub_le_self 1 p.property.1)]
-      ring
+    (∑ i ∈ Finset.range n, (1 - (p : ℝ)) ^ i) * (p : ℝ) =
+        (∑ i ∈ Finset.range n, (1 - (p : ℝ)) ^ i) * (1 - (1 - (p : ℝ))) := by ring
+    _ = 1 - (1 - (p : ℝ)) ^ n := geom_sum_mul_of_le_one (sub_le_self 1 p.property.1) n
+
+/-- The cumulative mass of a nonzero-parameter geometric law on its native carrier. -/
+theorem geometricMeasure_real_Iic (hp : p ≠ 0) (n : ℕ) :
+    (geometricMeasure p).real {k | k ≤ n} = 1 - (1 - (p : ℝ)) ^ (n + 1) := by
+  have hset : {k : ℕ | k ≤ n} = {k | k < n + 1} := by ext k; simp
+  rw [hset, geometricMeasure_real_Iio hp]
+
+/-- The upper-tail mass of a nonzero-parameter geometric law on its native carrier. -/
+theorem geometricMeasure_real_Ici (hp : p ≠ 0) (n : ℕ) :
+    (geometricMeasure p).real {k | n ≤ k} = (1 - (p : ℝ)) ^ n := by
+  have hcompl : {k : ℕ | n ≤ k} = {k : ℕ | k < n}ᶜ := by ext k; simp
+  rw [hcompl, probReal_compl_eq_one_sub .of_discrete, geometricMeasure_real_Iio hp]
+  ring
 
 /-- The geometric law is memoryless for every parameter: the mass of the tail beyond `n + m`
 is the product of the masses of the tails beyond `n` and beyond `m`. -/
@@ -293,20 +328,6 @@ theorem pgf_geometricMeasure_zero (t : ℝ) : pgf id (geometricMeasure 0) t = 1 
   rw [geometricMeasure_zero]
   rw [measureReal_def, Measure.dirac_apply_of_mem (by simp)]
   simp
-
-/-- A real random variable with a geometric law has mean `(1 - p) / p`. -/
-theorem integral_of_hasLaw_map_cast_geometricMeasure {Ω : Type*} [MeasurableSpace Ω]
-    {P : Measure Ω} {X : Ω → ℝ}
-    (hX : HasLaw X ((geometricMeasure p).map (Nat.cast : ℕ → ℝ)) P) :
-    P[X] = (1 - (p : ℝ)) / (p : ℝ) := by
-  rw [hX.integral_eq, integral_id_map_cast_geometricMeasure]
-
-/-- A real random variable with a geometric law has variance `(1 - p) / p²`. -/
-theorem variance_of_hasLaw_map_cast_geometricMeasure {Ω : Type*} [MeasurableSpace Ω]
-    {P : Measure Ω} {X : Ω → ℝ}
-    (hX : HasLaw X ((geometricMeasure p).map (Nat.cast : ℕ → ℝ)) P) :
-    variance X P = (1 - (p : ℝ)) / (p : ℝ) ^ 2 := by
-  rw [hX.variance_eq, variance_id_map_cast_geometricMeasure]
 
 end Probability
 

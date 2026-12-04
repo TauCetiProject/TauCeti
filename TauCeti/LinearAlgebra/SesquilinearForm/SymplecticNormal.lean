@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import Mathlib.LinearAlgebra.Quotient.Bilinear
+import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 
@@ -19,6 +20,17 @@ The **symplectic normal space** of `W` is the quotient `W^⊥ ⧸ (W ∩ W^⊥)`
 (`LinearMap.SymplecticNormal B W`). Since `B` is reflexive, it descends to a `Q`-valued form on
 this quotient, `[u], [v] ↦ B u v` (`LinearMap.IsRefl.symplecticNormalForm`), alternating when `B`
 is. For an isotropic subspace, `W ≤ W^⊥`, this is the quotient `W^⊥ ⧸ W`.
+
+A submodule `L` of `V` gives the submodule `(L ∩ W^⊥ + W ∩ W^⊥) ⧸ (W ∩ W^⊥)` of the symplectic
+normal space, the image of `L ∩ W^⊥` (`LinearMap.symplecticNormalSubmodule B W L`). The class of
+`u ∈ W^⊥` lies in it exactly when `u ∈ L + W ∩ W^⊥`
+(`LinearMap.mk_mem_symplecticNormalSubmodule_iff`), and it is isotropic for the induced form
+when `L` is isotropic (`LinearMap.IsRefl.symplecticNormalSubmodule_le_orthogonalBilin`). This is
+how Lagrangians are reduced along an isotropic subspace. If an isotropic `W` contains `A ∩ C` and
+is spanned by its intersections with `A` and `C`, the images of `A` and `C` are disjoint
+(`LinearMap.disjoint_symplecticNormalSubmodule`); if moreover `A` and `C` are isotropic and
+`W^⊥ ⊆ A + C`, they also span it (`LinearMap.codisjoint_symplecticNormalSubmodule`), so they are
+complementary.
 
 The main case is that of a line: `Q` is one-dimensional and `B` is nondegenerate, in the sense
 that `v ↦ B v` is injective. This is the shape of the Levi form `ξ × ξ → TM ⧸ ξ` of a contact
@@ -42,6 +54,15 @@ to `B'` up to an injective linear map `eQ : Q → Q'` of the value modules,
 symplectic normal spaces (`LinearMap.symplecticNormalCongr`), which carries the induced form of `B`
 to that of `B'` up to `eQ` (`LinearMap.IsRefl.symplecticNormalForm_symplecticNormalCongr`) and is
 compatible with identities, composition and inverses.
+
+At the other extreme from isotropic subspaces, if `W` meets its orthogonal only in zero, the
+symplectic normal space is the orthogonal `W^⊥` itself
+(`LinearMap.symplecticNormalEquivOfDisjoint`), with the restriction of `B` as its form
+(`LinearMap.IsRefl.symplecticNormalForm_eq_of_disjoint`).
+In particular the symplectic normal space of the zero subspace is `V` with the form `B`
+(`LinearMap.symplecticNormalEquivOfEqBot`, `LinearMap.IsRefl.symplecticNormalForm_eq_of_eq_bot`):
+the conformal symplectic normal space of a point of a contact manifold is the whole contact
+hyperplane, with its Levi form.
 
 For a scalar-valued symplectic form `ω` the same quotient appears in linear reduction as the
 reduced space `TauCeti.SymplecticForm.ReducedSpace ω (ω.orthogonal W)`, written there as the
@@ -115,6 +136,123 @@ theorem IsAlt.isAlt_symplecticNormalForm (hB : B.IsAlt) :
   induction x using Submodule.Quotient.induction_on with
   | H u => simpa using hB u
 
+/-! ### Images of submodules -/
+
+section Submodule
+
+variable (B W) in
+/-- The image of `L ∩ W^⊥` in the symplectic normal space `W^⊥ ⧸ (W ∩ W^⊥)` of `W`, that is,
+`(L ∩ W^⊥ + W ∩ W^⊥) ⧸ (W ∩ W^⊥)`. For an isotropic `W` this is the reduction of `L` along `W`. -/
+def symplecticNormalSubmodule (L : Submodule K V) : Submodule K (SymplecticNormal B W) :=
+  (L.comap (W.orthogonalBilin B).subtype).map (W.comap (W.orthogonalBilin B).subtype).mkQ
+
+variable {L : Submodule K V}
+
+/-- The image of `L` consists of the classes of the vectors of `L ∩ W^⊥`. -/
+theorem mem_symplecticNormalSubmodule {x : SymplecticNormal B W} :
+    x ∈ symplecticNormalSubmodule B W L ↔
+      ∃ u : W.orthogonalBilin B, (u : V) ∈ L ∧ Submodule.Quotient.mk u = x :=
+  Submodule.mem_map
+
+/-- The class of a vector of `L ∩ W^⊥` lies in the image of `L`. -/
+theorem mk_mem_symplecticNormalSubmodule {u : W.orthogonalBilin B} (hu : (u : V) ∈ L) :
+    Submodule.Quotient.mk u ∈ symplecticNormalSubmodule B W L :=
+  ⟨u, hu, rfl⟩
+
+/-- The class of `u ∈ W^⊥` lies in the image of `L` exactly when `u ∈ L + W ∩ W^⊥`. -/
+theorem mk_mem_symplecticNormalSubmodule_iff {u : W.orthogonalBilin B} :
+    Submodule.Quotient.mk u ∈ symplecticNormalSubmodule B W L ↔
+      (u : V) ∈ L ⊔ W ⊓ W.orthogonalBilin B := by
+  constructor
+  · rintro ⟨v, hv, huv⟩
+    rw [Submodule.mkQ_apply, Submodule.Quotient.eq, Submodule.mem_comap] at huv
+    have hvu : (u : V) - v ∈ W := by simpa using neg_mem huv
+    rw [← add_sub_cancel (v : V) u]
+    exact Submodule.add_mem_sup hv ⟨hvu, (u - v).property⟩
+  · intro hu
+    obtain ⟨l, hl, n, hn, hln⟩ := Submodule.mem_sup.mp hu
+    have hl' : l = (u : V) - n := eq_sub_of_add_eq hln
+    refine ⟨⟨l, hl' ▸ sub_mem u.property hn.2⟩, hl, ?_⟩
+    rw [Submodule.mkQ_apply, Submodule.Quotient.eq, Submodule.mem_comap]
+    simpa [hl'] using neg_mem hn.1
+
+/-- For an isotropic `W`, the class of `u ∈ W^⊥` lies in the image of `L` exactly when
+`u ∈ L + W`. -/
+theorem mk_mem_symplecticNormalSubmodule_iff_of_le (hW : W ≤ W.orthogonalBilin B)
+    {u : W.orthogonalBilin B} :
+    Submodule.Quotient.mk u ∈ symplecticNormalSubmodule B W L ↔ (u : V) ∈ L ⊔ W := by
+  rw [mk_mem_symplecticNormalSubmodule_iff, inf_eq_left.mpr hW]
+
+/-- The image of an isotropic submodule in the symplectic normal space is isotropic for the
+induced form. -/
+theorem IsRefl.symplecticNormalSubmodule_le_orthogonalBilin (hB : B.IsRefl)
+    (hL : L ≤ L.orthogonalBilin B) :
+    symplecticNormalSubmodule B W L ≤
+      (symplecticNormalSubmodule B W L).orthogonalBilin (hB.symplecticNormalForm W) := by
+  rintro _ ⟨v, hv, rfl⟩ _ ⟨u, hu, rfl⟩
+  exact hL hv u hu
+
+variable {A C : Submodule K V}
+
+/-- **Reduced pairs are disjoint.** Let `W` be isotropic, containing `A ∩ C` and spanned by its
+intersections with `A` and `C`. Then the images of `A` and `C` in the symplectic normal space
+`W^⊥ ⧸ W` are disjoint. -/
+theorem disjoint_symplecticNormalSubmodule (hW : W ≤ W.orthogonalBilin B) (hAC : A ⊓ C ≤ W)
+    (hdec : W ≤ A ⊓ W ⊔ C ⊓ W) :
+    Disjoint (symplecticNormalSubmodule B W A) (symplecticNormalSubmodule B W C) := by
+  rw [Submodule.disjoint_def]
+  intro x hxA hxC
+  induction x using Submodule.Quotient.induction_on with
+  | H u =>
+  rw [mk_mem_symplecticNormalSubmodule_iff_of_le hW] at hxA hxC
+  rw [Submodule.Quotient.mk_eq_zero, Submodule.mem_comap, Submodule.subtype_apply]
+  obtain ⟨a, ha, r, hr, hu⟩ := Submodule.mem_sup.mp hxA
+  obtain ⟨c, hc, s, hs, hu'⟩ := Submodule.mem_sup.mp hxC
+  -- `a - c = s - r ∈ W` splits as `a₁ + c₁` with `a₁ ∈ A ∩ W` and `c₁ ∈ C ∩ W`, and then
+  -- `a - a₁ = c + c₁` lies in `A ∩ C ⊆ W`.
+  obtain ⟨a₁, ha₁, c₁, hc₁, h₁⟩ := Submodule.mem_sup.mp (hdec (sub_mem hs hr))
+  have hac : a - a₁ = c + c₁ := by linear_combination (norm := module) hu - hu' - h₁
+  have hW' : a - a₁ ∈ W := hAC ⟨sub_mem ha ha₁.1, hac ▸ add_mem hc hc₁.1⟩
+  have hu'' : (u : V) = a - a₁ + a₁ + r := by rw [sub_add_cancel, hu]
+  rw [hu'']
+  exact add_mem (add_mem hW' ha₁.2) hr
+
+/-- **Reduced pairs span.** Let `A` and `C` be isotropic, `W` spanned by its intersections with
+`A` and `C`, and `W^⊥ ⊆ A + C`. Then the images of `A` and `C` span the symplectic normal space of
+`W`. -/
+theorem codisjoint_symplecticNormalSubmodule (hA : A ≤ A.orthogonalBilin B)
+    (hC : C ≤ C.orthogonalBilin B) (hdec : W ≤ A ⊓ W ⊔ C ⊓ W)
+    (hspan : W.orthogonalBilin B ≤ A ⊔ C) :
+    Codisjoint (symplecticNormalSubmodule B W A) (symplecticNormalSubmodule B W C) := by
+  rw [codisjoint_iff, eq_top_iff]
+  rintro x -
+  induction x using Submodule.Quotient.induction_on with
+  | H u =>
+  obtain ⟨a, ha, c, hc, hac⟩ := Submodule.mem_sup.mp (hspan u.property)
+  -- The `A`-component `a` of `u` is orthogonal to `W`: it pairs trivially with `A ∩ W` because
+  -- `A` is isotropic, and with `w ∈ C ∩ W` as `B w a = B w u - B w c = 0`.
+  have haW : a ∈ W.orthogonalBilin B := by
+    rw [Submodule.mem_orthogonalBilin]
+    intro w hw
+    obtain ⟨wa, hwa, wc, hwc, rfl⟩ := Submodule.mem_sup.mp (hdec hw)
+    have h1 : B wa a = 0 := hA ha wa hwa.1
+    have h2 : B wc c = 0 := hC hc wc hwc.1
+    have h3 : B wc (a + c) = 0 := hac ▸ u.property wc hwc.2
+    rw [map_add, LinearMap.add_apply, h1, zero_add]
+    rwa [map_add, h2, add_zero] at h3
+  have hc' : c = u - a := by rw [← hac, add_sub_cancel_left]
+  have hcW : c ∈ W.orthogonalBilin B := hc' ▸ sub_mem u.property haW
+  have hmk : (Submodule.Quotient.mk u : SymplecticNormal B W) =
+      Submodule.Quotient.mk ⟨a, haW⟩ + Submodule.Quotient.mk ⟨c, hcW⟩ := by
+    rw [← Submodule.Quotient.mk_add]
+    congr 1
+    exact Subtype.ext hac.symm
+  rw [hmk]
+  exact Submodule.add_mem_sup (mk_mem_symplecticNormalSubmodule ha)
+    (mk_mem_symplecticNormalSubmodule hc)
+
+end Submodule
+
 /-! ### Functoriality -/
 
 section Congr
@@ -137,7 +275,7 @@ theorem _root_.LinearEquiv.map_orthogonalBilin (e : V ≃ₗ[K] V') {eQ : Q →�
     Submodule.mem_orthogonalBilin]
   refine ⟨fun h _ hw' ↦ ?_, fun h w hw ↦ heQ ?_⟩
   · obtain ⟨w, hw, rfl⟩ := hw'
-    rw [LinearEquiv.coe_coe, he, h w hw, map_zero]
+    rw [LinearEquiv.coe_toLinearMap, he, h w hw, map_zero]
   · rw [← he, map_zero]
     exact h _ (Submodule.mem_map_of_mem hw)
 
@@ -161,6 +299,30 @@ theorem symplecticNormalCongr_mk (e : V ≃ₗ[K] V') (hW : W.map (e : V →ₗ[
     symplecticNormalCongr B B' e hW hWB (Submodule.Quotient.mk u) =
       Submodule.Quotient.mk ⟨e u, hWB ▸ Submodule.mem_map_of_mem u.property⟩ :=
   (rfl)
+
+/-- The induced map of symplectic normal spaces carries the image of `L` to the image of `e L`. -/
+theorem map_symplecticNormalSubmodule (e : V ≃ₗ[K] V') (hW : W.map (e : V →ₗ[K] V') = W')
+    (hWB : (W.orthogonalBilin B).map (e : V →ₗ[K] V') = W'.orthogonalBilin B')
+    (L : Submodule K V) :
+    (symplecticNormalSubmodule B W L).map (symplecticNormalCongr B B' e hW hWB : _ →ₗ[K] _) =
+      symplecticNormalSubmodule B' W' (L.map (e : V →ₗ[K] V')) := by
+  ext x
+  constructor
+  · rintro ⟨_, hy, rfl⟩
+    obtain ⟨u, hu, rfl⟩ := mem_symplecticNormalSubmodule.mp hy
+    exact mk_mem_symplecticNormalSubmodule (Submodule.mem_map_of_mem hu)
+  · intro hx
+    obtain ⟨u', hu', rfl⟩ := mem_symplecticNormalSubmodule.mp hx
+    obtain ⟨v, hv, hvu⟩ := Submodule.mem_map.mp hu'
+    -- `v` lies in `W^⊥` because its image `u'` lies in `W'^⊥ = e (W^⊥)`.
+    have hu'W : (u' : V') ∈ (W.orthogonalBilin B).map (e : V →ₗ[K] V') := by
+      rw [hWB]
+      exact u'.property
+    obtain ⟨w, hw, hwu⟩ := Submodule.mem_map.mp hu'W
+    have hwv : w = v := e.injective (hwu.trans hvu.symm)
+    refine ⟨Submodule.Quotient.mk ⟨w, hw⟩, mk_mem_symplecticNormalSubmodule (hwv ▸ hv), ?_⟩
+    rw [LinearEquiv.coe_toLinearMap, symplecticNormalCongr_mk]
+    exact congrArg _ (Subtype.ext hwu)
 
 /-- **The induced map of symplectic normal spaces is conformal.** If `e` carries `B` to `B'` up to
 the linear map `eQ` of the value modules, `B' (e u) (e v) = eQ (B u v)`, then the induced map of
@@ -220,6 +382,72 @@ theorem symplecticNormalCongr_symm {e : V ≃ₗ[K] V'} (hW : W.map (e : V →�
 
 end Congr
 
+/-! ### Subspaces meeting their orthogonal trivially -/
+
+section Disjoint
+
+/-- **The symplectic normal space of a subspace meeting its orthogonal trivially is the
+orthogonal.** If `W ∩ W^⊥ = 0`, the quotient `W^⊥ ⧸ (W ∩ W^⊥)` is `W^⊥` itself, `[u] ↦ u`. -/
+def symplecticNormalEquivOfDisjoint (hW : Disjoint W (W.orthogonalBilin B)) :
+    SymplecticNormal B W ≃ₗ[K] W.orthogonalBilin B :=
+  Submodule.quotEquivOfEqBot _ (Submodule.disjoint_iff_comap_eq_bot.1 hW.symm)
+
+/-- The identification of `W^⊥ ⧸ (W ∩ W^⊥)` with `W^⊥` sends the class of `u` to `u`. -/
+@[simp]
+theorem symplecticNormalEquivOfDisjoint_mk (hW : Disjoint W (W.orthogonalBilin B))
+    (u : W.orthogonalBilin B) :
+    symplecticNormalEquivOfDisjoint hW (Submodule.Quotient.mk u) = u :=
+  Submodule.quotEquivOfEqBot_apply_mk _ _ u
+
+/-- The inverse identification sends `u ∈ W^⊥` to its class. -/
+@[simp]
+theorem symplecticNormalEquivOfDisjoint_symm_apply (hW : Disjoint W (W.orthogonalBilin B))
+    (u : W.orthogonalBilin B) :
+    (symplecticNormalEquivOfDisjoint hW).symm u = Submodule.Quotient.mk u :=
+  Submodule.quotEquivOfEqBot_symm_apply _ _ u
+
+/-- If `W ∩ W^⊥ = 0`, the form induced on the symplectic normal space is the restriction of `B`
+to `W^⊥`, through `LinearMap.symplecticNormalEquivOfDisjoint`. -/
+theorem IsRefl.symplecticNormalForm_eq_of_disjoint (hB : B.IsRefl)
+    (hW : Disjoint W (W.orthogonalBilin B)) (x y : SymplecticNormal B W) :
+    hB.symplecticNormalForm W x y =
+      B (symplecticNormalEquivOfDisjoint hW x) (symplecticNormalEquivOfDisjoint hW y) := by
+  induction x using Submodule.Quotient.induction_on with
+  | H u =>
+    induction y using Submodule.Quotient.induction_on with
+    | H v => simp
+
+/-- **The symplectic normal space of the zero subspace is the whole space.** For `W = 0`, the
+quotient `W^⊥ ⧸ (W ∩ W^⊥)` is `V`, `[u] ↦ u`. -/
+def symplecticNormalEquivOfEqBot (hW : W = ⊥) : SymplecticNormal B W ≃ₗ[K] V :=
+  (symplecticNormalEquivOfDisjoint (hW ▸ disjoint_bot_left)).trans
+    (LinearEquiv.ofTop _ (hW ▸ Submodule.orthogonalBilin_bot))
+
+/-- For `W = 0`, the identification of the symplectic normal space with `V` sends the class of
+`u` to `u`. -/
+@[simp]
+theorem symplecticNormalEquivOfEqBot_mk (hW : W = ⊥) (u : W.orthogonalBilin B) :
+    symplecticNormalEquivOfEqBot hW (Submodule.Quotient.mk u) = (u : V) := by
+  simp [symplecticNormalEquivOfEqBot]
+
+/-- For `W = 0`, the inverse identification sends `v ∈ V` to its class. -/
+@[simp]
+theorem symplecticNormalEquivOfEqBot_symm_apply (hW : W = ⊥) (v : V) :
+    (symplecticNormalEquivOfEqBot (B := B) hW).symm v =
+      Submodule.Quotient.mk ⟨v, by simp [hW]⟩ :=
+  (symplecticNormalEquivOfEqBot hW).symm_apply_eq.2 (by simp)
+
+/-- For `W = 0`, the form induced on the symplectic normal space is `B` itself, through
+`LinearMap.symplecticNormalEquivOfEqBot`. -/
+theorem IsRefl.symplecticNormalForm_eq_of_eq_bot (hB : B.IsRefl) (hW : W = ⊥)
+    (x y : SymplecticNormal B W) :
+    hB.symplecticNormalForm W x y =
+      B (symplecticNormalEquivOfEqBot hW x) (symplecticNormalEquivOfEqBot hW y) :=
+  -- `LinearEquiv.ofTop` leaves the underlying vector unchanged, by definition.
+  hB.symplecticNormalForm_eq_of_disjoint (hW ▸ disjoint_bot_left) x y
+
+end Disjoint
+
 end CommRing
 
 section Field
@@ -257,6 +485,16 @@ theorem IsRefl.nondegenerate_compr₂_symplecticNormalForm (hB : B.IsRefl)
   rw [map_zero]
   ext y
   exact he (by simpa using hx (Submodule.Quotient.mk y))
+
+/-- **The induced scalar form on the symplectic normal space is nondegenerate.** For a
+nondegenerate reflexive bilinear form `ω`, the form induced on the symplectic normal space of any
+subspace `W` is nondegenerate. -/
+theorem IsRefl.nondegenerate_symplecticNormalForm {ω : V →ₗ[K] V →ₗ[K] K} (hω : ω.IsRefl)
+    (hnd : ω.Nondegenerate) : BilinForm.Nondegenerate (hω.symplecticNormalForm W) := by
+  have hinj : Function.Injective ω :=
+    LinearMap.ker_eq_bot.mp (separatingLeft_iff_ker_eq_bot.mp hnd.1)
+  simpa using hω.nondegenerate_compr₂_symplecticNormalForm (W := W) hinj (finrank_self K)
+    (e := LinearMap.id) Function.injective_id
 
 variable (W) in
 /-- **Dimension of the symplectic normal space.** If the bilinear map `B : V → Hom(V, Q)` is

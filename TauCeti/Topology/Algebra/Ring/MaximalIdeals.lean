@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.Ideal.Nonunits
+public import Mathlib.RingTheory.Jacobson.Radical
 public import Mathlib.Topology.Algebra.Module.Basic
 public import Mathlib.Topology.Algebra.Ring.Ideal
 
@@ -16,7 +17,8 @@ public import Mathlib.Topology.Algebra.Ring.Ideal
 Openness of the unit group makes the closure of a proper ideal proper again: the units are open, so
 their complement is a closed set containing the ideal, hence containing its closure. For a maximal
 ideal `𝔪` that closure is an ideal squeezed between `𝔪` and the unit ideal, so it is `𝔪` itself and
-`𝔪` is closed.
+`𝔪` is closed. So is the Jacobson radical of a ring, as the intersection of its maximal left
+ideals; for instance in a normed ring with summable geometric series, such as a Banach algebra.
 
 Openness of the unit group is the only topological input, and it stays a hypothesis so that any
 route to it can consume this lemma. `TauCeti.RingTheory.Huber.UnitGroup` supplies one for complete
@@ -44,6 +46,8 @@ is open; closedness is the form that survives.
 * `Ideal.closure_ne_top_of_isOpen_isUnit` : the same for `Ideal.closure` over a topological ring.
 * `Ideal.isClosed_of_isMaximal_of_isOpen_isUnit` : a maximal ideal of a topological semiring is
   closed once the unit group is open.
+* `Ring.isClosed_jacobson_of_isOpen_isUnit` : the Jacobson radical of a topological ring is
+  closed once the unit group is open.
 * `Ideal.map_subset_closure_image_of_denseRange` : along a ring homomorphism with dense range, the
   extension of an ideal lies in the closure of its image.
 * `Ideal.map_ne_top_of_denseRange` : along a dense local homomorphism into a topological ring with
@@ -60,7 +64,7 @@ closure as `Submodule.topologicalClosure` since `Ideal.closure` needs a ring. Th
 which uses nothing about maximality, is separated out as
 `Ideal.topologicalClosure_ne_top_of_isOpen_isUnit`, with the ring-level `Ideal.closure` form
 `Ideal.closure_ne_top_of_isOpen_isUnit` derived from it. The results on dense-range homomorphisms
-do not come from that source.
+and on the Jacobson radical do not come from that source.
 
 ## References
 
@@ -96,6 +100,15 @@ theorem Ideal.isClosed_of_isMaximal_of_isOpen_isUnit {A : Type*} [Semiring A]
   rw [h𝔪.eq_of_le (𝔪.topologicalClosure_ne_top_of_isOpen_isUnit hU h𝔪.ne_top)
     𝔪.le_topologicalClosure]
   exact 𝔪.isClosed_topologicalClosure
+
+/-- **The Jacobson radical of a topological ring is closed once the unit group is open**, as the
+intersection of the maximal left ideals. -/
+theorem Ring.isClosed_jacobson_of_isOpen_isUnit {A : Type*} [Ring A] [TopologicalSpace A]
+    [IsTopologicalSemiring A] (hU : IsOpen {a : A | IsUnit a}) :
+    IsClosed (Ring.jacobson A : Set A) := by
+  rw [Ring.jacobson_eq_sInf_isMaximal, Submodule.coe_sInf]
+  exact isClosed_biInter fun I (_ : Ideal.IsMaximal I) ↦
+    Ideal.isClosed_of_isMaximal_of_isOpen_isUnit hU I
 
 /-- **The extension of an ideal along a ring homomorphism with dense range lies in the closure of
 the image of the ideal.** -/

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Contour.WorkedExamples.HalfDisc.Dirichlet
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 import Mathlib.Topology.Order.Compact
 import Mathlib.Analysis.Normed.Group.Bounded
@@ -148,11 +149,6 @@ private theorem intervalIntegrable_ofReal {g : ℝ → ℝ} {x y : ℝ}
     IntervalIntegrable (fun t => ((g t : ℝ) : ℂ)) volume x y :=
   ⟨h.1.ofReal, h.2.ofReal⟩
 
-/-- `t ↦ sin (a t) / t` is interval-integrable: measurable and bounded by `|a|`. -/
-private theorem intervalIntegrable_sin_mul_div (a x y : ℝ) :
-    IntervalIntegrable (fun t => Real.sin (a * t) / t) volume x y :=
-  intervalIntegrable_of_measurable_of_abs_le (by fun_prop) (abs_sin_mul_div_le a)
-
 private theorem intervalIntegrable_truncated_sin (a ε x y : ℝ) :
     IntervalIntegrable (fun t => if ε < |t| then Real.sin (a * t) / t else 0) volume x y := by
   refine intervalIntegrable_of_measurable_of_abs_le (C := |a|)
@@ -175,8 +171,7 @@ cancellation is what makes the principal value exist even though `∫ dt / t` di
 origin. -/
 private theorem integral_truncated_cos_mul_div_eq_zero (a ε R : ℝ) :
     (∫ t in -R..R, if ε < |t| then Real.cos (a * t) / t else 0) = 0 := by
-  apply intervalIntegral.integral_eq_zero_of_odd
-  intro t
+  refine intervalIntegral.integral_eq_zero_of_odd (.of_forall fun t ↦ ?_) R
   simp only [abs_neg, mul_neg, Real.cos_neg, div_neg]
   split <;> simp
 
@@ -329,7 +324,8 @@ private theorem integral_sin_mul_div_neg_self_eq_two_mul (a R : ℝ) :
     simp only [heven, neg_zero] at h
     exact h.symm
   rw [← intervalIntegral.integral_add_adjacent_intervals
-    (intervalIntegrable_sin_mul_div a (-R) 0) (intervalIntegrable_sin_mul_div a 0 R), hhalf]
+    (Real.intervalIntegrable_sin_mul_div a (-R) 0) (Real.intervalIntegrable_sin_mul_div a 0 R),
+    hhalf]
   ring
 
 /-- **The Dirichlet integral, for an arbitrary positive frequency.**

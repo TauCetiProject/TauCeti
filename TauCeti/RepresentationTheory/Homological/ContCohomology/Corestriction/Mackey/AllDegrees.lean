@@ -145,8 +145,7 @@ private theorem shapiroMap_comp_mackeyTerm (s : G) (n : ℕ) :
   have hWV : mackeySubgroup s U V ≤ V := mackeySubgroup_le_right
   -- The summand's compatible pair factors through the Mackey subgroup read inside `G`.
   let κ : mackeySubgroup s U V →ₜ* U := (U.continuousMackeyToH V s).comp
-    ((Subgroup.subgroupOfContinuousMulEquivOfLe hWV).symm :
-      mackeySubgroup s U V ≃ₜ* (mackeySubgroup s U V).subgroupOf V)
+    (Subgroup.subgroupOfContinuousMulEquivOfLe hWV).symm.toContinuousMonoidHom
   have hκ (w : mackeySubgroup s U V) : ((κ : mackeySubgroup s U V →* U) w : G) =
       s⁻¹ * w * s := by
     simp [κ]
@@ -167,8 +166,7 @@ private theorem shapiroMap_comp_mackeyTerm (s : G) (n : ℕ) :
     rw [subgroupOfMap_def]
     refine (map_congr (ContinuousMonoidHom.ext fun w => ?_) ?_ n).trans
       (_root_.ContinuousCohomology.map_comp (X := ofDiscreteModule ℤ U M) κ
-        (Subgroup.subgroupOfContinuousMulEquivOfLe hWV :
-          (mackeySubgroup s U V).subgroupOf V →ₜ* mackeySubgroup s U V) f _ n)
+        (Subgroup.subgroupOfContinuousMulEquivOfLe hWV).toContinuousMonoidHom f _ n)
     · simp [κ]
     · refine ofDiscreteModulePair_heq_of_hom_apply (MonoidHom.ext fun w => ?_) _ _ _
         fun m => ?_

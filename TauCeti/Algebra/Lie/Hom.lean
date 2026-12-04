@@ -13,9 +13,11 @@ public import Mathlib.Algebra.Lie.Ideal
 Basic constructors, simp, and intertwining lemmas for `LieHom`, `LieEquiv`, and `LinearEquiv`:
 construction of `LieEquiv` from mutually inverse `LieHom`s (`LieEquiv.ofLieHoms`), composition of
 intertwining homomorphisms, and intertwining of inverse equivalences on Lie algebras and bracket
-actions (`LieEquiv.symm_intertwines`, `LinearEquiv.symm_lie_eq_of_lie_eq`), the transport
-`e ∘ θ ∘ e⁻¹` of an automorphism along an isomorphism (`LieEquiv.conj`), and the restriction of a
-Lie homomorphism to Lie subalgebras or Lie ideals it maps into each other (`LieHom.restrict`,
+actions (`LieEquiv.symm_intertwines`, `LinearEquiv.symm_lie_eq_of_lie_eq`), the group structure
+on Lie automorphisms (`LieEquiv.automorphismGroup`), the transport `e ∘ θ ∘ e⁻¹` of automorphisms
+along an isomorphism as a group isomorphism (`LieEquiv.conj`), the conjugate `φ ∘ τ ∘ φ⁻¹` of a
+semilinear map by a Lie automorphism (`LieEquiv.conjSemilinear`), and the restriction of a Lie
+homomorphism to Lie subalgebras or Lie ideals it maps into each other (`LieHom.restrict`,
 `LieHom.restrictIdeal`).
 -/
 
@@ -74,9 +76,57 @@ theorem trans_intertwines (e₁ : L ≃ₗ⁅R⁆ M) (e₂ : M ≃ₗ⁅R⁆ N)
     k.comp (e₁.trans e₂).toLieHom = (e₁.trans e₂).toLieHom.comp f :=
   LieHom.comp_intertwines e₁.toLieHom e₂.toLieHom h₁ h₂
 
-/-- The transport `e ∘ θ ∘ e⁻¹` of an automorphism `θ` of `L` along an isomorphism `e : L ≃ M`. -/
-def conj (e : L ≃ₗ⁅R⁆ M) (θ : L ≃ₗ⁅R⁆ L) : M ≃ₗ⁅R⁆ M :=
-  (e.symm.trans θ).trans e
+section Automorphisms
+
+/-- The Lie automorphisms of `L` form a group under composition, with `f * g = g.trans f` as for
+Mathlib's `LinearEquiv.automorphismGroup`. -/
+instance automorphismGroup : Group (L ≃ₗ⁅R⁆ L) where
+  mul f g := g.trans f
+  one := 1
+  inv f := f.symm
+  mul_assoc _ _ _ := rfl
+  mul_one _ := ext fun _ ↦ rfl
+  one_mul _ := ext fun _ ↦ rfl
+  inv_mul_cancel f := ext f.left_inv
+
+/-- The identity Lie automorphism is `LieEquiv.refl`. -/
+theorem one_eq_refl : (1 : L ≃ₗ⁅R⁆ L) = refl := rfl
+
+/-- The product `f * g` applies `g` first, then `f`. -/
+theorem mul_eq_trans (f g : L ≃ₗ⁅R⁆ L) : f * g = g.trans f := rfl
+
+/-- The inverse of a Lie automorphism is its symmetric equivalence. -/
+theorem inv_eq_symm (f : L ≃ₗ⁅R⁆ L) : f⁻¹ = f.symm := rfl
+
+/-- The inverse of a Lie automorphism applies its symmetric equivalence. -/
+@[simp]
+theorem coe_inv (f : L ≃ₗ⁅R⁆ L) : ⇑f⁻¹ = ⇑f.symm := rfl
+
+instance : IsMulApplyEqComp (L ≃ₗ⁅R⁆ L) where
+
+/-- Forgetting the bracket, as a monoid homomorphism from Lie automorphisms to linear
+automorphisms. -/
+def toLinearEquivMonoidHom : (L ≃ₗ⁅R⁆ L) →* (L ≃ₗ[R] L) where
+  toFun e := e.toLinearEquiv
+  map_one' := rfl
+  map_mul' _ _ := rfl
+
+/-- `toLinearEquivMonoidHom` forgets the bracket. -/
+@[simp]
+theorem toLinearEquivMonoidHom_apply (e : L ≃ₗ⁅R⁆ L) :
+    toLinearEquivMonoidHom e = e.toLinearEquiv :=
+  (rfl)
+
+/-- The transport `θ ↦ e ∘ θ ∘ e⁻¹` of automorphisms of `L` along an isomorphism `e : L ≃ M`, as a
+group isomorphism. -/
+def conj (e : L ≃ₗ⁅R⁆ M) : (L ≃ₗ⁅R⁆ L) ≃* (M ≃ₗ⁅R⁆ M) where
+  toFun θ := (e.symm.trans θ).trans e
+  invFun θ := (e.trans θ).trans e.symm
+  left_inv θ := ext fun x ↦ by simp
+  right_inv θ := ext fun x ↦ by simp
+  map_mul' θ θ' := ext fun x ↦ by simp [mul_eq_trans]
+
+end Automorphisms
 
 @[simp]
 theorem conj_apply (e : L ≃ₗ⁅R⁆ M) (θ : L ≃ₗ⁅R⁆ L) (x : M) : e.conj θ x = e (θ (e.symm x)) :=
@@ -91,6 +141,23 @@ theorem symm_conj_conj (e : L ≃ₗ⁅R⁆ M) (θ : L ≃ₗ⁅R⁆ L) : e.symm
 theorem involutive_conj {e : L ≃ₗ⁅R⁆ M} {θ : L ≃ₗ⁅R⁆ L} (hθ : Function.Involutive θ) :
     Function.Involutive (e.conj θ) :=
   fun x ↦ by simp [hθ (e.symm x)]
+
+section ConjSemilinear
+
+variable {σ : R →+* R}
+
+/-- The conjugate `φ ∘ τ ∘ φ⁻¹` of a `σ`-semilinear map `τ` by a Lie automorphism `φ`, that is,
+Mathlib's semilinear `LinearEquiv.arrowCongr` of `φ` with itself applied to `τ`. -/
+def conjSemilinear (φ : M ≃ₗ⁅R⁆ M) (τ : M →ₛₗ[σ] M) : M →ₛₗ[σ] M :=
+  φ.toLinearEquiv.arrowCongr φ.toLinearEquiv τ
+
+/-- The conjugate `φ ∘ τ ∘ φ⁻¹` applied to `x` is `φ (τ (φ⁻¹ x))`. -/
+@[simp]
+theorem conjSemilinear_apply (φ : M ≃ₗ⁅R⁆ M) (τ : M →ₛₗ[σ] M) (x : M) :
+    φ.conjSemilinear τ x = φ (τ (φ.symm x)) :=
+  LinearEquiv.arrowCongr_apply _ _ τ x
+
+end ConjSemilinear
 
 end LieEquiv
 

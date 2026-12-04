@@ -76,7 +76,7 @@ theorem intMatrixMap_eq_signReversal_comp (S₀ : Set α) [DecidablePred (· ∈
     intMatrixMap R κ' =
       (signReversal R S₁).toLinearMap ∘ₗ intMatrixMap R κ ∘ₗ (signReversal R S₀).toLinearMap := by
   refine lhom_ext fun p a ↦ ext fun q ↦ ?_
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   rw [intMatrixMap_single_apply, signReversal_single, signReversal_apply, h]
   by_cases hp : p ∈ S₀ <;> by_cases hq : q ∈ S₁ <;> simp [hp, hq]
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.Wirtinger.Weyl
 public import TauCeti.Analysis.Sobolev.Local.Basic
+import TauCeti.Analysis.Calculus.FDeriv.Const
 import TauCeti.Analysis.Complex.Pompeiu.Lp
 import TauCeti.Analysis.Complex.Pompeiu.Weak
 import TauCeti.Analysis.Complex.Wirtinger.Regularity
@@ -132,7 +133,8 @@ private theorem exists_mem_nhdsWithin_memWkpLoc_one (hr : 1 < r) (hr_top : r ≠
           simp only [k, smul_eq_mul, real_smul, mul_re, mul_im, ofReal_re, ofReal_im, add_re,
             add_im, I_re, I_im]
           have hφχ (v : ℂ) : fderiv ℝ (φ : ℂ → ℝ) z v * χ z = fderiv ℝ (φ : ℂ → ℝ) z v := by
-            rw [mul_comm, ← smul_eq_mul, φ.smul_fderiv_apply_eq_of_eqOn_one hχW]
+            rw [mul_comm, ← smul_eq_mul,
+              smul_fderiv_apply_eq_of_eqOn_one ℝ (hχW.mono φ.tsupport_subset)]
           linear_combination f z * hφχ 1 + g z * hφχ I
   -- The remainder `ξ - ξ₀` is weakly harmonic on `W`, hence smooth after modification.
   have hharm : WeaklyHarmonicOn volume W (ξ - ξ₀) := by
@@ -171,7 +173,7 @@ theorem _root_.ContinuousLinearMap.integral_laplacian_smul_comp_eq_neg_integral_
       (integrable_fderiv_smul_of_locallyIntegrableOn hf φ 1).add
         (integrable_fderiv_smul_of_locallyIntegrableOn hg φ I)
     have e := congrArg L h
-    rw [map_neg, ← L.integral_comp_comm (φ.integrable_laplacian_smul hξ),
+    rw [map_neg, ← L.integral_comp_comm (φ.integrable_laplacian_smul le_top hξ),
       ← L.integral_comp_comm hint] at e
     simpa only [map_add, map_smul] using e
   · simp only [integral_of_not_completeSpace hW, neg_zero]
