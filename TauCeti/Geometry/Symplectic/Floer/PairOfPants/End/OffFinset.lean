@@ -33,6 +33,11 @@ such as the capped plane `ℂ ∖ {0}`, restrict to `S \ Z`.
 ## Main results
 
 * `TauCeti.Floer.exists_isOpen_subset_sdiff_forall_lt`: the end region of `S \ Z`.
+* `TauCeti.Floer.contDiffOn_almostComplexInChartAt_of_contDiff_comp`: structures `C^n` in the
+  charts, read along a `C^n` curve, are `C^n` in the charts; the two lemmas below come from it.
+* `TauCeti.Floer.contDiffOn_almostComplexInChartAt_of_realChart_add_mul_endChart`: structures
+  `C^n` in the charts over a set containing an end read through an affine map, and cylindrical on
+  that end, have end structures `C^n` in the charts.
 * `TauCeti.Floer.contDiffOn_almostComplexInChartAt_of_endChart`: structures `C^n` in the charts
   over `S` and cylindrical on an end have end structures `C^n` in the charts;
   `TauCeti.Floer.contDiffOn_almostComplexInChartAt_of_endChart_add` is the same for a translated
@@ -57,6 +62,7 @@ public section
 open Complex Filter Function MeasureTheory Set Topology TauCeti.ThricePuncturedSphere
   TauCeti.ThricePuncturedSphere.Puncture
 open scoped Manifold
+open TauCeti.Complex (realChart)
 
 namespace TauCeti
 
@@ -86,6 +92,56 @@ theorem exists_isOpen_subset_sdiff_forall_lt (q : Puncture) (Z : Finset (ℝ × 
     linarith [le_max_right (max T 0) b]
   · simpa only [mem_preimage, mem_Ioi, hζ'] using hζ
 
+/-- **Structures read along a curve are as regular as the structures.** Let `J(z, x)` be
+structures on the tangent spaces of a manifold `M` which are `C^n` in the charts of `M` over a set
+`D₀ ⊆ ℝ × ℝ`, and let `g : ℝ → ℝ × ℝ` be a `C^n` curve in `D₀`. If the structures `J_q(t, x)` are
+those of `J` along `g`, then they are `C^n` in the charts of `M`. The regularity lemmas for end
+structures below read `J` along one circle of an end. -/
+theorem contDiffOn_almostComplexInChartAt_of_contDiff_comp {E HM M : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace HM] {I : ModelWithCorners ℝ E HM}
+    [TopologicalSpace M] [ChartedSpace HM M] [IsManifold I (⊤ : ℕ∞) M] {n : WithTop ℕ∞}
+    {D₀ : Set (ℝ × ℝ)} {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJ : ∀ α, ContDiffOn ℝ n (almostComplexInChartAt I α J) (D₀ ×ˢ (extChartAt I α).target))
+    {g : ℝ → ℝ × ℝ} (hg : ContDiff ℝ n g) (hgD₀ : ∀ t, g t ∈ D₀)
+    {Jq : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJg : ∀ t x, J (g t) x = Jq t x) (α : M) :
+    ContDiffOn ℝ n (almostComplexInChartAt I α fun z : ℝ × ℝ ↦ Jq z.2)
+      (univ ×ˢ (extChartAt I α).target) := by
+  have hgJ : (fun z : ℝ × ℝ ↦ J (g z.2)) = fun z ↦ Jq z.2 :=
+    funext fun z ↦ funext fun x ↦ hJg z.2 x
+  rw [← hgJ]
+  exact ((hJ α).comp ((hg.comp (contDiff_snd.comp contDiff_fst)).prodMk contDiff_snd).contDiffOn
+    (s := univ ×ˢ (extChartAt I α).target) fun w hw ↦ ⟨hgD₀ w.1.2, hw.2⟩).congr
+    fun w _ ↦ almostComplexInChartAt_comp (fun z : ℝ × ℝ ↦ g z.2) w
+
+/-- **Structures cylindrical on an end read through an affine map are as regular as the
+structures.** Let `A(w) = c + a w` send the part `s > T` of the positive end chart of `q` into a set
+`U`, and let `J(z, x)` be structures which are `C^n` in the charts of `M` over `U`. If beyond `T` on
+the end read through `A` they are end structures `J_q(t, x)`, then the end structures are `C^n` in
+the charts of `M`. -/
+theorem contDiffOn_almostComplexInChartAt_of_realChart_add_mul_endChart {E HM M : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace HM]
+    {I : ModelWithCorners ℝ E HM} [TopologicalSpace M] [ChartedSpace HM M]
+    [IsManifold I (⊤ : ℕ∞) M] {n : WithTop ℕ∞}
+    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {U : Set (ℝ × ℝ)}
+    (hJ : ∀ α, ContDiffOn ℝ n (almostComplexInChartAt I α J) (U ×ˢ (extChartAt I α).target))
+    {q : Puncture} {c a : ℂ} {T : ℝ}
+    (hUq : ∀ ζ : ℝ × ℝ, T < ζ.1 → realChart (fun w ↦ c + a * w) (positiveEndChart q ζ) ∈ U)
+    {Jq : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJq : ∀ s t x, T ≤ s →
+      J (realChart (fun w ↦ c + a * w) (endChart q (q.endSign * s, t))) x = Jq t x) (α : M) :
+    ContDiffOn ℝ n (almostComplexInChartAt I α fun z : ℝ × ℝ ↦ Jq z.2)
+      (univ ×ˢ (extChartAt I α).target) :=
+  -- The end structures are the structures on the circle `s = T + 1` of the end.
+  contDiffOn_almostComplexInChartAt_of_contDiff_comp hJ
+    (g := fun t ↦ realChart (fun w ↦ c + a * w) (endChart q (q.endSign * (T + 1), t)))
+    ((TauCeti.Complex.contDiff_realChart (by fun_prop)).comp
+      ((contDiff_endChart q n).comp (contDiff_const.prodMk contDiff_id)))
+    (fun t ↦ by
+      simp only [endChart_eq_positiveEndChart]
+      exact hUq _ (by simp))
+    (fun t x ↦ hJq _ t x (by linarith)) α
+
 /-- **Structures cylindrical on a translated end are as regular as the structures nearby.** Let
 `J(z, x)` be structures on the tangent spaces of a manifold `M` which are `C^n` in the charts of `M`
 over a set `D₀ ⊆ ℝ × ℝ`. If beyond `T₀` on the end `q` translated by `o` they are end structures
@@ -101,15 +157,11 @@ theorem contDiffOn_almostComplexInChartAt_of_endChart_add {E HM M : Type*} [Norm
     {Jq : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
     (hJe : ∀ s t x, T₀ ≤ s → J (endChart q (q.endSign * s, t) + o) x = Jq t x) (α : M) :
     ContDiffOn ℝ n (almostComplexInChartAt I α fun z : ℝ × ℝ ↦ Jq z.2)
-      (univ ×ˢ (extChartAt I α).target) := by
-  set f : ℝ × ℝ → ℝ × ℝ := fun z ↦ endChart q (q.endSign * s₀, z.2) + o
-  have hfJ : (fun z ↦ J (f z)) = fun z : ℝ × ℝ ↦ Jq z.2 :=
-    funext fun z ↦ funext fun x ↦ hJe _ z.2 x hs₀
-  rw [← hfJ]
-  refine ((hJ α).comp ((((contDiff_endChart q n).comp (contDiff_const.prodMk
-    (contDiff_snd.comp contDiff_fst))).add contDiff_const).prodMk contDiff_snd).contDiffOn
-    (s := univ ×ˢ (extChartAt I α).target) fun w hw ↦ ⟨hD₀ w.1.2, hw.2⟩).congr fun w _ ↦ ?_
-  exact almostComplexInChartAt_comp f w
+      (univ ×ˢ (extChartAt I α).target) :=
+  contDiffOn_almostComplexInChartAt_of_contDiff_comp hJ
+    (g := fun t ↦ endChart q (q.endSign * s₀, t) + o)
+    (((contDiff_endChart q n).comp (contDiff_const.prodMk contDiff_id)).add contDiff_const) hD₀
+    (fun t x ↦ hJe _ t x hs₀) α
 
 /-- **Structures cylindrical on an end are as regular as the structures on `S`.** Let `J(z, x)` be
 structures on the tangent spaces of a manifold `M` which are `C^n` in the charts of `M` over

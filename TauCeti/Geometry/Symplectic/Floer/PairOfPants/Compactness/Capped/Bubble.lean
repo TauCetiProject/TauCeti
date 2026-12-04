@@ -46,13 +46,33 @@ vector fields are bounded there (in the same namespace,
 `exists_forall_norm_mvfderiv_hamiltonianVectorField_cappedComparison_le`).
 The upper bound of the area by the mass is `TauCeti.le_ofReal_of_tendsto_setIntegral_ball`.
 
+**The pole `∞`.** The pole `∞` is not a point of the plane chart. It is the pole `0` of the chart
+`y ↦ y⁻¹` at `∞`, near which the data of the family are standard: outside a disc whose radius
+depends only on the window `C`, the perturbation `K_R` vanishes and `J_R` is the base structure
+`J₀`, so every solution is `J₀`-holomorphic there, with area there at most `A + 2 (B₀ + B₁ + B_∞)`
+(in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`,
+`exists_pos_forall_isComplexLinearMap_and_setIntegral_le_cappedComparison`). Gromov compactness at
+infinity with bubbles then applies to the expressions `wₖ(y) = uₖ(y⁻¹)` of the solutions in that
+chart, filled at the pole with the limits of the `uₖ` at `∞` (in the namespace
+`TauCeti.SmoothTwoForm.Compatible`,
+`exists_pos_forall_exists_rescale_lintegral_eval₂_le_off_finset_cappedComparison_update_inv`, in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capped.Pole`): along a subsequence they
+converge in `C¹` off a finite set `Z` of the disc to a `J₀`-holomorphic map of finite area, every
+point of `Z` carries a mass at least `δ`, the area of the limit and the masses together are at most
+`A + 2 (B₀ + B₁ + B_∞)`, and every point of `Z` carries a bubble, a `J₀`-holomorphic plane of area
+between a quantum and the mass. The pole itself may be a bubbling point. For maps that are
+`J₀`-holomorphic near infinity and an injective differentiable `e` for which `J₀` is uniformly
+tame, the general statement is (in the namespace `TauCeti.SmoothTwoForm`)
+`IsNondegenerate.exists_pos_forall_exists_rescale_lintegral_eval₂_le_subseq_off_finset_update_inv`,
+in `TauCeti.Geometry.Symplectic.Floer.Rescaling.Infinity`.
+
 The bubbles are planes. They extend to spheres of `M` by the removal of their singularity at
 infinity (in the namespace `TauCeti.SmoothTwoForm`,
 `IsNondegenerate.exists_tendsto_cocompact_and_contMDiffOn_update_comp_inv`, in
 `TauCeti.Geometry.Symplectic.Floer.Compactness.Infinity`) under three conditions: `M` is closed,
 the frozen structure is tamed by `ω` at every point of `M`, and it is uniformly tame with respect
-to an injective differentiable map `e` on all of `M`. The pole `∞` and the long-neck
-end `R → ∞` are not treated here.
+to an injective differentiable map `e` on all of `M`. The long-neck end `R → ∞` is not treated
+here.
 
 ## References
 

@@ -30,7 +30,9 @@ records them on the model:
   (`TauCeti.FiniteCartanMatrixModel.eq_cartanInvolution`);
 * `TauCeti.FiniteCartanMatrixModel.coverExp`: the lift `exp~` of the exponential of `𝔭_H` along
   `π`, the only continuous one with `exp~ 0 = 1` (`TauCeti.FiniteCartanMatrixModel.eq_coverExp`),
-  so that `exp~ (-X) = (exp~ X)⁻¹` (`TauCeti.FiniteCartanMatrixModel.coverExp_neg`);
+  so that `exp~ (-X) = (exp~ X)⁻¹` (`TauCeti.FiniteCartanMatrixModel.coverExp_neg`) and
+  `exp~ ((s + t) X) = exp~ (s X) * exp~ (t X)`
+  (`TauCeti.FiniteCartanMatrixModel.coverExp_add_smul`);
 * `TauCeti.FiniteCartanMatrixModel.cartanHomeomorph`: the global Cartan decomposition
   `K × 𝔭_H ≃ₜ G`, `(k, X) ↦ k * exp~ X`, on which the Cartan automorphism is
   `k * exp~ X ↦ k * (exp~ X)⁻¹` (`TauCeti.FiniteCartanMatrixModel.cartanInvolution_mul_coverExp`);
@@ -166,6 +168,21 @@ theorem eq_coverExp {ε : M.H.hermitianLieSubmodule → G} (hεc : Continuous ε
       NormedSpace.exp (X : Matrix (Fin M.N) (Fin M.N) ℝ)) :
     ε = M.coverExp :=
   Subgroup.eq_coverExpOfIsClosed _ _ _ _ hεc hε₀ hε
+
+/-- **The lifted exponential is a one-parameter subgroup on each line**:
+`exp~ ((s + t) X) = exp~ (s X) * exp~ (t X)`. -/
+theorem coverExp_add_smul [ContinuousMul G] (s t : ℝ) (X : M.H.hermitianLieSubmodule) :
+    M.coverExp ((s + t) • X) = M.coverExp (s • X) * M.coverExp (t • X) := by
+  -- both sides are continuous lifts along `π` of `Y ↦ exp ((s + t) Y)` that agree at `Y = 0`
+  have hc (c : ℝ) : Continuous fun Y : M.H.hermitianLieSubmodule ↦ M.coverExp (c • Y) :=
+    M.continuous_coverExp.comp (continuous_const_smul _)
+  refine congrFun (M.isCoveringMap.eq_of_comp_eq (hc _) ((hc s).mul (hc t)) ?_ 0 (by simp)) X
+  funext Y
+  refine Subtype.ext (Units.ext ?_)
+  rw [Function.comp_apply, Function.comp_apply, Pi.mul_apply, map_mul, Subgroup.coe_mul,
+    Units.val_mul, val_map_coverExp, val_map_coverExp, val_map_coverExp, SetLike.val_smul,
+    SetLike.val_smul, SetLike.val_smul, add_smul,
+    Matrix.exp_add_of_commute _ _ ((Commute.refl _).smul_left _ |>.smul_right _)]
 
 variable [IsTopologicalGroup G]
 
