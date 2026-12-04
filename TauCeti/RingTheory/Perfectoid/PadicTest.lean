@@ -248,14 +248,12 @@ noncomputable def homTilt (b : Type w) [CommRing b] [Algebra (PreTilt R p) b] :
   map_id X := by
     apply ConcreteCategory.ext_apply
     intro g
-    change (tiltAlgHom (c := X) (AlgHom.id R X.ProdRing)).comp g = g
-    rw [tiltAlgHom_id, AlgHom.id_comp]
+    exact (congrArg (·.comp g) (tiltAlgHom_id (c := X))).trans (AlgHom.id_comp g)
   map_comp {X Y Z} f g := by
     apply ConcreteCategory.ext_apply
     intro h
-    change (tiltAlgHom (c := X) (f ≫ g)).comp h =
-      (tiltAlgHom (c := Y) g).comp ((tiltAlgHom (c := X) f).comp h)
-    rw [tiltAlgHom_comp, AlgHom.comp_assoc]
+    exact (congrArg (·.comp h) (tiltAlgHom_comp (c := X) f g)).trans
+      (AlgHom.comp_assoc _ _ h)
 
 /-- The value of `homTilt b` at a test is the type of `PreTilt R p`-algebra maps from `b`
 to the tilt of the test. Not `@[simp]`: rewriting the object would put the left-hand side
@@ -298,11 +296,8 @@ theorem genericRingMap_algebraMap {d : PadicTest p R} (f : c.ProdRing →ₐ[R] 
   have : IsLocalization.Away (f (p : c.ProdRing)) d.GenericRing := by
     rw [map_natCast]
     infer_instance
-  change IsLocalization.Away.mapₐ c.GenericRing d.GenericRing f (p : c.ProdRing)
-      (algebraMap c.ProdRing c.GenericRing x) = _
-  rw [IsLocalization.Away.mapₐ_apply]
-  simp only [IsLocalization.Away.map, IsLocalization.map_eq, AlgHom.toRingHom_eq_coe,
-    RingHom.coe_coe]
+  simp only [genericRingMap, IsLocalization.Away.mapₐ_apply, IsLocalization.Away.map,
+    IsLocalization.map_eq, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
 
 omit [Fact ¬IsUnit (p : R)] in
 /-- The map of generic rings induced by the identity map of a test is the identity. -/
@@ -310,11 +305,9 @@ theorem genericRingMap_id :
     genericRingMap (c := c) (𝟙 c) = AlgHom.id R c.GenericRing := by
   have h : (𝟙 c) = AlgHom.id R c.ProdRing := rfl
   rw [h]
-  apply IsLocalization.algHom_ext (Submonoid.powers (p : c.ProdRing))
-  ext x
-  change genericRingMap (c := c) (AlgHom.id R c.ProdRing)
-      (algebraMap c.ProdRing c.GenericRing x) = algebraMap c.ProdRing c.GenericRing x
-  simp only [genericRingMap_algebraMap, AlgHom.id_apply]
+  refine AlgHom.toRingHom_injective <|
+    IsLocalization.ringHom_ext (Submonoid.powers (p : c.ProdRing)) <| RingHom.ext fun x ↦ ?_
+  simp only [RingHom.comp_apply, RingHom.coe_coe, genericRingMap_algebraMap, AlgHom.id_apply]
 
 omit [Fact ¬IsUnit (p : R)] in
 /-- The map of generic rings induced by a composite of maps of tests is the composite of
@@ -324,12 +317,9 @@ theorem genericRingMap_comp {d e : PadicTest p R} (f : c ⟶ d) (g : d ⟶ e) :
       (genericRingMap (c := d) g).comp (genericRingMap (c := c) f) := by
   have h : (f ≫ g) = g.comp f := rfl
   rw [h]
-  apply IsLocalization.algHom_ext (Submonoid.powers (p : c.ProdRing))
-  ext x
-  change genericRingMap (c := c) (g.comp f) (algebraMap c.ProdRing c.GenericRing x) =
-    (genericRingMap (c := d) g).comp (genericRingMap (c := c) f)
-      (algebraMap c.ProdRing c.GenericRing x)
-  simp only [genericRingMap_algebraMap, AlgHom.comp_apply]
+  refine AlgHom.toRingHom_injective <|
+    IsLocalization.ringHom_ext (Submonoid.powers (p : c.ProdRing)) <| RingHom.ext fun x ↦ ?_
+  simp only [RingHom.comp_apply, RingHom.coe_coe, genericRingMap_algebraMap, AlgHom.comp_apply]
 
 omit [Fact ¬IsUnit (p : R)] in
 /-- The generic-ring functor from `p`-adic tests to commutative `R`-algebras, sending a
