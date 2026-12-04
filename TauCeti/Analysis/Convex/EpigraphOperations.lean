@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Convex.EffectiveDomain
-public import Mathlib.Topology.Algebra.Module.Basic
-public import Mathlib.Topology.Instances.Real.Lemmas
 
 import TauCeti.Data.EReal.Operations
 
@@ -16,22 +14,16 @@ import TauCeti.Data.EReal.Operations
 
 A function `f : E → EReal` is convex when its real epigraph `{p : E × ℝ | f p.1 ≤ p.2}` is convex.
 This file shows that this convexity is preserved by sums in which one summand is never `⊥`, by
-precomposition with a linear map, and by partial minimization `y ↦ ⨅ x, h (x, y)`. In a real
-topological vector space, a convex function that is bounded above near a point where it is not
-`⊥` is nowhere `⊥`.
+precomposition with a linear map, and by partial minimization `y ↦ ⨅ x, h (x, y)`.
 
 ## Main results
 
-* `Convex.apply_smul_add_smul_eq_bot_of_convex_epigraph`: the value `⊥` at one point propagates
-  along segments towards points of the effective domain.
 * `TauCeti.convex_epigraph_add`: the sum of two convex functions, one of which is never `⊥`, is
   convex.
 * `TauCeti.convex_epigraph_comp_linearMap`: precomposition with a linear map preserves
   convexity.
 * `TauCeti.convex_epigraph_iInf_prod`: partial minimization of a jointly convex function is
   convex.
-* `TauCeti.apply_ne_bot_of_eventually_le`: a convex function bounded above near a point where it
-  is not `⊥` takes the value `⊥` nowhere.
 
 ## References
 
@@ -43,18 +35,9 @@ topological vector space, a convex function that is bounded above near a point w
 
 namespace TauCeti
 
-open Set Filter Topology
+open Set
 
 variable {E F : Type*} [AddCommGroup E] [Module ℝ E] [AddCommGroup F] [Module ℝ F]
-
-/-- A function with convex real epigraph that is `⊥` at `x₁` and not `⊤` at `x₂` is `⊥` at every
-convex combination `a • x₁ + b • x₂` with `0 < a`. -/
-theorem _root_.Convex.apply_smul_add_smul_eq_bot_of_convex_epigraph {f : E → EReal}
-    (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) {x₁ x₂ : E} (h₁ : f x₁ = ⊥) (h₂ : f x₂ ≠ ⊤)
-    {a b : ℝ} (ha : 0 < a) (hb : 0 ≤ b) (hab : a + b = 1) : f (a • x₁ + b • x₂) = ⊥ := by
-  have h := hf.apply_add_smul_eq_bot_of_convex_epigraph (x := x₂) (d := x₁ - x₂) (t := 1) (s := a)
-    (EReal.le_coe_toReal h₂) (by simpa using h₁) ha (by linarith)
-  rwa [show x₂ + a • (x₁ - x₂) = a • x₁ + b • x₂ by rw [← sub_eq_of_eq_add' hab.symm]; module] at h
 
 /-- The sum of two functions with convex real epigraphs, one of which never takes the value `⊥`,
 has convex real epigraph. -/
@@ -128,25 +111,5 @@ theorem convex_epigraph_iInf_prod {h : E × F → EReal}
     _ = ((a * r₁ + b * r₂ : ℝ) : EReal) + ε := by
       rw [← EReal.coe_add, EReal.coe_eq_coe_iff]
       linear_combination ε * hab
-
-variable [TopologicalSpace F] [IsTopologicalAddGroup F] [ContinuousSMul ℝ F]
-
-/-- A function with convex real epigraph on a real topological vector space that is bounded above
-near a point where it is not `⊥` takes the value `⊥` nowhere. -/
-theorem apply_ne_bot_of_eventually_le {f : F → EReal} (hf : Convex ℝ {p : F × ℝ | f p.1 ≤ p.2})
-    {x : F} (hx : f x ≠ ⊥) {M : ℝ} (hM : ∀ᶠ y in 𝓝 x, f y ≤ M) (y : F) : f y ≠ ⊥ := by
-  intro hy
-  -- A point `z = x - c • (y - x)` with `c > 0` and `f z ≤ M` lies on the far side of `x`.
-  have hcont : Tendsto (fun c : ℝ ↦ x - c • (y - x)) (𝓝 0) (𝓝 x) := by
-    simpa using tendsto_const_nhds.sub ((continuous_id.smul continuous_const).tendsto' 0 0
-      (zero_smul ℝ (y - x)))
-  obtain ⟨c, hcM, hc⟩ :=
-    ((hcont.eventually hM).filter_mono nhdsWithin_le_nhds).and self_mem_nhdsWithin |>.exists
-      (f := 𝓝[>] (0 : ℝ))
-  have hc : 0 < c := hc
-  -- Along the ray from `z` through `y`, the value `⊥` at `y` propagates back to `x`.
-  have hbot := hf.apply_add_smul_eq_bot_of_convex_epigraph (x := x - c • (y - x)) (d := y - x)
-    (t := 1 + c) (s := c) hcM (by convert hy using 2; module) hc (by linarith)
-  exact hx (by convert hbot using 2; module)
 
 end TauCeti

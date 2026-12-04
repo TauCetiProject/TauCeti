@@ -11,7 +11,7 @@ public import Mathlib.Topology.Instances.Real.Lemmas
 
 import Mathlib.Analysis.Convex.Topology
 import Mathlib.Analysis.LocallyConvex.Separation
-import TauCeti.Analysis.Convex.EpigraphOperations
+import TauCeti.Analysis.Convex.EffectiveDomain
 import TauCeti.Topology.Instances.EReal
 
 /-!
@@ -26,6 +26,8 @@ at `x`. In particular `f` has a subgradient at every point where it is finite an
 
 ## Main results
 
+* `TauCeti.apply_ne_bot_of_eventually_le`: a convex function bounded above near a point where it
+  is not `⊥` takes the value `⊥` nowhere.
 * `TauCeti.lt_of_mem_interior_epigraph`: a point of the interior of the real epigraph lies
   strictly above the graph.
 * `TauCeti.mem_interior_epigraph_of_eventually_le`: a point above a local upper bound lies in the
@@ -73,6 +75,24 @@ theorem mem_interior_epigraph_of_eventually_le {x : E} {M r : ℝ} (hM : ∀ᶠ 
     fun _ hp ↦ hp.1.trans (EReal.coe_le_coe_iff.2 (le_of_lt hp.2))
 
 variable [AddCommGroup E] [Module ℝ E] [IsTopologicalAddGroup E] [ContinuousSMul ℝ E]
+
+/-- A function with convex real epigraph on a real topological vector space that is bounded above
+near a point where it is not `⊥` takes the value `⊥` nowhere. -/
+theorem apply_ne_bot_of_eventually_le {f : E → EReal} (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2})
+    {x : E} (hx : f x ≠ ⊥) {M : ℝ} (hM : ∀ᶠ y in 𝓝 x, f y ≤ M) (y : E) : f y ≠ ⊥ := by
+  intro hy
+  -- A point `z = x - c • (y - x)` with `c > 0` and `f z ≤ M` lies on the far side of `x`.
+  have hcont : Tendsto (fun c : ℝ ↦ x - c • (y - x)) (𝓝 0) (𝓝 x) := by
+    simpa using tendsto_const_nhds.sub ((continuous_id.smul continuous_const).tendsto' 0 0
+      (zero_smul ℝ (y - x)))
+  obtain ⟨c, hcM, hc⟩ :=
+    ((hcont.eventually hM).filter_mono nhdsWithin_le_nhds).and self_mem_nhdsWithin |>.exists
+      (f := 𝓝[>] (0 : ℝ))
+  have hc : 0 < c := hc
+  -- Along the ray from `z` through `y`, the value `⊥` at `y` propagates back to `x`.
+  have hbot := hf.apply_add_smul_eq_bot_of_convex_epigraph (x := x - c • (y - x)) (d := y - x)
+    (t := 1 + c) (s := c) hcM (by convert hy using 2; module) hc (by linarith)
+  exact hx (by convert hbot using 2; module)
 
 /-- **Subgradients from local upper bounds.** On a real topological vector space, a function with
 convex real epigraph that is finite at `x` and bounded above on a neighbourhood of `x` has a
