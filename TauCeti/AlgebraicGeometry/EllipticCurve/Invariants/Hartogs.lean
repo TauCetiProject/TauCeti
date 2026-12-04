@@ -49,7 +49,7 @@ theorem mem_compactifiedOpen (p : PrimeSpectrum (MvPolynomial Coeff ℤ)) :
 theorem isWeaklyRegular_c₄_Δ :
     IsWeaklyRegular (MvPolynomial Coeff ℤ) [curve.c₄, curve.Δ] :=
   -- Coprimality of `c₄` and `Δ` cancels `Δ` from `c₄ ∣ Δ x`.
-  isWeaklyRegular_pair_of_dvd_mul_left irreducible_c₄.ne_zero fun _ ↦
+  isWeaklyRegular_pair_of_dvd_mul_left (IsSMulRegular.of_ne_zero irreducible_c₄.ne_zero) fun _ ↦
     isRelPrime_c₄_Δ.dvd_of_dvd_mul_left
 
 /-- **Hartogs extension on the cubic atlas.** Restricting coefficient polynomials to
