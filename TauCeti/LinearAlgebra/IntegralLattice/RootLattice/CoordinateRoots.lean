@@ -165,9 +165,8 @@ theorem sub_smul_mem_rootsD (hv : v ∈ rootsD n) (hr : r ∈ rootsD n) :
   · obtain ⟨a, ha⟩ := (mem_rootsD_iff.mp hv).1 i
     obtain ⟨b, hb⟩ := (mem_rootsD_iff.mp hr).1 i
     exact ⟨a - c * b, by simp [ha, hb, hc]⟩
-  · simpa only [vecMul_one, dotProduct_self_of_mem_rootsD hv] using
-      reflect_vecMul_dotProduct_self isSymm_one (u := r)
-        (by rw [vecMul_one]; exact dotProduct_self_of_mem_rootsD hr) v
+  · exact (reflect_dotProduct_self (dotProduct_self_of_mem_rootsD hr) v).trans
+      (dotProduct_self_of_mem_rootsD hv)
 
 /-- Two vectors of `Dₙ` that are neither equal nor opposite have dot product `-1`, `0` or `1`. -/
 theorem dotProduct_mem_neg_one_zero_one_of_mem_rootsD (hv : v ∈ rootsD n) (hw : w ∈ rootsD n)
@@ -358,8 +357,7 @@ theorem sub_smul_mem_rootsE8 (hv : v ∈ rootsE8) (hr : r ∈ rootsE8) :
   refine ⟨?_, ?_⟩
   · rw [hc, Int.cast_smul_eq_zsmul]
     exact sub_mem hv.1 (Submodule.smul_mem _ c hr.1)
-  · simpa only [vecMul_one, hv.2] using
-      reflect_vecMul_dotProduct_self isSymm_one (u := r) (by rw [vecMul_one]; exact hr.2) v
+  · exact (reflect_dotProduct_self hr.2 v).trans hv.2
 
 /-- Two vectors of `E₈` that are neither equal nor opposite have dot product `-1`, `0` or `1`. -/
 theorem dotProduct_mem_neg_one_zero_one_of_mem_rootsE8 (hv : v ∈ rootsE8) (hw : w ∈ rootsE8)
