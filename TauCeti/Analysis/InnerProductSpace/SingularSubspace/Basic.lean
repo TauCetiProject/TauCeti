@@ -118,12 +118,14 @@ theorem pointSpectrumIn_leftSingularSubspace (A : E →ₗ[𝕜] F) (Ω : Set �
 
 /-- The orthogonal complement of the right singular subspace selected by `Ω` is the right
 singular subspace selected by the complement of `Ω`. -/
+@[simp]
 theorem orthogonal_rightSingularSubspace (A : E →ₗ[𝕜] F) (Ω : Set ℝ) :
     (A.rightSingularSubspace Ω)ᗮ = A.rightSingularSubspace Ωᶜ :=
   A.isSymmetric_adjoint_comp_self.orthogonal_pointSpectralSubspace Ω
 
 /-- The orthogonal complement of the left singular subspace selected by `Ω` is the left singular
 subspace selected by the complement of `Ω`. -/
+@[simp]
 theorem orthogonal_leftSingularSubspace (A : E →ₗ[𝕜] F) (Ω : Set ℝ) :
     (A.leftSingularSubspace Ω)ᗮ = A.leftSingularSubspace Ωᶜ := by
   simpa only [rightSingularSubspace_adjoint] using A.adjoint.orthogonal_rightSingularSubspace Ω
