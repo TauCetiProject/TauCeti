@@ -99,7 +99,7 @@ theorem piRight_comp_pi_baseChange {κ : Type*} [Fintype κ] [DecidableEq κ]
     (TensorProduct.piRight R A A N).toLinearMap ∘ₗ (LinearMap.pi f).baseChange A =
     LinearMap.pi fun i ↦ (f i).baseChange A := by
   ext y i
-  simp [TensorProduct.piRight]
+  simp
 
 /-- For a finite family `f : ∀ i, M →ₗ[R] N i`, `LinearMap.pi (fun i ↦ (f i).baseChange A)` admits
 an `A`-linear left inverse iff `(LinearMap.pi f).baseChange A` does. -/
