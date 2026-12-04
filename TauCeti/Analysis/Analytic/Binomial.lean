@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Analytic.Binomial
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import Mathlib.RingTheory.PowerSeries.Binomial
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Normed.Ring.InfiniteSum
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
@@ -58,6 +59,8 @@ of `1 / 2` is a square root of `1 + y` for `‖y‖ < 1`, in any Banach algebra 
   `(1 + y) ^ a * (1 + y) ^ b = (1 + y) ^ (a + b)` for the sums of the binomial series.
 * `TauCeti.binomialSeries_sum_natCast` — for a natural number `n` the binomial series sums to
   `(1 + y) ^ n`.
+* `Complex.summable_norm_and_hasSum_rescale_binomialSeries` — the rescaled formal binomial
+  series converges absolutely to the principal complex power.
 * `TauCeti.differentiable_ringChoose` — the generalized binomial coefficient `Ring.choose r k` is
   an entire function of `r`.
 -/
@@ -315,5 +318,32 @@ theorem differentiable_ringChoose {𝕜 : Type*} [NontriviallyNormedField 𝕜] 
   exact (Polynomial.differentiable _).const_mul _
 
 end TauCeti
+
+namespace Complex
+
+/-- The rescaled formal binomial series converges absolutely to the principal complex power
+`(1 - h * ζ) ^ a` whenever `‖h * ζ‖ < 1`. -/
+theorem summable_norm_and_hasSum_rescale_binomialSeries (a : ℂ) {h ζ : ℂ} (hζ : ‖h * ζ‖ < 1) :
+    Summable (fun n => ‖PowerSeries.coeff n
+      (PowerSeries.rescale (-ζ) (PowerSeries.binomialSeries ℂ a)) * h ^ n‖) ∧
+      HasSum (fun n => PowerSeries.coeff n
+        (PowerSeries.rescale (-ζ) (PowerSeries.binomialSeries ℂ a)) * h ^ n) ((1 - h * ζ) ^ a) := by
+  have hF := Complex.one_add_cpow_hasFPowerSeriesOnBall_zero (a := a)
+  have hmem : -(h * ζ) ∈ Metric.eball (0 : ℂ) 1 := by
+    rwa [Metric.mem_eball, edist_zero_right, ← ofReal_norm, ENNReal.ofReal_lt_one, norm_neg]
+  have hterm (n : ℕ) : _root_.binomialSeries ℂ a n (fun _ => -(h * ζ)) =
+      PowerSeries.coeff n (PowerSeries.rescale (-ζ) (PowerSeries.binomialSeries ℂ a)) * h ^ n := by
+    rw [_root_.binomialSeries_apply, List.ofFn_const, List.prod_replicate,
+      PowerSeries.coeff_rescale, PowerSeries.binomialSeries_coeff, smul_eq_mul, smul_eq_mul,
+      mul_one, neg_pow, neg_pow, mul_pow]
+    ring
+  refine ⟨?_, ?_⟩
+  · simpa only [hterm] using (_root_.binomialSeries ℂ a).summable_norm_apply
+      (Metric.eball_subset_eball hF.r_le hmem)
+  · have := hF.hasSum hmem
+    rw [zero_add, ← sub_eq_add_neg] at this
+    simpa only [hterm] using this
+
+end Complex
 
 end

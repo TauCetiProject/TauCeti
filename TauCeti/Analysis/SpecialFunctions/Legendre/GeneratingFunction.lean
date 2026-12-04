@@ -8,12 +8,12 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.RingTheory.PowerSeries.Basic
 public import Mathlib.RingTheory.Polynomial.ShiftedLegendre
-import Mathlib.Analysis.Analytic.Binomial
 import Mathlib.Analysis.Normed.Ring.InfiniteSum
-import Mathlib.RingTheory.PowerSeries.Binomial
 import Mathlib.RingTheory.PowerSeries.Derivative
+import TauCeti.Analysis.Analytic.Binomial
 import TauCeti.Analysis.SpecialFunctions.Jacobi.Legendre
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.RingTheory.PowerSeries.Binomial
 
 /-!
 # The generating function of the Legendre polynomials
@@ -70,24 +70,6 @@ open Polynomial
 
 namespace Complex
 
-/-- `P₀(z) = 1`. -/
-private theorem legP_zero (z : ℂ) :
-    ((shiftedLegendre 0).map (Int.castRingHom ℂ)).eval ((1 - z) / 2) = 1 := by
-  simp [shiftedLegendre]
-
-/-- Bonnet's recurrence for the Legendre polynomials at `z`:
-`(n + 2) Pₙ₊₂(z) = (2n + 3) z Pₙ₊₁(z) - (n + 1) Pₙ(z)`. -/
-private theorem legP_succ_succ (n : ℕ) (z : ℂ) :
-    ((n : ℂ) + 2) * ((shiftedLegendre (n + 2)).map (Int.castRingHom ℂ)).eval ((1 - z) / 2) =
-      (2 * n + 3) * z * ((shiftedLegendre (n + 1)).map (Int.castRingHom ℂ)).eval ((1 - z) / 2) -
-        ((n : ℂ) + 1) * ((shiftedLegendre n).map (Int.castRingHom ℂ)).eval ((1 - z) / 2) := by
-  have h := congrArg (fun p : ℤ[X] => (p.map (Int.castRingHom ℂ)).eval ((1 - z) / 2))
-    (shiftedLegendre_succ_succ n)
-  simp only [Polynomial.map_sub, Polynomial.map_mul, Polynomial.map_add, Polynomial.map_natCast,
-    Polynomial.map_ofNat, Polynomial.map_one, Polynomial.map_X, eval_sub, eval_mul, eval_add,
-    eval_natCast, eval_ofNat, eval_one, eval_X] at h
-  linear_combination h
-
 /-- Bonnet's recurrence as a differential equation for the formal generating function
 `G = ∑ₙ Pₙ(z) Xⁿ`: `(1 - 2zX + X²) G' = (z - X) G`. -/
 private theorem mk_legP_ode (z : ℂ) :
@@ -96,11 +78,8 @@ private theorem mk_legP_ode (z : ℂ) :
           ((shiftedLegendre n).map (Int.castRingHom ℂ)).eval ((1 - z) / 2)) =
       (PowerSeries.C z - PowerSeries.X) * PowerSeries.mk fun n =>
           ((shiftedLegendre n).map (Int.castRingHom ℂ)).eval ((1 - z) / 2) := by
-  have hP1 : ((shiftedLegendre 1).map (Int.castRingHom ℂ)).eval ((1 - z) / 2) = z := by
-    simp [shiftedLegendre, Finset.sum_range_succ]
-    ring
   have h0 := legP_succ_succ 0 z
-  rw [legP_zero, hP1] at h0
+  rw [legP_zero, legP_one] at h0
   set P : ℕ → ℂ := fun n => ((shiftedLegendre n).map (Int.castRingHom ℂ)).eval ((1 - z) / 2)
   rw [show (1 - PowerSeries.C (2 * z) * PowerSeries.X + PowerSeries.X ^ 2) *
       PowerSeries.derivative (PowerSeries.mk P) = PowerSeries.derivative (PowerSeries.mk P) -
@@ -111,12 +90,12 @@ private theorem mk_legP_ode (z : ℂ) :
   rcases n with _ | _ | n
   · simp only [map_add, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_zero_X_mul,
       PowerSeries.coeff_derivative, PowerSeries.coeff_mk, PowerSeries.coeff_mul_C]
-    simp only [P, legP_zero, hP1]
+    simp only [P, legP_zero, legP_one z]
     ring
   · simp only [map_add, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_succ_X_mul,
       PowerSeries.coeff_zero_X_mul, PowerSeries.coeff_derivative, PowerSeries.coeff_mk,
       PowerSeries.coeff_mul_C]
-    simp only [P, legP_zero, hP1]
+    simp only [P, legP_zero, legP_one z]
     push_cast at h0 ⊢
     linear_combination h0
   · simp only [map_add, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_succ_X_mul,
@@ -140,7 +119,7 @@ theorem mk_legP_sq_mul_eq_one (z : ℂ) :
           -PowerSeries.C (2 * z) + 2 * PowerSeries.X := by
       simp [two_mul]
     rw [Derivation.leibniz, PowerSeries.derivative_pow, hQ, Derivation.map_one_eq_zero,
-      smul_eq_mul, smul_eq_mul, show 2 - 1 = 1 from rfl, pow_one, Nat.cast_ofNat,
+      smul_eq_mul, smul_eq_mul, Nat.add_one_sub_one 1, pow_one, Nat.cast_ofNat,
       show PowerSeries.C (2 * z) = 2 * PowerSeries.C z by rw [map_mul, map_ofNat]]
     have h := mk_legP_ode z
     rw [show PowerSeries.C (2 * z) = 2 * PowerSeries.C z by rw [map_mul, map_ofNat]] at h
@@ -159,10 +138,9 @@ private theorem rescale_binomialSeries_mul_eq_mk_legP {z ζ₁ ζ₂ : ℂ} (hs 
     PowerSeries.rescale (-ζ) (PowerSeries.binomialSeries ℂ (-1 / 2 : ℂ))
   -- `(1 + X) B² = 1` for the binomial series `B` of `(1 + X)^{-1/2}`, rescaled by `X ↦ -ζX`
   have hB (ζ : ℂ) : (1 - PowerSeries.C ζ * PowerSeries.X) * B ζ ^ 2 = 1 := by
-    have h1 : PowerSeries.binomialSeries ℂ (1 : ℂ) = 1 + PowerSeries.X := by
-      simpa using PowerSeries.binomialSeries_nat (A := ℂ) (R := ℂ) 1
     have h : (1 + PowerSeries.X) * PowerSeries.binomialSeries ℂ (-1 / 2 : ℂ) ^ 2 = 1 := by
-      rw [← h1, pow_two, ← PowerSeries.binomialSeries_add, ← PowerSeries.binomialSeries_add]
+      rw [← PowerSeries.binomialSeries_one (R := ℂ), pow_two, ← PowerSeries.binomialSeries_add,
+        ← PowerSeries.binomialSeries_add]
       norm_num
     have := congrArg (PowerSeries.rescale (-ζ)) h
     rwa [map_mul, map_add, map_one, map_pow, PowerSeries.rescale_X, map_neg, neg_mul,
@@ -196,28 +174,8 @@ private theorem hasSum_legP_mul_pow_of_add_of_mul {z ζ₁ ζ₂ h : ℂ} (hs : 
     (hp : ζ₁ * ζ₂ = 1) (h₁ : ‖h * ζ₁‖ < 1) (h₂ : ‖h * ζ₂‖ < 1) :
     HasSum (fun n : ℕ => ((shiftedLegendre n).map (Int.castRingHom ℂ)).eval ((1 - z) / 2) * h ^ n)
       ((1 - 2 * z * h + h ^ 2) ^ (-1 / 2 : ℂ)) := by
-  set b : ℂ → ℕ → ℂ := fun ζ n => PowerSeries.coeff n
-    (PowerSeries.rescale (-ζ) (PowerSeries.binomialSeries ℂ (-1 / 2 : ℂ))) * h ^ n
-  -- the binomial series of `(1 - ζh)^{-1/2}` converges absolutely to the principal power
-  have key (ζ : ℂ) (hζ : ‖h * ζ‖ < 1) :
-      Summable (fun n => ‖b ζ n‖) ∧ HasSum (b ζ) ((1 - h * ζ) ^ (-1 / 2 : ℂ)) := by
-    have hF := Complex.one_add_cpow_hasFPowerSeriesOnBall_zero (a := (-1 / 2 : ℂ))
-    have hmem : -(h * ζ) ∈ Metric.eball (0 : ℂ) 1 := by
-      rwa [Metric.mem_eball, edist_zero_right, ← ofReal_norm, ENNReal.ofReal_lt_one, norm_neg]
-    have hterm (n : ℕ) : _root_.binomialSeries ℂ (-1 / 2 : ℂ) n (fun _ => -(h * ζ)) = b ζ n := by
-      rw [_root_.binomialSeries_apply, List.ofFn_const, List.prod_replicate]
-      simp only [b]
-      rw [PowerSeries.coeff_rescale, PowerSeries.binomialSeries_coeff, smul_eq_mul, smul_eq_mul,
-        mul_one, neg_pow, neg_pow, mul_pow]
-      ring
-    refine ⟨?_, ?_⟩
-    · simpa only [hterm] using (_root_.binomialSeries ℂ (-1 / 2 : ℂ)).summable_norm_apply
-        (Metric.eball_subset_eball hF.r_le hmem)
-    · have := hF.hasSum hmem
-      rw [zero_add, ← sub_eq_add_neg] at this
-      simpa only [hterm] using this
-  obtain ⟨hs₁, hB₁⟩ := key ζ₁ h₁
-  obtain ⟨hs₂, hB₂⟩ := key ζ₂ h₂
+  obtain ⟨hs₁, hB₁⟩ := summable_norm_and_hasSum_rescale_binomialSeries (-1 / 2) h₁
+  obtain ⟨hs₂, hB₂⟩ := summable_norm_and_hasSum_rescale_binomialSeries (-1 / 2) h₂
   have hprod := tsum_mul_tsum_eq_tsum_sum_antidiagonal_of_summable_norm hs₁ hs₂
   rw [hB₁.tsum_eq, hB₂.tsum_eq] at hprod
   have hre (ζ : ℂ) (hζ : ‖h * ζ‖ < 1) : 0 < (1 - h * ζ).re := by
@@ -233,7 +191,6 @@ private theorem hasSum_legP_mul_pow_of_add_of_mul {z ζ₁ ζ₂ h : ℂ} (hs : 
   rw [PowerSeries.coeff_mk, PowerSeries.coeff_mul] at hc
   rw [← hc, Finset.sum_mul]
   refine Finset.sum_congr rfl fun kl hkl => ?_
-  simp only [b]
   rw [← Finset.mem_antidiagonal.1 hkl, pow_add]
   ring
 
@@ -255,22 +212,42 @@ theorem hasSum_legP_mul_pow {z w h : ℂ} (hw : w ^ 2 = z ^ 2 - 1) (h₁ : ‖h�
     calc ‖h‖ * ‖z - w‖ < ‖z + w‖ * ‖z - w‖ := by gcongr; exact (norm_nonneg h).trans_lt h₂
       _ = 1 := hnorm
 
+/-- The two Legendre roots have unit norm on the real interval `[-1, 1]`. -/
+private theorem legP_roots_of_abs_le_one {x : ℝ} (hx : 0 ≤ 1 - x ^ 2) :
+    ((Real.sqrt (1 - x ^ 2) : ℂ) * I) ^ 2 = (x : ℂ) ^ 2 - 1 ∧
+      ‖(x : ℂ) + Real.sqrt (1 - x ^ 2) * I‖ = 1 ∧
+      ‖(x : ℂ) - Real.sqrt (1 - x ^ 2) * I‖ = 1 := by
+  refine ⟨?_, ?_, ?_⟩
+  · rw [mul_pow, I_sq, ← ofReal_pow, Real.sq_sqrt hx]
+    push_cast
+    ring
+  · rw [norm_add_mul_I, Real.sq_sqrt hx, add_sub_cancel, Real.sqrt_one]
+  · rw [sub_eq_add_neg, ← neg_mul, ← ofReal_neg, norm_add_mul_I, neg_sq, Real.sq_sqrt hx,
+      add_sub_cancel, Real.sqrt_one]
+
+/-- The two Legendre roots are nonnegative real numbers when `x ≥ 1`. -/
+private theorem legP_roots_of_one_le {x : ℝ} (hx : 1 ≤ x) :
+    (Real.sqrt (x ^ 2 - 1) : ℂ) ^ 2 = (x : ℂ) ^ 2 - 1 ∧
+      ‖(x : ℂ) + Real.sqrt (x ^ 2 - 1)‖ = x + Real.sqrt (x ^ 2 - 1) ∧
+      ‖(x : ℂ) - Real.sqrt (x ^ 2 - 1)‖ = x - Real.sqrt (x ^ 2 - 1) := by
+  have h1 : 0 ≤ x ^ 2 - 1 := by nlinarith
+  have hsq : Real.sqrt (x ^ 2 - 1) ≤ x := by
+    rw [Real.sqrt_le_left (by linarith)]; linarith
+  refine ⟨?_, ?_, ?_⟩
+  · rw [← ofReal_pow, Real.sq_sqrt h1]
+    push_cast
+    ring
+  · rw [← ofReal_add, norm_real, Real.norm_of_nonneg (by positivity)]
+  · rw [← ofReal_sub, norm_real, Real.norm_of_nonneg (by linarith)]
+
 /-- The generating function (DLMF 14.7.19) for `-1 ≤ x ≤ 1` and `|h| < 1`. -/
 theorem hasSum_legP_mul_pow_of_abs_le_one {x : ℝ} (hx₀ : -1 ≤ x) (hx₁ : x ≤ 1) {h : ℂ}
     (hh : ‖h‖ < 1) :
     HasSum (fun n : ℕ =>
         ((shiftedLegendre n).map (Int.castRingHom ℂ)).eval ((1 - (x : ℂ)) / 2) * h ^ n)
       ((1 - 2 * x * h + h ^ 2) ^ (-1 / 2 : ℂ)) := by
-  have h1 : 0 ≤ 1 - x ^ 2 := by nlinarith
-  refine hasSum_legP_mul_pow (w := Real.sqrt (1 - x ^ 2) * I) ?_ ?_ ?_
-  · rw [mul_pow, I_sq, ← ofReal_pow, Real.sq_sqrt h1]
-    push_cast
-    ring
-  · rw [norm_add_mul_I, Real.sq_sqrt h1, add_sub_cancel, Real.sqrt_one]
-    exact hh
-  · rw [sub_eq_add_neg, ← neg_mul, ← ofReal_neg, norm_add_mul_I, neg_sq, Real.sq_sqrt h1,
-      add_sub_cancel, Real.sqrt_one]
-    exact hh
+  obtain ⟨hw, hplus, hminus⟩ := legP_roots_of_abs_le_one (x := x) (by nlinarith)
+  exact hasSum_legP_mul_pow hw (by rwa [hplus]) (by rwa [hminus])
 
 /-- The generating function (DLMF 14.7.19) for `x ≥ 1` and `|h| < x - (x² - 1)^{1/2}`. For
 `-1 < x < 1` the hypothesis reads `|h| < x` (the real square root of a negative number is `0`),
@@ -283,16 +260,11 @@ theorem hasSum_legP_mul_pow_of_norm_lt_sub_sqrt {x : ℝ} {h : ℂ}
   rcases lt_or_ge x 1 with hx | hx
   · have hlt : ‖h‖ < x := hh.trans_le (sub_le_self _ (Real.sqrt_nonneg _))
     exact hasSum_legP_mul_pow_of_abs_le_one (by linarith [norm_nonneg h]) hx.le (hlt.trans hx)
-  have h1 : 0 ≤ x ^ 2 - 1 := by nlinarith
-  have hsq : Real.sqrt (x ^ 2 - 1) ≤ x := by
-    rw [Real.sqrt_le_left (by linarith)]; linarith
-  refine hasSum_legP_mul_pow (w := Real.sqrt (x ^ 2 - 1)) ?_ ?_ ?_
-  · rw [← ofReal_pow, Real.sq_sqrt h1]
-    push_cast
-    ring
-  · rw [← ofReal_add, norm_real, Real.norm_of_nonneg (by positivity)]
+  obtain ⟨hw, hplus, hminus⟩ := legP_roots_of_one_le hx
+  apply hasSum_legP_mul_pow hw
+  · rw [hplus]
     linarith [Real.sqrt_nonneg (x ^ 2 - 1)]
-  · rwa [← ofReal_sub, norm_real, Real.norm_of_nonneg (by linarith)]
+  · rwa [hminus]
 
 /-- **The expansion at infinity** (DLMF 14.7.21, and its complex form of DLMF §14.21(iii)): for
 every `z : ℂ`, every square root `w` of `z² - 1` and `|h| > max (|z + w|, |z - w|)`,
@@ -307,12 +279,10 @@ theorem hasSum_legP_mul_inv_pow_succ {z w h : ℂ} (hw : w ^ 2 = z ^ 2 - 1) (h�
   have hnorm : ‖z + w‖ * ‖z - w‖ = 1 := by rw [← norm_mul, hp, norm_one]
   have hpos₁ : 0 < ‖z + w‖ := norm_pos_iff.2 (left_ne_zero_of_mul_eq_one hp)
   have hpos₂ : 0 < ‖z - w‖ := norm_pos_iff.2 (right_ne_zero_of_mul_eq_one hp)
-  have hh : 0 < ‖h‖ := hpos₁.trans h₁
   -- `|h⁻¹| < |z ∓ w|⁻¹ = |z ± w|`
   have hinv (a b : ℝ) (ha : 0 < a) (hab : a * b = 1) (hlt : a < ‖h‖) : ‖h⁻¹‖ < b := by
-    rw [norm_inv, inv_lt_iff_one_lt_mul₀ hh, ← hab]
-    exact (mul_lt_mul_of_pos_right hlt (pos_of_mul_pos_right (hab ▸ one_pos) ha.le)).trans_eq
-      (mul_comm _ _)
+    rw [eq_inv_of_mul_eq_one_right hab, norm_inv]
+    exact inv_strictAnti₀ ha hlt
   have hs := (hasSum_legP_mul_pow hw (hinv _ _ hpos₂ (by rw [mul_comm, hnorm]) h₂)
     (hinv _ _ hpos₁ hnorm h₁)).mul_left h⁻¹
   refine hs.congr_fun fun n => ?_
@@ -325,16 +295,8 @@ theorem hasSum_legP_mul_inv_pow_succ_of_abs_le_one {x : ℝ} (hx₀ : -1 ≤ x) 
     HasSum (fun n : ℕ =>
         ((shiftedLegendre n).map (Int.castRingHom ℂ)).eval ((1 - (x : ℂ)) / 2) * (h ^ (n + 1))⁻¹)
       (h⁻¹ * (1 - 2 * x * h⁻¹ + h⁻¹ ^ 2) ^ (-1 / 2 : ℂ)) := by
-  have h1 : 0 ≤ 1 - x ^ 2 := by nlinarith
-  refine hasSum_legP_mul_inv_pow_succ (w := Real.sqrt (1 - x ^ 2) * I) ?_ ?_ ?_
-  · rw [mul_pow, I_sq, ← ofReal_pow, Real.sq_sqrt h1]
-    push_cast
-    ring
-  · rw [norm_add_mul_I, Real.sq_sqrt h1, add_sub_cancel, Real.sqrt_one]
-    exact hh
-  · rw [sub_eq_add_neg, ← neg_mul, ← ofReal_neg, norm_add_mul_I, neg_sq, Real.sq_sqrt h1,
-      add_sub_cancel, Real.sqrt_one]
-    exact hh
+  obtain ⟨hw, hplus, hminus⟩ := legP_roots_of_abs_le_one (x := x) (by nlinarith)
+  exact hasSum_legP_mul_inv_pow_succ hw (by rwa [hplus]) (by rwa [hminus])
 
 /-- The expansion at infinity (DLMF 14.7.21) for `x ≥ 1` and `|h| > x + (x² - 1)^{1/2}`. -/
 theorem hasSum_legP_mul_inv_pow_succ_of_one_le {x : ℝ} (hx : 1 ≤ x) {h : ℂ}
@@ -342,15 +304,10 @@ theorem hasSum_legP_mul_inv_pow_succ_of_one_le {x : ℝ} (hx : 1 ≤ x) {h : ℂ
     HasSum (fun n : ℕ =>
         ((shiftedLegendre n).map (Int.castRingHom ℂ)).eval ((1 - (x : ℂ)) / 2) * (h ^ (n + 1))⁻¹)
       (h⁻¹ * (1 - 2 * x * h⁻¹ + h⁻¹ ^ 2) ^ (-1 / 2 : ℂ)) := by
-  have h1 : 0 ≤ x ^ 2 - 1 := by nlinarith
-  have hsq : Real.sqrt (x ^ 2 - 1) ≤ x := by
-    rw [Real.sqrt_le_left (by linarith)]; linarith
-  refine hasSum_legP_mul_inv_pow_succ (w := Real.sqrt (x ^ 2 - 1)) ?_ ?_ ?_
-  · rw [← ofReal_pow, Real.sq_sqrt h1]
-    push_cast
-    ring
-  · rwa [← ofReal_add, norm_real, Real.norm_of_nonneg (by positivity)]
-  · rw [← ofReal_sub, norm_real, Real.norm_of_nonneg (by linarith)]
+  obtain ⟨hw, hplus, hminus⟩ := legP_roots_of_one_le hx
+  apply hasSum_legP_mul_inv_pow_succ hw
+  · rwa [hplus]
+  · rw [hminus]
     linarith [Real.sqrt_nonneg (x ^ 2 - 1)]
 
 end Complex

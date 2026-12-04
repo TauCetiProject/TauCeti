@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Basic.Complex.Basic
 public import Mathlib.RingTheory.Polynomial.ShiftedLegendre
 public import TauCeti.RingTheory.Polynomial.Jacobi.Basic
 import Mathlib.Algebra.Polynomial.Roots
@@ -25,6 +26,9 @@ formula `(d/dx)ⁿ (x² - 1)ⁿ = 2ⁿ n! Pₙ(x)` (`Polynomial.iterate_derivati
 ## Main results
 
 * `Polynomial.jacobi_zero_zero_eq_shiftedLegendre_comp`: `Pₙ^{(0,0)} = P*ₙ((1 - X)/2)`.
+* `Polynomial.shiftedLegendre_map_eq_jacobi_comp`: `P*ₙ = Pₙ^{(0,0)}(1 - 2X)`.
+* `Complex.legP_zero`, `Complex.legP_one`, `Complex.legP_succ_succ`: the base values and
+  Bonnet recurrence for `Pₙ(z) = P*ₙ((1 - z)/2)` at complex arguments.
 * `Polynomial.shiftedLegendre_succ_succ`: Bonnet's recurrence for the shifted Legendre
   polynomials, `(n + 2) P*ₙ₊₂ = (2n + 3) (1 - 2X) P*ₙ₊₁ - (n + 1) P*ₙ`, from the three-term
   recurrence of the Jacobi polynomials.
@@ -67,6 +71,19 @@ theorem jacobi_zero_zero_eq_shiftedLegendre_comp (n : ℕ) :
   field_simp
   linear_combination P.eval x * h1
 
+/-- The shifted Legendre polynomial is the Jacobi polynomial with parameters `0, 0`,
+composed with `1 - 2X`. -/
+theorem shiftedLegendre_map_eq_jacobi_comp (n : ℕ) :
+    (shiftedLegendre n).map (Int.castRingHom ℝ) =
+      (jacobi (0 : ℝ) 0 n).comp (1 - 2 * X) := by
+  rw [jacobi_zero_zero_eq_shiftedLegendre_comp, comp_assoc]
+  have hcomp : (C (1 / 2 : ℝ) * (1 - X)).comp (1 - 2 * X) = X := by
+    simp only [mul_comp, C_comp, sub_comp, one_comp, X_comp]
+    have hsub : (1 : ℝ[X]) - (1 - 2 * X) = C 2 * X := by simp only [map_ofNat]; ring
+    rw [hsub, ← mul_assoc, ← C_mul]
+    norm_num
+  rw [hcomp, comp_X]
+
 /-- **Bonnet's recurrence** for the shifted Legendre polynomials (DLMF 18.9.1 at `α = β = 0`,
 in the variable `(1 - x)/2`): `(n + 2) P*ₙ₊₂ = (2n + 3) (1 - 2X) P*ₙ₊₁ - (n + 1) P*ₙ`. -/
 theorem shiftedLegendre_succ_succ (n : ℕ) :
@@ -74,18 +91,9 @@ theorem shiftedLegendre_succ_succ (n : ℕ) :
       (2 * (n : ℤ[X]) + 3) * (1 - 2 * X) * shiftedLegendre (n + 1) -
         ((n : ℤ[X]) + 1) * shiftedLegendre n := by
   refine map_injective (Int.castRingHom ℝ) Int.cast_injective ?_
-  -- `P*ₘ = Pₘ^{(0,0)}(1 - 2X)`, since `(1 - (1 - 2X))/2 = X`
-  have key (m : ℕ) : (shiftedLegendre m).map (Int.castRingHom ℝ) =
-      (jacobi (0 : ℝ) 0 m).comp (1 - 2 * X) := by
-    rw [jacobi_zero_zero_eq_shiftedLegendre_comp, comp_assoc]
-    have : (C (1 / 2 : ℝ) * (1 - X)).comp (1 - 2 * X) = X := by
-      simp only [mul_comp, C_comp, sub_comp, one_comp, X_comp]
-      rw [show (1 : ℝ[X]) - (1 - 2 * X) = C 2 * X by simp only [map_ofNat]; ring, ← mul_assoc,
-        ← C_mul]
-      norm_num
-    rw [this, comp_X]
   have hJ := congrArg (fun p => p.comp (1 - 2 * X)) (jacobi_succ_succ (0 : ℝ) 0 n)
-  simp only [sub_comp, mul_comp, add_comp, C_comp, X_comp, ← key] at hJ
+  simp only [sub_comp, mul_comp, add_comp, C_comp, X_comp,
+    ← shiftedLegendre_map_eq_jacobi_comp] at hJ
   simp only [Polynomial.map_sub, Polynomial.map_mul, Polynomial.map_add, Polynomial.map_natCast,
     Polynomial.map_ofNat, Polynomial.map_one, Polynomial.map_X]
   simp only [map_mul, map_add, map_natCast, map_ofNat, map_zero, map_one, add_zero,
@@ -96,3 +104,35 @@ theorem shiftedLegendre_succ_succ (n : ℕ) :
   linear_combination hJ
 
 end Polynomial
+
+namespace Complex
+
+open Polynomial
+
+/-- `P₀(z) = 1`. -/
+@[simp]
+theorem legP_zero (z : ℂ) :
+    ((shiftedLegendre 0).map (Int.castRingHom ℂ)).eval ((1 - z) / 2) = 1 := by
+  simp [shiftedLegendre]
+
+/-- `P₁(z) = z`. -/
+@[simp]
+theorem legP_one (z : ℂ) :
+    ((shiftedLegendre 1).map (Int.castRingHom ℂ)).eval ((1 - z) / 2) = z := by
+  simp [shiftedLegendre, Finset.sum_range_succ]
+  ring
+
+/-- Bonnet's recurrence for the Legendre polynomials at `z`:
+`(n + 2) Pₙ₊₂(z) = (2n + 3) z Pₙ₊₁(z) - (n + 1) Pₙ(z)`. -/
+theorem legP_succ_succ (n : ℕ) (z : ℂ) :
+    ((n : ℂ) + 2) * ((shiftedLegendre (n + 2)).map (Int.castRingHom ℂ)).eval ((1 - z) / 2) =
+      (2 * n + 3) * z * ((shiftedLegendre (n + 1)).map (Int.castRingHom ℂ)).eval ((1 - z) / 2) -
+        ((n : ℂ) + 1) * ((shiftedLegendre n).map (Int.castRingHom ℂ)).eval ((1 - z) / 2) := by
+  have h := congrArg (fun p : ℤ[X] => (p.map (Int.castRingHom ℂ)).eval ((1 - z) / 2))
+    (shiftedLegendre_succ_succ n)
+  simp only [Polynomial.map_sub, Polynomial.map_mul, Polynomial.map_add, Polynomial.map_natCast,
+    Polynomial.map_ofNat, Polynomial.map_one, Polynomial.map_X, eval_sub, eval_mul, eval_add,
+    eval_natCast, eval_ofNat, eval_one, eval_X] at h
+  linear_combination h
+
+end Complex
