@@ -192,7 +192,8 @@ private theorem apply_pairOfPantsCoreChart_mk_zero (hu : ContinuousOn u thricePu
       (pairOfPantsInputLoop hu (q := .zero) (by decide)).collaredTrans
         (pairOfPantsInputLoop hu (q := .one) (by decide)) t := by
   rw [pairOfPantsCoreChart_mk_zero, apply_loopwiseTrans u]
-  exact loopwiseTrans_eq_collaredTrans (fun _ ↦ rfl) (fun _ ↦ rfl) t
+  exact loopwiseTrans_eq_collaredTrans (pairOfPantsInputLoop_apply hu _)
+    (pairOfPantsInputLoop_apply hu _) t
 
 /-- The cylinder swept out by the core chart, then by the output cylinder, and then by the
 output end at the heights `s ≤ 0`, at the heights `s ≤ 1`, `1 ≤ s ≤ 2` and `s ≥ 2`. -/
@@ -375,7 +376,9 @@ theorem pantsGlue_pairOfPantsHom (hu : ContinuousOn u thricePuncturedSphereReal)
     transportAlong_def (pairOfPantsInputHomotopy hu _ hγ₁), pantsGlue_glue_glue,
     transportAlong_pantsGlue_transport, pairOfPantsHom_def]
   simp only [Groupoid.inv_eq_inv]
-  -- The seams of `u` are, by definition, the concatenations of the base point paths.
+  -- The seams occur in the types of the cap classes, so `pairOfPantsSeam_def` cannot be used to
+  -- rewrite them; unfolding them leaves syntactically equal sides.
+  unfold pairOfPantsSeam
   rfl
 
 end SphericalCapClass
