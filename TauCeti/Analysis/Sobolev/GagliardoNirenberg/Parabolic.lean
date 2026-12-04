@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Sobolev.W1p.Zero
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
-import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 
 /-!
@@ -48,7 +47,9 @@ space. If `‖g t‖ ≤ C ‖u t‖₂ ^ (1 - θ) ‖∇(u t)‖₂ ^ θ` for a
 
 `‖g‖_{L^r} ≤ C ‖u‖_{L^∞(L²)} ^ (1 - θ) ‖∇u‖_{L²(L²)} ^ θ`.
 
-This turns an interpolation inequality in space into a parabolic interpolation inequality. -/
+This turns an interpolation inequality in space into a parabolic interpolation inequality. It is
+the case `p₀ = ∞`, `p₁ = 2` of
+`MeasureTheory.eLpNorm_le_mul_eLpNorm_rpow_mul_eLpNorm_rpow_of_ae_le`. -/
 theorem W1p0.eLpNorm_le_mul_eLpNorm_value_rpow_mul_eLpNorm_gradient_rpow_of_ae_le
     {α ε : Type*} [MeasurableSpace α] [TopologicalSpace ε] [ContinuousENorm ε] {ν : Measure α}
     {θ : ℝ} (hθ : θ ∈ Icc (0 : ℝ) 1) {r : ℝ≥0∞} (hr : r⁻¹ = ENNReal.ofReal (θ / 2)) {C : ℝ≥0}
@@ -58,17 +59,9 @@ theorem W1p0.eLpNorm_le_mul_eLpNorm_value_rpow_mul_eLpNorm_gradient_rpow_of_ae_l
       ‖W1p.gradient (u t : W1p volume Ω 2)‖ₑ ^ θ) :
     eLpNorm g r ν ≤ C * eLpNorm (fun t ↦ W1p.value (u t : W1p volume Ω 2)) ∞ ν ^ (1 - θ) *
       eLpNorm (fun t ↦ W1p.gradient (u t : W1p volume Ω 2)) 2 ν ^ θ := by
-  have hC : ‖(C : ℝ)‖ₑ = C := by rw [Real.eNorm_eq_ofReal C.coe_nonneg, ENNReal.ofReal_coe_nnreal]
-  have hmul (a b : ℝ≥0∞) : (C * a) ^ (1 - θ) * (C * b) ^ θ = C * a ^ (1 - θ) * b ^ θ := by
-    rw [ENNReal.mul_rpow_of_nonneg _ _ (sub_nonneg.2 hθ.2), ENNReal.mul_rpow_of_nonneg _ _ hθ.1,
-      mul_mul_mul_comm, mul_comm ((C : ℝ≥0∞) ^ _), ENNReal.rpow_mul_rpow_one_sub _ hθ.1 hθ.2,
-      mul_assoc]
-  have key := eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow_of_ae_le (p₀ := ∞) (p₁ := 2) (p := r) hθ
-    (by simpa [hr, div_eq_mul_inv] using ENNReal.ofReal_div_of_pos (x := θ) two_pos)
-    hg ((W1p0.aestronglyMeasurable_value hu).const_smul (C : ℝ))
-    ((W1p0.aestronglyMeasurable_gradient hu).const_smul (C : ℝ)) (h.mono fun t ht ↦ ?_)
-  · rwa [eLpNorm_const_smul, eLpNorm_const_smul, hC, hmul] at key
-  · rwa [Pi.smul_apply, Pi.smul_apply, eNorm_smul, eNorm_smul, hC, hmul]
+  refine eLpNorm_le_mul_eLpNorm_rpow_mul_eLpNorm_rpow_of_ae_le hθ ?_ hg
+    (W1p0.aestronglyMeasurable_value hu) (W1p0.aestronglyMeasurable_gradient hu) h
+  simpa [hr, div_eq_mul_inv] using ENNReal.ofReal_div_of_pos (x := θ) two_pos
 
 /-- A function `g` of time with `‖g t‖ ≤ C ‖u t‖₂ ^ (1 - θ) ‖∇(u t)‖₂ ^ θ`, where `u` is a family
 in `W^{1,2}_0(Ω)`, lies in `L^r`, `1 / r = θ / 2`, provided `u ∈ L^∞(L²)` when `θ < 1` and

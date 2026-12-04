@@ -117,16 +117,14 @@ theorem IsNavierStokesWeakSolution.exists_memLp_prod_ae_ae_eq_pressureOperator {
     fun t ↦ SolenoidalW1p.subtypeₗᵢ E 2 volume (u t)
   -- The velocity of the weak solution, as a field in `H¹(E, E)`.
   have hv (t : ℝ) : ⇑(SolenoidalW1p.toLpL E 2 volume (u t) : Lp E 2 volume) = ⇑(prev _ (v t)) := by
-    rw [SolenoidalW1p.coe_toLpL_apply, coeFn_topBaseL]
-    rfl
+    rw [SolenoidalW1p.coe_toLpL_apply, coeFn_topBaseL, ContinuousLinearMap.id_apply]
   have hvm : AEStronglyMeasurable v (volume.restrict (Ioo a b)) :=
     (SolenoidalW1p.subtypeₗᵢ E 2 volume).continuous.comp_aestronglyMeasurable
       h.memLp.aestronglyMeasurable
   have hv2 : MemLp (fun t ↦ prev _ (v t)) ∞ (volume.restrict (Ioo a b)) := by
     refine h.memLp_top.of_le (by simpa only [prevL_apply] using
       (prevL _).continuous.comp_aestronglyMeasurable hvm) (.of_forall fun t ↦ ?_)
-    rw [SolenoidalW1p.coe_toLpL_apply, norm_topBaseL]
-    rfl
+    rw [SolenoidalW1p.coe_toLpL_apply, norm_topBaseL, ContinuousLinearMap.id_apply]
   have hV : MemLp (fun t ↦ weakFDeriv _ (v t)) 2 (volume.restrict (Ioo a b)) := by
     simpa only [Function.comp_def, ContinuousLinearMap.coe_comp, ContinuousLinearMap.comp_apply,
       LinearIsometry.coe_toContinuousLinearMap, weakFDerivL_apply] using

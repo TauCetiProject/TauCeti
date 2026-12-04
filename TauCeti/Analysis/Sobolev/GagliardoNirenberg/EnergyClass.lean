@@ -6,11 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Ladyzhenskaya.Embedding
-import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Function.Lp.Curry
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.MeasureTheory.Function.Lp.Norm
-import TauCeti.MeasureTheory.Measure.Restrict
 
 /-!
 # The energy class of vector fields lies in `L^{2 + 4/d}` of space-time
@@ -40,11 +38,11 @@ and `TauCeti.W1p0.exists_memLp_four_prod_ae_ae_eq_value_of_finrank_eq_two`.
   `TauCeti.energyClassConst`.
 * `TauCeti.WeakDerivStep.lpEmbeddingL`: the embedding `H¹(E, F) → L^{2 + 4/d}(E, F)`, which does not
   change the field (`TauCeti.WeakDerivStep.coeFn_lpEmbeddingL`), with the interpolation bound
-  `TauCeti.WeakDerivStep.norm_lpEmbeddingL_apply_le`.
-* `TauCeti.WeakDerivStep.eLpNorm_le_mul_eLpNorm_prev_rpow_mul_eLpNorm_weakFDeriv_rpow_of_ae_le`:
-  Hölder's inequality in time, which turns an interpolation inequality in space into one in
-  space-time.
-* `TauCeti.WeakDerivStep.memLp_lpEmbeddingL_comp`: the energy class lies in `L^q(L^q)`.
+  `TauCeti.WeakDerivStep.norm_lpEmbeddingL_apply_le`. It is an instance of
+  `TauCeti.WeakDerivStep.toLpOfInterpolationL`, as is `TauCeti.WeakDerivStep.toLpFourL`.
+* `TauCeti.WeakDerivStep.memLp_lpEmbeddingL_comp`: the energy class lies in `L^q(L^q)`, by
+  Hölder's inequality in time,
+  `MeasureTheory.eLpNorm_le_mul_eLpNorm_rpow_mul_eLpNorm_rpow_of_ae_le`.
 * `TauCeti.WeakDerivStep.exists_memLp_prod_ae_ae_eq_prev`: the energy class lies in `L^q` of
   space-time.
 
@@ -113,105 +111,50 @@ theorem HasWeakFDerivOn.eLpNorm_two_add_four_div_le (hd : 2 ≤ finrank ℝ E) {
 
 namespace WeakDerivStep
 
-variable [CompleteSpace F] {q : ℝ≥0∞} [Fact (1 ≤ q)]
+variable [CompleteSpace F] {q : ℝ≥0∞}
 
-/-- A field in `H¹(E, F)` lies in `L^{2 + 4/d}` when `E` has dimension `d ≥ 2`. -/
-theorem memLp_prev_of_eq_two_add_four_div (hd : 2 ≤ finrank ℝ E)
+/-- The Gagliardo–Nirenberg inequality at the exponent `2 + 4 / d` for a field in `H¹(E, F)`. -/
+private theorem eLpNorm_prev_two_add_four_div_le (hd : 2 ≤ finrank ℝ E)
     (hq : q = ENNReal.ofReal (2 + 4 / finrank ℝ E))
     (u : WeakDerivStep volume ⊤ 2
       (ContinuousLinearMap.id ℝ (Lp F 2 ((volume : Measure E).restrict (⊤ : Opens E))))) :
-    MemLp (⇑(prev _ u)) q volume := by
-  have hθ := div_add_two_mem_Icc (finrank ℝ E)
-  subst hq
-  refine memLp_iff.2 (((hasWeakFDerivOn_base_prev _ u).eLpNorm_two_add_four_div_le hd
-    (Lp.memLp_of_restrict_coe_opens_top _) (Lp.memLp_of_restrict_coe_opens_top _)).trans_lt
-    (ENNReal.mul_lt_top (ENNReal.mul_lt_top ENNReal.coe_lt_top ?_) ?_))
-  · exact ENNReal.rpow_lt_top_of_nonneg (sub_nonneg.2 hθ.2)
-      (Lp.memLp_of_restrict_coe_opens_top _).eLpNorm_ne_top
-  · exact ENNReal.rpow_lt_top_of_nonneg hθ.1
-      (Lp.memLp_of_restrict_coe_opens_top _).eLpNorm_ne_top
-
-/-- The Gagliardo–Nirenberg inequality at the exponent `2 + 4 / d` for the class in `L^q` of a
-field in `H¹(E, F)`, as a bound in `ℝ≥0∞`. -/
-private theorem eNorm_toLp_prev_le (hd : 2 ≤ finrank ℝ E)
-    (hq : q = ENNReal.ofReal (2 + 4 / finrank ℝ E))
-    (u : WeakDerivStep volume ⊤ 2
-      (ContinuousLinearMap.id ℝ (Lp F 2 ((volume : Measure E).restrict (⊤ : Opens E))))) :
-    ‖(memLp_prev_of_eq_two_add_four_div hd hq u).toLp _‖ₑ ≤ energyClassConst (finrank ℝ E) *
+    eLpNorm (⇑(prev _ u)) q volume ≤ energyClassConst (finrank ℝ E) *
       ‖prev _ u‖ₑ ^ (1 - finrank ℝ E / (finrank ℝ E + 2) : ℝ) *
       ‖weakFDeriv _ u‖ₑ ^ (finrank ℝ E / (finrank ℝ E + 2) : ℝ) := by
-  rw [Lp.eNorm_toLp, Lp.eNorm_def, Lp.eNorm_def, eLpNorm_restrict_coe_opens_top,
+  rw [Lp.eNorm_def, Lp.eNorm_def, eLpNorm_restrict_coe_opens_top,
     eLpNorm_restrict_coe_opens_top, hq]
   exact (hasWeakFDerivOn_base_prev _ u).eLpNorm_two_add_four_div_le hd
     (Lp.memLp_of_restrict_coe_opens_top _) (Lp.memLp_of_restrict_coe_opens_top _)
 
-/-- The Gagliardo–Nirenberg inequality at the exponent `2 + 4 / d` for the class in `L^q` of a
-field in `H¹(E, F)`. -/
-private theorem norm_toLp_prev_le (hd : 2 ≤ finrank ℝ E)
-    (hq : q = ENNReal.ofReal (2 + 4 / finrank ℝ E))
-    (u : WeakDerivStep volume ⊤ 2
-      (ContinuousLinearMap.id ℝ (Lp F 2 ((volume : Measure E).restrict (⊤ : Opens E))))) :
-    ‖(memLp_prev_of_eq_two_add_four_div hd hq u).toLp _‖ ≤ energyClassConst (finrank ℝ E) *
-      ‖prev _ u‖ ^ (1 - finrank ℝ E / (finrank ℝ E + 2) : ℝ) *
-      ‖weakFDeriv _ u‖ ^ (finrank ℝ E / (finrank ℝ E + 2) : ℝ) := by
-  have hθ := div_add_two_mem_Icc (finrank ℝ E)
-  have h := ENNReal.toReal_mono (ENNReal.mul_ne_top (ENNReal.mul_ne_top ENNReal.coe_ne_top
-    (ENNReal.rpow_ne_top_of_nonneg (sub_nonneg.2 hθ.2) eNorm_ne_top))
-    (ENNReal.rpow_ne_top_of_nonneg hθ.1 eNorm_ne_top)) (eNorm_toLp_prev_le hd hq u)
-  simpa only [ENNReal.toReal_mul, ← ENNReal.toReal_rpow, ENNReal.coe_toReal,
-    toReal_eNorm] using h
+variable [Fact (1 ≤ q)]
 
-/-- **The embedding `H¹(E, F) → L^{2 + 4/d}(E, F)`** in dimension `d ≥ 2`. It does not change the
-field (`TauCeti.WeakDerivStep.coeFn_lpEmbeddingL`). In dimension two its target is `L⁴`, as for
+/-- **The embedding `H¹(E, F) → L^{2 + 4/d}(E, F)`** in dimension `d ≥ 2`, given by the
+Gagliardo–Nirenberg inequality. It does not change the field
+(`TauCeti.WeakDerivStep.coeFn_lpEmbeddingL`). In dimension two its target is `L⁴`, as for
 `TauCeti.WeakDerivStep.toLpFourL`. -/
 def lpEmbeddingL (hd : 2 ≤ finrank ℝ E) (hq : q = ENNReal.ofReal (2 + 4 / finrank ℝ E)) :
     WeakDerivStep volume ⊤ 2
       (ContinuousLinearMap.id ℝ (Lp F 2 ((volume : Measure E).restrict (⊤ : Opens E)))) →L[ℝ]
       Lp F q (volume : Measure E) :=
-  LinearMap.mkContinuous
-    { toFun u := (memLp_prev_of_eq_two_add_four_div hd hq u).toLp _
-      map_add' u v := by
-        rw [← MemLp.toLp_add]
-        refine MemLp.toLp_congr _ _ (Measure.ae_le_ae_restrict_coe_opens_top ?_)
-        rw [prev_add]
-        exact Lp.coeFn_add _ _
-      map_smul' c u := by
-        rw [RingHom.id_apply, ← MemLp.toLp_const_smul]
-        refine MemLp.toLp_congr _ _ (Measure.ae_le_ae_restrict_coe_opens_top ?_)
-        rw [prev_smul]
-        exact Lp.coeFn_smul _ _ }
-    (energyClassConst (finrank ℝ E)) fun u ↦ by
-      have hθ := div_add_two_mem_Icc (finrank ℝ E)
-      refine (norm_toLp_prev_le hd hq u).trans ?_
-      rw [mul_assoc]
-      gcongr
-      calc ‖prev _ u‖ ^ (1 - finrank ℝ E / (finrank ℝ E + 2) : ℝ) *
-            ‖weakFDeriv _ u‖ ^ (finrank ℝ E / (finrank ℝ E + 2) : ℝ)
-          ≤ ‖u‖ ^ (1 - finrank ℝ E / (finrank ℝ E + 2) : ℝ) *
-            ‖u‖ ^ (finrank ℝ E / (finrank ℝ E + 2) : ℝ) := by
-            gcongr
-            · exact sub_nonneg.2 hθ.2
-            · exact norm_prev_le _ u
-            · exact norm_weakFDeriv_le _ u
-        _ = ‖u‖ := by
-            rw [← Real.rpow_add_of_nonneg (norm_nonneg u) (sub_nonneg.2 hθ.2) hθ.1,
-              sub_add_cancel, Real.rpow_one]
-
-/-- The embedding into `L^{2 + 4/d}` sends a field to its class. -/
-private theorem lpEmbeddingL_apply (hd : 2 ≤ finrank ℝ E)
-    (hq : q = ENNReal.ofReal (2 + 4 / finrank ℝ E))
-    (u : WeakDerivStep volume ⊤ 2
-      (ContinuousLinearMap.id ℝ (Lp F 2 ((volume : Measure E).restrict (⊤ : Opens E))))) :
-    lpEmbeddingL hd hq u = (memLp_prev_of_eq_two_add_four_div hd hq u).toLp _ :=
-  (rfl)
+  toLpOfInterpolationL (div_add_two_mem_Icc _) (energyClassConst (finrank ℝ E))
+    (eLpNorm_prev_two_add_four_div_le hd hq)
 
 /-- The embedding into `L^{2 + 4/d}` does not change the field. -/
 theorem coeFn_lpEmbeddingL (hd : 2 ≤ finrank ℝ E) (hq : q = ENNReal.ofReal (2 + 4 / finrank ℝ E))
     (u : WeakDerivStep volume ⊤ 2
       (ContinuousLinearMap.id ℝ (Lp F 2 ((volume : Measure E).restrict (⊤ : Opens E))))) :
-    ⇑(lpEmbeddingL hd hq u) =ᵐ[volume] ⇑(prev _ u) := by
-  rw [lpEmbeddingL_apply]
-  exact (memLp_prev_of_eq_two_add_four_div hd hq u).coeFn_toLp
+    ⇑(lpEmbeddingL hd hq u) =ᵐ[volume] ⇑(prev _ u) :=
+  coeFn_toLpOfInterpolationL _ u
+
+/-- The Gagliardo–Nirenberg inequality on `H¹(E, F)` at the exponent `2 + 4 / d`, in `ℝ≥0∞`. -/
+private theorem eNorm_lpEmbeddingL_apply_le (hd : 2 ≤ finrank ℝ E)
+    (hq : q = ENNReal.ofReal (2 + 4 / finrank ℝ E))
+    (u : WeakDerivStep volume ⊤ 2
+      (ContinuousLinearMap.id ℝ (Lp F 2 ((volume : Measure E).restrict (⊤ : Opens E))))) :
+    ‖lpEmbeddingL hd hq u‖ₑ ≤ energyClassConst (finrank ℝ E) *
+      ‖prev _ u‖ₑ ^ (1 - finrank ℝ E / (finrank ℝ E + 2) : ℝ) *
+      ‖weakFDeriv _ u‖ₑ ^ (finrank ℝ E / (finrank ℝ E + 2) : ℝ) :=
+  eNorm_toLpOfInterpolationL_apply_le _ u
 
 /-- **The Gagliardo–Nirenberg inequality on `H¹(E, F)`** at the exponent `2 + 4 / d`, in
 dimension `d ≥ 2`: `‖u‖_{2 + 4/d} ≤ C(d) ‖u‖₂ ^ (2 / (d + 2)) ‖∇u‖₂ ^ (d / (d + 2))` with
@@ -222,46 +165,14 @@ theorem norm_lpEmbeddingL_apply_le (hd : 2 ≤ finrank ℝ E)
       (ContinuousLinearMap.id ℝ (Lp F 2 ((volume : Measure E).restrict (⊤ : Opens E))))) :
     ‖lpEmbeddingL hd hq u‖ ≤ energyClassConst (finrank ℝ E) *
       ‖prev _ u‖ ^ (1 - finrank ℝ E / (finrank ℝ E + 2) : ℝ) *
-      ‖weakFDeriv _ u‖ ^ (finrank ℝ E / (finrank ℝ E + 2) : ℝ) := by
-  rw [lpEmbeddingL_apply]
-  exact norm_toLp_prev_le hd hq u
+      ‖weakFDeriv _ u‖ ^ (finrank ℝ E / (finrank ℝ E + 2) : ℝ) :=
+  norm_toLpOfInterpolationL_apply_le _ u
 
 /-! ### The energy class -/
 
 variable {α : Type*} [MeasurableSpace α] {ν : Measure α}
   {u : α → WeakDerivStep volume ⊤ 2
     (ContinuousLinearMap.id ℝ (Lp F 2 ((volume : Measure E).restrict (⊤ : Opens E))))}
-
-/-- **Hölder's inequality in time for the energy class.** Let `0 ≤ θ ≤ 1` and `1 / r = θ / 2`.
-Let `u` be an almost everywhere strongly measurable family in `H¹(E, F)`, indexed by a measure
-space. If `‖g t‖ ≤ C ‖u t‖₂ ^ (1 - θ) ‖∇(u t)‖₂ ^ θ` for almost every `t`, then
-
-`‖g‖_{L^r} ≤ C ‖u‖_{L^∞(L²)} ^ (1 - θ) ‖∇u‖_{L²(L²)} ^ θ`.
-
-This turns an interpolation inequality in space into a parabolic interpolation inequality. For
-real-valued functions in `W^{1,2}_0(Ω)` it is
-`TauCeti.W1p0.eLpNorm_le_mul_eLpNorm_value_rpow_mul_eLpNorm_gradient_rpow_of_ae_le`. -/
-theorem eLpNorm_le_mul_eLpNorm_prev_rpow_mul_eLpNorm_weakFDeriv_rpow_of_ae_le {ε : Type*}
-    [TopologicalSpace ε] [ContinuousENorm ε] {θ : ℝ} (hθ : θ ∈ Icc (0 : ℝ) 1) {r : ℝ≥0∞}
-    (hr : r⁻¹ = ENNReal.ofReal (θ / 2)) {C : ℝ≥0} (hu : AEStronglyMeasurable u ν) {g : α → ε}
-    (hg : AEStronglyMeasurable g ν)
-    (h : ∀ᵐ t ∂ν, ‖g t‖ₑ ≤ C * ‖prev _ (u t)‖ₑ ^ (1 - θ) * ‖weakFDeriv _ (u t)‖ₑ ^ θ) :
-    eLpNorm g r ν ≤ C * eLpNorm (fun t ↦ prev _ (u t)) ∞ ν ^ (1 - θ) *
-      eLpNorm (fun t ↦ weakFDeriv _ (u t)) 2 ν ^ θ := by
-  have hC : ‖(C : ℝ)‖ₑ = C := by rw [Real.eNorm_eq_ofReal C.coe_nonneg, ENNReal.ofReal_coe_nnreal]
-  have hmul (a b : ℝ≥0∞) : (C * a) ^ (1 - θ) * (C * b) ^ θ = C * a ^ (1 - θ) * b ^ θ := by
-    rw [ENNReal.mul_rpow_of_nonneg _ _ (sub_nonneg.2 hθ.2), ENNReal.mul_rpow_of_nonneg _ _ hθ.1,
-      mul_mul_mul_comm, mul_comm ((C : ℝ≥0∞) ^ _), ENNReal.rpow_mul_rpow_one_sub _ hθ.1 hθ.2,
-      mul_assoc]
-  have hprev : AEStronglyMeasurable (fun t ↦ prev _ (u t)) ν := by
-    simpa only [prevL_apply] using (prevL _).continuous.comp_aestronglyMeasurable hu
-  have hD : AEStronglyMeasurable (fun t ↦ weakFDeriv _ (u t)) ν := by
-    simpa only [weakFDerivL_apply] using (weakFDerivL _).continuous.comp_aestronglyMeasurable hu
-  have key := eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow_of_ae_le (p₀ := ∞) (p₁ := 2) (p := r) hθ
-    (by simpa [hr, div_eq_mul_inv] using ENNReal.ofReal_div_of_pos (x := θ) two_pos)
-    hg (hprev.const_smul (C : ℝ)) (hD.const_smul (C : ℝ)) (h.mono fun t ht ↦ ?_)
-  · rwa [eLpNorm_const_smul, eLpNorm_const_smul, hC, hmul] at key
-  · rwa [Pi.smul_apply, Pi.smul_apply, eNorm_smul, eNorm_smul, hC, hmul]
 
 /-- **Parabolic interpolation in `L^{2 + 4/d}`** in dimension `d ≥ 2`. An almost everywhere strongly
 measurable family `u(t)` in `H¹(E, F)`, indexed by a measure space, with `u ∈ L^∞(L²)` and
@@ -277,9 +188,14 @@ theorem memLp_lpEmbeddingL_comp (hd : 2 ≤ finrank ℝ E)
     congr 1
     field_simp
     ring
-  refine memLp_iff.2 ((eLpNorm_le_mul_eLpNorm_prev_rpow_mul_eLpNorm_weakFDeriv_rpow_of_ae_le hθ hr
-    hu ((lpEmbeddingL hd hq).continuous.comp_aestronglyMeasurable hu)
-    (.of_forall fun t ↦ lpEmbeddingL_apply hd hq (u t) ▸ eNorm_toLp_prev_le hd hq (u t))).trans_lt
+  refine memLp_iff.2 ((eLpNorm_le_mul_eLpNorm_rpow_mul_eLpNorm_rpow_of_ae_le (p₀ := ∞) (p₁ := 2) hθ
+    (by simpa [hr, div_eq_mul_inv] using
+      ENNReal.ofReal_div_of_pos (x := finrank ℝ E / (finrank ℝ E + 2)) two_pos)
+    ((lpEmbeddingL hd hq).continuous.comp_aestronglyMeasurable hu)
+    (by simpa only [prevL_apply] using (prevL _).continuous.comp_aestronglyMeasurable hu)
+    (by simpa only [weakFDerivL_apply] using
+      (weakFDerivL _).continuous.comp_aestronglyMeasurable hu)
+    (.of_forall fun t ↦ eNorm_lpEmbeddingL_apply_le hd hq (u t))).trans_lt
     (ENNReal.mul_lt_top (ENNReal.mul_lt_top ENNReal.coe_lt_top ?_) ?_))
   · exact ENNReal.rpow_lt_top_of_nonneg (sub_nonneg.2 hθ.2) hu2.eLpNorm_ne_top
   · exact ENNReal.rpow_lt_top_of_nonneg hθ.1 hU.eLpNorm_ne_top
