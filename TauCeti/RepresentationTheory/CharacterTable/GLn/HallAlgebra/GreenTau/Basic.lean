@@ -9,6 +9,8 @@ public import TauCeti.NumberTheory.MulChar.ThetaChar
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Torus
 
 import TauCeti.Algebra.GroupWithZero.Basic
+import TauCeti.Algebra.Polynomial.Coeff.Basic
+import TauCeti.Algebra.Polynomial.Normalize
 import TauCeti.FieldTheory.Finite.Irreducible
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Cuspidal.Product
 
@@ -65,8 +67,8 @@ characters needs a separate character argument.
   `TauCeti.HallAlgebra.rankInner_greenTau`: orthonormality,
   `⟨τ_P, τ_S⟩_{deg P} = if normalize P = normalize S then 1 else 0` (and `if P = S then 1 else 0`
   for monic `P, S`).
-* `TauCeti.HallAlgebra.mulAdjoint_greenTau_prod_eq_zero`: `∂_{deg P, τ_P} (∏ Q ∈ s, τ_Q) = 0` when
-  `P ∉ s`.
+* `TauCeti.HallAlgebra.mulAdjoint_greenTau_prod_eq_zero`: `∂_{deg P, τ_P} (∏_{Q ∈ s} τ_Q) = 0` for
+  a multiset `s` of irreducibles none of which is associate to `P`.
 * `TauCeti.HallAlgebra.rankInner_prod_greenTau`: orthonormality
   `⟨∏ P ∈ s, τ_P, ∏ Q ∈ t, τ_Q⟩_{∑ P ∈ s, deg P} = if s = t then 1 else 0`.
 * `TauCeti.HallAlgebra.mulAdjoint_greenTau_constOne_eq_zero`: if `P(1) ≠ 0`, then
@@ -194,11 +196,7 @@ theorem greenTau_eq (T : MulChar K ℂ) {P : k[X]} (hP : Irreducible P)
 @[simp]
 theorem greenTau_normalize [DecidableEq k] (T : MulChar K ℂ) (P : k[X]) :
     greenTau T (normalize P) = greenTau T P := by
-  have h_pred : (fun x : K ↦ aeval x (normalize P) = 0) = (fun x : K ↦ aeval x P = 0) := by
-    ext x
-    rw [normalize_apply, map_mul, mul_eq_zero,
-      or_iff_left ((Units.isUnit (normUnit P)).map (aeval x)).ne_zero]
-  simp only [greenTau, natDegree_normalize, h_pred]
+  simp only [greenTau, natDegree_normalize, aeval_normalize_eq_zero_iff]
 
 /-! ### Orthonormality
 
@@ -257,24 +255,20 @@ private theorem rankInner_greenTau_eq_sum [DecidableEq K] {L : Type*} [Field L] 
   simp_rw [h_conj]
   exact T.expect_units_conj_thetaChar_mul_thetaChar (φ : L →* K) φ.injective hT hx1 hyi
 
-/-- **Orthonormality of Green's cuspidal functions up to associates.** Let `K` be an extension of
-the finite field `k` and `T` a multiplicative character of `K`, injective on the
-`(|k| ^ deg P - 1)`-th roots of unity. For irreducible `P` and `S` in `k[X]` with nonzero constant
-terms, such that `P` has a root in `K` (for instance, `K` algebraically closed),
-`⟨τ_P, τ_S⟩_{deg P}` is `1` if `normalize P = normalize S` and `0` otherwise. -/
-theorem rankInner_greenTau_eq_ite_normalize
-    (hT : Set.InjOn T {x | x ^ (Nat.card k ^ P.natDegree - 1) = 1})
-    (hP : Irreducible P) (hP0 : P.coeff 0 ≠ 0) (hPK : ∃ x : K, aeval x P = 0)
-    {S : k[X]} (hS : Irreducible S) (hS0 : S.coeff 0 ≠ 0) :
-    rankInner P.natDegree (greenTau T P) (greenTau T S) =
-      if normalize P = normalize S then 1 else 0 := by
+/-- **Orthonormality of Green's cuspidal functions.** Let `K` be an extension of the finite field
+`k` and `T` a multiplicative character of `K`, injective on the `(|k| ^ deg P - 1)`-th roots of
+unity. For monic irreducible `P` and `S` in `k[X]` with nonzero constant terms, such that `P` has a
+root in `K` (for instance, `K` algebraically closed), `⟨τ_P, τ_S⟩_{deg P}` is `1` if `P = S` and
+`0` otherwise. -/
+theorem rankInner_greenTau (hT : Set.InjOn T {x | x ^ (Nat.card k ^ P.natDegree - 1) = 1})
+    (hP : Irreducible P) (hPm : P.Monic) (hP0 : P.coeff 0 ≠ 0) (hPK : ∃ x : K, aeval x P = 0)
+    {S : k[X]} (hS : Irreducible S) (hSm : S.Monic) (hS0 : S.coeff 0 ≠ 0) :
+    rankInner P.natDegree (greenTau T P) (greenTau T S) = if P = S then 1 else 0 := by
   classical
   -- If `deg S ≠ deg P`, then `τ_S` lives in another rank.
   by_cases hdeg : S.natDegree = P.natDegree
   swap
-  · have hPS : normalize P ≠ normalize S := fun h ↦
-      hdeg (by rw [← natDegree_normalize (p := S), ← h, natDegree_normalize])
-    rw [ite_eq_right hPS]
+  · rw [ite_eq_right (fun h : P = S ↦ hdeg (congrArg natDegree h.symm))]
     exact rankInner_eq_zero_of_right _ fun c hc ↦
       greenTau_eq_zero_of_dim_ne T S (hc.trans_ne (Ne.symm hdeg))
   -- Compute with `L = k[X] / (P)`, embedded in `K` by a root `x` of `P`. As `S` has degree
@@ -289,23 +283,16 @@ theorem rankInner_greenTau_eq_ite_normalize
   have hy : aeval (φ y') S = 0 := by rw [aeval_algHom_apply, hy', map_zero]
   rw [rankInner_greenTau_eq_sum φ hL hT hP hP0 hS hS0 hdeg hx hy]
   -- The sum counts `x` among the roots `y ^ q ^ i` of `S`. Being separable, `S` has `x` as a
-  -- simple root if `normalize P = normalize S`, and not as a root otherwise.
-  have h_count : ((S.aroots K).count x : ℂ) = if normalize P = normalize S then 1 else 0 := by
+  -- simple root if `P = S`, and not as a root otherwise.
+  have h_count : ((S.aroots K).count x : ℂ) = if P = S then 1 else 0 := by
     split_ifs with hPS
-    · have hxS : aeval x S = 0 := by
-        obtain ⟨u, hu⟩ := (normalize_eq_normalize_iff.mp hPS).left
-        rw [hu, map_mul, hx, zero_mul]
-      have h_nodup : (S.aroots K).Nodup :=
-        nodup_roots (PerfectField.separable_of_irreducible hS).map
-      rw [Multiset.count_eq_one_of_mem h_nodup (by simp [hS.ne_zero, hxS]), Nat.cast_one]
+    · subst hPS
+      have h_nodup : (P.aroots K).Nodup :=
+        nodup_roots (PerfectField.separable_of_irreducible hP).map
+      rw [Multiset.count_eq_one_of_mem h_nodup (by simp [hP.ne_zero, hx]), Nat.cast_one]
     · refine Nat.cast_eq_zero.2 (Multiset.count_eq_zero.2 fun h_mem ↦ hPS ?_)
-      have hxP' : aeval x (normalize P) = 0 := by rw [normalize_apply, map_mul, hx, zero_mul]
-      have hxS' : aeval x (normalize S) = 0 := by
-        rw [normalize_apply, map_mul, (mem_aroots.1 h_mem).2, zero_mul]
-      rw [minpoly.eq_of_irreducible_of_monic ((associated_normalize P).irreducible hP) hxP'
-          (monic_normalize hP.ne_zero),
-        minpoly.eq_of_irreducible_of_monic ((associated_normalize S).irreducible hS) hxS'
-          (monic_normalize hS.ne_zero)]
+      rw [minpoly.eq_of_irreducible_of_monic hP hx hPm,
+        minpoly.eq_of_irreducible_of_monic hS (mem_aroots.1 h_mem).2 hSm]
   -- The indicator sum is the multiplicity of `x` in the multiset of conjugates `y ^ q ^ i`.
   have h_sum : (∑ i ∈ Finset.range S.natDegree, if x = φ y' ^ Nat.card k ^ i then 1 else 0 : ℂ) =
       ((Multiset.range S.natDegree).map fun i ↦ φ y' ^ Fintype.card k ^ i).count x := by
@@ -313,32 +300,48 @@ theorem rankInner_greenTau_eq_ite_normalize
       Multiset.count_map, Nat.card_eq_fintype_card]
   rw [← h_count, TauCeti.FiniteField.aroots_eq_map_pow_card_pow hS hy, ← h_sum, hdeg]
 
-/-- **Orthonormality of Green's cuspidal functions.** Let `K` be an extension of the finite field
-`k` and `T` a multiplicative character of `K`, injective on the `(|k| ^ deg P - 1)`-th roots of
-unity. For monic irreducible `P` and `S` in `k[X]` with nonzero constant terms, such that `P` has a
-root in `K` (for instance, `K` algebraically closed), `⟨τ_P, τ_S⟩_{deg P}` is `1` if `P = S` and
-`0` otherwise. -/
-theorem rankInner_greenTau (hT : Set.InjOn T {x | x ^ (Nat.card k ^ P.natDegree - 1) = 1})
-    (hP : Irreducible P) (hPm : P.Monic) (hP0 : P.coeff 0 ≠ 0) (hPK : ∃ x : K, aeval x P = 0)
-    {S : k[X]} (hS : Irreducible S) (hSm : S.Monic) (hS0 : S.coeff 0 ≠ 0) :
-    rankInner P.natDegree (greenTau T P) (greenTau T S) = if P = S then 1 else 0 := by
-  rw [rankInner_greenTau_eq_ite_normalize hT hP hP0 hPK hS hS0,
-    hPm.normalize_eq_self, hSm.normalize_eq_self]
+/-- **Orthonormality of Green's cuspidal functions up to associates.** Let `K` be an extension of
+the finite field `k` and `T` a multiplicative character of `K`, injective on the
+`(|k| ^ deg P - 1)`-th roots of unity. For irreducible `P` and `S` in `k[X]` with nonzero constant
+terms, such that `P` has a root in `K` (for instance, `K` algebraically closed),
+`⟨τ_P, τ_S⟩_{deg P}` is `1` if `normalize P = normalize S` and `0` otherwise. -/
+theorem rankInner_greenTau_eq_ite_normalize
+    (hT : Set.InjOn T {x | x ^ (Nat.card k ^ P.natDegree - 1) = 1})
+    (hP : Irreducible P) (hP0 : P.coeff 0 ≠ 0) (hPK : ∃ x : K, aeval x P = 0)
+    {S : k[X]} (hS : Irreducible S) (hS0 : S.coeff 0 ≠ 0) :
+    rankInner P.natDegree (greenTau T P) (greenTau T S) =
+      if normalize P = normalize S then 1 else 0 := by
+  rw [← natDegree_normalize (p := P), ← greenTau_normalize T P, ← greenTau_normalize T S]
+  exact rankInner_greenTau (by simpa only [natDegree_normalize] using hT)
+    ((associated_normalize P).irreducible hP) (monic_normalize hP.ne_zero)
+    (coeff_zero_ne_zero_of_dvd (associated_normalize P).symm.dvd hP0)
+    (hPK.imp fun x hx ↦ (aeval_normalize_eq_zero_iff x P).mpr hx)
+    ((associated_normalize S).irreducible hS) (monic_normalize hS.ne_zero)
+    (coeff_zero_ne_zero_of_dvd (associated_normalize S).symm.dvd hS0)
 
-/-- If `P` is monic irreducible with `P(0) ≠ 0`, a root in `K`, and `P ∉ s` for a finite set `s` of
-monic irreducibles with nonzero constant terms, then `∂_{deg P, τ_P} (∏ Q ∈ s, τ_Q) = 0` whenever
-`T` is injective on the `(|k| ^ deg P - 1)`-th roots of unity. -/
+/-- If `P` is irreducible with `P(0) ≠ 0`, a root in `K`, and `s` is a multiset of irreducibles
+with nonzero constant terms none of which is associate to `P`, then
+`∂_{deg P, τ_P} (∏_{Q ∈ s} τ_Q) = 0` whenever `T` is injective on the `(|k| ^ deg P - 1)`-th
+roots of unity. -/
 theorem mulAdjoint_greenTau_prod_eq_zero
     (hT : Set.InjOn T {x | x ^ (Nat.card k ^ P.natDegree - 1) = 1})
-    (hP : Irreducible P) (hPm : P.Monic) (hP0 : P.coeff 0 ≠ 0) (hPK : ∃ x : K, aeval x P = 0)
-    {s : Finset k[X]} (hs : ∀ Q ∈ s, Irreducible Q ∧ Q.Monic ∧ Q.coeff 0 ≠ 0) (hPs : P ∉ s) :
-    mulAdjoint P.natDegree (greenTau T P) (∏ Q ∈ s, greenTau T Q) = 0 := by
-  rw [mulAdjoint_prod_of_isCuspidal ((isCuspidal_greenTau T P).rankPart _) hP.natDegree_pos.ne' s
-    fun Q _ ↦ isCuspidal_greenTau T Q]
-  refine Finset.sum_eq_zero fun Q hQ ↦ ?_
-  obtain ⟨hQ_irred, hQ_monic, hQ0⟩ := hs Q hQ
-  rw [rankInner_greenTau hT hP hPm hP0 hPK hQ_irred hQ_monic hQ0,
-    ite_eq_right (fun h : P = Q ↦ hPs (h ▸ hQ)), zero_smul]
+    (hP : Irreducible P) (hP0 : P.coeff 0 ≠ 0) (hPK : ∃ x : K, aeval x P = 0)
+    {s : Multiset k[X]}
+    (hs : ∀ Q ∈ s, Irreducible Q ∧ Q.coeff 0 ≠ 0 ∧ normalize P ≠ normalize Q) :
+    mulAdjoint P.natDegree (greenTau T P) (s.map (greenTau T)).prod = 0 := by
+  induction s using Multiset.induction with
+  | empty =>
+    simpa using mulAdjoint_mul (isCuspidal_greenTau T P) hP.natDegree_pos.ne' 1 1
+  | cons Q s ih =>
+    obtain ⟨hQ, hQ0, hPQ⟩ := hs Q (Multiset.mem_cons_self Q s)
+    have h_inner : rankInner P.natDegree (greenTau T P) (greenTau T Q) = 0 := by
+      rw [rankInner_greenTau_eq_ite_normalize hT hP hP0 hPK hQ hQ0, ite_eq_right hPQ]
+    have h_tail : mulAdjoint P.natDegree (greenTau T P) (s.map (greenTau T)).prod = 0 :=
+      ih fun R hR ↦ hs R (Multiset.mem_cons_of_mem hR)
+    rw [Multiset.map_cons, Multiset.prod_cons,
+      mulAdjoint_mul (isCuspidal_greenTau T P) hP.natDegree_pos.ne',
+      mulAdjoint_of_isCuspidal (isCuspidal_greenTau T Q) hP.natDegree_pos.ne']
+    simp [h_inner, h_tail]
 
 /-- **Orthonormality of parabolic products of Green's cuspidal functions.** For finite sets `s, t`
 of monic irreducibles over `k` with nonzero constant terms, such that every `P ∈ s` has a root in

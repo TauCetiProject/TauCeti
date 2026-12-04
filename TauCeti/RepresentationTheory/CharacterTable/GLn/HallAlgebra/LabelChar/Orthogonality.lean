@@ -73,31 +73,13 @@ theorem mulAdjoint_greenTau_labelChar_eq_zero {P c : k[X]}
     (hP : Irreducible P) (hP0 : P.coeff 0 ≠ 0)
     (hPK : ∃ x : K, aeval x P = 0) (hc0 : c.coeff 0 ≠ 0) (hnd : ¬ P ∣ c) :
     mulAdjoint P.natDegree (greenTau T P) (labelChar T c) = 0 := by
-  have hc : c ≠ 0 := ne_zero_of_coeff_ne_zero hc0
-  rw [labelChar_apply_of_ne_zero T hc]
-  suffices ∀ s : Multiset k[X],
-      (∀ Q ∈ s, Irreducible Q ∧ Q.coeff 0 ≠ 0 ∧ normalize P ≠ normalize Q) →
-      mulAdjoint P.natDegree (greenTau T P) (s.map (greenTau T)).prod = 0 by
-    -- `labelChar_apply_of_ne_zero` uses `Classical.propDecidable` inside `normalizedFactors c`,
-    -- whereas the ambient section supplies `[DecidableEq k]`.
-    convert this (normalizedFactors c) fun Q hQ ↦ ?_
-    have hQdvd : Q ∣ c := dvd_of_mem_normalizedFactors hQ
-    exact ⟨irreducible_of_normalized_factor Q hQ, coeff_zero_ne_zero_of_dvd hQdvd hc0,
-      fun h ↦ hnd ((normalize_eq_normalize_iff.mp h).left.trans hQdvd)⟩
-  intro s hs
-  induction s using Multiset.induction with
-  | empty =>
-    simpa using mulAdjoint_mul (isCuspidal_greenTau T P) hP.natDegree_pos.ne' 1 1
-  | cons Q s ih =>
-    obtain ⟨hQ, hQ0, hPQ⟩ := hs Q (Multiset.mem_cons_self Q s)
-    have h_inner : rankInner P.natDegree (greenTau T P) (greenTau T Q) = 0 := by
-      rw [rankInner_greenTau_eq_ite_normalize hT hP hP0 hPK hQ hQ0, ite_eq_right hPQ]
-    have h_tail : mulAdjoint P.natDegree (greenTau T P) (s.map (greenTau T)).prod = 0 :=
-      ih fun R hR ↦ hs R (Multiset.mem_cons_of_mem hR)
-    rw [Multiset.map_cons, Multiset.prod_cons,
-      mulAdjoint_mul (isCuspidal_greenTau T P) hP.natDegree_pos.ne',
-      mulAdjoint_of_isCuspidal (isCuspidal_greenTau T Q) hP.natDegree_pos.ne']
-    simp [h_inner, h_tail]
+  rw [labelChar_apply_of_ne_zero T (ne_zero_of_coeff_ne_zero hc0)]
+  -- `labelChar_apply_of_ne_zero` uses `Classical.propDecidable` inside `normalizedFactors c`,
+  -- whereas the ambient section supplies `[DecidableEq k]`.
+  convert mulAdjoint_greenTau_prod_eq_zero hT hP hP0 hPK (s := normalizedFactors c) fun Q hQ ↦ ?_
+  have hQdvd : Q ∣ c := dvd_of_mem_normalizedFactors hQ
+  exact ⟨irreducible_of_normalized_factor Q hQ, coeff_zero_ne_zero_of_dvd hQdvd hc0,
+    fun h ↦ hnd ((normalize_eq_normalize_iff.mp h).left.trans hQdvd)⟩
 
 /-- If `P` is an irreducible polynomial with `P(0) ≠ 0` and a root in `K`, `T` is injective on
 `{x | x ^ (|k| ^ deg P - 1) = 1}`, and `c` has nonzero constant term and is not divisible by `P`,
@@ -108,22 +90,18 @@ theorem mulAdjoint_greenTau_labelChar_pow_mul {P c : k[X]}
     (hPK : ∃ x : K, aeval x P = 0) (hc0 : c.coeff 0 ≠ 0) (hnd : ¬ P ∣ c) (m : ℕ) :
     mulAdjoint P.natDegree (greenTau T P) (labelChar T (P ^ (m + 1) * c)) =
       (m + 1 : ℂ) • labelChar T (P ^ m * c) := by
-  have h_step (n : ℕ) :
-      labelChar T (P ^ (n + 1) * c) = greenTau T P * labelChar T (P ^ n * c) := by
-    rw [pow_succ', mul_assoc, map_mul, labelChar_eq_greenTau T hP]
   have h_self : rankInner P.natDegree (greenTau T P) (greenTau T P) = 1 := by
     rw [rankInner_greenTau_eq_ite_normalize hT hP hP0 hPK hP hP0, ite_eq_left rfl]
-  induction m with
-  | zero =>
-    rw [h_step 0, mulAdjoint_mul (isCuspidal_greenTau T P) hP.natDegree_pos.ne',
-      mulAdjoint_of_isCuspidal (isCuspidal_greenTau T P) hP.natDegree_pos.ne']
-    simp [h_self, mulAdjoint_greenTau_labelChar_eq_zero T hT hP hP0 hPK hc0 hnd]
-  | succ m ih =>
-    rw [h_step (m + 1), mulAdjoint_mul (isCuspidal_greenTau T P) hP.natDegree_pos.ne',
-      mulAdjoint_of_isCuspidal (isCuspidal_greenTau T P) hP.natDegree_pos.ne', ih,
-      mul_smul_comm, ← h_step m]
-    simp [h_self]
-    module
+  let D := mulAdjointDerivation ((isCuspidal_greenTau T P).rankPart _) hP.natDegree_pos.ne'
+  rw [map_mul, map_pow, labelChar_eq_greenTau T hP,
+    ← mulAdjointDerivation_apply ((isCuspidal_greenTau T P).rankPart _) hP.natDegree_pos.ne',
+    D.leibniz, D.leibniz_pow]
+  simp only [D, mulAdjointDerivation_apply,
+    mulAdjoint_greenTau_labelChar_eq_zero T hT hP hP0 hPK hc0 hnd,
+    mulAdjoint_of_isCuspidal (isCuspidal_greenTau T P) hP.natDegree_pos.ne', h_self, smul_eq_mul,
+    mul_zero, zero_add, one_smul, mul_one, Nat.add_sub_cancel, map_mul, map_pow,
+    labelChar_eq_greenTau T hP, ← Nat.cast_smul_eq_nsmul ℂ, Nat.cast_add, Nat.cast_one,
+    smul_mul_assoc, mul_comm (labelChar T c)]
 
 /-- If `P` is an irreducible polynomial with `P(0) ≠ 0` and a root in `K`, `T` is injective on
 `{x | x ^ (|k| ^ deg P - 1) = 1}`, and `c` has nonzero constant term and is not divisible by `P`,
@@ -207,26 +185,27 @@ theorem rankInner_labelChar {c c' : k[X]}
       by_cases hPdvd : P ∣ c'
       · obtain ⟨e, d', hnd', rfl⟩ := WfDvdMonoid.max_power_factor hc'_monic.ne_zero hP
         obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (n := e) (by rintro rfl; simp_all)
+        have h_ih : rankInner d.natDegree (labelChar T d) (labelChar T (P ^ m * d')) =
+            if d = P ^ m * d' then 1 else 0 := ih d.natDegree
+          (by have := hPm.natDegree_mul hd_monic; have := hP.natDegree_pos; omega)
+          (fun Q hQ hQd ↦ hT Q hQ (hQd.mul_left P)) hd_monic hc_sq.of_mul_right
+          (coeff_zero_ne_zero_of_dvd (dvd_mul_left d P) hc0) (fun Q hQ hQd ↦ hcK Q hQ
+            (hQd.mul_left P)) ((hPm.pow m).mul ((hPm.pow _).of_mul_monic_left hc'_monic))
+          (coeff_zero_ne_zero_of_dvd (mul_dvd_mul_right (pow_dvd_pow P m.le_succ) d') hc'0) rfl
         rw [mulAdjoint_greenTau_labelChar_pow_mul T hTP hP hP0 (hcK P hP (dvd_mul_right P d))
-            (coeff_zero_ne_zero_of_dvd (dvd_mul_left d' _) hc'0) hnd' m, rankInner_smul_right,
-          ih _ (by have := hPm.natDegree_mul hd_monic; have := hP.natDegree_pos; omega)
-            (fun Q hQ hQd ↦ hT Q hQ (hQd.mul_left P)) hd_monic hc_sq.of_mul_right
-            (coeff_zero_ne_zero_of_dvd (dvd_mul_left d P) hc0)
-            (fun Q hQ hQd ↦ hcK Q hQ (hQd.mul_left P))
-            ((hPm.pow m).mul ((hPm.pow _).of_mul_monic_left hc'_monic))
-            (coeff_zero_ne_zero_of_dvd (mul_dvd_mul_right (pow_dvd_pow P m.le_succ) d') hc'0) rfl]
+          (coeff_zero_ne_zero_of_dvd (dvd_mul_left d' _) hc'0) hnd' m, rankInner_smul_right, h_ih]
         cases m with
         | zero => simp [hP.ne_zero]
         | succ m =>
           have hne : d ≠ P ^ (m + 1) * d' := fun h ↦
-            (hP.isRelPrime_iff_not_dvd.mp (squarefree_mul_iff.mp hc_sq).left)
+            hP.isRelPrime_iff_not_dvd.mp (squarefree_mul_iff.mp hc_sq).left
               (h ▸ dvd_mul_of_dvd_left (dvd_pow_self P (Nat.succ_ne_zero m)) d')
           rw [ite_eq_right hne, mul_zero, ite_eq_right fun h ↦
             hne (mul_left_cancel₀ hP.ne_zero (by simpa [pow_succ', mul_assoc] using h))]
       · -- `¬ P ∣ c'`: `∂_{deg P, τ_P} Ξ_{c'} = 0` and `P * d ≠ c'`.
         rw [mulAdjoint_greenTau_labelChar_eq_zero T hTP hP hP0 (hcK P hP (dvd_mul_right P d))
-            hc'0 hPdvd, ite_eq_right fun h : P * d = c' ↦ hPdvd (h ▸ dvd_mul_right P d)]
-        exact rankInner_eq_zero_of_right _ fun _ _ ↦ zero_apply _
+          hc'0 hPdvd, ite_eq_right fun h : P * d = c' ↦ hPdvd (h ▸ dvd_mul_right P d),
+          rankInner_eq_zero_of_right _ fun _ _ ↦ zero_apply _]
 /-- **Orthonormality of Green's class functions `Ξ_c` up to associates.** Let `c, c' ∈ k[X]` have
 nonzero constant terms, and assume `c` is squarefree and for every irreducible factor `P` of `c`,
 `T` is injective on `{x | x ^ (|k| ^ deg P - 1) = 1}` and `P` has a root in `K`. Then
