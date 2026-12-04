@@ -7,11 +7,11 @@ module
 
 public import Mathlib.LinearAlgebra.Dimension.DivisionRing
 public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
+public import TauCeti.Algebra.Category.ModuleCat.Filtration.Finrank
 public import TauCeti.Algebra.Category.ModuleCat.Finrank
 public import TauCeti.Algebra.Homology.ModuleCat.Finrank
 public import TauCeti.Algebra.Homology.SpectralSequence.Convergence.Basic
 public import TauCeti.Algebra.Homology.SpectralSequence.LimitPage
-public import TauCeti.CategoryTheory.Filtration.Concentrated
 import TauCeti.Algebra.Homology.SpectralSequence.ModuleCat
 
 /-!
@@ -24,25 +24,25 @@ with equality exactly when both differentials at that degree vanish
 (`HomologicalComplex.finrank_homology_eq_finrank_X_iff`). So at a position `pq` whose object
 on the page `r` is finite-dimensional, the dimensions on the pages `r' ≥ r` decrease, and the page
 of least dimension is one from which `E` stabilises at `pq`
-(`CategoryTheory.SpectralSequence.exists_stabilisesAt_of_finite`). Hence the limit page has
+(`CategoryTheory.SpectralSequence.exists_stabilisesAt_of_module_finite`). Hence the limit page has
 dimension at most that of the page `r`, with equality exactly when `E` stabilises at `pq` from the
 page `r`, that is, when every differential of every page `r' ≥ r` leaving or entering `pq`
 vanishes (`CategoryTheory.SpectralSequence.finrank_limitPage_le`,
 `CategoryTheory.SpectralSequence.finrank_limitPage_eq_iff`).
 
-An exhaustive separated filtration of a vector space whose graded pieces are finite-dimensional and
-vanish outside a finite set `s` is finite, the space is finite-dimensional and its dimension is the
-sum of those of the graded pieces
-(`CategoryTheory.FilteredObject.finite_and_finrank_eq_sum_finrank_gr`).
-
-For a cohomological spectral sequence converging in degree `n`, with every `E_r^{p,n-p}`
-finite-dimensional and zero for `p ∉ s`, this gives the dimension count of
-`H^n = Σ_p dim E_∞^{p,n-p} ≤ Σ_p dim E_r^{p,n-p}`
+Consider a spectral sequence converging in degree `n` for a bidegree assignment `A`, with every
+`E_r^{pq}` of total degree `A.deg pq = n` finite-dimensional and zero outside a finite set `t`.
+The graded pieces of `H^n` are then those of the limit page, so the dimension of a finitely
+filtered vector space (`CategoryTheory.FilteredObject.finite_and_finrank_eq_sum_finrank_gr`)
+gives the dimension count `dim H^n = Σ_{pq ∈ t} dim E_∞^{pq} ≤ Σ_{pq ∈ t} dim E_r^{pq}`
 (`CategoryTheory.SpectralSequence.Convergence.finrank_abutment_eq_sum_finrank_gr`,
 `CategoryTheory.SpectralSequence.Convergence.finrank_gr_eq_finrank_limitPage`,
 `CategoryTheory.SpectralSequence.Convergence.finrank_abutment_le_sum`), with equality exactly when
 every differential of every page `r' ≥ r` leaving or entering a position of total degree `n`
-vanishes (`CategoryTheory.SpectralSequence.Convergence.finrank_abutment_eq_sum_iff`).
+vanishes (`CategoryTheory.SpectralSequence.Convergence.finrank_abutment_eq_sum_iff`). For a
+cohomological spectral sequence (`TauCeti.BidegreeAssignment.cohomological`) the positions of total
+degree `n` are the `(p, n - p)`, and this is
+`dim H^n = Σ_p dim E_∞^{p,n-p} ≤ Σ_p dim E_r^{p,n-p}`.
 
 ## References
 
@@ -58,23 +58,6 @@ open CategoryTheory Limits Opposite Module
 universe v u
 
 variable {K : Type u} [DivisionRing K]
-
-namespace HomologicalComplex
-
-/-- In a homological complex of vector spaces, the homology in degree `i` has the dimension of the
-finite-dimensional term `C.X i` exactly when the differentials into and out of degree `i`
-vanish. -/
-theorem finrank_homology_eq_finrank_X_iff {ι : Type*} {c : ComplexShape ι}
-    (C : HomologicalComplex (ModuleCat.{v} K) c) (i : ι) [Module.Finite K (C.X i)] :
-    finrank K (C.homology i) = finrank K (C.X i) ↔ C.dTo i = 0 ∧ C.dFrom i = 0 := by
-  refine ⟨fun h ↦ ?_, fun h ↦ C.finrank_homology_eq_finrank_X_of_d_eq_zero i h.1 h.2⟩
-  have hX := C.finrank_X_eq_finrank_range_add_finrank_homology_add rfl rfl (j := i)
-  have h₁ : LinearMap.range (C.d (c.prev i) i).hom = ⊥ := Submodule.finrank_eq_zero.1 (by lia)
-  have h₂ : LinearMap.range (C.d i (c.next i)).hom = ⊥ := Submodule.finrank_eq_zero.1 (by lia)
-  exact ⟨ModuleCat.hom_ext (LinearMap.range_eq_bot.1 h₁),
-    ModuleCat.hom_ext (LinearMap.range_eq_bot.1 h₂)⟩
-
-end HomologicalComplex
 
 namespace CategoryTheory.SpectralSequence
 
@@ -125,7 +108,7 @@ private lemma stabilisesAt_of_forall_finrank_eq {s : ℤ} (hs : r₀ ≤ s) (pq 
 /-- **Finite-dimensional positions stabilise.** If the object at `pq` of the page `r` is
 finite-dimensional, there is a page `s ≥ r` of least dimension at `pq` among the pages `t ≥ r`, and
 `E` stabilises at `pq` from the page `s`. -/
-theorem exists_stabilisesAt_of_finite {r : ℤ} (hr : r₀ ≤ r) (pq : κ)
+theorem exists_stabilisesAt_of_module_finite {r : ℤ} (hr : r₀ ≤ r) (pq : κ)
     [Module.Finite K ((E.page r hr).X pq)] :
     ∃ s, ∃ hrs : r ≤ s, E.StabilisesAt pq s (hr.trans hrs) ∧
       ∀ t (hrt : r ≤ t), finrank K ((E.page s (hr.trans hrs)).X pq) ≤
@@ -143,7 +126,7 @@ theorem exists_stabilisesAt_of_finite {r : ℤ} (hr : r₀ ≤ r) (pq : κ)
 finite-dimensional. -/
 theorem finite_limitPage {r : ℤ} (hr : r₀ ≤ r) (pq : κ) [Module.Finite K ((E.page r hr).X pq)] :
     Module.Finite K (E.limitPage pq) := by
-  obtain ⟨s, hrs, hstab, -⟩ := E.exists_stabilisesAt_of_finite hr pq
+  obtain ⟨s, hrs, hstab, -⟩ := E.exists_stabilisesAt_of_module_finite hr pq
   have := E.finite_page_X_of_le hr ‹_› s hrs
   exact Module.Finite.equiv (E.limitPageIsoPageX pq s _ hstab).toLinearEquiv.symm
 
@@ -151,7 +134,7 @@ theorem finite_limitPage {r : ℤ} (hr : r₀ ≤ r) (pq : κ) [Module.Finite K 
 finite-dimensional, the limit page has dimension at most that of the page `r`. -/
 theorem finrank_limitPage_le {r : ℤ} (hr : r₀ ≤ r) (pq : κ) [Module.Finite K ((E.page r hr).X pq)] :
     finrank K (E.limitPage pq) ≤ finrank K ((E.page r hr).X pq) := by
-  obtain ⟨s, hrs, hstab, -⟩ := E.exists_stabilisesAt_of_finite hr pq
+  obtain ⟨s, hrs, hstab, -⟩ := E.exists_stabilisesAt_of_module_finite hr pq
   rw [(E.limitPageIsoPageX pq s _ hstab).toLinearEquiv.finrank_eq]
   exact E.finrank_page_le_of_le hr pq s hrs
 
@@ -162,208 +145,139 @@ theorem finrank_limitPage_eq_iff {r : ℤ} (hr : r₀ ≤ r) (pq : κ)
     [Module.Finite K ((E.page r hr).X pq)] :
     finrank K (E.limitPage pq) = finrank K ((E.page r hr).X pq) ↔ E.StabilisesAt pq r hr := by
   refine ⟨fun h ↦ ?_, fun h ↦ (E.limitPageIsoPageX pq r hr h).toLinearEquiv.finrank_eq⟩
-  obtain ⟨s, hrs, hstab, hmin⟩ := E.exists_stabilisesAt_of_finite hr pq
+  obtain ⟨s, hrs, hstab, hmin⟩ := E.exists_stabilisesAt_of_module_finite hr pq
   rw [(E.limitPageIsoPageX pq s _ hstab).toLinearEquiv.finrank_eq] at h
   exact E.stabilisesAt_of_forall_finrank_eq hr pq fun t hrt ↦
     le_antisymm (E.finrank_page_le_of_le hr pq t hrt) (h ▸ hmin t hrt)
 
 end CategoryTheory.SpectralSequence
 
-namespace CategoryTheory.FilteredObject
-
-variable (F : FilteredObject (ModuleCat.{v} K) ℤᵒᵖ) (s : Finset ℤ)
-  (hzero : ∀ p ∉ s, IsZero ((gr (C := ModuleCat.{v} K) p).obj F))
-  (hfin : ∀ p ∈ s, Module.Finite K ((gr (C := ModuleCat.{v} K) p).obj F))
-
-include hzero hfin
-
-/-- The steps `F^p` below a zero step are finite-dimensional, of dimension the sum of the
-dimensions of the graded pieces `gr^q` with `q ≥ p`. -/
-private lemma finite_and_finrank_step {b : ℤ} (hb : F.step (op b) = ⊥) (p : ℤ) (hpb : p ≤ b) :
-    Module.Finite K (F.filtration.obj (op p)) ∧
-      finrank K (F.filtration.obj (op p)) =
-        ∑ q ∈ s, if p ≤ q then finrank K ((gr (C := ModuleCat.{v} K) q).obj F) else 0 := by
-  have hgr (q : ℤ) : Module.Finite K ((gr (C := ModuleCat.{v} K) q).obj F) := by
-    by_cases hq : q ∈ s
-    · exact hfin q hq
-    · have := ModuleCat.subsingleton_of_isZero (hzero q hq)
-      infer_instance
-  induction p, hpb using Int.leInductionDown with
-  | base =>
-    have hz := (F.step_eq_bot_iff _).1 hb
-    have := ModuleCat.subsingleton_of_isZero hz
-    refine ⟨inferInstance, ?_⟩
-    rw [finrank_zero_of_subsingleton]
-    refine (Finset.sum_eq_zero fun q _ ↦ ?_).symm
-    by_cases hbq : b ≤ q
-    · simp only [hbq, ↓reduceIte]
-      exact ModuleCat.finrank_eq_zero_of_isZero
-        (@IsZero.of_epi _ _ _ _ _ ((grShortComplex q).obj F).g
-          (F.shortExact_grShortComplex q).epi_g
-          ((F.step_eq_bot_iff _).1 (F.step_eq_bot_of_le hbq hb)))
-    · simp only [hbq, ↓reduceIte]
-  | pred p _ ih =>
-    obtain ⟨hfin', hrank⟩ := ih
-    have hS := F.shortExact_grShortComplex (p - 1)
-    have h₁ : Module.Finite K ((grShortComplex (p - 1)).obj F).X₁ := by
-      change Module.Finite K (F.filtration.obj (op (p - 1 + 1)))
-      rwa [sub_add_cancel]
-    have h₃ : Module.Finite K ((grShortComplex (p - 1)).obj F).X₃ := hgr (p - 1)
-    have h₂ : Module.Finite K ((grShortComplex (p - 1)).obj F).X₂ := by
-      rw [← Module.rank_lt_aleph0_iff, hS.moduleCat_rank_eq_add]
-      exact Cardinal.add_lt_aleph0 (Module.rank_lt_aleph0 K _) (Module.rank_lt_aleph0 K _)
-    refine ⟨h₂, ?_⟩
-    have hadd := hS.moduleCat_finrank_eq_add
-    have hX₁ : finrank K ((grShortComplex (p - 1)).obj F).X₁ =
-        finrank K (F.filtration.obj (op p)) := by
-      change finrank K (F.filtration.obj (op (p - 1 + 1))) = _
-      rw [sub_add_cancel]
-    change finrank K ((grShortComplex (p - 1)).obj F).X₂ = _
-    rw [hadd, hX₁, hrank]
-    change _ + finrank K ((gr (C := ModuleCat.{v} K) (p - 1)).obj F) = _
-    have hgr' : finrank K ((gr (C := ModuleCat.{v} K) (p - 1)).obj F) =
-        ∑ q ∈ s, if q = p - 1 then finrank K ((gr (C := ModuleCat.{v} K) q).obj F) else 0 := by
-      rw [Finset.sum_ite_eq']
-      split_ifs with hp
-      · rfl
-      · exact ModuleCat.finrank_eq_zero_of_isZero (hzero _ hp)
-    rw [hgr', ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun q _ ↦ ?_
-    split_ifs <;> lia
-
-/-- **Dimension of a finitely filtered vector space.** An exhaustive separated filtration of a
-vector space whose graded pieces `gr^p` are finite-dimensional and vanish for `p ∉ s` has a
-finite-dimensional underlying space, of dimension the sum of the dimensions of the graded
-pieces. -/
-theorem finite_and_finrank_eq_sum_finrank_gr (hE : F.IsExhaustive) (hS : F.IsSeparated) :
-    Module.Finite K F.X ∧
-      finrank K F.X = ∑ p ∈ s, finrank K ((gr (C := ModuleCat.{v} K) p).obj F) := by
-  obtain ⟨a₀, ha₀⟩ := s.bddBelow
-  obtain ⟨b, hb⟩ := s.bddAbove
-  -- a lower bound of `s` at most `b + 1`
-  set a := min a₀ (b + 1)
-  have ha : a ∈ lowerBounds (s : Set ℤ) := fun q hq ↦ (min_le_left _ _).trans (ha₀ hq)
-  have hle : a ≤ b + 1 := min_le_right _ _
-  have htop : F.step (op a) = ⊤ := hE.step_eq_top_of_forall_isZero_gr fun p hp ↦
-    hzero p fun hps ↦ by have := ha hps; lia
-  have hbot : F.step (op (b + 1)) = ⊥ := hS.step_eq_bot_of_forall_isZero_gr fun p hp ↦
-    hzero p fun hps ↦ by have := hb hps; lia
-  obtain ⟨hfa, hra⟩ := F.finite_and_finrank_step s hzero hfin hbot a hle
-  have := (F.step_eq_top_iff _).1 htop
-  let e := (asIso (F.stepι (op a))).toLinearEquiv
-  refine ⟨Module.Finite.equiv e, ?_⟩
-  rw [← e.finrank_eq, hra]
-  exact Finset.sum_congr rfl fun q hq ↦ by simp only [ha hq, ↓reduceIte]
-
-end CategoryTheory.FilteredObject
-
 namespace CategoryTheory.SpectralSequence.Convergence
 
-variable {r₀ : ℤ}
-  {E : SpectralSequence (ModuleCat.{v} K) (fun r ↦ ComplexShape.up' ((r, 1 - r) : ℤ × ℤ)) r₀}
+variable {κ : Type*} {c : ℤ → ComplexShape κ} {r₀ : ℤ}
+  {E : SpectralSequence (ModuleCat.{v} K) c r₀} {A : TauCeti.BidegreeAssignment c r₀}
   {I : Set ℤ} {H : ℤ → FilteredObject (ModuleCat.{v} K) ℤᵒᵖ}
-  (V : E.Convergence (TauCeti.BidegreeAssignment.cohomological r₀) I H) {n : ℤ} (hn : n ∈ I)
+  (V : E.Convergence A I H) {n : ℤ} (hn : n ∈ I)
 
 include V hn
 
-/-- The comparison of `gr^p H^n` with the limit page `E_∞^{p,n-p}`. -/
-private noncomputable def grIsoLimitPage (p : ℤ) :
-    (FilteredObject.gr (C := ModuleCat.{v} K) p).obj (H n) ≅ E.limitPage (p, n - p) :=
-  (FilteredObject.gr (C := ModuleCat.{v} K) p).mapIso (eqToIso (by
-      simp only [TauCeti.BidegreeAssignment.cohomological_deg, add_sub_cancel])) ≪≫
-    (V.comparison (p, n - p)
-      (show p + (n - p) ∈ I from (add_sub_cancel p n).symm ▸ hn)).symm
+/-- The comparison of `gr^{A.fil pq} H^n` with the limit page at a position `pq` of total degree
+`n`. -/
+private noncomputable def grIsoLimitPage {pq : κ} (hpq : A.deg pq = n) :
+    (FilteredObject.gr (C := ModuleCat.{v} K) (A.fil pq)).obj (H n) ≅ E.limitPage pq :=
+  (FilteredObject.gr (C := ModuleCat.{v} K) (A.fil pq)).mapIso (eqToIso (congrArg H hpq.symm)) ≪≫
+    (V.comparison pq (show A.deg pq ∈ I from hpq ▸ hn)).symm
 
-/-- **The graded pieces of the abutment are the limit page.** For a cohomological spectral
-sequence of vector spaces converging in degree `n`, `gr^p H^n` has the dimension of
-`E_∞^{p,n-p}`. -/
-theorem finrank_gr_eq_finrank_limitPage (p : ℤ) :
-    finrank K ((FilteredObject.gr (C := ModuleCat.{v} K) p).obj (H n)) =
-      finrank K (E.limitPage (p, n - p)) :=
-  (V.grIsoLimitPage hn p).toLinearEquiv.finrank_eq
+/-- **The graded pieces of the abutment are the limit page.** For a spectral sequence of vector
+spaces converging in degree `n`, at a position `pq` of total degree `n` the graded piece
+`gr^{A.fil pq} H^n` has the dimension of `E_∞^{pq}`. -/
+theorem finrank_gr_eq_finrank_limitPage {pq : κ} (hpq : A.deg pq = n) :
+    finrank K ((FilteredObject.gr (C := ModuleCat.{v} K) (A.fil pq)).obj (H n)) =
+      finrank K (E.limitPage pq) :=
+  (V.grIsoLimitPage hn hpq).toLinearEquiv.finrank_eq
 
-variable {r : ℤ} (hr : r₀ ≤ r) (s : Finset ℤ)
-  (hfin : ∀ p ∈ s, Module.Finite K ((E.page r hr).X (p, n - p)))
-  (hzero : ∀ p ∉ s, IsZero ((E.page r hr).X (p, n - p)))
+variable {r : ℤ} (hr : r₀ ≤ r) (t : Finset κ) (ht : ∀ pq ∈ t, A.deg pq = n)
+  (hfin : ∀ pq ∈ t, Module.Finite K ((E.page r hr).X pq))
+  (hzero : ∀ pq, A.deg pq = n → pq ∉ t → IsZero ((E.page r hr).X pq))
 
 include hfin hzero
 
 omit V hn in
-/-- Every `E_r^{p,n-p}` is finite-dimensional. -/
-private lemma finite_page (p : ℤ) : Module.Finite K ((E.page r hr).X (p, n - p)) := by
-  by_cases hp : p ∈ s
-  · exact hfin p hp
-  · have := ModuleCat.subsingleton_of_isZero (hzero p hp)
-    infer_instance
+/-- Every `E_r^{pq}` of total degree `n` is finite-dimensional. -/
+private lemma finite_page {pq : κ} (hpq : A.deg pq = n) :
+    Module.Finite K ((E.page r hr).X pq) := by
+  by_cases hpt : pq ∈ t
+  · exact hfin pq hpt
+  · exact ModuleCat.finite_of_isZero (hzero pq hpq hpt)
 
-/-- The graded pieces `gr^p H^n` are finite-dimensional. -/
-private lemma finite_gr (p : ℤ) :
-    Module.Finite K ((FilteredObject.gr (C := ModuleCat.{v} K) p).obj (H n)) := by
-  have := finite_page (n := n) hr s hfin hzero p
-  have := E.finite_limitPage hr (p, n - p)
-  exact Module.Finite.equiv (V.grIsoLimitPage hn p).toLinearEquiv.symm
+/-- The graded pieces `gr^{A.fil pq} H^n` with `A.deg pq = n` are finite-dimensional. -/
+private lemma finite_gr {pq : κ} (hpq : A.deg pq = n) :
+    Module.Finite K ((FilteredObject.gr (C := ModuleCat.{v} K) (A.fil pq)).obj (H n)) := by
+  have := finite_page hr t hfin hzero hpq
+  have := E.finite_limitPage hr pq
+  exact Module.Finite.equiv (V.grIsoLimitPage hn hpq).toLinearEquiv.symm
 
 omit hfin in
-/-- The graded pieces `gr^p H^n` with `p ∉ s` vanish. -/
-private lemma isZero_gr_of_notMem (p : ℤ) (hp : p ∉ s) :
-    IsZero ((FilteredObject.gr (C := ModuleCat.{v} K) p).obj (H n)) :=
-  (E.isZero_limitPage_of_isZero_page_X (p, n - p) r hr (hzero p hp)).of_iso
-    (V.grIsoLimitPage hn p)
+/-- The graded pieces `gr^p H^n` with `p` not the filtration degree of a position of `t` vanish. -/
+private lemma isZero_gr_of_notMem (p : ℤ) (hp : p ∉ t.image A.fil) :
+    IsZero ((FilteredObject.gr (C := ModuleCat.{v} K) p).obj (H n)) := by
+  by_cases h : ∃ pq, A.fil pq = p ∧ A.deg pq = n
+  · obtain ⟨pq, rfl, hpq⟩ := h
+    have hpt : pq ∉ t := fun hpt ↦ hp (Finset.mem_image_of_mem _ hpt)
+    exact (E.isZero_limitPage_of_isZero_page_X pq r hr (hzero pq hpq hpt)).of_iso
+      (V.grIsoLimitPage hn hpq)
+  · exact V.isZero_gr n hn p h
 
-/-- **Dimension of the abutment.** For a cohomological spectral sequence of vector spaces
-converging in degree `n`, with every `E_r^{p,n-p}` finite-dimensional and zero for `p ∉ s`, the
+include ht
+
+/-- The abutment `H^n` is finite-dimensional, of dimension `Σ_{pq ∈ t} dim gr^{A.fil pq} H^n`. -/
+private lemma finite_and_finrank_abutment :
+    Module.Finite K (H n).X ∧
+      finrank K (H n).X =
+        ∑ pq ∈ t, finrank K ((FilteredObject.gr (C := ModuleCat.{v} K) (A.fil pq)).obj (H n)) := by
+  -- distinct positions of `t` have the same total degree `n`, so distinct filtration degrees
+  have hinj : Set.InjOn A.fil t := fun pq hpq pq' hpq' h ↦
+    A.injective (Prod.ext h ((ht pq hpq).trans (ht pq' hpq').symm))
+  have hfin' (p : ℤ) (hp : p ∈ t.image A.fil) :
+      Module.Finite K ((FilteredObject.gr (C := ModuleCat.{v} K) p).obj (H n)) := by
+    obtain ⟨pq, hpt, rfl⟩ := Finset.mem_image.1 hp
+    exact V.finite_gr hn hr t hfin hzero (ht pq hpt)
+  obtain ⟨hfinH, hrank⟩ := (H n).finite_and_finrank_eq_sum_finrank_gr (t.image A.fil)
+    (V.isZero_gr_of_notMem hn hr t hzero) hfin' (V.isExhaustive n hn) (V.isSeparated n hn)
+  exact ⟨hfinH, hrank.trans (Finset.sum_image hinj)⟩
+
+/-- **Dimension of the abutment.** For a spectral sequence of vector spaces converging in degree
+`n`, with every `E_r^{pq}` of total degree `n` finite-dimensional and zero for `pq ∉ t`, the
 abutment `H^n` is finite-dimensional. -/
 theorem finite_abutment : Module.Finite K (H n).X :=
-  ((H n).finite_and_finrank_eq_sum_finrank_gr s
-    (fun p hp ↦ V.isZero_gr_of_notMem hn hr s hzero p hp)
-    (fun p _ ↦ V.finite_gr hn hr s hfin hzero p) (V.isExhaustive n hn) (V.isSeparated n hn)).1
+  (V.finite_and_finrank_abutment hn hr t ht hfin hzero).1
 
-/-- **Dimension count, the limit page.** For a cohomological spectral sequence of vector spaces
-converging in degree `n`, with every `E_r^{p,n-p}` finite-dimensional and zero for `p ∉ s`,
-`dim H^n = Σ_{p ∈ s} dim gr^p H^n`, and `dim gr^p H^n = dim E_∞^{p,n-p}`
+/-- **Dimension count, the limit page.** For a spectral sequence of vector spaces converging in
+degree `n`, with every `E_r^{pq}` of total degree `n` finite-dimensional and zero for `pq ∉ t`,
+`dim H^n = Σ_{pq ∈ t} dim gr^{A.fil pq} H^n`, and `dim gr^{A.fil pq} H^n = dim E_∞^{pq}`
 (`finrank_gr_eq_finrank_limitPage`). -/
 theorem finrank_abutment_eq_sum_finrank_gr :
     finrank K (H n).X =
-      ∑ p ∈ s, finrank K ((FilteredObject.gr (C := ModuleCat.{v} K) p).obj (H n)) :=
-  ((H n).finite_and_finrank_eq_sum_finrank_gr s
-    (fun p hp ↦ V.isZero_gr_of_notMem hn hr s hzero p hp)
-    (fun p _ ↦ V.finite_gr hn hr s hfin hzero p) (V.isExhaustive n hn) (V.isSeparated n hn)).2
+      ∑ pq ∈ t, finrank K ((FilteredObject.gr (C := ModuleCat.{v} K) (A.fil pq)).obj (H n)) :=
+  (V.finite_and_finrank_abutment hn hr t ht hfin hzero).2
 
-/-- `dim gr^p H^n ≤ dim E_r^{p,n-p}`. -/
-private lemma finrank_gr_le (p : ℤ) :
-    finrank K ((FilteredObject.gr (C := ModuleCat.{v} K) p).obj (H n)) ≤
-      finrank K ((E.page r hr).X (p, n - p)) := by
-  have := finite_page (n := n) hr s hfin hzero p
-  rw [V.finrank_gr_eq_finrank_limitPage hn p]
-  exact E.finrank_limitPage_le hr (p, n - p)
+omit ht in
+/-- `dim gr^{A.fil pq} H^n ≤ dim E_r^{pq}` at a position `pq` of total degree `n`. -/
+private lemma finrank_gr_le {pq : κ} (hpq : A.deg pq = n) :
+    finrank K ((FilteredObject.gr (C := ModuleCat.{v} K) (A.fil pq)).obj (H n)) ≤
+      finrank K ((E.page r hr).X pq) := by
+  have := finite_page hr t hfin hzero hpq
+  rw [V.finrank_gr_eq_finrank_limitPage hn hpq]
+  exact E.finrank_limitPage_le hr pq
 
-/-- **Dimension count, the inequality.** For a cohomological spectral sequence of vector spaces
-converging in degree `n`, with every `E_r^{p,n-p}` finite-dimensional and zero for `p ∉ s`,
-`dim H^n ≤ Σ_{p ∈ s} dim E_r^{p,n-p}`. -/
+/-- **Dimension count, the inequality.** For a spectral sequence of vector spaces converging in
+degree `n`, with every `E_r^{pq}` of total degree `n` finite-dimensional and zero for `pq ∉ t`,
+`dim H^n ≤ Σ_{pq ∈ t} dim E_r^{pq}`. -/
 theorem finrank_abutment_le_sum :
-    finrank K (H n).X ≤ ∑ p ∈ s, finrank K ((E.page r hr).X (p, n - p)) := by
-  rw [V.finrank_abutment_eq_sum_finrank_gr hn hr s hfin hzero]
-  exact Finset.sum_le_sum fun p _ ↦ V.finrank_gr_le hn hr s hfin hzero p
+    finrank K (H n).X ≤ ∑ pq ∈ t, finrank K ((E.page r hr).X pq) := by
+  rw [V.finrank_abutment_eq_sum_finrank_gr hn hr t ht hfin hzero]
+  exact Finset.sum_le_sum fun pq hpt ↦ V.finrank_gr_le hn hr t hfin hzero (ht pq hpt)
 
-/-- **Dimension count, the equality case.** For a cohomological spectral sequence of vector spaces
-converging in degree `n`, with every `E_r^{p,n-p}` finite-dimensional and zero for `p ∉ s`,
-`dim H^n = Σ_{p ∈ s} dim E_r^{p,n-p}` exactly when `E` stabilises from the page `r` at every
-position `(p, n - p)` of total degree `n`, that is, when every differential of every page
-`r' ≥ r` leaving or entering a position of total degree `n` vanishes. -/
+/-- **Dimension count, the equality case.** For a spectral sequence of vector spaces converging in
+degree `n`, with every `E_r^{pq}` of total degree `n` finite-dimensional and zero for `pq ∉ t`,
+`dim H^n = Σ_{pq ∈ t} dim E_r^{pq}` exactly when `E` stabilises from the page `r` at every
+position of total degree `n`, that is, when every differential of every page `r' ≥ r` leaving or
+entering a position of total degree `n` vanishes. -/
 theorem finrank_abutment_eq_sum_iff :
-    finrank K (H n).X = ∑ p ∈ s, finrank K ((E.page r hr).X (p, n - p)) ↔
-      ∀ p, E.StabilisesAt (p, n - p) r hr := by
-  rw [V.finrank_abutment_eq_sum_finrank_gr hn hr s hfin hzero,
-    Finset.sum_eq_sum_iff_of_le fun p _ ↦ V.finrank_gr_le hn hr s hfin hzero p]
-  refine ⟨fun h p ↦ ?_, fun h p _ ↦ ?_⟩ <;>
-    have := finite_page (n := n) hr s hfin hzero p
-  · by_cases hp : p ∈ s
-    · rw [← E.finrank_limitPage_eq_iff hr, ← V.finrank_gr_eq_finrank_limitPage hn p]
-      exact h p hp
-    · refine (E.stabilisesAt_iff _ r hr).2 fun t hrt ↦ ?_
-      have hz := E.isZero_page_X_of_le hr (hzero p hp) t hrt
+    finrank K (H n).X = ∑ pq ∈ t, finrank K ((E.page r hr).X pq) ↔
+      ∀ pq, A.deg pq = n → E.StabilisesAt pq r hr := by
+  rw [V.finrank_abutment_eq_sum_finrank_gr hn hr t ht hfin hzero,
+    Finset.sum_eq_sum_iff_of_le fun pq hpt ↦ V.finrank_gr_le hn hr t hfin hzero (ht pq hpt)]
+  refine ⟨fun h pq hpq ↦ ?_, fun h pq hpt ↦ ?_⟩
+  · have := finite_page hr t hfin hzero hpq
+    by_cases hpt : pq ∈ t
+    · rw [← E.finrank_limitPage_eq_iff hr, ← V.finrank_gr_eq_finrank_limitPage hn hpq]
+      exact h pq hpt
+    · refine (E.stabilisesAt_iff _ r hr).2 fun r' hrr' ↦ ?_
+      have hz := E.isZero_page_X_of_le hr (hzero pq hpq hpt) r' hrr'
       exact ⟨hz.eq_of_src _ _, hz.eq_of_tgt _ _⟩
-  · rw [V.finrank_gr_eq_finrank_limitPage hn p, E.finrank_limitPage_eq_iff hr]
-    exact h p
+  · have := finite_page hr t hfin hzero (ht pq hpt)
+    rw [V.finrank_gr_eq_finrank_limitPage hn (ht pq hpt), E.finrank_limitPage_eq_iff hr]
+    exact h pq (ht pq hpt)
 
 end CategoryTheory.SpectralSequence.Convergence
