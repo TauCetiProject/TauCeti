@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.ProperAction.Basic
+public import Mathlib.Topology.Homeomorph.Quotient
 public import TauCeti.Topology.Covering.BalancedProduct.Basic
 
 import TauCeti.Order.Filter.Ultrafilter
+import TauCeti.Topology.Homeomorph.Quotient
 
 /-!
 # The balanced product `G ×_K Z` of a group with a space acted on by a subgroup
@@ -187,6 +189,41 @@ instance [IsClosed (K : Set G)] : ProperSMul K K.RightTranslation :=
 end Topology
 
 end RightTranslation
+
+variable [TopologicalSpace G]
+
+/-- Right-translation orbits are the cosets of `K`. -/
+def orbitRelQuotientHomeomorphRightTranslation :
+    MulAction.orbitRel.Quotient K K.RightTranslation ≃ₜ G ⧸ K :=
+  let e : K.RightTranslation ≃ₜ G :=
+    ⟨K.toRightTranslation.symm, RightTranslation.continuous_toRightTranslation_symm,
+      RightTranslation.continuous_toRightTranslation⟩
+  Homeomorph.Quotient.congr e fun x y ↦ by
+    refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+    · obtain ⟨k, rfl⟩ := MulAction.mem_orbit_iff.1 (MulAction.orbitRel_apply.1 h)
+      have he (z : K.RightTranslation) : e z = K.toRightTranslation.symm z := rfl
+      apply QuotientGroup.leftRel_apply.2
+      simp [he, mul_assoc]
+    · have hxy : (K.toRightTranslation.symm x)⁻¹ * K.toRightTranslation.symm y ∈ K :=
+        QuotientGroup.leftRel_apply.1 h
+      refine MulAction.orbitRel_apply.2 (MulAction.mem_orbit_iff.2 ⟨⟨_, hxy⟩, ?_⟩)
+      apply K.toRightTranslation.symm.injective
+      simp
+
+/-- The homeomorphism sends an orbit representative to its coset. -/
+@[simp]
+theorem orbitRelQuotientHomeomorphRightTranslation_mk (x : K.RightTranslation) :
+    K.orbitRelQuotientHomeomorphRightTranslation (Quotient.mk _ x) =
+      (K.toRightTranslation.symm x : G ⧸ K) :=
+  Homeomorph.Quotient.congr_mk _ _ x
+
+/-- The inverse sends the coset represented by `g` to its right-translation orbit. -/
+@[simp]
+theorem orbitRelQuotientHomeomorphRightTranslation_symm_mk (g : G) :
+    K.orbitRelQuotientHomeomorphRightTranslation.symm (g : G ⧸ K) =
+      Quotient.mk _ (K.toRightTranslation g) := by
+  apply (K.orbitRelQuotientHomeomorphRightTranslation.symm_apply_eq).mpr
+  rw [orbitRelQuotientHomeomorphRightTranslation_mk, Equiv.symm_apply_apply]
 
 end Subgroup
 

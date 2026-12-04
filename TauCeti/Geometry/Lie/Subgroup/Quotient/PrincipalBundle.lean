@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Lie.Subgroup.BalancedProduct
+public import TauCeti.Geometry.Lie.Subgroup.Quotient.RightTranslation
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Quotient
-
-import TauCeti.Geometry.Manifold.Submersion.Basic
-
+public import TauCeti.Geometry.Manifold.FiberBundle.Pullback.Basic
 /-!
 # The principal bundle of a homogeneous space
 
@@ -17,7 +15,7 @@ For a closed subgroup `K` of a finite-dimensional real Lie group `G`, the projec
 `G → G ⧸ K` is a smooth principal `K`-bundle. The fibres are the orbits of the free proper
 action `k • g = g k⁻¹`, using `ProperSMul.orbitRelFiberBundle`.
 
-* `Subgroup.orbitRelQuotientRightTranslationDiffeomorph` identifies the base with `G ⧸ K`
+* `Subgroup.orbitRelQuotientDiffeomorphRightTranslation` identifies the base with `G ⧸ K`
   with its canonical charts `Subgroup.quotientChartedSpaceOfIsClosed`.
 * `Subgroup.principalBundle_rightTranslationFiber` and
   `Subgroup.contMDiffFiberBundle_rightTranslationFiber` give the principal and smooth bundle
@@ -44,45 +42,21 @@ attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 attribute [local instance] ContMDiffMul.boundarylessManifold
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℝ E H) [I.Boundaryless]
-  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
-  {K : Subgroup G}
+  {H : Type*} [TopologicalSpace H] {G : Type*} [TopologicalSpace G] [ChartedSpace H G]
+  [Group G] (K : Subgroup G) (I : ModelWithCorners ℝ E H) [I.Boundaryless] [LieGroup I ∞ G]
 
 local notation "IK" => 𝓘(ℝ, LieSubalgebra.toSubmodule (Lie.lieSubalgebraOfSubgroup (I := I) K))
 local notation "IQ" => 𝓘(ℝ, K.QuotientModelSpace I)
 local notation "Q" => MulAction.orbitRel.Quotient K K.RightTranslation
 local notation "F" => orbitRelFiber K K.RightTranslation
 
-/-- Right-translation orbits are the cosets of `K`. -/
-def rightTranslationQuotientHomeomorph : Q ≃ₜ G ⧸ K :=
-  let e : K.RightTranslation ≃ₜ G :=
-    ⟨K.toRightTranslation.symm, RightTranslation.continuous_toRightTranslation_symm,
-      RightTranslation.continuous_toRightTranslation⟩
-  Homeomorph.Quotient.congr e fun x y ↦ by
-    refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-    · obtain ⟨k, rfl⟩ := MulAction.mem_orbit_iff.1 (MulAction.orbitRel_apply.1 h)
-      have he (z : K.RightTranslation) : e z = K.toRightTranslation.symm z := rfl
-      apply QuotientGroup.leftRel_apply.2
-      simpa only [he, RightTranslation.toRightTranslation_symm_smul, mul_inv_rev, inv_inv,
-        mul_assoc, inv_mul_cancel, mul_one] using k.property
-    · have hxy : (K.toRightTranslation.symm x)⁻¹ * K.toRightTranslation.symm y ∈ K :=
-        QuotientGroup.leftRel_apply.1 h
-      refine MulAction.orbitRel_apply.2 (MulAction.mem_orbit_iff.2 ⟨⟨_, hxy⟩, ?_⟩)
-      apply K.toRightTranslation.symm.injective
-      rw [RightTranslation.toRightTranslation_symm_smul, coe_mk, mul_inv_rev, inv_inv,
-        mul_inv_cancel_left]
-
-/-- The homeomorphism sends an orbit representative to its coset. -/
-@[simp]
-theorem rightTranslationQuotientHomeomorph_apply_mk (x : K.RightTranslation) :
-    rightTranslationQuotientHomeomorph (Quotient.mk _ x) = (K.toRightTranslation.symm x : G ⧸ K) :=
-  (rfl)
-
 variable (hK : IsClosed (K : Set G))
 
 local notation "cosetCharts" => quotientChartedSpaceOfIsClosed I hK
 local notation "subgroupData" => Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hK
 
+/-- Supplies the ambient Hausdorff and topological group instances, the closedness witness, and
+the embedded Lie subgroup charts, Lie group structure and smooth left action on `G`. -/
 private abbrev withClosedSubgroup {α : Sort*}
     (f : [T2Space G] → [IsTopologicalGroup G] → [IsClosed (K : Set G)] →
       letI := (subgroupData).chartedSpace
@@ -92,66 +66,19 @@ private abbrev withClosedSubgroup {α : Sort*}
   letI : IsClosed (K : Set G) := hK
   @f _ _ hK (subgroupData).lieGroup ((subgroupData).contMDiffSMul (I'' := I) (M := G))
 
-/-- The orbit manifold charts for right translation by a closed subgroup. -/
-@[instance_reducible]
-def rightTranslationQuotientChartedSpace : ChartedSpace (K.QuotientModelSpace I) Q :=
-  withClosedSubgroup I hK (by
-    intros
-    letI := (subgroupData).chartedSpace
-    exact ProperSMul.orbitRelQuotientChartedSpace IK K I K.RightTranslation)
-
-local notation "orbitCharts" => rightTranslationQuotientChartedSpace I hK
-
-/-- The orbit quotient for right translation is diffeomorphic to `G ⧸ K` with its canonical
-charts `Subgroup.quotientChartedSpaceOfIsClosed`, by sending the orbit of `g` to its coset. -/
-def orbitRelQuotientRightTranslationDiffeomorph :
-    letI : T2Space G := I.t2Space_of_lieGroup ∞
-    letI := orbitCharts
-    letI := cosetCharts
-    Q ≃ₘ^∞⟮IQ, IQ⟯ G ⧸ K := withClosedSubgroup I hK (by
-  intros
-  let _ := (subgroupData).chartedSpace
-  let _ := orbitCharts
-  let _ := cosetCharts
-  let e : Q ≃ₜ G ⧸ K := rightTranslationQuotientHomeomorph
-  let p := Quotient.mk (MulAction.orbitRel K K.RightTranslation)
-  let q : G → G ⧸ K := QuotientGroup.mk
-  have hp : IsSubmersion I IQ ∞ p := ProperSMul.isSubmersion_quotientMk (I := IK)
-  have hq : IsSubmersion I IQ ∞ q := isSubmersion_quotientMk hK
-  have he (x : K.RightTranslation) : e (p x) = q (K.toRightTranslation.symm x) :=
-    rightTranslationQuotientHomeomorph_apply_mk x
-  refine ⟨e.toEquiv, (hp.contMDiff_comp_iff Quotient.mk_surjective le_rfl).1 ?_,
-    (hq.contMDiff_comp_iff QuotientGroup.mk_surjective le_rfl).1 ?_⟩
-  · have hc : e.toEquiv ∘ p = q ∘ K.toRightTranslation.symm := funext he
-    rw [hc]
-    exact hq.contMDiff.comp (RightTranslation.contMDiff_toRightTranslation_symm ∞)
-  · have hc : e.toEquiv.symm ∘ q = p ∘ K.toRightTranslation := funext fun g ↦ by
-      have hs : (e.toEquiv.symm : G ⧸ K → Q) = e.symm := rfl
-      rw [hs]
-      rw [comp_apply, comp_apply, ← e.symm_apply_apply (p (K.toRightTranslation g)),
-        he, Equiv.symm_apply_apply]
-    rw [hc]
-    exact hp.contMDiff.comp (RightTranslation.contMDiff_toRightTranslation ∞))
-
-/-- The base diffeomorphism sends the orbit represented by `x` to its coset. -/
-@[simp]
-theorem orbitRelQuotientRightTranslationDiffeomorph_apply_mk
-    (x : K.RightTranslation) :
-    orbitRelQuotientRightTranslationDiffeomorph I hK (Quotient.mk _ x) =
-      (K.toRightTranslation.symm x : G ⧸ K) :=
-  (rfl)
+local notation "orbitCharts" => K.orbitRelQuotientChartedSpaceRightTranslation I hK
 
 /-- The bundle of right-translation orbits for the closed-subgroup manifold structure on `K`. -/
 @[instance_reducible]
-def rightTranslationFiberBundle : FiberBundle K F := withClosedSubgroup I hK (by
+def rightTranslationFiberBundle : FiberBundle K F := withClosedSubgroup K I hK (by
   intros
   letI := (subgroupData).chartedSpace
   exact ProperSMul.orbitRelFiberBundle IK K I K.RightTranslation)
 
 /-- The right-translation orbit bundle is principal for the right action of `K`. -/
 theorem principalBundle_rightTranslationFiber :
-    letI := rightTranslationFiberBundle I hK
-    PrincipalBundle K F := withClosedSubgroup I hK (by
+    letI := K.rightTranslationFiberBundle I hK
+    PrincipalBundle K F := withClosedSubgroup K I hK (by
   intros
   let _ := (subgroupData).chartedSpace
   exact ProperSMul.principalBundle_orbitRelFiber)
@@ -161,76 +88,272 @@ theorem contMDiffFiberBundle_rightTranslationFiber :
     letI : T2Space G := I.t2Space_of_lieGroup ∞
     letI := (subgroupData).chartedSpace
     letI := orbitCharts
-    letI := rightTranslationFiberBundle I hK
-    ContMDiffFiberBundle ∞ K F IQ IK := withClosedSubgroup I hK (by
-  intros
+    letI := K.rightTranslationFiberBundle I hK
+    ContMDiffFiberBundle ∞ K F IQ IK := by
+  let _ : T2Space G := I.t2Space_of_lieGroup ∞
+  let _ : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
+  let _ : IsClosed (K : Set G) := hK
   let _ := (subgroupData).chartedSpace
-  exact ProperSMul.contMDiffFiberBundle_orbitRelFiber)
-
-private def rightTranslationDiffeomorph : K.RightTranslation ≃ₘ^∞⟮I, I⟯ G :=
-  ⟨K.toRightTranslation.symm, RightTranslation.contMDiff_toRightTranslation_symm ∞,
-    RightTranslation.contMDiff_toRightTranslation ∞⟩
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [LieGroup I ∞ G] in
-private theorem coe_rightTranslationDiffeomorph :
-    ⇑(rightTranslationDiffeomorph I (K := K)) = K.toRightTranslation.symm := rfl
+  let _ := (subgroupData).lieGroup
+  let _ := (subgroupData).contMDiffSMul (I'' := I) (M := G)
+  let _ := orbitCharts
+  let _ := K.rightTranslationFiberBundle I hK
+  exact ProperSMul.contMDiffFiberBundle_orbitRelFiber
+    (I := IK) (G := K) (I' := I) (M := K.RightTranslation)
 
 /-- The total space of the right-translation orbit bundle is diffeomorphic to `G`. -/
 def rightTranslationFiberDiffeomorph :
     letI : T2Space G := I.t2Space_of_lieGroup ∞
     letI := (subgroupData).chartedSpace
     letI := orbitCharts
-    letI := rightTranslationFiberBundle I hK
-    ManifoldTotalSpace K F ≃ₘ^∞⟮ModelWithCorners.prod IQ IK, I⟯ G := withClosedSubgroup I hK (by
-  intros
-  let _ := (subgroupData).chartedSpace
-  let _ := orbitCharts
-  let _ := rightTranslationFiberBundle I hK
+    letI := K.rightTranslationFiberBundle I hK
+    ManifoldTotalSpace K F ≃ₘ^∞⟮ModelWithCorners.prod IQ IK, I⟯ G := by
+  letI : T2Space G := I.t2Space_of_lieGroup ∞
+  letI : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
+  letI : IsClosed (K : Set G) := hK
+  letI := (subgroupData).chartedSpace
+  letI := (subgroupData).lieGroup
+  letI := (subgroupData).contMDiffSMul (I'' := I) (M := G)
+  letI := orbitCharts
+  letI := K.rightTranslationFiberBundle I hK
   exact (ProperSMul.orbitRelFiberDiffeomorph IK K I K.RightTranslation).trans
-    (rightTranslationDiffeomorph I))
+    (RightTranslation.toAmbientDiffeomorph (I := I) K ∞)
+
+private theorem rightTranslationFiberDiffeomorph_apply_orbit (x : ManifoldTotalSpace K F) :
+    letI : T2Space G := I.t2Space_of_lieGroup ∞
+    letI : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
+    letI : IsClosed (K : Set G) := hK
+    letI := (subgroupData).chartedSpace
+    letI := (subgroupData).lieGroup
+    letI := (subgroupData).contMDiffSMul (I'' := I) (M := G)
+    K.rightTranslationFiberDiffeomorph I hK x =
+      K.toRightTranslation.symm
+        (ProperSMul.orbitRelFiberDiffeomorph IK K I K.RightTranslation x) := by
+  let _ : T2Space G := I.t2Space_of_lieGroup ∞
+  let _ : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
+  let _ : IsClosed (K : Set G) := hK
+  let _ := (subgroupData).chartedSpace
+  let _ := (subgroupData).lieGroup
+  let _ := (subgroupData).contMDiffSMul (I'' := I) (M := G)
+  let _ := orbitCharts
+  let _ := K.rightTranslationFiberBundle I hK
+  rw [rightTranslationFiberDiffeomorph, Diffeomorph.coe_trans, comp_apply,
+    RightTranslation.coe_toAmbientDiffeomorph]
 
 /-- The total-space diffeomorphism sends an orbit fibre point to its underlying element of `G`. -/
 @[simp]
 theorem rightTranslationFiberDiffeomorph_apply
     (x : ManifoldTotalSpace K F) :
-    rightTranslationFiberDiffeomorph I hK x = K.toRightTranslation.symm
+    K.rightTranslationFiberDiffeomorph I hK x = K.toRightTranslation.symm
       ((LeftToRightAction.equiv K K.RightTranslation).symm
-        ((ManifoldTotalSpace.homeomorph K F).symm x).snd.val) := withClosedSubgroup I hK (by
+        ((ManifoldTotalSpace.homeomorph K F).symm x).snd.val) := withClosedSubgroup K I hK (by
   intros
   let _ := (subgroupData).chartedSpace
   let _ := orbitCharts
-  let _ := rightTranslationFiberBundle I hK
-  rw [rightTranslationFiberDiffeomorph, Diffeomorph.coe_trans, comp_apply,
-    coe_rightTranslationDiffeomorph, ProperSMul.orbitRelFiberDiffeomorph_apply])
+  let _ := K.rightTranslationFiberBundle I hK
+  rw [rightTranslationFiberDiffeomorph_apply_orbit, ProperSMul.orbitRelFiberDiffeomorph_apply])
 
 /-- Passing to the coset of the total-space image agrees with the bundle projection. -/
 theorem quotientMk_rightTranslationFiberDiffeomorph
     (x : ManifoldTotalSpace K F) :
-    (rightTranslationFiberDiffeomorph I hK x : G ⧸ K) =
-      orbitRelQuotientRightTranslationDiffeomorph I hK
-        ((ManifoldTotalSpace.homeomorph K F).symm x).proj := withClosedSubgroup I hK (by
+    (K.rightTranslationFiberDiffeomorph I hK x : G ⧸ K) =
+      K.orbitRelQuotientDiffeomorphRightTranslation I hK
+        ((ManifoldTotalSpace.homeomorph K F).symm x).proj := withClosedSubgroup K I hK (by
   intros
   let _ := (subgroupData).chartedSpace
   let _ := orbitCharts
-  let _ := rightTranslationFiberBundle I hK
+  let _ := K.rightTranslationFiberBundle I hK
   let _ := cosetCharts
   rw [← ProperSMul.quotientMk_orbitRelFiberDiffeomorph (I := IK) (I' := I) x,
-    orbitRelQuotientRightTranslationDiffeomorph_apply_mk, rightTranslationFiberDiffeomorph,
-    Diffeomorph.coe_trans, comp_apply, coe_rightTranslationDiffeomorph])
+    orbitRelQuotientDiffeomorphRightTranslation_mk, rightTranslationFiberDiffeomorph_apply_orbit])
 
 /-- Under the total-space diffeomorphism the principal action is right multiplication. -/
 theorem rightTranslationFiberDiffeomorph_op_smul
     (k : K) (x : ManifoldTotalSpace K F) :
-    rightTranslationFiberDiffeomorph I hK (MulOpposite.op k • x) =
-      rightTranslationFiberDiffeomorph I hK x * k := withClosedSubgroup I hK (by
+    K.rightTranslationFiberDiffeomorph I hK (MulOpposite.op k • x) =
+      K.rightTranslationFiberDiffeomorph I hK x * k := withClosedSubgroup K I hK (by
   intros
   let _ := (subgroupData).chartedSpace
   let _ := orbitCharts
-  let _ := rightTranslationFiberBundle I hK
-  rw [rightTranslationFiberDiffeomorph, Diffeomorph.coe_trans, comp_apply, comp_apply,
-    coe_rightTranslationDiffeomorph]
-  -- Transport the principal action through the orbit bundle and the right-translation equivalence.
-  rw [ProperSMul.orbitRelFiberDiffeomorph_op_smul, RightTranslation.toRightTranslation_symm_smul,
-    coe_inv, inv_inv])
+  let _ := K.rightTranslationFiberBundle I hK
+  rw [rightTranslationFiberDiffeomorph_apply_orbit, rightTranslationFiberDiffeomorph_apply_orbit,
+    ProperSMul.orbitRelFiberDiffeomorph_op_smul, RightTranslation.toRightTranslation_symm_smul]
+  simp)
+
+/-- The inverse total-space diffeomorphism regards `g` as a point of its right-translation orbit. -/
+@[simp]
+theorem rightTranslationFiberDiffeomorph_symm_apply (g : G) :
+    letI : T2Space G := I.t2Space_of_lieGroup ∞
+    letI := (subgroupData).chartedSpace
+    letI := orbitCharts
+    letI := K.rightTranslationFiberBundle I hK
+    (K.rightTranslationFiberDiffeomorph I hK).symm g =
+      ManifoldTotalSpace.homeomorph K F
+        ⟨Quotient.mk _ (K.toRightTranslation g),
+          ⟨LeftToRightAction.equiv K K.RightTranslation (K.toRightTranslation g),
+            orbitRelFiber.proj_equiv (K.toRightTranslation g)⟩⟩ := by
+  let _ : T2Space G := I.t2Space_of_lieGroup ∞
+  let _ : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
+  let _ : IsClosed (K : Set G) := hK
+  let _ := (subgroupData).chartedSpace
+  let _ := (subgroupData).lieGroup
+  let _ := (subgroupData).contMDiffSMul (I'' := I) (M := G)
+  let _ := orbitCharts
+  let _ := K.rightTranslationFiberBundle I hK
+  rw [rightTranslationFiberDiffeomorph, Diffeomorph.symm_trans', Diffeomorph.coe_trans,
+    comp_apply, RightTranslation.coe_toAmbientDiffeomorph_symm,
+    ProperSMul.orbitRelFiberDiffeomorph_symm_apply]
+
+local notation "baseComparison" => K.orbitRelQuotientDiffeomorphRightTranslation I hK
+local notation "baseMap" => Diffeomorph.toContMDiffMap (Diffeomorph.symm baseComparison)
+
+/-- The right-translation orbit fibres pulled back to the canonical coset space. -/
+abbrev rightTranslationCosetFiber : G ⧸ K → Type _ :=
+  letI : T2Space G := I.t2Space_of_lieGroup ∞
+  letI := orbitCharts
+  letI := cosetCharts
+  (baseMap : G ⧸ K → Q) *ᵖ F
+
+local notation "CF" => K.rightTranslationCosetFiber I hK
+private instance orbitFiberNonempty (q : Q) : Nonempty (F q) :=
+  Quotient.inductionOn q fun x ↦
+    ⟨⟨LeftToRightAction.equiv K K.RightTranslation x, orbitRelFiber.proj_equiv x⟩⟩
+
+/-- The canonical coset bundle is the pullback of the right-translation orbit bundle. -/
+@[instance_reducible]
+def rightTranslationCosetFiberBundle : FiberBundle K CF :=
+  letI : T2Space G := I.t2Space_of_lieGroup ∞
+  letI := orbitCharts
+  letI := cosetCharts
+  letI := K.rightTranslationFiberBundle I hK
+  FiberBundle.pullback (E := F) baseMap
+
+local notation "cosetBundle" => K.rightTranslationCosetFiberBundle I hK
+
+/-- Over the canonical coset space, the pullback of the orbit bundle is principal. -/
+theorem principalBundle_rightTranslationCosetFiber :
+    letI : T2Space G := I.t2Space_of_lieGroup ∞
+    letI := orbitCharts
+    letI := cosetCharts
+    letI := K.rightTranslationFiberBundle I hK
+    letI := cosetBundle
+    PrincipalBundle K CF := by
+  let _ : T2Space G := I.t2Space_of_lieGroup ∞
+  let _ := (subgroupData).chartedSpace
+  let _ := orbitCharts
+  let _ := cosetCharts
+  let _ := K.rightTranslationFiberBundle I hK
+  let _ := principalBundle_rightTranslationFiber K I hK
+  exact PrincipalBundle.pullback baseMap
+
+/-- Over the canonical coset space, the pullback of the orbit bundle has smooth transition maps. -/
+theorem contMDiffFiberBundle_rightTranslationCosetFiber :
+    letI : T2Space G := I.t2Space_of_lieGroup ∞
+    letI := (subgroupData).chartedSpace
+    letI := orbitCharts
+    letI := cosetCharts
+    letI := K.rightTranslationFiberBundle I hK
+    letI := cosetBundle
+    ContMDiffFiberBundle ∞ K CF IQ IK := by
+  let _ : T2Space G := I.t2Space_of_lieGroup ∞
+  let _ := (subgroupData).chartedSpace
+  let _ := orbitCharts
+  let _ := cosetCharts
+  let _ := K.rightTranslationFiberBundle I hK
+  let _ := contMDiffFiberBundle_rightTranslationFiber K I hK
+  exact ContMDiffFiberBundle.pullback ∞ IQ IK baseMap
+
+/-- The canonical lift of the inverse base comparison identifies the two total spaces. -/
+private def rightTranslationCosetFiberLift :
+    letI : T2Space G := I.t2Space_of_lieGroup ∞
+    letI := (subgroupData).chartedSpace
+    letI := orbitCharts
+    letI := cosetCharts
+    letI := K.rightTranslationFiberBundle I hK
+    letI := cosetBundle
+    ManifoldTotalSpace K CF ≃ₘ^∞⟮ModelWithCorners.prod IQ IK, ModelWithCorners.prod IQ IK⟯
+      ManifoldTotalSpace K F := by
+  letI : T2Space G := I.t2Space_of_lieGroup ∞
+  letI := (subgroupData).chartedSpace
+  letI := orbitCharts
+  letI := cosetCharts
+  letI := K.rightTranslationFiberBundle I hK
+  letI := cosetBundle
+  letI := contMDiffFiberBundle_rightTranslationFiber K I hK
+  let p := ManifoldTotalSpace.homeomorph K CF
+  let q := ManifoldTotalSpace.homeomorph K F
+  let lift : TotalSpace K CF → TotalSpace K F := Bundle.Pullback.lift baseMap
+  have hb : Bijective lift := by
+    constructor
+    · rintro ⟨a, x⟩ ⟨b, y⟩ h
+      have hab : a = b := (baseComparison).symm.injective (congrArg TotalSpace.proj h)
+      subst b
+      have hlift : TotalSpace.mk' K (baseMap a) x = TotalSpace.mk' K (baseMap a) y := h
+      have hxy := TotalSpace.mk_inj.mp hlift
+      exact TotalSpace.mk_inj.mpr hxy
+    · rintro ⟨b, y⟩
+      obtain ⟨a, rfl⟩ := (baseComparison).symm.surjective b
+      exact ⟨⟨a, y⟩, rfl⟩
+  let e := (p.symm.toEquiv.trans (Equiv.ofBijective lift hb)).trans q.toEquiv
+  have he (z : ManifoldTotalSpace K CF) : e z = q (lift (p.symm z)) := rfl
+  refine ⟨e, ManifoldTotalSpace.contMDiff_pullbackLift ∞ IK baseMap
+    (baseComparison).symm.contMDiff, ?_⟩
+  have hl (z : ManifoldTotalSpace K F) : lift (p.symm (e.symm z)) = q.symm z := by
+    apply q.injective
+    rw [← he, e.apply_symm_apply, q.apply_symm_apply]
+  have hp (z : ManifoldTotalSpace K F) :
+      (p.symm (e.symm z)).proj = baseComparison (q.symm z).proj := by
+    apply (baseComparison).symm.injective
+    exact (congrArg TotalSpace.proj (hl z)).trans ((baseComparison).symm_apply_apply _).symm
+  have hc : ContMDiff (ModelWithCorners.prod IQ IK) (ModelWithCorners.prod IQ IK) ∞
+      (fun z ↦ p (p.symm (e.symm z))) := by
+    refine (ManifoldTotalSpace.contMDiff_pullback_iff baseMap
+      (baseComparison).symm.contMDiff).2 ⟨?_, ?_⟩
+    · exact ((baseComparison).contMDiff.comp
+        (ManifoldTotalSpace.contMDiff_proj ∞ K F IQ IK)).congr fun z ↦ hp z
+    · exact contMDiff_id.congr fun z ↦ (congrArg q (hl z)).trans (q.apply_symm_apply z)
+  exact hc.congr fun z ↦ (p.apply_symm_apply (e.symm z)).symm
+
+/-- The total space of the bundle over the canonical coset space is diffeomorphic to `G`. -/
+def rightTranslationCosetFiberDiffeomorph :
+    letI : T2Space G := I.t2Space_of_lieGroup ∞
+    letI := (subgroupData).chartedSpace
+    letI := orbitCharts
+    letI := cosetCharts
+    letI := K.rightTranslationFiberBundle I hK
+    letI := cosetBundle
+    ManifoldTotalSpace K CF ≃ₘ^∞⟮ModelWithCorners.prod IQ IK, I⟯ G := by
+  letI : T2Space G := I.t2Space_of_lieGroup ∞
+  letI := (subgroupData).chartedSpace
+  letI := orbitCharts
+  letI := cosetCharts
+  letI := K.rightTranslationFiberBundle I hK
+  letI := cosetBundle
+  exact (rightTranslationCosetFiberLift K I hK).trans (K.rightTranslationFiberDiffeomorph I hK)
+
+/-- The coset-bundle total-space diffeomorphism covers the quotient projection `G → G ⧸ K`. -/
+theorem quotientMk_rightTranslationCosetFiberDiffeomorph (x : ManifoldTotalSpace K CF) :
+    letI : T2Space G := I.t2Space_of_lieGroup ∞
+    letI := orbitCharts
+    letI := cosetCharts
+    letI := K.rightTranslationFiberBundle I hK
+    letI := cosetBundle
+    (K.rightTranslationCosetFiberDiffeomorph I hK x : G ⧸ K) =
+      ((ManifoldTotalSpace.homeomorph K CF).symm x).proj := by
+  let _ : T2Space G := I.t2Space_of_lieGroup ∞
+  let _ := (subgroupData).chartedSpace
+  let _ := orbitCharts
+  let _ := cosetCharts
+  let _ := K.rightTranslationFiberBundle I hK
+  let _ := cosetBundle
+  rw [rightTranslationCosetFiberDiffeomorph, Diffeomorph.coe_trans, comp_apply,
+    quotientMk_rightTranslationFiberDiffeomorph]
+  have h :
+      (rightTranslationCosetFiberLift K I hK) x =
+        ManifoldTotalSpace.homeomorph K F
+          (Bundle.Pullback.lift baseMap ((ManifoldTotalSpace.homeomorph K CF).symm x)) := by
+    rfl
+  rw [h, Homeomorph.symm_apply_apply, Pullback.lift_proj]
+  exact (baseComparison).apply_symm_apply _
 
 end Subgroup

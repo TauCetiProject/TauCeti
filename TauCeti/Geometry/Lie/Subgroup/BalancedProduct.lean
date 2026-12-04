@@ -147,6 +147,23 @@ theorem contMDiff_toRightTranslation_symm (n : ℕ∞ω) :
     ContMDiff I I n K.toRightTranslation.symm :=
   contMDiff_id
 
+/-- The type copy `K.RightTranslation` with the charts of `G` is diffeomorphic to `G`
+at every smoothness order. -/
+def toAmbientDiffeomorph (K : Subgroup G) (n : ℕ∞ω) : K.RightTranslation ≃ₘ^n⟮I, I⟯ G :=
+  ⟨K.toRightTranslation.symm, contMDiff_toRightTranslation_symm n, contMDiff_toRightTranslation n⟩
+
+/-- The diffeomorphism forgets the right-translation type copy. -/
+@[simp]
+theorem coe_toAmbientDiffeomorph (K : Subgroup G) (n : ℕ∞ω) :
+    ⇑(toAmbientDiffeomorph (I := I) K n) = K.toRightTranslation.symm := by
+  rw [← Diffeomorph.coe_toEquiv, toAmbientDiffeomorph]
+
+/-- The inverse diffeomorphism regards an ambient point as a point of the type copy. -/
+@[simp]
+theorem coe_toAmbientDiffeomorph_symm (K : Subgroup G) (n : ℕ∞ω) :
+    ⇑(toAmbientDiffeomorph (I := I) K n).symm = K.toRightTranslation := by
+  rw [← Diffeomorph.toEquiv_coe_symm, toAmbientDiffeomorph, Equiv.symm_symm]
+
 /-- The identification `K.toRightTranslation` of `G` with its type synonym `K.RightTranslation`
 has identity differential, since both carry the charts of `G`. -/
 theorem mfderiv_toRightTranslation (x : G) (v : TangentSpace I x) :
