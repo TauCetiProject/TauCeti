@@ -356,10 +356,8 @@ theorem X_mul_neg_binomialSeries_mul_cyclotomicSeries_mul_sub_C {a : ℕ} {F : R
     (hF : X * cyclotomicSeries a * F = cyclotomicSeries a - C (a : R)) :
     X * (-binomialSeries R (-(a : ℤ)) * cyclotomicSeries a) * (F - C (a : R)) =
       -binomialSeries R (-(a : ℤ)) * cyclotomicSeries a + C (a : R) := by
-  have h := binomialSeries_neg_mul (A := R) (a : ℤ)
-  rw [binomialSeries_nat] at h
-  linear_combination -binomialSeries R (-(a : ℤ)) * hF +
-    C (a : R) * binomialSeries R (-(a : ℤ)) * X_mul_cyclotomicSeries (R := R) a + C (a : R) * h
+  linear_combination -binomialSeries R (-(a : ℤ)) * hF -
+    C (a : R) * X_mul_neg_binomialSeries_mul_cyclotomicSeries (R := R) a
 
 /-- The logarithmic derivative of a unit `v` with value `-(1 + X) ^ (-a) f_a` is
 `Δ(v) = -1 - F_a`, where `F_a` is the smoothing series. Equivalently, with `F_a - a` as the
