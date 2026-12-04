@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import Mathlib.Analysis.Real.Sqrt
+public import Mathlib.Topology.MetricSpace.Holder
 import Mathlib.Algebra.Order.Floor.Semifield
 import Mathlib.Order.Filter.AtTopBot.Archimedean
 import Mathlib.Tactic.LinearCombination
@@ -41,8 +42,9 @@ For nonnegative `a` and `b`, the geometric mean is at most the arithmetic mean,
 `√a - √b` expands to `a + b - 2√(ab)`. An eventually nonnegative function tends to `0` along a
 filter exactly when its square root does.
 
-The square root is subadditive and `1/2`-Hölder, `|√t - √s| ≤ √|t - s|`, and two displacement
-estimates compare the square-root and inverse-square-root functions with the identity near `1`.
+The square root is subadditive and `1/2`-Hölder, `|√t - √s| ≤ √|t - s|`, so `HolderWith 1 (1/2)`
+holds for `Real.sqrt`, and two displacement estimates compare the square-root and
+inverse-square-root functions with the identity near `1`.
 These bounds control scalar spectral factors of positive operators close to the identity. They
 rest on the factorisation `|√x - √y| (√x + √y) = |x - y|` for nonnegative `x` and `y`.
 
@@ -95,6 +97,7 @@ dividing by a natural number `k`: `⌊√(x / k)⌋₊ = Nat.sqrt (⌊x⌋₊ / 
 * `Real.sqrt_add_le_add_sqrt`: for all reals `a` and `b`, `√(a + b) ≤ √a + √b`.
 * `Real.sqrt_le_sqrt_add_sqrt_abs_sub`: for all reals `t` and `s`, `√t ≤ √s + √|t - s|`.
 * `Real.abs_sqrt_sub_sqrt_le`: for all reals `t` and `s`, `|√t - √s| ≤ √|t - s|`.
+* `Real.holderWith_sqrt`: the square root is `1/2`-Hölder on `ℝ` with constant `1`.
 * `Real.one_le_sqrt_one_add_sq`: for every real `t`, `1 ≤ √(1 + t²)`.
 * `Real.abs_div_sqrt_sq_add_le_one`: for `p ≥ 0` and every real `t`, `|t / √(t² + p)| ≤ 1`.
 * `Real.mul_inv_sqrt_one_add_sq_div_sqrt_one_sub_sq`: `y ↦ y / √(1 - y²)` inverts
@@ -434,6 +437,15 @@ theorem abs_sqrt_sub_sqrt_le (t s : ℝ) : |√t - √s| ≤ √|t - s| := by
   have h₂ := sqrt_le_sqrt_add_sqrt_abs_sub s t
   rw [abs_sub_comm s t] at h₂
   exact abs_sub_le_iff.2 ⟨by linarith, by linarith⟩
+
+open scoped NNReal in
+/-- The square root is `1/2`-Hölder on `ℝ` with constant `1`. -/
+theorem holderWith_sqrt : HolderWith 1 (1 / 2 : ℝ≥0) Real.sqrt := by
+  intro s t
+  rw [edist_dist, edist_dist, ENNReal.coe_one, one_mul,
+    ENNReal.ofReal_rpow_of_nonneg dist_nonneg (by positivity)]
+  refine ENNReal.ofReal_le_ofReal ?_
+  simpa [Real.dist_eq, Real.sqrt_eq_rpow] using abs_sqrt_sub_sqrt_le s t
 
 /-- For every real `t`, `1 ≤ √(1 + t²)`. -/
 theorem one_le_sqrt_one_add_sq (t : ℝ) : 1 ≤ √(1 + t ^ 2) :=
