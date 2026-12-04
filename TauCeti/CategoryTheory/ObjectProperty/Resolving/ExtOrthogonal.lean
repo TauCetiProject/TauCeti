@@ -8,7 +8,6 @@ module
 public import TauCeti.CategoryTheory.Exact.ExtOrthogonal
 public import TauCeti.CategoryTheory.ObjectProperty.Resolving.Abelian
 import TauCeti.Algebra.Homology.Ext.Efface
-import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 
 /-!
 # Ext orthogonals of resolving and coresolving subcategories
@@ -80,48 +79,22 @@ instance [EnoughInjectives C] : P.positiveExtRightOrthogonal.IsARCoresolving :=
 orthogonality in every positive degree. -/
 theorem extRightOrthogonal_one_eq_positiveExtRightOrthogonal [P.IsARResolving] :
     P.extRightOrthogonal 1 = P.positiveExtRightOrthogonal := by
-  apply le_antisymm
-  · intro Y hY
-    refine positiveExtRightOrthogonal_iff.2 fun n ↦ ?_
-    induction n with
-    | zero => exact hY
-    | succ n ih =>
-      rw [extRightOrthogonal_iff] at ih ⊢
-      intro X hX e
-      obtain ⟨Z, f, _, hf⟩ := e.exists_epi_mk₀_comp_eq_zero
-      obtain ⟨W, g, hW, _⟩ := IsARResolving.exists_epi (P := P) Z
-      have hgf : (Ext.mk₀ (g ≫ f)).comp e (zero_add _) = 0 := by
-        rw [← Ext.mk₀_comp_mk₀_assoc, hf, Ext.comp_zero]
-      obtain ⟨a, rfl⟩ := Ext.contravariant_sequence_exact₃
-        (TauCeti.kernelSequence_shortExact (g ≫ f)) Y e hgf (add_comm 1 (n + 1))
-      have hK : P (ShortComplex.kernelSequence (g ≫ f)).X₁ :=
-        IsARResolving.prop_kernel (g ≫ f) hW hX
-      rw [ih hK a, Ext.comp_zero]
-      rfl
-  · exact fun Y hY ↦ positiveExtRightOrthogonal_iff.1 hY 0
+  refine P.extRightOrthogonal_one_eq_positiveExtRightOrthogonal_of_exists_epi ?_
+  intro n X Y hX e
+  obtain ⟨Z, f, _, hf⟩ := e.exists_epi_mk₀_comp_eq_zero
+  obtain ⟨W, g, hW, _⟩ := IsARResolving.exists_epi (P := P) Z
+  refine ⟨W, g ≫ f, inferInstance, IsARResolving.prop_kernel (g ≫ f) hW hX, ?_⟩
+  rw [← Ext.mk₀_comp_mk₀_assoc, hf, Ext.comp_zero]
 
 /-- For a coresolving subcategory, degree-one left orthogonality is equivalent to left
 orthogonality in every positive degree. -/
 theorem extLeftOrthogonal_one_eq_positiveExtLeftOrthogonal [P.IsARCoresolving] :
     P.extLeftOrthogonal 1 = P.positiveExtLeftOrthogonal := by
-  apply le_antisymm
-  · intro X hX
-    refine positiveExtLeftOrthogonal_iff.2 fun n ↦ ?_
-    induction n with
-    | zero => exact hX
-    | succ n ih =>
-      rw [extLeftOrthogonal_iff] at ih ⊢
-      intro Y hY e
-      obtain ⟨Z, f, _, hf⟩ := e.exists_mono_comp_mk₀_eq_zero
-      obtain ⟨W, g, hW, _⟩ := IsARCoresolving.exists_mono (P := P) Z
-      have hfg : e.comp (Ext.mk₀ (f ≫ g)) (add_zero _) = 0 := by
-        rw [← Ext.mk₀_comp_mk₀, ← Ext.comp_assoc_of_second_deg_zero, hf, Ext.zero_comp]
-      obtain ⟨a, rfl⟩ := Ext.covariant_sequence_exact₁ X
-        (TauCeti.cokernelSequence_shortExact (f ≫ g)) e hfg rfl
-      have hK : P (ShortComplex.cokernelSequence (f ≫ g)).X₃ :=
-        IsARCoresolving.prop_cokernel (f ≫ g) hY hW
-      rw [ih hK a, Ext.zero_comp]
-      rfl
-  · exact fun X hX ↦ positiveExtLeftOrthogonal_iff.1 hX 0
+  refine P.extLeftOrthogonal_one_eq_positiveExtLeftOrthogonal_of_exists_mono ?_
+  intro n X Y hY e
+  obtain ⟨Z, f, _, hf⟩ := e.exists_mono_comp_mk₀_eq_zero
+  obtain ⟨W, g, hW, _⟩ := IsARCoresolving.exists_mono (P := P) Z
+  refine ⟨W, f ≫ g, inferInstance, IsARCoresolving.prop_cokernel (f ≫ g) hY hW, ?_⟩
+  rw [← Ext.mk₀_comp_mk₀, ← Ext.comp_assoc_of_second_deg_zero, hf, Ext.zero_comp]
 
 end CategoryTheory.ObjectProperty

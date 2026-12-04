@@ -27,8 +27,7 @@ morphisms of the category; the version here accepts any colimit cofan with any i
 instance a coproduct of a sequence of modules indexed by `ℕ` in `ModuleCat.{v} R`.
 
 In a category with enough projectives, a class containing every projective gives an epimorphism
-onto each object. The dual construction gives monomorphisms into a class containing the injectives
-when there are enough injectives.
+onto each object.
 
 Objects that are both projective and injective are closed under binary biproducts
 (`CategoryTheory.projective_and_injective_biprod`).
@@ -42,12 +41,6 @@ namespace CategoryTheory
 
 variable {C : Type*} [Category* C]
 
-/-- The injective object property becomes the projective object property in the opposite
-category. -/
-theorem op_isInjective : (isInjective C).op = isProjective Cᵒᵖ := by
-  ext X
-  exact Injective.injective_iff_projective_op (J := X.unop)
-
 namespace ObjectProperty
 
 /-- In a category with enough projectives, a property containing every projective object provides
@@ -57,14 +50,6 @@ theorem exists_epi_of_contains_projectives (P : ObjectProperty C) [EnoughProject
     ∃ (Y : C) (f : Y ⟶ X), P Y ∧ Epi f := by
   obtain ⟨p⟩ := EnoughProjectives.presentation X
   exact ⟨p.p, p.f, h p.p, p.epi⟩
-
-/-- In a category with enough injectives, a property containing every injective object provides
-a monomorphism from every object. -/
-theorem exists_mono_of_contains_injectives (P : ObjectProperty C) [EnoughInjectives C]
-    (h : ∀ (X : C) [Injective X], P X) (X : C) :
-    ∃ (Y : C) (f : X ⟶ Y), P Y ∧ Mono f := by
-  obtain ⟨p⟩ := EnoughInjectives.presentation X
-  exact ⟨p.J, p.f, h p.J, p.mono⟩
 
 end ObjectProperty
 

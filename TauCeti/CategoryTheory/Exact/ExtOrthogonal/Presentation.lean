@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Exact.ExtOrthogonal
-import TauCeti.Algebra.Homology.Ext.Presentation
 
 /-!
 # Ext orthogonals via projective and injective presentations
@@ -47,38 +46,19 @@ its degree-one right orthogonal is its positive right orthogonal. -/
 theorem extRightOrthogonal_one_eq_positiveExtRightOrthogonal_of_projectivePresentations
     (hP : ∀ X, P X → ∃ p : ProjectivePresentation X, P (kernel p.f)) :
     P.extRightOrthogonal 1 = P.positiveExtRightOrthogonal := by
-  apply le_antisymm
-  · intro Y hY
-    refine positiveExtRightOrthogonal_iff.2 fun n ↦ ?_
-    induction n with
-    | zero => exact hY
-    | succ n ih =>
-      rw [extRightOrthogonal_iff] at ih ⊢
-      intro X hX e
-      obtain ⟨p, hp⟩ := hP X hX
-      have : Projective (ShortComplex.kernelSequence p.f).X₂ := p.projective
-      exact (TauCeti.kernelSequence_shortExact p.f).ext_X₃_eq_zero_of_ext_X₁_eq_zero (ih hp) e
-  · exact fun Y hY ↦ positiveExtRightOrthogonal_iff.1 hY 0
+  refine P.extRightOrthogonal_one_eq_positiveExtRightOrthogonal_of_exists_epi ?_
+  intro n X Y hX e
+  obtain ⟨p, hp⟩ := hP X hX
+  exact ⟨p.p, p.f, p.epi, hp, Ext.eq_zero_of_projective _⟩
 
 /-- If each object satisfying `P` admits an injective presentation whose cokernel satisfies `P`,
 its degree-one left orthogonal is its positive left orthogonal. -/
 theorem extLeftOrthogonal_one_eq_positiveExtLeftOrthogonal_of_injectivePresentations
     (hP : ∀ Y, P Y → ∃ p : InjectivePresentation Y, P (cokernel p.f)) :
     P.extLeftOrthogonal 1 = P.positiveExtLeftOrthogonal := by
-  apply le_antisymm
-  · intro X hX
-    refine positiveExtLeftOrthogonal_iff.2 fun n ↦ ?_
-    induction n with
-    | zero => exact hX
-    | succ n ih =>
-      rw [extLeftOrthogonal_iff] at ih ⊢
-      intro Y hY e
-      obtain ⟨p, hp⟩ := hP Y hY
-      have hp' : P (ShortComplex.cokernelSequence p.f).X₃ := hp
-      have h := TauCeti.subsingleton_ext_succ_of_comp_extClass_eq_zero
-        (TauCeti.cokernelSequence_shortExact p.f) X (n + 1) fun e' ↦ by
-          rw [ih hp' e', Ext.zero_comp]
-      exact h.elim e 0
-  · exact fun X hX ↦ positiveExtLeftOrthogonal_iff.1 hX 0
+  refine P.extLeftOrthogonal_one_eq_positiveExtLeftOrthogonal_of_exists_mono ?_
+  intro n X Y hY e
+  obtain ⟨p, hp⟩ := hP Y hY
+  exact ⟨p.J, p.f, p.mono, hp, Ext.eq_zero_of_injective _⟩
 
 end CategoryTheory.ObjectProperty

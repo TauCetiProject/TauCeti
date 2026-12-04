@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.ObjectProperty.Extensions
 public import Mathlib.CategoryTheory.ObjectProperty.FiniteProducts
 public import Mathlib.CategoryTheory.ObjectProperty.Retract
+public import TauCeti.CategoryTheory.Preadditive.Injective.Basic
 public import TauCeti.CategoryTheory.Preadditive.Projective.Basic
 import TauCeti.Algebra.Homology.ShortComplex.Splitting
 import TauCeti.CategoryTheory.ObjectProperty.Extensions

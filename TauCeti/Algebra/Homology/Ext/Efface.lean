@@ -45,9 +45,7 @@ theorem exists_epi_mk₀_comp_eq_zero (e : Ext.{w} X Y (n + 1)) :
   have hl : l ≫ π = S.map f := by
     apply from_single_hom_ext
     dsimp [l, S, f, CochainComplex.singleFunctor, CochainComplex.singleFunctors]
-    rw [mkHomFromSingle_f, single_map_f_self, assoc, homologyπ_naturality_assoc,
-      homologyπ_singleObjHomologySelfIso_hom, assoc, singleObjCyclesSelfIso_hom,
-      assoc, Iso.hom_inv_id, comp_id, cyclesMap_i]
+    simp [single_map_f_self, singleObjCyclesSelfIso_hom]
   have hzero : l ≫ g = 0 := by
     apply from_single_hom_ext
     exact (L.isZero_of_isStrictlyLE (-(n + 1)) 0 (by lia)).eq_of_tgt _ _
@@ -55,8 +53,8 @@ theorem exists_epi_mk₀_comp_eq_zero (e : Ext.{w} X Y (n + 1)) :
   simp only [← cancel_mono s, comp_hom, mk₀_hom, ShiftedHom.mk₀_comp, zero_hom,
     Limits.zero_comp, assoc, hg]
   -- In this roof the pullback is computed by precomposing with the map from the cycles.
-  change Q.map (S.map f) ≫ inv (Q.map π) ≫ Q.map g = 0
-  rw [← hl, Q.map_comp, assoc, IsIso.hom_inv_id_assoc, ← Q.map_comp, hzero, Q.map_zero]
+  rw [← Q_map_single_map C 0 f, ← hl, Q.map_comp, assoc, IsIso.hom_inv_id_assoc]
+  simpa only [Q.map_comp, Q.map_zero] using congrArg Q.map hzero
 
 /-- A positive Ext class pushes forward to zero along a monomorphism. -/
 theorem exists_mono_comp_mk₀_eq_zero (e : Ext.{w} X Y (n + 1)) :
@@ -64,10 +62,9 @@ theorem exists_mono_comp_mk₀_eq_zero (e : Ext.{w} X Y (n + 1)) :
   let K := (CochainComplex.singleFunctor C 0).obj X
   let i : ℤ := -(n + 1 : ℤ)
   let := HasDerivedCategory.standard C
-  let shiftIso := (singleFunctors C).shiftIso (n + 1) i 0 (by dsimp [i]; lia)
+  let shiftIso := (singleFunctors C).shiftIso (↑(n + 1) : ℤ) i 0 (by dsimp [i]; lia)
   let S := CochainComplex.singleFunctor C i
-  let φ : Q.obj K ⟶ Q.obj (S.obj Y) := e.hom ≫ shiftIso.hom.app Y
-  obtain ⟨L, g, s, hs, hφ⟩ := left_fac φ
+  obtain ⟨L, g, s, hs, hφ⟩ := left_fac (X := K) (Y := S.obj Y) (e.hom ≫ shiftIso.hom.app Y)
   have : QuasiIso s := (isIso_Q_map_iff_quasiIso C s).mp hs
   -- In degree i the roof identifies Y with the homology, which embeds in the opcycles.
   let f := (singleObjHomologySelfIso _ _ _).inv ≫ homologyMap s i ≫ L.homologyι i
@@ -75,9 +72,7 @@ theorem exists_mono_comp_mk₀_eq_zero (e : Ext.{w} X Y (n + 1)) :
   have hst : s ≫ t = S.map f := by
     apply to_single_hom_ext
     dsimp [S, t, f, CochainComplex.singleFunctor, CochainComplex.singleFunctors]
-    rw [mkHomToSingle_f, single_map_f_self, assoc, assoc, homologyι_naturality_assoc,
-      singleObjHomologySelfIso_inv_homologyι_assoc, singleObjOpcyclesSelfIso_hom,
-      ← reassoc_of% (p_opcyclesMap s i), assoc, Iso.hom_inv_id_assoc]
+    simp [single_map_f_self, singleObjOpcyclesSelfIso_hom]
   have hgt : g ≫ t = 0 := by
     apply to_single_hom_ext
     exact (K.isZero_of_isStrictlyGE 0 i (by dsimp [i]; lia)).eq_of_src _ _
@@ -85,11 +80,10 @@ theorem exists_mono_comp_mk₀_eq_zero (e : Ext.{w} X Y (n + 1)) :
   simp only [← cancel_mono (shiftIso.hom.app (L.opcycles i)), comp_hom, mk₀_hom,
     ShiftedHom.comp_mk₀, zero_hom, Limits.zero_comp, assoc]
   -- Naturality identifies the shifted pushforward with the map of single complexes in degree i.
-  change e.hom ≫ ((singleFunctors C).functor 0 ⋙
-    shiftFunctor (DerivedCategory C) (n + 1 : ℤ)).map f ≫ shiftIso.hom.app (L.opcycles i) = 0
-  rw [shiftIso.hom.naturality f, ← assoc]
-  -- The resulting composite is the roof followed by the map to the opcycles.
-  change φ ≫ Q.map (S.map f) = 0
-  rw [← hst, hφ, Q.map_comp, assoc, IsIso.inv_hom_id_assoc, ← Q.map_comp, hgt, Q.map_zero]
+  have naturality := shiftIso.hom.naturality f
+  simp only [Functor.comp_map] at naturality
+  rw [naturality, ← assoc, ← Q_map_single_map C i f]
+  rw [← hst, hφ, Q.map_comp, assoc, IsIso.inv_hom_id_assoc]
+  simpa only [Q.map_comp, Q.map_zero] using congrArg Q.map hgt
 
 end CategoryTheory.Abelian.Ext
