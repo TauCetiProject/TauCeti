@@ -37,10 +37,8 @@ consumes an orientation.
   applied to the comparison maps and to `dg ∘ F_p` along `S`.
 * **Functions increasing along the same tangent vector order `S` alike.** If two functions `g` and
   `g'` have positive derivatives along the same vector `F_p v` tangent to `S` at `z`, then near
-  `z` a point of `S` lies above `z` for `g` exactly when it does for `g'`
-  (`IsAdaptedPseudoGradient.IsMorseSmalePair.eventually_lt_iff_lt_of_mvfderiv_pos`). This reads
-  `S` in a chart flattening it onto a line
-  (`TauCeti.IsSliceChart.eventually_lt_iff_lt_of_mvfderiv_pos`).
+  `z` a point of `S` lies above `z` for `g` exactly when it does for `g'`: read `S` in a chart
+  flattening it onto a line (`TauCeti.IsSliceChart.eventually_lt_iff_lt_of_mvfderiv_pos`).
 * **Orienting coordinates.** At each point `x` of `S`, a linear form read in a chart flattening
   `S` near `x`, with its sign chosen to increase along the orientation at `x`, is a local
   coordinate of `S` (`TauCeti.IsSliceChart.exists_injOn_comp_mvfderiv_pos`). On a neighbourhood
@@ -60,8 +58,6 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `eventually_pairIntersectionOrientation_eq_iff_mvfderiv_pos`: near a point where the derivative
   of `g` is positive along the orientation, the positive vectors of the intersection are those on
   which the derivative of `g` is positive.
-* `IsMorseSmalePair.eventually_lt_iff_lt_of_mvfderiv_pos`: functions with positive derivatives
-  along the same tangent vector of a one-dimensional intersection order it alike near the point.
 * `IsMorseSmalePair.exists_isOrientingCoordinates`: the orientations of the one-dimensional
   intersection orient it by local coordinates, increasing along the orientation.
 
@@ -156,27 +152,6 @@ private theorem finrank_span_mtangentConeAt_inf_eq_one (h : IsMorseSmalePair hX�
   rw [← h.span_mtangentConeAt_unstableSet_inter_stableSet hf₀ hz]
   have := h.finrank_span_mtangentConeAt_unstableSet_inter_stableSet_add_manifoldMorseIndex hf₀ hz
   omega
-
-/-- **Functions increasing along the same tangent vector order the intersection alike.** Let `z`
-be a point of `W^u_{X₀}(p) ∩ W^s_{X₁}(r)`, with `ind p = 1 + ind r`, and `v` a vector of the
-kernel of the comparison map at `z`, so that the unstable frame carries it to a vector tangent to
-the intersection. If two functions `g` and `g'`, differentiable at `z`, have positive derivatives
-along it, then near `z` a point of the intersection lies above `z` for `g` exactly when it lies
-above `z` for `g'`. -/
-theorem eventually_lt_iff_lt_of_mvfderiv_pos (h : IsMorseSmalePair hX₀ hX₁)
-    (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
-    (hk : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = 1 + manifoldMorseIndex 𝓘(ℝ, E) f₁ r) {z : M}
-    (hz : z ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r) {g g' : M → ℝ}
-    (hg : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ) g z) (hg' : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ) g' z)
-    {v : {i // φp.weight i < 0} → ℝ}
-    (hv : v ∈ LinearMap.ker (hX₀.pairComparison hX₁ φp φr z).toLinearMap)
-    (hgv : 0 < mvfderiv 𝓘(ℝ, E) g z (hX₀.unstableFrame φp z v))
-    (hg'v : 0 < mvfderiv 𝓘(ℝ, E) g' z (hX₀.unstableFrame φp z v)) :
-    ∀ᶠ w in 𝓝[hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r] z, (g z < g w ↔ g' z < g' w) := by
-  obtain ⟨q, hzq, hq, hs⟩ := h.exists_isSliceChart_unstableSet_inter_stableSet hf₀ hz
-  exact hs.eventually_lt_iff_lt_of_mvfderiv_pos (by simp) hq
-    (finrank_span_mtangentConeAt_inf_eq_one h hf₀ hk hz) hzq hz hg hg'
-    ((mem_ker_pairComparison_iff hφp hφr h hf₀ hz v).1 hv) hgv hg'v
 
 /-- At each point `x` of a one-dimensional intersection there are a chart `q` of the maximal
 atlas, a linear form `ℓ` and an open neighbourhood `V` of `x` in the source of `q`, such that
