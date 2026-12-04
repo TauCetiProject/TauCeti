@@ -89,6 +89,8 @@ neighbourhood of the subgradient image of `K` under `u` eventually contains that
   function is closed;
 * `LipschitzWith.norm_le_of_forall_add_inner_le` — subgradients of an `L`-Lipschitz function have
   norm at most `L`;
+* `TauCeti.inner_eq_of_forall_add_inner_le` — a function increasing by `c * t` along `t • v` has
+  subgradients with component `c` along `v`;
 * `ConvexOn.exists_convexOn_lipschitzWith_le` — a Lipschitz convex minorant agreeing with a convex
   function on a compact set and keeping its subgradients there;
 * `TauCeti.not_differentiableAt_tsum_mul` — a summable series of convex functions with
@@ -188,6 +190,16 @@ theorem _root_.LipschitzWith.norm_le_of_forall_add_inner_le {u : E → ℝ} {L :
   · rw [← hp0]
     exact L.coe_nonneg
   · nlinarith
+
+/-- If `φ` increases by `c * t` along `t • v`, every subgradient of `φ` has component `c`
+along `v`. -/
+theorem inner_eq_of_forall_add_inner_le {φ : E → ℝ} {x v p : E} {c : ℝ}
+    (hφ : ∀ t : ℝ, φ (x + t • v) = φ x + c * t) (hp : ∀ y, φ x + inner ℝ (y - x) p ≤ φ y) :
+    inner ℝ p v = c := by
+  have h₁ := hp (x + (1 : ℝ) • v)
+  have h₂ := hp (x + (-1 : ℝ) • v)
+  rw [hφ, add_sub_cancel_left, real_inner_smul_left, real_inner_comm] at h₁ h₂
+  linarith
 
 end Seminormed
 

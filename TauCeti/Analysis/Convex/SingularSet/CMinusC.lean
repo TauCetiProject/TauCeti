@@ -98,16 +98,6 @@ theorem isCMinusCHypersurface_range {v : E} (hv : ‖v‖ = 1) {f g : (ℝ ∙ v
     IsCMinusCHypersurface (range fun w : (ℝ ∙ v)ᗮ => (w : E) + (f w - g w) • v) :=
   ⟨v, hv, f, g, hf, hg, rfl⟩
 
-/-- If `φ` increases by `c * t` along `t • v`, every subgradient of `φ` has component `c`
-along `v`. -/
-private theorem inner_eq_of_forall_add_inner_le {φ : E → ℝ} {x v p : E} {c : ℝ}
-    (hφ : ∀ t : ℝ, φ (x + t • v) = φ x + c * t) (hp : ∀ y, φ x + ⟪y - x, p⟫ ≤ φ y) :
-    ⟪p, v⟫ = c := by
-  have h₁ := hp (x + (1 : ℝ) • v)
-  have h₂ := hp (x + (-1 : ℝ) • v)
-  rw [hφ, add_sub_cancel_left, real_inner_smul_left, real_inner_comm] at h₁ h₂
-  linarith
-
 /-- **`c - c` hypersurfaces as coincidence sets.** A `c - c` hypersurface `S` over `(ℝ ∙ v)ᗮ` is
 the set `{φ = ψ}` for two real convex functions `φ` and `ψ` on `E` such that every subgradient of
 `φ` has component `1` along `v` and every subgradient of `ψ` has component `0` along `v`. For

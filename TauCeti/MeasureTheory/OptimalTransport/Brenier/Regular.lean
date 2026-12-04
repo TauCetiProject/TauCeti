@@ -46,8 +46,9 @@ respect to an additive Haar measure.
 ## Main statements
 
 * `TauCeti.isTransportRegular_of_null_lipschitz_graphs` and
-  `TauCeti.isTransportRegular_of_absolutelyContinuous`: measures vanishing on Lipschitz
-  hypersurface graphs, and absolutely continuous measures, are regular;
+  `TauCeti.isTransportRegular_of_absolutelyContinuous_addHaar`: measures vanishing on Lipschitz
+  hypersurface graphs, and measures absolutely continuous with respect to an additive Haar
+  measure, are regular;
 * `TauCeti.exists_isOptimalCoupling_ne_graphPlan_of_not_isTransportRegular`: from a non-regular
   source with finite second moment, some target with finite second moment admits an optimal
   quadratic plan induced by no map;
@@ -108,7 +109,7 @@ theorem isTransportRegular_of_null_lipschitz_graphs
 
 /-- **Absolutely continuous measures are regular.** A measure absolutely continuous with respect to
 an additive Haar measure is regular. -/
-theorem isTransportRegular_of_absolutelyContinuous [BorelSpace E] {ρ : Measure E}
+theorem isTransportRegular_of_absolutelyContinuous_addHaar [BorelSpace E] {ρ : Measure E}
     [ρ.IsAddHaarMeasure] (hμ : μ ≪ ρ) : IsTransportRegular μ :=
   isTransportRegular_of_null_lipschitz_graphs fun _ hv _ _ hg =>
     hμ (measure_range_add_smul_eq_zero_of_dimH_add_one_le
@@ -155,15 +156,6 @@ section AveragePlan
 
 variable [BorelSpace E] {T₁ T₂ : E → E}
 
-omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] in
-/-- A property holds almost everywhere for the average of two graph plans exactly when it holds
-almost everywhere for each of them. -/
-private theorem ae_smul_graphPlan_add_graphPlan_iff {P : E × E → Prop} :
-    (∀ᵐ z ∂(2⁻¹ : ℝ≥0∞) • (graphPlan T₁ μ + graphPlan T₂ μ), P z) ↔
-      (∀ᵐ z ∂graphPlan T₁ μ, P z) ∧ ∀ᵐ z ∂graphPlan T₂ μ, P z := by
-  rw [Measure.ae_ennreal_smul_measure_iff (ENNReal.inv_ne_zero.2 ENNReal.ofNat_ne_top),
-    ae_add_measure_iff]
-
 /-- If `T₁` and `T₂` are measurable selections of subgradients of an `L`-Lipschitz function `w`,
 the average of their graph plans over a finite measure `μ` with finite second moment is an optimal
 plan for the cost `‖x - y‖ ^ 2 / 2` to its second marginal, which is bounded by `L` and so has
@@ -199,12 +191,8 @@ private theorem isOptimalCoupling_smul_graphPlan_add_graphPlan [IsFiniteMeasure 
         (isClosed_le continuous_norm continuous_const).measurableSet]
       filter_upwards [hπC] with z hz using hz.2
     exact hb
-  have hπ : IsCoupling π μ π.snd := by
-    have h := (((isCoupling_graphPlan_map (μ := μ) hT₁.aemeasurable).add
-      (isCoupling_graphPlan_map (μ := μ) hT₂.aemeasurable)).smul (2⁻¹ : ℝ≥0∞)).fst_eq
-    rw [← two_smul ℝ≥0∞ μ, smul_smul, ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top,
-      one_smul] at h
-    exact ⟨h, rfl⟩
+  have hπ : IsCoupling π μ π.snd :=
+    ⟨(isCoupling_smul_graphPlan_add_graphPlan hT₁.aemeasurable hT₂.aemeasurable).fst_eq, rfl⟩
   refine ⟨hν, hπ.isOptimalCoupling_of_ae_mem_subdifferential hμ hν
     (u := fun x => (w x : EReal)) (hπC.mono fun z hz => ?_)⟩
   rw [mem_subdifferential_coe_iff]
