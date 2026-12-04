@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Tangent
-public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Kernel
+public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Kernel.Basic
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Tangent
 
 /-!
