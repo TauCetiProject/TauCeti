@@ -53,6 +53,10 @@ permutation matrix.
 * `TauCeti.reindexGL_finAddFlip_blockSumGL`, `TauCeti.permutationGL_mul_blockSumGL_mul_inv`:
   swapping the two blocks of `g ⊞ h` gives `h ⊞ g`, and at a common size this is conjugation by
   the block-swap permutation matrix.
+* `TauCeti.permutationGL_finRotate_mul_stabilizeGL`: the cyclic permutation matrix `c_(n+1)`
+  conjugates `diag(g, 1)` to `diag(1, g)`.
+* `TauCeti.stabilizeGL_permutationGL_finRotate`: the stabilization of `c_(n+1)` is
+  `c_(n+2) s_(n+2)`, where `s_(n+2)` exchanges the last two coordinates.
 * `TauCeti.blockSumGL_mem_elementarySubgroup`: the block sum of elementary matrices is
   elementary.
 * `TauCeti.StableGeneralLinearGroup.ofEquiv_eq_mul_mul_inv`: two enumerations of the indices of a
@@ -232,6 +236,35 @@ theorem permutationGL_mul_blockSumGL_mul_inv (u : GL (Fin m) A × GL (Fin n) A) 
       (finCongr (add_comm n m)).reindexGL A (blockSumGL A u.swap) := by
   rw [permutationGL_mul_mul_inv, ← reindexGL_finAddFlip_blockSumGL,
     ← Equiv.reindexGL_trans_reindexGL, MulEquiv.trans_apply]
+
+/-- The cyclic permutation matrix `c_(n+1)`, sending the basis vector `e_i` to `e_(i+1)` and the
+last one to the first, conjugates the stabilization `diag(g, 1)` to the lower inclusion
+`diag(1, g)`. -/
+theorem permutationGL_finRotate_mul_stabilizeGL (g : GL (Fin n) A) :
+    permutationGL (finRotate (n + 1)) * stabilizeGL A (Nat.le_succ n) g =
+      (Fin.succEmb n).extendGL A g * permutationGL (finRotate (n + 1)) := by
+  rw [← mul_inv_eq_iff_eq_mul, permutationGL_mul_mul_inv, ← Function.Embedding.extendGL_castLEEmb]
+  rw [← MulEquiv.coe_toMonoidHom, ← Function.Embedding.extendGL_toEmbedding,
+    Function.Embedding.extendGL_extendGL]
+  congr 2
+  ext i
+  simp only [Function.Embedding.trans_apply, Equiv.coe_toEmbedding]
+  rw [coe_finRotate_of_ne_last (by simp [Fin.ext_iff]; omega)]
+  simp
+
+/-- The stabilization of the cyclic permutation matrix `c_(n+1)` is `c_(n+2) s_(n+2)`, where
+`s_(n+2)` exchanges the last two coordinates. -/
+theorem stabilizeGL_permutationGL_finRotate :
+    stabilizeGL A (Nat.le_succ (n + 1)) (permutationGL (finRotate (n + 1))) =
+      permutationGL (finRotate (n + 2)) *
+        permutationGL (Equiv.swap (Fin.last n).castSucc (Fin.last (n + 1))) := by
+  rw [← map_mul]
+  ext i j
+  simp only [coe_stabilizeGL_apply, permutationGL_coe, Equiv.Perm.permMatrix, PEquiv.toMatrix_apply,
+    Equiv.toPEquiv_apply, Option.mem_def, Option.some.injEq, Equiv.Perm.inv_eq_iff_eq,
+    Equiv.Perm.mul_apply, Matrix.one_apply, Fin.ext_iff, coe_finRotate, Equiv.swap_apply_def,
+    Fin.val_last, Fin.val_castSucc]
+  split_ifs <;> simp_all <;> omega
 
 /-- The block sum `1 ⊞ h` is the stabilization `h ↦ h ⊕ 1` of `h` with its two blocks
 swapped, along `finAddFlip : Fin (n + m) ≃ Fin (m + n)`. -/
