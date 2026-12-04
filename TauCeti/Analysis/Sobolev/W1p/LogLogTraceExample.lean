@@ -58,7 +58,7 @@ All integrability statements are reduced to one-variable integrals by
 `integrableOn_fun_norm_addHaar` translated to the singularity `1`. The radial calculus of
 `log log (4 / r)` on `(0, 2)` is shared with the interior example `TauCeti.logLogInterior`:
 `Real.hasDerivAt_log_log_const_div`, `Real.tendsto_log_log_const_div_nhdsNE_zero`,
-`TauCeti.integrableOn_mul_log_log_const_div_sq` and
+`TauCeti.integrableOn_mul_log_log_const_div_pow` and
 `TauCeti.integrableOn_mul_inv_mul_log_const_div_sq`.
 
 ## References
@@ -151,7 +151,7 @@ theorem memLp_logLogTraceExample :
   have h : IntegrableOn (fun z : ℂ => profile ‖z - 1‖ ^ 2) (ball 1 2) := by
     refine (integrableOn_fun_norm_sub_addHaar (f := fun r => profile r ^ 2)).2 ?_
     simpa [Complex.finrank_real_complex, profile] using
-      integrableOn_mul_log_log_const_div_sq (by norm_num : (2 : ℝ) < 4)
+      integrableOn_mul_log_log_const_div_pow 2 (by norm_num : (2 : ℝ) < 4)
   exact h.mono_set (ball_subset_ball' (by norm_num))
 
 /-- The classical gradient of `f(z) = log log (4 / ‖1 - z‖)` is square integrable on the unit

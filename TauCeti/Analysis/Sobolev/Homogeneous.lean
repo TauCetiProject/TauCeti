@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Distribution.Sobolev
 public import TauCeti.Analysis.Fourier.LpSpace
 public import TauCeti.MeasureTheory.Function.Lp.Translation
 public import TauCeti.Analysis.InnerProductSpace.Complexification
@@ -12,8 +13,11 @@ public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Basic
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 public import TauCeti.MeasureTheory.Function.Lp.LinearIsometry
 import Mathlib.MeasureTheory.Integral.MeanInequalities
+import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Fourier.FourierCharDeriv
 import TauCeti.Analysis.Fourier.L2Multiplier
+import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Bounds
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.Sobolev.WeakDeriv.TemperedDistribution
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.LpSeminorm.HilbertSchmidt
@@ -45,6 +49,8 @@ critical one is `|u₀|_{\dot H^{1/2}}`.
   inequality.
 * `MeasureTheory.Lp.eHomogeneousSobolevNorm_sq`: for `s ≥ 0`,
   `|f|²_{\dot H^s} = ∫ (2π‖ξ‖)^{2s} ‖𝓕 f(ξ)‖² dξ`.
+* `MeasureTheory.Lp.eHomogeneousSobolevNorm_ne_top_iff_memSobolev`: for `s ≥ 0`, `|f|_{\dot H^s}` is
+  finite if and only if `f` is in the Bessel-potential space `Hˢ`.
 * `MeasureTheory.Lp.eHomogeneousSobolevNorm_zero`: Plancherel, `|f|_{\dot H^0} = ‖f‖_{L²}`.
 * `MeasureTheory.Lp.eHomogeneousSobolevNorm_one_sq`: if the distributional derivatives
   `∂_{bᵢ} f` along an orthonormal basis `(bᵢ)` are the `L²` functions `dᵢ`, then
@@ -141,6 +147,47 @@ theorem eHomogeneousSobolevNorm_sq {s : ℝ} (hs : 0 ≤ s) (f : Lp F 2 (volume 
   rw [eNorm_smul, Real.eNorm_of_nonneg (by positivity), mul_pow,
     ← ENNReal.ofReal_rpow_of_nonneg (by positivity) hs, ← ENNReal.rpow_natCast,
     ← ENNReal.rpow_mul, Nat.cast_ofNat, mul_comm s]
+
+/-- **`Hˢ` and the homogeneous seminorm.** For `s ≥ 0`, a function `f ∈ L²` is in the
+Bessel-potential space `Hˢ` if and only if `|f|_{\dot H^s}` is finite. -/
+theorem eHomogeneousSobolevNorm_ne_top_iff_memSobolev {s : ℝ} (hs : 0 ≤ s)
+    (f : Lp F 2 (volume : Measure E)) :
+    eHomogeneousSobolevNorm f s ≠ ∞ ↔ MemSobolev s 2 (f : 𝓢'(E, F)) := by
+  have hm : AEStronglyMeasurable
+      (fun ξ : E ↦ (2 * π * ‖ξ‖) ^ s • (𝓕 f : Lp F 2 (volume : Measure E)) ξ) volume :=
+    (by fun_prop : Measurable fun ξ : E ↦ (2 * π * ‖ξ‖) ^ s).aestronglyMeasurable.smul
+      (Lp.aestronglyMeasurable _)
+  have hg : (fun ξ : E ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)).HasTemperateGrowth := by fun_prop
+  rw [memSobolev_iff_exists_smulLeftCLM_fourier, eHomogeneousSobolevNorm_def,
+    Lp.fourier_toTemperedDistribution_eq]
+  constructor
+  · intro h
+    have hmem : MemLp (fun ξ : E ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ) •
+        (𝓕 f : Lp F 2 (volume : Measure E)) ξ) 2 volume := by
+      refine (((Lp.memLp (𝓕 f)).norm.add (memLp_iff.2 h.lt_top).norm).const_mul
+        (2 ^ (s / 2))).mono (hg.1.continuous.aestronglyMeasurable.smul
+          (Lp.aestronglyMeasurable _)) (.of_forall fun ξ ↦ ?_)
+      have hw := Real.one_add_sq_rpow_le_two_rpow_mul_one_add_mul_abs_rpow ‖ξ‖
+        (by linarith [two_le_pi] : 1 ≤ 2 * π) hs
+      rw [abs_norm] at hw
+      rw [norm_smul, Complex.norm_real, Real.norm_of_nonneg (by positivity), Pi.add_apply,
+        norm_mul, Real.norm_of_nonneg (by positivity : (0 : ℝ) ≤ 2 ^ (s / 2)),
+        Real.norm_of_nonneg (by positivity), norm_smul, Real.norm_of_nonneg (by positivity)]
+      calc _ ≤ 2 ^ (s / 2) * (1 + (2 * π * ‖ξ‖) ^ s) *
+            ‖(𝓕 f : Lp F 2 (volume : Measure E)) ξ‖ := by gcongr
+        _ = _ := by ring
+    refine ⟨hmem.toLp _, ?_⟩
+    exact ((toTemperedDistribution_eq_smulLeftCLM_iff hg _ _).2 hmem.coeFn_toLp).symm
+  · rintro ⟨g, h⟩
+    have hgf := (toTemperedDistribution_eq_smulLeftCLM_iff hg g (𝓕 f)).1 h.symm
+    refine ((eLpNorm_le_mul_eLpNorm_of_ae_le_mul (c := (2 * π) ^ s) (g := g) hm ?_ 2).trans_lt
+      (ENNReal.mul_lt_top ENNReal.ofReal_lt_top (Lp.eLpNorm_lt_top g))).ne
+    filter_upwards [hgf] with ξ hξ
+    rw [hξ, norm_smul, norm_smul, Complex.norm_real, Real.norm_of_nonneg (by positivity),
+      Real.norm_of_nonneg (by positivity), mul_rpow (by positivity) (norm_nonneg ξ), ← mul_assoc]
+    gcongr
+    rw [← sq_rpow_div_two (norm_nonneg ξ)]
+    exact rpow_le_rpow (by positivity) (by linarith) (by positivity)
 
 /-- **Plancherel's identity** for the homogeneous seminorm of order zero:
 `|f|_{\dot H^0} = ‖f‖_{L²}`. -/

@@ -57,6 +57,10 @@ and `TauCeti/Probability/Distributions/StudentT/Basic.lean` normalizes its densi
   endpoints of the unit interval;
 * `TauCeti.integral_rpow_mul_one_sub_rpow` — Euler's beta integral,
   `∫ t in 0..1, t ^ (a - 1) * (1 - t) ^ (b - 1) = Β(a, b)`;
+* `TauCeti.integrableOn_Ioo_sub_rpow_mul_sub_rpow` and
+  `TauCeti.integral_Ioo_sub_rpow_mul_sub_rpow` — the beta integral on an arbitrary interval,
+  `∫ v in (c, w), (v - c) ^ (a - 1) * (w - v) ^ (b - 1) = Β(a, b) (w - c) ^ (a + b - 1)`,
+  obtained by the affine substitution `v = c + (w - c) u`;
 * `TauCeti.hasDerivAt_rpow_mul_one_sub_rpow` — the derivative of `t ^ a * (1 - t) ^ b`;
 * `TauCeti.integral_rpow_mul_one_sub_rpow_add_one_right` — raising the second parameter by one
   splits the integral as a difference;
@@ -323,6 +327,45 @@ theorem integral_rpow_mul_one_sub_rpow (ha : 0 < a) (hb : 0 < b) :
     all_goals linarith
   · convert! Complex.betaIntegral_convergent (u := a) (v := b) (by simpa) (by simpa)
     rw [intervalIntegrable_iff_integrableOn_Ioc_of_le (zero_le_one : (0 : ℝ) ≤ 1), IntegrableOn]
+
+/-- The beta integrand on an arbitrary interval, `(v - c) ^ (a - 1) * (w - v) ^ (b - 1)`, is
+integrable on `(c, w)` for positive parameters. -/
+theorem integrableOn_Ioo_sub_rpow_mul_sub_rpow (ha : 0 < a) (hb : 0 < b) (c w : ℝ) :
+    IntegrableOn (fun v : ℝ ↦ (v - c) ^ (a - 1) * (w - v) ^ (b - 1)) (Ioo c w) := by
+  rcases lt_or_ge c w with hcw | hwc
+  · refine ((intervalIntegrable_iff_integrableOn_Ioo_of_le hcw.le).1
+      (intervalIntegrable_abs_sub_rpow_mul_abs_sub_rpow (p := c) (q := w)
+        (by linarith : -1 < a - 1) (by linarith : -1 < b - 1))).congr_fun
+      (fun v hv ↦ ?_) measurableSet_Ioo
+    simp only
+    rw [abs_of_pos (sub_pos.2 hv.1), abs_of_neg (sub_neg.2 hv.2), neg_sub]
+  · simp [Ioo_eq_empty (not_lt.2 hwc)]
+
+/-- Euler's beta integral on an arbitrary interval: for positive parameters and `c < w`,
+`∫_c^w (v - c) ^ (a - 1) (w - v) ^ (b - 1) dv = Β(a, b) (w - c) ^ (a + b - 1)`. -/
+theorem integral_Ioo_sub_rpow_mul_sub_rpow (ha : 0 < a) (hb : 0 < b) {c w : ℝ} (hcw : c < w) :
+    ∫ v in Ioo c w, (v - c) ^ (a - 1) * (w - v) ^ (b - 1) = beta a b * (w - c) ^ (a + b - 1) := by
+  have hL : 0 < w - c := sub_pos.2 hcw
+  -- substitute `v = (w - c) u + c` to reduce to the unit interval
+  have h := intervalIntegral.integral_comp_mul_add (a := 0) (b := 1)
+    (fun v ↦ (v - c) ^ (a - 1) * (w - v) ^ (b - 1)) hL.ne' c
+  simp only [mul_zero, zero_add, mul_one, sub_add_cancel] at h
+  have hunit : ∫ u in (0 : ℝ)..1,
+      ((w - c) * u + c - c) ^ (a - 1) * (w - ((w - c) * u + c)) ^ (b - 1) =
+        (w - c) ^ (a - 1) * (w - c) ^ (b - 1) * beta a b := by
+    rw [← integral_rpow_mul_one_sub_rpow ha hb, ← intervalIntegral.integral_const_mul]
+    refine intervalIntegral.integral_congr fun u hu ↦ ?_
+    rw [uIcc_of_le zero_le_one] at hu
+    have h1 : (w - c) * u + c - c = (w - c) * u := by ring
+    have h2 : w - ((w - c) * u + c) = (w - c) * (1 - u) := by ring
+    simp only [h1, h2]
+    rw [Real.mul_rpow hL.le hu.1, Real.mul_rpow hL.le (by linarith [hu.2])]
+    ring
+  rw [hunit, smul_eq_mul, ← Real.rpow_add hL] at h
+  rw [eq_inv_mul_iff_mul_eq₀ hL.ne'] at h
+  rw [← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le hcw.le, ← h,
+    show a + b - 1 = a - 1 + (b - 1) + 1 by ring, Real.rpow_add_one hL.ne']
+  ring
 
 /-- The derivative of the kernel `t ^ a * (1 - t) ^ b` primitivised by the beta integrand. Each
 endpoint has to be avoided only when the exponent that degenerates there is smaller than `1`:
