@@ -89,6 +89,6 @@ example : ¬ IsDistinguished p (X () 0 : FreeDeltaRing p Unit) := by
 example : IsDistinguished p
     (algebraMap (FreeDeltaRing p Unit)
       (Localization (deltaFrobeniusSubmonoid p (X () 0 : FreeDeltaRing p Unit))) (X () 0)) :=
-  isDistinguished_algebraMap_localization p _
+  isDistinguished_algebraMap_localization_deltaFrobeniusSubmonoid p _
 
 end TauCeti.Examples

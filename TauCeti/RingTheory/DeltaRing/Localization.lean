@@ -55,8 +55,10 @@ distinguished (Bhatt and Scholze, *Prisms and prismatic cohomology*, Example 2.2
 * `TauCeti.DeltaRing.algebraMap_pow_mul_frobenius_mul_delta_mk'`: the value of `δ` on a fraction.
 * `TauCeti.DeltaRing.isDeltaMap_iff_comp_algebraMap` and `TauCeti.DeltaRing.isDeltaMap_lift`:
   the universal property of the localization among `δ`-rings.
-* `TauCeti.DeltaRing.isDistinguished_algebraMap_localization`: after inverting `δ d` and its
-  Frobenius iterates, `d` becomes distinguished.
+* `TauCeti.DeltaRing.isDistinguished_algebraMap_localization`: `d` becomes distinguished in a
+  localization inverting `δ d`.
+* `TauCeti.DeltaRing.isDistinguished_algebraMap_localization_deltaFrobeniusSubmonoid`: after
+  inverting `δ d` and its Frobenius iterates, `d` becomes distinguished.
 
 ## References
 
@@ -193,6 +195,14 @@ theorem delta_localization_algebraMap (a : A) :
   let := localization h
   exact ((isDeltaMap_algebraMap_localization h).map_delta a).symm
 
+/-- An element `d` of `A` becomes distinguished in the localized `δ`-structure on `B` once its
+`δ d` is inverted in `B` (Bhatt and Scholze, *Prisms and prismatic cohomology*, Example 2.21). -/
+theorem isDistinguished_algebraMap_localization {d : A} (hd : IsUnit (algebraMap A B (delta p d))) :
+    letI := localization h
+    IsDistinguished p (algebraMap A B d) := by
+  let := localization h
+  rwa [isDistinguished_iff, delta_localization_algebraMap]
+
 /-- A `δ`-structure on a localization `B` of `A` for which the structure map is a `δ`-map is the
 localized `δ`-structure (Bhatt and Scholze, *Prisms and prismatic cohomology*, Lemma 2.15). -/
 theorem eq_localization (d : DeltaRing p B) (hd : IsDeltaMap p (algebraMap A B)) :
@@ -257,12 +267,23 @@ noncomputable instance instDeltaRingLocalizationDeltaFrobeniusSubmonoid :
   localization
     (isUnit_algebraMap_frobenius_of_forall_mem fun _ ↦ frobenius_mem_deltaFrobeniusSubmonoid p d)
 
+/-- The structure map of the localization at `δ d` and its Frobenius iterates is a `δ`-map. -/
+theorem isDeltaMap_algebraMap_localization_deltaFrobeniusSubmonoid :
+    IsDeltaMap p (algebraMap A (Localization (deltaFrobeniusSubmonoid p d))) :=
+  isDeltaMap_algebraMap_localization _
+
+/-- The `δ`-structure on the localization at `δ d` and its Frobenius iterates extends that
+of `A`. Not a `simp` lemma: `simp` already proves it by `delta_localization_algebraMap`. -/
+theorem delta_algebraMap_localization_deltaFrobeniusSubmonoid (a : A) :
+    delta p (algebraMap A (Localization (deltaFrobeniusSubmonoid p d)) a) =
+      algebraMap A (Localization (deltaFrobeniusSubmonoid p d)) (delta p a) :=
+  delta_localization_algebraMap _ a
+
 /-- **After inverting `δ d` and its Frobenius iterates, `d` is distinguished** (Bhatt and Scholze,
 *Prisms and prismatic cohomology*, Example 2.21). -/
-theorem isDistinguished_algebraMap_localization :
-    IsDistinguished p (algebraMap A (Localization (deltaFrobeniusSubmonoid p d)) d) := by
-  rw [isDistinguished_iff, delta_localization_algebraMap]
-  exact IsLocalization.map_units _
+theorem isDistinguished_algebraMap_localization_deltaFrobeniusSubmonoid :
+    IsDistinguished p (algebraMap A (Localization (deltaFrobeniusSubmonoid p d)) d) :=
+  isDistinguished_algebraMap_localization _ <| IsLocalization.map_units _
     (⟨delta p d, delta_mem_deltaFrobeniusSubmonoid p d⟩ : deltaFrobeniusSubmonoid p d)
 
 end FrobeniusIterates
