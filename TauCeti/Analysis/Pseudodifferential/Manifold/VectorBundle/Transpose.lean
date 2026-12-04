@@ -418,8 +418,7 @@ private theorem integral_eq_integral_sum_sum [OpensMeasurableSpace M]
       (LinearMap.toSpanSingleton C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ _
         (e k)).restrictScalars ℂ ∘ₗ B p k ∘ₗ g p) v x) ∂μ := by
   set f := fun k ↦ sectionPairing βE hβE (e k) u
-  have hf (k : Fin N) : HasCompactSupport (f k) :=
-    .intro' hu u.isClosed_tsupport fun x hx ↦ by simp [f, u.eq_zero_of_notMem_tsupport hx]
+  have hf (k : Fin N) : HasCompactSupport (f k) := hasCompactSupport_sectionPairing (.inl hu)
   -- Pointwise, both pairings are sums of products of scalar functions.
   have hu' : u = ∑ k, f k • r k :=
     ContMDiffSection.ext fun x ↦ by simp [f, ContMDiffSection.smul_apply_of_normedAlgebra, hre x]
@@ -605,8 +604,7 @@ private theorem integral_eq_sum_sum_smul_comp_comp_smul {ι : Type*}
     · simp [v.eq_zero_of_notMem_tsupport hx]
   have hint (w : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) :
       Integrable (fun x ↦ β x (w x) (v x)) μ :=
-    (hβ w v).continuous.integrable_of_hasCompactSupport
-      (.intro' hv v.isClosed_tsupport fun x hx ↦ by simp [v.eq_zero_of_notMem_tsupport hx])
+    (hβ w v).continuous.integrable_of_hasCompactSupport (hasCompactSupport_pairing (.inr hv))
   rw [integral_congr_ae (.of_forall hPu), integral_finsetSum _ fun i _ ↦ hint _]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   have hPgu : g i • P u = ∑ j ∈ Fu, (g i • (P ∘ₗ (g j • LinearMap.id))) u := by
@@ -654,7 +652,7 @@ private theorem integral_eq_integral_locallyFiniteSum {ι : Type*}
   have hR : ∫ x, βE x (u x) (ContMDiffSection.locallyFiniteSum Q' hQ' v x) ∂μ =
       ∑ p ∈ Fv ×ˢ Fu, ∫ x, βE x (u x) (Q' p v x) ∂μ := by
     rw [← integral_finsetSum _ fun p _ ↦ (hβE u _).continuous.integrable_of_hasCompactSupport
-      (.intro' hu u.isClosed_tsupport fun x hx ↦ by simp [u.eq_zero_of_notMem_tsupport hx])]
+      (hasCompactSupport_pairing (.inl hu))]
     refine integral_congr_ae (.of_forall fun x ↦ ?_)
     dsimp only
     by_cases hx : x ∈ u.tsupport
