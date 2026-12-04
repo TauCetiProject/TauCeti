@@ -275,7 +275,7 @@ variable [SFinite μ]
 /-- The conjugate transpose `K⋆ (x, y) = conj (K (y, x))` of a kernel `K ∈ L²(ν ⊗ μ)`, an element
 of `L²(μ ⊗ ν)`. Its integral operator is the adjoint of that of `K`
 (`TauCeti.adjoint_integralOperatorL2`). -/
-def adjointKernel (K : Lp 𝕜 2 (ν.prod μ)) : Lp 𝕜 2 (μ.prod ν) :=
+@[expose] def adjointKernel (K : Lp 𝕜 2 (ν.prod μ)) : Lp 𝕜 2 (μ.prod ν) :=
   star (Lp.compMeasurePreserving Prod.swap Measure.measurePreserving_swap K)
 
 /-- The conjugate transpose computes `K⋆ p = conj (K p.swap)` almost everywhere. -/

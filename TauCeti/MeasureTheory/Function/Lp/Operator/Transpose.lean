@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
 public import TauCeti.MeasureTheory.Function.Lp.Operator.Integral.L2
 public import TauCeti.MeasureTheory.Function.Lp.Star
+import TauCeti.Analysis.InnerProductSpace.L2.Star
 
 /-!
 # The transpose of an operator between `L²` spaces
@@ -100,16 +101,12 @@ private def l2Transposeₗ : (Lp 𝕜 2 ν →L[𝕜] Lp 𝕜 2 μ) →ₗ[𝕜]
     simp only [l2Transpose_apply, smul_apply, star_smul, RCLike.star_def, RCLike.conj_conj,
       RingHom.id_apply, ContinuousLinearMap.adjoint.map_smulₛₗ]
 
-/-- The bilinear pairing `⟪J f, g⟫ = ∫ f g` is symmetric. -/
-theorem inner_star_comm (f g : Lp 𝕜 2 μ) : ⟪star f, g⟫_𝕜 = ⟪star g, f⟫_𝕜 := by
-  simp only [inner_star_eq_integral_mul, mul_comm]
-
 /-- The transpose is an involution: `(Aᵀ)ᵀ = A`. -/
 @[simp]
 theorem l2Transpose_l2Transpose (A : Lp 𝕜 2 ν →L[𝕜] Lp 𝕜 2 μ) :
     l2Transpose (l2Transpose A) = A :=
   l2Transpose_eq_iff.2 fun g f ↦ by
-    rw [inner_star_comm, ← inner_star_l2Transpose, inner_star_comm]
+    rw [Lp.inner_star_comm, ← inner_star_l2Transpose, Lp.inner_star_comm]
 
 /-- The transpose does not increase the operator norm. -/
 private theorem norm_l2Transpose_le (A : Lp 𝕜 2 ν →L[𝕜] Lp 𝕜 2 μ) :
@@ -171,19 +168,12 @@ theorem l2Transpose_id :
     simp only [l2Transpose_apply, ContinuousLinearMap.adjoint_id, ContinuousLinearMap.id_apply,
       star_star]
 
-/-- Conjugation reverses the inner product on `L²`: `⟪J f, J g⟫ = ⟪g, f⟫`. -/
-theorem inner_star_star (f g : Lp 𝕜 2 μ) : ⟪star f, star g⟫_𝕜 = ⟪g, f⟫_𝕜 := by
-  rw [inner_star_eq_integral_mul, L2.inner_def]
-  refine integral_congr_ae ?_
-  filter_upwards [coeFn_star g] with x hx
-  rw [hx, Pi.star_apply, RCLike.inner_apply, RCLike.star_def, mul_comm]
-
 /-- The adjoint of the transpose is `J A J`. -/
 theorem adjoint_l2Transpose_apply (A : Lp 𝕜 2 ν →L[𝕜] Lp 𝕜 2 μ) (g : Lp 𝕜 2 ν) :
     ContinuousLinearMap.adjoint (l2Transpose A) g = star (A (star g)) := by
   refine ext_inner_right 𝕜 fun f ↦ ?_
-  rw [ContinuousLinearMap.adjoint_inner_left, l2Transpose_apply, ← inner_star_star,
-    star_star, ContinuousLinearMap.adjoint_inner_left, ← inner_star_star (A (star g)),
+  rw [ContinuousLinearMap.adjoint_inner_left, l2Transpose_apply, ← Lp.inner_star_star,
+    star_star, ContinuousLinearMap.adjoint_inner_left, ← Lp.inner_star_star (A (star g)),
     star_star]
 
 /-- The transpose commutes with the adjoint: `(A†)ᵀ = (Aᵀ)†`. -/
@@ -249,12 +239,9 @@ theorem coeFn_swapKernel (K : Lp 𝕜 2 (μ.prod ν)) :
 theorem l2Transpose_integralOperatorL2 (K : Lp 𝕜 2 (μ.prod ν)) :
     l2Transpose (integralOperatorL2 μ ν K) = integralOperatorL2 ν μ (swapKernel K) := by
   refine ContinuousLinearMap.ext fun f ↦ ?_
-  rw [l2Transpose_apply, adjoint_integralOperatorL2, star_integralOperatorL2_star]
-  congr 2
-  refine Lp.ext ?_
-  filter_upwards [coeFn_star (adjointKernel K), coeFn_adjointKernel K, coeFn_swapKernel K]
-    with p h₁ h₂ h₃
-  rw [h₁, Pi.star_apply, h₂, h₃, RCLike.star_def, RCLike.conj_conj]
+  rw [l2Transpose_apply, adjoint_integralOperatorL2, star_integralOperatorL2_star, adjointKernel,
+    star_star]
+  rfl
 
 end Kernel
 
