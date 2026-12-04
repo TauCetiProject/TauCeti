@@ -13,8 +13,8 @@ public import Mathlib.Algebra.Module.Submodule.LinearMap
 The inclusion maps `Submodule.inclusion` between nested submodules compose along the composite
 inequality (`Submodule.inclusion_comp_inclusion`), as `Set.inclusion_comp_inclusion` does for sets.
 
-When every `A`-linear map `S →ₗ[A] M` lands inside an `A`-submodule `p`, postcomposition with
-`p.subtype` identifies `S →ₗ[A] p` with `S →ₗ[A] M` as `k`-modules
+When every `σ`-semilinear map `S →ₛₗ[σ] M` lands inside an `A`-submodule `p`, postcomposition
+with `p.subtype` identifies `S →ₛₗ[σ] p` with `S →ₛₗ[σ] M` as `k`-modules
 (`Submodule.linearMapSubtypeEquiv`).
 -/
 
@@ -36,14 +36,17 @@ end Inclusion
 
 section LinearMapSubtypeEquiv
 
-variable (k : Type*) {A S M : Type*} [Semiring k] [Semiring A] [SMul k A]
-  [AddCommMonoid S] [Module A S]
+variable (k : Type*) {R A S M : Type*} [Semiring k] [Semiring R] [Semiring A] [SMul k A]
+  [AddCommMonoid S] [Module R S]
   [AddCommMonoid M] [Module k M] [Module A M] [IsScalarTower k A M] [SMulCommClass A k M]
+  {σ : R →+* A}
 
-/-- Postcomposition with `p.subtype` identifies `S →ₗ[A] p` with `S →ₗ[A] M` whenever every
-`A`-linear map from `S` to `M` lands inside the `A`-submodule `p`. -/
-def linearMapSubtypeEquiv (p : Submodule A M) (hp : ∀ (f : S →ₗ[A] M) (s : S), f s ∈ p) :
-    (S →ₗ[A] p) ≃ₗ[k] (S →ₗ[A] M) where
+/-- Postcomposition with `p.subtype` identifies `S →ₛₗ[σ] p` with `S →ₛₗ[σ] M` whenever every
+`σ`-semilinear map from `S` to `M` lands inside the `A`-submodule `p`. The inverse is Mathlib's
+`LinearMap.codRestrict`, and the `k`-module structures on both hom spaces are Mathlib's
+`LinearMap.module`. -/
+def linearMapSubtypeEquiv (p : Submodule A M) (hp : ∀ (f : S →ₛₗ[σ] M) (s : S), f s ∈ p) :
+    (S →ₛₗ[σ] p) ≃ₗ[k] (S →ₛₗ[σ] M) where
   toFun g := p.subtype.comp g
   invFun f := f.codRestrict p (hp f)
   map_add' g₁ g₂ := by
@@ -52,26 +55,22 @@ def linearMapSubtypeEquiv (p : Submodule A M) (hp : ∀ (f : S →ₗ[A] M) (s :
   map_smul' c g := by
     ext s
     simp
-  left_inv g := by
-    ext s
-    rfl
-  right_inv f := by
-    ext s
-    rfl
+  left_inv g := LinearMap.ext fun s ↦ Subtype.ext <| LinearMap.codRestrict_apply ..
+  right_inv f := f.subtype_comp_codRestrict p (hp f)
 
 /-- Applying `p.linearMapSubtypeEquiv` postcomposes with `p.subtype`. -/
 @[simp]
 theorem linearMapSubtypeEquiv_apply (p : Submodule A M)
-    (hp : ∀ (f : S →ₗ[A] M) (s : S), f s ∈ p) (g : S →ₗ[A] p) :
+    (hp : ∀ (f : S →ₛₗ[σ] M) (s : S), f s ∈ p) (g : S →ₛₗ[σ] p) :
     p.linearMapSubtypeEquiv k hp g = p.subtype.comp g :=
   (rfl)
 
 /-- Applying the inverse of `p.linearMapSubtypeEquiv` restricts the codomain to `p`. -/
 @[simp]
 theorem coe_linearMapSubtypeEquiv_symm_apply (p : Submodule A M)
-    (hp : ∀ (f : S →ₗ[A] M) (s : S), f s ∈ p) (f : S →ₗ[A] M) (s : S) :
+    (hp : ∀ (f : S →ₛₗ[σ] M) (s : S), f s ∈ p) (f : S →ₛₗ[σ] M) (s : S) :
     ((p.linearMapSubtypeEquiv k hp).symm f s : M) = f s :=
-  (rfl)
+  LinearMap.codRestrict_apply ..
 
 end LinearMapSubtypeEquiv
 
