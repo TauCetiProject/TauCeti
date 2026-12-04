@@ -208,7 +208,7 @@ theorem doubleCosetOperator_diagGL_ite_apply (P : m → Prop) [DecidablePred P]
         ρ.uOperator _ hI (TauCeti.diagGL fun i : m ↦ if P i then ϖ else 1) v := by
   rw [ρ.doubleCosetOperator_apply_eq_relIndex_smul_uOperator _ hI
       (Subgroup.isOpen_conjAct_smul_subgroupOf _ TauCeti.isOpen_map_iwahoriOne _) hv,
-    TauCeti.relIndex_toConjAct_diagGL_ite_smul_map_iwahoriOne _ hϖ_lt hϖ_max P hP]
+    ValuationSubring.relIndex_toConjAct_diagGL_ite_smul_map_iwahoriOne _ hϖ_lt hϖ_max P hP]
 
 /-- On `I₁`-invariants (`[OrderBot m]`), the double-coset operator of `diagGL (Pi.mulSingle ⊥ ϖ)`
 (`ϖ` a uniformizer of `𝒪`) equals `q ^ (Fintype.card m - 1) • U_{diagGL (Pi.mulSingle ⊥ ϖ)}`. -/
@@ -221,7 +221,7 @@ theorem doubleCosetOperator_diagGL_mulSingle_bot_apply [OrderBot m] :
         ρ.uOperator _ hI (TauCeti.diagGL (Pi.mulSingle (⊥ : m) ϖ)) v := by
   rw [ρ.doubleCosetOperator_apply_eq_relIndex_smul_uOperator _ hI
       (Subgroup.isOpen_conjAct_smul_subgroupOf _ TauCeti.isOpen_map_iwahoriOne _) hv,
-    TauCeti.relIndex_toConjAct_diagGL_mulSingle_bot_smul_map_iwahoriOne _ hϖ_lt hϖ_max]
+    ValuationSubring.relIndex_toConjAct_diagGL_mulSingle_bot_smul_map_iwahoriOne _ hϖ_lt hϖ_max]
 
 end Uniformizer
 
