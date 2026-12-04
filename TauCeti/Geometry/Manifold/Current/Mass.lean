@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.Current.TestForm
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Support
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
 public import Mathlib.Topology.VectorBundle.Riemannian
-import TauCeti.Analysis.InnerProductSpace.Comass
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.FormMetric
 
