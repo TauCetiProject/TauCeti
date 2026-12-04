@@ -363,13 +363,9 @@ include h hf in
 theorem isClosed_range_morseLatourCellComp [Countable ι] (x z : criticalPoints 𝓘(ℝ, E) f) :
     IsClosed (range (hX.morseLatourCellComp hc x z)) := by
   have := h.compactSpace_morseBrokenTrajectorySpace hf hc x z
-  -- The Latour cell of `z` is compact, as the closure of the unbroken half-trajectories.
-  have : CompactSpace (hX.morseLatourCell c z) := by
-    rw [← isCompact_iff_compactSpace, show hX.morseLatourCell c z = _ from
-      Set.ext fun _ ↦ mem_morseLatourCell]
-    exact h.isCompact_morseBrokenUnstableRecords hf (c := (c ⁻¹' Iio (f z)).domRestrict c)
-      (fun i y hy hy' ↦ hc i ⟨y, mem_criticalPoints_iff_mfderiv_eq_zero.2 hy'⟩ hy.symm)
-      fun i ↦ i.property
+  have : CompactSpace (hX.morseLatourCell c z) := isCompact_iff_compactSpace.1 <|
+    h.isCompact_morseLatourCell hf
+      (fun i y hy hy' ↦ hc i ⟨y, mem_criticalPoints_iff_mfderiv_eq_zero.2 hy'⟩ hy.symm) z
   exact (isCompact_range (map_continuous _)).isClosed
 
 variable (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))

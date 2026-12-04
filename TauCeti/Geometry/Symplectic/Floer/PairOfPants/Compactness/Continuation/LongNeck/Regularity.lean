@@ -51,9 +51,9 @@ and the elliptic `C¹` convergence theorem for fixed data applies (in the namesp
 `TauCeti.SmoothTwoForm`,
 `IsNondegenerate.contMDiffOn_and_isComplexLinearMap_of_tendstoLocallyUniformlyOn`): the structures
 of the family with fixed neck positions are `C²` in every chart of `M` (in the same namespace,
-`Compatible.contMDiffAt_of_eq_pairOfPantsContinuationAlmostComplex`), and the components of its
-perturbation are `C³` jointly in the domain point and the target point, so their Hamiltonian vector
-fields are regular in every chart as well.
+`Compatible.contDiffOn_almostComplexInChartAt_of_eq_pairOfPantsContinuationAlmostComplex`), and the
+components of its perturbation are `C³` jointly in the domain point and the target point, so their
+Hamiltonian vector fields are regular in every chart as well.
 
 The parts of the ends between the truncation and the translated windows, where Floer cylinders of
 the inner Hamiltonians break off, and the bubbles at the bubbling points are not treated here. The
@@ -148,28 +148,16 @@ private theorem contMDiffOn_and_isComplexLinearMap_pantsContinuation_of_tendstoL
       Jf z = h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ L₀
         ⟨equivRealProdCLM.symm z, hz⟩ :=
     dite_eq_left hz
-  -- The extended structures are `C²` jointly in the domain point of `S` and the target point: they
-  -- are the structures of the family for the constant neck positions `L₀`.
-  have hJs (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) (x : M) :
-      ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) (2 : ℕ∞)
-        (fun p : (ℝ × ℝ) × M ↦ TotalSpace.mk' (E →L[ℝ] E)
-          (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) p.2
-          ((Jf p.1).toEndomorphism p.2)) (z, x) :=
-    (h₀.contMDiffAt_of_eq_pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ hJ₁p hJ₂p hJ₁s hJ₂s
-      (P := ℝ) (L := fun _ ↦ L₀) contDiff_const (Jf := fun q ↦ Jf q.2) (fun _ hq ↦ hJf hq)
-      (q := (0, z)) hz x).comp (z, x)
-      ((((contDiff_const (c := (0 : ℝ))).prodMk contDiff_id).contMDiff.comp
-        contMDiff_fst).prodMk contMDiff_snd).contMDiffAt
   -- The components of the perturbation are `C²` jointly in the domain point of `S` and the target
   -- point, so their Hamiltonian vector fields are `C¹` in every chart.
-  have hX (c : ℂ) (α : M) := hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 1)
-    (U := thricePuncturedSphereReal) (fun z hz x ↦
-      contMDiffAt_uncurry_pairOfPantsContinuationPerturbation (n := 1 + 1) hG hH
-        (fun q ↦ (hGs q).of_le (by norm_num)) (fun q ↦ (hHs q).of_le (by norm_num)) L₀ hz x c) α
+  have hX (c : ℂ) (α : M) :=
+    hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsContinuationPerturbation (n := 1) hG hH
+      (fun q ↦ (hGs q).of_le (by norm_num)) (fun q ↦ (hHs q).of_le (by norm_num)) L₀ c α
   obtain ⟨hvC1, hdconv, hvfl⟩ := hω.contMDiffOn_and_isComplexLinearMap_of_tendstoLocallyUniformlyOn
     (J := fun z ↦ (Jf z).almostComplexStructureAt) (K := univ) hΩ isCompact_univ
-    (fun α _ ↦ ((contDiffOn_almostComplexInChartAt_almostComplexStructureAt (n := 2) (J := Jf)
-      hJs α).mono (prod_mono hΩS subset_rfl)).of_le one_le_two)
+    (fun α _ ↦ ((h₀.contDiffOn_almostComplexInChartAt_of_eq_pairOfPantsContinuationAlmostComplex
+      J₁ J₂ hJ₁ hJ₂ hJ₁p hJ₂p hJ₁s hJ₂s L₀ (fun _ hz ↦ hJf hz) α).mono
+        (prod_mono hΩS subset_rfl)).of_le one_le_two)
     (fun α _ ↦ (hX 1 α).mono (prod_mono hΩS subset_rfl))
     (fun α _ ↦ (hX Complex.I α).mono (prod_mono hΩS subset_rfl))
     he.continuousOn he_inj.injOn
@@ -293,40 +281,24 @@ theorem
     hΩD.trans (hDT.trans (preimage_truncation_subset_thricePuncturedSphereReal T))
   have hT : ∀ q : Puncture, T ≤ (fun _ ↦ T : Puncture → ℝ) q := fun _ ↦ le_rfl
   -- On `S_T`, the data with every neck at `T` or beyond are the pair-of-pants data of `G`, `J₁`.
-  have hK {L₀ : Puncture → ℝ} (hL₀ : ∀ q, T ≤ L₀ q) {z : ℝ × ℝ} (hz : z ∈ Ω) :=
-    pairOfPantsContinuationPerturbation_components_eq_of_mem_truncation (G := G) (H := H) hL₀
-      (hDT (hΩD hz))
-  have hJ {L₀ : Puncture → ℝ} (hL₀ : ∀ q, T ≤ L₀ q) {z : ℝ × ℝ} (hz : z ∈ Ω)
-      (hz' : z ∈ thricePuncturedSphereReal) :
-      h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ L₀ ⟨equivRealProdCLM.symm z, hz'⟩ =
-        h₀.pairOfPantsAlmostComplex J₁ hJ₁ ⟨equivRealProdCLM.symm z, hz'⟩ :=
-    h₀.pairOfPantsContinuationAlmostComplex_eq_pairOfPantsAlmostComplex_of_forall_le J₁ J₂ hJ₁ hJ₂
-      fun q ↦ ((mem_truncation.1 (hDT (hΩD hz))).2.2 q).trans (hL₀ q)
+  have hfl' {L₀ : Puncture → ℝ} (hL₀ : ∀ q, T ≤ L₀ q) {z : ℝ × ℝ} (hz : z ∈ Ω)
+      (hz' : z ∈ thricePuncturedSphereReal) (w : ℝ × ℝ → M) :=
+    h₀.isComplexLinearMap_perturbedMFDeriv_pantsContinuation_iff_of_mem_truncation (G := G)
+      (H := H) J₁ J₂ hJ₁ hJ₂ hL₀ w (hDT (hΩD hz)) hz'
   -- The data with every neck at `T` do not depend on `k`, so the limit is a `C¹` solution of them.
   obtain ⟨hvC1, hdconv, hvfl⟩ :=
     contMDiffOn_and_isComplexLinearMap_pantsContinuation_of_tendstoLocallyUniformlyOn h₀ J₁ J₂ hJ₁
       hJ₂ hJ₁p hJ₂p hJ₁s hJ₂s hG hH hGs hHs (fun _ ↦ T) (hΩ.sdiff Z.finite_toSet.isClosed)
       (sdiff_subset.trans hΩS) (continuous_iff_continuousAt.2 fun x ↦ (he x).continuousAt) he_inj
       (w := fun n ↦ u (φ n)) (fun n ↦ (hu (φ n)).mono (sdiff_subset.trans hΩS))
-      (fun n z hz ↦ by
-        have h := hfl (φ n) z (hΩS hz.1)
-        rwa [hJ (hL (φ n)) hz.1, ← hJ hT hz.1, σ.perturbedMFDeriv_congr_perturbation _
-          (Ks' := fun z x ↦ pairOfPantsContinuationPerturbation G H (fun _ ↦ T)
-            (equivRealProdCLM.symm z) x 1)
-          (Kt' := fun z x ↦ pairOfPantsContinuationPerturbation G H (fun _ ↦ T)
-            (equivRealProdCLM.symm z) x Complex.I)
-          ((hK (hL (φ n)) hz.1 1).trans (hK hT hz.1 1).symm)
-          ((hK (hL (φ n)) hz.1 Complex.I).trans (hK hT hz.1 Complex.I).symm)] at h)
+      (fun n z hz ↦ (hfl' hT hz.1 (hΩS hz.1) (u (φ n))).2
+        ((hfl' (hL (φ n)) hz.1 (hΩS hz.1) (u (φ n))).1 (hfl (φ n) z (hΩS hz.1))))
       (fun C hC hCZ ↦ (hbd C hC hCZ).imp fun A' hA' n y hy ↦
         (σ.floerEnergyDensity_pairOfPantsContinuationPerturbation_eq_of_mem_truncation hT _
           (hDT (hΩD (hCZ hy).1))).trans_le (hA' n y hy))
       hv hconv hpt
-  refine ⟨φ, hφ, Z, hZ, hcard, hconc, hbd, v, hvC1, hconv, hpt, hdconv, fun y _ hy ↦ ?_⟩
-  have h := hvfl y hy
-  rwa [hJ hT hy.1, σ.perturbedMFDeriv_congr_perturbation _
-    (Ks' := fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x 1)
-    (Kt' := fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x Complex.I)
-    (hK hT hy.1 1) (hK hT hy.1 Complex.I)] at h
+  exact ⟨φ, hφ, Z, hZ, hcard, hconc, hbd, v, hvC1, hconv, hpt, hdconv, fun y hyS hy ↦
+    (hfl' hT hy.1 hyS v).1 (hvfl y hy)⟩
 
 /-- **The translated solutions in a closed manifold converge in `C¹` on the necks of the
 continuation family, uniformly along the long necks.** Under the hypotheses of

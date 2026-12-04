@@ -175,38 +175,12 @@ local notation "𝒦" => gradedMatrixComplex (fun x ↦ -ind x) c hc hcc
 /-- Its basis of generators in degree `q`. -/
 local notation "bK" => gradedMatrixComplexBasis (fun x ↦ -ind x) c hc hcc
 
-omit [Fintype P] in
-/-- The families on `P` of degree `q` are the families on the generators of degree `q`. -/
-private def supportedEquiv (q : ℤ) :
-    ({x // -ind x = q} → R) ≃ₗ[R] twistedTotalGrading (trivialGrading R R) ind q :=
-  LinearEquiv.ofLinearMap
-    (LinearMap.codRestrict _ (indexExtend R R (fun x ↦ -ind x) q) fun g ↦
-      mem_twistedTotalGrading_iff.2 fun x ↦ (mem_trivialGrading_iff R R).2 <| by
-        by_cases hx : -ind x = q
-        · exact Or.inl (by omega)
-        · exact Or.inr (indexExtend_apply_of_ne (ind := fun x ↦ -ind x) g hx))
-    (LinearMap.funLeft R R (Subtype.val : {x // -ind x = q} → P) ∘ₗ Submodule.subtype _)
-    (LinearMap.ext fun g ↦ Subtype.ext <| funext fun x ↦ by
-      rw [LinearMap.comp_apply, LinearMap.codRestrict_apply, LinearMap.id_apply]
-      by_cases hx : -ind x = q
-      · exact indexExtend_apply_of_eq (ind := fun x ↦ -ind x) _ hx
-      · rw [indexExtend_apply_of_ne (ind := fun x ↦ -ind x) _ hx]
-        rcases (mem_trivialGrading_iff R R).1 (mem_twistedTotalGrading_iff.1 g.property x) with
-          h | h
-        · exact (hx (by omega)).elim
-        · exact h.symm)
-    (LinearMap.ext fun g ↦ funLeft_indexExtend (ind := fun x ↦ -ind x) g)
-
-omit [Fintype P] in
-private theorem coe_supportedEquiv_apply {q : ℤ} (g : {x // -ind x = q} → R) :
-    (supportedEquiv q g : P → R) = indexExtend R R (fun x ↦ -ind x) q g :=
-  rfl
-
 /-- An element of degree `q` of the complex of `c`, read as a family on `P` supported on the
 generators of degree `q`: its coordinates in the basis of generators, extended by zero. -/
 private def matrixComplexXEquiv (q : ℤ) :
     (𝒦).X q ≃ₗ[R] twistedTotalGrading (trivialGrading R R) ind q :=
-  (bK q).equivFun.trans (supportedEquiv q)
+  (bK q).equivFun.trans
+    (indexExtendEquivTwistedTotalGrading (ind := fun x ↦ -ind x) fun _ ↦ by omega)
 
 private theorem matrixComplexXEquiv_basis [DecidableEq P] (q : ℤ) (i : {x // -ind x = q}) :
     (matrixComplexXEquiv c hc hcc q (bK q i) : P → R) = Pi.single i.val 1 := by
@@ -216,7 +190,8 @@ private theorem matrixComplexXEquiv_basis [DecidableEq P] (q : ℤ) (i : {x // -
       rw [Module.Basis.equivFun_self, Pi.single_apply]
       exact if_congr eq_comm rfl rfl
   funext x
-  rw [matrixComplexXEquiv, LinearEquiv.trans_apply, hi, coe_supportedEquiv_apply]
+  rw [matrixComplexXEquiv, LinearEquiv.trans_apply, hi,
+    coe_indexExtendEquivTwistedTotalGrading_apply]
   by_cases hx : -ind x = q
   · rw [indexExtend_apply_of_eq (ind := fun x ↦ -ind x) _ hx]
     simp [Pi.single_apply, Subtype.ext_iff, eq_comm]

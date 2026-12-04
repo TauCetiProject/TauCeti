@@ -60,6 +60,10 @@ In the namespace `TauCeti.MorseChart`:
 * `eq_of_splitQuadraticFlow_eq`: a model orbit meets a level of `f` at most once.
 * `exists_mem_nhds_eq_of_splitQuadraticFlow_eq`: the parameter of a point of a parametrized level
   cut is determined by the model orbit through it.
+* `continuousAt_splitQuadraticFlow_splitEntryTime`, `continuousAt_splitQuadraticFlow_splitExitTime`:
+  the entrance and exit points of the model orbit through a point depend continuously on it.
+* `eq_of_mapClusterPt_of_tendsto_splitQuadraticFlow`: a cluster point on the level of a point `m₀`
+  of points whose model orbits converge to that of `m₀` is `m₀`.
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
@@ -170,6 +174,67 @@ theorem exists_mem_nhds_eq_of_splitQuadraticFlow_eq (φ : MorseChart E f x) {F :
     hUι.and (hιS.and (hWι.and hφι)), fun z hz ↦ ⟨hz.1, hz.2.1⟩,
     fun z hz z' hz' t t' h ↦ hinj hz.2.2.1 hz'.2.2.1 (φ.eq_of_splitQuadraticFlow_eq hz.2.2.2
       hz'.2.2.2 (hz.2.1.2.trans hz'.2.1.2.symm) h)⟩
+
+omit [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
+/-- The entrance point into the box of radius `ε` of the model orbit through the split coordinates
+of a point of a Morse chart depends continuously on the point, where the contracting coordinate
+does not vanish. -/
+theorem continuousAt_splitQuadraticFlow_splitEntryTime (φ : MorseChart E f x) {ε : ℝ}
+    (hε : 0 < ε) {w : M} (hw : w ∈ φ.toChart.source)
+    (hu : (φ.splitCoord (φ.coord (φ.toChart w))).fst ≠ 0) :
+    ContinuousAt (fun w ↦ splitQuadraticFlow
+      (splitEntryTime ε (φ.splitCoord (φ.coord (φ.toChart w))))
+        (φ.splitCoord (φ.coord (φ.toChart w))))
+      w := by
+  have hΦ := φ.continuousAt_splitCoord_coord_toChart hw
+  have ht : ContinuousAt (fun w ↦ splitEntryTime ε (φ.splitCoord (φ.coord (φ.toChart w)))) w := by
+    simp only [splitEntryTime_def]
+    exact (((WithLp.continuous_fst 2 _ _).norm.continuousAt.comp hΦ).div_const ε).log
+      (div_pos (norm_pos_iff.2 hu) hε).ne'
+  exact ContinuousAt.comp (g := Function.uncurry splitQuadraticFlow)
+    splitQuadraticFlow.cont'.continuousAt (ht.prodMk hΦ)
+
+omit [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
+/-- The exit point from the box of radius `ε` of the model orbit through the split coordinates of
+a point of a Morse chart depends continuously on the point, where the expanding coordinate does
+not vanish. -/
+theorem continuousAt_splitQuadraticFlow_splitExitTime (φ : MorseChart E f x) {ε : ℝ}
+    (hε : 0 < ε) {w : M} (hw : w ∈ φ.toChart.source)
+    (hv : (φ.splitCoord (φ.coord (φ.toChart w))).snd ≠ 0) :
+    ContinuousAt (fun w ↦ splitQuadraticFlow
+      (splitExitTime ε (φ.splitCoord (φ.coord (φ.toChart w))))
+        (φ.splitCoord (φ.coord (φ.toChart w))))
+      w := by
+  have hΦ := φ.continuousAt_splitCoord_coord_toChart hw
+  have ht : ContinuousAt (fun w ↦ splitExitTime ε (φ.splitCoord (φ.coord (φ.toChart w)))) w := by
+    simp only [splitExitTime_def]
+    exact (continuousAt_const.div ((WithLp.continuous_snd 2 _ _).norm.continuousAt.comp hΦ)
+      (norm_pos_iff.2 hv).ne').log (div_pos hε (norm_pos_iff.2 hv)).ne'
+  exact ContinuousAt.comp (g := Function.uncurry splitQuadraticFlow)
+    splitQuadraticFlow.cont'.continuousAt (ht.prodMk hΦ)
+
+omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
+/-- **A cluster point on a level, with the model orbit of a point on that level, is that point.**
+Let points `u a` of a Morse chart `φ` eventually lie in a closed set `U` of the chart, on which the
+point `splitQuadraticFlow (T z) z` of the model orbit through the split coordinates `z` of a point
+depends continuously on it, and let these points of the model orbits through the `u a` converge to
+the one through `m₀`. Then a cluster point of the `u a` on the level of `m₀` is `m₀`. -/
+theorem eq_of_mapClusterPt_of_tendsto_splitQuadraticFlow (φ : MorseChart E f x) {α : Type*}
+    {l : Filter α} {u : α → M} {m m₀ : M} {U : Set M}
+    (T : WithLp 2 (({i // φ.weight i = 1} → ℝ) × ({i // ¬φ.weight i = 1} → ℝ)) → ℝ)
+    (hUc : IsClosed U) (hU : ∀ m ∈ U, m ∈ φ.toChart.source ∧
+      ContinuousAt (fun m ↦ splitQuadraticFlow (T (φ.splitCoord (φ.coord (φ.toChart m))))
+        (φ.splitCoord (φ.coord (φ.toChart m)))) m)
+    (hm : MapClusterPt m l u) (huU : ∀ᶠ a in l, u a ∈ U) (hm₀ : m₀ ∈ φ.toChart.source)
+    (hfm : f m = f m₀)
+    (ht : Tendsto (fun a ↦ splitQuadraticFlow (T (φ.splitCoord (φ.coord (φ.toChart (u a)))))
+      (φ.splitCoord (φ.coord (φ.toChart (u a))))) l
+      (𝓝 (splitQuadraticFlow (T (φ.splitCoord (φ.coord (φ.toChart m₀))))
+        (φ.splitCoord (φ.coord (φ.toChart m₀)))))) :
+    m = m₀ := by
+  have hmU : m ∈ U := hUc.closure_subset (ClusterPt.mem_closure_of_mem hm U (mem_map.2 huU))
+  have hc := hm.continuousAt_comp (hU m hmU).2
+  exact φ.eq_of_splitQuadraticFlow_eq (hU m hmU).1 hm₀ hfm (eq_of_nhds_neBot (ClusterPt.mono hc ht))
 
 end MorseChart
 
