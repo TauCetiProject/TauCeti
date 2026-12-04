@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 import TauCeti.Analysis.Matrix.DeterminantBound.L2OpNorm
 import TauCeti.Data.Int.Sign
+import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Accretive.Basic
@@ -204,10 +205,7 @@ theorem star_diagonal_mul_signMatrix_mul_diagonal (ε : ι → ℤˣ) (t : ι �
     Matrix.diagonal_mul_diagonal, Matrix.diagonal_mul_diagonal]
   refine congrArg Matrix.diagonal (funext fun i ↦ ?_)
   simp only [Pi.star_apply]
-  have hstar : ∀ s : Circle, star (s : ℂ) * (s : ℂ) = 1 := fun s ↦ by
-    rw [RCLike.star_def, Complex.conj_mul']
-    simp
-  rw [mul_assoc, mul_left_comm, hstar, mul_one]
+  rw [mul_assoc, mul_left_comm, Unitary.star_mul_self_of_mem (t i).coe_mem_unitary, mul_one]
 
 /-- The **diagonal torus**: for a tuple `t` of complex numbers of modulus one, the diagonal
 matrix `diag t` as an element of the unitary group `U(ε)`, as a monoid homomorphism in `t`.

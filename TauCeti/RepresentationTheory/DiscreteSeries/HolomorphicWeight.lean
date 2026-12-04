@@ -28,8 +28,8 @@ holomorphic-weight layer of the holomorphic discrete series of `U(ε)`:
   `b` a tuple of elements of the block triangular group `TauCeti.blockTriangularGroup ℂ o`,
   transforming by
   `F'(h * b) = (∏ τ, Matrix.diagChar (u τ) (b τ)) * F h`; an optional second sign vector `ε'`
-  (default `1`, for which the condition is vacuous) further requires `h` and `b` to be block
-  diagonal for `ε'`;
+  (default `1`, for which the restriction is vacuous) restricts the conditions to pairs
+  `(h, b)` whose components are block diagonal for `ε'`;
 * the minor quotients `TauCeti.DiscreteSeries.holMinors ε w b` and
   `TauCeti.DiscreteSeries.holMinorsPi ε u h` built from `Matrix.principalMinorProd`.
 
@@ -58,11 +58,12 @@ the same condition as `New.IsKDominant` of the source.
   (1980), 253–311.
 * The shorter formal proof of the Riemann hypothesis for Dirichlet `L`-functions,
   <https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh>
-  (Apache 2.0): the definitions of this layer follow `New.diagChar`, `New.IsBorelMatrix`,
-  `New.IsPosFirstOrder`, `New.HasHolGap`, `New.blockDiagAlg`, `New.IsHolOfWeight`,
-  `New.holMinors`, `New.holMinorsPi` and `New.diagTorus` in
+  (Apache 2.0): the definitions of this file follow `New.IsPosFirstOrder`, `New.HasHolGap`,
+  `New.IsHolOfWeight`, `New.holMinors` and `New.holMinorsPi` in
   `src/Lib/DiscreteSeries/FlenstedJensen/Defs.lean`, with `New.weightMinors` replaced by
-  `Matrix.principalMinorProd` and `New.USign ε` by `TauCeti.Fock.unitaryGroup ε`.
+  `Matrix.principalMinorProd` and `New.USign ε` by `TauCeti.Fock.unitaryGroup ε`; the
+  source's `New.IsBorelMatrix` corresponds to the existing `TauCeti.blockTriangularGroup`
+  rather than a port here.
 -/
 
 public section
