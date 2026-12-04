@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Finsupp.Multiset
 public import Mathlib.Data.Finsupp.Weight
+public import Mathlib.Data.Set.Finite.List
 
 /-!
 # Multisets of exponent vectors
@@ -42,6 +43,9 @@ The same unit steps summed along a list count the occurrences of each letter; in
 zero these counts determine a constant list.
 
 * `List.sum_map_single_one_apply`: `(l.map fun k ↦ single k 1).sum a = l.count a`.
+* `List.length_eq_degree_of_sum_map_single_one`, `List.mem_support_of_sum_map_single_one`,
+  `List.finite_setOf_sum_map_single_one`: a list with sum of unit steps `ν` has length `|ν|` and
+  letters in the support of `ν`, and only finitely many lists have a given sum.
 * `List.sum_map_single_one_eq_single_iff`: a list has the letter counts of `m` copies of `i`
   exactly when it is `m` copies of `i`.
 -/
@@ -193,5 +197,28 @@ theorem sum_map_single_one_eq_single_iff [CharZero R] {l : List α} {i : α} {m 
     exact eq_replicate_iff.2 ⟨hi, hall⟩
   · rintro rfl
     simp [map_replicate, sum_replicate, Finsupp.smul_single]
+
+
+/-- A list whose sum of unit steps in `α →₀ ℕ` is `ν` has length `|ν|`. -/
+theorem length_eq_degree_of_sum_map_single_one {ν : α →₀ ℕ} {l : List α}
+    (hl : (l.map fun k => Finsupp.single k 1).sum = ν) : l.length = ν.degree := by
+  subst hl
+  simp [map_list_sum, map_map, Function.comp_def, Finsupp.degree_single]
+
+/-- A list whose sum of unit steps in `α →₀ ℕ` is `ν` only uses letters in the support of `ν`. -/
+theorem mem_support_of_sum_map_single_one {ν : α →₀ ℕ} {l : List α}
+    (hl : (l.map fun k => Finsupp.single k 1).sum = ν) {i : α} (hi : i ∈ l) : i ∈ ν.support := by
+  classical
+  rw [Finsupp.mem_support_iff, ← hl, sum_map_single_one_apply]
+  exact (count_pos_iff.2 hi).ne'
+
+/-- Only finitely many lists have a given sum of unit steps in `α →₀ ℕ`. -/
+theorem finite_setOf_sum_map_single_one (ν : α →₀ ℕ) :
+    {l : List α | (l.map fun k => Finsupp.single k 1).sum = ν}.Finite := by
+  refine ((finite_length_eq (α := ν.support) ν.degree).image (map Subtype.val)).subset
+    fun l hl => ?_
+  refine ⟨l.pmap Subtype.mk fun _ hi => mem_support_of_sum_map_single_one hl hi,
+    by simpa using length_eq_degree_of_sum_map_single_one hl, ?_⟩
+  simp [map_pmap]
 
 end List

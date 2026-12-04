@@ -12,7 +12,6 @@ public import Mathlib.Data.Finsupp.Weight
 public import TauCeti.Data.Finsupp.Multiset
 public import Mathlib.RingTheory.Finiteness.Basic
 
-import Mathlib.Data.Set.Finite.List
 
 /-!
 # Homogeneous words in algebra generators
@@ -42,9 +41,9 @@ algebra is graded as soon as it sends each generator into the piece of the gener
   `algHom_apply_of_mem_wordSpan`.
 * `TauCeti.GradedAlgebra.isInternal_wordSpan_of_algHom`: the word spans form an internal direct sum
   as soon as an algebra map to their direct sum places each generator in its summand.
-* `TauCeti.GradedAlgebra.finite_setOf_sum_map_single`, `finite_wordSpan_single`,
-  `wordSpan_single_zero`: for the multidegree grading `deg i = Finsupp.single i 1`, finitely many
-  words have each degree, each word span is finitely generated, and degree `0` gives `R ∙ 1`.
+* `TauCeti.GradedAlgebra.finite_wordSpan_single`, `wordSpan_single_zero`: for the multidegree
+  grading `deg i = Finsupp.single i 1`, each word span is finitely generated, and degree `0` gives
+  `R ∙ 1`.
 * `TauCeti.GradedAlgebra.grade_eq_wordSpan`: a homogeneous generating family spans each graded piece
   by `wordSpan`, i.e., words of that total degree.
 * `TauCeti.GradedAlgebra.grade_le_of_adjoin_eq_top` and
@@ -203,34 +202,13 @@ section Multidegree
 
 variable {I : Type*}
 
-/-- A word of multidegree `ν`, counting each letter `i` as `Finsupp.single i 1`, has length `|ν|`
-and only uses letters in the support of `ν`. -/
-theorem length_eq_degree_and_mem_support_of_sum_map_single {ν : I →₀ ℕ} {l : List I}
-    (hl : (l.map fun i => Finsupp.single i 1).sum = ν) :
-    l.length = ν.degree ∧ ∀ i ∈ l, i ∈ ν.support := by
-  classical
-  refine ⟨?_, fun i hi => ?_⟩
-  · subst hl
-    simp [map_list_sum, List.map_map, Function.comp_def, Finsupp.degree_single]
-  · rw [Finsupp.mem_support_iff, ← hl, List.sum_map_single_one_apply]
-    exact (List.count_pos_iff.2 hi).ne'
-
-/-- Only finitely many words have a given multidegree. -/
-theorem finite_setOf_sum_map_single (ν : I →₀ ℕ) :
-    {l : List I | (l.map fun i => Finsupp.single i 1).sum = ν}.Finite := by
-  refine ((List.finite_length_eq (α := ν.support) ν.degree).image
-    (List.map Subtype.val)).subset fun l hl => ?_
-  obtain ⟨hlen, hmem⟩ := length_eq_degree_and_mem_support_of_sum_map_single hl
-  refine ⟨l.pmap Subtype.mk hmem, by simpa using hlen, ?_⟩
-  simp [List.map_pmap]
-
 variable (R : Type*) {A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
 
 /-- For the multidegree grading, each word span is finitely generated. -/
 theorem finite_wordSpan_single (e : I → A) (ν : I →₀ ℕ) :
     Module.Finite R (wordSpan R e (fun i => Finsupp.single i 1) ν) := by
   rw [wordSpan_def]
-  refine Module.Finite.span_of_finite R (((finite_setOf_sum_map_single ν).image
+  refine Module.Finite.span_of_finite R (((List.finite_setOf_sum_map_single_one ν).image
     fun l => (l.map e).prod).subset ?_)
   rintro _ ⟨l, hl, rfl⟩
   exact ⟨l, hl, rfl⟩
@@ -242,7 +220,7 @@ theorem wordSpan_single_zero (e : I → A) :
   congr 1
   ext a
   refine ⟨fun ⟨l, hl, ha⟩ => ?_, fun ha => ⟨[], by simp, by simpa using ha.symm⟩⟩
-  have hlen := (length_eq_degree_and_mem_support_of_sum_map_single hl).1
+  have hlen := List.length_eq_degree_of_sum_map_single_one hl
   rw [map_zero, List.length_eq_zero_iff] at hlen
   subst hlen
   simpa using ha.symm
