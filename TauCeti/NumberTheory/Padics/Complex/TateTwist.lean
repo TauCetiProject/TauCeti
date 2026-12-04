@@ -478,7 +478,7 @@ noncomputable def twistSpace (j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlg
   add_mem' ha hb := by
     simp only [Set.mem_ofPred_eq] at ha hb ⊢
     filter_upwards [ha, hb] with g ha hb
-    simp [ha, hb, mul_add]
+    rw [algEquiv_smul_add, ha, hb, mul_add]
   smul_mem' a x hx := by
     simp only [Set.mem_ofPred_eq] at hx ⊢
     filter_upwards [hx, (eventually_smul_comm a x).comap j] with g hx ha
@@ -496,7 +496,7 @@ theorem mul_mem_twistSpace {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl
     c * d ∈ twistSpace j (m + n) := by
   rw [mem_twistSpace] at hc hd ⊢
   filter_upwards [hc, hd] with g hgc hgd
-  rw [smul_mul', hgc, hgd, twist_add]
+  rw [algEquiv_smul_mul, hgc, hgd, twist_add]
   ring
 
 /-- The inverse of an element in `twistSpace j m` lies in `twistSpace j (-m)`. -/
@@ -504,7 +504,7 @@ theorem inv_mem_twistSpace {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl
     (hc : c ∈ twistSpace j m) : c⁻¹ ∈ twistSpace j (-m) := by
   rw [mem_twistSpace] at hc ⊢
   filter_upwards [hc] with g hg
-  rw [smul_inv'', hg, mul_inv, ← twist_neg]
+  rw [algEquiv_smul_inv, hg, mul_inv, ← twist_neg]
 
 /-- Given a chosen nonzero element `d ∈ twistSpace j n`, multiplication by `d` defines a
 `PadicAlgCl p`-linear equivalence `twistSpace j m ≃ₗ[PadicAlgCl p] twistSpace j (m + n)`,

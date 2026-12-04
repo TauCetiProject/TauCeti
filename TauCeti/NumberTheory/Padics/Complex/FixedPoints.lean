@@ -119,6 +119,6 @@ near `1`. -/
 theorem eventually_smul_comm (a : PadicAlgCl p) (c : ℂ_[p]) :
     ∀ᶠ σ in 𝓝 (1 : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p), σ • (a • c) = a • (σ • c) := by
   filter_upwards [mem_range_coe_iff_eventually_smul_eq.1 ⟨a, rfl⟩] with σ ha
-  simp only [Algebra.smul_def, smul_mul', ← coe_eq, ha]
+  simp only [Algebra.smul_def, algEquiv_smul_mul, ← coe_eq, ha]
 
 end PadicComplex

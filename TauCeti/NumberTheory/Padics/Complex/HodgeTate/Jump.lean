@@ -458,9 +458,9 @@ theorem mem_hodgeTateMaps_iff_repr {ι : Type*} [Finite ι]
       simp [-Basis.sum_repr]
     filter_upwards [Filter.eventually_all.mpr fun i ↦ (mem_hodgeTateMaps.mp (hb i)) x,
       Filter.eventually_all.mpr fun i ↦ mem_twistSpace.mp (hc i)] with g hbg hcg
-    rw [hfx (ρ g x), hfx x, Finset.smul_sum, Finset.mul_sum]
+    rw [hfx (ρ g x), hfx x, algEquiv_smul_sum, Finset.mul_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [hbg i, smul_mul', hcg i, sub_eq_add_neg, twist_add]
+    rw [hbg i, algEquiv_smul_mul, hcg i, sub_eq_add_neg, twist_add]
     linear_combination -(b.repr f i * twist (-k i) (j g).toRingEquiv * j g • b i x) *
       twist_neg_mul_twist v (j g).toRingEquiv
 
