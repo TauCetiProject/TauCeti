@@ -7,9 +7,8 @@ module
 
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.LatticeQuotient.DevelopingMap
 public import TauCeti.Analysis.SpecialFunctions.Complex.PolarCoord
-import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.GlobalActionAngle
+import TauCeti.Geometry.Symplectic.Cotangent.Bundle.LatticeQuotient.GlobalActionAngle
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
-import TauCeti.Geometry.Symplectic.Cotangent.Bundle.LatticeQuotient.PeriodLattice
 
 /-!
 # A torus bundle with exact period forms but no global action coordinates
@@ -42,12 +41,9 @@ although its period forms are exact and its base is a convex rectangle. Injectiv
 developing map is a separate condition for global action–angle coordinates.
 
 In particular `T*B/Λ` has no global action–angle coordinates, for any period `p > 0` of the
-angles (`TauCeti.not_exists_injective_actionAngle_polarRectangle`). The actions `J` of such
-coordinates would be injective (`IsLagrangianTorusFibration.injective_of_actionAngle`, in the
-namespace `TauCeti.SmoothTwoForm.IsNondegenerate`), and the covectors `p • dJ_i` would span the
-period lattice (`IsLagrangianTorusFibration.periodLattice_eq_closure_of_actionAngle`), which is
-`Λ` (`TauCeti.CotangentBundle.LatticeQuotient.periodLattice_eq_closure`); after rescaling
-`J` by `p / (2π)`, this contradicts `TauCeti.not_injective_of_mem_span_polarDevelopingMap`. All
+angles (`TauCeti.not_exists_injective_actionAngle_polarRectangle`), as for every torus bundle
+whose developing map is not injective
+(`TauCeti.CotangentBundle.LatticeQuotient.not_exists_injective_actionAngle_of_not_injective`). All
 the other conditions of Duistermaat's criterion hold: the period forms `2π d a_i` are exact, so
 the linear monodromy is trivial, and the zero section is a Lagrangian section. Indeed the
 action–angle chart with actions `a` is a symplectic local diffeomorphism which is injective on
@@ -190,12 +186,12 @@ theorem not_injective_actionAngleChart_polarDevelopingMap :
 
 /-- **The polar rectangle has no global action–angle coordinates.** For every period `p > 0`,
 no injective local diffeomorphism `Φ` from the torus bundle `T*B/Λ` over `(1, 2) × (0, 3π)`,
-whose lattice `Λ` is spanned by the period forms `2π d a_i` of the polar developing map, into
+whose lattice `Λ` is spanned by the period forms `2π d a_i` of `polarDevelopingMap`, into
 `T*(ℝ/pℤ)²` pulls the canonical symplectic form back to the symplectic form of `T*B/Λ` and has
-actions `a ∘ π` pulled back from the base. Action–angle coordinates on `B × T²`, injective only
-on the fibres, do exist: the action–angle chart with actions `a`. -/
+actions `J ∘ π` for some `J : B → ℝ²`. Action–angle coordinates on `B × T²`, injective only on the
+fibres, do exist: the action–angle chart with actions `polarDevelopingMap`. -/
 theorem not_exists_injective_actionAngle_polarRectangle (p : ℝ) [Fact (0 < p)] :
-    ¬ ∃ (a : polarRectangle → Fin 2 → ℝ)
+    ¬ ∃ (J : polarRectangle → Fin 2 → ℝ)
       (Φ : CotangentBundle.LatticeQuotient
           (CotangentBundle.developingForm (2 * π) polarDevelopingMap)
           isLocalFrameOn_developingForm_polarDevelopingMap →
@@ -209,33 +205,12 @@ theorem not_exists_injective_actionAngle_polarRectangle (p : ℝ) [Fact (0 < p)]
             isLocalFrameOn_developingForm_polarDevelopingMap
             (CotangentBundle.isClosed_developingForm (2 * π) polarDevelopingMap) ∧
         ∀ y, CotangentBundle.torusActions p (Φ y) =
-          a (CotangentBundle.LatticeQuotient.proj
-            isLocalFrameOn_developingForm_polarDevelopingMap y) := by
-  rintro ⟨a, Φ, hΦ, hΦi, hΦσ, hΦa⟩
-  have hα := isLocalFrameOn_developingForm_polarDevelopingMap
-  have hclosed := CotangentBundle.isClosed_developingForm (2 * π) polarDevelopingMap
-  have h := CotangentBundle.LatticeQuotient.isLagrangianTorusFibration_proj hα hclosed
-  have hσc := (CotangentBundle.LatticeQuotient.isSymplectic_symplecticForm hα hclosed).isClosed
-  have ha := h.contMDiff_of_actionAngle p hΦ hΦa
-  have hc : p / (2 * π) ≠ 0 := div_ne_zero (Fact.out : 0 < p).ne' two_pi_pos.ne'
-  have hJ : ContMDiff 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, Fin 2 → ℝ) 1 (fun x ↦ (p / (2 * π)) • a x) :=
-    (contDiff_const_smul (p / (2 * π))).contMDiff.comp (ha.of_le (by simp))
-  -- The rescaled actions `J = (p / 2π) • a` are injective, since `a` is.
-  refine not_injective_of_mem_span_polarDevelopingMap hJ (fun x i ↦ ?_)
-    ((smul_right_injective _ hc).comp (h.injective_of_actionAngle p hΦ hΦσ hΦa hΦi))
-  -- `2π • dJ_i = p • da_i` is a period, and the period lattice is `Λ`.
-  have hdJ : mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, Fin 2 → ℝ) (fun x ↦ (p / (2 * π)) • a x) x =
-      (p / (2 * π)) • mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, Fin 2 → ℝ) a x :=
-    (((ha x).mdifferentiableAt (by simp)).hasMFDerivAt.const_smul _).mfderiv
-  have hper : p • (ContinuousLinearMap.proj i).comp
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, Fin 2 → ℝ) a x) ∈ h.periodLattice hσc x := by
-    rw [h.periodLattice_eq_closure_of_actionAngle p hσc hΦ hΦσ hΦa (fun _ ↦ hΦi.injOn) x]
-    exact AddSubgroup.subset_closure ⟨i, rfl⟩
-  rw [CotangentBundle.LatticeQuotient.periodLattice_eq_closure hα hclosed x] at hper
-  have hscale (L : (ℝ × ℝ) →L[ℝ] Fin 2 → ℝ) : (2 * π) • (ContinuousLinearMap.proj i).comp
-      ((p / (2 * π)) • L) = p • (ContinuousLinearMap.proj i).comp L := by
-    rw [ContinuousLinearMap.comp_smul, smul_smul, mul_div_cancel₀ _ two_pi_pos.ne']
-  rw [← Submodule.mem_toAddSubgroup, Submodule.span_int_eq_addSubgroupClosure, hdJ]
-  exact (hscale (mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, Fin 2 → ℝ) a x)).symm ▸ hper
+          J (CotangentBundle.LatticeQuotient.proj
+            isLocalFrameOn_developingForm_polarDevelopingMap y) :=
+  CotangentBundle.LatticeQuotient.not_exists_injective_actionAngle_of_not_injective
+    isLocalFrameOn_developingForm_polarDevelopingMap
+    (CotangentBundle.isClosed_developingForm (2 * π) polarDevelopingMap) two_pi_pos.ne'
+    (polarDevelopingMap.contMDiff.of_le (by simp))
+    (CotangentBundle.degreeOneEquiv_developingForm_apply _ _) not_injective_polarDevelopingMap p
 
 end TauCeti
