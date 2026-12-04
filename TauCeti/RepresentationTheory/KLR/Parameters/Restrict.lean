@@ -97,9 +97,11 @@ theorem Q_restrict (f : J ↪ I) (i j : J) :
   have hz' : (A.restrict f).cartan i j ≠ 0 := by simpa using hz
   simp only [Q_of_cartan_ne_zero _ h hz', Q_of_cartan_ne_zero _ hf hz,
     restrict_t, restrict_s]
-  simp only [edgeDegree_def, SymmetrizableDatum.restrict_cartan,
-    Matrix.submatrix_apply]
-  rfl
+  simp only [edgeDegree_restrict]
+  refine congrArg (fun s : MvPolynomial (Fin 2) k => _ + s + _) ?_
+  refine Fintype.sum_equiv (finCongr (edgeDegree_restrict f i j)) _ _ fun p => ?_
+  refine Fintype.sum_equiv (finCongr (edgeDegree_restrict f j i)) _ _ fun q => ?_
+  simp only [finCongr_apply, Fin.val_cast]
 
 /-- The braid defect polynomial is unchanged on retained colours. -/
 @[simp]
