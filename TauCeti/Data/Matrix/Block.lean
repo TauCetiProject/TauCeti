@@ -65,6 +65,8 @@ them.
   parts of a family of vectors.
 * `Matrix.toBlocks₁₁_mul`, `Matrix.toBlocks₁₂_mul`, `Matrix.toBlocks₂₁_mul`,
   `Matrix.toBlocks₂₂_mul`: the four blocks of a product of block matrices.
+* `Matrix.toBlocks₁₁_mulVec_comp_inl`, `Matrix.vecMul_toBlocks₁₁_comp_inl`: on vectors vanishing
+  on the second summand, a matrix acts on the first summand through its upper-left block.
 * `Matrix.toBlocks₁₁_add`, `Matrix.toBlocks₁₁_sub`, `Matrix.toBlocks₁₁_smul` and their analogues
   for the other three blocks: taking a block is linear.
 * `Matrix.toBlocks₁₁_one`, `Matrix.toBlocks₁₁_map` and their companions: the blocks of the
@@ -81,6 +83,8 @@ them.
   block-diagonal matrix is blockwise congruence.
 * `Matrix.diagonal_comp_sumElim`: the diagonal matrix of concatenated entries is block diagonal.
 * `Matrix.fromBlocks_mul_sub_mul`: the four blocks of a difference of products.
+* `Matrix.toCols₁_eq_fromRows_iff`, `Matrix.toCols₂_eq_fromRows_iff`: a block of columns is given
+  by its two blocks.
 * `IsIdempotentElem.fromBlocks_zero₁₂_zero₂₁` and `IsStarProjection.fromBlocks_zero₁₂_zero₂₁`:
   the direct sum of idempotent matrices is idempotent, and that of star projections is a star
   projection. Conversely, by `Matrix.isIdempotentElem_fromBlocks_zero₁₂_zero₂₁_iff` and
@@ -201,6 +205,30 @@ public theorem toBlocks₁₁_mul_of_toBlocks₂₁_eq_zero {β : Type*} [NonUni
   rw [toBlocks₁₁_mul, hC, Matrix.mul_zero, add_zero]
 
 end ToBlocksMul
+
+section ToBlocksMulVec
+
+variable {m n l o α : Type*} [NonUnitalNonAssocSemiring α]
+
+/-- For `v` vanishing on the second summand, `M *ᵥ v` restricted to the first summand is the
+upper-left block of `M` applied to the restriction of `v`. -/
+public theorem toBlocks₁₁_mulVec_comp_inl [Fintype l] [Fintype o] (M : Matrix (m ⊕ n) (l ⊕ o) α)
+    {v : l ⊕ o → α} (hv : v ∘ Sum.inr = 0) :
+    M.toBlocks₁₁ *ᵥ (v ∘ Sum.inl) = (M *ᵥ v) ∘ Sum.inl := by
+  have hv' (j : o) : v (Sum.inr j) = 0 := congrFun hv j
+  funext i
+  simp [mulVec, dotProduct, Fintype.sum_sum_type, hv', toBlocks₁₁]
+
+/-- For `w` vanishing on the second summand, `w ᵥ* M` restricted to the first summand is the
+restriction of `w` times the upper-left block of `M`. -/
+public theorem vecMul_toBlocks₁₁_comp_inl [Fintype m] [Fintype n] (M : Matrix (m ⊕ n) (l ⊕ o) α)
+    {w : m ⊕ n → α} (hw : w ∘ Sum.inr = 0) :
+    (w ∘ Sum.inl) ᵥ* M.toBlocks₁₁ = (w ᵥ* M) ∘ Sum.inl := by
+  have hw' (j : n) : w (Sum.inr j) = 0 := congrFun hw j
+  funext j
+  simp [vecMul, dotProduct, Fintype.sum_sum_type, hw', toBlocks₁₁]
+
+end ToBlocksMulVec
 
 section ToBlocksLinear
 
@@ -589,5 +617,25 @@ public theorem toCols₂_mul (A : Matrix n m R) (B : Matrix m (a ⊕ b) R) :
     (A * B).toCols₂ = A * B.toCols₂ := by
   ext i j
   simp only [toCols₂, of_apply, Matrix.mul_apply]
+
+end Matrix
+
+namespace Matrix
+
+variable {α l m n p : Type*}
+
+/-- The first block of columns of `M` is `fromRows B C` exactly when the left blocks of `M` are
+`B` (upper) and `C` (lower). -/
+public theorem toCols₁_eq_fromRows_iff {M : Matrix (m ⊕ n) (l ⊕ p) α} {B : Matrix m l α}
+    {C : Matrix n l α} : M.toCols₁ = fromRows B C ↔ M.toBlocks₁₁ = B ∧ M.toBlocks₂₁ = C := by
+  have hM : M.toCols₁ = fromRows M.toBlocks₁₁ M.toBlocks₂₁ := by ext (i | i) j <;> rfl
+  rw [hM, fromRows_ext_iff]
+
+/-- The last block of columns of `M` is `fromRows B C` exactly when the right blocks of `M` are
+`B` (upper) and `C` (lower). -/
+public theorem toCols₂_eq_fromRows_iff {M : Matrix (m ⊕ n) (l ⊕ p) α} {B : Matrix m p α}
+    {C : Matrix n p α} : M.toCols₂ = fromRows B C ↔ M.toBlocks₁₂ = B ∧ M.toBlocks₂₂ = C := by
+  have hM : M.toCols₂ = fromRows M.toBlocks₁₂ M.toBlocks₂₂ := by ext (i | i) j <;> rfl
+  rw [hM, fromRows_ext_iff]
 
 end Matrix

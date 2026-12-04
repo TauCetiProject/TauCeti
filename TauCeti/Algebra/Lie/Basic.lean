@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Lie.EngelSubalgebra
 public import Mathlib.Algebra.Lie.IdealOperations
 public import Mathlib.Algebra.Lie.Semisimple.Defs
 public import Mathlib.LinearAlgebra.Basis.Basic
+import Mathlib.Algebra.Lie.Semisimple.Basic
 import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.Algebra.Lie.Subalgebra.Automorphism
 
@@ -41,6 +42,7 @@ This file supplies general constructions for Lie modules that are missing from M
   `⁅𝔤, 𝔤⁆`.
 * `LieHom.map_center_le_center` and `LieEquiv.map_center`: a surjective Lie algebra homomorphism
   maps the centre into the centre, and a Lie algebra isomorphism maps it onto the centre.
+* `LieEquiv.isSimple_iff`: a Lie equivalence preserves and reflects simplicity.
 * `LieEquiv.isCompl_map`: a Lie algebra isomorphism maps complementary ideals to complementary
   ideals.
 * `LieEquiv.isCompl_center_derivedSeries_iff`: whether the centre and the derived ideal are
@@ -206,6 +208,17 @@ theorem LieIdeal.orderIsoMapComap_symm_apply {R L L' : Type*} [CommRing R] [LieR
     [LieAlgebra R L] [LieRing L'] [LieAlgebra R L'] (e : L ≃ₗ⁅R⁆ L') (J : LieIdeal R L') :
     (LieIdeal.orderIsoMapComap e).symm J = J.comap e.toLieHom :=
   (rfl)
+
+/-- Simplicity of Lie algebras is invariant under Lie algebra equivalences. -/
+theorem LieEquiv.isSimple_iff {R L L' : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
+    [LieRing L'] [LieAlgebra R L'] (e : L ≃ₗ⁅R⁆ L') :
+    LieAlgebra.IsSimple R L ↔ LieAlgebra.IsSimple R L' := by
+  have ha := lie_abelian_iff_equiv_lie_abelian e
+  by_cases h : IsLieAbelian L
+  · exact ⟨fun hs ↦ False.elim (hs.non_abelian h), fun hs ↦ False.elim (hs.non_abelian (ha.mp h))⟩
+  · rw [← LieAlgebra.isSimple_iff_of_not_isLieAbelian R _ h,
+      ← LieAlgebra.isSimple_iff_of_not_isLieAbelian R _ (fun h' ↦ h (ha.mpr h'))]
+    exact (LieIdeal.orderIsoMapComap e).isSimpleOrder_iff
 
 section EndSubalgebra
 

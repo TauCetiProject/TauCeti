@@ -11,7 +11,6 @@ public import TauCeti.Probability.Process.Filtration.Comp
 import Mathlib.Probability.Process.FiniteDimensionalLaws
 import TauCeti.Probability.Independence.Filtration
 import TauCeti.Probability.Distributions.Gaussian.Moments
-import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 
 /-!
 # Pre-Brownian motion relative to a filtration
@@ -22,7 +21,7 @@ interacts with it: `TauCeti.Probability.IsFilteredPreBrownianReal ℱ W P` adds 
 to `ℱ` and that every increment `W_t - W_s`, `s ≤ t`, is independent of `ℱ_s`. A pre-Brownian
 motion is a pre-Brownian motion relative to its own natural filtration
 (`ProbabilityTheory.IsPreBrownianReal.isFilteredPreBrownianReal_natural`). Conversely, an adapted
-process started at `0` whose increments `W_t - W_s` have law `N(0, t - s)` and are independent of
+process whose values `W_t` have law `N(0, t)` and whose increments `W_t - W_s` are independent of
 `ℱ_s` is a pre-Brownian motion relative to `ℱ`
 (`MeasureTheory.Adapted.isFilteredPreBrownianReal`); this is how a change of measure is shown to
 produce a new Brownian motion.
@@ -40,14 +39,18 @@ produce a new Brownian motion.
   filtration.
 * `ProbabilityTheory.IsPreBrownianReal.hasLaw_sub_of_le`: for `s ≤ t`, the increment
   `W_t - W_s` has law `N(0, t - s)`.
+* `ProbabilityTheory.IsPreBrownianReal.memLp_pow_sub`: every power of an increment has every
+  finite `Lᵖ` moment, in either time order.
 * `ProbabilityTheory.IsPreBrownianReal.integral_sq_sub_of_le` and
-  `ProbabilityTheory.IsPreBrownianReal.integral_pow_four_sub_of_le`: second and fourth moments
-  of increments; the centered square is square integrable with mean zero and second moment
-  twice the squared interval length.
-* `ProbabilityTheory.IsPreBrownianReal.integral_sq_sub_sub_eq_zero`: the centered square
-  of an increment has mean zero.
-* `MeasureTheory.Adapted.isFilteredPreBrownianReal`: the characterization by Gaussian increments
-  independent of the past.
+  `ProbabilityTheory.IsPreBrownianReal.integral_pow_four_sub`: the second moment of an increment
+  (for `s ≤ t`) and its fourth moment (in either time order).
+* `ProbabilityTheory.IsPreBrownianReal.memLp_sq_sub_sub`: the centered square
+  `(W_t - W_s)² - (t - s)` has every finite `Lᵖ` moment, in either time order.
+* `ProbabilityTheory.IsPreBrownianReal.integral_sq_sub_sub_eq_zero` and
+  `ProbabilityTheory.IsPreBrownianReal.integral_sq_sq_sub_sub`: for `s ≤ t`, the centered square
+  has mean zero and second moment `2 (t - s)²`.
+* `MeasureTheory.Adapted.isFilteredPreBrownianReal`: the characterization by Gaussian marginals
+  and increments independent of the past.
 
 ## References
 
@@ -176,19 +179,27 @@ theorem isFilteredPreBrownianReal_natural (hB : IsPreBrownianReal B P)
     rw [this, ← MeasurableSpace.comap_comp]
     exact MeasurableSpace.comap_mono (measurable_pi_apply _).comap_le
 
-/-- Every natural power of a pre-Brownian value has every finite `Lᵖ` moment. -/
-theorem memLp_pow_eval (hB : IsPreBrownianReal B P) (t : ℝ≥0) (n : ℕ) {p : ℝ≥0∞}
-    (hp : p ≠ ∞) : MemLp (fun ω ↦ B t ω ^ n) p P := by
+/-- Every natural power of a pre-Brownian increment has every finite `Lᵖ` moment, in either
+time order. -/
+theorem memLp_pow_sub (hB : IsPreBrownianReal B P) (s t : ℝ≥0) (n : ℕ) {p : ℝ≥0∞}
+    (hp : p ≠ ∞) : MemLp (fun ω ↦ (B t ω - B s ω) ^ n) p P := by
   rcases eq_or_ne n 0 with rfl | hn
   · have := (hB.hasLaw_eval 0).isProbabilityMeasure
     simpa only [pow_zero] using (memLp_const (μ := P) (p := p) (1 : ℝ))
   have hn' : (n : ℝ≥0∞) ≠ 0 := by exact_mod_cast hn
-  have h := (hB.hasLaw_eval t).memLp (memLp_id_gaussianReal' (p * n) (by finiteness))
-  have hpow : MemLp (fun ω ↦ ‖B t ω‖ ^ n) p P := by
+  have h := (hB.hasLaw_sub t s).memLp (memLp_id_gaussianReal' (p * n) (by finiteness))
+  have hpow : MemLp (fun ω ↦ ‖(B t - B s) ω‖ ^ n) p P := by
     simpa only [ENNReal.toReal_natCast, Real.rpow_natCast,
       ENNReal.mul_div_cancel_right hn' (ENNReal.natCast_ne_top n)] using h.norm_rpow_div n
   exact hpow.congr_norm (h.aestronglyMeasurable.pow n)
     (ae_of_all _ fun ω ↦ by simp [norm_pow])
+
+/-- Every natural power of a pre-Brownian value has every finite `Lᵖ` moment. -/
+theorem memLp_pow_eval (hB : IsPreBrownianReal B P) (t : ℝ≥0) (n : ℕ) {p : ℝ≥0∞}
+    (hp : p ≠ ∞) : MemLp (fun ω ↦ B t ω ^ n) p P := by
+  refine (hB.memLp_pow_sub 0 t n hp).ae_eq ?_
+  filter_upwards [hB.eval_zero_ae_eq_zero] with ω hω
+  simp [hω]
 
 /-- Every natural power of a pre-Brownian value is integrable. -/
 theorem integrable_pow_eval (hB : IsPreBrownianReal B P) (t : ℝ≥0) (n : ℕ) :
@@ -198,9 +209,7 @@ theorem integrable_pow_eval (hB : IsPreBrownianReal B P) (t : ℝ≥0) (n : ℕ)
 /-- The second moment of a pre-Brownian value is its time. -/
 theorem integral_sq_eval (hB : IsPreBrownianReal B P) (t : ℝ≥0) :
     ∫ ω, B t ω ^ 2 ∂P = (t : ℝ) := by
-  have h := (hB.hasLaw_eval t).integral_comp (f := fun x : ℝ ↦ x ^ 2) (by fun_prop)
-  simpa only [Function.comp_apply, integral_sq_gaussianReal, zero_pow two_ne_zero,
-    add_zero] using h
+  simpa using (hB.hasLaw_eval t).integral_sq_gaussianReal
 
 /-- For `s ≤ t`, the increment `B t - B s` of a pre-Brownian motion has law `N(0, t - s)`. -/
 theorem hasLaw_sub_of_le (hB : IsPreBrownianReal B P) {s t : ℝ≥0} (hst : s ≤ t) :
@@ -211,43 +220,26 @@ theorem hasLaw_sub_of_le (hB : IsPreBrownianReal B P) {s t : ℝ≥0} (hst : s �
 
 /-- Every natural power of a pre-Brownian increment is integrable, in either time order. -/
 theorem integrable_pow_sub (hB : IsPreBrownianReal B P) (s t : ℝ≥0) (n : ℕ) :
-    Integrable (fun ω ↦ (B t ω - B s ω) ^ n) P := by
-  simpa only [Function.comp_def, Pi.sub_apply] using
-    (hB.hasLaw_sub t s).integrable_comp
-      (TauCeti.integrable_pow_gaussianReal 0 (nnDist (t : ℝ) (s : ℝ)) n)
+    Integrable (fun ω ↦ (B t ω - B s ω) ^ n) P :=
+  memLp_one_iff_integrable.mp (hB.memLp_pow_sub s t n ENNReal.one_ne_top)
 
 /-- The second moment of a Brownian increment is the elapsed time. -/
 theorem integral_sq_sub_of_le (hB : IsPreBrownianReal B P) {s t : ℝ≥0} (hst : s ≤ t) :
     ∫ ω, (B t ω - B s ω) ^ 2 ∂P = (t : ℝ) - s := by
-  have h := (hB.hasLaw_sub_of_le hst).integral_comp
-    (f := fun x : ℝ ↦ x ^ 2) (by fun_prop)
-  simpa only [Function.comp_apply, Pi.sub_apply, integral_sq_gaussianReal,
-    zero_pow two_ne_zero, add_zero, NNReal.coe_sub hst] using h
+  simpa [NNReal.coe_sub hst] using (hB.hasLaw_sub_of_le hst).integral_sq_gaussianReal
 
-/-- The fourth moment of a Brownian increment is three times the squared elapsed time. -/
-theorem integral_pow_four_sub_of_le (hB : IsPreBrownianReal B P) {s t : ℝ≥0}
-    (hst : s ≤ t) : ∫ ω, (B t ω - B s ω) ^ 4 ∂P = 3 * ((t : ℝ) - s) ^ 2 := by
-  have hm : ∫ x : ℝ, x ^ 4 ∂gaussianReal 0 (t - s) = 3 * ((t : ℝ) - s) ^ 2 := by
-    simpa only [sub_zero, NNReal.coe_sub hst] using
-      integral_sub_pow_four_gaussianReal 0 (t - s)
-  simpa only [Function.comp_apply, Pi.sub_apply] using
-    ((hB.hasLaw_sub_of_le hst).integral_comp (f := fun x : ℝ ↦ x ^ 4) (by fun_prop)).trans hm
+/-- The fourth moment of a Brownian increment is three times the squared elapsed time, in either
+time order. -/
+theorem integral_pow_four_sub (hB : IsPreBrownianReal B P) (s t : ℝ≥0) :
+    ∫ ω, (B t ω - B s ω) ^ 4 ∂P = 3 * ((t : ℝ) - s) ^ 2 := by
+  simpa [Real.dist_eq] using (hB.hasLaw_sub t s).integral_sub_pow_four_gaussianReal
 
-/-- The square of every Brownian increment is square integrable, in either time order. -/
-theorem memLp_sq_sub (hB : IsPreBrownianReal B P) (s t : ℝ≥0) :
-    MemLp (fun ω ↦ (B s ω - B t ω) ^ 2) 2 P := by
-  let : ENNReal.HolderTriple 4 4 2 := .of_toReal (by
-    norm_num [Real.holderTriple_iff])
-  have h := (hB.hasLaw_sub s t).memLp (memLp_id_gaussianReal' 4 (by norm_num))
-  simpa only [pow_two, Pi.mul_def, Pi.sub_def] using
-    (h.mul h : MemLp ((B s - B t) * (B s - B t)) 2 P)
-
-/-- The square of a Brownian increment minus the signed time difference is square integrable,
-in either time order. This expression is centered when `s ≤ t`. -/
-theorem memLp_sq_sub_sub (hB : IsPreBrownianReal B P) {s t : ℝ≥0} :
-    MemLp (fun ω ↦ (B t ω - B s ω) ^ 2 - ((t : ℝ) - s)) 2 P := by
+/-- The square of a Brownian increment minus the signed time difference has every finite `Lᵖ`
+moment, in either time order. This expression is centered when `s ≤ t`. -/
+theorem memLp_sq_sub_sub (hB : IsPreBrownianReal B P) {s t : ℝ≥0} {p : ℝ≥0∞} (hp : p ≠ ∞) :
+    MemLp (fun ω ↦ (B t ω - B s ω) ^ 2 - ((t : ℝ) - s)) p P := by
   have := (hB.hasLaw_eval 0).isProbabilityMeasure
-  exact (hB.memLp_sq_sub t s).sub (memLp_const _)
+  exact (hB.memLp_pow_sub s t 2 hp).sub (memLp_const _)
 
 /-- The centered square of a Brownian increment has mean zero. -/
 theorem integral_sq_sub_sub_eq_zero (hB : IsPreBrownianReal B P)
@@ -276,7 +268,7 @@ theorem integral_sq_sq_sub_sub (hB : IsPreBrownianReal B P)
     simpa only [Pi.sub_def] using h4i.sub (h2i.const_mul (2 * ((t : ℝ) - s)))
   rw [integral_add hsub (integrable_const _),
     integral_sub h4i (h2i.const_mul _), integral_const_mul,
-    hB.integral_pow_four_sub_of_le hst, hB.integral_sq_sub_of_le hst, integral_const]
+    hB.integral_pow_four_sub s t, hB.integral_sq_sub_of_le hst, integral_const]
   simp only [smul_eq_mul, probReal_univ, one_mul]
   ring
 
@@ -289,17 +281,14 @@ open TauCeti.Probability
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {ℱ : Filtration ℝ≥0 mΩ}
   {X : ℝ≥0 → Ω → ℝ}
 
-/-- An adapted process that starts at `0` and whose increments `X t - X s`, `s ≤ t`, have law
-`N(0, t - s)` and are independent of `ℱ s` is a pre-Brownian motion relative to `ℱ`. -/
-theorem isFilteredPreBrownianReal (hX : Adapted ℱ X) (h0 : ∀ᵐ ω ∂P, X 0 ω = 0)
-    (hlaw : ∀ ⦃s t : ℝ≥0⦄, s ≤ t → HasLaw (X t - X s) (gaussianReal 0 (t - s)) P)
+/-- An adapted process whose values `X t` have law `N(0, t)` and whose increments `X t - X s`,
+`s ≤ t`, are independent of `ℱ s` is a pre-Brownian motion relative to `ℱ`. The increment laws
+`N(0, t - s)` and the start at `0` follow and need not be assumed. -/
+theorem isFilteredPreBrownianReal (hX : Adapted ℱ X)
+    (hlaw : ∀ t, HasLaw (X t) (gaussianReal 0 t) P)
     (hindep : ∀ ⦃s t : ℝ≥0⦄, s ≤ t → Indep (.comap (X t - X s) inferInstance) (ℱ s) P) :
     IsFilteredPreBrownianReal ℱ X P := by
-  have := (hlaw (le_refl 0)).isProbabilityMeasure
-  refine ⟨HasIndepIncrements.isPreBrownianReal_of_hasLaw (fun t ↦ ?_)
-    (hX.hasIndepIncrements hindep), hX, hindep⟩
-  refine (tsub_zero t ▸ hlaw (zero_le (a := t))).congr ?_
-  filter_upwards [h0] with ω hω
-  simp [hω]
+  have := (hlaw 0).isProbabilityMeasure
+  exact ⟨(hX.hasIndepIncrements hindep).isPreBrownianReal_of_hasLaw hlaw, hX, hindep⟩
 
 end MeasureTheory.Adapted

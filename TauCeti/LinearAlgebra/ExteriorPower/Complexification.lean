@@ -21,15 +21,15 @@ complexification `ℂ ⊗[ℝ] V` carries two canonical sesquilinear Gram forms:
   the sesquilinear complexification of the real `n`-th exterior Gram form.
 
 This file transports these sesquilinear Gram forms between the two models across
-`TauCeti.exteriorPower.equivBaseChange ℂ n`, without any finiteness, flatness, or basis assumption.
+`exteriorPower.baseChangeEquiv ℝ V ℂ n`, without any finiteness, flatness, or basis assumption.
 When `B` is symmetric, both transported forms are Hermitian.
 
 ## Main results
 
-* `LinearMap.BilinForm.sesqExteriorPower_sesqComplexification_equivBaseChange_symm` and
-  `LinearMap.BilinForm.sesqComplexification_sesqExteriorPower_equivBaseChange`: compatibility of
-  `sesqExteriorPower` with `sesqComplexification` across
-  `TauCeti.exteriorPower.equivBaseChange ℂ n`.
+* `LinearMap.BilinForm.sesqExteriorPower_sesqComplexification_baseChangeEquiv` and
+  `LinearMap.BilinForm.sesqComplexification_sesqExteriorPower_baseChangeEquiv_symm`: compatibility
+  of `sesqExteriorPower` with `sesqComplexification` across
+  `exteriorPower.baseChangeEquiv ℝ V ℂ n`.
 
 ## References
 
@@ -48,18 +48,18 @@ namespace LinearMap.BilinForm
 
 variable {V : Type*} [AddCommGroup V] [Module ℝ V]
 
-/-- **Complexification commutes with exterior Gram forms on exterior powers** (inverse comparison
+/-- **Complexification commutes with exterior Gram forms on exterior powers** (forward comparison
 form): pulling `B.sesqComplexification.sesqExteriorPower n` back along
-`(TauCeti.exteriorPower.equivBaseChange ℂ n).symm` gives the sesquilinear complexification of
+`exteriorPower.baseChangeEquiv ℝ V ℂ n` gives the sesquilinear complexification of
 `B.sesqExteriorPower n`. -/
 @[simp]
-theorem sesqExteriorPower_sesqComplexification_equivBaseChange_symm (B : BilinForm ℝ V) (n : ℕ)
+theorem sesqExteriorPower_sesqComplexification_baseChangeEquiv (B : BilinForm ℝ V) (n : ℕ)
     (x y : ℂ ⊗[ℝ] ⋀[ℝ]^n V) :
     B.sesqComplexification.sesqExteriorPower n
-        ((TauCeti.exteriorPower.equivBaseChange ℂ n).symm x)
-        ((TauCeti.exteriorPower.equivBaseChange ℂ n).symm y) =
+        (exteriorPower.baseChangeEquiv ℝ V ℂ n x)
+        (exteriorPower.baseChangeEquiv ℝ V ℂ n y) =
       sesqComplexification (B.sesqExteriorPower n) x y := by
-  let e := (TauCeti.exteriorPower.equivBaseChange (R := ℝ) ℂ (M := V) n).symm.toLinearMap
+  let e := (exteriorPower.baseChangeEquiv ℝ V ℂ n).toLinearMap
   let K := TauCeti.tmulConj (⋀[ℝ]^n V)
   have h : (((B.sesqComplexification.sesqExteriorPower n).comp e).compl₂ e ∘ₛₗ K :
         ℂ ⊗[ℝ] ⋀[ℝ]^n V →ₗ[ℂ] ℂ ⊗[ℝ] ⋀[ℝ]^n V →ₗ[ℂ] ℂ) =
@@ -73,7 +73,7 @@ theorem sesqExteriorPower_sesqComplexification_equivBaseChange_symm (B : BilinFo
     simp only [TensorProduct.AlgebraTensorModule.curry_apply, TensorProduct.curry_apply,
       LinearMap.restrictScalars_apply, LinearMap.comp_apply, LinearMap.compl₂_apply, K, e,
       TauCeti.tmulConj_tmul, map_one, LinearEquiv.coe_toLinearMap,
-      TauCeti.exteriorPower.equivBaseChange_symm_tmul_ιMulti, one_smul,
+      exteriorPower.baseChangeEquiv_tmul_ιMulti, one_smul,
       LinearMap.sesqExteriorPower_ιMulti_ιMulti, sesqComplexification_tmul_tmul, one_mul]
     have hmat : (Matrix.of fun i j ↦ ((B (u i) (v j) : ℝ) : ℂ)) =
         (algebraMap ℝ ℂ).mapMatrix (Matrix.of fun i j ↦ B (u i) (v j)) := by
@@ -82,18 +82,18 @@ theorem sesqExteriorPower_sesqComplexification_equivBaseChange_symm (B : BilinFo
     rw [hmat, ← RingHom.map_det, Complex.coe_algebraMap]
   simpa [K, e, TauCeti.tmulConj_tmulConj] using LinearMap.congr_fun₂ h (K x) y
 
-/-- **Complexification commutes with exterior Gram forms on exterior powers** (forward cancellation
+/-- **Complexification commutes with exterior Gram forms on exterior powers** (inverse cancellation
 form): evaluating `sesqComplexification (B.sesqExteriorPower n)` on
-`TauCeti.exteriorPower.equivBaseChange ℂ n` recovers
+`(exteriorPower.baseChangeEquiv ℝ V ℂ n).symm` recovers
 `B.sesqComplexification.sesqExteriorPower n`. -/
 @[simp]
-theorem sesqComplexification_sesqExteriorPower_equivBaseChange (B : BilinForm ℝ V) (n : ℕ)
+theorem sesqComplexification_sesqExteriorPower_baseChangeEquiv_symm (B : BilinForm ℝ V) (n : ℕ)
     (x y : ⋀[ℂ]^n (ℂ ⊗[ℝ] V)) :
     sesqComplexification (B.sesqExteriorPower n)
-        (TauCeti.exteriorPower.equivBaseChange ℂ n x)
-        (TauCeti.exteriorPower.equivBaseChange ℂ n y) =
+        ((exteriorPower.baseChangeEquiv ℝ V ℂ n).symm x)
+        ((exteriorPower.baseChangeEquiv ℝ V ℂ n).symm y) =
       B.sesqComplexification.sesqExteriorPower n x y := by
-  rw [← sesqExteriorPower_sesqComplexification_equivBaseChange_symm,
-    LinearEquiv.symm_apply_apply, LinearEquiv.symm_apply_apply]
+  rw [← sesqExteriorPower_sesqComplexification_baseChangeEquiv,
+    LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply]
 
 end LinearMap.BilinForm
