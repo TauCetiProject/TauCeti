@@ -19,6 +19,7 @@ import TauCeti.MeasureTheory.Function.AreaFormula.Graph
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Measure.Haar.HalfSpace
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.Topology.Frontier
 
 /-!
 # The outer normal of a Lipschitz domain
@@ -190,22 +191,19 @@ theorem outerNormal_eq_of_hasGradientAt (hn : 2 ≤ finrank ℝ F) {U : Opens F}
     (hs : ∀ᶠ z in 𝓝 x, z ∈ s ↔ γ (e z).snd < (e z).fst) :
     outerNormal μ U s x =
       e.linearIsometryEquiv.symm ((√(1 + ‖g‖ ^ 2))⁻¹ • WithLp.toLp 2 ((-1 : ℝ), g)) := by
-  -- `x` lies in the frontier of `s`, so on the graph: off the graph, `s` is locally empty or
-  -- locally everything.
+  -- `x` lies in the frontier of `s`, so on the graph: near `x`, the complement of `s` is the
+  -- superlevel set `{0 ≤ γ (e z).snd - (e z).fst}` of a function continuous at `x`.
   have hx : (e x).fst = γ (e x).snd := by
-    have hfr := reducedBoundary_subset_frontier hxs
+    obtain ⟨V, hVs, hV, hxV⟩ := _root_.mem_nhds_iff.1 hs
     have hcont : ContinuousAt (fun z => γ (e z).snd - (e z).fst) x :=
       (hγ.differentiableAt.continuousAt.comp (WithLp.continuous_snd _ _ _).continuousAt
         |>.comp e.continuous.continuousAt).sub
         ((WithLp.continuous_fst _ _ _).comp e.continuous).continuousAt
-    rcases lt_trichotomy (γ (e x).snd - (e x).fst) 0 with hlt | heq | hgt
-    · refine absurd (mem_interior_iff_mem_nhds.2 ?_) hfr.2
-      filter_upwards [hs, hcont.eventually (gt_mem_nhds hlt)] with z hz hz'
-      exact hz.2 (by linarith)
-    · linarith
-    · obtain ⟨z, ⟨hz, hz'⟩, hzs⟩ :=
-        mem_closure_iff_nhds.1 hfr.1 _ (hs.and (hcont.eventually (lt_mem_nhds hgt)))
-      linarith [hz.1 hzs, hz']
+    have h := eq_of_mem_frontier_of_mem_iff_le (D := sᶜ) (a := 0) hV
+      (fun z hz => by
+        rw [mem_compl_iff, show z ∈ s ↔ _ from hVs hz, sub_nonneg, not_lt]) hxV hcont
+      (frontier_compl s ▸ reducedBoundary_subset_frontier hxs)
+    linarith
   set A := e.linearIsometryEquiv
   set c := (√(1 + ‖g‖ ^ 2))⁻¹
   have hc : 0 < c := inv_pos.2 (Real.sqrt_pos.2 (by positivity))
