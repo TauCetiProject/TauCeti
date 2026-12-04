@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.TrivSqZeroExt.Basic
-public import Mathlib.NumberTheory.Padics.PadicNumbers
-public import Mathlib.RepresentationTheory.Maschke
-public import Mathlib.RingTheory.Jacobson.Semiprimary
+public import TauCeti.Algebra.MonoidAlgebra.Reduced
 public import TauCeti.RingTheory.DeltaRing.MonoidAlgebra
 public import TauCeti.RingTheory.DeltaRing.PadicInt
 public import TauCeti.RingTheory.DeltaRing.Torsion
@@ -21,8 +19,9 @@ A `δ`-ring is `p`-torsion-free if its Frobenius is injective, and also if it is
 `TauCeti.DeltaRing.isRegular_natCast_of_isReduced`). Neither hypothesis implies the other
 (Bhatt and Scholze, Remark 2.29):
 
-* `A = ℤ_p[x]/(x^p − 1)`, here the group algebra `ℤ_p[C_p]` with `φ(x) = x^p`, is reduced (it
-  embeds in `ℚ_p[C_p]`, which is semisimple by Maschke's theorem), but `φ(x − 1) = 0`;
+* `A = ℤ_p[x]/(x^p − 1)`, here the group algebra `ℤ_p[C_p]` with `φ(x) = x^p`, is reduced (as is
+  every group algebra of a commutative group over a characteristic-zero domain), but
+  `φ(x − 1) = 0`;
 * `B = ℤ_p[x]/(x^2)`, here `ℤ_p ⊕ ℤ_p ε` with `φ(a + bε) = a + pbε` (so `φ(ε) = pε`), has
   injective Frobenius but `ε ≠ 0` and `ε^2 = 0`.
 -/
@@ -42,29 +41,16 @@ variable (p : ℕ) [hp : Fact p.Prime]
 /-- The cyclic group `C_p`, written multiplicatively. -/
 abbrev Cp : Type := Multiplicative (ZMod p)
 
-/-- `p` is a nonzerodivisor of `ℤ_p`. -/
-theorem isRegular_natCast_padicInt : IsRegular (p : ℤ_[p]) :=
-  IsRegular.of_ne_zero (Nat.cast_ne_zero.2 hp.out.ne_zero)
-
 /-- The `δ`-structure on `ℤ_p[C_p]` with `φ(g) = g ^ p`. -/
 @[instance_reducible]
 def deltaRingGroupAlgebra : DeltaRing p (MonoidAlgebra ℤ_[p] (Cp p)) :=
-  monoidAlgebra (Cp p) (isRegular_natCast_padicInt p)
+  monoidAlgebra (Cp p) PadicInt.isRegular_natCast_p
 
-/-- `ℤ_p[C_p] → ℚ_p[C_p]` is injective. -/
-theorem mapRingHom_injective :
-    Function.Injective (MonoidAlgebra.mapRingHom (Cp p) (algebraMap ℤ_[p] ℚ_[p])) := by
-  intro x y h
-  refine MonoidAlgebra.coeff_injective (Finsupp.ext fun m ↦ ?_)
-  have := congrArg (·.coeff m) h
-  simp only [MonoidAlgebra.coeff_mapRingHom] at this
-  exact IsFractionRing.injective ℤ_[p] ℚ_[p] this
-
-/-- **`ℤ_p[C_p]` is reduced**: it embeds in `ℚ_p[C_p]`, a commutative semisimple ring. -/
-theorem isReduced_groupAlgebra : IsReduced (MonoidAlgebra ℤ_[p] (Cp p)) := by
-  have : NeZero (Nat.card (Cp p) : ℚ_[p]) :=
-    ⟨by simp [Nat.card_eq_fintype_card, hp.out.ne_zero]⟩
-  exact isReduced_of_injective _ (mapRingHom_injective p)
+/-- **`ℤ_p[C_p]` is reduced**, as is every group algebra of a commutative group over a
+characteristic-zero domain. -/
+theorem isReduced_groupAlgebra : IsReduced (MonoidAlgebra ℤ_[p] (Cp p)) :=
+  (MonoidAlgebra.isReduced_iff_forall_pow_eq_one_imp_eq_one ℤ_[p] (Cp p) 1).2
+    fun g hg ↦ (pow_one g).symm.trans hg
 
 /-- The generator `x` of `C_p` in `ℤ_p[C_p]`. -/
 abbrev x : MonoidAlgebra ℤ_[p] (Cp p) := MonoidAlgebra.single (Multiplicative.ofAdd 1) 1
