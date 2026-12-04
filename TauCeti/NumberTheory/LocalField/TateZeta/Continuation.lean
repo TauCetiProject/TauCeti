@@ -212,13 +212,18 @@ variable (μ : Measure K) [μ.IsAddHaarMeasure] {ψ : AddChar K Circle}
 
 /-- **Continuation of the ramified gamma factor.** For `ω` nontrivial on `𝒪[K]ˣ`,
 `s ↦ γ(s, ω, ψ)` agrees on the half-plane `re s + r < 1` with an entire function. -/
-theorem exists_differentiable_eqOn_gammaFactor_of_ramified (hψ : Continuous ψ) (h1 : ψ ≠ 1)
+theorem exists_differentiable_eqOn_gammaFactor_of_ramified
     {ω : Kˣ →ₜ* ℂˣ} (hω : ¬ unitFiltration K 0 ≤ ω.ker) :
     ∃ G : ℂ → ℂ, Differentiable ℂ G ∧
       EqOn (gammaFactor ω μ ψ) G {s | s.re + characterExponent K ω < 1} := by
+  by_cases hψ : ¬ Continuous ψ ∨ ψ = 1
+  · exact ⟨0, differentiable_const 0, fun s hs ↦
+      gammaFactor_eq_zero_of_not_continuous_or_eq_one ω μ ψ hψ hs⟩
+  obtain ⟨hψ, h1⟩ := not_or.1 hψ
+  replace hψ := not_not.1 hψ
   have hω' : ¬ unitFiltration K 0 ≤ (ω⁻¹).ker := by rwa [ContinuousMonoidHom.ker_inv]
   have hl := isLocallyConstant_fourierIntegral_gammaTestFunction ω hψ μ
-  have hc := hasCompactSupport_fourierIntegral_gammaTestFunction ω hψ h1 μ
+  have hc := hasCompactSupport_fourierIntegral_gammaTestFunction ω h1 μ
   obtain ⟨P, hP, hzP⟩ := exists_differentiable_eqOn_localZetaIntegral_of_ramified (unitsHaar K)
     hω' hl hc
   refine ⟨fun s ↦ P (1 - s) / (unitsHaar K).real
@@ -230,15 +235,19 @@ theorem exists_differentiable_eqOn_gammaFactor_of_ramified (hψ : Continuous ψ)
 /-- **Continuation of the unramified gamma factor.** For `ω` trivial on `𝒪[K]ˣ` and a
 uniformizer `ϖ`, `L(1 - s, ω⁻¹)⁻¹ γ(s, ω, ψ) = (1 - ω(ϖ)⁻¹ q ^ (-(1 - s))) γ(s, ω, ψ)` agrees on
 the half-plane `re s + r < 1` with an entire function. -/
-theorem exists_differentiable_eqOn_mul_gammaFactor_of_unramified (hψ : Continuous ψ)
-    (h1 : ψ ≠ 1) {ω : Kˣ →ₜ* ℂˣ} (hω : unitFiltration K 0 ≤ ω.ker) {ϖ : Kˣ}
-    (hϖ : IsUniformizer K ϖ) :
+theorem exists_differentiable_eqOn_mul_gammaFactor_of_unramified
+    {ω : Kˣ →ₜ* ℂˣ} (hω : unitFiltration K 0 ≤ ω.ker) {ϖ : Kˣ} (hϖ : IsUniformizer K ϖ) :
     ∃ G : ℂ → ℂ, Differentiable ℂ G ∧
       EqOn (fun s ↦ (1 - (ω ϖ : ℂ)⁻¹ * (Nat.card 𝓀[K] : ℂ) ^ (-(1 - s))) * gammaFactor ω μ ψ s) G
         {s | s.re + characterExponent K ω < 1} := by
+  by_cases hψ : ¬ Continuous ψ ∨ ψ = 1
+  · exact ⟨0, differentiable_const 0, fun s hs ↦ by
+      simp [gammaFactor_eq_zero_of_not_continuous_or_eq_one ω μ ψ hψ hs]⟩
+  obtain ⟨hψ, h1⟩ := not_or.1 hψ
+  replace hψ := not_not.1 hψ
   have hω' : unitFiltration K 0 ≤ (ω⁻¹).ker := by rwa [ContinuousMonoidHom.ker_inv]
   have hl := isLocallyConstant_fourierIntegral_gammaTestFunction ω hψ μ
-  have hc := hasCompactSupport_fourierIntegral_gammaTestFunction ω hψ h1 μ
+  have hc := hasCompactSupport_fourierIntegral_gammaTestFunction ω h1 μ
   obtain ⟨P, hP, hzP⟩ := exists_differentiable_eqOn_mul_localZetaIntegral_of_unramified
     (unitsHaar K) hω' hϖ hl hc
   refine ⟨fun s ↦ P (1 - s) / (unitsHaar K).real
