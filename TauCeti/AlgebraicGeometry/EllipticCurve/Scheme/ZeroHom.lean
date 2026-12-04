@@ -139,24 +139,11 @@ theorem projModelMulBy_zero (W : WeierstrassCurve R) [W.IsElliptic] :
   simpa [Hom.one_def, projModelZeroHom_def] using
     W.comp_projModelMulBy (𝟙 (Over.mk W.projModelOver)) 0
 
-variable {W₂} in
-/-- Over a nonzero ring the zero section of a projective Weierstrass model is not surjective: it
-misses the chart `D₊(Z)`, which is nonempty, its ring of functions being the coordinate ring of
-the affine equation. -/
-private theorem exists_notMem_range_projModelZero [Nontrivial R] :
-    ∃ x, x ∉ Set.range W₂.projModelZero := by
-  have : Nontrivial (W₂.toProjective.ChartRing 2) :=
-    W₂.toProjective.chartRingTwoEquivCoordinateRing.surjective.nontrivial
-  obtain ⟨p⟩ : Nonempty (Spec (.of (W₂.toProjective.ChartRing 2))) := inferInstance
-  refine ⟨W₂.chartι 2 p, fun h ↦ (W₂.mem_range_projModelZero_iff _).mp h ?_⟩
-  rw [← opensRange_chartι]
-  exact ⟨p, rfl⟩
-
 /-- **Over a nonzero ring the zero morphism is not dominant**: its image is that of the zero
 section, which is closed and misses the nonempty chart `D₊(Z)`. -/
 theorem not_isDominant_projModelZeroHom [Nontrivial R] : ¬IsDominant (projModelZeroHom W₁ W₂) := by
   intro h
-  obtain ⟨x, hx⟩ := exists_notMem_range_projModelZero (W₂ := W₂)
+  obtain ⟨x, hx⟩ := W₂.exists_notMem_range_projModelZero
   have hle := closure_minimal (range_projModelZeroHom W₁ W₂).le
     W₂.projModelZero.isClosedEmbedding.isClosed_range
   rw [h.denseRange.closure_range] at hle
@@ -179,7 +166,7 @@ theorem not_isFinite_projModelZeroHom [Nontrivial R] : ¬IsFinite (projModelZero
   have : IsIso W₁.projModelZero := by
     rw [IsIso.eq_inv_of_inv_hom_id W₁.projModelZero_projModelOver]
     infer_instance
-  obtain ⟨x, hx⟩ := exists_notMem_range_projModelZero (W₂ := W₁)
+  obtain ⟨x, hx⟩ := W₁.exists_notMem_range_projModelZero
   exact hx (W₁.projModelZero.surjective x)
 
 end CommRing
@@ -202,7 +189,7 @@ namespace TauCeti.AlgebraicGeometry.LineBundleClass
 
 open WeierstrassCurve
 
-variable {R : Type u} [CommRing R] (W₁ W₂ : WeierstrassCurve R)
+variable {R : Type u} [CommRing R] {W₁ W₂ : WeierstrassCurve R}
 
 /-- **The zero morphism pulls every line bundle back to the trivial one**, provided line bundles
 on `Spec R` are trivial, for instance over a local ring

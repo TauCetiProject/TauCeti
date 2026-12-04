@@ -106,7 +106,7 @@ theorem isSeparable_fieldRange_functionFieldMap_toProjModelHom_iff
 `n ≠ 0`. In particular it is finite and flat of rank `n²` at every point
 (`WeierstrassCurve.finrank_projModelMulBy`). -/
 @[simp]
-theorem toProjModelHom_mulByIntIsogenyOfNeZero (W : WeierstrassCurve K) [W.IsElliptic] {n : ℤ}
+theorem toProjModelHom_mulByIntIsogenyOfNeZero {W : WeierstrassCurve K} [W.IsElliptic] {n : ℤ}
     (hn : n ≠ 0) :
     (mulByIntIsogenyOfNeZero W.toAffine hn).toProjModelHom.hom = W.projModelMulBy n := by
   have : NeZero n := ⟨hn⟩
