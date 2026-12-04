@@ -45,6 +45,18 @@ prestable map out of it is given by a morphism `ℙ¹_k ⟶ ℙ¹_k` such as a c
   PointedPrestableFamily.ofSmooth (projectiveLine k ↘ Spec (.of k)) Fin.elim0
     (fun i ↦ i.elim0) fun i ↦ i.elim0
 
+/-- The total space of the projective line with no markings is `ℙ¹_k`. -/
+def projectiveLineFamilyTotalIso :
+    (projectiveLinePointedPrestableFamily k).total ≅ projectiveLine k :=
+  Iso.refl _
+
+/-- The identification of the total space with `ℙ¹_k` lies over `Spec k`. -/
+@[reassoc]
+theorem projectiveLineFamilyTotalIso_hom_over :
+    (projectiveLineFamilyTotalIso k).hom ≫ (projectiveLine k ↘ Spec (.of k)) =
+      (projectiveLinePointedPrestableFamily k).toBase :=
+  Category.id_comp _
+
 /-- The identity of the projective line over a commutative ring, as a prestable map to `ℙ¹_k` over
 `Spec k` with no markings. -/
 def projectiveLineIdPrestableMap : PrestableMap (projectiveLine k ↘ Spec (.of k)) 0 where
