@@ -9,6 +9,7 @@ public import Mathlib.Data.Fintype.Card
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Data.Fintype.Perm
+import TauCeti.Data.Fintype.Sort
 import Mathlib.Data.Fintype.Fin
 import Mathlib.Order.Interval.Finset.Fin
 import Mathlib.Tactic.Ring
@@ -95,6 +96,20 @@ theorem card_orderPrefix (σ : ι ≃ Fin (Fintype.card ι)) (k : ℕ) :
       card_equiv σ (by simp)
     _ = min k (Fintype.card ι) := by rw [Fin.card_filter_val_lt, min_comm]
 
+/-- A coalition closed under earlier positions is the prefix of its own cardinality. -/
+theorem orderPrefix_card_eq_self (σ : ι ≃ Fin (Fintype.card ι)) (U : Finset ι)
+    (hU : ∀ i ∈ U, ∀ j, σ j < σ i → j ∈ U) : orderPrefix σ U.card = U := by
+  let : LinearOrder ι := LinearOrder.lift' σ σ.injective
+  -- The lifted order compares positions under `σ`, making it an order isomorphism.
+  let e : ι ≃o Fin (Fintype.card ι) := { σ with map_rel_iff' := Iff.rfl }
+  have he := U.image_orderIso_eq_filter_lt e (fun a b hab hb ↦ by
+    rcases lt_or_eq_of_le hab with hab | rfl
+    · exact hU b hb a hab
+    · exact hb)
+  ext i
+  have hi := congrArg (fun V ↦ e i ∈ V) he
+  simpa [e] using hi.symm
+
 /-- The predecessors of a player in an order, excluding that player. -/
 def predecessors (σ : ι ≃ Fin (Fintype.card ι)) (i : ι) : Finset ι :=
   orderPrefix σ (σ i).val
@@ -159,6 +174,15 @@ theorem sum_orderPrefix_marginalVector (v : Finset ι → ℝ)
     · have hk : Fintype.card ι ≤ k := by omega
       simpa only [orderPrefix_eq_univ σ hk,
         orderPrefix_eq_univ σ (Nat.le_succ_of_le hk)] using ih
+
+/-- Marginal payoffs telescope over any coalition closed under earlier positions,
+without normalizing the empty worth. -/
+theorem sum_marginalVector_of_forall_lt (v : Finset ι → ℝ)
+    (σ : ι ≃ Fin (Fintype.card ι)) (U : Finset ι)
+    (hU : ∀ i ∈ U, ∀ j, σ j < σ i → j ∈ U) :
+    ∑ i ∈ U, marginalVector v σ i = v U - v ∅ := by
+  simpa only [orderPrefix_card_eq_self σ U hU] using
+    sum_orderPrefix_marginalVector v σ U.card
 
 /-- The sum of the marginal vector is the grand worth minus the empty worth. -/
 theorem sum_marginalVector (v : Finset ι → ℝ) (σ : ι ≃ Fin (Fintype.card ι)) :
