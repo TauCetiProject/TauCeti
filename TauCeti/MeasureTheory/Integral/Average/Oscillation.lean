@@ -64,6 +64,8 @@ that of `Hh` and by `(R / t)^d ⨍_{B(c, R)} ‖Hw‖^γ`.
   `(⨍_s ‖g‖) ^ γ ≤ ⨍_s ‖g‖ ^ γ` for `γ ≥ 1`.
 * `TauCeti.setAverage_norm_sub_setAverage_rpow_le`: `⨍_s ‖f - f_s‖ ^ γ ≤ 2 ^ γ ⨍_s ‖f - c‖ ^ γ`
   for `γ ≥ 1`.
+* `TauCeti.setAverage_norm_sub_setAverage_rpow_le_of_eq_zero`: the same without completeness or
+  integrability, when `c = 0` whenever the codomain is incomplete or `f` is not integrable on `s`.
 * `TauCeti.setAverage_norm_sub_setAverage_sq_le_setAverage_norm_sub_sq`:
   `⨍_s ‖f - f_s‖² ≤ ⨍_s ‖f - c‖²` in a real inner product space.
 * `TauCeti.setIntegral_norm_sub_setAverage_sq_le_setIntegral_norm_sq_of_subset`:
@@ -270,35 +272,12 @@ theorem setAverage_norm_sub_setAverage_rpow_le (hf : IntegrableOn f s μ) {γ : 
   exact mul_le_mul_of_nonneg_left (setIntegral_norm_sub_setAverage_rpow_le_two_rpow_mul hs hγ
     hf.aestronglyMeasurable c hfc) (inv_nonneg.2 measureReal_nonneg)
 
-/-- In a real inner product space, the average of `g` over a set `s` of finite measure minimizes
-the averaged square deviation: `⨍_s ‖g - g_s‖² ≤ ⨍_s ‖g - c‖²` for every constant `c`. -/
-theorem setAverage_norm_sub_setAverage_sq_le_setAverage_norm_sub_sq {E : Type*}
-    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E] {g : X → E} (hs : μ s ≠ ⊤)
-    (hg : IntegrableOn g s μ) {c : E} (hgc : IntegrableOn (fun x ↦ ‖g x - c‖ ^ 2) s μ) :
-    ⨍ x in s, ‖g x - ⨍ y in s, g y ∂μ‖ ^ 2 ∂μ ≤ ⨍ x in s, ‖g x - c‖ ^ 2 ∂μ := by
-  rw [setAverage_eq (f := fun x ↦ ‖g x - ⨍ y in s, g y ∂μ‖ ^ 2),
-    setAverage_eq (f := fun x ↦ ‖g x - c‖ ^ 2), smul_eq_mul, smul_eq_mul]
-  exact mul_le_mul_of_nonneg_left
-    (setIntegral_norm_sub_setAverage_sq_le_setIntegral_norm_sub_sq hs hg hgc) (by positivity)
-
-/-- **The square mean oscillation on a subset is at most the `L²` mass.** In a real inner product
-space, for `f` square integrable on a set `s` and `t ⊆ s` of finite measure, the square mean
-oscillation of `f` about its average over `t` is at most the `L²` mass of `f` over `s`:
-`∫_t ‖f - f_t‖² ≤ ∫_s ‖f‖²`. -/
-theorem setIntegral_norm_sub_setAverage_sq_le_setIntegral_norm_sq_of_subset {E : Type*}
-    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E] {g : X → E} {t : Set X}
-    (hg : MemLp g 2 (μ.restrict s)) (hts : t ⊆ s) (ht : μ t ≠ ⊤) :
-    ∫ x in t, ‖g x - ⨍ y in t, g y ∂μ‖ ^ 2 ∂μ ≤ ∫ x in s, ‖g x‖ ^ 2 ∂μ := by
-  have h := setIntegral_norm_sub_setAverage_sq_le_setIntegral_norm_sub_sq ht
-    (hg.integrableOn_of_subset one_le_two hts ht) (hg.integrableOn_norm_sub_sq_of_subset hts ht 0)
-  simp only [sub_zero] at h
-  exact h.trans (setIntegral_mono_set (hg.integrable_norm_pow two_ne_zero)
-    (ae_of_all _ fun _ => sq_nonneg _) (Filter.Eventually.of_forall hts))
-
 omit [CompleteSpace F] in
-/-- Variant of `setAverage_norm_sub_setAverage_rpow_le` without completeness or integrability,
-when the comparison constant `c` vanishes whenever the Bochner average does. -/
-private theorem setAverage_norm_sub_setAverage_rpow_le_of_eq_zero {γ : ℝ} (hγ : 1 ≤ γ) {c : F}
+/-- **The `L^γ` mean oscillation about the average, without completeness or integrability.** For
+`1 ≤ γ` and any constant `c` that vanishes whenever the codomain is incomplete or `f` is not
+integrable on `s`, `⨍_s ‖f - f_s‖ ^ γ ≤ 2 ^ γ ⨍_s ‖f - c‖ ^ γ`, with no completeness,
+integrability, or finiteness assumption. -/
+theorem setAverage_norm_sub_setAverage_rpow_le_of_eq_zero {γ : ℝ} (hγ : 1 ≤ γ) {c : F}
     (h0 : ¬ (CompleteSpace F ∧ IntegrableOn f s μ) → c = 0) :
     ⨍ x in s, ‖f x - ⨍ y in s, f y ∂μ‖ ^ γ ∂μ ≤ 2 ^ γ * ⨍ x in s, ‖f x - c‖ ^ γ ∂μ := by
   by_cases h : CompleteSpace F ∧ IntegrableOn f s μ
@@ -326,6 +305,31 @@ private theorem setAverage_norm_sub_setAverage_rpow_le_of_eq_zero {γ : ℝ} (h�
   · rw [(not_and_or.1 h).elim average_of_not_completeSpace average_undef, h0 h]
     exact le_mul_of_one_le_left (average_nonneg fun _ ↦ by positivity)
       (Real.one_le_rpow one_le_two (zero_le_one.trans hγ))
+
+/-- In a real inner product space, the average of `g` over a set `s` of finite measure minimizes
+the averaged square deviation: `⨍_s ‖g - g_s‖² ≤ ⨍_s ‖g - c‖²` for every constant `c`. -/
+theorem setAverage_norm_sub_setAverage_sq_le_setAverage_norm_sub_sq {E : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E] {g : X → E} (hs : μ s ≠ ⊤)
+    (hg : IntegrableOn g s μ) {c : E} (hgc : IntegrableOn (fun x ↦ ‖g x - c‖ ^ 2) s μ) :
+    ⨍ x in s, ‖g x - ⨍ y in s, g y ∂μ‖ ^ 2 ∂μ ≤ ⨍ x in s, ‖g x - c‖ ^ 2 ∂μ := by
+  rw [setAverage_eq (f := fun x ↦ ‖g x - ⨍ y in s, g y ∂μ‖ ^ 2),
+    setAverage_eq (f := fun x ↦ ‖g x - c‖ ^ 2), smul_eq_mul, smul_eq_mul]
+  exact mul_le_mul_of_nonneg_left
+    (setIntegral_norm_sub_setAverage_sq_le_setIntegral_norm_sub_sq hs hg hgc) (by positivity)
+
+/-- **The square mean oscillation on a subset is at most the `L²` mass.** In a real inner product
+space, for `f` square integrable on a set `s` and `t ⊆ s` of finite measure, the square mean
+oscillation of `f` about its average over `t` is at most the `L²` mass of `f` over `s`:
+`∫_t ‖f - f_t‖² ≤ ∫_s ‖f‖²`. -/
+theorem setIntegral_norm_sub_setAverage_sq_le_setIntegral_norm_sq_of_subset {E : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E] {g : X → E} {t : Set X}
+    (hg : MemLp g 2 (μ.restrict s)) (hts : t ⊆ s) (ht : μ t ≠ ⊤) :
+    ∫ x in t, ‖g x - ⨍ y in t, g y ∂μ‖ ^ 2 ∂μ ≤ ∫ x in s, ‖g x‖ ^ 2 ∂μ := by
+  have h := setIntegral_norm_sub_setAverage_sq_le_setIntegral_norm_sub_sq ht
+    (hg.integrableOn_of_subset one_le_two hts ht) (hg.integrableOn_norm_sub_sq_of_subset hts ht 0)
+  simp only [sub_zero] at h
+  exact h.trans (setIntegral_mono_set (hg.integrable_norm_pow two_ne_zero)
+    (ae_of_all _ fun _ => sq_nonneg _) (Filter.Eventually.of_forall hts))
 
 open Metric Module in
 /-- **The trivial bound for the mean oscillation on a smaller ball.** In a finite-dimensional real
