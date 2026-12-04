@@ -8,6 +8,8 @@ module
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 
+import TauCeti.Geometry.Manifold.Diffeomorph.NormedSpace
+
 /-!
 # Cancelling local diffeomorphisms from compositions
 
@@ -303,11 +305,10 @@ section ContinuousLinearEquiv
 continuous linear equivalence `E' ≃L[𝕜] E`. -/
 theorem _root_.IsLocalDiffeomorph.comp_continuousLinearEquiv {e : E → M}
     (d : IsLocalDiffeomorph 𝓘(𝕜, E) I n e) (L : E' ≃L[𝕜] E) :
-    IsLocalDiffeomorph 𝓘(𝕜, E') I n (e ∘ L) := fun v ↦
-  (({ toEquiv := L.toEquiv
-      contMDiff_toFun := L.contDiff.contMDiff
-      contMDiff_invFun := L.symm.contDiff.contMDiff } :
-    E' ≃ₘ^n⟮𝓘(𝕜, E'), 𝓘(𝕜, E)⟯ E).isLocalDiffeomorph v).comp (hg := d (L v))
+    IsLocalDiffeomorph 𝓘(𝕜, E') I n (e ∘ L) := fun v ↦ by
+  have hL := (L.toContDiffDiffeomorph n).isLocalDiffeomorph v
+  rw [ContinuousLinearEquiv.coe_toContDiffDiffeomorph] at hL
+  exact hL.comp (hg := d (L v))
 
 /-- A map out of a seminormed module `V` which is an open embedding remains one when precomposed
 with a semilinear isometric equivalence `R : V' ≃ₛₗᵢ[σ] V`, stated for `e ∘ R` itself. -/

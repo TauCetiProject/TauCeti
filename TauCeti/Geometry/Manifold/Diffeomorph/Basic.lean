@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import Mathlib.Geometry.Manifold.VectorField.Pullback
 
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 -- Access the constructor only to supply its missing public characterization.
 import all Mathlib.Geometry.Manifold.LocalDiffeomorph
@@ -22,7 +23,8 @@ nonzero exactly where the tangent space is nontrivial, pulls back only the zero 
 (`Diffeomorph.comp_mfderiv_bijective`), and undoes the pullback of vector fields along the
 diffeomorphism.
 Differentiability at a point is also preserved by postcomposition with a diffeomorphism, so the
-chain rule for postcomposition holds without differentiability assumptions, including for maps
+chain rule for postcomposition holds without differentiability assumptions (both for `mfderiv`
+and for vector-valued maps via `Diffeomorph.mvfderiv_diffeomorph_comp`), including for maps
 intertwined by diffeomorphisms near a point, injectivity of the differential is preserved by
 postcomposition, and the tangent images of a map, the ranges of its differentials, are mapped by
 the differential under postcomposition. (The corresponding precomposition results hold more
@@ -246,6 +248,23 @@ theorem mfderiv_diffeomorph_comp (h : M ≃ₘ^n⟮I, J⟯ N) (hn : n ≠ 0) (f 
   · have hhf : ¬MDifferentiableAt K J (h ∘ f) x :=
       (h.mdifferentiableAt_diffeomorph_comp_iff hn).not.mpr hf
     rw [mfderiv_zero_of_not_mdifferentiableAt hf, mfderiv_zero_of_not_mdifferentiableAt hhf,
+      ContinuousLinearMap.comp_zero]
+
+/-- **Chain rule for postcomposition with a normed-space diffeomorphism.** For a map `f` from a
+manifold to `E`, the derivative of `h ∘ f` at `x`, read in `F`, is `Dh(f x) ∘ df`. No
+differentiability of `f` is assumed: when `f` is not differentiable at `x`, neither is `h ∘ f`,
+and both sides vanish. -/
+theorem mvfderiv_diffeomorph_comp (h : E ≃ₘ^n⟮𝓘(𝕜, E), 𝓘(𝕜, F)⟯ F) (hn : n ≠ 0)
+    (f : P → E) (x : P) :
+    mvfderiv K (h ∘ f) x = (fderiv 𝕜 h (f x)).comp (mvfderiv K f x) := by
+  by_cases hf : MDifferentiableAt K 𝓘(𝕜, E) f x
+  · ext v
+    exact TauCeti.mvfderiv_comp_apply_of_differentiableAt
+      (h.mdifferentiable hn (f x)).differentiableAt hf v
+  · have hhf : ¬MDifferentiableAt K 𝓘(𝕜, F) (h ∘ f) x :=
+      (h.mdifferentiableAt_diffeomorph_comp_iff hn).not.mpr hf
+    rw [TauCeti.mvfderiv_eq_zero_iff.mpr (mfderiv_zero_of_not_mdifferentiableAt hf),
+      TauCeti.mvfderiv_eq_zero_iff.mpr (mfderiv_zero_of_not_mdifferentiableAt hhf),
       ContinuousLinearMap.comp_zero]
 
 /-- The linear equivalence `Diffeomorph.mfderivToContinuousLinearEquiv` acts on tangent vectors
