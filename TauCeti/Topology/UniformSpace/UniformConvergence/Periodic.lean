@@ -17,7 +17,7 @@ import Mathlib.Topology.UniformSpace.UniformApproximation
 A family of functions of period `c > 0` that converges uniformly on one period `[0, c]` to a
 function of period `c` converges uniformly on the whole line, or more generally on any Archimedean
 linearly ordered additive group (`Function.Periodic.tendstoUniformly_of_tendstoUniformlyOn_Icc`).
-For normed targets, a bound on `[0, 1]` by a rate tending to zero suffices
+For normed targets, a bound on `[0, c]` by a rate tending to zero suffices
 (`Function.Periodic.tendstoUniformly_of_forall_mem_Icc_norm_sub_le`).
 
 In particular, let `u : α × ℝ → V` have period `c > 0` in its second variable, and let the loops
@@ -50,15 +50,16 @@ theorem Periodic.tendstoUniformly_of_tendstoUniformlyOn_Icc {ι α β : Type*} [
   rw [he]
   exact hi y (Ico_subset_Icc_self hy)
 
-/-- A family of functions of period `1` on `ℝ` which, eventually along `l`, are within `c s` of a
-function of period `1` on one period `[0, 1]`, for a rate `c` tending to zero along `l`, converges
-uniformly. -/
-theorem Periodic.tendstoUniformly_of_forall_mem_Icc_norm_sub_le {ι E : Type*}
-    [SeminormedAddCommGroup E] {f : ι → ℝ → E} {g : ℝ → E} (hf : ∀ i, Periodic (f i) 1)
-    (hg : Periodic g 1) {l : Filter ι} {c : ι → ℝ} (hc : Tendsto c l (𝓝 0))
-    (h : ∀ᶠ i in l, ∀ t ∈ Icc (0 : ℝ) 1, ‖f i t - g t‖ ≤ c i) :
+/-- A family of functions of period `p > 0` which, eventually along `l`, are within `c i` of a
+function of period `p` on one period `[0, p]`, for a rate `c` tending to zero along `l`, converges
+uniformly. The domain may be any Archimedean linearly ordered additive group. -/
+theorem Periodic.tendstoUniformly_of_forall_mem_Icc_norm_sub_le {ι β E : Type*}
+    [AddCommGroup β] [LinearOrder β] [IsOrderedAddMonoid β] [Archimedean β]
+    [SeminormedAddCommGroup E] {f : ι → β → E} {g : β → E} {p : β} (hp : 0 < p)
+    (hf : ∀ i, Periodic (f i) p) (hg : Periodic g p) {l : Filter ι} {c : ι → ℝ}
+    (hc : Tendsto c l (𝓝 0)) (h : ∀ᶠ i in l, ∀ t ∈ Icc 0 p, ‖f i t - g t‖ ≤ c i) :
     TendstoUniformly f g l := by
-  refine Periodic.tendstoUniformly_of_tendstoUniformlyOn_Icc hf hg one_pos
+  refine Periodic.tendstoUniformly_of_tendstoUniformlyOn_Icc hf hg hp
     (Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_)
   filter_upwards [h, (tendsto_order.1 hc).2 ε hε] with i hi hci t ht
   rw [dist_comm, dist_eq_norm]

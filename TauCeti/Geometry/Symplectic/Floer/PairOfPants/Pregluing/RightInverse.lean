@@ -42,7 +42,7 @@ coefficient fields of these operators, whose hypotheses are checked here.
   `a' + b' J_t(v)` of the chart (`TauCeti.Floer.endModelRotation`) wherever `w_R` solves the
   Floer equation
   (`TauCeti.SymplecticForm.floerConformalJetCoeff_positiveEndChart_comp_endTransferCoeff`). The
-  rotated operator has the right inverse of `D_v` followed by multiplication by the inverse
+  rotated operator has the right inverse of `D_v` preceded by multiplication by the inverse
   rotation `a' - b' J_t(v)` (`TauCeti.Floer.endModelRotation_comp_endModelRotation_neg`).
 * **The neck.** On the neck `R - 1 ≤ s ≤ R + 1` the map `w_R` interpolates through `x` and does not
   solve the Floer equation. Off solutions the coefficient field read in the chart differs from
@@ -670,10 +670,12 @@ private theorem tendstoUniformly_of_exp_bounds (ω : SymplecticForm V)
     fun t ↦ fderiv_add_snd_of_periodic_snd (fun s t ↦ hf s t) s t
   have hUp : ∀ s, Periodic (fun t ↦ (u ∘ positiveEndChart q) (s, t)) 1 := fun s t ↦ by
     simp only [Function.comp_apply, positiveEndChart_add_one]
-  have hUx := Periodic.tendstoUniformly_of_forall_mem_Icc_norm_sub_le hUp hxp hctop hux'
-  have hdUx := Periodic.tendstoUniformly_of_forall_mem_Icc_norm_sub_le (hdper hUp) hgp hctop hdux'
-  have hvx := Periodic.tendstoUniformly_of_forall_mem_Icc_norm_sub_le hvp hxp hcbot hvx'
-  have hdvx := Periodic.tendstoUniformly_of_forall_mem_Icc_norm_sub_le (hdper hvp) hgp hcbot hdvx'
+  have hUx := Periodic.tendstoUniformly_of_forall_mem_Icc_norm_sub_le one_pos hUp hxp hctop hux'
+  have hdUx :=
+    Periodic.tendstoUniformly_of_forall_mem_Icc_norm_sub_le one_pos (hdper hUp) hgp hctop hdux'
+  have hvx := Periodic.tendstoUniformly_of_forall_mem_Icc_norm_sub_le one_pos hvp hxp hcbot hvx'
+  have hdvx :=
+    Periodic.tendstoUniformly_of_forall_mem_Icc_norm_sub_le one_pos (hdper hvp) hgp hcbot hdvx'
   exact ⟨hUx, hdUx, hvx, hdvx⟩
 
 /-- **Closeness on `S` from closeness in the end chart.** Let `ε ≥ 0`, and suppose that at every
