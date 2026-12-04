@@ -549,9 +549,7 @@ theorem ker_map_of_surjective {g : M →ₗ[R] M''} (hg : Function.Surjective g)
           _root_.exteriorPower.map n g = F.mkQ := by
       refine _root_.exteriorPower.linearMap_ext (AlternatingMap.ext fun v ↦ ?_)
       simp [← hβ, Function.comp_def]
-    have := LinearMap.congr_fun key x
-    rwa [LinearMap.comp_apply, LinearMap.mem_ker.mp hx, map_zero, eq_comm, mkQ_apply,
-      Quotient.mk_eq_zero] at this
+    simpa [LinearMap.mem_ker.mp hx] using (LinearMap.congr_fun key x).symm
   · rw [exteriorPowerFiltration_le_iff]
     intro v s hs hv
     obtain ⟨k, hk⟩ := Finset.card_pos.mp (Nat.lt_of_lt_of_le Nat.zero_lt_one hs)
@@ -581,8 +579,8 @@ private theorem mk_exteriorPowerWedge_tmul_eq (hfg : Function.Exact f g)
       Submodule.Quotient.mk (f.exteriorPowerWedge i j (a ⊗ₜ b')) := by
   rw [Submodule.Quotient.eq, ← map_sub, ← TensorProduct.tmul_sub]
   refine f.exteriorPowerWedge_tmul_mem_exteriorPowerFiltration a ?_
-  rw [← hfg.linearMap_ker_eq, ← TauCeti.exteriorPower.ker_map_of_surjective hg, LinearMap.mem_ker,
-    map_sub, h, sub_self]
+  rw [← hfg.linearMap_ker_eq, ← TauCeti.exteriorPower.ker_map_of_surjective hg]
+  simp [h]
 
 /-- The canonical map `⋀ⁱ M' ⊗ ⋀ʲ M'' → ⋀ⁱ⁺ʲ M ⧸ Fⁱ⁺¹` of the exterior-power extension filtration
 `Fᵏ` of the image of `M'`, for an exact sequence `M' → M → M'' → 0`. It sends `a ⊗ g b` to the class
@@ -612,8 +610,9 @@ def exteriorPowerGradedMap (hfg : Function.Exact f g) (hg : Function.Surjective 
 theorem exteriorPowerGradedMap_tmul_map (hfg : Function.Exact f g) (hg : Function.Surjective g)
     {i j : ℕ} (a : ⋀[R]^i M') (b : ⋀[R]^j M) :
     hfg.exteriorPowerGradedMap hg i j (a ⊗ₜ exteriorPower.map j g b) =
-      Submodule.Quotient.mk (f.exteriorPowerWedge i j (a ⊗ₜ b)) :=
-  mk_exteriorPowerWedge_tmul_eq hfg hg a (Function.surjInv_eq _ _)
+      Submodule.Quotient.mk (f.exteriorPowerWedge i j (a ⊗ₜ b)) := by
+  simp only [exteriorPowerGradedMap, TensorProduct.lift.tmul, LinearMap.mk₂_apply]
+  exact mk_exteriorPowerWedge_tmul_eq hfg hg a (Function.surjInv_eq _ _)
 
 /-- The canonical map of the graded pieces, composed with `⋀ⁱ M' ⊗ ⋀ʲ g`, is the wedge product
 followed by the quotient map. This characterizes it, since `⋀ⁱ M' ⊗ ⋀ʲ g` is surjective. -/
@@ -661,18 +660,21 @@ theorem exteriorPowerGradedMap_injective [Module.Projective R M''] (hfg : Functi
     exact Subtype.ext (by simp)
   rw [injective_iff_map_eq_zero]
   intro t ht
+  -- If `t` maps to zero, the wedge product of its lift along `⋀ⁱ M' ⊗ ⋀ʲ s` lies in `Fⁱ⁺¹`.
   have hlift : (exteriorPower.map j g).lTensor _ ((exteriorPower.map j s).lTensor (⋀[R]^i M') t) =
       t := by
-    rw [← LinearMap.comp_apply, ← LinearMap.lTensor_comp, ← exteriorPower.map_comp, hs,
-      exteriorPower.map_id, LinearMap.lTensor_id, LinearMap.id_apply]
-  rw [← hlift, ← LinearMap.comp_apply, exteriorPowerGradedMap_comp_lTensor, LinearMap.comp_apply,
-    mkQ_apply, Quotient.mk_eq_zero] at ht
-  have hmem := map_exteriorPowerFiltration_le (LinearMap.range f) e.toLinearMap
+    simp [← LinearMap.lTensor_comp_apply, ← exteriorPower.map_comp, hs]
+  have hu : f.exteriorPowerWedge i j ((exteriorPower.map j s).lTensor _ t) ∈
+      (LinearMap.range f).exteriorPowerFiltration (i + j) (i + 1) := by
+    simpa [hlift, ht] using (LinearMap.congr_fun (hfg.exteriorPowerGradedMap_comp_lTensor hg i j)
+      ((exteriorPower.map j s).lTensor _ t)).symm
+  -- So its image `wedgeTensor t` under `e` lies in `Fⁱ⁺¹` for the first factor, and `t = 0`.
+  refine (TauCeti.exteriorPower.wedgeTensor_mem_exteriorPowerFiltration_succ_iff rfl).mp ?_
+  rw [← key, LinearMap.comp_apply, LinearMap.comp_apply]
+  exact map_exteriorPowerFiltration_le (LinearMap.range f) e.toLinearMap
     (N₂ := LinearMap.range (LinearMap.inl R M' M''))
-    (fun _ ⟨y, hy⟩ ↦ ⟨y, by rw [← hy, ← LinearMap.comp_apply, he]; rfl⟩) (i + j) (i + 1)
-    (mem_map_of_mem ht)
-  rw [← LinearMap.comp_apply, ← LinearMap.comp_apply, LinearMap.comp_assoc, key] at hmem
-  exact (TauCeti.exteriorPower.wedgeTensor_mem_exteriorPowerFiltration_succ_iff rfl).mp hmem
+    (fun _ ⟨y, hy⟩ ↦ ⟨y, by simpa [hy] using (LinearMap.congr_fun he y).symm⟩) (i + j) (i + 1)
+    (mem_map_of_mem hu)
 
 /-- **The canonical graded-piece isomorphism.** For a short exact sequence `0 → M' → M → M'' → 0`
 with `M''` projective, `⋀ⁱ M' ⊗ ⋀ʲ M''` is isomorphic to the graded piece `Fⁱ / Fⁱ⁺¹` of the
@@ -695,28 +697,49 @@ theorem coe_exteriorPowerGradedEquiv_apply [Module.Projective R M''] (hfg : Func
   (rfl)
 
 /-- The component `Fⁱ ⋀ⁱ⁺ʲ M → ⋀ⁱ M' ⊗ ⋀ʲ M''` of the exterior-power extension filtration of a short
-exact sequence `0 → M' → M → M'' → 0` with `M''` projective: it sends `f a ∧ b` to `a ⊗ g b`
-(`exteriorPowerGradedComponent_exteriorPowerWedge_tmul`), is surjective
+exact sequence `0 → M' → M → M'' → 0` with `M''` projective. It sends `x` to the unique `t` whose
+image under the canonical map of the graded pieces is the class of `x`
+(`exteriorPowerGradedComponent_eq_iff`), so it sends `f a ∧ b` to `a ⊗ g b`
+(`exteriorPowerGradedComponent_exteriorPowerWedge_tmul`). It is surjective
 (`exteriorPowerGradedComponent_surjective`), and its kernel is `Fⁱ⁺¹`
-(`ker_exteriorPowerGradedComponent`). It is the analogue, for exact sequences that need not split,
-of `TauCeti.exteriorPower.prodFiltrationComponent`. -/
+(`ker_exteriorPowerGradedComponent`). It is the canonical analogue, defined without choosing a
+splitting, of `TauCeti.exteriorPower.prodFiltrationComponent`. -/
 def exteriorPowerGradedComponent [Module.Projective R M''] (hfg : Function.Exact f g)
     (hf : Function.Injective f) (hg : Function.Surjective g) (i j : ℕ) :
     (LinearMap.range f).exteriorPowerFiltration (i + j) i →ₗ[R] ⋀[R]^i M' ⊗[R] ⋀[R]^j M'' :=
   (hfg.exteriorPowerGradedEquiv hf hg i j).symm.toLinearMap ∘ₗ (mkQ _).submoduleMap _
 
+/-- The canonical map of the graded pieces sends the component of `x ∈ Fⁱ` to the class of `x`. -/
+@[simp]
+theorem exteriorPowerGradedMap_exteriorPowerGradedComponent [Module.Projective R M'']
+    (hfg : Function.Exact f g) (hf : Function.Injective f) (hg : Function.Surjective g) {i j : ℕ}
+    (x : (LinearMap.range f).exteriorPowerFiltration (i + j) i) :
+    hfg.exteriorPowerGradedMap hg i j (hfg.exteriorPowerGradedComponent hf hg i j x) =
+      Submodule.Quotient.mk (x : ⋀[R]^(i + j) M) := by
+  rw [← coe_exteriorPowerGradedEquiv_apply hfg hf, exteriorPowerGradedComponent]
+  simp
+
+/-- The component of `x ∈ Fⁱ` is the unique `t` whose image under the canonical map of the graded
+pieces is the class of `x`. -/
+theorem exteriorPowerGradedComponent_eq_iff [Module.Projective R M''] (hfg : Function.Exact f g)
+    (hf : Function.Injective f) (hg : Function.Surjective g) {i j : ℕ}
+    {x : (LinearMap.range f).exteriorPowerFiltration (i + j) i}
+    {t : ⋀[R]^i M' ⊗[R] ⋀[R]^j M''} :
+    hfg.exteriorPowerGradedComponent hf hg i j x = t ↔
+      hfg.exteriorPowerGradedMap hg i j t = Submodule.Quotient.mk (x : ⋀[R]^(i + j) M) := by
+  rw [← (hfg.exteriorPowerGradedMap_injective hf hg i j).eq_iff,
+    exteriorPowerGradedMap_exteriorPowerGradedComponent, eq_comm]
+
 /-- The component of the extension filtration sends `f a ∧ b` to `a ⊗ g b`. -/
+@[simp]
 theorem exteriorPowerGradedComponent_exteriorPowerWedge_tmul [Module.Projective R M'']
     (hfg : Function.Exact f g) (hf : Function.Injective f) (hg : Function.Surjective g) {i j : ℕ}
     (a : ⋀[R]^i M') (b : ⋀[R]^j M)
     (h : f.exteriorPowerWedge i j (a ⊗ₜ b) ∈
       (LinearMap.range f).exteriorPowerFiltration (i + j) i) :
     hfg.exteriorPowerGradedComponent hf hg i j ⟨f.exteriorPowerWedge i j (a ⊗ₜ b), h⟩ =
-      a ⊗ₜ exteriorPower.map j g b := by
-  rw [exteriorPowerGradedComponent, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.symm_apply_eq]
-  ext
-  simp
+      a ⊗ₜ exteriorPower.map j g b :=
+  (hfg.exteriorPowerGradedComponent_eq_iff hf hg).mpr (by simp)
 
 /-- The component of the extension filtration maps `Fⁱ` onto `⋀ⁱ M' ⊗ ⋀ʲ M''`. -/
 theorem exteriorPowerGradedComponent_surjective [Module.Projective R M'']
@@ -725,14 +748,14 @@ theorem exteriorPowerGradedComponent_surjective [Module.Projective R M'']
   rw [exteriorPowerGradedComponent, LinearMap.coe_comp]
   exact (LinearEquiv.surjective _).comp (LinearMap.submoduleMap_surjective _ _)
 
-/-- The kernel of the component of the extension filtration on `Fⁱ` is `Fⁱ⁺¹`. -/
+/-- The kernel of the component of the extension filtration on `Fⁱ` is `Fⁱ⁺¹`, as a submodule of
+`Fⁱ`. -/
 theorem ker_exteriorPowerGradedComponent [Module.Projective R M''] (hfg : Function.Exact f g)
     (hf : Function.Injective f) (hg : Function.Surjective g) (i j : ℕ) :
     LinearMap.ker (hfg.exteriorPowerGradedComponent hf hg i j) =
-      ((LinearMap.range f).exteriorPowerFiltration (i + j) (i + 1)).comap
-        ((LinearMap.range f).exteriorPowerFiltration (i + j) i).subtype := by
+      ((LinearMap.range f).exteriorPowerFiltration (i + j) (i + 1)).submoduleOf
+        ((LinearMap.range f).exteriorPowerFiltration (i + j) i) := by
   rw [exteriorPowerGradedComponent, LinearEquiv.ker_comp, LinearMap.ker_submoduleMap, ker_mkQ]
-  rfl
 
 /-- **Naturality of the graded pieces.** For a morphism `(α, β, γ)` of exact sequences
 `M' → M → M'' → 0` and `N' → N → N'' → 0`, the map `⋀ⁱ⁺ʲ β` on the quotients by `Fⁱ⁺¹` intertwines
@@ -755,9 +778,9 @@ theorem mapQ_comp_exteriorPowerGradedMap {N N' N'' : Type*} [AddCommGroup N] [Mo
   have hβ := LinearMap.congr_fun (LinearMap.map_comp_exteriorPowerWedge h₁ i j) (a ⊗ₜ b)
   have hγ : exteriorPower.map j γ (exteriorPower.map j g b) =
       exteriorPower.map j g₂ (exteriorPower.map j β b) := by
-    rw [← LinearMap.comp_apply, ← exteriorPower.map_comp, ← h₂, exteriorPower.map_comp,
-      LinearMap.comp_apply]
-  simp only [LinearMap.comp_apply, LinearMap.lTensor_tmul, TensorProduct.map_tmul] at hβ ⊢
-  rw [exteriorPowerGradedMap_tmul_map, mapQ_apply, hβ, hγ, exteriorPowerGradedMap_tmul_map]
+    simpa [exteriorPower.map_comp] using
+      (LinearMap.congr_fun (congrArg (exteriorPower.map j) h₂) b).symm
+  simp only [LinearMap.comp_apply, TensorProduct.map_tmul] at hβ
+  simp [hβ, hγ]
 
 end Function.Exact
