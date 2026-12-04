@@ -25,8 +25,8 @@ off-diagonal block of an extension `σ` on `T × ℤ_[p]` with a column Hodge–
 with kernel `p ^ m • T` yields a locally constant continuous `1`-cocycle in
 `TauCeti.ContCohomology.Z1 Γ V`, with kernel `p ^ m • Z` on any `p`-saturated submodule `Z`.
 Surjective equivariant reduction hits all coboundaries, and transversal corestriction preserves
-period-trivialized cocycles in `B ⊗[R] T` while intertwining `q` with
-`TauCeti.ContCohomology.cochainsCor1` and its Shapiro lift on `Γ ⧸ U → V`.
+period-trivialized cocycles in `B ⊗[R] T` and realizes `TauCeti.ContCohomology.cochainsCor1`
+via its Shapiro lift on `Γ ⧸ U → V`.
 
 ## References
 
@@ -55,35 +55,6 @@ section Divisibility
 variable {p : ℕ} [hp : Fact p.Prime] {Γ T ι : Type*} [Monoid Γ]
   [AddCommGroup T] [Module ℤ_[p] T] [Fintype ι] [DecidableEq ι]
   {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)}
-
-/-- A column Hodge–Tate frame `P` of weights `k` for `ρ` in a finite basis `e` expresses
-`((ρ g).toMatrix e e).map γ` near `1` as `P * diagonal (χ(j g) ^ (-k l)) * j g • P⁻¹`. -/
-theorem toMatrix_eq_of_isHodgeTateFrame {R M κ : Type*} [CommSemiring R] [AddCommMonoid M]
-    [Module R M] [Fintype κ] [DecidableEq κ] {ρ : Representation R Γ M} {γ : R →+* ℂ_[p]}
-    {e : Basis κ R M} {P : Matrix κ κ ℂ_[p]} {k : κ → ℤ}
-    (hP : IsHodgeTateFrame j ρ γ e P k) :
-    ∀ᶠ g in comap j (𝓝 1), ((ρ g).toMatrix e e).map γ =
-      P * Matrix.diagonal (fun l ↦ twist (-k l) (j g).toRingEquiv) *
-        P⁻¹.map (MulSemiringAction.toRingHom _ ℂ_[p] (j g)) := by
-  obtain ⟨hP_unit, h_cols⟩ := (isHodgeTateFrame_iff _ P k).mp hP
-  filter_upwards [h_cols] with g hg
-  let φ := MulSemiringAction.toRingHom (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) ℂ_[p] (j g)
-  have hAP : ((ρ g).toMatrix e e).map γ * P.map φ =
-      P * Matrix.diagonal (fun l ↦ twist (-k l) (j g).toRingEquiv) := by
-    ext a r
-    have hcol : (P.map φ).col r = j g • P.col r := by ext l; simp [φ]
-    have hmv : (((ρ g).toMatrix e e).map γ * P.map φ) a r =
-        (((ρ g).toMatrix e e).map γ *ᵥ (j g • P.col r)) a := by
-      rw [← hcol, ← Matrix.col_mul_eq_mulVec_col, Matrix.col_apply]
-    rw [hmv, hg r, Pi.smul_apply, Matrix.col_apply, smul_eq_mul, Matrix.mul_diagonal,
-      mul_comm (P a r)]
-  have hPmap : P.map φ * P⁻¹.map φ = 1 := by
-    simpa [IsUnit.unit_spec] using
-      Matrix.GeneralLinearGroup.coe_map_mul_map_inv (f := φ) hP_unit.unit
-  calc ((ρ g).toMatrix e e).map γ
-      = ((ρ g).toMatrix e e).map γ * (P.map φ * P⁻¹.map φ) := by rw [hPmap, Matrix.mul_one]
-    _ = (((ρ g).toMatrix e e).map γ * P.map φ) * P⁻¹.map φ := by simp only [Matrix.mul_assoc]
-    _ = _ := by rw [hAP]
 
 /-- If an extension representation `σ` on `T × ℤ_[p]` with `(σ g (0, 1)).fst = c g` admits a
 column Hodge–Tate frame `P` of weights `k` in `e.prod (Basis.singleton Unit ℤ_[p])`, then for
@@ -252,19 +223,6 @@ theorem one_tmul_corestriction_eq_sub
   rw [hY ⟨TauCeti.lWord U t x g, TauCeti.lWord_mem U t ht x g⟩, map_sub, hcomp, hcomp,
     TauCeti.transversal_mul_lWord]
 
-/-- Equivariant reduction `q : T →+ V` intertwines `T`-level transversal corestriction with
-`TauCeti.ContCohomology.cochainsCor1`. -/
-theorem cochainsCor1_comp_eq
-    (ρ : Representation R Γ T) (U : Subgroup Γ) [U.FiniteIndex] [Fintype (Γ ⧸ U)]
-    (t : Γ ⧸ U → Γ) (ht : ∀ x : Γ ⧸ U, (QuotientGroup.mk (t x) : Γ ⧸ U) = x)
-    (q : T →+ V) (hq_eq : ∀ (g : Γ) (x : T), q (ρ g x) = g • q x) (c' : U → T) :
-    (fun g : Γ ↦ q (∑ x : Γ ⧸ U,
-      ρ (t x) (c' ⟨TauCeti.lWord U t x g, TauCeti.lWord_mem U t ht x g⟩))) =
-    TauCeti.ContCohomology.cochainsCor1 Γ V U t ht (q ∘ c') := by
-  ext g
-  rw [map_sum, TauCeti.ContCohomology.cochainsCor1_apply]
-  exact Finset.sum_congr (by ext; simp) fun x _ ↦ hq_eq (t x) _
-
 /-- For an open finite-index subgroup `U ≤ Γ` with normalized transversal `t` (`t ⟦1⟧ = 1`),
 the Shapiro cochain `g ↦ (x ↦ t x • f (ℓᵗ_x g))` attached to `f ∈ Z1 U V` is continuous,
 satisfies the `1`-cocycle law for `(g • F) x = g • F (g⁻¹ • x)`, evaluates on `U` at `⟦1⟧`
@@ -286,17 +244,8 @@ theorem shapiroCocycle_spec
   refine ⟨continuous_pi fun x ↦ (continuous_const_smul (t x)).comp <|
       hf_cont.comp ((TauCeti.continuous_lWord U t hU x).subtype_mk _),
     fun g h x ↦ ?_, fun u ↦ ?_, fun g ↦ ?_⟩
-  · dsimp only
-    have hmul : (⟨TauCeti.lWord U t x (g * h), TauCeti.lWord_mem U t ht x (g * h)⟩ : U) =
-        ⟨TauCeti.lWord U t x g, TauCeti.lWord_mem U t ht x g⟩ *
-        ⟨TauCeti.lWord U t (g⁻¹ • x) h, TauCeti.lWord_mem U t ht (g⁻¹ • x) h⟩ := by
-      ext; exact (TauCeti.lWord_mul_lWord U t x g h).symm
-    have hsmul : (⟨TauCeti.lWord U t x g, TauCeti.lWord_mem U t ht x g⟩ : U) •
-          f ⟨TauCeti.lWord U t (g⁻¹ • x) h, TauCeti.lWord_mem U t ht (g⁻¹ • x) h⟩ =
-        TauCeti.lWord U t x g •
-          f ⟨TauCeti.lWord U t (g⁻¹ • x) h, TauCeti.lWord_mem U t ht (g⁻¹ • x) h⟩ := rfl
-    rw [hmul, hf_coc, hsmul, smul_add, add_comm (t x • f _), ← mul_smul,
-      TauCeti.transversal_mul_lWord, mul_smul]
+  · simpa only [mul_smul] using
+      TauCeti.ContCohomology.smul_apply_lWord_mul_of_isCocycle₁ Γ V U t ht hf_coc g h x
   · have hu : (⟨TauCeti.lWord U t (QuotientGroup.mk 1) u.val,
         TauCeti.lWord_mem U t ht (QuotientGroup.mk 1) u.val⟩ : U) = u := by
       ext
