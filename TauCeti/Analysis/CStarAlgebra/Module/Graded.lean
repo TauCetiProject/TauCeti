@@ -46,8 +46,8 @@ which the representation of a Kasparov cycle is graded and its operator is odd.
   `mem_odd_operatorGrading_iff` (anticommuting with `S`), the action of homogeneous operators on
   homogeneous vectors, `operatorGrading_neg` (`E` and its opposite grade `L(E)` alike),
   `operatorGrading_rankOne` (`S θ_{x,y} S = θ_{S x, S y}`) with the parity of rank-one operators
-  of homogeneous vectors, and
-  `operatorGrading_mem_compactOperator` (the grading preserves the module-compact operators).
+  of homogeneous vectors, and `operatorGrading_mem_compactOperator` and
+  `operatorGrading_mem_compactOperator_iff` (the grading preserves the module-compact operators).
 
 ## References
 
@@ -444,23 +444,20 @@ theorem rankOne_mem_even_of_mem_even {x y : E} (hx : x ∈ S.even) (hy : y ∈ S
 /-- The rank-one operator `θ_{x,y}` of an even and an odd vector is odd. -/
 theorem rankOne_mem_odd_of_mem_even_of_mem_odd {x y : E} (hx : x ∈ S.even) (hy : y ∈ S.odd) :
     AdjointableMap.rankOne A x y ∈ S.operatorGrading.odd := by
-  rw [StarGrading.mem_odd, operatorGrading_rankOne, mem_even.mp hx, mem_odd.mp hy]
-  exact AdjointableMap.ext fun z ↦ by
-    simp [AdjointableMap.rankOne_apply]
+  rw [StarGrading.mem_odd, operatorGrading_rankOne, mem_even.mp hx, mem_odd.mp hy,
+    AdjointableMap.rankOne_neg_right]
 
 /-- The rank-one operator `θ_{x,y}` of an odd and an even vector is odd. -/
 theorem rankOne_mem_odd_of_mem_odd_of_mem_even {x y : E} (hx : x ∈ S.odd) (hy : y ∈ S.even) :
     AdjointableMap.rankOne A x y ∈ S.operatorGrading.odd := by
-  rw [StarGrading.mem_odd, operatorGrading_rankOne, mem_odd.mp hx, mem_even.mp hy]
-  exact AdjointableMap.ext fun z ↦ by
-    simp [AdjointableMap.rankOne_apply]
+  rw [StarGrading.mem_odd, operatorGrading_rankOne, mem_odd.mp hx, mem_even.mp hy,
+    AdjointableMap.rankOne_neg_left]
 
 /-- The rank-one operator `θ_{x,y}` of two odd vectors is even. -/
 theorem rankOne_mem_even_of_mem_odd {x y : E} (hx : x ∈ S.odd) (hy : y ∈ S.odd) :
     AdjointableMap.rankOne A x y ∈ S.operatorGrading.even := by
-  rw [StarGrading.mem_even, operatorGrading_rankOne, mem_odd.mp hx, mem_odd.mp hy]
-  exact AdjointableMap.ext fun z ↦ by
-    simp [AdjointableMap.rankOne_apply]
+  rw [StarGrading.mem_even, operatorGrading_rankOne, mem_odd.mp hx, mem_odd.mp hy,
+    AdjointableMap.rankOne_neg_left, AdjointableMap.rankOne_neg_right, neg_neg]
 
 /-- The grading operator conjugates adjointable operators isometrically. -/
 @[simp] theorem norm_operatorGrading (T : AdjointableMap A E E) :
@@ -487,6 +484,13 @@ theorem operatorGrading_mem_compactOperator {T : AdjointableMap A E E}
     intro x y
     simp [f, operatorGrading_rankOne]
   exact hle hT
+
+/-- An adjointable operator is module-compact if and only if its grading is. -/
+@[simp] theorem operatorGrading_mem_compactOperator_iff {T : AdjointableMap A E E} :
+    S.operatorGrading T ∈ AdjointableMap.compactOperator A E E ↔
+      T ∈ AdjointableMap.compactOperator A E E :=
+  ⟨fun hT ↦ by simpa using S.operatorGrading_mem_compactOperator hT,
+    S.operatorGrading_mem_compactOperator⟩
 
 end Operator
 
