@@ -272,7 +272,7 @@ theorem cotangentLinearEquiv_mem_lieSubalgebra_centralizerHopfIdeal_iff
   rw [Derivation.mem_adjointWeightSpace_iff_universalPointAction,
     ← (Derivation.tangentScalarExtensionEquiv (R := R) (A := H)
       (B := MonoidAlgebra R X)).injective.eq_iff,
-    Derivation.adjointAction_eq_adjointActionHom,
+    Derivation.hom_adjointAction,
     Derivation.tangentScalarExtensionEquiv_adjointActionHom (CommAlgCat.of R (MonoidAlgebra R X))
       (toConv π.toAlgHom),
     Derivation.tangentScalarExtensionEquiv_tmul, one_smul,

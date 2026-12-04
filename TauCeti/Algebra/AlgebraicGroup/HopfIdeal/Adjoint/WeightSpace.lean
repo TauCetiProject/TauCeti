@@ -198,7 +198,7 @@ theorem mem_adjointWeightSpace_iff_of_weightTorus
   let K := MonoidAlgebra R (Multiplicative (σ →₀ ℤ))
   rw [← (Derivation.tangentScalarExtensionEquiv
     (R := R) (A := GeneralLinear.coordinateHopfAlgebra R n ⧸ I.toIdeal) (B := K)).injective.eq_iff]
-  rw [Derivation.adjointAction_eq_adjointActionHom,
+  rw [Derivation.hom_adjointAction,
     Derivation.tangentScalarExtensionEquiv_adjointActionHom (CommAlgCat.of R K)
       (toConv π.toAlgHom), Derivation.tangentScalarExtensionEquiv_tmul, one_smul,
     Derivation.tangentScalarExtensionEquiv_tmul,

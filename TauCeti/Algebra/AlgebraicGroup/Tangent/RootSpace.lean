@@ -453,7 +453,7 @@ theorem lie_mem_adjointWeightSpace_mul {π : H →ₐc[R] MonoidAlgebra R M} {α
       rw [hq]
       exact map_universalAdjointAction_eq_single_of_mem_adjointWeightSpace hz
   have hbracket := adjointActionHom_bracket A g (1 ⊗ₜ[R] x) (1 ⊗ₜ[R] y)
-  rw [← adjointAction_eq_adjointActionHom A g] at hbracket
+  rw [← hom_adjointAction (H := H) A] at hbracket
   have hmapped := congrArg
     (LieAlgebra.ExtendScalars.map q
       (LieHom.id : Module.Dual R (Bialgebra.CotangentSpace R H) →ₗ⁅R⁆

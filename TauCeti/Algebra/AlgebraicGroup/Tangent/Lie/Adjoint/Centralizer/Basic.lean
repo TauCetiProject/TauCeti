@@ -160,7 +160,7 @@ theorem centralizerHopfIdeal_le_ker_iff_adjointAction
     (A : CommAlgCat.{u} k) (g : WithConv (H →ₐ[k] A)) :
     (centralizerHopfIdeal H x).toIdeal ≤ RingHom.ker g.ofConv ↔
       (Derivation.adjointAction A g).val (1 ⊗ₜ[k] x) = 1 ⊗ₜ[k] x := by
-  rw [Derivation.adjointAction_eq_adjointActionHom,
+  rw [Derivation.hom_adjointAction,
     ← Derivation.adjointComodule_endOfPoint_eq_adjointActionHom,
     ← mem_quotientPointsSubgroup_centralizerHopfIdeal_iff_endOfPoint,
     CommHopfAlgCat.mem_quotientPointsSubgroup_iff]

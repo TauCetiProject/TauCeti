@@ -269,7 +269,7 @@ theorem tangentMatrix_tangentScalarExtensionEquiv_adjointAction_diagonalTorus_ap
         ((cotangentDualMatrixEquiv (k := k) (n := n) x) i j) := by
   let M := Multiplicative (ULift.{u} (Fin n) →₀ ℤ)
   let K := MonoidAlgebra k M
-  rw [Derivation.adjointAction_eq_adjointActionHom,
+  rw [Derivation.hom_adjointAction,
     Derivation.tangentScalarExtensionEquiv_adjointActionHom
     (CommAlgCat.of k K)
     (toConv ((diagonalTorusCoordinateMap (R := k) (N := n)).hom :

@@ -195,10 +195,11 @@ noncomputable def adjointAction (A : CommAlgCat.{max u v w} R) :
         (V := Module.Dual R (Bialgebra.CotangentSpace R H)) A :=
   GrpCat.ofHom (adjointActionHom A)
 
-/-- Applying the categorical adjoint action gives the corresponding monoid homomorphism. -/
+/-- The underlying homomorphism of the categorical adjoint action is the adjoint
+homomorphism on points. This form also simplifies the action applied to a point. -/
 @[simp]
-theorem adjointAction_eq_adjointActionHom (A : CommAlgCat.{max u v w} R)
-    (g : HopfAlgebra.points (H := H) A) : adjointAction A g = adjointActionHom A g := by
+theorem hom_adjointAction (A : CommAlgCat.{max u v w} R) :
+    CategoryTheory.ConcreteCategory.hom (adjointAction (H := H) A) = adjointActionHom A := by
   unfold adjointAction
   rfl
 
@@ -256,7 +257,7 @@ private theorem adjointAction_naturality
   intro x
   rw [GeneralLinear.scalarExtensionMap_eq_map, ← LinearMap.rTensor_def]
   rw [HopfAlgebra.mapPoints_apply, ← AlgHom.mapValue_apply]
-  rw [adjointAction_eq_adjointActionHom, adjointAction_eq_adjointActionHom]
+  simp only [hom_adjointAction]
   exact (rTensor_adjointActionHom phi.hom g x).symm
 
 /-- The adjoint action on the base Lie algebra, expressed as a natural point representation on
@@ -349,7 +350,7 @@ theorem adjointComodule_endOfPoint_eq_adjointActionHom
       adjointPointRepresentation := by
     unfold adjointComodule
     exact HopfAlgebra.PointRepresentation.ofComodule_toComodule _
-  rw [hrecover, adjointPointRepresentation_action, adjointAction_eq_adjointActionHom] at huniv
+  rw [hrecover, adjointPointRepresentation_action, hom_adjointAction] at huniv
   suffices he : Comodule.endOfPoint V g.ofConv = (adjointActionHom A g).val by
     exact LinearMap.congr_fun he x
   apply TensorProduct.AlgebraTensorModule.ext

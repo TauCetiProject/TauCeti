@@ -50,7 +50,7 @@ variable [Module.Projective R (Bialgebra.CotangentSpace R H)]
 theorem adjointActionHom_bracket
     (A : CommAlgCat.{w} R) (g : HopfAlgebra.points (H := H) A)
     (x y : A ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)) :
-    (adjointActionHom A g).val ⁅x, y⁆ =
+    (no_index (adjointActionHom A g)).val ⁅x, y⁆ =
       ⁅(adjointActionHom A g).val x, (adjointActionHom A g).val y⁆ := by
   apply (tangentScalarExtensionEquiv (R := R) (A := H) (B := A)).injective
   rw [tangentScalarExtensionEquiv_bracket,
