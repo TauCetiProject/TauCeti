@@ -79,14 +79,16 @@ theorem adjointKernel_multiplicationOperator {p : ℝ≥0∞} [Fact (1 ≤ p)]
     (M : Lp 𝕜 ∞ (μ.prod ν)) (K : Lp 𝕜 p (μ.prod ν)) :
     adjointKernel (multiplicationOperator M K) =
       multiplicationOperator (adjointKernel M) (adjointKernel K) := by
+  unfold adjointKernel
+  rw [compMeasurePreserving_multiplicationOperator_apply]
+  generalize compMeasurePreserving Prod.swap Measure.measurePreserving_swap M = a
+  generalize compMeasurePreserving Prod.swap Measure.measurePreserving_swap K = f
   refine Lp.ext ?_
-  filter_upwards [coeFn_adjointKernel (multiplicationOperator M K),
-    multiplicationOperator_ae (adjointKernel M) (adjointKernel K),
-    coeFn_adjointKernel M, coeFn_adjointKernel K,
-    Measure.measurePreserving_swap.quasiMeasurePreserving.ae_eq_comp
-      (multiplicationOperator_ae M K)] with q h₁ h₂ h₃ h₄ h₅
-  simp only [Function.comp_apply, smul_eq_mul] at h₂ h₅
-  rw [h₁, h₂, h₃, h₄, h₅, map_mul]
+  filter_upwards [coeFn_star (multiplicationOperator a f), multiplicationOperator_ae a f,
+    multiplicationOperator_ae (star a) (star f), coeFn_star a, coeFn_star f]
+    with q h₁ h₂ h₃ h₄ h₅
+  rw [h₁, Pi.star_apply, h₂, h₃, h₄, h₅, Pi.star_apply, Pi.star_apply, smul_eq_mul, smul_eq_mul,
+    star_mul']
 
 end Symbol
 
