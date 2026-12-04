@@ -24,7 +24,7 @@ the Lang torsor of `G`, finite when `G` is of finite type.
 The Lang map is étale (`TauCeti.GroupScheme.etale_langMap`), hence an open map, and so is its
 base change to an algebraic closure `K` of `k`, a homomorphism of group schemes over `K` onto the
 connected group scheme `G_K`. Such a homomorphism is surjective
-(`TauCeti.GroupScheme.surjective_of_isOpenMap`): its image is an open subgroup, which is closed
+(`TauCeti.GroupScheme.surjective_of_isOpen_range`): its image is an open subgroup, which is closed
 because its translates by the `K`-points of `G_K` cover `G_K`. Surjectivity descends from `K`
 to `k`.
 
@@ -90,7 +90,7 @@ theorem surjective_langMap [LocallyOfFinitePresentation G.X.hom]
   have : ConnectedSpace GK.X.left :=
     GeometricallyConnected.geometrically_connectedSpace (f := G.X.hom) s _ _
       (IsPullback.of_hasPullback G.X.hom s)
-  have : Surjective φ := surjective_of_isOpenMap (K := K) LK.hom.hom hopen
+  have : Surjective φ := surjective_of_isOpen_range (K := K) LK.hom.hom hopen.isOpen_range
   -- Surjectivity descends along the surjective base change `G_K ⟶ G`.
   have : Surjective s := ⟨fun x ↦ ⟨IsLocalRing.closedPoint K, Subsingleton.elim _ _⟩⟩
   have : Surjective (φ ≫ pullback.fst G.X.hom s) := inferInstance
