@@ -188,6 +188,11 @@ theorem coe_restrictScalarsGradingEquiv_apply {q : ℤ} (x : restrictScalarsGrad
     (restrictScalarsGradingEquiv f q x : M) = (x : DGRightModule.RestrictScalars f M).val :=
   (rfl)
 
+@[simp]
+theorem val_coe_restrictScalarsGradingEquiv_symm_apply {q : ℤ} (x : ℳ q) :
+    ((restrictScalarsGradingEquiv f q).symm x : DGRightModule.RestrictScalars f M).val = x :=
+  (rfl)
+
 /- The grading is by definition the transported grading `InternalGrading.map`, which already
 carries a decomposition; we read the instance off that definition. -/
 /-- The transported grading of a restricted module remains a direct-sum decomposition. -/

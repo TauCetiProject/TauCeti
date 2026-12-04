@@ -347,7 +347,7 @@ terms.** If `K` is a cochain complex of flat modules with zero differentials, so
 theorem isIso_homologyKunneth_of_d_eq_zero_of_flat [∀ p, Module.Flat R (K.X p)]
     (hK : ∀ i j, K.d i j = 0) (n : ℤ) : IsIso (homologyKunneth K L n) := by
   have : ∀ p, Module.Flat R ((K.restriction embeddingDownIntUpInt).X p) := fun p ↦
-    inferInstanceAs (Module.Flat R (K.X (-p)))
+    Module.Flat.of_linearEquiv (K.restrictionXIso embeddingDownIntUpInt rfl).toLinearEquiv
   have := HomologicalComplex.isIso_homologyKunneth_of_d_eq_zero_of_flat
     (K := K.restriction embeddingDownIntUpInt) (L := L.restriction embeddingDownIntUpInt)
     (fun i j ↦ hK _ _) (-n)

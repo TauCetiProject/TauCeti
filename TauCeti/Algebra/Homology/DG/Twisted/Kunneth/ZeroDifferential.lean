@@ -6,11 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Products
-public import Mathlib.Algebra.Polynomial.Laurent
+public import TauCeti.Algebra.Homology.DG.Module.Right.LaurentPolynomial
 public import TauCeti.Algebra.Homology.DG.Twisted.Kunneth
-public import TauCeti.Algebra.Homology.HomologicalComplex.ZeroDifferential
 public import TauCeti.Algebra.Homology.Monoidal.Homology.Kunneth.Sequence.Cochain
-public import TauCeti.Algebra.MonoidAlgebra.Grading
 public import TauCeti.CategoryTheory.GradedObject.Monoidal
 
 /-!
@@ -31,50 +29,41 @@ differential and flat terms, the Künneth map is an isomorphism over every commu
 with no `Tor` correction and no hypothesis on the ring or on the cohomology of the coefficients.
 
 The main example is the module `⊕_{k ∈ ℤ} R[k]` with zero differential, one copy of `R` in every
-degree. It is the ring `R[T;T⁻¹]` of Laurent polynomials graded by the exponent
-(`AddMonoidAlgebra.grade`), with zero differential, a differential graded right module over the
-trivially graded ring `R` (`TauCeti.isDGRightModule_laurentPolynomial`). Restricted along an
-augmentation `ε : A → R`, it is a differential graded right module over `A` on which `a` acts by
-the scalar `ε(a)` (`TauCeti.DGAlgAugmentation.isDGRightModule_laurentPolynomial`,
-`TauCeti.DGAlgAugmentation.op_smul_laurentPolynomial`). For the chains on the Moore loops of a
-space and their augmentation, this is a DG local system on which the loops act trivially. Its
-cohomology is `R` in every degree (`TauCeti.DGAlgAugmentation.laurentPolynomialHomologyIso`), so it
-is bounded neither below nor above. Its twisted complex is nevertheless computed directly: in
-every degree `n`, its cohomology is the coproduct of the cohomology `H^q(𝒦_ε)` of the augmented
-complex of `m` (`TauCeti.TwistingCocycle.augmentedCochainComplex`) in all degrees `q`
+degree: the Laurent polynomials `R[T;T⁻¹]` graded by the exponent, acted on through an augmentation
+`ε : A → R` (`TauCeti.DGAlgAugmentation.isDGRightModule_laurentPolynomial`). Its cohomology is `R`
+in every degree (`TauCeti.DGAlgAugmentation.laurentPolynomialHomologyIso`), so it is bounded
+neither below nor above. Its twisted complex is nevertheless computed directly: in every degree
+`n`, its cohomology is the coproduct of the cohomology `H^q(𝒦_ε)` of the augmented complex of `m`
+(`TauCeti.TwistingCocycle.augmentedCochainComplex`) in all degrees `q`
 (`TauCeti.TwistingCocycle.twistedHomologyLaurentPolynomialIso`),
 
 `Hⁿ(R[T;T⁻¹] ⊗ ⟨P⟩) ≅ ∐_q H^q(𝒦_ε)`.
 
-For the Barraud–Cornea cocycle of a Morse function, `𝒦_ε` is the classical Morse complex, so DG
-Morse homology with these coefficients is the total classical Morse homology in every degree.
+When the chain system gives every trajectory the coefficient `1`, the augmented complex `𝒦_ε` of
+the Barraud–Cornea cocycle of a Morse function is the mod-two Morse complex, reindexed
+cohomologically
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.augmentedCochainComplexIsoMorseComplex`), so DG
+Morse homology with these coefficients is then the total mod-two Morse homology in every degree.
 
 These coefficients are the test case for statements about DG coefficients whose cohomology is
-bounded on neither side. The second page of the index spectral sequence of such a twisted complex is
-the classical homology with coefficients in the cohomology of `⊕_k R[k]`, which is the classical
-homology in every row, so each total degree meets infinitely many nonzero terms, and convergence
-arguments for coefficients with cohomology bounded on one side do not apply. Barraud, Damian,
-Humilière and Oancea prove their Viterbo isomorphism with DG coefficients (Theorem K) for
-coefficients with homology bounded below, and apply it to arbitrary coefficients (Corollary 4.17);
-for the coefficients here both sides are tensor products of the coefficients with classical
-complexes, and the computation above is the Morse side of that comparison.
+bounded on neither side. Barraud, Damian, Humilière and Oancea prove their Viterbo isomorphism with
+DG coefficients (Theorem K) for coefficients with homology bounded below, and apply it to arbitrary
+coefficients (Corollary 4.17). For the coefficients here both sides of that comparison are tensor
+products of the coefficients with complexes of free modules, and the computation above is the Morse
+side.
 
 ## Main definitions
 
 * `TauCeti.TwistingCocycle.twistedHomologyKunnethIsoOfFlat`: the Künneth isomorphism of a twisted
   complex whose coefficients have zero differential and flat terms.
-* `TauCeti.DGAlgAugmentation.laurentPolynomialHomologyIso`: the cohomology of `⊕_k R[k]` is `R` in
-  every degree.
 * `TauCeti.TwistingCocycle.twistedHomologyLaurentPolynomialIso`: with coefficients `⊕_k R[k]`
   acted on through an augmentation, the twisted cohomology in every degree is the total cohomology
   of the augmented complex.
 
 ## Main results
 
-* `TauCeti.isDGRightModule_laurentPolynomial`: Laurent polynomials graded by the exponent, with zero
-  differential, form a differential graded right module over the trivially graded ring.
-* `TauCeti.DGAlgAugmentation.isDGRightModule_laurentPolynomial`: their restriction along an
-  augmentation.
+* `TauCeti.TwistingCocycle.op_m_smul_laurentPolynomial`: the entries of `m` act on `⊕_k R[k]` by
+  the scalars of the augmented matrix.
 * `TauCeti.TwistingCocycle.homologyCross_comp_twistedHomologyLaurentPolynomialIso_hom`: on cross
   products, `twistedHomologyLaurentPolynomialIso` is the inclusion of the summand of degree `q`.
 
@@ -156,93 +145,18 @@ end TwistingCocycle
 
 /-! ### The coefficients `⊕_k R[k]` -/
 
-section LaurentPolynomial
-
-variable (R : Type u) [CommRing R]
-
-/-- The trivially graded ring `R` acts on its Laurent polynomials, graded by the exponent,
-compatibly with the gradings. -/
-instance : SetLike.GradedSMul (InternalGrading.ofDecomposition (trivialGrading R R)).opposite.piece
-    (AddMonoidAlgebra.grade R : ℤ → Submodule R R[T;T⁻¹]) where
-  smul_mem {i j a x} ha hx := by
-    rw [InternalGrading.mem_opposite_piece_iff, InternalGrading.ofDecomposition_piece,
-      mem_trivialGrading_iff, unop_eq_zero_iff] at ha
-    rcases ha with rfl | rfl
-    · rw [← op_unop a, op_smul_eq_smul, vadd_eq_add, zero_add]
-      exact Submodule.smul_mem _ _ hx
-    · rw [zero_smul]
-      exact zero_mem _
-
-/-- **The module `⊕_{k ∈ ℤ} R[k]`.** The Laurent polynomials `R[T;T⁻¹]`, graded by the exponent
-(`AddMonoidAlgebra.grade`), with zero differential, form a differential graded right module over
-the trivially graded ring `R`: a copy of `R`, spanned by `T ^ k`, in every degree `k`. -/
-theorem isDGRightModule_laurentPolynomial :
-    IsDGRightModule (isDGAlgebra_trivialGrading R)
-      (AddMonoidAlgebra.grade R : ℤ → Submodule R R[T;T⁻¹]) 0 where
-  isHomogeneous := LinearMap.isHomogeneous_def.2 fun _ _ _ ↦ zero_mem _
-  sq_zero _ := rfl
-  leibniz _ _ := by simp
-
-end LaurentPolynomial
-
-namespace DGAlgAugmentation
-
-variable {R : Type u} {A : Type uA} [CommRing R] [Ring A] [Algebra R A]
-  {𝒜 : ℤ → Submodule R A} [GradedAlgebra 𝒜] {d : A →ₗ[R] A} {h : IsDGAlgebra 𝒜 d}
-  (e : DGAlgAugmentation h)
-
-/-- The Laurent polynomials restricted along the augmentation. -/
-local notation "𝓛" => DGRightModule.RestrictScalars e R[T;T⁻¹]
-
-/-- Their grading by the exponent. -/
-local notation "ℒ" => IsDGRightModule.restrictScalarsGrading
-  (ℳ := (AddMonoidAlgebra.grade R : ℤ → Submodule R R[T;T⁻¹])) e
-
-/-- Their zero differential. -/
-local notation "δ" => IsDGRightModule.restrictScalarsDifferential
-  (dM := (0 : R[T;T⁻¹] →ₗ[R] R[T;T⁻¹])) e
-
-/-- **The module `⊕_{k ∈ ℤ} R[k]` acted on through an augmentation.** Restricting the Laurent
-polynomials `R[T;T⁻¹]`, graded by the exponent with zero differential, along an augmentation
-`ε : A → R` makes them a differential graded right module over `A`, on which `a` acts by the scalar
-`ε(a)` (`TauCeti.DGAlgAugmentation.op_smul_laurentPolynomial`). -/
-theorem isDGRightModule_laurentPolynomial : IsDGRightModule h ℒ δ :=
-  (TauCeti.isDGRightModule_laurentPolynomial R).restrictScalars e
-
-/-- An element `a` acts on `⊕_k R[k]` restricted along the augmentation by the scalar `ε(a)`. -/
-theorem op_smul_laurentPolynomial (a : A) (α : 𝓛) : op a • α = e a • α :=
-  DGRightModule.RestrictScalars.ext <| by
-    rw [DGRightModule.RestrictScalars.val_op_smul, DGRightModule.RestrictScalars.val_smul]
-    exact op_smul_eq_smul _ _
-
-/-- Every term of `⊕_k R[k]` is a copy of `R`. -/
-instance (q : ℤ) : Module.Flat R (ℒ q) :=
-  Module.Flat.of_linearEquiv ((IsDGRightModule.restrictScalarsGradingEquiv e q).trans
-    (AddMonoidAlgebra.gradeLinearEquiv R q))
-
-/-- The underlying cochain complex of `⊕_k R[k]`. -/
-local notation "𝒞" => gradedCochainComplex ℒ δ
-  (IsDGRightModule.isHomogeneous (isDGRightModule_laurentPolynomial e))
-  fun _ x ↦ IsDGRightModule.sq_zero (isDGRightModule_laurentPolynomial e) x
-
-/-- **The cohomology of `⊕_k R[k]` is `R` in every degree**: the differential vanishes and the term
-of degree `p` is spanned by `T ^ p`. So this cohomology is bounded neither below nor above. -/
-def laurentPolynomialHomologyIso (p : ℤ) : (𝒞).homology p ≅ ModuleCat.of R R :=
-  have hd (i j : ℤ) : (𝒞).d i j = 0 :=
-    gradedCochainComplex_d_eq_zero_of_eq_zero
-      (IsDGRightModule.restrictScalarsDifferential_zero e) i j
-  ((𝒞).XIsoHomologyOfDEqZero p (hd _ _) (hd _ _)).symm ≪≫
-    ((gradedCochainComplexXEquiv p).trans ((IsDGRightModule.restrictScalarsGradingEquiv e p).trans
-      (AddMonoidAlgebra.gradeLinearEquiv R p))).toModuleIso
-
-end DGAlgAugmentation
-
 namespace TwistingCocycle
 
 variable {R : Type u} {A : Type uA} [CommRing R] [Ring A] [Algebra R A]
   {𝒜 : ℤ → Submodule R A} [GradedAlgebra 𝒜] {d : A →ₗ[R] A} {h : IsDGAlgebra 𝒜 d}
   (e : DGAlgAugmentation h) {P : Type u} [Fintype P] {ind : P → ℤ}
   (m : TwistingCocycle 𝒜 d P ind)
+
+/-- The entries of `m` act on `⊕_k R[k]`, restricted along the augmentation, by the scalars of the
+augmented matrix. -/
+theorem op_m_smul_laurentPolynomial (x y : P) (α : DGRightModule.RestrictScalars e R[T;T⁻¹]) :
+    op (m.m x y) • α = m.augmentedMatrix e x y • α := by
+  rw [e.op_smul_laurentPolynomial, augmentedMatrix_apply]
 
 /-- **The twisted cohomology with coefficients `⊕_k R[k]` acted on through an augmentation.** For
 every twisting cocycle `m`, in every degree `n`, the cohomology of the twisted complex with
@@ -256,7 +170,7 @@ def twistedHomologyLaurentPolynomialIso (n : ℤ) :
   (twistedHomologyKunnethIsoOfFlat e.isDGRightModule_laurentPolynomial m (m.augmentedMatrix e)
       (fun _ _ ↦ m.augmentedMatrix_degree e) (m.augmentedMatrix_mul_self e)
       (IsDGRightModule.restrictScalarsDifferential_zero e)
-      (fun x y α ↦ by rw [e.op_smul_laurentPolynomial, augmentedMatrix_apply]) n).symm ≪≫
+      (m.op_m_smul_laurentPolynomial e) n).symm ≪≫
     GradedObject.Monoidal.tensorObjIsoSigmaOfIsoTensorUnit _ _
       e.laurentPolynomialHomologyIso n
 
@@ -275,7 +189,7 @@ theorem homologyCross_comp_twistedHomologyLaurentPolynomialIso_hom (p q n : ℤ)
         homologyMap (twistedCochainComplexMatrixTensorIso e.isDGRightModule_laurentPolynomial m
           (m.augmentedMatrix e) (fun _ _ ↦ m.augmentedMatrix_degree e)
           (m.augmentedMatrix_mul_self e)
-          (fun x y α ↦ by rw [e.op_smul_laurentPolynomial, augmentedMatrix_apply])).hom n ≫
+          (m.op_m_smul_laurentPolynomial e)).hom n ≫
         (m.twistedHomologyLaurentPolynomialIso e n).hom =
       (e.laurentPolynomialHomologyIso p).hom ▷ (m.augmentedCochainComplex e).homology q ≫
         (λ_ _).hom ≫ Sigma.ι (fun q ↦ (m.augmentedCochainComplex e).homology q) q := by

@@ -590,6 +590,15 @@ lemma ι_tensorObjIsoSigmaOfIsoTensorUnit_hom (eX : ∀ p, X p ≅ 𝟙_ C) (p q
       (eX p).hom ▷ Y q ≫ (λ_ (Y q)).hom ≫ Sigma.ι Y q := by
   simp [tensorObjIsoSigmaOfIsoTensorUnit]
 
+/-- On the summand `Y q`, the inverse of `tensorObjIsoSigmaOfIsoTensorUnit` is
+`Y q ≅ 𝟙_ C ⊗ Y q ≅ X (n - q) ⊗ Y q` followed by the inclusion of the summand `X (n - q) ⊗ Y q`. -/
+@[reassoc (attr := simp)]
+lemma ι_tensorObjIsoSigmaOfIsoTensorUnit_inv (eX : ∀ p, X p ≅ 𝟙_ C) (n q : I) :
+    Sigma.ι Y q ≫ (tensorObjIsoSigmaOfIsoTensorUnit X Y eX n).inv =
+      (λ_ (Y q)).inv ≫ (eX (n - q)).inv ▷ Y q ≫
+        ιTensorObj X Y (n - q) q n (sub_add_cancel n q) := by
+  simp [tensorObjIsoSigmaOfIsoTensorUnit]
+
 end TensorUnit
 
 end Monoidal
