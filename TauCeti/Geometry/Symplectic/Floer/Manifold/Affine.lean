@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Complex.RealChart
 public import TauCeti.Geometry.Symplectic.Floer.Manifold
-import TauCeti.Geometry.Symplectic.Floer.Pullback
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
 import TauCeti.Geometry.Symplectic.JHolomorphic.RealChart
 
 /-!

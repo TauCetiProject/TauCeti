@@ -10,6 +10,8 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Asymptotic
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Recentring
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
 
 /-!
 # The energy of the input-exchange family
