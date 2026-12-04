@@ -136,7 +136,7 @@ theorem toSymbolGroup_boundary (z : preBloch F) :
       obtain ⟨⟨X, rfl⟩, P, hP⟩ := mem_exceptionalUnits.1 hx
       have hXP : (X : F) + P = 1 := by rw [hP]; ring
       simp [boundary_preBlochSymbol_coe hXP, SymbolGroup.symbol_eq_zero_of_add_eq_one hXP]
-  exact congr($h z)
+  simpa using DFunLike.congr_fun h z
 
 /-- The class of `a ∧ b` in the cokernel of the Bloch boundary, as a Steinberg pairing: it is
 bimultiplicative, and for `a + b = 1` the wedge `a ∧ b` is the boundary of `[a]`. -/
@@ -180,8 +180,8 @@ noncomputable def quotientRangeBoundaryEquiv :
 under `TauCeti.antisymSquare.toSymbolGroup`. -/
 @[simp]
 theorem quotientRangeBoundaryEquiv_mk (z : antisymSquare ℤ (Additive Fˣ)) :
-    quotientRangeBoundaryEquiv F z = antisymSquare.toSymbolGroup F z :=
-  (rfl)
+    quotientRangeBoundaryEquiv F z = antisymSquare.toSymbolGroup F z := by
+  simp [quotientRangeBoundaryEquiv]
 
 /-- The inverse isomorphism sends the symbol `{a, b}` to the class of `a ∧ b` in the cokernel of the
 Bloch boundary. -/
@@ -196,7 +196,9 @@ antisymmetric tensor cokernel of the units of a field is a Bloch boundary exactl
 in `K₂(F)` vanishes. -/
 theorem exact_boundary_toSymbolGroup :
     Function.Exact (boundary F) (antisymSquare.toSymbolGroup F) := fun z => by
-  simp [← quotientRangeBoundaryEquiv_mk, QuotientAddGroup.eq_zero_iff]
+  rw [← quotientRangeBoundaryEquiv_mk, (quotientRangeBoundaryEquiv F).map_eq_zero_iff,
+    QuotientAddGroup.eq_zero_iff z]
+  exact AddMonoidHom.mem_range
 
 /-- Over a finite field the Bloch boundary is surjective, since `K₂` of a finite field vanishes. -/
 theorem boundary_surjective [Finite F] : Function.Surjective (boundary F) := fun z =>
