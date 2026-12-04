@@ -30,7 +30,8 @@ Applied to the rigid symmetric category of finite projective modules with its ca
 spherical structure, this computes the categorical trace `TauCeti.trace` and the quantum
 dimension `TauCeti.quantumDim` in terms of `LinearMap.projectiveTrace`. The quantum dimension of
 `M` is `tr_M(id)`, whose image in each localisation `R_𝔭` is the rank of `M` at `𝔭`
-(`LinearMap.algebraMap_projectiveTrace_id`); it is not constant when `Spec R` is disconnected.
+(`LinearMap.algebraMap_projectiveTrace_id`); it need not be constant when `Spec R` is
+disconnected (for example for the ideal `ℚ × 0` of `ℚ × ℚ`).
 
 ## Main statements
 
@@ -92,11 +93,9 @@ variable {R : Type u} [CommRing R]
 carries its canonical spherical structure as a symmetric rigid category. -/
 theorem trace_hom_hom_one {M : (finiteProjectiveModules R).FullSubcategory} (f : M ⟶ M) :
     (trace f).hom.hom 1 = LinearMap.projectiveTrace R M.obj f.hom.hom := by
-  have hβ : (β_ M Mᘁ).hom.hom = (β_ M.obj Mᘁ.obj).hom := by
-    simpa using Functor.map_braiding (finiteProjectiveModules R).ι M Mᘁ
   rw [trace_eq_braiding]
   simp only [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.whiskerRight_def,
-    ObjectProperty.homMk_hom, evaluation_hom, coevaluation_hom, hβ]
+    ObjectProperty.homMk_hom, evaluation_hom, coevaluation_hom, braiding_hom_hom]
   -- This is the comparison for the algebraic dual in `ModuleCat R`: the object `Mᘁ.obj` is
   -- `ModuleCat.of R (Module.Dual R M.obj)` by definition (`rightDual_eq`, `dual_obj`).
   exact LinearMap.projectiveTrace_eq_categoricalTrace f.hom

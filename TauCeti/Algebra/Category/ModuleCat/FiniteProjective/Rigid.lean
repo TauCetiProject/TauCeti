@@ -53,13 +53,17 @@ noncomputable instance exactPairing (M : (finiteProjectiveModules R).FullSubcate
   letI : ExactPairing ((finiteProjectiveModules R).ι.obj M)
       ((finiteProjectiveModules R).ι.obj (dual R M)) :=
     ModuleCat.exactPairingDual M.obj
-  -- The inclusion is a faithful strict monoidal functor, so the zigzag equations hold because
-  -- they hold in `ModuleCat R`. The components of `ofFaithful` hold by `ObjectProperty.homMk_hom`,
-  -- up to the definitional equality of the subcategory's tensor objects with those of `ModuleCat`.
+  -- The inclusion is a faithful strict monoidal functor (its `μ`, `δ`, `ε`, `η` are identities),
+  -- so the zigzag equations hold because they hold in `ModuleCat R`. After removing these
+  -- identities, both sides of each compatibility are the same (co)evaluation of `ModuleCat R`,
+  -- read through `tensorObj_obj` and `dual_obj`.
   ExactPairing.ofFaithful (finiteProjectiveModules R).ι
     (ObjectProperty.homMk (ε_ M.obj (ModuleCat.of R (Module.Dual R M.obj))))
     (ObjectProperty.homMk (η_ M.obj (ModuleCat.of R (Module.Dual R M.obj))))
-    (by simp; rfl) (by simp; rfl)
+    (by simp only [ObjectProperty.ι_map, ObjectProperty.ι_δ,
+      ObjectProperty.ι_ε, Category.id_comp, Category.comp_id]; rfl)
+    (by simp only [ObjectProperty.ι_map, ObjectProperty.ι_η,
+      ObjectProperty.ι_μ, Category.id_comp, Category.comp_id]; rfl)
 
 /-- The right dual of a finite projective module is its algebraic dual. -/
 noncomputable instance hasRightDual (M : (finiteProjectiveModules R).FullSubcategory) :
