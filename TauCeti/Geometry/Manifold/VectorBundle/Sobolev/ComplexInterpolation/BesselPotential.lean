@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.BesselPotential.OrderInterpolation
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.Lp
+import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Map
 import TauCeti.LinearAlgebra.Complex.Module
 
 /-!
