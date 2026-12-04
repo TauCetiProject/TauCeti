@@ -19,10 +19,11 @@ are integrable, this file proves the two variational descriptions of the entropy
 `Ent_μ(g) = ∫ g log g dμ - (∫ g dμ) log (∫ g dμ)`:
 
 * the **duality formula**: `Ent_μ(g)` is the least upper bound of `∫ U g dμ` over the functions
-  `U` with `∫ exp U dμ = 1`, and more generally `∫ W g dμ ≤ Ent_μ(g) + (∫ g dμ) log ∫ exp W dμ`
-  for every `W` with `exp W` integrable;
+  `U` with `exp U` and `U g` integrable and `∫ exp U dμ = 1`, and more generally
+  `∫ W g dμ ≤ Ent_μ(g) + (∫ g dμ) log ∫ exp W dμ` for every `W` with `exp W` and `W g`
+  integrable (this inequality only needs `μ ≠ 0`);
 * the **variational formula**: `Ent_μ(g) ≤ ∫ (g (log g - log u) - (g - u)) dμ` for every
-  constant `u > 0`, with equality at `u = ∫ g dμ`.
+  constant `u > 0`, which is sharp: at `u = ∫ g dμ > 0` the right side equals `Ent_μ(g)`.
 
 Both are the steps through which the entropy method turns bounds on entropies into bounds on
 moment generating functions: the duality formula decouples `∫ W g dμ` into an entropy and a
@@ -53,9 +54,9 @@ namespace MeasureTheory.Measure
 variable {α : Type*} [MeasurableSpace α]
 
 /-- **The entropy inequality.** For an a.e. nonnegative `g` with `g` and `g log g` integrable
-under a probability measure, and every `W` with `exp W` and `W g` integrable,
+under a nonzero measure, and every `W` with `exp W` and `W g` integrable,
 `∫ W g dμ ≤ Ent_μ(g) + (∫ g dμ) log ∫ exp W dμ`. -/
-theorem integral_mul_le_entropy_add_mul_log_integral_exp (μ : Measure α) [IsProbabilityMeasure μ]
+theorem integral_mul_le_entropy_add_mul_log_integral_exp (μ : Measure α) [NeZero μ]
     {g W : α → ℝ} (hg : 0 ≤ᵐ[μ] g) (hgi : Integrable g μ)
     (hgl : Integrable (fun x ↦ g x * log (g x)) μ)
     (hW : Integrable (fun x ↦ exp (W x)) μ) (hWg : Integrable (fun x ↦ W x * g x) μ) :
@@ -91,18 +92,6 @@ theorem integral_mul_le_entropy_add_mul_log_integral_exp (μ : Measure α) [IsPr
     ← hZ_def, entropy_def, ← hm_def]
   field_simp
   ring
-
-/-- For `0 ≤ x` and `ε ≤ 1`, raising `x` to at least `ε` inside the logarithm does not increase
-`|x log x|`: below `ε`, `|log ε| ≤ |log x|`. -/
-private theorem abs_mul_log_max_le {x ε : ℝ} (hx : 0 ≤ x) (hε : ε ≤ 1) :
-    |x * log (max x ε)| ≤ |x * log x| := by
-  rcases le_total ε x with hεx | hxε
-  · rw [max_eq_left hεx]
-  rcases hx.eq_or_lt with rfl | hx
-  · simp
-  rw [max_eq_right hxε, abs_mul, abs_mul, abs_of_nonpos (log_nonpos (hx.le.trans hxε) hε),
-    abs_of_nonpos (log_nonpos hx.le (hxε.trans hε))]
-  exact mul_le_mul_of_nonneg_left (neg_le_neg (log_le_log hx hxε)) (abs_nonneg x)
 
 /-- Truncating `g` from below at `ε ∈ (0, 1]` inside the logarithm keeps `g log g` integrable. -/
 private theorem integrable_mul_log_max {μ : Measure α} {g : α → ℝ} (hg : 0 ≤ᵐ[μ] g)
