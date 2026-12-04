@@ -35,7 +35,7 @@ gives:
   the structure sheaf of any thickening `nE`
   (`IsExceptionalCurveOfFirstKind.subsingleton_cohomology_succ_trivial_thickening`);
 * regular functions on a thickening restrict surjectively to every smaller thickening
-  (`IsExceptionalCurveOfFirstKind.surjective_appTop_inclusion_pow`);
+  (`IsExceptionalCurveOfFirstKind.appTop_inclusion_pow_surjective`);
 * over a field `k` over which `X` lies, with `w = dim_k H⁰(E, 𝒪_E)` finite, the restriction of
   `𝒪_X(-dE)` to `E` has `(d + 1) · w` independent sections
   (`IsExceptionalCurveOfFirstKind.finrank_cohomology_zero_pullback_pow`), and its restriction to
@@ -44,10 +44,10 @@ gives:
   particular the ring of regular functions on `nE` has dimension `w · (n + 1).choose 2`
   (`IsExceptionalCurveOfFirstKind.finrank_cohomology_zero_trivial_thickening`).
 
-These are the inputs of Castelnuovo's contractibility criterion: the surjectivity makes the
-inverse system of the rings `Γ(nE, 𝒪)` satisfy the Mittag-Leffler condition, and the dimensions
-`(n + 1).choose 2 = dim_k k[[x, y]]/(x, y)ⁿ` are those of the truncations of a power series ring
-in two variables, the completed local ring of the regular point to which `E` contracts.
+For Castelnuovo's contractibility criterion, surjectivity gives the Mittag-Leffler condition
+for the inverse system of rings `Γ(nE, 𝒪)`. Over a field `k` with `w = 1`, the dimension formula
+gives these rings the same dimensions as `k[[x, y]]/(x, y)ⁿ` in the comparison with the completed
+local ring of the contracted point.
 
 ## References
 
@@ -77,35 +77,20 @@ namespace AlgebraicGeometry.Scheme.IdealSheafData.IsExceptionalCurveOfFirstKind
 variable {X : Scheme.{u}} {I : X.IdealSheafData} (hE : I.IsExceptionalCurveOfFirstKind)
 include hE
 
-omit hE in
-/-- Line bundles with the same class have isomorphic pullbacks. -/
-private lemma nonempty_iso_pullback_obj_of_mk_eq {Y : Scheme.{u}} (f : Y ⟶ X)
-    {L L' : InvertibleSheaf X} (h : LineBundleClass.mk L = LineBundleClass.mk L') :
-    Nonempty
-      (((InvertibleSheaf.pullback f).obj L).obj ≅ ((InvertibleSheaf.pullback f).obj L').obj) := by
-  rw [← LineBundleClass.mk_eq_mk_iff, ← LineBundleClass.pullback_mk, ← LineBundleClass.pullback_mk,
-    h]
-
-omit hE in
-/-- The ideal sheaf of `(d + n)E` is the tensor product of those of `dE` and `nE`, up to
-isomorphism. -/
-private lemma mk_tensorProduct_pow (hI : I.IsEffectiveCartier) (d n : ℕ) :
-    LineBundleClass.mk ((isEffectiveCartier_pow hI d).toInvertibleSheaf.tensorProduct
-      (isEffectiveCartier_pow hI n).toInvertibleSheaf) =
-      LineBundleClass.mk (isEffectiveCartier_pow hI (d + n)).toInvertibleSheaf := by
-  rw [LineBundleClass.mk_tensorProduct, LineBundleClass.mk_toInvertibleSheaf_pow hI d,
-    LineBundleClass.mk_toInvertibleSheaf_pow hI n, LineBundleClass.mk_toInvertibleSheaf_pow hI,
-    pow_add]
-
-/-- An exceptional curve is a projective line `ℙ¹_κ` on which `𝒪_X(-dE)` restricts to `𝒪(d)` for
-every `d`, the conormal bundle `𝒪_X(-E)|_E` being `𝒪(1)`. -/
+/-- Give the exceptional curve the base-field structure induced by its isomorphism with
+`ℙ¹_κ`. Under this isomorphism `𝒪_X(-dE)|_E` corresponds to `𝒪(d)` for every `d`. -/
 private lemma exists_iso_twistingSheaf :
-    ∃ (κ : Type u) (_ : Field κ) (e : projectiveLine κ ≅ I.subscheme), ∀ d : ℕ,
-      Nonempty ((Scheme.Modules.pullback e.hom).obj ((InvertibleSheaf.pullback I.subschemeι).obj
-        (isEffectiveCartier_pow hE.isEffectiveCartier d).toInvertibleSheaf).obj ≅
-          Proj.twistingSheaf (SymmetricAlgebra.homogeneousSubmodule κ (Fin 2 → κ)) d) := by
+    ∃ (κ : Type u) (_ : Field κ) (e : projectiveLine κ ≅ I.subscheme)
+      (hOver : I.subscheme.Over (Spec (.of κ))),
+      letI := hOver
+      e.hom.IsOver (Spec (.of κ)) ∧ ∀ d : ℕ,
+        Nonempty ((Scheme.Modules.pullback e.hom).obj ((InvertibleSheaf.pullback I.subschemeι).obj
+          (isEffectiveCartier_pow hE.isEffectiveCartier d).toInvertibleSheaf).obj ≅
+            Proj.twistingSheaf (SymmetricAlgebra.homogeneousSubmodule κ (Fin 2 → κ)) d) := by
   obtain ⟨κ, _, e, he⟩ := hE.exists_iso
-  refine ⟨κ, inferInstance, e, fun d ↦ ?_⟩
+  let hOver : I.subscheme.Over (Spec (.of κ)) := ⟨e.inv ≫ (projectiveLine κ ↘ Spec (.of κ))⟩
+  have heOver : e.hom.IsOver (Spec (.of κ)) := ⟨e.hom_inv_id_assoc _⟩
+  refine ⟨κ, inferInstance, e, hOver, heOver, fun d ↦ ?_⟩
   rw [← InvertibleSheaf.pullback_obj_obj, projectiveLine.nonempty_iso_twistingSheaf_iff,
     ← LineBundleClass.eulerDegree_mk, ← LineBundleClass.pullback_mk, ← LineBundleClass.pullback_mk,
     LineBundleClass.pullback_comp, LineBundleClass.mk_toInvertibleSheaf_pow hE.isEffectiveCartier,
@@ -119,10 +104,9 @@ exceptional curve of the first kind `E ≅ ℙ¹_κ` and `d ≥ 0`, the restrict
 theorem subsingleton_cohomology_succ_pullback_pow (d q : ℕ) :
     Subsingleton (Cohomology ((InvertibleSheaf.pullback I.subschemeι).obj
       (isEffectiveCartier_pow hE.isEffectiveCartier d).toInvertibleSheaf).obj (q + 1)) := by
-  obtain ⟨κ, _, e, he⟩ := hE.exists_iso_twistingSheaf
-  -- Regard `E` as a scheme over `κ` through `e`, so that `e` is an isomorphism over `κ`.
-  let : I.subscheme.Over (Spec (.of κ)) := ⟨e.inv ≫ (projectiveLine κ ↘ Spec (.of κ))⟩
-  have : e.hom.IsOver (Spec (.of κ)) := ⟨e.hom_inv_id_assoc _⟩
+  obtain ⟨κ, _, e, hOver, heOver, he⟩ := hE.exists_iso_twistingSheaf
+  let : I.subscheme.Over (Spec (.of κ)) := hOver
+  have : e.hom.IsOver (Spec (.of κ)) := heOver
   have h : Subsingleton (Cohomology (Proj.twistingSheaf
       (SymmetricAlgebra.homogeneousSubmodule κ (Fin 2 → κ)) d) (q + 1)) :=
     (Pi.basisFun κ (Fin 2)).subsingleton_cohomology_twistingSheaf_of_neg_card_lt
@@ -135,11 +119,10 @@ private lemma subsingleton_cohomology_succ_pullback_tensorProduct_pow (d n q : �
     Subsingleton (Cohomology ((InvertibleSheaf.pullback I.subschemeι).obj
       ((isEffectiveCartier_pow hE.isEffectiveCartier d).toInvertibleSheaf.tensorProduct
         (isEffectiveCartier_pow hE.isEffectiveCartier n).toInvertibleSheaf)).obj (q + 1)) := by
-  obtain ⟨t⟩ := nonempty_iso_pullback_obj_of_mk_eq I.subschemeι
-    (mk_tensorProduct_pow hE.isEffectiveCartier d n)
-  exact ((cohomologyFunctor _ (q + 1)).mapIso
-    t).addCommGroupIsoToAddEquiv.toEquiv.subsingleton_congr.mpr
-      (hE.subsingleton_cohomology_succ_pullback_pow (d + n) q)
+  obtain ⟨t⟩ := LineBundleClass.nonempty_iso_pullback_obj_of_mk_eq I.subschemeι
+    (LineBundleClass.mk_tensorProduct_pow hE.isEffectiveCartier d n)
+  exact (subsingleton_cohomology_congr t (q + 1)).mpr
+    (hE.subsingleton_cohomology_succ_pullback_pow (d + n) q)
 
 /-- The kernel `𝒪_X(-nE)|_E` of the restriction from `(n + 1)E` to `nE`, the first term of the
 sequence of `I * I ^ n`, has no higher cohomology. -/
@@ -158,12 +141,8 @@ restrictions `𝒪_X(-jE)|_E`, the positive twists `𝒪(j)` on `E ≅ ℙ¹_κ`
 theorem subsingleton_cohomology_succ_trivial_thickening (n q : ℕ) :
     Subsingleton (Cohomology (InvertibleSheaf.trivial (I ^ n).subscheme).obj (q + 1)) := by
   suffices h : Subsingleton (Cohomology (I ^ n).pushforwardSubscheme (q + 1)) by
-    let t : (InvertibleSheaf.trivial (I ^ n).subscheme).obj ≅
-        SheafOfModules.unit (I ^ n).subscheme.ringCatSheaf :=
-      eqToIso (InvertibleSheaf.trivial_obj _) ≪≫ TauCeti.SheafOfModules.freePUnitIsoUnit _
-    exact ((cohomologyFunctor _ (q + 1)).mapIso
-      t).addCommGroupIsoToAddEquiv.toEquiv.subsingleton_congr.mpr
-      ((cohomologyPushforwardIso (I ^ n).subschemeι _
+    exact (subsingleton_cohomology_congr (InvertibleSheaf.trivialObjIsoUnit _) (q + 1)).mpr
+      ((cohomologyPushforwardIso (I ^ n).subschemeι (SheafOfModules.unit _)
         (q + 1)).addCommGroupIsoToAddEquiv.toEquiv.subsingleton_congr.mp h)
   induction n with
   | zero =>
@@ -180,9 +159,11 @@ theorem subsingleton_cohomology_succ_trivial_thickening (n q : ℕ) :
 
 /-- Regular functions on `(n + 1)E` restrict surjectively to `nE`: the kernel `𝒪_X(-nE)|_E` of
 the restriction has no first cohomology. -/
-private lemma surjective_app_top_pushforwardSubschemeMap_pow_succ (n : ℕ) :
+private lemma pushforwardSubschemeMap_pow_succ_app_top_surjective (n : ℕ) :
     Function.Surjective
       ((pushforwardSubschemeMap (I.pow_le_pow_right n.le_succ)).app ⊤) := by
+  -- Generalize the ideal together with its inequality, which depends on the ideal being
+  -- rewritten by `pow_succ'`.
   have key : ∀ (J : X.IdealSheafData) (_ : J = I * I ^ n) (h : J ≤ I ^ n),
       Function.Surjective ((pushforwardSubschemeMap h).app ⊤) := by
     rintro _ rfl _
@@ -193,7 +174,7 @@ private lemma surjective_app_top_pushforwardSubschemeMap_pow_succ (n : ℕ) :
 /-- **Regular functions on the thickenings of an exceptional curve lift.** For an exceptional curve
 of the first kind `E` and `m ≤ n`, every regular function on the thickening `mE` extends to the
 larger thickening `nE`: the restriction `Γ(nE, 𝒪) ⟶ Γ(mE, 𝒪)` is surjective. -/
-theorem surjective_appTop_inclusion_pow {m n : ℕ} (hmn : m ≤ n) :
+theorem appTop_inclusion_pow_surjective {m n : ℕ} (hmn : m ≤ n) :
     Function.Surjective (inclusion (I.pow_le_pow_right hmn)).appTop := by
   have hsurj : Function.Surjective ((pushforwardSubschemeMap (I.pow_le_pow_right hmn)).app ⊤) := by
     induction n, hmn using Nat.le_induction with
@@ -203,7 +184,7 @@ theorem surjective_appTop_inclusion_pow {m n : ℕ} (hmn : m ≤ n) :
     | succ n hmn ih =>
       rw [← pushforwardSubschemeMap_comp (I.pow_le_pow_right n.le_succ)
         (I.pow_le_pow_right hmn), Scheme.Modules.Hom.comp_app, ConcreteCategory.coe_comp]
-      exact ih.comp (hE.surjective_app_top_pushforwardSubschemeMap_pow_succ n)
+      exact ih.comp (hE.pushforwardSubschemeMap_pow_succ_app_top_surjective n)
   -- On global sections, the restriction is pullback of functions along the inclusion.
   intro z
   obtain ⟨s, hs⟩ := hsurj z
@@ -225,10 +206,9 @@ theorem finrank_cohomology_zero_pullback_pow (d : ℕ) :
     finrank k (Cohomology ((InvertibleSheaf.pullback I.subschemeι).obj
       (isEffectiveCartier_pow hE.isEffectiveCartier d).toInvertibleSheaf).obj 0) =
       (d + 1) * finrank k (Cohomology (InvertibleSheaf.trivial I.subscheme).obj 0) := by
-  obtain ⟨κ, _, e, he⟩ := hE.exists_iso_twistingSheaf
-  -- Regard `E` as a scheme over `κ` through `e`, so that `e` is an isomorphism over `κ`.
-  let : I.subscheme.Over (Spec (.of κ)) := ⟨e.inv ≫ (projectiveLine κ ↘ Spec (.of κ))⟩
-  have : e.hom.IsOver (Spec (.of κ)) := ⟨e.hom_inv_id_assoc _⟩
+  obtain ⟨κ, _, e, hOver, heOver, he⟩ := hE.exists_iso_twistingSheaf
+  let : I.subscheme.Over (Spec (.of κ)) := hOver
+  have : e.hom.IsOver (Spec (.of κ)) := heOver
   let M := ((InvertibleSheaf.pullback I.subschemeι).obj
     (isEffectiveCartier_pow hE.isEffectiveCartier d).toInvertibleSheaf).obj
   -- Both dimensions are multiples of the dimension over the constant field `Γ(E, 𝒪_E)`.
@@ -250,8 +230,8 @@ private lemma finrank_cohomology_zero_pullback_tensorProduct_pow (d n : ℕ) :
       ((isEffectiveCartier_pow hE.isEffectiveCartier d).toInvertibleSheaf.tensorProduct
         (isEffectiveCartier_pow hE.isEffectiveCartier n).toInvertibleSheaf)).obj 0) =
       (d + n + 1) * finrank k (Cohomology (InvertibleSheaf.trivial I.subscheme).obj 0) := by
-  obtain ⟨t⟩ := nonempty_iso_pullback_obj_of_mk_eq I.subschemeι
-    (mk_tensorProduct_pow hE.isEffectiveCartier d n)
+  obtain ⟨t⟩ := LineBundleClass.nonempty_iso_pullback_obj_of_mk_eq I.subschemeι
+    (LineBundleClass.mk_tensorProduct_pow hE.isEffectiveCartier d n)
   rw [(cohomologyBaseLinearEquivOfIso k t 0).finrank_eq,
     hE.finrank_cohomology_zero_pullback_pow k (d + n)]
 
