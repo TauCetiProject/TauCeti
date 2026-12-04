@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.FirstJet.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.ZeroSection
 import Mathlib.Geometry.Manifold.MFDeriv.Tangent
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.Submersion
@@ -63,6 +64,8 @@ coordinate of `j¹s` is its derivative coordinate.
   distribution in the charts of the total space of `J¹V`.
 * `TauCeti.FirstJetBundle.mfderiv_jet_mem_cartanDistribution`: first jets of sections are tangent
   to the Cartan distribution.
+* `TauCeti.FirstJetBundle.zeroSectionTangentEquiv_symm_mem_cartanDistribution_iff`: the Cartan
+  distribution along the zero section, in the canonical splitting `TₓM × J¹Vₓ`.
 
 ## References
 
@@ -326,6 +329,13 @@ def cartanDistribution (j : TotalSpace (F × (E →L[𝕜] F)) (FirstJetBundle I
   LinearMap.ker
     (cartanForm I F V j : TangentSpace (I.prod 𝓘(𝕜, F × (E →L[𝕜] F))) j →ₗ[𝕜] V j.proj)
 
+/-- The Cartan distribution at `j` is the kernel of the Cartan form at `j`. -/
+theorem cartanDistribution_def (j : TotalSpace (F × (E →L[𝕜] F)) (FirstJetBundle I F V)) :
+    cartanDistribution I F V j =
+      LinearMap.ker
+        (cartanForm I F V j : TangentSpace (I.prod 𝓘(𝕜, F × (E →L[𝕜] F))) j →ₗ[𝕜] V j.proj) :=
+  (rfl)
+
 /-- A tangent vector `(u, w, B)` at a first jet with derivative coordinate `A`, read in the chart
 at that jet, lies in the Cartan distribution exactly when `w = A u`. -/
 @[simp]
@@ -338,6 +348,38 @@ theorem mem_cartanDistribution_iff {j : TotalSpace (F × (E →L[𝕜] F)) (Firs
   refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, map_zero]⟩
   rw [← (trivializationAt F V j.proj).continuousLinearMapAt_symmL (R := 𝕜) hb (v.2.1 - _), h,
     map_zero]
+
+/-- **The Cartan distribution along the zero section.** At the zero jet over `x`, a tangent vector
+`(a, J)` of `J¹V`, in the canonical splitting `TₓM × J¹Vₓ` along the zero section, lies in the
+Cartan distribution exactly when the value of the jet `J` vanishes, that is, when `J` is the first
+jet `TauCeti.FirstJetBundle.ofDeriv x B` of a homomorphism `B : TₓM →L Vₓ`
+(`TauCeti.FirstJetBundle.range_ofDeriv`). -/
+theorem zeroSectionTangentEquiv_symm_mem_cartanDistribution_iff (x : M) (a : TangentSpace I x)
+    (J : FirstJetBundle I F V x) :
+    (Bundle.zeroSectionTangentEquiv (I := I) x).symm (a, J) ∈
+        cartanDistribution I F V (zeroSection (F × (E →L[𝕜] F)) (FirstJetBundle I F V) x) ↔
+      value I F x J = 0 := by
+  have hx := mem_baseSet_trivializationAt F V x
+  rw [mem_cartanDistribution_iff, Bundle.zeroSectionTangentEquiv_symm_apply,
+    continuousLinearMapAt_trivializationAt_self, value_apply]
+  -- The zero jet has derivative coordinate `0`, so the Cartan condition is `J.1 = 0`. This holds
+  -- by unfolding the zero jet and the zero map: `simp` cannot rewrite `0 a` here, since `a` lives
+  -- in the type synonym `TangentSpace I x` of the domain `E` of the zero map.
+  refine (Iff.rfl : _ ↔ J.1 = 0).trans
+    ⟨fun h ↦ by rw [h, ← Trivialization.symmL_apply (R := 𝕜) _ hx, map_zero], fun h ↦ ?_⟩
+  rw [← (trivializationAt F V x).continuousLinearMapAt_symmL (R := 𝕜) hx J.1,
+    Trivialization.symmL_apply _ hx, h, map_zero]
+
+/-- The tangent vector `(a, B)` of `J¹V` at the zero jet over `x`, for `a ∈ TₓM` and a vertical
+vector given by the first jet of a homomorphism `B : TₓM →L Vₓ`, lies in the Cartan
+distribution. -/
+theorem zeroSectionTangentEquiv_symm_ofDeriv_mem_cartanDistribution
+    [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul 𝕜 (V x)] (x : M)
+    (a : TangentSpace I x) (B : TangentSpace I x →L[𝕜] V x) :
+    (Bundle.zeroSectionTangentEquiv (I := I) x).symm (a, ofDeriv I F x B) ∈
+      cartanDistribution I F V (zeroSection (F × (E →L[𝕜] F)) (FirstJetBundle I F V) x) :=
+  (zeroSectionTangentEquiv_symm_mem_cartanDistribution_iff x a _).2
+    (congrArg (fun T ↦ T B) (value_comp_ofDeriv I F x))
 
 /-- **The Cartan distribution in the charts of `J¹V`.** Near a first jet `j₀`, the Cartan
 distribution is the preimage, under the derivative of the chart at `j₀`, of the kernel of the

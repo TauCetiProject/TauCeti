@@ -20,7 +20,11 @@ import TauCeti.Combinatorics.SimpleGraph.Degree
 
 `SimpleGraph.adjEigenvalues` lists the eigenvalues of the real adjacency matrix in nonincreasing
 order, with multiplicity. On a nonempty vertex type, `SimpleGraph.largestEigenvalue` and
-`SimpleGraph.smallestEigenvalue` are the endpoints of this list.
+`SimpleGraph.smallestEigenvalue` are the endpoints of this list. The nontrivial part of the
+spectrum is everything after the first entry: `SimpleGraph.secondAdjEigenvalue` is its largest
+entry `θ₂`, and `SimpleGraph.nontrivialSpectralRadius` its largest absolute value, which is
+`max |θ₂| |θₙ|` (`SimpleGraph.nontrivialSpectralRadius_eq_max`). For a `k`-regular graph, `k - θ₂`
+is the spectral gap.
 
 The eigenvalues sum to zero and their squares sum to twice the number of edges. Consequently the
 spectrum vanishes exactly for the edgeless graph, and any edge forces both a positive and a negative
@@ -173,6 +177,129 @@ theorem smallestEigenvalue_nonpos [Nonempty V] : G.smallestEigenvalue ≤ 0 := b
   rcases eq_or_ne G ⊥ with rfl | h
   · simp
   · exact (G.smallestEigenvalue_neg_iff.mpr h).le
+
+/-! ### The nontrivial spectrum -/
+
+/-- The second-largest adjacency eigenvalue `θ₂`, at index `1` of the sorted list (so counted
+with multiplicity), and `0` on fewer than two vertices. For a `k`-regular graph, `k - θ₂` is the
+spectral gap. -/
+noncomputable def secondAdjEigenvalue : ℝ :=
+  if h : 2 ≤ Fintype.card V then G.adjEigenvalues ⟨1, h⟩ else 0
+
+/-- On at least two vertices, `θ₂` is the entry of index `1` of the sorted adjacency spectrum. -/
+theorem secondAdjEigenvalue_eq (h : 2 ≤ Fintype.card V) :
+    G.secondAdjEigenvalue = G.adjEigenvalues ⟨1, h⟩ := by
+  simp [secondAdjEigenvalue, h]
+
+/-- On fewer than two vertices, `θ₂` takes the junk value `0`. -/
+theorem secondAdjEigenvalue_of_card_lt_two (h : Fintype.card V < 2) :
+    G.secondAdjEigenvalue = 0 := by
+  rw [secondAdjEigenvalue, dite_eq_right (by omega)]
+
+/-- Every adjacency eigenvalue other than the first entry of the sorted list is at most `θ₂`. -/
+theorem adjEigenvalues_le_secondAdjEigenvalue {i : Fin (Fintype.card V)} (hi : (i : ℕ) ≠ 0) :
+    G.adjEigenvalues i ≤ G.secondAdjEigenvalue := by
+  have h : 2 ≤ Fintype.card V := by have := i.isLt; omega
+  rw [G.secondAdjEigenvalue_eq h]
+  exact G.adjEigenvalues_antitone (Fin.le_def.2 (by simp only; omega))
+
+/-- `θ₂` is at most the largest adjacency eigenvalue. -/
+theorem secondAdjEigenvalue_le_largestEigenvalue [Nonempty V] :
+    G.secondAdjEigenvalue ≤ G.largestEigenvalue := by
+  by_cases h : 2 ≤ Fintype.card V
+  · rw [G.secondAdjEigenvalue_eq h]
+    exact G.adjEigenvalues_le_largestEigenvalue _
+  · rw [G.secondAdjEigenvalue_of_card_lt_two (by omega)]
+    exact G.largestEigenvalue_nonneg
+
+/-- `θ₂` is at least the smallest adjacency eigenvalue. -/
+theorem smallestEigenvalue_le_secondAdjEigenvalue [Nonempty V] :
+    G.smallestEigenvalue ≤ G.secondAdjEigenvalue := by
+  by_cases h : 2 ≤ Fintype.card V
+  · rw [G.secondAdjEigenvalue_eq h]
+    exact G.smallestEigenvalue_le_adjEigenvalues _
+  · rw [G.secondAdjEigenvalue_of_card_lt_two (by omega)]
+    exact G.smallestEigenvalue_nonpos
+
+/-- The edgeless graph has `θ₂ = 0`. -/
+@[simp]
+theorem secondAdjEigenvalue_bot [DecidableRel (⊥ : SimpleGraph V).Adj] :
+    (⊥ : SimpleGraph V).secondAdjEigenvalue = 0 := by
+  simp [secondAdjEigenvalue]
+
+/-- The nontrivial spectral radius `max_{i ≥ 2} |θᵢ|`: the largest absolute value of an
+adjacency eigenvalue other than the first entry `θ₁` of the sorted list, and `0` on at most one
+vertex. -/
+noncomputable def nontrivialSpectralRadius : ℝ :=
+  ⨆ i : {i : Fin (Fintype.card V) // (i : ℕ) ≠ 0}, |G.adjEigenvalues i|
+
+/-- The nontrivial spectral radius is the supremum of `|θᵢ|` over the indices `i ≠ 0` of the
+sorted adjacency spectrum. -/
+theorem nontrivialSpectralRadius_def :
+    G.nontrivialSpectralRadius =
+      ⨆ i : {i : Fin (Fintype.card V) // (i : ℕ) ≠ 0}, |G.adjEigenvalues i| := (rfl)
+
+/-- Every adjacency eigenvalue other than the first entry of the sorted list is bounded in
+absolute value by the nontrivial spectral radius. -/
+theorem abs_adjEigenvalues_le_nontrivialSpectralRadius {i : Fin (Fintype.card V)}
+    (hi : (i : ℕ) ≠ 0) : |G.adjEigenvalues i| ≤ G.nontrivialSpectralRadius := by
+  rw [nontrivialSpectralRadius_def]
+  exact le_ciSup (f := fun j : {i : Fin (Fintype.card V) // (i : ℕ) ≠ 0} ↦ |G.adjEigenvalues j|)
+    (Finite.bddAbove_range _) ⟨i, hi⟩
+
+/-- The nontrivial spectral radius is nonnegative. -/
+theorem nontrivialSpectralRadius_nonneg : 0 ≤ G.nontrivialSpectralRadius :=
+  Real.iSup_nonneg fun _ ↦ abs_nonneg _
+
+/-- A nonnegative real bounds the nontrivial spectral radius exactly when it bounds the absolute
+value of every adjacency eigenvalue other than the first entry of the sorted list. -/
+theorem nontrivialSpectralRadius_le_iff {c : ℝ} (hc : 0 ≤ c) :
+    G.nontrivialSpectralRadius ≤ c ↔
+      ∀ i : Fin (Fintype.card V), (i : ℕ) ≠ 0 → |G.adjEigenvalues i| ≤ c :=
+  ⟨fun h _ hi ↦ (G.abs_adjEigenvalues_le_nontrivialSpectralRadius hi).trans h,
+    fun h ↦ Real.iSup_le (fun i ↦ h i i.property) hc⟩
+
+/-- On at most one vertex, the nontrivial spectral radius takes the junk value `0`. -/
+theorem nontrivialSpectralRadius_of_card_le_one (h : Fintype.card V ≤ 1) :
+    G.nontrivialSpectralRadius = 0 :=
+  have : IsEmpty {i : Fin (Fintype.card V) // (i : ℕ) ≠ 0} :=
+    ⟨fun i ↦ i.property (by have := i.val.isLt; omega)⟩
+  Real.iSup_of_isEmpty _
+
+/-- The edgeless graph has nontrivial spectral radius `0`. -/
+@[simp]
+theorem nontrivialSpectralRadius_bot [DecidableRel (⊥ : SimpleGraph V).Adj] :
+    (⊥ : SimpleGraph V).nontrivialSpectralRadius = 0 :=
+  le_antisymm (((⊥ : SimpleGraph V).nontrivialSpectralRadius_le_iff le_rfl).2 fun _ _ ↦ by simp)
+    (nontrivialSpectralRadius_nonneg _)
+
+/-- `|θ₂|` is at most the nontrivial spectral radius. -/
+theorem abs_secondAdjEigenvalue_le_nontrivialSpectralRadius :
+    |G.secondAdjEigenvalue| ≤ G.nontrivialSpectralRadius := by
+  by_cases h : 2 ≤ Fintype.card V
+  · rw [G.secondAdjEigenvalue_eq h]
+    exact G.abs_adjEigenvalues_le_nontrivialSpectralRadius one_ne_zero
+  · rw [G.secondAdjEigenvalue_of_card_lt_two (by omega), abs_zero]
+    exact G.nontrivialSpectralRadius_nonneg
+
+/-- The nontrivial spectral radius is the larger of `|θ₂|` and `|θₙ|`, the absolute values of the
+second-largest and the smallest adjacency eigenvalue. -/
+theorem nontrivialSpectralRadius_eq_max [Nonempty V] :
+    G.nontrivialSpectralRadius = max |G.secondAdjEigenvalue| |G.smallestEigenvalue| := by
+  by_cases h : 2 ≤ Fintype.card V
+  · refine le_antisymm ((G.nontrivialSpectralRadius_le_iff (by positivity)).2 fun i hi ↦ ?_)
+      (max_le G.abs_secondAdjEigenvalue_le_nontrivialSpectralRadius ?_)
+    · rw [max_comm]
+      exact abs_le_max_abs_abs (G.smallestEigenvalue_le_adjEigenvalues i)
+        (G.adjEigenvalues_le_secondAdjEigenvalue hi)
+    · rw [smallestEigenvalue_def]
+      exact G.abs_adjEigenvalues_le_nontrivialSpectralRadius (by simp only; omega)
+  · -- On one vertex the graph is edgeless, and all three quantities vanish.
+    have : Subsingleton V := Fintype.card_le_one_iff_subsingleton.1 (by omega)
+    obtain rfl : G = ⊥ := by
+      ext a b
+      simp [Subsingleton.elim a b]
+    simp
 
 /-! ### Rayleigh bounds -/
 
