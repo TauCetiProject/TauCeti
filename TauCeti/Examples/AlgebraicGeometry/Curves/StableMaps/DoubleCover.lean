@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Curves.StableMaps.Degree
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Power
 public import TauCeti.AlgebraicGeometry.Curves.StableMaps.Contracted.Basic
+public import TauCeti.Examples.AlgebraicGeometry.Curves.StableMaps.ProjectiveLine
 
 /-!
 # The double cover of the projective line is not contracted
@@ -36,17 +37,10 @@ universe u
 
 variable (k : Type u) [Field k]
 
-/-- The projective line over a field with no markings, as a pointed prestable family. This is
-`TauCeti.AlgebraicGeometry.projectiveLinePointedPrestableFamily`, restated here so that its total
-space unfolds to `ℙ¹_k` in this file. -/
-abbrev source : PointedPrestableFamily (Spec (.of k)) 0 :=
-  PointedPrestableFamily.ofSmooth (projectiveLine k ↘ Spec (.of k)) Fin.elim0
-    (fun i ↦ i.elim0) fun i ↦ i.elim0
-
 /-- The coordinate square `t ↦ t²` of the projective line over a field, as a prestable map to
 `ℙ¹_k` over `Spec k` with no markings. -/
 def doubleCover : PrestableMap (projectiveLine k ↘ Spec (.of k)) 0 where
-  curve := source k
+  curve := projectiveLinePointedPrestableFamily k
   map := coordinatePower k 2
   w := comp_over (coordinatePower k 2) (Spec (.of k))
 
@@ -57,15 +51,18 @@ abbrev twistingClassOne : LineBundleClass (projectiveLine k) :=
 
 /-- The source `ℙ¹_k` is its own only irreducible component. -/
 theorem top_mem_irreducibleComponents :
-    ((⊤ : Closeds (source k).total) : Set (source k).total) ∈
-      irreducibleComponents (source k).total := by
+    ((⊤ : Closeds (projectiveLinePointedPrestableFamily k).total) : Set _) ∈
+      irreducibleComponents (projectiveLinePointedPrestableFamily k).total := by
+  rw [Closeds.coe_top]
+  -- The total space of the family is `ℙ¹_k` by definition, and `ℙ¹_k` is irreducible.
   change Set.univ ∈ irreducibleComponents (projectiveLine k)
   rw [irreducibleComponents_eq_singleton]
-  rfl
+  exact Set.mem_singleton _
 
 /-- **The double cover has degree `2` with respect to `𝒪(1)`.** -/
 theorem degree_doubleCover : (doubleCover k).degree k (twistingClassOne k) = 2 := by
   rw [PrestableMap.degree_def]
+  -- The map of `doubleCover k` is `coordinatePower k 2` by definition.
   change LineBundleClass.eulerDegree k (LineBundleClass.pullback (coordinatePower k 2) _) = 2
   rw [eulerDegree_pullback_coordinatePower, LineBundleClass.eulerDegree_mk,
     eulerDegree_twistingSheaf]
@@ -74,7 +71,7 @@ theorem degree_doubleCover : (doubleCover k).degree k (twistingClassOne k) = 2 :
 /-- **The double cover has degree `2 > 0` with respect to `𝒪(1)` on its only component.** -/
 theorem componentDegree_doubleCover :
     (doubleCover k).componentDegree k ⊤ (twistingClassOne k) = 2 := by
-  rw [PrestableMap.componentDegree_top, degree_doubleCover]
+  simp [degree_doubleCover]
 
 /-- **The double cover does not contract its component**, since its degree there is nonzero. -/
 example : ¬ (doubleCover k).IsContractedComponent
@@ -84,10 +81,11 @@ example : ¬ (doubleCover k).IsContractedComponent
   exact two_ne_zero this
 
 /-- **A constant map from `ℙ¹_k` contracts its component and has degree zero there.** -/
-example : (PrestableMap.const (source k) (infinitySection k)
+example : (PrestableMap.const (projectiveLinePointedPrestableFamily k) (infinitySection k)
       (infinitySection_over k)).IsContractedComponent
-        ((⊤ : Closeds (source k).total) : Set (source k).total) ∧
-    (PrestableMap.const (source k) (infinitySection k)
+        ((⊤ : Closeds (projectiveLinePointedPrestableFamily k).total) :
+          Set (projectiveLinePointedPrestableFamily k).total) ∧
+    (PrestableMap.const (projectiveLinePointedPrestableFamily k) (infinitySection k)
       (infinitySection_over k)).componentDegree k ⊤ (twistingClassOne k) = 0 :=
   ⟨(PrestableMap.isContractedComponent_const_iff _ _ _).2 (top_mem_irreducibleComponents k),
     PrestableMap.componentDegree_const _ _ _ _ _ _⟩

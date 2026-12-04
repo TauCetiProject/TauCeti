@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.Over
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.BaseChange
 import TauCeti.AlgebraicGeometry.Curves.Node.Reduced
+import TauCeti.AlgebraicGeometry.IntersectionNumber.Union
 
 /-!
 # The polarization degree of a prestable map
@@ -165,17 +166,13 @@ lemma componentDegree_def (E : Closeds F.curve.total) (a : LineBundleClass V) :
 /-- **The degree on the whole curve is the total degree.** A prestable curve over a field is
 nodal, hence reduced, so the reduced closed subscheme on `⊤` is the source curve itself. For an
 irreducible source, its only component, the degree on that component is the degree of `F`. -/
+@[simp]
 theorem componentDegree_top (a : LineBundleClass V) :
     F.componentDegree K ⊤ a = F.degree K a := by
   have : IsReduced F.curve.total :=
     F.curve.prestableFamily.atWorstNodalOfRelativeDimensionOne.isReduced
-  -- The vanishing ideal of `⊤` is the nilradical, which is `⊥` on a reduced scheme.
-  have : IsIso (Scheme.IdealSheafData.vanishingIdeal (⊤ : Closeds F.curve.total)).subschemeι := by
-    rw [Scheme.isIso_subschemeι_iff_eq_bot,
-      Scheme.IdealSheafData.vanishingIdeal_top, Scheme.nilradical_eq_bot]
-  rw [componentDegree_def, degree_def, ← LineBundleClass.intersectionNumber_pullback,
-    LineBundleClass.intersectionNumber_def]
-  exact LineBundleClass.eulerDegree_pullback_of_isIso _ (comp_over _ _) _
+  rw [componentDegree_def, degree_def, ← LineBundleClass.intersectionNumber_pullback]
+  exact LineBundleClass.intersectionNumber_vanishingIdeal_top _
 
 /-- The trivial class has degree zero on every component. -/
 @[simp]
