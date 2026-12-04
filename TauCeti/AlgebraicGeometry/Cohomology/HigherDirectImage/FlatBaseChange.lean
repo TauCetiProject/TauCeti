@@ -180,7 +180,7 @@ private theorem bijective_higherDirectImageBaseChange_app_app {V : Y'.Opens}
     g.isBaseChange_pullbackSectionsLE N hY hV hVg (fun _ ↦ rfl) ψ₀ (fun _ ↦ rfl)
   let φV : Γ((pullback g).obj N, V) →ₗ[Γ(Y', V)]
       Γ((f'.higherDirectImage q).obj ((pullback g').obj M), V) :=
-    { toFun := φ.app V, map_add' := map_add _, map_smul' := φ.app_smul }
+    φ.appₗ V
   let e₀ : cohomologyOn M q (f ⁻¹ᵁ ⊤) ≃ₗ[Γ(Y, ⊤)] Γ(N, ⊤) :=
     (f.higherDirectImageSectionsAddEquiv M q hY).toLinearEquiv fun r c ↦ by
       rw [base_smul_cohomologyOn, baseRingToGlobalSections_eq_appTop,
@@ -225,7 +225,7 @@ private theorem bijective_higherDirectImageBaseChange_app_app {V : Y'.Opens}
         (e s)))
     rw [he]
     -- `κ`, `φV` and `ψ₀` bundle the section maps occurring in the comparison lemma.
-    rfl
+    exact congrArg κ (φ.appₗ_apply V _)
   have hcomp : κ ∘ φV ∘ hψ₀.equiv = cohomologyOnBaseChange H₀ M q (f ⁻¹ᵁ ⊤) ∘
       LinearEquiv.baseChange Γ(Y, ⊤) Γ(Y', V) _ _ e := funext (DFunLike.congr_fun hcomm)
   have hb : Function.Bijective (κ ∘ φV ∘ hψ₀.equiv) := by
@@ -234,6 +234,7 @@ private theorem bijective_higherDirectImageBaseChange_app_app {V : Y'.Opens}
       (f.isQuasiSeparated_preimage hY.isQuasiSeparated) q).comp (LinearEquiv.bijective _)
   have hL : Function.Bijective (φV ∘ hψ₀.equiv) :=
     hb.of_comp_left (injective_sectionsToCohomologyPreimage g' f' M q hV)
+  rw [← φ.coe_appₗ V]
   exact (Function.Bijective.of_comp_iff φV hψ₀.equiv.bijective).mp hL
 
 /-- **Flat base change for higher direct images.** Let `g' ≫ f = f' ≫ g` be a cartesian square of
