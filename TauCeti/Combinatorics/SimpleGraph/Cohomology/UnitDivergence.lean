@@ -37,10 +37,8 @@ def unitDivergence [AddCommGroup A] [G.LocallyFinite]
   ∑ w : G.neighborSet v, ((c : G.Dart → Multiplicative A) (G.dartOfNeighborSet v w)).toAdd
 
 /-- At `v`, unit divergence sums `c` on the darts from `v` to each of its neighbors.
-
-Deliberately not `@[simp]`: expanding the neighbor sum would prevent simplification by the
-structural divergence rules. -/
-theorem unitDivergence_apply [AddCommGroup A] [G.LocallyFinite]
+Structural divergence rules take precedence over expanding this sum. -/
+@[simp low] theorem unitDivergence_apply [AddCommGroup A] [G.LocallyFinite]
     (c : G.oneCochains (Multiplicative A)) (v : V) :
     G.unitDivergence c v =
       ∑ w : G.neighborSet v, ((c : G.Dart → Multiplicative A) (G.dartOfNeighborSet v w)).toAdd := by
@@ -93,10 +91,8 @@ inverse vertex relabelling. -/
   simp only [unitDivergence_apply, oneCochainsRelabel_apply]
   refine Fintype.sum_equiv (e.mapNeighborSet v) _ _ ?_
   intro w
-  have hmap : e.toHom.mapDart (G.dartOfNeighborSet v w) =
-      H.dartOfNeighborSet (e v) (e.mapNeighborSet v w) :=
-    e.toHom.mapDart_dartOfNeighborSet v w
-  rw [← hmap, ← Hom.mapDart_comp, e.symm_toHom_comp_toHom, Hom.mapDart_id]
+  rw [← e.mapDart_dartOfNeighborSet v w, ← Hom.mapDart_comp, e.symm_toHom_comp_toHom,
+    Hom.mapDart_id]
 
 /-- On a finite simple graph, the unit divergence of the tail-minus-head coboundary of `f`
 is the Laplacian applied to `f`. The tail-minus-head cochain is the inverse of

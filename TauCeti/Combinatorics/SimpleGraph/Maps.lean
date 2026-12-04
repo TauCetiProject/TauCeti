@@ -206,6 +206,18 @@ end Embedding
 
 namespace Iso
 
+/-- Relabelling the dart from a vertex to a neighbor gives the dart to the relabelled neighbor. -/
+theorem mapDart_dartOfNeighborSet {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H)
+    (v : V) (w : G.neighborSet v) :
+    e.toHom.mapDart (G.dartOfNeighborSet v w) = H.dartOfNeighborSet (e v) (e.mapNeighborSet v w) :=
+  calc
+    _ = H.dartOfNeighborSet (e.toHom v) (e.toHom.mapNeighborSet v w) :=
+      e.toHom.mapDart_dartOfNeighborSet v w
+    _ = _ := congrArg (H.dartOfNeighborSet (e v)) (by
+      apply Subtype.ext
+      simp only [Hom.mapNeighborSet_coe, Iso.mapNeighborSet_apply_coe, Embedding.coe_toHom,
+        RelIso.coe_toRelEmbedding])
+
 /-- The underlying unordered pair of the image of an edge under a graph isomorphism. -/
 theorem coe_mapEdgeSet {G : SimpleGraph V} {G' : SimpleGraph W} (φ : G ≃g G') (e : G.edgeSet) :
     ((φ.mapEdgeSet e : G'.edgeSet) : Sym2 W) = Sym2.map φ e :=
