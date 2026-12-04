@@ -47,7 +47,7 @@ theorem planePolar_mul_planePolar_left_toAdd (r₁ φ₁ α₁ r₂ φ₂ α₂ 
     (planePolar r₁ φ₁ α₁ * planePolar r₂ φ₂ α₂).left.toAdd =
       r₁ • planePoint φ₁ + r₂ • planePoint (φ₂ + α₁) := by
   simp only [mul_left_toAdd, planePolar_left_toAdd, planePolar_right, map_smul,
-    planeRotation_toEuclideanLin_polar]
+    planeRotation_toEuclideanLin_planePoint]
 
 /-- The rotation of a product of polar motions adds their two rotation angles. -/
 @[simp↓]

@@ -22,7 +22,7 @@ and inverse.
 The lemma `coe_planeRotation` gives the cosine and sine matrix, and
 `basisOneI_equivFun_symm_planeRotation_mulVec` identifies its action with complex multiplication.
 The point `planePoint` gives the unit-circle coordinates, and
-`planeRotation_toEuclideanLin_polar` describes how rotation shifts its angle.
+The lemma `planeRotation_toEuclideanLin_planePoint` describes how rotation shifts its angle.
 
 See Vilenkin and Klimyk, *Representation of Lie Groups and Special Functions*, vol. 1,
 §4.1.1, pp. 165–166.
@@ -70,7 +70,7 @@ theorem rotationMatrix_toEuclideanLin_planePoint (θ φ : ℝ) :
     Real.cos_add, Real.sin_add, neg_mul, sub_eq_add_neg]
 
 /-- Rotation by `θ` shifts the polar angle of a unit vector by `θ`. -/
-theorem planeRotation_toEuclideanLin_polar (θ φ : ℝ) :
+theorem planeRotation_toEuclideanLin_planePoint (θ φ : ℝ) :
     (planeRotation θ : Matrix (Fin 2) (Fin 2) ℝ).toEuclideanLin (planePoint φ) =
       planePoint (φ + θ) := by
   simp only [coe_planeRotation, rotationMatrix_toEuclideanLin_planePoint]
