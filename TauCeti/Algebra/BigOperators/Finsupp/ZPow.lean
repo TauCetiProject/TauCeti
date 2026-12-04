@@ -31,6 +31,7 @@ variable {ι : Type*}
 
 /-- Casting natural exponents to integers does not change a monomial: the product of `x i ^ k`
 over `γ` with the exponents cast to `ℤ` is the product over `γ` with natural exponents. -/
+@[simp]
 theorem prod_mapRange_natCast_zpow {G : Type*} [DivisionCommMonoid G] (γ : ι →₀ ℕ) (x : ι → G) :
     ((γ.mapRange (Nat.cast : ℕ → ℤ) Nat.cast_zero).prod fun i k ↦ x i ^ k) =
       γ.prod fun i k ↦ x i ^ k := by
