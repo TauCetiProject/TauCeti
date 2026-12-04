@@ -148,19 +148,23 @@ theorem majorizes_iff_forall_convexOn (x y : ι → ℝ) :
   obtain ⟨S, hS, hSsum⟩ := exists_sum_eq_maxSubsetSum i y
   have hSne : S.Nonempty := card_pos.1 (hS ▸ hi)
   set c := S.inf' hSne y
+  -- Shifting the entries of an `i`-element set by `c` shifts their sum by `i * c`.
+  have hshift (f : ι → ℝ) {U : Finset ι} (hU : U.card = i) :
+      ∑ j ∈ U, (f j - c) = ∑ j ∈ U, f j - i * c := by
+    simp [sum_sub_distrib, hU]
   -- The hinge function at `c` recovers `maxSubsetSum i y` from the entries of `y`.
   have hy : ∑ j, max (y j - c) 0 = maxSubsetSum i y - i * c := by
     have h₁ : ∀ j ∈ S, max (y j - c) 0 = y j - c :=
       fun j hj ↦ max_eq_left (sub_nonneg.2 (inf'_le y hj))
     have h₂ : ∀ j ∈ Sᶜ, max (y j - c) 0 = 0 := fun j hj ↦ max_eq_right (sub_nonpos.2
       (le_inf' hSne y fun k hk ↦ le_of_sum_eq_maxSubsetSum hS hSsum (mem_compl.1 hj) hk))
-    rw [← sum_add_sum_compl S, sum_congr rfl h₁, sum_congr rfl h₂, sum_const_zero, add_zero,
-      sum_sub_distrib, sum_const, hS, nsmul_eq_mul, hSsum]
+    rw [← sum_add_sum_compl S, sum_congr rfl h₁, sum_congr rfl h₂, hshift y hS, hSsum]
+    simp
   have hconv : ConvexOn ℝ Set.univ fun t ↦ max (t - c) 0 :=
     ((convexOn_id convex_univ).add_const (-c)).sup (convexOn_const 0 convex_univ)
   obtain ⟨T, hT, hTsum⟩ := exists_sum_eq_maxSubsetSum i x
   calc maxSubsetSum i x = ∑ j ∈ T, (x j - c) + i * c := by
-        rw [sum_sub_distrib, sum_const, hT, nsmul_eq_mul, hTsum, sub_add_cancel]
+        rw [hshift x hT, hTsum, sub_add_cancel]
     _ ≤ ∑ j, max (x j - c) 0 + i * c := by
         gcongr
         exact (sum_le_sum fun j _ ↦ le_max_left _ _).trans
