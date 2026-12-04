@@ -41,6 +41,8 @@ determine a continuous determinant on that Galois group.
   `TauCeti.Determinant.isContinuous_algHomDet`, `TauCeti.Determinant.IsContinuous.comap`,
   `TauCeti.Determinant.IsContinuous.mul`, `TauCeti.Determinant.IsContinuous.twist`: examples and
   closure properties.
+* `TauCeti.Determinant.charpoly_of_mul_mul_inv`: on a group, the characteristic polynomial is a
+  class function.
 * `TauCeti.Determinant.eq_of_charpoly_eq_of_dense`: continuous determinants agreeing on a dense
   subset are equal.
 * `TauCeti.Determinant.eq_of_charpoly_frobenius`: continuous determinants on a group agreeing at
@@ -63,6 +65,23 @@ open Polynomial
 namespace TauCeti
 
 namespace Determinant
+
+section ClassFunction
+
+variable {A : Type u} [CommRing A] {G : Type*} [Group G] {d : ℕ}
+
+/-- On a group `G`, the characteristic polynomial `g ↦ χ_D(g, X)` of a determinant on `A[G]` is a
+class function. -/
+theorem charpoly_of_mul_mul_inv (D : Determinant A (MonoidAlgebra A G) d) (k g : G) :
+    D.charpoly (MonoidAlgebra.of A G (k * g * k⁻¹)) = D.charpoly (MonoidAlgebra.of A G g) := by
+  -- `of (k * g * k⁻¹)` is the conjugate of `of g` by the unit `of k`.
+  have hconj : MonoidAlgebra.of A G (k * g * k⁻¹) =
+      ↑(Units.map (MonoidAlgebra.of A G) (toUnits k)) * MonoidAlgebra.of A G g *
+        ↑(Units.map (MonoidAlgebra.of A G) (toUnits k))⁻¹ := by
+    simp
+  rw [hconj, charpoly_units_conj]
+
+end ClassFunction
 
 variable {A : Type u} [CommRing A] [TopologicalSpace A] {G : Type*} [Monoid G]
   [TopologicalSpace G] {d : ℕ}
@@ -170,12 +189,7 @@ theorem eq_of_charpoly_frobenius {G V : Type*} [Group G] [TopologicalSpace G] [T
     D = E := by
   refine D.eq_of_charpoly_eq_of_dense E hD hE hdense ?_
   rintro _ ⟨v, k, rfl⟩
-  -- `of (k * g * k⁻¹)` is the conjugate of `of g` by the unit `of k`.
-  have hconj (g : G) : MonoidAlgebra.of A G (k * g * k⁻¹) =
-      ↑(Units.map (MonoidAlgebra.of A G) (toUnits k)) * MonoidAlgebra.of A G g *
-        ↑(Units.map (MonoidAlgebra.of A G) (toUnits k))⁻¹ := by
-    simp
-  rw [hconj, charpoly_units_conj, charpoly_units_conj, h]
+  rw [charpoly_of_mul_mul_inv, charpoly_of_mul_mul_inv, h]
 
 end Determinant
 

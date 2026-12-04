@@ -68,7 +68,8 @@ to be a ring.
   and the signed characteristic polynomial over rings. Splitting a word into the products on
   either side of a cut and exchanging those factors shows that its characteristic coefficients
   are independent of the cut. In particular the characteristic polynomial is invariant under
-  conjugation by a unit (`TauCeti.Determinant.charpoly_units_conj`).
+  conjugation by a unit (`TauCeti.Determinant.charpoly_units_conj` and
+  `TauCeti.Determinant.charpoly_units_conj'`).
 * `TauCeti.Determinant.map_one_add_mul_comm`: at `X = 1`, the unsigned cyclic identity gives
   `D(1 + xy) = D(1 + yx)`.
 * `TauCeti.Determinant.charCoeff_inv_mul_apply`: `Λ_(d - i)(u⁻¹) D(u) = Λᵢ(u)` for a unit `u`.
@@ -636,6 +637,12 @@ theorem charpoly_mul_comm (x y : R) : D.charpoly (x * y) = D.charpoly (y * x) :=
 @[simp]
 theorem charpoly_units_conj (u : Rˣ) (x : R) : D.charpoly (u * x * ↑u⁻¹) = D.charpoly x := by
   rw [charpoly_mul_comm, ← mul_assoc, Units.inv_mul, one_mul]
+
+/-- The characteristic polynomial is invariant under conjugation `u⁻¹ * x * u` by a unit,
+extending `Matrix.charpoly_units_conj'` to determinants. -/
+@[simp]
+theorem charpoly_units_conj' (u : Rˣ) (x : R) : D.charpoly (↑u⁻¹ * x * u) = D.charpoly x := by
+  simpa using D.charpoly_units_conj u⁻¹ x
 
 /-- The coefficient of `X ^ j` in the characteristic polynomial is `(-1)^(d - j) Λ_(d - j)(x)`
 for `j ≤ d`, and `0` above the dimension. -/
