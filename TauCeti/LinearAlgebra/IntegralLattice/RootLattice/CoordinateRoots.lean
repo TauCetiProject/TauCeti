@@ -11,8 +11,8 @@ public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeA.ZeroSum
 public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeE.Roots
 public import TauCeti.LinearAlgebra.RootSystem.ClassicalTypeD.Basic
 import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeD.CosetMinimum
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Gram.Basic
-import TauCeti.LinearAlgebra.Matrix.NormTwoShell.Basic
 
 /-!
 # The coordinate root systems `Aₙ`, `Dₙ` and `E₈`
@@ -107,28 +107,20 @@ theorem rootsD_eq_range :
         (Pi.single i a + Pi.single j b : Fin n → ℤ) ⬝ᵥ (Pi.single i a + Pi.single j b) = 2 := by
       rcases ha with rfl | rfl <;> rcases hb with rfl | rfl <;>
         simp [dotProduct_add, hij, hij.symm]
-    have hcast (a : ℤ) (k : Fin n) :
-        ((Pi.single i a : Fin n → ℤ) k : ℚ) = (Pi.single i (a : ℚ) : Fin n → ℚ) k := by
-      rcases eq_or_ne k i with rfl | hk <;> simp [*]
-    have hcast' (a : ℤ) (k : Fin n) :
-        ((Pi.single j a : Fin n → ℤ) k : ℚ) = (Pi.single j (a : ℚ) : Fin n → ℚ) k := by
-      rcases eq_or_ne k j with rfl | hk <;> simp [*]
-    rcases hs with rfl | rfl <;> rcases ht with rfl | rfl
-    · exact ⟨⟨_, hsq (.inl rfl) (.inl rfl)⟩, funext fun k ↦ by simp [hcast, hcast']⟩
-    · exact ⟨⟨_, hsq (.inl rfl) (.inr rfl)⟩, funext fun k ↦ by simp [hcast, hcast']⟩
-    · exact ⟨⟨_, hsq (.inr rfl) (.inl rfl)⟩, funext fun k ↦ by simp [hcast, hcast']⟩
-    · exact ⟨⟨_, hsq (.inr rfl) (.inr rfl)⟩, funext fun k ↦ by simp [hcast, hcast']⟩
+    have hint {s : ℚ} (hs : s = 1 ∨ s = -1) : ∃ a : ℤ, (a = 1 ∨ a = -1) ∧ (a : ℚ) = s := by
+      rcases hs with rfl | rfl
+      exacts [⟨1, by simp⟩, ⟨-1, by simp⟩]
+    obtain ⟨a, ha, rfl⟩ := hint hs
+    obtain ⟨b, hb, rfl⟩ := hint ht
+    have hcast :=
+      Pi.apply_single (ι := Fin n) (fun _ ↦ (Int.cast : ℤ → ℚ)) fun _ ↦ Int.cast_zero
+    exact ⟨⟨_, hsq ha hb⟩, funext fun k ↦ by simp [hcast]⟩
   · rintro ⟨x, rfl⟩
-    obtain ⟨i, j, hij, hx | hx | hx⟩ := x.exists_eq_single_sub_or_add_or_neg_add
-    · refine ⟨i, j, hij, 1, -1, .inl rfl, .inr rfl, funext fun k ↦ ?_⟩
-      rcases eq_or_ne k i with rfl | hki <;> rcases eq_or_ne k j with rfl | hkj <;>
-        simp_all
-    · refine ⟨i, j, hij, 1, 1, .inl rfl, .inl rfl, funext fun k ↦ ?_⟩
-      rcases eq_or_ne k i with rfl | hki <;> rcases eq_or_ne k j with rfl | hkj <;>
-        simp_all
-    · refine ⟨i, j, hij, -1, -1, .inr rfl, .inr rfl, funext fun k ↦ ?_⟩
-      rcases eq_or_ne k i with rfl | hki <;> rcases eq_or_ne k j with rfl | hkj <;>
-        simp_all
+    obtain ⟨i, j, hij, hx | hx | hx⟩ := x.exists_eq_single_sub_or_add_or_neg_add <;>
+      [refine ⟨i, j, hij, 1, -1, .inl rfl, .inr rfl, funext fun k ↦ ?_⟩;
+        refine ⟨i, j, hij, 1, 1, .inl rfl, .inl rfl, funext fun k ↦ ?_⟩;
+        refine ⟨i, j, hij, -1, -1, .inr rfl, .inr rfl, funext fun k ↦ ?_⟩] <;>
+      rcases eq_or_ne k i with rfl | hki <;> rcases eq_or_ne k j with rfl | hkj <;> simp_all
 
 /-- **`Dₙ` consists of the integral vectors of squared length two.** -/
 theorem mem_rootsD_iff : v ∈ rootsD n ↔ (∀ i, ∃ z : ℤ, v i = z) ∧ v ⬝ᵥ v = 2 := by
