@@ -63,6 +63,16 @@ lemma pointCoordinates_coord_rev (f : R →+* A) (i : Fin 2) (a : A) :
     pointCoordinates R f i a (coord R i.rev) = a := by
   simp [pointCoordinates]
 
+/-- In the chart `D₊(Xᵢ)`, the linear form `m` takes the value `mᵢ + m_{rev i} a` at the point
+whose `i`-th coordinate is `1` and other coordinate is `a`. -/
+@[simp]
+lemma pointCoordinates_ι (f : R →+* A) (i : Fin 2) (a : A) (m : Fin 2 → R) :
+    pointCoordinates R f i a (_root_.SymmetricAlgebra.ι R (Fin 2 → R) m) =
+      f (m i) + f (m i.rev) * a := by
+  rw [ι_eq_smul_coord_add_smul_coord R i]
+  simp only [Algebra.smul_def, map_add, map_mul, pointCoordinates_algebraMap,
+    pointCoordinates_coord_self, pointCoordinates_coord_rev, mul_one]
+
 /-- Normalized homogeneous coordinates map the irrelevant ideal to the unit ideal. -/
 lemma pointCoordinates_irrelevant (f : R →+* A) (i : Fin 2) (a : A) :
     (HomogeneousIdeal.irrelevant 𝒜).toIdeal.map (pointCoordinates R f i a) = ⊤ := by
