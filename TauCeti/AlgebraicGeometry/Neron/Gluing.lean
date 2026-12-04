@@ -27,8 +27,6 @@ factors. Conversely a Néron model restricts to each member of the cover, so the
 Néron model is local on the base for such covers (`NeronModel.nonempty_iff_of_iSup_eq_top`).
 Over a connected Dedekind scheme this assembles a global Néron model from Néron models over a
 dense open subscheme and over neighbourhoods of the finitely many remaining closed points.
-The cover is finite because the glued model is built by iterating the two-chart gluing; the
-properties of the glued model, quasi-compactness included, are local on the target.
 
 ## Main results
 
@@ -89,7 +87,7 @@ theorem isPullback_overlapι (MV : NeronModel jV A) (MW : NeronModel jW A)
     (hVW : jV ≫ ιV = jW ≫ ιW) :
     IsPullback (overlapι MV MW hVW) (pullback.snd MV.model.hom (pullback.fst ιV ιW))
       MW.model.hom (pullback.snd ιV ιW) :=
-  Scheme.isPullback_hom_left_comp_pullback_fst (overlapIso MV MW hVW)
+  IsPullback.of_over_pullback_iso (overlapIso MV MW hVW)
 
 instance (MV : NeronModel jV A) (MW : NeronModel jW A) (hVW : jV ≫ ιV = jW ≫ ιW) :
     IsOpenImmersion (overlapι MV MW hVW) :=
@@ -155,8 +153,8 @@ theorem neronMappingProperty_glueHom (MV : NeronModel jV A) (MW : NeronModel jW 
   refine (neronMappingProperty_iff_of_openCover (𝒰 := 𝒰) (η' := fun _ ↦ η) (g' := fun _ ↦ 𝟙 η)
     (j' := fun b ↦ match b with | true => jV | false => jW) ?_).2 ?_
   · rintro (_ | _)
-    · exact (IsPullback.of_vert_isIso_mono ⟨by simp [hW]⟩ : IsPullback jW (𝟙 η) ιW j)
-    · exact (IsPullback.of_vert_isIso_mono ⟨by simp [hV]⟩ : IsPullback jV (𝟙 η) ιV j)
+    · exact hW ▸ IsPullback.of_id_snd_comp_mono jW ιW
+    · exact hV ▸ IsPullback.of_id_snd_comp_mono jV ιV
   · rintro (_ | _)
     · exact MW.mappingProperty.of_iso <| Over.isoMk
         (isPullback_inr_glueHom MV MW (hV.trans hW.symm)).isoPullback
@@ -171,7 +169,7 @@ relative to `jW` over two open subschemes `ιV : SV ⟶ S` and `ιW : SW ⟶ S` 
 `MW` along their restrictions to `SV ×_S SW`, identified by the unique isomorphism compatible with
 the markings; its marking is that of `MV` (Bosch–Lütkebohmert–Raynaud, *Néron Models*, §1.4,
 Proposition 1). The body is exposed so that `(glue MV MW hV hW hcover).model` is definitionally
-`Over.mk (glueHom MV MW _)`. -/
+`Over.mk (glueHom MV MW _)`, as the statement of `glue_genericι` requires. -/
 @[expose]
 def glue (MV : NeronModel jV A) (MW : NeronModel jW A) (hV : jV ≫ ιV = j) (hW : jW ≫ ιW = j)
     (hcover : ιV.opensRange ⊔ ιW.opensRange = ⊤) : NeronModel j A where
@@ -214,13 +212,6 @@ theorem nonempty_of_isEmpty [IsEmpty S] : Nonempty (NeronModel j A) :=
      quasiCompact := by dsimp; infer_instance
      mappingProperty := .of_isIso _ }⟩
 
-/-- If `T ≤ V ⊔ W` for opens `V, W ≤ T`, the inclusions of `V` and `W` into `T` cover `T`. -/
-private theorem opensRange_homOfLE_sup_eq_top {X : Scheme.{u}} {T V W : X.Opens} (hV : V ≤ T)
-    (hW : W ≤ T) (h : T ≤ V ⊔ W) :
-    (X.homOfLE hV).opensRange ⊔ (X.homOfLE hW).opensRange = ⊤ := by
-  ext x
-  simpa [Scheme.opensRange_homOfLE] using (h x.property : T.ι x ∈ V ⊔ W)
-
 /-- Néron models over the members `U i` of a family of opens glue, by induction, to a Néron model
 over the union of any finite subfamily. -/
 private theorem nonempty_of_finset {ι : Type*} {U : ι → S.Opens} {jU : ∀ i, η ⟶ U i}
@@ -243,15 +234,14 @@ private theorem nonempty_of_finset {ι : Type*} {U : ι → S.Opens} {jU : ∀ i
     exact ⟨MV.glue MU (ιV := S.homOfLE hsT) (ιW := S.homOfLE haT)
       (by simp [← cancel_mono (⨆ i ∈ insert a s, U i).ι, hj, hjT])
       (by simp [← cancel_mono (⨆ i ∈ insert a s, U i).ι, hj, hjT])
-      (opensRange_homOfLE_sup_eq_top hsT haT (by rw [Finset.iSup_insert, sup_comm]))⟩
+      (Scheme.opensRange_homOfLE_sup_eq_top hsT haT (by rw [Finset.iSup_insert, sup_comm]))⟩
 
 /-- **Existence of Néron models is local on the base.** Let `U` be a finite family of opens
 covering `S` through each of which `j` factors, as `jU i ≫ (U i).ι = j`; over a connected Dedekind
 scheme with `j` the inclusion of the generic point, any finite cover by nonempty opens. Then `A`
 has a Néron model relative to `j` exactly when it has one relative to each `jU i`: a Néron model
 restricts to each `U i`, and Néron models over the `U i` glue (Bosch–Lütkebohmert–Raynaud,
-*Néron Models*, §1.4, Proposition 1). Finiteness of the cover is only used by the proof, which
-glues one member at a time. -/
+*Néron Models*, §1.4, Proposition 1). -/
 theorem nonempty_iff_of_iSup_eq_top {ι : Type*} [Finite ι] {U : ι → S.Opens}
     (hU : ⨆ i, U i = ⊤) {jU : ∀ i, η ⟶ U i} (hj : ∀ i, jU i ≫ (U i).ι = j) :
     Nonempty (NeronModel j A) ↔ ∀ i, Nonempty (NeronModel (jU i) A) := by

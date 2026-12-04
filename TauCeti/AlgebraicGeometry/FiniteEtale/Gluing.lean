@@ -70,7 +70,7 @@ theorem exists_pullback_iso_of_isPullback (h : IsPullback i₁ i₂ j₁ j₂)
   let φ : Limits.pullback Y₁.obj.hom i₁ ⟶ Limits.pullback Y₂.obj.hom i₂ := e.hom.hom.left
   have h₂ : IsPullback (φ ≫ Limits.pullback.fst Y₂.obj.hom i₂)
       (Limits.pullback.snd Y₁.obj.hom i₁) Y₂.obj.hom i₂ :=
-    Scheme.isPullback_hom_left_comp_pullback_fst ((ObjectProperty.ι _).mapIso e)
+    IsPullback.of_over_pullback_iso ((ObjectProperty.ι _).mapIso e)
   have : IsOpenImmersion (Limits.pullback.fst Y₁.obj.hom i₁) :=
     MorphismProperty.of_isPullback (P := @IsOpenImmersion) h₁.flip inferInstance
   have : IsOpenImmersion (φ ≫ Limits.pullback.fst Y₂.obj.hom i₂) :=

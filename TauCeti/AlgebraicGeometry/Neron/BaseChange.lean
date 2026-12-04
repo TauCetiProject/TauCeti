@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Neron.Model
+public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Mono
 
 /-!
 # Smooth base change of Néron models
@@ -156,7 +157,7 @@ open subscheme. The body is exposed so that `(M.restrict ι jU h).model` is defi
 @[expose]
 def restrict (M : NeronModel j A) {U : Scheme.{u}} (ι : U ⟶ S) [Smooth ι] [Mono ι]
     (jU : η ⟶ U) (h : jU ≫ ι = j) : NeronModel jU A :=
-  (M.baseChange (IsPullback.of_vert_isIso_mono ⟨by simp [h]⟩ : IsPullback jU (𝟙 η) ι j)).ofIso
+  (M.baseChange (h ▸ IsPullback.of_id_snd_comp_mono jU ι)).ofIso
     (Over.isoMk (asIso (pullback.fst A.hom (𝟙 η))) (by simp [pullback.condition]))
 
 @[simp]

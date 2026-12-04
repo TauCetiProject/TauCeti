@@ -16,7 +16,8 @@ public import TauCeti.AlgebraicGeometry.Scheme.LocallyDirected
 
 Two schemes glued along a common open have the expected intersections of charts.
 Cartesian morphisms of gluing data induce Cartesian chart squares. A quasi-compact
-overlap preserves quasi-separatedness, and a two-open cover gives a pushout presentation.
+overlap preserves quasi-separatedness, and a two-open cover gives a pushout presentation. Two
+opens `V, W ≤ T` with `T ≤ V ⊔ W` cover `T` through their inclusions.
 Gluing reduced, irreducible or integral schemes along a nonempty common open gives a reduced,
 irreducible or integral scheme.
 
@@ -481,18 +482,6 @@ lemma _root_.AlgebraicGeometry.IsZariskiLocalAtTarget.pushout_desc_comp_iff
     rw [← chart₁.isoPullback_hom_snd] at hf₁
     exact (P.cancel_left_of_respectsIso _ _).mp hf₁
 
-omit [IsOpenImmersion i₁] [IsOpenImmersion i₂] in
-/-- Let `Y₁` over `W₁` and `Y₂` over `W₂` have restrictions to `W₁₂` identified by an isomorphism
-`e` over `W₁₂`. The restriction `Y₁ ×_{W₁} W₁₂` of `Y₁`, mapped into `Y₂` through `e`, is the
-restriction of `Y₂` to `W₁₂`. This is the cartesian square over `i₂` needed to glue `Y₁` and `Y₂`
-along `e`. -/
-lemma isPullback_hom_left_comp_pullback_fst {Y₁ : Over W₁} {Y₂ : Over W₂}
-    (e : (Over.pullback i₁).obj Y₁ ≅ (Over.pullback i₂).obj Y₂) :
-    IsPullback (e.hom.left ≫ pullback.fst Y₂.hom i₂) (pullback.snd Y₁.hom i₁) Y₂.hom i₂ := by
-  have hw : e.hom.left ≫ pullback.snd Y₂.hom i₂ = pullback.snd Y₁.hom i₁ := Over.w e.hom
-  exact IsPullback.of_iso_pullback ⟨by rw [Category.assoc, pullback.condition, reassoc_of% hw]⟩
-    ((Over.forget _).mapIso e) rfl hw
-
 end GluingOverCharts
 
 section TwoOpens
@@ -556,5 +545,12 @@ lemma isIso_pushoutOpensDesc (hVW : V ⊔ W = ⊤) : IsIso (pushoutOpensDesc V W
     ((opensRange_pushoutOpensDesc V W).trans hVW)
 
 end TwoOpens
+
+/-- If `T ≤ V ⊔ W` for opens `V, W ≤ T`, the inclusions of `V` and `W` into `T` cover `T`. -/
+lemma opensRange_homOfLE_sup_eq_top {X : Scheme.{u}} {T V W : X.Opens} (hV : V ≤ T)
+    (hW : W ≤ T) (h : T ≤ V ⊔ W) :
+    (X.homOfLE hV).opensRange ⊔ (X.homOfLE hW).opensRange = ⊤ := by
+  simpa only [Scheme.opensRange_homOfLE, ← Scheme.Hom.preimage_sup, Scheme.Opens.ι_preimage_self,
+    top_le_iff] using T.ι.preimage_mono h
 
 end AlgebraicGeometry.Scheme
