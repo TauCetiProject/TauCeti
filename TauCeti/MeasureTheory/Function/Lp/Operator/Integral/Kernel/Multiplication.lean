@@ -24,8 +24,8 @@ this computes the kernel of `D_f A D_g` for a Hilbert–Schmidt operator `A`:
 ## Main declarations
 
 * `TauCeti.coeFn_multiplicationOperator_prodMul`,
-  `TauCeti.norm_multiplicationOperator_prodMul_apply_le`: the kernel
-  `(x, y) ↦ f x * K (x, y) * g y` in `L²(μ ⊗ ν)`, written as `D_{f ⊗ g} K` with
+  `TauCeti.norm_multiplicationOperator_prodMul_apply_le`: the function
+  `(x, y) ↦ f x * K (x, y) * g y` in `Lᵖ(μ ⊗ ν)`, written as `D_{f ⊗ g} K` with
   `f ⊗ g = MeasureTheory.Lp.prodMul f g`.
 * `TauCeti.integralOperatorL2_multiplicationOperator_prodMul`: `T_{f ⊗ g · K} = D_f T_K D_g`.
 * `TauCeti.SchattenClass.kernel_eq_multiplicationOperator_prodMul`,
@@ -46,23 +46,32 @@ open scoped ENNReal
 
 namespace TauCeti
 
-variable {α β 𝕜 : Type*} [RCLike 𝕜] {mα : MeasurableSpace α} {mβ : MeasurableSpace β}
+variable {α β : Type*} {mα : MeasurableSpace α} {mβ : MeasurableSpace β}
   {μ : Measure α} {ν : Measure β}
 
-/-- Multiplying a kernel `K` by `f ⊗ g` gives almost everywhere `(x, y) ↦ f x * K (x, y) * g y`. -/
+section NormedField
+
+variable {𝕜 : Type*} [NormedField 𝕜] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+/-- Multiplying `K ∈ Lᵖ(μ ⊗ ν)` by `f ⊗ g` gives almost everywhere
+`(x, y) ↦ f x * K (x, y) * g y`. -/
 theorem coeFn_multiplicationOperator_prodMul (f : Lp 𝕜 ∞ μ) (g : Lp 𝕜 ∞ ν)
-    (K : Lp 𝕜 2 (μ.prod ν)) :
-    multiplicationOperator (prodMul f g) K =ᵐ[μ.prod ν] fun p ↦ f p.1 * K p * g p.2 := by
-  filter_upwards [multiplicationOperator_ae (prodMul f g) K, coeFn_prodMul f g] with p hp hfg
-  rw [hp, hfg, smul_eq_mul]
+    (K : Lp 𝕜 p (μ.prod ν)) :
+    multiplicationOperator (prodMul f g) K =ᵐ[μ.prod ν] fun z ↦ f z.1 * K z * g z.2 := by
+  filter_upwards [multiplicationOperator_ae (prodMul f g) K, coeFn_prodMul f g] with z hz hfg
+  rw [hz, hfg, smul_eq_mul]
   ring
 
-/-- `‖f ⊗ g · K‖₂ ≤ ‖f‖_∞ ‖g‖_∞ ‖K‖₂`. -/
+/-- `‖f ⊗ g · K‖_p ≤ ‖f‖_∞ ‖g‖_∞ ‖K‖_p`. -/
 theorem norm_multiplicationOperator_prodMul_apply_le (f : Lp 𝕜 ∞ μ) (g : Lp 𝕜 ∞ ν)
-    (K : Lp 𝕜 2 (μ.prod ν)) :
+    (K : Lp 𝕜 p (μ.prod ν)) :
     ‖multiplicationOperator (prodMul f g) K‖ ≤ ‖f‖ * ‖g‖ * ‖K‖ :=
   (norm_multiplicationOperator_apply_le _ K).trans
     (mul_le_mul_of_nonneg_right (norm_prodMul_le f g) (norm_nonneg K))
+
+end NormedField
+
+variable {𝕜 : Type*} [RCLike 𝕜]
 
 /-- **Multiplication kernels.** For `f ∈ L^∞(μ)`, `g ∈ L^∞(ν)` and `K ∈ L²(μ ⊗ ν)`, the integral
 operator of `(x, y) ↦ f x * K (x, y) * g y` is `D_f T_K D_g`. -/
