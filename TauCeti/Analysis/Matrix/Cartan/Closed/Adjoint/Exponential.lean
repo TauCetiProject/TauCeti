@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.Cartan.Closed.Adjoint
 public import TauCeti.Analysis.Matrix.Cartan.Realify.Basic
 import TauCeti.Analysis.Normed.Algebra.Exponential.Commutator
+import TauCeti.Geometry.Lie.Subgroup.Symplectic
 
 /-!
 # `Ad (exp X) = exp (ad X)` and the symmetric coordinate of the adjoint model of `Sp(2n, ℝ)`
@@ -146,16 +147,6 @@ theorem coe_adjointMatrix_eq_exp_adMatrix {A : GLSymplectic l ℝ} {X : sp l ℝ
   rw [NormedSpace.exp_eq_tsum ℝ]
   exact hsum.tsum_eq.symm
 
-/-- `exp X` as an element of `Sp(2n, ℝ)`, for `X ∈ sp(2n, ℝ)`. -/
-private def expSp (X : sp l ℝ) : GLSymplectic l ℝ :=
-  ⟨(Matrix.isUnit_exp (X : Matrix (l ⊕ l) (l ⊕ l) ℝ)).unit,
-    mem_iff_mem_symplecticGroup.2 (exp_mem_symplecticGroup_of_mem_sp _ X.property)⟩
-
-private theorem coe_expSp (X : sp l ℝ) :
-    ((expSp X : GL (l ⊕ l) ℝ) : Matrix (l ⊕ l) (l ⊕ l) ℝ) =
-      NormedSpace.exp (X : Matrix (l ⊕ l) (l ⊕ l) ℝ) :=
-  (rfl)
-
 /-- **`ad` maps the symmetric part of `sp(2n, ℝ)` into `𝔭_H`**: for a symmetric `X ∈ sp(2n, ℝ)`,
 the matrix of `ad X` is symmetric and its exponential line `exp (t ad X) = Ad(exp (t X))` lies in
 `Ad(Sp(2n, ℝ))`. -/
@@ -163,9 +154,9 @@ theorem adMatrix_mem_hermitianLieSubmodule {X : sp l ℝ}
     (hX : (X : Matrix (l ⊕ l) (l ⊕ l) ℝ)ᵀ = X) :
     adMatrix l X ∈ (adjointMatrix l).range.hermitianLieSubmodule := by
   rw [Subgroup.mem_hermitianLieSubmodule_iff isClosed_range_adjointMatrix]
-  refine ⟨?_, fun t ↦ ⟨adjointMatrix l (expSp (t • X)), ⟨_, rfl⟩, ?_⟩⟩
+  refine ⟨?_, fun t ↦ ⟨adjointMatrix l (expOfMemSp _ (t • X).property), ⟨_, rfl⟩, ?_⟩⟩
   · rw [IsHermitian, conjTranspose_eq_transpose_of_trivial, transpose_adMatrix_of_transpose_eq hX]
-  · rw [coe_adjointMatrix_eq_exp_adMatrix (coe_expSp (t • X)), map_smul]
+  · rw [coe_adjointMatrix_eq_exp_adMatrix (coe_expOfMemSp _ (t • X).property), map_smul]
 
 end TauCeti.GLSymplectic
 
@@ -188,8 +179,8 @@ theorem symplecticAdjoint_cartanHomeomorph_symm_apply_snd_of_coe_eq_mul_exp
         NormedSpace.exp (X : Matrix (l ⊕ l) (l ⊕ l) ℝ)) :
     ((symplecticAdjoint l).cartanHomeomorph.symm A).2 =
       ⟨adMatrix l X, adMatrix_mem_hermitianLieSubmodule hX⟩ := by
-  have hAk : A = k * expSp X :=
-    Subtype.ext (Units.ext (by rw [hA, Subgroup.coe_mul, Units.val_mul, coe_expSp]))
+  have hAk : A = k * expOfMemSp _ X.property :=
+    Subtype.ext (Units.ext (by rw [hA, Subgroup.coe_mul, Units.val_mul, coe_expOfMemSp]))
   have hkH : adjointMatrix l k ∈ unitarySubgroup (GL (Fin (finrank ℝ (sp l ℝ))) ℝ) := by
     rw [← GLOrthogonal.eq_unitarySubgroup]
     exact (adjointMatrix_mem_GLOrthogonal_iff k).2 hk
@@ -209,7 +200,8 @@ theorem symplecticAdjoint_cartanHomeomorph_symm_apply_snd_of_coe_eq_mul_exp
     change (adjointMatrix l A : Matrix (Fin (finrank ℝ (sp l ℝ))) (Fin (finrank ℝ (sp l ℝ))) ℝ) =
       (adjointMatrix l k : Matrix (Fin (finrank ℝ (sp l ℝ))) (Fin (finrank ℝ (sp l ℝ))) ℝ) *
         NormedSpace.exp (adMatrix l X)
-    rw [hAk, map_mul, Units.val_mul, coe_adjointMatrix_eq_exp_adMatrix (coe_expSp X)]
+    rw [hAk, map_mul, Units.val_mul,
+      coe_adjointMatrix_eq_exp_adMatrix (coe_expOfMemSp _ X.property)]
   rw [h]
 
 open scoped MatrixOrder in
@@ -225,9 +217,10 @@ theorem coe_coverExp_symplecticAdjoint_adMatrix {X : sp l ℝ}
     rw [IsHermitian, conjTranspose_eq_transpose_of_trivial, hX]
   -- `exp X = 1 * exp X`, so the `𝔭_H`-coordinate of `exp X` is `ad X`, and `exp~` of it is the
   -- positive polar factor `√((exp X)ᵀ exp X) = exp X`
-  have h := symplecticAdjoint_cartanHomeomorph_symm_apply_snd_of_coe_eq_mul_exp (A := expSp X)
-    (k := 1) (one_mem _) hX (by rw [coe_expSp, OneMemClass.coe_one, Units.val_one, Matrix.one_mul])
-  rw [← h, coe_coverExp_symplecticAdjoint_cartanHomeomorph_symm_apply_snd, coe_expSp,
+  have h := symplecticAdjoint_cartanHomeomorph_symm_apply_snd_of_coe_eq_mul_exp
+    (A := expOfMemSp _ X.property) (k := 1) (one_mem _) hX
+    (by rw [coe_expOfMemSp, OneMemClass.coe_one, Units.val_one, Matrix.one_mul])
+  rw [← h, coe_coverExp_symplecticAdjoint_cartanHomeomorph_symm_apply_snd, coe_expOfMemSp,
     star_eq_conjTranspose, hXh.exp.eq, CFC.sqrt_mul_self _ hXh.posDef_exp.posSemidef.nonneg]
 
 /-- **The symmetric coordinates of the two Cartan decompositions of `Sp(2n, ℝ)` correspond under
