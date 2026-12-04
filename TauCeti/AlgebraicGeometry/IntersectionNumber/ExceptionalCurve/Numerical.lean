@@ -21,9 +21,9 @@ isomorphic to a projective line `ℙ¹_κ` on which the normal bundle `𝒪_X(E)
 (`AlgebraicGeometry.Scheme.IdealSheafData.IsExceptionalCurveOfFirstKind`). Over an algebraically
 closed field `k` this can be read off from two numbers: an effective Cartier divisor `E` that is a
 curve over `k` is exceptional of the first kind exactly when it has arithmetic genus zero,
-`dim_k H¹(E, 𝒪_E) = 0`, and self-intersection `E · E = -1`. The forward direction holds over every
-field; the converse uses that over an algebraically closed field a curve of genus zero is the
-projective line over `k`
+`dim_k H¹(E, 𝒪_E) = 0`, and self-intersection `E · E = -1`. Over any base field `k`, an exceptional
+curve has `H¹(E, 𝒪_E) = 0` and `E · E = -dim_k H⁰(E, 𝒪_E)`. The converse over an algebraically
+closed field uses that a curve of genus zero is the projective line over `k`
 (`AlgebraicGeometry.Scheme.finrank_cohomology_one_trivial_eq_zero_iff_exists_iso_projectiveLine`).
 This is the form in which Castelnuovo's contractibility criterion is usually stated.
 
