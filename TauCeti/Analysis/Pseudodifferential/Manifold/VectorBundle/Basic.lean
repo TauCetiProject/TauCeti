@@ -329,18 +329,16 @@ theorem IsSectionProperlySupported.finite_setOf_smul_comp_comp_smul_ne_zero_left
     (hQ : IsSectionProperlySupported Q) (hg : LocallyFinite fun j ↦ tsupport (g j)) {i : ι}
     (hgi : HasCompactSupport (g i)) :
     {j | g i • (Q ∘ₗ (g j • LinearMap.id)) ≠ 0}.Finite := by
-  have := ChartedSpace.locallyCompactSpace (CoordinateSpace n) M
-  obtain ⟨K', hK', -, hloc⟩ := isSectionProperlySupported_iff.1 hQ _ hgi
-  obtain ⟨L, hL, hK'L⟩ := exists_compact_superset hK'
+  obtain ⟨L, hL, hloc⟩ := hQ.exists_isCompact_forall_eqOn hgi.isCompact
   refine (hg.finite_nonempty_inter_compact hL).subset fun j hj ↦ ?_
   by_contra hjL
   refine hj (LinearMap.ext fun s ↦ ContMDiffSection.ext fun x ↦ ?_)
   rw [smul_comp_comp_smul_apply, LinearMap.zero_apply, ContMDiffSection.coe_zero, Pi.zero_apply]
   by_cases hx : x ∈ tsupport (g i)
-  · -- `gⱼ s` vanishes on `interior L`, a neighbourhood of `K'` which misses `supp gⱼ`.
-    rw [hloc _ (mem_of_superset (isOpen_interior.mem_nhdsSet.2 hK'L) fun y hy ↦ ?_) x hx,
-      smul_zero]
-    simp [image_eq_zero_of_notMem_tsupport fun h ↦ hjL ⟨y, h, interior_subset hy⟩]
+  · -- `gⱼ s` vanishes on `L`, which misses `supp gⱼ`.
+    rw [hloc (g j • s) 0 (fun y hy ↦ by
+        simp [image_eq_zero_of_notMem_tsupport fun h ↦ hjL ⟨y, h, hy⟩]) x hx,
+      map_zero, ContMDiffSection.coe_zero, Pi.zero_apply, smul_zero]
   · rw [image_eq_zero_of_notMem_tsupport hx, zero_smul]
 
 /-- **The nonzero pieces `gᵢ Q gⱼ` are locally finite.** If `Q` is properly supported and the
