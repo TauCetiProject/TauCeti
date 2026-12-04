@@ -108,6 +108,13 @@ theorem cholesky_mul_transpose {p : ℕ} (A : PosDefMatrix p) :
       (A.val : Matrix (Fin p) (Fin p) ℝ) :=
   Matrix.choleskyFactor_mul_transpose A.property
 
+/-- The inverse transpose of the Cholesky factor has covariance equal to the inverse matrix. -/
+theorem cholesky_inv_transpose_mul_transpose_inv {p : ℕ} (A : PosDefMatrix p) :
+    (cholesky A).valᵀ⁻¹ * ((cholesky A).valᵀ⁻¹)ᵀ =
+      (A.val : Matrix (Fin p) (Fin p) ℝ)⁻¹ := by
+  rw [← cholesky_mul_transpose A, Matrix.mul_inv_rev, Matrix.transpose_nonsing_inv,
+    Matrix.transpose_transpose]
+
 /-- A lower-triangular matrix with positive diagonal has linearly independent rows. -/
 theorem PosDiagLowerTriangular.vecMul_injective {p : ℕ} (L : PosDiagLowerTriangular p) :
     Function.Injective L.val.vecMul := by
