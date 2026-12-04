@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.Analysis.Normed.Group.Continuity
+public import Mathlib.Analysis.Normed.Group.Real
 import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 import Mathlib.Topology.Algebra.Ring.Real
 import Mathlib.Topology.MetricSpace.Bounded
@@ -58,6 +59,8 @@ A point off a finite set stays farther than `ε` from all of its points for ever
 A fixed point `v` of a map `T` with `‖T v‖ ≤ R + γ ‖v‖` and `γ < 1` has norm at most
 `R / (1 - γ)`.
 
+The cut-off `x ↦ max (1 - ‖x‖) 0` takes values in `[0, 1]`.
+
 A **peak** (`TauCeti.IsPeak`) of a bounded function `F : X → E` is a point `x : X` where `‖F x‖`
 strictly exceeds half of `⨆ y, ‖F y‖`, so `‖F y‖ ≤ 2 * ‖F x‖` for all `y`. In particular, any
 point whose norm is less than half the norm at some test point cannot be a peak, so regional upper
@@ -108,6 +111,8 @@ nonzero bounded function into a normed additive group attains a peak (`TauCeti.e
   enough `ε > 0`, farther than `ε` from each point of `S`.
 * `TauCeti.norm_le_div_of_isFixedPt` -- a fixed point `v` of `T` with `‖T v‖ ≤ R + γ ‖v‖` and
   `γ < 1` satisfies `‖v‖ ≤ R / (1 - γ)`.
+* `TauCeti.max_one_sub_norm_mem_Icc`, `TauCeti.norm_max_one_sub_norm_le_one` -- the cut-off
+  `x ↦ max (1 - ‖x‖) 0` takes values in `[0, 1]`.
 * `TauCeti.IsPeak`, `TauCeti.isPeak_iff`, `TauCeti.IsPeak.norm_le`, `TauCeti.IsPeak.ne_zero`,
   `TauCeti.IsPeak.of_norm_le`, `TauCeti.exists_isPeak_of_norm_pos`, `TauCeti.exists_isPeak` --
   peaks of bounded norm-valued functions, their basic bounds, and their existence.
@@ -395,5 +400,16 @@ theorem exists_isPeak {X E : Type*} [NormedAddGroup E] {F : X → E}
   exists_isPeak_of_norm_pos hbdd <| by
     obtain ⟨y, hy⟩ := Function.ne_iff.mp hF₀
     exact ⟨y, norm_pos_iff.mpr hy⟩
+
+/-- The values of the cut-off `max (1 - ‖x‖) 0` lie in `[0, 1]`. -/
+theorem max_one_sub_norm_mem_Icc {E : Type*} [SeminormedAddCommGroup E] (x : E) :
+    max (1 - ‖x‖) 0 ∈ Set.Icc (0 : ℝ) 1 :=
+  ⟨le_max_right _ _, max_le (by linarith [norm_nonneg x]) zero_le_one⟩
+
+/-- The cut-off `max (1 - ‖x‖) 0` has norm at most `1`. -/
+theorem norm_max_one_sub_norm_le_one {E : Type*} [SeminormedAddCommGroup E] (x : E) :
+    ‖max (1 - ‖x‖) 0‖ ≤ 1 := by
+  rw [Real.norm_of_nonneg (max_one_sub_norm_mem_Icc x).1]
+  exact (max_one_sub_norm_mem_Icc x).2
 
 end TauCeti

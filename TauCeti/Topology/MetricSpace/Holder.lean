@@ -13,7 +13,8 @@ public import Mathlib.Topology.ExtendFrom
 import Mathlib.Analysis.MeanInequalitiesPow
 import Mathlib.Topology.Algebra.MetricSpace.Lipschitz
 import Mathlib.Topology.Instances.ENNReal.Lemmas
-import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.SpecificLimits.DyadicSum
 
 /-!

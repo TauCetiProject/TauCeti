@@ -9,7 +9,8 @@ public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Product
 public import TauCeti.Analysis.Holder.Zygmund.Basic
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.PowerSingularity
-import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Integral.NormRpow
 import TauCeti.Topology.MetricSpace.Holder
 
