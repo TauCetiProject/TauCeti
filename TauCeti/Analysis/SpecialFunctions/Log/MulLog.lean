@@ -46,6 +46,7 @@ second differences are `O(|h|)`, although it is not Lipschitz near `0`.
   `m * (log p - log q) ^ 2 ≤ (p - q) * (log p - log q)`, the strong monotonicity of the
   exponential on `[log m, ∞)`.
 * `Real.abs_mul_log_le_one_add_sq`: `|x * log x| ≤ 1 + x ^ 2` for every real `x`.
+* `Real.abs_mul_log_max_le`: for `0 ≤ x` and `ε ≤ 1`, `|x * log (max x ε)| ≤ |x * log x|`.
 * `Real.abs_add_mul_log_add_add_sub_mul_log_sub_sub_two_mul_mul_log_le`: Zygmund's condition
   `|(x + h) log (x + h) + (x - h) log (x - h) - 2 x log x| ≤ 30 |h|`.
 * `Real.ofReal_negMulLog`: for `0 ≤ x`, `ofReal (negMulLog x) = ofReal x * ofReal (-log x)`, the
@@ -298,6 +299,18 @@ theorem abs_mul_log_le_one_add_sq (x : ℝ) : |x * log x| ≤ 1 + x ^ 2 := by
     have hle : log |x| ≤ |x| := (log_le_sub_one_of_pos (by positivity)).trans (by linarith)
     rw [abs_of_nonneg hlog, ← sq_abs x, sq]
     nlinarith [abs_nonneg x]
+
+/-- For `0 ≤ x` and `ε ≤ 1`, raising `x` to at least `ε` inside the logarithm does not increase
+`|x log x|`: below `ε`, `|log ε| ≤ |log x|`. -/
+theorem abs_mul_log_max_le {x ε : ℝ} (hx : 0 ≤ x) (hε : ε ≤ 1) :
+    |x * log (max x ε)| ≤ |x * log x| := by
+  rcases le_total ε x with hεx | hxε
+  · rw [max_eq_left hεx]
+  rcases hx.eq_or_lt with rfl | hx
+  · simp
+  rw [max_eq_right hxε, abs_mul, abs_mul, abs_of_nonpos (log_nonpos (hx.le.trans hxε) hε),
+    abs_of_nonpos (log_nonpos hx.le (hxε.trans hε))]
+  exact mul_le_mul_of_nonneg_left (neg_le_neg (log_le_log hx hxε)) (abs_nonneg x)
 
 /-- For `t ≥ 2` the second difference of `x ↦ x * log x` with step `1` is at most `2` in absolute
 value. -/

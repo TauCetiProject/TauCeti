@@ -63,6 +63,8 @@ of translations, and star-scalar-product lemmas show that replacing a scalar mul
   instance a normed space over a normed field, or a quaternionic module), for an a.e. strongly
   measurable `u : α → E`, `t ↦ star (f t) • u t` is a.e. strongly measurable if and only if
   `t ↦ f t • u t` is, with no measurability hypothesis on `f`.
+- `MeasureTheory.AEStronglyMeasurable.of_id_mul`: a real function `f` is a.e. strongly
+  measurable whenever `x ↦ x * f x` is, including for measures with an atom at zero.
 - `TauCeti.not_aestronglyMeasurable_restrict_of_pairwise_le_dist`: under a null-singleton measure, a
   map sending a set of nonzero measure to pairwise `ε`-separated points (`ε > 0`) is not a.e.
   strongly measurable on that set.
@@ -335,6 +337,16 @@ theorem AEStronglyMeasurable.exists_stronglyMeasurable_ae_eq_norm_le {E : Type*}
 end MeasureTheory
 
 namespace MeasureTheory
+
+/-- A real function is a.e. strongly measurable whenever its product with the identity is.
+The value at zero is recovered separately, so the measure may have an atom there. -/
+theorem AEStronglyMeasurable.of_id_mul {μ : Measure ℝ} {f : ℝ → ℝ}
+    (h : AEStronglyMeasurable (fun x ↦ x * f x) μ) : AEStronglyMeasurable f μ := by
+  refine ((aestronglyMeasurable_const (b := f 0)).piecewise
+    (measurableSet_singleton (0 : ℝ)).nullMeasurableSet
+    (measurable_inv.aestronglyMeasurable.mul h).restrict).congr
+    (ae_of_all _ fun x ↦ ?_)
+  by_cases hx : x = 0 <;> simp [Set.piecewise, hx]
 
 section StarSMul
 

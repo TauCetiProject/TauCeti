@@ -24,6 +24,10 @@ quantities attached to a single cell in finite element analysis:
 * `Affine.Simplex.cellDiam K`, the diameter `h_K` of the closed cell.
 * `Affine.Simplex.cellInball K`, the diameter `ρ_K = 2 r_K` of the inscribed ball, with
   `0 < ρ_K ≤ h_K` (`Affine.Simplex.cellInball_pos`, `Affine.Simplex.cellInball_le_cellDiam`).
+  Every edge of the cell is at least `ρ_K` long (`Affine.Simplex.cellInball_le_dist_points`), so
+  if `h_K ≤ σ ρ_K` and two distinct vertices of `K` lie in another closed cell `K'`, then
+  `h_K ≤ σ h_{K'}` (`Affine.Simplex.cellDiam_le_mul_cellDiam`). This is the step comparing the
+  diameters of neighbouring cells of a shape-regular mesh.
 * `Affine.Simplex.cellOpen K`, the open cell: the topological interior of the closed cell, as an
   open set. For a cell of positive dimension spanning the space it is the open simplex
   (`Affine.Simplex.coe_cellOpen_eq_interior`).
@@ -41,7 +45,8 @@ inscribed ball needs a Euclidean structure; the cells of a mesh of a domain of `
 ## References
 
 * A. Ern and J.-L. Guermond, *Finite Elements I: Approximation and Interpolation*, Springer,
-  2021, Section 11.1, Definition 11.2.
+  2021, Section 11.1, Definition 11.2, and Proposition 11.6 for the comparison of neighbouring
+  cells.
 * S. C. Brenner and L. R. Scott, *The Mathematical Theory of Finite Element Methods*, 3rd ed.,
   Springer, 2008, (3.4.1).
 -/
@@ -224,6 +229,24 @@ theorem cellInball_pos : 0 < K.cellInball :=
 theorem cellInball_le_cellDiam : K.cellInball ≤ K.cellDiam := by
   rw [cellInball_def, cellDiam_def]
   exact K.two_mul_inradius_le_diam_closedInterior
+
+/-- Every edge of a simplex is at least as long as the diameter of its inscribed ball:
+`ρ_K ≤ |vᵢ - vⱼ|` for distinct vertices `vᵢ` and `vⱼ`. -/
+theorem cellInball_le_dist_points {i j : Fin (n + 1)} (hij : i ≠ j) :
+    K.cellInball ≤ dist (K.points i) (K.points j) :=
+  K.cellInball_def ▸ K.two_mul_inradius_le_dist hij
+
+/-- If a simplex `K` satisfies `h_K ≤ σ ρ_K` and two distinct vertices of `K` lie in a closed
+simplex `K'`, of any dimension, then `h_K ≤ σ h_{K'}`. In particular this compares the diameters
+of two cells of a mesh sharing an edge, such as two cells of dimension at least two sharing a
+facet. -/
+theorem cellDiam_le_mul_cellDiam {m : ℕ} {K' : Simplex ℝ P m} {σ : ℝ}
+    (hK : K.cellDiam ≤ σ * K.cellInball) {i j : Fin (n + 1)} (hij : i ≠ j)
+    (hi : K.points i ∈ K'.closedInterior) (hj : K.points j ∈ K'.closedInterior) :
+    K.cellDiam ≤ σ * K'.cellDiam := by
+  have hσ : 0 ≤ σ := nonneg_of_mul_nonneg_left (K.cellDiam_nonneg.trans hK) K.cellInball_pos
+  exact hK.trans <| mul_le_mul_of_nonneg_left
+    ((K.cellInball_le_dist_points hij).trans (K'.dist_le_cellDiam hi hj)) hσ
 
 end Euclidean
 

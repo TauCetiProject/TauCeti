@@ -30,6 +30,13 @@ the Kähler component `G(e₀, e₁) + G(e₂, e₃)` of a two-form `G` in a uni
 is pulled back along it
 (`TauCeti.AlmostComplexStructure.compContinuousLinearMap_apply_add_apply_eq`).
 
+Pulling back along `J` itself measures the failure of a two-form to be `J`-invariant. For the
+form `G` of a two-vector `η`, the difference `G - J^* G`, twice the anti-`J`-invariant part of
+`G`, is the form of `-D_J² η / 2`, where `D_J` is the derivation action of `J` on two-vectors
+(`TauCeti.AlmostComplexStructure.alternatingFormEquiv_sub_compContinuousLinearMap`); so its comass
+is at most `‖D_J² η‖ / 2`
+(`TauCeti.AlmostComplexStructure.norm_alternatingFormEquiv_sub_compContinuousLinearMap_le`).
+
 ## References
 
 * H. Federer, *Geometric Measure Theory*, §1.8.1 (comass and its dual mass norm).
@@ -98,6 +105,35 @@ theorem norm_formDualEquiv_kahlerForm :
         _ ≤ ‖formDualEquiv ℝ V 2 J.kahlerForm‖ :=
           mul_le_of_le_one_right (ContinuousLinearMap.opNorm_nonneg _)
             (norm_alternatingFormEquiv_kahlerForm_le hJ)
+
+/-- **The anti-`J`-invariant part of the form of a two-vector.** For an orthogonal `J`, the form
+`G` of `η ∈ ⋀² V` and its pullback `J^* G = G(J ·, J ·)` differ by the form of `-D_J² η / 2`,
+where `D_J = exteriorPower.lieMap 2 J` is the derivation action of `J`: `G - J^* G` is twice the
+anti-`J`-invariant part of `G`, and `-D_J² / 4` is the projection onto the anti-`J`-invariant
+two-vectors (`TauCeti.AlmostComplexStructure.lieMap_lieMap_lieMap`). -/
+theorem alternatingFormEquiv_sub_compContinuousLinearMap (η : ⋀[ℝ]^2 V) :
+    alternatingFormEquiv V 2 η - (alternatingFormEquiv V 2 η).compContinuousLinearMap
+        (LinearMap.toContinuousLinearMap J.toLinearMap) =
+      -(2⁻¹ : ℝ) •
+        alternatingFormEquiv V 2 (lieMap 2 J.toLinearMap (lieMap 2 J.toLinearMap η)) := by
+  ext v
+  obtain ⟨u, w, rfl⟩ : ∃ u w, v = ![u, w] := ⟨v 0, v 1, by ext i; fin_cases i <;> rfl⟩
+  simp only [sub_apply, smul_apply,
+    ContinuousAlternatingMap.compContinuousLinearMap_apply_vecCons_two, alternatingFormEquiv_apply,
+    LinearMap.coe_toContinuousLinearMap', inner_lieMap_lieMap_ιMulti hJ, smul_eq_mul]
+  ring
+
+/-- **The anti-`J`-invariant part of the form of a two-vector is bounded by `D_J²`**: for an
+orthogonal `J`, the comass of `G - J^* G`, for the form `G` of `η ∈ ⋀² V`, is at most
+`‖D_J² η‖ / 2`. -/
+theorem norm_alternatingFormEquiv_sub_compContinuousLinearMap_le (η : ⋀[ℝ]^2 V) :
+    ‖alternatingFormEquiv V 2 η - (alternatingFormEquiv V 2 η).compContinuousLinearMap
+        (LinearMap.toContinuousLinearMap J.toLinearMap)‖ ≤
+      ‖lieMap 2 J.toLinearMap (lieMap 2 J.toLinearMap η)‖ / 2 := by
+  rw [alternatingFormEquiv_sub_compContinuousLinearMap hJ, norm_smul, norm_neg, Real.norm_of_nonneg
+    (by norm_num), inv_mul_eq_div]
+  gcongr
+  exact norm_alternatingFormEquiv_le _
 
 omit hJ in
 /-- **The Kähler component in a symplectic frame.** If `S` preserves the Kähler form

@@ -53,6 +53,8 @@ model.
   `TauCeti.isInvertible_mfderiv_subtypeVal_of_forall_mem_atlas_halfSpaceChart`: for such an atlas
   the inclusion `s → M` is smooth, with invertible derivative also at the boundary points of `s`.
   This is what transports orientations of `M` to `s`.
+* `TauCeti.contMDiffWithinAt_subtypeVal_comp_iff_of_forall_mem_atlas_halfSpaceChart`: for such an
+  atlas a map into `s` is smooth exactly when its composite with the inclusion `s → M` is.
 
 ## References
 
@@ -307,6 +309,39 @@ theorem contMDiff_subtypeVal_of_forall_mem_atlas_halfSpaceChart
   exact ((((contMDiffOn_extendTrans_symm c hc hΨ.contDiffOn).contMDiffAt
     ((c.extendTrans I Ψ).open_target.mem_nhds ((c.extendTrans I Ψ).map_source hx))).comp_of_eq
       contMDiffAt_extChartAt heq.eq_of_nhds.symm).congr_of_eventuallyEq hval)
+
+/-- **Maps into a regular domain.** Under the hypotheses of
+`TauCeti.contMDiff_subtypeVal_of_forall_mem_atlas_halfSpaceChart`, a map `g` into `s` is `C^k`,
+`k ≤ m`, within a set `t` at a point exactly when its composite with the inclusion `s → M` is, also
+at the points that `g` sends to the boundary of `s`. -/
+theorem contMDiffWithinAt_subtypeVal_comp_iff_of_forall_mem_atlas_halfSpaceChart
+    {E' H' X : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+    {J : ModelWithCorners ℝ E' H'} [TopologicalSpace X] [ChartedSpace H' X] {k : ℕ∞ω}
+    (hk : k ≤ m)
+    (h : ∀ e ∈ atlas (EuclideanHalfSpace (n + 1)) s,
+      ∃ (e' : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin (n + 1))))
+        (he' : ∀ w ∈ e'.source, w ∈ s ↔ 0 ≤ e' w 0) (x : s),
+        e'.IsExtendTransChart I m ∧ e = e'.halfSpaceChart he' x)
+    {g : X → s} {t : Set X} {y : X} :
+    ContMDiffWithinAt J I k (Subtype.val ∘ g) t y ↔
+      ContMDiffWithinAt J (𝓡∂ (n + 1)) k g t y := by
+  refine ⟨fun hg ↦ ?_, fun hg ↦
+    ((contMDiff_subtypeVal_of_forall_mem_atlas_halfSpaceChart h (g y)).of_le
+      hk).comp_contMDiffWithinAt y hg⟩
+  obtain ⟨e, hce, hx, heq⟩ :=
+    exists_eventuallyEq_extChartAt_of_forall_mem_atlas_halfSpaceChart h (g y)
+  obtain ⟨c, Ψ, hc, hΨ, -, rfl⟩ := isExtendTransChart_iff.1 hce
+  have hcont : ContinuousWithinAt g t y :=
+    Topology.IsInducing.subtypeVal.continuousWithinAt_iff.2 hg.continuousWithinAt
+  -- Near `y`, the reading of `g` in the preferred chart of `s` is the ambient chart after `g`.
+  have he : ContMDiffAt I 𝓘(ℝ, EuclideanSpace ℝ (Fin (n + 1))) k (c.extendTrans I Ψ) (g y) :=
+    ((contMDiffOn_extendTrans c hc hΨ.contDiffOn).contMDiffAt
+      ((c.extendTrans I Ψ).open_source.mem_nhds hx)).of_le hk
+  have hev : extChartAt (𝓡∂ (n + 1)) (g y) ∘ g =ᶠ[nhdsWithin y t]
+      c.extendTrans I Ψ ∘ (Subtype.val ∘ g) :=
+    (hcont.tendsto.eventually heq).mono fun _ hw ↦ hw.symm
+  exact contMDiffWithinAt_iff_target.2 ⟨hcont,
+    (he.comp_contMDiffWithinAt y hg).congr_of_eventuallyEq hev heq.eq_of_nhds.symm⟩
 
 /-- **The inclusion of a regular domain has invertible derivative.** Under the hypotheses of
 `TauCeti.contMDiff_subtypeVal_of_forall_mem_atlas_halfSpaceChart` with `m ≠ 0`, and when `M` is
