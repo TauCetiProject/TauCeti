@@ -19,7 +19,7 @@ For a ring homomorphism `ι : A →+* B` (such as `B⁺ → B_max`) and a subsem
 (such as `S_B`), we establish the algebraic identities for transition matrices and scaled period
 matrices of crystalline lattices: fixed-element lifting
 (`RingHom.exists_mem_subsemiring_of_pow_mul_eq`), `σ`-invariance and invertible lifting of
-`M⁻¹ * N` (`RingHom.map_inv_mul_eq_self_of_mul_map_eq`,
+`M⁻¹ * N` (`RingHom.map_matrix_inv_mul_eq_self_of_mul_map_eq`,
 `exists_transition_matrix_of_mul_map_eq`, `TauCeti.IsRegularPeriodRing.exists_transition_matrix`),
 Frobenius-twist invariance (`mul_map_map_eq_of_commute`), height product
 (`mul_eq_pow_smul_one_of_map_eq_pow_smul`), Galois scaling (`smul_mul_map_eq_of_map_eq_pow_smul`),
@@ -49,7 +49,7 @@ theorem exists_mem_subsemiring_of_pow_mul_eq (ι : A →+* B) {S : Subsemiring A
     rw [map_mul, map_pow, ← hb, ← mul_assoc, pow_mul_pow_eq_one m hup, one_mul]⟩
 
 /-- If `M` is invertible with `R * M.map σ = M` and `R * N.map σ = N`, then `σ` fixes `M⁻¹ * N`. -/
-theorem map_inv_mul_eq_self_of_mul_map_eq [Fintype κ] [DecidableEq κ] (σ : B →+* B)
+theorem map_matrix_inv_mul_eq_self_of_mul_map_eq [Fintype κ] [DecidableEq κ] (σ : B →+* B)
     {R : Matrix κ κ B} {M : (Matrix κ κ B)ˣ} {N : Matrix κ κ B}
     (hM : R * M.val.map σ = M.val) (hN : R * N.map σ = N) :
     (M⁻¹.val * N).map σ = M⁻¹.val * N := by
@@ -79,9 +79,9 @@ theorem exists_transition_matrix_of_mul_map_eq [Fintype κ] [DecidableEq κ] {G 
     ∃ X X' : Matrix κ κ A, (∀ i j, X i j ∈ S) ∧ (∀ i j, X' i j ∈ S) ∧
       X.map ι = M⁻¹.val * N.val ∧ X'.map ι = N⁻¹.val * M.val ∧ X' * X = 1 ∧ X * X' = 1 := by
   choose X hX_mem hX using fun i j ↦ hlift ((M⁻¹.val * N.val) i j) fun g ↦
-    congrFun (congrFun ((σ g).map_inv_mul_eq_self_of_mul_map_eq (hM g) (hN g)) i) j
+    congrFun (congrFun ((σ g).map_matrix_inv_mul_eq_self_of_mul_map_eq (hM g) (hN g)) i) j
   choose X' hX'_mem hX' using fun i j ↦ hlift ((N⁻¹.val * M.val) i j) fun g ↦
-    congrFun (congrFun ((σ g).map_inv_mul_eq_self_of_mul_map_eq (hN g) (hM g)) i) j
+    congrFun (congrFun ((σ g).map_matrix_inv_mul_eq_self_of_mul_map_eq (hN g) (hM g)) i) j
   have hXm : (Matrix.of X).map ι = M⁻¹.val * N.val := Matrix.ext hX
   have hX'm : (Matrix.of X').map ι = N⁻¹.val * M.val := Matrix.ext hX'
   refine ⟨Matrix.of X, Matrix.of X', hX_mem, hX'_mem, hXm, hX'm, Matrix.map_injective hι ?_,
