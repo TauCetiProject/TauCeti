@@ -40,6 +40,13 @@ instance instIsFiniteMeasureTwoPointMeasure (m₀ m₁ : ℝ≥0) :
   unfold twoPointMeasure
   infer_instance
 
+/-- The integral against the masses `m₀` and `m₁` is `m₀ f 0 + m₁ f 1`. -/
+theorem integral_twoPointMeasure (m₀ m₁ : ℝ≥0) (f : Fin 2 → ℝ) :
+    ∫ x, f x ∂twoPointMeasure m₀ m₁ = m₀ * f 0 + m₁ * f 1 := by
+  simp only [twoPointMeasure]
+  rw [integral_add_measure .of_finite .of_finite]
+  simp [integral_smul_nnreal_measure, NNReal.smul_def]
+
 /-- On `{0, 1}` with masses `m₀`, `m₁` and the trivial σ-algebra, the conditional
 expectation on `L∞` of `(a, b)` is the constant `(m₀ a + m₁ b)/(m₀ + m₁)`. -/
 theorem condExpLinftyCLM_twoPoint_bot (m₀ m₁ : ℝ≥0) (a b : ℝ) :
