@@ -39,9 +39,9 @@ Restricting a `u`-periodic function to an additive subgroup containing `u` keeps
 along the lattice.
 
 Functions with a multiplier `u(x + T) = ρ u(x)` satisfy the corresponding iteration formula
-`Function.apply_add_nat_mul_eq_pow_mul`; the coupled relation `u(x + T) = ρ u(x) + c v(x)`
-with `v(x + T) = ρ v(x)` has iteration formula `Function.apply_add_nat_succ_mul_eq_pow_mul_add`.
-An involutive multiplier gives period `2 * T` (`Function.periodic_two_mul_of_forall_add_eq_mul`)
+`Function.apply_add_nsmul_eq_pow_mul`; the coupled relation `u(x + T) = ρ u(x) + c v(x)`
+with `v(x + T) = ρ v(x)` has iteration formula `Function.apply_add_succ_nsmul_eq_pow_mul_add`.
+An involutive multiplier gives period `2 • T` (`Function.periodic_two_nsmul_of_forall_add_eq_mul`)
 and passes through reflection (`Function.apply_neg_add_eq_mul`). A multiplier passes through
 cancellation of a nonzero constant factor (`Function.forall_add_eq_mul_of_eq_mul`).
 -/
@@ -116,27 +116,27 @@ theorem Periodic.indicator_addSubgroup {γ : Type*} [AddGroup γ] [Zero β] {f :
   · rw [Set.indicator_of_notMem ((U.add_mem_cancel_right hu).not.mpr hv),
       Set.indicator_of_notMem hv]
 
-/-- If `u(x + T) = ρ u(x)` for all `x`, then `u(x + nT) = ρⁿ u(x)`. -/
-theorem apply_add_nat_mul_eq_pow_mul {A R : Type*} [Semiring A] [Monoid R] {T : A}
+/-- If `u(x + T) = ρ u(x)` for all `x`, then `u(x + n • T) = ρⁿ u(x)`. -/
+theorem apply_add_nsmul_eq_pow_mul {A R : Type*} [AddMonoid A] [Monoid R] {T : A}
     {u : A → R} {ρ : R} (h : ∀ x, u (x + T) = ρ * u x) (n : ℕ) (x : A) :
-    u (x + n * T) = ρ ^ n * u x := by
+    u (x + n • T) = ρ ^ n * u x := by
   induction n with
   | zero => simp
   | succ n ih =>
-    rw [Nat.cast_succ, add_one_mul, ← add_assoc, h, ih]
+    rw [succ_nsmul, ← add_assoc, h, ih]
     simp [pow_succ', mul_assoc]
 
 /-- If `u(x + T) = ρ u(x) + c v(x)` and `v(x + T) = ρ v(x)` for all `x`, then
-`u(x + (n + 1)T) = ρⁿ⁺¹ u(x) + (n + 1) ρⁿ c v(x)`. -/
-theorem apply_add_nat_succ_mul_eq_pow_mul_add {A R : Type*} [Semiring A]
+`u(x + (n + 1) • T) = ρⁿ⁺¹ u(x) + (n + 1) ρⁿ c v(x)`. -/
+theorem apply_add_succ_nsmul_eq_pow_mul_add {A R : Type*} [AddMonoid A]
     [CommSemiring R] {T : A} {u v : A → R} {ρ c : R}
     (hv : ∀ x, v (x + T) = ρ * v x) (hu : ∀ x, u (x + T) = ρ * u x + c * v x) (n : ℕ)
     (x : A) :
-    u (x + (n + 1 : ℕ) * T) = ρ ^ (n + 1) * u x + (n + 1 : ℕ) * ρ ^ n * c * v x := by
+    u (x + (n + 1) • T) = ρ ^ (n + 1) * u x + (n + 1 : ℕ) * ρ ^ n * c * v x := by
   induction n with
   | zero => simpa using hu x
   | succ n ih =>
-    rw [Nat.cast_succ, add_one_mul, ← add_assoc, hu, ih, apply_add_nat_mul_eq_pow_mul hv]
+    rw [succ_nsmul, ← add_assoc, hu, ih, apply_add_nsmul_eq_pow_mul hv]
     simp only [Nat.cast_add, Nat.cast_one]
     ring
 
@@ -149,12 +149,12 @@ theorem apply_neg_add_eq_mul {A R : Type*} [AddCommGroup A] [Monoid R] {T : A}
   rw [neg_add', sub_add_cancel] at this
   rw [this, neg_add', ← mul_assoc, ← sq, hs, one_mul]
 
-/-- A function with an involutive multiplier under translation by `T` has period `2 * T`. -/
-theorem periodic_two_mul_of_forall_add_eq_mul {A R : Type*} [Semiring A] [Monoid R]
+/-- A function with an involutive multiplier under translation by `T` has period `2 • T`. -/
+theorem periodic_two_nsmul_of_forall_add_eq_mul {A R : Type*} [AddMonoid A] [Monoid R]
     {T : A}
     {u : A → R} {s : R} (hs : s ^ 2 = 1)
-    (h : ∀ x, u (x + T) = s * u x) : Periodic u (2 * T) := fun x ↦ by
-  simpa [hs] using apply_add_nat_mul_eq_pow_mul h 2 x
+    (h : ∀ x, u (x + T) = s * u x) : Periodic u (2 • T) := fun x ↦ by
+  simpa [hs] using apply_add_nsmul_eq_pow_mul h 2 x
 
 /-- A nonzero constant multiple of a function has a multiplier only if the function does. -/
 theorem forall_add_eq_mul_of_eq_mul {A R : Type*} [Add A] [CommMonoidWithZero R]

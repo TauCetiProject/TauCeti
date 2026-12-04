@@ -409,8 +409,8 @@ private lemma periodic_of_periodic_of_ne (hQ : Continuous Q) (hper : Function.Pe
   obtain ⟨a, b, rfl⟩ := hw₁.exists_eq_smul_add_smul hw₂ hW hw
   have E : ∀ x, a * (ρ ^ n - 1) * w₁ x + b * (σ ^ n - 1) * w₂ x = 0 := fun x ↦ by
     have h := hwn x
-    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Function.apply_add_nat_mul_eq_pow_mul m₁,
-      Function.apply_add_nat_mul_eq_pow_mul m₂] at h
+    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, ← nsmul_eq_mul,
+      Function.apply_add_nsmul_eq_pow_mul m₁, Function.apply_add_nsmul_eq_pow_mul m₂] at h
     linear_combination h
   have E' : ∀ x, a * (ρ ^ n - 1) * ρ * w₁ x + b * (σ ^ n - 1) * σ * w₂ x = 0 := fun x ↦ by
     have h := E (x + π)
@@ -433,8 +433,9 @@ private lemma periodic_of_periodic_of_ne (hQ : Continuous Q) (hper : Function.Pe
     · exact ⟨hρn, by simpa [hρn] using hn⟩
   intro x
   obtain ⟨c, d, rfl⟩ := hw₁.exists_eq_smul_add_smul hw₂ hW hv
-  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Function.apply_add_nat_mul_eq_pow_mul m₁,
-    Function.apply_add_nat_mul_eq_pow_mul m₂, hboth.1, hboth.2, one_mul]
+  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, ← nsmul_eq_mul,
+    Function.apply_add_nsmul_eq_pow_mul m₁, Function.apply_add_nsmul_eq_pow_mul m₂,
+    hboth.1, hboth.2, one_mul]
 
 /-- The case of a double multiplier `s = ±1` in `TauCeti.IsHillSolution.periodic_of_periodic`:
 it does not occur. -/
@@ -447,8 +448,14 @@ private lemma not_periodic_of_discriminant_eq (hQ : Continuous Q)
   obtain ⟨c, hc⟩ := hall w hw
   have hs0 : s ≠ 0 := by rintro rfl; simp at hs
   by_cases hc0 : c = 0
-  · exact hw2 (Function.periodic_two_mul_of_forall_add_eq_mul hs fun x ↦ by simp [hc, hc0])
-  have hit := fun x ↦ Function.apply_add_nat_succ_mul_eq_pow_mul_add hPm hc n x
+  · apply hw2
+    simpa only [nsmul_eq_mul, Nat.cast_ofNat] using
+      Function.periodic_two_nsmul_of_forall_add_eq_mul (u := w) (T := π) hs
+        (fun x ↦ by simp [hc, hc0])
+  have hit (x : ℝ) : w (x + (n + 1 : ℕ) * π) =
+      s ^ (n + 1) * w x + (n + 1 : ℕ) * s ^ n * c * P x := by
+    simpa only [nsmul_eq_mul] using
+      Function.apply_add_succ_nsmul_eq_pow_mul_add hPm hc n x
   by_cases hsn : s ^ (n + 1) = 1
   · refine hP0 (funext fun x ↦ ?_)
     have h := hit x
@@ -462,7 +469,10 @@ private lemma not_periodic_of_discriminant_eq (hQ : Continuous Q)
       rw [hwn x] at h
       field_simp
       linear_combination h
-    exact hw2 (Function.periodic_two_mul_of_forall_add_eq_mul hs fun x ↦ by rw [hκ, hκ, hPm]; ring)
+    apply hw2
+    simpa only [nsmul_eq_mul, Nat.cast_ofNat] using
+      Function.periodic_two_nsmul_of_forall_add_eq_mul (u := w) (T := π) hs
+        (fun x ↦ by rw [hκ, hκ, hPm]; ring)
 
 /-- **Periodic solutions of period `nπ`** (DLMF §28.29(ii)). For a continuous `π`-periodic
 potential, if some solution has period `nπ` but not period `2π` (for instance, least period `nπ`
