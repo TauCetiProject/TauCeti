@@ -178,7 +178,7 @@ theorem smul_eq_self_iff (q : MultiplicativeSquareClassGroup K) (c : SquareClass
   rw [← squareClassHom_apply, squareClassHom_smul_mk_eq_mk_iff, squareClassHom_eq_one_iff]
 
 /-- Acting on a fixed square class of nonzero vectors is injective in the scalar square class. -/
-theorem smul_right_injective (c : SquareClassLine K L) :
+theorem smul_left_injective (c : SquareClassLine K L) :
     Function.Injective fun q : MultiplicativeSquareClassGroup K => q • c := by
   intro q₁ q₂ (h : q₁ • c = q₂ • c)
   rw [← inv_mul_eq_one, ← smul_eq_self_iff _ c, mul_smul, ← h, inv_smul_smul]
@@ -214,7 +214,7 @@ noncomputable instance : Torsor (MultiplicativeSquareClassGroup K) (SquareClassL
   sdiv_smul' c₁ c₂ :=
     (MulAction.exists_smul_eq (MultiplicativeSquareClassGroup K) c₂ c₁).choose_spec
   smul_sdiv' q c :=
-    smul_right_injective c
+    smul_left_injective c
       (MulAction.exists_smul_eq (MultiplicativeSquareClassGroup K) c (q • c)).choose_spec
 
 /-- The quotient of the classes of `x` and `y` in a line is the class of the unit `u` with
@@ -332,6 +332,7 @@ theorem tmul_smul (q : MultiplicativeSquareClassGroup K) (c : SquareClassLine K 
   exact congrArg (mk K) (Subtype.ext (by simp only [Units.smul_def, TensorProduct.tmul_smul]))
 
 /-- Swapping the factors of a tensor product swaps the square classes. -/
+@[simp]
 theorem map_comm_tmul (c : SquareClassLine K L) (d : SquareClassLine K M) :
     map (TensorProduct.comm K L M) (tmul c d) = tmul d c := by
   induction c using Quotient.inductionOn with | h x =>
@@ -339,6 +340,7 @@ theorem map_comm_tmul (c : SquareClassLine K L) (d : SquareClassLine K M) :
   simp only [mk_tmul_mk, map_mk, TensorProduct.comm_tmul]
 
 /-- Reassociating a triple tensor product reassociates the square classes. -/
+@[simp]
 theorem map_assoc_tmul (c : SquareClassLine K L) (d : SquareClassLine K M)
     (e : SquareClassLine K N) :
     map (TensorProduct.assoc K L M N) (tmul (tmul c d) e) = tmul c (tmul d e) := by
@@ -349,6 +351,7 @@ theorem map_assoc_tmul (c : SquareClassLine K L) (d : SquareClassLine K M)
 
 /-- Transport along a tensor product of linear equivalences is the tensor product of the
 transports. -/
+@[simp]
 theorem map_congr_tmul {L' M' : Type*} [AddCommGroup L'] [Module K L'] [AddCommGroup M']
     [Module K M'] (f : L ≃ₗ[K] L') (g : M ≃ₗ[K] M') (c : SquareClassLine K L)
     (d : SquareClassLine K M) :
