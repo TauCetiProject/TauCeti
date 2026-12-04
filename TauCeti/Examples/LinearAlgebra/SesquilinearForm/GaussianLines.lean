@@ -31,7 +31,7 @@ namespace TauCeti.GaussianHermitianLineExamples
 abbrev E : Type := QuadraticAlgebra ℚ (-1) 0
 
 /-- `ℚ(i)` is a field: `-1` is not a rational square. -/
-instance instFactGaussian : Fact (∀ r : ℚ, r ^ 2 ≠ -1 + 0 * r) :=
+local instance instFactGaussian : Fact (∀ r : ℚ, r ^ 2 ≠ -1 + 0 * r) :=
   ⟨fun r h ↦ by nlinarith [sq_nonneg r]⟩
 
 /-- The hermitian line `⟨a⟩` over `ℚ(i)`, for a nonzero rational `a`. -/
