@@ -30,7 +30,9 @@ them (`ContinuousLinearMap.IsFredholm.exists_le_isTopCompl_rightInverse_coprod_o
 being finite-dimensional, it vanishes on one common `s i`
 (`ContinuousLinearMap.IsFredholm.exists_isTopCompl_forall_ae_eq_zero_of_antitone`). The last step
 holds for every finitely generated space of `Lᵖ` sections, each vanishing on some `s i`
-(`Submodule.FG.exists_forall_ae_eq_zero_of_antitone`).
+(`Submodule.FG.exists_forall_ae_eq_zero_of_antitone`). Both use the submodule
+`MeasureTheory.Lp.vanishingOn 𝕜 F p μ s` of the sections vanishing almost everywhere on `s`,
+which shrinks as `s` grows (`MeasureTheory.Lp.vanishingOn_anti`).
 
 ## References
 
@@ -44,6 +46,36 @@ public section
 open Filter MeasureTheory Set
 open scoped ENNReal
 
+namespace MeasureTheory.Lp
+
+variable {𝕜 F α : Type*} [NormedRing 𝕜] [NormedAddCommGroup F] [Module 𝕜 F] [IsBoundedSMul 𝕜 F]
+  [MeasurableSpace α]
+
+variable (𝕜 F) in
+/-- The submodule of `Lᵖ(μ, F)` of the sections vanishing almost everywhere on a set `s`. -/
+def vanishingOn (p : ℝ≥0∞) (μ : Measure α) (s : Set α) : Submodule 𝕜 (Lp F p μ) where
+  carrier := {η | ∀ᵐ x ∂μ, x ∈ s → η x = 0}
+  zero_mem' := by filter_upwards [Lp.coeFn_zero F p μ] with x hx _ using hx
+  add_mem' := fun {η η'} (hη : ∀ᵐ x ∂μ, _) (hη' : ∀ᵐ x ∂μ, _) ↦ by
+    filter_upwards [Lp.coeFn_add η η', hη, hη'] with x hx h h' hxs
+    rw [hx, Pi.add_apply, h hxs, h' hxs, add_zero]
+  smul_mem' := fun c η (hη : ∀ᵐ x ∂μ, _) ↦ by
+    filter_upwards [Lp.coeFn_smul c η, hη] with x hx h hxs
+    rw [hx, Pi.smul_apply, h hxs, smul_zero]
+
+variable {p : ℝ≥0∞} {μ : Measure α}
+
+/-- A section lies in `vanishingOn 𝕜 F p μ s` when it vanishes almost everywhere on `s`. -/
+theorem mem_vanishingOn_iff {s : Set α} {η : Lp F p μ} :
+    η ∈ vanishingOn 𝕜 F p μ s ↔ ∀ᵐ x ∂μ, x ∈ s → η x = 0 :=
+  Iff.rfl
+
+/-- Sections vanishing on a set vanish on its subsets. -/
+theorem vanishingOn_anti : Antitone (vanishingOn 𝕜 F p μ) := fun _ _ hst _ hη ↦
+  mem_vanishingOn_iff.2 <| (mem_vanishingOn_iff.1 hη).mono fun _ hx hxs ↦ hx (hst hxs)
+
+end MeasureTheory.Lp
+
 /-- **Common vanishing set of finitely many sections.** Let `s i` be a decreasing family of sets.
 If every section of a finitely generated space `S` of `Lᵖ` sections vanishes almost everywhere on
 some `s i`, they all vanish almost everywhere on one common `s i`. -/
@@ -54,21 +86,12 @@ theorem Submodule.FG.exists_forall_ae_eq_zero_of_antitone {𝕜 F α ι : Type*}
     (h : ∀ η ∈ S, ∃ i, ∀ᵐ x ∂μ, x ∈ s i → η x = 0) :
     ∃ i, ∀ η ∈ S, ∀ᵐ x ∂μ, x ∈ s i → η x = 0 := by
   -- The sections vanishing on `s i` form an increasing family of submodules.
-  let V : ι → Submodule 𝕜 (Lp F p μ) := fun i ↦
-    { carrier := {η | ∀ᵐ x ∂μ, x ∈ s i → η x = 0}
-      zero_mem' := by filter_upwards [Lp.coeFn_zero F p μ] with x hx _ using hx
-      add_mem' := fun {η η'} (hη : ∀ᵐ x ∂μ, _) (hη' : ∀ᵐ x ∂μ, _) ↦ by
-        filter_upwards [Lp.coeFn_add η η', hη, hη'] with x hx h h' hxs
-        rw [hx, Pi.add_apply, h hxs, h' hxs, add_zero]
-      smul_mem' := fun c η (hη : ∀ᵐ x ∂μ, _) ↦ by
-        filter_upwards [Lp.coeFn_smul c η, hη] with x hx h hxs
-        rw [hx, Pi.smul_apply, h hxs, smul_zero] }
-  have hV : Monotone V := fun i j hij η (hη : ∀ᵐ x ∂μ, _) ↦ by
-    filter_upwards [hη] with x hx hxs using hx (hanti hij hxs)
+  have hV : Monotone fun i ↦ Lp.vanishingOn 𝕜 F p μ (s i) :=
+    Lp.vanishingOn_anti.comp hanti
   obtain ⟨i, hi⟩ := hS.exists_le_of_le_iSup hV.directed_le fun η hη ↦
     have ⟨i, hi⟩ := h η hη
-    Submodule.mem_iSup_of_mem (p := V) i hi
-  exact ⟨i, fun η hη ↦ hi hη⟩
+    Submodule.mem_iSup_of_mem i (Lp.mem_vanishingOn_iff.2 hi)
+  exact ⟨i, fun η hη ↦ Lp.mem_vanishingOn_iff.1 (hi hη)⟩
 
 namespace ContinuousLinearMap
 
@@ -90,27 +113,13 @@ theorem IsFredholm.exists_isTopCompl_forall_ae_eq_zero_of_antitone {s : ι → S
       (∃ i, ∀ η ∈ S, ∀ᵐ x ∂μ, x ∈ s i → η x = 0) ∧
       ∃ Q : Lp F p μ →L[𝕜] E × S,
         (D.coprod S.subtypeL).comp Q = ContinuousLinearMap.id 𝕜 _ := by
-  -- The sections vanishing on `s i` form the kernel of the cut-off to `s i`.
-  set V : ι → Submodule 𝕜 (Lp F p μ) :=
-    fun i ↦ LinearMap.ker
-      (Lp.indicatorMultiplication (E := F) (μ := μ) 𝕜 p (hs i)).toLinearMap with hV
-  have hmem (i : ι) (η : Lp F p μ) : η ∈ V i ↔ ∀ᵐ x ∂μ, x ∈ s i → η x = 0 := by
-    rw [hV, LinearMap.mem_ker, coe_coe, Lp.indicatorMultiplication_eq_iff]
-    refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-    · filter_upwards [h, Lp.coeFn_zero F p μ] with x hx h0 hxs
-      rw [indicator_of_mem hxs] at hx
-      rw [hx, h0, Pi.zero_apply]
-    · filter_upwards [h, Lp.coeFn_zero F p μ] with x hx h0
-      rw [h0, Pi.zero_apply]
-      by_cases hxs : x ∈ s i
-      · rw [indicator_of_mem hxs, hx hxs]
-      · rw [indicator_of_notMem hxs]
-  have hmono : Monotone V := fun i j hij η hη ↦
-    (hmem j η).2 (((hmem i η).1 hη).mono fun _ hx hxs ↦ hx (hanti hij hxs))
+  -- The sections vanishing on `s i` form an increasing family of submodules.
+  set V : ι → Submodule 𝕜 (Lp F p μ) := fun i ↦ Lp.vanishingOn 𝕜 F p μ (s i)
+  have hmono : Monotone V := Lp.vanishingOn_anti.comp hanti
   -- Every section is the limit of its cut-offs to the complements of the `s i`.
   have hdense : Dense ((⨆ i, V i : Submodule 𝕜 (Lp F p μ)) : Set (Lp F p μ)) := fun f ↦
     mem_closure_of_tendsto (Lp.tendsto_indicatorMultiplication_compl hp hs hanti hempty f)
-      (Eventually.of_forall fun i ↦ Submodule.mem_iSup_of_mem i ((hmem i _).2 (by
+      (Eventually.of_forall fun i ↦ Submodule.mem_iSup_of_mem i (Lp.mem_vanishingOn_iff.2 (by
         filter_upwards [Lp.indicatorMultiplication_ae (𝕜 := 𝕜) (hs i).compl f] with x hx hxs
         rw [hx, indicator_of_notMem (notMem_compl_iff.2 hxs)])))
   obtain ⟨S, hSV, hS, hfin, Q, hQ⟩ := hD.exists_le_isTopCompl_rightInverse_coprod_of_dense hdense
@@ -118,6 +127,6 @@ theorem IsFredholm.exists_isTopCompl_forall_ae_eq_zero_of_antitone {s : ι → S
   refine ⟨S, hS, hfin, Submodule.FG.exists_forall_ae_eq_zero_of_antitone
     ((Submodule.fg_iff_finiteDimensional S).2 hfin) hanti fun η hη ↦ ?_, Q, hQ⟩
   obtain ⟨i, hi⟩ := (Submodule.mem_iSup_of_directed V hmono.directed_le).1 (hSV hη)
-  exact ⟨i, (hmem i η).1 hi⟩
+  exact ⟨i, Lp.mem_vanishingOn_iff.1 hi⟩
 
 end ContinuousLinearMap
