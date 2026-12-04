@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.FiniteType
 public import Mathlib.RingTheory.Ideal.Colon
 public import TauCeti.RingTheory.Localization.Away.Basic
 import TauCeti.RingTheory.Ideal.Colon
@@ -113,6 +114,13 @@ theorem affineBlowup_eq_adjoin_of_span_eq {s : Set A} (hs : span s = I) :
       simpa only [smul_eq_mul, divBy_mul] using mul_mem (Subalgebra.algebraMap_mem _ c) hx
   · rw [Algebra.adjoin_le_iff, Set.image_subset_iff]
     exact fun x hx ↦ divBy_mem_affineBlowup (hs ▸ subset_span hx)
+
+/-- A chart of the blowup of a finitely generated ideal is of finite type over the base ring. -/
+theorem finiteType_affineBlowup (I : Ideal A) (hI : I.FG) :
+    Algebra.FiniteType A (I.affineBlowup a S) := by
+  obtain ⟨s, hs⟩ := hI
+  rw [affineBlowup_eq_adjoin_of_span_eq hs]
+  exact Algebra.FiniteType.adjoin_of_finite (s.finite_toSet.image _)
 
 /-- Adding the denominator to the generating ideal of `A[I/a]` does not change the algebra,
 since the extra generator is `a/a = 1`. -/

@@ -103,6 +103,29 @@ section FiniteAlgebra
 variable {R A B : Type*} [CommRing R] [CommRing A] [CommRing B] [Algebra R A]
   [Algebra A B] [Module.Finite R A]
 
+/-- If an inclusion of extended ideals holds after localizing a finite algebra at a base
+prime, a single element outside the prime clears denominators on the finitely generated ideal. -/
+theorem exists_notMem_mul_mem_of_map_le_algebra
+    (p : Ideal R) [p.IsPrime]
+    [IsLocalization (Algebra.algebraMapSubmonoid A p.primeCompl) B]
+    {I J : Ideal A} (hI : I.FG) (h : I.map (algebraMap A B) ≤ J.map (algebraMap A B)) :
+    ∃ r ∉ p, ∀ b ∈ I, algebraMap R A r * b ∈ J := by
+  let K := Submodule.comap I.subtype J
+  have hsmul (r : R) (b : I) :
+      r • (Submodule.Quotient.mk b : I ⧸ K) = 0 ↔ algebraMap R A r * b.val ∈ J := by
+    rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero,
+      Submodule.mem_comap, Submodule.subtype_apply, Submodule.coe_smul_of_tower, Algebra.smul_def]
+  have : Module.Finite A I := Module.Finite.iff_fg.mpr hI
+  have : Module.Finite R (I ⧸ K) := Module.Finite.trans A (I ⧸ K)
+  obtain ⟨r, hr, hkill⟩ := Module.exists_notMem_forall_smul_eq_zero (P := p) (I ⧸ K) (by
+    intro m
+    obtain ⟨⟨b, hb⟩, rfl⟩ := Submodule.Quotient.mk_surjective _ m
+    obtain ⟨_, ⟨s, hs, rfl⟩, hsb⟩ := (IsLocalization.algebraMap_mem_map_algebraMap_iff
+      (Algebra.algebraMapSubmonoid A p.primeCompl) B J b).mp
+      (h (mem_map_of_mem (algebraMap A B) hb))
+    exact ⟨s, hs, (hsmul s ⟨b, hb⟩).mpr hsb⟩)
+  exact ⟨r, hr, fun b hb ↦ (hsmul r ⟨b, hb⟩).mp (hkill (Submodule.Quotient.mk ⟨b, hb⟩))⟩
+
 /-- If a finitely generated ideal of a finite algebra maps into the span of `a` after
 localizing at a base prime `p`, some element outside `p` multiplies the ideal into `(a)`. -/
 theorem exists_notMem_smul_le_span_singleton_of_map_le_algebra
@@ -111,26 +134,24 @@ theorem exists_notMem_smul_le_span_singleton_of_map_le_algebra
     {I : Ideal A} (hI : I.FG) {a : A}
     (ha : I.map (algebraMap A B) ≤ span {algebraMap A B a}) :
     ∃ r ∉ p, ∀ b ∈ I, algebraMap R A r * b ∈ span {a} := by
-  let K := Submodule.comap I.subtype (span {a} : Ideal A)
-  have hsmul (r : R) (b : I) :
-      r • (Submodule.Quotient.mk b : I ⧸ K) = 0 ↔ algebraMap R A r * b.val ∈ span {a} := by
-    rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero,
-      Submodule.mem_comap, Submodule.subtype_apply, Submodule.coe_smul_of_tower, Algebra.smul_def]
-  have : Module.Finite A I := Module.Finite.iff_fg.mpr hI
-  have : Module.Finite R I := Module.Finite.trans A I
-  have : Module.Finite R (I ⧸ K) := Module.Finite.trans A (I ⧸ K)
-  obtain ⟨r, hr, hkill⟩ := Module.exists_notMem_forall_smul_eq_zero (P := p) (I ⧸ K) (by
-    intro m
-    obtain ⟨⟨b, hb⟩, rfl⟩ := Submodule.Quotient.mk_surjective _ m
-    have hb' := ha (mem_map_of_mem (algebraMap A B) hb)
-    rw [← Set.image_singleton, ← map_span,
-      IsLocalization.algebraMap_mem_map_algebraMap_iff
-        (Algebra.algebraMapSubmonoid A p.primeCompl)] at hb'
-    obtain ⟨_, ⟨s, hs, rfl⟩, hsb⟩ := hb'
-    exact ⟨s, hs, (hsmul s ⟨b, hb⟩).mpr hsb⟩)
-  exact ⟨r, hr, fun b hb ↦ (hsmul r ⟨b, hb⟩).mp (hkill (Submodule.Quotient.mk ⟨b, hb⟩))⟩
+  apply exists_notMem_mul_mem_of_map_le_algebra (B := B) p hI
+  rwa [map_span, Set.image_singleton]
 
 end FiniteAlgebra
+
+/-- An inclusion of ideals after localization at a prime holds after inverting a single
+element outside the prime, provided the smaller ideal is finitely generated. -/
+theorem exists_notMem_map_le_of_map_le_atPrime {P I J : Ideal A} [P.IsPrime] (hI : I.FG)
+    (S : Type*) [CommRing S] [Algebra A S] [IsLocalization.AtPrime S P]
+    (h : I.map (algebraMap A S) ≤ J.map (algebraMap A S)) :
+    ∃ r ∉ P, ∀ {B : Type*} [CommRing B] (f : A →+* B), IsUnit (f r) → I.map f ≤ J.map f := by
+  let _ : IsLocalization (Algebra.algebraMapSubmonoid A P.primeCompl) S := by
+    rw [Algebra.algebraMapSubmonoid_self]
+    infer_instance
+  obtain ⟨r, hr, hkill⟩ := exists_notMem_mul_mem_of_map_le_algebra (R := A) P hI h
+  refine ⟨r, hr, fun f hu ↦ Ideal.map_le_iff_le_comap.mpr fun x hx ↦ ?_⟩
+  have hx' : r * x ∈ J := by simpa only [Algebra.algebraMap_self, RingHom.id_apply] using hkill x hx
+  exact (unit_mul_mem_iff_mem _ hu).mp (map_mul f r x ▸ mem_map_of_mem f hx')
 
 /-- **Spreading out generators.** Let `P` be a prime of `A` and `S` the localization of `A` at
 `P`. If a finitely generated ideal `q` generates in `S` an ideal contained in the principal ideal
