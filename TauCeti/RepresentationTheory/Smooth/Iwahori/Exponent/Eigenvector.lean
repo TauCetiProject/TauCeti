@@ -59,16 +59,9 @@ theorem IsExponent.exists_uOperator_eigenvector_of_subrepresentation_iwahoriOne
       ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
         (GeneralLinearGroup.map (algebraMap _ K))).subtype) ∧
       ∀ t : (Valued.v (R := K)).valuationSubring.valuation.dominantDiagSubmonoid m,
-        ρ.uOperator _ hI t y = ξ t • y := by
-  refine hℓ.exists_uOperator_eigenvector_of_subrepresentation W₀ (fun s t v _ hv ↦ ?_) hxW hx_ne
-  let vK := (Valued.v (R := K)).valuationSubring.valuation
-  obtain ⟨ds, -, hds⟩ := vK.mem_dominantDiagSubmonoid_iff.mp s.property
-  obtain ⟨dt, -, hdt⟩ := vK.mem_dominantDiagSubmonoid_iff.mp t.property
-  have hst : s * t = t * s := Subtype.ext <| by
-    rw [Submonoid.coe_mul, Submonoid.coe_mul, ← hds, ← hdt, ← map_mul, ← map_mul, mul_comm]
-  have h1 := congrArg (fun f ↦ (f ⟨v, hv⟩ : V)) (map_mul (ρ.iwahoriUOperatorHom hI) s t)
-  have h2 := congrArg (fun f ↦ (f ⟨v, hv⟩ : V)) (map_mul (ρ.iwahoriUOperatorHom hI) t s)
-  simp only [mul_apply_eq_comp, coe_iwahoriUOperatorHom_apply] at h1 h2; rw [← h1, hst, h2]
+        ρ.uOperator _ hI t y = ξ t • y :=
+  hℓ.exists_uOperator_eigenvector_of_subrepresentation W₀
+    (fun s t _ _ hv ↦ ρ.uOperator_comm_iwahori hI s t hv) hxW hx_ne
 
 end Iwahori
 

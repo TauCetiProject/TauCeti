@@ -253,10 +253,13 @@ theorem exists_mem_ne_zero_forall_apply_eq_smul_of_linearMap {S : Submodule K V}
     ⟨⊤, fun _ _ _ ↦ Submodule.mem_top, let ⟨x, hx, hne⟩ := hL_ne; ⟨⟨x, hx⟩, Submodule.mem_top, hne⟩⟩
   let h (i : ι) : Module.End K M₀ := (g i).restrict (hM₀_stab i)
   have hpow : ∀ i (m : ℕ) (u : M₀),
-      (((h i - η i • 1) ^ m) u : S) = ((g i - η i • 1) ^ m) (u : S) := fun i m ↦ by
-    induction m with
-    | zero => exact fun _ ↦ rfl
-    | succ m ih => exact fun u ↦ by simp only [pow_succ', mul_apply_eq_comp]; exact ih _ ▸ rfl
+      (((h i - η i • 1) ^ m) u : S) = ((g i - η i • 1) ^ m) (u : S) := fun i m u ↦ by
+    have hM₀_sub : ∀ x ∈ M₀, (g i - η i • 1) x ∈ M₀ := fun x hx ↦
+      M₀.sub_mem (hM₀_stab i x hx) (M₀.smul_mem (η i) hx)
+    have hsub : h i - η i • 1 = (g i - η i • 1).restrict hM₀_sub := by
+      ext v
+      simp [h]
+    rw [hsub, Module.End.pow_restrict, LinearMap.restrict_apply]
   -- Fitting decomposition of `h i - η i • 1` on `M₀` forces `M₀ ≤ (g i).maxGenEigenspace (η i)`.
   have hM₀_le : ∀ i, M₀ ≤ (g i).maxGenEigenspace (η i) := fun i ↦ by
     obtain ⟨n, hn⟩ :=
@@ -279,8 +282,8 @@ theorem exists_mem_ne_zero_forall_apply_eq_smul_of_linearMap {S : Submodule K V}
     ⟨⟨⟨x₀, hx₀⟩, 0, fun h0 ↦ hx₀_ne ((congrArg (fun u : M₀ ↦ LS u.val) h0).trans (map_zero LS))⟩⟩
   have hh_gen : ∀ i, (h i).maxGenEigenspace (η i) = ⊤ := fun i ↦ eq_top_iff.mpr fun u _ ↦ by
     obtain ⟨m, -, hm⟩ := Module.End.mem_genEigenspace.mp (hM₀_le i u.property)
-    exact Module.End.mem_genEigenspace.mpr ⟨m, le_top,
-      LinearMap.mem_ker.mpr (Subtype.ext (by rw [hpow, LinearMap.mem_ker.mp hm]; rfl))⟩
+    exact Module.End.mem_genEigenspace.mpr ⟨m, le_top, LinearMap.mem_ker.mpr <| Subtype.ext <| by
+      rw [hpow, LinearMap.mem_ker.mp hm, ZeroMemClass.coe_zero]⟩
   obtain ⟨χ, v, hv_ne, hv_eig⟩ := exists_jointEigenvector_of_pairwise_commute h
     (fun i j _ ↦ LinearMap.ext fun u ↦ Subtype.ext (congrArg (· u.val) (hg_comm i j)))
     (fun i ↦ eq_top_iff.mpr (hh_gen i ▸ le_iSup (fun μ ↦ (h i).maxGenEigenspace μ) (η i)))
