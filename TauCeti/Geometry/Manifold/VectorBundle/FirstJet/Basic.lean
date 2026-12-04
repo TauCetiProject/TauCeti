@@ -66,8 +66,8 @@ change of charts.
   (`TauCeti.FirstJetBundle.coordChange_ofDeriv`).
 * `TauCeti.FirstJetBundle.jet_snd_eq_mfderiv` and `TauCeti.FirstJetBundle.jet_snd_eq_mvfderiv`:
   the derivative coordinate of `j¹s(x)` is the manifold derivative of `s` read in the
-  trivialization at `x`; equivalently, the derivative of `s` read in the chart of the total
-  space at `s x` is `u ↦ (u, A u)` for this coordinate `A`
+  trivialization at `x`. For `s` differentiable at `x`, the derivative of `s` read in the chart
+  of the total space at `s x` is `u ↦ (u, A u)` for this coordinate `A`
   (`TauCeti.FirstJetBundle.mfderiv_section_apply`). For a section `σ` of a trivial bundle it is
   `mvfderiv I σ x`
   (`TauCeti.FirstJetBundle.jet_trivial_snd_eq_mvfderiv`), so the first jet is
