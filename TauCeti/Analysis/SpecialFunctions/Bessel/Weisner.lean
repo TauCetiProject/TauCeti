@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Bessel
+public import TauCeti.Analysis.SpecialFunctions.Bessel.J
 import Mathlib.Analysis.Analytic.Binomial
 import TauCeti.Analysis.Analytic.Binomial
 import TauCeti.Analysis.SpecialFunctions.Bessel.Generating
@@ -20,8 +20,9 @@ For a complex parameter `m`, the entire function
 
 `E_m(y) = ∑ₖ (-y/4)ᵏ / (2ᵐ k! Γ(m + k + 1)) = 2⁻ᵐ ₀𝐅₁(; m + 1; -y/4)`
 
-(`Complex.besselJEntire`), where `₀𝐅₁(; b; z) = ∑ₖ zᵏ / (k! Γ(b + k))` is Mathlib's regularized
-hypergeometric function `Complex.regularizedHGFun 0 {b}`, is the even part of `J_m`:
+(`Complex.besselJEntire`, defined in `TauCeti.Analysis.SpecialFunctions.Bessel.J`), where
+`₀𝐅₁(; b; z) = ∑ₖ zᵏ / (k! Γ(b + k))` is Mathlib's regularized hypergeometric function
+`Complex.regularizedHGFun 0 {b}`, is `J_m` with the power `uᵐ` split off, as a function of `u²`:
 `J_m(u) = uᵐ E_m(u²)` for every complex `u`.
 Weisner's generating function (Miller (3.38)) weights the Bessel functions of integer order by
 the reciprocal Gamma function: for `t ≠ 0` and `‖x t‖ < 2`,
@@ -37,9 +38,6 @@ where `1 / Γ` vanishes at the poles of `Γ`, as Mathlib's `(Complex.Gamma s)⁻
 
 ## Main results
 
-* `Complex.besselJEntire`, `Complex.hasSum_besselJEntire`, `Complex.differentiable_besselJEntire`:
-  the entire function `E_m` and its power series.
-* `Complex.besselJ_eq_cpow_mul_besselJEntire`: `J_m(u) = uᵐ E_m(u²)`.
 * `Complex.hasSum_besselJ_weisner`: Weisner's generating function.
 
 ## Implementation notes
@@ -71,42 +69,6 @@ noncomputable section
 open scoped Nat
 
 namespace Complex
-
-/-- The entire function `E_m(y) = ∑ₖ (-y/4)ᵏ / (2ᵐ k! Γ(m + k + 1))`, that is
-`2⁻ᵐ ₀𝐅₁(; m + 1; -y/4)`, with `J_m(u) = uᵐ E_m(u²)` (`Complex.besselJ_eq_cpow_mul_besselJEntire`).
-Unlike `J_m`, it is entire in its argument for every complex order `m`. -/
-def besselJEntire (m y : ℂ) : ℂ :=
-  regularizedHGFun 0 {m + 1} (-y / 4) / 2 ^ m
-
-/-- `E_m(y)` is `2⁻ᵐ ₀𝐅₁(; m + 1; -y/4)`. -/
-theorem besselJEntire_def (m y : ℂ) :
-    besselJEntire m y = regularizedHGFun 0 {m + 1} (-y / 4) / 2 ^ m :=
-  (rfl)
-
-/-- The power series `E_m(y) = ∑ₖ (-y/4)ᵏ / (2ᵐ k! Γ(m + k + 1))`, which converges at every `y`,
-including at the poles of `Γ(m + k + 1)`, where the term vanishes. -/
-theorem hasSum_besselJEntire (m y : ℂ) :
-    HasSum (fun k : ℕ => (-y / 4) ^ k / (2 ^ m * k ! * Gamma (m + k + 1)))
-      (besselJEntire m y) := by
-  refine ((hasSum_regularizedHGFun (a := 0) (b := {m + 1}) (by simp) (-y / 4)).div_const
-    (2 ^ m)).congr_fun fun k => ?_
-  rw [regularizedHGFunCoeff_zero_singleton, add_right_comm]
-  ring
-
-/-- `E_m` is an entire function of its argument. -/
-theorem differentiable_besselJEntire (m : ℂ) : Differentiable ℂ (besselJEntire m) :=
-  ((differentiable_regularizedHGFun_of_card_le (by simp)).comp
-    (differentiable_id.neg.div_const 4)).div_const _
-
-/-- `J_m(u) = uᵐ E_m(u²)` for every complex order `m` and every complex `u`. -/
-theorem besselJ_eq_cpow_mul_besselJEntire (m u : ℂ) :
-    besselJ m u = u ^ m * besselJEntire m (u ^ 2) := by
-  have h2 : (2 : ℂ) ^ m ≠ 0 := by simp [cpow_eq_zero_iff]
-  have hu : u ^ m = 2 ^ m * (u / 2) ^ m := by
-    rw [← ofReal_ofNat, ← ofReal_mul_cpow (by norm_num), ofReal_ofNat,
-      mul_div_cancel₀ _ two_ne_zero]
-  rw [besselJ_def, besselJEntire_def, hu, show -u ^ 2 / 4 = -(u / 2) ^ 2 by ring]
-  field_simp
 
 /-! ### The double series -/
 
@@ -200,11 +162,11 @@ theorem hasSum_besselJ_weisner (m x t : ℂ) (ht : t ≠ 0) (hxt : ‖x * t‖ <
   -- and `-(x² + 2x/t)/4 = Y (1 + X)`.
   have hrhs : HasSum (weisnerTerm m X Y)
       ((2 + x * t) ^ m * besselJEntire m (x ^ 2 + 2 * x / t)) := by
-    have hrows := ((Equiv.prodComm ℕ ℕ).summable_iff.2 hsum).hasSum.prod_fiberwise
-      (hasSum_weisnerTerm_row m Y hX)
+    have hswap := ((Equiv.prodComm ℕ ℕ).summable_iff.2 hsum).hasSum
+    have hrows := hswap.prod_fiberwise (hasSum_weisnerTerm_row m Y hX)
     have hE := (hasSum_besselJEntire m (x ^ 2 + 2 * x / t)).mul_left ((2 + x * t) ^ m)
     have h2 : (2 + x * t) ^ m = 2 ^ m * (1 + X) ^ m := by
-      rw [← ofReal_ofNat, ← ofReal_mul_cpow (by norm_num), ofReal_ofNat, hXdef]
+      rw [← ofNat_mul_cpow, hXdef]
       congr 1
       ring
     have h2m : (2 : ℂ) ^ m ≠ 0 := by simp [cpow_eq_zero_iff]
@@ -219,7 +181,7 @@ theorem hasSum_besselJ_weisner (m x t : ℂ) (ht : t ≠ 0) (hxt : ‖x * t‖ <
       field_simp
     simp_rw [hk] at hE
     rw [hE.unique hrows]
-    exact ((Equiv.prodComm ℕ ℕ).tsum_eq (weisnerTerm m X Y)).symm ▸ hsum.hasSum
+    exact (Equiv.prodComm ℕ ℕ).hasSum_iff.1 hswap
   -- Summed along the diagonals `j - k = n`, where the Gamma factor is constant, it is the
   -- left-hand side.
   refine (hrhs.tsum_fiberwise fun p : ℕ × ℕ => (p.1 : ℤ) - p.2).congr_fun fun n => ?_
