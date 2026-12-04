@@ -23,7 +23,7 @@ and the modified logarithmic Sobolev inequalities on product spaces, yield conce
 
 Writing `ψ(t) = log E exp (t (Z - E Z))`, the entropy bound is the differential inequality
 `t ψ'(t) - ψ(t) ≤ v t² / 2`, and `ψ(t) / t → 0` as `t → 0⁺` because the right derivative of the
-cumulant generating function at `0` is the mean (`TauCeti.tendsto_cgf_div_nhdsGT`). The
+cumulant generating function at `0` is the mean (`TauCeti.tendsto_cgf_div_nhdsGT_zero`). The
 comparison lemma `TauCeti.le_mul_integral_of_differential_ineq` with `f(t) = t` and constant
 right side `v / 2` then gives `ψ(t) ≤ v t² / 2`.
 
@@ -87,7 +87,7 @@ theorem cgf_le_of_entropy_le [IsProbabilityMeasure μ] (hX : Integrable X μ) {v
       ((hasDerivAt_id' s).mul_const m)
     rwa [one_mul, ← hcgf] at this
   have hlim : Tendsto (fun s ↦ (cgf X μ s - s * m) / s) (𝓝[>] 0) (𝓝 0) := by
-    have h := (tendsto_cgf_div_nhdsGT hX one_pos (by simpa using hint 1 one_pos)).sub_const m
+    have h := (tendsto_cgf_div_nhdsGT_zero hX one_pos (by simpa using hint 1 one_pos)).sub_const m
     rw [sub_self] at h
     refine (tendsto_congr' ?_).1 h
     filter_upwards [self_mem_nhdsWithin] with s (hs : 0 < s)

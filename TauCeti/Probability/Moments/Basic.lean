@@ -76,8 +76,8 @@ This file supplements Mathlib's basic API for moments and moment-generating func
   `exp (E (exp (t * Y) - t * Y - 1))`.
 * `TauCeti.exp_mul_integral_le_mgf`: Jensen's inequality `exp (t E X) ≤ E exp (t X)` under a
   probability measure.
-* `TauCeti.tendsto_mgf_sub_one_div_nhdsGT` and `TauCeti.tendsto_cgf_div_nhdsGT`: the right
-  derivatives of the moment and cumulant generating functions at `0` are the mean, when
+* `TauCeti.tendsto_mgf_sub_one_div_nhdsGT_zero` and `TauCeti.tendsto_cgf_div_nhdsGT_zero`: the
+  right derivatives of the moment and cumulant generating functions at `0` are the mean, when
   `exp (t₀ X)` is integrable for some `t₀ > 0`, with no exponential moment at negative arguments.
 -/
 
@@ -409,7 +409,7 @@ open scoped Topology
 theorem exp_mul_integral_le_mgf [IsProbabilityMeasure μ] (hX : Integrable X μ) {t : ℝ}
     (hexp : Integrable (fun ω ↦ exp (t * X ω)) μ) :
     exp (t * ∫ ω, X ω ∂μ) ≤ mgf X μ t := by
-  rw [← integral_const_mul]
+  rw [← integral_const_mul, mgf]
   exact ConvexOn.map_integral_le convexOn_exp continuous_exp.continuousOn isClosed_univ
     (Eventually.of_forall fun _ ↦ mem_univ _) (hX.const_mul t) hexp
 
@@ -417,8 +417,8 @@ theorem exp_mul_integral_le_mgf [IsProbabilityMeasure μ] (hX : Integrable X μ)
 `(E exp (t X) - 1) / t → E X` as `t → 0⁺`, under a probability measure, for an integrable `X`
 with `exp (t₀ X)` integrable for some `t₀ > 0`. Nothing is assumed for `t < 0`, so `0` need not
 lie in the interior of `integrableExpSet X μ`. -/
-theorem tendsto_mgf_sub_one_div_nhdsGT [IsProbabilityMeasure μ] (hX : Integrable X μ) {t₀ : ℝ}
-    (ht₀ : 0 < t₀) (hexp : Integrable (fun ω ↦ exp (t₀ * X ω)) μ) :
+theorem tendsto_mgf_sub_one_div_nhdsGT_zero [IsProbabilityMeasure μ] (hX : Integrable X μ)
+    {t₀ : ℝ} (ht₀ : 0 < t₀) (hexp : Integrable (fun ω ↦ exp (t₀ * X ω)) μ) :
     Tendsto (fun t ↦ (mgf X μ t - 1) / t) (𝓝[>] 0) (𝓝 (∫ ω, X ω ∂μ)) := by
   have hint (t : ℝ) (ht : t ∈ Ioc 0 t₀) : Integrable (fun ω ↦ exp (t * X ω)) μ :=
     integrable_exp_mul_of_nonneg_of_le hexp ht.1.le ht.2
@@ -426,8 +426,8 @@ theorem tendsto_mgf_sub_one_div_nhdsGT [IsProbabilityMeasure μ] (hX : Integrabl
   set F : ℝ → Ω → ℝ := fun t ω ↦ t⁻¹ * (exp (t * X ω) - 1) with hF
   have hquot : ∀ᶠ t in 𝓝[>] (0 : ℝ), (mgf X μ t - 1) / t = ∫ ω, F t ω ∂μ := by
     filter_upwards [Ioc_mem_nhdsGT ht₀] with t ht
-    rw [hF, integral_const_mul, integral_sub (hint t ht) (integrable_const 1),
-      integral_const, probReal_univ, one_smul, mgf, div_eq_inv_mul]
+    simp [hF, mgf, integral_sub (hint t ht) (integrable_const 1), integral_const_mul,
+      div_eq_inv_mul]
   refine (tendsto_congr' hquot).2 <| tendsto_integral_filter_of_dominated_convergence
     (fun ω ↦ |X ω| + t₀⁻¹ * |exp (t₀ * X ω) - 1|) ?_ ?_
     (hX.abs.add ((hexp.sub (integrable_const 1)).abs.const_mul _)) ?_
@@ -442,16 +442,10 @@ theorem tendsto_mgf_sub_one_div_nhdsGT [IsProbabilityMeasure μ] (hX : Integrabl
       rw [← div_eq_inv_mul, le_div_iff₀ ht.1]
       linarith [add_one_le_exp (t * X ω)]
     have hup : F t ω ≤ t₀⁻¹ * (exp (t₀ * X ω) - 1) := by
-      -- Convexity of `exp` between `0` and `t₀ X ω`, with weight `t / t₀` on the latter.
-      have h := convexOn_exp.2 (mem_univ 0) (mem_univ (t₀ * X ω))
-        (sub_nonneg.2 ((div_le_one ht₀).2 ht.2)) (div_nonneg ht.1.le ht₀.le)
-        (sub_add_cancel 1 (t / t₀))
-      have heq : t / t₀ * (t₀ * X ω) = t * X ω := by field_simp
-      simp only [smul_eq_mul, mul_zero, zero_add, exp_zero, mul_one, heq] at h
-      simp only [hF]
-      rw [inv_mul_le_iff₀ ht.1]
-      have : t * (t₀⁻¹ * (exp (t₀ * X ω) - 1)) = t / t₀ * exp (t₀ * X ω) - t / t₀ := by ring
-      linarith
+      -- Secant slopes from `0` of the convex function `s ↦ exp (s X ω)` increase.
+      have h := (convexOn_exp.comp_linearMap (LinearMap.mulRight ℝ (X ω))).secant_mono
+        (a := 0) trivial trivial trivial ht.1.ne' ht₀.ne' ht.2
+      simpa [hF, div_eq_inv_mul] using h
     rw [Real.norm_eq_abs, abs_le]
     have := le_abs_self (exp (t₀ * X ω) - 1)
     have := mul_le_mul_of_nonneg_left this (inv_nonneg.2 ht₀.le)
@@ -465,14 +459,14 @@ theorem tendsto_mgf_sub_one_div_nhdsGT [IsProbabilityMeasure μ] (hX : Integrabl
 /-- The right derivative of the cumulant generating function at `0` is the mean:
 `cgf X μ t / t → E X` as `t → 0⁺`, under a probability measure, for an integrable `X` with
 `exp (t₀ X)` integrable for some `t₀ > 0`. -/
-theorem tendsto_cgf_div_nhdsGT [IsProbabilityMeasure μ] (hX : Integrable X μ) {t₀ : ℝ}
+theorem tendsto_cgf_div_nhdsGT_zero [IsProbabilityMeasure μ] (hX : Integrable X μ) {t₀ : ℝ}
     (ht₀ : 0 < t₀) (hexp : Integrable (fun ω ↦ exp (t₀ * X ω)) μ) :
     Tendsto (fun t ↦ cgf X μ t / t) (𝓝[>] 0) (𝓝 (∫ ω, X ω ∂μ)) := by
   have hint (t : ℝ) (ht : t ∈ Ioc 0 t₀) : Integrable (fun ω ↦ exp (t * X ω)) μ :=
     integrable_exp_mul_of_nonneg_of_le hexp ht.1.le ht.2
   -- `t E X ≤ cgf X μ t ≤ mgf X μ t - 1`, by Jensen and `log x ≤ x - 1`.
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
-    (tendsto_mgf_sub_one_div_nhdsGT hX ht₀ hexp) ?_ ?_ <;>
+    (tendsto_mgf_sub_one_div_nhdsGT_zero hX ht₀ hexp) ?_ ?_ <;>
     filter_upwards [Ioc_mem_nhdsGT ht₀] with t ht
   · rw [le_div_iff₀ ht.1, cgf, mul_comm, ← log_exp (t * _)]
     exact log_le_log (exp_pos _) (exp_mul_integral_le_mgf hX (hint t ht))
