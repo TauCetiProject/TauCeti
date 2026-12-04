@@ -23,9 +23,9 @@ The **inverse Cartier operator** is the ring homomorphism
 so that `C⁻¹ (a db₁ ∧ ⋯ ∧ dbₙ) = [a ^ p b₁ ^ (p - 1) ⋯ bₙ ^ (p - 1) db₁ ∧ ⋯ ∧ dbₙ]`. The value
 `a ^ p` is closed because `d (a ^ p) = p a ^ (p - 1) da = 0`, and every form `b ^ (p - 1) db` is
 closed. The map `db ↦ [b ^ (p - 1) db]` is additive only in cohomology: the defect
-`(b + c) ^ (p - 1) d(b + c) - b ^ (p - 1) db - c ^ (p - 1) dc` is the differential of the divided
-binomial expansion `((b + c) ^ p - b ^ p - c ^ p) / p`
-(`Derivation.exists_apply_eq_add_pow_sub_one_smul_sub`). It satisfies the Leibniz rule for the
+`(b + c) ^ (p - 1) d(b + c) - b ^ (p - 1) db - c ^ (p - 1) dc` is the differential of a function
+(`Derivation.exists_apply_eq_add_pow_sub_one_smul_sub`); informally, of the divided binomial
+expansion `((b + c) ^ p - b ^ p - c ^ p) / p`. It satisfies the Leibniz rule for the
 action `s • [ω] = [s ^ p ω]` of `S` on cohomology, so it descends to `Ω[S⁄R]`, and the classes of
 closed `1`-forms square to zero, so it extends multiplicatively to all of `Ω•`. The operator is
 semilinear along the Frobenius of `S` and maps `n`-forms to cohomology classes of degree `n`.
@@ -49,8 +49,9 @@ isomorphism.
 ## Main results
 
 * `TauCeti.KaehlerDeRham.inverseCartier_algebraMap`, `TauCeti.KaehlerDeRham.inverseCartier_ι_D`:
-  `C⁻¹ a = [a ^ p]` and `C⁻¹ (db) = [b ^ (p - 1) db]`; together with multiplicativity they
-  determine `C⁻¹`.
+  `C⁻¹ a = [a ^ p]` and `C⁻¹ (db) = [b ^ (p - 1) db]`.
+* `TauCeti.KaehlerDeRham.eq_inverseCartier`: these values determine `C⁻¹` among ring
+  homomorphisms.
 * `TauCeti.KaehlerDeRham.inverseCartier_smul`: `C⁻¹` is semilinear along the Frobenius of `S`.
 * `TauCeti.KaehlerDeRham.inverseCartier_mem_cohomologyGrading`: `C⁻¹` maps `n`-forms to classes
   of degree `n`.
@@ -167,8 +168,7 @@ private noncomputable def oneFormClass : Ω[S⁄R] →ₗ[ℤ] (isDGAlgebra R S)
       (fun b c ↦ by
         simp [preOneFormClass_single, powSubOneClass_add])
       (fun b c ↦ by
-        rw [map_sub, map_add, preOneFormClass_single, preOneFormClass_single,
-          preOneFormClass_single, map_one, one_mul, powSubOneClass_mul, sub_self])
+        simp [preOneFormClass_single, powSubOneClass_mul])
       (fun r ↦ by
         rw [preOneFormClass_single, map_one, one_mul, powSubOneClass]
         exact quotientMk_eq_zero_of_coe_eq_zero (by simp))
@@ -268,6 +268,17 @@ theorem inverseCartier_ι_D (b : S) :
       Ideal.Quotient.mk _ ⟨_, pow_smul_ι_D_mem_cycles (R := R) b (p - 1)⟩ := by
   rw [inverseCartier_ι, oneFormClass_D, powSubOneClass]
 
+/-- **Uniqueness of the inverse Cartier operator**: a ring homomorphism
+`⋀_S Ω[S⁄R] → H(⋀_S Ω[S⁄R])` with `a ↦ [a ^ p]` and `db ↦ [b ^ (p - 1) db]` is `C⁻¹`. -/
+theorem eq_inverseCartier {f : ExteriorAlgebra S Ω[S⁄R] →+* (isDGAlgebra R S).Cohomology}
+    (h_algebraMap : ∀ a : S, f (algebraMap S (ExteriorAlgebra S Ω[S⁄R]) a) = Ideal.Quotient.mk _
+      ⟨_, algebraMap_pow_mem_cycles (R := R) (CharP.cast_eq_zero S p) a⟩)
+    (h_ι_D : ∀ b : S, f (ExteriorAlgebra.ι S (D R S b)) =
+      Ideal.Quotient.mk _ ⟨_, pow_smul_ι_D_mem_cycles (R := R) b (p - 1)⟩) :
+    f = inverseCartier p R S :=
+  ringHom_ext (fun a ↦ by rw [h_algebraMap, inverseCartier_algebraMap])
+    fun b ↦ by rw [h_ι_D, inverseCartier_ι_D]
+
 /-- The inverse Cartier operator is semilinear along the Frobenius of `S`:
 `C⁻¹ (a • x) = [a ^ p] * C⁻¹ x`. -/
 theorem inverseCartier_smul (a : S) (x : ExteriorAlgebra S Ω[S⁄R]) :
@@ -313,10 +324,14 @@ def logarithmicForms (n : ℕ) : AddSubgroup (ExteriorAlgebra S Ω[S⁄R]) where
     exact quotientMk_eq_zero_of_coe_eq_zero rfl⟩
   add_mem' := by
     rintro ω₁ ω₂ ⟨h₁, hc₁, he₁⟩ ⟨h₂, hc₂, he₂⟩
-    exact ⟨add_mem h₁ h₂, add_mem hc₁ hc₂, by rw [map_add, ← he₁, ← he₂, ← map_add]; rfl⟩
+    refine ⟨add_mem h₁ h₂, add_mem hc₁ hc₂, ?_⟩
+    rw [map_add, ← he₁, ← he₂, ← map_add]
+    exact congrArg _ (Subtype.ext (Subalgebra.coe_add _ ⟨ω₁, hc₁⟩ ⟨ω₂, hc₂⟩).symm)
   neg_mem' := by
     rintro ω ⟨h, hc, he⟩
-    exact ⟨neg_mem h, neg_mem hc, by rw [map_neg, ← he, ← map_neg]; rfl⟩
+    refine ⟨neg_mem h, neg_mem hc, ?_⟩
+    rw [map_neg, ← he, ← map_neg]
+    exact congrArg _ (Subtype.ext (Subalgebra.coe_neg ⟨ω, hc⟩).symm)
 
 /-- Membership in the logarithmic `n`-forms: an `n`-form that is closed and whose cohomology
 class is its image under the inverse Cartier operator. -/

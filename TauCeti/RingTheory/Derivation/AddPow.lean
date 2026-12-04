@@ -18,11 +18,12 @@ import TauCeti.Algebra.MvPolynomial.PDeriv
 Let `p` be a prime and `D` a derivation out of a commutative ring `S`. The map
 `b ↦ b ^ (p - 1) • D b` is not additive, but its failure to be additive is itself a derivative:
 
-`(b + c) ^ (p - 1) • D (b + c) - b ^ (p - 1) • D b - c ^ (p - 1) • D c = D q`,
+`(b + c) ^ (p - 1) • D (b + c) - b ^ (p - 1) • D b - c ^ (p - 1) • D c = D q`
 
-where `q = ((b + c) ^ p - b ^ p - c ^ p) / p` is the divided binomial expansion
-`∑_{0 < i < p} (p choose i) / p • b ^ i * c ^ (p - i)`, an integral polynomial in `b` and `c`.
-The proof produces `q` as `Q(b, c)` for the integral polynomial `Q` with
+for some `q` in `S`. Informally, `q` is the divided binomial expansion
+`((b + c) ^ p - b ^ p - c ^ p) / p = ∑_{0 < i < p} (p choose i) / p • b ^ i * c ^ (p - i)`, an
+integral polynomial in `b` and `c`. The proof produces `q` as `Q(b, c)` for the integral
+polynomial `Q` with
 `p Q = (X₀ + X₁) ^ p - X₀ ^ p - X₁ ^ p`, whose partial derivatives are
 `(X₀ + X₁) ^ (p - 1) - X₀ ^ (p - 1)` and `(X₀ + X₁) ^ (p - 1) - X₁ ^ (p - 1)` because
 `ℤ[X₀, X₁]` is a domain.
@@ -71,8 +72,10 @@ private theorem exists_pderiv_eq (p : ℕ) [hp : Fact p.Prime] :
 
 /-- **The additivity defect of `b ↦ b ^ (p - 1) • D b` is exact.** For a prime `p`, a derivation
 `D` and elements `b`, `c`, the difference
-`(b + c) ^ (p - 1) • D (b + c) - b ^ (p - 1) • D b - c ^ (p - 1) • D c` is the derivative of an
-element, namely of the divided binomial expansion `((b + c) ^ p - b ^ p - c ^ p) / p`. -/
+`(b + c) ^ (p - 1) • D (b + c) - b ^ (p - 1) • D b - c ^ (p - 1) • D c` is the derivative of some
+element of `S`. Informally, that element is the divided binomial expansion
+`((b + c) ^ p - b ^ p - c ^ p) / p`, read as an integral polynomial in `b` and `c`; the statement
+asserts only existence. -/
 theorem exists_apply_eq_add_pow_sub_one_smul_sub (p : ℕ) [Fact p.Prime] (D : Derivation R S M)
     (b c : S) : ∃ q : S, D q =
       (b + c) ^ (p - 1) • D (b + c) - b ^ (p - 1) • D b - c ^ (p - 1) • D c := by
