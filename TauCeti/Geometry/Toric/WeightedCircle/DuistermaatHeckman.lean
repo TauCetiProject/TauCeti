@@ -11,6 +11,7 @@ import Mathlib.Analysis.Complex.Isometry
 import Mathlib.MeasureTheory.Function.JacobianOneDim
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
+import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
 
 /-!
@@ -114,16 +115,13 @@ private theorem lintegral_apply_prodMk_eq_norm [NeZero a] {F : ℂ × ℂ → �
     (hinv : ∀ u z, F (weightedRotation a b u z) = F z) (z₁ : ℂ) :
     ∫⁻ z₂, F (z₁, z₂) = ∫⁻ w, F ((‖z₁‖ : ℂ), w) := by
   set u := Circle.exp (-(Complex.arg z₁ / a))
-  have hpow : (u : ℂ) ^ a = Complex.exp (-(Complex.arg z₁ * Complex.I)) := by
-    have haC : (a : ℂ) ≠ 0 := by exact_mod_cast NeZero.ne a
-    rw [Circle.coe_exp, ← Complex.exp_natCast_mul]
+  have hpow : u ^ a = Circle.exp (-Complex.arg z₁) := by
+    have ha' : (a : ℝ) ≠ 0 := by exact_mod_cast NeZero.ne a
+    rw [← Circle.exp_natCast_mul]
     congr 1
-    push_cast
     field_simp
   have hua : (u : ℂ) ^ a * z₁ = ‖z₁‖ := by
-    rw [hpow]
-    nth_rewrite 2 [← z₁.norm_mul_exp_arg_mul_I]
-    rw [mul_left_comm, ← Complex.exp_add, neg_add_cancel, Complex.exp_zero, mul_one]
+    rw [← Circle.coe_pow, hpow, Circle.exp_neg_arg_mul_self]
   calc ∫⁻ z₂, F (z₁, z₂) = ∫⁻ z₂, F ((‖z₁‖ : ℂ), rotation (u ^ b) z₂) := by
         refine lintegral_congr fun z₂ ↦ ?_
         rw [← hinv u (z₁, z₂), rotation_apply, Circle.coe_pow]
