@@ -60,8 +60,11 @@ Over a point, such as `M = PUnit`, the matching condition is empty and every pro
 over a point exists for every choice of regular loci, with the thickenings, groups, obstruction
 spaces and virtual dimension `d₁ + d₂` of the product atlas: it is cut down by no equation.
 
-The local orientability of the fiber product, the inclusion of its deformation pairs into those of
-the product, and the supported Gysin map relating the two virtual classes are not treated here.
+The local orientability of the fiber product is proved in
+`TauCeti.Topology.ImplicitAtlas.LocallyOrientable.FiberProduct`
+(`TauCeti.ImplicitAtlas.IsLocallyOrientable.fiberProd`). The inclusion of its deformation pairs
+into those of the product and the supported Gysin map relating the two virtual classes are not
+treated here.
 
 ## References
 
