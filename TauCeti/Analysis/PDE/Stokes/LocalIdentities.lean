@@ -131,12 +131,27 @@ theorem _root_.Filter.EventuallyEq.velocityGradient {u v : (ι → ℝ) → ι �
     (h : u =ᶠ[𝓝 x] v) : velocityGradient u =ᶠ[𝓝 x] velocityGradient v :=
   h.eventuallyEq_nhds.mono fun _ hy => hy.velocityGradient_eq
 
+/-- The `velocityGradient` of the zero velocity field is zero at every point. -/
+@[simp]
+theorem velocityGradient_zero (x : ι → ℝ) : velocityGradient 0 x = 0 := by
+  ext i j
+  simp only [velocityGradient_apply, fderiv_zero, zero_apply, Pi.zero_apply,
+    Matrix.zero_apply]
+
 /-- The velocity gradient is additive on fields differentiable at the point. -/
 theorem velocityGradient_add {u v : (ι → ℝ) → ι → ℝ} {x : ι → ℝ} (hu : DifferentiableAt ℝ u x)
     (hv : DifferentiableAt ℝ v x) :
     velocityGradient (u + v) x = velocityGradient u x + velocityGradient v x := by
   rw [velocityGradient, velocityGradient, velocityGradient, fderiv_add hu hv,
     ContinuousLinearMap.toLinearMap_add, map_add]
+
+/-- The `velocityGradient` of a finite sum is the sum of the velocity gradients at a point
+where each summand is differentiable. -/
+theorem velocityGradient_finsetSum {κ : Type*} {s : Finset κ} {x : ι → ℝ}
+    {u : κ → (ι → ℝ) → ι → ℝ} (hu : ∀ a ∈ s, DifferentiableAt ℝ (u a) x) :
+    velocityGradient (∑ a ∈ s, u a) x = ∑ a ∈ s, velocityGradient (u a) x := by
+  ext i j
+  simp only [velocityGradient_apply, fderiv_sum hu, sum_apply, Matrix.sum_apply, Finset.sum_apply]
 
 /-- The velocity gradient commutes with subtraction of fields differentiable at the point. -/
 theorem velocityGradient_sub {u v : (ι → ℝ) → ι → ℝ} {x : ι → ℝ} (hu : DifferentiableAt ℝ u x)
@@ -159,6 +174,12 @@ noncomputable def stress (μ : ℝ) (u : (ι → ℝ) → ι → ℝ) (p : (ι �
 
 theorem stress_def (μ : ℝ) (u : (ι → ℝ) → ι → ℝ) (p : (ι → ℝ) → ℝ) (x : ι → ℝ) :
     stress μ u p x = newtonianStress μ (p x) (velocityGradient u x) := (rfl)
+
+/-- The `stress` field of zero velocity and pressure vanishes at any viscosity `μ`. -/
+@[simp]
+theorem stress_zero (μ : ℝ) : stress μ (0 : (ι → ℝ) → ι → ℝ) 0 = 0 :=
+  funext fun x => by
+    simp only [stress_def, Pi.zero_apply, velocityGradient_zero, newtonianStress_zero]
 
 @[simp]
 theorem transpose_stress (μ : ℝ) (u : (ι → ℝ) → ι → ℝ) (p : (ι → ℝ) → ℝ) (x : ι → ℝ) :
@@ -186,11 +207,7 @@ theorem stress_finsetSum {κ : Type*} (μ : ℝ) {s : Finset κ} {x : ι → ℝ
     {u : κ → (ι → ℝ) → ι → ℝ} {p : κ → (ι → ℝ) → ℝ}
     (hu : ∀ a ∈ s, DifferentiableAt ℝ (u a) x) :
     stress μ (∑ a ∈ s, u a) (∑ a ∈ s, p a) x = ∑ a ∈ s, stress μ (u a) (p a) x := by
-  have hgrad : velocityGradient (∑ a ∈ s, u a) x = ∑ a ∈ s, velocityGradient (u a) x := by
-    ext i j
-    simp only [velocityGradient_apply, fderiv_sum hu, sum_apply,
-      Matrix.sum_apply, Finset.sum_apply]
-  simp only [stress_def, Finset.sum_apply, hgrad, newtonianStress_sum]
+  simp only [stress_def, Finset.sum_apply, velocityGradient_finsetSum hu, newtonianStress_sum]
 
 /-- The stress commutes with subtraction in the pair `(u, p)` at a point where both velocities
 are differentiable. -/
@@ -264,6 +281,13 @@ structure IsStokesSolutionAt (μ : ℝ) (u : (ι → ℝ) → ι → ℝ) (p : (
   /-- The incompressibility condition `div u = 0` at `x`. -/
   trace_velocityGradient_eq_zero : (velocityGradient u x).trace = 0
 
+/-- Zero velocity, pressure and body force satisfy `IsStokesSolutionAt` at any point `x` and
+viscosity `μ`. -/
+theorem IsStokesSolutionAt.zero (μ : ℝ) (x : ι → ℝ) : IsStokesSolutionAt μ 0 0 0 x := by
+  refine ⟨funext fun i => ?_, ?_⟩
+  · simp [stressDivergence_apply]
+  · simp
+
 /-- Two pointwise Stokes solutions at the same viscosity can be added if their velocities
 are differentiable near `x` and their stress entries are differentiable at `x`. -/
 theorem IsStokesSolutionAt.add {μ : ℝ} {u v f g : (ι → ℝ) → ι → ℝ}
@@ -310,14 +334,7 @@ theorem IsStokesSolutionAt.finsetSum {κ : Type*} {μ : ℝ} {x : ι → ℝ} {s
     IsStokesSolutionAt μ (∑ a ∈ s, u a) (∑ a ∈ s, p a) (∑ a ∈ s, f a) x := by
   classical
   induction s using Finset.induction_on with
-  | empty =>
-    simp only [Finset.sum_empty]
-    have hgrad (y : ι → ℝ) : velocityGradient 0 y = 0 := by
-      ext i j
-      simp
-    have hstress : stress μ (0 : (ι → ℝ) → ι → ℝ) 0 = 0 :=
-      funext fun y => by simp [stress_def, hgrad]
-    refine ⟨funext fun i => by simp [hstress], by simp [hgrad]⟩
+  | empty => simpa only [Finset.sum_empty] using IsStokesSolutionAt.zero μ x
   | @insert a s ha ih =>
     simp only [Finset.forall_mem_insert] at h hu hσ
     have hnear : ∀ᶠ y in 𝓝 x, ∀ b ∈ s, DifferentiableAt ℝ (u b) y :=
