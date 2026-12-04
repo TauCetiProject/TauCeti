@@ -175,7 +175,8 @@ theorem inv_ofFun_const_mul_nonArchimedeanWord_eq_none {t : Λ}
   rw [mul_eq_none_iff, ← not_exists,
     exists_isMul_inv_left_iff (isReduced_ofFun_const t x) (isReduced_nonArchimedeanWord t x y),
     common_prefix_lengths_nonArchimedeanWord_eq_range ht' hxy]
-  exact TauCeti.Order.not_exists_isGreatest_range_succ_iterate fun n => not_isMax_of_lt (ht' n)
+  exact TauCeti.Order.exists_isGreatest_range_succ_iterate_iff.not.2
+    (not_exists.2 fun n => not_isMax_of_lt (ht' n))
 
 /-- Whenever `Λ` is non-Archimedean and `X` is nonempty, multiplication on reduced `Λ`-words is not
 total: there exist reduced words `u` and `v` whose product `u.mul v` is undefined. -/

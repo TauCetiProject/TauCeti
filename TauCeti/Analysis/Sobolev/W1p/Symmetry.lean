@@ -127,7 +127,7 @@ theorem W1p.setIntegral_inner_gradient_mul_inner_gradient_comm [BorelSpace E] {q
     refine integral_congr_ae ?_
     filter_upwards [W1p.gradient_ofTestFunctionₗ (mu := μ) (Omega := Ω) (p := q) φ ▸
       gradientTestFunctionLp_apply_ae (mu := μ) q φ] with x hx
-    rw [hx, TestFunction.lineDeriv_eq_fderiv, smul_eq_mul, mul_comm, inner_gradient_left]
+    rw [hx, TestFunction.lineDeriv_eq_fderiv _ le_top, smul_eq_mul, mul_comm, inner_gradient_left]
   simp only [Set.mem_ofPred_eq, hφ]
   exact W1p.integral_lineDeriv_smul_inner_gradient_comm f φ w v
 

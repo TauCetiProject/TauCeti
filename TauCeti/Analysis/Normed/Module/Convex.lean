@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Module.Convex
 public import Mathlib.Topology.Algebra.Module.Basic
+import Mathlib.Analysis.Normed.Affine.AddTorsor
 import TauCeti.Analysis.Convex.Topology
 
 /-!
@@ -26,11 +27,13 @@ for `0 < t ≤ 1` (`TauCeti.closedBall_add_smul_sub_subset_interior_of_forall_st
 set `K` has its closed `δ`-thickening inside `ball z (r / 2)` and `t * (dist x z + r / 2) ≤ δ`,
 that translated closed ball either lies in `interior s` or is disjoint from `K`
 (`TauCeti.closedBall_add_smul_sub_subset_interior_or_disjoint_of_forall_starConvex`). For a
-convex set containing `ball x r`, this yields `Convex.ball_add_smul_sub_subset`. For a convex set
-`s` containing `ball z ρ` and a point `x ∈ closure s`, the homothety with centre `x` and ratio
-`r / R`, for `‖z - x‖ + ρ ≤ R` and `0 ≤ r ≤ R`, sends `ball z ρ` into `interior s ∩ ball x r`
-(`Convex.ball_add_smul_sub_subset_interior_inter_ball`), and when `x` is not interior the
-homothety with the opposite ratio sends it into `sᶜ ∩ ball x r`
+convex set containing `ball x r`, this yields `Convex.ball_add_smul_sub_subset`. A set star-convex
+at a single point `x` and containing `ball c r` contains the image of that ball under every
+homothety with centre `x` and ratio `0 ≤ t ≤ 1` (`StarConvex.ball_add_smul_sub_subset`). For a
+convex set `s` containing `ball z ρ` and a point `x ∈ closure s`, the homothety with centre `x`
+and ratio `r / R`, for `‖z - x‖ + ρ ≤ R` and `0 ≤ r ≤ R`, sends `ball z ρ` into
+`interior s ∩ ball x r` (`Convex.ball_add_smul_sub_subset_interior_inter_ball`), and when `x` is
+not interior the homothety with the opposite ratio sends it into `sᶜ ∩ ball x r`
 (`Convex.ball_sub_smul_sub_subset_compl_inter_ball`).
 
 Similarly, in a proper real normed space, if a set `Ω` is star-convex about every point of
@@ -182,6 +185,24 @@ theorem Convex.ball_add_smul_sub_subset {E : Type*} [SeminormedAddCommGroup E] [
     (ht₀ : 0 ≤ t) (ht : t ≤ 1) : Metric.ball (x + t • (y - x)) ((1 - t) * r) ⊆ s :=
   (TauCeti.ball_add_smul_sub_subset_interior_of_forall_starConvex
     (fun _ hz => hs.starConvex (hball hz)) (subset_closure hy) ht₀ ht).trans interior_subset
+
+/-- A set star-convex at `x` and containing the ball `ball c r` contains the ball of radius
+`t * r` about `x + t • (c - x)` for every `0 ≤ t ≤ 1`, the image of `ball c r` under the homothety
+with centre `x` and ratio `t`. -/
+theorem StarConvex.ball_add_smul_sub_subset {E : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace ℝ E] {s : Set E} {x c : E} {r t : ℝ} (hs : StarConvex ℝ x s)
+    (hball : Metric.ball c r ⊆ s) (ht₀ : 0 ≤ t) (ht : t ≤ 1) :
+    Metric.ball (x + t • (c - x)) (t * r) ⊆ s := by
+  rcases ht₀.eq_or_lt with rfl | ht₀
+  · simp
+  -- The ball is the image of `ball c r` under the homothety with centre `x` and ratio `t`.
+  have h := Metric.image_homothety_ball c x r ht₀.ne'
+  simp only [Real.norm_of_nonneg ht₀.le, AffineMap.homothety_apply, vsub_eq_sub, vadd_eq_add,
+    add_comm _ x] at h
+  rw [← h]
+  rintro _ ⟨z, hz, rfl⟩
+  simpa only [AffineMap.homothety_apply, vsub_eq_sub, vadd_eq_add, add_comm _ x] using
+    hs.add_smul_sub_mem (hball hz) ht₀.le ht
 
 /-- A convex combination stays in the set when the weighted displacement of one
 point fits inside the weighted ball around the other point. -/

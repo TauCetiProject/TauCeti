@@ -46,6 +46,8 @@ these natural numbers is zero.
   `TauCeti.neg_one_pow_mul_fwdDiff_iter_eq_alternating_sum`: the ring-valued forms.
 * `TauCeti.fwdDiff_nsmul_eq_sum`: a difference with step `m • h` as a sum of `m` translated
   differences with step `h`.
+* `TauCeti.fwdDiff_iter_nsmul_eq_sum`: an iterated difference with step `m • h` as a sum of
+  `m ^ r` translated iterated differences with step `h`.
 * `TauCeti.sum_neg_one_pow_mul_choose_succ`: the successor step for alternating binomial sums.
 * `TauCeti.fwdDiff_iter_smul`: the discrete Leibniz rule, with the second factor shifted by
   the order of the difference on the first factor.
@@ -94,6 +96,27 @@ theorem fwdDiff_nsmul_eq_sum (F : M → G) (m : ℕ) (h x : M) :
   have hsum := Finset.sum_range_sub (fun i ↦ F (x + i • h)) m
   simp only [zero_smul, add_zero, succ_nsmul, ← add_assoc] at hsum
   simpa only [fwdDiff] using hsum.symm
+
+/-- An iterated forward difference with step `m • h` is a sum of `m ^ r` translates of the one with
+step `h`: `Δ_{m h}^r F (x) = ∑_{i ∈ {0, …, m - 1}^r} Δ_h^r F (x + (i₁ + ⋯ + iᵣ) h)`. The shifts
+`(i₁ + ⋯ + iᵣ) h` take only the `r (m - 1) + 1` values `k h` with `k ≤ r (m - 1)`. -/
+theorem fwdDiff_iter_nsmul_eq_sum (F : M → G) (m r : ℕ) (h x : M) :
+    Δ_[m • h]^[r] F x = ∑ i : Fin r → Fin m, Δ_[h]^[r] F (x + (∑ j, (i j : ℕ)) • h) := by
+  induction r generalizing F x with
+  | zero => simp
+  | succ r ih =>
+    have hstep : Δ_[m • h] F = ∑ a ∈ Finset.range m, fun y ↦ Δ_[h] F (y + a • h) := by
+      ext y
+      rw [fwdDiff_nsmul_eq_sum, Finset.sum_apply]
+    -- split a tuple in `Fin (r + 1) → Fin m` into its first entry `a` and the remaining tuple
+    rw [Function.iterate_succ_apply, hstep, fwdDiff_iter_finsetSum, Finset.sum_apply,
+      ← Fin.sum_univ_eq_sum_range (fun a : ℕ ↦ Δ_[m • h]^[r] (fun y ↦ Δ_[h] F (y + a • h)) x),
+      ← (Fin.consEquiv fun _ ↦ Fin m).sum_comp, Fintype.sum_prod_type]
+    refine Fintype.sum_congr _ _ fun a ↦ ?_
+    rw [fwdDiff_iter_comp_add, ih]
+    refine Fintype.sum_congr _ _ fun i ↦ ?_
+    simp [Fin.sum_univ_succ, add_nsmul, add_assoc, add_comm ((a : ℕ) • h),
+      Function.iterate_succ_apply]
 
 section Ring
 

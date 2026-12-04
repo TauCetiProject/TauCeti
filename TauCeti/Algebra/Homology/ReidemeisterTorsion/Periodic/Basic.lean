@@ -308,7 +308,7 @@ theorem map_parityTorsion
   let b (i j : ZMod 2) := boundaryBasisSemilinearMap φ (hd i j) (chosenBoundaryBasis C c i j)
   have hs (i j : ZMod 2) (l) :
       (D.d i j).hom ((c i).semilinearMap φ (e i) (chosenBoundaryLift C c i j l)) = b i j l := by
-    rw [coe_boundaryBasisSemilinearMap, Basis.semilinearMap_comp_apply_of_toMatrix_eq (hd i j),
+    rw [coe_boundaryBasisSemilinearMap, LinearMap.toMatrix_eq_map_toMatrix_iff.1 (hd i j),
       chosenBoundaryLift_spec]
   rw [parityTorsion_eq h (chosenBoundaryBasis C c 1 0) (chosenBoundaryBasis C c 0 1) _
       (chosenBoundaryLift_spec C c 0 1) _ (chosenBoundaryLift_spec C c 1 0),

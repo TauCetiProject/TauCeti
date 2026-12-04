@@ -183,7 +183,7 @@ theorem existsUnique_baseChange_eq_iff_forall_map_mem (W : Submodule L (L ⊗[k]
       ∀ σ : L ≃ₐ[k] L, ∀ x ∈ W, TensorProduct.map σ.toLinearMap LinearMap.id x ∈ W := by
   constructor
   · rintro ⟨p, rfl, -⟩ σ x hx
-    exact p.map_mem_baseChange σ.toLinearMap hx
+    simpa only [Submodule.map_id] using p.map_mem_baseChange σ.toLinearMap LinearMap.id hx
   · intro hW
     exact ⟨_, W.baseChange_comap_eq_of_forall_map_mem hW, fun p hp ↦
       baseChange_injective (hp.trans (W.baseChange_comap_eq_of_forall_map_mem hW).symm)⟩
