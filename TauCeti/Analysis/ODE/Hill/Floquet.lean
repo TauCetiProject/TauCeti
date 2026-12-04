@@ -148,7 +148,7 @@ theorem charpoly_hillMonodromy (hQ : Continuous Q) (lam : ℂ) :
     (hillMonodromy Q lam).charpoly = X ^ 2 - C (hillDiscriminant Q lam) * X + 1 := by
   rw [charpoly_fin_two, trace_hillMonodromy, det_hillMonodromy hQ, map_one]
 
-/-- The trace of `M(λ)²`, the monodromy over `2π`, is `Δ(λ)² - 2`. -/
+/-- The trace of `M(λ)²` is `Δ(λ)² - 2`. -/
 theorem trace_hillMonodromy_sq (hQ : Continuous Q) (lam : ℂ) :
     (hillMonodromy Q lam ^ 2).trace = hillDiscriminant Q lam ^ 2 - 2 := by
   rw [sq, trace_fin_two]
@@ -262,7 +262,7 @@ theorem IsHillSolution.add_pi_add_pi (hQ : Continuous Q) (hper : Function.Period
     hillWI_mul_deriv_hillWII_sub hQ lam π
 
 /-- DLMF 28.29.13: for a continuous `π`-periodic potential every solution satisfies
-`w(x + π) + w(x - π) = Δ(λ) w(x)`, where `Δ(λ) = 2 cos πν`. -/
+`w(x + π) + w(x - π) = Δ(λ) w(x)`. -/
 theorem IsHillSolution.add_pi_add_sub_pi (hQ : Continuous Q) (hper : Function.Periodic Q π)
     (hw : IsHillSolution Q lam w) (x : ℝ) :
     w (x + π) + w (x - π) = hillDiscriminant Q lam * w x := by

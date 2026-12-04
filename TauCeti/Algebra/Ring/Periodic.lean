@@ -12,7 +12,8 @@ import Mathlib.Tactic.Ring
 
 /-!
 # Periodicity under integer combinations of two periods, in a product coordinate, under reflection,
-of single-index families and of subgroup indicators
+of single-index families and of subgroup indicators, and functions with a multiplier under
+translation
 
 A function periodic under `c₁` and `c₂` is periodic under every integer combination
 `m c₁ + n c₂` (`Function.Periodic.int_mul_add_int_mul`). For the periods `1` and `i` of a
@@ -38,9 +39,11 @@ Restricting a `u`-periodic function to an additive subgroup containing `u` keeps
 along the lattice.
 
 Functions with a multiplier `u(x + T) = ρ u(x)` satisfy the corresponding iteration formula
-`Function.apply_add_nat_mul_eq_pow_mul`. An involutive multiplier gives period `2 * T`
-(`Function.periodic_two_mul_of_forall_add_eq_mul`), and the same multiplier passes through
-reflection and cancellation of a nonzero constant factor.
+`Function.apply_add_nat_mul_eq_pow_mul`; the coupled relation `u(x + T) = ρ u(x) + c v(x)`
+with `v(x + T) = ρ v(x)` has iteration formula `Function.apply_add_nat_succ_mul_eq_pow_mul_add`.
+An involutive multiplier gives period `2 * T` (`Function.periodic_two_mul_of_forall_add_eq_mul`)
+and passes through reflection (`Function.apply_neg_add_eq_mul`). A multiplier passes through
+cancellation of a nonzero constant factor (`Function.forall_add_eq_mul_of_eq_mul`).
 -/
 
 public section

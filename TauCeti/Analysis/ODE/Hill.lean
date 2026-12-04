@@ -33,12 +33,12 @@ import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 /-!
 # Hill's equation on the real line
 
-Let `Q : ℝ → ℝ` be continuous and `λ : ℂ`. This file develops the basic theory of Hill's
-equation
+Let `Q : ℝ → ℝ` and `λ : ℂ`. This file develops the basic theory of Hill's equation
 
   `w'' + (λ + Q(x)) w = 0`
 
-for `C²` functions `w : ℝ → ℂ` on `ℝ` (`TauCeti.IsHillSolution`):
+for `C²` functions `w : ℝ → ℂ` on `ℝ` (`TauCeti.IsHillSolution`), with continuity of `Q`
+assumed where needed:
 
 * characteristic API, linearity, complex conjugation, real-valued reduction, translation,
   reflection, and linear rescaling (`TauCeti.isHillSolution_comp_const_mul_iff`);
@@ -48,10 +48,20 @@ for `C²` functions `w : ℝ → ℂ` on `ℝ` (`TauCeti.IsHillSolution`):
 * the fundamental pair `TauCeti.hillWI Q λ` (`w(0) = 1`, `w'(0) = 0`) and `TauCeti.hillWII Q λ`
   (`w(0) = 0`, `w'(0) = 1`), the basis expansion (`TauCeti.IsHillSolution.eq_add`), and the unit
   Wronskian identity (`TauCeti.hillWI_mul_deriv_hillWII_sub`);
+* Cauchy-data criteria for vanishing and proportionality (`TauCeti.IsHillSolution.eq_zero_iff`,
+  `TauCeti.IsHillSolution.eq_smul_of_eq`), expansion in any fundamental pair
+  (`TauCeti.IsHillSolution.exists_eq_smul_add_smul`), and continuity of `Q` where a solution is
+  nonzero (`TauCeti.IsHillSolution.continuousAt_of_ne_zero`) or globally from a nonzero Wronskian
+  (`TauCeti.IsHillSolution.continuous_of_wronskian_ne_zero`); these continuity results assume no
+  continuity of `Q`;
 * the period-shift formulas for a `T`-periodic potential (`TauCeti.hillWI_add_of_periodic`,
-  `TauCeti.hillWII_add_of_periodic`), parity for an even potential (`TauCeti.hillWI_neg`,
-  `TauCeti.hillWII_neg`), and reality for real `λ` (`TauCeti.hillWI_ofReal_im`,
-  `TauCeti.hillWII_ofReal_im`);
+  `TauCeti.hillWII_add_of_periodic`), their extension to arbitrary solutions and their derivatives
+  (`TauCeti.IsHillSolution.eq_add_of_periodic`, `TauCeti.IsHillSolution.deriv_eq_add_of_periodic`),
+  and the multiplier criterion in terms of Cauchy data
+  (`TauCeti.IsHillSolution.forall_add_eq_mul_iff`);
+* parity for an even potential (`TauCeti.hillWI_neg`, `TauCeti.hillWII_neg`,
+  `TauCeti.deriv_hillWI_neg`, `TauCeti.deriv_hillWII_neg`), and reality for real `λ`
+  (`TauCeti.hillWI_ofReal_im`, `TauCeti.hillWII_ofReal_im`);
 * entire dependence of `hillWI`, `hillWII` and their `x`-derivatives on `λ`
   (`TauCeti.differentiable_hillWI`, `TauCeti.differentiable_deriv_hillWI`,
   `TauCeti.differentiable_hillWII`, `TauCeti.differentiable_deriv_hillWII`) via the affine
