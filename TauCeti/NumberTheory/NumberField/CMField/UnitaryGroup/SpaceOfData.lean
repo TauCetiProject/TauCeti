@@ -109,6 +109,13 @@ def adelicOrthogonalSum (s : n → ℤˣ) [DecidableEq (InfinitePlace E)] :
     rw [W.adelicHeisenbergDatum_coordEquiv, ← W.finiteDatum_apply]
   vacuum_equiv x := W.adelicVacuum_coordEquiv x.1 x.2
 
+/-- The identification underlying the orthogonal sum of the adelic datum is the real and finite
+coordinate equivalence `(y, z) ↦ (κ y, α z)`. -/
+@[simp]
+theorem adelicOrthogonalSum_equiv (s : n → ℤˣ) [DecidableEq (InfinitePlace E)] :
+    (W.adelicOrthogonalSum s).equiv = W.coordEquiv :=
+  (rfl)
+
 /-- **The adelic vacuum is a vacuum** for the adelic Heisenberg datum `β_s` and the measure `μ`
 of the real and finite coordinates: it is the product of the Gaussian vacuum of the Fock datum
 and the finite vacuum of the finite datum, along the orthogonal sum of the two data. -/
@@ -149,6 +156,15 @@ def dataHeisenbergRep (s : n → ℤˣ) :
     (adelicHeisenbergDatum n (W.j / 2) W.half_j_mem_skewAdjoint s).Representation
       (W.spaceOfData s) :=
   ReproducingModel.heisenbergRep
+
+/-- The Heisenberg representation on the space of data acts by the kernel times the translate:
+`(ϱ(y) f)(x) = β_s(y, x) · f(x − y)`. -/
+@[simp]
+theorem dataHeisenbergRep_apply (s : n → ℤˣ) (y : (n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E]))
+    (f : W.spaceOfData s) (x : (n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])) :
+    W.dataHeisenbergRep s y f x =
+      adelicHeisenbergDatum n (W.j / 2) W.half_j_mem_skewAdjoint s y x * f (x - y) :=
+  ReproducingModel.heisenbergRep_apply ..
 
 /-! ### The finite operators and the finite part -/
 
@@ -214,10 +230,16 @@ theorem realIntegrated_apply (s : n → ℤˣ) [DecidableEq (InfinitePlace E)]
   congr 1
   ext y
   rw [HeisenbergDatum.Representation.restrictLeft_apply]
-  have h : (W.adelicOrthogonalSum s).equiv (y, 0) = W.realVec y := by
-    change W.coordEquiv (y, 0) = W.realVec y
-    rw [coordEquiv_apply, realVec_apply, finCoord_apply, smul_zero]
-  rw [h]
+  rw [adelicOrthogonalSum_equiv, coordEquiv_apply, realVec_apply, finCoord_apply, smul_zero]
+
+/-- The real projection is the real insertion of the Gaussian vacuum of the Fock space of the
+real coordinates: `pr_∞ f = e_∞ ⊗ f`. -/
+@[simp]
+theorem projReal_apply (s : n → ℤˣ) [DecidableEq (InfinitePlace E)] (f : W.spaceOfData s) :
+    W.projReal s f = W.realIntegrated s ReproducingModel.vacuum f := by
+  obtain rfl : ‹DecidableEq (InfinitePlace E)› = fun a b ↦ Classical.propDecidable (a = b) :=
+    Subsingleton.elim _ _
+  rfl
 
 end WeilData
 
