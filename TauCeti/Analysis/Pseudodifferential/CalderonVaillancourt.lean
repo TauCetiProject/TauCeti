@@ -439,7 +439,7 @@ private theorem norm_integral_adjoint_pieceKernel_comp_le (a : Symbol n V W 0) {
   have hf : ∀ ξ : CoordinateSpace n, ContDiff ℝ (4 * n) fun y ↦ a.coefficient (y, ξ) :=
     fun ξ ↦ contDiff_infty.1 (a.contDiff_coefficient_slice ξ) _
   rw [integral_adjoint_pieceKernel_comp, pairWeight, Prod.fst_sub, Prod.snd_sub]
-  exact norm_cutoff_smul_fourier_cutoff_bilinear_le (adjointCompL (V := V) (W := W))
+  exact norm_cutoff_smul_fourier_cutoff_bilinear_le (adjointCompL (𝕜 := ℂ) (V := V) (W := W))
     (opNorm_le_bound₂ _ zero_le_one fun S T ↦ by
       rw [one_mul]; exact norm_adjointCompL_apply_le S T)
     (hf _) (hf _) hχ (fun p hp x ↦ hC p hp x _) (fun p hp x ↦ hC p hp x _) ν.1 μ.1 ν.2 μ.2 rfl
@@ -464,7 +464,7 @@ private theorem norm_integral_pieceKernel_comp_adjoint_le (a : Symbol n V W 0) {
       (hf z).norm_iteratedFDeriv_comp_const_smul_le (hC · · z) h2π hp ζ
   rw [integral_pieceKernel_comp_adjoint, pairWeight, Prod.fst_sub, Prod.snd_sub,
     mul_comm (latticeWeight _)]
-  exact norm_cutoff_smul_fourier_cutoff_bilinear_le (compAdjointL (V := V) (W := W))
+  exact norm_cutoff_smul_fourier_cutoff_bilinear_le (compAdjointL (𝕜 := ℂ) (V := V) (W := W))
     (opNorm_le_bound₂ _ zero_le_one fun T S ↦ by
       rw [one_mul]; exact norm_compAdjointL_apply_le T S)
     ((hf y).comp (contDiff_const_smul _)) ((hf x).comp (contDiff_const_smul _)) hχ (hfC y)

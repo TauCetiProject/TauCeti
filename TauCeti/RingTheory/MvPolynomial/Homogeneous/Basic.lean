@@ -14,7 +14,7 @@ import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
 import Mathlib.RingTheory.MvPolynomial.Tower
 import Mathlib.RingTheory.MvPowerSeries.NoZeroDivisors
 -- `IsPrimitiveRoot.sum_zpow_pow_eq`, the orthogonality of the characters of `ℤ ⧸ n`.
-import TauCeti.RingTheory.RootsOfUnity.Basic
+import TauCeti.RingTheory.RootsOfUnity.Orthogonality
 import TauCeti.Algebra.Order.Antidiag.Finsupp.Equiv
 import TauCeti.RingTheory.MvPolynomial.Initial.Weight
 import TauCeti.Algebra.MvPolynomial.Division
@@ -63,7 +63,11 @@ Apache 2.0, Copyright 2026 Anthropic, PBC): the image of degree-`m` homogeneous 
 `MvPolynomial.aeval x` is `Submodule.span k (Set.range x) ^ m`. Conversely,
 `MvPolynomial.homogeneousComponent_one_eq_sum` writes the
 degree-one component of a polynomial in finitely many variables as the linear form
-`∑ i, c i • X i` whose coefficients `c i` are the coefficients of the variables `X i`.
+`∑ i, c i • X i` whose coefficients `c i` are the coefficients of the variables `X i`, and
+`MvPolynomial.coeff_single_add_single_homogeneousComponent_one_mul` reads the coefficient of
+`X a * X b` off a product of two degree-one components. The degree-`n` component of a product is
+the sum of the products of the components of complementary degrees
+(`MvPolynomial.homogeneousComponent_mul`; for `n = 2`, `MvPolynomial.homogeneousComponent_two_mul`).
 The top component of a nonzero polynomial is nonzero
 (`MvPolynomial.homogeneousComponent_totalDegree_ne_zero`), and a polynomial of total degree at
 most `m` is the sum of its components of degree at most `m`
@@ -403,6 +407,57 @@ theorem homogeneousComponent_one_eq_sum [Fintype σ] (φ : MvPolynomial σ R) :
   · refine (Finset.sum_eq_zero fun i _ ↦ ite_eq_right ?_).symm
     rintro rfl
     simp at hd
+
+/-- In the product of the degree-one components of `φ` and `ψ`, the coefficient of `X a * X b`
+for distinct variables `a` and `b` is `φ_a ψ_b + φ_b ψ_a`, where `φ_a` is the coefficient of `X a`
+in `φ`. -/
+theorem coeff_single_add_single_homogeneousComponent_one_mul {a b : σ} (hab : a ≠ b)
+    (φ ψ : MvPolynomial σ R) :
+    (homogeneousComponent 1 φ * homogeneousComponent 1 ψ).coeff
+        (Finsupp.single a 1 + Finsupp.single b 1) =
+      φ.coeff (Finsupp.single a 1) * ψ.coeff (Finsupp.single b 1) +
+        φ.coeff (Finsupp.single b 1) * ψ.coeff (Finsupp.single a 1) := by
+  classical
+  have hab' : Finsupp.single a 1 ≠ Finsupp.single b 1 :=
+    (Finsupp.single_left_injective one_ne_zero).ne hab
+  rw [coeff_mul, Finset.sum_eq_add (Finsupp.single a 1, Finsupp.single b 1)
+    (Finsupp.single b 1, Finsupp.single a 1) (by simp [hab'])]
+  · simp [coeff_homogeneousComponent]
+  · rintro ⟨p, q⟩ hpq hne
+    rw [Finset.mem_antidiagonal] at hpq
+    simp only [coeff_homogeneousComponent]
+    split_ifs with hp hq <;> try simp only [zero_mul, mul_zero]
+    obtain ⟨v, rfl⟩ := (Finsupp.sum_eq_one_iff p).1 hp
+    obtain ⟨w, rfl⟩ := (Finsupp.sum_eq_one_iff q).1 hq
+    rw [Finsupp.single_add_single_eq_single_add_single one_ne_zero one_ne_zero] at hpq
+    rcases hpq with ⟨rfl, rfl⟩ | ⟨-, rfl, rfl⟩ | ⟨h, -⟩
+    · simp at hne
+    · simp at hne
+    · simp at h
+  · simp
+  · simp [add_comm]
+
+attribute [local instance] gradedAlgebra in
+/-- The homogeneous component of degree `n` of a product is the sum, over the pairs `(i, j)` with
+`i + j = n`, of the products of the components of degrees `i` and `j` of the factors. -/
+theorem homogeneousComponent_mul (n : ℕ) (φ ψ : MvPolynomial σ R) :
+    homogeneousComponent n (φ * ψ) =
+      ∑ ij ∈ Finset.antidiagonal n, homogeneousComponent ij.1 φ * homogeneousComponent ij.2 ψ := by
+  have key (φ : MvPolynomial σ R) (i : ℕ) :
+      (DirectSum.decompose (homogeneousSubmodule σ R) φ i : MvPolynomial σ R) =
+        homogeneousComponent i φ :=
+    decomposition.decompose'_apply φ i
+  simp only [← key, DirectSum.decompose_mul, DirectSum.coe_mul_apply_eq_sum_antidiagonal]
+
+/-- The degree-two component of a product: `φ₀ ψ₂ + φ₁ ψ₁ + φ₂ ψ₀`, writing `φᵢ` for the
+component of degree `i` of `φ`, the constant components being the constant coefficients. -/
+theorem homogeneousComponent_two_mul (φ ψ : MvPolynomial σ R) :
+    homogeneousComponent 2 (φ * ψ) =
+      φ.coeff 0 • homogeneousComponent 2 ψ +
+        homogeneousComponent 1 φ * homogeneousComponent 1 ψ +
+          ψ.coeff 0 • homogeneousComponent 2 φ := by
+  rw [homogeneousComponent_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
+  simp [Finset.sum_range_succ, ← C_mul', mul_comm _ (C _), add_assoc]
 
 /-- A polynomial variable belongs to the degree-one homogeneous submodule. -/
 theorem X_mem_homogeneousSubmodule (i : σ) : X i ∈ homogeneousSubmodule σ R 1 :=

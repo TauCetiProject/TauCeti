@@ -163,9 +163,9 @@ private theorem IsWeakPseudoholomorphicOnBordered.exists_memWkpLocMapOnBordered_
   have hDo : IsOpen D :=
     φ.isOpen_extend_target_inter_preimage_of_subset_compl ht fun x hx ↦ hx.1.2
   have hχ'1 : ContMDiffOn I 𝓘(ℝ, E) ∞ χ' χ'.source :=
-    χ.contMDiffOn_extendTrans hχ contDiff_id
+    χ.contMDiffOn_extendTrans hχ contDiff_id.contDiffOn
   have hχ's : ContMDiffOn 𝓘(ℝ, E) I ∞ χ'.symm χ'.target :=
-    χ.contMDiffOn_extendTrans_symm hχ contDiff_id
+    χ.contMDiffOn_extendTrans_symm hχ contDiff_id.contDiffOn
   have hw := h.isWeakCauchyRiemannOn_chart_const hts hφ hχ htχ
   have hwt : ∀ z ∈ D, (χ' ∘ u ∘ (φ.extend closedUpperHalfPlaneModel).symm) z ∈ χ'.target :=
     fun z hz ↦ χ'.map_source (by simpa [χ'] using hz.2.2)
@@ -289,8 +289,9 @@ private theorem IsWeakPseudoholomorphicOnBordered.exists_memWkpLocMapOnBordered_
     (h.continuousOn.mono hts) ?_
   rw [← χ.coe_extendTrans_refl I, hD]
   refine memWkpLoc_of_isAdaptedChart (Ω := ⟨Ω, hΩ⟩) hψ
-    ((χ.contMDiffOn_extendTrans hχ contDiff_id).of_le (by exact_mod_cast le_top))
-    ((χ.contMDiffOn_extendTrans_symm hχ contDiff_id).of_le (by exact_mod_cast le_top)) hℓ hp hp'
+    ((χ.contMDiffOn_extendTrans hχ contDiff_id.contDiffOn).of_le (by exact_mod_cast le_top))
+    ((χ.contMDiffOn_extendTrans_symm hχ contDiff_id.contDiffOn).of_le (by exact_mod_cast le_top))
+    hℓ hp hp'
     hm hw (fun z hz ↦ ?_) fun s' hs' ↦ ?_
   · -- Membership in the source of the transition `ψ ∘ χ'⁻¹`, by `trans_source`.
     rw [OpenPartialHomeomorph.trans_source, OpenPartialHomeomorph.symm_source, mem_inter_iff,

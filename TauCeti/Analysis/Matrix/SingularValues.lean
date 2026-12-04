@@ -64,6 +64,15 @@ theorem det_ne_zero_iff_forall_singularValues_ne_zero (A : Matrix ι ι 𝕜) :
   rw [← norm_ne_zero_iff, A.norm_det_eq_prod_singularValues]
   simp [Finset.prod_ne_zero_iff]
 
+/-- A square matrix indexed by a one-element type has a single singular value, the norm of its
+entry. -/
+@[simp]
+theorem singularValues_toEuclideanLin_unique [Unique ι] (A : Matrix ι ι 𝕜) :
+    (toEuclideanLin A).singularValues = Finsupp.single 0 ‖A default default‖ := by
+  have hx : ‖EuclideanSpace.single (default : ι) (1 : 𝕜)‖ = 1 := by simp
+  rw [LinearMap.singularValues_eq_single_of_finrank_eq_one _ (by simp) hx]
+  simp [EuclideanSpace.norm_eq]
+
 /-- Left multiplication by a unitary matrix preserves every singular value. -/
 theorem singularValues_toEuclideanLin_unitary_mul
     (A : Matrix ι κ 𝕜) (U : unitaryGroup ι 𝕜) :

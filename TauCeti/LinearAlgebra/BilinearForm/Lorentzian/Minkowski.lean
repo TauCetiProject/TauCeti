@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
+public import TauCeti.LinearAlgebra.BilinearForm.CausalCharacter
 public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Basic
 
 /-!
@@ -32,6 +33,13 @@ Minkowski form is its underlying bilinear form.
   space is Lorentzian.
 * `TauCeti.isLorentzian_minkowskiForm_iff`: the Minkowski form is Lorentzian exactly when `E` is
   finite-dimensional.
+* `Prod.isTimelike_minkowskiForm_iff`: a vector is timelike exactly when its spatial norm
+  squared is less than its time coordinate squared.
+* `Prod.isNull_minkowskiForm_iff` and `Prod.isCausal_minkowskiForm_iff`:
+  for a nonzero vector, the spatial norm equals or is at most the absolute time coordinate,
+  respectively.
+* `Prod.isSpacelike_minkowskiForm_iff`: the zero vector and the vectors whose spatial
+  norm exceeds the absolute time coordinate are spacelike.
 
 ## References
 
@@ -105,5 +113,43 @@ theorem isLorentzian_minkowskiForm_iff :
   refine ⟨fun h ↦ ?_, fun _ ↦ isLorentzian_minkowskiForm⟩
   have := h.finiteDimensional
   exact Module.Finite.of_surjective (LinearMap.snd ℝ ℝ E) LinearMap.snd_surjective
+
+-- Not a `simp` lemma: keep `IsTimelike` abstract unless coordinates are explicitly requested.
+/-- Timelikeness for `minkowskiForm` is equivalent to the spatial norm squared being less than
+  the time coordinate squared. -/
+theorem _root_.Prod.isTimelike_minkowskiForm_iff (v : ℝ × E) :
+    (minkowskiForm E).IsTimelike v ↔ ‖v.2‖ ^ 2 < v.1 ^ 2 := by
+  rw [LinearMap.BilinForm.isTimelike_iff, minkowskiForm_apply_self]
+  rw [add_comm]
+  norm_num [sub_eq_add_neg]
+
+/-- A vector is null for `minkowskiForm` exactly when it is nonzero and its spatial norm
+equals the absolute value of its time coordinate.
+
+This is intentionally not @[simp]: keep `IsNull` abstract unless coordinates are requested. -/
+theorem _root_.Prod.isNull_minkowskiForm_iff (v : ℝ × E) :
+    (minkowskiForm E).IsNull v ↔ ‖v.2‖ = |v.1| ∧ v ≠ 0 := by
+  rw [LinearMap.BilinForm.isNull_iff, minkowskiForm_apply_self, neg_add_eq_sub, sub_eq_zero]
+  rw [sq_eq_sq_iff_abs_eq_abs, abs_norm]
+
+/-- A vector is causal for `minkowskiForm` exactly when it is nonzero and its spatial norm
+is at most the absolute value of its time coordinate.
+
+This is intentionally not @[simp]: keep `IsCausal` abstract unless coordinates are requested. -/
+theorem _root_.Prod.isCausal_minkowskiForm_iff (v : ℝ × E) :
+    (minkowskiForm E).IsCausal v ↔ ‖v.2‖ ≤ |v.1| ∧ v ≠ 0 := by
+  rw [LinearMap.BilinForm.isCausal_iff, minkowskiForm_apply_self, neg_add_eq_sub,
+    sub_nonpos]
+  rw [sq_le_sq, abs_norm]
+
+/-- A vector is spacelike for `minkowskiForm` exactly when it is zero or its spatial norm
+exceeds the absolute value of its time coordinate.
+
+This is intentionally not @[simp]: keep `IsSpacelike` abstract unless coordinates are requested. -/
+theorem _root_.Prod.isSpacelike_minkowskiForm_iff (v : ℝ × E) :
+    (minkowskiForm E).IsSpacelike v ↔ |v.1| < ‖v.2‖ ∨ v = 0 := by
+  rw [LinearMap.BilinForm.isSpacelike_iff, minkowskiForm_apply_self, neg_add_eq_sub,
+    sub_pos]
+  rw [sq_lt_sq, abs_norm]
 
 end TauCeti

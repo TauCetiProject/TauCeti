@@ -29,6 +29,8 @@ condition for one real-valued function `u ∈ W^{1,p}(halfDisc r)`, `1 ≤ p < �
   one-dimensional Euclidean Hausdorff measure. It is the kernel of a bounded linear map, hence a
   closed subspace (`TauCeti.W1p.isClosed_halfDiscFlatTraceZeroSubmodule`), closed under
   `W^{1,p}` limits and weakly closed.
+* Every function of `W^{1,p}_0(halfDisc r)` has zero flat trace
+  (`TauCeti.W1p.w1p0Submodule_le_halfDiscFlatTraceZeroSubmodule`).
 * If `u` has a representative continuous up to the boundary, the condition says exactly that this
   representative vanishes at every point of the flat segment
   (`TauCeti.W1p.mem_halfDiscFlatTraceZeroSubmodule_iff_of_continuousOn`). For `p > 2` every `u`
@@ -202,6 +204,18 @@ theorem W1p.mem_halfDiscFlatTraceZeroSubmodule_iff (hp : p ≠ (∞ : ℝ≥0∞
   · intro h
     filter_upwards [htr, h] with x hx hx'
     rw [hx, hx']
+
+/-- **Functions of `W^{1,p}_0` have zero flat trace.** Their trace vanishes on the whole frontier
+of the half-disc, in particular on the flat segment. -/
+theorem W1p.w1p0Submodule_le_halfDiscFlatTraceZeroSubmodule (hp : p ≠ (∞ : ℝ≥0∞)) (r : ℝ) :
+    (w1p0Submodule volume (halfDisc r) p).toSubmodule ≤
+      W1p.halfDiscFlatTraceZeroSubmodule hp r := by
+  intro u hu
+  obtain ⟨_, hΩ⟩ := exists_isLipschitzDomainWith_halfDisc r
+  rw [W1p.mem_halfDiscFlatTraceZeroSubmodule_iff hp hΩ,
+    ← congrArg ae (restrict_frontier_restrict_halfDiscFlatSegment r),
+    (W1p.mem_w1p0Submodule_iff_frontierTrace_eq_zero hp hΩ (isBounded_halfDisc r) u).1 hu]
+  exact ae_restrict_of_ae (Lp.coeFn_zero ℝ p _)
 
 /-- **The zero-trace condition is closed** in `W^{1,p}(halfDisc r)`. -/
 theorem W1p.isClosed_halfDiscFlatTraceZeroSubmodule (hp : p ≠ (∞ : ℝ≥0∞)) (r : ℝ) :
