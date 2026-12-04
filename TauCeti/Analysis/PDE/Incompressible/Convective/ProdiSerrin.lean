@@ -15,11 +15,11 @@ import TauCeti.MeasureTheory.Function.Lp.Norm
 /-!
 # The trilinear estimate behind the Prodi–Serrin condition
 
-Let `E` be a real inner product space of dimension `d ≥ 2` with its Lebesgue measure, and let
-`d < p ≤ ∞`. The Prodi–Serrin class of the Navier–Stokes equations is `L^q(0, T; Lᵖ)` with
-`2 / q + d / p = 1`. A weak solution `v` in this class is unique among Leray–Hopf solutions,
-because the convective form `b(u, v, w) = ∫ ⟪(u · ∇) v, w⟫` satisfies, for a divergence-free
-`w ∈ H¹` and `θ = d / p`,
+Let `E` be a real inner product space of dimension `d ∈ {2, 3, 4}` (the range where the
+convective form is defined) with its Lebesgue measure, and let `d < p ≤ ∞`. The Prodi–Serrin
+class of the Navier–Stokes equations is `L^q(0, T; Lᵖ)` with `2 / q + d / p = 1`. A weak
+solution `v` in this class is unique among Leray–Hopf solutions, because the convective form
+`b(u, v, w) = ∫ ⟪(u · ∇) v, w⟫` satisfies, for a divergence-free `w ∈ H¹` and `θ = d / p`,
 
 `|b(w, v, w)| ≤ C(d, p) ‖v‖_p ‖w‖₂ ^ (1 - θ) ‖∇w‖₂ ^ (1 + θ)`,
 
@@ -38,8 +38,9 @@ the constant is `1`: `|b(w, v, w)| ≤ ‖v‖_∞ ‖w‖₂ ‖∇w‖₂`.
 
 The first estimate follows from the bound on `∫ ‖u‖ ‖∇u‖ ‖v‖` for fields with values in any real
 inner product space, `TauCeti.exists_lintegral_enorm_mul_enorm_mul_enorm_le_of_hasWeakFDerivOn` in
-`TauCeti/Analysis/Sobolev/GagliardoNirenberg/Holder.lean`. In dimension `d ≥ 3` it also holds at
-the endpoint `p = d`, where it is the Sobolev inequality.
+`TauCeti/Analysis/Sobolev/GagliardoNirenberg/Holder.lean`, which holds in every dimension
+`d ≥ 2`. In dimension `d ∈ {3, 4}` the estimate also holds at the endpoint `p = d`, where it is
+the Sobolev inequality.
 
 ## Main declarations
 
