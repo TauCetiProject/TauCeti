@@ -53,24 +53,18 @@ theorem mem_cartanP_prodCongr {p : L × L'} :
 finite-dimensional Lie algebras over an ordered field. -/
 theorem IsCartanInvolution.prodCongr {K L L' : Type*} [Field K] [LinearOrder K]
     [IsStrictOrderedRing K] [LieRing L] [LieAlgebra K L] [LieRing L'] [LieAlgebra K L']
-    [FiniteDimensional K L] [FiniteDimensional K L'] {θ : L ≃ₗ⁅K⁆ L} {θ' : L' ≃ₗ⁅K⁆ L'}
-    (hθ : θ.IsCartanInvolution) (hθ' : θ'.IsCartanInvolution) :
-    (θ.prodCongr θ').IsCartanInvolution := by
-  rw [isCartanInvolution_iff] at hθ hθ' ⊢
-  refine ⟨fun p ↦ by simp [hθ.1 p.1, hθ'.1 p.2], fun p hp ↦ ?_⟩
+    {θ : L ≃ₗ⁅K⁆ L} {θ' : L' ≃ₗ⁅K⁆ L'} (hθ : θ.IsCartanInvolution)
+    (hθ' : θ'.IsCartanInvolution) : (θ.prodCongr θ').IsCartanInvolution := by
+  have := hθ.finiteDimensional
+  have := hθ'.finiteDimensional
+  refine isCartanInvolution_iff.mpr
+    ⟨fun p ↦ by simp [hθ.involutive p.1, hθ'.involutive p.2], fun p hp ↦ ?_⟩
   rw [killingForm_prod_apply, prodCongr_apply]
   -- Each summand is nonpositive, and the summand of a nonzero component is negative.
-  have h₁ : killingForm K L p.1 (θ p.1) ≤ 0 := by
-    rcases eq_or_ne p.1 0 with h | h
-    · simp [h]
-    · exact (hθ.2 _ h).le
-  have h₂ : killingForm K L' p.2 (θ' p.2) ≤ 0 := by
-    rcases eq_or_ne p.2 0 with h | h
-    · simp [h]
-    · exact (hθ'.2 _ h).le
   rcases eq_or_ne p.1 0 with h | h
-  · have h' : p.2 ≠ 0 := fun h' ↦ hp (Prod.ext h h')
-    exact add_neg_of_nonpos_of_neg h₁ (hθ'.2 _ h')
-  · exact add_neg_of_neg_of_nonpos (hθ.2 _ h) h₂
+  · exact add_neg_of_nonpos_of_neg (hθ.killingForm_apply_apply_nonpos _)
+      (hθ'.killingForm_apply_apply_neg fun h' ↦ hp (Prod.ext h h'))
+  · exact add_neg_of_neg_of_nonpos (hθ.killingForm_apply_apply_neg h)
+      (hθ'.killingForm_apply_apply_nonpos _)
 
 end LieEquiv

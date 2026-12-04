@@ -13,6 +13,7 @@ public import TauCeti.Algebra.Lie.Unitary.Special
 import TauCeti.Algebra.Lie.CartanInvolution.Ideal
 import TauCeti.Algebra.Lie.Killing.Prod
 import TauCeti.Algebra.Lie.SpecialLinear.Cartan.Killing
+import TauCeti.Algebra.Regular.SMul
 
 /-!
 # The Cartan involution of `𝔰𝔩₂(ℝ) × 𝔰𝔲(2)`
@@ -56,12 +57,9 @@ example {p : 𝔤} :
     p ∈ (θ).cartanP ↔ (p.1 : Matrix (Fin 2) (Fin 2) ℝ)ᵀ = p.1 ∧ p.2 = 0 := by
   rw [LieEquiv.mem_cartanP_prodCongr, mem_cartanP_cartanInvolution_iff, LieEquiv.mem_cartanP,
     one_apply_eq_self]
-  refine and_congr_right fun _ ↦ ⟨fun h ↦ ?_, fun h ↦ by rw [h, neg_zero]⟩
-  have h2 : (2 : ℝ) • p.2 = 0 := by
-    rw [two_smul]
-    nth_rewrite 1 [h]
-    exact neg_add_cancel _
-  exact (smul_eq_zero.mp h2).resolve_left two_ne_zero
+  exact and_congr_right fun _ ↦
+    ⟨fun h ↦ (IsSMulRegular.of_ne_zero (two_ne_zero : (2 : ℝ) ≠ 0)).eq_zero_of_eq_neg h,
+      fun h ↦ by rw [h, neg_zero]⟩
 
 /-- The element `diag(1, -1)` of `𝔰𝔩₂(ℝ)`. -/
 private def diagOneNegOne : sl (Fin 2) ℝ :=
