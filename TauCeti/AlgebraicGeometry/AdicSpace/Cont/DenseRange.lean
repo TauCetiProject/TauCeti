@@ -76,21 +76,16 @@ theorem isRankLeOne_of_isRankLeOne_comap (hφ : DenseRange φ) {w : Spv B} (hw :
   let := w.toValuativeRel
   let := (comap φ w).toValuativeRel
   let := φ.toAlgebra
-  have hφ' : algebraMap A B = φ := (rfl)
-  have : ValuativeExtension A B := ⟨fun {a₁ a₂} ↦ by rw [hφ', ← comap_vle]⟩
+  have : ValuativeExtension A B :=
+    ⟨fun {a₁ a₂} ↦ by rw [RingHom.algebraMap_toAlgebra, ← comap_vle]⟩
   -- the value groups are compared along `φ`; every value of `w` is attained on the image of `φ`
-  have hval (b : B) : ∃ a : A, w.valuation (φ a) = w.valuation b := by
-    rcases eq_or_ne (w.valuation b) 0 with hb | hb
-    · exact ⟨0, by rw [map_zero, map_zero, hb]⟩
-    · obtain ⟨a, -, ha⟩ := hw.exists_valuation_map_eq hφ hb Filter.univ_mem
-      exact ⟨a, ha⟩
-  refine ValuativeRel.IsRankLeOne.of_surjective_mapValueGroupWithZero (A := A) fun γ ↦ ?_
-  obtain ⟨b, s, rfl⟩ := ValuativeRel.exists_valuation_div_valuation_eq γ
-  obtain ⟨a, ha⟩ := hval b
-  obtain ⟨t, ht⟩ := hval s
-  refine ⟨ValuativeRel.valuation A a / ValuativeRel.valuation A t, ?_⟩
-  rw [map_div₀, ValuativeExtension.mapValueGroupWithZero_valuation,
-    ValuativeExtension.mapValueGroupWithZero_valuation, hφ', ← valuation_def, ha, ht]
+  refine ValuativeRel.IsRankLeOne.of_surjective_mapValueGroupWithZero (A := A)
+    (ValuativeExtension.mapValueGroupWithZero_surjective_of_forall_exists_veq fun b ↦ ?_)
+  simp only [RingHom.algebraMap_toAlgebra, (ValuativeRel.valuation B).veq_iff_eq, ← valuation_def]
+  rcases eq_or_ne (w.valuation b) 0 with hb | hb
+  · exact ⟨0, by rw [map_zero, map_zero, hb]⟩
+  · obtain ⟨a, -, ha⟩ := hw.exists_valuation_map_eq hφ hb Filter.univ_mem
+    exact ⟨a, ha⟩
 
 /-- **Equality of supports ascends along a map with dense image.** If `w ⤳ w'` are continuous
 points of `Spv B` whose pullbacks along a ring map with dense image have the same support, then
@@ -126,9 +121,9 @@ theorem supp_eq_of_specializes_of_denseRange (hφ : DenseRange φ) {w w' : Spv B
       exact mul_ne_zero hy0 hc
     obtain ⟨b₂, hb₂, hb₂y⟩ := hw.exists_valuation_map_eq hφ hy0
       ((Valuation.isContinuous_def.mp ((isContinuous_def w').mp hw') (φ (b₁ * c))).mem_nhds
-        (show w'.valuation y < _ by rw [hy]; exact pos_iff_ne_zero.mpr hb₁c))
-    have hb₂' : w'.valuation (φ b₂) < w'.valuation (φ (b₁ * c)) := hb₂
-    have := hle hb₂'.le
+        (by rw [Set.mem_ofPred_eq, hy]; exact pos_iff_ne_zero.mpr hb₁c))
+    rw [Set.mem_ofPred_eq] at hb₂
+    have := hle hb₂.le
     rw [hb₂y, map_mul, map_mul, hb₁] at this
     exact le_of_mul_le_mul_left (by rwa [mul_one]) (pos_iff_ne_zero.mpr hy0)
   -- so `w` vanishes wherever it is below `1`

@@ -46,8 +46,8 @@ surjectivity is that of `spaCompletionHomeomorph`.
 * `TauCeti.OlivineSpectrum.comap_injective_of_denseRange`,
   `TauCeti.OlivineSpectrum.isInducing_comap_of_denseRange`: pullback along a map of Huber rings
   with dense image is injective and inducing.
-* `TauCeti.OlivineSpectrum.comap_surjective_of_denseRange`: it is surjective when pullback of
-  adic spectra is.
+* `TauCeti.OlivineSpectrum.comap_surjective_of_surjective_spaComap`: it is surjective when
+  pullback of adic spectra is.
 * `TauCeti.OlivineSpectrum.completionHomeomorph`: the olivine spectrum is unchanged by
   completion.
 * `TauCeti.OlivineSpectrum.toSpa_completionHomeomorph`: it lies over the completion
@@ -138,20 +138,6 @@ private theorem mem_analyticLocalization_iff_of_sub_lt (y : OlivineSpectrum Bplu
   · rw [← sub_add_cancel b₁ a₁]
     exact v.map_add_lt h₁ h
 
-omit [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A] [IsHuberRing B] in
-/-- Every `b` is `φ a + ∑ z c(z)`, with `z` running over a set `G` of generators of an ideal of
-definition `I` and the coefficients `c(z)` in `Iⁿ`. -/
-private theorem exists_sum_mul_eq_sub (hφ : DenseRange φ) (P : PairOfDefinition B)
-    {G : Finset P.ringOfDefinition}
-    (hG : Ideal.span (G : Set P.ringOfDefinition) = P.idealOfDefinition) (n : ℕ) (b : B) :
-    ∃ (a : A) (c : P.ringOfDefinition → B),
-      (∀ z, c z ∈ P.idealImage n) ∧ ∑ z ∈ G, (z : B) * c z = b - φ a := by
-  obtain ⟨a, ha⟩ := hφ.exists_mem_open ((P.isOpen_idealImage (n + 1)).preimage
-    (continuous_sub_left b))
-    ⟨b, by simp only [Set.mem_preimage, sub_self, SetLike.mem_coe]; exact zero_mem _⟩
-  obtain ⟨c, hc, hsum⟩ := P.exists_sum_eq_of_mem_idealImage_succ hG n ha
-  exact ⟨a, c, hc, hsum⟩
-
 /-- An analytic localization of `Spo(B, B⁺)` is a neighbourhood of each of its points for the
 topology induced by pullback along a map with dense image. -/
 private theorem analyticLocalization_mem_comap_nhds (hφc : Continuous φ) (hφ : DenseRange φ)
@@ -171,11 +157,10 @@ private theorem analyticLocalization_mem_comap_nhds (hφc : Continuous φ) (hφ 
   have hcont := (isContinuous_def _).mp ((mem_spa_iff Bplus _).mp x.point_mem_spa).1
   obtain ⟨n, -, hn⟩ := P.hasBasis_nhds_zero.mem_iff.mp
     ((Valuation.isContinuous_def.mp hcont b₂).mem_nhds
-      (show x.point.valuation 0 < x.point.valuation b₂ by
-        rw [map_zero]; exact pos_iff_ne_zero.mpr hb₂))
+      (by rw [Set.mem_ofPred_eq, map_zero]; exact pos_iff_ne_zero.mpr hb₂))
   -- write `bⱼ = φ aⱼ + ∑ z cⱼ(z)` with `z` running over generators of `I` and `cⱼ(z) ∈ Iⁿ`
-  obtain ⟨a₁, c₁, hc₁, hsum₁⟩ := exists_sum_mul_eq_sub hφ P hG n b₁
-  obtain ⟨a₂, c₂, hc₂, hsum₂⟩ := exists_sum_mul_eq_sub hφ P hG n b₂
+  obtain ⟨a₁, c₁, hc₁, hsum₁⟩ := P.exists_sum_mul_eq_sub_of_denseRange hφ hG n b₁
+  obtain ⟨a₂, c₂, hc₂, hsum₂⟩ := P.exists_sum_mul_eq_sub_of_denseRange hφ hG n b₂
   -- where `|cⱼ(z)|ʰ ≤ |b₂|ʰ ≠ 0`, the localizations `N(b₁ ≪ b₂)` and `N(φ a₁ ≪ φ a₂)` agree
   let U := classicalLocalization Bplus b₂ b₂ ∩ ⋂ z ∈ G,
     (classicalLocalization Bplus (c₁ z) b₂ ∩ classicalLocalization Bplus (c₂ z) b₂)
@@ -229,7 +214,7 @@ theorem isInducing_comap_of_denseRange (hφc : Continuous φ) (hφ : DenseRange 
 /-- **Pullback along a map with dense image is surjective on olivine spectra** as soon as it is
 surjective on adic spectra: the lift of the rank-at-most-one component keeps its rank and the
 support of the lift of the point. -/
-theorem comap_surjective_of_denseRange (hφc : Continuous φ) (hφ : DenseRange φ)
+theorem comap_surjective_of_surjective_spaComap (hφc : Continuous φ) (hφ : DenseRange φ)
     (hplus : ∀ a ∈ Aplus, φ a ∈ Bplus)
     (hsurj : Function.Surjective (spaComap φ hφc Aplus Bplus hplus)) :
     Function.Surjective (comap φ hφc hplus : OlivineSpectrum Bplus → OlivineSpectrum Aplus) := by
@@ -271,7 +256,7 @@ noncomputable def completionHomeomorph :
     (comap Completion.coeRingHom Completion.continuous_coeRingHom
       fun _ ha ↦ map_mem_completionPlus ha)
     ⟨comap_injective_of_denseRange _ Completion.denseRange_coe _,
-      comap_surjective_of_denseRange _ Completion.denseRange_coe _
+      comap_surjective_of_surjective_spaComap _ Completion.denseRange_coe _
         (by simpa using (spaCompletionHomeomorph Aplus).surjective)⟩).toHomeomorphOfIsInducing
     (isInducing_comap_of_denseRange _ Completion.denseRange_coe _)
 
