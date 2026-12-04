@@ -44,10 +44,15 @@ Away from `p` the twist is the identity near the other points of the orbit, so t
 `φ ∘ Φ` at `p` is the rotation by `θ` followed by `A`, and `L` conjugates it to `B e^(iθ)` with
 `det B = 1`. Only countably many angles make some nonzero power of `B e^(iθ)` have the eigenvalue
 `1` (`LinearMap.countable_setOf_exists_det_one_sub_pow_mul_lmul_exp_eq_zero`), so some angle
-makes the orbit nondegenerate in all iterates.
+makes the orbit nondegenerate in all iterates. This last step uses nothing about `σ`: it holds for
+any twist with that derivative
+(`TauCeti.exists_countable_forall_isNondegenerateFixedPt_iterate_comp`).
 
 ## Main results
 
+* `TauCeti.exists_countable_forall_isNondegenerateFixedPt_iterate_comp`: for all but countably many
+  angles, a twist at `p` with the rotation by that angle as derivative makes the orbit
+  nondegenerate in all iterates.
 * `TauCeti.SmoothTwoForm.IsSymplectic.exists_continuousLinearEquiv_forall_exists_diffeomorph`:
   compactly supported symplectic twists at `p` realizing every rotation of `T_p M ≅ ℂ`.
 * `TauCeti.SmoothTwoForm.IsSymplectic.exists_diffeomorph_isNondegenerateFixedPt_iterate`: a
@@ -72,11 +77,71 @@ open scoped Manifold Topology ContDiff
 
 namespace TauCeti
 
-namespace SmoothTwoForm
-
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  [IsManifold I ∞ M]
+
+/-- **Rotation twists make a periodic orbit nondegenerate for all but countably many angles.**
+Let `p` be a periodic point of period `k > 0` of a map `φ : M → M`, whose linearized return map
+`A`, the derivative of `φ^[k]` at `p`, has determinant one, and let `L` identify `T_p M` with `ℂ`.
+Outside a countable set of angles `θ`, every map `Φ` fixing `p`, equal to the identity near the
+other points of the orbit and with derivative at `p` the rotation by `θ` read through `L`, makes the
+orbit nondegenerate in all iterates: `p` is a nondegenerate fixed point of `(φ ∘ Φ)^[k * n]` for
+every `n > 0`. -/
+theorem exists_countable_forall_isNondegenerateFixedPt_iterate_comp
+    {φ : M → M} {p : M} {k : ℕ} (hk : 0 < k) (hp : φ^[k] p = p)
+    {A : TangentSpace I p →L[ℝ] TangentSpace I p} (hA : HasMFDerivAt I I φ^[k] p A)
+    (hdet : LinearMap.det (A : TangentSpace I p →ₗ[ℝ] TangentSpace I p) = 1)
+    (hφ : ∀ j < k, ContinuousAt φ (φ^[j] p)) (L : TangentSpace I p ≃L[ℝ] ℂ) :
+    ∃ S : Set ℝ, S.Countable ∧ ∀ θ ∉ S, ∀ Φ : M → M, Φ p = p →
+      (∀ j, 0 < j → j < k → Φ =ᶠ[𝓝 (φ^[j] p)] id) →
+      HasMFDerivAt I I Φ p ((L.symm : ℂ →L[ℝ] TangentSpace I p).comp
+        ((exp (θ * Complex.I) • ContinuousLinearMap.id ℝ ℂ).comp
+          (L : TangentSpace I p →L[ℝ] ℂ))) →
+      ∀ n, 0 < n → IsNondegenerateFixedPt I (φ ∘ Φ)^[k * n] p := by
+  -- The return map read in `ℂ` through `L`. No nonzero power of the rotation by `θ` followed by it
+  -- has the eigenvalue `1` for all but countably many angles `θ`.
+  set B : Module.End ℝ ℂ := (L.toLinearEquiv : TangentSpace I p →ₗ[ℝ] ℂ) ∘ₗ
+    (A : TangentSpace I p →ₗ[ℝ] TangentSpace I p) ∘ₗ
+      (L.toLinearEquiv.symm : ℂ →ₗ[ℝ] TangentSpace I p)
+  have hB : LinearMap.det B = 1 := by rw [LinearMap.det_conj, hdet]
+  refine ⟨_, LinearMap.countable_setOf_exists_det_one_sub_pow_mul_lmul_exp_eq_zero hB,
+    fun θ hθ Φ hΦp hid hΦd n hn ↦ ?_⟩
+  -- The return map of `φ ∘ Φ` at `p` is `A` composed with the derivative of `Φ`.
+  have heq : (φ ∘ Φ)^[k] =ᶠ[𝓝 p] φ^[k] ∘ Φ :=
+    iterate_comp_eventuallyEq_of_eventuallyEq_id hk hΦp hΦd.continuousAt hφ hid
+  have hT := ((by rw [hΦp]; exact hA : HasMFDerivAt I I φ^[k] (Φ p) A).comp p
+    hΦd).congr_of_eventuallyEq heq
+  have hfix : IsFixedPt (φ ∘ Φ)^[k] p := by
+    rw [IsFixedPt, heq.eq_of_nhds, comp_apply, hΦp, hp]
+  rw [iterate_mul, isNondegenerateFixedPt_iterate_iff hT hfix]
+  intro v hv
+  -- `L` conjugates the return map to the rotation by `θ` followed by `B`.
+  set Bθ : Module.End ℝ ℂ := B * Algebra.lmul ℝ ℂ (exp (θ * Complex.I))
+  set D : TangentSpace I p →L[ℝ] TangentSpace I p :=
+    A.comp ((L.symm : ℂ →L[ℝ] TangentSpace I p).comp
+      ((exp (θ * Complex.I) • ContinuousLinearMap.id ℝ ℂ).comp (L : TangentSpace I p →L[ℝ] ℂ)))
+  have hD : L.toLinearEquiv.conjAlgEquiv ℝ (D : Module.End ℝ (TangentSpace I p)) = Bθ := by
+    ext z
+    simp [D, Bθ, B]
+  have hpow (u : TangentSpace I p) : L ((D ^ n) u) = (Bθ ^ n) (L u) := by
+    rw [← hD, ← map_pow, LinearEquiv.conjAlgEquiv_apply, ← ContinuousLinearMap.toLinearMap_pow]
+    -- The right side is `L ((D ^ n) (L⁻¹ (L u)))`, read through the coercions to linear maps.
+    simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
+      ContinuousLinearEquiv.coe_toLinearEquiv, ContinuousLinearMap.coe_coe,
+      ContinuousLinearEquiv.coe_symm_toLinearEquiv, comp_apply,
+      ContinuousLinearEquiv.symm_apply_apply]
+  have hinj : Injective ((1 : Module.End ℝ ℂ) - Bθ ^ n) := by
+    have hdet : LinearMap.det ((1 : Module.End ℝ ℂ) - Bθ ^ n) ≠ 0 := fun h ↦ hθ ⟨n, hn.ne', h⟩
+    exact ((Module.End.isUnit_iff _).1
+      ((LinearMap.isUnit_iff_isUnit_det _).2 (isUnit_iff_ne_zero.2 hdet))).1
+  have hLv : L v = 0 := hinj <| by
+    rw [map_zero, LinearMap.sub_apply, ← hpow, one_apply_eq_self, sub_eq_zero]
+    exact congrArg L hv.symm
+  simpa using hLv
+
+namespace SmoothTwoForm
+
+variable [IsManifold I ∞ M]
 
 /-- The twist of `TauCeti.exists_diffeomorph_eventuallyEq_rotation`, read on a plane `E` through a
 linear symplectomorphism `e` onto `ℂ`: it preserves the form, preserves `‖e ·‖`, is the identity
@@ -246,47 +311,12 @@ theorem IsSymplectic.exists_diffeomorph_isNondegenerateFixedPt_iterate
       (∃ K, IsCompact K ∧ K ⊆ U ∧ ∀ x ∉ K, Φ x = x) ∧ Φ p = p ∧
       ∀ n, 0 < n → IsNondegenerateFixedPt I (φ ∘ Φ)^[k * n] p := by
   obtain ⟨L, hL⟩ := hσ.exists_continuousLinearEquiv_forall_exists_diffeomorph hE hU hpU
-  -- The return map read in `ℂ` through `L`, and an angle `θ` such that no nonzero power of the
-  -- rotation by `θ` followed by it has the eigenvalue `1`; all but countably many angles do.
-  set B : Module.End ℝ ℂ := (L.toLinearEquiv : TangentSpace I p →ₗ[ℝ] ℂ) ∘ₗ
-    (A : TangentSpace I p →ₗ[ℝ] TangentSpace I p) ∘ₗ
-      (L.toLinearEquiv.symm : ℂ →ₗ[ℝ] TangentSpace I p)
-  have hB : LinearMap.det B = 1 := by rw [LinearMap.det_conj, hdet]
-  obtain ⟨θ, hθ⟩ :=
-    ((LinearMap.countable_setOf_exists_det_one_sub_pow_mul_lmul_exp_eq_zero hB).dense_compl
-      ℝ).nonempty
+  obtain ⟨S, hS, hSn⟩ :=
+    exists_countable_forall_isNondegenerateFixedPt_iterate_comp hk hp hA hdet hφ L
+  obtain ⟨θ, hθ⟩ := (hS.dense_compl ℝ).nonempty
   obtain ⟨Φ, hΦσ, ⟨K, hKc, hKU, hΦK⟩, hΦp, hΦd⟩ := hL θ
-  refine ⟨Φ, hΦσ, ⟨K, hKc, hKU, hΦK⟩, hΦp, fun n hn ↦ ?_⟩
-  -- The return map of `φ ∘ Φ` at `p` is `A` composed with the derivative of `Φ`.
-  have hid (j : ℕ) (hj : 0 < j) (hjk : j < k) : ⇑Φ =ᶠ[𝓝 (φ^[j] p)] id :=
-    eventually_of_mem (hKc.isClosed.isOpen_compl.mem_nhds fun h ↦ horb j hj hjk (hKU h)) hΦK
-  have heq : (φ ∘ Φ)^[k] =ᶠ[𝓝 p] φ^[k] ∘ Φ :=
-    iterate_comp_eventuallyEq_of_eventuallyEq_id hk hΦp Φ.continuous.continuousAt hφ hid
-  have hT := ((by rw [hΦp]; exact hA : HasMFDerivAt I I φ^[k] (Φ p) A).comp p
-    hΦd).congr_of_eventuallyEq heq
-  have hfix : IsFixedPt (φ ∘ Φ)^[k] p := by
-    rw [IsFixedPt, heq.eq_of_nhds, comp_apply, hΦp, hp]
-  rw [iterate_mul, isNondegenerateFixedPt_iterate_iff hT hfix]
-  intro v hv
-  -- `L` conjugates the return map to the rotation by `θ` followed by `B`.
-  set Bθ : Module.End ℝ ℂ := B * Algebra.lmul ℝ ℂ (exp (θ * Complex.I))
-  set D : TangentSpace I p →L[ℝ] TangentSpace I p :=
-    A.comp ((L.symm : ℂ →L[ℝ] TangentSpace I p).comp
-      ((exp (θ * Complex.I) • ContinuousLinearMap.id ℝ ℂ).comp (L : TangentSpace I p →L[ℝ] ℂ)))
-  have hD : L.toLinearEquiv.conjAlgEquiv ℝ (D : Module.End ℝ (TangentSpace I p)) = Bθ := by
-    ext z
-    simp [D, Bθ, B]
-  have hpow (u : TangentSpace I p) : L ((D ^ n) u) = (Bθ ^ n) (L u) := by
-    rw [← hD, ← map_pow, LinearEquiv.conjAlgEquiv_apply, ← ContinuousLinearMap.toLinearMap_pow]
-    simp [-ContinuousLinearMap.toLinearMap_pow]
-  have hinj : Injective ((1 : Module.End ℝ ℂ) - Bθ ^ n) := by
-    have hdet : LinearMap.det ((1 : Module.End ℝ ℂ) - Bθ ^ n) ≠ 0 := fun h ↦ hθ ⟨n, hn.ne', h⟩
-    exact ((Module.End.isUnit_iff _).1
-      ((LinearMap.isUnit_iff_isUnit_det _).2 (isUnit_iff_ne_zero.2 hdet))).1
-  have hLv : L v = 0 := hinj <| by
-    rw [map_zero, LinearMap.sub_apply, ← hpow, one_apply_eq_self, sub_eq_zero]
-    exact congrArg L hv.symm
-  simpa using hLv
+  refine ⟨Φ, hΦσ, ⟨K, hKc, hKU, hΦK⟩, hΦp, hSn θ hθ Φ hΦp (fun j hj hjk ↦ ?_) hΦd⟩
+  exact eventually_of_mem (hKc.isClosed.isOpen_compl.mem_nhds fun h ↦ horb j hj hjk (hKU h)) hΦK
 
 end SmoothTwoForm
 

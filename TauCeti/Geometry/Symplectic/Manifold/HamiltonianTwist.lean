@@ -11,10 +11,10 @@ public import TauCeti.Geometry.Symplectic.Complex.Line
 public import TauCeti.Geometry.Manifold.MFDeriv.FixedPoint
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Geometry.Symplectic.Hamiltonian.Complete
+import TauCeti.Geometry.Symplectic.Hamiltonian.RadialTwist
+import TauCeti.Geometry.Symplectic.Manifold.ReturnMapPerturbation
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
-import TauCeti.Dynamics.PeriodicPts.LocalPerturbation
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.MatrixFinTwo.Nondegenerate
 import Mathlib.Topology.Algebra.Module.Cardinality
 
 /-!
@@ -44,14 +44,16 @@ smooth cutoff `k` equal to the identity near `0` and vanishing on `[ρ² / 4, �
 
 `f(x) = -(θ / 2) k(‖κ x‖²)`,
 
-extended by `0` outside the chart, is smooth with compact support inside the chart. The time-one
+the radial Hamiltonian of the profile `θ k` (`TauCeti.radialHamiltonian`) read in the chart and
+extended by `0` outside it, is smooth with compact support inside the chart. The time-one
 map `Φ` of the flow of its Hamiltonian vector field `X_f`, `ι_{X_f} σ = df`, lies in `Ham_c(M, σ)`
 (`TauCeti.SmoothForm.final_globalFlowDiffeotopy_mem_compactHamiltonianGroup`). Near `p`, where
-`f = -(θ / 2) ‖κ‖²`, the chart sends `X_f` to the rotation field `z ↦ i θ z`, since
-`ω(i θ z, u) = -θ ⟪z, u⟫ = d(-(θ / 2) ‖·‖²)_z (u)`. So the curves `t ↦ κ⁻¹ (exp (i θ t) κ x)` are
+`f = -(θ / 2) ‖κ‖²`, the chart sends `X_f` to the rotation field `z ↦ i θ z`, the Hamiltonian
+vector field of the radial Hamiltonian on `ℂ`
+(`TauCeti.hamiltonianVectorField_radialHamiltonian`). So the curves `t ↦ κ⁻¹ (exp (i θ t) κ x)` are
 integral curves of `X_f`, and `Φ = κ⁻¹ ∘ (exp (i θ) ·) ∘ κ` near `p`. Only countably many angles
 make some nonzero power of the perturbed return map have the eigenvalue `1`
-(`LinearMap.countable_setOf_exists_det_one_sub_pow_mul_lmul_exp_eq_zero`).
+(`TauCeti.exists_countable_forall_isNondegenerateFixedPt_iterate_comp`).
 
 ## Main results
 
@@ -87,18 +89,19 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 omit [IsManifold I ∞ M] [I.Boundaryless] in
 /-- **A quadratic Hamiltonian in a Darboux chart, cut off.** For a partial diffeomorphism `κ` to
 `ℂ` whose target contains the closed disc of radius `ρ / 2` about `0`, some smooth function `f` is
-supported over that disc and equals `-(θ / 2) ‖κ ·‖²` near each point over the disc of radius
-`ρ / 4`. It is `-(θ / 2) k(‖κ ·‖²)` on the source, extended by `0`, for a cutoff `k` equal to the
-identity near `0`. -/
+supported over that disc and equals the radial Hamiltonian `-(θ / 2) ‖κ ·‖²` near each point over
+the disc of radius `ρ / 4`. It is the radial Hamiltonian `-(θ / 2) k(‖κ ·‖²)` of the profile `θ k`
+on the source, extended by `0`, for a cutoff `k` equal to the identity near `0`. -/
 private theorem exists_contMDiff_tsupport_subset_eventuallyEq
     (κ : PartialDiffeomorph I 𝓘(ℝ, ℂ) M ℂ ∞) {ρ : ℝ} (hρ : 0 < ρ)
     (hρt : Metric.closedBall 0 (ρ / 2) ⊆ κ.target) (θ : ℝ) :
     ∃ f : M → ℝ, ContMDiff I 𝓘(ℝ) ∞ f ∧ tsupport f ⊆ κ.symm '' Metric.closedBall 0 (ρ / 2) ∧
-      ∀ z ∈ κ.target, ‖z‖ < ρ / 4 → f =ᶠ[𝓝 (κ.symm z)] fun x ↦ -(θ / 2) * ‖κ x‖ ^ 2 := by
+      ∀ z ∈ κ.target, ‖z‖ < ρ / 4 →
+        f =ᶠ[𝓝 (κ.symm z)] radialHamiltonian (fun s ↦ θ * s) 0 ∘ κ := by
   obtain ⟨k, hk, hk_id, hk_zero, -⟩ :=
     exists_contDiff_cutoff_id (r := ρ ^ 2 / 16) (R := ρ ^ 2 / 4) (by nlinarith)
-  set h : ℂ → ℝ := fun z ↦ -(θ / 2) * k (‖z‖ ^ 2)
-  have hh : ContDiff ℝ ∞ h := contDiff_const.mul (hk.comp (contDiff_norm_sq ℝ))
+  set h : ℂ → ℝ := radialHamiltonian (fun s ↦ θ * k s) 0
+  have hh : ContDiff ℝ ∞ h := contDiff_radialHamiltonian (contDiff_const.mul hk) 0
   set K : Set M := κ.symm '' Metric.closedBall 0 (ρ / 2)
   have hKc : IsCompact K :=
     (isCompact_closedBall 0 _).image_of_continuousOn (κ.symm.contMDiffOn.continuousOn.mono hρt)
@@ -115,7 +118,8 @@ private theorem exists_contMDiff_tsupport_subset_eventuallyEq
       have : ρ ^ 2 / 4 ≤ |‖κ x‖ ^ 2| := by
         rw [abs_of_nonneg (by positivity)]
         nlinarith
-      simp only [h, hk_zero _ this, mul_zero]
+      simp only [h, radialHamiltonian_apply, sub_zero, hk_zero _ this, mul_zero, neg_zero,
+        zero_div]
     · exact Set.indicator_of_notMem hxs _
   have htsupp : tsupport (κ.source.indicator (h ∘ κ)) ⊆ K :=
     closure_minimal (fun x hx ↦ by_contra fun hxK ↦ hx (hfK x hxK)) hKc.isClosed
@@ -138,31 +142,33 @@ private theorem exists_contMDiff_tsupport_subset_eventuallyEq
     have := mem_ball_zero_iff.1 hy.2
     rw [abs_of_nonneg (by positivity)]
     nlinarith [norm_nonneg (κ y)]
-  rw [hfeq y hy.1 |>.eq_of_nhds, comp_apply]
-  simp only [h, hk_id _ hy']
+  rw [hfeq y hy.1 |>.eq_of_nhds]
+  simp only [h, comp_apply, radialHamiltonian_apply, sub_zero, hk_id _ hy']
 
 omit [I.Boundaryless] [T2Space M] in
 /-- **The Hamiltonian vector field of `-(θ / 2) ‖κ ·‖²` in a Darboux chart.** If `κ` is a Darboux
-chart to `ℂ` with its standard area form and `f = -(θ / 2) ‖κ ·‖²` near `κ⁻¹ z`, the chart sends the
-Hamiltonian vector field of `f` at `κ⁻¹ z` to the rotation field `i θ z`, since
-`ω(i θ z, u) = -θ ⟪z, u⟫ = d(-(θ / 2) ‖·‖²)_z (u)`. -/
+chart to `ℂ` with its standard area form and `f` is the radial Hamiltonian `-(θ / 2) ‖κ ·‖²` near
+`κ⁻¹ z`, the chart sends the Hamiltonian vector field of `f` at `κ⁻¹ z` to the rotation field
+`i θ z`, the Hamiltonian vector field of that radial Hamiltonian on `ℂ`. -/
 private theorem hamiltonianVectorField_symm_eq_of_darbouxChart [FiniteDimensional ℝ E]
     {σ : SmoothTwoForm I M} (hσ : σ.IsNondegenerate) {κ : PartialDiffeomorph I 𝓘(ℝ, ℂ) M ℂ ∞}
     (hκσ : ∀ x ∈ κ.source, ∀ v w : TangentSpace I x,
       σ.eval₂ x v w = stdComplexSymplecticForm (mvfderiv I κ x v) (mvfderiv I κ x w))
     {f : M → ℝ} {θ : ℝ} {z : ℂ} (hzt : z ∈ κ.target)
-    (hf : f =ᶠ[𝓝 (κ.symm z)] fun x ↦ -(θ / 2) * ‖κ x‖ ^ 2) :
+    (hf : f =ᶠ[𝓝 (κ.symm z)] radialHamiltonian (fun s ↦ θ * s) 0 ∘ κ) :
     σ.hamiltonianVectorField f (κ.symm z) =
       mfderiv 𝓘(ℝ, ℂ) I κ.symm z (Complex.I * (θ : ℂ) * z) := by
   have hys : κ.symm z ∈ κ.source := κ.toPartialEquiv.map_target hzt
   have hκz : κ (κ.symm z) = z := κ.toPartialEquiv.right_inv hzt
-  -- `f = q ∘ κ` near `κ⁻¹ z`, with `dq_z = -(θ / 2) • 2 ⟪z, ·⟫`.
-  set q : ℂ → ℝ := fun u ↦ -(θ / 2) * ‖u‖ ^ 2
-  have hq : HasFDerivAt q ((-(θ / 2)) • (2 • innerSL ℝ z)) (κ (κ.symm z)) := by
+  -- `f = q ∘ κ` near `κ⁻¹ z`, for the radial Hamiltonian `q` with `dq_z = -θ ⟪z, ·⟫`.
+  set q : ℂ → ℝ := radialHamiltonian (fun s ↦ θ * s) 0
+  have hG : HasDerivAt (fun s : ℝ ↦ θ * s) θ (‖z - 0‖ ^ 2) :=
+    ((hasDerivAt_id' _).const_mul θ).congr_deriv (mul_one θ)
+  have hq : HasFDerivAt q (-θ • innerSL ℝ (z - 0)) (κ (κ.symm z)) := by
     rw [hκz]
-    exact ((hasStrictFDerivAt_norm_sq z).hasFDerivAt).const_mul (-(θ / 2))
-  have hd : HasMFDerivAt I 𝓘(ℝ) (fun x ↦ -(θ / 2) * ‖κ x‖ ^ 2) (κ.symm z)
-      (((-(θ / 2)) • (2 • innerSL ℝ z)).comp (mfderiv I 𝓘(ℝ, ℂ) κ (κ.symm z))) :=
+    exact hasFDerivAt_radialHamiltonian hG
+  have hd : HasMFDerivAt I 𝓘(ℝ) (q ∘ κ) (κ.symm z)
+      ((-θ • innerSL ℝ (z - 0)).comp (mfderiv I 𝓘(ℝ, ℂ) κ (κ.symm z))) :=
     (hasMFDerivAt_iff_hasFDerivAt.2 hq).comp _ (κ.mdifferentiableAt (by simp) hys).hasMFDerivAt
   have hκκ : mfderiv I 𝓘(ℝ, ℂ) κ (κ.symm z)
       (mfderiv 𝓘(ℝ, ℂ) I κ.symm z (Complex.I * (θ : ℂ) * z)) = Complex.I * (θ : ℂ) * z :=
@@ -172,11 +178,12 @@ private theorem hamiltonianVectorField_symm_eq_of_darbouxChart [FiniteDimensiona
   rw [hf.mvfderiv_eq, mvfderiv_apply_eq_mfderiv_apply, hd.mfderiv, hκσ _ hys,
     mvfderiv_apply_eq_mfderiv_apply, mvfderiv_apply_eq_mfderiv_apply, hκκ]
   set u : ℂ := mfderiv I 𝓘(ℝ, ℂ) κ (κ.symm z) w
+  -- On `ℂ`, `i θ z` is the Hamiltonian vector field of `q` at `z`.
   have key : stdComplexSymplecticForm (Complex.I * (θ : ℂ) * z) u =
-      ((-(θ / 2)) • (2 • innerSL ℝ z)) u := by
-    rw [stdComplexSymplecticForm_apply]
-    simp [Complex.inner]
-    ring
+      (-θ • innerSL ℝ (z - 0)) u := by
+    rw [← (hasFDerivAt_radialHamiltonian hG).fderiv,
+      ← stdComplexSymplecticForm.apply_hamiltonianVectorField,
+      hamiltonianVectorField_radialHamiltonian hG.differentiableAt, hG.deriv, sub_zero]
   -- The goal is `key` with the coercion of `stdComplexSymplecticForm` unfolded and the composite
   -- applied to `w`; `rw` cannot reach it through the synonym `TangentSpace 𝓘(ℝ, ℂ) _` of `ℂ`.
   exact key
@@ -346,47 +353,12 @@ theorem IsSymplectic.exists_mem_compactHamiltonianGroup_isNondegenerateFixedPt_i
       ∀ n, 0 < n → IsNondegenerateFixedPt I (φ ∘ Φ)^[k * n] p := by
   obtain ⟨L, hL⟩ :=
     hσ.exists_continuousLinearEquiv_forall_exists_mem_compactHamiltonianGroup hE hU hpU
-  -- The return map read in `ℂ` through `L`, and an angle `θ` such that no nonzero power of the
-  -- rotation by `θ` followed by it has the eigenvalue `1`; all but countably many angles do.
-  set B : Module.End ℝ ℂ := (L.toLinearEquiv : TangentSpace I p →ₗ[ℝ] ℂ) ∘ₗ
-    (A : TangentSpace I p →ₗ[ℝ] TangentSpace I p) ∘ₗ
-      (L.toLinearEquiv.symm : ℂ →ₗ[ℝ] TangentSpace I p)
-  have hB : LinearMap.det B = 1 := by rw [LinearMap.det_conj, hdet]
-  obtain ⟨θ, hθ⟩ :=
-    ((LinearMap.countable_setOf_exists_det_one_sub_pow_mul_lmul_exp_eq_zero hB).dense_compl
-      ℝ).nonempty
+  obtain ⟨S, hS, hSn⟩ :=
+    exists_countable_forall_isNondegenerateFixedPt_iterate_comp hk hp hA hdet hφ L
+  obtain ⟨θ, hθ⟩ := (hS.dense_compl ℝ).nonempty
   obtain ⟨Φ, hΦH, ⟨K, hKc, hKU, hΦK⟩, hΦp, hΦd⟩ := hL θ
-  refine ⟨Φ, hΦH, ⟨K, hKc, hKU, hΦK⟩, hΦp, fun n hn ↦ ?_⟩
-  -- The return map of `φ ∘ Φ` at `p` is `A` composed with the derivative of `Φ`.
-  have hid (j : ℕ) (hj : 0 < j) (hjk : j < k) : ⇑Φ =ᶠ[𝓝 (φ^[j] p)] id :=
-    eventually_of_mem (hKc.isClosed.isOpen_compl.mem_nhds fun h ↦ horb j hj hjk (hKU h)) hΦK
-  have heq : (φ ∘ Φ)^[k] =ᶠ[𝓝 p] φ^[k] ∘ Φ :=
-    iterate_comp_eventuallyEq_of_eventuallyEq_id hk hΦp Φ.continuous.continuousAt hφ hid
-  have hT := ((by rw [hΦp]; exact hA : HasMFDerivAt I I φ^[k] (Φ p) A).comp p
-    hΦd).congr_of_eventuallyEq heq
-  have hfix : IsFixedPt (φ ∘ Φ)^[k] p := by
-    rw [IsFixedPt, heq.eq_of_nhds, comp_apply, hΦp, hp]
-  rw [iterate_mul, isNondegenerateFixedPt_iterate_iff hT hfix]
-  intro v hv
-  -- `L` conjugates the return map to the rotation by `θ` followed by `B`.
-  set Bθ : Module.End ℝ ℂ := B * Algebra.lmul ℝ ℂ (exp (θ * Complex.I))
-  set D : TangentSpace I p →L[ℝ] TangentSpace I p :=
-    A.comp ((L.symm : ℂ →L[ℝ] TangentSpace I p).comp
-      ((exp (θ * Complex.I) • ContinuousLinearMap.id ℝ ℂ).comp (L : TangentSpace I p →L[ℝ] ℂ)))
-  have hD : L.toLinearEquiv.conjAlgEquiv ℝ (D : Module.End ℝ (TangentSpace I p)) = Bθ := by
-    ext z
-    simp [D, Bθ, B]
-  have hpow (u : TangentSpace I p) : L ((D ^ n) u) = (Bθ ^ n) (L u) := by
-    rw [← hD, ← map_pow, LinearEquiv.conjAlgEquiv_apply, ← ContinuousLinearMap.toLinearMap_pow]
-    simp [-ContinuousLinearMap.toLinearMap_pow]
-  have hinj : Injective ((1 : Module.End ℝ ℂ) - Bθ ^ n) := by
-    have hdet : LinearMap.det ((1 : Module.End ℝ ℂ) - Bθ ^ n) ≠ 0 := fun h ↦ hθ ⟨n, hn.ne', h⟩
-    exact ((Module.End.isUnit_iff _).1
-      ((LinearMap.isUnit_iff_isUnit_det _).2 (isUnit_iff_ne_zero.2 hdet))).1
-  have hLv : L v = 0 := hinj <| by
-    rw [map_zero, LinearMap.sub_apply, ← hpow, one_apply_eq_self, sub_eq_zero]
-    exact congrArg L hv.symm
-  simpa using hLv
+  refine ⟨Φ, hΦH, ⟨K, hKc, hKU, hΦK⟩, hΦp, hSn θ hθ Φ hΦp (fun j hj hjk ↦ ?_) hΦd⟩
+  exact eventually_of_mem (hKc.isClosed.isOpen_compl.mem_nhds fun h ↦ horb j hj hjk (hKU h)) hΦK
 
 end SmoothTwoForm
 
