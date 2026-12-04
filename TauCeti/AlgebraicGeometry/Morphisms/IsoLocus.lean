@@ -33,6 +33,8 @@ isomorphism over none of its open neighbourhoods.
   iso locus, that is, over the complement of its centre.
 * `AlgebraicGeometry.Scheme.Hom.mem_isoLocus_iff`, `AlgebraicGeometry.Scheme.Hom.mem_centre_iff`:
   the pointwise descriptions of the two loci.
+* `AlgebraicGeometry.Scheme.Hom.injOn_preimage_isoLocus`: `f` is injective on the preimage of
+  its iso locus.
 * `AlgebraicGeometry.Scheme.Hom.isClosed_centre`: the centre is closed.
 * `AlgebraicGeometry.Scheme.Hom.centre_eq_empty_iff`: the centre is empty exactly when `f` is an
   isomorphism.
@@ -40,6 +42,9 @@ isomorphism over none of its open neighbourhoods.
 ## References
 
 * [Stacks Project, Definition 29.52.11](https://stacks.math.columbia.edu/tag/0AAZ).
+* `AlgebraicGeometry.Scheme.Hom.injOn_preimage_isoLocus` adapts
+  `QPainleve/AlgebraicGeometry/Morphisms/IsoLocus.lean` of
+  [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0).
 -/
 
 public section
@@ -123,6 +128,11 @@ theorem disjoint_centre_iff (f : X ⟶ Y) {U : Y.Opens} :
     Disjoint (U : Set Y) f.centre ↔ IsIso (f ∣_ U) := by
   rw [centre_def, Set.disjoint_compl_right_iff_subset, ← le_isoLocus_iff]
   rfl
+
+/-- A morphism is injective on the preimage of its iso locus. -/
+theorem injOn_preimage_isoLocus (f : X ⟶ Y) : Set.InjOn f (f ⁻¹' (f.isoLocus : Set Y)) :=
+  fun _ hx _ _ hxy ↦ (f.existsUnique_apply_eq_of_isIso_morphismRestrict f.isoLocus hx).unique
+    rfl hxy.symm
 
 /-- The centre of `f` is empty exactly when `f` is an isomorphism. -/
 @[simp]
