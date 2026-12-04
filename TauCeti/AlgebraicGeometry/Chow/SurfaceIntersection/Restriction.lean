@@ -92,8 +92,6 @@ theorem classIntersectionNumber_inv_mk_toInvertibleSheaf [IsIntegral I.subscheme
     (hdim : topologicalKrullDim I.subscheme ≤ 1) (a : LineBundleClass X) :
     classIntersectionNumber k X (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ a =
       LineBundleClass.intersectionNumber k I.subschemeι a := by
-  have : I.subscheme.IsProjectiveOver k :=
-    Scheme.IsProjectiveOver.of_isClosedImmersion k I.subschemeι
   have : RelativeDimensionLE 1 (I.subscheme ↘ Spec (.of k)) :=
     (relativeDimensionLE_iff_of_field _).mpr hdim
   have hinv := LineBundleClass.intersectionNumber_inv_of_isIntegral k I.subschemeι a

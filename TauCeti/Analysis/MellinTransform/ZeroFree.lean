@@ -78,7 +78,7 @@ theorem exists_analyticOnNhd_eqOn_of_mellinInv_isBigO {G : ℂ → ℂ} {φ : �
     refine (mellinInv_isLittleO_atTop G σ₂).isBigO.congr' ?_ EventuallyEq.rfl
     filter_upwards [eventually_gt_atTop 0] with x hx
     simpa using mellinInv_eq_mellinInv_add_sum_residue_of_norm_le (S := ∅) hσ.le hx.le
-      (fun z hz _ ↦ hGs z hz) (by simp) (by simp) (hvert ⟨le_rfl, hσ.le⟩)
+      (fun z hz _ ↦ hGs z hz) (by simp) (hvert ⟨le_rfl, hσ.le⟩)
       (hvert ⟨hσ.le, le_rfl⟩) hB (Eventually.of_forall fun T u hu ↦
         ⟨(hGφ _ (by simpa using hu)).trans (by simp), (hGφ _ (by simpa using hu)).trans (by simp)⟩)
   have hloc : LocallyIntegrableOn h (Ioi 0) :=

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Flux.CompactSupport.Endpoint
+import TauCeti.Geometry.Symplectic.Hamiltonian.Complete
 
 /-!
 # The compactly supported Hamiltonian group
@@ -70,6 +71,8 @@ along `g` with `∫ g ≠ 0` has zero ordinary flux but does not lie in `Ham_c`
   stabilizer of `σ`.
 * `TauCeti.SmoothForm.final_timeDependentFlowDiffeotopy_mem_compactHamiltonianGroup`: time-one
   maps of compactly supported time-dependent Hamiltonian flows lie in `Ham_c(M, σ)`.
+* `TauCeti.SmoothForm.final_globalFlowDiffeotopy_mem_compactHamiltonianGroup`: the flows of the
+  Hamiltonian vector fields of compactly supported functions lie in `Ham_c(M, σ)`.
 * `TauCeti.compactHamiltonianGroup_subgroupOf_le_ker_compactEndpointFlux`: `Ham_c(M, σ)` lies in
   the kernel of the compactly supported endpoint flux.
 * `TauCeti.Diffeotopy.compactFlux_eq_zero_of_final_mem_compactHamiltonianGroup`: for an exact
@@ -261,6 +264,32 @@ theorem final_timeDependentFlowDiffeotopy_mem_compactHamiltonianGroup (hσ : σ.
   rw [Diffeotopy.cylinderMap_apply, hΦL t hx, id_eq, hKL x hx]
 
 end TimeDependent
+
+/-! ### Autonomous Hamiltonian flows with compact support -/
+
+section Autonomous
+
+variable [FiniteDimensional ℝ E] [J.Boundaryless] [T2Space M] {σ : SmoothTwoForm J M}
+  {X : Cₛ^∞⟮J; E, TangentSpace J (M := M)⟯} {f : M → ℝ}
+
+/-- **Compactly supported autonomous Hamiltonian flows are in `Ham_c`.** Let `σ` be closed and
+nondegenerate, and let `X` be a smooth Hamiltonian vector field of a smooth compactly supported
+function `f`, `ι_X σ = df`. Then running the flow of `X` for any duration `a` gives an element of
+the compactly supported Hamiltonian group of `σ`: the flow fixes every point outside the support
+of `f`, where `X` vanishes, and `(x, t) ↦ a f(x)` is a Hamiltonian of it vanishing there too. -/
+theorem final_globalFlowDiffeotopy_mem_compactHamiltonianGroup (hσ : σ.IsClosed)
+    (hnd : σ.IsNondegenerate) (hf : ContMDiff J 𝓘(ℝ) ∞ f) (hfc : HasCompactSupport f)
+    (hX : σ.IsHamiltonianVectorField f X) (hc : IsCompleteVectorField X) (a : ℝ) :
+    (globalFlowDiffeotopy le_top X.contMDiff hc a).final ∈ compactHamiltonianGroup σ := by
+  refine final_mem_compactHamiltonianGroup hfc
+    (fun t y hy ↦ globalFlowDiffeotopy_apply_of_eq_zero le_top X.contMDiff hc a
+      (hX.apply_eq_zero_of_notMem_tsupport hnd hy) t)
+    (Diffeotopy.isHamiltonian_iff.1
+      (Diffeotopy.isHamiltonian_globalFlowDiffeotopy hσ hf hX hc a)).1
+    (Diffeotopy.hasHamiltonian_globalFlowDiffeotopy hf hX hc a) hfc fun x hx t ↦ ?_
+  rw [image_eq_zero_of_notMem_tsupport hx, mul_zero]
+
+end Autonomous
 
 end SmoothForm
 

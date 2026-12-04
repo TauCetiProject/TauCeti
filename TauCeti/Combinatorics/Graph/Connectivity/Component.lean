@@ -37,6 +37,10 @@ elementary order API, follow Peter Nelson and Jun Kwon's Mathlib proposal
   `G.toSimpleGraph`.
 * `Graph.componentCount G` counts the components via `Nat.card`, so it is `0` if there are
   infinitely many; it is exact whenever there are finitely many components.
+* `Graph.restrictComponentColoringEquiv` identifies colourings of the components of a spanning
+  edge restriction with vertex colourings that are constant on the retained edges.
+* `Graph.natCard_colorings_eq_pow_componentCount` counts these vertex colourings when the
+  spanning edge restriction has finitely many components.
 * `Graph.ConnectedComponent.mapOfLE` maps native components along a subgraph inclusion.
 
 Component membership is described by the walk-based `Graph.Reachable`, which agrees with
@@ -546,6 +550,82 @@ theorem componentCount_eq_natCard_toSimpleGraph :
     G.componentCount = Nat.card G.toSimpleGraph.ConnectedComponent := by
   rw [componentCount_def]
   exact Nat.card_congr G.connectedComponentEquiv
+
+/-- A colouring constant on the retained edges gives equal colours at adjacent vertices
+of the underlying simple graph of the spanning restriction. -/
+theorem eq_of_restrict_toSimpleGraph_adj (G : Graph α β) {A : Set E(G)} {C : Type*}
+    {σ : V(G) → C} (hσ : ∀ e ∈ A, ∀ x y : V(G), G.IsLink e x y → σ x = σ y)
+    {x y : V(G)} (hxy : (G.restrict (Subtype.val '' A)).toSimpleGraph.Adj x y) :
+    σ x = σ y := by
+  obtain ⟨e, he⟩ := hxy.2
+  rw [restrict_isLink] at he
+  obtain ⟨⟨f, hf, rfl⟩, hlink⟩ := he
+  exact hσ f hf x y hlink
+
+/-- Assigning colours to the components of a spanning edge restriction is equivalent to
+colouring all vertices so that each retained edge is monochromatic. The forward map
+gives each vertex the colour of its connected component. -/
+def restrictComponentColoringEquiv (G : Graph α β) (A : Set E(G)) (C : Type*) :
+    ((G.restrict (Subtype.val '' A)).toSimpleGraph.ConnectedComponent → C) ≃
+      { σ : V(G) → C // ∀ e ∈ A, ∀ x y : V(G), G.IsLink e x y → σ x = σ y } where
+  toFun c := ⟨fun x ↦ c ((G.restrict (Subtype.val '' A)).toSimpleGraph.connectedComponentMk x),
+    by
+      intro e he x y hxy
+      by_cases h : x = y
+      · rw [h]
+      · have hlink : (G.restrict (Subtype.val '' A)).IsLink e x y :=
+          by
+            rw [restrict_isLink]
+            exact ⟨⟨e, he, rfl⟩, hxy⟩
+        have hadj : (G.restrict (Subtype.val '' A)).toSimpleGraph.Adj x y :=
+          hlink.toSimpleGraph_adj (fun heq ↦ h (Subtype.ext heq))
+        exact congrArg c (SimpleGraph.ConnectedComponent.connectedComponentMk_eq_of_adj hadj)⟩
+  invFun σ := SimpleGraph.ConnectedComponent.lift σ.val (by
+    intro x y w hp
+    clear hp
+    induction w with
+    | nil => rfl
+    | cons h _ ih => exact (G.eq_of_restrict_toSimpleGraph_adj σ.property h).trans ih)
+  left_inv := fun c ↦ by
+    funext d
+    induction d using SimpleGraph.ConnectedComponent.ind with
+    | h x => exact SimpleGraph.ConnectedComponent.lift_mk
+  right_inv := fun σ ↦ by
+    apply Subtype.ext
+    funext x
+    dsimp only
+    exact SimpleGraph.ConnectedComponent.lift_mk
+
+/-- The colouring induced by a component colouring evaluates at the vertex's component. -/
+@[simp]
+theorem restrictComponentColoringEquiv_apply (G : Graph α β) (A : Set E(G)) {C : Type*}
+    (c : (G.restrict (Subtype.val '' A)).toSimpleGraph.ConnectedComponent → C) (x : V(G)) :
+    (G.restrictComponentColoringEquiv A C c).val x =
+      c ((G.restrict (Subtype.val '' A)).toSimpleGraph.connectedComponentMk x) := by
+  rw [restrictComponentColoringEquiv, Equiv.coe_fn_mk]
+
+/-- The inverse component colouring takes the original vertex colour at its component. -/
+@[simp]
+theorem restrictComponentColoringEquiv_symm_apply_connectedComponentMk
+    (G : Graph α β) (A : Set E(G)) {C : Type*}
+    (σ : {σ : V(G) → C // ∀ e ∈ A, ∀ x y : V(G), G.IsLink e x y → σ x = σ y})
+    (x : V(G)) :
+    (G.restrictComponentColoringEquiv A C).symm σ
+      ((G.restrict (Subtype.val '' A)).toSimpleGraph.connectedComponentMk x) = σ.val x := by
+  rw [restrictComponentColoringEquiv, Equiv.coe_fn_symm_mk]
+  exact SimpleGraph.ConnectedComponent.lift_mk
+
+/-- If a spanning edge restriction has finitely many components, the number of vertex
+colourings that are monochromatic on its retained edges is the number of colours raised to
+the component count, with both cardinalities taken using `Nat.card`. -/
+theorem natCard_colorings_eq_pow_componentCount (G : Graph α β) (A : Set E(G)) (C : Type*)
+    [Finite (G.restrict (Subtype.val '' A)).ConnectedComponent] :
+    Nat.card {σ : V(G) → C // ∀ e ∈ A, ∀ x y : V(G), G.IsLink e x y → σ x = σ y} =
+      Nat.card C ^ (G.restrict (Subtype.val '' A)).componentCount := by
+  have : Finite (G.restrict (Subtype.val '' A)).toSimpleGraph.ConnectedComponent :=
+    Finite.of_equiv _ (G.restrict (Subtype.val '' A)).connectedComponentEquiv
+  rw [← Nat.card_congr (G.restrictComponentColoringEquiv A C), Nat.card_fun,
+    componentCount_eq_natCard_toSimpleGraph]
 
 /-- The component count of a simple graph regarded as a multigraph is its usual number of
 connected components. -/
