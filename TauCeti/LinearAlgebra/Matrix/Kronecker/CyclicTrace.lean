@@ -82,7 +82,7 @@ theorem permMatrixHom_piCongrLeft'_mul_kroneckerPi (σ : Equiv.Perm ι) (A : ι 
   rw [permMatrixHom_mul_apply, mul_permMatrixHom_apply, kroneckerPi_apply, kroneckerPi_apply]
   refine (Equiv.prod_comp σ _).symm.trans ?_
   refine Finset.prod_congr rfl fun i _ ↦ ?_
-  simp [Equiv.piCongrLeft', Function.comp_apply]
+  simp [Equiv.piCongrLeft'_apply]
 
 open scoped Classical in
 /-- The trace of the factor-permutation matrix for `σ : Equiv.Perm ι` times `kroneckerPi A` is
@@ -97,7 +97,7 @@ theorem trace_permMatrixHom_piCongrLeft'_mul_kroneckerPi (σ : Equiv.Perm ι)
   rw [trace_mul_comm, ← sum_prod_apply_perm_eq_prod_trace_list_ofFn_orbit σ A, trace]
   refine Finset.sum_congr (by ext; simp) fun p _ ↦ ?_
   rw [diag_apply, mul_permMatrixHom_apply, kroneckerPi_apply]
-  rfl
+  simp [Equiv.piCongrLeft'_apply]
 
 /-- **Cyclic-shift Kronecker trace identity.** For `k ≠ 0` and `A : Fin k → Matrix κ κ R`, the
 trace of the cyclic-shift permutation matrix times `kroneckerPi A` equals the trace of the
@@ -110,7 +110,7 @@ theorem trace_permMatrixHom_finRotate_mul_kroneckerPi {k : ℕ} [NeZero k]
   rw [trace_mul_comm, trace_list_ofFn_prod, trace]
   refine Finset.sum_congr rfl fun p _ ↦ ?_
   rw [diag_apply, mul_permMatrixHom_apply, kroneckerPi_apply]
-  rfl
+  simp [Equiv.piCongrLeft'_apply]
 
 /-- If `ω : H → H` satisfies `ω^[k] δ = δ`, then for any matrix-valued function
 `G : H → Matrix κ κ R`, the cyclic-shift permutation matrix intertwines
