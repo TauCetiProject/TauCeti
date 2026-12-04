@@ -144,14 +144,13 @@ theorem cyclicEigenProj_mul_self {T : Module.End R M} {n : ℕ} [Invertible (n :
 
 /-- Over a ring without zero divisors, if `ζ` and `μ` are distinct `n`-th roots of unity in `Rˣ`,
 then `T.cyclicEigenProj n ζ` annihilates `T.eigenspace (μ : R)`. -/
-@[simp]
 theorem cyclicEigenProj_apply_of_mem_eigenspace_ne [NoZeroDivisors R] {T : Module.End R M}
     {n : ℕ} [Invertible (n : R)] {ζ μ : Rˣ} (hζ : ζ ^ n = 1) (hμ : μ ^ n = 1) (hne : ζ ≠ μ)
-    (x : T.eigenspace (μ : R)) :
+    {x : M} (hx : x ∈ T.eigenspace (μ : R)) :
     T.cyclicEigenProj n ζ x = 0 := by
-  have hstep : ((↑ζ⁻¹ : R) • T) x = ((ζ⁻¹ * μ : Rˣ) : R) • (x : M) := by
-    rw [LinearMap.smul_apply, mem_eigenspace_iff.mp x.property, smul_smul, Units.val_mul]
-  have hpow (k : ℕ) : (((↑ζ⁻¹ : R) • T) ^ k) x = ((ζ⁻¹ * μ : Rˣ) : R) ^ k • (x : M) :=
+  have hstep : ((↑ζ⁻¹ : R) • T) x = ((ζ⁻¹ * μ : Rˣ) : R) • x := by
+    rw [LinearMap.smul_apply, mem_eigenspace_iff.mp hx, smul_smul, Units.val_mul]
+  have hpow (k : ℕ) : (((↑ζ⁻¹ : R) • T) ^ k) x = ((ζ⁻¹ * μ : Rˣ) : R) ^ k • x :=
     pow_apply_of_eq_smul hstep k
   have hne1 : ((ζ⁻¹ * μ : Rˣ) : R) ≠ 1 := fun h1 ↦
     hne (inv_mul_eq_one.mp (Units.ext (by simpa using h1)))
@@ -171,7 +170,7 @@ theorem cyclicEigenProj_mul_eq_zero [NoZeroDivisors R] {T : Module.End R M} {n :
     T.cyclicEigenProj n ζ * T.cyclicEigenProj n μ = 0 :=
   LinearMap.ext fun x ↦
     cyclicEigenProj_apply_of_mem_eigenspace_ne hζ hμ hne
-      ⟨T.cyclicEigenProj n μ x, cyclicEigenProj_apply_mem_eigenspace hT hμ x⟩
+      (cyclicEigenProj_apply_mem_eigenspace hT hμ x)
 
 /-- Over an integral domain with a primitive `n`-th root of unity `ζ : Rˣ` and `n` invertible,
 the projectors `T.cyclicEigenProj n (ζ ^ j)` for `j < n` sum to `1`. -/
