@@ -98,16 +98,6 @@ namespace IsMorse
 
 variable (hf : IsMorse 𝓘(ℝ, E) f) {s t : Set ℝ}
 
-include hf in
-/-- At a critical point of a Morse function `f`, the index of `-f` is `j` exactly when the index of
-`f` is `k`, for `j + k = dim M`. -/
-theorem manifoldMorseIndex_neg_eq_iff {x : M} (hx : x ∈ criticalPoints 𝓘(ℝ, E) f) {j k : ℕ}
-    (hjk : j + k = finrank ℝ E) :
-    manifoldMorseIndex 𝓘(ℝ, E) (-f) x = j ↔ manifoldMorseIndex 𝓘(ℝ, E) f x = k := by
-  have := (hf.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
-    hx).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
-  omega
-
 /-- **Critical points of complementary index in opposite sets.** For a Morse function `f` and
 `t = -s`, the critical points of `-f` of index `j` with value in `t` are the critical points of `f`
 of index `k` with value in `s`, when `j + k = dim M`. -/
@@ -149,7 +139,7 @@ variable {R : Type v} [CommRing R] (C : MorseBoundaryCoeffs E f R) (hf : IsMorse
 
 /-- **The dual boundary coefficients.** For a Morse function `f`, the coefficient of `p` in the
 boundary of `q` for `-f` is `(-1) ^ ind_f p` times the coefficient of `q` in the boundary of `p`
-for `f`. These are boundary coefficients for `-f`: the index of `-f` rises by one from `q` to `p`
+for `f`. These are boundary coefficients for `-f`: the index of `-f` drops by one from `q` to `p`
 exactly when the index of `f` drops by one from `p` to `q`, and the critical value of `-f` drops
 from `q` to `p`. The sign makes the boundary square to zero, and makes the cochains of `f` the
 chains of `-f` (`TauCeti.MorseBoundaryCoeffs.cochainToNegChain_comp_boundaryOn`). For the signed
