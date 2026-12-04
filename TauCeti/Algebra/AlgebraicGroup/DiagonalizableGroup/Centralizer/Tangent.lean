@@ -214,7 +214,7 @@ private theorem lid_map_conjugationAlgHom (d : Derivation R H (Bialgebra.CounitA
     intro a b
     have hT : snd (T.ofConv a) = d' a :=
       derivationMulEquivTangentKer_apply_snd (Multiplicative.ofAdd d') a
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, TensorProduct.map_tmul,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, TensorProduct.map_tmul,
       TensorProduct.lid_tmul, AlgEquiv.toLinearMap_apply, Derivation.coeFn_coe,
       AlgHom.toLinearMap_apply, LinearMap.restrictScalars_apply, sndHom_apply,
       snd_productMap_tmul, Q, mapValue_inlAlgHom_ofConv_apply, fst_inl, snd_inl, mul_zero,

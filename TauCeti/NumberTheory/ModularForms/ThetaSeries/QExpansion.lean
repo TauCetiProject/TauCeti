@@ -125,8 +125,8 @@ theorem hasSum_thetaCoset_qParam (hh : 0 < h)
   rw [tsum_congr (fun v : g ⁻¹' {m} ↦ ?_), tsum_const, cosetRepresentationNumber_def,
     ← hfib, Set.ncard_image_of_injective _ Subtype.val_injective, Nat.card_coe_set_eq,
     ← Nat.cast_smul_eq_nsmul ℂ]
-  rw [TauCeti.Periodic.exp_pi_mul_I_mul_eq_qParam_pow hh.ne' (hg v),
-    Set.mem_singleton_iff.mp v.property]
+  rw [TauCeti.Periodic.exp_pi_mul_I_mul_eq_qParam_zpow hh.ne' (m := g v) (by exact_mod_cast hg v),
+    zpow_natCast, Set.mem_singleton_iff.mp v.property]
 
 variable [DiscreteTopology L] in
 /-- The coefficients of the `q`-expansion of a coset theta series: if `h ‖γ + v‖² ∈ 2ℤ` for every

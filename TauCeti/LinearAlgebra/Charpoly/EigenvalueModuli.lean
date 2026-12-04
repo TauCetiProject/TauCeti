@@ -110,7 +110,7 @@ theorem exists_le_roots_charpoly_map_norm_eq {k : ℕ} (hk : k ≤ finrank ℂ E
         rw [length_sort_map_norm_roots_charpoly]; simp at h₁; omega)]
   -- a prefix of `L` is a submultiset of the moduli of the roots, hence their image
   obtain ⟨l, hl⟩ := Quot.exists_rep T.charpoly.roots
-  rw [Multiset.quot_mk_to_coe''] at hl
+  rw [Multiset.quot_mk_to_coe'] at hl
   have hsub : (L.take k : Multiset ℝ) ≤ ((l.map (‖·‖) : List ℝ) : Multiset ℝ) := by
     rw [← Multiset.map_coe, hl]
     calc (L.take k : Multiset ℝ) ≤ L := Multiset.coe_le.2 (List.take_sublist k L).subperm

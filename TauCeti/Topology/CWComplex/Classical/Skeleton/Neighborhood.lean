@@ -189,7 +189,7 @@ lemma map_mem_skeletonNeighborhood_iff {n : ℕ} (j : cell C n) {y : Fin n → �
     · intro h
       refine mem_skeletonNeighborhood.2 ⟨map_mem_skeletonLT_succ j hy.le, ?_⟩
       intro i z hz heq
-      obtain ⟨_, rfl⟩ := (map_eq_map_iff (hz.trans (by norm_num)) hy).1 heq
+      obtain ⟨_, rfl⟩ := (map_eq_map_iff (hz.le.trans (by norm_num)) hy).1 heq
       exact (not_lt.2 h) hz
   · -- A point of the boundary sphere lands in the cell frontier, inside `Xⁿ⁻¹`.
     refine iff_of_true (skeletonLT_subset_skeletonNeighborhood n ?_) (by rw [hy]; norm_num)
@@ -229,7 +229,7 @@ def skeletonNeighborhoodHomotopy (n : ℕ) :
   toContinuousMap := pushMap C n
   map_zero_left x := by
     refine Subtype.ext ?_
-    obtain hx | ⟨j, y, hy, hxy⟩ := mem_skeletonLT_or_exists_map x.property
+    obtain hx | ⟨j, y, hy, hxy⟩ := mem_skeletonLT_succ_iff.1 x.property
     · exact cellDeformation_of_mem_skeletonLT hx
     · rw [ContinuousMap.toFun_eq_coe, pushMap_apply_coe, ContinuousMap.id_apply, ← hxy,
         cellDeformation_radialPushMap_map 0 j hy.le, radialPush_zero]
@@ -270,7 +270,7 @@ lemma skeletonNeighborhoodHomotopy_mem {n : ℕ} (t : I)
     (x : (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set X))
     (hx : (x : X) ∈ skeletonNeighborhood C n) :
     (skeletonNeighborhoodHomotopy C n (t, x) : X) ∈ skeletonNeighborhood C n := by
-  obtain hx' | ⟨j, y, hy, hxy⟩ := mem_skeletonLT_or_exists_map x.property
+  obtain hx' | ⟨j, y, hy, hxy⟩ := mem_skeletonLT_succ_iff.1 x.property
   · rw [skeletonNeighborhoodHomotopy_apply_of_mem t x hx']
     exact hx
   have hy2 : (2 : ℝ)⁻¹ ≤ ‖y‖ := not_lt.1 fun h ↦ (mem_skeletonNeighborhood.1 hx).2 j y h hxy
@@ -281,7 +281,7 @@ lemma skeletonNeighborhoodHomotopy_mem {n : ℕ} (t : I)
   rcases (norm_radialPush_le_one (r := 2⁻¹) t hy.le).lt_or_eq with
       hz1 | hz1
   · refine mem_skeletonNeighborhood.2 ⟨map_mem_skeletonLT_succ j hz1.le, fun i w hw h ↦ ?_⟩
-    obtain ⟨-, rfl⟩ := (map_eq_map_iff (hw.trans (by norm_num)) hz1).1 h
+    obtain ⟨-, rfl⟩ := (map_eq_map_iff (hw.le.trans (by norm_num)) hz1).1 h
     linarith
   · exact skeletonLT_subset_skeletonNeighborhood n
       (map_mem_skeletonLT_of_norm_eq_one j hz1)
@@ -291,7 +291,7 @@ lemma skeletonNeighborhoodHomotopy_mem {n : ℕ} (t : I)
 lemma skeletonNeighborhoodEndpoint_mem {n : ℕ} (x : (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set X))
     (hx : (x : X) ∈ skeletonNeighborhood C n) :
     (skeletonNeighborhoodEndpoint C n x : X) ∈ (skeletonLT C n : Set X) := by
-  obtain hx' | ⟨j, y, hy, hxy⟩ := mem_skeletonLT_or_exists_map x.property
+  obtain hx' | ⟨j, y, hy, hxy⟩ := mem_skeletonLT_succ_iff.1 x.property
   · rw [← (skeletonNeighborhoodHomotopy C n).apply_one,
       skeletonNeighborhoodHomotopy_apply_of_mem 1 x hx']
     exact hx'

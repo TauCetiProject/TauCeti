@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Quasilinear.Existence
 public import TauCeti.Analysis.PDE.Regularity.Boundary.GeneralData
+import TauCeti.Analysis.PDE.Regularity.Inhomogeneous
 import TauCeti.Analysis.Sobolev.FiniteMeasure
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Caratheodory
 import TauCeti.Topology.Instances.Matrix
@@ -38,7 +39,10 @@ does not depend on `A` beyond its ellipticity constants, and it holds for every 
 whether or not the problem has only one. Weak solutions exist in every dimension, so the problem
 has a weak solution with such a Hölder representative, in the `Set.IsLipschitzDomain` namespace
 (`exists_sub_mem_w1p0Submodule_forall_energyFormH1_quasilinear_eq_and_holderOnWith`). Such a
-function extends uniquely to a Hölder function on the closure of `Ω`.
+function extends uniquely to a Hölder function on the closure of `Ω`. A coefficient that is
+uniformly elliptic on `closure Ω`, and on each bounded range of `s` Hölder in `x` and Lipschitz in
+`s`, is a Carathéodory coefficient satisfying these hypotheses
+(`TauCeti.PDE.caratheodory_of_holderOnWith`).
 
 ## The argument
 
@@ -116,10 +120,14 @@ theorem exists_ae_eq_and_holderOnWith_quasilinear {ι : Type*} [Fintype ι] [Dec
           HolderOnWith (C * ((eLpNorm f r (mu.restrict Omega)).toReal / lam +
               (eLpNorm F q (mu.restrict Omega)).toReal / lam + K₀ + K₁)).toNNReal
             α v Omega := by
-  obtain ⟨α, C, hα, hα1, hC, hlin⟩ :=
-    hΩ.exists_ae_eq_and_holderOnWith_add_divergence (mu := mu) hb (lam := lam) (Lam := Lam) hr
-      hrn hq hqn
-  refine ⟨α, C, hα, hα1, hC, fun hA hAm hAc hf hF hug hu hgG hG hG0 => ?_⟩
+  obtain ⟨α₀, hα₀, hlin⟩ :=
+    hΩ.exists_ae_eq_and_holderOnWith_add_divergence (mu := mu) hb (lam := lam) (Lam := Lam)
+  -- Any exponent below `α₀` and the two Morrey gains will do.
+  obtain ⟨α, hα, hαα₀, hαr, hαq⟩ := exists_pos_lt_and_lt_two_sub_div_and_lt_one_sub_div hα₀
+    (Nat.cast_nonneg (Fintype.card ι)) hrn hqn
+  obtain ⟨C, hC, hlin⟩ := hlin hr hrn hq hqn hα hαα₀ hαr hαq
+  refine ⟨α, C, hα, hαq.le.trans (sub_le_self _ (by positivity)), hC,
+    fun hA hAm hAc hf hF hug hu hgG hG hG0 => ?_⟩
   -- The coefficient frozen at `u` is measurable and uniformly elliptic with the constants `λ, Λ`.
   exact hlin (UniformlyEllipticOn.apply_of_forall hA _)
     ((Lp.aestronglyMeasurable _).apply_of_forall_of_continuousAt hAm
@@ -196,3 +204,37 @@ theorem exists_sub_mem_w1p0Submodule_forall_energyFormH1_quasilinear_eq_and_hold
   exact ⟨u, hug, hu', hreg hA hAm hAc hf hF hug hu' hgG hG hG0⟩
 
 end Set.IsLipschitzDomain
+
+namespace TauCeti.PDE
+
+/-- **Carathéodory coefficients.** A coefficient field `A(x, s)` which is uniformly elliptic on
+`closure Ω` for every `s` and, on each range `s ∈ [-M, M]`, `α`-Hölder in `x ∈ closure Ω` and
+Lipschitz in `s`, satisfies on `Ω` the hypotheses of the existence and the global Hölder theorems
+for quasilinear equations: ellipticity, measurability in `x` for every `s` and continuity in `s` for
+almost every `x`. -/
+theorem caratheodory_of_holderOnWith {n : ℕ} {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
+    {A : EuclideanSpace ℝ (Fin (n + 1)) → ℝ → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+    {lam Lam : ℝ} {α : ℝ≥0} (hα : 0 < α)
+    (hA : ∀ s, UniformlyEllipticOn (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
+      (fun x => A x s) lam Lam)
+    (hAx : ∀ M : ℝ, ∃ Kx : ℝ≥0, ∀ s ∈ Icc (-M) M,
+      HolderOnWith Kx α (fun x => matrixBilinearForm (A x s))
+        (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))))
+    (hAs : ∀ M : ℝ, ∃ L : ℝ≥0, ∀ x ∈ closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))),
+      LipschitzOnWith L (fun s => matrixBilinearForm (A x s)) (Icc (-M) M)) :
+    (∀ s, UniformlyEllipticOn (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))) (fun x => A x s)
+      lam Lam) ∧ (∀ s, AEStronglyMeasurable (fun x => A x s) (volume.restrict Ω)) ∧
+      ∀ᵐ x ∂volume.restrict Ω, Continuous (A x) := by
+  refine ⟨fun s => (hA s).mono_set subset_closure, fun s => ?_,
+    ae_restrict_of_forall_mem Ω.isOpen.measurableSet fun x hx => ?_⟩
+  · obtain ⟨Kx, hKx⟩ := hAx |s|
+    exact ((continuousOn_of_continuousOn_matrixBilinearForm
+      ((hKx s (abs_le.1 le_rfl)).continuousOn hα)).mono subset_closure).aestronglyMeasurable
+        Ω.isOpen.measurableSet
+  -- Every `s` is interior to `[-(|s| + 1), |s| + 1]`, on which `A x` is Lipschitz.
+  refine continuous_of_continuous_matrixBilinearForm (continuous_iff_continuousAt.2 fun s => ?_)
+  obtain ⟨L, hL⟩ := hAs (|s| + 1)
+  exact (hL x (subset_closure hx)).continuousOn.continuousAt
+    (Icc_mem_nhds (by linarith [neg_abs_le s]) (by linarith [le_abs_self s]))
+
+end TauCeti.PDE

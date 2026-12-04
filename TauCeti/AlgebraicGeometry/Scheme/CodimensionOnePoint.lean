@@ -7,7 +7,9 @@ module
 
 public import Mathlib.AlgebraicGeometry.Properties
 public import Mathlib.Order.KrullDimension
+import Mathlib.RingTheory.Ideal.MinimalPrime.Localization
 import Mathlib.Topology.KrullDimension
+import TauCeti.RingTheory.Ideal.Height
 
 /-!
 # Codimension-one points of a scheme
@@ -33,6 +35,10 @@ theory.
 * `TauCeti.AlgebraicGeometry.CodimensionOnePoint.finite_setOfPred_notMem`: a nonempty open of an
   irreducible scheme with Noetherian underlying space misses only finitely many codimension-one
   points.
+* `TauCeti.AlgebraicGeometry.CodimensionOnePoint.mem_minimalPrimes_of_notMem_basicOpen` and
+  `TauCeti.AlgebraicGeometry.CodimensionOnePoint.ofMemMinimalPrimes`: for a nonzerodivisor `a` of a
+  Noetherian ring `R`, the codimension-one points of `Spec R` outside `D(a)` are the primes minimal
+  over `a`.
 * `TauCeti.AlgebraicGeometry.CodimensionOnePoint.mapOfIsOpenImmersion`: pushforward of a
   codimension-one point along an open immersion, with its injectivity, range characterization,
   and functoriality lemmas.
@@ -118,6 +124,44 @@ theorem mem_range_mapOfIsOpenImmersion {U X : Scheme.{u}} (j : U ⟶ X) [IsOpenI
     [IsOpenImmersion f] [IsOpenImmersion g] (y : CodimensionOnePoint U) :
     mapOfIsOpenImmersion (f ≫ g) y = mapOfIsOpenImmersion g (mapOfIsOpenImmersion f y) :=
   Subtype.ext (Scheme.Hom.comp_apply f g y.val)
+
+section BasicOpen
+
+variable {R : Type u} [CommRing R] [IsNoetherianRing R] {a : R}
+
+/-- For a nonzerodivisor `a` of a Noetherian ring `R`, a codimension-one point of `Spec R` outside
+`D(a)` is a prime minimal over `a`. -/
+theorem mem_minimalPrimes_of_notMem_basicOpen (ξ : CodimensionOnePoint (Spec (.of R)))
+    (ha : a ∈ nonZeroDivisors R) (hξ : (ξ : Spec (.of R)) ∉ PrimeSpectrum.basicOpen a) :
+    ξ.val.asIdeal ∈ (Ideal.span {a}).minimalPrimes := by
+  have : ξ.val.asIdeal.IsPrime := ξ.val.isPrime
+  exact Ideal.mem_minimalPrimes_of_height_le
+    ((Ideal.span_singleton_le_iff_mem _).2 (not_not.mp hξ))
+    (by rw [(idealHeight_eq_coheight (.of R) ξ).trans ξ.property]
+        exact Ideal.one_le_height_span_singleton_of_mem_nonZeroDivisors ha)
+
+/-- For a nonzerodivisor `a` of a Noetherian ring `R`, a prime `P` minimal over `a` as a
+codimension-one point of `Spec R`, by Krull's principal ideal theorem. It lies outside `D(a)`,
+see `TauCeti.AlgebraicGeometry.CodimensionOnePoint.ofMemMinimalPrimes_notMem_basicOpen`. -/
+def ofMemMinimalPrimes (ha : a ∈ nonZeroDivisors R) {P : Ideal R}
+    (hP : P ∈ (Ideal.span {a}).minimalPrimes) : CodimensionOnePoint (Spec (.of R)) :=
+  ⟨⟨P, hP.1.1⟩, (idealHeight_eq_coheight (.of R) ⟨P, hP.1.1⟩).symm.trans <|
+    Ideal.height_eq_one_of_mem_minimalPrimes_span_singleton
+      (fun _ hq h ↦ notMem_nonZeroDivisors_of_mem_mem_minimalPrimes h hq ha) hP⟩
+
+/-- The prime of `CodimensionOnePoint.ofMemMinimalPrimes ha hP` is `P`. -/
+@[simp] theorem asIdeal_ofMemMinimalPrimes (ha : a ∈ nonZeroDivisors R) {P : Ideal R}
+    (hP : P ∈ (Ideal.span {a}).minimalPrimes) :
+    (ofMemMinimalPrimes ha hP).val.asIdeal = P :=
+  (rfl)
+
+/-- A prime minimal over `a`, as a codimension-one point of `Spec R`, lies outside `D(a)`. -/
+theorem ofMemMinimalPrimes_notMem_basicOpen (ha : a ∈ nonZeroDivisors R) {P : Ideal R}
+    (hP : P ∈ (Ideal.span {a}).minimalPrimes) :
+    (ofMemMinimalPrimes ha hP : Spec (.of R)) ∉ PrimeSpectrum.basicOpen a := fun h ↦
+  h ((asIdeal_ofMemMinimalPrimes ha hP).symm ▸ hP.1.2 (Ideal.mem_span_singleton_self a))
+
+end BasicOpen
 
 end CodimensionOnePoint
 

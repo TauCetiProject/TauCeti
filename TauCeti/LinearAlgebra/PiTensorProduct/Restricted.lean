@@ -426,7 +426,7 @@ def congr (e : ∀ i, W i ≃ₗ[R] W' i) (he : ∀ i, e i (w i) = w' i) :
     RestrictedTensor R W w ≃ₗ[R] RestrictedTensor R W' w' :=
   LinearEquiv.ofLinearMap (map (fun i ↦ (e i : W i →ₗ[R] W' i)) he)
     (map (fun i ↦ ((e i).symm : W' i →ₗ[R] W i)) fun i ↦ by
-      rw [LinearEquiv.coe_coe, ← he, LinearEquiv.symm_apply_apply])
+      rw [LinearEquiv.coe_toLinearMap, ← he, LinearEquiv.symm_apply_apply])
     (by rw [← map_comp, ← map_id w']; congr 1; ext i x; simp)
     (by rw [← map_comp, ← map_id w]; congr 1; ext i x; simp)
 
@@ -442,7 +442,7 @@ theorem congr_ofFinite (e : ∀ i, W i ≃ₗ[R] W' i) (he : ∀ i, e i (w i) = 
     (x : ⨂[R] i : S, W i) :
     congr e he (ofFinite R W w S x) =
       ofFinite R W' w' S (PiTensorProduct.map (fun i : S ↦ (e i : W i →ₗ[R] W' i)) x) := by
-  rw [← LinearEquiv.coe_coe, toLinearMap_congr, map_ofFinite]
+  rw [← LinearEquiv.coe_toLinearMap, toLinearMap_congr, map_ofFinite]
 
 /-- The induced equivalence on pure tensors. -/
 @[simp]
@@ -450,8 +450,8 @@ theorem congr_tprod (e : ∀ i, W i ≃ₗ[R] W' i) (he : ∀ i, e i (w i) = w' 
     (hg : {i | g i ≠ w i}.Finite) :
     congr e he (tprod R w g hg) = tprod R w' (fun i ↦ e i (g i))
       (hg.subset fun i hi h ↦ hi (by rw [h, he])) := by
-  rw [← LinearEquiv.coe_coe, toLinearMap_congr, map_tprod]
-  simp only [LinearEquiv.coe_coe]
+  rw [← LinearEquiv.coe_toLinearMap, toLinearMap_congr, map_tprod]
+  simp only [LinearEquiv.coe_toLinearMap]
 
 /-- The inverse of the equivalence induced by the `e i` is induced by their inverses. -/
 @[simp]

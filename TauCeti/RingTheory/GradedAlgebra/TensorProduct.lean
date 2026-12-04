@@ -518,7 +518,7 @@ noncomputable def gradedTensorHomOfMemZero (hρ₁ : ∀ a, ρ₁ a ∈ 𝒜 0) 
       | add y y' hy hy' => simp only [mul_add, map_add, hy, hy']
       | tmul a' b' =>
         simp only [LinearMap.comp_apply, Algebra.TensorProduct.tmul_mul_tmul,
-          TensorProduct.map_tmul, LinearEquiv.coe_coe, LinearMap.coe_ofClass, map_mul]
+          TensorProduct.map_tmul, LinearEquiv.coe_toLinearMap, LinearMap.coe_ofClass, map_mul]
         exact (GradedTensorProduct.tmul_zero_coe_mul_coe_tmul 𝒜 ℬ (ρ₁ a) ⟨ρ₂ b, hρ₂ b⟩
           ⟨ρ₁ a', hρ₁ a'⟩ (ρ₂ b')).symm
 

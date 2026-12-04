@@ -397,7 +397,7 @@ lemma categoryChainComplex₀_hom_ext {M : C ⥤ A} {T : A} {f g : (categoryChai
     (σ : ComposableArrows C n) : ιCategoryChainComplex M σ ≫ (categoryChainComplexMap α).f n =
       α.app (σ.obj 0) ≫ ιCategoryChainComplex N σ := ιCategorySimplicial_map_app α σ
 
-@[reassoc (attr := simp)] lemma ιCategoryChainComplex₀_map_f {M N : C ⥤ A} (α : M ⟶ N) (X : C) :
+@[reassoc] lemma ιCategoryChainComplex₀_map_f {M N : C ⥤ A} (α : M ⟶ N) (X : C) :
     ιCategoryChainComplex₀ M X ≫ (categoryChainComplexMap α).f 0 =
       α.app X ≫ ιCategoryChainComplex₀ N X := ιCategoryChainComplex_map_f α (.mk₀ X)
 
@@ -458,7 +458,7 @@ def categoryChainComplexPushforward (F : C ⥤ D) (M : D ⥤ A) :
       ιCategoryChainComplex M ((F.mapComposableArrows n).obj σ) :=
   ιCategorySimplicial_pushforward_app F M σ
 
-@[reassoc (attr := simp)] lemma ιCategoryChainComplex₀_pushforward_f (F : C ⥤ D) (M : D ⥤ A)
+@[reassoc] lemma ιCategoryChainComplex₀_pushforward_f (F : C ⥤ D) (M : D ⥤ A)
     (X : C) : ιCategoryChainComplex₀ (F ⋙ M) X ≫ (categoryChainComplexPushforward F M).f 0 =
       ιCategoryChainComplex₀ M (F.obj X) :=
   (ιCategoryChainComplex_pushforward_f F M (.mk₀ X)).trans <| (ιCategoryChainComplex_congr M

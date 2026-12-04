@@ -132,7 +132,7 @@ theorem baseChangeEquiv_tmul {n : ℕ} (a' : A') (ω : Forms A B n) :
       ((exteriorPower.map n (map A A' B' B')).restrictScalars A ∘ₗ
         pullbackLinear (IsScalarTower.toAlgHom A B B') n).liftBaseChange A' :=
     baseChange_forms_hom_ext fun c v => by
-      simp only [LinearEquiv.coe_coe, LinearMap.liftBaseChange_tmul, one_smul,
+      simp only [LinearEquiv.coe_toLinearMap, LinearMap.liftBaseChange_tmul, one_smul,
         LinearMap.comp_apply, LinearMap.coe_restrictScalars, pullbackLinear_apply,
         pullback_elementary, baseChangeEquiv_tmul_elementary]
       simp [elementary_def, exteriorPower.map_apply_ιMulti, Function.comp_def, algebraMap_smul]
@@ -158,7 +158,7 @@ theorem baseChangeEquiv_d {n : ℕ} (x : A' ⊗[A] Forms A B n) :
   have h : (baseChangeEquiv A A' B B' (n + 1)).toLinearMap ∘ₗ (d A B n).baseChange A' =
       d A' B' n ∘ₗ (baseChangeEquiv A A' B B' n).toLinearMap :=
     baseChange_forms_hom_ext fun c v => by
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.baseChange_tmul,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.baseChange_tmul,
         d_elementary, baseChangeEquiv_tmul_ιMulti, baseChangeEquiv_tmul_elementary, Fin.comp_cons]
       simp [Function.comp_def]
   exact LinearMap.congr_fun h x

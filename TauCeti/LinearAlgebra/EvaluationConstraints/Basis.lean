@@ -168,7 +168,7 @@ theorem exists_range_vecMulLinear_eq_evaluationConstraints {t : R} {x : ι → E
       have hmap : ev j ∘ (c ᵥ* A) = (ev j ∘ c) ᵥ* A.map (ev j) := by
         ext k
         simpa using RingHom.map_vecMul (ev j : R →+* E) A c k
-      rw [mem_evaluationConstraints_singleton, Submodule.mem_comap, LinearEquiv.coe_coe, hĀ,
+      rw [mem_evaluationConstraints_singleton, Submodule.mem_comap, LinearEquiv.coe_toLinearMap, hĀ,
         hmap]
     have hW : finrank E ((V j).comap Ā.toLinearMap) = finrank E (V j) := by
       rw [Submodule.comap_equiv_eq_map_symm, LinearEquiv.finrank_map_eq]

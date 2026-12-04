@@ -229,11 +229,11 @@ theorem pbwAssociatedGradedEquiv_apply_centerPBWGradedInvariantIso
 variable {R} (hR : ∀ n : ℕ, IsUnit (n.factorial : R))
 include hR
 
-private theorem map_lieInvariants_le_range_centerPBWTotalSymbol :
-    ((lieInvariants R L L).map (pbwAssociatedGradedEquiv R L).toAlgHom).toSubmodule ≤
-      LinearMap.range (centerPBWTotalSymbol R L) := by
+private theorem map_lieInvariants_le_range_centerPBWTotalSymbol {x : PBWAssociatedGraded R L}
+    (hx : x ∈ (lieInvariants R L L).map (pbwAssociatedGradedEquiv R L).toAlgHom) :
+    x ∈ LinearMap.range (centerPBWTotalSymbol R L) := by
   classical
-  rintro _ ⟨p, hp, rfl⟩
+  obtain ⟨p, hp, rfl⟩ := hx
   rw [← DirectSum.sum_support_decompose (homogeneousSubmodule R L) p, map_sum]
   refine Submodule.sum_mem _ fun n _ ↦ ?_
   obtain ⟨z, hz⟩ := (centerPBWGradedInvariantIso R L n (hR n)).surjective
@@ -257,24 +257,26 @@ theorem centerPBWAssociatedGraded_eq_map_lieInvariants :
       pbwAssociatedGradedEquiv_apply_centerPBWGradedInvariantIso R L n (hR n) z⟩
   · intro x hx
     rw [← Subalgebra.mem_toSubmodule, ← range_centerPBWTotalSymbol]
-    exact map_lieInvariants_le_range_centerPBWTotalSymbol L hR
-      ((Subalgebra.mem_toSubmodule _).mpr hx)
+    exact map_lieInvariants_le_range_centerPBWTotalSymbol L hR hx
 
 /-- The canonical PBW algebra isomorphism from the associated graded of the centre to the Lie
 invariants in the symmetric algebra. -/
 def centerPBWAssociatedGradedInvariantIso :
     centerPBWAssociatedGraded R L ≃ₐ[R] lieInvariants R L L :=
-  (Subalgebra.equivOfEq _ _ (centerPBWAssociatedGraded_eq_map_lieInvariants L hR)).trans
-    (AlgEquiv.subalgebraMap (pbwAssociatedGradedEquiv R L) (lieInvariants R L L)).symm
+  (AlgEquiv.subalgebraMap (pbwAssociatedGradedEquiv R L).symm (centerPBWAssociatedGraded R L)).trans
+    (Subalgebra.equivOfEq _ _ (by
+      rw [centerPBWAssociatedGraded_eq_map_lieInvariants L hR, Subalgebra.map_map]
+      convert Subalgebra.map_id (lieInvariants R L L)
+      ext x
+      simp))
 
 /-- The canonical isomorphism agrees with the ambient inverse PBW map. -/
 @[simp]
 theorem coe_centerPBWAssociatedGradedInvariantIso_apply
     (x : centerPBWAssociatedGraded R L) :
     (centerPBWAssociatedGradedInvariantIso L hR x : _root_.SymmetricAlgebra R L) =
-      (pbwAssociatedGradedEquiv R L).symm (x : PBWAssociatedGraded R L) := by
-  rw [centerPBWAssociatedGradedInvariantIso, AlgEquiv.trans_apply, Subalgebra.equivOfEq_apply]
-  exact AlgEquiv.subalgebraMap_symm_apply_coe _ _ _
+      (pbwAssociatedGradedEquiv R L).symm (x : PBWAssociatedGraded R L) :=
+  (rfl)
 
 /-- The inverse of the canonical isomorphism is the ambient PBW map. -/
 @[simp]

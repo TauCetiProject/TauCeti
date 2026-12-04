@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.Algebra.MvPolynomial.Supported
 import Mathlib.RingTheory.MvPolynomial.Ideal
+import TauCeti.Algebra.MvPolynomial.Division
 import TauCeti.Algebra.MvPolynomial.PDeriv
 
 /-!
@@ -25,7 +26,9 @@ The partial derivatives of such a polynomial are again polynomials in the variab
 The algebra endomorphism `MvPolynomial.restrictVars R s` keeps the variables of `s` and sends the
 other variables to zero. It keeps exactly the monomials all of whose variables lie in `s`
 (`MvPolynomial.coeff_restrictVars`), and it is a retraction onto `MvPolynomial.supported R s`
-(`MvPolynomial.restrictVars_eq_self_iff`). Polynomials given on the variables of each set of a
+(`MvPolynomial.restrictVars_eq_self_iff`). Setting a variable `X j` to zero kills `p` exactly
+when `X j` divides `p` (`MvPolynomial.restrictVars_compl_singleton_eq_zero_iff`).
+Polynomials given on the variables of each set of a
 family `A b`, which agree on the variables of every intersection `A b ∩ A b'`, are the restrictions
 of one polynomial when there are finitely many variables
 (`MvPolynomial.exists_forall_restrictVars_eq`). This is the gluing step used in
@@ -164,6 +167,14 @@ theorem restrictVars_eq_zero_iff {p : MvPolynomial σ R} :
   rw [← RingHom.mem_ker, restrictVars_eq_aeval_ite, ← hker, mem_ideal_span_X_image]
   simp only [Set.not_subset, Finset.mem_coe, Finsupp.mem_support_iff, Set.mem_compl_iff]
   exact forall₂_congr fun d _ ↦ ⟨fun ⟨i, his, hi⟩ ↦ ⟨i, hi, his⟩, fun ⟨i, hi, his⟩ ↦ ⟨i, his, hi⟩⟩
+
+/-- Setting the variable `X j` to zero kills `p` exactly when `X j` divides `p`, that is, when `X j`
+occurs in every monomial of `p`. -/
+theorem restrictVars_compl_singleton_eq_zero_iff {j : σ} {p : MvPolynomial σ R} :
+    restrictVars R {j}ᶜ p = 0 ↔ X j ∣ p := by
+  rw [restrictVars_eq_zero_iff, X_dvd_iff]
+  refine forall₂_congr fun d _ ↦ ?_
+  rw [Set.subset_compl_singleton_iff, Finset.mem_coe, Finsupp.mem_support_iff, not_not]
 
 /-- **Gluing polynomials along a family of sets of variables.** Suppose there are finitely many
 variables, let `A b` be any family of sets of variables, and let `f b` be a polynomial in the

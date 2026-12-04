@@ -45,7 +45,8 @@ variable {G : Type u} {G' : Type v} [Monoid G] [TopologicalSpace G] [Monoid G']
 /-- A **homotopy of continuous monoid homomorphisms** from `f₀` to `f₁ : G →ₜ* G'` through monoid
 homomorphisms: a homotopy each of whose time slices `H(t, ·)` is a monoid homomorphism. -/
 abbrev MonoidHomotopy (f₀ f₁ : G →ₜ* G') :=
-  ContinuousMap.HomotopyWith (f₀ : C(G, G')) f₁ fun f ↦ f 1 = 1 ∧ ∀ x y, f (x * y) = f x * f y
+  ContinuousMap.HomotopyWith f₀.toContinuousMap f₁.toContinuousMap
+    fun f ↦ f 1 = 1 ∧ ∀ x y, f (x * y) = f x * f y
 
 namespace MonoidHomotopy
 

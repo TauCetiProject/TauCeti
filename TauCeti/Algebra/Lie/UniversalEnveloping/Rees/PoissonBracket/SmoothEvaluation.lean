@@ -71,7 +71,7 @@ theorem contMDiffEval_reesZeroFiberBracket_apply
       (SymmetricAlgebra.map 𝕜 e.toLinearMap q) ξ,
     SymmetricAlgebra.gradient_map e.toLinearMap p ξ.toLinearMap,
     SymmetricAlgebra.gradient_map e.toLinearMap q ξ.toLinearMap]
-  simp only [LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply, LinearMap.comp_apply,
+  simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply, LinearMap.comp_apply,
     ContinuousLinearMap.coe_coe]
 
 end SmoothPoissonEvaluation

@@ -364,3 +364,36 @@ theorem ricciTensor_eq_sum_factor_basis
 end Prod
 
 end CovariantDerivative
+
+namespace Bundle.ContMDiffRiemannianMetric
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [T2Space M] [ChartedSpace H M] [IsManifold I ∞ M]
+  (g : ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _))
+
+/-- The Ricci tensor of a smooth Riemannian metric is that of its Levi-Civita connection. -/
+def ricciTensor (x : M) : TangentSpace I x →ₗ[ℝ] TangentSpace I x →ₗ[ℝ] ℝ :=
+  letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+  (CovariantDerivative.leviCivitaConnection I M).ricciTensor x
+
+/-- The Ricci tensor of `g` is that of its Levi-Civita connection with `g` installed on the
+tangent fibres. -/
+theorem ricciTensor_def (x : M) :
+    g.ricciTensor x =
+      letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+      (CovariantDerivative.leviCivitaConnection I M).ricciTensor x :=
+  (rfl)
+
+/-- With the metric installed on the tangent fibres, its Ricci tensor is computed using the
+canonical Levi-Civita connection. -/
+theorem ricciTensor_eq_ricciTensor_leviCivitaConnection
+    [inst : RiemannianBundle (TangentSpace I : M → Type _)]
+    [IsContMDiffRiemannianBundle I ∞ E (TangentSpace I : M → Type _)]
+    (hg : RiemannianBundle.g = g.toRiemannianMetric) (x : M) :
+    g.ricciTensor x = (CovariantDerivative.leviCivitaConnection I M).ricciTensor x := by
+  obtain ⟨_⟩ := inst
+  subst hg
+  rfl
+
+end Bundle.ContMDiffRiemannianMetric

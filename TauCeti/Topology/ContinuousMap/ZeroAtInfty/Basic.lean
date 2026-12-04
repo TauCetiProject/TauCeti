@@ -26,9 +26,6 @@ equivalences:
 * `ZeroAtInftyContinuousMap.instContinuousConstSMul`: a distributive scalar action on an
   additive uniform group `β` where each fixed scalar acts continuously induces continuous
   fixed-scalar multiplication on `C₀(α, β)`;
-* `ZeroAtInftyContinuousMap.coe_coe_apply`: coercing an element of any
-  `ZeroAtInftyContinuousMapClass`, such as a compactly supported function, into `C₀(α, β)` keeps
-  its values;
 * `ZeroAtInftyContinuousMap.smulConst`: the function `x ↦ f x • b` vanishing at infinity, for a
   scalar function `f : C₀(α, 𝕜)` and a fixed vector `b`;
 * `ZeroAtInftyContinuousMap.norm_le` and `ZeroAtInftyContinuousMap.norm_eq_iSup_norm`: the norm
@@ -99,13 +96,6 @@ theorem _root_.IsSMulRegular.zeroAtInftyContinuousMap [TopologicalSpace β] [Zer
     [SMulZeroClass M β] [ContinuousConstSMul M β] {r : M} (hr : IsSMulRegular β r) :
     IsSMulRegular C₀(α, β) r :=
   fun _ _ h ↦ ext fun x ↦ hr (congrArg (· x) h)
-
-/-- Coercing an element of a `ZeroAtInftyContinuousMapClass`, such as a compactly supported
-function, into `C₀(α, β)` keeps its values. -/
-@[simp]
-theorem coe_coe_apply [TopologicalSpace β] [Zero β] {F : Type*} [FunLike F α β]
-    [ZeroAtInftyContinuousMapClass F α β] (f : F) (x : α) : (f : C₀(α, β)) x = f x :=
-  (rfl)
 
 section SMulConst
 

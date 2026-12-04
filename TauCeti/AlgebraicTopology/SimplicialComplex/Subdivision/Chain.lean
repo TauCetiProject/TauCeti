@@ -65,6 +65,8 @@ vertex.
   sending each barycenter to a vertex of its face.
 * `TauCeti.OrderedSimplicialChain.map_lastVertexMap_comp_subdivision`: the same for the last-vertex
   map of the barycentric subdivision.
+* `TauCeti.subdivisionHomotopyEquiv_hom_comp_inv`: the same on chain complexes, for the subdivision
+  chain map and its homotopy inverse.
 
 ## References
 
@@ -415,21 +417,30 @@ end SubdivisionCarrier
 
 variable (R : Type v) [Ring R]
 
+/-- **The last-vertex chain map inverts the subdivision chain map on the left**: on ordered chain
+complexes, `λ_# ∘ Sd = 1`. -/
+@[reassoc (attr := simp)]
+theorem subdivisionChainMap_comp_orderedSimplicialChainComplexMap_lastVertexMap :
+    subdivisionChainMap R (strictMono_subdivisionBarycenter K)
+        (insert_subdivisionBarycenter_mem_orderedBarycentricSubdivision K) ≫
+      orderedSimplicialChainComplexMap R (lastVertexMap K) = 𝟙 _ :=
+  subdivisionChainMap_comp_orderedSimplicialChainComplexMap R _ _ (lastVertexMap K)
+    fun τ ↦ by rw [lastVertexMap_subdivisionBarycenter]; exact Finset.max'_mem _ _
+
 /-- **The barycentric subdivision chain map is a chain homotopy equivalence**, with homotopy
 inverse the map induced by the last-vertex map. The composite `λ_# ∘ Sd` is the identity
-(`subdivisionChainMap_comp_orderedSimplicialChainComplexMap`), and `Sd ∘ λ_#` is homotopic to the
-identity by the acyclic carrier theorem: a cell `τ` of the subdivision and its image under
-`Sd ∘ λ_#` both lie in the subdivision of the largest face of `K` in `τ`, which is a cone with that
-face as cone vertex. -/
+(`subdivisionChainMap_comp_orderedSimplicialChainComplexMap_lastVertexMap`), and `Sd ∘ λ_#` is
+homotopic to the identity by the acyclic carrier theorem: a cell `τ` of the subdivision and its
+image under `Sd ∘ λ_#` both lie in the subdivision of the largest face of `K` in `τ`, which is a
+cone with that face as cone vertex. -/
 def subdivisionHomotopyEquiv :
     HomotopyEquiv (orderedSimplicialChainComplex K R)
       (orderedSimplicialChainComplex (orderedBarycentricSubdivision K) R) where
   hom := subdivisionChainMap R (strictMono_subdivisionBarycenter K)
     (insert_subdivisionBarycenter_mem_orderedBarycentricSubdivision K)
   inv := orderedSimplicialChainComplexMap R (lastVertexMap K)
-  homotopyHomInvId := Homotopy.ofEq (subdivisionChainMap_comp_orderedSimplicialChainComplexMap R _
-    _ (lastVertexMap K)
-    (fun τ ↦ by rw [lastVertexMap_subdivisionBarycenter]; exact Finset.max'_mem _ _))
+  homotopyHomInvId :=
+    Homotopy.ofEq (subdivisionChainMap_comp_orderedSimplicialChainComplexMap_lastVertexMap K R)
   homotopyInvHomId :=
     (Homotopy.ofEq (by
       simp only [subdivisionChainMap, orderedSimplicialChainComplexMap_def,
@@ -465,5 +476,12 @@ map. -/
 theorem subdivisionHomotopyEquiv_inv :
     (subdivisionHomotopyEquiv K R).inv = orderedSimplicialChainComplexMap R (lastVertexMap K) :=
   (rfl)
+
+/-- The subdivision chain map is inverted on the left by its homotopy inverse on the nose:
+`λ_# ∘ Sd = 1`. -/
+@[reassoc]
+theorem subdivisionHomotopyEquiv_hom_comp_inv :
+    (subdivisionHomotopyEquiv K R).hom ≫ (subdivisionHomotopyEquiv K R).inv = 𝟙 _ :=
+  subdivisionChainMap_comp_orderedSimplicialChainComplexMap_lastVertexMap K R
 
 end TauCeti

@@ -40,6 +40,7 @@ over `D`, `μ(A) = ∫_D #{γ : γ⁻¹ g • i ∈ 𝒟ᵒ} dg`. For almost eve
 public section
 
 open MeasureTheory Measure Set UpperHalfPlane
+open _root_.UpperHalfPlane (I)
 open scoped MatrixGroups ENNReal Pointwise Real
 
 namespace Matrix.SpecialLinearGroup

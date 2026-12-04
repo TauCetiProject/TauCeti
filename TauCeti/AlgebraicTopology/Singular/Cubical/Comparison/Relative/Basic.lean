@@ -79,6 +79,9 @@ relative homotopy invariance of cubical homology is transported from the simplic
   through the target subspace induces the zero map on relative cubical chains.
 * `TopPair.homologyMap_cubicalChainComplexMap_eq`: on relative cubical homology, a map of pairs
   induces its relative singular homology map, conjugated by the comparison isomorphisms.
+* `TopPair.singularHomologyπ_singularCubicalHomologyIso_inv_eq_zero_iff`: the singular class of a
+  cubical cycle of `X` vanishes in `Hₙ(X, S)` exactly when the cycle is a boundary modulo the
+  chains supported in `S`.
 * `TopPair.Homotopy.congr_homologyMap_cubicalChainComplexMap`: homotopic maps of pairs induce the
   same map on relative cubical homology.
 * `TopPair.IsCubicalRepresentative.map`: a map of pairs carries a representative of a relative
@@ -331,7 +334,7 @@ theorem cubicalChainComplexXDesc_π {P : TopPair.{u}} {n : ℕ} {M : Type*} [Add
     (x : ((normalizedCubicalChainComplex k).obj P.fst).X n) :
     cubicalChainComplexXDesc k g hg
         ((cokernel.π ((normalizedCubicalChainComplex k).map P.map)).f n x) = g x := by
-  rw [cubicalChainComplexXDesc, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  rw [cubicalChainComplexXDesc, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearMap.quotKerEquivOfSurjective_symm_apply]
   exact Submodule.liftQ_apply _ g x
 
@@ -1248,6 +1251,56 @@ theorem homologyMap_π_comp_singularCubicalHomologyIso_inv (P : TopPair.{u}) (n 
   -- `P.singularHomologyπ` is, by definition, the map on homology induced by
   -- `P.singularChainComplexπ`.
   rfl
+
+/-- An absolute singular class, read in relative singular homology, is its absolute cubical class
+read in relative cubical homology and carried back by the relative comparison. This is the
+elementwise form of `TopPair.homologyMap_π_comp_singularCubicalHomologyIso_inv`. -/
+theorem singularHomologyπ_eq_singularCubicalHomologyIso_inv_homologyMap_apply (P : TopPair.{u})
+    (n : ℕ) (c : ((singularChains k).obj P.fst).homology n) :
+    P.singularHomologyπ (ModuleCat.of k k) n c =
+      (TopPair.singularCubicalHomologyIso k P n).inv
+        (HomologicalComplex.homologyMap (cokernel.π ((normalizedCubicalChainComplex k).map P.map))
+          n ((TauCeti.singularCubicalHomologyIso k P.fst n).hom c)) := by
+  have := congrArg (fun f ↦ f.hom ((TauCeti.singularCubicalHomologyIso k P.fst n).hom c))
+    (homologyMap_π_comp_singularCubicalHomologyIso_inv k P n)
+  exact (congrArg (P.singularHomologyπ (ModuleCat.of k k) n).hom
+    (Iso.hom_inv_id_apply (TauCeti.singularCubicalHomologyIso k P.fst n) c)).symm.trans this.symm
+
+variable {k} in
+/-- **A cubical cycle vanishes in relative singular homology exactly when it bounds modulo the
+subspace.** For a normalized cubical `n`-cycle `z` of `X` and a subset `S ⊆ X`, the singular class
+of `z` maps to zero in `Hₙ(X, S)` exactly when `z - ∂v` is supported in `S` for some cubical
+`(n + 1)`-chain `v` of `X`. -/
+theorem singularHomologyπ_singularCubicalHomologyIso_inv_eq_zero_iff {X : Type u}
+    [TopologicalSpace X] (S : Set X) {n : ℕ}
+    (z : ((normalizedCubicalChainComplex k).obj (TopCat.of X)).cycles n) :
+    ((TauCeti.singularCubicalHomologyIso k (TopCat.of X) n).inv ≫
+        (TopPair.ofSubset (X := TopCat.of X) S).singularHomologyπ (ModuleCat.of k k) n).hom
+          ((((normalizedCubicalChainComplex k).obj (TopCat.of X)).homologyπ n).hom z) = 0 ↔
+      ∃ v : NormalizedCubicalChain X k (n + 1),
+        normalizedCubicalChainComplexXEquiv _ n
+            ((((normalizedCubicalChainComplex k).obj (TopCat.of X)).iCycles n).hom z) -
+          NormalizedCubicalChain.boundary X k n v ∈
+        NormalizedCubicalChain.supportedIn k S n := by
+  set P := TopPair.ofSubset (X := TopCat.of X) S
+  set c := (((normalizedCubicalChainComplex k).obj (TopCat.of X)).iCycles n).hom z
+  -- The cycle `z` represents a relative class `μ`, the image of its absolute class.
+  have hc : ((normalizedCubicalChainComplex k).obj P.fst).d n (n - 1) c = 0 :=
+    HomologicalComplex.iCycles_d_apply _ _ _ _
+  obtain ⟨μ, hμ⟩ := exists_isCubicalRepresentative_of_d_mem (P := P) c (hc ▸ zero_mem _)
+  have hzμ : (HomologicalComplex.homologyMap
+        (cokernel.π ((normalizedCubicalChainComplex k).map P.map)) n).hom
+          ((((normalizedCubicalChainComplex k).obj (TopCat.of X)).homologyπ n).hom z) = μ :=
+    homologyMap_homologyπ_eq_of_isCubicalRepresentative k P z hμ
+      ⟨0, (map_zero _).trans (sub_self c).symm⟩
+  -- Reading `μ` in relative singular homology is injective.
+  have h := (ConcreteCategory.congr_hom (homologyMap_π_comp_singularCubicalHomologyIso_inv k P n)
+    ((((normalizedCubicalChainComplex k).obj (TopCat.of X)).homologyπ n).hom z)).symm.trans
+      (congrArg (singularCubicalHomologyIso k P n).inv.hom hzμ)
+  refine (iff_of_eq (congrArg (· = 0) h)).trans ?_
+  rw [← map_zero (singularCubicalHomologyIso k P n).inv.hom,
+    ((ModuleCat.mono_iff_injective _).1 inferInstance).eq_iff, hμ.eq_zero_iff]
+  exact exists_congr fun v ↦ sub_d_mem_range_ofSubset_map_f_iff c v
 
 end TopPair
 

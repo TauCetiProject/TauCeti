@@ -34,6 +34,8 @@ form a complex vector space, and these operations are complex-linear or conjugat
   map as a semilinear map of alternating maps.
 * `ContinuousAlternatingMap.eq_zero_iff_forall_apply_fin_one`: an alternating map of one vector
   vanishes exactly when it vanishes on every vector.
+* `ContinuousAlternatingMap.ext_of_subsingleton`: two alternating maps of a subsingleton family
+  of vectors agree when they agree on every constant family.
 * `ContinuousAlternatingMap.apply_vecCons_swap`: an alternating map of two vectors changes sign
   when they are exchanged.
 * `ContinuousAlternatingMap.apply_vecCons_add_right`,
@@ -101,6 +103,19 @@ theorem eq_zero_iff_forall_apply_fin_one {R M N : Type*} [Semiring R]
   ext w
   obtain ⟨v, rfl⟩ : ∃ v, w = ![v] := ⟨w 0, funext fun i ↦ by rw [Fin.fin_one_eq_zero i]; rfl⟩
   exact h v
+
+/-- Two continuous alternating maps of a subsingleton family of vectors are equal when they agree
+on every constant family `fun _ ↦ v`. -/
+theorem ext_of_subsingleton {R M N ι : Type*} [Semiring R]
+    [AddCommMonoid M] [Module R M] [TopologicalSpace M]
+    [AddCommMonoid N] [Module R N] [TopologicalSpace N] [Subsingleton ι]
+    {f g : M [⋀^ι]→L[R] N} (h : ∀ v, f (fun _ ↦ v) = g (fun _ ↦ v)) : f = g := by
+  ext w
+  rcases isEmpty_or_nonempty ι with hι | ⟨⟨i⟩⟩
+  · rw [Subsingleton.elim w fun _ ↦ 0]
+    exact h 0
+  · rw [show w = fun _ ↦ w i from funext fun j ↦ by rw [Subsingleton.elim j i]]
+    exact h (w i)
 
 /-- A continuous alternating map of two vectors changes sign when they are exchanged. -/
 theorem apply_vecCons_swap {R M N : Type*} [Semiring R]
@@ -221,6 +236,13 @@ variable {R M M' M'' F ι : Type*} [Semiring R]
   [AddCommMonoid M'] [Module R M'] [TopologicalSpace M']
   [AddCommMonoid M''] [Module R M''] [TopologicalSpace M'']
   [AddCommMonoid F] [Module R F] [TopologicalSpace F]
+
+/-- Pulling a continuous alternating map back along the identity leaves it unchanged. -/
+@[simp]
+theorem compContinuousLinearMap_id (a : M [⋀^ι]→L[R] F) :
+    a.compContinuousLinearMap (ContinuousLinearMap.id R M) = a := by
+  ext v
+  simp [compContinuousLinearMap_apply]
 
 /-- Pulling a form back along `A` and then along `B` is pulling it back along `A.comp B`. -/
 @[simp]

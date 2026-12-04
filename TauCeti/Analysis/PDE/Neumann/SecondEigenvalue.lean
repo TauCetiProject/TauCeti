@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Spectrum.Mixed.MinMax
 public import TauCeti.Analysis.PDE.Spectrum.Operator.Mixed
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.RellichKondrachov
-import TauCeti.Analysis.InnerProductSpace.Variational.FormKernel
+import TauCeti.Analysis.InnerProductSpace.Variational.Form.Kernel
 import TauCeti.Analysis.PDE.Spectrum.Mixed.ZeroEnergy
 import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.W1p
 import TauCeti.Analysis.Sobolev.W1p.ConnectedComponents

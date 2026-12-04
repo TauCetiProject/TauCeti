@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.Kernels
 public import TauCeti.AlgebraicGeometry.Curves.DualGraph.Coboundary
 public import TauCeti.AlgebraicGeometry.Curves.NodalGluing.DualGraph
-public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.LineBundle.Basic
+public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.LineBundle.Sigma
 public import TauCeti.Geometry.Manifold.Instances.Sigma
 public import TauCeti.Topology.Sheaves.Cech.OneVanishing
 public import TauCeti.Topology.Sheaves.Cech.Pushforward
@@ -55,11 +55,17 @@ nodes, whose sections over `U` are the families of vectors of `T f` indexed by t
   (`TauCeti.DualGraph.twistedCoboundary_surjective_of_firstBetti_eq_zero`).
 * `NodalGluing.isZero_cechCohomology_one_nodalSectionSheaf_of_card_add_one_le`: the two
   combined, `H¹(C, 𝒱_C) = 0` on such a curve.
+* `NodalGluing.isZero_cechCohomology_one_nodalSectionSheaf_of_components`: the same with its
+  hypotheses read on the components `X i`, for the pullbacks `ι_i* V` of `V` along the inclusions
+  `ι_i = Sigma.mk i`: `H¹(X i, ι_i* V) = 0` for every `i`, global sections of `ι_i* V` taking
+  every value at each branch point of `X i`, and `ev₀`, `ev₁` onto
+  (`TauCeti.isZero_holomorphicSectionCechCohomology_one_sigma`,
+  `TauCeti.holomorphicSectionSheaf.sectionEval_surjective_sigma`).
 
 For a genus-zero stable map `u` into `M`, with `V = u* TM`, this is the step in the proof of
-Lemma 10 of Fulton–Pandharipande from the normalization to the nodal curve: `H¹(C, u* TM) = 0`
-follows from `H¹ = 0` on the normalization, the disjoint union of the components, and from the
-global generation of `u* TM` on the components, which makes the node differences onto.
+Lemma 10 of Fulton–Pandharipande from the components to the nodal curve: `H¹(C, u* TM) = 0`
+follows from `H¹ = 0` on each component, hence on the normalization, their disjoint union, and
+from the global generation of `u* TM` on the components, which makes the node differences onto.
 
 The last section sets up the same sequence for an arbitrary presheaf of modules `𝒢` on the
 normalization, over any ring and in any universe, with value maps `e₁ f : 𝒢_{fstPoint d f} ⟶ T f`
@@ -395,6 +401,30 @@ theorem isZero_cechCohomology_one_nodalSectionSheaf_of_card_add_one_le
       (nodalSectionSheaf d I F V ev₀ ev₁).obj) :=
   isZero_cechCohomology_one_nodalSectionSheaf d I F V ev₀ ev₁ hV
     (nodeDifference_app_top_surjective_of_card_add_one_le d I F V ev₀ ev₁ hG h₀ h₁)
+
+/-- **`H¹` of the nodal sections on a curve of genus zero, from the components.** Let `ι_i* V` be
+the pullback of `V` to the component `X i` along the inclusion `ι_i = Sigma.mk i`. Suppose that
+there are fewer nodes than components, so that the dual graph of the connected curve is a tree,
+that `H¹(X i, ι_i* V) = 0` for every component, that at each branch point of each node the global
+holomorphic sections of the pullback to its component take every value, and that `ev₀` and `ev₁`
+are onto. Then the sheaf of nodal sections of `V` has vanishing first Čech cohomology. -/
+theorem isZero_cechCohomology_one_nodalSectionSheaf_of_components
+    (hG : Fintype.card Flag + 1 ≤ Fintype.card ι)
+    (hV : ∀ i, IsZero (holomorphicSectionCechCohomology I F
+      ((ContinuousMap.sigmaMk i : X i → Σ i, X i) *ᵖ V) 1))
+    (h₀ : ∀ f, Function.Surjective (holomorphicSectionSheaf.sectionEval I F
+      ((ContinuousMap.sigmaMk (fstPoint d f).fst : X (fstPoint d f).fst → Σ i, X i) *ᵖ V) ⊤
+        (fstPoint d f).snd trivial))
+    (h₁ : ∀ f, Function.Surjective (holomorphicSectionSheaf.sectionEval I F
+      ((ContinuousMap.sigmaMk (sndPoint d f).fst : X (sndPoint d f).fst → Σ i, X i) *ᵖ V) ⊤
+        (sndPoint d f).snd trivial))
+    (hev₀ : ∀ f, Function.Surjective (ev₀ f)) (hev₁ : ∀ f, Function.Surjective (ev₁ f)) :
+    IsZero ((Topology.cechCohomology (TopCat.of (GluedCurve d)) (ModuleCat.{0} ℂ) 1).obj
+      (nodalSectionSheaf d I F V ev₀ ev₁).obj) :=
+  isZero_cechCohomology_one_nodalSectionSheaf_of_card_add_one_le d I F V ev₀ ev₁ hG
+    (isZero_holomorphicSectionCechCohomology_one_sigma I F V hV)
+    (fun f ↦ (hev₀ f).comp (holomorphicSectionSheaf.sectionEval_surjective_sigma I F V (h₀ f)))
+    (fun f ↦ (hev₁ f).comp (holomorphicSectionSheaf.sectionEval_surjective_sigma I F V (h₁ f)))
 
 end GenusZero
 

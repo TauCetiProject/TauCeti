@@ -17,8 +17,9 @@ equivalence (`Orientation.signBasis_map`). Empty index types are included, so bo
 zero-dimensional orientations retain their sign. Two orientations are equal exactly when they
 agree on whether they are the orientation of a fixed basis
 (`Module.Basis.eq_iff_eq_orientation_iff`). In a line, the basis `(-v)` gives the orientation
-opposite to that of `(v)` (`TauCeti.orientation_basisSingleton_neg`), and two one-vector bases
-define the same orientation exactly when their vectors lie on the same ray
+opposite to that of `(v)` (`TauCeti.orientation_basisSingleton_neg`), so a nonzero vector or its
+opposite is positive for any orientation (`TauCeti.exists_basis_orientation_eq_or_neg`), and two
+one-vector bases define the same orientation exactly when their vectors lie on the same ray
 (`Module.Basis.orientation_eq_iff_sameRay`). A basis `(t)` of the line `R` itself gives `u` times
 the standard orientation exactly when `u t > 0`
 (`Module.Basis.orientation_eq_units_smul_singleton_iff`).
@@ -240,6 +241,20 @@ theorem TauCeti.orientation_basisSingleton_neg {R V ι : Type*} [Field R] [Linea
   refine Module.Basis.eq_of_apply_eq fun i ↦ ?_
   rw [Module.Basis.unitsSMul_apply, Unique.eq_default i, Function.update_self]
   simp [FiniteDimensional.basisSingleton_apply]
+
+/-- In a line, a nonzero vector `w` or its opposite is the vector of a one-vector basis of any
+given orientation. -/
+theorem TauCeti.exists_basis_orientation_eq_or_neg {R V ι : Type*} [Field R] [LinearOrder R]
+    [IsStrictOrderedRing R] [AddCommGroup V] [Module R V] [Unique ι] [Fintype ι] [DecidableEq ι]
+    (hV : Module.finrank R V = 1) (o : Orientation R V ι) {w : V} (hw : w ≠ 0) :
+    (∃ β : Module.Basis ι R V, β default = w ∧ β.orientation = o) ∨
+      ∃ β : Module.Basis ι R V, β default = -w ∧ β.orientation = o := by
+  let β := FiniteDimensional.basisSingleton ι hV w hw
+  rcases β.orientation_eq_or_eq_neg o with h | h
+  · exact .inl ⟨β, FiniteDimensional.basisSingleton_apply .., h.symm⟩
+  · refine .inr ⟨FiniteDimensional.basisSingleton ι hV (-w) (neg_ne_zero.2 hw),
+      FiniteDimensional.basisSingleton_apply .., ?_⟩
+    rw [orientation_basisSingleton_neg, h]
 
 /-- In a line, the basis `(c • v)` for a positive scalar `c` gives the same orientation as the
 basis `(v)`. -/

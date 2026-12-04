@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.Sheaves.Cech.Cocycle
-public import TauCeti.Topology.Sheaves.Cech.Colimit
-import Mathlib.CategoryTheory.Limits.ConcreteCategory.WithAlgebraicStructures
+public import TauCeti.Topology.Sheaves.Cech.Cocycle.Class
 
 /-!
 # Degree one Čech cohomology of direct images
@@ -88,28 +86,12 @@ theorem exists_d₀₁_eq_cochainsMap₁_of_isZero_cechCohomology_one
     (h : IsZero ((cechCohomology X (ModuleCat.{u} R) 1).obj P)) {ι : Type u} (U : ι → Opens X)
     (hU : IsOpenCover U) {c : ∀ i j, P.obj (op (U i ⊓ U j))} (hc : c ∈ cocycles₁ P U) :
     ∃ (V : PointOpenCover X) (φ : V.toFormalCoproduct ⟶ FormalCoproduct.mk ι U)
-      (b : ∀ x, P.obj (op (V.opens x))), d₀₁ P V.opens b = cochainsMap₁ φ c := by
-  obtain ⟨V₀, ⟨φ₀⟩⟩ := PointOpenCover.exists_refinement U hU
-  let a := toHomology P V₀.opens (cocyclesMap₁ φ₀ ⟨c, hc⟩)
-  -- the class of `c` on `V₀` dies in the colimit, hence on some finer point-neighbourhood cover
-  let D := (cechCohomologyDiagram (ModuleCat.{u} R) PointOpenCover.toFormalCoproduct
-    (fun _ _ h ↦ h) 1).flip.obj P
-  have ha : colimit.ι D V₀ a = 0 := by
-    rw [← cechCohomologyι_app, h.eq_of_tgt ((cechCohomologyι _ _ 1 V₀).app P) 0]
+      (b : ∀ x, P.obj (op (V.opens x))), d₀₁ P V.opens b = cochainsMap₁ φ c :=
+  -- the class of `c` in the vanishing Čech cohomology of `X` is zero
+  exists_d₀₁_eq_cochainsMap₁_of_toCechCohomology_eq_zero (c := ⟨c, hc⟩) hU <| by
+    rw [h.eq_of_tgt ((toCechCohomology _ 1 U hU).app P) 0]
     -- the zero morphism of modules vanishes on elements
     rfl
-  obtain ⟨V, ψ, hψ⟩ := Concrete.colimit_rep_eq_zero R D V₀ a ha
-  obtain ⟨χ⟩ := leOfHom ψ
-  rw [cechCohomologyDiagram_flip_obj_map _ _ _ P ψ χ] at hψ
-  have hχ : toHomology P V.opens (cocyclesMap₁ χ (cocyclesMap₁ φ₀ ⟨c, hc⟩)) = 0 := by
-    rw [toHomology_cocyclesMap₁]
-    -- `hψ` is this statement, with the value of the diagram at `V` not unfolded to the
-    -- cohomology of the Čech complex of `V`
-    exact hψ
-  obtain ⟨b, hb⟩ := (toHomology_eq_zero_iff _ _ _).1 hχ
-  refine ⟨V, χ ≫ φ₀, b, ?_⟩
-  rw [hb, cocyclesMap₁_apply_coe, cocyclesMap₁_apply_coe, cochainsMap₁_comp,
-    LinearMap.comp_apply]
 
 /-- **Vanishing degree one Čech cohomology kills the cohomology of every cover.** If the degree one
 Čech cohomology of a sheaf of modules `F` on `X` vanishes, then every cocycle of `F` for an open

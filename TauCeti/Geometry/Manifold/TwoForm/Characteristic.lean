@@ -41,8 +41,8 @@ finite-dimensional boundaryless manifold, gives, wherever `φₜ x` is defined:
   `TauCeti.SmoothForm.isSymplectomorphism_quotKerFlowEquiv`).
 
 The kernel and reduced-space statements are the instances for `dφₜ` of the linear algebra of a
-linear equivalence preserving bilinear forms (`LinearMap.BilinForm.map_ker_eq_ker`,
-`LinearMap.BilinForm.quotKerCongr`,
+linear equivalence preserving bilinear forms (`LinearMap.BilinMap.map_ker_eq_ker`,
+`LinearMap.BilinMap.quotKerCongr`,
 `LinearMap.BilinForm.IsAlt.isSymplectomorphism_quotKerCongr`).
 
 So moving along a characteristic leaf by the flow of a kernel field identifies the quotient tangent
@@ -125,7 +125,7 @@ of `σ` at `x`. -/
 theorem mfderiv_flowOf_mem_ker_iff (ht : (t, x) ∈ flowDomain V) {v : TangentSpace I x} :
     mfderiv I I (flowOf V t) x v ∈ LinearMap.ker (σ.bilinFormAt (flowOf V t x)) ↔
       v ∈ LinearMap.ker (σ.bilinFormAt x) :=
-  LinearMap.BilinForm.apply_mem_ker_iff
+  LinearMap.BilinMap.apply_mem_ker_iff
     (LinearEquiv.ofBijective (mfderiv I I (flowOf V t) x).toLinearMap
       (bijective_mfderiv_flowOf hV ht))
     (bilinFormAt_mfderiv_flowOf hσ hV hVσ ht)
@@ -136,7 +136,7 @@ of a `C¹` kernel field of a closed two-form `σ` carries `ker σ_x` onto `ker �
 theorem map_mfderiv_flowOf_ker (ht : (t, x) ∈ flowDomain V) :
     (LinearMap.ker (σ.bilinFormAt x)).map (mfderiv I I (flowOf V t) x).toLinearMap =
       LinearMap.ker (σ.bilinFormAt (flowOf V t x)) :=
-  LinearMap.BilinForm.map_ker_eq_ker
+  LinearMap.BilinMap.map_ker_eq_ker
     (LinearEquiv.ofBijective (mfderiv I I (flowOf V t) x).toLinearMap
       (bijective_mfderiv_flowOf hV ht))
     (bilinFormAt_mfderiv_flowOf hσ hV hVσ ht)
@@ -144,11 +144,11 @@ theorem map_mfderiv_flowOf_ker (ht : (t, x) ∈ flowDomain V) :
 /-- The differential of the local flow `φ` of a `C¹` kernel field of a closed two-form `σ`,
 descended to the **reduced tangent spaces**: the linear isomorphism
 `T_x M ⧸ ker σ_x ≃ T_(φₜ x) M ⧸ ker σ_(φₜ x)`, `[v] ↦ [dφₜ v]`, defined wherever `φₜ x` is
-defined. It is the instance of `LinearMap.BilinForm.quotKerCongr` for `dφₜ`. -/
+defined. It is the instance of `LinearMap.BilinMap.quotKerCongr` for `dφₜ`. -/
 noncomputable def quotKerFlowEquiv (ht : (t, x) ∈ flowDomain V) :
     (TangentSpace I x ⧸ LinearMap.ker (σ.bilinFormAt x)) ≃ₗ[ℝ]
       TangentSpace I (flowOf V t x) ⧸ LinearMap.ker (σ.bilinFormAt (flowOf V t x)) :=
-  LinearMap.BilinForm.quotKerCongr _ _
+  LinearMap.BilinMap.quotKerCongr _ _
     (LinearEquiv.ofBijective (mfderiv I I (flowOf V t) x).toLinearMap
       (bijective_mfderiv_flowOf hV ht))
     (bilinFormAt_mfderiv_flowOf hσ hV hVσ ht)
@@ -158,7 +158,7 @@ noncomputable def quotKerFlowEquiv (ht : (t, x) ∈ flowDomain V) :
 theorem quotKerFlowEquiv_mk (ht : (t, x) ∈ flowDomain V) (v : TangentSpace I x) :
     quotKerFlowEquiv hσ hV hVσ ht (Submodule.Quotient.mk v) =
       Submodule.Quotient.mk (mfderiv I I (flowOf V t) x v) :=
-  LinearMap.BilinForm.quotKerCongr_mk _ _ v
+  LinearMap.BilinMap.quotKerCongr_mk _ _ v
 
 /-- The inverse of `quotKerFlowEquiv` sends the class of `u` to the class of `dφ₋ₜ u`. -/
 @[simp]

@@ -238,7 +238,7 @@ noncomputable def residueFieldAlgEquivOfSpecializes (h : x ⤳ y) :
   letI := (X.presheaf.stalkSpecializes h).hom.toAlgebra
   haveI := isLocalization_stalkSpecializes h
   let P := (maximalIdeal (X.presheaf.stalk x)).comap (X.presheaf.stalkSpecializes h).hom
-  AlgEquiv.ofRingEquiv (f := (P.residueFieldAlgEquivOfIsLocalization
+  AlgEquiv.ofCommutes (e := (P.residueFieldAlgEquivOfIsLocalization
     (X.presheaf.stalk x)).toRingEquiv) fun c ↦ by
     rw [IsScalarTower.algebraMap_apply k (X.presheaf.stalk y)]
     -- The codomain `X.residueField x` is `ResidueField (stalk x)` only after unfolding

@@ -64,7 +64,7 @@ theorem exists_monodromyFunctor_iso_of_locallyPathConnectedSpace
     ∃ p : CoveringSpace (TopCat.of X), Nonempty ((monodromyFunctor (TopCat.of X)).obj p ≅ F) := by
   let h : (Σ C : ConnectedComponents X, Component C) ≃ₜ X :=
     connectedComponentsSigmaHomeomorph
-  let hMap : C((Σ C : ConnectedComponents X, Component C), X) := h
+  let hMap : C((Σ C : ConnectedComponents X, Component C), X) := h.toContinuousMap
   choose q hq using exists_monodromyFunctor_iso_sigma
     (ι := ConnectedComponents X)
     (X := fun C : ConnectedComponents X ↦
@@ -85,7 +85,7 @@ theorem exists_monodromyFunctor_iso_of_locallyPathConnectedSpace
   exact eqToIso (monodromyFunctor_obj p) ≪≫
     IsCoveringMap.monodromyNatIso p.isCoveringMap_proj hp totalHomeomorph htotal ≪≫
     q.isCoveringMap_proj.monodromyHomeomorphCompNatIso h ≪≫
-    Functor.isoWhiskerLeft (FundamentalGroupoid.map (h.symm : C(X, _))) qIso ≪≫
+    Functor.isoWhiskerLeft (FundamentalGroupoid.map h.symm.toContinuousMap) qIso ≪≫
     (Functor.associator _ _ _).symm ≪≫
     Functor.isoWhiskerRight componentEquivalence.counitIso F ≪≫
     Functor.leftUnitor F

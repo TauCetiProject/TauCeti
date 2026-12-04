@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.Cohomology.Cap.Kronecker
 public import TauCeti.AlgebraicTopology.Cohomology.FundamentalClass
 public import TauCeti.AlgebraicTopology.Cohomology.IntegralCup
 public import TauCeti.LinearAlgebra.BilinearForm.Characteristic
@@ -31,6 +32,13 @@ characteristic class `w` of the cup pairing (`LinearMap.BilinForm.IsCharacterist
 product: `⟨w ⌣ a ⌣ c, f_*[N]⟩ ∈ 2ℤ`
 (`TauCeti.HomologicalOrientation.two_dvd_cupPairing_integralCup`).
 
+The cup pairing is computed in the model `TopCat.integralCohomology` of integral cohomology, with
+chains in `ULift ℤ`. Through the comparison `TopCat.integralCohomologyEquiv` with the cohomology
+with unit coefficients, it is the cup pairing `TopCat.singularCupPairing` against the integral
+fundamental class `f_*[N]_ℤ` (`TauCeti.HomologicalOrientation.intFundamentalClass`)
+(`TauCeti.HomologicalOrientation.cupPairing_apply_eq_singularCupPairing`), the model in which
+cup pairings of products, such as those of `(ℝ / pℤ) × Y` against `[ℝ / pℤ] × y`, are computed.
+
 On a closed oriented four-manifold, the first Chern class `l = c₁(L)` of the determinant line of a
 `Spinᶜ` structure is characteristic for the intersection form. For degree-one classes `a` and `b`
 the integer `⟨l ⌣ a ⌣ b, [X]⟩` is therefore even; its half is the integral alternating form
@@ -46,6 +54,8 @@ wall-crossing formula for `b₂⁺ = 1`.
 ## Main results
 
 * `TauCeti.HomologicalOrientation.isSymm_cupPairing`: the cup pairing is symmetric in even degree.
+* `TauCeti.HomologicalOrientation.cupPairing_apply_eq_singularCupPairing`: the cup pairing is the
+  cup pairing with unit coefficients against `f_*[N]_ℤ`.
 * `TauCeti.HomologicalOrientation.cupPairing_integralCup_self_eq_zero`:
   `⟨(a ⌣ c) ⌣ (a ⌣ c), f_*[N]⟩ = 0` for `a` of odd degree.
 * `TauCeti.HomologicalOrientation.two_dvd_cupPairing_integralCup`: a characteristic class `w`
@@ -62,6 +72,8 @@ wall-crossing formula for `b₂⁺ = 1`.
 public section
 
 noncomputable section
+
+open CategoryTheory MonoidalCategory AlgebraicTopology
 
 namespace TauCeti
 
@@ -88,6 +100,45 @@ theorem cupPairing_apply (f : C(N, X)) (k : ℕ) (h : k + k = n)
     o.cupPairing hn f k h x y =
       o.evalFundamentalClass hn (ModuleCat.of ℤ ℤ) f ((TopCat.of X).integralCup k k n h x y) :=
   (rfl)
+
+/- Cohomology with unit coefficients, the target of `TopCat.integralCohomologyEquiv`, is taken with
+the `ℤ`-linear structure `ModuleCat.instLinear` of a category of modules. -/
+attribute [local instance 1100] ModuleCat.instLinear in
+/-- **Evaluation on `f_*[N]` with unit coefficients**: for an integral class `c ∈ Hⁿ(X; ℤ)`,
+`⟨c, f_*[N]⟩` is the Kronecker pairing of its image under `TopCat.integralCohomologyEquiv` with
+the integral fundamental class `f_*[N]_ℤ`. -/
+theorem evalFundamentalClass_eq_singularKronecker_integralCohomologyEquiv (f : C(N, X))
+    (c : (TopCat.of X).integralCohomology n) :
+    o.evalFundamentalClass hn (ModuleCat.of ℤ ℤ) f c =
+      ((TopCat.of X).singularKronecker ℤ n ((TopCat.of X).integralCohomologyEquiv n c)).hom
+        ((((singularHomologyFunctor (ModuleCat.{0} ℤ) n).obj (𝟙_ (ModuleCat.{0} ℤ))).map
+          (TopCat.ofHom f)).hom (o.intFundamentalClass hn)) := by
+  -- The two changes of chain coefficients `ULift ℤ ≅ ℤ` are mutually inverse.
+  have hid : uliftIntIso.hom ≫ integralCoeffIso.inv = 𝟙 (ModuleCat.of ℤ (ULift.{0} ℤ)) := by
+    ext x
+    simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_id, LinearMap.id_apply]
+    rw [uliftIntIso_hom_apply, integralCoeffIso_inv_apply]
+  have h := congrArg (fun φ ↦ (φ.app (TopCat.of X)).hom (o.mapFundamentalClass hn f))
+    ((singularHomologyFunctor (ModuleCat.{0} ℤ) n).map_comp uliftIntIso.hom integralCoeffIso.inv)
+  simp only [hid, CategoryTheory.Functor.map_id, NatTrans.id_app, ModuleCat.hom_id,
+    LinearMap.id_apply, NatTrans.comp_app, ModuleCat.hom_comp, LinearMap.comp_apply] at h
+  rw [TopCat.singularKronecker_integralCohomologyEquiv, ModuleCat.hom_comp, LinearMap.comp_apply,
+    evalFundamentalClass_apply]
+  exact congrArg _ (h.trans (congrArg _ (o.map_uliftIntIso_mapFundamentalClass hn f)))
+
+/-- **The cup pairing with unit coefficients**: through `TopCat.integralCohomologyEquiv`, the cup
+pairing `⟨x ⌣ y, f_*[N]⟩` is the cup pairing `TopCat.singularCupPairing` against the integral
+fundamental class `f_*[N]_ℤ`. -/
+theorem cupPairing_apply_eq_singularCupPairing (f : C(N, X)) (k : ℕ) (h : k + k = n)
+    (x y : (TopCat.of X).integralCohomology k) :
+    o.cupPairing hn f k h x y =
+      (TopCat.of X).singularCupPairing ℤ h
+        ((((singularHomologyFunctor (ModuleCat.{0} ℤ) n).obj (𝟙_ (ModuleCat.{0} ℤ))).map
+          (TopCat.ofHom f)).hom (o.intFundamentalClass hn))
+        ((TopCat.of X).integralCohomologyEquiv k x)
+        ((TopCat.of X).integralCohomologyEquiv k y) := by
+  rw [cupPairing_apply, evalFundamentalClass_eq_singularKronecker_integralCohomologyEquiv,
+    TopCat.integralCohomologyEquiv_integralCup, TopCat.singularCupPairing_apply]
 
 /-- The cup pairing is symmetric in even degree, since `y ⌣ x = (-1)^(k k) x ⌣ y`. -/
 theorem isSymm_cupPairing (f : C(N, X)) {k : ℕ} (hk : Even k) (h : k + k = n) :

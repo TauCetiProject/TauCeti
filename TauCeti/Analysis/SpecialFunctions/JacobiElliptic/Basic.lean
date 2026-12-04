@@ -34,11 +34,12 @@ We prove the basic theory:
   nonexpansive in its argument;
 * the identities `sn² + cn² = 1` and `dn² + k² sn² = 1`, positivity of `dn`, and the parities of
   `sn`, `cn` and `dn` in the argument and in the modulus;
-* the derivatives `sn′ = cn dn`, `cn′ = -sn dn`, `dn′ = -k² sn cn`, and the first-order
-  differential equation `(sn′)² = (1 - sn²)(1 - k² sn²)`;
+* the derivatives `sn′ = cn dn`, `cn′ = -sn dn`, `dn′ = -k² sn cn`, the first-order
+  differential equation `(sn′)² = (1 - sn²)(1 - k² sn²)`, and `(cn dn)′ = -sn (1 + k² - 2 k² sn²)`;
 * the antiperiods `2K` of `sn` and `cn`, hence their period `4K`, the period `2K` of `dn`, and the
   values at `u = K`;
-* the points where `sn = 1`, and hence that `4K` is the least positive period of `sn`;
+* the points where `sn = 1`, and hence that `4K` is the least positive period of `sn`; `sn` maps
+  the principal interval `(-K, K)` into `(-1, 1)`;
 * the degeneration at modulus `0`: `am = id`, `sn = sin`, `cn = cos`, `dn = 1`.
 
 Here `K = legendreK k` is the complete integral of the first kind.
@@ -327,6 +328,15 @@ theorem deriv_jacobiSn_sq {k : ℝ} (hk : k ^ 2 < 1) (u : ℝ) :
     ← jacobiSn_sq_add_jacobiCn_sq k u]
   ring
 
+/-- The derivative of `cn dn`, written in `sn` alone: for `k ^ 2 < 1`,
+`(cn dn)′ = -sn (1 + k² - 2 k² sn²)`. -/
+theorem hasDerivAt_jacobiCn_mul_jacobiDn {k : ℝ} (hk : k ^ 2 < 1) (u : ℝ) :
+    HasDerivAt (fun v ↦ jacobiCn k v * jacobiDn k v)
+      (-jacobiSn k u * (1 + k ^ 2 - 2 * k ^ 2 * jacobiSn k u ^ 2)) u := by
+  convert (hasDerivAt_jacobiCn hk u).mul (hasDerivAt_jacobiDn hk u) using 1
+  linear_combination jacobiSn k u * jacobiDn_sq_add_sq_mul_jacobiSn_sq hk.le u +
+    k ^ 2 * jacobiSn k u * jacobiSn_sq_add_jacobiCn_sq k u
+
 /-! ### Periods and values at the quarter period -/
 
 /-- `sn` changes sign under a shift by `2K`: `sn(u + 2K) = -sn(u)` (DLMF §22.4(iii)). -/
@@ -368,6 +378,13 @@ theorem jacobiCn_legendreK {k : ℝ} (hk : k ^ 2 < 1) : jacobiCn k (legendreK k)
 @[simp]
 theorem jacobiDn_legendreK {k : ℝ} (hk : k ^ 2 < 1) : jacobiDn k (legendreK k) = √(1 - k ^ 2) := by
   rw [jacobiDn_def, jacobiSn_legendreK hk, one_pow, mul_one]
+
+/-- For `k ^ 2 < 1`, on the principal interval `(-K, K)`, `sn` takes values in `(-1, 1)`. -/
+theorem mapsTo_jacobiSn_Ioo {k : ℝ} (hk : k ^ 2 < 1) :
+    MapsTo (jacobiSn k) (Ioo (-legendreK k) (legendreK k)) (Ioo (-1) 1) := by
+  have h := (strictMono_jacobiAm k).mapsTo_Ioo (a := -legendreK k) (b := legendreK k)
+  rw [jacobiAm_neg, jacobiAm_legendreK hk] at h
+  exact fun u hu ↦ (jacobiSn_def k u).symm ▸ mapsTo_sin_Ioo (h hu)
 
 /-- `sn` attains the value `1` exactly at the points `K + 4 n K`, `n ∈ ℤ`. -/
 theorem jacobiSn_eq_one_iff {k : ℝ} (hk : k ^ 2 < 1) {u : ℝ} :

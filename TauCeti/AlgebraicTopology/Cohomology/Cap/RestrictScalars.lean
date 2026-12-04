@@ -24,7 +24,9 @@ cochain `φ` over `k` restricts to a cochain over `R` with values in `G k`, `σ 
 where the cohomology on the right is computed from chains over `R` with coefficients in `T` and
 cochain values in `G k`. Unlike `TauCeti.singularCohomologyIntegralIso`, which compares the
 cohomologies of chains over `k` and over `ℤ` as abelian groups, the cohomology over `k` here keeps
-its `k`-linear structure, so that it is the source of `TopCat.singularCapLinearMap`.
+its `k`-linear structure, so that it is the source of `TopCat.singularCapLinearMap`. The
+comparison is natural in the space (`TopCat.restrictScalarsCohomologyMap_naturality`), so it
+carries classes pulled back along a continuous map to pulled-back classes.
 
 The main result is that the cap product is compatible with these maps
 (`TopCat.restrictScalarsHomologyMap_comp_map_singularCap`): for `x ∈ Hₙ(X; T)` and
@@ -48,6 +50,8 @@ ring.
 
 * `TopCat.restrictScalarsCochainMap`, `TopCat.restrictScalarsCohomologyMap`: the comparison of
   cochains and of cohomology.
+* `TopCat.restrictScalarsCohomologyMap_naturality`: the cohomology comparison is natural in the
+  space.
 * `TopCat.restrictScalarsHomologyMap_comp_map_singularCap`: the cap product commutes with the
   comparisons.
 * `TopCat.bijective_restrictScalarsCochainMap_f`: for `ULift R` and the map induced by `f`, the
@@ -159,6 +163,43 @@ lemma iCycles_cyclesMap_restrictScalarsCochainMap (p : ℕ)
   exact ((ConcreteCategory.comp_apply _ _ _).symm.trans
     (h₁.trans (ConcreteCategory.comp_apply _ _ _))).trans
       (congrArg _ ((ConcreteCategory.comp_apply _ _ _).symm.trans h₂))
+
+variable {X} in
+/-- **The cochain comparison is natural in the space**: for a continuous map `g : X ⟶ Y`, the
+comparison of cochains commutes with the cochain maps induced by `g` on both sides. -/
+@[reassoc]
+lemma restrictScalarsCochainMap_naturality {Y : TopCat.{w}} (g : X ⟶ Y) :
+    ((ModuleCat.restrictScalars f).mapHomologicalComplex _).map
+        (singularCochainComplexMap (R := 𝟙_ (ModuleCat.{w} k)) (k := k)
+          (M := 𝟙_ (ModuleCat.{w} k)) g) ≫ X.restrictScalarsCochainMap f c =
+      Y.restrictScalarsCochainMap f c ≫ singularCochainComplexMap g := by
+  ext p φ : 3
+  -- Both sides precompose `φ` with chain maps (`restrictScalarsCochainMap_f_apply`,
+  -- `singularCochainComplexMap_f_apply`); `key` states this with `φ` read as a morphism
+  -- `C_p(Y; k) ⟶ k` rather than as an element of the cochain module.
+  have key (φ' : ((toSSet.obj Y).chainComplex (𝟙_ (ModuleCat.{w} k))).X p ⟶ 𝟙_ _) :
+      (X.restrictScalarsChainMap f c).f p ≫ (ModuleCat.restrictScalars f).map
+          ((SSet.chainComplexMap (toSSet.map g) (𝟙_ (ModuleCat.{w} k))).f p ≫ φ') =
+        (SSet.chainComplexMap (toSSet.map g) T).f p ≫ (Y.restrictScalarsChainMap f c).f p ≫
+          (ModuleCat.restrictScalars f).map φ' := by
+    rw [Functor.map_comp, ← HomologicalComplex.comp_f_assoc, restrictScalarsChainMap_naturality,
+      HomologicalComplex.comp_f_assoc, Functor.mapHomologicalComplex_map_f]
+  exact key φ
+
+variable {X} in
+/-- **The cohomology comparison is natural in the space**: for a continuous map `g : X ⟶ Y`, the
+comparison `G Hᵖ(-; k) ⟶ Hᵖ(-; T, G k)` commutes with the maps `g^*` on both sides. -/
+@[reassoc]
+lemma restrictScalarsCohomologyMap_naturality {Y : TopCat.{w}} (g : X ⟶ Y) (p : ℕ) :
+    (ModuleCat.restrictScalars f).map (TopCat.singularCohomologyMap (R := 𝟙_ (ModuleCat.{w} k))
+        (k := k) (M := 𝟙_ (ModuleCat.{w} k)) g p) ≫ X.restrictScalarsCohomologyMap f c p =
+      Y.restrictScalarsCohomologyMap f c p ≫ TopCat.singularCohomologyMap g p := by
+  rw [restrictScalarsCohomologyMap, restrictScalarsCohomologyMap, Category.assoc,
+    ← homologyMap_comp, ← restrictScalarsCochainMap_naturality, homologyMap_comp,
+    ← Category.assoc, ← Category.assoc]
+  exact congrArg (· ≫ _)
+    (((ModuleCat.restrictScalars f).mapHomologicalComplexCompHomologyFunctorIso _ p).inv.naturality
+      _)
 
 /-! ### Compatibility with cap products -/
 

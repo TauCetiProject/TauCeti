@@ -9,10 +9,13 @@ public import TauCeti.Geometry.Manifold.Instances.AddCircle
 public import Mathlib.Geometry.Manifold.VectorBundle.Tangent
 public import Mathlib.Topology.Covering.AddCircle
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent
+public import Mathlib.Geometry.Manifold.GroupLieAlgebra
+public import TauCeti.Geometry.Manifold.Algebra.TypeTags
 import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Convex.Contractible
 import Mathlib.Topology.Homotopy.Lifting
+import TauCeti.Geometry.Manifold.IsManifold.Basic
 
 /-!
 # The tangent bundle of the circle
@@ -43,6 +46,8 @@ of a `C¹` field bounded by `L` moves every angle by at most `L` per unit time
   moves by at most `L |t - s|` between the times `s` and `t`.
 * `AddCircle.dist_timeDependentFlowOf_le`: the time-dependent flow of a `C¹` field on the circle
   bounded by `L` moves every angle by at most `L |t - s|` from the time `s` to the time `t`.
+* `AddCircle.finrank_groupLieAlgebra_multiplicative`: the Lie algebra of the circle group
+  `Multiplicative (AddCircle p)`, its tangent space at the identity, is a line.
 -/
 
 public section
@@ -152,5 +157,12 @@ theorem dist_timeDependentFlowOf_le {Y : ℝ → (θ : AddCircle p) → TangentS
     (continuous_iff_continuousAt.2 fun u ↦ (hγ u).continuousAt) (fun u _ ↦ hγ u)
     (fun u _ ↦ hL _ _)
   rwa [TauCeti.timeDependentFlowOf_self] at h
+
+variable (p) in
+/-- **The Lie algebra of the circle is a line**: the Lie algebra of the circle group
+`Multiplicative (AddCircle p)`, its tangent space at the identity, has dimension `1`. -/
+theorem finrank_groupLieAlgebra_multiplicative :
+    Module.finrank ℝ (GroupLieAlgebra 𝓘(ℝ) (Multiplicative (AddCircle p))) = 1 :=
+  (TauCeti.finrank_tangentSpace (1 : Multiplicative (AddCircle p))).trans (Module.finrank_self ℝ)
 
 end AddCircle

@@ -200,7 +200,7 @@ theorem shiftedModuleComplexXEquiv_indexGradedPieceEvalX (x : {x : P // ind x = 
     (f : (indexGradedPieceComplex hM ind p).X n) :
     (shiftedModuleComplexXEquiv hM p n (indexGradedPieceEvalX hM ind x n f) : M) =
       (indexGradedPieceComplexXEquiv hM ind p n f : {x : P // ind x = p} → M) x := by
-  simp only [indexGradedPieceEvalX, LinearMap.coe_comp, LinearEquiv.coe_coe,
+  simp only [indexGradedPieceEvalX, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
     Function.comp_apply, LinearEquiv.apply_symm_apply]
   -- The remaining equation holds by unfolding the corestriction of the codomain.
   rfl
@@ -248,7 +248,7 @@ theorem indexGradedPieceComplexXEquiv_indexGradedPieceSingleX (x : {x : P // ind
     (α : (shiftedModuleComplex.{uR, uA, uM, uP} hM p).X n) :
     (indexGradedPieceComplexXEquiv hM ind p n (indexGradedPieceSingleX hM ind x n α) :
         {x : P // ind x = p} → M) = Pi.single x (shiftedModuleComplexXEquiv hM p n α : M) := by
-  simp only [indexGradedPieceSingleX, LinearMap.coe_comp, LinearEquiv.coe_coe,
+  simp only [indexGradedPieceSingleX, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
     Function.comp_apply, LinearEquiv.apply_symm_apply]
   -- The remaining equation holds by unfolding the corestriction of the codomain.
   rfl

@@ -13,6 +13,7 @@ public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Green
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Inverse
 public import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.IntegralRepresentation
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
+import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Isometric
 import TauCeti.Analysis.InnerProductSpace.Spectrum
 import TauCeti.Analysis.Normed.Operator.Compact.FunctionalCalculus
 import TauCeti.Analysis.Normed.Operator.Compact.Interpolation
@@ -66,6 +67,9 @@ it is `A^{-s}` times a bounded operator, since the resolvents and the powers com
   `A^{-(s + t)} = A^{-s} A^{-t}` (`LinearPMap.negPow_add`). It is compact for every `s > 0`
   (`LinearPMap.isCompactOperator_negPow`).
 * `LinearPMap.negPow_apply_of_apply_eq_smul`: `A^{-s} u = λ^{-s} u` on eigenvectors.
+* `LinearPMap.continuous_negPow`: along a family of operators with nonnegative quadratic forms
+  whose Green operators depend continuously on a parameter in operator norm, so do the negative
+  powers.
 * `LinearPMap.range_negPow_eq_of_le_one`: the ranges of all `A^{-s}` follow from those of order
   `s ≤ 1` and the action of the integer powers on a scale of subspaces.
 * `LinearPMap.exists_continuousLinearEquiv_eq_negPow_of_negPow_eq`,
@@ -296,6 +300,31 @@ theorem negPow_mem_range_iff_of_negPow_eq (hker : A.ker = ⊥) {X Y : Type*} [No
     exact ⟨e x, he x⟩
 
 end NegPow
+
+/-! ### Continuity of the negative powers in the operator -/
+
+section Continuity
+
+variable {Y : Type*} [TopologicalSpace Y] {B : Y → H →ₗ.[ℂ] H} {hB : ∀ y, IsSelfAdjoint (B y)}
+  {hBc : ∀ y, (B y).HasCompactResolvent}
+
+/-- **The negative powers depend continuously on the operator.** Let `B y` be a family of
+self-adjoint operators with compact resolvent and nonnegative quadratic forms, indexed by a
+topological space, whose Green operators depend continuously on `y` in operator norm. Then every
+negative power `(B y)^{-s}` depends continuously on `y` in operator norm. -/
+theorem continuous_negPow
+    (hpos : ∀ y, ∀ u : (B y).domain, 0 ≤ RCLike.re ⟪B y u, (u : H)⟫_ℂ)
+    (hG : Continuous fun y ↦ (B y).greenOperator (hB y) (hBc y)) (s : ℝ≥0) :
+    Continuous fun y ↦ (B y).negPow (hB y) (hBc y) s := by
+  rcases eq_zero_or_pos s with rfl | hs
+  · simp_rw [negPow_zero (hpos _)]
+    exact continuous_const
+  -- For `s > 0`, `G ^ (s : ℝ) = G ^ s` is continuous on the positive operators.
+  simp_rw [negPow_def, ← CFC.nnrpow_eq_rpow hs]
+  exact (CFC.continuousOn_nnrpow s).comp_continuous hG
+    fun y ↦ greenOperator_nonneg (hB y) (hBc y) (hpos y)
+
+end Continuity
 
 /-! ### Positive powers -/
 

@@ -114,8 +114,8 @@ theorem mpullback_symm_trans_trans_apply (φ : PartialDiffeomorph K I X M ∞)
     mpullback_comp_at (φ.symm.mdifferentiableAt (by simp) hxt)
       ((φ'.mdifferentiableAt (by simp) hDy).comp _ (D.mdifferentiable (by simp) _))]
   ext v
-  rw [mpullback_apply, hG, ContinuousAlternatingMap.smul_apply, ← hα,
-    ContinuousAlternatingMap.smul_apply]
+  rw [mpullback_apply, hG, _root_.smul_apply, ← hα,
+    _root_.smul_apply]
   simp only [mpullback_apply]
 
 end Conjugation
@@ -142,7 +142,7 @@ theorem extDeriv_mpullbackWithin_symm_eq_zero [IsManifold I 2 M]
     ((extDerivWithin_mpullbackWithin ((Φ.contMDiffOn_invFun p hp).of_le (by simp))
       Φ.open_target.uniqueDiffOn (subset_closure (by rwa [Φ.open_target.interior_eq])) hp
       ((φ.contMDiff _).mdifferentiableAt (by simp))).trans ?_)
-  rw [(SmoothForm.isClosed_def φ).1 hφ, mpullbackWithin_zero, Pi.zero_apply]
+  rw [(SmoothForm.isClosed_def φ).1 hφ, map_zero, Pi.zero_apply]
   -- The two zeros are alternating maps on `TangentSpace 𝓘(ℝ, V) p` and on `V`, which Mathlib
   -- identifies definitionally.
   rfl
