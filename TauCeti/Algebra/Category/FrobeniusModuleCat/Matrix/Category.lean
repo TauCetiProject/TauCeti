@@ -167,12 +167,16 @@ theorem det_gauge_matrix (A : MatrixDifferenceSystem σ) (G : GL (Fin A.size) R)
 
 /-- Gauging by the identity matrix does not change the system. -/
 @[simp] theorem gauge_one (A : MatrixDifferenceSystem σ) : A.gauge 1 = A :=
+  -- The size of `A.gauge 1` is `A.size` by definition (the body of `gauge` is exposed), so the
+  -- matrices have the same type and `show` states their equality over `Fin A.size`.
   MatrixDifferenceSystem.ext rfl <| heq_of_eq <|
     show GeneralLinearGroup.map σ 1 * A.matrix * 1⁻¹ = A.matrix by simp
 
 /-- Gauging by `G` and then by `H` is gauging by `H * G`. -/
-theorem gauge_gauge (A : MatrixDifferenceSystem σ) (G H : GL (Fin A.size) R) :
+@[simp] theorem gauge_gauge (A : MatrixDifferenceSystem σ) (G H : GL (Fin A.size) R) :
     (A.gauge G).gauge H = A.gauge (H * G) :=
+  -- All sizes are `A.size` by definition (the body of `gauge` is exposed), so `show` states the
+  -- equality of the two matrices over `Fin A.size`.
   MatrixDifferenceSystem.ext rfl <| heq_of_eq <|
     show GeneralLinearGroup.map σ H * (GeneralLinearGroup.map σ G * A.matrix * G⁻¹) * H⁻¹ =
       GeneralLinearGroup.map σ (H * G) * A.matrix * (H * G)⁻¹ by simp [mul_assoc]
