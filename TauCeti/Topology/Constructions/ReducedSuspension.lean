@@ -35,6 +35,8 @@ image of the collapsed locus. Write `[x, s]` for the image of `(x, s)`
   `(t, [x, s]) ↦ [F (t, x), s]` relative to the basepoint
   (`ContinuousMap.HomotopyRel.reducedSuspensionMap`), so pointed-homotopic maps have
   pointed-homotopic suspensions (`ContinuousMap.HomotopicRel.reducedSuspensionMap`).
+* The **reversal** `[x, s] ↦ [x, 1 - s]` (`TauCeti.ReducedSuspension.reverse`) is an involution
+  commuting with suspended maps. It carries the sign of the cofiber sequence of a based map.
 * The identity is a homeomorphism onto the pointed quotient of the pair
   (`TauCeti.ReducedSuspension.homeomorphOrdinaryPairQuotient`), through which the results on
   pointed quotients of pairs apply to the reduced suspension.
@@ -261,6 +263,36 @@ theorem map_comp (g : C(Y, Z)) (hg : g y₀ = z₀) (f : C(X, Y)) (hf : f x₀ =
   continuousMap_ext fun p ↦ by simp
 
 end Map
+
+/-! ### Reversing the suspension coordinate -/
+
+/-- The **reversal** `[x, s] ↦ [x, 1 - s]` of the reduced suspension, which runs every meridian
+backwards. -/
+def reverse : C(ReducedSuspension X x₀, ReducedSuspension X x₀) :=
+  lift (mk.comp ((ContinuousMap.id X).prodMap ⟨σ, unitInterval.continuous_symm⟩)) basepoint
+    fun p hp ↦ mk_eq_basepoint <| by
+      rcases hp with h | h | h
+      · exact Or.inl h
+      · exact Or.inr (Or.inr (by simp [h]))
+      · exact Or.inr (Or.inl (by simp [h]))
+
+@[simp]
+theorem reverse_mk (p : X × I) : reverse (mk p : ReducedSuspension X x₀) = mk (p.1, σ p.2) :=
+  lift_mk _ _ _ p
+
+@[simp]
+theorem reverse_basepoint : reverse (basepoint : ReducedSuspension X x₀) = basepoint :=
+  lift_basepoint _ _ _
+
+@[simp]
+theorem reverse_reverse (z : ReducedSuspension X x₀) : reverse (reverse z) = z := by
+  obtain ⟨p, rfl⟩ := mk_surjective z
+  simp
+
+/-- Suspended maps commute with the reversal. -/
+theorem map_comp_reverse {Y : Type v} [TopologicalSpace Y] {y₀ : Y} (f : C(X, Y))
+    (hf : f x₀ = y₀) : (map f hf).comp reverse = reverse.comp (map f hf) :=
+  continuousMap_ext fun p ↦ by simp
 
 /-! ### Meridians -/
 
