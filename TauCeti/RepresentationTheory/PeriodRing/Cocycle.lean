@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.Coboundary
 public import TauCeti.RepresentationTheory.PeriodRing.Admissible
 import Mathlib.RingTheory.Flat.Basic
 
@@ -84,10 +85,10 @@ theorem mem_periodCocycles_iff {ρ : Representation F G V} {c : G → V} :
     c ∈ ρ.periodCocycles B ↔ ∃ y : B ⊗[F] V, ∀ g, (1 : B) ⊗ₜ[F] c g = ρ.periodAction B g y - y :=
   Iff.rfl
 
-/-- Every coboundary `g ↦ ρ g v - v` lies in `ρ.periodCocycles B`. -/
+/-- Every coboundary `ρ.coboundary v` lies in `ρ.periodCocycles B`. -/
 theorem coboundary_mem_periodCocycles (ρ : Representation F G V) (v : V) :
-    (fun g : G ↦ ρ g v - v) ∈ ρ.periodCocycles B :=
-  ⟨(1 : B) ⊗ₜ[F] v, fun g ↦ by simp [tmul_sub]⟩
+    ρ.coboundary v ∈ ρ.periodCocycles B :=
+  ⟨(1 : B) ⊗ₜ[F] v, fun g ↦ by simp [coboundary_apply, tmul_sub]⟩
 
 /-- Functoriality of `periodCocycles`: a `G`-equivariant linear map `f : V →ₗ[F] W` sends
 `B`-trivialized cocycles of `ρ` to `B`-trivialized cocycles of `σ`. -/
