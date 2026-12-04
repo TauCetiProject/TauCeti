@@ -14,8 +14,6 @@ import TauCeti.Algebra.Polynomial.Eval.Degree
 Twisting an `R`-linear representation `ρ : Representation F G V` by a scalar character `μ : G → R`
 (`ρ' g v = μ g • ρ g v`) via the surjective `G`-equivariant pairing `(a, v) ↦ a • v` gives:
 
-* `Representation.commute_baseChange_lsmul_periodLinearExt`: `(Algebra.lsmul F F V a).baseChange B`
-  commutes with `periodLinearExt` for `R`-linear `ρ` and `f`.
 * `Representation.lsmul_characterTwist_equivariant`: `Algebra.lsmul F F V` is `G`-equivariant from
   `(ρ_μ, ρ)` to the twist `ρ'`.
 * `Representation.periodComparison_surjective_of_characterTwist`: admissibility passes from `ρ` and
@@ -53,27 +51,7 @@ section CharacterTwist
 variable {F G : Type*} (B E : Type*) {R V : Type*} [Field F] [Monoid G]
   [CommRing B] [Algebra F B] [MulSemiringAction G B] [SMulCommClass G F B]
   [CommSemiring E] [Algebra E B] [SMulCommClass F E B] [SMulCommClass G E B]
-  [AddCommGroup V] [Module F V]
-
-/-- If `ρ` and `f` are `R`-linear, then `(Algebra.lsmul F F V a).baseChange B` commutes with the
-`B`-linear extension of `φ ⊗ f`. -/
-theorem commute_baseChange_lsmul_periodLinearExt [CommSemiring R] [Algebra F R] [Module R V]
-    [IsScalarTower F R V] (ρ : Representation F G V)
-    (hbij : Function.Bijective (ρ.periodComparison B E)) (φ : B →ₐ[F] B) (f : Module.End F V)
-    (hφE : ∀ e : E, φ (algebraMap E B e) = algebraMap E B e)
-    (hmem : ∀ x ∈ ρ.periodInvariants B E,
-      TensorProduct.map φ.toLinearMap f x ∈ ρ.periodInvariants B E)
-    (hρR : ∀ g (a : R) (v : V), ρ g (a • v) = a • ρ g v)
-    (hfR : ∀ (a : R) (v : V), f (a • v) = a • f v) (a : R) :
-    Commute ((Algebra.lsmul F F V a).baseChange B)
-      (ρ.periodLinearExt B E hbij (ρ.periodInvariantsEnd B E φ f hφE hmem)) := by
-  let g : ρ.IntertwiningMap ρ :=
-    { toLinearMap := Algebra.lsmul F F V a
-      isIntertwining' := fun x ↦ LinearMap.ext fun v ↦ (hρR x a v).symm }
-  exact commute_baseChange_periodLinearExt (B := B) (E := E) ρ hbij φ f g hφE hmem
-    (LinearMap.ext fun v ↦ (hfR a v).symm)
-
-variable [CommRing R] [Algebra F R] [Module R V] [IsScalarTower F R V]
+  [AddCommGroup V] [Module F V] [CommRing R] [Algebra F R] [Module R V] [IsScalarTower F R V]
   {ρ_μ : Representation F G R} {ρ ρ' : Representation F G V} {μ : G → R}
 
 /-- Scalar multiplication `(a, v) ↦ a • v` is `G`-equivariant from `(ρ_μ, ρ)` to the character
@@ -168,10 +146,11 @@ theorem eval₂_periodLinearExt_eq_zero_of_characterTwist (hμ : ∀ g a, ρ_μ 
       ((Module.End.baseChangeHom F B V).comp (Algebra.lsmul F F V)).toRingHom a =
         (Algebra.lsmul F F V a).baseChange B :=
     rfl
-  have hcomm : ∀ a : R, Commute
-      (((Module.End.baseChangeHom F B V).comp (Algebra.lsmul F F V)).toRingHom a)
-      (ρ.periodLinearExt B E hbij (ρ.periodInvariantsEnd B E φ f hφE hmem)) := fun a ↦
-    commute_baseChange_lsmul_periodLinearExt B E ρ hbij φ f hφE hmem hρR hfR a
+  have hcomm : Commute
+      (((Module.End.baseChangeHom F B V).comp (Algebra.lsmul F F V)).toRingHom c)
+      (ρ.periodLinearExt B E hbij (ρ.periodInvariantsEnd B E φ f hφE hmem)) :=
+    commute_baseChange_lsmul_periodLinearExt (B := B) (E := E) ρ hbij φ f hφE hmem c
+      (fun g v ↦ hρR g c v) (fun v ↦ hfR c v)
   rw [periodLinearExt_of_characterTwist B E hμ hρR hρ' hbij_μ hbij hbij' φ f_μ f f' hφE hf
     hmem_μ hmem hmem' hc, ← hval c, ← Polynomial.eval₂_comp_C_mul_X hcomm, hkill]
 

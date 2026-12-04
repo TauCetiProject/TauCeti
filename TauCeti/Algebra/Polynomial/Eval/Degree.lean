@@ -12,11 +12,11 @@ import Mathlib.Algebra.Polynomial.Eval.Coeff
 # Rescaling the variable of a polynomial
 
 Substituting `C q * X` for the variable of a polynomial scales coefficients by powers of `q` and
-scales the evaluation point by `f q` when the evaluation point commutes with the image of `f`:
+scales the evaluation point by `f q` when the evaluation point commutes with `f q`:
 
 * `Polynomial.monomial_comp_C_mul_X`: `(monomial n a).comp (C q * X) = monomial n (a * q ^ n)`.
 * `Polynomial.eval₂_comp_C_mul_X`: `(Q.comp (C c * X)).eval₂ f β = Q.eval₂ f (f c * β)` whenever
-  `β` commutes with every `f a`.
+  `f c` commutes with `β`.
 -/
 
 public section
@@ -34,15 +34,15 @@ theorem monomial_comp_C_mul_X (q a : R) (n : ℕ) :
   · rw [h]
   · rw [zero_mul]
 
-/-- Evaluating `Q.comp (C c * X)` at an element `β` that commutes with the image of `f` equals
-evaluating `Q` at `f c * β`. -/
-theorem eval₂_comp_C_mul_X {S : Type*} [Semiring S] {f : R →+* S} {β : S}
-    (hcomm : ∀ a : R, Commute (f a) β) (Q : R[X]) (c : R) :
+/-- Evaluating `Q.comp (C c * X)` at an element `β` that commutes with `f c` equals evaluating `Q`
+at `f c * β`. -/
+theorem eval₂_comp_C_mul_X {S : Type*} [Semiring S] {f : R →+* S} {β : S} {c : R}
+    (hcomm : Commute (f c) β) (Q : R[X]) :
     (Q.comp (C c * X)).eval₂ f β = Q.eval₂ f (f c * β) := by
-  let φ : R[X] →+* S := eval₂RingHom' f β hcomm
-  have hφC : φ.comp C = f := RingHom.ext fun a ↦ eval₂_C f β
-  calc
-    (Q.comp (C c * X)).eval₂ f β = Q.eval₂ (φ.comp C) (φ (C c * X)) := Q.hom_eval₂ C φ (C c * X)
-    _ = Q.eval₂ f (f c * β) := by simp [hφC, map_mul φ, φ]
+  induction Q using Polynomial.induction_on' with
+  | add p q hp hq => simp only [add_comp, eval₂_add, hp, hq]
+  | monomial n a =>
+    rw [monomial_comp_C_mul_X, eval₂_monomial, eval₂_monomial, map_mul, map_pow, hcomm.mul_pow,
+      mul_assoc]
 
 end Polynomial
