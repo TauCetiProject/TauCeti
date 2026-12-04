@@ -27,8 +27,7 @@ The predicates themselves do not require finiteness.
 
 The two-vertex graphs show that the reconstruction conjecture needs at least three vertices: the
 complete graph `K₂` and the edgeless graph on two vertices are hypomorphic, both decks consisting
-of two one-vertex graphs, and they are not isomorphic. On at least three vertices the complete
-graph is reconstructible.
+of two one-vertex graphs, and they are not isomorphic.
 
 ## Main results
 
@@ -37,8 +36,6 @@ graph is reconstructible.
 * `SimpleGraph.isHypomorphic_top_bot_fin_two` and
   `SimpleGraph.not_isReconstructible_top_fin_two`: `K₂` is hypomorphic to the edgeless graph on
   two vertices, so it is not reconstructible.
-* `SimpleGraph.isReconstructible_top`: on at least three vertices the complete graph is
-  reconstructible.
 * `SimpleGraph.IsHypomorphic.ncard_edgeSet_eq`: on at least three vertices, hypomorphic graphs
   have the same number of edges.
 
@@ -133,24 +130,6 @@ theorem not_isReconstructible_top_fin_two : ¬(⊤ : SimpleGraph (Fin 2)).IsReco
   fun h =>
     let ⟨e⟩ := h.nonempty_iso isHypomorphic_top_bot_fin_two
     (bot_adj _ _).mp (e.map_adj_iff.2 ((top_adj _ _).2 (by decide : (0 : Fin 2) ≠ 1)))
-
-/-- On at least three vertices the complete graph is reconstructible: a graph hypomorphic to it is
-complete, since any two vertices survive the deletion of some third vertex. -/
-theorem isReconstructible_top [Fintype V] (hV : 3 ≤ Fintype.card V) :
-    (⊤ : SimpleGraph V).IsReconstructible := by
-  refine IsReconstructible.of_forall fun H h => ?_
-  suffices H = ⊤ by subst this; exact ⟨Iso.refl⟩
-  ext u w
-  refine ⟨Adj.ne, fun huw => ?_⟩
-  classical
-  -- A vertex `v` other than `u` and `w` exists, and `u ∼ w` survives in `H.induce {v}ᶜ`.
-  obtain ⟨v, hv, hvw⟩ := (Finset.univ.erase u).exists_mem_ne
-    (by rw [Finset.card_erase_of_mem (Finset.mem_univ u), Finset.card_univ]; lia) w
-  have hvu : v ≠ u := Finset.ne_of_mem_erase hv
-  obtain ⟨e⟩ := isHypomorphic_iff.mp h v
-  have hne : e.symm ⟨u, hvu.symm⟩ ≠ e.symm ⟨w, hvw.symm⟩ :=
-    e.symm.injective.ne (Subtype.coe_ne_coe.1 huw)
-  simpa using e.map_adj_iff.2 ((top_adj _ _).2 (Subtype.coe_ne_coe.2 hne))
 
 /-- The induced subgraphs on the complement of `{v}` in vertex-hypomorphic graphs have
 equal edge-set `Set.ncard` values, without a finiteness assumption. -/
