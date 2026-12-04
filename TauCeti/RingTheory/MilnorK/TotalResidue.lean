@@ -34,7 +34,7 @@ maps: each class has finite support, while infinitely many of the maps `∂_i` c
 lowers degrees by one. Its coordinates on `{f}` are the orders `ord_{v_i} f`
 (`Valuation.milnorResidue_ofUnit`), and on `{f, g}` the tame symbols
 (`Valuation.milnorResidue_ofUnit_mul_ofUnit`), whose finite support is
-`Valuation.finite_setOf_tameSymbol_ne_one`.
+`TauCeti.finite_setOf_tameSymbol_ne_one`.
 
 ## Main definitions
 
@@ -52,6 +52,8 @@ lowers degrees by one. Its coordinates on `{f}` are the orders `ord_{v_i} f`
   coordinates.
 * `TauCeti.MilnorK.ker_totalResidue`: its kernel is the intersection of the kernels of the
   residues.
+* `TauCeti.MilnorK.support_totalResidue_subset`: the support of the total residue of an integer
+  combination of symbols lies in the union of the order supports of its entries.
 * `TauCeti.MilnorK.totalResidue_apply_mem_degree`: it lowers degrees by one.
 
 ## References
@@ -156,6 +158,16 @@ theorem ker_totalResidue :
     (totalResidue v t ht hfin).ker = ⨅ i, ((v i).milnorResidue (t i) (ht i)).ker := by
   ext x
   simp [AddSubgroup.mem_iInf, totalResidue_eq_zero_iff]
+
+/-- **The support of the total residue of an integer combination of symbols** lies in the union of
+the order supports of its entries: if `x` lies in the span of the symbols of a set `L` of lists of
+units, then `∂ x` is supported on the members at which some entry of some list in `L` has nonzero
+order. Equality need not hold. -/
+theorem support_totalResidue_subset [DecidableEq ι]
+    [∀ i (y : MilnorK (IsLocalRing.ResidueField (v i).valuationSubring)), Decidable (y ≠ 0)]
+    {L : Set (List Fˣ)} {x : MilnorK F} (hx : x ∈ Submodule.span ℤ (symbol '' L)) :
+    ↑(totalResidue v t ht hfin x).support ⊆ ⋃ l ∈ L, ⋃ f ∈ l, {i | (v i).ord (f : F) ≠ 0} :=
+  fun i hi ↦ setOf_milnorResidue_ne_zero_subset v t ht hx (by simpa using hi)
 
 /-- The total residue lowers degrees by one: the coordinates of the total residue of
 `x ∈ K_{n+1}ᴹ(F)` lie in `K_nᴹ(k_i)`. -/
