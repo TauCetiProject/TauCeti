@@ -35,7 +35,7 @@ points `TauCeti.GlobalNumberFields.ideleCMSubtorus E` of the subtorus `x ι_E(x)
 
 ## Main results
 
-* `TauCeti.CMType.coe_idelicReflexNorm_mul_complexConj`:
+* `TauCeti.CMType.coe_idelicReflexNorm_mul_complexConj_idelicReflexNorm`:
   `N_{k,Φ}(a) · ι_E(N_{k,Φ}(a)) = N_{k/ℚ}(a)` on ideles.
 * `TauCeti.CMType.idelicReflexNorm_mem_ideleCMSubtorus`: the idelic reflex norm takes values in
   the subtorus.
@@ -67,8 +67,8 @@ attribute [local instance] Algebra.FormallyUnramified.of_isSeparable
 
 /-- **Milne's identity (b) on ideles.** For an idele `a ∈ 𝔸_kˣ`,
 `N_{k,Φ}(a) · ι_E(N_{k,Φ}(a))` is the idele norm `N_{k/ℚ}(a) ∈ 𝔸_ℚˣ`, extended to `𝔸_E`. -/
-theorem coe_idelicReflexNorm_mul_complexConj (Φ : CMType E) (hk : Φ.reflexField ≤ k)
-    (a : IdeleGroup (𝓞 k) k) :
+theorem coe_idelicReflexNorm_mul_complexConj_idelicReflexNorm (Φ : CMType E)
+    (hk : Φ.reflexField ≤ k) (a : IdeleGroup (𝓞 k) k) :
     (Φ.idelicReflexNorm hk a : AdeleRing (𝓞 E) E) *
         adeleGaloisAction ℚ E ((IsCMField.complexConj E).restrictScalars ℚ)
           (Φ.idelicReflexNorm hk a) =
@@ -80,7 +80,8 @@ theorem coe_idelicReflexNorm_mul_complexConj (Φ : CMType E) (hk : Φ.reflexFiel
 `N_{k,Φ}(a)` lies in `ideleCMSubtorus E`. -/
 theorem idelicReflexNorm_mem_ideleCMSubtorus (Φ : CMType E) (hk : Φ.reflexField ≤ k)
     (a : IdeleGroup (𝓞 k) k) : Φ.idelicReflexNorm hk a ∈ ideleCMSubtorus E :=
-  mem_ideleCMSubtorus.2 ⟨ideleNormMap ℚ k a, coe_idelicReflexNorm_mul_complexConj Φ hk a⟩
+  mem_ideleCMSubtorus.2
+    ⟨ideleNormMap ℚ k a, coe_idelicReflexNorm_mul_complexConj_idelicReflexNorm Φ hk a⟩
 
 /-- **The idelic reflex norm factors through the subtorus `x ι_E(x) ∈ 𝔾_m`.** The idelic reflex
 norm `N_{k,Φ} : 𝔸_kˣ → 𝔸_Eˣ` with values in the idelic points `ideleCMSubtorus E` of the

@@ -51,6 +51,7 @@ variable {E}
 
 /-- An idele `x` of `E` lies in `ideleCMSubtorus E` iff `x · ι_E(x)` is the extension of an
 idele `r` of `ℚ`. -/
+@[simp]
 theorem mem_ideleCMSubtorus {x : IdeleGroup (𝓞 E) E} :
     x ∈ ideleCMSubtorus E ↔
       ∃ r : IdeleGroup (𝓞 ℚ) ℚ, (x : AdeleRing (𝓞 E) E) *
