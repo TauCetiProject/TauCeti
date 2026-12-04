@@ -89,7 +89,7 @@ noncomputable def polynomialPreservingOperators :
 variable (σ K) in
 /-- The polynomial-preserving operators are the elements of the skew group algebra whose action
 preserves the subring of polynomials. -/
-theorem polynomialPreservingOperators_eq :
+theorem polynomialPreservingOperators_def :
     polynomialPreservingOperators σ K =
       preservingSubring (algebraMap (MvPolynomial σ K) (FractionRing (MvPolynomial σ K))).range :=
   (rfl)
@@ -104,13 +104,12 @@ theorem mem_polynomialPreservingOperators
     forall_exists_index, forall_apply_eq_imp_iff]
   exact forall_congr' fun p ↦ exists_congr fun q ↦ eq_comm
 
-/-- An operator `single e (p : K(σ))` with a polynomial coefficient preserves polynomials. -/
-theorem single_algebraMap_mem_polynomialPreservingOperators (e : (σ → K) ≃ᵃ[K] (σ → K))
-    (p : MvPolynomial σ K) :
-    single e (algebraMap _ (FractionRing (MvPolynomial σ K)) p) ∈
-      polynomialPreservingOperators σ K := by
-  refine single_mem_preservingSubring ⟨p, rfl⟩ ?_
-  rintro _ ⟨q, rfl⟩
+/-- The affine group maps polynomials, viewed as rational functions, to polynomials. -/
+theorem affineEquiv_smul_mem_range_algebraMap (e : (σ → K) ≃ᵃ[K] (σ → K))
+    {x : FractionRing (MvPolynomial σ K)}
+    (hx : x ∈ (algebraMap (MvPolynomial σ K) (FractionRing (MvPolynomial σ K))).range) :
+    e • x ∈ (algebraMap (MvPolynomial σ K) (FractionRing (MvPolynomial σ K))).range := by
+  obtain ⟨q, rfl⟩ := hx
   exact ⟨e • q, (affineEquiv_smul_algebraMap e q).symm⟩
 
 /-- An operator whose coefficients are all polynomials preserves polynomials. -/
@@ -118,10 +117,19 @@ theorem mem_polynomialPreservingOperators_of_forall_coeff_mem
     {D : SkewMonoidAlgebra (FractionRing (MvPolynomial σ K)) ((σ → K) ≃ᵃ[K] (σ → K))}
     (hD : ∀ e, D.coeff e ∈
       (algebraMap (MvPolynomial σ K) (FractionRing (MvPolynomial σ K))).range) :
-    D ∈ polynomialPreservingOperators σ K := by
-  refine mem_preservingSubring_of_forall_coeff_mem (fun e ↦ ?_) hD
-  rintro _ ⟨q, rfl⟩
-  exact ⟨e • q, (affineEquiv_smul_algebraMap e q).symm⟩
+    D ∈ polynomialPreservingOperators σ K :=
+  mem_preservingSubring_of_forall_coeff_mem (fun e _ ↦ affineEquiv_smul_mem_range_algebraMap e) hD
+
+/-- An operator `single e (p : K(σ))` with a polynomial coefficient preserves polynomials. -/
+theorem single_algebraMap_mem_polynomialPreservingOperators (e : (σ → K) ≃ᵃ[K] (σ → K))
+    (p : MvPolynomial σ K) :
+    single e (algebraMap _ (FractionRing (MvPolynomial σ K)) p) ∈
+      polynomialPreservingOperators σ K := by
+  classical
+  refine mem_polynomialPreservingOperators_of_forall_coeff_mem fun g ↦ ?_
+  rw [coeff_single_apply]
+  split_ifs
+  exacts [⟨p, rfl⟩, zero_mem _]
 
 /-- If `s⁻¹` moves each point `x` by `-ℓ x • v`, the divided difference `(1 - s) / ℓ` preserves
 polynomials. -/
