@@ -92,15 +92,16 @@ variable {EG : Type*} [NormedAddCommGroup EG] [NormedSpace 𝕜 EG]
   {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners 𝕜 EG HG} [ChartedSpace HG G]
 
 omit [VectorBundle 𝕜 F E] in
-/-- Each element acts differentiably on the total space when the action is smooth on
+/-- Each element acts differentiably on the total space when the action is `C^n`, `n ≠ 0`, on
 `G × TotalSpace F E`. -/
-theorem mdifferentiable_symm_of_contMDiff
-    (hΦ : ContMDiff (IG.prod (IB.prod 𝓘(𝕜, F))) (IB.prod 𝓘(𝕜, F)) ∞
+theorem mdifferentiable_symm_of_contMDiff {n : ℕ∞ω}
+    (hΦ : ContMDiff (IG.prod (IB.prod 𝓘(𝕜, F))) (IB.prod 𝓘(𝕜, F)) n
       fun q : G × TotalSpace F E ↦
-        TotalSpace.mk' F (q.1⁻¹ • q.2.proj) ((Φ q.1 q.2.proj).symm q.2.snd)) (g : G) :
+        TotalSpace.mk' F (q.1⁻¹ • q.2.proj) ((Φ q.1 q.2.proj).symm q.2.snd)) (hn : n ≠ 0)
+    (g : G) :
     MDifferentiable (IB.prod 𝓘(𝕜, F)) (IB.prod 𝓘(𝕜, F))
       fun v : TotalSpace F E ↦ TotalSpace.mk' F (g⁻¹ • v.proj) ((Φ g v.proj).symm v.snd) :=
-  (hΦ.comp (contMDiff_const.prodMk contMDiff_id)).mdifferentiable (by simp)
+  (hΦ.comp (contMDiff_const.prodMk contMDiff_id)).mdifferentiable hn
 
 /-- The map `(y, g) ↦ g⁻¹ • y` on the base is `C^n` when the action is `C^n` on
 `G × TotalSpace F E`. -/

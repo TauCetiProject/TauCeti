@@ -40,7 +40,8 @@ the moved connections, `∇^G σ y = ∫ (g • ∇) σ y dμ(g)`
   `∇^G (g • σ) y = Φ g y ∘ ∇^G σ (g⁻¹ • y) ∘ d(g⁻¹ •)_y`
   (`TauCeti.LinearBundleAction.averageCovariantDerivative_smul_section`), since
   `g • (h • ∇) = (g * h) • ∇` and the measure is invariant under `h ↦ g * h`.
-* **Smoothness.** When `G` is a compact Lie group and `∇` is smooth, `∇^G` is smooth
+* **Smoothness.** When `G` is a compact Hausdorff Lie group, `∇` is smooth and `μ` is finite,
+  `∇^G` is smooth
   (`TauCeti.LinearBundleAction.contMDiffCovariantDerivative_averageCovariantDerivative`).
 * **Existence.** Hence a smooth action of a compact Lie group on a smooth vector bundle of finite
   rank, over a σ-compact Hausdorff base, preserves some smooth connection
@@ -117,10 +118,10 @@ differentiable at `y`, `(g • ∇) σ y v` is `Φ g y` applied to the covariant
 map `(y, g) ↦ g⁻¹ • y`, of the section `(y, g) ↦ (Φ g y)⁻¹ (σ y)` in the direction `(v, 0)`. -/
 private theorem mapCovariantDerivative_apply_eq_alongMap (cov : CovariantDerivative IB F E) (g : G)
     {σ : ∀ x, E x} {y : B} (hσ : MDiffAt (T% σ) y) (v : TangentSpace IB y) :
-    Φ.mapCovariantDerivative (Φ.mdifferentiable_symm_of_contMDiff hΦ) g cov σ y v =
+    Φ.mapCovariantDerivative (Φ.mdifferentiable_symm_of_contMDiff hΦ (by simp)) g cov σ y v =
       Φ g y (cov.alongMap (IB.prod IG) (fun p : B × G ↦ p.2⁻¹ • p.1)
         (fun p ↦ (Φ p.2 p.1).symm (σ p.1)) (y, g) (v, 0)) := by
-  have hΦ' := Φ.mdifferentiable_symm_of_contMDiff hΦ
+  have hΦ' := Φ.mdifferentiable_symm_of_contMDiff hΦ (by simp)
   have hact := (Φ.contMDiff_inv_smul_of_contMDiff hΦ).mdifferentiable (by simp)
   have hι : MDifferentiableAt IB (IB.prod IG) (fun z : B ↦ (z, g)) y :=
     mdifferentiableAt_id.prodMk mdifferentiableAt_const
@@ -147,7 +148,7 @@ omit [FiniteDimensional ℝ EB] [IsManifold IB ∞ B] [T2Space B] in
 written as a covariant derivative along the action (`mapCovariantDerivative_apply_eq_alongMap`). -/
 private theorem difference_apply_eq_alongMap (cov : CovariantDerivative IB F E) (g : G)
     {σ : ∀ x, E x} {y : B} (hσ : MDiffAt (T% σ) y) (v : TangentSpace IB y) :
-    (Φ.mapCovariantDerivative (Φ.mdifferentiable_symm_of_contMDiff hΦ) g cov).difference
+    (Φ.mapCovariantDerivative (Φ.mdifferentiable_symm_of_contMDiff hΦ (by simp)) g cov).difference
         cov y (σ y) v =
       Φ g y (cov.alongMap (IB.prod IG) (fun p : B × G ↦ p.2⁻¹ • p.1)
         (fun p ↦ (Φ p.2 p.1).symm (σ p.1)) (y, g) (v, 0)) - cov σ y v := by
@@ -161,7 +162,8 @@ tangent space has no norm of its own, so this is the form in which the differenc
 over `G`. -/
 private def differenceEB [ContMDiffVectorBundle 1 F E IB] (cov : CovariantDerivative IB F E)
     (g : G) (y : B) : E y →L[ℝ] EB →L[ℝ] E y :=
-  (Φ.mapCovariantDerivative (Φ.mdifferentiable_symm_of_contMDiff hΦ) g cov).difference cov y
+  (Φ.mapCovariantDerivative (Φ.mdifferentiable_symm_of_contMDiff hΦ (by simp)) g cov).difference
+    cov y
 
 omit [FiniteDimensional ℝ EB] [IsManifold IB ∞ B] [T2Space B]
   [ContMDiffVectorBundle ∞ F E IB] in
@@ -169,7 +171,7 @@ omit [FiniteDimensional ℝ EB] [IsManifold IB ∞ B] [T2Space B]
 private theorem differenceEB_apply [ContMDiffVectorBundle 1 F E IB]
     (cov : CovariantDerivative IB F E) (g : G) (y : B) (u : E y) (v : TangentSpace IB y) :
     Φ.differenceEB hΦ cov g y u v =
-      (Φ.mapCovariantDerivative (Φ.mdifferentiable_symm_of_contMDiff hΦ) g cov).difference
+      (Φ.mapCovariantDerivative (Φ.mdifferentiable_symm_of_contMDiff hΦ (by simp)) g cov).difference
         cov y u v :=
   (rfl)
 
@@ -238,7 +240,7 @@ variable (cov : CovariantDerivative IB F E) [CovariantDerivative.ContMDiffCovari
 /-- The difference `g • ∇ - ∇` depends continuously on `g`. -/
 private theorem continuous_difference_apply (y : B) (u : E y) (v : TangentSpace IB y) :
     Continuous fun g : G ↦
-      (Φ.mapCovariantDerivative (Φ.mdifferentiable_symm_of_contMDiff hΦ) g cov).difference
+      (Φ.mapCovariantDerivative (Φ.mdifferentiable_symm_of_contMDiff hΦ (by simp)) g cov).difference
         cov y u v := by
   -- Evaluate the differences on the extensions `σ` of `u` and `X` of `v`.
   rw [← FiberBundle.extend_apply_self EB (E := TangentSpace IB) v,
@@ -261,8 +263,8 @@ the differences evaluated on them. -/
 private theorem averageOneForm_apply [IsFiniteMeasure μ] (y : B) (u : E y)
     (v : TangentSpace IB y) :
     Φ.averageOneForm hΦ cov μ y u v =
-      ∫ g, (Φ.mapCovariantDerivative (Φ.mdifferentiable_symm_of_contMDiff hΦ) g cov).difference
-        cov y u v ∂μ := by
+      ∫ g, (Φ.mapCovariantDerivative (Φ.mdifferentiable_symm_of_contMDiff hΦ (by simp)) g
+        cov).difference cov y u v ∂μ := by
   have := VectorBundle.finiteDimensional ℝ F E y
   have hc : Continuous fun g : G ↦ Φ.differenceEB hΦ cov g y :=
     continuous_clm_apply.2 fun u ↦ continuous_clm_apply.2 fun v ↦
@@ -283,8 +285,8 @@ smooth connection `∇` and a finite measure `μ`, on every section `σ`,
 theorem averageCovariantDerivative_apply_eq_add [IsFiniteMeasure μ] (σ : ∀ x, E x) (y : B)
     (v : TangentSpace IB y) :
     Φ.averageCovariantDerivative hΦ cov μ σ y v = cov σ y v +
-      ∫ g, (Φ.mapCovariantDerivative (Φ.mdifferentiable_symm_of_contMDiff hΦ) g cov).difference
-        cov y (σ y) v ∂μ := by
+      ∫ g, (Φ.mapCovariantDerivative (Φ.mdifferentiable_symm_of_contMDiff hΦ (by simp)) g
+        cov).difference cov y (σ y) v ∂μ := by
   rw [averageCovariantDerivative, CovariantDerivative.addOneForm_apply,
     add_apply, averageOneForm_apply]
 
@@ -294,10 +296,10 @@ omit [FiniteDimensional ℝ EB] [IsManifold IB ∞ B] [T2Space B] [LieGroup IG �
 /-- The moved connections, on a section differentiable at `y`, are `∇` plus the differences. -/
 private theorem mapCovariantDerivative_apply_eq_add (g : G) {σ : ∀ x, E x} {y : B}
     (hσ : MDiffAt (T% σ) y) (v : TangentSpace IB y) :
-    Φ.mapCovariantDerivative (Φ.mdifferentiable_symm_of_contMDiff hΦ) g cov σ y v =
+    Φ.mapCovariantDerivative (Φ.mdifferentiable_symm_of_contMDiff hΦ (by simp)) g cov σ y v =
       cov σ y v +
-        (Φ.mapCovariantDerivative (Φ.mdifferentiable_symm_of_contMDiff hΦ) g cov).difference
-          cov y (σ y) v := by
+        (Φ.mapCovariantDerivative (Φ.mdifferentiable_symm_of_contMDiff hΦ (by simp)) g
+          cov).difference cov y (σ y) v := by
   rw [CovariantDerivative.difference_apply _ _ hσ]
   simp
 
@@ -307,7 +309,8 @@ smooth connection `∇` and a probability measure `μ`, on a section `σ` differ
 theorem averageCovariantDerivative_apply [IsProbabilityMeasure μ] {σ : ∀ x, E x} {y : B}
     (hσ : MDiffAt (T% σ) y) (v : TangentSpace IB y) :
     Φ.averageCovariantDerivative hΦ cov μ σ y v =
-      ∫ g, Φ.mapCovariantDerivative (Φ.mdifferentiable_symm_of_contMDiff hΦ) g cov σ y v ∂μ := by
+      ∫ g, Φ.mapCovariantDerivative (Φ.mdifferentiable_symm_of_contMDiff hΦ (by simp)) g cov σ y v
+        ∂μ := by
   have := VectorBundle.finiteDimensional ℝ F E y
   simp_rw [Φ.averageCovariantDerivative_apply_eq_add,
     Φ.mapCovariantDerivative_apply_eq_add hΦ cov _ hσ]
@@ -324,7 +327,7 @@ theorem averageCovariantDerivative_smul_section [IsProbabilityMeasure μ] [Measu
     Φ.averageCovariantDerivative hΦ cov μ (fun z ↦ Φ g z (σ (g⁻¹ • z))) y =
       (Φ g y : E (g⁻¹ • y) →L[ℝ] E y) ∘L Φ.averageCovariantDerivative hΦ cov μ σ (g⁻¹ • y) ∘L
         mfderiv IB IB (fun z : B ↦ g⁻¹ • z) y := by
-  have hΦ' := Φ.mdifferentiable_symm_of_contMDiff hΦ
+  have hΦ' := Φ.mdifferentiable_symm_of_contMDiff hΦ (by simp)
   ext v
   rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
     Φ.averageCovariantDerivative_apply hΦ cov μ (Φ.mdifferentiableAt_smul_section hΦ' g hσ),
@@ -348,8 +351,8 @@ coordinates `w` and `v` in the trivializations of `E` and `TB` at `x₀`. The co
 private theorem contMDiffAt_trivializationAt_difference (x₀ : B) (g₀ : G) (w : F) (v : EB) :
     ContMDiffAt (IB.prod IG) 𝓘(ℝ, F) ∞ (Function.uncurry fun (y : B) (g : G) ↦
       (trivializationAt F E x₀ ⟨y,
-        (Φ.mapCovariantDerivative (Φ.mdifferentiable_symm_of_contMDiff hΦ) g cov).difference cov y
-          ((trivializationAt F E x₀).symm y w)
+        (Φ.mapCovariantDerivative (Φ.mdifferentiable_symm_of_contMDiff hΦ (by simp)) g
+          cov).difference cov y ((trivializationAt F E x₀).symm y w)
           ((trivializationAt EB (TangentSpace IB) x₀).symm y v)⟩).2) (x₀, g₀) := by
   set e := trivializationAt F E x₀
   set eT := trivializationAt EB (TangentSpace IB) x₀
@@ -391,8 +394,8 @@ private theorem trivializationAt_averageOneForm_apply [IsFiniteMeasure μ] (x₀
     (trivializationAt (F →L[ℝ] EB →L[ℝ] F) (fun x ↦ E x →L[ℝ] TangentSpace IB x →L[ℝ] E x) x₀
       ⟨y, Φ.averageOneForm hΦ cov μ y⟩).2 w v =
       ∫ g, (trivializationAt F E x₀ ⟨y,
-        (Φ.mapCovariantDerivative (Φ.mdifferentiable_symm_of_contMDiff hΦ) g cov).difference cov y
-          ((trivializationAt F E x₀).symm y w)
+        (Φ.mapCovariantDerivative (Φ.mdifferentiable_symm_of_contMDiff hΦ (by simp)) g
+          cov).difference cov y ((trivializationAt F E x₀).symm y w)
           ((trivializationAt EB (TangentSpace IB) x₀).symm y v)⟩).2 ∂μ := by
   rw [hom_trivializationAt_apply, inCoordinates_apply_eq₂ hy hyT hy, averageOneForm_apply]
   simp only [Trivialization.coe_linearMapAt_of_mem _ hy]
@@ -402,7 +405,8 @@ private theorem trivializationAt_averageOneForm_apply [IsFiniteMeasure μ] (x₀
   simp only [e.coe_continuousLinearEquivAt_eq (R := ℝ) hy,
     e.continuousLinearMapAt_apply_of_mem (R := ℝ) hy]
 
-/-- **The Haar average of a smooth connection is smooth.** -/
+/-- **The Haar average of a smooth connection is smooth.** For a compact Hausdorff Lie group `G`,
+a smooth connection `∇` and a finite measure `μ`, the Haar average `∇^G` is smooth. -/
 theorem contMDiffCovariantDerivative_averageCovariantDerivative [T2Space G] [IsFiniteMeasure μ] :
     CovariantDerivative.ContMDiffCovariantDerivative
       (Φ.averageCovariantDerivative hΦ cov μ) ∞ := by
