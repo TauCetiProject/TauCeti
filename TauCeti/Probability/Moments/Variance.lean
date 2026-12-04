@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.MeasureTheory.Constructions.Pi
+public import Mathlib.Probability.ConditionalProbability
 public import Mathlib.Probability.Moments.Variance
 public import TauCeti.MeasureTheory.Function.L2Space.MeanZero
 public import TauCeti.MeasureTheory.Function.Lp.Norm
@@ -40,6 +41,11 @@ This identity is what turns the strong-convexity remainder of an interaction ene
 transport plan, an integral over pairs of transported pairs, into the variance of the
 displacement.
 
+Conditioning a probability measure on measurable events whose masses tend to one changes the
+variance of a square-integrable function arbitrarily little: the variances under the conditional
+measures converge to the variance. Truncating a square-integrable law to growing balls is the
+typical instance.
+
 The file also records two consequences of nonzero variance `Var[X; μ] ≠ 0` on a finite measure
 space: strict positivity of the integral (expectation on a probability space) of an almost
 everywhere strongly measurable, almost everywhere nonnegative real function, and nondegeneracy
@@ -54,6 +60,9 @@ measure is a probability measure) tends to zero in measure when the variances te
 * `MeasureTheory.MemLp.integrable_norm_sub_sq_prod`: for `f ∈ L²(μ)` and a finite measure `μ`,
   the function `(x, y) ↦ ‖f x - f y‖²` is integrable for `μ ⊗ μ`.
 * `TauCeti.integral_norm_sub_sq_prod`: the identity above.
+* `MeasureTheory.MemLp.tendsto_integral_norm_sub_integral_sq_cond`: for events `A i` of masses
+  tending to one, the variances of `f` under the conditional measures `μ[|A i]` tend to its
+  variance.
 * `MeasureTheory.MeasurePreserving.evariance_fun_comp`: the variance is invariant under
   composition with a measure-preserving measurable embedding.
 * `ProbabilityTheory.variance_eq_norm_sub_const_sq`: for `f ∈ L²(μ)` on a finite measure space,
@@ -226,6 +235,64 @@ theorem MemLp.integral_norm_sub_integral_sq [IsProbabilityMeasure μ] {f : α �
       ((memLp_two_iff_integrable_sq_norm hf.aestronglyMeasurable).mp hf).integrableOn)
   simp only [Measure.restrict_univ, sub_zero, average_eq_integral, probReal_univ, one_mul] at h
   linarith
+
+/-- **Variances under conditioning on events of mass tending to one.** Let `f` be a
+square-integrable function with values in a real Hilbert space on a probability space. Along any
+filter, if events `A i` have masses tending to one, then the variances
+`∫ ‖f - ∫ f dμ[|A i]‖² dμ[|A i]` of `f` under the conditional measures `μ[|A i]` tend to the
+variance `∫ ‖f - ∫ f dμ‖² dμ` of `f`. -/
+theorem MemLp.tendsto_integral_norm_sub_integral_sq_cond [IsProbabilityMeasure μ]
+    {ι : Type*} {l : Filter ι} {f : α → E} (hf : MemLp f 2 μ) {A : ι → Set α}
+    (hmass : Tendsto (fun i ↦ μ.real (A i)) l (𝓝 1)) :
+    Tendsto (fun i ↦ ∫ x, ‖f x - ∫ y, f y ∂μ[|A i]‖ ^ 2 ∂μ[|A i]) l
+      (𝓝 (∫ x, ‖f x - ∫ y, f y ∂μ‖ ^ 2 ∂μ)) := by
+  -- Conditioning only sees measurable hulls, so the events may be taken measurable.
+  obtain ⟨B, hB, hmassB, hAB⟩ : ∃ B : ι → Set α, (∀ i, MeasurableSet (B i)) ∧
+      Tendsto (fun i ↦ μ.real (B i)) l (𝓝 1) ∧ ∀ i, μ[|A i] = μ[|B i] :=
+    ⟨fun i ↦ toMeasurable μ (A i), fun i ↦ measurableSet_toMeasurable μ (A i),
+      by simpa only [measureReal_def, measure_toMeasurable] using hmass,
+      fun i ↦ (cond_toMeasurable_eq μ).symm⟩
+  simp only [hAB]
+  set m := ∫ y, f y ∂μ with hm
+  have hf₁ : Integrable f μ := hf.integrable one_le_two
+  have hg : Integrable (fun x ↦ ‖f x - m‖ ^ 2) μ :=
+    (memLp_two_iff_integrable_sq_norm (hf₁.1.sub aestronglyMeasurable_const)).1
+      (hf.sub (memLp_const m))
+  -- The complements of the events have masses tending to zero.
+  have hcompl : Tendsto (μ ∘ fun i ↦ (B i)ᶜ) l (𝓝 0) := by
+    have h := ENNReal.tendsto_ofReal ((tendsto_const_nhds (x := (1 : ℝ))).sub hmassB)
+    rw [sub_self, ENNReal.ofReal_zero] at h
+    refine h.congr fun i ↦ ?_
+    rw [Function.comp_apply, ← probReal_compl_eq_one_sub (hB i),
+      ofReal_measureReal (measure_ne_top μ _)]
+  -- Hence the averages over `B i` of `f` and of `‖f - m‖²` converge to their integrals.
+  have hmean : Tendsto (fun i ↦ ⨍ x in B i, f x ∂μ) l (𝓝 m) := by
+    have h := (hf₁.tendsto_setIntegral_nhds_zero hcompl).const_sub m
+    simp only [setIntegral_compl (hB _) hf₁, ← hm, sub_sub_cancel, sub_zero] at h
+    simpa [setAverage_eq] using (hmassB.inv₀ one_ne_zero).smul h
+  have hsq : Tendsto (fun i ↦ ⨍ x in B i, ‖f x - m‖ ^ 2 ∂μ) l
+      (𝓝 (∫ x, ‖f x - m‖ ^ 2 ∂μ)) := by
+    have h := (hg.tendsto_setIntegral_nhds_zero hcompl).const_sub (∫ x, ‖f x - m‖ ^ 2 ∂μ)
+    simp only [setIntegral_compl (hB _) hg, sub_sub_cancel, sub_zero] at h
+    simpa [setAverage_eq] using (hmassB.inv₀ one_ne_zero).smul h
+  have hdev : Tendsto (fun i ↦ ‖(⨍ x in B i, f x ∂μ) - m‖ ^ 2) l (𝓝 0) := by
+    simpa using (hmean.sub_const m).norm.pow 2
+  by_cases hE : CompleteSpace E
+  swap
+  · -- Without completeness every `E`-valued integral vanishes, leaving second moments only.
+    have hm₀ : m = 0 := by rw [hm, integral_of_not_completeSpace hE]
+    simp only [hm₀, sub_zero] at hsq ⊢
+    simpa only [integral_of_not_completeSpace hE, sub_zero, ProbabilityTheory.cond,
+      ← setAverage_eq'] using hsq
+  -- Once `B i` has positive mass, the conditional variance splits orthogonally about `m`.
+  refine Tendsto.congr' ?_ (by simpa using hsq.sub hdev)
+  filter_upwards [hmassB.eventually_ne one_ne_zero] with i hi
+  have h := TauCeti.setIntegral_norm_sub_sq_eq_setIntegral_norm_sub_setAverage_sq_add
+    (measure_ne_top μ (B i)) hf₁.integrableOn hg.integrableOn
+  simp only [ProbabilityTheory.cond, ← setAverage_eq']
+  rw [setAverage_eq (f := fun x ↦ ‖f x - m‖ ^ 2),
+    setAverage_eq (f := fun x ↦ ‖f x - ⨍ y in B i, f y ∂μ‖ ^ 2), h, smul_eq_mul, smul_eq_mul,
+    mul_add, inv_mul_cancel_left₀ hi, add_sub_cancel_right]
 
 end Centering
 
