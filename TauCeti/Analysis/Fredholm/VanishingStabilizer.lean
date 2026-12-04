@@ -8,9 +8,9 @@ module
 public import Mathlib.Analysis.Normed.Operator.Fredholm.Basic
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.Topology.Algebra.Module.Complement
-import TauCeti.Algebra.Module.Submodule.Finite
 import TauCeti.Analysis.Fredholm.Stabilization
 import TauCeti.MeasureTheory.Function.Lp.Operator.LpMultiplication
+import TauCeti.MeasureTheory.Function.Lp.VanishingOn
 
 /-!
 # Stabilizers vanishing on a prescribed set
@@ -29,10 +29,9 @@ off to the complement of `s i` approximates it
 them (`ContinuousLinearMap.IsFredholm.exists_le_isTopCompl_rightInverse_coprod_of_dense`), and,
 being finite-dimensional, it vanishes on one common `s i`
 (`ContinuousLinearMap.IsFredholm.exists_isTopCompl_forall_ae_eq_zero_of_antitone`). The last step
-holds for every finitely generated space of `Lᵖ` sections, each vanishing on some `s i`
-(`Submodule.FG.exists_forall_ae_eq_zero_of_antitone`). Both use the submodule
-`MeasureTheory.Lp.vanishingOn 𝕜 F p μ s` of the sections vanishing almost everywhere on `s`,
-which shrinks as `s` grows (`MeasureTheory.Lp.vanishingOn_anti`).
+is `Submodule.FG.exists_forall_ae_eq_zero_of_antitone`, for every finitely generated space of `Lᵖ`
+sections, each vanishing on some `s i`. Both steps use the submodule
+`MeasureTheory.Lp.vanishingOn 𝕜 F p μ s` of the sections vanishing almost everywhere on `s`.
 
 ## References
 
@@ -45,53 +44,6 @@ public section
 
 open Filter MeasureTheory Set
 open scoped ENNReal
-
-namespace MeasureTheory.Lp
-
-variable {𝕜 F α : Type*} [NormedRing 𝕜] [NormedAddCommGroup F] [Module 𝕜 F] [IsBoundedSMul 𝕜 F]
-  [MeasurableSpace α]
-
-variable (𝕜 F) in
-/-- The submodule of `Lᵖ(μ, F)` of the sections vanishing almost everywhere on a set `s`. -/
-def vanishingOn (p : ℝ≥0∞) (μ : Measure α) (s : Set α) : Submodule 𝕜 (Lp F p μ) where
-  carrier := {η | ∀ᵐ x ∂μ, x ∈ s → η x = 0}
-  zero_mem' := by filter_upwards [Lp.coeFn_zero F p μ] with x hx _ using hx
-  add_mem' := fun {η η'} (hη : ∀ᵐ x ∂μ, _) (hη' : ∀ᵐ x ∂μ, _) ↦ by
-    filter_upwards [Lp.coeFn_add η η', hη, hη'] with x hx h h' hxs
-    rw [hx, Pi.add_apply, h hxs, h' hxs, add_zero]
-  smul_mem' := fun c η (hη : ∀ᵐ x ∂μ, _) ↦ by
-    filter_upwards [Lp.coeFn_smul c η, hη] with x hx h hxs
-    rw [hx, Pi.smul_apply, h hxs, smul_zero]
-
-variable {p : ℝ≥0∞} {μ : Measure α}
-
-/-- A section lies in `vanishingOn 𝕜 F p μ s` when it vanishes almost everywhere on `s`. -/
-theorem mem_vanishingOn_iff {s : Set α} {η : Lp F p μ} :
-    η ∈ vanishingOn 𝕜 F p μ s ↔ ∀ᵐ x ∂μ, x ∈ s → η x = 0 :=
-  Iff.rfl
-
-/-- Sections vanishing on a set vanish on its subsets. -/
-theorem vanishingOn_anti : Antitone (vanishingOn 𝕜 F p μ) := fun _ _ hst _ hη ↦
-  mem_vanishingOn_iff.2 <| (mem_vanishingOn_iff.1 hη).mono fun _ hx hxs ↦ hx (hst hxs)
-
-end MeasureTheory.Lp
-
-/-- **Common vanishing set of finitely many sections.** Let `s i` be a decreasing family of sets.
-If every section of a finitely generated space `S` of `Lᵖ` sections vanishes almost everywhere on
-some `s i`, they all vanish almost everywhere on one common `s i`. -/
-theorem Submodule.FG.exists_forall_ae_eq_zero_of_antitone {𝕜 F α ι : Type*} [NormedRing 𝕜]
-    [NormedAddCommGroup F] [Module 𝕜 F] [IsBoundedSMul 𝕜 F] [MeasurableSpace α] {μ : Measure α}
-    {p : ℝ≥0∞} [Preorder ι] [IsDirected ι (· ≤ ·)] [Nonempty ι] {s : ι → Set α}
-    {S : Submodule 𝕜 (Lp F p μ)} (hS : S.FG) (hanti : Antitone s)
-    (h : ∀ η ∈ S, ∃ i, ∀ᵐ x ∂μ, x ∈ s i → η x = 0) :
-    ∃ i, ∀ η ∈ S, ∀ᵐ x ∂μ, x ∈ s i → η x = 0 := by
-  -- The sections vanishing on `s i` form an increasing family of submodules.
-  have hV : Monotone fun i ↦ Lp.vanishingOn 𝕜 F p μ (s i) :=
-    Lp.vanishingOn_anti.comp hanti
-  obtain ⟨i, hi⟩ := hS.exists_le_of_le_iSup hV.directed_le fun η hη ↦
-    have ⟨i, hi⟩ := h η hη
-    Submodule.mem_iSup_of_mem i (Lp.mem_vanishingOn_iff.2 hi)
-  exact ⟨i, fun η hη ↦ Lp.mem_vanishingOn_iff.1 (hi hη)⟩
 
 namespace ContinuousLinearMap
 

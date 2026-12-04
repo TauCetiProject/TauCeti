@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.Module.Complement
 public import TauCeti.Analysis.Sobolev.Strip.Glued.Basic
 public import TauCeti.Analysis.Sobolev.Strip.Jet
 import TauCeti.Analysis.Fredholm.VanishingStabilizer
+import TauCeti.MeasureTheory.Function.Lp.VanishingOn
 
 /-!
 # Stabilizers of bounded support over the strip
