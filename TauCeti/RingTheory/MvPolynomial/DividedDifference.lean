@@ -16,7 +16,6 @@ public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Ring
-import Mathlib.Tactic.Linarith
 
 /-!
 # The first divided difference of a bivariate polynomial
@@ -158,7 +157,11 @@ theorem IsWeightedHomogeneous.firstDividedDifference {Q : MvPolynomial (Fin 2) R
       Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons,
       nsmul_eq_mul, Nat.cast_id] at hd hm
     convert hm using 1
-    nlinarith [hd, hpow]
+    apply Nat.add_right_cancel (m := a)
+    calc
+      n + a = d 0 * a + d 1 * b := hd.symm
+      _ = (d 0 - 1 - r + r + 1) * a + d 1 * b := by rw [hpow]
+      _ = _ := by ring
 
 section CommRing
 

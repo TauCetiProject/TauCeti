@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.KLR.Parameters.Basic
 public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
 import Mathlib.Data.Fin.VecNotation
-import Mathlib.Tactic.Linarith
 
 /-!
 # Homogeneous quiver Hecke parameters
@@ -127,6 +126,13 @@ theorem homogeneousPart_map (f : k →+* k') :
   · simp only [homogeneousPart_s, map_s]
     split_ifs <;> simp_all
 
+private theorem lowerTerm_degree_eq_iff (i j : I) (p q : ℕ) :
+    p * (2 * A.symmetrizer i) + q * (2 * A.symmetrizer j) =
+        2 * (A.symmetrizer i * edgeDegree A i j) ↔
+      p * A.symmetrizer i + q * A.symmetrizer j = A.symmetrizer i * edgeDegree A i j := by
+  rw [mul_left_comm p 2, mul_left_comm q 2, ← mul_add,
+    Nat.mul_left_cancel_iff (by decide : 0 < 2)]
+
 private theorem homogeneousPart_lowerTerm (i j : I) (hij : i ≠ j)
     (p : Fin (edgeDegree A i j)) (q : Fin (edgeDegree A j i)) :
     weightedHomogeneousComponent ![2 * A.symmetrizer i, 2 * A.symmetrizer j]
@@ -142,15 +148,13 @@ private theorem homogeneousPart_lowerTerm (i j : I) (hij : i ≠ j)
       A.symmetrizer i * edgeDegree A i j
   · have hd : (p : ℕ) * (2 * A.symmetrizer i) + (q : ℕ) * (2 * A.symmetrizer j) =
         2 * (A.symmetrizer i * edgeDegree A i j) := by
-      simpa only [mul_left_comm (p : ℕ) 2, mul_left_comm (q : ℕ) 2, ← mul_add,
-        Nat.mul_left_cancel_iff (by decide : 0 < 2)] using hw
+      exact (lowerTerm_degree_eq_iff i j p q).mpr hw
     rw [hd] at hm
     simp only [mul_assoc, weightedHomogeneousComponent_C_mul, homogeneousPart_s,
       ite_eq_left hw, hm.weightedHomogeneousComponent_same]
   · have hd : 2 * (A.symmetrizer i * edgeDegree A i j) ≠
         (p : ℕ) * (2 * A.symmetrizer i) + (q : ℕ) * (2 * A.symmetrizer j) := by
-      simpa only [mul_left_comm (p : ℕ) 2, mul_left_comm (q : ℕ) 2, ← mul_add,
-        Nat.mul_left_cancel_iff (by decide : 0 < 2), ne_eq, eq_comm] using hw
+      exact Ne.symm ((lowerTerm_degree_eq_iff i j p q).not.mpr hw)
     simp only [mul_assoc, weightedHomogeneousComponent_C_mul, homogeneousPart_s,
       ite_eq_right hw, map_zero, zero_mul, hm.weightedHomogeneousComponent_ne _ hd, mul_zero]
 
@@ -175,8 +179,8 @@ theorem Q_homogeneousPart (i j : I) :
   have h₀ : edgeDegree A i j • w 0 = 2 * (A.symmetrizer i * edgeDegree A i j) := by
     simp [w, Nat.mul_comm, Nat.mul_left_comm]
   have h₁ : edgeDegree A j i • w 1 = 2 * (A.symmetrizer i * edgeDegree A i j) := by
-    simp only [w, Matrix.cons_val_one, Matrix.cons_val_fin_one, nsmul_eq_mul]
-    nlinarith [symmetrizer_mul_edgeDegree A i j]
+    simp only [w, Matrix.cons_val_one, Matrix.cons_val_fin_one, nsmul_eq_mul, Nat.cast_id]
+    rw [mul_left_comm, mul_comm (edgeDegree A j i), ← symmetrizer_mul_edgeDegree A i j]
   rw [h₀] at hx₀
   rw [h₁] at hx₁
   dsimp only [w] at hx₀ hx₁
@@ -204,8 +208,7 @@ theorem isHomogeneous_iff_isWeightedHomogeneous_Q : P.IsHomogeneous ↔ ∀ i j,
   apply he
   simp only [map_add, Finsupp.weight_single, Matrix.cons_val_zero, Matrix.cons_val_one,
     nsmul_eq_mul, Nat.cast_id]
-  simpa only [mul_left_comm (p : ℕ) 2, mul_left_comm (q : ℕ) 2, ← mul_add,
-    Nat.mul_left_cancel_iff (by decide : 0 < 2), ne_eq] using hpq
+  exact (lowerTerm_degree_eq_iff i j p q).not.mpr hpq
 
 end Parameters
 

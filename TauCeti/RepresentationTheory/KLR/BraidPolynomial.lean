@@ -127,7 +127,9 @@ theorem IsHomogeneous.braidPolynomial {P : Parameters A k} (hP : P.IsHomogeneous
   have hd : 2 * (A.symmetrizer i * edgeDegree A i j) =
       2 * (A.symmetrizer i * (edgeDegree A i j - 1)) + 2 * A.symmetrizer i := by
     have : edgeDegree A i j - 1 + 1 = edgeDegree A i j := by omega
-    nlinarith
+    calc
+      _ = 2 * (A.symmetrizer i * (edgeDegree A i j - 1 + 1)) := by rw [this]
+      _ = _ := by ring
   have hQ := hP.Q i j
   rw [hd] at hQ
   exact hQ.firstDividedDifference
