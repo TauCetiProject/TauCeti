@@ -49,7 +49,7 @@ theorem localModularCyclotomicCharacter_eq_absNorm (hσ : IsArithFrobAtIntegralP
   have hσζ := congrArg Subtype.val hσx
   rw [coe_toIntegralClosure_apply, SubmonoidClass.coe_pow] at hσζ
   have : Infinite (𝓞 F) := .of_injective _ Nat.cast_injective
-  rw [Ideal.absNorm_apply, Submodule.cardQuot_apply, ZMod.val_natCast,
+  rw [Ideal.absNorm_eq_natCard, ZMod.val_natCast,
     ← pow_eq_pow_mod _ hζN]
   exact hσζ
 
