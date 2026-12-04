@@ -71,12 +71,6 @@ theorem ergodic_toralEndomorphism_iff_forall_pow_ne_one (K : Type*) [Field K] [I
       (by rwa [det_transpose])).1 ⟨n, hn, hfin⟩
     exact h μ (hspec ▸ hμ) p hp hpow
 
-/-- A nonzero integer vector fixed by `A ^ p` exists iff `det (1 - A ^ p) = 0`. -/
-private theorem exists_ne_zero_pow_mulVec_eq_self_iff_det (p : ℕ) :
-    (∃ n : ι → ℤ, n ≠ 0 ∧ A ^ p *ᵥ n = n) ↔ (1 - A ^ p).det = 0 := by
-  rw [← exists_mulVec_eq_zero_iff]
-  simp only [sub_mulVec, one_mulVec, sub_eq_zero, eq_comm]
-
 /-- **An integer criterion for ergodic toral endomorphisms.** The toral endomorphism of an integer
 matrix `A` is ergodic for the Haar probability iff `det A ≠ 0` and `det (1 - A ^ p) ≠ 0` for every
 `p > 0`. -/
@@ -85,7 +79,7 @@ theorem ergodic_toralEndomorphism_iff_det_one_sub_pow_ne_zero :
       A.det ≠ 0 ∧ ∀ p : ℕ, 0 < p → (1 - A ^ p).det ≠ 0 := by
   rw [ergodic_toralEndomorphism_iff_forall_pow_ne_one ℂ]
   have h (p : ℕ) := (exists_ne_zero_pow_mulVec_eq_self_iff (K := ℂ) A p).symm.trans
-    (exists_ne_zero_pow_mulVec_eq_self_iff_det p)
+    (exists_ne_zero_mulVec_eq_self_iff_det_one_sub_eq_zero (A ^ p))
   refine and_congr_right fun _ ↦ ⟨fun hμ p hp hdet ↦ ?_, fun hdet μ hμs p hp hpow ↦ ?_⟩
   · obtain ⟨μ, hμs, hpow⟩ := (h p).2 hdet
     exact hμ μ hμs p hp hpow
