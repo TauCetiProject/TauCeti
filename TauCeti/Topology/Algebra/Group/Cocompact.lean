@@ -11,6 +11,7 @@ public import Mathlib.Topology.ContinuousMap.Basic
 public import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Topology.Algebra.Monoid
 import Mathlib.Topology.Algebra.OpenSubgroup
+import Mathlib.Topology.Algebra.ProperAction.Basic
 import Mathlib.Topology.UrysohnsLemma
 import TauCeti.Topology.Compactness.LocallyCompact
 
@@ -43,6 +44,9 @@ Lie group with semisimple Lie algebra has finite fundamental group.
 
 ## Main results
 
+* `QuotientGroup.exists_isCompact_subset_image_mk` and `QuotientGroup.exists_isCompact_image_eq`:
+  the open-map lifting lemmas of `TauCeti.Topology.Compactness.LocallyCompact` give compact lifts
+  of compact sets in coset spaces, with exact image for closed subgroups.
 * `QuotientGroup.isProperMap_mk_of_isCompact`: the projection `G → G ⧸ N` is proper when `N` is
   compact.
 * `Subgroup.finite_preimage_coe_of_isCompact`: a discrete subgroup meets every compact set in a
@@ -71,6 +75,31 @@ open Filter Function Set Topology
 open scoped Pointwise
 
 namespace QuotientGroup
+
+/-- Every compact set in the quotient by a subgroup of a weakly locally compact group is
+contained in the image of a compact set under the quotient projection. -/
+@[to_additive /-- Every compact set in the quotient by an additive subgroup of a weakly locally
+compact additive group is contained in the image of a compact set under the quotient projection. -/]
+theorem exists_isCompact_subset_image_mk {G : Type*} [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] [WeaklyLocallyCompactSpace G] {H : Subgroup G}
+    {K : Set (G ⧸ H)} (hK : IsCompact K) :
+    ∃ L : Set G, IsCompact L ∧ K ⊆ mk '' L := by
+  have hKr : K ⊆ range (mk : G → G ⧸ H) := fun x _ ↦ mk_surjective x
+  exact isOpenMap_coe.exists_isCompact_subset_image hK hKr
+
+/-- Every compact set in the quotient by a closed subgroup of a weakly locally compact
+topological group is the image of a compact set under the quotient projection. -/
+@[to_additive /-- Every compact set in the quotient by a closed additive subgroup of a weakly
+locally compact topological additive group is the image of a compact set under the quotient
+projection. -/]
+theorem exists_isCompact_image_eq {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [WeaklyLocallyCompactSpace G] {H : Subgroup G}
+    (hH : IsClosed (H : Set G)) {K : Set (G ⧸ H)} (hK : IsCompact K) :
+    ∃ L : Set G, IsCompact L ∧ mk '' L = K := by
+  let : IsClosed (H : Set G) := hH
+  have hKc : IsClosed K := hK.isClosed
+  have hKr : K ⊆ range (mk : G → G ⧸ H) := fun x _ ↦ mk_surjective x
+  exact isOpenMap_coe.exists_isCompact_image_eq continuous_mk hK hKc hKr
 
 /-- **The projection onto the quotient by a compact subgroup is proper.** It is closed, and its
 fibres are the cosets `g N`, which are compact. -/
@@ -115,8 +144,7 @@ theorem exists_isOpen_isCompact_forall_exists_mul_mem :
     ∃ U K : Set G, IsOpen U ∧ (1 : G) ∈ U ∧ IsCompact K ∧ U ⊆ K ∧
       ∀ g : G, ∃ γ ∈ Γ, g * γ ∈ U := by
   -- Some compact `L` meets every coset; thicken it by a compact neighbourhood `K₀` of `1`.
-  obtain ⟨L, hL, hLcov⟩ := (QuotientGroup.isOpenMap_coe (N := Γ)).exists_isCompact_subset_image
-    isCompact_univ (by simp [QuotientGroup.mk_surjective.range_eq])
+  obtain ⟨L, hL, hLcov⟩ := QuotientGroup.exists_isCompact_subset_image_mk (H := Γ) isCompact_univ
   obtain ⟨K₀, hK₀, hK₀1⟩ := exists_compact_mem_nhds (1 : G)
   have hV1 : (1 : G) ∈ interior K₀ := mem_interior_iff_mem_nhds.mpr hK₀1
   refine ⟨L * interior K₀ ∪ interior K₀, L * K₀ ∪ K₀,
