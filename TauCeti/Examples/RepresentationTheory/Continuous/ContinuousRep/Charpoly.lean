@@ -10,9 +10,8 @@ public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Charpoly
 /-!
 # Checks for the Frobenius identities
 
-These are the checks of ArithmeticGaloisRepresentations §5.11 for the identity
-`P_ρ(g)(s(g)) = 0`, `P_ρ(g) = det(X - ρ(g))`, proved on `G_F` from its Frobenius lifts in
-`TauCeti.ContinuousRep.aeval_charpoly_eq_zero_of_frobenius`.
+These are algebraic checks of the identity `P_ρ(g)(s(g)) = 0`, `P_ρ(g) = det(X - ρ(g))`, proved
+on `G_F` from its Frobenius lifts in `TauCeti.ContinuousRep.aeval_charpoly_eq_zero_of_frobenius`.
 
 * For `s = ρ` the identity is Cayley–Hamilton at every group element.
 * For `ρ` trivial of rank `m`, `P_ρ(g)(s(g)) = (s(g) - 1) ^ m`. When `m ≥ 2` every `s` with
@@ -38,20 +37,21 @@ example [Module.Free A N] [Module.Finite A N] (ρ : ContinuousRep Γ A N) (g : �
   LinearMap.aeval_self_charpoly (ρ g)
 
 /-- For `ρ` trivial of rank `m`, `P_ρ(g)(s(g)) = (s(g) - 1) ^ m`. -/
-theorem aeval_charpoly_trivial_apply (s : ContinuousRep Γ A N) (g : Γ) :
+example (s : ContinuousRep Γ A N) (g : Γ) :
     aeval (s g) (ContinuousRep.trivial Γ A M g).charpoly = (s g - 1) ^ finrank A M := by
-  simp [ContinuousRep.charpoly_trivial_apply]
+  simp
 
 /-- For `ρ` trivial of rank at least two, any `s` with `(s(g) - 1) ^ 2 = 0` satisfies the
 identity at `g`: annihilation does not imply semisimplicity of `s`. -/
 example (s : ContinuousRep Γ A N) (g : Γ) (hM : 2 ≤ finrank A M) (hs : (s g - 1) ^ 2 = 0) :
     aeval (s g) (ContinuousRep.trivial Γ A M g).charpoly = 0 := by
-  rw [aeval_charpoly_trivial_apply]
+  simp only [ContinuousRep.charpoly_trivial_apply, map_pow, map_sub, aeval_X, map_one]
   exact pow_eq_zero_of_le hM hs
 
 /-- For `ρ` trivial of rank one, the identity at `g` forces `s(g) = 1`. -/
 example (s : ContinuousRep Γ A N) (g : Γ) (hM : finrank A M = 1)
     (h : aeval (s g) (ContinuousRep.trivial Γ A M g).charpoly = 0) : s g = 1 := by
-  rwa [aeval_charpoly_trivial_apply, hM, pow_one, sub_eq_zero] at h
+  rwa [ContinuousRep.charpoly_trivial_apply, hM, pow_one, map_sub, aeval_X, map_one,
+    sub_eq_zero] at h
 
 end TauCeti.Examples.CharpolyIdentity

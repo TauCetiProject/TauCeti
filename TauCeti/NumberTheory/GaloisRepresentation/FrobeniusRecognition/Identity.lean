@@ -7,7 +7,8 @@ module
 
 public import TauCeti.NumberTheory.GaloisRepresentation.GlobalRamification
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Chebotarev
-public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.CharpolyIdentity
+public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Charpoly
+import TauCeti.Algebra.Polynomial.Semiconj
 
 /-!
 # Frobenius identities: characteristic polynomials annihilating a second representation
@@ -15,8 +16,8 @@ public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.CharpolyIden
 Let `F` be a number field, `G_F` its absolute Galois group, and `ρ`, `s` continuous
 representations of `G_F` on finite free modules `M`, `N` with their module topologies over a
 Hausdorff topological commutative ring `A` (for instance an algebraic closure of `ℚ_p` with its
-`p`-adic topology). Write `P_ρ(g) = det(X - ρ(g))`. This file proves the *Frobenius identities* of
-ArithmeticGaloisRepresentations §5.11: if `P_ρ(Frob_v)(s(Frob_v)) = 0` for the places `v` of a set
+`p`-adic topology). Write `P_ρ(g) = det(X - ρ(g))`. This file proves the *Frobenius identities*
+of Boxer–Calegari–Gee–Pilloni (§4.11): if `P_ρ(Frob_v)(s(Frob_v)) = 0` for the places `v` of a set
 `Pl` of Dirichlet density one at which both representations are unramified, then
 `P_ρ(g)(s(g)) = 0` for every `g ∈ G_F`.
 
@@ -25,7 +26,9 @@ lifts `Φ`, `Φ'` above `v` satisfy `Φ' = ι τ Φ τ⁻¹` with `ι` in an ine
 `s`, so `P_ρ(Φ') = P_ρ(Φ)` and `s(Φ')` is `s(Φ)` conjugated by `s(τ)`
 (`TauCeti.ContinuousRep.aeval_charpoly_eq_zero_of_mem_frobeniusSet`). The Frobenius lifts above
 `Pl` are dense in `G_F` (`TauCeti.GaloisRep.dense_frobeniusSet`) and `g ↦ P_ρ(g)(s(g))` is
-continuous (`TauCeti.ContinuousRep.aeval_charpoly_eq_zero_of_dense`).
+continuous (`TauCeti.ContinuousRep.continuous_toMatrix_aeval_charpoly`), so its vanishing
+propagates from the Frobenius lifts to `G_F`
+(`TauCeti.ContinuousRep.aeval_charpoly_eq_zero_of_dense`).
 
 ## Main results
 
@@ -42,21 +45,11 @@ continuous (`TauCeti.ContinuousRep.aeval_charpoly_eq_zero_of_dense`).
 
 public section
 
-open NumberField IsDedekindDomain Polynomial Pointwise
+open NumberField IsDedekindDomain Polynomial
 
 namespace TauCeti.ContinuousRep
 
 variable {F : Type*} [Field F]
-
-/-- Evaluation of polynomials intertwines semiconjugate elements: if `u * x = y * u`, then
-`u * p(x) = p(y) * u`. -/
-private theorem mul_aeval_eq_aeval_mul {R B : Type*} [CommSemiring R] [Semiring B] [Algebra R B]
-    {u x y : B} (h : SemiconjBy u x y) (p : R[X]) : u * aeval x p = aeval y p * u := by
-  induction p using Polynomial.induction_on' with
-  | add p q hp hq => simp only [map_add, mul_add, add_mul, hp, hq]
-  | monomial n a =>
-    rw [aeval_monomial, aeval_monomial, ← mul_assoc, ← Algebra.commutes, mul_assoc,
-      (h.pow_right n).eq, ← mul_assoc]
 
 section Spread
 
@@ -80,21 +73,16 @@ theorem aeval_charpoly_eq_zero_of_mem_frobeniusSet
   obtain ⟨v, hv, Q', hQ', hQ'v, hΦ'⟩ := GaloisRep.mem_frobeniusSet.1 hΦ'
   obtain ⟨Q, hQ, hQv, Φ, hΦ, hΦ0⟩ := h v hv
   rw [(hρ v hv).charpoly_apply_eq hQ hQ' hQv hQ'v hΦ hΦ']
-  -- `Q' = τ • Q`, so `Φ'` and `τ Φ τ⁻¹` differ by inertia at `Q'`, which `s` kills.
-  have := hQ.isPrime
-  have := hQ'.isPrime
-  obtain ⟨τ, rfl⟩ := GaloisRep.exists_smul_eq_of_under_eq Q Q' (hQv.trans hQ'v.symm)
-  have hi : Φ' * (τ * Φ * τ⁻¹)⁻¹ ∈ GaloisRep.inertiaGroup F (τ • Q) :=
-    hΦ'.mul_inv_mem_inertia (hΦ.conj τ)
-  have h1 : s (Φ' * (τ * Φ * τ⁻¹)⁻¹) = 1 := isUnramifiedAt_iff.1 (hs v hv) _ hQ' hQ'v _ hi
-  have hΦ'eq : s Φ' = s (τ * Φ * τ⁻¹) := by
-    rw [← one_mul (s (τ * Φ * τ⁻¹)), ← h1, ← map_mul, inv_mul_cancel_right]
+  -- `s Φ'` is conjugate to `s Φ` by `s τ`, and polynomial evaluation respects the conjugation.
+  obtain ⟨τ, hΦ'eq⟩ := (hs v hv).exists_apply_eq_conj hQ hQ' hQv hQ'v hΦ hΦ'
   have hsc : SemiconjBy (s τ) (s Φ) (s Φ') := by
     rw [hΦ'eq, SemiconjBy, ← map_mul, ← map_mul, inv_mul_cancel_right]
-  have hτ : s τ * s τ⁻¹ = 1 := by rw [← map_mul, mul_inv_cancel, map_one]
-  have h2 := mul_aeval_eq_aeval_mul hsc (ρ Φ).charpoly
-  rw [hΦ0, mul_zero] at h2
-  rw [← mul_one (aeval (s Φ') _), ← hτ, ← mul_assoc, ← h2, zero_mul]
+  have h2 : s τ * aeval (s Φ) (ρ Φ).charpoly = aeval (s Φ') (ρ Φ).charpoly * s τ := by
+    simpa only [aeval_eq_smeval] using (hsc.smeval_right (ρ Φ).charpoly).eq
+  calc aeval (s Φ') (ρ Φ).charpoly = aeval (s Φ') (ρ Φ).charpoly * s τ * s τ⁻¹ := by
+        rw [mul_assoc, ← map_mul, mul_inv_cancel, map_one, mul_one]
+    _ = s τ * aeval (s Φ) (ρ Φ).charpoly * s τ⁻¹ := by rw [h2]
+    _ = 0 := by rw [hΦ0, mul_zero, zero_mul]
 
 end Spread
 
