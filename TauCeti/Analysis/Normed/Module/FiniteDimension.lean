@@ -35,7 +35,9 @@ sphere consists of two antipodal points. A one-dimensional normed space over `�
 linearly isometric to its scalars.
 
 A linear endomorphism of a finite-dimensional normed space that is bounded below by `c > 0` is
-injective, hence invertible, and its inverse is bounded by `c⁻¹`.
+injective, hence invertible, and its inverse is bounded by `c⁻¹`. Over any complete nontrivially
+normed field, the determinant of an endomorphism of a space of dimension `n` is bounded by the
+`n`-th power of its operator norm.
 
 Rescaled coordinates send any compact subset of a finite-dimensional real normed space into an
 arbitrarily small ball of `Fin n → ℝ`.
@@ -72,6 +74,8 @@ vectors span those subspaces.
   identification of maps out of a coordinate space with their values on the standard basis.
 * `IsCompact.exists_continuousLinearEquiv_mapsTo_ball`: linear coordinates sending a compact set
   into a given ball around the origin.
+* `ContinuousLinearMap.norm_det_le_opNorm_pow`: over a complete nontrivially normed field,
+  `‖det f‖ ≤ ‖f‖ ^ n` in dimension `n`.
 -/
 
 public section
@@ -325,6 +329,70 @@ variable {𝕜 E ι : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
   LinearEquiv.piRing_symm_apply (R := 𝕜) (S := 𝕜) f v
 
 end ContinuousLinearEquiv
+
+namespace ContinuousLinearMap
+
+variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+
+/-- The determinant of a continuous linear endomorphism is bounded by a constant multiple of the
+`n`-th power of its operator norm, where `n = finrank 𝕜 E`: the determinant is continuous at `0`
+and homogeneous of degree `n`. -/
+private theorem exists_norm_det_le_mul_opNorm_pow :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ f : E →L[𝕜] E, ‖f.det‖ ≤ C * ‖f‖ ^ Module.finrank 𝕜 E := by
+  rcases Nat.eq_zero_or_pos (Module.finrank 𝕜 E) with hn | hn
+  · refine ⟨1, zero_le_one, fun f ↦ ?_⟩
+    rw [det, LinearMap.det_eq_one_of_finrank_eq_zero hn, hn, pow_zero, norm_one, one_mul]
+  have hdet0 : (0 : E →L[𝕜] E).det = 0 := by
+    rw [det, toLinearMap_zero, LinearMap.det_zero, zero_pow hn.ne']
+  -- A ball of radius `δ` around `0` on which the determinant has norm less than one.
+  obtain ⟨δ, hδ, hball⟩ := Metric.continuousAt_iff.mp
+    (continuous_det (𝕜 := 𝕜) (E := E)).continuousAt 1 one_pos
+  obtain ⟨c, hc⟩ := NormedField.exists_one_lt_norm 𝕜
+  refine ⟨(δ⁻¹ * ‖c‖) ^ Module.finrank 𝕜 E, by positivity, fun f ↦ ?_⟩
+  rcases eq_or_ne f 0 with rfl | hf
+  · rw [hdet0, norm_zero]
+    positivity
+  -- Rescale `f` into that ball and use `det (d • f) = d ^ n * det f`.
+  obtain ⟨d, hd, hdf, -, hdinv⟩ := rescale_to_shell hc hδ hf
+  have hlt : ‖d‖ ^ Module.finrank 𝕜 E * ‖f.det‖ < 1 := by
+    have h := hball (x := d • f) (by rwa [dist_zero_right])
+    rwa [dist_eq_norm, hdet0, sub_zero, det, toLinearMap_smul, LinearMap.det_smul, norm_mul,
+      norm_pow] at h
+  calc ‖f.det‖ ≤ ‖d‖⁻¹ ^ Module.finrank 𝕜 E := by
+        rw [inv_pow, ← one_div, le_div_iff₀' (by positivity)]
+        exact hlt.le
+    _ ≤ (δ⁻¹ * ‖c‖ * ‖f‖) ^ Module.finrank 𝕜 E := by gcongr
+    _ = (δ⁻¹ * ‖c‖) ^ Module.finrank 𝕜 E * ‖f‖ ^ Module.finrank 𝕜 E := mul_pow _ _ _
+
+/-- **The determinant is bounded by the operator norm**: `‖det f‖ ≤ ‖f‖ ^ n` for a continuous
+linear endomorphism `f` of a normed space of finite dimension `n` over a complete nontrivially
+normed field. In infinite dimension both sides are `1`. -/
+theorem norm_det_le_opNorm_pow (f : E →L[𝕜] E) : ‖f.det‖ ≤ ‖f‖ ^ Module.finrank 𝕜 E := by
+  obtain ⟨C, hC0, hC⟩ := exists_norm_det_le_mul_opNorm_pow (𝕜 := 𝕜) (E := E)
+  set B := ‖f‖ ^ Module.finrank 𝕜 E
+  -- Applied to the powers of `f`, the bound gives `‖det f‖ ^ (k + 1) ≤ C * B ^ (k + 1)`.
+  have hpow (k : ℕ) : ‖f.det‖ ^ (k + 1) ≤ C * B ^ (k + 1) :=
+    calc ‖f.det‖ ^ (k + 1) = ‖(f ^ (k + 1)).det‖ := by
+          rw [det, det, toLinearMap_pow, map_pow, norm_pow]
+      _ ≤ C * ‖f ^ (k + 1)‖ ^ Module.finrank 𝕜 E := hC _
+      _ ≤ C * (‖f‖ ^ (k + 1)) ^ Module.finrank 𝕜 E := by
+          gcongr
+          exact norm_pow_le' f k.succ_pos
+      _ = C * B ^ (k + 1) := by simp only [B]; ring
+  by_contra! hlt
+  rcases (show 0 ≤ B by positivity).eq_or_lt with hB0 | hB0
+  · have h0 := hpow 0
+    rw [← hB0, zero_add, zero_pow one_ne_zero, mul_zero, pow_one] at h0
+    exact (h0.trans_lt (hB0 ▸ hlt)).false
+  -- The powers of `‖det f‖ / B > 1` are unbounded, but they are bounded by `C`.
+  have hr : 1 < ‖f.det‖ / B := (one_lt_div hB0).mpr hlt
+  obtain ⟨k, hk⟩ := pow_unbounded_of_one_lt C hr
+  have hk' := hk.trans (pow_lt_pow_right₀ hr k.lt_succ_self)
+  rw [div_pow, lt_div_iff₀ (by positivity)] at hk'
+  exact (hk'.trans_le (hpow k)).false
+
+end ContinuousLinearMap
 
 namespace LinearMap
 
