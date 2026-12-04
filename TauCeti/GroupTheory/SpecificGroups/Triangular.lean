@@ -136,10 +136,10 @@ theorem toMatrix_mul :
       simp [toMatrix_def, Matrix.mul_apply, Fin.sum_univ_three, Real.exp_add] <;> ring
   · simp only [toMatrix_def] at heq
     ext
-    · exact congrFun (congrFun heq 0) 1
-    · exact congrFun (congrFun heq 0) 2
-    · exact congrFun (congrFun heq 1) 2
-    · exact Real.exp_injective (congrFun (congrFun heq 1) 1)
+    · simpa using congrFun (congrFun heq 0) 1
+    · simpa using congrFun (congrFun heq 0) 2
+    · simpa using congrFun (congrFun heq 1) 2
+    · exact Real.exp_injective (by simpa using congrFun (congrFun heq 1) 1)
 
 /-- The matrix realization preserves multiplication. -/
 @[simp] theorem toMatrix_mul_apply (g h : TriangularGroup) :
