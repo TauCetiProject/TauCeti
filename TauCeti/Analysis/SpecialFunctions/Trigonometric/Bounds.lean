@@ -48,7 +48,9 @@ which yields the vertical-line lower bound `|Real.sin z.re| * Real.cosh z.im ≤
 This gives the uniform vertical-line bound `‖Complex.cot z‖ ≤ 2 / |Real.sin z.re|`
 (`Complex.norm_cot_le_two_div_abs_sin_re`). The squared norm of the complex cosine is
 `Real.cos z.re ^ 2 + Real.sinh z.im ^ 2` (`Complex.sq_norm_cos`), so
-`|Real.sinh z.im| ≤ ‖Complex.cos z‖` (`Complex.abs_sinh_im_le_norm_cos`).
+`|Real.sinh z.im| ≤ ‖Complex.cos z‖` (`Complex.abs_sinh_im_le_norm_cos`), and
+`‖Complex.cos z‖ ^ 2 + ‖Complex.sin z‖ ^ 2 = Real.cosh (2 * z.im)`
+(`Complex.sq_norm_cos_add_sq_norm_sin`).
 -/
 
 public section
@@ -332,6 +334,15 @@ theorem sq_norm_cos (z : ℂ) : ‖cos z‖ ^ 2 = Real.cos z.re ^ 2 + Real.sinh 
   simp only [sub_re, mul_re, sub_im, mul_im, ← ofReal_cos, ← ofReal_cosh, ← ofReal_sin,
     ← ofReal_sinh, ofReal_re, ofReal_im, I_re, I_im]
   nlinarith [Real.cosh_sq z.im, Real.sin_sq_add_cos_sq z.re]
+
+/-- The squared norms of the complex cosine and sine add up to `Real.cosh (2 * z.im)`. -/
+theorem sq_norm_cos_add_sq_norm_sin (z : ℂ) :
+    ‖cos z‖ ^ 2 + ‖sin z‖ ^ 2 = Real.cosh (2 * z.im) := by
+  rw [sq_norm_cos, Complex.sq_norm, sin_eq, normSq_apply, Real.cosh_two_mul]
+  simp only [add_re, mul_re, add_im, mul_im, ← ofReal_cos, ← ofReal_cosh, ← ofReal_sin,
+    ← ofReal_sinh, ofReal_re, ofReal_im, I_re, I_im]
+  linear_combination (1 + Real.sinh z.im ^ 2) * Real.sin_sq_add_cos_sq z.re +
+    (Real.sin z.re ^ 2 - 1) * Real.cosh_sq z.im
 
 /-- The norm of the complex cosine is at least `|Real.sinh z.im|`. -/
 theorem abs_sinh_im_le_norm_cos (z : ℂ) : |Real.sinh z.im| ≤ ‖cos z‖ := by
