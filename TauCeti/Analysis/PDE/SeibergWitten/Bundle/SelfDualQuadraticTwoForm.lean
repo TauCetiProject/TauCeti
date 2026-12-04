@@ -14,8 +14,9 @@ public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SmoothQuadraticTwoForm
 The Hodge star from `Bundle.HodgeStar` gives the self-dual model for
 `SpinCStructure.selfDualTwoFormBundle`. The equivariant quadratic map underlying
 `Bundle.SmoothQuadraticTwoForm` descends to `SpinCStructure.quadraticTwoFormSelfDual`
-with this smaller codomain. The model map is `C^n`, and the descent sends `C^n` families of
-positive half-spinors to `C^n` families of self-dual two-forms.
+with this smaller codomain. The model map `Orientation.HalfSpinModel.quadraticTwoFormSelfDualHom`
+is `C^n`, and the descent sends `C^n` families of positive half-spinors to `C^n` families of
+self-dual two-forms.
 Real self-dual forms represent imaginary forms via multiplication by
 `i`, as in the pointwise `SeibergWitten.quadraticTwoForm`.
 
@@ -47,30 +48,30 @@ variable {X : Type*} [TopologicalSpace X] {F : Type*} {E : X → Type w}
   {ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W}
   {hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)}
 
-namespace TauCeti.SpinCStructure
-
-open TwoFormModel Orientation.HalfSpinModel
+open TauCeti TauCeti.SpinCStructure TauCeti.SpinCStructure.TwoFormModel
 
 local notation "SpinC" => spinCGroup (realCliffordForm 4 0)
   (QuadraticMap.Nondegenerate.ne_zero (nondegenerate_realCliffordForm 4 0))
 
+namespace Orientation.HalfSpinModel
 /-- The model quadratic two-form is fixed by the Hodge star. -/
-theorem quadraticTwoFormHom_mem_selfDualTwoFormModel (ψ : o.HalfSpinModel hQ b ρ hρ 1) :
-    quadraticTwoFormHom o hQ b ρ hρ ψ ∈ selfDualTwoFormModel o hQ b := by
+theorem quadraticTwoFormHom_mem_selfDual (ψ : o.HalfSpinModel hQ b ρ hρ 1) :
+    quadraticTwoFormHom o hQ b ρ hρ ψ ∈ selfDual o hQ b := by
   let : FiniteDimensional ℝ V := .of_fact_finrank_eq_succ 3
   have hdim : 2 + 2 = finrank ℝ V := (Fact.out : finrank ℝ V = 4).symm
   let q := SeibergWitten.quadraticTwoForm o ρ hdim (toPositiveHalfSpinors o hQ b ρ hρ ψ)
   have hq : o.hodgeStar hdim q.val = q.val :=
     (Module.End.mem_eigenspace_iff.mp q.property).trans (one_smul ℝ _)
-  refine mem_selfDualTwoFormModel_iff.mpr (toExteriorPower.injective ?_)
+  refine mem_selfDual_iff.mpr (toExteriorPower.injective ?_)
   simpa only [toExteriorPower_hodgeStar, toExteriorPower_quadraticTwoFormHom_apply] using hq
 
 variable (o hQ b ρ hρ) in
 /-- The equivariant model quadratic map with codomain the self-dual Hodge eigenspace. -/
-def quadraticTwoFormSelfDualHom :
-    o.HalfSpinModel hQ b ρ hρ 1 →[SpinC] selfDualTwoFormModel o hQ b where
-  toFun ψ := ⟨_, quadraticTwoFormHom_mem_selfDualTwoFormModel ψ⟩
-  map_smul' g ψ := Subtype.ext ((quadraticTwoFormHom o hQ b ρ hρ).map_smul g ψ)
+def quadraticTwoFormSelfDualHom : o.HalfSpinModel hQ b ρ hρ 1 →[SpinC] selfDual o hQ b where
+  toFun ψ := ⟨_, quadraticTwoFormHom_mem_selfDual ψ⟩
+  map_smul' g ψ := Subtype.ext <| by
+    rw [coe_smul_selfDual]
+    exact (quadraticTwoFormHom o hQ b ρ hρ).map_smul g ψ
 
 /-- Coercing the self-dual model value gives the ambient quadratic value. -/
 @[simp]
@@ -83,11 +84,17 @@ theorem quadraticTwoFormSelfDualHom_coe (ψ : o.HalfSpinModel hQ b ρ hρ 1) :
 theorem contDiff_quadraticTwoFormSelfDualHom {n : ℕ∞ω} :
     ContDiff ℝ n (quadraticTwoFormSelfDualHom o hQ b ρ hρ) := by
   let q := quadraticTwoFormSelfDualHom o hQ b ρ hρ
-  let p := (selfDualTwoFormModel o hQ b).orthogonalProjectionOnto
+  let p := (selfDual o hQ b).orthogonalProjectionOnto
   have he : p ∘ quadraticTwoFormHom o hQ b ρ hρ = q :=
     funext fun v ↦ Submodule.orthogonalProjectionOnto_mem_subspace_eq_self (q v)
   rw [← he]
   exact p.contDiff.comp contDiff_quadraticTwoFormHom
+
+end Orientation.HalfSpinModel
+
+namespace TauCeti.SpinCStructure
+
+open Orientation.HalfSpinModel
 
 variable (o hQ b ρ hρ) in
 /-- The quadratic map on positive half-spinors with values in the self-dual two-form bundle. -/
@@ -125,7 +132,7 @@ theorem quadraticTwoFormSelfDual_smul_of_norm_eq_one (s : SpinCStructure F E 4)
 
 end TauCeti.SpinCStructure
 
-open TauCeti TauCeti.SpinCStructure Orientation.HalfSpinModel
+open Orientation.HalfSpinModel
 
 variable {EB HB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [TopologicalSpace HB]
   {IB : ModelWithCorners ℝ EB HB} [ChartedSpace HB X] {n : ℕ∞ω}
@@ -135,7 +142,7 @@ variable {EB HB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [Topologic
   {t : Set M} {m₀ : M}
 
 local notation "S⁺" => o.HalfSpinModel hQ b ρ hρ 1
-local notation "Λ⁺" => selfDualTwoFormModel o hQ b
+local notation "Λ⁺" => selfDual o hQ b
 
 /-- The self-dual quadratic map preserves `C^n` families within a set at a point. -/
 theorem ContMDiffWithinAt.quadraticTwoFormSelfDual
