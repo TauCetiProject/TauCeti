@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Moments.SampleMean
-public import Mathlib.Probability.IdentDistrib
-import Mathlib.Probability.StrongLaw
+public import TauCeti.Probability.StrongLaw
 
 /-!
 # The sample variance: unbiasedness and strong consistency
@@ -35,7 +34,6 @@ probability measure, and otherwise both sides vanish.
 
 * `TauCeti.sampleVariance_eq_mul_finiteMean_sub`: `s² = r / (r - 1) (mean of x² - m²)`.
 * `TauCeti.integral_sampleVariance`: unbiasedness of the sample variance.
-* `TauCeti.tendsto_finiteMean_ae`: strong consistency of the sample mean.
 * `TauCeti.tendsto_sampleVariance_ae`: strong consistency of the sample variance.
 
 ## References
@@ -154,19 +152,6 @@ theorem integral_sampleVariance [Fintype ι] (hι : 2 ≤ Fintype.card ι) {Z : 
   simp only [sampleVariance_def]
   rw [integral_const_mul, hsum]
   field_simp
-
-/-- **Strong consistency of the sample mean.** For a pairwise independent, identically
-distributed sequence of integrable random vectors in a real Banach space, the sample mean of the
-first `R` terms converges almost surely to the mean. This is Etemadi's strong law of large
-numbers. -/
-theorem tendsto_finiteMean_ae {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [CompleteSpace E] [MeasurableSpace E] [BorelSpace E] (Z : ℕ → Ω → E)
-    (hZ : Integrable (Z 0) μ) (hind : Pairwise fun i j ↦ Z i ⟂ᵢ[μ] Z j)
-    (hident : ∀ i, IdentDistrib (Z i) (Z 0) μ μ) :
-    ∀ᵐ ω ∂μ, Tendsto (fun R : ℕ ↦ finiteMean ℝ (fun r : Fin R ↦ Z r ω)) atTop (𝓝 μ[Z 0]) := by
-  filter_upwards [strong_law_ae Z hZ hind hident] with ω hω
-  simpa only [finiteMean_eq_inv_smul_sum, Fintype.card_fin,
-    Fin.sum_univ_eq_sum_range fun i ↦ Z i ω] using hω
 
 /-- **Strong consistency of the sample variance.** For a pairwise independent, identically
 distributed, square-integrable sequence of real random variables, the sample variance of the
