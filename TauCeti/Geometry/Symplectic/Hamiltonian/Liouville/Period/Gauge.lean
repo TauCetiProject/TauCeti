@@ -9,7 +9,7 @@ public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 public import Mathlib.Analysis.Convex.Star
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.GlobalActionAngle
 import Mathlib.Analysis.Convex.Contractible
-import TauCeti.Geometry.Manifold.DeRham.SimplyConnected
+import TauCeti.Analysis.Calculus.DifferentialForm.SimplyConnected
 import TauCeti.Geometry.Manifold.Instances.AddCircle.Lift
 import TauCeti.Geometry.Manifold.Instances.AddCircle.Torus
 
