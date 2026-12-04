@@ -73,7 +73,8 @@ theorem submatrix_extendByZero : (M.extendByZero er ec).submatrix er ec = M := b
 theorem extendByZero_refl :
     M.extendByZero (Function.Embedding.refl m) (Function.Embedding.refl n) = M := by
   ext i j
-  exact extendByZero_apply M (Function.Embedding.refl m) (Function.Embedding.refl n) i j
+  simpa only [Function.Embedding.refl_apply] using
+    M.extendByZero_apply (Function.Embedding.refl m) (Function.Embedding.refl n) i j
 
 /-- Successive zero extensions combine into extension along the composite embeddings. -/
 @[simp]
@@ -94,23 +95,21 @@ theorem extendByZero_extendByZero {m'' n'' : Type*} (er' : m' ↪ m'') (ec' : n'
           simpa only [Function.Embedding.trans_apply] using
             (extendByZero_apply M (er.trans er') (ec.trans ec') i j).symm
         · have hc : ec' j ∉ Set.range (ec.trans ec') := by
-            rintro ⟨x, hx⟩
-            exact hj ⟨x, ec'.injective hx⟩
+            simpa only [Set.mem_range, Function.Embedding.trans_apply, ec'.injective.eq_iff]
+              using hj
           rw [M.extendByZero_apply_of_notMem_range_right er ec _ hj,
             M.extendByZero_apply_of_notMem_range_right (er.trans er') (ec.trans ec') _ hc]
       · have hc : er' i ∉ Set.range (er.trans er') := by
-          rintro ⟨x, hx⟩
-          exact hi ⟨x, er'.injective hx⟩
+          simpa only [Set.mem_range, Function.Embedding.trans_apply, er'.injective.eq_iff]
+            using hi
         rw [M.extendByZero_apply_of_notMem_range_left er ec hi,
           M.extendByZero_apply_of_notMem_range_left (er.trans er') (ec.trans ec') hc]
     · have hc : j ∉ Set.range (ec.trans ec') := by
-        rintro ⟨x, hx⟩
-        exact hj ⟨ec x, hx⟩
+        exact fun h ↦ hj (Set.range_comp_subset_range ec ec' h)
       rw [(M.extendByZero er ec).extendByZero_apply_of_notMem_range_right er' ec' _ hj,
         M.extendByZero_apply_of_notMem_range_right (er.trans er') (ec.trans ec') _ hc]
   · have hc : i ∉ Set.range (er.trans er') := by
-      rintro ⟨x, hx⟩
-      exact hi ⟨er x, hx⟩
+      exact fun h ↦ hi (Set.range_comp_subset_range er er' h)
     rw [(M.extendByZero er ec).extendByZero_apply_of_notMem_range_left er' ec' hi,
       M.extendByZero_apply_of_notMem_range_left (er.trans er') (ec.trans ec') hc]
 

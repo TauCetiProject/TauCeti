@@ -145,8 +145,8 @@ noncomputable def amalgamate : WeightedIceQuiver (amalgamateRow row e hd) :=
 theorem weight_amalgamate : (amalgamate row e hd q s hs hw).weight = s :=
   weight_ofFullMatrix _ _ _
 
-/-- Whole full matrices add, including the rational entries between shared frozen vertices. -/
-@[simp]
+/-- Whole full matrices add, including the rational entries between shared frozen vertices.
+Use this equation explicitly; entry simplification retains the mutable row/column normal forms. -/
 theorem fullMatrix_amalgamate :
     (amalgamate row e hd q s hs hw).fullMatrix = ∑ a, (q a).fullMatrix.extendByZero (e a) (e a) :=
   fullMatrix_ofFullMatrix _ _ _
