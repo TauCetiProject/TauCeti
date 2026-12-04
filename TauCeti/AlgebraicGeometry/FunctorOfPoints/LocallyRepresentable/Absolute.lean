@@ -67,4 +67,20 @@ noncomputable def locallyRepresentableEquivalenceAbsolute :
       (fun F : Sheaf (zariskiTopology (ULift.{u} ℤ)) (Type u) ↦ IsLocallyRepresentable F.obj)
       (sheafEquivalenceAbsolute.unitIso.app F)).symm
 
+/-- The transport of a FOP scheme over `ULift ℤ` has the transported underlying sheaf. -/
+@[simp]
+lemma locallyRepresentableEquivalenceAbsolute_functor_obj_obj
+    (X : LocallyRepresentable (ULift.{u} ℤ)) :
+    (locallyRepresentableEquivalenceAbsolute.functor.obj X).obj =
+      sheafEquivalenceAbsolute.functor.obj X.obj :=
+  (rfl)
+
+/-- The transport of an absolute FOP scheme to `ULift ℤ` has the transported underlying sheaf. -/
+@[simp]
+lemma locallyRepresentableEquivalenceAbsolute_inverse_obj_obj
+    (X : LocallyRepresentableAbsolute.{u}) :
+    (locallyRepresentableEquivalenceAbsolute.inverse.obj X).obj =
+      sheafEquivalenceAbsolute.inverse.obj X.obj :=
+  (rfl)
+
 end TauCeti.FunctorOfPoints
