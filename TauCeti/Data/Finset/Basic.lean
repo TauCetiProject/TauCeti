@@ -123,6 +123,8 @@ import TauCeti.Data.Set.PowersetCard
   every strict initial segment `{l | o l < o k}` is empty or a closed initial segment
   `{l | o l ≤ o m}`, and any property holding on `∅` and on all closed initial segments holds on
   all strict initial segments.
+* `Finset.disjoint_of_val_add_val_subset`: if `s.val + t.val ⊆ u.val + v.val` and `u` and `v` are
+  disjoint from `X`, then `s` and `t` are disjoint from `X`.
 -/
 
 public section
@@ -942,6 +944,16 @@ theorem sdiff_coe_filter_mem_eq {α : Type*} (S : Finset α) (U : Set α) [Decid
   ext z
   simp only [Set.mem_sdiff, coe_filter, Set.mem_ofPred_eq, mem_coe]
   tauto
+
+/-- If the underlying multiset of `s` and `t` together is contained in that of `u` and `v`, and `u`
+and `v` both avoid `X`, then `s` and `t` avoid `X` too. -/
+theorem disjoint_of_val_add_val_subset {α : Type*} {s t u v X : Finset α}
+    (h : s.val + t.val ⊆ u.val + v.val) (hu : Disjoint u X) (hv : Disjoint v X) :
+    Disjoint s X ∧ Disjoint t X := by
+  have hd : Disjoint (u.val + v.val) X.val := by
+    simpa only [Multiset.disjoint_add_left, Finset.disjoint_val] using And.intro hu hv
+  simpa only [Multiset.disjoint_add_left, Finset.disjoint_val] using
+    Multiset.disjoint_of_subset_left h hd
 
 end Finset
 
