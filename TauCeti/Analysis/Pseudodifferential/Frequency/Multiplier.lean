@@ -167,14 +167,9 @@ theorem quantizeFrequencyCLM_compSubConstCLM (u : 𝓢(E, V)) (a : E) :
     quantizeFrequencyCLM b (u.compSubConstCLM ℂ a) =
       (quantizeFrequencyCLM b u).compSubConstCLM ℂ a := by
   by_cases hb : b.HasTemperateGrowth
-  · rw [← FourierPair.fourierInv_fourier_eq (F := 𝓢(E, W)) (quantizeFrequencyCLM b _),
-      ← FourierPair.fourierInv_fourier_eq (F := 𝓢(E, W))
-        ((quantizeFrequencyCLM b u).compSubConstCLM ℂ a)]
-    congr 1
+  · apply (fourierEquiv ℂ 𝓢(E, W)).injective
     ext ζ
-    rw [fourier_quantizeFrequencyCLM_apply hb, SchwartzMap.fourier_compSubConstCLM_apply,
-      SchwartzMap.fourier_compSubConstCLM_apply, fourier_quantizeFrequencyCLM_apply hb,
-      Circle.smul_def, Circle.smul_def, ContinuousLinearMap.map_smul]
+    simp [hb, SchwartzMap.fourier_compSubConstCLM_apply, Circle.smul_def]
   · simp [quantizeFrequencyCLM_of_not_hasTemperateGrowth hb]
 
 /-- For a coefficient `b` of temperate growth, the frequency multiplier `b(D)` vanishes exactly
@@ -192,12 +187,9 @@ theorem quantizeFrequencyCLM_eq_zero_iff [CompleteSpace V] (hb : b.HasTemperateG
     rwa [fourier_quantizeFrequencyCLM_apply hb, fourier_fourierInv_eq, hψ] at h0
   · rintro rfl
     ext1 u
-    rw [← FourierPair.fourierInv_fourier_eq (F := 𝓢(E, W))
-      (quantizeFrequencyCLM (0 : E → V →L[ℂ] W) u)]
-    have : 𝓕 (quantizeFrequencyCLM (0 : E → V →L[ℂ] W) u) = 0 := by
-      ext ζ
-      simp [hb]
-    simp [this]
+    apply (fourierEquiv ℂ 𝓢(E, W)).injective
+    ext ζ
+    simp [hb]
 
 /-- For a scalar coefficient `g(ξ)`, the multiplier `g(D)` is Mathlib's Fourier multiplier with
 the frequency rescaled by `2π`. -/
