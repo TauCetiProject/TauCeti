@@ -160,16 +160,11 @@ theorem SmoothsTo.edgeLabel_eq {W : LabeledClosedWeb ℕ} {e f : W.PositiveEdge}
     ((W.toClosedWeb.source_def _).symm.trans h.1.symm)
   have hadd := W.isLabeling.add_eq v
   have hm := W.mixed_labels v h.2 ⟨i, by simpa only [hi] using e.property⟩
-  have label_eq_zero_slot (k : Fin 3) (hk : 0 < W.edgeLabel (W.ends (v, k)).1) :
+  have label_eq_zero_slot : ∀ k : Fin 3, 0 < W.edgeLabel (W.ends (v, k)).1 →
       W.edgeLabel (W.ends (v, k)).1 = W.edgeLabel (W.ends (v, 0)).1 := by
-    fin_cases k
-    · rfl
-    · exact show W.edgeLabel (W.ends (v, 1)).1 = _ from by
-        have hk₁ : 0 < W.edgeLabel (W.ends (v, 1)).1 := hk
-        omega
-    · exact show W.edgeLabel (W.ends (v, 2)).1 = _ from by
-        have hk₂ : 0 < W.edgeLabel (W.ends (v, 2)).1 := hk
-        omega
+    simp only [Fin.forall_fin_succ, Fin.forall_fin_zero, Fin.succ_zero_eq_one,
+      Fin.succ_one_eq_two, and_true, implies_true, true_and]
+    constructor <;> intro hk <;> omega
   have hei : (W.ends (v, i)).1 = e.val := congrArg Prod.fst hi
   have hfj : (W.ends (v, j)).1 = f.val := congrArg Prod.fst hj
   rw [← hei, ← hfj]
@@ -706,14 +701,13 @@ theorem hasSmoothingEndpoint_sum_iff (c : (W.sum V).SmoothingComponent) (b : Boo
       (fun x ↦ Sum.inl (W.smoothingComponent x) = e c ∧ W.IsRetainedVertex (W.incident (x.val, b)))
       (fun x ↦ Sum.inr (V.smoothingComponent x) = e c ∧ V.IsRetainedVertex (V.incident (x.val, b))))
     (by
-      -- The subtype-sum equivalence computes to the corresponding injection on each edge.
       rintro ⟨x | x, hx⟩
       · rw [← e.injective.eq_iff, ClosedWeb.incident_sum_inl, isRetainedVertex_sum_inl,
-          W.sumSmoothingComponentEquiv_smoothingComponent_inl V (⟨x, hx⟩ : W.PositiveEdge)]
-        rfl
+          W.sumSmoothingComponentEquiv_smoothingComponent_inl V (⟨x, hx⟩ : W.PositiveEdge),
+          W.positiveEdgeSumEquiv_apply_inl V x hx, Sum.elim_inl]
       · rw [← e.injective.eq_iff, ClosedWeb.incident_sum_inr, isRetainedVertex_sum_inr,
-          W.sumSmoothingComponentEquiv_smoothingComponent_inr V (⟨x, hx⟩ : V.PositiveEdge)]
-        rfl)
+          W.sumSmoothingComponentEquiv_smoothingComponent_inr V (⟨x, hx⟩ : V.PositiveEdge),
+          W.positiveEdgeSumEquiv_apply_inr V x hx, Sum.elim_inr])
   rw [hh, Sum.exists]
   rcases W.sumSmoothingComponentEquiv V c with d | d <;> simp
 
@@ -898,7 +892,8 @@ def eraseZeroLabelsSumIso : (W.sum V).eraseZeroLabels.Iso (W.eraseZeroLabels.sum
     have h := congrArg (Sum.elim W.smoothingLabel V.smoothingLabel)
       (W.erasureEdgeSumEquiv_apply_val V c)
     rw [eraseZeroLabels_edgeLabel, W.smoothingLabel_sum V c.val, ← h, sum_edgeLabel]
-    cases W.erasureEdgeSumEquiv V c <;> rfl
+    rw [Sum.elim_map, funext W.eraseZeroLabels_edgeLabel, funext V.eraseZeroLabels_edgeLabel]
+    simp only [Function.comp_def]
   circleLabel_circle := by
     rintro (⟨c | c, hc⟩ | c)
     · rw [W.erasureCircleSumEquiv_apply_original_inl V ⟨c, hc⟩, sum_circleLabel, Sum.elim_inl]
