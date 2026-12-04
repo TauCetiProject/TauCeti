@@ -71,15 +71,21 @@ def powIndexEquiv {f : ℕ} (hf : f ≠ 0) : Perfection M p ≃* Perfection M (p
         simp only [Nat.add_mul, one_mul, coeffMonoidHom_pow_p_pow']⟩
       invFun := fun y ↦ ⟨fun n ↦ coeffMonoidHom M (p ^ f) n y ^ p ^ (n * (f - 1)), fun n ↦ by
         have h : (n + 1) * (f - 1) + 1 = f + n * (f - 1) := by
-          rw [Nat.add_mul, one_mul, add_assoc, Nat.sub_add_cancel (Nat.pos_of_ne_zero hf), add_comm]
-        simp only
-        rw [← pow_mul, ← pow_succ, h, pow_add, pow_mul, coeffMonoidHom_pow_p']⟩
+          have hf' : f - 1 + 1 = f := Nat.sub_add_cancel (Nat.pos_of_ne_zero hf)
+          rw [Nat.add_mul, one_mul, add_assoc, hf', add_comm]
+        calc
+          (coeffMonoidHom M (p ^ f) (n + 1) y ^ p ^ ((n + 1) * (f - 1))) ^ p =
+              coeffMonoidHom M (p ^ f) (n + 1) y ^ p ^ (f + n * (f - 1)) := by
+            rw [← pow_mul, ← pow_succ, h]
+          _ = (coeffMonoidHom M (p ^ f) (n + 1) y ^ p ^ f) ^ p ^ (n * (f - 1)) := by
+            rw [← pow_mul, ← pow_add]
+          _ = _ := by rw [coeffMonoidHom_pow_p']⟩
       left_inv := fun x ↦ extMonoid fun n ↦ by
         simp only [coeffMonoidHom_mk, hidx, coeffMonoidHom_pow_p_pow']
       right_inv := fun y ↦ extMonoid fun n ↦ by
+        have hexp : (n * f) * (f - 1) = f * (n * (f - 1)) := by ac_rfl
         simp only [coeffMonoidHom_mk]
-        rw [mul_assoc, mul_comm f (f - 1), ← mul_assoc, pow_mul, hidx, ← pow_mul,
-          mul_comm (n * (f - 1)) f, pow_mul, coeffMonoidHom_pow_p_pow']
+        rw [hexp, pow_mul p f, hidx n, coeffMonoidHom_pow_p_pow']
       map_mul' := fun x y ↦ extMonoid fun n ↦ map_mul (coeffMonoidHom M p (n * f)) x y }
 
 @[simp]
@@ -88,11 +94,13 @@ theorem coeffMonoidHom_powIndexEquiv {f : ℕ} (hf : f ≠ 0) (x : Perfection M 
   (rfl)
 
 /-- The inverse resampling map recovers each coordinate as a power of a retained coordinate. -/
+@[simp]
 theorem coeffMonoidHom_powIndexEquiv_symm {f : ℕ} (hf : f ≠ 0)
     (x : Perfection M (p ^ f)) (n : ℕ) :
     coeffMonoidHom M p n ((powIndexEquiv hf).symm x) =
       coeffMonoidHom M (p ^ f) n x ^ p ^ (n * (f - 1)) :=
   (rfl)
+
 /-- **If every element of `M` has a `p`-th root, every coordinate of `Perfection M p` is
 surjective.** -/
 theorem coeffMonoidHom_surjective (h : Function.Surjective fun x : M ↦ x ^ p) (n : ℕ) :
