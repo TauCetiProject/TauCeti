@@ -159,8 +159,10 @@ noncomputable def rangeGroupRingPiHomColMap (τ : ∀ s : κ, G →* Matrix (m s
 
 /-- The column evaluations `rangeGroupRingPiHomColMap O τ s j` are jointly injective. -/
 theorem rangeGroupRingPiHomColMap_jointly_injective (τ : ∀ s : κ, G →* Matrix (m s) (m s) K)
-    (t : (groupRingPiHom O τ).range)
-    (ht : ∀ (s : κ) (j : m s), rangeGroupRingPiHomColMap O τ s j t = 0) : t = 0 := by
+    {t t' : (groupRingPiHom O τ).range}
+    (ht : ∀ (s : κ) (j : m s),
+      rangeGroupRingPiHomColMap O τ s j t = rangeGroupRingPiHomColMap O τ s j t') :
+    t = t' := by
   ext s i j; simpa [rangeGroupRingPiHomColMap_apply] using congrFun (ht s j) i
 
 /-- Each column evaluation intertwines `rangeGroupRingPiHomLeftMul` with `viaGroupRing`. -/
