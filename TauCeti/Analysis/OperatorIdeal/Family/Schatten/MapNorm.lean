@@ -20,7 +20,8 @@ For a linear map `T : S₂(E, F) → S₂(E', F')` between Hilbert–Schmidt cla
 `S₂ ∩ S_p` with the `S_p` norm on both sides. It may be infinite, and when `p < 2` it may vanish
 for a nonzero `T`: a linear map that is zero on `S_p` and not on `S₂` has `‖T‖_p = 0`.
 
-* `‖T A‖_p ≤ ‖T‖_p ‖A‖_p` for `A` of finite `p`-gauge (`TauCeti.schattenGauge_apply_le_mul`).
+* `‖T A‖_p ≤ ‖T‖_p ‖A‖_p` for `A` of finite `p`-gauge
+  (`TauCeti.schattenGauge_apply_le_schattenMapNorm_mul`).
 * `‖·‖_p` is a seminorm with values in `[0, ∞]` (`TauCeti.schattenMapNorm_add_le`,
   `TauCeti.schattenMapNorm_smul`, `TauCeti.schattenMapNorm_zero`).
 * Composition: `‖S ∘ T‖_p ≤ ‖S‖_p ‖T‖_p`, read in `[0, ∞]` with `0 · ∞ = 0`, unless `‖S‖_p = 0`
@@ -29,7 +30,8 @@ for a nonzero `T`: a linear map that is zero on `S_p` and not on `S₂` has `‖
   (`TauCeti.SchattenClass.compCompₗ`) has `‖·‖_p ≤ ‖V‖ ‖W‖`
   (`TauCeti.schattenMapNorm_compCompₗ_le`); for isometries `U : F → F'` and `U' : E → E'`, the
   map `A ↦ U A U'†` is isometric for every `p` (`TauCeti.schattenGauge_compCompₗ_adjoint`), with
-  the contraction `B ↦ U† B U'` as a left inverse (`TauCeti.SchattenClass.compCompₗ_adjoint_comp`).
+  the contraction `B ↦ U† B U'` as a left inverse
+  (`TauCeti.SchattenClass.compCompₗ_adjoint_compCompₗ`).
 * A map fixing a nonzero operator of finite `p`-gauge has `‖T‖_p ≥ 1`
   (`TauCeti.one_le_schattenMapNorm_of_apply_eq_self`); so the identity of `S₂(E, E)` for a
   nonzero `E` has `‖id‖_p = 1` (`TauCeti.schattenMapNorm_id`), while on the zero space every map
@@ -83,16 +85,11 @@ theorem schattenMapNorm_le {T : SchattenClass 𝕜 2 E F →ₗ[𝕜] SchattenCl
     schattenMapNorm p T ≤ c :=
   iSup₂_le h
 
-/-- The extended Schatten gauge vanishes only at `0`. -/
-theorem schattenGauge_eq_zero_iff {X : E →L[𝕜] F} :
-    schattenGauge p X = 0 ↔ X = 0 := by
-  rw [← schattenOperatorGauge_apply, OperatorGauge.map_eq_zero_iff]
-
-/-- The Schatten gauge of a scalar multiple of an element of `S₂`. -/
-theorem schattenGauge_smul_toContinuousLinearMap (c : 𝕜) (A : SchattenClass 𝕜 2 E F) :
-    schattenGauge p (c • A).toContinuousLinearMap =
-      ‖c‖ₑ * schattenGauge p A.toContinuousLinearMap := by
-  rw [OperatorGauge.Carrier.toContinuousLinearMap_smul, schattenGauge_smul]
+/-- The norm of the scalar `a.toReal⁻¹`, for `a` finite and nonzero. -/
+private theorem enorm_inv_toReal {a : ℝ≥0∞} (h₀ : a ≠ 0) (ha : a ≠ ∞) :
+    ‖((a.toReal⁻¹ : ℝ) : 𝕜)‖ₑ = a⁻¹ := by
+  rw [← ofReal_norm, RCLike.norm_ofReal, abs_inv, abs_of_nonneg ENNReal.toReal_nonneg,
+    ENNReal.ofReal_inv_of_pos (ENNReal.toReal_pos h₀ ha), ENNReal.ofReal_toReal ha]
 
 /-- An element of `S₂` of finite nonzero `p`-gauge `a` has a rescaling `a⁻¹ A` of `p`-gauge `1`. -/
 private theorem schattenGauge_smul_inv_toReal {A : SchattenClass 𝕜 2 E F}
@@ -101,27 +98,24 @@ private theorem schattenGauge_smul_inv_toReal {A : SchattenClass 𝕜 2 E F}
     schattenGauge p
         (((schattenGauge p A.toContinuousLinearMap).toReal⁻¹ : 𝕜) • A).toContinuousLinearMap =
       1 := by
-  rw [schattenGauge_smul_toContinuousLinearMap, ← RCLike.ofReal_inv, ← ofReal_norm,
-    RCLike.norm_ofReal, abs_inv, abs_of_nonneg ENNReal.toReal_nonneg, ENNReal.ofReal_inv_of_pos
-      (ENNReal.toReal_pos h₀ hA), ENNReal.ofReal_toReal hA, ENNReal.inv_mul_cancel h₀ hA]
+  rw [schattenGauge_smul_toContinuousLinearMap, ← RCLike.ofReal_inv, enorm_inv_toReal h₀ hA,
+    ENNReal.inv_mul_cancel h₀ hA]
 
 /-- **The defining bound.** `‖T A‖_p ≤ ‖T‖_p ‖A‖_p` for `A` of finite `p`-gauge. -/
-theorem schattenGauge_apply_le_mul (T : SchattenClass 𝕜 2 E F →ₗ[𝕜] SchattenClass 𝕜 2 E' F')
+theorem schattenGauge_apply_le_schattenMapNorm_mul
+    (T : SchattenClass 𝕜 2 E F →ₗ[𝕜] SchattenClass 𝕜 2 E' F')
     {A : SchattenClass 𝕜 2 E F} (hA : schattenGauge p A.toContinuousLinearMap ≠ ∞) :
     schattenGauge p (T A).toContinuousLinearMap ≤
       schattenMapNorm p T * schattenGauge p A.toContinuousLinearMap := by
   set a := schattenGauge p A.toContinuousLinearMap
   by_cases h₀ : a = 0
-  · have : A = 0 := OperatorGauge.Carrier.toContinuousLinearMap_injective
-      (schattenGauge_eq_zero_iff.1 h₀)
-    rw [this, map_zero, OperatorGauge.Carrier.toContinuousLinearMap_zero,
-      schattenGauge_eq_zero_iff.2 rfl]
+  · rw [(schattenGauge_toContinuousLinearMap_eq_zero_iff p).1 h₀, map_zero,
+      OperatorGauge.Carrier.toContinuousLinearMap_zero, (schattenGauge_eq_zero_iff p).2 rfl]
     exact zero_le
   have hle := schattenGauge_apply_le_schattenMapNorm T
     (schattenGauge_smul_inv_toReal (p := p) h₀ hA).le
-  rw [map_smul, schattenGauge_smul_toContinuousLinearMap, ← RCLike.ofReal_inv, ← ofReal_norm,
-    RCLike.norm_ofReal, abs_inv, abs_of_nonneg ENNReal.toReal_nonneg,
-    ENNReal.ofReal_inv_of_pos (ENNReal.toReal_pos h₀ hA), ENNReal.ofReal_toReal hA] at hle
+  rw [map_smul, schattenGauge_smul_toContinuousLinearMap, ← RCLike.ofReal_inv,
+    enorm_inv_toReal h₀ hA] at hle
   calc schattenGauge p (T A).toContinuousLinearMap
       = a * (a⁻¹ * schattenGauge p (T A).toContinuousLinearMap) := by
         rw [← mul_assoc, ENNReal.mul_inv_cancel h₀ hA, one_mul]
@@ -161,7 +155,7 @@ theorem schattenMapNorm_comp_le (S : SchattenClass 𝕜 2 E' F' →ₗ[𝕜] Sch
   · have hT : schattenMapNorm p T = ∞ := top_le_iff.1 (hfin ▸ hTA)
     rw [hT, ENNReal.mul_top (h.resolve_right (not_not.2 hT))]
     exact le_top
-  · exact (schattenGauge_apply_le_mul S hfin).trans (by gcongr)
+  · exact (schattenGauge_apply_le_schattenMapNorm_mul S hfin).trans (by gcongr)
 
 /-- **Lower bound from a fixed vector.** If `T A = A` for some nonzero `A` of finite `p`-gauge,
 then `1 ≤ ‖T‖_p`. -/
@@ -169,8 +163,8 @@ theorem one_le_schattenMapNorm_of_apply_eq_self
     {T : SchattenClass 𝕜 2 E F →ₗ[𝕜] SchattenClass 𝕜 2 E F} {A : SchattenClass 𝕜 2 E F}
     (hTA : T A = A) (hA₀ : A ≠ 0) (hA : schattenGauge p A.toContinuousLinearMap ≠ ∞) :
     1 ≤ schattenMapNorm p T := by
-  have h₀ : schattenGauge p A.toContinuousLinearMap ≠ 0 := fun h ↦ hA₀
-    (OperatorGauge.Carrier.toContinuousLinearMap_injective (schattenGauge_eq_zero_iff.1 h))
+  have h₀ : schattenGauge p A.toContinuousLinearMap ≠ 0 :=
+    (schattenGauge_toContinuousLinearMap_eq_zero_iff p).not.2 hA₀
   have h1 := schattenGauge_smul_inv_toReal (p := p) h₀ hA
   set B := ((schattenGauge p A.toContinuousLinearMap).toReal⁻¹ : 𝕜) • A
   have hTB : T B = B := by rw [map_smul, hTA]
@@ -211,7 +205,9 @@ theorem toContinuousLinearMap_compCompₗ (V : F →L[𝕜] F') (W : E' →L[�
 
 /-- For isometries `U : F → F'` and `U' : E → E'`, `B ↦ U† B U'` is a left inverse of
 `A ↦ U A U'†`. -/
-theorem compCompₗ_adjoint_comp (U : F →ₗᵢ[𝕜] F') (U' : E →ₗᵢ[𝕜] E') (A : SchattenClass 𝕜 2 E F) :
+@[simp]
+theorem compCompₗ_adjoint_compCompₗ (U : F →ₗᵢ[𝕜] F') (U' : E →ₗᵢ[𝕜] E')
+    (A : SchattenClass 𝕜 2 E F) :
     compCompₗ (U.toContinuousLinearMap†) U'.toContinuousLinearMap
         (compCompₗ U.toContinuousLinearMap (U'.toContinuousLinearMap†) A) = A := by
   have hU := (norm_map_iff_adjoint_comp_self U.toContinuousLinearMap).1 U.norm_map
@@ -249,6 +245,7 @@ theorem schattenMapNorm_compCompₗ_adjoint_le (U : F →ₗᵢ[𝕜] F') (U' : 
   schattenMapNorm_le fun A hA ↦ (schattenGauge_compCompₗ_adjoint U U' A).trans_le hA
 
 /-- **The identity of a nonzero `S₂`** has `‖id‖_p = 1`. -/
+@[simp]
 theorem schattenMapNorm_id [Nontrivial E] :
     schattenMapNorm p (LinearMap.id : SchattenClass 𝕜 2 E E →ₗ[𝕜] SchattenClass 𝕜 2 E E) = 1 := by
   refine le_antisymm schattenMapNorm_id_le ?_
@@ -260,9 +257,7 @@ theorem schattenMapNorm_id [Nontrivial E] :
     exact ENNReal.one_lt_top⟩
   have hA : schattenGauge p A.toContinuousLinearMap = 1 :=
     schattenGauge_starProjection_of_finrank_eq_one p _ hU
-  refine one_le_schattenMapNorm_of_apply_eq_self (A := A) rfl (fun h ↦ ?_) (by simp [hA])
-  have : schattenGauge p A.toContinuousLinearMap = 0 := by
-    rw [h, OperatorGauge.Carrier.toContinuousLinearMap_zero, schattenGauge_eq_zero_iff]
-  simp [hA] at this
+  refine one_le_schattenMapNorm_of_apply_eq_self (A := A) rfl
+    ((schattenGauge_toContinuousLinearMap_eq_zero_iff p).not.1 (by simp [hA])) (by simp [hA])
 
 end TauCeti

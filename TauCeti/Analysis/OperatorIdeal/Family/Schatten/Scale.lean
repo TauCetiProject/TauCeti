@@ -198,6 +198,11 @@ theorem schattenOperatorGauge_apply (X : E →L[𝕜] F) :
     schattenOperatorGauge p E F X = schattenGauge p X :=
   (rfl)
 
+/-- The extended Schatten gauge vanishes only at `0`. -/
+@[simp]
+theorem schattenGauge_eq_zero_iff {X : E →L[𝕜] F} : schattenGauge p X = 0 ↔ X = 0 := by
+  rw [← schattenOperatorGauge_apply, OperatorGauge.map_eq_zero_iff]
+
 variable (E F) in
 /-- For a finite exponent, the extended Schatten operator gauge is the operator gauge of the
 Schatten family. -/
@@ -214,6 +219,19 @@ Schatten `p`-gauge, normed by the gauge. At `p = ∞` these are the compact oper
 operator norm. -/
 abbrev SchattenClass : Type _ :=
   (schattenOperatorGauge (𝕜 := 𝕜) p E F).Carrier
+
+/-- An element of a Schatten class vanishes exactly when its `p`-gauge does. -/
+theorem schattenGauge_toContinuousLinearMap_eq_zero_iff {q : ℝ≥0∞} [Fact (1 ≤ q)]
+    {A : SchattenClass 𝕜 q E F} : schattenGauge p A.toContinuousLinearMap = 0 ↔ A = 0 :=
+  (schattenGauge_eq_zero_iff p).trans (OperatorGauge.Carrier.toContinuousLinearMap_injective.eq_iff'
+    OperatorGauge.Carrier.toContinuousLinearMap_zero)
+
+/-- The Schatten gauge of a scalar multiple of an element of a Schatten class. -/
+theorem schattenGauge_smul_toContinuousLinearMap {q : ℝ≥0∞} [Fact (1 ≤ q)] (c : 𝕜)
+    (A : SchattenClass 𝕜 q E F) :
+    schattenGauge p (c • A).toContinuousLinearMap =
+      ‖c‖ₑ * schattenGauge p A.toContinuousLinearMap := by
+  rw [OperatorGauge.Carrier.toContinuousLinearMap_smul, schattenGauge_smul]
 
 /-- For a finite exponent, an operator lies in `S_p` exactly when the `p`-th powers of its
 approximation numbers are summable. -/
