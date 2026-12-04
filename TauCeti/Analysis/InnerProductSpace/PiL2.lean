@@ -263,6 +263,10 @@ theorem mem_ball_fin_one {x y : EuclideanSpace ℝ (Fin 1)} {r : ℝ} :
 theorem norm_sq_fin_two (x : EuclideanSpace ℝ (Fin 2)) : ‖x‖ ^ 2 = x 0 ^ 2 + x 1 ^ 2 := by
   rw [EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_two]
 
+/-- The vector `(c, 0)` of `ℝ²` has norm `|c|`. -/
+theorem norm_toLp_vec2_zero (c : ℝ) : ‖(!₂[c, 0] : EuclideanSpace ℝ (Fin 2))‖ = |c| := by
+  simp [EuclideanSpace.norm_eq, Real.sqrt_sq_eq_abs]
+
 /-- The coordinates of a point of the unit sphere of `ℝ³` satisfy `x₀² + x₁² + x₂² = 1`. -/
 theorem sq_add_sq_add_sq_of_mem_sphere {x : EuclideanSpace ℝ (Fin 3)}
     (hx : x ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :

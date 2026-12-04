@@ -24,6 +24,9 @@ the Witt vector Frobenius is bijective. Comparing first Witt coordinates in `φ 
 where `p y = V (F y)` and the first coordinate of `x ^ p` vanishes, gives `(δ x)₀ = x₁`. So an
 element of `W(k)` is distinguished as an element of a `δ`-ring (`δ x` a unit) exactly when its
 first Witt coordinate is a unit, the notion `WittVector.IsDistinguished` used for Fontaine's map.
+As the first Witt coordinate is the `p`-th power of the first Teichmüller coordinate, `x` is
+distinguished exactly when the coefficient `a₁` of its Teichmüller expansion `x = ∑ᵢ [aᵢ] pⁱ` is
+a unit (Bhatt and Scholze, Lemma 2.33).
 
 ## Main declarations
 
@@ -35,11 +38,13 @@ first Witt coordinate is a unit, the notion `WittVector.IsDistinguished` used fo
   coordinate `x₁` of `x`.
 * `TauCeti.DeltaRing.isDistinguished_iff_isDistinguished_wittVector`: the two notions of
   distinguished Witt vectors agree.
+* `TauCeti.DeltaRing.isDistinguished_iff_isUnit_teichmullerCoeff_one`: `x` is distinguished
+  exactly when its first Teichmüller coordinate `a₁` is a unit.
 
 ## References
 
 * B. Bhatt and P. Scholze, *Prisms and prismatic cohomology*, Ann. of Math. 196 (2022),
-  Example 3.3.
+  Example 3.3, Lemma 2.33.
 * B. Bhatt, M. Morrow, P. Scholze, *Integral p-adic Hodge theory*, Remark 3.11.
 -/
 
@@ -87,5 +92,13 @@ theorem DeltaRing.isDistinguished_iff_isDistinguished_wittVector (x : WittVector
     IsDistinguished p x ↔ x.IsDistinguished := by
   rw [isDistinguished_iff, WittVector.isUnit_iff_isUnit_coeff_zero, coeff_zero_delta_wittVector,
     WittVector.isDistinguished_iff]
+
+/-- **Distinguished elements of `W(k)` via the Teichmüller expansion** (Bhatt and Scholze,
+Lemma 2.33): for a perfect ring `k` of characteristic `p`, `x = ∑ᵢ [aᵢ] pⁱ` in `W(k)` is
+distinguished exactly when `a₁` is a unit, since `x₁ = a₁ ^ p`. -/
+theorem DeltaRing.isDistinguished_iff_isUnit_teichmullerCoeff_one (x : WittVector p k) :
+    IsDistinguished p x ↔ IsUnit (x.teichmullerCoeff 1) := by
+  rw [isDistinguished_iff_isDistinguished_wittVector, WittVector.isDistinguished_iff,
+    ← WittVector.teichmullerCoeff_pow, pow_one, isUnit_pow_iff (Fact.out : p.Prime).ne_zero]
 
 end TauCeti

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.SU2.Adjoint
 public import TauCeti.RepresentationTheory.SU2.UnitaryModel
 
 /-!
@@ -23,7 +24,8 @@ explicit polynomial in the four entries of `g` (`TauCeti.SU2.matrixElement_eq_en
 the formula from which the matrix elements in Euler angles and their expressions through Jacobi
 and Legendre polynomials are computed. In spin `1/2` it recovers the defining representation. The
 group law, unitarity and the action of the torus and of the centre `{±1}` on the matrix elements
-follow from the corresponding properties of the unitary model.
+follow from the corresponding properties of the unitary model. Since the centre acts by
+`(-1)^d`, for even `d` the unitary model factors through the double cover `SU(2) → SO(3)`.
 
 ## Main definitions
 
@@ -41,6 +43,10 @@ follow from the corresponding properties of the unitary model.
   `TauCeti.SU2.sum_matrixElement_mul_conj_matrixElement`: the columns and the rows of `D(g)` are
   orthonormal.
 * `TauCeti.SU2.matrixElement_torusExp_pi_mul`: the centre element `-1` acts by `(-1)^d`.
+* `TauCeti.SU2.exists_unitaryModel_eq_comp_pauliRotation`: for even `d` there is a continuous
+  unitary representation `ρ` of `SO(3)` with
+  `ρ ⟨pauliRotation (Submonoid.inclusion specialUnitaryGroup_le_unitaryGroup g), hg⟩ = T(g)`,
+  so the unitary model factors through the double cover `TauCeti.SU2.toSO3`.
 
 ## References
 
@@ -245,15 +251,59 @@ theorem matrixElement_torusExp (i j : Fin (d + 1)) (θ : ℝ) :
 /-- **The centre**: `torusExp π = -1` acts by `(-1)^d`. -/
 theorem matrixElement_torusExp_pi_mul (i j : Fin (d + 1)) (g : SU2) :
     matrixElement d i j (torusExp π * g) = (-1) ^ d * matrixElement d i j g := by
-  have he : Complex.exp (2 * magneticWeight d i * π * Complex.I) = (-1) ^ d := by
-    have : (2 * magneticWeight d i * π * Complex.I : ℂ) =
-        (i : ℕ) * (2 * π * Complex.I) + d * -(π * Complex.I) := by
-      rw [magneticWeight_def]
-      push_cast
-      ring
-    rw [this]
-    simp [Complex.exp_add, Complex.exp_natCast_mul, Complex.exp_neg, ← inv_pow]
-  simp [matrixElement_mul, he]
+  simp [matrixElement_mul, exp_two_mul_magneticWeight_mul_pi_mul_I]
+
+/-- **The representations of SO(3).** For even `d` the unitary model factors through the double
+cover `TauCeti.SU2.toSO3`, whose matrix is `TauCeti.pauliRotation`: there is a continuous unitary
+representation `ρ` of `SO(3)` with `ρ (pauliRotation g) = unitaryModel d g`. -/
+theorem exists_unitaryModel_eq_comp_pauliRotation (hd : Even d) :
+    ∃ ρ : ContRepresentation ℂ (Matrix.specialOrthogonalGroup (Fin 3) ℝ)
+        (EuclideanSpace ℂ (Fin (d + 1))),
+      Continuous ρ ∧ ContRepresentation.IsUnitary ρ ∧
+        ∀ (g : SU2) (hg : pauliRotation (Submonoid.inclusion specialUnitaryGroup_le_unitaryGroup g)
+            ∈ Matrix.specialOrthogonalGroup (Fin 3) ℝ),
+          ρ ⟨pauliRotation (Submonoid.inclusion specialUnitaryGroup_le_unitaryGroup g), hg⟩ =
+            unitaryModel d g := by
+  have hker : ∀ g ∈ toSO3.ker, (unitaryModel d).toMonoidHom g = 1 := by
+    intro g hg
+    rcases (toSO3_eq_one_iff g).1 hg with h | h
+    · rw [show g = 1 from Subtype.ext h, map_one]
+    · rw [show g = torusExp π from Subtype.ext (h.trans coe_torusExp_pi.symm),
+        ContRepresentation.toMonoidHom_apply, unitaryModel_torusExp_pi, hd.neg_one_pow, one_smul]
+      rw [ContinuousLinearMap.one_def]
+  let ψ := QuotientGroup.lift toSO3.ker (unitaryModel d).toMonoidHom hker
+  let ρ : ContRepresentation ℂ (Matrix.specialOrthogonalGroup (Fin 3) ℝ)
+      (EuclideanSpace ℂ (Fin (d + 1))) :=
+    .ofMonoidHom (ψ.comp quotientKerToSO3.symm.toMulEquiv.toMonoidHom)
+  have hρ : ∀ g : SU2, ρ (toSO3 g) = unitaryModel d g := fun g ↦ by
+    have hmk : quotientKerToSO3.symm (toSO3 g) = (g : SU2 ⧸ toSO3.ker) := by
+      rw [ContinuousMulEquiv.symm_apply_eq, quotientKerToSO3_mk]
+    -- `ofMonoidHom` is the structure constructor; reduce only this wrapper and composition.
+    rw [← ContRepresentation.toMonoidHom_apply]
+    dsimp only [ρ, MonoidHom.comp_apply]
+    simp only [MulEquiv.coe_toMonoidHom, ContinuousMulEquiv.toMulEquiv_eq_coe,
+      MulEquiv.coe_toMulEquiv]
+    rw [hmk]
+    simpa only [ContRepresentation.toMonoidHom_apply] using
+      (QuotientGroup.lift_mk toSO3.ker hker g)
+  have hψ_mk : ψ ∘ QuotientGroup.mk = unitaryModel d := funext fun g ↦ by
+    simpa only [Function.comp_apply, ψ, ContRepresentation.toMonoidHom_apply] using
+      (QuotientGroup.lift_mk' toSO3.ker hker g)
+  have hψ : Continuous ψ := (QuotientGroup.isQuotientMap_mk _).continuous_iff.2 (by
+    rw [hψ_mk]
+    exact continuous_unitaryModel d)
+  have hρ_cont : Continuous ρ := by
+    -- Coercing the `ofMonoidHom` constructor definitionally gives the composite function;
+    -- only the structure and homomorphism coercions are reduced here, not the quotient lift.
+    exact hψ.comp quotientKerToSO3.symm.continuous
+  refine ⟨ρ, hρ_cont,
+    (ContRepresentation.isUnitary_iff_norm_map ρ).2 fun h v ↦ ?_, fun g hg ↦ ?_⟩
+  · obtain ⟨g, rfl⟩ := toSO3_surjective h
+    rw [hρ]
+    exact (isUnitary_unitaryModel d).norm_map g v
+  · rw [← hρ g]
+    congr 1
+    exact Subtype.ext (coe_toSO3 g).symm
 
 end SU2
 

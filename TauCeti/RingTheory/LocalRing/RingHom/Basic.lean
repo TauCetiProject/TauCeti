@@ -13,12 +13,14 @@ import Mathlib.Algebra.Group.Submonoid.Operations
 import Mathlib.RingTheory.Ideal.Operations
 import Mathlib.Tactic.LinearCombination
 import TauCeti.GroupTheory.Coset.Fiber
+import TauCeti.RingTheory.Jacobson.Basic
 
 /-!
 # Units along surjective ring homomorphisms
 
-A surjective map of commutative rings whose kernel consists of nilpotent elements reflects
-units. Here unit reflection is Mathlib's `IsLocalHom`; neither ring is required to be local.
+A surjective ring homomorphism whose kernel consists of nilpotent elements reflects units; the
+rings need not be commutative. Here unit reflection is Mathlib's `IsLocalHom`; neither ring is
+required to be local.
 
 Together with Mathlib's kernel containment for unit-reflecting maps, this allows unit reflection
 to propagate through inverse systems with locally nilpotent transition kernels. Elementwise
@@ -44,17 +46,18 @@ public section
 
 namespace RingHom
 
-variable {R S : Type*} [CommRing R] [CommRing S]
-
 /-- A surjective ring homomorphism with elementwise nilpotent kernel reflects units.
-No uniform nilpotence exponent is required. -/
-theorem isLocalHom_of_surjective_of_isNilpotent_ker (f : R →+* S)
+No uniform nilpotence exponent is required, and the rings need not be commutative: the kernel lies
+in the Jacobson radical (`TauCeti.Ring.mem_jacobson_of_forall_isNilpotent_mul`), so
+`TauCeti.Ring.isLocalHom_of_ker_le_jacobson` applies. -/
+theorem isLocalHom_of_surjective_of_isNilpotent_ker {R S : Type*} [Ring R] [Ring S] (f : R →+* S)
     (hf : Function.Surjective f) (hnil : ∀ x, f x = 0 → IsNilpotent x) :
-    IsLocalHom f := by
-  refine ⟨fun x hx ↦ ?_⟩
-  obtain ⟨y, hy⟩ := hf (↑hx.unit⁻¹)
-  have hxy : IsNilpotent (x * y - 1) := hnil _ (by simp [hy, hx.mul_val_inv])
-  exact isUnit_of_mul_isUnit_left (by simpa using hxy.isUnit_add_one)
+    IsLocalHom f :=
+  TauCeti.Ring.isLocalHom_of_ker_le_jacobson hf fun x hx =>
+    TauCeti.Ring.mem_jacobson_of_forall_isNilpotent_mul fun y =>
+      hnil _ (by simp [(mem_ker).1 hx])
+
+variable {R S : Type*} [CommRing R] [CommRing S]
 
 /-- A surjective ring homomorphism out of a semilocal ring is surjective on units. -/
 theorem surjective_units_map_of_surjective [_root_.Finite (MaximalSpectrum R)] (f : R →+* S)

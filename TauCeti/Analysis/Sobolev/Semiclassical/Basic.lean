@@ -861,16 +861,7 @@ theorem semiclassicalSobolevNorm_clm_comp_le {G : Type*} [NormedAddCommGroup G] 
     (hfm : ∀ i ≤ k, MemLp (iteratedFDeriv ℝ i f) 2) {h : ℝ} (hh : 0 ≤ h) :
     (∀ i ≤ k, MemLp (iteratedFDeriv ℝ i (L ∘ f)) 2) ∧
       semiclassicalSobolevNorm k h (L ∘ f) ≤ ‖L‖ * semiclassicalSobolevNorm k h f := by
-  have hle (i : ℕ) (hi : i ≤ k) (x : E) :
-      ‖iteratedFDeriv ℝ i (L ∘ f) x‖ ≤ ‖L‖ * ‖iteratedFDeriv ℝ i f x‖ :=
-    L.norm_iteratedFDeriv_comp_left hf.contDiffAt (by exact_mod_cast hi)
-  have hbound (i : ℕ) (hi : i ≤ k) : MemLp (fun x ↦ ‖L‖ * ‖iteratedFDeriv ℝ i f x‖) 2 :=
-    (hfm i hi).norm.const_mul ‖L‖
-  have hm (i : ℕ) (hi : i ≤ k) : MemLp (iteratedFDeriv ℝ i (L ∘ f)) 2 :=
-    (hbound i hi).of_le
-      ((L.contDiff.comp hf).continuous_iteratedFDeriv (by exact_mod_cast hi)).aestronglyMeasurable
-      (.of_forall fun x ↦ (hle i hi x).trans (le_abs_self _))
-  refine ⟨hm, ?_⟩
+  refine ⟨fun i hi ↦ L.memLp_iteratedFDeriv_comp_left hf (by exact_mod_cast hi) (hfm i hi), ?_⟩
   rw [semiclassicalSobolevNorm, semiclassicalSobolevNorm, mul_left_comm]
   refine mul_le_mul_of_nonneg_left ?_ (Real.rpow_nonneg hh _)
   rw [Finset.mul_sum]
