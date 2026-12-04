@@ -17,7 +17,9 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.ChebyshevMarkov
 
 For `1 ≤ p < ∞`, the weak gradient of a Sobolev function vanishes almost everywhere on
 each of its level sets. Consequently, the weak gradients of two Sobolev functions agree
-almost everywhere on the set where their values agree.
+almost everywhere on the set where their values agree. In particular the weak gradient vanishes
+almost everywhere when the value is almost everywhere a constant multiple of an indicator
+(`TauCeti.W1p.ae_gradient_eq_zero_of_ae_eq_smul_indicator`).
 
 The level may be any real number, including on domains of infinite measure. These locality
 statements apply to measurable level sets, which need not contain any open set. They remove
@@ -96,6 +98,17 @@ theorem W1p.snd_ae_eq_zero_of_fst_eq (hp : p ≠ ∞) (u : W1p mu Omega p) (k : 
   intro hx
   rw [← hg]
   exact hz (hv.trans hx)
+
+/-- The weak gradient vanishes almost everywhere when the value is almost everywhere a constant
+multiple `c • 1_s` of an indicator, for `1 ≤ p < ∞`. -/
+theorem W1p.ae_gradient_eq_zero_of_ae_eq_smul_indicator (hp : p ≠ ∞) (u : W1p mu Omega p)
+    {c : ℝ} {s : Set E} (hus : W1p.value u =ᵐ[mu.restrict Omega] c • s.indicator 1) :
+    ∀ᵐ x ∂mu.restrict Omega, W1p.gradient u x = 0 := by
+  filter_upwards [W1p.gradient_ae_eq_zero_on_level_set hp u 0,
+    W1p.gradient_ae_eq_zero_on_level_set hp u c, hus] with x h₀ h₁ hx
+  by_cases hxs : x ∈ s
+  · exact h₁ (by simp [hx, hxs])
+  · exact h₀ (by simp [hx, hxs])
 
 /-- Weak gradients agree almost everywhere wherever the values agree, even if their
 coincidence set has empty interior. -/

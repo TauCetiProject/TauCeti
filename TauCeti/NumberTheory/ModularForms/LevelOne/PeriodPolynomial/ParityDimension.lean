@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.LevelOne.PeriodPolynomial.Finrank
 import Mathlib.LinearAlgebra.Basis.VectorSpace
+import TauCeti.Algebra.Group.Semiconj
 import TauCeti.LinearAlgebra.Trace.Exchange
 import TauCeti.LinearAlgebra.Trace.Idempotent
 import TauCeti.LinearAlgebra.Trace.Submodule
@@ -103,22 +104,15 @@ private lemma swap_traces (hw : Even w) :
   simp only [← map_mul, ← map_pow, ← op_mul, ← op_pow]
   simp [trace_binaryFormRep_eq_dickson_eval, hw, Matrix.det_fin_two, Matrix.trace_fin_two, sq]
 
-private lemma swap_preserves_ker {c : Module.End K (homogeneousSubmodule (Fin 2) K w)}
-    (hc : Commute c (swapAction K w)) :
-    ∀ x ∈ LinearMap.ker c, swapAction K w x ∈ LinearMap.ker c := by
-  intro x hx
-  rw [LinearMap.mem_ker] at hx ⊢
-  rw [← mul_apply_eq_comp, hc.eq, mul_apply_eq_comp, hx, map_zero]
-
 private lemma swap_preserves_a (hw : Even w) :
     ∀ x ∈ LinearMap.ker (1 + sAction K w),
-      swapAction K w x ∈ LinearMap.ker (1 + sAction K w) :=
-  swap_preserves_ker ((Commute.one_left _).add_left (swap_commute_s hw))
+      swapAction K w x ∈ LinearMap.ker (1 + sAction K w) := fun _ ↦
+  SemiconjBy.apply_eq_zero ((Commute.one_left _).add_left (swap_commute_s hw)).symm
 
 private lemma swap_preserves_b (hw : Even w) :
     ∀ x ∈ LinearMap.ker (1 + uAction K w + uAction K w ^ 2),
-      swapAction K w x ∈ LinearMap.ker (1 + uAction K w + uAction K w ^ 2) :=
-  swap_preserves_ker (swap_commute_sum_u hw)
+      swapAction K w x ∈ LinearMap.ker (1 + uAction K w + uAction K w ^ 2) := fun _ ↦
+  SemiconjBy.apply_eq_zero (swap_commute_sum_u hw).symm
 
 variable [CharZero K]
 

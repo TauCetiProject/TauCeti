@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.VectorBundle.ComplexStructure
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.ContMDiff
 public import TauCeti.Topology.VectorBundle.Complex.Structure
 public import TauCeti.Topology.VectorBundle.Contractible
@@ -22,7 +23,11 @@ tangent spaces, with `J` as multiplication by `i`, form a complex vector bundle
 `J.toContinuousComplexStructure.Fiber` over `M`, with model fibre any finite-dimensional complex
 normed space `G` with `finrank ℝ E = 2 * finrank ℂ G`
 (`TauCeti.Bundle.ContinuousComplexStructure.vectorPrebundle`), and its total space is the tangent
-bundle (`TauCeti.Bundle.ContinuousComplexStructure.totalSpaceHomeomorph`).
+bundle (`TauCeti.Bundle.ContinuousComplexStructure.totalSpaceHomeomorph`). When `J` is of class
+`C^n`, it is a `C^n` section of the endomorphism bundle of the tangent bundle
+(`TauCeti.ContMDiffAlmostComplexStructure.contMDiff_toContinuousComplexStructure`), so the
+underlying real bundle of this complex vector bundle is `C^n`
+(`TauCeti.ContMDiffAlmostComplexStructure.contMDiffVectorBundle_fiber`).
 
 Along a continuous map `f` from a contractible paracompact R₁ space, for instance a disc, this
 complex vector bundle has a frame: real-linear isomorphisms `G ≃ T_(f y) M`, continuous into the
@@ -77,6 +82,28 @@ theorem toContinuousComplexStructure_almostComplexStructureAt
   ext v
   rw [Bundle.ContinuousComplexStructure.almostComplexStructureAt_apply,
     toContinuousComplexStructure_apply, almostComplexStructureAt_apply]
+
+/-- An almost complex structure of class `C^n`, as a continuous complex structure on the tangent
+bundle, is a `C^n` section of the endomorphism bundle of the tangent bundle. -/
+theorem contMDiff_toContinuousComplexStructure (J : ContMDiffAlmostComplexStructure I n M) :
+    ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] E)) n fun x ↦
+      TotalSpace.mk' (E →L[ℝ] E) (E := fun x ↦ TangentSpace I x →L[ℝ] TangentSpace I x) x
+        (J.toContinuousComplexStructure x) :=
+  J.toEndomorphism.contMDiff.congr fun x ↦
+    congrArg _ <| ContinuousLinearMap.ext (J.toContinuousComplexStructure_apply x)
+
+/-- **The tangent bundle of a `C^n` almost complex manifold is a `C^n` complex vector bundle.**
+For an almost complex structure `J` of class `C^n`, the tangent spaces with `J` as multiplication by
+`i` form a complex vector bundle, with model fibre `G`, whose underlying real bundle is `C^n`. -/
+theorem contMDiffVectorBundle_fiber [FiniteDimensional ℝ E] (G : Type*) [NormedAddCommGroup G]
+    [NormedSpace ℂ G] [FiniteDimensional ℂ G] [Fact (Module.finrank ℝ E = 2 * Module.finrank ℂ G)]
+    (J : ContMDiffAlmostComplexStructure I n M) :
+    let := VectorBundle.restrictScalars ℝ ℂ G J.toContinuousComplexStructure.Fiber
+    ContMDiffVectorBundle n G J.toContinuousComplexStructure.Fiber I := by
+  have : ContMDiffVectorBundle n E (TangentSpace I : M → Type _) I :=
+    ContMDiffVectorBundle.of_le (n := ∞) (WithTop.coe_le_coe.2 le_top)
+  exact J.toContinuousComplexStructure.contMDiffVectorBundle_fiber G
+    J.contMDiff_toContinuousComplexStructure
 
 
 section Frame

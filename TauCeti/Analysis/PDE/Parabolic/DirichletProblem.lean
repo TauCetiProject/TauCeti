@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.EnergyForm.LowerOrder
 public import TauCeti.Analysis.PDE.Parabolic.Existence
+import TauCeti.Analysis.PDE.EnergyForm.InverseCoercive
 import TauCeti.Analysis.PDE.Parabolic.EnergyEstimate.Basic
 import TauCeti.Analysis.PDE.Parabolic.Rothe
 import TauCeti.Analysis.PDE.Parabolic.TimeRegularity
