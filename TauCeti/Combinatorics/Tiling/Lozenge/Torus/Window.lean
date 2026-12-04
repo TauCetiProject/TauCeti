@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Tiling.Lozenge.Torus.Kasteleyn
 public import TauCeti.Combinatorics.Tiling.Lozenge.Torus.Measure
+import Mathlib.MeasureTheory.Measure.Real
 
 /-!
 # The cylinder identities of the torus measures on small windows
@@ -323,23 +324,15 @@ theorem torusHeightMeasure_cylinder_eq {a b : ℕ} {F E : Finset TriEdge} {ω ω
     {c d : ℤ} (hbox : ∀ e ∈ E, c ≤ e.v.1 ∧ e.v.1 < c + n₁ - 1 ∧ d ≤ e.v.2 ∧ e.v.2 < d + n₂ - 1) :
     torusHeightMeasure n₁ n₂ a b {η | ∀ e ∈ E, η e = ω e} =
       torusHeightMeasure n₁ n₂ a b {η | ∀ e ∈ E, η e = ω' e} := by
-  have hcard := ncard_torusConfigurations_inter_cylinder_eq (a := a) (b := b) hω hω' hF hE hbox
-  rw [torusHeightMeasure_def]
-  by_cases hs : (torusConfigurations n₁ n₂ a b).Finite
-  · rw [uniformOn, cond_apply hs.measurableSet, cond_apply hs.measurableSet,
-      Measure.count_apply_finite _ (hs.subset inter_subset_left),
-      Measure.count_apply_finite _ (hs.subset inter_subset_left),
-      ← ncard_eq_toFinset_card _ (hs.subset inter_subset_left),
-      ← ncard_eq_toFinset_card _ (hs.subset inter_subset_left), hcard]
-  · rw [uniformOn_eq_zero.2 (Or.inl hs), zero_apply, zero_apply]
+  rw [← measureReal_eq_measureReal_iff, torusHeightMeasure_real_apply,
+    torusHeightMeasure_real_apply, ncard_torusConfigurations_inter_cylinder_eq hω hω' hF hE hbox]
 
 /-- **The torus measures are carried by plane tilings.** -/
 theorem torusHeightMeasure_setOf_not_isTiling (n₁ n₂ a b : ℕ) :
     torusHeightMeasure n₁ n₂ a b {ω | ¬IsTiling univ {e | ω e = true}} = 0 := by
-  rw [torusHeightMeasure_def]
-  by_cases hs : (torusConfigurations n₁ n₂ a b).Finite
-  · exact (uniformOn_eq_zero_iff hs).2 <| eq_empty_of_forall_notMem fun ω ⟨hω, hω'⟩ =>
-      hω' (mem_torusConfigurations.1 hω).1.isTiling
-  · rw [uniformOn_eq_zero.2 (Or.inl hs), zero_apply]
+  have h : torusConfigurations n₁ n₂ a b ∩ {ω | ¬IsTiling univ {e | ω e = true}} = ∅ :=
+    eq_empty_of_forall_notMem fun ω ⟨hω, hω'⟩ => hω' (mem_torusConfigurations.1 hω).1.isTiling
+  rw [← measureReal_eq_zero_iff, torusHeightMeasure_real_apply, h, ncard_empty, Nat.cast_zero,
+    zero_div]
 
 end TauCeti

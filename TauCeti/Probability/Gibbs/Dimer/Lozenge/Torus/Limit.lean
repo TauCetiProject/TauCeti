@@ -14,9 +14,10 @@ import TauCeti.Combinatorics.Tiling.Lozenge.Torus.Window
 
 Let the torus sizes `n₁`, `n₂` tend to infinity, and let `μ_k` be the uniform measure
 `μ^{(a,b)}_{n₁,n₂}` on the torus tilings with an attainable height change `(a, b)`, all depending
-on `k`. If the masses of all cylinders under `μ_k` converge, then their limits are the cylinder
-masses of a translation-invariant lozenge Gibbs measure
-(`TauCeti.mem_lozengeGibbsInvariant_of_tendsto_torusHeightMeasure`). Every finite window fits in a
+on `k`. If the masses of all cylinders under `μ_k` converge to those of a probability measure `ν`,
+then `ν` is a translation-invariant lozenge Gibbs measure
+(`TauCeti.mem_lozengeGibbsInvariant_of_tendsto_torusHeightMeasure`); the existence of such a `ν`
+is not proved here. Every finite window fits in a
 box `[c, c + n₁ − 1) × [d, d + n₂ − 1)` once the torus is large enough, and then the cylinder
 identities of lozenge Gibbs measures hold for it exactly
 (`TauCeti.torusHeightMeasure_cylinder_eq`), so they pass to the limit
