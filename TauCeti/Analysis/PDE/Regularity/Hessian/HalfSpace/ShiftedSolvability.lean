@@ -21,7 +21,7 @@ import TauCeti.Analysis.Sobolev.Wkp.Interpolation
 
 Let `a` be a coefficient matrix on `ℝ^{n+1}`, uniformly elliptic with constants `0 < λ ≤ Λ`,
 neither symmetric nor continuous in general, whose operators `a(x)` have vanishing mean
-oscillation, let `2 < p < ∞`, and let `H = {x | c₀ < ⟪x, ν⟫}`, `ν ≠ 0`, be a half-space. This file
+oscillation, let `1 < p < ∞`, and let `H = {x | c₀ < ⟪x, ν⟫}`, `ν ≠ 0`, be a half-space. This file
 proves that there is `λ₀ > 0`, independent of `H`, such that for every `μ ≥ λ₀` and every
 `f ∈ Lᵖ(H)` the Dirichlet problem
 
@@ -34,7 +34,7 @@ Together with the a priori estimate
 (in the `TauCeti.PDE` namespace) this is the half-space counterpart of Krylov's whole-space theorem
 (`TauCeti.PDE.exists_forall_existsUnique_sum_mul_inner_sub_mul_eq_of_memVMO`).
 
-The solutions agree across exponents: for `2 < p, r < ∞`, solutions in
+The solutions agree across exponents: for `1 < p, r < ∞`, solutions in
 `W^{2,p}(H) ∩ W^{1,p}_0(H)` and in `W^{2,r}(H) ∩ W^{1,r}_0(H)` of the same equation are equal almost
 everywhere
 (`TauCeti.PDE.exists_forall_value_ae_eq_of_sum_mul_inner_sub_mul_ae_eq_of_memVMO_of_inner_lt`). So
@@ -66,13 +66,13 @@ it. The argument is repeated on the half-space instead, with the half-space esti
   (`TauCeti.exists_forall_mem_Icc_le_two_mul_of_forall_mem_Icc`).
 * **The method of continuity.** At `t = 0` the operator is `Δ - μ`, which maps
   `W^{2,p}(H) ∩ W^{1,p}_0(H)` onto `Lᵖ(H)`
-  (`TauCeti.Wkp.exists_firstOrder_mem_w1p0Submodule_and_smul_value_sub_trace_ae_eq_of_inner_lt`), so
+  (`TauCeti.Wkp.existsUnique_firstOrder_mem_w1p0Submodule_and_trace_sub_mul_ae_eq_of_inner_lt`), so
   the method of continuity on that space
   (`TauCeti.Wkp.existsUnique_firstOrder_mem_w1p0Submodule_and_eq_of_forall_norm_le_lineMap`)
   solves the problem for `L₁`.
 * **Agreement across exponents.** At `t = 0` solutions in `W^{2,p}` and in `W^{2,r}` agree, by the
   odd reflection to the whole space
-  (`TauCeti.Wkp.value_ae_eq_of_smul_value_sub_trace_ae_eq_of_inner_lt`). If they agree at `t` and
+  (`TauCeti.Wkp.value_ae_eq_of_trace_sub_mul_ae_eq_of_inner_lt`). If they agree at `t` and
   `C K |t - s| ≤ 1 / 2`, a solution of `Lₛ v = g` is the fixed point of the contraction
   `z ↦ Lₜ⁻¹ (g + Lₜ z - Lₛ z)` of `W^{2,p}(H)`, whose values lie in `W^{2,p}(H) ∩ W^{1,p}_0(H)`. The
   contractions in `W^{2,p}` and in `W^{2,r}` preserve agreement, since equal values have equal
@@ -110,13 +110,13 @@ local notation "E" => EuclideanSpace ℝ (Fin (n + 1))
 
 /-! ### The segment with one threshold -/
 
-/-- **The segment with one threshold.** For `2 < p < ∞` and `a` uniformly elliptic with vanishing
+/-- **The segment with one threshold.** For `1 < p < ∞` and `a` uniformly elliptic with vanishing
 mean oscillation there are, for every `μ` and every open `H`, the shifted operators
 `T₀ μ H u = Δu - μ u` and `T₁ μ H u = ∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu - μ u` from `W^{2,p}(H)` to `Lᵖ(H)`, with
 `‖T₁ μ H u - T₀ μ H u‖ ≤ K ‖D²u‖`, and constants `C ≥ 0` and `λ₀ ≥ 1` such that
 `‖u‖ ≤ C ‖lineMap (T₀ μ H) (T₁ μ H) t u‖` for every `μ ≥ λ₀`, `t ∈ [0, 1]`, every half-space
 `H = {x | c₀ < ⟪x, ν⟫}` and every `u ∈ W^{2,p}(H) ∩ W^{1,p}_0(H)`. -/
-private theorem exists_segment (hp : 2 < p) (hp_top : p ≠ ⊤) {lam Lam : ℝ}
+private theorem exists_segment (hp : 1 < p) (hp_top : p ≠ ⊤) {lam Lam : ℝ}
     {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
     (hvmo : MemVMO (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume)
     (hell : UniformlyEllipticOn univ a lam Lam) :
@@ -191,17 +191,15 @@ private theorem exists_firstOrder_mem_w1p0Submodule_and_eq_of_contraction_one (h
       T₀ u x = contraction 1 (iteratedGradient 1 u x) - μ * value 2 u x)
     (g : Lp ℝ p (volume.restrict (H : Set E))) :
     ∃ u, firstOrder 1 u ∈ w1p0Submodule volume H p ∧ T₀ u = g := by
-  obtain ⟨u, hu0, hu⟩ :=
-    exists_firstOrder_mem_w1p0Submodule_and_smul_value_sub_trace_ae_eq_of_inner_lt hp hp_top hν hH
-      hμ (-g)
+  obtain ⟨u, ⟨hu0, hu⟩, -⟩ :=
+    existsUnique_firstOrder_mem_w1p0Submodule_and_trace_sub_mul_ae_eq_of_inner_lt hp hp_top hμ hν
+      hH g
   refine ⟨u, hu0, Lp.ext ?_⟩
-  filter_upwards [hT₀ u, hu, Lp.coeFn_neg g] with x h₁ h₂ h₃
-  rw [h₁, contraction_one, traceCLM_apply]
-  rw [h₃, Pi.neg_apply] at h₂
-  linarith
+  filter_upwards [hT₀ u, hu] with x h₁ h₂
+  rw [h₁, contraction_one, traceCLM_apply, h₂]
 
 /-- **The shifted equation on a half-space is uniquely solvable in `W^{2,p} ∩ W^{1,p}_0`.** Let
-`2 < p < ∞`, and let `a` be a coefficient matrix on `ℝ^{n+1}`, uniformly elliptic with constants
+`1 < p < ∞`, and let `a` be a coefficient matrix on `ℝ^{n+1}`, uniformly elliptic with constants
 `λ, Λ`, whose operators `a(x)` have vanishing mean oscillation. Then there is `λ₀ > 0` such that
 for every `μ ≥ λ₀`, every half-space `H = {x | c₀ < ⟪x, ν⟫}` with `ν ≠ 0` and every
 `f ∈ Lᵖ(H)` there is exactly one `u ∈ W^{2,p}(H)` whose first-order part lies in `W^{1,p}_0(H)`
@@ -212,7 +210,7 @@ and with
 The threshold does not depend on `H`. The solution satisfies the a priori estimate
 `exists_mul_norm_add_sqrt_mul_norm_add_norm_le_of_sum_mul_inner_sub_mul_eq_of_memVMO_of_inner_lt`
 (in the `TauCeti.PDE` namespace) once `μ` is also above the threshold of that estimate. -/
-theorem exists_forall_existsUnique_sum_mul_inner_sub_mul_eq_of_memVMO_of_inner_lt (hp : 2 < p)
+theorem exists_forall_existsUnique_sum_mul_inner_sub_mul_eq_of_memVMO_of_inner_lt (hp : 1 < p)
     (hp_top : p ≠ ⊤) {lam Lam : ℝ} {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
     (hvmo : MemVMO (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume)
     (hell : UniformlyEllipticOn univ a lam Lam) :
@@ -236,13 +234,13 @@ theorem exists_forall_existsUnique_sum_mul_inner_sub_mul_eq_of_memVMO_of_inner_l
     (existsUnique_firstOrder_mem_w1p0Submodule_and_eq_of_forall_norm_le_lineMap
       (fun t ht => ⟨C, fun u hu => hnorm μ hμ t ht hν hH u hu⟩)
       (exists_firstOrder_mem_w1p0Submodule_and_eq_of_contraction_one
-        (ENNReal.one_lt_two.trans hp) hp_top hν hH (zero_lt_one.trans_le (hlam₀.trans hμ))
+        hp hp_top hν hH (zero_lt_one.trans_le (hlam₀.trans hμ))
         (hT₀ μ H)) f)
 
 /-! ### Agreement of solutions across exponents -/
 
 /-- **Solutions of the shifted equation on a half-space agree across exponents.** Let
-`2 < p, r < ∞`, and let `a` be a coefficient matrix on `ℝ^{n+1}`, uniformly elliptic with constants
+`1 < p, r < ∞`, and let `a` be a coefficient matrix on `ℝ^{n+1}`, uniformly elliptic with constants
 `λ, Λ`, whose operators `a(x)` have vanishing mean oscillation. Then there is `λ₀ > 0` such that
 for `μ ≥ λ₀` and every half-space `H = {x | c₀ < ⟪x, ν⟫}` with `ν ≠ 0`, if `u ∈ W^{2,p}(H)` and
 `w ∈ W^{2,r}(H)` have first-order parts in `W^{1,p}_0(H)` and `W^{1,r}_0(H)` and satisfy
@@ -251,7 +249,7 @@ for `μ ≥ λ₀` and every half-space `H = {x | c₀ < ⟪x, ν⟫}` with `ν 
 
 then `u = w` almost everywhere on `H`. -/
 theorem exists_forall_value_ae_eq_of_sum_mul_inner_sub_mul_ae_eq_of_memVMO_of_inner_lt
-    (hp : 2 < p) (hp_top : p ≠ ⊤) {r : ℝ≥0∞} [Fact (1 ≤ r)] (hr : 2 < r) (hr_top : r ≠ ⊤)
+    (hp : 1 < p) (hp_top : p ≠ ⊤) {r : ℝ≥0∞} [Fact (1 ≤ r)] (hr : 1 < r) (hr_top : r ≠ ⊤)
     {lam Lam : ℝ} {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
     (hvmo : MemVMO (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume)
     (hell : UniformlyEllipticOn univ a lam Lam) :
@@ -290,22 +288,22 @@ theorem exists_forall_value_ae_eq_of_sum_mul_inner_sub_mul_ae_eq_of_memVMO_of_in
       (mem_firstOrderW1p0Submodule.1 hv)).trans (by gcongr; linarith))
     (fun g => by
       obtain ⟨v, hv, hvg⟩ := exists_firstOrder_mem_w1p0Submodule_and_eq_of_contraction_one
-        (ENNReal.one_lt_two.trans hp) hp_top hν hH hμ0 (hT₀ μ H) g
+        hp hp_top hν hH hμ0 (hT₀ μ H) g
       exact ⟨v, mem_firstOrderW1p0Submodule.2 hv, hvg⟩)
     (fun g => by
       obtain ⟨v, hv, hvg⟩ := exists_firstOrder_mem_w1p0Submodule_and_eq_of_contraction_one
-        (ENNReal.one_lt_two.trans hr) hr_top hν hH hμ0 (hT₀' μ H) g
+        hr hr_top hν hH hμ0 (hT₀' μ H) g
       exact ⟨v, mem_firstOrderW1p0Submodule.2 hv, hvg⟩)
-    (fun v hv w hw h₀ => value_ae_eq_of_smul_value_sub_trace_ae_eq_of_inner_lt hp_top hr_top hν hH
-      hμ0 (mem_firstOrderW1p0Submodule.1 hv) (mem_firstOrderW1p0Submodule.1 hw) (by
+    (fun v hv w hw h₀ => value_ae_eq_of_trace_sub_mul_ae_eq_of_inner_lt hp_top hr_top hμ0 hν hH
+      (mem_firstOrderW1p0Submodule.1 hv) (mem_firstOrderW1p0Submodule.1 hw) (by
         filter_upwards [h₀, hT₀ μ H v, hT₀' μ H w] with x a b c
-        rw [b, c, contraction_one, traceCLM_apply, traceCLM_apply] at a
-        linarith)) (mem_firstOrderW1p0Submodule.2 hu) (mem_firstOrderW1p0Submodule.2 hw) ?_
+        rwa [b, c, contraction_one, traceCLM_apply, traceCLM_apply] at a))
+    (mem_firstOrderW1p0Submodule.2 hu) (mem_firstOrderW1p0Submodule.2 hw) ?_
   filter_upwards [h, hT₁ μ H u, hT₁' μ H w] with x a b c
   rw [b, c, contraction_apply, contraction_apply]
   exact a
 
-/-- **`W^{2,r}` regularity for the shifted equation on a half-space.** Let `2 < p, r < ∞`, and let
+/-- **`W^{2,r}` regularity for the shifted equation on a half-space.** Let `1 < p, r < ∞`, and let
 `a` be a coefficient matrix on `ℝ^{n+1}`, uniformly elliptic with constants `λ, Λ`, whose operators
 `a(x)` have vanishing mean oscillation. Then there is `λ₀ > 0` such that for `μ ≥ λ₀` and every
 half-space `H = {x | c₀ < ⟪x, ν⟫}` with `ν ≠ 0`, if `u ∈ W^{2,p}(H)` has first-order part in
@@ -313,7 +311,7 @@ half-space `H = {x | c₀ < ⟪x, ν⟫}` with `ν ≠ 0`, if `u ∈ W^{2,p}(H)`
 `f ∈ L^r(H)`, then some `w ∈ W^{2,r}(H)` with first-order part in `W^{1,r}_0(H)` equals `u`
 almost everywhere on `H`. -/
 theorem exists_forall_exists_value_ae_eq_of_sum_mul_inner_sub_mul_eq_of_memVMO_of_inner_lt
-    (hp : 2 < p) (hp_top : p ≠ ⊤) {r : ℝ≥0∞} [Fact (1 ≤ r)] (hr : 2 < r) (hr_top : r ≠ ⊤)
+    (hp : 1 < p) (hp_top : p ≠ ⊤) {r : ℝ≥0∞} [Fact (1 ≤ r)] (hr : 1 < r) (hr_top : r ≠ ⊤)
     {lam Lam : ℝ} {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
     (hvmo : MemVMO (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume)
     (hell : UniformlyEllipticOn univ a lam Lam) :
@@ -338,7 +336,7 @@ theorem exists_forall_exists_value_ae_eq_of_sum_mul_inner_sub_mul_eq_of_memVMO_o
   rw [h₁, h₂]
 
 /-- **Integrability gain on a half-space for coefficients of vanishing mean oscillation** (the
-counterpart of Gilbarg–Trudinger, Lemma 9.16, up to a flat boundary). Let `2 < p, r < ∞`, let `a`
+counterpart of Gilbarg–Trudinger, Lemma 9.16, up to a flat boundary). Let `1 < p, r < ∞`, let `a`
 be a coefficient matrix on `ℝ^{n+1}`, uniformly elliptic with constants `λ, Λ`, neither symmetric
 nor continuous in general, whose operators `a(x)` have vanishing mean oscillation, and let
 `H = {x | c₀ < ⟪x, ν⟫}` with `ν ≠ 0`. Let `u ∈ W^{2,p}(H)`, with first-order part in
@@ -351,8 +349,8 @@ whose first-order part lies in `W^{1,r}_0(H)`, and the weak Hessians of `u` and 
 everywhere on `H`. For coefficients uniformly close to a constant elliptic operator this is
 `TauCeti.exists_wkp_value_ae_eq_of_traceCLM_comp_eq_of_norm_sub_le_of_normalHalfSpace`; on the
 whole space it is `TauCeti.PDE.exists_wkp_value_ae_eq_of_sum_mul_inner_eq_of_memVMO`. -/
-theorem exists_wkp_value_ae_eq_of_sum_mul_inner_eq_of_memVMO_of_inner_lt (hp : 2 < p)
-    (hp_top : p ≠ ⊤) {r : ℝ≥0∞} [Fact (1 ≤ r)] (hr : 2 < r) (hr_top : r ≠ ⊤) {lam Lam : ℝ}
+theorem exists_wkp_value_ae_eq_of_sum_mul_inner_eq_of_memVMO_of_inner_lt (hp : 1 < p)
+    (hp_top : p ≠ ⊤) {r : ℝ≥0∞} [Fact (1 ≤ r)] (hr : 1 < r) (hr_top : r ≠ ⊤) {lam Lam : ℝ}
     {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
     (hvmo : MemVMO (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume)
     (hell : UniformlyEllipticOn univ a lam Lam) {H : Opens E} {ν : E} {c₀ : ℝ} (hν : ν ≠ 0)

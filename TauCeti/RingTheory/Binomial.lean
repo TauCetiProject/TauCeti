@@ -71,6 +71,8 @@ span. This gives independence of integral toral constructions from a choice of l
 * `TauCeti.Ring.choose_intCast`: generalized binomial coefficients commute with integer casts.
 * `TauCeti.Ring.choose_add_intCast_mem`: additive subgroups containing the coefficients of `r`
   up to degree `n` contain the degree-`n` coefficient of every integer translate of `r`.
+* `TauCeti.Ring.choose_add_intCast_sub_choose_mem`: such a translation changes the degree-`n`
+  coefficient only by an integral combination of the coefficients of `r` of lower degree.
 * `TauCeti.ringChoose_add_intCast_mem_ringChooseSpan` and
   `TauCeti.ringChoose_sub_intCast_mem_ringChooseSpan`: integer translates of a coefficient lie in
   the integral span of the original coefficients.
@@ -379,6 +381,22 @@ theorem choose_add_intCast_mem {G : Type*} [SetLike G R] [AddSubgroupClass G R]
     simpa only [zsmul_eq_mul'] using
       zsmul_mem (hr ij.1 (HasAntidiagonal.antidiagonal.fst_le hij))
         (_root_.Ring.choose (R := ℤ) z ij.2)
+
+/-- An additive subgroup-like set containing the generalized binomial coefficients of `r` below
+degree `n` contains the change of the degree-`n` coefficient when `r` is translated by an
+integer: translation does not change the leading coefficient. -/
+theorem choose_add_intCast_sub_choose_mem {G : Type*} [SetLike G R] [AddSubgroupClass G R]
+    {A : G} {r : R} {n : ℕ} (hr : ∀ k < n, _root_.Ring.choose r k ∈ A) (z : ℤ) :
+    _root_.Ring.choose (r + (z : R)) n - _root_.Ring.choose r n ∈ A := by
+  cases n with
+  | zero => simp
+  | succ n =>
+    rw [_root_.Ring.add_choose_eq _ (Int.cast_commute z r).symm, Nat.sum_antidiagonal_succ',
+      _root_.Ring.choose_zero_right, mul_one, add_sub_cancel_left]
+    refine sum_mem fun ij hij => ?_
+    rw [choose_intCast]
+    simpa only [zsmul_eq_mul'] using
+      zsmul_mem (hr ij.1 (Nat.lt_succ_of_le (HasAntidiagonal.antidiagonal.fst_le hij))) _
 
 end Ring
 

@@ -337,7 +337,8 @@ private theorem surjective_of_contraction_one (hp : 1 < p) (hp_top : p ≠ ⊤) 
   have h₀ := hT₀ w
   rw [Filter.EventuallyEq, Measure.ae_restrict_coe_opens_top] at hf ⊢
   rw [Measure.ae_restrict_coe_opens_top] at h₀
-  filter_upwards [hf, Wkp.smul_valueL_sub_laplacianL_ae μ w, h₀] with x h₁ h₂ h₃
+  filter_upwards [hf, (Wkp.smul_valueL_sub_laplacianL_ae μ w).filter_mono
+      Measure.ae_le_ae_restrict_coe_opens_top, h₀] with x h₁ h₂ h₃
   rw [h₂, Pi.neg_apply] at h₁
   rw [h₃, contraction_one, traceCLM_apply]
   linarith
