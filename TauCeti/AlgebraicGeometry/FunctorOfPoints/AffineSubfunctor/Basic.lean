@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Basic
 public import Mathlib.Algebra.Polynomial.Basic
-public import TauCeti.Algebra.Category.CommAlgCat.Away
+public import TauCeti.Algebra.Category.CommAlgCat.Away.Basic
 public import TauCeti.Algebra.Category.CommAlgCat.Quotient
 public import TauCeti.CategoryTheory.Subfunctor.Representable
 import Mathlib.Algebra.MvPolynomial.Division
@@ -29,9 +29,12 @@ ideal of `B`.
   `h_A` (`closedSubfunctorIso_hom_ι`).
 * `openSubfunctorAwayIso`: `D(f)` is represented by `A[1/f]`, compatibly with the inclusion
   (`openSubfunctorAwayIso_hom_ι`).
+* `mem_iSup_openSubfunctor_span_singleton_iff`: the presheaf union of the principal opens `D(f)`,
+  `f ∈ I`, consists of the points sending some `f ∈ I` to a unit.
 * `exists_finset_of_mem_openSubfunctor`: for a point of `D(I)` there are finitely many `f ∈ I`
   whose images generate the unit ideal of the test algebra (the algebraic input for covering
-  `D(I)` by the principal opens `D(f)`; the Zariski cover itself is not stated here).
+  `D(I)` by the principal opens `D(f)`; the Zariski cover is
+  `sieveOfSection_iSup_openSubfunctor_mem_zariskiTopology` in `AffineSubfunctor/Zariski.lean`).
 * Lattice laws: `closedSubfunctor_sup`, `sup_closedSubfunctor_le`, `closedSubfunctor_inf_le_iff`,
   `openSubfunctor_mul`, `openSubfunctor_top`, `mem_closedSubfunctor_top_iff`,
   `mem_openSubfunctor_bot_iff`.
@@ -44,8 +47,10 @@ ideal of `B`.
   `quotientMk_notMem_sup_closedSubfunctor_x_y`, `not_exists_closedSubfunctor_eq_sup_x_y`,
   `openSubfunctor_X_eq_X_sq`, `closedSubfunctor_X_ne_X_sq`.
 
-The statements involving the algebraic Zariski topology (the Zariski-sheaf union of `D(I)` and
-`D(J)` is `D(I ⊔ J)`, and `D(2, x) ⊆ h_{ℤ[x]}` is not representable) are not treated here.
+The statements involving the algebraic Zariski topology (the cover of `D(I)` by the `D(f)`, the
+non-representability of `D(2, x) ⊆ h_{ℤ[x]}`, and the failure of the sheafified `V(x) ⊔ V(y)` to
+be closed) are in `TauCeti.AlgebraicGeometry.FunctorOfPoints.AffineSubfunctor.Zariski`. The
+statement that `D(I ⊔ J)` is the Zariski-sheaf union of `D(I)` and `D(J)` is not treated here.
 
 ## References
 
@@ -264,6 +269,16 @@ theorem mem_openSubfunctor_span_singleton_iff {f : A} {B : CommAlgCat.{u} R} (φ
     φ.op ∈ (openSubfunctor A (Ideal.span {f})).obj (op (op B)) ↔ IsUnit (φ.hom f) := by
   rw [mem_openSubfunctor_iff, Ideal.map_span, Set.image_singleton, Ideal.span_singleton_eq_top]
 
+/-- A point lies in the presheaf union of the principal opens `D(f)`, `f ∈ I`, exactly when it
+sends some `f ∈ I` to a unit. -/
+theorem mem_iSup_openSubfunctor_span_singleton_iff {I : Ideal A} {B : CommAlgCat.{u} R}
+    (φ : A ⟶ B) :
+    φ.op ∈ (⨆ f : I, openSubfunctor A (Ideal.span {(f : A)})).obj (op (op B)) ↔
+      ∃ f ∈ I, IsUnit (φ.hom f) := by
+  rw [Subfunctor.iSup_obj, Set.mem_iUnion]
+  exact ⟨fun ⟨f, h⟩ ↦ ⟨f, f.property, (mem_openSubfunctor_span_singleton_iff φ).1 h⟩,
+    fun ⟨f, hf, h⟩ ↦ ⟨⟨f, hf⟩, (mem_openSubfunctor_span_singleton_iff φ).2 h⟩⟩
+
 @[simp]
 theorem openSubfunctor_top : openSubfunctor A ⊤ = ⊤ :=
   eq_iff_forall_op_mem.2 fun _ φ ↦
@@ -369,7 +384,8 @@ theorem openSubfunctor_span_singleton_le (hf : f ∈ I) :
 
 /-- For a point `φ` of `D(I)` there are finitely many `f ∈ I` whose images generate the unit
 ideal of the test algebra. This is the algebraic input for covering `D(I)` by the principal opens
-`D(f)`; the Zariski cover itself needs the Zariski topology and is not stated here. -/
+`D(f)`; the Zariski cover itself is `sieveOfSection_iSup_openSubfunctor_mem_zariskiTopology` in
+`AffineSubfunctor/Zariski.lean`. -/
 theorem exists_finset_of_mem_openSubfunctor {B : CommAlgCat.{u} R} {φ : A ⟶ B}
     (hφ : φ.op ∈ (openSubfunctor A I).obj (op (op B))) :
     ∃ s : Finset A, ↑s ⊆ (I : Set A) ∧ Ideal.span (φ.hom '' s) = ⊤ := by
