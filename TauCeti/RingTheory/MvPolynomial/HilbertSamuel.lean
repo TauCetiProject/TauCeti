@@ -52,11 +52,12 @@ theorem localQuotientHilbertSamuel_map_algebraMap_atPrime_pointToPoint [Finite �
       (Localization.AtPrime (pointToPoint (k := K) x).asIdeal))).localQuotientHilbertSamuel n =
       Module.finrank K (MvPolynomial σ K ⧸
         ((I.map (taylor x) ⊔ idealOfVars σ K ^ (n + 1)).restrictScalars K)) := by
-  set p := (pointToPoint (k := K) x).asIdeal
-  have : p.IsMaximal := inferInstanceAs (vanishingIdeal K {x}).IsMaximal
+  set p := (pointToPoint (k := K) x).asIdeal with hp
+  have : p.IsMaximal := by rw [hp, pointToPoint_asIdeal]; infer_instance
   set B := Localization.AtPrime p
   -- The residue field of `B` is `K`, since `p` is the kernel of evaluation at `x`.
   have hker : RingHom.ker (aeval (R := K) x) = p := by
+    rw [hp, pointToPoint_asIdeal]
     ext f
     exact (mem_vanishingIdeal_singleton_iff x f).symm
   have hres : Module.finrank K (IsLocalRing.ResidueField B) = 1 := by
@@ -84,9 +85,8 @@ theorem localQuotientHilbertSamuel_map_algebraMap_atPrime_pointToPoint [Finite �
     Ideal.quotientEquivAlg _ _ (taylorEquiv x) (by
       have ht : ((taylorEquiv x : MvPolynomial σ K ≃ₐ[K] _) : MvPolynomial σ K →+* _) =
           (taylor x : MvPolynomial σ K →+* MvPolynomial σ K) := RingHom.ext fun f ↦ by simp
-      have hp : p = vanishingIdeal K {x} := rfl
-      rw [ht, Ideal.map_coe, Ideal.map_sup, Ideal.map_pow, hp, map_taylor_vanishingIdeal_singleton,
-        sup_comm])
+      rw [ht, Ideal.map_coe, Ideal.map_sup, Ideal.map_pow, hp, pointToPoint_asIdeal,
+        map_taylor_vanishingIdeal_singleton, sup_comm])
   have hfin := localQuotientHilbertSamuel_ne_top (I.map (algebraMap _ B)) n
   have hlen := TauCeti.finrank_eq_length_mul_finrank_residueField K B
     (B ⧸ (I.map (algebraMap _ B) ⊔ maximalIdeal B ^ (n + 1)))
