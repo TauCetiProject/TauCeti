@@ -155,7 +155,7 @@ theorem isSheaf_liftPresheaf : (liftPresheaf i a f h).IsSheaf := by
 variable (i a f h) in
 /-- The **sheaf of lifts** on `T'`: the presheaf of lifts `liftPresheaf i a f h`, which is a sheaf
 by `isSheaf_liftPresheaf`. -/
-noncomputable def liftSheaf : TopCat.Sheaf (Type u) T'.carrier :=
+noncomputable abbrev liftSheaf : TopCat.Sheaf (Type u) T'.carrier :=
   ⟨liftPresheaf i a f h, isSheaf_liftPresheaf i a f h⟩
 
 /-- The underlying presheaf of the sheaf of lifts is the presheaf of lifts. -/

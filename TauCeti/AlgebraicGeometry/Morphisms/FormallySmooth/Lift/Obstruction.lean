@@ -43,6 +43,10 @@ not formalized here.
 
 * `TauCeti.AlgebraicGeometry.ThickeningLift.restrictLE_localVAdd`: the action of local
   derivations commutes with restriction.
+* `TauCeti.AlgebraicGeometry.ThickeningLift.bijective_localVAdd`: the action of local derivations
+  is simply transitive.
+* `TauCeti.AlgebraicGeometry.liftTorsor_sheaf` and `TauCeti.AlgebraicGeometry.liftTorsor_smul`:
+  the sections of `liftTorsor` and the action on them.
 * `TauCeti.AlgebraicGeometry.liftObstruction_eq_one_iff` and
   `TauCeti.AlgebraicGeometry.liftObstructionClass_eq_zero_iff`: the obstruction vanishes if and
   only if `a` lifts.
@@ -93,6 +97,7 @@ theorem hom_localVAdd_appLE {U : T'.Opens} (D : LocalLiftDerivation i a f U)
   hom_vadd_appLE _ _ e e' x
 
 /-- **The action of local derivations commutes with restriction.** -/
+@[simp]
 theorem restrictLE_localVAdd {U V : T'.Opens} (hVU : V ≤ U) (D : LocalLiftDerivation i a f U)
     (b : ThickeningLift (i ∣_ U) ((i ⁻¹ᵁ U).ι ≫ a) f (U.ι ≫ h)) :
     restrictLE hVU (D +ᵥ b) = LocalLiftDerivation.restrict hVU D +ᵥ restrictLE hVU b := by
@@ -114,68 +119,98 @@ theorem restrictLE_localVAdd {U V : T'.Opens} (hVU : V ≤ U) (D : LocalLiftDeri
     Scheme.Hom.congr_appLE _ hb W U'' e₀ (by rw [← hb]; exact e₀),
     ← Scheme.Hom.appLE_comp_appLE _ _ _ _ _ e₂ e₁, CommRingCat.comp_apply,
     LocalLiftDerivation.toLiftDerivation_apply, LocalLiftDerivation.toLiftDerivation_apply,
-    Scheme.homOfLE_appLE]
+    Scheme.homOfLE_appLE, Scheme.Opens.sectionsEquiv_apply, Scheme.Opens.sectionsEquiv_apply,
+    LocalLiftDerivation.restrict_val]
   exact congrArg (_ + ·) (D.apply_map_self _ _ _ x).symm
+
+/-- The zero local derivation acts trivially. -/
+theorem zero_localVAdd {U : T'.Opens} (b : ThickeningLift (i ∣_ U) ((i ⁻¹ᵁ U).ι ≫ a) f (U.ι ≫ h)) :
+    (0 : LocalLiftDerivation i a f U) +ᵥ b = b := by
+  have : Nonempty (ThickeningLift (i ∣_ U) ((i ⁻¹ᵁ U).ι ≫ a) f (U.ι ≫ h)) := ⟨b⟩
+  rw [localVAdd_def, map_zero, zero_vadd]
+
+/-- The action of a sum of local derivations is the composite of their actions. -/
+theorem add_localVAdd {U : T'.Opens} (D D' : LocalLiftDerivation i a f U)
+    (b : ThickeningLift (i ∣_ U) ((i ⁻¹ᵁ U).ι ≫ a) f (U.ι ≫ h)) :
+    (D + D') +ᵥ b = D +ᵥ (D' +ᵥ b) := by
+  have : Nonempty (ThickeningLift (i ∣_ U) ((i ⁻¹ᵁ U).ι ≫ a) f (U.ι ≫ h)) := ⟨b⟩
+  rw [localVAdd_def, localVAdd_def, localVAdd_def, map_add, add_vadd]
+
+/-- The action of local derivations is free. -/
+theorem localVAdd_right_cancel {U : T'.Opens} {D D' : LocalLiftDerivation i a f U}
+    (b : ThickeningLift (i ∣_ U) ((i ⁻¹ᵁ U).ι ≫ a) f (U.ι ≫ h)) (hD : D +ᵥ b = D' +ᵥ b) :
+    D = D' := by
+  have : Nonempty (ThickeningLift (i ∣_ U) ((i ⁻¹ᵁ U).ι ≫ a) f (U.ι ≫ h)) := ⟨b⟩
+  rw [localVAdd_def, localVAdd_def] at hD
+  exact LocalLiftDerivation.toLiftDerivation.injective (vadd_right_cancel b hD)
+
+/-- The action of local derivations is transitive: the local derivation corresponding to `c -ᵥ b`
+sends `b` to `c`. -/
+theorem toLiftDerivation_symm_vsub_localVAdd {U : T'.Opens}
+    (c b : ThickeningLift (i ∣_ U) ((i ⁻¹ᵁ U).ι ≫ a) f (U.ι ≫ h)) :
+    LocalLiftDerivation.toLiftDerivation.symm (c -ᵥ b) +ᵥ b = c := by
+  have : Nonempty (ThickeningLift (i ∣_ U) ((i ⁻¹ᵁ U).ι ≫ a) f (U.ι ≫ h)) := ⟨b⟩
+  rw [localVAdd_def, AddEquiv.apply_symm_apply, vsub_vadd]
+
+/-- The action of local derivations on local lifts is an additive action. -/
+noncomputable instance instAddActionLocal (U : T'.Opens) :
+    AddAction (LocalLiftDerivation i a f U)
+      (ThickeningLift (i ∣_ U) ((i ⁻¹ᵁ U).ι ≫ a) f (U.ι ≫ h)) where
+  zero_vadd := zero_localVAdd
+  add_vadd := add_localVAdd
+
+/-- **The action of local derivations is simply transitive.** -/
+theorem bijective_localVAdd (U : T'.Opens) :
+    Function.Bijective fun x : LocalLiftDerivation i a f U ×
+      ThickeningLift (i ∣_ U) ((i ⁻¹ᵁ U).ι ≫ a) f (U.ι ≫ h) ↦ (x.1 +ᵥ x.2, x.2) := by
+  refine ⟨fun ⟨D, b⟩ ⟨D', b'⟩ hDb ↦ ?_, fun ⟨c, b⟩ ↦ ?_⟩
+  · obtain ⟨hDb, rfl⟩ := Prod.ext_iff.1 hDb
+    exact Prod.ext (localVAdd_right_cancel b hDb) rfl
+  · exact ⟨⟨LocalLiftDerivation.toLiftDerivation.symm (c -ᵥ b), b⟩,
+      Prod.ext (toLiftDerivation_symm_vsub_localVAdd c b) rfl⟩
 
 end ThickeningLift
 
 section Torsor
 
-variable [IsFirstOrderThickening i]
-
-/-- The action of local derivations over `U`, written multiplicatively, on the lifts over `U`. -/
-@[instance_reducible]
-private noncomputable def liftMulAction (U : T'.Opens) :
-    MulAction (Multiplicative (LocalLiftDerivation i a f U))
-      (ThickeningLift (i ∣_ U) ((i ⁻¹ᵁ U).ι ≫ a) f (U.ι ≫ h)) where
-  smul g b := g.toAdd +ᵥ b
-  one_smul b := by
-    have : Nonempty (ThickeningLift (i ∣_ U) ((i ⁻¹ᵁ U).ι ≫ a) f (U.ι ≫ h)) := ⟨b⟩
-    change (0 : LocalLiftDerivation i a f U) +ᵥ b = b
-    rw [ThickeningLift.localVAdd_def, map_zero, zero_vadd]
-  mul_smul g g' b := by
-    have : Nonempty (ThickeningLift (i ∣_ U) ((i ⁻¹ᵁ U).ι ≫ a) f (U.ι ≫ h)) := ⟨b⟩
-    change (g.toAdd + g'.toAdd : LocalLiftDerivation i a f U) +ᵥ b = g.toAdd +ᵥ (g'.toAdd +ᵥ b)
-    rw [ThickeningLift.localVAdd_def, ThickeningLift.localVAdd_def,
-      ThickeningLift.localVAdd_def, map_add, add_vadd]
-
-variable [Smooth f]
+variable [IsFirstOrderThickening i] [Smooth f]
 
 variable (i a f h) in
 /-- **The sheaf of lifts is a torsor under the sheaf of derivations.** For `f` smooth, `i` a
 first-order thickening and `a` lying over `h`, local derivations act simply transitively on
-local lifts, compatibly with restriction, and lifts exist locally on `T'`. -/
-noncomputable def liftTorsor (ha : a ≫ f = i ≫ h) :
+local lifts, compatibly with restriction, and lifts exist locally on `T'`. Its sections are,
+reducibly, the local lifts (`liftTorsor_sheaf`), on which sections of the sheaf of derivations act
+as local derivations (`liftTorsor_smul`). -/
+noncomputable abbrev liftTorsor (ha : a ≫ f = i ≫ h) :
     Sheaf.Torsor ((abelianSheafToGrpSheaf (Opens.grothendieckTopology T'.carrier)).obj
       (liftDerivationSheaf i a f)) where
-  sheaf := ⟨liftPresheaf i a f h, isSheaf_liftPresheaf i a f h⟩
-  mulAction U :=
-    letI := liftMulAction (i := i) (a := a) (f := f) (h := h) U.unop
-    MulAction.compHom _
-      (abelianSheafToGrpSheafObjEquiv (liftDerivationSheaf i a f) U).symm.toMonoidHom
+  sheaf := liftSheaf i a f h
+  mulAction U := MulAction.compHom _
+    (abelianSheafToGrpSheafObjEquiv (liftDerivationSheaf i a f) U).symm.toMonoidHom
   map_smul U V g g' b := ThickeningLift.restrictLE_localVAdd g.unop.le _ b
   coversTop := by
     rw [Opens.coversTop_iff]
     refine eq_top_iff.2 fun x _ ↦ ?_
     obtain ⟨U, hxU, hU⟩ := exists_thickeningLift_restrict h ha x
     exact TopologicalSpace.Opens.mem_iSup.2 ⟨⟨U, hU⟩, hxU⟩
-  bijective U := by
-    refine ⟨fun ⟨g, b⟩ ⟨g', b'⟩ hgb ↦ ?_, fun ⟨c, b⟩ ↦ ?_⟩
-    · obtain ⟨hgb, rfl⟩ := Prod.ext_iff.1 hgb
-      have : Nonempty (ThickeningLift (i ∣_ U.unop) ((i ⁻¹ᵁ U.unop).ι ≫ a) f
-        (Scheme.Opens.ι U.unop ≫ h)) := ⟨b⟩
-      refine Prod.ext ?_ rfl
-      change LocalLiftDerivation.toLiftDerivation (Multiplicative.toAdd g) +ᵥ b =
-        LocalLiftDerivation.toLiftDerivation (Multiplicative.toAdd g') +ᵥ b at hgb
-      exact Multiplicative.toAdd.injective
-        (LocalLiftDerivation.toLiftDerivation.injective (vadd_right_cancel b hgb))
-    · have : Nonempty (ThickeningLift (i ∣_ U.unop) ((i ⁻¹ᵁ U.unop).ι ≫ a) f
-        (Scheme.Opens.ι U.unop ≫ h)) := ⟨b⟩
-      refine ⟨⟨Multiplicative.ofAdd (LocalLiftDerivation.toLiftDerivation.symm (c -ᵥ b)), b⟩,
-        Prod.ext ?_ rfl⟩
-      change LocalLiftDerivation.toLiftDerivation
-        (LocalLiftDerivation.toLiftDerivation.symm (c -ᵥ b)) +ᵥ b = c
-      rw [AddEquiv.apply_symm_apply, vsub_vadd]
+  -- The action is that of local derivations through `abelianSheafToGrpSheafObjEquiv` and
+  -- `Multiplicative.toAdd`, which are both the identity.
+  bijective U := ThickeningLift.bijective_localVAdd U.unop
+
+variable (i a f h) in
+/-- The sheaf of the torsor `liftTorsor` is the sheaf of lifts. -/
+theorem liftTorsor_sheaf (ha : a ≫ f = i ≫ h) :
+    (liftTorsor i a f h ha).sheaf = liftSheaf i a f h :=
+  rfl
+
+/-- A section `g` of the sheaf of derivations over `U` acts on the torsor `liftTorsor` as the
+corresponding local derivation. -/
+theorem liftTorsor_smul (ha : a ≫ f = i ≫ h) {U : T'.Opensᵒᵖ}
+    (g : ((abelianSheafToGrpSheaf (Opens.grothendieckTopology T'.carrier)).obj
+      (liftDerivationSheaf i a f)).obj.obj U) (b : (liftTorsor i a f h ha).sheaf.obj.obj U) :
+    letI := (liftTorsor i a f h ha).mulAction U
+    g • b = ((abelianSheafToGrpSheafObjEquiv (liftDerivationSheaf i a f) U).symm g).toAdd +ᵥ b :=
+  rfl
 
 variable (i a f h) in
 /-- The **obstruction to lifting** `a` along `i`: the class of the torsor of lifts. -/
@@ -204,8 +239,7 @@ variable (i a f h) in
 /-- **The obstruction vanishes if and only if `a` lifts.** -/
 theorem liftObstruction_eq_one_iff (ha : a ≫ f = i ≫ h) :
     liftObstruction i a f h ha = 1 ↔ Nonempty (ThickeningLift i a f h) := by
-  rw [liftObstruction, Sheaf.NonabelianH1.mk_eq_one_iff]
-  change (liftPresheaf i a f h).sections.Nonempty ↔ _
+  rw [liftObstruction, Sheaf.NonabelianH1.mk_eq_one_iff, liftTorsor_sheaf, liftSheaf_obj]
   refine ⟨fun ⟨s, _⟩ ↦ ⟨ofTop (s (op ⊤))⟩, fun ⟨b⟩ ↦ ⟨fun U ↦ b.restrict U.unop, ?_⟩⟩
   intro U V g
   exact ThickeningLift.restrictLE_restrict g.unop.le b

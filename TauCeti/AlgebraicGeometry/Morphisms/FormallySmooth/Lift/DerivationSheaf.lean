@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.Grp.Basic
 public import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
 public import TauCeti.AlgebraicGeometry.Morphisms.FormallySmooth.Lift.Torsor
+public import TauCeti.AlgebraicGeometry.Scheme.Opens
 import Mathlib.Algebra.Category.Grp.Limits
 
 /-!
@@ -20,9 +21,9 @@ Let `f : X ⟶ S` be a morphism of schemes, `i : T ⟶ T'` a morphism and `a : T
 Restricting the opens `U'` makes the local derivations a presheaf of abelian groups on `T'`
 (`TauCeti.AlgebraicGeometry.liftDerivationPresheaf i a f`), and since the structure sheaves of
 `T'` and `T` are sheaves, it is a sheaf (`TauCeti.AlgebraicGeometry.isSheaf_liftDerivationPresheaf`,
-`TauCeti.AlgebraicGeometry.liftDerivationSheaf`). Mathematically this is the sheaf
-`U ↦ Der_{f⁻¹𝒪_S}(a⁻¹𝒪_X, I)(U)`, that is `Hom_{𝒪_T}(a^* Ω_{X/S}, I)`, where `I` is the ideal
-sheaf of `i`.
+`TauCeti.AlgebraicGeometry.liftDerivationSheaf`). When `i` is a first-order thickening with ideal
+sheaf `I`, this is mathematically the sheaf `U ↦ Der_{f⁻¹𝒪_S}(a⁻¹𝒪_X, I)(U)`, which corresponds to
+`Hom_{𝒪_T}(a^* Ω_{X/S}, I)`; that identification is not formalized here.
 
 Over `U`, the local derivations are the derivations `TauCeti.AlgebraicGeometry.LiftDerivation` of
 the restricted data `i ∣_ U` and `(i ⁻¹ᵁ U).ι ≫ a`, which act on the lifts over `U`
@@ -136,7 +137,7 @@ theorem apply_map_self (D : LocalLiftDerivation i a f U) {V : X.Opens} {U₁ U�
   simpa using D.isLocalLiftDerivation.apply_map h h' le_rfl hU x
 
 /-- Restricting a local derivation over `U₁` to an open `U₂ ≤ U₁`. -/
-@[expose] def restrict {U₁ U₂ : T'.Opens} (hU : U₂ ≤ U₁) :
+def restrict {U₁ U₂ : T'.Opens} (hU : U₂ ≤ U₁) :
     LocalLiftDerivation i a f U₁ →+ LocalLiftDerivation i a f U₂ where
   toFun D := ⟨fun V U' x ↦ D.val V ⟨U'.val, U'.property.1.trans hU, U'.property.2⟩ x,
     let hD := D.isLocalLiftDerivation
@@ -163,8 +164,12 @@ with restriction to smaller opens. -/
 noncomputable abbrev liftDerivationPresheaf : TopCat.Presheaf AddCommGrpCat.{u} T'.carrier where
   obj U := AddCommGrpCat.of (LocalLiftDerivation i a f U.unop)
   map g := AddCommGrpCat.ofHom (LocalLiftDerivation.restrict g.unop.le)
-  map_id _ := rfl
-  map_comp _ _ := rfl
+  map_id _ := by
+    ext
+    simp
+  map_comp _ _ := by
+    ext
+    simp
 
 section Gluing
 
@@ -220,20 +225,6 @@ private theorem map_glueData (V : X.Opens) (U') (k : ι) (x : Γ(X, V)) :
         ⟨U'.val ⊓ U k, inf_le_right, (i.preimage_mono inf_le_left).trans U'.property.2⟩ x :=
   (exists_glue sf hsf U'.property.1 U'.property.2 x).exists.choose_spec k
 
-/-- A pointwise form of the naturality of `i.app`. -/
-private theorem app_map_apply {U₁ U₂ : T'.Opens} (hU : U₂ ≤ U₁) (s : Γ(T', U₁)) :
-    i.app U₂ (T'.presheaf.map (homOfLE hU).op s) =
-      T.presheaf.map (homOfLE (i.preimage_mono hU)).op (i.app U₁ s) := by
-  rw [← CommRingCat.comp_apply, ← CommRingCat.comp_apply, Scheme.Hom.naturality]
-  rfl
-
-/-- Restricting a section of `T'` lying over `a^* x` gives a section lying over `a^* x`. -/
-private theorem app_map_eq_appLE {V : X.Opens} {U₁ U₂ : T'.Opens} (hU : U₂ ≤ U₁)
-    (h₁ : i ⁻¹ᵁ U₁ ≤ a ⁻¹ᵁ V) (h₂ : i ⁻¹ᵁ U₂ ≤ a ⁻¹ᵁ V) {x : Γ(X, V)} {s : Γ(T', U₁)}
-    (hs : i.app U₁ s = a.appLE V _ h₁ x) :
-    i.app U₂ (T'.presheaf.map (homOfLE hU).op s) = a.appLE V _ h₂ x := by
-  rw [app_map_apply, hs, ← CommRingCat.comp_apply, Scheme.Hom.appLE_map]
-
 /-- The glued values form a local derivation. -/
 private theorem isLocalLiftDerivation_glueData :
     IsLocalLiftDerivation i a f (glueData sf hsf) := by
@@ -250,8 +241,10 @@ private theorem isLocalLiftDerivation_glueData :
   · intro V U' h x
     refine T.sheaf.eq_of_locally_eq' (fun k ↦ i ⁻¹ᵁ (U' ⊓ U k)) (i ⁻¹ᵁ U')
       (fun _ ↦ homOfLE (i.preimage_mono inf_le_left)) (hcov h.1) _ _ fun k ↦ ?_
+    -- `TopCat.Sheaf.eq_of_locally_eq'` restricts along `T.sheaf`; these are the restriction
+    -- maps of `T.presheaf`, the form `Scheme.Hom.app_presheaf_map_apply` produces.
     change T.presheaf.map _ _ = T.presheaf.map _ _
-    rw [map_zero, ← app_map_apply inf_le_left, map_glueData sf hsf V ⟨U', h⟩,
+    rw [map_zero, ← i.app_presheaf_map_apply inf_le_left, map_glueData sf hsf V ⟨U', h⟩,
       (sf k).isLocalLiftDerivation.app_apply_eq_zero]
   · intro V V' U₁ U₂ h h' hV hU x
     refine eq_of_inf_eq h'.1 _ _ fun k ↦ ?_
@@ -259,6 +252,7 @@ private theorem isLocalLiftDerivation_glueData :
       (sf k).isLocalLiftDerivation.apply_map
         ⟨inf_le_right, (i.preimage_mono inf_le_left).trans h.2⟩ _ hV (inf_le_inf_right _ hU),
       ← map_glueData sf hsf V ⟨U₁, h⟩, ← CommRingCat.comp_apply, ← Functor.map_comp, ← op_comp]
+    -- Both composites are the unique morphism `U₂ ⊓ U k ⟶ U₁` of the thin category of opens.
     rfl
   · intro V U' h x y x' y' hx hy
     refine eq_of_inf_eq h.1 _ _ fun k ↦ ?_
@@ -266,7 +260,8 @@ private theorem isLocalLiftDerivation_glueData :
     rw [map_add, map_mul, map_mul, map_glueData sf hsf V ⟨U', h⟩, map_glueData sf hsf V ⟨U', h⟩,
       map_glueData sf hsf V ⟨U', h⟩,
       (sf k).isLocalLiftDerivation.leibniz V _ ⟨inf_le_right, h₂⟩ x y _ _
-        (app_map_eq_appLE inf_le_left h.2 h₂ hx) (app_map_eq_appLE inf_le_left h.2 h₂ hy)]
+        (i.app_presheaf_map_eq_appLE inf_le_left h.2 h₂ hx)
+        (i.app_presheaf_map_eq_appLE inf_le_left h.2 h₂ hy)]
   · intro W V U' h e s
     refine eq_of_inf_eq h.1 _ _ fun k ↦ ?_
     rw [map_glueData sf hsf V ⟨U', h⟩, map_zero, (sf k).isLocalLiftDerivation.map_appLE]
@@ -318,67 +313,19 @@ namespace LocalLiftDerivation
 
 variable {U : T'.Opens}
 
-/-- The part in `T` of the image in `T'` of an open `U''` of `U` lies over `V` when the part of
-`U''` in `i ⁻¹ᵁ U` does. -/
-theorem preimage_image_le {V : X.Opens} {U'' : U.toScheme.Opens}
-    (h : (i ∣_ U) ⁻¹ᵁ U'' ≤ ((i ⁻¹ᵁ U).ι ≫ a) ⁻¹ᵁ V) : i ⁻¹ᵁ (U.ι ''ᵁ U'') ≤ a ⁻¹ᵁ V := by
-  rw [← image_morphismRestrict_preimage]
-  exact ((i ⁻¹ᵁ U).ι.image_mono h).trans ((i ⁻¹ᵁ U).ι.image_preimage_le (a ⁻¹ᵁ V))
-
-/-- Restriction along an inclusion of equal opens is injective. -/
-private theorem injective_map_homOfLE {Y : Scheme.{u}} {A B : Y.Opens} (hAB : A = B) :
-    Function.Injective (Y.presheaf.map (homOfLE hAB.le).op) := by
-  subst hAB
-  intro s t hst
-  simpa using hst
-
-/-- The sections of the scheme `U` over an open `U''` are the sections of `T'` over its image. -/
-@[expose] noncomputable def sectionsEquiv (U'' : U.toScheme.Opens) :
-    Γ(T', U.ι ''ᵁ U'') ≃+* Γ(U, U'') :=
-  RingEquiv.refl _
-
-/-- `sectionsEquiv` is compatible with restriction. -/
-theorem map_sectionsEquiv {U₁ U₂ : U.toScheme.Opens} (hU : U₂ ≤ U₁) (z : Γ(T', U.ι ''ᵁ U₁)) :
-    U.toScheme.presheaf.map (homOfLE hU).op (sectionsEquiv U₁ z) =
-      sectionsEquiv U₂ (T'.presheaf.map (homOfLE (U.ι.image_mono hU)).op z) :=
-  (rfl)
-
-/-- On sections, the restriction of `i` to `U` is `i` followed by restriction to the part of
-`T` over `U`. -/
-private theorem morphismRestrict_app_sectionsEquiv (U'' : U.toScheme.Opens)
-    (z : Γ(T', U.ι ''ᵁ U'')) :
-    (i ∣_ U).app U'' (sectionsEquiv U'' z) =
-      T.presheaf.map (homOfLE (image_morphismRestrict_preimage i U U'').le).op
-        (i.app (U.ι ''ᵁ U'') z) := by
-  rw [morphismRestrict_app']
-  rfl
-
-/-- A section of `T'` over the image of an open `U''` of `U` lies over `a^* x` exactly when, as a
-section of `U`, it lies over `a^* x` for the data restricted to `U`. -/
-theorem app_sectionsEquiv_eq_appLE_iff {V : X.Opens} {U'' : U.toScheme.Opens}
-    (h : (i ∣_ U) ⁻¹ᵁ U'' ≤ ((i ⁻¹ᵁ U).ι ≫ a) ⁻¹ᵁ V) (x : Γ(X, V)) (z : Γ(T', U.ι ''ᵁ U'')) :
-    (i ∣_ U).app U'' (sectionsEquiv U'' z) = ((i ⁻¹ᵁ U).ι ≫ a).appLE V _ h x ↔
-      i.app (U.ι ''ᵁ U'') z = a.appLE V _ (preimage_image_le h) x := by
-  have e := image_morphismRestrict_preimage i U U''
-  rw [morphismRestrict_app_sectionsEquiv, Scheme.Hom.comp_appLE, CommRingCat.comp_apply,
-    ← (injective_map_homOfLE e).eq_iff]
-  change T.presheaf.map (homOfLE e.le).op (i.app _ z) =
-    (T.presheaf.map (homOfLE _).op ≫ T.presheaf.map (homOfLE _).op) (a.app V x) ↔ _
-  rw [← Functor.map_comp, Scheme.Hom.appLE, CommRingCat.comp_apply,
-    ← CommRingCat.comp_apply (T.presheaf.map _), ← Functor.map_comp]
-  rfl
-
 /-- The values of a local derivation over `U`, indexed by the opens of the scheme `U`. -/
 noncomputable def toLiftDerivationData (D : LocalLiftDerivation i a f U) :
     LiftDerivationData (i ∣_ U) ((i ⁻¹ᵁ U).ι ≫ a) :=
-  fun V U'' x ↦ sectionsEquiv U''.val
-    (D.val V ⟨U.ι ''ᵁ U''.val, U.ι_image_le U''.val, preimage_image_le U''.property⟩ x)
+  fun V U'' x ↦ U.sectionsEquiv U''.val
+    (D.val V ⟨U.ι ''ᵁ U''.val, U.ι_image_le U''.val,
+      i.preimage_ι_image_le_of_morphismRestrict U''.property⟩ x)
 
 /-- The values of `toLiftDerivationData D`. -/
 theorem toLiftDerivationData_apply (D : LocalLiftDerivation i a f U) (V : X.Opens) (U'')
     (x : Γ(X, V)) :
-    toLiftDerivationData D V U'' x = sectionsEquiv U''.val
-      (D.val V ⟨U.ι ''ᵁ U''.val, U.ι_image_le U''.val, preimage_image_le U''.property⟩ x) :=
+    toLiftDerivationData D V U'' x = U.sectionsEquiv U''.val
+      (D.val V ⟨U.ι ''ᵁ U''.val, U.ι_image_le U''.val,
+      i.preimage_ι_image_le_of_morphismRestrict U''.property⟩ x) :=
   (rfl)
 
 /-- The values of a local derivation over `U`, indexed by the opens of the scheme `U`, form a
@@ -388,67 +335,38 @@ theorem isLiftDerivation_toLiftDerivationData (D : LocalLiftDerivation i a f U) 
   map_add V U'' h x y := by
     simp only [toLiftDerivationData_apply, D.isLocalLiftDerivation.map_add, map_add]
   app_apply_eq_zero V U'' h x := by
-    rw [toLiftDerivationData_apply, morphismRestrict_app_sectionsEquiv,
+    rw [toLiftDerivationData_apply, Scheme.Hom.morphismRestrict_app_sectionsEquiv,
       D.isLocalLiftDerivation.app_apply_eq_zero, map_zero]
+    -- The zero of `Γ(T, _)` is that of `Γ(i ⁻¹ᵁ U, _)`, whose sections are those of `T`.
     rfl
   apply_map h h' hV hU x := by
-    rw [toLiftDerivationData_apply, toLiftDerivationData_apply, map_sectionsEquiv,
+    rw [toLiftDerivationData_apply, toLiftDerivationData_apply, Scheme.Opens.map_sectionsEquiv,
       D.isLocalLiftDerivation.apply_map _ _ hV (U.ι.image_mono hU)]
   leibniz V U'' h x y x' y' hx hy := by
-    obtain ⟨x', rfl⟩ := (sectionsEquiv U'').surjective x'
-    obtain ⟨y', rfl⟩ := (sectionsEquiv U'').surjective y'
+    obtain ⟨x', rfl⟩ := (U.sectionsEquiv U'').surjective x'
+    obtain ⟨y', rfl⟩ := (U.sectionsEquiv U'').surjective y'
     rw [toLiftDerivationData_apply, toLiftDerivationData_apply, toLiftDerivationData_apply,
-      D.isLocalLiftDerivation.leibniz V _ ⟨U.ι_image_le U'', preimage_image_le h⟩ x y x' y'
-        ((app_sectionsEquiv_eq_appLE_iff h x x').1 hx)
-        ((app_sectionsEquiv_eq_appLE_iff h y y').1 hy),
+      D.isLocalLiftDerivation.leibniz V _
+        ⟨U.ι_image_le U'', i.preimage_ι_image_le_of_morphismRestrict h⟩ x y x' y'
+        ((i.morphismRestrict_app_sectionsEquiv_eq_appLE_iff h x x').1 hx)
+        ((i.morphismRestrict_app_sectionsEquiv_eq_appLE_iff h y y').1 hy),
       map_add, map_mul, map_mul]
   map_appLE W V U'' h e s := by
     rw [toLiftDerivationData_apply, D.isLocalLiftDerivation.map_appLE, map_zero]
-
-/-- An open `U' ≤ U` of `T'` is the image of its preimage in `U`. -/
-theorem le_image_preimage {U' : T'.Opens} (hU' : U' ≤ U) : U' ≤ U.ι ''ᵁ U.ι ⁻¹ᵁ U' := by
-  rw [Scheme.Hom.image_preimage_eq_opensRange_inf, Scheme.Opens.opensRange_ι]
-  exact le_inf hU' le_rfl
-
-/-- The part in `i ⁻¹ᵁ U` of the preimage in `U` of an open `U'` of `T'` lies over `V` when the
-part of `U'` in `T` does. -/
-theorem preimage_preimage_le {V : X.Opens} {U' : T'.Opens} (h : i ⁻¹ᵁ U' ≤ a ⁻¹ᵁ V) :
-    (i ∣_ U) ⁻¹ᵁ (U.ι ⁻¹ᵁ U') ≤ ((i ⁻¹ᵁ U).ι ≫ a) ⁻¹ᵁ V := by
-  rw [← Scheme.Hom.comp_preimage, morphismRestrict_ι, Scheme.Hom.comp_preimage,
-    Scheme.Hom.comp_preimage]
-  exact (i ⁻¹ᵁ U).ι.preimage_mono h
-
-/-- A section of `U` over the preimage of an open `U' ≤ U` of `T'`, as a section of `T'` over
-`U'`. -/
-noncomputable def ofSections {U' : T'.Opens} (hU' : U' ≤ U) : Γ(U, U.ι ⁻¹ᵁ U') →+* Γ(T', U') :=
-  (T'.presheaf.map (homOfLE (le_image_preimage hU')).op).hom.comp
-    (sectionsEquiv (U.ι ⁻¹ᵁ U')).symm.toRingHom
-
-/-- The values of `ofSections`. -/
-theorem ofSections_apply {U' : T'.Opens} (hU' : U' ≤ U) (z : Γ(U, U.ι ⁻¹ᵁ U')) :
-    ofSections hU' z = T'.presheaf.map (homOfLE (le_image_preimage hU')).op
-      ((sectionsEquiv (U.ι ⁻¹ᵁ U')).symm z) :=
-  (rfl)
-
-/-- `ofSections` inverts restriction to the image of the preimage. -/
-theorem ofSections_sectionsEquiv {U' : T'.Opens} (hU' : U' ≤ U) (z : Γ(T', U')) :
-    ofSections hU' (sectionsEquiv (U.ι ⁻¹ᵁ U')
-      (T'.presheaf.map (homOfLE (U.ι.image_preimage_le U')).op z)) = z := by
-  rw [ofSections_apply, RingEquiv.symm_apply_apply, ← CommRingCat.comp_apply, ← Functor.map_comp]
-  exact congr($(T'.presheaf.map_id _) z)
 
 /-- The values of a derivation for the data restricted to `U`, re-indexed by the opens of `T'`
 contained in `U`. -/
 noncomputable def ofLiftDerivationData (D : LiftDerivation (i ∣_ U) ((i ⁻¹ᵁ U).ι ≫ a) f) :
     LocalLiftDerivationData i a U :=
-  fun V U' x ↦ ofSections U'.property.1
-    (D.val V ⟨U.ι ⁻¹ᵁ U'.val, preimage_preimage_le U'.property.2⟩ x)
+  fun V U' x ↦ U.ofSections U'.property.1
+    (D.val V ⟨U.ι ⁻¹ᵁ U'.val, i.morphismRestrict_preimage_ι_preimage_le U'.property.2⟩ x)
 
 /-- The values of `ofLiftDerivationData D`. -/
 theorem ofLiftDerivationData_apply (D : LiftDerivation (i ∣_ U) ((i ⁻¹ᵁ U).ι ≫ a) f)
     (V : X.Opens) (U') (x : Γ(X, V)) :
     ofLiftDerivationData D V U' x =
-      ofSections U'.property.1 (D.val V ⟨U.ι ⁻¹ᵁ U'.val, preimage_preimage_le U'.property.2⟩ x) :=
+      U.ofSections U'.property.1
+        (D.val V ⟨U.ι ⁻¹ᵁ U'.val, i.morphismRestrict_preimage_ι_preimage_le U'.property.2⟩ x) :=
   (rfl)
 
 /-- A derivation for the data restricted to `U`, re-indexed by the opens of `T'` contained in `U`,
@@ -459,29 +377,35 @@ theorem isLocalLiftDerivation_ofLiftDerivationData
   map_add V U' h x y := by
     simp only [ofLiftDerivationData_apply, D.isLiftDerivation.map_add, map_add]
   app_apply_eq_zero V U' h x := by
-    have h0 := D.isLiftDerivation.app_apply_eq_zero V _ (preimage_preimage_le h.2) x
-    rw [← RingEquiv.apply_symm_apply (sectionsEquiv _) (D.val _ _ x),
-      morphismRestrict_app_sectionsEquiv] at h0
-    have h0' := injective_map_homOfLE (image_morphismRestrict_preimage i U (U.ι ⁻¹ᵁ U'))
-      (h0.trans (map_zero _).symm)
-    rw [ofLiftDerivationData_apply, ofSections_apply, app_map_apply, h0', map_zero]
+    have h0 := D.isLiftDerivation.app_apply_eq_zero V _
+      (i.morphismRestrict_preimage_ι_preimage_le h.2) x
+    rw [← RingEquiv.apply_symm_apply (U.sectionsEquiv _) (D.val _ _ x),
+      Scheme.Hom.morphismRestrict_app_sectionsEquiv] at h0
+    have h0' := Scheme.presheaf_map_homOfLE_injective_of_eq
+      (image_morphismRestrict_preimage i U (U.ι ⁻¹ᵁ U')) (h0.trans (map_zero _).symm)
+    rw [ofLiftDerivationData_apply, Scheme.Opens.ofSections_apply,
+      Scheme.Hom.app_presheaf_map_apply, h0', map_zero]
   apply_map {V V' U₁ U₂} h h' hV hU x := by
-    rw [ofLiftDerivationData_apply, ofLiftDerivationData_apply, ofSections_apply, ofSections_apply,
-      D.isLiftDerivation.apply_map (preimage_preimage_le h.2) (preimage_preimage_le h'.2) hV
-        (U.ι.preimage_mono hU),
-      ← RingEquiv.apply_symm_apply (sectionsEquiv _) (D.val _ _ x), map_sectionsEquiv,
-      RingEquiv.symm_apply_apply, RingEquiv.symm_apply_apply, ← CommRingCat.comp_apply,
-      ← Functor.map_comp, ← CommRingCat.comp_apply, ← Functor.map_comp]
+    rw [ofLiftDerivationData_apply, ofLiftDerivationData_apply, Scheme.Opens.ofSections_apply,
+      Scheme.Opens.ofSections_apply,
+      D.isLiftDerivation.apply_map (i.morphismRestrict_preimage_ι_preimage_le h.2)
+        (i.morphismRestrict_preimage_ι_preimage_le h'.2) hV (U.ι.preimage_mono hU),
+      ← RingEquiv.apply_symm_apply (U.sectionsEquiv _) (D.val _ _ x),
+      Scheme.Opens.map_sectionsEquiv, RingEquiv.symm_apply_apply, RingEquiv.symm_apply_apply,
+      ← CommRingCat.comp_apply, ← Functor.map_comp, ← CommRingCat.comp_apply, ← Functor.map_comp]
+    -- Both composites are the unique morphism `U₂ ⟶ U.ι ''ᵁ U.ι ⁻¹ᵁ U₁` of the thin category of
+    -- opens.
     rfl
   leibniz V U' h x y x' y' hx hy := by
     have hle := U.ι.image_preimage_le U'
     have h₂ : i ⁻¹ᵁ (U.ι ''ᵁ U.ι ⁻¹ᵁ U') ≤ a ⁻¹ᵁ V := (i.preimage_mono hle).trans h.2
     have key {z : Γ(X, V)} {z' : Γ(T', U')} (hz : i.app U' z' = a.appLE V _ h.2 z) :=
-      (app_sectionsEquiv_eq_appLE_iff (preimage_preimage_le h.2) z
-        (T'.presheaf.map (homOfLE hle).op z')).2 (app_map_eq_appLE hle h.2 h₂ hz)
+      (i.morphismRestrict_app_sectionsEquiv_eq_appLE_iff
+        (i.morphismRestrict_preimage_ι_preimage_le h.2) z (T'.presheaf.map (homOfLE hle).op z')).2
+          (i.app_presheaf_map_eq_appLE hle h.2 h₂ hz)
     rw [ofLiftDerivationData_apply, ofLiftDerivationData_apply, ofLiftDerivationData_apply,
       D.isLiftDerivation.leibniz V _ _ x y _ _ (key hx) (key hy), map_add, map_mul, map_mul,
-      ofSections_sectionsEquiv, ofSections_sectionsEquiv]
+      Scheme.Opens.ofSections_sectionsEquiv, Scheme.Opens.ofSections_sectionsEquiv]
   map_appLE W V U' h e s := by
     rw [ofLiftDerivationData_apply, D.isLiftDerivation.map_appLE, map_zero]
 
@@ -498,25 +422,39 @@ noncomputable def toLiftDerivation :
     refine ext fun V U' x ↦ ?_
     obtain ⟨U', hU', h⟩ := U'
     dsimp only
-    rw [ofLiftDerivationData_apply, ofSections_apply]
-    exact (D.apply_map_self _ _ (le_image_preimage hU') x).symm
+    rw [ofLiftDerivationData_apply, Scheme.Opens.ofSections_apply]
+    exact (congrArg _ (RingEquiv.symm_apply_apply _ _)).trans
+      (D.apply_map_self _ _ (U.le_ι_image_ι_preimage hU') x).symm
   right_inv D := by
     refine Subtype.ext (funext fun V ↦ funext fun U'' ↦ funext fun x ↦ ?_)
     obtain ⟨U'', h⟩ := U''
-    have e := D.isLiftDerivation.apply_map (preimage_preimage_le (preimage_image_le h)) h le_rfl
+    have e := D.isLiftDerivation.apply_map (i.morphismRestrict_preimage_ι_preimage_le
+      (i.preimage_ι_image_le_of_morphismRestrict h)) h le_rfl
       (U.ι.preimage_image_eq U'').ge x
     simp only [homOfLE_refl, op_id, CategoryTheory.Functor.map_id, CommRingCat.id_apply] at e
     refine Eq.trans ?_ e.symm
-    rw [← RingEquiv.apply_symm_apply (sectionsEquiv _) (D.val _ _ x), map_sectionsEquiv]
-    rfl
-  map_add' D D' := rfl
+    rw [← RingEquiv.apply_symm_apply (U.sectionsEquiv _) (D.val _ _ x),
+      Scheme.Opens.map_sectionsEquiv]
+    exact congrArg _ (Scheme.Opens.ofSections_apply U _ _)
+  map_add' D D' := Subtype.ext (funext fun _ ↦ funext fun _ ↦ funext fun _ ↦ map_add _ _ _)
 
 /-- The values of `toLiftDerivation D`. -/
+@[simp]
 theorem toLiftDerivation_apply (D : LocalLiftDerivation i a f U) (V : X.Opens) (U'')
     (x : Γ(X, V)) :
-    (toLiftDerivation D).val V U'' x = sectionsEquiv U''.val
-      (D.val V ⟨U.ι ''ᵁ U''.val, U.ι_image_le U''.val, preimage_image_le U''.property⟩ x) :=
+    (toLiftDerivation D).val V U'' x = U.sectionsEquiv U''.val
+      (D.val V ⟨U.ι ''ᵁ U''.val, U.ι_image_le U''.val,
+      i.preimage_ι_image_le_of_morphismRestrict U''.property⟩ x) :=
   (rfl)
+
+/-- The values of `toLiftDerivation.symm D`. -/
+@[simp]
+theorem toLiftDerivation_symm_apply (D : LiftDerivation (i ∣_ U) ((i ⁻¹ᵁ U).ι ≫ a) f)
+    (V : X.Opens) (U') (x : Γ(X, V)) :
+    (toLiftDerivation.symm D).val V U' x = U.ofSections U'.property.1
+      (D.val V ⟨U.ι ⁻¹ᵁ U'.val, i.morphismRestrict_preimage_ι_preimage_le U'.property.2⟩ x) :=
+  (rfl)
+
 
 end LocalLiftDerivation
 
