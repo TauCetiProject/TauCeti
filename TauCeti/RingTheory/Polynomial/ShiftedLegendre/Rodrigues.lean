@@ -50,8 +50,7 @@ theorem shiftedLegendre_zero : shiftedLegendre 0 = 1 := by
 /-- The shifted Legendre polynomial of degree one is `1 - 2X`. -/
 @[simp]
 theorem shiftedLegendre_one : shiftedLegendre 1 = 1 - 2 * X := by
-  simp [shiftedLegendre, Finset.sum_range_succ]
-  ring
+  norm_num [shiftedLegendre, Finset.sum_range_succ, sub_eq_add_neg]
 
 /-- The shifted Legendre polynomial takes the value `1` at `0`, that is `Pₙ(1) = 1`. -/
 @[simp]

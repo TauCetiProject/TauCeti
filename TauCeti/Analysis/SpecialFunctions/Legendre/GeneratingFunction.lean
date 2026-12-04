@@ -72,6 +72,18 @@ open Polynomial
 
 namespace Complex
 
+/-- The Legendre polynomial of degree zero takes the value `1` at every complex argument. -/
+theorem legP_zero (z : ℂ) :
+    ((shiftedLegendre 0).map (Int.castRingHom ℂ)).eval ((1 - z) / 2) = 1 := by
+  simp
+
+/-- The Legendre polynomial of degree one takes the value `z` at the complex argument `z`. -/
+theorem legP_one (z : ℂ) :
+    ((shiftedLegendre 1).map (Int.castRingHom ℂ)).eval ((1 - z) / 2) = z := by
+  simp only [shiftedLegendre_one, Polynomial.map_sub, Polynomial.map_one, Polynomial.map_mul,
+    Polynomial.map_ofNat, Polynomial.map_X, eval_sub, eval_one, eval_mul, eval_ofNat, eval_X]
+  ring
+
 /-- Bonnet's recurrence for the Legendre polynomials at `z`:
 `(n + 2) Pₙ₊₂(z) = (2n + 3) z Pₙ₊₁(z) - (n + 1) Pₙ(z)`. -/
 theorem legP_succ_succ (n : ℕ) (z : ℂ) :
@@ -93,15 +105,10 @@ private theorem mk_legP_ode (z : ℂ) :
           ((shiftedLegendre n).map (Int.castRingHom ℂ)).eval ((1 - z) / 2)) =
       (PowerSeries.C z - PowerSeries.X) * PowerSeries.mk fun n =>
           ((shiftedLegendre n).map (Int.castRingHom ℂ)).eval ((1 - z) / 2) := by
-  have hP0 : ((shiftedLegendre 0).map (Int.castRingHom ℂ)).eval ((1 - z) / 2) = 1 := by
-    simp
-  have hP1 : ((shiftedLegendre 1).map (Int.castRingHom ℂ)).eval ((1 - z) / 2) = z := by
-    simp
-    ring
   have h0 : 2 * ((shiftedLegendre 2).map (Int.castRingHom ℂ)).eval ((1 - z) / 2) =
       3 * z ^ 2 - 1 := by
     have h := legP_succ_succ 0 z
-    simp only [Nat.cast_zero, zero_add, mul_zero, hP0, hP1, mul_one] at h
+    simp only [Nat.cast_zero, zero_add, mul_zero, legP_zero, legP_one, mul_one] at h
     linear_combination h
   set P : ℕ → ℂ := fun n => ((shiftedLegendre n).map (Int.castRingHom ℂ)).eval ((1 - z) / 2)
   -- Put each power of X on the left so coefficient extraction uses the shift lemmas.
@@ -114,11 +121,13 @@ private theorem mk_legP_ode (z : ℂ) :
   rcases n with _ | _ | n
   · simp only [map_add, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_zero_X_mul,
       PowerSeries.coeff_derivative, PowerSeries.coeff_mk, PowerSeries.coeff_mul_C]
-    simp only [P, zero_add, hP0, hP1, Nat.cast_zero, mul_one, mul_zero, sub_zero, add_zero, one_mul]
+    simp only [P, zero_add, legP_zero, legP_one, Nat.cast_zero, mul_one, mul_zero, sub_zero,
+      add_zero, one_mul]
   · simp only [map_add, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_succ_X_mul,
       PowerSeries.coeff_zero_X_mul, PowerSeries.coeff_derivative, PowerSeries.coeff_mk,
       PowerSeries.coeff_mul_C]
-    simp only [P, zero_add, Nat.reduceAdd, Nat.cast_one, hP0, hP1, Nat.cast_zero, mul_one, add_zero]
+    simp only [P, zero_add, Nat.reduceAdd, Nat.cast_one, legP_zero, legP_one, Nat.cast_zero,
+      mul_one, add_zero]
     linear_combination h0
   · simp only [map_add, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_succ_X_mul,
       PowerSeries.coeff_derivative, PowerSeries.coeff_mk, PowerSeries.coeff_mul_C]
@@ -147,8 +156,9 @@ theorem mk_legP_sq_mul_eq_one (z : ℂ) :
     have h := mk_legP_ode z
     rw [hC] at h
     linear_combination (2 * G) * h
-  · simp [G, ← PowerSeries.coeff_zero_eq_constantCoeff_apply, pow_two, PowerSeries.coeff_mul,
-      shiftedLegendre_zero]
+  · simp only [map_mul, map_add, map_sub, map_pow, map_one, PowerSeries.constantCoeff_C,
+      PowerSeries.constantCoeff_X, mul_zero, sub_zero, zero_pow two_ne_zero, add_zero,
+      G, PowerSeries.constantCoeff_mk, legP_zero, one_pow, mul_one]
 
 /-- The formal generating function of the Legendre polynomials at `z` is the product of the
 binomial series of `(1 - ζ₁X)^{-1/2}` and `(1 - ζ₂X)^{-1/2}` when `ζ₁ + ζ₂ = 2z` and `ζ₁ζ₂ = 1`. -/
@@ -162,7 +172,7 @@ private theorem rescale_binomialSeries_mul_eq_mk_legP {z ζ₁ ζ₂ : ℂ} (hs 
         (1 - PowerSeries.C ζ * PowerSeries.X).binomialPow (-1 / 2 : ℂ) := by
     rw [← PowerSeries.binomialPow_one_add_X,
       PowerSeries.rescale_binomialPow (by simp)]
-    simp [sub_eq_add_neg]
+    simp only [map_add, map_one, PowerSeries.rescale_X, map_neg, neg_mul, sub_eq_add_neg]
   have hQ : 1 - PowerSeries.C (2 * z) * PowerSeries.X + PowerSeries.X ^ 2 =
       (1 - PowerSeries.C ζ₁ * PowerSeries.X) * (1 - PowerSeries.C ζ₂ * PowerSeries.X) := by
     rw [← hs, map_add]
@@ -175,7 +185,7 @@ private theorem rescale_binomialSeries_mul_eq_mk_legP {z ζ₁ ζ₂ : ℂ} (hs 
     ((shiftedLegendre n).map (Int.castRingHom ℂ)).eval ((1 - z) / 2)
   have hQ0 : PowerSeries.constantCoeff Q = 1 := by simp [Q]
   have hG0 : PowerSeries.constantCoeff G = 1 := by
-    simp [G, ← PowerSeries.coeff_zero_eq_constantCoeff_apply]
+    simp only [G, PowerSeries.constantCoeff_mk, legP_zero]
   -- Squaring is injective on series with constant coefficient one.
   apply (PowerSeries.binomialPow_left_inj
     (PowerSeries.constantCoeff_binomialPow hQ0 _) hG0 (Units.mk0 (2 : ℂ) (by norm_num))).mp
