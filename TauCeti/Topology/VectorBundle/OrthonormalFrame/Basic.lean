@@ -10,9 +10,9 @@ public import Mathlib.Topology.Algebra.Star.Unitary
 public import TauCeti.Topology.FiberBundle.Proper
 public import TauCeti.Topology.VectorBundle.GramSchmidt
 import Mathlib.Analysis.RCLike.Lemmas
-import Mathlib.Topology.Sequences
 import TauCeti.Analysis.CStarAlgebra.Basic
 import TauCeti.Topology.Maps.IsEmpty
+import TauCeti.Topology.Maps.Proper.Basic
 
 /-!
 # The orthonormal frame bundle of a Riemannian or Hermitian vector bundle
@@ -719,13 +719,7 @@ theorem exists_subseq_tendsto [FiniteDimensional 𝕜 F] [FirstCountableTopology
     ∃ (φ : ℕ → ℕ) (e₀ : OrthonormalFrameBundle 𝕜 F E V),
       StrictMono φ ∧ e₀.proj = q ∧ Filter.Tendsto (e ∘ φ) Filter.atTop (𝓝 e₀) := by
   have : FiniteDimensional 𝕜 V := (e 0).finiteDimensional
-  have hq' : MapClusterPt q (Filter.map e Filter.atTop)
-      (proj : OrthonormalFrameBundle 𝕜 F E V → B) :=
-    mapClusterPt_comp.mpr hq.mapClusterPt
-  have hK := isProperMap_proj (𝕜 := 𝕜) (F := F) (E := E) (V := V)
-  obtain ⟨e₀, he₀, he⟩ := hK.clusterPt_of_mapClusterPt hq'
-  obtain ⟨φ, hφ, hφe⟩ := (mapClusterPt_def.mpr he).tendsto_subseq
-  exact ⟨φ, e₀, hφ, he₀, hφe⟩
+  exact (isProperMap_proj (𝕜 := 𝕜) (F := F) (E := E) (V := V)).exists_subseq_tendsto hq
 
 /-- Applying frames to vectors is an open map from pairs of an orthonormal frame and a vector of
 `V` to the total space of `E`. -/
