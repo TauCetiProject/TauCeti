@@ -223,11 +223,17 @@ def angleTorusHeight : 𝕋 → ℝ :=
 @[simp]
 theorem angleTorusHeight_mk (x : ℝ × ℝ) : angleTorusHeight (q x) = cos x.1 := (rfl)
 
+/-- The height composed with the projection to the torus is `cos θ` on the plane. -/
+theorem angleTorusHeight_comp_mk : angleTorusHeight ∘ q = fun x : ℝ × ℝ ↦ cos x.1 :=
+  funext angleTorusHeight_mk
+
 /-- The height function `cos θ` is smooth on the torus. -/
 theorem contMDiff_angleTorusHeight {k : ℕ∞ω} :
-    ContMDiff 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ) k angleTorusHeight :=
-  ((TauCeti.isLocalDiffeomorph_addQuotientMk (n := k)).contMDiff_comp_iff
-    _root_.Quotient.mk_surjective le_rfl).1 (contDiff_cos.comp contDiff_fst).contMDiff
+    ContMDiff 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ) k angleTorusHeight := by
+  refine ((TauCeti.isLocalDiffeomorph_addQuotientMk (n := k)).contMDiff_comp_iff
+    _root_.Quotient.mk_surjective le_rfl).1 ?_
+  rw [angleTorusHeight_comp_mk]
+  exact (contDiff_cos.comp contDiff_fst).contMDiff
 
 /-- The differential of the height `cos θ` at the image of `x`, read in the chart of the torus,
 is the differential of `cos θ` on the plane at `x`. -/
@@ -237,8 +243,7 @@ theorem mvfderiv_angleTorusHeight_mk (x v : ℝ × ℝ) :
     (TauCeti.isLocalDiffeomorph_addQuotientMk (n := 1) x).mdifferentiableAt one_ne_zero
   have hd := mvfderiv_comp_apply x
     ((contMDiff_angleTorusHeight (k := 1)).mdifferentiableAt one_ne_zero) hq v
-  rw [Submodule.mfderiv_orbitRelQuotient_mk] at hd
-  -- The height composed with the projection is `cos θ` on the plane.
+  rw [Submodule.mfderiv_orbitRelQuotient_mk, angleTorusHeight_comp_mk] at hd
   exact hd.symm.trans (mvfderiv_eq_fderiv_apply (fun y : ℝ × ℝ ↦ cos y.1) x v)
 
 /-- **The negative gradient of the height.** For the sheared metric on the torus, the gradient of
