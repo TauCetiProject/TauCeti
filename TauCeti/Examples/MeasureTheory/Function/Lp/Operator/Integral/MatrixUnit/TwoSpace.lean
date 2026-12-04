@@ -18,7 +18,7 @@ with counting measure, `A = E₁₂ : L²({2}) → L²({1})` the integral operat
 
 `Tr (A C) = 1 = k_A (1, 2) k_C (2, 1)`
 
-(`TauCeti.Examples.trace_twoSpace`).
+(`TauCeti.Examples.TwoSpace.trace_integralOperatorL2_kernelA_comp`).
 -/
 
 public section
@@ -53,22 +53,24 @@ variable (𝕜) in
 def kernelC : Lp 𝕜 2 ((Measure.count : Measure Ω₂).prod (Measure.count : Measure Ω₁)) :=
   indicatorConstLp 2 (measurableSet_singleton (two, one)) (by simp) 1
 
+@[simp]
 theorem kernelA_apply (p : Ω₁ × Ω₂) : kernelA 𝕜 p = 1 := by
   rw [kernelA, ae_iff_of_countable.1 indicatorConstLp_coeFn p (by simp)]
   simp [Subsingleton.elim p (one, two)]
 
+@[simp]
 theorem kernelC_apply (p : Ω₂ × Ω₁) : kernelC 𝕜 p = 1 := by
   rw [kernelC, ae_iff_of_countable.1 indicatorConstLp_coeFn p (by simp)]
   simp [Subsingleton.elim p (two, one)]
 
 /-- **Check: the two-space trace formula.** `Tr (E₁₂ E₂₁) = 1 = k_{E₁₂} (1, 2) k_{E₂₁} (2, 1)`
 for `E₁₂ : L²({2}) → L²({1})` and `E₂₁ : L²({1}) → L²({2})`. -/
-theorem trace_twoSpace :
+theorem trace_integralOperatorL2_kernelA_comp :
     (integralOperatorL2 Measure.count Measure.count (kernelA 𝕜) ∘L
         integralOperatorL2 Measure.count Measure.count (kernelC 𝕜)).trace = 1 ∧
       kernelA 𝕜 (one, two) * kernelC 𝕜 (two, one) = 1 := by
-  refine ⟨?_, by simp [kernelA_apply, kernelC_apply]⟩
+  refine ⟨?_, by simp⟩
   rw [trace_integralOperatorL2_comp, integral_fintype .of_finite]
-  simp [kernelA_apply, kernelC_apply, Measure.count_prod_count_real_singleton]
+  simp [Measure.count_prod_count_real_singleton]
 
 end TauCeti.Examples.TwoSpace
