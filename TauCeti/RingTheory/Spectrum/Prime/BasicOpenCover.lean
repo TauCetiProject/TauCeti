@@ -33,9 +33,9 @@ theorem span_setOf_basicOpen_subset_eq_top {ι : Type*} {V : ι → Set (PrimeSp
     Ideal.span {a : A | ∃ i, (basicOpen a : Set (PrimeSpectrum A)) ⊆ V i} = ⊤ := by
   rw [← iSup_basicOpen_eq_top_iff', eq_top_iff]
   intro p _
-  obtain ⟨i, hi⟩ := Set.mem_iUnion.1 (hcov.symm ▸ Set.mem_univ p : p ∈ ⋃ i, V i)
-  obtain ⟨_, ⟨_, ⟨a, rfl⟩, rfl⟩, hpa, haV⟩ :=
-    isBasis_basic_opens.exists_subset_of_mem_open hi (hV i)
+  obtain ⟨i, hi⟩ := Set.iUnion_eq_univ_iff.1 hcov p
+  obtain ⟨_, ⟨a, rfl⟩, hpa, haV⟩ :=
+    isTopologicalBasis_basic_opens.exists_subset_of_mem_open hi (hV i)
   exact TopologicalSpace.Opens.mem_iSup.2 ⟨a, TopologicalSpace.Opens.mem_iSup.2 ⟨⟨i, haV⟩, hpa⟩⟩
 
 end PrimeSpectrum
