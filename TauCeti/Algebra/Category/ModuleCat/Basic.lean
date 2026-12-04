@@ -6,6 +6,8 @@ Authors: Codex
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Basic
+public import TauCeti.Algebra.Homology.ShortComplex.FunctorCategory
+public import TauCeti.Algebra.Regular.SMul
 
 /-!
 # Module morphisms as semimodule morphisms
@@ -131,5 +133,57 @@ lemma moduleCoeffMap_comp_smulHom {C : Type u} [Category.{v} C] {C' : Type u'}
     ((moduleScalarAction Φ' a).asHom.app A) ((β.app A).hom x)
   rw [moduleScalarAction_app_apply, moduleScalarAction_app_apply]
   exact _root_.map_smul _ _ _
+
+/-- The sequence `0 → Φ → Φ → G → 0` whose first map is multiplication by `a` on the
+coefficients `Φ` and whose second map is `q` is short exact. -/
+def ModShortExact {C : Type u} [Category.{v} C] {S : Type*} [Ring S]
+    {Φ : C ⥤ ModuleCat.{w} S} (a : S) {G : C ⥤ AddCommGrpCat.{w}} (q : moduleCoeff Φ ⟶ G) :
+    Prop :=
+  ∃ zero_comp : (moduleScalarAction Φ a).asHom ≫ q = 0,
+    (ShortComplex.mk (moduleScalarAction Φ a).asHom q zero_comp).ShortExact
+
+/-- The defining property of the mod-`a` short exact sequence, stated as an `Iff` so that
+it can be used from other modules. -/
+theorem modShortExact_iff {C : Type u} [Category.{v} C] {S : Type*} [Ring S]
+    {Φ : C ⥤ ModuleCat.{w} S} {G : C ⥤ AddCommGrpCat.{w}} (a : S) (q : moduleCoeff Φ ⟶ G) :
+    ModShortExact a q ↔ ∃ zero_comp : (moduleScalarAction Φ a).asHom ≫ q = 0,
+      (ShortComplex.mk (moduleScalarAction Φ a).asHom q zero_comp).ShortExact :=
+  Iff.rfl
+
+/-- If every `Φ A` is `b`-torsion-free and `q` is a reduction modulo `b` at every `A`, then
+`0 → Φ → Φ → G → 0` is short exact, the first map being multiplication by `b`. -/
+theorem modShortExact_of_isSMulRegular_of_isReductionMod {C : Type u} [Category.{v} C]
+    {S : Type*} [Ring S] {Φ : C ⥤ ModuleCat.{w} S} {G : C ⥤ AddCommGrpCat.{w}}
+    {q : moduleCoeff Φ ⟶ G} {b : S}
+    (h_regular : ∀ A : C, IsSMulRegular (Φ.obj A) b)
+    (h_reduction : ∀ A : C, TauCeti.IsSMulReductionMod b (fun x : Φ.obj A ↦ (q.app A) x)) :
+    ModShortExact b q := by
+  have h_act (A : C) (x : Φ.obj A) :
+      ((moduleScalarAction Φ b).asHom.app A) x = b • x :=
+    moduleScalarAction_app_apply Φ b A x
+  have h_red (A : C) : Function.Surjective (fun x : Φ.obj A ↦ (q.app A) x) ∧
+      Function.Exact (b • ·) (fun x : Φ.obj A ↦ (q.app A) x) :=
+    (TauCeti.isSMulReductionMod_iff b _).mp (h_reduction A)
+  have h_zero : (moduleScalarAction Φ b).asHom ≫ q = 0 := by
+    ext A x
+    -- `change` unfolds the application of the composite morphism to its pointwise form;
+    -- the composite's hom is not a rewrite normal form here.
+    change (q.app A) (((moduleScalarAction Φ b).asHom.app A) x) = 0
+    rw [h_act]
+    exact ((h_red A).2 _).2 ⟨x, rfl⟩
+  refine ⟨h_zero, ShortComplex.shortExact_of_forall_function_exact ?_ ?_ ?_⟩
+  · intro A x y hxy
+    exact h_regular A (by rwa [h_act A x, h_act A y] at hxy)
+  · intro A x
+    constructor
+    · intro hx
+      obtain ⟨y, hy⟩ := ((h_red A).2 x).1 hx
+      exact ⟨y, by rw [h_act]; exact hy⟩
+    · rintro ⟨y, hy⟩
+      rw [← hy, h_act]
+      exact ((h_red A).2 _).2 ⟨y, rfl⟩
+  · intro A
+    exact (h_red A).1
+
 
 end CategoryTheory.Functor
