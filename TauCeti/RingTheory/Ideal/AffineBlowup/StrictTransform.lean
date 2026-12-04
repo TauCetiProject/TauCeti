@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Ideal.AffineBlowup.Basic
 public import TauCeti.RingTheory.Ideal.AssociatedGraded
+import TauCeti.Algebra.Prime.Basic
 
 /-!
 # Strict transforms of principal ideals on affine blowup charts
@@ -46,22 +47,8 @@ private theorem pow_dvd_iff_of_affineBlowup_fraction [NoZeroDivisors I.Associate
     have hmem : a ^ k * x ∈ I ^ (k + (n + m)) := by
       rw [heq, Nat.add_comm k, pow_add]
       exact mul_mem_mul (pow_mem_pow ha _) hy
-    -- Cancelling an order-one factor lowers the order bound by one.
-    have cancel {b : R} {r : ℕ} (h : a * b ∈ I ^ (r + 1)) : b ∈ I ^ r := by
-      induction r with
-      | zero => simp
-      | succ r ih =>
-        have hb : b ∈ I ^ r := ih ((Ideal.pow_le_pow_right (I := I) (Nat.le_succ (r + 1))) h)
-        by_contra hb'
-        have ha₁ : a ∈ I ^ 1 := by simpa only [pow_one] using ha
-        apply AssociatedGraded.mul_notMem_pow_succ ha₁ ha₂ hb hb'
-        simpa only [Nat.add_comm 1 r] using h
-    clear heq hy hw hw'
-    induction k with
-    | zero => simpa using hmem
-    | succ k ih =>
-      rw [pow_succ', mul_assoc, Nat.succ_add] at hmem
-      exact ih (cancel hmem)
+    exact AssociatedGraded.mem_pow_of_pow_mul_mem_pow_add (d := 1) (by rwa [pow_one]) ha₂
+      (by rwa [one_mul])
   · intro h
     let u := (IsLocalization.Away.algebraMap_isUnit (S := S) a).unit
     let v : S := (↑u⁻¹ : S) ^ (n + m) * algebraMap R S x
@@ -119,15 +106,6 @@ theorem exists_ker_away_quotient_eq_span_affineBlowup [NoZeroDivisors I.Associat
     simpa using mt (pow_dvd_iff_of_affineBlowup_fraction ha ha₂ haReg
       (m := 1) hg.symm).mp hf'
   have hp := prime_algebraMap_affineBlowup (S := S) ha ha₂ haReg
-  have hcancel {n : ℕ} {x : B} (h : g ∣ e ^ n * x) : g ∣ x := by
-    induction n with
-    | zero => simpa using h
-    | succ n ih =>
-      obtain ⟨y, hy⟩ := h
-      rw [pow_succ', mul_assoc] at hy
-      obtain ⟨w, rfl⟩ := (hp.dvd_mul.mp (hy ▸ dvd_mul_right e _)).resolve_left hg'
-      have hcancel : e * (e ^ n * x) = e * (g * w) := by rw [hy, mul_left_comm]
-      exact ih ⟨w, isRegular_algebraMap_affineBlowup.left hcancel⟩
   refine ⟨g, hg, ?_⟩
   let q := Ideal.Quotient.mk (span {algebraMap R B f})
   ext x
@@ -138,7 +116,8 @@ theorem exists_ker_away_quotient_eq_span_affineBlowup [NoZeroDivisors I.Associat
     -- The denominator multiplies the class of `x` to zero in the total transform.
     change q e ^ n * q x = 0 at hn
     rw [← map_pow, ← map_mul, Ideal.Quotient.eq_zero_iff_mem, mem_span_singleton, hg] at hn
-    exact hcancel (dvd_trans (dvd_mul_left g _) hn)
+    exact hp.dvd_of_dvd_pow_mul_of_not_dvd isRegular_algebraMap_affineBlowup.left hg'
+      (dvd_trans (dvd_mul_left g _) hn)
   · rintro ⟨y, rfl⟩
     refine ⟨⟨_, m, rfl⟩, ?_⟩
     -- Multiplying by the exceptional power puts the representative in the total transform ideal.
