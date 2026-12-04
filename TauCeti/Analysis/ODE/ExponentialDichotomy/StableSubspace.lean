@@ -24,7 +24,7 @@ its unstable subspace `ContinuousLinearMap.unstableSubspace`, with `exp (t • A
 `t → -∞`, are defined by the flow. This file identifies them with the spectral subspaces of `A`:
 the stable subspace is the sum of the generalized eigenspaces of the eigenvalues with negative real
 part, and the unstable subspace that of the eigenvalues with positive real part. Concretely, if an
-annihilating polynomial of `A` factors as `pₛ * pᵤ` with coprime factors whose complex roots lie in
+annihilating polynomial of `A` factors as `pₛ * pᵤ` with factors whose complex roots lie in
 the open left and in the open right half-plane, then
 
 `Eˢ(A) = ker pₛ(A)`, `Eᵘ(A) = ker pᵤ(A)`,
@@ -95,26 +95,26 @@ section Normed
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {A : E →L[ℝ] E} {ps pu : ℝ[X]}
 
-/-- **The stable subspace is a spectral subspace.** If `(pₛ * pᵤ)(A) = 0` for coprime real
+/-- **The stable subspace is a spectral subspace.** If `(pₛ * pᵤ)(A) = 0` for real
 polynomials `pₛ`, `pᵤ` whose complex roots lie in the open left and in the open right half-plane,
 then the vectors `v` with `exp (t • A) v → 0` as `t → ∞` are those killed by `pₛ(A)`. -/
-theorem stableSubspace_eq_ker_aeval (hp : aeval A (ps * pu) = 0) (hcop : IsCoprime ps pu)
+theorem stableSubspace_eq_ker_aeval (hp : aeval A (ps * pu) = 0)
     (hps : ∀ z : ℂ, aeval z ps = 0 → z.re < 0) (hpu : ∀ z : ℂ, aeval z pu = 0 → 0 < z.re) :
     A.stableSubspace = LinearMap.ker (aeval (A : E →ₗ[ℝ] E) ps) := by
   obtain ⟨P, hP, hAP, hran, -, K, α, -, hα, hs, hu⟩ :=
-    A.exists_projection_exponential_bounds_of_aeval_mul_eq_zero hp hcop hps hpu
+    A.exists_projection_exponential_bounds_of_aeval_mul_eq_zero hp hps hpu
   rw [← hran]
   exact (range_eq_stableSubspace_of_exponential_bounds (K := K) (NNReal.coe_pos.2 hα) hP hAP hs
     hu).symm
 
-/-- **The unstable subspace is a spectral subspace.** If `(pₛ * pᵤ)(A) = 0` for coprime real
+/-- **The unstable subspace is a spectral subspace.** If `(pₛ * pᵤ)(A) = 0` for real
 polynomials `pₛ`, `pᵤ` whose complex roots lie in the open left and in the open right half-plane,
 then the vectors `v` with `exp (t • A) v → 0` as `t → -∞` are those killed by `pᵤ(A)`. -/
-theorem unstableSubspace_eq_ker_aeval (hp : aeval A (ps * pu) = 0) (hcop : IsCoprime ps pu)
+theorem unstableSubspace_eq_ker_aeval (hp : aeval A (ps * pu) = 0)
     (hps : ∀ z : ℂ, aeval z ps = 0 → z.re < 0) (hpu : ∀ z : ℂ, aeval z pu = 0 → 0 < z.re) :
     A.unstableSubspace = LinearMap.ker (aeval (A : E →ₗ[ℝ] E) pu) := by
   obtain ⟨P, hP, hAP, -, hran, K, α, -, hα, hs, hu⟩ :=
-    A.exists_projection_exponential_bounds_of_aeval_mul_eq_zero hp hcop hps hpu
+    A.exists_projection_exponential_bounds_of_aeval_mul_eq_zero hp hps hpu
   rw [← hran]
   exact (range_id_sub_eq_unstableSubspace_of_exponential_bounds (K := K) (NNReal.coe_pos.2 hα) hP
     hAP hs hu).symm
@@ -127,7 +127,7 @@ theorem isCompl_stableSubspace_unstableSubspace_of_aeval_eq_zero {p : ℝ[X]} (h
     (hroots : ∀ z : ℂ, aeval z p = 0 → z.re ≠ 0) :
     IsCompl A.stableSubspace A.unstableSubspace := by
   obtain ⟨ps, pu, hcop, rfl, hps, hpu⟩ := p.exists_isCoprime_mul_eq_of_re_ne_zero hroots
-  rw [stableSubspace_eq_ker_aeval hp hcop hps hpu, unstableSubspace_eq_ker_aeval hp hcop hps hpu]
+  rw [stableSubspace_eq_ker_aeval hp hps hpu, unstableSubspace_eq_ker_aeval hp hps hpu]
   exact Module.End.isCompl_ker_aeval_of_isCoprime hcop
     (by rw [← toLinearMap_aeval, hp, toLinearMap_zero])
 
@@ -142,7 +142,7 @@ theorem finrank_stableSubspace_eq_card_filter_aroots
       Multiset.card (((A : E →ₗ[ℝ] E).charpoly.aroots ℂ).filter fun z ↦ z.re < 0) := by
   obtain ⟨ps, pu, hcop, hmul, hps, hpu⟩ :=
     (A : E →ₗ[ℝ] E).charpoly.exists_isCoprime_mul_eq_of_re_ne_zero hA
-  rw [stableSubspace_eq_ker_aeval (hmul ▸ A.aeval_self_charpoly) hcop hps hpu,
+  rw [stableSubspace_eq_ker_aeval (hmul ▸ A.aeval_self_charpoly) hps hpu,
     LinearMap.finrank_ker_aeval_of_charpoly_eq_mul hmul.symm hcop, ← hmul,
     filter_aroots_mul_eq_aroots_left (hmul ▸ (LinearMap.charpoly_monic _).ne_zero)
       (fun z hz ↦ hps z (mem_aroots.1 hz).2) fun z hz ↦ (hpu z (mem_aroots.1 hz).2).not_gt,
@@ -159,7 +159,7 @@ theorem finrank_unstableSubspace_eq_card_filter_aroots
       Multiset.card (((A : E →ₗ[ℝ] E).charpoly.aroots ℂ).filter fun z ↦ 0 < z.re) := by
   obtain ⟨ps, pu, hcop, hmul, hps, hpu⟩ :=
     (A : E →ₗ[ℝ] E).charpoly.exists_isCoprime_mul_eq_of_re_ne_zero hA
-  rw [unstableSubspace_eq_ker_aeval (hmul ▸ A.aeval_self_charpoly) hcop hps hpu,
+  rw [unstableSubspace_eq_ker_aeval (hmul ▸ A.aeval_self_charpoly) hps hpu,
     LinearMap.finrank_ker_aeval_of_charpoly_eq_mul (hmul.symm.trans (mul_comm ps pu)) hcop.symm,
     ← hmul, mul_comm ps pu,
     filter_aroots_mul_eq_aroots_left

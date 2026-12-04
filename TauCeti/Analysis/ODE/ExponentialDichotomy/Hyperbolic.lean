@@ -311,15 +311,15 @@ private theorem exists_norm_exp_smul_apply_le_of_aeval_mul_eq_zero {A P : E →L
     _ ≤ K * Real.exp (-α * t) * ‖w‖ := by gcongr; exact h t ht
 
 /-- **Exponential dichotomy along a stable–unstable factorization.** Let `A` be an operator on a
-finite-dimensional real normed space with `(pₛ * pᵤ)(A) = 0`, for coprime real polynomials `pₛ`
-and `pᵤ` whose complex roots lie in the open left and in the open right half-plane. Then there are
+finite-dimensional real normed space with `(pₛ * pᵤ)(A) = 0`, for real polynomials `pₛ` and `pᵤ`
+whose complex roots lie in the open left and in the open right half-plane. Then there are
 an idempotent `P` commuting with `A`, with range `ker pₛ(A)` and complementary range
 `ker pᵤ(A)`, and constants `K, α > 0` such that the flow of `A` contracts the range of `P` in
 forward time and the kernel of `P` in backward time:
 `‖exp (t • A) (P v)‖ ≤ K * exp (-α t) * ‖v‖` for `t ≥ 0` and
 `‖exp (t • A) (v - P v)‖ ≤ K * exp (α t) * ‖v‖` for `t ≤ 0`. -/
 theorem exists_projection_exponential_bounds_of_aeval_mul_eq_zero (A : E →L[ℝ] E)
-    {ps pu : ℝ[X]} (hp : aeval A (ps * pu) = 0) (hcop : IsCoprime ps pu)
+    {ps pu : ℝ[X]} (hp : aeval A (ps * pu) = 0)
     (hps : ∀ z : ℂ, aeval z ps = 0 → z.re < 0) (hpu : ∀ z : ℂ, aeval z pu = 0 → 0 < z.re) :
     ∃ P : E →L[ℝ] E, IsIdempotentElem P ∧ Commute A P ∧
       P.range = LinearMap.ker (aeval (A : E →ₗ[ℝ] E) ps) ∧
@@ -327,7 +327,9 @@ theorem exists_projection_exponential_bounds_of_aeval_mul_eq_zero (A : E →L[�
       ∃ K α : ℝ≥0, 0 < K ∧ 0 < α ∧
       (∀ t : ℝ, 0 ≤ t → ∀ v : E, ‖exp (t • A) (P v)‖ ≤ K * Real.exp (-α * t) * ‖v‖) ∧
       (∀ t : ℝ, t ≤ 0 → ∀ v : E, ‖exp (t • A) (v - P v)‖ ≤ K * Real.exp (α * t) * ‖v‖) := by
-  obtain ⟨a, b, hab⟩ := hcop
+  -- The factors are coprime, as no complex root lies in both half-planes.
+  obtain ⟨a, b, hab⟩ := (isCoprime_iff_aeval_ne_zero_of_isAlgClosed ℝ ℂ ps pu).2 fun z ↦
+    or_iff_not_imp_left.2 fun hz hz' ↦ (hps z (not_not.1 hz)).not_gt (hpu z hz')
   -- The Bézout identity `a pₛ + b pᵤ = 1` gives the projection `P = (b pᵤ)(A)` onto `ker pₛ(A)`
   -- along `ker pᵤ(A)`, with complement `1 - P = (a pₛ)(A)`.
   set P : E →L[ℝ] E := aeval A (b * pu) with hPdef
@@ -391,9 +393,9 @@ theorem exists_projection_exponential_bounds_of_aeval_eq_zero (A : E →L[ℝ] E
     ∃ P : E →L[ℝ] E, IsIdempotentElem P ∧ Commute A P ∧ ∃ K α : ℝ≥0, 0 < K ∧ 0 < α ∧
       (∀ t : ℝ, 0 ≤ t → ∀ v : E, ‖exp (t • A) (P v)‖ ≤ K * Real.exp (-α * t) * ‖v‖) ∧
       (∀ t : ℝ, t ≤ 0 → ∀ v : E, ‖exp (t • A) (v - P v)‖ ≤ K * Real.exp (α * t) * ‖v‖) := by
-  obtain ⟨ps, pu, hcop, hmul, hps, hpu⟩ := p.exists_isCoprime_mul_eq_of_re_ne_zero hroots
+  obtain ⟨ps, pu, -, hmul, hps, hpu⟩ := p.exists_isCoprime_mul_eq_of_re_ne_zero hroots
   obtain ⟨P, hP, hAP, -, -, h⟩ :=
-    A.exists_projection_exponential_bounds_of_aeval_mul_eq_zero (hmul ▸ hp) hcop hps hpu
+    A.exists_projection_exponential_bounds_of_aeval_mul_eq_zero (hmul ▸ hp) hps hpu
   exact ⟨P, hP, hAP, h⟩
 
 /-- **Exponential dichotomy for a hyperbolic operator**, in terms of the characteristic
