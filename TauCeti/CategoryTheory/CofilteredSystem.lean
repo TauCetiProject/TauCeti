@@ -8,7 +8,7 @@ module
 public import Mathlib.CategoryTheory.CofilteredSystem
 
 /-!
-# Cofiltered systems of finite sets with finitely many sections
+# Projections from the sections of a cofiltered system
 
 Let `F : J ⥤ Type v` be a cofiltered system and `L = F.sections` its set of sections, the inverse
 limit. Mathlib's `CategoryTheory.Functor.eventualRange` at `j` is the intersection of the images
@@ -123,7 +123,7 @@ the value at `j` of `g` is a transition map after restriction to a stage below `
 theorem exists_eval_section_apply_map_eq_map [IsCofilteredOrEmpty J] [∀ j, Finite (F.obj j)]
     {i k₀ : J} {b : i ⟶ k₀} (hinj : Injective fun s : F.sections ↦ s.val k₀)
     {g : F.obj i → F.sections} (hg : ∀ y, (g y).val k₀ = F.map b y) (j : J) :
-    ∃ (k : J) (a : k ⟶ i) (c : k ⟶ j), ∀ y, (g (F.map a y)).val j = F.map c y := by
+    ∃ (k : J) (a : k ⟶ i) (c : k ⟶ j), ∀ y : F.obj k, (g (F.map a y)).val j = F.map c y := by
   -- Go below `j` and `k₀` to a stage `k'`, and to a stage `i'` whose image in `F.obj k'` consists
   -- of values of sections.
   obtain ⟨k', p, q, -⟩ := IsCofilteredOrEmpty.cone_objs j k₀
