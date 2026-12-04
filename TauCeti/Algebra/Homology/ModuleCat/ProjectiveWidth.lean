@@ -26,9 +26,7 @@ let `k` and `l` be integers. Then `K` is homotopy equivalent to a complex
 degrees `< k` and the dual complex `Hom(K, R)` is exact in degrees `> l`. The ring need not be
 commutative, and `k ≤ l` is not needed: for `l < k` both conditions say that `K` is contractible.
 One-sidedly, `K` is exact in degrees `< k` if and only if it is homotopy equivalent to a bounded
-complex of finitely generated projective modules which vanishes in degrees `< k`; this one-sided
-statement is adapted from
-[TauCetiProject/TauCeti#44576](https://github.com/TauCetiProject/TauCeti/pull/44576).
+complex of finitely generated projective modules which vanishes in degrees `< k`.
 
 The lower end of `K` is cut off by `ChainComplex.exists_homotopyEquiv_of_exactAt_lt`. For the
 upper end, exactness of `Hom(K, R)` in degree `j` says that every linear form on `Kⱼ` killed by the
@@ -54,6 +52,8 @@ exact in degrees `> l` and `Qₗ` is finitely generated projective, so
 * B. Calmès, E. Dotto, Y. Harpaz, F. Hebestreit, M. Land, K. Moi, D. Nardin, T. Nikolaus and
   W. Steimle, *Hermitian K-theory for stable ∞-categories III: Grothendieck–Witt groups of rings*,
   arXiv:2009.07225v4, Lemma 1.1.6.
+* @sqrt-of-2, [Tau Ceti PR #44576](https://github.com/TauCetiProject/TauCeti/pull/44576): the
+  one-sided statement is adapted from it.
 -/
 
 public section
@@ -72,7 +72,7 @@ private lemma isSplitMono_fromOpcycles (K : ChainComplex (ModuleCat.{u} R) ℤ) 
     [Module.Finite R (K.opcycles j)] [Module.Projective R (K.opcycles j)]
     (hK : (K.linearYonedaObj ℤ (ModuleCat.of R R)).ExactAt j) :
     IsSplitMono (K.fromOpcycles j (j - 1)) := by
-  rw [exactAt_linearYonedaObj_iff] at hK
+  rw [K.exactAt_linearYonedaObj_iff ℤ _ (sub_add_cancel j 1) rfl] at hK
   -- Every linear form on `Qⱼ` extends along `Qⱼ ⟶ Kⱼ₋₁`: it is a form on `Kⱼ` killed by the
   -- differential from `Kⱼ₊₁`, so it factors through the differential to `Kⱼ₋₁`.
   obtain ⟨g, hg⟩ := (K.fromOpcycles j (j - 1)).hom.exists_leftInverse_of_surjective_comp

@@ -14,6 +14,7 @@ import Mathlib.Algebra.Homology.HomotopyCategory.KProjective
 import TauCeti.Algebra.Homology.Embedding.CochainComplex
 import TauCeti.Algebra.Homology.Embedding.Regrade
 import TauCeti.Algebra.Homology.Embedding.Restriction.Homotopy
+import TauCeti.Algebra.Homology.Embedding.TruncLE
 import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 import TauCeti.Algebra.Homology.HomologicalComplex.Projective.Cycles
 
@@ -43,14 +44,10 @@ In both cases the terms of the truncation are retracts of those of `K`
 Regraded as chain complexes, these results remove an exact lower or upper end of a chain complex
 up to homotopy equivalence (`ChainComplex.exists_homotopyEquiv_of_exactAt_lt` and
 `ChainComplex.exists_homotopyEquiv_of_exactAt_gt`), keeping the other terms up to retracts. For
-complexes of modules this preserves finite generation and projectivity of the terms. The splitting
-of the cycles, the description of the truncated terms as retracts and the regrading argument are
-adapted from [TauCetiProject/TauCeti#44576](https://github.com/TauCetiProject/TauCeti/pull/44576).
+complexes of modules this preserves finite generation and projectivity of the terms.
 
 ## Main results
 
-* `HomologicalComplex.isIso_πTruncGE_f`, `HomologicalComplex.isIso_ιTruncLE_f`: away from the
-  boundary, the comparison maps of the canonical truncations are isomorphisms in each degree.
 * `CochainComplex.projective_cycles_of_isLE`: the cycles of a bounded above complex exact and
   projective above `n` are projective above `n`.
 * `CochainComplex.homotopyEquivalences_ιTruncLE_of_projective` and
@@ -64,34 +61,14 @@ adapted from [TauCetiProject/TauCeti#44576](https://github.com/TauCetiProject/Ta
 * B. Calmès, E. Dotto, Y. Harpaz, F. Hebestreit, M. Land, K. Moi, D. Nardin, T. Nikolaus and
   W. Steimle, *Hermitian K-theory for stable ∞-categories III: Grothendieck–Witt groups of rings*,
   arXiv:2009.07225v4, proof of Lemma 1.1.6.
+* @sqrt-of-2, [Tau Ceti PR #44576](https://github.com/TauCetiProject/TauCeti/pull/44576): the
+  splitting of the cycles, the regrading step and the retract description of the truncated terms
+  are adapted from it (its truncation lemmas assumed every term projective).
 -/
 
 public section
 
 open CategoryTheory Limits
-
-namespace HomologicalComplex
-
-variable {C : Type*} [Category* C] [HasZeroMorphisms C] [HasZeroObject C]
-  {ι ι' : Type*} {c : ComplexShape ι} {c' : ComplexShape ι'}
-  (K : HomologicalComplex C c') (e : c.Embedding c') [∀ i', K.HasHomology i']
-
-/-- Away from the boundary of `e`, the projection `K ⟶ K.truncGE e` onto the canonical truncation
-is an isomorphism in each degree. -/
-lemma isIso_πTruncGE_f [e.IsTruncGE] {i : ι} {i' : ι'} (hi' : e.f i = i')
-    (hi : ¬ e.BoundaryGE i) : IsIso ((K.πTruncGE e).f i') := by
-  rw [πTruncGE, e.isIso_liftExtend_f_iff _ _ hi']
-  exact K.isIso_restrictionToTruncGE' e i hi
-
-/-- Away from the boundary of `e`, the inclusion `K.truncLE e ⟶ K` of the canonical truncation is
-an isomorphism in each degree. -/
-lemma isIso_ιTruncLE_f [e.IsTruncLE] {i : ι} {i' : ι'} (hi' : e.f i = i')
-    (hi : ¬ e.BoundaryLE i) : IsIso ((K.ιTruncLE e).f i') := by
-  -- The inclusion is defined as the opposite of the projection for the opposite complex.
-  have := K.op.isIso_πTruncGE_f e.op hi' (by simpa using hi)
-  exact inferInstanceAs (IsIso ((K.op.πTruncGE e.op).f i').unop)
-
-end HomologicalComplex
 
 namespace CochainComplex
 
@@ -143,15 +120,6 @@ theorem nonempty_retract_truncGEX (n i : ℤ) [IsSplitEpi (K.pOpcycles n)] :
       ⟨section_ (K.pOpcycles i), K.pOpcycles i, IsSplitEpi.id _⟩⟩
   · exact ⟨.ofIso (K.truncGEXIso n i hi)⟩
 
-/-- The cokernel of the inclusion `K.truncLE n ⟶ K` is a quotient of `K`, so it vanishes where `K`
-does. -/
-private lemma isStrictlyLE_shortComplexTruncLE_X₃ (n b : ℤ) [K.IsStrictlyLE b] :
-    (K.shortComplexTruncLE n).X₃.IsStrictlyLE b :=
-  ((K.shortComplexTruncLE n).X₃.isStrictlyLE_iff b).2 fun i hi ↦
-    have := ((shortExact_iff_degreewise_shortExact _).1
-      (K.shortComplexTruncLE_shortExact n) i).epi_g
-    (K.isZero_of_isStrictlyLE b i hi).of_epi ((K.shortComplexTruncLE n).g.f i)
-
 /-- The cokernel of the inclusion `K.truncLE n ⟶ K` has projective terms when `K` is strictly
 bounded above, exact in degrees `> n` and projective in degrees `> n`. -/
 private lemma projective_shortComplexTruncLE_X₃_X (n b : ℤ) [K.IsStrictlyLE b] [K.IsLE n]
@@ -172,8 +140,9 @@ private lemma projective_shortComplexTruncLE_X₃_X (n b : ℤ) [K.IsStrictlyLE 
   obtain hi | rfl | hi := lt_trichotomy i n
   · exact (hlow i hi).projective
   · -- In degree `n` the term of `T` is its object of cycles in degree `n + 1`, since `T` is
-    -- acyclic and vanishes below `n`.
-    have := K.isStrictlyLE_shortComplexTruncLE_X₃ i b
+    -- acyclic and vanishes below `n`; it is a quotient of `K`, so it vanishes above `b`.
+    have := (K.shortComplexTruncLE_shortExact i).epi_g
+    have := isStrictlyLE_of_epi (K := K) (K.shortComplexTruncLE i).g b
     have : T.IsLE i := (T.isLE_iff i).2 fun j _ ↦ hT j
     have := T.projective_cycles_of_isLE i b hP' (lt_add_one i)
     have := T.isIso_homologyπ (i - 1) i (by simp) ((hlow (i - 1) (by lia)).eq_of_src _ _)
@@ -193,8 +162,10 @@ theorem homotopyEquivalences_ιTruncLE_of_projective (n b : ℤ) [K.IsStrictlyLE
     (K.shortComplexTruncLE_shortExact n) i
   have hP₃ (i : ℤ) : Projective (S.map (eval C (.up ℤ) i)).X₃ :=
     K.projective_shortComplexTruncLE_X₃_X n b hP i
-  -- The cokernel is a bounded above complex of projectives, hence K-projective.
-  have := K.isStrictlyLE_shortComplexTruncLE_X₃ n b
+  -- The cokernel is a quotient of `K`, so a bounded above complex of projectives, hence
+  -- K-projective.
+  have := (K.shortComplexTruncLE_shortExact n).epi_g
+  have := isStrictlyLE_of_epi (K := K) S.g b
   have : ∀ i, Projective (S.X₃.X i) := hP₃
   have := isKProjective_of_projective S.X₃ b
   have : QuasiIso S.f := inferInstanceAs (QuasiIso (K.ιTruncLE n))
