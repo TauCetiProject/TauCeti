@@ -16,22 +16,24 @@ import TauCeti.RingTheory.Ideal.Height
 
 A point of a scheme has codimension one when its coheight for the specialization order is one,
 equivalently when it is the generic point of an irreducible closed subset of codimension one.
-This file introduces the subtype of such points and records two facts about them that do not
-mention any further structure: a codimension-one point has no codimension-one generization other
-than itself, and, for an irreducible scheme with Noetherian underlying space, a nonempty open
-subset contains all but finitely many codimension-one points. The second fact is deduced from
+This file introduces the subtype of such points. A codimension-one point has no codimension-one
+generization other than itself. This identifies the codimension-one points in a union of prime
+divisors as their generic points. For an irreducible scheme with Noetherian underlying space,
+a nonempty open subset contains all but finitely many codimension-one points, by
 Mathlib's `NoetherianSpace.finite_coheight_one_of_closure_ne_univ` applied to the closed
 complement.
 
 Codimension-one points index prime divisors, and they arise as centres of places of the function
-field; this file holds only the common definition and these two facts, independent of either
-theory.
+field. The common definition and facts in this file are independent of either theory.
 
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.CodimensionOnePoint`: the codimension-one points of a scheme.
 * `TauCeti.AlgebraicGeometry.CodimensionOnePoint.eq_of_specializes`: a codimension-one
   generization of a codimension-one point is equal to it.
+* `TauCeti.AlgebraicGeometry.CodimensionOnePoint.notMem_iff_mem_range_of_compl_eq_iUnion_closure`:
+  if the complement of an open is a union of prime divisors, its codimension-one points are their
+  generic points.
 * `TauCeti.AlgebraicGeometry.CodimensionOnePoint.finite_setOfPred_notMem`: a nonempty open of an
   irreducible scheme with Noetherian underlying space misses only finitely many codimension-one
   points.
@@ -69,6 +71,23 @@ lemma eq_of_specializes {X : Scheme.{u}} {x y : CodimensionOnePoint X}
   have := coheight_add_one_le <|
     lt_of_le_not_ge (Scheme.le_iff_specializes.mpr h) (mt Scheme.le_iff_specializes.mp hxy)
   norm_num [x.property, y.property] at this
+
+/-- A codimension-one point lies outside an open subset `U` exactly when it is the generic point
+of one of the prime divisors `closure {Dᵢ}` whose union is the complement of `U`. -/
+theorem notMem_iff_mem_range_of_compl_eq_iUnion_closure {X : Scheme.{u}} {U : X.Opens} {ι : Type*}
+    {D : ι → CodimensionOnePoint X} (h : (U : Set X)ᶜ = ⋃ i, closure {(D i : X)})
+    (x : CodimensionOnePoint X) : (x : X) ∉ U ↔ x ∈ Set.range D := by
+  constructor
+  · intro hx
+    have hx' : (x : X) ∈ (U : Set X)ᶜ := hx
+    rw [h, Set.mem_iUnion] at hx'
+    obtain ⟨i, hi⟩ := hx'
+    exact ⟨i, eq_of_specializes (specializes_iff_mem_closure.mpr hi)⟩
+  · rintro ⟨i, rfl⟩
+    have hi : (D i : X) ∈ ⋃ j, closure {(D j : X)} :=
+      Set.mem_iUnion.mpr ⟨i, subset_closure rfl⟩
+    rw [← h] at hi
+    exact hi
 
 /-- A nonempty open subset of an irreducible scheme with Noetherian underlying space contains all
 but finitely many codimension-one points. -/
