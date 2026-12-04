@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Convex.StdSimplex.ProbabilitySimplex
 public import Mathlib.Algebra.Order.Group.PosPart
 import Mathlib.Algebra.BigOperators.Field
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import TauCeti.Algebra.Order.BigOperators.Sum.PosPart
 
 /-!
 # Regret matching
@@ -49,17 +49,13 @@ theorem rmStrategy_of_pos {R : ι → ℝ} (h : 0 < ∑ j, (R j)⁺) (i : ι) :
     rmStrategy R i = (R i)⁺ / ∑ j, (R j)⁺ :=
   (rmStrategy_eq_ite R i).trans (ite_eq_left h)
 
-/-- The total positive regret is positive exactly when some action has positive regret. -/
-theorem sum_posPart_pos_iff (R : ι → ℝ) : 0 < ∑ j, (R j)⁺ ↔ ∃ j, 0 < R j := by
-  simpa only [Finset.mem_univ, true_and, posPart_pos_iff] using
-    (Finset.sum_pos_iff_of_nonneg (s := Finset.univ) (fun j _ ↦ posPart_nonneg (R j)))
-
 /-- When every regret score is nonpositive, `rmStrategy R` assigns equal weight to all actions. -/
 @[simp]
 theorem rmStrategy_of_forall_nonpos {R : ι → ℝ} (h : ∀ j, R j ≤ 0) :
     rmStrategy R = fun _ ↦ (Fintype.card ι : ℝ)⁻¹ := by
   have hn : ¬ 0 < ∑ j, (R j)⁺ := by
-    simpa only [sum_posPart_pos_iff, not_exists, not_lt] using h
+    simpa only [Finset.sum_posPart_pos_iff, Finset.mem_univ, true_and, not_exists, not_lt]
+      using h
   funext i
   exact (rmStrategy_eq_ite R i).trans (ite_eq_right hn)
 
@@ -71,7 +67,8 @@ theorem rmStrategy_mem_simplex [Nonempty ι] (R : ι → ℝ) : rmStrategy R ∈
     refine ⟨fun i ↦ div_nonneg (posPart_nonneg (R i)) h.le, ?_⟩
     rw [← Finset.sum_div, div_self h.ne']
   · have hn : ∀ j, R j ≤ 0 := by
-      simpa only [sum_posPart_pos_iff, not_exists, not_lt] using h
+      simpa only [Finset.sum_posPart_pos_iff, Finset.mem_univ, true_and, not_exists, not_lt]
+        using h
     rw [rmStrategy_of_forall_nonpos hn]
     exact const_inv_card_mem_simplex
 
