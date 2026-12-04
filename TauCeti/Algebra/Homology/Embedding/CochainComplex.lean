@@ -90,17 +90,29 @@ lemma isZero_truncLE_X_of_ne (n : ℤ) [K.IsStrictlyGE n] (i : ℤ) (hi : i ≠ 
   · exact (K.truncLE n).isZero_of_isStrictlyGE n i hi
   · exact (K.truncLE n).isZero_of_isStrictlyLE n i hi
 
+/-- The cycles of the canonical truncation `K.truncLE n` in degree `n` are its whole degree `n`
+term when `K` is strictly bounded below by `n`, since its degree `n + 1` term vanishes. -/
+instance isIso_truncLE_iCycles (n : ℤ) [K.IsStrictlyGE n] : IsIso ((K.truncLE n).iCycles n) :=
+  (K.truncLE n).isIso_iCycles n (n + 1) (by simp)
+    ((K.isZero_truncLE_X_of_ne n (n + 1) (by omega)).eq_of_tgt _ _)
+
 /-- The degree `n` term of the canonical truncation `K.truncLE n` of a complex strictly bounded
 below by `n` is the cohomology `K.homology n`: it is concentrated in degree `n`, and the
 truncation does not change the cohomology in degree `n`. -/
 noncomputable def truncLEXIsoHomology (n : ℤ) [K.IsStrictlyGE n] :
     (K.truncLE n).X n ≅ K.homology n :=
-  have := (K.truncLE n).isIso_iCycles n (n + 1) (by simp)
-    ((K.isZero_truncLE_X_of_ne n (n + 1) (by omega)).eq_of_tgt _ _)
   have := (K.truncLE n).isIso_homologyπ (n - 1) n (by simp)
     ((K.isZero_truncLE_X_of_ne n (n - 1) (by omega)).eq_of_src _ _)
   (asIso ((K.truncLE n).iCycles n)).symm ≪≫ asIso ((K.truncLE n).homologyπ n) ≪≫
     asIso (HomologicalComplex.homologyMap (K.ιTruncLE n) n)
+
+/-- On cycles, `CochainComplex.truncLEXIsoHomology` is the projection to cohomology followed by
+the map induced on cohomology by the truncation morphism `K.ιTruncLE n`. -/
+@[reassoc (attr := simp)]
+lemma iCycles_truncLEXIsoHomology_hom (n : ℤ) [K.IsStrictlyGE n] :
+    (K.truncLE n).iCycles n ≫ (K.truncLEXIsoHomology n).hom =
+      (K.truncLE n).homologyπ n ≫ HomologicalComplex.homologyMap (K.ιTruncLE n) n := by
+  simp [truncLEXIsoHomology]
 
 /-- The isomorphism `CochainComplex.truncLEXIsoHomology` is natural. -/
 @[reassoc]
@@ -108,11 +120,8 @@ lemma truncLEXIsoHomology_hom_naturality {L : CochainComplex A ℤ} [∀ i, L.Ha
     (φ : K ⟶ L) (n : ℤ) [K.IsStrictlyGE n] [L.IsStrictlyGE n] :
     (truncLEMap φ n).f n ≫ (L.truncLEXIsoHomology n).hom =
       (K.truncLEXIsoHomology n).hom ≫ HomologicalComplex.homologyMap φ n := by
-  have := (K.truncLE n).isIso_iCycles n (n + 1) (by simp)
-    ((K.isZero_truncLE_X_of_ne n (n + 1) (by omega)).eq_of_tgt _ _)
   rw [← cancel_epi ((K.truncLE n).iCycles n)]
-  simp [truncLEXIsoHomology, ← HomologicalComplex.cyclesMap_i_assoc,
-    ← HomologicalComplex.cyclesMap_comp_assoc]
+  simp [← HomologicalComplex.cyclesMap_i_assoc, ← HomologicalComplex.cyclesMap_comp_assoc]
 
 end Truncation
 
@@ -131,8 +140,9 @@ instance isStrictlyGE_shortComplexTruncLE_X₃ (m n : ℤ) [K.IsStrictlyGE m] :
     (K.shortComplexTruncLE n).X₃.IsStrictlyGE m := by
   rw [isStrictlyGE_iff]
   intro i hi
-  exact @IsZero.of_epi _ _ _ _ _ _ ((K.shortComplexTruncLE_shortExact n).map_of_exact
-    (HomologicalComplex.eval C (ComplexShape.up ℤ) i)).epi_g (K.isZero_of_isStrictlyGE m i hi)
+  have := ((K.shortComplexTruncLE_shortExact n).map_of_exact
+    (HomologicalComplex.eval C (ComplexShape.up ℤ) i)).epi_g
+  exact IsZero.of_epi ((K.shortComplexTruncLE n).g.f i) (K.isZero_of_isStrictlyGE m i hi)
 
 end Abelian
 

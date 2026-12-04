@@ -46,7 +46,8 @@ does not change the total complex in these degrees.
   when the latter is split in each bidegree.
 * `HomologicalComplex₂.shiftIsoTotalOfIsZero`, `HomologicalComplex₂.acyclic_total_of_isZero`: the
   total complex of a double complex concentrated in one column is that column, shifted, naturally
-  (`HomologicalComplex₂.shiftIsoTotalOfIsZero_hom_naturality`), so it is acyclic when that column
+  (`HomologicalComplex₂.shiftIsoTotalOfIsZero_hom_naturality`,
+  `HomologicalComplex₂.shiftIsoTotalOfIsZero_inv_naturality`), so it is acyclic when that column
   is.
 * `HomologicalComplex₂.isIso_total_map_ιStupidTrunc_f`,
   `HomologicalComplex₂.isIso_total_map_πStupidTrunc_f`: brutally truncating a double complex in
@@ -243,6 +244,19 @@ lemma shiftIsoTotalOfIsZero_hom_naturality
   ext n
   simp only [HomologicalComplex.comp_f, shiftIsoTotalOfIsZero_hom_f,
     CochainComplex.shiftFunctor_map_f', ιTotal_map]
+
+omit [L.HasTotal (ComplexShape.up ℤ)] in
+/-- The inverse of the isomorphism `shiftIsoTotalOfIsZero` is natural in double complexes
+concentrated in the column `c`. -/
+@[reassoc]
+lemma shiftIsoTotalOfIsZero_inv_naturality
+    {K : HomologicalComplex₂ C (ComplexShape.up ℤ) (ComplexShape.up ℤ)}
+    [K.HasTotal (ComplexShape.up ℤ)] [L.HasTotal (ComplexShape.up ℤ)]
+    (hK : ∀ p, p ≠ c → IsZero (K.X p)) (f : K ⟶ L) :
+    total.map f (ComplexShape.up ℤ) ≫ (L.shiftIsoTotalOfIsZero c hL).inv =
+      (K.shiftIsoTotalOfIsZero c hK).inv ≫ (f.f c)⟦-c⟧' := by
+  rw [Iso.comp_inv_eq, Category.assoc, shiftIsoTotalOfIsZero_hom_naturality L c hL hK,
+    Iso.inv_hom_id_assoc]
 
 include hL in
 /-- The total complex of a double complex concentrated in the column `c` is acyclic when that

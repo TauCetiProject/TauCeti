@@ -77,8 +77,12 @@ private lemma isZero_cechCohomology_obj_truncGE_truncLEShortComplex_X₃
     ((ComplexShape.embeddingUpIntGE (c + 1)).πTruncGENatTrans A))
       (HomologicalComplex.homologyFunctor A (ComplexShape.up ℤ) q)
   -- the cokernel is exact in degrees at most `c`, so its truncation is a quasi-isomorphism
-  have (X : Cᵒᵖ) : IsIso (π.app X) :=
-    inferInstanceAs (IsIso (HomologicalComplex.homologyMap ((S.X₃.obj X).πTruncGE _) q))
+  have (X : Cᵒᵖ) : IsIso (π.app X) := by
+    simp only [π, Functor.whiskerRight_app, Functor.whiskerLeft_app,
+      ComplexShape.Embedding.πTruncGENatTrans_app, HomologicalComplex.homologyFunctor_map]
+    have := ((S.X₃.obj X).quasiIso_πTruncGE_iff_isSupported
+      (ComplexShape.embeddingUpIntGE (c + 1))).2 inferInstance
+    infer_instance
   have := NatIso.isIso_of_isIso_app π
   refine IsZero.of_iso ?_ ((cechCohomology A E hE m).mapIso (asIso π).symm)
   by_cases hqc : c < q
@@ -149,7 +153,9 @@ private lemma isZero_cechHypercohomology_obj_of_lt_add (d : ℕ) :
       ((S.X₃.obj X).truncGE (c + 1)).isZero_of_isStrictlyGE (c + 1) q hq
     have := isIso_cechHypercohomology_map_of_quasiIso E hE π c
       (fun X q hq ↦ (S.X₃.obj X).isZero_of_isStrictlyGE c q hq) (fun X q hq ↦ hge X q (by omega))
-      (fun X ↦ inferInstanceAs (QuasiIso ((S.X₃.obj X).πTruncGE _))) n
+      (fun X ↦ by
+        simp only [π, Functor.whiskerLeft_app, ComplexShape.Embedding.πTruncGENatTrans_app]
+        exact ((S.X₃.obj X).quasiIso_πTruncGE_iff_isSupported _).2 inferInstance) n
     have h₃ : IsZero ((cechHypercohomology A E hE n).obj S.X₃) :=
       (ih _ (c + 1) hge (isZero_cechCohomology_obj_truncGE_truncLEShortComplex_X₃ E hE M c hH)
         n (by omega)).of_iso (asIso ((cechHypercohomology A E hE n).map π))

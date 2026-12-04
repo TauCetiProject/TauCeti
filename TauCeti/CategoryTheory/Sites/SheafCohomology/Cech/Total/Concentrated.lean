@@ -89,24 +89,13 @@ lemma cechTotalComplexMap_comp_cechTotalComplexIsoOfIsZero_hom
         (HomologicalComplex.extendMap
           (cechComplexMap (P ⋙ HomologicalComplex.eval A (ComplexShape.up ℤ) k) φ)
             ComplexShape.embeddingUpNat)⟦-k⟧' := by
-  let g := HomologicalComplex.extendMap (cechComplexMap P φ) ComplexShape.embeddingUpNat
-  have hflip : total.map g (ComplexShape.up ℤ) ≫
-      (HomologicalComplex₂.totalFlipIso
-        (((cechComplexFunctor U).obj P).extend ComplexShape.embeddingUpNat) _).inv =
-        (HomologicalComplex₂.totalFlipIso
-          (((cechComplexFunctor V).obj P).extend ComplexShape.embeddingUpNat) _).inv ≫
-          total.map ((flipFunctor A _ _).map g) (ComplexShape.up ℤ) := by
-    rw [Iso.comp_inv_eq, Category.assoc, total_map_flip_totalFlipIso_hom, Iso.inv_hom_id_assoc]
   simp only [cechTotalComplexIsoOfIsZero, Iso.trans_hom, Iso.symm_hom, Functor.mapIso_hom,
-    cechTotalComplexMap_def]
-  have hshift := shiftIsoTotalOfIsZero_hom_naturality ((flipFunctor A _ _).obj
-    (((cechComplexFunctor U).obj P).extend ComplexShape.embeddingUpNat)) k
-    (isZero_flip_extend_cechComplexFunctor_obj_X U P k hP)
-    (isZero_flip_extend_cechComplexFunctor_obj_X V P k hP) ((flipFunctor A _ _).map g)
-  rw [← Iso.eq_comp_inv, Category.assoc, ← Iso.inv_comp_eq] at hshift
-  rw [reassoc_of% hflip, reassoc_of% hshift.symm, ← Functor.map_comp,
-    extendedCechRowIso_hom_comp_cechComplexMap, Functor.map_comp, Category.assoc,
-    Category.assoc]
+    cechTotalComplexMap_def, total_map_totalFlipIso_inv_assoc, Category.assoc]
+  rw [shiftIsoTotalOfIsZero_inv_naturality_assoc ((flipFunctor A _ _).obj
+      (((cechComplexFunctor U).obj P).extend ComplexShape.embeddingUpNat)) k
+      (isZero_flip_extend_cechComplexFunctor_obj_X U P k hP)
+      (isZero_flip_extend_cechComplexFunctor_obj_X V P k hP),
+    ← Functor.map_comp, extendedCechRowIso_hom_comp_cechComplexMap, Functor.map_comp]
   simp only [HomologicalComplex₂.flipFunctor_obj]
 
 end FixedFamily
@@ -173,7 +162,9 @@ lemma cechHypercohomologyι_app_cechHypercohomologyIsoOfIsZero_hom (j : J) :
         (HomologicalComplex.extendHomologyIso _ ComplexShape.embeddingUpNat (j := m) rfl).hom ≫
         (cechCohomologyι E hE m j).app (P ⋙ HomologicalComplex.eval A (ComplexShape.up ℤ) k) := by
   rw [cechHypercohomologyι_app, cechCohomologyι_app]
-  -- the component of the natural isomorphism is the triple composite, up to associativity
+  -- the component of the natural isomorphism is the triple composite, up to associativity; its
+  -- endpoints are the objects of `cechHypercohomologyDiagram` and `cechCohomologyDiagram` only up
+  -- to unfolding these definitions, so the composite cannot be rewritten by `simp`
   exact (HasColimit.ι_isoOfNatIso_hom _ j).trans
     ((Category.assoc _ _ _).trans (congrArg _ (Category.assoc _ _ _)))
 

@@ -57,7 +57,8 @@ compares the homology sequences of these short exact sequences.
   are natural (`HomologicalComplex₂.rowZeroι_naturality`,
   `HomologicalComplex₂.dropRowZero_naturality`) along the morphisms
   `HomologicalComplex₂.rowsSuccMap` of the bicomplexes of rows `≥ 1`.
-* `HomologicalComplex₂.total_map_flip_totalFlipIso_hom`: naturality of the signed isomorphism
+* `HomologicalComplex₂.total_map_flip_totalFlipIso_hom`,
+  `HomologicalComplex₂.total_map_totalFlipIso_inv`: naturality of the signed isomorphism
   between the total complexes of a bicomplex and of its flip, for any total complex shape with a
   symmetry.
 * `HomologicalComplex₂.quasiIso_total_map_flip_iff`: a map of bicomplexes induces a
@@ -267,6 +268,13 @@ lemma total_map_flip_totalFlipIso_hom :
       (K.totalFlipIso c).hom ≫ total.map φ c := by
   ext j i₂ i₁ h
   simp [ιTotal_totalFlipIso_f_hom_assoc]
+
+/-- The inverse of the signed isomorphism `HomologicalComplex₂.totalFlipIso` is natural. -/
+@[reassoc]
+lemma total_map_totalFlipIso_inv :
+    total.map φ c ≫ (L.totalFlipIso c).inv =
+      (K.totalFlipIso c).inv ≫ total.map ((flipFunctor C c₁ c₂).map φ) c := by
+  rw [Iso.comp_inv_eq, Category.assoc, total_map_flip_totalFlipIso_hom, Iso.inv_hom_id_assoc]
 
 /-- A morphism of bicomplexes induces a quasi-isomorphism of total complexes if and only if its
 flip does. -/
