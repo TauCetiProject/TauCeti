@@ -170,7 +170,7 @@ theorem IsHypomorphic.ncard_edgeSet_eq {G H : SimpleGraph V} (h : G.IsHypomorphi
   have hsum :
       (∑ v : V, (G.induce ({v}ᶜ : Set V)).edgeSet.ncard) =
         ∑ v : V, (H.induce ({v}ᶜ : Set V)).edgeSet.ncard :=
-    Finset.sum_congr rfl fun v _ ↦ h.ncard_edgeSet_induce_compl_singleton_eq v
+    Fintype.sum_congr _ _ h.ncard_edgeSet_induce_compl_singleton_eq
   rw [G.sum_ncard_edgeSet_induce_compl_singleton,
     H.sum_ncard_edgeSet_induce_compl_singleton] at hsum
   exact Nat.eq_of_mul_eq_mul_left (by omega) hsum
