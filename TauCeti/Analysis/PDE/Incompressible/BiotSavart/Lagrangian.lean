@@ -248,7 +248,7 @@ private lemma lintegral_enorm_mul_edist_convolution_le_two_mul (hφ₁ : Measure
 `D = ∫ |ω₀ x| ‖φ₁ x - φ₂ x‖ dx` of the two families of positions, the velocities `uᵢ = ωᵢ ⋆ K`
 along them differ, in the mean weighted by `|ω₀|`, by
 `∫ |ω₀ x| ‖u₁ (φ₁ x) - u₂ (φ₂ x)‖ dx ≤ 14 (A + M) (A + 1) ℓ(D)`, with `ℓ(r) = r (1 + log⁺ r⁻¹)`.
-This is the estimate behind both the uniqueness and the construction of Lagrangian solutions. -/
+This is the estimate behind the uniqueness of Lagrangian solutions. -/
 theorem lintegral_enorm_mul_edist_convolution_biotSavartKernel_le (hφ₁ : MeasurePreserving φ₁)
     (hφ₂ : MeasurePreserving φ₂) (hω₁ : Integrable ω₁) (hω₂ : Integrable ω₂)
     (hA₁ : ∫ z, ‖ω₁ z‖ ≤ A) (hA₂ : ∫ z, ‖ω₂ z‖ ≤ A) (hM₁ : ∀ᵐ z, ‖ω₁ z‖ ≤ M)

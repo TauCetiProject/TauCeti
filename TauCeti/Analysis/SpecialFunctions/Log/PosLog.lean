@@ -129,9 +129,8 @@ theorem continuousOn_mul_one_add_posLog_inv :
     negMulLog_eq_neg, mul_neg]
 
 /-- The log-Lipschitz modulus `r * (1 + log⁺ r⁻¹)` lies below the affine function
-`(1 - log ε) * (r + ε)` for every `ε ∈ (0, 1]`. For `r ≥ ε` this bounds `log⁺ r⁻¹` by `-log ε`;
-for `r < ε` it is the monotonicity of the modulus on `[0, 1]`. Choosing `ε` as the mean of `r`
-against a finite measure gives a substitute for Jensen's inequality, although the modulus is not
+`(1 - log ε) * (r + ε)` for every `ε ∈ (0, 1]`. Choosing `ε = min D 1` for the weighted
+integral `D` of `r` gives a substitute for Jensen's inequality, although the modulus is not
 concave on `[0, ∞)`. -/
 theorem mul_one_add_posLog_inv_le {r ε : ℝ} (hr : 0 ≤ r) (hε : 0 < ε) (hε₁ : ε ≤ 1) :
     r * (1 + log⁺ r⁻¹) ≤ (1 - log ε) * (r + ε) := by
