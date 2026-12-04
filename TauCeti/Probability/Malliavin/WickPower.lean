@@ -48,11 +48,10 @@ theorem wickPower_of_norm_eq_zero [Norm H] (W : H → Ω → ℝ) (n : ℕ) {h :
 /-- At order zero the Wick power is the constant function one. -/
 @[simp]
 theorem wickPower_zero [Norm H] (W : H → Ω → ℝ) (h : H) : wickPower W 0 h = 1 := by
+  funext ω
   by_cases hh : ‖h‖ = 0
-  · rw [wickPower_of_norm_eq_zero W 0 hh, pow_zero]
-    rfl
-  · funext ω
-    simp only [wickPower_eq_eval_hermiteHeat W 0 hh, hermiteHeat_zero, Polynomial.eval_one,
+  · simp only [wickPower_of_norm_eq_zero W 0 hh, pow_zero, Pi.one_apply]
+  · simp only [wickPower_eq_eval_hermiteHeat W 0 hh, hermiteHeat_zero, Polynomial.eval_one,
       Pi.one_apply]
 
 /-- At order one and nonzero norm the Wick power is the original process coordinate. -/
@@ -72,6 +71,6 @@ theorem wickPower_eq_mul_hermite [Norm H] (W : H → Ω → ℝ) (n : ℕ) (h : 
     | zero => simp
     | succ n => simp only [zero_pow (Nat.succ_ne_zero n), zero_mul]
   · have hscale : ‖h‖ * (W h ω / ‖h‖) = W h ω := mul_div_cancel₀ _ hh
-    rw [wickPower_eq_eval_hermiteHeat W n hh, ← hscale, eval_hermiteHeat_sq_mul, hscale]
+    rw [wickPower_eq_eval_hermiteHeat W n hh, ← eval_hermiteHeat_sq_mul, hscale]
 
 end TauCeti
