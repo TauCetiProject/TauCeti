@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.SingularValues.RowDistance
+public import TauCeti.Analysis.Matrix.SpectralMeasure.SingularValues
 public import TauCeti.Probability.RandomMatrix.ColumnDistance.Truncation
 public import TauCeti.Probability.RandomMatrix.ShiftedMatrix
+import TauCeti.Analysis.Matrix.SpectralMeasure.LogarithmicTail
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.MeasureTheory.Measure.Real
 import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
 import TauCeti.Probability.ConditionalProbability
@@ -33,9 +36,11 @@ the smallest, are then eventually at least `√v / 16 · (i + 1) / (n + 1)` from
 The row distances discharge the hypothesis `hrow` of `Matrix.log_tail_zero_of_row_distances`, and
 the intermediate singular values discharge the linear lower bound in the hypothesis `hbound` of
 `Matrix.log_tail_zero_of_singularValues_lower_bounds`. Since
-`(n + 1)^(7/8) log (n + 1) / (n + 1) → 0`, together with a polynomial lower bound on the least
-singular value either one makes the logarithmic tails at zero of the singular-value measures of
-`A n` vanish, as Girko's hermitization requires.
+`(n + 1)^(7/8) log (n + 1) / (n + 1) → 0`, the only further input needed for the logarithmic tails
+at zero of the singular-value measures of `A n` to vanish, as Girko's hermitization requires, is
+a polynomial lower bound `(n + 1)^(-B)` on the least singular value. The file proves this
+reduction both for an almost-sure eventual bound and for a summable bound on the probabilities
+that the least singular value is smaller, the form given by least-singular-value tail estimates.
 
 No moment of `μ` is assumed. If `‖w‖²` is not `μ`-integrable, the Bochner integral `v` is zero and
 the bounds are trivial; the content is for laws of finite nonzero variance.
@@ -48,6 +53,14 @@ the bounds are trivial; the content is for laws of finite nonzero variance.
 * `TauCeti.Probability.ae_eventually_le_singularValues_rev_addInvSqrtCardSmulEntries`: almost
   surely, for all large `n`, the singular value of `A n` at index `i` counted from the smallest is
   at least `√v / 16 · (i + 1) / (n + 1)` whenever `i ≥ 4 ⌈(n + 1)^(7/8)⌉₊`.
+* `TauCeti.Probability.ae_log_tail_zero_singularValueMeasure_addInvSqrtCardSmulEntries`: if
+  `v > 0` and almost surely the least singular value of `A n` is eventually at least
+  `(n + 1)^(-B)`, then almost surely, for every `ε > 0` there is `a > 0` such that the integral
+  of `-log` over `(0, a)` against the singular-value measure of `A n` is eventually at most `ε`.
+* `ae_log_tail_zero_singularValueMeasure_addInvSqrtCardSmulEntries_of_measureReal_le`, in the
+  same namespace: the same conclusion when `v > 0` and the probability that the least singular
+  value of `A n` is less than `(n + 1)^(-B)` is eventually at most `b n` for a summable
+  sequence `b`.
 
 ## Implementation notes
 
@@ -384,5 +397,67 @@ theorem ae_eventually_le_singularValues_rev_addInvSqrtCardSmulEntries
   calc c / 16 * ((i : ℝ) + 1) / (n + 1) = c / 8 * ((i : ℝ) + 1) / (2 * (n + 1)) := by
         field_simp; ring
     _ ≤ _ := by simpa only [Nat.cast_succ] using h
+
+/-- **Logarithmic tails at zero for shifted matrices with i.i.d. entries.** Let `Y n` have i.i.d.
+entries of a law `μ` on `ℂ` of nonzero variance `v = ∫ ‖w - ∫ w dμ‖² dμ`, and let
+`A n = D n + (n + 1)^(-1/2) • Y n` for deterministic matrices `D n`; the arrays of different sizes
+may be coupled arbitrarily. Suppose that for some real `B`, almost surely the least singular value
+of `A n` is at least `(n + 1)^(-B)` for all large `n`. Then almost surely the logarithmic tails at
+zero of the singular-value measures of `A n` vanish: for every `ε > 0` there is `a > 0` such that
+`∫_{(0, a)} -log x` against the singular-value measure of `A n` is at most `ε` for all large `n`. -/
+theorem ae_log_tail_zero_singularValueMeasure_addInvSqrtCardSmulEntries
+    {Y : (n : ℕ) → Ω → Fin (n + 1) × Fin (n + 1) → ℂ}
+    (hY : ∀ n, HasLaw (Y n) (Measure.pi fun _ ↦ μ) P)
+    (D : ∀ n, Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ) (hv : 0 < ∫ w, ‖w - ∫ x, x ∂μ‖ ^ 2 ∂μ)
+    {B : ℝ} (hmin : ∀ᵐ ω ∂P, ∀ᶠ n : ℕ in atTop, ((n : ℝ) + 1) ^ (-B) ≤
+      ((D n).addInvSqrtCardSmulEntries (Y n ω)).toEuclideanLin.singularValues n) :
+    let A (n : ℕ) (ω : Ω) := (D n).addInvSqrtCardSmulEntries (Y n ω)
+    ∀ᵐ ω ∂P, ∀ ε : ℝ, 0 < ε → ∃ a > (0 : ℝ), ∀ᶠ n : ℕ in atTop,
+      ∫⁻ x in Ioo 0 a, ENNReal.ofReal (-Real.log x)
+        ∂((A n ω).singularValueMeasure : Measure ℝ) ≤ ENNReal.ofReal ε := by
+  intro A
+  -- The cutoff `2 ⌈(n + 1)^(7/8)⌉₊` of the row distances is `o((n + 1) / log (n + 1))`.
+  have hcut : Tendsto (fun n : ℕ ↦ ((2 * ⌈((n : ℝ) + 1) ^ (7 / 8 : ℝ)⌉₊ : ℕ) : ℝ) / (n + 1) *
+      Real.log (n + 1)) atTop (𝓝 0) := by
+    have h := ((Real.tendsto_natCeil_rpow_div_mul_log_atTop_nhds_zero (s := 7 / 8)
+      (by norm_num)).comp (tendsto_atTop_add_const_right atTop (1 : ℝ)
+        tendsto_natCast_atTop_atTop)).const_mul 2
+    rw [mul_zero] at h
+    refine h.congr fun n ↦ ?_
+    simp only [Function.comp_apply, Nat.cast_mul, Nat.cast_ofNat]
+    ring
+  filter_upwards [hmin, ae_eventually_le_infDist_row_span_addInvSqrtCardSmulEntries hY D]
+    with ω hmin hrow
+  refine log_tail_zero_of_row_distances (fun n ↦ A n ω)
+    (c := √(∫ w, ‖w - ∫ x, x ∂μ‖ ^ 2 ∂μ) / 8) (by positivity) hcut hmin ?_
+  filter_upwards [hrow] with n hn k hk _
+  exact ⟨Fin.castLEEmb (Nat.sub_le _ _), by simpa only [Fin.castLEEmb_apply] using hn k hk⟩
+
+/-- **Logarithmic tails at zero from a least-singular-value tail bound.** Let `Y n` have i.i.d.
+entries of a law `μ` on `ℂ` of nonzero variance `v = ∫ ‖w - ∫ w dμ‖² dμ`, and let
+`A n = D n + (n + 1)^(-1/2) • Y n` for deterministic matrices `D n`; the arrays of different sizes
+may be coupled arbitrarily. Suppose that for some real `B` and a summable sequence `b`, the
+probability that the least singular value of `A n` is less than `(n + 1)^(-B)` is at most `b n`
+for all large `n`; for instance `b n = (n + 1)^(-A)` with `A > 1`. Then almost surely the
+logarithmic tails at zero of the singular-value measures of `A n` vanish: for every `ε > 0` there
+is `a > 0` such that `∫_{(0, a)} -log x` against the singular-value measure of `A n` is at most
+`ε` for all large `n`. -/
+theorem ae_log_tail_zero_singularValueMeasure_addInvSqrtCardSmulEntries_of_measureReal_le
+    {Y : (n : ℕ) → Ω → Fin (n + 1) × Fin (n + 1) → ℂ}
+    (hY : ∀ n, HasLaw (Y n) (Measure.pi fun _ ↦ μ) P)
+    (D : ∀ n, Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ) (hv : 0 < ∫ w, ‖w - ∫ x, x ∂μ‖ ^ 2 ∂μ)
+    {B : ℝ} {b : ℕ → ℝ} (hb : Summable b)
+    (hmin : ∀ᶠ n : ℕ in atTop, P.real {ω | ((D n).addInvSqrtCardSmulEntries
+      (Y n ω)).toEuclideanLin.singularValues n < ((n : ℝ) + 1) ^ (-B)} ≤ b n) :
+    let A (n : ℕ) (ω : Ω) := (D n).addInvSqrtCardSmulEntries (Y n ω)
+    ∀ᵐ ω ∂P, ∀ ε : ℝ, 0 < ε → ∃ a > (0 : ℝ), ∀ᶠ n : ℕ in atTop,
+      ∫⁻ x in Ioo 0 a, ENNReal.ofReal (-Real.log x)
+        ∂((A n ω).singularValueMeasure : Measure ℝ) ≤ ENNReal.ofReal ε := by
+  have := (hY 0).isProbabilityMeasure
+  refine ae_log_tail_zero_singularValueMeasure_addInvSqrtCardSmulEntries hY D hv (B := B) ?_
+  filter_upwards [TauCeti.MeasureTheory.ae_eventually_notMem_of_eventually_measureReal_le hb hmin]
+    with ω hω
+  filter_upwards [hω] with n hn
+  exact not_lt.1 hn
 
 end TauCeti.Probability
