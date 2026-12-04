@@ -12,7 +12,6 @@ public import TauCeti.RingTheory.Prismatic.Orientation
 public import TauCeti.RingTheory.PowerSeries.Basic
 public import TauCeti.RingTheory.PowerSeries.DerivedComplete
 public import TauCeti.RingTheory.PowerSeries.Weierstrass.DistinguishedQuotient
-import TauCeti.RingTheory.Polynomial.Distinguished
 import TauCeti.RingTheory.Polynomial.Eisenstein.LocalRing
 
 /-!
@@ -30,10 +29,8 @@ prism conditions:
   `W(k)` is `p`-adically complete and the constant coefficient of `E` lies in `(p)`.
 
 The general construction is `TauCeti.Prism.ofIsDistinguished`. The prism is transversal, hence
-bounded: after scaling `E` by the inverse of its leading coefficient, a unit of `W(k)`, it is a
-distinguished polynomial (`Polynomial.IsWeaklyEisensteinAt.isDistinguishedAt_C_mul`), so `p` is a
-nonzerodivisor on `W(k)⟦u⟧ ⧸ (E)` by
-`Polynomial.IsDistinguishedAt.isLeftRegular_algebraMap_quotient_span_coe`.
+bounded: the leading coefficient of `E` is a unit of `W(k)`, so `p` is a nonzerodivisor on
+`W(k)⟦u⟧ ⧸ (E)` by `Polynomial.IsWeaklyEisensteinAt.isLeftRegular_algebraMap_quotient_span_coe`.
 
 ## Main definitions
 
@@ -45,8 +42,7 @@ nonzerodivisor on `W(k)⟦u⟧ ⧸ (E)` by
 * `TauCeti.Prism.breuilKisin_ideal`: the ideal of the Breuil–Kisin prism is `(E)`.
 * `TauCeti.Prism.isOrientable_breuilKisin`: it is orientable.
 * `TauCeti.Prism.isTransversal_breuilKisin`, `TauCeti.Prism.isBounded_breuilKisin`: it is
-  transversal (`p` is a nonzerodivisor on `W(k)⟦u⟧ ⧸ (E)`, by
-  `TauCeti.isLeftRegular_natCast_quotient_span_coe_of_isEisensteinAt`), hence bounded.
+  transversal (`p` is a nonzerodivisor on `W(k)⟦u⟧ ⧸ (E)`), hence bounded.
 
 ## References
 
@@ -70,23 +66,6 @@ variable {p : ℕ} [hp : Fact p.Prime] {k : Type*} [Field k] [CharP k p] [Perfec
   {E : Polynomial (WittVector p k)}
 
 variable (hE : E.IsEisensteinAt (Ideal.span {(p : WittVector p k)})) (hE₀ : 0 < E.natDegree)
-
-include hE in
-omit hE₀ in
-/-- `p` is a nonzerodivisor on `W(k)⟦u⟧ ⧸ (E)` for an Eisenstein polynomial `E` at `(p)` over a
-perfect field `k`. -/
-theorem isLeftRegular_natCast_quotient_span_coe_of_isEisensteinAt :
-    IsLeftRegular (p : (WittVector p k)⟦X⟧ ⧸ Ideal.span {(E : (WittVector p k)⟦X⟧)}) := by
-  have hE' : E.IsEisensteinAt (IsLocalRing.maximalIdeal (WittVector p k)) :=
-    (WittVector.irreducible p (k := k)).maximalIdeal_eq ▸ hE
-  obtain ⟨u, hu⟩ := hE'.isUnit_leadingCoeff
-  have hF := hE.isWeaklyEisensteinAt.isDistinguishedAt_C_mul (u := ↑u⁻¹) (by simp [← hu])
-  have hspan : Ideal.span {((Polynomial.C (↑u⁻¹ : WittVector p k) * E : Polynomial _) :
-      (WittVector p k)⟦X⟧)} = Ideal.span {(E : (WittVector p k)⟦X⟧)} := by
-    rw [Polynomial.coe_mul, Polynomial.coe_C, Ideal.span_singleton_mul_left_unit]
-    exact (Units.isUnit _).map PowerSeries.C
-  rw [← hspan, ← map_natCast (algebraMap (WittVector p k) _)]
-  exact hF.isLeftRegular_algebraMap_quotient_span_coe WittVector.isRegular_natCast
 
 namespace Prism
 
@@ -119,8 +98,11 @@ theorem isOrientable_breuilKisin : (breuilKisin hE hE₀).IsOrientable :=
 
 /-- **The Breuil–Kisin prism is transversal**: `p` is a nonzerodivisor on `W(k)⟦u⟧ ⧸ (E)`. -/
 theorem isTransversal_breuilKisin : (breuilKisin hE hE₀).IsTransversal := by
-  rw [isTransversal_iff, breuilKisin_ideal]
-  exact isLeftRegular_natCast_quotient_span_coe_of_isEisensteinAt hE
+  have hE' : E.IsEisensteinAt (IsLocalRing.maximalIdeal (WittVector p k)) :=
+    (WittVector.irreducible p (k := k)).maximalIdeal_eq ▸ hE
+  rw [isTransversal_iff, breuilKisin_ideal, ← map_natCast (algebraMap (WittVector p k) _)]
+  exact hE.isWeaklyEisensteinAt.isLeftRegular_algebraMap_quotient_span_coe
+    hE'.isUnit_leadingCoeff WittVector.isRegular_natCast
 
 /-- **The Breuil–Kisin prism is bounded.** -/
 theorem isBounded_breuilKisin : (breuilKisin hE hE₀).IsBounded :=
