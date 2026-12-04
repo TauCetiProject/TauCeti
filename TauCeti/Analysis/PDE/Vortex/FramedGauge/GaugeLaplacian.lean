@@ -202,8 +202,9 @@ theorem realSobolevGaugeLaplacian_realSubRef (hk : 2 ≤ k)
     have hu (a : Fin 4) : ⇑(inclusionLp (by positivity)
         (coordInclusion ℂ (k.cast_add_one_pos (α := ℝ)).le (x.realSubRef _) a)) =ᵐ[volume]
           fun z ↦ (((⇑x - referenceField f m) z a : ℝ) : ℂ) := by
-      rw [coordInclusion_apply, SobolevFieldSpace.coe_realSubRef]
-      simpa using SobolevFieldSpace.coeFn_inclusionLp_subRef (k.cast_add_one_pos (α := ℝ)).le x a
+      rw [coordInclusion_apply]
+      exact (SobolevFieldSpace.coeFn_inclusionLp_realSubRef
+        (k.cast_add_one_pos (α := ℝ)).le x a).trans (.of_forall fun z ↦ by simp)
     have hst : ((k + 2 : ℕ) : ℝ) = (k : ℝ) + 1 + 1 := by push_cast; ring
     have h₀ : (0 : ℝ) ≤ (k : ℝ) + 1 + 1 := by positivity
     have hv : ⇑(inclusionLp h₀
