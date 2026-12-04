@@ -7,24 +7,21 @@ module
 
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Jump
+public import TauCeti.RepresentationTheory.Coboundary
 import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
 import TauCeti.LinearAlgebra.Basis.Semilinear
 import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Subobject
 import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Twist
 
 /-!
-# Coboundary injectivity, coboundary torsion, and cyclotomic vanishing
+# Coboundary injectivity and cyclotomic vanishing for Hodge–Tate representations
 
-This file defines the linear coboundary map `Representation.coboundary` of a representation and
-establishes general reduction lemmas for coboundary injectivity, coboundary torsion, and
-cyclotomic-twist vanishing of submodules of `Γ → T` for Hodge–Tate representations without jump `0`.
+This file establishes general reduction lemmas for coboundary injectivity and cyclotomic-twist
+vanishing of submodules of `Γ → T` for Hodge–Tate representations without jump `0`, building on
+`Representation.coboundary` and `Representation.exists_coboundary_eq_smul_of_finrank_eq`.
 
 ## Main results
 
-* `Representation.coboundary`: the `R`-linear map `x ↦ (fun g ↦ ρ g x - x)`.
-* `PadicComplex.exists_coboundary_eq_smul_of_finrank_eq`: if `ρ.coboundary` is injective and
-  `Z ≤ (Γ → T)` is a finite `R`-submodule containing all coboundaries with
-  `finrank R Z = finrank R T`, then every `c ∈ Z` is torsion modulo coboundaries.
 * `PadicComplex.coboundary_injective_of_hodgeTateJump_zero`: when `hodgeTateJump j ρ γ 0 = 0`,
   `ρ.coboundary` is injective (`T^Γ = 0`).
 * `PadicComplex.apply_eq_zero_of_cyclotomic_of_ne_zero`: conditional vanishing for an arbitrary
@@ -46,42 +43,7 @@ public section
 open Filter Module Submodule LinearMap Function
 open scoped Topology
 
-/-- The `R`-linear coboundary map `x ↦ (fun g ↦ ρ g x - x)` associated to a representation
-`ρ : Representation R Γ T`. -/
-def Representation.coboundary {R Γ T : Type*} [Semiring R] [Monoid Γ] [AddCommGroup T]
-    [Module R T] (ρ : Representation R Γ T) : T →ₗ[R] Γ → T where
-  toFun x g := ρ g x - x
-  map_add' x y := funext fun g ↦ by simp; abel
-  map_smul' r x := funext fun g ↦ by simp [smul_sub]
-
-@[simp]
-theorem Representation.coboundary_apply {R Γ T : Type*} [Semiring R] [Monoid Γ] [AddCommGroup T]
-    [Module R T] (ρ : Representation R Γ T) (x : T) (g : Γ) :
-    ρ.coboundary x g = ρ g x - x := by rfl
-
 namespace PadicComplex
-
-/-- If `Z ≤ (Γ → T)` is a finite `R`-submodule containing all coboundaries of `ρ`,
-`ρ.coboundary` is injective, and `finrank R Z = finrank R T`, then every `c ∈ Z` is torsion modulo
-coboundaries: there exist `t ≠ 0` in `R` and `x : T` such that `ρ.coboundary x = t • c`. -/
-theorem exists_coboundary_eq_smul_of_finrank_eq {Γ R T : Type*} [Monoid Γ] [CommRing R]
-    [IsDomain R] [AddCommGroup T] [Module R T]
-    {ρ : Representation R Γ T} (hinj : Injective ρ.coboundary)
-    {Z : Submodule R (Γ → T)} [Module.Finite R Z]
-    (hcob : ∀ x : T, ρ.coboundary x ∈ Z)
-    (hrank : Module.finrank R Z = Module.finrank R T)
-    {c : Γ → T} (hc : c ∈ Z) :
-    ∃ t ≠ (0 : R), ∃ x : T, ρ.coboundary x = t • c := by
-  let d : T →ₗ[R] Z := ρ.coboundary.codRestrict Z hcob
-  have hd : Injective d := fun x y hxy ↦ hinj (congrArg Subtype.val hxy)
-  have h_quot : Module.finrank R (Z ⧸ d.range) = 0 := by
-    have hadd := Submodule.finrank_quotient_add_finrank d.range
-    rw [LinearMap.finrank_range_of_inj hd, hrank] at hadd
-    omega
-  obtain ⟨t, ht, hmem⟩ := Module.finrank_eq_zero_iff.mp h_quot (d.range.mkQ ⟨c, hc⟩)
-  rw [← map_smul, mkQ_apply, Submodule.Quotient.mk_eq_zero] at hmem
-  obtain ⟨x, hx⟩ := hmem
-  exact ⟨t, ht, x, congrArg Subtype.val hx⟩
 
 section HodgeTateCoboundary
 
@@ -111,7 +73,7 @@ theorem coboundary_injective_of_hodgeTateJump_zero {m : Type*} (hj : Set.range j
     (e := Basis.singleton Unit R) (c := fun () ↦ Module.Free.chooseBasis R T)
     (f := fun () ↦ LinearMap.toSpanSingleton R T x)
     (hf := fun () a ↦ Eventually.of_forall fun g ↦ by
-      have hx_fix : ρ g x = x := sub_eq_zero.mp (congrFun hx g)
+      have hx_fix : ρ g x = x := (ρ.coboundary_eq_zero_iff x).mp hx g
       simp [hx_fix])
     (hinj := fun a ha ↦ (smul_eq_zero.mp (ha ())).resolve_right hx_ne)
     (k := fun () ↦ k) (b := fun () ↦ b) (hb := fun () ↦ hb) (hb_span := fun () ↦ hb_span)
@@ -151,7 +113,7 @@ theorem apply_eq_zero_of_cyclotomic_of_ne_zero (hj : Set.range j ∈ 𝓝 1) (h�
     simpa [Multiset.count_replicate, ha] using ((hasHodgeTateJumps_iff _ _ _ _).mp hJ) 0
   have hinj : Injective ρ.coboundary :=
     coboundary_injective_of_hodgeTateJump_zero hj hγ hγ_fix hb b.span_eq.ge h0
-  obtain ⟨t, ht, x, hx⟩ := exists_coboundary_eq_smul_of_finrank_eq hinj hcob hrank hc
+  obtain ⟨t, ht, x, hx⟩ := ρ.exists_coboundary_eq_smul_of_finrank_eq hinj hcob hrank hc
   have hs : t • c s = 0 := by
     have := congrFun hx s
     simpa [hρs] using this.symm

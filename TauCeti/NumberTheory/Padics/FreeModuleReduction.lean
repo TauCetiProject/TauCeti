@@ -5,6 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.RingTheory.AdicCompletion.Finite
+import TauCeti.RingTheory.AdicCompletion.Pi
+import TauCeti.RingTheory.QuotSMulTop
+
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
 public import Mathlib.NumberTheory.Padics.PadicIntegers
@@ -109,24 +113,6 @@ section PadicSubmodule
 
 variable {p : ℕ} [Fact p.Prime]
 
-/-- Any `ℤ_[p]`-submodule of `Γ → T` (for a free `ℤ_[p]`-module `T`) is Hausdorff for the
-maximal-ideal adic topology. -/
-theorem isHausdorff_submodule_pi_of_free {Γ T : Type*} [AddCommGroup T] [Module ℤ_[p] T]
-    [Module.Free ℤ_[p] T] (Z : Submodule ℤ_[p] (Γ → T)) :
-    IsHausdorff (IsLocalRing.maximalIdeal ℤ_[p]) Z := by
-  let I : Ideal ℤ_[p] := IsLocalRing.maximalIdeal ℤ_[p]
-  let e := Module.Free.chooseBasis ℤ_[p] T
-  refine ⟨fun z hz ↦ Subtype.ext <| funext fun g ↦ e.ext_elem fun i ↦ ?_⟩
-  simpa only [ZeroMemClass.coe_zero, Pi.zero_apply, map_zero, Finsupp.zero_apply] using
-    IsHausdorff.haus' (I := I) (e.repr (z.val g) i) fun n ↦ by
-      rw [SModEq.zero]
-      have hzn := hz n
-      rw [SModEq.zero] at hzn
-      let φ : Z →ₗ[ℤ_[p]] ℤ_[p] := e.coord i ∘ₗ LinearMap.proj g ∘ₗ Z.subtype
-      have hmem : φ z ∈ Submodule.map φ (I ^ n • ⊤) := Submodule.mem_map_of_mem hzn
-      rw [Submodule.map_smul''] at hmem
-      exact Submodule.smul_mono le_rfl le_top hmem
-
 /-- Over `ℤ_[p]`, a submodule `Z` of `Γ → T` (for a free `ℤ_[p]`-module `T` with a
 compatible `R`-module structure) of finite `ℤ_[p]`-rank `m` is free and finitely generated over
 `ℤ_[p]`, finitely generated over `R`, and satisfies `finrank ℤ_[p] Z = m`.
@@ -145,18 +131,19 @@ theorem free_finite_finrank_eq_of_rank_eq {Γ R T : Type*} [CommRing R] [Algebra
   have hI : I = Ideal.span {(0 : ℤ_[p]), (p : ℤ_[p])} := by
     rw [Ideal.span_insert_zero]
     exact PadicInt.maximalIdeal_eq_span_p
-  have : IsHausdorff I Z := isHausdorff_submodule_pi_of_free (Z.restrictScalars ℤ_[p])
+  have := IsHausdorff.of_free I T
+  have : IsHausdorff I Z :=
+    .of_injective I (Z.restrictScalars ℤ_[p]).subtype Subtype.val_injective
   have hp_ne : (p : ℤ_[p]) ≠ 0 := by exact_mod_cast (Fact.out : p.Prime).ne_zero
   have hp_reg : IsSMulRegular (QuotSMulTop (0 : ℤ_[p]) Z) (p : ℤ_[p]) := by
+    have e : QuotSMulTop (0 : ℤ_[p]) Z ≃ₗ[ℤ_[p]] Z :=
+      Module.IsTorsionBy.quotSMulTopEquiv (x := (0 : ℤ_[p])) (M := Z) (fun _ ↦ zero_smul _ _)
     intro x y hxy
-    obtain ⟨a, rfl⟩ := Submodule.Quotient.mk_surjective _ x
-    obtain ⟨b, rfl⟩ := Submodule.Quotient.mk_surjective _ y
-    have h0 : (p : ℤ_[p]) • (a - b) = 0 := by
-      have hsub := (Submodule.Quotient.eq _).mp hxy
-      rw [← smul_sub, Submodule.mem_smul_pointwise_iff_exists] at hsub
-      obtain ⟨w, -, hw⟩ := hsub
-      rw [← hw, zero_smul]
-    rw [sub_eq_zero.mp ((smul_eq_zero.mp h0).resolve_left hp_ne)]
+    apply e.injective
+    have h0 : (p : ℤ_[p]) • (e x - e y) = 0 := by
+      dsimp only at hxy
+      rw [smul_sub, ← map_smul, ← map_smul, hxy, sub_self]
+    exact sub_eq_zero.mp ((smul_eq_zero.mp h0).resolve_left hp_ne)
   obtain ⟨h_free, h_fin⟩ := TauCeti.free_and_finite_of_isAdicComplete_of_rank_lt_aleph0
     (I := I) (p := (0 : ℤ_[p])) (z := (p : ℤ_[p])) hI (Or.inl rfl) hp_reg
     (h_rank.symm ▸ Cardinal.natCast_lt_aleph0)
