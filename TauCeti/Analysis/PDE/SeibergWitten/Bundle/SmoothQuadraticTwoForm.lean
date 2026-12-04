@@ -370,7 +370,8 @@ theorem ContMDiffAt.quadraticTwoForm
       (fun m ↦ (⟨f m, s.twoFormEquiv hQ b (f m) (s.quadraticTwoForm o hQ b ρ hρ (f m) (ψ m))⟩ :
         TotalSpace (TwoFormModel hQ b) (s.twoFormBundle hQ b))) m₀ := by
   simpa only [twoFormEquiv_quadraticTwoForm] using
-    hψ.associatedBundleMap (quadraticTwoFormHom o hQ b ρ hρ) contDiff_quadraticTwoFormHom.contMDiff
+    ContMDiffAt.associatedBundleMap (quadraticTwoFormHom o hQ b ρ hρ)
+      contDiff_quadraticTwoFormHom.contMDiff.contMDiffAt hψ
 
 /-- **The quadratic two-form preserves families `C^n` on a set.** -/
 theorem ContMDiffOn.quadraticTwoForm

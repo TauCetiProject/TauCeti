@@ -81,7 +81,7 @@ theorem ContMDiffAt.associatedBundleContinuousLinearMap
       (fun x ↦ (⟨f x, continuousLinearMap L hL (f x) (v x)⟩ :
         TotalSpace F₂ (AssociatedBundle G P F₂))) x₀ := by
   simpa only [coe_continuousLinearMap] using
-    (hv.associatedBundleMap ⟨L, hL⟩ L.contDiff.contMDiff)
+    (ContMDiffAt.associatedBundleMap ⟨L, hL⟩ L.contDiff.contMDiff.contMDiffAt hv)
 
 /-- A descended linear map preserves families `C^n` on a set. -/
 theorem ContMDiffOn.associatedBundleContinuousLinearMap

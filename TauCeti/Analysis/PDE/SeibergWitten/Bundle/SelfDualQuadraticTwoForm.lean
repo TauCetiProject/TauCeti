@@ -151,8 +151,8 @@ theorem ContMDiffAt.quadraticTwoFormSelfDual
     (hψ : ContMDiffAt IM (IB.prod 𝓘(ℝ, S⁺)) n (fun m ↦ TotalSpace.mk' S⁺ (f m) (ψ m)) m₀) :
     ContMDiffAt IM (IB.prod 𝓘(ℝ, Λ⁺)) n
       (fun m ↦ TotalSpace.mk' Λ⁺ (f m) (s.quadraticTwoFormSelfDual o hQ b ρ hρ (ψ m))) m₀ :=
-  hψ.associatedBundleMap (quadraticTwoFormSelfDualHom o hQ b ρ hρ)
-    contDiff_quadraticTwoFormSelfDualHom.contMDiff
+  ContMDiffAt.associatedBundleMap (quadraticTwoFormSelfDualHom o hQ b ρ hρ)
+    contDiff_quadraticTwoFormSelfDualHom.contMDiff.contMDiffAt hψ
 
 /-- The self-dual quadratic map preserves `C^n` families on a set. -/
 theorem ContMDiffOn.quadraticTwoFormSelfDual

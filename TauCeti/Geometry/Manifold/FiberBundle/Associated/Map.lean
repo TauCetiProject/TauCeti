@@ -115,13 +115,15 @@ theorem ContMDiffWithinAt.associatedBundleMap (φ : V →[G] W)
     (ContMDiffWithinAt.associatedBundleTotalSpaceMap
       (y := fun x ↦ TotalSpace.mk' V (b x) (v x)) φ hφ hv)
 
-/-- Applying a smooth equivariant fibre map preserves smoothness of a family at a point. -/
+/-- Applying an equivariant fibre map smooth at the preferred fibre coordinate preserves
+smoothness of a family at the point. -/
 theorem ContMDiffAt.associatedBundleMap (φ : V →[G] W)
-    (hφ : ContMDiff 𝓘(𝕜, V) 𝓘(𝕜, W) n φ)
+    (hφ : ContMDiffAt 𝓘(𝕜, V) 𝓘(𝕜, W) n φ
+      (trivializationAt V (AssociatedBundle G P V) (b x₀) (TotalSpace.mk' V (b x₀) (v x₀))).2)
     (hv : ContMDiffAt IM (IB.prod 𝓘(𝕜, V)) n (fun x ↦ TotalSpace.mk' V (b x) (v x)) x₀) :
     ContMDiffAt IM (IB.prod 𝓘(𝕜, W)) n
       (fun x ↦ TotalSpace.mk' W (b x) (AssociatedBundle.map φ (v x))) x₀ :=
-  ContMDiffWithinAt.associatedBundleMap φ (hφ _) hv
+  ContMDiffWithinAt.associatedBundleMap φ hφ hv
 
 /-- Applying a smooth equivariant fibre map preserves smoothness of a family on a set. -/
 theorem ContMDiffOn.associatedBundleMap (φ : V →[G] W)
@@ -137,7 +139,7 @@ theorem ContMDiff.associatedBundleMap (φ : V →[G] W)
     (hv : ContMDiff IM (IB.prod 𝓘(𝕜, V)) n (fun x ↦ TotalSpace.mk' V (b x) (v x))) :
     ContMDiff IM (IB.prod 𝓘(𝕜, W)) n
       (fun x ↦ TotalSpace.mk' W (b x) (AssociatedBundle.map φ (v x))) :=
-  fun x ↦ (hv x).associatedBundleMap φ hφ
+  fun x ↦ ContMDiffAt.associatedBundleMap φ (hφ _) (hv x)
 
 end SelfModel
 
