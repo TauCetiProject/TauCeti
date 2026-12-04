@@ -65,11 +65,11 @@ theorem boostMatrixElement_neg_one_zero_zero (t : ℝ) : boostMatrixElement (-1)
       boostFactor t θ * boostFactor t (-θ) := by
     rw [ofReal_pow, ← mul_conj', ← conj_boostFactor, boostFactor_def, circleMap]
   refine Eq.trans ?_ ((congrArg ofReal h).trans ofReal_one)
-  rw [ofReal_mul, ofReal_inv, ← intervalIntegral.integral_ofReal, boostMatrixElement_def]
+  rw [ofReal_mul, ofReal_inv, ← intervalIntegral.integral_ofReal,
+    boostMatrixElement_zero_zero_eq_integral]
   congr 1
   refine integral_congr fun θ _ => ?_
-  simp only [ofReal_inv, hA, ofReal_zero, add_zero, sub_zero, sub_self, zero_mul, exp_zero,
-    mul_one, cpow_neg_one, mul_inv]
+  simp only [ofReal_inv, sub_zero, hA, cpow_neg_one, mul_inv]
 
 /-- `|A_t(-θ)^{τ+n} A_t(θ)^{τ-n}|² = A_t(θ)^{2 Re τ} A_t(-θ)^{2 Re τ}`: the imaginary parts of the
 exponents cancel against the reflected angle. -/
@@ -103,11 +103,10 @@ theorem hasSum_norm_sq_boostMatrixElement_row_re_zero_zero (τ : ℂ) (n t : ℝ
   have hval : (((2 * π)⁻¹ * ∫ θ in (0 : ℝ)..2 * π,
       ‖boostFactor t (-θ) ^ (τ + n) * boostFactor t θ ^ (τ - n)‖ ^ 2 : ℝ) : ℂ) =
         boostMatrixElement (2 * τ.re : ℝ) 0 0 t := by
-    rw [ofReal_mul, ofReal_inv, ← intervalIntegral.integral_ofReal, boostMatrixElement_def]
+    rw [ofReal_mul, ofReal_inv, ← intervalIntegral.integral_ofReal,
+      boostMatrixElement_zero_zero_eq_integral]
     congr 1
-    refine integral_congr fun θ _ => ?_
-    simp only [norm_sq_boostFactor_cpow_mul, ofReal_zero, add_zero, sub_zero, sub_self, zero_mul,
-      exp_zero, mul_one]
+    exact integral_congr fun θ _ => norm_sq_boostFactor_cpow_mul τ n t θ
   rwa [sub_zero, smul_eq_mul, ← ofReal_re (_ * _), hval] at h
 
 /-- **Unitarity relation of the rows of the principal series.** For `Re τ = -1/2` and real `n`,
