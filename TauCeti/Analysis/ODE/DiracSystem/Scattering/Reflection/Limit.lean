@@ -12,6 +12,7 @@ import TauCeti.MeasureTheory.Integral.Exp.Decay
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import TauCeti.Topology.MetricSpace.Pseudo.Basic
+import TauCeti.Analysis.Complex.UpperHalfPlane.LocallyUniform
 
 /-!
 # The Dirac reflection limit
@@ -168,16 +169,9 @@ theorem tendstoUniformlyOn_diracScatteringRho (hq : MemLp q 2 (volume.restrict (
 half-plane. -/
 theorem tendstoLocallyUniformlyOn_diracScatteringRho (hq : MemLp q 2 (volume.restrict (Ici 0))) :
     TendstoLocallyUniformlyOn (fun t z ↦ diracScatteringRho q t z) (diracScatteringRhoLimit q)
-      atTop {z | 0 < z.im} := by
-  apply tendstoLocallyUniformlyOn_of_forall_exists_nhds
-  intro z hz
-  let η := z.im / 2
-  have hη : 0 < η := half_pos (show 0 < z.im from hz)
-  have hηz : η < z.im := half_lt_self (show 0 < z.im from hz)
-  refine ⟨{w | η ≤ w.im}, mem_nhdsWithin_of_mem_nhds ?_,
-    tendstoUniformlyOn_diracScatteringRho hq hη⟩
-  exact mem_of_superset ((isOpen_lt continuous_const continuous_im).mem_nhds hηz)
-    (fun _ hw ↦ le_of_lt hw)
+      atTop {z | 0 < z.im} :=
+  tendstoLocallyUniformlyOn_of_forall_tendstoUniformlyOn_le_im fun _ hη ↦
+    tendstoUniformlyOn_diracScatteringRho hq hη
 
 /-- The infinite-time reflection coefficient is holomorphic on the open upper half-plane. -/
 theorem differentiableOn_diracScatteringRhoLimit (hq : MemLp q 2 (volume.restrict (Ici 0))) :
