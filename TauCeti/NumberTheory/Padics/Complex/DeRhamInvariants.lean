@@ -90,6 +90,15 @@ private noncomputable def cyclotomicUnit {p : ℕ} [Fact p.Prime] {R : Type*} [C
   Units.map ((ι.comp (algebraMap ℚ_[p] (PadicAlgCl p))).comp (algebraMap ℤ_[p] ℚ_[p])).toMonoidHom
     (cyclotomicCharacter (PadicAlgCl p) p σ)
 
+private theorem coe_cyclotomicUnit {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R]
+    (ι : PadicAlgCl p →+* R) (σ : PadicAlgCl p ≃+* PadicAlgCl p) :
+    (cyclotomicUnit ι σ : R) =
+      ι (algebraMap ℚ_[p] (PadicAlgCl p)
+        ((cyclotomicCharacter (PadicAlgCl p) p σ : ℤ_[p]) : ℚ_[p])) := by
+  rw [cyclotomicUnit, Units.coe_map]
+  simp only [RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, RingHom.coe_comp,
+    Function.comp_apply, PadicInt.algebraMap_apply]
+
 private theorem coe_cyclotomicUnit_zpow {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R]
     (ι : PadicAlgCl p →+* R) (σ : PadicAlgCl p ≃+* PadicAlgCl p) (k : ℤ) :
     ((cyclotomicUnit ι σ ^ k : Rˣ) : R) =
@@ -106,6 +115,14 @@ private theorem map_cyclotomicCharacter_zpow {p : ℕ} [Fact p.Prime] {R : Type*
       (((cyclotomicCharacter (PadicAlgCl p) p σ ^ n : ℤ_[p]ˣ) : ℤ_[p]) : ℚ_[p]))) =
       twist n σ := by
   rw [hθ_ι, twist_def, coe_eq, ← IsScalarTower.algebraMap_apply ℚ_[p] (PadicAlgCl p) ℂ_[p]]
+
+private theorem map_cyclotomicCharacter {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R]
+    (θ : R →+* ℂ_[p]) (ι : PadicAlgCl p →+* R) (hθ_ι : ∀ a : PadicAlgCl p, θ (ι a) = (a : ℂ_[p]))
+    (σ : PadicAlgCl p ≃+* PadicAlgCl p) :
+    θ (ι (algebraMap ℚ_[p] (PadicAlgCl p)
+      ((cyclotomicCharacter (PadicAlgCl p) p σ : ℤ_[p]) : ℚ_[p]))) =
+      twist 1 σ := by
+  simpa only [zpow_one] using map_cyclotomicCharacter_zpow θ ι hθ_ι σ 1
 
 private theorem eq_zero_of_forall_twist_mul_smul_eq {p : ℕ} [Fact p.Prime] {Γ : Type*} [Group Γ]
     {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)} (hj : Set.range j ∈ 𝓝 1)
@@ -127,9 +144,8 @@ theorem map_eq_zero_of_smul_eq_cyclotomicCharacter_mul {p : ℕ} [Fact p.Prime] 
       ((cyclotomicCharacter (PadicAlgCl p) p (j g).toRingEquiv : ℤ_[p]) : ℚ_[p])) * t) :
     θ t = 0 :=
   eq_zero_of_forall_twist_mul_smul_eq hj (u := 0) (v := 1) (by decide) fun g ↦ by
-    have hχ1 := map_cyclotomicCharacter_zpow θ ι hθ_ι (j g).toRingEquiv 1
-    rw [zpow_one] at hχ1
-    rw [twist_zero, one_mul, ← hθ_smul, ht_smul, map_mul, hχ1]
+    rw [twist_zero, one_mul, ← hθ_smul, ht_smul, map_mul,
+      map_cyclotomicCharacter θ ι hθ_ι (j g).toRingEquiv]
 
 /-- In a discrete valuation ring `R`, if a uniformizer `t` transforms by the cyclotomic character,
 then the maximal ideal of `R` lies in the kernel of any equivariant map `θ : R →+* ℂ_p`. -/
@@ -163,28 +179,30 @@ variable {p : ℕ} [Fact p.Prime] {R K Γ : Type*}
 
 include hj hmap hθ_smul hθ_ι hι_smul ht ht_smul
 
-private theorem exists_unit_eq_sub_of_smul_sub_mem (S : Submodule R K)
-    (hle : IsLocalRing.maximalIdeal R ≤ RingHom.ker θ) {x : K}
+private theorem exists_unit_eq_sub_of_smul_sub_mem (S : Submodule R K) {x : K}
     (hx : ∀ g : Γ, g • x - x ∈ S) {a : PadicAlgCl p}
     (ha_fix : a ∈ IntermediateField.fixedField j.range) (ha : x - algebraMap R K (ι a) ∉ S) :
     ∃ u : Rˣ, x - algebraMap R K (ι a) = algebraMap R K u ∧
       ∃ b ∈ IntermediateField.fixedField j.range, θ u = ((b : PadicAlgCl p) : ℂ_[p]) := by
+  have hle := maximalIdeal_le_ker_of_smul_eq_cyclotomicCharacter_mul j hj θ hθ_smul ι hθ_ι ht
+    ht_smul
   -- Step 1: Decompose `x - ι a = u * t^n` in the DVR `R`.
   have ha_smul := smul_algebraMap_ι_eq_of_mem_fixedField j hmap ι hι_smul ha_fix
   obtain ⟨n, u, hu⟩ := IsDiscreteValuationRing.exists_units_eq_smul_zpow_of_irreducible
     (K := K) ht (fun (h0 : x - algebraMap R K (ι a) = 0) ↦ ha (h0 ▸ S.zero_mem))
-  let χR (g : Γ) : Rˣ := cyclotomicUnit ι (j g).toRingEquiv
   -- Step 2: Show `χ(g)^n * (g • u) - u` is a non-unit in `R`, else `x - ι a ∈ S`.
-  have h_nonunit : ∀ g : Γ, ¬ IsUnit (((χR g ^ n : Rˣ) : R) * (g • (u : R)) - (u : R)) := by
+  have h_nonunit : ∀ g : Γ,
+      ¬ IsUnit (((cyclotomicUnit ι (j g).toRingEquiv ^ n : Rˣ) : R) * (g • (u : R)) - (u : R)) := by
     intro g hunit
     apply ha; rw [hu]
     refine S.smul_mem u ((S.smul_mem_iff_of_isUnit hunit).mp ?_)
-    have hdiff :
-        g • x - x = (((χR g ^ n : Rˣ) : R) * (g • (u : R)) - (u : R)) • (algebraMap R K t) ^ n := by
+    have hdiff : g • x - x =
+        (((cyclotomicUnit ι (j g).toRingEquiv ^ n : Rˣ) : R) * (g • (u : R)) - (u : R)) •
+          (algebraMap R K t) ^ n := by
       have hx_eq : x = algebraMap R K (ι a) + u • (algebraMap R K t) ^ n :=
         (eq_add_of_sub_eq hu).trans (add_comm _ _)
-      have htg : g • t = (χR g : R) * t := by
-        rw [← zpow_one (χR g), coe_cyclotomicUnit_zpow, zpow_one]; exact ht_smul g
+      have htg : g • t = (cyclotomicUnit ι (j g).toRingEquiv : R) * t := by
+        rw [coe_cyclotomicUnit]; exact ht_smul g
       conv_lhs => rw [hx_eq]
       simp only [smul_add, ha_smul, add_sub_add_left_eq_sub, Units.smul_def, Algebra.smul_def,
         smul_mul', hmap, smul_algebraMap_zpow_of_eq g (hmap g) htg n, map_sub, map_mul]
@@ -193,7 +211,8 @@ private theorem exists_unit_eq_sub_of_smul_sub_mem (S : Submodule R K)
   -- Step 3: Apply `θ` to obtain the twisted residue equation `χ(g)^n * (j g • θ u) = θ u`.
   have h_res : ∀ g : Γ, twist n (j g).toRingEquiv * j g • θ u = θ u := fun g ↦ by
     have h0 := not_ne_iff.mp ((IsLocalRing.isUnit_iff_map_ne_zero θ hle _).not.mp (h_nonunit g))
-    have hθχ : θ ((χR g ^ n : Rˣ) : R) = twist n (j g).toRingEquiv := by
+    have hθχ :
+        θ ((cyclotomicUnit ι (j g).toRingEquiv ^ n : Rˣ) : R) = twist n (j g).toRingEquiv := by
       rw [coe_cyclotomicUnit_zpow]; exact map_cyclotomicCharacter_zpow θ ι hθ_ι (j g).toRingEquiv n
     simpa only [map_sub, map_mul, hθχ, hθ_smul, sub_eq_zero] using h0
   -- Step 4: Force `n = 0` via Tate's vanishing theorem, since `θ u ≠ 0` for the unit `u`.
@@ -218,10 +237,10 @@ theorem exists_sub_algebraMap_mem_of_smul_sub_mem (S : Submodule R K) {x : K}
   by_contra! hS
   -- Call 1 (`a = 0`): `x ∉ S` forces `x = u ∈ Rˣ` and extracts a candidate `a ∈ K_Γ` from `θ u`.
   obtain ⟨u, hu, a, ha, hres⟩ := exists_unit_eq_sub_of_smul_sub_mem j hj hmap θ hθ_smul ι hθ_ι
-    hι_smul ht ht_smul S hle hx (zero_mem _) (hS 0 (zero_mem _))
+    hι_smul ht ht_smul S hx (zero_mem _) (hS 0 (zero_mem _))
   -- Call 2 (with this `a`): `x - ι a ∉ S` forces `x - ι a = v ∈ Rˣ`, so `u - ι a = v` is a unit.
   obtain ⟨v, hv, -⟩ := exists_unit_eq_sub_of_smul_sub_mem j hj hmap θ hθ_smul ι hθ_ι
-    hι_smul ht ht_smul S hle hx ha (hS a ha)
+    hι_smul ht ht_smul S hx ha (hS a ha)
   -- Yet `θ (u - ι a) = θ u - a = 0`, contradicting that `v` is a unit.
   have huv : (u : R) - ι a = v :=
     IsFractionRing.injective R K <| by rw [map_sub, ← hv, ← hu]; simp
