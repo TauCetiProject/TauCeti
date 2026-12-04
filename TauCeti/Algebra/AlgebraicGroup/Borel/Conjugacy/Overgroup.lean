@@ -24,6 +24,11 @@ conjugation equalities are equalities of Hopf ideals, hence of subgroup schemes,
 rational-point subgroups. Neither the ambient group nor the overgroup needs to be connected,
 smooth, or reduced.
 
+The Borel-conjugacy result `exists_mem_quotientPointsSubgroup_conjugate_eq` uses
+`IsBorelOverAlgClosed.map_of_le` to restrict the ambient group,
+`IsBorelOverAlgClosed.exists_conjugate_eq` for conjugacy there, and
+`HopfIdeal.conjugate_comapOfSurjective` to transport the equality back to the ambient group.
+
 When the Borel subgroup `B` is its own normalizer on rational points, the reduction completes:
 for closed subgroups `P` and `Q` containing `B`, a rational point `g` satisfies `g⁻¹ P g ⊆ Q`
 exactly when `P ⊆ Q` and `g ∈ Q(k)`, and `g P g⁻¹ = Q` exactly when `P = Q` and `g ∈ P(k)`.
@@ -43,10 +48,6 @@ theorem); for the upper-triangular subgroup of `GLₙ₊₁` it is
 * `HopfIdeal.IsBorelOverAlgClosed.conjugate_le_iff` and
   `HopfIdeal.IsBorelOverAlgClosed.conjugate_eq_iff`: conjugation between overgroups of a
   self-normalizing Borel.
-
-The construction uses `IsBorelOverAlgClosed.map_of_le` to restrict the ambient group,
-`IsBorelOverAlgClosed.exists_conjugate_eq` for conjugacy there, and
-`HopfIdeal.conjugate_comapOfSurjective` to transport the equality back to the ambient group.
 
 ## References
 
