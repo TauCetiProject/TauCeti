@@ -7,15 +7,14 @@ module
 
 public import TauCeti.Examples.Dynamics.Ergodic.MeasureEntropy.Bernoulli
 public import TauCeti.InformationTheory.ConditionalLabelEntropy
-import Mathlib.Probability.Independence.InfinitePi
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.Shift
 
 /-!
 # Checks: information quotients of itineraries
 
 The Shannon–McMillan–Breiman theorem concerns the information quotients
-`-log μ(Pⁿ(x)) / n` of the atoms `Pⁿ(x)` of the length-`n` itineraries. Two Checks of
-ArithmeticDynamics §2.7:
+`-log μ(Pⁿ(x)) / n` of the atoms `Pⁿ(x)` of the length-`n` itineraries. Two Checks of these
+quotients:
 
 * On the fair Bernoulli shift, the atom of `x` for the coordinate label is the cylinder of the
   first `n` coordinates of `x`, of mass `2⁻¹ ^ n`, so its information is `n log 2` and the
@@ -41,16 +40,9 @@ theorem fairBernoulli_iteratedPartitionLabel_preimage_singleton (n : ℕ) (x : �
     fairBernoulli (iteratedPartitionLabel (shift Bool) coordZero n ⁻¹'
       {iteratedPartitionLabel (shift Bool) coordZero n x}) = 2⁻¹ ^ n := by
   have hcoord : coordZero = fun x ↦ x 0 := funext coordZero_apply
-  have hm : Measurable fun y : ℕ → Bool ↦ fun i : Fin n ↦ y i :=
-    measurable_pi_iff.mpr fun i ↦ measurable_pi_apply _
-  have hmap : fairBernoulli.map (fun y (i : Fin n) ↦ y (i : ℕ)) =
-      Measure.pi fun _ : Fin n ↦ fairBit := by
-    rw [← Measure.infinitePi_eq_pi]
-    exact Measure.map_infinitePi_infinitePi_of_inj (Ω := fun _ : ℕ ↦ Bool)
-      (P := fun _ ↦ fairBit) Fin.val_injective
-  rw [hcoord, iteratedPartitionLabel_shift_eval_zero, ← Measure.map_apply hm
-    (measurableSet_singleton _), hmap, ← ofReal_measureReal, pi_fairBit_real_singleton,
-    ENNReal.ofReal_pow (by norm_num), ENNReal.ofReal_inv_of_pos (by norm_num)]
+  rw [hcoord, iteratedPartitionLabel_shift_eval_zero,
+    (measurePreserving_block_fairBit Fin.val_injective).measure_preimage
+      (measurableSet_singleton _).nullMeasurableSet, Measure.pi_singleton]
   simp
 
 /-- **Check.** On the fair Bernoulli shift the information of the atom of the length-`n`

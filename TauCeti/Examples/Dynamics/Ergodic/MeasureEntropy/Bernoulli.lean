@@ -79,21 +79,26 @@ theorem countablePartitionEntropy_pi_fairBit (n : ℕ) :
   congr 1
   simp [negMulLog, log_pow, log_inv]
 
+/-- An injective block of `n` coordinates pushes i.i.d. fair bits forward to `n` independent
+fair bits. -/
+theorem measurePreserving_block_fairBit {ι : Type*} {n : ℕ} {k : Fin n → ι}
+    (hk : Function.Injective k) :
+    MeasurePreserving (fun (x : ι → Bool) (i : Fin n) ↦ x (k i))
+      (Measure.infinitePi fun _ : ι ↦ fairBit) (Measure.pi fun _ : Fin n ↦ fairBit) where
+  measurable := measurable_pi_iff.mpr fun i ↦ measurable_pi_apply _
+  map_eq := by
+    rw [← Measure.infinitePi_eq_pi]
+    exact Measure.map_infinitePi_infinitePi_of_inj (Ω := fun _ : ι ↦ Bool)
+      (P := fun _ ↦ fairBit) hk
+
 /-- An injective block of `n` coordinates of i.i.d. fair bits has entropy `n log 2`. -/
 theorem countablePartitionEntropy_block_fairBit {ι : Type*} {n : ℕ} {k : Fin n → ι}
     (hk : Function.Injective k) :
     countablePartitionEntropy (Measure.infinitePi fun _ : ι ↦ fairBit) (fun x i ↦ x (k i)) =
       ENNReal.ofReal (n * log 2) := by
-  have hm : Measurable fun x : ι → Bool ↦ fun i : Fin n ↦ x (k i) :=
-    measurable_pi_iff.mpr fun i ↦ measurable_pi_apply _
-  -- The block of coordinates `k` pushes the i.i.d. law forward to `n` i.i.d. fair bits.
-  have hmap : (Measure.infinitePi fun _ : Fin n ↦ fairBit) =
-      (Measure.infinitePi fun _ : ι ↦ fairBit).map (fun x i ↦ x (k i)) :=
-    (Measure.map_infinitePi_infinitePi_of_inj (Ω := fun _ : ι ↦ Bool)
-      (P := fun _ ↦ fairBit) hk).symm
-  rw [← countablePartitionEntropy_pi_fairBit, ← Measure.infinitePi_eq_pi, hmap]
+  rw [← countablePartitionEntropy_pi_fairBit]
   exact countablePartitionEntropy_comp_of_measurePreserving
-    (hm.measurePreserving _) measurable_id
+    (measurePreserving_block_fairBit hk) measurable_id
 
 /-- **Check.** For the fair Bernoulli shift the length-`n` itinerary of the coordinate label
 has entropy `n log 2`. -/
