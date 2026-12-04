@@ -20,9 +20,11 @@ The regularized Whittaker function is
 `𝐌_{κ,μ}(z) = e^{−z/2} z^{½+μ} 𝐌(½ + μ − κ, 1 + 2μ, z)`,
 
 where `𝐌(a, b, z) = Complex.regularizedHGFun {a} {b} z` is Olver's regularized Kummer function
-and `z^{½+μ}` is the principal power. It is Whittaker's `M_{κ,μ}(z)` (DLMF 13.14.2) divided by
-`Γ(1 + 2μ)`, and unlike `M_{κ,μ}` it is entire in `κ` and `μ`, including the parameters
-`2μ ∈ {−1, −2, …}`. Its continuation to the logarithmic plane `z = e^w` is
+and `z^{½+μ}` is the principal power. Away from the poles `2μ ∈ {−1, −2, …}` of `Γ(1 + 2μ)` it
+is Whittaker's `M_{κ,μ}(z)` (DLMF 13.14.2) divided by `Γ(1 + 2μ)`. At those poles `M_{κ,μ}` is the
+totalized `0` and the quotient does not recover `𝐌_{κ,μ}`, which is the holomorphic extension of
+the quotient in the parameters: unlike `M_{κ,μ}` it is entire in `κ` and `μ`. Its continuation
+to the logarithmic plane `z = e^w` is
 `Complex.regularizedWhittakerMLog κ μ w = e^{−e^w/2} e^{(½+μ)w} 𝐌(½ + μ − κ, 1 + 2μ, e^w)`, which
 is entire in `(κ, μ, w)`.
 
@@ -73,9 +75,10 @@ open scoped Real Topology Nat
 namespace Complex
 
 /-- The **regularized Whittaker function**
-`𝐌_{κ,μ}(z) = e^{−z/2} z^{½+μ} 𝐌(½ + μ − κ, 1 + 2μ, z)`, Whittaker's `M_{κ,μ}(z)` (DLMF 13.14.2)
-divided by `Γ(1 + 2μ)`, with the principal power and Olver's regularized Kummer function. It is
-entire in `κ` and `μ`. -/
+`𝐌_{κ,μ}(z) = e^{−z/2} z^{½+μ} 𝐌(½ + μ − κ, 1 + 2μ, z)`, with the principal power and Olver's
+regularized Kummer function. Away from the poles of `Γ(1 + 2μ)` it is Whittaker's `M_{κ,μ}(z)`
+(DLMF 13.14.2) divided by `Γ(1 + 2μ)`; it is entire in `κ` and `μ`, and so extends that quotient
+holomorphically across the poles, where the totalized quotient does not recover it. -/
 def regularizedWhittakerM (κ μ z : ℂ) : ℂ :=
   cexp (-z / 2) * z ^ (1 / 2 + μ) * regularizedHGFun {1 / 2 + μ - κ} {1 + 2 * μ} z
 
@@ -274,11 +277,6 @@ theorem regularizedWhittakerM_neg_natCast_add_one_div_two (κ z : ℂ) (n : ℕ)
 
 /-! ### Continuation formulas -/
 
-/-- `e^{(½+μ)(w + c)}` splits as `e^{(½+μ)w} e^{(½+μ)c}`. -/
-private theorem exp_mul_add (μ w c : ℂ) :
-    cexp ((1 / 2 + μ) * (w + c)) = cexp ((1 / 2 + μ) * w) * cexp ((1 / 2 + μ) * c) := by
-  rw [← Complex.exp_add, mul_add]
-
 /-- **DLMF 13.14.10**, upper sign, on the logarithmic plane:
 `𝐌_{κ,μ}(e^{w+πi}) = i e^{μπi} 𝐌_{−κ,μ}(e^w)`, for all `κ`, `μ`, `w`. -/
 theorem regularizedWhittakerMLog_add_pi_mul_I (κ μ w : ℂ) :
@@ -295,8 +293,9 @@ theorem regularizedWhittakerMLog_add_pi_mul_I (κ μ w : ℂ) :
     rw [← Complex.exp_add]
     congr 1
     ring
-  rw [regularizedWhittakerMLog_def, regularizedWhittakerMLog_def, he, exp_mul_add, hc,
-    regularizedHGFun_singleton_eq_exp_mul, neg_neg, hk, ← hexp]
+  rw [regularizedWhittakerMLog_def, regularizedWhittakerMLog_def, he, mul_add (1 / 2 + μ) w,
+    Complex.exp_add ((1 / 2 + μ) * w), hc, regularizedHGFun_singleton_eq_exp_mul, neg_neg, hk,
+    ← hexp]
   ring
 
 /-- **DLMF 13.14.10**, lower sign, on the logarithmic plane:
@@ -322,7 +321,8 @@ theorem regularizedWhittakerMLog_add_int_mul_two_pi_mul_I (κ μ w : ℂ) (m : �
   have hc : cexp ((1 / 2 + μ) * (m * (2 * π * I))) = (-1 : ℂ) ^ m * cexp (2 * m * μ * π * I) := by
     have harg : (1 / 2 + μ) * (m * (2 * π * I)) = m * (π * I) + 2 * m * μ * π * I := by ring
     rw [harg, Complex.exp_add, exp_intCast_mul, exp_pi_mul_I]
-  rw [regularizedWhittakerMLog_def, regularizedWhittakerMLog_def, he, exp_mul_add, hc]
+  rw [regularizedWhittakerMLog_def, regularizedWhittakerMLog_def, he, mul_add (1 / 2 + μ) w,
+    Complex.exp_add ((1 / 2 + μ) * w), hc]
   ring
 
 end Complex
