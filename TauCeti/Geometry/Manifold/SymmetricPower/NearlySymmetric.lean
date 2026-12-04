@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.SymmetricPower.Symplectic
 public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Restriction
 import TauCeti.Geometry.Manifold.Complex.Analytic
-import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 import TauCeti.Geometry.Symplectic.Manifold.Opens
 
@@ -27,9 +26,10 @@ complex manifold, whose complex structure is written `Symⁿ(j)` below.
 **Taming.** `σ.symPowerForm n` tames `Symⁿ(j)` on `nodupSymOpens α n`
 (`TauCeti.SmoothTwoForm.Tames.symPowerForm`). The quotient map `ofFnNodup` from the tuples of
 distinct points is a local diffeomorphism and holomorphic, so its real differential is bijective
-and complex linear. A nonzero tangent vector `v` of the reduced symmetric power therefore lifts to a
-nonzero tangent vector `w = (w₁, …, wₙ)` of `αⁿ`, with `i v` lifting to `i w`, and the form pairs
-`v` with `i v` to the pairing of `w` with `i w` by the product form, `∑ₖ σ(wₖ, i wₖ) > 0`.
+and complex linear (`TauCeti.mfderiv_ofFnNodup_smul`). A nonzero tangent vector `v` of the
+reduced symmetric power therefore lifts to a nonzero tangent vector `w = (w₁, …, wₙ)` of `αⁿ`, with
+`i v` lifting to `i w`, and the form pairs `v` with `i v` to the pairing of `w` with `i w` by the
+product form, `∑ₖ σ(wₖ, i wₖ) > 0`.
 
 **Near symmetry.** Ozsváth and Szabó count holomorphic discs in `Sym^g(Σ)` for almost complex
 structures `J` that agree with `Sym^g(j)` on an open neighbourhood `V` of the diagonal and of the
@@ -83,32 +83,6 @@ local instance : IsManifold 𝓘(ℂ) ∞ α := IsManifold.of_ne_zero ∞ one_ne
 local instance : IsManifold 𝓘(ℂ, Fin n → ℂ) ∞ (Sym α n) :=
   IsManifold.of_ne_zero ∞ (by simp) isManifold_symChartedSpace
 
-/-- The real differential of `ofFnNodup` is complex linear: it intertwines multiplication by `i`
-on the product coordinates with the complex structure of the symmetric power. -/
-private theorem ofComplexManifold_mfderiv_ofFnNodup (p : injectiveTupleOpens α n)
-    (w : Fin n → ℂ) :
-    ofComplexManifold (Fin n → ℂ) (Sym α n) (ofFnNodup p : Sym α n)
-        (mfderiv (ModelWithCorners.pi fun _ : Fin n => 𝓘(ℝ, ℂ)) 𝓘(ℝ, Fin n → ℂ) ofFnNodup p w) =
-      mfderiv (ModelWithCorners.pi fun _ : Fin n => 𝓘(ℝ, ℂ)) 𝓘(ℝ, Fin n → ℂ) ofFnNodup p
-        (Complex.I • w) := by
-  have hd : MDifferentiableAt (ModelWithCorners.pi fun _ : Fin n => 𝓘(ℂ)) 𝓘(ℂ, Fin n → ℂ)
-      (Sym.ofFn : (Fin n → α) → Sym α n) (p : Fin n → α) :=
-    (Sym.contMDiff_ofFn 1 _).mdifferentiableAt one_ne_zero
-  -- The real differential of the holomorphic map `Sym.ofFn` is its complex differential.
-  have hreal (v : Fin n → ℂ) :
-      mfderiv (ModelWithCorners.pi fun _ : Fin n => 𝓘(ℝ, ℂ)) 𝓘(ℝ, Fin n → ℂ) ofFnNodup p v =
-        mfderiv (ModelWithCorners.pi fun _ : Fin n => 𝓘(ℂ)) 𝓘(ℂ, Fin n → ℂ)
-          (Sym.ofFn : (Fin n → α) → Sym α n) p v := by
-    have hI : (ModelWithCorners.pi fun _ : Fin n => 𝓘(ℝ, ℂ)) =
-        (ModelWithCorners.pi fun _ : Fin n => 𝓘(ℂ)).restrictScalars ℝ := by simp
-    have hJ : 𝓘(ℝ, Fin n → ℂ) = 𝓘(ℂ, Fin n → ℂ).restrictScalars ℝ := by simp
-    refine (mfderiv_ofFnNodup_apply p v).trans ?_
-    rw [hI, hJ, hd.mfderiv_restrictScalars ℝ, ContinuousLinearMap.coe_restrictScalarsTangent]
-  refine (ofComplexManifold_apply (E := Fin n → ℂ) (M := Sym α n) _ _).trans ?_
-  rw [hreal, hreal]
-  exact (map_smul (mfderiv (ModelWithCorners.pi fun _ : Fin n => 𝓘(ℂ)) 𝓘(ℂ, Fin n → ℂ)
-    (Sym.ofFn : (Fin n → α) → Sym α n) p) Complex.I w).symm
-
 /-- **The complex structure of the symmetric power is tamed by the induced product form.** If a
 two-form `σ` on the complex curve `α` tames its complex structure, then on the unordered tuples
 without repeated points the form `σ.symPowerForm n` induced by the product form `σ ⊕ ⋯ ⊕ σ` tames
@@ -133,15 +107,21 @@ theorem SmoothTwoForm.Tames.symPowerForm {σ : SmoothTwoForm 𝓘(ℝ, ℂ) α}
         (Complex.I • w) := by
     rw [restrictOpen_apply, Manifold.tangentSpaceOpenEquiv_apply,
       Manifold.tangentSpaceOpenEquiv_symm_apply]
-    exact ofComplexManifold_mfderiv_ofFnNodup p w
-  -- Upstairs the form is the product form, which pairs `w` and `i w` to `∑ i, σ(wᵢ, i wᵢ)`.
-  have e := SmoothForm.eval₂_mpullback ofFnNodup contMDiff_ofFnNodup (σ.symPowerForm n) p w
-    (Complex.I • w)
-  rw [mpullback_ofFnNodup_symPowerForm] at e
-  rw [hJ]
-  refine lt_of_lt_of_eq ?_ (((SmoothTwoForm.eval₂_mpullback_subtype_val
-    (σ := SmoothTwoForm.pi fun _ : Fin n ↦ σ) p w (Complex.I • w)).trans
-    (SmoothTwoForm.eval₂_pi (fun _ : Fin n ↦ σ) (p : Fin n → α) w (Complex.I • w))).symm.trans e)
+    exact (ofComplexManifold_apply (E := Fin n → ℂ) (M := Sym α n) _ _).trans
+      (mfderiv_ofFnNodup_smul p Complex.I w).symm
+  -- Upstairs the form is the product form, which pairs `w` and `i w` to `∑ k, σ(wₖ, i wₖ)`.
+  have hsum : (σ.symPowerForm n).eval₂ (ofFnNodup p)
+      (mfderiv (ModelWithCorners.pi fun _ : Fin n => 𝓘(ℝ, ℂ)) 𝓘(ℝ, Fin n → ℂ) ofFnNodup p w)
+      (mfderiv (ModelWithCorners.pi fun _ : Fin n => 𝓘(ℝ, ℂ)) 𝓘(ℝ, Fin n → ℂ) ofFnNodup p
+        (Complex.I • w)) =
+        ∑ k, σ.eval₂ ((p : Fin n → α) k) (w k) (Complex.I • w k) := by
+    have e := SmoothForm.eval₂_mpullback ofFnNodup contMDiff_ofFnNodup (σ.symPowerForm n) p w
+      (Complex.I • w)
+    rw [mpullback_ofFnNodup_symPowerForm] at e
+    -- On the open set of injective tuples, the restricted product form is the product form.
+    exact e.symm.trans <| (SmoothTwoForm.eval₂_mpullback_subtype_val p w (Complex.I • w)).trans
+      (SmoothTwoForm.eval₂_pi (fun _ : Fin n ↦ σ) (p : Fin n → α) w (Complex.I • w))
+  rw [hJ, hsum]
   -- Every summand is nonnegative, and the one at a nonzero component of `w` is positive.
   obtain ⟨i, hi⟩ := Function.ne_iff.1 hw
   refine Finset.sum_pos' (fun j _ ↦ ?_) ⟨i, Finset.mem_univ _, ?_⟩
