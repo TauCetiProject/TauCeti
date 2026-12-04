@@ -65,6 +65,9 @@ integration-by-parts arguments:
   `∫ |w| |g| |f| ≤ ‖w‖_p ‖g‖_r ‖f‖_q` for `1/p + 1/q = 1/s` and `1/r + 1/s = 1`, and the resulting
   integrability; `TauCeti.integrable_const_add_norm_mul_norm_mul_norm`: `(C + ‖d‖) ‖g‖ ‖f‖` is
   integrable for `d ∈ Lᵖ`, `g ∈ L²` and `f ∈ L² ∩ L^q` with `1/p + 1/q = 1/2`.
+* `TauCeti.norm_integral_inner_apply_le_of_holderTriple`: Hölder's inequality
+  `|∫ ⟪U(x) u(x), v(x)⟫| ≤ ‖v‖_p ‖U‖₂ ‖u‖_s` for `1/p + 1/s = 1/2`, which bounds convective
+  integrands.
 * `MeasureTheory.Lp.sum_smul` and `MeasureTheory.Lp.smul_sum`: the heterogeneous scalar
   multiplication `Lᵖ × L^q → Lʳ` distributes over finite sums in each factor.
 * `MeasureTheory.Lp.lpSMul_comm`, `MeasureTheory.Lp.lpSMulₗ`, `MeasureTheory.Lp.tendsto_lpSMul`,
@@ -228,6 +231,26 @@ product. -/
 theorem lpPairing_mul_eq_integral (g : Lp R q μ) (f : Lp R q' μ) :
     (mul 𝕜 R).lpPairing μ q q' g f = ∫ x, g x * f x ∂μ := by
   simp [lpPairing_eq_integral]
+
+end ContinuousLinearMap
+
+namespace ContinuousLinearMap
+
+open MeasureTheory
+
+/-- Integrating a continuous linear family of real `Lᵖ` functions against a fixed function of the
+conjugate exponent is continuous. -/
+theorem continuous_integral_apply_mul {α X : Type*} {mα : MeasurableSpace α} {ν : Measure α}
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] [TopologicalSpace X] [AddCommMonoid X] [Module ℝ X]
+    (T : X →L[ℝ] Lp ℝ p ν) {g : α → ℝ} (hg : MemLp g p.conjExponent ν) :
+    Continuous fun w ↦ ∫ x, T w x * g x ∂ν := by
+  let _ : Fact (1 ≤ p.conjExponent) := ⟨ENNReal.HolderConjugate.one_le _ p⟩
+  let P := (mul ℝ ℝ).lpPairing ν p.conjExponent p (hg.toLp _)
+  refine (P.continuous.comp T.continuous).congr fun w ↦ ?_
+  simp only [Function.comp_apply, P, lpPairing_mul_eq_integral]
+  apply integral_congr_ae
+  filter_upwards [hg.coeFn_toLp] with x hx
+  rw [hx, mul_comm]
 
 end ContinuousLinearMap
 
@@ -550,6 +573,24 @@ theorem integrable_const_add_norm_mul_norm_mul_norm {α E F G : Type*} [Measurab
   exact (((hg.norm.integrable_mul hf.norm).const_mul C).add
     (hd.integrable_norm_mul_norm_mul_norm (r := 2) (s := 2) hg hfq)).congr
     (ae_of_all _ fun x ↦ by simp only [Pi.add_apply, Pi.mul_apply]; ring)
+
+open scoped InnerProductSpace in
+/-- **Hölder's inequality for a pointwise inner product `⟪U(x) u(x), v(x)⟫`**, for exponents with
+`1/p + 1/s = 1/2`: `|∫ ⟪U(x) u(x), v(x)⟫| ≤ ‖v‖_p ‖U‖₂ ‖u‖_s`, where `‖U‖₂` is the `L²` norm of the
+pointwise operator norm. For `U = ∇v'` this bounds the convective integrand `⟪(u · ∇) v', v⟫`. -/
+theorem norm_integral_inner_apply_le_of_holderTriple {α E F : Type*} [MeasurableSpace α]
+    {μ : Measure α} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] {p s : ℝ≥0∞} [p.HolderTriple s 2] {u : α → E} {U : α → E →L[ℝ] F}
+    {v : α → F} (hu : MemLp u s μ) (hU : MemLp U 2 μ) (hv : MemLp v p μ) :
+    ‖∫ x, ⟪U x (u x), v x⟫_ℝ ∂μ‖ ≤
+      (eLpNorm v p μ).toReal * ((eLpNorm U 2 μ).toReal * (eLpNorm u s μ).toReal) :=
+  calc ‖∫ x, ⟪U x (u x), v x⟫_ℝ ∂μ‖ ≤ ∫ x, ‖v x‖ * (‖U x‖ * ‖u x‖) ∂μ :=
+        norm_integral_le_of_norm_le (hv.integrable_norm_mul_norm_mul_norm (r := 2) (s := 2) hU hu)
+          (ae_of_all _ fun x ↦ (norm_inner_le_norm _ _).trans (by
+            rw [mul_comm]
+            gcongr
+            exact (U x).le_opNorm (u x)))
+    _ ≤ _ := integral_norm_mul_norm_mul_norm_le (r := 2) (s := 2) hv hU hu
 
 section Pairing
 

@@ -11,10 +11,11 @@ public import TauCeti.Probability.Distributions.Gaussian.Stein.Solution
 import TauCeti.Probability.Cdf
 import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Probability.Distributions.Gaussian.Cdf
+import TauCeti.Probability.Distributions.Gaussian.Integrable
 import TauCeti.Probability.Distributions.Gaussian.PDF
 
 /-!
-# Bounds for the Stein solution of bounded test functions
+# Bounds for the Stein solution of bounded and Lipschitz test functions
 
 Let `γ = gaussianReal 0 1`, `Φ = cdf γ` and `φ = gaussianPDFReal 0 1`, and let `f_h` be the
 solution `TauCeti.Probability.steinSolution h` of the Stein equation
@@ -32,7 +33,14 @@ For the indicator of a half-line `(-∞, z]` the solution has the closed form
 decreasing after, so its maximum is `Φ(z) (1 - Φ(z)) / φ(z) ≤ √(2π)/4`, and the version
 `w f_z(w) + 1_{w ≤ z} - Φ(z)` of its derivative lies in `[-1, 1]`, so `f_z` is `1`-Lipschitz.
 
+For a `K`-Lipschitz test function, `|f_h| ≤ K`, by comparison with the identity test function
+using the two integral forms of the Stein solution.
+
 ## Main results
+
+* `TauCeti.Probability.steinSolution_nonpos_of_monotone`: a monotone test function integrable
+  against `γ` has a nonpositive Stein solution.
+* `TauCeti.Probability.abs_steinSolution_le`: a `K`-Lipschitz test function satisfies `|f_h| ≤ K`.
 
 * `TauCeti.Probability.abs_steinSolution_le_mul_one_sub_cdf_div`: if `h` is integrable against
   `γ` and `|h - ∫ h dγ| ≤ M`, then `|f_h(w)| ≤ M (1 - Φ(|w|)) / φ(w)`.
@@ -56,6 +64,8 @@ decreasing after, so its maximum is `Φ(z) (1 - Φ(z)) / φ(z) ≤ √(2π)/4`, 
   p. 65.
 * L. H. Y. Chen, L. Goldstein and Q.-M. Shao, *Normal Approximation by Stein's Method*,
   Springer, 2011, Lemma 2.3, p. 16, and Lemma 2.4, p. 16.
+* F. Daly, *Upper bounds for Stein-type operators*, Electronic Journal of Probability 13 (2008),
+  566–587, equation (1.6).
 -/
 
 public section
@@ -296,5 +306,45 @@ theorem steinSolution_indicator_Ioi (z : ℝ) :
   obtain ⟨hb, hL⟩ := steinSolution_indicator_Iic z
   rw [he]
   exact ⟨fun x => by rw [Pi.neg_apply, abs_neg]; exact hb x, hL.neg⟩
+
+/-- The Stein solution of a monotone test function integrable against the standard normal law
+is nonpositive. -/
+theorem steinSolution_nonpos_of_monotone {h : ℝ → ℝ} (hh : Integrable h (gaussianReal 0 1))
+    (hm : Monotone h) (w : ℝ) : steinSolution h w ≤ 0 := by
+  rcases le_total (h w) (∫ x, h x ∂gaussianReal 0 1) with hw | hw
+  · rw [steinSolution_def]
+    refine mul_nonpos_of_nonneg_of_nonpos (exp_pos _).le (setIntegral_nonpos measurableSet_Iic ?_)
+    exact fun t ht => mul_nonpos_of_nonpos_of_nonneg (sub_nonpos.mpr ((hm ht).trans hw))
+      (exp_pos _).le
+  · rw [steinSolution_eq_neg_integral_Ioi hh]
+    refine neg_nonpos.mpr (mul_nonneg (exp_pos _).le (setIntegral_nonneg measurableSet_Ioi ?_))
+    exact fun t ht => mul_nonneg (sub_nonneg.mpr (hw.trans (hm (le_of_lt ht)))) (exp_pos _).le
+
+/-- For a `K`-Lipschitz test function, the Stein solution has absolute value at most `K`.
+See Daly, (1.6) with `j = 1`. -/
+theorem abs_steinSolution_le {K : ℝ≥0} {h : ℝ → ℝ} (hh : LipschitzWith K h) (w : ℝ) :
+    |steinSolution h w| ≤ K := by
+  have hid : MemLp (id : ℝ → ℝ) 1 (gaussianReal 0 1) := memLp_id_gaussianReal 1
+  have hKi : Integrable ((K : ℝ) • (id : ℝ → ℝ)) (gaussianReal 0 1) :=
+    (memLp_one_iff_integrable.mp hid).smul (K : ℝ)
+  have hint : Integrable h (gaussianReal 0 1) :=
+    IsGaussian.integrable_of_lipschitzWith hh
+  have hmono (f : ℝ → ℝ) (hf : LipschitzWith K f) :
+      Monotone ((K : ℝ) • (id : ℝ → ℝ) + f) := by
+    intro x y hxy
+    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, id_eq]
+    have hdist := hf.dist_le_mul y x
+    simp only [Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr hxy)] at hdist
+    linarith only [(abs_le.mp hdist).1]
+  have hplus := hmono h hh
+  have hminusNeg := hmono (-h) hh.neg
+  have hminus : Monotone ((K : ℝ) • (id : ℝ → ℝ) - h) := by
+    simpa only [sub_eq_add_neg] using hminusNeg
+  have h₁ := steinSolution_nonpos_of_monotone (hKi.add hint) hplus w
+  have h₂ := steinSolution_nonpos_of_monotone (hKi.sub hint) hminus w
+  simp only [steinSolution_add hKi hint, steinSolution_sub hKi hint, steinSolution_smul,
+    steinSolution_id, Pi.add_apply, Pi.sub_apply, Pi.smul_apply, Pi.neg_apply, Pi.one_apply,
+    smul_eq_mul, mul_neg_one] at h₁ h₂
+  exact abs_le.mpr ⟨by linarith, by linarith⟩
 
 end TauCeti.Probability

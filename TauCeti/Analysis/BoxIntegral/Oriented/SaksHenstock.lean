@@ -58,10 +58,9 @@ private theorem norm_sum_sub_le_of_completeSpace [CompleteSpace E] (hab : a < b)
   have hle := h.dist_integralSum_sum_integral_le_of_memBaseSet hε
     ⟨hr, fun _ => hH, fun h => (Bool.false_ne_true h).elim,
       fun h => (Bool.false_ne_true h).elim⟩
-  rw [dist_eq_norm, integralSum, ← Finset.sum_sub_distrib] at hle
+  rw [dist_eq_norm, π.integralSum_volume_fin_one, ← Finset.sum_sub_distrib] at hle
   refine le_of_eq_of_le (congrArg _ (Finset.sum_congr rfl fun J hJ => ?_)) hle
-  rw [BoxAdditiveMap.volume_apply, Fin.prod_univ_one,
-    (hasIntegral_of_le_intervalBox hab hF (π.le_of_mem hJ)).integral_eq]
+  rw [(hasIntegral_of_le_intervalBox hab hF (π.le_of_mem hJ)).integral_eq]
 
 /-- **The Saks–Henstock lemma, weak form.** If `F x` is the integral of `f` on `[a, x]` for every
 `x ∈ [a, b]`, `a < b`, then for every `ε > 0` there is a gauge such that every Henstock tagged

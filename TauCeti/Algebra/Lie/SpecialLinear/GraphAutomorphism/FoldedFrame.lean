@@ -39,13 +39,13 @@ namespace TauCeti
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
-variable (k : ℕ) (A : Type*) [CommRing A] [Invertible (2 : A)]
+variable (k : ℕ) (A : Type*) [CommRing A]
 
 /-- The fixed trace-zero algebra of the pinned type-A reversal in native symplectic coordinates. -/
 noncomputable def typeASpecialLinearFixedSymplecticEquiv :
     (typeASpecialLinearGraphAutomorphism (2 * k + 1) A).toLieHom.fixedSubalgebra ≃ₗ⁅A⁆
       LieAlgebra.Symplectic.sp (Fin (k + 1)) A :=
-  (typeASpecialLinearFixedSkewAdjointEquiv (2 * k + 1) A).trans
+  (typeASpecialLinearFixedSkewAdjointEquiv (2 * k + 1) A (.inl ⟨k, rfl⟩)).trans
     (typeAGraphSkewAdjointSymplecticEquiv k A)
 
 /-- The forward coordinate map on matrices. -/
@@ -67,7 +67,6 @@ theorem typeASpecialLinearFixedSymplecticEquiv_symm_val
         (typeASymplecticDiagonal k A * Y.val * typeASymplecticDiagonal k A) := by
   simp [typeASpecialLinearFixedSymplecticEquiv]
 
-omit [Invertible (2 : A)] in
 private theorem paired_single (a b : Fin (k + 1) ⊕ Fin (k + 1)) (c : A) :
     reindex (typeASymplecticIndex k) (typeASymplecticIndex k)
         (typeASymplecticDiagonal k A * single a b c * typeASymplecticDiagonal k A) =
@@ -91,7 +90,6 @@ private theorem paired_short_indices (i : Fin k) :
 
 variable (A)
 
-omit [Invertible (2 : A)] in
 private theorem paired_short_sign (i : Fin k) :
     (-1 : A) ^ (i.succ : Fin (k + 1)).val * (-1 : A) ^ i.castSucc.val = -1 := by
   rw [← pow_add]
