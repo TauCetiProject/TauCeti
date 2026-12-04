@@ -20,7 +20,7 @@ For every complex order `ν`, on the slit plane:
 
 * the recurrences DLMF 10.6.1 hold for `Y_ν`: `Y_{ν−1} + Y_{ν+1} = (2ν/z) Y_ν` and
   `Y_{ν−1} − Y_{ν+1} = 2 Y′_ν`, so that `Y′_ν = (ν/z) Y_ν − Y_{ν+1}`;
-* `Y_ν` solves Bessel's equation `z² w″ + z w′ + (z² − ν²) w = 0` (DLMF 10.2.1);
+* `Y_ν` solves Bessel's equation `z² w′′ + z w′ + (z² − ν²) w = 0` (DLMF 10.2.1);
 * the Wronskians are `𝒲{J_ν, J_{−ν}} = −2 sin(νπ)/(πz)` (DLMF 10.5.1) and
   `𝒲{J_ν, Y_ν} = 2/(πz)` (DLMF 10.5.2), with `J_{ν+1} Y_ν − J_ν Y_{ν+1} = 2/(πz)`;
 * the Hankel functions `H⁽¹⁾_ν = J_ν + i Y_ν` and `H⁽²⁾_ν = J_ν − i Y_ν` (DLMF 10.4.3) solve
