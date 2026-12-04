@@ -41,7 +41,7 @@ This is the averaging step of the martingale proof of the Shannon–McMillan–B
 * `MeasureTheory.MeasurePreserving.ae_tendsto_inv_smul_sum_comp_iterate_condExp`: Maker's
   ergodic theorem.
 * `MeasureTheory.MeasurePreserving.tendsto_eLpNorm_inv_smul_sum_comp_iterate_sub_condExp`:
-  Maker's ergodic theorem in `L¹`, for `g n → f` in `L¹`.
+  Maker's ergodic theorem in `Lᵖ`, `1 ≤ p < ∞`, for `g n → f` in `Lᵖ`.
 * `Ergodic.ae_tendsto_inv_smul_sum_comp_iterate_average`: the ergodic form, with limit
   `⨍ f ∂μ` on a finite measure space.
 * `Ergodic.ae_tendsto_inv_smul_sum_comp_iterate_integral`: the ergodic form, with limit
@@ -56,6 +56,7 @@ This is the averaging step of the martingale proof of the Shannon–McMillan–B
 public section
 
 open MeasureTheory Filter Topology Finset
+open scoped ENNReal
 
 namespace MeasureTheory.MeasurePreserving
 
@@ -166,16 +167,14 @@ theorem ae_tendsto_inv_smul_sum_comp_iterate_condExp (hT : MeasurePreserving T �
     _ = ε := add_halves ε
 
 omit [CompleteSpace E] [IsFiniteMeasure μ] in
-/-- The averages of Maker's theorem differ from the Birkhoff averages of `f` in `L¹` by at most
-the Cesàro mean of the `L¹` distances `‖g j - f‖₁`, `j < n`. -/
+/-- The averages of Maker's theorem differ from the Birkhoff averages of `f` in `Lᵖ`, `1 ≤ p`, by
+at most the Cesàro mean of the `Lᵖ` distances `‖g j - f‖ₚ`, `j < n`. -/
 private theorem eLpNorm_inv_smul_sum_comp_iterate_sub_birkhoffAverage_le
-    (hT : MeasurePreserving T μ μ) {g : ℕ → Ω → E} {f : Ω → E} (hg : ∀ n, Integrable (g n) μ)
-    (hf : Integrable f μ) (n : ℕ) :
+    (hT : MeasurePreserving T μ μ) {p : ℝ≥0∞} (hp1 : 1 ≤ p) {g : ℕ → Ω → E} {f : Ω → E}
+    (hg : ∀ n, MemLp (g n) p μ) (hf : MemLp f p μ) (n : ℕ) :
     eLpNorm ((fun x ↦ (n : ℝ)⁻¹ • ∑ k ∈ range n, g (n - 1 - k) (T^[k] x)) -
-        birkhoffAverage ℝ T f n) 1 μ ≤
-      ENNReal.ofReal ((n : ℝ)⁻¹ * ∑ j ∈ range n, (eLpNorm (g j - f) 1 μ).toReal) := by
-  have hfin (j : ℕ) : eLpNorm (g j - f) 1 μ ≠ ⊤ :=
-    (memLp_one_iff_integrable.2 ((hg j).sub hf)).eLpNorm_ne_top
+        birkhoffAverage ℝ T f n) p μ ≤
+      ENNReal.ofReal ((n : ℝ)⁻¹ * ∑ j ∈ range n, (eLpNorm (g j - f) p μ).toReal) := by
   have heq : (fun x ↦ (n : ℝ)⁻¹ • ∑ k ∈ range n, g (n - 1 - k) (T^[k] x)) -
       birkhoffAverage ℝ T f n = (n : ℝ)⁻¹ • ∑ k ∈ range n, (g (n - 1 - k) - f) ∘ T^[k] := by
     funext x
@@ -184,32 +183,33 @@ private theorem eLpNorm_inv_smul_sum_comp_iterate_sub_birkhoffAverage_le
     ← Real.eNorm_eq_ofReal (by positivity),
     ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ ENNReal.toReal_nonneg]
   gcongr
-  refine (eLpNorm_sum_le le_rfl).trans_eq ((sum_congr rfl fun k _ ↦ ?_).trans
-    (sum_range_reflect (fun j ↦ ENNReal.ofReal (eLpNorm (g j - f) 1 μ).toReal) n))
+  refine (eLpNorm_sum_le hp1).trans_eq ((sum_congr rfl fun k _ ↦ ?_).trans
+    (sum_range_reflect (fun j ↦ ENNReal.ofReal (eLpNorm (g j - f) p μ).toReal) n))
   rw [eLpNorm_comp_measurePreserving ((hg _).sub hf).aestronglyMeasurable (hT.iterate k),
-    ENNReal.ofReal_toReal (hfin _)]
+    ENNReal.ofReal_toReal ((hg _).sub hf).eLpNorm_ne_top]
 
-/-- **Maker's ergodic theorem in `L¹`.** Let `T` be a measure-preserving endomorphism of a finite
-measure space and let `g n` be integrable observables, valued in a real Banach space, converging
-in `L¹` to an integrable `f`. Then `(n : ℝ)⁻¹ • ∑ k ∈ range n, g (n - 1 - k) ∘ T^[k]` converges in
-`L¹` to `μ[f | MeasurableSpace.invariants T]`. -/
+/-- **Maker's ergodic theorem in `Lᵖ`.** Let `T` be a measure-preserving endomorphism of a finite
+measure space, let `1 ≤ p < ∞`, and let `g n` be observables in `Lᵖ`, valued in a real Banach
+space, converging in `Lᵖ` to some `f` in `Lᵖ`. Then
+`(n : ℝ)⁻¹ • ∑ k ∈ range n, g (n - 1 - k) ∘ T^[k]` converges in `Lᵖ` to
+`μ[f | MeasurableSpace.invariants T]`. -/
 theorem tendsto_eLpNorm_inv_smul_sum_comp_iterate_sub_condExp (hT : MeasurePreserving T μ μ)
-    {g : ℕ → Ω → E} {f : Ω → E} (hg : ∀ n, Integrable (g n) μ) (hf : Integrable f μ)
-    (hgf : Tendsto (fun n ↦ eLpNorm (g n - f) 1 μ) atTop (𝓝 0)) :
+    {p : ℝ≥0∞} (hp1 : 1 ≤ p) (hp : p ≠ ∞) {g : ℕ → Ω → E} {f : Ω → E}
+    (hg : ∀ n, MemLp (g n) p μ) (hf : MemLp f p μ)
+    (hgf : Tendsto (fun n ↦ eLpNorm (g n - f) p μ) atTop (𝓝 0)) :
     Tendsto (fun n : ℕ ↦ eLpNorm ((fun x ↦ (n : ℝ)⁻¹ • ∑ k ∈ range n, g (n - 1 - k) (T^[k] x)) -
-      μ[f | MeasurableSpace.invariants T]) 1 μ) atTop (𝓝 0) := by
-  have he : Tendsto (fun j ↦ (eLpNorm (g j - f) 1 μ).toReal) atTop (𝓝 0) := by
+      μ[f | MeasurableSpace.invariants T]) p μ) atTop (𝓝 0) := by
+  have he : Tendsto (fun j ↦ (eLpNorm (g j - f) p μ).toReal) atTop (𝓝 0) := by
     simpa only [ENNReal.toReal_zero, Function.comp_def] using
       (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp hgf
   have hC := ENNReal.tendsto_ofReal he.cesaro
-  have hB := hT.tendsto_eLpNorm_birkhoffAverage_sub_condExp le_rfl ENNReal.one_ne_top
-    (memLp_one_iff_integrable.2 hf)
+  have hB := hT.tendsto_eLpNorm_birkhoffAverage_sub_condExp hp1 hp hf
   rw [ENNReal.ofReal_zero] at hC
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
     (by simpa only [add_zero] using hC.add hB) (fun _ ↦ zero_le) fun n ↦ ?_
   rw [← sub_add_sub_cancel _ (birkhoffAverage ℝ T f n)]
-  exact (eLpNorm_add_le le_rfl).trans
-    (add_le_add_left (eLpNorm_inv_smul_sum_comp_iterate_sub_birkhoffAverage_le hT hg hf n) _)
+  exact (eLpNorm_add_le hp1).trans
+    (add_le_add_left (eLpNorm_inv_smul_sum_comp_iterate_sub_birkhoffAverage_le hT hp1 hg hf n) _)
 
 end MeasureTheory.MeasurePreserving
 

@@ -129,6 +129,30 @@ theorem integral_informationRate [Finite ι] [MeasurableSingletonClass ι] [IsPr
     toReal_partitionEntropyRate_eq_condExpPartitionEntropy_future hT ha,
     iSup_futureMeasurableSpace]
 
+/-- Almost everywhere, `-log μ(Pⁿ(x)) / n` is for every `n` the average along the orbit of `x` of
+the conditional informations of `a` given the next `n - 1 - k` steps, `k < n`. -/
+private theorem ae_neg_log_measureReal_div_eq_inv_smul_sum [Finite ι] [MeasurableSingletonClass ι]
+    [IsProbabilityMeasure μ] (hT : MeasurePreserving T μ μ) (ha : Measurable a) :
+    ∀ᵐ x ∂μ, ∀ n : ℕ,
+      -log (μ.real (iteratedPartitionLabel T a n ⁻¹' {iteratedPartitionLabel T a n x})) / n =
+        (n : ℝ)⁻¹ • ∑ k ∈ Finset.range n,
+          (condInformation μ (futureMeasurableSpace T a (n - 1 - k)) a (T^[k] x)).toReal := by
+  have htel : ∀ᵐ x ∂μ, ∀ n, atomInformation (μ (iteratedPartitionLabel T a n ⁻¹'
+      {iteratedPartitionLabel T a n x})) = ∑ k ∈ Finset.range n,
+        condInformation μ (futureMeasurableSpace T a (n - 1 - k)) a (T^[k] x) :=
+    ae_all_iff.2 (ae_atomInformation_iteratedPartitionLabel_eq_sum hT ha)
+  have hpos : ∀ᵐ x ∂μ, ∀ n,
+      μ.real (iteratedPartitionLabel T a n ⁻¹' {iteratedPartitionLabel T a n x}) ≠ 0 :=
+    ae_all_iff.2 fun n ↦ ae_measureReal_preimage_ne_zero
+  filter_upwards [htel, hpos] with x htel hpos n
+  have hne : atomInformation (μ (iteratedPartitionLabel T a n ⁻¹'
+      {iteratedPartitionLabel T a n x})) ≠ ∞ := by
+    rw [Ne, atomInformation_eq_top_iff]
+    exact fun h ↦ hpos n (by simp [Measure.real, h])
+  rw [htel n] at hne
+  rw [smul_eq_mul, inv_mul_eq_div, ← toReal_atomInformation_measure, htel n,
+    ENNReal.toReal_sum (ENNReal.sum_ne_top.1 hne)]
+
 /-- **The Shannon–McMillan–Breiman theorem.** For a measure-preserving map `T` of a probability
 space and a measurable label `a` with finitely many values, `-log μ(Pⁿ(x)) / n` converges almost
 everywhere to `TauCeti.informationRate μ T a x`, where `Pⁿ(x)` is the atom of the length-`n`
@@ -150,34 +174,18 @@ theorem ae_tendsto_neg_log_measureReal_div_informationRate [Finite ι] [Measurab
   have hgG (n : ℕ) : ∀ᵐ x ∂μ, ‖(condInformation μ (ℱ n) a x).toReal‖ ≤
       (⨆ n, condInformation μ (ℱ n) a x).toReal :=
     (ae_norm_toReal_condInformation_le_iSup ℱ ha').mono fun _ hx ↦ hx n
-  have htel : ∀ᵐ x ∂μ, ∀ n, atomInformation (μ (iteratedPartitionLabel T a n ⁻¹'
-      {iteratedPartitionLabel T a n x})) = ∑ k ∈ Finset.range n,
-        condInformation μ (futureMeasurableSpace T a (n - 1 - k)) a (T^[k] x) :=
-    ae_all_iff.2 (ae_atomInformation_iteratedPartitionLabel_eq_sum hT ha)
-  have hpos : ∀ᵐ x ∂μ, ∀ n,
-      μ.real (iteratedPartitionLabel T a n ⁻¹' {iteratedPartitionLabel T a n x}) ≠ 0 :=
-    ae_all_iff.2 fun n ↦ ae_measureReal_preimage_ne_zero
   filter_upwards [hT.ae_tendsto_inv_smul_sum_comp_iterate_condExp hg
       (integrable_toReal_iSup_condInformation ℱ ha') hgG
-      (ae_tendsto_toReal_condInformation_iSup ℱ ha'), htel, hpos]
-    with x hx htel hpos
+      (ae_tendsto_toReal_condInformation_iSup ℱ ha'),
+    ae_neg_log_measureReal_div_eq_inv_smul_sum hT ha] with x hx hid
   rw [hsup] at hx
   refine hx.congr fun n ↦ ?_
-  have hne : atomInformation (μ (iteratedPartitionLabel T a n ⁻¹'
-      {iteratedPartitionLabel T a n x})) ≠ ∞ := by
-    rw [Ne, atomInformation_eq_top_iff]
-    exact fun h ↦ hpos n (by simp [Measure.real, h])
-  rw [htel n] at hne
   simp only [hℱ]
-  rw [smul_eq_mul, inv_mul_eq_div, ← toReal_atomInformation_measure, htel n,
-    ENNReal.toReal_sum (ENNReal.sum_ne_top.1 hne)]
+  exact (hid n).symm
 
 /-- **The Shannon–McMillan–Breiman theorem in `L¹`.** For a measure-preserving map `T` of a
 probability space and a measurable label `a` with finitely many values, `-log μ(Pⁿ(x)) / n`
-converges in `L¹` to `TauCeti.informationRate μ T a`. The proof is that of the almost everywhere
-form (`TauCeti.ae_tendsto_neg_log_measureReal_div_informationRate`), with Lévy's upward theorem
-and Maker's theorem in `L¹`
-(`MeasureTheory.MeasurePreserving.tendsto_eLpNorm_inv_smul_sum_comp_iterate_sub_condExp`). -/
+converges in `L¹` to `TauCeti.informationRate μ T a`. -/
 theorem tendsto_eLpNorm_neg_log_measureReal_div_sub_informationRate [Finite ι]
     [MeasurableSingletonClass ι] [IsProbabilityMeasure μ] (hT : MeasurePreserving T μ μ)
     (ha : Measurable a) :
@@ -195,27 +203,13 @@ theorem tendsto_eLpNorm_neg_log_measureReal_div_sub_informationRate [Finite ι]
       ((integrable_toReal_condInformation (ℱ.le n) ha').sub
         (integrable_toReal_condInformation (iSup_le ℱ.le) ha')).aestronglyMeasurable]
     rfl
-  have key := hT.tendsto_eLpNorm_inv_smul_sum_comp_iterate_sub_condExp
-    (fun n ↦ integrable_toReal_condInformation (ℱ.le n) ha')
-    (integrable_toReal_condInformation (iSup_le ℱ.le) ha') hgf
+  have key := hT.tendsto_eLpNorm_inv_smul_sum_comp_iterate_sub_condExp le_rfl ENNReal.one_ne_top
+    (fun n ↦ memLp_one_iff_integrable.2 (integrable_toReal_condInformation (ℱ.le n) ha'))
+    (memLp_one_iff_integrable.2 (integrable_toReal_condInformation (iSup_le ℱ.le) ha')) hgf
   rw [hsup, ← informationRate_def] at key
-  have htel : ∀ᵐ x ∂μ, ∀ n, atomInformation (μ (iteratedPartitionLabel T a n ⁻¹'
-      {iteratedPartitionLabel T a n x})) = ∑ k ∈ Finset.range n,
-        condInformation μ (futureMeasurableSpace T a (n - 1 - k)) a (T^[k] x) :=
-    ae_all_iff.2 (ae_atomInformation_iteratedPartitionLabel_eq_sum hT ha)
-  have hpos : ∀ᵐ x ∂μ, ∀ n,
-      μ.real (iteratedPartitionLabel T a n ⁻¹' {iteratedPartitionLabel T a n x}) ≠ 0 :=
-    ae_all_iff.2 fun n ↦ ae_measureReal_preimage_ne_zero
   refine key.congr fun n ↦ eLpNorm_congr_ae ?_
-  filter_upwards [htel, hpos] with x htel hpos
-  have hne : atomInformation (μ (iteratedPartitionLabel T a n ⁻¹'
-      {iteratedPartitionLabel T a n x})) ≠ ∞ := by
-    rw [Ne, atomInformation_eq_top_iff]
-    exact fun h ↦ hpos n (by simp [Measure.real, h])
-  rw [htel n] at hne
-  simp only [Pi.sub_apply, hℱ]
-  rw [smul_eq_mul, inv_mul_eq_div, ← toReal_atomInformation_measure, htel n,
-    ENNReal.toReal_sum (ENNReal.sum_ne_top.1 hne)]
+  filter_upwards [ae_neg_log_measureReal_div_eq_inv_smul_sum hT ha] with x hid
+  simp only [Pi.sub_apply, hℱ, hid n]
 
 /-- For an ergodic `T`, the limit function is almost everywhere the constant entropy rate
 `h_μ(T, P)`. -/
