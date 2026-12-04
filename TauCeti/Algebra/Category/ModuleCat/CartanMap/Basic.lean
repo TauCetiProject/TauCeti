@@ -17,6 +17,7 @@ public import TauCeti.Algebra.Category.FGModuleCat.Basic
 public import TauCeti.Algebra.Category.FGModuleCat.Exact
 public import TauCeti.Algebra.Module.Projective.Complement
 public import TauCeti.Algebra.Module.Submodule.Finite
+import TauCeti.Algebra.Category.ModuleCat.Projective.Basic
 
 /-!
 # The Cartan map of a ring
@@ -175,13 +176,8 @@ projective. In particular the finitely generated projective modules are closed u
 isomorphisms. -/
 instance : (finiteProjectiveModules R).IsStableUnderRetracts where
   of_retract {M N} h hN := by
-    have : Module.Finite R N := (finiteProjectiveModules_iff.mp hN).1
-    have : Module.Projective R N := (finiteProjectiveModules_iff.mp hN).2
-    have hs : h.r.hom ∘ₗ h.i.hom = LinearMap.id := by
-      rw [← ModuleCat.hom_comp, h.retract, ModuleCat.hom_id]
-    exact finiteProjectiveModules_iff.mpr
-      ⟨Module.Finite.of_surjective h.r.hom fun x ↦ ⟨h.i.hom x, congr($hs x)⟩,
-        Module.Projective.of_split h.i.hom h.r.hom hs⟩
+    obtain ⟨_, _⟩ := finiteProjectiveModules_iff.mp hN
+    exact finiteProjectiveModules_iff.mpr ⟨h.moduleFinite, h.moduleProjective⟩
 
 instance : (finiteProjectiveModules R).ContainsZero where
   exists_zero := ⟨ModuleCat.of R PUnit, ModuleCat.isZero_of_subsingleton _,
