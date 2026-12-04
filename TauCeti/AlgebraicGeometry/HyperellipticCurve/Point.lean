@@ -15,7 +15,8 @@ For a Weierstrass `Model` over a commutative ring, `Model.AffinePoint` consists 
 solutions of `y² + h(x) y = f(x)`. The map `Model.AffinePoint.involution` fixes the
 x-coordinate (`Model.AffinePoint.involution_x`) and sends `y` to `-h(x) - y`
 (`Model.AffinePoint.involution_y`). Applying it twice gives back the original point
-(`Model.AffinePoint.involution_involution`).
+(`Model.AffinePoint.involution_involution`), so the map is involutive
+(`Model.AffinePoint.involution_involutive`).
 -/
 
 public section
@@ -57,6 +58,10 @@ def involution (P : W.AffinePoint) : W.AffinePoint where
   apply AffinePoint.ext
   · rw [involution_x, involution_x]
   · simp only [involution_y, involution_x, sub_sub_cancel]
+
+/-- The hyperelliptic involution is an involutive function on the affine points of `W`. -/
+theorem involution_involutive : Function.Involutive (involution (W := W)) :=
+  involution_involution
 
 end AffinePoint
 
