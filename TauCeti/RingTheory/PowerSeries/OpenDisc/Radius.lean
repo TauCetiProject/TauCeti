@@ -29,7 +29,7 @@ agree on that whole disc.
 
 * `PowerSeries.onOpenDisc_iff_ofReal_le_radius`: `f` lies on the open disc of radius `R₀` exactly
   when `R₀ ≤ radius f`.
-* `PowerSeries.OnOpenDisc.radius_ofScalars`: the radius of the scalar formal multilinear series
+* `PowerSeries.OnOpenDisc.le_radius_ofScalars`: the radius of the scalar formal multilinear series
   is at least the open-disc radius.
 * `PowerSeries.exists_onOpenDisc_of_ofReal_lt_radius` and
   `PowerSeries.exists_onOpenDisc_of_le_radius`: below the radius, a point lies in some open disc of
@@ -95,7 +95,7 @@ end NormedRing
 
 /-- If `f` lies on the open disc of radius `R₀`, its scalar formal multilinear series
 over the normed algebra `E` has radius at least `R₀`. -/
-theorem OnOpenDisc.radius_ofScalars {K : Type*} [NontriviallyNormedField K] (E : Type*)
+theorem OnOpenDisc.le_radius_ofScalars {K : Type*} [NontriviallyNormedField K] (E : Type*)
     [NormedRing E] [NormedAlgebra K E] {f : K⟦X⟧} {R₀ : ℝ} (hf : f.OnOpenDisc R₀) :
     ENNReal.ofReal R₀ ≤ (FormalMultilinearSeries.ofScalars E fun n ↦ coeff n f).radius :=
   (onOpenDisc_iff_ofReal_le_radius.mp hf).trans (radius_le_radius_ofScalars E f)
