@@ -56,6 +56,8 @@ least `a`, the algebraic content of the tautological long exact sequence of symp
   cocycles which are functorial up to parametrized cocycles.
 * `TauCeti.ContinuationSystem.homologyFunctor`: their cohomology in degree `n`, a functor on `ι`.
 * `TauCeti.ContinuationSystem.const`: the constant system of a single twisting cocycle.
+* `TauCeti.ContinuationSystem.map`: the image of a continuation system under a morphism of DG
+  algebras, such as the classical system of an augmentation.
 * `TauCeti.ContinuationSystem.Subsystem`: sets of generators spanning subcomplexes throughout.
 * `TauCeti.ContinuationSystem.Subsystem.toSub`, `TauCeti.ContinuationSystem.Subsystem.toQuotient`:
   the continuation systems of their subcomplexes and of the quotient complexes.

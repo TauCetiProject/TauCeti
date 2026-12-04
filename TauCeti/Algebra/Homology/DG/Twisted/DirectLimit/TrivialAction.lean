@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.DG.Twisted.DirectLimit.Basic
 public import TauCeti.Algebra.Homology.DG.Twisted.TrivialAction
 import TauCeti.Algebra.Homology.ModuleCat.Basic
+import TauCeti.CategoryTheory.Functor.ProZero
 
 /-!
 # Direct limits of continuation systems with coefficients acted on trivially
@@ -102,8 +103,8 @@ omit [Fintype Q] in
 with sums. -/
 private theorem sum_sum_mul_mul_eq {S : Type*} [Fintype S] (a : P → R) (b : P → S → R)
     (c : S → R) : ∑ w, (∑ z, a z * b z w) * c w = ∑ z, a z * ∑ w, b z w * c w := by
-  simpa [dotProduct, Matrix.vecMul, Matrix.mulVec] using
-    (Matrix.dotProduct_mulVec a (Matrix.of b) c).symm
+  simp only [Finset.sum_mul, Finset.mul_sum, mul_assoc]
+  exact Finset.sum_comm
 
 /-! ### Null-homotopies built row by row -/
 
@@ -331,47 +332,28 @@ private theorem exists_isRowHomotopy_univ (hcl : S.KillsClasses) (i : ι) :
     ∃ k, ∃ hik : i ≤ k, ∃ Ψ : ContinuationCocycle (S.m i) (S.m k), ∃ G : S.P i → S.P k → R,
       Nonempty (ParametrizedCocycle (S.ν hik) Ψ) ∧ IsRowHomotopy Ψ Finset.univ G := by
   classical
-  suffices H : ∀ (N : ℕ) (T : Finset (S.P i)), (Finset.univ \ T).card = N →
-      (∀ z ∈ T, ∀ w, S.ind i w < S.ind i z → w ∈ T) →
-      (∃ k, ∃ hik : i ≤ k, ∃ Ψ : ContinuationCocycle (S.m i) (S.m k), ∃ G : S.P i → S.P k → R,
-        Nonempty (ParametrizedCocycle (S.ν hik) Ψ) ∧ IsRowHomotopy Ψ T G) →
+  refine Finset.induction_on_max_value (S.ind i)
+    (motive := fun T ↦ (∀ z ∈ T, ∀ w, S.ind i w < S.ind i z → w ∈ T) →
       ∃ k, ∃ hik : i ≤ k, ∃ Ψ : ContinuationCocycle (S.m i) (S.m k), ∃ G : S.P i → S.P k → R,
-        Nonempty (ParametrizedCocycle (S.ν hik) Ψ) ∧ IsRowHomotopy Ψ Finset.univ G from
-    H _ ∅ rfl (by simp) ⟨i, le_rfl, S.ν le_rfl, 0, ⟨ParametrizedCocycle.ofEq rfl⟩,
-      fun _ _ _ ↦ rfl, by simp⟩
-  intro N
-  induction N with
-  | zero =>
-    intro T hT _ hex
-    obtain rfl : T = Finset.univ := Finset.univ_subset_iff.1
-      (Finset.sdiff_eq_empty_iff_subset.1 (Finset.card_eq_zero.1 hT))
-    exact hex
-  | succ N ih =>
-    rintro T hT hTd ⟨k, hik, Ψ, G, hΨ, hG⟩
-    obtain ⟨x, hx, hmin⟩ := Finset.exists_min_image (Finset.univ \ T) (S.ind i)
-      (Finset.card_pos.1 (by omega))
-    have hxT : x ∉ T := (Finset.mem_sdiff.1 hx).2
-    have hlt (z : S.P i) (hz : S.ind i z < S.ind i x) : z ∈ T := by
-      by_contra hzT
-      exact (hmin z (Finset.mem_sdiff.2 ⟨Finset.mem_univ z, hzT⟩)).not_gt hz
-    have hle (z : S.P i) (hz : z ∈ T) : S.ind i z ≤ S.ind i x := by
-      by_contra h
-      exact hxT (hTd z hz x (not_le.1 h))
-    obtain ⟨k', hik', Ψ', G', hΨ', hG'⟩ :=
-      S.exists_isRowHomotopy_insert hcl hik Ψ hΨ hG hxT hlt hle
-    refine ih (insert x T) ?_ (fun z hz w hw ↦ ?_) ⟨k', hik', Ψ', G', hΨ', hG'⟩
-    · rw [Finset.sdiff_insert, Finset.card_erase_of_mem hx, hT, Nat.add_sub_cancel]
-    · rcases Finset.mem_insert.1 hz with rfl | hz
-      · exact Finset.mem_insert_of_mem (hlt w hw)
-      · exact Finset.mem_insert_of_mem (hTd z hz w hw)
+        Nonempty (ParametrizedCocycle (S.ν hik) Ψ) ∧ IsRowHomotopy Ψ T G)
+    Finset.univ (fun _ ↦ ⟨i, le_rfl, S.ν le_rfl, 0, ⟨ParametrizedCocycle.ofEq rfl⟩,
+      fun _ _ _ ↦ rfl, by simp⟩) (fun x T hxT hle ih hTd ↦ ?_) (by simp)
+  -- Every generator of smaller index than `x` lies in `insert x T`, hence in `T`.
+  have hlt (z : S.P i) (hz : S.ind i z < S.ind i x) : z ∈ T :=
+    (Finset.mem_insert.1 (hTd x (Finset.mem_insert_self x T) z hz)).resolve_left
+      (by rintro rfl; exact hz.false)
+  obtain ⟨k, hik, Ψ, G, hΨ, hG⟩ := ih fun z hz w hw ↦
+    (Finset.mem_insert.1 (hTd z (Finset.mem_insert_of_mem hz) w hw)).resolve_left
+      (by rintro rfl; exact (hw.trans_le (hle z hz)).false)
+  exact S.exists_isRowHomotopy_insert hcl hik Ψ hΨ hG hxT hlt hle
 
 /-- **Some transition cocycle of a scalar system is joined to zero.** Let `S` be a continuation
 system of cocycles with scalar entries, over the ground ring with its trivial grading and zero
 differential, such as the classical system of augmented cocycles. If every class of its cohomology
 with coefficients in the ground ring is killed by a transition map, then every index `i` has a
 later index `k` such that `S.ν (i ≤ k)` is joined to the zero continuation cocycle by a
-parametrized cocycle. Its continuation maps are then null-homotopic with every coefficient
-module. -/
+parametrized cocycle. The continuation map of `S.ν (i ≤ k)` is then null-homotopic with every
+coefficient module. -/
 theorem exists_parametrizedCocycle_zero
     (hcl : ∀ (n : ℤ) (k : ι)
       (c : (S.homologyFunctor (isDGAlgebra_trivialGrading R).isDGRightModule n).obj k),
@@ -417,6 +399,9 @@ theorem exists_homologyFunctor_map_eq_zero_of_augmentation
   have hact (a : A) (α : M) : op a • α = op (h.unitHom (e a)) • α := by
     rw [hε, IsDGAlgebra.unitHom_apply, ← MulOpposite.algebraMap_apply, algebraMap_smul]
   set ν'' := ((S.ν hik).map e).map h.unitHom
+  -- After the rewrites the goal is `0 = 0` between morphisms of twisted complexes of the cocycles
+  -- `((S.map e).m _).map h.unitHom` and `((S.m _).map e).map h.unitHom`, which agree by unfolding
+  -- `TauCeti.ContinuationSystem.map` (`TauCeti.ContinuationSystem.map_m`); `rfl` bridges them.
   have hν'' : Homotopy (ν''.continuationHom hM) 0 :=
     ((η.map h.unitHom).homotopy hM).symm.trans
       (.ofEq (by rw [ContinuationCocycle.map_zero, ContinuationCocycle.continuationHom_zero]; rfl))
@@ -454,12 +439,10 @@ theorem isZero_of_isColimit_homologyFunctor_of_augmentation
       ∃ j, ∃ g : k ⟶ j,
         ((S.map e).homologyFunctor (isDGAlgebra_trivialGrading R).isDGRightModule n).map g c = 0)
     (hε : ∀ (a : A) (α : M), op a • α = e a • α) {n : ℤ} {c : Cocone (S.homologyFunctor hM n)}
-    (hc : IsColimit c) : IsZero c.pt := by
-  rw [IsZero.iff_id_eq_zero]
-  refine hc.hom_ext fun i ↦ ?_
-  -- Every leg factors through a transition map which is zero.
-  obtain ⟨j, g, hg⟩ := S.exists_homologyFunctor_map_eq_zero_of_augmentation hM e hcl hε i
-  rw [Category.comp_id, comp_zero, ← c.w g, hg n, zero_comp]
+    (hc : IsColimit c) : IsZero c.pt :=
+  Functor.isZero_of_isColimit_of_forall_exists (fun i ↦
+    have ⟨j, g, hg⟩ := S.exists_homologyFunctor_map_eq_zero_of_augmentation hM e hcl hε i
+    ⟨j, g, hg n⟩) hc
 
 end Augmentation
 
