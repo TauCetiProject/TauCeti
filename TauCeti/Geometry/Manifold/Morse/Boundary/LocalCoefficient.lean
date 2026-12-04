@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.DirectSum.Component
+public import TauCeti.Algebra.DirectSum.PiDegree
 public import TauCeti.Algebra.Homology.GradedCochainComplex
 public import TauCeti.Algebra.Module.GradedModule.Internal
 public import TauCeti.AlgebraicTopology.LocalCoefficient
@@ -541,10 +542,10 @@ omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] 
 variable (f L) in
 /-- **The Morse-index grading of the chains with coefficients in `L`.** In cohomological degree
 `n`, the families `c` with `c p ∈ L(p)` supported on the critical points `p` of Morse index
-`-n`. -/
-def _root_.TauCeti.twistedMorseGrading (n : ℤ) :
+`-n`: the grading of the product by the degree `p ↦ -ind p` (`TauCeti.piDegreePiece`). -/
+noncomputable def _root_.TauCeti.twistedMorseGrading (n : ℤ) :
     Submodule R ((p : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (p : M))) :=
-  Submodule.pi {p | (manifoldMorseIndex 𝓘(ℝ, E) f p : ℤ) ≠ -n} fun _ ↦ ⊥
+  piDegreePiece R _ (fun p ↦ -(manifoldMorseIndex 𝓘(ℝ, E) f p : ℤ)) n
 
 omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
 /-- A family lies in degree `n` of the Morse-index grading exactly when it vanishes at every
@@ -554,84 +555,24 @@ theorem _root_.TauCeti.mem_twistedMorseGrading_iff {n : ℤ}
     {c : (p : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (p : M))} :
     c ∈ twistedMorseGrading f L n ↔
       ∀ p : criticalPoints 𝓘(ℝ, E) f, (manifoldMorseIndex 𝓘(ℝ, E) f p : ℤ) ≠ -n → c p = 0 := by
-  simp only [twistedMorseGrading, Submodule.mem_pi, Set.mem_ofPred_eq, Submodule.mem_bot]
+  rw [twistedMorseGrading, mem_piDegreePiece_iff]
+  exact forall_congr' fun p ↦ by rw [ne_eq, neg_eq_iff_eq_neg]
 
 omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
-/-- The decomposition of a chain with coefficients in `L` by Morse index: its part of degree `n`
-keeps the values at the critical points of Morse index `-n` and replaces the other values by zero.
-Only the degrees between minus the dimension and zero occur, since a Morse index is at most the
-dimension. -/
-noncomputable def _root_.TauCeti.twistedMorseGradingDecompose :
-    ((p : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (p : M))) →ₗ[R]
-      DirectSum ℤ fun n ↦ twistedMorseGrading (E := E) f L n :=
-  DFinsupp.lmk (Finset.Icc (-(Module.finrank ℝ E : ℤ)) 0) ∘ₗ
-    LinearMap.pi fun n ↦
-      LinearMap.codRestrict (twistedMorseGrading f L n)
-        (LinearMap.pi fun p ↦
-          if (manifoldMorseIndex 𝓘(ℝ, E) f p : ℤ) = -n then LinearMap.proj p else 0)
-        fun c ↦ mem_twistedMorseGrading_iff.2 fun p hp ↦ by
-          rw [LinearMap.pi_apply, ite_eq_right hp, LinearMap.zero_apply]
+/-- **The Morse-index grading is an internal direct sum** of the chains with coefficients in `L`
+(`TauCeti.isInternal_piDegreePiece`), since a Morse index lies between zero and the dimension. -/
+theorem _root_.TauCeti.isInternal_twistedMorseGrading :
+    DirectSum.IsInternal (twistedMorseGrading (E := E) f L) :=
+  isInternal_piDegreePiece <| (Set.finite_Icc (-(Module.finrank ℝ E : ℤ)) 0).subset <|
+    Set.range_subset_iff.2 fun p ↦ by
+      have := manifoldMorseIndex_le_finrank (I := 𝓘(ℝ, E)) (f := f) (x := (p : M))
+      exact Set.mem_Icc.2 ⟨by omega, by omega⟩
 
-omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
-/-- The part of degree `n` of a chain in `twistedMorseGradingDecompose` keeps its value at a
-critical point of Morse index `-n` and replaces the other values by zero. -/
-theorem _root_.TauCeti.coe_twistedMorseGradingDecompose_apply
-    (c : (p : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (p : M))) (n : ℤ)
-    (p : criticalPoints 𝓘(ℝ, E) f) :
-    ((twistedMorseGradingDecompose c n : twistedMorseGrading f L n) :
-        (p : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (p : M))) p =
-      if (manifoldMorseIndex 𝓘(ℝ, E) f p : ℤ) = -n then c p else 0 := by
-  have hle := manifoldMorseIndex_le_finrank (I := 𝓘(ℝ, E)) (f := f) (x := (p : M))
-  rw [twistedMorseGradingDecompose, LinearMap.comp_apply, DFinsupp.lmk_apply]
-  rw [DFinsupp.mk_apply]
-  by_cases hn : n ∈ Finset.Icc (-(Module.finrank ℝ E : ℤ)) 0
-  · simp only [hn, ↓reduceDIte, LinearMap.pi_apply, LinearMap.codRestrict_apply]
-    split_ifs <;> rfl
-  · simp only [hn, ↓reduceDIte]
-    split_ifs with h
-    · exact absurd (Finset.mem_Icc.2 ⟨by omega, by omega⟩) hn
-    · rfl
-
-omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
-/-- **The Morse-index grading is a direct-sum decomposition** of the chains with coefficients in
-`L`: a chain is the sum of its parts supported on the critical points of each Morse index, of which
-there are finitely many since a Morse index is at most the dimension. The projection onto degree
-`n` is `TauCeti.homogeneousComponent (twistedMorseGrading f L) n`. -/
+/-- The decomposition of the chains with coefficients in `L` by Morse index. The projection onto
+degree `n` is `TauCeti.homogeneousComponent (twistedMorseGrading f L) n`. -/
 noncomputable instance _root_.TauCeti.instDecompositionTwistedMorseGrading :
-    DirectSum.Decomposition (twistedMorseGrading (E := E) f L) := by
-  refine .ofLinearMap _ twistedMorseGradingDecompose ?_ ?_
-  · classical
-    refine LinearMap.ext fun c ↦ funext fun p ↦ ?_
-    have hle := manifoldMorseIndex_le_finrank (I := 𝓘(ℝ, E)) (f := f) (x := (p : M))
-    have hs : (twistedMorseGradingDecompose c).support ⊆
-        Finset.Icc (-(Module.finrank ℝ E : ℤ)) 0 := fun n hn ↦ by
-      by_contra h
-      refine DFinsupp.mem_support_iff.1 hn (Subtype.ext (funext fun q ↦ ?_))
-      have := manifoldMorseIndex_le_finrank (I := 𝓘(ℝ, E)) (f := f) (x := (q : M))
-      rw [coe_twistedMorseGradingDecompose_apply,
-        ite_eq_right_iff.2 fun h' ↦ absurd (Finset.mem_Icc.2 ⟨by omega, by omega⟩) h]
-      rfl
-    rw [LinearMap.comp_apply, DirectSum.coeLinearMap_eq_dfinsuppSum,
-      DFinsupp.sum_of_support_subset hs fun _ _ ↦ ZeroMemClass.coe_zero _, Finset.sum_apply]
-    simp only [coe_twistedMorseGradingDecompose_apply]
-    refine (Finset.sum_eq_single_of_mem _
-      (Finset.mem_Icc.2 ⟨by omega, by omega⟩ : -(manifoldMorseIndex 𝓘(ℝ, E) f p : ℤ) ∈ _)
-      fun n _ hn ↦ ite_eq_right_iff.2 fun h ↦ absurd (by omega) hn).trans
-        (ite_eq_left_iff.2 fun h ↦ absurd (neg_neg _).symm h)
-  · refine DirectSum.linearMap_ext _ fun i ↦ LinearMap.ext fun ⟨c, hc⟩ ↦
-      DFinsupp.ext fun n ↦ Subtype.ext (funext fun p ↦ ?_)
-    simp only [LinearMap.comp_apply, DirectSum.coeLinearMap_lof, LinearMap.id_apply]
-    rw [coe_twistedMorseGradingDecompose_apply]
-    by_cases hn : n = i
-    · subst hn
-      rw [DirectSum.lof_apply]
-      split_ifs with h
-      · rfl
-      · exact (mem_twistedMorseGrading_iff.1 hc p h).symm
-    · rw [DirectSum.lof_eq_of, DirectSum.of_eq_of_ne _ _ _ hn]
-      split_ifs with h
-      · exact mem_twistedMorseGrading_iff.1 hc p (by omega)
-      · rfl
+    DirectSum.Decomposition (twistedMorseGrading (E := E) f L) :=
+  isInternal_twistedMorseGrading.chooseDecomposition
 
 omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
 /-- The projection onto degree `n` of the Morse-index grading keeps the value of a chain at a
@@ -642,8 +583,12 @@ theorem _root_.TauCeti.homogeneousComponent_twistedMorseGrading_apply (n : ℤ)
     (p : criticalPoints 𝓘(ℝ, E) f) :
     homogeneousComponent (twistedMorseGrading f L) n c p =
       if (manifoldMorseIndex 𝓘(ℝ, E) f p : ℤ) = -n then c p else 0 := by
+  let : DirectSum.Decomposition (piDegreePiece R _
+      fun p : criticalPoints 𝓘(ℝ, E) f ↦ -(manifoldMorseIndex 𝓘(ℝ, E) f p : ℤ)) :=
+    instDecompositionTwistedMorseGrading (L := L)
   rw [homogeneousComponent_apply]
-  exact coe_twistedMorseGradingDecompose_apply c n p
+  exact (coe_decompose_piDegreePiece_apply (R := R) c n p).trans
+    (by simp only [neg_eq_iff_eq_neg])
 
 omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
 /-- On a chain of cohomological degree `n`, the parity sign `(-1) ^ ind` is the sign `(-1) ^ n`. -/
