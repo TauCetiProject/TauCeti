@@ -26,7 +26,9 @@ on `AddCircle ℓ × ℝ`:
 
 * `TauCeti.sinAngleMeasure`: Lebesgue measure on `(0, π)` with density `sin δ`, giving `(a, b)`
   the mass `cos a - cos b` (`TauCeti.sinAngleMeasure_Ioo`) and of total mass `2`
-  (`TauCeti.sinAngleMeasure_univ`);
+  (`TauCeti.sinAngleMeasure_univ`); on `ℝ × ℝ`, `ds ⊗ sin δ dδ` is Lebesgue measure on the strip
+  `ℝ × (0, π)` with density `sin δ` (`TauCeti.volume_prod_sinAngleMeasure`,
+  `TauCeti.volume_prod_sinAngleMeasure_apply`);
 * `TauCeti.phaseMeasure ℓ`: the product of the Haar measure `volume` of `AddCircle ℓ` with
   `TauCeti.sinAngleMeasure`.
 
@@ -80,6 +82,23 @@ theorem sinAngleMeasure_def :
 theorem sinAngleMeasure_apply {S : Set ℝ} (hS : MeasurableSet S) :
     sinAngleMeasure S = ∫⁻ δ in S ∩ Ioo 0 Real.pi, ENNReal.ofReal (Real.sin δ) := by
   rw [sinAngleMeasure_def, withDensity_apply _ hS, Measure.restrict_restrict hS]
+
+/-- The measure `ds ⊗ sin δ dδ` on `ℝ × ℝ` is Lebesgue measure on the open strip `ℝ × (0, π)`
+with density `sin δ`. -/
+theorem volume_prod_sinAngleMeasure :
+    (volume : Measure ℝ).prod sinAngleMeasure =
+      (volume.restrict (univ ×ˢ Ioo 0 Real.pi)).withDensity
+        fun p : ℝ × ℝ => ENNReal.ofReal (Real.sin p.2) := by
+  rw [sinAngleMeasure_def, prod_withDensity_right (by fun_prop),
+    ← Measure.restrict_univ (μ := (volume : Measure ℝ)), Measure.prod_restrict,
+    Measure.restrict_univ, ← Measure.volume_eq_prod]
+
+/-- The measure `ds ⊗ sin δ dδ` of a measurable set `B ⊆ ℝ × ℝ` is the integral of `sin δ` over
+its part in the open strip. -/
+theorem volume_prod_sinAngleMeasure_apply {B : Set (ℝ × ℝ)} (hB : MeasurableSet B) :
+    (volume : Measure ℝ).prod sinAngleMeasure B =
+      ∫⁻ p in B ∩ univ ×ˢ Ioo 0 Real.pi, ENNReal.ofReal (Real.sin p.2) := by
+  rw [volume_prod_sinAngleMeasure, withDensity_apply _ hB, Measure.restrict_restrict hB]
 
 /-- Integrating against `sin δ dδ` is integrating `sin δ · f δ` over `(0, π)`. -/
 theorem lintegral_sinAngleMeasure (f : ℝ → ℝ≥0∞) :
