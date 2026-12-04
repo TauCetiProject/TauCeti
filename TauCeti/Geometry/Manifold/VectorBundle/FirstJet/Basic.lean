@@ -893,16 +893,8 @@ differentiable at `x`, the derivative of `y ↦ s y`, read in the chart of the t
 theorem mfderiv_section_apply {s : Π x : M, V x} {x : M} (hs : MDiffAt (T% s) x)
     (u : TangentSpace I x) :
     mfderiv I (I.prod 𝓘(𝕜, F)) (T% s) x u = ((u, (jet I F s x).2 u) : E × F) := by
-  have h := TauCeti.Manifold.hasMFDerivAt_totalSpace_iff.1 hs.hasMFDerivAt
-  -- The base map is the identity, and the fibre coordinate in the trivialization at `x` has the
-  -- derivative coordinate of the jet as its derivative.
-  have h₁ : ContinuousLinearMap.fst 𝕜 (TangentSpace I x) F ∘L
-      mfderiv I (I.prod 𝓘(𝕜, F)) (T% s) x = ContinuousLinearMap.id 𝕜 (TangentSpace I x) :=
-    h.1.mfderiv.symm.trans (mfderiv_id (I := I))
-  have h₂ : ContinuousLinearMap.snd 𝕜 (TangentSpace I x) F ∘L
-      mfderiv I (I.prod 𝓘(𝕜, F)) (T% s) x = (jet I F s x).2 :=
-    h.2.mfderiv.symm.trans (jet_snd_eq_mfderiv I F s x).symm
-  exact Prod.ext (congrArg (fun T ↦ T u) h₁) (congrArg (fun T ↦ T u) h₂)
+  rw [TauCeti.Manifold.mfderiv_totalSpaceMk hs, jet_snd_eq_mvfderiv]
+  rfl
 
 /-- The value of a first jet, the fibre of the projection `J¹V → V`. -/
 def value (x : M) : FirstJetBundle I F V x →L[𝕜] V x :=
