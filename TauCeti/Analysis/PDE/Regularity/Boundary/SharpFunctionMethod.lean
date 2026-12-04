@@ -251,10 +251,7 @@ private theorem setAverage_ball_norm_sub_setAverage_rpow_le_of_boundary [Complet
   -- The oscillation on `B(c, t)` is at most `2^γ` times the deviation from `P`, and that is at most
   -- `2^(n+1)` times the deviation from `P` on `B(z, 2t)`.
   have h1 := (setAverage_norm_sub_setAverage_rpow_le
-    ((hgp.restrict (ball c t)).integrableOn_of_subset ((ENNReal.one_le_ofReal.2 hγ).trans hγp)
-      subset_rfl measure_ball_lt_top.ne) hγ
-    ((hgp.restrict (ball c t)).integrableOn_norm_sub_rpow_of_subset hγ0 hγp subset_rfl
-      measure_ball_lt_top.ne P)).trans
+    (hgp.restrict (ball c t)).aestronglyMeasurable hγ P).trans
     (mul_le_mul_of_nonneg_left ((volume : Measure E).setAverage_ball_le_div_pow_mul_setAverage_ball
       (.of_forall fun x => by positivity) ht.le hsub₁
       ((hgp.restrict (ball z (2 * t))).integrableOn_norm_sub_rpow_of_subset hγ0 hγp subset_rfl
@@ -579,10 +576,7 @@ private theorem setAverage_ball_norm_sub_setAverage_rpow_le_of_reflection [Compl
     rw [hgσ, show -T (g x) - m' = -T (g x - -T m') by rw [map_sub, map_neg, hT]; abel, norm_neg,
       LinearIsometryEquiv.norm_map]
   refine (setAverage_norm_sub_setAverage_rpow_le
-    ((hgp.restrict (ball c ρ)).integrableOn_of_subset ((ENNReal.one_le_ofReal.2 hγ).trans hγp)
-      subset_rfl measure_ball_lt_top.ne) hγ
-    ((hgp.restrict (ball c ρ)).integrableOn_norm_sub_rpow_of_subset hγ0 hγp
-      subset_rfl measure_ball_lt_top.ne (-T m'))).trans ?_
+    (hgp.restrict (ball c ρ)).aestronglyMeasurable hγ (-T m')).trans ?_
   rw [hosc_eq, hinv _ (hgn γ), hinv (fun x => ‖G x‖ ^ γ) (fun x => by simp only [hGσ]),
     hinv _ (hgn (γ * q))]
   gcongr
