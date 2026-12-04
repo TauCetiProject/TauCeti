@@ -39,8 +39,8 @@ which the representation of a Kasparov cycle is graded and its operator is odd.
   `smul_mem_even_of_mem_odd`, `inner_mem_even_of_mem_even`, `inner_mem_odd_of_mem_even_of_mem_odd`,
   `inner_mem_odd_of_mem_odd_of_mem_even`, `inner_mem_even_of_mem_odd`.
 * `TauCeti.CStarModuleGrading.trivial` (every vector even, for the trivial grading of `A`),
-  `TauCeti.CStarModuleGrading.neg` (the opposite grading `-S`, which swaps even and odd vectors),
-  and `TauCeti.CStarModuleGrading.self` (the right module `A` over itself graded by `γ`).
+  the `Neg` and `InvolutiveNeg` instances (the opposite grading `-S`, which swaps even and odd
+  vectors), and `TauCeti.CStarModuleGrading.self` (the right module `A` over itself graded by `γ`).
 * `TauCeti.CStarModuleGrading.operatorGrading`: the grading `T ↦ S T S` of the adjointable
   operators, with `mem_even_operatorGrading_iff` (commuting with `S`),
   `mem_odd_operatorGrading_iff` (anticommuting with `S`), the action of homogeneous operators on
@@ -270,20 +270,22 @@ def trivial : CStarModuleGrading (StarGrading.trivial A) E where
 theorem mem_even_trivial (x : E) : x ∈ (trivial A E).even := mem_even.mpr rfl
 
 /-- The opposite grading `-S`, which exchanges the even and the odd vectors. -/
-def neg : CStarModuleGrading γ E where
-  toLinearMap := -S.toLinearMap
-  apply_apply' x := by simp
-  map_smul_coeff' a x := by simp [S.map_smul_coeff, CStarModule.smul_neg]
-  inner_map_map' x y := by simp [inner_neg_left', inner_neg_right', S.inner_map_map]
+instance instNeg : Neg (CStarModuleGrading γ E) where
+  neg S :=
+    { toLinearMap := -S.toLinearMap
+      apply_apply' x := by simp
+      map_smul_coeff' a x := by simp [S.map_smul_coeff, CStarModule.smul_neg]
+      inner_map_map' x y := by simp [inner_neg_left', inner_neg_right', S.inner_map_map] }
 
-@[simp] theorem neg_apply (x : E) : S.neg x = -S x := (rfl)
+@[simp] theorem neg_apply (x : E) : (-S) x = -S x := (rfl)
 
-@[simp] theorem neg_neg : S.neg.neg = S := ext fun x ↦ by simp
+instance instInvolutiveNeg : InvolutiveNeg (CStarModuleGrading γ E) where
+  neg_neg S := ext fun x ↦ by simp
 
-@[simp] theorem even_neg : S.neg.even = S.odd := by
+@[simp] theorem even_neg : (-S).even = S.odd := by
   ext x; simp [neg_eq_iff_eq_neg]
 
-@[simp] theorem odd_neg : S.neg.odd = S.even := by
+@[simp] theorem odd_neg : (-S).odd = S.even := by
   ext x; simp
 
 end Algebraic
@@ -390,10 +392,10 @@ theorem mem_odd_operatorGrading_iff {T : AdjointableMap A E E} :
   refine ⟨fun h x ↦ ?_, fun h ↦ AdjointableMap.ext fun x ↦ ?_⟩
   · have hx := DFunLike.congr_fun h (S x)
     rw [operatorGrading_apply, apply_apply, IsNegApply.neg_apply] at hx
-    rw [hx, _root_.neg_neg]
+    rw [hx, neg_neg]
   · have hx := h (S x)
     rw [apply_apply] at hx
-    rw [operatorGrading_apply, IsNegApply.neg_apply, hx, _root_.neg_neg]
+    rw [operatorGrading_apply, IsNegApply.neg_apply, hx, neg_neg]
 
 /-- An even operator maps even vectors to even vectors. -/
 theorem apply_mem_even_of_mem_even {T : AdjointableMap A E E} (hT : T ∈ S.operatorGrading.even)
@@ -413,13 +415,13 @@ theorem apply_mem_odd_of_mem_odd_of_mem_even {T : AdjointableMap A E E}
 /-- An odd operator maps odd vectors to even vectors. -/
 theorem apply_mem_even_of_mem_odd {T : AdjointableMap A E E} (hT : T ∈ S.operatorGrading.odd)
     {x : E} (hx : x ∈ S.odd) : T x ∈ S.even := by
-  rw [mem_even, ← _root_.neg_neg (S (T x)), ← mem_odd_operatorGrading_iff.mp hT, mem_odd.mp hx,
-    map_neg, _root_.neg_neg]
+  rw [mem_even, ← neg_neg (S (T x)), ← mem_odd_operatorGrading_iff.mp hT, mem_odd.mp hx,
+    map_neg, neg_neg]
 
 variable (S)
 
 /-- A grading and its opposite induce the same grading of the adjointable operators. -/
-@[simp] theorem operatorGrading_neg : S.neg.operatorGrading = S.operatorGrading :=
+@[simp] theorem operatorGrading_neg : (-S).operatorGrading = S.operatorGrading :=
   StarGrading.ext fun T ↦ AdjointableMap.ext fun x ↦ by simp
 
 /-- The trivial grading of `E` induces the trivial grading of the adjointable operators. -/
