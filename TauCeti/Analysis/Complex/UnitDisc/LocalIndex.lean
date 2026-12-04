@@ -29,7 +29,7 @@ everywhere (`TauCeti.HomologicalOrientation.localIndex_subdisc`).
 
 **Proper extensions.** A self-map `φ` of `𝔻` for which `x` is isolated in its fibre `φ⁻¹(φ x)`
 agrees near `x` with a proper self-map `θ` of `𝔻` whose fibre over `φ x` is `{x}`
-(`Complex.UnitDisc.exists_isProperMap_eventuallyEq_preimage_eq`). Through a homeomorphism
+(`TauCeti.Complex.UnitDisc.exists_isProperMap_eventuallyEq_preimage_eq`). Through a homeomorphism
 `𝔻 ≃ ℂ`, this is the proper radial extension of a map of `ℂ` from a closed ball isolating the point
 (`ContinuousMap.exists_isProperMap_eventuallyEq_preimage_eq`). The degree of `θ` is then the
 local index of `φ` at `x`, for every orientation of `𝔻`. This is how the local index of a
@@ -39,7 +39,7 @@ assignment, which is stated for proper reparametrizations of the whole disc.
 ## Main results
 
 * `TauCeti.HomologicalOrientation.localIndex_subdisc`: round subdisc maps have local index `1`.
-* `Complex.UnitDisc.exists_isProperMap_eventuallyEq_preimage_eq`: a self-map of `𝔻` with `x`
+* `TauCeti.Complex.UnitDisc.exists_isProperMap_eventuallyEq_preimage_eq`: a self-map of `𝔻` with `x`
   isolated in its fibre agrees near `x` with a proper self-map with fibre `{x}`, whose degree is
   the local index at `x`.
 -/
@@ -80,9 +80,7 @@ theorem localIndex_subdisc (o : HomologicalOrientation 𝔻 ℂ 2) (z : 𝔻) :
 
 end TauCeti.HomologicalOrientation
 
-namespace Complex.UnitDisc
-
-open TauCeti
+namespace TauCeti.Complex.UnitDisc
 
 /-- **Proper extension of a disc map near an isolated point of its fibre.** If `x` is isolated in
 its fibre `φ⁻¹(φ x)` under a self-map `φ` of the unit disc, then `φ` agrees near `x` with a proper
@@ -127,4 +125,4 @@ theorem exists_isProperMap_eventuallyEq_preimage_eq {φ : C(𝔻, 𝔻)} {x : �
     hθfin, hθfin', Finset.sum_singleton]
   exact o.localIndex_congr o Complex.finrank_real_complex hθφ
 
-end Complex.UnitDisc
+end TauCeti.Complex.UnitDisc

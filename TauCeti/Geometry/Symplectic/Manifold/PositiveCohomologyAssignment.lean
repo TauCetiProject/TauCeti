@@ -58,7 +58,7 @@ times the local charge of `σ` at `θ w`
 (`TauCeti.PositiveCohomologyAssignment.localCharge_comp`). The degree law of the structure only
 speaks of proper self-maps of the whole disc; near `w` the map `θ`, read in round discs about `w`
 and `θ w`, agrees with such a proper map, whose degree is its local index
-(`Complex.UnitDisc.exists_isProperMap_eventuallyEq_preimage_eq`,
+(`TauCeti.Complex.UnitDisc.exists_isProperMap_eventuallyEq_preimage_eq`,
 `TauCeti.PositiveCohomologyAssignment.charge_comp_eq_localIndex_mul`). So a branched
 reparametrization multiplies local charges by its local multiplicity, and an
 orientation-preserving open embedding `e : 𝔻 → 𝔻` keeps them. Hence, for finite `σ⁻¹(Z)`, the
@@ -368,12 +368,6 @@ theorem charge_eq_sum_localCharge {σ : C(𝔻, Y)} (h : IsCompact (σ ⁻¹' Z)
 
 /-! ### Reparametrizations -/
 
-/-- A point that a map with fibre `{x}` over `y` sends to `y` is `x`. -/
-private theorem eq_of_preimage_singleton_eq {α β : Type*} {ψ : α → β} {x : α} {y : β}
-    (hψ : ψ ⁻¹' {y} = {x}) {v : α} (h : ψ v = y) : v = x := by
-  have hv := mem_preimage.2 (mem_singleton_iff.2 h)
-  rwa [hψ, mem_singleton_iff] at hv
-
 /-- **The degree law for a reparametrization with one point over `Z`.** Let `σ⁻¹(Z)` lie in
 `{φ x}` for a self-map `φ` of `𝔻` whose fibre over `φ x` is `{x}`. Then the integer of `σ ∘ φ` is
 the local index of `φ` at `x` times the integer of `σ`, for any orientation of `𝔻` used on both
@@ -386,11 +380,11 @@ theorem charge_comp_eq_localIndex_mul (o : HomologicalOrientation 𝔻 ℂ 2) {�
   -- at `x`, and the two reparametrized discs have the same integer on a small round disc about
   -- `x`, which contains all their points over `Z`.
   have hx : ∀ᶠ z in 𝓝[≠] x, φ z ≠ φ x := eventually_nhdsWithin_of_forall fun _ hz hφz ↦
-    hz (eq_of_preimage_singleton_eq hφ hφz)
+    hz ((eq_singleton_iff_unique_mem.1 hφ).2 _ hφz)
   obtain ⟨θ, hθp, hθφ, hθ, hdeg⟩ := exists_isProperMap_eventuallyEq_preimage_eq hx
   -- Both `σ ∘ φ` and `σ ∘ θ` send only `x` into `Z`.
   have hpre {ψ : C(𝔻, 𝔻)} (hψ : ψ ⁻¹' {φ x} = {x}) (v : 𝔻) (hv : (σ.comp ψ) v ∈ Z) : v = x :=
-    eq_of_preimage_singleton_eq hψ (hσ _ hv)
+    (eq_singleton_iff_unique_mem.1 hψ).2 _ (hσ _ hv)
   have hθZ : IsCompact ((σ.comp θ) ⁻¹' Z) :=
     (subsingleton_singleton.anti fun v hv ↦ hpre hθ v hv).isCompact
   -- A round disc `B(x, r)` on which `θ = φ`, carrying the integers of both discs.
@@ -448,7 +442,7 @@ theorem localCharge_comp (o : HomologicalOrientation 𝔻 ℂ 2) {σ : C(𝔻, Y
     exact subdisc_zero
   have hσsφc : IsCompact (((σ.comp s).comp φ) ⁻¹' Z) :=
     (subsingleton_singleton (a := (0 : 𝔻))).anti
-      (fun u hu ↦ eq_of_preimage_singleton_eq hφfib (hσs _ hu)) |>.isCompact
+      (fun u hu ↦ (eq_singleton_iff_unique_mem.1 hφfib).2 _ (hσs _ hu)) |>.isCompact
   -- `w` is isolated in `(σ ∘ θ)⁻¹(Z)` by the disc `B(w, min ρ₀ R₂)`.
   have hiso (u : 𝔻) (hu : (σ.comp θ) u ∈ Z) (hub : (u : ℂ) ∈ ball (w : ℂ) (min ρ₀ R₂)) :
       u = w :=
