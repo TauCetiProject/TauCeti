@@ -52,10 +52,8 @@ fraction `x / y` has value at most that of `x' / y'` exactly when `x' y ∣ x y'
 
 Total divisibility passes to localizations and quotients: an element outside an ideal divides
 every element of it, and so localizations and quotients of a valuation ring are valuation rings
-as soon as they are domains. Similarly, the kernel of a ring homomorphism into a reduced
-nontrivial commutative semiring whose image has totally ordered divisibility is prime, and the
-saturation of a subalgebra with totally ordered divisibility by its nonzerodivisors is a
-(pre-)valuation ring.
+as soon as they are domains. Similarly, the saturation of a subalgebra with totally ordered
+divisibility by its nonzerodivisors is a (pre-)valuation ring.
 
 ## Main results
 
@@ -70,8 +68,6 @@ saturation of a subalgebra with totally ordered divisibility by its nonzerodivis
 * `Irreducible.image_maximalIdeal_pow_eq_smul`: for an irreducible `ϖ` of a valuation subring `s`
   of a commutative ring, the image of the `k`-th power of the maximal ideal is `ϖ ^ k • s`.
 * `Ideal.IsRadical.isPrime_of_ne_top`: a proper radical ideal of a valuation ring is prime.
-* `RingHom.ker_isPrime_of_dvd_total`: the kernel of a ring homomorphism into a reduced nontrivial
-  commutative semiring whose image has totally ordered divisibility is prime.
 * `Subfield.valuationRing_comap`, `Subfield.isLocalHom_subtype_comap`: the trace of a ring on a
   subfield of a field containing it is a valuation ring if the ring is, and its inclusion is local.
 * `Irreducible.setOf_valuation_eq_one_eq_sdiff`: for an irreducible `ϖ` of the ring of integers
@@ -97,12 +93,10 @@ saturation of a subalgebra with totally ordered divisibility by its nonzerodivis
 
 ## Provenance
 
-`RingHom.ker_isPrime_of_dvd_total`, `Subalgebra.preValuationRing_saturation`, and
-`Subalgebra.valuationRing_saturation` are adapted from `grh-lean`
-(https://github.com/lsernau/grh-lean at commit `647eeedb4f0aad9f7b0068b7d46818b5e505f4fe`,
-Apache 2.0, Copyright 2026 Anthropic, PBC), file
-`src/Lib/PadicComparison/Descent/AlmostDescent.lean` (`isPrime_ker_of_dvd_total`,
-`valuationRing_saturation_range`).
+`Subalgebra.preValuationRing_saturation` and `Subalgebra.valuationRing_saturation` are adapted from
+`grh-lean` (https://github.com/lsernau/grh-lean at commit
+`647eeedb4f0aad9f7b0068b7d46818b5e505f4fe`, Apache 2.0, Copyright 2026 Anthropic, PBC), file
+`src/Lib/PadicComparison/Descent/AlmostDescent.lean` (`valuationRing_saturation_range`).
 -/
 
 public section
@@ -331,23 +325,6 @@ theorem Ideal.IsRadical.isPrime_of_ne_top {S : Type*} [CommSemiring S] [PreValua
   · exact .inr (hI ⟨2, by simpa [pow_two, mul_assoc, mul_left_comm] using I.mul_mem_right c hxy⟩)
   · exact .inl (hI ⟨2, by simpa [pow_two, mul_assoc, mul_left_comm] using I.mul_mem_right c hxy⟩)
 
-/-- The kernel of a ring homomorphism into a reduced nontrivial commutative semiring whose image
-has totally ordered divisibility is a prime ideal. -/
-theorem RingHom.ker_isPrime_of_dvd_total {R B : Type*} [CommSemiring R] [CommSemiring B]
-    [IsReduced B] [Nontrivial B] (f : R →+* B)
-    (hf : ∀ x y : R, f x ∣ f y ∨ f y ∣ f x) : (RingHom.ker f).IsPrime := by
-  refine ⟨fun htop ↦ one_ne_zero (α := B) ?_, fun {x y} hxy ↦ ?_⟩
-  · simpa [RingHom.mem_ker] using (Ideal.eq_top_iff_one _).mp htop
-  · have hmul : f x * f y = 0 := (map_mul f x y).symm.trans hxy
-    have hsq {a b : R} (h0 : f a * f b = 0) (hd : f b ∣ f a) : f a = 0 := by
-      obtain ⟨w, hw⟩ := hd
-      refine IsReduced.eq_zero (f a) ⟨2, ?_⟩
-      calc f a ^ 2 = f a * (f b * w) := by rw [sq, ← hw]
-        _ = f a * f b * w := by ring
-        _ = 0 := by rw [h0, zero_mul]
-    rcases hf y x with h | h
-    · exact .inl (hsq hmul h)
-    · exact .inr (hsq (mul_comm (f x) (f y) ▸ hmul) h)
 namespace ValuationRing
 
 variable {A K : Type*} [CommRing A] [IsDomain A] [ValuationRing A] [Field K] [Algebra A K]

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.FieldTheory.Perfect
 public import Mathlib.RingTheory.Valuation.ValuationRing
+import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.Valuation.ValuationRing.Basic
 
