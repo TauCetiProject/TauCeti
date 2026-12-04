@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Dynamics.OmegaLimit
+import TauCeti.Topology.MapClusterPt
 
 /-!
 # Limit sets of a family of maps
@@ -14,9 +15,8 @@ Let `ϕ : τ → α → β` be a family of maps indexed by times and `f` a filte
 `omegaLimit f ϕ s`, written `ω f ϕ s`, is the set of points approached by `ϕ t x`, `x ∈ s`, along
 `f`. This file adds the basic facts about these limit sets that need no structure on the times: a
 limit set lies in every closed set into which `s` is eventually carried, and so is compact when
-that set is compact; and a limit set is the intersection over a basis of the filter. The limit
-sets of a point of a flow over a general monoid of times, and the limit set of a convergent
-trajectory (`TauCeti.omegaLimit_singleton_eq_singleton_of_tendsto`), are in
+that set is compact; and the limit set of a convergent trajectory is the singleton of its limit.
+The limit sets of a point of a flow over a general monoid of times are in
 `TauCeti/Dynamics/Flow/OmegaLimit.lean`.
 
 ## Main results
@@ -25,8 +25,8 @@ trajectory (`TauCeti.omegaLimit_singleton_eq_singleton_of_tendsto`), are in
   which the maps `ϕ t` eventually carry `s`.
 * `TauCeti.isCompact_omegaLimit_of_isCompact_absorbing`: the limit set of a set eventually carried
   into a compact subset of a Hausdorff space is compact.
-* `Filter.HasBasis.omegaLimit_eq`: a limit set is the intersection of the closures of the images of
-  the sets of a basis of the filter.
+* `TauCeti.omegaLimit_singleton_eq_singleton_of_tendsto`: the limit set of a trajectory converging
+  along a nontrivial filter in a Hausdorff space is the singleton of its limit.
 
 ## References
 
@@ -61,18 +61,13 @@ theorem isCompact_omegaLimit_of_isCompact_absorbing [T2Space β] (hc : IsCompact
   hc.of_isClosed_subset (isClosed_omegaLimit f ϕ s)
     (omegaLimit_subset_of_isClosed_absorbing hc.isClosed hs)
 
+/-- If the trajectory of `x` converges to `p` along a nontrivial filter in a Hausdorff space,
+its ω-limit set is exactly `{p}`. -/
+theorem omegaLimit_singleton_eq_singleton_of_tendsto [T2Space β] (ϕ : τ → α → β) [NeBot f]
+    {x : α} {p : β} (h : Tendsto (fun t ↦ ϕ t x) f (𝓝 p)) : ω f ϕ {x} = {p} := by
+  calc
+    ω f ϕ {x} = {q | MapClusterPt q f (fun t ↦ ϕ t x)} :=
+      Set.ext fun q ↦ mem_omegaLimit_singleton_iff_mapClusterPt f ϕ x q
+    _ = {p} := h.setOf_mapClusterPt_eq_singleton
+
 end TauCeti
-
-namespace Filter.HasBasis
-
-variable {τ α β : Type*} [TopologicalSpace β] {f : Filter τ} {ι : Sort*} {p : ι → Prop}
-  {u : ι → Set τ}
-
-/-- A limit set is the intersection, over the sets `u i` of a basis of the filter, of the closures
-of the sets of points `ϕ t x` with `t ∈ u i` and `x ∈ s`. This refines Mathlib's
-`omegaLimit_def`, in which the intersection runs over all sets of the filter. -/
-theorem omegaLimit_eq (hf : f.HasBasis p u) (ϕ : τ → α → β) (s : Set α) :
-    ω f ϕ s = ⋂ (i) (_ : p i), closure (image2 ϕ (u i) s) :=
-  hf.biInter_mem fun _ _ h ↦ closure_mono (image2_subset_right h)
-
-end Filter.HasBasis

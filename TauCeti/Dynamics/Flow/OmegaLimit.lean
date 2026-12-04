@@ -46,12 +46,11 @@ which the flow acts by surjections.
 
 ## Main results
 
-* `TauCeti.omegaLimit_singleton_eq_singleton_of_tendsto`: the ω-limit set of a convergent
-  trajectory is the singleton of its limit.
 * `Flow.isFixedPt_of_tendsto_of_tendsto_add`: the limit of a convergent trajectory is fixed by
-  each time map whose left translation tends to the time filter along itself.
-
-Both convergence results use the cluster-point characterizations in `TauCeti.Topology.MapClusterPt`.
+  each time map whose left translation tends to the time filter along itself. It uses the
+  cluster-point characterizations in `TauCeti.Topology.MapClusterPt`; the limit set of a convergent
+  trajectory, `TauCeti.omegaLimit_singleton_eq_singleton_of_tendsto`, is in
+  `TauCeti/Dynamics/OmegaLimit.lean`.
 
 * `Flow.isConnected_omegaLimit_of_hasBasis`: the ω-limit set of an eventually compactly confined
   orbit in a Hausdorff space is connected along a nontrivial time filter with a preconnected basis.
@@ -79,16 +78,6 @@ public section
 
 open Filter Set Topology
 open scoped omegaLimit
-
-/-- If the trajectory of `x` converges to `p` along a nontrivial filter in a Hausdorff space,
-its ω-limit set is exactly `{p}`. -/
-theorem TauCeti.omegaLimit_singleton_eq_singleton_of_tendsto {τ α β : Type*}
-    [TopologicalSpace β] [T2Space β] (ϕ : τ → α → β) {f : Filter τ} [NeBot f] {x : α} {p : β}
-    (h : Tendsto (fun t ↦ ϕ t x) f (𝓝 p)) : ω f ϕ {x} = {p} := by
-  calc
-    ω f ϕ {x} = {q | MapClusterPt q f (fun t ↦ ϕ t x)} :=
-      Set.ext fun q ↦ mem_omegaLimit_singleton_iff_mapClusterPt f ϕ x q
-    _ = {p} := h.setOf_mapClusterPt_eq_singleton
 
 namespace Flow
 
