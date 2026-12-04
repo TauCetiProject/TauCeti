@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.Permutation
 public import TauCeti.Combinatorics.Optimization.QuadraticBinary.Cuts
+public import TauCeti.Logic.Equiv.BitFlip
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
@@ -42,7 +43,6 @@ qubits.
 
 ## Main definitions
 
-* `TauCeti.bitFlip i`: the involution of `ι → Bool` negating bit `i`.
 * `TauCeti.diagHam`: the diagonal Hamiltonian, as a homomorphism of real algebras.
 * `TauCeti.pauliZ i`, `TauCeti.pauliX i`: the Pauli operators `Z` and `X` on qubit `i`.
 
@@ -81,56 +81,11 @@ namespace TauCeti
 
 variable {ι : Type*}
 
-/-! ### Bit flips -/
+/-! ### Spins of bit flips -/
 
 section BitFlip
 
 variable [DecidableEq ι]
-
-/-- The involution of the configurations `ι → Bool` negating bit `i` and keeping the others. -/
-def bitFlip (i : ι) : Equiv.Perm (ι → Bool) :=
-  Function.Involutive.toPerm (fun x ↦ Function.update x i (!x i)) fun x ↦ by
-    funext j
-    by_cases hj : j = i
-    · subst hj
-      simp
-    · simp [hj]
-
-theorem bitFlip_apply (i : ι) (x : ι → Bool) : bitFlip i x = Function.update x i (!x i) :=
-  (rfl)
-
-@[simp]
-theorem bitFlip_apply_self (i : ι) (x : ι → Bool) : bitFlip i x i = !x i := by
-  simp [bitFlip_apply]
-
-@[simp]
-theorem bitFlip_apply_of_ne {i j : ι} (h : j ≠ i) (x : ι → Bool) : bitFlip i x j = x j := by
-  simp [bitFlip_apply, h]
-
-@[simp]
-theorem bitFlip_bitFlip (i : ι) (x : ι → Bool) : bitFlip i (bitFlip i x) = x :=
-  Function.Involutive.toPerm_involutive _ x
-
-@[simp]
-theorem bitFlip_symm (i : ι) : (bitFlip i).symm = bitFlip i :=
-  Function.Involutive.toPerm_symm _
-
-@[simp]
-theorem bitFlip_mul_self (i : ι) : bitFlip i * bitFlip i = 1 :=
-  Equiv.ext (bitFlip_bitFlip i)
-
-/-- Flips of any two bits commute. -/
-theorem commute_bitFlip (i j : ι) : Commute (bitFlip i) (bitFlip j) := by
-  refine Equiv.ext fun x ↦ funext fun k ↦ ?_
-  simp only [Equiv.Perm.mul_apply]
-  by_cases hki : k = i <;> by_cases hkj : k = j
-  · subst hki hkj
-    simp
-  · subst hki
-    simp [hkj]
-  · subst hkj
-    simp [hki]
-  · simp [hki, hkj]
 
 @[simp]
 theorem spin_bitFlip_self (i : ι) (x : ι → Bool) : spin (bitFlip i x) i = -spin x i := by
@@ -176,6 +131,7 @@ theorem diagHam_const (c : ℝ) : diagHam (fun _ : ι → Bool ↦ c) = c • 1 
   rw [← Algebra.algebraMap_eq_smul_one, ← AlgHom.commutes diagHam c, Pi.algebraMap_def,
     Algebra.algebraMap_self_apply]
 
+/-- The diagonal Hamiltonian determines the cost function. -/
 theorem diagHam_injective : Function.Injective (diagHam : _ → Matrix (ι → Bool) (ι → Bool) ℂ) :=
   fun C D h ↦ funext fun x ↦ by
     simpa using congr_fun₂ h x x
@@ -184,6 +140,7 @@ theorem diagHam_injective : Function.Injective (diagHam : _ → Matrix (ι → B
 theorem diagHam_inj {C D : (ι → Bool) → ℝ} : diagHam C = diagHam D ↔ C = D :=
   diagHam_injective.eq_iff
 
+/-- Diagonal Hamiltonians of real cost functions are Hermitian. -/
 theorem isHermitian_diagHam (C : (ι → Bool) → ℝ) : (diagHam C).IsHermitian := by
   rw [diagHam_eq_diagonal]
   exact isHermitian_diagonal_ofReal C
@@ -206,9 +163,18 @@ theorem pauliZ_def (i : ι) : pauliZ i = diagHam fun x ↦ spin x i :=
 theorem pauliZ_mulVec (i : ι) (v : (ι → Bool) → ℂ) : pauliZ i *ᵥ v = fun x ↦ spin x i * v x :=
   diagHam_mulVec _ v
 
+@[simp]
+theorem pauliZ_apply_self (i : ι) (x : ι → Bool) : pauliZ i x x = spin x i :=
+  diagHam_apply_self _ x
+
+@[simp]
+theorem pauliZ_apply_of_ne (i : ι) {x y : ι → Bool} (h : x ≠ y) : pauliZ i x y = 0 :=
+  diagHam_apply_of_ne _ h
+
 theorem isHermitian_pauliZ (i : ι) : (pauliZ i).IsHermitian :=
   isHermitian_diagHam _
 
+/-- The square of the Pauli operator `Z` on any qubit is the identity. -/
 @[simp]
 theorem pauliZ_mul_self (i : ι) : pauliZ i * pauliZ i = 1 := by
   rw [pauliZ_def, ← map_mul, ← map_one diagHam]
@@ -255,9 +221,7 @@ theorem diagHam_cutWeight {w : Matrix ι ι ℝ} (hw : w.IsSymm) :
     ext x
     exact hw.cutWeight_eq_const_sub_ising x
   rw [this, map_sub, diagHam_const, diagHam_ising]
-  simp only [smul_sub, Finset.sum_sub_distrib, Pi.zero_apply, zero_smul, Finset.sum_const_zero,
-    add_zero, Matrix.smul_apply, smul_eq_mul, Finset.sum_div, ← Finset.sum_smul,
-    one_div_mul_eq_div]
+  simp [smul_sub, Finset.sum_sub_distrib, ← Finset.sum_smul, div_eq_inv_mul, Finset.mul_sum]
 
 end Matrix.IsSymm
 
@@ -274,24 +238,27 @@ theorem spectrum_diagHam (C : (ι → Bool) → ℝ) : spectrum ℝ (diagHam C) 
   ext c
   simp
 
+/-- The basis state of `x` is an eigenvector of `diagHam C` with eigenvalue `C x`. -/
+private theorem diagHam_mulVecLin_basisFun (C : (ι → Bool) → ℝ) (x : ι → Bool) :
+    (diagHam C).mulVecLin (Pi.basisFun ℂ (ι → Bool) x) =
+      (C x : ℂ) • Pi.basisFun ℂ (ι → Bool) x := by
+  rw [Pi.basisFun_apply, diagHam_eq_diagonal]
+  exact (hasEigenvector_mulVecLin_diagonal _ x).apply_eq_smul
+
 /-- The eigenspace of a diagonal Hamiltonian for the value `c` is spanned by the basis states of
 the configurations of cost `c`. -/
 theorem eigenspace_diagHam (C : (ι → Bool) → ℝ) (c : ℝ) :
     End.eigenspace (diagHam C).mulVecLin (c : ℂ) =
       Submodule.span ℂ (Pi.basisFun ℂ (ι → Bool) '' {x | C x = c}) := by
-  have hf (x : ι → Bool) : (diagHam C).mulVecLin (Pi.basisFun ℂ (ι → Bool) x) =
-      (C x : ℂ) • Pi.basisFun ℂ (ι → Bool) x := by
-    rw [Pi.basisFun_apply, diagHam_eq_diagonal]
-    exact (hasEigenvector_mulVecLin_diagonal _ x).apply_eq_smul
-  simpa using (Pi.basisFun ℂ (ι → Bool)).eigenspace_eq_span_image hf (c : ℂ)
+  simpa using (Pi.basisFun ℂ (ι → Bool)).eigenspace_eq_span_image
+    (diagHam_mulVecLin_basisFun C) (c : ℂ)
 
 /-- The eigenspace of a diagonal Hamiltonian for the value `c` has dimension the number of
 configurations of cost `c`. -/
 theorem finrank_eigenspace_diagHam (C : (ι → Bool) → ℝ) (c : ℝ) :
     finrank ℂ (End.eigenspace (diagHam C).mulVecLin (c : ℂ)) = Nat.card {x // C x = c} := by
-  rw [eigenspace_diagHam, ← Subtype.range_coe_subtype, ← Set.range_comp,
-    finrank_span_eq_card ((Pi.basisFun ℂ _).linearIndependent.comp _ Subtype.val_injective),
-    Nat.card_eq_fintype_card]
+  rw [(Pi.basisFun ℂ (ι → Bool)).finrank_eigenspace_eq_card (diagHam_mulVecLin_basisFun C)]
+  exact Nat.card_congr (Equiv.subtypeEquivRight fun x ↦ Complex.ofReal_inj)
 
 /-- The configurations whose cost is the least eigenvalue of `diagHam C` are the minimizers of
 `C`. -/
@@ -356,6 +323,7 @@ theorem pauliX_mulVec (i : ι) (v : (ι → Bool) → ℂ) : pauliX i *ᵥ v = v
 theorem isHermitian_pauliX (i : ι) : (pauliX i).IsHermitian := by
   rw [IsHermitian, pauliX_def, conjTranspose_permMatrix, Equiv.Perm.inv_def, bitFlip_symm]
 
+/-- The square of the Pauli operator `X` on any qubit is the identity. -/
 @[simp]
 theorem pauliX_mul_self (i : ι) : pauliX i * pauliX i = 1 := by
   rw [pauliX_def, ← permMatrix_mul, bitFlip_mul_self, permMatrix_one]
