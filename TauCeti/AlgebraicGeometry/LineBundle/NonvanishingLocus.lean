@@ -564,6 +564,22 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.nonvanishingLocus_pullbackSectionsLE
   rw [Scheme.Hom.pullbackSectionsLE_apply, nonvanishingLocus_map,
     Scheme.Hom.nonvanishingLocus_pullbackSections]
 
+/-- If global sections pull back surjectively, any nonvanishing locus of a global section of
+the pullback lies over the nonvanishing locus of a global section of the original bundle. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.exists_nonvanishingLocus_of_pullback_surjective
+    {Y : Scheme.{u}} (g : Y ⟶ X) (L : TauCeti.AlgebraicGeometry.InvertibleSheaf X)
+    (hsurj : Function.Surjective (g.pullbackSectionsLE L.obj ⊤ ⊤ g.preimage_top.ge))
+    (t : Γ(((TauCeti.AlgebraicGeometry.InvertibleSheaf.pullback g).obj L).obj, ⊤)) :
+    ∃ s : Γ(L.obj, ⊤), ∀ y : Y,
+      y ∈ ((TauCeti.AlgebraicGeometry.InvertibleSheaf.pullback g).obj L).obj.nonvanishingLocus t →
+        g y ∈ L.obj.nonvanishingLocus s := by
+  let c := eqToIso (TauCeti.AlgebraicGeometry.InvertibleSheaf.pullback_obj_obj g L)
+  obtain ⟨s, hs⟩ := hsurj (c.hom.app ⊤ t)
+  refine ⟨s, fun y hy ↦ ?_⟩
+  rw [← Scheme.Modules.nonvanishingLocus_hom_app c, ← hs,
+    g.nonvanishingLocus_pullbackSectionsLE, top_inf_eq] at hy
+  exact hy
+
 end Pullback
 
 section Restrict

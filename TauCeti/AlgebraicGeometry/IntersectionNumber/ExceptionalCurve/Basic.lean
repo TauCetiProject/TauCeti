@@ -237,6 +237,24 @@ theorem intersectionNumber_mk_toInvertibleSheaf :
   rw [intersectionNumber_eq_mul k e, LineBundleClass.intersectionNumber_mk,
     (projectiveLine.nonempty_iso_twistingSheaf_iff κ _ 1).mp he, one_mul]
 
+omit k in
+/-- **The conormal bundle of an exceptional curve has degree one on every projective-line
+parametrization.** For every isomorphism `e : ℙ¹_κ ≅ E` with the projective line over a field `κ`,
+the conormal bundle `𝒪_X(-E)|_E` has degree `1` over `κ` on `ℙ¹_κ`. -/
+theorem intersectionNumber_comp_mk_toInvertibleSheaf {κ : Type u} [Field κ]
+    (e : projectiveLine κ ≅ I.subscheme) :
+    LineBundleClass.intersectionNumber κ (e.hom ≫ I.subschemeι)
+      (LineBundleClass.mk hE.isEffectiveCartier.toInvertibleSheaf) = 1 := by
+  -- Regard `E` as a scheme over `κ` through `e`, so that `e` is an isomorphism over `κ`.
+  let : I.subscheme.Over (Spec (.of κ)) := ⟨e.inv ≫ (projectiveLine κ ↘ Spec (.of κ))⟩
+  have : e.hom.IsOver (Spec (.of κ)) := ⟨e.hom_inv_id_assoc _⟩
+  have h := intersectionNumber_eq_mul κ e
+    (LineBundleClass.mk hE.isEffectiveCartier.toInvertibleSheaf)
+  rw [hE.intersectionNumber_mk_toInvertibleSheaf κ,
+    ← Scheme.Hom.finrank_cohomology_trivial_of_isIso e.hom κ 0,
+    projectiveLine.finrank_cohomology_zero_trivial, Nat.cast_one, mul_one] at h
+  exact h.symm
+
 /-- **Exceptional curves are invariant under isomorphisms.** The inverse image of an exceptional
 curve of the first kind along an isomorphism of schemes `g : Y ⟶ X` is an exceptional curve of
 the first kind. -/
