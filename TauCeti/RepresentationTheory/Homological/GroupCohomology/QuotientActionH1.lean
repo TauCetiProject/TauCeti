@@ -76,6 +76,11 @@ def conjNormalCohomology (g : G) (n : ℕ) :
     _root_.groupCohomology (res N.subtype A) n ⟶ _root_.groupCohomology (res N.subtype A) n :=
   map (MulAut.conjNormal g⁻¹).toMonoidHom (conjNormalCoeff N A g) n
 
+theorem conjNormalCohomology_def (g : G) (n : ℕ) :
+    conjNormalCohomology N A g n =
+      map (MulAut.conjNormal g⁻¹).toMonoidHom (conjNormalCoeff N A g) n :=
+  (rfl)
+
 variable {N A} in
 /-- On the class of a one-cocycle `f`, `g ∈ G` acts by `n ↦ g • f(g⁻¹ n g)`. -/
 @[simp]
@@ -89,7 +94,7 @@ def conjNormalRepresentation (n : ℕ) :
     Representation k G (_root_.groupCohomology (res N.subtype A) n) where
   toFun g := (conjNormalCohomology N A g n).hom
   map_one' := by
-    rw [conjNormalCohomology, Module.End.one_eq_id, ← ModuleCat.hom_id, ← map_id]
+    rw [conjNormalCohomology_def, Module.End.one_eq_id, ← ModuleCat.hom_id, ← map_id]
     refine congrArg ModuleCat.Hom.hom (map_congr (MonoidHom.ext fun m ↦ ?_) ?_ n)
     · ext
       simp
@@ -99,8 +104,8 @@ def conjNormalRepresentation (n : ℕ) :
       rw [map_one, one_apply_eq_self]
       exact (Rep.id_apply (A := res N.subtype A) a).symm
   map_mul' g h := by
-    rw [Module.End.mul_eq_comp, ← ModuleCat.hom_comp, conjNormalCohomology, conjNormalCohomology,
-      conjNormalCohomology, ← map_comp]
+    rw [Module.End.mul_eq_comp, ← ModuleCat.hom_comp, conjNormalCohomology_def,
+      conjNormalCohomology_def, conjNormalCohomology_def, ← map_comp]
     refine congrArg ModuleCat.Hom.hom (map_congr (MonoidHom.ext fun m ↦ ?_) ?_ n)
     · ext
       simp [mul_assoc]
@@ -157,10 +162,12 @@ theorem quotientH1Representation_mk_apply_res (g : G) (x : H1 A) :
   rw [quotientH1Representation_mk, conjNormalRepresentation_apply, H1π_comp_map_apply,
     conjNormalCohomology_H1π_apply, H1π_eq_iff]
   refine ⟨F g, funext fun n ↦ ?_⟩
-  rw [d₀₁_hom_apply, Pi.sub_apply, mapCocycles₁_apply, conjNormalCoeff_hom_apply,
-    mapCocycles₁_apply, mapCocycles₁_apply, Rep.hom_id, Representation.IntertwiningMap.id_apply,
-    Representation.IntertwiningMap.id_apply, MulEquiv.coe_toMonoidHom, Subgroup.subtype_apply,
-    MulAut.conjNormal_apply, inv_inv]
+  -- `simp` does not match `mapCocycles₁_apply` or `conjNormalCoeff_hom_apply` against the
+  -- coercions of the bundled cocycle and coefficient morphism here, so these are rewritten.
+  rw [d₀₁_hom_apply, Pi.sub_apply, mapCocycles₁_apply, mapCocycles₁_apply, mapCocycles₁_apply,
+    conjNormalCoeff_hom_apply]
+  simp only [MonoidHom.comp_apply, Rep.hom_id, Representation.IntertwiningMap.id_apply,
+    MulEquiv.coe_toMonoidHom, Subgroup.subtype_apply, MulAut.conjNormal_apply, inv_inv]
   exact (sub_eq_iff_eq_add.2 (cocycles₁_map_inv_mul_mul F g n)).symm
 
 end TauCeti.groupCohomology

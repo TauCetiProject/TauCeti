@@ -213,6 +213,8 @@ theorem cocycles₁_map_mul (f : cocycles₁ A) (g h : G) : f (g * h) = A.ρ g (
 `ρ m (f k) - f k` to the value at `m`: `ρ k (f (k⁻¹ * m * k)) = ρ m (f k) - f k + f m`. -/
 theorem cocycles₁_map_inv_mul_mul (f : cocycles₁ A) (k m : G) :
     A.ρ k (f (k⁻¹ * m * k)) = A.ρ m (f k) - f k + f m :=
+  -- With `g • a` defined as `A.ρ g a`, `IsCocycle₁` is `cocycles₁_map_mul` and the conclusion of
+  -- `smul_apply_inv_mul_mul_of_isCocycle₁` is this statement, both by unfolding the instance.
   letI : SMul G A := ⟨fun g a ↦ A.ρ g a⟩
   smul_apply_inv_mul_mul_of_isCocycle₁ (cocycles₁_map_mul f) k m
 
