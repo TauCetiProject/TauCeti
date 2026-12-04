@@ -640,6 +640,20 @@ theorem sumSpaceEmbed_toSum_besselPotentialSpaceComplexMethodContinuousLinearEqu
   rw [← toDistr_besselPotentialSpaceComplexMethodContinuousLinearEquiv_apply hp₀ hp₀_top hp₁
     hp₁_top hθ hp, ContinuousLinearEquiv.apply_symm_apply]
 
+/-- `besselPotentialSpaceComplexMethodContinuousLinearEquiv` sends the class in
+`[H^{s₀,p₀}, H^{s₁,p₁}]_θ` of an element `x` of the intersection `H^{s₀,p₀} ∩ H^{s₁,p₁}` to the
+element of `H^{s_θ,p}` with the tempered distribution of `x`. -/
+theorem toDistr_besselPotentialSpaceComplexMethodContinuousLinearEquiv_ofInter (hp₀ : 1 < p₀)
+    (hp₀_top : p₀ ≠ ∞) (hp₁ : 1 < p₁) (hp₁_top : p₁ ≠ ∞) (hθ : θ ∈ Ioo (0 : ℝ) 1)
+    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
+    (x : (besselPotentialSpace E F s₀ p₀ s₁ p₁).inter) :
+    (besselPotentialSpaceComplexMethodContinuousLinearEquiv E F s₀ s₁ p₀ p₁ hp₀ hp₀_top hp₁
+      hp₁_top hθ hp (ComplexMethodSpace.ofInter θ x)).toDistr =
+        ((besselPotentialSpace E F s₀ p₀ s₁ p₁).interFst x).toDistr := by
+  rw [toDistr_besselPotentialSpaceComplexMethodContinuousLinearEquiv_apply,
+    ComplexMethodSpace.toSum_ofInter (Ioo_subset_Icc_self hθ), sumSpaceEmbed_fstToSum,
+    besselPotentialSpace_embed₀_apply]
+
 end Identification
 
 end CompatibleCouple
