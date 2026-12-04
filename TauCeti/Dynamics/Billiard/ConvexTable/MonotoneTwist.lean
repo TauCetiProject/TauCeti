@@ -76,8 +76,7 @@ theorem fderiv_billiardLift_apply_zero_one_fst (hk : 2 ≤ k) {s δ : ℝ}
       one_ne_zero).differentiableAt ((isOpen_univ.prod isOpen_Ioo).mem_nhds ⟨mem_univ _, hδ⟩)
   have h : HasDerivAt (fun δ' => (T.billiardLift (s, δ')).1)
       (fderiv ℝ T.billiardLift (s, δ) (0, 1)).1 δ :=
-    (ContinuousLinearMap.fst ℝ ℝ ℝ).hasFDerivAt.comp_hasDerivAt δ
-      (hd.hasFDerivAt.comp_hasDerivAt δ (hasDerivAt_prodMk_right s δ))
+    (ContinuousLinearMap.fst ℝ ℝ ℝ).hasFDerivAt.comp_hasDerivAt δ (hasDerivAt_slice_right hd)
   have he : (fun δ' => (T.billiardLift (s, δ')).1) =ᶠ[𝓝 δ] T.exitParam s := by
     filter_upwards [isOpen_Ioo.mem_nhds hδ] with δ' hδ'
     exact T.billiardLift_fst hδ'
