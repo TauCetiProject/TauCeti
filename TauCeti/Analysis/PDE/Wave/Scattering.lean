@@ -5,109 +5,160 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.PDE.Wave.HalfWave
 public import TauCeti.Analysis.PDE.Wave.Propagator
 public import TauCeti.Analysis.Sobolev.Homogeneous
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
-import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 
 /-!
-# Scattering profiles of the wave equation
+# Fourier profiles for the wave equation
 
-On a finite-dimensional real inner product space `E`, let `D = √(-Δ)` be the Fourier multiplier
-with symbol `ω(ξ) = 2π ‖ξ‖` (`TauCeti.sqrtNegLaplacianSymbol`). For a position `f` and a
-velocity `g` in `L²(E, F)` and a time `t`, the **scattering profile**
+The sign-parameterized `waveProfile` takes the `L²` Fourier data `D f̂` and `ĝ`, where
+`sqrtNegLaplacianSymbol ξ = 2π ‖ξ‖` is the symbol of `D`. The identity
+`norm_waveProfile_one_sq_add_norm_waveProfile_neg_one_sq` gives the combined squared norm of the
+two profiles. Its Schwartz specialization uses `SchwartzMap.norm_sqrtNegLaplacianFourierToLp_sq`
+to identify the displacement term with gradient energy via the homogeneous Sobolev norm.
 
-`waveProfile t f g (ξ) = exp(2πi t ‖ξ‖) (2π ‖ξ‖ 𝓕 f(ξ) + i 𝓕 g(ξ))`
+## Data of finite energy and free waves
 
-(`TauCeti.waveProfile`) is a function on the frequency side; the second profile
-`exp(-2πi t ‖ξ‖) (2π ‖ξ‖ 𝓕 f(ξ) - i 𝓕 g(ξ))` is `waveProfile (-t) f (-g)`, the first profile of
-the time-reversed pair. The profiles are the Fourier transforms of the half-wave components
-`exp(±itD) (D f ± i g)` of the pair `(f, g)`. Along a free wave they do not move, and they measure
-the energy:
+For a position `f ∈ L²(E, F)`, the weighted Fourier transform `ξ ↦ 2π ‖ξ‖ 𝓕 f(ξ)` is square
+integrable exactly when `|f|_{\dot H^1} = ‖∇f‖₂` is finite
+(`TauCeti.memLp_sqrtNegLaplacianSymbol_smul_fourier_iff`), and then its `L²` norm is
+`|f|_{\dot H^1}` (`TauCeti.eNorm_eq_eHomogeneousSobolevNorm_of_ae_eq`). For such `f` and any
+velocity `g ∈ L²`:
 
-* **Energy-space membership** (`TauCeti.memLp_waveProfile_iff`). A profile is square integrable
-  exactly when `|f|_{\dot H^1} = ‖∇f‖₂` is finite.
-* **The energy identity** (`TauCeti.eLpNorm_waveProfile_sq_add_eLpNorm_waveProfile_neg_sq`). The
-  squared `L²` norms of the two profiles add up to `2 (‖∇f‖₂² + ‖g‖₂²)`.
-* **Free waves** (`TauCeti.waveProfile_ae_eq_of_hasDerivAt`,
-  `TauCeti.waveProfile_neg_ae_eq_of_hasDerivAt`). For `|f|_{\dot H^1} < ∞` the free wave
-  `u(t) = cos(tD) f + D⁻¹ sin(tD) g` is differentiable in `L²`
-  (`TauCeti.differentiable_waveCosPropagator_apply`), and both profiles of `(u(t), ∂ₜu(t))` are
-  independent of `t`.
+* the squared `L²` norms of the two profiles add up to `2 (‖∇f‖₂² + ‖g‖₂²)`
+  (`TauCeti.norm_waveProfile_one_sq_add_norm_waveProfile_neg_one_sq_of_ae_eq`);
+* the free wave `u(t) = cos(tD) f + D⁻¹ sin(tD) g` is differentiable in `L²`
+  (`TauCeti.differentiable_waveCosPropagator_apply`), its velocity has Fourier transform
+  `-2π ‖ξ‖ sin(2π t ‖ξ‖) 𝓕 f + cos(2π t ‖ξ‖) 𝓕 g`
+  (`TauCeti.coeFn_fourier_of_hasDerivAt_waveCosPropagator_add_waveSinPropagator`), and both
+  profiles of `(u(t), ∂ₜu(t))` are independent of `t`
+  (`TauCeti.waveProfile_one_eq_of_hasDerivAt`, `TauCeti.waveProfile_neg_one_eq_of_hasDerivAt`).
 
-A pair of curves `(u, v)` in `L²`, a position and a velocity, **scatters** in `\dot H^1 × L²` as
-`t → ∞` when both of its profiles converge in `L²` (`TauCeti.WaveScattersAtTop`). Free waves with
-data in `\dot H^1 × L²` scatter
-(`TauCeti.waveScattersAtTop_waveCosPropagator_add_waveSinPropagator`), and so does every pair whose
-distance in `\dot H^1 × L²` to a scattering pair tends to `0`
+## Scattering
+
+A curve of Fourier data `(a(t), b(t))`, with `a(t) = D û(t)` and `b(t) = 𝓕 v(t)` for a position
+`u(t)` and a velocity `v(t)`, **scatters** in `\dot H^1 × L²` as `t → ∞` when both of its profiles
+converge in `L²` (`TauCeti.WaveScattersAtTop`). Free waves with data in `\dot H^1 × L²` scatter
+(`TauCeti.waveScattersAtTop_waveCosPropagator_add_waveSinPropagator`), and so does every curve
+whose distance in `L² × L²` to a scattering curve tends to `0`
 (`TauCeti.WaveScattersAtTop.of_tendsto_sub`), since the profiles are Lipschitz in the data
-(`TauCeti.eLpNorm_waveProfile_sub_waveProfile_le`).
-
-## The arguments
+(`TauCeti.norm_waveProfile_sub_waveProfile_le`).
 
 The free wave has Fourier transform `cos(tω) 𝓕 f + ω⁻¹ sin(tω) 𝓕 g` and velocity
 `-ω sin(tω) 𝓕 f + cos(tω) 𝓕 g`, so `ω 𝓕 u(t) + i 𝓕 ∂ₜu(t) = exp(-itω) (ω 𝓕 f + i 𝓕 g)`. The
 velocity exists in `L²` when `ω 𝓕 f` is square integrable: the difference quotients of `cos(tω)`
 are bounded by `ω`, so dominated convergence on the Fourier side applies
-(`MeasureTheory.Lp.hasDerivAt_fourierMultiplierCLM_toLp_apply`). The energy identity is the
-parallelogram law `‖a + i b‖² + ‖a - i b‖² = 2 (‖a‖² + ‖b‖²)` at every frequency, together with
-Plancherel's theorem for `g`.
+(`MeasureTheory.Lp.hasDerivAt_fourierMultiplierCLM_toLp_apply`).
 
 ## References
 
 * T. Tao, *Nonlinear Dispersive Equations: Local and Global Analysis*, CBMS Regional Conference
-  Series in Mathematics 106, AMS, 2006 (the half-wave decomposition of free waves and scattering).
+  Series in Mathematics 106, AMS, 2006, equations (3.12)–(3.14).
 -/
 
 public section
 
 noncomputable section
 
-open scoped FourierTransform ENNReal Topology
-open MeasureTheory Filter Complex
+open scoped FourierTransform SchwartzMap LineDeriv ENNReal Topology
+open MeasureTheory FourierTransform Filter Complex
 
 namespace TauCeti
 
+
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
-  {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
 
-/-! ### The profiles -/
+/-- The Fourier profile with phase parameter `s` for weighted displacement `a = D f̂` and
+Fourier-transformed velocity `b = ĝ` in `L²`. The two wave profiles use `s = 1` and `s = -1`. -/
+def waveProfile (s t : ℝ) (a b : Lp ℂ 2 (volume : Measure E)) : Lp ℂ 2 (volume : Measure E) :=
+  𝓕 (halfWavePropagator ℂ (s * t) (𝓕⁻ (a + ((s : ℂ) * Complex.I) • b)))
 
-/-- The **scattering profile** of the position `f` and the velocity `g` at time `t`, the function
-`ξ ↦ exp(2πi t ‖ξ‖) (2π ‖ξ‖ 𝓕 f(ξ) + i 𝓕 g(ξ))` on the frequency side. It is constant in `t`
-along a free wave (`TauCeti.waveProfile_ae_eq_of_hasDerivAt`). The second profile
-`exp(-2πi t ‖ξ‖) (2π ‖ξ‖ 𝓕 f(ξ) - i 𝓕 g(ξ))` is `waveProfile (-t) f (-g)`. -/
-def waveProfile (t : ℝ) (f g : Lp F 2 (volume : Measure E)) (ξ : E) : F :=
-  phaseSymbol sqrtNegLaplacianSymbol t ξ • (sqrtNegLaplacianSymbol ξ • 𝓕 f ξ + I • 𝓕 g ξ)
-
-theorem waveProfile_def (t : ℝ) (f g : Lp F 2 (volume : Measure E)) :
-    waveProfile t f g = fun ξ ↦
-      phaseSymbol sqrtNegLaplacianSymbol t ξ • (sqrtNegLaplacianSymbol ξ • 𝓕 f ξ + I • 𝓕 g ξ) :=
+/-- The wave profile is the Fourier conjugate of the half-wave propagator applied to the
+signed combination of the Fourier data. -/
+theorem waveProfile_def (s t : ℝ) (a b : Lp ℂ 2 (volume : Measure E)) :
+    waveProfile s t a b = 𝓕 (halfWavePropagator ℂ (s * t) (𝓕⁻ (a + ((s : ℂ) * Complex.I) • b))) :=
   (rfl)
 
-theorem aestronglyMeasurable_waveProfile (t : ℝ) (f g : Lp F 2 (volume : Measure E)) :
-    AEStronglyMeasurable (waveProfile t f g) volume :=
-  (continuous_phaseSymbol _ t).aestronglyMeasurable.smul
-    ((sqrtNegLaplacianSymbol.continuous.aestronglyMeasurable.smul (Lp.aestronglyMeasurable _)).add
-      ((Lp.aestronglyMeasurable _).const_smul I))
-
-/-- The phase `exp(2πi t ‖ξ‖)` is unimodular, so the norm of a profile does not depend on `t`. -/
+/-- At time zero, the profile is the signed combination of the Fourier data. -/
 @[simp]
-theorem norm_waveProfile (t : ℝ) (f g : Lp F 2 (volume : Measure E)) (ξ : E) :
-    ‖waveProfile t f g ξ‖ = ‖sqrtNegLaplacianSymbol ξ • 𝓕 f ξ + I • 𝓕 g ξ‖ := by
-  rw [waveProfile_def, norm_smul, norm_phaseSymbol, one_mul]
+theorem waveProfile_time_zero (s : ℝ) (a b : Lp ℂ 2 (volume : Measure E)) :
+    waveProfile s 0 a b = a + ((s : ℂ) * Complex.I) • b := by
+  -- The phase is the identity at time zero, leaving only Fourier inversion.
+  rw [waveProfile_def, mul_zero, halfWavePropagator_def, phasePropagator_zero,
+    ContinuousLinearMap.id_apply, fourier_fourierInv_eq]
+
+/-- The profile is represented by its pointwise Fourier formula almost everywhere. -/
+theorem coeFn_waveProfile (s t : ℝ) (a b : Lp ℂ 2 (volume : Measure E)) :
+    waveProfile s t a b =ᵐ[volume] fun ξ ↦
+      phaseSymbol sqrtNegLaplacianSymbol (s * t) ξ * (a ξ + (s : ℂ) * Complex.I * b ξ) := by
+  rw [waveProfile_def]
+  set c := (s : ℂ) * Complex.I
+  have hp := coeFn_fourier_phasePropagator sqrtNegLaplacianSymbol (s * t) (𝓕⁻ (a + c • b))
+  rw [fourier_fourierInv_eq] at hp
+  filter_upwards [hp, Lp.coeFn_add a (c • b), Lp.coeFn_smul c b] with ξ hphase hadd hsmul
+  simp only [hphase, hadd, Pi.add_apply, hsmul, Pi.smul_apply, smul_eq_mul]
+
+/-- For Schwartz data, the profile weights the displacement Fourier transform by
+`sqrtNegLaplacianSymbol` and combines it with the velocity Fourier transform. -/
+theorem coeFn_waveProfile_schwartz (s t : ℝ) (f g : 𝓢(E, ℂ)) :
+    waveProfile s t (SchwartzMap.sqrtNegLaplacianFourierToLp f) ((𝓕 g).toLp 2) =ᵐ[volume] fun ξ ↦
+      phaseSymbol sqrtNegLaplacianSymbol (s * t) ξ *
+        ((sqrtNegLaplacianSymbol ξ : ℂ) * 𝓕 f ξ + (s : ℂ) * Complex.I * 𝓕 g ξ) := by
+  filter_upwards [coeFn_waveProfile s t (SchwartzMap.sqrtNegLaplacianFourierToLp f) ((𝓕 g).toLp 2),
+    f.coeFn_sqrtNegLaplacianFourierToLp, (𝓕 g).coeFn_toLp 2] with ξ hp hf hg
+  rw [hp, hf, hg, Complex.real_smul]
+
+/-- The half-wave phase preserves the norm of the signed combination of the Fourier data. -/
+@[simp]
+theorem norm_waveProfile (s t : ℝ) (a b : Lp ℂ 2 (volume : Measure E)) :
+    ‖waveProfile s t a b‖ = ‖a + ((s : ℂ) * Complex.I) • b‖ := by
+  rw [waveProfile_def, Lp.norm_fourier_eq (E := E), norm_phasePropagator_apply,
+    ← Lp.norm_fourier_eq (𝓕⁻ (a + ((s : ℂ) * Complex.I) • b)), fourier_fourierInv_eq]
+
+/-- The two wave profiles have combined squared norm twice the squared energy-data norm. -/
+theorem norm_waveProfile_one_sq_add_norm_waveProfile_neg_one_sq
+    (t : ℝ) (a b : Lp ℂ 2 (volume : Measure E)) :
+    ‖waveProfile 1 t a b‖ ^ 2 + ‖waveProfile (-1) t a b‖ ^ 2 = 2 * (‖a‖ ^ 2 + ‖b‖ ^ 2) := by
+  have hI : ‖Complex.I • b‖ = ‖b‖ := by rw [norm_smul, Complex.norm_I, one_mul]
+  simp only [norm_waveProfile, Complex.ofReal_one, Complex.ofReal_neg, one_mul, neg_mul,
+    neg_smul, ← sub_eq_add_neg, parallelogram_law_with_norm ℂ, hI]
+
+/-- For Schwartz displacement and velocity, the combined squared profile norm is twice the sum
+of the squared gradient norm (summed over an orthonormal basis) and squared velocity norm. -/
+theorem norm_waveProfile_one_sq_add_norm_waveProfile_neg_one_sq_schwartz
+    {ι : Type*} [Fintype ι] (f g : 𝓢(E, ℂ)) (e : OrthonormalBasis ι ℝ E) (t : ℝ) :
+    ‖waveProfile 1 t (SchwartzMap.sqrtNegLaplacianFourierToLp f) ((𝓕 g).toLp 2)‖ ^ 2 +
+    ‖waveProfile (-1) t (SchwartzMap.sqrtNegLaplacianFourierToLp f) ((𝓕 g).toLp 2)‖ ^ 2 =
+      2 * ((∑ i, ‖(∂_{e i} f).toLp 2‖ ^ 2) + ‖g.toLp 2‖ ^ 2) := by
+  rw [norm_waveProfile_one_sq_add_norm_waveProfile_neg_one_sq, SchwartzMap.norm_fourier_toL2_eq,
+    f.norm_sqrtNegLaplacianFourierToLp_sq e]
+
+
+/-! ### Profiles of energy-class data -/
 
 /-- The profiles are linear in the data: the profile of a difference is the difference of the
 profiles. -/
-theorem waveProfile_sub (t : ℝ) (f₁ f₂ g₁ g₂ : Lp F 2 (volume : Measure E)) :
-    waveProfile t (f₁ - f₂) (g₁ - g₂) =ᵐ[volume] waveProfile t f₁ g₁ - waveProfile t f₂ g₂ := by
-  filter_upwards [Lp.coeFn_sub (𝓕 f₁) (𝓕 f₂), Lp.coeFn_sub (𝓕 g₁) (𝓕 g₂)] with ξ hf hg
-  simp only [waveProfile_def, Pi.sub_apply, FourierTransform.fourier_sub]
-  rw [hf, hg, Pi.sub_apply, Pi.sub_apply, ← smul_sub]
-  congr 1
-  simp only [smul_sub]
-  abel
+theorem waveProfile_sub (s t : ℝ) (a₁ a₂ b₁ b₂ : Lp ℂ 2 (volume : Measure E)) :
+    waveProfile s t (a₁ - a₂) (b₁ - b₂) = waveProfile s t a₁ b₁ - waveProfile s t a₂ b₂ := by
+  have h : a₁ - a₂ + ((s : ℂ) * I) • (b₁ - b₂) =
+      (a₁ + ((s : ℂ) * I) • b₁) - (a₂ + ((s : ℂ) * I) • b₂) := by
+    rw [smul_sub]
+    abel
+  rw [waveProfile_def, waveProfile_def, waveProfile_def, h, fourierInv_sub, map_sub, fourier_sub]
+
+/-- **The profiles are Lipschitz in the data.** -/
+theorem norm_waveProfile_sub_waveProfile_le (s t : ℝ) (a₁ a₂ b₁ b₂ : Lp ℂ 2 (volume : Measure E)) :
+    ‖waveProfile s t a₁ b₁ - waveProfile s t a₂ b₂‖ ≤ ‖a₁ - a₂‖ + |s| * ‖b₁ - b₂‖ := by
+  rw [← waveProfile_sub, norm_waveProfile]
+  refine (norm_add_le _ _).trans_eq ?_
+  rw [norm_smul, norm_mul, norm_I, mul_one, norm_real, Real.norm_eq_abs]
+
+section General
+
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
 
 /-- `‖2π ‖ξ‖ 𝓕 f‖_{L²} = |f|_{\dot H^1}`. -/
 private theorem eLpNorm_sqrtNegLaplacianSymbol_smul_fourier (f : Lp F 2 (volume : Measure E)) :
@@ -115,85 +166,19 @@ private theorem eLpNorm_sqrtNegLaplacianSymbol_smul_fourier (f : Lp F 2 (volume 
       Lp.eHomogeneousSobolevNorm f 1 := by
   simp [Lp.eHomogeneousSobolevNorm_def]
 
-private theorem eLpNorm_I_smul_fourier (g : Lp F 2 (volume : Measure E)) :
-    eLpNorm (fun ξ ↦ I • 𝓕 g ξ) 2 volume = ‖g‖ₑ := by
-  refine (eLpNorm_congr_norm_ae ((Lp.aestronglyMeasurable _).const_smul I)
-    (Lp.aestronglyMeasurable (𝓕 g)) (ae_of_all _ fun ξ ↦ ?_)).trans ?_
-  · rw [Pi.smul_apply, norm_smul, norm_I, one_mul]
-  · rw [← Lp.eNorm_def, ← ofReal_norm, Lp.norm_fourier_eq, ofReal_norm]
+/-- The weighted Fourier transform `ξ ↦ 2π ‖ξ‖ 𝓕 f(ξ)` is square integrable exactly when
+`|f|_{\dot H^1} = ‖∇f‖₂` is finite. -/
+theorem memLp_sqrtNegLaplacianSymbol_smul_fourier_iff {f : Lp F 2 (volume : Measure E)} :
+    MemLp (fun ξ ↦ sqrtNegLaplacianSymbol ξ • 𝓕 f ξ) 2 volume ↔
+      Lp.eHomogeneousSobolevNorm f 1 ≠ ∞ := by
+  rw [memLp_iff, eLpNorm_sqrtNegLaplacianSymbol_smul_fourier, lt_top_iff_ne_top]
 
-/-- A profile is square integrable exactly when `|f|_{\dot H^1} = ‖∇f‖₂` is finite. -/
-theorem memLp_waveProfile_iff {t : ℝ} {f g : Lp F 2 (volume : Measure E)} :
-    MemLp (waveProfile t f g) 2 volume ↔ Lp.eHomogeneousSobolevNorm f 1 ≠ ∞ := by
-  have hg : MemLp (fun ξ ↦ I • 𝓕 g ξ) 2 volume := (Lp.memLp (𝓕 g)).const_smul I
-  have hD : AEStronglyMeasurable (fun ξ ↦ sqrtNegLaplacianSymbol ξ • 𝓕 f ξ) volume :=
-    sqrtNegLaplacianSymbol.continuous.aestronglyMeasurable.smul (Lp.aestronglyMeasurable _)
-  rw [memLp_congr_norm (aestronglyMeasurable_waveProfile t f g) (hD.add hg.aestronglyMeasurable)
-    (ae_of_all _ (norm_waveProfile t f g)), ← eLpNorm_sqrtNegLaplacianSymbol_smul_fourier,
-    ← lt_top_iff_ne_top, ← memLp_iff]
-  refine ⟨fun h ↦ ?_, fun h ↦ h.add hg⟩
-  simpa [Pi.sub_def] using h.sub hg
-
-/-- The profile is bounded by the energy norm of the data:
-`‖waveProfile t f g‖₂ ≤ |f|_{\dot H^1} + ‖g‖₂`. -/
-theorem eLpNorm_waveProfile_le (t : ℝ) (f g : Lp F 2 (volume : Measure E)) :
-    eLpNorm (waveProfile t f g) 2 volume ≤ Lp.eHomogeneousSobolevNorm f 1 + ‖g‖ₑ := by
-  have hD : AEStronglyMeasurable (fun ξ ↦ sqrtNegLaplacianSymbol ξ • 𝓕 f ξ) volume :=
-    sqrtNegLaplacianSymbol.continuous.aestronglyMeasurable.smul (Lp.aestronglyMeasurable _)
-  have hI : AEStronglyMeasurable (fun ξ ↦ I • 𝓕 g ξ) volume :=
-    (Lp.aestronglyMeasurable _).const_smul I
-  rw [eLpNorm_congr_norm_ae (aestronglyMeasurable_waveProfile t f g) (hD.add hI)
-    (ae_of_all _ (norm_waveProfile t f g)), ← eLpNorm_sqrtNegLaplacianSymbol_smul_fourier,
-    ← eLpNorm_I_smul_fourier]
-  exact eLpNorm_add_le one_le_two
-
-/-- **The profiles are Lipschitz in the data**: the profiles of `(f₁, g₁)` and `(f₂, g₂)` are
-`L²`-close when `f₁ - f₂` is small in `\dot H^1` and `g₁ - g₂` in `L²`. -/
-theorem eLpNorm_waveProfile_sub_waveProfile_le (t : ℝ)
-    (f₁ f₂ g₁ g₂ : Lp F 2 (volume : Measure E)) :
-    eLpNorm (waveProfile t f₁ g₁ - waveProfile t f₂ g₂) 2 volume ≤
-      Lp.eHomogeneousSobolevNorm (f₁ - f₂) 1 + ‖g₁ - g₂‖ₑ := by
-  rw [← eLpNorm_congr_ae (waveProfile_sub t f₁ f₂ g₁ g₂)]
-  exact eLpNorm_waveProfile_le t _ _
-
-/-- **The energy identity of the profiles.** The squared `L²` norms of the two profiles
-`exp(±2πi t ‖ξ‖) (2π ‖ξ‖ 𝓕 f ± i 𝓕 g)` add up to twice the energy norm
-`|f|²_{\dot H^1} + ‖g‖₂² = ‖∇f‖₂² + ‖g‖₂²`. -/
-theorem eLpNorm_waveProfile_sq_add_eLpNorm_waveProfile_neg_sq (t : ℝ)
-    (f g : Lp F 2 (volume : Measure E)) :
-    eLpNorm (waveProfile t f g) 2 volume ^ 2 + eLpNorm (waveProfile (-t) f (-g)) 2 volume ^ 2 =
-      2 * (Lp.eHomogeneousSobolevNorm f 1 ^ 2 + ‖g‖ₑ ^ 2) := by
-  set a : E → F := fun ξ ↦ sqrtNegLaplacianSymbol ξ • 𝓕 f ξ
-  set b : E → F := fun ξ ↦ I • 𝓕 g ξ
-  have ha : AEStronglyMeasurable a volume :=
-    sqrtNegLaplacianSymbol.continuous.aestronglyMeasurable.smul (Lp.aestronglyMeasurable _)
-  have hb : AEStronglyMeasurable b volume := (Lp.aestronglyMeasurable _).const_smul I
-  have hminus : ∀ᵐ ξ ∂volume, ‖waveProfile (-t) f (-g) ξ‖ₑ ^ 2 = ‖a ξ - b ξ‖ₑ ^ 2 := by
-    filter_upwards [Lp.coeFn_neg (𝓕 g)] with ξ hξ
-    rw [← ofReal_norm, ← ofReal_norm, norm_waveProfile, FourierTransform.fourier_neg, hξ,
-      Pi.neg_apply, smul_neg, ← sub_eq_add_neg]
-  have hplus : ∀ ξ, ‖waveProfile t f g ξ‖ₑ ^ 2 = ‖a ξ + b ξ‖ₑ ^ 2 := fun ξ ↦ by
-    rw [← ofReal_norm, ← ofReal_norm, norm_waveProfile]
-  have hA : Lp.eHomogeneousSobolevNorm f 1 ^ 2 = ∫⁻ ξ, ‖a ξ‖ₑ ^ 2 := by
-    rw [← eLpNorm_sqrtNegLaplacianSymbol_smul_fourier]
-    exact eLpNorm_two_sq_eq_lintegral ha
-  have hB : ‖g‖ₑ ^ 2 = ∫⁻ ξ, ‖b ξ‖ₑ ^ 2 := by
-    rw [← eLpNorm_I_smul_fourier]
-    exact eLpNorm_two_sq_eq_lintegral hb
-  rw [eLpNorm_two_sq_eq_lintegral (aestronglyMeasurable_waveProfile _ _ _),
-    eLpNorm_two_sq_eq_lintegral (aestronglyMeasurable_waveProfile _ _ _), lintegral_congr hplus,
-    lintegral_congr_ae hminus, hA, hB,
-    ← lintegral_add_left' (f := fun ξ ↦ ‖a ξ + b ξ‖ₑ ^ 2) ((ha.add hb).eNorm.pow_const 2),
-    ← lintegral_add_left' (f := fun ξ ↦ ‖a ξ‖ₑ ^ 2) (ha.eNorm.pow_const 2),
-    ← lintegral_const_mul' _ _ ENNReal.ofNat_ne_top]
-  -- The parallelogram law at every frequency.
-  refine lintegral_congr fun ξ ↦ ?_
-  simp only [← ofReal_norm]
-  rw [← ENNReal.ofReal_pow (norm_nonneg _), ← ENNReal.ofReal_pow (norm_nonneg _),
-    ← ENNReal.ofReal_pow (norm_nonneg _), ← ENNReal.ofReal_pow (norm_nonneg _),
-    ← ENNReal.ofReal_add (by positivity) (by positivity),
-    ← ENNReal.ofReal_add (by positivity) (by positivity), ← ENNReal.ofReal_ofNat 2,
-    ← ENNReal.ofReal_mul zero_le_two, parallelogram_law_with_norm ℂ (a ξ) (b ξ)]
+/-- An `L²` representative `a` of the weighted Fourier transform `ξ ↦ 2π ‖ξ‖ 𝓕 f(ξ)` has norm
+`|f|_{\dot H^1} = ‖∇f‖₂`. -/
+theorem eNorm_eq_eHomogeneousSobolevNorm_of_ae_eq {f a : Lp F 2 (volume : Measure E)}
+    (ha : a =ᵐ[volume] fun ξ ↦ sqrtNegLaplacianSymbol ξ • 𝓕 f ξ) :
+    ‖a‖ₑ = Lp.eHomogeneousSobolevNorm f 1 := by
+  rw [Lp.eNorm_def, eLpNorm_congr_ae ha, eLpNorm_sqrtNegLaplacianSymbol_smul_fourier]
 
 /-! ### Free waves -/
 
@@ -228,10 +213,8 @@ private theorem exists_fourier_ae_eq_sqrtNegLaplacianSymbol_smul {f : Lp F 2 (vo
     ∃ h : Lp F 2 (volume : Measure E),
       𝓕 h =ᵐ[volume] fun ξ ↦ (sqrtNegLaplacianSymbol ξ : ℂ) • 𝓕 f ξ := by
   have hmem : MemLp (fun ξ ↦ (sqrtNegLaplacianSymbol ξ : ℂ) • 𝓕 f ξ) 2 volume := by
-    rw [memLp_iff]
-    simpa only [Complex.coe_smul, eLpNorm_sqrtNegLaplacianSymbol_smul_fourier] using
-      hf.lt_top
-  exact ⟨𝓕⁻ (hmem.toLp _), by rw [FourierTransform.fourier_fourierInv_eq]; exact hmem.coeFn_toLp⟩
+    simpa only [Complex.coe_smul] using memLp_sqrtNegLaplacianSymbol_smul_fourier_iff.2 hf
+  exact ⟨𝓕⁻ (hmem.toLp _), by rw [fourier_fourierInv_eq]; exact hmem.coeFn_toLp⟩
 
 /-- **The free wave is differentiable in `L²` for data in `\dot H^1`**: if `|f|_{\dot H^1}` is
 finite, then `t ↦ cos(tD) f` is differentiable in `L²`. -/
@@ -273,14 +256,16 @@ private theorem phaseSymbol_mul_cos_sub_I_mul_sin (t : ℝ) (ξ : E) :
     exact_mod_cast Real.cos_sq_add_sin_sq (t * sqrtNegLaplacianSymbol ξ)
   linear_combination hcs - (Real.sin (t * sqrtNegLaplacianSymbol ξ) : ℂ) ^ 2 * I_sq
 
-/-- **The profile of a free wave is constant.** If `|f|_{\dot H^1}` is finite and `v` is the `L²`
-derivative at time `t` of the free wave `u(s) = cos(sD) f + D⁻¹ sin(sD) g`, then the profile of
-`(u(t), v)` at time `t` is the profile of the data `(f, g)` at time `0`. -/
-theorem waveProfile_ae_eq_of_hasDerivAt {f g v : Lp F 2 (volume : Measure E)}
+/-- Along a free wave `u(s) = cos(sD) f + D⁻¹ sin(sD) g` with velocity `v` at time `t`, the
+phase-shifted combination `exp(2πi t ‖ξ‖) (2π ‖ξ‖ 𝓕 u(t) + i 𝓕 v)` is the combination
+`2π ‖ξ‖ 𝓕 f + i 𝓕 g` of the data. -/
+private theorem phaseSymbol_smul_ae_eq_of_hasDerivAt {f g v : Lp F 2 (volume : Measure E)}
     (hf : Lp.eHomogeneousSobolevNorm f 1 ≠ ∞) {t : ℝ}
     (hv : HasDerivAt (fun s ↦ waveCosPropagator F s f + waveSinPropagator F s g) v t) :
-    waveProfile t (waveCosPropagator F t f + waveSinPropagator F t g) v =ᵐ[volume]
-      waveProfile 0 f g := by
+    (fun ξ ↦ phaseSymbol sqrtNegLaplacianSymbol t ξ •
+        (sqrtNegLaplacianSymbol ξ • 𝓕 (waveCosPropagator F t f + waveSinPropagator F t g) ξ +
+          I • 𝓕 v ξ)) =ᵐ[volume]
+      fun ξ ↦ sqrtNegLaplacianSymbol ξ • 𝓕 f ξ + I • 𝓕 g ξ := by
   have hu : 𝓕 (waveCosPropagator F t f + waveSinPropagator F t g) =ᵐ[volume]
       fun ξ ↦ waveCosSymbol t ξ • 𝓕 f ξ + waveSinSymbol t ξ • 𝓕 g ξ := by
     rw [FourierTransform.fourier_add]
@@ -292,8 +277,7 @@ theorem waveProfile_ae_eq_of_hasDerivAt {f g v : Lp F 2 (volume : Measure E)}
     with ξ hvξ huξ
   have hP := phaseSymbol_mul_cos_sub_I_mul_sin t ξ
   have hω := sqrtNegLaplacianSymbol_mul_waveSinSymbol t ξ
-  simp only [waveProfile_def]
-  rw [hvξ, huξ, phaseSymbol_zero, one_smul, waveCosSymbol_apply]
+  rw [hvξ, huξ, waveCosSymbol_apply]
   simp only [← Complex.coe_smul, smul_add, smul_smul]
   push_cast at hω ⊢
   linear_combination (norm := module)
@@ -301,89 +285,122 @@ theorem waveProfile_ae_eq_of_hasDerivAt {f g v : Lp F 2 (volume : Measure E)}
       (I * hP + phaseSymbol sqrtNegLaplacianSymbol t ξ * hω +
         phaseSymbol sqrtNegLaplacianSymbol t ξ * sin (t * sqrtNegLaplacianSymbol ξ) * I_sq) • 𝓕 g ξ
 
+end General
+
+/-- **The energy identity for data in `\dot H^1 × L²`.** If `a` represents the weighted Fourier
+transform `2π ‖ξ‖ 𝓕 f` of the position `f`, the squared `L²` norms of the two profiles of
+`(a, 𝓕 g)` add up to `2 (|f|²_{\dot H^1} + ‖g‖₂²) = 2 (‖∇f‖₂² + ‖g‖₂²)`. -/
+theorem norm_waveProfile_one_sq_add_norm_waveProfile_neg_one_sq_of_ae_eq
+    {f g a : Lp ℂ 2 (volume : Measure E)}
+    (ha : a =ᵐ[volume] fun ξ ↦ sqrtNegLaplacianSymbol ξ • 𝓕 f ξ) (t : ℝ) :
+    ‖waveProfile 1 t a (𝓕 g)‖ ^ 2 + ‖waveProfile (-1) t a (𝓕 g)‖ ^ 2 =
+      2 * ((Lp.eHomogeneousSobolevNorm f 1).toReal ^ 2 + ‖g‖ ^ 2) := by
+  rw [norm_waveProfile_one_sq_add_norm_waveProfile_neg_one_sq, Lp.norm_fourier_eq,
+    ← eNorm_eq_eHomogeneousSobolevNorm_of_ae_eq ha, toReal_eNorm]
+
+/-- **The first profile of a free wave is constant.** Let `v` be the `L²` derivative at time `t`
+of the free wave `u(s) = cos(sD) f + D⁻¹ sin(sD) g`, and let `a₀` and `a` represent the weighted
+Fourier transforms `2π ‖ξ‖ 𝓕 f` and `2π ‖ξ‖ 𝓕 u(t)`. Then the profile of `(a, 𝓕 v)` at time `t`
+is the profile of `(a₀, 𝓕 g)` at time `0`. -/
+theorem waveProfile_one_eq_of_hasDerivAt {f g v a₀ a : Lp ℂ 2 (volume : Measure E)}
+    (ha₀ : a₀ =ᵐ[volume] fun ξ ↦ sqrtNegLaplacianSymbol ξ • 𝓕 f ξ) {t : ℝ}
+    (hv : HasDerivAt (fun s ↦ waveCosPropagator ℂ s f + waveSinPropagator ℂ s g) v t)
+    (ha : a =ᵐ[volume] fun ξ ↦
+      sqrtNegLaplacianSymbol ξ • 𝓕 (waveCosPropagator ℂ t f + waveSinPropagator ℂ t g) ξ) :
+    waveProfile 1 t a (𝓕 v) = waveProfile 1 0 a₀ (𝓕 g) := by
+  have hf : Lp.eHomogeneousSobolevNorm f 1 ≠ ∞ := by
+    rw [← eNorm_eq_eHomogeneousSobolevNorm_of_ae_eq ha₀]
+    exact eNorm_ne_top
+  rw [waveProfile_time_zero]
+  refine Lp.ext ?_
+  filter_upwards [coeFn_waveProfile 1 t a (𝓕 v), phaseSymbol_smul_ae_eq_of_hasDerivAt hf hv, ha,
+    ha₀, Lp.coeFn_add a₀ ((((1 : ℝ) : ℂ) * I) • 𝓕 g), Lp.coeFn_smul (((1 : ℝ) : ℂ) * I) (𝓕 g)]
+    with ξ h₁ h₂ h₃ h₄ h₅ h₆
+  rw [h₁, h₅, Pi.add_apply, h₆, Pi.smul_apply, h₃, h₄]
+  simpa only [ofReal_one, one_mul, smul_eq_mul] using h₂
+
 /-- **The second profile of a free wave is constant.** Under the hypotheses of
-`TauCeti.waveProfile_ae_eq_of_hasDerivAt`, the profile
-`exp(-2πi t ‖ξ‖) (2π ‖ξ‖ 𝓕 u(t) - i 𝓕 v)` of `(u(t), v)` is the profile
-`2π ‖ξ‖ 𝓕 f - i 𝓕 g` of the data. -/
-theorem waveProfile_neg_ae_eq_of_hasDerivAt {f g v : Lp F 2 (volume : Measure E)}
-    (hf : Lp.eHomogeneousSobolevNorm f 1 ≠ ∞) {t : ℝ}
-    (hv : HasDerivAt (fun s ↦ waveCosPropagator F s f + waveSinPropagator F s g) v t) :
-    waveProfile (-t) (waveCosPropagator F t f + waveSinPropagator F t g) (-v) =ᵐ[volume]
-      waveProfile 0 f (-g) := by
+`TauCeti.waveProfile_one_eq_of_hasDerivAt`, the profile
+`exp(-2πi t ‖ξ‖) (2π ‖ξ‖ 𝓕 u(t) - i 𝓕 v)` is the profile `2π ‖ξ‖ 𝓕 f - i 𝓕 g` of the data. -/
+theorem waveProfile_neg_one_eq_of_hasDerivAt {f g v a₀ a : Lp ℂ 2 (volume : Measure E)}
+    (ha₀ : a₀ =ᵐ[volume] fun ξ ↦ sqrtNegLaplacianSymbol ξ • 𝓕 f ξ) {t : ℝ}
+    (hv : HasDerivAt (fun s ↦ waveCosPropagator ℂ s f + waveSinPropagator ℂ s g) v t)
+    (ha : a =ᵐ[volume] fun ξ ↦
+      sqrtNegLaplacianSymbol ξ • 𝓕 (waveCosPropagator ℂ t f + waveSinPropagator ℂ t g) ξ) :
+    waveProfile (-1) t a (𝓕 v) = waveProfile (-1) 0 a₀ (𝓕 g) := by
+  have hf : Lp.eHomogeneousSobolevNorm f 1 ≠ ∞ := by
+    rw [← eNorm_eq_eHomogeneousSobolevNorm_of_ae_eq ha₀]
+    exact eNorm_ne_top
   -- The time-reversed curve `s ↦ u(-s)` is the free wave with data `(f, -g)`.
-  have hrev : HasDerivAt (fun s ↦ waveCosPropagator F s f + waveSinPropagator F s (-g)) (-v)
+  have hrev : HasDerivAt (fun s ↦ waveCosPropagator ℂ s f + waveSinPropagator ℂ s (-g)) (-v)
       (-t) := by
     have h := hv.scomp_of_eq (-t) (hasDerivAt_neg (-t)) (neg_neg t).symm
     simp only [Function.comp_def, neg_smul, one_smul] at h
     simpa only [waveCosPropagator_neg, waveSinPropagator_neg, map_neg, neg_apply, neg_neg] using h
-  simpa only [waveCosPropagator_neg, waveSinPropagator_neg, map_neg, neg_apply, neg_neg] using
-    waveProfile_ae_eq_of_hasDerivAt hf hrev
+  have h₂ := phaseSymbol_smul_ae_eq_of_hasDerivAt hf hrev
+  simp only [waveCosPropagator_neg, waveSinPropagator_neg, map_neg, neg_apply, neg_neg,
+    FourierTransform.fourier_neg] at h₂
+  rw [waveProfile_time_zero]
+  refine Lp.ext ?_
+  filter_upwards [coeFn_waveProfile (-1) t a (𝓕 v), h₂, ha, ha₀,
+    Lp.coeFn_add a₀ ((((-1 : ℝ) : ℂ) * I) • 𝓕 g), Lp.coeFn_smul (((-1 : ℝ) : ℂ) * I) (𝓕 g),
+    Lp.coeFn_neg (𝓕 v), Lp.coeFn_neg (𝓕 g)] with ξ h₁ h₂ h₃ h₄ h₅ h₆ h₇ h₈
+  rw [h₁, h₅, Pi.add_apply, h₆, Pi.smul_apply, h₃, h₄]
+  rw [h₇, h₈, Pi.neg_apply, Pi.neg_apply] at h₂
+  simp only [neg_one_mul, ofReal_neg, ofReal_one, smul_eq_mul] at h₂ ⊢
+  linear_combination h₂
 
 /-! ### Scattering -/
 
-/-- A pair of curves `(u, v)` in `L²(E, F)`, a position and a velocity, **scatters** in
-`\dot H^1 × L²` as `t → ∞` when both of its profiles converge in `L²`: there are `φ₊, φ₋ ∈ L²`
-with `‖waveProfile t (u t) (v t) - φ₊‖₂ → 0` and `‖waveProfile (-t) (u t) (-v t) - φ₋‖₂ → 0`. -/
-def WaveScattersAtTop (u v : ℝ → Lp F 2 (volume : Measure E)) : Prop :=
-  (∃ φ : Lp F 2 (volume : Measure E),
-      Tendsto (fun t ↦ eLpNorm (waveProfile t (u t) (v t) - ⇑φ) 2 volume) atTop (𝓝 0)) ∧
-    ∃ φ : Lp F 2 (volume : Measure E),
-      Tendsto (fun t ↦ eLpNorm (waveProfile (-t) (u t) (-v t) - ⇑φ) 2 volume) atTop (𝓝 0)
+/-- A curve `(a, b)` of Fourier data in `L²` (`a(t) = D û(t)` the weighted Fourier transform of a
+position `u(t)` and `b(t) = 𝓕 v(t)` that of a velocity `v(t)`) **scatters** in
+`\dot H^1 × L²` as `t → ∞` when both of its profiles `waveProfile (±1) t (a t) (b t)` converge in
+`L²`. -/
+def WaveScattersAtTop (a b : ℝ → Lp ℂ 2 (volume : Measure E)) : Prop :=
+  (∃ φ, Tendsto (fun t ↦ waveProfile 1 t (a t) (b t)) atTop (𝓝 φ)) ∧
+    ∃ φ, Tendsto (fun t ↦ waveProfile (-1) t (a t) (b t)) atTop (𝓝 φ)
 
-/-- **Free waves scatter.** If `|f|_{\dot H^1}` is finite and `v t` is the `L²` derivative of the
-free wave `u(t) = cos(tD) f + D⁻¹ sin(tD) g` at every time, then `(u, v)` scatters: both profiles
-are constant. -/
+/-- **Free waves scatter.** If `v t` is the `L²` derivative of the free wave
+`u(t) = cos(tD) f + D⁻¹ sin(tD) g` at every time and `a t` represents the weighted Fourier
+transform `2π ‖ξ‖ 𝓕 u(t)`, then `(a, 𝓕 v)` scatters: both profiles are constant. -/
 theorem waveScattersAtTop_waveCosPropagator_add_waveSinPropagator
-    {f g : Lp F 2 (volume : Measure E)} (hf : Lp.eHomogeneousSobolevNorm f 1 ≠ ∞)
-    {v : ℝ → Lp F 2 (volume : Measure E)}
-    (hv : ∀ t, HasDerivAt (fun s ↦ waveCosPropagator F s f + waveSinPropagator F s g) (v t) t) :
-    WaveScattersAtTop (fun t ↦ waveCosPropagator F t f + waveSinPropagator F t g) v := by
-  -- A family of functions that is constant up to null sets converges to that constant.
-  have key {P : ℝ → E → F} {P₀ : E → F} (hP : ∀ t, P t =ᵐ[volume] P₀) (hP₀ : MemLp P₀ 2 volume) :
-      Tendsto (fun t ↦ eLpNorm (P t - ⇑(hP₀.toLp P₀)) 2 volume) atTop (𝓝 0) := by
-    refine tendsto_const_nhds.congr fun t ↦ ((eLpNorm_congr_ae ?_).trans eLpNorm_zero).symm
-    filter_upwards [hP t, hP₀.coeFn_toLp] with ξ h₁ h₂
-    rw [Pi.sub_apply, h₁, h₂, sub_self, Pi.zero_apply]
-  exact ⟨⟨_, key (fun t ↦ waveProfile_ae_eq_of_hasDerivAt hf (hv t))
-      (memLp_waveProfile_iff.2 hf)⟩,
-    ⟨_, key (fun t ↦ waveProfile_neg_ae_eq_of_hasDerivAt hf (hv t))
-      (memLp_waveProfile_iff.2 hf)⟩⟩
+    {f g : Lp ℂ 2 (volume : Measure E)} {a v : ℝ → Lp ℂ 2 (volume : Measure E)}
+    (hv : ∀ t, HasDerivAt (fun s ↦ waveCosPropagator ℂ s f + waveSinPropagator ℂ s g) (v t) t)
+    (ha : ∀ t, a t =ᵐ[volume] fun ξ ↦
+      sqrtNegLaplacianSymbol ξ • 𝓕 (waveCosPropagator ℂ t f + waveSinPropagator ℂ t g) ξ) :
+    WaveScattersAtTop a fun t ↦ 𝓕 (v t) := by
+  have ha₀ := ha 0
+  simp only [waveCosPropagator_zero, waveSinPropagator_zero, ContinuousLinearMap.id_apply,
+    zero_apply, add_zero] at ha₀
+  exact ⟨⟨_, tendsto_const_nhds.congr fun t ↦
+      (waveProfile_one_eq_of_hasDerivAt ha₀ (hv t) (ha t)).symm⟩,
+    ⟨_, tendsto_const_nhds.congr fun t ↦
+      (waveProfile_neg_one_eq_of_hasDerivAt ha₀ (hv t) (ha t)).symm⟩⟩
 
-/-- If the profiles of `(u', v')` at the times `τ t` converge to `φ` and `(u, v)` approaches
-`(u', v')` in `\dot H^1 × L²`, then the profiles of `(u, v)` converge to `φ` too. -/
-private theorem tendsto_eLpNorm_waveProfile_sub {τ : ℝ → ℝ}
-    {u v u' v' : ℝ → Lp F 2 (volume : Measure E)} {φ : Lp F 2 (volume : Measure E)}
-    (h : Tendsto (fun t ↦ eLpNorm (waveProfile (τ t) (u' t) (v' t) - ⇑φ) 2 volume) atTop (𝓝 0))
-    (hu : Tendsto (fun t ↦ Lp.eHomogeneousSobolevNorm (u t - u' t) 1) atTop (𝓝 0))
-    (hv : Tendsto (fun t ↦ ‖v t - v' t‖ₑ) atTop (𝓝 0)) :
-    Tendsto (fun t ↦ eLpNorm (waveProfile (τ t) (u t) (v t) - ⇑φ) 2 volume) atTop (𝓝 0) := by
-  have hsum := (hu.add hv).add h
-  rw [add_zero, add_zero] at hsum
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hsum (fun _ ↦ zero_le)
-    fun t ↦ ?_
-  calc eLpNorm (waveProfile (τ t) (u t) (v t) - ⇑φ) 2 volume
-      = eLpNorm ((waveProfile (τ t) (u t) (v t) - waveProfile (τ t) (u' t) (v' t)) +
-          (waveProfile (τ t) (u' t) (v' t) - ⇑φ)) 2 volume := by
-        rw [sub_add_sub_cancel]
-    _ ≤ eLpNorm (waveProfile (τ t) (u t) (v t) - waveProfile (τ t) (u' t) (v' t)) 2 volume +
-          eLpNorm (waveProfile (τ t) (u' t) (v' t) - ⇑φ) 2 volume :=
-        eLpNorm_add_le one_le_two
-    _ ≤ _ := by
-        gcongr
-        exact eLpNorm_waveProfile_sub_waveProfile_le _ _ _ _ _
+/-- If the profiles of `(a', b')` with sign `s` converge to `φ` and `(a, b)` approaches
+`(a', b')` in `L² × L²`, then the profiles of `(a, b)` converge to `φ` too. -/
+private theorem tendsto_waveProfile_of_tendsto_sub {s : ℝ}
+    {a b a' b' : ℝ → Lp ℂ 2 (volume : Measure E)} {φ : Lp ℂ 2 (volume : Measure E)}
+    (h : Tendsto (fun t ↦ waveProfile s t (a' t) (b' t)) atTop (𝓝 φ))
+    (ha : Tendsto (fun t ↦ ‖a t - a' t‖) atTop (𝓝 0))
+    (hb : Tendsto (fun t ↦ ‖b t - b' t‖) atTop (𝓝 0)) :
+    Tendsto (fun t ↦ waveProfile s t (a t) (b t)) atTop (𝓝 φ) := by
+  have hd : Tendsto (fun t ↦ waveProfile s t (a t) (b t) - waveProfile s t (a' t) (b' t)) atTop
+      (𝓝 0) :=
+    squeeze_zero_norm (fun t ↦ norm_waveProfile_sub_waveProfile_le s t _ _ _ _)
+      (by simpa using ha.add (hb.const_mul |s|))
+  simpa using hd.add h
 
-/-- **Scattering is stable under perturbations that vanish in the energy space.** If `(u', v')`
-scatters and `|u(t) - u'(t)|_{\dot H^1} → 0` and `‖v(t) - v'(t)‖₂ → 0`, then `(u, v)` scatters,
-with the same limiting profiles. In particular, a pair that approaches a free wave with data in
-`\dot H^1 × L²` scatters. -/
-theorem WaveScattersAtTop.of_tendsto_sub {u v u' v' : ℝ → Lp F 2 (volume : Measure E)}
-    (h : WaveScattersAtTop u' v')
-    (hu : Tendsto (fun t ↦ Lp.eHomogeneousSobolevNorm (u t - u' t) 1) atTop (𝓝 0))
-    (hv : Tendsto (fun t ↦ ‖v t - v' t‖ₑ) atTop (𝓝 0)) : WaveScattersAtTop u v := by
+/-- **Scattering is stable under perturbations that vanish in the energy space.** If `(a', b')`
+scatters and `‖a(t) - a'(t)‖₂ → 0` and `‖b(t) - b'(t)‖₂ → 0`, then `(a, b)` scatters, with the
+same limiting profiles. When `a(t)` and `a'(t)` represent `D û(t)` and `D û'(t)`, the first
+condition is `|u(t) - u'(t)|_{\dot H^1} → 0` (`TauCeti.eNorm_eq_eHomogeneousSobolevNorm_of_ae_eq`);
+in particular, a curve that approaches a free wave with data in `\dot H^1 × L²` scatters. -/
+theorem WaveScattersAtTop.of_tendsto_sub {a b a' b' : ℝ → Lp ℂ 2 (volume : Measure E)}
+    (h : WaveScattersAtTop a' b') (ha : Tendsto (fun t ↦ ‖a t - a' t‖) atTop (𝓝 0))
+    (hb : Tendsto (fun t ↦ ‖b t - b' t‖) atTop (𝓝 0)) : WaveScattersAtTop a b := by
   obtain ⟨⟨φ, hφ⟩, ⟨ψ, hψ⟩⟩ := h
-  refine ⟨⟨φ, tendsto_eLpNorm_waveProfile_sub hφ hu hv⟩,
-    ⟨ψ, tendsto_eLpNorm_waveProfile_sub (v := fun t ↦ -v t) (v' := fun t ↦ -v' t) hψ hu ?_⟩⟩
-  refine hv.congr fun t ↦ ?_
-  rw [← neg_sub', eNorm_neg]
+  exact ⟨⟨φ, tendsto_waveProfile_of_tendsto_sub hφ ha hb⟩,
+    ⟨ψ, tendsto_waveProfile_of_tendsto_sub hψ ha hb⟩⟩
 
 end TauCeti

@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.Basic.Real.ConjExponents
 public import Mathlib.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.MeanInequalities
 
 /-!
 # Comparing averages
@@ -21,6 +24,14 @@ real-valued form of `TauCeti.setLAverage_le_div_mul_setLAverage_of_subset`.
 
 An integral bound `∫_s f ≤ a ∫_t g` between sets with `μ t = k μ s`, `k > 0`, gives
 `⨍_s f ≤ a k ⨍_t g` (`TauCeti.setAverage_le_mul_mul_setAverage_of_setIntegral_le`).
+
+Splitting `f₂ = f - f₁` on `S` bounds `⨍_s ‖1_S f₂‖²` by `2 (⨍_s ‖1_S f‖² + G)` when
+`⨍_s ‖1_S f₁‖² ≤ G` (`TauCeti.setAverage_norm_indicator_sq_le_two_mul_add`).
+
+Hölder's inequality with a weight `0 ≤ θ ≤ M m`, `M ≥ 1`, `m > 0`, and a reverse Hölder
+(Meyers-type) bound `⨍_s ‖g‖^{2+ε} ≤ C (⨍_t ‖g‖²)^{(2+ε)/2}` bounds `⨍_s θ² ‖g‖²` by a power of
+the normalized mean `⨍_s θ / m` times `⨍_t ‖g‖²`
+(`TauCeti.setAverage_sq_mul_norm_sq_le_of_setAverage_rpow_le`).
 -/
 
 public section
@@ -74,5 +85,76 @@ theorem setAverage_le_mul_mul_setAverage_of_setIntegral_le {X : Type*} [Measurab
   calc (μ.real s)⁻¹ * ∫ x in s, f x ∂μ ≤ (μ.real s)⁻¹ * (a * ∫ x in t, g x ∂μ) :=
         mul_le_mul_of_nonneg_left h (inv_nonneg.2 hs.le)
     _ = _ := by field_simp
+
+/-- **Removing a part of a field in mean square.** If `f₂ = f - f₁` almost everywhere on `S`, with
+`1_S f` and `1_S f₁` square integrable, and `⨍_s ‖1_S f₁‖² ≤ G`, then
+`⨍_s ‖1_S f₂‖² ≤ 2 (⨍_s ‖1_S f‖² + G)`. -/
+theorem setAverage_norm_indicator_sq_le_two_mul_add {X F : Type*} [MeasurableSpace X]
+    {μ : Measure X} [NormedAddCommGroup F] {S s : Set X} {f f₁ f₂ : X → F} {G : ℝ}
+    (hf₂ : ∀ᵐ x ∂μ, x ∈ S → f₂ x = f x - f₁ x) (hf : MemLp (S.indicator f) 2 μ)
+    (hf₁ : MemLp (S.indicator f₁) 2 μ) (hG : ⨍ x in s, ‖S.indicator f₁ x‖ ^ 2 ∂μ ≤ G) :
+    ⨍ x in s, ‖S.indicator f₂ x‖ ^ 2 ∂μ ≤ 2 * ((⨍ x in s, ‖S.indicator f x‖ ^ 2 ∂μ) + G) := by
+  refine (setAverage_le_mul_add_of_ae_le ((hf.restrict s).integrable_norm_pow two_ne_zero)
+    ((hf₁.restrict s).integrable_norm_pow two_ne_zero) (.of_forall fun x => by positivity)
+    ?_).trans (by gcongr)
+  filter_upwards [ae_restrict_of_ae hf₂] with x hx
+  by_cases hxS : x ∈ S
+  · simp only [Set.indicator_of_mem hxS, hx hxS]
+    exact (pow_le_pow_left₀ (norm_nonneg _) (norm_sub_le _ _) 2).trans add_sq_le
+  · simp [hxS]
+
+/-- The power of the weight bound left by Hölder's inequality in
+`TauCeti.setAverage_sq_mul_norm_sq_le_of_setAverage_rpow_le`: if `M ≥ 1`, `m > 0` and `s > 1`,
+then `((M m)^{2s - 1} Θ)^{1/s} ≤ M² m² (Θ / m)^{1/s}`. -/
+private theorem rpow_mul_rpow_le_sq_mul_sq_mul {Θ m M s : ℝ} (hΘ : 0 ≤ Θ) (hm : 0 < m)
+    (hM : 1 ≤ M) (hs : 1 < s) :
+    ((M * m) ^ (2 * s - 1) * Θ) ^ s⁻¹ ≤ M ^ 2 * m ^ 2 * (Θ / m) ^ s⁻¹ := by
+  have hMm : 0 < M * m := by positivity
+  calc ((M * m) ^ (2 * s - 1) * Θ) ^ s⁻¹
+      = (M * m) ^ (2 : ℝ) * (Θ / (M * m)) ^ s⁻¹ := by
+        have he : (2 * s - 1) * s⁻¹ = 2 - s⁻¹ := by field_simp
+        rw [Real.mul_rpow (by positivity) hΘ, ← Real.rpow_mul hMm.le, he, Real.rpow_sub hMm,
+          Real.div_rpow hΘ hMm.le]
+        ring
+    _ ≤ (M * m) ^ (2 : ℝ) * (Θ / m) ^ s⁻¹ := by
+        gcongr
+        nlinarith
+    _ = M ^ 2 * m ^ 2 * (Θ / m) ^ s⁻¹ := by
+        rw [Real.rpow_two, mul_pow]
+
+/-- **Hölder's inequality with a Meyers-type bound.** Let `0 ≤ θ ≤ M m` almost everywhere on `s`,
+with `M ≥ 1` and `m > 0`, and let `g ∈ L^{2+ε}(s)` satisfy
+`⨍_s ‖g‖^{2+ε} ≤ C (⨍_t ‖g‖²)^{(2+ε)/2}`. With `q = (2 + ε)/2` and `q'` its conjugate exponent,
+`⨍_s θ² ‖g‖² ≤ M² m² ((⨍_s θ) / m)^{1/q'} C^{1/q} ⨍_t ‖g‖²`. The scale `m` normalizes the mean
+of the weight; for `M = 1` and `m = L` this is the bound
+`(L^{2q' - 1} ⨍_s θ)^{1/q'} C^{1/q} ⨍_t ‖g‖²` for a weight `0 ≤ θ ≤ L`. -/
+theorem setAverage_sq_mul_norm_sq_le_of_setAverage_rpow_le {X F : Type*}
+    [MeasurableSpace X] {μ : Measure X} [NormedAddCommGroup F] {s t : Set X} {θ : X → ℝ}
+    {g : X → F} {ε C m M : ℝ} (hε : 0 < ε) (hC : 0 ≤ C) (hm : 0 < m) (hM : 1 ≤ M)
+    (hθm : AEStronglyMeasurable θ (μ.restrict s))
+    (hθ : ∀ᵐ x ∂μ.restrict s, 0 ≤ θ x ∧ θ x ≤ M * m)
+    (hg : MemLp g (ENNReal.ofReal (2 + ε)) (μ.restrict s))
+    (hgt : ⨍ x in s, ‖g x‖ ^ (2 + ε) ∂μ ≤ C * (⨍ x in t, ‖g x‖ ^ 2 ∂μ) ^ ((2 + ε) / 2)) :
+    ⨍ x in s, θ x ^ 2 * ‖g x‖ ^ 2 ∂μ ≤
+      M ^ 2 * m ^ 2 * ((⨍ x in s, θ x ∂μ) / m) ^ ((2 + ε) / 2).conjExponent⁻¹ *
+        (C ^ ((2 + ε) / 2)⁻¹ * ⨍ x in t, ‖g x‖ ^ 2 ∂μ) := by
+  set q : ℝ := (2 + ε) / 2 with hq_def
+  have hq : q.HolderConjugate q.conjExponent :=
+    Real.HolderConjugate.conjExponent (by rw [hq_def]; linarith)
+  have h2q : 2 * q = 2 + ε := by rw [hq_def]; ring
+  have hHol := setAverage_rpow_mul_norm_rpow_le_of_ae_le (γ := 2) one_le_two hq hθm hθ
+    (by rwa [h2q])
+  simp only [Real.rpow_two, h2q] at hHol
+  have hH0 : 0 ≤ ⨍ x in t, ‖g x‖ ^ 2 ∂μ := average_nonneg fun x => by positivity
+  have hΘ0 : 0 ≤ ⨍ x in s, θ x ∂μ := average_nonneg_of_ae (hθ.mono fun x hx => hx.1)
+  -- Meyers' bound, raised to the power `1/q`.
+  have hgq : (⨍ x in s, ‖g x‖ ^ (2 + ε) ∂μ) ^ q⁻¹ ≤ C ^ q⁻¹ * ⨍ x in t, ‖g x‖ ^ 2 ∂μ := by
+    refine (Real.rpow_le_rpow (average_nonneg fun x => by positivity) hgt
+      (inv_nonneg.2 hq.pos.le)).trans_eq ?_
+    rw [Real.mul_rpow hC (Real.rpow_nonneg hH0 _), Real.rpow_rpow_inv hH0 hq.pos.ne']
+  exact hHol.trans (mul_le_mul (rpow_mul_rpow_le_sq_mul_sq_mul hΘ0 hm hM hq.symm.lt) hgq
+    (Real.rpow_nonneg (average_nonneg fun x => by positivity) _)
+    (mul_nonneg (by positivity) (Real.rpow_nonneg (div_nonneg hΘ0 hm.le) _)))
+
 
 end TauCeti

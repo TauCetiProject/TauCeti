@@ -12,8 +12,8 @@ import TauCeti.GroupTheory.GroupAction.Orbit.Card
 /-!
 # Criteria for multiple transitivity
 
-This file collects two criteria for an action to be multiply transitive, and the elementwise form
-of triple transitivity.
+This file collects two criteria for an action to be multiply transitive, the elementwise form of
+triple transitivity, and a consequence of double transitivity for the translates of a set.
 
 The full permutation group of a type is `n`-pretransitive for every `n`
 (`Equiv.Perm.isMultiplyPretransitive`). Hence so is every action whose permutation representation
@@ -36,6 +36,8 @@ distinct points, as Mathlib's `MulAction.is_two_pretransitive_iff` says for two 
   permutation is `n`-pretransitive for every `n`.
 * `MulAction.is_three_pretransitive_iff`: an action is `3`-pretransitive if and only if it moves
   any three distinct points to any three distinct points.
+* `MulAction.exists_mem_smul_set_and_mem_smul_set`: in a `2`-pretransitive action, any two points
+  lie in a common translate of any set with at least two points.
 * `TauCeti.is_two_pretransitive_of_card_eq_succ_of_smul_ne`: a transitive action on `p + 1`
   points, `p` prime, is doubly transitive if some element `a` moves a point that `a ^ p` fixes.
 
@@ -85,6 +87,21 @@ theorem is_three_pretransitive_iff :
     refine ⟨g, Function.Embedding.ext fun i ↦ ?_⟩
     fin_cases i
     exacts [h0, h1, h2]
+
+open scoped Pointwise in
+/-- In a `2`-pretransitive action, any two points lie in a common translate of any set with at
+least two points. -/
+@[to_additive /-- In a `2`-pretransitive additive action, any two points lie in a common translate
+of any set with at least two points. -/]
+theorem exists_mem_smul_set_and_mem_smul_set [IsMultiplyPretransitive G α 2] {s : Set α}
+    (hs : s.Nontrivial) (x y : α) : ∃ g : G, x ∈ g • s ∧ y ∈ g • s := by
+  obtain ⟨b, hb, c, hc, hbc⟩ := hs
+  obtain rfl | hxy := eq_or_ne x y
+  · have := isPretransitive_of_is_two_pretransitive (G := G) (α := α)
+    obtain ⟨g, rfl⟩ := exists_smul_eq G b x
+    exact ⟨g, Set.smul_mem_smul_set hb, Set.smul_mem_smul_set hb⟩
+  · obtain ⟨g, rfl, rfl⟩ := is_two_pretransitive_iff.mp ‹_› hbc hxy
+    exact ⟨g, Set.smul_mem_smul_set hb, Set.smul_mem_smul_set hc⟩
 
 end MulAction
 

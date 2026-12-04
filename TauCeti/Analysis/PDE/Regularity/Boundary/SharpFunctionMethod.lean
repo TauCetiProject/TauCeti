@@ -157,15 +157,15 @@ private theorem setAverage_ball_half_le {g : E → V} {G : E → W} {p : ℝ≥0
         2 ^ (n + 1) * (⨍ x in ball c R, ‖g x‖ ^ (γ * q)) ^ q⁻¹ := by
   have hR2 : R / (R / 2) = 2 := by field_simp
   have hX := (volume : Measure E).setAverage_ball_le_div_pow_mul_setAverage_ball
-    (fun x => by positivity : ∀ x, 0 ≤ ‖g x‖ ^ γ) (by linarith : 0 < R / 2) hsub
+    (.of_forall (fun x => by positivity : ∀ x, 0 ≤ ‖g x‖ ^ γ)) (by linarith : 0 ≤ R / 2) hsub
     ((hgp.restrict (ball c R)).integrableOn_norm_rpow_of_subset hγ hγp subset_rfl
         measure_ball_lt_top.ne)
   have hY := (volume : Measure E).setAverage_ball_le_div_pow_mul_setAverage_ball
-    (fun x => by positivity : ∀ x, 0 ≤ ‖G x‖ ^ γ) (by linarith : 0 < R / 2) hsub
+    (.of_forall (fun x => by positivity : ∀ x, 0 ≤ ‖G x‖ ^ γ)) (by linarith : 0 ≤ R / 2) hsub
     ((hGp.restrict (ball c R)).integrableOn_norm_rpow_of_subset hγ hγp subset_rfl
         measure_ball_lt_top.ne)
   have hZ := (volume : Measure E).rpow_setAverage_ball_le_div_pow_rpow_mul
-    (fun x => by positivity : ∀ x, 0 ≤ ‖g x‖ ^ (γ * q)) (by linarith : 0 < R / 2) hsub
+    (.of_forall (fun x => by positivity : ∀ x, 0 ≤ ‖g x‖ ^ (γ * q))) (by linarith : 0 ≤ R / 2) hsub
     ((hgp.restrict (ball c R)).integrableOn_norm_rpow_of_subset (mul_pos hγ hq.pos) hqp
         subset_rfl measure_ball_lt_top.ne)
     (inv_nonneg.2 hq.pos.le)
@@ -256,7 +256,7 @@ private theorem setAverage_ball_norm_sub_setAverage_rpow_le_of_boundary [Complet
     ((hgp.restrict (ball c t)).integrableOn_norm_sub_rpow_of_subset hγ0 hγp subset_rfl
       measure_ball_lt_top.ne P)).trans
     (mul_le_mul_of_nonneg_left ((volume : Measure E).setAverage_ball_le_div_pow_mul_setAverage_ball
-      (fun x => by positivity) ht hsub₁
+      (.of_forall fun x => by positivity) ht.le hsub₁
       ((hgp.restrict (ball z (2 * t))).integrableOn_norm_sub_rpow_of_subset hγ0 hγp subset_rfl
         measure_ball_lt_top.ne P)) (by positivity))
   rw [show 2 * t / t = 2 by field_simp, finrank_euclideanSpace_fin] at h1
@@ -290,11 +290,12 @@ private theorem setAverage_ball_norm_sub_setAverage_rpow_le_of_interior {γ CI D
   have hR : 0 < R := ht.trans_le htR
   -- Pass from `B(c, t)` to `B(c, R)` in the forcing terms.
   have hY := (volume : Measure E).setAverage_ball_le_div_pow_mul_setAverage_ball
-    (fun x => by positivity : ∀ x, 0 ≤ ‖G x‖ ^ γ) ht (ball_subset_ball htR)
+    (.of_forall (fun x => by positivity : ∀ x, 0 ≤ ‖G x‖ ^ γ)) ht.le (ball_subset_ball htR)
     ((hGp.restrict (ball c R)).integrableOn_norm_rpow_of_subset hγ hγp subset_rfl
         measure_ball_lt_top.ne)
   have hZ := (volume : Measure E).rpow_setAverage_ball_le_div_pow_rpow_mul
-    (fun x => by positivity : ∀ x, 0 ≤ ‖g x‖ ^ (γ * q)) ht (ball_subset_ball htR)
+    (.of_forall (fun x => by positivity : ∀ x, 0 ≤ ‖g x‖ ^ (γ * q))) ht.le
+    (ball_subset_ball htR)
     ((hgp.restrict (ball c R)).integrableOn_norm_rpow_of_subset (mul_pos hγ hq.pos) hqp
         subset_rfl measure_ball_lt_top.ne)
     (inv_nonneg.2 hq.pos.le)

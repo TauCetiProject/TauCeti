@@ -29,12 +29,13 @@ quotients commute with each other in any two directions; the backward quotient i
 one after the opposite shift, and the centered quotient is their average. For a multi-index
 `α : Fin n → ℕ`, `fwdQuotPow h α` is the iterated forward quotient `D₊^α = ∏ᵢ D₊ᵢ^{αᵢ}` in the
 coordinate directions, a linear endomorphism of states with `D₊^{α + β} = D₊^α D₊^β`
-(`fwdQuotPow_add`) that commutes with shifts and with forward and backward quotients
-(`shift_fwdQuotPow`, `fwdQuot_fwdQuotPow`, `bwdQuot_fwdQuotPow`). The same iterated quotient
-`fwdQuotFunPow h α` acts on arbitrary lattice functions with values in a real vector space, such as
-lattice matrix fields, and agrees with `fwdQuotPow h α` on states (`coe_fwdQuotPow`). Both
-`fwdQuotPow` and `fwdQuotFunPow` are the monomial `TauCeti.multiIndexPow` in the commuting
-coordinate quotients (`fwdQuotPow_def`, `fwdQuotFunPow_def`).
+(`fwdQuotPow_add`) that commutes with shifts and with forward, backward and centered quotients
+(`shift_fwdQuotPow`, `fwdQuot_fwdQuotPow`, `bwdQuot_fwdQuotPow`, `ctrQuot_fwdQuotPow`). The
+same iterated quotient `fwdQuotFunPow h α` acts on arbitrary lattice functions with values in a
+real vector space, such as lattice matrix fields, and agrees with `fwdQuotPow h α` on states
+(`coe_fwdQuotPow`). Both `fwdQuotPow` and `fwdQuotFunPow` are the monomial
+`TauCeti.multiIndexPow` in the commuting coordinate quotients (`fwdQuotPow_def`,
+`fwdQuotFunPow_def`).
 
 If a state vanishes outside the box `|jᵢ| ≤ J`, its shift by `d` and its forward and backward
 difference quotients in direction `d` vanish outside the box `|jᵢ| ≤ J + |dᵢ|`. The shift by `d`
@@ -377,6 +378,12 @@ theorem bwdQuot_fwdQuotPow (h : ℝ) (d : Fin n → ℤ) (α : Fin n → ℕ) (v
   rw [bwdQuot_eq_fwdQuot_shift_neg, bwdQuot_eq_fwdQuot_shift_neg, shift_fwdQuotPow,
     fwdQuot_fwdQuotPow]
 
+/-- Centred difference quotients commute with iterated forward quotients. -/
+theorem ctrQuot_fwdQuotPow (h : ℝ) (d : Fin n → ℤ) (α : Fin n → ℕ) (v : State n N) :
+    ctrQuot h d (fwdQuotPow h α v) = fwdQuotPow h α (ctrQuot h d v) := by
+  rw [ctrQuot_eq_smul_sub, ctrQuot_eq_smul_sub, map_smul, map_sub, shift_fwdQuotPow,
+    shift_fwdQuotPow]
+
 section FunPow
 
 variable {M : Type*} [AddCommGroup M] [Module ℝ M]
@@ -437,6 +444,22 @@ theorem fwdQuotFunPow_add (h : ℝ) (α β : Fin n → ℕ) :
 theorem fwdQuotFunPow_add_single (h : ℝ) (α : Fin n → ℕ) (i : Fin n) (w : (Fin n → ℤ) → M) :
     fwdQuotFunPow h (α + Pi.single i 1) w = fwdQuotFun h (Pi.single i 1) (fwdQuotFunPow h α w) := by
   rw [add_comm, fwdQuotFunPow_add, mul_apply_eq_comp, fwdQuotFunPow_single, fwdQuotFunₗ_apply]
+
+/-- The iterated quotient of a constant lattice function vanishes in every positive order. -/
+@[simp] theorem fwdQuotFunPow_const_of_ne_zero (h : ℝ) {α : Fin n → ℕ} (hα : α ≠ 0) (c : M) :
+    fwdQuotFunPow h α (fun _ : Fin n → ℤ ↦ c) = 0 := by
+  classical
+  induction α using multiIndex_induction_add_single with
+  | zero => exact absurd rfl hα
+  | add_single α i ih =>
+    rw [fwdQuotFunPow_add_single]
+    by_cases h0 : α = 0
+    · subst h0
+      funext j
+      simp
+    · rw [ih h0]
+      funext j
+      simp
 
 end FunPow
 
