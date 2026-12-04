@@ -37,6 +37,7 @@ projective line.
   `[x₀ : x₁] ↦ [t x₀ : x₁]` divides the affine coordinate of the first chart by `t`; with
   `projectiveLine.polynomialPoint_comp_scalingBy` it fixes `[1 : 0]` and `[0 : 1]`
   (`projectiveLine.scalingBy_fixes_polynomialPoint_zero`).
+* `projectiveLine.scalingBy_hom_injective`: distinct units give distinct scalings.
 * `projectiveLine.scalingBy_hom_ne_id`: a scaling by a unit other than `1` is not the identity.
 * `projectiveLine.comp_scalingBy_eq_self`: a scaling by a unit of an `R`-algebra `S` with residue
   `1` under a retraction `S → R` fixes the special fibre `ℙ¹_R ⟶ ℙ¹_S`; for `S = R[ε]` and
@@ -107,8 +108,7 @@ lemma scalingBy_mul (a b : Rˣ) : scalingBy R (a * b) = scalingBy R a ≪≫ sca
   have : diagonal R (a * b) = (diagonal R b).trans (diagonal R a) := by
     ext m i
     by_cases hi : i = 0 <;> simp [hi, mul_assoc]
-  rw [scalingBy, this, Proj.symmetricAlgebraMapIso_trans]
-  rfl
+  simp only [scalingBy, this, Proj.symmetricAlgebraMapIso_trans]
 
 section Coordinates
 
@@ -198,12 +198,19 @@ lemma infinitySection_comp_scalingBy (t : Rˣ) :
     infinitySection R ≫ (scalingBy R t).hom = infinitySection R := by
   rw [← polynomialPoint_zero, polynomialPoint_comp_scalingBy, mul_zero]
 
+/-- Distinct units give distinct scalings: the scaling by `t` moves the point `[1 : 1]` to
+`[t : 1]`. -/
+lemma scalingBy_hom_injective : Function.Injective fun t : Rˣ ↦ (scalingBy R t).hom := by
+  intro s t h
+  have h' := polynomialPoint_comp_scalingBy R (RingHom.id R) 1 s
+  rw [show (scalingBy R s).hom = (scalingBy R t).hom from h,
+    polynomialPoint_comp_scalingBy] at h'
+  exact Units.ext (by simpa using (polynomialPoint_injective R _ 1 h').symm)
+
 /-- Scaling by a unit other than `1` is not the identity: it moves the point `[1 : 1]`. -/
 lemma scalingBy_hom_ne_id {t : Rˣ} (ht : (t : R) ≠ 1) : (scalingBy R t).hom ≠ 𝟙 _ := by
-  intro h
-  have h' := polynomialPoint_comp_scalingBy R (RingHom.id R) 1 t
-  rw [h, Category.comp_id, mul_one] at h'
-  exact ht (polynomialPoint_injective R _ 1 h').symm
+  rw [← Iso.refl_hom, ← scalingBy_one]
+  exact fun h ↦ ht (Units.val_eq_one.2 (scalingBy_hom_injective R h))
 
 /-- The Laurent-parameter scheme for scaling the projective line. -/
 noncomputable abbrev scalingBase := Spec (.of (LaurentPolynomial R))
