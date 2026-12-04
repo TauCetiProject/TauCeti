@@ -41,9 +41,10 @@ If a state vanishes outside the box `|jᵢ| ≤ J`, its shift by `d` and its for
 difference quotients in direction `d` vanish outside the box `|jᵢ| ≤ J + |dᵢ|`. The shift by `d`
 is supported on the translate of the support by `-d` (`support_shift`), so the forward and
 backward quotients are supported on the support and its translate by `-d`, respectively `d`
-(`support_fwdQuot_subset`, `support_bwdQuot_subset`). A lattice matrix
-field `a` acts pointwise on states (`fieldMulVec a v`), and the matrix Leibniz rule
-`D₊(a v) = (τ a) (D₊ v) + (D₊ a) v` holds (`fwdQuot_fieldMulVec`), where
+(`support_fwdQuot_subset`, `support_bwdQuot_subset`). The centered quotient is supported on
+the union of the two translates (`support_ctrQuot_subset`), so the same enlarged box bounds
+its support. A lattice matrix field `a` acts pointwise on states (`fieldMulVec a v`), and the
+matrix Leibniz rule `D₊(a v) = (τ a) (D₊ v) + (D₊ a) v` holds (`fwdQuot_fieldMulVec`), where
 `D₊ a = h⁻¹ • fwdDiff d a` and `τ a` is the translate of `a`.
 
 This develops the lattice pairing and summation by parts from Kim Morrison's
@@ -537,6 +538,15 @@ theorem support_bwdQuot_subset (h : ℝ) (d : Fin n → ℤ) (v : State n N) :
   rw [support_shift]
   simp_rw [sub_neg_eq_add]
   exact subset_rfl
+
+/-- The centered difference quotient of `v` in direction `d` is supported on the union of the
+translates of `v.support` by `-d` and `d`. -/
+theorem support_ctrQuot_subset (h : ℝ) (d : Fin n → ℤ) (v : State n N) :
+    (ctrQuot h d v).support ⊆ v.support.image (· - d) ∪ v.support.image (· + d) := by
+  have hsupport : (ctrQuot h d v).support ⊆ (shift d v).support ∪ (shift (-d) v).support := by
+    rw [ctrQuot_eq_smul_sub]
+    exact Finsupp.support_smul.trans Finsupp.support_sub
+  simpa only [support_shift, sub_neg_eq_add] using hsupport
 
 /-! ### The matrix Leibniz rule -/
 
