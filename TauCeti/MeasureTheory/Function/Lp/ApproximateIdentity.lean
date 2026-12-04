@@ -75,6 +75,9 @@ the set where convergence is measured.
   for bounded fields tested against integrable fields through a continuous bilinear map.
 * `TauCeti.tendsto_eLpNorm_normed_convolution_sub_restrict`: finite-`Lᵖ` convergence on a set
   from `Lᵖ` integrability on a positive thickening.
+* `TauCeti.normed_convolution_ae_eq_indicator`: on a set `s`, mollifying by a bump of outer
+  radius at most `δ` agrees almost everywhere with mollifying the zero extension of the function
+  from the `δ`-thickening of `s`.
 * `TauCeti.eLpNorm_normed_convolution_restrict_le`: mollification is local, its `Lᵖ` norm on a set
   is at most the `Lᵖ` norm of the function on a thickening by the outer radius.
 * `TauCeti.enorm_LpToLpRestrictCLM_normedBumpLp_le`: the same locality for `normedBumpLp`, with
@@ -379,9 +382,10 @@ theorem tendsto_lintegral_enorm_normed_convolution_sub [CompleteSpace F] {I : Ty
   simp_rw [eLpNorm_one_eq_lintegral_eNorm (hi _).aestronglyMeasurable] at h
   exact h
 
-/-- On `s`, the mollification of `f` by a bump of outer radius at most `δ` only sees `f` on the
-`δ`-thickening of `s`. -/
-private theorem normed_convolution_ae_eq_indicator (phi : ContDiffBump (0 : E)) {s : Set E}
+/-- **Mollification is pointwise local.** Almost everywhere on `s`, the mollification of `f` by a
+normalized bump of outer radius at most `δ` equals the mollification of the indicator of `f` on
+the `δ`-thickening of `s`. -/
+theorem normed_convolution_ae_eq_indicator (phi : ContDiffBump (0 : E)) {s : Set E}
     {δ : ℝ} (hδ : phi.rOut ≤ δ) (f : E → F) :
     phi.normed mu ⋆[lsmul ℝ ℝ, mu] f =ᵐ[mu.restrict s]
       phi.normed mu ⋆[lsmul ℝ ℝ, mu] (thickening δ s).indicator f := by
