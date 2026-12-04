@@ -8,6 +8,9 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Trace.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Hessian.Distance.Radial
 public import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Exponential.Basic
+import TauCeti.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.Analysis.Normed.Module.Ball
+import TauCeti.Geometry.Manifold.IsManifold.Basic
 
 /-!
 # The mean curvature of small geodesic spheres
@@ -74,16 +77,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [IsRiemannianManifold I M]
   {p : M} {U : Set (TangentSpace I p)} {R t : ℝ}
-
-omit [I.Boundaryless] [IsManifold I ∞ M]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] [IsRiemannianManifold I M] in
-/-- The orthogonal complement of a nonzero tangent vector has codimension one. -/
-private theorem finrank_orthogonal_span_singleton_add_one {q : M} {x : TangentSpace I q}
-    (hx : x ≠ 0) : finrank ℝ (ℝ ∙ x)ᗮ + 1 = finrank ℝ E := by
-  have h₁ := Submodule.finrank_add_finrank_orthogonal (ℝ ∙ x)
-  rw [finrank_span_singleton hx] at h₁
-  -- The tangent space at `q` is the model space `E`.
-  exact (add_comm _ _).trans h₁
 
 namespace IsNormalDomain
 
@@ -180,11 +173,11 @@ theorem exists_basis_orthogonal_mgradient_dist (h : IsNormalDomain I M p U)
     (h.riemannianExp_smul_ne hU hv ht htR)
   have : Fintype ι := @Fintype.ofFinite ι (Module.Finite.finite_basis b)
   have hcard : Fintype.card ι = finrank ℝ K := by
-    have := finrank_orthogonal_span_singleton_add_one (I := I) (M := M) (q := p)
-      (ne_zero_of_norm_ne_zero (by rw [hv]; exact one_ne_zero) : v ≠ 0)
-    have hK : finrank ℝ K + 1 = finrank ℝ E := finrank_orthogonal_span_singleton_add_one hg
-    rw [← finrank_eq_card_basis b]
-    omega
+    rw [← finrank_eq_card_basis b,
+      Submodule.finrank_orthogonal_span_singleton_eq_finrank_sub_one
+        (ne_zero_of_norm_ne_zero (by rw [hv]; exact one_ne_zero) : v ≠ 0),
+      Submodule.finrank_orthogonal_span_singleton_eq_finrank_sub_one hg,
+      TauCeti.finrank_tangentSpace, TauCeti.finrank_tangentSpace]
   exact ⟨Basis.mk hli (hli.span_eq_top_of_card_eq_finrank' hcard).ge, fun i ↦ by simp [c']⟩
 
 /-- **The logarithmic derivative of the polar Gram matrix of a geodesic sphere.** On a metric
@@ -253,8 +246,13 @@ theorem exists_abs_metricTrace_hessian_dist_sub_le (p : M) :
     rw [mem_ball, dist_comm]
     exact hq.trans_le (min_le_left _ _)
   -- The gradient is a unit vector, so `K` has dimension `n - 1`.
-  have hK : finrank ℝ K + 1 = finrank ℝ E :=
-    finrank_orthogonal_span_singleton_add_one (hn.mgradient_dist_ne_zero subset_rfl hq₀ hne)
+  have hg := hn.mgradient_dist_ne_zero subset_rfl hq₀ hne
+  have hK : finrank ℝ K + 1 = finrank ℝ E := by
+    have hE : 0 < finrank ℝ E :=
+      TauCeti.finrank_tangentSpace (I := I) q ▸ finrank_pos_iff_exists_ne_zero.2 ⟨_, hg⟩
+    rw [Submodule.finrank_orthogonal_span_singleton_eq_finrank_sub_one hg,
+      TauCeti.finrank_tangentSpace]
+    omega
   let b := stdOrthonormalBasis ℝ K
   rw [LinearMap.BilinMap.metricTrace_eq_sum _ b]
   have hsum :

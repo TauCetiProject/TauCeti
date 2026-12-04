@@ -10,6 +10,7 @@ public import TauCeti.Analysis.InnerProductSpace.Sphere.Curve
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.IntegralCurve
 public import Mathlib.Analysis.InnerProductSpace.Orthogonal
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Restrict
+import TauCeti.Analysis.Normed.Module.Ball
 
 /-!
 # Radial Hessian endomorphisms and exponential Jacobi fields
@@ -33,12 +34,6 @@ public noncomputable section
 open ModelWithCorners (hessian_eq_inner_leviCivitaConnection_mgradient)
 open Bundle CovariantDerivative Filter Metric Set
 open scoped ContDiff InnerProductSpace Manifold Topology
-
-/-- A vector `t • v` with `‖v‖ = 1` and `0 ≤ t < R` lies in the ball of radius `R` about zero. -/
-theorem TauCeti.smul_mem_ball_zero_of_norm_eq_one {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] {v : F} {t R : ℝ} (hv : ‖v‖ = 1) (ht : 0 ≤ t) (htR : t < R) :
-    t • v ∈ Metric.ball 0 R := by
-  simpa [mem_ball_zero_iff, norm_smul_of_nonneg ht, hv] using htR
 
 namespace TauCeti.Manifold.IsNormalDomain
 
