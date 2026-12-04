@@ -40,9 +40,12 @@ intertwines `d_C` with `b` exactly when it does so after projecting onto letters
 twisting equation after applying `σ`.
 
 When `D` is unital, composing with the cobar universal property
-`TauCeti.IsNonCounitalDGCoalgebra.cobarTwistingCochainEquiv` gives the bar–cobar adjunction
-bijection `Hom_{DGAlg}(Ω C, D) ≃ Tw(C, D) ≃ Hom_{DGCoalg}(C, B D)`
-(`TauCeti.IsNonCounitalDGCoalgebra.cobarHomEquivBarHom`). The bar correspondence is natural in
+`TauCeti.IsNonCounitalDGCoalgebra.cobarTwistingCochainEquiv` gives the bijection
+`Hom_{DGAlg}(Ω C, D) ≃ Tw(C, D) ≃ Hom_{DGCoalg}(C, Tᶜ(sD))`
+(`TauCeti.IsNonCounitalDGCoalgebra.cobarHomEquivBarHom`), the adjunction between `Ω` and
+`D ↦ Tᶜ(sD)`. Here `Tᶜ(sD)` is the bar construction of `D` regarded as a nonunital algebra, which
+is acyclic; it is not the bar construction `Tᶜ(sI)` of an augmented algebra on its augmentation
+ideal `I`, whose adjunction counit is a quasi-isomorphism. The bar correspondence is natural in
 the coalgebra and in the algebra, as is the cobar one. Everything holds over an arbitrary
 commutative ring: conilpotence of `Δ` is the only finiteness hypothesis.
 
@@ -51,7 +54,8 @@ commutative ring: conilpotence of `Δ` is the only finiteness hypothesis.
 * `TauCeti.IsNonCounitalDGCoalgebra.barTwistingCochainEquiv`: DG coalgebra maps into the bar
   construction are the twisting cochains.
 * `TauCeti.IsNonCounitalDGCoalgebra.cobarHomEquivBarHom`: DG algebra maps out of the cobar
-  construction are the DG coalgebra maps into the bar construction.
+  construction are the DG coalgebra maps into the bar construction `Tᶜ(sA)` of the underlying
+  nonunital algebra.
 
 ## Main results
 
@@ -62,7 +66,7 @@ commutative ring: conilpotence of `Δ` is the only finiteness hypothesis.
   `TauCeti.IsNonCounitalDGCoalgebra.map_comp_barTwistingCochainEquiv_symm`: naturality in the
   coalgebra and in the algebra.
 * `TauCeti.IsNonCounitalDGCoalgebra.cobarHomEquivBarHom_comp_cobarMap` and
-  `TauCeti.IsNonCounitalDGCoalgebra.cobarHomEquivBarHom_comp`: naturality of the bar–cobar
+  `TauCeti.IsNonCounitalDGCoalgebra.cobarHomEquivBarHom_comp`: naturality of the
   adjunction bijection in the coalgebra and in the algebra.
 
 ## References
@@ -288,10 +292,11 @@ variable {R : Type uR} {C : Type uC} {A : Type uA} [CommRing R] [AddCommGroup C]
   {𝒜 : ℤ → Submodule R A} [GradedAlgebra 𝒜] {dA : A →ₗ[R] A}
   (hC : IsNonCounitalDGCoalgebra G Δ dC) (hΔ : Δ.IsConilpotent) (hA : IsDGAlgebra 𝒜 dA)
 
-/-- **The bar–cobar adjunction**: for a noncounital DG coalgebra `C` with conilpotent coproduct
-and a DG algebra `A`, DG algebra maps `Ω C ⟶ A` out of the cobar construction correspond
-bijectively to DG coalgebra maps `C ⟶ Tᶜ(sA)` into the bar construction, both being the twisting
-cochains `C ⟶ A`. -/
+/-- **The adjunction between `Ω` and `A ↦ Tᶜ(sA)`**: for a noncounital DG coalgebra `C` with
+conilpotent coproduct and a DG algebra `A`, DG algebra maps `Ω C ⟶ A` out of the cobar construction
+correspond bijectively to DG coalgebra maps `C ⟶ Tᶜ(sA)`, both being the twisting cochains
+`C ⟶ A`. Here `Tᶜ(sA)` is the bar construction of `A` regarded as a nonunital algebra, not the
+bar construction `Tᶜ(sĀ)` of an augmented algebra on its augmentation ideal. -/
 noncomputable def cobarHomEquivBarHom :
     DGAlgHom hC.isDGAlgebra_cobarDifferential hA ≃
       {F : C →ₗ[R] ReducedTensorWords R A //
