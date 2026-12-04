@@ -10,18 +10,22 @@ public import TauCeti.RingTheory.MvPolynomial.OrderedEval
 public import Mathlib.Algebra.FreeAlgebra
 public import Mathlib.Algebra.RingQuot
 
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
+
 /-!
 # The finite-colour quiver Hecke algebra
 
-For a finite colour set, `TauCeti.KLR.Algebra P n` is the quiver Hecke algebra on all
-length-`n` colour sequences, with Rouquier parameters `P`. Its generators are the sequence
+For a finite colour set, `TauCeti.KLR.QuiverHeckeAlgebra P n` is the quiver Hecke algebra on
+all length-`n` colour sequences, with Rouquier parameters `P`. Its generators are the sequence
 idempotents, dots and crossings. All relations are imposed in a free associative algebra;
 in particular the braid defect is a polynomial, without division or homogeneity assumptions.
 
 This is the algebra usually denoted `Rₙ`, before selecting a fixed-content block. Finiteness
 of the colour set makes its sum of sequence idempotents a finite unital relation. The
-universal property `Algebra.lift` constructs representations from generator families satisfying
-`Algebra.Relations`, and `Algebra.hom_ext` gives uniqueness. The sign convention is
+universal property `QuiverHeckeAlgebra.lift` constructs representations from generator families
+satisfying
+`QuiverHeckeAlgebra.Relations`, and `QuiverHeckeAlgebra.hom_ext` gives uniqueness. The sign
+convention is
 `ψᵣ yᵣ₊₁ e(i) = (yᵣ ψᵣ + δ)e(i)`, so equal-colour crossings act by minus the polynomial
 Demazure operator.
 
@@ -47,7 +51,7 @@ inductive Generator (I : Type*) (n : ℕ)
   | dot : Fin n → Generator I n
   | crossing : Fin (n - 1) → Generator I n
 
-namespace Algebra
+namespace QuiverHeckeAlgebra
 
 variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
   {A : SymmetrizableDatum I} (P : Parameters A k) (n : ℕ)
@@ -95,7 +99,7 @@ inductive Rel : FreeAlgebra k (Generator I n) → FreeAlgebra k (Generator I n) 
   | quadratic (r : Fin (n - 1)) (i : Fin n → I) :
       Rel ((FreeAlgebra.ι k (Generator.crossing r))
         * (FreeAlgebra.ι k (Generator.crossing r)) * (FreeAlgebra.ι k (Generator.idempotent i)))
-        (orderedEval ![(FreeAlgebra.ι k (Generator.dot ⟨r, by omega⟩)),
+        (orderedProdEval ![(FreeAlgebra.ι k (Generator.dot ⟨r, by omega⟩)),
           (FreeAlgebra.ι k (Generator.dot ⟨r + 1, by omega⟩))]
           (P.Q (i ⟨r, by omega⟩) (i ⟨r + 1, by omega⟩))
             * (FreeAlgebra.ι k (Generator.idempotent i)))
@@ -106,42 +110,42 @@ inductive Rel : FreeAlgebra k (Generator I n) → FreeAlgebra k (Generator I n) 
             * (FreeAlgebra.ι k (Generator.crossing r)))
             * (FreeAlgebra.ι k (Generator.idempotent i)))
         (if i ⟨r, by omega⟩ = i ⟨s + 1, by omega⟩ then
-          orderedEval ![(FreeAlgebra.ι k (Generator.dot ⟨r, by omega⟩)),
+          orderedProdEval ![(FreeAlgebra.ι k (Generator.dot ⟨r, by omega⟩)),
             (FreeAlgebra.ι k (Generator.dot ⟨s + 1, by omega⟩)),
             (FreeAlgebra.ι k (Generator.dot ⟨s, by omega⟩))]
             (P.braidPolynomial (i ⟨r, by omega⟩) (i ⟨s, by omega⟩))
               * (FreeAlgebra.ι k (Generator.idempotent i))
         else 0)
 
-end Algebra
+end QuiverHeckeAlgebra
 
 /-- The quiver Hecke algebra on all length-`n` sequences in a finite colour set. -/
-def Algebra {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
+def QuiverHeckeAlgebra {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
     {A : SymmetrizableDatum I} (P : Parameters A k) (n : ℕ) : Type _ :=
-  RingQuot (Algebra.Rel P n)
+  RingQuot (QuiverHeckeAlgebra.Rel P n)
 
-namespace Algebra
+namespace QuiverHeckeAlgebra
 
 variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
   {A : SymmetrizableDatum I} {P : Parameters A k} {n : ℕ}
 
-instance : Ring (Algebra P n) := inferInstanceAs (Ring (RingQuot (Rel P n)))
+instance : Ring (QuiverHeckeAlgebra P n) := inferInstanceAs (Ring (RingQuot (Rel P n)))
 
-instance : _root_.Algebra k (Algebra P n) :=
-  inferInstanceAs (_root_.Algebra k (RingQuot (Rel P n)))
+instance : Algebra k (QuiverHeckeAlgebra P n) :=
+  inferInstanceAs (Algebra k (RingQuot (Rel P n)))
 
 /-- The quotient map from the free algebra on the quiver Hecke generators. -/
-def mkAlgHom : FreeAlgebra k (Generator I n) →ₐ[k] Algebra P n :=
+def mkAlgHom : FreeAlgebra k (Generator I n) →ₐ[k] QuiverHeckeAlgebra P n :=
   RingQuot.mkAlgHom k (Rel P n)
 
 /-- The idempotent for a colour sequence. -/
-def e (i : Fin n → I) : Algebra P n := mkAlgHom (FreeAlgebra.ι k (.idempotent i))
+def e (i : Fin n → I) : QuiverHeckeAlgebra P n := mkAlgHom (FreeAlgebra.ι k (.idempotent i))
 
 /-- The dot on strand `r`. -/
-def y (r : Fin n) : Algebra P n := mkAlgHom (FreeAlgebra.ι k (.dot r))
+def y (r : Fin n) : QuiverHeckeAlgebra P n := mkAlgHom (FreeAlgebra.ι k (.dot r))
 
 /-- The crossing of strands `r` and `r + 1`. -/
-def psi (r : Fin (n - 1)) : Algebra P n := mkAlgHom (FreeAlgebra.ι k (.crossing r))
+def psi (r : Fin (n - 1)) : QuiverHeckeAlgebra P n := mkAlgHom (FreeAlgebra.ι k (.crossing r))
 
 @[simp]
 theorem mkAlgHom_idempotent (i : Fin n → I) :
@@ -226,10 +230,9 @@ theorem y_mul_psi (r : Fin (n - 1)) (i : Fin n → I) :
 /-- A crossing squared is the parameter polynomial on each colour sequence. -/
 theorem psi_mul_self_mul_e (r : Fin (n - 1)) (i : Fin n → I) :
     psi (P := P) r * psi (P := P) r * e (P := P) i =
-      orderedEval ![y (P := P) ⟨r, by omega⟩, y (P := P) ⟨r + 1, by omega⟩]
+      orderedProdEval ![y (P := P) ⟨r, by omega⟩, y (P := P) ⟨r + 1, by omega⟩]
           (P.Q (i ⟨r, by omega⟩) (i ⟨r + 1, by omega⟩)) * e (P := P) i := by
-  simpa [AlgHom.map_orderedEval, Matrix.vecCons, Fin.comp_cons,
-    Matrix.empty_eq, -Matrix.Fin.cons_vecEmpty]
+  simpa [AlgHom.map_orderedProdEval_vec2]
     using mkAlgHom_rel (Rel.quadratic (P := P) r i)
 
 /-- The braid defect is the divided-difference polynomial when the outside colours agree. -/
@@ -237,68 +240,68 @@ theorem psi_braid {r s : Fin (n - 1)} (h : (r : ℕ) + 1 = s) (i : Fin n → I) 
     (psi (P := P) s * psi (P := P) r * psi (P := P) s -
           psi (P := P) r * psi (P := P) s * psi (P := P) r) * e (P := P) i =
       if i ⟨r, by omega⟩ = i ⟨s + 1, by omega⟩ then
-          orderedEval ![y (P := P) ⟨r, by omega⟩, y (P := P) ⟨s + 1, by omega⟩,
+          orderedProdEval ![y (P := P) ⟨r, by omega⟩, y (P := P) ⟨s + 1, by omega⟩,
             y (P := P) ⟨s, by omega⟩]
             (P.braidPolynomial (i ⟨r, by omega⟩) (i ⟨s, by omega⟩)) * e (P := P) i
         else 0 := by
-  simpa [AlgHom.map_orderedEval, apply_ite, Matrix.vecCons, Fin.comp_cons,
-    Matrix.empty_eq, -Matrix.Fin.cons_vecEmpty]
+  simpa [AlgHom.map_orderedProdEval_vec3, apply_ite]
     using mkAlgHom_rel (Rel.braid (P := P) h i)
 
 section UniversalProperty
 
-variable {B : Type*} [Ring B] [_root_.Algebra k B]
+variable {B : Type*} [Ring B] [Algebra k B]
 
 /-- Generator families satisfying the full quiver Hecke presentation. -/
 structure Relations (E : (Fin n → I) → B) (Y : Fin n → B) (Ψ : Fin (n - 1) → B) : Prop where
-  /-- The idempotents relation. -/
+  /-- Sequence idempotents are pairwise orthogonal and idempotent. -/
   idempotents : ∀ (i j : Fin n → I),
     E i * E j =
       if i = j then E i else 0
   /-- The unital sum of sequence idempotents. -/
   sum_idempotents : ∑ i : Fin n → I, E i = 1
-  /-- The dot idempotent relation. -/
+  /-- Dots commute with sequence idempotents. -/
   dot_idempotent : ∀ (r : Fin n) (i : Fin n → I),
     Y r * E i =
       E i * Y r
-  /-- The crossing idempotent relation. -/
+  /-- A crossing exchanges the two adjacent colours of a sequence idempotent. -/
   crossing_idempotent : ∀ (r : Fin (n - 1)) (i : Fin n → I),
     Ψ r * E i =
       E (i ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩) * Ψ r
-  /-- The dots relation. -/
+  /-- Dot generators commute with each other. -/
   dots : ∀ (r s : Fin n),
     Y r * Y s =
       Y s * Y r
-  /-- The distant dot relation. -/
+  /-- A crossing commutes with dots off its two strands. -/
   distant_dot : ∀ (r : Fin (n - 1)) (s : Fin n)
       (_h₀ : (s : ℕ) ≠ r) (_h₁ : (s : ℕ) ≠ r + 1),
     Ψ r * Y s =
       Y s * Ψ r
-  /-- The distant crossing relation. -/
+  /-- Crossings on disjoint pairs of strands commute. -/
   distant_crossing : ∀ {r s : Fin (n - 1)} (_h : (r : ℕ) + 2 ≤ s),
     Ψ r * Ψ s =
       Ψ s * Ψ r
-  /-- The psi mul y relation. -/
+  /-- Moving a right dot through a crossing adds the equal-colour idempotent. -/
   psi_mul_y : ∀ (r : Fin (n - 1)) (i : Fin n → I),
     Ψ r * Y ⟨r + 1, by omega⟩ * E i =
       (Y ⟨r, by omega⟩ * Ψ r +
           if i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ then 1 else 0) * E i
-  /-- The y mul psi relation. -/
+  /-- Moving a crossing through a right dot adds the equal-colour idempotent. -/
   y_mul_psi : ∀ (r : Fin (n - 1)) (i : Fin n → I),
     Y ⟨r + 1, by omega⟩ * Ψ r * E i =
       (Ψ r * Y ⟨r, by omega⟩ +
           if i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ then 1 else 0) * E i
-  /-- The quadratic relation. -/
+  /-- A squared crossing is the parameter polynomial evaluated at its adjacent dots. -/
   quadratic : ∀ (r : Fin (n - 1)) (i : Fin n → I),
     Ψ r * Ψ r * E i =
-      orderedEval ![Y ⟨r, by omega⟩, Y ⟨r + 1, by omega⟩]
+      orderedProdEval ![Y ⟨r, by omega⟩, Y ⟨r + 1, by omega⟩]
           (P.Q (i ⟨r, by omega⟩) (i ⟨r + 1, by omega⟩)) * E i
-  /-- The braid relation. -/
+  /-- The braid defect is the divided difference of the parameter polynomial when the outer
+  colours agree, and zero otherwise. -/
   braid : ∀ {r s : Fin (n - 1)} (h : (r : ℕ) + 1 = s) (i : Fin n → I),
     (Ψ s * Ψ r * Ψ s -
           Ψ r * Ψ s * Ψ r) * E i =
       if i ⟨r, by omega⟩ = i ⟨s + 1, by omega⟩ then
-          orderedEval ![Y ⟨r, by omega⟩, Y ⟨s + 1, by omega⟩,
+          orderedProdEval ![Y ⟨r, by omega⟩, Y ⟨s + 1, by omega⟩,
             Y ⟨s, by omega⟩]
             (P.braidPolynomial (i ⟨r, by omega⟩) (i ⟨s, by omega⟩)) * E i
         else 0
@@ -319,9 +322,26 @@ theorem relations : Relations (P := P) (e (P := P) (n := n)) y psi where
 
 variable {E : (Fin n → I) → B} {Y : Fin n → B} {Ψ : Fin (n - 1) → B}
 
+/-- Algebra homomorphisms preserve the quiver Hecke relations, including their coefficients. -/
+theorem Relations.map (h : Relations (P := P) E Y Ψ) {C : Type*} [Ring C] [Algebra k C]
+    (f : B →ₐ[k] C) : Relations (P := P) (f ∘ E) (f ∘ Y) (f ∘ Ψ) where
+  idempotents i j := by simpa [apply_ite] using congrArg f (h.idempotents i j)
+  sum_idempotents := by simpa using congrArg f h.sum_idempotents
+  dot_idempotent r i := by simpa using congrArg f (h.dot_idempotent r i)
+  crossing_idempotent r i := by simpa using congrArg f (h.crossing_idempotent r i)
+  dots r s := by simpa using congrArg f (h.dots r s)
+  distant_dot r s h₀ h₁ := by simpa using congrArg f (h.distant_dot r s h₀ h₁)
+  distant_crossing h₀ := by simpa using congrArg f (h.distant_crossing h₀)
+  psi_mul_y r i := by simpa [apply_ite] using congrArg f (h.psi_mul_y r i)
+  y_mul_psi r i := by simpa [apply_ite] using congrArg f (h.y_mul_psi r i)
+  quadratic r i := by
+    simpa [AlgHom.map_orderedProdEval_vec2] using congrArg f (h.quadratic r i)
+  braid h₀ i := by
+    simpa [apply_ite, AlgHom.map_orderedProdEval_vec3] using congrArg f (h.braid h₀ i)
+
 /-- The unique representation with prescribed generator images satisfying the relations. -/
 def lift (E : (Fin n → I) → B) (Y : Fin n → B) (Ψ : Fin (n - 1) → B)
-    (h : Relations (P := P) E Y Ψ) : Algebra P n →ₐ[k] B :=
+    (h : Relations (P := P) E Y Ψ) : QuiverHeckeAlgebra P n →ₐ[k] B :=
   RingQuot.liftAlgHom k ⟨FreeAlgebra.lift k (fun g => match g with
     | .idempotent i => E i
     | .dot r => Y r
@@ -347,11 +367,9 @@ def lift (E : (Fin n → I) → B) (Y : Fin n → B) (Ψ : Fin (n - 1) → B)
       | y_mul_psi r i =>
           simpa using h.y_mul_psi r i
       | quadratic r i =>
-          simpa [AlgHom.map_orderedEval, Matrix.vecCons, Fin.comp_cons,
-            Matrix.empty_eq, -Matrix.Fin.cons_vecEmpty] using h.quadratic r i
+          simpa [AlgHom.map_orderedProdEval_vec2] using h.quadratic r i
       | braid hr i =>
-          simpa [AlgHom.map_orderedEval, apply_ite, Matrix.vecCons, Fin.comp_cons,
-            Matrix.empty_eq, -Matrix.Fin.cons_vecEmpty] using h.braid hr i⟩
+          simpa [AlgHom.map_orderedProdEval_vec3, apply_ite] using h.braid hr i⟩
 
 @[simp]
 theorem lift_e (h : Relations (P := P) E Y Ψ) (i : Fin n → I) :
@@ -370,7 +388,7 @@ theorem lift_psi (h : Relations (P := P) E Y Ψ) (r : Fin (n - 1)) :
 
 /-- Algebra maps are determined by their values on sequence idempotents, dots and crossings. -/
 @[ext high]
-theorem hom_ext {f g : Algebra P n →ₐ[k] B}
+theorem hom_ext {f g : QuiverHeckeAlgebra P n →ₐ[k] B}
     (he : ∀ i, f (e i) = g (e i)) (hy : ∀ r, f (y r) = g (y r))
     (hpsi : ∀ r, f (psi r) = g (psi r)) : f = g := by
   apply RingQuot.ringQuot_ext' k f g
@@ -382,13 +400,38 @@ theorem hom_ext {f g : Algebra P n →ₐ[k] B}
   | crossing r => exact hpsi r
 
 /-- Any algebra map with the specified generator values is the universal representation. -/
-theorem lift_unique (h : Relations (P := P) E Y Ψ) (f : Algebra P n →ₐ[k] B)
+theorem lift_unique (h : Relations (P := P) E Y Ψ) (f : QuiverHeckeAlgebra P n →ₐ[k] B)
     (he : ∀ i, f (e i) = E i) (hy : ∀ r, f (y r) = Y r)
     (hpsi : ∀ r, f (psi r) = Ψ r) : f = lift E Y Ψ h := by
   apply hom_ext <;> intro i <;> simp [he, hy, hpsi]
 
+/-- Every algebra map is reconstructed by lifting its values on the generators. -/
+theorem lift_comp_e_comp_y_comp_psi (f : QuiverHeckeAlgebra P n →ₐ[k] B) :
+    lift (f ∘ e) (f ∘ y) (f ∘ psi) (relations.map f) = f :=
+  (lift_unique _ f (fun _ => rfl) (fun _ => rfl) (fun _ => rfl)).symm
+
 end UniversalProperty
 
-end Algebra
+/-- Sequence idempotents, dots and crossings generate the quiver Hecke algebra. -/
+theorem adjoin_range_e_union_range_y_union_range_psi :
+    Algebra.adjoin k (Set.range (e (P := P) (n := n)) ∪ Set.range y ∪ Set.range psi) = ⊤ := by
+  have hgen : Set.range (mkAlgHom (P := P) (n := n) ∘ FreeAlgebra.ι k) =
+      Set.range e ∪ Set.range y ∪ Set.range psi := by
+    ext a
+    constructor
+    · rintro ⟨g, rfl⟩
+      cases g with
+      | idempotent i => exact Or.inl (Or.inl ⟨i, rfl⟩)
+      | dot r => exact Or.inl (Or.inr ⟨r, rfl⟩)
+      | crossing r => exact Or.inr ⟨r, rfl⟩
+    · rintro ((⟨i, rfl⟩ | ⟨r, rfl⟩) | ⟨r, rfl⟩)
+      · exact ⟨.idempotent i, rfl⟩
+      · exact ⟨.dot r, rfl⟩
+      · exact ⟨.crossing r, rfl⟩
+  rw [← hgen, Set.range_comp,
+    Algebra.adjoin_image_eq_range _ (FreeAlgebra.adjoin_range_ι k _)]
+  exact (AlgHom.range_eq_top _).mpr mkAlgHom_surjective
+
+end QuiverHeckeAlgebra
 
 end TauCeti.KLR

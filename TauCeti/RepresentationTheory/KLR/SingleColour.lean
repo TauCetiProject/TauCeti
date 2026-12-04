@@ -30,7 +30,7 @@ public section
 
 noncomputable section
 
-namespace TauCeti.KLR.Algebra
+namespace TauCeti.KLR.QuiverHeckeAlgebra
 
 open MvPolynomial
 
@@ -72,7 +72,7 @@ private theorem nilHeckeRelations :
     simp [hi, NilHeckeAlgebra.d_braid (.inl h)]
 
 /-- Send dots to nilHecke dots and crossings to negative nilHecke divided differences. -/
-def toNilHecke : Algebra P n →ₐ[k] NilHeckeAlgebra k n :=
+def toNilHecke : QuiverHeckeAlgebra P n →ₐ[k] NilHeckeAlgebra k n :=
   lift (fun _ => 1) NilHeckeAlgebra.x (fun r => -NilHeckeAlgebra.d r)
     (nilHeckeRelations P n)
 
@@ -92,20 +92,21 @@ private theorem negativeCrossingRelations :
   distant h := (commute_psi (P := P) (.inl h)).neg_left.neg_right
   braid h := by
     have hb := psi_braid (P := P) h (fun _ => default)
-    simp at hb
+    simp only [e_eq_one, mul_one, ite_true, Parameters.braidPolynomial_self,
+      map_zero] at hb
     simpa using congrArg Neg.neg (sub_eq_zero.mp hb).symm
   commute_d_x r s h₀ h₁ := (commute_psi_y (P := P) r s h₀ h₁).neg_left
   x_mul_d r := by
     have h := psi_mul_y (P := P) r (fun _ => default)
-    simp at h
+    simp only [e_eq_one, mul_one, ite_true] at h
     linear_combination (norm := noncomm_ring) h
   d_mul_x r := by
     have h := y_mul_psi (P := P) r (fun _ => default)
-    simp at h
+    simp only [e_eq_one, mul_one, ite_true] at h
     linear_combination (norm := noncomm_ring) h
 
 /-- Send nilHecke dots to dots and divided differences to negative KLR crossings. -/
-def fromNilHecke : NilHeckeAlgebra k n →ₐ[k] Algebra P n :=
+def fromNilHecke : NilHeckeAlgebra k n →ₐ[k] QuiverHeckeAlgebra P n :=
   NilHeckeAlgebra.lift y (fun r => -psi r) (negativeCrossingRelations P n)
 
 @[simp]
@@ -117,7 +118,7 @@ theorem fromNilHecke_d (r : Fin (n - 1)) :
     fromNilHecke P n (NilHeckeAlgebra.d r) = -psi r := NilHeckeAlgebra.lift_d _ r
 
 /-- The one-colour quiver Hecke algebra is the nilHecke algebra, with negative crossings. -/
-def nilHeckeEquiv : Algebra P n ≃ₐ[k] NilHeckeAlgebra k n :=
+def nilHeckeEquiv : QuiverHeckeAlgebra P n ≃ₐ[k] NilHeckeAlgebra k n :=
   AlgEquiv.ofAlgHom (toNilHecke P n) (fromNilHecke P n)
     (by apply NilHeckeAlgebra.hom_ext <;> intro i <;> simp)
     (by apply hom_ext <;> intro i <;> simp)
@@ -142,4 +143,4 @@ theorem nilHeckeEquiv_symm_d (r : Fin (n - 1)) :
     (nilHeckeEquiv P n).symm (NilHeckeAlgebra.d r) = -psi r := by
   simp only [nilHeckeEquiv, AlgEquiv.ofAlgHom_symm_apply, fromNilHecke_d]
 
-end TauCeti.KLR.Algebra
+end TauCeti.KLR.QuiverHeckeAlgebra
