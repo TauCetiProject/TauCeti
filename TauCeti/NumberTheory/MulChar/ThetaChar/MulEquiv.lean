@@ -11,7 +11,7 @@ import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.NumberTheory.MulChar.Duality
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
-import TauCeti.NumberTheory.MulChar.Kernel
+import TauCeti.NumberTheory.MulChar.Basic
 
 /-!
 # Parameterising multiplicative characters of a finite field by its units
@@ -75,11 +75,14 @@ theorem eq_one_of_thetaChar_algebraMap_eq_one {k K : Type*} [Field k] [Finite k]
   rcases subsingleton_or_nontrivial K with hK | hK
   · exact hT a (by rw [Subsingleton.elim (algebraMap k K a) 1, map_one])
   let S : MulChar k ℂ := T.compLocalHom (algebraMap k K)
-  have hS : ∀ x : kˣ, S (algebraMap k k x) = 1 → x = 1 := fun x hx ↦ hT x (by simpa [S] using hx)
+  have hS_inj : Function.Injective S :=
+    MulChar.injective_iff_injective_toUnitHom.mpr <|
+      (injective_iff_map_eq_one S.toUnitHom).mpr fun x hx ↦
+        hT x (by simpa [S, MulChar.coe_toUnitHom] using congrArg Units.val hx)
   have ha_pow : (a : k) ^ Nat.card kˣ = 1 :=
     (Units.coeHom k).apply_pow_eq_one_of_card_eq rfl a
   have h := S.eq_of_forall_thetaChar_apply_eq
-    (Units.coeHom k) Units.val_injective (S.injOn_pow_natCard_units_eq_one hS)
+    (Units.coeHom k) Units.val_injective hS_inj.injOn
     ha_pow (one_pow _)
     (fun y ↦ by
       simp [S, Nat.card_units, ha y, Nat.sub_ne_zero_of_lt Finite.one_lt_card])

@@ -7,7 +7,6 @@ module
 
 public import Mathlib.NumberTheory.MulChar.Lemmas
 import TauCeti.NumberTheory.MulChar.Basic
-import TauCeti.RingTheory.RootsOfUnity.Basic
 import TauCeti.NumberTheory.MulChar.Cyclic
 
 /-!
@@ -22,9 +21,6 @@ For a finite field of cardinality `q` with `m² ∣ q - 1`, this constructs a ch
 `m` as the `m`-th power of a character of order `m²`. The resulting character is trivial on
 roots of unity of every order dividing `m`. This allows a residue character of prescribed
 order to kill the reductions of global roots of unity.
-
-Additionally, if a character on a domain `K` over a finite commutative ring `k` has trivial kernel
-on `kˣ`, then it is injective on `{x : K | x ^ #kˣ = 1}` (`MulChar.injOn_pow_natCard_units_eq_one`).
 
 The residue character application follows `New.Data.chiMLocal`, `New.Data.orderOf_chiMLocal` and
 `New.Data.chiMLocal_apply_eq_one_of_pow_q₁_eq_one` in
@@ -96,26 +92,5 @@ theorem exists_orderOf_eq_and_apply_eq_one_of_pow_eq_one {F R : Type*}
     rw [Nat.card_eq_fintype_card, Fintype.card_units]
   rw [horder, hcard]
   exact (Nat.mul_dvd_mul_left m ((Nat.gcd_dvd_right _ _).trans hd)).trans (by simpa [sq] using hm)
-
-/-- If a multiplicative character `T : MulChar K R` on a domain `K` over a finite commutative ring
-`k` has trivial kernel on `kˣ`, then `T` is injective on `{x : K | x ^ #kˣ = 1}`. -/
-theorem injOn_pow_natCard_units_eq_one {k K R : Type*} [CommRing k] [Finite k]
-    [CommRing K] [IsDomain K] [Algebra k K] [CommMonoidWithZero R] (T : MulChar K R)
-    (hT : ∀ x : kˣ, T (algebraMap k K x) = 1 → x = 1) :
-    Set.InjOn T {x : K | x ^ Nat.card kˣ = 1} := by
-  let f : kˣ →* R := (T.toMonoidHom.comp (algebraMap k K).toMonoidHom).comp (Units.coeHom k)
-  have hf : Function.Injective f := (injective_iff_map_eq_one f).mpr hT
-  let g : kˣ →* Kˣ := Units.map (algebraMap k K).toMonoidHom
-  have hg : Function.Injective g := fun _ _ huv ↦
-    hf (by simpa [f, g] using congrArg (fun w : Kˣ ↦ T w) huv)
-  have : Finite g.range := .of_surjective _ g.rangeRestrict_surjective
-  have hrange : g.range = rootsOfUnity (Nat.card kˣ) K := by
-    rw [g.range.eq_rootsOfUnity_natCard, show Nat.card g.range = Nat.card (Set.range g) from rfl,
-      Nat.card_range_of_injective hg]
-  have : NeZero (Nat.card kˣ) := ⟨Nat.card_pos.ne'⟩
-  have hset : Set.range (Units.val ∘ g) = {x : K | x ^ Nat.card kˣ = 1} := by
-    rw [Set.range_comp, ← MonoidHom.coe_range, hrange, Units.val_set_image_rootsOfUnity]
-  have hf' : Function.Injective (T ∘ (Units.val ∘ g)) := hf
-  simpa only [hset] using hf'.injOn_range
 
 end MulChar
