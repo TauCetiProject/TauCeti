@@ -136,6 +136,6 @@ example (hp : p.IsAtomic) :
       or_self] at h
     rcases h with h | h
     · cases h
-    · exact not_all_isAtomic _ (h.eq_of_isAtomic hp ▸ hp)
+    · exact not_all_isAtomic _ ((isSubformulaInstance_singleton_iff_of_isAtomic hp).1 h ▸ hp)
 
 end Cut

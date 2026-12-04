@@ -33,8 +33,8 @@ the property fails, since a cut may introduce an arbitrary formula.
 * `TauCeti.SequentCalculus.isSubformulaInstance_union_iff`,
   `TauCeti.SequentCalculus.isSubformulaInstance_singleton_imp_iff`,
   `TauCeti.SequentCalculus.isSubformulaInstance_singleton_all_iff` and
-  `TauCeti.SequentCalculus.IsSubformulaInstance.eq_of_isAtomic`: the subformula instances of a
-  union, of an implication, of a universal formula and of an atomic formula.
+  `TauCeti.SequentCalculus.isSubformulaInstance_singleton_iff_of_isAtomic`: the subformula
+  instances of a union, of an implication, of a universal formula and of an atomic formula.
 * `TauCeti.SequentCalculus.LKDerivation.subformula_property`: every formula occurring in a
   derivation without cuts is atomic or a subformula instance of its end sequent.
 
@@ -110,12 +110,13 @@ theorem mem_of_forall_isAtomic (h : IsSubformulaInstance S φ) (hS : ∀ ψ ∈ 
   | @impRight φ ψ _ ih => exact absurd rfl ((hS _ ih).ne_imp φ ψ)
   | @inst φ t _ ih => exact absurd (hS _ ih) (not_all_isAtomic φ)
 
-/-- The only subformula instance of an atomic formula is the formula itself. -/
-theorem eq_of_isAtomic {p : L.Formula α} (h : IsSubformulaInstance {p} φ) (hp : p.IsAtomic) :
-    φ = p :=
-  h.mem_of_forall_isAtomic fun _ hψ => hψ ▸ hp
-
 end IsSubformulaInstance
+
+/-- The only subformula instance of an atomic formula is the formula itself. -/
+@[simp]
+theorem isSubformulaInstance_singleton_iff_of_isAtomic {p φ : L.Formula α} (hp : p.IsAtomic) :
+    IsSubformulaInstance {p} φ ↔ φ = p :=
+  ⟨fun h => h.mem_of_forall_isAtomic fun _ hψ => hψ ▸ hp, fun h => .mem h⟩
 
 /-- No formula is a subformula instance of the empty set. -/
 @[simp]
@@ -127,6 +128,7 @@ theorem not_isSubformulaInstance_empty {φ : L.Formula α} :
 
 /-- The subformula instances of a union are those of either part, since each step from a
 subformula instance to another has a single premise. -/
+@[simp]
 theorem isSubformulaInstance_union_iff {S T : Set (L.Formula α)} {φ : L.Formula α} :
     IsSubformulaInstance (S ∪ T) φ ↔ IsSubformulaInstance S φ ∨ IsSubformulaInstance T φ := by
   refine ⟨fun h => ?_, fun h => h.elim (·.mono Set.subset_union_left)
@@ -139,6 +141,7 @@ theorem isSubformulaInstance_union_iff {S T : Set (L.Formula α)} {φ : L.Formul
 
 /-- The subformula instances of an implication `φ → ψ` are the implication itself and the
 subformula instances of `φ` and of `ψ`. -/
+@[simp]
 theorem isSubformulaInstance_singleton_imp_iff {φ ψ χ : L.Formula α} :
     IsSubformulaInstance {φ.imp ψ} χ ↔
       χ = φ.imp ψ ∨ IsSubformulaInstance {φ} χ ∨ IsSubformulaInstance {ψ} χ := by
