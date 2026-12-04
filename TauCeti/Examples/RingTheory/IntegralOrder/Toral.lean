@@ -12,14 +12,14 @@ public import TauCeti.RingTheory.IntegralOrder.Toral
 import TauCeti.Data.Matrix.Basic
 
 /-!
-# Examples: a toral order of conductor `π`
+# Examples: toral orders of the split quadratic algebra
 
 Let `R` be a domain with fraction field `K`, and embed the split quadratic algebra `K × K`,
 written `Fin 2 → K`, diagonally into `M₂(K)`. With `O = M₂(R)` and `g = 1` the toral order is
 `R × R` (`TauCeti.ToralOrderExample.mem_toralOrder_one_iff`). Translating by the unipotent unit
 `g = [[1, π⁻¹], [0, 1]]` for a nonzero `π ∈ R` gives instead
 `g⁻¹ diag(a, b) g = [[a, (a - b) / π], [0, b]]`, so the toral order is the congruence order
-`{(a, b) ∈ R × R | a ≡ b mod π}` of conductor `π`
+`{(a, b) ∈ R × R | a ≡ b mod π}`
 (`TauCeti.ToralOrderExample.mem_toralOrder_unipotent_iff`). Thus the toral order depends on the
 translate.
 
@@ -59,7 +59,7 @@ theorem mem_toralOrder_one_iff {x : Fin 2 → K} :
 
 variable [IsFractionRing R K]
 
-/-- **A toral order of conductor `π`.** Translating the diagonal embedding of `K × K` into `M₂(K)`
+/-- **A congruence toral order.** Translating the diagonal embedding of `K × K` into `M₂(K)`
 by `[[1, π⁻¹], [0, 1]]`, for a nonzero `π ∈ R`, turns the toral order of `M₂(R)` into the
 congruence order `{(a, b) ∈ R × R | a ≡ b mod π}`. -/
 theorem mem_toralOrder_unipotent_iff {π : R} (hπ : π ≠ 0) {x : Fin 2 → K} :
@@ -68,14 +68,20 @@ theorem mem_toralOrder_unipotent_iff {π : R} (hπ : π ≠ 0) {x : Fin 2 → K}
       ∃ s t : R, x 0 = algebraMap R K s ∧ x 1 = algebraMap R K t ∧ π ∣ s - t := by
   have hπ' : algebraMap R K π ≠ 0 :=
     (map_ne_zero_iff _ (IsFractionRing.injective R K)).2 hπ
-  -- the translated element is `[[x 0, (x 0 - x 1) / π], [0, x 1]]`
-  have key : x ∈ (⊥ : Subalgebra R K).matrix.toralOrder (diagonalAlgHom R)
-      (unipotent (algebraMap R K π)⁻¹) ↔ (∃ s, algebraMap R K s = x 0) ∧
-        (∃ r, algebraMap R K r = x 0 * (algebraMap R K π)⁻¹ - (algebraMap R K π)⁻¹ * x 1) ∧
-        ∃ t, algebraMap R K t = x 1 := by
-    rw [Subalgebra.mem_toralOrder, diagonalAlgHom_apply, val_inv_unipotent, val_unipotent]
-    simp [diagonal_fin_two, Algebra.mem_bot, Fin.forall_fin_two, Set.mem_range,
-      sub_eq_add_neg, and_assoc]
+  -- the translated element is `[[x 0, c (x 0 - x 1)], [0, x 1]]`, with `c = π⁻¹`
+  have hconj (c : K) : (↑(unipotent c)⁻¹ : Matrix (Fin 2) (Fin 2) K) * diagonal x *
+      (unipotent c : Matrix (Fin 2) (Fin 2) K) =
+      !![x 0, c * (x 0 - x 1); 0, x 1] := by
+    rw [val_inv_unipotent, val_unipotent]
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [diagonal_fin_two]
+    ring
+  have key (c : K) :
+      x ∈ (⊥ : Subalgebra R K).matrix.toralOrder (diagonalAlgHom R) (unipotent c) ↔
+        x 0 ∈ Set.range (algebraMap R K) ∧ c * (x 0 - x 1) ∈ Set.range (algebraMap R K) ∧
+          x 1 ∈ Set.range (algebraMap R K) := by
+    rw [Subalgebra.mem_toralOrder, diagonalAlgHom_apply, hconj, Subalgebra.mem_matrix]
+    simp [Fin.forall_fin_two, Algebra.mem_bot, and_assoc]
   rw [key]
   constructor
   · rintro ⟨⟨s, hs⟩, ⟨r, hr⟩, t, ht⟩
@@ -86,7 +92,7 @@ theorem mem_toralOrder_unipotent_iff {π : R} (hπ : π ≠ 0) {x : Fin 2 → K}
     refine ⟨⟨s, hs.symm⟩, ⟨r, ?_⟩, t, ht.symm⟩
     have h := congrArg (algebraMap R K) hr
     rw [map_sub, map_mul, ← hs, ← ht] at h
+    rw [h]
     field_simp
-    linear_combination -h
 
 end TauCeti.ToralOrderExample

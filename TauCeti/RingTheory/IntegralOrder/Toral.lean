@@ -37,6 +37,7 @@ algebras over `K`, `ι` injective, and `O` an `R`-order in `B`.
 
 ## Main definitions
 
+* `AlgHom.toralMap ι g`: the map `x ↦ g⁻¹ ι(x) g` defining the toral order.
 * `Subalgebra.toralOrder O ι g`: the toral order `ι⁻¹(g O g⁻¹)`.
 * `Subalgebra.toralConductor O ι g`: its conductor `{r ∈ R | r 𝒪_E ⊆ ι⁻¹(g O g⁻¹)}`.
 
@@ -49,7 +50,8 @@ algebras over `K`, `ι` injective, and `O` an `R`-order in `B`.
 * `TauCeti.IntegralOrder.IsOrder.toralOrder`: the toral order of an order is an order.
 * `Subalgebra.star_mem_toralOrder`: in a quadratic algebra the toral order is stable under
   conjugation.
-* `Subalgebra.toSubmodule_toralOrder`, `Subalgebra.toralConductor_eq_of_toSubmodule_eq`,
+* `Subalgebra.toSubmodule_toralOrder_eq_one_sup_toralConductor_smul`,
+  `Subalgebra.toralConductor_eq_of_toSubmodule_eq`,
   `Subalgebra.existsUnique_toSubmodule_toralOrder_eq` and `Subalgebra.toralConductor_ne_bot`: the
   toral order is `R + 𝔣 𝒪_E` for a unique ideal `𝔣`, its conductor, and `𝔣` is nonzero.
 
@@ -64,6 +66,27 @@ public section
 
 open Submodule nonZeroDivisors
 
+namespace AlgHom
+
+variable {R E B : Type*} [CommRing R] [Ring E] [Ring B] [Algebra R E] [Algebra R B]
+
+/-- The map `x ↦ g⁻¹ ι(x) g`: the conjugate of `ι : E → B` by a unit `g` of `B`. The toral order
+`ι⁻¹(g O g⁻¹)` is the preimage of `O` under it. -/
+def toralMap (ι : E →ₐ[R] B) (g : Bˣ) : E →ₐ[R] B :=
+  (MulSemiringAction.toAlgEquiv R B (ConjAct.toConjAct g⁻¹)).toAlgHom.comp ι
+
+/-- The map `ι.toralMap g` sends `x` to `g⁻¹ ι(x) g`. -/
+@[simp]
+theorem toralMap_apply (ι : E →ₐ[R] B) (g : Bˣ) (x : E) : ι.toralMap g x = ↑g⁻¹ * ι x * ↑g := by
+  simp [toralMap, ConjAct.units_smul_def]
+
+/-- Conjugating an injective `ι` by a unit gives an injective map. -/
+theorem toralMap_injective {ι : E →ₐ[R] B} (hι : Function.Injective ι) (g : Bˣ) :
+    Function.Injective (ι.toralMap g) :=
+  (MulSemiringAction.toAlgEquiv R B (ConjAct.toConjAct g⁻¹)).injective.comp hι
+
+end AlgHom
+
 namespace Subalgebra
 
 section Basic
@@ -73,25 +96,14 @@ variable {R E B : Type*} [CommRing R] [Ring E] [Ring B] [Algebra R E] [Algebra R
 /-- The **toral order** `ι⁻¹(g O g⁻¹)` of an embedding `ι : E → B`, an `R`-subalgebra `O` of `B` and
 a unit `g` of `B`: the preimage of `O` under `x ↦ g⁻¹ ι(x) g`. -/
 def toralOrder (O : Subalgebra R B) (ι : E →ₐ[R] B) (g : Bˣ) : Subalgebra R E :=
-  O.comap ((MulSemiringAction.toAlgEquiv R B (ConjAct.toConjAct g⁻¹)).toAlgHom.comp ι)
+  O.comap (ι.toralMap g)
 
 variable {O : Subalgebra R B} {ι : E →ₐ[R] B} {g : Bˣ}
-
-/-- The map `x ↦ g⁻¹ ι(x) g` whose preimage of `O` is the toral order. -/
-private theorem conj_comp_apply (ι : E →ₐ[R] B) (g : Bˣ) (x : E) :
-    (MulSemiringAction.toAlgEquiv R B (ConjAct.toConjAct g⁻¹)).toAlgHom.comp ι x =
-      ↑g⁻¹ * ι x * ↑g := by
-  simp [ConjAct.units_smul_def]
-
-private theorem conj_comp_injective (hι : Function.Injective ι) (g : Bˣ) :
-    Function.Injective
-      ((MulSemiringAction.toAlgEquiv R B (ConjAct.toConjAct g⁻¹)).toAlgHom.comp ι) :=
-  (MulSemiringAction.toAlgEquiv R B (ConjAct.toConjAct g⁻¹)).injective.comp hι
 
 /-- An element `x` lies in the toral order `ι⁻¹(g O g⁻¹)` exactly when `g⁻¹ ι(x) g ∈ O`. -/
 @[simp]
 theorem mem_toralOrder {x : E} : x ∈ O.toralOrder ι g ↔ (↑g⁻¹ * ι x * ↑g : B) ∈ O := by
-  rw [toralOrder, mem_comap, conj_comp_apply]
+  rw [toralOrder, mem_comap, AlgHom.toralMap_apply]
 
 /-- For `g = 1` the toral order is the preimage of `O` under `ι`. -/
 @[simp]
@@ -112,7 +124,7 @@ theorem toralOrder_mul_of_mem {u : Bˣ} (hu : (u : B) ∈ O) (hu' : (↑u⁻¹ :
 are integral over `R`. -/
 theorem isIntegral_of_mem_toralOrder (hO : ∀ y ∈ O, IsIntegral R y) (hι : Function.Injective ι)
     {x : E} (hx : x ∈ O.toralOrder ι g) : IsIntegral R x := by
-  rw [← isIntegral_algHom_iff _ (conj_comp_injective hι g), conj_comp_apply]
+  rw [← isIntegral_algHom_iff _ (AlgHom.toralMap_injective hι g), AlgHom.toralMap_apply]
   exact hO _ (mem_toralOrder.1 hx)
 
 end Basic
@@ -156,7 +168,8 @@ theorem mem_toralConductor {r : R} :
 /-- **The toral order is `R + 𝔣 𝒪_E`.** If `O` consists of integral elements, `ι` is injective
 and the integral closure `𝒪_E` of `R` in `E` has an `R`-basis `1, θ`, then the toral order is
 `R + 𝔣 𝒪_E` for its conductor `𝔣 = {r ∈ R | r 𝒪_E ⊆ ι⁻¹(g O g⁻¹)}`. -/
-theorem toSubmodule_toralOrder (hO : ∀ y ∈ O, IsIntegral R y) (hι : Function.Injective ι)
+theorem toSubmodule_toralOrder_eq_one_sup_toralConductor_smul (hO : ∀ y ∈ O, IsIntegral R y)
+    (hι : Function.Injective ι)
     (b : Module.Basis (Fin 2) R (integralClosure R E)) (hb : (b 0 : E) = 1) :
     toSubmodule (O.toralOrder ι g) =
       1 ⊔ O.toralConductor ι g • toSubmodule (integralClosure R E) :=
@@ -196,22 +209,21 @@ order `ι⁻¹(g O g⁻¹)` of an injective `ι : E → B` and an `R`-order `O` 
 `E`. -/
 theorem toralOrder (hO : IsOrder K O) {ι : E →ₐ[R] B} (hι : Function.Injective ι) (g : Bˣ) :
     IsOrder K (O.toralOrder ι g) := by
-  set φ := (MulSemiringAction.toAlgEquiv R B (ConjAct.toConjAct g⁻¹)).toAlgHom.comp ι
-  have hφ (x : E) : φ x = ↑g⁻¹ * ι x * ↑g := Subalgebra.conj_comp_apply ι g x
   refine isOrder_iff.2
     ⟨Module.Finite.iff_fg (N := Subalgebra.toSubmodule (O.toralOrder ι g)) |>.2 ?_,
       eq_top_iff.2 fun x _ => ?_⟩
-  · -- `φ` embeds the toral order into the finitely generated `R`-module `O`
-    refine fg_of_fg_map_injective φ.toLinearMap (Subalgebra.conj_comp_injective hι g)
+  · -- `ι.toralMap g` embeds the toral order into the finitely generated `R`-module `O`
+    refine fg_of_fg_map_injective (ι.toralMap g).toLinearMap (AlgHom.toralMap_injective hι g)
       ((Module.Finite.iff_fg (N := Subalgebra.toSubmodule O)).1 hO.finite |>.of_le ?_)
     rintro _ ⟨x, hx, rfl⟩
-    simpa [hφ] using Subalgebra.mem_toralOrder.1 hx
-  · -- clear the denominators of `φ x` in `O`; then `x = r⁻¹ • (r • x)` with `r • x` in the order
+    simpa using Subalgebra.mem_toralOrder.1 hx
+  · -- clear the denominators of `ι.toralMap g x` in `O`; then `x = r⁻¹ • (r • x)` with `r • x`
+    -- in the order
     have : IsDomain R := (IsFractionRing.isDomain_iff_isField (K := K)).2 (Field.toIsField K)
-    obtain ⟨r, hr, hrx⟩ := (fg_span_singleton (φ x)).exists_smul_mem_of_le_span R⁰
+    obtain ⟨r, hr, hrx⟩ := (fg_span_singleton (ι.toralMap g x)).exists_smul_mem_of_le_span R⁰
       (F := K) (M := Subalgebra.toSubmodule O) fun v _ => by simp [hO.span_eq_top]
     have hmem : r • x ∈ O.toralOrder ι g := by
-      rw [Subalgebra.mem_toralOrder, ← hφ, map_smul]
+      rw [Subalgebra.mem_toralOrder, ← AlgHom.toralMap_apply, map_smul]
       exact hrx _ (mem_span_singleton_self _)
     have hr' : algebraMap R K r ≠ 0 := IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors hr
     convert smul_mem _ (algebraMap R K r)⁻¹ (subset_span hmem :
