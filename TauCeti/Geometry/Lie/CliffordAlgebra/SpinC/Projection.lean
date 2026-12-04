@@ -193,8 +193,9 @@ theorem realToSpecialOrthogonalProdDetSmoothRange_eq_prod (x : G) :
     realToSpecialOrthogonalProdDetSmoothRange n hQ x =
       (realToSpecialOrthogonalRange n hQ).toMonoidHom.prod
         (detContinuousMonoidHom (realCliffordForm n 0) hQ).toMonoidHom x := by
-  rw [realToSpecialOrthogonalProdDetSmoothRange_apply, MonoidHom.prod_apply]
-  exact Prod.ext (rfl) (detContinuousMonoidHom_apply _ hQ x).symm
+  rw [realToSpecialOrthogonalProdDetSmoothRange_apply, MonoidHom.prod_apply,
+    ContinuousMonoidHom.coe_toMonoidHom, ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass,
+    MonoidHom.coe_ofClass, detContinuousMonoidHom_apply]
 
 /-- **`Spinᶜ(n) → SO(n) × U(1)` is onto.** Every rotation lifts to `Spin(n)`, and every point of
 the circle has a square root. -/

@@ -19,25 +19,25 @@ frame bundle of an oriented Riemannian manifold this is a `Spinᶜ` structure: a
 bundle along `Spinᶜ(n) → SO(n)`.
 
 The **determinant circle bundle** of `R` is the principal `U(1)`-bundle
-`Q = R ×_det U(1)` (`CliffordAlgebra.spinCGroup.detCircleBundle`), the extension of structure
+`Q = R ×_det U(1)` (`TauCeti.PrincipalBundle.spinCDetCircleBundle`), the extension of structure
 group of `R` along the determinant character `[s, z] ↦ z²`; it is a `C^k` principal bundle when
 `R` is. The determinant line `R ×_det ℂ` of `R` is the line associated with `Q` by the standard
 character of `U(1)`.
 
-The map `r ↦ (φ r, [r, 1])` (`CliffordAlgebra.spinCGroup.toProdDetCircle`) from `R` to the fibre
+The map `r ↦ (φ r, [r, 1])` (`TauCeti.PrincipalBundle.spinCToProdDetCircle`) from `R` to the fibre
 product `P ×_B Q`
 
 * covers the identity of `B`, being fibrewise;
-* is smooth when `φ` is (`CliffordAlgebra.spinCGroup.contMDiff_fiberwiseMap_toProdDetCircle_iff`);
+* is smooth when `φ` is (`TauCeti.PrincipalBundle.contMDiff_fiberwiseMap_spinCToProdDetCircle_iff`);
 * is equivariant along the homomorphism `[s, z] ↦ (π(s), z²) : Spinᶜ(n) → SO(n) × U(1)`
-  (`CliffordAlgebra.spinCGroup.toProdDetCircle_op_smul` on fibres,
-  `CliffordAlgebra.spinCGroup.fiberwiseMap_toProdDetCircle_op_smul` on total spaces), whose
+  (`TauCeti.PrincipalBundle.spinCToProdDetCircle_op_smul` on fibres,
+  `TauCeti.PrincipalBundle.fiberwiseMap_spinCToProdDetCircle_op_smul` on total spaces), whose
   differential at the identity is the isomorphism `spinᶜ(n) ≃ so(n) × u(1)`
   (`CliffordAlgebra.spinCGroup.realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv`);
 * is a fibrewise double cover: it is onto every fibre of `P ×_B Q`
-  (`CliffordAlgebra.spinCGroup.toProdDetCircle_surjective`), and two points of a fibre of `R`
+  (`TauCeti.PrincipalBundle.spinCToProdDetCircle_surjective`), and two points of a fibre of `R`
   have the same image exactly when they agree or differ by the central element `[1, -1]`
-  (`CliffordAlgebra.spinCGroup.toProdDetCircle_eq_toProdDetCircle_iff`), the kernel of
+  (`TauCeti.PrincipalBundle.spinCToProdDetCircle_eq_spinCToProdDetCircle_iff`), the kernel of
   `Spinᶜ(n) → SO(n) × U(1)`.
 
 These are the properties along which a connection form on `P × Q`, such as a Levi-Civita
@@ -51,19 +51,19 @@ connection. The general facts used, for pairs of equivariant maps into a fibre p
 
 ## Main definitions
 
-* `CliffordAlgebra.spinCGroup.detCircleBundle`: the determinant circle bundle `R ×_det U(1)`.
-* `CliffordAlgebra.spinCGroup.toProdDetCircle`: the map `r ↦ (φ r, [r, 1])` into `P ×_B Q`.
+* `TauCeti.PrincipalBundle.spinCDetCircleBundle`: the determinant circle bundle `R ×_det U(1)`.
+* `TauCeti.PrincipalBundle.spinCToProdDetCircle`: the map `r ↦ (φ r, [r, 1])` into `P ×_B Q`.
 
 ## Main results
 
-* `CliffordAlgebra.spinCGroup.contMDiff_fiberwiseMap_toProdDetCircle_iff`: it is `C^k` exactly
+* `TauCeti.PrincipalBundle.contMDiff_fiberwiseMap_spinCToProdDetCircle_iff`: it is `C^k` exactly
   when `φ` is.
-* `CliffordAlgebra.spinCGroup.toProdDetCircle_op_smul`,
-  `CliffordAlgebra.spinCGroup.fiberwiseMap_toProdDetCircle_op_smul`: it is equivariant along
+* `TauCeti.PrincipalBundle.spinCToProdDetCircle_op_smul`,
+  `TauCeti.PrincipalBundle.fiberwiseMap_spinCToProdDetCircle_op_smul`: it is equivariant along
   `[s, z] ↦ (π(s), z²)`.
-* `CliffordAlgebra.spinCGroup.toProdDetCircle_surjective`,
-  `CliffordAlgebra.spinCGroup.toProdDetCircle_eq_toProdDetCircle_iff`: it is a fibrewise double
-  cover.
+* `TauCeti.PrincipalBundle.spinCToProdDetCircle_surjective`,
+  `TauCeti.PrincipalBundle.spinCToProdDetCircle_eq_spinCToProdDetCircle_iff`: it is a fibrewise
+  double cover.
 
 ## References
 
@@ -77,12 +77,12 @@ public section
 
 noncomputable section
 
-open Bundle Manifold MulOpposite CliffordAlgebra TauCeti TauCeti.CliffordAlgebra
-  TauCeti.PrincipalBundle
+open Bundle Manifold MulOpposite CliffordAlgebra CliffordAlgebra.spinCGroup TauCeti
+  TauCeti.CliffordAlgebra TauCeti.PrincipalBundle
 open TauCeti.ManifoldTotalSpace (fiberwiseMap)
 open scoped ContDiff Manifold Matrix.Norms.Operator
 
-namespace CliffordAlgebra.spinCGroup
+namespace TauCeti.PrincipalBundle
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 attribute [local instance] Matrix.linftyOpTopologicalSpace
@@ -114,14 +114,14 @@ variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
 /-- The **determinant circle bundle** `R ×_det U(1)` of a principal `Spinᶜ(n)`-bundle `R`: the
 principal `U(1)`-bundle obtained by extending the structure group of `R` along the determinant
 character `[s, z] ↦ z²`. -/
-abbrev detCircleBundle : B → Type _ :=
+abbrev spinCDetCircleBundle : B → Type _ :=
   Extend R (detContinuousMonoidHom (realCliffordForm n 0) hQ).toMonoidHom
     (detContinuousMonoidHom (realCliffordForm n 0) hQ).continuous_toFun
 
 /-- The determinant circle bundle of a `C^k` principal `Spinᶜ(n)`-bundle is a `C^k` principal
 `U(1)`-bundle. -/
 instance {k : ℕ∞ω} [ENat.LEInfty k] [ContMDiffFiberBundle k G R IB IC] :
-    ContMDiffFiberBundle k Circle (detCircleBundle n hQ R) IB (𝓡 1) :=
+    ContMDiffFiberBundle k Circle (spinCDetCircleBundle n hQ R) IB (𝓡 1) :=
   Extend.contMDiffFiberBundle IC ((contMDiff_detContinuousMonoidHom n hQ).of_le ENat.LEInfty.out)
 
 /-! ### The map to the fibre product -/
@@ -132,24 +132,25 @@ variable {R} {P : B → Type*}
 `φ : R → P` to the fibre product of `P` and the determinant circle bundle of `R`. When `P` is a
 principal `SO(n)`-bundle and `φ` is equivariant along `Spinᶜ(n) → SO(n)`, it is equivariant along
 `[s, z] ↦ (π(s), z²) : Spinᶜ(n) → SO(n) × U(1)` and a fibrewise double cover. -/
-def toProdDetCircle (φ : ∀ b, R b → P b) (b : B) (r : R b) :
-    FiberProd P (detCircleBundle n hQ R) b :=
+def spinCToProdDetCircle (φ : ∀ b, R b → P b) (b : B) (r : R b) :
+    FiberProd P (spinCDetCircleBundle n hQ R) b :=
   FiberProd.mk (φ b r) (Extend.inl _ _ r)
 
 variable (φ : ∀ b, R b → P b)
 
-/-- `toProdDetCircle n hQ φ` sends `r` to `(φ r, [r, 1])`. -/
-theorem toProdDetCircle_def :
-    toProdDetCircle n hQ φ = fun b r ↦ FiberProd.mk (φ b r) (Extend.inl _ _ r) :=
+/-- `spinCToProdDetCircle n hQ φ` sends `r` to `(φ r, [r, 1])`. -/
+theorem spinCToProdDetCircle_def :
+    spinCToProdDetCircle n hQ φ = fun b r ↦ FiberProd.mk (φ b r) (Extend.inl _ _ r) :=
   (rfl)
 
 @[simp]
-theorem fst_toProdDetCircle (b : B) (r : R b) : (toProdDetCircle n hQ φ b r).fst = φ b r :=
+theorem fst_spinCToProdDetCircle (b : B) (r : R b) :
+    (spinCToProdDetCircle n hQ φ b r).fst = φ b r :=
   (rfl)
 
 @[simp]
-theorem snd_toProdDetCircle (b : B) (r : R b) :
-    (toProdDetCircle n hQ φ b r).snd = Extend.inl _ _ r :=
+theorem snd_spinCToProdDetCircle (b : B) (r : R b) :
+    (spinCToProdDetCircle n hQ φ b r).snd = Extend.inl _ _ r :=
   (rfl)
 
 section Smooth
@@ -159,10 +160,10 @@ variable [TopologicalSpace (TotalSpace (SpecialOrthogonalUnitsRange(n)) P)]
   {k : ℕ∞ω} [ENat.LEInfty k]
 
 /-- **Smoothness of `r ↦ (φ r, [r, 1])`.** It is `C^k` on total spaces exactly when `φ` is. -/
-theorem contMDiff_fiberwiseMap_toProdDetCircle_iff :
+theorem contMDiff_fiberwiseMap_spinCToProdDetCircle_iff :
     ContMDiff (IB.prod IC) (IB.prod (𝓘(ℝ, SpecialOrthogonalLieModel(n)).prod (𝓡 1))) k
         (fiberwiseMap (F := G) (F' := SpecialOrthogonalUnitsRange(n) × Circle)
-          (toProdDetCircle n hQ φ)) ↔
+          (spinCToProdDetCircle n hQ φ)) ↔
       ContMDiff (IB.prod IC) (IB.prod ISO) k
         (fiberwiseMap (F := G) (F' := SpecialOrthogonalUnitsRange(n)) φ) := by
   have hinl : ContMDiff (IB.prod IC) (IB.prod (𝓡 1)) k
@@ -171,7 +172,7 @@ theorem contMDiff_fiberwiseMap_toProdDetCircle_iff :
           (detContinuousMonoidHom (realCliffordForm n 0) hQ).continuous_toFun r) := by
     rw [ManifoldTotalSpace.fiberwiseMap_eq]
     exact Extend.contMDiff_inl _ ((contMDiff_detContinuousMonoidHom n hQ).of_le ENat.LEInfty.out)
-  rw [toProdDetCircle_def]
+  rw [spinCToProdDetCircle_def]
   exact FiberProd.contMDiff_fiberwiseMap_mk_iff.trans (and_iff_left hinl)
 
 end Smooth
@@ -186,25 +187,25 @@ include hφ
 /-- **Equivariance of `r ↦ (φ r, [r, 1])` on fibres.** If `φ` is equivariant along
 `[s, z] ↦ π(s)`, then `r ↦ (φ r, [r, 1])` is equivariant along
 `[s, z] ↦ (π(s), z²) : Spinᶜ(n) → SO(n) × U(1)`. -/
-theorem toProdDetCircle_op_smul (b : B) (r : R b) (g : G) :
-    toProdDetCircle n hQ φ b (op g • r) =
-      op (realToSpecialOrthogonalProdDetSmoothRange n hQ g) • toProdDetCircle n hQ φ b r := by
+theorem spinCToProdDetCircle_op_smul (b : B) (r : R b) (g : G) :
+    spinCToProdDetCircle n hQ φ b (op g • r) =
+      op (realToSpecialOrthogonalProdDetSmoothRange n hQ g) • spinCToProdDetCircle n hQ φ b r := by
   rw [realToSpecialOrthogonalProdDetSmoothRange_eq_prod, MonoidHom.prod_apply]
-  simp only [toProdDetCircle_def, hφ, Extend.inl_smul, FiberProd.op_smul_mk]
-  rfl
+  simp only [spinCToProdDetCircle_def, hφ, Extend.inl_smul, FiberProd.op_smul_mk,
+    ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass]
 
 variable [TopologicalSpace (TotalSpace (SpecialOrthogonalUnitsRange(n)) P)]
 
 /-- **Equivariance of `r ↦ (φ r, [r, 1])`.** If `φ` is equivariant along `[s, z] ↦ π(s)`, then
 `r ↦ (φ r, [r, 1])` is equivariant along `[s, z] ↦ (π(s), z²) : Spinᶜ(n) → SO(n) × U(1)` on the
 charted total spaces. -/
-theorem fiberwiseMap_toProdDetCircle_op_smul (g : G) (x : ManifoldTotalSpace G R) :
+theorem fiberwiseMap_spinCToProdDetCircle_op_smul (g : G) (x : ManifoldTotalSpace G R) :
     fiberwiseMap (F := G) (F' := SpecialOrthogonalUnitsRange(n) × Circle)
-        (toProdDetCircle n hQ φ) (op g • x) =
+        (spinCToProdDetCircle n hQ φ) (op g • x) =
       op (realToSpecialOrthogonalProdDetSmoothRange n hQ g) •
         fiberwiseMap (F := G) (F' := SpecialOrthogonalUnitsRange(n) × Circle)
-          (toProdDetCircle n hQ φ) x := by
-  rw [realToSpecialOrthogonalProdDetSmoothRange_eq_prod, toProdDetCircle_def]
+          (spinCToProdDetCircle n hQ φ) x := by
+  rw [realToSpecialOrthogonalProdDetSmoothRange_eq_prod, spinCToProdDetCircle_def]
   exact FiberProd.fiberwiseMap_mk_op_smul hφ (fun _ ↦ Extend.inl_smul _ _) g x
 
 variable [∀ b, TopologicalSpace (P b)] [FiberBundle (SpecialOrthogonalUnitsRange(n)) P]
@@ -213,9 +214,10 @@ variable [∀ b, TopologicalSpace (P b)] [FiberBundle (SpecialOrthogonalUnitsRan
 /-- **`r ↦ (φ r, [r, 1])` is onto every fibre of `P ×_B Q`** when `φ` is equivariant along
 `[s, z] ↦ π(s)`: every pair of a point of `P` and a point of the determinant circle bundle over
 the same base point comes from a point of `R`. -/
-theorem toProdDetCircle_surjective (b : B) : Function.Surjective (toProdDetCircle n hQ φ b) := by
+theorem spinCToProdDetCircle_surjective (b : B) :
+    Function.Surjective (spinCToProdDetCircle n hQ φ b) := by
   have := nonempty_fiber_of_nonempty G R
-  rw [toProdDetCircle_def]
+  rw [spinCToProdDetCircle_def]
   refine FiberProd.mk_surjective_of_surjective hφ (fun _ ↦ Extend.inl_smul _ _) ?_
   intro y
   obtain ⟨g, rfl⟩ := realToSpecialOrthogonalProdDetSmoothRange_surjective n hQ y
@@ -225,10 +227,10 @@ theorem toProdDetCircle_surjective (b : B) : Function.Surjective (toProdDetCircl
 equivariant along `[s, z] ↦ π(s)`: two points of a fibre of `R` have the same image exactly when
 they agree or differ by the central element `[1, -1]` of `Spinᶜ(n)`, the kernel of
 `[s, z] ↦ (π(s), z²)`. -/
-theorem toProdDetCircle_eq_toProdDetCircle_iff {b : B} (r r' : R b) :
-    toProdDetCircle n hQ φ b r = toProdDetCircle n hQ φ b r' ↔
+theorem spinCToProdDetCircle_eq_spinCToProdDetCircle_iff {b : B} (r r' : R b) :
+    spinCToProdDetCircle n hQ φ b r = spinCToProdDetCircle n hQ φ b r' ↔
       r' = r ∨ r' = op (ofCircle (realCliffordForm n 0) hQ (-1)) • r := by
-  simp only [toProdDetCircle_def]
+  simp only [spinCToProdDetCircle_def]
   rw [FiberProd.mk_eq_mk_iff_division_mem_ker hφ (fun _ ↦ Extend.inl_smul _ _), MonoidHom.mem_ker,
     ← realToSpecialOrthogonalProdDetSmoothRange_eq_prod,
     realToSpecialOrthogonalProdDetSmoothRange_eq_one_iff]
@@ -236,4 +238,4 @@ theorem toProdDetCircle_eq_toProdDetCircle_iff {b : B} (r r' : R b) :
 
 end Principal
 
-end CliffordAlgebra.spinCGroup
+end TauCeti.PrincipalBundle
