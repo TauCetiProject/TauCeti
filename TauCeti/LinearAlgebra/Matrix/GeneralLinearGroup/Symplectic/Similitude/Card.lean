@@ -21,7 +21,7 @@ The similitude multiplier `TauCeti.GSp.multiplier : GSp l R →* Rˣ` is surject
 symplectic group (`TauCeti.GSp.multiplier_surjective`, `TauCeti.GSp.ker_multiplier`), so
 `|GSp(l ⊕ l, R)| = |Rˣ| · |Sp(l ⊕ l, R)|` for every commutative ring `R` and nonempty `l`. Over a
 finite field with `q` elements, with `n = card l`, the order of the symplectic group
-(`Matrix.card_symplecticGroup`) then gives
+(`Matrix.card_symplecticGroup_field`) then gives
 
 ```text
 |GSp_{2n}(𝔽_q)| = (q - 1) q ^ (n ^ 2) ∏_{i = 1}^{n} (q ^ (2 i) - 1),
@@ -60,7 +60,7 @@ theorem card_field (K : Type*) [Field K] [Finite K] :
     Nat.card (GSp l K) =
       (Nat.card K - 1) * Nat.card K ^ (Fintype.card l ^ 2) *
         ∏ i ∈ Finset.range (Fintype.card l), (Nat.card K ^ (2 * (i + 1)) - 1) := by
-  rw [card_eq_card_units_mul_card_symplecticGroup, Matrix.card_symplecticGroup, ← mul_assoc,
+  rw [card_eq_card_units_mul_card_symplecticGroup, Matrix.card_symplecticGroup_field, ← mul_assoc,
     Nat.card_eq_card_units_add_one K, Nat.add_sub_cancel]
 
 /-- **The order of `GSp₄(𝔽_ℓ)`**: `(ℓ - 1) ℓ⁴ (ℓ² - 1) (ℓ⁴ - 1)` for a prime `ℓ`. -/

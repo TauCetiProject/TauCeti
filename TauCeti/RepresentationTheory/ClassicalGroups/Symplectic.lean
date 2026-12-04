@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.SymplecticGroup
 public import TauCeti.RepresentationTheory.InvariantForm
 import TauCeti.LinearAlgebra.BilinearForm.Isometry.InvariantForm
 import TauCeti.LinearAlgebra.BilinearForm.Isotropic
+import TauCeti.LinearAlgebra.SymplecticGroup
 
 /-!
 # The standard representation of the symplectic group
@@ -162,16 +163,12 @@ theorem stdSymplecticBilinForm_one_right (w : (Fin n ⊕ Fin n) → k) :
   simp
 
 /-- The standard symplectic form is alternating. -/
-theorem isAlt_stdSymplecticBilinForm : (stdSymplecticBilinForm k n).IsAlt := by
-  intro v
-  simp [stdSymplecticBilinForm_apply, Matrix.J, Matrix.fromBlocks_mulVec, dotProduct, mul_comm,
-    Matrix.neg_mulVec]
+theorem isAlt_stdSymplecticBilinForm : (stdSymplecticBilinForm k n).IsAlt :=
+  Matrix.isAlt_toBilin'_J (Fin n) k
 
 /-- The standard symplectic form is nondegenerate. -/
-theorem stdSymplecticBilinForm_nondegenerate : (stdSymplecticBilinForm k n).Nondegenerate := by
-  rw [stdSymplecticBilinForm, Matrix.nondegenerate_toBilin'_iff]
-  exact Matrix.Nondegenerate.of_det_mem_nonZeroDivisors
-    (Matrix.isUnit_det_J (Fin n) k).mem_nonZeroDivisors
+theorem stdSymplecticBilinForm_nondegenerate : (stdSymplecticBilinForm k n).Nondegenerate :=
+  Matrix.nondegenerate_toBilin'_J (Fin n) k
 
 /-- The standard symplectic action preserves the standard alternating form. -/
 @[simp]

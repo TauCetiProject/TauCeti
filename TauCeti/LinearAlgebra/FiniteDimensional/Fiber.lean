@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.FieldTheory.Finiteness
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import TauCeti.GroupTheory.Coset.Fiber
 
 /-!
 # The fibres of a surjective linear map between finite vector spaces
@@ -37,15 +38,11 @@ variable {K V U : Type*} [DivisionRing K] [AddCommGroup V] [Module K V] [AddComm
 theorem natCard_fiber_of_surjective (f : V →ₗ[K] U) (hf : Function.Surjective f) (u : U) :
     Nat.card {x // f x = u} = Nat.card K ^ (finrank K V - finrank K U) := by
   obtain ⟨x₀, rfl⟩ := hf u
-  have e : {x // f x = f x₀} ≃ LinearMap.ker f :=
-    { toFun x := ⟨x.val - x₀, by simp [x.property]⟩
-      invFun y := ⟨y.val + x₀, by simp [LinearMap.mem_ker.mp y.property]⟩
-      left_inv x := by simp
-      right_inv y := by simp }
   have hrange : finrank K (LinearMap.range f) = finrank K U := by
     rw [LinearMap.range_eq_top.mpr hf, finrank_top]
   have hker := f.finrank_range_add_finrank_ker
-  rw [Nat.card_congr e, Module.natCard_eq_pow_finrank (K := K)]
+  rw [show Nat.card {x // f x = f x₀} = Nat.card (LinearMap.ker f) from
+    f.toAddMonoidHom.card_fiber_eq_card_ker rfl, Module.natCard_eq_pow_finrank (K := K)]
   congr 1
   omega
 

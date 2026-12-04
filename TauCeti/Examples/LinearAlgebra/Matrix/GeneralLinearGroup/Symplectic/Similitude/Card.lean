@@ -28,7 +28,7 @@ example : Nat.card (GSp (Fin 2) (ZMod 2)) = 720 := by
   norm_num
 
 example : Nat.card (Matrix.symplecticGroup (Fin 2) (ZMod 3)) = 51840 := by
-  rw [Matrix.card_symplecticGroup, Nat.card_zmod]
+  rw [Matrix.card_symplecticGroup_field, Nat.card_zmod]
   simp [Finset.prod_range_succ]
 
 example : Nat.card (GSp (Fin 2) (ZMod 3)) = 103680 := by

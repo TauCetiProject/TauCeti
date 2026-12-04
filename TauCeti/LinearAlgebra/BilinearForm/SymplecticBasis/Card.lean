@@ -44,7 +44,7 @@ extensions of each family indexed by `l`, independently of the family.
 
 Applied to the standard form on `K ^ (l ⊕ l)`, whose symplectic families are the rows of the
 symplectic matrices, this computes the order of the finite symplectic group
-`Sp_{2k}(𝔽_q)` (`Matrix.card_symplecticGroup`).
+`Sp_{2k}(𝔽_q)` (`Matrix.card_symplecticGroup_field`).
 
 ## Main results
 
@@ -288,10 +288,13 @@ theorem IsAlt.card_symplecticFamily (hB : B.IsAlt) (hnd : B.Nondegenerate) (l : 
       ⟨⟨⟨isEmptyElim, fun a => isEmptyElim a⟩⟩, fun v => Subtype.ext (funext isEmptyElim)⟩
     simp
   | @h_option α _ ih =>
-    intro _
+    intro inst
     classical
-    calc _ = _ := by convert card_symplecticFamily_option hB hnd α
-      _ = _ := by rw [ih, Finite.card_option, Finset.prod_range_succ, Nat.card_eq_fintype_card]
+    -- The step lemma is stated with the `DecidableEq (Option α)` instance induced from `α`;
+    -- replace the reverted instance by it.
+    obtain rfl : inst = Option.instDecidableEq := Subsingleton.elim _ _
+    rw [card_symplecticFamily_option hB hnd α, ih, Finite.card_option, Finset.prod_range_succ,
+      Nat.card_eq_fintype_card]
 
 end Main
 
