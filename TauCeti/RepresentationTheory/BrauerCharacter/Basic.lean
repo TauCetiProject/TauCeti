@@ -46,6 +46,8 @@ follows from the tensor product of eigenbases.
 
 ## Main results
 
+* `TauCeti.rootsOfUnityLift_neg_one`: `-1` lifts to `-1` when it is an `m`-th root of unity other
+  than `1`.
 * `TauCeti.sum_map_rootsOfUnityLift_nthRoots_one`: the lifts of the `d`-th roots of unity of `k`
   sum to `1` if `d = 1` and to `0` otherwise, for `d ∣ m`.
 * `TauCeti.sum_map_rootsOfUnityLift_roots_charpoly_eq_zero_of_conj_smul`: a finite-order operator
@@ -141,6 +143,19 @@ namespace TauCeti
 
 variable {k L : Type*} [Field k] [CommRing L] [IsDomain L] {m : ℕ} [NeZero m]
   (τ : rootsOfUnity m k ≃* rootsOfUnity m L)
+
+/-- **`-1` lifts to `-1`.** If `-1 ≠ 1` is an `m`-th root of unity of `k` (so `m` is even and the
+characteristic is not `2`), its lift to the domain `L` squares to `1` and is not `1`, so it is
+`-1`. -/
+theorem rootsOfUnityLift_neg_one (hk : (-1 : k) ≠ 1) (hm : (-1 : k) ^ m = 1) :
+    rootsOfUnityLift τ (-1 : k) = -1 := by
+  have hsq : rootsOfUnityLift τ (-1 : k) * rootsOfUnityLift τ (-1 : k) = 1 := by
+    rw [← rootsOfUnityLift_mul τ hm hm, neg_one_mul, neg_neg, rootsOfUnityLift_one]
+  refine (mul_self_eq_one_iff.1 hsq).resolve_left fun h ↦ hk ?_
+  rw [rootsOfUnityLift_of_pow_eq_one τ hm] at h
+  have h' : rootsOfUnity.mkOfPowEq (-1 : k) hm = 1 :=
+    τ.injective (by rw [map_one]; exact Subtype.ext (Units.ext (by simpa using h)))
+  simpa using congrArg (fun ζ : rootsOfUnity m k ↦ ((ζ : kˣ) : k)) h'
 
 /-- **The lifts of the `d`-th roots of unity sum to `0` unless `d = 1`.** If `k` contains a
 primitive `m`-th root of unity and `d ∣ m`, the roots of `X ^ d - 1` in `k` are the powers of a

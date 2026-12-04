@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
 import Mathlib.Combinatorics.SimpleGraph.Acyclic
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
@@ -38,6 +39,13 @@ vertex type; it bounds the quadratic form, `xᵀLx ≤ ν₁ · xᵀx`
 `SimpleGraph.algebraicConnectivity` is the second smallest eigenvalue `νₙ₋₁`, at index `n - 2`,
 and `0` by convention when `n ≤ 1`; for `n ≥ 2` it is positive exactly when the graph is
 connected (`SimpleGraph.algebraicConnectivity_pos_iff_connected`).
+
+## Laplacian spectrum
+
+`SimpleGraph.lapSpectrum` is the multiset of roots of the real Laplacian characteristic polynomial.
+`SimpleGraph.card_lapSpectrum` counts its entries, `SimpleGraph.mem_lapSpectrum_iff` identifies its
+support with the real matrix spectrum, and `SimpleGraph.sum_lapSpectrum` gives its sum.
+`SimpleGraph.lapSpectrum_eq_map_lapEigenvalues` relates the multiset to the sorted list.
 
 ## References
 
@@ -76,6 +84,35 @@ theorem rank_lapMatrix_le_card_edgeFinset : (G.lapMatrix ℝ).rank ≤ #G.edgeFi
   have := G.rank_lapMatrix_add_card_connectedComponent
   omega
 
+/-! ### The Laplacian spectrum -/
+
+/-- The eigenvalues of the real Laplacian of `G`, counted with multiplicity. -/
+noncomputable def lapSpectrum : Multiset ℝ :=
+  (G.lapMatrix ℝ).charpoly.roots
+
+/-- The Laplacian spectrum consists of the roots of the Laplacian characteristic polynomial. -/
+@[simp ←] theorem lapSpectrum_eq_roots_charpoly :
+    G.lapSpectrum = (G.lapMatrix ℝ).charpoly.roots := (rfl)
+
+/-- The Laplacian spectrum has one entry for each vertex, counting multiplicity. -/
+@[simp] theorem card_lapSpectrum : G.lapSpectrum.card = Fintype.card V := by
+  rw [G.lapSpectrum_eq_roots_charpoly,
+    ← (G.isHermitian_lapMatrix ℝ).splits_charpoly.natDegree_eq_card_roots,
+    charpoly_natDegree_eq_dim]
+
+/-- Membership in the Laplacian eigenvalue multiset is membership in the real matrix spectrum. -/
+@[simp] theorem mem_lapSpectrum_iff {μ : ℝ} :
+    μ ∈ G.lapSpectrum ↔ μ ∈ spectrum ℝ (G.lapMatrix ℝ) := by
+  rw [G.lapSpectrum_eq_roots_charpoly, Polynomial.mem_roots (charpoly_monic _).ne_zero,
+    mem_spectrum_iff_isRoot_charpoly]
+
+/-- The Laplacian eigenvalues sum to twice the number of edges of `G`.
+See Brouwer and Haemers, *Spectra of Graphs*, §1.3. -/
+@[simp] theorem sum_lapSpectrum : G.lapSpectrum.sum = 2 * (G.edgeFinset.card : ℝ) := by
+  rw [G.lapSpectrum_eq_roots_charpoly,
+    ← trace_eq_sum_roots_charpoly_of_splits (G.isHermitian_lapMatrix ℝ).splits_charpoly,
+    G.trace_lapMatrix_eq_twice_card_edges (R := ℝ)]
+
 /-! ### The sorted eigenvalues -/
 
 /-- The Laplacian eigenvalues of `G`, with multiplicity, in nonincreasing order: index `0`
@@ -85,6 +122,13 @@ noncomputable def lapEigenvalues : Fin (Fintype.card V) → ℝ :=
 
 theorem lapEigenvalues_def :
     G.lapEigenvalues = (G.isHermitian_lapMatrix ℝ).eigenvalues₀ := (rfl)
+
+/-- The Laplacian spectrum is the multiset of entries in the sorted eigenvalue list. -/
+theorem lapSpectrum_eq_map_lapEigenvalues :
+    G.lapSpectrum = Finset.univ.val.map G.lapEigenvalues := by
+  rw [G.lapSpectrum_eq_roots_charpoly, G.lapEigenvalues_def]
+  simpa only [RCLike.ofReal_real_eq_id, Function.id_comp] using
+    (G.isHermitian_lapMatrix ℝ).roots_charpoly_eq_eigenvalues₀
 
 /-- The sum of `G.lapEigenvalues`, counted with multiplicity, is twice the number of edges of `G`.
 See Brouwer and Haemers, *Spectra of Graphs*, §1.3. -/

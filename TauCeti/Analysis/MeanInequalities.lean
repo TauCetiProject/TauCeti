@@ -86,6 +86,8 @@ inequality of arithmetic and geometric means.
   in a bound `M ≤ A + B M^θ N^(1 - θ)`.
 * `Real.mul_rpow_mul_rpow_le_half_add`: Young's inequality
   `K X^θ F^(1 - θ) ≤ F / 2 + (2 K)^(1/θ) X`, which absorbs half of `F`.
+* `Real.mul_rpow_one_add_le_mul_sq_add`: Young's inequality
+  `x y^(1 + θ) ≤ ν y^2 + ν^(1 - q) x^q`, `q = 2 / (1 - θ)`, `-1 ≤ θ < 1`, which absorbs `ν y^2`.
 * `ENNReal.geom_mean_le_arith_mean2_weighted_ofReal`: two-point weighted AM-GM in `ℝ≥0∞` with
   the real weights `1 - θ` and `θ`.
 * `ENNReal.Lp_add_le_tsum`: Minkowski's inequality for unconditional sums in `ℝ≥0∞`.
@@ -327,6 +329,32 @@ theorem mul_rpow_mul_rpow_le_half_add {K X F θ : ℝ} (hK : 0 ≤ K) (hX : 0 �
         · exact mul_le_of_le_one_left hp₁ hθ1
         · exact mul_le_of_le_one_left hp₂ (by linarith)
     _ = _ := by ring
+
+/-- **Young's inequality for absorbing a square.** For `-1 ≤ θ < 1`, `x, y ≥ 0`, `ν > 0` and
+`q = 2 / (1 - θ)`, `x y ^ (1 + θ) ≤ ν y ^ 2 + ν ^ (1 - q) x ^ q`. This is Young's inequality with
+the conjugate exponents `2 / (1 + θ)` and `q`, with the weight `ν` on the square. -/
+theorem mul_rpow_one_add_le_mul_sq_add {θ x y ν : ℝ} (hθ : -1 ≤ θ) (hθ1 : θ < 1) (hx : 0 ≤ x)
+    (hy : 0 ≤ y) (hν : 0 < ν) :
+    x * y ^ (1 + θ) ≤ ν * y ^ 2 + ν ^ (1 - 2 / (1 - θ)) * x ^ (2 / (1 - θ)) := by
+  have h1θ : 0 < 1 - θ := sub_pos.2 hθ1
+  have key := geom_mean_le_arith_mean2_weighted (by linarith : 0 ≤ (1 + θ) / 2)
+    (div_nonneg h1θ.le zero_le_two) (by positivity : 0 ≤ ν * y ^ 2)
+    (by positivity : 0 ≤ ν ^ (1 - 2 / (1 - θ)) * x ^ (2 / (1 - θ))) (by ring)
+  -- The exponents of `y`, of `x` and of `ν` in the weighted geometric mean.
+  have hy_exp : (2 : ℝ) * ((1 + θ) / 2) = 1 + θ := by ring
+  have hx_exp : 2 / (1 - θ) * ((1 - θ) / 2) = 1 := by field_simp
+  have hν_exp : (1 + θ) / 2 + (1 - 2 / (1 - θ)) * ((1 - θ) / 2) = 0 := by field_simp; ring
+  -- The weighted geometric mean of the two terms is exactly `x y ^ (1 + θ)`: distribute the
+  -- weights over the products, collect the exponents, and the powers of `ν` cancel.
+  have hgeom : (ν * y ^ 2) ^ ((1 + θ) / 2) *
+      (ν ^ (1 - 2 / (1 - θ)) * x ^ (2 / (1 - θ))) ^ ((1 - θ) / 2) = x * y ^ (1 + θ) := by
+    rw [mul_rpow hν.le (by positivity), mul_rpow (by positivity) (by positivity),
+      ← rpow_natCast, Nat.cast_ofNat, ← rpow_mul hy, ← rpow_mul hν.le, ← rpow_mul hx, hy_exp,
+      hx_exp, rpow_one, mul_mul_mul_comm, ← rpow_add hν, hν_exp, rpow_zero, one_mul, mul_comm]
+  rw [hgeom] at key
+  refine key.trans (add_le_add ?_ ?_)
+  · exact mul_le_of_le_one_left (by positivity) (by linarith)
+  · exact mul_le_of_le_one_left (by positivity) (by linarith)
 
 end Real
 
