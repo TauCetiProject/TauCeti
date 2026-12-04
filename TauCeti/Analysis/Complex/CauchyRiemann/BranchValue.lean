@@ -90,14 +90,14 @@ theorem norm_fderiv_apply_one_sq_le_of_comp_pow {v : ℂ → V} {A : V →L[ℝ]
     (hA : ∀ x, A (A x) = -x) (hAM : ‖A‖ ≤ M)
     (hB : ‖fderiv ℝ (fun χ ↦ v (z₀ + χ ^ e)) χ 1‖ ≤ B) :
     ‖fderiv ℝ v w 1‖ ^ 2 ≤ ((1 + M) * B / e) ^ 2 * ‖w - z₀‖ ^ (-(2 * ((e : ℝ) - 1) / e)) := by
-  -- Express the power of `‖w - z₀‖ = ‖χ‖ ^ e` through `‖χ‖ ^ (e - 1)`.
-  have hrpow : ‖w - z₀‖ ^ (-(2 * ((e : ℝ) - 1) / e)) = ((‖χ‖ ^ (e - 1))⁻¹) ^ 2 := by
-    rw [← hχ, norm_pow, ← Real.rpow_natCast ‖χ‖ e, ← Real.rpow_mul (norm_nonneg χ), ← inv_pow,
-      ← pow_mul, ← Real.rpow_natCast, Real.inv_rpow (norm_nonneg χ),
-      ← Real.rpow_neg (norm_nonneg χ)]
-    congr 1
+  -- Express the power of `‖w - z₀‖ = ‖χ‖ ^ e` through `‖χ‖ ^ (e - 1)`: the real exponent
+  -- `e * (-(2 (e - 1) / e))` is the integer `-((e - 1) * 2)`.
+  have hexp : (e : ℝ) * -(2 * ((e : ℝ) - 1) / e) = ((-((e - 1) * 2 : ℕ) : ℤ) : ℝ) := by
     push_cast [Nat.cast_sub he]
     field_simp
+  have hrpow : ‖w - z₀‖ ^ (-(2 * ((e : ℝ) - 1) / e)) = ((‖χ‖ ^ (e - 1))⁻¹) ^ 2 := by
+    rw [← hχ, norm_pow, ← Real.rpow_natCast_mul (norm_nonneg χ), hexp, Real.rpow_intCast]
+    simp [zpow_mul]
   have hχ' : 0 < (e : ℝ) * ‖χ‖ ^ (e - 1) := by positivity
   rw [hrpow, ← mul_pow, ← div_eq_mul_inv, div_div]
   gcongr
