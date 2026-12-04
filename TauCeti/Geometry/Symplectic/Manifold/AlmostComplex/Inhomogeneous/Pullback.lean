@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Family.Pullback
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Inhomogeneous.Chart
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 
 /-!
@@ -260,7 +261,7 @@ theorem mvfderiv_val_tangentHom_pullback {G : Type*} [NormedAddCommGroup G] [Nor
   set y := g.symm (ψ.symm v) with hy_def
   have hy : g y = ψ.symm v := g.apply_symm_apply _
   rw [hχs, Function.comp_apply, ← hy_def, hχ, mvfderiv_apply_eq_mfderiv_apply,
-    mvfderiv_apply_eq_mfderiv_apply, ← hy, g.mfderiv_comp_diffeomorph hr,
+    mvfderiv_apply_eq_mfderiv_apply, ← hy, (g.isLocalDiffeomorph y).mfderiv_comp hr,
     ContinuousLinearMap.comp_apply]
   -- The base point `(x, y).2` of the pullback identity is `y` by definition.
   exact congrArg _ (DomainDependentHomSection.mfderiv_tangentHom_pullback_apply g ν.val hnr
