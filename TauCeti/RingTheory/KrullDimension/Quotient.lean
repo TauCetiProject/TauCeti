@@ -340,7 +340,9 @@ private theorem height_add_height_map_quotientMk_le_of_isPrime {I p : Ideal R} [
   refine iSup₂_le fun s hs ↦ ?_
   -- The pulled-back chain `s'` starts at a prime containing `I` and ends at `p`.
   let s' := s.map _ hmono
-  have hhead : I ≤ s'.head.asIdeal := mk_ker.ge.trans (ker_le_comap _)
+  have hhead : I ≤ s'.head.asIdeal := by
+    simpa only [s', LTSeries.head_map, PrimeSpectrum.comap_asIdeal] using
+      mk_ker.ge.trans (ker_le_comap _)
   calc I.height + s.length ≤ Order.height s'.head + s'.length := by
         rw [← PrimeSpectrum.height_eq_orderHeight]
         exact add_le_add (height_mono hhead) le_rfl
