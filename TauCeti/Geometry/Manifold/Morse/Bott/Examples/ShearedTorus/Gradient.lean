@@ -31,7 +31,7 @@ for `g` on the torus itself with the flow of the field `(sin θ / h θ) (∂_θ 
 the plane in `TauCeti.Analysis.Calculus.Morse.ShearedTorus`.
 
 * **The metric.** On the plane, `g` is a `C^n` Riemannian metric
-  (`TauCeti.shearedPlaneMetric`), built from the field of coercive bilinear forms
+  (`TauCeti.shearedPlaneRiemannianMetric`), built from the field of coercive bilinear forms
   `TauCeti.shearedTorusMetric`. It is invariant under the translations by `(2πℤ)²`, so it descends
   to a `C^n` metric on `𝕋` (`TauCeti.shearedTorusRiemannianMetric`), which in the charts of `𝕋`
   is `g` again (`TauCeti.shearedTorusRiemannianMetric_inner_mk`).
@@ -66,7 +66,7 @@ unstable manifolds of the critical circles is not treated here.
 ## Main definitions
 
 * `TauCeti.angleTorusLattice`: the lattice `(2πℤ)²` of `ℝ × ℝ`.
-* `TauCeti.shearedPlaneMetric`: the sheared metric on the plane.
+* `TauCeti.shearedPlaneRiemannianMetric`: the sheared metric on the plane.
 * `TauCeti.shearedTorusRiemannianMetric`: the sheared metric on the torus `ℝ² / (2πℤ)²`.
 * `TauCeti.angleTorusHeight`: the height function `cos θ` on the torus.
 
@@ -117,58 +117,39 @@ theorem mem_angleTorusLattice_iff {x : ℝ × ℝ} :
 
 variable {h a : ℝ → ℝ}
 
-/-- The sheared metric `h(θ) dθ² + (dφ - a(θ) dθ)²` at angle `θ`, as a continuous bilinear form:
-`(h θ + (a θ)²) dθ ⊗ dθ - a θ (dθ ⊗ dφ + dφ ⊗ dθ) + dφ ⊗ dφ`. -/
-private def shearedTorusInner (h a : ℝ → ℝ) (θ : ℝ) : (ℝ × ℝ) →L[ℝ] (ℝ × ℝ) →L[ℝ] ℝ :=
-  (h θ + a θ ^ 2) • (ContinuousLinearMap.fst ℝ ℝ ℝ).smulRight (ContinuousLinearMap.fst ℝ ℝ ℝ) -
-    a θ • ((ContinuousLinearMap.fst ℝ ℝ ℝ).smulRight (ContinuousLinearMap.snd ℝ ℝ ℝ) +
-      (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ContinuousLinearMap.fst ℝ ℝ ℝ)) +
-    (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ContinuousLinearMap.snd ℝ ℝ ℝ)
-
-private theorem shearedTorusInner_apply (θ : ℝ) (v w : ℝ × ℝ) :
-    shearedTorusInner h a θ v w = shearedTorusMetric h a θ v w := by
-  simp only [shearedTorusInner, shearedTorusMetric_apply, add_apply, sub_apply, smul_apply,
-    ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd',
-    smul_eq_mul]
-  ring
-
-private theorem contDiff_shearedTorusInner {n : ℕ∞ω} (hh : ContDiff ℝ n h) (ha : ContDiff ℝ n a) :
-    ContDiff ℝ n fun x : ℝ × ℝ ↦ shearedTorusInner h a x.1 := by
+private theorem contDiff_toContinuousBilinearMap_shearedTorusMetric {n : ℕ∞ω}
+    (hh : ContDiff ℝ n h) (ha : ContDiff ℝ n a) :
+    ContDiff ℝ n fun x : ℝ × ℝ ↦ (shearedTorusMetric h a x.1).toContinuousBilinearMap := by
   -- A family of bilinear forms on a finite-dimensional space is `C^n` when its entries are.
   refine contDiff_clm_apply_iff.2 fun v ↦ contDiff_clm_apply_iff.2 fun w ↦ ?_
-  simp only [shearedTorusInner_apply, shearedTorusMetric_apply]
-  have h1 : ContDiff ℝ n fun x : ℝ × ℝ ↦ h x.1 := hh.comp contDiff_fst
-  have h2 : ContDiff ℝ n fun x : ℝ × ℝ ↦ a x.1 := ha.comp contDiff_fst
-  exact ((h1.mul contDiff_const).mul contDiff_const).add
-    ((contDiff_const.sub (h2.mul contDiff_const)).mul (contDiff_const.sub (h2.mul contDiff_const)))
+  simp only [LinearMap.toContinuousBilinearMap_apply, shearedTorusMetric_apply]
+  fun_prop
 
-private theorem isCoercive_shearedTorusInner (hpos : ∀ θ, 0 < h θ) (θ : ℝ) :
-    IsCoercive (shearedTorusInner h a θ) := by
+private theorem isCoercive_toContinuousBilinearMap_shearedTorusMetric (hpos : ∀ θ, 0 < h θ)
+    (θ : ℝ) : IsCoercive (shearedTorusMetric h a θ).toContinuousBilinearMap := by
   obtain ⟨c, hc, hle⟩ := (isCompact_singleton (x := θ)).exists_pos_forall_mul_norm_sq_le
-    (b := shearedTorusInner h a) (continuousOn_singleton _ _) fun _ _ v hv ↦ by
-      rw [shearedTorusInner_apply]
-      exact shearedTorusMetric_self_pos (hpos _) hv
+    (b := fun θ ↦ (shearedTorusMetric h a θ).toContinuousBilinearMap)
+    (continuousOn_singleton _ _) fun _ _ v hv ↦ shearedTorusMetric_self_pos (hpos _) hv
   exact ⟨c, hc, fun v ↦ by simpa [mul_assoc, sq] using hle θ rfl v⟩
 
 /-- **The sheared metric on the plane.** For `C^n` profiles `h > 0` and `a`, the sheared metric
 `h(θ) dθ² + (dφ - a(θ) dθ)²` (`TauCeti.shearedTorusMetric`) is a `C^n` Riemannian metric on the
 plane `ℝ × ℝ` of the angular coordinates `(θ, φ)`. -/
-def shearedPlaneMetric {n : ℕ∞ω} (hh : ContDiff ℝ n h) (ha : ContDiff ℝ n a)
+def shearedPlaneRiemannianMetric {n : ℕ∞ω} (hh : ContDiff ℝ n h) (ha : ContDiff ℝ n a)
     (hpos : ∀ θ, 0 < h θ) :
     ContMDiffRiemannianMetric 𝓘(ℝ, ℝ × ℝ) n (ℝ × ℝ) (fun x : ℝ × ℝ ↦ TangentSpace 𝓘(ℝ, ℝ × ℝ) x) :=
-  coerciveRiemannianMetric (fun x ↦ shearedTorusInner h a x.1) (contDiff_shearedTorusInner hh ha)
-    (fun x v w ↦ by
-      simp only [shearedTorusInner_apply]
-      exact (isSymm_shearedTorusMetric x.1).eq v w)
-    fun x ↦ isCoercive_shearedTorusInner hpos x.1
+  coerciveRiemannianMetric (fun x ↦ (shearedTorusMetric h a x.1).toContinuousBilinearMap)
+    (contDiff_toContinuousBilinearMap_shearedTorusMetric hh ha)
+    (fun x v w ↦ (isSymm_shearedTorusMetric x.1).eq v w)
+    fun x ↦ isCoercive_toContinuousBilinearMap_shearedTorusMetric hpos x.1
 
 /-- The sheared metric on the plane pairs `v` and `w` at `x` to
 `h(θ) v_θ w_θ + (v_φ - a(θ) v_θ) (w_φ - a(θ) w_θ)`, where `θ = x.1`. -/
 @[simp]
-theorem shearedPlaneMetric_inner {n : ℕ∞ω} (hh : ContDiff ℝ n h) (ha : ContDiff ℝ n a)
-    (hpos : ∀ θ, 0 < h θ) (x v w : ℝ × ℝ) :
-    (shearedPlaneMetric hh ha hpos).inner x v w = shearedTorusMetric h a x.1 v w :=
-  (coerciveRiemannianMetric_inner _ _ _ _ x v w).trans (shearedTorusInner_apply _ _ _)
+theorem shearedPlaneRiemannianMetric_inner {n : ℕ∞ω} (hh : ContDiff ℝ n h)
+    (ha : ContDiff ℝ n a) (hpos : ∀ θ, 0 < h θ) (x v w : ℝ × ℝ) :
+    (shearedPlaneRiemannianMetric hh ha hpos).inner x v w = shearedTorusMetric h a x.1 v w :=
+  coerciveRiemannianMetric_inner _ _ _ _ x v w
 
 /-! ### The sheared metric on the torus -/
 
@@ -187,32 +168,32 @@ variable {n : ℕ∞ω} (hh : ContDiff ℝ n h) (ha : ContDiff ℝ n a) (hpos : 
   (hhp : Periodic h (2 * π)) (hap : Periodic a (2 * π))
 
 include hhp hap in
-private theorem shearedPlaneMetric_compatible (x x' : ℝ × ℝ) (v w : TangentSpace 𝓘(ℝ, ℝ × ℝ) x)
-    (v' w' : TangentSpace 𝓘(ℝ, ℝ × ℝ) x') (hxx' : q x = q x')
+private theorem shearedPlaneRiemannianMetric_compatible (x x' : ℝ × ℝ)
+    (v w : TangentSpace 𝓘(ℝ, ℝ × ℝ) x) (v' w' : TangentSpace 𝓘(ℝ, ℝ × ℝ) x') (hxx' : q x = q x')
     (hv : mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℝ × ℝ) q x v = mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℝ × ℝ) q x' v')
     (hw : mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℝ × ℝ) q x w = mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℝ × ℝ) q x' w') :
-    (shearedPlaneMetric hh ha hpos).inner x v w =
-      (shearedPlaneMetric hh ha hpos).inner x' v' w' := by
+    (shearedPlaneRiemannianMetric hh ha hpos).inner x v w =
+      (shearedPlaneRiemannianMetric hh ha hpos).inner x' v' w' := by
   simp only [Submodule.mfderiv_orbitRelQuotient_mk] at hv hw
   obtain ⟨m, hm⟩ := exists_int_fst_eq_of_quotientMk_eq hxx'
   have hθ : shearedTorusMetric h a x.1 = shearedTorusMetric h a x'.1 := by
     refine LinearMap.ext₂ fun v w ↦ ?_
     simp only [shearedTorusMetric_apply, hm, hhp.int_mul m x'.1, hap.int_mul m x'.1]
-  calc (shearedPlaneMetric hh ha hpos).inner x v w = shearedTorusMetric h a x.1 v w :=
-        shearedPlaneMetric_inner hh ha hpos x v w
+  calc (shearedPlaneRiemannianMetric hh ha hpos).inner x v w = shearedTorusMetric h a x.1 v w :=
+        shearedPlaneRiemannianMetric_inner hh ha hpos x v w
     _ = shearedTorusMetric h a x'.1 v' w' := by
         rw [hθ]
         exact congrArg₂ (fun v w : ℝ × ℝ ↦ shearedTorusMetric h a x'.1 v w) hv hw
-    _ = (shearedPlaneMetric hh ha hpos).inner x' v' w' :=
-        (shearedPlaneMetric_inner hh ha hpos x' v' w').symm
+    _ = (shearedPlaneRiemannianMetric hh ha hpos).inner x' v' w' :=
+        (shearedPlaneRiemannianMetric_inner hh ha hpos x' v' w').symm
 
 /-- **The sheared metric on the torus.** For `C^n` profiles `h > 0` and `a` of period `2π`, the
 sheared metric `h(θ) dθ² + (dφ - a(θ) dθ)²` descends from the plane to the torus
 `ℝ² / (2πℤ)²` with angular coordinates `(θ, φ)`. -/
 def shearedTorusRiemannianMetric :
     ContMDiffRiemannianMetric 𝓘(ℝ, ℝ × ℝ) n (ℝ × ℝ) (fun y : 𝕋 ↦ TangentSpace 𝓘(ℝ, ℝ × ℝ) y) :=
-  (shearedPlaneMetric hh ha hpos).descend TauCeti.isLocalDiffeomorph_addQuotientMk
-    _root_.Quotient.mk_surjective (shearedPlaneMetric_compatible hh ha hpos hhp hap)
+  (shearedPlaneRiemannianMetric hh ha hpos).descend TauCeti.isLocalDiffeomorph_addQuotientMk
+    _root_.Quotient.mk_surjective (shearedPlaneRiemannianMetric_compatible hh ha hpos hhp hap)
 
 /-- In the charts of the torus, the sheared metric at the image of `x` is the sheared metric at
 `x`. -/
@@ -220,11 +201,11 @@ def shearedTorusRiemannianMetric :
 theorem shearedTorusRiemannianMetric_inner_mk (x v w : ℝ × ℝ) :
     (shearedTorusRiemannianMetric hh ha hpos hhp hap).inner (q x) v w =
       shearedTorusMetric h a x.1 v w := by
-  have h := (shearedPlaneMetric hh ha hpos).descend_inner_mfderiv
+  have hdesc := (shearedPlaneRiemannianMetric hh ha hpos).descend_inner_mfderiv
     TauCeti.isLocalDiffeomorph_addQuotientMk _root_.Quotient.mk_surjective
-    (shearedPlaneMetric_compatible hh ha hpos hhp hap) x v w
-  rw [Submodule.mfderiv_orbitRelQuotient_mk] at h
-  exact h.trans (shearedPlaneMetric_inner hh ha hpos x v w)
+    (shearedPlaneRiemannianMetric_compatible hh ha hpos hhp hap) x v w
+  rw [Submodule.mfderiv_orbitRelQuotient_mk] at hdesc
+  exact hdesc.trans (shearedPlaneRiemannianMetric_inner hh ha hpos x v w)
 
 /-- The tangent bundle of the torus with the sheared metric. -/
 abbrev shearedTorusRiemannianBundle : RiemannianBundle (fun y : 𝕋 ↦ TangentSpace 𝓘(ℝ, ℝ × ℝ) y) :=
@@ -347,6 +328,21 @@ theorem eq_const_of_isMIntegralCurve_of_sin_eq_zero (hn : 1 ≤ n) {γ : ℝ →
       rw [shearedTorusField_apply, hx]
       simp only [zero_div, mul_zero, Prod.mk_zero_zero]) h0
 
+/-- A negative gradient trajectory of `cos θ` on the torus through the image of `x` has as limits
+the images of the limits shared by the integral curves of `shearedTorusField h a` through `x`. -/
+private theorem tendsto_of_isMIntegralCurve_of_tendsto (hn : 1 ≤ n) {γ : ℝ → 𝕋}
+    (hγ : letI := shearedTorusRiemannianBundle hh ha hpos hhp hap
+      IsMIntegralCurve γ (-mgradient 𝓘(ℝ, ℝ × ℝ) angleTorusHeight))
+    {x : ℝ × ℝ} (h0 : γ 0 = q x) {pBot pTop : ℝ × ℝ}
+    (hlim : ∀ γ' : ℝ → ℝ × ℝ, γ' 0 = x → (∀ t, HasDerivAt γ' (shearedTorusField h a (γ' t)) t) →
+      Tendsto γ' atBot (𝓝 pBot) ∧ Tendsto γ' atTop (𝓝 pTop)) :
+    Tendsto γ atBot (𝓝 (q pBot)) ∧ Tendsto γ atTop (𝓝 (q pTop)) := by
+  obtain ⟨γ', hγ'0, hγ'⟩ :=
+    exists_hasDerivAt_shearedTorusField (hh.of_le hn) hhp hpos ha.continuous x
+  rw [eq_quotientMk_comp_of_isMIntegralCurve hh ha hpos hhp hap hn hγ hγ' (by rw [hγ'0, h0])]
+  have hq : Continuous q := continuous_quotient_mk'
+  exact (hlim γ' hγ'0 hγ').imp ((hq.tendsto _).comp ·) ((hq.tendsto _).comp ·)
+
 /-- **Trajectories through the upper half.** For a `C¹` sheared metric, a negative gradient
 trajectory of `cos θ` on the torus through the image of a point `x` with `0 < θ < π` comes from
 the image of `(0, c)` on the maximum circle and goes to the image of `(π, c + ∫₀^π a)` on the
@@ -357,19 +353,13 @@ theorem tendsto_of_isMIntegralCurve_of_mem_Ioo_zero_pi (hn : 1 ≤ n) {γ : ℝ 
     {x : ℝ × ℝ} (hx : x.1 ∈ Ioo 0 π) (h0 : γ 0 = q x) :
     Tendsto γ atBot (𝓝 (q (0, x.2 - ∫ s in (0 : ℝ)..x.1, a s))) ∧
       Tendsto γ atTop
-        (𝓝 (q (π, x.2 - (∫ s in (0 : ℝ)..x.1, a s) + ∫ s in (0 : ℝ)..π, a s))) := by
-  obtain ⟨γ', hγ'0, hγ'⟩ :=
-    exists_hasDerivAt_shearedTorusField (hh.of_le hn) hhp hpos ha.continuous x
-  rw [eq_quotientMk_comp_of_isMIntegralCurve hh ha hpos hhp hap hn hγ hγ' (by rw [hγ'0, h0])]
-  have hx' : (γ' 0).1 ∈ Ioo 0 π := hγ'0 ▸ hx
-  have hq : Continuous q := continuous_quotient_mk'
-  constructor
-  · simpa only [hγ'0] using (hq.tendsto _).comp
-      (tendsto_atBot_of_hasDerivAt_shearedTorusField_of_mem_Ioo_zero_pi (hh.of_le hn) hhp hpos
-        ha.continuous hγ' hx')
-  · simpa only [hγ'0] using (hq.tendsto _).comp
-      (tendsto_atTop_of_hasDerivAt_shearedTorusField_of_mem_Ioo_zero_pi (hh.of_le hn) hhp hpos
-        ha.continuous hγ' hx')
+        (𝓝 (q (π, x.2 - (∫ s in (0 : ℝ)..x.1, a s) + ∫ s in (0 : ℝ)..π, a s))) :=
+  tendsto_of_isMIntegralCurve_of_tendsto hh ha hpos hhp hap hn hγ h0 fun γ' hγ'0 hγ' ↦ by
+    subst hγ'0
+    exact ⟨tendsto_atBot_of_hasDerivAt_shearedTorusField_of_mem_Ioo_zero_pi (hh.of_le hn) hhp hpos
+        ha.continuous hγ' hx,
+      tendsto_atTop_of_hasDerivAt_shearedTorusField_of_mem_Ioo_zero_pi (hh.of_le hn) hhp hpos
+        ha.continuous hγ' hx⟩
 
 /-- **Trajectories through the lower half.** For a `C¹` sheared metric, a negative gradient
 trajectory of `cos θ` on the torus through the image of a point `x` with `-π < θ < 0` comes from
@@ -381,18 +371,12 @@ theorem tendsto_of_isMIntegralCurve_of_mem_Ioo_neg_pi_zero (hn : 1 ≤ n) {γ : 
     {x : ℝ × ℝ} (hx : x.1 ∈ Ioo (-π) 0) (h0 : γ 0 = q x) :
     Tendsto γ atBot (𝓝 (q (0, x.2 - ∫ s in (0 : ℝ)..x.1, a s))) ∧
       Tendsto γ atTop
-        (𝓝 (q (-π, x.2 - (∫ s in (0 : ℝ)..x.1, a s) - ∫ s in (-π)..0, a s))) := by
-  obtain ⟨γ', hγ'0, hγ'⟩ :=
-    exists_hasDerivAt_shearedTorusField (hh.of_le hn) hhp hpos ha.continuous x
-  rw [eq_quotientMk_comp_of_isMIntegralCurve hh ha hpos hhp hap hn hγ hγ' (by rw [hγ'0, h0])]
-  have hx' : (γ' 0).1 ∈ Ioo (-π) 0 := hγ'0 ▸ hx
-  have hq : Continuous q := continuous_quotient_mk'
-  constructor
-  · simpa only [hγ'0] using (hq.tendsto _).comp
-      (tendsto_atBot_of_hasDerivAt_shearedTorusField_of_mem_Ioo_neg_pi_zero (hh.of_le hn) hhp
-        hpos ha.continuous hγ' hx')
-  · simpa only [hγ'0] using (hq.tendsto _).comp
-      (tendsto_atTop_of_hasDerivAt_shearedTorusField_of_mem_Ioo_neg_pi_zero (hh.of_le hn) hhp
-        hpos ha.continuous hγ' hx')
+        (𝓝 (q (-π, x.2 - (∫ s in (0 : ℝ)..x.1, a s) - ∫ s in (-π)..0, a s))) :=
+  tendsto_of_isMIntegralCurve_of_tendsto hh ha hpos hhp hap hn hγ h0 fun γ' hγ'0 hγ' ↦ by
+    subst hγ'0
+    exact ⟨tendsto_atBot_of_hasDerivAt_shearedTorusField_of_mem_Ioo_neg_pi_zero (hh.of_le hn) hhp
+        hpos ha.continuous hγ' hx,
+      tendsto_atTop_of_hasDerivAt_shearedTorusField_of_mem_Ioo_neg_pi_zero (hh.of_le hn) hhp
+        hpos ha.continuous hγ' hx⟩
 
 end TauCeti
