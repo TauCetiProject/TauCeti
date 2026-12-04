@@ -78,6 +78,8 @@ In the same algebra setting, the map `(y, w) ↦ (y, f y * w)`, which rescales t
   with `𝕜 = ℝ` or `𝕜 = ℂ`, the partial derivative in the first variable vanishes on `𝕜 × T`
   exactly when the function is constant along the horizontal lines through `T`.
 * `TauCeti.fderiv_comp_fst_add_comp_snd`: the same for the totalized derivative.
+* `TauCeti.range_fderiv_prodMk_const`, `TauCeti.mem_range_fderiv_prodMk_const_iff`: the range
+  of the derivative of `w ↦ (w, c)` is the kernel of the second projection.
 * `TauCeti.surjective_fderiv_prodMap`: a product `Prod.map f g` of maps with surjective
   derivatives has surjective derivative.
 * `TauCeti.fderiv_comp_fst_add_comp_snd_eq_zero_iff`: a separated sum of differentiable functions
@@ -326,6 +328,17 @@ theorem fderiv_const_prodMk (c : F) (g : E → G) (x : E) :
     ext w <;> simp
   rw [h, fderiv_const_add, (ContinuousLinearMap.inr 𝕜 F G).fderiv_comp_left_of_leftInverse
     (ContinuousLinearMap.snd 𝕜 F G) (fun _ ↦ rfl)]
+
+/-- The range of the derivative of `w ↦ (w, c)` is the kernel of the second projection. -/
+theorem range_fderiv_prodMk_const (c : F) (x : E) :
+    (fderiv 𝕜 (fun w ↦ (w, c)) x).toLinearMap.range = LinearMap.ker (LinearMap.snd 𝕜 E F) := by
+  rw [(hasFDerivAt_prodMk_left x c).fderiv, ContinuousLinearMap.coe_inl, LinearMap.range_inl]
+
+/-- A vector lies in the range of the derivative of `w ↦ (w, c)` exactly when its second
+component vanishes. -/
+theorem mem_range_fderiv_prodMk_const_iff (c : F) (x : E) (v : E × F) :
+    v ∈ (fderiv 𝕜 (fun w ↦ (w, c)) x).toLinearMap.range ↔ v.2 = 0 := by
+  rw [range_fderiv_prodMk_const, LinearMap.mem_ker, LinearMap.snd_apply]
 
 /-- The derivative of a product map `Prod.map f g` at `p` is surjective when `f` and `g` are
 differentiable at `p.1` and `p.2` with surjective derivatives there. -/
