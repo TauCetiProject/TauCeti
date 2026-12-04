@@ -100,24 +100,23 @@ private theorem polynomialCrossing_braid_left (F : I → I → MvPolynomial (Fin
     LinearMap.neg_apply, map_neg, map_mul, rename_rename, Matrix.vecCons, Fin.comp_cons,
     Matrix.empty_eq]
   simp only [Equiv.swap_apply_right, Equiv.swap_apply_of_ne_of_ne hac.symm hbc.symm]
-  -- Clear the single equal-colour crossing; the remaining variable permutations braid.
-  apply neg_injective
-  apply (isRegular_X_sub_X (R := k) hbc).left
-  dsimp only
-  have hd := X_sub_X_mul_demazure hbc
-    (rename ![b, a] (F i j) * (rename ![c, a] (F i j) *
-      rename (Equiv.swap a b) (rename (Equiv.swap b c) f)))
-  have he := congrArg (fun g : MvPolynomial σ k =>
-    rename (Equiv.swap a b) (rename (Equiv.swap b c) g))
-    (X_sub_X_mul_demazure hab f)
-  simp only [map_mul, map_sub, rename_rename, Matrix.vecCons, Fin.comp_cons, Matrix.empty_eq,
-    rename_X, Equiv.swap_apply_left, Equiv.swap_apply_right,
-    Equiv.swap_apply_of_ne_of_ne hab hac] at hd he
-  simp only [Equiv.swap_apply_of_ne_of_ne hac.symm hbc.symm] at he
-  simp only [← Equiv.Perm.coe_mul, ← mul_assoc, swap_braid hab hbc.symm] at hd he ⊢
-  -- Renaming expands tuple notation to Fin.cons; normalize both forms before ring arithmetic.
-  linear_combination (norm := (simp only [Matrix.vecCons]; ring))
-    hd - rename ![b, a] (F i j) * rename ![c, a] (F i j) * he
+  -- The product is invariant under the equal-colour swap, so it passes through Demazure.
+  have hp : rename (Equiv.swap b c)
+      (rename ![b, a] (F i j) * rename ![c, a] (F i j)) =
+      rename ![b, a] (F i j) * rename ![c, a] (F i j) := by
+    simp only [map_mul, rename_rename, Matrix.vecCons, Fin.comp_cons, Matrix.empty_eq,
+      Equiv.swap_apply_left, Equiv.swap_apply_right,
+      Equiv.swap_apply_of_ne_of_ne hab hac]
+    exact mul_comm _ _
+  simp only [Matrix.vecCons] at hp
+  simp only [mul_neg, neg_inj, ← mul_assoc]
+  rw [demazure_mul_of_rename_eq hbc hp]
+  congr 1
+  symm
+  simpa only [Equiv.Perm.coe_mul, Function.comp_apply, Equiv.swap_apply_left,
+    Equiv.swap_apply_right, Equiv.swap_apply_of_ne_of_ne hab hac,
+    Equiv.swap_apply_of_ne_of_ne hac.symm hbc.symm] using
+    rename_demazure hab (Equiv.swap a b * Equiv.swap b c) f
 
 private theorem polynomialCrossing_braid_right (F : I → I → MvPolynomial (Fin 2) k)
     {i j : I} (hij : i ≠ j) (f : MvPolynomial σ k) :
@@ -131,23 +130,23 @@ private theorem polynomialCrossing_braid_right (F : I → I → MvPolynomial (Fi
     LinearMap.neg_apply, map_neg, map_mul, rename_rename, Matrix.vecCons, Fin.comp_cons,
     Matrix.empty_eq]
   simp only [Equiv.swap_apply_left, Equiv.swap_apply_of_ne_of_ne hab hac]
-  -- Clear the single equal-colour crossing; the remaining variable permutations braid.
-  apply neg_injective
-  apply (isRegular_X_sub_X (R := k) hab).left
-  dsimp only
-  have hd := X_sub_X_mul_demazure hab
-    (rename ![c, b] (F i j) * (rename ![c, a] (F i j) *
-      rename (Equiv.swap b c) (rename (Equiv.swap a b) f)))
-  have he := congrArg (fun g : MvPolynomial σ k =>
-    rename (Equiv.swap b c) (rename (Equiv.swap a b) g))
-    (X_sub_X_mul_demazure hbc f)
-  simp only [map_mul, map_sub, rename_rename, Matrix.vecCons, Fin.comp_cons, Matrix.empty_eq,
-    rename_X, Equiv.swap_apply_left, Equiv.swap_apply_right,
-    Equiv.swap_apply_of_ne_of_ne hac.symm hbc.symm] at hd he
-  simp only [Equiv.swap_apply_of_ne_of_ne hab hac] at he
-  simp only [← Equiv.Perm.coe_mul, ← mul_assoc, swap_braid hab hbc.symm] at hd he ⊢
-  linear_combination (norm := (simp only [Matrix.vecCons]; ring))
-    hd - rename ![c, b] (F i j) * rename ![c, a] (F i j) * he
+  -- The product is invariant under the equal-colour swap, so it passes through Demazure.
+  have hp : rename (Equiv.swap a b)
+      (rename ![c, b] (F i j) * rename ![c, a] (F i j)) =
+      rename ![c, b] (F i j) * rename ![c, a] (F i j) := by
+    simp only [map_mul, rename_rename, Matrix.vecCons, Fin.comp_cons, Matrix.empty_eq,
+      Equiv.swap_apply_left, Equiv.swap_apply_right,
+      Equiv.swap_apply_of_ne_of_ne hac.symm hbc.symm]
+    exact mul_comm _ _
+  simp only [Matrix.vecCons] at hp
+  simp only [mul_neg, neg_inj, ← mul_assoc]
+  rw [demazure_mul_of_rename_eq hab hp]
+  congr 1
+  symm
+  simpa only [Equiv.Perm.coe_mul, Function.comp_apply, Equiv.swap_apply_left,
+    Equiv.swap_apply_right, Equiv.swap_apply_of_ne_of_ne hab hac,
+    Equiv.swap_apply_of_ne_of_ne hac.symm hbc.symm] using
+    rename_demazure hbc (Equiv.swap b c * Equiv.swap a b) f
 
 private theorem polynomialCrossing_braid_outer (F : I → I → MvPolynomial (Fin 2) k)
     (Q : I → I → MvPolynomial (Fin 2) k) {i j : I} (hij : i ≠ j)
