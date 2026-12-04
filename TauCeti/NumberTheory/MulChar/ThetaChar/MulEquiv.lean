@@ -44,8 +44,6 @@ of `k` the unique unit `x_χ ∈ kˣ` whose `thetaChar` restricts to `χ` on `k`
 * `MulChar.coe_thetaCharMulEquiv_symm`: `⇑(T.thetaCharMulEquiv hT).symm = ⇑T.thetaCharHom`.
 * `MulChar.thetaCharHom_thetaCharMulEquiv`, `MulChar.thetaCharMulEquiv_thetaCharHom`: round-trip
   cancellation between `T.thetaCharHom` and `T.thetaCharMulEquiv hT`.
-* `MulChar.thetaCharMulEquiv_symm_apply`: `(T.thetaCharMulEquiv hT).symm a y =
-  T.thetaChar (|k| - 1) (algebraMap k K a) (algebraMap k K y)`.
 * `MulChar.thetaChar_thetaCharMulEquiv`:
   `T.thetaChar (|k| - 1) (algebraMap k K (T.thetaCharMulEquiv hT χ)) (algebraMap k K y) = χ y`
   for every `y ∈ k`.
@@ -160,14 +158,6 @@ theorem thetaCharMulEquiv_thetaCharHom (hT : ∀ x : kˣ, T (algebraMap k K x) =
     T.thetaCharMulEquiv hT (T.thetaCharHom a) = a := by
   simpa only [coe_thetaCharMulEquiv_symm] using (T.thetaCharMulEquiv hT).apply_symm_apply a
 
-/-- Evaluating `(T.thetaCharMulEquiv hT).symm a` at `y ∈ k` gives
-`T.thetaChar (|k| - 1) (algebraMap k K a) (algebraMap k K y)`. -/
-theorem thetaCharMulEquiv_symm_apply (hT : ∀ x : kˣ, T (algebraMap k K x) = 1 → x = 1)
-    (a : kˣ) (y : k) :
-    (T.thetaCharMulEquiv hT).symm a y =
-      T.thetaChar (Nat.card k - 1) (algebraMap k K a) (algebraMap k K y) := by
-  simp
-
 /-- Every multiplicative character `χ` of `k` is the restriction of
 `T.thetaChar (|k| - 1) (algebraMap k K (T.thetaCharMulEquiv hT χ))` to `k`. -/
 @[simp]
@@ -175,8 +165,7 @@ theorem thetaChar_thetaCharMulEquiv (hT : ∀ x : kˣ, T (algebraMap k K x) = 1 
     (χ : MulChar k ℂ) (y : k) :
     T.thetaChar (Nat.card k - 1) (algebraMap k K (T.thetaCharMulEquiv hT χ)) (algebraMap k K y) =
       χ y := by
-  rw [← T.thetaCharMulEquiv_symm_apply hT]
-  exact DFunLike.congr_fun ((T.thetaCharMulEquiv hT).symm_apply_apply χ) y
+  rw [← T.thetaCharHom_apply, T.thetaCharHom_thetaCharMulEquiv hT]
 
 /-- If `χ ^ m = 1`, then `(T.thetaCharMulEquiv hT χ : k) ^ m = 1`. -/
 theorem thetaCharMulEquiv_pow_eq_one {T : MulChar K ℂ}
