@@ -31,7 +31,7 @@ variable {K E F : Type*} [Field K] [IsAlgClosed K] [AddCommGroup E] [Module K E]
 
 /-- Let `X : E →ₗ[K] F` be a nonzero linear map from a finite-dimensional space over an
 algebraically closed field, with `A (X w) = X (B w) + z • X w` for all `w`. Then `z = a - b` for
-an eigenvalue `a` of `A` and an eigenvalue `b` of `B`. -/
+spectral values `a` of `A` and `b` of `B`. -/
 theorem exists_sub_mem_spectrum_of_intertwining (A : End K F) (B : End K E) (X : E →ₗ[K] F)
     {z : K} (hX : X ≠ 0) (h : ∀ w, A (X w) = X (B w) + z • X w) :
     ∃ a ∈ spectrum K A, ∃ b ∈ spectrum K B, z = a - b := by

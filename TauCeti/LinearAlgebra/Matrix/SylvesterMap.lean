@@ -27,8 +27,8 @@ empty and the map is bijective.
 
 The inclusion of the spectrum in the set of differences rests on an abstract statement: if a
 nonzero linear map `X : E → F` from a finite-dimensional space satisfies `A ∘ X = X ∘ B + z • X`,
-then `z = a - b` for eigenvalues `a` of `A` and `b` of `B`. The reverse inclusion uses the rank-one
-matrices `u vᵀ` built from a right eigenvector `u` of `A` and a left eigenvector `v` of `B`.
+then `z = a - b` for spectral values `a` of `A` and `b` of `B`. The reverse inclusion uses the
+rank-one matrices `u vᵀ` built from right and left eigenvectors of `A` and `B`, respectively.
 
 ## Main results
 
