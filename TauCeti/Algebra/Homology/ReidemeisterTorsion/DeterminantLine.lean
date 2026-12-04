@@ -53,7 +53,9 @@ of `c₀ ⊗ c₁^*` is the torsion `HomologicalComplex.parityTorsion` of the ba
 multiplication by `a` from the odd to the even degree has torsion `a⁻¹`. Unlike the torsion, which
 is `0` on a complex that is not acyclic, the readout is an isomorphism for every complex; it is the
 determinant-line refinement of the torsion of two-periodic complexes such as Floer–Novikov
-complexes.
+complexes. It is natural: an isomorphism of two-periodic complexes intertwines the readouts with
+the isomorphisms of determinant lines it induces on the terms and on the homology
+(`HomologicalComplex.parityDetLineEquiv_congr`).
 
 A bounded `ℤ`-graded complex `C` of finite-dimensional spaces, vanishing outside a finite set `S`
 of degrees, has a determinant readout too. Its parity fold `ChainComplex.parityFold C S` is the
@@ -82,6 +84,8 @@ the orders of those bases and on the dimensions of the boundaries
   boundaries, homology representatives and lifts.
 * `HomologicalComplex.parityDetLineEquiv_tmul_eq_parityTorsion_smul`: on an acyclic complex, the
   readout of the chain bases is the torsion.
+* `HomologicalComplex.parityDetLineEquiv_congr`: naturality of the readout under isomorphisms of
+  complexes.
 * `ChainComplex.parityFoldDetLineEquiv_tmul_eq_reidemeisterTorsion_smul_or_eq_neg_smul`: on an
   acyclic bounded complex, the readout of the chain bases is the Reidemeister torsion up to sign.
 
@@ -486,6 +490,63 @@ theorem parityDetLineEquiv_tmul_eq_parityTorsion_smul (h : C.Acyclic) {n : ZMod 
   have hB₀ := torsionBracket_ne_zero c prev_zmod_two_zero next_zmod_two_zero (h 0) b₀ b₁ s₀ hs₀
   rw [parityTorsion_eq h b₀ b₁ s₀ hs₀ s₁ hs₁, mul_comm, ← smul_smul, eq_inv_smul_iff₀ hB₀]
   exact key
+
+/-! ### Naturality -/
+
+section Naturality
+
+variable {C' : HomologicalComplex (ModuleCat K) (ComplexShape.up (ZMod 2))}
+  [FiniteDimensional K (C'.X 0)] [FiniteDimensional K (C'.X 1)] (e : C ≅ C')
+
+/-- Naturality of `evenFourTermEquiv` under an isomorphism of complexes. -/
+private theorem evenFourTermEquiv_congr (t : detLine K (C.X 0) ⊗[K] Dual K (detLine K (C.X 1))) :
+    evenFourTermEquiv C' (TensorProduct.congr (Hom.isoApp e 0).toLinearEquiv.detLineCongr
+        (Hom.isoApp e 1).toLinearEquiv.detLineCongr.symm.dualMap t) =
+      TensorProduct.congr (cyclesMapIso e 0).toLinearEquiv.detLineCongr
+        (opcyclesMapIso e 1).toLinearEquiv.detLineCongr.symm.dualMap (evenFourTermEquiv C t) :=
+  detLineFourTermEquiv_congr _ _ _ _ _ _ _ _ _ _ _ _
+    (LinearMap.ext fun x ↦ ConcreteCategory.congr_hom (cyclesMap_i e.hom 0) x)
+    (LinearMap.ext fun x ↦ ConcreteCategory.congr_hom (e.hom.comm 0 1) x)
+    (LinearMap.ext fun x ↦ (ConcreteCategory.congr_hom (p_opcyclesMap e.hom 1) x).symm) t
+
+/-- Naturality of `oddFourTermEquiv` under an isomorphism of complexes. -/
+private theorem oddFourTermEquiv_congr
+    (t : detLine K (C.opcycles 1) ⊗[K] Dual K (detLine K (C.cycles 0))) :
+    oddFourTermEquiv C' (TensorProduct.congr (opcyclesMapIso e 1).toLinearEquiv.detLineCongr
+        (cyclesMapIso e 0).toLinearEquiv.detLineCongr.symm.dualMap t) =
+      TensorProduct.congr (homologyMapIso e 1).toLinearEquiv.detLineCongr
+        (homologyMapIso e 0).toLinearEquiv.detLineCongr.symm.dualMap (oddFourTermEquiv C t) :=
+  detLineFourTermEquiv_congr _ _ _ _ _ _ _ _ _ _ _ _
+    (LinearMap.ext fun x ↦ ConcreteCategory.congr_hom (homologyι_naturality e.hom 1) x)
+    (LinearMap.ext fun x ↦ ConcreteCategory.congr_hom (opcyclesToCycles_naturality e.hom 1 0) x)
+    (LinearMap.ext fun x ↦ (ConcreteCategory.congr_hom (homologyπ_naturality e.hom 0) x).symm) t
+
+/-- **Naturality of the determinant readout.** An isomorphism `e : C ≅ C'` of two-periodic
+complexes intertwines their determinant readouts with the isomorphisms of determinant lines that
+`e` induces on the terms and on the homology. -/
+theorem parityDetLineEquiv_congr (t : detLine K (C.X 0) ⊗[K] Dual K (detLine K (C.X 1))) :
+    C'.parityDetLineEquiv (TensorProduct.congr (Hom.isoApp e 0).toLinearEquiv.detLineCongr
+        (Hom.isoApp e 1).toLinearEquiv.detLineCongr.symm.dualMap t) =
+      TensorProduct.congr (homologyMapIso e 0).toLinearEquiv.detLineCongr
+        (homologyMapIso e 1).toLinearEquiv.detLineCongr.symm.dualMap (C.parityDetLineEquiv t) := by
+  rw [parityDetLineEquiv_apply, parityDetLineEquiv_apply, evenFourTermEquiv_congr,
+    dualFlipEquiv_congr]
+  generalize dualFlipEquiv K _ _ (evenFourTermEquiv C t) = φ
+  -- The inverse transpose of the odd four-term isomorphism is natural, since the isomorphism is.
+  have hodd : (oddFourTermEquiv C').symm.dualMap ((TensorProduct.congr
+      (opcyclesMapIso e 1).toLinearEquiv.detLineCongr
+      (cyclesMapIso e 0).toLinearEquiv.detLineCongr.symm.dualMap).symm.dualMap φ) =
+      (TensorProduct.congr (homologyMapIso e 1).toLinearEquiv.detLineCongr
+        (homologyMapIso e 0).toLinearEquiv.detLineCongr.symm.dualMap).symm.dualMap
+        ((oddFourTermEquiv C).symm.dualMap φ) := by
+    refine LinearMap.ext fun y ↦ ?_
+    simp only [LinearEquiv.dualMap_apply]
+    congr 1
+    rw [LinearEquiv.symm_apply_eq, LinearEquiv.symm_apply_eq, oddFourTermEquiv_congr,
+      LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply]
+  rw [hodd, LinearEquiv.symm_apply_eq, dualFlipEquiv_congr, LinearEquiv.apply_symm_apply]
+
+end Naturality
 
 end HomologicalComplex
 
