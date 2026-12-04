@@ -56,55 +56,6 @@ theorem fkPartition_def [Fintype E(G)] (Q : R) (v : E(G) → R) :
         ∏ e ∈ A, v e := by
   rw [fkPartition]
 
-/-- Assigning colours to the components of a spanning edge restriction is equivalent to
-colouring all vertices so that each retained edge is monochromatic. The forward map
-gives each vertex the colour of its connected component. -/
-def restrictComponentColoringEquiv (G : Graph V E) (A : Set E(G)) (C : Type*) :
-    ((G.restrict (Subtype.val '' A)).toSimpleGraph.ConnectedComponent → C) ≃
-      { σ : V(G) → C // ∀ e ∈ A, ∀ x y : V(G), G.IsLink e x y → σ x = σ y } := by
-  let H := G.restrict (Subtype.val '' A)
-  have hAdj {σ : V(G) → C}
-      (hσ : ∀ e ∈ A, ∀ x y : V(G), G.IsLink e x y → σ x = σ y)
-      {x y : V(G)} (hxy : H.toSimpleGraph.Adj x y) : σ x = σ y := by
-    obtain ⟨e, he⟩ := hxy.2
-    have he' : e ∈ Subtype.val '' A ∧ G.IsLink e x y := by
-      simpa only [H, restrict_isLink] using he
-    obtain ⟨⟨⟨f, hf⟩, hfA, rfl⟩, hlink⟩ := he'
-    exact hσ ⟨f, hf⟩ hfA x y hlink
-  refine
-    { toFun := fun c ↦ ⟨c ∘ H.toSimpleGraph.connectedComponentMk, ?_⟩
-      invFun := fun σ ↦ SimpleGraph.ConnectedComponent.lift σ.val ?_
-      left_inv := ?_
-      right_inv := ?_ }
-  · intro e he x y hxy
-    by_cases h : x = y
-    · rw [h]
-    · have hmem : (e : E) ∈ Subtype.val '' A := ⟨e, he, rfl⟩
-      have hlink : H.IsLink e x y := by
-        simpa only [H, restrict_isLink] using And.intro hmem hxy
-      have hadj : H.toSimpleGraph.Adj x y := ⟨h, ⟨e, hlink⟩⟩
-      exact congrArg c (SimpleGraph.ConnectedComponent.connectedComponentMk_eq_of_adj hadj)
-  · intro x y w hp
-    clear hp
-    induction w with
-    | nil => rfl
-    | cons h _ ih => exact (hAdj σ.property h).trans ih
-  · intro c
-    funext d
-    induction d using SimpleGraph.ConnectedComponent.ind with
-    | h x => exact SimpleGraph.ConnectedComponent.lift_mk
-  · intro σ
-    exact Subtype.ext (funext fun _ ↦ rfl)
-
-/-- The colouring induced by a component colouring evaluates at the vertex's component. -/
-@[simp]
-theorem restrictComponentColoringEquiv_apply (G : Graph V E) (A : Set E(G)) {C : Type*}
-    (c : (G.restrict (Subtype.val '' A)).toSimpleGraph.ConnectedComponent → C) (x : V(G)) :
-    (G.restrictComponentColoringEquiv A C c).val x =
-      c ((G.restrict (Subtype.val '' A)).toSimpleGraph.connectedComponentMk x) := by
-  rw [restrictComponentColoringEquiv]
-  rfl
-
 /-- The Potts partition function equals the Fortuin–Kasteleyn partition function with
 component weight the number of colours, including when there are no colours. -/
 theorem pottsPartition_eq_fkPartition [Fintype V(G)] [Fintype E(G)] (q : ℕ) (v : E(G) → R) :
@@ -140,7 +91,7 @@ theorem pottsPartition_eq_fkPartition [Fintype V(G)] [Fintype E(G)] (q : ℕ) (v
   have hcard : Nat.card (Subtype P) =
       q ^ (G.restrict (Subtype.val '' (A : Set E(G)))).componentCount := by
     have : Finite V(G.restrict (Subtype.val '' (A : Set E(G)))) :=
-      (inferInstance : Finite V(G))
+      by rw [vertexSet_restrict]; infer_instance
     rw [← Nat.card_congr (G.restrictComponentColoringEquiv (A : Set E(G)) (Fin q)),
       Nat.card_fun, Nat.card_fin, componentCount_eq_natCard_toSimpleGraph]
   simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← Nat.card_eq_fintype_card,
