@@ -75,7 +75,7 @@ theorem preserves_toMatrix_iff (f : (A ⊗[R] L) →ₗ[A] (A ⊗[R] L)) :
 
 /-- Membership in the bracket stabilizer means that the basis linear automorphism preserves
 the Lie bracket on the scalar extension. -/
-@[simp↓] theorem mem_hopfIdealPointsSubgroup_iff (g : Matrix.GeneralLinearGroup (Fin n) A) :
+@[simp↓ high] theorem mem_hopfIdealPointsSubgroup_iff (g : Matrix.GeneralLinearGroup (Fin n) A) :
     g ∈ GeneralLinear.hopfIdealPointsSubgroup n
         (ConstantMultiplication.definingHopfIdeal R n (bracketMatrix b)) A ↔
     ∀ x y, (b.baseChange A).matrixLinearEquiv g ⁅x, y⁆ =
