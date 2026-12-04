@@ -89,13 +89,42 @@ theorem youngPermutationModuleBaseChangeEquiv_symm_basis
   apply (youngPermutationModuleBaseChangeEquiv h (shapePartition μ)).injective
   simp
 
-/-- The Young specialization equivalence intertwines the Hecke action on pure tensors. -/
-theorem youngPermutationModuleBaseChangeEquiv_tmul_smul {n : ℕ} (ν : n.Partition)
-    (s : S) (a : TypeAHeckeAlgebra R q n) (v : youngPermutationModule q ν) :
-    youngPermutationModuleBaseChangeEquiv h ν (s ⊗ₜ[R] (a • v)) =
-      map n h a • youngPermutationModuleBaseChangeEquiv h ν (s ⊗ₜ[R] v) := by
+/-- The extended Young-module inclusion agrees with the module equivalence and the algebra
+base-change equivalence on every tensor. -/
+theorem coe_youngPermutationModuleBaseChangeEquiv {n : ℕ} (ν : n.Partition)
+    (z : S ⊗[R] youngPermutationModule q ν) :
+    (youngPermutationModuleBaseChangeEquiv h ν z : TypeAHeckeAlgebra S q' n) =
+      algebraTensorAlgEquiv n h
+        (((youngPermutationModule q ν).subtype.restrictScalars R).baseChange S z) := by
+  induction z using TensorProduct.inductionOn with
+  | tmul s v =>
+    simp only [coe_youngPermutationModuleBaseChangeEquiv_tmul, LinearMap.baseChange_tmul,
+      LinearMap.restrictScalars_apply, Submodule.subtype_apply, algebraTensorAlgEquiv_tmul]
+  | add x y hx hy => simp only [map_add, Submodule.coe_add, hx, hy]
+
+/-- The Young specialization equivalence intertwines the scalar-extended Hecke action on
+all tensors. -/
+theorem youngPermutationModuleBaseChangeEquiv_baseChange_lsmul {n : ℕ} (ν : n.Partition)
+    (a : TypeAHeckeAlgebra R q n) (z : S ⊗[R] youngPermutationModule q ν) :
+    youngPermutationModuleBaseChangeEquiv h ν
+        ((Algebra.lsmul R R (youngPermutationModule q ν) a).baseChange S z) =
+      map n h a • youngPermutationModuleBaseChangeEquiv h ν z := by
+  let e := LinearEquiv.baseChange R S _ _
+    ((LinearEquiv.ofEq _ _ (youngPermutationModule_def q ν)).restrictScalars R)
+  have he : e ((Algebra.lsmul R R (youngPermutationModule q ν) a).baseChange S z) =
+      (Algebra.lsmul R R
+        (permutationModule (q := q) (permCoxeterSystem n) (youngParabolicSet ν)) a).baseChange S
+          (e z) := by
+    induction z using TensorProduct.inductionOn with
+    | tmul s v =>
+      simp only [e, LinearMap.baseChange_tmul, LinearEquiv.baseChange_tmul,
+        LinearEquiv.restrictScalars_apply, Algebra.lsmul_apply]
+      -- Equality transport changes only membership proofs, so it preserves the Hecke action.
+      congr 1
+    | add x y hx hy => simp only [map_add, hx, hy]
   apply Subtype.ext
-  simp only [coe_youngPermutationModuleBaseChangeEquiv_tmul, Submodule.coe_smul,
-    smul_eq_mul, map_mul, mul_smul_comm]
+  simp only [youngPermutationModuleBaseChangeEquiv, LinearEquiv.trans_apply,
+    LinearEquiv.restrictScalars_apply, LinearEquiv.coe_ofEq_apply, Submodule.coe_smul]
+  rw [he, permutationModuleBaseChangeEquiv_baseChange_lsmul, Submodule.coe_smul]
 
 end TauCeti.TypeAHeckeAlgebra

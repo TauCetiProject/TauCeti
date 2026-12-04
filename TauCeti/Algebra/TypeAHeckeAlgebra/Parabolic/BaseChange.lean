@@ -60,7 +60,9 @@ noncomputable def permutationModuleMap :
 /-- The underlying algebra element is the usual coefficient-change map. -/
 @[simp]
 theorem coe_permutationModuleMap (v : permutationModule (q := q) cs J) :
-    (permutationModuleMap cs J h v : TypeAHeckeAlgebra S q' n) = map n h v := (rfl)
+    (permutationModuleMap cs J h v : TypeAHeckeAlgebra S q' n) = map n h v := by
+  -- The restrictions only attach membership proofs; both underlying functions are `map n h`.
+  rfl
 
 /-- Coefficient change preserves the integral minimal-coset basis. -/
 @[simp]
@@ -100,7 +102,9 @@ scalar tensor factor. -/
 theorem permutationModuleBaseChangeEquiv_tmul (s : S)
     (v : permutationModule (q := q) cs J) :
     permutationModuleBaseChangeEquiv cs J h (s ⊗ₜ[R] v) =
-      s • permutationModuleMap cs J h v := (rfl)
+      s • permutationModuleMap cs J h v := by
+  simp only [permutationModuleBaseChangeEquiv, LinearEquiv.ofBijective_apply,
+    LinearMap.liftBaseChange_tmul]
 
 /-- The inverse equivalence recovers the pure tensor of each coset basis vector. -/
 @[simp]
@@ -129,11 +133,11 @@ theorem coe_permutationModuleBaseChangeEquiv
 
 /-- The inclusion of the permutation module remains injective after arbitrary coefficient
 extension. Flatness of `S` over `R` is not needed. -/
-theorem injective_baseChange_permutationModule_subtype :
+theorem baseChange_permutationModule_subtype_injective :
     Function.Injective
       (((permutationModule (q := q) cs J).subtype.restrictScalars R).baseChange S) := by
   let qS : Sˣ := Units.map (algebraMap R S) q
-  have hs : algebraMap R S q = (qS : S) := rfl
+  have hs : algebraMap R S q = (qS : S) := (Units.coe_map _ _).symm
   intro x y hxy
   apply (permutationModuleBaseChangeEquiv cs J hs).injective
   apply Subtype.ext
