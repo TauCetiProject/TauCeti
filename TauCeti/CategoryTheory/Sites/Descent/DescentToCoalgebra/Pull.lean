@@ -24,7 +24,9 @@ functor `toDescentDataAsCoalgebra` from the fibre over `S`
 (`DescentDataAsCoalgebra.toDescentDataAsCoalgebraCompPullFunctorIso`): pulling the coalgebra of
 `M` back is the coalgebra of `p^* M`. The case `p = 𝟙 S` is refinement of a family. Up to
 isomorphism the pullback does not depend on the chosen squares
-(`DescentDataAsCoalgebra.pullFunctorIso`), and families generating the same sieve have equivalent
+(`DescentDataAsCoalgebra.pullFunctorIso`), it is compatible with identities and composition
+(`DescentDataAsCoalgebra.pullFunctorIdIso`, `DescentDataAsCoalgebra.pullFunctorCompIso`), and
+families generating the same sieve have equivalent
 categories of coalgebras, compatibly with `toDescentDataAsCoalgebra`
 (`DescentDataAsCoalgebra.exists_equivalence_of_sieve_eq`).
 
@@ -35,7 +37,7 @@ The file transports Mathlib's `DescentData.pullFunctor`,
 
 public section
 
-universe t t' v' v u' u
+universe t t' t'' v' v u' u
 
 namespace CategoryTheory.Pseudofunctor.DescentDataAsCoalgebra
 
@@ -135,6 +137,32 @@ lemma pullFunctorIso_inv_app_hom {β : ι' → ι} {p'' : ∀ j, X' j ⟶ X (β 
     ((pullFunctorIso F hBC w w').inv.app K).hom j =
       ((DescentData.pullFunctorIso (F.comp Adj.forget₁) w w').inv.app
         ((coalgebraToDescent F f).obj K)).hom j := (rfl)
+
+variable (S f) in
+/-- Pullback of coalgebras along identities is isomorphic to the identity. Transported from
+`DescentData.pullFunctorIdIso`. -/
+noncomputable def pullFunctorIdIso :
+    pullFunctor F hBC (p := 𝟙 S) (p' := fun _ ↦ 𝟙 _) (f' := f) (w := by simp) ≅
+      𝟭 (F.DescentDataAsCoalgebra f) :=
+  Functor.isoWhiskerLeft _ (Functor.isoWhiskerRight
+      (DescentData.pullFunctorIdIso (F.comp Adj.forget₁) S) _ ≪≫ Functor.leftUnitor _) ≪≫
+    (descentToCoalgebraEquivalence F hBC f).counitIso
+
+/-- The composition of two pullbacks of coalgebras is isomorphic to the pullback along the
+composite squares. Transported from `DescentData.pullFunctorCompIso`. -/
+noncomputable def pullFunctorCompIso
+    {S'' : C} {q : S'' ⟶ S'} {ι'' : Type t''} {X'' : ι'' → C} {f'' : ∀ k, X'' k ⟶ S''}
+    {β : ι'' → ι'} {q' : ∀ k, X'' k ⟶ X' (β k)} (w' : ∀ k, q' k ≫ f' (β k) = f'' k ≫ q)
+    (r : S'' ⟶ S) {r' : ∀ k, X'' k ⟶ X (α (β k))}
+    (hr : q ≫ p = r) (hr' : ∀ k, q' k ≫ p' (β k) = r' k) :
+    pullFunctor F hBC w ⋙ pullFunctor F hBC w' ≅
+      pullFunctor F hBC (p := r) (α := α ∘ β) (p' := r') (fun k ↦ by
+        dsimp
+        rw [← hr', Category.assoc, w, reassoc_of% w', hr]) :=
+  Functor.associator _ _ _ ≪≫ Functor.isoWhiskerLeft _ (Functor.associator _ _ _ ≪≫
+    Functor.isoWhiskerLeft _ ((descentToCoalgebraEquivalence F hBC f').funInvIdAssoc _) ≪≫
+    (Functor.associator _ _ _).symm ≪≫ Functor.isoWhiskerRight
+      (DescentData.pullFunctorCompIso (F.comp Adj.forget₁) w w' r hr hr') _)
 
 include hBC in
 /-- Families generating the same sieve have equivalent categories of coalgebras, compatibly with
