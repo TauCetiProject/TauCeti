@@ -9,7 +9,6 @@ public import Mathlib.GroupTheory.Perm.Cycle.Concrete
 public import TauCeti.RepresentationTheory.BrauerCharacter.Permutation
 public import TauCeti.RepresentationTheory.Symmetric.Standard
 public import TauCeti.RepresentationTheory.Symmetric.Three.Endomorphism
-import Mathlib.Algebra.Field.ZMod
 
 /-!
 # Examples: the Brauer character of `Ind_1^{S₃}(1)` at `p = 2`

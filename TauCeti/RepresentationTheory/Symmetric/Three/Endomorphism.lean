@@ -12,12 +12,13 @@ public import TauCeti.RepresentationTheory.Symmetric.Standard
 # Endomorphisms of the standard representation of `S₃`
 
 Let `V₃ = {(z₀, z₁, z₂) : z₀ + z₁ + z₂ = 0}` be the standard representation
-`TauCeti.standardRepresentation k (Fin 3)` of `S₃` over a field `k`. Every endomorphism of `V₃`
-as a representation is a scalar (`TauCeti.exists_eq_smul_id_standardRepresentation_fin_three`),
-so the space of such endomorphisms is one-dimensional
-(`TauCeti.finrank_intertwiningMap_standardRepresentation_fin_three`). This holds in every
-characteristic, including `3`, where `V₃` is reducible, and `2`, where `𝔽₂` does not contain a
-primitive cube root of unity.
+`TauCeti.standardRepresentation k (Fin 3)` of `S₃` over a commutative ring `k`. Every
+endomorphism of `V₃` as a representation is a scalar
+(`TauCeti.exists_eq_smul_id_standardRepresentation_fin_three`), so over a nontrivial `k` the
+space of such endomorphisms is one-dimensional
+(`TauCeti.finrank_intertwiningMap_standardRepresentation_fin_three`). Over a field this holds
+in every characteristic, including `3`, where `V₃` is reducible, and `2`, where `𝔽₂` does not
+contain a primitive cube root of unity.
 
 The proof uses only the transpositions `t = (0 1)` and `(1 2)`. A vector of `V₃` negated by `t`
 is a multiple of `u = δ₀ - δ₁`: negation by `t` swaps and negates the first two coordinates and
@@ -43,7 +44,7 @@ open MonoidAlgebra Representation
 
 namespace TauCeti
 
-variable {k : Type*} [Field k]
+variable {k : Type*} [CommRing k]
 
 /-- The coordinates of a vector of the standard representation of `S₃` sum to zero. -/
 private theorem coeff_add_coeff_add_coeff
@@ -111,7 +112,7 @@ private theorem eq_neg_smul_diffZeroOne_sub_smul
   fin_cases x <;> simp [h0]
 
 /-- **Every endomorphism of the standard representation of `S₃` is a scalar**, over every
-field. -/
+commutative ring. -/
 theorem exists_eq_smul_id_standardRepresentation_fin_three
     (f : IntertwiningMap (standardRepresentation k (Fin 3)) (standardRepresentation k (Fin 3))) :
     ∃ a : k, f = a • IntertwiningMap.id _ := by
@@ -128,24 +129,21 @@ theorem exists_eq_smul_id_standardRepresentation_fin_three
     IntertwiningMap.smul_apply]
   simp [smul_sub, smul_smul, mul_comm]
 
-/-- **The endomorphism ring of the standard representation of `S₃` is the field of scalars**,
-over every field: `a ↦ a • id` is a bijection from `k` onto the endomorphisms. -/
+/-- **The endomorphism ring of the standard representation of `S₃` is the ring of scalars**,
+over every commutative ring: `a ↦ a • id` is a bijection from `k` onto the endomorphisms. -/
 theorem bijective_algebraMap_intertwiningMap_standardRepresentation_fin_three :
     Function.Bijective (algebraMap k
       (IntertwiningMap (standardRepresentation k (Fin 3)) (standardRepresentation k (Fin 3)))) := by
-  have : Nontrivial
-      (IntertwiningMap (standardRepresentation k (Fin 3)) (standardRepresentation k (Fin 3))) :=
-    ⟨⟨IntertwiningMap.id _, 0, fun h ↦ by
-      have := congrArg (fun f : IntertwiningMap (standardRepresentation k (Fin 3))
-        (standardRepresentation k (Fin 3)) ↦ ((f diffZeroOne : MonoidAlgebra k (Fin 3))).coeff 0) h
-      simp [coe_diffZeroOne] at this⟩⟩
-  refine ⟨(algebraMap k _).injective, fun f ↦ ?_⟩
+  refine ⟨(injective_iff_map_eq_zero _).mpr fun a ha ↦ ?_, fun f ↦ ?_⟩
+  · have := congrArg (fun f : IntertwiningMap (standardRepresentation k (Fin 3))
+      (standardRepresentation k (Fin 3)) ↦ ((f diffZeroOne : MonoidAlgebra k (Fin 3))).coeff 0) ha
+    simpa [coe_diffZeroOne] using this
   obtain ⟨a, rfl⟩ := exists_eq_smul_id_standardRepresentation_fin_three f
   exact ⟨a, by ext; simp⟩
 
 /-- **The standard representation of `S₃` has a one-dimensional space of endomorphisms**, over
-every field. -/
-theorem finrank_intertwiningMap_standardRepresentation_fin_three :
+every nontrivial commutative ring. -/
+theorem finrank_intertwiningMap_standardRepresentation_fin_three [Nontrivial k] :
     Module.finrank k
       (IntertwiningMap (standardRepresentation k (Fin 3)) (standardRepresentation k (Fin 3))) =
       1 := by
@@ -154,8 +152,8 @@ theorem finrank_intertwiningMap_standardRepresentation_fin_three :
   exact Module.finrank_self k
 
 variable (k) in
-/-- **The endomorphism ring of the standard representation of `S₃` is the field of scalars**, as
-an isomorphism of `k`-algebras `a ↦ a • id`, over every field. -/
+/-- **The endomorphism ring of the standard representation of `S₃` is the ring of scalars**, as
+an isomorphism of `k`-algebras `a ↦ a • id`, over every commutative ring. -/
 noncomputable def endAlgEquivStandardRepresentationFinThree :
     k ≃ₐ[k] IntertwiningMap (standardRepresentation k (Fin 3)) (standardRepresentation k (Fin 3)) :=
   AlgEquiv.ofBijective (Algebra.ofId _ _)
