@@ -35,7 +35,8 @@ differential from `Kⱼ₊₁` factors through the differential to `Kⱼ₋₁`.
 map `Qⱼ ⟶ Kⱼ₋₁`, which therefore has a left inverse
 (`LinearMap.exists_leftInverse_of_surjective_comp`). Hence `K` is exact in degree `j`, and `Qⱼ₋₁`
 is a direct summand of `Kⱼ₋₁`. By descending induction from the top of `K`, the complex `K` is
-exact in degrees `> l` and `Qₗ` is finitely generated projective, so
+exact in degrees `> l` and `Qₗ` is finitely generated projective
+(`ChainComplex.exactAt_gt_and_finite_projective_opcycles_of_exactAt_linearYonedaObj`), so
 `ChainComplex.exists_homotopyEquiv_of_exactAt_gt` cuts off the upper end.
 
 ## Main results
@@ -43,6 +44,10 @@ exact in degrees `> l` and `Qₗ` is finitely generated projective, so
 * `ChainComplex.exists_homotopyEquiv_finite_projective_iff_exactAt_lt`: a bounded complex of
   finitely generated projective modules is exact in degrees `< k` if and only if it is homotopy
   equivalent to such a complex which vanishes in degrees `< k`.
+* `ChainComplex.exactAt_gt_and_finite_projective_opcycles_of_exactAt_linearYonedaObj`: a complex
+  bounded above, with finitely generated projective terms in degrees `≥ l`, whose dual is exact in
+  degrees `> l` is exact in degrees `> l`, and its opcycles in degree `l` are finitely generated
+  projective.
 * `ChainComplex.exists_homotopyEquiv_finite_projective_iff`: it is homotopy equivalent to such a
   complex concentrated in degrees `[k, l]` if and only if it is exact in degrees `< k` and its dual
   is exact in degrees `> l`.
@@ -107,12 +112,13 @@ private lemma exactAt_and_finite_projective_opcycles_sub_one
   let r : Retract (K.opcycles (j - 1)) (K.X (j - 1)) := ⟨σ.s, _, σ.s_g⟩
   exact ⟨hj, r.moduleFinite, r.moduleProjective⟩
 
-/-- If `K` has finitely generated projective terms and vanishes above `b`, and `Hom(K, R)` is exact
-in degrees `> l`, then `K` is exact in degrees `> l` and its opcycles in degree `l` are finitely
-generated projective. -/
-private lemma exactAt_and_finite_projective_opcycles (K : ChainComplex (ModuleCat.{u} R) ℤ)
-    [∀ i, Module.Finite R (K.X i)] [∀ i, Module.Projective R (K.X i)] {b : ℤ}
-    (hb : ∀ i, b < i → IsZero (K.X i)) (l : ℤ)
+/-- **The upper end from the dual.** Let `K` be a complex of modules which vanishes above `b` and
+whose terms in degrees `≥ l` are finitely generated projective. If the dual complex `Hom(K, R)` is
+exact in degrees `> l`, then `K` is exact in degrees `> l` and its opcycles `K.opcycles l`, the
+cokernel of the differential into degree `l`, are finitely generated projective. -/
+theorem exactAt_gt_and_finite_projective_opcycles_of_exactAt_linearYonedaObj
+    (K : ChainComplex (ModuleCat.{u} R) ℤ) {b : ℤ} (hb : ∀ i, b < i → IsZero (K.X i)) (l : ℤ)
+    (hP : ∀ i, l ≤ i → Module.Finite R (K.X i) ∧ Module.Projective R (K.X i))
     (hK : ∀ i, l < i → (K.linearYonedaObj ℤ (ModuleCat.of R R)).ExactAt i) :
     (∀ i, l < i → K.ExactAt i) ∧ Module.Finite R (K.opcycles l) ∧
       Module.Projective R (K.opcycles l) := by
@@ -124,6 +130,7 @@ private lemma exactAt_and_finite_projective_opcycles (K : ChainComplex (ModuleCa
   induction j, hj using Int.leInductionDown with
   | base =>
     intro _
+    obtain ⟨_, _⟩ := hP (max b l) (le_max_right _ _)
     have := K.isIso_pOpcycles (max b l + 1) (max b l) (by simp)
       ((hb _ (by lia)).eq_of_src _ _)
     let r : Retract (K.opcycles (max b l)) (K.X (max b l)) := .ofIso (asIso (K.pOpcycles _)).symm
@@ -131,6 +138,7 @@ private lemma exactAt_and_finite_projective_opcycles (K : ChainComplex (ModuleCa
   | pred j _ ih =>
     intro hl
     obtain ⟨hex, _, _⟩ := ih (by lia)
+    obtain ⟨_, _⟩ := hP (j - 1) hl
     obtain ⟨hj', h⟩ := K.exactAt_and_finite_projective_opcycles_sub_one j (hK j (by lia))
     refine ⟨fun i hi ↦ ?_, h⟩
     obtain rfl | hi := (show j ≤ i by lia).eq_or_lt
@@ -179,7 +187,8 @@ theorem exists_homotopyEquiv_finite_projective_iff (K : ChainComplex (ModuleCat.
     rw [linearYonedaObj_X]
     exact Functor.map_isZero _ (hL i (.inr hi)).op
   · rintro ⟨hk, hl⟩
-    obtain ⟨hex, -, _⟩ := K.exactAt_and_finite_projective_opcycles hb l hl
+    obtain ⟨hex, -, _⟩ := K.exactAt_gt_and_finite_projective_opcycles_of_exactAt_linearYonedaObj
+      hb l (fun i _ ↦ ⟨inferInstance, inferInstance⟩) hl
     obtain ⟨P, hP, hPK, ⟨eP⟩⟩ :=
       K.exists_homotopyEquiv_of_exactAt_gt l hex fun i _ ↦ inferInstance
     have (i : ℤ) : Module.Finite R (P.X i) := (hPK i).some.moduleFinite
