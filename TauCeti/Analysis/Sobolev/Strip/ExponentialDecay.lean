@@ -5,35 +5,44 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Sobolev.Cylinder.Parametrix
+public import TauCeti.Analysis.Sobolev.Strip.Cutoff
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 import TauCeti.Analysis.SpecialFunctions.Sqrt
 import TauCeti.MeasureTheory.Function.Holder
 
 /-!
-# Exponential decay for invertible first-order operators on the cylinder
+# Exponential decay for invertible first-order operators on the strip and the cylinder
 
-Let `1 ≤ p ≤ ∞` and let `D ξ = G (ξ, ∂s ξ, ∂t ξ)` be a first-order operator on the cylinder
-`ℝ × S¹` with an essentially bounded coefficient field `G`, realized from `W^{1,p}(ℝ × S¹, V)`
-(`TauCeti.CylinderSobolev.W1p V p`) to `Lᵖ(ℝ × S¹, W)` by `TauCeti.jetOperator p stripMeasure G`.
-This file proves that if `D` is an isomorphism of Banach spaces, it is also bounded below on the
-spaces with exponential weights `e^{κ(s)}` of small slope: there are `δ > 0` and `C` such that
+Let `1 ≤ p ≤ ∞` and let `S` be a space of sections `ξ : ℝ × ℝ → V` over the strip `ℝ × [0, 1]`
+with jets in `Lᵖ`, invariant under multiplication by `C²` functions of `s`
+(`TauCeti.StripSobolev.IsCutoffInvariant`), and let `jetClosure p S` be the closure of its jets,
+a Sobolev space `W^{1,p}`. The two examples are the strip with boundary values in two subspaces
+`F₀` and `F₁`, such as totally real or Lagrangian subspaces
+(`TauCeti.StripSobolev.W1p F₀ F₁ p`), and the cylinder `ℝ × S¹`
+(`TauCeti.CylinderSobolev.W1p V p`). Let `D ξ = G (ξ, ∂s ξ, ∂t ξ)` be a first-order operator with
+an essentially bounded coefficient field `G`, realized from `jetClosure p S` to
+`Lᵖ(ℝ × [0, 1], W)` by `TauCeti.jetOperator p stripMeasure G`. This file proves that if `D` is
+an isomorphism of Banach spaces, it is also bounded below on the spaces with exponential weights
+`e^{κ(s)}` of small slope: there are `δ > 0` and `C` such that
 
 `‖e^{κ} ξ‖_{Lᵖ} ≤ C ‖e^{κ} D ξ‖_{Lᵖ}`
 
 for every `ξ ∈ W^{1,p}` and every `C²` function `κ` bounded below with `|κ'| ≤ δ`, where on the
 left `ξ` stands for its whole jet `(ξ, ∂s ξ, ∂t ξ)`
-(`TauCeti.CylinderSobolev.exists_pos_forall_eLpNorm_exp_smul_le`). Both sides are taken in
+(`TauCeti.StripSobolev.exists_pos_forall_eLpNorm_exp_smul_le`). Both sides are taken in
 `ℝ≥0∞` and may be infinite.
 
 Taking `κ(s) = δ √(1 + (s - a)²)` gives the **exponential decay of the inverse**: if `D ξ`
 vanishes for `|s - a| > r`, then `‖e^{δ |s - a|} ξ‖_{Lᵖ} ≤ C e^{δ r} ‖D ξ‖_{Lᵖ}`
-(`TauCeti.CylinderSobolev.exists_pos_forall_eLpNorm_exp_mul_abs_smul_le`). Since
-`|s - a| ≥ |b - a| - 1` on `[b - 1, b + 1] × S¹`, the jet of `ξ` has `Lᵖ` norm at most
+(`TauCeti.StripSobolev.exists_pos_forall_eLpNorm_exp_mul_abs_smul_le`). Since
+`|s - a| ≥ |b - a| - 1` on `[b - 1, b + 1] × [0, 1]`, the jet of `ξ` has `Lᵖ` norm at most
 `C e^{δ} e^{-δ (|b - a| - r)} ‖D ξ‖_{Lᵖ}` there: the inverse of `D` has an exponentially decaying
-kernel. A typical `D` is the translation-invariant operator `∂s + J_t (∂t - S_t)` at a
-nondegenerate orbit, which is invertible on `W^{1,2}` for every `C²` loop of compatible structures
+kernel. Typical operators `D` are the Cauchy–Riemann operator `∂s + J ∂t` of the strip with
+boundary values in two transverse Lagrangian subspaces, invertible on `W^{1,2}`
+(`TauCeti.StripSobolev.isInvertible_cauchyRiemann`), and on the cylinder the
+translation-invariant operator `∂s + J_t (∂t - S_t)` at a nondegenerate orbit, which is invertible
+on `W^{1,2}` for every `C²` loop of compatible structures
 (`TauCeti.SymplecticForm.isInvertible_stationarySobolevOperator_of_compatible`).
 
 The argument conjugates `D` by the weight. Multiplication by `β = e^{-κ(s)}` preserves `W^{1,p}`
@@ -41,17 +50,17 @@ The argument conjugates `D` by the weight. Multiplication by `β = e^{-κ(s)}` p
 applied to `β ζ` is `β` times the operator of the coefficient field `G - κ'(s) G ∘ sSlot`, which
 differs from `G` by at most `δ ‖G‖_∞` in essential supremum. For `δ` small this perturbed
 operator is invertible with inverse at most twice that of `D`, uniformly in `κ`
-(`TauCeti.CylinderSobolev.isInvertible_jetOperator_add_comp_subtypeL_and_norm_inverse_le`).
+(`TauCeti.isInvertible_jetOperator_add_comp_subtypeL_and_norm_inverse_le`).
 Given `ξ` with `e^{κ} D ξ ∈ Lᵖ`, let `ζ` be the preimage of `e^{κ} D ξ` under the perturbed
 operator; then `D (β ζ) = D ξ`, so `ξ = β ζ` by injectivity of `D`, and `e^{κ} ξ` is `ζ` corrected
 by `κ' ζ` in the `s` slot.
 
 ## Main results
 
-* `TauCeti.CylinderSobolev.exists_pos_forall_eLpNorm_exp_smul_le`: an invertible first-order
-  operator on the cylinder is bounded below on the spaces with exponential weights of small
+* `TauCeti.StripSobolev.exists_pos_forall_eLpNorm_exp_smul_le`: an invertible first-order
+  operator on `jetClosure p S` is bounded below on the spaces with exponential weights of small
   slope, uniformly in the weight.
-* `TauCeti.CylinderSobolev.exists_pos_forall_eLpNorm_exp_mul_abs_smul_le`: exponential decay of
+* `TauCeti.StripSobolev.exists_pos_forall_eLpNorm_exp_mul_abs_smul_le`: exponential decay of
   the solution away from the support of the data.
 
 ## References
@@ -70,12 +79,11 @@ noncomputable section
 open MeasureTheory Set Filter
 open scoped ENNReal NNReal
 
-namespace TauCeti.CylinderSobolev
-
-open StripSobolev
+namespace TauCeti.StripSobolev
 
 variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
   [NormedAddCommGroup W] [NormedSpace ℝ W] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+  {S : Submodule ℝ (ℝ × ℝ → V)} [HasLpJets p S] [IsCutoffInvariant S]
 
 /-! ### Conjugation by an exponential weight -/
 
@@ -152,10 +160,10 @@ private theorem memLp_and_ae_norm_le {G : ℝ × ℝ → V × V × V →L[ℝ] W
 `e^{-κ(s)} ζ`, for a `C²` function `κ` bounded below with `κ'` bounded. -/
 private theorem coe_ae_eq_cutoffCoeff_exp_neg {G : ℝ × ℝ → V × V × V →L[ℝ] W}
     (hG : MemLp G ∞ stripMeasure)
-    (hD : Function.Injective ((jetOperator p stripMeasure G).comp (W1p V p).subtypeL))
+    (hD : Function.Injective ((jetOperator p stripMeasure G).comp (jetClosure p S).subtypeL))
     {κ : ℝ → ℝ} (hκ : ContDiff ℝ 2 κ) {m d : ℝ} (hm : ∀ s, m ≤ κ s)
     (hκ' : ∀ s, |deriv κ s| ≤ d)
-    (hP : MemLp (fun z ↦ -deriv κ z.1 • (G z).comp (sSlot V)) ∞ stripMeasure) {x ζ : W1p V p}
+    (hP : MemLp (fun z ↦ -deriv κ z.1 • (G z).comp (sSlot V)) ∞ stripMeasure) {x ζ : jetClosure p S}
     (h : jetOperator p stripMeasure (G + fun z ↦ -deriv κ z.1 • (G z).comp (sSlot V))
         (ζ : Lp (V × V × V) p stripMeasure) =ᵐ[stripMeasure]
       fun z ↦ Real.exp (κ z.1) •
@@ -176,8 +184,9 @@ private theorem coe_ae_eq_cutoffCoeff_exp_neg {G : ℝ × ℝ → V × V × V �
   have hβ : ContDiff ℝ 2 fun s ↦ Real.exp (-κ s) := hκ.neg.exp
   have hβm := memLp_cutoffCoeff (V := V) (hβ.of_le one_le_two) hβB hβ'B
   -- `D (β ζ) = D ξ`, so `ξ = β ζ`.
-  have hDy : (jetOperator p stripMeasure G).comp (W1p V p).subtypeL (cutoffL p hβ hβB hβ'B ζ) =
-      (jetOperator p stripMeasure G).comp (W1p V p).subtypeL x := by
+  have hDy :
+      (jetOperator p stripMeasure G).comp (jetClosure p S).subtypeL (cutoffL p hβ hβB hβ'B ζ) =
+        (jetOperator p stripMeasure G).comp (jetClosure p S).subtypeL x := by
     refine Lp.ext ?_
     filter_upwards [jetOperator_jetOperator_cutoffCoeff_exp_neg_ae_eq hG hκ₁ hβm hP
         (ζ : Lp (V × V × V) p stripMeasure), h] with z h₁ h₂
@@ -202,22 +211,22 @@ private theorem eLpNorm_exp_smul_le_of_ae_eq {κ : ℝ → ℝ} (hκ : ContDiff 
   exact (norm_exp_smul_cutoffCoeff_exp_neg_le ((hκ.differentiable one_ne_zero) z.1) _).trans
     (by gcongr; exact hκ' _)
 
-/-- **Invertible first-order operators on the cylinder are bounded below on exponentially weighted
-spaces.** Let `G` be an essentially bounded coefficient field whose operator
-`D : W^{1,p}(ℝ × S¹, V) → Lᵖ(ℝ × S¹, W)` is an isomorphism of Banach spaces. There are `δ > 0` and
-`C` such that for every `C²` function `κ` bounded below with `|κ'| ≤ δ` and every `ξ ∈ W^{1,p}`,
-`‖e^{κ(s)} ξ‖_{Lᵖ} ≤ C ‖e^{κ(s)} D ξ‖_{Lᵖ}`, where on the left `ξ` is the whole jet
-`(ξ, ∂s ξ, ∂t ξ)`. Both sides are taken in `ℝ≥0∞` and may be infinite. -/
+/-- **Invertible first-order operators are bounded below on exponentially weighted spaces.** Let
+`G` be an essentially bounded coefficient field whose operator
+`D : W^{1,p} = jetClosure p S → Lᵖ(ℝ × [0, 1], W)` is an isomorphism of Banach spaces. There are
+`δ > 0` and `C` such that for every `C²` function `κ` bounded below with `|κ'| ≤ δ` and every
+`ξ ∈ W^{1,p}`, `‖e^{κ(s)} ξ‖_{Lᵖ} ≤ C ‖e^{κ(s)} D ξ‖_{Lᵖ}`, where on the left `ξ` is the whole
+jet `(ξ, ∂s ξ, ∂t ξ)`. Both sides are taken in `ℝ≥0∞` and may be infinite. -/
 theorem exists_pos_forall_eLpNorm_exp_smul_le [CompleteSpace V]
     {G : ℝ × ℝ → V × V × V →L[ℝ] W} (hG : MemLp G ∞ stripMeasure)
-    (hD : ((jetOperator p stripMeasure G).comp (W1p V p).subtypeL).IsInvertible) :
+    (hD : ((jetOperator p stripMeasure G).comp (jetClosure p S).subtypeL).IsInvertible) :
     ∃ δ > 0, ∃ C : ℝ≥0, ∀ ⦃κ : ℝ → ℝ⦄, ContDiff ℝ 2 κ → BddBelow (range κ) →
-      (∀ s, |deriv κ s| ≤ δ) → ∀ x : W1p V p,
+      (∀ s, |deriv κ s| ≤ δ) → ∀ x : jetClosure p S,
         eLpNorm (fun z ↦ Real.exp (κ z.1) • (x : Lp (V × V × V) p stripMeasure) z) p
             stripMeasure ≤
           C * eLpNorm (fun z ↦ Real.exp (κ z.1) •
             jetOperator p stripMeasure G (x : Lp (V × V × V) p stripMeasure) z) p stripMeasure := by
-  set M := ‖((jetOperator p stripMeasure G).comp (W1p V p).subtypeL).inverse‖
+  set M := ‖((jetOperator p stripMeasure G).comp (jetClosure p S).subtypeL).inverse‖
   set K := lpNorm G ∞ stripMeasure
   have hM : 0 ≤ M := ContinuousLinearMap.opNorm_nonneg _
   have hK : 0 ≤ K := lpNorm_nonneg
@@ -240,7 +249,7 @@ theorem exists_pos_forall_eLpNorm_exp_smul_le [CompleteSpace V]
   obtain ⟨hB, hBn⟩ := isInvertible_jetOperator_add_comp_subtypeL_and_norm_inverse_le hG hP hD
     (by positivity) hPb hsmall
   set B := (jetOperator p stripMeasure (G + fun z ↦ -deriv κ z.1 • (G z).comp (sSlot V))).comp
-    (W1p V p).subtypeL
+    (jetClosure p S).subtypeL
   -- `ζ` solves the conjugated equation, and `ξ = e^{-κ} ζ`.
   set ζ := B.inverse (hfm.toLp f)
   have hBζ : jetOperator p stripMeasure (G + fun z ↦ -deriv κ z.1 • (G z).comp (sSlot V))
@@ -266,16 +275,16 @@ theorem exists_pos_forall_eLpNorm_exp_smul_le [CompleteSpace V]
 
 /-! ### Exponential decay away from the support of the data -/
 
-/-- **Exponential decay for invertible first-order operators on the cylinder.** Let `G` be an
-essentially bounded coefficient field whose operator `D : W^{1,p}(ℝ × S¹, V) → Lᵖ(ℝ × S¹, W)` is
-an isomorphism of Banach spaces. There are `δ > 0` and `C` such that, whenever `D ξ` vanishes
+/-- **Exponential decay for invertible first-order operators.** Let `G` be an essentially bounded
+coefficient field whose operator `D : W^{1,p} = jetClosure p S → Lᵖ(ℝ × [0, 1], W)` is an
+isomorphism of Banach spaces. There are `δ > 0` and `C` such that, whenever `D ξ` vanishes
 for `|s - a| > r`, `‖e^{δ |s - a|} ξ‖_{Lᵖ} ≤ C e^{δ r} ‖D ξ‖_{Lᵖ}`, where on the left `ξ` is the
-whole jet `(ξ, ∂s ξ, ∂t ξ)`. In particular the jet of `ξ` over `[b - 1, b + 1] × S¹` has `Lᵖ` norm
-at most `C e^{δ} e^{-δ (|b - a| - r)} ‖D ξ‖_{Lᵖ}`. -/
+whole jet `(ξ, ∂s ξ, ∂t ξ)`. In particular the jet of `ξ` over `[b - 1, b + 1] × [0, 1]` has `Lᵖ`
+norm at most `C e^{δ} e^{-δ (|b - a| - r)} ‖D ξ‖_{Lᵖ}`. -/
 theorem exists_pos_forall_eLpNorm_exp_mul_abs_smul_le [CompleteSpace V]
     {G : ℝ × ℝ → V × V × V →L[ℝ] W} (hG : MemLp G ∞ stripMeasure)
-    (hD : ((jetOperator p stripMeasure G).comp (W1p V p).subtypeL).IsInvertible) :
-    ∃ δ > 0, ∃ C : ℝ≥0, ∀ (a r : ℝ) (x : W1p V p),
+    (hD : ((jetOperator p stripMeasure G).comp (jetClosure p S).subtypeL).IsInvertible) :
+    ∃ δ > 0, ∃ C : ℝ≥0, ∀ (a r : ℝ) (x : jetClosure p S),
       (∀ᵐ z ∂stripMeasure,
         r < |z.1 - a| → jetOperator p stripMeasure G (x : Lp (V × V × V) p stripMeasure) z = 0) →
       eLpNorm (fun z ↦ Real.exp (δ * |z.1 - a|) • (x : Lp (V × V × V) p stripMeasure) z) p
@@ -334,4 +343,4 @@ theorem exists_pos_forall_eLpNorm_exp_mul_abs_smul_le [CompleteSpace V]
         ENNReal.coe_mul, ENNReal.ofNNReal_toNNReal]
       ring
 
-end TauCeti.CylinderSobolev
+end TauCeti.StripSobolev
