@@ -49,7 +49,7 @@ unitary group, `g₀` and `g j` for the general linear group orders in the initi
 space with `j` extra blocks, and `D` for the first-lift rectangular-matrix count. Then
 `I * g₀ * g(1)^m / g(m) / D^m` is its fixed-place value times the product of the single-lift
 factors at the twist places to the `m`th power, divided by a power of their product norm. -/
-theorem relIndex_lastLevel_eq_rallisFactor {E A B N T : Type*}
+theorem relIndex_residueLevel_mul_div_eq_prod_rallisResidueFactor {E A B N T : Type*}
     [Field E] [NumberField E] [IsCMField E] [Fintype A] [Fintype B]
     [Fintype N] [DecidableEq N] [Fintype T] [DecidableEq T] (m : ℕ)
     {w : A ⊕ B → HeightOneSpectrum (𝓞 E)} (hw : Function.Injective w)
@@ -101,11 +101,8 @@ theorem relIndex_lastLevel_eq_rallisFactor {E A B N T : Type*}
         blockTriangularGroup_index_ratio_eq_qPochhammer N T (k (.inr b)) m
       _ = _ := by
         have hq : q (.inr b) ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'
-        rw [rallisResidueFactor, mul_pow, ← pow_mul, pow_add]
-        have hexp : r * t * m = m * r * t := by ring
-        rw [hexp]
+        rw [rallisResidueFactor]
         field_simp [hq]
-        rw [pow_add]
         ring
   calc
     _ = ∏ i, ((H i).index : ℚ) * g₀ i * g 1 i ^ m / g m i / D i ^ m := by

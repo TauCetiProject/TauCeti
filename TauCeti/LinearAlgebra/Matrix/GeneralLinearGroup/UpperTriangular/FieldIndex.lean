@@ -27,7 +27,7 @@ variable (F : Type*) [Field F] [Finite F]
 
 /-- Divide the order of the initial general linear group times the two-block index by
 `q ^ (r * (r + t))` to obtain `∏_{i=t+1}^{t+r} (1 - q⁻ⁱ)`, where `r` and `t` are the block sizes. -/
-theorem blockTriangularGroup_index_one_mul_card_GL_div_eq_qPochhammer :
+theorem blockTriangularGroup_index_mul_natCard_GL_div_eq_qPochhammer :
     let q : ℚ := Nat.card F
     let r := Fintype.card N
     let t := Fintype.card T
@@ -38,16 +38,15 @@ theorem blockTriangularGroup_index_one_mul_card_GL_div_eq_qPochhammer :
   let b : N ⊕ Fin 1 × T → Fin 2 := Sum.elim (fun _ ↦ 0) (·.1.succ)
   have hq : q ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'
   have hGL : (Nat.card (GL T F) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'
-  have hindex := (blockTriangularGroup F b).index_mul_card
-  rw [natCard_blockTriangularGroup_sum N T 1 F] at hindex
   have hindex' : ((blockTriangularGroup F b).index : ℚ) *
       (Nat.card (GL N F) * (Nat.card (GL T F) * q ^ (r * t))) =
       Nat.card (GL (N ⊕ Fin 1 × T) F) := by
-    simpa [q, r, t, Nat.card_eq_fintype_card, mul_assoc] using congrArg (Nat.cast : ℕ → ℚ) hindex
+    simpa [b, q, r, t, Nat.card_eq_fintype_card, mul_assoc] using
+      congrArg (Nat.cast : ℕ → ℚ) (blockTriangularGroup_index_mul_natCard_GL N T 1 F)
   have hfull : (Nat.card (GL (N ⊕ Fin 1 × T) F) : ℚ) =
       q ^ ((r + t) * (r + t)) * (qPochhammer q⁻¹ q⁻¹ t *
         qPochhammer (q⁻¹ ^ (t + 1)) q⁻¹ r) := by
-    rw [Matrix.natCast_card_GL_eq_pow_mul_qPochhammer hq]
+    rw [Matrix.natCast_natCard_GL_eq_pow_mul_qPochhammer hq]
     rw [Fintype.card_sum, Fintype.card_prod, Fintype.card_fin, one_mul]
     have hsplit : qPochhammer q⁻¹ q⁻¹ (r + t) =
         qPochhammer q⁻¹ q⁻¹ t * qPochhammer (q⁻¹ ^ (t + 1)) q⁻¹ r := by
@@ -58,7 +57,7 @@ theorem blockTriangularGroup_index_one_mul_card_GL_div_eq_qPochhammer :
   calc
     _ = (Nat.card (GL (N ⊕ Fin 1 × T) F) : ℚ) := (mul_assoc _ _ _).trans hindex'
     _ = _ := by
-      rw [hfull, Matrix.natCast_card_GL_eq_pow_mul_qPochhammer (ι := T) hq]
+      rw [hfull, Matrix.natCast_natCard_GL_eq_pow_mul_qPochhammer (ι := T) hq]
       have hexp : (r + t) * (r + t) = r * (r + t) + t * t + r * t := by ring
       rw [hexp, pow_add, pow_add]
       ring
@@ -78,7 +77,7 @@ theorem blockTriangularGroup_index_ratio_eq_qPochhammer (m : ℕ) :
   intro q r t G I
   have h := blockTriangularGroup_index_ratio N T m F
   dsimp only at h
-  rw [h, div_right_comm, ← div_pow, blockTriangularGroup_index_one_mul_card_GL_div_eq_qPochhammer]
+  rw [h, div_right_comm, ← div_pow, blockTriangularGroup_index_mul_natCard_GL_div_eq_qPochhammer]
   rw [Nat.card_eq_fintype_card (α := T)]
 
 end TauCeti
