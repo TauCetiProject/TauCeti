@@ -96,7 +96,7 @@ theorem Fintype.sum_intCast_sub_pi_single_mul [Fintype ι] [DecidableEq ι] {R :
   simp [sub_mul, Finset.sum_sub_distrib, Pi.single_apply]
 
 /-- Adding `a` at coordinate `j` changes a sum of squares by `2 a f j + a²`. -/
-theorem Fintype.sum_add_pi_single_sq [Fintype ι] [DecidableEq ι] {R : Type*} [CommRing R]
+theorem Fintype.sum_add_pi_single_sq [Fintype ι] [DecidableEq ι] {R : Type*} [CommSemiring R]
     (f : ι → R) (j : ι) (a : R) :
     ∑ i, (f i + Pi.single (M := fun _ ↦ R) j a i) ^ 2 = ∑ i, f i ^ 2 + (2 * a * f j + a ^ 2) := by
   have h (i : ι) : (f i + Pi.single (M := fun _ ↦ R) j a i) ^ 2 =
