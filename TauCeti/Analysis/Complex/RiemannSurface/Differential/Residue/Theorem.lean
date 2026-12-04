@@ -69,7 +69,7 @@ namespace TauCeti.RiemannSurface.OneForm
 variable {X : Type*} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X]
   {ω : OneForm X}
 
-/-! ### The contribution of one pole -/
+/-! ### The contribution of one isolated singularity -/
 
 section Pole
 
@@ -240,9 +240,9 @@ private theorem indicator_smul_mapCoeff_mextDeriv_eq (L : ℂ →L[ℝ] ℝ)
     indicator_smul_mapCoeff_mextDeriv_eq_zero L (fun y hy hyr ↦ hhol y hy
       (closedBall_subset_closedBall hrR hyr)) hθ'r hψ'χ hx']
 
-/-- The contribution of one pole, for a smooth cutoff `ψ` vanishing near the points where `ω` is not
-holomorphic: the case of `integralTopForm_smul_mapCoeff_mextDeriv_eq` that the chart computation
-handles directly. -/
+/-- The contribution of one isolated singularity, for a smooth cutoff `ψ` vanishing near the points
+where `ω` is not holomorphic: the case of `integralTopForm_smul_mapCoeff_mextDeriv_eq` that the
+chart computation handles directly. -/
 private theorem integralTopForm_smul_mapCoeff_mextDeriv_eq_of_contMDiff (L : ℂ →L[ℝ] ℝ)
     {χ θ : ContDiffBump (chartAt ℂ p p)}
     (hsub : closedBall (chartAt ℂ p p) R ⊆ (chartAt ℂ p).target)
@@ -327,26 +327,23 @@ private theorem exists_contMDiff_eq_one_sub {χ θ : ContDiffBump (chartAt ℂ p
   refine ⟨_, hψ' hψ's, fun x hx ↦ ?_, fun z hz ↦ ?_⟩
   · -- `ψ'` vanishes off the closed disc of radius `ζ.rOut` and near `p`.
     have hxs := hψ's hx
-    refine hhol x hxs (by_contra fun h ↦ notMem_tsupport_iff_eventuallyEq.2 ?_ hx) fun hxp ↦ ?_
+    refine hhol x hxs (by_contra fun h ↦ (chartAt ℂ p).notMem_tsupport_indicator_comp hxs ?_ hx)
+      fun hxp ↦ (chartAt ℂ p).notMem_tsupport_indicator_comp hxs ?_ hx
     · have h' : chartAt ℂ p x ∉ closedBall (chartAt ℂ p p) ζ.rOut :=
         fun h'' ↦ h (closedBall_subset_closedBall (hζ.le.trans hθR) h'')
-      filter_upwards [(chartAt ℂ p).open_source.mem_nhds hxs,
-        (chartAt ℂ p).continuousAt hxs (isClosed_closedBall.isOpen_compl.mem_nhds h')] with y hy hyζ
-      rw [indicator_of_mem hy, comp_apply,
-        ζ.zero_of_le_dist (not_le.1 (mt mem_closedBall.2 hyζ)).le, mul_zero, Pi.zero_apply]
-    · rw [hxp] at hx hxs
-      refine notMem_tsupport_iff_eventuallyEq.2 ?_ hx
-      filter_upwards [(chartAt ℂ p).open_source.mem_nhds hxs,
-        (chartAt ℂ p).continuousAt hxs χ.eventuallyEq_one] with y hy hyχ
-      rw [indicator_of_mem hy, comp_apply, hyχ, Pi.one_apply, sub_self, zero_mul, Pi.zero_apply]
+      filter_upwards [isClosed_closedBall.isOpen_compl.mem_nhds h'] with z hz
+      rw [ζ.zero_of_le_dist (not_le.1 (mt mem_closedBall.2 hz)).le, mul_zero, Pi.zero_apply]
+    · rw [hxp]
+      filter_upwards [χ.eventuallyEq_one] with z hz
+      rw [hz, Pi.one_apply, sub_self, zero_mul, Pi.zero_apply]
   · have hzt := hsub (closedBall_subset_closedBall (hrθ.le.trans hθR) (ball_subset_closedBall hz))
     rw [indicator_of_mem ((chartAt ℂ p).map_target hzt), comp_apply,
       (chartAt ℂ p).right_inv hzt, ζ.one_of_mem_closedBall (ball_subset_closedBall hz), mul_one]
 
-/-- **The contribution of one pole.** Let `ψ` be equal to `1 - χ` on a coordinate disc of radius `R`
-about `p`, over which `ω` is holomorphic away from `p`, and let `θ` be a bump equal to `1` on the
-support of `χ` and supported in that disc. Then the integral of `θ · L(d(ψ ω))` is
-`L (2πi · Res_p ω)`, for every real-linear functional `L`. Off the disc `ψ` is arbitrary. -/
+/-- **The contribution of one isolated singularity.** Let `ψ` be equal to `1 - χ` on a coordinate
+disc of radius `R` about `p`, over which `ω` is holomorphic away from `p`, and let `θ` be a bump
+equal to `1` on the support of `χ` and supported in that disc. Then the integral of `θ · L(d(ψ ω))`
+is `L (2πi · Res_p ω)`, for every real-linear functional `L`. Off the disc `ψ` is arbitrary. -/
 theorem integralTopForm_smul_mapCoeff_mextDeriv_eq (L : ℂ →L[ℝ] ℝ)
     {χ θ : ContDiffBump (chartAt ℂ p p)}
     (hsub : closedBall (chartAt ℂ p p) R ⊆ (chartAt ℂ p).target)
@@ -390,7 +387,7 @@ theorem integralTopForm_smul_mapCoeff_mextDeriv_eq (L : ℂ →L[ℝ] ℝ)
 
 end Pole
 
-/-! ### Cutoffs about the poles -/
+/-! ### Cutoffs about the singular points -/
 
 section Cutoff
 

@@ -199,9 +199,9 @@ let `γ` be a closed absolutely continuous curve in `Ω` avoiding `S`. Then
 
 `∫ t in a..b, γ' t • f (γ t) = 2πi · ∑_{s ∈ S} n_s(γ) · Res_s f`.
 
-Unlike `TauCeti.Contour.classicalResidueTheorem_circle`, the curve is arbitrary and the poles need
-not be enclosed: a pole in a component of the complement that `γ` does not wind around simply gets
-weight `0`. -/
+Unlike `TauCeti.Contour.classicalResidueTheorem_circle`, the curve is arbitrary and the points of
+`S` need not be enclosed: a point of `S` in a component of the complement that `γ` does not wind
+around simply gets weight `0`. -/
 theorem classicalResidueTheorem_starConvex {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
     {f : ℂ → E} {S : Finset ℂ} (hstar : StarConvex ℝ x Ω)
     (hopen : IsOpen Ω) (hf : DifferentiableOn ℂ f (Ω \ (↑S : Set ℂ)))

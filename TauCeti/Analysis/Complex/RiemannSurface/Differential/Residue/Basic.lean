@@ -157,11 +157,12 @@ end Compact
 
 variable {f : X → ℂ}
 
-/-- **The differential of a function has residue `0`.** No hypothesis on `f` is needed: in the
-chart at `x`, the coefficient of `df` is the derivative of the chart representative of `f`, and a
-derivative has residue `0` (`TauCeti.Contour.residue_deriv_eq_zero`). -/
+/-- **The differential of a function has residue `0`.** For every `f : X → ℂ`, with no hypothesis
+on `f`, the differential `df` has residue `0` at every point. -/
 @[simp]
 theorem residue_mvfderiv (f : X → ℂ) (x : X) : residue (mvfderiv 𝓘(ℂ) f) x = 0 := by
+  -- In the chart at `x`, the coefficient of `df` is the derivative of the chart representative of
+  -- `f`, and a derivative has residue `0`.
   rw [residue_def, Contour.residue_congr_nhdsNE
     (coeff_mvfderiv_eventuallyEq.filter_mono nhdsWithin_le_nhds)]
   exact Contour.residue_deriv_eq_zero _ _

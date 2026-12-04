@@ -60,14 +60,13 @@ open scoped Real Interval
 
 namespace TauCeti.Contour
 
-/-- **Exact differentials have no residue.** For every `g : ℂ → E`, the residue of its derivative
-`g'` at `z₀` vanishes. No hypothesis on `g` is needed: if `g'` is not differentiable on any
-punctured neighbourhood of `z₀`, the residue is the junk value `0`; otherwise either `g'` vanishes
-near `z₀`, or `g`, which is differentiable wherever `g' ≠ 0`, is differentiable on small circles
-about `z₀` avoiding the isolated zeros of `g'`, and `∮ g' = 0` around them. -/
+/-- **Exact differentials have no residue.** For every `g : ℂ → E`, with no hypothesis on `g`, the
+residue of its derivative `g'` at `z₀` vanishes. -/
 @[simp]
 theorem residue_deriv_eq_zero {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] (g : ℂ → E)
     (z₀ : ℂ) : residue (deriv g) z₀ = 0 := by
+  -- If `E` is not complete, or `g'` is not differentiable on any punctured neighbourhood of `z₀`,
+  -- the residue is the junk value `0`.
   by_cases hE : CompleteSpace E
   swap
   · exact residue_of_not_completeSpace hE _ _
@@ -106,6 +105,7 @@ theorem residue_deriv_eq_zero {E : Type*} [NormedAddCommGroup E] [NormedSpace �
     have hz₀ : deriv g z ≠ 0 := fun h0 ↦ hr ⟨z, ⟨⟨mem_closedBall.2 (hzr.trans_le hr₂.le),
       fun h ↦ by linarith [mem_ball.1 h]⟩, fun h ↦ h h0⟩, hzr⟩
     exact (differentiableAt_of_deriv_ne_zero hz₀).hasDerivAt.hasDerivWithinAt
+  -- So the residue is the integral of the derivative `g'` around that circle, which vanishes.
   rw [residue_eq_circleIntegral hr₀ (hgV.mono fun z hz ↦
       ⟨(mem_closedBall.1 hz.1).trans_lt (hr₂.trans (half_lt_self hε)), hz.2⟩),
     circleIntegral.integral_eq_zero_of_hasDerivWithinAt hr₀.le hsph, smul_zero]
@@ -219,19 +219,19 @@ private theorem residue_comp_mul_deriv_eq_mul_of_closedBall {f φ : ℂ → ℂ}
     inv_smul_smul₀ Complex.two_pi_I_ne_zero, smul_eq_mul]
 
 /-- If `φ` is analytic and not constant near `p`, and `f` is not differentiable on any punctured
-neighbourhood of `φ p`, then the residue of `(f ∘ φ) · φ'` at `p` is `0`: either `φ' = 0` near `p`,
-or `(f ∘ φ) · φ'` is not differentiable on any punctured neighbourhood of `p`, since `φ` maps every
-neighbourhood of `p` onto one of `φ p` and is a local biholomorphism at the points `z ≠ p` near `p`.
--/
+neighbourhood of `φ p`, then the residue of `(f ∘ φ) · φ'` at `p` is `0`. -/
 private theorem residue_comp_mul_deriv_eq_zero {f φ : ℂ → ℂ} {p : ℂ} (hφ : AnalyticAt ℂ φ p)
     (hnc : ¬ EventuallyConst φ (𝓝 p)) (hf : ¬ ∀ᶠ w in 𝓝[≠] φ p, DifferentiableAt ℂ f w) :
     residue (fun z ↦ f (φ z) * deriv φ z) p = 0 := by
+  -- Either `φ' = 0` near `p`, and so is the pull-back,
   rcases hφ.deriv.eventually_eq_zero_or_eventually_ne_zero with h0 | hφ'
   · have hzero : (fun z ↦ f (φ z) * deriv φ z) =ᶠ[𝓝[≠] p] fun _ ↦ (0 : ℂ) := by
       filter_upwards [nhdsWithin_le_nhds h0] with z hz
       simp [hz]
     rw [residue_congr_nhdsNE hzero]
     exact residue_eq_zero_of_analyticAt analyticAt_const
+  -- or the pull-back is not differentiable on any punctured neighbourhood of `p`: otherwise `f`
+  -- would be, near `φ p`, since `φ` maps every neighbourhood of `p` onto one of `φ p`.
   refine residue_of_not_eventually_differentiableAt fun hg ↦ hf ?_
   have hopen : 𝓝 (φ p) ≤ map φ (𝓝 p) :=
     hφ.eventually_constant_or_nhds_le_map_nhds.resolve_left fun h ↦
@@ -256,9 +256,9 @@ private theorem residue_comp_mul_deriv_eq_zero {f φ : ℂ → ℂ} {p : ℂ} (h
 every `f : ℂ → ℂ` the residue of `(f ∘ φ) · φ'` at `p` is the residue of `f` at `φ p` multiplied by
 the order `m` of vanishing of `φ − φ p` at `p`:
 `Res_p ((f ∘ φ) · φ') = m · Res_{φ p} f`.
-If `φ` is constant near `p`, then `analyticOrderNatAt` takes the value `0`, and so does the residue,
-since `φ' = 0` near `p`. If `f` is not differentiable on any punctured neighbourhood of `φ p`, then
-neither is `(f ∘ φ) · φ'` on one of `p`, unless `φ' = 0` near `p`, and both sides are `0`. -/
+This includes the degenerate cases: if `φ` is constant near `p`, then `analyticOrderNatAt` takes the
+value `0` and both sides are `0`, and if `f` is not differentiable on any punctured neighbourhood of
+`φ p`, both sides are `0` as well. -/
 theorem residue_comp_mul_deriv_eq_analyticOrderNatAt_mul {f φ : ℂ → ℂ} {p : ℂ}
     (hφ : AnalyticAt ℂ φ p) :
     residue (fun z ↦ f (φ z) * deriv φ z) p =
