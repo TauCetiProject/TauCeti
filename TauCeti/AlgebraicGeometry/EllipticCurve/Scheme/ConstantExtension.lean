@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.Curves.Genus.ConstantExtension
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Genus
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.FunctionField
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Smooth
-import TauCeti.FieldTheory.FunctionField.RiemannRoch.Equiv
 
 /-!
 # Elliptic function fields under constant field extension

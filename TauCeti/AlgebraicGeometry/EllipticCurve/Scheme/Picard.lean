@@ -5,19 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.ConstantExtension
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Integral
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.PicZero
-public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.GenusOne
 
 /-!
 # Picard decomposition of an elliptic Weierstrass curve
 
 The correspondence between places and codimension-one points of `projModel W` gives
-`WeierstrassCurve.projModelDegreeOnePoint`. Under this correspondence, the genus-one
-bijection `SchemeWeilDivisor.degreeOneEquivPicZero` agrees with
-`WeierstrassCurve.pointAddEquivPicZero`. The divisor-class degree splitting at the point
-at infinity gives `WeierstrassCurve.projModelPicardAddEquiv`, with coordinates `(1, P)`
+`WeierstrassCurve.projModelDegreeOnePoint`. The Abel–Jacobi class of the corresponding point
+agrees with `WeierstrassCurve.pointAddEquivPicZero`. The divisor-class degree splitting at the
+point at infinity gives `WeierstrassCurve.projModelPicardAddEquiv`, with coordinates `(1, P)`
 for the line bundle of a point `P`.
 -/
 

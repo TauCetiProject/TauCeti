@@ -186,19 +186,6 @@ private lemma picZero_eq_iff_linearlyEquivalent
     d = e ↔ (WeilDivisor.OrderSystem.ofScheme X).LinearlyEquivalent D E := by
   rw [Subtype.ext_iff, hd, he, Additive.ofMul.injective.eq_iff, toLineBundleClass_eq_iff]
 
-/-- On a proper curve of positive genus, distinct points of residue degree one have distinct
-classes under `abelJacobiPicZero`. -/
-lemma abelJacobiPicZero_injective (hg : 0 < X.genus k) :
-    Function.Injective fun x : {x : CodimensionOnePoint X //
-      (X ↘ Spec (.of k)).residueDegree x = 1} ↦ abelJacobiPicZero k hx₀ x.val := by
-  intro x y hxy
-  have hk := X.isIntegrallyClosedIn_functionField_of_residueDegree_eq_one (k := k) hx₀
-  apply injective_toLineBundleClass_pointDifference k hk hg x₀
-  apply Additive.ofMul.injective
-  rw [← coe_abelJacobiPicZero_of_residueDegree_eq_one k hx₀ x.property,
-    ← coe_abelJacobiPicZero_of_residueDegree_eq_one k hx₀ y.property]
-  exact congrArg Subtype.val hxy
-
 variable (hg : X.genus k = 1)
 include hg
 /-- In genus one, every degree-zero divisor class is the Abel–Jacobi class of a point of residue
