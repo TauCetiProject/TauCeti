@@ -372,6 +372,10 @@ theorem toDeltaLogStructure_baseChange
   (rfl)
 
 @[simp]
+theorem toPrism_baseChange (ht : ∀ b : B, (∀ a ∈ P.ideal, algebraMap A B a * b = 0) → b = 0) :
+    (P.baseChange hf hB ht).toPrism = P.toPrism.baseChange hf hB ht :=
+  (rfl)
+
 theorem ideal_baseChange (ht : ∀ b : B, (∀ a ∈ P.ideal, algebraMap A B a * b = 0) → b = 0) :
     (P.baseChange hf hB ht).ideal = P.ideal.map (algebraMap A B) :=
   P.toPrism.baseChange_ideal hf hB ht
@@ -394,10 +398,10 @@ theorem toBaseChange_monoidHom
   DeltaLogStructure.toMap_monoidHom _ _ _
 
 include hB in
-/-- **Rigidity for prelog prisms** (Koshikawa, after Example 3.4; Bhatt and Scholze, Lemma 3.5).
-Let `(A, I, M)` be a prelog prism and `B` a `δ`-algebra over `A` that is derived
-`(p, I B)`-complete. Then `(B, I B, M)`, with the composite prelog structure and `δ_log`, is a
-prelog prism exactly when `B` has no `I`-torsion. -/
+/-- **Base-change criterion for prelog prisms** (Koshikawa, after Example 3.4; Bhatt and
+Scholze, Lemma 3.5). Let `(A, I, M)` be a prelog prism and `B` a `δ`-algebra over `A` that is
+derived `(p, I B)`-complete. Then `(B, I B, M)`, with the composite prelog structure and `δ_log`,
+is a prelog prism exactly when `B` has no `I`-torsion. -/
 theorem exists_ideal_eq_map_iff :
     (∃ Q : PrelogPrism p (((algebraMap A B : A →+* B) : A →* B).comp α),
         Q.toDeltaLogStructure = P.toDeltaLogStructure.map (algebraMap A B) hf.map_delta ∧
