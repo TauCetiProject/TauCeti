@@ -5,13 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.Derivative
-public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import Mathlib.Analysis.Calculus.Deriv.Polynomial
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+public import TauCeti.Analysis.Polynomial.Integral
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.RingTheory.Polynomial.Basic
 import Mathlib.Topology.Algebra.Polynomial
 
@@ -60,7 +56,7 @@ open Polynomial
 /-- One discontinuous-Galerkin step of degree less than `q` for `u' + z u = 0` on the unit
 interval, from the value `1`: `U` has degree less than `q` and
 `∫₀¹ (U' + z U) p + (U(0) - 1) p(0) = 0` for every polynomial `p` of degree less than `q`. -/
-@[expose] def IsDGHeatStep (q : ℕ) (z : ℝ) (U : ℝ[X]) : Prop :=
+def IsDGHeatStep (q : ℕ) (z : ℝ) (U : ℝ[X]) : Prop :=
   U.natDegree < q ∧
     ∀ p : ℝ[X], p.natDegree < q →
       (∫ t in (0 : ℝ)..1, (U.derivative.eval t + z * U.eval t) * p.eval t) +
@@ -72,10 +68,10 @@ theorem isDGHeatStep_iff {q : ℕ} {z : ℝ} {U : ℝ[X]} :
       ∀ p : ℝ[X], p.natDegree < q →
         (∫ t in (0 : ℝ)..1, (U.derivative.eval t + z * U.eval t) * p.eval t) +
           (U.eval 0 - 1) * p.eval 0 = 0 :=
-  Iff.rfl
+  (Iff.rfl)
 
 /-- The polynomial integrand `(U' + z U) p` of the dG step is interval integrable. -/
-theorem intervalIntegrable_dgHeat (z : ℝ) (U p : ℝ[X]) (a b : ℝ) :
+private theorem intervalIntegrable_dgHeat (z : ℝ) (U p : ℝ[X]) (a b : ℝ) :
     IntervalIntegrable (fun t ↦ (U.derivative.eval t + z * U.eval t) * p.eval t)
       MeasureTheory.volume a b :=
   (by fun_prop : Continuous fun t ↦ (U.derivative.eval t + z * U.eval t) * p.eval t)
@@ -83,7 +79,7 @@ theorem intervalIntegrable_dgHeat (z : ℝ) (U p : ℝ[X]) (a b : ℝ) :
 
 /-- The upwind bilinear form `B(U, p) = ∫₀¹ (U' + z U) p + U(0) p(0)` of the scalar
 discontinuous-Galerkin step on `[0, 1]`. -/
-@[expose] def dgHeatForm (z : ℝ) : ℝ[X] →ₗ[ℝ] ℝ[X] →ₗ[ℝ] ℝ :=
+def dgHeatForm (z : ℝ) : ℝ[X] →ₗ[ℝ] ℝ[X] →ₗ[ℝ] ℝ :=
   LinearMap.mk₂ ℝ
     (fun U p ↦ (∫ t in (0 : ℝ)..1, (U.derivative.eval t + z * U.eval t) * p.eval t) +
       U.eval 0 * p.eval 0)
@@ -125,24 +121,17 @@ theorem dgHeatForm_apply (z : ℝ) (U p : ℝ[X]) :
     dgHeatForm z U p =
       (∫ t in (0 : ℝ)..1, (U.derivative.eval t + z * U.eval t) * p.eval t) +
         U.eval 0 * p.eval 0 :=
-  rfl
+  (rfl)
 
 /-- `U` is a dG step exactly when it has degree less than `q` and `B(U, p) = p(0)` for every
 `p` of degree less than `q`. -/
 theorem isDGHeatStep_iff_dgHeatForm {q : ℕ} {z : ℝ} {U : ℝ[X]} :
     IsDGHeatStep q z U ↔
       U.natDegree < q ∧ ∀ p : ℝ[X], p.natDegree < q → dgHeatForm z U p = p.eval 0 := by
+  rw [isDGHeatStep_iff]
   refine and_congr_right fun _ ↦ forall₂_congr fun p _ ↦ ?_
   rw [dgHeatForm_apply]
   constructor <;> intro h <;> linarith
-
-/-- `∫ₐᵇ W W' = (W(b)² - W(a)²) / 2` for a real polynomial `W`. -/
-theorem integral_eval_mul_eval_derivative (W : ℝ[X]) (a b : ℝ) :
-    ∫ t in a..b, W.eval t * W.derivative.eval t = (W.eval b ^ 2 - W.eval a ^ 2) / 2 := by
-  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (f := fun t ↦ W.eval t ^ 2 / 2)
-    (fun x _ ↦ by convert ((W.hasDerivAt x).pow 2).div_const 2 using 1; ring)
-    ((by fun_prop : Continuous fun t ↦ W.eval t * W.derivative.eval t).intervalIntegrable a b)]
-  ring
 
 /-- **Energy identity** of the dG form: `B(W, W) = (W(1)² + W(0)²) / 2 + z ∫₀¹ W²`
 (Thomée (12.5), p. 205). -/
@@ -222,6 +211,7 @@ theorem existsUnique_isDGHeatStep {q : ℕ} (hq : 1 ≤ q) {z : ℝ} (hz : 0 ≤
 /-- **Backward Euler**: for `q = 1` the dG step is the constant `(1 + z)⁻¹`, provided
 `1 + z ≠ 0` (Thomée (12.6), p. 205). -/
 theorem isDGHeatStep_one {z : ℝ} (hz : 1 + z ≠ 0) : IsDGHeatStep 1 z (C (1 + z)⁻¹) := by
+  rw [isDGHeatStep_iff]
   refine ⟨by simp, fun p hp ↦ ?_⟩
   rw [eq_C_of_natDegree_eq_zero (Nat.lt_one_iff.1 hp)]
   simp only [derivative_C, eval_C, eval_zero, zero_add, intervalIntegral.integral_const,
@@ -234,7 +224,7 @@ theorem isDGHeatStep_one {z : ℝ} (hz : 1 + z ≠ 0) : IsDGHeatStep 1 z (C (1 +
 (Thomée, p. 206). The denominator has no real zero. -/
 theorem eval_one_of_isDGHeatStep_two {z : ℝ} {U : ℝ[X]} (hU : IsDGHeatStep 2 z U) :
     U.eval 1 = (1 - z / 3) / (1 + 2 * z / 3 + z ^ 2 / 6) := by
-  obtain ⟨hdeg, h⟩ := hU
+  obtain ⟨hdeg, h⟩ := isDGHeatStep_iff.1 hU
   have hU := eq_X_add_C_of_natDegree_le_one (Nat.lt_succ_iff.1 hdeg)
   set a := U.coeff 0
   set b := U.coeff 1
