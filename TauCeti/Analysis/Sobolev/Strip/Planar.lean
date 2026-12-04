@@ -13,6 +13,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.MeasureTheory.Measure.Haar.Prod
 import TauCeti.Dynamics.Ergodic.MeasurePreserving
+import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
 
 /-!
 # The strip `W^{1,p}` in planar coordinates and half-disc charts
@@ -39,14 +40,15 @@ two settings in the coordinate `z = s + i t`.
 * **Half-disc charts at the edges.** For a real point `c` and `0 < r ≤ 1`, the readings
   `w ↦ ℓ (ξ (c + w₂, w₁))` and `w ↦ ℓ (ξ (c + w₂, 1 - w₁))` on the model half-disc, whose first
   coordinate is the normal one, are bounded linear maps
-  `TauCeti.StripSobolev.lowerHalfDiscL` and `TauCeti.StripSobolev.upperHalfDiscL` into
-  `W^{1,p}(halfDisc r)`, with the same bound `3 ‖ℓ‖` for every centre `c`. They are the planar
+  `TauCeti.StripSobolev.halfDiscReadingAtZeroL` and `TauCeti.StripSobolev.halfDiscReadingAtOneL`
+  into `W^{1,p}(halfDisc r)`, with the same bound `3 ‖ℓ‖` for every centre `c`. They are the planar
   reading restricted to the upper half-disc of radius `r` about `c`, respectively about `c + i`
   after the reflection `z ↦ conj z + i` exchanging the edges, followed by the chart
   `TauCeti.halfDiscChart c`. A norm built from one fixed compact chart would not be uniform in `c`.
-* **Boundary conditions.** For `p < ∞`, if `ℓ` vanishes on `F₀` the lower readings have zero trace
-  on the flat segment (`TauCeti.StripSobolev.lowerHalfDiscL_mem_halfDiscFlatTraceZeroSubmodule`),
-  and likewise for `F₁` and the upper readings. This holds for test sections, whose values on the
+* **Boundary conditions.** For `p < ∞`, if `ℓ` vanishes on `F₀` the readings at the edge `t = 0`
+  have zero trace on the flat segment
+  (`TauCeti.StripSobolev.halfDiscReadingAtZeroL_mem_halfDiscFlatTraceZeroSubmodule`), and likewise
+  for `F₁` and the readings at the edge `t = 1`. This holds for test sections, whose values on the
   edges lie in `F₀` and `F₁`, and passes to their closure since the readings are continuous and
   the zero-trace subspace is closed. In the language of `TauCeti.HasRealAxisTraceIn`, the planar
   reading `z ↦ ξ (Re z, Im z)` has real-axis trace in every closed `L ⊇ F₀`
@@ -61,8 +63,8 @@ half-disc with zero trace comes from an element of the strip, is not proved here
 
 * `TauCeti.StripSobolev.complexOpenStrip`: the open strip `{0 < Im z < 1}` of `ℂ`.
 * `TauCeti.StripSobolev.planarW1pL`: the planar reading of a strip section by a functional.
-* `TauCeti.StripSobolev.lowerHalfDiscL`, `TauCeti.StripSobolev.upperHalfDiscL`: the readings in
-  half-disc charts at the two edges.
+* `TauCeti.StripSobolev.halfDiscReadingAtZeroL`, `TauCeti.StripSobolev.halfDiscReadingAtOneL`: the
+  readings in half-disc charts at the two edges.
 
 ## References
 
@@ -86,12 +88,6 @@ def complexOpenStrip : Opens ℂ :=
 @[simp]
 theorem mem_complexOpenStrip {z : ℂ} : z ∈ complexOpenStrip ↔ 0 < z.im ∧ z.im < 1 :=
   Iff.rfl
-
-/-- Mathlib's `Complex.volume_preserving_equiv_real_prod`, stated for the coercion of
-`Complex.equivRealProdCLM`, the form in which the coordinates are differentiated below. -/
-private theorem measurePreserving_equivRealProdCLM :
-    MeasurePreserving (equivRealProdCLM : ℂ → ℝ × ℝ) :=
-  volume_preserving_equiv_real_prod
 
 /-- The coordinates `z ↦ (Re z, Im z)` carry Lebesgue measure on the open strip of `ℂ` to the strip
 measure. -/
@@ -270,6 +266,7 @@ private theorem ae_norm_le_sum_planarW1pL {ι : Type*} [Fintype ι] (ℓ : ι �
   have h := ae_all_iff.2 fun i ↦ ((TauCeti.W1p.norm_apply_sq_ae (planarW1pL F₀ F₁ p (ℓ i) x)).and
     ((value_planarW1pL_ae (ℓ i) x).and (gradient_planarW1pL_ae (ℓ i) x)))
   filter_upwards [h] with z hz
+  rw [equivRealProdCLM_apply]
   set a := (x : Lp (V × V × V) p stripMeasure) (z.re, z.im)
   set N : ι → ℝ := fun i ↦
     ‖(planarW1pL F₀ F₁ p (ℓ i) x : Sobolev1JetLp volume complexOpenStrip p) z‖
@@ -291,7 +288,7 @@ private theorem ae_norm_le_sum_planarW1pL {ι : Type*} [Fintype ι] (ℓ : ι �
     intro w hw
     rw [← Finset.mul_sum]
     exact (hC w).trans (mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun i _ ↦ hw i) C.coe_nonneg)
-  change ‖a‖ ≤ _
+  rw [Prod.norm_def, Prod.norm_def]
   exact max_le (hsum _ fun i ↦ (hJ i).1)
     (max_le (hsum _ fun i ↦ (hJ i).2.1) (hsum _ fun i ↦ (hJ i).2.2))
 
@@ -316,14 +313,16 @@ theorem norm_le_mul_sum_norm_planarW1pL {ι : Type*} [Fintype ι] (ℓ : ι → 
       simp
     rw [hfun]
     refine (eLpNorm_sum_le (Fact.out : 1 ≤ p)).trans (Finset.sum_le_sum fun i _ ↦ ?_)
-    rw [show (fun z ↦ (C : ℝ) * ‖J i z‖) = (C : ℝ) • fun z ↦ ‖J i z‖ from rfl,
-      eLpNorm_const_smul, eLpNorm_norm _ (Lp.aestronglyMeasurable _),
+    have hsmul : (fun z ↦ (C : ℝ) * ‖J i z‖) = (C : ℝ) • fun z ↦ ‖J i z‖ := by
+      ext z
+      rw [Pi.smul_apply, smul_eq_mul]
+    rw [hsmul, eLpNorm_const_smul, eLpNorm_norm _ (Lp.aestronglyMeasurable _),
       ENNReal.ofReal_mul C.coe_nonneg, ofReal_norm, Lp.eNorm_def, Real.eNorm_eq_ofReal C.coe_nonneg]
   rw [← Submodule.norm_coe, Lp.norm_def, ← eLpNorm_comp_measurePreserving
     (Lp.aestronglyMeasurable _) hmp, Finset.mul_sum]
   refine ENNReal.toReal_le_of_le_ofReal (by positivity) (hbound.trans_eq ?_)
   rw [ENNReal.ofReal_sum_of_nonneg fun i _ ↦ by positivity]
-  rfl
+  simp only [J, Submodule.norm_coe]
 
 /-! ### Readings in half-disc charts -/
 
@@ -405,14 +404,14 @@ private theorem halfDiscReadingL_mem (hp : p ≠ ∞) (hr : 0 < r) (ℓ : V →L
     simpa only [jet_apply] using hvan ξ ξ.property w hw
 
 variable (F₀ F₁ p) in
-/-- **The reading of a strip section in a half-disc chart at the lower edge.** For
+/-- **The reading of a strip section in a half-disc chart at the edge `t = 0`.** For
 `x = (ξ, ξ_s, ξ_t) ∈ W^{1,p}_F(ℝ × [0, 1], V)`, a functional `ℓ` on `V`, a real point `c` and
 `0 < r ≤ 1`, the function `w ↦ ℓ (ξ (c + w₂, w₁))` on the model half-disc `TauCeti.halfDisc r`,
 whose first coordinate is the normal one. This is `ℓ ∘ ξ` read in the chart
 `TauCeti.halfDiscChart c` of the upper half-disc of radius `r` about `c`, and it lies in
 `W^{1,p}(halfDisc r)` with norm at most `3 ‖ℓ‖ ‖x‖`, uniformly in `c`
-(`TauCeti.StripSobolev.norm_lowerHalfDiscL_apply_le`). -/
-noncomputable def lowerHalfDiscL (ℓ : V →L[ℝ] ℝ) (c : ℝ) (hr : r ≤ 1) :
+(`TauCeti.StripSobolev.norm_halfDiscReadingAtZeroL_apply_le`). -/
+noncomputable def halfDiscReadingAtZeroL (ℓ : V →L[ℝ] ℝ) (c : ℝ) (hr : r ≤ 1) :
     W1p F₀ F₁ p →L[ℝ] TauCeti.W1p volume (halfDisc r) p :=
   halfDiscReadingL ℓ (halfDiscChart c).symm (Y := upperHalfDisc c r) (fun z hz ↦ by
       obtain ⟨hz, him⟩ : z ∈ ball (c : ℂ) r ∧ 0 < z.im := by
@@ -423,26 +422,27 @@ noncomputable def lowerHalfDiscL (ℓ : V →L[ℝ] ℝ) (c : ℝ) (hr : r ≤ 1
       exact (le_abs_self _).trans_lt (this.trans_le hr))
     (halfDiscChart_symm_preimage (by simp) r)
 
-/-- The value of `TauCeti.StripSobolev.lowerHalfDiscL` is `w ↦ ℓ (ξ (c + w₂, w₁))`. -/
-theorem value_lowerHalfDiscL_ae (ℓ : V →L[ℝ] ℝ) (c : ℝ) (hr : r ≤ 1) (x : W1p F₀ F₁ p) :
-    TauCeti.W1p.value (lowerHalfDiscL F₀ F₁ p ℓ c hr x)
+/-- The value of `TauCeti.StripSobolev.halfDiscReadingAtZeroL` is `w ↦ ℓ (ξ (c + w₂, w₁))`. -/
+theorem value_halfDiscReadingAtZeroL_ae (ℓ : V →L[ℝ] ℝ) (c : ℝ) (hr : r ≤ 1) (x : W1p F₀ F₁ p) :
+    TauCeti.W1p.value (halfDiscReadingAtZeroL F₀ F₁ p ℓ c hr x)
       =ᵐ[volume.restrict (halfDisc r : Set (WithLp 2 (ℝ × ℝ)))]
       fun w ↦ ℓ ((x : Lp (V × V × V) p stripMeasure) (c + w.snd, w.fst)).1 := by
   filter_upwards [value_halfDiscReadingL_ae ℓ _ _ _ x (ae_eq_refl _)] with w hw
-  rw [lowerHalfDiscL, hw]
+  rw [halfDiscReadingAtZeroL, hw]
   simp [add_comm]
 
-/-- The lower half-disc reading is bounded by `3 ‖ℓ‖`, uniformly in the centre. -/
-theorem norm_lowerHalfDiscL_apply_le (ℓ : V →L[ℝ] ℝ) (c : ℝ) (hr : r ≤ 1) (x : W1p F₀ F₁ p) :
-    ‖lowerHalfDiscL F₀ F₁ p ℓ c hr x‖ ≤ 3 * ‖ℓ‖ * ‖x‖ :=
+/-- The half-disc reading at the edge `t = 0` is bounded by `3 ‖ℓ‖`, uniformly in the centre. -/
+theorem norm_halfDiscReadingAtZeroL_apply_le (ℓ : V →L[ℝ] ℝ) (c : ℝ) (hr : r ≤ 1)
+    (x : W1p F₀ F₁ p) :
+    ‖halfDiscReadingAtZeroL F₀ F₁ p ℓ c hr x‖ ≤ 3 * ‖ℓ‖ * ‖x‖ :=
   norm_halfDiscReadingL_apply_le ℓ _ _ _ x
 
-/-- **The lower boundary condition in a half-disc chart.** If `ℓ` vanishes on `F₀`, the lower
-half-disc reading of every element of `W^{1,p}_F(ℝ × [0, 1], V)`, `p < ∞`, has zero trace on the
-flat segment. -/
-theorem lowerHalfDiscL_mem_halfDiscFlatTraceZeroSubmodule (hp : p ≠ ∞) (hr₀ : 0 < r)
+/-- **The boundary condition at `t = 0` in a half-disc chart.** If `ℓ` vanishes on `F₀`, the
+half-disc reading at the edge `t = 0` of every element of `W^{1,p}_F(ℝ × [0, 1], V)`, `p < ∞`,
+has zero trace on the flat segment. -/
+theorem halfDiscReadingAtZeroL_mem_halfDiscFlatTraceZeroSubmodule (hp : p ≠ ∞) (hr₀ : 0 < r)
     {ℓ : V →L[ℝ] ℝ} (hℓ : ∀ v ∈ F₀, ℓ v = 0) (c : ℝ) (hr : r ≤ 1) (x : W1p F₀ F₁ p) :
-    lowerHalfDiscL F₀ F₁ p ℓ c hr x ∈ TauCeti.W1p.halfDiscFlatTraceZeroSubmodule hp r := by
+    halfDiscReadingAtZeroL F₀ F₁ p ℓ c hr x ∈ TauCeti.W1p.halfDiscFlatTraceZeroSubmodule hp r := by
   refine halfDiscReadingL_mem hp hr₀ ℓ _ _ _ (fun ξ hξ w hw ↦ hℓ _ ?_) x
   have him : ((halfDiscChart (c : ℂ)).symm w).im = 0 := by
     rw [im_halfDiscChart_symm (by simp)]
@@ -450,9 +450,9 @@ theorem lowerHalfDiscL_mem_halfDiscFlatTraceZeroSubmodule (hp : p ≠ ∞) (hr�
   rw [him]
   exact (mem_testSection_iff.1 hξ).2.1 _
 
-/-- The affine isometry of the upper half-disc reading: the chart at `c` followed by the
-reflection exchanging the edges of the strip. -/
-private noncomputable def upperChart (c : ℝ) : WithLp 2 (ℝ × ℝ) ≃ᵃⁱ[ℝ] ℂ :=
+/-- The affine isometry of the half-disc reading at the edge `t = 1`: the chart at `c` followed by
+the reflection exchanging the edges of the strip. -/
+private noncomputable def halfDiscChartAtOne (c : ℝ) : WithLp 2 (ℝ × ℝ) ≃ᵃⁱ[ℝ] ℂ :=
   (halfDiscChart c).symm.trans stripReflection
 
 /-- The image of the upper half-disc of radius `r` about `c` under the reflection of the strip. -/
@@ -469,46 +469,48 @@ private theorem reflectedHalfDisc_le (c : ℝ) (hr : r ≤ 1) :
   simp only [sub_im, ofReal_im, sub_zero, im_stripReflection] at this
   exact ⟨by linarith [le_abs_self (1 - z.im)], by linarith⟩
 
-private theorem upperChart_preimage (c r : ℝ) :
-    (halfDisc r : Set (WithLp 2 (ℝ × ℝ))) = upperChart c ⁻¹' reflectedHalfDisc c r := by
+private theorem halfDiscChartAtOne_preimage (c r : ℝ) :
+    (halfDisc r : Set (WithLp 2 (ℝ × ℝ))) = halfDiscChartAtOne c ⁻¹' reflectedHalfDisc c r := by
   rw [halfDiscChart_symm_preimage (x := (c : ℂ)) (by simp) r]
   ext w
-  simp [upperChart, reflectedHalfDisc]
+  simp [halfDiscChartAtOne, reflectedHalfDisc]
 
 variable (F₀ F₁ p) in
-/-- **The reading of a strip section in a half-disc chart at the upper edge.** For
+/-- **The reading of a strip section in a half-disc chart at the edge `t = 1`.** For
 `x = (ξ, ξ_s, ξ_t) ∈ W^{1,p}_F(ℝ × [0, 1], V)`, a functional `ℓ` on `V`, a real point `c` and
 `0 < r ≤ 1`, the function `w ↦ ℓ (ξ (c + w₂, 1 - w₁))` on the model half-disc
 `TauCeti.halfDisc r`. This is `ℓ ∘ ξ` read in the chart at `c + i` of the reflected strip
 `z ↦ conj z + i`, and it lies in `W^{1,p}(halfDisc r)` with norm at most `3 ‖ℓ‖ ‖x‖`, uniformly
-in `c` (`TauCeti.StripSobolev.norm_upperHalfDiscL_apply_le`). -/
-noncomputable def upperHalfDiscL (ℓ : V →L[ℝ] ℝ) (c : ℝ) (hr : r ≤ 1) :
+in `c` (`TauCeti.StripSobolev.norm_halfDiscReadingAtOneL_apply_le`). -/
+noncomputable def halfDiscReadingAtOneL (ℓ : V →L[ℝ] ℝ) (c : ℝ) (hr : r ≤ 1) :
     W1p F₀ F₁ p →L[ℝ] TauCeti.W1p volume (halfDisc r) p :=
-  halfDiscReadingL ℓ (upperChart c) (reflectedHalfDisc_le c hr) (upperChart_preimage c r)
+  halfDiscReadingL ℓ (halfDiscChartAtOne c) (reflectedHalfDisc_le c hr)
+    (halfDiscChartAtOne_preimage c r)
 
-/-- The value of `TauCeti.StripSobolev.upperHalfDiscL` is `w ↦ ℓ (ξ (c + w₂, 1 - w₁))`. -/
-theorem value_upperHalfDiscL_ae (ℓ : V →L[ℝ] ℝ) (c : ℝ) (hr : r ≤ 1) (x : W1p F₀ F₁ p) :
-    TauCeti.W1p.value (upperHalfDiscL F₀ F₁ p ℓ c hr x)
+/-- The value of `TauCeti.StripSobolev.halfDiscReadingAtOneL` is `w ↦ ℓ (ξ (c + w₂, 1 - w₁))`. -/
+theorem value_halfDiscReadingAtOneL_ae (ℓ : V →L[ℝ] ℝ) (c : ℝ) (hr : r ≤ 1) (x : W1p F₀ F₁ p) :
+    TauCeti.W1p.value (halfDiscReadingAtOneL F₀ F₁ p ℓ c hr x)
       =ᵐ[volume.restrict (halfDisc r : Set (WithLp 2 (ℝ × ℝ)))]
       fun w ↦ ℓ ((x : Lp (V × V × V) p stripMeasure) (c + w.snd, 1 - w.fst)).1 := by
   filter_upwards [value_halfDiscReadingL_ae ℓ _ _ _ x (ae_eq_refl _)] with w hw
-  rw [upperHalfDiscL, hw]
-  simp [upperChart, add_comm]
+  rw [halfDiscReadingAtOneL, hw]
+  simp [halfDiscChartAtOne, add_comm]
 
-/-- The upper half-disc reading is bounded by `3 ‖ℓ‖`, uniformly in the centre. -/
-theorem norm_upperHalfDiscL_apply_le (ℓ : V →L[ℝ] ℝ) (c : ℝ) (hr : r ≤ 1) (x : W1p F₀ F₁ p) :
-    ‖upperHalfDiscL F₀ F₁ p ℓ c hr x‖ ≤ 3 * ‖ℓ‖ * ‖x‖ :=
+/-- The half-disc reading at the edge `t = 1` is bounded by `3 ‖ℓ‖`, uniformly in the centre. -/
+theorem norm_halfDiscReadingAtOneL_apply_le (ℓ : V →L[ℝ] ℝ) (c : ℝ) (hr : r ≤ 1)
+    (x : W1p F₀ F₁ p) :
+    ‖halfDiscReadingAtOneL F₀ F₁ p ℓ c hr x‖ ≤ 3 * ‖ℓ‖ * ‖x‖ :=
   norm_halfDiscReadingL_apply_le ℓ _ _ _ x
 
-/-- **The upper boundary condition in a half-disc chart.** If `ℓ` vanishes on `F₁`, the upper
-half-disc reading of every element of `W^{1,p}_F(ℝ × [0, 1], V)`, `p < ∞`, has zero trace on the
-flat segment. -/
-theorem upperHalfDiscL_mem_halfDiscFlatTraceZeroSubmodule (hp : p ≠ ∞) (hr₀ : 0 < r)
+/-- **The boundary condition at `t = 1` in a half-disc chart.** If `ℓ` vanishes on `F₁`, the
+half-disc reading at the edge `t = 1` of every element of `W^{1,p}_F(ℝ × [0, 1], V)`, `p < ∞`,
+has zero trace on the flat segment. -/
+theorem halfDiscReadingAtOneL_mem_halfDiscFlatTraceZeroSubmodule (hp : p ≠ ∞) (hr₀ : 0 < r)
     {ℓ : V →L[ℝ] ℝ} (hℓ : ∀ v ∈ F₁, ℓ v = 0) (c : ℝ) (hr : r ≤ 1) (x : W1p F₀ F₁ p) :
-    upperHalfDiscL F₀ F₁ p ℓ c hr x ∈ TauCeti.W1p.halfDiscFlatTraceZeroSubmodule hp r := by
+    halfDiscReadingAtOneL F₀ F₁ p ℓ c hr x ∈ TauCeti.W1p.halfDiscFlatTraceZeroSubmodule hp r := by
   refine halfDiscReadingL_mem hp hr₀ ℓ _ _ _ (fun ξ hξ w hw ↦ hℓ _ ?_) x
-  have him : (upperChart c w).im = 1 := by
-    rw [upperChart, AffineIsometryEquiv.coe_trans, Function.comp_apply, im_stripReflection,
+  have him : (halfDiscChartAtOne c w).im = 1 := by
+    rw [halfDiscChartAtOne, AffineIsometryEquiv.coe_trans, Function.comp_apply, im_stripReflection,
       im_halfDiscChart_symm (by simp), (mem_halfDiscFlatSegment.1 hw).2, sub_zero]
   rw [him]
   exact (mem_testSection_iff.1 hξ).2.2.1 _
@@ -530,7 +532,7 @@ subspace `L ⊇ F₀`, the planar reading `z ↦ ξ (Re z, Im z)` of every
 `x = (ξ, ξ_s, ξ_t) ∈ W^{1,p}_F(ℝ × [0, 1], V)` has trace on the real axis in `L`, in the sense of
 `TauCeti.HasRealAxisTraceIn` on the relatively open part `0 ≤ Im z < 1` of the closed upper
 half-plane. The witnesses are the half-disc readings
-`TauCeti.StripSobolev.lowerHalfDiscL`. -/
+`TauCeti.StripSobolev.halfDiscReadingAtZeroL`. -/
 theorem hasRealAxisTraceIn_of_mem_W1p (hp : p ≠ ∞) {L : ClosedSubmodule ℝ V}
     (hL : ∀ v ∈ F₀, v ∈ L) (x : W1p F₀ F₁ p) :
     HasRealAxisTraceIn hp (im ⁻¹' Ico 0 1) L
@@ -538,9 +540,10 @@ theorem hasRealAxisTraceIn_of_mem_W1p (hp : p ≠ ∞) {L : ClosedSubmodule ℝ 
   refine (hasRealAxisTraceIn_def _ _ _).2 fun ℓ hℓ ↦ (hasZeroRealAxisTrace_def _ _).2
     fun c hc r hr hsub ↦ ?_
   have hr₁ := (lt_one_of_closedBall_inter_subset hc hr hsub).le
-  refine ⟨lowerHalfDiscL F₀ F₁ p ℓ c.re hr₁ x, lowerHalfDiscL_mem_halfDiscFlatTraceZeroSubmodule
-    hp hr (fun v hv ↦ hℓ v (hL v hv)) c.re hr₁ x, ?_⟩
-  filter_upwards [value_lowerHalfDiscL_ae ℓ c.re hr₁ x] with w hw
+  refine ⟨halfDiscReadingAtZeroL F₀ F₁ p ℓ c.re hr₁ x,
+    halfDiscReadingAtZeroL_mem_halfDiscFlatTraceZeroSubmodule hp hr (fun v hv ↦ hℓ v (hL v hv))
+      c.re hr₁ x, ?_⟩
+  filter_upwards [value_halfDiscReadingAtZeroL_ae ℓ c.re hr₁ x] with w hw
   rw [hw]
   simp [hc, add_comm]
 
@@ -548,7 +551,7 @@ theorem hasRealAxisTraceIn_of_mem_W1p (hp : p ≠ ∞) {L : ClosedSubmodule ℝ 
 subspace `L ⊇ F₁`, the reflected planar reading `z ↦ ξ (Re z, 1 - Im z)` of every
 `x = (ξ, ξ_s, ξ_t) ∈ W^{1,p}_F(ℝ × [0, 1], V)` has trace on the real axis in `L`, in the sense of
 `TauCeti.HasRealAxisTraceIn` on `0 ≤ Im z < 1`. The witnesses are the half-disc readings
-`TauCeti.StripSobolev.upperHalfDiscL`. -/
+`TauCeti.StripSobolev.halfDiscReadingAtOneL`. -/
 theorem hasRealAxisTraceIn_one_sub_of_mem_W1p (hp : p ≠ ∞) {L : ClosedSubmodule ℝ V}
     (hL : ∀ v ∈ F₁, v ∈ L) (x : W1p F₀ F₁ p) :
     HasRealAxisTraceIn hp (im ⁻¹' Ico 0 1) L
@@ -556,9 +559,10 @@ theorem hasRealAxisTraceIn_one_sub_of_mem_W1p (hp : p ≠ ∞) {L : ClosedSubmod
   refine (hasRealAxisTraceIn_def _ _ _).2 fun ℓ hℓ ↦ (hasZeroRealAxisTrace_def _ _).2
     fun c hc r hr hsub ↦ ?_
   have hr₁ := (lt_one_of_closedBall_inter_subset hc hr hsub).le
-  refine ⟨upperHalfDiscL F₀ F₁ p ℓ c.re hr₁ x, upperHalfDiscL_mem_halfDiscFlatTraceZeroSubmodule
-    hp hr (fun v hv ↦ hℓ v (hL v hv)) c.re hr₁ x, ?_⟩
-  filter_upwards [value_upperHalfDiscL_ae ℓ c.re hr₁ x] with w hw
+  refine ⟨halfDiscReadingAtOneL F₀ F₁ p ℓ c.re hr₁ x,
+    halfDiscReadingAtOneL_mem_halfDiscFlatTraceZeroSubmodule hp hr (fun v hv ↦ hℓ v (hL v hv))
+      c.re hr₁ x, ?_⟩
+  filter_upwards [value_halfDiscReadingAtOneL_ae ℓ c.re hr₁ x] with w hw
   rw [hw]
   simp [hc, add_comm]
 
