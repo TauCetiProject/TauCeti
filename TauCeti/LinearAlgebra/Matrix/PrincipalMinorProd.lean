@@ -253,6 +253,10 @@ theorem principalMinorProd_smul {c : K} (hc : c ≠ 0) (g : Matrix ι ι K) (w :
   rw [smul_eq_diagonal_mul, (blockTriangular_diagonal _).principalMinorProd_mul_left,
     principalMinorProd_diagonal fun _ ↦ hc, prod_zpow_eq_zpow_sum_of_isUnit _ hc.isUnit]
 
+section DiagChar
+
+variable {L : Type*} [DivisionCommMonoid L]
+
 omit [DecidableEq ι] in
 /-- The **diagonal character** of a weight `w : ι → ℤ` at a square matrix `b`: the
 product over `i` of the diagonal entries `b i i` raised to the powers `w i`. For a general
@@ -261,17 +265,19 @@ multiplicative in `b`. It becomes a transformation factor under the hypotheses o
 `TauCeti.IsKDominant.principalMinorProd_mul_right`: for a `K`-dominant weight `w`, an
 injective ordering `o`, and a matrix `b` block diagonal for `ε` and triangular for `o` with
 nonzero diagonal entries, `m_w (x * b) = m_w x * diagChar w b`. -/
-noncomputable def diagChar (w : ι → ℤ) (b : Matrix ι ι K) : K := ∏ i : ι, b i i ^ w i
+noncomputable def diagChar (w : ι → ℤ) (b : Matrix ι ι L) : L := ∏ i : ι, b i i ^ w i
 
 omit [DecidableEq ι] in
 /-- Definitional unfolding of `Matrix.diagChar`. -/
-theorem diagChar_def (w : ι → ℤ) (b : Matrix ι ι K) :
+theorem diagChar_def (w : ι → ℤ) (b : Matrix ι ι L) :
     diagChar w b = ∏ i : ι, b i i ^ w i := (rfl)
 
 omit [DecidableEq ι] in
 /-- The diagonal character of the zero weight is `1`. -/
 @[simp]
-theorem diagChar_zero (b : Matrix ι ι K) : diagChar (0 : ι → ℤ) b = 1 := by
+theorem diagChar_zero (b : Matrix ι ι L) : diagChar (0 : ι → ℤ) b = 1 := by
   simp [diagChar]
+
+end DiagChar
 
 end Matrix
