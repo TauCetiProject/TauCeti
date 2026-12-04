@@ -108,9 +108,8 @@ theorem liftBaseChange_periodLinearExt_adjoint (x : B ⊗[F] V₁) (y : B ⊗[F]
     | tmul b₂ v₂ =>
       have hφb : φ (φ' b₁) = b₁ := AlgHom.congr_fun hφ_comp b₁
       have hfv : f₁ (f₁' v₁) = v₁ := LinearMap.congr_fun hf₁_comp v₁
-      simp only [TensorProduct.map_tmul, AlgHom.toLinearMap_apply, LinearMap.liftBaseChange_tmul,
-        LinearMap.comp_apply, LinearMap.baseChangeHom_apply, LinearMap.smul_apply,
-        LinearMap.baseChange_tmul, smul_tmul', smul_eq_mul, map_mul, ← hf, hφb, hfv]
+      simp only [TensorProduct.map_tmul, AlgHom.toLinearMap_apply,
+        LinearMap.liftBaseChange_baseChangeHom_comp_tmul, map_mul, ← hf, hφb, hfv]
 
 include hΦ hf hφ_comp hf₁_comp hβ₃ in
 /-- Annihilating-polynomial transfer across a left-nondegenerate `G`-equivariant pairing `Φ` that
