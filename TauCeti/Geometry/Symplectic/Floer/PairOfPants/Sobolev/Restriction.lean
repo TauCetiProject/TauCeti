@@ -146,15 +146,7 @@ theorem jet_comp_positiveEndChart (q : Puncture) {ξ : ℝ × ℝ → V} {ζ : �
   rw [StripSobolev.jet_apply, endRestrictCoeff_apply, ConformalSobolev.jet_apply, hchain, hchain,
     fderiv_positiveEndChart_apply_zero_one, hab, hlin a b, hlin (-b) a]
   simp only [Prod.smul_mk, smul_smul, comp_apply]
-  refine Prod.ext ?_ (Prod.ext ?_ ?_)
-  · simp only
-    rw [show (positiveEndChartScale q ζ * √(cylindricalWeight (positiveEndChart q ζ)))⁻¹ *
-        (positiveEndChartScale q ζ * √(cylindricalWeight (positiveEndChart q ζ))) = 1 from
-      inv_mul_cancel₀ (mul_ne_zero hr hs), one_smul]
-  · simp only
-    rw [div_mul_cancel₀ _ hr, div_mul_cancel₀ _ hr]
-  · simp only
-    rw [div_mul_cancel₀ _ hr, div_mul_cancel₀ _ hr]
+  simp only [inv_mul_cancel₀ (mul_ne_zero hr hs), div_mul_cancel₀ _ hr, one_smul, L]
 
 /-- The product `r √ρ(w)` of the conformal scale of the end chart at `ζ` and the square root of the
 cylindrical weight at `w = φ'_q(ζ)` is at least `2π`. -/
@@ -163,11 +155,7 @@ theorem two_mul_pi_le_positiveEndChartScale_mul_sqrt (q : Puncture) (ζ : ℝ ×
   set d := ‖Complex.equivRealProdCLM.symm (positiveEndChart q ζ) - q.endCenter‖
   have hd : 0 < d := norm_pos_iff.2 (sub_ne_zero.2
     (equivRealProdCLM_symm_positiveEndChart_ne_endCenter q ζ))
-  -- `(√ρ(w))⁻¹ ≤ d`, so `√ρ(w) ≥ d⁻¹`.
-  have hρ : d⁻¹ ≤ √(cylindricalWeight (positiveEndChart q ζ)) :=
-    (inv_le_comm₀ hd (sqrt_cylindricalWeight_positiveEndChart_pos q ζ)).2
-      (inv_sqrt_cylindricalWeight_le_norm_sub_endCenter q
-        (equivRealProdCLM_symm_positiveEndChart_ne_endCenter q ζ))
+  have hρ := inv_norm_sub_endCenter_le_sqrt_cylindricalWeight q (positiveEndChart q ζ)
   rw [positiveEndChartScale_apply]
   calc 2 * π = 2 * π * d * d⁻¹ := by field_simp
     _ ≤ 2 * π * d * √(cylindricalWeight (positiveEndChart q ζ)) :=
@@ -372,9 +360,7 @@ theorem abs_le_and_norm_fderiv_le_of_endTransfer_bound (q : Puncture) {β : ℝ 
   set d := ‖Complex.equivRealProdCLM.symm z - q.endCenter‖
   have hd : 0 < d := norm_pos_iff.2 (sub_ne_zero.2 hzc)
   have hB0 : 0 ≤ B := (abs_nonneg _).trans h₁
-  have hρ : d⁻¹ ≤ √(cylindricalWeight z) :=
-    (inv_le_comm₀ hd (Real.sqrt_pos.2 (isWeight_cylindricalWeight.pos _ hz))).2
-      (inv_sqrt_cylindricalWeight_le_norm_sub_endCenter q hzc)
+  have hρ := inv_norm_sub_endCenter_le_sqrt_cylindricalWeight q z
   calc ‖fderiv ℝ β z‖ = d⁻¹ * (d * ‖fderiv ℝ β z‖) := by field_simp
     _ ≤ d⁻¹ * B := mul_le_mul_of_nonneg_left h₃ (inv_nonneg.2 hd.le)
     _ ≤ √(cylindricalWeight z) * B := mul_le_mul_of_nonneg_right hρ hB0
