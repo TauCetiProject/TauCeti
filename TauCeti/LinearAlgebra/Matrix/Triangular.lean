@@ -47,7 +47,7 @@ Lie-algebra theory.
 * `Matrix.BlockTriangular.principalMinor_eq_prod_diag` — a principal minor of a matrix triangular
   for an injective ranking is the product of the chosen diagonal entries.
 * `Matrix.IsBorelMatrix o b` — a Borel matrix for a ranking `o`: block triangular for `o` with
-  nonzero determinant.
+  unit determinant.
 * `Matrix.BlockTriangular.det_toSquareBlockProp_le_eq_mul_lt` — for an injective ranking `o`,
   `(D.toBlock (o · ≤ o k) (o · ≤ o k)).det = D k k * (D.toBlock (o · < o k) (o · < o k)).det`.
 * `Matrix.mul_apply_diag_of_isUpperTriangular` — the diagonal of a product of upper-triangular
@@ -153,22 +153,23 @@ theorem BlockTriangular.principalMinor_eq_prod_diag {ι S α : Type*} [Decidable
 
 /-- A matrix `b` is a **Borel matrix** for the ranking `o : ι → α` if it is block upper
 triangular for `o` (`b i j = 0` whenever `o j < o i`) and invertible, as witnessed by
-`b.det ≠ 0`. For injective `o` these are the invertible upper triangular matrices in the
+its determinant being a unit, `IsUnit b.det` (over a field, this is `b.det ≠ 0`).
+For injective `o` these are the invertible upper triangular matrices in the
 order given by `o`. -/
 def IsBorelMatrix {ι α S : Type*} [Fintype ι] [DecidableEq ι] [CommRing S] [Preorder α]
     (o : ι → α) (b : Matrix ι ι S) : Prop :=
-  b.BlockTriangular o ∧ b.det ≠ 0
+  b.BlockTriangular o ∧ IsUnit b.det
 
-/-- Characterization of `Matrix.IsBorelMatrix` as block triangularity plus a nonzero
+/-- Characterization of `Matrix.IsBorelMatrix` as block triangularity plus a unit
 determinant. -/
 theorem isBorelMatrix_iff {ι α S : Type*} [Fintype ι] [DecidableEq ι] [CommRing S] [Preorder α]
     {o : ι → α} {b : Matrix ι ι S} :
-    IsBorelMatrix o b ↔ b.BlockTriangular o ∧ b.det ≠ 0 := Iff.rfl
+    IsBorelMatrix o b ↔ b.BlockTriangular o ∧ IsUnit b.det := Iff.rfl
 
 /-- The identity matrix is a Borel matrix for every ranking. -/
 @[simp]
 theorem isBorelMatrix_one {ι α S : Type*} [Fintype ι] [DecidableEq ι] [CommRing S]
-    [Nontrivial S] [Preorder α]
+    [Preorder α]
     (o : ι → α) : IsBorelMatrix o (1 : Matrix ι ι S) :=
   ⟨Matrix.blockTriangular_one, by simp⟩
 
