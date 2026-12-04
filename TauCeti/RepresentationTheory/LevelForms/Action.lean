@@ -119,10 +119,8 @@ theorem relIndex_mul_finrank_fixedSubmodule_levelFormsAction
     (hfree : ∀ g : G, mackeySubgroup g J Γ = ⊥) :
     J'.relIndex J * finrank K (levelFormsAction ρ Γ h hn z).fixedSubmodule =
       finrank K (levelForms (ρ.comp (MonoidHom.op (Subgroup.inclusion h))) Γ) := by
-  have hfree' (g : G) : mackeySubgroup g J' Γ = ⊥ := by
-    refine le_bot_iff.mp (le_trans (fun u hu ↦ ?_) (hfree g).le)
-    obtain ⟨hΓ, hu'⟩ := mem_mackeySubgroup_iff.mp hu
-    exact mem_mackeySubgroup_iff.mpr ⟨hΓ, h hu'⟩
+  have hfree' (g : G) : mackeySubgroup g J' Γ = ⊥ :=
+    eq_bot_mono (mackeySubgroup_mono_left h) (hfree g)
   rw [fixedSubmodule_levelFormsAction_eq_range ρ Γ h hn z hz,
     ← (LinearEquiv.ofInjective _ (levelFormsRes_injective ρ Γ h)).finrank_eq]
   have hlarge := finrank_levelForms_eq_orbitMass_mul_of_mackeySubgroup_eq_bot ρ Γ hfree

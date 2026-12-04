@@ -16,7 +16,7 @@ import TauCeti.Algebra.Module.Projective.Reduction.Basic
 import TauCeti.Algebra.Module.Projective.Reduction.Lift
 import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.NumberTheory.Padics.GroupAlgebra.Reduction
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.RingTheory.Jacobson.Basic
 import TauCeti.RingTheory.Jacobson.Finite
 

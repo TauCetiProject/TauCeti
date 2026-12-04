@@ -37,7 +37,9 @@ converges on the punctured disc `0 < ‖z - z₀‖ < r` has radius at least `r`
 (`TauCeti.le_radius_ofScalars_of_summable_sub`). A scalar series with bounded coefficients has
 positive radius (`FormalMultilinearSeries.ofScalars_radius_pos_of_bound`), and two scalar series
 of positive radius whose sums agree near `0` have the same coefficients
-(`FormalMultilinearSeries.ofScalars_coeff_eq_of_sum_eventuallyEq`).
+(`FormalMultilinearSeries.ofScalars_coeff_eq_of_sum_eventuallyEq`); over any nontrivially normed
+field, complete or not, two scalar series that converge at every point to the same function have
+the same coefficients (`TauCeti.eq_of_forall_hasSum_mul_pow`).
 
 In any normed `𝕜`-algebra `A` with summable geometric series (not necessarily commutative), the
 higher geometric series `∑ₙ C(n + k, k) xⁿ` has convergence radius at least `1`
@@ -373,6 +375,24 @@ theorem le_radius_ofScalars_of_summable_sub {𝕜 : Type*} [DenselyNormedField �
     ENNReal.ofReal r ≤ (FormalMultilinearSeries.ofScalars 𝕜 a).radius :=
   FormalMultilinearSeries.le_radius_ofScalars_of_summable a fun z hz0 hz ↦ by
     simpa using h (z + z₀) (by simpa using hz0) (by simpa using eNorm_lt_ofReal_iff.1 hz)
+
+open FormalMultilinearSeries in
+/-- **Uniqueness of coefficients.** Two scalar power series that converge at every point of the
+field to the same function have the same coefficients. Unlike
+`FormalMultilinearSeries.ofScalars_coeff_eq_of_sum_eventuallyEq`, this needs no completeness of
+the field. -/
+theorem eq_of_forall_hasSum_mul_pow {𝕜 : Type*} [NontriviallyNormedField 𝕜] {a b : ℕ → 𝕜}
+    {f : 𝕜 → 𝕜} (ha : ∀ z, HasSum (fun n ↦ a n * z ^ n) (f z))
+    (hb : ∀ z, HasSum (fun n ↦ b n * z ^ n) (f z)) : a = b := by
+  have series {c : ℕ → 𝕜} (hc : ∀ z, HasSum (fun n ↦ c n * z ^ n) (f z)) :
+      HasFPowerSeriesAt f (ofScalars 𝕜 c) 0 := by
+    refine ⟨1, ?_, by norm_num, ?_⟩
+    · have h := (ofScalars 𝕜 c).le_radius_of_tendsto (r := 1) (l := 0)
+        (by simpa [ofScalars_norm] using (hc 1).summable.tendsto_atTop_zero.norm)
+      rwa [ENNReal.coe_one] at h
+    · intro z _
+      simpa only [zero_add, ofScalars_apply_eq, smul_eq_mul] using hc z
+  exact ofScalars_series_injective 𝕜 𝕜 ((series ha).eq_formalMultilinearSeries (series hb))
 
 /-- The scalar multilinear series `∑ₙ C(n + k, k) xⁿ` in any normed `𝕜`-algebra `A` has radius of
 convergence at least `1`. -/

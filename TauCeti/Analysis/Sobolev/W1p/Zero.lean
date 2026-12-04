@@ -47,7 +47,8 @@ subspace under a suitable geometric hypothesis but not on all of `W^{1,p}(Ω)`.
   a finite family of test functions is at most the integral of their squared values and gradients.
 * `TauCeti.w1p0Submodule` and `TauCeti.W1p0`: the space `W^{1,p}_0(Ω)`, complete for the graph
   norm.
-* `TauCeti.W1p0.valueL`: the canonical continuous value map into `Lᵖ(Ω)`.
+* `TauCeti.W1p0.valueL` and `TauCeti.W1p0.valueL_injective`: the canonical continuous value map
+  into `Lᵖ(Ω)`, and its injectivity.
 * `TauCeti.W1p0.aestronglyMeasurable_value` and `TauCeti.W1p0.aestronglyMeasurable_gradient`: the
   values and the gradients of an almost everywhere strongly measurable family in `W^{1,p}_0(Ω)`
   are almost everywhere strongly measurable families in `Lᵖ(Ω)`.
@@ -271,6 +272,11 @@ theorem W1p0.valueL_eq_comp :
       W1p.valueL.comp (w1p0Submodule mu Omega p).toSubmodule.subtypeL := by
   ext1 u
   simp
+
+/-- The value map of `W^{1,p}_0(Ω)` is injective: an element is determined by its value. -/
+theorem W1p0.valueL_injective :
+    Function.Injective (W1p0.valueL (mu := mu) (Omega := Omega) (p := p)) :=
+  fun _ _ h ↦ Subtype.ext (W1p.ext_value (by simpa only [W1p0.valueL_apply] using h))
 
 /-- The values of an almost everywhere strongly measurable family in `W^{1,p}_0(Ω)` form an almost
 everywhere strongly measurable family in `Lᵖ(Ω)`. -/

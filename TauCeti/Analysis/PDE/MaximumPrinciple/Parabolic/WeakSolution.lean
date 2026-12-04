@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Parabolic.DirichletProblem
 public import TauCeti.Analysis.Sobolev.EvolutionSpace.MaximumPrinciple
 public import TauCeti.Analysis.Sobolev.W1p.ChainRule
+import TauCeti.Analysis.PDE.EnergyForm.InverseCoercive
 import TauCeti.Analysis.PDE.MaximumPrinciple.Weak
 
 /-!

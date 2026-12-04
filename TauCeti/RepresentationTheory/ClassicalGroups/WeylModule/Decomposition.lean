@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.Symmetric.Specht.Decomposition
 -- Non-public: `TauCeti.DirectSum.restrictSubtypeLinearEquiv` drops the zero summands inside the
 -- construction of `TauCeti.schurWeylDecomposition`; no statement here mentions it.
 import TauCeti.Algebra.DirectSum.FiniteSupport
+import TauCeti.Algebra.Group.Semiconj
 
 /-!
 # The Schur-Weyl decomposition of a tensor power
@@ -162,7 +163,7 @@ noncomputable def schurWeylEquiv :
         permTensorPowerRep_apply, mul_apply_eq_comp,
         TauCeti.Representation.ofModule'_apply, Submodule.coe_smul, smul_eq_mul, map_mul,
         Representation.asAlgebraHom_single_one]
-      rw [← mul_apply_eq_comp _ ((tensorPowerRep k n d) g), h.eq, mul_apply_eq_comp]
+      rw [h.apply_apply]
 
 /-- The Schur-Weyl decomposition sends `a ⊗ w` in the summand of `μ` to `a · w`. -/
 @[simp]

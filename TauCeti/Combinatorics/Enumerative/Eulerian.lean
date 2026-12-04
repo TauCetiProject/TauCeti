@@ -43,6 +43,8 @@ so `eulerianNumber 0 0 = 1` and `eulerianNumber 0 (q + 1) = 0`; for `1 ≤ n ≤
 * `Equiv.Perm.descentCount` — number of positions `i` with `i + 1 < n` and `σ (i + 1) < σ i`.
 * `Equiv.Perm.ascentCount` — number of positions `i` with `i + 1 < n` and `σ i < σ (i + 1)`.
 * `TauCeti.eulerianNumber` — `#{σ : Equiv.Perm (Fin n) | σ.descentCount = q}`.
+* `TauCeti.eulerianRow` — the row `[A(n, 0), …, A(n, n - 1)]` (`[1]` for `n = 0`), computed by the
+  recurrence, for evaluating Eulerian numbers of small `n`.
 
 ## Main results
 
@@ -52,6 +54,8 @@ so `eulerianNumber 0 0 = 1` and `eulerianNumber 0 (q + 1) = 0`; for `1 ≤ n ≤
 * `TauCeti.eulerianNumber_symm` — row symmetry `A(n, n - 1 - q) = A(n, q)` for `q < n`.
 * `TauCeti.eulerianNumber_succ_succ` — recurrence
   `A(n + 1, q + 1) = (q + 2) * A(n, q + 1) + (n - q) * A(n, q)`.
+* `TauCeti.getD_eulerianRow` — the list `TauCeti.eulerianRow n`, computed by the recurrence,
+  evaluates the row `A(n, 0), A(n, 1), …`.
 * `TauCeti.add_one_pow_eq_sum_eulerianNumber_mul_choose` — Worpitzky's identity
   `(q + 1) ^ n = ∑ j ∈ Finset.range (q + 1), A(n, j) * Nat.choose (n + q - j) n`.
 * `TauCeti.eulerianNumber_one_right`, `TauCeti.eulerianNumber_one_right_add_add_one` —
@@ -59,9 +63,12 @@ so `eulerianNumber 0 0 = 1` and `eulerianNumber 0 (q + 1) = 0`; for `1 ≤ n ≤
 * `TauCeti.cast_eulerianNumber_eq_sum` — the alternating-sum formula
   `A(n, q) = ∑ j ∈ Finset.range (q + 1), (-1) ^ j * Nat.choose (n + 1) j * (q + 1 - j) ^ n`
   in `ℤ`.
+* `TauCeti.seven_mul_two_pow_le_eight_mul_eulerianNumber_one_right` —
+  `7 * 2 ^ n ≤ 8 * A(n, 1)` for `n ≥ 6`.
 * `TauCeti.eulerianNumber_le_succ_of_two_mul_le`, `TauCeti.eulerianNumber_le_of_le_of_two_mul_le`,
   `TauCeti.eulerianNumber_le_of_le_of_le_two_mul_add_two` — unimodality of each Eulerian row
   (rising and falling halves).
+* `TauCeti.two_le_eulerianNumber` — `2 ≤ A(n, q)` for `1 ≤ q ≤ n - 2`.
 * `TauCeti.eulerianNumber_le_add_one_pow`, `TauCeti.eulerianNumber_le_factorial`,
   `TauCeti.sub_le_eulerianNumber` — power and factorial bounds on `A(n, q)`.
 * `TauCeti.coeff_eulerianPolynomial` — agreement with the coefficients of
@@ -572,6 +579,36 @@ theorem eulerianNumber_succ_succ (n q : ℕ) :
       rw [← Finset.sum_filter, Finset.sum_const, smul_eq_mul, mul_comm, eulerianNumber_def]
     rw [hsum_ite (q + 1) (q + 2), hsum_ite q (m + 1 - q)]
 
+/-- The row `[A(n, 0), A(n, 1), …, A(n, n - 1)]` of Eulerian numbers (`[1]` for `n = 0`), computed
+by the recurrence `A(n + 1, q + 1) = (q + 2) A(n, q + 1) + (n - q) A(n, q)`; see
+`TauCeti.getD_eulerianRow`. The body is exposed so that `norm_num` or `simp` can unfold it to
+evaluate `A(n, q)` for explicit small `n`. -/
+@[expose] def eulerianRow : ℕ → List ℕ
+  | 0 => [1]
+  | n + 1 => (List.range (n + 1)).map fun q =>
+      match q with
+      | 0 => 1
+      | q + 1 => (q + 2) * (eulerianRow n).getD (q + 1) 0 + (n - q) * (eulerianRow n).getD q 0
+
+/-- Reading `TauCeti.eulerianRow n` at position `q`, with default `0`, gives `A(n, q)`; past the end
+of the list this is the vanishing `A(n, q) = 0`. -/
+theorem getD_eulerianRow (n q : ℕ) : (eulerianRow n).getD q 0 = eulerianNumber n q := by
+  induction n generalizing q with
+  | zero =>
+    cases q with
+    | zero => simp [eulerianRow]
+    | succ q => simp [eulerianRow, eulerianNumber_eq_zero_of_sub_one_lt]
+  | succ n ih =>
+    rw [eulerianRow, List.getD_eq_getElem?_getD, List.getElem?_map]
+    rcases lt_or_ge q (n + 1) with hq | hq
+    · rw [List.getElem?_range hq]
+      cases q with
+      | zero => simp
+      | succ q => simp [-List.getD_eq_getElem?_getD, ih, eulerianNumber_succ_succ]
+    · rw [List.getElem?_eq_none (by simpa using hq),
+        eulerianNumber_eq_zero_of_le (Nat.succ_pos n) hq]
+      rfl
+
 private theorem worpitzky_step_term (n q j : ℕ) :
     ((j + 1) * Nat.choose (n + 1 + q - j) (n + 1) +
         (n - j) * Nat.choose (n + q - j) (n + 1)) * eulerianNumber n j =
@@ -715,6 +752,20 @@ theorem cast_eulerianNumber_eq_sum (n q : ℕ) :
       push_cast
       linear_combination -hsum
 
+/-- `8 (n + 1) ≤ 2ⁿ` for `n ≥ 6`. -/
+private theorem eight_mul_add_one_le_two_pow {n : ℕ} (hn : 6 ≤ n) : 8 * (n + 1) ≤ 2 ^ n := by
+  induction n, hn using Nat.le_induction with
+  | base => norm_num
+  | succ m _ ih => rw [pow_succ]; omega
+
+/-- `7 · 2ⁿ ≤ 8 A(n, 1)` for `n ≥ 6`: `A(n, 1)` is at least `7 / 8` of `2ⁿ`. -/
+theorem seven_mul_two_pow_le_eight_mul_eulerianNumber_one_right {n : ℕ} (hn : 6 ≤ n) :
+    7 * 2 ^ n ≤ 8 * eulerianNumber n 1 := by
+  have h8 := eight_mul_add_one_le_two_pow hn
+  have := Nat.lt_two_pow_self (n := n)
+  rw [eulerianNumber_one_right]
+  omega
+
 /-- An Eulerian number `A(n, q)` is positive if and only if `q ≤ n - 1`. -/
 @[simp]
 theorem eulerianNumber_pos_iff {n q : ℕ} : 0 < eulerianNumber n q ↔ q ≤ n - 1 := by
@@ -745,6 +796,18 @@ theorem eulerianNumber_eq_zero_iff {n q : ℕ} : eulerianNumber n q = 0 ↔ n - 
 /-- For `q < n`, the Eulerian number `A(n, q)` is positive. -/
 theorem eulerianNumber_pos_of_lt {n q : ℕ} (hq : q < n) : 0 < eulerianNumber n q :=
   eulerianNumber_pos_iff.2 (by omega)
+
+/-- For `1 ≤ q ≤ n - 2`, the Eulerian number `A(n, q)` is at least `2`. -/
+theorem two_le_eulerianNumber {n q : ℕ} (hq : 1 ≤ q) (hqn : q + 2 ≤ n) :
+    2 ≤ eulerianNumber n q := by
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+  obtain ⟨p, rfl⟩ : ∃ p, q = p + 1 := ⟨q - 1, by omega⟩
+  rw [eulerianNumber_succ_succ]
+  -- The first term of the recurrence is `(p + 2) A(m, p + 1)` with `A(m, p + 1) ≥ 1`.
+  calc 2 = 2 * 1 := rfl
+    _ ≤ (p + 2) * eulerianNumber m (p + 1) :=
+        Nat.mul_le_mul (by omega) (eulerianNumber_pos_of_lt (by omega))
+    _ ≤ _ := Nat.le_add_right _ _
 
 /-- Unimodality on the rising half of each Eulerian row:
 `A(n, q) ≤ A(n, q + 1)` whenever `2 * (q + 1) ≤ n`. -/

@@ -8,10 +8,13 @@ module
 public import Mathlib.Topology.Algebra.Group.Defs
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import Mathlib.Topology.Order.IntermediateValue
+import Mathlib.Algebra.Order.Group.Pointwise.Interval
+import Mathlib.Topology.Algebra.Group.ContinuousInv
 import Mathlib.Topology.Algebra.Order.Group
 import Mathlib.Topology.Homeomorph.Lemmas
 import Mathlib.Topology.Order.Compact
 import Mathlib.Topology.Order.ProjIcc
+import Mathlib.Topology.Order.Rolle
 
 /-!
 # Intervals in order topologies
@@ -27,7 +30,8 @@ In `ℝ`, an interval with endpoints near a point lies in the ball about that po
 interval from a point of an order-connected set to a nearby point of that set stays in the ball
 about the first point.
 Two points of an order-connected set lie in a closed interval inside the set that is a
-neighbourhood of the second point within the set.
+neighbourhood of the second point within the set, and an order-connected set is a neighbourhood of
+every point strictly between two of its points.
 Each point of the open interval between two endpoints that avoids a closed set lies in an open
 interval `Ioo c d` avoiding that set, with `Icc c d` contained in the original closed interval.
 A nonempty compact subset of an open interval lies in the interior of a smaller closed interval.
@@ -70,6 +74,8 @@ A function continuous on `[a, b]` and strictly monotone or antitone on `(a, b)` 
   order-connected set `s` and a point of `ball x ε ∩ s` lies in `ball x ε ∩ s`.
 * `Set.OrdConnected.exists_Icc_mem_nhdsWithin` — for points `a` and `b` of an order-connected
   set `I`, a closed interval in `I` contains both and is a neighbourhood of `b` within `I`.
+* `Set.OrdConnected.mem_nhds` — an order-connected set is a neighbourhood of every point strictly
+  between two of its points.
 * `TauCeti.continuousOn_Ici_of_forall_Icc` — continuity on `Ici a` from continuity on `Icc a b`
   for every `b ≥ a`.
 * `TauCeti.exists_Icc_subset_uIcc_disjoint` — a point of the open interval between `a` and `b`
@@ -87,12 +93,17 @@ A function continuous on `[a, b]` and strictly monotone or antitone on `(a, b)` 
   to itself.
 * `TauCeti.homeomorphNegIoo`: negation as a homeomorphism of the symmetric open interval
   `(-a, a)`.
+* `TauCeti.neg_preimage_Ioo_neg_neg`, `TauCeti.Ioo_neg_neg_subset_closure_range_neg` — `-c` takes
+  values in `(-b, -a)` where `c` takes values in `(a, b)`, and its values are dense there when
+  those of `c` are dense in `(a, b)`.
 * `IsCompact.exists_Icc_between` — a nonempty compact subset of `Ioo a b` lies in the interior of
   a closed interval contained in `Ioo a b`.
 * `IsOpen.exists_Ioo_subset_of_uIcc_subset` — an open set containing `[[a, b]]` contains an open
   interval around it.
 * `Set.OrdConnected.eq_Ici_or_eq_Iic_or_eq_univ` — classification of closed unbounded
   order-connected sets.
+* `Set.OrdConnected.injOn_of_forall_lt_or_lt` — a continuous function on an interval which at
+  each point increases strictly across it or decreases strictly across it is injective.
 * `ContinuousOn.apply_ne_apply_of_injOn_Ico` — a continuous function injective on `[a, b)` takes
   different values at `a` and `b`.
 * `ContinuousOn.strictMonoOn_Icc_of_strictMonoOn_Ioo`,
@@ -145,6 +156,46 @@ theorem ContinuousOn.piecewise_Iic_Icc {α X : Type*} [LinearOrder α] [Topologi
     (h₂.mono fun _ ht ↦ ⟨ht.2, ht.1.2⟩) hjoin
 
 namespace TauCeti
+
+/-- **Functions strictly monotone at each point of an interval are injective.** A function `h`,
+continuous on an order-connected set `I` of a densely ordered conditionally complete linear order,
+which at each point `t` of `I` increases strictly across `t` or decreases strictly across `t`, is
+injective on `I`: two points with the same value would leave a strict local extremum strictly
+between them. -/
+theorem _root_.Set.OrdConnected.injOn_of_forall_lt_or_lt {α β : Type*}
+    [ConditionallyCompleteLinearOrder α] [TopologicalSpace α] [OrderTopology α] [DenselyOrdered α]
+    [LinearOrder β] [TopologicalSpace β] [OrderTopology β] {h : α → β} {I : Set α}
+    (hI : I.OrdConnected) (hc : ContinuousOn h I)
+    (hloc : ∀ t ∈ I, ((∀ᶠ s in 𝓝[<] t, h s < h t) ∧ ∀ᶠ s in 𝓝[>] t, h t < h s) ∨
+      ((∀ᶠ s in 𝓝[<] t, h t < h s) ∧ ∀ᶠ s in 𝓝[>] t, h s < h t)) :
+    InjOn h I := by
+  intro a ha b hb hab
+  by_contra hne
+  wlog hlt : a < b generalizing a b
+  · exact this hb ha hab.symm (Ne.symm hne) (lt_of_le_of_ne (not_lt.1 hlt) (Ne.symm hne))
+  have hsub : Icc a b ⊆ I := hI.out ha hb
+  -- No point strictly between `a` and `b` is an extremum of `h` on `[a, b]`.
+  have hmax : ∀ t ∈ Ioo a b, ¬IsMaxOn h (Icc a b) t := by
+    intro t ht hmax
+    have := nhdsGT_neBot_of_exists_gt ⟨b, ht.2⟩
+    have := nhdsLT_neBot_of_exists_lt ⟨a, ht.1⟩
+    rcases hloc t (hsub (Ioo_subset_Icc_self ht)) with ⟨-, hr⟩ | ⟨hl, -⟩
+    · obtain ⟨s, hs, hsI⟩ := (hr.and (Ioo_mem_nhdsGT ht.2)).exists
+      exact (isMaxOn_iff.1 hmax s ⟨(ht.1.trans hsI.1).le, hsI.2.le⟩).not_gt hs
+    · obtain ⟨s, hs, hsI⟩ := (hl.and (Ioo_mem_nhdsLT ht.1)).exists
+      exact (isMaxOn_iff.1 hmax s ⟨hsI.1.le, (hsI.2.trans ht.2).le⟩).not_gt hs
+  have hmin : ∀ t ∈ Ioo a b, ¬IsMinOn h (Icc a b) t := by
+    intro t ht hmin
+    have := nhdsGT_neBot_of_exists_gt ⟨b, ht.2⟩
+    have := nhdsLT_neBot_of_exists_lt ⟨a, ht.1⟩
+    rcases hloc t (hsub (Ioo_subset_Icc_self ht)) with ⟨hl, -⟩ | ⟨-, hr⟩
+    · obtain ⟨s, hs, hsI⟩ := (hl.and (Ioo_mem_nhdsLT ht.1)).exists
+      exact (isMinOn_iff.1 hmin s ⟨hsI.1.le, (hsI.2.trans ht.2).le⟩).not_gt hs
+    · obtain ⟨s, hs, hsI⟩ := (hr.and (Ioo_mem_nhdsGT ht.2)).exists
+      exact (isMinOn_iff.1 hmin s ⟨(ht.1.trans hsI.1).le, hsI.2.le⟩).not_gt hs
+  -- But by Rolle's theorem `h` has an extremum on `[a, b]` strictly between `a` and `b`.
+  obtain ⟨t, ht, hext⟩ := exists_Ioo_extr_on_Icc hlt (hc.mono hsub) hab
+  exact hext.elim (hmin t ht) (hmax t ht)
 
 /-- Below the upper endpoint `b`, the closed interval `Icc a b` eventually agrees with the ray
 `Ici a` around `t`. -/
@@ -278,6 +329,15 @@ theorem _root_.Set.OrdConnected.exists_Icc_mem_nhdsWithin {α : Type*} [LinearOr
     ⟨hc.trans (min_le_right _ _), (le_max_right _ _).trans hd⟩,
     mem_nhdsWithin_iff_eventually.mpr
       ((hleft.and hright).mono fun y hy hyI ↦ ⟨hy.1 hyI, hy.2 hyI⟩)⟩
+
+/-- An order-connected set `S` is a neighbourhood of every point strictly between two points of
+`S`. This is the two-sided analogue of `Set.OrdConnected.mem_nhdsGE` and
+`Set.OrdConnected.mem_nhdsLE`, and assumes the closed-ray classes of both. -/
+theorem _root_.Set.OrdConnected.mem_nhds {α : Type*} [LinearOrder α] [TopologicalSpace α]
+    [ClosedIicTopology α] [ClosedIciTopology α] {S : Set α} (hS : S.OrdConnected) {x y z : α}
+    (hx : x ∈ S) (hz : z ∈ S) (hxy : x < y) (hyz : y < z) : S ∈ 𝓝 y :=
+  mem_of_superset ((isOpen_Ioi.inter isOpen_Iio).mem_nhds ⟨hxy, hyz⟩) fun _ hw ↦
+    hS.out hx hz ⟨hw.1.le, hw.2.le⟩
 
 /-- A function into a topological space that is continuous on `[a, b]` for every `b ≥ a` is
 continuous on `[a, ∞)`. -/
@@ -532,6 +592,21 @@ def homeomorphNegIoo {G : Type*} [AddCommGroup G] [PartialOrder G] [IsOrderedAdd
 @[simp] theorem homeomorphNegIoo_symm {G : Type*} [AddCommGroup G] [PartialOrder G]
     [IsOrderedAddMonoid G] [TopologicalSpace G] [ContinuousNeg G] (a : G) :
     (homeomorphNegIoo a).symm = homeomorphNegIoo a := (rfl)
+
+/-- The indices at which `-c` lies in `(-b, -a)` are those at which `c` lies in `(a, b)`. -/
+theorem neg_preimage_Ioo_neg_neg {ι G : Type*} [AddCommGroup G] [PartialOrder G]
+    [IsOrderedAddMonoid G] (c : ι → G) (a b : G) :
+    (-c) ⁻¹' Ioo (-b) (-a) = c ⁻¹' Ioo a b := by
+  ext i
+  simp only [mem_preimage, mem_Ioo, Pi.neg_apply, neg_lt_neg_iff]
+  exact and_comm
+
+/-- If the values of `c` are dense in `(a, b)`, the values of `-c` are dense in `(-b, -a)`. -/
+theorem Ioo_neg_neg_subset_closure_range_neg {ι G : Type*} [AddCommGroup G] [PartialOrder G]
+    [IsOrderedAddMonoid G] [TopologicalSpace G] [ContinuousNeg G] {c : ι → G} {a b : G}
+    (h : Ioo a b ⊆ closure (range c)) : Ioo (-b) (-a) ⊆ closure (range (-c)) := by
+  have h' := neg_subset_neg.2 h
+  rwa [neg_Ioo, neg_closure, neg_range] at h'
 
 /-- A continuous function on `[a, b]` that is injective on `[a, b)` takes different values at the
 two endpoints. -/
