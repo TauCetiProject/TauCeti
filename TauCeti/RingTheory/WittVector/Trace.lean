@@ -124,6 +124,12 @@ theorem galoisTrace_verschiebung (x : WittVector p L) :
   apply map_injective (algebraMap K L) (algebraMap K L).injective
   simp only [map_galoisTrace, map_verschiebung, map_sum]
 
+/-- The Witt trace commutes with every iterate of the Verschiebung. -/
+@[simp]
+theorem galoisTrace_iterate_verschiebung (x : WittVector p L) (n : ℕ) :
+    galoisTrace K L (verschiebung^[n] x) = verschiebung^[n] (galoisTrace K L x) :=
+  Function.Semiconj.iterate_right (galoisTrace_verschiebung K L) n x
+
 /-- The Witt trace is onto for a finite Galois extension in characteristic `p`.
 No perfectness or prime-to-`p` degree hypothesis is needed. -/
 theorem galoisTrace_surjective [CharP L p] :

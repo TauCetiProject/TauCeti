@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.WittVector.Trace
 import Mathlib.RingTheory.WittVector.Domain
 import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.FieldTheory.Galois.Hilbert90
+import TauCeti.RingTheory.WittVector.Frobenius.Basic
 import TauCeti.RingTheory.WittVector.Units
 
 /-!
@@ -77,6 +78,11 @@ theorem mem_range_map_algebraMap_iff_map_eq_self (hσ : ∀ τ, τ ∈ Subgroup.
   ext i
   simpa using AlgEquiv.apply_eq_self_of_mem_zpowers (hσ τ) (by simpa using congrArg (coeff · i) h)
 
+/-- The `n`-th coordinate of `Vⁿ z` is the zeroth coordinate of `z`. -/
+private theorem iterate_verschiebung_coeff_self {R : Type*} [CommRing R] (z : WittVector p R)
+    (n : ℕ) : (verschiebung^[n] z).coeff n = z.coeff 0 := by
+  simpa using iterate_verschiebung_coeff z n 0
+
 /-- If `σ` generates `Gal(L/K)` and the Witt trace of `x` vanishes below index `n`, then `x`
 agrees with `σ y - y` below index `n` for some `y`. -/
 private theorem exists_coeff_sub_map_sub_eq_zero (hσ : ∀ τ, τ ∈ Subgroup.zpowers σ)
@@ -89,31 +95,27 @@ private theorem exists_coeff_sub_map_sub_eq_zero (hσ : ∀ τ, τ ∈ Subgroup.
     -- The error `w` vanishes below `n`, so it is `Vⁿ z` with `z = w.shift n`.
     set w := x - (map (σ : L →+* L) y - y) with hw_def
     have hw : w = verschiebung^[n] (w.shift n) := eq_iterate_verschiebung hy
-    have hV (z : WittVector p L) : (verschiebung^[n] z).coeff n = z.coeff 0 := by
-      simpa using iterate_verschiebung_coeff z n 0
     -- `w` has the trace of `x`, so the field trace of `z₀` is the `n`-th trace coordinate.
     have hz : Algebra.trace K L ((w.shift n).coeff 0) = 0 := by
       have htr : galoisTrace K L w = galoisTrace K L x := by
         rw [hw_def, map_sub, map_sub, galoisTrace_map, sub_self, sub_zero]
       have h := hx n n.lt_add_one
-      rw [← htr, hw, (Function.Semiconj.iterate_right (galoisTrace_verschiebung K L) n)] at h
-      have h' := iterate_verschiebung_coeff (galoisTrace K L (w.shift n)) n 0
-      rwa [zero_add, h, coeff_zero_galoisTrace, eq_comm] at h'
+      rw [← htr, hw] at h
+      simpa [iterate_verschiebung_coeff_self, coeff_zero_galoisTrace] using h
     obtain ⟨u, hu⟩ := (TauCeti.exists_apply_sub_eq_iff_trace_eq_zero hσ).2 hz
     refine ⟨y + verschiebung^[n] (teichmuller p u), fun i hi ↦ ?_⟩
-    have hmap (z : WittVector p L) :
-        map (σ : L →+* L) (verschiebung^[n] z) = verschiebung^[n] (map (σ : L →+* L) z) :=
-      Function.Semiconj.iterate_right (map_verschiebung _) n z
     have hnew : x - (map (σ : L →+* L) (y + verschiebung^[n] (teichmuller p u)) -
         (y + verschiebung^[n] (teichmuller p u))) =
           verschiebung^[n] (w.shift n - (teichmuller p (σ u) - teichmuller p u)) := by
-      simp only [iterate_map_sub, map_add, hmap, map_teichmuller, RingHom.coe_coe, ← hw]
+      simp only [iterate_map_sub, map_add, map_iterate_verschiebung, map_teichmuller,
+        RingHom.coe_coe, ← hw]
       rw [hw_def]
       abel
     rw [hnew]
     rcases Nat.lt_succ_iff_lt_or_eq.1 hi with hi | rfl
     · exact iterate_verschiebung_coeff_eq_zero _ hi
-    · simp only [hV, sub_coeff_zero, teichmuller_coeff_zero, hu, sub_self]
+    · simp only [iterate_verschiebung_coeff_self, sub_coeff_zero, teichmuller_coeff_zero, hu,
+        sub_self]
 
 end WittVector
 
