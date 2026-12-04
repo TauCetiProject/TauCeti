@@ -30,7 +30,7 @@ The proof compares both sides with the kernel of `L ⊗[k] A → L ⊗[k] (A ⧸
 
 * The radical of `A` is nilpotent, so every element of `L ⊗[k] rad(A)` is nilpotent: a product of
   `m` elements of `L ⊗[k] rad(A)` lies in `L ⊗[k] rad(A)^m`
-  (`TauCeti.mul_mem_baseChange_jacobson_pow`). The kernel is a left ideal of nilpotent elements,
+  (`TauCeti.mul_mem_baseChange_mul`). The kernel is a left ideal of nilpotent elements,
   so it lies in the radical (`TauCeti.Ring.mem_jacobson_of_forall_isNilpotent_mul`).
 * The quotient `A ⧸ rad A` is a finite-dimensional semisimple algebra, so its base change
   `L ⊗[k] (A ⧸ rad A)` is semisimple because `k` is perfect
@@ -39,10 +39,14 @@ The proof compares both sides with the kernel of `L ⊗[k] A → L ⊗[k] (A ⧸
 
 Apart from the semisimplicity of `L ⊗[k] (A ⧸ rad A)`, the argument only needs `rad A` to be
 nilpotent, so the intermediate results are stated for semiprimary rings `A` over a commutative
-ring `k`.
+ring `k`, and the product, nilpotency and kernel lemmas for an arbitrary ideal of `A`.
 
 The hypothesis that `k` is perfect is needed: over `k = 𝔽_p(t)`, the field `A = k(t^{1/p})` has
 zero radical, but `A ⊗[k] A` contains the nonzero nilpotent `t^{1/p} ⊗ 1 - 1 ⊗ t^{1/p}`.
+
+This is the scalar-extension step in Jannsen's proof that numerical motives form a semisimple
+category: the algebra of homological self-correspondences is extended to the coefficient field of
+a Weil cohomology, where traces are available, and the radical must be computed there.
 
 ## Main results
 
@@ -55,6 +59,16 @@ zero radical, but `A ⊗[k] A` contains the nonzero nilpotent `t^{1/p} ⊗ 1 - 1
   algebra `A` over a perfect field `k`.
 * `TauCeti.jacobson_tensorProduct_eq_ker_map_quotient`: the Jacobson radical of `L ⊗[k] A` is the
   kernel of `L ⊗[k] A → L ⊗[k] (A ⧸ rad A)`.
+
+## References
+
+* P. Webb, *A Course in Finite Group Representation Theory*, 2016, Chapter 9, Exercises 4 and
+  8(a), pp. 165–166, for the argument through the nilpotent ideal `L ⊗[k] rad(A)` and its
+  semisimple quotient.
+* N. Bourbaki, *Algebra, Chapter 8*, §12, no. 7, for the behaviour of the radical under extension
+  of scalars.
+* U. Jannsen, *Motives, numerical equivalence, and semi-simplicity*, Invent. Math. **107** (1992),
+  447–452, proof of Theorem 1.
 -/
 
 public section
@@ -70,12 +84,11 @@ section CommSemiring
 variable {k A : Type*} [CommSemiring k] [Ring A] [Algebra k A] (L : Type*) [CommSemiring L]
   [Algebra k L]
 
-/-- A product of an element of `L ⊗[k] rad(A)^a` and an element of `L ⊗[k] rad(A)^b` lies in
-`L ⊗[k] rad(A)^(a + b)`. -/
-theorem mul_mem_baseChange_jacobson_pow {a b : ℕ} {x y : L ⊗[k] A}
-    (hx : x ∈ ((Ring.jacobson A ^ a).restrictScalars k).baseChange L)
-    (hy : y ∈ ((Ring.jacobson A ^ b).restrictScalars k).baseChange L) :
-    x * y ∈ ((Ring.jacobson A ^ (a + b)).restrictScalars k).baseChange L := by
+/-- For ideals `I` and `J` of `A`, a product of an element of `L ⊗[k] I` and an element of
+`L ⊗[k] J` lies in `L ⊗[k] (I * J)`. -/
+theorem mul_mem_baseChange_mul {I J : Ideal A} {x y : L ⊗[k] A}
+    (hx : x ∈ (I.restrictScalars k).baseChange L) (hy : y ∈ (J.restrictScalars k).baseChange L) :
+    x * y ∈ ((I * J).restrictScalars k).baseChange L := by
   rw [Submodule.baseChange_eq_span] at hx hy
   induction hx using Submodule.span_induction with
   | mem x hx =>
@@ -85,7 +98,6 @@ theorem mul_mem_baseChange_jacobson_pow {a b : ℕ} {x y : L ⊗[k] A}
       obtain ⟨s, hs, rfl⟩ := hy
       simp only [TensorProduct.mk_apply, TensorProduct.tmul_mul_tmul, mul_one]
       refine Submodule.tmul_mem_baseChange_of_mem _ ?_
-      rw [Submodule.restrictScalars_mem, Ideal.IsTwoSided.pow_add]
       exact Submodule.mul_mem_mul hr hs
     | zero => simp
     | add y z _ _ hy hz => simpa [mul_add] using add_mem hy hz
@@ -94,39 +106,39 @@ theorem mul_mem_baseChange_jacobson_pow {a b : ℕ} {x y : L ⊗[k] A}
   | add x z _ _ hx hz => simpa [add_mul] using add_mem hx hz
   | smul c x _ hx => simpa [smul_mul_assoc] using Submodule.smul_mem _ c hx
 
-/-- The `m`-th power of an element of `L ⊗[k] rad(A)` lies in `L ⊗[k] rad(A)^m`. -/
-theorem pow_mem_baseChange_jacobson_pow {x : L ⊗[k] A}
-    (hx : x ∈ ((Ring.jacobson A).restrictScalars k).baseChange L) (m : ℕ) :
-    x ^ (m + 1) ∈ ((Ring.jacobson A ^ (m + 1)).restrictScalars k).baseChange L := by
+/-- For an ideal `I` of `A`, the `m`-th power of an element of `L ⊗[k] I` lies in
+`L ⊗[k] I^m`. -/
+theorem pow_mem_baseChange_pow {I : Ideal A} {x : L ⊗[k] A}
+    (hx : x ∈ (I.restrictScalars k).baseChange L) (m : ℕ) :
+    x ^ (m + 1) ∈ ((I ^ (m + 1)).restrictScalars k).baseChange L := by
   induction m with
   | zero => simpa only [zero_add, pow_one, Submodule.pow_one] using hx
   | succ m ih =>
-    rw [pow_succ]
-    exact mul_mem_baseChange_jacobson_pow L ih (by simpa only [Submodule.pow_one] using hx)
+    rw [pow_succ, Submodule.pow_succ]
+    exact mul_mem_baseChange_mul L ih hx
 
-/-- Every element of `L ⊗[k] rad(A)` is nilpotent, for a semiprimary ring `A`, for instance a
-finite-dimensional algebra over a field. -/
-theorem isNilpotent_of_mem_baseChange_jacobson [IsSemiprimaryRing A] {x : L ⊗[k] A}
-    (hx : x ∈ ((Ring.jacobson A).restrictScalars k).baseChange L) : IsNilpotent x := by
-  obtain ⟨n, hn⟩ := IsSemiprimaryRing.isNilpotent (R := A)
+/-- For a nilpotent ideal `I` of `A`, every element of `L ⊗[k] I` is nilpotent. -/
+theorem isNilpotent_of_mem_baseChange {I : Ideal A} (hI : IsNilpotent I) {x : L ⊗[k] A}
+    (hx : x ∈ (I.restrictScalars k).baseChange L) : IsNilpotent x := by
+  obtain ⟨n, hn⟩ := hI
   refine ⟨n + 1, ?_⟩
-  have h := pow_mem_baseChange_jacobson_pow L hx n
+  have h := pow_mem_baseChange_pow L hx n
   rw [Submodule.pow_succ, hn, Submodule.zero_eq_bot, Submodule.bot_mul,
     Submodule.restrictScalars_bot, Submodule.baseChange_bot] at h
   exact (Submodule.mem_bot L).1 h
 
 end CommSemiring
 
-/-- The kernel of `L ⊗[k] A → L ⊗[k] (A ⧸ rad A)` is `L ⊗[k] rad(A)`, as `k`-submodules. -/
-theorem restrictScalars_ker_map_quotient_jacobson {k A : Type*} [CommRing k] [Ring A] [Algebra k A]
-    (L : Type*) [Ring L] [Algebra k L] :
+/-- For a two-sided ideal `I` of `A`, the kernel of `L ⊗[k] A → L ⊗[k] (A ⧸ I)` is `L ⊗[k] I`, as
+`k`-submodules. -/
+theorem restrictScalars_ker_map_quotient {k A : Type*} [CommRing k] [Ring A] [Algebra k A]
+    (L : Type*) [Ring L] [Algebra k L] (I : Ideal A) [I.IsTwoSided] :
     (RingHom.ker (Algebra.TensorProduct.map (AlgHom.id k L)
-      (Ideal.Quotient.mkₐ k (Ring.jacobson A)))).restrictScalars k =
-      (((Ring.jacobson A).restrictScalars k).baseChange L).restrictScalars k := by
+      (Ideal.Quotient.mkₐ k I))).restrictScalars k =
+      ((I.restrictScalars k).baseChange L).restrictScalars k := by
   rw [Algebra.TensorProduct.lTensor_ker _ (Ideal.Quotient.mkₐ_surjective k _),
-    show RingHom.ker (Ideal.Quotient.mkₐ k (Ring.jacobson A)) = Ring.jacobson A from
-      Ideal.mk_ker, Ideal.map_includeRight_eq, Submodule.baseChange,
-    ← LinearMap.range_restrictScalars]
+    ← RingHom.ker_coe_toRingHom, Ideal.Quotient.mkₐ_ker, Ideal.map_includeRight_eq,
+    Submodule.baseChange, ← LinearMap.range_restrictScalars]
   exact congrArg LinearMap.range <| LinearMap.ext fun x ↦
     (congrFun (LinearMap.baseChange_eq_lTensor _) x).symm
 
@@ -153,8 +165,8 @@ theorem jacobson_tensorProduct_eq_ker_map_quotient_of_isSemisimpleRing
     exact IsSemisimpleRing.jacobson_eq_bot _
   · refine Ring.mem_jacobson_of_forall_isNilpotent_mul fun y ↦ ?_
     have hyx : y * x ∈ (RingHom.ker φ).restrictScalars k := Ideal.mul_mem_left _ y hx
-    rw [restrictScalars_ker_map_quotient_jacobson] at hyx
-    exact isNilpotent_of_mem_baseChange_jacobson L hyx
+    rw [restrictScalars_ker_map_quotient] at hyx
+    exact isNilpotent_of_mem_baseChange L IsSemiprimaryRing.isNilpotent hyx
 
 /-- **The Jacobson radical commutes with extension of scalars when the semisimple quotient stays
 semisimple.** For a semiprimary `k`-algebra `A` such that `L ⊗[k] (A ⧸ rad A)` is semisimple, the
@@ -165,7 +177,7 @@ theorem restrictScalars_jacobson_tensorProduct_eq_baseChange_of_isSemisimpleRing
     (Ring.jacobson (L ⊗[k] A)).restrictScalars L =
       ((Ring.jacobson A).restrictScalars k).baseChange L := by
   refine Submodule.restrictScalars_injective k _ _ ?_
-  rw [← restrictScalars_ker_map_quotient_jacobson,
+  rw [← restrictScalars_ker_map_quotient,
     jacobson_tensorProduct_eq_ker_map_quotient_of_isSemisimpleRing,
     Submodule.restrictScalars_restrictScalars]
 
@@ -193,7 +205,7 @@ theorem restrictScalars_jacobson_tensorProduct_eq_baseChange :
     (Ring.jacobson (L ⊗[k] A)).restrictScalars L =
       ((Ring.jacobson A).restrictScalars k).baseChange L := by
   refine Submodule.restrictScalars_injective k _ _ ?_
-  rw [← restrictScalars_ker_map_quotient_jacobson, jacobson_tensorProduct_eq_ker_map_quotient,
+  rw [← restrictScalars_ker_map_quotient, jacobson_tensorProduct_eq_ker_map_quotient,
     Submodule.restrictScalars_restrictScalars]
 
 end TauCeti
