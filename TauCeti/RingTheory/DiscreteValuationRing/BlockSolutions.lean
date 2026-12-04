@@ -284,7 +284,7 @@ theorem length_quotient_span_det_eq_length_blockSolutions (hψ : Function.Surjec
       exact length_blockSolutions_le_addVal_det ψ Rel hΘ
     · rintro _ rfl
       exact Ideal.subset_span ⟨Θ₀, hΘ₀, rfl⟩
-  rw [hspan, ← Ring.ord, Ring.ord_eq_addVal, hdet]
+  rw [hspan, length_quotient_span_singleton_eq_addVal, hdet]
 
 end Lengths
 
