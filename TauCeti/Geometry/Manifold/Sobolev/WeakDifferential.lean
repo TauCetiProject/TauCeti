@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 public import TauCeti.Geometry.Manifold.Measure.AE
-import Mathlib.Analysis.Convex.Measure
 import TauCeti.Geometry.Manifold.Measure.Atlas
 
 /-!
@@ -46,7 +45,7 @@ The definition uses neither a metric nor a measure on `M`, and `u` need not be c
 public section
 
 open MeasureTheory Set TopologicalSpace
-open scoped ENNReal Manifold Topology
+open scoped ENNReal Manifold
 
 namespace TauCeti
 
@@ -167,19 +166,15 @@ theorem HasWeakMFDerivFun.ae_eq (hu : HasWeakMFDerivFun I u Du)
   refine isNullSet_of_measure_extend_image_eq_zero inter_subset_right
     (IsManifold.chart_mem_maximalAtlas x) volume ?_
   have hae := (ae_restrict_iff' isOpen_interior.measurableSet).1 ((hu x).ae_eq (hv x))
-  refine measure_mono_null ?_
-    (measure_union_null (ae_iff.1 hae) (Convex.addHaar_frontier volume I.convex_range))
+  -- The chart target differs from its interior by a null set.
+  have hbd := (chartAt H x).measure_diff_interior_extend_eq_zero (I := I) isOpen_univ volume
+  simp only [preimage_univ, inter_univ] at hbd
+  refine measure_mono_null ?_ (measure_union_null (ae_iff.1 hae) hbd)
   rintro _ ⟨z, ⟨hz, hzs⟩, rfl⟩
   have hzs' : z ∈ (extChartAt I x).source := by rwa [extChartAt_source]
   have hzt := (extChartAt I x).map_source hzs'
-  -- Off the interior of the chart target, the chart image lies in the frontier of `range I`.
-  by_cases hy : extChartAt I x z ∈ interior (extChartAt I x).target
-  swap
-  · refine Or.inr ⟨subset_closure (extChartAt_target_subset_range x hzt), fun hI ↦ hy ?_⟩
-    have hI' : range I ∈ 𝓝 (extChartAt I x z) := mem_interior_iff_mem_nhds.1 hI
-    rw [mem_interior_iff_mem_nhds, ← nhdsWithin_eq_nhds.2 hI']
-    exact extChartAt_target_mem_nhdsWithin_of_mem hzt
-  refine Or.inl fun h ↦ hz ?_
+  refine or_iff_not_imp_right.2 fun hy' h ↦ hz ?_
+  have hy : extChartAt I x z ∈ interior (extChartAt I x).target := not_not.1 fun hy ↦ hy' ⟨hzt, hy⟩
   -- The differential of the inverse chart is surjective, so it can be cancelled.
   have hsurj : Function.Surjective
       (mfderiv 𝓘(ℝ, E) I (extChartAt I x).symm (extChartAt I x z)) := by
