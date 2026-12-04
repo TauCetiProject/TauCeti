@@ -664,6 +664,20 @@ theorem Scheme.Opens.le_ι_image_ι_preimage (U : X.Opens) {U' : X.Opens} (hU' :
   rw [Scheme.Hom.image_preimage_eq_opensRange_inf, Scheme.Opens.opensRange_ι]
   exact le_inf hU' le_rfl
 
+/-- Pulling a section of `X` over `U' ≤ U` back to the open subscheme `U` and pushing it forward
+again gives back the section. -/
+theorem Scheme.Opens.appIso_inv_map_app (U : X.Opens) {U' : X.Opens} (hU' : U' ≤ U)
+    (z : Γ(X, U')) :
+    ((U.ι.appIso (U.ι ⁻¹ᵁ U')).inv ≫
+      X.presheaf.map (homOfLE (U.le_ι_image_ι_preimage hU')).op) (U.ι.app U' z) = z := by
+  rw [← CommRingCat.comp_apply, Scheme.Hom.app_appIso_inv_assoc]
+  -- `AlgebraicGeometry.Scheme.Hom.app_appIso_inv` states its restriction with `homOfLE` between the
+  -- underlying sets; restate it between the opens to compose the two restrictions.
+  change (X.presheaf.map (homOfLE (U.ι.image_preimage_le U')).op ≫
+    X.presheaf.map (homOfLE (U.le_ι_image_ι_preimage hU')).op) z = z
+  rw [← Functor.map_comp]
+  exact congr($(X.presheaf.map_id _) z)
+
 /-- The part of `X` over the image of an open `U''` of `U` lies over an open `V` of `Z` along `g`
 when the part of `U''` in `f ⁻¹ᵁ U` does along the restriction of `g`. -/
 theorem Scheme.Hom.preimage_ι_image_le_of_morphismRestrict {Z : Scheme.{u}} {g : X ⟶ Z}

@@ -13,7 +13,7 @@ import TauCeti.Analysis.Sobolev.WeakDeriv.Local
 import TauCeti.MeasureTheory.Function.Gluing
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
-import TauCeti.Order.CompleteLattice.Basic
+import TauCeti.Order.CompleteBooleanAlgebra
 import TauCeti.Topology.Sets.Opens
 
 /-!

@@ -10,7 +10,7 @@ public import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
 public import TauCeti.AlgebraicGeometry.Morphisms.FormallySmooth.Lift.Torsor
 public import TauCeti.AlgebraicGeometry.Scheme.Opens
 import Mathlib.Algebra.Category.Grp.Limits
-import TauCeti.Order.CompleteLattice.Basic
+import TauCeti.Order.CompleteBooleanAlgebra
 import TauCeti.Topology.Sheaves.Presheaf
 
 /-!
@@ -157,6 +157,20 @@ theorem restrict_val {U₁ U₂ : T'.Opens} (hU : U₂ ≤ U₁) (D : LocalLiftD
     (V : X.Opens) (U') (x : Γ(X, V)) :
     (restrict hU D).val V U' x = D.val V ⟨U'.val, U'.property.1.trans hU, U'.property.2⟩ x :=
   (rfl)
+
+/-- Restricting a local derivation to the same open does nothing. -/
+@[simp]
+theorem restrict_rfl (D : LocalLiftDerivation i a f U) : restrict le_rfl D = D := by
+  ext
+  simp
+
+/-- Restricting a local derivation twice is restricting it once. -/
+@[simp]
+theorem restrict_restrict {U₁ U₂ U₃ : T'.Opens} (h₁ : U₂ ≤ U₁) (h₂ : U₃ ≤ U₂)
+    (D : LocalLiftDerivation i a f U₁) :
+    restrict h₂ (restrict h₁ D) = restrict (h₂.trans h₁) D := by
+  ext
+  simp
 
 end LocalLiftDerivation
 
@@ -367,19 +381,6 @@ private theorem ofLiftDerivationData_apply (D : LiftDerivation (i ∣_ U) ((i �
         (D.val V ⟨U.ι ⁻¹ᵁ U'.val, i.morphismRestrict_preimage_ι_preimage_le U'.property.2⟩ x) :=
   (rfl)
 
-/-- Pulling a section of `T'` over `U' ≤ U` back to the open subscheme `U` and pushing it forward
-again gives back the section. -/
-private theorem appIso_inv_map_app {U' : T'.Opens} (hU' : U' ≤ U) (z : Γ(T', U')) :
-    ((U.ι.appIso (U.ι ⁻¹ᵁ U')).inv ≫
-      T'.presheaf.map (homOfLE (U.le_ι_image_ι_preimage hU')).op) (U.ι.app U' z) = z := by
-  rw [← CommRingCat.comp_apply, Scheme.Hom.app_appIso_inv_assoc]
-  -- `AlgebraicGeometry.Scheme.Hom.app_appIso_inv` states its restriction with `homOfLE` between the
-  -- underlying sets; restate it between the opens to compose the two restrictions.
-  change (T'.presheaf.map (homOfLE (U.ι.image_preimage_le U')).op ≫
-    T'.presheaf.map (homOfLE (U.le_ι_image_ι_preimage hU')).op) z = z
-  rw [← Functor.map_comp]
-  exact congr($(T'.presheaf.map_id _) z)
-
 /-- A derivation for the data restricted to `U`, re-indexed by the opens of `T'` contained in `U`,
 is a local derivation. -/
 private theorem isLocalLiftDerivation_ofLiftDerivationData
@@ -415,7 +416,7 @@ private theorem isLocalLiftDerivation_ofLiftDerivationData
       exact i.app_presheaf_map_eq_appLE hle h.2 h₂ hz
     rw [ofLiftDerivationData_apply, ofLiftDerivationData_apply, ofLiftDerivationData_apply,
       D.isLiftDerivation.leibniz V _ _ x y _ _ (key hx) (key hy), map_add, map_mul, map_mul,
-      appIso_inv_map_app h.1, appIso_inv_map_app h.1]
+      U.appIso_inv_map_app h.1, U.appIso_inv_map_app h.1]
   map_appLE W V U' h e s := by
     rw [ofLiftDerivationData_apply, D.isLiftDerivation.map_appLE, map_zero]
 

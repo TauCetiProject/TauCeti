@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.CompleteLattice.Basic
-public import Mathlib.Order.CompleteBooleanAlgebra
 public import Mathlib.Algebra.Order.Ring.Int
 public import Mathlib.Data.Finset.Range
 
@@ -34,8 +33,6 @@ This file adds supremum and infimum identities for complete lattices that are no
   the supremum over `i ∈ [k, m]`.
 * `TauCeti.iInf_mem_range_succ_eq_iInf`: for a family with `S j₀ ≤ S j` for all `j ≥ j₀`, the
   infimum of the first `j₀ + 1` members is the infimum of all members.
-* `TauCeti.le_iSup_inf_of_le_iSup`: in a frame, an element below the supremum of a family lies
-  below the supremum of its meets with the members of the family.
 -/
 
 public section
@@ -110,12 +107,5 @@ theorem iInf_mem_range_succ_eq_iInf {α : Type*} [CompleteLattice α] (S : ℕ �
   rcases le_total j j₀ with h | h
   · exact iInf₂_le j (Finset.mem_range.2 (by omega))
   · exact (iInf₂_le j₀ (Finset.mem_range.2 (by omega))).trans (hS j h)
-
-/-- In a frame, an element `a ≤ ⨆ k, f k` lies below the supremum of its meets `a ⊓ f k` with the
-members of `f`. For opens of a space: an open inside the union of a family is covered by its
-intersections with the members of the family. -/
-theorem le_iSup_inf_of_le_iSup {α : Type*} {ι : Sort*} [Order.Frame α] {a : α} {f : ι → α}
-    (h : a ≤ ⨆ k, f k) : a ≤ ⨆ k, a ⊓ f k :=
-  (le_inf le_rfl h).trans (inf_iSup_eq a f).le
 
 end TauCeti

@@ -8,7 +8,7 @@ module
 public import Mathlib.Topology.Sheaves.Presheaf
 public import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
 import TauCeti.CategoryTheory.Thin
-import TauCeti.Order.CompleteLattice.Basic
+import TauCeti.Order.CompleteBooleanAlgebra
 
 /-!
 # Compatible families and binary gluing of presheaf sections
