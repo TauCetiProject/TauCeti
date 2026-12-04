@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.NormalModel.Expansion
-public import TauCeti.Analysis.PDE.Vortex.Divisor.KernelMetric
+public import TauCeti.Analysis.PDE.Vortex.Divisor.Kernel.Metric
 public import TauCeti.Analysis.PDE.Vortex.Divisor.Velocity
 public import TauCeti.Analysis.PDE.Vortex.WeakKernel
 import TauCeti.Analysis.Calculus.FDeriv.Prod
@@ -652,8 +652,7 @@ theorem orthogonalLeftInverse_normalizedVortexKernelFrame_pairedBaseCoupling_fde
   rw [← Vortex.orthogonalLeftInverse_normalizedVortexKernelFrame_starProjection,
     starProjection_weakGaugeFixedKernel_pairedBaseCoupling_fderiv_normalizedVortex hm hσ,
     ← Vortex.normalizedVortexKernelFrame_apply,
-    ContinuousLinearMap.orthogonalLeftInverse_apply_self
-      (Vortex.hasLeftInverse_normalizedVortexKernelFrame hm _)]
+    Vortex.orthogonalLeftInverse_normalizedVortexKernelFrame_apply]
 
 end KernelComponent
 

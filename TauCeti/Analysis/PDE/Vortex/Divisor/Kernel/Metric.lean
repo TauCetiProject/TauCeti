@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.Vortex.Divisor.KernelFrame
+public import TauCeti.Analysis.PDE.Vortex.Divisor.Kernel.Frame
 import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
 import TauCeti.Analysis.Normed.Operator.CompactFamily
 
@@ -33,12 +33,13 @@ frame is injective (`TauCeti.Vortex.normalizedVortexKernelMetric_self_pos`), and
 (`TauCeti.Vortex.contDiff_normalizedVortexKernelMetric`). This is the `L²` metric on the moduli
 space of vortices, read in the symmetric coordinates of the divisor.
 
-**The kernel coordinates.** The frame `F_c` has a continuous left inverse, since its range is
-finite-dimensional (`TauCeti.Vortex.hasLeftInverse_normalizedVortexKernelFrame`). Its orthogonal
-left inverse `κ_c` (`ContinuousLinearMap.orthogonalLeftInverse`), the left inverse vanishing on the
-orthogonal complement of the kernel, gives the divisor coordinates of the `L²`-orthogonal
-projection onto the kernel:
+**The kernel coordinates.** The frame `F_c` has a continuous left inverse, since it is injective
+with a finite-dimensional domain (`TauCeti.Vortex.hasLeftInverse_normalizedVortexKernelFrame`). Its
+orthogonal left inverse `κ_c` (`ContinuousLinearMap.orthogonalLeftInverse`), the left inverse
+vanishing on the orthogonal complement of the kernel, gives the divisor coordinates of the
+`L²`-orthogonal projection onto the kernel:
 
+* `κ_c (F_c v) = v` (`TauCeti.Vortex.orthogonalLeftInverse_normalizedVortexKernelFrame_apply`);
 * `F_c (κ_c u)` is the orthogonal projection of `u` onto `K_c`
   (`TauCeti.Vortex.normalizedVortexKernelFrame_orthogonalLeftInverse_apply`), so `κ_c` only sees
   that projection
@@ -156,14 +157,18 @@ end Metric
 
 section Coord
 
-/-- The kernel frame at `y_c` has a continuous left inverse: it is injective, and its range is
-finite-dimensional, hence closed. -/
+/-- The kernel frame at `y_c` has a continuous left inverse: it is injective, with a
+finite-dimensional domain. -/
 theorem hasLeftInverse_normalizedVortexKernelFrame (c : Fin m → ℂ) :
-    (normalizedVortexKernelFrame hm c).HasLeftInverse := by
-  have h := (LinearMap.range
-    (normalizedVortexKernelFrame hm c : (Fin m → ℂ) →ₗ[ℝ] L²ℝ⁴)).isClosed_of_finiteDimensional
-  rw [LinearMap.coe_range, ContinuousLinearMap.coe_coe] at h
-  exact .of_injective_of_isClosed_range (normalizedVortexKernelFrame_injective hm c) h
+    (normalizedVortexKernelFrame hm c).HasLeftInverse :=
+  .of_injective_of_finiteDimensional_domain (normalizedVortexKernelFrame_injective hm c)
+
+/-- The kernel coordinates invert the kernel frame: `κ_c (F_c v) = v`. -/
+theorem orthogonalLeftInverse_normalizedVortexKernelFrame_apply (c v : Fin m → ℂ) :
+    (normalizedVortexKernelFrame hm c).orthogonalLeftInverse (normalizedVortexKernelFrame hm c v) =
+      v :=
+  ContinuousLinearMap.orthogonalLeftInverse_apply_self
+    (hasLeftInverse_normalizedVortexKernelFrame hm c) v
 
 /-- **The kernel coordinates are the coordinates of the orthogonal projection onto the weak
 kernel**: for the orthogonal left inverse `κ_c` of the kernel frame `F_c`, `F_c (κ_c u)` is the
@@ -172,15 +177,10 @@ kernel**: for the orthogonal left inverse `κ_c` of the kernel frame `F_c`, `F_c
 theorem normalizedVortexKernelFrame_orthogonalLeftInverse_apply (c : Fin m → ℂ) (u : L²ℝ⁴) :
     normalizedVortexKernelFrame hm c ((normalizedVortexKernelFrame hm c).orthogonalLeftInverse u) =
       (weakGaugeFixedKernel (normalizedVortex c)).starProjection u := by
-  have hK := range_normalizedVortexKernelFrame hm c
-  refine (Submodule.eq_starProjection_of_mem_of_inner_eq_zero ?_ fun z hz ↦ ?_).symm
-  · rw [← hK]
-    exact LinearMap.mem_range_self _ _
-  · rw [← hK] at hz
-    obtain ⟨w, rfl⟩ := hz
-    rw [inner_eq_zero_symm]
-    exact ContinuousLinearMap.inner_apply_sub_apply_orthogonalLeftInverse_eq_zero
-      (hasLeftInverse_normalizedVortexKernelFrame hm c) w u
+  have h := hasLeftInverse_normalizedVortexKernelFrame hm c
+  have := h.hasOrthogonalProjection_range
+  simp only [← range_normalizedVortexKernelFrame hm c]
+  exact congr($(ContinuousLinearMap.comp_orthogonalLeftInverse_eq_starProjection h) u)
 
 /-- The kernel coordinates only see the kernel component: the orthogonal left inverse `κ_c` of the
 kernel frame is unchanged by the orthogonal projection onto the weak kernel. -/
@@ -190,9 +190,10 @@ theorem orthogonalLeftInverse_normalizedVortexKernelFrame_starProjection (c : Fi
     (normalizedVortexKernelFrame hm c).orthogonalLeftInverse
         ((weakGaugeFixedKernel (normalizedVortex c)).starProjection u) =
       (normalizedVortexKernelFrame hm c).orthogonalLeftInverse u := by
-  rw [← normalizedVortexKernelFrame_orthogonalLeftInverse_apply,
-    ContinuousLinearMap.orthogonalLeftInverse_apply_self
-      (hasLeftInverse_normalizedVortexKernelFrame hm c)]
+  have h := hasLeftInverse_normalizedVortexKernelFrame hm c
+  have := h.hasOrthogonalProjection_range
+  simp only [← range_normalizedVortexKernelFrame hm c]
+  exact ContinuousLinearMap.orthogonalLeftInverse_starProjection_range h u
 
 /-- **The kernel coordinates vanish exactly on the orthogonal complement of the weak kernel.** -/
 theorem orthogonalLeftInverse_normalizedVortexKernelFrame_eq_zero_iff (c : Fin m → ℂ) (u : L²ℝ⁴) :
