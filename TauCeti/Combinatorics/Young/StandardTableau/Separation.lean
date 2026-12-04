@@ -52,9 +52,13 @@ theorem cell_eq_of_comp_labelContent_eq_prefix {A : Type*} (f : ℤ → A)
     rw [mem_initialDiagram]
     constructor
     · rintro ⟨j, hj, hc⟩
-      exact ⟨⟨j, (Fin.lt_def.mp hj).trans i.isLt⟩, hj, hc⟩
+      let k : Fin n := ⟨j.val, (Fin.lt_def.mp hj).trans i.isLt⟩
+      have hk : k.castLE hκ = j := Fin.ext rfl
+      refine ⟨k, ?_, ?_⟩
+      · simpa only [Fin.lt_def, Fin.val_castLE] using hj
+      · simpa only [hk] using hc
     · rintro ⟨j, hj, hc⟩
-      exact ⟨j.castLE hκ, hj, hc⟩
+      exact ⟨j.castLE hκ, by simpa only [Fin.lt_def, Fin.val_castLE] using hj, hc⟩
   induction i using WellFoundedLT.induction with
   | _ i ih =>
     have hprefix : T.initialDiagram (i.castLE hμ) = U.initialDiagram (i.castLE hν) := by
@@ -80,10 +84,14 @@ theorem sigma_comp_labelContent_injective_of_injOn_addables {A : Type*} (f : ℤ
       (i : Fin n) :=
     let j := Fin.cast (YoungDiagram.card_ofPartition r).symm i
     (rowIndex V.toTableau j, colIndex V.toTableau j)
-  have hcell (i : Fin n) : cell p T i = cell q U i :=
-    cell_eq_of_comp_labelContent_eq_prefix f hf T U
-      (YoungDiagram.card_ofPartition p).symm.le (YoungDiagram.card_ofPartition q).symm.le
-      (congrFun hTU) i
+  have hcell (i : Fin n) : cell p T i = cell q U i := by
+    simpa only [cell, Fin.castLE_of_eq (YoungDiagram.card_ofPartition p).symm,
+      Fin.castLE_of_eq (YoungDiagram.card_ofPartition q).symm] using
+      cell_eq_of_comp_labelContent_eq_prefix f hf T U
+        (YoungDiagram.card_ofPartition p).symm.le (YoungDiagram.card_ofPartition q).symm.le
+        (fun j ↦ by
+          simpa only [Fin.castLE_of_eq (YoungDiagram.card_ofPartition p).symm,
+            Fin.castLE_of_eq (YoungDiagram.card_ofPartition q).symm] using congrFun hTU j) i
   have hmem {r : n.Partition} (V : StandardYoungTableau (YoungDiagram.ofPartition r))
       (c : ℕ × ℕ) : c ∈ YoungDiagram.ofPartition r ↔ ∃ i, cell r V i = c := by
     constructor

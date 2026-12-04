@@ -72,11 +72,14 @@ theorem HasSameAdditiveContentPrefix.cell_eq
       colIndex t.2.toTableau (Fin.cast (YoungDiagram.card_ofPartition t.1).symm i)) =
     (rowIndex u.2.toTableau (Fin.cast (YoungDiagram.card_ofPartition u.1).symm i.castSucc),
       colIndex u.2.toTableau (Fin.cast (YoungDiagram.card_ofPartition u.1).symm i.castSucc)) := by
-  exact StandardYoungTableau.cell_eq_of_comp_labelContent_eq_prefix
-    (additiveContent ((q : K) ^ 2))
-    (fun κ hκ ↦ κ.injOn_additiveContent_cellContent_of_forall_ne_zero
-      (pow_ne_zero 2 q.ne_zero) (fun d hd hdκ ↦ hn d hd (by omega)))
-    t.2 u.2 (by simp) (by simp) h i
+  rw [hasSameAdditiveContentPrefix_iff] at h
+  simpa only [Fin.castLE, Fin.cast, Fin.castSucc, Fin.val_castAdd] using
+    StandardYoungTableau.cell_eq_of_comp_labelContent_eq_prefix
+      (additiveContent ((q : K) ^ 2))
+      (fun κ hκ ↦ κ.injOn_additiveContent_cellContent_of_forall_ne_zero
+        (pow_ne_zero 2 q.ne_zero) (fun d hd hdκ ↦ hn d hd (by omega)))
+      t.2 u.2 (by simp) (by simp)
+      (fun j ↦ by simpa only [Fin.castLE, Fin.cast, Fin.castSucc, Fin.val_castAdd] using h j) i
 
 /-- Deleting the largest label of a successor path recovers the original shape. -/
 theorem HasSameAdditiveContentPrefix.initialDiagram_eq
@@ -132,26 +135,12 @@ theorem hasSameAdditiveContentPrefix_shape_injective
   dsimp only at hshape
   subst ν
   suffices huv : U = V by cases huv; rfl
-  apply StandardYoungTableau.toTableau_injective
-  apply Equiv.symm_bijective.injective
-  let e := finCongr (YoungDiagram.card_ofPartition μ).symm
-  have hold (i : Fin n) : U.toTableau.symm (e i.castSucc) =
-      V.toTableau.symm (e i.castSucc) := by
-    apply Subtype.ext
-    simpa only [rowIndex_def, colIndex_def, Prod.mk.eta, e, finCongr_apply] using
-      (hU.cell_eq hn i).symm.trans (hV.cell_eq hn i)
-  have hlast : U.toTableau.symm (e (Fin.last n)) = V.toTableau.symm (e (Fin.last n)) := by
-    obtain ⟨j, hj⟩ := (e.trans V.toTableau.symm).surjective (U.toTableau.symm (e (Fin.last n)))
-    obtain ⟨i, rfl⟩ | rfl := j.eq_castSucc_or_eq_last
-    · have heq := U.toTableau.symm.injective ((hold i).trans hj)
-      exact False.elim (Fin.castSucc_ne_last i (e.injective heq))
-    · exact hj.symm
-  apply Equiv.ext
-  intro j
-  obtain ⟨i, rfl⟩ := e.surjective j
-  obtain ⟨i, rfl⟩ | rfl := i.eq_castSucc_or_eq_last
-  · exact hold i
-  · exact hlast
+  apply U.ext_of_cell_eq_except_last V
+  intro j hj
+  let i : Fin n := ⟨j.val, by simpa only [YoungDiagram.card_ofPartition, Nat.add_lt_add_iff_right]
+    using hj⟩
+  have hij : Fin.cast (YoungDiagram.card_ofPartition μ).symm i.castSucc = j := Fin.ext rfl
+  simpa only [hij] using (hU.cell_eq hn i).symm.trans (hV.cell_eq hn i)
 
 variable (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0)
 variable (hn' : ∀ d : ℕ, 0 < d → d ≤ n + 1 → additiveContent ((q : K) ^ 2) d ≠ 0)

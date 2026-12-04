@@ -73,6 +73,32 @@ namespace StandardYoungTableau
 
 variable {μ : YoungDiagram}
 
+/-- Two standard tableaux of the same shape are equal if the cells of every label except
+possibly the largest agree. -/
+theorem ext_of_cell_eq_except_last (T U : StandardYoungTableau μ)
+    (h : ∀ i : Fin μ.card, i.val + 1 < μ.card →
+      (rowIndex T.toTableau i, colIndex T.toTableau i) =
+        (rowIndex U.toTableau i, colIndex U.toTableau i)) : T = U := by
+  apply toTableau_injective
+  apply Equiv.symm_bijective.injective
+  have hold (i : Fin μ.card) (hi : i.val + 1 < μ.card) :
+      T.toTableau.symm i = U.toTableau.symm i := by
+    apply Subtype.ext
+    simpa only [rowIndex_def, colIndex_def, Prod.mk.eta] using h i hi
+  apply Equiv.ext
+  intro i
+  by_cases hi : i.val + 1 < μ.card
+  · exact hold i hi
+  · obtain ⟨j, hj⟩ := U.toTableau.symm.surjective (T.toTableau.symm i)
+    by_cases hji : j = i
+    · simpa only [hji] using hj.symm
+    · have hjlt : j.val + 1 < μ.card := by
+        have := j.isLt
+        have := i.isLt
+        have : j.val ≠ i.val := fun h ↦ hji (Fin.ext h)
+        omega
+      exact (hji (T.toTableau.symm.injective ((hold j hjlt).trans hj))).elim
+
 /-! ### Comparing two labels in a common row or column -/
 
 /-- Naming a cell by the row and the column of a label recovers that label. -/

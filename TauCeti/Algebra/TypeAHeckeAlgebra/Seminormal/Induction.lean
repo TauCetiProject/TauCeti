@@ -44,6 +44,15 @@ variable {K : Type*} [Field K] {q : Kˣ} {n : ℕ}
 variable (hn : ∀ d : ℕ, 0 < d → d ≤ n + 1 → additiveContent ((q : K) ^ 2) d ≠ 0)
   (t : Σ μ : n.Partition, StandardYoungTableau (YoungDiagram.ofPartition μ))
 
+open Classical in
+private theorem strandIncl_path_eq_sum_subtype :
+    strandIncl K q n
+      (seminormalPathIdempotent (fun d hd hdn ↦ hn d hd (hdn.trans (Nat.le_succ n))) t) =
+      ∑ u : {u // HasSameAdditiveContentPrefix q t u}, seminormalPathIdempotent hn u.val := by
+  rw [strandIncl_seminormalPathIdempotent _ hn, ← Finset.sum_filter]
+  exact Finset.sum_subtype _ (by simp) _
+
+open Classical in
 /-- One-box induction of a simple path ideal is the product of the successor simple
 path ideals. The equivalence is linear over the larger Hecke algebra. -/
 noncomputable def seminormalPathIdealInductionEquiv :
@@ -53,23 +62,17 @@ noncomputable def seminormalPathIdealInductionEquiv :
             Ideal (TypeAHeckeAlgebra K q n)) ≃ₗ[TypeAHeckeAlgebra K q (n + 1)]
       ∀ u : {u // HasSameAdditiveContentPrefix q t u},
         (Ideal.span {seminormalPathIdempotent hn u.val} :
-          Ideal (TypeAHeckeAlgebra K q (n + 1))) := by
-  classical
-  let he := (completeOrthogonalIdempotents_seminormalPathIdempotent
+          Ideal (TypeAHeckeAlgebra K q (n + 1))) :=
+  ((completeOrthogonalIdempotents_seminormalPathIdempotent
     (fun d hd hdn ↦ hn d hd (hdn.trans (Nat.le_succ n)))).idem t
-  let e := he.balancedExtensionSpanSingletonEquiv (strandIncl K q n).toRingHom
-  let ho :=
-    (completeOrthogonalIdempotents_seminormalPathIdempotent hn).toOrthogonalIdempotents.embedding
-      (⟨Subtype.val, Subtype.val_injective⟩ : {u // HasSameAdditiveContentPrefix q t u} ↪ _)
-  have hsum : strandIncl K q n
-      (seminormalPathIdempotent (fun d hd hdn ↦ hn d hd (hdn.trans (Nat.le_succ n))) t) =
-      ∑ u : {u // HasSameAdditiveContentPrefix q t u}, seminormalPathIdempotent hn u.val := by
-    rw [strandIncl_seminormalPathIdempotent _ hn]
-    rw [← Finset.sum_filter]
-    exact Finset.sum_subtype _ (by simp) _
-  exact e.trans <| (LinearEquiv.ofEq _ _
-    (congrArg (fun x ↦ (Ideal.span {x} : Ideal (TypeAHeckeAlgebra K q (n + 1)))) hsum)).trans
-      ho.spanSingletonSumEquivPi
+      |>.balancedExtensionSpanSingletonEquiv (strandIncl K q n).toRingHom).trans
+    ((LinearEquiv.ofEq _ _
+      (congrArg (fun x ↦ (Ideal.span {x} : Ideal (TypeAHeckeAlgebra K q (n + 1))))
+        (strandIncl_path_eq_sum_subtype hn t))).trans
+      (OrthogonalIdempotents.spanSingletonSumEquivPi
+        (OrthogonalIdempotents.embedding
+          (completeOrthogonalIdempotents_seminormalPathIdempotent hn).toOrthogonalIdempotents
+          (⟨Subtype.val, Subtype.val_injective⟩ : {u // HasSameAdditiveContentPrefix q t u} ↪ _))))
 
 -- The evaluation rules simplify before simp normalizes their dependent ideal carriers.
 /-- On pure tensors the successor component is obtained by multiplying by its path
@@ -86,12 +89,10 @@ theorem coe_seminormalPathIdealInductionEquiv_tmul
         TypeAHeckeAlgebra K q (n + 1)) =
       b * strandIncl K q n x.val * seminormalPathIdempotent hn u.val := by
   classical
-  dsimp only [seminormalPathIdealInductionEquiv]
-  simp only [LinearEquiv.trans_apply,
+  simp only [seminormalPathIdealInductionEquiv, LinearEquiv.trans_apply,
     OrthogonalIdempotents.coe_spanSingletonSumEquivPi_apply, LinearEquiv.coe_ofEq_apply,
     IsIdempotentElem.coe_balancedExtensionSpanSingletonEquiv_tmul]
-  simp only [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, Function.comp_apply,
-    Function.Embedding.coeFn_mk]
+  simp only [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
 
 open Classical in
 /-- The inverse induction equivalence adds the successor components and tensors with
@@ -106,8 +107,8 @@ theorem seminormalPathIdealInductionEquiv_symm_apply
         (spanSingletonGenerator
           (seminormalPathIdempotent (fun d hd hdn ↦ hn d hd (hdn.trans (Nat.le_succ n))) t)) := by
   classical
-  dsimp only [seminormalPathIdealInductionEquiv]
-  simp only [LinearEquiv.symm_trans_apply, LinearEquiv.ofEq_symm,
+  simp only [seminormalPathIdealInductionEquiv, LinearEquiv.symm_trans_apply,
+    LinearEquiv.ofEq_symm,
     IsIdempotentElem.balancedExtensionSpanSingletonEquiv_symm_apply,
     LinearEquiv.coe_ofEq_apply, OrthogonalIdempotents.coe_spanSingletonSumEquivPi_symm_apply]
 
