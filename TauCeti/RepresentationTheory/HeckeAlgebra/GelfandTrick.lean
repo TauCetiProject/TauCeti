@@ -85,6 +85,20 @@ theorem Subgroup.IsHeckeFunction.mul_right {K : Subgroup G} {f : G → A}
     (hf : K.IsHeckeFunction f) (g : G) {k : G} (hk : k ∈ K) : f (g * k) = f g :=
   (hf.2 g k hk).2
 
+/-- The value of a Hecke function at `x * (y K).out` does not depend on the chosen representative
+of `y K`. -/
+theorem Subgroup.IsHeckeFunction.apply_mul_out {K : Subgroup G} {f : G → A}
+    (hf : K.IsHeckeFunction f) (x y : G) : f (x * (y : G ⧸ K).out) = f (x * y) :=
+  QuotientGroup.apply_out_mk (f := fun y ↦ f (x * y))
+    (fun g _ hk ↦ by simp only [← mul_assoc, hf.mul_right _ hk]) y
+
+/-- The value of a Hecke function at `(x K).out⁻¹ * y` does not depend on the chosen
+representative of `x K`. -/
+theorem Subgroup.IsHeckeFunction.apply_out_inv_mul {K : Subgroup G} {f : G → A}
+    (hf : K.IsHeckeFunction f) (x y : G) : f ((x : G ⧸ K).out⁻¹ * y) = f (x⁻¹ * y) := by
+  obtain ⟨⟨k, hk⟩, hout⟩ := QuotientGroup.mk_out_eq_mul K x
+  rw [hout, mul_inv_rev, mul_assoc, hf.mul_left _ (K.inv_mem hk)]
+
 /-- The zero function is a Hecke function. -/
 theorem Subgroup.isHeckeFunction_zero (K : Subgroup G) : K.IsHeckeFunction (0 : G → A) :=
   ⟨by simp, fun _ _ _ ↦ ⟨rfl, rfl⟩⟩
