@@ -6,20 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Nat.Factorization.Defs
-public import TauCeti.NumberTheory.FactorialFactorization.Basic
 import Mathlib.Data.Nat.Prime.Factorial
 import TauCeti.Data.Nat.Prime.Basic
 
 /-!
 # Prime-exponent balance for bounded factorial factorizations
 
-Alongside the bounded-factor framework in `TauCeti.NumberTheory.FactorialFactorization.Basic`,
 `Nat.factorialFactorizationBalance` measures the signed difference of prime exponents using
 `Nat.factorization`. For factors in `[1, n]`,
 `Nat.prod_eq_factorial_iff_factorialFactorizationBalance_eq_zero` characterizes when their
 product is `n!` by the vanishing of the balances at primes up to `n`.
 `Nat.factorialFactorizationBalance_add` and `Nat.factorialFactorizationBalance_cons`
-describe how adding factors changes the balance.
+describe how adding factors changes the balance; `Nat.factorialFactorizationBalance_zero` and
+`Nat.factorialFactorizationBalance_singleton` compute it for empty and singleton multisets.
 
 ## References
 
@@ -38,14 +37,26 @@ def factorialFactorizationBalance (n : ℕ) (A : Multiset ℕ) (p : ℕ) : ℤ :
   (A.prod.factorization p : ℤ) - ((n !).factorization p : ℤ)
 
 /-- The balance is the difference of the two exponents, taken in `ℤ`. -/
-theorem factorialFactorizationBalance_def (n : ℕ) (A : Multiset ℕ) (p : ℕ) :
+theorem factorialFactorizationBalance_eq_sub (n : ℕ) (A : Multiset ℕ) (p : ℕ) :
     factorialFactorizationBalance n A p =
       (A.prod.factorization p : ℤ) - ((n !).factorization p : ℤ) := by rfl
+
+/-- The empty multiset has balance equal to the negative of the exponent of `p` in `n!`. -/
+@[simp] theorem factorialFactorizationBalance_zero (n p : ℕ) :
+    factorialFactorizationBalance n 0 p = -((n !).factorization p : ℤ) := by
+  simp only [factorialFactorizationBalance_eq_sub, Multiset.prod_zero, factorization_one,
+    Finsupp.zero_apply, Int.natCast_zero, zero_sub]
+
+/-- The balance of `{a}` is the exponent of `p` in `a` minus its exponent in `n!`. -/
+@[simp] theorem factorialFactorizationBalance_singleton (n a p : ℕ) :
+    factorialFactorizationBalance n {a} p =
+      (a.factorization p : ℤ) - ((n !).factorization p : ℤ) := by
+  rw [factorialFactorizationBalance_eq_sub, Multiset.prod_singleton]
 
 /-- The balance at `p` vanishes exactly when the two exponents of `p` agree. -/
 @[simp] theorem factorialFactorizationBalance_eq_zero_iff (n : ℕ) (A : Multiset ℕ) (p : ℕ) :
     factorialFactorizationBalance n A p = 0 ↔ A.prod.factorization p = (n !).factorization p := by
-  rw [factorialFactorizationBalance_def, sub_eq_zero, Int.ofNat_inj]
+  rw [factorialFactorizationBalance_eq_sub, sub_eq_zero, Int.natCast_inj]
 
 /-- Adding a multiset of nonzero factors increases the balance by the exponent in its product,
 provided the original product is nonzero. -/
@@ -53,7 +64,7 @@ theorem factorialFactorizationBalance_add (n p : ℕ) {A B : Multiset ℕ}
     (hA : A.prod ≠ 0) (hB : B.prod ≠ 0) :
     factorialFactorizationBalance n (A + B) p =
       factorialFactorizationBalance n A p + (B.prod.factorization p : ℤ) := by
-  simp only [factorialFactorizationBalance_def, Multiset.prod_add, factorization_mul hA hB,
+  simp only [factorialFactorizationBalance_eq_sub, Multiset.prod_add, factorization_mul hA hB,
     Finsupp.add_apply, Int.natCast_add]
   omega
 
@@ -77,8 +88,8 @@ theorem prod_eq_factorial_iff_factorialFactorizationBalance_eq_zero {n : ℕ} {A
   · intro h p _ _
     rw [factorialFactorizationBalance_eq_zero_iff, h]
   · intro hbalance
-    apply factorization_inj hprod (factorial_ne_zero n)
-    ext p
+    apply eq_of_factorization_eq hprod (factorial_ne_zero n)
+    intro p
     by_cases hp : p.Prime
     · by_cases hpn : p ≤ n
       · exact (factorialFactorizationBalance_eq_zero_iff n A p).mp (hbalance p hp hpn)

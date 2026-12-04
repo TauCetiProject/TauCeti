@@ -9,7 +9,6 @@ public import Mathlib.Algebra.BigOperators.Group.Multiset.Basic
 public import Mathlib.Data.Nat.Prime.Basic
 
 import Mathlib.Algebra.BigOperators.Associated
-import Mathlib.Algebra.BigOperators.Ring.Multiset
 import Mathlib.Data.Nat.Prime.Infinite
 
 /-!
