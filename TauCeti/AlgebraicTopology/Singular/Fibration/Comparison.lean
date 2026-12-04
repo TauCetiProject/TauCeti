@@ -196,15 +196,11 @@ theorem isIso_singularHomologyMap_preimagePairMap (hf : f ≫ p' = p) (n m : ℕ
     IsIso (TopPair.singularHomologyMap (TopCat.Hom.preimagePairMap f hf
       (skeletonLT_subset_skeletonLT_succ C n)) (ModuleCat.of R R) m) := by
   let sq : CommSq f p p' (𝟙 B) := ⟨hf.trans (Category.comp_id p).symm⟩
-  -- Over the identity of `B`, whose value at `b` is `b`, the map of fibres of the square is the
-  -- restriction of `f` to the fibres over `b`.
-  have hsq (b : B) : sq.fiberMap b = f.preimageMap hf {b} :=
-    _root_.TopCat.ext fun x ↦ Subtype.ext
-      ((sq.fiberMap_apply_coe b x).trans (f.coe_preimageMap_apply hf {b} x).symm)
   -- This is the case of the Serre class of zero modules.
   exact (ObjectProperty.isoModSerre_isZero_iff _).1 <|
     isoModSerre_singularHomologyMap_preimagePairMap hp hp' R IsZero IsZero le_rfl sq n m
-      fun j q hq ↦ (ObjectProperty.isoModSerre_isZero_iff _).2 (by rw [hsq]; exact hfib j q hq)
+      fun j q hq ↦ (ObjectProperty.isoModSerre_isZero_iff _).2
+        (by rw [sq.fiberMap_eq_preimageMap hf]; exact hfib j q hq)
 
 end Cells
 

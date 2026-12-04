@@ -72,6 +72,8 @@ maps valued in an arbitrary module.
   nondegenerate form is symmetric.
 * `LinearMap.BilinForm.IsAlt.exists_sub_flip_eq`: on a projective module every alternating form
   is `B - B.flip` for some form `B`, in every characteristic.
+* `LinearMap.BilinForm.IsSymm.exists_add_flip_eq`: on a projective module every symmetric form
+  with even diagonal is `B + B.flip` for some form `B`, in every characteristic.
 * `LinearMap.apply_eq_apply_of_isOfFinAddOrder_sub_left`,
   `LinearMap.apply_eq_apply_of_isOfFinAddOrder_sub_right`: a bilinear map with additively
   torsion-free values sees each argument only modulo elements of finite additive order.
@@ -331,14 +333,55 @@ theorem exists_sub_flip_eq {R M : Type*} [CommRing R] [AddCommMonoid M] [Module 
     ∃ B : LinearMap.BilinForm R M, B - B.flip = A := by
   -- `M` is a retract `M → (M →₀ R) → M` of a free module, where the strictly upper triangular
   -- part of the pulled-back form in a well-ordered basis works.
-  obtain ⟨s, hs⟩ := (Module.projective_def' (R := R) (P := M)).mp ‹_›
-  let π := Finsupp.linearCombination R (_root_.id : M → M)
+  obtain ⟨s, hπ⟩ := Module.projective_def.mp ‹Module.Projective R M›
+  set π := Finsupp.linearCombination R (_root_.id : M → M)
   obtain ⟨B, hB⟩ := exists_sub_flip_eq_of_free (A := A.compl₁₂ π π) fun z => hA (π z)
   refine ⟨B.compl₁₂ s s, LinearMap.ext₂ fun x y => ?_⟩
-  have hπ (x : M) : π (s x) = x := LinearMap.congr_fun hs x
-  simpa [hπ] using LinearMap.congr_fun₂ hB (s x) (s y)
+  simpa [hπ x, hπ y] using LinearMap.congr_fun₂ hB (s x) (s y)
 
 end LinearMap.BilinForm.IsAlt
+
+namespace LinearMap.BilinForm.IsSymm
+
+/-- On a free module, a symmetric form with even diagonal is `B + B.flip` for the upper triangular
+form `B` with respect to a well-ordered basis whose diagonal entries are halves of those of the
+given form. -/
+private theorem exists_add_flip_eq_of_free {R M : Type*} [CommSemiring R] [AddCommMonoid M]
+    [Module R M] [Module.Free R M] {A : LinearMap.BilinForm R M} (hA : A.IsSymm)
+    (heven : ∀ x, Even (A x x)) : ∃ B : LinearMap.BilinForm R M, B + B.flip = A := by
+  classical
+  let b := Module.Free.chooseBasis R M
+  let : LinearOrder (Module.Free.ChooseBasisIndex R M) := linearOrderOfSTO WellOrderingRel
+  choose h hh using fun i => heven (b i)
+  let B : LinearMap.BilinForm R M :=
+    b.constr R fun i => b.constr R fun j =>
+      if i = j then h i else if i < j then A (b i) (b j) else 0
+  have key (i j) : B (b i) (b j) =
+      if i = j then h i else if i < j then A (b i) (b j) else 0 := by
+    simp [B, Module.Basis.constr_basis]
+  refine ⟨B, LinearMap.BilinForm.ext_basis b fun i j => ?_⟩
+  simp only [LinearMap.add_apply, LinearMap.BilinForm.flip_apply, key]
+  rcases lt_trichotomy i j with h' | rfl | h'
+  · simp [h', h'.ne, h'.ne', h'.not_gt]
+  · simp [hh]
+  · simp [h'.ne', h'.ne, h', h'.not_gt, hA.eq (b j) (b i)]
+
+/-- **A symmetric form with even diagonal on a projective module is `B + B.flip`** for some
+form `B`, in every characteristic and in any rank. Conversely `B + B.flip` is symmetric
+(`LinearMap.BilinForm.isSymm_add_flip`) and its diagonal `B x x + B x x` is even. -/
+theorem exists_add_flip_eq {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+    [Module.Projective R M] {A : LinearMap.BilinForm R M} (hA : A.IsSymm)
+    (heven : ∀ x, Even (A x x)) : ∃ B : LinearMap.BilinForm R M, B + B.flip = A := by
+  -- `M` is a retract `M → (M →₀ R) → M` of a free module, where the free case applies to the
+  -- pulled-back form.
+  obtain ⟨s, hπ⟩ := Module.projective_def.mp ‹Module.Projective R M›
+  set π := Finsupp.linearCombination R (_root_.id : M → M)
+  obtain ⟨B, hB⟩ := exists_add_flip_eq_of_free (A := A.compl₁₂ π π) (hA.compl₁₂ π)
+    fun z => heven (π z)
+  refine ⟨B.compl₁₂ s s, LinearMap.ext₂ fun x y => ?_⟩
+  simpa [hπ x, hπ y] using LinearMap.congr_fun₂ hB (s x) (s y)
+
+end LinearMap.BilinForm.IsSymm
 
 namespace LinearMap
 
