@@ -16,7 +16,8 @@ import Mathlib.Tactic
 The function `lineCounterexample` is continuous along affine lines
 (`continuous_lineCounterexample_affineLine`) but takes the value `1 / 2` on the punctured parabola
 (`lineCounterexample_parabola_eq_half`). Pulling back the sum metric along its graph gives
-a `MetricSpace.graphMetric`, with the usual line topologies and a strictly finer ambient topology.
+a `TauCeti.MetricSpace.graphMetric`, with the usual line topologies and a strictly finer ambient
+topology.
 -/
 
 public section
@@ -118,10 +119,10 @@ theorem not_continuousAt_lineCounterexample : ¬ ContinuousAt lineCounterexample
 /-- The graph metric of `lineCounterexample` has strictly finer topology than the Euclidean
 metric. -/
 theorem graphMetric_lineCounterexample_topology_lt :
-    (MetricSpace.graphMetric lineCounterexample).toUniformSpace.toTopologicalSpace <
+    (TauCeti.MetricSpace.graphMetric lineCounterexample).toUniformSpace.toTopologicalSpace <
       (inferInstance : TopologicalSpace ℝ²) :=
-  lt_of_le_of_ne (MetricSpace.graphMetric_topology_le lineCounterexample) fun h ↦ by
-    have hf := (MetricSpace.graphMetric_topology_eq_iff_continuous lineCounterexample).mp h
+  lt_of_le_of_ne (TauCeti.MetricSpace.graphMetric_topology_le lineCounterexample) fun h ↦ by
+    have hf := (TauCeti.MetricSpace.graphMetric_topology_eq_iff_continuous lineCounterexample).mp h
     exact not_continuousAt_lineCounterexample hf.continuousAt
 
 /-- On each affine line, `lineCounterexample` is continuous for the Euclidean subspace topology. -/
@@ -132,9 +133,9 @@ theorem continuousOn_lineCounterexample_affineLine (a v : ℝ²) :
 /-- The graph metric of `lineCounterexample` induces the Euclidean topology on each affine line. -/
 theorem induced_graphMetric_lineCounterexample_affineLine_eq (a v : ℝ²) :
     TopologicalSpace.induced (fun p : Set.range (fun t : ℝ ↦ a + t • v) ↦ (p : ℝ²))
-      (MetricSpace.graphMetric lineCounterexample).toUniformSpace.toTopologicalSpace =
+      (TauCeti.MetricSpace.graphMetric lineCounterexample).toUniformSpace.toTopologicalSpace =
         (inferInstance : TopologicalSpace (Set.range (fun t : ℝ ↦ a + t • v))) :=
-  MetricSpace.induced_graphMetric_eq_of_continuousOn
+  TauCeti.MetricSpace.induced_graphMetric_eq_of_continuousOn
     (continuousOn_lineCounterexample_affineLine a v)
 
 end TauCeti.Examples.LinewiseContinuity
