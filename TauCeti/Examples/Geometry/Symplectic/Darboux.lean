@@ -227,8 +227,10 @@ theorem eval₂_degenerateForm (x : (ℝ × ℝ) × (ℝ × ℝ))
   set f : (ℝ × ℝ) × (ℝ × ℝ) → (ℝ × ℝ) × (ℝ × ℝ) := fun x ↦ ((x.1.1 ^ 2 / 2, x.1.2), x.2)
   have h : HasFDerivAt f (((x.1.1 • (ContinuousLinearMap.fst ℝ ℝ ℝ)).prod
       (ContinuousLinearMap.snd ℝ ℝ ℝ)).prodMap (ContinuousLinearMap.id ℝ (ℝ × ℝ))) x := by
-    refine ((((hasDerivAt_pow 2 x.1.1).div_const 2).comp_hasFDerivAt x
-      (hasFDerivAt_fst.comp x hasFDerivAt_fst)).prodMk
+    have h₀ : HasFDerivAt (fun y : (ℝ × ℝ) × (ℝ × ℝ) ↦ y.1.1)
+        ((ContinuousLinearMap.fst ℝ ℝ ℝ).comp (ContinuousLinearMap.fst ℝ (ℝ × ℝ) (ℝ × ℝ))) x :=
+      ((ContinuousLinearMap.fst ℝ ℝ ℝ).comp (ContinuousLinearMap.fst ℝ (ℝ × ℝ) (ℝ × ℝ))).hasFDerivAt
+    refine ((((hasDerivAt_pow 2 x.1.1).div_const 2).comp_hasFDerivAt x h₀).prodMk
       (hasFDerivAt_snd.comp x hasFDerivAt_fst)).prodMk hasFDerivAt_snd |>.congr_fderiv ?_
     ext <;> simp
   have hd (u : TangentSpace 𝓘(ℝ, (ℝ × ℝ) × (ℝ × ℝ)) x) :
