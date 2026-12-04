@@ -437,15 +437,9 @@ theorem diagramStage_matrixCoefficient_apply {s : Finset D} {v : D} (hv : v ∈ 
     (φ : Module.Dual K (T.obj v)) (y : T.obj v) (a : T.compatibleEnd (s : Set D) Set.univ) :
     (letI := T.diagramStageComodule hv
      (Comodule.matrixCoefficient (C := T.DiagramStage s) φ y).ofConv a) =
-      φ (T.compatibleEndEval ⟨v, hv⟩ a y) := by
-  -- The stage is by definition the convolution dual of `End(T|s)`, where the evaluation lemmas
-  -- are stated.
-  let : Comodule K (ConvolutionDual K (T.compatibleEnd (s : Set D) Set.univ)) (T.obj v) :=
-    T.diagramStageComodule hv
-  have hc := LinearMap.apply_matrixCoefficient
-    (ConvolutionDual.evalAlgEquiv K (T.compatibleEnd (s : Set D) Set.univ) a).ofConv φ y
-  rw [ConvolutionDual.evalAlgEquiv_apply_apply, Comodule.coactComponent_apply] at hc
-  exact hc.trans (congrArg φ (Comodule.tensorComponent_ofAlgebraAction _ a y))
+      φ (T.compatibleEndEval ⟨v, hv⟩ a y) :=
+  -- The stage comodule is by definition the comodule of the evaluation action of `End(T|s)`.
+  Comodule.matrixCoefficient_ofAlgebraAction_apply (T.compatibleEndEval ⟨v, hv⟩) φ y a
 
 /-- The matrix coefficients of the comodule of `T v` over `A(D,T)` are the images of its
 matrix coefficients at any stage containing `v`. -/

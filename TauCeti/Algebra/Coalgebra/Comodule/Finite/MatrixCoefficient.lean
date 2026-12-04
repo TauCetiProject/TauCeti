@@ -48,10 +48,6 @@ subquotient hull of one comodule `W` consists exactly of the comodules with coef
   `TauCeti.FGComoduleCat.matrixCoefficientSubmodule_le_of_mono`,
   `TauCeti.FGComoduleCat.matrixCoefficientSubmodule_eq_of_iso`: functoriality of `C(-)`.
 * `TauCeti.FGComoduleCat.matrixCoefficientSubmodule_biproduct`: `C(⨁ F) = ⨆ j, C(F j)`.
-* `TauCeti.FGComoduleCat.exists_mono_biproduct_of_matrixCoefficientSubmodule_le`: a comodule
-  embeds into copies of a finite regular subcomodule containing its coefficients.
-* `TauCeti.FGComoduleCat.exists_epi_biproduct_of_toSubmodule_eq_iSup`: the regular subcomodule
-  spanned by the coefficients of a finite family is a quotient of a finite sum of its members.
 * `TauCeti.FGComoduleCat.exists_mono_epi_of_range_le_range`: if an injective comodule morphism
   `M → V` factors set-theoretically through a morphism `B → V`, then `M` is a subquotient of `B`.
 * `TauCeti.FGComoduleCat.exists_mono_epi_of_matrixCoefficientSubmodule_le_iSup_range`: a
@@ -171,80 +167,6 @@ theorem matrixCoefficientSubmodule_le_of_mono {M N : FGComoduleCat.{u, v, w} K C
     exact congrArg φ (LinearMap.congr_fun hg x).symm
   rw [h]
   exact Comodule.matrixCoefficient_mem_submodule (R := K) (C := C) _ _
-
-/-- A finite comodule embeds into finitely many copies of any finite regular subcomodule `D`
-containing its matrix coefficients. The embedding is given by the coefficient maps of a dual
-basis; it is injective because the counit recovers each functional from its coefficient map. -/
-theorem exists_mono_biproduct_of_matrixCoefficientSubmodule_le (M : FGComoduleCat.{u, v, v} K C)
-    (D : Subcomodule K C C) [Module.Finite K D]
-    (h : Comodule.matrixCoefficientSubmodule (R := K) (C := C) (M := M) ≤ D.toSubmodule) :
-    ∃ (ι : Type) (_ : Finite ι) (f : M ⟶ ⨁ fun _ : ι ↦ of (R := K) (C := C) D), Mono f := by
-  classical
-  let n := Module.finrank K M
-  let b := Module.finBasis K M
-  let c (i : Fin n) : M ⟶ of (R := K) (C := C) D :=
-    ObjectProperty.homMk (ComoduleCat.ofHom (R := K) (C := C)
-      ((Comodule.matrixCoefficientHom (C := C) (b.coord i)).codRestrict D fun x ↦ by
-        rw [← Subcomodule.mem_toSubmodule, Comodule.matrixCoefficientHom_apply]
-        exact h (Comodule.matrixCoefficient_mem_submodule (R := K) (C := C) _ x)))
-  have hc (i) (x : M) : ((c i x : ↥D) : C) = Comodule.matrixCoefficient (R := K) (C := C)
-      (b.coord i) x :=
-    (Comodule.Hom.codRestrict_apply _ _ _ x).trans (Comodule.matrixCoefficientHom_apply _ x)
-  let f : M ⟶ ⨁ fun _ : Fin n ↦ of (R := K) (C := C) D := biproduct.lift c
-  refine ⟨Fin n, inferInstance, f, ConcreteCategory.mono_of_injective f fun x y hxy ↦
-    b.ext_elem fun i ↦ ?_⟩
-  have hi : c i x = c i y := by
-    have := congrArg (biproduct.π (fun _ : Fin n ↦ of (R := K) (C := C) D) i) hxy
-    rwa [← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply, biproduct.lift_π] at this
-  have := congrArg (fun z : ↥D ↦ Coalgebra.counit (R := K) (A := C) (z : C)) hi
-  simpa only [hc, Comodule.counit_matrixCoefficient, Module.Basis.coord_apply] using this
-
-/-- A finite regular subcomodule `D` spanned by the matrix coefficients of a finite family `F`
-of finite comodules is a quotient of a finite direct sum of members of `F`. The quotient map is
-given by the coefficient maps of dual bases of the members of `F`. -/
-theorem exists_epi_biproduct_of_toSubmodule_eq_iSup {κ : Type} [Finite κ]
-    (D : Subcomodule K C C) [Module.Finite K D] {F : κ → FGComoduleCat.{u, v, v} K C}
-    (hD : D.toSubmodule =
-      ⨆ k, Comodule.matrixCoefficientSubmodule (R := K) (C := C) (M := F k)) :
-    ∃ (ι : Type) (_ : Finite ι) (g : ι → κ) (f : (⨁ fun j ↦ F (g j)) ⟶ of (R := K) (C := C) D),
-      Epi f := by
-  classical
-  let := Fintype.ofFinite κ
-  let n (k : κ) := Module.finrank K (F k)
-  let b (k : κ) := Module.finBasis K (F k)
-  let c (q : Σ k, Fin (n k)) : F q.1 ⟶ of (R := K) (C := C) D :=
-    ObjectProperty.homMk (ComoduleCat.ofHom (R := K) (C := C)
-      ((Comodule.matrixCoefficientHom (C := C) ((b q.1).coord q.2)).codRestrict D fun w ↦ by
-        rw [← Subcomodule.mem_toSubmodule, hD, Comodule.matrixCoefficientHom_apply]
-        exact Submodule.mem_iSup_of_mem q.1
-          (Comodule.matrixCoefficient_mem_submodule (R := K) (C := C) _ w)))
-  have hc (q) (w : F q.1) : ((c q w : ↥D) : C) =
-      Comodule.matrixCoefficient (R := K) (C := C) ((b q.1).coord q.2) w :=
-    (Comodule.Hom.codRestrict_apply _ _ _ w).trans (Comodule.matrixCoefficientHom_apply _ w)
-  let f : (⨁ fun q : Σ k, Fin (n k) ↦ F q.1) ⟶ of (R := K) (C := C) D := biproduct.desc c
-  have hf (q) (w : F q.1) : f (biproduct.ι (fun q : Σ k, Fin (n k) ↦ F q.1) q w) = c q w := by
-    rw [← ConcreteCategory.comp_apply, biproduct.ι_desc]
-  -- Every coefficient of a member of `F` is in the range of `f`.
-  let L := D.toSubmodule.subtype ∘ₗ f.hom.toLinearMap
-  have hL : (⨆ k, Comodule.matrixCoefficientSubmodule (R := K) (C := C) (M := F k)) ≤
-      LinearMap.range L := by
-    refine iSup_le fun k ↦ Comodule.matrixCoefficientSubmodule_le fun φ w ↦
-      ⟨∑ j, biproduct.ι (fun q : Σ k, Fin (n k) ↦ F q.1) ⟨k, j⟩ (φ (b k j) • w), ?_⟩
-    rw [map_sum]
-    conv_rhs => rw [← (b k).sum_dual_apply_smul_coord φ]
-    rw [← Comodule.matrixCoefficientBilinear_apply_apply, map_sum, LinearMap.sum_apply]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    -- `L` is `f` followed by the inclusion of `D`; unfold it on this summand.
-    change ((f (biproduct.ι (fun q : Σ k, Fin (n k) ↦ F q.1) ⟨k, j⟩ (φ (b k j) • w)) : ↥D) :
-      C) = _
-    rw [hf, hc, map_smul, LinearMap.smul_apply, Comodule.matrixCoefficientBilinear_apply_apply,
-      Comodule.matrixCoefficient_smul]
-  refine ⟨Σ k, Fin (n k), inferInstance, fun q ↦ q.1, f,
-    ConcreteCategory.epi_of_surjective f fun y ↦ ?_⟩
-  have hy : (y : C) ∈ D.toSubmodule := Subcomodule.mem_toSubmodule.2 y.property
-  rw [hD] at hy
-  obtain ⟨z, hz⟩ := hL hy
-  exact ⟨z, Subtype.ext hz⟩
 
 /-- **Pulling back along comodule morphisms.** Let `Φ : M → V` and `Ψ : B → V` be morphisms of
 comodules into a comodule `V` in any universe, with `Φ` injective and its range contained in that

@@ -341,14 +341,8 @@ theorem reconstructionStage_matrixCoefficient_apply {s : Finset (SmallModel.{u} 
     (y : ω.obj Y) (a : ω.hullAlgebra (smallModelBiproduct C s)) :
     (letI := ω.reconstructionStageComodule h
      (Comodule.matrixCoefficient (C := ω.ReconstructionStage s) φ y).ofConv a) =
-      φ (ω.hullAction h a y) := by
-  let : Comodule K (ConvolutionDual K (ω.hullAlgebra (smallModelBiproduct C s)))
-      (ω.obj Y) := ω.reconstructionStageComodule h
-  have hc := LinearMap.apply_matrixCoefficient
-    (ConvolutionDual.evalAlgEquiv K (ω.hullAlgebra (smallModelBiproduct C s)) a).ofConv φ y
-  rw [ConvolutionDual.evalAlgEquiv_apply_apply] at hc
-  rw [Comodule.coactComponent_apply] at hc
-  exact hc.trans (congrArg φ (Comodule.tensorComponent_ofAlgebraAction (ω.hullAction h) a y))
+      φ (ω.hullAction h a y) :=
+  Comodule.matrixCoefficient_ofAlgebraAction_apply (ω.hullAction h) φ y a
 
 /-- A linear map between the fibres of two members of the hull of `X_s` is a morphism of the
 stage comodules exactly when it commutes with the actions of `ω.hullAlgebra X_s`. -/
