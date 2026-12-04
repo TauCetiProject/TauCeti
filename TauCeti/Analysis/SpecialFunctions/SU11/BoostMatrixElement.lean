@@ -49,6 +49,8 @@ integral. Identities that need the difference of the weights to be an integer ar
   value at `t`.
 * `TauCeti.SU11.boostMatrixElement_neg_neg`: sign reversal, `𝔓^τ_{-m,-n} = 𝔓^τ_{mn}`.
 * `TauCeti.SU11.conj_boostMatrixElement`: conjugation, `conj 𝔓^τ_{mn} = 𝔓^{conj τ}_{mn}`.
+* `TauCeti.SU11.boostMatrixElement_im_eq_zero_of_degree_im_eq_zero`: for weights differing by
+  an integer, a real degree gives a boost matrix element with zero imaginary part.
 * `TauCeti.SU11.boostMatrixElement_zero_zero`: Laplace's integral
   `𝔓^τ_{00}(cosh t) = π⁻¹ ∫₀^π (cosh t + sinh t cos φ)^τ dφ`.
 * `TauCeti.SU11.boostMatrixElement_add_natCast_eq_ordinaryHypergeometric`: for natural `k`,
@@ -292,6 +294,14 @@ theorem conj_boostMatrixElement (τ : ℂ) (n : ℝ) (k : ℤ) (t : ℝ) :
   simp only [integrand, map_mul, conj_boostFactor_cpow, map_add, map_sub, conj_ofReal, neg_neg,
     ← exp_conj, map_intCast, conj_I, ofReal_neg]
   rw [show (k : ℂ) * θ * -I = k * -θ * I by ring]
+
+/-- For real degree `τ` and weights `n + k` and `n` with `k : ℤ`, the boost matrix element
+has zero imaginary part. -/
+theorem boostMatrixElement_im_eq_zero_of_degree_im_eq_zero {τ : ℂ} (n : ℝ) (k : ℤ) (t : ℝ)
+    (hτ : τ.im = 0) : (boostMatrixElement τ (n + k) n t).im = 0 := by
+  have hconjτ : conj τ = τ := Complex.conj_eq_iff_im.mpr hτ
+  apply Complex.conj_eq_iff_im.mp
+  rw [conj_boostMatrixElement, hconjτ]
 
 /-- **Laplace's integral.** `𝔓^τ_{00}(cosh t) = π⁻¹ ∫₀^π (cosh t + sinh t cos φ)^τ dφ`, the
 classical integral representation of the Legendre function `P_τ(cosh t)`. -/
