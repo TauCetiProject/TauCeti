@@ -19,6 +19,7 @@ import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.BilinearMap.QuotKer
 import TauCeti.LinearAlgebra.QuadraticForm.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.TotallyIsotropic
+import TauCeti.LinearAlgebra.SesquilinearForm.Orthogonal
 
 /-!
 # Radical API for quadratic forms
@@ -713,6 +714,18 @@ end QuadraticMap.Nondegenerate
 namespace QuadraticMap
 
 variable {K : Type*} [Field K] [AddCommGroup V] [Module K V]
+
+/-- For finite-dimensional `X`, the polar kernel on `Xᗮ` consists of the vectors in
+`Xᗮ` that belong to the sum of `X` and the ambient polar kernel. -/
+theorem ker_polarBilin_restrict_orthogonal (Q : QuadraticForm K V)
+    (X : Submodule K V) [FiniteDimensional K X] :
+    (Q.restrict (X.orthogonalBilin Q.polarBilin)).polarBilin.ker =
+      (X ⊔ Q.polarBilin.ker).comap (X.orthogonalBilin Q.polarBilin).subtype := by
+  rw [← X.orthogonalBilin_flip_orthogonalBilin Q.polarBilin, polarBilin_restrict]
+  ext x
+  simp only [LinearMap.mem_ker, LinearMap.ext_iff, LinearMap.domRestrict₁₂_apply,
+    LinearMap.zero_apply, Submodule.mem_comap, Submodule.coe_subtype,
+    Submodule.mem_orthogonalBilin, LinearMap.flip_apply, Subtype.forall]
 
 /-- A nondegenerate quadratic space of dimension at least two has an anisotropic vector
 orthogonal to any given anisotropic vector. -/

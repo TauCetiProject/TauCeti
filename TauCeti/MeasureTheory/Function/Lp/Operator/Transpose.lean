@@ -239,9 +239,8 @@ theorem coeFn_swapKernel (K : Lp 𝕜 2 (μ.prod ν)) :
 theorem l2Transpose_integralOperatorL2 (K : Lp 𝕜 2 (μ.prod ν)) :
     l2Transpose (integralOperatorL2 μ ν K) = integralOperatorL2 ν μ (swapKernel K) := by
   refine ContinuousLinearMap.ext fun f ↦ ?_
-  rw [l2Transpose_apply, adjoint_integralOperatorL2, star_integralOperatorL2_star, adjointKernel,
-    star_star]
-  rfl
+  rw [l2Transpose_apply, adjoint_integralOperatorL2, star_integralOperatorL2_star,
+    adjointKernel_eq_star_compMeasurePreserving, star_star, swapKernel]
 
 end Kernel
 
