@@ -19,8 +19,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Cokernels
 public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import Mathlib.RingTheory.Etale.Field
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.ZeroLocus
-import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
-import TauCeti.RingTheory.FittingIdeal.BaseChange
+import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 import TauCeti.AlgebraicGeometry.Modules.FittingIdeal.Image
 import TauCeti.AlgebraicGeometry.Modules.FittingIdeal.Invertible
 import TauCeti.AlgebraicGeometry.Modules.FittingIdeal.Pullback
@@ -62,8 +61,9 @@ The Euler-characteristic degree specialization for proper integral curves over a
 On an affine chart `j : Spec B ⟶ X` whose composite with `f` factors through
 `Spec B ⟶ Spec Γ(Y, V)` for an affine open `V ⊆ Y`, the pullback of the ramification ideal sheaf
 along `j` is the ideal sheaf of `Fitt₀(Ω[B⁄Γ(Y, V)])`
-(`comap_ramificationIdealSheaf_eq_ofIdealTop_fittingIdeal`). In particular it is the unit ideal
-when `j ≫ f` is an open immersion (`comap_ramificationIdealSheaf_eq_top_of_isOpenImmersion_comp`).
+(`comap_ramificationIdealSheaf_eq_ofIdealTop_fittingIdeal`). In particular the pullback along an
+open immersion `j : Z ⟶ X` is the unit ideal when `j ≫ f` is an open immersion
+(`comap_ramificationIdealSheaf_eq_top_of_isOpenImmersion_comp`).
 This affine coordinate comparison is adapted from [QPainleve (Apache-2.0)][QPainleve].
 
 [QPainleve]: https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/Modules/Differentials/Ramification.lean
@@ -353,34 +353,45 @@ theorem comap_ramificationIdealSheaf_eq_ofIdealTop_fittingIdeal
     Ideal.map_id]
 
 open Scheme.IdealSheafData in
-/-- The ramification ideal is the unit ideal on an affine chart whose composite
-with the morphism is an open immersion. -/
+/-- The ramification ideal is the unit ideal on an open subscheme of the source on which the
+morphism restricts to an open immersion. -/
 @[simp]
 theorem comap_ramificationIdealSheaf_eq_top_of_isOpenImmersion_comp
     (R : Type u) [CommRing R] {X Y : Scheme.{u}} [X.Over (Spec (.of R))]
     [Y.Over (Spec (.of R))] (f : X ⟶ Y) [f.IsOver (Spec (.of R))]
-    [(cokernel (cotangentMap R f)).IsFiniteType] {B : Type u} [CommRing B]
-    (j : Spec (.of B) ⟶ X) [IsOpenImmersion j] [IsOpenImmersion (j ≫ f)] :
+    [(cokernel (cotangentMap R f)).IsFiniteType] {Z : Scheme.{u}}
+    (j : Z ⟶ X) [IsOpenImmersion j] [IsOpenImmersion (j ≫ f)] :
     (ramificationIdealSheaf R f).comap j = ⊤ := by
-  let g := j ≫ f
-  let V : Y.affineOpens := ⟨g ''ᵁ ⊤, (isAffineOpen_top _).image_of_isOpenImmersion g⟩
-  let i := (g.appIso ⊤) ≪≫ Scheme.ΓSpecIso (.of B)
-  let : Algebra Γ(Y, V) B := i.hom.hom.toAlgebra
-  have hi : Function.Surjective (algebraMap Γ(Y, V) B) :=
-    (ConcreteCategory.bijective_of_isIso i.hom).surjective
-  have : Algebra.FormallyUnramified Γ(Y, V) B :=
-    .of_surjective (Algebra.ofId _ _) hi
-  have hV := IsAffineOpen.SpecMap_appLE_fromSpec g V.property (isAffineOpen_top _)
-    (g.preimage_image_eq ⊤).ge
-  rw [← g.appIso_hom', IsAffineOpen.fromSpec_top, Scheme.isoSpec_Spec_inv] at hV
-  have hg : g = Spec.map (CommRingCat.ofHom (algebraMap Γ(Y, V) B)) ≫ V.property.fromSpec := by
-    rw [RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom, Iso.trans_hom,
-      Spec.map_comp, Category.assoc, hV]
-    simp
-  rw [comap_ramificationIdealSheaf_eq_ofIdealTop_fittingIdeal R f V j hg,
-    (fittingIdeal_zero_eq_top_iff).mpr inferInstance, Ideal.map_top]
-  exact (equivOfIsAffine (X := Spec (.of B))).symm.toOrderIso.map_top
-
+  have key (B : Type u) [CommRing B] (j : Spec (.of B) ⟶ X) [IsOpenImmersion j]
+      [IsOpenImmersion (j ≫ f)] : (ramificationIdealSheaf R f).comap j = ⊤ := by
+    let g := j ≫ f
+    let V : Y.affineOpens := ⟨g ''ᵁ ⊤, (isAffineOpen_top _).image_of_isOpenImmersion g⟩
+    let i := (g.appIso ⊤) ≪≫ Scheme.ΓSpecIso (.of B)
+    let : Algebra Γ(Y, V) B := i.hom.hom.toAlgebra
+    have hi : Function.Surjective (algebraMap Γ(Y, V) B) :=
+      (ConcreteCategory.bijective_of_isIso i.hom).surjective
+    have : Algebra.FormallyUnramified Γ(Y, V) B :=
+      .of_surjective (Algebra.ofId _ _) hi
+    have hV := IsAffineOpen.SpecMap_appLE_fromSpec g V.property (isAffineOpen_top _)
+      (g.preimage_image_eq ⊤).ge
+    rw [← g.appIso_hom', IsAffineOpen.fromSpec_top, Scheme.isoSpec_Spec_inv] at hV
+    have hg : g = Spec.map (CommRingCat.ofHom (algebraMap Γ(Y, V) B)) ≫ V.property.fromSpec := by
+      rw [RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom, Iso.trans_hom,
+        Spec.map_comp, Category.assoc, hV]
+      simp
+    rw [comap_ramificationIdealSheaf_eq_ofIdealTop_fittingIdeal R f V j hg,
+      (fittingIdeal_zero_eq_top_iff).mpr inferInstance, Ideal.map_top]
+    exact (equivOfIsAffine (X := Spec (.of B))).symm.toOrderIso.map_top
+  rw [comap_eq_top_iff, eq_top_iff]
+  intro z _
+  obtain ⟨V, hV, hzV, -⟩ := exists_isAffineOpen_mem_and_subset (TopologicalSpace.Opens.mem_top z)
+  obtain ⟨w, rfl⟩ : z ∈ Set.range hV.fromSpec := hV.range_fromSpec.symm ▸ hzV
+  have : IsOpenImmersion ((hV.fromSpec ≫ j) ≫ f) := by
+    rw [Category.assoc]
+    infer_instance
+  have h := key Γ(Z, V) (hV.fromSpec ≫ j)
+  rw [comap_eq_top_iff] at h
+  exact (h.ge (TopologicalSpace.Opens.mem_top w) : _)
 
 /-- **Base-change invariance of the ramification ideal sheaf.** Under any ring map `R → S`, when
 `cokernel (cotangentMap R f)` is of finite type, pulling back `ramificationIdealSheaf R f` along

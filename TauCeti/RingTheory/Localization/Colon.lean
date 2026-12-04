@@ -8,8 +8,6 @@ module
 public import Mathlib.Algebra.Module.LocalizedModule.Submodule
 public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.Ideal.Colon
-
-import Mathlib.RingTheory.Finiteness.Basic
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
 
 /-!
