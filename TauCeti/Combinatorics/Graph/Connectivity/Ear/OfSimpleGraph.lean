@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Graph.Connectivity.Ear.Basic
-public import TauCeti.Combinatorics.Graph.Connectivity.Walk.OfSimpleGraph
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.Ear.Basic
 
 /-!
@@ -28,9 +27,13 @@ drops the redundant `Sym2 V` edge identities via `Graph.toSimpleGraphSubgraph`; 
 prefix subgraphs, initial witnesses, ear kinds, ear walks, openness, vertex starts, and the
 `vertex`, `cycle`, `copy`, `snoc`, and `prefix` combinators.
 
-Transported operations (`replaceInitial`, `toVertexStart`, `extend`, `earDecompositionOfVertex`,
-`earDecompositionOfCycle`) and ear characterizations live in
-`TauCeti.Combinatorics.Graph.Connectivity.Ear.OfSimpleGraph.Characterization`.
+Transported operations and characterizations live in sibling submodules:
+`TauCeti.Combinatorics.Graph.Connectivity.Ear.OfSimpleGraph.VertexStart` (initial-stage replacement
+and finiteness-free vertex-start normalization),
+`TauCeti.Combinatorics.Graph.Connectivity.Ear.OfSimpleGraph.Extension` (`[Finite H.edgeSet]`
+completion and prescribed-start decompositions of `2`-edge-connected simple graphs), and
+`TauCeti.Combinatorics.Graph.Connectivity.Ear.OfSimpleGraph.Open` (Whitney's open ear theorems on
+`Graph.ofSimpleGraph H`).
 
 ## Main declarations
 
@@ -445,34 +448,6 @@ theorem toSimpleGraph_heq_of_heq {K₁ K₂ : Graph V (Sym2 V)}
   cases eq_of_heq hs
   rfl
 
-private theorem toGraph_heq_of_heq {S₁ S₂ : G.Subgraph}
-    {s₁ : G.EarStart S₁} {s₂ : G.EarStart S₂}
-    (hS : S₁ = S₂) (hs : s₁ ≍ s₂) : s₁.toGraph ≍ s₂.toGraph := by
-  subst hS
-  cases eq_of_heq hs
-  rfl
-
-/-- Converting a multigraph initial witness in `Graph.ofSimpleGraph G` to `SimpleGraph` and back
-recovers it heterogeneously. -/
-theorem heq_toGraph_toSimpleGraph (s : (Graph.ofSimpleGraph G).EarStart K) :
-    s.toSimpleGraph.toGraph ≍ s := by
-  cases s with
-  | vertex v =>
-      rcases v with ⟨v, hv⟩
-      exact (toGraph_heq_of_heq (Graph.toSimpleGraphSubgraph_noEdge_singleton v _)
-        (heq_toSimpleGraph_vertex ⟨v, hv⟩)).trans (SimpleGraph.EarStart.heq_toGraph_vertex v)
-  | cycle walk isCycle =>
-      exact (toGraph_heq_of_heq (walk.toSimpleGraphSubgraph_walkGraph _)
-        (heq_toSimpleGraph_cycle walk isCycle)).trans
-        ((SimpleGraph.EarStart.heq_toGraph_cycle _ _).trans
-          (Graph.EarStart.heq_cycle_of_eq _ _ (Graph.Walk.toGraph_toSimpleGraph walk)))
-
-/-- Converting a multigraph initial witness in `Graph.ofSimpleGraph G` to `SimpleGraph` and back
-recovers it. -/
-@[simp] theorem toGraph_toSimpleGraph (s : (Graph.ofSimpleGraph G).EarStart K) :
-    (K.toGraph_toSimpleGraphSubgraph s.le) ▸ s.toSimpleGraph.toGraph = s :=
-  eq_of_heq ((eqRec_heq _ _).trans s.heq_toGraph_toSimpleGraph)
-
 end Graph.EarStart
 
 namespace SimpleGraph
@@ -493,11 +468,56 @@ theorem EarStart.heq_toSimpleGraph_toGraph {H : SimpleGraph α}
         ((Graph.EarStart.heq_toSimpleGraph_cycle _ _).trans
           (EarStart.heq_cycle_of_eq _ _ (SimpleGraph.Walk.toSimpleGraph_toGraph c)))
 
+/-- Under an equality of base subgraphs, transporting initial witnesses to `Graph.ofSimpleGraph H`
+preserves and reflects heterogeneous equality. -/
+theorem EarStart.heq_toGraph_iff {H : SimpleGraph α} {S₁ S₂ : H.Subgraph}
+    {s₁ : H.EarStart S₁} {s₂ : H.EarStart S₂} (hS : S₁ = S₂) :
+    HEq s₁.toGraph s₂.toGraph ↔ HEq s₁ s₂ := by
+  subst hS
+  exact ⟨fun hs ↦ s₁.heq_toSimpleGraph_toGraph.symm.trans
+      ((Graph.EarStart.toSimpleGraph_heq_of_heq rfl hs).trans s₂.heq_toSimpleGraph_toGraph),
+    fun hs ↦ by cases eq_of_heq hs; rfl⟩
+
 /-- Converting a simple-graph initial witness to `Graph.ofSimpleGraph H` and back recovers it. -/
 @[simp] theorem EarStart.toSimpleGraph_toGraph {H : SimpleGraph α}
     {S : H.Subgraph} (s : H.EarStart S) :
     (S.toSimpleGraphSubgraph_toGraph s.toGraph.le) ▸ s.toGraph.toSimpleGraph = s :=
   eq_of_heq ((eqRec_heq _ _).trans s.heq_toSimpleGraph_toGraph)
+
+end SimpleGraph
+
+namespace Graph.EarStart
+
+variable {V : Type u} {G : SimpleGraph V} {K : Graph V (Sym2 V)}
+
+/-- Converting a multigraph initial witness in `Graph.ofSimpleGraph G` to `SimpleGraph` and back
+recovers it heterogeneously. -/
+theorem heq_toGraph_toSimpleGraph (s : (Graph.ofSimpleGraph G).EarStart K) :
+    s.toSimpleGraph.toGraph ≍ s := by
+  cases s with
+  | vertex v =>
+      rcases v with ⟨v, hv⟩
+      exact ((SimpleGraph.EarStart.heq_toGraph_iff
+        (Graph.toSimpleGraphSubgraph_noEdge_singleton v _)).mpr
+        (heq_toSimpleGraph_vertex ⟨v, hv⟩)).trans (SimpleGraph.EarStart.heq_toGraph_vertex v)
+  | cycle walk isCycle =>
+      exact ((SimpleGraph.EarStart.heq_toGraph_iff
+        (walk.toSimpleGraphSubgraph_walkGraph _)).mpr
+        (heq_toSimpleGraph_cycle walk isCycle)).trans
+        ((SimpleGraph.EarStart.heq_toGraph_cycle _ _).trans
+          (Graph.EarStart.heq_cycle_of_eq _ _ (Graph.Walk.toGraph_toSimpleGraph walk)))
+
+/-- Converting a multigraph initial witness in `Graph.ofSimpleGraph G` to `SimpleGraph` and back
+recovers it. -/
+@[simp] theorem toGraph_toSimpleGraph (s : (Graph.ofSimpleGraph G).EarStart K) :
+    (K.toGraph_toSimpleGraphSubgraph s.le) ▸ s.toSimpleGraph.toGraph = s :=
+  eq_of_heq ((eqRec_heq _ _).trans s.heq_toGraph_toSimpleGraph)
+
+end Graph.EarStart
+
+namespace SimpleGraph
+
+variable {α : Type u}
 
 /-- Initial witnesses `H.EarStart S` correspond bijectively to multigraph initial witnesses
 `(Graph.ofSimpleGraph H).EarStart S.toGraph`. -/
@@ -506,8 +526,8 @@ def earStartEquivOfSimpleGraph (H : SimpleGraph α) (S : H.Subgraph) :
   toFun s := s.toGraph
   invFun s := (S.toSimpleGraphSubgraph_toGraph s.le) ▸ s.toSimpleGraph
   left_inv := EarStart.toSimpleGraph_toGraph
-  right_inv s := eq_of_heq ((Graph.EarStart.toGraph_heq_of_heq
-    (S.toSimpleGraphSubgraph_toGraph s.le).symm (eqRec_heq _ _)).trans
+  right_inv s := eq_of_heq (((EarStart.heq_toGraph_iff
+    (S.toSimpleGraphSubgraph_toGraph s.le).symm).mpr (eqRec_heq _ _)).trans
     s.heq_toGraph_toSimpleGraph)
 
 @[simp] theorem earStartEquivOfSimpleGraph_apply (H : SimpleGraph α) (S : H.Subgraph)
@@ -798,14 +818,6 @@ namespace SimpleGraph
 
 variable {α : Type u}
 
-private theorem sigma_toSimpleGraph_eq {H : SimpleGraph α}
-    {w : Σ u v, (Graph.ofSimpleGraph H).Walk u v} {w' : Σ u v, H.Walk u v}
-    (h : w = ⟨w'.1, w'.2.1, w'.2.2.toGraph⟩) :
-    (⟨w.1, w.2.1, w.2.2.toSimpleGraph⟩ : Σ u v, H.Walk u v) = w' := by
-  subst h
-  dsimp only
-  rw [Walk.toSimpleGraph_toGraph]
-
 /-- `toGraph` commutes with `copy`. -/
 theorem EarDecomposition.toGraph_copy {H : SimpleGraph α} {S S' : H.Subgraph}
     (d : H.EarDecomposition S) (h : S = S') :
@@ -828,7 +840,9 @@ target graphs are reindexed along the identification of `S` with `K`. -/
   · rw [start_copy, Graph.EarDecomposition.start_toSimpleGraph]
     exact d.start.heq_toSimpleGraph_toGraph
   · refine (walkAt_copy _ _ _).trans ((Graph.EarDecomposition.walkAt_toSimpleGraph _ _).trans ?_)
-    exact sigma_toSimpleGraph_eq (d.walkAt_toGraph i)
+    rw [← sigmaWalkEquivOfSimpleGraph_symm_apply, Equiv.symm_apply_eq,
+      sigmaWalkEquivOfSimpleGraph_apply]
+    exact d.walkAt_toGraph i
 
 /-- Converting a simple-graph ear decomposition to `Graph.ofSimpleGraph H` and back recovers the
 original ear decomposition. -/
@@ -893,7 +907,7 @@ theorem toGraph_vertex (v : α) :
         (Subgraph.toGraph_singletonSubgraph (G := H) v).symm := by
   refine Graph.EarDecomposition.ext_of_length_eq_zero (by simp) (by simp) ?_
   rw [start_toGraph, start_vertex]
-  exact (Graph.EarStart.toGraph_heq_of_heq (subgraphAfter_vertex v 0) (eqRec_heq _ _)).trans
+  exact ((EarStart.heq_toGraph_iff (subgraphAfter_vertex v 0)).mpr (eqRec_heq _ _)).trans
     ((EarStart.heq_toGraph_vertex v).trans
       ((Graph.EarDecomposition.heq_start_vertex _).symm.trans
         (Graph.EarDecomposition.heq_start_copy _ _).symm))
@@ -907,7 +921,7 @@ theorem toGraph_cycle {u : α} (c : H.Walk u u) (hc : c.IsCycle) :
         c.toGraph_toSubgraph.symm := by
   refine Graph.EarDecomposition.ext_of_length_eq_zero (by simp) (by simp) ?_
   rw [start_toGraph, start_cycle]
-  exact (Graph.EarStart.toGraph_heq_of_heq (subgraphAfter_cycle c hc 0) (eqRec_heq _ _)).trans
+  exact ((EarStart.heq_toGraph_iff (subgraphAfter_cycle c hc 0)).mpr (eqRec_heq _ _)).trans
     ((EarStart.heq_toGraph_cycle c hc).trans
       ((Graph.EarDecomposition.heq_start_cycle _ _).symm.trans
         (Graph.EarDecomposition.heq_start_copy _ _).symm))
@@ -920,7 +934,7 @@ theorem toGraph_snoc (d : H.EarDecomposition S) (e : H.Ear S) :
   refine Graph.EarDecomposition.ext _ _ hlen ?_
     (Function.hfunext (congrArg Fin hlen) fun i m him ↦ ?_)
   · rw [start_toGraph, start_snoc]
-    exact (Graph.EarStart.toGraph_heq_of_heq (by simp) (eqRec_heq _ _)).trans
+    exact ((EarStart.heq_toGraph_iff (by simp)).mpr (eqRec_heq _ _)).trans
       ((d.toGraph.heq_start_snoc e.toGraph).symm.trans
         (Graph.EarDecomposition.heq_start_copy _ _).symm)
   · obtain rfl : m = Fin.cast hlen i := Fin.ext ((Fin.heq_ext_iff hlen).mp him).symm
@@ -942,6 +956,30 @@ theorem toGraph_snoc (d : H.EarDecomposition S) (e : H.Ear S) :
       exact ((d.snoc e).toGraph.walkAt_eq j.castSucc).symm.trans
         (((d.snoc e).walkAt_toGraph j.castSucc).trans
           (by rw [walkAt_snoc_castSucc, walkAt_def, Ear.toWalk_toGraph]))
+
+/-- If `d.toGraph.copy hS = d'`, then the stage graph of `d'` at a matching index equals the
+transported stage subgraph of `d`. -/
+theorem graphAfter_of_toGraph_copy_eq {K : Graph α (Sym2 α)} {hS : S.toGraph = K}
+    {d : H.EarDecomposition S} {d' : (Graph.ofSimpleGraph H).EarDecomposition K}
+    (h : d.toGraph.copy hS = d') (i : Fin (d.length + 1)) (j : Fin (d'.length + 1))
+    (hij : i.val = j.val) : (d.subgraphAfter i).toGraph = d'.graphAfter j := by
+  have heq := Graph.EarDecomposition.graphAfter_eq_of_eq h i.val (by simpa using i.isLt)
+    (hij ▸ j.isLt)
+  rw [Graph.EarDecomposition.graphAfter_copy, graphAfter_toGraph] at heq
+  exact heq.trans (congrArg d'.graphAfter (Fin.ext hij))
+
+/-- If `d.toGraph.copy hS = d'`, then the ear walk of `d'` at a matching index equals the
+transported ear walk of `d`. -/
+theorem walkAt_of_toGraph_copy_eq {K : Graph α (Sym2 α)} {hS : S.toGraph = K}
+    {d : H.EarDecomposition S} {d' : (Graph.ofSimpleGraph H).EarDecomposition K}
+    (h : d.toGraph.copy hS = d') (i : Fin d.length) (j : Fin d'.length)
+    (hij : i.val = j.val) : H.sigmaWalkEquivOfSimpleGraph (d.walkAt i) = d'.walkAt j := by
+  have heq := congrArg (fun p : Σ L, (Graph.ofSimpleGraph H).Ear L ↦ p.2.toWalk)
+    ((Graph.EarDecomposition.earAt_eq_of_eq h i.val (by simp) (hij ▸ j.isLt)).trans
+      (congrArg d'.earAt (Fin.ext hij)))
+  rw [Graph.EarDecomposition.earAt_copy, ← Graph.EarDecomposition.walkAt_eq, walkAt_toGraph,
+    ← sigmaWalkEquivOfSimpleGraph_apply, ← Graph.EarDecomposition.walkAt_eq] at heq
+  exact (congrArg (fun x ↦ H.sigmaWalkEquivOfSimpleGraph (d.walkAt x)) (Fin.ext rfl)).trans heq
 
 end EarDecomposition
 
