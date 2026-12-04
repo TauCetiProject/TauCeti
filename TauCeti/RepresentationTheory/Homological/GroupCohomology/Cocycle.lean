@@ -29,8 +29,10 @@ representation:
 * `groupCohomology.smul_zero_of_isCocycle₁`: an action admitting a `1`-cocycle fixes `0`.
 * `groupCohomology.IsMulCocycle₁.pow`: pointwise powers of multiplicative `1`-cocycles are
   multiplicative `1`-cocycles.
-* `groupCohomology.IsCocycle₁.add` and `groupCohomology.IsCoboundary₁.isCocycle₁`: `1`-cocycles
-  are closed under addition, and `1`-coboundaries are `1`-cocycles, for a distributive action.
+* `groupCohomology.IsCocycle₁.add`, `groupCohomology.IsCocycle₁.neg`,
+  `groupCohomology.IsCocycle₁.sub` and `groupCohomology.IsCoboundary₁.isCocycle₁`: `1`-cocycles
+  are closed under addition, negation and subtraction, and `1`-coboundaries are `1`-cocycles, for
+  a distributive action.
 * `groupCohomology.zeroLocus`: the zero locus `{g | f g = 0}` is a subgroup of `G`, for any group
   action (not necessarily distributive) admitting the cocycle. As a set it is `f ⁻¹' {0}`
   (`groupCohomology.coe_zeroLocus`). `GroupCohomology/Cocycle/Topology.lean` shows it is closed
@@ -127,6 +129,16 @@ theorem IsCocycle₁.add {G M : Type*} [Mul G] [AddCommGroup M] [DistribSMul G M
     (hf : IsCocycle₁ f) (hf' : IsCocycle₁ f') : IsCocycle₁ (f + f') := fun g h => by
   simp only [Pi.add_apply, hf g h, hf' g h, smul_add]
   abel
+
+/-- The negation of a `1`-cocycle is a `1`-cocycle. -/
+theorem IsCocycle₁.neg {G M : Type*} [Mul G] [AddCommGroup M] [DistribSMul G M] {f : G → M}
+    (hf : IsCocycle₁ f) : IsCocycle₁ (-f) := fun g h => by
+  simp only [Pi.neg_apply, hf g h, smul_neg, neg_add]
+
+/-- The difference of two `1`-cocycles is a `1`-cocycle. -/
+theorem IsCocycle₁.sub {G M : Type*} [Mul G] [AddCommGroup M] [DistribSMul G M] {f f' : G → M}
+    (hf : IsCocycle₁ f) (hf' : IsCocycle₁ f') : IsCocycle₁ (f - f') := by
+  simpa only [sub_eq_add_neg] using hf.add hf'.neg
 
 /-- A `1`-coboundary `g ↦ g • x - x` is a `1`-cocycle. -/
 theorem IsCoboundary₁.isCocycle₁ {G M : Type*} [Monoid G] [AddCommGroup M]
