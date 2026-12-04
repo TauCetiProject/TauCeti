@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.BaseChange
+public import TauCeti.Algebra.AlgebraicGroup.IntegralModel.DiagonalizableGroup
 public import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Reductive
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Reductive.Over
@@ -27,8 +27,6 @@ Its integral points are the points of `𝔾_m^n` over `K` whose coordinates are 
   with a field `K`.
 * `TauCeti.IntegralModel.SmoothModel.isHyperspecialSubgroup_splitTorus`: its integral points
   satisfy `IsHyperspecialSubgroup`.
-* `TauCeti.IntegralModel.mem_integralPoints_monoidAlgebra_iff`: an integral point of the group
-  algebra `O[G]` of a commutative group is a point whose character takes values in `Oˣ`.
 * `TauCeti.IntegralModel.SmoothModel.mem_integralPoints_splitTorus_iff`: a point of `𝔾_m^n` over
   `K` is integral for the standard model exactly when its coordinates come from `Oˣ`.
 * `TauCeti.IntegralModel.SmoothModel.integralPointsSplitTorusEquiv`: when `O → K` is injective,
@@ -37,42 +35,9 @@ Its integral points are the points of `𝔾_m^n` over `K` whose coordinates are 
 
 public section
 
-open CategoryTheory WithConv
-open scoped TensorProduct
+open CategoryTheory
 
-namespace TauCeti.IntegralModel
-
-section MonoidAlgebra
-
-variable {O K : Type*} [CommRing O] [CommRing K] [Algebra O K] {G : Type*} [CommGroup G]
-
-/-- The character of the base change of an `O`-point of `O[G]` is the character of that point
-followed by `Oˣ → Kˣ`. -/
-theorem baseChangePointsMulEquiv_pointsBaseChange (f : WithConv (MonoidAlgebra O G →ₐ[O] O)) :
-    DiagonalizableGroup.baseChangePointsMulEquiv
-        (AlgHom.pointsBaseChange (k := O) (A := MonoidAlgebra O G) K f) =
-      (Units.map (algebraMap O K : O →* K)).comp (DiagonalizableGroup.pointsMulEquiv f) := by
-  ext g
-  simp [DiagonalizableGroup.pointsMulEquiv_apply]
-
-/-- **Integral points of a diagonalizable group.** A point of `K ⊗[O] O[G]` over `K` is integral
-exactly when its character `G →* Kˣ` factors through `Oˣ → Kˣ`. -/
-theorem mem_integralPoints_monoidAlgebra_iff (φ : WithConv (K ⊗[O] MonoidAlgebra O G →ₐ[K] K)) :
-    φ ∈ integralPoints O K (MonoidAlgebra O G) ↔
-      ∃ χ : G →* Oˣ, (Units.map (algebraMap O K : O →* K)).comp χ =
-        DiagonalizableGroup.baseChangePointsMulEquiv φ := by
-  rw [mem_integralPoints_iff_exists]
-  constructor
-  · rintro ⟨f, rfl⟩
-    exact ⟨_, (baseChangePointsMulEquiv_pointsBaseChange f).symm⟩
-  · rintro ⟨χ, hχ⟩
-    refine ⟨DiagonalizableGroup.pointsMulEquiv.symm χ,
-      DiagonalizableGroup.baseChangePointsMulEquiv.injective ?_⟩
-    rw [baseChangePointsMulEquiv_pointsBaseChange, MulEquiv.apply_symm_apply, hχ]
-
-end MonoidAlgebra
-
-namespace SmoothModel
+namespace TauCeti.IntegralModel.SmoothModel
 
 universe u
 
@@ -135,8 +100,8 @@ section Points
 
 variable {O K : Type u} [CommRing O] [CommRing K] [Algebra O K] {n : ℕ}
 
-/-- **The integral points of `𝔾_{m,O}^n` are `(Oˣ)ⁿ`.** A `K`-point `g` of `𝔾_m^n` is integral for
-the standard model exactly when each of its coordinates `SplitTorus.pointsMulEquiv g i ∈ Kˣ` is
+/-- **Integral points of the standard model of `𝔾_m^n`.** A `K`-point `g` of `𝔾_m^n` is integral
+for the standard model exactly when each of its coordinates `SplitTorus.pointsMulEquiv g i ∈ Kˣ` is
 the image of a unit of `O`. -/
 theorem mem_integralPoints_splitTorus_iff
     (g : WithConv (DiagonalizableGroup.coordinateRing K
@@ -176,16 +141,15 @@ theorem pointsMulEquiv_unitsToIntegralPointsSplitTorus (u : ULift.{u} (Fin n) �
     (i : ULift.{u} (Fin n)) :
     SplitTorus.pointsMulEquiv (unitsToIntegralPointsSplitTorus O K n u).val i =
       Units.map (algebraMap O K : O →* K) (u i) := by
-  change SplitTorus.pointsMulEquiv ((SplitTorus.pointsMulEquiv (R := K) (A := K)
-    (σ := ULift.{u} (Fin n))).symm _) i = _
-  rw [MulEquiv.apply_symm_apply]
-  rfl
+  simp only [unitsToIntegralPointsSplitTorus, MonoidHom.codRestrict_apply, MonoidHom.comp_apply,
+    MulEquiv.coe_toMonoidHom, MulEquiv.apply_symm_apply, MonoidHom.compLeft_apply,
+    Function.comp_apply]
 
 variable [FaithfulSMul O K]
 
 /-- When `O → K` is injective, `(Oˣ)ⁿ` maps isomorphically onto the integral points of the
 standard model of `𝔾_m^n`. -/
-theorem bijective_unitsToIntegralPointsSplitTorus :
+theorem unitsToIntegralPointsSplitTorus_bijective :
     Function.Bijective (unitsToIntegralPointsSplitTorus O K n) := by
   have hinj : Function.Injective (Units.map (algebraMap O K : O →* K)) :=
     Units.map_injective (FaithfulSMul.algebraMap_injective O K)
@@ -201,23 +165,24 @@ theorem bijective_unitsToIntegralPointsSplitTorus :
 coordinates of an integral point are units of `O`. -/
 noncomputable def integralPointsSplitTorusEquiv :
     (splitTorus O K n).integralPoints ≃* (ULift.{u} (Fin n) → Oˣ) :=
-  (MulEquiv.ofBijective _ (bijective_unitsToIntegralPointsSplitTorus O K n)).symm
+  (MulEquiv.ofBijective _ (unitsToIntegralPointsSplitTorus_bijective O K n)).symm
+
+/-- The inverse of `integralPointsSplitTorusEquiv` is `unitsToIntegralPointsSplitTorus`. -/
+@[simp]
+theorem integralPointsSplitTorusEquiv_symm_apply (u : ULift.{u} (Fin n) → Oˣ) :
+    (integralPointsSplitTorusEquiv O K n).symm u = unitsToIntegralPointsSplitTorus O K n u :=
+  (rfl)
 
 /-- The `i`-th coordinate of an integral point of `𝔾_{m,O}^n`, mapped to `Kˣ`, is its `i`-th
 coordinate as a point of `𝔾_m^n` over `K`. -/
 @[simp]
-theorem units_map_integralPointsSplitTorusEquiv_apply (g : (splitTorus O K n).integralPoints)
+theorem unitsMap_integralPointsSplitTorusEquiv_apply (g : (splitTorus O K n).integralPoints)
     (i : ULift.{u} (Fin n)) :
     Units.map (algebraMap O K : O →* K) (integralPointsSplitTorusEquiv O K n g i) =
       SplitTorus.pointsMulEquiv g.val i := by
-  have h := (MulEquiv.ofBijective _
-    (bijective_unitsToIntegralPointsSplitTorus O K n)).apply_symm_apply g
-  rw [MulEquiv.ofBijective_apply] at h
-  rw [← pointsMulEquiv_unitsToIntegralPointsSplitTorus]
-  exact congrArg (fun x : (splitTorus O K n).integralPoints ↦ SplitTorus.pointsMulEquiv x.val i) h
+  rw [← pointsMulEquiv_unitsToIntegralPointsSplitTorus, integralPointsSplitTorusEquiv,
+    MulEquiv.ofBijective_apply_symm_apply]
 
 end Points
 
-end SmoothModel
-
-end TauCeti.IntegralModel
+end TauCeti.IntegralModel.SmoothModel
