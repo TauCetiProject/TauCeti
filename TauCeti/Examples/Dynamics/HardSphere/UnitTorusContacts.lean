@@ -45,7 +45,7 @@ open scoped ENNReal
 namespace TauCeti.Examples.HardSphere.UnitTorus
 
 /-- The vector `(c, 0)` of `ℝ²` has norm `|c|`. -/
-theorem norm_vec₂ (c : ℝ) : ‖(!₂[c, 0] : EuclideanSpace ℝ (Fin 2))‖ = |c| := by
+private theorem norm_vec₂ (c : ℝ) : ‖(!₂[c, 0] : EuclideanSpace ℝ (Fin 2))‖ = |c| := by
   simp [EuclideanSpace.norm_eq, Real.sqrt_sq_eq_abs]
 
 /-- The class in `𝕋²` of the point `(a, 0)`. -/
