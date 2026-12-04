@@ -45,6 +45,10 @@ difference of vorticities (`Orientation.norm_convolution_biotSavartKernel_sub_le
 the velocity at each point depends continuously on a uniformly bounded vorticity in `L¹`
 (`Orientation.continuousOn_convolution_biotSavartKernel`).
 
+The kernel is integrable near its pole, with `∫ in ball x R, ‖K (x - t)‖ dt = R`
+(`Orientation.integrableOn_biotSavartKernel_sub_ball`,
+`Orientation.integral_norm_biotSavartKernel_sub_ball`).
+
 The bound follows by splitting the integral at the radius `R = √(A / (2π M))`: the singular part
 contributes at most `M R` and the tail at most `A / (2π R)`. The log-Lipschitz modulus follows by
 splitting at the radii `2r` and `max 1 (2r)` around `x`, where `r = ‖x - y‖`: near `x` both
@@ -152,32 +156,47 @@ private lemma aestronglyMeasurable_smul_biotSavartKernel (hω : Integrable ω) (
   hω.aestronglyMeasurable.smul
     (by fun_prop : Measurable fun t ↦ o.biotSavartKernel (x - t)).aestronglyMeasurable
 
+/-- The Biot–Savart kernel is integrable near its pole: `t ↦ K (x - t)` is integrable on every
+ball about `x`. -/
+theorem integrableOn_biotSavartKernel_sub_ball (x : E) (R : ℝ) :
+    IntegrableOn (fun t ↦ o.biotSavartKernel (x - t)) (ball x R) := by
+  have hfin : Module.finrank ℝ E = 2 := Fact.out
+  have hg := TauCeti.integrableOn_norm_sub_rpow_ball (mu := volume) (s := -1)
+    (by rw [hfin]; norm_num) x (R := R)
+  simp only [Real.rpow_neg_one] at hg
+  refine (integrable_norm_iff
+    (by fun_prop : Measurable fun t ↦ o.biotSavartKernel (x - t)).aestronglyMeasurable).1 ?_
+  simpa only [o.norm_biotSavartKernel, mul_inv] using hg.const_mul (2 * π)⁻¹
+
+/-- The Biot–Savart kernel has norm integral `R` over the ball of radius `R` about its pole:
+`∫ in ball x R, ‖K (x - t)‖ dt = R`. -/
+theorem integral_norm_biotSavartKernel_sub_ball (x : E) {R : ℝ} (hR : 0 ≤ R) :
+    ∫ t in ball x R, ‖o.biotSavartKernel (x - t)‖ = R := by
+  have hfin : Module.finrank ℝ E = 2 := Fact.out
+  have hd : 1 < Module.finrank ℝ E := by rw [hfin]; exact one_lt_two
+  simp only [o.norm_biotSavartKernel, mul_inv]
+  rw [integral_const_mul, TauCeti.integral_norm_sub_inv_ball hd hR x, hfin,
+    TauCeti.volume_real_ball_of_finrank_eq_two hfin 0 zero_le_one]
+  norm_num
+  field_simp
+
 /-- Near the pole the integrand is integrable, with `∫ in ball x R ≤ M R`. -/
 private lemma integrableOn_ball_smul_biotSavartKernel (hω : Integrable ω)
     (hM : ∀ᵐ y, ‖ω y‖ ≤ M) (x : E) {R : ℝ} (hR : 0 ≤ R) :
     IntegrableOn (fun t ↦ ω t • o.biotSavartKernel (x - t)) (ball x R) ∧
       ∫ t in ball x R, ‖ω t • o.biotSavartKernel (x - t)‖ ≤ M * R := by
-  have hfin : Module.finrank ℝ E = 2 := Fact.out
-  have hd : 1 < Module.finrank ℝ E := by rw [hfin]; exact one_lt_two
-  have hg := TauCeti.integrableOn_norm_sub_rpow_ball (mu := volume) (s := -1)
-    (by rw [hfin]; norm_num) x (R := R)
-  simp only [Real.rpow_neg_one] at hg
-  replace hg := hg.const_mul (M * (2 * π)⁻¹)
+  have hg := (o.integrableOn_biotSavartKernel_sub_ball x R).norm.const_mul M
   have hle : ∀ᵐ t ∂volume.restrict (ball x R),
-      ‖ω t • o.biotSavartKernel (x - t)‖ ≤ M * (2 * π)⁻¹ * ‖x - t‖⁻¹ :=
+      ‖ω t • o.biotSavartKernel (x - t)‖ ≤ M * ‖o.biotSavartKernel (x - t)‖ :=
     ae_restrict_of_ae <| hM.mono fun t ht ↦ by
-      rw [norm_smul, o.norm_biotSavartKernel, mul_inv, ← mul_assoc]
+      rw [norm_smul]
       gcongr
   have hF : IntegrableOn (fun t ↦ ω t • o.biotSavartKernel (x - t)) (ball x R) :=
     Integrable.mono' hg (o.aestronglyMeasurable_smul_biotSavartKernel hω x).restrict hle
   refine ⟨hF, ?_⟩
   calc ∫ t in ball x R, ‖ω t • o.biotSavartKernel (x - t)‖
-      ≤ ∫ t in ball x R, M * (2 * π)⁻¹ * ‖x - t‖⁻¹ := integral_mono_ae hF.norm hg hle
-    _ = M * R := by
-      rw [integral_const_mul, TauCeti.integral_norm_sub_inv_ball hd hR x, hfin,
-        TauCeti.volume_real_ball_of_finrank_eq_two hfin 0 zero_le_one]
-      norm_num
-      field_simp
+      ≤ ∫ t in ball x R, M * ‖o.biotSavartKernel (x - t)‖ := integral_mono_ae hF.norm hg hle
+    _ = M * R := by rw [integral_const_mul, o.integral_norm_biotSavartKernel_sub_ball x hR]
 
 /-- Away from the pole the integrand is integrable, with
 `∫ in (ball x R)ᶜ ≤ (2π R)⁻¹ ∫ |ω|`. -/

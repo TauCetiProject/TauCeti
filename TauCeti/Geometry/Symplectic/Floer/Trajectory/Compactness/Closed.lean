@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Closed
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
 import TauCeti.Geometry.Symplectic.Floer.Rotation
 import TauCeti.Geometry.Symplectic.Floer.Tameness
 import TauCeti.MeasureTheory.Group.Integral
@@ -237,17 +238,7 @@ private theorem periodic_and_integrableOn_and_setIntegral_indicator_le {u : ℝ 
   have hstrip : univ ×ˢ Ico (0 : ℝ) 1 ∩ Ici σ ×ˢ univ = Ici σ ×ˢ Ico 0 1 := by
     rw [prod_inter_prod, univ_inter, inter_univ]
   -- The energy density is `1`-periodic in `t`.
-  have hρ (s t : ℝ) :
-      ω.floerEnergyDensity Ks Kt u (s, t + 1) = ω.floerEnergyDensity Ks Kt u (s, t) := by
-    have hu1 : (fun w ↦ u (w + ((0 : ℝ), (1 : ℝ)))) = u :=
-      funext fun ⟨s, t⟩ ↦ by simpa using hper s t
-    have hKs1 : (fun w ↦ Ks (w + ((0 : ℝ), (1 : ℝ)))) = Ks :=
-      funext fun ⟨s, t⟩ ↦ by simpa using hKsper s t
-    have hKt1 : (fun w ↦ Kt (w + ((0 : ℝ), (1 : ℝ)))) = Kt :=
-      funext fun ⟨s, t⟩ ↦ by simpa using hKtper s t
-    have h := ω.floerEnergyDensity_comp_add_right Ks Kt u ((0 : ℝ), (1 : ℝ)) (s, t)
-    rw [hKs1, hKt1, hu1] at h
-    simpa using h.symm
+  have hρ := ω.floerEnergyDensity_add_one_of_periodic hKsper hKtper hper
   refine ⟨fun s t ↦ by simp only [indicator, mem_prod, mem_Ici, mem_univ, and_true, hρ],
     (integrable_indicator_iff hSm).2 ?_, ?_⟩
   · rw [IntegrableOn, Measure.restrict_restrict hSm, inter_comm, hstrip]
