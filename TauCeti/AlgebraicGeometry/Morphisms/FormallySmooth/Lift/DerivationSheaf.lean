@@ -10,6 +10,8 @@ public import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
 public import TauCeti.AlgebraicGeometry.Morphisms.FormallySmooth.Lift.Torsor
 public import TauCeti.AlgebraicGeometry.Scheme.Opens
 import Mathlib.Algebra.Category.Grp.Limits
+import TauCeti.Order.CompleteLattice.Basic
+import TauCeti.Topology.Sheaves.Presheaf
 
 /-!
 # The sheaf of derivations into the ideal of a first-order thickening
@@ -195,7 +197,7 @@ private theorem exists_glue {V : X.Opens} {U' : T'.Opens} (hU' : U' ≤ ⨆ k, U
     ∃! s : Γ(T', U'), ∀ k, T'.presheaf.map (homOfLE (inf_le_left : U' ⊓ U k ≤ U')).op s =
       (sf k).val V ⟨U' ⊓ U k, inf_le_right, (i.preimage_mono inf_le_left).trans h⟩ x := by
   refine T'.sheaf.existsUnique_gluing' (fun k ↦ U' ⊓ U k) U' (fun _ ↦ homOfLE inf_le_left)
-    (Scheme.le_iSup_inf_of_le_iSup hU') _ fun k l ↦ ?_
+    (le_iSup_inf_of_le_iSup hU') _ fun k l ↦ ?_
   have h₁₂ : i ⁻¹ᵁ ((U' ⊓ U k) ⊓ (U' ⊓ U l)) ≤ a ⁻¹ᵁ V :=
     (i.preimage_mono (inf_le_left.trans inf_le_left)).trans h
   have e₁ := (sf k).apply_map_self ⟨inf_le_right, (i.preimage_mono inf_le_left).trans h⟩
@@ -222,11 +224,11 @@ private theorem isLocalLiftDerivation_glueData :
     IsLocalLiftDerivation i a f (glueData sf hsf) := by
   have hcov {U' : T'.Opens} (hU' : U' ≤ ⨆ k, U k) : i ⁻¹ᵁ U' ≤ ⨆ k, i ⁻¹ᵁ (U' ⊓ U k) := by
     intro t ht
-    obtain ⟨k, hk⟩ := TopologicalSpace.Opens.mem_iSup.1 (Scheme.le_iSup_inf_of_le_iSup hU' ht)
+    obtain ⟨k, hk⟩ := TopologicalSpace.Opens.mem_iSup.1 (le_iSup_inf_of_le_iSup hU' ht)
     exact TopologicalSpace.Opens.mem_iSup.2 ⟨k, hk⟩
   constructor
   · intro V U' h x y
-    refine Scheme.eq_of_inf_eq h.1 _ _ fun k ↦ ?_
+    refine T'.IsSheaf.eq_of_locally_eq_inf h.1 _ _ fun k ↦ ?_
     rw [map_add, map_glueData sf hsf V ⟨U', h⟩, map_glueData sf hsf V ⟨U', h⟩,
       map_glueData sf hsf V ⟨U', h⟩, (sf k).isLocalLiftDerivation.map_add]
   · intro V U' h x
@@ -238,7 +240,7 @@ private theorem isLocalLiftDerivation_glueData :
     rw [map_zero, ← i.app_presheaf_map_apply inf_le_left, map_glueData sf hsf V ⟨U', h⟩,
       (sf k).isLocalLiftDerivation.app_apply_eq_zero]
   · intro V V' U₁ U₂ h h' hV hU x
-    refine Scheme.eq_of_inf_eq h'.1 _ _ fun k ↦ ?_
+    refine T'.IsSheaf.eq_of_locally_eq_inf h'.1 _ _ fun k ↦ ?_
     rw [map_glueData sf hsf V' ⟨U₂, h'⟩, ← CommRingCat.comp_apply, ← Functor.map_comp, ← op_comp,
       (sf k).isLocalLiftDerivation.apply_map
         ⟨inf_le_right, (i.preimage_mono inf_le_left).trans h.2⟩ _ hV (inf_le_inf_right _ hU),
@@ -246,7 +248,7 @@ private theorem isLocalLiftDerivation_glueData :
     -- Both composites are the unique morphism `U₂ ⊓ U k ⟶ U₁` of the thin category of opens.
     rfl
   · intro V U' h x y x' y' hx hy
-    refine Scheme.eq_of_inf_eq h.1 _ _ fun k ↦ ?_
+    refine T'.IsSheaf.eq_of_locally_eq_inf h.1 _ _ fun k ↦ ?_
     have h₂ : i ⁻¹ᵁ (U' ⊓ U k) ≤ a ⁻¹ᵁ V := (i.preimage_mono inf_le_left).trans h.2
     rw [map_add, map_mul, map_mul, map_glueData sf hsf V ⟨U', h⟩, map_glueData sf hsf V ⟨U', h⟩,
       map_glueData sf hsf V ⟨U', h⟩,
@@ -254,7 +256,7 @@ private theorem isLocalLiftDerivation_glueData :
         (i.app_presheaf_map_eq_appLE inf_le_left h.2 h₂ hx)
         (i.app_presheaf_map_eq_appLE inf_le_left h.2 h₂ hy)]
   · intro W V U' h e s
-    refine Scheme.eq_of_inf_eq h.1 _ _ fun k ↦ ?_
+    refine T'.IsSheaf.eq_of_locally_eq_inf h.1 _ _ fun k ↦ ?_
     rw [map_glueData sf hsf V ⟨U', h⟩, map_zero, (sf k).isLocalLiftDerivation.map_appLE]
 
 /-- The local derivation glued from compatible local derivations. -/
@@ -267,7 +269,7 @@ private theorem restrict_glue (k : ι) :
   ext V U' x
   obtain ⟨U', hk, h⟩ := U'
   have hU' : U' ≤ ⨆ k, U k := hk.trans (le_iSup U k)
-  refine Scheme.eq_of_inf_eq hU' _ _ fun l ↦ ?_
+  refine T'.IsSheaf.eq_of_locally_eq_inf hU' _ _ fun l ↦ ?_
   have hl : i ⁻¹ᵁ (U' ⊓ U l) ≤ a ⁻¹ᵁ V := (i.preimage_mono inf_le_left).trans h
   rw [LocalLiftDerivation.restrict_val]
   refine (map_glueData sf hsf V ⟨U', hU', h⟩ l x).trans ?_
@@ -286,7 +288,7 @@ theorem isSheaf_liftDerivationPresheaf : (liftDerivationPresheaf i a f).IsSheaf 
   refine ⟨glue (U := U) sf hsf, fun k ↦ restrict_glue sf hsf k, fun s hs ↦ ?_⟩
   refine LocalLiftDerivation.ext fun V U' x ↦ ?_
   obtain ⟨U', hU', h⟩ := U'
-  refine Scheme.eq_of_inf_eq hU' _ _ fun k ↦ ?_
+  refine T'.IsSheaf.eq_of_locally_eq_inf hU' _ _ fun k ↦ ?_
   refine Eq.trans ?_ (map_glueData sf hsf V ⟨U', hU', h⟩ k x).symm
   rw [← LocalLiftDerivation.apply_map_self _ ⟨hU', h⟩]
   exact congrArg (fun D : LocalLiftDerivation i a f (U k) ↦

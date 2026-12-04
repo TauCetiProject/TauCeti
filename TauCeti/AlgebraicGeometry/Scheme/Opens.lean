@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Affine
 public import TauCeti.CategoryTheory.Limits.Lattice
 public import TauCeti.Topology.Sheaves.DisjointGluing
 import TauCeti.CategoryTheory.Thin
+import TauCeti.Topology.Sheaves.Presheaf
 
 /-!
 # Open subsets of schemes
@@ -638,26 +639,6 @@ theorem Scheme.Hom.congr_appLE {g : X ⟶ Y} (e : f = g) (U : Y.Opens) (V : X.Op
   subst e
   rfl
 
-/-- Restriction of sections along an inclusion of equal opens is injective. -/
-theorem Scheme.presheaf_map_homOfLE_injective_of_eq {A B : X.Opens} (hAB : A = B) :
-    Function.Injective (X.presheaf.map (homOfLE hAB.le).op) := by
-  subst hAB
-  intro s t hst
-  simpa using hst
-
-/-- An open `U' ≤ ⨆ k, U k` of `X` is covered by its intersections with the `U k`. -/
-theorem Scheme.le_iSup_inf_of_le_iSup {ι : Sort*} {U : ι → X.Opens} {U' : X.Opens}
-    (hU' : U' ≤ ⨆ k, U k) : U' ≤ ⨆ k, U' ⊓ U k :=
-  (le_inf le_rfl hU').trans (inf_iSup_eq U' U).le
-
-/-- Sections of `X` over an open `U' ≤ ⨆ k, U k` that agree on each `U' ⊓ U k` are equal. -/
-theorem Scheme.eq_of_inf_eq {ι : Type u} {U : ι → X.Opens} {U' : X.Opens} (hU' : U' ≤ ⨆ k, U k)
-    (s t : Γ(X, U'))
-    (h : ∀ k, X.presheaf.map (homOfLE (inf_le_left : U' ⊓ U k ≤ U')).op s =
-      X.presheaf.map (homOfLE (inf_le_left : U' ⊓ U k ≤ U')).op t) : s = t :=
-  X.sheaf.eq_of_locally_eq' (fun k ↦ U' ⊓ U k) U' (fun _ ↦ homOfLE inf_le_left)
-    (Scheme.le_iSup_inf_of_le_iSup hU') s t h
-
 /-- A pointwise form of `AlgebraicGeometry.Scheme.Hom.naturality`: pulling back along `f` the
 restriction of a section of `Y` is restricting its pullback. -/
 theorem Scheme.Hom.app_presheaf_map_apply {U₁ U₂ : Y.Opens} (hU : U₂ ≤ U₁) (s : Γ(Y, U₁)) :
@@ -710,7 +691,7 @@ theorem Scheme.Hom.morphismRestrict_app_appIso_hom_eq_appLE_iff {Z : Scheme.{u}}
       f.app (U.ι ''ᵁ U'') z = g.appLE V _ (f.preimage_ι_image_le_of_morphismRestrict h) x := by
   have e := image_morphismRestrict_preimage f U U''
   rw [Scheme.Opens.ι_appIso, morphismRestrict_app', Scheme.Hom.comp_appLE, CommRingCat.comp_apply,
-    ← (Scheme.presheaf_map_homOfLE_injective_of_eq e).eq_iff]
+    ← (X.presheaf.map_homOfLE_injective_of_eq e).eq_iff]
   -- `U.ι.appIso U''` is the identity by `AlgebraicGeometry.Scheme.Opens.ι_appIso`. Both sides
   -- restrict sections of `X` from `f ⁻¹ᵁ (U.ι ''ᵁ U'')`: the right-hand side through the sections
   -- of the open subscheme `f ⁻¹ᵁ U`, which are those of `X` over the image.
