@@ -34,7 +34,7 @@ convex hulls, so:
 * when `K` is positive definite, the point of least norm of a convex set is unique, so `μ` takes
   only finitely many values on the critical set of `‖μ‖²`
   (`TauCeti.SmoothTwoForm.IsMomentMap.finite_image_criticalPoints_momentNormSq`, using
-  `TauCeti.subsingleton_isMinOn_of_posDef`). These values, read in `𝔤` through `K`, lie in
+  `QuadraticMap.PosDef.subsingleton_isMinOn`). These values, read in `𝔤` through `K`, lie in
   Kirwan's finite set `B` of closest points to `0` of the convex hulls of subsets of `μ(M^G)`,
   which indexes the critical sets `Z_β ∩ μ⁻¹(β)` and the strata of the norm-square
   stratification.
@@ -45,7 +45,7 @@ The proof starts from the critical points of `‖μ‖²`
 Let `Z` be the connected component through `x` of the fixed set of `T_β`. Atiyah's argument on `Z`
 (`TauCeti.SmoothTwoForm.IsMomentMap.mem_convexHull_image_connectedComponentIn_inter_fixedPoints`)
 places `μ(x)` in the convex hull of `S = μ(Z ∩ M^G)`, and the component `μ^β` is constant on `Z`
-(`TauCeti.SmoothTwoForm.IsMomentMap.apply_eq_of_mem_connectedComponentIn_fixedPoints`), so the
+(`TauCeti.SmoothTwoForm.IsMomentMap.apply_apply_eq_of_isPreconnected`), so the
 convex hull of `S` lies in the hyperplane `{ν | ⟨ν, β⟩ = ⟨μ(x), β⟩ = ‖μ(x)‖²}`. For `ν` in this
 hyperplane,
 
@@ -131,7 +131,8 @@ theorem exists_subset_image_fixedPoints_isMinOn_convexHull
     refine convexHull_min ?_ ((convex_singleton _).linear_preimage _)
     rintro _ ⟨z, ⟨hzZ, -⟩, rfl⟩
     rw [mem_preimage, Module.Dual.eval_apply, mem_singleton_iff]
-    exact h.apply_eq_of_mem_connectedComponentIn_fixedPoints _ hxβ hzZ
+    exact h.apply_apply_eq_of_isPreconnected _ isPreconnected_connectedComponentIn
+      (connectedComponentIn_subset _ _) hzZ (mem_connectedComponentIn hxβ)
   have hνβ : ν (K (μ x)) = μ x (K (μ x)) := by
     simpa only [mem_preimage, Module.Dual.eval_apply, mem_singleton_iff] using hhyp hν
   -- On that hyperplane `‖ν‖² - ‖μ x‖² = ‖ν - μ x‖² ≥ 0`.
@@ -180,11 +181,16 @@ theorem finite_image_criticalPoints_momentNormSq
     rcases eq_or_ne ν 0 with rfl | hν
     · simp
     · exact (hKpos ν hν).le
+  -- `ν ↦ ν (K ν)` is the positive definite quadratic map of the bilinear map `(ν, ν') ↦ ν (K ν')`.
+  let Q : QuadraticMap ℝ (Module.Dual ℝ (GroupLieAlgebra I G)) ℝ :=
+    LinearMap.BilinMap.toQuadraticMap (LinearMap.id.compl₂ K)
+  have hQ : ⇑Q = fun ν ↦ ν (K ν) := funext fun ν ↦ by simp [Q]
+  have hQpos : Q.PosDef := fun ν hν ↦ by simpa [hQ] using hKpos ν hν
   refine (h.finite_image_fixedPoints.finite_subsets.biUnion fun s _ ↦
-    (subsingleton_isMinOn_of_posDef hK hKpos (convex_convexHull ℝ s)).finite).subset ?_
+    (hQpos.subsingleton_isMinOn (convex_convexHull ℝ s)).finite).subset ?_
   rintro _ ⟨x, hx, rfl⟩
   obtain ⟨s, hs, hxs, hmin⟩ :=
     h.exists_subset_image_fixedPoints_isMinOn_convexHull hσ hσG hK hKnn hx
-  exact mem_biUnion hs ⟨hxs, hmin⟩
+  exact mem_biUnion hs ⟨hxs, by rwa [hQ]⟩
 
 end TauCeti.SmoothTwoForm.IsMomentMap

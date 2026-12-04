@@ -37,8 +37,8 @@ whose differential vanishes along it is locally constant on it
   (`TauCeti.SmoothTwoForm.IsMomentMap.apply_eq_of_isPreconnected`);
 * more generally, for `β` in the Lie algebra the field `β_M` vanishes on the fixed-point set of the
   closure `T_β` of the one-parameter subgroup of `β`, so the component `μ^β` is constant on each
-  connected component of `M^{T_β}`
-  (`TauCeti.SmoothTwoForm.IsMomentMap.apply_eq_of_mem_connectedComponentIn_fixedPoints`);
+  connected subset of `M^{T_β}`
+  (`TauCeti.SmoothTwoForm.IsMomentMap.apply_apply_eq_of_isPreconnected`);
 * for a compact group acting on a compact manifold, `M^G` has finitely many connected components
   (`TauCeti.finite_connectedComponents_fixedPoints_of_compactSpace`), and `μ` takes only finitely
   many values on `M^G` (`TauCeti.SmoothTwoForm.IsMomentMap.finite_image_fixedPoints`).
@@ -56,9 +56,9 @@ nor nondegeneracy of `σ` is used, and `μ` need not be equivariant.
   Riemannian metric and for a compact group.
 * `TauCeti.SmoothTwoForm.IsMomentMap.apply_eq_of_isPreconnected`: for a compact group acting on a
   σ-compact manifold, a moment map is constant on each connected subset of the fixed-point set.
-* `TauCeti.SmoothTwoForm.IsMomentMap.apply_eq_of_mem_connectedComponentIn_fixedPoints`: for a
-  compact group acting on a σ-compact manifold, `μ^β` is constant on each connected component of
-  the fixed set of `T_β`.
+* `TauCeti.SmoothTwoForm.IsMomentMap.apply_apply_eq_of_isPreconnected`: for a compact group
+  acting on a σ-compact manifold, `μ^β` is constant on each connected subset of the fixed set of
+  `T_β`.
 * `TauCeti.SmoothTwoForm.IsMomentMap.finite_image_fixedPoints`: for a compact group acting on a
   compact manifold, a moment map has finite image on the fixed-point set.
 
@@ -133,16 +133,14 @@ theorem apply_eq_of_isPreconnected [SigmaCompactSpace M]
     ξ).apply_eq_of_isPreconnected_of_subset hC hCG hx hy
 
 /-- **A moment map component is constant on the fixed components of its one-parameter
-subgroup.** For `β` in the Lie algebra, the component `μ^β` takes the same value at all points of a
-connected component of the fixed set of the closure `T_β` of `{exp (t β) | t ∈ ℝ}`, when `G` is
-compact and `M` is σ-compact. -/
-theorem apply_eq_of_mem_connectedComponentIn_fixedPoints [FiniteDimensional ℝ E]
-    [IsTopologicalGroup G] [SigmaCompactSpace M]
-    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ)
-    (β : GroupLieAlgebra I G) {x z : M}
-    (hx : x ∈ MulAction.fixedPoints (Lie.closedOneParameterSubgroup β) M)
-    (hz : z ∈ connectedComponentIn (MulAction.fixedPoints (Lie.closedOneParameterSubgroup β) M) x) :
-    μ z β = μ x β := by
+subgroup.** For `β` in the Lie algebra, the component `μ^β` takes the same value at any two points
+of a preconnected subset of the fixed set of the closure `T_β` of `{exp (t β) | t ∈ ℝ}`, such as a
+connected component of that fixed set, when `G` is compact and `M` is σ-compact. -/
+theorem apply_apply_eq_of_isPreconnected [FiniteDimensional ℝ E] [IsTopologicalGroup G]
+    [SigmaCompactSpace M] (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ)
+    (β : GroupLieAlgebra I G) {C : Set M} (hC : IsPreconnected C)
+    (hCβ : C ⊆ MulAction.fixedPoints (Lie.closedOneParameterSubgroup β) M) {x y : M} (hx : x ∈ C)
+    (hy : y ∈ C) : μ x β = μ y β := by
   have : ContMDiffConstSMul I' ∞ G M := ContMDiffSMul.contMDiffConstSMul I
   refine of_forall_riemannianBundle_inner_mfderiv (I := I') (M := M) I G fun hG ↦ ?_
   -- At a point of `M^{T_β}` the field `β_M` vanishes, so `dμ^β = ι_{β_M} σ` does too, and `μ^β` is
@@ -151,8 +149,7 @@ theorem apply_eq_of_mem_connectedComponentIn_fixedPoints [FiniteDimensional ℝ 
     (K := Lie.closedOneParameterSubgroup β) (fun k ↦ hG k) (f := fun y ↦ μ y β) fun y hy ↦
       h.hasMFDerivAt_zero_of_eq_zero <| (InfinitesimalAction.mem_isotropy_iff _ _).1
         (Lie.mem_isotropy_fundamental_iff_closedOneParameterSubgroup_le.2 fun g hg ↦ hy ⟨g, hg⟩)
-  exact hlc.apply_eq_of_isPreconnected_of_subset isPreconnected_connectedComponentIn
-    (connectedComponentIn_subset _ _) hz (mem_connectedComponentIn hx)
+  exact hlc.apply_eq_of_isPreconnected_of_subset hC hCβ hx hy
 
 /-- **A moment map of a compact group takes finitely many values on the fixed-point set** of a
 compact manifold: it is constant on each of the finitely many connected components of `M^G`. -/

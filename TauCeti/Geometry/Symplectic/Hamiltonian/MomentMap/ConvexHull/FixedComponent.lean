@@ -46,7 +46,7 @@ support-function criterion `IsCompact.mem_convexHull_image_of_dense` concludes.
 
 When `S` is the closure `T_β` of the one-parameter subgroup of some `β ∈ 𝔤`, the field `β_M`
 vanishes on `M^{T_β}`, so the component `μ^β` has zero differential there and is constant on `Z`
-(`TauCeti.SmoothTwoForm.IsMomentMap.apply_eq_of_mem_connectedComponentIn_fixedPoints`, in
+(`TauCeti.SmoothTwoForm.IsMomentMap.apply_apply_eq_of_isPreconnected`, in
 `TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.FixedPoints`, which needs neither commutativity
 nor nondegeneracy). In that case the convex hull above lies in the affine
 hyperplane `{ν | ν β = μ(x) β}`. This is the form in which the statement enters Kirwan's
