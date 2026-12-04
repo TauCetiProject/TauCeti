@@ -22,7 +22,8 @@ probability distributions, or mixed strategies, over `ι`.
 * `TauCeti.mem_simplex_iff`: the simplex consists of the nonnegative vectors of sum `1`.
 * `TauCeti.convex_simplex`, `TauCeti.isCompact_simplex`: the simplex is convex, and compact over
   a finite type.
-* `TauCeti.single_mem_simplex`: the vertices `Pi.single i 1` lie in the simplex.
+* `TauCeti.single_mem_simplex` and `TauCeti.const_inv_card_mem_simplex`: the pure strategies
+  and the uniform strategy lie in the simplex.
 -/
 
 public section
@@ -48,6 +49,13 @@ theorem simplex_def : simplex ι = Set.range fun p : StdSimplex ℝ ι ↦ ⇑p.
 theorem mem_simplex_iff [Fintype ι] {p : ι → ℝ} :
     p ∈ simplex ι ↔ (∀ i, 0 ≤ p i) ∧ ∑ i, p i = 1 :=
   StdSimplex.mem_range_toFun_comp_weights_iff
+
+/-- The uniform vector is a mixed strategy on a finite nonempty action type. -/
+theorem const_inv_card_mem_simplex [Fintype ι] [Nonempty ι] :
+    (fun _ : ι ↦ (Fintype.card ι : ℝ)⁻¹) ∈ simplex ι := by
+  have hc : (Fintype.card ι : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
+  exact mem_simplex_iff.mpr ⟨fun _ ↦ by positivity, by
+    simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_inv_cancel₀ hc]⟩
 
 variable (ι) in
 /-- The probability simplex is convex. -/
