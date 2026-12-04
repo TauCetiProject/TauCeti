@@ -37,8 +37,9 @@ where `E₀ ⊕ E₂` is the direct sum with the orthogonal sum of the metrics
 * `D` is elliptic exactly when the symbol sequence
   `0 → E₀ₓ → E₁ₓ → E₂ₓ → 0` of the complex is exact at every nonzero covector
   (`TauCeti.isSectionClassicalElliptic_comp_fstLinearMap_add_comp_sndLinearMap_iff`);
-* for every real `s`, the index of `D : H^s(M; E₀ ⊕ E₂) → H^{s - m}(M; E₁)` is the Euler
-  characteristic `dim H⁰ - dim H¹ + dim H²` of the complex
+* when `D` is elliptic (equivalently, the symbol sequence is exact), for every real `s` the index
+  of `D : H^s(M; E₀ ⊕ E₂) → H^{s - m}(M; E₁)` is the Euler characteristic
+  `dim H⁰ - dim H¹ + dim H²` of the complex
   (`index_sectionChartSobolevExtension_comp_fstLinearMap_add_comp_sndLinearMap`, in the namespace
   `TauCeti.IsSectionClassicalElliptic`).
 
@@ -75,7 +76,8 @@ of an elliptic complex.
 * `TauCeti.isSectionClassicalElliptic_comp_fstLinearMap_add_comp_sndLinearMap_iff`: the folded
   operator is elliptic exactly when the complex is.
 * `index_sectionChartSobolevExtension_comp_fstLinearMap_add_comp_sndLinearMap`, in the namespace
-  `TauCeti.IsSectionClassicalElliptic`: its index is the Euler characteristic of the complex.
+  `TauCeti.IsSectionClassicalElliptic`: when it is elliptic, its index is the Euler characteristic
+  of the complex.
 
 ## References
 
