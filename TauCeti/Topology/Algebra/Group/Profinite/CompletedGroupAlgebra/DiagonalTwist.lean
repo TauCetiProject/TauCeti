@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.LinearAlgebra.Matrix.Module
 public import Mathlib.Topology.Instances.Matrix
+public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Contragredient
 public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.ContinuousLift
 import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import Mathlib.LinearAlgebra.FreeModule.Basic
@@ -34,11 +35,13 @@ needed, so it applies to every `Λ`-module.
 
 The twist is an exact functor (`DiagonalTwist.map`, `DiagonalTwist.exact_map`), commutes with
 products and direct sums, and sends free modules to free modules. The key case is `N = Λ`: for a
-group `Γ` with continuous inversion, the inverse twist `γ ⊗ z ↦ γ ⊗ ρ(γ)⁻¹ z` identifies the
-twisted module `Λ ⊗ R^ι` with the untwisted free module `Λ^ι` (`DiagonalTwist.untwist`); its
-inverse is computed with the contragredient representation `γ ↦ ρ(γ⁻¹)ᵀ`. Consequently, for a
-basis `(b_k)` of `N`, the vectors `b_k ⊗ eᵢ` form a basis of `DiagonalTwist ρ N`
-(`DiagonalTwist.basis`); in particular the twist of `Λ^m` is free of rank `m · |ι|`.
+group `Γ` with continuous inversion, the untwisting `γ ⊗ z ↦ γ ⊗ ρ(γ)⁻¹ z` identifies the
+twisted module `Λ ⊗ R^ι` with the untwisted free module `Λ^ι` (`DiagonalTwist.untwist`). The
+untwisting itself is computed with the matrix twist by the contragredient representation
+`γ ↦ ρ(γ⁻¹)ᵀ` (`ContinuousMonoidHom.contragredient`), and its inverse with `matrixTwist ρ`.
+Consequently, for a basis `(b_k)` of `N`, the vectors `b_k ⊗ eᵢ` form a basis of
+`DiagonalTwist ρ N` (`DiagonalTwist.basis`); in particular the twist of `Λ^m` is free of rank
+`m · |ι|`.
 
 ## Main definitions
 
@@ -200,6 +203,7 @@ theorem eq_matrixTwist (ρ : Γ →ₜ* Matrix ι ι R)
   eq_continuousLift _ _ _ hφ h
 
 /-- The matrix twist by the trivial representation is the scalar embedding `x ↦ x • 1`. -/
+@[simp]
 theorem matrixTwist_one :
     matrixTwist (1 : Γ →ₜ* Matrix ι ι R) = Matrix.scalarAlgHom ι R := by
   refine (eq_matrixTwist _ (continuous_matrix fun i j ↦ ?_) fun γ ↦ ?_).symm
@@ -213,22 +217,6 @@ end MatrixTwist
 
 section Contragredient
 
-variable [ContinuousInv Γ]
-
-/-- The contragredient `γ ↦ ρ(γ⁻¹)ᵀ` of a matrix representation. -/
-private noncomputable def contragredient (ρ : Γ →ₜ* Matrix ι ι R) : Γ →ₜ* Matrix ι ι R where
-  toFun γ := (ρ γ⁻¹).transpose
-  map_one' := by simp
-  map_mul' γ δ := by simp [Matrix.transpose_mul]
-  continuous_toFun := (ρ.continuous.comp continuous_inv).matrix_transpose
-
-omit [IsTopologicalRing R] [CompactSpace R] [T2Space R] [TotallyDisconnectedSpace R]
-  [SeparatelyContinuousMul Γ] [CompactSpace Γ] in
-private theorem contragredient_apply (ρ : Γ →ₜ* Matrix ι ι R) (γ : Γ) (i j : ι) :
-    contragredient ρ γ i j = ρ γ⁻¹ j i :=
-  (rfl)
-
-omit [ContinuousInv Γ] in
 /-- A sum of composites of entries of two matrix twists, `∑ⱼ (τ-twist of (σ-twist of y)_{pⱼ})_{qⱼ}`,
 is `c • y` as soon as the corresponding sum `∑ⱼ σ(γ)_{pⱼ} τ(γ)_{qⱼ}` of products of matrix
 entries is `c` for every `γ`: both sides are continuous and `R`-linear in `y`, and they agree on
@@ -253,15 +241,17 @@ private theorem sum_matrixTwist_matrixTwist (σ τ : Γ →ₜ* Matrix ι ι R) 
       rw [← Finset.sum_smul, h, LinearMap.smul_apply, LinearMap.id_apply]
   rw [← hf, hfc, LinearMap.smul_apply, LinearMap.id_apply]
 
+variable [ContinuousInv Γ]
+
 /-- Twisting by the contragredient and then by `ρ`, and summing over the inner column, is the
 identity matrix: on `γ` it is `(ρ(γ) ρ(γ⁻¹))ₘᵢ γ`. -/
 private theorem sum_matrixTwist_matrixTwist_contragredient (ρ : Γ →ₜ* Matrix ι ι R)
     (y : completedGroupAlgebra R Γ) (i m : ι) :
-    ∑ j, matrixTwist ρ (matrixTwist (contragredient ρ) y i j) m j = if m = i then y else 0 := by
-  refine (sum_matrixTwist_matrixTwist (contragredient ρ) ρ (fun j ↦ (i, j)) (fun j ↦ (m, j))
+    ∑ j, matrixTwist ρ (matrixTwist ρ.contragredient y i j) m j = if m = i then y else 0 := by
+  refine (sum_matrixTwist_matrixTwist ρ.contragredient ρ (fun j ↦ (i, j)) (fun j ↦ (m, j))
     ((1 : Matrix ι ι R) m i) (fun γ ↦ ?_) y).trans ?_
   · rw [← map_one ρ, ← mul_inv_cancel γ, map_mul, Matrix.mul_apply]
-    simp only [contragredient_apply, mul_comm]
+    simp only [ContinuousMonoidHom.contragredient_apply, Matrix.transpose_apply, mul_comm]
   · rw [Matrix.one_apply]
     split_ifs <;> simp
 
@@ -269,11 +259,11 @@ private theorem sum_matrixTwist_matrixTwist_contragredient (ρ : Γ →ₜ* Matr
 identity matrix: on `γ` it is `(ρ(γ⁻¹) ρ(γ))ⱼₖ γ`. -/
 private theorem sum_matrixTwist_contragredient_matrixTwist (ρ : Γ →ₜ* Matrix ι ι R)
     (y : completedGroupAlgebra R Γ) (j k : ι) :
-    ∑ i, matrixTwist (contragredient ρ) (matrixTwist ρ y i k) i j = if j = k then y else 0 := by
-  refine (sum_matrixTwist_matrixTwist ρ (contragredient ρ) (fun i ↦ (i, k)) (fun i ↦ (i, j))
+    ∑ i, matrixTwist ρ.contragredient (matrixTwist ρ y i k) i j = if j = k then y else 0 := by
+  refine (sum_matrixTwist_matrixTwist ρ ρ.contragredient (fun i ↦ (i, k)) (fun i ↦ (i, j))
     ((1 : Matrix ι ι R) j k) (fun γ ↦ ?_) y).trans ?_
   · rw [← map_one ρ, ← inv_mul_cancel γ, map_mul, Matrix.mul_apply]
-    simp only [contragredient_apply, mul_comm]
+    simp only [ContinuousMonoidHom.contragredient_apply, Matrix.transpose_apply, mul_comm]
   · rw [Matrix.one_apply]
     split_ifs <;> simp
 
@@ -441,16 +431,18 @@ private theorem coord_twistBasisMap (a : ι → completedGroupAlgebra R Γ) (m :
 variable [ContinuousInv Γ]
 
 variable (ρ) in
-/-- **The untwisting isomorphism** `tw_ρ(Λ) ≃ Λ^ι`, the inverse of the twist
-`γ ⊗ z ↦ γ ⊗ ρ(γ)⁻¹ z`. It sends the standard vector `eⱼ` of the twist to the standard vector
-`eⱼ` of `Λ^ι` (`untwist_ofCoord_single`); conversely `a : Λ^ι` goes to the element of the twist
-with coordinates `∑ⱼ (matrixTwist ρ aⱼ)ₘⱼ` (`coord_untwist_symm_apply`). -/
+/-- **The untwisting isomorphism** `tw_ρ(Λ) ≃ Λ^ι`, `γ ⊗ z ↦ γ ⊗ ρ(γ)⁻¹ z`, inverse to the
+twist `γ eⱼ ↦ γ ⊗ ρ(γ) eⱼ`. The `j`th entry of the image of `v` is
+`∑ᵢ (matrixTwist ρ.contragredient vᵢ)ᵢⱼ`, computed with the contragredient `γ ↦ ρ(γ⁻¹)ᵀ`
+(`untwist_apply`), and the standard vector `eⱼ` of the twist goes to the standard vector `eⱼ` of
+`Λ^ι` (`untwist_ofCoord_single`); conversely `a : Λ^ι` goes to the element of the twist with
+coordinates `∑ⱼ (matrixTwist ρ aⱼ)ₘⱼ` (`coord_untwist_symm_apply`). -/
 noncomputable def untwist :
     DiagonalTwist ρ (completedGroupAlgebra R Γ) ≃ₗ[completedGroupAlgebra R Γ]
       (ι → completedGroupAlgebra R Γ) :=
   LinearEquiv.symm
     { twistBasisMap ρ with
-      invFun v j := ∑ i, matrixTwist (contragredient ρ) (v.coord i) i j
+      invFun v j := ∑ i, matrixTwist ρ.contragredient (v.coord i) i j
       left_inv a := by
         funext j
         simp only [coord_twistBasisMap, LinearMap.toFun_eq_coe, map_sum, Matrix.sum_apply]
@@ -463,12 +455,17 @@ noncomputable def untwist :
         simp [sum_matrixTwist_matrixTwist_contragredient] }
 
 @[simp]
+theorem untwist_apply (v : DiagonalTwist ρ (completedGroupAlgebra R Γ)) (j : ι) :
+    untwist ρ v j = ∑ i, matrixTwist ρ.contragredient (v.coord i) i j :=
+  (rfl)
+
+@[simp]
 theorem coord_untwist_symm_apply (a : ι → completedGroupAlgebra R Γ) (m : ι) :
     ((untwist ρ).symm a).coord m = ∑ j, matrixTwist ρ (a j) m j :=
   coord_twistBasisMap a m
 
-/-- The untwisting sends the standard vector `eⱼ` of `Λ^ι` to the standard vector `eⱼ` of the
-twist. -/
+/-- The inverse of the untwisting sends the standard vector `eⱼ` of `Λ^ι` to the standard vector
+`eⱼ` of the twist. -/
 @[simp]
 theorem untwist_symm_single (j : ι) :
     (untwist ρ).symm (Pi.single j 1) = ofCoord (Pi.single j 1) := by
