@@ -475,9 +475,15 @@ theorem IsComplexLinearMap.IsComplexPositiveDetLine.detLineProdMapEquiv_symm_tmu
   have hg := hG.restrictScalars_toComplexLinearMap
   have hz₀ := (hF.isComplexPositiveDetLine_iff_detLineCongrOfEq z).1 hz
   have hw₀ := (hG.isComplexPositiveDetLine_iff_detLineCongrOfEq w).1 hw
+  -- Likewise the real map underlying the complex direct sum is `F.prodMap G`: both send `(v, v')`
+  -- to `(F v, G v')`, through the `restrictScalars` wrapper and the module structures induced by
+  -- the almost complex structures, so pointwise this holds by definition.
+  have hfg : (hF.toComplexLinearMap.prodMap hG.toComplexLinearMap).restrictScalars ℝ =
+      F.prodMap G :=
+    LinearMap.ext fun _ ↦ rfl
   -- For the product complex module structures, their direct sum is complex positive.
   have hsum := hz₀.detLineCongrOfEq_detLineProdMapEquiv_symm_tmul
-    (h := hF.toComplexLinearMap.prodMap hG.toComplexLinearMap) (LinearMap.ext fun _ ↦ rfl) hw₀
+    (h := hF.toComplexLinearMap.prodMap hG.toComplexLinearMap) (by rw [hf, hg, hfg]) hw₀
   -- Multiplication by `i` in the product complex module structures is `J.prod J₁` and
   -- `J'.prod J₁'`, so the identity of `V × V'` and `W × W'` carries it to complex positivity for
   -- `hF.prodMap hG`.
@@ -486,13 +492,13 @@ theorem IsComplexLinearMap.IsComplexPositiveDetLine.detLineProdMapEquiv_symm_tmu
       ((hF.toComplexLinearMap.prodMap hG.toComplexLinearMap).restrictScalars ℝ) :=
     (isComplexLinearMap_iff_apply _ _ _).2 fun v ↦ by simp
   have h := ((hP.isComplexPositiveDetLine_ofComplexModule_iff _).2 hsum).detLineCongr
-    (LinearEquiv.refl ℝ _) (LinearEquiv.refl ℝ _) (G := F.prodMap G) (LinearMap.ext fun _ ↦ rfl)
+    (LinearEquiv.refl ℝ _) (LinearEquiv.refl ℝ _) (G := F.prodMap G)
+    (by simp only [← hfg, LinearEquiv.refl_toLinearMap, LinearMap.comp_id, LinearMap.id_comp])
     (hF.prodMap hG)
     (fun v ↦ Prod.ext (by simp [J.complexModule_I_smul]) (by simp [J₁.complexModule_I_smul]))
     (fun v ↦ Prod.ext (by simp [J'.complexModule_I_smul]) (by simp [J₁'.complexModule_I_smul]))
-  rw [← LinearMap.detLineCongrOfEq_eq_detLineCongr (LinearMap.ext fun _ ↦ rfl :
-      (hF.toComplexLinearMap.prodMap hG.toComplexLinearMap).restrictScalars ℝ = F.prodMap G),
-    ← LinearEquiv.trans_apply, LinearMap.detLineCongrOfEq_trans] at h
+  rw [← LinearMap.detLineCongrOfEq_eq_detLineCongr hfg, ← LinearEquiv.trans_apply,
+    LinearMap.detLineCongrOfEq_trans] at h
   -- The direct sum isomorphism is natural in the summands, so this is the direct sum of `z` and
   -- `w`.
   have e := LinearMap.detLineProdMapEquiv_detLineCongrOfEq _ _ hf hg
