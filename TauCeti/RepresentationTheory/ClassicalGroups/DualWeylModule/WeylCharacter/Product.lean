@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.WeylCharacter
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.WeylCharacter.Basic
 
 /-!
 # Weyl's character formula for a product of general linear groups
