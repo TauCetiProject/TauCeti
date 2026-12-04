@@ -412,6 +412,11 @@ def gaugeVelocity (hm : 0 < m) (c : Fin m → ℂ) : (Fin m → ℂ) →ₗ[ℝ]
       fderiv_normalizedVortex_apply_eq_gaugeVelocityAux hm c v z, RingHom.id_apply, smul_add]
     abel
 
+/-- The gauge velocity is computed by the private construction `gaugeVelocityAux`. -/
+private theorem gaugeVelocity_apply (hm : 0 < m) (c v : Fin m → ℂ) :
+    gaugeVelocity hm c v = gaugeVelocityAux hm c v :=
+  rfl
+
 /-- **The velocity of the normalized vortices in Coulomb gauge.** For `m ≥ 1`, the velocity
 `∂_v y_c` of the normalized vortices is the kernel field `E⁻¹ v` of its divisor coordinates plus
 the infinitesimal gauge transformation of the gauge velocity `u = gaugeVelocity hm c v`. -/
@@ -419,8 +424,9 @@ theorem fderiv_normalizedVortex_eq_add_gaugeDirection_gaugeVelocity (hm : 0 < m)
     (c v : Fin m → ℂ) :
     (fun w ↦ fderiv ℝ (fun c' ↦ normalizedVortex c' w) c v) =
       ((normalizedVortexKernelEquiv hm c).symm v : ℂ → EuclideanSpace ℝ (Fin 4)) +
-        gaugeDirection (normalizedVortex c) (gaugeVelocity hm c v) :=
-  (gaugeVelocityAux_spec hm c v).2.2
+        gaugeDirection (normalizedVortex c) (gaugeVelocity hm c v) := by
+  rw [gaugeVelocity_apply]
+  exact (gaugeVelocityAux_spec hm c v).2.2
 
 /-- **Uniqueness of the gauge velocity.** For `m ≥ 1`, the gauge velocity is the only `C²` phase
 `u` tending to zero at infinity such that `∂_v y_c - d₀ u` lies in the kernel of the gauge-fixed
@@ -429,8 +435,9 @@ theorem gaugeVelocity_eq_of_sub_gaugeDirection_mem_gaugeFixedKernel (hm : 0 < m)
     {c v : Fin m → ℂ} {u : ℂ → ℝ} (hu : ContDiff ℝ 2 u) (hlim : Tendsto u (cocompact ℂ) (𝓝 0))
     (hK : (fun w ↦ fderiv ℝ (fun c' ↦ normalizedVortex c' w) c v) -
       gaugeDirection (normalizedVortex c) u ∈ gaugeFixedKernel (normalizedVortex c)) :
-    gaugeVelocity hm c v = u :=
-  gaugeVelocityAux_eq hm hu hlim hK
+    gaugeVelocity hm c v = u := by
+  rw [gaugeVelocity_apply]
+  exact gaugeVelocityAux_eq hm hu hlim hK
 
 /-- The gauge velocity lies in every Sobolev space `H^s(ℂ)`. -/
 theorem gaugeVelocity_mem_realSobolevFunctions (hm : 0 < m) (c v : Fin m → ℂ) (s : ℝ) :
@@ -455,12 +462,13 @@ theorem contDiff_gaugeVelocity (hm : 0 < m) (c v : Fin m → ℂ) :
   contDiff_infty.2 fun n ↦ contDiff_of_mem_realSobolevFunctions (s := n + 2)
     (by rw [Complex.finrank_real_complex]; push_cast; linarith)
     (gaugeVelocity_mem_realSobolevFunctions hm c v _)
-    (gaugeVelocityAux_spec hm c v).2.1.continuous
+    (gaugeVelocity_apply hm c v ▸ (gaugeVelocityAux_spec hm c v).2.1.continuous)
 
 /-- The gauge velocity tends to zero at infinity. -/
 theorem tendsto_gaugeVelocity (hm : 0 < m) (c v : Fin m → ℂ) :
-    Tendsto (gaugeVelocity hm c v) (cocompact ℂ) (𝓝 0) :=
-  tendsto_gaugeVelocityAux hm c v
+    Tendsto (gaugeVelocity hm c v) (cocompact ℂ) (𝓝 0) := by
+  rw [gaugeVelocity_apply]
+  exact tendsto_gaugeVelocityAux hm c v
 
 /-- **The Coulomb condition.** For `m ≥ 1`, the gauge velocity `u` solves
 `d₀* d₀ u = d₀* ∂_v y_c` at the normalized vortex `y_c`: the kernel field `E⁻¹ v` is in Coulomb
