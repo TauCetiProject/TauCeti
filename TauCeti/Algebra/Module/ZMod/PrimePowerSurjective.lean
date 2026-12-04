@@ -10,6 +10,7 @@ public import Mathlib.Data.ZMod.Basic
 public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.LinearAlgebra.Dual.Lemmas
+import TauCeti.Data.ZMod.Cast
 
 /-!
 # Surjectivity onto `(ι → ZMod (p ^ ν))` from reduction modulo `p`
@@ -47,14 +48,6 @@ nilpotent induction on `p ^ k`), weakening `[Group A]` to `[AddZeroClass A]` (an
 linear-independence corollary.
 -/
 
-private theorem natCast_dvd_sub_of_cast_eq {p ν : ℕ} (hν : 0 < ν) [NeZero (p ^ ν)]
-    {a b : ZMod (p ^ ν)} (h : (a.cast : ZMod p) = b.cast) :
-    (p : ZMod (p ^ ν)) ∣ a - b := by
-  have h0 : (((a - b).val : ℕ) : ZMod p) = 0 := by
-    rw [← ZMod.cast_eq_val, ZMod.cast_sub (dvd_pow_self p hν.ne'), h, sub_self]
-  have hdvd : p ∣ (a - b).val := (ZMod.natCast_eq_zero_iff _ _).mp h0
-  simpa [ZMod.natCast_zmod_val] using Nat.cast_dvd_cast (α := ZMod (p ^ ν)) hdvd
-
 public section
 
 /-- An additive submonoid `S` of `ι → ZMod (p ^ ν)` that surjects onto `ι → ZMod p` under
@@ -74,10 +67,11 @@ theorem AddSubmonoid.eq_top_of_surjective_cast {p ν : ℕ} {ι : Type*}
     obtain ⟨⟨w, hw⟩, hvw⟩ := hsurj fun i ↦ (v i).cast
     have heq : w = v := funext fun i ↦ by simpa only [ZMod.cast_id] using congrFun hvw i
     exact heq ▸ hw
-  have : NeZero (p ^ ν) := ⟨pow_ne_zero ν hp.ne'⟩
   have hstep (v : ι → ZMod (p ^ ν)) : ∃ w ∈ S, ∃ t : ι → ZMod (p ^ ν), v = w + p • t := by
     obtain ⟨⟨w, hw⟩, hvw⟩ := hsurj fun i ↦ (v i).cast
-    choose t ht using fun i ↦ natCast_dvd_sub_of_cast_eq hν (congrFun hvw i).symm
+    choose t ht using fun i ↦
+      (ZMod.cast_eq_cast_iff_natCast_dvd_sub (dvd_pow_self p hν.ne') (v i) (w i)).mp
+        (congrFun hvw i).symm
     refine ⟨w, hw, t, funext fun i ↦ ?_⟩
     simp [nsmul_eq_mul, ← ht i]
   have hind (k : ℕ) (v : ι → ZMod (p ^ ν)) :
