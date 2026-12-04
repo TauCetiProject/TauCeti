@@ -178,17 +178,12 @@ theorem _root_.TauCeti.exists_isRootPlaneDecomposition_groupLieAlgebra :
   have : FiniteDimensional ℝ (GroupLieAlgebra I G) := inferInstanceAs (FiniteDimensional ℝ E)
   have : T2Space G := I.t2Space_of_lieGroup ∞
   -- An `Ad`-invariant inner product, and a maximal abelian subspace for it.
-  obtain ⟨b, hsymm, hpos, hinv⟩ :=
-    exists_isSymm_posDef_continuousBilinearMap_adjoint_invariant (I := I) (G := G)
-  have hB : b.toBilinForm.lieInvariant (GroupLieAlgebra I G) :=
-    lieInvariant_of_adjoint_invariant hinv
-  have hsep : b.toBilinForm.SeparatingLeft := fun x hx ↦ by
-    by_contra h
-    exact (hpos x h).ne' (hx x)
-  obtain ⟨t, r, α, F, J, hD, hF, hX⟩ :=
-    TauCeti.exists_isRootPlaneDecomposition (B := b.toBilinForm)
-      (LinearMap.BilinForm.isSymm_def.2 hsymm) hpos hB
-  exact ⟨b.toBilinForm, t, r, α, F, J, hD, hF, hB, hsep, hX⟩
+  obtain ⟨B, hBinv, hBs, hpos, hsep⟩ :=
+    exists_bilinForm_isInvariantForm_adjointRepresentation (I := I) (G := G)
+  have hB : B.lieInvariant (GroupLieAlgebra I G) :=
+    lieInvariant_of_isInvariantForm_adjointRepresentation hBinv
+  obtain ⟨t, r, α, F, J, hD, hF, hX⟩ := TauCeti.exists_isRootPlaneDecomposition hBs hpos hB
+  exact ⟨B, t, r, α, F, J, hD, hF, hB, hsep, hX⟩
 
 end TauCeti.Lie
 
