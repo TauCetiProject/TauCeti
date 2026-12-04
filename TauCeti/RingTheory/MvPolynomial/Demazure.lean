@@ -17,8 +17,8 @@ import Mathlib.Tactic.LinearCombination
 For distinct variable indices `i` and `j`, `demazure R h` is the exact polynomial quotient
 `(f - rename (Equiv.swap i j) f) / (X i - X j)`. The construction transports
 `SymmetricAlgebra.dividedDifference` along `SymmetricAlgebra.equivMvPolynomial`. It works over
-any commutative ring, including rings with zero divisors, because differences of distinct
-variables are regular.
+any commutative ring, including rings with zero divisors, and any variable type, because
+differences of distinct variables are regular.
 
 The twisted Leibniz rule, square-zero relation, dot relations, commutation for disjoint pairs,
 and braid relation supply the operators in the polynomial action of the nilHecke algebra.
@@ -37,24 +37,25 @@ namespace TauCeti
 
 open MvPolynomial
 
-variable (R : Type*) [CommRing R] {σ : Type*} [Finite σ] [DecidableEq σ]
+variable (R : Type*) [CommRing R] {σ : Type*} [DecidableEq σ]
   {i j : σ}
 
 /-- The polynomial Demazure operator for an ordered pair of distinct variables, obtained from
 `SymmetricAlgebra.dividedDifference` by the polynomial presentation of the symmetric algebra. -/
 noncomputable def demazure (h : i ≠ j) : MvPolynomial σ R →ₗ[R] MvPolynomial σ R := by
-  let b := Pi.basisFun R σ
+  let b := Finsupp.basisSingleOne (R := R) (ι := σ)
   let e := SymmetricAlgebra.equivMvPolynomial b
   refine e.toLinearEquiv.conj (SymmetricAlgebra.dividedDifference
-    (LinearMap.funLeft R R (Equiv.swap i j)) (b i - b j) ?_ ?_)
+    (Finsupp.lmapDomain R R (Equiv.swap i j)) (b i - b j) ?_ ?_)
   · intro m
     refine Submodule.mem_span_singleton.2 ⟨m i - m j, ?_⟩
     ext l
     rcases eq_or_ne l i with rfl | hi
-    · simp [b, LinearMap.funLeft_apply, h]
+    · simp [b, Finsupp.lmapDomain_apply, Finsupp.mapDomain_equiv_apply, h]
     rcases eq_or_ne l j with rfl | hj
-    · simp [b, LinearMap.funLeft_apply, h.symm]
-    · simp [b, LinearMap.funLeft_apply, hi, hj, Equiv.swap_apply_of_ne_of_ne]
+    · simp [b, Finsupp.lmapDomain_apply, Finsupp.mapDomain_equiv_apply, h.symm]
+    · simp [b, Finsupp.lmapDomain_apply, Finsupp.mapDomain_equiv_apply, hi, hj,
+        Equiv.swap_apply_of_ne_of_ne]
   · intro p q hpq
     apply e.injective
     apply (isRegular_X_sub_X (R := R) h).left
@@ -66,21 +67,18 @@ variable {R}
 /-- The defining identity of the polynomial Demazure operator. -/
 theorem X_sub_X_mul_demazure (h : i ≠ j) (f : MvPolynomial σ R) :
     (X i - X j) * demazure R h f = f - rename (Equiv.swap i j) f := by
-  let e := SymmetricAlgebra.equivMvPolynomial (Pi.basisFun R σ)
-  have hσ : (SymmetricAlgebra.map R (LinearMap.funLeft R R (Equiv.swap i j))).comp
+  let e := SymmetricAlgebra.equivMvPolynomial (Finsupp.basisSingleOne (R := R) (ι := σ))
+  have hσ : (SymmetricAlgebra.map R (Finsupp.lmapDomain R R (Equiv.swap i j))).comp
       e.symm.toAlgHom = e.symm.toAlgHom.comp (rename (Equiv.swap i j)) := by
     ext l
-    have hb : LinearMap.funLeft R R (Equiv.swap i j) (Pi.single l 1) =
-        Pi.single (Equiv.swap i j l) 1 :=
-      Pi.single_comp_equiv (Equiv.swap i j) l 1
-    simp [e, hb]
+    simp [e, Finsupp.lmapDomain_apply]
   -- Name the construction's proof arguments so that its characterizing identity applies.
   unfold demazure
   simp only [LinearEquiv.conj_apply_apply, AlgEquiv.toLinearEquiv_apply]
   generalize_proofs
   have key := congrArg e (SymmetricAlgebra.ι_mul_dividedDifference
-    (σ := LinearMap.funLeft R R (Equiv.swap i j))
-    (ℓ := Pi.basisFun R σ i - Pi.basisFun R σ j)
+    (σ := Finsupp.lmapDomain R R (Equiv.swap i j))
+    (ℓ := Finsupp.basisSingleOne (R := R) i - Finsupp.basisSingleOne (R := R) j)
     (hσ := by assumption) (hℓ := by assumption) (e.symm f))
   have he := AlgHom.congr_fun hσ f
   simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom] at he
