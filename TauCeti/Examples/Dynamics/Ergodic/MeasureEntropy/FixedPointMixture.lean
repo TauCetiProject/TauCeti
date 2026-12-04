@@ -62,12 +62,9 @@ theorem fixedPointMixture_def :
 /-- The shift preserves the mixture. -/
 theorem measurePreserving_shift_fixedPointMixture :
     MeasurePreserving (shift Bool) fixedPointMixture fixedPointMixture := by
-  refine ⟨measurable_shift, ?_⟩
-  rw [fixedPointMixture_def, Measure.map_add _ _ measurable_shift, Measure.map_smul,
-    Measure.map_smul,
-    (ergodic_dirac_of_isFixedPt measurable_shift shift_allFalse).toMeasurePreserving.map_eq,
-    measurePreserving_shift_fairBernoulli.map_eq]
-  all_goals exact measurable_shift.aemeasurable
+  rw [fixedPointMixture_def]
+  exact ((ergodic_dirac_of_isFixedPt measurable_shift shift_allFalse).toMeasurePreserving
+    |>.smul_measure _).add_measure (measurePreserving_shift_fairBernoulli.smul_measure _)
 
 /-- **The mixture has entropy `(log 2) / 2`**, the average of the entropies `0` of the fixed
 point and `log 2` of the fair Bernoulli shift. -/

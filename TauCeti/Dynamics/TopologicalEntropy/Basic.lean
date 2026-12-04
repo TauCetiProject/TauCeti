@@ -70,6 +70,7 @@ theorem coverEntropy_eq_zero_of_forall_exists_coverMincard_le
     coverEntropyEntourage_nonpos_of_coverMincard_le hb).antisymm (coverEntropy_nonneg T hne)
 
 /-- **A single point has topological entropy `0`.** -/
+@[simp]
 theorem coverEntropy_singleton (T : X → X) (x : X) : coverEntropy T {x} = 0 :=
   coverEntropy_eq_zero_of_forall_exists_coverMincard_le
     (fun U hU ↦ have := isRefl_of_mem_uniformity hU
@@ -77,6 +78,7 @@ theorem coverEntropy_singleton (T : X → X) (x : X) : coverEntropy T {x} = 0 :=
     (singleton_nonempty x)
 
 /-- **A single point has lower topological entropy `0`.** -/
+@[simp]
 theorem coverEntropyInf_singleton (T : X → X) (x : X) : coverEntropyInf T {x} = 0 :=
   ((coverEntropyInf_le_coverEntropy T {x}).trans (coverEntropy_singleton T x).le).antisymm
     (coverEntropyInf_nonneg T (singleton_nonempty x))
