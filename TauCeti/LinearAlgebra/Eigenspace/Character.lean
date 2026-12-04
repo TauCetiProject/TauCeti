@@ -143,9 +143,8 @@ def eigenvalueHomOfMaxGenEigenspace (hρ : ∀ a b, Commute (ρ a) (ρ b)) (χ :
     simpa using map_add_of_iInf_genEigenspace_ne_bot_of_commute ρ χ ⊤ h hρ 0 0
   map_add' := map_add_of_iInf_genEigenspace_ne_bot_of_commute ρ χ ⊤ h hρ
   commutes' r := by
-    rw [Algebra.algebraMap_eq_smul_one, map_smul_of_iInf_genEigenspace_ne_bot ρ χ ⊤ h,
-      map_one_of_iInf_genEigenspace_ne_bot ρ χ ⊤ h, smul_eq_mul, mul_one, Algebra.algebraMap_self,
-      RingHom.id_apply]
+    simp [Algebra.algebraMap_eq_smul_one, map_smul_of_iInf_genEigenspace_ne_bot ρ χ ⊤ h,
+      map_one_of_iInf_genEigenspace_ne_bot ρ χ ⊤ h]
 
 @[simp]
 theorem eigenvalueHomOfMaxGenEigenspace_apply (hρ : ∀ a b, Commute (ρ a) (ρ b)) (χ : A → R)
@@ -214,10 +213,12 @@ theorem maxGenEigenspace_ne_bot_iff (hρ : ∀ a b, Commute (ρ a) (ρ b)) (χ :
   set W := ρ.maxGenEigenspace χ
   have : Nontrivial W := Submodule.nontrivial_iff_ne_bot.mpr h
   let f (a : A) : Module.End K W := (ρ a).restrict (ρ.mapsTo_maxGenEigenspace hρ a χ)
-  have htri (a : A) : ⨆ μ, (f a).maxGenEigenspace μ = ⊤ :=
-    eq_top_iff.mpr <| le_trans ((genEigenspace_restrict (ρ a) W ⊤ (χ a) _).trans
-      (Submodule.comap_subtype_eq_top.mpr (ρ.maxGenEigenspace_le χ a))).ge
-      (le_iSup (fun μ ↦ (f a).maxGenEigenspace μ) (χ a))
+  have htri (a : A) : ⨆ μ, (f a).maxGenEigenspace μ = ⊤ := by
+    -- The restriction of `ρ a` to `W` has the whole of `W` as its block for `χ a`.
+    have hW : (f a).maxGenEigenspace (χ a) = ⊤ :=
+      (genEigenspace_restrict (ρ a) W ⊤ (χ a) _).trans
+        (Submodule.comap_subtype_eq_top.mpr (ρ.maxGenEigenspace_le χ a))
+    exact eq_top_iff.mpr (hW ▸ le_iSup _ (χ a))
   obtain ⟨χ', v, hv, hχ'⟩ := TauCeti.exists_jointEigenvector_of_pairwise_commute f
     (fun a b _ ↦ LinearMap.restrict_commute (hρ a b) _ _) htri
   have hmem (a : A) : (v : V) ∈ (ρ a).eigenspace (χ a) := by
