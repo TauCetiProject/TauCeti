@@ -9,9 +9,8 @@ public import TauCeti.Analysis.Complex.CauchyRiemann.Weak.Bootstrap.RealCoordina
 public import TauCeti.Analysis.Sobolev.Strip.WeakDeriv
 import Mathlib.Analysis.Calculus.TangentCone.Prod
 import TauCeti.Analysis.Complex.CauchyRiemann.Weak.Bootstrap.Strip
-import TauCeti.Analysis.Sobolev.WeakDeriv.MeasurePreserving
 import TauCeti.MeasureTheory.Measure.Haar.Prod
-import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
+import TauCeti.MeasureTheory.Measure.Lebesgue.Complex.EquivRealProd
 
 /-!
 # Regularity of `W^{1,p}` solutions of Cauchy–Riemann equations on the strip
@@ -49,10 +48,11 @@ For `V = ℂⁿ` with conjugation and `A = i` on the edges these are the boundar
 holomorphic strip. If `w`, `A` and `G` are of class `C^ℓ` up to the edges, then `u` is of class
 `C^ℓ` on the closed strip `ℝ × [0, 1]`
 (`TauCeti.StripSobolev.contDiffOn_Icc_add_continuousValueIccExtend_of_ae_eq_zero`). The jet
-derivative is locally `Lᵖ` up to the edges (`TauCeti.StripSobolev.memLpLoc_jetDeriv`), so in the
-complex coordinate `z = s + i t` the map `u` is a weak solution on the closed strip in the sense of
-`TauCeti.IsWeakCauchyRiemannOn`
-(`TauCeti.StripSobolev.isWeakCauchyRiemannOn_add_continuousValueIccExtend`), and the bootstrap at
+derivative is locally `Lᵖ` up to the edges
+(`TauCeti.StripSobolev.memLpLoc_fst_smulRight_add_snd_smulRight`), so in the complex coordinate
+`z = s + i t` the map `u` is a weak solution on the closed strip in the sense of
+`TauCeti.IsWeakCauchyRiemannOn` (`TauCeti.isWeakCauchyRiemannOn_comp_equivRealProdCLM`,
+`TauCeti.StripSobolev.isWeakCauchyRiemannOn_add_continuousValueIccExtend`), and the bootstrap at
 totally real boundary conditions on both edges (`TauCeti.contDiffOn_of_isWeakCauchyRiemannOn_strip`)
 applies.
 
@@ -131,18 +131,6 @@ theorem contDiffOn_add_continuousValueIccExtend_of_ae_eq_zero (hp : 2 < p) (hpt 
 
 /-! ### Regularity up to the boundary -/
 
-/-- Almost-everywhere statements on the strip `ℝ × [0, 1]` hold almost everywhere on the closed
-complex strip `{0 ≤ im z ≤ 1}`, read through `z ↦ (re z, im z)`. -/
-private theorem ae_restrict_im_preimage_Icc {P : ℝ × ℝ → Prop} (h : ∀ᵐ z ∂stripMeasure, P z) :
-    ∀ᵐ z ∂volume.restrict (Complex.im ⁻¹' Icc 0 1), P (Complex.equivRealProdCLM z) := by
-  have hpres := (Complex.coe_measurableEquivRealProd_eq_equivRealProdCLM ▸
-    Complex.volume_preserving_equiv_real_prod).restrict_preimage
-      (MeasurableSet.univ.prod (measurableSet_Icc (a := (0 : ℝ)) (b := 1)))
-  have hS : Complex.equivRealProdCLM ⁻¹' (univ ×ˢ Icc 0 1) = Complex.im ⁻¹' Icc 0 1 := by
-    ext z
-    simp
-  exact hS ▸ hpres.quasiMeasurePreserving.ae h
-
 /-- **`W^{1,p}` solutions on the strip are weak solutions up to the boundary.** Let `2 < p < ∞`, let
 `w` be of class `C¹` on the closed strip `ℝ × [0, 1]`, and let `x = (ξ, ξ_s, ξ_t)` be in
 `W^{1,p}_F(ℝ × [0, 1], V)`, with `ξ` its continuous representative. If `u = w + ξ` satisfies
@@ -182,31 +170,18 @@ theorem isWeakCauchyRiemannOn_add_continuousValueIccExtend (hp : 2 < p) (hpt : p
     simp [Du, D, y, hfw z hz]
   have hDuloc : MemLpLoc p S Du := (hw.continuousOn_fderivWithin
     (uniqueDiffOn_univ.prod (uniqueDiffOn_Icc zero_lt_one)) le_rfl).memLpLoc.add
-      (memLpLoc_jetDeriv x)
-  -- Read everything in the complex coordinate `z = s + i t`, through `e : ℂ ≃ ℝ × ℝ`.
-  set e : ℂ ≃L[ℝ] ℝ × ℝ := Complex.equivRealProdCLM
-  have he (z : ℂ) : e z = (z.re, z.im) := rfl
-  have hS' : Complex.im ⁻¹' Icc 0 1 = e ⁻¹' S := by ext z; simp [S, he]
-  have hintS' : interior (e ⁻¹' S) = e ⁻¹' (univ ×ˢ Ioo 0 1) := by
-    rw [← hint]
-    exact (e.toHomeomorph.preimage_interior S).symm
-  have huc : ContinuousOn (fun z ↦ w (e z) + ξ (e z)) (e ⁻¹' S) :=
-    (hw.continuousOn.add ξ.continuous.continuousOn).comp e.continuous.continuousOn fun _ hz ↦ hz
+      (memLpLoc_fst_smulRight_add_snd_smulRight x)
+  have hS' : Complex.im ⁻¹' Icc 0 1 = Complex.equivRealProdCLM ⁻¹' S := by ext z; simp [S]
   rw [hS']
-  refine isWeakCauchyRiemannOn_iff.2 ⟨huc, huc.memLpLoc, fun z ↦ (Du (e z)).comp
-    (e : ℂ →L[ℝ] ℝ × ℝ), hDu.comp_continuousLinearEquiv_of_isAddHaarMeasure e
-      fun z hz ↦ ?_, ?_, ?_⟩
-  · rw [TopologicalSpace.Opens.coe_interior, hintS'] at hz
-    exact hz
-  · exact ((e.memLpLoc_comp_right_iff volume volume).2 hDuloc).clm_comp
-      ((ContinuousLinearMap.compL ℝ ℂ (ℝ × ℝ) V).flip (e : ℂ →L[ℝ] ℝ × ℝ))
-  · filter_upwards [ae_restrict_of_ae_restrict_of_subset interior_subset
-      (hS' ▸ ae_restrict_im_preimage_Icc h), self_mem_ae_restrict measurableSet_interior]
-      with z hz hzi
-    rw [hintS'] at hzi
-    rw [← sub_eq_zero, sub_neg_eq_add, ← hz]
-    simp only [Du, hfw _ hzi]
-    simp [D, y, he, add_assoc]
+  refine isWeakCauchyRiemannOn_comp_equivRealProdCLM
+    (hw.continuousOn.add ξ.continuous.continuousOn) (by convert hDu using 2; simp [hint])
+    hDuloc ?_
+  filter_upwards [ae_restrict_of_ae_restrict_of_subset interior_subset h,
+    self_mem_ae_restrict measurableSet_interior] with z hz hzi
+  rw [hint] at hzi
+  rw [← hz]
+  simp only [Du, hfw _ hzi]
+  simp [D, y, add_assoc]
 
 end NormedSpace
 
@@ -266,25 +241,29 @@ theorem contDiffOn_Icc_add_continuousValueIccExtend_of_ae_eq_zero (hp : 2 < p) (
       (Submodule.isClosed_of_finiteDimensional F₁) x s
   -- In the complex coordinate `z = s + i t`, `u` is a weak solution on the closed strip.
   set e : ℂ ≃L[ℝ] ℝ × ℝ := Complex.equivRealProdCLM
-  have he (z : ℂ) : e z = (z.re, z.im) := rfl
   have hS : ((⊤ : TopologicalSpace.Opens ℂ) : Set ℂ) ∩ Complex.im ⁻¹' Icc 0 1 =
       Complex.im ⁻¹' Icc 0 1 := by simp
+  have hSe : Complex.im ⁻¹' Icc 0 1 = e ⁻¹' (univ ×ˢ Icc 0 1) := by ext z; simp [e]
   set m : ℂ × V → (ℝ × ℝ) × V := fun y ↦ (e y.1, y.2)
   have hm : ContDiff ℝ ℓ m := (e.contDiff.comp contDiff_fst).prodMk contDiff_snd
   have hmaps : MapsTo m (univ ∩ {y | y.1.im ∈ Icc 0 1}) ((univ ×ˢ Icc 0 1) ×ˢ univ) :=
-    fun y hy ↦ by simpa [m, he] using hy.2
-  have hreg := contDiffOn_of_isWeakCauchyRiemannOn_strip (Ω := ⊤) (W := univ) (R₀ := R₀)
-    (R₁ := R₁) hp isOpen_univ (hA.comp hm.contDiffOn hmaps) ((hG.comp hm.contDiffOn hmaps).neg)
-    (fun _ _ ↦ mem_univ _) (hS ▸ ae_restrict_im_preimage_Icc hA2) hR₀ (fun s _ ↦ ?_)
-    (fun s _ v ↦ ?_) hR₁ (fun s _ ↦ ?_) (fun s _ v ↦ ?_)
+    fun y hy ↦ by simpa [m, e] using hy.2
+  have hreg := contDiffOn_of_isWeakCauchyRiemannOn_strip (Ω := ⊤) (W := univ)
+    (u := fun z ↦ w (e z) + ξ (e z)) (R₀ := R₀) (R₁ := R₁) hp isOpen_univ
+    (hA.comp hm.contDiffOn hmaps) ((hG.comp hm.contDiffOn hmaps).neg) (fun _ _ ↦ mem_univ _)
+    (by
+      rw [hS, hSe]
+      exact Complex.ae_restrict_preimage_equivRealProdCLM
+        (MeasurableSet.univ.prod measurableSet_Icc) hA2)
+    hR₀ (fun s _ ↦ ?_) (fun s _ v ↦ ?_) hR₁ (fun s _ ↦ ?_) (fun s _ v ↦ ?_)
     (hS ▸ isWeakCauchyRiemannOn_add_continuousValueIccExtend hp hpt hw1 x h)
   · have h' := (hS ▸ hreg).comp e.symm.contDiff.contDiffOn (s := univ ×ˢ Icc 0 1)
       fun z hz ↦ by simpa [e, Complex.equivRealProdCLM_symm_apply] using hz.2
     exact h'.congr fun z _ ↦ by simp [e]
-  · simp [map_add, hw₀, hF₀ _ (hξ₀ s)]
-  · simpa [he] using hAR₀ s v
-  · simp [map_add, hw₁, hF₁ _ (hξ₁ s)]
-  · simpa [he] using hAR₁ s v
+  · simp [e, map_add, hw₀, hF₀ _ (hξ₀ s)]
+  · simpa [e] using hAR₀ s v
+  · simp [e, map_add, hw₁, hF₁ _ (hξ₁ s)]
+  · simpa [e] using hAR₁ s v
 
 end InnerProductSpace
 

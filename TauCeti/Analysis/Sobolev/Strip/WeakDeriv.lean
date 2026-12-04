@@ -66,7 +66,7 @@ variable [Fact (1 ≤ p)]
 
 /-- The derivative `z ↦ ds ⊗ ξ_s z + dt ⊗ ξ_t z` read off the jet of an element of `W^{1,p}` of the
 strip is locally `Lᵖ` on the closed strip `ℝ × [0, 1]`, up to its two edges. -/
-theorem memLpLoc_jetDeriv (x : W1p F₀ F₁ p) :
+theorem memLpLoc_fst_smulRight_add_snd_smulRight (x : W1p F₀ F₁ p) :
     MemLpLoc p (univ ×ˢ Icc 0 1) (fun z ↦
       (ContinuousLinearMap.fst ℝ ℝ ℝ).smulRight ((x : Lp (V × V × V) p stripMeasure) z).2.1 +
         (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight ((x : Lp (V × V × V) p stripMeasure) z).2.2) := by
@@ -114,7 +114,8 @@ theorem memW1pLoc_of_mem_W1p (x : W1p F₀ F₁ p) :
   memW1pLoc_iff.2 ⟨memLpLoc_openStrip
       ((ContinuousLinearMap.fst ℝ V (V × V)).comp_memLp'
         (Lp.memLp (x : Lp (V × V × V) p stripMeasure))),
-    _, hasWeakFDerivOn_of_mem_W1p x, (memLpLoc_jetDeriv x).mono_set openStrip_subset⟩
+    _, hasWeakFDerivOn_of_mem_W1p x,
+    (memLpLoc_fst_smulRight_add_snd_smulRight x).mono_set openStrip_subset⟩
 
 /-! ### The continuous representative -/
 
@@ -140,6 +141,6 @@ theorem memW1pLoc_continuousValueIccExtend (hp : 2 < p) (hpt : p ≠ ∞) (x : W
       (continuousValueIccExtend F₀ F₁ p x) :=
   memW1pLoc_iff.2 ⟨(continuousValueIccExtend F₀ F₁ p x).continuous.memLpLoc, _,
     hasWeakFDerivOn_continuousValueIccExtend hp hpt x,
-    (memLpLoc_jetDeriv x).mono_set openStrip_subset⟩
+    (memLpLoc_fst_smulRight_add_snd_smulRight x).mono_set openStrip_subset⟩
 
 end TauCeti.StripSobolev

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.CauchyRiemann.Weak
-import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 import TauCeti.Analysis.Complex.CauchyRiemann.Weak.Bootstrap.Boundary
 import TauCeti.Analysis.Complex.CauchyRiemann.Weak.Invariance
@@ -78,19 +77,6 @@ private theorem contDiffOn_of_isWeakCauchyRiemannOn_strip_Ico (hp : 2 < p) {ℓ 
     (fun z hz => ⟨huW z (hS₀ hz), hz.1.2⟩) (ae_restrict_of_ae_restrict_of_subset hS₀ hJ2) hR₀
     (fun s hs => huR₀ s hs.1) (fun s hs => hJR₀ s hs.1) (h.mono hS₀)
 
-/-- Almost-everywhere statements on a measurable set `S` pull back along the rotation
-`z ↦ i - z`, which preserves Lebesgue measure. -/
-private theorem ae_restrict_preimage_I_sub {S : Set ℂ} (hS : MeasurableSet S) {P : ℂ → Prop}
-    (h : ∀ᵐ z ∂volume.restrict S, P z) :
-    ∀ᵐ z ∂volume.restrict ((fun z => I - z) ⁻¹' S), P (I - z) := by
-  have hρ : (fun z : ℂ => I - z) = (· + I) ∘ LinearIsometryEquiv.neg ℝ (E := ℂ) := by
-    ext1 z
-    simp [neg_add_eq_sub]
-  have hρm : MeasurePreserving (fun z : ℂ => I - z) volume volume := hρ ▸
-    (measurePreserving_add_right volume I).comp
-      (LinearIsometryEquiv.neg ℝ (E := ℂ)).measurePreserving
-  exact (hρm.restrict_preimage hS).quasiMeasurePreserving.ae h
-
 /-- **Regularity of weak solutions on a strip with totally real boundary conditions.** Let
 `2 < p ≤ ∞` and `ℓ ≤ ∞`, and let `R₀` and `R₁` be isometric involutions of `V`. Let `J` and `η` be
 of class `C^ℓ` jointly in `(z, x)` on `W ∩ {0 ≤ z.im ≤ 1}`, for an open set `W` containing the
@@ -113,6 +99,8 @@ theorem contDiffOn_of_isWeakCauchyRiemannOn_strip (hp : 2 < p) {ℓ : ℕ∞} (h
     (h : IsWeakCauchyRiemannOn p ((Ω : Set ℂ) ∩ im ⁻¹' Icc 0 1) J η u) :
     ContDiffOn ℝ ℓ u ((Ω : Set ℂ) ∩ im ⁻¹' Icc 0 1) := by
   set S : Set ℂ := (Ω : Set ℂ) ∩ im ⁻¹' Icc 0 1
+  have hSm : MeasurableSet S :=
+    Ω.isOpen.measurableSet.inter (measurableSet_Icc.preimage measurable_im)
   -- The rotation `ρ z = i - z` by the angle `π` exchanges the two edges of the strip.
   set ρ : ℂ → ℂ := fun z => I - z
   have hρ (z : ℂ) : ((-1 : ℝ) : ℂ) * z + I = ρ z := by simp [ρ]; ring
@@ -141,8 +129,8 @@ theorem contDiffOn_of_isWeakCauchyRiemannOn_strip (hp : 2 < p) {ℓ : ℕ∞} (h
     (R₀ := R₁) hp (hW.preimage (hm (n := 0)).continuous) (hJ.comp hm.contDiffOn hmW)
     ((hη.comp hm.contDiffOn hmW).const_smul (-1 : ℝ))
     (fun z hz => huW _ (by rw [← hSρ] at hz; exact hz))
-    (hSρ ▸ ae_restrict_preimage_I_sub (Ω.isOpen.measurableSet.inter
-      (measurableSet_Icc.preimage measurable_im)) hJ2) hR₁
+    (hSρ ▸ ((Measure.measurePreserving_sub_left volume I).restrict_preimage
+      hSm).quasiMeasurePreserving.ae hJ2) hR₁
     (fun s hs' => by simpa only [hs] using huR₁ (-s) (hs s ▸ hs'))
     (fun s hs' => by simpa only [hs] using hJR₁ (-s) (hs s ▸ hs'))
     (hSρ ▸ hρw)
