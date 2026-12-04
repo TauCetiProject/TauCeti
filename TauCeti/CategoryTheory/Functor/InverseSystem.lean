@@ -16,7 +16,8 @@ is `F.map (homOfLE h).op : F.obj (op j) ⟶ F.obj (op i)`. Towers are the case `
 records two facts used to manipulate transitions without unfolding the index category: composite
 transitions compose, and the transitions out of two equal terms of a product agree, which absorbs
 index arithmetic such as `n + 1 + k = n + (k + 1)`. For towers, it also records that composite
-transitions of a tower with epimorphic transitions are epimorphisms.
+transitions of a tower with epimorphic transitions are epimorphisms, and that composite transitions
+of a tower whose transitions are eventually isomorphisms are eventually isomorphisms.
 
 ## Main declarations
 
@@ -26,6 +27,8 @@ transitions of a tower with epimorphic transitions are epimorphisms.
   written.
 * `CategoryTheory.Functor.epi_map_homOfLE_op`: the composite transitions of a tower with
   epimorphic transitions are epimorphisms.
+* `CategoryTheory.Functor.isIso_map_homOfLE_op_of_le`: if the transitions of a tower are
+  isomorphisms from index `N` on, so are its composite transitions starting at or above `N`.
 -/
 
 public section
@@ -64,6 +67,18 @@ lemma epi_map_homOfLE_op {F : ℕᵒᵖ ⥤ C} (hF : ∀ n, Epi (F.map (homOfLE 
     rw [← F.map_homOfLE_op_comp_map_homOfLE_op hnk (Nat.le_succ k)]
     have := hF k
     exact epi_comp _ _
+
+/-- If the transitions `F (n + 1) ⟶ F n` of a tower are isomorphisms for `n ≥ N`, then so are the
+composite transitions `F k ⟶ F m` for `N ≤ m ≤ k`. -/
+lemma isIso_map_homOfLE_op_of_le {F : ℕᵒᵖ ⥤ C} {N : ℕ}
+    (hF : ∀ n, N ≤ n → IsIso (F.map (homOfLE (Nat.le_succ n)).op)) {m k : ℕ} (hm : N ≤ m)
+    (h : m ≤ k) : IsIso (F.map (homOfLE h).op) := by
+  induction k, h using Nat.le_induction with
+  | base => simpa using (inferInstance : IsIso (𝟙 (F.obj (op m))))
+  | succ k hmk ih =>
+    rw [← F.map_homOfLE_op_comp_map_homOfLE_op hmk (Nat.le_succ k)]
+    have := hF k (hm.trans hmk)
+    infer_instance
 
 end Functor
 

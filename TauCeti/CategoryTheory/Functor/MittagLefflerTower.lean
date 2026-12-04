@@ -129,17 +129,8 @@ precomposing with it does not change the image in `F n`. -/
 theorem isMittagLefflerTower_of_isIso_of_le [HasEqualizers C] (N : ℕ)
     (h : ∀ n, N ≤ n → IsIso (F.map (homOfLE (Nat.le_add_right n 1)).op)) :
     F.IsMittagLefflerTower := fun n ↦ by
-  have hiso : ∀ m k (hmk : m ≤ k), N ≤ m → IsIso (F.map (homOfLE hmk).op) := by
-    intro m k hmk hm
-    induction k, hmk using Nat.le_induction with
-    | base => simpa using (inferInstance : IsIso (𝟙 (F.obj (op m))))
-    | succ k hmk ih =>
-      rw [← F.map_homOfLE_op_comp_map_homOfLE_op hmk (Nat.le_add_right k 1)]
-      have := h k (hm.trans hmk)
-      have := ih
-      infer_instance
   refine ⟨max n N, le_max_left n N, fun k hmk ↦ ?_⟩
-  have := hiso _ _ hmk (le_max_right n N)
+  have := isIso_map_homOfLE_op_of_le h (le_max_right n N) hmk
   exact (imageSubobject_congr
     (F.map_homOfLE_op_comp_map_homOfLE_op (le_max_left n N) hmk).symm).trans
     (imageSubobject_iso_comp _ _)
