@@ -118,6 +118,15 @@ theorem eval_alternant (x : σ → R) (α : σ → ℕ) :
   ext i j
   simp
 
+/-- Changing coefficients commutes with forming an alternant. -/
+@[simp]
+theorem map_alternant (α : σ → ℕ) {S : Type*} [CommRing S] (f : R →+* S) :
+    map f (alternant σ R α) = alternant σ S α := by
+  rw [alternant_def, RingHom.map_det, alternant_def]
+  congr 1
+  ext i j
+  simp
+
 /-- **The Leibniz expansion of an alternant**: `a_α` is the signed sum, over the permutations `τ`
 of the alphabet, of the monomials `∏ᵢ X_{τ i} ^ α_i`. -/
 theorem alternant_eq_sum (α : σ → ℕ) :

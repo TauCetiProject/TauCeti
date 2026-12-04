@@ -231,9 +231,6 @@ theorem map_symmetrizer {S : Type*} [CommRing S] (f : R →+* S)
   symm
   apply symmetrizer_eq_iff.mpr
   have h := congrArg (map f) (alternant_mul_symmetrizer p)
-  have ha : map f (alternant (Fin n) R (fun i => (Fin.rev i).val)) =
-      alternant (Fin n) S (fun i => (Fin.rev i).val) := by
-    simp only [alternant_rev_fin_val_eq_vandermonde, map_prod, map_sub, map_X]
-  simpa only [map_mul, ha, map_antisymmetrization] using h
+  simpa only [map_mul, map_alternant, map_antisymmetrization] using h
 
 end MvPolynomial
