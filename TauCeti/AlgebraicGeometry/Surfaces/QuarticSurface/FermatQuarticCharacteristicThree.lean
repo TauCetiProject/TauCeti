@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.CharP.Defs
-public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.PowerSum.Basic
 
 /-!
@@ -14,9 +13,10 @@ public import TauCeti.RingTheory.MvPolynomial.Symmetric.PowerSum.Basic
 
 The Fermat quartic is the power sum `MvPolynomial.psum (Fin 4) R 4`, which is
 homogeneous of degree four by `TauCeti.isHomogeneous_psum`. Using
-`MvPolynomial.pderiv_psum`, we show that in characteristic three the evaluated partial
-derivatives are the coordinate cubes. Over a reduced coefficient semiring, they do not
-vanish simultaneously at a nonzero vector, as required by the projective Jacobian check.
+`TauCeti.pderiv_psum`, we show that in characteristic three the evaluated partial
+derivatives of the quartic power sum are the coordinate cubes for any finite variable
+type. Over a reduced coefficient semiring, they do not vanish simultaneously at a nonzero
+vector. Taking the variable type to be `Fin 4` gives the Fermat quartic case.
 -/
 
 public section
@@ -25,21 +25,21 @@ open MvPolynomial
 
 namespace TauCeti
 
-/-- In characteristic three, the `i`-th partial derivative of the Fermat quartic
+/-- In characteristic three, the `i`-th partial derivative of the quartic power sum
 evaluates to `v i ^ 3`. -/
 @[simp↓]
-theorem eval_pderiv_psum_four_of_char_three {R : Type*}
-    [CommSemiring R] [CharP R 3] (v : Fin 4 → R) (i : Fin 4) :
-    eval v (pderiv i (psum (Fin 4) R 4)) = v i ^ 3 := by
+theorem eval_pderiv_psum_four_of_char_three {σ R : Type*} [Fintype σ]
+    [CommSemiring R] [CharP R 3] (v : σ → R) (i : σ) :
+    eval v (pderiv i (psum σ R 4)) = v i ^ 3 := by
   have h4 : ((4 : ℕ) : R) = 1 := by
     rw [Nat.cast_succ, CharP.cast_eq_zero R 3, zero_add]
   simp only [pderiv_psum, map_mul, map_natCast, map_pow, eval_X, Nat.reduceSub, h4, one_mul]
 
 /-- Over a reduced commutative semiring of characteristic three, a nonzero coordinate
-vector has a nonzero evaluated partial derivative of the Fermat quartic. -/
-theorem exists_eval_pderiv_psum_four_ne_zero_of_char_three {R : Type*}
-    [CommSemiring R] [CharP R 3] [IsReduced R] {v : Fin 4 → R} (hv : v ≠ 0) :
-    ∃ i, eval v (pderiv i (psum (Fin 4) R 4)) ≠ 0 := by
+vector has a nonzero evaluated partial derivative of the quartic power sum. -/
+theorem exists_eval_pderiv_psum_four_ne_zero_of_char_three {σ R : Type*} [Fintype σ]
+    [CommSemiring R] [CharP R 3] [IsReduced R] {v : σ → R} (hv : v ≠ 0) :
+    ∃ i, eval v (pderiv i (psum σ R 4)) ≠ 0 := by
   by_contra! h
   apply hv
   funext i

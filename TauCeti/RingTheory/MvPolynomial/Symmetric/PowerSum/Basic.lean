@@ -35,7 +35,7 @@ characters of the Young permutation modules.
 
 ## Main results
 
-* `MvPolynomial.pderiv_psum`: the partial derivative of a power sum is a power of a single
+* `TauCeti.pderiv_psum`: the partial derivative of a power sum is a power of a single
   variable multiplied by the degree.
 
 * `TauCeti.psumPart_isSymmetric` and `TauCeti.isHomogeneous_psumPart`: a product of power sums
@@ -81,7 +81,7 @@ theorem isHomogeneous_psum [Fintype σ] (k : ℕ) : (psum σ R k).IsHomogeneous 
 
 /-- The `i`-th partial derivative of the degree-`n` power sum is `n * X i ^ (n - 1)`. -/
 @[simp]
-theorem _root_.MvPolynomial.pderiv_psum [Fintype σ] (i : σ) (n : ℕ) :
+theorem pderiv_psum [Fintype σ] (i : σ) (n : ℕ) :
     pderiv i (psum σ R n) = (n : MvPolynomial σ R) * X i ^ (n - 1) := by
   classical
   rw [psum, map_sum, Finset.sum_eq_single i]
