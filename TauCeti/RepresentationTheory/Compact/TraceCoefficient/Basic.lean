@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Compact.IsotypicBlock.Basic
-public import TauCeti.RepresentationTheory.Continuous.Trace.Coefficient
+public import TauCeti.RepresentationTheory.Continuous.TraceCoefficient
 -- Private: `Module.finrank_linearMap` is used only inside a proof.
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 -- Private: `LinearMap.injective_iff_surjective_of_finrank_eq_finrank` is used only inside a proof.
@@ -118,7 +118,7 @@ variable {𝕜 G V : Type*} [RCLike 𝕜] [Group G] [TopologicalSpace G] [IsTopo
   [NormedAddCommGroup V] [NormedSpace 𝕜 V] [FiniteDimensional 𝕜 V]
 
 /-- **The `L²` trace coefficient**: the trace coefficient
-`x ↦ trace (T ∘ π x⁻¹)` of `TauCeti/RepresentationTheory/Continuous/Trace/Coefficient.lean`, read in
+`x ↦ trace (T ∘ π x⁻¹)` of `TauCeti/RepresentationTheory/Continuous/TraceCoefficient.lean`, read in
 `L²(G)` for normalized Haar measure.
 
 A trace coefficient is continuous and `G` is compact, so `ContinuousMap.toLp` applies, exactly as

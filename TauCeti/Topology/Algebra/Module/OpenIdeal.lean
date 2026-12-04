@@ -13,7 +13,6 @@ public import Mathlib.Topology.Algebra.MulAction
 import Mathlib.Analysis.Normed.Group.Uniform
 import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.Topology.Algebra.Module.Basic
-import Mathlib.Topology.Algebra.Monoid
 import Mathlib.Topology.MetricSpace.Basic
 
 /-!
@@ -55,15 +54,7 @@ theorem exists_pos_mem_smul_top_of_forall_norm_le
     {I : Ideal O} (hI : IsOpen (I : Set O)) :
     ∃ ε > (0 : ℝ), ∀ t : T, (∀ g : G, ‖Φ t g‖ ≤ ε) → t ∈ I • (⊤ : Submodule O T) := by
   obtain ⟨n, π, hπ⟩ := Module.Finite.exists_fin' O T
-  let Ψ : (Fin n → O) → (G → E) := fun x g ↦ Φ (π x) g
-  have hΨ : Continuous Ψ := continuous_pi fun g ↦ by
-    have h_eq : (fun x : Fin n → O ↦ Φ (π x) g) =
-        fun x ↦ ∑ i, x i • Φ (π (fun j ↦ if i = j then 1 else 0)) g := by
-      ext x
-      simpa only [LinearMap.comp_apply, Finset.sum_apply, Pi.smul_apply] using
-        congrArg (fun f : G → E ↦ f g) ((Φ.comp π).pi_apply_eq_sum_univ x)
-    rw [h_eq]
-    exact continuous_finsetSum _ fun i _ ↦ (continuous_apply i).smul continuous_const
+  have hΨ : Continuous (Φ.comp π) := (Φ.comp π).continuous_on_pi
   have hU_open : IsOpen (π ⁻¹' ((I • (⊤ : Submodule O T) : Submodule O T) : Set T)) := by
     rw [isOpen_iff_mem_nhds]
     intro x hx
@@ -77,9 +68,9 @@ theorem exists_pos_mem_smul_top_of_forall_norm_le
       rw [Pi.sub_apply, hs, map_smul]
       exact Submodule.smul_mem_smul (hy i (Set.mem_univ i)) Submodule.mem_top
     simpa [map_sub] using Submodule.add_mem _ hdiff hx
-  have hnear : ∀ᶠ φ : G → E in 𝓝 0, ∀ x ∈ Ψ ⁻¹' {φ}, π x ∈ I • (⊤ : Submodule O T) := by
+  have hnear : ∀ᶠ φ : G → E in 𝓝 0, ∀ x ∈ (Φ.comp π) ⁻¹' {φ}, π x ∈ I • (⊤ : Submodule O T) := by
     refine hΨ.isClosedMap.eventually_nhds_fiber 0 fun x hx ↦ hU_open.mem_nhds ?_
-    have h0 : π x = 0 := hker (π x) fun g ↦ by simpa [Ψ] using congrArg (fun f : G → E ↦ f g) hx
+    have h0 : π x = 0 := hker (π x) fun g ↦ by simpa using congrArg (fun f : G → E ↦ f g) hx
     simp [h0]
   rw [Filter.Eventually, nhds_pi, Filter.mem_pi] at hnear
   obtain ⟨s, hs, u, hu, hsu⟩ := hnear
@@ -89,7 +80,7 @@ theorem exists_pos_mem_smul_top_of_forall_norm_le
       half_pos ((Finset.lt_inf'_iff hne).mpr fun g _ ↦ hδ_pos g), fun t ht ↦ ?_⟩
     obtain ⟨x, rfl⟩ := hπ t
     refine hsu (fun g hg ↦ hδ_ball g ?_) x rfl
-    rw [Metric.mem_ball, Pi.zero_apply, dist_zero_right]
+    rw [Metric.mem_ball, Pi.zero_apply, dist_zero_right, LinearMap.comp_apply]
     linarith [ht g, hδ_pos g, Finset.inf'_le δ (hs.mem_toFinset.mpr hg)]
   · refine ⟨1, one_pos, fun t _ ↦ ?_⟩
     obtain ⟨x, rfl⟩ := hπ t
