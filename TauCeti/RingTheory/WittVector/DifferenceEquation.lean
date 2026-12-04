@@ -111,8 +111,12 @@ private theorem surjective_sum_algebraMap_mul_iterate_frobenius [PerfectRing k p
       algebraMap (WittVector p k) K(p, k) w * algebraMap (WittVector p k) K(p, k) ↑u⁻¹ := by
     rw [← map_mul, ← hx, map_sum]
     simp only [map_mul]
+  -- Iterates of the Frobenius of `K(p, k)` are ring automorphisms, so they fix `p ^ n`.
+  have hdiv (m : ℕ) (z : K(p, k)) : (FractionRing.frobenius p k)^[m] (z / (p : K(p, k)) ^ n) =
+      (FractionRing.frobenius p k)^[m] z / (p : K(p, k)) ^ n := by
+    rw [← RingAut.coe_pow, map_div₀, map_pow, map_natCast]
   refine ⟨algebraMap (WittVector p k) K(p, k) x / (p : K(p, k)) ^ n, ?_⟩
-  simp only [WittVector.FractionRing.iterate_frobenius_algebraMap_div_pow, mul_div_assoc',
+  simp only [hdiv, WittVector.FractionRing.iterate_frobenius_algebraMap, mul_div_assoc',
     ← Finset.sum_div, hsum, map_mul, map_pow, map_natCast]
   field_simp
   linear_combination algebraMap (WittVector p k) K(p, k) w * hu

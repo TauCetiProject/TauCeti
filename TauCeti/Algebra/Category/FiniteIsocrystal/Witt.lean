@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import TauCeti.Algebra.Category.FiniteIsocrystal.Splitting
 public import TauCeti.RingTheory.WittVector.DifferenceEquation
 
@@ -52,10 +51,9 @@ an algebraically closed field splits when the coefficient automorphism is a posi
 Witt vector Frobenius. -/
 noncomputable def splittingOfShortExactOfEqFrobeniusPow
     (hσ : σ.toRingEquiv = WittVector.FractionRing.frobenius p k ^ f) (hf : 0 < f)
-    (S : ShortComplex (FiniteIsocrystal σ)) (hS : S.ShortExact) : S.Splitting := by
-  letI := hS.epi_g
-  letI := isSplitEpi_of_epi_of_eq_frobenius_pow hσ hf S.g
-  exact ShortComplex.Splitting.ofExactOfSection S hS.exact (section_ S.g)
-    (IsSplitEpi.id _) hS.mono_f
+    (S : ShortComplex (FiniteIsocrystal σ)) (hS : S.ShortExact) : S.Splitting :=
+  splittingOfShortExactOfSurjectiveSumMulIterate (fun s a ha => by
+    simpa only [hσ, RingAut.coe_pow, ← Function.iterate_mul] using
+      WittVector.FractionRing.surjective_sum_mul_iterate_frobenius hf s a ha) S hS
 
 end TauCeti.FiniteIsocrystal
