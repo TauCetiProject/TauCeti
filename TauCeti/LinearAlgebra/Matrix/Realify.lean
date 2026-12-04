@@ -71,6 +71,8 @@ either `ℝ`, where the realification is block diagonal, or isomorphic to `ℂ` 
 * `Matrix.realify_smul_one`: the scalar matrix `z • 1` realifies to `re z • 1 + im z • J`.
 * `Matrix.realify_mem_orthogonalGroup_iff` and `Matrix.realify_mem_symplecticGroup_iff`: a matrix
   is unitary exactly when its realification is orthogonal, and exactly when it is symplectic.
+* `Matrix.GeneralLinearGroup.range_realify_le_GLPos`: the realified `GL(n, 𝕜)` lies in
+  `GL⁺(2n, ℝ)`.
 
 ## References
 
@@ -417,6 +419,14 @@ theorem realify_injective : Function.Injective (realify ι 𝕜) := fun _ _ h �
 @[simp]
 theorem realify_inj {A B : GL ι 𝕜} : realify ι 𝕜 A = realify ι 𝕜 B ↔ A = B :=
   realify_injective.eq_iff
+
+/-- **The realified `GL(n, 𝕜)` lies in `GL⁺(2n, ℝ)`**: the realification of an invertible matrix
+has positive determinant. For `𝕜 = ℂ` the realified group is the subgroup of invertible real
+matrices commuting with `J`, which therefore lies in the identity component of `GL(2n, ℝ)`. -/
+theorem range_realify_le_GLPos : (realify ι 𝕜).range ≤ GLPos (ι ⊕ ι) ℝ := by
+  rintro _ ⟨A, rfl⟩
+  rw [mem_glpos, val_det_apply, coe_realify, det_realify]
+  exact RCLike.normSq_pos.2 A.det_ne_zero
 
 end GeneralLinearGroup
 
