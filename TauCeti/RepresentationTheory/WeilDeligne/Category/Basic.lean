@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Basic
+public import Mathlib.CategoryTheory.Linear.Basic
 public import Mathlib.CategoryTheory.Preadditive.Basic
 public import TauCeti.RepresentationTheory.WeilDeligne.Basic
 
@@ -15,7 +16,7 @@ public import TauCeti.RepresentationTheory.WeilDeligne.Basic
 `TauCeti.WeilDeligneCat E W deg q` bundles an `E`-vector space `V` with a raw Weil–Deligne
 parameter `(V, r, N)` (`TauCeti.WeilDeligneParameter`). Its morphisms are the morphisms of
 parameters, `TauCeti.WeilDeligneParameter.Hom`: linear maps intertwining the Weil actions and the
-monodromy operators. The category is concrete, preadditive, and forgets to `ModuleCat E`.
+monodromy operators. The category is concrete, `E`-linear, and forgets to `ModuleCat E`.
 Isomorphisms of parameters (`TauCeti.WeilDeligneParameter.Iso`) and categorical isomorphisms
 determine each other.
 
@@ -30,7 +31,7 @@ determine each other.
 * `TauCeti.WeilDeligneParameter.Iso.toWeilDeligneCatIso` and
   `CategoryTheory.Iso.toWeilDeligneParameterIso`: conversion between isomorphisms of parameters
   and categorical isomorphisms, with round-trip laws.
-* The `Preadditive` instance, with pointwise addition of morphisms.
+* The `Preadditive` and `Linear E` instances, with pointwise operations on morphisms.
 
 ## References
 
@@ -38,7 +39,7 @@ determine each other.
   of one variable II*, Lecture Notes in Math. 349 (1973), §8.4.1, p. 568.
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -107,11 +108,11 @@ abbrev ofHom (f : WeilDeligneParameter.Hom X.param Y.param) : X ⟶ Y :=
 
 @[simp]
 theorem hom_id : (𝟙 X : X ⟶ X).hom = .id X.param :=
-  rfl
+  (rfl)
 
 @[simp]
 theorem hom_comp (f : X ⟶ Y) (g : Y ⟶ Z) : (f ≫ g).hom = g.hom.comp f.hom :=
-  rfl
+  (rfl)
 
 @[simp]
 theorem hom_ofHom (f : WeilDeligneParameter.Hom X.param Y.param) : (ofHom f).hom = f :=
@@ -123,12 +124,12 @@ theorem ofHom_hom (f : X ⟶ Y) : ofHom f.hom = f :=
 
 @[simp]
 theorem ofHom_id : ofHom (.id X.param) = 𝟙 X :=
-  rfl
+  (rfl)
 
 @[simp]
 theorem ofHom_comp (f : WeilDeligneParameter.Hom X.param Y.param)
     (g : WeilDeligneParameter.Hom Y.param Z.param) : ofHom (g.comp f) = ofHom f ≫ ofHom g :=
-  rfl
+  (rfl)
 
 /-- Categorical morphisms are equal if their underlying morphisms of parameters agree. -/
 @[ext]
@@ -157,13 +158,13 @@ def isoMk (e : X ≃ₗ[E] Y) (hr : ∀ w x, e (X.param.r w x) = Y.param.r w (e 
 @[simp]
 theorem isoMk_hom_hom_apply (e : X ≃ₗ[E] Y) (hr : ∀ w x, e (X.param.r w x) = Y.param.r w (e x))
     (hN : ∀ x, e (X.param.N x) = Y.param.N (e x)) (x : X) : (isoMk e hr hN).hom.hom x = e x :=
-  rfl
+  (rfl)
 
 @[simp]
 theorem isoMk_inv_hom_apply (e : X ≃ₗ[E] Y) (hr : ∀ w x, e (X.param.r w x) = Y.param.r w (e x))
     (hN : ∀ x, e (X.param.N x) = Y.param.N (e x)) (y : Y) :
     (isoMk e hr hN).inv.hom y = e.symm y :=
-  rfl
+  (rfl)
 
 /-! ### The forgetful functor to vector spaces -/
 
@@ -176,13 +177,13 @@ instance hasForgetToModuleCat :
 @[simp]
 theorem forget₂_obj (X : WeilDeligneCat.{u} E W deg q) :
     (forget₂ (WeilDeligneCat.{u} E W deg q) (ModuleCat.{u} E)).obj X = ModuleCat.of E X :=
-  rfl
+  (rfl)
 
 @[simp]
 theorem forget₂_map (f : X ⟶ Y) :
     (forget₂ (WeilDeligneCat.{u} E W deg q) (ModuleCat.{u} E)).map f =
       ModuleCat.ofHom f.hom.toLinearMap :=
-  rfl
+  (rfl)
 
 /-! ### Additive structure -/
 
@@ -191,31 +192,48 @@ instance : AddCommGroup (X ⟶ Y) :=
 
 @[simp]
 theorem hom_zero : (0 : X ⟶ Y).hom = 0 :=
-  rfl
+  (rfl)
 
 @[simp]
 theorem hom_add (f g : X ⟶ Y) : (f + g).hom = f.hom + g.hom :=
-  rfl
+  (rfl)
 
 @[simp]
 theorem hom_neg (f : X ⟶ Y) : (-f).hom = -f.hom :=
-  rfl
+  (rfl)
 
 @[simp]
 theorem hom_sub (f g : X ⟶ Y) : (f - g).hom = f.hom - g.hom :=
-  rfl
+  (rfl)
 
 @[simp]
 theorem hom_nsmul (n : ℕ) (f : X ⟶ Y) : (n • f).hom = n • f.hom :=
-  rfl
+  (rfl)
 
 @[simp]
 theorem hom_zsmul (n : ℤ) (f : X ⟶ Y) : (n • f).hom = n • f.hom :=
-  rfl
+  (rfl)
 
 instance : Preadditive (WeilDeligneCat.{u} E W deg q) where
   add_comp _ _ _ f f' g := hom_ext (WeilDeligneParameter.Hom.comp_add g.hom f.hom f'.hom)
   comp_add _ _ _ f g g' := hom_ext (WeilDeligneParameter.Hom.add_comp g.hom g'.hom f.hom)
+
+instance : SMul E (X ⟶ Y) :=
+  ⟨fun c f ↦ ofHom (c • f.hom)⟩
+
+@[simp]
+theorem hom_smul (c : E) (f : X ⟶ Y) : (c • f).hom = c • f.hom :=
+  (rfl)
+
+instance : Module E (X ⟶ Y) :=
+  Function.Injective.module E
+    { toFun := Hom.hom, map_zero' := rfl, map_add' := fun _ _ ↦ rfl :
+      (X ⟶ Y) →+ WeilDeligneParameter.Hom X.param Y.param }
+    (fun _ _ h ↦ hom_ext h) hom_smul
+
+instance : Linear E (WeilDeligneCat.{u} E W deg q) where
+  smul_comp _ _ _ c f g := hom_ext (WeilDeligneParameter.Hom.comp_smul c g.hom f.hom)
+  comp_smul _ _ _ f c g := hom_ext (WeilDeligneParameter.Hom.smul_comp c g.hom f.hom)
 
 end WeilDeligneCat
 
@@ -273,7 +291,7 @@ theorem CategoryTheory.Iso.toWeilDeligneParameterIso_symm_apply
   -- `Iso.symm` is not exposed, so rewrite with its public lemma before unfolding this file's
   -- definitions by `rfl`.
   rw [TauCeti.WeilDeligneParameter.Iso.symm_apply]
-  rfl
+  (rfl)
 
 @[simp]
 theorem CategoryTheory.Iso.toWeilDeligneParameterIso_toWeilDeligneCatIso
@@ -292,4 +310,4 @@ theorem TauCeti.WeilDeligneParameter.Iso.toWeilDeligneCatIso_toWeilDeligneParame
   -- `Iso.toHom` is not exposed, so rewrite with its public lemma before unfolding this file's
   -- definitions by `rfl`.
   rw [WeilDeligneParameter.Iso.coe_toLinearEquiv f, ← WeilDeligneParameter.Iso.coe_toHom f]
-  rfl
+  (rfl)
