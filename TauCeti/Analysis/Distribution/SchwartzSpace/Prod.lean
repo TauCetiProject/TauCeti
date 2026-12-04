@@ -32,6 +32,9 @@ estimate from `D × E` to `E` by testing it against `ψ ⊗ u` with `ψ` a fixed
 
 * `SchwartzMap.prodSMul`: the Schwartz function `(t, x) ↦ ψ t • u x`.
 * `SchwartzMap.prodSMulCLM`: `u ↦ ψ ⊗ u` for a fixed `ψ`, as a continuous linear map.
+* `SchwartzMap.prodSMul_eq_compCLMOfContinuousLinearEquiv_prodComm`: `ψ ⊗ u` is `u ⊗ ψ` composed
+  with the swap `D × E ≃ E × D`.
+* `SchwartzMap.prodSMulRightCLM`: `ψ ↦ ψ ⊗ u` for a fixed `u`, as a continuous linear map.
 * `SchwartzMap.lineDerivOp_prodSMul`: `∂_{(s, a)} (ψ ⊗ u) = (∂_s ψ) ⊗ u + ψ ⊗ ∂_a u`.
 * `SchwartzMap.piProd`: the Schwartz function `u ↦ ∏ᵢ φ i (u i)` on `ι → E`.
 -/
@@ -56,8 +59,8 @@ private theorem norm_pow_mul_norm_iteratedFDeriv_smul_le (ψ : 𝓢(D, 𝕜)) (u
     (z : D × E) :
     ‖z‖ ^ k * ‖iteratedFDeriv ℝ m (fun z : D × E => ψ z.1 • u z.2) z‖ ≤
       ∑ i ∈ Finset.range (m + 1), (m.choose i : ℝ) *
-        (SchwartzMap.seminorm ℝ k i ψ * SchwartzMap.seminorm ℝ 0 (m - i) u +
-          SchwartzMap.seminorm ℝ 0 i ψ * SchwartzMap.seminorm ℝ k (m - i) u) := by
+        (SchwartzMap.seminorm 𝕜 k i ψ * SchwartzMap.seminorm 𝕜 0 (m - i) u +
+          SchwartzMap.seminorm 𝕜 0 i ψ * SchwartzMap.seminorm 𝕜 k (m - i) u) := by
   have hψ := (ψ.smooth ⊤).comp (ContinuousLinearMap.fst ℝ D E).contDiff
   have hu := (u.smooth ⊤).comp (ContinuousLinearMap.snd ℝ D E).contDiff
   -- The Leibniz rule, and `‖(t, x)‖ ^ k ≤ ‖t‖ ^ k + ‖x‖ ^ k` for the sup norm.
@@ -75,8 +78,8 @@ private theorem norm_pow_mul_norm_iteratedFDeriv_smul_le (ψ : 𝓢(D, 𝕜)) (u
         mul_le_mul_of_nonneg_left (norm_iteratedFDeriv_smul_le hψ hu z
           (by exact_mod_cast le_top)) (by positivity)
     _ ≤ ∑ i ∈ Finset.range (m + 1), (m.choose i : ℝ) *
-          (SchwartzMap.seminorm ℝ k i ψ * SchwartzMap.seminorm ℝ 0 (m - i) u +
-            SchwartzMap.seminorm ℝ 0 i ψ * SchwartzMap.seminorm ℝ k (m - i) u) := by
+          (SchwartzMap.seminorm 𝕜 k i ψ * SchwartzMap.seminorm 𝕜 0 (m - i) u +
+            SchwartzMap.seminorm 𝕜 0 i ψ * SchwartzMap.seminorm 𝕜 k (m - i) u) := by
       rw [Finset.mul_sum]
       refine Finset.sum_le_sum fun i _ => ?_
       -- The projections have norm at most one.
@@ -86,10 +89,10 @@ private theorem norm_pow_mul_norm_iteratedFDeriv_smul_le (ψ : 𝓢(D, 𝕜)) (u
       have h₂ := ((ContinuousLinearMap.snd ℝ D E).norm_iteratedFDeriv_comp_right_le (u.smooth ⊤) z
         (i := m - i) (WithTop.coe_le_coe.2 le_top)).trans (mul_le_of_le_one_right (norm_nonneg _)
           (pow_le_one₀ (norm_nonneg _) (ContinuousLinearMap.norm_snd_le ℝ D E)))
-      have a₁ := ψ.le_seminorm ℝ k i z.1
-      have a₂ := ψ.le_seminorm ℝ 0 i z.1
-      have b₁ := u.le_seminorm ℝ 0 (m - i) z.2
-      have b₂ := u.le_seminorm ℝ k (m - i) z.2
+      have a₁ := ψ.le_seminorm 𝕜 k i z.1
+      have a₂ := ψ.le_seminorm 𝕜 0 i z.1
+      have b₁ := u.le_seminorm 𝕜 0 (m - i) z.2
+      have b₂ := u.le_seminorm 𝕜 k (m - i) z.2
       simp only [pow_zero, one_mul] at a₂ b₁
       calc ‖z‖ ^ k * ((m.choose i : ℝ) *
             ‖iteratedFDeriv ℝ i (ψ ∘ ContinuousLinearMap.fst ℝ D E) z‖ *
@@ -157,23 +160,23 @@ theorem prodSMul_smul {𝕜' : Type*} [NormedField 𝕜'] [NormedSpace 𝕜' F] 
 
 /-- The tensor product `u ↦ ψ ⊗ u` with a fixed `𝕜`-valued Schwartz function `ψ` on `D`, as a
 continuous linear map `𝓢(E, F) → 𝓢(D × E, F)`. -/
-def prodSMulCLM (ψ : 𝓢(D, 𝕜)) : 𝓢(E, F) →L[ℝ] 𝓢(D × E, F) :=
+def prodSMulCLM (ψ : 𝓢(D, 𝕜)) : 𝓢(E, F) →L[𝕜] 𝓢(D × E, F) :=
   mkCLM (fun u z ↦ ψ z.1 • u z.2) (fun u v z ↦ by simp [smul_add])
-    (fun a u z ↦ by simp [smul_comm (ψ z.1) a]) (fun u ↦ (prodSMul ψ u).smooth ⊤) fun n ↦ by
+    (fun a u z ↦ by simp [smul_smul, mul_comm]) (fun u ↦ (prodSMul ψ u).smooth ⊤) fun n ↦ by
     refine ⟨Finset.Iic n, ∑ i ∈ Finset.range (n.2 + 1), (n.2.choose i : ℝ) *
-      (SchwartzMap.seminorm ℝ n.1 i ψ + SchwartzMap.seminorm ℝ 0 i ψ), by positivity,
+      (SchwartzMap.seminorm 𝕜 n.1 i ψ + SchwartzMap.seminorm 𝕜 0 i ψ), by positivity,
       fun u z ↦ (norm_pow_mul_norm_iteratedFDeriv_smul_le ψ u n.1 n.2 z).trans ?_⟩
-    set S := (Finset.Iic n).sup (schwartzSeminormFamily ℝ E F) u
-    have hS (j l : ℕ) (hj : j ≤ n.1) (hl : l ≤ n.2) : SchwartzMap.seminorm ℝ j l u ≤ S :=
-      Seminorm.le_finset_sup_apply (p := schwartzSeminormFamily ℝ E F) (i := (j, l))
+    set S := (Finset.Iic n).sup (schwartzSeminormFamily 𝕜 E F) u
+    have hS (j l : ℕ) (hj : j ≤ n.1) (hl : l ≤ n.2) : SchwartzMap.seminorm 𝕜 j l u ≤ S :=
+      Seminorm.le_finset_sup_apply (p := schwartzSeminormFamily 𝕜 E F) (i := (j, l))
         (Finset.mem_Iic.2 (Prod.mk_le_mk.2 ⟨hj, hl⟩))
     rw [Finset.sum_mul]
     refine Finset.sum_le_sum fun i _ ↦ ?_
     calc (n.2.choose i : ℝ) *
-          (SchwartzMap.seminorm ℝ n.1 i ψ * SchwartzMap.seminorm ℝ 0 (n.2 - i) u +
-            SchwartzMap.seminorm ℝ 0 i ψ * SchwartzMap.seminorm ℝ n.1 (n.2 - i) u)
+          (SchwartzMap.seminorm 𝕜 n.1 i ψ * SchwartzMap.seminorm 𝕜 0 (n.2 - i) u +
+            SchwartzMap.seminorm 𝕜 0 i ψ * SchwartzMap.seminorm 𝕜 n.1 (n.2 - i) u)
         ≤ (n.2.choose i : ℝ) *
-          (SchwartzMap.seminorm ℝ n.1 i ψ * S + SchwartzMap.seminorm ℝ 0 i ψ * S) := by
+          (SchwartzMap.seminorm 𝕜 n.1 i ψ * S + SchwartzMap.seminorm 𝕜 0 i ψ * S) := by
           gcongr
           exacts [hS _ _ (Nat.zero_le _) (Nat.sub_le _ _), hS _ _ le_rfl (Nat.sub_le _ _)]
       _ = _ := by ring
@@ -181,6 +184,32 @@ def prodSMulCLM (ψ : 𝓢(D, 𝕜)) : 𝓢(E, F) →L[ℝ] 𝓢(D × E, F) :=
 @[simp]
 theorem prodSMulCLM_apply (ψ : 𝓢(D, 𝕜)) (u : 𝓢(E, F)) : prodSMulCLM ψ u = prodSMul ψ u :=
   (rfl)
+
+section RCLike
+
+variable {𝕂 : Type*} [RCLike 𝕂]
+
+/-- **Swapping the factors of a tensor product.** For `𝕂`-valued Schwartz functions, `ψ ⊗ u` is
+`u ⊗ ψ` read through the swap `D × E ≃ E × D`. -/
+theorem prodSMul_eq_compCLMOfContinuousLinearEquiv_prodComm (ψ : 𝓢(D, 𝕂)) (u : 𝓢(E, 𝕂)) :
+    prodSMul ψ u = compCLMOfContinuousLinearEquiv 𝕂 (ContinuousLinearEquiv.prodComm ℝ D E)
+      (prodSMul u ψ) := by
+  ext z
+  simp [mul_comm]
+
+/-- The tensor product `ψ ↦ ψ ⊗ u` with a fixed `𝕂`-valued Schwartz function `u` on `E`, as a
+continuous linear map `𝓢(D, 𝕂) → 𝓢(D × E, 𝕂)`. It is `prodSMulCLM u` followed by the swap
+`D × E ≃ E × D`. -/
+def prodSMulRightCLM (u : 𝓢(E, 𝕂)) : 𝓢(D, 𝕂) →L[𝕂] 𝓢(D × E, 𝕂) :=
+  (compCLMOfContinuousLinearEquiv 𝕂 (ContinuousLinearEquiv.prodComm ℝ D E)).comp (prodSMulCLM u)
+
+@[simp]
+theorem prodSMulRightCLM_apply (u : 𝓢(E, 𝕂)) (ψ : 𝓢(D, 𝕂)) :
+    prodSMulRightCLM u ψ = prodSMul ψ u := by
+  rw [prodSMul_eq_compCLMOfContinuousLinearEquiv_prodComm, prodSMulRightCLM,
+    ContinuousLinearMap.comp_apply, prodSMulCLM_apply]
+
+end RCLike
 
 /-- **Derivatives of a tensor product.** The directional derivative of `ψ ⊗ u` in the direction
 `(s, a)` is `(∂_s ψ) ⊗ u + ψ ⊗ ∂_a u`. -/

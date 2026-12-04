@@ -144,13 +144,16 @@ theorem adelePiSchwartzBruhat_linearMap_ext {G : Type*} [AddCommMonoid G] [Modul
     · rintro _ ⟨p, rfl⟩
       exact h p.1 p.2 g hg hgc
   | zero =>
-    change T₁ 0 = T₂ 0
-    rw [map_zero, map_zero]
+    rw [(Submodule.mk_eq_zero _ _).2 rfl, map_zero, map_zero]
   | add F₁ F₂ hF₁ hF₂ h₁ h₂ =>
-    change T₁ (⟨F₁, hF₁⟩ + ⟨F₂, hF₂⟩) = T₂ (⟨F₁, hF₁⟩ + ⟨F₂, hF₂⟩)
-    rw [map_add, map_add, h₁, h₂]
+    have hadd : (⟨F₁ + F₂, add_mem hF₁ hF₂⟩ : adelePiSchwartzBruhat K ι) =
+        ⟨F₁, hF₁⟩ + ⟨F₂, hF₂⟩ :=
+      Subtype.ext (Submodule.coe_add (⟨F₁, hF₁⟩ : adelePiSchwartzBruhat K ι) ⟨F₂, hF₂⟩).symm
+    rw [hadd, map_add, map_add, h₁, h₂]
   | smul c F hF h' =>
-    change T₁ (c • ⟨F, hF⟩) = T₂ (c • ⟨F, hF⟩)
-    rw [map_smul, map_smul, h']
+    have hsmul : (⟨c • F, Submodule.smul_mem _ c hF⟩ : adelePiSchwartzBruhat K ι) =
+        c • ⟨F, hF⟩ :=
+      Subtype.ext (Submodule.coe_smul c (⟨F, hF⟩ : adelePiSchwartzBruhat K ι)).symm
+    rw [hsmul, map_smul, map_smul, h']
 
 end TauCeti.GlobalNumberFields
