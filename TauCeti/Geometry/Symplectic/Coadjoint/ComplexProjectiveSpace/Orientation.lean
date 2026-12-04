@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Coadjoint.ComplexProjectiveSpace
-public import TauCeti.Geometry.Symplectic.Manifold.Orientation
+public import TauCeti.Geometry.Symplectic.Manifold.ComplexProjectiveSpace.Orientation
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 
 /-!
@@ -21,15 +21,12 @@ form orients the orbit by its symplectic orientation. This file computes that or
 than assuming that it is the complex orientation of `CPⁿ`: it is the complex orientation exactly
 when `n` is even.
 
-* **The Fubini–Study orientation.** The Fubini–Study form tames the complex structure of `CPⁿ`,
-  so its symplectic orientation is the complex orientation
-  (`TauCeti.ComplexProjectiveSpace.orientation_fubiniStudyForm`).
-* **The orientation of `σ`.** Multiplying a symplectic form on a manifold of dimension `2 n` by a
-  negative number multiplies its volume form by a number of sign `(-1)ⁿ`. So the symplectic
-  orientation of `σ = -2π ω_FS` is the complex orientation of `CPⁿ` when `n` is even
+* **The orientation of `σ`.** The symplectic orientation of `σ = -2π ω_FS` is the complex
+  orientation of `CPⁿ` when `n` is even
   (`TauCeti.ComplexProjectiveSpace.orientation_neg_two_pi_smul_fubiniStudyForm_of_even`) and its
   opposite when `n` is odd
-  (`TauCeti.ComplexProjectiveSpace.orientation_neg_two_pi_smul_fubiniStudyForm_of_odd`).
+  (`TauCeti.ComplexProjectiveSpace.orientation_neg_two_pi_smul_fubiniStudyForm_of_odd`), in
+  `TauCeti.Geometry.Symplectic.Manifold.ComplexProjectiveSpace.Orientation`.
 * **The orbit.** The orbit has dimension `2 n`
   (`TauCeti.ComplexProjectiveSpace.finrank_quotientModelSpace_stabilizer_unitaryGroupMomentMap`),
   and every smooth map from the orbit to `CPⁿ` pulling `σ` back to `ω_ν`, such as `Φ`, preserves
@@ -48,11 +45,8 @@ multiple of the Kähler form.
 
 ## Main results
 
-* `TauCeti.ComplexProjectiveSpace.orientation_fubiniStudyForm`: the symplectic orientation of
-  `ω_FS` is the complex orientation of `CPⁿ`.
-* `TauCeti.ComplexProjectiveSpace.orientation_neg_two_pi_smul_fubiniStudyForm_of_even`,
-  `TauCeti.ComplexProjectiveSpace.orientation_neg_two_pi_smul_fubiniStudyForm_of_odd`: the
-  symplectic orientation of `-2π ω_FS` is `(-1)ⁿ` times the complex orientation.
+* `TauCeti.ComplexProjectiveSpace.finrank_quotientModelSpace_stabilizer_unitaryGroupMomentMap`:
+  the coadjoint orbit through `⟨Π_x₀, ·⟩` has real dimension `2 n`.
 * `TauCeti.ComplexProjectiveSpace.isOrientationPreservingAt_complexManifoldOrientation_of_even`,
   `TauCeti.ComplexProjectiveSpace.isOrientationReversingAt_complexManifoldOrientation_of_odd`:
   the identification of the coadjoint orbit with `CPⁿ` preserves orientation from the KKS
@@ -78,42 +72,6 @@ namespace TauCeti
 namespace ComplexProjectiveSpace
 
 variable {n : ℕ}
-
-/-! ### The orientation of the Fubini–Study form -/
-
-variable (n) in
-/-- **The symplectic orientation of `ω_FS` is the complex orientation.** The Fubini–Study form
-tames the complex structure of `CPⁿ`, so its symplectic orientation is the complex orientation,
-which on the complex manifold `CPⁿ` is the canonical orientation
-`TauCeti.complexManifoldOrientation`. -/
-theorem orientation_fubiniStudyForm :
-    (isSymplectic_fubiniStudyForm (n := n)).isNondegenerate.orientation
-        (finrank_real_of_complex (Fin n → ℂ)) =
-      complexManifoldOrientation (Fin n → ℂ) (ComplexProjectiveSpace n) :=
-  ((compatible_fubiniStudyForm (n := n)).tames.orientation_eq _).trans
-    SmoothAlmostComplexStructure.orientation_ofComplexManifold
-
-/-- **The orientation of `-2π ω_FS` in even complex dimension.** For even `n`, the symplectic
-orientation of `-2π ω_FS` is the complex orientation of `CPⁿ`: its volume form `(-2π)ⁿ ω_FSⁿ` is
-a positive multiple of `ω_FSⁿ`. -/
-theorem orientation_neg_two_pi_smul_fubiniStudyForm_of_even (hn : Even n) :
-    ((isSymplectic_fubiniStudyForm (n := n)).isNondegenerate.smul (-(2 * Real.pi))
-          (by simp [Real.pi_ne_zero])).orientation (finrank_real_of_complex (Fin n → ℂ)) =
-      complexManifoldOrientation (Fin n → ℂ) (ComplexProjectiveSpace n) := by
-  rw [(isSymplectic_fubiniStudyForm (n := n)).isNondegenerate.orientation_smul_of_neg_of_even _
-      (by simp [Real.pi_pos]) (by simpa using hn),
-    orientation_fubiniStudyForm]
-
-/-- **The orientation of `-2π ω_FS` in odd complex dimension.** For odd `n`, the symplectic
-orientation of `-2π ω_FS` is the opposite of the complex orientation of `CPⁿ`: its volume form
-`(-2π)ⁿ ω_FSⁿ` is a negative multiple of `ω_FSⁿ`. -/
-theorem orientation_neg_two_pi_smul_fubiniStudyForm_of_odd (hn : Odd n) :
-    ((isSymplectic_fubiniStudyForm (n := n)).isNondegenerate.smul (-(2 * Real.pi))
-          (by simp [Real.pi_ne_zero])).orientation (finrank_real_of_complex (Fin n → ℂ)) =
-      -complexManifoldOrientation (Fin n → ℂ) (ComplexProjectiveSpace n) := by
-  rw [(isSymplectic_fubiniStudyForm (n := n)).isNondegenerate.orientation_smul_of_neg_of_odd _
-      (by simp [Real.pi_pos]) (by simpa using hn),
-    orientation_fubiniStudyForm]
 
 /-! ### The orientation of the coadjoint orbit -/
 

@@ -340,8 +340,7 @@ theorem orientation_smul_of_neg_of_even (hc : c < 0) (he : Even (k / 2)) :
     (hσ.smul c hc.ne).orientation hk = hσ.orientation hk :=
   Manifold.Orientation.ext fun x ↦ by
     rw [orientationAt_orientation, orientationAt_orientation, hσ.symplecticFormAt_smul c _ x]
-    exact ((hσ.symplecticFormAt x).orientation_rescale hc.ne hk).trans
-      (Module.Ray.units_smul_of_pos _ (by simpa using he.pow_pos hc.ne) _)
+    exact (hσ.symplecticFormAt x).orientation_rescale_of_neg_of_even hc he hk
 
 /-- **Negative rescaling in dimension `4 m + 2`.** For `c < 0`, the symplectic orientation of
 `c • σ` is the opposite of that of `σ` when half the dimension, `k / 2`, is odd: the volume form
@@ -351,8 +350,7 @@ theorem orientation_smul_of_neg_of_odd (hc : c < 0) (ho : Odd (k / 2)) :
   Manifold.Orientation.ext fun x ↦ by
     rw [orientationAt_orientation, Manifold.Orientation.orientationAt_neg,
       orientationAt_orientation, hσ.symplecticFormAt_smul c _ x]
-    exact ((hσ.symplecticFormAt x).orientation_rescale hc.ne hk).trans
-      (Module.Ray.units_smul_of_neg _ (by simpa using ho.pow_neg hc) _)
+    exact (hσ.symplecticFormAt x).orientation_rescale_of_neg_of_odd hc ho hk
 
 end Rescale
 
