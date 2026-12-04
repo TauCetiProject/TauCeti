@@ -11,7 +11,6 @@ public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.Data.Sum.Interval
 import Mathlib.Order.Fin.Tuple
 import Mathlib.Order.Interval.Finset.Fin
-import TauCeti.Data.Fintype.SumLex
 import TauCeti.Order.Sum.Order
 
 /-!
@@ -21,6 +20,8 @@ For an off-diagonal skew block matrix in lexicographic block order,
 `Matrix.pfaffian_fromBlocks_offDiagonal` gives the Pfaffian as
 `(-1) ^ (n * (n - 1) / 2) * det M`, where `M` is the upper-right block
 and `n = Fintype.card α` is its size.
+`Matrix.fromBlocks_offDiagonal_submatrix_of_eq_sumMap` identifies the blocks after
+restriction along maps that preserve the two summands.
 
 ## References
 
@@ -34,7 +35,33 @@ open Finset
 
 namespace Matrix
 
-variable {α R : Type*} [Fintype α] [LinearOrder α] [CommRing R]
+/-- Restricting a lexicographically indexed off-diagonal block matrix along a map that
+respects the summands restricts the upper-right block and preserves the negative transpose. -/
+theorem fromBlocks_offDiagonal_submatrix_of_eq_sumMap {ι κ ι₁ κ₁ S : Type*} [Zero S] [Neg S]
+    (M : Matrix ι κ S) {k : ι₁ ⊕ₗ κ₁ → ι ⊕ κ} {f : ι₁ → ι} {g : κ₁ → κ}
+    (hk : k = Sum.map f g ∘ ofLex) :
+    (fromBlocks 0 M (-Mᵀ) 0).submatrix k k =
+      (fromBlocks 0 (M.submatrix f g) (-(M.submatrix f g)ᵀ) 0).submatrix ofLex ofLex := by
+  rw [hk, ← submatrix_submatrix, fromBlocks_submatrix_sumMap]
+  simp only [submatrix_zero, submatrix_neg, Pi.zero_apply, Pi.neg_apply, transpose_submatrix]
+
+/-- The expansion indices after deleting the first left index split into the left tail
+and the entire right block. -/
+private theorem sum_lex_ne_inl_zero {n : ℕ} {S : Type*} [AddCommMonoid S]
+    (f : {x : Fin (n + 1) ⊕ₗ Fin (n + 1) // x ≠ toLex (Sum.inl 0)} → S) :
+    ∑ x, f x = (∑ i : {i : Fin (n + 1) // i ≠ 0},
+        f ⟨toLex (Sum.inl i.val), by simpa using i.property⟩) +
+      ∑ j : Fin (n + 1), f ⟨toLex (Sum.inr j), by simp⟩ := by
+  let e : ({i : Fin (n + 1) // i ≠ 0} ⊕ Fin (n + 1)) ≃
+      {x : Fin (n + 1) ⊕ₗ Fin (n + 1) // x ≠ toLex (Sum.inl 0)} :=
+    ((Equiv.subtypeEquivRight fun _ ↦ by simp).sumCongr
+      (Equiv.subtypeUnivEquiv fun _ ↦ by simp).symm).trans
+        (toLex.trans OrderIso.subtypeSumLex.symm.toEquiv)
+  rw [← e.sum_comp f, Fintype.sum_sum_type]
+  simp only [e, Equiv.trans_apply, Equiv.sumCongr_apply, Sum.map_inl, Sum.map_inr,
+    OrderIso.coe_toEquiv, OrderIso.subtypeSumLex_symm_apply_inl,
+    OrderIso.subtypeSumLex_symm_apply_inr, Equiv.subtypeEquivRight_apply,
+    Equiv.subtypeUnivEquiv_symm_apply]
 
 /-- Removing the first left index and a right index from the lexicographic block order
 gives the block order on the two remaining copies of `Fin n`. -/
@@ -52,6 +79,21 @@ private def offDiagonalMinorOrderIso {n : ℕ} (j : Fin (n + 1)) :
   exact (((finSuccAboveOrderIso 0).trans left).sumLexCongr
     ((finSuccAboveOrderIso j).trans right)).trans OrderIso.subtypeSumLex.symm
 
+/-- On indices, `offDiagonalMinorOrderIso` skips the first left index and the right index `j`. -/
+@[simp]
+private theorem offDiagonalMinorOrderIso_apply {n : ℕ} (j : Fin (n + 1)) (x : Fin n ⊕ₗ Fin n) :
+    (offDiagonalMinorOrderIso j x).val = toLex (Sum.map Fin.succ j.succAbove (ofLex x)) := by
+  rw [offDiagonalMinorOrderIso]
+  obtain ⟨i | i, rfl⟩ := toLex.surjective x <;>
+    simp only [OrderIso.trans_apply, OrderIso.sumLexCongr_apply,
+      OrderIso.subtypeSumLex_symm_apply_inl, OrderIso.subtypeSumLex_symm_apply_inr,
+      finSuccAboveOrderIso_apply, ofLex_toLex, Sum.map_inl, Sum.map_inr,
+      Fin.succAbove_zero_apply] <;>
+    rw [← OrderIso.coe_toEquiv] <;>
+    simp only [Equiv.subtypeEquivRight_apply]
+
+variable {α R : Type*} [Fintype α] [LinearOrder α] [CommRing R]
+
 /-- Expanding the Pfaffian along the first left row leaves only right partners, with the
 same minors as in the determinant expansion and an extra factor of `(-1) ^ n`. -/
 private theorem pfaffian_fromBlocks_offDiagonal_succ {n : ℕ}
@@ -65,7 +107,8 @@ private theorem pfaffian_fromBlocks_offDiagonal_succ {n : ℕ}
   have hbot : IsBot (toLex (Sum.inl 0) : Fin (n + 1) ⊕ₗ Fin (n + 1)) := by
     rw [← (bot_eq_zero : (⊥ : Fin (n + 1)) = 0), Sum.Lex.inl_bot]
     exact isBot_bot
-  rw [pfaffian_eq_sum_mul_pfaffian_submatrix A hbot, Fintype.sum_lex_ne_inl (β := Fin (n + 1)) 0]
+  rw [pfaffian_eq_sum_mul_pfaffian_submatrix A hbot]
+  refine (sum_lex_ne_inl_zero (n := n) _).trans ?_
   simp only [A, submatrix_apply, ofLex_toLex, fromBlocks_apply₁₁, Matrix.zero_apply, mul_zero,
     zero_mul, sum_const_zero, zero_add]
   refine sum_congr rfl fun j _ ↦ ?_
@@ -78,17 +121,10 @@ private theorem pfaffian_fromBlocks_offDiagonal_succ {n : ℕ}
     have hmap : (ofLex ∘ Subtype.val) ∘ offDiagonalMinorOrderIso j =
         Sum.map Fin.succ j.succAbove ∘ ofLex := by
       funext x
-      obtain ⟨i | i, rfl⟩ := toLex.surjective x <;>
-        simp only [Function.comp_apply, offDiagonalMinorOrderIso, OrderIso.trans_apply,
-          OrderIso.sumLexCongr_apply, OrderIso.subtypeSumLex_symm_apply_inl,
-          OrderIso.subtypeSumLex_symm_apply_inr, finSuccAboveOrderIso_apply, ofLex_toLex,
-          Sum.map_inl, Sum.map_inr, Fin.succAbove_zero_apply]
-      -- The remaining subtype equivalences change only the membership proof.
-      all_goals rfl
+      simp only [Function.comp_apply, offDiagonalMinorOrderIso_apply, ofLex_toLex]
     rw [← pfaffian_submatrix_orderIso _ (offDiagonalMinorOrderIso j)]
     simp only [A, submatrix_submatrix]
-    rw [hmap, ← submatrix_submatrix, fromBlocks_submatrix_sumMap]
-    simp only [N, submatrix_zero, submatrix_neg, Pi.zero_apply, Pi.neg_apply, transpose_submatrix]
+    rw [fromBlocks_offDiagonal_submatrix_of_eq_sumMap M hmap]
   have hcard : #{x : Fin (n + 1) ⊕ₗ Fin (n + 1) |
       toLex (Sum.inl 0) < x ∧ x < toLex (Sum.inr j)} = n + (j : ℕ) := by
     -- Split the interval into the left tail and the right initial segment, then count each.
@@ -126,8 +162,7 @@ theorem pfaffian_fromBlocks_offDiagonal (M : Matrix α α R) :
     have hmap : ofLex ∘ e.sumLexCongr e = Sum.map e e ∘ ofLex := by
       funext x
       simp only [Function.comp_apply, OrderIso.sumLexCongr_apply, ofLex_toLex]
-    rw [submatrix_submatrix, hmap, ← submatrix_submatrix, fromBlocks_submatrix_sumMap]
-    simp only [submatrix_zero, submatrix_neg, Pi.zero_apply, Pi.neg_apply, transpose_submatrix]
+    rw [submatrix_submatrix, fromBlocks_offDiagonal_submatrix_of_eq_sumMap M hmap]
   rw [← pfaffian_submatrix_orderIso _ (e.sumLexCongr e), hblock, fin_formula,
     Nat.choose_two_right]
   exact congrArg (_ * ·) (det_submatrix_equiv_self e.toEquiv M)
