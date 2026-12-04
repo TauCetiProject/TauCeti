@@ -91,9 +91,10 @@ theorem toLinearMap_quotientKerToRange (f : Hom B C) :
   apply LinearMap.ext
   intro x
   apply Subtype.ext
-  simp only [LinearMap.comp_apply, Hom.coe_toLinearMap, quotientKerToRange,
-    quotientLift_mkQ, coe_rangeRestrict_apply, LinearEquiv.coe_toLinearMap,
-    Submodule.mkQ_apply, LinearMap.quotKerEquivRange_apply_mk]
+  simp only [LinearMap.comp_apply, Hom.coe_toLinearMap]
+  rw [quotientKerToRange, quotientLift_mkQ]
+  simp only [coe_rangeRestrict_apply, LinearEquiv.coe_toLinearMap,
+    Submodule.mkQ_apply, LinearMap.quotKerEquivRange_apply_mk, Hom.coe_toLinearMap]
 
 /-- Kernel descent acts by the canonical quotient-kernel/range linear equivalence. -/
 @[simp]
