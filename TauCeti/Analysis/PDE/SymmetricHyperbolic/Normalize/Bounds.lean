@@ -59,9 +59,8 @@ private theorem invSqrtA0_mem_smoothBoundedDerivatives (S : LinearSystem n N)
         C) :
     (fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ of.symm (S.invSqrtA0 p.1 p.2)) ∈
       smoothBoundedDerivatives ℝ (ℝ × EuclideanSpace ℝ (Fin n)) (Fin N → Fin N → ℝ) := by
-  have hpos (t : ℝ) (x : EuclideanSpace ℝ (Fin n)) : (S.A0 t x).PosDef := by
-    simpa only [sub_add_cancel] using Matrix.PosDef.posSemidef_add (Matrix.le_iff.1 (hlower t x))
-      (Matrix.PosDef.one.smul hc)
+  have hpos (t : ℝ) (x : EuclideanSpace ℝ (Fin n)) : (S.A0 t x).PosDef :=
+    (Matrix.PosDef.one.smul hc).of_le (hlower t x)
   refine (mem_smoothBoundedDerivatives _ _ _).2
     ⟨contDiff_pi.2 fun a ↦ contDiff_pi.2 fun b ↦ ?_, fun m ↦ ?_⟩
   · simpa [LinearSystem.invSqrtA0_def] using
