@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Dynamics.HardSphere.TwoBody.Map
 public import TauCeti.Dynamics.HardSphere.TwoBody.Collision.Differential
-public import TauCeti.LinearAlgebra.Prod
+import TauCeti.LinearAlgebra.Prod
 import TauCeti.Analysis.InnerProductSpace.Reflection
 
 /-!
@@ -29,14 +29,14 @@ Where the reduced discriminant `D` is positive, `C` is smooth
 term depending only on `w`; so, after the shears `(da, du) ↦ (w, du)` and
 `(dY, dU') ↦ (dY + τ dU', dU')` of determinant `1`, the derivative is block triangular with
 diagonal blocks `R_q`, `R_q`, of determinant `(det R_q)² = 1`
-(`TauCeti.HardSphere.det_eq_one_of_add_smul_eq_reflection`).
+(`LinearMap.det_eq_one_of_add_smul_eq_of_involutive`). The derivative itself, in terms of those of
+`q` and `τ`, is `TauCeti.HardSphere.fderiv_collisionMap_apply`.
 
 ## References
 
 * I. Gallagher, L. Saint-Raymond, B. Texier, *From Newton to Boltzmann: hard spheres and
   short-range potentials*, Zurich Lectures in Advanced Mathematics, EMS 2013; arXiv:1208.5753v2,
-  p. 28 (the unit Jacobian of the two-body map, as cited by the HardSphereDynamicsAndKineticLimits
-  roadmap, §4.3).
+  p. 28 (the unit Jacobian of the two-body map).
 -/
 
 public section
@@ -47,35 +47,6 @@ open Filter ContinuousLinearMap
 open scoped InnerProductSpace Topology
 
 namespace TauCeti.HardSphere
-
-/-! ### Determinants of maps conjugate to a block triangular map by shears -/
-
-section Determinant
-
-variable {V : Type*} [AddCommGroup V] [Module ℝ V] [Module.Finite ℝ V]
-
-/-- **The shear determinant argument.** Let `R` be a linear involution, `τ` a scalar, and `L` a
-linear endomorphism of `V × V` such that, with `w = v₁ + τ v₂`, `(L v)₁ + τ (L v)₂ = R w` and
-`(L v)₂ = R v₂ + K w` for a linear map `K`. Then `det L = 1`. -/
-theorem det_eq_one_of_add_smul_eq_reflection (R : V ≃ₗ[ℝ] V) (hR : ∀ x, R (R x) = x) (τ : ℝ)
-    (K : V →ₗ[ℝ] V) (L : (V × V) →ₗ[ℝ] (V × V))
-    (h₁ : ∀ v, (L v).1 + τ • (L v).2 = R (v.1 + τ • v.2))
-    (h₂ : ∀ v, (L v).2 = R v.2 + K (v.1 + τ • v.2)) :
-    LinearMap.det L = 1 := by
-  set S := (τ • LinearMap.id : V →ₗ[ℝ] V).shear
-  have hcomm : (S : (V × V) →ₗ[ℝ] (V × V)) ∘ₗ L =
-      (R.skewProd R K : (V × V) →ₗ[ℝ] (V × V)) ∘ₗ (S : (V × V) →ₗ[ℝ] (V × V)) := by
-    refine LinearMap.ext fun v ↦ Prod.ext ?_ ?_
-    · simp [S, LinearEquiv.skewProd_apply, h₁]
-    · simp [S, LinearEquiv.skewProd_apply, h₂]
-  have hdet := congrArg LinearMap.det hcomm
-  rw [LinearMap.det_comp, LinearMap.det_comp, LinearMap.det_coe_shear, one_mul, mul_one,
-    ← LinearEquiv.coe_det, LinearEquiv.det_skewProd] at hdet
-  rw [hdet, ← LinearEquiv.det_trans,
-    show R.trans R = LinearEquiv.refl ℝ V from LinearEquiv.ext hR, LinearEquiv.det_refl,
-    Units.val_one]
-
-end Determinant
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
@@ -120,65 +91,65 @@ theorem contDiffOn_collisionMap {n : WithTop ℕ∞} (ε : ℝ) :
     ContDiffOn ℝ n (collisionMap ε) {p : E × E | 0 < collisionDiscriminant ε p.1 p.2} := by
   intro p hp
   refine (ContDiffAt.congr_of_eventuallyEq ?_ (collisionMap_eventuallyEq hp)).contDiffWithinAt
-  have hq := (contDiffOn_collisionPoint (n := n) ε).contDiffAt
-    ((isOpen_lt continuous_const (contDiff_collisionDiscriminant (n := 0) ε).continuous).mem_nhds
-      hp)
-  have hτ := (contDiffOn_collisionTime (n := n) ε).contDiffAt
-    ((isOpen_lt continuous_const (contDiff_collisionDiscriminant (n := 0) ε).continuous).mem_nhds
-      hp)
+  have hmem :=
+    (isOpen_lt continuous_const (contDiff_collisionDiscriminant (n := 0) ε).continuous).mem_nhds hp
+  have hq := (contDiffOn_collisionPoint (n := n) ε).contDiffAt hmem
+  have hτ := (contDiffOn_collisionTime (n := n) ε).contDiffAt hmem
   have hU : ContDiffAt ℝ n (fun z : E × E ↦ z.2 - (2 / ε ^ 2 * ⟪collisionPoint ε z.1 z.2, z.2⟫_ℝ)
       • collisionPoint ε z.1 z.2) p :=
     contDiffAt_snd.sub ((contDiffAt_const.mul (hq.inner ℝ contDiffAt_snd)).smul hq)
   exact (hq.sub (hτ.smul hU)).prodMk hU
 
+/-- **The derivative of the collision map**, where the reduced discriminant is positive, in terms
+of the derivatives `dq` of the contact point and `dτ` of the collision time: with
+`U = R_q u = u - (2 / ε²) ⟪q, u⟫ q`, it is `(dq - dτ U - τ dU, dU)` where `dU` is the derivative of
+`U`. -/
+theorem fderiv_collisionMap_apply {ε : ℝ} {p : E × E} (hD : 0 < collisionDiscriminant ε p.1 p.2)
+    (v : E × E) :
+    let τ := collisionTime ε p.1 p.2
+    let q := collisionPoint ε p.1 p.2
+    let dq := fderiv ℝ (fun z : E × E ↦ collisionPoint ε z.1 z.2) p v
+    let dτ := fderiv ℝ (fun z : E × E ↦ collisionTime ε z.1 z.2) p v
+    let dU := v.2 - (2 / ε ^ 2) • ((⟪dq, p.2⟫_ℝ + ⟪q, v.2⟫_ℝ) • q + ⟪q, p.2⟫_ℝ • dq)
+    fderiv ℝ (collisionMap ε) p v = (dq - dτ • (collisionMap ε p).2 - τ • dU, dU) := by
+  have hQ := (hasFDerivAt_collisionPoint hD).differentiableAt.hasFDerivAt
+  have hT := (hasFDerivAt_collisionTime hD).differentiableAt.hasFDerivAt
+  have hc := HasFDerivAt.const_mul (HasFDerivAt.inner ℝ hQ hasFDerivAt_snd) (2 / ε ^ 2)
+  have hU := hasFDerivAt_snd.sub (hc.smul hQ)
+  have hC := ((hQ.sub (hT.smul hU)).prodMk hU).congr_of_eventuallyEq (collisionMap_eventuallyEq hD)
+  rw [hC.fderiv, (collisionMap_eventuallyEq hD).self_of_nhds]
+  ext <;> simp only [Pi.sub_apply, Pi.smul_apply', ContinuousLinearMap.prod_apply, sub_apply,
+    add_apply, smul_apply, coe_snd', smulRight_apply, comp_apply, fderivInnerCLM_apply, smul_eq_mul,
+    smul_add, sub_right_inj] <;> module
+
 /-- **The collision map has unit Jacobian**: where the reduced discriminant is positive, the
 derivative of `C` has determinant `1`. -/
-theorem det_fderiv_collisionMap [FiniteDimensional ℝ E] {ε : ℝ} {p : E × E}
+theorem det_fderiv_collisionMap {ε : ℝ} {p : E × E}
     (hD : 0 < collisionDiscriminant ε p.1 p.2) :
     LinearMap.det (fderiv ℝ (collisionMap ε) p : (E × E) →ₗ[ℝ] (E × E)) = 1 := by
   have hu : p.2 ≠ 0 := ne_zero_of_collisionDiscriminant_pos hD
   have hqu : ⟪collisionPoint ε p.1 p.2, p.2⟫_ℝ ≠ 0 :=
     ((inner_collisionPoint_velocity_lt_zero_iff hu).2 hD).ne
   have hn : ‖collisionPoint ε p.1 p.2‖ ^ 2 = ε ^ 2 := norm_sq_collisionPoint hu hD.le
-  have hQ := hasFDerivAt_collisionPoint hD
-  have hT := hasFDerivAt_collisionTime hD
-  have hc := HasFDerivAt.const_mul (HasFDerivAt.inner ℝ hQ hasFDerivAt_snd) (2 / ε ^ 2)
-  have hU := hasFDerivAt_snd.sub (hc.smul hQ)
-  have hC := ((hQ.sub (hT.smul hU)).prodMk hU).congr_of_eventuallyEq (collisionMap_eventuallyEq hD)
-  rw [hC.fderiv]
   let G : E →ₗ[ℝ] E := LinearMap.id +
     ((-(⟪collisionPoint ε p.1 p.2, p.2⟫_ℝ)⁻¹) • innerₛₗ ℝ (collisionPoint ε p.1 p.2)).smulRight p.2
   let K : E →ₗ[ℝ] E :=
     -(((2 / ε ^ 2) • (innerₛₗ ℝ p.2 ∘ₗ G)).smulRight (collisionPoint ε p.1 p.2) +
       (2 / ε ^ 2 * ⟪collisionPoint ε p.1 p.2, p.2⟫_ℝ) • G)
-  refine det_eq_one_of_add_smul_eq_reflection
+  refine LinearMap.det_eq_one_of_add_smul_eq_of_involutive
     (ℝ ∙ collisionPoint ε p.1 p.2)ᗮ.reflection.toLinearEquiv
     (fun x ↦ Submodule.reflection_reflection _ x) (collisionTime ε p.1 p.2) K _
-    (fun v ↦ ?_) (fun v ↦ ?_)
-  · simp only [comp_add, comp_smulₛₗ, RingHom.id_apply, smul_add, neg_smul, Pi.sub_apply,
-      Pi.smul_apply', coe_prod, toLinearMap_sub, toLinearMap_add, coe_fst, toLinearMap_smul,
-      coe_snd, coe_smulRight, toLinearMap_neg, toLinearMap_comp, toLinearMap_innerSL_apply,
-      LinearMap.prod_apply, Function.prod_apply, LinearMap.sub_apply, LinearMap.add_apply,
-      LinearMap.fst_apply, LinearMap.smul_apply, LinearMap.snd_apply, LinearMap.coe_smulRight,
-      LinearMap.neg_apply, LinearMap.coe_comp, coe_innerₛₗ_apply, LinearMap.coe_fst,
-      Function.comp_apply, smul_eq_mul, LinearMap.coe_snd, coe_coe, LinearMap.coe_add,
-      LinearMap.coe_smul, Pi.add_apply, Pi.smul_apply, fderivInnerCLM_apply,
-      LinearIsometryEquiv.coe_toLinearEquiv, reflection_orthogonal_singleton_apply_div_norm_sq,
-      inner_add_right, inner_smul_right, hn]
+    (fun v ↦ ?_) (fun v ↦ ?_) <;>
+  · simp only [coe_coe, LinearIsometryEquiv.coe_toLinearEquiv, fderiv_collisionMap_apply hD,
+      fderiv_collisionPoint_apply hD, fderiv_collisionTime_apply hD, collisionMap_def,
+      reflection_orthogonal_singleton_apply_div_norm_sq, hn, inner_add_left, inner_add_right,
+      inner_smul_left, inner_smul_right, inner_neg_right, real_inner_comm p.2 v.1,
+      real_inner_comm p.2 v.2, conj_trivial, map_div₀, inner_self_eq_norm_sq_to_K,
+      RCLike.ofReal_real_eq_id, id_eq, smul_add, smul_neg, neg_smul, neg_neg, neg_add_rev,
+      sub_sub_cancel, sub_add_cancel, smul_eq_mul, Function.comp_apply, Pi.add_apply,
+      LinearMap.add_apply, LinearMap.neg_apply, LinearMap.smul_apply, LinearMap.coe_smulRight,
+      LinearMap.id_coe, LinearMap.coe_comp, LinearMap.coe_add, innerₛₗ_apply_apply,
+      coe_innerₛₗ_apply, K, G]
     match_scalars <;> field_simp <;> ring
-  · simp only [comp_add, comp_smulₛₗ, RingHom.id_apply, smul_add, neg_smul, Pi.sub_apply,
-      Pi.smul_apply', coe_prod, toLinearMap_sub, toLinearMap_add, coe_fst, toLinearMap_smul,
-      coe_snd, coe_smulRight, toLinearMap_neg, toLinearMap_comp, toLinearMap_innerSL_apply,
-      LinearMap.prod_apply, Function.prod_apply, LinearMap.sub_apply, LinearMap.add_apply,
-      LinearMap.fst_apply, LinearMap.smul_apply, LinearMap.snd_apply, LinearMap.coe_smulRight,
-      LinearMap.neg_apply, LinearMap.coe_comp, coe_innerₛₗ_apply, LinearMap.coe_fst,
-      Function.comp_apply, smul_eq_mul, LinearMap.coe_snd, coe_coe, LinearMap.coe_add,
-      LinearMap.coe_smul, Pi.add_apply, Pi.smul_apply, fderivInnerCLM_apply, inner_add_left,
-      inner_smul_left, conj_trivial, inner_self_eq_norm_sq_to_K, RCLike.ofReal_real_eq_id, id_eq,
-      LinearIsometryEquiv.coe_toLinearEquiv, reflection_orthogonal_singleton_apply_div_norm_sq, hn,
-      neg_add_rev, innerₛₗ_apply_apply, inner_add_right, inner_smul_right, smul_neg, neg_neg,
-      LinearMap.id_coe, inner_neg_right, K, G]
-    match_scalars <;> (try simp only [real_inner_comm p.2 v.1, real_inner_comm p.2 v.2]) <;>
-      field_simp <;> ring
 
 end TauCeti.HardSphere

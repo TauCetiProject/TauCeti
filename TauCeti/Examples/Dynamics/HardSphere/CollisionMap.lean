@@ -16,8 +16,7 @@ For a unit vector `e`, diameter `ε = 1`, relative position `a = 2e` and relativ
 is `C(a, u) = (0, e)` (`TauCeti.Examples.HardSphere.collisionMap_headOn`). Moving freely for time
 `3` gives `S_3 C(a, u) = (3e, e)`, which is the two-body map `B_3(a, u)`
 (`TauCeti.Examples.HardSphere.twoBodyMap_headOn`). In `ℝ²` with `e = (1, 0)`:
-`C((2, 0), (−1, 0)) = (0, (1, 0))` and `B_3((2, 0), (−1, 0)) = ((3, 0), (1, 0))`, the roadmap's
-Check.
+`C((2, 0), (−1, 0)) = (0, (1, 0))` and `B_3((2, 0), (−1, 0)) = ((3, 0), (1, 0))`.
 
 **Non-example.** Reflecting the velocity alone, `(a, u) ↦ (a, R_q u)` with `q ≠ 0` frozen, has
 determinant `−1` (`TauCeti.Examples.HardSphere.det_prodMap_id_reflection`): the position correction
@@ -54,9 +53,7 @@ theorem collisionPoint_headOn (he : ‖e‖ = 1) : collisionPoint 1 ((2 : ℝ) �
 /-- **Check: the collision map of the head-on collision** is `C(2e, −e) = (0, e)`. -/
 theorem collisionMap_headOn (he : ‖e‖ = 1) : collisionMap 1 ((2 : ℝ) • e, -e) = (0, e) := by
   have hR : (ℝ ∙ e)ᗮ.reflection (-e) = e := by
-    rw [reflection_orthogonal_singleton_apply he]
-    simp [he]
-    module
+    rw [map_neg, Submodule.reflection_orthogonalComplement_singleton_eq_neg, neg_neg]
   rw [collisionMap_def]
   simp only [collisionPoint_headOn he, collisionTime_headOn he, hR, one_smul]
   ext <;> simp
