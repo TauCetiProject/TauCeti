@@ -34,21 +34,26 @@ variable {Γ Γ' : Subgroup (GL (Fin 2) ℝ)} {k : ℤ}
 variable {F : Type*} [FunLike F ℍ ℂ] [ModularFormClass F Γ k]
 
 /-- A form is self-dual if its translate by the reflection agrees with it as a function. -/
-@[expose] def IsSelfDual (f : F) : Prop := ⇑(ModularForm.translate f J) = ⇑f
+def IsSelfDual (f : F) : Prop := ⇑(ModularForm.translate f J) = ⇑f
+
+/-- Self-duality is equality with the translated form as functions on the upper half-plane. -/
+theorem isSelfDual_iff_translate_eq (f : F) :
+    IsSelfDual f ↔ ⇑(ModularForm.translate f J) = ⇑f := Iff.rfl
 
 /-- Restricting to a subgroup preserves and reflects self-duality. -/
 @[simp] theorem isSelfDual_restrict_iff (h : Γ' ≤ Γ) (f : ModularForm Γ k) :
-    IsSelfDual (ModularForm.restrict h f) ↔ IsSelfDual f := Iff.rfl
+    IsSelfDual (ModularForm.restrict h f) ↔ IsSelfDual f := by
+  simp only [isSelfDual_iff_translate_eq, ModularForm.coe_translate, ModularForm.coe_restrict]
 
 /-- Self-duality is equivalent to the reality of all coefficients at a positive strict period. -/
 theorem isSelfDual_iff_forall_im_coeff_eq_zero (f : F) {h : ℝ} (hh : 0 < h)
     (hΓ : h ∈ Γ.strictPeriods) :
     IsSelfDual f ↔ ∀ n : ℕ, ((qExpansion h f).coeff n).im = 0 := by
-  rw [IsSelfDual, ModularForm.coe_translate]
+  rw [isSelfDual_iff_translate_eq, ModularForm.coe_translate]
   have hq := qExpansion_slash_J f hh hΓ
   constructor
   · intro hf n
-    rw [show ⇑f ∣[k] J = ⇑f from hf] at hq
+    rw [hf] at hq
     exact Complex.conj_eq_iff_im.mp <| by
       simpa only [PowerSeries.coeff_map] using congrArg (PowerSeries.coeff n) hq.symm
   · intro hr
@@ -79,7 +84,7 @@ theorem IsSelfDual.inv_char {N : ℕ} {χ : (ZMod N)ˣ →* ℂˣ}
     (hf : IsSelfDual f) (hχ : f ∈ modFormCharSpace k χ) (hne : f ≠ 0) : χ⁻¹ = χ := by
   have he : ModularForm.conj (Gamma1_map_le_conjAct_inv_J N) f = f :=
     DFunLike.coe_injective <| (ModularForm.coe_conj _ _).trans <|
-      (ModularForm.coe_translate f J).symm.trans hf
+      (ModularForm.coe_translate f J).symm.trans ((isSelfDual_iff_translate_eq f).mp hf)
   exact eq_of_mem_modFormCharSpace_of_ne_zero (he ▸ ModularForm.conj_mem_modFormCharSpace hχ) hχ hne
 
 end ModularFormClass
