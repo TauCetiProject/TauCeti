@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Dynamics.TopologicalEntropy.Basic
 public import TauCeti.Examples.Dynamics.Ergodic.MeasureEntropy.Generator
+import TauCeti.Dynamics.Ergodic.InvariantProbabilities.Extreme
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.Mixture
 
 /-!
@@ -24,8 +25,8 @@ positive measure
 bound `h_μ(T) ≤ coverEntropyInf T Y` for every `Y` with `μ Y > 0` holds for ergodic `μ`, and the
 mixture is not ergodic.
 
-This is the Check of ArithmeticDynamics §2.7 on the disjoint union of a fixed point and a fair
-binary shift, realized inside the full shift, whose all-`false` path is the fixed point.
+The system is the disjoint union of a fixed point and a fair binary shift, realized inside the
+full shift, whose all-`false` path is the fixed point.
 -/
 
 public section
@@ -38,41 +39,49 @@ namespace TauCeti.MeasureEntropyExamples
 /-- The all-`false` path. -/
 def allFalse : ℕ → Bool := fun _ ↦ false
 
+/-- Every coordinate of `allFalse` is `false`. -/
+@[simp]
+theorem allFalse_apply (n : ℕ) : allFalse n = false :=
+  (rfl)
+
 /-- The all-`false` path is a fixed point of the shift. -/
 @[simp]
 theorem shift_allFalse : shift Bool allFalse = allFalse :=
   (rfl)
 
 /-- Half the Dirac mass at the fixed point `allFalse` and half the fair Bernoulli law. -/
-noncomputable abbrev fixedPointMixture : Measure (ℕ → Bool) :=
+noncomputable def fixedPointMixture : Measure (ℕ → Bool) :=
   (2⁻¹ : ℝ≥0∞) • Measure.dirac allFalse + (1 - 2⁻¹ : ℝ≥0∞) • fairBernoulli
 
-/-- The shift preserves the Dirac mass at its fixed point. -/
-theorem measurePreserving_shift_dirac_allFalse :
-    MeasurePreserving (shift Bool) (Measure.dirac allFalse) (Measure.dirac allFalse) :=
-  ⟨measurable_shift, by rw [Measure.map_dirac' measurable_shift, shift_allFalse]⟩
+/-- The mixture is half the Dirac mass at `allFalse` plus half the fair Bernoulli law. -/
+theorem fixedPointMixture_def :
+    fixedPointMixture =
+      (2⁻¹ : ℝ≥0∞) • Measure.dirac allFalse + (1 - 2⁻¹ : ℝ≥0∞) • fairBernoulli :=
+  (rfl)
 
 /-- The shift preserves the mixture. -/
 theorem measurePreserving_shift_fixedPointMixture :
     MeasurePreserving (shift Bool) fixedPointMixture fixedPointMixture := by
   refine ⟨measurable_shift, ?_⟩
-  rw [Measure.map_add _ _ measurable_shift, Measure.map_smul, Measure.map_smul,
-    measurePreserving_shift_dirac_allFalse.map_eq, measurePreserving_shift_fairBernoulli.map_eq]
+  rw [fixedPointMixture_def, Measure.map_add _ _ measurable_shift, Measure.map_smul,
+    Measure.map_smul,
+    (ergodic_dirac_of_isFixedPt measurable_shift shift_allFalse).toMeasurePreserving.map_eq,
+    measurePreserving_shift_fairBernoulli.map_eq]
   all_goals exact measurable_shift.aemeasurable
 
 /-- **The mixture has entropy `(log 2) / 2`**, the average of the entropies `0` of the fixed
 point and `log 2` of the fair Bernoulli shift. -/
 theorem measureEntropy_fixedPointMixture :
     measureEntropy fixedPointMixture (shift Bool) = ENNReal.ofReal (log 2 / 2) := by
-  rw [measureEntropy_smul_add_smul (ENNReal.inv_le_one.2 one_le_two)
-    measurePreserving_shift_dirac_allFalse measurePreserving_shift_fairBernoulli,
-    measureEntropy_dirac, measureEntropy_fairBernoulli, mul_zero, zero_add, ENNReal.one_sub_inv_two,
-    ENNReal.ofReal_div_of_pos two_pos, ENNReal.ofReal_ofNat, ENNReal.div_eq_inv_mul]
+  rw [fixedPointMixture_def, measureEntropy_smul_add_smul (ENNReal.inv_le_one.2 one_le_two)
+    (ergodic_dirac_of_isFixedPt measurable_shift shift_allFalse).toMeasurePreserving
+    measurePreserving_shift_fairBernoulli, measureEntropy_dirac, measureEntropy_fairBernoulli]
+  simp [ENNReal.one_sub_inv_two, ENNReal.ofReal_div_of_pos two_pos, ENNReal.div_eq_inv_mul]
 
 /-- The fixed point has positive measure under the mixture. -/
 theorem fixedPointMixture_singleton_ne_zero : fixedPointMixture {allFalse} ≠ 0 := by
   have h : (2⁻¹ : ℝ≥0∞) ≤ fixedPointMixture {allFalse} := by
-    simp only [add_apply, smul_apply, smul_eq_mul,
+    simp only [fixedPointMixture_def, add_apply, smul_apply, smul_eq_mul,
       Measure.dirac_apply_of_mem (Set.mem_singleton allFalse), mul_one]
     exact le_self_add
   exact ((ENNReal.inv_pos.2 ENNReal.ofNat_ne_top).trans_le h).ne'
