@@ -13,6 +13,7 @@ import Mathlib.Algebra.Polynomial.Roots
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.ChebyshevLegendre
 import TauCeti.Analysis.SpecialFunctions.Jacobi.Legendre
 import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
+import TauCeti.RingTheory.Polynomial.CyclicInvariants.SemiInvariant
 
 /-!
 # The zonal polynomials of `SO(n)`
@@ -46,6 +47,11 @@ and `4` it is the Chebyshev polynomial `T_l`, the Legendre polynomial `P_l = P_l
 * `TauCeti.zonalPolynomial_comp_neg`: the parity `ω_{n,l}(-t) = (-1)ˡ ω_{n,l}(t)` for `n ≥ 2`.
 * `TauCeti.zonalPolynomial_eval_neg_one`: `ω_{n,l}(-1) = (-1)ˡ` for `n ≥ 2`.
 * `TauCeti.natDegree_zonalPolynomial`: `ω_{n,l}` has degree `l` for `n ≥ 2`.
+* `TauCeti.coeff_zonalPolynomial_eq_zero_of_not_even`: for `n ≥ 2` only the coefficients of the
+  parity of `l` are nonzero.
+* `TauCeti.derivative_zonalPolynomial`: `ω_{n,l+1}' = ((l + 1)(l + n - 1)/(n - 1)) ω_{n+2,l}`.
+* `TauCeti.zonalPolynomial_ode`: the differential equation
+  `(1 - t²) ω'' - (n - 1) t ω' + l(l + n - 2) ω = 0` for `n ≠ 1`.
 * `TauCeti.zonalPolynomial_two`, `TauCeti.zonalPolynomial_three`,
   `TauCeti.zonalPolynomial_four`: `ω_{2,l} = T_l`, `ω_{3,l} = P_l^{(0,0)}` and
   `(l + 1) ω_{4,l} = U_l`.
@@ -61,11 +67,17 @@ polynomials (`TauCeti.chebyshevT_eq_ordinaryHypergeometric`,
 `TauCeti.chebyshevU_eq_ordinaryHypergeometric`,
 `TauCeti.shiftedLegendre_eval_eq_ordinaryHypergeometric`).
 
+The same equation, read back in the variable `t`, is the differential equation of the zonal
+polynomial, and the derivative of the terminating series
+(`TauCeti.derivative_ordinaryHypergeometricPolynomial`) gives its derivative.
+
 The definition, `TauCeti.zonalPolynomial_def`, `TauCeti.zonalPolynomial_zero_right`,
 `TauCeti.zonalPolynomial_eval_one` and `TauCeti.zonalPolynomial_one_right` are adapted from
 lean-SFVK (<https://github.com/bjbraams/lean-SFVK>), file `SFVK/Spheres/Basic/Zonal.lean`
-(`SFVK.Spheres.zonalPolynomial` and its lemmas); its proofs of the other results go through
-lean-DLMF's Gegenbauer polynomials and are not used here.
+(`SFVK.Spheres.zonalPolynomial` and its lemmas), and
+`TauCeti.coeff_zonalPolynomial_eq_zero_of_not_even` from its file `SFVK/Spheres/Zonal.lean`; its
+proofs of the other results go through lean-DLMF's Gegenbauer polynomials and Gauss functions and
+are not used here.
 -/
 
 public section
@@ -180,6 +192,76 @@ theorem natDegree_zonalPolynomial {n : ℕ} (hn : 2 ≤ n) (l : ℕ) :
       fun j _ ↦ natCast_ne_neg_lowerParameter hn j,
     natDegree_C_mul (by norm_num), natDegree_sub_eq_right_of_natDegree_lt (by simp), natDegree_X,
     mul_one]
+
+/-- The zonal polynomial has no coefficients of parity opposite to its degree: for `n ≥ 2`, the
+coefficient of `tʲ` in `ω_{n,l}` vanishes when `l - j` is odd. -/
+theorem coeff_zonalPolynomial_eq_zero_of_not_even {n l j : ℕ} (hn : 2 ≤ n)
+    (hpar : ¬Even (l - j)) : (zonalPolynomial n l).coeff j = 0 := by
+  have hp : (zonalPolynomial n l).comp (C (-1) * X) =
+      C ((-1 : ℝ) ^ l) * zonalPolynomial n l := by
+    simpa using zonalPolynomial_comp_neg hn l
+  apply ((zonalPolynomial n l).comp_C_mul_X_eq_C_pow_mul_iff (by decide : 0 < 2)
+    (IsPrimitiveRoot.neg_one 0 (by decide))).mp hp j
+  intro hmod
+  apply hpar
+  rw [Nat.even_iff]
+  omega
+
+/-! ### Derivative and differential equation -/
+
+/-- **Derivative.** `ω_{n,l+1}' = ((l + 1)(l + n - 1)/(n - 1)) ω_{n+2,l}`. For `n = 1` both
+sides vanish, by the convention `x / 0 = 0`. At `n = 0` this is a nonsingular algebraic
+extension without the spherical interpretation. -/
+theorem derivative_zonalPolynomial (n l : ℕ) :
+    derivative (zonalPolynomial n (l + 1)) =
+      C (((l : ℝ) + 1) * ((l : ℝ) + n - 1) / ((n : ℝ) - 1)) * zonalPolynomial (n + 2) l := by
+  rw [zonalPolynomial_eq_comp, zonalPolynomial_eq_comp, derivative_comp,
+    derivative_ordinaryHypergeometricPolynomial]
+  have hb : ((l + 1 : ℕ) : ℝ) + n - 2 + 1 = (l : ℝ) + (n + 2 : ℕ) - 2 := by push_cast; ring
+  have hc : ((n : ℝ) - 1) / 2 + 1 = ((n + 2 : ℕ) - 1) / 2 := by push_cast; ring
+  rw [hb, hc]
+  simp only [derivative_mul, derivative_C, derivative_sub, derivative_one, derivative_X, zero_mul,
+    zero_add, zero_sub, mul_comp, C_comp]
+  -- the factor `-1/2` is the derivative of `s = (1 - t)/2`
+  have hC : C (((l : ℝ) + 1) * ((l : ℝ) + n - 1) / ((n : ℝ) - 1)) =
+      -(C (-((l : ℝ) + 1) * (((l + 1 : ℕ) : ℝ) + n - 2) / (((n : ℝ) - 1) / 2)) * C (1 / 2)) := by
+    rw [← C_mul, ← C_neg]
+    congr 1
+    push_cast
+    rcases eq_or_ne ((n : ℝ) - 1) 0 with h | h
+    · simp [h]
+    · field_simp
+      ring
+  rw [hC]
+  ring
+
+/-- **Differential equation.** For `n ≠ 1`,
+`(1 - t²) ω'' - (n - 1) t ω' + l(l + n - 2) ω = 0`: Gauss's hypergeometric equation in the
+variable `s = (1 - t)/2`. For `n = 1` the lower parameter `(n - 1)/2` vanishes and the equation
+can fail: for `l = 2`, `ω_{1,2} = 1` and the left side is `2`. -/
+theorem zonalPolynomial_ode {n : ℕ} (hn : n ≠ 1) (l : ℕ) :
+    (1 - X ^ 2) * derivative (derivative (zonalPolynomial n l)) -
+        C ((n : ℝ) - 1) * X * derivative (zonalPolynomial n l) +
+      C ((l : ℝ) * ((l : ℝ) + n - 2)) * zonalPolynomial n l = 0 := by
+  -- the lower parameter `(n - 1)/2` is not a nonpositive integer
+  have hc (k : ℕ) : (k : ℝ) ≠ -(((n : ℝ) - 1) / 2) := by
+    intro h
+    rcases Nat.lt_or_gt_of_ne hn with hn | hn
+    · obtain rfl : n = 0 := by omega
+      have hreal : ((2 * k : ℕ) : ℝ) = 1 := by push_cast; linarith
+      have h2 : 2 * k = 1 := by exact_mod_cast hreal
+      omega
+    · have : (2 : ℝ) ≤ n := by exact_mod_cast hn
+      have : (0 : ℝ) ≤ k := k.cast_nonneg
+      linarith
+  have hG := gaussEquation_ordinaryHypergeometricPolynomial l (b := (l : ℝ) + n - 2) hc
+  rw [zonalPolynomial_eq_comp]
+  refine Polynomial.funext fun t ↦ ?_
+  have h := congrArg (eval (1 / 2 * (1 - t))) hG
+  simp only [derivative_comp, derivative_mul, derivative_C, derivative_sub, derivative_one,
+    derivative_X, derivative_neg, zero_mul, zero_add, zero_sub, neg_zero, mul_zero, eval_mul,
+    eval_sub, eval_add, eval_comp, eval_C, eval_X, eval_one, eval_pow, eval_neg, eval_zero] at h ⊢
+  linear_combination h
 
 /-! ### The hypergeometric form and the special dimensions -/
 
