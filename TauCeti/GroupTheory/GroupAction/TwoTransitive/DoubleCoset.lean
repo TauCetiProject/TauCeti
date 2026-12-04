@@ -17,8 +17,7 @@ import TauCeti.GroupTheory.DoubleCoset.Orbits
 Let `H` be a subgroup of a group `G`. The orbits of the stabilizer `H` of the coset `H` on `G ⧸ H`
 are the images of the double cosets `H g H`, so `G` is doubly transitive on `G ⧸ H` exactly when
 the elements outside `H` form a single double coset: any two `g, g' ∉ H` satisfy
-`g' = h₁ * g * h₂` with `h₁, h₂ ∈ H`, or equivalently `G = H ∪ H g H` for every `g ∉ H`. The
-action of `G` on `G ⧸ H` is faithful exactly when the normal core of `H` is trivial.
+`g' = h₁ * g * h₂` with `h₁, h₂ ∈ H`, or equivalently `G = H ∪ H g H` for every `g ∉ H`.
 
 This is how the doubly transitive actions of the groups of Lie rank one (`SL₂(q)`, the unitary
 groups `SU₃(q)`, the Suzuki and the Ree groups) are recognised from their Bruhat decompositions.
@@ -30,8 +29,6 @@ product `u * n * b` with `u ∈ U`, `b ∈ B` is unique, then `U` is regular on 
 
 ## Main results
 
-* `Subgroup.faithfulSMul_quotient_iff_normalCore_eq_bot`: `G` acts faithfully on `G ⧸ H` if and
-  only if the normal core of `H` is trivial.
 * `Subgroup.isMultiplyPretransitive_two_quotient_iff`: `G` is doubly transitive on `G ⧸ H` if and
   only if any two elements outside `H` lie in one double coset of `H`.
 * `Subgroup.isMultiplyPretransitive_two_quotient_iff_union_doubleCoset_eq_univ`: the same, as
@@ -61,13 +58,6 @@ namespace Subgroup
 
 variable {G : Type*} [Group G]
 
-/-- `G` acts faithfully on the left cosets of `H` if and only if the normal core of `H`, the
-kernel of this action, is trivial. -/
-theorem faithfulSMul_quotient_iff_normalCore_eq_bot (H : Subgroup G) :
-    FaithfulSMul G (G ⧸ H) ↔ H.normalCore = ⊥ := by
-  rw [faithfulSMul_iff, normalCore_eq_ker, eq_bot_iff_forall]
-  simp [Equiv.Perm.ext_iff]
-
 /-- **The double coset criterion.** `G` is doubly transitive on the left cosets of `H` if and
 only if any two elements `g, g'` outside `H` lie in the same double coset of `H`, that is,
 `g' = h₁ * g * h₂` for some `h₁, h₂ ∈ H`. -/
@@ -83,9 +73,8 @@ theorem isMultiplyPretransitive_two_quotient_iff (H : Subgroup G) :
     have hne' : ((1 : G) : G ⧸ H) ≠ (g' : G ⧸ H) := by
       simpa [eq_comm, QuotientGroup.eq] using hg'
     obtain ⟨x, hx₁, hx₂⟩ := h2 hne hne'
-    rw [Quotient.smul_coe, smul_eq_mul, mul_one, QuotientGroup.eq, mul_one, inv_mem_iff] at hx₁
-    rw [Quotient.smul_coe, smul_eq_mul, QuotientGroup.eq] at hx₂
-    exact ⟨x, hx₁, (x * g)⁻¹ * g', hx₂, by group⟩
+    exact ⟨x, by simpa [QuotientGroup.eq] using hx₁, (x * g)⁻¹ * g',
+      by simpa [QuotientGroup.eq] using hx₂, by group⟩
   · intro hH a b c d hab hcd
     induction a using QuotientGroup.induction_on with | H x => ?_
     induction b using QuotientGroup.induction_on with | H y => ?_
@@ -94,13 +83,10 @@ theorem isMultiplyPretransitive_two_quotient_iff (H : Subgroup G) :
     rw [Ne, QuotientGroup.eq] at hab hcd
     obtain ⟨h₁, hh₁, h₂, hh₂, he⟩ := hH _ _ hab hcd
     -- The element `z h₁ x⁻¹` carries `x H` to `z H` and `y H` to `z (z⁻¹ w) H = w H`.
-    refine ⟨z * h₁ * x⁻¹, ?_, ?_⟩
-    · rw [Quotient.smul_coe, smul_eq_mul, QuotientGroup.eq]
-      simpa [mul_assoc] using hh₁
-    · rw [Quotient.smul_coe, smul_eq_mul, QuotientGroup.eq]
-      have hw : w = z * (h₁ * (x⁻¹ * y) * h₂) := by rw [← he]; group
-      rw [hw]
-      simpa [mul_assoc] using hh₂
+    refine ⟨z * h₁ * x⁻¹, by simpa [QuotientGroup.eq, mul_assoc] using hh₁, ?_⟩
+    have hw : w = z * (h₁ * (x⁻¹ * y) * h₂) := by rw [← he]; group
+    rw [hw]
+    simpa [QuotientGroup.eq, mul_assoc] using hh₂
 
 /-- **The double coset criterion**, in terms of double cosets: `G` is doubly transitive on the left
 cosets of `H` if and only if `G = H ∪ H g H` for every `g ∉ H`. -/
@@ -133,8 +119,9 @@ theorem orbit_mk_eq_compl_of_mem_or_mem_doubleCoset (hUB : U ≤ B) (hn : n ∉ 
     orbit U (n : G ⧸ B) = {((1 : G) : G ⧸ B)}ᶜ := by
   ext x
   induction x using QuotientGroup.induction_on with | H g => ?_
-  rw [Set.mem_compl_singleton_iff, Ne, QuotientGroup.eq, mul_one, inv_mem_iff,
-    ← TauCeti.mem_doubleCoset_iff_mk_mem_orbit]
+  have hcompl : (g : G ⧸ B) ∈ ({((1 : G) : G ⧸ B)}ᶜ : Set (G ⧸ B)) ↔ g ∉ B := by
+    simp [QuotientGroup.eq]
+  rw [hcompl, ← TauCeti.mem_doubleCoset_iff_mk_mem_orbit]
   refine ⟨fun hg hgB ↦ hn ?_, (h g).resolve_left⟩
   obtain ⟨u, hu, b, hb, rfl⟩ := DoubleCoset.mem_doubleCoset.mp hg
   simpa [mul_assoc] using mul_mem (inv_mem (hUB hu)) (mul_mem hgB (inv_mem hb))
@@ -145,7 +132,8 @@ private theorem injective_smul_mk_of_unique_factor
     (huniq : ∀ u ∈ U, ∀ u' ∈ U, ∀ b ∈ B, ∀ b' ∈ B, u * n * b = u' * n * b' → u = u') :
     Function.Injective fun u : U ↦ u • (n : G ⧸ B) := by
   intro u u' huu'
-  simp only [Subgroup.smul_def, Quotient.smul_coe, smul_eq_mul, QuotientGroup.eq] at huu'
+  replace huu' : ((u : G) * n)⁻¹ * (u' * n) ∈ B := by
+    simpa [Subgroup.smul_def, QuotientGroup.eq] using huu'
   refine Subtype.ext (huniq _ u.property _ u'.property _ huu' 1 B.one_mem ?_)
   group
 

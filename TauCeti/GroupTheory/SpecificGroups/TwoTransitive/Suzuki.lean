@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.GroupAction.MultipleTransitivity
 public import TauCeti.GroupTheory.SpecificGroups.CFSG.Suzuki.Simple
+import TauCeti.GroupTheory.GroupAction.Quotient
 import TauCeti.GroupTheory.GroupAction.TwoTransitive.DoubleCoset
 
 /-!
