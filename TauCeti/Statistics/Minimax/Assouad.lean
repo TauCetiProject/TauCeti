@@ -122,20 +122,21 @@ theorem card_div_two_mul_le_iSup_integral_hammingDist (P : (ι → Bool) → Mea
   have hcoord (j : ι) : (Fintype.card (ι → Bool) : ℝ) * b / 2 ≤ ∑ ω, e j ω := by
     have hre : ∑ ω, e j (flip j ω) = ∑ ω, e j ω :=
       Fintype.sum_equiv (Bool.involutive_not.update (a := j)).toPerm _ _ fun ω ↦ rfl
-    have := Finset.sum_le_sum fun ω (_ : ω ∈ Finset.univ) ↦ hpair j ω
-    rw [Finset.sum_add_distrib, hre, Finset.sum_const, Finset.card_univ, nsmul_eq_mul] at this
+    have := Finset.card_nsmul_le_sum Finset.univ _ _ fun ω _ ↦ hpair j ω
+    simp only [Finset.card_univ, nsmul_eq_mul, Finset.sum_add_distrib, hre] at this
     linarith
   have hsum : (Fintype.card (ι → Bool) : ℝ) * ((Fintype.card ι : ℝ) / 2 * b) ≤
       ∑ ω, ∫ ω', (hammingDist ω' ω : ℝ) ∂(κ ∘ₘ P ω) := by
     rw [Finset.sum_congr rfl fun ω _ ↦ integral_hammingDist_eq_sum _ ω, Finset.sum_comm]
-    calc _ = ∑ _j : ι, (Fintype.card (ι → Bool) : ℝ) * b / 2 := by
-          rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]; ring
-      _ ≤ _ := Finset.sum_le_sum fun j _ ↦ hcoord j
+    have := Finset.card_nsmul_le_sum Finset.univ _ _ fun j _ ↦ hcoord j
+    simp only [Finset.card_univ, nsmul_eq_mul] at this
+    nlinarith [this]
   have hsup : ∑ ω, ∫ ω', (hammingDist ω' ω : ℝ) ∂(κ ∘ₘ P ω) ≤
       (Fintype.card (ι → Bool) : ℝ) * ⨆ ω, ∫ ω', (hammingDist ω' ω : ℝ) ∂(κ ∘ₘ P ω) := by
-    calc _ ≤ ∑ _ω : ι → Bool, ⨆ ω, ∫ ω', (hammingDist ω' ω : ℝ) ∂(κ ∘ₘ P ω) :=
-          Finset.sum_le_sum fun ω _ ↦ le_ciSup (Set.finite_range _).bddAbove ω
-      _ = _ := by rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+    simpa only [Finset.card_univ, nsmul_eq_mul] using
+      Finset.sum_le_card_nsmul Finset.univ _ _ fun ω _ ↦
+        le_ciSup (f := fun ω : ι → Bool ↦ ∫ ω', (hammingDist ω' ω : ℝ) ∂(κ ∘ₘ P ω))
+          (Set.finite_range _).bddAbove ω
   exact le_of_mul_le_mul_left (hsum.trans hsup) (by exact_mod_cast Fintype.card_pos)
 
 /-- **Assouad's lemma.** For probability measures `P ω` indexed by the cube `ι → Bool` and every
