@@ -66,9 +66,6 @@ theorem mem_support_vectorSpectralMeasure_iff (hA : A.IsHermitian) (b : ι → �
     have hx : A.toEuclideanLin x = (t : 𝕜) • x := by
       apply WithLp.ofLp_injective 2
       simpa only [Matrix.toLpLin_apply, WithLp.ofLp_toLp, WithLp.ofLp_smul, x] using hv
-    have hcoords (i : ι) : (hA.eigenvalues i : 𝕜) * B.repr x i = (t : 𝕜) * B.repr x i := by
-      rw [← B.repr_apply_of_eigenbasis A.toEuclideanLin hA.toEuclideanLin_eigenvectorBasis x i, hx]
-      simp only [map_smul, WithLp.ofLp_smul, Pi.smul_apply, smul_eq_mul]
     have hsum : (∑ i, conj (B.repr x i) * B.repr y i) ≠ 0 := by
       rw [← B.inner_eq_sum_repr]
       simpa only [EuclideanSpace.inner_eq_star_dotProduct, x, y, WithLp.ofLp_toLp, dotProduct_comm]
@@ -76,7 +73,8 @@ theorem mem_support_vectorSpectralMeasure_iff (hA : A.IsHermitian) (b : ι → �
     obtain ⟨i, -, hi⟩ := Finset.exists_ne_zero_of_sum_ne_zero hsum
     obtain ⟨hxi, hyi⟩ := mul_ne_zero_iff.mp hi
     have hxi' : B.repr x i ≠ 0 := by simpa only [starRingEnd_apply, star_ne_zero] using hxi
-    exact ⟨i, RCLike.ofReal_injective (mul_right_cancel₀ hxi' (hcoords i)), hyi⟩
+    exact ⟨i, RCLike.ofReal_injective
+      (B.eq_of_repr_ne_zero_of_apply_eq_smul hA.toEuclideanLin_eigenvectorBasis hx hxi'), hyi⟩
 
 /-- The scalar spectral measure of a Hermitian matrix has finite support. -/
 theorem finite_support_vectorSpectralMeasure (hA : A.IsHermitian) (b : ι → 𝕜) :
