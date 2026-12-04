@@ -384,16 +384,7 @@ lemma comp_scalingBy_eq_self {R S : Type u} [CommRing R] [CommRing S] [Algebra R
     (hj' : j ≫ (projectiveLine S ↘ Spec (.of S)) =
       (projectiveLine R ↘ Spec (.of R)) ≫ Spec.map (CommRingCat.ofHom ρ)) :
     j ≫ (scalingBy S t).hom = j := by
-  have key : polynomialChartι R 1 ≫ j = polynomialPoint S (Polynomial.C.comp ρ) 1 Polynomial.X := by
-    apply (isPullback_baseChangeProjection R S).hom_ext
-    · rw [Category.assoc, hj, Category.comp_id, polynomialPoint_comp_baseChangeProjection,
-        RingHom.comp_assoc, hρ, RingHom.comp_id, polynomialPoint_X]
-    · rw [Category.assoc, hj', polynomialPoint_over, polynomialChartι_over_assoc,
-        ← Spec.map_comp, ← CommRingCat.ofHom_comp, Polynomial.algebraMap_eq]
-  apply ext_of_isSchemeTheoreticallyDominant (polynomialChartι R 1)
-    (projectiveLine S ↘ Spec (.of S))
-  · simp
-  · rw [reassoc_of% key, polynomialPoint_comp_scalingBy, RingHom.comp_apply, ht, map_one,
-      one_mul, key]
+  refine comp_eq_self_of_polynomialPoint_comp_eq ρ hρ j hj hj' _ (by simp) ?_
+  rw [polynomialPoint_comp_scalingBy, RingHom.comp_apply, ht, map_one, one_mul]
 
 end TauCeti.AlgebraicGeometry.projectiveLine
