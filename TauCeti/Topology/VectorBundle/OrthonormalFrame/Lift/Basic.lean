@@ -224,7 +224,7 @@ theorem toFrame_smul_of_map_eq_one (s : OrthonormalFrameLift F E n G ρ) {g : G}
 
 /-- **Frames detect the kernel of `ρ`**: `p • g` and `p` have the same frame exactly when `g` lies
 in the kernel of `ρ`, since a frame is injective. -/
-theorem toFrame_smul_eq_iff (s : OrthonormalFrameLift F E n G ρ) {x : X} (p : s.P x) {g : G} :
+theorem toFrame_smul_eq_self_iff (s : OrthonormalFrameLift F E n G ρ) {x : X} (p : s.P x) {g : G} :
     s.toFrame ⟨x, op g • p⟩ = s.toFrame ⟨x, p⟩ ↔ ρ g = 1 := by
   refine ⟨fun h ↦ LinearEquiv.ext fun v ↦ ?_, fun hg ↦ s.toFrame_smul_of_map_eq_one hg x p⟩
   rw [toFrame_mk, toFrame_mk, OrthonormalFrameBundle.mk_eq_mk_iff] at h

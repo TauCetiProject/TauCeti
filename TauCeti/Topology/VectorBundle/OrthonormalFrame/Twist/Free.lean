@@ -30,7 +30,7 @@ class is the class of the trivial bundle.
 **The section of an equivalence.** An equivalence `φ : s.twist Q ≃ s` of lifts preserves frames,
 so for `p ∈ P_x` and `q ∈ Q_x` the point `φ [(p, q), 1]` has the frame of `p`. It is therefore
 `p • ι w` for some `w ∈ H`, by the injectivity of frames
-(`TauCeti.OrthonormalFrameLift.toFrame_smul_eq_iff`), and replacing `q` by `q • w⁻¹` gives
+(`TauCeti.OrthonormalFrameLift.toFrame_smul_eq_self_iff`), and replacing `q` by `q • w⁻¹` gives
 `φ [(p, q • w⁻¹), 1] = p`. Since `ι` is central and injective, the point `q` of `Q_x` with
 `φ [(p, q), 1] = p` exists, is unique and does not depend on `p`: it is the value at `x` of the
 **section of `φ`** (`TauCeti.OrthonormalFrameLift.Equiv.twistSection`,
@@ -120,7 +120,7 @@ kernel of `ρ`. -/
 private theorem map_division_toEquiv_inl_mk {x : X} (p : s.P x) (q : Q x) :
     ρ (division G p
       (φ.toEquiv x (Extend.inl μ hμ (P := (s.fiberProd H Q).P) (FiberProd.mk p q)))) = 1 := by
-  rw [← s.toFrame_smul_eq_iff p, ← toEquiv_inl_mk_eq_smul]
+  rw [← s.toFrame_smul_eq_self_iff p, ← toEquiv_inl_mk_eq_smul]
   exact (φ.toFrame_map x _).trans (toFrame_twist_inl s μ hμ hρμ hρn hρc x p q)
 
 /-- Acting on `(p, q)` by `(g, h)` acts on `φ [(p, q), 1]` by `μ (g, h)`. -/

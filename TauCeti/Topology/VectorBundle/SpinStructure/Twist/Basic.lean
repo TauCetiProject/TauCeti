@@ -40,11 +40,11 @@ This is the action of the isomorphism classes of complex line bundles on the equ
 of `Spinᶜ` structures. The stabilizer of every class is the class of the trivial bundle: the twist
 `s.twist L` is equivalent to `s` exactly when `L` has a global trivialization
 (`TauCeti.SpinCStructure.nonempty_twist_equiv_self_iff`), because the kernel of the rotation
-homomorphism `Spinᶜ(n) → SO(n)` is exactly the central circle. Twisting preserves the orientation
-induced by `s`; on the classes of `Spinᶜ` structures inducing a fixed orientation the action is
-moreover transitive. The isomorphism classes of complex line bundles are identified with Čech
-`H²(X; ℤ)` for paracompact Hausdorff bases, and with singular `H²(X; ℤ)` for CW complexes. These
-last statements are not proved here. Writing `E` for the Hermitian line associated to `L`, the
+homomorphism `Spinᶜ(n) → SO(n)` is exactly the central circle. The following are not proved here:
+twisting preserves the orientation induced by `s`; on the classes of `Spinᶜ` structures inducing
+a fixed orientation the action is moreover transitive; and the isomorphism classes of complex line
+bundles are identified with Čech `H²(X; ℤ)` for paracompact Hausdorff bases, and with singular
+`H²(X; ℤ)` for CW complexes. Writing `E` for the Hermitian line associated to `L`, the
 determinant line of `s.twist L` is that of `s` tensored with `E ⊗ E`, and each half-spinor bundle
 is that of `s` tensored with `E` (`TauCeti.SpinCStructure.determinantLineTwistEquiv`,
 `TauCeti.SpinCStructure.halfSpinorBundleTwistEquiv`, in
