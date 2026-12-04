@@ -40,9 +40,11 @@ signs, for the count without points (`TauCeti.configurationCount`) and through p
   multiplicities. Equivalently, by `TauCeti.coverTwistSign_ker_update`, the new torus carries the
   signs of the double cover of the torus beside it, with the untwisted sign reversed.
 * **Below the double cover.** When the area cutoff is less than the area of the double cover of
-  `C`, a change of a twisted sign `t κ` does not change the count, with no torus in twice the class
-  (`TauCeti.configurationCount_insert_eq_insert_of_eq_torusWeight_update_of_area_lt_two_mul`,
-  `TauCeti.pointConfigurationCount_insert_eq_insert_of_eq_torusWeight_update_of_area_lt_two_mul`).
+  `C`, a change of a twisted sign `t κ` does not change the count, with no torus in twice the class.
+  Since `κ ≠ 0`, the change leaves the untwisted sign `t 0` unchanged (`Function.update_of_ne`), so
+  this is `TauCeti.configurationCount_insert_eq_insert_of_area_lt_two_mul` and
+  `TauCeti.pointConfigurationCount_insert_eq_insert_of_area_lt_two_mul` applied to the labels
+  `TauCeti.twistLabel h t` and `TauCeti.twistLabel h (Function.update t κ a)`.
 
 The signs, the classes and compatibility of the candidates, and the description of a bifurcation
 as the replacement of one cluster of tori by another, are inputs here; that the cover signs are the
@@ -55,12 +57,9 @@ proved here.
   tori.
 * `TauCeti.configurationCount_insert_eq_insert_insert_of_eq_torusWeight_coverTwistSign`: period
   doubling.
-* `TauCeti.configurationCount_insert_eq_insert_of_eq_torusWeight_update_of_area_lt_two_mul`: a
-  twisted sign change below the double cover.
 * `TauCeti.pointConfigurationCount_insert_insert_of_eq_torusWeight_update_zero`,
-  `TauCeti.pointConfigurationCount_insert_eq_insert_insert_of_eq_torusWeight_coverTwistSign`,
-  `TauCeti.pointConfigurationCount_insert_eq_insert_of_eq_torusWeight_update_of_area_lt_two_mul`:
-  the same through points.
+  `TauCeti.pointConfigurationCount_insert_eq_insert_insert_of_eq_torusWeight_coverTwistSign`: the
+  same through points.
 
 ## References
 
@@ -192,46 +191,5 @@ theorem pointConfigurationCount_insert_eq_insert_insert_of_eq_torusWeight_coverT
   exact pointConfigurationCount_insert_eq_insert_insert_of_torusWeightSeries_eq hc hc' hd hr
     hcls' hclsd hpts' hptsd hcomp' hcompd hwc hwc' hwd hpos hfin
     (torusWeightSeries_eq_mul_expand_coverTwistSign h ht hκ)
-
-/-- **Changing a twisted sign below the double cover, in terms of the signs.** Let `c` and `c'` be
-tori outside `s` of the same class, with the same compatibility with the candidates of `s`, both
-with `H₁` the lattice `Λ` of rank two: `c` with the signs `t`, and `c'` with the signs `t` except
-that the sign of a nonzero sign character `κ` is changed to any sign `a`. If the candidates have
-positive area `ω`, with finitely many of area at most `ω A`, and `ω A` is less than the area of the
-double cover of `c`, then replacing `c` by `c'` does not change the count in class `A`: no torus
-in twice the class of `c` enters the count. -/
-theorem configurationCount_insert_eq_insert_of_eq_torusWeight_update_of_area_lt_two_mul
-    (h : finrank ℤ Λ = 2) {c c' : ι} (hc : c ∉ s) (hc' : c' ∉ s) (hcls' : cls c' = cls c)
-    (hcomp' : ∀ e ∈ s, r c' e ∧ r e c' ↔ r c e ∧ r e c) (hκ : κ ≠ 0) {a : SignType}
-    (hwc : w c = torusWeight (decide (t 0 = 1)) (twistLabel h t))
-    (hwc' : w c' = torusWeight (decide (Function.update t κ a 0 = 1))
-      (twistLabel h (Function.update t κ a)))
-    (hpos : ∀ e ∈ insert c (insert c' s), 0 < ω (cls e))
-    (hfin : {e ∈ insert c (insert c' s) | ω (cls e) ≤ ω A}.Finite) (hA : ω A < 2 * ω (cls c)) :
-    configurationCount r cls w (insert c s) A = configurationCount r cls w (insert c' s) A := by
-  rw [Function.update_of_ne hκ.symm] at hwc'
-  exact configurationCount_insert_eq_insert_of_area_lt_two_mul hc hc' hcls' hcomp' hwc hwc' hpos
-    hfin hA
-
-/-- **Changing a twisted sign below the double cover through the points, in terms of the
-signs.** Let `c` and `c'` be tori outside `s` of the same class, through the same points, with the
-same compatibility with the candidates of `s`, both with `H₁` the lattice `Λ` of rank two: `c`
-with the signs `t`, and `c'` with the signs `t` except that the sign of a nonzero sign character
-`κ` is changed to any sign `a`. If the candidates have positive area `ω`, with finitely many of
-area at most `ω A`, and `ω A` is less than the area of the double cover of `c`, then replacing `c`
-by `c'` does not change the count through the points in class `A`. -/
-theorem pointConfigurationCount_insert_eq_insert_of_eq_torusWeight_update_of_area_lt_two_mul
-    (h : finrank ℤ Λ = 2) {c c' : ι} (hc : c ∉ s) (hc' : c' ∉ s) (hcls' : cls c' = cls c)
-    (hpts' : pts c' = pts c) (hcomp' : ∀ e ∈ s, r c' e ∧ r e c' ↔ r c e ∧ r e c) (hκ : κ ≠ 0)
-    {a : SignType} (hwc : w c = torusWeight (decide (t 0 = 1)) (twistLabel h t))
-    (hwc' : w c' = torusWeight (decide (Function.update t κ a 0 = 1))
-      (twistLabel h (Function.update t κ a)))
-    (hpos : ∀ e ∈ insert c (insert c' s), 0 < ω (cls e))
-    (hfin : {e ∈ insert c (insert c' s) | ω (cls e) ≤ ω A}.Finite) (hA : ω A < 2 * ω (cls c)) :
-    pointConfigurationCount r cls pts w (insert c s) A =
-      pointConfigurationCount r cls pts w (insert c' s) A := by
-  rw [Function.update_of_ne hκ.symm] at hwc'
-  exact pointConfigurationCount_insert_eq_insert_of_area_lt_two_mul hc hc' hcls' hpts' hcomp' hwc
-    hwc' hpos hfin hA
 
 end TauCeti
