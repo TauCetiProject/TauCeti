@@ -150,8 +150,6 @@ theorem complexPairing_smulLeftCLM (hg : ContDiff ℝ n g) (T : 𝓓'^{n}(Ω, �
 
 section SmulLeftOfContDiffOn
 
-variable [FiniteDimensional ℝ E]
-
 /-- The product `g T` of a distribution `T` on `Ω` with a function `g` that is `C^n` on `Ω` only,
 defined by `(g T) φ = T (g φ)`, as a continuous linear map on distributions of order at most `n`.
 Nothing is required of `g` off `Ω`. -/
@@ -212,7 +210,8 @@ theorem mapCLM_smulLeftCLMOfContDiffOn {F' : Type*} [AddCommGroup F'] [Module �
   simp
 
 /-- The support of `g T` lies both in the support of `g` and in the support of `T`. -/
-theorem dsupport_smulLeftCLMOfContDiffOn_subset_inter (hg : ContDiffOn ℝ n g Ω)
+theorem dsupport_smulLeftCLMOfContDiffOn_subset_inter [FiniteDimensional ℝ E]
+    (hg : ContDiffOn ℝ n g Ω)
     (T : 𝓓'^{n}(Ω, F)) : dsupport (smulLeftCLMOfContDiffOn hg T) ⊆ tsupport g ∩ dsupport T := by
   rw [coe_smulLeftCLMOfContDiffOn]
   exact dsupport_comp_smulLeftCLMOfContDiffOn_subset T hg

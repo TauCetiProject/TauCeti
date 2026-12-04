@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Distribution.Mass.VariableComass
+public import TauCeti.Analysis.Distribution.Mass.VariableComass.Basic
 public import TauCeti.Analysis.Distribution.Mass.Measure
 public import Mathlib.Analysis.Distribution.TestFunction
-import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
-import TauCeti.Analysis.Distribution.TestFunction.Basic
-import Mathlib.Analysis.Calculus.ContDiff.Operations
+public import TauCeti.Analysis.Distribution.TestFunction.SmulLeft
+import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 
 /-!
 # Mass measure for a smooth comass field
@@ -18,8 +17,8 @@ import Mathlib.Analysis.Calculus.ContDiff.Operations
 If a pointwise comass is obtained from the reference norm by a smooth linear isomorphism
 on the values of the tests, precomposition by its inverse turns ordinary unit tests into
 unit tests for the comass. The transformed distribution has the same regional masses as
-the original distribution in that comass. Its ordinary mass measure therefore gives a
-locally finite Borel measure with the desired regional masses.
+the original distribution in that comass. When the distribution has locally finite mass,
+the ordinary mass measure of its transport agrees with the comass regional mass on open sets.
 -/
 
 public section
@@ -27,69 +26,6 @@ noncomputable section
 
 open ContinuousLinearMap InnerProductSpace MeasureTheory Set TopologicalSpace
 open scoped Distributions ENNReal NNReal
-
-namespace TestFunction
-
-variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [NormedAddCommGroup F] [NormedSpace ℝ F]
-  {Ω : Opens E} {n : ℕ∞}
-
-local notation "Test" => 𝓓^{n}(Ω, F)
-
-private theorem exists_applyFieldCLM_on_compact [FiniteDimensional ℝ E] (A : E → F →L[ℝ] F)
-    (hA : ContDiffOn ℝ n A Ω) {K : Set E} (hK : IsCompact K) (hKΩ : K ⊆ Ω) :
-    ∃ L : Test →L[ℝ] Test, ∀ φ : Test, tsupport φ ⊆ K → ∀ x, L φ x = A x (φ x) := by
-  obtain ⟨G, hG, -, -, -, hEq⟩ := hA.exists_contDiff_eventuallyEq_on_isCompact hK Ω.isOpen hKΩ
-  refine ⟨bilinLeftCLM (ContinuousLinearMap.apply ℝ F) hG, fun φ hφ x ↦ ?_⟩
-  rw [bilinLeftCLM_apply]
-  change G x (φ x) = A x (φ x)
-  by_cases hx : x ∈ K
-  · rw [(hEq x hx).eq_of_nhds]
-  · rw [image_eq_zero_of_notMem_tsupport (fun h ↦ hx (hφ h)), map_zero, map_zero]
-
-private theorem exists_applyFieldCLM_of_finiteDimensional [FiniteDimensional ℝ E]
-    (A : E → F →L[ℝ] F) (hA : ContDiffOn ℝ n A Ω) :
-    ∃ L : Test →L[ℝ] Test, ∀ (φ : Test) (x : E), L φ x = A x (φ x) := by
-  let P (φ : Test) := exists_applyFieldCLM_on_compact A hA φ.hasCompactSupport φ.tsupport_subset
-  let Q (K : Compacts E) (hK : (K : Set E) ⊆ Ω) :=
-    exists_applyFieldCLM_on_compact A hA K.isCompact hK
-  refine ⟨TestFunction.limitCLM ℝ (fun φ ↦ (P φ).choose φ)
-    (fun K hK ↦ (Q K hK).choose ∘L ofSupportedInCLM ℝ hK) ?_, ?_⟩
-  · intro K hK φ
-    ext x
-    have hφ : tsupport (ofSupportedIn hK φ : E → F) ⊆ K := φ.tsupport_subset
-    exact ((P (ofSupportedIn hK φ)).choose_spec _ subset_rfl x).trans
-      ((Q K hK).choose_spec _ hφ x).symm
-  · intro φ x
-    rw [TestFunction.limitCLM_apply]
-    exact (P φ).choose_spec φ subset_rfl x
-
-private theorem exists_applyFieldCLM (A : E → F →L[ℝ] F) (hA : ContDiffOn ℝ n A Ω) :
-    ∃ L : Test →L[ℝ] Test, ∀ (φ : Test) (x : E), L φ x = A x (φ x) := by
-  by_cases hE : FiniteDimensional ℝ E
-  · exact exists_applyFieldCLM_of_finiteDimensional A hA
-  · refine ⟨0, fun φ x ↦ ?_⟩
-    rw [TestFunction.eq_zero_of_not_finiteDimensional φ hE]
-    simp
-
-/-- Pointwise application of a field of linear maps smooth on the domain of the tests. -/
-def applyFieldCLM (A : E → F →L[ℝ] F) (hA : ContDiffOn ℝ n A Ω) : Test →L[ℝ] Test :=
-  (exists_applyFieldCLM A hA).choose
-
-@[simp] theorem applyFieldCLM_apply (A : E → F →L[ℝ] F) (hA : ContDiffOn ℝ n A Ω)
-    (φ : Test) (x : E) : applyFieldCLM A hA φ x = A x (φ x) :=
-  (exists_applyFieldCLM A hA).choose_spec φ x
-
-/-- Pointwise application of a linear field preserves the support condition on tests. -/
-theorem tsupport_applyFieldCLM_subset (A : E → F →L[ℝ] F) (hA : ContDiffOn ℝ n A Ω)
-    (φ : Test) : tsupport (applyFieldCLM A hA φ) ⊆ tsupport φ := by
-  apply closure_minimal _ (isClosed_tsupport _)
-  intro x hx
-  by_contra hx'
-  apply hx
-  rw [applyFieldCLM_apply, image_eq_zero_of_notMem_tsupport hx', map_zero]
-
-end TestFunction
 
 namespace Distribution
 
@@ -102,43 +38,53 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 local notation "Test" => 𝓓^{n}(Ω, F)
 
 /-- The comass obtained by transporting the reference norm through a linear equivalence. -/
-@[expose] def comassOfLinearEquiv (B : F ≃L[ℝ] F) : Seminorm ℝ F :=
+def comassOfContinuousLinearEquiv (B : F ≃L[ℝ] F) : Seminorm ℝ F :=
   (normSeminorm ℝ F).comp B.toLinearEquiv.toLinearMap
 
-@[simp] theorem comassOfLinearEquiv_apply (B : F ≃L[ℝ] F) (v : F) :
-    comassOfLinearEquiv B v = ‖B v‖ := rfl
+@[simp] theorem comassOfContinuousLinearEquiv_apply (B : F ≃L[ℝ] F) (v : F) :
+    comassOfContinuousLinearEquiv B v = ‖B v‖ := (rfl)
 
 /-- Precompose a distribution with the inverse of the pointwise linear equivalence defining
 the comass. -/
-@[expose] def transportComass (B : E → F ≃L[ℝ] F)
+def transportComass (B : E → F ≃L[ℝ] F)
     (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω)
     (T : Test →L[ℝ] ℝ) : Test →L[ℝ] ℝ :=
   T ∘L applyFieldCLM (fun x ↦ (B x).symm.toContinuousLinearMap) hB'
 
-/-- Smoothness of the inverse field implies smoothness of a field of linear equivalences. -/
-theorem contDiffOn_forward_of_inverse [CompleteSpace F] (B : E → F ≃L[ℝ] F)
+/-- Evaluation of the transported distribution on a test function. -/
+@[simp] theorem transportComass_apply (B : E → F ≃L[ℝ] F)
+    (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω)
+    (T : Test →L[ℝ] ℝ) (φ : Test) :
+    transportComass B hB' T φ =
+      T (applyFieldCLM (fun x ↦ (B x).symm.toContinuousLinearMap) hB' φ) := (rfl)
+
+/-- Transporting the zero distribution gives the zero distribution. -/
+@[simp] theorem transportComass_zero (B : E → F ≃L[ℝ] F)
     (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω) :
-    ContDiffOn ℝ n (fun x ↦ (B x).toContinuousLinearMap) Ω := by
-  intro x hx
-  simpa only [Function.comp_def, inverse_equiv, ContinuousLinearEquiv.symm_symm] using
-    (contDiffAt_map_inverse (n := n) (B x).symm).comp_contDiffWithinAt x (hB' x hx)
+    transportComass B hB' (0 : Test →L[ℝ] ℝ) = 0 := by
+  ext φ
+  simp
 
 /-- The transported distribution's local mass in the reference norm agrees with the original
 distribution's local mass in the linear field's comass. -/
 theorem localMass_transportComass [CompleteSpace F] (B : E → F ≃L[ℝ] F)
     (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω)
     (T : Test →L[ℝ] ℝ) (U : Set E) :
-    localMass (transportComass B hB' T) U = localMassWithComass (comassOfLinearEquiv ∘ B) T U := by
-  let L := applyFieldCLM (fun x ↦ (B x).toContinuousLinearMap) (contDiffOn_forward_of_inverse B hB')
+    localMass (transportComass B hB' T) U =
+      localMassWithComass (comassOfContinuousLinearEquiv ∘ B) T U := by
+  let L := applyFieldCLM (fun x ↦ (B x).toContinuousLinearMap)
+    (TauCeti.contDiffOn_of_comp_eq_id hB'
+      (by intro x _; ext v; simp) (by intro x _; ext v; simp))
   let M := applyFieldCLM (fun x ↦ (B x).symm.toContinuousLinearMap) hB'
   have hM (φ : Test) : tsupport (M φ) ⊆ tsupport φ := tsupport_applyFieldCLM_subset _ _ _
   have hL (φ : Test) : tsupport (L φ) ⊆ tsupport φ := tsupport_applyFieldCLM_subset _ _ _
-  have hLM (φ : Test) : M (L φ) = φ := by
+  have hLM (φ : Test) :
+      applyFieldCLM (fun x ↦ (B x).symm.toContinuousLinearMap) hB' (L φ) = φ := by
     ext x
-    simp [L, M]
+    simp [L]
   apply le_antisymm
   · refine localMass_le_iff.2 fun φ hφ hn ↦ ?_
-    change ‖T (M φ)‖ₑ ≤ _
+    rw [transportComass_apply]
     exact enorm_le_localMassWithComass ((hM φ).trans hφ) fun x _ ↦ by
       simpa [M] using hn x
   · refine localMassWithComass_le_iff.2 fun φ hφ hn ↦ ?_
@@ -148,7 +94,7 @@ theorem localMass_transportComass [CompleteSpace F] (B : E → F ≃L[ℝ] F)
       · rw [image_eq_zero_of_notMem_tsupport (fun h ↦ hx (hφ ((hL φ) h))), norm_zero]
         exact zero_le_one
     have h := enorm_le_localMass (f := transportComass B hB' T) ((hL φ).trans hφ) hLφ
-    change ‖T (M (L φ))‖ₑ ≤ _ at h
+    rw [transportComass_apply] at h
     simpa only [hLM] using h
 
 /-- A uniform operator-norm bound on the inverse comass transformation gives a uniform
@@ -157,7 +103,7 @@ theorem exists_localMassWithComass_le_mul_localMass
     (B : E → F ≃L[ℝ] F) {U : Set E}
     (hB' : ∃ C : ℝ, ∀ x ∈ U, ‖(B x).symm.toContinuousLinearMap‖ ≤ C) :
     ∃ c : ℝ≥0, 0 < c ∧ ∀ T : Test →L[ℝ] ℝ,
-      localMassWithComass (comassOfLinearEquiv ∘ B) T U ≤ (c : ℝ≥0∞) * localMass T U := by
+      localMassWithComass (comassOfContinuousLinearEquiv ∘ B) T U ≤ (c : ℝ≥0∞) * localMass T U := by
   obtain ⟨C, hC⟩ := hB'
   let c : ℝ≥0 := C.toNNReal + 1
   have hc : 0 < c := by positivity
@@ -195,10 +141,11 @@ theorem hasLocallyFiniteMass_transportComass_iff [CompleteSpace F]
   refine ⟨fun h ↦ ?_, fun h ↦ h.transportComass B hB'⟩
   let C (x : E) := (B x).symm
   have hC' : ContDiffOn ℝ n (fun x ↦ (C x).symm.toContinuousLinearMap) Ω :=
-    contDiffOn_forward_of_inverse B hB'
+    TauCeti.contDiffOn_of_comp_eq_id hB'
+      (by intro x _; ext v; simp [C]) (by intro x _; ext v; simp [C])
   have heq : transportComass C hC' (transportComass B hB' T) = T := by
     ext φ
-    change T (applyFieldCLM _ hB' (applyFieldCLM _ hC' φ)) = T φ
+    simp only [transportComass_apply]
     congr 1
     ext x
     simp [C]
@@ -208,10 +155,30 @@ theorem hasLocallyFiniteMass_transportComass_iff [CompleteSpace F]
 variable [MeasurableSpace E] [BorelSpace E]
 
 /-- The mass measure induced by a smooth field of comass isomorphisms. -/
-@[expose] def massMeasureWithComass (B : E → F ≃L[ℝ] F)
+def massMeasureWithComass (B : E → F ≃L[ℝ] F)
     (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω)
     (T : Test →L[ℝ] ℝ) : Measure Ω :=
   massMeasure (transportComass B hB' T)
+
+/-- The comass mass measure is the mass measure of the transported distribution. -/
+theorem massMeasureWithComass_def (B : E → F ≃L[ℝ] F)
+    (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω)
+    (T : Test →L[ℝ] ℝ) :
+    massMeasureWithComass B hB' T = massMeasure (transportComass B hB' T) := (rfl)
+
+/-- Comass mass measures are finite on compact sets. -/
+instance (B : E → F ≃L[ℝ] F)
+    (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω)
+    (T : Test →L[ℝ] ℝ) : IsFiniteMeasureOnCompacts (massMeasureWithComass B hB' T) := by
+  rw [massMeasureWithComass_def]
+  infer_instance
+
+/-- Comass mass measures are outer regular. -/
+instance (B : E → F ≃L[ℝ] F)
+    (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω)
+    (T : Test →L[ℝ] ℝ) : (massMeasureWithComass B hB' T).OuterRegular := by
+  rw [massMeasureWithComass_def]
+  infer_instance
 
 /-- On open comparison regions the comass mass measure equals the local dual mass. -/
 theorem massMeasureWithComass_preimage_coe [CompleteSpace F] {T : Test →L[ℝ] ℝ}
@@ -220,8 +187,8 @@ theorem massMeasureWithComass_preimage_coe [CompleteSpace F] {T : Test →L[ℝ]
     (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω)
     {U : Set E} (hU : IsOpen U) :
     massMeasureWithComass B hB' T (Subtype.val ⁻¹' U) =
-      localMassWithComass (comassOfLinearEquiv ∘ B) T U := by
-  rw [massMeasureWithComass, massMeasure_preimage_coe (hT.transportComass B hB') hU,
+      localMassWithComass (comassOfContinuousLinearEquiv ∘ B) T U := by
+  rw [massMeasureWithComass_def, massMeasure_preimage_coe (hT.transportComass B hB') hU,
     localMass_transportComass B hB']
 
 end Distribution
