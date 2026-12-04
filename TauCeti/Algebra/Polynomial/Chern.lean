@@ -253,6 +253,13 @@ theorem chernQuotientSeries_eq_of_mul {R : Type*} [CommRing R] {a b n : ℕ}
     PowerSeries.mul_invOfUnit, one_mul]
   simp
 
+/-- With an empty numerator family, the Chern quotient is the inverse `E(c,t)⁻¹` of the
+denominator. -/
+@[simp] theorem chernQuotientSeries_fin_zero {R : Type*} [CommRing R] {a : ℕ} (c : Fin a → R)
+    (e : Fin 0 → R) :
+    chernQuotientSeries c e = PowerSeries.invOfUnit (chernPolynomial c) 1 := by
+  simp [chernQuotientSeries]
+
 /-- The quotient of total Chern polynomials is unchanged when numerator and denominator are both
 multiplied by a common total Chern polynomial `E(v,t)`: it is invariant under stabilization. -/
 theorem chernQuotientSeries_eq_of_mul_of_mul {R : Type*} [CommRing R] {a b n a' n' : ℕ}
