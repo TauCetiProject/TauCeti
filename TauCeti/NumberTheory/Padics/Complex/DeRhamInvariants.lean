@@ -27,10 +27,10 @@ uniformizer `t` with `g • t = ι (χ(j g)) * t` (as in `B_dR⁺ ⊂ B_dR`), an
 
 ## Main results
 
-* `PadicComplex.exists_sub_mem_of_smul_sub_mem`: `g • x - x ∈ S` implies `x - ι a ∈ S` for some
-  `a ∈ K_Γ`.
-* `PadicComplex.forall_smul_eq_iff_exists_mem_fixedField`: `x ∈ K` is `Γ`-invariant iff it lies in
-  the image of `K_Γ`.
+* `TauCeti.PadicComplex.exists_sub_algebraMap_mem_of_smul_sub_mem`: `g • x - x ∈ S` implies
+  `x - algebraMap R K (ι a) ∈ S` for some `a ∈ K_Γ`.
+* `TauCeti.PadicComplex.forall_smul_eq_iff_exists_eq_algebraMap`: `x ∈ K` is `Γ`-invariant iff it
+  lies in the image of `K_Γ`.
 
 ## Provenance
 
@@ -50,7 +50,9 @@ public section
 open Filter
 open scoped Topology
 
-namespace PadicComplex
+namespace TauCeti.PadicComplex
+
+open _root_.PadicComplex
 
 private theorem smul_algebraMap_zpow_of_eq {R K Γ : Type*} [CommRing R] [Field K] [Algebra R K]
     [Group Γ] [MulSemiringAction Γ R] [MulSemiringAction Γ K] (g : Γ)
@@ -79,6 +81,14 @@ private theorem smul_algebraMap_ι_eq_of_mem_fixedField {p : ℕ} [Fact p.Prime]
     g • algebraMap R K (ι a) = algebraMap R K (ι a) := by
   rw [hmap, hι_smul]
   exact congrArg (fun z ↦ algebraMap R K (ι z)) (ha ⟨j g, g, rfl⟩)
+
+private theorem map_cyclotomicCharacter_zpow {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R]
+    (θ : R →+* ℂ_[p]) (ι : PadicAlgCl p →+* R) (hθ_ι : ∀ a : PadicAlgCl p, θ (ι a) = (a : ℂ_[p]))
+    (σ : PadicAlgCl p ≃+* PadicAlgCl p) (n : ℤ) :
+    θ (ι (algebraMap ℚ_[p] (PadicAlgCl p)
+      (((cyclotomicCharacter (PadicAlgCl p) p σ ^ n : ℤ_[p]ˣ) : ℤ_[p]) : ℚ_[p]))) =
+      twist n σ := by
+  rw [hθ_ι, twist_def, coe_eq, ← IsScalarTower.algebraMap_apply ℚ_[p] (PadicAlgCl p) ℂ_[p]]
 
 section DeRhamInvariants
 
@@ -128,8 +138,7 @@ private theorem exists_unit_eq_sub_of_smul_sub_mem (S : Submodule R K)
       have hpow : χR g ^ n = Units.map fχ.toMonoidHom
           (cyclotomicCharacter (PadicAlgCl p) p (j g).toRingEquiv ^ n) := (map_zpow _ _ _).symm
       rw [hpow, Units.coe_map]
-      simp [fχ, hθ_ι, twist_def, coe_eq,
-        ← IsScalarTower.algebraMap_apply ℚ_[p] (PadicAlgCl p) ℂ_[p]]
+      exact map_cyclotomicCharacter_zpow θ ι hθ_ι (j g).toRingEquiv n
     simpa only [map_sub, map_mul, hθχ, hθ_smul, sub_eq_zero] using h0
   obtain rfl : n = 0 := by
     by_contra hn
@@ -138,13 +147,14 @@ private theorem exists_unit_eq_sub_of_smul_sub_mem (S : Submodule R K)
         subst hg; simpa only [Set.mem_ofPred_eq, twist_zero, one_mul] using h_res g
   have h_fix : ∀ g : Γ, j g • θ u = θ u := fun g ↦ by
     simpa only [twist_zero, one_mul] using h_res g
-  obtain ⟨b, hb, hbu⟩ := exists_mem_fixedField_of_forall_smul_eq j hj h_fix
+  obtain ⟨b, hb, hbu⟩ :=
+    exists_mem_fixedField_of_forall_smul_eq j.range hj (by rintro _ ⟨g, rfl⟩; exact h_fix g)
   exact ⟨u, by simpa only [zpow_zero, Units.smul_def, Algebra.smul_def, mul_one] using hu,
     b, hb, hbu.symm⟩
 
 /-- **Galois invariants of a de Rham-type DVR modulo an `R`-submodule.** If `g • x - x ∈ S` for
 every `g : Γ`, then `x - algebraMap R K (ι a) ∈ S` for some `a ∈ K_Γ`. -/
-theorem exists_sub_mem_of_smul_sub_mem (S : Submodule R K) {x : K}
+theorem exists_sub_algebraMap_mem_of_smul_sub_mem (S : Submodule R K) {x : K}
     (hx : ∀ g : Γ, g • x - x ∈ S) :
     ∃ a ∈ IntermediateField.fixedField j.range, x - algebraMap R K (ι a) ∈ S := by
   have ht_ker : θ t = 0 := by
@@ -152,9 +162,9 @@ theorem exists_sub_mem_of_smul_sub_mem (S : Submodule R K) {x : K}
     refine Filter.mem_of_superset hj fun _ ⟨g, hg⟩ ↦ ?_
     subst hg
     have h1 := congrArg θ (ht_smul g)
-    rw [Set.mem_ofPred_eq, twist_zero, one_mul, twist_def, zpow_one]
-    simpa only [hθ_smul, map_mul, hθ_ι, coe_eq,
-      ← IsScalarTower.algebraMap_apply ℚ_[p] (PadicAlgCl p) ℂ_[p]] using h1
+    have hχ1 := map_cyclotomicCharacter_zpow θ ι hθ_ι (j g).toRingEquiv 1
+    rw [zpow_one] at hχ1
+    rw [Set.mem_ofPred_eq, twist_zero, one_mul, ← hθ_smul, h1, map_mul, hχ1]
   have hle : IsLocalRing.maximalIdeal R ≤ RingHom.ker θ := by
     rw [(IsDiscreteValuationRing.irreducible_iff_uniformizer t).mp ht,
       Ideal.span_singleton_le_iff_mem]
@@ -170,10 +180,10 @@ theorem exists_sub_mem_of_smul_sub_mem (S : Submodule R K) {x : K}
     (by rw [map_sub, hres, hθ_ι, sub_self])
 
 /-- An element of `K` is fixed by `Γ` iff it lies in the image of `K_Γ`. -/
-theorem forall_smul_eq_iff_exists_mem_fixedField {x : K} :
+theorem forall_smul_eq_iff_exists_eq_algebraMap {x : K} :
     (∀ g : Γ, g • x = x) ↔ ∃ a ∈ IntermediateField.fixedField j.range, x = algebraMap R K (ι a) :=
   ⟨fun hx ↦ by
-      obtain ⟨a, ha, hmem⟩ := exists_sub_mem_of_smul_sub_mem j hj hmap θ hθ_smul ι hθ_ι
+      obtain ⟨a, ha, hmem⟩ := exists_sub_algebraMap_mem_of_smul_sub_mem j hj hmap θ hθ_smul ι hθ_ι
         hι_smul ht ht_smul ⊥ fun g ↦ by rw [hx g, sub_self]; exact zero_mem _
       exact ⟨a, ha, sub_eq_zero.mp ((Submodule.mem_bot R).mp hmem)⟩,
     fun ⟨a, ha, hx⟩ g ↦
@@ -181,4 +191,4 @@ theorem forall_smul_eq_iff_exists_mem_fixedField {x : K} :
 
 end DeRhamInvariants
 
-end PadicComplex
+end TauCeti.PadicComplex

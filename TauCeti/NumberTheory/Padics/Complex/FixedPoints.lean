@@ -121,20 +121,21 @@ theorem eventually_smul_comm (a : PadicAlgCl p) (c : ℂ_[p]) :
   filter_upwards [mem_range_coe_iff_eventually_smul_eq.1 ⟨a, rfl⟩] with σ ha
   simp only [Algebra.smul_def, algEquiv_smul_mul, ← coe_eq, ha]
 
-/-- If `j : Γ →* Gal(PadicAlgCl p / ℚ_p)` has open image (`Set.range j ∈ 𝓝 1`), then every
-`x ∈ ℂ_p` fixed by `j(Γ)` lies in `IntermediateField.fixedField j.range`. -/
-theorem exists_mem_fixedField_of_forall_smul_eq {Γ : Type*} [Group Γ]
-    (j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)) (hj : Set.range j ∈ 𝓝 1)
-    {x : ℂ_[p]} (hx : ∀ g : Γ, j g • x = x) :
-    ∃ a ∈ IntermediateField.fixedField j.range, ((a : PadicAlgCl p) : ℂ_[p]) = x := by
+/-- If `H ≤ Gal(PadicAlgCl p / ℚ_p)` is an open subgroup (`(H : Set _) ∈ 𝓝 1`), then every
+`x ∈ ℂ_p` fixed by `H` lies in `IntermediateField.fixedField H`. -/
+theorem exists_mem_fixedField_of_forall_smul_eq
+    (H : Subgroup (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p))
+    (hH : (H : Set (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)) ∈ 𝓝 1)
+    {x : ℂ_[p]} (hx : ∀ σ ∈ H, σ • x = x) :
+    ∃ a ∈ IntermediateField.fixedField H, ((a : PadicAlgCl p) : ℂ_[p]) = x := by
   obtain ⟨a, rfl⟩ := mem_range_coe_iff_eventually_smul_eq.mpr
-    (Filter.mem_of_superset hj fun _ ⟨g, hg⟩ ↦ hg ▸ hx g)
+    (Filter.mem_of_superset hH fun σ hσ ↦ hx σ hσ)
   refine ⟨a, fun σ ↦ UniformSpace.Completion.coe_injective (α := PadicAlgCl p) ?_, rfl⟩
-  obtain ⟨g, hg⟩ := σ.property
   calc ((σ • a : PadicAlgCl p) : ℂ_[p])
-      = ((j g a : PadicAlgCl p) : ℂ_[p]) := by rw [Subgroup.smul_def, ← hg, AlgEquiv.smul_def]
-    _ = j g • ((a : PadicAlgCl p) : ℂ_[p]) :=
-      (UniformSpace.Completion.algEquiv_smul_coe (j g) a).symm
-    _ = ((a : PadicAlgCl p) : ℂ_[p]) := hx g
+      = (((σ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) a : PadicAlgCl p) : ℂ_[p]) := by
+        rw [Subgroup.smul_def, AlgEquiv.smul_def]
+    _ = (σ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) • ((a : PadicAlgCl p) : ℂ_[p]) :=
+      (UniformSpace.Completion.algEquiv_smul_coe σ.val a).symm
+    _ = ((a : PadicAlgCl p) : ℂ_[p]) := hx σ σ.property
 
 end PadicComplex

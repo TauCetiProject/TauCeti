@@ -50,7 +50,7 @@ characteristic two the idempotent criterion identifies the zeros of the Artin–
   a commutative local ring with the same kernel coincide.
 * `IsLocalRing.residue_eq_of_map_eq`: elements with equal images under a ring homomorphism to a
   nontrivial ring have equal residues.
-* `IsLocalRing.isUnit_iff_map_ne_zero`: a ring homomorphism from a commutative local ring to a
+* `IsLocalRing.isUnit_iff_map_ne_zero`: a ring homomorphism from a commutative local semiring to a
   nontrivial semiring whose kernel contains the maximal ideal sends an element to a nonzero value
   iff it is a unit.
 * `AlgHom.ker_residue_comp_eq_comap_maximalIdeal` and `AlgHom.comap_ker_residueField`: the kernel
@@ -61,9 +61,9 @@ public section
 
 namespace IsLocalRing
 
-/-- In a commutative local ring `R`, a ring homomorphism `θ : R →+* F` to a nontrivial semiring
+/-- In a commutative local semiring `R`, a ring homomorphism `θ : R →+* F` to a nontrivial semiring
 whose kernel contains `maximalIdeal R` satisfies `IsUnit r ↔ θ r ≠ 0`. -/
-theorem isUnit_iff_map_ne_zero {R F : Type*} [CommRing R] [IsLocalRing R] [Semiring F]
+theorem isUnit_iff_map_ne_zero {R F : Type*} [CommSemiring R] [IsLocalRing R] [Semiring F]
     [Nontrivial F] (θ : R →+* F) (h : maximalIdeal R ≤ RingHom.ker θ) (r : R) :
     IsUnit r ↔ θ r ≠ 0 := by
   have hker : RingHom.ker θ = maximalIdeal R :=
