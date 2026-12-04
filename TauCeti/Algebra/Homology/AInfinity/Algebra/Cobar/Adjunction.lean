@@ -5,20 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.AInfinity.Algebra.Category
+public import TauCeti.Algebra.Homology.AInfinity.Algebra.DG.Category
 public import TauCeti.Algebra.Homology.AInfinity.Algebra.Cobar.TwistingCochain
-public import TauCeti.Algebra.Homology.DG.Algebra.Category
 
 /-!
 # The `A∞` bar–cobar adjunction
 
-Regarding a differential graded algebra as an `A∞` algebra with `m₁ = d`, `m₂` the product and no
-higher operations is a functor `TauCeti.DGAlgCat.toAInfinity : DGAlgCat R ⥤ AInfinityAlgCat R`.
-The cobar construction of the bar construction, `A ↦ Ω Tᶜ(sA)`, is a functor
-`TauCeti.AInfinityAlgCat.cobarBar` in the other direction, acting on morphisms by
-`TauCeti.AInfinityHom.cobarBarMap`.  The bijection `TauCeti.AInfinityAlgebra.cobarBarHomEquiv`
-between DG algebra maps `Ω Tᶜ(sA) ⟶ D` and `A∞` morphisms `A ⟶ D` is natural in both variables,
-so `cobarBar` is left adjoint to `toAInfinity` (`TauCeti.AInfinityAlgCat.cobarBarAdjunction`).
+The adjunction relates uncurved nonunital `A∞` algebras (`TauCeti.AInfinityAlgCat`) and unital
+differential graded algebras (`TauCeti.DGAlgCat`).  Its right adjoint is
+`TauCeti.DGAlgCat.toAInfinity`, which regards a DG algebra as an `A∞` algebra with `m₁ = d`, `m₂`
+the product and no higher operations, forgetting the unit.  Its left adjoint is the cobar
+construction of the bar construction, `A ↦ Ω Tᶜ(sA)`, the functor
+`TauCeti.AInfinityAlgCat.cobarBar` acting on morphisms by `TauCeti.AInfinityHom.cobarBarMap`.
+The bijection `TauCeti.AInfinityAlgebra.cobarBarHomEquiv` from `A∞` morphisms `A ⟶ D` to DG
+algebra maps `Ω Tᶜ(sA) ⟶ D` is natural in both variables, and its inverse is the adjunction
+bijection (`TauCeti.AInfinityAlgCat.cobarBarAdjunction`).
 
 The unit at `A` is the canonical `A∞` morphism `TauCeti.AInfinityAlgebra.toCobarBar`
 (`cobarBarAdjunction_unit_app_hom`).  The counit at a DG algebra `B` is the map `Ω Tᶜ(sB) ⟶ B`
@@ -27,22 +28,22 @@ projecting desuspended generators onto single letters and applying the negated K
 and counit are those of the adjunction.  The adjunction holds for any (not necessarily augmented)
 DG algebra and over any commutative ring.
 
-The categories have one carrier universe, which here is `max r u` for a ring `R : Type r`, since
-`Ω Tᶜ(sA)` lives in the universe of `R` and `A`.  The unbundled bijection `cobarBarHomEquiv` and
-its naturality lemmas in `TauCeti.Algebra.Homology.AInfinity.Algebra.Cobar.TwistingCochain` allow
+The functor `cobarBar` sends `AInfinityAlgCat.{u} R` to `DGAlgCat.{max r u} R` for a ring
+`R : Type r`, since `Ω Tᶜ(sA)` lives in the universe of `R` and `A`; the adjunction uses both
+categories in the universe `max r u`.  The unbundled bijection `cobarBarHomEquiv` and its
+naturality lemmas in `TauCeti.Algebra.Homology.AInfinity.Algebra.Cobar.TwistingCochain` allow
 arbitrary universes.
 
 ## Main definitions
 
-* `TauCeti.DGAlgCat.toAInfinity`: DG algebras as `A∞` algebras.
 * `TauCeti.AInfinityAlgCat.cobarBar`: the functor `A ↦ Ω Tᶜ(sA)`.
-* `TauCeti.AInfinityAlgCat.cobarBarAdjunction`: the adjunction `cobarBar ⊣ toAInfinity`.
+* `TauCeti.AInfinityAlgCat.cobarBarAdjunction`: the adjunction `cobarBar ⊣ DGAlgCat.toAInfinity`.
 
 ## Main results
 
 * `TauCeti.AInfinityAlgCat.cobarBarAdjunction_homEquiv_apply_hom` and
   `TauCeti.AInfinityAlgCat.cobarBarAdjunction_homEquiv_symm_apply_hom`: the adjunction bijection
-  is `cobarBarHomEquiv`.
+  is `(cobarBarHomEquiv _ _).symm`, and its inverse is `cobarBarHomEquiv`.
 * `TauCeti.AInfinityAlgCat.cobarBarAdjunction_unit_app_hom`: the unit is `toCobarBar`.
 * `TauCeti.AInfinityAlgCat.cobarBarAdjunction_counit_app_hom_ι`: the counit on generators.
 
@@ -63,32 +64,6 @@ universe u r
 
 variable {R : Type r} [CommRing R]
 
-namespace DGAlgCat
-
-/-- A differential graded algebra regarded as an `A∞` algebra, with `m₁ = d`, `m₂` the product and
-no higher operations; a DG algebra morphism is a strict `A∞` morphism. -/
--- Exposed: without the body, `toAInfinity_map_hom` and the adjunction bijection fail to
--- typecheck (`AInfinityHom (toAInfinity.obj D).str (toAInfinity.obj E).str` is not seen to be
--- the type of `ψ.hom.toNonUnitalDGAlgHom.toAInfinityStrictHom.toAInfinityHom`).
-@[expose]
-noncomputable def toAInfinity : DGAlgCat.{u} R ⥤ AInfinityAlgCat.{u} R where
-  obj D := AInfinityAlgCat.of R D.isDGAlgebra.toIsNonUnitalDGAlgebra.toAInfinityAlgebra
-  map ψ := AInfinityAlgCat.ofHom ψ.hom.toNonUnitalDGAlgHom.toAInfinityStrictHom.toAInfinityHom
-  map_id D := by
-    ext1
-    simp
-  map_comp ψ χ := by
-    ext1
-    simp
-
-/-- The `A∞` morphism underlying the image of a DG algebra morphism. -/
-@[simp]
-theorem toAInfinity_map_hom {D E : DGAlgCat.{u} R} (ψ : D ⟶ E) :
-    (toAInfinity.map ψ).hom = ψ.hom.toNonUnitalDGAlgHom.toAInfinityStrictHom.toAInfinityHom :=
-  AInfinityAlgCat.hom_ofHom _
-
-end DGAlgCat
-
 namespace AInfinityAlgCat
 
 /-- The cobar construction of the bar construction, `A ↦ Ω Tᶜ(sA)`, acting on `A∞` morphisms by
@@ -96,7 +71,7 @@ namespace AInfinityAlgCat
 -- Exposed: without the body, `cobarBar_map_hom` and the adjunction bijection fail to typecheck
 -- (`f.hom.cobarBarMap` is not seen to be a morphism between the DG algebras `cobarBar.obj X`).
 @[expose]
-noncomputable def cobarBar : AInfinityAlgCat.{max r u} R ⥤ DGAlgCat.{max r u} R where
+noncomputable def cobarBar : AInfinityAlgCat.{u} R ⥤ DGAlgCat.{max r u} R where
   obj X := DGAlgCat.of R X.str.isNonCounitalDGCoalgebra_bar.isDGAlgebra_cobarDifferential
   map f := DGAlgCat.ofHom f.hom.cobarBarMap
   map_id X := by
@@ -106,17 +81,26 @@ noncomputable def cobarBar : AInfinityAlgCat.{max r u} R ⥤ DGAlgCat.{max r u} 
     ext1
     simp
 
+/-- The cobar construction of the bar construction of an `A∞` algebra.  Not `@[simp]`: rewriting
+the object inside implicit arguments would take the adjunction lemmas out of simp normal form. -/
+theorem cobarBar_obj (X : AInfinityAlgCat.{u} R) :
+    cobarBar.obj X =
+      DGAlgCat.of R X.str.isNonCounitalDGCoalgebra_bar.isDGAlgebra_cobarDifferential :=
+  rfl
+
 /-- The DG algebra morphism underlying the image of an `A∞` morphism. -/
 @[simp]
-theorem cobarBar_map_hom {X Y : AInfinityAlgCat.{max r u} R} (f : X ⟶ Y) :
+theorem cobarBar_map_hom {X Y : AInfinityAlgCat.{u} R} (f : X ⟶ Y) :
     (cobarBar.map f).hom = f.hom.cobarBarMap :=
   DGAlgCat.hom_ofHom _
 
-/-- **The `A∞` bar–cobar adjunction**: `A ↦ Ω Tᶜ(sA)` is left adjoint to regarding a DG algebra
-as an `A∞` algebra.  The bijection is `cobarBarHomEquiv`, natural in the DG algebra by
-`cobarBarHomEquiv_symm_comp` and in the `A∞` algebra by `cobarBarHomEquiv_comp_right`. -/
+/-- **The `A∞` bar–cobar adjunction** between uncurved nonunital `A∞` algebras and unital DG
+algebras: `A ↦ Ω Tᶜ(sA)` is left adjoint to regarding a DG algebra as an `A∞` algebra, forgetting
+the unit.  The adjunction bijection `(Ω Tᶜ(sA) ⟶ D) ≃ (A ⟶ D)` is `(cobarBarHomEquiv _ _).symm`,
+natural in the DG algebra by `cobarBarHomEquiv_symm_comp` and in the `A∞` algebra by
+`cobarBarHomEquiv_comp_right`. -/
 noncomputable def cobarBarAdjunction :
-    cobarBar.{u} (R := R) ⊣ DGAlgCat.toAInfinity.{max r u} :=
+    cobarBar.{max r u} (R := R) ⊣ DGAlgCat.toAInfinity.{max r u} :=
   Adjunction.mkOfHomEquiv
     { homEquiv X D :=
         { toFun φ := ⟨(X.str.cobarBarHomEquiv D.isDGAlgebra).symm φ.hom⟩
