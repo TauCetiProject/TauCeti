@@ -8,8 +8,7 @@ module
 public import Mathlib.CategoryTheory.Sites.Subsheaf
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.AffineSubfunctor.Basic
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Zariski.Basic
-public import TauCeti.RingTheory.Regular.RegularSequence
-import TauCeti.Algebra.Category.CommAlgCat.Basic
+public import TauCeti.Algebra.Category.CommAlgCat.AwayRegular
 import TauCeti.Algebra.MvPolynomial.Division
 import TauCeti.RingTheory.Regular.PrimePair
 import Mathlib.Algebra.MvPolynomial.Division
@@ -92,38 +91,6 @@ section Representable
 
 variable {A : CommAlgCat.{u} R}
 
-/-- For a weakly regular sequence `[f, g]` on `A`, maps `α : C ⟶ A[1/f]` and `β : C ⟶ A[1/g]` that
-agree in `A[1/(f g)]` glue to a map `γ : C ⟶ A`; moreover `A ⟶ A[1/f]` is injective. -/
-private theorem exists_comp_principalLocalizationMap_eq_of_isWeaklyRegular {f g : A}
-    (hfg : RingTheory.Sequence.IsWeaklyRegular A [f, g]) {C : CommAlgCat.{u} R}
-    (α : C ⟶ of R (Localization.Away f)) (β : C ⟶ of R (Localization.Away g))
-    (hαβ : α ≫ awayToAwayRight f g = β ≫ awayToAwayLeft g f) :
-    ∃ γ : C ⟶ A, γ ≫ principalLocalizationMap A f = α ∧
-      Function.Injective (principalLocalizationMap A f).hom := by
-  -- `A ⟶ A[1/f]` is injective since `f` is a non-zero-divisor.
-  have hf : IsSMulRegular A f :=
-    ((RingTheory.Sequence.isWeaklyRegular_cons_iff A f [g]).1 hfg).1
-  have hinj : Function.Injective (principalLocalizationMap A f).hom := fun a b hab ↦ by
-    rw [principalLocalizationMap_apply, principalLocalizationMap_apply, ← sub_eq_zero, ← map_sub,
-      IsLocalization.map_eq_zero_iff (Submonoid.powers f)] at hab
-    obtain ⟨⟨_, n, rfl⟩, hn⟩ := hab
-    exact sub_eq_zero.1 ((hf.pow n).right_eq_zero_of_smul (by rwa [smul_eq_mul]))
-  -- The `CommAlgCat` overlap maps are the ring-level ones used by the gluing theorem.
-  have hR : (awayToAwayRight f g).hom.toRingHom =
-      IsLocalization.Away.awayToAwayRight f g (P := Localization.Away (f * g)) :=
-    IsLocalization.ringHom_ext (Submonoid.powers f) <| RingHom.ext fun a ↦ by
-      rw [RingHom.comp_apply, RingHom.comp_apply, IsLocalization.Away.awayToAwayRight_eq]
-      exact awayToAwayRight_algebraMap f g a
-  have hL : (awayToAwayLeft g f).hom.toRingHom =
-      IsLocalization.Away.awayToAwayLeft g f (P := Localization.Away (f * g)) :=
-    IsLocalization.ringHom_ext (Submonoid.powers g) <| RingHom.ext fun a ↦ by
-      rw [RingHom.comp_apply, RingHom.comp_apply, IsLocalization.Away.awayToAwayLeft_eq]
-      exact awayToAwayLeft_algebraMap g f a
-  refine (exists_comp_eq_of_injective _ hinj α fun c ↦ ?_).imp fun _ h ↦ ⟨h, hinj⟩
-  obtain ⟨r, ⟨hr, -⟩, -⟩ := hfg.existsUnique_algebraMap_eq (α c) (β c)
-    (by rw [← hR, ← hL]; exact ConcreteCategory.congr_hom hαβ c)
-  exact ⟨r, (principalLocalizationMap_apply A f r).trans hr⟩
-
 /-- If `[f, g]` is a weakly `A`-regular sequence, then `D(f, g)` is representable only if `(f, g)`
 is the unit ideal. -/
 theorem eq_top_of_isRepresentable_openSubfunctor_pair {f g : A}
@@ -159,7 +126,10 @@ theorem eq_top_of_isRepresentable_openSubfunctor_pair {f g : A}
   have hαβ : α ≫ awayToAwayRight f g = β ≫ awayToAwayLeft g f := uniq _ _ (by
     rw [← Category.assoc, hα, ← Category.assoc, hβ, principalLocalizationMap_awayToAwayRight,
       principalLocalizationMap_awayToAwayLeft])
-  obtain ⟨γ, hγ, hinj⟩ := exists_comp_principalLocalizationMap_eq_of_isWeaklyRegular hfg α β hαβ
+  obtain ⟨γ, ⟨hγ, -⟩, -⟩ :=
+    existsUnique_comp_principalLocalizationMap_eq_of_isWeaklyRegular hfg α β hαβ
+  have hinj := injective_principalLocalizationMap
+    ((RingTheory.Sequence.isWeaklyRegular_cons_iff A f [g]).1 hfg).1
   have hid : ψ₀ ≫ γ = 𝟙 A := by
     ext a
     apply hinj
