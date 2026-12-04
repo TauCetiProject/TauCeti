@@ -173,10 +173,11 @@ private theorem eLpNorm_gradient_ball_le_step (hp_top : p ≠ ⊤) (ha : AEStron
   have hFle := eLpNorm_indicator_cutoff_scalar_datum_le (p := p) ha hbd hVm hζ hζabs hgrad
     (sq_nonneg (M / (t - s))) hfV.aestronglyMeasurable hvu.aestronglyMeasurable
     hGV.aestronglyMeasurable hgu.aestronglyMeasurable
-  have hKw := hest w _ _
-    (memLp_indicator_smul_add_smul_toEuclideanCLM ha hbd hVm hζ.continuous hζabs hgζ hgrad hGV hvu)
-    (memLp_iff.2 (hFle.trans_lt (by finiteness)))
-    (integral_matrixBilinearForm_add_mul_cutoff_eq ha hbd hVm hVΩ hGV hfV hu hζ hζc hts m _ hwv hwg)
+  have hH :=
+    memLp_indicator_smul_add_smul_toEuclideanCLM ha hbd hVm hζ.continuous hζabs hgζ hgrad hGV hvu
+  have hF := memLp_iff.2 (hFle.trans_lt (by finiteness))
+  have hKw := hest w _ _ hH hF (integral_matrixBilinearForm_add_mul_cutoff_eq ha hbd hVm hVΩ hGV
+    hfV hu hζ hζc hts m _ hF hH hwv hwg)
   -- Where `ζ = 1` the gradient of `w` is that of `u`.
   have hlow := eLpNorm_indicator_le_of_ae_eq_indicator_cutoff (p := p) (S := univ) (V := V)
     (by rw [univ_inter, inter_eq_right.2 (ball_subset_ball hst.le)]) u hζ1 m hwg

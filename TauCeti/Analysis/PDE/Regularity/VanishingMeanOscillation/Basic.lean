@@ -702,61 +702,6 @@ theorem exists_wholeSpace_cutoff
           eLpNorm_add_le Fact.out
       _ ≤ _ := add_le_add hG₁le (hHle.trans (by gcongr; exact hhle))
 
-/-- The data of the equation of a cutoff `ζ (u - c)` of `u ∈ W^{1,p}(Ω)` lie in `Lᵖ(V)`: the scalar
-datum `ζ f + κ ζ (u - c) + ⟪G, ∇ζ⟫ - ⟨∇ζ, a ∇u⟩` and the divergence datum `ζ G + (u - c) a ∇ζ`,
-on a set `V ⊆ Ω` of finite measure where `f` and `G` are `Lᵖ`. -/
-private theorem memLp_cutoff_data
-    {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
-    (ha : AEStronglyMeasurable a volume) {Lam : ℝ}
-    (hbd : ∀ x, ‖matrixBilinearForm (a x)‖ ≤ Lam) {V : Set (EuclideanSpace ℝ (Fin (n + 1)))}
-    (hV : MeasurableSet V) (hVΩ : V ⊆ Ω) [IsFiniteMeasure (volume.restrict V)] {p : ℝ≥0∞}
-    [Fact (1 ≤ p)] {u : W1p volume Ω p}
-    {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
-    {f ζ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hG : MemLp G p (volume.restrict V))
-    (hf : MemLp f p (volume.restrict V)) (hζ : ContDiff ℝ ∞ ζ) (hζc : HasCompactSupport ζ)
-    (c κ : ℝ) :
-    MemLp (fun y => ζ y * f y + κ * (ζ y * (W1p.value u y - c)) +
-      (⟪G y, ∇ ζ y⟫_ℝ - matrixBilinearForm (a y) (∇ ζ y) (W1p.gradient u y))) p
-        (volume.restrict V) ∧
-    MemLp (fun y => ζ y • G y + (W1p.value u y - c) • toEuclideanCLM (𝕜 := ℝ) (a y) (∇ ζ y)) p
-      (volume.restrict V) := by
-  have hLam : 0 ≤ Lam := (ContinuousLinearMap.opNorm_nonneg _).trans (hbd 0)
-  have hle : volume.restrict V ≤ volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))) :=
-    Measure.restrict_mono hVΩ le_rfl
-  obtain ⟨N, -, hζN, hgradN⟩ := (hζ.of_le (by simp)).exists_abs_le_and_norm_gradient_le hζc
-  have hgu : MemLp (W1p.gradient u : EuclideanSpace ℝ (Fin (n + 1)) → _) p (volume.restrict V) :=
-    (Lp.memLp (W1p.gradient u)).mono_measure hle
-  have hvu : MemLp (fun y => W1p.value u y - c) p (volume.restrict V) :=
-    ((Lp.memLp (W1p.value u)).mono_measure hle).sub (memLp_const c)
-  have hgζ := ContDiff.continuous_gradient hζ (by simp)
-  have hζm := hζ.continuous.aestronglyMeasurable (μ := volume.restrict V)
-  have hAm : AEStronglyMeasurable (fun y => toEuclideanCLM (𝕜 := ℝ) (a y) (∇ ζ y))
-      (volume.restrict V) :=
-    (continuous_uncurry_toEuclideanCLM (𝕜 := ℝ)).comp_aestronglyMeasurable
-      (f := fun y => (a y, ∇ ζ y)) (ha.restrict.prodMk hgζ.aestronglyMeasurable)
-  refine ⟨MemLp.add (MemLp.add ?_ ?_) ?_, MemLp.add ?_ ?_⟩
-  · refine hf.of_le_mul (c := N) (hζm.mul hf.aestronglyMeasurable) (ae_of_all _ fun y => ?_)
-    rw [norm_mul, Real.norm_eq_abs]
-    gcongr
-    exact hζN y
-  · refine hvu.of_le_mul (c := |κ| * N)
-      (aestronglyMeasurable_const.mul (hζm.mul hvu.aestronglyMeasurable))
-      (ae_of_all _ fun y => ?_)
-    rw [norm_mul, norm_mul, Real.norm_eq_abs, Real.norm_eq_abs, mul_assoc]
-    gcongr
-    exact hζN y
-  · exact (memLp_indicator_iff_restrict hV.nullMeasurableSet).1
-      (memLp_indicator_inner_sub_matrixBilinearForm ha hbd hV hgζ hgradN hG hgu)
-  · refine hG.of_le_mul (c := N) (hζm.smul hG.aestronglyMeasurable) (ae_of_all _ fun y => ?_)
-    rw [norm_smul, Real.norm_eq_abs]
-    gcongr
-    exact hζN y
-  · refine hvu.of_le_mul (c := Lam * N) (hvu.aestronglyMeasurable.smul hAm)
-      (ae_of_all _ fun y => ?_)
-    rw [norm_smul, mul_comm]
-    gcongr
-    exact (norm_toEuclideanCLM_apply_le _ _).trans (by gcongr; exacts [hbd y, hgradN y])
-
 /-- **A cutoff of a local `W^{1,p}` solution solves a shifted problem on the whole space.** Let `a`
 be measurable and bounded by `Λ`, and let `u ∈ W^{1,p}(Ω)` solve `-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` weakly
 in `Ω`, with `f, G ∈ Lᵖ(V)` on a measurable set `V ⊆ Ω` of finite measure. If
@@ -766,7 +711,9 @@ and a constant `c`, then for every `κ` it solves on the whole space
 `-∂ᵢ(aⁱʲ ∂ⱼw) + κ w = F - div H`, `F = ζ f + κ ζ (u - c) + ⟪G, ∇ζ⟫ - ⟨∇ζ, a ∇u⟩`,
 `H = ζ G + (u - c) a ∇ζ`,
 
-both data being cut off to `V`. -/
+both data being cut off to `V` and assumed to lie in `Lᵖ` (see
+`TauCeti.PDE.eLpNorm_indicator_cutoff_scalar_datum_le` and
+`TauCeti.PDE.memLp_indicator_smul_add_smul_toEuclideanCLM`). -/
 theorem integral_matrixBilinearForm_add_mul_cutoff_eq
     {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
     (ha : AEStronglyMeasurable a volume) {Lam : ℝ} (hbd : ∀ x, ‖matrixBilinearForm (a x)‖ ≤ Lam)
@@ -778,6 +725,10 @@ theorem integral_matrixBilinearForm_add_mul_cutoff_eq
     (hu : ∀ φ : 𝓓(Ω, ℝ), ∫ x in Ω, matrixBilinearForm (a x) (∇ φ x) (W1p.gradient u x) =
       (∫ x in Ω, f x * φ x) + ∫ x in Ω, ⟪G x, ∇ φ x⟫_ℝ)
     (hζ : ContDiff ℝ ∞ ζ) (hζc : HasCompactSupport ζ) (hts : tsupport ζ ⊆ V) (c κ : ℝ)
+    (hF : MemLp (V.indicator fun y => ζ y * f y + κ * (ζ y * (W1p.value u y - c)) +
+      (⟪G y, ∇ ζ y⟫_ℝ - matrixBilinearForm (a y) (∇ ζ y) (W1p.gradient u y))) p volume)
+    (hH : MemLp (V.indicator fun y => ζ y • G y +
+      (W1p.value u y - c) • toEuclideanCLM (𝕜 := ℝ) (a y) (∇ ζ y)) p volume)
     {w : W1p volume (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) p}
     (hwv : ∀ᵐ x, W1p.value w x = V.indicator (fun y => ζ y * (W1p.value u y - c)) x)
     (hwg : ∀ᵐ x, W1p.gradient w x =
@@ -789,7 +740,8 @@ theorem integral_matrixBilinearForm_add_mul_cutoff_eq
         ∫ x, ⟪V.indicator (fun y => ζ y • G y +
           (W1p.value u y - c) • toEuclideanCLM (𝕜 := ℝ) (a y) (∇ ζ y)) x, ∇ φ x⟫_ℝ := by
   obtain ⟨T1, -, -, T4⟩ := integrable_cutoff_terms ha hbd hVΩ hG hζ hζc c φ (u := u)
-  obtain ⟨hF, hH⟩ := memLp_cutoff_data (u := u) ha hbd hV hVΩ hG hf hζ hζc c κ
+  replace hF := (memLp_indicator_iff_restrict hV.nullMeasurableSet).1 hF
+  replace hH := (memLp_indicator_iff_restrict hV.nullMeasurableSet).1 hH
   obtain ⟨P, -, hφP, -⟩ :=
     (φ.contDiff.of_le (by simp)).exists_abs_le_and_norm_gradient_le φ.hasCompactSupport
   obtain ⟨N, -, hζN, -⟩ := (hζ.of_le (by simp)).exists_abs_le_and_norm_gradient_le hζc
