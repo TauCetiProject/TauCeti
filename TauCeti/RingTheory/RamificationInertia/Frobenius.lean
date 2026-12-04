@@ -5,17 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.RamificationInertia.Inertia
 public import TauCeti.RingTheory.Ideal.FiniteQuotient
 public import TauCeti.RingTheory.Ideal.Quotient.Frobenius
-import Mathlib.Data.ZMod.QuotientRing
+public import TauCeti.RingTheory.RamificationInertia.Inertia
 
 /-!
 # Residue-field Frobenius order and inertia degree
 
 Let `p` be a rational prime and `P` a maximal ideal of a commutative ring `R` containing `p`.
 The inertia degree `P.inertiaDeg ℤ` equals `Module.finrank (ZMod p) (R ⧸ P)`
-(`Ideal.inertiaDeg_eq_finrank_zmod`); when `R ⧸ P` is finite, combining this with
+(`Ideal.inertiaDeg_eq_finrank_zmod`, in
+`TauCeti.RingTheory.RamificationInertia.Inertia`); when `R ⧸ P` is finite, combining this with
 `Ideal.finrank_zmod_quotient_dvd_iff_forall_mk_pow_eq` (from `FiniteField.orderOf_frobeniusAlgHom`)
 characterizes `P.inertiaDeg ℤ ∣ n` via Frobenius congruences on `R` or, through the generator
 reduction `Ideal.forall_pow_sub_mem_iff_of_adjoin_eq_top`, on `ℤ`-algebra generators.
@@ -36,20 +36,6 @@ namespace Ideal
 section InertiaDeg
 
 variable {R : Type*} [CommRing R] {P : Ideal R} [hPmax : P.IsMaximal] {p : ℕ} [hp : Fact p.Prime]
-
-/-- For a maximal ideal `P` whose residue field `R ⧸ P` is a `ZMod p`-algebra for a rational prime
-`p` (so `p ∈ P`), `P.inertiaDeg ℤ` equals the `ZMod p`-dimension of `R ⧸ P`. -/
-theorem inertiaDeg_eq_finrank_zmod [Algebra (ZMod p) (R ⧸ P)] :
-    P.inertiaDeg ℤ = Module.finrank (ZMod p) (R ⧸ P) := by
-  have hP : (p : R) ∈ P := Ideal.Quotient.eq_zero_iff_mem.1 <| by
-    rw [map_natCast, ← map_natCast (algebraMap (ZMod p) (R ⧸ P)), ZMod.natCast_self, map_zero]
-  have _ : P.LiesOver (Ideal.span {(p : ℤ)}) :=
-    (Ideal.liesOver_span_iff hPmax.ne_top (Nat.prime_iff_prime_int.1 hp.out)).2 (by simpa using hP)
-  have _ : (Ideal.span {(p : ℤ)}).IsMaximal :=
-    PrincipalIdealRing.isMaximal_of_irreducible (Nat.prime_iff_prime_int.1 hp.out).irreducible
-  rw [Ideal.inertiaDeg_eq_of_isMaximal (Ideal.span {(p : ℤ)}) P]
-  exact Algebra.finrank_eq_of_equiv_equiv (Int.quotientSpanNatEquivZMod p)
-    (RingEquiv.refl (R ⧸ P)) (Ideal.Quotient.ringHom_ext (RingHom.ext_int _ _))
 
 /-- **Frobenius-order criterion for inertia degree.** For a maximal ideal `P` containing a rational
 prime `p` with finite residue field `R ⧸ P`, `P.inertiaDeg ℤ` divides `n` iff `x ^ p ^ n = x` in
