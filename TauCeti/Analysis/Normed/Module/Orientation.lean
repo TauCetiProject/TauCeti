@@ -59,8 +59,8 @@ In a line, two vectors of the same norm giving the same orientation are equal
 * `TauCeti.eq_of_orientation_basisSingleton_eq`: a unit vector of a line is determined by the
   orientation it gives.
 * `TauCeti.eventually_exists_basis_orientation_eq_and_pos`: when the orientations of the
-  one-dimensional kernels are read off a linear form along convergent kernel vectors, eventually
-  some positive kernel vector has the form positive.
+  one-dimensional kernels are read off the signs of functions `ℓ n : V → ℝ` along convergent kernel
+  vectors, eventually some positive kernel vector of `ker (C n)` has `ℓ n` positive.
 -/
 
 public section
@@ -244,12 +244,12 @@ end Kernel
 
 section KernelVectors
 
-/-- **A positive kernel vector on which a form is positive.** Let continuous linear maps `C n`
+/-- **A positive kernel vector on which a function is positive.** Let continuous linear maps `C n`
 between finite-dimensional spaces tend to a surjection `L` with one-dimensional kernel, and let
 `O n` orient the kernels of those `C n` which are onto, lines. Suppose that along any vectors `v n`
 tending to a vector spanning `ker L`, eventually `v n`, when it spans `ker (C n)`, is positive for
-`O n` exactly when `ℓ n (v n) > 0`. Then eventually some positive vector of `ker (C n)` has
-`ℓ n` positive. -/
+`O n` exactly when `ℓ n (v n) > 0`, for functions `ℓ n : V → ℝ`. Then eventually some positive
+vector of `ker (C n)` has `ℓ n` positive. -/
 theorem TauCeti.eventually_exists_basis_orientation_eq_and_pos {V W : Type*}
     [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
     [NormedAddCommGroup W] [NormedSpace ℝ W] [FiniteDimensional ℝ W] {ι : Type*} {l : Filter ι}

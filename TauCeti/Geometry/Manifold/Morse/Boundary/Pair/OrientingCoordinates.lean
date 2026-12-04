@@ -465,11 +465,11 @@ theorem IsIncreasingAlongOrientation.mvfderiv_pos
     0 < mvfderiv 𝓘(ℝ, E) (g z) z (hX₀.unstableFrame φp z (b 0)) :=
   (hg z hz).2 b hb
 
-/-- **Orienting coordinates increase along the orientation.** Let coordinates `g x`, one for each
+/-- **Orienting coordinates increase along the orientation.** Let coordinates `g' x`, one for each
 point `x` of the intersection `S = W^u_{X₀}(p) ∩ W^s_{X₁}(r)`, be smooth on sets `U x ∋ x`, with
 positive derivatives there along the positive vectors of `S`, as those of
-`IsMorseSmalePair.exists_isOrientingCoordinates` are. Then any functions `G` of points of `M`
-agreeing with them on `S` are increasing along the orientation of `S`. -/
+`IsMorseSmalePair.exists_isOrientingCoordinates` are. Then any functions `g z`, for `z ∈ S`, equal
+to the coordinate `g' z` at `z`, are increasing along the orientation of `S`. -/
 theorem isIncreasingAlongOrientation_of_forall_mem
     {U : ↥(hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r) →
       Set ↥(hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r)}
