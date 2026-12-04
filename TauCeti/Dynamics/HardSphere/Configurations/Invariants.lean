@@ -6,11 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.HardSphere.Configurations.Velocity
+public import TauCeti.Dynamics.HardSphere.FreeFlow.Basic
 public import TauCeti.Dynamics.HardSphere.Scattering.Matching
 import TauCeti.Dynamics.HardSphere.Scattering.Reflection
 
 /-!
-# Momentum and kinetic energy of a finite collision matching
+# Momentum and kinetic energy of hard-sphere configurations
+
+The free transport `freeFlow` leaves velocities unchanged, so `totalMomentum_freeFlow` and
+`kineticEnergy_freeFlow` show that it preserves both velocity invariants.
 
 A collision matching is given by an involutive partner function `e` on the particle labels,
 whose fixed points are the unpaired particles, together with normals such that the two members of
@@ -36,6 +40,23 @@ public section
 open Function
 
 namespace TauCeti.HardSphere
+
+section FreeFlow
+
+variable {d N : ℕ} {X : Type*} [NormedAddCommGroup X] [ProperSpace X]
+  [MeasureTheory.MeasureSpace X] [BorelSpace X] [FlatPositionSpace d X]
+
+/-- At every time `t`, `freeFlow` preserves the total momentum of the configuration `Z`. -/
+theorem totalMomentum_freeFlow (t : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) :
+    totalMomentum (fun i ↦ (freeFlow d X N t Z i).2) = totalMomentum (fun i ↦ (Z i).2) := by
+  simp only [freeFlow_apply]
+
+/-- At every time `t`, `freeFlow` preserves the kinetic energy of the configuration `Z`. -/
+theorem kineticEnergy_freeFlow (t : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) :
+    kineticEnergy (fun i ↦ (freeFlow d X N t Z i).2) = kineticEnergy (fun i ↦ (Z i).2) := by
+  simp only [freeFlow_apply]
+
+end FreeFlow
 
 variable {α E : Type*} [Fintype α] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
