@@ -75,25 +75,25 @@ theorem ofCounts_apply [DecidableEq I] (f : Fin ν.degree → I)
 
 /-- The number of strands of a given colour. -/
 @[simp]
-theorem count_color [DecidableEq I] (i : Seq ν) (c : I) :
+theorem card_filter_apply_eq [DecidableEq I] (i : Seq ν) (c : I) :
     (Finset.univ.filter (fun r => i r = c)).card = ν c := by
   simpa only [Multiset.coe_count, List.count_ofFn, Finsupp.count_toMultiset] using
     congrArg (Multiset.count c) i.ofFn_eq
 
 /-- A colour occurs in the sequence exactly when it is in the support of its content. -/
-theorem exists_color_iff (i : Seq ν) (c : I) :
+theorem exists_apply_eq_iff (i : Seq ν) (c : I) :
     (∃ r, i r = c) ↔ c ∈ ν.support := by
   simpa only [Multiset.mem_coe, List.mem_ofFn, Finsupp.mem_toMultiset] using
     (congrArg (fun s : Multiset I => c ∈ s) i.ofFn_eq).to_iff
 
 /-- Every strand has a colour in the finite support of the content. -/
-theorem color_mem_support (i : Seq ν) (r : Fin ν.degree) : i r ∈ ν.support :=
-  (i.exists_color_iff _).mp ⟨r, rfl⟩
+theorem apply_mem_support (i : Seq ν) (r : Fin ν.degree) : i r ∈ ν.support :=
+  (i.exists_apply_eq_iff _).mp ⟨r, rfl⟩
 
 instance [DecidableEq I] : DecidableEq (Seq ν) := inferInstanceAs (DecidableEq (Subtype _))
 
 instance : Finite (Seq ν) := by
-  let f (i : Seq ν) : Fin ν.degree → ν.support := fun r => ⟨i r, i.color_mem_support r⟩
+  let f (i : Seq ν) : Fin ν.degree → ν.support := fun r => ⟨i r, i.apply_mem_support r⟩
   exact Finite.of_injective f fun i j h => ext fun r => congrArg Subtype.val (congrFun h r)
 
 noncomputable instance : Fintype (Seq ν) := Fintype.ofFinite _
@@ -260,7 +260,7 @@ theorem ofFn_restrictEquiv_symm (p : I → Prop) (hp : ∀ c ∈ ν.support, p c
   simp only [Function.Embedding.coe_subtype]
 
 /-- Forgetting the restricted colour type recovers exactly the original ordered sequence. -/
-theorem ofFn_restrictEquiv (p : I → Prop) (hp : ∀ c ∈ ν.support, p c) (i : Seq ν) :
+theorem map_val_ofFn_restrictEquiv (p : I → Prop) (hp : ∀ c ∈ ν.support, p c) (i : Seq ν) :
     (List.ofFn (restrictEquiv p hp i)).map Subtype.val = List.ofFn i := by
   rw [← ofFn_restrictEquiv_symm p hp, Equiv.symm_apply_apply]
 
@@ -324,8 +324,8 @@ theorem replicate_apply (c : I) (n : ℕ) (r : Fin (Finsupp.single c n).degree) 
 /-- With only one colour, the content determines every strand. -/
 instance (c : I) (n : ℕ) : Subsingleton (Seq (Finsupp.single c n)) := by
   refine ⟨fun i j => ext fun r => ?_⟩
-  have hi := i.color_mem_support r
-  have hj := j.color_mem_support r
+  have hi := i.apply_mem_support r
+  have hj := j.apply_mem_support r
   have hi' := Finsupp.support_single_subset hi
   have hj' := Finsupp.support_single_subset hj
   exact (Finset.mem_singleton.mp hi').trans (Finset.mem_singleton.mp hj').symm
