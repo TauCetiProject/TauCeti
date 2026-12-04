@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.ToIntervalMod
 public import Mathlib.Topology.Algebra.Group.Basic
 public import Mathlib.Topology.Instances.AddCircle.Real
 import Mathlib.Topology.Order.IntermediateValue
@@ -43,6 +44,9 @@ a homeomorphism mapping a horizontal line into itself maps it onto itself, incre
 * `TauCeti.trans_stripDeck_apply_add_of_apply_add`,
   `Homeomorph.annulusHomeomorphOfLift_trans_stripDeck`: composing with a deck translation preserves
   commuting with the deck translation and does not change the induced homeomorphism.
+* `TauCeti.snd_apply_toIcoMod_of_apply_add`: for `ℓ > 0`, the height of the image of `(x, y)` only
+  depends on `x` modulo `ℓ`, and `TauCeti.eventually_forall_snd_apply_mem_of_apply_add`: for a
+  continuous such map, a tube lemma uniform in `x`.
 * `TauCeti.surjective_fst_apply_of_apply_add`, `TauCeti.strictMono_fst_of_mapsTo_line`,
   `TauCeti.snd_symm_apply_of_mapsTo_line`: for `ℓ ≠ 0`, a homeomorphism of the strip commuting
   with the deck translation and mapping a horizontal line into itself restricts to an increasing
@@ -106,6 +110,15 @@ theorem periodic_coe_apply_of_apply_add {F : ℝ × Y → ℝ × Y}
     Periodic (fun x : ℝ => Prod.map ((↑) : ℝ → AddCircle ℓ) id (F (x, y))) ℓ := by
   intro x
   refine Prod.ext ?_ ?_ <;> simp [hF (x, y)]
+
+/-- For a positive period, the height of the image of `(x, y)` under a map of the strip commuting
+with the deck translation only depends on `x` modulo `ℓ`: it is the height of the image of
+`(x', y)`, where `x' ∈ [0, ℓ)` is the reduction of `x` modulo `ℓ`. -/
+theorem snd_apply_toIcoMod_of_apply_add {F : ℝ × Y → ℝ × Y}
+    (hF : ∀ p : ℝ × Y, F (p.1 + ℓ, p.2) = ((F p).1 + ℓ, (F p).2)) (hℓ : 0 < ℓ) (x : ℝ) (y : Y) :
+    (F (x, y)).2 = (F (toIcoMod hℓ 0 x, y)).2 := by
+  conv_lhs => rw [← toIcoMod_add_toIcoDiv_zsmul hℓ 0 x, zsmul_eq_mul]
+  rw [apply_add_int_mul_of_apply_add hF]
 
 variable [TopologicalSpace Y]
 
@@ -194,6 +207,25 @@ theorem snd_symm_apply_of_mapsTo_line {F : ℝ × Y ≃ₜ ℝ × Y} (hℓ : ℓ
     (hy : ∀ x : ℝ, (F (x, y)).2 = y) (x : ℝ) : (F.symm (x, y)).2 = y := by
   obtain ⟨x', hx'⟩ := surjective_fst_apply_of_apply_add hℓ hF (y := y) (by fun_prop) x
   rw [show (x, y) = F (x', y) from Prod.ext hx'.symm (hy x').symm, F.symm_apply_apply]
+
+open Filter Topology in
+/-- **Tube lemma for maps commuting with the deck translation.** For a positive period and a
+continuous map `F` of the strip commuting with the deck translation, if the image of the horizontal
+line at height `y₀` has all its heights in an open set `U`, then so does the image of every
+horizontal line at a height close enough to `y₀`, uniformly in `x`. By periodicity
+(`TauCeti.snd_apply_toIcoMod_of_apply_add`) it suffices to treat `x` in the compact period
+`[0, ℓ]`. -/
+theorem eventually_forall_snd_apply_mem_of_apply_add {F : ℝ × Y → ℝ × Y} (hFc : Continuous F)
+    (hF : ∀ p : ℝ × Y, F (p.1 + ℓ, p.2) = ((F p).1 + ℓ, (F p).2)) (hℓ : 0 < ℓ) {y₀ : Y}
+    {U : Set Y} (hU : IsOpen U) (h : ∀ x, (F (x, y₀)).2 ∈ U) :
+    ∀ᶠ y in 𝓝 y₀, ∀ x, (F (x, y)).2 ∈ U := by
+  have hgc : Continuous fun z : Y × ℝ => (F (z.2, z.1)).2 := by fun_prop
+  have hev : ∀ᶠ y in 𝓝 y₀, ∀ x ∈ Icc 0 ℓ, (F (x, y)).2 ∈ U :=
+    isCompact_Icc.eventually_forall_of_forall_eventually fun x _ =>
+      (hgc.tendsto (y₀, x)).eventually_mem (hU.mem_nhds (h x))
+  filter_upwards [hev] with y hy x
+  rw [snd_apply_toIcoMod_of_apply_add hF hℓ x y]
+  exact hy _ (Ico_subset_Icc_self (by simpa using toIcoMod_mem_Ico hℓ 0 x))
 
 end TauCeti
 
