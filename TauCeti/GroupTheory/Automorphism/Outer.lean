@@ -50,6 +50,9 @@ For commutative `G` every inner automorphism is trivial, and `OuterAut G` is `Mu
   `φ * conj g * φ⁻¹ = conj (φ g)` (`MulAut.mul_conj_mul_inv`).
 * `MulAut.ker_conj`: the kernel of `MulAut.conj` is the centre, and the inner automorphisms are
   all trivial exactly when `G` is commutative (`MulAut.range_conj_eq_bot_iff`).
+* `MulAut.conj_injective_iff`: conjugation is injective exactly when the centre is trivial.
+* `MulAut.centralizer_range_conj_eq_bot`: over a group with trivial centre, the inner automorphisms
+  have trivial centralizer in the automorphism group.
 * `MulAut.quotientCenterEquivRangeConj`: conjugation induces an isomorphism from the quotient by the
   centre onto the inner automorphism subgroup, using `QuotientGroup.quotientKerEquivRange`.
 * `MulAut.map_congr_range_conj`: transport along an isomorphism `e`, which sends `conj g` to
@@ -110,6 +113,25 @@ as an element of the inner automorphism subgroup. -/
 theorem range_conj_eq_bot_iff : (conj : G →* MulAut G).range = ⊥ ↔ IsMulCommutative G := by
   rw [MonoidHom.range_eq_bot_iff, ← MonoidHom.ker_eq_top_iff, ker_conj,
     Subgroup.center_eq_top_iff]
+
+/-- The conjugation homomorphism `G →* MulAut G` is injective exactly when `G` has trivial
+centre. -/
+theorem conj_injective_iff :
+    Function.Injective (conj : G →* MulAut G) ↔ Subgroup.center G = ⊥ := by
+  rw [← MonoidHom.ker_eq_bot_iff, ker_conj]
+
+/-- Over a group with trivial centre, the only automorphism commuting with every inner
+automorphism is the identity. -/
+theorem centralizer_range_conj_eq_bot (h : Subgroup.center G = ⊥) :
+    Subgroup.centralizer ((conj : G →* MulAut G).range : Set (MulAut G)) = ⊥ := by
+  refine eq_bot_iff.2 fun φ hφ ↦ Subgroup.mem_bot.2 (MulEquiv.ext fun g ↦ ?_)
+  -- `φ` commutes with `conj g`, so `conj (φ g) = φ * conj g * φ⁻¹ = conj g`.
+  have hc : conj g * φ = φ * conj g :=
+    Subgroup.mem_centralizer_iff.1 hφ _ (SetLike.mem_coe.2 (MonoidHom.mem_range.2 ⟨g, rfl⟩))
+  have hφg : conj (φ g) = conj g := by
+    rw [← mul_conj_mul_inv, ← hc, mul_inv_cancel_right]
+  rw [one_apply]
+  exact conj_injective_iff.2 h hφg
 
 /-- Transport along an isomorphism `e` carries the inner automorphisms of `G` onto those of
 `H`. -/
