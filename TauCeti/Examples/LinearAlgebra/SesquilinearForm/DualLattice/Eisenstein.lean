@@ -9,8 +9,8 @@ public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RingTheory.Length
 public import TauCeti.LinearAlgebra.SesquilinearForm.Dual.Submodule
 public import TauCeti.LinearAlgebra.Projection
-public import TauCeti.NumberTheory.NumberField.Quadratic.Model
 public import TauCeti.NumberTheory.NumberField.Quadratic.Prime.Decomposition
+import TauCeti.Algebra.Squarefree
 
 /-!
 # Duals of a projected lattice over `ℚ(√-3)`
@@ -55,28 +55,14 @@ abbrev OE : Type := 𝓞 E
 
 /-- `-3` is squarefree. -/
 theorem squarefree_neg_three : Squarefree (-3 : ℤ) :=
-  (Int.prime_iff_natAbs_prime.mpr (by simpa using Nat.prime_three)).squarefree
-
-/-- An element of `E` lies in `O_E` exactly when `re - im` and `2 im` are integers. -/
-theorem mem_one_iff (x : E) :
-    x ∈ (1 : Submodule OE E) ↔ (∃ m : ℤ, x.re - x.im = m) ∧ ∃ n : ℤ, 2 * x.im = n := by
-  rw [← isIntegral_iff_of_mod_four_eq_one (d := -3) squarefree_neg_three (by decide),
-    Submodule.mem_one]
-  exact ⟨fun ⟨r, hr⟩ ↦ hr ▸ r.property, fun h ↦ ⟨⟨x, h⟩, rfl⟩⟩
+  Int.prime_three.squarefree.neg
 
 /-- The conjugation `σ` of `E`. -/
 abbrev σ : E →+* E := starRingEnd E
 
 /-- `σ` maps `O_E` into itself. -/
-theorem σ_mem_one (r : OE) : σ (algebraMap OE E r) ∈ (1 : Submodule OE E) := by
-  obtain ⟨⟨m, hm⟩, n, hn⟩ := (mem_one_iff _).mp (Submodule.mem_one.mpr ⟨r, rfl⟩)
-  refine (mem_one_iff _).mpr ⟨⟨m + n, ?_⟩, -n, ?_⟩
-  · simp only [σ, starRingEnd_apply, re_star, im_star]
-    push_cast
-    linarith
-  · simp only [σ, starRingEnd_apply, im_star]
-    push_cast
-    linarith
+theorem σ_mem_one (r : OE) : σ (algebraMap OE E r) ∈ (1 : Submodule OE E) :=
+  Submodule.mem_one.mpr ⟨RingOfIntegers.mapRingHom σ r, RingOfIntegers.mapRingHom_apply σ r⟩
 
 /-- The standard hermitian form `H(x, y) = σ(x₀) y₀ + σ(x₁) y₁` on `E²`. -/
 noncomputable def H : (Fin 2 → E) →ₛₗ[σ] (Fin 2 → E) →ₗ[E] E :=
@@ -98,6 +84,11 @@ theorem σ_mem_one_iff {x : E} : σ x ∈ (1 : Submodule OE E) ↔ x ∈ (1 : Su
   · obtain ⟨r, rfl⟩ := Submodule.mem_one.mp h
     exact σ_mem_one r
 
+/-- `2 σ(c) ∈ O_E` if and only if `2 c ∈ O_E`. -/
+theorem two_mul_σ_mem_one_iff {c : E} :
+    2 * σ c ∈ (1 : Submodule OE E) ↔ 2 * c ∈ (1 : Submodule OE E) := by
+  rw [← σ_mem_one_iff, map_mul, map_ofNat, starRingEnd_self_apply]
+
 /-- `O_E` is closed under products. -/
 theorem mul_mem_one {x y : E} (hx : x ∈ (1 : Submodule OE E)) (hy : y ∈ (1 : Submodule OE E)) :
     x * y ∈ (1 : Submodule OE E) := by
@@ -105,6 +96,14 @@ theorem mul_mem_one {x y : E} (hx : x ∈ (1 : Submodule OE E)) (hy : y ∈ (1 :
 
 /-- The vector `(1, 1)` of `E²`. -/
 abbrev u : Fin 2 → E := ![1, 1]
+
+/-- Both coordinates of `c (1, 1)` are `c`. -/
+theorem smul_u_apply (c : E) (i : Fin 2) : (c • u) i = c := by
+  fin_cases i <;> simp
+
+/-- `c (1, 1)` determines `c`. -/
+theorem smul_u_inj {a b : E} : a • u = b • u ↔ a = b :=
+  ⟨fun h ↦ by simpa only [smul_u_apply] using congrFun h 0, fun h ↦ by rw [h]⟩
 
 /-- The line `Z = E (1, 1)`. -/
 abbrev Z : Submodule E (Fin 2 → E) := E ∙ u
@@ -124,8 +123,7 @@ theorem isCompl_Z : IsCompl Z (Z.orthogonalBilin H) := by
   refine ⟨Submodule.disjoint_def.mpr fun x hx hx' ↦ ?_, ?_⟩
   · obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hx
     have h := mem_orthogonalBilin_Z.mp hx'
-    simp only [Pi.smul_apply, smul_eq_mul, Matrix.cons_val_zero, Matrix.cons_val_one,
-      mul_one] at h
+    simp only [smul_u_apply] at h
     have hc : c = 0 := by
       have : (2 : E) * c = 0 := by rw [two_mul, h]
       simpa using this
@@ -133,8 +131,7 @@ theorem isCompl_Z : IsCompl Z (Z.orthogonalBilin H) := by
   · refine Submodule.codisjoint_iff_exists_add_eq.mpr fun x ↦
       ⟨((x 0 + x 1) / 2) • u, x - ((x 0 + x 1) / 2) • u,
         Submodule.mem_span_singleton.mpr ⟨_, rfl⟩, mem_orthogonalBilin_Z.mpr ?_, by abel⟩
-    simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, Matrix.cons_val_zero,
-      Matrix.cons_val_one, mul_one]
+    simp only [Pi.sub_apply, smul_u_apply]
     ring
 
 /-- The projection onto `Z` along `Z^⊥` is `P x = ((x₀ + x₁) / 2) (1, 1)`. -/
@@ -142,9 +139,13 @@ theorem projection_apply (x : Fin 2 → E) :
     Z.projection _ isCompl_Z x = ((x 0 + x 1) / 2) • u :=
   Submodule.projection_apply_eq_of_mem_of_sub_mem isCompl_Z
     (Submodule.mem_span_singleton.mpr ⟨_, rfl⟩) (mem_orthogonalBilin_Z.mpr (by
-      simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, Matrix.cons_val_zero,
-        Matrix.cons_val_one, mul_one]
+      simp only [Pi.sub_apply, smul_u_apply]
       ring))
+
+/-- The projection `P x = ((x₀ + x₁) / 2) (1, 1)`, as a vector of `E²`. -/
+theorem coe_projectionOnto_apply (x : Fin 2 → E) :
+    (Z.projectionOnto _ isCompl_Z x : Fin 2 → E) = ((x 0 + x 1) / 2) • u := by
+  rw [← Submodule.projection_apply, projection_apply]
 
 /-- The lattice `M = O_E²`. -/
 abbrev M : Submodule OE (Fin 2 → E) :=
@@ -162,12 +163,10 @@ theorem dualSubmodule_M : H.dualSubmodule σ_mem_one M = M := by
   have h0 : (0 : E) ∈ (1 : Submodule OE E) := zero_mem _
   rw [LinearMap.mem_dualSubmodule, mem_M]
   refine ⟨fun h ↦ ⟨?_, ?_⟩, fun ⟨h₀, h₁⟩ y hy ↦ ?_⟩
-  · have := h ![1, 0] (mem_M.mpr ⟨h1, h0⟩)
-    rwa [H_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_zero, mul_one,
-      mul_zero, add_zero, σ_mem_one_iff] at this
-  · have := h ![0, 1] (mem_M.mpr ⟨h0, h1⟩)
-    rwa [H_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_zero, mul_one,
-      mul_zero, zero_add, σ_mem_one_iff] at this
+  · simpa only [H_apply, Matrix.cons_val_zero, Matrix.cons_val_one, mul_one, mul_zero, add_zero,
+      σ_mem_one_iff] using h ![1, 0] (mem_M.mpr ⟨h1, h0⟩)
+  · simpa only [H_apply, Matrix.cons_val_zero, Matrix.cons_val_one, mul_one, mul_zero, zero_add,
+      σ_mem_one_iff] using h ![0, 1] (mem_M.mpr ⟨h0, h1⟩)
   · obtain ⟨hy₀, hy₁⟩ := mem_M.mp hy
     exact add_mem (mul_mem_one (σ_mem_one_iff.mpr h₀) hy₀)
       (mul_mem_one (σ_mem_one_iff.mpr h₁) hy₁)
@@ -178,6 +177,14 @@ abbrev w : Z := ⟨u, Submodule.mem_span_singleton_self u⟩
 /-- The vector `(1, 1) / 2` of `Z`. -/
 abbrev v : Z := ⟨(1 / 2 : E) • u, Submodule.mem_span_singleton.mpr ⟨_, rfl⟩⟩
 
+/-- `r (1, 1)`, for `r ∈ O_E`, as a vector of `E²`. -/
+theorem coe_smul_w (r : OE) : ((r • w : Z) : Fin 2 → E) = algebraMap OE E r • u := by
+  rw [Submodule.coe_smul_of_tower, algebraMap_smul]
+
+/-- `r ((1, 1) / 2) = (r / 2) (1, 1)` as a vector of `E²`, for `r ∈ O_E`. -/
+theorem coe_smul_v (r : OE) : ((r • v : Z) : Fin 2 → E) = (algebraMap OE E r / 2) • u := by
+  rw [Submodule.coe_smul_of_tower, ← algebraMap_smul E r, smul_smul, mul_one_div]
+
 /-- The projection `P M = O_E (1, 1) / 2`. -/
 theorem map_M : M.map ((Z.projectionOnto _ isCompl_Z).restrictScalars OE) =
     Submodule.span OE {v} := by
@@ -187,34 +194,23 @@ theorem map_M : M.map ((Z.projectionOnto _ isCompl_Z).restrictScalars OE) =
   · rintro ⟨x, hx, rfl⟩
     obtain ⟨⟨r₀, hr₀⟩, ⟨r₁, hr₁⟩⟩ := (mem_M.mp hx).imp Submodule.mem_one.mp Submodule.mem_one.mp
     refine ⟨r₀ + r₁, Subtype.ext ?_⟩
-    rw [LinearMap.restrictScalars_apply, ← Submodule.projection_apply, projection_apply,
-      Submodule.coe_smul_of_tower, ← algebraMap_smul E (r₀ + r₁), smul_smul, map_add, hr₀, hr₁]
-    congr 1
-    ring
+    rw [LinearMap.restrictScalars_apply, coe_projectionOnto_apply, coe_smul_v, map_add, hr₀, hr₁]
   · rintro ⟨r, rfl⟩
     refine ⟨![algebraMap OE E r, 0], mem_M.mpr ⟨Submodule.mem_one.mpr ⟨r, rfl⟩, zero_mem _⟩,
       Subtype.ext ?_⟩
-    rw [LinearMap.restrictScalars_apply, ← Submodule.projection_apply, projection_apply,
-      Submodule.coe_smul_of_tower, ← algebraMap_smul E r, smul_smul]
+    rw [LinearMap.restrictScalars_apply, coe_projectionOnto_apply, coe_smul_v]
     simp only [Matrix.cons_val_zero, Matrix.cons_val_one, add_zero]
-    congr 1
-    ring
 
 /-- The intersection `M ∩ Z = O_E (1, 1)`. -/
 theorem comap_M : M.comap (Z.subtype.restrictScalars OE) = Submodule.span OE {w} := by
   ext ⟨z, hz⟩
   obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hz
   rw [Submodule.mem_comap, LinearMap.restrictScalars_apply, Submodule.subtype_apply,
-    Submodule.mem_span_singleton, mem_M]
-  simp only [Pi.smul_apply, smul_eq_mul, Matrix.cons_val_zero, Matrix.cons_val_one, mul_one,
-    and_self]
+    Submodule.coe_mk, Submodule.mem_span_singleton, mem_M, smul_u_apply, smul_u_apply, and_self]
   refine ⟨fun h ↦ ?_, fun ⟨r, hr⟩ ↦ ?_⟩
   · obtain ⟨r, hr⟩ := Submodule.mem_one.mp h
-    exact ⟨r, Subtype.ext (by rw [Submodule.coe_smul_of_tower, ← algebraMap_smul E r, hr])⟩
-  · have := congrArg (fun z : Z ↦ (z : Fin 2 → E) 0) hr
-    simp only [Submodule.coe_smul_of_tower, ← algebraMap_smul E r, Pi.smul_apply,
-      smul_eq_mul, Matrix.cons_val_zero, mul_one] at this
-    exact Submodule.mem_one.mpr ⟨r, this⟩
+    exact ⟨r, Subtype.ext (by rw [coe_smul_w, hr])⟩
+  · exact Submodule.mem_one.mpr ⟨r, smul_u_inj.mp (by rw [← coe_smul_w, hr])⟩
 
 /-- **Check: `(P M)^∨ = O_E (1, 1) = M^∨ ∩ Z`**, duals in `Z` being taken for the restricted
 form. -/
@@ -229,8 +225,7 @@ theorem dualSubmodule_map_M :
 
 /-- The value `H(c (1, 1), (1, 1)) = 2 σ(c)`. -/
 theorem H_smul_u_u (c : E) : H (c • u) u = 2 * σ c := by
-  simp only [H_apply, Pi.smul_apply, smul_eq_mul, Matrix.cons_val_zero, Matrix.cons_val_one,
-    mul_one]
+  simp only [H_apply, smul_u_apply, Matrix.cons_val_zero, Matrix.cons_val_one, mul_one]
   ring
 
 /-- `c (1, 1) ∈ O_E (1, 1) / 2` if and only if `2 c ∈ O_E`. -/
@@ -238,16 +233,11 @@ theorem mem_span_v_iff (c : E) (hc : c • u ∈ Z) :
     (⟨c • u, hc⟩ : Z) ∈ Submodule.span OE {v} ↔ 2 * c ∈ (1 : Submodule OE E) := by
   rw [Submodule.mem_span_singleton]
   refine ⟨fun ⟨r, hr⟩ ↦ ?_, fun h ↦ ?_⟩
-  · have := congrArg (fun z : Z ↦ (z : Fin 2 → E) 0) hr
-    simp only [Submodule.coe_smul_of_tower, ← algebraMap_smul E r, Pi.smul_apply,
-      smul_eq_mul, Matrix.cons_val_zero, mul_one] at this
-    exact Submodule.mem_one.mpr ⟨r, by rw [← this]; ring⟩
+  · have := smul_u_inj.mp ((coe_smul_v r).symm.trans (Subtype.ext_iff.mp hr))
+    exact Submodule.mem_one.mpr ⟨r, by rw [← this, mul_div_cancel₀ _ two_ne_zero]⟩
   · obtain ⟨r, hr⟩ := Submodule.mem_one.mp h
     refine ⟨r, Subtype.ext ?_⟩
-    change r • ((1 / 2 : E) • u) = c • u
-    rw [← algebraMap_smul E r, smul_smul, hr]
-    congr 1
-    ring
+    rw [coe_smul_v, hr, mul_div_cancel_left₀ c two_ne_zero]
 
 /-- **Check: `(M ∩ Z)^∨ = O_E (1, 1) / 2 = P (M^∨)`**, duals in `Z` being taken for the
 restricted form. -/
@@ -263,13 +253,10 @@ theorem dualSubmodule_comap_M :
   rw [mem_span_v_iff, LinearMap.mem_dualSubmodule]
   refine ⟨fun h ↦ ?_, fun h y hy ↦ ?_⟩
   · have := h w (Submodule.mem_span_singleton_self w)
-    rwa [LinearMap.domRestrict₁₂_apply, H_smul_u_u, ← σ_mem_one_iff, map_mul, map_ofNat,
-      starRingEnd_self_apply] at this
+    rwa [LinearMap.domRestrict₁₂_apply, H_smul_u_u, two_mul_σ_mem_one_iff] at this
   · obtain ⟨r, rfl⟩ := Submodule.mem_span_singleton.mp hy
-    rw [LinearMap.domRestrict₁₂_apply, Submodule.coe_smul_of_tower, ← algebraMap_smul E r,
-      map_smul, smul_eq_mul, H_smul_u_u]
-    refine mul_mem_one (Submodule.mem_one.mpr ⟨r, rfl⟩) ?_
-    rwa [← σ_mem_one_iff, map_mul, map_ofNat, starRingEnd_self_apply]
+    rw [LinearMap.domRestrict₁₂_apply, coe_smul_w, map_smul, smul_eq_mul, H_smul_u_u]
+    exact mul_mem_one (Submodule.mem_one.mpr ⟨r, rfl⟩) (two_mul_σ_mem_one_iff.mpr h)
 
 /-- **`2` is inert in `ℚ(√-3)`:** the ideal `2 O_E` is maximal, because `X² - X + 1` has no root
 modulo `2`. -/
@@ -295,13 +282,13 @@ abbrev toV (N : Submodule OE Z) : Submodule OE (Fin 2 → E) :=
 
 /-- The image of `O_E (1, 1) / 2` in `E²`. -/
 theorem toV_span_v : toV (Submodule.span OE {v}) = Submodule.span OE {(1 / 2 : E) • u} := by
-  rw [toV, Submodule.map_span, Set.image_singleton]
-  rfl
+  rw [toV, Submodule.map_span, Set.image_singleton, LinearMap.restrictScalars_apply,
+    Submodule.subtype_apply]
 
 /-- The image of `O_E (1, 1)` in `E²`. -/
 theorem toV_span_w : toV (Submodule.span OE {w}) = Submodule.span OE {u} := by
-  rw [toV, Submodule.map_span, Set.image_singleton]
-  rfl
+  rw [toV, Submodule.map_span, Set.image_singleton, LinearMap.restrictScalars_apply,
+    Submodule.subtype_apply]
 
 /-- `(O_E (1, 1) / 2) / O_E (1, 1) ≅ O_E / 2 O_E` has length `1`. -/
 theorem length_quotient_span {P : Submodule OE (Fin 2 → E)}
@@ -317,21 +304,18 @@ theorem length_quotient_span {P : Submodule OE (Fin 2 → E)}
       (Submodule.span OE {u}).comap (Submodule.span OE {(1 / 2 : E) • u}).subtype := by
     ext ⟨z, hz⟩
     obtain ⟨r, rfl⟩ := Submodule.mem_span_singleton.mp hz
-    rw [Submodule.mem_comap, Submodule.subtype_apply, Submodule.mem_span_singleton,
-      Submodule.mem_map]
+    rw [Submodule.mem_comap, Submodule.subtype_apply, Submodule.coe_mk,
+      Submodule.mem_span_singleton, Submodule.mem_map]
     constructor
     · rintro ⟨s, hs, hse⟩
       obtain ⟨a, rfl⟩ := Ideal.mem_span_singleton'.mp hs
-      have := congrArg Subtype.val hse
-      rw [LinearEquiv.coe_toLinearMap, LinearEquiv.toSpanNonzeroSingleton_apply] at this
-      refine ⟨a, ?_⟩
-      have h' : (a * 2) • ((1 / 2 : E) • u) = r • ((1 / 2 : E) • u) := this
-      change a • u = r • ((1 / 2 : E) • u)
-      rw [← h', mul_smul, h2]
+      rw [LinearEquiv.coe_toLinearMap, LinearEquiv.toSpanNonzeroSingleton_apply,
+        Subtype.mk.injEq] at hse
+      exact ⟨a, by rw [← hse, mul_smul, h2]⟩
     · rintro ⟨a, ha⟩
       refine ⟨r, Ideal.mem_span_singleton'.mpr ⟨a, smul_left_injective OE half_u_ne_zero ?_⟩,
         Subtype.ext ?_⟩
-      · change (a * 2) • ((1 / 2 : E) • u) = r • ((1 / 2 : E) • u)
+      · beta_reduce
         rw [mul_smul, h2, ha]
       · rw [LinearEquiv.coe_toLinearMap, LinearEquiv.toSpanNonzeroSingleton_apply]
   rw [← (Submodule.Quotient.equiv _ _ e he).length_eq]
