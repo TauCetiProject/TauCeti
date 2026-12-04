@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.AdjoinVariable
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.AdjoinStabilizer
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Defs
 public import TauCeti.LinearAlgebra.Basis.Semilinear
 public import Mathlib.RingTheory.AlgebraTower
 import TauCeti.Algebra.Algebra.Subalgebra.Basic
