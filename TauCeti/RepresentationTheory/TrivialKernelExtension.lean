@@ -179,6 +179,11 @@ def IsSplitOver (E : TrivialKernelExtension k M) : Prop :=
   ∃ s : M.V →ₗ[k] E.left.V, (∀ h ∈ H, ∀ m, s (M.ρ h m) = E.left.ρ h (s m)) ∧
     ∀ m, E.hom.hom (s m) = m
 
+lemma isSplitOver_iff (E : TrivialKernelExtension k M) :
+    IsSplitOver H E ↔ ∃ s : M.V →ₗ[k] E.left.V, (∀ h ∈ H, ∀ m, s (M.ρ h m) = E.left.ρ h (s m)) ∧
+      ∀ m, E.hom.hom (s m) = m :=
+  Iff.rfl
+
 end Split
 
 end TrivialKernelExtension
