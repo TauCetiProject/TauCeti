@@ -37,6 +37,8 @@ field the standard form spans its invariant bilinear forms.
 * `TauCeti.exists_map_stdSymplecticRep_eq`: `Sp₂ₙ(k)` acts transitively on the isotropic subspaces
   of each dimension. It follows from the transitivity of isometries on isotropic subspaces,
   `LinearMap.BilinForm.IsAlt.exists_isometryEquiv_map_eq`.
+* `TauCeti.orthogonal_stdSymplecticBilinForm_span_singleton`: every line of `k²` is Lagrangian
+  for the standard symplectic form.
 * `TauCeti.isInvariantForm_stdSymplecticBilinForm`: the standard form is invariant.
 * `TauCeti.toMatrix'_mem_symplecticGroup_iff`: a linear endomorphism of `k^(2n)` has a symplectic
   matrix exactly when it preserves the standard alternating form.
@@ -363,6 +365,12 @@ theorem exists_map_stdSymplecticRep_eq {U₁ U₂ : Submodule k ((Fin n ⊕ Fin 
       (BilinForm.isIsometry_iff.mpr fun x y ↦ g.map_app y x)
   refine ⟨⟨_, hA⟩, ?_⟩
   simpa only [stdSymplecticRep_apply, LinearMap.mulVecLin_toMatrix'] using hg
+
+/-- Every line of `k²` is Lagrangian for the standard symplectic form. -/
+theorem orthogonal_stdSymplecticBilinForm_span_singleton {v : Fin 1 ⊕ Fin 1 → k} (hv : v ≠ 0) :
+    (stdSymplecticBilinForm k 1).orthogonal (k ∙ v) = k ∙ v :=
+  (isAlt_stdSymplecticBilinForm k 1).orthogonal_span_singleton_eq
+    (stdSymplecticBilinForm_nondegenerate k 1) (by simp) hv
 
 /-- **The invariant bilinear forms of the symplectic group.** Over a field, a bilinear form on
 `k^(2n)` invariant under the standard action of `Sp₂ₙ(k)` is a scalar multiple of the standard
