@@ -279,8 +279,9 @@ theorem sign_of_neg_mem (ha : -(a : F) ∈ P.cone) : P.sign a = -1 :=
 @[simp] theorem sign_comap (f : F →+* L) (Q : OrderingSpace L) (a : Fˣ) :
     (comap f Q).sign a = Q.sign (Units.map f a) := by
   rcases Q.mem_or_neg_mem (f a) with ha | ha
-  · rw [sign_of_mem _ (mem_comap_cone.mpr ha), sign_of_mem _ ha]
-  · rw [sign_of_neg_mem _ (mem_comap_cone.mpr (by simpa using ha)), sign_of_neg_mem _ ha]
+  · rw [sign_of_mem _ (mem_comap_cone.mpr ha), sign_of_mem _ (by simpa using ha)]
+  · rw [sign_of_neg_mem _ (mem_comap_cone.mpr (by simpa using ha)),
+      sign_of_neg_mem _ (by simpa using ha)]
 
 /-- The sign of a fixed nonzero element is locally constant on the space of orderings. -/
 theorem isLocallyConstant_sign (a : Fˣ) :
@@ -402,7 +403,7 @@ instance instCompactSpace : CompactSpace (OrderingSpace F) := by
   rw [TopologicalSpace.nhds_generateFrom]
   refine le_iInf₂ fun s ⟨hs, hrange⟩ ↦ ?_
   obtain ⟨a, rfl⟩ := hrange
-  exact Filter.le_principal_iff.mpr (mem_ultrafilterCone.mp hs)
+  exact Filter.le_principal_iff.mpr (mem_ultrafilterCone.mp (mem_harrisonSet.mp hs))
 
 /-- Distinct orderings are separated by a Harrison set, which is clopen. -/
 instance instTotallySeparatedSpace : TotallySeparatedSpace (OrderingSpace F) := by
