@@ -67,10 +67,27 @@ abbrev proj : TimesBNat C ⥤ C := Prod.fst C (SingleObj (Multiplicative ℕ))
 /-- The inclusion functor `C ⥤ C × Bℕ` sending `c` to `(c, ∗)` and `f` to `(f, 0)`. -/
 abbrev incl : C ⥤ TimesBNat C := Prod.sectL C (SingleObj.star (Multiplicative ℕ))
 
+/-- Restricting along `incl C` after projecting along `proj C` is the identity functor on `C`. -/
+@[simp]
+lemma incl_comp_proj : incl C ⋙ proj C = 𝟭 C :=
+  rfl
+
 /-- The endomorphism `(𝟙 c, k)` of `(c, ∗)` in `TimesBNat C`. -/
 def shiftHom {C : Type u} [Category.{v} C] (c : C) (k : ℕ) :
     (c, SingleObj.star (Multiplicative ℕ)) ⟶ (c, SingleObj.star _) :=
   Prod.mkHom (𝟙 c) (Multiplicative.ofAdd k)
+
+/-- The first component of `shiftHom c k` is `𝟙 c`. -/
+@[simp]
+lemma shiftHom_fst {C : Type u} [Category.{v} C] (c : C) (k : ℕ) :
+    (shiftHom c k).fst = 𝟙 c := by
+  rfl
+
+/-- The second component of `shiftHom c k` is `Multiplicative.ofAdd k`. -/
+@[simp]
+lemma shiftHom_snd {C : Type u} [Category.{v} C] (c : C) (k : ℕ) :
+    (shiftHom c k).snd = Multiplicative.ofAdd k := by
+  rfl
 
 /-- Shifting by `0` is the identity morphism in `TimesBNat C`. -/
 @[simp]
@@ -132,6 +149,31 @@ lemma map_shiftHom_succ {C : Type u} [Category.{v} C]
     (x : M.obj (c, SingleObj.star _)) :
     M.map (shiftHom c (k + 1)) x = M.map (shiftHom c k) (M.map (shiftHom c 1) x) := by
   rw [map_shiftHom_comp, add_comm]
+
+/-- Applying `M.map (shiftHom d k)` commutes with `M.map ((incl C).map f)`. -/
+@[simp]
+lemma map_incl_map_shiftHom_apply {C : Type u} [Category.{v} C]
+    (M : TimesBNat C ⥤ AddCommGrpCat.{w}) {c d : C} (f : c ⟶ d) (k : ℕ)
+    (x : M.obj (c, SingleObj.star _)) :
+    M.map (shiftHom d k) (M.map ((incl C).map f) x) =
+      M.map ((incl C).map f) (M.map (shiftHom c k) x) :=
+  (ConcreteCategory.congr_hom (M.map_comp ((incl C).map f) (shiftHom d k)).symm x).trans <|
+    (ConcreteCategory.congr_hom (congrArg M.map (incl_map_comp_shiftHom C f k)) x).trans <|
+      ConcreteCategory.congr_hom (M.map_comp (shiftHom c k) ((incl C).map f)) x
+
+/-- Applying `M.map ((incl C).map f.fst)` followed by `M.map (shiftHom q.fst (k + toAdd f.snd))`
+equals applying `M.map (shiftHom p.fst k)` followed by `M.map f`. -/
+@[simp]
+lemma map_shiftHom_add_apply {C : Type u} [Category.{v} C]
+    (M : TimesBNat C ⥤ AddCommGrpCat.{w}) {p q : TimesBNat C} (f : p ⟶ q) (k : ℕ)
+    (x : M.obj (p.fst, SingleObj.star _)) :
+    M.map (shiftHom q.fst (k + Multiplicative.toAdd f.snd)) (M.map ((incl C).map f.fst) x) =
+      M.map f (M.map (shiftHom p.fst k) x) :=
+  (ConcreteCategory.congr_hom
+    (M.map_comp ((incl C).map f.fst) (shiftHom q.fst (k + Multiplicative.toAdd f.snd))).symm
+    x).trans <|
+    (ConcreteCategory.congr_hom (congrArg M.map (incl_map_comp_shiftHom_add C f k)) x).trans <|
+      ConcreteCategory.congr_hom (M.map_comp (shiftHom p.fst k) f) x
 
 /-- The induction functor `(C ⥤ AddCommGrpCat) ⥤ (TimesBNat C ⥤ AddCommGrpCat)` sending `N` to
 `(c, ∗) ↦ (ℕ →₀ N(c))`, with `k ∈ ℕ` acting by translation `n ↦ n + k`. -/
@@ -230,21 +272,15 @@ noncomputable def indHomEquiv
           Finsupp.singleAddHom_apply, Finsupp.mapRange.addMonoidHom_apply,
           Finsupp.mapDomain.addMonoidHom_apply, Finsupp.mapRange_single, Finsupp.mapDomain_single,
           Finsupp.liftAddHom_apply_single]
-        have hshift (y : M.obj (c, SingleObj.star _)) :
-            M.map (shiftHom d (k + Multiplicative.toAdd f.snd)) (M.map (Prod.mkHom f.fst (𝟙 _)) y) =
-              M.map f (M.map (shiftHom c k) y) := by
-          have hinc := incl_map_comp_shiftHom_add C f k
-          dsimp only [incl, Prod.sectL] at hinc
-          rw [← ConcreteCategory.comp_apply, ← M.map_comp, hinc, M.map_comp,
-            ConcreteCategory.comp_apply]
-        exact (congrArg (M.map _) hnat).trans (hshift (ψ.app c x)) }
+        exact (congrArg (M.map _) hnat).trans (map_shiftHom_add_apply M f k (ψ.app c x)) }
   left_inv φ := NatTrans.ext <| funext fun ⟨c, ⟨⟩⟩ ↦ ind_hom_ext fun k x ↦ by
     have h : φ.app (c, SingleObj.star _)
         (((ind.{w} C).obj N).map (shiftHom c k) (Finsupp.single 0 x)) =
         M.map (shiftHom c k) (φ.app (c, SingleObj.star _) (Finsupp.single 0 x)) :=
       ConcreteCategory.congr_hom (φ.naturality (shiftHom c k)) (Finsupp.single 0 x)
     rw [ind_obj_map_single] at h
-    simp only [shiftHom, toAdd_ofAdd, zero_add, N.map_id, AddCommGrpCat.id_apply] at h
+    simp only [shiftHom_fst, shiftHom_snd, toAdd_ofAdd, zero_add, N.map_id,
+      AddCommGrpCat.id_apply] at h
     exact (Finsupp.liftAddHom_apply_single _ k x).trans h.symm
   right_inv ψ := NatTrans.ext <| funext fun c ↦ by
     dsimp [ind, incl, Prod.sectL]
@@ -252,6 +288,24 @@ noncomputable def indHomEquiv
     simp only [AddCommGrpCat.hom_comp, AddCommGrpCat.hom_ofHom, AddMonoidHom.comp_apply,
       Finsupp.singleAddHom_apply, Finsupp.liftAddHom_apply_single]
     exact map_shiftHom_zero_apply M c (ψ.app c x)
+
+/-- Evaluating `indHomEquiv` on a morphism `φ` restricts along `x ↦ single 0 x`. -/
+@[simp]
+lemma indHomEquiv_apply_app {C : Type u} [Category.{v} C]
+    {N : C ⥤ AddCommGrpCat.{w}} {M : TimesBNat C ⥤ AddCommGrpCat.{w}}
+    (φ : (ind.{w} C).obj N ⟶ M) (c : C) (x : N.obj c) :
+    (indHomEquiv C N M φ).app c x = φ.app (c, SingleObj.star _) (Finsupp.single 0 x) := by
+  rfl
+
+/-- Evaluating `(indHomEquiv C N M).symm ψ` on a single generator `single k x`. -/
+@[simp]
+lemma indHomEquiv_symm_apply_app_single {C : Type u} [Category.{v} C]
+    {N : C ⥤ AddCommGrpCat.{w}} {M : TimesBNat C ⥤ AddCommGrpCat.{w}}
+    (ψ : N ⟶ ((whiskeringLeft C (TimesBNat C) AddCommGrpCat.{w}).obj (incl C)).obj M)
+    (p : TimesBNat C) (k : ℕ) (x : N.obj p.fst) :
+    ((indHomEquiv C N M).symm ψ).app p (Finsupp.single k x) =
+      M.map (shiftHom p.fst k) (ψ.app p.fst x) :=
+  Finsupp.liftAddHom_apply_single (fun n : ℕ ↦ (ψ.app p.fst ≫ M.map (shiftHom p.fst n)).hom) k x
 
 /-- Induction `ind C` is left adjoint to restriction along `incl C`. -/
 noncomputable def indAdj :
@@ -266,6 +320,12 @@ noncomputable def indAdj :
               congrArg (Finsupp.liftAddHom g) (ind_map_app_single C α p k x).symm
       homEquiv_naturality_right _ _ := NatTrans.ext <| funext fun _ ↦
         ConcreteCategory.hom_ext _ _ fun _ ↦ rfl }
+
+/-- The hom-set equivalence of `indAdj C` is `indHomEquiv C`. -/
+@[simp]
+lemma indAdj_homEquiv (N : C ⥤ AddCommGrpCat.{w}) (M : TimesBNat C ⥤ AddCommGrpCat.{w}) :
+    (indAdj.{w} C).homEquiv N M = indHomEquiv.{w} C N M :=
+  congrFun (congrFun (Adjunction.mkOfHomEquiv_homEquiv _) N) M
 
 /-- The unit of `indAdj` sends `x` to `single 0 x`. -/
 @[simp]
@@ -310,7 +370,7 @@ noncomputable def indProj (N : C ⥤ AddCommGrpCat.{w}) : (ind.{w} C).obj N ⟶ 
 lemma indProj_app_single (N : C ⥤ AddCommGrpCat.{w}) (p : TimesBNat C)
     (k : ℕ) (x : N.obj p.fst) :
     (indProj N).app p (Finsupp.single k x) = x :=
-  (indAdj_counit_app_app_single C (proj C ⋙ N) p k x).trans <| by simp [shiftHom]
+  (indAdj_counit_app_app_single C (proj C ⋙ N) p k x).trans <| by simp
 
 /-- For any `N, F : C ⥤ AddCommGrpCat`, the projection `ind N ⟶ proj ⋙ N` induces bijections
 `Extⁿ(N, F) → Extⁿ(ind N, proj ⋙ F)` in every degree. -/
@@ -335,10 +395,14 @@ theorem isExtComparisonBijective_indProj
         ((whiskeringLeft (TimesBNat C) C AddCommGrpCat.{w}).obj (proj C))).mapExactFunctor
         ((whiskeringLeft C (TimesBNat C) AddCommGrpCat.{w}).obj (incl C)) = x := by
       rw [← Ext.comp_mapExactFunctor]
+      -- Since `incl C ⋙ proj C = 𝟭 C` definitionally (`incl_comp_proj`), whiskering along
+      -- `proj C` followed by `incl C` is definitionally `𝟭 (C ⥤ AddCommGrpCat.{w})`.
       exact Ext.id_mapExactFunctor x
     have hunit : (indAdj.{w} C).unit.app N ≫
         ((whiskeringLeft C (TimesBNat C) AddCommGrpCat.{w}).obj (incl C)).map (indProj N) =
         𝟙 N :=
+      -- Since `incl C ⋙ proj C = 𝟭 C` definitionally (`incl_comp_proj`),
+      -- `incl C ⋙ proj C ⋙ N` is definitionally `N`.
       (indAdj.{w} C).right_triangle_components (proj C ⋙ N)
     rw [Function.comp_apply, id_eq, h1, Adjunction.extEquiv_apply, Ext.mapExactFunctor_comp,
       Ext.mapExactFunctor_mk₀, Ext.mk₀_comp_mk₀_assoc, hfun]
@@ -364,36 +428,32 @@ private lemma wangSubHom_single (M : TimesBNat C ⥤ AddCommGrpCat.{w}) (p : Tim
 noncomputable def wangSub (M : TimesBNat C ⥤ AddCommGrpCat.{w}) :
     (ind.{w} C).obj (incl C ⋙ M) ⟶ (ind.{w} C).obj (incl C ⋙ M) where
   app p := AddCommGrpCat.ofHom (wangSubHom M p)
-  naturality := fun ⟨c, ⟨⟩⟩ ⟨d, ⟨⟩⟩ f ↦ ind_hom_ext fun k x ↦ by
-    dsimp [incl, Prod.sectL] at x
-    have hcomm : M.map (shiftHom d 1) (M.map (Prod.mkHom f.fst (𝟙 _)) x) =
-        M.map (Prod.mkHom f.fst (𝟙 _)) (M.map (shiftHom c 1) x) := by
-      have hinc := incl_map_comp_shiftHom C f.fst 1
-      dsimp only [incl, Prod.sectL] at hinc
-      rw [← ConcreteCategory.comp_apply, ← M.map_comp, hinc, M.map_comp,
-        ConcreteCategory.comp_apply]
+  naturality := fun ⟨c, ⟨⟩⟩ ⟨d, ⟨⟩⟩ f ↦ ind_hom_ext fun k (x : M.obj (c, SingleObj.star _)) ↦ by
     have hl : wangSubHom M (d, SingleObj.star _)
         (((ind.{w} C).obj (incl C ⋙ M)).map f (Finsupp.single k x)) =
         Finsupp.single (k + Multiplicative.toAdd f.snd)
-          (M.map (shiftHom d 1) (M.map (Prod.mkHom f.fst (𝟙 _)) x)) -
-        Finsupp.single (k + Multiplicative.toAdd f.snd + 1)
-          (M.map (Prod.mkHom f.fst (𝟙 _)) x) :=
+          (M.map ((incl C).map f.fst) (M.map (shiftHom c 1) x)) -
+        Finsupp.single (k + 1 + Multiplicative.toAdd f.snd)
+          (M.map ((incl C).map f.fst) x) :=
       (congrArg (wangSubHom M (d, SingleObj.star _))
-        (ind_obj_map_single C (incl C ⋙ M) f k x)).trans
-          (wangSubHom_single M (d, SingleObj.star _) _ _)
+        (ind_obj_map_single C (incl C ⋙ M) f k x)).trans <|
+        (wangSubHom_single M (d, SingleObj.star _) _ _).trans <| by
+          have hmap : ((incl C ⋙ M).map f.fst) x = M.map ((incl C).map f.fst) x := rfl
+          rw [hmap, map_incl_map_shiftHom_apply, Nat.add_right_comm]
+          -- Reduces `(c, PUnit.unit).1` to `c`.
+          rfl
     have hr : ((ind.{w} C).obj (incl C ⋙ M)).map f
         (wangSubHom M (c, SingleObj.star _) (Finsupp.single k x)) =
         Finsupp.single (k + Multiplicative.toAdd f.snd)
-          (M.map (Prod.mkHom f.fst (𝟙 _)) (M.map (shiftHom c 1) x)) -
+          (M.map ((incl C).map f.fst) (M.map (shiftHom c 1) x)) -
         Finsupp.single (k + 1 + Multiplicative.toAdd f.snd)
-          (M.map (Prod.mkHom f.fst (𝟙 _)) x) := by
-      rw [wangSubHom_single]
-      exact (_root_.map_sub (((ind.{w} C).obj (incl C ⋙ M)).map f).hom _ _).trans <|
-        congrArg₂ (· - ·) (ind_obj_map_single C (incl C ⋙ M) f k _)
-          (ind_obj_map_single C (incl C ⋙ M) f (k + 1) x)
-    exact hl.trans <|
-      (congrArg₂ (· - ·) (congrArg (Finsupp.single _) hcomm)
-        (by rw [Nat.add_right_comm])).trans hr.symm
+          (M.map ((incl C).map f.fst) x) :=
+      (congrArg (((ind.{w} C).obj (incl C ⋙ M)).map f)
+        (wangSubHom_single M (c, SingleObj.star _) k x)).trans <|
+        (_root_.map_sub (((ind.{w} C).obj (incl C ⋙ M)).map f).hom _ _).trans <|
+          congrArg₂ (· - ·) (ind_obj_map_single C (incl C ⋙ M) f k _)
+            (ind_obj_map_single C (incl C ⋙ M) f (k + 1) x)
+    exact hl.trans hr.symm
 
 /-- On a single generator, `wangSub M` sends `single k x` to
 `single k (M.map (shiftHom p.fst 1) x) - single (k + 1) x`. -/
@@ -417,14 +477,18 @@ lemma wangPow_app_single (M : TimesBNat C ⥤ AddCommGrpCat.{w}) (p : TimesBNat 
   indAdj_counit_app_app_single C M p k x
 
 /-- The two maps of the Wang sequence compose to zero. -/
+@[reassoc (attr := simp)]
 lemma wangSub_comp_wangPow (M : TimesBNat C ⥤ AddCommGrpCat.{w}) :
     wangSub M ≫ wangPow M = 0 :=
-  NatTrans.ext <| funext fun p ↦ ind_hom_ext fun k x ↦ by
-    dsimp [incl, Prod.sectL] at x
-    exact (congrArg ((wangPow M).app p) (wangSub_app_single M p k x)).trans <|
-      (_root_.map_sub ((wangPow M).app p).hom _ _).trans <|
-        (congrArg₂ (· - ·) (wangPow_app_single M p k _) (wangPow_app_single M p (k + 1) x)).trans <|
-          sub_eq_zero.mpr (map_shiftHom_succ M p.fst k x).symm
+  NatTrans.ext <| funext fun p ↦ ind_hom_ext fun k (x : M.obj (p.fst, SingleObj.star _)) ↦
+    calc ((wangSub M ≫ wangPow M).app p) (Finsupp.single k x)
+      _ = (wangPow M).app p ((wangSub M).app p (Finsupp.single k x)) := rfl
+      _ = (wangPow M).app p
+            (Finsupp.single k (M.map (shiftHom p.fst 1) x) - Finsupp.single (k + 1) x) :=
+          congrArg _ (wangSub_app_single M p k x)
+      _ = 0 := (_root_.map_sub ((wangPow M).app p).hom _ _).trans <| sub_eq_zero.mpr <|
+          (wangPow_app_single M p k _).trans <|
+            (map_shiftHom_succ M p.fst k x).symm.trans (wangPow_app_single M p (k + 1) x).symm
 
 /-- The Wang short complex `ind (incl ⋙ M) ⟶ ind (incl ⋙ M) ⟶ M`. -/
 noncomputable abbrev wangComplex (M : TimesBNat C ⥤ AddCommGrpCat.{w}) :
@@ -461,11 +525,14 @@ noncomputable def wangSplitting (M : TimesBNat C ⥤ AddCommGrpCat.{w}) (p : Tim
     ShortComplex.Splitting ((wangComplex M).map ((evaluation _ _).obj p)) where
   r := wangRet M p
   s := AddCommGrpCat.ofHom (Finsupp.singleAddHom 0)
-  f_r := ind_hom_ext fun k x ↦ by
-    dsimp [incl, Prod.sectL] at x
-    exact (congrArg (wangRet M p) (wangSub_app_single M p k x)).trans <| by
-      rw [_root_.map_sub, wangRet_single_succ, sub_sub_cancel]
-      rfl
+  f_r := ind_hom_ext fun k (x : M.obj (p.fst, SingleObj.star _)) ↦
+    calc (((wangComplex M).map ((evaluation _ _).obj p)).f ≫ wangRet M p)
+          (Finsupp.single k x)
+      _ = wangRet M p ((wangSub M).app p (Finsupp.single k x)) := rfl
+      _ = wangRet M p
+            (Finsupp.single k (M.map (shiftHom p.fst 1) x) - Finsupp.single (k + 1) x) :=
+          congrArg _ (wangSub_app_single M p k x)
+      _ = Finsupp.single k x := by rw [_root_.map_sub, wangRet_single_succ, sub_sub_cancel]
   s_g := ConcreteCategory.hom_ext _ _ fun x ↦
     (wangPow_app_single M p 0 x).trans (map_shiftHom_zero_apply M p.fst x)
   id := ind_hom_ext fun k x ↦ by
@@ -482,6 +549,29 @@ noncomputable def wangSplitting (M : TimesBNat C ⥤ AddCommGrpCat.{w}) (p : Tim
     | succ n ih =>
       rw [wangRet_single_succ, _root_.map_sub, wangSubHom_single, map_shiftHom_succ M p.fst n y,
         sub_add_eq_add_sub, ih (M.map (shiftHom p.fst 1) y), sub_sub_cancel]
+
+/-- The section of `wangSplitting M p` sends `x` to `single 0 x`. -/
+@[simp]
+lemma wangSplitting_s_apply (M : TimesBNat C ⥤ AddCommGrpCat.{w}) (p : TimesBNat C)
+    (x : M.obj p) :
+    (wangSplitting M p).s x = Finsupp.single 0 x := by
+  rfl
+
+/-- The retraction of `wangSplitting M p` vanishes on degree-0 generators. -/
+@[simp]
+lemma wangSplitting_r_single_zero (M : TimesBNat C ⥤ AddCommGrpCat.{w}) (p : TimesBNat C)
+    (x : M.obj (p.fst, SingleObj.star _)) :
+    (wangSplitting M p).r (Finsupp.single 0 x) = 0 :=
+  wangRet_single_zero M p x
+
+/-- Recursion formula for the retraction of `wangSplitting M p` on `single (k + 1) x`. -/
+@[simp]
+lemma wangSplitting_r_single_succ (M : TimesBNat C ⥤ AddCommGrpCat.{w}) (p : TimesBNat C)
+    (k : ℕ) (x : M.obj (p.fst, SingleObj.star _)) :
+    (wangSplitting M p).r (Finsupp.single (k + 1) x) =
+      Sub.sub ((wangSplitting M p).r (Finsupp.single k (M.map (shiftHom p.fst 1) x)))
+        (Finsupp.single k x) :=
+  wangRet_single_succ M p k x
 
 /-- For any `M : TimesBNat C ⥤ AddCommGrpCat`, the Wang sequence
 `0 ⟶ ind (incl ⋙ M) ⟶ ind (incl ⋙ M) ⟶ M ⟶ 0` is short exact. -/
