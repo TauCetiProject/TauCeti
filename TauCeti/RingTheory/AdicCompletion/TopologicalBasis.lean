@@ -8,7 +8,9 @@ module
 public import Mathlib.LinearAlgebra.Dimension.RankNullity
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.RingTheory.AdicCompletion.Basic
+public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.Regular.RegularSequence
+import TauCeti.RingTheory.QuotSMulTop
 
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.Order.PartialSups
@@ -304,6 +306,30 @@ theorem free_and_finite_of_isAdicComplete_of_rank_lt_aleph0 {S M : Type*} [CommR
   have : Finite ι :=
     Cardinal.mk_lt_aleph0_iff.1 (c.linearIndependent.cardinal_le_rank.trans_lt hrank)
   exact ⟨Module.Free.of_basis c.toBasis, Module.Finite.of_basis c.toBasis⟩
+
+/-- A Hausdorff, torsion-free module of rank `< ℵ₀` over an adically complete discrete valuation
+ring is free and finitely generated.
+
+Adapted and generalized from `grh-lean`
+(https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+Apache 2.0, Copyright 2026 Anthropic, PBC), file `src/Lib/PadicHodge/BlochKato.lean`
+(`New.Period.crysCocycles.finite_and_finrank_eq_of_rank_eq`). -/
+theorem free_and_finite_of_isDiscreteValuationRing_of_rank_lt_aleph0 {R M : Type*} [CommRing R]
+    [IsDomain R] [IsDiscreteValuationRing R] [AddCommGroup M] [Module R M]
+    [IsAdicComplete (IsLocalRing.maximalIdeal R) R]
+    [IsHausdorff (IsLocalRing.maximalIdeal R) M] [Module.IsTorsionFree R M]
+    (h_rank : Module.rank R M < Cardinal.aleph0) :
+    Module.Free R M ∧ Module.Finite R M := by
+  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible R
+  have hI : IsLocalRing.maximalIdeal R = Ideal.span {(0 : R), ϖ} := by
+    rw [Ideal.span_insert_zero]
+    exact (IsDiscreteValuationRing.irreducible_iff_uniformizer ϖ).mp hϖ
+  have hϖ_reg : IsSMulRegular (QuotSMulTop (0 : R) M) ϖ := by
+    have e : QuotSMulTop (0 : R) M ≃ₗ[R] M :=
+      Module.IsTorsionBy.quotSMulTopEquiv (x := (0 : R)) (M := M) (fun _ ↦ zero_smul _ _)
+    exact (e.isSMulRegular_congr _).mpr (IsSMulRegular.of_ne_zero hϖ.ne_zero)
+  exact free_and_finite_of_isAdicComplete_of_rank_lt_aleph0
+    (I := IsLocalRing.maximalIdeal R) (p := (0 : R)) (z := ϖ) hI (Or.inl rfl) hϖ_reg h_rank
 
 end TauCeti
 
