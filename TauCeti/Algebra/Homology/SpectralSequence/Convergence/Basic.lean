@@ -186,6 +186,12 @@ noncomputable def grIsoPageXOfStabilisesAt (V : E.WeakConvergence A I H) (pq : �
   letI := V.hasLimitPageAt pq hp
   (V.comparison pq hp).symm ≪≫ E.limitPageIsoPageX pq r hr hs
 
+theorem grIsoPageXOfStabilisesAt_def (V : E.WeakConvergence A I H) (pq : κ)
+    (hp : A.deg pq ∈ I) (r : ℤ) (hr : r₀ ≤ r) (hs : E.StabilisesAt pq r hr) :
+    let := V.hasLimitPageAt pq hp
+    V.grIsoPageXOfStabilisesAt pq hp r hr hs =
+      (V.comparison pq hp).symm ≪≫ E.limitPageIsoPageX pq r hr hs := (rfl)
+
 end WeakConvergence
 
 namespace Convergence

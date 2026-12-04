@@ -109,6 +109,21 @@ noncomputable def twoColumnsX₁Iso :
       exact V.step_add_two_eq_bot_of_twoColumns p₀ hE hn)).symm ≪≫
     V.toWeakConvergence.grIsoPageTwoXOfTwoColumns p₀ hE hn (p₀ + 1)
 
+/-- `twoColumnsX₁Iso` is the inverse of `FilteredObject.grIsoOfStepEqBot` followed by
+`WeakConvergence.grIsoPageXOfStabilisesAt` at the position `(p₀ + 1, n - (p₀ + 1))`. -/
+theorem twoColumnsX₁Iso_def :
+    V.twoColumnsX₁Iso p₀ hE hn =
+      eqToIso (ShortComplex.cokernelSequence_X₁ _) ≪≫
+        ((H n).grIsoOfStepEqBot (p₀ + 1) (by
+          rw [add_assoc, one_add_one_eq_two]
+          exact V.step_add_two_eq_bot_of_twoColumns p₀ hE hn)).symm ≪≫
+        (FilteredObject.gr (p₀ + 1)).mapIso (eqToIso (by
+          simp only [TauCeti.BidegreeAssignment.cohomological_deg, add_sub_cancel])) ≪≫
+        V.grIsoPageXOfStabilisesAt (p₀ + 1, n - (p₀ + 1))
+          (by simpa only [TauCeti.BidegreeAssignment.cohomological_deg, add_sub_cancel] using hn)
+          2 le_rfl ((E.degeneratesAt_two_of_twoColumns p₀ hE).stabilisesAt _) :=
+  (rfl)
+
 /-- **Two columns, the quotient.** In a converging two-column spectral sequence, the quotient
 `H^n / F^{p₀+1} H^n` is the object `E_2^{p₀,n-p₀}` of the page `2`. -/
 noncomputable def twoColumnsX₃Iso :
@@ -117,6 +132,19 @@ noncomputable def twoColumnsX₃Iso :
   eqToIso (ShortComplex.cokernelSequence_X₃ _) ≪≫
     ((H n).grIsoOfStepEqTop p₀ (V.step_eq_top_of_twoColumns p₀ hE hn)).symm ≪≫
     V.toWeakConvergence.grIsoPageTwoXOfTwoColumns p₀ hE hn p₀
+
+/-- `twoColumnsX₃Iso` is the inverse of `FilteredObject.grIsoOfStepEqTop` followed by
+`WeakConvergence.grIsoPageXOfStabilisesAt` at the position `(p₀, n - p₀)`. -/
+theorem twoColumnsX₃Iso_def :
+    V.twoColumnsX₃Iso p₀ hE hn =
+      eqToIso (ShortComplex.cokernelSequence_X₃ _) ≪≫
+        ((H n).grIsoOfStepEqTop p₀ (V.step_eq_top_of_twoColumns p₀ hE hn)).symm ≪≫
+        (FilteredObject.gr p₀).mapIso (eqToIso (by
+          simp only [TauCeti.BidegreeAssignment.cohomological_deg, add_sub_cancel])) ≪≫
+        V.grIsoPageXOfStabilisesAt (p₀, n - p₀)
+          (by simpa only [TauCeti.BidegreeAssignment.cohomological_deg, add_sub_cancel] using hn)
+          2 le_rfl ((E.degeneratesAt_two_of_twoColumns p₀ hE).stabilisesAt _) :=
+  (rfl)
 
 end Convergence
 
