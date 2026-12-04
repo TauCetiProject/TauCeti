@@ -46,16 +46,6 @@ namespace ParacyclicCategory
 
 variable {a b c : ParacyclicCategory}
 
-/-- A morphism of `Λ_∞` sends `x - (m + 1)` to `f x - (n + 1)`. -/
-private lemma map_sub_len (f : a ⟶ b) (x : ℤ) :
-    f (x - ((a.len : ℤ) + 1)) = f x - ((b.len : ℤ) + 1) :=
-  AddConstMapClass.map_sub_const f x
-
-/-- A morphism of `Λ_∞` sends `x + k (m + 1)` to `f x + k (n + 1)`. -/
-private lemma map_add_mul_len (f : a ⟶ b) (x k : ℤ) :
-    f (x + k * ((a.len : ℤ) + 1)) = f x + k * ((b.len : ℤ) + 1) := by
-  rw [← smul_eq_mul k, AddConstMapClass.map_add_zsmul, smul_eq_mul]
-
 /-- The constant `|f 0| + |y| + 1` bounding the adjoints of `f` at `y`. -/
 private abbrev bound (f : a ⟶ b) (y : ℤ) : ℤ := |f 0| + |y| + 1
 
@@ -83,18 +73,16 @@ private lemma leftAdjoint_bdd (f : a ⟶ b) (y : ℤ) :
     ∀ x : ℤ, y ≤ f x → -(bound f y * ((a.len : ℤ) + 1)) ≤ x := by
   intro x hx
   by_contra! h
-  have := f.monotone h.le
+  have := f.monotone_coe h.le
   have := apply_neg_bound f y
-  change f x ≤ f _ at *
   omega
 
 private lemma rightAdjoint_bdd (f : a ⟶ b) (y : ℤ) :
     ∀ x : ℤ, f x ≤ y → x ≤ bound f y * ((a.len : ℤ) + 1) := by
   intro x hx
   by_contra! h
-  have := f.monotone h.le
+  have := f.monotone_coe h.le
   have := lt_apply_bound f y
-  change f _ ≤ f x at *
   omega
 
 /-- The underlying map `y ↦ min {x | y ≤ f x}` of the left adjoint of `f`. -/
@@ -108,12 +96,12 @@ private def rightAdjointFun (f : a ⟶ b) (y : ℤ) : ℤ :=
 private lemma gc_leftAdjointFun (f : a ⟶ b) : GaloisConnection (leftAdjointFun f) f := by
   intro y x
   have h := (Int.leastOfBdd _ (leftAdjoint_bdd f y) ⟨_, (lt_apply_bound f y).le⟩).property
-  refine ⟨fun hx ↦ h.1.trans (f.monotone hx), fun hx ↦ h.2 x hx⟩
+  refine ⟨fun hx ↦ h.1.trans (f.monotone_coe hx), fun hx ↦ h.2 x hx⟩
 
 private lemma gc_rightAdjointFun (f : a ⟶ b) : GaloisConnection f (rightAdjointFun f) := by
   intro x y
   have h := (Int.greatestOfBdd _ (rightAdjoint_bdd f y) ⟨_, (apply_neg_bound f y).le⟩).property
-  refine ⟨fun hx ↦ h.2 x hx, fun hx ↦ (f.monotone hx).trans h.1⟩
+  refine ⟨fun hx ↦ h.2 x hx, fun hx ↦ (f.monotone_coe hx).trans h.1⟩
 
 private lemma leftAdjointFun_add (f : a ⟶ b) (y : ℤ) :
     leftAdjointFun f (y + ((b.len : ℤ) + 1)) = leftAdjointFun f y + ((a.len : ℤ) + 1) := by
@@ -121,14 +109,14 @@ private lemma leftAdjointFun_add (f : a ⟶ b) (y : ℤ) :
   refine le_antisymm ((gc _ _).2 ?_) ?_
   · rw [AddConstMapClass.map_add_const]
     exact add_le_add_left (gc.le_u_l y) _
-  · rw [← le_sub_iff_add_le, gc, map_sub_len, le_sub_iff_add_le]
+  · rw [← le_sub_iff_add_le, gc, AddConstMapClass.map_sub_const, le_sub_iff_add_le]
     exact gc.le_u_l _
 
 private lemma rightAdjointFun_add (f : a ⟶ b) (y : ℤ) :
     rightAdjointFun f (y + ((b.len : ℤ) + 1)) = rightAdjointFun f y + ((a.len : ℤ) + 1) := by
   have gc := gc_rightAdjointFun f
   refine le_antisymm ?_ ((gc _ _).1 ?_)
-  · rw [← sub_le_iff_le_add, ← gc, map_sub_len, sub_le_iff_le_add]
+  · rw [← sub_le_iff_le_add, ← gc, AddConstMapClass.map_sub_const, sub_le_iff_le_add]
     exact gc.l_u_le _
   · rw [AddConstMapClass.map_add_const]
     exact add_le_add_left (gc.l_u_le y) _
@@ -188,10 +176,18 @@ lemma rightAdjoint_leftAdjoint (f : a ⟶ b) : rightAdjoint (leftAdjoint f) = f 
   rightAdjoint_eq_of_gc (gc_leftAdjoint f)
 
 /-- The left adjoint of the cyclic operator `τ_n = (x ↦ x - 1)` is its inverse `x ↦ x + 1`. -/
+@[simp]
 lemma leftAdjoint_τ (n : ℕ) : leftAdjoint (τ n) = inv (τ n) :=
   leftAdjoint_eq_of_gc fun y x ↦ by
     rw [inv_τ_apply, τ_apply]
     exact le_sub_iff_add_le.symm
+
+/-- The right adjoint of the cyclic operator `τ_n = (x ↦ x - 1)` is its inverse `x ↦ x + 1`. -/
+@[simp]
+lemma rightAdjoint_τ (n : ℕ) : rightAdjoint (τ n) = inv (τ n) :=
+  rightAdjoint_eq_of_gc fun x y ↦ by
+    rw [τ_apply, inv_τ_apply]
+    exact sub_le_iff_le_add
 
 /-- Taking left adjoints, the functor `Λ_∞ ⥤ Λ_∞ᵒᵖ` underlying the self-duality of `Λ_∞`. -/
 @[expose, simps]
@@ -267,6 +263,14 @@ def rightAdjointFunctor : CyclicCategory ⥤ CyclicCategoryᵒᵖ :=
       (CategoryTheory.Quotient.sound _ (ParacyclicCategory.homRel_rightAdjoint h))
 
 @[simp]
+lemma leftAdjointFunctor_obj (X : CyclicCategory) : leftAdjointFunctor.obj X = op X :=
+  rfl
+
+@[simp]
+lemma rightAdjointFunctor_obj (X : CyclicCategory) : rightAdjointFunctor.obj X = op X :=
+  rfl
+
+@[simp]
 lemma leftAdjointFunctor_map_toCyclic_map {a b : ParacyclicCategory} (f : a ⟶ b) :
     leftAdjointFunctor.map (toCyclic.map f) = (toCyclic.map (leftAdjoint f)).op :=
   rfl
@@ -275,6 +279,22 @@ lemma leftAdjointFunctor_map_toCyclic_map {a b : ParacyclicCategory} (f : a ⟶ 
 lemma rightAdjointFunctor_map_toCyclic_map {a b : ParacyclicCategory} (f : a ⟶ b) :
     rightAdjointFunctor.map (toCyclic.map f) = (toCyclic.map (rightAdjoint f)).op :=
   rfl
+
+/-- Connes' self-duality sends the cyclic operator `τ_n` to its inverse. -/
+@[simp]
+lemma leftAdjointFunctor_map_τ (n : ℕ) : leftAdjointFunctor.map (τ n) = (inv (τ n)).op :=
+  -- `τ n` is `toCyclic.map (ParacyclicCategory.τ n)` by definition (`toCyclic_map_τ`).
+  (leftAdjointFunctor_map_toCyclic_map (ParacyclicCategory.τ n)).trans <| by
+    rw [ParacyclicCategory.leftAdjoint_τ, Functor.map_inv]
+    rfl
+
+/-- The right-adjoint functor also sends the cyclic operator `τ_n` to its inverse. -/
+@[simp]
+lemma rightAdjointFunctor_map_τ (n : ℕ) : rightAdjointFunctor.map (τ n) = (inv (τ n)).op :=
+  -- `τ n` is `toCyclic.map (ParacyclicCategory.τ n)` by definition (`toCyclic_map_τ`).
+  (rightAdjointFunctor_map_toCyclic_map (ParacyclicCategory.τ n)).trans <| by
+    rw [ParacyclicCategory.rightAdjoint_τ, Functor.map_inv]
+    rfl
 
 /-- Right adjoints undo left adjoints in `Λ`. -/
 lemma rightAdjointFunctor_map_leftAdjointFunctor_map {X Y : CyclicCategory} (f : X ⟶ Y) :
@@ -298,6 +318,14 @@ def dualEquiv : CyclicCategory ≌ CyclicCategoryᵒᵖ :=
     (NatIso.ofComponents (fun _ ↦ Iso.refl _) fun f ↦ (Category.comp_id _).trans
       ((congrArg Quiver.Hom.op (leftAdjointFunctor_map_rightAdjointFunctor_map f.unop)).trans
         (Category.id_comp _).symm))
+
+@[simp]
+lemma dualEquiv_functor : dualEquiv.functor = leftAdjointFunctor :=
+  rfl
+
+@[simp]
+lemma dualEquiv_inverse : dualEquiv.inverse = rightAdjointFunctor.leftOp :=
+  rfl
 
 end CyclicCategory
 
