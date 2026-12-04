@@ -39,10 +39,12 @@ recovers the condition `D · Dᵢ = 0` defining Okamoto–Painlevé pairs from t
   it meets every prime divisor nonnegatively.
 * `Chow.isNef_iff_classIntersectionNumber_inv_mk_toInvertibleSheaf_nonneg`: a class is nef exactly
   when it meets every effective Cartier divisor nonnegatively.
-* `Chow.IsNef.classIntersectionNumber_weilToLineBundleClassHom_nonneg`: a nef class meets every
-  effective Weil divisor nonnegatively.
-* `Chow.IsNef.classIntersectionNumber_inv_mk_toInvertibleSheaf_le`: the intersection of a nef
-  class with an effective Cartier divisor grows with the divisor.
+* `LineBundleClass.IsNef.classIntersectionNumber_weilToLineBundleClassHom_nonneg`: a nef class
+  meets every effective Weil divisor nonnegatively.
+* `LineBundleClass.IsNef.classIntersectionNumber_inv_mk_toInvertibleSheaf_nonneg`: a nef class
+  meets every effective Cartier divisor nonnegatively.
+* `LineBundleClass.IsNef.classIntersectionNumber_inv_mk_toInvertibleSheaf_le`: the intersection of
+  a nef class with an effective Cartier divisor grows with the divisor.
 * `Chow.isNef_weilToLineBundleClassHom_iff`: the class of an effective Weil divisor is nef
   exactly when it meets each of its own components nonnegatively.
 * `Chow.isNef_primeDivisorClass_iff`: a prime divisor is nef exactly when its self-intersection
@@ -129,6 +131,7 @@ theorem isNef_iff_classIntersectionNumber_primeDivisorClass_nonneg
     rw [← classIntersectionNumber_inv_mk_ker k i hi hI hC.le]
     exact classIntersectionNumber_inv_mk_toInvertibleSheaf_nonneg_of_forall k hX.le hI ha
 
+omit [_root_.AlgebraicGeometry.IsNoetherian X] in
 /-- **Nefness on a surface is tested on effective Cartier divisors.** On an integral projective
 scheme of dimension two over `k` with factorial local rings, a class `a` is nef exactly when
 `D · a ≥ 0` for every effective Cartier divisor `D`, whose class `𝒪_X(D)` is the inverse of the
@@ -138,6 +141,7 @@ theorem isNef_iff_classIntersectionNumber_inv_mk_toInvertibleSheaf_nonneg
     LineBundleClass.IsNef k (X ↘ Spec (.of k)) a ↔ ∀ (I : X.IdealSheafData)
       (hI : I.IsEffectiveCartier),
         0 ≤ classIntersectionNumber k X (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ a := by
+  have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
   rw [isNef_iff_classIntersectionNumber_primeDivisorClass_nonneg k hX]
   refine ⟨fun ha I hI ↦ classIntersectionNumber_inv_mk_toInvertibleSheaf_nonneg_of_forall k hX.le
     hI ha, fun ha η ↦ ?_⟩
@@ -214,6 +218,7 @@ theorem classIntersectionNumber_weilToLineBundleClassHom_nonneg (hX : topologica
   Chow.classIntersectionNumber_weilToLineBundleClassHom_nonneg k hX.le hD fun η _ ↦
     (isNef_iff_classIntersectionNumber_primeDivisorClass_nonneg k hX).mp ha η
 
+omit [_root_.AlgebraicGeometry.IsNoetherian X] in
 /-- **A nef class meets effective Cartier divisors nonnegatively** on an integral projective scheme
 of dimension two over `k` with factorial local rings. -/
 theorem classIntersectionNumber_inv_mk_toInvertibleSheaf_nonneg (hX : topologicalKrullDim X = 2)
@@ -221,6 +226,7 @@ theorem classIntersectionNumber_inv_mk_toInvertibleSheaf_nonneg (hX : topologica
     0 ≤ classIntersectionNumber k X (mk hI.toInvertibleSheaf)⁻¹ a :=
   (isNef_iff_classIntersectionNumber_inv_mk_toInvertibleSheaf_nonneg k hX).mp ha I hI
 
+omit [_root_.AlgebraicGeometry.IsNoetherian X] in
 /-- **Monotonicity in the divisor.** On an integral projective scheme of dimension two over `k`
 with factorial local rings, the intersection of a nef class with an effective Cartier divisor
 grows with the divisor: if `E ≤ D`, that is if the ideal sheaf of `D` is contained in that of `E`,
