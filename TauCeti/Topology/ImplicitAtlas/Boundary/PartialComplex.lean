@@ -146,8 +146,7 @@ theorem deformationPairRestriction_comp_deformationBoundaryPairInclusion {I J B 
         𝒜.deformationBoundaryPairInclusion I hJB hK =
       𝒜.deformationBoundaryPairInclusion I hJB hL ≫ 𝒜.deformationPairRestriction I hJB h := by
   refine NatTrans.ext (funext fun Y ↦ ?_)
-  rw [NatTrans.comp_app, NatTrans.comp_app, deformationPairRestriction_app,
-    deformationPairRestriction_app, deformationBoundaryPairInclusion_app,
+  simp only [NatTrans.comp_app, deformationPairRestriction_app,
     deformationBoundaryPairInclusion_app]
   -- Both composites have ambient map the inclusion, since the restrictions are identities.
   exact TopPair.ofSubsetMap_comp_ofSubsetMap_eq _ _ _ _ (ConcreteCategory.hom_ext _ _ fun _ ↦ rfl)
@@ -164,12 +163,10 @@ theorem deformationBoundaryPairInclusion_comp_deformationPairArrow {I I' J J' B 
   -- Both composites have ambient map `p ↦ (e, t, ψ_J'J(x))`.
   refine NatTrans.ext (funext fun Y ↦ TopPair.hom_ext_of_fst _ (ConcreteCategory.ext_apply
     fun p ↦ ?_))
-  rw [NatTrans.comp_app, NatTrans.comp_app, TopPair.Hom.fst_comp, TopPair.Hom.fst_comp,
-    ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
-    𝒜.deformationBoundaryPairInclusion_app_fst_apply I hJB hK Y p,
-    𝒜.deformationPairArrow_app_fst_apply hII' hI'J' hJ'J hJB K Y,
-    𝒜.boundaryAtlas.deformationPairArrow_app_fst_apply hII' hI'J' hJ'J hJB K' Y p,
-    𝒜.deformationBoundaryPairInclusion_app_fst_apply I' (hJ'J.trans hJB) hK Y]
+  simp only [NatTrans.comp_app, TopPair.Hom.fst_comp, ConcreteCategory.comp_apply]
+  rw [deformationBoundaryPairInclusion_app_fst_apply (p := p), deformationPairArrow_app_fst_apply,
+    𝒜.boundaryAtlas.deformationPairArrow_app_fst_apply (p := p),
+    deformationBoundaryPairInclusion_app_fst_apply]
   exact (deformationBoundaryInclusion_deformationMap p 0).symm
 
 /-! ### The boundary partial complexes -/
@@ -291,6 +288,18 @@ theorem boundaryPartialVirtualDiagram_obj (B : Finset A)
     (𝒜.boundaryPartialVirtualDiagram k hΓ B).obj x =
       𝒜.boundaryPartialVirtualComplex k x.unop.fst.val x.unop.snd.property :=
   (rfl)
+
+/-- The arrows of the interval diagram of boundary partial complexes are the weighted interval
+arrows of the boundary atlas, of virtual dimension `d - 1`, on `K ∩ ∂X`
+(`partialVirtualDiagram_map` pushed forward along `∂X ⊆ X`). -/
+theorem boundaryPartialVirtualDiagram_map_app (B : Finset A)
+    {x y : (NonemptyInterval (Set.Iic B))ᵒᵖ} (f : x ⟶ y) (K : (Compacts (TopCat.of X))ᵒᵖ) :
+    ((𝒜.boundaryPartialVirtualDiagram k hΓ B).map f).app K =
+      (𝒜.boundaryAtlas.partialVirtualComplexArrow k hΓ (d - 1)
+        (NonemptyInterval.le_def.1 (leOfHom f.unop)).1 y.unop.fst_le_snd
+        (NonemptyInterval.le_def.1 (leOfHom f.unop)).2 x.unop.snd.property).app
+          (op (Compacts.properPreimage 𝒜.isClosed_baseBoundary.isProperMap_subtypeVal K.unop)) :=
+  TopCat.KPresheaf.pushforward_map_app ..
 
 variable (𝒜) in
 /-- **The boundary chain maps as a map of interval diagrams**: on each interval `I ⊆ J` of
