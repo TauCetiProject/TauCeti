@@ -16,7 +16,7 @@ in the prescribed step of the polynomial weight filtration. These bounds are the
 input to the degree filtration of a quiver Hecke algebra.
 
 Every parameter family in finite Cartan type is filtered, even when its lower terms are
-not homogeneous. The coefficient ring is arbitrary throughout.
+not homogeneous. The results hold over every commutative coefficient ring.
 
 ## References
 
@@ -62,6 +62,7 @@ theorem IsFiltered.map {P : Parameters A k} (hP : P.IsFiltered) (f : k →+* k')
   simp [hP i j h p q hpq]
 
 /-- An injective coefficient map reflects filteredness. -/
+@[simp]
 theorem isFiltered_map_iff (f : k →+* k') (hf : Function.Injective f) :
     (P.map f).IsFiltered ↔ P.IsFiltered := by
   refine ⟨fun hP i j h p q hpq ↦ hf ?_, fun hP ↦ hP.map f⟩
@@ -136,27 +137,13 @@ theorem isFiltered_iff_Q_mem_weightFiltration : P.IsFiltered ↔
       Matrix.cons_val_one, smul_eq_mul] at hb
     nlinarith
   have hleft : Finsupp.single (0 : Fin 2) (edgeDegree A i j) ≠ m := by
-    intro he
-    have := congrArg (fun d : Fin 2 →₀ ℕ ↦ d 0) he
-    simp [m] at this
-    have := p.isLt
-    omega
+    simp [m, Finsupp.ext_iff, Fin.forall_fin_two, p.isLt.ne']
   have hright : Finsupp.single (1 : Fin 2) (edgeDegree A j i) ≠ m := by
-    intro he
-    have := congrArg (fun d : Fin 2 →₀ ℕ ↦ d 1) he
-    simp [m] at this
-    have := q.isLt
-    omega
+    simp [m, Finsupp.ext_iff, Fin.forall_fin_two, q.isLt.ne']
   have heq (p' : Fin (edgeDegree A i j)) (q' : Fin (edgeDegree A j i)) :
       Finsupp.single (0 : Fin 2) (p' : ℕ) + Finsupp.single 1 (q' : ℕ) = m ↔
         p' = p ∧ q' = q := by
-    constructor
-    · intro he
-      have h₀ := congrArg (fun d : Fin 2 →₀ ℕ ↦ d 0) he
-      have h₁ := congrArg (fun d : Fin 2 →₀ ℕ ↦ d 1) he
-      exact ⟨Fin.ext (by simpa [m] using h₀), Fin.ext (by simpa [m] using h₁)⟩
-    · rintro ⟨rfl, rfl⟩
-      rfl
+    simp [m, Finsupp.ext_iff, Fin.forall_fin_two, Fin.val_inj]
   have hc := notMem_support_iff.mp hm
   rw [P.Q_of_cartan_ne_zero h hz] at hc
   simpa [C_mul_X_pow_eq_monomial, ← monomial_add_single, coeff_monomial,
