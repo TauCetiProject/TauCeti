@@ -45,8 +45,8 @@ general theory of symplectic toric manifolds applies to `M_Δ`.
   (`TauCeti.Toric.DelzantQuotient.residualTorusAddAction`,
   `TauCeti.Toric.DelzantQuotient.facetTorusHom_vadd`). The action is effective
   (`TauCeti.Toric.IsDelzant.faithfulVAdd_residualTorus`) and smooth
-  (`TauCeti.Toric.IsDelzant.contMDiffVAdd_residualTorus`): near each point, `[v] ∈ T` acts as the
-  angles `[r v]` for a linear right inverse `r` of `β_ℝ : ℝ^ι → V`, `t ↦ Σ_j t_j i(u_j)`.
+  (`TauCeti.Toric.IsDelzant.contMDiffVAdd_residualTorus`): `[v] ∈ T` acts as the angles `[r v]`
+  for a linear right inverse `r` of `β_ℝ : ℝ^ι → V`, `t ↦ Σ_j t_j i(u_j)`.
 * **The moment map.** The derivative of `π` is `β_ℝ` at every point
   (`TauCeti.Toric.hasMFDerivAt_facetTorusHom`), and `β_ℝ^* μ_Δ` is the moment map of the action of
   `(ℝ / 2πℤ)^ι` (`TauCeti.Toric.IsDelzant.hamiltonianTorusData_delzantQuotientSymplecticForm`). So
@@ -109,11 +109,12 @@ variable {p : ℝ} [Fact (0 < p)]
 
 /-- **The derivative of the torus homomorphism.** For a discrete rescaled lattice `p i(N)`, the
 homomorphism `(ℝ / pℤ)^ι → V / p i(N)` has derivative `β_ℝ : ℝ^ι → V`, `t ↦ Σ_j t_j i(u_j)`, at
-every point: on the real covers it is the linear map `β_ℝ`, and both covering maps have the
-identity as derivative. -/
+every point. -/
 theorem hasMFDerivAt_facetTorusHom [DiscreteTopology (p • i).range] (θ : ι → AddCircle p) :
     HasMFDerivAt (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) 𝓘(ℝ, V) (facetTorusHom i u p) θ
       (LinearMap.toContinuousLinearMap (Fintype.linearCombination ℝ fun j ↦ i (u j))) := by
+  -- On the real covers the homomorphism is the linear map `β_ℝ`, and both covering maps have the
+  -- identity as derivative.
   set β := LinearMap.toContinuousLinearMap (Fintype.linearCombination ℝ fun j ↦ i (u j))
   have hcoe := AddCircle.isLocalDiffeomorph_coe_pi (fun _ : ι ↦ p) ∞
   -- On the real cover, the homomorphism is the projection of `β_ℝ`.
@@ -155,7 +156,7 @@ becomes an action of the latter. -/
 def residualTorusAddAction : AddAction (V ⧸ ((2 * π) • i).range) (DelzantQuotient i u c) :=
   AddAction.compHom _ (QuotientAddGroup.quotientKerEquivOfSurjective _ hπ).symm.toAddMonoidHom
 
-/-- The class `β(θ)` of an angle `θ ∈ (ℝ / 2πℤ)^ι` in the residual torus acts on the Delzant
+/-- The image `π(θ)` of an angle `θ ∈ (ℝ / 2πℤ)^ι` in the residual torus acts on the Delzant
 quotient as `θ` does. -/
 theorem facetTorusHom_vadd (θ : ι → AddCircle (2 * π)) (q : DelzantQuotient i u c) :
     letI := residualTorusAddAction (c := c) hπ
@@ -166,7 +167,7 @@ theorem facetTorusHom_vadd (θ : ι → AddCircle (2 * π)) (q : DelzantQuotient
   change (QuotientAddGroup.quotientKerEquivOfSurjective _ hπ).symm
     (QuotientAddGroup.quotientKerEquivOfSurjective _ hπ θ) +ᵥ q = θ +ᵥ q
   rw [AddEquiv.symm_apply_apply]
-  rfl
+  exact coe_vadd θ q
 
 variable [FiniteDimensional ℝ V]
 
@@ -250,13 +251,22 @@ theorem faithfulVAdd_residualTorus :
     FaithfulVAdd (V ⧸ ((2 * π) • i).range) (DelzantQuotient i u c) := by
   let _ := DelzantQuotient.residualTorusAddAction (c := c) (hΔ.surjective_facetTorusHom hi (2 * π))
   have := hΔ.faithfulVAdd_delzantQuotient hi
-  exact ⟨fun {q q'} h ↦ (QuotientAddGroup.quotientKerEquivOfSurjective _
-    (hΔ.surjective_facetTorusHom hi (2 * π))).symm.injective (eq_of_vadd_eq_vadd h)⟩
+  refine ⟨fun {t t'} h ↦ ?_⟩
+  obtain ⟨θ, rfl⟩ := hΔ.surjective_facetTorusHom hi (2 * π) t
+  obtain ⟨θ', rfl⟩ := hΔ.surjective_facetTorusHom hi (2 * π) t'
+  -- The classes of `θ` and `θ'` in `(ℝ / 2πℤ)^ι / N_Δ` act alike, so they are equal.
+  have h' (q : DelzantQuotient i u c) :
+      (θ : (ι → AddCircle (2 * π)) ⧸ (facetTorusHom i u (2 * π)).ker) +ᵥ q =
+        (θ' : (ι → AddCircle (2 * π)) ⧸ (facetTorusHom i u (2 * π)).ker) +ᵥ q := by
+    rw [DelzantQuotient.coe_vadd, DelzantQuotient.coe_vadd,
+      ← DelzantQuotient.facetTorusHom_vadd (hΔ.surjective_facetTorusHom hi (2 * π)),
+      ← DelzantQuotient.facetTorusHom_vadd (hΔ.surjective_facetTorusHom hi (2 * π)), h]
+  simpa only [QuotientAddGroup.kerLift_mk] using
+    congrArg (QuotientAddGroup.kerLift _) (eq_of_vadd_eq_vadd h')
 
 /-- **The residual torus acts smoothly on the Delzant quotient**, for the Lie group structure of
 `V / 2π i(N)` modelled on `V` and the atlas `TauCeti.Toric.IsDelzant.delzantQuotientChartedSpace`.
-Near each point the class `[v]` of `v ∈ V` acts as the angles `[r v]`, for a linear right inverse
-`r` of `β_ℝ`, and the projection `V → V / 2π i(N)` is a local diffeomorphism. -/
+-/
 theorem contMDiffVAdd_residualTorus :
     letI := hΔ.delzantQuotientChartedSpace hi
     letI := DelzantQuotient.residualTorusAddAction (c := c) (hΔ.surjective_facetTorusHom hi (2 * π))
@@ -269,6 +279,8 @@ theorem contMDiffVAdd_residualTorus :
   have := hi.discreteTopology_range_smul (2 * π)
   have := hΔ.isManifold_delzantQuotient hi
   have := hΔ.contMDiffVAdd_delzantQuotient hi
+  -- The class `[v]` of `v ∈ V` acts as the angles `[r v]`, for a linear right inverse `r` of
+  -- `β_ℝ`, and the projection `V → V / 2π i(N)` is a local diffeomorphism.
   have hβ := surjective_linearCombination_real hi.span_range_eq_top hΔ.surjective_linearCombination
   obtain ⟨r, hr⟩ := (Fintype.linearCombination ℝ fun j ↦ i (u j)).exists_rightInverse_of_surjective
     (LinearMap.range_eq_top.2 hβ)
@@ -296,10 +308,7 @@ theorem contMDiffVAdd_residualTorus :
 
 /-- **The Delzant quotient is a Hamiltonian manifold for its residual torus.** The torus
 `T = V / 2π i(N)`, whose Lie algebra is `V`, acts smoothly on `(M_Δ, ω_Δ)` by symplectomorphisms,
-with invariant moment map the reduced moment map `μ_Δ : M_Δ → V*` itself. The action of
-`(ℝ / 2πℤ)^ι` factors through the surjective homomorphism `(ℝ / 2πℤ)^ι → T` with derivative `β_ℝ`
-(`TauCeti.Toric.hasMFDerivAt_facetTorusHom`), and its moment map is `β_ℝ^* μ_Δ`
-(`TauCeti.Toric.IsDelzant.hamiltonianTorusData_delzantQuotientSymplecticForm`). -/
+with invariant moment map the reduced moment map `μ_Δ : M_Δ → V*` itself. -/
 theorem hamiltonianTorusData_residualTorus
     (hβ : Function.Surjective (Fintype.linearCombination ℝ fun j ↦ i (u j))) :
     letI := hΔ.delzantQuotientChartedSpace hi
@@ -316,6 +325,8 @@ theorem hamiltonianTorusData_residualTorus
   have := hΔ.isManifold_delzantQuotient hi
   have := hΔ.contMDiffVAdd_residualTorus hi
   have := hΔ.contMDiffVAdd_delzantQuotient hi
+  -- The action of `(ℝ / 2πℤ)^ι` factors through the surjective homomorphism `(ℝ / 2πℤ)^ι → T`
+  -- with derivative `β_ℝ`, and its moment map is `β_ℝ^* μ_Δ`.
   have hT := hΔ.hamiltonianTorusData_delzantQuotientSymplecticForm hi hβ
   set φ := AddMonoidHom.toMultiplicative (facetTorusHom i u (2 * π))
   have hφ : HasMFDerivAt (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) 𝓘(ℝ, V) φ 1

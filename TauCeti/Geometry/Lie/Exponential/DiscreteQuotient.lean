@@ -36,11 +36,12 @@ namespace AddSubgroup
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (L : AddSubgroup E)
   [DiscreteTopology L]
 
-/-- **Left translations of `E / L` have the identity as derivative.** On the cover `E`, left
-translation by `[a]` is the translation `v ↦ a + v`, and the projection `E → E / L` has the identity
-as derivative. -/
+/-- **Left translations of `E / L` have the identity as derivative.** The derivative at the
+identity of left translation by any `g ∈ E / L` is the identity of `E`. -/
 theorem mfderiv_mul_left_quotient_apply (g : Multiplicative (E ⧸ L)) (v : E) :
     mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (g * ·) 1 v = v := by
+  -- On the cover `E`, left translation by `[a]` is the translation `v ↦ a + v`, and the
+  -- projection `E → E / L` has the identity as derivative.
   obtain ⟨a, ha⟩ := QuotientAddGroup.mk_surjective g.toAdd
   set q : E → Multiplicative (E ⧸ L) := fun v ↦ Multiplicative.ofAdd (v : E ⧸ L)
   have hq (x : E) : HasMFDerivAt 𝓘(ℝ, E) 𝓘(ℝ, E) q x (ContinuousLinearMap.id ℝ E) :=
@@ -60,6 +61,7 @@ variable [CompleteSpace E]
 
 /-- **The exponential of `E / L` is the projection.** The exponential of the Lie group
 `Multiplicative (E / L)`, whose Lie algebra is `E`, sends `ξ` to its class `[ξ]`. -/
+@[simp]
 theorem mulInvariantExp_quotient (ξ : E) :
     mulInvariantExp (I := 𝓘(ℝ, E)) (G := Multiplicative (E ⧸ L)) ξ =
       Multiplicative.ofAdd (ξ : E ⧸ L) := by
