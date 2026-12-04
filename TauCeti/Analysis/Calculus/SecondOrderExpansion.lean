@@ -28,7 +28,7 @@ mean value inequality.
 
 If `f` is only differentiable near `x` and its derivative is differentiable at `x`, the same
 argument, with the derivative of the remainder now `o(‖x' - x‖)`, gives the expansion with
-remainder `o(‖x' - x‖ ^ 2)`.
+remainder `o(‖x' - x‖ ^ 2)`; in particular, this holds for a map which is only `C²` at `x`.
 
 Let `u` be a real function on a real inner product space `E`. A second-order Taylor expansion of
 `u` at `x` is an expansion
@@ -51,6 +51,8 @@ convex function.
   remainder, of a twice differentiable map whose second derivative is Lipschitz at the point.
 * `ContDiffAt.isBigO_sub_taylor_two` — the second-order Taylor expansion of a `C³` map, with
   cubic remainder.
+* `ContDiffAt.isLittleO_sub_taylor_two` — the second-order Taylor expansion of a `C²` map, with
+  Peano remainder `o(‖x' - x‖ ^ 2)`.
 * `TauCeti.eq_of_isSymmetric_of_isLittleO` — the symmetric second-order term of a Taylor
   expansion is unique.
 -/
@@ -153,6 +155,17 @@ theorem _root_.ContDiffAt.isBigO_sub_taylor_two {f : E → F} {x : E} (hf : Cont
       ((hy.fderiv_right (m := 2) (by norm_num)).differentiableAt (by norm_num)).hasFDerivAt) ?_
   exact (((hf.fderiv_right (m := 2) (by norm_num)).fderiv_right (m := 1)
     (by norm_num)).differentiableAt (by norm_num)).isBigO_sub
+
+/-- **The second-order Taylor expansion of a `C²` map with Peano remainder.** If `f` is `C²` at
+`x`, then `f x' = f x + Df(x) (x' - x) + ½ D²f(x) (x' - x) (x' - x) + o(‖x' - x‖ ^ 2)`. -/
+theorem _root_.ContDiffAt.isLittleO_sub_taylor_two {f : E → F} {x : E}
+    (hf : ContDiffAt ℝ 2 f x) :
+    (fun x' ↦ f x' - f x - fderiv ℝ f x (x' - x) -
+        (2⁻¹ : ℝ) • fderiv ℝ (fderiv ℝ f) x (x' - x) (x' - x))
+      =o[𝓝 x] fun x' ↦ ‖x' - x‖ ^ 2 :=
+  isLittleO_sub_taylor_two_of_hasFDerivAt
+    ((hf.eventually (by simp)).mono fun y hy ↦ (hy.differentiableAt (by norm_num)).hasFDerivAt)
+    ((hf.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)).hasFDerivAt
 
 end Existence
 
