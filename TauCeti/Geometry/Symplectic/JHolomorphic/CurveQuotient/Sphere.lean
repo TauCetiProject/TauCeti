@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Symplectic.JHolomorphic.SomewhereInjective
 public import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Regularity
 import TauCeti.Analysis.Complex.RiemannSurface.Differential.Residue.Duality
 import TauCeti.Analysis.Complex.RiemannSurface.Ramification
+import TauCeti.Geometry.Manifold.Connected
 import TauCeti.Geometry.Manifold.ContMDiff.RestrictScalars
 import TauCeti.Geometry.Symplectic.JHolomorphic.CurveQuotient.Pseudoholomorphic
 
@@ -61,7 +62,9 @@ greater than one.
   same image under `χ ∘ φ` carry coincident branches of `u`
   (`TauCeti.RiemannSurface.germFactorsThrough_comp_iff`), so they are related by `Γ` and have the
   same image under `φ`. A generic fibre of `χ ∘ φ`, with `deg χ · deg φ` points, then lies in one
-  fibre of `φ`, with at most `deg φ` points, so `deg χ = 1`.
+  fibre of `φ`, with at most `deg φ` points, so `deg χ = 1`. This counting argument holds for
+  finite holomorphic maps `φ : S → Q` and `χ : Q → R` of arbitrary connected Riemann surfaces
+  (`TauCeti.degree_eq_one_of_eq_comp_comp`).
 
 The factor `v` is simple in the sense of `TauCeti.IsSimpleSphere`, which asks no regularity, and
 it is moreover smooth and pseudoholomorphic on the whole sphere: it is the curve on `S² / Γ`
@@ -314,13 +317,71 @@ open SmoothAlmostComplexStructure CoincidentBranchQuotient RiemannSurface
 variable {E H N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   [TopologicalSpace N] [ChartedSpace H N] [IsManifold I ∞ N] [T2Space N]
-  {J : SmoothAlmostComplexStructure I N} {u : OnePoint ℂ → N}
+  {J : SmoothAlmostComplexStructure I N}
+
+section Factor
+
+variable {S Q R : Type*} [TopologicalSpace S] [ChartedSpace ℂ S] [IsManifold 𝓘(ℂ) ∞ S]
+  [CompactSpace S] [PreconnectedSpace S] [T2Space S] [TopologicalSpace Q] [ChartedSpace ℂ Q]
+  [IsManifold 𝓘(ℂ) 1 Q] [T2Space Q] [PreconnectedSpace Q] [TopologicalSpace R]
+  [ChartedSpace ℂ R] [IsManifold 𝓘(ℂ) 1 R] [T2Space R] [PreconnectedSpace R] {u : S → N}
+
+omit [T2Space N] in
+/-- **A factor through the coincident-branch classes is no multiple cover.** Let `u` be a
+nonconstant `C¹` pseudoholomorphic map from a compact connected Riemann surface `S`, with the
+preimage `B = u⁻¹(u(Crit u))` of its critical values, and let `u = w ∘ χ ∘ φ` for finite
+holomorphic maps `φ : S → Q` and `χ : Q → R` of connected Riemann surfaces, where the fibres of `φ`
+contain the coincident branches of `u` at the points off `B`. Then `χ` has degree one: a generic
+fibre of `χ ∘ φ` lies in a fibre of `φ`, so `deg χ · deg φ ≤ deg φ`. -/
+theorem degree_eq_one_of_eq_comp_comp (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
+    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂)
+    {φ : FiniteHolomorphicMap S Q} {χ : FiniteHolomorphicMap Q R} {w : R → N}
+    (huw : u = w ∘ χ ∘ φ)
+    (hφ : ∀ z ∉ criticalValuePreimage I u, ∀ ζ, GermFactorsThrough u z u ζ → φ z = φ ζ) :
+    degree χ = 1 := by
+  set F := χ.comp φ
+  have huF : u = w ∘ F := by rw [huw, FiniteHolomorphicMap.coe_comp]
+  -- A value `y` of `F` off the branch values of `F` and off `F(B)`.
+  have hfin : (F.branchValues ∪ F '' criticalValuePreimage I u).Finite :=
+    F.finite_branchValues.union ((finite_criticalValuePreimage hu hJu hne).image F)
+  have : Nonempty R := let ⟨x₁, _, _⟩ := hne; ⟨F x₁⟩
+  have : Infinite R := infinite_of_nontrivial_model (E := ℂ)
+  obtain ⟨y, hy⟩ := hfin.infinite_compl.nonempty
+  rw [mem_compl_iff, mem_union, not_or] at hy
+  obtain ⟨z₀, rfl⟩ := F.surjective y
+  have hunr := (F.notMem_branchValues_iff (F z₀)).1 hy.1
+  -- The fibre of `F` through `z₀` lies in the fibre of `φ` through `z₀`: at its points, which
+  -- are unramified for `F`, the branches of `u = w ∘ F` coincide.
+  have hsub : F ⁻¹' {F z₀} ⊆ φ ⁻¹' {φ z₀} := fun z hz ↦ by
+    rw [mem_preimage, mem_singleton_iff] at hz ⊢
+    refine hφ z (fun hB ↦ hy.2 ⟨z, hB, hz⟩) z₀ ?_
+    rw [huF]
+    refine (germFactorsThrough_comp_iff (.of_forall fun x ↦ F.holomorphic x)
+      (.of_forall fun x ↦ F.holomorphic x) (hunr z₀ rfl) (hunr z hz)).2 ?_
+    rw [hz]
+    exact .refl w _
+  have hF : (F ⁻¹' {F z₀}).ncard = degree F := by
+    rw [Set.ncard_eq_toFinset_card _ (F.finite_fiber _)]
+    exact (F.card_fiber_eq_degree_iff _).2 hy.1
+  have hφle : (φ ⁻¹' {φ z₀}).ncard ≤ degree φ := by
+    rw [Set.ncard_eq_toFinset_card _ (φ.finite_fiber _)]
+    exact φ.card_fiber_le_degree _
+  have hle := (Set.ncard_le_ncard hsub (φ.finite_fiber _)).trans hφle
+  have := φ.compactSpace_codomain
+  rw [hF, degree_comp] at hle
+  have := degree_pos χ
+  have := degree_pos φ
+  nlinarith
+
+end Factor
+
+variable {u : OnePoint ℂ → N}
 
 omit [T2Space N] in
 /-- **A factor through the coincident-branch classes is simple.** Let `u = v ∘ φ` for a finite
-holomorphic map `φ` of the sphere whose fibres contain the coincident branches of `u` off `B`. If
-`v = w ∘ χ` for a finite holomorphic map `χ` of the sphere, a generic fibre of `χ ∘ φ` lies in a
-fibre of `φ`, so `deg χ · deg φ ≤ deg φ` and `deg χ = 1`. -/
+holomorphic map `φ` of the sphere whose fibres contain the coincident branches of `u` off `B`.
+Every factorization `v = w ∘ χ` through a finite holomorphic map `χ` of the sphere has
+`deg χ = 1`, by `TauCeti.degree_eq_one_of_eq_comp_comp`. -/
 private theorem isSimpleSphere_of_eq_comp (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ (OnePoint ℂ)) J u)
     (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) {φ : FiniteHolomorphicMap (OnePoint ℂ) (OnePoint ℂ)}
@@ -330,37 +391,8 @@ private theorem isSimpleSphere_of_eq_comp (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
   nonconstant := by
     obtain ⟨x₁, x₂, h⟩ := hne
     exact ⟨φ x₁, φ x₂, by simpa [huv] using h⟩
-  degree_eq_one χ w hvw := by
-    set F := χ.comp φ
-    have huF : u = w ∘ F := by rw [huv, hvw, FiniteHolomorphicMap.coe_comp, comp_assoc]
-    -- A value `y` of `F` off the branch values of `F` and off `F(B)`.
-    have hfin : (F.branchValues ∪ F '' criticalValuePreimage I u).Finite :=
-      F.finite_branchValues.union ((finite_criticalValuePreimage hu hJu hne).image F)
-    obtain ⟨y, hy⟩ := hfin.infinite_compl.nonempty
-    rw [mem_compl_iff, mem_union, not_or] at hy
-    obtain ⟨z₀, rfl⟩ := F.surjective y
-    have hunr := (F.notMem_branchValues_iff (F z₀)).1 hy.1
-    -- The fibre of `F` through `z₀` lies in the fibre of `φ` through `z₀`: at its points, which
-    -- are unramified for `F`, the branches of `u = w ∘ F` coincide.
-    have hsub : F ⁻¹' {F z₀} ⊆ φ ⁻¹' {φ z₀} := fun z hz ↦ by
-      rw [mem_preimage, mem_singleton_iff] at hz ⊢
-      refine hφ z (fun hB ↦ hy.2 ⟨z, hB, hz⟩) z₀ ?_
-      rw [huF]
-      refine (germFactorsThrough_comp_iff (.of_forall fun x ↦ F.holomorphic x)
-        (.of_forall fun x ↦ F.holomorphic x) (hunr z₀ rfl) (hunr z hz)).2 ?_
-      rw [hz]
-      exact .refl w _
-    have hF : (F ⁻¹' {F z₀}).ncard = degree F := by
-      rw [Set.ncard_eq_toFinset_card _ (F.finite_fiber _)]
-      exact (F.card_fiber_eq_degree_iff _).2 hy.1
-    have hφle : (φ ⁻¹' {φ z₀}).ncard ≤ degree φ := by
-      rw [Set.ncard_eq_toFinset_card _ (φ.finite_fiber _)]
-      exact φ.card_fiber_le_degree _
-    have hle := (Set.ncard_le_ncard hsub (φ.finite_fiber _)).trans hφle
-    rw [hF, degree_comp] at hle
-    have := degree_pos χ
-    have := degree_pos φ
-    nlinarith
+  degree_eq_one χ w hvw :=
+    degree_eq_one_of_eq_comp_comp hu hJu hne (by rw [huv, hvw]; rfl) hφ
 
 /-- **A pseudoholomorphic sphere factors through a simple sphere.** Let `u` be a nonconstant `C¹`
 pseudoholomorphic map from the Riemann sphere into a Hausdorff almost complex manifold, with the
