@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Cyclotomic.PadicTower.RelativeNorm
 public import TauCeti.Topology.Algebra.Group.Tower
+public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 import Mathlib.Topology.Algebra.Group.Units
 
 /-!
@@ -42,7 +43,8 @@ hence compact as well. Everything here holds for every prime `p`, including `p =
 * `TauCeti.padicCyclotomicField.unitNormLimit p Ω`: the norm-compatible systems of units.
 * `TauCeti.padicCyclotomicField.signedRoot p Ω`: the norm-compatible system `(-1) ^ (p + 1) ζ n`.
 * `TauCeti.padicCyclotomicField.unitNormLimitResidue p Ω`: the common residue in `(ZMod p)ˣ` of the
-  coordinates of a norm-compatible system.
+  coordinates of a norm-compatible system, and its bundled continuous version
+  `TauCeti.padicCyclotomicField.continuousUnitNormLimitResidue p Ω`.
 * `TauCeti.padicCyclotomicField.principalUnitNormLimit p Ω`: the norm-compatible systems of
   principal units.
 
@@ -108,39 +110,31 @@ theorem integralNorm_coe_unitNormLimit (u : unitNormLimit p Ω) (n : ℕ) :
         integralClosure ℤ_[p] (padicCyclotomicField p Ω n)) :=
   (mem_unitNormLimit p Ω).mp u.property n
 
+omit [IsAlgClosed Ω] in
+/-- The integers of a level of the cyclotomic tower have characteristic zero, so `-1 ≠ 1` in
+them. -/
+theorem neg_one_ne_one (n : ℕ) :
+    (-1 : integralClosure ℤ_[p] (padicCyclotomicField p Ω n)) ≠ 1 := by
+  norm_num
+
 /-- The constant family `-1` is norm-compatible exactly when `p` is odd: the norm of `-1` is
 `(-1) ^ p`, which is `1` for `p = 2`. -/
 theorem neg_one_mem_unitNormLimit_iff : -1 ∈ unitNormLimit p Ω ↔ Odd p := by
-  have h (n : ℕ) : (-1 : integralClosure ℤ_[p] (padicCyclotomicField p Ω n)) =
-      algebraMap ℤ_[p] _ (-1) := by simp
-  simp only [mem_unitNormLimit, Pi.neg_apply, Pi.one_apply, Units.val_neg, Units.val_one]
-  -- The levels have characteristic zero, so `-1 ≠ 1` in each of them.
-  have hne (n : ℕ) : (-1 : integralClosure ℤ_[p] (padicCyclotomicField p Ω n)) ≠ 1 := by
-    intro h1
-    have := charZero_of_injective_algebraMap (algebraMap ℚ_[p] Ω).injective
-    have := congrArg (fun x : integralClosure ℤ_[p] (padicCyclotomicField p Ω n) ↦
-      ((x : padicCyclotomicField p Ω n) : Ω)) h1
-    norm_num at this
-  refine ⟨fun hmem ↦ ?_, fun hp n ↦ ?_⟩
-  · have := hmem 0
-    rw [h, integralNorm_algebraMap, ← h] at this
-    exact (neg_one_pow_eq_neg_one_iff_odd
-      (R := integralClosure ℤ_[p] (padicCyclotomicField p Ω 0)) (hne 0)).mp this
-  · rw [h, integralNorm_algebraMap, ← h]
-    exact Odd.neg_one_pow (α := integralClosure ℤ_[p] (padicCyclotomicField p Ω n)) hp
+  simp only [mem_unitNormLimit, Pi.neg_apply, Pi.one_apply, Units.val_neg, Units.val_one,
+    integralNorm_neg_one]
+  exact ⟨fun h ↦ (neg_one_pow_eq_neg_one_iff_odd
+      (R := integralClosure ℤ_[p] (padicCyclotomicField p Ω 0)) (neg_one_ne_one p Ω 0)).mp (h 0),
+    fun hp n ↦ (neg_one_pow_eq_neg_one_iff_odd
+      (R := integralClosure ℤ_[p] (padicCyclotomicField p Ω n)) (neg_one_ne_one p Ω n)).mpr hp⟩
 
 /-- The signed roots `(-1) ^ (p + 1) ζ n` are norm compatible. -/
 theorem integralNorm_neg_one_pow_mul_integralRoot (n : ℕ) :
     integralNorm p Ω n ((-1) ^ (p + 1) * integralRoot p Ω (n + 1)) =
       (-1) ^ (p + 1) * integralRoot p Ω n := by
-  have h (m : ℕ) : ((-1) ^ (p + 1) : integralClosure ℤ_[p] (padicCyclotomicField p Ω m)) =
-      algebraMap ℤ_[p] _ ((-1) ^ (p + 1)) := by simp
-  -- The sign `s = (-1) ^ (p + 1)` has norm `s ^ p = 1`, as `(p + 1) * p` is even.
-  have hs : (((-1) ^ (p + 1)) ^ p : integralClosure ℤ_[p] (padicCyclotomicField p Ω n)) = 1 := by
-    rw [← pow_mul, mul_comm]
-    exact Even.neg_one_pow (α := integralClosure ℤ_[p] (padicCyclotomicField p Ω n))
-      (Nat.even_mul_succ_self p)
-  rw [map_mul, h, integralNorm_algebraMap, integralNorm_integralRoot, ← h, hs, one_mul]
+  -- The sign `(-1) ^ (p + 1)` has norm `(-1) ^ (p * (p + 1)) = 1`.
+  rw [map_mul, map_pow, integralNorm_neg_one, integralNorm_integralRoot, ← pow_mul,
+    (neg_one_pow_eq_one_iff_even (R := integralClosure ℤ_[p] (padicCyclotomicField p Ω n))
+      (neg_one_ne_one p Ω n)).mpr (Nat.even_mul_succ_self p), one_mul]
 
 /-- The norm-compatible system of signed roots `(-1) ^ (p + 1) ζ n`. For odd `p` these are the
 chosen roots `ζ n`; for `p = 2` they are `-ζ n`. -/
@@ -165,9 +159,9 @@ theorem signedRoot_ne_one : signedRoot p Ω ≠ 1 := by
       integralClosure ℤ_[p] (padicCyclotomicField p Ω 1)))) h
   simp only [coe_signedRoot_apply, OneMemClass.coe_one, Pi.one_apply, Units.val_one] at h1
   have hs : ((-1 : integralClosure ℤ_[p] (padicCyclotomicField p Ω 1)) ^ (p + 1)) ^ 2 = 1 := by
-    rw [← pow_mul, mul_comm]
-    exact Even.neg_one_pow (α := integralClosure ℤ_[p] (padicCyclotomicField p Ω 1))
-      (even_two_mul _)
+    rw [← pow_mul]
+    exact (neg_one_pow_eq_one_iff_even (R := integralClosure ℤ_[p] (padicCyclotomicField p Ω 1))
+      (neg_one_ne_one p Ω 1)).mpr (even_two.mul_left _)
   -- `ζ 1` is the sign `(-1) ^ (p + 1)`, so its square is `1`.
   have hζ : integralRoot p Ω 1 ^ 2 = 1 := by
     rw [← hs]
@@ -278,6 +272,21 @@ instance compactSpace_unitNormLimit : CompactSpace (unitNormLimit p Ω) :=
 theorem continuous_unitNormLimitResidue : Continuous (unitNormLimitResidue p Ω) :=
   (Continuous.units_map (reduction p Ω 0).toMonoidHom (continuous_reduction p Ω 0)).comp
     ((unitNormTower p Ω).continuous_proj 0)
+
+/-- The residue map of norm-compatible systems of units, as a continuous monoid homomorphism. -/
+noncomputable def continuousUnitNormLimitResidue : unitNormLimit p Ω →ₜ* (ZMod p)ˣ :=
+  ⟨unitNormLimitResidue p Ω, continuous_unitNormLimitResidue p Ω⟩
+
+@[simp]
+theorem coe_continuousUnitNormLimitResidue :
+    ⇑(continuousUnitNormLimitResidue p Ω) = unitNormLimitResidue p Ω :=
+  (rfl)
+
+@[simp]
+theorem toMonoidHom_continuousUnitNormLimitResidue :
+    (continuousUnitNormLimitResidue p Ω : unitNormLimit p Ω →* (ZMod p)ˣ) =
+      unitNormLimitResidue p Ω :=
+  (rfl)
 
 /-- The norm-compatible systems of principal units form a closed subgroup. -/
 theorem isClosed_principalUnitNormLimit :
