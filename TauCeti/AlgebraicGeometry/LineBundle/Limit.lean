@@ -192,49 +192,6 @@ noncomputable section
 
 variable {I : Type u} [Category.{u} I] {F : I ⥤ Scheme.{u}} {c : Cone F} {i₀ : I}
 
-/-! The restrictions of the limit projections and of the transition maps to the preimages of an
-open `A` of a stage `i₀`, indexed by the stages over `i₀`. These are the maps of Mathlib's
-`AlgebraicGeometry.opensCone` and `AlgebraicGeometry.opensDiagram`, written with the preimages as
-their source and target: `rw` does not rewrite inside terms whose types agree only up to
-unfolding `opensDiagram`, such as `Γ((opensDiagram F i₀ A).obj j, ⊤)` and
-`Γ(F.map j.hom ⁻¹ᵁ A, ⊤)`, and the unit cocycles below live on the preimages. -/
-
-/-- The limit projection to the stage `j` over `i₀`, restricted to the preimages of `A`: the map
-`(opensCone F c i₀ A).π.app j`. -/
-private abbrev πRes (j : Over i₀) (A : (F.obj i₀).Opens) :
-    (c.π.app i₀ ⁻¹ᵁ A : Scheme) ⟶ (F.map j.hom ⁻¹ᵁ A : Scheme) :=
-  (c.π.app j.left).resLE _ _ (by rw [← Scheme.Hom.comp_preimage, c.w])
-
-/-- The transition map along `g : j' ⟶ j` over `i₀`, restricted to the preimages of `A`: the map
-`(opensDiagram F i₀ A).map g`. -/
-private abbrev stageRes {j j' : Over i₀} (g : j' ⟶ j) (A : (F.obj i₀).Opens) :
-    (F.map j'.hom ⁻¹ᵁ A : Scheme) ⟶ (F.map j.hom ⁻¹ᵁ A : Scheme) :=
-  (F.map g.left).resLE _ _ (by rw [← Scheme.Hom.comp_preimage, ← F.map_comp, Over.w g])
-
-private lemma appTop_homOfLE_appTop_stageRes {A B : (F.obj i₀).Opens} (hAB : A ≤ B)
-    {j j' : Over i₀} (g : j' ⟶ j) (x : Γ((F.map j.hom ⁻¹ᵁ B : Scheme), ⊤)) :
-    ((F.obj j'.left).homOfLE (Scheme.Hom.preimage_mono _ hAB)).appTop
-        ((stageRes g B).appTop x) =
-      (stageRes g A).appTop
-        (((F.obj j.left).homOfLE (Scheme.Hom.preimage_mono _ hAB)).appTop x) := by
-  rw [← CommRingCat.comp_apply, ← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop,
-    ← Scheme.Hom.comp_appTop, Scheme.Hom.resLE_map, Scheme.Hom.map_resLE]
-
-private lemma appTop_πRes_appTop_homOfLE {A B : (F.obj i₀).Opens} (hAB : A ≤ B) (j : Over i₀)
-    (x : Γ((F.map j.hom ⁻¹ᵁ B : Scheme), ⊤)) :
-    (πRes (c := c) j A).appTop
-        (((F.obj j.left).homOfLE (Scheme.Hom.preimage_mono _ hAB)).appTop x) =
-      (c.pt.homOfLE (Scheme.Hom.preimage_mono _ hAB)).appTop ((πRes j B).appTop x) := by
-  rw [← CommRingCat.comp_apply, ← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop,
-    ← Scheme.Hom.comp_appTop, Scheme.Hom.resLE_map, Scheme.Hom.map_resLE]
-
-private lemma appTop_πRes_appTop_stageRes {j j' : Over i₀} (g : j' ⟶ j) (A : (F.obj i₀).Opens)
-    (x : Γ((F.map j.hom ⁻¹ᵁ A : Scheme), ⊤)) :
-    (πRes (c := c) j' A).appTop ((stageRes g A).appTop x) = (πRes j A).appTop x := by
-  rw [← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop]
-  -- The composite is a composite in the cone `opensCone F c i₀ A`.
-  exact congrArg (fun φ ↦ φ.appTop x) ((opensCone F c i₀ A).w g)
-
 /-- The intersection of two quasi-compact opens of a quasi-separated scheme is quasi-compact. -/
 private lemma isCompact_inf {X : Scheme.{u}} [QuasiSeparatedSpace X] {U V : X.Opens}
     (hU : IsCompact (U : Set X)) (hV : IsCompact (V : Set X)) :
@@ -247,9 +204,9 @@ unit cocycle they define. -/
 private lemma pull_ofOpens_eq {s : Type*} {V : s → (F.obj i₀).Opens}
     (cY : UnitCocycle fun a ↦ (c.π.app i₀ ⁻¹ᵁ V a).ι) (K : Over i₀)
     (g : ∀ a b, Γ((F.map K.hom ⁻¹ᵁ V a ⊓ F.map K.hom ⁻¹ᵁ V b : (F.obj K.left).Opens), ⊤))
-    (hg_self) (hg_mul) (hg : ∀ a b, (πRes K (V a ⊓ V b)).appTop (g a b) = cY.valInf a b) :
+    (hg_self) (hg_mul) (hg : ∀ a b, (opensConeResLE K (V a ⊓ V b)).appTop (g a b) = cY.valInf a b) :
     (UnitCocycle.ofOpens g hg_self hg_mul).pull (f' := fun a ↦ (c.π.app i₀ ⁻¹ᵁ V a).ι)
-      (p := c.π.app K.left) (α := id) (p' := fun a ↦ πRes K (V a))
+      (p := c.π.app K.left) (α := id) (p' := fun a ↦ opensConeResLE K (V a))
       (fun a ↦ Scheme.Hom.resLE_comp_ι _ _) = cY := by
   ext Y a b f₁ f₂ h
   rw [UnitCocycle.pull_val, UnitCocycle.ofOpens_val, cY.val_eq_appTop_valInf]
@@ -257,15 +214,16 @@ private lemma pull_ofOpens_eq {s : Type*} {V : s → (F.obj i₀).Opens}
   -- The map to `U a ⊓ U b` at the stage is the map to the preimage in the limit followed by the
   -- restricted projection. The composite typechecks only up to unfolding the preimage of
   -- `V a ⊓ V b`, so it is handled by `calc` steps rather than by rewriting inside it.
-  have hι : ((isPullback_opens_inf _ _).lift f₁ f₂ h ≫ πRes K (V a ⊓ V b)) ≫
+  have hι : ((isPullback_opens_inf _ _).lift f₁ f₂ h ≫ opensConeResLE K (V a ⊓ V b)) ≫
       (F.map K.hom ⁻¹ᵁ V a ⊓ F.map K.hom ⁻¹ᵁ V b).ι =
         f₁ ≫ (c.π.app i₀ ⁻¹ᵁ V a).ι ≫ c.π.app K.left :=
     calc _ = (isPullback_opens_inf _ _).lift f₁ f₂ h ≫
           (c.π.app i₀ ⁻¹ᵁ V a ⊓ c.π.app i₀ ⁻¹ᵁ V b).ι ≫ c.π.app K.left :=
           (Category.assoc _ _ _).trans (congrArg (_ ≫ ·) (Scheme.Hom.resLE_comp_ι _ _))
       _ = _ := by rw [← Scheme.homOfLE_ι _ inf_le_left, Category.assoc, IsPullback.lift_fst_assoc]
-  have e : (isPullback_opens_inf _ _).lift (f₁ ≫ πRes K (V a)) (f₂ ≫ πRes K (V b))
-      (by simp [reassoc_of% h]) = (isPullback_opens_inf _ _).lift f₁ f₂ h ≫ πRes K (V a ⊓ V b) := by
+  have e : (isPullback_opens_inf _ _).lift (f₁ ≫ opensConeResLE K (V a))
+      (f₂ ≫ opensConeResLE K (V b)) (by simp [reassoc_of% h]) =
+        (isPullback_opens_inf _ _).lift f₁ f₂ h ≫ opensConeResLE K (V a ⊓ V b) := by
     refine (cancel_mono (F.map K.hom ⁻¹ᵁ V a ⊓ F.map K.hom ⁻¹ᵁ V b).ι).mp (Eq.trans ?_ hι.symm)
     rw [← Scheme.homOfLE_ι _ inf_le_left, IsPullback.lift_fst_assoc, Category.assoc,
       Scheme.Hom.resLE_comp_ι]
@@ -275,44 +233,31 @@ private lemma pull_ofOpens_eq {s : Type*} {V : s → (F.obj i₀).Opens}
 variable [IsCofiltered I] [∀ {i j} (f : i ⟶ j), IsAffineHom (F.map f)]
   [∀ i, QuasiSeparatedSpace (F.obj i)]
 
-omit [∀ i, QuasiSeparatedSpace (F.obj i)] in
-/-- Functions at a stage that restrict on the limit to functions equal to `1` on the diagonals
-`V a ⊓ V a` are equal to `1` there at a later stage. -/
-private lemma exists_stageRes_diag_eq_one (hc : IsLimit c) {s : Type*} [Finite s]
-    {V : s → (F.obj i₀).Opens}
-    (hV : ∀ a, IsCompact ((V a ⊓ V a : (F.obj i₀).Opens) : Set (F.obj i₀)))
-    {j : Over i₀} (h : ∀ a, Γ((F.map j.hom ⁻¹ᵁ (V a ⊓ V a) : Scheme), ⊤))
-    (hh : ∀ a, (πRes (c := c) j (V a ⊓ V a)).appTop (h a) = 1) :
-    ∃ (K : Over i₀) (g : K ⟶ j), ∀ a, (stageRes g (V a ⊓ V a)).appTop (h a) = 1 := by
-  obtain ⟨K, g, hg⟩ := hc.exists_forall_appTop_map_resLE_eq_zero hV (fun a ↦ h a - 1)
-    fun a ↦ by rw [map_sub, map_one, hh, sub_self]
-  exact ⟨K, g, fun a ↦ by simpa only [map_sub, map_one, sub_eq_zero] using hg a⟩
-
 /-- Functions at a stage on the pairwise intersections `V a ⊓ V b` of finitely many affine opens,
 whose restrictions to the limit satisfy the cocycle identity on triple intersections, satisfy it
 at a later stage. -/
-private lemma exists_stageRes_cocycle (hc : IsLimit c) {s : Type*} [Finite s]
+private lemma exists_opensDiagramResLE_cocycle (hc : IsLimit c) {s : Type*} [Finite s]
     {V : s → (F.obj i₀).Opens} (hV : ∀ a, IsAffineOpen (V a)) {j : Over i₀}
     (h : ∀ a b, Γ((F.map j.hom ⁻¹ᵁ (V a ⊓ V b) : Scheme), ⊤))
     (hh : ∀ a b d,
       (c.pt.homOfLE (Scheme.Hom.preimage_mono _ (inf_le_left : V a ⊓ V b ⊓ V d ≤ _))).appTop
-          ((πRes j (V a ⊓ V b)).appTop (h a b)) *
+          ((opensConeResLE j (V a ⊓ V b)).appTop (h a b)) *
         (c.pt.homOfLE (Scheme.Hom.preimage_mono _
           (inf_le_inf_right _ inf_le_right : V a ⊓ V b ⊓ V d ≤ _))).appTop
-          ((πRes j (V b ⊓ V d)).appTop (h b d)) =
+          ((opensConeResLE j (V b ⊓ V d)).appTop (h b d)) =
       (c.pt.homOfLE (Scheme.Hom.preimage_mono _
         (inf_le_inf_right _ inf_le_left : V a ⊓ V b ⊓ V d ≤ _))).appTop
-          ((πRes j (V a ⊓ V d)).appTop (h a d))) :
+          ((opensConeResLE j (V a ⊓ V d)).appTop (h a d))) :
     ∃ (K : Over i₀) (g : K ⟶ j), ∀ a b d,
       ((F.obj K.left).homOfLE (Scheme.Hom.preimage_mono _
           (inf_le_left : V a ⊓ V b ⊓ V d ≤ _))).appTop
-          ((stageRes g (V a ⊓ V b)).appTop (h a b)) *
+          ((opensDiagramResLE g (V a ⊓ V b)).appTop (h a b)) *
         ((F.obj K.left).homOfLE (Scheme.Hom.preimage_mono _
           (inf_le_inf_right _ inf_le_right : V a ⊓ V b ⊓ V d ≤ _))).appTop
-          ((stageRes g (V b ⊓ V d)).appTop (h b d)) =
+          ((opensDiagramResLE g (V b ⊓ V d)).appTop (h b d)) =
       ((F.obj K.left).homOfLE (Scheme.Hom.preimage_mono _
         (inf_le_inf_right _ inf_le_left : V a ⊓ V b ⊓ V d ≤ _))).appTop
-        ((stageRes g (V a ⊓ V d)).appTop (h a d)) := by
+        ((opensDiagramResLE g (V a ⊓ V d)).appTop (h a d)) := by
   have le₁ (a b d : s) : V a ⊓ V b ⊓ V d ≤ V a ⊓ V b := inf_le_left
   have le₂ (a b d : s) : V a ⊓ V b ⊓ V d ≤ V b ⊓ V d := inf_le_inf_right _ inf_le_right
   have le₃ (a b d : s) : V a ⊓ V b ⊓ V d ≤ V a ⊓ V d := inf_le_inf_right _ inf_le_left
@@ -327,15 +272,15 @@ private lemma exists_stageRes_cocycle (hc : IsLimit c) {s : Type*} [Finite s]
         ((F.obj j.left).homOfLE (Scheme.Hom.preimage_mono _
           (inf_le_inf_right _ inf_le_left))).appTop (h x.1 x.2.2))
     fun ⟨a, b, d⟩ ↦ by
-      rw [map_sub, map_mul, appTop_πRes_appTop_homOfLE (le₁ a b d),
-        appTop_πRes_appTop_homOfLE (le₂ a b d), appTop_πRes_appTop_homOfLE (le₃ a b d), hh,
-        sub_self]
+      rw [map_sub, map_mul, appTop_opensConeResLE_appTop_homOfLE (le₁ a b d),
+        appTop_opensConeResLE_appTop_homOfLE (le₂ a b d),
+        appTop_opensConeResLE_appTop_homOfLE (le₃ a b d), hh, sub_self]
   refine ⟨K, g, fun a b d ↦ ?_⟩
   have h := hg (a, b, d)
   dsimp only at h
-  rw [map_sub, map_mul, sub_eq_zero, ← appTop_homOfLE_appTop_stageRes (le₁ a b d),
-    ← appTop_homOfLE_appTop_stageRes (le₂ a b d),
-    ← appTop_homOfLE_appTop_stageRes (le₃ a b d)] at h
+  rw [map_sub, map_mul, sub_eq_zero, ← appTop_homOfLE_appTop_opensDiagramResLE (le₁ a b d),
+    ← appTop_homOfLE_appTop_opensDiagramResLE (le₂ a b d),
+    ← appTop_homOfLE_appTop_opensDiagramResLE (le₃ a b d)] at h
   exact h
 
 /-- **Unit cocycles on the limit come from a finite stage.** A unit cocycle on the preimages in
@@ -346,7 +291,7 @@ private lemma exists_unitCocycle_pull_eq (hc : IsLimit c) {s : Type*} [Finite s]
     (cY : UnitCocycle fun a ↦ (c.π.app i₀ ⁻¹ᵁ V a).ι) :
     ∃ (K : Over i₀) (d : UnitCocycle fun a ↦ (F.map K.hom ⁻¹ᵁ V a).ι),
       d.pull (f' := fun a ↦ (c.π.app i₀ ⁻¹ᵁ V a).ι) (p := c.π.app K.left) (α := id)
-        (p' := fun a ↦ πRes K (V a)) (fun a ↦ Scheme.Hom.resLE_comp_ι _ _) = cY := by
+        (p' := fun a ↦ opensConeResLE K (V a)) (fun a ↦ Scheme.Hom.resLE_comp_ι _ _) = cY := by
   have hc2 (a b : s) : IsCompact ((V a ⊓ V b : (F.obj i₀).Opens) : Set (F.obj i₀)) :=
     isCompact_inf (hV a).isCompact (hV b).isCompact
   -- The transition functions of `cY`, as functions on the preimages of `V a ⊓ V b`.
@@ -355,21 +300,22 @@ private lemma exists_unitCocycle_pull_eq (hc : IsLimit c) {s : Type*} [Finite s]
   obtain ⟨j₁, y, hy⟩ := hc.exists_forall_appTop_resLE_eq
     (A := fun p : s × s ↦ V p.1 ⊓ V p.2) (fun p ↦ hc2 p.1 p.2) fun p ↦ v p.1 p.2
   let h₁ (a b : s) : Γ((F.map j₁.hom ⁻¹ᵁ (V a ⊓ V b) : Scheme), ⊤) := y (a, b)
-  have hh₁ (a b : s) : (πRes j₁ (V a ⊓ V b)).appTop (h₁ a b) = v a b := hy (a, b)
+  have hh₁ (a b : s) : (opensConeResLE j₁ (V a ⊓ V b)).appTop (h₁ a b) = v a b := hy (a, b)
   clear_value h₁
   -- At a later stage `K₁`, they are `1` on the diagonal; at a later stage `K`, they also
   -- satisfy the cocycle identity on triple intersections.
-  obtain ⟨K₁, g₁, hs⟩ := exists_stageRes_diag_eq_one hc (fun a ↦ hc2 a a) (fun a ↦ h₁ a a)
+  obtain ⟨K₁, g₁, hs⟩ := hc.exists_forall_appTop_map_resLE_eq_one (A := fun a ↦ V a ⊓ V a)
+    (fun a ↦ hc2 a a) (fun a ↦ h₁ a a)
     fun a ↦ (hh₁ a a).trans (cY.valInf_self a)
-  let h₂ (a b : s) := (stageRes g₁ (V a ⊓ V b)).appTop (h₁ a b)
-  obtain ⟨K, g₂, hm⟩ := exists_stageRes_cocycle hc hV h₂ fun a b d ↦ by
-    simp only [h₂, appTop_πRes_appTop_stageRes, hh₁, v]
+  let h₂ (a b : s) := (opensDiagramResLE g₁ (V a ⊓ V b)).appTop (h₁ a b)
+  obtain ⟨K, g₂, hm⟩ := exists_opensDiagramResLE_cocycle hc hV h₂ fun a b d ↦ by
+    simp only [h₂, appTop_opensConeResLE_appTop_opensDiagramResLE, hh₁, v]
     exact cY.valInf_mul a b d
-  refine ⟨K, UnitCocycle.ofOpens (fun a b ↦ (stageRes g₂ (V a ⊓ V b)).appTop (h₂ a b))
+  refine ⟨K, UnitCocycle.ofOpens (fun a b ↦ (opensDiagramResLE g₂ (V a ⊓ V b)).appTop (h₂ a b))
     (fun a ↦ ?_) hm, pull_ofOpens_eq cY K _ _ _ fun a b ↦ ?_⟩
-  · exact (congrArg (stageRes g₂ (V a ⊓ V a)).appTop (hs a)).trans (map_one _)
-  · exact (appTop_πRes_appTop_stageRes _ _ _).trans
-      ((appTop_πRes_appTop_stageRes _ _ _).trans (hh₁ a b))
+  · exact (congrArg (opensDiagramResLE g₂ (V a ⊓ V a)).appTop (hs a)).trans (map_one _)
+  · exact (appTop_opensConeResLE_appTop_opensDiagramResLE _ _ _).trans
+      ((appTop_opensConeResLE_appTop_opensDiagramResLE _ _ _).trans (hh₁ a b))
 
 end
 
@@ -428,7 +374,7 @@ theorem exists_pullback_obj_iso_of_invertibleSheaf (hc : IsLimit c) (L : Inverti
     (Scheme.zariskiTopology_le_fpqcTopology _ (Scheme.openCoverOfIsOpenCover _ _
       (hV.comap (F.map K.hom).base.hom)).mem_grothendieckTopology)
   -- The descent data of the pullback of `M` and of `L` are both the twist of that of `𝒪` by `cL`.
-  let p' : ∀ a, (W a : Scheme) ⟶ (F.map K.hom ⁻¹ᵁ V a : Scheme) := fun a ↦ πRes K (V a)
+  let p' : ∀ a, (W a : Scheme) ⟶ (F.map K.hom ⁻¹ᵁ V a : Scheme) := fun a ↦ opensConeResLE K (V a)
   have w (a : s) : p' a ≫ fK (id a) = fY a ≫ c.π.app K.left := Scheme.Hom.resLE_comp_ι _ _
   let unitIso : (qcohPseudofunctor.map (c.π.app K.left).op.toLoc).toFunctor.obj
       (𝟙_ (QuasicoherentSheaf (F.obj K.left))) ≅ 𝟙_ (QuasicoherentSheaf c.pt) :=

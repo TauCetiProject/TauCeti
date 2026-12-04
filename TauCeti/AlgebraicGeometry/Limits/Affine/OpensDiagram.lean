@@ -20,13 +20,22 @@ quasi-separated, and `AlgebraicGeometry.exists_appTop_map_eq_zero_of_isLimit` sa
 at a stage which vanishes on the limit vanishes at some later stage. This file proves both
 statements for finitely many opens at once, at one common stage.
 
+## Main definitions
+
+* `TauCeti.AlgebraicGeometry.opensConeResLE`: the limit projection to a stage over `i₀`,
+  restricted to the preimages of `A`, the map `(opensCone F c i₀ A).π.app j`.
+* `TauCeti.AlgebraicGeometry.opensDiagramResLE`: a transition map over `i₀`, restricted to the
+  preimages of `A`, the map `(opensDiagram F i₀ A).map g`.
+
 ## Main results
 
-* `CategoryTheory.Limits.IsLimit.exists_forall_appTop_opensCone_π_app_eq`: finitely many functions
-  on the preimages in the limit of quasi-compact opens of a stage come from one common stage.
-* `CategoryTheory.Limits.IsLimit.exists_forall_appTop_opensDiagram_map_eq_zero`: finitely many
-  functions on preimages of quasi-compact opens at a stage which vanish on the limit vanish at one
-  common later stage.
+* `CategoryTheory.Limits.IsLimit.exists_forall_appTop_resLE_eq`: finitely many functions on the
+  preimages in the limit of quasi-compact opens of a stage come from one common stage.
+* `CategoryTheory.Limits.IsLimit.exists_forall_appTop_map_resLE_eq_zero`: finitely many functions
+  on preimages of quasi-compact opens at a stage which vanish on the limit vanish at one common
+  later stage.
+* `CategoryTheory.Limits.IsLimit.exists_forall_appTop_map_resLE_eq_one`: the same for functions
+  which are `1` on the limit.
 -/
 
 public section
@@ -35,7 +44,60 @@ open CategoryTheory Limits AlgebraicGeometry
 
 universe u
 
+namespace TauCeti.AlgebraicGeometry
+
+variable {I : Type u} [Category.{u} I] {F : I ⥤ Scheme.{u}} {c : Cone F} {i₀ : I}
+
+/-! The maps of Mathlib's `AlgebraicGeometry.opensCone` and `AlgebraicGeometry.opensDiagram`,
+written with the preimages as their source and target: `rw` does not rewrite inside terms whose
+types agree only up to unfolding `opensDiagram`, such as `Γ((opensDiagram F i₀ A).obj j, ⊤)` and
+`Γ(F.map j.hom ⁻¹ᵁ A, ⊤)`. -/
+
+/-- The limit projection to the stage `j` over `i₀`, restricted to the preimages of the open `A`
+of `i₀`: the map `(opensCone F c i₀ A).π.app j`. -/
+noncomputable abbrev opensConeResLE (j : Over i₀) (A : (F.obj i₀).Opens) :
+    (c.π.app i₀ ⁻¹ᵁ A : Scheme) ⟶ (F.map j.hom ⁻¹ᵁ A : Scheme) :=
+  (c.π.app j.left).resLE _ _ (by rw [← Scheme.Hom.comp_preimage, c.w])
+
+/-- The transition map along `g : j' ⟶ j` over `i₀`, restricted to the preimages of the open `A`
+of `i₀`: the map `(opensDiagram F i₀ A).map g`. -/
+noncomputable abbrev opensDiagramResLE {j j' : Over i₀} (g : j' ⟶ j) (A : (F.obj i₀).Opens) :
+    (F.map j'.hom ⁻¹ᵁ A : Scheme) ⟶ (F.map j.hom ⁻¹ᵁ A : Scheme) :=
+  (F.map g.left).resLE _ _ (by rw [← Scheme.Hom.comp_preimage, ← F.map_comp, Over.w g])
+
+/-- Restricting from `B` to a smaller open `A` commutes with the restricted transition maps. -/
+lemma appTop_homOfLE_appTop_opensDiagramResLE {A B : (F.obj i₀).Opens} (hAB : A ≤ B)
+    {j j' : Over i₀} (g : j' ⟶ j) (x : Γ((F.map j.hom ⁻¹ᵁ B : Scheme), ⊤)) :
+    ((F.obj j'.left).homOfLE (Scheme.Hom.preimage_mono _ hAB)).appTop
+        ((opensDiagramResLE g B).appTop x) =
+      (opensDiagramResLE g A).appTop
+        (((F.obj j.left).homOfLE (Scheme.Hom.preimage_mono _ hAB)).appTop x) := by
+  rw [← CommRingCat.comp_apply, ← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop,
+    ← Scheme.Hom.comp_appTop, Scheme.Hom.resLE_map, Scheme.Hom.map_resLE]
+
+/-- Restricting from `B` to a smaller open `A` commutes with the restricted limit projections. -/
+lemma appTop_opensConeResLE_appTop_homOfLE {A B : (F.obj i₀).Opens} (hAB : A ≤ B) (j : Over i₀)
+    (x : Γ((F.map j.hom ⁻¹ᵁ B : Scheme), ⊤)) :
+    (opensConeResLE (c := c) j A).appTop
+        (((F.obj j.left).homOfLE (Scheme.Hom.preimage_mono _ hAB)).appTop x) =
+      (c.pt.homOfLE (Scheme.Hom.preimage_mono _ hAB)).appTop ((opensConeResLE j B).appTop x) := by
+  rw [← CommRingCat.comp_apply, ← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop,
+    ← Scheme.Hom.comp_appTop, Scheme.Hom.resLE_map, Scheme.Hom.map_resLE]
+
+/-- The restricted limit projections are compatible with the restricted transition maps. -/
+lemma appTop_opensConeResLE_appTop_opensDiagramResLE {j j' : Over i₀} (g : j' ⟶ j)
+    (A : (F.obj i₀).Opens) (x : Γ((F.map j.hom ⁻¹ᵁ A : Scheme), ⊤)) :
+    (opensConeResLE (c := c) j' A).appTop ((opensDiagramResLE g A).appTop x) =
+      (opensConeResLE j A).appTop x := by
+  rw [← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop]
+  -- The composite is a composite in the cone `opensCone F c i₀ A`.
+  exact congrArg (fun φ ↦ φ.appTop x) ((opensCone F c i₀ A).w g)
+
+end TauCeti.AlgebraicGeometry
+
 namespace CategoryTheory.Limits.IsLimit
+
+open TauCeti.AlgebraicGeometry
 
 variable {I : Type u} [Category.{u} I] [IsCofiltered I] {F : I ⥤ Scheme.{u}}
   [∀ {i j} (f : i ⟶ j), IsAffineHom (F.map f)] {c : Cone F} {i₀ : I}
@@ -51,14 +113,12 @@ private lemma compactSpace_opensDiagram_obj {A : (F.obj i₀).Opens}
 cofiltered diagram `F` of quasi-separated schemes with affine transition morphisms and a limit cone
 `c`, finitely many functions on the preimages in the limit of quasi-compact opens `A x` of a stage
 `i₀` are the pullbacks of functions on the preimages of the `A x` in one common stage `j` over
-`i₀`, along the restrictions of the projection `c.π.app j.left`, the maps
-`(opensCone F c i₀ (A x)).π.app j`. -/
+`i₀`, along the restrictions `opensConeResLE j (A x)` of the projection `c.π.app j.left`. -/
 theorem exists_forall_appTop_resLE_eq [∀ i, QuasiSeparatedSpace (F.obj i)] (hc : IsLimit c)
     {κ : Type*} [Finite κ] {A : κ → (F.obj i₀).Opens}
     (hA : ∀ x, IsCompact (A x : Set (F.obj i₀))) (v : ∀ x, Γ((c.π.app i₀ ⁻¹ᵁ A x : Scheme), ⊤)) :
     ∃ (j : Over i₀) (y : ∀ x, Γ((F.map j.hom ⁻¹ᵁ A x : Scheme), ⊤)),
-      ∀ x, ((c.π.app j.left).resLE (F.map j.hom ⁻¹ᵁ A x) (c.π.app i₀ ⁻¹ᵁ A x)
-        (by rw [← Scheme.Hom.comp_preimage, c.w])).appTop (y x) = v x := by
+      ∀ x, (opensConeResLE j (A x)).appTop (y x) = v x := by
   have key (x : κ) : ∃ (j : Over i₀) (y : Γ((opensDiagram F i₀ (A x)).obj j, ⊤)),
       ((opensCone F c i₀ (A x)).π.app j).appTop y = v x := by
     have := compactSpace_opensDiagram_obj (hA x)
@@ -79,16 +139,13 @@ theorem exists_forall_appTop_resLE_eq [∀ i, QuasiSeparatedSpace (F.obj i)] (hc
 /-- **Finitely many functions vanishing on a limit vanish at one stage.** For a cofiltered diagram
 `F` of schemes with affine transition morphisms and a limit cone `c`, finitely many functions on
 the preimages at a stage `j` over `i₀` of quasi-compact opens `A x` of `i₀`, whose pullbacks to
-the limit vanish, have vanishing pullbacks to one common later stage `K`, along the restrictions of
-the transition map `F.map g.left`, the maps `(opensDiagram F i₀ (A x)).map g`. -/
+the limit vanish, have vanishing pullbacks to one common later stage `K`, along the restrictions
+`opensDiagramResLE g (A x)` of the transition map `F.map g.left`. -/
 theorem exists_forall_appTop_map_resLE_eq_zero (hc : IsLimit c) {κ : Type*} [Finite κ]
     {A : κ → (F.obj i₀).Opens} (hA : ∀ x, IsCompact (A x : Set (F.obj i₀))) {j : Over i₀}
     (z : ∀ x, Γ((F.map j.hom ⁻¹ᵁ A x : Scheme), ⊤))
-    (hz : ∀ x, ((c.π.app j.left).resLE (F.map j.hom ⁻¹ᵁ A x) (c.π.app i₀ ⁻¹ᵁ A x)
-      (by rw [← Scheme.Hom.comp_preimage, c.w])).appTop (z x) = 0) :
-    ∃ (K : Over i₀) (g : K ⟶ j), ∀ x, ((F.map g.left).resLE (F.map j.hom ⁻¹ᵁ A x)
-      (F.map K.hom ⁻¹ᵁ A x)
-      (by rw [← Scheme.Hom.comp_preimage, ← F.map_comp, Over.w g])).appTop (z x) = 0 := by
+    (hz : ∀ x, (opensConeResLE (c := c) j (A x)).appTop (z x) = 0) :
+    ∃ (K : Over i₀) (g : K ⟶ j), ∀ x, (opensDiagramResLE g (A x)).appTop (z x) = 0 := by
   -- The same functions, as functions on the objects of `opensDiagram F i₀ (A x)`.
   let z' (x : κ) : Γ((opensDiagram F i₀ (A x)).obj j, ⊤) := z x
   have key (x : κ) : ∃ (K : Over i₀) (g : K ⟶ j),
@@ -102,5 +159,18 @@ theorem exists_forall_appTop_map_resLE_eq_zero (hc : IsLimit c) {κ : Type*} [Fi
   -- The restricted transition maps are the maps of `opensDiagram F i₀ (A x)`.
   change ((opensDiagram F i₀ (A x)).map (g'' x ≫ g x)).appTop (z' x) = 0
   rw [Functor.map_comp, Scheme.Hom.comp_appTop, CommRingCat.comp_apply, hg x, map_zero]
+
+/-- **Finitely many functions equal to `1` on a limit are `1` at one stage.** For a cofiltered
+diagram `F` of schemes with affine transition morphisms and a limit cone `c`, finitely many
+functions on the preimages at a stage `j` over `i₀` of quasi-compact opens `A x` of `i₀`, whose
+pullbacks to the limit are `1`, have pullbacks equal to `1` at one common later stage `K`. -/
+theorem exists_forall_appTop_map_resLE_eq_one (hc : IsLimit c) {κ : Type*} [Finite κ]
+    {A : κ → (F.obj i₀).Opens} (hA : ∀ x, IsCompact (A x : Set (F.obj i₀))) {j : Over i₀}
+    (z : ∀ x, Γ((F.map j.hom ⁻¹ᵁ A x : Scheme), ⊤))
+    (hz : ∀ x, (opensConeResLE (c := c) j (A x)).appTop (z x) = 1) :
+    ∃ (K : Over i₀) (g : K ⟶ j), ∀ x, (opensDiagramResLE g (A x)).appTop (z x) = 1 := by
+  obtain ⟨K, g, hg⟩ := hc.exists_forall_appTop_map_resLE_eq_zero hA (fun x ↦ z x - 1)
+    fun x ↦ by rw [map_sub, map_one, hz, sub_self]
+  exact ⟨K, g, fun x ↦ by simpa only [map_sub, map_one, sub_eq_zero] using hg x⟩
 
 end CategoryTheory.Limits.IsLimit
