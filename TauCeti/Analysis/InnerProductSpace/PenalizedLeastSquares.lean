@@ -192,7 +192,7 @@ theorem isMinOn_mul_sum_sub_inner_sq_add_mul_norm_sq (s : Finset ι) (φ : ι �
     (WithLp.linearEquiv 2 ℝ (s → ℝ)).symm.toLinearMap.comp
       (LinearMap.pi fun i : s ↦ innerₗ H (φ i))
   have hA (z : H) (i : s) : A z i = ⟪z, φ i⟫_ℝ := by
-    simp only [A, LinearMap.comp_apply, LinearEquiv.coe_coe, WithLp.coe_symm_linearEquiv,
+    simp only [A, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, WithLp.coe_symm_linearEquiv,
       PiLp.toLp_apply, LinearMap.pi_apply, innerₗ_apply_apply, real_inner_comm (φ i) z]
   let y : EuclideanSpace ℝ s := WithLp.toLp 2 (fun i ↦ v i)
   have hmin : IsMinOn (fun z ↦ (2 * c) * ‖y - A z‖ ^ 2 / 2 + lam * ‖z‖ ^ 2)
