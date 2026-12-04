@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ArithmeticProbability.Divisibility
-public import Mathlib.Data.Int.CardIntervalMod
-public import Mathlib.Data.ZMod.Basic
+public import TauCeti.Data.ZMod.Count
 
 /-!
 # Residues of a uniform positive integer
@@ -23,8 +22,8 @@ exactly `R` of them.
 * Each residue `a` has probability `(⌊N / d⌋ + 1_{(a - 1).val < R}) / N`
   (`empiricalMeasure_add_one_real_natCast_eq`), so it differs from `1 / d` by the signed error
   `(1_{(a - 1).val < R} - R / d) / N`: positive, equal to `(d - R) / (N d)`, on heavy residues and
-  negative, equal to `-R / (N d)`, on the others. Every atom error is less than `1 / N` in absolute
-  value.
+  nonpositive, equal to `-R / (N d)`, on the others. Every atom error is less than `1 / N` in
+  absolute value.
 * The atom errors sum in absolute value to exactly `2 R (d - R) / (N d)`; half of this is the total
   variation distance from the uniform law.
 * For every set `A` of residues, the probability that the residue lies in `A` is within
@@ -55,29 +54,6 @@ namespace Probability
 
 variable {d : ℕ} [NeZero d]
 
-/-- Among `0, …, n - 1`, the number of `k` with `k + 1 ≡ a (mod d)` is `⌊n / d⌋`, plus one when the
-shifted representative `(a - 1).val` is below `n % d`. -/
-theorem card_filter_range_natCast_add_one_eq (n : ℕ) (a : ZMod d) :
-    #{k ∈ range n | ((k + 1 : ℕ) : ZMod d) = a} =
-      n / d + if (a - 1).val < n % d then 1 else 0 := by
-  have h : {k ∈ range n | ((k + 1 : ℕ) : ZMod d) = a} =
-      {k ∈ range n | k ≡ (a - 1).val [MOD d]} := by
-    refine filter_congr fun k _ => ?_
-    rw [← ZMod.natCast_eq_natCast_iff, ZMod.natCast_zmod_val, Nat.cast_succ, eq_sub_iff_add_eq]
-  rw [h, ← Nat.count_eq_card_filter_range, Nat.count_modEq_card n (NeZero.pos d),
-    Nat.mod_eq_of_lt (ZMod.val_lt _)]
-
-/-- Exactly `n % d` residues `a` modulo `d` have `(a - 1).val < n % d`. -/
-theorem card_filter_val_sub_one_lt_mod (n : ℕ) :
-    #{a : ZMod d | (a - 1).val < n % d} = n % d := by
-  have h := card_eq_sum_card_fiberwise (f := fun k : ℕ => ((k + 1 : ℕ) : ZMod d))
-    (s := range n) (t := univ) fun _ _ => mem_coe.2 (mem_univ _)
-  simp only [card_range, card_filter_range_natCast_add_one_eq, sum_add_distrib, sum_const,
-    card_univ, ZMod.card, smul_eq_mul, sum_boole, Nat.cast_id] at h
-  -- Counting `0, …, n - 1` by the residue of `k + 1` gives `n = d ⌊n / d⌋ + #{a | …}`.
-  have := Nat.div_add_mod n d
-  omega
-
 /-- Under the uniform probability measure on `{1, …, N}`, the residue `a` modulo `d` has
 probability `(⌊N / d⌋ + 1_{(a - 1).val < N % d}) / N`. The shift by one reflects that the sample
 starts at `1`. -/
@@ -91,7 +67,7 @@ theorem empiricalMeasure_add_one_real_natCast_eq (m : ℕ) (a : ZMod d) :
       #{k ∈ range (m + 1) | ((k + 1 : ℕ) : ZMod d) = a} := by
     rw [← sum_boole]
     exact sum_congr rfl fun k _ => by simp [Set.indicator_apply]
-  rw [h, card_filter_range_natCast_add_one_eq]
+  rw [h, ZMod.card_filter_range_natCast_add_one_eq]
   simp only [Nat.cast_add, Nat.cast_ite, Nat.cast_one, Nat.cast_zero]
 
 /-- The signed error of the probability of the residue `a` modulo `d` against the uniform value
@@ -108,6 +84,21 @@ theorem empiricalMeasure_add_one_real_natCast_eq_sub_inv (m : ℕ) (a : ZMod d) 
   generalize (if (a - 1).val < (m + 1) % d then (1 : ℝ) else 0) = c
   field_simp
   linear_combination hdiv
+
+/-- The signed error of the probability of the residue `a` modulo `d` against `1 / d`, in heavy and
+light form: `(d - R) / (N d)` when `(a - 1).val < R` and `-R / (N d)` otherwise, where
+`R = N % d`. -/
+private lemma empiricalMeasure_add_one_real_natCast_sub_inv_eq_ite (m : ℕ) (a : ZMod d) :
+    (empiricalMeasure (· + 1) m : Measure ℕ).real {n | (n : ZMod d) = a} - (d : ℝ)⁻¹ =
+      if (a - 1).val < (m + 1) % d then ((d : ℝ) - ((m + 1) % d : ℕ)) / ((m + 1) * d)
+      else -((((m + 1) % d : ℕ) : ℝ) / ((m + 1) * d)) := by
+  have hm : (m + 1 : ℝ) ≠ 0 := Nat.cast_add_one_ne_zero m
+  have hd : (d : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne d)
+  rw [empiricalMeasure_add_one_real_natCast_eq_sub_inv]
+  split_ifs
+  · field_simp
+  · field_simp
+    ring
 
 /-- The probability of each residue modulo `d` is within less than `1 / N` of the uniform value
 `1 / d`. -/
@@ -140,27 +131,19 @@ theorem sum_abs_empiricalMeasure_add_one_real_natCast_eq_sub_inv (m : ℕ) :
     ∑ a : ZMod d,
         |(empiricalMeasure (· + 1) m : Measure ℕ).real {n | (n : ZMod d) = a} - (d : ℝ)⁻¹| =
       2 * ((m + 1) % d : ℕ) * (d - ((m + 1) % d : ℕ)) / ((m + 1) * d) := by
-  have hm : (0 : ℝ) < m + 1 := Nat.cast_add_one_pos m
-  have hd : (0 : ℝ) < d := Nat.cast_pos.2 (NeZero.pos d)
-  have hRd : (((m + 1) % d : ℕ) : ℝ) ≤ d := Nat.cast_le.2 (Nat.mod_lt _ (NeZero.pos d)).le
+  have hRd : (m + 1) % d ≤ d := (Nat.mod_lt _ (NeZero.pos d)).le
+  have hdR : (0 : ℝ) ≤ d - ((m + 1) % d : ℕ) := sub_nonneg.2 (Nat.cast_le.2 hRd)
   have key (a : ZMod d) :
       |(empiricalMeasure (· + 1) m : Measure ℕ).real {n | (n : ZMod d) = a} - (d : ℝ)⁻¹| =
         if (a - 1).val < (m + 1) % d then ((d : ℝ) - ((m + 1) % d : ℕ)) / ((m + 1) * d)
         else (((m + 1) % d : ℕ) : ℝ) / ((m + 1) * d) := by
-    rw [empiricalMeasure_add_one_real_natCast_eq_sub_inv]
+    rw [empiricalMeasure_add_one_real_natCast_sub_inv_eq_ite]
     split_ifs
-    · rw [abs_of_nonneg (div_nonneg (sub_nonneg.2 ((div_le_one hd).2 hRd)) hm.le)]
-      field_simp
-    · have : (0 : ℝ) - ((m + 1) % d : ℕ) / d ≤ 0 := by
-        rw [zero_sub, neg_nonpos]
-        positivity
-      rw [abs_of_nonpos (div_nonpos_of_nonpos_of_nonneg this hm.le)]
-      field_simp
-      ring
+    · exact abs_of_nonneg (by positivity)
+    · exact (abs_neg _).trans (abs_of_nonneg (by positivity))
   simp_rw [key]
-  rw [sum_ite, sum_const, sum_const, card_filter_val_sub_one_lt_mod, filter_not, card_sdiff,
-    card_univ, ZMod.card, inter_eq_left.2 (subset_univ _), card_filter_val_sub_one_lt_mod,
-    nsmul_eq_mul, nsmul_eq_mul, Nat.cast_sub (Nat.mod_lt _ (NeZero.pos d)).le]
+  rw [sum_ite, sum_const, sum_const, ZMod.card_filter_val_sub_one_lt hRd,
+    ZMod.card_filter_not_val_sub_one_lt hRd, nsmul_eq_mul, nsmul_eq_mul, Nat.cast_sub hRd]
   field_simp
   ring
 
@@ -177,7 +160,7 @@ theorem integral_empiricalMeasure_add_one_natCast_eq_sum (m : ℕ) (F : ZMod d �
     ← sum_fiberwise' (range (m + 1)) (fun k : ℕ => ((k + 1 : ℕ) : ZMod d)) F, smul_sum]
   refine sum_congr rfl fun a _ => ?_
   rw [sum_const, ← Nat.cast_smul_eq_nsmul ℝ, smul_smul, empiricalMeasure_add_one_real_natCast_eq,
-    card_filter_range_natCast_add_one_eq, inv_mul_eq_div]
+    ZMod.card_filter_range_natCast_add_one_eq, inv_mul_eq_div]
   simp only [Nat.cast_add, Nat.cast_ite, Nat.cast_one, Nat.cast_zero]
 
 /-- Over a complete period, `d ∣ N`, averaging a function of the residue modulo `d` over
@@ -197,17 +180,11 @@ private lemma integral_empiricalMeasure_add_one_natCast_sub_eq (m : ℕ) (F : ZM
     ∫ n, F (n : ZMod d) ∂(empiricalMeasure (· + 1) m : Measure ℕ) - (d : ℝ)⁻¹ * ∑ a, F a =
       (d - ((m + 1) % d : ℕ)) / ((m + 1) * d) * ∑ a with (a - 1).val < (m + 1) % d, F a -
         (((m + 1) % d : ℕ) : ℝ) / ((m + 1) * d) * ∑ a with ¬(a - 1).val < (m + 1) % d, F a := by
-  have hm : (m + 1 : ℝ) ≠ 0 := Nat.cast_add_one_ne_zero m
-  have hd : (d : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne d)
   have key (a : ZMod d) :
       ((empiricalMeasure (· + 1) m : Measure ℕ).real {n | (n : ZMod d) = a} - (d : ℝ)⁻¹) * F a =
         if (a - 1).val < (m + 1) % d then (d - ((m + 1) % d : ℕ)) / ((m + 1) * d) * F a
         else -((((m + 1) % d : ℕ) : ℝ) / ((m + 1) * d) * F a) := by
-    rw [empiricalMeasure_add_one_real_natCast_eq_sub_inv]
-    split_ifs
-    · field_simp
-    · field_simp
-      ring
+    rw [empiricalMeasure_add_one_real_natCast_sub_inv_eq_ite, ite_mul, neg_mul]
   rw [integral_empiricalMeasure_add_one_natCast_eq_sum, mul_sum, ← sum_sub_distrib]
   simp_rw [smul_eq_mul]
   simp_rw [← sub_mul, key]
@@ -223,9 +200,8 @@ theorem abs_integral_empiricalMeasure_add_one_natCast_sub_le (m : ℕ) {F : ZMod
   rw [integral_empiricalMeasure_add_one_natCast_sub_eq]
   set R : ℕ := (m + 1) % d
   have hRd : R ≤ d := (Nat.mod_lt _ (NeZero.pos d)).le
-  have hcard : #{a : ZMod d | (a - 1).val < R} = R := card_filter_val_sub_one_lt_mod _
-  have hcard' : #{a : ZMod d | ¬(a - 1).val < R} = d - R := by
-    rw [filter_not, card_sdiff, card_univ, ZMod.card, inter_eq_left.2 (subset_univ _), hcard]
+  have hcard := ZMod.card_filter_val_sub_one_lt hRd
+  have hcard' := ZMod.card_filter_not_val_sub_one_lt hRd
   have hd : (0 : ℝ) < d := Nat.cast_pos.2 (NeZero.pos d)
   have hdR : (0 : ℝ) ≤ d - R := sub_nonneg.2 (Nat.cast_le.2 hRd)
   have hc₁ : (0 : ℝ) ≤ (d - R) / ((m + 1) * d) := by positivity
@@ -266,9 +242,9 @@ theorem empiricalMeasure_add_one_real_val_natCast_sub_one_lt_sub_div (m : ℕ) :
       ((m + 1) % d : ℕ) * (d - ((m + 1) % d : ℕ)) / ((m + 1) * d) := by
   have h := integral_empiricalMeasure_add_one_natCast_sub_eq (d := d) m
     (fun a => if (a - 1).val < (m + 1) % d then (1 : ℝ) else 0)
-  rw [sum_boole, card_filter_val_sub_one_lt_mod, sum_ite_of_true fun _ ha => (mem_filter.1 ha).2,
-    sum_ite_of_false fun _ ha => (mem_filter.1 ha).2, sum_const, sum_const_zero,
-    card_filter_val_sub_one_lt_mod, nsmul_eq_mul, mul_one, mul_zero, sub_zero] at h
+  simp only [sum_boole, filter_filter, and_self, not_and_self, filter_false, card_empty,
+    ZMod.card_filter_val_sub_one_lt (Nat.mod_lt _ (NeZero.pos d)).le, Nat.cast_zero, mul_zero,
+    sub_zero] at h
   rw [← integral_indicator_one .of_discrete]
   convert h using 1
   · simp [Set.indicator_apply, div_eq_inv_mul]

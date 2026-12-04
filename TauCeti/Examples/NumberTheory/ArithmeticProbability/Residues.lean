@@ -25,17 +25,17 @@ open MeasureTheory TauCeti.Probability
 
 -- For `N = 5` the residue `0` modulo `3` is hit only at `3`.
 example : (empiricalMeasure (· + 1) 4 : Measure ℕ).real {n | (n : ZMod 3) = 0} = 1 / 5 := by
-  rw [empiricalMeasure_add_one_real_natCast_eq, show ((0 : ZMod 3) - 1).val = 2 from rfl]
+  rw [empiricalMeasure_add_one_real_natCast_eq, show ((0 : ZMod 3) - 1).val = 2 by decide]
   norm_num
 
 -- For `N = 5` the residue `1` modulo `3` is hit at `1` and `4`.
 example : (empiricalMeasure (· + 1) 4 : Measure ℕ).real {n | (n : ZMod 3) = 1} = 2 / 5 := by
-  rw [empiricalMeasure_add_one_real_natCast_eq, show ((1 : ZMod 3) - 1).val = 0 from rfl]
+  rw [empiricalMeasure_add_one_real_natCast_eq, show ((1 : ZMod 3) - 1).val = 0 by decide]
   norm_num
 
 -- For `N = 5` the residue `2` modulo `3` is hit at `2` and `5`.
 example : (empiricalMeasure (· + 1) 4 : Measure ℕ).real {n | (n : ZMod 3) = 2} = 2 / 5 := by
-  rw [empiricalMeasure_add_one_real_natCast_eq, show ((2 : ZMod 3) - 1).val = 1 from rfl]
+  rw [empiricalMeasure_add_one_real_natCast_eq, show ((2 : ZMod 3) - 1).val = 1 by decide]
   norm_num
 
 -- For `N = 5` and `d = 3` the absolute errors sum to `4 / 15`.
