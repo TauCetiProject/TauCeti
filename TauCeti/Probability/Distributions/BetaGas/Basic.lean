@@ -41,11 +41,12 @@ product of the one-coordinate factors `exp (-(β n / 2) V y) (1 + |y|) ^ (β (n 
 `|y| ^ (-(β n c / 2 - β (n - 1)))`, which is integrable for every `n` once `c ≥ 2` and
 `β c > 2` (`TauCeti.integrable_exp_neg_mul_mul_one_add_abs_rpow`). In the condition of
 Anderson–Guionnet–Zeitouni, (2.6.2), `β c / 2` exceeds some `β' > 1` with `β' ≥ β`, which gives
-both. For `V x = x² / 2` it holds for every `c`. The weight is positive at every configuration
-without collisions, and these form a nonempty open set, so the partition function of an integrable
-weight is positive. Dividing by it gives a probability density invariant under permutations of
-the particles. For one particle the gas is the law with density proportional to
-`exp (-β V / 2)`.
+both. For `V x = x² / 2` it holds for every `c` (`TauCeti.tendsto_sq_div_two_div_log_abs`).
+The weight is positive at every configuration without collisions, and these form a nonempty open
+set, so the partition function of an integrable weight is positive. Dividing by it gives a
+probability density invariant under permutations of the particles. For one particle the gas is the
+law with density proportional to `exp (-β V / 2)`. For `β = 0` and `n ≠ 0` the weight is the
+constant `1`, so the partition function takes the value `0` and the gas is the zero measure.
 
 ## Main definitions
 
@@ -65,8 +66,7 @@ the particles. For one particle the gas is the law with density proportional to
 * `TauCeti.Probability.isProbabilityMeasure_betaGas`.
 * `TauCeti.Probability.measurePreserving_comp_perm_betaGas`: permutation invariance.
 * `TauCeti.Probability.betaGas_one_map_eval_zero`: the one-particle gas.
-* `TauCeti.Probability.tendsto_sq_div_two_div_log_abs`: the quadratic potential satisfies the
-  growth condition for every `c`.
+* `TauCeti.Probability.betaGas_zero_left`: for `β = 0` and `n ≠ 0` the gas is the zero measure.
 
 ## References
 
@@ -207,18 +207,6 @@ theorem integrable_betaGasWeight (hV : LowerSemicontinuous V) {c : ℝ} (hc : 2 
   · rw [Real.norm_of_nonneg (betaGasWeight_nonneg V β n x)]
     exact betaGasWeight_le_prod V hβ.le n x
 
-/-- The quadratic potential `x² / 2` grows faster than every multiple of `log |x|`, so it
-satisfies the growth condition of `TauCeti.Probability.integrable_betaGasWeight` for every `c`. -/
-theorem tendsto_sq_div_two_div_log_abs :
-    Tendsto (fun x : ℝ ↦ x ^ 2 / 2 / Real.log |x|) (cocompact ℝ) atTop := by
-  refine tendsto_atTop_mono' _ ?_ (tendsto_abs_cocompact_atTop.atTop_div_const two_pos)
-  filter_upwards [tendsto_abs_cocompact_atTop.eventually_gt_atTop 1] with x hx
-  have hlog := Real.log_pos hx
-  -- `0 < log |x| ≤ |x|`, so `x² / (2 log |x|) ≥ |x| / 2`
-  have hle : Real.log |x| ≤ |x| := (Real.log_le_sub_one_of_pos (by linarith)).trans (by linarith)
-  rw [div_div, le_div_iff₀ (by positivity), ← sq_abs]
-  nlinarith
-
 /-! ### The partition function and the normalized density -/
 
 /-- The **partition function** of the beta gas, the integral of
@@ -246,6 +234,11 @@ theorem betaGasPartition_one (V : ℝ → ℝ) (β : ℝ) :
   rw [betaGasPartition_def, funext (betaGasWeight_one V β)]
   exact (volume_preserving_funUnique (Fin 1) ℝ).integral_comp'
     (g := fun y ↦ rexp (-(β / 2) * V y))
+
+/-- For `β = 0` and `n ≠ 0` the beta gas weight is the constant `1`, which is not integrable, so
+the partition function takes the value `0`. -/
+theorem betaGasPartition_zero_left (V : ℝ → ℝ) (hn : n ≠ 0) : betaGasPartition V 0 n = 0 := by
+  simp [betaGasPartition_def, betaGasWeight_def, Measure.real, volume_pi, Measure.pi_univ, hn]
 
 /-- The **normalized beta gas density**, the weight divided by the partition function. -/
 def betaGasPDFReal (V : ℝ → ℝ) (β : ℝ) (n : ℕ) (x : Fin n → ℝ) : ℝ :=
@@ -356,6 +349,13 @@ theorem measurePreserving_comp_perm_betaGas (V : ℝ → ℝ) (β : ℝ) (n : �
   refine ⟨e.measurable, ?_⟩
   conv_lhs => rw [betaGas_def, ← hpdf]
   rw [e.measurableEmbedding.map_withDensity_comp, hvol.map_eq, betaGas_def]
+
+/-- For `β = 0` and `n ≠ 0` the partition function vanishes, so the beta gas is the zero
+measure. -/
+theorem betaGas_zero_left (V : ℝ → ℝ) (hn : n ≠ 0) : betaGas V 0 n = 0 := by
+  have hp : betaGasPDF V 0 n = 0 := funext fun x ↦ by
+    simp [betaGasPDF_def, betaGasPDFReal_def, betaGasPartition_zero_left V hn]
+  rw [betaGas_def, hp, withDensity_zero]
 
 /-- **The one-particle beta gas**: its law is the measure on `ℝ` with density
 `exp (-(β / 2) V)` divided by its integral. -/
