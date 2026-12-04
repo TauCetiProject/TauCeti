@@ -75,6 +75,7 @@ theorem mem_davenportHeilbronnSet_iff_of_map_eq {p : ℕ} {P Q : Cubic ℤ}
   have hb : ((g • P).b : ZMod p) = (g • Q).b := by
     simpa only [Cubic.map_b, Int.coe_castRingHom] using congrArg Cubic.b (reduce hg)
   have ha_dvd (a : ℤ) : (p : ℤ) ^ 2 ∣ a ↔ (a : ZMod (p ^ 2)) = 0 := by
+    rw [← Int.natCast_pow]
     exact (ZMod.intCast_zmod_eq_zero_iff_dvd a (p ^ 2)).symm
   simp only [ha_dvd, ← ZMod.intCast_zmod_eq_zero_iff_dvd, ha, hb]
 
