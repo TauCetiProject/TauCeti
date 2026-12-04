@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.BrauerCharacter.Basic
 import Mathlib.GroupTheory.GroupAction.Period
 import TauCeti.GroupTheory.QuotientGroup.Basic
+import TauCeti.LinearAlgebra.Charpoly.Degree
 import TauCeti.RepresentationTheory.OfMulAction.Charpoly
 public import TauCeti.RepresentationTheory.Augmentation.Basic
 
@@ -149,8 +150,13 @@ theorem charpoly_augmentationSubrepresentation_map (g : G) :
     ((augmentationSubrepresentation k G Ω).toRepresentation g).charpoly.map (algebraMap k K) =
       ((augmentationSubrepresentation K G Ω).toRepresentation g).charpoly := by
   rcases isEmpty_or_nonempty Ω with hΩ | hΩ
-  · rw [charpoly_augmentationSubrepresentation_of_isEmpty,
-      charpoly_augmentationSubrepresentation_of_isEmpty, Polynomial.map_one]
+  · -- `k[Ω]` and `K[Ω]` are zero modules, so both characteristic polynomials are `1`.
+    have : Subsingleton (augmentationSubrepresentation k G Ω).toSubmodule :=
+      ⟨fun v w => Subtype.ext (MonoidAlgebra.coeff_inj.mp (Finsupp.ext fun x => hΩ.elim x))⟩
+    have : Subsingleton (augmentationSubrepresentation K G Ω).toSubmodule :=
+      ⟨fun v w => Subtype.ext (MonoidAlgebra.coeff_inj.mp (Finsupp.ext fun x => hΩ.elim x))⟩
+    rw [LinearMap.charpoly_eq_one_of_subsingleton, LinearMap.charpoly_eq_one_of_subsingleton,
+      Polynomial.map_one]
   have h := congrArg (Polynomial.map (algebraMap k K))
     (charpoly_augmentationSubrepresentation_mul_X_sub_one (k := k) (X := Ω) g)
   rw [Polynomial.map_mul, charpoly_ofMulAction_map,

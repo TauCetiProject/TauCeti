@@ -62,8 +62,7 @@ These constructions underlie the standard representation of the symmetric group.
 * `TauCeti.character_augmentationSubrepresentation`: the character is the free-module character
   minus `1`.
 * `TauCeti.charpoly_augmentationSubrepresentation_mul_X_sub_one`: the characteristic polynomial
-  times `X - 1` is the free-module characteristic polynomial, and
-  `TauCeti.charpoly_augmentationSubrepresentation_of_isEmpty` gives `1` for empty `X`.
+  times `X - 1` is the free-module characteristic polynomial.
 
 ## Implementation notes
 
@@ -810,14 +809,6 @@ theorem charpoly_augmentationSubrepresentation_mul_X_sub_one [Finite X] [Nonempt
     (Subrepresentation.toRepresentation_apply _ g).symm
   rw [LinearMap.charpoly_eq_charpoly_restrict_mul_charpoly_mapQ W _ hW, hQ, hres,
     LinearMap.charpoly_one, hfin, pow_one]
-
-/-- Over an empty `X` the augmentation subrepresentation is zero, so every `g` has characteristic
-polynomial `1` on it. -/
-theorem charpoly_augmentationSubrepresentation_of_isEmpty [Finite X] [IsEmpty X] (g : G) :
-    ((augmentationSubrepresentation k G X).toRepresentation g).charpoly = 1 := by
-  have := Fintype.ofFinite X
-  refine Polynomial.eq_one_of_monic_natDegree_zero (LinearMap.charpoly_monic _) ?_
-  rw [LinearMap.charpoly_natDegree, finrank_augmentationSubrepresentation, Fintype.card_eq_zero]
 
 end Field
 
