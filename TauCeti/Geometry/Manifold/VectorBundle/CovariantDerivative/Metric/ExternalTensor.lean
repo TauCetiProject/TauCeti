@@ -76,6 +76,7 @@ variable {EM HM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] [Topologic
 `(X, σ, τ) ↦ X⟪σ, τ⟫ - ⟪∇_X σ, τ⟫ - ⟪σ, ∇_X τ⟫` of the external tensor product connection, at
 `v ⊗ w`, `v' ⊗ w'` and `X = (X₁, X₂)`, is `D¹(v, v', X₁) ⟪w, w'⟫ + ⟪v, v'⟫ D²(w, w', X₂)`, where
 `D¹` and `D²` are the corresponding tensors of `∇¹` and `∇²`. -/
+@[simp]
 theorem derivMetricTensor_externalTensor_tmul (p : M × N) (v v' : V p.1) (w w' : W p.2)
     (X : TangentSpace (I.prod J) p) :
     (cov₁.externalTensor cov₂).derivMetricTensor p (v ⊗ₜ w : ExternalTensor ℝ V W p)
