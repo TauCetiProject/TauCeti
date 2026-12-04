@@ -272,14 +272,15 @@ theorem finrank_lieSubalgebraOfSubgroup_stabilizer_coadjointRepresentation
     (Submodule.map_comap_eq_of_surjective e.surjective _)).finrank_eq
 
 /-- **The Lie algebra of the coadjoint stabilizer maps onto the infinitesimal stabilizer.** For
-any embedded Lie subgroup structure on `G_ν` with a finite-dimensional model, the differential at
-`1` of the inclusion `G_ν → G` maps the Lie algebra of `G_ν` onto `𝔤_ν = {ξ | ⁅ξ, ν⁆ = 0}`. -/
+any embedded Lie subgroup structure on `G_ν`, the differential at `1` of the inclusion `G_ν → G`
+maps the Lie algebra of `G_ν` onto `𝔤_ν = {ξ | ⁅ξ, ν⁆ = 0}`. -/
 theorem range_groupLieAlgebraMap_subtype_stabilizer_coadjointRepresentation {F : Type*}
-    [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+    [NormedAddCommGroup F] [NormedSpace ℝ F]
     (d : EmbeddedLieSubgroupData I ((coadjointRepresentation ℝ I G).stabilizer ν) F) :
     let _ := d.chartedSpace
     (((coadjointRepresentation ℝ I G).stabilizer ν).subtype.groupLieAlgebraMap 𝓘(ℝ, F) I).range =
       (lieAnnihilator ℝ (GroupLieAlgebra I G) ν).toSubmodule := by
+  have := d.finiteDimensional
   let e := leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
     BoundarylessManifold.isInteriorPoint
   have hrange := d.range_groupLieAlgebraMap_subtype

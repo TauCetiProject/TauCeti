@@ -112,6 +112,7 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 
 /-! ### Nondegeneracy on slices -/
 
+omit [FiniteDimensional ℝ F] in
 /-- **The level form is nondegenerate on slices.** Let `s : S → μ⁻¹(c)` be a map into the regular
 level whose differential at `v` is injective with image a complement of the
 orbit tangent space of the coadjoint stabilizer `G_c` at `s v`. If `σ` is nondegenerate at `s v`,
@@ -124,6 +125,7 @@ theorem eq_zero_of_forall_eval₂_mfderiv_slice_eq_zero {ES HS S : Type*} [Norme
     (hσv : (σ.bilinFormAt (s v : M)).Nondegenerate) :
     letI := d.chartedSpace
     letI := h.levelSubMulActionChartedSpace c hreg hn
+    haveI := d.finiteDimensional
     haveI := d.lieGroup
     haveI := h.isManifold_levelSubMulAction hreg hn
     haveI := h.contMDiffSMul_levelSubMulAction d.contMDiff_subtypeVal
@@ -138,6 +140,7 @@ theorem eq_zero_of_forall_eval₂_mfderiv_slice_eq_zero {ES HS S : Type*} [Norme
             (mfderiv J I' (fun y ↦ (s y : M)) v w) (mfderiv J I' (fun y ↦ (s y : M)) v w') = 0) →
           w = 0 := by
   let := d.chartedSpace
+  have := d.finiteDimensional
   have := d.lieGroup
   let := h.levelSubMulActionChartedSpace c hreg hn
   have := h.isManifold_levelSubMulAction hreg hn
@@ -178,7 +181,8 @@ symplectic manifold `(M, σ)`, let `c` be a regular value of the equivariant mom
 stabilizer `G_c`, with the Lie group structure `d`, acts locally freely at `x` and its stabilizer
 `K` of `x` is finite. There are a complement `V` of the orbit tangent space of `G_c` in the tangent
 space `T_x μ⁻¹(c)`, the representation `ρ` of `K` on `V` by the differentials `dk_x`, a slice
-`s : V → μ⁻¹(c)` through `s 0 = x` and an open neighbourhood `U` of `0` in `V`, such that
+`s : V → μ⁻¹(c)` through `s 0 = x` with derivative the inclusion of `V` at `0`, and an open
+neighbourhood `U` of `0` in `V`, such that
 
 * the slice map `(g, v) ↦ g • s v` is a local diffeomorphism on `G_c × U`;
 * each `k ∈ K` maps `U` to itself by `ρ k`, through maps `r k : U → U`, and `s (ρ k v) = k • s v`;
@@ -197,6 +201,13 @@ theorem exists_slice_isSymplectic_mpullback [ProperSMul G M] (hσ : σ.IsSymplec
     (x : h.levelSubMulAction c) (hx : DiscreteTopology (MulAction.stabilizer G (x : M))) :
     letI := d.chartedSpace
     letI := h.levelSubMulActionChartedSpace c hreg hn
+    haveI := d.finiteDimensional
+    haveI := d.lieGroup
+    haveI := h.isManifold_levelSubMulAction hreg hn
+    haveI := h.contMDiffSMul_levelSubMulAction d.contMDiff_subtypeVal
+      (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn)
+    (MulAction.stabilizer ((Lie.coadjointRepresentation ℝ I G).stabilizer c) x :
+        Set ((Lie.coadjointRepresentation ℝ I G).stabilizer c)).Finite ∧
     ∃ (V : Submodule ℝ (Fin n → ℝ))
       (ρ : ContRepresentation ℝ
         (MulAction.stabilizer ((Lie.coadjointRepresentation ℝ I G).stabilizer c) x) V)
@@ -204,10 +215,14 @@ theorem exists_slice_isSymplectic_mpullback [ProperSMul G M] (hσ : σ.IsSymplec
       (r : MulAction.stabilizer ((Lie.coadjointRepresentation ℝ I G).stabilizer c) x → U → U)
       (hs : ContMDiff 𝓘(ℝ, V) I' ∞ (fun v : U ↦ (s v : M)))
       (hr : ∀ k, ContMDiff 𝓘(ℝ, V) 𝓘(ℝ, V) ∞ (r k)),
+      IsCompl ((InfinitesimalAction.fundamental 𝓘(ℝ, F)
+          ((Lie.coadjointRepresentation ℝ I G).stabilizer c) 𝓘(ℝ, Fin n → ℝ)
+          (h.levelSubMulAction c)).orbitTangent x) V ∧
       (∀ k v, (ρ k v : Fin n → ℝ) =
         mfderiv 𝓘(ℝ, Fin n → ℝ) 𝓘(ℝ, Fin n → ℝ) (fun y : h.levelSubMulAction c ↦ (k : _) • y) x
           (v : Fin n → ℝ)) ∧
       (0 : V) ∈ U ∧ s 0 = x ∧
+      (∀ v : V, mfderiv 𝓘(ℝ, V) 𝓘(ℝ, Fin n → ℝ) s 0 v = (v : Fin n → ℝ)) ∧
       IsLocalDiffeomorphOn (𝓘(ℝ, F).prod 𝓘(ℝ, V)) 𝓘(ℝ, Fin n → ℝ) ∞
         (fun p : (Lie.coadjointRepresentation ℝ I G).stabilizer c × V ↦ p.1 • s p.2)
         (univ ×ˢ (U : Set V)) ∧
@@ -233,7 +248,7 @@ theorem exists_slice_isSymplectic_mpullback [ProperSMul G M] (hσ : σ.IsSymplec
   have := d.finiteDimensional
   have hiso := (Lie.discreteTopology_stabilizer_iff_isotropy_eq_bot (I := 𝓘(ℝ, F))
     (I' := 𝓘(ℝ, Fin n → ℝ))).1 ((h.discreteTopology_stabilizer_levelSubMulAction_iff x).2 hx)
-  obtain ⟨V, ρ, s, U, -, hρ, hU, h0U, hs0, -, hsU, hloc, hUinv, hiff⟩ :=
+  obtain ⟨V, ρ, s, U, hcomplV, hρ, hU, h0U, hs0, hsL, hsU, hloc, hUinv, hiff⟩ :=
     ProperSMul.exists_slice_of_isotropy_eq_bot 𝓘(ℝ, F) hiso
   let U' : Opens V := ⟨U, hU⟩
   have hsU' : ContMDiff 𝓘(ℝ, V) 𝓘(ℝ, Fin n → ℝ) ∞ (fun v : U' ↦ s v) := fun v ↦
@@ -245,7 +260,8 @@ theorem exists_slice_isSymplectic_mpullback [ProperSMul G M] (hσ : σ.IsSymplec
   have hr (k) : ContMDiff 𝓘(ℝ, V) 𝓘(ℝ, V) ∞ (r k) :=
     (ContMDiff.subtypeVal_comp_iff U' (r k)).1
       ((ρ k).contDiff.contMDiff.comp contMDiff_subtypeVal)
-  refine ⟨V, ρ, s, U', r, hs, hr, hρ, h0U, hs0, hloc, fun k v ↦ ⟨rfl, (hUinv k v v.property).2⟩,
+  refine ⟨ProperSMul.finite_stabilizer_of_isotropy_eq_bot 𝓘(ℝ, F) hiso, V, ρ, s, U', r, hs, hr,
+    hcomplV, hρ, h0U, hs0, hsL, hloc, fun k v ↦ ⟨rfl, (hUinv k v v.property).2⟩,
     hiff, continuous_quot_mk.comp hsU'.continuous,
     TauCeti.MulAction.isOpenMap_quotientMk_slice hU hloc.isLocalHomeomorphOn,
     ⟨hσ.isClosed.mpullback _ _, ?_⟩, fun k ↦ ?_⟩

@@ -448,7 +448,7 @@ private theorem mfderiv_coe_fundamentalVectorField
   rw [h2]
   exact h1
 
-omit [ProperSMul G M]
+omit [ProperSMul G M] [FiniteDimensional ℝ F]
   [IsCancelSMul ((Lie.coadjointRepresentation ℝ I G).stabilizer c) (h.levelSubMulAction c)] in
 /-- **The orbit directions of the stabilizer on the level.** At a point `z` of the level
 `μ⁻¹(c)`, the differential of the inclusion `i` of the level carries the orbit tangent space of
@@ -457,6 +457,7 @@ is `G_c`-equivariant, and the differential of `G_c → G` maps `Lie(G_c)` onto `
 theorem map_mfderiv_coe_orbitTangent_levelSubMulAction (z : h.levelSubMulAction c) :
     letI := d.chartedSpace
     letI := h.levelSubMulActionChartedSpace c hreg hn
+    haveI := d.finiteDimensional
     haveI := d.lieGroup
     haveI := h.isManifold_levelSubMulAction hreg hn
     haveI := h.contMDiffSMul_levelSubMulAction d.contMDiff_subtypeVal
@@ -470,6 +471,7 @@ theorem map_mfderiv_coe_orbitTangent_levelSubMulAction (z : h.levelSubMulAction 
   have : T2Space G := I.t2Space_of_lieGroup ∞
   have : BoundarylessManifold I G := ContMDiffMul.boundarylessManifold
   let := d.chartedSpace
+  have := d.finiteDimensional
   have := d.lieGroup
   let := h.levelSubMulActionChartedSpace c hreg hn
   have := h.isManifold_levelSubMulAction hreg hn
@@ -497,7 +499,7 @@ theorem map_mfderiv_coe_orbitTangent_levelSubMulAction (z : h.levelSubMulAction 
       InfinitesimalAction.fundamental_apply]
     exact hcomm ξ
 
-omit [ProperSMul G M]
+omit [ProperSMul G M] [FiniteDimensional ℝ F]
   [IsCancelSMul ((Lie.coadjointRepresentation ℝ I G).stabilizer c) (h.levelSubMulAction c)] in
 /-- **The null directions of the level form are the stabilizer orbit directions.** At a point
 `z` of the regular level `μ⁻¹(c)` where `σ` is nondegenerate, the kernel of the level form
@@ -507,6 +509,7 @@ theorem ker_bilinFormAt_mpullback_coe_levelSubMulAction (z : h.levelSubMulAction
     (hσz : (σ.bilinFormAt (z : M)).Nondegenerate) :
     letI := d.chartedSpace
     letI := h.levelSubMulActionChartedSpace c hreg hn
+    haveI := d.finiteDimensional
     haveI := d.lieGroup
     haveI := h.isManifold_levelSubMulAction hreg hn
     haveI := h.contMDiffSMul_levelSubMulAction d.contMDiff_subtypeVal
@@ -517,6 +520,7 @@ theorem ker_bilinFormAt_mpullback_coe_levelSubMulAction (z : h.levelSubMulAction
         ((Lie.coadjointRepresentation ℝ I G).stabilizer c) 𝓘(ℝ, Fin n → ℝ)
         (h.levelSubMulAction c)).orbitTangent z := by
   let := d.chartedSpace
+  have := d.finiteDimensional
   have := d.lieGroup
   let := h.levelSubMulActionChartedSpace c hreg hn
   have := h.isManifold_levelSubMulAction hreg hn
