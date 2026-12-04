@@ -82,6 +82,8 @@ integrals of increments of `f`; when `ψ` has integral `1`, is bounded by `M` an
   every convolution is the zero function.
 * `MeasureTheory.ConvolutionExistsAt.distrib_sub`,
   `MeasureTheory.ConvolutionExists.distrib_sub`: `f ⋆ (g - g') = f ⋆ g - f ⋆ g'`.
+* `MeasureTheory.convolution_comp_addEquiv`: `(f ∘ e) ⋆ (g ∘ e) = (f ⋆ g) ∘ e` for a
+  measure-preserving additive equivalence `e`.
 * `MeasureTheory.convolution_assoc_of_integrable_of_ae_norm_le`: pointwise associativity along
   compatible bilinear maps for two integrable fields and an essentially bounded function.
 * `ContinuousLinearMap.convolution_lsmul_comp_comm`: `ρ ⋆ (L ∘ f) = L (ρ ⋆ f)`.
@@ -160,6 +162,26 @@ theorem ConvolutionExists.distrib_sub (hfg : ConvolutionExists f g L μ)
   funext fun x ↦ (hfg x).distrib_sub (hfg' x)
 
 end Sub
+
+section AddEquiv
+
+variable {𝕜 G' : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [NormedAddCommGroup F] [NormedSpace ℝ F]
+  [NormedSpace 𝕜 F] [AddGroup G] [AddGroup G'] [MeasurableSpace G] [MeasurableSpace G']
+  {μ : Measure G} {ν : Measure G'}
+
+/-- **Convolution commutes with measure-preserving additive equivalences.** If `e : G ≃+ G'`
+carries `μ` to `ν` and is a measurable embedding, then convolving the pullbacks of `f` and `g`
+along `e` is pulling back their convolution: `(f ∘ e) ⋆ (g ∘ e) = (f ⋆ g) ∘ e`. Linear isometries
+of finite-dimensional real inner product spaces are such maps for the volume measures. -/
+theorem convolution_comp_addEquiv (L : E →L[𝕜] E' →L[𝕜] F) (e : G ≃+ G')
+    (he : MeasurePreserving e μ ν) (he' : MeasurableEmbedding e) (f : G' → E) (g : G' → E') :
+    (f ∘ e) ⋆[L, μ] (g ∘ e) = (f ⋆[L, ν] g) ∘ e := by
+  ext x
+  simp only [convolution_def, Function.comp_apply, map_sub]
+  exact he.integral_comp he' fun s ↦ L (f s) (g (e x - s))
+
+end AddEquiv
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup E'] [NormedSpace 𝕜 E']

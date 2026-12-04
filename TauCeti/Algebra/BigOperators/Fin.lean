@@ -46,7 +46,9 @@ monoid each of them is at most the total. These are the facts about the dominanc
 exponent vectors (compare leading partial sums) that triangular expansions in Hecke rings use.
 
 A product over the pairs `Fin 2 → α` is the double product over their two entries, and a
-product over the triples `Fin 3 → α` is the triple product over their three entries. A product
+product over the triples `Fin 3 → α` is the triple product over their three entries. More
+generally, a product over the tuples on `Fin (n + 1)` splits off their first entry
+(`Fintype.prod_piFinSucc`). A product
 (or sum) over `Fin R × Fin S` with reversed second coordinate `S - 1 - j` reindexes as a double
 product (or sum) over `Finset.range R` and `Finset.range S` (`Fintype.prod_fin_prod_rev`,
 `Fintype.sum_fin_prod_rev`). A double sum over pairs of paths `Fin (i + 1) → X` and
@@ -253,7 +255,16 @@ theorem prod_filter_univ_succ {M : Type*} [CommMonoid M] {n : ℕ} (P : Fin (n +
     ∏ i with P i, f i = (if P 0 then f 0 else 1) * ∏ i : Fin n with P i.succ, f i.succ := by
   rw [Finset.prod_filter, prod_univ_succ, Finset.prod_filter]
 
-/-- A product over the indices of `Fin (n + 1)` below `k.succ` splits off the first index. -/
+/-- The number of entries of `Fin.append x y` satisfying `p` is the sum of the
+corresponding counts for `x` and `y`. -/
+theorem card_filter_append {α : Type*} {m n : ℕ} (x : Fin m → α) (y : Fin n → α)
+    (p : α → Prop) [DecidablePred p] :
+    (Finset.univ.filter fun i : Fin (m + n) ↦ p (Fin.append x y i)).card =
+      (Finset.univ.filter fun i : Fin m ↦ p (x i)).card +
+        (Finset.univ.filter fun i : Fin n ↦ p (y i)).card := by
+  simp only [Finset.card_filter, Fin.sum_univ_add, Fin.append_left, Fin.append_right]
+
+/-- A product over the indices of `Fin (n + 1)` below `k.succ` splits off its first index. -/
 @[to_additive /-- A sum over the indices of `Fin (n + 1)` below `k.succ` splits off the first
 index. -/]
 theorem prod_Iio_succ {M : Type*} [CommMonoid M] {n : ℕ} (f : Fin (n + 1) → M) (k : Fin n) :
@@ -370,6 +381,16 @@ theorem prod_finThreeArrow {α M : Type*} [Fintype α] [CommMonoid M] (f : (Fin 
     ∏ w, f w = ∏ p, ∏ q, ∏ r, f ![p, q, r] := by
   rw [← (Fin.consEquiv fun _ ↦ α).prod_comp, prod_prod_type]
   exact Finset.prod_congr rfl fun p _ ↦ prod_finTwoArrow fun v ↦ f (Fin.cons p v)
+
+/-- **A product over the tuples on `Fin (n + 1)`** is the product, over their first entry `a`, of
+the product over the tuples `v` on the remaining indices, at `Fin.cons a v`. -/
+@[to_additive /-- **A sum over the tuples on `Fin (n + 1)`** is the sum, over their first entry
+`a`, of the sum over the tuples `v` on the remaining indices, at `Fin.cons a v`. -/]
+theorem prod_piFinSucc {n : ℕ} {α : Fin (n + 1) → Type*} [∀ i, Fintype (α i)] {M : Type*}
+    [CommMonoid M] (f : (∀ i, α i) → M) :
+    ∏ w, f w = ∏ a : α 0, ∏ v : ∀ i : Fin n, α i.succ, f (Fin.cons a v) := by
+  rw [← (Fin.consEquiv α).prod_comp, prod_prod_type]
+  simp [Fin.consEquiv_apply]
 
 /-- Reindexing a product over `Fin R × Fin S` with reversed second coordinate `S - 1 - j` as a
 double product over `Finset.range R` and `Finset.range S`. -/
