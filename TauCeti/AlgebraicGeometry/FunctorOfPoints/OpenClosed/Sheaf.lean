@@ -110,10 +110,13 @@ theorem isOpenSubfunctor_sheafify_iSup {ι : Type*} {U : ι → Subfunctor F}
   · rintro ⟨n, g, hg, hk⟩
     refine Ideal.eq_top_of_map_algebraMap_away_eq_top (S := fun k ↦ Localization.Away (g k)) hg
       fun k ↦ ?_
-    obtain ⟨_, ⟨_, ⟨i, rfl⟩, rfl⟩, hi⟩ := hk k
-    rw [← principalLocalizationMap_hom_toRingHom]
-    change Ideal.map (principalLocalizationMap B (g k)).hom (Ideal.map φ.hom (⨆ i, I i)) = ⊤
-    rw [← hloc]
+    have hk' := hk k
+    -- An arrow of `sieveOfSection` is by definition one along which the section lands in the
+    -- subfunctor; Mathlib states no lemma for it.
+    change F.map _ (F.map φ.op.op x) ∈ (⨆ i, U i).obj _ at hk'
+    rw [Subfunctor.iSup_obj, Set.mem_iUnion] at hk'
+    obtain ⟨i, hi⟩ := hk'
+    rw [← principalLocalizationMap_hom_toRingHom, Ideal.map_coe, ← hloc]
     exact top_le_iff.1 (((hcomp _ _ i).1 hi).ge.trans (Ideal.map_mono (le_iSup I i)))
   · -- Finitely many elements of the `Iᵢ.map φ` generate the unit ideal of `B`.
     intro h
