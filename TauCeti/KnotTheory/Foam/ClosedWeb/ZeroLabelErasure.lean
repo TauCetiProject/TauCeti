@@ -648,8 +648,16 @@ private def positiveEdgeSumEquiv : (W.sum V).PositiveEdge ≃ W.PositiveEdge ⊕
 private theorem smoothsTo_sum_iff (e g : (W.sum V).PositiveEdge) :
     (W.sum V).SmoothsTo e g ↔ Sum.LiftRel W.SmoothsTo V.SmoothsTo
       (W.positiveEdgeSumEquiv V e) (W.positiveEdgeSumEquiv V g) := by
-  rcases e with ⟨e | e, he⟩ <;> rcases g with ⟨g | g, hg⟩ <;>
-    simp [positiveEdgeSumEquiv, Equiv.subtypeSum, smoothsTo_iff, Sum.liftRel_iff]
+  -- The closed sum's edge type reduces to the sum of the edge types.
+  rcases e with ⟨e | e, he⟩ <;> rcases g with ⟨g | g, hg⟩ <;> rw [positiveEdgeSumEquiv]
+  · erw [Equiv.subtypeSum_apply_inl e he, Equiv.subtypeSum_apply_inl g hg]
+    simp [smoothsTo_iff, Sum.liftRel_iff]
+  · erw [Equiv.subtypeSum_apply_inl e he, Equiv.subtypeSum_apply_inr g hg]
+    simp [smoothsTo_iff, Sum.liftRel_iff]
+  · erw [Equiv.subtypeSum_apply_inr e he, Equiv.subtypeSum_apply_inl g hg]
+    simp [smoothsTo_iff, Sum.liftRel_iff]
+  · erw [Equiv.subtypeSum_apply_inr e he, Equiv.subtypeSum_apply_inr g hg]
+    simp [smoothsTo_iff, Sum.liftRel_iff]
 
 /-- Smoothing components are confined to the summands of a disjoint union. -/
 def sumSmoothingComponentEquiv :
@@ -718,12 +726,18 @@ private def erasureVertexSumEquiv : (W.sum V).ErasedVertex ≃ W.ErasedVertex �
 private theorem erasureVertexSumEquiv_apply_inl (x : W.Vertex)
     (hx : (W.sum V).IsRetainedVertex (Sum.inl x)) :
     W.erasureVertexSumEquiv V ⟨Sum.inl x, hx⟩ =
-      Sum.inl ⟨x, (W.isRetainedVertex_sum_inl V x).mp hx⟩ := rfl
+      Sum.inl ⟨x, (W.isRetainedVertex_sum_inl V x).mp hx⟩ := by
+  -- The closed sum's vertex type must reduce to the sum of the vertex types.
+  erw [erasureVertexSumEquiv, Equiv.trans_apply, Equiv.subtypeSum_apply_inl,
+    Equiv.sumCongr_apply, Sum.map_inl, Equiv.subtypeEquivRight_apply]
 
 private theorem erasureVertexSumEquiv_apply_inr (x : V.Vertex)
     (hx : (W.sum V).IsRetainedVertex (Sum.inr x)) :
     W.erasureVertexSumEquiv V ⟨Sum.inr x, hx⟩ =
-      Sum.inr ⟨x, (W.isRetainedVertex_sum_inr V x).mp hx⟩ := rfl
+      Sum.inr ⟨x, (W.isRetainedVertex_sum_inr V x).mp hx⟩ := by
+  -- The closed sum's vertex type must reduce to the sum of the vertex types.
+  erw [erasureVertexSumEquiv, Equiv.trans_apply, Equiv.subtypeSum_apply_inr,
+    Equiv.sumCongr_apply, Sum.map_inr, Equiv.subtypeEquivRight_apply]
 
 private def erasureEdgeSumEquiv : (W.sum V).ErasedEdge ≃ W.ErasedEdge ⊕ V.ErasedEdge :=
   ((W.sumSmoothingComponentEquiv V).subtypeEquiv
@@ -732,8 +746,11 @@ private def erasureEdgeSumEquiv : (W.sum V).ErasedEdge ≃ W.ErasedEdge ⊕ V.Er
 private theorem erasureEdgeSumEquiv_apply_val (c : (W.sum V).ErasedEdge) :
     Sum.map Subtype.val Subtype.val (W.erasureEdgeSumEquiv V c) =
       W.sumSmoothingComponentEquiv V c.val := by
-  cases h : W.sumSmoothingComponentEquiv V c.val <;>
-    simp [erasureEdgeSumEquiv, Equiv.subtypeEquiv_apply, Equiv.subtypeSum, h]
+  -- The endpoint predicate on each summand reduces by evaluating the sum eliminator.
+  erw [erasureEdgeSumEquiv, Equiv.trans_apply]
+  refine (Equiv.map_subtypeSum_apply
+    (p := Sum.elim (W.HasSmoothingEndpoint · false) (V.HasSmoothingEndpoint · false)) _).trans ?_
+  rw [Equiv.subtypeEquiv_apply]
 
 private theorem erasureEdgeSumEquiv_apply_eq_iff (c : (W.sum V).ErasedEdge)
     (d : W.ErasedEdge ⊕ V.ErasedEdge) :
@@ -742,7 +759,7 @@ private theorem erasureEdgeSumEquiv_apply_eq_iff (c : (W.sum V).ErasedEdge)
   rw [← W.erasureEdgeSumEquiv_apply_val V c,
     (Sum.map_injective.mpr ⟨Subtype.val_injective, Subtype.val_injective⟩).eq_iff]
 
-private def erasureCircleSumEquiv : (W.sum V).ErasedCircle ≃ W.ErasedCircle ⊕ V.ErasedCircle := by
+private def erasureCircleSumEquiv : (W.sum V).ErasedCircle ≃ W.ErasedCircle ⊕ V.ErasedCircle :=
   let original : {c : (W.sum V).Circle // 0 < (W.sum V).circleLabel c} ≃
       {c : W.Circle // 0 < W.circleLabel c} ⊕ {c : V.Circle // 0 < V.circleLabel c} :=
     Equiv.subtypeSum
@@ -753,32 +770,60 @@ private def erasureCircleSumEquiv : (W.sum V).ErasedCircle ≃ W.ErasedCircle �
       (q := Sum.elim (fun d ↦ ¬W.HasSmoothingEndpoint d false)
         (fun d ↦ ¬V.HasSmoothingEndpoint d false)) (fun c ↦ by
       rw [hasSmoothingEndpoint_sum_iff]
-      cases W.sumSmoothingComponentEquiv V c <;> rfl)).trans Equiv.subtypeSum
-  exact (Equiv.sumCongr original cyclic).trans (Equiv.sumSumSumComm _ _ _ _)
+      cases W.sumSmoothingComponentEquiv V c <;>
+        simp only [Sum.elim_inl, Sum.elim_inr])).trans Equiv.subtypeSum
+  (Equiv.sumCongr original cyclic).trans (Equiv.sumSumSumComm _ _ _ _)
 
 private theorem erasureCircleSumEquiv_apply_original_inl
     (c : {c : W.Circle // 0 < W.circleLabel c}) :
     W.erasureCircleSumEquiv V (Sum.inl ⟨Sum.inl c.val, c.property⟩) =
-      Sum.inl (Sum.inl c) := rfl
+      Sum.inl (Sum.inl c) := by
+  -- The circle type and labels of the closed sum reduce to their summand formulas.
+  erw [erasureCircleSumEquiv, Equiv.trans_apply, Equiv.sumCongr_apply, Sum.map_inl,
+    Equiv.subtypeSum_apply_inl]
+  simp
 
 private theorem erasureCircleSumEquiv_apply_original_inr
     (c : {c : V.Circle // 0 < V.circleLabel c}) :
     W.erasureCircleSumEquiv V (Sum.inl ⟨Sum.inr c.val, c.property⟩) =
-      Sum.inr (Sum.inl c) := rfl
+      Sum.inr (Sum.inl c) := by
+  -- The circle type and labels of the closed sum reduce to their summand formulas.
+  erw [erasureCircleSumEquiv, Equiv.trans_apply, Equiv.sumCongr_apply, Sum.map_inl,
+    Equiv.subtypeSum_apply_inr]
+  simp
+
+private theorem erasureCircleSumEquiv_apply_smoothed
+    (c : {c : (W.sum V).SmoothingComponent // ¬ (W.sum V).HasSmoothingEndpoint c false})
+    (d : {d : W.SmoothingComponent // ¬ W.HasSmoothingEndpoint d false} ⊕
+      {d : V.SmoothingComponent // ¬ V.HasSmoothingEndpoint d false})
+    (h : W.sumSmoothingComponentEquiv V c.val = Sum.map Subtype.val Subtype.val d) :
+    W.erasureCircleSumEquiv V (Sum.inr c) = Equiv.sumSumSumComm _ _ _ _ (Sum.inr d) := by
+  -- The cyclic predicate on each summand reduces by evaluating the sum eliminator.
+  erw [erasureCircleSumEquiv, Equiv.trans_apply, Equiv.sumCongr_apply, Sum.map_inr]
+  apply congrArg (fun x ↦ Equiv.sumSumSumComm _ _ _ _ (Sum.inr x))
+  apply Sum.map_injective.mpr ⟨Subtype.val_injective, Subtype.val_injective⟩
+  erw [Equiv.trans_apply]
+  refine (Equiv.map_subtypeSum_apply (p := Sum.elim (fun d ↦ ¬W.HasSmoothingEndpoint d false)
+    (fun d ↦ ¬V.HasSmoothingEndpoint d false)) _).trans ?_
+  rwa [Equiv.subtypeEquiv_apply]
 
 private theorem erasureCircleSumEquiv_apply_smoothed_inl
     (c : {c : (W.sum V).SmoothingComponent // ¬ (W.sum V).HasSmoothingEndpoint c false})
     {d : W.SmoothingComponent} (h : W.sumSmoothingComponentEquiv V c.val = Sum.inl d) :
     W.erasureCircleSumEquiv V (Sum.inr c) = Sum.inl (Sum.inr ⟨d, by
       simpa only [hasSmoothingEndpoint_sum_iff, h, Sum.elim_inl] using c.property⟩) := by
-  simp [erasureCircleSumEquiv, Equiv.subtypeEquiv_apply, Equiv.subtypeSum, Equiv.sumSumSumComm, h]
+  refine (W.erasureCircleSumEquiv_apply_smoothed V c (Sum.inl ⟨d, ?_⟩) h).trans ?_
+  · simpa only [hasSmoothingEndpoint_sum_iff, h, Sum.elim_inl] using c.property
+  · simp
 
 private theorem erasureCircleSumEquiv_apply_smoothed_inr
     (c : {c : (W.sum V).SmoothingComponent // ¬ (W.sum V).HasSmoothingEndpoint c false})
     {d : V.SmoothingComponent} (h : W.sumSmoothingComponentEquiv V c.val = Sum.inr d) :
     W.erasureCircleSumEquiv V (Sum.inr c) = Sum.inr (Sum.inr ⟨d, by
       simpa only [hasSmoothingEndpoint_sum_iff, h, Sum.elim_inr] using c.property⟩) := by
-  simp [erasureCircleSumEquiv, Equiv.subtypeEquiv_apply, Equiv.subtypeSum, Equiv.sumSumSumComm, h]
+  refine (W.erasureCircleSumEquiv_apply_smoothed V c (Sum.inr ⟨d, ?_⟩) h).trans ?_
+  · simpa only [hasSmoothingEndpoint_sum_iff, h, Sum.elim_inr] using c.property
+  · simp
 
 private theorem erasureEdgeSumEquiv_apply_slot_inl (x : W.Vertex)
     (hx : (W.sum V).IsRetainedVertex (Sum.inl x)) (i : Fin 3) :
