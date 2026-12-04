@@ -90,10 +90,10 @@ theorem nonempty_isos_twoColumns (n : ℤ) :
   -- The two-column results with `p₀ = 0`, whose second column is `0 + 1`.
   have hE (pq : ℤ × ℤ) (h₀ : pq.1 ≠ 0) (h₁ : pq.1 ≠ 0 + 1) :=
     isZero_twoPointE₂ n pq h₀ (by rwa [zero_add] at h₁)
-  have e₁ := (zmodFourConvergence n).twoColumnsIsoX₁ 0 hE hn
-  have e₃ := (zmodFourConvergence n).twoColumnsIsoX₃ 0 hE hn
-  have e₁' := (kleinConvergence n).twoColumnsIsoX₁ 0 hE hn
-  have e₃' := (kleinConvergence n).twoColumnsIsoX₃ 0 hE hn
+  have e₁ := (zmodFourConvergence n).twoColumnsX₁Iso 0 hE hn
+  have e₃ := (zmodFourConvergence n).twoColumnsX₃Iso 0 hE hn
+  have e₁' := (kleinConvergence n).twoColumnsX₁Iso 0 hE hn
+  have e₃' := (kleinConvergence n).twoColumnsX₃Iso 0 hE hn
   rw [zero_add] at e₁ e₃ e₁' e₃'
   rw [sub_zero] at e₃ e₃'
   exact ⟨⟨e₁ ≪≫ eqToIso (page_two_X_one n)⟩, ⟨e₃ ≪≫ eqToIso (page_two_X_zero n)⟩,

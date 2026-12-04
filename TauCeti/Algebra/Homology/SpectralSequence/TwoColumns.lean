@@ -21,16 +21,16 @@ assignment, the graded pieces `gr^p H^n` vanish for `p ∉ {p₀, p₀ + 1}`, so
 `H^n = F^{p₀} ⊇ F^{p₀+1} ⊇ F^{p₀+2} = 0`. The short exact sequence
 `0 ⟶ F^{p₀+1} H^n ⟶ H^n ⟶ H^n / F^{p₀+1} ⟶ 0` (`TauCeti.cokernelSequence_shortExact` of the
 inclusion `F^{p₀+1} H^n ⟶ H^n`) then reads `0 ⟶ E_2^{p₀+1,n-p₀-1} ⟶ H^n ⟶ E_2^{p₀,n-p₀} ⟶ 0`,
-through `CategoryTheory.SpectralSequence.Convergence.twoColumnsIsoX₁` and
-`CategoryTheory.SpectralSequence.Convergence.twoColumnsIsoX₃`.
+through `CategoryTheory.SpectralSequence.Convergence.twoColumnsX₁Iso` and
+`CategoryTheory.SpectralSequence.Convergence.twoColumnsX₃Iso`.
 
 ## Main declarations
 
 * `CategoryTheory.SpectralSequence.Convergence.step_eq_top_of_twoColumns`,
   `CategoryTheory.SpectralSequence.Convergence.step_add_two_eq_bot_of_twoColumns`: the abutment
   filtration is `H^n = F^{p₀} ⊇ F^{p₀+1} ⊇ F^{p₀+2} = 0`.
-* `CategoryTheory.SpectralSequence.Convergence.twoColumnsIsoX₁`,
-  `CategoryTheory.SpectralSequence.Convergence.twoColumnsIsoX₃`: the identifications
+* `CategoryTheory.SpectralSequence.Convergence.twoColumnsX₁Iso`,
+  `CategoryTheory.SpectralSequence.Convergence.twoColumnsX₃Iso`: the identifications
   `F^{p₀+1} H^n ≅ E_2^{p₀+1,n-p₀-1}` and `H^n / F^{p₀+1} H^n ≅ E_2^{p₀,n-p₀}`.
 
 ## References
@@ -100,7 +100,7 @@ lemma step_add_two_eq_bot_of_twoColumns : (H n).step (op (p₀ + 2)) = ⊥ :=
 
 /-- **Two columns, the subobject.** In a converging two-column spectral sequence, the step
 `F^{p₀+1} H^n` is the object `E_2^{p₀+1,n-p₀-1}` of the page `2`. -/
-noncomputable def twoColumnsIsoX₁ :
+noncomputable def twoColumnsX₁Iso :
     (ShortComplex.cokernelSequence ((H n).stepι (op (p₀ + 1)))).X₁ ≅
       (E.page 2 le_rfl).X (p₀ + 1, n - (p₀ + 1)) :=
   eqToIso (ShortComplex.cokernelSequence_X₁ _) ≪≫
@@ -111,7 +111,7 @@ noncomputable def twoColumnsIsoX₁ :
 
 /-- **Two columns, the quotient.** In a converging two-column spectral sequence, the quotient
 `H^n / F^{p₀+1} H^n` is the object `E_2^{p₀,n-p₀}` of the page `2`. -/
-noncomputable def twoColumnsIsoX₃ :
+noncomputable def twoColumnsX₃Iso :
     (ShortComplex.cokernelSequence ((H n).stepι (op (p₀ + 1)))).X₃ ≅
       (E.page 2 le_rfl).X (p₀, n - p₀) :=
   eqToIso (ShortComplex.cokernelSequence_X₃ _) ≪≫
