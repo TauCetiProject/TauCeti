@@ -238,7 +238,7 @@ theorem sixJ_cycle_columns (a b c d e f : ℕ) : sixJ a b c d e f = sixJ b c a e
     tauto
   · rw [← triangleCoefficient_rotate a b c, ← triangleCoefficient_rotate d b f,
       ← triangleCoefficient_rotate d e c, ← triangleCoefficient_rotate a e f]
-    conv_rhs => arg 2; arg 2; ext z; rw [racahSummand_cycle]
+    conv_rhs => rw [sum_congr rfl fun z _ ↦ racahSummand_cycle ..]
     ring
 
 /-- **Interchange of upper and lower entries in two columns** [Edmonds, (6.2.5)]; DLMF 34.5.8:
@@ -282,7 +282,7 @@ theorem sixJ_zero {a b c : ℕ} (h : IsTriad a b c) :
       _ = (-1) ^ (x + y + w) * ((x + y + w + 1).factorial : ℝ) /
           ((Nat.factorial 0 * Nat.factorial 0 * y.factorial * w.factorial *
             Nat.factorial 0 * x.factorial * Nat.factorial 0 : ℕ) : ℝ) := by
-        congr 9 <;> omega
+        congr <;> omega
       _ = _ := by simp only [Nat.factorial_zero, one_mul, mul_one]
   -- The two equal triangle coefficients cancel the factorials of that summand.
   rw [sixJ_def, ite_eq_left ⟨h, by simp only [isTriad_iff, Nat.even_iff]; omega,
@@ -293,7 +293,7 @@ theorem sixJ_zero {a b c : ℕ} (h : IsTriad a b c) :
       ((w.factorial * y.factorial * x.factorial : ℕ) : ℝ) /
         ((x + y + w + 1).factorial : ℝ) := by
     rw [sq_triangleCoefficient]
-    congr 5 <;> omega
+    congr <;> omega
   rw [← sq, hsq, Real.sqrt_mul (by positivity)]
   push_cast
   field_simp
