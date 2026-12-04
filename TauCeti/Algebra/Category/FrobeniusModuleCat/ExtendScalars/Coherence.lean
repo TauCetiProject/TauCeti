@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.Basic
 public import TauCeti.Algebra.Ring.Hom
+import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Counit
 import TauCeti.Algebra.Category.ModuleCat.Monoidal.ExtendScalars
 
 /-!
@@ -159,7 +160,9 @@ theorem extendScalars_evaluation_mapRightDualIso_hom_tmul (M : FrobeniusModuleCa
         ((((extendScalars f h).mapRightDualIso M).hom.hom.f.hom (s ⊗ₜ[R, f] φ)) ⊗ₜ[S]
           (t ⊗ₜ[R, f] m)) =
       s * t * f (φ m) := by
-  let _ : Algebra R S := f.toAlgebra
+  -- Evaluate the defining identity of the dual comparison on a pure tensor. Its factors name
+  -- their carriers: a bare `⊗ₜ[S]` would place them in `S ⊗[R] Module.Dual R M`, which carries
+  -- no `S`-module structure.
   have hw := congrArg
     (fun (u : ((extendScalars f h).obj M.dual ⊗ (extendScalars f h).obj M) ⟶
         𝟙_ (FrobeniusModuleCat τ)) ↦
@@ -167,6 +170,7 @@ theorem extendScalars_evaluation_mapRightDualIso_hom_tmul (M : FrobeniusModuleCa
         (M := ((extendScalars f h).obj M.dual).carrier) (N := ((extendScalars f h).obj M).carrier)
         (s ⊗ₜ[R, f] φ) (t ⊗ₜ[R, f] m)))
     (Functor.mapRightDualIso_hom_whiskerRight_evaluation (F := extendScalars f h) M)
+  -- Unfold the whiskered composite in `hw` to the evaluation in the goal.
   have hlhs :
       (((extendScalars f h).mapRightDualIso M).hom ▷ (extendScalars f h).obj M ≫
           ε_ ((extendScalars f h).obj M) ((extendScalars f h).obj M)ᘁ).hom.f
@@ -181,16 +185,19 @@ theorem extendScalars_evaluation_mapRightDualIso_hom_tmul (M : FrobeniusModuleCa
     exact congrArg _ (ModuleCat.MonoidalCategory.whiskerRight_apply _ _ _ _)
   refine hlhs.symm.trans (hw.trans ?_)
   simp only [comp_hom_f, extendScalars_μ_hom_f, extendScalars_map_hom_f, extendScalars_η_hom_f]
-  have hμ := ModuleCat.extendScalars_μ_tmul f M.dual.carrier M.carrier s t φ m
-  refine (congrArg (fun y ↦ (Functor.OplaxMonoidal.η (ModuleCat.extendScalars f)).hom
-      (((ModuleCat.extendScalars f).map (ε_ M Mᘁ).hom.f) y)) hμ).trans <|
-    (congrArg (Functor.OplaxMonoidal.η (ModuleCat.extendScalars f)).hom
-      (ModuleCat.ExtendScalars.map_tmul f (ε_ M Mᘁ).hom.f (s * t) _)).trans <|
-    (congrArg (Functor.OplaxMonoidal.η (ModuleCat.extendScalars f)).hom
-      (congrArg ((s * t) ⊗ₜ[R, f] ·) (evaluation_hom_f_tmul M φ m))).trans ?_
-  rw [ModuleCat.extendScalars_η]
-  exact (AlgebraTensorModule.rid_tmul (R := R) (A := S) (M := S) (φ m) (s * t)).trans
-    (by rw [Algebra.smul_def, RingHom.algebraMap_toAlgebra, mul_comm])
+  -- The right side applies `η ∘ (extendScalars f).map (ε_ M Mᘁ) ∘ μ` to a pure tensor. Its
+  -- carriers are those of `FrobeniusModuleCat`, which agree with the `ModuleCat` ones only
+  -- definitionally, so the pure-tensor lemmas are applied by unification rather than by `rw`.
+  -- First `μ` merges the two pure tensors into `(s * t) ⊗ (φ ⊗ m)`,
+  refine (ModuleCat.comp_apply _ _ _).trans <| (ModuleCat.comp_apply _ _ _).trans <|
+    (congrArg (fun y ↦ Functor.OplaxMonoidal.η (ModuleCat.extendScalars f)
+      ((ModuleCat.extendScalars f).map (ε_ M Mᘁ).hom.f y))
+      (ModuleCat.extendScalars_μ_tmul f Mᘁ.carrier M.carrier s t φ m)).trans ?_
+  -- then the base change of the evaluation sends it to `(s * t) ⊗ (φ m)`, which `η` multiplies out.
+  exact (congrArg (Functor.OplaxMonoidal.η (ModuleCat.extendScalars f))
+    (ModuleCat.ExtendScalars.map_tmul f (ε_ M Mᘁ).hom.f (s * t) _)).trans <|
+    (ModuleCat.extendScalars_η_tmul f (s * t) _).trans <|
+    (mul_comm _ _).trans (congrArg (s * t * f ·) (evaluation_hom_f_tmul M φ m))
 
 end Dual
 
