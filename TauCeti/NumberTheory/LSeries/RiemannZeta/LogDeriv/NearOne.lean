@@ -51,6 +51,7 @@ open Complex DirichletCharacter
 
 namespace TauCeti
 
+
 /-- Away from `s = 1` and the zeros of `ζ`, `ζ′/ζ(s) + (s - 1)⁻¹` is the logarithmic derivative of
 the regularized function `(s - 1) ζ(s)`. -/
 theorem logDeriv_riemannZeta_add_inv_sub_one {s : ℂ} (hs : s ≠ 1) (hζ : riemannZeta s ≠ 0) :
@@ -108,6 +109,12 @@ theorem logDeriv_LFunctionTrivChar₁_one_one :
     deriv_riemannZeta₁_one, div_one]
 
 end DirichletCharacter
+
+/-- The logarithmic derivative of the regularized zeta function at `1` is Euler’s constant. -/
+theorem logDeriv_riemannZeta₁_one :
+    logDeriv riemannZeta₁ 1 = (Real.eulerMascheroniConstant : ℂ) := by
+  simpa only [DirichletCharacter.LFunctionTrivChar₁_one_eq_riemannZeta₁] using
+    DirichletCharacter.logDeriv_LFunctionTrivChar₁_one_one
 
 /-- On a compact subset of the closed half-plane `1 ≤ re s`, the function `ζ′/ζ(s) + (s - 1)⁻¹`
 is bounded away from `s = 1`. -/
