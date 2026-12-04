@@ -183,14 +183,12 @@ apex `x`: the weight `e^{−W}` is positive and the closed face `x + Σ^m_ij` ha
 `H^{q−2}`-measure. -/
 theorem modelInterfaceArea_pos {q : ℕ} (x : simplexTangent (Fin q)) {i j : Fin q} (hij : i ≠ j) :
     0 < modelInterfaceArea q i j x := by
-  have hm : Measurable fun z : simplexTangent (Fin q) =>
-      ENNReal.ofReal (Real.exp (-gaussianWeight (simplexTangent (Fin q)) z)) :=
-    ((contDiff_gaussianWeight (E := simplexTangent (Fin q)) (n := 0)).continuous.neg.rexp
-      ).measurable.ennreal_ofReal
   have hsupp : Function.support (fun z : simplexTangent (Fin q) =>
       ENNReal.ofReal (Real.exp (-gaussianWeight (simplexTangent (Fin q)) z))) = univ :=
     Function.support_eq_univ fun z => by simpa using Real.exp_pos _
-  rw [modelInterfaceArea_def, setLIntegral_pos_iff hm, hsupp, univ_inter]
+  rw [modelInterfaceArea_def,
+    setLIntegral_pos_iff continuous_exp_neg_gaussianWeight.measurable.ennreal_ofReal, hsupp,
+    univ_inter]
   exact euclideanHausdorffMeasure_vadd_modelInterface_pos x hij
 
 end TauCeti
