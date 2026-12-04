@@ -51,26 +51,6 @@ variable {X Y : Scheme.{u}} (f : X ⟶ Y) (E : FiniteLocallyFreeSheaf Y)
 
 open Scheme.Modules
 
-/-- Pullback carries the counit for tensoring with a dual to the corresponding counit for
-the pulled-back pairing. -/
-private theorem pullback_map_tensorLeftAdjunction_counit (T : Y.Modules) :
-    let F := Scheme.Modules.pullback f
-    let D := (dual E).obj
-    letI := exactPairingObjDual E
-    letI := F.mapExactPairing E.obj D
-    δ F D (E.obj ⊗ T) ≫ F.obj D ◁ δ F E.obj T ≫
-        (tensorLeftAdjunction (F.obj E.obj) (F.obj D)).counit.app (F.obj T) =
-      F.map ((tensorLeftAdjunction E.obj D).counit.app T) := by
-  dsimp only
-  simp only [tensorLeftAdjunction_counit_app]
-  -- Reassociate the two tensor comparisons to cancel the pulled-back associator.
-  rw [δ_comp_whiskerLeft_δ_assoc, Iso.hom_inv_id_assoc]
-  -- Expand the transported evaluation and cancel the tensor comparison on the pairing.
-  rw [← comp_whiskerRight_assoc, CategoryTheory.Functor.mapExactPairing_evaluation, δ_μ_assoc]
-  -- Move the image of evaluation through the remaining comparison and apply unit coherence.
-  rw [comp_whiskerRight_assoc, δ_natural_left_assoc, left_unitality_hom]
-  simp only [CategoryTheory.Functor.map_comp]
-
 /-- Pullback after tensoring with the dual of `E` is left adjoint to tensoring with `f^* E`
 and then pushing forward, by transport of the exact pairing. -/
 private def projectionAdjunction :
@@ -117,7 +97,7 @@ private theorem projectionAdjunction_homEquiv_symm (N : X.Modules) :
   change F.obj D ◁ (F.obj E.obj ◁ adj.counit.app N) ≫ t.counit.app N =
     t.counit.app (F.obj (G.obj N)) ≫ adj.counit.app N at h
   rw [whiskerLeft_comp, Category.assoc, h]
-  exact (reassoc_of% pullback_map_tensorLeftAdjunction_counit f E (G.obj N)) _
+  exact ((reassoc_of% F.map_tensorLeftAdjunction_counit_app E.obj D (G.obj N)) _).symm
 
 /-- **The projection formula.** For a finite locally free sheaf `E` on `Y` and any morphism
 `f : X ⟶ Y`, tensoring a direct image with `E` is the direct image of the tensor product with

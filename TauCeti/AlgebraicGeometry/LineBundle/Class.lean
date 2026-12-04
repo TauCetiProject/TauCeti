@@ -176,15 +176,6 @@ noncomputable instance : CommGroup (LineBundleClass X) := by
       inv_mul_cancel := invMulCancel
       mul_comm := mulComm }
 
-/-- If the class of `M` is the class of `L` times `[D]⁻¹ ^ (i + 1)`, tensoring
-with `D` cancels one inverse factor. -/
-lemma mk_tensorProduct_of_mk_eq {D L M : InvertibleSheaf X} {i : ℕ}
-    (hM : mk M = mk L * (mk D)⁻¹ ^ (i + 1)) :
-    mk (M.tensorProduct D) =
-      mk L * (mk D)⁻¹ ^ i := by
-  rw [mk_tensorProduct, hM]
-  group
-
 /-- Tensoring with the dual of the trivial line bundle does not change the class. -/
 lemma mk_tensorProduct_dual_trivial (L : InvertibleSheaf X) :
     mk (InvertibleSheaf.tensorProduct L (InvertibleSheaf.dual (InvertibleSheaf.trivial X))) =

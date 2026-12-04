@@ -68,6 +68,15 @@ variable {X : Scheme.{u}} {I : X.IdealSheafData} {κ : Type u} [Field κ]
 
 namespace IsExceptionalCurveOfFirstKind
 
+/-- If the class of `M` is the class of `L` times `[D]⁻¹ ^ (i + 1)`, tensoring
+with `D` cancels one inverse factor. -/
+private lemma mk_tensorProduct_of_mk_eq {D L M : InvertibleSheaf X} {i : ℕ}
+    (hM : LineBundleClass.mk M = LineBundleClass.mk L * (LineBundleClass.mk D)⁻¹ ^ (i + 1)) :
+    LineBundleClass.mk (M.tensorProduct D) =
+      LineBundleClass.mk L * (LineBundleClass.mk D)⁻¹ ^ i := by
+  rw [LineBundleClass.mk_tensorProduct, hM]
+  group
+
 open LineBundleClass (intersectionNumber intersectionNumber_mk
   intersectionNumber_pullback pullback_mk)
 
@@ -107,7 +116,7 @@ theorem subsingleton_cohomology_one_of_mk_eq {L : InvertibleSheaf X}
     -- restriction of `M` to `E`, of degree `n - i - 1 ≥ -1`.
     have h₁ : Subsingleton (Cohomology (M.obj ⊗ I.sheaf) 1) :=
       (hE.isEffectiveCartier.subsingleton_cohomology_tensor_sheaf_iff M 1).mp
-        (ih (by omega) (LineBundleClass.mk_tensorProduct_of_mk_eq hM))
+        (ih (by omega) (mk_tensorProduct_of_mk_eq hM))
     have h₃ : Subsingleton (Cohomology (M.obj ⊗ I.pushforwardSubscheme) 1) := by
       have h := projectiveLine.subsingleton_cohomology_one_of_iso e
         ((InvertibleSheaf.pullback I.subschemeι).obj M) (by
@@ -139,7 +148,7 @@ theorem surjective_pullbackSectionsLE_of_mk_eq {L : InvertibleSheaf X}
       ((InvertibleSheaf.toFiniteLocallyFree X).obj M)
       ((hE.isEffectiveCartier.subsingleton_cohomology_tensor_sheaf_iff M 1).mp
         (hE.subsingleton_cohomology_one_of_mk_eq e hL hi
-          (LineBundleClass.mk_tensorProduct_of_mk_eq hM)))
+          (mk_tensorProduct_of_mk_eq hM)))
   · intro s
     let N := (InvertibleSheaf.pullback I.subschemeι).obj M
     let P := (InvertibleSheaf.pullback e.hom).obj N
