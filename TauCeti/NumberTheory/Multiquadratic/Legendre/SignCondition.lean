@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.Multiquadratic.Legendre.Density
 public import TauCeti.NumberTheory.Multiquadratic.Galois.SignCondition
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.LinearAlgebra.Dimension.Constructions
+import TauCeti.LinearAlgebra.LinearIndependent.Extend
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.DirichletDensity.Negligible
 import TauCeti.NumberTheory.LegendreSymbol.JacobiSymbol
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
@@ -125,7 +126,8 @@ private theorem exists_maximal_independent [Finite ι] (d : ι → ℤ) (hd : �
       (∀ S : Finset s, S.Nonempty → ¬ IsSquare (∏ i ∈ S, (d i : ℚ))) ∧
       ∀ i, ∃ T : Finset ι, ↑T ⊆ s ∧ IsSquare ((d i : ℚ) * ∏ j ∈ T, (d j : ℚ)) := by
   classical
-  obtain ⟨s, hs, hspan⟩ := exists_linearIndepOn_squareClass_span_eq (ratUnits d hd)
+  obtain ⟨s, hs, hspan⟩ :=
+    exists_linearIndepOn_span_image_eq (K := ZMod 2) fun i ↦ squareClass (ratUnits d hd i)
   let := Fintype.ofFinite s
   refine ⟨s, ?_, fun S hS hsq ↦ ?_, fun i ↦ ?_⟩
   · rw [← hspan, Set.image_eq_range, finrank_span_eq_card hs, Nat.card_eq_fintype_card]

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Multiquadratic.SquareClass.Independence
 import Mathlib.Algebra.Field.ZMod
+import TauCeti.LinearAlgebra.LinearIndependent.Extend
 
 /-!
 # The degree of a multiquadratic field with arbitrary unit radicands
@@ -24,8 +25,6 @@ relations, where each independent relation among the classes halves the degree.
   the span of the classes of a subfamily, its root already lies in the field the subfamily
   generates. This is the converse of square-class descent
   (`TauCeti.Multiquadratic.squareClass_of_sq_mem`).
-* `TauCeti.Multiquadratic.exists_linearIndepOn_squareClass_span_eq`: some square-class
-  independent subfamily spans the classes of all the radicands.
 * `TauCeti.Multiquadratic.exists_linearIndepOn_squareClass_adjoin_eq`: the roots indexed by a
   square-class independent subfamily spanning all the classes already generate the field.
 * `TauCeti.Multiquadratic.finrank_adjoin_range_eq_two_pow_finrank_span_squareClass`:
@@ -94,20 +93,6 @@ theorem mem_adjoin_of_squareClass_mem_span {ι : Type*} {d : ι → Kˣ} {root :
   · exact key huF h
   · exact key (F.neg_mem huF) h
 
-/-- **A square-class independent subfamily spanning all the classes.** Some subfamily `s` of the
-units `d i` has independent square classes, and they span the same subspace of the square-class
-group as the classes of all the `d i`. -/
-theorem exists_linearIndepOn_squareClass_span_eq {ι : Type*} (d : ι → Kˣ) :
-    ∃ s : Set ι, LinearIndepOn (ZMod 2) (fun i => squareClass (d i)) s ∧
-      Submodule.span (ZMod 2) ((fun j => squareClass (d j)) '' s) =
-        Submodule.span (ZMod 2) (Set.range fun i => squareClass (d i)) := by
-  -- Extend the empty family to an independent set `s` of indices whose classes span every class.
-  obtain ⟨s, -, -, hspan, hs⟩ := exists_linearIndepOn_extension
-    (linearIndepOn_empty (ZMod 2) fun i => squareClass (d i)) (Set.empty_subset Set.univ)
-  refine ⟨s, hs, le_antisymm (Submodule.span_mono (Set.image_subset_range _ _)) ?_⟩
-  rw [← Set.image_univ]
-  exact Submodule.span_le.2 hspan
-
 /-- **A square-class independent subfamily generates the multiquadratic field.** Some subfamily
 `s` of the radicands has independent square classes spanning the classes of all the radicands, and
 the roots indexed by `s` alone generate `K(rootᵢ : i)`. -/
@@ -118,7 +103,8 @@ theorem exists_linearIndepOn_squareClass_adjoin_eq {ι : Type*} {d : ι → Kˣ}
         Submodule.span (ZMod 2) (Set.range fun i => squareClass (d i)) ∧
       IntermediateField.adjoin K (Set.range root) =
         IntermediateField.adjoin K (Set.range fun j : s => root j) := by
-  obtain ⟨s, hs, hspan⟩ := exists_linearIndepOn_squareClass_span_eq d
+  obtain ⟨s, hs, hspan⟩ :=
+    exists_linearIndepOn_span_image_eq (K := ZMod 2) fun i => squareClass (d i)
   refine ⟨s, hs, hspan, le_antisymm (IntermediateField.adjoin_le_iff.mpr ?_)
     (IntermediateField.adjoin_le_iff.mpr ?_)⟩
   · rintro _ ⟨i, rfl⟩
