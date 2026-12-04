@@ -6,14 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-public import TauCeti.Geometry.Sphere.LinearIsometry
 
 /-!
 # Euclidean unit spheres
 
 `unitSphere` uses Mathlib’s `Metric.sphere` in `EuclideanSpace` so that its subtype inherits
-the subspace topology. `mem_unitSphere_iff` characterizes its points by their norm, and
-`LinearIsometry.image_unitSphere` gives invariance under orthogonal linear maps.
+the subspace topology. `mem_unitSphere_iff` characterizes its points by their norm.
 -/
 
 public section
@@ -31,10 +29,3 @@ theorem mem_unitSphere_iff {s : ℕ} {x : EuclideanSpace ℝ (Fin (s + 1))} :
   mem_sphere_zero_iff_norm
 
 end TauCeti
-
-/-- A linear isometry of the ambient Euclidean space maps `TauCeti.unitSphere s` onto itself.
-The simp rule is `LinearIsometry.image_sphere_zero`. -/
-theorem LinearIsometry.image_unitSphere {s : ℕ}
-    (f : EuclideanSpace ℝ (Fin (s + 1)) →ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (s + 1))) :
-    f '' TauCeti.unitSphere s = TauCeti.unitSphere s :=
-  f.image_sphere_zero 1
