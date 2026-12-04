@@ -250,6 +250,26 @@ theorem simple_mem_parabolic_of_isReduced {J : Set B} :
     · exact hsa
     · exact ih hredω hωmem i hi
 
+/-- If lengths add, a product belongs to a standard parabolic subgroup exactly when both
+factors do. This expresses that every subword of a reduced parabolic word is parabolic. -/
+theorem mul_mem_parabolic_iff_of_length_eq_add {J : Set B} {u v : W}
+    (h : cs.length (u * v) = cs.length u + cs.length v) :
+    u * v ∈ cs.parabolic J ↔ u ∈ cs.parabolic J ∧ v ∈ cs.parabolic J := by
+  refine ⟨fun huv ↦ ?_, fun huv ↦ mul_mem huv.1 huv.2⟩
+  obtain ⟨α, hα, rfl⟩ := cs.exists_isReduced u
+  obtain ⟨β, hβ, rfl⟩ := cs.exists_isReduced v
+  have hab : cs.IsReduced (α ++ β) := by
+    rw [IsReduced, cs.wordProd_append, h, hα.eq, hβ.eq, List.length_append]
+  have hall := cs.simple_mem_parabolic_of_isReduced (α ++ β) hab
+    (by rwa [cs.wordProd_append])
+  have hprod (ω : List B) (hω : ∀ i ∈ ω, cs.simple i ∈ cs.parabolic J) :
+      cs.wordProd ω ∈ cs.parabolic J := by
+    exact list_prod_mem fun x hx ↦ by
+      obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hx
+      exact hω i hi
+  exact ⟨hprod α fun i hi ↦ hall i (List.mem_append_left _ hi),
+    hprod β fun i hi ↦ hall i (List.mem_append_right _ hi)⟩
+
 /-- Every element `v ≠ 1` of `cs.parabolic J` has a right descent `i` with `i ∈ J`. This refines
 `CoxeterSystem.exists_rightDescent_of_ne_one`, which gives no control over the index. -/
 theorem exists_rightDescent_mem_of_mem_parabolic_of_ne_one {J : Set B} {v : W}
