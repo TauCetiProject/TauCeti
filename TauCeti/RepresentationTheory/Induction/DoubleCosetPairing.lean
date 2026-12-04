@@ -33,10 +33,15 @@ twisted Burnside lemma
 `|G|⁻¹ ∑ g, f(g) · |X^g| = ∑ ω ∈ X / G, |G_ω|⁻¹ ∑ h ∈ G_ω, f(h)`,
 
 a sum over the orbits of the averages of `f` over the point stabilizers. For the character of a
-representation `V` each average is the dimension of the stabilizer invariants `V^{G_ω}`, and for
-`X = G ⧸ H` there is one orbit, with stabilizer `H`: the multiplicity pairing of `V` with
-`k[G ⧸ H] ≅ Ind_H^G 1` is `dim V^H`, which is Frobenius reciprocity for permutation
-representations in character form.
+representation `V` each average is the dimension of the stabilizer invariants `V^{G_ω}`, cast into
+`k`, and for `X = G ⧸ H` there is one orbit, with stabilizer `H`: the pairing of the character of
+`V` with that of `k[G ⧸ H] ≅ Ind_H^G 1` is `dim V^H`, which is Frobenius reciprocity for
+permutation representations in character form.
+
+These values are dimensions of invariants, equivalently of `Hom_G(k[X], V)`, and not
+multiplicities in general. For a simple `V` the dimension of `Hom_G(k[X], V)` is the multiplicity
+of `V` in the semisimple `k[X]` times `dim_k End_G(V)`, so it is the multiplicity only when
+`End_G(V) = k`, for instance over an algebraically closed field.
 
 ## Main statements
 
@@ -178,12 +183,15 @@ theorem characterPairing_ofMulAction_eq_sum_stabilizer (X : Type w) [MulAction G
       (sum_stabilizer_smul (ClassFunction.mem_iff.mp f.property))]
 
 open scoped Classical in
-/-- **Multiplicities in a permutation representation.** For a finite group `G` whose order is
-invertible in `k`, the pairing of the character of a finite-dimensional representation `V` with the
-permutation character of a finite `G`-set `X` is the sum, over the orbits `ω` of `G` on `X`, of the
-dimensions of the invariants of the stabilizers `G_ω` in `V`. This is
+/-- **Stabilizer invariants and the permutation character.** For a finite group `G` whose order
+is invertible in `k`, the pairing of the character of a finite-dimensional representation `V` with
+the permutation character of a finite `G`-set `X` is the sum, over the orbits `ω` of `G` on `X`, of
+the dimensions of the invariants of the stabilizers `G_ω` in `V`, cast into `k`. This is
 `TauCeti.characterPairing_ofMulAction_eq_sum_stabilizer` with each stabilizer average of the
-character read as a dimension of invariants. -/
+character read as a dimension of invariants.
+
+For a simple `V` the value is the multiplicity of `V` in `k[X]` times `dim_k End_G(V)`, cast into
+`k`; it is the multiplicity itself only when `End_G(V) = k`. -/
 theorem characterPairing_ofMulAction_eq_sum_finrank_invariants (X : Type w) [MulAction G X]
     [Fintype X] (hG : IsUnit (Nat.card G : k)) {V : Type*} [AddCommGroup V] [Module k V]
     [FiniteDimensional k V] (ρ : Representation k G V) :
@@ -216,10 +224,13 @@ theorem characterPairing_ofMulAction_quotient_eq_inv_card_mul_sum (H : Subgroup 
     sum_card_fixedBy_quotient_nsmul H (ClassFunction.mem_iff.mp f.property), nsmul_eq_mul,
     ← mul_assoc, inv_natCard_mul_index H hG]
 
-/-- **Multiplicities in a coset permutation representation.** For a finite group `G` whose order is
-invertible in `k`, a subgroup `H` and a finite-dimensional representation `V`, the pairing of the
-character of `V` with the permutation character of `G ⧸ H` is the dimension of the `H`-invariants
-of `V`. -/
+/-- **Frobenius reciprocity for a coset permutation character.** For a finite group `G` whose
+order is invertible in `k`, a subgroup `H` and a finite-dimensional representation `V`, the pairing
+of the character of `V` with the permutation character of `G ⧸ H` is the dimension of the
+`H`-invariants of `V`, cast into `k`.
+
+For a simple `V` this is the multiplicity of `V` in `k[G ⧸ H]` times `dim_k End_G(V)`, cast into
+`k`; it is the multiplicity itself only when `End_G(V) = k`. -/
 theorem characterPairing_ofMulAction_quotient_eq_finrank_invariants (H : Subgroup G)
     (hG : IsUnit (Nat.card G : k)) {V : Type*} [AddCommGroup V] [Module k V]
     [FiniteDimensional k V] (ρ : Representation k G V) :
