@@ -417,9 +417,11 @@ theorem hasRIP_of_forall_norm_transpose_mul_sub_one_le {A : Matrix m ι ℝ} {s 
       ‖(A.submatrix id (Subtype.val : T → ι))ᵀ * A.submatrix id (Subtype.val : T → ι) - 1‖ ≤ δ) :
     A.HasRIP s δ := by
   intro x hx
-  have hT := h _ hx
-  have hle := (A.abs_norm_toEuclideanLin_sq_sub_norm_sq_le _
-    (x := x) fun j hj ↦ by simpa using hj).trans (mul_le_mul_of_nonneg_right hT (sq_nonneg _))
+  -- The support `T` of `x` has `hammingNorm x` elements, and `x` vanishes off it.
+  set T : Finset ι := {j | x j ≠ 0}
+  have hT := h T (by simpa [hammingNorm, T] using hx)
+  have hle := (A.abs_norm_toEuclideanLin_sq_sub_norm_sq_le T
+    (x := x) fun j hj ↦ by simpa [T] using hj).trans (mul_le_mul_of_nonneg_right hT (sq_nonneg _))
   rw [abs_le] at hle
   constructor <;> linarith [hle.1, hle.2]
 
