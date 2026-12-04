@@ -73,12 +73,13 @@ theorem blockDiagonal_kronecker_mulVec {m m' n n' : Type*} [Fintype m'] [Fintype
 `(P * (blockDiagonal u ⊗ₖ A)) * ((blockDiagonal u' ⊗ₖ A') * S)` cancels the block-diagonal
 factors and sums the `(A * A')`-pairings of the rows of `P` with the columns of `S` across all
 `x : m × o`. -/
-theorem mul_blockDiagonal_kronecker_mul_apply {m m' n n' E E' : Type*} [Fintype m] [DecidableEq m]
-    [Fintype m'] [Fintype o] [Fintype n] [Fintype n'] {u : o → Matrix m m' R}
-    {u' : o → Matrix m' m R} (hu : ∀ k, u k * u' k = 1) (A : Matrix n n' R) (A' : Matrix n' n R)
-    (P : Matrix E ((m × o) × n) R) (S : Matrix ((m × o) × n) E' R) (i : E) (j : E') :
+theorem mul_blockDiagonal_kronecker_mul_apply {m m' n n' n'' E E' : Type*} [Fintype m]
+    [DecidableEq m] [Fintype m'] [Fintype o] [Fintype n] [Fintype n'] [Fintype n'']
+    {u : o → Matrix m m' R} {u' : o → Matrix m' m R} (hu : ∀ k, u k * u' k = 1)
+    (A : Matrix n n' R) (A' : Matrix n' n'' R) (P : Matrix E ((m × o) × n) R)
+    (S : Matrix ((m × o) × n'') E' R) (i : E) (j : E') :
     ((P * (blockDiagonal u ⊗ₖ A)) * ((blockDiagonal u' ⊗ₖ A') * S)) i j =
-      ∑ x : m × o, (fun l : n ↦ P i (x, l)) ⬝ᵥ ((A * A') *ᵥ fun l : n ↦ S (x, l) j) := by
+      ∑ x : m × o, (fun l : n ↦ P i (x, l)) ⬝ᵥ ((A * A') *ᵥ fun l : n'' ↦ S (x, l) j) := by
   have hprod : (P * (blockDiagonal u ⊗ₖ A)) * ((blockDiagonal u' ⊗ₖ A') * S) =
       P * (((1 : Matrix (m × o) (m × o) R) ⊗ₖ (A * A')) * S) := by
     rw [Matrix.mul_assoc, ← Matrix.mul_assoc (blockDiagonal u ⊗ₖ A),
