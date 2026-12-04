@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Frobenius.Hypersurface
 public import TauCeti.RingTheory.MvPolynomial.Quotient.Root.Trace
 import Mathlib.RingTheory.RegularLocalRing.Polynomial
+import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 import TauCeti.Algebra.Homology.Ext.Basic
 
 /-!
@@ -47,24 +48,21 @@ Frobenius, as an object of `ModuleCat`. -/
 noncomputable def rootModuleIso (m : ℕ) :
     rootModule (p := p) (σ := σ) m ≅
       (ModuleCat.restrictScalars (iterateFrobenius A p m)).obj (ModuleCat.of A A) :=
-  (LinearEquiv.toModuleIso <| AddEquiv.toLinearEquiv
-    (M := (ModuleCat.restrictScalars (iterateFrobenius A p m)).obj (ModuleCat.of A A))
-    (toRoot m) fun a b ↦
-      (congrArg (toRoot m) ((ModuleCat.restrictScalars.smul_def (M := ModuleCat.of A A) _ a b).trans
-        (by rw [iterateFrobenius_def, smul_eq_mul]))).trans (smul_toRoot m a b).symm).symm
+  (RingHom.restrictScalarsIsoOfAddEquiv (iterateFrobenius A p m) (Z := ModuleCat.of A A)
+    (toRoot m) fun b z ↦ by rw [smul_toRoot, iterateFrobenius_def, smul_eq_mul]).symm
 
 /-- The isomorphism `rootModuleIso` sends a root-stage element to its underlying quotient
 class. -/
 @[simp]
 theorem rootModuleIso_hom_toRoot (m : ℕ) (a : A) :
     (rootModuleIso (p := p) (σ := σ) m).hom (toRoot m a) = a :=
-  (toRoot m).symm_apply_apply a
+  (RingHom.restrictScalarsIsoOfAddEquiv_inv_apply _ _ _ _).trans ((toRoot m).symm_apply_apply a)
 
 /-- The inverse of `rootModuleIso` regards a quotient class as a root-stage element. -/
 @[simp]
 theorem rootModuleIso_inv_apply (m : ℕ) (a : A) :
     (rootModuleIso (p := p) (σ := σ) m).inv a = toRoot m a :=
-  (rfl)
+  RingHom.restrictScalarsIsoOfAddEquiv_hom_apply _ _ _ _
 
 /-- All positive Ext groups from a root stage of the normal-crossing hypersurface into a
 projective module vanish. With target the hypersurface ring itself, this is the vanishing of
