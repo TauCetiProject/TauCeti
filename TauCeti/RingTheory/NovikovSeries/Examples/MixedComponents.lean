@@ -122,8 +122,8 @@ theorem freeDeck_def : freeDeck = single (1, 0) 1 :=
 /-- The deck monomial `g` of the torsion factor squares to `1`. -/
 @[simp]
 theorem torsionDeck_mul_torsionDeck : torsionDeck * torsionDeck = 1 := by
-  rw [torsionDeck_def, single_mul_single, mul_one]
-  rfl
+  rw [torsionDeck_def, single_mul_single, mul_one,
+    show ((0, 1) + (0, 1) : ℤ × ZMod 2) = 0 by decide, single_zero_one]
 
 /-- The sign character `(n, ε) ↦ s ^ ε` of `ℤ × ℤ/2`, for a sign `s`. -/
 private def sign (s : ℤˣ) : Multiplicative (ℤ × ZMod 2) →* ℤ :=
@@ -187,10 +187,6 @@ theorem character_freeDeck (s : ℤˣ) : character s freeDeck = HahnSeries.singl
   ext n
   rw [coeff_character, HahnSeries.coeff_single]
   by_cases hn : n = 1 <;> simp [freeDeck, hn]
-
-private theorem two_ne_zero_laurentSeries : (2 : ℚ⸨X⸩) ≠ 0 := by
-  rw [← map_ofNat (algebraMap ℚ ℚ⸨X⸩) 2]
-  exact (map_ne_zero _).2 two_ne_zero
 
 /-- If `χ_s a = 0`, then `a (1 + s g) = 0`: the coefficients of `a (1 + s g)` at `(n, 0)` and
 `(n, 1)` are `a(n, 0) + s a(n, 1)` and `s` times it. -/
@@ -289,8 +285,8 @@ theorem nontrivial_maximalSpectrum :
     algebraMap (NovikovSeries ℤ (ℤ × ZMod 2) period) _ (1 + torsionDeck) ∈ m.asIdeal) h
   simp only [kerFractionCharacter, RingHom.mem_ker, fractionCharacter_algebraMap, map_add,
     character_torsionDeck] at h'
+  have : CharZero ℚ⸨X⸩ := HahnSeries.charZero
   norm_num at h'
-  exact two_ne_zero_laurentSeries h'
 
 /-- The components of the componentwise inverse of an element of the Novikov ring are the inverses
 of its components: `χ_s (a⁺) = (χ_s a)⁻¹`, which is `0` when `χ_s a = 0`. -/
@@ -345,11 +341,12 @@ theorem gradedMatrixTorsionClass_mixedDifferential_ne_zero :
       0 := by
   rw [gradedMatrixTorsionClass_elementary, Ne, TauCeti.TorsionClass.mk_eq_zero_iff]
   intro h
+  have : CharZero ℚ⸨X⸩ := HahnSeries.charZero
   have := congrArg (fractionCharacter 1) h
-  rw [fractionCharacter_componentwiseInv, map_zero, character_one_mixedDifferential, inv_eq_zero,
-    mul_eq_zero, sub_eq_zero] at this
+  simp only [fractionCharacter_componentwiseInv, character_one_mixedDifferential, map_zero,
+    inv_eq_zero, mul_eq_zero, sub_eq_zero] at this
   rcases this with h | h
-  · exact two_ne_zero_laurentSeries h
+  · exact two_ne_zero h
   · simpa using congrArg (HahnSeries.coeff · 0) h
 
 /-- The torsion of the elementary complex with differential `(1 + g) (1 - t)` is not a unit. -/
