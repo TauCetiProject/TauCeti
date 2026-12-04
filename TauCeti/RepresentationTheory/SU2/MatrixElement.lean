@@ -9,7 +9,6 @@ public import TauCeti.RepresentationTheory.Continuous.MatrixCoefficient
 public import TauCeti.RepresentationTheory.SU2.Adjoint
 public import TauCeti.RepresentationTheory.SU2.UnitaryModel
 import TauCeti.Algebra.Polynomial.Binomial
-import TauCeti.LinearAlgebra.SymmetricPower.Lift
 
 /-!
 # Matrix elements of the irreducible representations of `SU(2)`
@@ -43,8 +42,9 @@ it is multiplicative and unitary as a matrix function of `g`, the centre `{±1}`
 * `TauCeti.SU2.matrixElement_torusExp`: the torus element `diag(e^{iθ}, e^{-iθ})` has the diagonal
   matrix `diag(e^{2imθ})`.
 * `TauCeti.SU2.matrixElement_torusExp_pi_mul`: `torusExp π = -1` acts by `(-1)^d`.
-* `TauCeti.SU2.exists_unitaryModel_eq_comp_toSO3`: for even `d` there is a continuous unitary
-  representation `ρ` of `SO(3)` with `ρ (toSO3 g) = T(g)`.
+* `TauCeti.SU2.exists_unitaryModel_eq_comp_pauliRotation`: for even `d` there is a continuous
+  unitary representation `ρ` of `SO(3)` with
+  `ρ ⟨pauliRotation (Submonoid.inclusion specialUnitaryGroup_le_unitaryGroup g), hg⟩ = T(g)`.
 
 ## References
 
@@ -127,82 +127,17 @@ theorem entrySum_def (d i j : ℕ) (A : Matrix (Fin 2) (Fin 2) ℂ) :
       else 0 :=
   (rfl)
 
-/-- The linear polynomial `v₁ + v₀ X` of a vector `v` of `ℂ²`: the binary form `v₀ z₁ + v₁ z₂`
-dehomogenized at `z₂ = 1`. -/
-private noncomputable def fromVector : (Fin 2 → ℂ) →ₗ[ℂ] ℂ[X] where
-  toFun v := C (v 1) + C (v 0) * X
-  map_add' v w := by simp only [Pi.add_apply, map_add, add_mul]; abel
-  map_smul' r v := by
-    simp only [Pi.smul_apply, smul_eq_mul, map_mul, RingHom.id_apply, Algebra.smul_def,
-      Polynomial.algebraMap_eq, mul_add]
-    rw [mul_assoc]
-
-/-- The product of the linear polynomials of `d` vectors, as a multilinear map. -/
-private noncomputable def multilinear (d : ℕ) :
-    MultilinearMap (RingHom.id ℂ) (fun _ : Fin d ↦ Fin 2 → ℂ) ℂ[X] :=
-  (MultilinearMap.mkPiAlgebra ℂ (Fin d) ℂ[X]).compLinearMap fun _ ↦ fromVector
-
-/-- A symmetric tensor of `Symᵈ(ℂ²)` read as a polynomial of degree at most `d`. -/
-private noncomputable def fromTensor (d : ℕ) : Sym[ℂ]^d(Fin 2 → ℂ) →ₗ[ℂ] ℂ[X] :=
-  SymmetricPower.lift (multilinear d) fun σ ↦ by
-    refine MultilinearMap.ext fun v ↦ ?_
-    simpa only [MultilinearMap.domDomCongr_apply, multilinear, MultilinearMap.compLinearMap_apply,
-      MultilinearMap.mkPiAlgebra_apply] using Equiv.prod_comp σ (fun i ↦ fromVector (v i))
-
-/-- The image of a weight vector under a linear map is a product of two powers of linear
-polynomials. -/
-private theorem fromTensor_symmetricPower (d : ℕ) (i : Fin (d + 1))
-    (F : (Fin 2 → ℂ) →ₗ[ℂ] (Fin 2 → ℂ)) :
-    fromTensor d (SymmetricPower.map F (weightBasis d i)) =
-      fromVector (F (Pi.basisFun ℂ (Fin 2) 0)) ^ (i : ℕ) *
-        fromVector (F (Pi.basisFun ℂ (Fin 2) 1)) ^ (d - (i : ℕ)) := by
-  classical
-  obtain ⟨f, hf⟩ := Sym.ofFn_surjective ((symFinTwoEquiv d).symm i)
-  rw [weightBasis_apply, ← hf, Module.Basis.symmetricPower_apply,
-    SymmetricPower.tprodOfSym_ofFn, SymmetricPower.map_tprod, fromTensor,
-    SymmetricPower.lift_tprod]
-  simp only [multilinear, MultilinearMap.compLinearMap_apply, MultilinearMap.mkPiAlgebra_apply]
-  rw [← List.prod_ofFn]
-  have hvalues := congrArg (fun s : Sym (Fin 2) d ↦ (s : Multiset (Fin 2))) hf
-  rw [Sym.coe_ofFn, coe_symFinTwoEquiv_symm_apply] at hvalues
-  have hproducts := congrArg
-    (fun s : Multiset (Fin 2) ↦ (s.map fun k ↦ fromVector (F (Pi.basisFun ℂ _ k))).prod)
-    hvalues
-  simpa only [Multiset.map_coe, List.map_ofFn, Function.comp_def, Multiset.prod_coe,
-    Multiset.map_add, Multiset.prod_add, Multiset.map_replicate, Multiset.prod_replicate] using
-    hproducts
-
-/-- The `i`-th weight vector is the polynomial `X ^ i`. -/
-private theorem fromTensor_weightBasis (d : ℕ) (i : Fin (d + 1)) :
-    fromTensor d (weightBasis d i) = X ^ (i : ℕ) := by
-  simpa [fromVector, Pi.single_apply] using fromTensor_symmetricPower d i LinearMap.id
-
-/-- The `i`-th coefficient of the polynomial of a symmetric tensor is its `i`-th weight
-coordinate. -/
-private theorem coeff_fromTensor (d : ℕ) (v : Sym[ℂ]^d(Fin 2 → ℂ)) (i : Fin (d + 1)) :
-    (fromTensor d v).coeff i = weightEquiv d v i := by
-  have h : (lcoeff ℂ i).comp (fromTensor d) =
-      (EuclideanSpace.proj i).toLinearMap.comp (weightEquiv d).toLinearMap := by
-    refine (weightBasis d).ext fun k ↦ ?_
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, ContinuousLinearMap.coe_coe]
-    rw [weightEquiv_weightBasis, lcoeff_apply, fromTensor_weightBasis, coeff_X_pow]
-    simp [Fin.ext_iff]
+/-- Dehomogenizing the binary form at `z₂ = 1` recovers the weight coordinates. -/
+private theorem coeff_toForm (d : ℕ) (v : EuclideanSpace ℂ (Fin (d + 1)))
+    (i : Fin (d + 1)) :
+    (MvPolynomial.aeval ![X, 1] (toForm d v)).coeff i = v i := by
+  have h : (lcoeff ℂ i).comp
+      ((MvPolynomial.aeval ![X, 1]).toLinearMap.comp (toForm d)) =
+      (EuclideanSpace.proj i).toLinearMap := by
+    refine (EuclideanSpace.basisFun _ ℂ).toBasis.ext fun k ↦ ?_
+    simp [toForm_single, polynomialMonomial_of_le (Nat.sub_le d k),
+      Nat.sub_sub_self (Nat.le_of_lt_succ k.isLt), Fin.ext_iff]
   exact DFunLike.congr_fun h v
-
-/-- `g` acts on the weight vector `z₁^j z₂^{d-j}` by substituting its columns. -/
-private theorem fromTensor_symPower_weightBasis (d : ℕ) (g : SU2) (j : Fin (d + 1)) :
-    fromTensor d (symPower d g (weightBasis d j)) =
-      (C ((g : Matrix (Fin 2) (Fin 2) ℂ) 1 0) + C ((g : Matrix (Fin 2) (Fin 2) ℂ) 0 0) * X) ^
-          (j : ℕ) *
-        (C ((g : Matrix (Fin 2) (Fin 2) ℂ) 1 1) + C ((g : Matrix (Fin 2) (Fin 2) ℂ) 0 1) * X) ^
-          (d - (j : ℕ)) := by
-  have hmap : symPower d g = SymmetricPower.map (g : Matrix (Fin 2) (Fin 2) ℂ).mulVecLin := by
-    have hstd : stdRep ℂ 2 (toGL g) = (g : Matrix (Fin 2) (Fin 2) ℂ).mulVecLin :=
-      LinearMap.ext fun v ↦ by rw [stdRep_apply_apply, coe_toGL, Matrix.mulVecLin_apply]
-    rw [symPower_apply, symPowerRep, Representation.symmetricPower_apply, hstd]
-  rw [hmap, fromTensor_symmetricPower]
-  simp only [fromVector, LinearMap.coe_mk, AddHom.coe_mk, Matrix.mulVecLin_apply,
-    Pi.basisFun_apply, Matrix.mulVec_single_one, Matrix.col_apply]
 
 /-- The matrix element is a rescaled coefficient of the product of two powers of linear
 polynomials. -/
@@ -212,10 +147,21 @@ private theorem matrixElement_eq_coeff (d : ℕ) (i j : Fin (d + 1)) (g : SU2) :
           (j : ℕ) *
         (C ((g : Matrix (Fin 2) (Fin 2) ℂ) 1 1) + C ((g : Matrix (Fin 2) (Fin 2) ℂ) 0 1) * X) ^
           (d - (j : ℕ))).coeff i) := by
+  have hform :
+      MvPolynomial.aeval ![X, 1]
+          (toForm d (symPowerModel d g (EuclideanSpace.single j 1))) =
+        (C ((g : Matrix (Fin 2) (Fin 2) ℂ) 1 0) +
+          C ((g : Matrix (Fin 2) (Fin 2) ℂ) 0 0) * X) ^ (j : ℕ) *
+        (C ((g : Matrix (Fin 2) (Fin 2) ℂ) 1 1) +
+          C ((g : Matrix (Fin 2) (Fin 2) ℂ) 0 1) * X) ^ (d - (j : ℕ)) := by
+    rw [toForm_symPowerModel, toForm_single,
+      polynomialMonomial_of_le (Nat.sub_le d j)]
+    simp [polynomialAction_X, Fin.sum_univ_two,
+      Nat.sub_sub_self (Nat.le_of_lt_succ j.isLt), add_comm]
   rw [matrixElement_eq_apply, unitaryModel_apply, monomialScale_symm_single, map_smul,
-    symPowerModel_apply, weightEquiv_symm_single, monomialScale_apply, PiLp.smul_apply,
-    smul_eq_mul, ← coeff_fromTensor, fromTensor_symPower_weightBasis, Complex.ofReal_div,
-    div_eq_mul_inv, mul_assoc]
+    monomialScale_apply, ← coeff_toForm]
+  simp only [map_smul, AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul, hform, Complex.ofReal_div]
+  ring
 
 /-- The ratio of monomial norms combines with two binomial coefficients into the factorial
 coefficient of `entrySum`. -/
@@ -308,6 +254,7 @@ theorem matrixElement_spinHalf (i j : Fin 2) (g : SU2) :
 /-! ### The group law, unitarity and the centre -/
 
 /-- The matrix elements of the identity form the identity matrix. -/
+@[simp]
 theorem matrixElement_one (d : ℕ) (i j : Fin (d + 1)) :
     matrixElement d i j 1 = if i = j then 1 else 0 := by
   simp [matrixElement, EuclideanSpace.inner_single_left]
@@ -361,36 +308,11 @@ theorem matrixElement_torusExp (d : ℕ) (i k : Fin (d + 1)) (θ : ℝ) :
     simp
   · simp [h]
 
-/-- `e^{2imπ} = (-1)^d` for the magnetic quantum number `m = i - d / 2`. -/
-private theorem exp_two_mul_magneticWeight_mul_pi (d : ℕ) (i : Fin (d + 1)) :
-    Complex.exp (2 * magneticWeight d i * π * Complex.I) = (-1) ^ d := by
-  have h : (2 * magneticWeight d i * π * Complex.I : ℂ) =
-      (i : ℕ) * (2 * π * Complex.I) - d * (π * Complex.I) := by
-    rw [magneticWeight_def]
-    push_cast
-    ring
-  rw [h, Complex.exp_sub, Complex.exp_natCast_mul, Complex.exp_two_pi_mul_I, one_pow,
-    Complex.exp_natCast_mul, Complex.exp_pi_mul_I, one_div, ← inv_pow, inv_neg_one]
-
 /-- **The centre.** `torusExp π = -1` acts by `(-1)^d`. -/
 theorem matrixElement_torusExp_pi_mul (d : ℕ) (i j : Fin (d + 1)) (g : SU2) :
     matrixElement d i j (torusExp π * g) = (-1) ^ d * matrixElement d i j g := by
   simp only [matrixElement_mul, matrixElement_torusExp, ite_mul, zero_mul,
     Finset.sum_ite_eq, Finset.mem_univ, ite_true, exp_two_mul_magneticWeight_mul_pi]
-
-/-- `torusExp π = diag(e^{iπ}, e^{-iπ})` is the matrix `-1`. -/
-theorem coe_torusExp_pi : (torusExp π : Matrix (Fin 2) (Fin 2) ℂ) = -1 := by
-  rw [coe_torusExp]
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [Complex.exp_neg, Complex.exp_pi_mul_I]
-
-/-- `torusExp π = -1` acts on the unitary model of spin `d / 2` as the scalar `(-1)^d`. -/
-theorem unitaryModel_torusExp_pi (d : ℕ) :
-    unitaryModel d (torusExp π) = ((-1 : ℂ) ^ d) • ContinuousLinearMap.id ℂ _ := by
-  refine ContinuousLinearMap.coe_injective ((EuclideanSpace.basisFun _ ℂ).toBasis.ext fun k ↦ ?_)
-  simp only [OrthonormalBasis.coe_toBasis, EuclideanSpace.basisFun_apply,
-    ContinuousLinearMap.coe_coe, smul_apply, ContinuousLinearMap.id_apply,
-    unitaryModel_torusExp_single, exp_two_mul_magneticWeight_mul_pi]
 
 /-- **The representations of SO(3).** For even `d` the unitary model factors through the double
 cover `TauCeti.SU2.toSO3`, whose matrix is `TauCeti.pauliRotation`: there is a continuous unitary
@@ -409,7 +331,7 @@ theorem exists_unitaryModel_eq_comp_pauliRotation (d : ℕ) (hd : Even d) :
     · rw [show g = 1 from Subtype.ext h, map_one]
     · rw [show g = torusExp π from Subtype.ext (h.trans coe_torusExp_pi.symm),
         ContRepresentation.toMonoidHom_apply, unitaryModel_torusExp_pi, hd.neg_one_pow, one_smul]
-      rfl
+      rw [ContinuousLinearMap.one_def]
   let φ := QuotientGroup.lift toSO3.ker (unitaryModel d).toMonoidHom hker
   let ρ : ContRepresentation ℂ (Matrix.specialOrthogonalGroup (Fin 3) ℝ)
       (EuclideanSpace ℂ (Fin (d + 1))) :=
@@ -417,7 +339,16 @@ theorem exists_unitaryModel_eq_comp_pauliRotation (d : ℕ) (hd : Even d) :
   have hρ : ∀ g : SU2, ρ (toSO3 g) = unitaryModel d g := fun g ↦ by
     have hmk : quotientKerToSO3.symm (toSO3 g) = (g : SU2 ⧸ toSO3.ker) := by
       rw [ContinuousMulEquiv.symm_apply_eq, quotientKerToSO3_mk]
-    exact congrArg φ hmk
+    -- `ofMonoidHom` is the structure constructor; reduce only this wrapper and composition.
+    rw [← ContRepresentation.toMonoidHom_apply]
+    dsimp only [ρ, MonoidHom.comp_apply]
+    simp only [MulEquiv.coe_toMonoidHom, ContinuousMulEquiv.toMulEquiv_eq_coe,
+      MulEquiv.coe_toMulEquiv]
+    rw [hmk]
+    simpa only [ContRepresentation.toMonoidHom_apply] using
+      (QuotientGroup.lift_mk toSO3.ker hker g)
+  -- The quotient criterion precomposes `φ` with `mk`; `lift_mk` identifies this with
+  -- the original representation. The constructor for `ρ` similarly preserves composition.
   have hφ : Continuous φ :=
     (QuotientGroup.isQuotientMap_mk _).continuous_iff.2 (continuous_unitaryModel d)
   refine ⟨ρ, hφ.comp quotientKerToSO3.symm.continuous,

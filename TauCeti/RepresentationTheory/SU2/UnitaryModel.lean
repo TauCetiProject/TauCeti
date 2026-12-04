@@ -8,6 +8,8 @@ module
 public import TauCeti.RepresentationTheory.Compact.PeterWeyl
 public import TauCeti.RepresentationTheory.Continuous.Transport
 public import TauCeti.RepresentationTheory.SU2.Exhaustion
+public import TauCeti.RingTheory.MvPolynomial.BinaryMonomial
+public import TauCeti.RingTheory.MvPolynomial.LinearSubst
 import TauCeti.RepresentationTheory.ClassicalGroups.SymmetricPower.Form
 import TauCeti.RepresentationTheory.Continuous.Unitary.Equivalence
 import TauCeti.RepresentationTheory.SU2.Polynomial
@@ -140,7 +142,7 @@ theorem monomialScale_symm_single (i : Fin (d + 1)) (a : ℂ) :
 
 /-- The model space read as binary forms of degree `d`: the `i`-th standard vector is the monomial
 `z₁^i z₂^{d-i}`. -/
-private noncomputable def toForm :
+noncomputable def toForm :
     EuclideanSpace ℂ (Fin (d + 1)) →ₗ[ℂ] MvPolynomial (Fin 2) ℂ :=
   (homogeneousSubmodule (Fin 2) ℂ d).subtype ∘ₗ
     (symPowerRepEquivPolynomialRep ℂ 2 d).toLinearEquiv.toLinearMap ∘ₗ
@@ -149,7 +151,7 @@ private noncomputable def toForm :
 /-- The `i`-th weight vector is the monomial `z₁^i z₂^{d-i}`, which is
 `TauCeti.polynomialMonomial ℂ d (d - i)` in the convention `x ^ (d - j) * y ^ j` of that
 declaration. -/
-private theorem toForm_single (i : Fin (d + 1)) :
+theorem toForm_single (i : Fin (d + 1)) :
     toForm d (EuclideanSpace.single i 1) = polynomialMonomial ℂ d (d - i) := by
   have hs : Sym.ofFn (fun l : Fin d ↦ if (l : ℕ) < d - (d - i) then (0 : Fin 2) else 1) =
       (symFinTwoEquiv d).symm i := by
@@ -163,7 +165,7 @@ private theorem toForm_single (i : Fin (d + 1)) :
   exact coe_symPowerRepEquivPolynomialRep_tprod_ite (Nat.sub_le d i)
 
 /-- In binary forms the weight-basis model acts by substitution. -/
-private theorem toForm_symPowerModel (g : SU2) (x : EuclideanSpace ℂ (Fin (d + 1))) :
+theorem toForm_symPowerModel (g : SU2) (x : EuclideanSpace ℂ (Fin (d + 1))) :
     toForm d (symPowerModel d g x) =
       polynomialAction (g : Matrix (Fin 2) (Fin 2) ℂ) (toForm d x) := by
   simp only [toForm, LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
@@ -254,6 +256,25 @@ theorem unitaryModel_torusExp_single (θ : ℝ) (i : Fin (d + 1)) :
     monomialScale_single, smul_smul, ← hz]
   congr 1
   field_simp
+
+/-- `e^{2imπ} = (-1)^d` for the magnetic quantum number `m = i - d / 2`. -/
+theorem exp_two_mul_magneticWeight_mul_pi (i : Fin (d + 1)) :
+    Complex.exp (2 * magneticWeight d i * Real.pi * Complex.I) = (-1) ^ d := by
+  have h : (2 * magneticWeight d i * Real.pi * Complex.I : ℂ) =
+      (i : ℕ) * (2 * Real.pi * Complex.I) - d * (Real.pi * Complex.I) := by
+    rw [magneticWeight_def]
+    push_cast
+    ring
+  rw [h, Complex.exp_sub, Complex.exp_natCast_mul, Complex.exp_two_pi_mul_I, one_pow,
+    Complex.exp_natCast_mul, Complex.exp_pi_mul_I, one_div, ← inv_pow, inv_neg_one]
+
+/-- `torusExp π = -1` acts on the unitary model of spin `d / 2` as the scalar `(-1)^d`. -/
+theorem unitaryModel_torusExp_pi :
+    unitaryModel d (torusExp Real.pi) = ((-1 : ℂ) ^ d) • ContinuousLinearMap.id ℂ _ := by
+  refine ContinuousLinearMap.coe_injective ((EuclideanSpace.basisFun _ ℂ).toBasis.ext fun k ↦ ?_)
+  simp only [OrthonormalBasis.coe_toBasis, EuclideanSpace.basisFun_apply,
+    ContinuousLinearMap.coe_coe, smul_apply, ContinuousLinearMap.id_apply,
+    unitaryModel_torusExp_single, exp_two_mul_magneticWeight_mul_pi]
 
 /-- **The unitary model of `Symᵈ(ℂ²)` as a chosen model** of an irreducible unitary
 representation, of dimension `d + 1`. The definition is exposed so that the carrier
