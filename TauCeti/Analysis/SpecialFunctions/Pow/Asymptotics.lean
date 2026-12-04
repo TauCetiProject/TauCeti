@@ -38,6 +38,19 @@ On a seminormed group, as `‖s‖ → ∞`:
 
 These are the comparisons behind the order of growth of an entire function.
 
+## Absorbing a small power loss
+
+For `τ > 0` and every real `A`, `(1 + x ^ τ) ^ A` is `Θ(x ^ (τ A))` as `x → ∞`
+(`TauCeti.isTheta_one_add_rpow_rpow_atTop`). Consequently, suppose that for every natural `N` and
+every small `τ > 0`, `g x = O(x ^ a (1 + x ^ τ) ^ A + x ^ (B - N τ))`, with implied constants that
+may depend on `N` and `τ`. Then `g x = O(x ^ b)` for every `b > a`
+(`TauCeti.isBigO_rpow_atTop_of_forall_isBigO_rpow_mul_one_add_rpow_add_rpow`): one first fixes
+`τ` so small that the loss `x ^ (τ A)` stays below `x ^ (b - a)`, and only then the order `N` so
+large that `x ^ (B - N τ)` is at most `x ^ b`. This is how a saving `m` in an estimate whose error
+terms carry a truncation height `x ^ τ` and a decay order `N` becomes a saving `m / 2` with the
+same quantifier order, as in the comparison of a probe with its Mellin integral in the cubic-theta
+method for zero-free half-planes.
+
 ## Positive powers near zero
 
 As `h → 0⁺`, a positive power `h ^ θ` tends to zero (`TauCeti.tendsto_rpow_nhdsGT_zero`), so
@@ -381,6 +394,46 @@ theorem isBigO_rpow_rpow_atTop_of_le {a b : ℝ} (hab : a ≤ b) :
   rcases eq_or_lt_of_le hab with rfl | hlt
   · exact isBigO_refl _ _
   · exact (isLittleO_rpow_rpow_atTop hlt).isBigO
+
+/-- For `0 < τ` and every real `A`, `(1 + x ^ τ) ^ A` is `Θ(x ^ (τ * A))` as `x → ∞`. -/
+theorem isTheta_one_add_rpow_rpow_atTop {τ : ℝ} (hτ : 0 < τ) (A : ℝ) :
+    (fun x : ℝ ↦ (1 + x ^ τ) ^ A) =Θ[atTop] fun x ↦ x ^ (τ * A) := by
+  have h1 : (fun _ : ℝ ↦ (1 : ℝ)) =o[atTop] fun x ↦ x ^ τ := by
+    simpa using isLittleO_rpow_rpow_atTop hτ
+  have h2 : (fun x : ℝ ↦ 1 + x ^ τ) ~[atTop] fun x ↦ x ^ τ :=
+    h1.add_isEquivalent IsEquivalent.refl
+  refine (h2.isTheta.rpow ?_ ?_).trans_eventuallyEq ?_
+  · filter_upwards [eventually_ge_atTop 0] with x hx using by positivity
+  · filter_upwards [eventually_ge_atTop 0] with x hx using by positivity
+  · filter_upwards [eventually_ge_atTop 0] with x hx using (Real.rpow_mul hx τ A).symm
+
+/-- Suppose that for every natural `N` and every `τ ∈ (0, τ₀]`,
+`g x = O(x ^ a * (1 + x ^ τ) ^ A + x ^ (B - N * τ))` as `x → ∞`, where the implied constant and
+threshold may depend on `N` and `τ`. Then `g x = O(x ^ b)` for every `b > a`.
+
+With `a = e - m` and `b = e - m / 2` this turns a saving `m` with a height loss `(1 + x ^ τ) ^ A`
+and a tail `x ^ (B - N * τ)` into the saving `m / 2`, which does not depend on `A`, `B` or `τ₀`.
+This is Lemma 11.1 of OpenAI, *The Quasi-Riemann Hypothesis: A Zero-Free Half-Plane
+`Re(s) > 7/8`* (preprint, 30 September 2026). -/
+theorem isBigO_rpow_atTop_of_forall_isBigO_rpow_mul_one_add_rpow_add_rpow {F : Type*} [Norm F]
+    {g : ℝ → F} {a b A B τ₀ : ℝ} (hτ₀ : 0 < τ₀) (hab : a < b)
+    (h : ∀ (N : ℕ) (τ : ℝ), 0 < τ → τ ≤ τ₀ →
+      g =O[atTop] fun x ↦ x ^ a * (1 + x ^ τ) ^ A + x ^ (B - N * τ)) :
+    g =O[atTop] fun x ↦ x ^ b := by
+  -- First the height exponent `τ`, so that the loss `x ^ (τ * A)` stays below `x ^ (b - a)` ...
+  set τ := min τ₀ ((b - a) / (|A| + 1))
+  have hτ : 0 < τ := lt_min hτ₀ (div_pos (sub_pos.2 hab) (by positivity))
+  have hτA : a + τ * A ≤ b := by
+    have h1 : τ * (|A| + 1) ≤ b - a := (le_div_iff₀ (by positivity)).1 (min_le_right _ _)
+    nlinarith [le_abs_self A]
+  -- ... and only then the decay order `N`, so that `B - N * τ ≤ b`.
+  obtain ⟨N, hN⟩ := exists_nat_ge ((B - b) / τ)
+  have hNτ : B - N * τ ≤ b := by linarith [(div_le_iff₀ hτ).1 hN]
+  refine (h N τ hτ (min_le_left _ _)).trans (IsBigO.add ?_ (isBigO_rpow_rpow_atTop_of_le hNτ))
+  refine ((isBigO_refl _ _).mul (isTheta_one_add_rpow_rpow_atTop hτ A).1).trans ?_
+  refine (EventuallyEq.isBigO ?_).trans (isBigO_rpow_rpow_atTop_of_le hτA)
+  filter_upwards [eventually_gt_atTop 0] with x hx
+  exact (Real.rpow_add hx a (τ * A)).symm
 
 /-- The comparison `‖ρ‖ⁿ n^β = o(ρⁿ n^α)` for `β < Re α`. -/
 theorem isLittleO_norm_pow_mul_rpow_pow_mul_cpow (ρ : ℂ) {α : ℂ} {β : ℝ} (h : β < α.re) :
