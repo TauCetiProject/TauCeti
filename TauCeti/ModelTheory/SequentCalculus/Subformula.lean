@@ -31,10 +31,12 @@ the property fails, since a cut may introduce an arbitrary formula.
 * `TauCeti.SequentCalculus.IsSubformulaInstance.trans`: subformula instances of subformula
   instances of `S` are subformula instances of `S`.
 * `TauCeti.SequentCalculus.isSubformulaInstance_union_iff`,
+  `TauCeti.SequentCalculus.isSubformulaInstance_insert_iff`,
   `TauCeti.SequentCalculus.isSubformulaInstance_singleton_imp_iff`,
   `TauCeti.SequentCalculus.isSubformulaInstance_singleton_all_iff` and
   `TauCeti.SequentCalculus.isSubformulaInstance_singleton_iff_of_isAtomic`: the subformula
-  instances of a union, of an implication, of a universal formula and of an atomic formula.
+  instances of a union, of an insertion, of an implication, of a universal formula and of an
+  atomic formula.
 * `TauCeti.SequentCalculus.LKDerivation.subformula_property`: every formula occurring in a
   derivation without cuts is atomic or a subformula instance of its end sequent.
 
@@ -139,6 +141,13 @@ theorem isSubformulaInstance_union_iff {S T : Set (L.Formula α)} {φ : L.Formul
   | impRight _ ih => exact ih.imp .impRight .impRight
   | inst t _ ih => exact ih.imp (.inst t) (.inst t)
 
+/-- The subformula instances of `insert φ S` are those of `φ` and those of `S`. -/
+@[simp]
+theorem isSubformulaInstance_insert_iff {φ χ : L.Formula α} {S : Set (L.Formula α)} :
+    IsSubformulaInstance (insert φ S) χ ↔
+      IsSubformulaInstance {φ} χ ∨ IsSubformulaInstance S χ := by
+  rw [Set.insert_eq, isSubformulaInstance_union_iff]
+
 /-- The subformula instances of an implication `φ → ψ` are the implication itself and the
 subformula instances of `φ` and of `ψ`. -/
 @[simp]
@@ -161,6 +170,7 @@ theorem isSubformulaInstance_singleton_imp_iff {φ ψ χ : L.Formula α} :
 
 /-- The subformula instances of a universal formula `∀'φ` are the formula itself and the
 subformula instances of its instances `φ[t]`. -/
+@[simp]
 theorem isSubformulaInstance_singleton_all_iff {φ : L.BoundedFormula α 1} {χ : L.Formula α} :
     IsSubformulaInstance {φ.all} χ ↔ χ = φ.all ∨ ∃ t, IsSubformulaInstance {φ.inst ![t]} χ := by
   refine ⟨fun h => ?_, ?_⟩
