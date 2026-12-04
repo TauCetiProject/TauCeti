@@ -48,8 +48,13 @@ weights must be distinct: a repeated weight merges two factors.
 
 ## Main results
 
+* `PowerSeries.mk_coeff_coeff_mul_map_C`: the `T ^ e`-part of a series with Laurent coefficients
+  is multiplicative against series with constant coefficients.
+* `PowerSeries.exists_coeff_coeff_eq_zero_of_lt`: a polynomial in `X` with Laurent coefficients
+  has bounded `T`-degree.
 * `PowerSeries.coeff_weightSubst`: the coefficient of `X ^ n` of `F(T ^ m X)` is `F_n T ^ (n m)`.
-* `PowerSeries.weightSubst_add`: substituting `T ^ k X` into `F(T ^ m X)` gives `F(T ^ (m + k) X)`.
+* `PowerSeries.weightSubst_add`, `PowerSeries.prod_weightSubst_add`: substituting `T ^ k X` into
+  `F(T ^ m X)` gives `F(T ^ (m + k) X)`, also for finite products.
 * `PowerSeries.coeff_coeff_prod_weightSubst_eq_zero_of_lt_mul`: in a product of substitutions of
   weights at least `c`, the coefficient of `X ^ a T ^ e` vanishes for `e < a c`.
 * `PowerSeries.eq_one_of_prod_weightSubst_eq_one`, `PowerSeries.eq_of_prod_weightSubst_eq`:
@@ -67,6 +72,27 @@ open Finset LaurentPolynomial
 section CommSemiring
 
 variable {S : Type*} [CommSemiring S]
+
+/-- The `T ^ e`-part `∑_a [X ^ a T ^ e] G · X ^ a` of a series `G` with Laurent coefficients is
+multiplicative against series with constant Laurent coefficients. -/
+theorem mk_coeff_coeff_mul_map_C (G : (LaurentPolynomial S)⟦X⟧) (P : S⟦X⟧) (e : ℤ) :
+    mk (fun a ↦ (coeff a (G * map LaurentPolynomial.C P)).coeff e) =
+      mk (fun a ↦ (coeff a G).coeff e) * P := by
+  ext a
+  simp only [coeff_mk, coeff_mul, coeff_map, AddMonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply,
+    ← single_eq_C, AddMonoidAlgebra.coeff_mul_single_zero]
+
+/-- A polynomial in `X` with Laurent coefficients has bounded `T`-degree. -/
+theorem exists_coeff_coeff_eq_zero_of_lt {H : (LaurentPolynomial S)⟦X⟧} {N : ℕ}
+    (hN : ∀ a, N ≤ a → coeff a H = 0) : ∃ E : ℤ, ∀ a e, E < e → (coeff a H).coeff e = 0 := by
+  classical
+  obtain ⟨E, hE⟩ := ((range N).biUnion fun a ↦ (coeff a H).coeff.support).bddAbove
+  refine ⟨E, fun a e he ↦ ?_⟩
+  rcases lt_or_ge a N with ha | ha
+  · by_contra hne
+    exact he.not_ge (hE (mem_coe.2 (mem_biUnion.2
+      ⟨a, mem_range.2 ha, Finsupp.mem_support_iff.2 hne⟩)))
+  · simp [hN a ha]
 
 /-- The substitution `F ↦ F(T ^ m X)` of weight `m`: the coefficients of `F` are viewed as constant
 Laurent polynomials and the variable `X` is replaced by `T ^ m X`. -/
@@ -98,6 +124,12 @@ theorem weightSubst_zero (F : S⟦X⟧) : weightSubst 0 F = map LaurentPolynomia
 theorem weightSubst_add (m k : ℤ) (F : S⟦X⟧) :
     weightSubst (m + k) F = rescale (T k) (weightSubst m F) := by
   rw [weightSubst_apply, weightSubst_apply, rescale_rescale, T_add]
+
+/-- Substituting `T ^ k X` for `X` in `∏_i Q_i(T ^ (w i) X)` gives `∏_i Q_i(T ^ (w i + k) X)`. -/
+theorem prod_weightSubst_add {ι : Type*} (s : Finset ι) (w : ι → ℤ) (k : ℤ) (Q : ι → S⟦X⟧) :
+    ∏ i ∈ s, weightSubst (w i + k) (Q i) = rescale (T k) (∏ i ∈ s, weightSubst (w i) (Q i)) := by
+  rw [map_prod]
+  exact prod_congr rfl fun i _ ↦ weightSubst_add (w i) k (Q i)
 
 /-- **Slope bound.** In a finite product of substitutions `Q_i(T ^ (w i) X)` of weights at least
 `c`, the coefficient of `X ^ a T ^ e` vanishes for `e < a c`. -/
@@ -188,27 +220,6 @@ theorem eq_of_prod_weightSubst_eq {M : Finset ℤ} {Q Q' : ℤ → S⟦X⟧}
         rw [mul_assoc, invOfUnit_mul _ _ (hinv m hm), mul_one]
     _ = Q' m := by rw [h1 m hm, one_mul]
 
-/-- The `T ^ e`-part `∑_a [X ^ a T ^ e] G · X ^ a` of a series `G` with Laurent coefficients is
-multiplicative against series with constant Laurent coefficients. -/
-private theorem mk_coeff_coeff_mul_map_C (G : (LaurentPolynomial S)⟦X⟧) (P : S⟦X⟧) (e : ℤ) :
-    mk (fun a ↦ (coeff a (G * map LaurentPolynomial.C P)).coeff e) =
-      mk (fun a ↦ (coeff a G).coeff e) * P := by
-  ext a
-  simp only [coeff_mk, coeff_mul, coeff_map, AddMonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply,
-    ← single_eq_C, AddMonoidAlgebra.coeff_mul_single_zero]
-
-/-- A polynomial in `X` with Laurent coefficients has bounded `T`-degree. -/
-private theorem exists_coeff_coeff_eq_zero_of_lt {H : (LaurentPolynomial S)⟦X⟧} {N : ℕ}
-    (hN : ∀ a, N ≤ a → coeff a H = 0) : ∃ E : ℤ, ∀ a e, E < e → (coeff a H).coeff e = 0 := by
-  classical
-  obtain ⟨E, hE⟩ := ((range N).biUnion fun a ↦ (coeff a H).coeff.support).bddAbove
-  refine ⟨E, fun a e he ↦ ?_⟩
-  rcases lt_or_ge a N with ha | ha
-  · by_contra hne
-    exact he.not_ge (hE (mem_coe.2 (mem_biUnion.2
-      ⟨a, mem_range.2 ha, Finsupp.mem_support_iff.2 hne⟩)))
-  · simp [hN a ha]
-
 /-- The step of polynomiality at the least weight, shifted to `0`: if `Q₀(X) · G` is a polynomial
 in `X`, where `G = ∏_i Q_i(T ^ (w i) X)` has positive weights and all constant terms are units,
 then `Q₀` and `G` are polynomials in `X`. -/
@@ -273,21 +284,17 @@ theorem exists_coe_eq_of_coe_eq_prod_weightSubst {M : Finset ℤ} {Q : ℤ → S
   rw [prod_insert ha] at hF
   obtain ⟨N, hN⟩ := hF
   -- Shift all weights by `-a`, so that the least weight becomes `0`.
-  have hshift (v : ℤ → ℤ) (k : ℤ) : ∏ m ∈ s, weightSubst (v m + k) (Q m) =
-      rescale (T k) (∏ m ∈ s, weightSubst (v m) (Q m)) := by
-    rw [map_prod]
-    exact prod_congr rfl fun m _ ↦ weightSubst_add (v m) k (Q m)
+  have hCa : map LaurentPolynomial.C (Q a) = rescale (T (-a)) (weightSubst a (Q a)) := by
+    rw [← weightSubst_add, add_neg_cancel, weightSubst_zero]
   have hN' (n : ℕ) (hn : N ≤ n) : coeff n (map LaurentPolynomial.C (Q a) *
       ∏ m ∈ s, weightSubst (m + -a) (Q m)) = 0 := by
-    rw [hshift (fun m ↦ m), ← weightSubst_zero, ← add_neg_cancel a, weightSubst_add, ← map_mul,
-      coeff_rescale, hN n hn, mul_zero]
+    rw [hCa, prod_weightSubst_add s (fun m ↦ m), ← map_mul, coeff_rescale, hN n hn, mul_zero]
   obtain ⟨hQa, N₁, hN₁⟩ := exists_coeff_eq_zero_of_map_C_mul_prod_weightSubst
     (fun m hm ↦ by linarith [has m hm]) hQs (hQ a (mem_insert_self a s)) hN'
-  -- Shifting back, the product of the remaining factors is a polynomial in `X`.
+  -- Shifting back by `a`, the product of the remaining factors is a polynomial in `X`.
   have hs := ih hQs ⟨N₁, fun n hn ↦ by
-    have hback := hshift (· + -a) a
-    simp only [neg_add_cancel_right] at hback
-    rw [hback, coeff_rescale, hN₁ n hn, mul_zero]⟩
+    simpa only [neg_add_cancel_right, coeff_rescale, hN₁ n hn, mul_zero] using
+      congrArg (coeff n) (prod_weightSubst_add s (· + -a) a Q)⟩
   intro m hm
   rcases mem_insert.1 hm with rfl | hm
   exacts [hQa, hs m hm]
