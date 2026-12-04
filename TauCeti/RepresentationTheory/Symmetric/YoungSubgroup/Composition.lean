@@ -56,6 +56,8 @@ theorem exists_isMinimalCosetRep_conj_youngSubgroup (c : Composition n) (μ : n.
     have h := c.blocksFinEquiv.symm_apply_apply ⟨i, j⟩
     simp only [Composition.blocksFinEquiv_apply] at h
     simp only [d, Equiv.trans_apply, h]
+    -- Equiv.sigmaCongr unfolds through sigmaCongrRight and sigmaCongrLeft to send
+    -- ⟨i, j⟩ to ⟨e i, finCongr (he i) j⟩; finCongr applies Fin.cast definitionally.
     rfl
   have hindex (a : Fin n) : youngBlock μ (d a) = e (c.index a) := by
     conv_lhs => rw [← c.embedding_comp_inv a, hd]
