@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Algebra.GroupWithZero.Action.Defs
+public import Mathlib.Data.Set.Finite.Range
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 
 /-!
@@ -51,6 +52,10 @@ for the fibre sums over the range holds for the fibre sum over every value of th
   `TauCeti.forall_sum_filter_eq_of_forall_apply`: a property holding at the unit and at fibre
   products over the range holds at every fibre product; for instance a lower bound `c ≤ 0` on
   the fibre sums over the range bounds every fibre sum.
+* `TauCeti.sum_filter_rangeFactorization`: the fibres of `Set.rangeFactorization a` are the fibres
+  of `a`.
+* `TauCeti.sum_smul_eq_sum_range_smul_sum_filter`: grouping `∑ i, a i • p i` by the value of the
+  coefficient `a i`.
 * `Finset.card_filter_apply_eq_sum_card_filter`: counting elements `e ∈ s` satisfying `P (f e) e`
   splits fiberwise along `f` over any `t` containing the relevant image values.
 * `Finset.sum_sum_ite_eq_sum_card_filter_sq`: the ordered pairs of elements of `s` with the same
@@ -165,6 +170,22 @@ theorem forall_prod_filter_eq_of_forall_apply {ι κ M : Type*} [Fintype ι] [De
   · obtain ⟨j, rfl⟩ := hk
     exact h j
   · rwa [prod_eq_one fun i hi ↦ (hk ⟨i, (mem_filter.mp hi).2⟩).elim]
+
+/-- Summing over the fibre of `Set.rangeFactorization a` at `k` is summing over the fibre of `a`
+at `k`. -/
+theorem sum_filter_rangeFactorization {ι β M : Type*} [Fintype ι] [AddCommMonoid M]
+    [DecidableEq β] (a : ι → β) [DecidableEq (Set.range a)] (p : ι → M) (k : Set.range a) :
+    ∑ i with Set.rangeFactorization a i = k, p i = ∑ i with a i = k, p i := by
+  simp [Set.rangeFactorization_eq_iff]
+
+/-- Grouping the terms of `∑ i, a i • p i` by the value of the coefficient `a i`. -/
+theorem sum_smul_eq_sum_range_smul_sum_filter {ι β M : Type*} [Fintype ι] [AddCommMonoid M]
+    [DistribSMul β M] [DecidableEq β] (a : ι → β) (p : ι → M) :
+    ∑ i, a i • p i = ∑ k : Set.range a, (k : β) • ∑ i with a i = k, p i := by
+  rw [← sum_fiberwise univ (Set.rangeFactorization a)]
+  refine sum_congr rfl fun k _ ↦ ?_
+  rw [sum_filter_rangeFactorization, smul_sum]
+  exact sum_congr rfl fun i hi ↦ by rw [(mem_filter.1 hi).2]
 
 /-- Partitioning `s` along `f : ι → κ` splits the count of elements `e ∈ s` satisfying
 `P (f e) e` into a sum over any `t : Finset κ` containing `f e` on those elements. -/

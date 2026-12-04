@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.RingTheory.Idempotents
 import Mathlib.Algebra.Group.Pi.Units
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 import TauCeti.Algebra.Ring.Idempotent.Basic
 
 /-!
@@ -34,12 +35,17 @@ orthogonal families; the latter puts two commuting decompositions over a common 
 * `OrthogonalIdempotents.sum_mul_mul`: `(∑ i, a i * e i) * e j = a j * e j`.
 * `CompleteOrthogonalIdempotents.sum_sub_mul`: `∑ i, (a i - c) * e i = ∑ i, a i * e i - c`.
 * `CompleteOrthogonalIdempotents.sum_mul_pow`: `(∑ i, a i * e i) ^ n = ∑ i, a i ^ n * e i`.
+* `OrthogonalIdempotents.sum_mul_sum_eq_zero_iff`: `(∑ i ∈ s, e i) * (∑ j ∈ t, f j) = 0` exactly
+  when `e i * f j = 0` for all `i ∈ s` and `j ∈ t`.
 * `CompleteOrthogonalIdempotents.sum_fiberwise`: the sums `∑ i with g i = k, e i` over the fibres
   of `g` form a complete orthogonal family.
 * `CompleteOrthogonalIdempotents.sum_fiberwise_of_maps_to`: the same, indexed by any finite set `t`
   containing the values of `g`.
-* `CompleteOrthogonalIdempotents.mul_of_commute`: the products `e i * f j` of two commuting
-  complete orthogonal families form a complete orthogonal family.
+* `CompleteOrthogonalIdempotents.sum_filter_range`: the sums `∑ i with c i = k, e i`, indexed by
+  the range of `c`, form a complete orthogonal family.
+* `OrthogonalIdempotents.mul_of_commute`, `CompleteOrthogonalIdempotents.mul_of_commute`: the
+  products `e i * f j` of two commuting (complete) orthogonal families form a (complete) orthogonal
+  family.
 * `TauCeti.sum_smul_add_sum_smul_eq_sum_smul_mul`: if `∑ i, e i = 1` and `∑ j, f j = 1`, two
   combinations of `e` and of `f` are simultaneously combinations of the products `e i * f j`.
 * `CompleteOrthogonalIdempotents.linearCombinationAlgHom`: the algebra homomorphism
@@ -78,6 +84,40 @@ theorem sum_fiberwise [DecidableEq κ] (he : OrthogonalIdempotents e) (g : ι �
     rintro rfl
     exact hkl ((Finset.mem_filter.1 hi).2.symm.trans (Finset.mem_filter.1 hj).2)
 
+omit [Fintype ι] in
+/-- Right multiplication form of `OrthogonalIdempotents.mul_sum_of_mem`. -/
+theorem sum_mul_of_mem (he : OrthogonalIdempotents e) {i : ι} {s : Finset ι} (h : i ∈ s) :
+    (∑ j ∈ s, e j) * e i = e i := by
+  classical
+  simp [Finset.sum_mul, he.mul_eq, h]
+
+omit [Fintype ι] in
+/-- For two families of orthogonal idempotents, a product of partial sums `∑ i ∈ s, e i` and
+`∑ j ∈ t, f j` vanishes exactly when every product `e i * f j` with `i ∈ s` and `j ∈ t` does. -/
+theorem sum_mul_sum_eq_zero_iff {f : κ → R} (he : OrthogonalIdempotents e)
+    (hf : OrthogonalIdempotents f) {s : Finset ι} {t : Finset κ} :
+    (∑ i ∈ s, e i) * (∑ j ∈ t, f j) = 0 ↔ ∀ i ∈ s, ∀ j ∈ t, e i * f j = 0 := by
+  refine ⟨fun h i hi j hj ↦ ?_, fun h ↦ ?_⟩
+  · calc e i * f j = e i * ((∑ i ∈ s, e i) * (∑ j ∈ t, f j)) * f j := by
+          rw [mul_assoc, mul_assoc, hf.sum_mul_of_mem hj, ← mul_assoc, he.mul_sum_of_mem hi]
+      _ = 0 := by simp [h]
+  · rw [Finset.sum_mul_sum]
+    exact Finset.sum_eq_zero fun i hi ↦ Finset.sum_eq_zero fun j hj ↦ h i hi j hj
+
+omit [Fintype ι] in
+/-- The pairwise products `e i * f j` of two orthogonal families of idempotents which commute with
+each other form an orthogonal family of idempotents indexed by pairs. -/
+theorem mul_of_commute {f : κ → R} (he : OrthogonalIdempotents e) (hf : OrthogonalIdempotents f)
+    (hef : ∀ i j, Commute (e i) (f j)) :
+    OrthogonalIdempotents fun x : ι × κ ↦ e x.1 * f x.2 where
+  idem x := (he.idem x.1).mul_of_commute (hef x.1 x.2) (hf.idem x.2)
+  ortho x y hxy := by
+    dsimp only
+    rw [(hef y.1 x.2).symm.mul_mul_mul_comm]
+    by_cases h₁ : x.1 = y.1
+    · rw [hf.ortho fun h₂ ↦ hxy (Prod.ext h₁ h₂), mul_zero]
+    · rw [he.ortho h₁, zero_mul]
+
 end OrthogonalIdempotents
 
 namespace CompleteOrthogonalIdempotents
@@ -104,21 +144,21 @@ theorem sum_fiberwise_of_maps_to [DecidableEq κ] (he : CompleteOrthogonalIdempo
     rw [Finset.sum_coe_sort t fun k ↦ ∑ i with g i = k, e i,
       Finset.sum_fiberwise_of_maps_to fun i _ ↦ h i, he.complete]
 
+omit [Fintype κ] in
+/-- Grouping a complete orthogonal family of idempotents by the values of a map `c` gives a
+complete orthogonal family of idempotents indexed by the range of `c`: the sums
+`∑ i with c i = k, e i`. -/
+theorem sum_filter_range [DecidableEq κ] (he : CompleteOrthogonalIdempotents e) (c : ι → κ) :
+    CompleteOrthogonalIdempotents fun k : Set.range c ↦ ∑ i with c i = k, e i := by
+  simpa only [TauCeti.sum_filter_rangeFactorization] using
+    he.sum_fiberwise (Set.rangeFactorization c)
+
 /-- The pairwise products `e i * f j` of two complete orthogonal families of idempotents which
 commute with each other form a complete orthogonal family of idempotents indexed by pairs. -/
 theorem mul_of_commute (he : CompleteOrthogonalIdempotents e)
     (hf : CompleteOrthogonalIdempotents f) (hef : ∀ i j, Commute (e i) (f j)) :
     CompleteOrthogonalIdempotents fun x : ι × κ ↦ e x.1 * f x.2 where
-  idem x := (he.idem x.1).mul_of_commute (hef x.1 x.2) (hf.idem x.2)
-  ortho x y hxy := by
-    dsimp only
-    -- Move `e y.1` to the left past `f x.2`.
-    have : e x.1 * f x.2 * (e y.1 * f y.2) = e x.1 * e y.1 * (f x.2 * f y.2) := by
-      rw [mul_assoc, ← mul_assoc (f x.2), ← (hef y.1 x.2).eq, mul_assoc, ← mul_assoc]
-    rw [this]
-    obtain h | h := not_and_or.1 (mt Prod.ext_iff.2 hxy)
-    · rw [he.ortho h, zero_mul]
-    · rw [hf.ortho h, mul_zero]
+  __ := he.toOrthogonalIdempotents.mul_of_commute hf.toOrthogonalIdempotents hef
   complete := by
     rw [Fintype.sum_prod_type]
     simp_rw [← Finset.mul_sum, hf.complete, mul_one, he.complete]
@@ -175,6 +215,10 @@ noncomputable def linearCombinationAlgHom (hP : CompleteOrthogonalIdempotents P)
 @[simp]
 theorem linearCombinationAlgHom_apply (hP : CompleteOrthogonalIdempotents P) (f : ι → R) :
     hP.linearCombinationAlgHom f = ∑ i, f i • P i :=
+  (rfl)
+
+theorem toLinearMap_linearCombinationAlgHom (hP : CompleteOrthogonalIdempotents P) :
+    hP.linearCombinationAlgHom.toLinearMap = Fintype.linearCombination R P :=
   (rfl)
 
 /-- Polynomials act coefficientwise on a combination of a complete orthogonal family of
