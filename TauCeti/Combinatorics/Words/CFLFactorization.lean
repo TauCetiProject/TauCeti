@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Words.Lyndon
+public import TauCeti.Combinatorics.Words.Lyndon.Basic
 
 /-!
 # Chen–Fox–Lyndon factorization
@@ -58,6 +58,12 @@ structure IsCFLFactorization (w : List α) (l : List (List α)) : Prop where
   · rintro rfl
     simp
 
+/-- Removing the last factor leaves a factorization of the preceding factors' concatenation. -/
+theorem IsCFLFactorization.of_append_singleton (h : IsCFLFactorization w (l ++ [v])) :
+    IsCFLFactorization l.flatten l :=
+  ⟨fun x hx ↦ h.isLyndon x (mem_append_left _ hx),
+    (pairwise_append.mp h.pairwise).1, rfl⟩
+
 /-- Appending a last factor is valid exactly when it is Lyndon and no larger
 than any of the preceding factors. -/
 @[simp] theorem isCFLFactorization_append_singleton_iff :
@@ -66,9 +72,9 @@ than any of the preceding factors. -/
   constructor
   · intro h
     have hp := pairwise_append.mp h.pairwise
-    refine ⟨⟨fun x hx ↦ h.isLyndon x (mem_append_left _ hx), hp.1, ?_⟩,
+    have heq : l.flatten = u := by simpa using h.flatten_eq
+    exact ⟨heq ▸ h.of_append_singleton,
       h.isLyndon v (by simp), fun x hx ↦ hp.2.2 x hx v (by simp)⟩
-    simpa using h.flatten_eq
   · rintro ⟨h, hv, hle⟩
     refine ⟨?_, ?_, by simp [h.flatten_eq]⟩
     · intro x hx
@@ -94,9 +100,7 @@ theorem IsCFLFactorization.le_of_suffix (h : IsCFLFactorization w (l ++ [v]))
   | nil =>
     obtain ⟨heq, hv⟩ := isCFLFactorization_singleton_iff.mp h
     rw [heq] at hs
-    rcases eq_or_ne x v with rfl | hne
-    · exact le_rfl
-    · exact (hv.lt_of_suffix hs hx hne).le
+    exact hv.le_of_suffix hs hx
   | cons a l ih =>
     have ha := h.isLyndon a (by simp)
     have htail : IsCFLFactorization (l.flatten ++ v) (l ++ [v]) := by
@@ -110,14 +114,11 @@ theorem IsCFLFactorization.le_of_suffix (h : IsCFLFactorization w (l ++ [v]))
       rcases eq_or_ne t [] with rfl | ht
       · exact ih htail suffix_rfl hx
       have htpre : t <:+ a := suffix_append_self_iff.mp hs
-      have hat : a ≤ t := by
-        rcases eq_or_ne t a with rfl | hne
-        · exact le_rfl
-        · exact (ha.lt_of_suffix htpre ht hne).le
+      have hat : a ≤ t := ha.le_of_suffix htpre ht
       exact hva.trans (hat.trans (prefix_append t _).le')
 
 /-- Two Chen–Fox–Lyndon factorizations of the same word have identical factors. -/
-theorem IsCFLFactorization.eq (h : IsCFLFactorization w l)
+theorem IsCFLFactorization.unique (h : IsCFLFactorization w l)
     (h' : IsCFLFactorization w m) : l = m := by
   induction l using reverseRecOn generalizing w m with
   | nil =>
@@ -144,13 +145,8 @@ theorem IsCFLFactorization.eq (h : IsCFLFactorization w l)
     subst z
     have heq : l.flatten = k.flatten := by
       simpa using h.flatten_eq.trans h'.flatten_eq.symm
-    have hl : IsCFLFactorization l.flatten l :=
-      ⟨fun x hx ↦ h.isLyndon x (mem_append_left _ hx),
-        (pairwise_append.mp h.pairwise).1, rfl⟩
-    have hk : IsCFLFactorization l.flatten k :=
-      ⟨fun x hx ↦ h'.isLyndon x (mem_append_left _ hx),
-        (pairwise_append.mp h'.pairwise).1, heq.symm⟩
-    exact congrArg (· ++ [v]) (ih hl hk)
+    exact congrArg (· ++ [v])
+      (ih h.of_append_singleton (heq.symm ▸ h'.of_append_singleton))
 
 /-- Every word has a unique factorization into Lyndon words in nonincreasing
 lexicographic order (the Chen–Fox–Lyndon theorem). -/
@@ -158,7 +154,7 @@ theorem existsUnique_isCFLFactorization (w : List α) :
     ∃! l, IsCFLFactorization w l := by
   suffices hex : ∃ l, IsCFLFactorization w l from
     let ⟨l, hl⟩ := hex
-    ⟨l, hl, fun m hm ↦ hm.eq hl⟩
+    ⟨l, hl, fun m hm ↦ hm.unique hl⟩
   induction hn : w.length using Nat.strong_induction_on generalizing w with
   | ind n ih =>
     subst n
