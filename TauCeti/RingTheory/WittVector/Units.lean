@@ -16,7 +16,9 @@ has Witt coordinates `a, x₀, x₁, …`, and every Witt vector is `[x₀] + V 
 (`WittVector.eq_teichmuller_add_verschiebung_shift`). Expanding a product of two such sums with
 the projection formula gives the first Witt coordinate of a product,
 `(x y)₁ = x₀ ^ p y₁ + y₀ ^ p x₁ + p x₁ y₁` (`WittVector.mul_coeff_one`), which in characteristic `p`
-is `x₀ ^ p y₁ + y₀ ^ p x₁` (`WittVector.mul_coeff_one_charP`).
+is `x₀ ^ p y₁ + y₀ ^ p x₁` (`WittVector.mul_coeff_one_charP`); hence
+`(x ^ (n + 1))₁ = (n + 1) x₀ ^ (p n) x₁` (`WittVector.pow_succ_coeff_one_charP`) and `(x ^ p)₁ = 0`
+(`WittVector.pow_p_coeff_one_charP`).
 
 Over a ring of characteristic `p`, `x` is a unit exactly when its zeroth Witt coordinate `x₀` is a
 unit of `R` (`WittVector.isUnit_iff_isUnit_coeff_zero`); the inverse is Mathlib's
@@ -39,11 +41,14 @@ since `𝕎 R ⧸ (p) ≅ R` (`WittVector.prime_p_iff_isDomain`).
   `WittVector.teichmuller_add_verschiebung_coeff_succ`: the Witt coordinates of `[a] + V x`.
 * `WittVector.eq_teichmuller_add_verschiebung_shift`: every Witt vector `x` is
   `[x₀] + V (x.shift 1)`.
+* `WittVector.add_verschiebung_coeff_one`: the first Witt coordinate of `y + V z` is `y₁ + z₀`.
 * `WittVector.sub_coeff_zero`: the zeroth Witt coordinate of `x - y` is `x₀ - y₀`.
 * `WittVector.ghostComponent_one`: the first ghost component is `x₀ ^ p + p * x₁`.
 * `WittVector.coeff_frobenius_zero`, `WittVector.mul_coeff_one`: the zeroth Witt coordinate of
   `F x` and the first Witt coordinate of `x y`.
 * `WittVector.mul_coeff_one_charP`: in characteristic `p`, `(x y)₁ = x₀ ^ p y₁ + y₀ ^ p x₁`.
+* `WittVector.pow_succ_coeff_one_charP`, `WittVector.pow_p_coeff_one_charP`: in characteristic `p`,
+  `(x ^ (n + 1))₁ = (n + 1) x₀ ^ (p n) x₁` and `(x ^ p)₁ = 0`.
 * `WittVector.teichmuller_add_p_mul_coeff_zero`, `WittVector.teichmuller_add_p_mul_coeff_succ`:
   the Witt coordinates of `[a] + p u` in characteristic `p`.
 * `WittVector.isUnit_iff_isUnit_coeff_zero`: in characteristic `p`, `x` is a unit iff `x₀` is.
@@ -101,6 +106,12 @@ theorem eq_teichmuller_add_verschiebung_shift (x : 𝕎 R) :
   · rw [teichmuller_add_verschiebung_coeff_zero]
   · rw [teichmuller_add_verschiebung_coeff_succ, shift_coeff, add_comm]
 
+/-- The first Witt coordinate of `y + V z` is `y₁ + z₀`. -/
+theorem add_verschiebung_coeff_one (y z : 𝕎 R) :
+    (y + verschiebung z).coeff 1 = y.coeff 1 + z.coeff 0 := by
+  conv_lhs => rw [eq_teichmuller_add_verschiebung_shift y]
+  rw [add_assoc, ← map_add, teichmuller_add_verschiebung_coeff_succ, add_coeff_zero, shift_coeff]
+
 /-- The first ghost component of a Witt vector is `x₀ ^ p + p * x₁`. -/
 theorem ghostComponent_one (x : 𝕎 R) :
     ghostComponent 1 x = x.coeff 0 ^ p + p * x.coeff 1 := by
@@ -155,6 +166,23 @@ theorem teichmuller_add_p_mul_coeff_succ (a : R) (u : 𝕎 R) (n : ℕ) :
 theorem mul_coeff_one_charP (x y : 𝕎 R) :
     (x * y).coeff 1 = x.coeff 0 ^ p * y.coeff 1 + y.coeff 0 ^ p * x.coeff 1 := by
   simp [mul_coeff_one]
+
+/-- In characteristic `p`, the first Witt coordinate of `x ^ (n + 1)` is
+`(n + 1) x₀ ^ (p n) x₁`. -/
+theorem pow_succ_coeff_one_charP (x : 𝕎 R) (n : ℕ) :
+    (x ^ (n + 1)).coeff 1 = (n + 1 : ℕ) * x.coeff 0 ^ (p * n) * x.coeff 1 := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ, mul_coeff_one_charP, ih, ← constantCoeff_apply, map_pow, constantCoeff_apply]
+    push_cast
+    ring
+
+/-- In characteristic `p`, the first Witt coordinate of `x ^ p` vanishes. -/
+@[simp]
+theorem pow_p_coeff_one_charP (x : 𝕎 R) : (x ^ p).coeff 1 = 0 := by
+  obtain ⟨n, hn⟩ := Nat.exists_eq_add_one.mpr hp.out.pos
+  simpa [← hn] using pow_succ_coeff_one_charP x n
 
 /-- **Units of Witt vectors in characteristic `p`.** Over a ring `R` of characteristic `p`, a
 Witt vector is a unit exactly when its zeroth Witt coordinate is a unit of `R`. -/

@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Elements
 public import Mathlib.CategoryTheory.FiberedCategory.BasedCategory
 public import Mathlib.CategoryTheory.Comma.Over.Basic
+public import TauCeti.CategoryTheory.FiberedCategory.BasedCategory
 public import TauCeti.CategoryTheory.FiberedCategory.FiberedInGroupoids
 
 /-!
@@ -17,7 +18,8 @@ A presheaf of types `F : Cᵒᵖ ⥤ Type w` defines a category over `C`: the op
 of elements, projecting an element `x : F.obj (op U)` to `U` (Stacks, Section 0040). This
 projection is fibred in groupoids, and its fibre over `U` is discrete with objects the elements
 of `F.obj (op U)`: it is a category fibred in sets. A natural transformation of presheaves induces
-a based functor between these categories.
+a based functor between these categories, and every based functor between them, automatically
+cartesian, arises from a unique natural transformation (Stacks, Section 0040).
 
 For a representable presheaf `yoneda.obj U`, the category fibred in sets is `Over U`.
 
@@ -36,6 +38,9 @@ For a representable presheaf `yoneda.obj U`, the category fibred in sets is `Ove
   transformation of presheaves. It is cartesian, as is every based functor into a category fibred
   in groupoids (`BasedFunctor.isCartesian_of_isFiberedInGroupoids` in
   `TauCeti.CategoryTheory.FiberedCategory.CartesianFunctor`).
+* `CategoryTheory.NatTrans.ofBasedFunctor`, `CategoryTheory.NatTrans.basedMapElementsEquiv`:
+  the natural transformation underlying a based functor between categories fibred in sets, and
+  the resulting bijection between natural transformations and such based functors.
 * `CategoryTheory.Functor.Elements.yonedaOverEquivalence`: the category fibred in sets of
   `yoneda.obj U` is equivalent to `Over U`, compatibly with the projections to `C`.
 
@@ -72,6 +77,9 @@ lemma πOp_obj (x : F.Elementsᵒᵖ) : (πOp F).obj x = x.unop.obj.unop :=
 @[simp]
 lemma πOp_map {x y : F.Elementsᵒᵖ} (f : x ⟶ y) : (πOp F).map f = f.unop.hom.unop :=
   rfl
+
+instance faithful_πOp : (πOp F).Faithful :=
+  inferInstanceAs (π F).leftOp.Faithful
 
 variable {F}
 
@@ -176,6 +184,21 @@ lemma fiberπOpEquiv_symm_apply_val {U : C} (x : F.obj (op U)) :
     ((fiberπOpEquiv U).symm x).val = op (F.elementsMk (op U) x) :=
   (rfl)
 
+/-- If a morphism of the category fibred in sets lies over `f : V ⟶ U`, the element of its domain
+is the restriction along `f` of the element of its codomain. -/
+lemma fiberπOpEquiv_eq_map_of_isHomLift {V U : C} {a b : F.Elementsᵒᵖ}
+    (ha : (πOp F).obj a = V) (hb : (πOp F).obj b = U) (f : V ⟶ U) (ψ : a ⟶ b)
+    [(πOp F).IsHomLift f ψ] : fiberπOpEquiv V ⟨a, ha⟩ = F.map f.op (fiberπOpEquiv U ⟨b, hb⟩) := by
+  obtain ⟨@⟨X, x⟩⟩ := a
+  obtain ⟨@⟨Y, y⟩⟩ := b
+  subst ha hb
+  obtain rfl := IsHomLift.eq_of_isHomLift (πOp F) f ψ
+  -- `fiberπOpEquiv_apply` does not apply here: after `subst` the fibre objects are indexed by
+  -- `(πOp F).obj (op ⟨x⟩)`, which `rw` and `simp` do not unfold to `X.unop`. Both transports are
+  -- along proofs of `X = X` and `Y = Y`, so the goal is restated with `eqToHom rfl`.
+  change F.map (eqToHom rfl) x = F.map ψ.unop.hom (F.map (eqToHom rfl) y)
+  simpa using ψ.unop.map_val.symm
+
 end Functor.Elements
 
 namespace NatTrans
@@ -211,6 +234,67 @@ lemma basedMapElements_id (F : Cᵒᵖ ⥤ Type w) :
 lemma basedMapElements_comp {H : Cᵒᵖ ⥤ Type w} (φ : F ⟶ G) (ψ : G ⟶ H) :
     basedMapElements (φ ≫ ψ) = (basedMapElements φ).comp (basedMapElements ψ) :=
   rfl
+
+variable (H : basedCategory F ⥤ᵇ basedCategory G)
+
+/-- The natural transformation of presheaves underlying a based functor between their categories
+fibred in sets: it sends `x : F.obj U` to the element of `G.obj U` given by `H.obj x`. -/
+def ofBasedFunctor : F ⟶ G where
+  app U := ↾fun x ↦ fiberπOpEquiv U.unop ⟨H.obj (op (F.elementsMk U x)), H.w_obj _⟩
+  naturality U V g := by
+    ext x
+    have := H.preserves_isHomLift g.unop (homOfRestrict g.unop x)
+    exact fiberπOpEquiv_eq_map_of_isHomLift (H.w_obj (op (F.elementsMk V (F.map g x))))
+      (H.w_obj (op (F.elementsMk U x))) g.unop (H.map (homOfRestrict g.unop x))
+
+@[simp]
+lemma ofBasedFunctor_app (U : Cᵒᵖ) (x : F.obj U) :
+    (ofBasedFunctor H).app U x =
+      fiberπOpEquiv U.unop ⟨H.obj (op (F.elementsMk U x)), H.w_obj _⟩ :=
+  (rfl)
+
+/-- A natural transformation is recovered from its based functor. -/
+@[simp]
+lemma ofBasedFunctor_basedMapElements (φ : F ⟶ G) : ofBasedFunctor (basedMapElements φ) = φ := by
+  ext U x
+  -- `ofBasedFunctor_app` and `fiberπOpEquiv_apply` do not match the goal, which `ext` states with
+  -- the underlying function of the morphism in `Type`. The transport is along a proof of `U = U`.
+  change G.map (eqToHom rfl) (φ.app U x) = φ.app U x
+  simp
+
+/-- Every based functor between categories fibred in sets is the based functor of a natural
+transformation. -/
+@[simp]
+lemma basedMapElements_ofBasedFunctor : basedMapElements (ofBasedFunctor H) = H := by
+  have hobj (x : F.Elementsᵒᵖ) : (basedMapElements (ofBasedFunctor H)).obj x = H.obj x := by
+    have h₁ : (H.obj x).unop.obj = x.unop.obj := by simpa using congrArg op (H.w_obj x)
+    exact unop_injective (Functor.Elements.ext _ _ h₁ rfl).symm
+  have hfun : (basedMapElements (ofBasedFunctor H)).toFunctor = H.toFunctor := by
+    refine Functor.ext hobj fun x y f ↦ (πOp G).map_injective ?_
+    have h := Functor.congr_hom H.w f
+    simp only [Functor.comp_map] at h
+    rw [Functor.map_comp, Functor.map_comp, eqToHom_map, eqToHom_map, h]
+    simp only [eqToHom_trans_assoc, Category.assoc, eqToHom_trans]
+    simpa using Functor.congr_hom (basedMapElements (ofBasedFunctor H)).w f
+  exact BasedFunctor.toFunctor_injective hfun
+
+/-- Natural transformations of presheaves correspond to based functors between their categories
+fibred in sets. Such based functors are automatically cartesian
+(`BasedFunctor.isCartesian_of_isFiberedInGroupoids`). -/
+def basedMapElementsEquiv : (F ⟶ G) ≃ (basedCategory F ⥤ᵇ basedCategory G) where
+  toFun := basedMapElements
+  invFun := ofBasedFunctor
+  left_inv := ofBasedFunctor_basedMapElements
+  right_inv := basedMapElements_ofBasedFunctor
+
+@[simp]
+lemma basedMapElementsEquiv_apply (φ : F ⟶ G) : basedMapElementsEquiv φ = basedMapElements φ :=
+  (rfl)
+
+@[simp]
+lemma basedMapElementsEquiv_symm_apply (H : basedCategory F ⥤ᵇ basedCategory G) :
+    basedMapElementsEquiv.symm H = ofBasedFunctor H :=
+  (rfl)
 
 end NatTrans
 
