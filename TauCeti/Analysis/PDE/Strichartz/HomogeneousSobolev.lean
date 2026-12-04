@@ -326,7 +326,7 @@ omit [CompleteSpace F] in
 /-- Under the hypotheses of `exists_ae_tendsto_eLpNorm_sub_apply_sum`, the limit `U` along the
 exhausting sequence `s k` satisfies `‖U - T(·) ∑_{j ∈ s₀} y j‖_{L^q_b L^r_x} ≤ τ s₀` for every
 finite set `s₀`, by Fatou's lemma. -/
-private theorem eLpNorm_eLpNorm_sub_apply_sum_le {q r : ℝ≥0∞} [Fact (1 ≤ r)]
+private theorem eLpNorm_eLpNorm_sub_apply_sum_le {q r : ℝ≥0∞}
     {T : β → Lp F 2 (volume : Measure V) →L[ℂ] Lp F 2 (volume : Measure V)}
     (hT : ∀ x, AEStronglyMeasurable (fun b ↦ T b x) ρ) {y : ℤ → Lp F 2 (volume : Measure V)}
     {τ : Finset ℤ → ℝ≥0∞}
@@ -341,7 +341,7 @@ private theorem eLpNorm_eLpNorm_sub_apply_sum_le {q r : ℝ≥0∞} [Fact (1 ≤
     (fun k ↦ (hT _).aemeasurable_eLpNorm_Lp .rfl r) ?_
     (Eventually.frequently (.of_forall fun k ↦ hdisj _ _ Finset.sdiff_disjoint))
   filter_upwards [hU] with b hb
-  refine (TauCeti.tendsto_eLpNorm_sub_of_tendsto_eLpNorm_sub Fact.out hb).congr' ?_
+  refine (TauCeti.tendsto_eLpNorm_sub_of_tendsto_eLpNorm_sub hb).congr' ?_
   filter_upwards [hs.eventually (eventually_ge_atTop s₀)] with k hk
   rw [← Finset.sum_sdiff hk, map_add]
   refine eLpNorm_congr_ae ?_
@@ -373,7 +373,7 @@ private theorem ae_ae_eq_apply_of_forall_eLpNorm_eLpNorm_le {q r : ℝ≥0∞} [
         simp only [map_sub]
         exact eLpNorm_congr_ae (Lp.coeFn_sub _ _))
     (by filter_upwards [hU] with b hb using
-      TauCeti.tendsto_eLpNorm_sub_of_tendsto_eLpNorm_sub Fact.out hb)
+      TauCeti.tendsto_eLpNorm_sub_of_tendsto_eLpNorm_sub hb)
   have hH : eLpNorm H q ρ = 0 := by
     refine le_antisymm (ge_of_tendsto' (by simpa using hτ.add hτ) fun s₀ ↦ ?_) zero_le
     calc eLpNorm H q ρ
@@ -393,25 +393,9 @@ private theorem ae_ae_eq_apply_of_forall_eLpNorm_eLpNorm_le {q r : ℝ≥0∞} [
                 exact congrArg _ (eLpNorm_congr_ae (Lp.coeFn_sub _ _).symm)
       _ ≤ τ s₀ + τ s₀ := (eLpNorm_add_le hq).trans (add_le_add (hfin s₀) (hL2 s₀))
   filter_upwards [(eLpNorm_eq_zero_iff (zero_lt_one.trans_le hq).ne').1 hH] with b hb
-  have hb' : eLpNorm (⇑(U b) - ⇑(T b f)) r volume = 0 := hb
-  filter_upwards [(eLpNorm_eq_zero_iff (zero_lt_one.trans_le Fact.out).ne').1 hb'] with a ha
+  simp only [Pi.zero_apply, H] at hb
+  filter_upwards [(eLpNorm_eq_zero_iff (zero_lt_one.trans_le Fact.out).ne').1 hb] with a ha
   exact sub_eq_zero.1 ha
-
-/-- The `\dot B^σ_{2,2}` seminorm is the `ℓ²` norm of the weighted block norms, as an extended real
-number. -/
-private theorem tsum_eNorm_weightedBlocks_sq_rpow {σ : ℝ}
-    (u : TauCeti.HomogeneousBesovSpace F φ σ 2 2) :
-    (∑' j, ‖u.weightedBlocks j‖ₑ ^ 2) ^ (2⁻¹ : ℝ) = ‖u‖ₑ := by
-  have h2 : (0 : ℝ) < (2 : ℝ≥0∞).toReal := by simp
-  have hsum : Summable fun j ↦ ‖u.weightedBlocks j‖ ^ (2 : ℝ≥0∞).toReal :=
-    (memℓp_gen_iff h2).1 u.weightedBlocks.prop
-  rw [← ofReal_norm, ← TauCeti.HomogeneousBesovSpace.norm_weightedBlocks, lp.norm_eq_tsum_rpow h2,
-    ← ENNReal.ofReal_rpow_of_nonneg (tsum_nonneg fun _ ↦ by positivity) (by simp),
-    ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ by positivity) hsum]
-  simp only [ENNReal.toReal_ofNat, one_div]
-  congr 1
-  refine tsum_congr fun j ↦ ?_
-  rw [← ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) zero_le_two, ofReal_norm, ENNReal.rpow_two]
 
 /-- The tail `(∑_{j ∉ s} w j ²)^{1/2}` of a square-summable family in `[0, ∞]` tends to `0` as the
 finite set `s` grows. -/
@@ -466,14 +450,12 @@ theorem exists_tendsto_eLpNorm_eLpNorm_sub_sum_apply_block_of_le_tsum_sq_rpow {q
   -- `\dot H^σ` norm of `u` outside `s`.
   set w : ℤ → ℝ≥0∞ := fun j ↦ ‖u.weightedBlocks j‖ₑ
   set τ : Finset ℤ → ℝ≥0∞ := fun s ↦ K * (∑' j, ((s : Set ℤ)ᶜ).indicator w j ^ 2) ^ (2⁻¹ : ℝ)
+  have hnorm : (∑' j, w j ^ 2) ^ (2⁻¹ : ℝ) = ‖u‖ₑ := by
+    simp [w, u.eNorm_eq_tsum_rpow ENNReal.ofNat_ne_top]
   have hτ_empty : τ ∅ = K * ‖u‖ₑ := by
-    simp only [τ, Finset.coe_empty, Set.compl_empty, Set.indicator_univ]
-    rw [φ.tsum_eNorm_weightedBlocks_sq_rpow u]
-  have hw : ∑' j, w j ^ 2 ≠ ∞ := fun h ↦ by
-    have := φ.tsum_eNorm_weightedBlocks_sq_rpow u
-    rw [show ∑' j, ‖u.weightedBlocks j‖ₑ ^ 2 = ∞ from h, ENNReal.top_rpow_of_pos (by norm_num)]
-      at this
-    exact eNorm_ne_top this.symm
+    simp only [τ, Finset.coe_empty, Set.compl_empty, Set.indicator_univ, hnorm]
+  have hw : ∑' j, w j ^ 2 ≠ ∞ :=
+    ((ENNReal.rpow_lt_top_iff_of_pos (by norm_num)).1 (hnorm ▸ eNorm_lt_top)).ne
   have hτ : Tendsto τ atTop (𝓝 0) := by
     simpa using ENNReal.Tendsto.const_mul (tendsto_tsum_indicator_compl_sq_rpow hw) (Or.inr hK)
   have hdisj (t s : Finset ℤ) (h : Disjoint t s) :

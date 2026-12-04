@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Strichartz.HomogeneousSobolev
 public import TauCeti.Analysis.PDE.Wave.Propagator
-import TauCeti.Analysis.PDE.Wave.SobolevStrichartz
+import TauCeti.Analysis.PDE.Wave.Sobolev.Strichartz
 import TauCeti.Analysis.PDE.Wave.TimeExponentTwo
 
 /-!
@@ -24,8 +24,9 @@ Strichartz estimate with the norms of the data in the homogeneous Sobolev spaces
 
 This file treats data in these Sobolev spaces themselves, `\dot H^γ = \dot B^γ_{2,2}`
 (`TauCeti.HomogeneousBesovSpace`), which are spaces of tempered distributions modulo those with
-spectrum at the origin, not of `L²` functions; for `γ > 0` they contain data that are not `L²`
-functions, so `cos(tD)` and `D⁻¹ sin(tD)` have no a priori meaning on them. For
+spectrum at the origin, not of `L²` functions; for `γ ≠ 0` they contain data that are not `L²`
+functions (through their low frequencies for `γ > 0`, their high frequencies for `γ < 0`), so
+`cos(tD)` and `D⁻¹ sin(tD)` have no a priori meaning on them. For
 `f ∈ \dot H^γ` and `g ∈ \dot H^{γ - 1}` the file considers the dyadic series
 
 `∑ⱼ cos(tD) Pⱼ f` and `∑ⱼ D⁻¹ sin(tD) Pⱼ g`,
