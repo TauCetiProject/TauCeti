@@ -253,10 +253,15 @@ Adapted from `New.projectionOff` in `src/Lib/Adelic/Reduction/FiniteVolume.lean`
 of [lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead1/grh), where
 the projection is carried by an adelic frame; here it is the plain diagonal
 matrix over any type with `0` and `1`. -/
-@[expose]
 def projectionOff {ι R : Type*} [DecidableEq ι] [Zero R] [One R] (t : Finset ι) :
     Matrix ι ι R :=
   Matrix.diagonal fun i ↦ if i ∈ t then 0 else 1
+
+/-- The projection off `t` is the diagonal matrix with entry `0` at the indices
+in `t` and `1` at the others. -/
+theorem projectionOff_def {ι R : Type*} [DecidableEq ι] [Zero R] [One R] (t : Finset ι) :
+    projectionOff t = Matrix.diagonal (fun i ↦ if i ∈ t then (0 : R) else 1) :=
+  (rfl)
 
 @[simp]
 theorem projectionOff_apply {ι R : Type*} [DecidableEq ι] [Zero R] [One R]

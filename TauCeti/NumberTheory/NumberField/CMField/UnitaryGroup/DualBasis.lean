@@ -10,7 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.Diagonal
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.RationalDual
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ShortBasis
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Hyperbolic
-import Mathlib.Analysis.SpecialFunctions.Log.Base
+public import TauCeti.Analysis.SpecialFunctions.Log.Base
 
 /-!
 # Dyadic profiles and integral dual bases for definite Hermitian lattices
@@ -94,14 +94,7 @@ theorem formDualOff_def (M : Matrix ι ι E) (t : Finset ι) :
 @[simp]
 theorem formDualOff_apply (M : Matrix ι ι E) (t : Finset ι) (i j : ι) :
     V.formDualOff M t i j = if j ∈ t then 0 else V.formDual M i j := by
-  rw [formDualOff_def]
-  -- The `change` unfolds `Finset.projectionOff` to the diagonal matrix: entries of
-  -- a matrix-valued definition from another module do not rewrite with its apply
-  -- lemma across the module boundary, so the product is computed from the
-  -- diagonal form directly.
-  change (V.formDual M * Matrix.diagonal (fun i ↦ if i ∈ t then (0 : E) else 1)) i j
-    = if j ∈ t then 0 else V.formDual M i j
-  rw [Matrix.mul_diagonal]
+  rw [formDualOff_def, Finset.projectionOff_def, Matrix.mul_diagonal]
   by_cases hj : j ∈ t <;> simp [hj]
 
 /-- The `j`-th vector of the dual basis: the `j`-th column of the dual matrix. -/
@@ -112,18 +105,6 @@ noncomputable def dualVec (M : Matrix ι ι E) (j : ι) : ι → E :=
 theorem dualVec_apply (M : Matrix ι ι E) (j k : ι) :
     V.dualVec M j k = V.formDual M k j := by
   simp only [dualVec]
-
-/-- Conjugating the Gram pairing swaps its arguments. -/
-theorem gramForm_star (x y : ι → E) : star (V.gramForm x y) = V.gramForm y x := by
-  have hgram : ∀ i j : ι, star (V.gram i j) = V.gram j i := by
-    intro i j
-    have h := congrFun (congrFun V.isHermitian_gram.eq j) i
-    simpa [Matrix.conjTranspose_apply] using h
-  simp only [gramForm_apply, dotProduct, mulVec, Pi.star_apply, star_sum, star_mul,
-    star_star, hgram]
-  simp_rw [Finset.sum_mul, Finset.mul_sum]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun i _ ↦ by ring
 
 /-- The Gram pairing of the `i`-th column of `M` with the `j`-th dual vector is the
 Kronecker delta, provided `Mᴴ * J` has unit determinant. -/
@@ -208,11 +189,8 @@ theorem dualVec_mem_gramDual_span (M : Matrix ι ι E) (j : ι) :
       (Submodule.span (𝓞 E) (Set.range fun i ↦ fun k ↦ M k i)) := by
   by_cases hM : IsUnit (star M * V.gram).det
   · exact V.dualVec_mem_gramDual_span_of_isUnit_det M hM j
-  · have hdet0 : (star M * V.gram).det = 0 := by
-      by_contra h
-      exact hM (isUnit_iff_ne_zero.mpr h)
-    have hfd : V.formDual M = 0 := by
-      rw [formDual_def, Matrix.inv_def, hdet0, Ring.inverse_zero, zero_smul]
+  · have hfd : V.formDual M = 0 := by
+      rw [formDual_def, Matrix.nonsing_inv_apply_not_isUnit _ hM]
     have hzero : V.dualVec M j = 0 := by
       funext i
       simp [dualVec_apply, hfd]
@@ -250,21 +228,20 @@ theorem isIntegralDualBasis_empty (M : Matrix ι ι E) (hM : IsUnit (star M * V.
   ⟨hM, fun i hi ↦ (Finset.notMem_empty i hi).elim⟩
 
 open scoped NumberField.AdeleRing in
-/-- **The isotropic field at a nonempty index set.** In the hyperbolic space
-`H_p`, the identity matrix is an integral dual basis with the whole first summand
-discarded: the columns indexed by `Sum.inl` are pairwise isotropic for the
-hyperbolic Gram matrix `JD p E`, whose `inl`/`inl` block vanishes, and `JD p E`
-has unit determinant (it is its own inverse). So the predicate has content at a
-nonempty `t`, not only at `∅` as in `isIntegralDualBasis_empty`.
+/-- **The isotropic field at a nonempty index set, when `p` is nonempty.** In the
+hyperbolic space `H_p`, the identity matrix is an integral dual basis with the
+whole first summand discarded: the columns indexed by `Sum.inl` are pairwise
+isotropic for the hyperbolic Gram matrix `JD p E`, whose `inl`/`inl` block
+vanishes, and `JD p E` has unit determinant (it is its own inverse). So, when
+`p` is nonempty, the predicate has content at a nonempty `t`, not only at `∅`
+as in `isIntegralDualBasis_empty`.
 
 The hypotheses `hc : star c * c = -1` and `hε : ε + star ε = 1` are exactly the
-inputs of `FramedHermitianSpace.hyperbolic`, and on main they are supplied only
-under extra hypotheses on `E`: such a `c` by
-`NumberField.IsCMField.exists_star_mul_self_eq_neg_one` (when `E` contains a
-primitive fourth and a primitive seventh root of unity) and such an `ε` by
-`TauCeti.WeilData.traceOne` (from Weil data), as recorded in the header of
-`Hyperbolic.lean`. The witness is therefore conditional in exactly the same way
-as every hyperbolic-space use in the repository. -/
+inputs of `FramedHermitianSpace.hyperbolic`. Such a `c` is supplied by
+`NumberField.IsCMField.exists_star_mul_self_eq_neg_one` when `E` contains a
+primitive fourth and a primitive seventh root of unity, and such an `ε` is
+supplied by `TauCeti.WeilData.traceOne`, from Weil data. The witness is
+therefore conditional on those existence hypotheses. -/
 theorem isIntegralDualBasis_hyperbolic_inl (p : Type*) [Fintype p] [DecidableEq p]
     {c ε : 𝔸ᶠ[E]} (hc : star c * c = -1) (hε : ε + star ε = 1) :
     (FramedHermitianSpace.hyperbolic p hc hε).IsIntegralDualBasis 1
@@ -290,50 +267,6 @@ theorem isIntegralDualBasis_hyperbolic_inl (p : Type*) [Fintype p] [DecidableEq 
 
 /-! ### Dyadic profiles -/
 
-omit [DecidableEq ι] in
-/-- The dyadic profile-sum estimate for a family of real lengths: if every length
-`ℓ i` is trapped dyadically from below by the profile `x` and `√2 * ℓ i ≤ √B` for
-all `i`, then `∑ i, x i ≤ (card ι) * ⌈log₂ √(2 * B)⌉`. -/
-theorem dyadicProfile_sum_le {ℓ : ι → ℝ} {B : ℝ} (x : ι → ℤ)
-    (hx : ∀ i, (2 : ℝ) ^ (x i - 1) < ℓ i)
-    (hv : ∀ i, Real.sqrt 2 * ℓ i ≤ Real.sqrt B) :
-    ∑ i, x i ≤ (Fintype.card ι : ℤ) * ⌈Real.logb 2 (Real.sqrt (2 * B))⌉ := by
-  -- `htwo` splits the exponent as `(x i - 1) + 1`; the `show` inside the `conv`
-  -- is the ring identity performing that split, needed for `zpow_add_one₀`.
-  have htwo : ∀ i, (2 : ℝ) ^ (x i) = (2 : ℝ) ^ (x i - 1) * 2 := by
-    intro i
-    conv_lhs => rw [show x i = (x i - 1) + 1 by ring]
-    rw [zpow_add_one₀ (by norm_num : (2 : ℝ) ≠ 0)]
-  have hxi : ∀ i, x i ≤ ⌈Real.logb 2 (Real.sqrt (2 * B))⌉ := by
-    intro i
-    have hB : 0 < B := by
-      have h1 : (0 : ℝ) < Real.sqrt 2 * ℓ i :=
-        mul_pos (Real.sqrt_pos.mpr (by norm_num)) (lt_trans (zpow_pos (by norm_num) _) (hx i))
-      exact Real.sqrt_pos.mp (lt_of_lt_of_le h1 (hv i))
-    have hlt : (2 : ℝ) ^ (x i) < Real.sqrt (2 * B) := by
-      calc (2 : ℝ) ^ (x i) = (2 : ℝ) ^ (x i - 1) * 2 := htwo i
-        _ < ℓ i * 2 :=
-          mul_lt_mul_of_pos_right (hx i) (by norm_num)
-        _ = (Real.sqrt 2 * ℓ i) * Real.sqrt 2 := by
-            conv_lhs => rw [← Real.mul_self_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
-            ring
-        _ ≤ Real.sqrt (B) * Real.sqrt 2 :=
-          mul_le_mul_of_nonneg_right (hv i) (Real.sqrt_nonneg 2)
-        _ = Real.sqrt (2 * B) := by
-            rw [mul_comm (2 : ℝ) (B), Real.sqrt_mul hB.le]
-    have hlt2 : (x i : ℝ) < Real.logb 2 (Real.sqrt (2 * B)) := by
-      rw [Real.lt_logb_iff_rpow_lt (by norm_num : (1 : ℝ) < 2) (Real.sqrt_pos.mpr
-        (by positivity : (0 : ℝ) < 2 * B)), Real.rpow_intCast]
-      exact hlt
-    have hceil : (x i : ℝ) ≤ (⌈Real.logb 2 (Real.sqrt (2 * B))⌉ : ℝ) :=
-      le_trans hlt2.le (Int.le_ceil _)
-    exact_mod_cast hceil
-  calc ∑ i, x i ≤ ∑ _i : ι, ⌈Real.logb 2 (Real.sqrt (2 * B))⌉ :=
-        Finset.sum_le_sum fun i _ ↦ hxi i
-    _ = (Fintype.card ι : ℤ) * ⌈Real.logb 2 (Real.sqrt (2 * B))⌉ := by
-        rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-
-
 /-- The sum of a dyadic profile is bounded by the number of coordinates times the
 dyadic ceiling of `√(2 * shortBound)`, for any family of vectors whose dyadic lower
 bound holds and whose lengths are bounded through the trace-coordinate bound. -/
@@ -343,7 +276,7 @@ theorem profile_sum_le (V : FramedHermitianSpace E (1 : ι → ℤˣ))
     (hx : ∀ i, (2 : ℝ) ^ (x i - 1) < V.vectorLength (v i))
     (hv : ∀ i, Real.sqrt 2 * V.vectorLength (v i) ≤ Real.sqrt (V.shortBound L)) :
     ∑ i, x i ≤ (Fintype.card ι : ℤ) * ⌈Real.logb 2 (Real.sqrt (2 * V.shortBound L))⌉ :=
-  dyadicProfile_sum_le x hx hv
+  Real.dyadicProfile_sum_le x hx hv
 
 /-- **Short basis with dyadic profile and integral dual basis.** A full lattice `L` in a
 definite Hermitian space has a basis `b` over `E` by vectors of `L` with squared trace
