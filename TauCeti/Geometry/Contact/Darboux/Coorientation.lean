@@ -26,8 +26,8 @@ of `α_std`.
 
 The coorientation can be given in two ways.
 
-* By a covector field `σ`, continuous and annihilating `ξ` on a neighbourhood `V` of a point
-  `x₀` and nonzero at `x₀`. If `x₀` is an interior point, there is a Darboux chart around `x₀`,
+* By a covector field `σ`, annihilating `ξ` on a neighbourhood `V` of a point `x₀`, continuous
+  at `x₀` and nonzero at `x₀`. If `x₀` is an interior point, there is a Darboux chart around `x₀`,
   with source in `V`, pulling `α_std` back to `g σ` for a positive function `g`
   (`TauCeti.IsContactDistribution.exists_darbouxChart_pos_smul_of_isInteriorPoint`). Only the
   values of `σ` near `x₀` matter, so this applies to a coorientation of `ξ` given on a
@@ -120,14 +120,14 @@ private theorem eventually_exists_pos_smul_of_pos_smul {σ τ : Π x : M, Tangen
   rw [Pi.mul_apply, hc, smul_apply, smul_eq_mul, mul_left_comm] at hy
   exact ⟨c, pos_of_mul_pos_left hy (mul_self_nonneg _), hc⟩
 
-/-- Near a point `x₀` at which a continuous annihilating covector field `σ` of a contact
-distribution is nonzero, there are an open set `U ∋ x₀` inside the domain of `σ` and a one-form
+/-- Near a point `x₀` at which an annihilating covector field `σ` of a contact distribution is
+continuous and nonzero, there are an open set `U ∋ x₀` inside the domain of `σ` and a one-form
 `α`, smooth on `U` and a contact form at `x₀`, which is a positive multiple of `σ` at every point
 of `U`, where `σ` has kernel `D`. -/
 private theorem exists_roughForm_pos_smul (hD : IsContactDistribution I ∞ D) {x₀ : M}
     {V : Set M} (hV : V ∈ 𝓝 x₀) {σ : Π x : M, TangentSpace I x →L[ℝ] ℝ}
-    (hσ : ContinuousOn (fun x ↦ TotalSpace.mk' (E →L[ℝ] ℝ)
-      (E := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) x (σ x)) V)
+    (hσ : ContinuousAt (fun x ↦ TotalSpace.mk' (E →L[ℝ] ℝ)
+      (E := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) x (σ x)) x₀)
     (hσD : ∀ x ∈ V, σ x ∈ CotangentBundle.annihilatorSpace I D x) (hσ₀ : σ x₀ ≠ 0) :
     ∃ U : Set M, IsOpen U ∧ x₀ ∈ U ∧ U ⊆ V ∧ ∃ α : RoughForm I M ℝ 1,
       ContMDiffOn I (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] ℝ)) ∞
@@ -163,8 +163,7 @@ private theorem exists_roughForm_pos_smul (hD : IsContactDistribution I ∞ D) {
     · refine ⟨-α₀, fun y hy ↦ (hα₀ y hy).neg_section, fun y hy ↦ ⟨(RoughForm.ker_neg α₀ y).trans
         (hα₀D y hy).1, isContactFormAt_neg_iff.2 (hα₀D y hy).2⟩, -b, neg_pos.2 hb₀,
         ContinuousLinearMap.ext fun v ↦ ?_⟩
-      rw [← hb, smul_apply, smul_apply, hτ, hτ, smul_eq_mul, smul_eq_mul, Pi.neg_apply,
-        neg_apply, neg_mul_neg]
+      simp [← hb, hτ]
     · exact ⟨α₀, hα₀, hα₀D, b, hb₀, hb.symm⟩
   -- Hence `σ` is a positive multiple of `τ α` on an open set `W ∋ x₀`.
   have hτc : ContinuousAt (fun y ↦ TotalSpace.mk' (E →L[ℝ] ℝ)
@@ -173,7 +172,7 @@ private theorem exists_roughForm_pos_smul (hD : IsContactDistribution I ∞ D) {
       simpa [τ] using (hα x₀ hx₀U₁).contMDiffAt (hU₁.mem_nhds hx₀U₁))).continuousAt
   have hUV : U₁ ∩ V ∈ 𝓝 x₀ := Filter.inter_mem (hU₁.mem_nhds hx₀U₁) hV
   obtain ⟨W, hWc, hW, hx₀W⟩ := eventually_nhds_iff.1 <|
-    (eventually_exists_pos_smul_of_pos_smul (hσ.continuousAt hV) hτc
+    (eventually_exists_pos_smul_of_pos_smul hσ hτc
       (Filter.eventually_of_mem hUV fun y hy ↦ (hline (hαD y hy.1).1 hy.2).imp fun _ ↦ Eq.symm)
       hb hσb hσ₀).and hUV
   choose! c hc using fun y (hy : y ∈ W) ↦ (hWc y hy).1
@@ -184,8 +183,8 @@ private theorem exists_roughForm_pos_smul (hD : IsContactDistribution I ∞ D) {
       hτker, (hαD y (hWc y hy).2.1).1]
 
 /-- **Contact Darboux charts with a prescribed coorientation.** Let `D` be a smooth contact
-distribution, `x₀` an interior point, and `σ` a covector field which is continuous and annihilates
-`D` on a neighbourhood `V` of `x₀`, and is nonzero at `x₀`. Then there are `n` with
+distribution, `x₀` an interior point, and `σ` a covector field which annihilates `D` on a
+neighbourhood `V` of `x₀`, and is continuous and nonzero at `x₀`. Then there are `n` with
 `dim E = 2n + 1`, a smooth partial diffeomorphism `chart` from `M` to `ℝⁿ × ℝⁿ × ℝ` with
 `x₀ ∈ chart.source ⊆ V` and `chart x₀ = 0`, and a function `g`, positive on `chart.source`, such
 that `chart` pulls the standard contact form `dz - Σᵢ pᵢ dqᵢ` back to `g σ` and carries `D x` onto
@@ -193,8 +192,8 @@ its kernel at every `x ∈ chart.source`. -/
 theorem exists_darbouxChart_pos_smul_of_isInteriorPoint (hD : IsContactDistribution I ∞ D)
     {x₀ : M} (hx₀ : I.IsInteriorPoint x₀) {V : Set M} (hV : V ∈ 𝓝 x₀)
     {σ : Π x : M, TangentSpace I x →L[ℝ] ℝ}
-    (hσ : ContinuousOn (fun x ↦ TotalSpace.mk' (E →L[ℝ] ℝ)
-      (E := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) x (σ x)) V)
+    (hσ : ContinuousAt (fun x ↦ TotalSpace.mk' (E →L[ℝ] ℝ)
+      (E := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) x (σ x)) x₀)
     (hσD : ∀ x ∈ V, σ x ∈ CotangentBundle.annihilatorSpace I D x) (hσ₀ : σ x₀ ≠ 0) :
     ∃ (n : ℕ) (chart : PartialDiffeomorph I
         𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n) × ℝ) M
@@ -224,17 +223,17 @@ theorem exists_darbouxChart_pos_smul_of_isInteriorPoint (hD : IsContactDistribut
   -- The pulled-back form is a nonzero multiple of `σ x`, whose kernel is `D x`.
   ext v
   rw [Submodule.mem_comap, SmoothForm.mem_kerDistribution, ContinuousLinearMap.coe_coe,
-    ← mvfderiv_apply_eq_mfderiv_apply, hpull x hx v, mul_eq_zero_iff_left (hpos x hx).ne',
-    ← (hc x (hsU hx)).2.2, LinearMap.mem_ker, ContinuousLinearMap.coe_coe]
+    ← mvfderiv_apply_eq_mfderiv_apply, hpull x hx v, ← (hc x (hsU hx)).2.2]
+  exact (mul_eq_zero_iff_left (hpos x hx).ne').symm
 
 /-- **Contact Darboux charts with a prescribed coorientation**, on a boundaryless manifold: a
 Darboux chart around `x₀` pulling the standard contact form back to a positive multiple of a
-covector field `σ` which is continuous and annihilates the contact structure near `x₀`, and is
+covector field `σ` which annihilates the contact structure near `x₀`, and is continuous and
 nonzero at `x₀`. -/
 theorem exists_darbouxChart_pos_smul [I.Boundaryless] (hD : IsContactDistribution I ∞ D)
     {x₀ : M} {V : Set M} (hV : V ∈ 𝓝 x₀) {σ : Π x : M, TangentSpace I x →L[ℝ] ℝ}
-    (hσ : ContinuousOn (fun x ↦ TotalSpace.mk' (E →L[ℝ] ℝ)
-      (E := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) x (σ x)) V)
+    (hσ : ContinuousAt (fun x ↦ TotalSpace.mk' (E →L[ℝ] ℝ)
+      (E := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) x (σ x)) x₀)
     (hσD : ∀ x ∈ V, σ x ∈ CotangentBundle.annihilatorSpace I D x) (hσ₀ : σ x₀ ≠ 0) :
     ∃ (n : ℕ) (chart : PartialDiffeomorph I
         𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n) × ℝ) M
@@ -281,7 +280,8 @@ theorem exists_darbouxChart_orientation_eq_of_isInteriorPoint (hD : IsContactDis
     rw [← hβ]
     exact (Submodule.coe_eq_zero).not.2 (β.ne_zero 0)
   obtain ⟨n, chart, g, hdim, hx₀', hsU, h0, hchart⟩ :=
-    hD.exists_darbouxChart_pos_smul_of_isInteriorPoint hx₀ hU hσ (fun x _ ↦ (σ x).property) hσ₀
+    hD.exists_darbouxChart_pos_smul_of_isInteriorPoint hx₀ hU (hσ.continuousAt hU)
+      (fun x _ ↦ (σ x).property) hσ₀
   refine ⟨n, chart, hdim, hx₀', h0, fun x hx ↦ ⟨(hchart x hx).2.2, ?_⟩⟩
   obtain ⟨β, hβ, hβo⟩ := hσo x (hsU hx)
   -- Rescaling `β` by the positive factor `g x` keeps its orientation.
