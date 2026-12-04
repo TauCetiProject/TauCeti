@@ -205,8 +205,9 @@ theorem psl2zToPSL2R_halfTurn_smul_coe (c : ℤ) {x : ℝ} (hx : x ≠ c) :
   have h : halfTurn c = ((T ^ c * S * T ^ (-c) : SL(2, ℤ)) : PSL(2, ℤ)) := by
     simp only [halfTurn_def, QuotientGroup.mk_mul, QuotientGroup.mk_zpow]
   have hg (i j : Fin 2) : (mapGL ℝ (T ^ c * S * T ^ (-c)) : Matrix (Fin 2) (Fin 2) ℝ) i j =
-      ((T ^ c * S * T ^ (-c) : SL(2, ℤ)) i j : ℝ) :=
-    rfl
+      ((T ^ c * S * T ^ (-c) : SL(2, ℤ)) i j : ℝ) := by
+    simp only [Matrix.SpecialLinearGroup.mapGL_coe_matrix, algebraMap_int_eq,
+      Matrix.SpecialLinearGroup.map_apply_coe, Matrix.map_apply, eq_intCast]
   have hx' : x - c ≠ 0 := sub_ne_zero.2 hx
   rw [h, psl2zToPSL2R_coe_smul_eq_mapGL_smul, OnePoint.smul_some_eq_ite]
   simp only [hg, coe_T_zpow_mul_S_mul_T_zpow_neg, Matrix.of_apply, Matrix.cons_val, Int.cast_one,

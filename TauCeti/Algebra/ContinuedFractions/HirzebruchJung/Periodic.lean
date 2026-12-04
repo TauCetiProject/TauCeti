@@ -185,9 +185,7 @@ theorem isParabolic_hjMatrix_replicate_two {k : ℕ} (hk : k ≠ 0) :
   refine ⟨?_, ?_⟩
   · rintro ⟨r, hr⟩
     have h := congrFun (congrFun hr 0) 1
-    rw [scalar_apply, diagonal_apply_ne _ zero_ne_one, coe_hjMatrix_replicate_two, of_apply,
-      cons_val_zero, cons_val_one, cons_val_zero, zero_eq_neg, Nat.cast_eq_zero] at h
-    exact hk h
+    simp [Matrix.intCast_apply, coe_hjMatrix_replicate_two, hk] at h
   · rw [discr_fin_two, det_coe, coe_hjMatrix_replicate_two, trace_fin_two_of]
     ring
 
