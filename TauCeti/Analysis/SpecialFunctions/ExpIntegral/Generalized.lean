@@ -6,44 +6,43 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Continuation
+public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.ExpIntegralE
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.LegendreFraction
 
 /-!
 # The generalized exponential integral
 
-The generalized exponential integral `E_p(z) = z^{p−1} Γ(1 − p, z)` (DLMF 8.19.1) is defined
-here for all complex `p` and `z` from the principal upper incomplete Gamma function
-`Complex.upperIncompleteGamma` and the principal power. On `Complex.slitPlane` it is the
-principal branch; at `z = 0` the definition gives the junk value `0`. Its
-continuation to the logarithmic plane is `TauCeti.expIntegralELog p w = e^{(p−1)w} Γ(1 − p, e^w)`,
-built from `Complex.upperIncompleteGammaLog`.
+The generalized exponential integral `Complex.expIntegralE p z = z^{p−1} Γ(1 − p, z)`
+(DLMF 8.19.1) is defined for all complex `p` and `z` from the principal upper incomplete Gamma
+function `Complex.upperIncompleteGamma` and the principal power. On `Complex.slitPlane` it is the
+principal branch; at `z = 0` the definition gives the junk value `0`. This file gives its
+integral representations and holomorphy, and its continuation to the logarithmic plane,
+`Complex.expIntegralELog p w = e^{(p−1)w} Γ(1 − p, e^w)`, built from
+`Complex.upperIncompleteGammaLog`.
 
 ## Main definitions
 
-* `TauCeti.expIntegralE p z`: the generalized exponential integral `E_p(z)`.
-* `TauCeti.expIntegralELog p w`: `E_p(e^w)` on the logarithmic plane.
+* `Complex.expIntegralELog p w`: `E_p(e^w)` on the logarithmic plane.
 
 ## Main results
 
-* `TauCeti.analyticOnNhd_expIntegralE`, `TauCeti.differentiable_expIntegralE_left`: `E_p` is
+* `Complex.analyticOnNhd_expIntegralE`, `Complex.differentiable_expIntegralE_left`: `E_p` is
   holomorphic on the slit plane, and entire in `p` for each `z` in the slit plane;
-* `TauCeti.differentiable_expIntegralELog`, `TauCeti.differentiable_expIntegralELog_left`:
+* `Complex.differentiable_expIntegralELog`, `Complex.differentiable_expIntegralELog_left`:
   `expIntegralELog` is entire in `w` and in `p`;
-* `TauCeti.expIntegralELog_log`, `TauCeti.expIntegralELog_ofReal`: on the principal sheet
+* `Complex.expIntegralELog_log`, `Complex.expIntegralELog_ofReal`: on the principal sheet
   `expIntegralELog p (log z) = E_p(z)`, and `expIntegralELog p x = E_p(eˣ)` for real `x`;
-* `TauCeti.expIntegralE_eq_cpow_mul_integral`: DLMF 8.19.2, the integral along the horizontal ray
+* `Complex.expIntegralE_eq_cpow_mul_integral`: DLMF 8.19.2, the integral along the horizontal ray
   from `z`;
-* `TauCeti.cpow_one_sub_mul_expIntegralE`: `z^{1−p} E_p(z) = Γ(1 − p, z)` for `z ≠ 0`, the
+* `Complex.cpow_one_sub_mul_expIntegralE`: `z^{1−p} E_p(z) = Γ(1 − p, z)` for `z ≠ 0`, the
   identity behind the terminant function of DLMF 8.22.1;
-* `TauCeti.expIntegralE_eq_integral`: DLMF 8.19.3, `E_p(z) = ∫₁^∞ e^{−zt} t^{−p} dt` for
+* `Complex.expIntegralE_eq_integral`: DLMF 8.19.3, `E_p(z) = ∫₁^∞ e^{−zt} t^{−p} dt` for
   `Re z > 0`;
-* `TauCeti.expIntegralE_eq_mul_integral_div_one_add`: DLMF 8.19.4 (equivalently 2.11.5),
+* `Complex.expIntegralE_eq_mul_integral_div_one_add`: DLMF 8.19.4 (equivalently 2.11.5),
   `E_p(z) = z^{p−1} e^{−z} Γ(p)⁻¹ ∫₀^∞ t^{p−1} e^{−zt} (1 + t)⁻¹ dt` for `Re z > 0`, `Re p > 0`;
-* `TauCeti.expIntegralE_zero_left`, `TauCeti.expIntegralE_one_left`,
-  `TauCeti.expIntegralE_zero_right`, `TauCeti.expIntegralELog_zero_left`: `E₀(z) = e^{−z}/z`,
-  `E₁(z) = Γ(0, z)`, the junk value `E_p(0) = 0`, and
-  `expIntegralELog 0 w = e^{−w} e^{−e^w}`.
+* `Complex.expIntegralE_zero_right`, `Complex.expIntegralELog_zero_left`: the junk value
+  `E_p(0) = 0`, and `expIntegralELog 0 w = e^{−w} e^{−e^w}`.
 
 ## Implementation notes
 
@@ -58,7 +57,7 @@ integral `Complex.integral_cpow_mul_exp_neg_mul_Ioi_of_re_pos` with complex rate
 * NIST Digital Library of Mathematical Functions, §8.19, <https://dlmf.nist.gov/8.19>, and
   equations 2.11.5 and 8.22.1.
 
-The definitions and the statements follow the lean-DLMF project
+The definition of `expIntegralELog` and the statements follow the lean-DLMF project
 (<https://github.com/bjbraams/lean-DLMF>), files `DLMF/Confluent/Basic/ExponentialIntegrals.lean`
 (`expIntegralE`) and `DLMF/IncompleteGamma/ExponentialIntegral/RepresentationsAndContinuation.lean`
 (`genExpIntEOnLog`, `expIntegralE_horizontal_integral`, `expIntegralE_laplace_complex`,
@@ -69,19 +68,9 @@ public section
 
 noncomputable section
 
-open Complex MeasureTheory Set
+open MeasureTheory Set
 
-namespace TauCeti
-
-/-- The generalized exponential integral `E_p(z) = z^{p−1} Γ(1 − p, z)` (DLMF 8.19.1), with the
-principal power and the principal upper incomplete Gamma function. On the cut `(−∞, 0]` the value
-is junk; in particular `E_p(0) = 0`. -/
-def expIntegralE (p z : ℂ) : ℂ :=
-  z ^ (p - 1) * upperIncompleteGamma (1 - p) z
-
-/-- The defining formula `E_p(z) = z^{p−1} Γ(1 − p, z)`. -/
-theorem expIntegralE_def (p z : ℂ) :
-    expIntegralE p z = z ^ (p - 1) * upperIncompleteGamma (1 - p) z := (rfl)
+namespace Complex
 
 /-- The generalized exponential integral on the logarithmic plane,
 `E_p(e^w) = e^{(p−1)w} Γ(1 − p, e^w)`, with `Γ(1 − p, e^w)` the continuation
@@ -95,16 +84,6 @@ theorem expIntegralELog_def (p w : ℂ) :
 
 /-! ### Special values -/
 
-/-- `E₀(z) = e^{−z}/z`; at `z = 0` both sides are `0`. -/
-@[simp]
-theorem expIntegralE_zero_left (z : ℂ) : expIntegralE 0 z = cexp (-z) / z := by
-  rw [expIntegralE_def, zero_sub, sub_zero, upperIncompleteGamma_one_left, cpow_neg_one,
-    div_eq_inv_mul]
-
-/-- `E₁(z) = Γ(0, z)`. -/
-theorem expIntegralE_one_left (z : ℂ) : expIntegralE 1 z = upperIncompleteGamma 0 z := by
-  simp [expIntegralE_def]
-
 /-- The junk value of the definition at the origin: `E_p(0) = 0` for every `p`. For `p ≠ 1` the
 factor `0^{p−1}` vanishes; for `p = 1` the ray integral `∫₀^∞ t⁻¹ e^{−t} dt` of `Γ(0, 0)`
 diverges. DLMF's value `E_p(0) = 1/(p − 1)` for `Re p > 1` is the limit along the slit plane, not
@@ -113,7 +92,7 @@ this value. -/
 theorem expIntegralE_zero_right (p : ℂ) : expIntegralE p 0 = 0 := by
   rcases ne_or_eq p 1 with hp | rfl
   · rw [expIntegralE_def, zero_cpow (sub_ne_zero.2 hp), zero_mul]
-  rw [expIntegralE_one_left, upperIncompleteGamma_def, integral_undef, mul_zero]
+  rw [expIntegralE_one, upperIncompleteGamma_def, integral_undef, mul_zero]
   -- `t⁻¹ e^{−t} ≥ e^{−1} t⁻¹` on `(0, 1]`, and `t⁻¹` is not integrable there
   intro h
   refine (intervalIntegrable_inv_iff (a := (0 : ℝ)) (b := 1)).not.2 (by simp) ?_
@@ -152,14 +131,16 @@ theorem expIntegralELog_ofReal (p : ℂ) (x : ℝ) :
 /-! ### Holomorphy -/
 
 /-- `E_p` is holomorphic on the slit plane, for every `p`. -/
-theorem analyticOnNhd_expIntegralE (p : ℂ) : AnalyticOnNhd ℂ (expIntegralE p) slitPlane :=
-  fun z hz => (analyticAt_id.cpow analyticAt_const hz).mul
+theorem analyticOnNhd_expIntegralE (p : ℂ) : AnalyticOnNhd ℂ (expIntegralE p) slitPlane := by
+  rw [funext (expIntegralE_def p)]
+  exact fun z hz => (analyticAt_id.cpow analyticAt_const hz).mul
     (analyticOnNhd_upperIncompleteGamma (1 - p) z hz)
 
 /-- `p ↦ E_p(z)` is entire, for every `z` in the slit plane. -/
 theorem differentiable_expIntegralE_left {z : ℂ} (hz : z ∈ slitPlane) :
-    Differentiable ℂ fun p => expIntegralE p z :=
-  fun p => ((differentiableAt_id.sub_const 1).const_cpow (Or.inl (slitPlane_ne_zero hz))).mul
+    Differentiable ℂ fun p => expIntegralE p z := by
+  simp_rw [expIntegralE_def]
+  exact fun p => ((differentiableAt_id.sub_const 1).const_cpow (Or.inl (slitPlane_ne_zero hz))).mul
     ((differentiable_upperIncompleteGamma_left hz).comp (differentiable_id.const_sub 1) p)
 
 /-- `w ↦ expIntegralELog p w` is entire, for every `p`. -/
@@ -277,4 +258,4 @@ theorem expIntegralE_eq_mul_integral_div_one_add {p z : ℂ} (hp : 0 < p.re) (hz
   field_simp
   linear_combination (-(z ^ (p - 1) * upperIncompleteGamma (1 - p) z)) * he
 
-end TauCeti
+end Complex
