@@ -34,6 +34,7 @@ operator in a product basis, to the graded tensor sum `S ⊗ 1 + Γ ⊗ T` whose
 
 ## Main results
 
+* `LinearPMap.IsFormalAdjoint.norm_apply_sq_le`: `‖A x‖ ^ 2 ≤ ‖x‖ ‖A (A x)‖` for a symmetric `A`.
 * `LinearPMap.IsFormalAdjoint.mem_resolventSet_of_sq_mem_resolventSet`: `t` is a resolvent point
   of `A` when `t ^ 2` is a resolvent point of `A²`.
 * `LinearPMap.IsFormalAdjoint.resolvent_apply_of_sq_mem_resolventSet`: the formula
@@ -58,6 +59,13 @@ namespace LinearPMap.IsFormalAdjoint
 
 variable {𝕜 H : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
   {A Q : H →ₗ.[𝕜] H} {t : 𝕜}
+
+/-- **The interpolation inequality for a symmetric operator.** If `A` is symmetric and both `x`
+and `A x` lie in the domain of `A`, then `‖A x‖ ^ 2 = re ⟪x, A (A x)⟫ ≤ ‖x‖ ‖A (A x)‖`. -/
+theorem norm_apply_sq_le (hA : A.IsFormalAdjoint A) (x : A.domain) (hx : A x ∈ A.domain) :
+    ‖A x‖ ^ 2 ≤ ‖(x : H)‖ * ‖A ⟨A x, hx⟩‖ := by
+  rw [@norm_sq_eq_re_inner 𝕜, hA x ⟨A x, hx⟩]
+  exact re_inner_le_norm _ _
 
 /-- The resolvent of `A²` at `t ^ 2` takes values in the domain of `A²`. -/
 private theorem resolvent_mem_domainPow_two (hQ : A.domainPow 2 = Q.domain)
@@ -96,19 +104,14 @@ private theorem apply_applyResolvent (y : H) :
   exact hAQ _ (resolvent_mem_domainPow_two hQ hz y)
 
 include hA hAQ in
-/-- **The interpolation inequality.** For `v = R(t ^ 2, A²) y`,
+/-- The interpolation inequality at `v = R(t ^ 2, A²) y`:
 `‖A v‖ ^ 2 = re ⟪v, A (A v)⟫ ≤ ‖v‖ ‖t ^ 2 • v - y‖`. -/
 private theorem norm_applyResolvent_sq_le (y : H) :
     ‖applyResolvent hQ hz y‖ ^ 2 ≤
       ‖Q.resolvent (t ^ 2) y‖ * ‖t ^ 2 • Q.resolvent (t ^ 2) y - y‖ := by
-  have h := hA ⟨_, A.domainPow_succ_le_domain 1 (resolvent_mem_domainPow_two hQ hz y)⟩
-    ⟨applyResolvent hQ hz y, applyResolvent_mem_domain hQ hz y⟩
-  rw [apply_applyResolvent hQ hAQ hz] at h
-  rw [@norm_sq_eq_re_inner 𝕜]
-  calc RCLike.re ⟪applyResolvent hQ hz y, applyResolvent hQ hz y⟫_𝕜
-      = RCLike.re ⟪Q.resolvent (t ^ 2) y, t ^ 2 • Q.resolvent (t ^ 2) y - y⟫_𝕜 := by
-        rw [← h, ← applyResolvent_apply hQ hz y]
-    _ ≤ _ := re_inner_le_norm _ _
+  simpa only [← applyResolvent_apply hQ hz y, apply_applyResolvent hQ hAQ hz] using
+    hA.norm_apply_sq_le ⟨_, A.domainPow_succ_le_domain 1 (resolvent_mem_domainPow_two hQ hz y)⟩
+      (applyResolvent_mem_domain hQ hz y)
 
 include hA hAQ in
 /-- The interpolation inequality in square-root form:
