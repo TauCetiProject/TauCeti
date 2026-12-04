@@ -89,13 +89,11 @@ theorem isSheaf_overOpensFunctor_op_comp (F : Sheaf (zariskiTopology.over S) (Ty
   simp only [op_comp, Functor.map_comp_apply]
   exact congrArg (F.obj.map k.op) (hsf i j)
 
-/-- The affine opens of `X`, as schemes over `S`. -/
+/-- The affine opens of `X`, as schemes over `S`: the inclusion of the affine opens into all opens,
+followed by `overOpensFunctor X`. -/
 @[expose, implicit_reducible, simps! obj_left obj_hom map_left]
-noncomputable def affineOpensFunctor : X.left.affineOpens ⥤ Over S where
-  obj U := (overOpensFunctor X).obj U.val
-  map f := (overOpensFunctor X).map (homOfLE (leOfHom f))
-  map_id _ := (overOpensFunctor X).map_id _
-  map_comp _ _ := (overOpensFunctor X).map_comp _ _
+noncomputable def affineOpensFunctor : X.left.affineOpens ⥤ Over S :=
+  (Subtype.mono_coe (· ∈ X.left.affineOpens)).functor ⋙ overOpensFunctor X
 
 /-- The cone exhibiting `F(X)` as the limit of the values `F(U)` on the affine opens `U` of `X`,
 with the restriction maps along the inclusions `U ⟶ X` as projections. -/
@@ -141,8 +139,13 @@ noncomputable def isLimitAffineOpensCone (F : Sheaf (zariskiTopology.over S) (Ty
   apply (cancel_mono (Scheme.Opens.ι (⊤ : X.left.Opens))).1
   simp only [Functor.op_map, Quiver.Hom.unop_op, overOpensFunctor_map_left, Iso.op_hom,
     unop_comp, Over.comp_left, overOpensFunctorTopIso_hom_left]
-  exact (Scheme.homOfLE_ι _ _).trans ((Category.comp_id _).symm.trans
-    ((congrArg (U.unop.val.ι ≫ ·) (Scheme.toIso_inv_ι X.left).symm).trans
-      (Category.assoc _ _ _).symm))
+  -- `simp` and `rw` cannot finish: the source of `Over.homMk U.ι` is
+  -- `((affineOpensFunctor X).obj U).left`, which is only definitionally the open `U`, so the
+  -- rewrites below are applied as terms, where definitional unfolding is allowed.
+  calc X.left.homOfLE _ ≫ (⊤ : X.left.Opens).ι
+      _ = U.unop.val.ι := Scheme.homOfLE_ι _ _
+      _ = U.unop.val.ι ≫ X.left.topIso.inv ≫ (⊤ : X.left.Opens).ι := by
+        rw [Scheme.toIso_inv_ι, Category.comp_id]
+      _ = _ := (Category.assoc _ _ _).symm
 
 end AlgebraicGeometry.Scheme

@@ -437,6 +437,8 @@ variable (B) in
 `TopCat.Presheaf.IsAdapted` at `⊤`. -/
 @[expose] noncomputable def toStructuredArrowTop :
     Bᵒᵖ ⥤ StructuredArrow (op (⊤ : Opens X)) (inducedFunctor (Subtype.val : B → Opens X)).op where
+  -- `InducedCategory` is a type synonym without a constructor, so a member of `B` is an object
+  -- of `InducedCategory (Opens X) Subtype.val` as it is.
   obj U := StructuredArrow.mk
     (Y := op (show InducedCategory (Opens X) (Subtype.val : B → Opens X) from U.unop))
     (homOfLE le_top : U.unop.val ⟶ ⊤).op
@@ -454,14 +456,28 @@ instance isEquivalence_toStructuredArrowTop : (toStructuredArrowTop B).IsEquival
   full := ⟨fun {U V} φ ↦ ⟨(homOfLE (show V.unop ≤ U.unop from φ.right.unop.hom.le)).op,
     StructuredArrow.hom_ext _ _ (Quiver.Hom.unop_inj (InducedCategory.hom_ext
       (Subsingleton.elim _ _)))⟩⟩
+  -- As in `toStructuredArrowTop`, an object of the type synonym `InducedCategory` is a member
+  -- of `B` as it is.
   essSurj := ⟨fun g ↦ ⟨op g.right.unop,
     ⟨StructuredArrow.isoMk (Iso.refl _) (Quiver.Hom.unop_inj (Subsingleton.elim _ _))⟩⟩⟩
+
+/-- The member of `B` below `⊤` attached to `U` is `U`. -/
+@[simp]
+theorem toStructuredArrowTop_obj_right (U : Bᵒᵖ) :
+    ((toStructuredArrowTop B).obj U).right.unop = U.unop :=
+  (rfl)
 
 variable (B) in
 /-- The members of `B` below `⊤` are the members of `B`. -/
 @[expose] noncomputable def structuredArrowTopEquiv :
     Bᵒᵖ ≌ StructuredArrow (op (⊤ : Opens X)) (inducedFunctor (Subtype.val : B → Opens X)).op :=
   (toStructuredArrowTop B).asEquivalence
+
+/-- The functor of `structuredArrowTopEquiv` is `toStructuredArrowTop`. -/
+@[simp]
+theorem structuredArrowTopEquiv_functor :
+    (structuredArrowTopEquiv B).functor = toStructuredArrowTop B :=
+  (rfl)
 
 variable (F B) in
 /-- The restriction maps `F(⊤) ⟶ F(U)` to the members `U ∈ B`. -/
