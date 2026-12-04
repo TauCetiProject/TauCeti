@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal.Split
-public import Mathlib.RingTheory.SimpleModule.Basic
+public import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal.Irreducible
 
 /-!
 # Simple left ideals of tableau path idempotents
@@ -14,7 +14,7 @@ public import Mathlib.RingTheory.SimpleModule.Basic
 In the split Hecke algebra, the left ideal `H e_t` of a tableau path idempotent is a concrete
 copy of the seminormal module of its shape. The equivalence takes the column indexed by `t`
 in the split matrix block. Its inverse inserts that column and sets every other column and
-block to zero. Thus the regular algebra contains a tableau basis of each simple module.
+block to zero. Thus the regular algebra contains a tableau basis of each seminormal module.
 
 The equivalence intertwines left multiplication with the seminormal action. In particular,
 the range of right multiplication by `e_t` is simple and has dimension `standardCount`.
@@ -37,6 +37,63 @@ variable {K : Type*} [Field K] {q : Kˣ} {n : ℕ}
   (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0)
   (t : Σ μ : n.Partition, StandardYoungTableau (YoungDiagram.ofPartition μ))
 
+/-- The seminormal action of a shape block of the split Hecke algebra. -/
+noncomputable def seminormalBlockRep (μ : n.Partition) :
+    TypeAHeckeAlgebra K q n →ₐ[K]
+      Module.End K (StandardYoungTableau (YoungDiagram.ofPartition μ) → K) :=
+  Matrix.toLinAlgEquiv'.toAlgHom.comp
+    ((Pi.evalAlgHom K (fun ν : n.Partition =>
+      Matrix (StandardYoungTableau (YoungDiagram.ofPartition ν))
+        (StandardYoungTableau (YoungDiagram.ofPartition ν)) K) μ).comp
+      (seminormalPiEquiv hn).toAlgHom)
+
+/-- The shape-block action is multiplication by the corresponding seminormal matrix. -/
+@[simp]
+theorem seminormalBlockRep_apply (μ : n.Partition) (a : TypeAHeckeAlgebra K q n)
+    (v : StandardYoungTableau (YoungDiagram.ofPartition μ) → K) :
+    seminormalBlockRep hn μ a v = seminormalPiEquiv hn a μ *ᵥ v :=
+  (rfl)
+
+/-- The seminormal shape-block action is simple. -/
+theorem isSimpleModule_seminormalBlockRep (μ : n.Partition) :
+    let := Module.compHom (StandardYoungTableau (YoungDiagram.ofPartition μ) → K)
+      (seminormalBlockRep hn μ).toRingHom
+    IsSimpleModule (TypeAHeckeAlgebra K q n)
+      (StandardYoungTableau (YoungDiagram.ofPartition μ) → K) := by
+  let := Module.compHom (StandardYoungTableau (YoungDiagram.ofPartition μ) → K)
+    (seminormalBlockRep hn μ).toRingHom
+  let hnμ : ∀ d : ℕ, 0 < d → d ≤ (YoungDiagram.ofPartition μ).card →
+      additiveContent ((q : K) ^ 2) d ≠ 0 :=
+    fun d hd hdμ => hn d hd (hdμ.trans_eq (YoungDiagram.card_ofPartition μ))
+  let σ : TypeAHeckeAlgebra K q n ≃ₐ[K]
+      TypeAHeckeAlgebra K q (YoungDiagram.ofPartition μ).card :=
+    AlgEquiv.cast (YoungDiagram.card_ofPartition μ).symm
+  let := Module.compHom (StandardYoungTableau (YoungDiagram.ofPartition μ) → K)
+    (seminormalRep q (YoungDiagram.ofPartition μ) fun d hd hdμ => hnμ d hd hdμ.le).toRingHom
+  let : RingHomSurjective σ.toRingHom := ⟨σ.surjective⟩
+  let l : (StandardYoungTableau (YoungDiagram.ofPartition μ) → K) →ₛₗ[σ.toRingHom]
+      (StandardYoungTableau (YoungDiagram.ofPartition μ) → K) :=
+    { toFun := id
+      map_add' := fun _ _ => rfl
+      map_smul' := by
+        intro a v
+        -- Express the two compHom scalar actions as evaluations before comparing matrices.
+        change seminormalBlockRep hn μ a v = seminormalRep q _ _ (σ a) v
+        rw [seminormalBlockRep_apply, seminormalPiEquiv_apply,
+          ← Matrix.toLinAlgEquiv'_apply, Matrix.toLinAlgEquiv'_toMatrixAlgEquiv'] }
+  exact (LinearMap.isSimpleModule_iff_of_bijective l Function.bijective_id).mpr
+    (isSimpleModule_seminormalRep hnμ)
+
+/-- Membership in the path ideal is equivalent to being fixed by its right projector. -/
+theorem mem_span_singleton_seminormalPathIdempotent_iff {x : TypeAHeckeAlgebra K q n} :
+    x ∈ Ideal.span {seminormalPathIdempotent hn t} ↔ x * seminormalPathIdempotent hn t = x := by
+  constructor
+  · intro hx
+    obtain ⟨a, rfl⟩ := Ideal.mem_span_singleton'.mp hx
+    rw [mul_assoc, seminormalPathIdempotent_mul, ite_eq_left rfl]
+  · intro hx
+    exact Ideal.mem_span_singleton'.mpr ⟨x, hx⟩
+
 /-- An element of `H e_t` has zero entries outside the column `t` of the block of its shape. -/
 theorem seminormalPiEquiv_apply_of_mem_pathIdeal
     {x : TypeAHeckeAlgebra K q n} (hx : x ∈ Ideal.span {seminormalPathIdempotent hn t})
@@ -45,9 +102,7 @@ theorem seminormalPiEquiv_apply_of_mem_pathIdeal
       if h : μ = t.1 then
         if h ▸ V = t.2 then seminormalPiEquiv hn x t.1 (h ▸ U) t.2 else 0
       else 0 := by
-  have hfixed : x * seminormalPathIdempotent hn t = x := by
-    obtain ⟨a, rfl⟩ := Ideal.mem_span_singleton'.mp hx
-    rw [mul_assoc, seminormalPathIdempotent_mul, ite_eq_left rfl]
+  have hfixed := (mem_span_singleton_seminormalPathIdempotent_iff hn t).mp hx
   have hx' := congrArg (fun y => seminormalPiEquiv hn y μ U V) hfixed
   simp only [map_mul, Pi.mul_apply, seminormalPiEquiv_seminormalPathIdempotent,
     mul_diagonal] at hx'
@@ -148,6 +203,7 @@ theorem seminormalPiEquiv_seminormalPathIdealEquiv_symm
   · rfl
 
 /-- Left multiplication in the path ideal is the seminormal matrix action on its column. -/
+@[simp]
 theorem seminormalPathIdealEquiv_smul (a : TypeAHeckeAlgebra K q n)
     (x : Ideal.span {seminormalPathIdempotent hn t}) :
     seminormalPathIdealEquiv hn t (a • x) =
@@ -155,6 +211,34 @@ theorem seminormalPathIdealEquiv_smul (a : TypeAHeckeAlgebra K q n)
   ext U
   simp only [seminormalPathIdealEquiv_apply, Submodule.coe_smul, smul_eq_mul, map_mul,
     Pi.mul_apply, Matrix.mul_apply, mulVec, dotProduct]
+
+/-- The path ideal and its seminormal shape block are equivalent as Hecke modules. -/
+noncomputable def seminormalPathIdealModuleEquiv :
+    let := Module.compHom (StandardYoungTableau (YoungDiagram.ofPartition t.1) → K)
+      (seminormalBlockRep hn t.1).toRingHom
+    Ideal.span {seminormalPathIdempotent hn t} ≃ₗ[TypeAHeckeAlgebra K q n]
+      (StandardYoungTableau (YoungDiagram.ofPartition t.1) → K) := by
+  let := Module.compHom (StandardYoungTableau (YoungDiagram.ofPartition t.1) → K)
+    (seminormalBlockRep hn t.1).toRingHom
+  exact
+    { (seminormalPathIdealEquiv hn t).toAddEquiv with
+      map_smul' := fun a x =>
+        (seminormalPathIdealEquiv_smul hn t a x).trans
+          (seminormalBlockRep_apply hn t.1 a (seminormalPathIdealEquiv hn t x)).symm }
+
+/-- The Hecke-module equivalence has the same column coordinates as the scalar equivalence. -/
+@[simp]
+theorem seminormalPathIdealModuleEquiv_apply
+    (x : Ideal.span {seminormalPathIdempotent hn t}) :
+    seminormalPathIdealModuleEquiv hn t x = seminormalPathIdealEquiv hn t x :=
+  (rfl)
+
+/-- The inverse Hecke-module equivalence inserts the same column as the scalar equivalence. -/
+@[simp]
+theorem seminormalPathIdealModuleEquiv_symm_apply
+    (v : StandardYoungTableau (YoungDiagram.ofPartition t.1) → K) :
+    (seminormalPathIdealModuleEquiv hn t).symm v = (seminormalPathIdealEquiv hn t).symm v :=
+  (rfl)
 
 /-- The regular path ideal has a basis indexed by the standard tableaux of its shape. -/
 noncomputable def seminormalPathIdealBasis :
@@ -181,32 +265,10 @@ theorem seminormalPiEquiv_seminormalPathIdealBasis
 /-- The left ideal `H e_t` is simple under left multiplication by the Hecke algebra. -/
 theorem isSimpleModule_seminormalPathIdeal :
     IsSimpleModule (TypeAHeckeAlgebra K q n) (Ideal.span {seminormalPathIdempotent hn t}) := by
-  classical
-  let V := StandardYoungTableau (YoungDiagram.ofPartition t.1) → K
-  let : Nonempty (StandardYoungTableau (YoungDiagram.ofPartition t.1)) := ⟨t.2⟩
-  let σ : TypeAHeckeAlgebra K q n →ₐ[K] Module.End K V :=
-    (Matrix.toLinAlgEquiv' : Matrix _ _ K ≃ₐ[K] Module.End K V).toAlgHom.comp
-      ((Pi.evalAlgHom K (fun μ : n.Partition =>
-        Matrix (StandardYoungTableau (YoungDiagram.ofPartition μ))
-          (StandardYoungTableau (YoungDiagram.ofPartition μ)) K) t.1).comp
-        (seminormalPiEquiv hn).toAlgHom)
-  have hσ : Function.Surjective σ :=
-    (Matrix.toLinAlgEquiv' : Matrix _ _ K ≃ₐ[K] Module.End K V).surjective.comp
-      ((Function.surjective_eval t.1).comp (seminormalPiEquiv hn).surjective)
-  let := Module.compHom V σ.toRingHom
-  let : RingHomSurjective σ.toRingHom := ⟨hσ⟩
-  -- The restricted scalar action is evaluation of σ, so the identity is σ-semilinear.
-  let l : V →ₛₗ[σ.toRingHom] V :=
-    { toFun := id, map_add' := fun _ _ => rfl, map_smul' := fun _ _ => rfl }
-  have hsimple : IsSimpleModule (TypeAHeckeAlgebra K q n) V :=
-    (LinearMap.isSimpleModule_iff_of_bijective l Function.bijective_id).mpr inferInstance
-  let e : Ideal.span {seminormalPathIdempotent hn t} →ₗ[TypeAHeckeAlgebra K q n] V :=
-    { toFun := seminormalPathIdealEquiv hn t
-      map_add' := (seminormalPathIdealEquiv hn t).map_add
-      -- σ is the matrix action, whose evaluation is mulVec.
-      map_smul' := fun a x => seminormalPathIdealEquiv_smul hn t a x }
-  exact (LinearMap.isSimpleModule_iff_of_bijective e
-    (seminormalPathIdealEquiv hn t).bijective).mpr hsimple
+  let := Module.compHom (StandardYoungTableau (YoungDiagram.ofPartition t.1) → K)
+    (seminormalBlockRep hn t.1).toRingHom
+  exact (seminormalPathIdealModuleEquiv hn t).isSimpleModule_iff.mpr
+    (isSimpleModule_seminormalBlockRep hn t.1)
 
 /-- The dimension of a regular path ideal is the number of standard tableaux of its shape. -/
 theorem finrank_seminormalPathIdeal :
