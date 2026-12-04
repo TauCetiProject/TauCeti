@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Topology.Algebra.Star.Unitary
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
+public import TauCeti.Analysis.Matrix.UnitaryGroup.Basic
 public import TauCeti.Geometry.Symplectic.AlmostComplex
 public import TauCeti.Geometry.Symplectic.AlmostComplex.UnitaryGroup
 public import TauCeti.Geometry.Symplectic.CompatibleMetric
@@ -107,8 +108,8 @@ The orthogonal transformation carrying a fixed basis adapted to `J₀` to it dep
   `OrthonormalBasis.exists_forall_centralizerToUnitaryGroup_eq_mul_mul_inv`: the complex
   coordinates of two unitary frames differ by a unitary matrix `U`, so changing the frame
   conjugates the matrices `OrthonormalBasis.centralizerToUnitaryGroup` by `U`.
-* `OrthonormalBasis.det_centralizerToUnitaryGroup_eq`: the complex determinant, the determinant
-  of the matrix of `g` in a unitary frame, does not depend on the frame.
+* `OrthonormalBasis.detCircle_centralizerToUnitaryGroup_eq`: the complex determinant, the
+  determinant of the matrix of `g` in a unitary frame, does not depend on the frame.
 * `ContinuousLinearMap.orthonormal_adaptedFourFrame`, `ContinuousLinearMap.adaptedFourBasis`: for
   an orthogonal complex structure `K`, a unit vector `a` and a vector `c` with nonzero residual
   `ContinuousLinearMap.complexLineResidual`, the vectors `(a, K a, u, K u)`, with `u` the
@@ -1286,15 +1287,12 @@ theorem exists_forall_centralizerToUnitaryGroup_eq_mul_mul_inv :
 
 /-- **The complex determinant does not depend on the unitary frame.** For two unitary frames `e`
 and `e'` of an orthogonal complex structure `J₀`, the matrices of an orthogonal transformation
-commuting with `J₀` in the two frames have the same determinant. -/
-theorem det_centralizerToUnitaryGroup_eq (g : Subgroup.centralizer {J₀}) :
-    (e.centralizerToUnitaryGroup hJ₀ h₀ h₂ g : Matrix (Fin 2) (Fin 2) ℂ).det =
-      (e'.centralizerToUnitaryGroup hJ₀ h₀' h₂' g : Matrix (Fin 2) (Fin 2) ℂ).det := by
+commuting with `J₀` in the two frames have the same determinant, as a point of the unit circle. -/
+theorem detCircle_centralizerToUnitaryGroup_eq (g : Subgroup.centralizer {J₀}) :
+    Matrix.UnitaryGroup.detCircle (e.centralizerToUnitaryGroup hJ₀ h₀ h₂ g) =
+      Matrix.UnitaryGroup.detCircle (e'.centralizerToUnitaryGroup hJ₀ h₀' h₂' g) := by
   obtain ⟨U, hU⟩ := e.exists_forall_centralizerToUnitaryGroup_eq_mul_mul_inv hJ₀ h₀ h₂ e' h₀' h₂'
-  -- `det (U M U⁻¹) = det (U U⁻¹) det M = det M`.
-  rw [hU, Matrix.UnitaryGroup.mul_val, Matrix.UnitaryGroup.mul_val, Matrix.det_mul,
-    Matrix.det_mul, mul_right_comm, ← Matrix.det_mul, ← Matrix.UnitaryGroup.mul_val,
-    mul_inv_cancel, Matrix.UnitaryGroup.one_val, Matrix.det_one, one_mul]
+  rw [hU, map_mul, map_mul, map_inv, mul_inv_cancel_comm]
 
 end CentralizerUnitaryGroup
 

@@ -76,8 +76,8 @@ the lift `spinCUnitary` of the transported frame `e.map b.repr.symm`
 (`TauCeti.realSpinCGroupHom_unitarySpinCLift`), by uniqueness. It is the only lift of the inclusion
 whose determinant character is the complex determinant (`TauCeti.eq_unitarySpinCLift`). The
 complex determinant is the same in every unitary frame
-(`OrthonormalBasis.det_centralizerToUnitaryGroup_eq`), so the lift does not depend on the frame
-`e` (`TauCeti.unitarySpinCLift_eq_unitarySpinCLift`). Continuity of these lifts is in
+(`OrthonormalBasis.detCircle_centralizerToUnitaryGroup_eq`), so the lift does not depend on the
+frame `e` (`TauCeti.unitarySpinCLift_eq_unitarySpinCLift`). Continuity of these lifts is in
 `TauCeti.Topology.Algebra.CliffordAlgebra.Spin.UnitaryLift`.
 
 ## Construction
@@ -560,7 +560,7 @@ theorem eq_unitarySpinCLift {φ : Subgroup.centralizer {J₀} →*
 frames `e` and `e'` of the orthogonal complex structure `J₀`, the lifts `TauCeti.unitarySpinCLift`
 they define are equal: both lift the inclusion into `SO(4)`, and their determinant characters are
 the complex determinant, which is the same in both frames
-(`OrthonormalBasis.det_centralizerToUnitaryGroup_eq`). -/
+(`OrthonormalBasis.detCircle_centralizerToUnitaryGroup_eq`). -/
 theorem unitarySpinCLift_eq_unitarySpinCLift
     (e' : OrthonormalBasis (Fin 4) ℝ (EuclideanSpace ℝ (Fin 4)))
     (h₀' : (J₀ : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) (e' 0) = e' 1)
@@ -568,9 +568,7 @@ theorem unitarySpinCLift_eq_unitarySpinCLift
     unitarySpinCLift hJ₀ e h₀ h₂ = unitarySpinCLift hJ₀ e' h₀' h₂' :=
   eq_unitarySpinCLift hJ₀ e' h₀' h₂' (toSpecialOrthogonal_comp_unitarySpinCLift hJ₀ e h₀ h₂)
     fun g ↦ by
-      rw [det_unitarySpinCLift]
-      exact Circle.ext (by simpa only [Matrix.UnitaryGroup.coe_detCircle] using
-        e.det_centralizerToUnitaryGroup_eq hJ₀ h₀ h₂ e' h₀' h₂' g)
+      rw [det_unitarySpinCLift, e.detCircle_centralizerToUnitaryGroup_eq hJ₀ h₀ h₂ e' h₀' h₂' g]
 
 /-- **The lift of the unitary group of `ℝ⁴`, read on `V` through the frame `b`, is the
 quaternionic lift of the transported frame.** The coordinate lift `TauCeti.unitarySpinCLift` of
