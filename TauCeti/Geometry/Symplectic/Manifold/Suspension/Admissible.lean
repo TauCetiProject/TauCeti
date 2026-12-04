@@ -429,6 +429,14 @@ local instance instVectorBundleSuspensionVerticalSubspace :
       fun q : UnitAddCircle × SmoothMappingTorus φ ↦ suspensionVerticalSubspace φ q :=
   (isContMDiffDistribution_suspensionVerticalSubspace φ (m := ∞) (by simp)).vectorBundle
 
+variable (φ) in
+/-- `X_φ` is a `C^(∞ + 1)` manifold, the smoothness that the smooth distribution API asks of the
+base for the `C^∞` vertical bundle `V`. -/
+local instance instIsManifoldTopAddOne :
+    IsManifold (𝓘(ℝ).prod (𝓘(ℝ).prod I)) ((∞ : WithTop ℕ∞) + 1)
+      (UnitAddCircle × SmoothMappingTorus φ) :=
+  .of_le (n := ∞) (by simp)
+
 variable {EP HP P : Type*} [NormedAddCommGroup EP] [NormedSpace ℝ EP] [TopologicalSpace HP]
   {IP : ModelWithCorners ℝ EP HP} [TopologicalSpace P] [ChartedSpace HP P]
 
@@ -442,11 +450,21 @@ private theorem contMDiff_verticalProj_codRestrict :
           TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q →L[ℝ] suspensionVerticalSubspace φ q)
         q ((verticalProj φ q).codRestrict _ (verticalProj_mem q))) := by
   have hD := isContMDiffDistribution_suspensionVerticalSubspace φ (m := ∞) (by simp)
-  have : IsManifold (𝓘(ℝ).prod (𝓘(ℝ).prod I)) ((∞ : WithTop ℕ∞) + 1)
-      (UnitAddCircle × SmoothMappingTorus φ) := .of_le (n := ∞) (by simp)
   have hP := (contMDiff_hom_bundle_iff (verticalProj φ)).1 contMDiff_verticalProj
   exact (contMDiff_hom_bundle_iff _).2 fun p ↦
     hD.contMDiffAt_totalSpace_mk (hP p) fun p ↦ verticalProj_mem _ _
+
+/-- The inclusion `ι_V : V → T X_φ` of the vertical bundle, as a smooth section of the bundle of
+linear maps from `V` to the tangent bundle. -/
+private theorem contMDiff_subtypeL_suspensionVerticalSubspace :
+    ContMDiff (𝓘(ℝ).prod (𝓘(ℝ).prod I))
+      ((𝓘(ℝ).prod (𝓘(ℝ).prod I)).prod 𝓘(ℝ, (Fin (finrank ℝ E) → ℝ) →L[ℝ] (ℝ × (ℝ × E)))) ∞
+      (fun q ↦ TotalSpace.mk' ((Fin (finrank ℝ E) → ℝ) →L[ℝ] (ℝ × (ℝ × E)))
+        (E := fun q : UnitAddCircle × SmoothMappingTorus φ ↦
+          suspensionVerticalSubspace φ q →L[ℝ] TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q)
+        q (suspensionVerticalSubspace φ q).subtypeL) := by
+  simpa only [IsContMDiffDistribution.inclusionHom_apply] using
+    (isContMDiffDistribution_suspensionVerticalSubspace φ (m := ∞) (by simp)).inclusionHom.contMDiff
 
 /-- The block endomorphisms of a family of endomorphisms of `V` along a smooth map `f` into `X_φ`,
 smooth as a section along `f`, are smooth as a section along `f`. -/
@@ -465,11 +483,6 @@ private theorem contMDiff_blockEndomorphism_comp {f : P → UnitAddCircle × Smo
           TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q →L[ℝ]
             TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q)
         (f p) (blockEndomorphism (f p) (A p))) := by
-  have : IsManifold (𝓘(ℝ).prod (𝓘(ℝ).prod I)) ((∞ : WithTop ℕ∞) + 1)
-      (UnitAddCircle × SmoothMappingTorus φ) := .of_le (n := ∞) (by simp)
-  have hι := (isContMDiffDistribution_suspensionVerticalSubspace φ (m := ∞)
-    (by simp)).inclusionHom.contMDiff
-  simp only [IsContMDiffDistribution.inclusionHom_apply] at hι
   -- The vertical part `ξ ↦ A ξ_V` composes the vertical projection, `A` and the inclusion.
   have hπA : ContMDiff IP
       ((𝓘(ℝ).prod (𝓘(ℝ).prod I)).prod 𝓘(ℝ, (ℝ × (ℝ × E)) →L[ℝ] (Fin (finrank ℝ E) → ℝ))) ∞
@@ -488,7 +501,7 @@ private theorem contMDiff_blockEndomorphism_comp {f : P → UnitAddCircle × Smo
             TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q)
         (f p) ((suspensionVerticalSubspace φ (f p)).subtypeL ∘L
           ((A p).comp ((verticalProj φ (f p)).codRestrict _ (verticalProj_mem (f p)))))) :=
-    (hι.comp hf).clm_bundle_comp
+    (contMDiff_subtypeL_suspensionVerticalSubspace.comp hf).clm_bundle_comp
       (V₁ := fun q ↦ TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q)
       (V₂ := fun q ↦ suspensionVerticalSubspace φ q)
       (V₃ := fun q ↦ TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q) hπA
@@ -762,8 +775,6 @@ theorem contMDiff_blockAlmostComplexStructure_family_iff
             (J r.1 r.2)) := by
   refine ⟨fun hB ↦ ?_, contMDiff_blockAlmostComplexStructure_family⟩
   have hD := isContMDiffDistribution_suspensionVerticalSubspace φ (m := ∞) (by simp)
-  have : IsManifold (𝓘(ℝ).prod (𝓘(ℝ).prod I)) ((∞ : WithTop ℕ∞) + 1)
-      (UnitAddCircle × SmoothMappingTorus φ) := .of_le (n := ∞) (by simp)
   -- On `P × V`, the map `(p, v) ↦ J p v` is the block structure of `J p` applied to `v` as a
   -- tangent vector, which lies in `V` again.
   have hB' := ((contMDiff_hom_bundle_prod_iff fun r : P × (UnitAddCircle × SmoothMappingTorus φ) ↦
@@ -792,8 +803,6 @@ local instance instContMDiffVectorBundleSuspensionVerticalSubspace :
     ContMDiffVectorBundle ∞ (Fin (finrank ℝ E) → ℝ)
       (fun q : UnitAddCircle × SmoothMappingTorus φ ↦ suspensionVerticalSubspace φ q)
       (𝓘(ℝ).prod (𝓘(ℝ).prod I)) :=
-  have : IsManifold (𝓘(ℝ).prod (𝓘(ℝ).prod I)) ((∞ : WithTop ℕ∞) + 1)
-      (UnitAddCircle × SmoothMappingTorus φ) := .of_le (n := ∞) (by simp)
   (isContMDiffDistribution_suspensionVerticalSubspace φ (m := ∞) (by simp)).contMDiffVectorBundle
 
 omit [FiniteDimensional ℝ E] in
@@ -833,11 +842,6 @@ private theorem contMDiff_totalSpace_verticalBlock :
             (suspensionVerticalSubspace φ p.proj).subtypeL⟩ :
           TotalSpace ((Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ))
             (fun q ↦ suspensionVerticalSubspace φ q →L[ℝ] suspensionVerticalSubspace φ q))) := by
-  have : IsManifold (𝓘(ℝ).prod (𝓘(ℝ).prod I)) ((∞ : WithTop ℕ∞) + 1)
-      (UnitAddCircle × SmoothMappingTorus φ) := .of_le (n := ∞) (by simp)
-  have hι := (isContMDiffDistribution_suspensionVerticalSubspace φ (m := ∞)
-    (by simp)).inclusionHom.contMDiff
-  simp only [IsContMDiffDistribution.inclusionHom_apply] at hι
   have hBι : ContMDiff ((𝓘(ℝ).prod (𝓘(ℝ).prod I)).prod
         𝓘(ℝ, (ℝ × (ℝ × E)) →L[ℝ] (ℝ × (ℝ × E))))
       ((𝓘(ℝ).prod (𝓘(ℝ).prod I)).prod 𝓘(ℝ, (Fin (finrank ℝ E) → ℝ) →L[ℝ] (ℝ × (ℝ × E)))) ∞
@@ -852,7 +856,7 @@ private theorem contMDiff_totalSpace_verticalBlock :
     contMDiff_id.clm_bundle_comp (V₁ := fun q ↦ suspensionVerticalSubspace φ q)
       (V₂ := fun q ↦ TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q)
       (V₃ := fun q ↦ TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q)
-      (hι.comp (Bundle.contMDiff_proj _))
+      (contMDiff_subtypeL_suspensionVerticalSubspace.comp (Bundle.contMDiff_proj _))
   exact ((contMDiff_verticalProj_codRestrict (φ := φ)).comp
     (Bundle.contMDiff_proj _)).clm_bundle_comp
     (V₁ := fun q ↦ suspensionVerticalSubspace φ q)
