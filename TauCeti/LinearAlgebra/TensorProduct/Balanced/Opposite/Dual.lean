@@ -77,22 +77,33 @@ def leftDualEquiv : O L ≃ₗ[k] D where
     simp only [AddEquiv.toFun_eq_coe, RingHom.id_apply, LinearMap.smul_apply,
       leftDualAddEquiv_apply, carrierAddEquiv_smul, MulOpposite.op_smul]
 
-private theorem leftDualEquiv_apply_underlying (f : O L) (x : O V) :
+/-- The change of dual evaluates the original left form on the original vector and applies
+`MulOpposite.op` to the result. -/
+@[simp]
+theorem leftDualEquiv_apply_underlying (f : O L) (x : O V) :
     leftDualEquiv k S V f x = op (c L f (c V x)) :=
   leftDualAddEquiv_apply k S V f x
 
+/-- The inverse change of dual evaluates a right form on the opposite vector and applies
+`MulOpposite.unop` to its value, using the additive carrier identifications. -/
 @[simp]
+theorem leftDualEquiv_symm_apply_underlying (φ : D) (v : V) :
+    c L ((leftDualEquiv k S V).symm φ) v = unop (φ ((c V).symm v)) := by
+  simpa only [leftDualEquiv_apply_underlying, AddEquiv.apply_symm_apply, unop_op] using
+    congrArg (fun f : D ↦ unop (f ((c V).symm v))) ((leftDualEquiv k S V).apply_symm_apply φ)
+
+/-- Forward evaluation in terms of the ground-linear carrier identifications. -/
 theorem leftDualEquiv_apply [Module k V] (f : O L) (x : O V) :
     leftDualEquiv k S V f x = op ((e L).symm f ((e V).symm x)) := by
   simp only [leftDualEquiv_apply_underlying, of_symm_apply]
 
-/-- The inverse change of dual evaluates a right form on the opposite vector and returns its
-value in the original base. -/
+/-- Inverse evaluation in terms of the ground-linear carrier identifications. -/
 @[simp]
 theorem leftDualEquiv_symm_apply [Module k V] (φ : D) (v : V) :
     (e L).symm ((leftDualEquiv k S V).symm φ) v = unop (φ (e V v)) := by
-  simpa only [leftDualEquiv_apply, LinearEquiv.symm_apply_apply, unop_op] using
-    congrArg (fun f : D ↦ unop (f (e V v))) ((leftDualEquiv k S V).apply_symm_apply φ)
+  have hv : (c V).symm v = e V v := by
+    rw [AddEquiv.symm_apply_eq, ← of_symm_apply, LinearEquiv.symm_apply_apply]
+  simpa only [of_symm_apply, hv] using leftDualEquiv_symm_apply_underlying k S V φ v
 
 /-- The change of dual preserves the value action of the opposite base. -/
 theorem leftDualEquiv_smul (s : Sᵐᵒᵖ) (f : O L) :
