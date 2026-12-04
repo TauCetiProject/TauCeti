@@ -37,6 +37,8 @@ mechanism behind the left-right symmetry of the radical, proved in
   are nilpotent lies in the radical.
 * `TauCeti.Ring.isLocalHom_of_ker_le_jacobson`: a surjective ring homomorphism whose kernel lies
   in the Jacobson radical is local.
+* `TauCeti.Ring.ker_le_jacobson_of_isLocalHom`: conversely, the kernel of a local ring
+  homomorphism lies in the Jacobson radical.
 * `TauCeti.Ring.isLocalHom_mk_jacobson`: units lift modulo the Jacobson radical.
 * `TauCeti.Ring.instNontrivialQuotientJacobson`: the quotient of a nontrivial ring by its Jacobson
   radical is nontrivial.
@@ -155,6 +157,14 @@ theorem isLocalHom_of_ker_le_jacobson {S : Type*} [Ring S] {f : R →+* S}
     have hr : a * (b * ↑u⁻¹) = 1 := by rw [← mul_assoc, ← hu, Units.mul_inv]
     have hl : (↑v⁻¹ * b) * a = 1 := by rw [mul_assoc, ← hv, Units.inv_mul]
     exact isUnit_iff_exists_and_exists.mpr ⟨⟨_, hr⟩, ⟨_, hl⟩⟩
+
+/-- The kernel of a local ring homomorphism lies in the Jacobson radical: for `x` in the kernel,
+each `1 + y * x` maps to `1`, so it is a unit. Mathlib's `RingHom.ker_le_jacobson_of_isLocalHom`
+is the commutative case. -/
+theorem ker_le_jacobson_of_isLocalHom {S : Type*} [Ring S] (f : R →+* S) [IsLocalHom f] :
+    RingHom.ker f ≤ Ring.jacobson R := fun x hx =>
+  mem_jacobson_iff_isUnit_one_add_mul_left.2 fun y =>
+    (isUnit_map_iff f _).1 (by simp [(RingHom.mem_ker).1 hx])
 
 variable (R) in
 /-- **Units lift modulo the Jacobson radical**: the quotient map `R → R ⧸ J(R)` is a local

@@ -224,9 +224,9 @@ theorem isLocalHom (n : ℕ) : IsLocalHom (π n) where
 
 /-- The kernel of each projection of the limit of a tower whose transitions reflect units lies in
 the Jacobson radical of the limit. -/
-theorem ker_le_jacobson (n : ℕ) : RingHom.ker (π n) ≤ Ring.jacobson R := fun x hx =>
-  Ring.mem_jacobson_iff_isUnit_one_add_mul_left.2 fun y =>
-    (h.isUnit_iff_isUnit_π hloc n _).2 (by simp [(RingHom.mem_ker).1 hx])
+theorem ker_le_jacobson (n : ℕ) : RingHom.ker (π n) ≤ Ring.jacobson R :=
+  have := h.isLocalHom hloc n
+  Ring.ker_le_jacobson_of_isLocalHom (π n)
 
 end Units
 

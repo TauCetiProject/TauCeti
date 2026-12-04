@@ -13,6 +13,7 @@ import Mathlib.Algebra.Group.Submonoid.Operations
 import Mathlib.RingTheory.Ideal.Operations
 import Mathlib.Tactic.LinearCombination
 import TauCeti.GroupTheory.Coset.Fiber
+import TauCeti.RingTheory.Jacobson.Basic
 
 /-!
 # Units along surjective ring homomorphisms
@@ -46,22 +47,15 @@ public section
 namespace RingHom
 
 /-- A surjective ring homomorphism with elementwise nilpotent kernel reflects units.
-No uniform nilpotence exponent is required, and the rings need not be commutative: a lift `y` of
-`(f x)⁻¹` makes `x * y` and `y * x` units, so `x` has a right and a left inverse. -/
+No uniform nilpotence exponent is required, and the rings need not be commutative: the kernel lies
+in the Jacobson radical (`TauCeti.Ring.mem_jacobson_of_forall_isNilpotent_mul`), so
+`TauCeti.Ring.isLocalHom_of_ker_le_jacobson` applies. -/
 theorem isLocalHom_of_surjective_of_isNilpotent_ker {R S : Type*} [Ring R] [Ring S] (f : R →+* S)
     (hf : Function.Surjective f) (hnil : ∀ x, f x = 0 → IsNilpotent x) :
-    IsLocalHom f := by
-  refine ⟨fun x hx ↦ ?_⟩
-  obtain ⟨y, hy⟩ := hf (↑hx.unit⁻¹)
-  have hxy : IsUnit (x * y) := by
-    simpa using (hnil (x * y - 1) (by simp [hy, hx.mul_val_inv])).isUnit_add_one
-  have hyx : IsUnit (y * x) := by
-    simpa using (hnil (y * x - 1) (by simp [hy, hx.val_inv_mul])).isUnit_add_one
-  obtain ⟨u, hu⟩ := hxy
-  obtain ⟨v, hv⟩ := hyx
-  refine isUnit_iff_exists_and_exists.mpr ⟨⟨y * ↑u⁻¹, ?_⟩, ⟨↑v⁻¹ * y, ?_⟩⟩
-  · rw [← mul_assoc, ← hu, Units.mul_inv]
-  · rw [mul_assoc, ← hv, Units.inv_mul]
+    IsLocalHom f :=
+  TauCeti.Ring.isLocalHom_of_ker_le_jacobson hf fun x hx =>
+    TauCeti.Ring.mem_jacobson_of_forall_isNilpotent_mul fun y =>
+      hnil _ (by simp [(mem_ker).1 hx])
 
 variable {R S : Type*} [CommRing R] [CommRing S]
 
