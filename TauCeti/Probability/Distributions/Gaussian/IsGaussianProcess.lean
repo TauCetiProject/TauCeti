@@ -15,7 +15,6 @@ import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Independence
-import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.Probability.Distributions.Gaussian.Multivariate
 import TauCeti.Probability.HasLaw
 
@@ -46,11 +45,11 @@ open scoped RealInnerProductSpace
 namespace ProbabilityTheory
 
 /-- Applying a measurable continuous linear map at each index preserves Gaussianity of a process.
-The source space need not have its Borel measurable structure. -/
+The target is second-countable with measurable opens; the source need not be Borel. -/
 theorem IsGaussianProcess.comp_left_of_measurable {T Ω E F : Type*} [MeasurableSpace Ω]
     [TopologicalSpace E] [AddCommMonoid E] [Module ℝ E] [MeasurableSpace E]
     [TopologicalSpace F] [AddCommMonoid F] [Module ℝ F] [MeasurableSpace F]
-    [OpensMeasurableSpace F] {X : T → Ω → E} {P : Measure Ω}
+    [OpensMeasurableSpace F] [SecondCountableTopology F] {X : T → Ω → E} {P : Measure Ω}
     (hX : IsGaussianProcess X P) (L : T → E →L[ℝ] F) (hL : ∀ t, Measurable (L t)) :
     IsGaussianProcess (fun t ω ↦ L t (X t ω)) P where
   hasGaussianLaw I := by
@@ -63,18 +62,7 @@ theorem IsGaussianProcess.comp_left_of_measurable {T Ω E F : Type*} [Measurable
       simp only [Function.comp_apply, K, ContinuousLinearMap.pi_apply,
         ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply, Finset.restrict_def]
     rw [← heq]
-    have hZ := hX.hasGaussianLaw I
-    -- `HasGaussianLaw.map_of_measurable` needs `OpensMeasurableSpace (I → F)`;
-    -- `Pi.opensMeasurableSpace` requires `SecondCountableTopology F` here.
-    refine { aemeasurable := hK.comp_aemeasurable hZ.aemeasurable, isGaussian_map := ?_ }
-    rw [← hK.aemeasurable.map_map_of_aemeasurable hZ.aemeasurable]
-    let := hZ.isGaussian_map
-    refine { map_eq_gaussianReal := fun D ↦ ?_ }
-    have hD : Measurable D := D.measurable_of_finite_pi
-    rw [Measure.map_map hD hK, integral_map hK.aemeasurable hD.aestronglyMeasurable,
-      variance_map hD.aemeasurable hK.aemeasurable, ← ContinuousLinearMap.coe_comp,
-      IsGaussian.map_eq_gaussianReal]
-    simp only [ContinuousLinearMap.comp_apply]
+    exact (hX.hasGaussianLaw I).map_of_measurable K hK
 
 /-- Completing the ambient measure preserves `IsGaussianProcess`. -/
 theorem IsGaussianProcess.completion {T Ω E : Type*} [MeasurableSpace Ω] {P : Measure Ω}
