@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Circle.LinearODE.Cylinder
+public import TauCeti.Analysis.Sobolev.Cylinder.Slice.Operator
 public import TauCeti.Analysis.Sobolev.Cylinder.Slice.Sobolev
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Stationary
+public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
+import TauCeti.Analysis.Fredholm.Basic
 
 /-!
 # `W^{1,2}` of the cylinder is the domain of the trajectory operators
@@ -33,6 +36,16 @@ intertwines them: the trajectory operator of the path of slices of `x` is the pa
 section whose slices are the trajectory operator of `u`; then `u` and the path of slices of `x`
 have the same image under the injective trajectory operator, so they agree.
 
+Through slicing, the first-order operator `∂s + i ∂t - i S(s, t)` on `W^{1,2}(ℝ × S¹, F)`, for a
+path `S` of loops whose coefficient field is essentially bounded, is the trajectory operator
+`u ↦ (ι ∘ u)' + i (u' - S s u)` of `TauCeti.WeakDerivStep.familyDomainTrajectoryOperator`
+(`TauCeti.CylinderSobolev.ae_familyDomainTrajectoryOperator_sliceH1L`). Slicing is an isomorphism
+on both sides, so the two operators are Fredholm together
+(`TauCeti.CylinderSobolev.isFredholm_jetOperator_firstOrderJetCoeff_iff`) and then have the same
+index (`TauCeti.CylinderSobolev.index_jetOperator_firstOrderJetCoeff`). This is how index formulas
+for trajectory operators, such as the spectral flow formulas, apply to the linearized Floer operator
+of a cylinder in a unitary frame.
+
 ## Main results
 
 * `TauCeti.CylinderSobolev.surjective_sliceH1L`: every path in
@@ -40,6 +53,10 @@ have the same image under the injective trajectory operator, so they agree.
   `W^{1,2}(ℝ × S¹, F)`.
 * `TauCeti.CylinderSobolev.sliceH1Equiv`: slicing as an isomorphism of Banach spaces
   `W^{1,2}(ℝ × S¹, F) ≃ L²(ℝ, H¹(S¹, F)) ∩ W^{1,2}(ℝ, H⁰(S¹, F))`.
+* `TauCeti.CylinderSobolev.isFredholm_jetOperator_firstOrderJetCoeff_iff`,
+  `TauCeti.CylinderSobolev.index_jetOperator_firstOrderJetCoeff`: the operator
+  `∂s + i ∂t - i S(s, t)` on `W^{1,2}(ℝ × S¹, F)` and the trajectory operator of the path
+  `s ↦ i (d/dt - S s)` are Fredholm together, with the same index.
 
 ## References
 
@@ -55,6 +72,7 @@ public section
 noncomputable section
 
 open MeasureTheory Set Filter TopologicalSpace
+open scoped ENNReal
 open TauCeti.StripSobolev (stripMeasure)
 
 namespace TauCeti.CylinderSobolev
@@ -196,5 +214,85 @@ theorem coe_sliceH1Equiv : (sliceH1Equiv F : H1 F →L[ℝ] _) = sliceH1L F :=
 slices. -/
 theorem sliceH1Equiv_apply (x : H1 F) : sliceH1Equiv F x = sliceH1L F x :=
   DFunLike.congr_fun coe_sliceH1Equiv x
+
+/-! ### First-order operators of the cylinder and their trajectory operators -/
+
+section TrajectoryOperator
+
+open Complex
+
+/-- Slicing `L²(ℝ × S¹, F) ≃ L²(ℝ, H⁰(S¹, F))`, as a real-linear isomorphism into the `L²` space
+over `volume.restrict ⊤` of the trajectory operators. -/
+private def sliceLpEquiv : Lp F 2 stripMeasure ≃L[ℝ] Lp (CircleSobolev 0 F) 2 μ₀ :=
+  let e := sliceLpₗᵢ.trans (castLpₗᵢ (𝕜 := ℂ) (p := 2) (E := CircleSobolev 0 F)
+    (Measure.restrict_coe_opens_top volume).symm)
+  ContinuousLinearEquiv.ofContinuousLinearMap
+    (e.toLinearIsometry.toContinuousLinearMap.restrictScalars ℝ)
+    (e.symm.toLinearIsometry.toContinuousLinearMap.restrictScalars ℝ)
+    (ContinuousLinearMap.ext e.apply_symm_apply) (ContinuousLinearMap.ext e.symm_apply_apply)
+
+private theorem coeFn_sliceLpEquiv (f : Lp F 2 stripMeasure) (s : ℝ) :
+    sliceLpEquiv f s = sliceLpₗᵢ f s :=
+  coeFn_castLpₗᵢ (𝕜 := ℂ) (Measure.restrict_coe_opens_top volume).symm (sliceLpₗᵢ f) s
+
+variable {S : ℝ → C(AddCircle (1 : ℝ), F →L[ℝ] F)}
+  {AL : Lp (CircleSobolev 1 F →L[ℝ] CircleSobolev 0 F) ∞ μ₀}
+
+/-- Slicing on both sides intertwines the first-order operator `∂s + i ∂t - i S(s, t)` with the
+trajectory operator of `s ↦ i (d/dt - S s)`. -/
+private theorem sliceLpEquiv_comp_jetOperator
+    (hM : MemLp (fun z : ℝ × ℝ ↦ firstOrderJetCoeff (I • ContinuousLinearMap.id ℝ F)
+      (-(I • S z.1 z.2))) ∞ stripMeasure)
+    (hAL : AL =ᵐ[μ₀] fun s ↦ I • CircleSobolev.loopOperator 1 (S s)) :
+    (sliceLpEquiv (F := F) : Lp F 2 stripMeasure →L[ℝ] _).comp ((jetOperator 2 stripMeasure
+        fun z : ℝ × ℝ ↦ firstOrderJetCoeff (I • ContinuousLinearMap.id ℝ F)
+          (-(I • S z.1 z.2))).comp (H1 F).subtypeL) =
+      (WeakDerivStep.familyDomainTrajectoryOperator (p := 2)
+        ((CircleSobolev.inclusion (E := F) zero_le_one).restrictScalars ℝ) AL).comp
+          (sliceH1Equiv F : H1 F →L[ℝ] _) := by
+  ext x : 1
+  refine Lp.ext ?_
+  have h := ae_familyDomainTrajectoryOperator_sliceH1L hM AL hAL x
+  rw [← Measure.ae_restrict_coe_opens_top volume] at h
+  filter_upwards [h] with s hs
+  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
+    ContinuousLinearEquiv.coe_coe, coeFn_sliceLpEquiv, ContinuousLinearMap.comp_apply,
+    Submodule.subtypeL_apply, ContinuousLinearEquiv.coe_coe, sliceH1Equiv_apply, hs]
+
+/-- **The operator `∂s + i ∂t - i S(s, t)` is Fredholm exactly when its trajectory operator is.**
+Let `S : ℝ → C(S¹, F →L[ℝ] F)` be a path of loops of real-linear maps whose coefficient field
+`(v, v_s, v_t) ↦ v_s + i v_t - i S s t v` on jets is essentially bounded on the cylinder, and let
+`AL` be the class in `L^∞` of the path `s ↦ i (d/dt - S s)` of operators `H¹(S¹, F) → H⁰(S¹, F)`.
+Then the first-order operator `∂s + i ∂t - i S(s, t)` from `W^{1,2}(ℝ × S¹, F)` to
+`L²(ℝ × S¹, F)` is Fredholm exactly when the trajectory operator `u ↦ (ι ∘ u)' + AL(s) u` is. -/
+theorem isFredholm_jetOperator_firstOrderJetCoeff_iff
+    (hM : MemLp (fun z : ℝ × ℝ ↦ firstOrderJetCoeff (I • ContinuousLinearMap.id ℝ F)
+      (-(I • S z.1 z.2))) ∞ stripMeasure)
+    (hAL : AL =ᵐ[μ₀] fun s ↦ I • CircleSobolev.loopOperator 1 (S s)) :
+    ((jetOperator 2 stripMeasure fun z : ℝ × ℝ ↦ firstOrderJetCoeff
+        (I • ContinuousLinearMap.id ℝ F) (-(I • S z.1 z.2))).comp (H1 F).subtypeL).IsFredholm ↔
+      (WeakDerivStep.familyDomainTrajectoryOperator (p := 2)
+        ((CircleSobolev.inclusion (E := F) zero_le_one).restrictScalars ℝ) AL).IsFredholm :=
+  ContinuousLinearMap.isFredholm_iff_of_comp_eq (sliceH1Equiv F) sliceLpEquiv
+    (sliceLpEquiv_comp_jetOperator hM hAL)
+
+/-- **The operator `∂s + i ∂t - i S(s, t)` has the index of its trajectory operator.** Let
+`S : ℝ → C(S¹, F →L[ℝ] F)` be a path of loops of real-linear maps whose coefficient field
+`(v, v_s, v_t) ↦ v_s + i v_t - i S s t v` on jets is essentially bounded on the cylinder, and let
+`AL` be the class in `L^∞` of the path `s ↦ i (d/dt - S s)` of operators `H¹(S¹, F) → H⁰(S¹, F)`.
+Then the first-order operator `∂s + i ∂t - i S(s, t)` from `W^{1,2}(ℝ × S¹, F)` to
+`L²(ℝ × S¹, F)` has the index of the trajectory operator `u ↦ (ι ∘ u)' + AL(s) u`. -/
+theorem index_jetOperator_firstOrderJetCoeff
+    (hM : MemLp (fun z : ℝ × ℝ ↦ firstOrderJetCoeff (I • ContinuousLinearMap.id ℝ F)
+      (-(I • S z.1 z.2))) ∞ stripMeasure)
+    (hAL : AL =ᵐ[μ₀] fun s ↦ I • CircleSobolev.loopOperator 1 (S s)) :
+    ((jetOperator 2 stripMeasure fun z : ℝ × ℝ ↦ firstOrderJetCoeff
+        (I • ContinuousLinearMap.id ℝ F) (-(I • S z.1 z.2))).comp (H1 F).subtypeL).index =
+      (WeakDerivStep.familyDomainTrajectoryOperator (p := 2)
+        ((CircleSobolev.inclusion (E := F) zero_le_one).restrictScalars ℝ) AL).index := by
+  rw [← ContinuousLinearMap.index_equiv_comp _ sliceLpEquiv, sliceLpEquiv_comp_jetOperator hM hAL,
+    ContinuousLinearMap.index_comp_equiv]
+
+end TrajectoryOperator
 
 end TauCeti.CylinderSobolev

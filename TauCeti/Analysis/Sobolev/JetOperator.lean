@@ -492,6 +492,16 @@ theorem continuousAt_firstOrderJetCoeff {X : Type*} [TopologicalSpace X] {A C : 
     ContinuousAt (fun x ↦ firstOrderJetCoeff (A x) (C x)) x :=
   (continuousAt_const.add (hA.clm_comp continuousAt_const)).add (hC.clm_comp continuousAt_const)
 
+/-- For continuous bounded coefficients `A` and `C`, the coefficient field of `∂s + A ∂t + C` on
+jets is essentially bounded. -/
+theorem memLp_top_firstOrderJetCoeff {μ : Measure (ℝ × ℝ)} {A C : ℝ × ℝ → V →L[ℝ] V}
+    (hA : Continuous A) (hC : Continuous C) {B B' : ℝ} (hAB : ∀ z, ‖A z‖ ≤ B)
+    (hCB : ∀ z, ‖C z‖ ≤ B') : MemLp (fun z ↦ firstOrderJetCoeff (A z) (C z)) ∞ μ :=
+  memLp_top_of_bound (continuous_iff_continuousAt.2 fun _ ↦
+      continuousAt_firstOrderJetCoeff hA.continuousAt hC.continuousAt).aestronglyMeasurable
+    (1 + B + B') (.of_forall fun z ↦ (norm_firstOrderJetCoeff_le _ _).trans
+      (add_le_add (add_le_add le_rfl (hAB z)) (hCB z)))
+
 /-- **Jet coefficient fields of linearized operators are essentially bounded.** Let `J` be bounded
 and continuous, and `J'`, `G'` bounded and continuous, along an almost everywhere strongly
 measurable map `u`. For an essentially bounded, almost everywhere strongly measurable `b`, the
