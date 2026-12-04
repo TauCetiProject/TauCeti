@@ -193,14 +193,6 @@ private noncomputable def conjAut : specialUnitaryGroup (Fin r) ℂ →*
 
 variable (u : specialUnitaryGroup (Fin r) ℂ) (Y M : Matrix (Fin r) (Fin r) ℂ)
 
-private theorem mul_star_self_coe :
-    (u : Matrix (Fin r) (Fin r) ℂ) * star (u : Matrix (Fin r) (Fin r) ℂ) = 1 :=
-  Unitary.mul_star_self_of_mem (specialUnitaryGroup_le_unitaryGroup u.property)
-
-private theorem star_mul_self_coe :
-    star (u : Matrix (Fin r) (Fin r) ℂ) * (u : Matrix (Fin r) (Fin r) ℂ) = 1 :=
-  Unitary.star_mul_self_of_mem (specialUnitaryGroup_le_unitaryGroup u.property)
-
 private theorem conjAut_inv_apply :
     (conjAut u)⁻¹ Y = star (u : Matrix (Fin r) (Fin r) ℂ) * Y * u :=
   Unitary.conjStarAlgAut_symm_apply _ Y
@@ -212,10 +204,11 @@ private theorem conjAut_inv_apply_eq_self_iff :
   constructor
   · intro h
     have := congrArg (fun Z ↦ (u : Matrix (Fin r) (Fin r) ℂ) * Z) h
-    simp only [← Matrix.mul_assoc, mul_star_self_coe, Matrix.one_mul] at this
+    simp only [← Matrix.mul_assoc, specialUnitaryGroup.mul_star_self, Matrix.one_mul] at this
     exact this
   · intro h
-    rw [Matrix.mul_assoc, h.eq, ← Matrix.mul_assoc, star_mul_self_coe, Matrix.one_mul]
+    rw [Matrix.mul_assoc, h.eq, ← Matrix.mul_assoc, specialUnitaryGroup.star_mul_self,
+      Matrix.one_mul]
 
 /-- `Ad_u` and its inverse are adjoint for the trace pairing:
 `tr (Y (u M u⁻¹)) = tr (M (u⁻¹ Y u))`. -/
@@ -410,7 +403,7 @@ private theorem commutatorProductLinearization_smul_one
   simp only [commutatorProductLinearization_apply, Matrix.mul_smul, Matrix.smul_mul,
     Matrix.mul_one]
   refine Finset.sum_eq_zero fun j _ ↦ ?_
-  simp only [mul_star_self_coe]
+  simp only [specialUnitaryGroup.mul_star_self]
   abel
 
 /-- **The linearized relation is onto the trace-free matrices** at a tuple `x` whose trace-free

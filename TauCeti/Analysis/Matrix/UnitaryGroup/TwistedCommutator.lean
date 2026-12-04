@@ -68,8 +68,7 @@ theorem coe_commutatorElement_eq_smul_one_iff {α : Type*} [CommRing α] [StarRi
     rw [← Submonoid.coe_mul, h, Submonoid.coe_mul, hAB, smul_one_mul, Submonoid.coe_mul]
   · intro hAB
     rw [coe_commutatorElement, hAB, smul_mul_assoc, smul_mul_assoc, mul_assoc (B : Matrix n n α),
-      Unitary.mul_star_self_of_mem (specialUnitaryGroup_le_unitaryGroup A.property), mul_one,
-      Unitary.mul_star_self_of_mem (specialUnitaryGroup_le_unitaryGroup B.property)]
+      specialUnitaryGroup.mul_star_self A, mul_one, specialUnitaryGroup.mul_star_self B]
 
 section Eigenframe
 

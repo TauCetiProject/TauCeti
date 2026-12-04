@@ -34,6 +34,8 @@ closure-lifting lemma (`Submodule.forall_mem_closure_toLin'_mem`,
 * `Matrix.specialUnitaryCentralizer`, `Matrix.mem_specialUnitaryCentralizer_iff`, and
   `Matrix.forall_mem_closure_commute`
 * `Matrix.coe_commutatorElement`: the commutator `⁅A, B⁆` in `SU(n, α)` is the matrix `A B Aᴴ Bᴴ`.
+* `Matrix.specialUnitaryGroup.star_mul_self` and `Matrix.specialUnitaryGroup.mul_star_self`:
+  elements of `SU(n, α)` are unitary, `Aᴴ A = 1` and `A Aᴴ = 1`.
 * `Matrix.specialUnitaryGroup.instSubsingleton`: `SU(n, α)` is a subsingleton whenever `n` is a
   subsingleton.
 * `Matrix.specialUnitaryGroup.coe_inv_of_coe_eq_smul_one`: over a field, the inverse of a special
@@ -133,6 +135,16 @@ theorem coe_commutatorElement (A B : specialUnitaryGroup n α) :
   simp only [Submonoid.coe_mul, specialUnitaryGroup.coe_star]
 
 namespace specialUnitaryGroup
+
+/-- An element `A` of `SU(n, α)` satisfies `Aᴴ A = 1`. -/
+theorem star_mul_self (A : specialUnitaryGroup n α) :
+    star (A : Matrix n n α) * (A : Matrix n n α) = 1 :=
+  Unitary.star_mul_self_of_mem (specialUnitaryGroup_le_unitaryGroup A.property)
+
+/-- An element `A` of `SU(n, α)` satisfies `A Aᴴ = 1`. -/
+theorem mul_star_self (A : specialUnitaryGroup n α) :
+    (A : Matrix n n α) * star (A : Matrix n n α) = 1 :=
+  Unitary.mul_star_self_of_mem (specialUnitaryGroup_le_unitaryGroup A.property)
 
 /-- When the index type `n` is a subsingleton, `SU(n, α)` is a subsingleton (empty `n` gives a
 single `0 × 0` matrix, and a unique index forces the single entry to equal `det = 1`). -/

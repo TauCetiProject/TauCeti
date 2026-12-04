@@ -232,13 +232,10 @@ theorem fderiv_matrixCommutatorProduct_mul
     ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply, smul_eq_mul,
     MulOpposite.smul_eq_mul_unop, MulOpposite.unop_op, hDv, Submonoid.coe_mul,
     coe_commutatorElement, ← coe_commutatorPrefix, hF_def, y]
-  have hU (u : specialUnitaryGroup (Fin r) ℂ) : star (u : Matrix (Fin r) (Fin r) ℂ) * u = 1 :=
-    Unitary.star_mul_self_of_mem (specialUnitaryGroup_le_unitaryGroup u.property)
-  have hU' (u : specialUnitaryGroup (Fin r) ℂ) :
-      (u : Matrix (Fin r) (Fin r) ℂ) * star (u : Matrix (Fin r) (Fin r) ℂ) = 1 :=
-    Unitary.mul_star_self_of_mem (specialUnitaryGroup_le_unitaryGroup u.property)
-  rw [← Matrix.mul_assoc, ← conj_terms_mul _ _ _ _ _ (hU (commutatorPrefix x i)) (hU (x i).1)
-    (hU' (x i).1) (hU (x i).2) (hξ i) (hη i)]
+  rw [← Matrix.mul_assoc, ← conj_terms_mul _ _ _ _ _
+    (specialUnitaryGroup.star_mul_self (commutatorPrefix x i))
+    (specialUnitaryGroup.star_mul_self (x i).1) (specialUnitaryGroup.mul_star_self (x i).1)
+    (specialUnitaryGroup.star_mul_self (x i).2) (hξ i) (hη i)]
   simp only [Matrix.mul_assoc]
 
 /-- **The commutator product is a submersion at a point with vanishing trace-free centralizer.**
