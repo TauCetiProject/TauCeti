@@ -245,14 +245,22 @@ theorem lineCurvatureForm_eq_mextDeriv (hL : cov.IsHermitianLine J)
   exact hL.lineCurvatureForm_apply_eq fun w ↦
     hL.curvatureTensor_eq_mextDeriv_smul hu hU hu₁ θ hθ hx (v 0) (v 1) w
 
+/-- Near every point a Hermitian line has a smooth section of unit length, together with a smooth
+one-form representing its phase form. -/
+private theorem exists_unitSection_phaseForm (hL : cov.IsHermitianLine J) (x : M) :
+    ∃ u : Π x : M, V x, CMDiff ∞ (T% u) ∧ ∃ U : Set M, IsOpen U ∧ x ∈ U ∧
+      (∀ y ∈ U, ‖u y‖ = 1) ∧ ∃ θ : SmoothForm I M ℝ 1,
+        ∀ x (v : TangentSpace I x), θ.val x ![v] = cov.phaseForm J u x v := by
+  obtain ⟨u, hu, U, hU, hx, hu₁⟩ := VectorBundle.exists_contMDiff_section_norm_eq_one I F V
+    (by rw [hL.finrank_eq_two]; norm_num) x
+  exact ⟨u, hu, U, hU, hx, hu₁, cov.exists_smoothForm_eq_phaseForm J u hL.contMDiff hu⟩
+
 /-- **The curvature of a Hermitian line is a scalar two-form times `J`**:
 `R(u, v) w = f(u, v) J w`, where `f` is the curvature form. -/
 theorem curvatureTensor_eq_lineCurvatureForm_smul (hL : cov.IsHermitianLine J) (x : M)
     (a b : TangentSpace I x) (w : V x) :
     cov.curvatureTensor x a b w = cov.lineCurvatureForm J x ![a, b] • J x w := by
-  obtain ⟨u, hu, U, hU, hx, hu₁⟩ := VectorBundle.exists_contMDiff_section_norm_eq_one I F V
-    (by rw [hL.finrank_eq_two]; norm_num) x
-  obtain ⟨θ, hθ⟩ := cov.exists_smoothForm_eq_phaseForm J u hL.contMDiff hu
+  obtain ⟨u, hu, U, hU, hx, hu₁, θ, hθ⟩ := hL.exists_unitSection_phaseForm x
   rw [hL.lineCurvatureForm_eq_mextDeriv hu hU hu₁ θ hθ hx]
   exact hL.curvatureTensor_eq_mextDeriv_smul hu hU hu₁ θ hθ hx a b w
 
@@ -260,9 +268,7 @@ theorem curvatureTensor_eq_lineCurvatureForm_smul (hL : cov.IsHermitianLine J) (
 smooth one-form, the phase form of a local unit section. -/
 theorem exists_eventuallyEq_mextDeriv (hL : cov.IsHermitianLine J) (x : M) :
     ∃ θ : SmoothForm I M ℝ 1, ∀ᶠ y in 𝓝 x, cov.lineCurvatureForm J y = mextDeriv θ.val y := by
-  obtain ⟨u, hu, U, hU, hx, hu₁⟩ := VectorBundle.exists_contMDiff_section_norm_eq_one I F V
-    (by rw [hL.finrank_eq_two]; norm_num) x
-  obtain ⟨θ, hθ⟩ := cov.exists_smoothForm_eq_phaseForm J u hL.contMDiff hu
+  obtain ⟨u, hu, U, hU, hx, hu₁, θ, hθ⟩ := hL.exists_unitSection_phaseForm x
   exact ⟨θ, eventually_of_mem (hU.mem_nhds hx) fun y hy ↦
     hL.lineCurvatureForm_eq_mextDeriv hu hU hu₁ θ hθ hy⟩
 

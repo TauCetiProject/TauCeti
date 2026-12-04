@@ -174,12 +174,11 @@ theorem cutoffCurrent_eq_zero (hL : cov.IsHermitianLine J) {α : Π x : M, V x}
   have hs : CMDiff ∞ (fun y ↦ ‖α y‖ ^ 2) := (contMDiff_norm_sq_bundle I ∞ F V).comp hα
   have hpos : 0 < ‖α x‖ ^ 2 := by positivity
   obtain ⟨g, hg, hgα⟩ := VectorBundle.exists_contMDiff_eq_inv_norm hα (half_pos hpos)
-  set U := {y | ‖α x‖ ^ 2 / 2 < ‖α y‖ ^ 2} with hU_def
+  set U := {y | ‖α x‖ ^ 2 / 2 < ‖α y‖ ^ 2}
   have hU : IsOpen U := isOpen_lt continuous_const hs.continuous
   have hxU : x ∈ U := half_lt_self hpos
-  have hα₀ : ∀ y ∈ U, α y ≠ 0 := fun y hy h ↦ by
-    rw [hU_def, mem_ofPred_eq, h, norm_zero, zero_pow two_ne_zero] at hy
-    linarith
+  have hα₀ : ∀ y ∈ U, α y ≠ 0 := fun y hy ↦
+    norm_ne_zero_iff.mp (sq_pos_iff.mp ((half_pos hpos).trans hy))
   have hu : CMDiff ∞ (T% (g • α)) := hg.smul_section hα
   have hu₁ : ∀ y ∈ U, ‖(g • α) y‖ = 1 := fun y hy ↦ by
     rw [Pi.smul_apply', hgα y hy.le]
@@ -193,8 +192,8 @@ theorem cutoffCurrent_eq_zero (hL : cov.IsHermitianLine J) {α : Π x : M, V x}
     rw [cutoffPhaseForm_apply, ← hv, hθ,
       phaseForm_smul cov J α (hL.inner_apply_left y) (hg.mdifferentiableAt (by simp))
         (hα.mdifferentiableAt (by simp)),
-      hgα y hy.le, smul_apply, Matrix.cons_val_zero, show χ (‖α y‖ ^ 2) = 1 from hχy, inv_pow,
-      smul_eq_mul, one_div]
+      hgα y hy.le]
+    simp [hχy]
   rw [cutoffCurrent_apply, mextDeriv_congr_of_eventuallyEq hτ,
     hL.lineCurvatureForm_eq_mextDeriv hu hU hu₁ θ hθ hxU, sub_self]
 
@@ -207,10 +206,7 @@ theorem tsupport_cutoffCurrent_subset (hL : cov.IsHermitianLine J) {α : Π x : 
   refine closure_minimal (fun x hx ↦ ?_) (isClosed_le hs continuous_const)
   by_contra hlt
   have hlt : c < ‖α x‖ ^ 2 := not_le.1 hlt
-  have h₀ : α x ≠ 0 := by
-    rintro h
-    rw [h, norm_zero, zero_pow two_ne_zero] at hlt
-    linarith
+  have h₀ : α x ≠ 0 := norm_ne_zero_iff.mp (sq_pos_iff.mp (hc.trans_lt hlt))
   exact hx (hL.cutoffCurrent_eq_zero hα h₀ (eventuallyEq_of_mem (Ioi_mem_nhds hlt) hχ))
 
 end IsHermitianLine
