@@ -526,18 +526,10 @@ theorem isStronglyGenericAt_transpose_iff :
 theorem isGenericAt_smul_iff {c : K} (hc : c ≠ 0) : (c • A).IsGenericAt q ↔ A.IsGenericAt q := by
   let L := AlgebraicClosure K
   obtain ⟨β, hprod⟩ := exists_charpoly_map_eq_prod_X_sub_C (E := L) A
-  have hsplits : (A.map (algebraMap K L)).charpoly.Splits :=
-    hprod ▸ Splits.prod fun i _ ↦ Splits.X_sub_C (β i)
-  -- `c • A` is `p(A)` for `p = c X`: spectral mapping multiplies the characteristic roots by `c`.
   have hsmul :
       ((c • A).map (algebraMap K L)).charpoly = ∏ i, (X - C (algebraMap K L c * β i)) := by
-    have hp : (c • A).map (algebraMap K L) =
-        aeval (A.map (algebraMap K L)) (C (algebraMap K L c) * X) := by
-      rw [map_mul, aeval_C, aeval_X, Algebra.algebraMap_eq_smul_one, smul_mul_assoc, one_mul,
-        Matrix.map_smul' _ _ _ (map_mul _)]
-    rw [hp, charpoly_aeval_eq_prod_roots_charpoly_of_splits hsplits, hprod,
-      roots_prod_X_sub_C_map, Multiset.map_map, Finset.prod_eq_multiset_prod]
-    simp
+    rw [Matrix.map_smul' _ _ _ (map_mul _)]
+    exact charpoly_smul_eq_prod_X_sub_C hprod _
   rw [isGenericAt_iff_of_charpoly_map_eq_prod hsmul, isGenericAt_iff_of_charpoly_map_eq_prod hprod]
   exact TauCeti.isGenericEigenvalues_mul_left_iff
     (IsUnit.mk0 _ ((map_ne_zero (algebraMap K L)).2 hc)).isRegular.left

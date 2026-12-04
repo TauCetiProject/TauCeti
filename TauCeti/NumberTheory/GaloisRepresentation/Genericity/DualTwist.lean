@@ -27,7 +27,8 @@ Thorne) and strong genericity (in the sense of Caraiani–Scholze) are preserved
 invariance under `r ↦ r^∨ ⊗ χ`. This is the form in which the invariance is used for residual
 representations attached to maximal ideals `𝔪` of Hecke algebras: the representation attached to
 the dual ideal `𝔪^∨` is `r_𝔪^∨ ⊗ ε^{1-n}` for the mod `ℓ` cyclotomic character `ε`, which is
-unramified away from `ℓ`, so `𝔪` and `𝔪^∨` are strongly generic at the same primes.
+unramified away from `ℓ`, so once `χ` is specialised to `ε^{1-n}`, `𝔪` and `𝔪^∨` are strongly
+generic at the same primes not dividing `ℓ`.
 
 ## Main results
 
