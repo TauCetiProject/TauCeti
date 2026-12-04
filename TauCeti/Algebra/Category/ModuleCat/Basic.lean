@@ -82,4 +82,54 @@ theorem moduleScalarAction_app_apply {C : Type u} [Category.{v} C] {S : Type*} [
   rw [moduleScalarAction_app]
   rfl
 
+universe u' v'
+
+/-- The functor of abelian groups underlying a functor `Φ : C ⥤ ModuleCat S` of module-valued
+coefficients. -/
+abbrev moduleCoeff {C : Type u} [Category.{v} C] {S : Type*} [Ring S]
+    (Φ : C ⥤ ModuleCat.{w} S) : C ⥤ AddCommGrpCat.{w} :=
+  Φ ⋙ forget₂ (ModuleCat.{w} S) AddCommGrpCat.{w}
+
+/-- The map of abelian-group-valued coefficient functors induced by a map `β : φ ⋙ Φ ⟶ Φ'`
+of module-valued coefficient functors. -/
+abbrev moduleCoeffMap {C : Type u} [Category.{v} C] {C' : Type u'} [Category.{v'} C']
+    {S : Type*} [Ring S] {Φ : C ⥤ ModuleCat.{w} S} {Φ' : C' ⥤ ModuleCat.{w} S}
+    {φ : C' ⥤ C} (β : φ ⋙ Φ ⟶ Φ') :
+    φ ⋙ moduleCoeff Φ ⟶ moduleCoeff Φ' :=
+  Functor.whiskerRight β (forget₂ (ModuleCat.{w} S) AddCommGrpCat.{w})
+
+/-- The components of the coefficient map induced by `β` are the underlying additive maps
+of the components of `β`. -/
+@[simp]
+lemma moduleCoeffMap_app {C : Type u} [Category.{v} C] {C' : Type u'} [Category.{v'} C']
+    {S : Type*} [Ring S] {Φ : C ⥤ ModuleCat.{w} S} {Φ' : C' ⥤ ModuleCat.{w} S}
+    {φ : C' ⥤ C} (β : φ ⋙ Φ ⟶ Φ') (A : C') :
+    (moduleCoeffMap β).app A =
+      (forget₂ (ModuleCat.{w} S) AddCommGrpCat.{w}).map (β.app A) :=
+  rfl
+
+/-- The coefficient map induced by `β`, applied to an element, is the component of `β`
+applied to that element. -/
+@[simp]
+lemma moduleCoeffMap_app_apply {C : Type u} [Category.{v} C] {C' : Type u'} [Category.{v'} C']
+    {S : Type*} [Ring S] {Φ : C ⥤ ModuleCat.{w} S} {Φ' : C' ⥤ ModuleCat.{w} S}
+    {φ : C' ⥤ C} (β : φ ⋙ Φ ⟶ Φ') (A : C') (x : (φ ⋙ moduleCoeff Φ).obj A) :
+    (moduleCoeffMap β).app A x = (β.app A).hom x :=
+  rfl
+
+/-- The coefficient map induced by `β` commutes with the scalar endomorphisms: `β` is a map
+of module-valued functors, so each of its components is `S`-linear. -/
+lemma moduleCoeffMap_comp_smulHom {C : Type u} [Category.{v} C] {C' : Type u'}
+    [Category.{v'} C'] {S : Type*} [Ring S] {Φ : C ⥤ ModuleCat.{w} S}
+    {Φ' : C' ⥤ ModuleCat.{w} S} {φ : C' ⥤ C} (β : φ ⋙ Φ ⟶ Φ') {a : S} :
+    φ.whiskerLeft (moduleScalarAction Φ a).asHom ≫ moduleCoeffMap β =
+      moduleCoeffMap β ≫ (moduleScalarAction Φ' a).asHom := by
+  ext A x
+  -- `change` unfolds the applications of the whiskered maps and of the forgetful functor
+  -- to the pointwise maps; no rewrite lemma reaches through the `End` wrapper here.
+  change (β.app A).hom (((moduleScalarAction Φ a).asHom.app (φ.obj A)) x) =
+    ((moduleScalarAction Φ' a).asHom.app A) ((β.app A).hom x)
+  rw [moduleScalarAction_app_apply, moduleScalarAction_app_apply]
+  exact _root_.map_smul _ _ _
+
 end CategoryTheory.Functor

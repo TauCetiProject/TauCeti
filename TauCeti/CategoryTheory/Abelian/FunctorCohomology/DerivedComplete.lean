@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.Grp.ZModuleEquivalence
 public import Mathlib.Algebra.Category.ModuleCat.Projective
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExactSequences
 public import TauCeti.Algebra.Category.ModuleCat.Basic
+public import TauCeti.Algebra.Regular.SMul
 public import TauCeti.Algebra.Homology.DerivedCategory.Ext.WithAction
 public import TauCeti.Algebra.Homology.ShortComplex.FunctorCategory
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Basic
@@ -27,8 +28,8 @@ in which `a • x` is the push-forward of `x` along multiplication by `a` on the
 ## Main results
 
 * `CategoryTheory.Functor.isDerivedComplete_extWithAction`: if every value `Φ(A)` is derived
-  `a`-complete (for the principal ideal `Ideal.span {a}`), then every cohomology group
-  `Extⁿ(N, Φ)` is derived `a`-complete.
+  `I`-complete for an ideal `I` of `S`, then every cohomology group `Extⁿ(N, Φ)` is derived
+  `I`-complete. §3.2 uses the principal case `I = Ideal.span {a}`.
 * `CategoryTheory.Functor.ModShortExact`: the short exact sequence `0 → Φ → Φ → G → 0` whose
   first map is multiplication by `a` and whose second map is a reduction `q` modulo `a`; it is
   produced from objectwise torsion-freeness and reduction data by
@@ -63,40 +64,12 @@ open CategoryTheory Abelian Function TauCeti TauCeti.Abelian
 
 universe t t' w v u u'
 
-namespace TauCeti
-
-/-- A type `M` with an action of `R` is *`c`-divisible* if multiplication by `c` is surjective
-on `M`. -/
-def IsSMulDivisible {R : Type*} (c : R) (M : Type*) [SMul R M] : Prop :=
-  Function.Surjective (c • · : M → M)
-
-/-- The defining property of `c`-divisibility, stated as an `Iff` so that it can be used
-from other modules. -/
-theorem isSMulDivisible_iff {R : Type*} (c : R) (M : Type*) [SMul R M] :
-    IsSMulDivisible c M ↔ Function.Surjective (c • · : M → M) :=
-  Iff.rfl
-
-end TauCeti
-
 namespace CategoryTheory.Functor
 
 variable {C : Type u} [Category.{v} C] [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
   {C' : Type u'} [Category.{v'} C'] [HasExt.{t'} (C' ⥤ AddCommGrpCat.{w})]
   {S : Type w} [CommRing S] {Φ : C ⥤ ModuleCat.{w} S} {Φ' : C' ⥤ ModuleCat.{w} S}
   {N : C ⥤ AddCommGrpCat.{w}} {N' : C' ⥤ AddCommGrpCat.{w}} {a : S}
-
-/-- A function `f : A → B`, where `A` carries an action of `R`, is a *reduction modulo `m`* if
-it is surjective and `f x = 0` exactly when `x` is a multiple of `m`. This is the notion of
-that name in the source formalization; it is unrelated to `TauCeti.IsReductionMod`, which
-concerns ring homomorphisms. -/
-def IsReductionMod {R A B : Type*} [SMul R A] [Zero B] (m : R) (f : A → B) : Prop :=
-  Function.Surjective f ∧ Function.Exact (m • ·) f
-
-/-- The defining property of a reduction modulo `m`, stated as an `Iff` so that it can be
-used from other modules. -/
-theorem isReductionMod_iff {R A B : Type*} [SMul R A] [Zero B] (m : R) (f : A → B) :
-    IsReductionMod m f ↔ Function.Surjective f ∧ Function.Exact (m • ·) f :=
-  Iff.rfl
 
 /-- The sequence `0 → Φ → Φ → G → 0` whose first map is multiplication by `a` on the
 coefficients `Φ` and whose second map is `q` is short exact. -/
@@ -120,41 +93,34 @@ omit [HasExt (C ⥤ AddCommGrpCat)] in
 theorem modShortExact_of_isSMulRegular_of_isReductionMod {G : C ⥤ AddCommGrpCat.{w}}
     {q : moduleCoeff Φ ⟶ G} {b : S}
     (h_regular : ∀ A : C, IsSMulRegular (Φ.obj A) b)
-    (h_reduction : ∀ A : C, IsReductionMod b (fun x : Φ.obj A ↦ (q.app A) x)) :
+    (h_reduction : ∀ A : C, IsSMulReductionMod b (fun x : Φ.obj A ↦ (q.app A) x)) :
     ModShortExact b q := by
   have h_act (A : C) (x : Φ.obj A) :
       ((moduleScalarAction Φ b).asHom.app A) x = b • x :=
     moduleScalarAction_app_apply Φ b A x
+  have h_red (A : C) : Function.Surjective (fun x : Φ.obj A ↦ (q.app A) x) ∧
+      Function.Exact (b • ·) (fun x : Φ.obj A ↦ (q.app A) x) :=
+    (TauCeti.isSMulReductionMod_iff b _).mp (h_reduction A)
   have h_zero : (moduleScalarAction Φ b).asHom ≫ q = 0 := by
     ext A x
     -- `change` unfolds the application of the composite morphism to its pointwise form;
     -- the composite's hom is not a rewrite normal form here.
     change (q.app A) (((moduleScalarAction Φ b).asHom.app A) x) = 0
     rw [h_act]
-    exact ((h_reduction A).2 _).2 ⟨x, rfl⟩
+    exact ((h_red A).2 _).2 ⟨x, rfl⟩
   refine ⟨h_zero, ShortComplex.shortExact_of_forall_function_exact ?_ ?_ ?_⟩
   · intro A x y hxy
     exact h_regular A (by rwa [h_act A x, h_act A y] at hxy)
   · intro A x
     constructor
     · intro hx
-      obtain ⟨y, hy⟩ := ((h_reduction A).2 x).1 hx
+      obtain ⟨y, hy⟩ := ((h_red A).2 x).1 hx
       exact ⟨y, by rw [h_act]; exact hy⟩
     · rintro ⟨y, hy⟩
       rw [← hy, h_act]
-      exact ((h_reduction A).2 _).2 ⟨y, rfl⟩
+      exact ((h_red A).2 _).2 ⟨y, rfl⟩
   · intro A
-    exact (h_reduction A).1
-
-omit [HasExt (C ⥤ AddCommGrpCat)] in
-/-- `modShortExact_of_isSMulRegular_of_isReductionMod` with both conditions in one
-hypothesis. -/
-theorem modShortExact_of_isReductionMod {G : C ⥤ AddCommGrpCat.{w}}
-    {q : moduleCoeff Φ ⟶ G} {b : S}
-    (h : ∀ A : C, IsSMulRegular (Φ.obj A) b ∧
-      IsReductionMod b (fun x : Φ.obj A ↦ (q.app A) x)) :
-    ModShortExact b q :=
-  modShortExact_of_isSMulRegular_of_isReductionMod (fun A ↦ (h A).1) fun A ↦ (h A).2
+    exact (h_red A).1
 
 /-- A class of `Extⁿ(N, Φ)` killed by the reduction `q` modulo `a` is a multiple of `a`. -/
 theorem ModShortExact.exists_smul_eq_of_push_eq_zero {G : C ⥤ AddCommGrpCat.{w}}
@@ -179,8 +145,8 @@ theorem ModShortExact.exists_smul_eq_of_push_eq_zero {G : C ⥤ AddCommGrpCat.{w
 omit [HasExt (C ⥤ AddCommGrpCat)] in
 /-- Injectivity of the telescope map on sequences of morphisms `N ⟶ Φ`: a sequence killed
 by it vanishes at every object and every element, by derived completeness of the values. -/
-private lemma injective_telescope_hom {f : S} (hf : f ∈ Ideal.span {a})
-    (hΦ : ∀ A : C, IsDerivedComplete (Ideal.span {a}) (Φ.obj A)) (N : C ⥤ AddCommGrpCat.{w}) :
+private lemma injective_telescope_hom {f : S} {I : Ideal S} (hf : f ∈ I)
+    (hΦ : ∀ A : C, IsDerivedComplete I (Φ.obj A)) (N : C ⥤ AddCommGrpCat.{w}) :
     Function.Injective fun (g : ℕ → (N ⟶ moduleCoeff Φ)) (j : ℕ) ↦
       g j - g (j + 1) ≫ (moduleScalarAction Φ f).asHom := by
   classical
@@ -208,8 +174,8 @@ omit [HasExt (C ⥤ AddCommGrpCat)] in
 /-- Surjectivity of the telescope map on sequences of morphisms `N ⟶ Φ`: solve the telescope
 equation at every object and element; the solutions are additive and natural because the
 telescope inverse is linear and commutes with postcomposition by linear maps. -/
-private lemma surjective_telescope_hom {f : S} (hf : f ∈ Ideal.span {a})
-    (hΦ : ∀ A : C, IsDerivedComplete (Ideal.span {a}) (Φ.obj A)) (N : C ⥤ AddCommGrpCat.{w}) :
+private lemma surjective_telescope_hom {f : S} {I : Ideal S} (hf : f ∈ I)
+    (hΦ : ∀ A : C, IsDerivedComplete I (Φ.obj A)) (N : C ⥤ AddCommGrpCat.{w}) :
     Function.Surjective fun (g : ℕ → (N ⟶ moduleCoeff Φ)) (j : ℕ) ↦
       g j - g (j + 1) ≫ (moduleScalarAction Φ f).asHom := by
   classical
@@ -260,19 +226,19 @@ private lemma surjective_telescope_hom {f : S} (hf : f ∈ Ideal.span {a})
   exact hcong
 
 omit [HasExt (C ⥤ AddCommGrpCat)] in
-/-- The telescope map for `f ∈ Ideal.span {a}` on `Ext⁰(N, Φ)`, transferred along
+/-- The telescope map for `f ∈ I` on `Ext⁰(N, Φ)`, transferred along
 `Ext.addEquiv₀` to sequences of morphisms `N ⟶ Φ`, is bijective when every `Φ A` is derived
-`a`-complete: at every object it is the telescope map of `Φ A`, evaluated pointwise. -/
-private lemma bijective_telescope_hom {f : S} (hf : f ∈ Ideal.span {a})
-    (hΦ : ∀ A : C, IsDerivedComplete (Ideal.span {a}) (Φ.obj A)) (N : C ⥤ AddCommGrpCat.{w}) :
+`I`-complete: at every object it is the telescope map of `Φ A`, evaluated pointwise. -/
+private lemma bijective_telescope_hom {f : S} {I : Ideal S} (hf : f ∈ I)
+    (hΦ : ∀ A : C, IsDerivedComplete I (Φ.obj A)) (N : C ⥤ AddCommGrpCat.{w}) :
     Bijective fun (g : ℕ → (N ⟶ moduleCoeff Φ)) (j : ℕ) ↦
       g j - g (j + 1) ≫ (moduleScalarAction Φ f).asHom :=
   ⟨injective_telescope_hom hf hΦ N, surjective_telescope_hom hf hΦ N⟩
 
 /-- Degree zero of `isDerivedComplete_extWithAction`: the telescope map on `Ext⁰(N, Φ)` is
 bijective, by transfer along `Ext.addEquiv₀`. -/
-private lemma bijective_telescope_extWithAction_zero {f : S} (hf : f ∈ Ideal.span {a})
-    (hΦ : ∀ A : C, IsDerivedComplete (Ideal.span {a}) (Φ.obj A)) (N : C ⥤ AddCommGrpCat.{w}) :
+private lemma bijective_telescope_extWithAction_zero {f : S} {I : Ideal S} (hf : f ∈ I)
+    (hΦ : ∀ A : C, IsDerivedComplete I (Φ.obj A)) (N : C ⥤ AddCommGrpCat.{w}) :
     Bijective (telescope (ExtWithAction (moduleScalarAction Φ) N 0) f) := by
   classical
   -- The additive identification of `Ext⁰` classes with morphisms, applied degreewise.
@@ -316,20 +282,20 @@ private lemma bijective_telescope_extWithAction_zero {f : S} (hf : f ∈ Ideal.s
     exact hbij.comp E.bijective
   exact (E.bijective.of_comp_iff' _).1 hcomp
 
-/-- (a) If every value of `Φ` is derived `a`-complete, then every cohomology group
-`Extⁿ(N, Φ)` is derived `a`-complete: derived completeness of the coefficients passes to
-functor cohomology in every degree. This is the completeness input that the adic
-comparison step `IsExtComparisonBijective.of_mod` consumes. The two size hypotheses are
-what the projective presentation of a functor consumes: coproducts in `AddCommGrpCat`
-over the objects and the morphisms of `C`. -/
-theorem isDerivedComplete_extWithAction
+/-- (a) If every value of `Φ` is derived `I`-complete, then every cohomology group
+`Extⁿ(N, Φ)` is derived `I`-complete: derived completeness of the coefficients passes to
+functor cohomology in every degree. For the principal ideal `I = Ideal.span {a}` this is
+the completeness input that the adic comparison step `IsExtComparisonBijective.of_mod`
+consumes. The two size hypotheses are what the projective presentation of a functor
+consumes: coproducts in `AddCommGrpCat` over the objects and the morphisms of `C`. -/
+theorem isDerivedComplete_extWithAction {I : Ideal S}
     [Limits.HasColimitsOfShape (Discrete C) AddCommGrpCat.{w}]
     [∀ a b : C, Limits.HasCoproductsOfShape (a ⟶ b) AddCommGrpCat.{w}]
-    (hΦ : ∀ A : C, IsDerivedComplete (Ideal.span {a}) (Φ.obj A))
+    (hΦ : ∀ A : C, IsDerivedComplete I (Φ.obj A))
     (N : C ⥤ AddCommGrpCat.{w}) (n : ℕ) :
-    IsDerivedComplete (Ideal.span {a}) (ExtWithAction (moduleScalarAction Φ) N n) := by
+    IsDerivedComplete I (ExtWithAction (moduleScalarAction Φ) N n) := by
   have key : ∀ n : ℕ, ∀ N : C ⥤ AddCommGrpCat.{w},
-      IsDerivedComplete (Ideal.span {a}) (ExtWithAction (moduleScalarAction Φ) N n) := by
+      IsDerivedComplete I (ExtWithAction (moduleScalarAction Φ) N n) := by
     intro n
     induction n with
     | zero =>
@@ -463,7 +429,9 @@ theorem IsExtComparisonBijective.of_mod {φ : C' ⥤ C} {G : C ⥤ AddCommGrpCat
   -- Step 1: the kernel of the comparison is `a`-divisible.
   have ker_div : ∀ n : ℕ, IsSMulDivisible a
       (LinearMap.ker (extComparisonLinearMap β α n)) := by
-    intro n x
+    intro n
+    rw [TauCeti.isSMulDivisible_iff]
+    intro x
     have hu0 : extComparison φ (moduleCoeffMap β) α n (ExtWithAction.toExt _ x.val) = 0 := by
       have h := LinearMap.mem_ker.mp x.property
       have h' := congrArg (ExtWithAction.toExt _) h
@@ -518,7 +486,7 @@ theorem IsExtComparisonBijective.of_mod {φ : C' ⥤ C} {G : C ⥤ AddCommGrpCat
     apply IsDerivedComplete.eq_bot_of_le_pointwise_smul (h_source n (ker_div n))
       (Ideal.subset_span (Set.mem_singleton a))
     intro y hy
-    obtain ⟨z, hz⟩ := ker_div n ⟨y, hy⟩
+    obtain ⟨z, hz⟩ := (TauCeti.isSMulDivisible_iff a _).mp (ker_div n) ⟨y, hy⟩
     refine ⟨z.val, z.property, ?_⟩
     have h2 := congrArg Subtype.val hz
     exact h2

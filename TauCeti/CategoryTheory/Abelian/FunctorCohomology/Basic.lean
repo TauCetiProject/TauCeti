@@ -10,7 +10,6 @@ public import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughProjectives
 public import Mathlib.CategoryTheory.Adjunction.Whiskering
 public import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
 public import Mathlib.CategoryTheory.Subfunctor.Image
-public import TauCeti.Algebra.Category.ModuleCat.Basic
 public import TauCeti.Algebra.Homology.Ext.Coproduct
 public import TauCeti.Algebra.Homology.Ext.EquivFor
 public import TauCeti.CategoryTheory.Yoneda
@@ -227,16 +226,5 @@ lemma isCoverFor_of_epi {E Y : C ⥤ Type w} (p : E ⟶ Y) [Epi p] : IsCoverFor.
   exact isExtEquivFor_of_isIso _
 
 end Density
-
-namespace Functor
-
-variable {C : Type u} [Category.{v} C] {S : Type w} [CommRing S]
-
-/-- The functor of abelian groups underlying a functor `Φ : C ⥤ ModuleCat S` of module-valued
-coefficients. -/
-abbrev moduleCoeff (Φ : C ⥤ ModuleCat.{w} S) : C ⥤ AddCommGrpCat.{w} :=
-  Φ ⋙ forget₂ (ModuleCat.{w} S) AddCommGrpCat.{w}
-
-end Functor
 
 end CategoryTheory
