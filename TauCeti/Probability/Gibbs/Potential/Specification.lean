@@ -9,7 +9,6 @@ public import TauCeti.Data.Finset.Update
 public import TauCeti.MeasureTheory.Measure.Dirac
 public import TauCeti.Probability.Gibbs.Existence
 public import TauCeti.Probability.Gibbs.Potential
-import TauCeti.MeasureTheory.Constructions.Cylinder.Events
 import TauCeti.Topology.Constructions.Pi
 
 /-!
@@ -54,6 +53,17 @@ probability measure exists (`TauCeti.Potential.exists_isGibbs_gibbsSpecification
   Press, 2017, (6.30)–(6.31), p. 278, Lemma 6.15, p. 278, and Lemma 6.28, p. 285.
 * H.-O. Georgii, *Gibbs Measures and Phase Transitions*, 2nd ed., de Gruyter (2011),
   (2.9)–(2.11) and Proposition (2.20).
+
+## Related work
+
+M. Cipollina's GibbsMeasure (`github.com/or4nge19/GibbsMeasure`, a fork of the GibbsMeasure
+project of Yaël Dillies and Matteo Cipollina, `github.com/YaelDillies/gibbs-measure`) builds the
+Gibbsian specification of an absolutely summable potential (`gibbsSpecificationOfAbsolutelySummable`
+in `GibbsMeasure/Potential/QuasilocalSpecification.lean`) and proves it quasilocal. There the spin
+space carries an a priori probability measure and the specification lives on the full product
+space. Here the spin space is finite with counting reference measure, the finite-volume laws are
+Tau Ceti's finite Boltzmann measures, and the specification lives on the full shift as a subshift.
+No code from that project is used.
 -/
 
 public section
@@ -92,10 +102,7 @@ theorem partitionFunction_eq_sum_updateFinset [Fintype S] [DecidableEq I] (Λ : 
 /-- The partition function in `Λ` depends on the boundary condition only off `Λ`. -/
 theorem partitionFunction_congr {Λ : Finset I} {ω η : I → S} (h : ∀ i ∉ Λ, ω i = η i) :
     Φ.partitionFunction Λ ω = Φ.partitionFunction Λ η := by
-  have hset : {x : I → S | ∀ i ∉ Λ, x i = ω i} = {x | ∀ i ∉ Λ, x i = η i} := by
-    ext x
-    exact forall₂_congr fun i hi ↦ by rw [h i hi]
-  simp only [partitionFunction_def, hset]
+  simp only [partitionFunction_def, Finset.setOf_forall_notMem_eq_congr h]
 
 theorem partitionFunction_pos (Λ : Finset I) (ω : I → S) : 0 < Φ.partitionFunction Λ ω :=
   Finset.sum_pos (fun _ _ ↦ Real.exp_pos _) ⟨ω, by simp⟩
@@ -131,16 +138,13 @@ instance isProbabilityMeasure_gibbsDistribution (Λ : Finset I) (ω : I → S) :
 /-- The Gibbs distribution in `Λ` depends on the boundary condition only off `Λ`. -/
 theorem gibbsDistribution_congr {Λ : Finset I} {ω η : I → S} (h : ∀ i ∉ Λ, ω i = η i) :
     Φ.gibbsDistribution Λ ω = Φ.gibbsDistribution Λ η := by
-  have hset : {x : I → S | ∀ i ∉ Λ, x i = ω i} = {x | ∀ i ∉ Λ, x i = η i} := by
-    ext x
-    exact forall₂_congr fun i hi ↦ by rw [h i hi]
-  simp only [gibbsDistribution_def, hset]
+  simp only [gibbsDistribution_def, Finset.setOf_forall_notMem_eq_congr h]
 
 variable [Countable I] [MeasurableSingletonClass S]
 
 /-- The Gibbs distribution in `Λ` with boundary condition `ω` is carried by the configurations
 equal to `ω` off `Λ`. -/
-theorem gibbsDistribution_compl_setOf_forall_notMem_eq (Λ : Finset I) (ω : I → S) :
+theorem gibbsDistribution_compl_setOf_forall_notMem_eq_eq_zero (Λ : Finset I) (ω : I → S) :
     Φ.gibbsDistribution Λ ω {x | ∀ i ∉ Λ, x i = ω i}ᶜ = 0 :=
   finiteBoltzmannMeasure_compl_eq_zero _ _
 
@@ -329,30 +333,19 @@ section Specification
 variable {Φ} [Finite S] [MeasurableSpace S] [MeasurableSingletonClass S] [Countable I]
   (Γ : Type*) [Group Γ] [MulAction Γ I] [TopologicalSpace S]
 
-omit [Finite S] [MeasurableSingletonClass S] [Countable I] in
-/-- The inclusion of the full shift into the configurations is a measurable embedding. -/
-private theorem measurableEmbedding_val_top :
-    MeasurableEmbedding (Subtype.val : (⊤ : Subshift Γ I S) → I → S) :=
-  .subtypeVal (by simp)
-
 /-- The kernel `γ_Λ` of an absolutely summable potential on the full shift: the Gibbs distribution
 `γ_Λ(· | ω)`, measurable in `ω` for the exterior σ-algebra of `Λ`. -/
 def gibbsKernel (hΦ : Φ.IsAbsSummable) (Λ : Finset I) :
     Kernel[(⊤ : Subshift Γ I S).exterior Λ] (⊤ : Subshift Γ I S) (⊤ : Subshift Γ I S) :=
-  @Kernel.mk _ _ ((⊤ : Subshift Γ I S).exterior Λ) _
-    (fun ω ↦ (Φ.gibbsDistribution Λ ω.val).comap Subtype.val) <| by
-    refine Measure.measurable_of_measurable_coe (mα := Subtype.instMeasurableSpace)
-      (mβ := (⊤ : Subshift Γ I S).exterior Λ) _ fun C hC ↦ ?_
-    simp_rw [(measurableEmbedding_val_top Γ).comap_apply]
-    exact measurable_gibbsDistribution_apply hΦ ⊤ Λ
-      ((measurableEmbedding_val_top Γ).measurableSet_image' hC)
+  (⊤ : Subshift Γ I S).comapValKernel Subshift.measurableSet_coe_top Λ (Φ.gibbsDistribution Λ)
+    fun _ hA ↦ measurable_gibbsDistribution_apply hΦ ⊤ Λ hA
 
 /-- The kernel `γ_Λ` gives a set of configurations the Gibbs mass of its image. -/
 @[simp]
 theorem gibbsKernel_apply (hΦ : Φ.IsAbsSummable) (Λ : Finset I) (ω : (⊤ : Subshift Γ I S))
     (C : Set (⊤ : Subshift Γ I S)) :
     gibbsKernel Γ hΦ Λ ω C = Φ.gibbsDistribution Λ ω.val (Subtype.val '' C) :=
-  (measurableEmbedding_val_top Γ).comap_apply _ _
+  Subshift.comapValKernel_apply ω C
 
 /-- The kernel `γ_Λ` gives the trace of a set of configurations its Gibbs mass. -/
 theorem gibbsKernel_apply_preimage (hΦ : Φ.IsAbsSummable) (Λ : Finset I)
@@ -364,16 +357,15 @@ theorem gibbsKernel_apply_preimage (hΦ : Φ.IsAbsSummable) (Λ : Finset I)
 /-- Pushing `γ_Λ(· | ω)` forward along the inclusion of the full shift into the configurations
 gives the Gibbs distribution. -/
 theorem map_val_gibbsKernel (hΦ : Φ.IsAbsSummable) (Λ : Finset I) (ω : (⊤ : Subshift Γ I S)) :
-    (gibbsKernel Γ hΦ Λ ω).map Subtype.val = Φ.gibbsDistribution Λ ω.val := by
-  ext A hA
-  rw [Measure.map_apply measurable_subtypeVal hA, gibbsKernel_apply_preimage]
+    (gibbsKernel Γ hΦ Λ ω).map Subtype.val = Φ.gibbsDistribution Λ ω.val :=
+  Subshift.map_val_comapValKernel (ae_of_all _ Subshift.mem_top)
 
 /-- Integrating against `γ_Λ(· | ω)` on the full shift is integrating against the Gibbs
 distribution. -/
 theorem lintegral_gibbsKernel (hΦ : Φ.IsAbsSummable) (Λ : Finset I) (ω : (⊤ : Subshift Γ I S))
     (f : (I → S) → ℝ≥0∞) :
-    ∫⁻ x, f x.val ∂gibbsKernel Γ hΦ Λ ω = ∫⁻ x, f x ∂Φ.gibbsDistribution Λ ω.val := by
-  rw [← map_val_gibbsKernel Γ hΦ Λ ω, (measurableEmbedding_val_top Γ).lintegral_map]
+    ∫⁻ x, f x.val ∂gibbsKernel Γ hΦ Λ ω = ∫⁻ x, f x ∂Φ.gibbsDistribution Λ ω.val :=
+  Subshift.lintegral_comapValKernel (ae_of_all _ Subshift.mem_top) f
 
 instance isMarkovKernel_gibbsKernel (hΦ : Φ.IsAbsSummable) (Λ : Finset I) :
     IsMarkovKernel (gibbsKernel Γ hΦ Λ) :=
@@ -382,26 +374,9 @@ instance isMarkovKernel_gibbsKernel (hΦ : Φ.IsAbsSummable) (Λ : Finset I) :
 /-- The kernel `γ_Λ` is proper: every configuration charged by `γ_Λ(· | ω)` agrees with `ω` off
 `Λ`, so an event of the exterior σ-algebra of `Λ` holds for it exactly when it holds for `ω`. -/
 theorem isProper_gibbsKernel (hΦ : Φ.IsAbsSummable) (Λ : Finset I) :
-    (gibbsKernel Γ hΦ Λ).IsProper := by
-  refine (Kernel.isProper_iff_inter_eq_indicator_mul
-    ((⊤ : Subshift Γ I S).exterior_le Λ)).2 fun A _ B hB ω ↦ ?_
-  rw [Subshift.exterior_def, MeasurableSpace.measurableSet_comap] at hB
-  obtain ⟨B', hB', rfl⟩ := hB
-  have hdep := hB'.dependsOn_of_cylinderEvents
-  rw [gibbsKernel_apply, gibbsKernel_apply, image_inter_preimage, gibbsDistribution_apply,
-    gibbsDistribution_apply, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun x hx ↦ ?_
-  simp only [Set.Finite.mem_toFinset, mem_ofPred_eq] at hx
-  have hiff : (x ∈ B') = (ω.val ∈ B') := hdep fun i hi ↦ hx i hi
-  by_cases hωB : ω.val ∈ B'
-  · have hxB : x ∈ B' := hiff ▸ hωB
-    rw [indicator_of_mem (mem_preimage.2 hωB), Pi.one_apply, one_mul]
-    by_cases hxA : x ∈ Subtype.val '' A
-    · rw [indicator_of_mem hxA, indicator_of_mem (mem_inter hxA hxB)]
-    · rw [indicator_of_notMem hxA, indicator_of_notMem fun h ↦ hxA (mem_of_mem_inter_left h)]
-  · have hxB : x ∉ B' := hiff ▸ hωB
-    rw [indicator_of_notMem (fun h ↦ hωB (mem_preimage.1 h)), zero_mul,
-      indicator_of_notMem fun h ↦ hxB (mem_of_mem_inter_right h)]
+    (gibbsKernel Γ hΦ Λ).IsProper :=
+  Subshift.isProper_comapValKernel fun ω ↦
+    Φ.gibbsDistribution_compl_setOf_forall_notMem_eq_eq_zero Λ ω.val
 
 /-- **Consistency of the Gibbs kernels**: `γ_Λ ∘ γ_Δ = γ_Δ` for `Λ ⊆ Δ`. -/
 theorem gibbsKernel_comp_eq (hΦ : Φ.IsAbsSummable) {Λ Δ : Finset I} (h : Λ ⊆ Δ) :

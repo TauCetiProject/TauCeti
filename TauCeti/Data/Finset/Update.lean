@@ -22,7 +22,8 @@ of `x` on `s` by its own restriction to `s` (`Function.updateFinset_restrict_of_
 Updating a point of a pi-type closed interval by values in the coordinate intervals stays in the
 interval (`Function.updateFinset_mem_Icc`). Hence, over a finite codomain, the functions agreeing
 with a given one off a finite set `s` form a finite set, the range of the updates
-(`Finset.finite_setOf_forall_notMem_eq`), and sums over this set are sums over the values placed
+(`Finset.finite_setOf_forall_notMem_eq`), which only depends on the given function off `s`
+(`Finset.setOf_forall_notMem_eq_congr`), and sums over this set are sums over the values placed
 in `s` (`Finset.sum_toFinset_setOf_forall_notMem_eq`).
 -/
 
@@ -75,7 +76,15 @@ end Function
 
 namespace Finset
 
-variable {ι α : Type*} [Finite α]
+variable {ι α : Type*}
+
+/-- The set of functions agreeing with `ω` off `s` only depends on `ω` off `s`. -/
+theorem setOf_forall_notMem_eq_congr {s : Finset ι} {ω η : ι → α} (h : ∀ i ∉ s, ω i = η i) :
+    {x : ι → α | ∀ i ∉ s, x i = ω i} = {x | ∀ i ∉ s, x i = η i} := by
+  ext x
+  exact forall₂_congr fun i hi ↦ by rw [h i hi]
+
+variable [Finite α]
 
 /-- Over a finite codomain, the functions agreeing with `ω` off a finite set `s` form a finite set:
 each of them is the update of `ω` on `s` by its own restriction to `s`. -/
