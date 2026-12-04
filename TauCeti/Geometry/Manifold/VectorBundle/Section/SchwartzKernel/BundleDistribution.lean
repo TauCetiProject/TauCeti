@@ -30,9 +30,10 @@ for all dual-density tests `φ` of `V` and tests `s` of `W`
 `(x, y) ↦ (v ⊗ ℓ ↦ φ x v ⊗ ℓ (s y))` of the `V ⊠ Hom(W, |Λ|_N)`-dual densities
 (`TauCeti.BundleTest.dualDensityProd`), whose value at `v ⊗ ℓ` is the product of the density
 `φ x v` on `M` and the density `ℓ (s y)` on `N`, a density on `M × N`
-(`TauCeti.BundleTest.dualDensityProd_apply_tmul`). The density factor of the kernel is the one
-of the source: for densities on `M` and `N` it disappears, and the kernel of an operator from
-tests of `W` to distributions on `M` pairs `W` with densities on `N`.
+(`TauCeti.BundleTest.dualDensityProd_apply_tmul`). The only density line in the coefficient
+bundle of the kernel is `|Λ|_N`, of the source manifold: `Hom(W, |Λ|_N)` turns a value of a section
+of `W` into a density on `N`, which can be integrated over `N`. The factor `V` carries no density
+line, since a distributional section of `V` already pairs with the `V`-dual densities on `M`.
 
 The theorem is the kernel theorem with coefficients in vector bundles
 (`ContinuousLinearMap.existsUnique_schwartzKernel_externalTensor`), whose kernel is a functional
@@ -47,7 +48,7 @@ of bundle tests (`TauCeti.BundleTest.mapCLE`) along the smooth bundle isomorphis
 * `TauCeti.BundleTest.dualDensityExternalTensorEquiv`: the tests of `Hom(V, |Λ|_M) ⊠ W` and of
   `Hom(V ⊠ Hom(W, |Λ|_N), |Λ|_{M × N})` are isomorphic topological vector spaces.
 * `TauCeti.BundleTest.dualDensityProd`: the product `φ ⊗ s` of a dual-density test of `V` and a
-  test of `W`.
+  test of `W`, bilinear (`TauCeti.BundleTest.dualDensityProdₗ`).
 * `TauCeti.BundleTest.ext_dualDensityProd`: distributional sections of `V ⊠ Hom(W, |Λ|_N)` are
   determined by their values on these products.
 * `LinearMap.existsUnique_schwartzKernel_dualDensityProd_of_continuous`,
@@ -118,9 +119,9 @@ def dualDensityExternalTensorEquiv :
     (fun p ↦ dualExternalTensorEquiv I J F V G W p) contMDiff_dualExternalTensorEquiv
     contMDiff_dualExternalTensorEquiv_symm
     (fun _ ↦ ContMDiffMap.const (prodFrameConstant E E' •
-      (ProjectiveTensor.dualDistribEquiv ℝ F G : PS →L[ℝ] (PK →L[ℝ] ℝ))))
+      (ProjectiveTensor.dualTensorEquivDualTensorDual ℝ F G : PS →L[ℝ] (PK →L[ℝ] ℝ))))
     (fun _ ↦ ContMDiffMap.const ((prodFrameConstant E E')⁻¹ •
-      ((ProjectiveTensor.dualDistribEquiv ℝ F G).symm : (PK →L[ℝ] ℝ) →L[ℝ] PS)))
+      ((ProjectiveTensor.dualTensorEquivDualTensorDual ℝ F G).symm : (PK →L[ℝ] ℝ) →L[ℝ] PS)))
     -- The frame coordinates are the readings in the preferred trivializations at `a`.
     (fun _ s x ↦ by
       simp only [Trivialization.frameCoordinates_apply, ContMDiffSection.mapEquiv_apply]
@@ -179,6 +180,53 @@ theorem dualDensityExternalTensorEquiv_symm_dualDensityProd (φ : DualDensityTes
     (dualDensityExternalTensorEquiv I J F V G W).symm (φ.dualDensityProd s) =
       φ.externalTensor s := by
   rw [ContinuousLinearEquiv.symm_apply_eq, dualDensityExternalTensorEquiv_externalTensor]
+
+variable (I J F V G W) in
+/-- The product of a dual-density test and a test, as a bilinear map: the bilinear external tensor
+product `TauCeti.BundleTest.externalTensorₗ` followed by
+`TauCeti.BundleTest.dualDensityExternalTensorEquiv`. -/
+def dualDensityProdₗ :
+    DualDensityTest I M F V →ₗ[ℝ] BundleTest J G W →ₗ[ℝ]
+      DualDensityTest (I.prod J) (M × N) PK (KernelCoeff J V W) :=
+  externalTensorₗ.compr₂ (dualDensityExternalTensorEquiv I J F V G W).toLinearMap
+
+@[simp]
+theorem dualDensityProdₗ_apply (φ : DualDensityTest I M F V) (s : BundleTest J G W) :
+    dualDensityProdₗ I J F V G W φ s = φ.dualDensityProd s := by
+  rw [dualDensityProdₗ, LinearMap.compr₂_apply, externalTensorₗ_apply, LinearEquiv.coe_toLinearMap,
+    ContinuousLinearEquiv.coe_toLinearEquiv, dualDensityExternalTensorEquiv_externalTensor]
+
+/-- The product with the zero dual-density test on the left vanishes. -/
+@[simp]
+theorem zero_dualDensityProd (s : BundleTest J G W) :
+    (0 : DualDensityTest I M F V).dualDensityProd s = 0 := by
+  rw [← dualDensityProdₗ_apply, LinearMap.map_zero₂]
+
+/-- The product with the zero test on the right vanishes. -/
+@[simp]
+theorem dualDensityProd_zero (φ : DualDensityTest I M F V) :
+    φ.dualDensityProd (0 : BundleTest J G W) = 0 := by
+  rw [← dualDensityProdₗ_apply, map_zero]
+
+/-- The product `φ ⊗ s` is additive in `φ`. -/
+theorem add_dualDensityProd (φ φ' : DualDensityTest I M F V) (s : BundleTest J G W) :
+    (φ + φ').dualDensityProd s = φ.dualDensityProd s + φ'.dualDensityProd s := by
+  simp only [← dualDensityProdₗ_apply, LinearMap.map_add₂]
+
+/-- The product `φ ⊗ s` is additive in `s`. -/
+theorem dualDensityProd_add (φ : DualDensityTest I M F V) (s s' : BundleTest J G W) :
+    φ.dualDensityProd (s + s') = φ.dualDensityProd s + φ.dualDensityProd s' := by
+  simp only [← dualDensityProdₗ_apply, map_add]
+
+/-- The product `φ ⊗ s` is homogeneous in `φ`. -/
+theorem smul_dualDensityProd (a : ℝ) (φ : DualDensityTest I M F V) (s : BundleTest J G W) :
+    (a • φ).dualDensityProd s = a • φ.dualDensityProd s := by
+  simp only [← dualDensityProdₗ_apply, LinearMap.map_smul₂]
+
+/-- The product `φ ⊗ s` is homogeneous in `s`. -/
+theorem dualDensityProd_smul (a : ℝ) (φ : DualDensityTest I M F V) (s : BundleTest J G W) :
+    φ.dualDensityProd (a • s) = a • φ.dualDensityProd s := by
+  simp only [← dualDensityProdₗ_apply, map_smul]
 
 variable [I.Boundaryless] [SigmaCompactSpace M] [T2Space M] [J.Boundaryless]
   [SigmaCompactSpace N] [T2Space N]

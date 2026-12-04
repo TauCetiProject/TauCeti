@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Density.Prod
-public import TauCeti.Analysis.Normed.Module.TensorProduct.DualDistrib
+public import TauCeti.Analysis.Normed.Module.TensorProduct.FiniteDimension
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 
 /-!
@@ -30,7 +30,7 @@ distributional sections of `V`. So this isomorphism identifies such a kernel wit
 section of `V ⊠ (W* ⊗ |Λ|_N)`, as in Hörmander, §6.3.
 
 In the preferred frames at a point `p₀`, the isomorphism is the constant map
-`c • TauCeti.ProjectiveTensor.dualDistribEquiv`, where `c` is the constant
+`c • TauCeti.ProjectiveTensor.dualTensorEquivDualTensorDual`, where `c` is the constant
 `TauCeti.DensityBundle.prodFrameConstant` of the product of densities
 (`TauCeti.DensityBundle.dualExternalTensorEquiv_inFrame`). Hence it is bijective on each fibre,
 and it and its inverse are smooth maps of total spaces
@@ -208,15 +208,16 @@ private theorem continuousLinearEquivAt_symm_kernelCoeff {p₀ p : M × N}
     Trivialization.externalTensor_symm_apply_tmul
       ⟨h₁, by rw [hom_trivializationAt_baseSet]; exact h₂⟩]
 
-/-- The fibre maps in the preferred frames at `p₀`: the constant map
-`c • TauCeti.ProjectiveTensor.dualDistribEquiv`. -/
-private theorem dualExternalTensorMap_inFrame {p₀ p : M × N}
+/-- The fibre maps in the preferred frames at `p₀`, as linear maps: reading
+`dualExternalTensorMap` in these frames gives the constant map
+`c • TauCeti.ProjectiveTensor.dualTensorEquivDualTensorDual`. -/
+private theorem linearMapAt_comp_dualExternalTensorMap {p₀ p : M × N}
     (hp : p ∈ (trivializationAt PS SrcB p₀).baseSet ∩
-      (trivializationAt (PK →L[ℝ] ℝ) TgtB p₀).baseSet)
-    (u : SrcB p) :
-    (trivializationAt (PK →L[ℝ] ℝ) TgtB p₀ ⟨p, dualExternalTensorMap I J V W p u⟩).2 =
-      (prodFrameConstant E E' • (ProjectiveTensor.dualDistribEquiv ℝ F G :
-        PS →L[ℝ] (PK →L[ℝ] ℝ))) (trivializationAt PS SrcB p₀ ⟨p, u⟩).2 := by
+      (trivializationAt (PK →L[ℝ] ℝ) TgtB p₀).baseSet) :
+    (trivializationAt (PK →L[ℝ] ℝ) TgtB p₀).linearMapAt ℝ p ∘ₗ
+        dualExternalTensorMap I J V W p =
+      (prodFrameConstant E E' • (ProjectiveTensor.dualTensorEquivDualTensorDual ℝ F G :
+        PS →L[ℝ] (PK →L[ℝ] ℝ))).toLinearMap ∘ₗ (trivializationAt PS SrcB p₀).linearMapAt ℝ p := by
   obtain ⟨hs, ht⟩ := hp
   have h₁ := hs
   have h₂ := ht
@@ -228,13 +229,7 @@ private theorem dualExternalTensorMap_inFrame {p₀ p : M × N}
     rw [ExternalTensor.trivializationAt_eq, Trivialization.baseSet_externalTensor,
       hom_trivializationAt_baseSet]
     exact h₂.1
-  -- Both sides are linear in `u`, so it suffices to compare them on pure tensors `φ ⊗ w`.
-  suffices H : (trivializationAt (PK →L[ℝ] ℝ) TgtB p₀).linearMapAt ℝ p ∘ₗ
-      dualExternalTensorMap I J V W p =
-      (prodFrameConstant E E' • (ProjectiveTensor.dualDistribEquiv ℝ F G :
-        PS →L[ℝ] (PK →L[ℝ] ℝ))).toLinearMap ∘ₗ (trivializationAt PS SrcB p₀).linearMapAt ℝ p by
-    simpa [Trivialization.coe_linearMapAt_of_mem _ hs, Trivialization.coe_linearMapAt_of_mem _ ht]
-      using LinearMap.congr_fun H u
+  -- Both sides are linear, so it suffices to compare them on pure tensors `φ ⊗ w`.
   refine TensorProduct.ext' fun (φ : V p.1 →L[ℝ] DensityBundle I M p.1) (w : W p.2) ↦ ?_
   simp only [LinearMap.coe_comp, Function.comp_apply, Trivialization.coe_linearMapAt_of_mem _ hs,
     Trivialization.coe_linearMapAt_of_mem _ ht, ContinuousLinearMap.coe_coe]
@@ -244,39 +239,41 @@ private theorem dualExternalTensorMap_inFrame {p₀ p : M × N}
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
     continuousLinearEquivAt_symm_kernelCoeff hK h₂.1.1 h₂.1.2,
     dualExternalTensorMap_tmul_tmul, smul_apply,
-    ProjectiveTensor.dualDistribEquiv_tmul_tmul]
+    ProjectiveTensor.dualTensorEquivDualTensorDual_tmul_tmul]
   -- The density factor is `c` times the product of the readings of the two densities.
   refine (externalTensorEquiv_tmul_inFrame h₂.2 h₁.1.2 h₂.1.2.2 _ _).trans ?_
   rw [smul_eq_mul, symm_apply_inFrame h₂.1.2.1 h₂.1.2.2, hom_trivializationAt_apply,
     ContinuousLinearMap.inCoordinates_eq h₁.1.1 h₁.1.2]
   simp
 
+/-- The fibre maps in the preferred frames at `p₀`: the constant map
+`c • TauCeti.ProjectiveTensor.dualTensorEquivDualTensorDual`. -/
+private theorem dualExternalTensorMap_inFrame {p₀ p : M × N}
+    (hp : p ∈ (trivializationAt PS SrcB p₀).baseSet ∩
+      (trivializationAt (PK →L[ℝ] ℝ) TgtB p₀).baseSet)
+    (u : SrcB p) :
+    (trivializationAt (PK →L[ℝ] ℝ) TgtB p₀ ⟨p, dualExternalTensorMap I J V W p u⟩).2 =
+      (prodFrameConstant E E' • (ProjectiveTensor.dualTensorEquivDualTensorDual ℝ F G :
+        PS →L[ℝ] (PK →L[ℝ] ℝ))) (trivializationAt PS SrcB p₀ ⟨p, u⟩).2 := by
+  simpa [Trivialization.coe_linearMapAt_of_mem _ hp.1, Trivialization.coe_linearMapAt_of_mem _ hp.2]
+    using LinearMap.congr_fun (linearMapAt_comp_dualExternalTensorMap hp) u
+
 include F G in
-/-- The fibre maps `dualExternalTensorMap` are bijective: in the preferred
-frames at `p` they read as the isomorphism `c • TauCeti.ProjectiveTensor.dualDistribEquiv`. -/
+/-- The fibre maps `dualExternalTensorMap` are bijective: in the preferred frames at `p` they read
+as the bijection `c • TauCeti.ProjectiveTensor.dualTensorEquivDualTensorDual`, with `c ≠ 0`. -/
 private theorem bijective_dualExternalTensorMap (p : M × N) :
     Function.Bijective (dualExternalTensorMap I J V W p) := by
   have hs := mem_baseSet_trivializationAt PS SrcB p
   have ht := mem_baseSet_trivializationAt (PK →L[ℝ] ℝ) TgtB p
-  have h := dualExternalTensorMap_inFrame (I := I) (J := J) (V := V) (W := W) ⟨hs, ht⟩
-  have hc := prodFrameConstant_ne_zero (E := E) (E' := E')
-  refine ⟨fun u u' huu' ↦ ?_, fun T ↦ ?_⟩
-  · -- Equal images have equal readings, so `u` and `u'` have equal readings.
-    have := (h u).symm.trans ((congrArg (fun T ↦ (trivializationAt (PK →L[ℝ] ℝ) TgtB p ⟨p, T⟩).2)
-      huu').trans (h u'))
-    rw [smul_apply, smul_apply, smul_right_inj hc,
-      ContinuousLinearEquiv.coe_coe, (ProjectiveTensor.dualDistribEquiv ℝ F G).injective.eq_iff]
-      at this
-    rw [← (trivializationAt PS SrcB p).symm_apply_apply_mk hs u, this,
-      (trivializationAt PS SrcB p).symm_apply_apply_mk hs u']
-  · -- The preimage of `T` is read in the frames at `p` through the inverse of the reading.
-    refine ⟨(trivializationAt PS SrcB p).symm p ((ProjectiveTensor.dualDistribEquiv ℝ F G).symm
-      ((prodFrameConstant E E')⁻¹ • (trivializationAt (PK →L[ℝ] ℝ) TgtB p ⟨p, T⟩).2)), ?_⟩
-    conv_lhs => rw [← (trivializationAt (PK →L[ℝ] ℝ) TgtB p).symm_apply_apply_mk ht
-      (dualExternalTensorMap I J V W p _), h]
-    rw [(trivializationAt PS SrcB p).apply_mk_symm hs, smul_apply,
-      ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.apply_symm_apply, smul_inv_smul₀ hc,
-      (trivializationAt (PK →L[ℝ] ℝ) TgtB p).symm_apply_apply_mk ht]
+  have H := congrArg DFunLike.coe
+    (linearMapAt_comp_dualExternalTensorMap (I := I) (J := J) (V := V) (W := W) ⟨hs, ht⟩)
+  rw [Trivialization.linearMapAt_def_of_mem _ hs, Trivialization.linearMapAt_def_of_mem _ ht,
+    LinearMap.coe_comp, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.coe_toLinearMap] at H
+  rw [← ((trivializationAt (PK →L[ℝ] ℝ) TgtB p).linearEquivAt ℝ p ht).bijective.of_comp_iff', H]
+  exact ((LinearEquiv.smulOfNeZero ℝ (PK →L[ℝ] ℝ) _ prodFrameConstant_ne_zero).bijective.comp
+    (ProjectiveTensor.dualTensorEquivDualTensorDual ℝ F G).bijective).comp
+    ((trivializationAt PS SrcB p).linearEquivAt ℝ p hs).bijective
 
 variable (I J F G V W) in
 /-- The identification `Hom(V, |Λ|_M) ⊠ W ≅ Hom(V ⊠ Hom(W, |Λ|_N), |Λ|_{M × N})` over `p`:
@@ -295,25 +292,25 @@ theorem dualExternalTensorEquiv_tmul_tmul {p : M × N} (φ : V p.1 →L[ℝ] Den
 
 /-- **The identification in frames.** In the preferred frames at `p₀`, the identification
 `Hom(V, |Λ|_M) ⊠ W ≅ Hom(V ⊠ Hom(W, |Λ|_N), |Λ|_{M × N})` is the constant map
-`c • TauCeti.ProjectiveTensor.dualDistribEquiv`, with `c = prodFrameConstant E E'`. -/
+`c • TauCeti.ProjectiveTensor.dualTensorEquivDualTensorDual`, with `c = prodFrameConstant E E'`. -/
 theorem dualExternalTensorEquiv_inFrame {p₀ p : M × N}
     (hp : p ∈ (trivializationAt PS SrcB p₀).baseSet ∩
       (trivializationAt (PK →L[ℝ] ℝ) TgtB p₀).baseSet)
     (u : SrcB p) :
     (trivializationAt (PK →L[ℝ] ℝ) TgtB p₀ ⟨p, dualExternalTensorEquiv I J F V G W p u⟩).2 =
-      (prodFrameConstant E E' • (ProjectiveTensor.dualDistribEquiv ℝ F G :
+      (prodFrameConstant E E' • (ProjectiveTensor.dualTensorEquivDualTensorDual ℝ F G :
         PS →L[ℝ] (PK →L[ℝ] ℝ))) (trivializationAt PS SrcB p₀ ⟨p, u⟩).2 :=
   dualExternalTensorMap_inFrame hp u
 
 /-- **The inverse identification in frames.** In the preferred frames at `p₀`, the inverse of
 `TauCeti.DensityBundle.dualExternalTensorEquiv` is the constant map
-`c⁻¹ • (TauCeti.ProjectiveTensor.dualDistribEquiv)⁻¹`. -/
+`c⁻¹ • (TauCeti.ProjectiveTensor.dualTensorEquivDualTensorDual)⁻¹`. -/
 theorem dualExternalTensorEquiv_symm_inFrame {p₀ p : M × N}
     (hp : p ∈ (trivializationAt PS SrcB p₀).baseSet ∩
       (trivializationAt (PK →L[ℝ] ℝ) TgtB p₀).baseSet)
     (T : TgtB p) :
     (trivializationAt PS SrcB p₀ ⟨p, (dualExternalTensorEquiv I J F V G W p).symm T⟩).2 =
-      ((prodFrameConstant E E')⁻¹ • ((ProjectiveTensor.dualDistribEquiv ℝ F G).symm :
+      ((prodFrameConstant E E')⁻¹ • ((ProjectiveTensor.dualTensorEquivDualTensorDual ℝ F G).symm :
         (PK →L[ℝ] ℝ) →L[ℝ] PS)) (trivializationAt (PK →L[ℝ] ℝ) TgtB p₀ ⟨p, T⟩).2 := by
   have h := dualExternalTensorEquiv_inFrame hp ((dualExternalTensorEquiv I J F V G W p).symm T)
   rw [LinearEquiv.apply_symm_apply] at h
@@ -330,7 +327,7 @@ theorem contMDiff_dualExternalTensorEquiv :
       (fun q : TotalSpace PS SrcB ↦ TotalSpace.mk' (PK →L[ℝ] ℝ) (E := TgtB) q.proj
         (dualExternalTensorEquiv I J F V G W q.proj q.snd)) :=
   contMDiff_bundleMap_of_constant_coordinates (fun p ↦ dualExternalTensorEquiv I J F V G W p)
-    (prodFrameConstant E E' • (ProjectiveTensor.dualDistribEquiv ℝ F G :
+    (prodFrameConstant E E' • (ProjectiveTensor.dualTensorEquivDualTensorDual ℝ F G :
       PS →L[ℝ] (PK →L[ℝ] ℝ))) fun _ _ hp u ↦ dualExternalTensorEquiv_inFrame hp u
 
 /-- **The inverse identification is smooth.** The inverse of
@@ -340,7 +337,7 @@ theorem contMDiff_dualExternalTensorEquiv_symm :
       (fun q : TotalSpace (PK →L[ℝ] ℝ) TgtB ↦ TotalSpace.mk' PS (E := SrcB) q.proj
         ((dualExternalTensorEquiv I J F V G W q.proj).symm q.snd)) :=
   contMDiff_bundleMap_of_constant_coordinates (fun p ↦ (dualExternalTensorEquiv I J F V G W p).symm)
-    ((prodFrameConstant E E')⁻¹ • ((ProjectiveTensor.dualDistribEquiv ℝ F G).symm :
+    ((prodFrameConstant E E')⁻¹ • ((ProjectiveTensor.dualTensorEquivDualTensorDual ℝ F G).symm :
       (PK →L[ℝ] ℝ) →L[ℝ] PS)) fun _ _ hp T ↦ dualExternalTensorEquiv_symm_inFrame ⟨hp.2, hp.1⟩ T
 
 end TauCeti.DensityBundle
