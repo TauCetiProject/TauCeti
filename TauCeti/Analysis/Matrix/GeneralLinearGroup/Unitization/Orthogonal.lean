@@ -32,14 +32,6 @@ namespace UnitizationKOne
 
 variable {A B : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B]
 
-/-- The unitization of a star homomorphism, applied to the entries of `1 + x`. -/
-private theorem map_starMap_one_add_map_inr {n : Type*} [DecidableEq n] (φ : A →⋆ₙₐ[ℂ] B)
-    (x : Matrix n n A) :
-    (1 + x.map ((↑) : A → Unitization ℂ A)).map (Unitization.starMap φ) =
-      1 + (x.map φ).map ((↑) : B → Unitization ℂ B) := by
-  ext i j : 1
-  by_cases hij : i = j <;> simp [hij]
-
 /-- **`K₁` of an orthogonal sum.** If `σ a = α a + β a` and `α a * β b = 0` for all `a b`, then
 `σ` induces on `K₁` the product of the maps induced by `α` and `β`. -/
 theorem map_apply_eq_mul_of_mul_eq_zero {σ α β : A →⋆ₙₐ[ℂ] B} (hσ : ∀ a, σ a = α a + β a)
@@ -59,11 +51,11 @@ theorem map_apply_eq_mul_of_mul_eq_zero {σ α β : A →⋆ₙₐ[ℂ] B} (hσ 
   have h0 : X.map α * X.map β = 0 := by
     ext i j
     simp [Matrix.mul_apply, hαβ]
-  change (u : Matrix (Fin n) (Fin n) (Unitization ℂ A)).map (Unitization.starMap σ) =
-    (u : Matrix (Fin n) (Fin n) (Unitization ℂ A)).map (Unitization.starMap α) *
-      (u : Matrix (Fin n) (Fin n) (Unitization ℂ A)).map (Unitization.starMap β)
-  rw [← hu', map_starMap_one_add_map_inr, map_starMap_one_add_map_inr,
-    map_starMap_one_add_map_inr, Matrix.one_add_map_inr_mul_one_add_map_inr, h0, add_zero]
+  rw [Units.val_mul, Units.coe_map, Units.coe_map, Units.coe_map]
+  simp only [RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, RingHom.mapMatrix_apply,
+    RingHom.coe_coe]
+  rw [← hu', Matrix.map_starMap_one_add_map_inr, Matrix.map_starMap_one_add_map_inr,
+    Matrix.map_starMap_one_add_map_inr, Matrix.one_add_map_inr_mul_one_add_map_inr, h0, add_zero]
   congr 2
   ext i j
   simp [hσ, add_comm]

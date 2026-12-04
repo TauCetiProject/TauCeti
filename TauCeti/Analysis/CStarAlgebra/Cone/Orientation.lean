@@ -14,7 +14,8 @@ public import TauCeti.Analysis.Matrix.GeneralLinearGroup.Unitization.Orthogonal
 A continuous map `γ : I → I` of the unit interval sending each endpoint to an endpoint induces a
 `⋆`-endomorphism `f ↦ f ∘ γ` of the suspension `SA = CStarSuspension A`, viewed as the loops
 `I → A` vanishing at `0` and `1` (`TauCeti.CStarSuspension.reparam`). Reparametrizations along a
-homotopy of such maps induce the same map on `K₁(SA)` (`TauCeti.CStarSuspension.map_reparam_eq`).
+homotopy of such maps induce the same map on `K₁(SA)`
+(`TauCeti.CStarSuspension.unitizationKOne_map_reparam_eq`).
 
 The orientation reversal `TauCeti.CStarSuspension.symmEquiv`, `f ↦ (t ↦ f (1 - t))`, is the
 reparametrization along `t ↦ 1 - t`, and it acts on `K₁(SA)` by inversion
@@ -24,12 +25,10 @@ have orthogonal ranges in `SA` and add up to the reparametrization along `t ↦ 
 latter contracts to the zero map. On `K₁` the orthogonal sum is the product of the two maps
 (`TauCeti.UnitizationKOne.map_apply_eq_mul_of_mul_eq_zero`), so `[u] · [u ∘ (1 - ·)] = 1`.
 
-This is the action of orientation reversal on suspension classes in OperatorKTheory K2.3.
-
 ## Main declarations
 
-* `TauCeti.CStarSuspension.reparam`: the reparametrization `⋆`-endomorphism of `SA`.
-* `TauCeti.CStarSuspension.map_reparam_eq`: homotopy invariance on `K₁`.
+* `TauCeti.CStarSuspension.unitizationKOne_map_reparam_eq`: homotopy invariance of
+  reparametrizations on `K₁`.
 * `TauCeti.CStarSuspension.unitizationKOne_map_symmEquiv`: orientation reversal acts by inversion
   on `K₁(SA)`.
 -/
@@ -48,65 +47,16 @@ variable {A : Type*} [NonUnitalCStarAlgebra A]
 
 section Reparam
 
-/-- A loop vanishing at `0` and `1` vanishes at every endpoint. -/
-private theorem toUnitIntervalMap_apply_of_endpoint (f : CStarSuspension A) {t : I}
-    (ht : t = 0 ∨ t = 1) : toUnitIntervalMap f t = 0 := by
-  rcases ht with rfl | rfl <;> simp
-
-variable (A) in
-/-- The reparametrization `f ↦ f ∘ γ` of the suspension along a continuous map `γ : I → I` sending
-`0` and `1` to endpoints, a `⋆`-endomorphism of `CStarSuspension A`. -/
-def reparam (γ : C(I, I)) (h0 : γ 0 = 0 ∨ γ 0 = 1) (h1 : γ 1 = 0 ∨ γ 1 = 1) :
-    CStarSuspension A →⋆ₙₐ[ℂ] CStarSuspension A where
-  toFun f := ofUnitIntervalMap ((toUnitIntervalMap f).comp γ)
-    (toUnitIntervalMap_apply_of_endpoint f h0) (toUnitIntervalMap_apply_of_endpoint f h1)
-  map_smul' c f := toUnitIntervalMap_injective <| by
-    simp only [toUnitIntervalMap_ofUnitIntervalMap, map_smul]
-    rfl
-  map_zero' := toUnitIntervalMap_injective <| by
-    simp only [toUnitIntervalMap_ofUnitIntervalMap, map_zero]
-    rfl
-  map_add' f g := toUnitIntervalMap_injective <| by
-    simp only [toUnitIntervalMap_ofUnitIntervalMap, map_add]
-    rfl
-  map_mul' f g := toUnitIntervalMap_injective <| by
-    simp only [toUnitIntervalMap_ofUnitIntervalMap, map_mul]
-    rfl
-  map_star' f := toUnitIntervalMap_injective <| by
-    simp only [toUnitIntervalMap_ofUnitIntervalMap, map_star]
-    rfl
-
-@[simp]
-theorem toUnitIntervalMap_reparam (γ : C(I, I)) (h0 : γ 0 = 0 ∨ γ 0 = 1)
-    (h1 : γ 1 = 0 ∨ γ 1 = 1) (f : CStarSuspension A) :
-    toUnitIntervalMap (reparam A γ h0 h1 f) = (toUnitIntervalMap f).comp γ :=
-  toUnitIntervalMap_ofUnitIntervalMap _ _ _
-
-/-- Reparametrizing along the identity is the identity. -/
-theorem reparam_id :
-    reparam A (.id I) (.inl rfl) (.inr rfl) = NonUnitalStarAlgHom.id ℂ (CStarSuspension A) :=
-  NonUnitalStarAlgHom.ext fun f ↦ toUnitIntervalMap_injective (by simp)
-
-/-- Reparametrizing along `t ↦ 1 - t` is the orientation reversal `symmEquiv`. -/
-theorem reparam_symm :
-    reparam A ⟨σ, continuous_symm⟩ (.inr symm_zero) (.inl symm_one) =
-      (symmEquiv ℂ A).toNonUnitalStarAlgHom :=
-  NonUnitalStarAlgHom.ext fun f ↦ toUnitIntervalMap_injective (by simp)
-
-/-- Reparametrizing along the constant map `0` is the zero map. -/
-theorem reparam_const_zero :
-    reparam A (.const I 0) (.inl rfl) (.inl rfl) = 0 :=
-  NonUnitalStarAlgHom.ext fun f ↦ toUnitIntervalMap_injective (by ext; simp)
-
 /-- **Homotopy invariance of reparametrizations on `K₁`.** Reparametrizations along the two ends
 of a homotopy `Γ` of maps sending `0` and `1` to endpoints induce the same map on `K₁(SA)`. -/
-theorem map_reparam_eq (Γ : C(I × I, I)) (h0 : ∀ s, Γ.curry s 0 = 0 ∨ Γ.curry s 0 = 1)
-    (h1 : ∀ s, Γ.curry s 1 = 0 ∨ Γ.curry s 1 = 1) :
+theorem unitizationKOne_map_reparam_eq (Γ : C(I × I, I))
+    (h0 : ∀ s, Γ.curry s 0 = 0 ∨ Γ.curry s 0 = 1) (h1 : ∀ s, Γ.curry s 1 = 0 ∨ Γ.curry s 1 = 1) :
     UnitizationKOne.map (reparam A (Γ.curry 0) (h0 0) (h1 0)) =
       UnitizationKOne.map (reparam A (Γ.curry 1) (h0 1) (h1 1)) :=
   UnitizationKOne.map_eq_of_continuous (φ := fun s ↦ reparam A (Γ.curry s) (h0 s) (h1 s))
-    fun f ↦ continuous_ofUnitIntervalMap
-      ((ContinuousMap.continuous_postcomp (toUnitIntervalMap f)).comp Γ.curry.continuous) _ _
+    fun f ↦ isometry_toUnitIntervalMap.isEmbedding.isInducing.continuous_iff.2 <| by
+      simpa only [Function.comp_def, toUnitIntervalMap_reparam] using
+        (ContinuousMap.continuous_postcomp (toUnitIntervalMap f)).comp Γ.curry.continuous
 
 end Reparam
 
@@ -190,13 +140,12 @@ private theorem homotopyLeft_curry_one : homotopyLeft.curry 1 = .id I := by
 
 private theorem homotopyRight_curry_one : homotopyRight.curry 1 = ⟨σ, continuous_symm⟩ := by
   ext t : 1
-  rw [ContinuousMap.curry_apply, homotopyRight_apply, ContinuousMap.coe_mk]
-  norm_num
-  rw [← coe_symm_eq, clamp_coe]
+  rw [ContinuousMap.curry_apply, homotopyRight_apply, ContinuousMap.coe_mk, Icc.coe_one,
+    show (2 : ℝ) - 1 = 1 by norm_num, one_mul, ← coe_symm_eq, clamp_coe]
 
-private theorem homotopyTent_curry_one : homotopyTent.curry 1 = .const I 0 := by
+private theorem homotopyTent_curry_one : homotopyTent.curry 1 = 0 := by
   ext t : 1
-  rw [ContinuousMap.curry_apply, homotopyTent_apply, ContinuousMap.const_apply]
+  rw [ContinuousMap.curry_apply, homotopyTent_apply, ContinuousMap.zero_apply]
   exact clamp_of_le_zero (by norm_num)
 
 /-- At `s = 0`, at every time one of the reparametrizations along `homotopyLeft` and
@@ -232,14 +181,14 @@ theorem unitizationKOne_map_symmEquiv (x : UnitizationKOne ℂ (CStarSuspension 
       ContinuousMap.comp_apply, ContinuousMap.curry_apply, ContinuousMap.zero_apply]
     rcases left_right_tent t with ⟨h, -⟩ | ⟨h, -⟩ <;> simp [h]
   have hα : UnitizationKOne.map α = MonoidHom.id _ := by
-    rw [map_reparam_eq homotopyLeft homotopyLeft_zero homotopyLeft_one]
+    rw [unitizationKOne_map_reparam_eq homotopyLeft homotopyLeft_zero homotopyLeft_one]
     simp_rw [homotopyLeft_curry_one, reparam_id, UnitizationKOne.map_id]
   have hβ : UnitizationKOne.map β = UnitizationKOne.map (symmEquiv ℂ A).toNonUnitalStarAlgHom := by
-    rw [map_reparam_eq homotopyRight homotopyRight_zero homotopyRight_one]
+    rw [unitizationKOne_map_reparam_eq homotopyRight homotopyRight_zero homotopyRight_one]
     simp_rw [homotopyRight_curry_one, reparam_symm]
   have hτ' : UnitizationKOne.map τ = 1 := by
-    rw [map_reparam_eq homotopyTent homotopyTent_zero homotopyTent_one]
-    simp_rw [homotopyTent_curry_one, reparam_const_zero, UnitizationKOne.map_zero_eq_one]
+    rw [unitizationKOne_map_reparam_eq homotopyTent homotopyTent_zero homotopyTent_one]
+    simp_rw [homotopyTent_curry_one, reparam_zero, UnitizationKOne.map_zero_eq_one]
   have h := UnitizationKOne.map_apply_eq_mul_of_mul_eq_zero hτ hαβ x
   rw [hτ', hα, hβ, MonoidHom.one_apply, MonoidHom.id_apply] at h
   exact eq_inv_of_mul_eq_one_right h.symm
