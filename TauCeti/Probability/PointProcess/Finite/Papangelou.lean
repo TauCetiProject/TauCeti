@@ -49,7 +49,6 @@ variable [Zero M] {f : Finset α → M}
 
 /-- A function on finite sets is *hereditary* if its support is closed under taking subsets:
 `f x ≠ 0` and `y ⊆ x` give `f y ≠ 0`. -/
-@[expose]
 def IsHereditary (f : Finset α → M) : Prop :=
   ∀ x y, y ⊆ x → f x ≠ 0 → f y ≠ 0
 
@@ -74,7 +73,6 @@ variable [DecidableEq α]
 
 /-- The *Papangelou intensity* `f (x ∪ {ξ}) / f x` of a function `f` on finite sets, at the
 configuration `x` and the point `ξ`. In a group with zero it is `0` where `f x = 0`. -/
-@[expose]
 def papangelou [GroupWithZero M] (f : Finset α → M) (x : Finset α) (ξ : α) : M :=
   f (insert ξ x) / f x
 
@@ -83,7 +81,7 @@ section GroupWithZero
 variable [GroupWithZero M] {f : Finset α → M} {x : Finset α} {ξ : α}
 
 theorem papangelou_def : papangelou f x ξ = f (insert ξ x) / f x :=
-  rfl
+  (rfl)
 
 /-- The Papangelou intensity vanishes where the function vanishes, whatever its value at
 `x ∪ {ξ}`. -/

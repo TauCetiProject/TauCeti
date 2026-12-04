@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.PointProcess.FiniteGibbs.Papangelou
+public import TauCeti.Probability.PointProcess.Finite.Papangelou
 import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 
 /-!
@@ -62,7 +62,6 @@ variable {r : α → α → Prop} {y z : Finset α} {a : α}
 
 /-- A finite set is a *clique* of the relation `r` if any two of its points, equal or not, are
 related. -/
-@[expose]
 def IsClique (r : α → α → Prop) (y : Finset α) : Prop :=
   ∀ ξ ∈ y, ∀ η ∈ y, r ξ η
 
@@ -77,6 +76,15 @@ theorem isClique_empty : IsClique r ∅ := by
 theorem isClique_singleton : IsClique r {a} ↔ r a a := by
   simp [isClique_def]
 
+/-- Adding a point `a` to a finite set gives a clique exactly when `a` is related to itself, `a`
+and every point of the set are related both ways, and the set is a clique. -/
+@[simp]
+theorem isClique_insert [DecidableEq α] :
+    IsClique r (insert a y) ↔ r a a ∧ (∀ b ∈ y, r a b ∧ r b a) ∧ IsClique r y := by
+  simp only [isClique_def, Finset.mem_insert, forall_eq_or_imp]
+  exact ⟨fun h ↦ ⟨h.1.1, fun b hb ↦ ⟨h.1.2 b hb, (h.2 b hb).1⟩, fun ξ hξ ↦ (h.2 ξ hξ).2⟩,
+    fun h ↦ ⟨⟨h.1, fun b hb ↦ (h.2.1 b hb).1⟩, fun ξ hξ ↦ ⟨(h.2.1 ξ hξ).2, h.2.2 ξ hξ⟩⟩⟩
+
 /-- A subset of a clique is a clique. -/
 theorem IsClique.subset (hy : IsClique r y) (hzy : z ⊆ y) : IsClique r z :=
   fun ξ hξ η hη ↦ hy ξ (hzy hξ) η (hzy hη)
@@ -84,10 +92,9 @@ theorem IsClique.subset (hy : IsClique r y) (hzy : z ⊆ y) : IsClique r z :=
 /-- For a reflexive relation, a clique is a set whose distinct points are pairwise related. -/
 theorem isClique_iff_pairwise (hrefl : ∀ ξ, r ξ ξ) :
     IsClique r y ↔ (y : Set α).Pairwise r := by
-  refine ⟨fun hy ξ hξ η hη _ ↦ hy ξ hξ η hη, fun hy ξ hξ η hη ↦ ?_⟩
-  obtain rfl | hne := eq_or_ne ξ η
-  · exact hrefl ξ
-  · exact hy hξ hη hne
+  have : Std.Refl r := ⟨hrefl⟩
+  rw [Set.pairwise_iff_of_refl, isClique_def]
+  simp only [Finset.mem_coe]
 
 end Clique
 
@@ -100,7 +107,6 @@ variable [GroupWithZero M] {r : α → α → Prop} [DecidableRel r] {h : Finset
 /-- A function `h` on finite sets is a *Markov function* for the relation `r` if it is
 hereditary and, at `h x ≠ 0` and `ξ ∉ x`, the ratio `h (x ∪ {ξ}) / h x` depends on `x` only
 through the points of `x` related to `ξ`. -/
-@[expose]
 def IsMarkovFunction (r : α → α → Prop) [DecidableRel r] (h : Finset α → M) : Prop :=
   IsHereditary h ∧ ∀ x ξ, h x ≠ 0 → ξ ∉ x →
     h (insert ξ x) / h x = h (insert ξ (x.filter (r ξ))) / h (x.filter (r ξ))
@@ -117,8 +123,8 @@ theorem IsMarkovFunction.isHereditary (hM : IsMarkovFunction r h) : IsHereditary
 /-- The Papangelou intensity of a Markov function at `h x ≠ 0` and `ξ ∉ x` depends only on the
 points of `x` related to `ξ`. -/
 theorem IsMarkovFunction.papangelou_eq (hM : IsMarkovFunction r h) {x : Finset α} {ξ : α}
-    (hx : h x ≠ 0) (hξ : ξ ∉ x) : papangelou h x ξ = papangelou h (x.filter (r ξ)) ξ :=
-  hM.2 x ξ hx hξ
+    (hx : h x ≠ 0) (hξ : ξ ∉ x) : papangelou h x ξ = papangelou h (x.filter (r ξ)) ξ := by
+  rw [papangelou_def, papangelou_def, hM.2 x ξ hx hξ]
 
 end MarkovFunction
 
@@ -129,7 +135,7 @@ omit [DecidableEq α] in
 theorem isHereditary_of_prod_powerset [CommMonoidWithZero M] {h φ : Finset α → M}
     (hφ : ∀ x, h x = ∏ y ∈ x.powerset, φ y) : IsHereditary h := by
   classical
-  refine fun x y hyx hx hy ↦ hx ?_
+  refine isHereditary_def.2 fun x y hyx hx hy ↦ hx ?_
   rw [hφ x, ← Finset.prod_sdiff (Finset.powerset_mono.mpr hyx), ← hφ y, hy, mul_zero]
 
 omit [DecidableEq α] in
@@ -147,7 +153,7 @@ theorem eq_of_prod_powerset_eq [CommMonoidWithZero M] [IsLeftCancelMulZero M] {h
       obtain ⟨hne, hz⟩ := Finset.mem_erase.mp hz
       have hzy := Finset.mem_powerset.mp hz
       exact ih z (Finset.ssubset_iff_subset_ne.mpr ⟨hzy, hne⟩)
-        (isHereditary_of_prod_powerset hφ y z hzy hy)
+        ((isHereditary_of_prod_powerset hφ).ne_zero hzy hy)
     have hne : ∏ z ∈ y.powerset.erase y, φ z ≠ 0 := by
       refine left_ne_zero_of_mul (a := _) (b := φ y) ?_
       rwa [Finset.prod_erase_mul _ _ hmem, ← hφ]
@@ -179,7 +185,7 @@ private lemma prod_powerset_insert_filter [DecidableRel r] {φ : Finset α → M
   refine (Finset.prod_subset (Finset.powerset_mono.mpr (Finset.filter_subset _ _))
     fun y hy hnf ↦ hφ _ fun hc ↦ hnf ?_).symm
   refine Finset.mem_powerset.2 fun z hz ↦ Finset.mem_filter.2 ⟨Finset.mem_powerset.mp hy hz, ?_⟩
-  exact hc ξ (Finset.mem_insert_self _ _) z (Finset.mem_insert_of_mem hz)
+  exact ((isClique_insert.1 hc).2.1 z hz).1
 
 open Classical in
 /-- The interaction function of the Hammersley–Clifford–Ripley–Kelly theorem: on a clique, the
@@ -259,7 +265,7 @@ theorem isMarkovFunction_of_prod_powerset [DecidableRel r] {h φ : Finset α →
     IsMarkovFunction r h := by
   refine ⟨isHereditary_of_prod_powerset hφ, fun x ξ hx hξ ↦ ?_⟩
   have hξf : ξ ∉ x.filter (r ξ) := fun h ↦ hξ (Finset.filter_subset _ _ h)
-  have hxf := isHereditary_of_prod_powerset hφ x _ (Finset.filter_subset (r ξ) x) hx
+  have hxf := (isHereditary_of_prod_powerset hφ).ne_zero (Finset.filter_subset (r ξ) x) hx
   rw [← papangelou_def, ← papangelou_def, papangelou_eq_prod hφ hx hξ,
     papangelou_eq_prod hφ hxf hξf, prod_powerset_insert_filter hcl]
 
