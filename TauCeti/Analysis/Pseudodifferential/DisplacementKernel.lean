@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 public import TauCeti.Analysis.Pseudodifferential.Kernel
 public import TauCeti.Analysis.Pseudodifferential.SchwartzKernel
-import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 
 /-!
@@ -43,6 +43,7 @@ displacement variable `z = x - y`, and that its Fourier transform is the symbol:
   (`TauCeti.Symbol.displacementKernel_apply_eq_integral_quantizationKernel`).
 
 The displacement kernel is linear in the symbol (`TauCeti.Symbol.displacementKernel_add`,
+`TauCeti.Symbol.displacementKernel_neg`, `TauCeti.Symbol.displacementKernel_sub`,
 `TauCeti.Symbol.displacementKernel_smul`) and only depends on its coefficient, across orders
 (`TauCeti.Symbol.displacementKernel_congr`).
 
@@ -84,6 +85,7 @@ def displacementKernel (a : Symbol n V W m) (x : CoordinateSpace n) :
 
 /-- Testing the displacement kernel on `φ` pairs the inverse Fourier transform of `φ` with the
 angular-frequency slice. -/
+@[simp]
 theorem displacementKernel_apply (a : Symbol n V W m) (x : CoordinateSpace n)
     (φ : 𝓢(CoordinateSpace n, ℂ)) :
     a.displacementKernel x φ = ∫ ζ, 𝓕⁻ φ ζ • a.coefficient (x, (2 * π) • ζ) := by
@@ -111,7 +113,7 @@ theorem displacementKernel_congr {m' : ℝ} {a : Symbol n V W m} {b : Symbol n V
     (h : a.coefficient = b.coefficient) (x : CoordinateSpace n) :
     a.displacementKernel x = b.displacementKernel x := by
   ext φ
-  simp only [displacementKernel_apply, h]
+  simp [h]
 
 /-- The integrand `ζ ↦ g(ζ) a(x, 2πζ)` pairing a Schwartz function with the angular-frequency
 slice is integrable. -/
@@ -126,7 +128,7 @@ private theorem integrable_smul_coefficient (a : Symbol n V W m) (x : Coordinate
 theorem displacementKernel_zero (x : CoordinateSpace n) :
     (0 : Symbol n V W m).displacementKernel x = 0 := by
   ext φ
-  simp [displacementKernel_apply]
+  simp
 
 /-- The displacement kernel is additive in the symbol. -/
 @[simp]
@@ -135,6 +137,20 @@ theorem displacementKernel_add (a b : Symbol n V W m) (x : CoordinateSpace n) :
   ext φ : 1
   simp only [displacementKernel_apply, coefficient_add, Pi.add_apply, smul_add, add_apply]
   exact integral_add (integrable_smul_coefficient a x _) (integrable_smul_coefficient b x _)
+
+/-- The displacement kernel of `-a` is the negative of that of `a`. -/
+@[simp]
+theorem displacementKernel_neg (a : Symbol n V W m) (x : CoordinateSpace n) :
+    (-a).displacementKernel x = -a.displacementKernel x := by
+  ext φ : 1
+  simp only [displacementKernel_apply, coefficient_neg, Pi.neg_apply, smul_neg, neg_apply]
+  exact integral_neg _
+
+/-- The displacement kernel is subtractive in the symbol. -/
+@[simp]
+theorem displacementKernel_sub (a b : Symbol n V W m) (x : CoordinateSpace n) :
+    (a - b).displacementKernel x = a.displacementKernel x - b.displacementKernel x := by
+  rw [sub_eq_add_neg, displacementKernel_add, displacementKernel_neg, ← sub_eq_add_neg]
 
 /-- The displacement kernel is homogeneous in the symbol. -/
 @[simp]
@@ -167,7 +183,7 @@ theorem displacementKernel_eq_zero_iff [CompleteSpace W] {a : Symbol n V W m}
       zero_apply] at h1
     exact h1
   · ext φ
-    simp [displacementKernel_apply, h]
+    simp [h]
 
 /-- Testing the displacement kernel on `φ` and applying it to `v` integrates `v` against the
 angular-frequency slice. -/
@@ -187,9 +203,8 @@ theorem quantizeSchwartzValue_eq_displacementKernel_apply (a : Symbol n V W m)
     (x : CoordinateSpace n) {ψ φ : 𝓢(CoordinateSpace n, ℂ)} (hφ : ∀ z, φ z = ψ (x - z)) (v : V)
     {u : 𝓢(CoordinateSpace n, V)} (hu : ∀ y, u y = ψ y • v) :
     quantizeSchwartzValue a.coefficient u x = a.displacementKernel x φ v := by
-  -- `φ` is the reflection `z ↦ ψ(-z)` translated by `x`, and translation becomes modulation.
-  have hφ' : φ = compSubConstCLM ℂ x
-      (compCLMOfContinuousLinearEquiv ℂ (LinearIsometryEquiv.neg ℝ).toContinuousLinearEquiv ψ) := by
+  -- `φ` is the reflected translate of `ψ`, whose inverse Fourier transform is modulated.
+  have hφ' : φ = reflectTranslateCLM ℂ x ψ := by
     ext z
     simp [hφ]
   have hfu (ζ : CoordinateSpace n) : 𝓕 u ζ = 𝓕 ψ ζ • v := by
@@ -197,20 +212,16 @@ theorem quantizeSchwartzValue_eq_displacementKernel_apply (a : Symbol n V W m)
       TauCeti.fourier_smul_const, SchwartzMap.fourier_coe]
   rw [displacementKernel_apply_apply, quantizeSchwartzValue_def]
   congr 1 with ζ
-  rw [hfu, hφ', fourierInv_compSubConstCLM_compNeg_apply, ContinuousLinearMap.map_smul,
-    Circle.smul_def, Circle.smul_def, smul_eq_mul]
-  exact (mul_smul _ _ _).symm
+  simp [hfu, hφ', fourierInv_reflectTranslateCLM_apply, Circle.smul_def, mul_smul]
 
 /-- `Op(a)(ψ v)(x) = k_x(φ) v` for the Schwartz function `ψ(y) = φ(x - y)`, written as the
 reflected translate of `φ`. -/
-theorem quantizeSchwartzValue_compSubConstCLM_compNeg_eq_displacementKernel_apply
+theorem quantizeSchwartzValue_reflectTranslateCLM_eq_displacementKernel_apply
     (a : Symbol n V W m) (x : CoordinateSpace n) (φ : 𝓢(CoordinateSpace n, ℂ)) (v : V) :
-    quantizeSchwartzValue a.coefficient ((compSubConstCLM ℂ x (compCLMOfContinuousLinearEquiv ℂ
-      (LinearIsometryEquiv.neg ℝ).toContinuousLinearEquiv φ)).postcompCLM
-        (ContinuousLinearMap.toSpanSingleton ℂ v)) x = a.displacementKernel x φ v :=
-  a.quantizeSchwartzValue_eq_displacementKernel_apply x (ψ := compSubConstCLM ℂ x
-    (compCLMOfContinuousLinearEquiv ℂ (LinearIsometryEquiv.neg ℝ).toContinuousLinearEquiv φ))
-    (fun z ↦ by simp) v (fun y ↦ by simp)
+    quantizeSchwartzValue a.coefficient ((reflectTranslateCLM ℂ x φ).postcompCLM
+      (ContinuousLinearMap.toSpanSingleton ℂ v)) x = a.displacementKernel x φ v :=
+  a.quantizeSchwartzValue_eq_displacementKernel_apply x (ψ := reflectTranslateCLM ℂ x φ) (by simp)
+    v (by simp)
 
 /-- **Uniqueness of the displacement kernel.** A tempered distribution `T` with
 `Op(a)(ψ v)(x) = T(z ↦ ψ(x - z)) v` for every Schwartz function `ψ` and every `v ∈ V` is the
@@ -223,10 +234,8 @@ theorem eq_displacementKernel_of_forall {a : Symbol n V W m} {x : CoordinateSpac
     T = a.displacementKernel x := by
   ext φ v
   -- Test on `ψ(y) = φ(x - y)`, so that `φ(z) = ψ(x - z)`.
-  rw [← a.quantizeSchwartzValue_compSubConstCLM_compNeg_eq_displacementKernel_apply x φ v]
-  exact (h (compSubConstCLM ℂ x (compCLMOfContinuousLinearEquiv ℂ
-    (LinearIsometryEquiv.neg ℝ).toContinuousLinearEquiv φ)) φ (fun z ↦ by simp) v _
-      fun y ↦ by simp).symm
+  rw [← a.quantizeSchwartzValue_reflectTranslateCLM_eq_displacementKernel_apply x φ v]
+  exact (h (reflectTranslateCLM ℂ x φ) φ (by simp) v _ (by simp)).symm
 
 variable [CompleteSpace W]
 
@@ -238,17 +247,14 @@ theorem schwartzKernel_prodSMulCLM_apply_eq_integral_displacementKernel (a : Sym
     (φ ψ : 𝓓((⊤ : Opens (CoordinateSpace n)), ℝ)) (v : V) {ψ' : 𝓢(CoordinateSpace n, ℂ)}
     (hψ : ∀ y, ψ' y = ψ y) :
     a.schwartzKernel (prodSMulCLM ψ (Set.subset_univ _) φ) v =
-      ∫ x, φ x • a.displacementKernel x
-        (compSubConstCLM ℂ x (compCLMOfContinuousLinearEquiv ℂ
-          (LinearIsometryEquiv.neg ℝ).toContinuousLinearEquiv ψ')) v := by
+      ∫ x, φ x • a.displacementKernel x (reflectTranslateCLM ℂ x ψ') v := by
   have hu (y : CoordinateSpace n) :
       ψ'.postcompCLM (ContinuousLinearMap.toSpanSingleton ℂ v) y = ψ y • v := by
     simp [hψ, Complex.coe_smul]
   rw [a.schwartzKernel_prodSMulCLM_apply φ ψ v hu]
   congr 1 with x
   congr 1
-  exact a.quantizeSchwartzValue_eq_displacementKernel_apply x (ψ := ψ') (fun z ↦ by simp) v
-    (fun y ↦ by simp)
+  exact a.quantizeSchwartzValue_eq_displacementKernel_apply x (ψ := ψ') (by simp) v (by simp)
 
 /-- **Order below `-n`.** For a symbol of order `m < -n`, the displacement kernel at `x` is the
 function `z ↦ K_a(x, x - z)` given by the absolutely convergent kernel
@@ -271,7 +277,7 @@ theorem displacementKernel_apply_eq_integral_quantizationKernel (a : Symbol n V 
   ext v
   -- Write `k_x(φ) v` as `Op(a)(ψ v)(x)` for `ψ(y) = φ(x - y)`, use the kernel representation of
   -- `Op(a)`, and substitute `y = x - z`.
-  rw [← a.quantizeSchwartzValue_compSubConstCLM_compNeg_eq_displacementKernel_apply x φ v,
+  rw [← a.quantizeSchwartzValue_reflectTranslateCLM_eq_displacementKernel_apply x φ v,
     quantizeSchwartzValue_eq_integral_quantizationKernel ha,
     ContinuousLinearMap.integral_apply hint]
   have h := integral_sub_left_eq_self
