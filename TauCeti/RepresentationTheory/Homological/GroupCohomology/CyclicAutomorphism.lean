@@ -161,6 +161,8 @@ action. For `T = ZMod d` with `d ≠ 0`, the second cohomology therefore has `gc
 
 * `TauCeti.map_δ_cyclicRepShortComplex`: naturality of the connecting homomorphism under
   homomorphisms of cyclic groups and compatible maps of exact sequences.
+* `TauCeti.cyclicConnectingEquiv_restrict`: the connecting equivalence commutes with cyclic
+  restriction via `AddMonoidHom.cyclicRepResHom`.
 * `TauCeti.groupCohomologyEvenEquivQuotSMulTop_δ`: for trivial actions, the connecting
   homomorphism is the snake-lemma map `T[m] → Λ ⧸ m Λ`.
 * `TauCeti.torsionByδEquiv_eq_trans_cyclicConnectingEquiv`: for trivial actions and `m` bijective
@@ -464,6 +466,35 @@ theorem map_δ_cyclicRepShortComplex {l : ℕ} [NeZero l]
         simpa only [AddMonoidHom.coe_cyclicRepResHom_hom,
           AddMonoidHom.coe_cyclicRepHom_hom] using (hfp x).symm }
   exact congr($(TauCeti.groupCohomology.δ_naturality χ hS hS' F n q hnq) x)
+
+/-- For an equivariant short exact sequence `0 → Λ → E → T → 0`, the connecting equivalence
+`H¹(C_m, T) ≃ H²(C_m, Λ)` commutes with restriction along `χ : C_l → C_m` when multiplication
+by both `m` and `l` is bijective on `E`. The generator of `C_l` acts by the `d`-fold
+iterates of the original actions, where `χ` sends it to the `d`-th power of the generator of
+`C_m`. -/
+theorem cyclicConnectingEquiv_restrict {l : ℕ} [NeZero l]
+    {BΛ : Λ ≃+ Λ} {BE : E ≃+ E} {BT : T ≃+ T}
+    {hBΛ : (⇑BΛ)^[l] = _root_.id} {hBE : (⇑BE)^[l] = _root_.id}
+    {hBT : (⇑BT)^[l] = _root_.id} {hiB : ∀ x, i (BΛ x) = BE (i x)}
+    {hpB : ∀ x, p (BE x) = BT (p x)}
+    {χ : Multiplicative (ZMod l) →* Multiplicative (ZMod m)} {d : ℕ}
+    (hχ : χ (.ofAdd 1) = (.ofAdd 1) ^ d)
+    (hΛd : ∀ x, (⇑AΛ)^[d] x = BΛ x) (hEd : ∀ x, (⇑AE)^[d] x = BE x)
+    (hTd : ∀ x, (⇑AT)^[d] x = BT x)
+    (hm : Function.Bijective fun x : E ↦ m • x) (hl : Function.Bijective fun x : E ↦ l • x)
+    (x : groupCohomology (AT.cyclicRep hT) 1) :
+    map χ ((AddMonoidHom.id Λ).cyclicRepResHom hΛ hBΛ χ d hχ hΛd) 2
+        (cyclicConnectingEquiv hS hm x) =
+      cyclicConnectingEquiv
+        ((i.shortExact_cyclicRepShortComplex_iff p (hE := hBE) (hi := hiB) (hp := hpB)
+          (hpi := hpi)).2 ((i.shortExact_cyclicRepShortComplex_iff p).1 hS)) hl
+        (map χ ((AddMonoidHom.id T).cyclicRepResHom hT hBT χ d hχ hTd) 1 x) := by
+  have hSB : (i.cyclicRepShortComplex p hBΛ hBE hBT hiB hpB hpi).ShortExact :=
+    (i.shortExact_cyclicRepShortComplex_iff p).2 ((i.shortExact_cyclicRepShortComplex_iff p).1 hS)
+  rw [cyclicConnectingEquiv_apply, cyclicConnectingEquiv_apply]
+  exact map_δ_cyclicRepShortComplex hS hSB χ d hχ
+    (AddMonoidHom.id Λ) (AddMonoidHom.id E) (AddMonoidHom.id T)
+    hΛd hEd hTd (fun _ ↦ rfl) (fun _ ↦ rfl) 1 2 rfl x
 
 end TauCeti
 
