@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import TauCeti.Geometry.Toric.Delzant.Free
-public import TauCeti.Geometry.Toric.Delzant.Labeled
+public import TauCeti.Geometry.Toric.Delzant.Labeled.Basic
 
 import TauCeti.Algebra.AddCircle
 import TauCeti.LinearAlgebra.LinearIndependent.Basic

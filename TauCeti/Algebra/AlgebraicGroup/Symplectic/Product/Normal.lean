@@ -171,7 +171,8 @@ theorem eq_bot_of_forall_centerDefiningIdeal_not_le_comap
   let f : P →ₐc[k] Q := q.hom.comp π.hom
   have hc' := (map_eval_matrixSubgroup_le_center_iff k m I Q i).mp hc
   let p := BialgHom.mapDomain f (toConv (AlgHom.id k Q))
-  have hpoint := (Symplectic.isCentralPoint_iff_mem_center hi p).mpr (hc' ⟨_, rfl⟩)
+  have hpoint := (Symplectic.isCentralPoint_iff_mem_center_pointsMulEquiv (m i) p).mpr
+    (MulEquivClass.apply_mem_center (Symplectic.pointsMulEquiv k (m i) (A := Q)) (hc' ⟨_, rfl⟩))
   have hmem := (CommHopfAlgCat.mem_centerPointsSubgroup_iff P (CommAlgCat.of k Q) p).mpr hpoint
   intro x hx
   apply HopfIdeal.mem_comap.mpr
