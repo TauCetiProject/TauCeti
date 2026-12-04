@@ -45,6 +45,9 @@ the adjoint representation of `sl₂` in characteristic two
   representation `ρ`.
 * `LieRingModule.compLieHom_toEnd`: pulling the tautological action back along the representation
   of a Lie module recovers its Lie module structure.
+* `LieRingModule.compLieHom_id`: pulling back along the identity recovers the original action.
+* `LieModuleHom.compLieHom`: pulling back a morphism preserves its underlying function,
+  identities, and composition.
 * `LieModule.ker_compLieHom_moduleEnd`: the kernel of the action through `ρ` is `ρ.ker`.
 * `LieHom.mem_ker_iff_forall_apply_eq_zero`: membership in `ρ.ker` can be tested pointwise.
 * `LieModule.isFaithful_compLieHom_moduleEnd_iff` and
@@ -178,4 +181,56 @@ theorem compLieHom_toEnd :
   -- proved by `rfl`); the remaining fields are propositions, so structure eta closes the goal.
   rfl
 
+/-- Pulling a Lie ring module back along `LieHom.id` recovers the original action. -/
+@[simp]
+theorem compLieHom_id {R L M : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
+    [AddCommGroup M] [LieRingModule L M] :
+    compLieHom M (LieHom.id : L →ₗ⁅R⁆ L) = ‹LieRingModule L M› :=
+  rfl
+
 end LieRingModule
+
+namespace LieModuleHom
+
+section CompLieHom
+
+variable {R L₁ L₂ M N P : Type*} [CommRing R]
+variable [LieRing L₁] [LieAlgebra R L₁] [LieRing L₂] [LieAlgebra R L₂]
+variable [AddCommGroup M] [Module R M] [LieRingModule L₂ M]
+variable [AddCommGroup N] [Module R N] [LieRingModule L₂ N]
+variable [AddCommGroup P] [Module R P] [LieRingModule L₂ P]
+
+/-- Pull a Lie module morphism back along `f`, keeping its underlying linear map. -/
+def compLieHom (φ : M →ₗ⁅R,L₂⁆ N) (f : L₁ →ₗ⁅R⁆ L₂) :
+    @LieModuleHom R L₁ M N _ _ _ _ _ _
+      (LieRingModule.compLieHom M f) (LieRingModule.compLieHom N f) :=
+  letI := LieRingModule.compLieHom M f
+  letI := LieRingModule.compLieHom N f
+  { __ := φ.toLinearMap
+    map_lie' := fun {x m} ↦ φ.map_lie (f x) m }
+
+/-- Pullback along `f` leaves the underlying function of a Lie module morphism unchanged. -/
+@[simp]
+theorem coe_compLieHom (φ : M →ₗ⁅R,L₂⁆ N) (f : L₁ →ₗ⁅R⁆ L₂) : ⇑(φ.compLieHom f) = φ := by rfl
+
+/-- Pullback along `f` preserves the identity morphism of `M`. -/
+@[simp]
+theorem compLieHom_id (f : L₁ →ₗ⁅R⁆ L₂) :
+    (LieModuleHom.id : M →ₗ⁅R,L₂⁆ M).compLieHom f =
+      @LieModuleHom.id R L₁ M _ _ _ _ (LieRingModule.compLieHom M f) := by
+  refine DFunLike.ext _ _ fun m ↦ ?_
+  simp only [coe_compLieHom, LieModuleHom.id_apply]
+
+/-- Pullback along `f` preserves composition of Lie module morphisms. -/
+@[simp]
+theorem compLieHom_comp (ψ : N →ₗ⁅R,L₂⁆ P) (φ : M →ₗ⁅R,L₂⁆ N) (f : L₁ →ₗ⁅R⁆ L₂) :
+    (ψ.comp φ).compLieHom f =
+      @LieModuleHom.comp R L₁ M N P _ _ _ _ _ _ _ _
+        (LieRingModule.compLieHom M f) (LieRingModule.compLieHom N f)
+        (LieRingModule.compLieHom P f) (ψ.compLieHom f) (φ.compLieHom f) := by
+  refine DFunLike.ext _ _ fun m ↦ ?_
+  simp only [coe_compLieHom, LieModuleHom.comp_apply]
+
+end CompLieHom
+
+end LieModuleHom

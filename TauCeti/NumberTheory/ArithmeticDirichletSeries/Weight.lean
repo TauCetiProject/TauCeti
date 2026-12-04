@@ -912,7 +912,7 @@ theorem map_map (e : K ≃+* L) (e' : L ≃+* M) (χ : MultiplicativeIdealWeight
 theorem map_one (e : K ≃+* L) : map e (1 : MultiplicativeIdealWeight K) = 1 :=
   toIdealArithmeticFunction_injective <| by
     rw [toIdealArithmeticFunction_map, toIdealArithmeticFunction_one,
-      IdealArithmeticFunction.map_one, toIdealArithmeticFunction_one]
+      _root_.map_one, toIdealArithmeticFunction_one]
 
 @[simp]
 theorem map_mul (e : K ≃+* L) (χ ψ : MultiplicativeIdealWeight K) :

@@ -32,6 +32,8 @@ three-primes problem is `∑_q μ(q) c_q(N) / φ(q)³`.
   `c_q(n) = ∑_{d ∣ q, d ∣ n} d μ(q/d)`; in particular `c_q(n)` is an integer
   (`TauCeti.ramanujanSum_eq_intCast_sum_divisors`), so its imaginary part vanishes
   (`TauCeti.ramanujanSum_im`).
+* `TauCeti.ramanujanSum_congr`: `c_q(n)` depends only on `n` modulo `q`
+  (`TauCeti.ramanujanSum_emod`, `TauCeti.ramanujanSum_add_natCast_mul`).
 * `TauCeti.ramanujanSum_mul`: `c_q(n)` is multiplicative in `q`.
 * `TauCeti.ramanujanSum_zero_right`, `TauCeti.ramanujanSum_of_gcd_eq_one`: `c_q(0) = φ(q)`, and
   `c_q(n) = μ(q)` when `gcd(n, q) = 1`.
@@ -200,6 +202,28 @@ theorem ramanujanSum_im (q : ℕ) (n : ℤ) : (ramanujanSum q n).im = 0 := by
 @[simp]
 theorem ramanujanSum_neg (q : ℕ) (n : ℤ) : ramanujanSum q (-n) = ramanujanSum q n := by
   simp only [ramanujanSum_eq_sum_divisors, Int.dvd_neg]
+
+/-- The Ramanujan sum depends only on the integer argument modulo `q`
+(Davenport, Chapter 26). -/
+theorem ramanujanSum_congr {q : ℕ} {n m : ℤ} (h : n ≡ m [ZMOD q]) :
+    ramanujanSum q n = ramanujanSum q m := by
+  have hfilter : (q.divisors.filter fun d : ℕ ↦ (d : ℤ) ∣ n) =
+      (q.divisors.filter fun d : ℕ ↦ (d : ℤ) ∣ m) := by
+    refine Finset.filter_congr fun d hd ↦ ?_
+    have hdq : (d : ℤ) ∣ (q : ℤ) := Int.natCast_dvd_natCast.2 (Nat.dvd_of_mem_divisors hd)
+    exact (h.of_dvd hdq).dvd_iff
+  rw [ramanujanSum_eq_sum_divisors, ramanujanSum_eq_sum_divisors, hfilter]
+
+/-- `c_q(n)` is unchanged when its integer argument is shifted by a multiple of `q`. -/
+@[simp]
+theorem ramanujanSum_add_natCast_mul (q : ℕ) (n k : ℤ) :
+    ramanujanSum q (n + (q : ℤ) * k) = ramanujanSum q n := by
+  exact ramanujanSum_congr (Int.add_modulus_mul_modEq_iff.mpr (Int.ModEq.refl n))
+
+/-- The Ramanujan sum is unchanged when its argument is reduced modulo `q`. -/
+@[simp]
+theorem ramanujanSum_emod (q : ℕ) (n : ℤ) : ramanujanSum q (n % (q : ℤ)) = ramanujanSum q n :=
+  ramanujanSum_congr (Int.mod_modEq n (q : ℤ))
 
 /-- The Ramanujan sum is multiplicative in the modulus. -/
 theorem ramanujanSum_mul {q r : ℕ} (h : q.Coprime r) (n : ℤ) :
