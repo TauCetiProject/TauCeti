@@ -193,9 +193,7 @@ theorem realToSpecialOrthogonalProdDetSmoothRange_eq_prod (x : G) :
     realToSpecialOrthogonalProdDetSmoothRange n hQ x =
       (realToSpecialOrthogonalRange n hQ).toMonoidHom.prod
         (detContinuousMonoidHom (realCliffordForm n 0) hQ).toMonoidHom x := by
-  rw [realToSpecialOrthogonalProdDetSmoothRange_apply, MonoidHom.prod_apply,
-    ContinuousMonoidHom.coe_toMonoidHom, ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass,
-    MonoidHom.coe_ofClass, detContinuousMonoidHom_apply]
+  simp [detContinuousMonoidHom_apply]
 
 /-- **`Spinᶜ(n) → SO(n) × U(1)` is onto.** Every rotation lifts to `Spin(n)`, and every point of
 the circle has a square root. -/
@@ -214,9 +212,8 @@ trivial exactly on the identity and the central element `[1, -1] = [-1, 1]`. -/
 theorem realToSpecialOrthogonalProdDetSmoothRange_eq_one_iff (x : G) :
     realToSpecialOrthogonalProdDetSmoothRange n hQ x = 1 ↔
       x = 1 ∨ x = ofCircle (realCliffordForm n 0) hQ (-1) := by
-  rw [← mem_ker_toSpecialOrthogonal_prod_det_iff _ hQ (nondegenerate_realCliffordForm n 0),
-    MonoidHom.mem_ker, MonoidHom.prod_apply, realToSpecialOrthogonalProdDetSmoothRange_apply,
-    Prod.mk_eq_one, Prod.mk_eq_one, realToSpecialOrthogonalRange_eq_one_iff]
+  rw [← mem_ker_toSpecialOrthogonal_prod_det_iff _ hQ (nondegenerate_realCliffordForm n 0)]
+  simp [Prod.mk_eq_one, realToSpecialOrthogonalRange_eq_one_iff]
 
 /-- On the defining double cover `Spin(n) × U(1)`, the map `[s, z] ↦ (π(s), z²)` is the product of
 the Spin projection, read on the Clifford units range, and the squaring map of the circle. -/
