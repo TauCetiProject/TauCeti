@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.VerticalStrip.Growth
 public import TauCeti.Analysis.MellinTransform.CutoffKernel
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
+import TauCeti.Analysis.Contour.Residue.SimplePole
 import TauCeti.Analysis.MellinInversion
 import TauCeti.Analysis.MellinTransform.Basic
 import TauCeti.Analysis.MellinTransform.Decay
@@ -215,12 +216,8 @@ private theorem residue_cpow_neg_mul_mellin_neg_mul_div (hφc : IsCompact (tsupp
     analyticAt_const.cpow analyticAt_id.neg (ofReal_mem_slitPlane.mpr hx)
   have hg : AnalyticAt ℂ (fun z : ℂ ↦ (x : ℂ) ^ (-z) * (mellin φ (-z) * G (β - z))) 0 :=
     hpow.mul (analyticAt_mellin_neg_mul hφc hGd (by simpa using hβ))
-  have hfun : (fun z : ℂ ↦ (x : ℂ) ^ (-z) * (mellin φ (-z) * G (β - z) / z)) =
-      fun z ↦ (x : ℂ) ^ (-z) * (mellin φ (-z) * G (β - z)) / (z - 0) ^ (0 + 1) := by
-    funext z
-    rw [sub_zero, zero_add, pow_one]
-    ring
-  rw [hfun, Contour.residue_div_sub_pow_of_analyticAt hg]
+  rw [Contour.residue_eq_of_eventuallyEq_div_sub hg
+    (Eventually.of_forall fun z ↦ by rw [sub_zero]; ring)]
   simp
 
 /-- The integrand of the dual kernel is integrable on every line `Re s = c ≠ 0` with

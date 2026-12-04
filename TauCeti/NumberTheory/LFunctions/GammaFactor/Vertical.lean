@@ -443,8 +443,7 @@ theorem exists_norm_dual_gammaFactor_div_bounds (d : AnalyticLFunctionData) (a b
 
 /-- **Vertical-strip growth of the dual gamma quotient.** The quotient
 `w ↦ γ^∨(1 - w) / γ(w)` is bounded at large height on every closed vertical strip
-`a ≤ Re w ≤ b` by a constant multiple of `(1 + |Im w|) ^ A`, where `A = max 0 (n / 2 * (1 - 2 a))`
-and `n` is the degree. -/
+`a ≤ Re w ≤ b` by a constant multiple of a power of `1 + |Im w|`. -/
 theorem hasVerticalStripGrowth_dual_gammaFactor_div (d : AnalyticLFunctionData) :
     HasVerticalStripGrowth fun w ↦ d.dual.gammaFactor (1 - w) / d.gammaFactor w := by
   refine hasVerticalStripGrowth_iff.2 fun a b _ ↦ ?_

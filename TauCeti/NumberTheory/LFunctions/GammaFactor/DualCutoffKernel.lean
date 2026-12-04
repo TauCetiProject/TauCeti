@@ -44,8 +44,9 @@ variable {φ : ℝ → ℂ} {β : ℂ} {κ : ℝ}
 
 /-- **Decay of the dual kernel of an L-function.** For the dual gamma quotient
 `G(w) = γ^∨(1 - w) / γ(w)` of an analytic L-function record whose shifts satisfy
-`κ ≤ 1 + Re μ`, a smooth cutoff `φ` with compact positive closed support, `Re β - κ < 2` and every
-`c ≥ 0` with `Re β - κ < c`, `‖F₂(φ, G, β, x)‖ ≤ C x^{-c}` for all `x > 0`. -/
+`κ ≤ 1 + Re μ` and `κ ≤ 1 + Re ν`, a smooth cutoff `φ` with compact positive closed support,
+`Re β - κ < 2` and every `c ≥ 0` with `Re β - κ < c`, `‖F₂(φ, G, β, x)‖ ≤ C x^{-c}` for all
+`x > 0`. -/
 theorem exists_norm_dualMellinCutoffKernel_le_rpow (d : AnalyticLFunctionData)
     (hR : ∀ μ ∈ d.gammaR, κ ≤ 1 + μ.re) (hC : ∀ ν ∈ d.gammaC, κ ≤ 1 + ν.re)
     (hφ : ContDiffOn ℝ ∞ φ (Ioi 0)) (hφc : IsCompact (tsupport φ ∩ Ioi 0))
@@ -59,8 +60,9 @@ theorem exists_norm_dualMellinCutoffKernel_le_rpow (d : AnalyticLFunctionData)
 
 /-- **Size of the dual kernel of an L-function near `0`.** For the dual gamma quotient
 `G(w) = γ^∨(1 - w) / γ(w)` of an analytic L-function record whose shifts satisfy
-`κ ≤ 1 + Re μ`, a smooth cutoff `φ` with compact positive closed support, `Re β - κ < 2` and every
-`c` with `Re β - κ < c`, `‖F₂(φ, G, β, x)‖ ≤ C (1 + x^{-c})` for all `x > 0`. -/
+`κ ≤ 1 + Re μ` and `κ ≤ 1 + Re ν`, a smooth cutoff `φ` with compact positive closed support,
+`Re β - κ < 2` and every `c` with `Re β - κ < c`, `‖F₂(φ, G, β, x)‖ ≤ C (1 + x^{-c})` for all
+`x > 0`. -/
 theorem exists_norm_dualMellinCutoffKernel_le_one_add_rpow (d : AnalyticLFunctionData)
     (hR : ∀ μ ∈ d.gammaR, κ ≤ 1 + μ.re) (hC : ∀ ν ∈ d.gammaC, κ ≤ 1 + ν.re)
     (hφ : ContDiffOn ℝ ∞ φ (Ioi 0)) (hφc : IsCompact (tsupport φ ∩ Ioi 0))
