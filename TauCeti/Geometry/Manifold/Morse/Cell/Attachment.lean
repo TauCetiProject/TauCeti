@@ -56,6 +56,9 @@ points of `{F ≤ c - ε}` on or above the level `f = c - ε` in Milnor's ellips
 `‖u‖² + 2‖v‖² ≤ 2ε`. In the coordinates `(u, v)` it is
 Milnor's handle `TauCeti.quadraticHandle ε μ`, which is homeomorphic to `D^λ × D^(m-λ)` with its
 attaching region `{f = c - ε}` carried onto `∂D^λ × D^(m-λ)` (`TauCeti.quadraticHandleHomeomorph`).
+On the core `v = 0` this homeomorphism divides the coordinates by `√ε`
+(`TauCeti.quadraticHandleMap_sqrt_smul_mk_zero`), so it carries the cell onto `D^λ × {0}`, the
+point with coordinates `√ε • (w, 0)` going to `(w, 0)`.
 
 ## Main results
 
@@ -70,7 +73,7 @@ attaching region `{f = c - ε}` carried onto `∂D^λ × D^(m-λ)` (`TauCeti.qua
   smaller widths too.
 * `TauCeti.exists_diffeomorph_sublevel_eq_union_handles`: for such charts, a diffeomorphism of `M`
   carries `M_{c+ε}` onto `M_{c-ε}` with one handle `D^λ × D^(m-λ)` attached in each chart, along
-  `∂D^λ × D^(m-λ)`.
+  `∂D^λ × D^(m-λ)`, whose core `D^λ × {0}` is the cell of the chart.
 * `TauCeti.IsMorse.exists_diffeomorph_sublevel_eq_union_handles`: **Milnor's handle attachment
   theorem** for a Morse function with a compact band around a critical value.
 
@@ -532,7 +535,8 @@ theorem _root_.PartialDiffeomorph.mfderiv_ne_zero_of_mem_source_of_ne_level {m :
 /-- **The handle of a chart is a product of discs.** In the coordinates of the chart `ψ i`, split
 into the first `k i` and the remaining coordinates, the handle `milnorHandle ψ k ε μ i` is Milnor's
 handle `TauCeti.quadraticHandle ε μ`, which the rescaling `TauCeti.quadraticHandleMap` identifies
-with the product of the closed unit balls. -/
+with the product of the closed unit balls. On the core it divides the coordinates by `√ε`: the
+point with coordinates `√ε • (w, 0)` corresponds to `(w, 0)`. -/
 private theorem exists_milnorHandle_homeomorph
     {ψ : ι → PartialDiffeomorph I 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) M (EuclideanSpace ℝ (Fin n)) ∞}
     {k : ι → ℕ} {μ : ℝ → ℝ} (hε : 0 < ε) (hμ : Continuous μ) (hμa : Antitone μ) (hμε : ε < μ ε)
@@ -540,11 +544,17 @@ private theorem exists_milnorHandle_homeomorph
     (hball : ∀ i, closedBall 0 √(2 * ε) ⊆ (ψ i).target) (i : ι) :
     ∃ e : milnorHandle ψ k ε μ i ≃ₜ closedBall (0 : EuclideanSpace ℝ {j : Fin n // j.val < k i}) 1 ×
         closedBall (0 : EuclideanSpace ℝ {j : Fin n // ¬j.val < k i}) 1,
-      ∀ x, ((e x).1 : EuclideanSpace ℝ {j : Fin n // j.val < k i}) = (quadraticHandleMap ε μ
+      (∀ x, ((e x).1 : EuclideanSpace ℝ {j : Fin n // j.val < k i}) = (quadraticHandleMap ε μ
           (EuclideanSpace.sumComplEquivProd ℝ (fun j : Fin n ↦ j.val < k i) (ψ i x))).1 ∧
         ((e x).2 : EuclideanSpace ℝ {j : Fin n // ¬j.val < k i}) = (quadraticHandleMap ε μ
-          (EuclideanSpace.sumComplEquivProd ℝ (fun j : Fin n ↦ j.val < k i) (ψ i x))).2 := by
+          (EuclideanSpace.sumComplEquivProd ℝ (fun j : Fin n ↦ j.val < k i) (ψ i x))).2) ∧
+      ∀ w : closedBall (0 : EuclideanSpace ℝ {j : Fin n // j.val < k i}) 1,
+        (e.symm (w, ⟨0, mem_closedBall_self zero_le_one⟩) : M) =
+          (ψ i).toOpenPartialHomeomorph.symm
+            (√ε • (EuclideanSpace.sumComplEquivProd ℝ fun j : Fin n ↦ j.val < k i).symm
+              (w, 0)) := by
   set L := EuclideanSpace.sumComplEquivProd ℝ fun j : Fin n ↦ j.val < k i
+  set φ := (ψ i).toOpenPartialHomeomorph
   -- Milnor's handle lies in the ellipsoid `‖u‖² + 2‖v‖² ≤ 2ε`, inside the chart target.
   have htarget : L ⁻¹' quadraticHandle ε μ ⊆ (ψ i).target := fun z hz ↦ by
     have h := EuclideanSpace.norm_fst_sumComplEquivProd_sq_add_norm_snd_sq
@@ -557,11 +567,40 @@ private theorem exists_milnorHandle_homeomorph
     exact ((ψ i).toOpenPartialHomeomorph.image_source_inter_eq' _).trans <|
       ((ψ i).toOpenPartialHomeomorph.target_inter_inv_preimage_preimage _).trans <|
         inter_eq_right.2 htarget
-  exact ⟨((ψ i).toOpenPartialHomeomorph.homeomorphOfImageSubsetSource inter_subset_left
-      himage).trans ((L.toHomeomorph.subtype fun _ ↦ Iff.rfl).trans
-        (quadraticHandleHomeomorph hε hμa hμε hμ hμ₀ hμ_pos)),
-    fun x ↦ ⟨coe_fst_quadraticHandleHomeomorph hε hμa hμε hμ hμ₀ hμ_pos _,
-      coe_snd_quadraticHandleHomeomorph hε hμa hμε hμ hμ₀ hμ_pos _⟩⟩
+  set e := (φ.homeomorphOfImageSubsetSource inter_subset_left himage).trans
+    ((L.toHomeomorph.subtype fun _ ↦ Iff.rfl).trans
+      (quadraticHandleHomeomorph hε hμa hμε hμ hμ₀ hμ_pos))
+  have he (x) : ((e x).1 : EuclideanSpace ℝ {j : Fin n // j.val < k i}) =
+        (quadraticHandleMap ε μ (L (ψ i x))).1 ∧
+      ((e x).2 : EuclideanSpace ℝ {j : Fin n // ¬j.val < k i}) =
+        (quadraticHandleMap ε μ (L (ψ i x))).2 :=
+    ⟨coe_fst_quadraticHandleHomeomorph hε hμa hμε hμ hμ₀ hμ_pos _,
+      coe_snd_quadraticHandleHomeomorph hε hμa hμε hμ hμ₀ hμ_pos _⟩
+  refine ⟨e, he, fun w ↦ ?_⟩
+  -- The point with coordinates `√ε • (w, 0)` lies in the handle, and the rescaling
+  -- `TauCeti.quadraticHandleMap` sends it to `(w, 0)`.
+  set z := √ε • L.symm ((w : EuclideanSpace ℝ {j : Fin n // j.val < k i}), 0)
+  have hLz : L z = (√ε • (w : EuclideanSpace ℝ {j : Fin n // j.val < k i}), 0) := by
+    simp [z]
+  have hzH : L z ∈ quadraticHandle ε μ :=
+    hLz ▸ sqrt_smul_mk_zero_mem_quadraticHandle hε hμa hμε (mem_closedBall_zero_iff.1 w.property)
+  have hz : z ∈ φ.target := htarget hzH
+  have hψz : ψ i (φ.symm z) = z := φ.right_inv hz
+  -- `milnorHandle ψ k ε μ i` is the intersection of the source of `ψ i` with the preimage of
+  -- Milnor's handle, so membership is a pair of memberships.
+  have hx : φ.symm z ∈ milnorHandle ψ k ε μ i :=
+    ⟨φ.map_target hz, by rwa [mem_preimage, mem_preimage, hψz]⟩
+  have hq : quadraticHandleMap ε μ (L (ψ i (φ.symm z))) =
+      ((w : EuclideanSpace ℝ {j : Fin n // j.val < k i}), 0) := by
+    rw [hψz, hLz, quadraticHandleMap_sqrt_smul_mk_zero hε]
+  suffices e.symm (w, ⟨0, mem_closedBall_self zero_le_one⟩) = ⟨φ.symm z, hx⟩ from
+    congrArg Subtype.val this
+  rw [Homeomorph.symm_apply_eq]
+  refine Prod.ext (Subtype.ext ?_) (Subtype.ext ?_)
+  · rw [(he _).1]
+    exact (congrArg Prod.fst hq).symm
+  · rw [(he _).2]
+    exact (congrArg Prod.snd hq).symm
 
 section CellAttachment
 
@@ -643,7 +682,9 @@ diffeomorphism `Φ` of `M` carrying the upper sublevel `{f ≤ c + ε}` onto the
 `D^{k i} × D^{n - k i}` of closed unit balls in the first `k i` and in the remaining coordinates, by
 a homeomorphism `e i` carrying:
 * its intersection with `{f ≤ c - ε}` onto `∂D^{k i} × D^{n - k i}`;
-* its core, the points whose coordinates beyond the first `k i` vanish, onto `D^{k i} × 0`.
+* its core, the points whose coordinates beyond the first `k i` vanish, onto `D^{k i} × 0`;
+* on that core, the point with coordinates `√ε • (w, 0)` to `(w, 0)`, so that `e i` restricts to
+  the cell `{‖y‖² ≤ ε, yⱼ = 0 for j ≥ k i}` of the chart as the rescaling by `1 / √ε`.
 
 `Φ` carries the level `f⁻¹(c + ε)` onto the boundary of the attached space: the points on the top
 `D^{k i} × ∂D^{n - k i}` of every handle containing them, and on the level `f⁻¹(c - ε)` outside the
@@ -663,6 +704,10 @@ theorem exists_diffeomorph_sublevel_eq_union_handles [Finite ι] (hfs : ContMDif
         f x ≤ c - ε ↔ ‖((e i x).1 : EuclideanSpace ℝ {j : Fin n // j.val < k i})‖ = 1) ∧
       (∀ i (x : H i), ((e i x).2 : EuclideanSpace ℝ {j : Fin n // ¬j.val < k i}) = 0 ↔
         ∀ j : Fin n, k i ≤ j.val → ψ i x j = 0) ∧
+      (∀ i (w : closedBall (0 : EuclideanSpace ℝ {j : Fin n // j.val < k i}) 1),
+        ((e i).symm (w, ⟨0, mem_closedBall_self zero_le_one⟩) : M) =
+          (ψ i).toOpenPartialHomeomorph.symm
+            (√ε • (EuclideanSpace.sumComplEquivProd ℝ fun j : Fin n ↦ j.val < k i).symm (w, 0))) ∧
       (∀ x, Φ x ∈ {x | f x ≤ c - ε} ∪ ⋃ i, H i ↔ f x ≤ c + ε) ∧
       ∀ x, f x = c + ε ↔
         (∀ i (h : Φ x ∈ H i),
@@ -683,10 +728,10 @@ theorem exists_diffeomorph_sublevel_eq_union_handles [Finite ι] (hfs : ContMDif
   obtain ⟨Φ, hΦ⟩ := exists_diffeomorph_sublevel hFs hab hFcompact fun _ ↦
     mfderiv_milnorFunction_ne_zero_of_mem_Icc hψ hf hμ₀ hball hε hfs hμ hμa hμ_nonneg hμ_eq hcrit
   -- In the coordinates of the chart `ψ i`, its handle is Milnor's handle, a product of discs.
-  choose e he using fun i ↦ exists_milnorHandle_homeomorph (k := k) hε hμ.continuous hμa hμε hμ₀
-    (hμ_pos (by positivity)) hball i
+  choose e he hcore using fun i ↦ exists_milnorHandle_homeomorph (k := k) hε hμ.continuous hμa
+    hμε hμ₀ (hμ_pos (by positivity)) hball i
   refine ⟨milnorHandle ψ k ε μ, e, Φ, fun i ↦ inter_subset_left, fun i x ↦ ?_, fun i x ↦ ?_,
-    fun i x ↦ ?_, fun x ↦ ?_, fun x ↦ ?_⟩
+    fun i x ↦ ?_, hcore, fun x ↦ ?_, fun x ↦ ?_⟩
   · -- The handle lies on or above the level `c - ε` of `f`.
     rw [(milnorFunction_of_mem_source hψ hf (μ := μ) x.property.1).1]
     linarith [(mem_quadraticHandle.1 x.property.2).1]
@@ -739,18 +784,15 @@ theorem IsMorse.exists_sublevel_union_cells_deformation (hf : IsMorse I f) {δ :
             (ContinuousMap.id _) {x | (x : M) ∈ {x | f x ≤ c - ε} ∪
               ⋃ p, (ψ p).source ∩ ψ p ⁻¹' {y | ‖y‖ ^ 2 ≤ ε ∧
                 ∀ i : Fin (Module.finrank ℝ E), manifoldMorseIndex I f p ≤ i.val → y i = 0}}) := by
-  obtain ⟨ε₀, hε₀, hε₀δ, hband, ψ, hψ, hψp⟩ :=
-    hf.exists_admissible_morseCharts hδ hcompact (U := fun _ ↦ univ) fun _ _ ↦ univ_mem
-  have : Finite ↥(criticalPoints I f ∩ f ⁻¹' {c}) :=
-    (hf.finite_criticalPoints_inter_level hδ.le hcompact).to_subtype
-  refine ⟨ε₀, hε₀, hε₀δ, ψ, hψ, fun p ↦ ⟨(hψp p).1, (hψp p).2.2.1, (hψp p).2.2.2⟩,
+  obtain ⟨_, ε₀, hε₀, hε₀δ, ψ, hψ, hψ₀, hball, hψf, hband, hcrit⟩ :=
+    hf.exists_morseCharts_of_isCompact hδ hcompact
+  refine ⟨ε₀, hε₀, hε₀δ, ψ, hψ, fun p ↦ ⟨(hψ₀ p).1, (hψ₀ p).2, hball p, hψf p⟩,
     fun ε hε hεε₀ ↦ TauCeti.exists_sublevel_union_cells_deformation hf.contMDiff ψ hψ _
-      (fun p ↦ (closedBall_subset_closedBall (Real.sqrt_le_sqrt (by linarith))).trans
-        (hψp p).2.2.2.1) (fun p ↦ (hψp p).2.2.2.2)
-      (hcompact.of_isClosed_subset (isClosed_Icc.preimage hf.contMDiff.continuous)
+      (fun p ↦ (closedBall_subset_closedBall (Real.sqrt_le_sqrt (by linarith))).trans (hball p))
+      hψf
+      (hband.of_isClosed_subset (isClosed_Icc.preimage hf.contMDiff.continuous)
         (preimage_mono (Icc_subset_Icc (by linarith) (by linarith))))
-      fun x hx ↦ mem_iUnion.2 ⟨⟨x, hx.1, hband ⟨hx.1, Icc_subset_Icc (by linarith) (by linarith)
-        hx.2⟩⟩, (hψp _).1⟩⟩
+      fun x hx ↦ hcrit ⟨hx.1, Icc_subset_Icc (by linarith) (by linarith) hx.2⟩⟩
 
 /-- **Milnor's handle attachment theorem** (Milnor, Remark 3.3). Let `f` be a Morse function on a
 Hausdorff manifold of dimension `m` whose band `f⁻¹[c - δ, c + δ]` is compact, for some `0 < δ`.
@@ -784,21 +826,21 @@ theorem IsMorse.exists_diffeomorph_sublevel_eq_union_handles (hf : IsMorse I f) 
           (∀ p (x : H p), ((e p x).2 : EuclideanSpace ℝ
               {i : Fin (Module.finrank ℝ E) // ¬i.val < manifoldMorseIndex I f p}) = 0 ↔
             ∀ i : Fin (Module.finrank ℝ E), manifoldMorseIndex I f p ≤ i.val → ψ p x i = 0) ∧
+          (∀ (p : ↥(criticalPoints I f ∩ f ⁻¹' {c})) (w : closedBall (0 : EuclideanSpace ℝ
+              {i : Fin (Module.finrank ℝ E) // i.val < manifoldMorseIndex I f p}) 1),
+            ((e p).symm (w, ⟨0, mem_closedBall_self zero_le_one⟩) : M) =
+              (ψ p).toOpenPartialHomeomorph.symm (√ε • (EuclideanSpace.sumComplEquivProd ℝ
+                fun i : Fin (Module.finrank ℝ E) ↦ i.val < manifoldMorseIndex I f p).symm (w, 0))) ∧
           (∀ x, Φ x ∈ {x | f x ≤ c - ε} ∪ ⋃ p, H p ↔ f x ≤ c + ε) ∧
           ∀ x, f x = c + ε ↔
             (∀ p (h : Φ x ∈ H p), ‖((e p ⟨Φ x, h⟩).2 : EuclideanSpace ℝ
               {i : Fin (Module.finrank ℝ E) // ¬i.val < manifoldMorseIndex I f p})‖ = 1) ∧
             (Φ x ∉ ⋃ p, H p → f (Φ x) = c - ε) := by
-  obtain ⟨ε, hε, hεδ, hband, ψ, hψ, hψp⟩ :=
-    hf.exists_admissible_morseCharts hδ hcompact (U := fun _ ↦ univ) fun _ _ ↦ univ_mem
-  have : Finite ↥(criticalPoints I f ∩ f ⁻¹' {c}) :=
-    (hf.finite_criticalPoints_inter_level hδ.le hcompact).to_subtype
-  exact ⟨ε, hε, hεδ, ψ, hψ, fun p ↦ ⟨(hψp p).1, (hψp p).2.2.1, (hψp p).2.2.2⟩,
-    TauCeti.exists_diffeomorph_sublevel_eq_union_handles hf.contMDiff ψ hψ _ hε
-      (fun p ↦ (hψp p).2.2.2.1) (fun p ↦ (hψp p).2.2.2.2)
-      (hcompact.of_isClosed_subset (isClosed_Icc.preimage hf.contMDiff.continuous)
-        (preimage_mono (Icc_subset_Icc (by linarith) (by linarith))))
-      fun x hx ↦ mem_iUnion.2 ⟨⟨x, hx.1, hband hx⟩, (hψp _).1⟩⟩
+  obtain ⟨_, ε, hε, hεδ, ψ, hψ, hψ₀, hball, hψf, hband, hcrit⟩ :=
+    hf.exists_morseCharts_of_isCompact hδ hcompact
+  exact ⟨ε, hε, hεδ, ψ, hψ, fun p ↦ ⟨(hψ₀ p).1, (hψ₀ p).2, hball p, hψf p⟩,
+    TauCeti.exists_diffeomorph_sublevel_eq_union_handles hf.contMDiff ψ hψ _ hε hball hψf hband
+      hcrit⟩
 
 end CellAttachment
 

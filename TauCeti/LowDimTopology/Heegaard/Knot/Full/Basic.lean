@@ -124,7 +124,10 @@ variable (H) in
 /-- The coefficient of the generator `y` in the full multi-pointed differential of the generator
 `x`: the sum of the monomials `∏_b X_b ^ n_b(D)` over the nonnegative domains `D` of Maslov index
 one from `x` to `y`. This is meaningful when the set `H.minusDomains χ x y` of these domains is
-finite; for an infinite set the coefficient is `0`. -/
+finite, for instance when the diagram is strongly admissible at `y` and its basepoints lie in
+distinct sphere-with-holes components of `Σ - α`
+(`StronglyAdmissible.finite_minusDomains_of_alphaComponent`); for an infinite set the coefficient
+is `0`. -/
 noncomputable def fullCoefficient (χ : Region → ℤ) (x y : H.Generator) :
     MvPolynomial Basepoint (ZMod 2) :=
   ∑ᶠ D ∈ H.minusDomains χ x y, ∏ b, X b ^ (D (H.basepoint b)).toNat

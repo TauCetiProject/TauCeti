@@ -30,8 +30,9 @@ For a symplectic `M` and `Ω ∈ H_g`, write `P = A Ω + B` and `Q = C Ω + D`. 
 `Qᴴ P - Pᴴ Q = Ω - Ωᴴ = 2 i Im Ω`. The second identity shows that `Q` is injective, hence
 invertible, and that `Im (P Q⁻¹) = Q⁻ᴴ (Im Ω) Q⁻¹`; the first shows that `P Q⁻¹` is symmetric. So
 the symplectic group preserves `H_g` (`TauCeti.siegelAction_mem`), and the action is compatible
-with products (`TauCeti.siegelAction_mul`), with the cocycle relation for the automorphy factor
-(`TauCeti.siegelFactor_mul`).
+with products (`TauCeti.siegelAction_mul_of_isUnit`), with the cocycle relation for the automorphy
+factor (`TauCeti.siegelFactor_mul`).
+Together these make `H_g` a `MulAction` of `Sp_{2g}(ℤ)` (`Matrix.symplecticGroup (Fin g) ℤ`).
 
 This is the period domain and its symplectic action, in the column convention for the lattice
 `ℤ^g + Ω ℤ^g`. Mathlib's `Matrix.J` is `[[0, -1], [1, 0]]`; its symplectic group is the usual one.
@@ -43,6 +44,9 @@ This is the period domain and its symplectic action, in the column convention fo
 * `TauCeti.siegelFactor M Ω`: the automorphy factor `C Ω + D`.
 * `TauCeti.siegelAction M Ω`: the fractional linear action `(A Ω + B) (C Ω + D)⁻¹`.
 * `TauCeti.siegelUpperHalfSpaceOneEquiv`: the genus-one Siegel space is the upper half plane.
+* The `MulAction (Matrix.symplecticGroup (Fin g) ℤ) (TauCeti.SiegelUpperHalfSpace g)` instance,
+  with `(↑(M • Ω) : Matrix (Fin g) (Fin g) ℂ) = TauCeti.siegelAction M Ω`
+  (`TauCeti.SiegelUpperHalfSpace.val_smul`).
 
 ## Main results
 
@@ -60,8 +64,9 @@ This is the period domain and its symplectic action, in the column convention fo
 * `TauCeti.transpose_siegelAction` and `TauCeti.siegelAction_map_im_map_ofReal`: for symplectic
   `M` and `Ω ∈ H_g`, `M · Ω` is symmetric with `Im (M · Ω) = Q⁻ᴴ (Im Ω) Q⁻¹`, `Q = C Ω + D`.
 * `TauCeti.siegelAction_mem`: for symplectic `M` and `Ω ∈ H_g`, `M · Ω ∈ H_g`.
-* `TauCeti.siegelAction_mul` and `TauCeti.siegelFactor_mul`: `(M N) · Ω = M · (N · Ω)` and
-  `j(M N, Ω) = j(M, N · Ω) j(N, Ω)` for symplectic `N` and `Ω ∈ H_g`.
+* `TauCeti.siegelAction_mul_of_isUnit` and `TauCeti.siegelFactor_mul`: `(M N) · Ω = M · (N · Ω)`
+  whenever `j(N, Ω)` is invertible, and `j(M N, Ω) = j(M, N · Ω) j(N, Ω)` for symplectic `N` and
+  `Ω ∈ H_g`.
 
 ## References
 
@@ -398,13 +403,27 @@ theorem siegelFactor_mul (hN : N ∈ symplecticGroup (Fin g) ℤ)
     siegelFactor (M * N) Ω = siegelFactor M (siegelAction N Ω) * siegelFactor N Ω :=
   siegelFactor_mul_of_isUnit (isUnit_det_siegelFactor hN hΩ)
 
-/-- **The action is compatible with products:** `(M N) · Ω = M · (N · Ω)` for symplectic `N` and
-`Ω` in the Siegel space. -/
-theorem siegelAction_mul (hN : N ∈ symplecticGroup (Fin g) ℤ)
-    (hΩ : Ω ∈ SiegelUpperHalfSpace g) :
-    siegelAction (M * N) Ω = siegelAction M (siegelAction N Ω) :=
-  siegelAction_mul_of_isUnit (isUnit_det_siegelFactor hN hΩ)
-
 end Mul
+
+/-! ### The action of the integral symplectic group on the Siegel space -/
+
+/-- **The integral symplectic group acts on the Siegel space** by `M • Ω = (A Ω + B) (C Ω + D)⁻¹`
+(`TauCeti.siegelAction`), which stays in the Siegel space by `TauCeti.siegelAction_mem`. This is
+the genus-`g` analogue of Mathlib's `UpperHalfPlane.SLAction`, the action of `SL(2, ℤ)` on the
+upper half plane (with `UpperHalfPlane.coe_specialLinearGroup_apply`). -/
+@[no_expose]
+noncomputable instance : MulAction (symplecticGroup (Fin g) ℤ) (SiegelUpperHalfSpace g) where
+  smul M Ω := ⟨siegelAction M.val Ω.val, siegelAction_mem M.property Ω.property⟩
+  one_smul Ω := Subtype.ext (siegelAction_one Ω.val)
+  mul_smul _ N Ω := Subtype.ext
+    (siegelAction_mul_of_isUnit (isUnit_det_siegelFactor N.property Ω.property))
+
+/-- Coercing `M • Ω` back to a complex matrix gives the fractional linear formula
+`TauCeti.siegelAction M Ω`. -/
+@[simp]
+theorem SiegelUpperHalfSpace.val_smul (M : symplecticGroup (Fin g) ℤ)
+    (Ω : SiegelUpperHalfSpace g) :
+    ((M • Ω : SiegelUpperHalfSpace g) : Matrix (Fin g) (Fin g) ℂ) = siegelAction M Ω :=
+  (rfl)
 
 end TauCeti

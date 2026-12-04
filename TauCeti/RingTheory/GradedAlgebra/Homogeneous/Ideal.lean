@@ -133,7 +133,7 @@ theorem CompleteOrthogonalIdempotents.mem_zero_of_isHomogeneous_span
     have hmem j : (decompose 𝒜 (e j) p : A) ∈ Ideal.span {e j} :=
       hI j p (Ideal.mem_span_singleton_self _)
     have hsum : ∑ j, (decompose 𝒜 (e j) p : A) = 0 := by
-      rw [← AddSubmonoidClass.coe_finsetSum, ← DirectSum.sum_apply, ← decompose_sum, he.complete]
+      rw [← DirectSum.coe_decompose_sum, he.complete]
       exact decompose_of_mem_ne 𝒜 SetLike.GradedOne.one_mem hp.symm
     exact he.isInternal_span_singleton.eq_of_finsetSum_eq (fun j _ ↦ hmem j)
       (fun _ _ ↦ zero_mem _) (hsum.trans Finset.sum_const_zero.symm) (Finset.mem_univ i)

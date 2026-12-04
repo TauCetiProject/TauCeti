@@ -44,6 +44,8 @@ under the induced map of projective spaces.
   vector `v` lies in the zero locus exactly when every `p i` vanishes at `v`.
 * `TauCeti.mem_complexProjectiveZeroLocus_replicateRow_toMvPolynomial_iff`: a point lies on the
   hyperplane cut out by a linear form `ℓ` exactly when `ℓ` vanishes on its representative.
+* `TauCeti.complexProjectiveZeroLocus_X`: the coordinate hyperplane `X i = 0` is the complement of
+  the standard affine open where the `i`-th coordinate is nonzero.
 * `TauCeti.complexProjectiveZeroLocus_mk_iff_dehomogenize` and
   `TauCeti.complexProjectiveZeroLocus_mk_insertNth_iff` and
   `TauCeti.mem_complexProjectiveZeroLocus_iff_eval_affineChart`: the equations of the zero locus
@@ -120,6 +122,16 @@ theorem mem_complexProjectiveZeroLocus_replicateRow_toMvPolynomial_iff (ℓ : Fi
   rw [mem_complexProjectiveZeroLocus_iff_eval_rep
     (fun _ ↦ Matrix.toMvPolynomial_isHomogeneous _ _)]
   simp [Matrix.toMvPolynomial_eval_eq_apply, Matrix.replicateRow_mulVec_eq_const]
+
+/-- The coordinate hyperplane `X i = 0` is the complement of the standard affine open where the
+`i`-th homogeneous coordinate is nonzero. -/
+@[simp]
+theorem complexProjectiveZeroLocus_X (i : Fin N) :
+    complexProjectiveZeroLocus (fun _ : Unit ↦ (X i : MvPolynomial (Fin N) ℂ)) =
+      (Projectivization.affineOpen i)ᶜ := by
+  ext L
+  rw [mem_complexProjectiveZeroLocus_iff_eval_rep fun _ ↦ isHomogeneous_X ℂ i]
+  simp [Projectivization.mem_affineOpen_iff]
 
 /-- **Chart equations.** In the standard affine chart where coordinate `i` is nonzero, a
 homogeneous family cuts out the zero locus of its dehomogenizations: the class of `v` with
