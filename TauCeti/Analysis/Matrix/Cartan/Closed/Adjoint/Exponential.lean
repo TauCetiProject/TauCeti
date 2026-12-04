@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.Cartan.Closed.Adjoint
 public import TauCeti.Analysis.Matrix.Cartan.Realify.Basic
-import TauCeti.Analysis.Normed.Algebra.Exponential.Commutator
+import TauCeti.Geometry.Lie.Adjoint.OperatorExponential
 import TauCeti.Geometry.Lie.Subgroup.Symplectic
 
 /-!
@@ -23,7 +23,7 @@ basis of `sp l ℝ` these are the matrices `TauCeti.GLSymplectic.adjointMatrix l
 (`TauCeti.GLSymplectic.coe_adjointMatrix_eq_exp_adMatrix`). Each entry of the left side pairs
 `exp X * Y * exp (-X)` with a basis vector, and the adjoint series
 `exp X * Y * exp (-X) = ∑ₙ (n!)⁻¹ • (ad X)ⁿ Y` of the ambient matrix algebra
-(`NormedSpace.hasSum_iterate_mul_sub_mul`) sums the exponential series of `ad X` entrywise.
+(`TauCeti.Lie.hasSum_iterate_continuousCommutator`) sums the exponential series of `ad X` entrywise.
 
 The formula identifies the symmetric coordinate of the adjoint model
 `TauCeti.FiniteCartanMatrixModel.symplecticAdjoint`, a finite central cover of the closed matrix
@@ -128,7 +128,7 @@ theorem coe_adjointMatrix_eq_exp_adMatrix {A : GLSymplectic l ℝ} {X : sp l ℝ
       (Matrix.traceLinearMap (l ⊕ l) ℝ ℝ ∘ₗ
         LinearMap.mulRight ℝ (cartanBasis l i : Matrix (l ⊕ l) (l ⊕ l) ℝ)ᵀ)
     have h := open scoped Matrix.Norms.Operator in
-      (NormedSpace.hasSum_iterate_mul_sub_mul (X : Matrix (l ⊕ l) (l ⊕ l) ℝ)
+      (Lie.hasSum_iterate_continuousCommutator (X : Matrix (l ⊕ l) (l ⊕ l) ℝ)
         (cartanBasis l j : Matrix (l ⊕ l) (l ⊕ l) ℝ)).map g
         (LinearMap.continuous_of_finiteDimensional g)
     convert h using 1
@@ -137,6 +137,9 @@ theorem coe_adjointMatrix_eq_exp_adMatrix {A : GLSymplectic l ℝ} {X : sp l ℝ
         LinearMap.toMatrix_pow, toMatrix_cartanBasis_apply, coe_ad_pow_apply]
       simp only [g, LinearMap.smul_apply, LinearMap.comp_apply, LinearMap.mulRight_apply,
         traceLinearMap_apply, smul_eq_mul]
+      congr! 5
+      open scoped Matrix.Norms.Operator in
+      exact funext fun Z ↦ (Lie.continuousCommutator_apply ℝ _ Z).symm
     · rw [coe_adjointMatrix, toMatrix_cartanBasis_apply, LinearEquiv.coe_toLinearMap,
         coe_adjointAction_apply, hA, hinv]
       simp only [g, LinearMap.smul_apply, LinearMap.comp_apply, LinearMap.mulRight_apply,
