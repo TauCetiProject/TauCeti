@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import TauCeti.Analysis.InnerProductSpace.HoffmanWielandt.Basic
 public import TauCeti.Analysis.InnerProductSpace.HoffmanWielandt.Singular
 public import TauCeti.Analysis.Matrix.SpectralMeasure.Basic
-import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.EckartYoung
 
 /-!
 # The Hoffman–Wielandt inequality for Hermitian matrices
@@ -38,8 +36,6 @@ map `A ↦ ∫ f dL_A` is a Lipschitz function of the matrix entries.
 
 ## Main results
 
-* `Matrix.l2OpNorm_eq_singularValues_zero`: the `ℓ²` operator norm from
-  `Matrix.Norms.L2Operator` is the largest singular value of `Matrix.toEuclideanLin A`.
 * `Matrix.IsHermitian.sum_sq_eigenvalues₀_sub_le_frobenius_norm_sub_sq`: the Hoffman–Wielandt
   inequality `∑ᵢ (λᵢ(A) - λᵢ(B))² ≤ ‖A - B‖_F²`.
 * `Matrix.sum_sq_singularValues_toEuclideanLin_sub_le_frobenius_norm_sub_sq`: the rectangular
@@ -59,21 +55,9 @@ public section
 
 open Module (finrank)
 open MeasureTheory
-open scoped NNReal
+open scoped Matrix.Norms.Frobenius NNReal
 
 namespace Matrix
-
-open scoped Matrix.Norms.L2Operator in
-/-- The scoped `ℓ²` operator norm of a rectangular matrix is its largest singular value,
-with singular values indexed from zero and extended by zero. -/
-theorem l2OpNorm_eq_singularValues_zero {m n 𝕜 : Type*}
-    [Fintype m] [Fintype n] [DecidableEq n] [RCLike 𝕜] (A : Matrix m n 𝕜) :
-    ‖A‖ = A.toEuclideanLin.singularValues 0 := by
-  have hnorm : ‖A‖ = ‖A.toEuclideanLin.toContinuousLinearMap‖ := by
-    rw [Matrix.l2_opNorm_def, LinearEquiv.trans_apply]
-  exact hnorm.trans A.toEuclideanLin.norm_toContinuousLinearMap_eq_singularValues_zero
-
-open scoped Matrix.Norms.Frobenius
 
 variable {n 𝕜 : Type*} [Fintype n] [DecidableEq n] [RCLike 𝕜] {A B : Matrix n n 𝕜}
 
