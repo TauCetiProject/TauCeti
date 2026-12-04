@@ -63,14 +63,6 @@ namespace CategoryTheory.SpectralSequence
 
 variable {C : Type*} [Category* C] [Abelian C]
 
-/-- The differential of the page `2` of a cohomological spectral sequence goes from `(p, q)` to
-`(p', q') = (p + 2, q - 1)`. -/
-lemma rel_page_two {p q p' q' : ℤ} (hp : p + 2 = p') (hq : q = q' + 1) :
-    (ComplexShape.up' ((2, 1 - 2) : ℤ × ℤ)).Rel (p, q) (p', q') := by
-  subst hp hq
-  simp only [ComplexShape.up', Prod.mk_add_mk, Prod.mk.injEq]
-  lia
-
 variable {E : SpectralSequence C (fun r ↦ ComplexShape.up' ((r, 1 - r) : ℤ × ℤ)) 2}
   -- The page index proof is written out as `le_rfl`, as in `TwoColumns.lean`.
   (hE : ∀ pq : ℤ × ℤ, pq.2 ≠ 0 → pq.2 ≠ 1 → IsZero ((E.page 2 le_rfl).X pq))
@@ -178,7 +170,7 @@ theorem cokernelIsoPageThree_def :
 `n + 1`, the composite `E_2^{n+1,0} ↠ E_3^{n+1,0} ≅ F^{n+1} H^{n+1} ↪ H^{n+1}`. -/
 noncomputable def twoRowsToAbutment : (E.page 2 le_rfl).X (n + 1, 0) ⟶ (H (n + 1)).X :=
   E.pageXToNextPageX 2 3 (by lia) le_rfl (pq := (n + 1, 0)) (pq' := (n + 3, -1))
-      (ComplexShape.next_eq' _ (rel_page_two (by lia) (by lia)))
+      (ComplexShape.next_eq' _ (ComplexShape.up'_rel_two (by lia) (by lia)))
       ((hE _ (by simp only; lia) (by simp only; lia)).eq_of_tgt _ _) ≫
     (V.pageThreeIsoStep hE hn).hom ≫ (H (n + 1)).stepι (op (n + 1))
 
@@ -187,7 +179,7 @@ noncomputable def twoRowsToAbutment : (E.page 2 le_rfl).X (n + 1, 0) ⟶ (H (n +
 theorem twoRowsToAbutment_def :
     V.twoRowsToAbutment hE hn =
       E.pageXToNextPageX 2 3 (by lia) le_rfl (pq := (n + 1, 0)) (pq' := (n + 3, -1))
-          (ComplexShape.next_eq' _ (rel_page_two (by lia) (by lia)))
+          (ComplexShape.next_eq' _ (ComplexShape.up'_rel_two (by lia) (by lia)))
           ((hE _ (by simp only; lia) (by simp only; lia)).eq_of_tgt _ _) ≫
         (V.pageThreeIsoStep hE hn).hom ≫ (H (n + 1)).stepι (op (n + 1)) :=
   (rfl)
@@ -204,7 +196,7 @@ the composite `H^{n+1} ↠ H^{n+1} / F^{n+1} H^{n+1} ≅ E_3^{n,1} ↪ E_2^{n,1}
 noncomputable def twoRowsFromAbutment : (H (n + 1)).X ⟶ (E.page 2 le_rfl).X (n, 1) :=
   cokernel.π ((H (n + 1)).stepι (op (n + 1))) ≫ (V.cokernelIsoPageThree hE hn).hom ≫
     E.nextPageXToPageX 2 3 (by lia) le_rfl (pq₀ := (n - 2, 2)) (pq := (n, 1))
-      (ComplexShape.prev_eq' _ (rel_page_two (by lia) (by lia)))
+      (ComplexShape.prev_eq' _ (ComplexShape.up'_rel_two (by lia) (by lia)))
       ((hE _ (by simp only; lia) (by simp only; lia)).eq_of_src _ _)
 
 /-- `twoRowsFromAbutment` is the projection onto `H^{n+1} / F^{n+1} H^{n+1}` followed by
@@ -213,7 +205,7 @@ theorem twoRowsFromAbutment_def :
     V.twoRowsFromAbutment hE hn =
       cokernel.π ((H (n + 1)).stepι (op (n + 1))) ≫ (V.cokernelIsoPageThree hE hn).hom ≫
         E.nextPageXToPageX 2 3 (by lia) le_rfl (pq₀ := (n - 2, 2)) (pq := (n, 1))
-          (ComplexShape.prev_eq' _ (rel_page_two (by lia) (by lia)))
+          (ComplexShape.prev_eq' _ (ComplexShape.up'_rel_two (by lia) (by lia)))
           ((hE _ (by simp only; lia) (by simp only; lia)).eq_of_src _ _) :=
   (rfl)
 
@@ -240,13 +232,13 @@ theorem twoRows_exact :
       (V.twoRowsToAbutment hE hn) (V.twoRowsFromAbutment hE hn)
       ((E.page 2 le_rfl).d (n, 1) (n + 2, 0))).Exact := by
   have h₁ := E.exact_d_pageXToNextPageX 2 3 (by lia) le_rfl (pq := (n + 1, 0))
-    (pq' := (n + 3, -1)) (ComplexShape.next_eq' _ (rel_page_two (by lia) (by lia)))
+    (pq' := (n + 3, -1)) (ComplexShape.next_eq' _ (ComplexShape.up'_rel_two (by lia) (by lia)))
     ((hE _ (by simp only; lia) (by simp only; lia)).eq_of_tgt _ _)
-    (ComplexShape.prev_eq' _ (rel_page_two (p := n - 1) (q := 1) (by lia) (by lia)))
+    (ComplexShape.prev_eq' _ (ComplexShape.up'_rel_two (p := n - 1) (q := 1) (by lia) (by lia)))
   have h₃ := E.exact_nextPageXToPageX_d 2 3 (by lia) le_rfl (pq₀ := (n - 2, 2)) (pq := (n, 1))
-    (ComplexShape.prev_eq' _ (rel_page_two (by lia) (by lia)))
+    (ComplexShape.prev_eq' _ (ComplexShape.up'_rel_two (by lia) (by lia)))
     ((hE _ (by simp only; lia) (by simp only; lia)).eq_of_src _ _)
-    (ComplexShape.next_eq' _ (rel_page_two (p' := n + 2) (q' := 0) (by lia) (by lia)))
+    (ComplexShape.next_eq' _ (ComplexShape.up'_rel_two (p' := n + 2) (q' := 0) (by lia) (by lia)))
   exact ComposableArrows.exact_of_δ₀ (ComposableArrows.exact₂_mk _ (V.d_twoRowsToAbutment hE hn _)
     (ShortComplex.exact_of_eq_epi_comp_of_eq_comp_mono _ (𝟙 _) _ _ _ (Category.id_comp _).symm
       (V.twoRowsToAbutment_def hE hn) _ h₁))
