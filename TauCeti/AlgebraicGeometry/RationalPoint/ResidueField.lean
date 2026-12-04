@@ -25,7 +25,8 @@ More generally, the field-valued points with image `x` over `Spec k` correspond 
 * `AlgebraicGeometry.Scheme.exists_section_pullback_residueField`: the base change of `X` to the
   residue field `κ(x)` of a point `x` has a section over `Spec κ(x)`.
 * `AlgebraicGeometry.Scheme.residueFieldPointEquiv`: embeddings of `κ(x)` over `k` parameterize
-  the points lying over `x`.
+  the points lying over `x`. Its inverse is characterized by
+  `AlgebraicGeometry.Scheme.residueFieldPointEquiv_symm_eq_iff`.
 -/
 
 public section
@@ -85,7 +86,20 @@ with its spectrum map. -/
 theorem residueFieldPointEquiv_apply_val (x : X) (φ : X.residueField x →ₐ[k] L) :
     (X.residueFieldPointEquiv x φ).val.val =
       Spec.map (CommRingCat.ofHom φ.toRingHom) ≫ X.fromSpecResidueField x := by
-  unfold residueFieldPointEquiv
-  exact congrArg (· ≫ X.fromSpecResidueField x) (Spec.homEquivAlgHom_symm_apply_val φ)
+  rw [residueFieldPointEquiv, Equiv.trans_apply]
+  -- The forward function of `Equiv.ofBijective` composes with the residue-field map.
+  -- The two subtype projections discard the proofs that the composite lies over the base and x.
+  change (Spec.homEquivAlgHom.symm φ).val ≫ X.fromSpecResidueField x = _
+  rw [Spec.homEquivAlgHom_symm_apply_val]
+
+/-- The inverse sends a point over `x` to the embedding whose spectrum map induces that point. -/
+@[simp]
+theorem residueFieldPointEquiv_symm_eq_iff (x : X)
+    (p : {p : {p : Spec (.of L) ⟶ X // p ≫ (X ↘ Spec (.of k)) = Spec.algebraMap k L} //
+      p.val (IsLocalRing.closedPoint L) = x}) (φ : X.residueField x →ₐ[k] L) :
+    (X.residueFieldPointEquiv x).symm p = φ ↔
+      p.val.val = Spec.map (CommRingCat.ofHom φ.toRingHom) ≫ X.fromSpecResidueField x := by
+  rw [Equiv.symm_apply_eq, ← X.residueFieldPointEquiv_apply_val x φ]
+  exact ⟨fun h ↦ congrArg (fun q ↦ q.val.val) h, fun h ↦ Subtype.ext (Subtype.ext h)⟩
 
 end AlgebraicGeometry.Scheme
