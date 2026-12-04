@@ -50,12 +50,8 @@ theorem modelInterfaceArea_two (x : simplexTangent (Fin 2)) :
   have hdim : Module.finrank ℝ (simplexTangent (Fin 2)) = 1 := by
     rw [finrank_simplexTangent, Fintype.card_fin]
   rw [modelInterfaceArea_def, vadd_modelInterface_two, lintegral_singleton, Nat.sub_self,
-    euclideanHausdorffMeasure_zero_apply, encard_singleton, ENat.toENNReal_one, mul_one,
-    exp_neg_gaussianWeight_of_norm_eq rfl, hdim, gaussianPDFReal_def]
-  congr 1
-  beta_reduce
-  rw [Nat.cast_one, neg_div, Real.rpow_neg (by positivity), Real.sqrt_eq_rpow, NNReal.coe_one,
-    mul_one, sub_zero, neg_div, mul_one]
+    euclideanHausdorffMeasure_zero_apply, exp_neg_gaussianWeight_of_norm_eq rfl, hdim]
+  simp [gaussianPDFReal_def, Real.sqrt_eq_rpow, Real.rpow_neg Real.two_pi_pos.le, neg_div]
 
 /-- `A^m_01(t u) = φ(t)` along the unit vector `u = (e_0 − e_1)/√2`. -/
 example (t : ℝ) :

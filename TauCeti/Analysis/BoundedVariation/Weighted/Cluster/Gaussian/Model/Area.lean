@@ -38,7 +38,8 @@ is `P_γ(x + Ω^m) = Σ_{i<j} A^m_ij(x)` (`TauCeti.modelCluster_perimeter`).
 * `TauCeti.modelCluster_interface_ae_eq_vadd_modelInterface`: interface and closed face agree up
   to an `H^{q−2}`-null set;
 * `TauCeti.modelCluster_interfaceArea`, `TauCeti.modelCluster_perimeter`: the interface areas
-  and the total perimeter of the model cluster.
+  and the total perimeter of the model cluster;
+* `TauCeti.modelInterfaceArea_ne_top`: the model interface areas are finite.
 
 ## References
 
@@ -81,11 +82,6 @@ private theorem finrank_simplexTangent_fin_sub_one (q : ℕ) :
   rw [finrank_simplexTangent, Fintype.card_fin]
   omega
 
-private theorem two_le_finrank_simplexTangent_fin {q : ℕ} (hq : 3 ≤ q) :
-    2 ≤ finrank ℝ (simplexTangent (Fin q)) := by
-  rw [finrank_simplexTangent, Fintype.card_fin]
-  omega
-
 /-- **Simple ties lie on the essential boundary.** If `z` lies on the translated closed face
 `x + Σ^m_ij` of distinct labels and no third coordinate of `z - x` attains the maximum, then `z`
 lies on the essential boundary of the cell `x + Ω^m_i`: near `z` the cell is the open half-space
@@ -97,8 +93,7 @@ theorem mem_essentialBoundary_translatedModelCell_of_simpleTie {q : ℕ} {i j : 
   rw [mem_essentialBoundary_congr_of_eventuallyEq
       (translatedModelCell_eventuallyEq_halfSpace_of_simpleTie hij.symm hsimple),
     essentialBoundary_setOf_inner_lt (modelCellNormal_ne_zero hij.symm)]
-  rw [mem_vadd_modelInterface, mem_modelInterface] at hz
-  have h := hz.1
+  have h := val_sub_eq_of_mem_vadd_modelInterface hz
   simp only [Submodule.coe_sub, PiLp.sub_apply] at h
   simp only [mem_ofPred_eq, inner_modelCellNormal]
   linarith
@@ -113,7 +108,8 @@ theorem modelCluster_interface_ae_eq_vadd_modelInterface {q : ℕ} (hq : 3 ≤ q
       x +ᵥ modelInterface q i j := by
   set Ω := modelCluster (Nat.le_of_succ_le hq) x
   have hdim := finrank_simplexTangent_fin_sub_one q
-  have hn := two_le_finrank_simplexTangent_fin hq
+  have hn : 2 ≤ finrank ℝ (simplexTangent (Fin q)) :=
+    two_le_finrank_simplexTangent (by rwa [Fintype.card_fin])
   -- Off an `H^{q−2}`-null set, essential boundary points of a cell lie on its reduced boundary.
   have hred (k : Fin q) : ∀ᵐ z ∂μHE[q - 2],
       z ∈ essentialBoundary volume (translatedModelCell x k) →
@@ -136,9 +132,7 @@ theorem modelCluster_interface_ae_eq_vadd_modelInterface {q : ℕ} (hq : 3 ≤ q
         ((isClosed_modelInterface q i j).vadd x).measurableSet,
       ae_restrict_of_ae (hred i), ae_restrict_of_ae (hred j)] with z hsimple hz hi hj
     have hzji : z ∈ x +ᵥ modelInterface q j i := by rwa [modelInterface_comm]
-    have hval : (z - x).val i = (z - x).val j := by
-      rw [mem_vadd_modelInterface, mem_modelInterface] at hz
-      simpa only [Submodule.coe_sub, PiLp.sub_apply] using hz.1
+    have hval := val_sub_eq_of_mem_vadd_modelInterface hz
     have hsimple' : ∀ k, k ≠ j → k ≠ i → (z - x).val k < (z - x).val j := fun k hkj hki =>
       hval ▸ hsimple k hki hkj
     rw [Cluster.mem_interface, modelCluster_cell, modelCluster_cell]
@@ -163,9 +157,19 @@ areas: `P_γ(x + Ω^m) = Σ_{i<j} A^m_ij(x)`, for `3 ≤ q`. -/
 theorem modelCluster_perimeter {q : ℕ} (hq : 3 ≤ q) (x : simplexTangent (Fin q)) :
     (modelCluster (Nat.le_of_succ_le hq) x).perimeter =
       ∑ i, ∑ j ∈ Finset.Ioi i, modelInterfaceArea q i j x := by
-  have hn := two_le_finrank_simplexTangent_fin hq
+  have hn : 2 ≤ finrank ℝ (simplexTangent (Fin q)) :=
+    two_le_finrank_simplexTangent (by rwa [Fintype.card_fin])
   rw [Cluster.perimeter_eq_sum_interfaceArea contDiff_gaussianWeight hn]
   refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j hj => ?_
   exact modelCluster_interfaceArea hq x (Finset.mem_Ioi.1 hj).ne
+
+/-- For `3 ≤ q` and distinct labels, the model interface area is finite: it is an interface area
+of the model cluster, which has finite perimeter. -/
+theorem modelInterfaceArea_ne_top {q : ℕ} (hq : 3 ≤ q) (x : simplexTangent (Fin q))
+    {i j : Fin q} (hij : i ≠ j) : modelInterfaceArea q i j x ≠ ∞ := by
+  have hn : 2 ≤ finrank ℝ (simplexTangent (Fin q)) :=
+    two_le_finrank_simplexTangent (by rwa [Fintype.card_fin])
+  rw [← modelCluster_interfaceArea hq x hij]
+  exact (modelCluster (Nat.le_of_succ_le hq) x).interfaceArea_ne_top contDiff_gaussianWeight hn hij
 
 end TauCeti
