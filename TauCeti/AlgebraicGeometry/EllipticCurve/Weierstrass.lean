@@ -18,7 +18,8 @@ Facts about the invariants of an elliptic curve, complementing
   with `Δ ≠ 0`
   has `a₁ ≠ 0` or `a₃ ≠ 0`;
 * `WeierstrassCurve.twoTorsionPolynomial_toPoly_ne_zero_of_Δ_ne_zero`: a curve with `Δ ≠ 0` has
-  a nonzero two-division cubic, in every characteristic;
+  a nonzero two-division cubic, in every characteristic, so that
+  `WeierstrassCurve.mem_roots_twoTorsionPolynomial_iff` identifies its roots with its zeros;
 * `WeierstrassCurve.Δ_eq_of_c₄_eq_of_c₆_eq`: two equations with the same `c`-invariants have the
   same discriminant, wherever `1728` is a regular element, by `WeierstrassCurve.c_relation`;
 * `WeierstrassCurve.Δ_eq_invOf_mul` and `WeierstrassCurve.adjoin_c₄_c₆_Δ_eq`: when `1728` is
@@ -127,6 +128,13 @@ theorem twoTorsionPolynomial_toPoly_ne_zero_of_Δ_ne_zero (hΔ : E.Δ ≠ 0) :
   rw [Δ]
   linear_combination (-E.b₂ * E.b₈) * hb₂ + (-4 * E.b₄ ^ 2) * hb₄ +
     (-27 * E.b₆ + 9 * E.b₂ * E.b₄) * hb₆
+
+/-- **The roots of the two-division cubic are its zeros**, for a curve with nonzero discriminant
+over a domain: the cubic is then a nonzero polynomial, so its multiset of roots contains exactly
+the `x` with `4x³ + b₂x² + 2b₄x + b₆ = 0`. -/
+theorem mem_roots_twoTorsionPolynomial_iff [IsDomain R] (hΔ : E.Δ ≠ 0) {x : R} :
+    x ∈ E.twoTorsionPolynomial.roots ↔ E.twoTorsionPolynomial.toPoly.IsRoot x := by
+  rw [Cubic.roots, Polynomial.mem_roots (E.twoTorsionPolynomial_toPoly_ne_zero_of_Δ_ne_zero hΔ)]
 
 section
 
