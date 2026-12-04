@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Homology.ExactSequence
 public import TauCeti.Algebra.Homology.SpectralSequence.Convergence.Basic
 public import TauCeti.Algebra.Homology.SpectralSequence.Degeneration
+public import TauCeti.Algebra.Homology.SpectralSequence.NextPage
 public import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 public import TauCeti.CategoryTheory.Filtration.Concentrated
 
@@ -19,9 +20,9 @@ outside the rows `q = 0` and `q = 1`. A differential of the page `r ≥ 3` chang
 `r - 1 ≥ 2`, so one of its ends lies outside the two rows: `E` degenerates at the page `3`
 (`CategoryTheory.SpectralSequence.degeneratesAt_three_of_twoRows`). Only `d_2` can be nonzero,
 and the page `3` is its homology: `E_3^{p,0}` is the cokernel of `d_2 : E_2^{p-2,1} ⟶ E_2^{p,0}`
-and `E_3^{p,1}` the kernel of `d_2 : E_2^{p,1} ⟶ E_2^{p+2,0}`. More generally, at any position
-`(p, q)` of the page `2` whose outgoing (resp. incoming) differential `d_2` has a zero end, the
-page `3` is a quotient (resp. a subobject) of the page `2`.
+and `E_3^{p,1}` the kernel of `d_2 : E_2^{p,1} ⟶ E_2^{p+2,0}`
+(`CategoryTheory.SpectralSequence.pageXToNextPageX` and
+`CategoryTheory.SpectralSequence.nextPageXToPageX`).
 
 If `E` converges in degree `n + 1` to a filtered object `H (n + 1)`, with the cohomological
 bidegree assignment, the graded pieces `gr^p H^{n+1}` vanish for `p ∉ {n, n + 1}`, so the
@@ -33,12 +34,6 @@ filtration is `H^{n+1} = F^n ⊇ F^{n+1} ⊇ F^{n+2} = 0`, with `F^{n+1} ≅ E_3
 
 ## Main declarations
 
-* `CategoryTheory.SpectralSequence.pageTwoToPageThree`: the quotient map `E_2^{p,q} ↠ E_3^{p,q}`
-  when `E_2^{p+2,q-1} = 0`, with `E_2^{p-2,q+1} ⟶ E_2^{p,q} ↠ E_3^{p,q}` exact
-  (`CategoryTheory.SpectralSequence.exact_d_pageTwoToPageThree`).
-* `CategoryTheory.SpectralSequence.pageThreeToPageTwo`: the inclusion `E_3^{p,q} ↪ E_2^{p,q}`
-  when `E_2^{p-2,q+1} = 0`, with `E_3^{p,q} ↪ E_2^{p,q} ⟶ E_2^{p+2,q-1}` exact
-  (`CategoryTheory.SpectralSequence.exact_pageThreeToPageTwo_d`).
 * `CategoryTheory.SpectralSequence.Convergence.step_eq_top_of_twoRows`,
   `CategoryTheory.SpectralSequence.Convergence.step_add_two_eq_bot_of_twoRows`: the abutment
   filtration in degree `n + 1` is `H^{n+1} = F^n ⊇ F^{n+1} ⊇ F^{n+2} = 0`.
@@ -68,75 +63,13 @@ namespace CategoryTheory.SpectralSequence
 
 variable {C : Type*} [Category* C] [Abelian C]
 
-/-- The differential of the page `2` goes from `(p, q)` to `(p + 2, q - 1)`. -/
-private lemma rel_page_two {p q p' q' : ℤ} (hp : p + 2 = p') (hq : q = q' + 1) :
+/-- The differential of the page `2` of a cohomological spectral sequence goes from `(p, q)` to
+`(p', q') = (p + 2, q - 1)`. -/
+lemma rel_page_two {p q p' q' : ℤ} (hp : p + 2 = p') (hq : q = q' + 1) :
     (ComplexShape.up' ((2, 1 - 2) : ℤ × ℤ)).Rel (p, q) (p', q') := by
   subst hp hq
   simp only [ComplexShape.up', Prod.mk_add_mk, Prod.mk.injEq]
   lia
-
-section
-
-variable (E : SpectralSequence C (fun r ↦ ComplexShape.up' ((r, 1 - r) : ℤ × ℤ)) 2)
-
-/-- **The quotient map `E_2 ↠ E_3`.** If the object of the page `2` at `(p + 2, q - 1)` vanishes,
-the differential out of `(p, q)` is zero, so the homology at `(p, q)` is the cokernel of the
-differential into it; this is the quotient map `E_2^{p,q} ↠ E_3^{p,q}`. -/
-noncomputable def pageTwoToPageThree (p q : ℤ) (h : IsZero ((E.page 2 le_rfl).X (p + 2, q - 1))) :
-    (E.page 2 le_rfl).X (p, q) ⟶ (E.page 3).X (p, q) :=
-  (E.page 2 le_rfl).pOpcycles (p, q) ≫
-    ((E.page 2 le_rfl).isoHomologyι (p, q) (p + 2, q - 1)
-      (ComplexShape.next_eq' _ (rel_page_two rfl (by lia))) (h.eq_of_tgt _ _)).inv ≫
-    (E.iso 2 3 (p, q)).hom
-
-instance epi_pageTwoToPageThree (p q : ℤ) (h : IsZero ((E.page 2 le_rfl).X (p + 2, q - 1))) :
-    Epi (E.pageTwoToPageThree p q h) := by
-  unfold pageTwoToPageThree
-  infer_instance
-
-/-- `d_2 : E_2^{p-2,q+1} ⟶ E_2^{p,q}` followed by `E_2^{p,q} ↠ E_3^{p,q}` is exact. The source
-`pq = (p - 2, q + 1)` of the differential is given through the relation `hpq` of the page `2`. -/
-lemma exact_d_pageTwoToPageThree {pq : ℤ × ℤ} {p q : ℤ}
-    (hpq : (ComplexShape.up' ((2, 1 - 2) : ℤ × ℤ)).Rel pq (p, q))
-    (h : IsZero ((E.page 2 le_rfl).X (p + 2, q - 1))) :
-    (ShortComplex.mk ((E.page 2 le_rfl).d pq (p, q)) (E.pageTwoToPageThree p q h)
-      (by simp [pageTwoToPageThree])).Exact :=
-  ShortComplex.exact_of_eq_epi_comp_of_eq_comp_mono _ (𝟙 _) _ _ _ (Category.id_comp _).symm rfl _
-    (ShortComplex.exact_of_g_is_cokernel
-      (ShortComplex.mk ((E.page 2 le_rfl).d pq (p, q)) ((E.page 2 le_rfl).pOpcycles (p, q))
-        (by simp))
-      ((E.page 2 le_rfl).opcyclesIsCokernel pq (p, q) (ComplexShape.prev_eq' _ hpq)))
-
-/-- **The inclusion `E_3 ↪ E_2`.** If the object of the page `2` at `(p - 2, q + 1)` vanishes,
-the differential into `(p, q)` is zero, so the homology at `(p, q)` is the kernel of the
-differential out of it; this is the inclusion `E_3^{p,q} ↪ E_2^{p,q}`. -/
-noncomputable def pageThreeToPageTwo (p q : ℤ) (h : IsZero ((E.page 2 le_rfl).X (p - 2, q + 1))) :
-    (E.page 3).X (p, q) ⟶ (E.page 2 le_rfl).X (p, q) :=
-  (E.iso 2 3 (p, q)).inv ≫
-    ((E.page 2 le_rfl).isoHomologyπ (p - 2, q + 1) (p, q)
-      (ComplexShape.prev_eq' _ (rel_page_two (by lia) rfl)) (h.eq_of_src _ _)).inv ≫
-    (E.page 2 le_rfl).iCycles (p, q)
-
-instance mono_pageThreeToPageTwo (p q : ℤ) (h : IsZero ((E.page 2 le_rfl).X (p - 2, q + 1))) :
-    Mono (E.pageThreeToPageTwo p q h) := by
-  unfold pageThreeToPageTwo
-  infer_instance
-
-/-- `E_3^{p,q} ↪ E_2^{p,q}` followed by `d_2 : E_2^{p,q} ⟶ E_2^{p+2,q-1}` is exact. The target
-`pq = (p + 2, q - 1)` of the differential is given through the relation `hpq` of the page `2`. -/
-lemma exact_pageThreeToPageTwo_d {p q : ℤ} {pq : ℤ × ℤ}
-    (hpq : (ComplexShape.up' ((2, 1 - 2) : ℤ × ℤ)).Rel (p, q) pq)
-    (h : IsZero ((E.page 2 le_rfl).X (p - 2, q + 1))) :
-    (ShortComplex.mk (E.pageThreeToPageTwo p q h) ((E.page 2 le_rfl).d (p, q) pq)
-      (by simp [pageThreeToPageTwo])).Exact :=
-  ShortComplex.exact_of_eq_epi_comp_of_eq_comp_mono _ _ _ _ (𝟙 _) (Category.assoc _ _ _).symm
-    (Category.comp_id _).symm _
-    (ShortComplex.exact_of_f_is_kernel
-      (ShortComplex.mk ((E.page 2 le_rfl).iCycles (p, q)) ((E.page 2 le_rfl).d (p, q) pq)
-        (by simp))
-      ((E.page 2 le_rfl).cyclesIsKernel (p, q) pq (ComplexShape.next_eq' _ hpq)))
-
-end
 
 variable {E : SpectralSequence C (fun r ↦ ComplexShape.up' ((r, 1 - r) : ℤ × ℤ)) 2}
   -- The page index proof is written out as `le_rfl`, as in `TwoColumns.lean`.
@@ -200,30 +133,58 @@ noncomputable def cokernelIsoPageThree :
 /-- **The edge map from the bottom row.** In a two-row spectral sequence converging in degree
 `n + 1`, the composite `E_2^{n+1,0} ↠ E_3^{n+1,0} ≅ F^{n+1} H^{n+1} ↪ H^{n+1}`. -/
 noncomputable def twoRowsToAbutment : (E.page 2 le_rfl).X (n + 1, 0) ⟶ (H (n + 1)).X :=
-  E.pageTwoToPageThree (n + 1) 0 (hE _ (by simp only; lia) (by simp only; lia)) ≫
+  E.pageXToNextPageX 2 3 (by lia) le_rfl (pq := (n + 1, 0)) (pq' := (n + 3, -1))
+      (ComplexShape.next_eq' _ (rel_page_two (by lia) (by lia)))
+      ((hE _ (by simp only; lia) (by simp only; lia)).eq_of_tgt _ _) ≫
     (V.pageThreeIsoStep hE hn).hom ≫ (H (n + 1)).stepι (op (n + 1))
 
-/-- `twoRowsToAbutment` is `pageTwoToPageThree` followed by `pageThreeIsoStep` and the inclusion
-of the step `F^{n+1} H^{n+1}`. -/
+/-- `twoRowsToAbutment` is `pageXToNextPageX` from the page `2` to the page `3`, followed by
+`pageThreeIsoStep` and the inclusion of the step `F^{n+1} H^{n+1}`. -/
 theorem twoRowsToAbutment_def :
     V.twoRowsToAbutment hE hn =
-      E.pageTwoToPageThree (n + 1) 0 (hE _ (by simp only; lia) (by simp only; lia)) ≫
+      E.pageXToNextPageX 2 3 (by lia) le_rfl (pq := (n + 1, 0)) (pq' := (n + 3, -1))
+          (ComplexShape.next_eq' _ (rel_page_two (by lia) (by lia)))
+          ((hE _ (by simp only; lia) (by simp only; lia)).eq_of_tgt _ _) ≫
         (V.pageThreeIsoStep hE hn).hom ≫ (H (n + 1)).stepι (op (n + 1)) :=
   (rfl)
+
+/-- A differential of the page `2` arriving at `(n + 1, 0)`, followed by `twoRowsToAbutment`, is
+zero. -/
+@[reassoc (attr := simp)]
+lemma d_twoRowsToAbutment (pq : ℤ × ℤ) :
+    (E.page 2 le_rfl).d pq (n + 1, 0) ≫ V.twoRowsToAbutment hE hn = 0 := by
+  simp [twoRowsToAbutment_def]
 
 /-- **The edge map to the top row.** In a two-row spectral sequence converging in degree `n + 1`,
 the composite `H^{n+1} ↠ H^{n+1} / F^{n+1} H^{n+1} ≅ E_3^{n,1} ↪ E_2^{n,1}`. -/
 noncomputable def twoRowsFromAbutment : (H (n + 1)).X ⟶ (E.page 2 le_rfl).X (n, 1) :=
   cokernel.π ((H (n + 1)).stepι (op (n + 1))) ≫ (V.cokernelIsoPageThree hE hn).hom ≫
-    E.pageThreeToPageTwo n 1 (hE _ (by simp only; lia) (by simp only; lia))
+    E.nextPageXToPageX 2 3 (by lia) le_rfl (pq₀ := (n - 2, 2)) (pq := (n, 1))
+      (ComplexShape.prev_eq' _ (rel_page_two (by lia) (by lia)))
+      ((hE _ (by simp only; lia) (by simp only; lia)).eq_of_src _ _)
 
 /-- `twoRowsFromAbutment` is the projection onto `H^{n+1} / F^{n+1} H^{n+1}` followed by
-`cokernelIsoPageThree` and `pageThreeToPageTwo`. -/
+`cokernelIsoPageThree` and `nextPageXToPageX` from the page `3` to the page `2`. -/
 theorem twoRowsFromAbutment_def :
     V.twoRowsFromAbutment hE hn =
       cokernel.π ((H (n + 1)).stepι (op (n + 1))) ≫ (V.cokernelIsoPageThree hE hn).hom ≫
-        E.pageThreeToPageTwo n 1 (hE _ (by simp only; lia) (by simp only; lia)) :=
+        E.nextPageXToPageX 2 3 (by lia) le_rfl (pq₀ := (n - 2, 2)) (pq := (n, 1))
+          (ComplexShape.prev_eq' _ (rel_page_two (by lia) (by lia)))
+          ((hE _ (by simp only; lia) (by simp only; lia)).eq_of_src _ _) :=
   (rfl)
+
+/-- `twoRowsToAbutment` followed by `twoRowsFromAbutment` is zero. -/
+@[reassoc (attr := simp)]
+lemma twoRowsToAbutment_twoRowsFromAbutment :
+    V.twoRowsToAbutment hE hn ≫ V.twoRowsFromAbutment hE hn = 0 := by
+  simp [twoRowsToAbutment_def, twoRowsFromAbutment_def]
+
+/-- `twoRowsFromAbutment`, followed by a differential of the page `2` leaving `(n, 1)`, is
+zero. -/
+@[reassoc (attr := simp)]
+lemma twoRowsFromAbutment_d (pq : ℤ × ℤ) :
+    V.twoRowsFromAbutment hE hn ≫ (E.page 2 le_rfl).d (n, 1) pq = 0 := by
+  simp [twoRowsFromAbutment_def]
 
 /-- **Two rows.** In a cohomological spectral sequence whose page `2` vanishes outside the rows
 `0` and `1`, converging in degree `n + 1`, the sequence
@@ -234,23 +195,26 @@ theorem twoRows_exact :
     (ComposableArrows.mk₄ ((E.page 2 le_rfl).d (n - 1, 1) (n + 1, 0))
       (V.twoRowsToAbutment hE hn) (V.twoRowsFromAbutment hE hn)
       ((E.page 2 le_rfl).d (n, 1) (n + 2, 0))).Exact := by
-  have h₁ := E.exact_d_pageTwoToPageThree (pq := (n - 1, 1)) (p := n + 1) (q := 0)
-    (rel_page_two (by lia) rfl) (hE _ (by simp only; lia) (by simp only; lia))
-  have h₃ := E.exact_pageThreeToPageTwo_d (p := n) (q := 1) (pq := (n + 2, 0))
-    (rel_page_two rfl rfl) (hE _ (by simp only; lia) (by simp only; lia))
-  refine ComposableArrows.exact_of_δ₀ (ComposableArrows.exact₂_mk _ ?_
+  have h₁ := E.exact_d_pageXToNextPageX 2 3 (by lia) le_rfl (pq := (n + 1, 0))
+    (pq' := (n + 3, -1)) (ComplexShape.next_eq' _ (rel_page_two (by lia) (by lia)))
+    ((hE _ (by simp only; lia) (by simp only; lia)).eq_of_tgt _ _)
+    (ComplexShape.prev_eq' _ (rel_page_two (p := n - 1) (q := 1) (by lia) (by lia)))
+  have h₃ := E.exact_nextPageXToPageX_d 2 3 (by lia) le_rfl (pq₀ := (n - 2, 2)) (pq := (n, 1))
+    (ComplexShape.prev_eq' _ (rel_page_two (by lia) (by lia)))
+    ((hE _ (by simp only; lia) (by simp only; lia)).eq_of_src _ _)
+    (ComplexShape.next_eq' _ (rel_page_two (p' := n + 2) (q' := 0) (by lia) (by lia)))
+  exact ComposableArrows.exact_of_δ₀ (ComposableArrows.exact₂_mk _ (V.d_twoRowsToAbutment hE hn _)
     (ShortComplex.exact_of_eq_epi_comp_of_eq_comp_mono _ (𝟙 _) _ _ _ (Category.id_comp _).symm
       (V.twoRowsToAbutment_def hE hn) _ h₁))
-    (ComposableArrows.exact_of_δ₀ (ComposableArrows.exact₂_mk _ ?_
+    (ComposableArrows.exact_of_δ₀ (ComposableArrows.exact₂_mk _
+      (V.twoRowsToAbutment_twoRowsFromAbutment hE hn)
       (ShortComplex.exact_of_eq_epi_comp_of_eq_comp_mono _ _ _ _ _
         ((V.twoRowsToAbutment_def hE hn).trans (Category.assoc _ _ _).symm)
         (V.twoRowsFromAbutment_def hE hn) _ (ShortComplex.cokernelSequence_exact _)))
-      (ComposableArrows.exact₂_mk _ ?_
+      (ComposableArrows.exact₂_mk _ (V.twoRowsFromAbutment_d hE hn _)
         (ShortComplex.exact_of_eq_epi_comp_of_eq_comp_mono _ _ _ _ (𝟙 _)
           ((V.twoRowsFromAbutment_def hE hn).trans (Category.assoc _ _ _).symm)
           (Category.comp_id _).symm _ h₃)))
-  all_goals simp [twoRowsToAbutment_def, twoRowsFromAbutment_def, pageTwoToPageThree,
-    pageThreeToPageTwo]
 
 end Convergence
 

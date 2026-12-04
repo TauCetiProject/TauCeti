@@ -261,8 +261,10 @@ lemma degeneratesAt_three_of_twoRows (q₀ : ℤ)
 /-- **Degeneration with two rows.** If the page `2` of a cohomological spectral sequence vanishes
 outside the rows `q₀` and `q₀ + 1`, and its differentials from the row `q₀ + 1` to the row `q₀`
 vanish, then the spectral sequence degenerates at the page `2`: the other differentials of the
-page `2` have an end outside the two rows, and the later pages are handled by
-`CategoryTheory.SpectralSequence.degeneratesAt_three_of_twoRows`. -/
+page `2` have an end outside the two rows, and a differential of a page `r ≥ 3` changes the row
+by `r - 1 ≥ 2`. Without the condition on the differentials of the page `2`, the spectral sequence
+still degenerates at the page `3`
+(`CategoryTheory.SpectralSequence.degeneratesAt_three_of_twoRows`). -/
 lemma degeneratesAt_two_of_isZero_of_d_eq_zero (q₀ : ℤ)
     (h : ∀ pq : ℤ × ℤ, pq.2 ≠ q₀ → pq.2 ≠ q₀ + 1 → IsZero ((E.page 2).X pq))
     (hd : ∀ p : ℤ, (E.page 2).d (p, q₀ + 1) (p + 2, q₀) = 0) : E.DegeneratesAt 2 := by
