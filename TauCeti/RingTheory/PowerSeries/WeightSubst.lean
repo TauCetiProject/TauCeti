@@ -55,6 +55,7 @@ weights must be distinct: a repeated weight merges two factors.
 * `PowerSeries.coeff_weightSubst`: the coefficient of `X ^ n` of `F(T ^ m X)` is `F_n T ^ (n m)`.
 * `PowerSeries.weightSubst_add`, `PowerSeries.prod_weightSubst_add`: substituting `T ^ k X` into
   `F(T ^ m X)` gives `F(T ^ (m + k) X)`, also for finite products.
+* `PowerSeries.map_weightSubst`: the substitution is natural in the coefficient ring.
 * `PowerSeries.coeff_coeff_prod_weightSubst_eq_zero_of_lt_mul`: in a product of substitutions of
   weights at least `c`, the coefficient of `X ^ a T ^ e` vanishes for `e < a c`.
 * `PowerSeries.eq_one_of_prod_weightSubst_eq_one`, `PowerSeries.eq_of_prod_weightSubst_eq`:
@@ -130,6 +131,15 @@ theorem prod_weightSubst_add {ι : Type*} (s : Finset ι) (w : ι → ℤ) (k : 
     ∏ i ∈ s, weightSubst (w i + k) (Q i) = rescale (T k) (∏ i ∈ s, weightSubst (w i) (Q i)) := by
   rw [map_prod]
   exact prod_congr rfl fun i _ ↦ weightSubst_add (w i) k (Q i)
+
+/-- The substitution of weight `m` is natural in the coefficient ring: mapping the Laurent
+coefficients of `F(T ^ m X)` along `f : S →+* S'` gives `(map f F)(T ^ m X)`. -/
+@[simp]
+theorem map_weightSubst {S' : Type*} [CommSemiring S'] (f : S →+* S') (m : ℤ) (F : S⟦X⟧) :
+    map (AddMonoidAlgebra.mapRingHom ℤ f) (weightSubst m F) = weightSubst m (map f F) := by
+  ext n
+  simp only [coeff_map, coeff_weightSubst, ← single_eq_C_mul_T,
+    AddMonoidAlgebra.mapRingHom_single]
 
 /-- **Slope bound.** In a finite product of substitutions `Q_i(T ^ (w i) X)` of weights at least
 `c`, the coefficient of `X ^ a T ^ e` vanishes for `e < a c`. -/
