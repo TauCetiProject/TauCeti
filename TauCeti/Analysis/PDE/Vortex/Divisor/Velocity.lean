@@ -117,9 +117,9 @@ coefficients `c`. -/
 theorem isDivisorVariation_fderiv_normalizedVortex (c v : Fin m → ℂ) :
     IsDivisorVariation (normalizedVortex c) (fun w ↦ fderiv ℝ (fun c' ↦ normalizedVortex c' w) c v)
       ((Sym.coeffEquiv ℂ m).symm c : Multiset ℂ) ((degreeLTEquiv ℂ m).symm v) := by
-  refine isDivisorVariation_fderiv_of_sectionValue_eq_mul (H := normalizedVortexUnit)
-    (differentiableAt_normalizedVortex_apply c) (contDiff_normalizedVortexUnit.of_le (by simp))
-    (normalizedVortexUnit_ne_zero c) sectionValue_normalizedVortex
+  refine isDivisorVariation_fderiv_of_sectionValue_eq_mul (H := normalizedVortexFactor)
+    (differentiableAt_normalizedVortex_apply c) (contDiff_normalizedVortexFactor.of_le (by simp))
+    (normalizedVortexFactor_ne_zero c) sectionValue_normalizedVortex
     (fun w ↦ ((hasFDerivAt_eval_monicOfCoeff c w).restrictScalars ℝ).differentiableAt)
     (fun w ↦ ?_) ?_
   · rw [((hasFDerivAt_eval_monicOfCoeff c w).restrictScalars ℝ).fderiv,

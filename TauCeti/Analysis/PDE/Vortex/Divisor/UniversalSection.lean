@@ -28,7 +28,7 @@ of `D`.
 The section of `y_c` is `g_c e^(u_c) P_c`, for the unitary end-normalizing gauge `g_c`
 (`TauCeti.Vortex.polynomialGauge`) and the real amplitude `u_c`
 (`TauCeti.Vortex.sectionValue_normalizedVortex`, with the nowhere vanishing factor
-`TauCeti.Vortex.normalizedVortexUnit`), so the universal vortex section is
+`TauCeti.Vortex.normalizedVortexFactor`), so the universal vortex section is
 a nowhere vanishing multiple of the universal section `(c, w) ↦ P_c(w)`
 (`TauCeti.Vortex.exists_universalVortexSection_eq_mul`), the canonical section of the universal
 divisor (`TauCeti.Polynomial.universalSection`). Hence:
@@ -40,7 +40,7 @@ divisor (`TauCeti.Polynomial.universalSection`). Hence:
   fibre over `c` it counts the zeros of `y_c` in that disc with multiplicity
   (`TauCeti.Vortex.zeroCharge_universalVortexSection_eq_card_filter_roots`), and it vanishes with
   multiplicity one along the universal divisor
-  (`TauCeti.Vortex.zeroCharge_universalVortexSection_add_single_zero`);
+  (`TauCeti.Vortex.zeroCharge_universalVortexSection_eq_one`);
 * it has the same zero class as the universal section
   (`TauCeti.Vortex.zeroClass_universalVortexSection`), the relative Euler class of the section in
   the cohomology of `ℂᵐ × ℂ` relative to the complement of the universal divisor.
@@ -104,8 +104,8 @@ both continuous in `(c, w)`. -/
 theorem exists_universalVortexSection_eq_mul :
     ∃ u : C((Fin m → ℂ) × ℂ, ℂ), (∀ p, u p ≠ 0) ∧
       universalVortexSection m = u * universalSection ℂ m :=
-  ⟨⟨fun p ↦ normalizedVortexUnit p.1 p.2, contDiff_normalizedVortexUnit.continuous⟩,
-    fun p ↦ normalizedVortexUnit_ne_zero p.1 p.2, by
+  ⟨⟨fun p ↦ normalizedVortexFactor p.1 p.2, contDiff_normalizedVortexFactor.continuous⟩,
+    fun p ↦ normalizedVortexFactor_ne_zero p.1 p.2, by
       ext ⟨c, w⟩
       simpa using sectionValue_normalizedVortex c w⟩
 
@@ -149,13 +149,13 @@ theorem zeroCharge_universalVortexSection_eq_card_filter_roots {σ : C(𝔻, (Fi
 /-- **The universal vortex section vanishes to order one on the universal divisor.** At a zero
 `(c, w)` of the universal vortex section, `m ≥ 1`, the disc `z ↦ (c + ρ z e₀, w)` moving the
 constant coefficient, `ρ ≠ 0`, has zero charge one. -/
-theorem zeroCharge_universalVortexSection_add_single_zero {n : ℕ}
+theorem zeroCharge_universalVortexSection_eq_one {n : ℕ}
     {σ : C(𝔻, (Fin (n + 1) → ℂ) × ℂ)} {c : Fin (n + 1) → ℂ} {w : ℂ}
     (h : universalVortexSection (n + 1) (c, w) = 0) {ρ : ℂ} (hρ : ρ ≠ 0)
     (hσ : ∀ z : 𝔻, σ z = (c + Pi.single 0 (ρ * z), w)) :
     (universalVortexSection (n + 1)).zeroCharge σ = 1 := by
   rw [universalVortexSection_eq_zero_iff, ← universalSection_eq_zero_iff] at h
-  rw [zeroCharge_universalVortexSection, zeroCharge_universalSection_add_single_zero h hρ hσ]
+  rw [zeroCharge_universalVortexSection, zeroCharge_universalSection_eq_one h hρ hσ]
 
 /-- **The universal vortex section has the zero class of the universal section.** Relative to the
 complement of any set `Z` containing the universal divisor, the zero classes of the universal

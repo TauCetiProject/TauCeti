@@ -31,8 +31,8 @@ solution. This file proves that the vortex fields form a smooth family of smooth
   `g_c` (`TauCeti.Vortex.polynomialGauge`), whose section has the fixed winding phase `(z / |z|)ᵐ`
   outside a disc (`TauCeti.Vortex.contDiff_normalizedVortex_uncurry`);
 * the section of `y_c` is `g_c e^(u₀ + w_c) P_c` (`TauCeti.Vortex.sectionValue_normalizedVortex`),
-  a nowhere vanishing factor (`TauCeti.Vortex.normalizedVortexUnit`), jointly smooth in `c` and
-  `z` (`TauCeti.Vortex.contDiff_normalizedVortexUnit`), times the polynomial `P_c`.
+  a nowhere vanishing factor (`TauCeti.Vortex.normalizedVortexFactor`), jointly smooth in `c` and
+  `z` (`TauCeti.Vortex.contDiff_normalizedVortexFactor`), times the polynomial `P_c`.
 
 In particular all mixed derivatives of the vortex fields in the symmetric coordinates `c` and in
 the point `z` exist and are continuous, over the whole divisor space, collisions included. These
@@ -123,33 +123,33 @@ the polynomial gauge `g_c` (`TauCeti.Vortex.polynomialGauge`) times the exponent
 amplitude `u_c`, the background amplitude of `P_c = monicOfCoeff c` plus the reduced solution. The
 section of the normalized vortex `y_c` is this factor times `P_c`
 (`TauCeti.Vortex.sectionValue_normalizedVortex`). -/
-def normalizedVortexUnit (c : Fin m → ℂ) (w : ℂ) : ℂ :=
+def normalizedVortexFactor (c : Fin m → ℂ) (w : ℂ) : ℂ :=
   (polynomialGauge c w : ℂ) * (Real.exp (backgroundAmplitude (monicOfCoeff c).eval w +
     reducedSolution (monicOfCoeff c) w) : ℂ)
 
-theorem normalizedVortexUnit_def (c : Fin m → ℂ) (w : ℂ) :
-    normalizedVortexUnit c w = (polynomialGauge c w : ℂ) *
+theorem normalizedVortexFactor_def (c : Fin m → ℂ) (w : ℂ) :
+    normalizedVortexFactor c w = (polynomialGauge c w : ℂ) *
       (Real.exp (backgroundAmplitude (monicOfCoeff c).eval w +
         reducedSolution (monicOfCoeff c) w) : ℂ) :=
   (rfl)
 
 /-- The unit factor of the normalized vortex section vanishes nowhere. -/
-theorem normalizedVortexUnit_ne_zero (c : Fin m → ℂ) (w : ℂ) : normalizedVortexUnit c w ≠ 0 :=
+theorem normalizedVortexFactor_ne_zero (c : Fin m → ℂ) (w : ℂ) : normalizedVortexFactor c w ≠ 0 :=
   mul_ne_zero (Circle.coe_ne_zero _) (ofReal_ne_zero.2 (Real.exp_pos _).ne')
 
 /-- The unit factor of the normalized vortex section is jointly smooth in the divisor and the
 point. -/
-theorem contDiff_normalizedVortexUnit :
-    ContDiff ℝ ∞ fun p : (Fin m → ℂ) × ℂ ↦ normalizedVortexUnit p.1 p.2 :=
+theorem contDiff_normalizedVortexFactor :
+    ContDiff ℝ ∞ fun p : (Fin m → ℂ) × ℂ ↦ normalizedVortexFactor p.1 p.2 :=
   contDiff_polynomialGauge.mul
     (ofRealCLM.contDiff.comp (Real.contDiff_exp.comp contDiff_amplitude_monicOfCoeff))
 
 /-- **The section of the normalized vortex** `y_c` is `g_c e^(u_c) P_c`, the unit factor
-`TauCeti.Vortex.normalizedVortexUnit` times the monic polynomial `P_c = monicOfCoeff c`. -/
+`TauCeti.Vortex.normalizedVortexFactor` times the monic polynomial `P_c = monicOfCoeff c`. -/
 theorem sectionValue_normalizedVortex (c : Fin m → ℂ) (w : ℂ) :
-    sectionValue (normalizedVortex c) w = normalizedVortexUnit c w * (monicOfCoeff c).eval w := by
+    sectionValue (normalizedVortex c) w = normalizedVortexFactor c w * (monicOfCoeff c).eval w := by
   rw [normalizedVortex_def, sectionValue_gaugeTransform, sectionValue_polynomialVortex,
-    normalizedVortexUnit_def, mul_assoc]
+    normalizedVortexFactor_def, mul_assoc]
 
 /-- **The normalized plane vortices are jointly smooth in the divisor and the point.** The
 vortex field `x_c` with zero divisor `P_c`, transformed by the polynomial gauge `g_c`

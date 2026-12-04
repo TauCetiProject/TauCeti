@@ -28,7 +28,7 @@ zeros of `F` along a disc counted with their topological multiplicities.
   (`TauCeti.Polynomial.universalSection_add_single_zero`), so its derivative in the constant
   coefficient is the identity. At every point of the universal divisor the disc moving the
   constant coefficient has zero charge one
-  (`TauCeti.Polynomial.zeroCharge_universalSection_add_single_zero`): the universal divisor is
+  (`TauCeti.Polynomial.zeroCharge_universalSection_eq_one`): the universal divisor is
   reduced, and the multiplicities seen along the fibres come from the tangency of the fibres to it
   at the collisions of points.
 
@@ -42,7 +42,7 @@ is the number of roots of that polynomial in the disc
 
 * `TauCeti.Polynomial.zeroCharge_universalSection_eq_card_filter_roots`: the zero charges of the
   fibres of the universal section count roots with multiplicity.
-* `TauCeti.Polynomial.zeroCharge_universalSection_add_single_zero`: the universal divisor has
+* `TauCeti.Polynomial.zeroCharge_universalSection_eq_one`: the universal divisor has
   multiplicity one.
 
 ## References
@@ -92,7 +92,7 @@ theorem zeroCharge_universalSection_eq_rootMultiplicity {σ : C(𝔻, (Fin m →
 /-- **The universal divisor has multiplicity one.** At a point `(c, w)` of the universal divisor,
 `m ≥ 1`, the disc `z ↦ (c + ρ z e₀, w)` moving the constant coefficient, `ρ ≠ 0`, has zero charge
 one. -/
-theorem zeroCharge_universalSection_add_single_zero {n : ℕ} {σ : C(𝔻, (Fin (n + 1) → ℂ) × ℂ)}
+theorem zeroCharge_universalSection_eq_one {n : ℕ} {σ : C(𝔻, (Fin (n + 1) → ℂ) × ℂ)}
     {c : Fin (n + 1) → ℂ} {w : ℂ} (h : universalSection ℂ (n + 1) (c, w) = 0) {ρ : ℂ}
     (hρ : ρ ≠ 0) (hσ : ∀ z : 𝔻, σ z = (c + Pi.single 0 (ρ * z), w)) :
     (universalSection ℂ (n + 1)).zeroCharge σ = 1 := by
