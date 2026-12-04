@@ -48,8 +48,8 @@ the form takes values in `E`, as `TauCeti.leftMaurerCartanEval` does.
   by `Ad(h⁻¹)`.
 * `TauCeti.leftMaurerCartanForm_apply_mfderiv_mul`: along the multiplication,
   `θ_{g h}(dm (v, w)) = Ad(h⁻¹) (θ_g v) + θ_h w`.
-* `TauCeti.leftMaurerCartanForm_apply_eq_zero_iff`: `θ_g` is injective, since it inverts the
-  translation of the Lie algebra to the left-invariant vector fields.
+* `TauCeti.leftMaurerCartanForm_apply_eq_zero_iff`: `θ_g` is injective, since it is the
+  differential of a left translation.
 * `TauCeti.mpullback_leftMaurerCartanForm_eq_zero_iff`: a smooth map `u` into `G` has
   `u^* θ = 0` exactly when it is locally constant.
 
@@ -145,17 +145,13 @@ theorem leftMaurerCartanForm_apply_mfderiv_mul (g h : G) (v : TangentSpace I g)
   exact congrArg₂ (· + ·) (leftMaurerCartanForm_apply_mfderiv_mul_right g h v) hleft
 
 /-- **The Maurer–Cartan form is injective on each tangent space**: `θ_g v = 0` only for `v = 0`,
-since every tangent vector at `g` is the value of the left-invariant vector field of `θ_g v`. -/
+since `θ_g` is the differential of the left translation by `g⁻¹`, which is injective
+(`TauCeti.mfderiv_inv_mul_injective`). -/
+@[simp]
 theorem leftMaurerCartanForm_apply_eq_zero_iff {g : G} {v : TangentSpace I g} :
     (leftMaurerCartanForm I G).val g ![v] = 0 ↔ v = 0 := by
-  obtain ⟨ξ, rfl⟩ := exists_mulInvariantVectorField_eq (I := I) (G := G) (g := g) v
-  rw [leftMaurerCartanForm_apply_mulInvariantVectorField]
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · subst h
-    exact congrFun (mulInvariantVectorField_zero (I := I) (G := G)) g
-  rw [← leftMaurerCartanForm_apply_mulInvariantVectorField (I := I) ξ g, h,
-    leftMaurerCartanForm_apply, map_zero]
-  rfl
+  rw [leftMaurerCartanForm_apply]
+  exact map_eq_zero_iff _ (mfderiv_inv_mul_injective g)
 
 variable {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM]
   {HM : Type*} [TopologicalSpace HM] {IM : ModelWithCorners ℝ EM HM}
@@ -176,8 +172,7 @@ theorem mpullback_leftMaurerCartanForm_eq_zero_iff {u : M → G} (hu : ContMDiff
     have hx : mfderiv IM I u x = 0 := by
       have hux : u =ᶠ[𝓝 x] fun _ ↦ u x := h.eventually_eq x
       rw [hux.mfderiv_eq, mfderiv_const, ContinuousLinearMap.comp_zero]
-    rw [SmoothForm.mpullback_apply_one, hx, zero_apply,
-      leftMaurerCartanForm_apply, map_zero]
-    rfl
+    rw [SmoothForm.mpullback_apply_one, hx, zero_apply, ZeroMemClass.coe_zero, Pi.zero_apply,
+      zero_apply, leftMaurerCartanForm_apply_eq_zero_iff]
 
 end TauCeti

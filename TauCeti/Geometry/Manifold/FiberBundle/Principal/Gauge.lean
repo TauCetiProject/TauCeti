@@ -61,7 +61,8 @@ action `u · A = (Φ_{u⁻¹})^* A = Ad(u) A + (u⁻¹)^* θ`, which for a matri
 `Ad(u) A - (du) u⁻¹`, with curvature `Ad(u) F_A`.
 
 **Stabilizers.** A constant gauge function `c` in the centre of `G` fixes every connection form,
-`Φ_c^* A = A` (`TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeMap_const_of_mem_center`):
+`Φ_c^* A = A`
+(`TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeMap_const_eq_self_of_mem_center`):
 `Ad(c⁻¹)` is the identity and `c^* θ = 0`. For a commutative group, `Φ_u^* A = A + u^* θ`, and
 `u^* θ` vanishes exactly when `u` is locally constant
 (`TauCeti.mpullback_leftMaurerCartanForm_eq_zero_iff`), so the gauge functions fixing a connection
@@ -97,8 +98,8 @@ this is the stabilizer of the connection of a reducible Seiberg–Witten configu
   `Φ_u^* A = Ad(u⁻¹) A + u^* θ`.
 * `TauCeti.PrincipalBundle.IsConnectionForm.gaugeCurvature_mpullback_gaugeMap_apply`:
   `F_{Φ_u^* A} = Ad(u⁻¹) F_A`.
-* `TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeMap_const_of_mem_center`: constant
-  central gauge functions fix every connection form.
+* `TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeMap_const_eq_self_of_mem_center`:
+  constant central gauge functions fix every connection form.
 * `TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeMap_eq_self_iff_exists_eq_const`: for
   a commutative group over a preconnected base, the stabilizer of a connection form is the group of
   constant gauge functions.
@@ -613,11 +614,9 @@ theorem exists_eq_const_of_mem_gaugeGroup_of_isLocallyConstant [IsMulCommutative
   -- The descended function is locally constant, since `π` is a quotient map.
   have hh' : IsLocallyConstant h := fun s ↦ by
     rw [← (FiberBundle.isQuotientMap_proj G P).isOpen_preimage]
-    have hcomp : (fun x : TotalSpace G P ↦ h x.proj) = u ∘ ManifoldTotalSpace.homeomorph G P :=
-      funext hh
-    exact (show (fun x : TotalSpace G P ↦ h x.proj) ⁻¹' s =
-        (u ∘ ManifoldTotalSpace.homeomorph G P) ⁻¹' s by rw [hcomp]) ▸
-      hlc.comp_continuous (ManifoldTotalSpace.homeomorph G P).continuous s
+    rw [← Set.preimage_comp, show h ∘ TotalSpace.proj = u ∘ ManifoldTotalSpace.homeomorph G P
+      from funext hh]
+    exact hlc.comp_continuous (ManifoldTotalSpace.homeomorph G P).continuous s
   obtain ⟨c, hc⟩ := hh'.exists_eq_const
   refine ⟨c, funext fun x ↦ ?_⟩
   obtain ⟨y, rfl⟩ := (ManifoldTotalSpace.homeomorph G P).surjective x
@@ -631,7 +630,7 @@ variable {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
 /-- **Constant central gauge transformations fix every connection form**: for `c` in the centre
 of `G`, `Φ_c^* A = Ad(c⁻¹) A + c^* θ = A`, since `Ad(c⁻¹)` is the identity and the constant map has
 vanishing differential. -/
-theorem mpullback_gaugeMap_const_of_mem_center (hA : IsConnectionForm A) {c : G}
+theorem mpullback_gaugeMap_const_eq_self_of_mem_center (hA : IsConnectionForm A) {c : G}
     (hc : c ∈ Subgroup.center G) :
     SmoothForm.mpullback (gaugeMap fun _ ↦ c) (contMDiff_gaugeMap contMDiff_const) A = A := by
   refine SmoothBundleForm.ext_eval₁ fun x v ↦ ?_

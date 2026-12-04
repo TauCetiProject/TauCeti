@@ -32,7 +32,9 @@ The action preserves the regularity of sections: in the preferred chart at `x` t
 of a section with coordinate `w` has coordinate `y ↦ u(s₀ y) • w y`, with `s₀` the preferred
 local section of `P` at `x`, so differentiable sections and `C^n` sections are carried to sections
 of the same kind (`MDifferentiableAt.associatedBundleGaugeAction`,
-`ContMDiff.associatedBundleGaugeAction`).
+`ContMDiff.associatedBundleGaugeAction`). Its compatibility with the covariant derivatives induced
+by connection forms is proved in
+`TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Gauge`.
 
 If `G` acts freely on the nonzero vectors of `F`, a gauge transformation fixing a nonzero vector
 `[p, v]` has `u(p) = 1` (`TauCeti.AssociatedBundle.apply_eq_one_of_gaugeAction_eq_self`). For a
@@ -40,9 +42,7 @@ commutative `G` over a preconnected base, the gauge transformations fixing a con
 the constant ones, so a gauge transformation fixing a connection form and a nonzero vector is `1`
 (`TauCeti.AssociatedBundle.eq_one_of_mpullback_gaugeMap_eq_self_of_gaugeAction_eq_self`): this is
 the triviality of the stabilizer of an irreducible configuration `(A, ψ)`, `ψ ≢ 0`, of abelian
-gauge theory. Its compatibility with the covariant derivatives induced
-by connection forms is proved in
-`TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Gauge`.
+gauge theory.
 
 ## Main definitions
 
