@@ -205,7 +205,7 @@ variable {L : Type*} [Field L] [Algebra K L] [Algebra L Ω] [IsScalarTower K L �
 directly, agrees with its image in `𝓞 L` read in `Ω`. The `change` step is the
 definitional identification of the coercion `𝓞 K → 𝓞 L → L` with the algebra map
 `𝓞 K → L` supplied by the scalar tower. -/
-private theorem algebraMap_ringOfIntegers_under (b : 𝓞 K) :
+theorem algebraMap_ringOfIntegers_under (b : 𝓞 K) :
     algebraMap (𝓞 K) Ω b = algebraMap (𝓞 L) Ω (algebraMap (𝓞 K) (𝓞 L) b) := by
   have key (y : 𝓞 L) : algebraMap (𝓞 L) Ω y = algebraMap L Ω (y : L) :=
     IsScalarTower.algebraMap_apply (𝓞 L) L Ω y
