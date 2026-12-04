@@ -139,7 +139,7 @@ theorem matrixBaseChange_d_apply_semilinearMap (i j : ι) (x : C.X i) :
     ((C.matrixBaseChange c φ).d i j).hom
         ((c i).semilinearMap φ (C.matrixBaseChangeBasis c φ i) x) =
       (c j).semilinearMap φ (C.matrixBaseChangeBasis c φ j) ((C.d i j).hom x) :=
-  Basis.semilinearMap_comp_apply_of_toMatrix_eq (toMatrix_matrixBaseChange_d C c φ i j) x
+  LinearMap.toMatrix_eq_map_toMatrix_iff.1 (toMatrix_matrixBaseChange_d C c φ i j) x
 
 section Map
 
@@ -201,7 +201,7 @@ theorem matrixBaseChangeMap_f_apply_semilinearMap (f : D ⟶ C) (i : ι) (y : D.
     ((matrixBaseChangeMap c φ e f).f i).hom
         ((e i).semilinearMap φ (D.matrixBaseChangeBasis e φ i) y) =
       (c i).semilinearMap φ (C.matrixBaseChangeBasis c φ i) ((f.f i).hom y) :=
-  Basis.semilinearMap_comp_apply_of_toMatrix_eq (toMatrix_matrixBaseChangeMap_f c φ e f i) y
+  LinearMap.toMatrix_eq_map_toMatrix_iff.1 (toMatrix_matrixBaseChangeMap_f c φ e f i) y
 
 end Map
 

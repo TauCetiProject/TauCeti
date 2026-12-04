@@ -235,19 +235,14 @@ theorem exists_isUnit_restrict {U : AffinoidSubdomain K A} (hx : x ∈ U) {f : U
   obtain ⟨ϖ, hϖ₀, hϖ₁⟩ := NormedField.exists_norm_lt_one K
   obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one
     ((pointNorm_nonneg f).lt_of_ne (Ne.symm ((hB.pointNorm_eq_zero_iff (x := y)).not.mpr hf))) hϖ₁
-  have htop : Ideal.span (insert f (Set.range fun _ : Fin 1 ↦ algebraMap K U.sections (ϖ ^ n))) =
-      ⊤ :=
-    Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span (Set.mem_insert_of_mem _ ⟨0, rfl⟩))
-      ((IsUnit.pow n (Ne.isUnit (norm_pos_iff.mp hϖ₀))).map (algebraMap K _))
   -- The rational subdomain `{|ϖ|ⁿ ≤ |f|}` of `Sp 𝒪(U)`, pushed forward to `Sp A`.
-  let W' := rational hB htop
+  let W' := closedSuperlevel hB f (pow_ne_zero n (norm_pos_iff.mp hϖ₀))
   have hW' (z : MaximalSpectrum U.sections) :
-      z ∈ W' ↔ pointNorm K z f ≠ 0 ∧ ‖ϖ‖ ^ n ≤ pointNorm K z f := by
-    rw [← SetLike.mem_coe, coe_rational, mem_rationalDomain]
-    simp only [forall_const, pointNorm_algebraMap, norm_pow, ne_eq]
+      z ∈ W' ↔ ‖ϖ‖ ^ n ≤ pointNorm K z f := by
+    rw [← SetLike.mem_coe, coe_closedSuperlevel, Set.mem_ofPred_eq, norm_pow]
   refine ⟨U.mapSubdomain hA.out W', U.mapSubdomain_le hA.out W', ?_, ?_⟩
   · rw [← SetLike.mem_coe, coe_mapSubdomain]
-    exact ⟨y, (hW' y).mpr ⟨(hn.trans_le' (by positivity)).ne', hn.le⟩, hy⟩
+    exact ⟨y, (hW' y).mpr hn.le, hy⟩
   · have hW := (U.mapSubdomain hA.out W').isAffinoidAlgebra
     refine hW.isUnit_iff_forall_pointNorm_ne_zero.mpr fun z ↦ ?_
     rw [← hW.pointNorm_maximalSpectrumComap]
@@ -258,7 +253,7 @@ theorem exists_isUnit_restrict {U : AffinoidSubdomain K A} (hx : x ∈ U) {f : U
         ).range_maximalSpectrumComap_subset ⟨z, rfl⟩
     rw [coe_mapSubdomain,
       (U.isAffinoidSubdomainMap.maximalSpectrumComap_injective hA.out).mem_set_image] at hz
-    exact ((hW' _).mp hz).1
+    exact ne_of_gt ((pow_pos hϖ₀ n).trans_le ((hW' _).mp hz))
 
 /-- **Units of the stalk.** The germ of `f` is a unit iff `f` does not vanish at `x`. -/
 theorem isUnit_germ_iff {U : AffinoidSubdomain K A} (hx : x ∈ U) {f : U.sections} :
