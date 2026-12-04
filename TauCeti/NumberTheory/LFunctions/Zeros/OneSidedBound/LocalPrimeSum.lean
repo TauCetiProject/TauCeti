@@ -24,11 +24,12 @@ weight `1/2`; at a prime with Legendre symbol `-1` only the odd exponents contri
 `1`; at a prime with symbol `1` there is no contribution. Multiplication by `2 log p` recovers the
 contribution to the original sum. The kernel can depend on the entire prime power, as in a smoothed
 prime sum whose cutoff varies with the residue class of that power.
-For the positive-part kernel, `localPrimeSum_monotone` compares sums at different lengths.
 
-The local normalization and the decomposition are those of `New.Data.localPrimeSum` and
-`New.Data.primeSum_eq_sum_localPrimeSum` in lsernau/grh-lean (`72fead1`;
-https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
+The local normalization follows `New.Data.localPrimeSum` in
+`grh/src/New/UpperBound/Size/ShortColumns.lean`. The prime decomposition follows
+`New.Data.primeSum_eq_sum_localPrimeSum` in `grh/src/New/UpperBound/Size/Estimates.lean`.
+Both are from [grh-lean](https://github.com/lsernau/grh-lean) at revision
+`72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -121,37 +122,6 @@ theorem localPrimeSum_nonneg {p : ℕ} {f : ℕ → ℝ} (hf : ∀ e : ℕ, 0 < 
   rw [localPrimeSum_def]
   exact mul_nonneg piPrimeValuation_pos.le
     (tsum_nonneg fun e ↦ hf e (mem_positivePartnerExponents_iff.mp e.property).2)
-
-/-- For a fixed `p` and partner weights `w`, the local sum of positive parts is monotone in
-the length `y`. Changing `y` changes the series by a summable difference, so the comparison
-also holds with the `tsum` convention at divergence. -/
-theorem localPrimeSum_monotone (p : ℕ) (w : ℕ → ℝ) :
-    Monotone fun y : ℝ ↦ localPrimeSum d p (fun n ↦ max (y / n - w n) 0) := by
-  intro y z hyz
-  by_cases hp : p ≤ 1
-  · interval_cases p <;> simp only [localPrimeSum_zero, le_refl,
-      localPrimeSum_eq_zero_of_legendreSym_eq_one (p := 1) (legendreSym.at_one d)]
-  simp only [localPrimeSum_def]
-  refine mul_le_mul_of_nonneg_left ?_ piPrimeValuation_pos.le
-  let term (t : ℝ) (e : positivePartnerExponents d p) : ℝ :=
-    max (t / (p ^ (e : ℕ) : ℕ) - w (p ^ (e : ℕ))) 0
-  by_cases hy : Summable (term y)
-  · have hp' : (1 : ℝ) < p := by exact_mod_cast Nat.lt_of_not_ge hp
-    have hgeo : Summable (fun e : ℕ ↦ (z - y) / (p ^ e : ℕ)) := by
-      simpa only [inv_pow, ← div_eq_mul_inv, Nat.cast_pow] using
-        (summable_geometric_of_lt_one (by positivity) (inv_lt_one_of_one_lt₀ hp')).mul_left (z - y)
-    have hmono (e : positivePartnerExponents d p) : term y e ≤ term z e := by
-      dsimp only [term]; gcongr
-    have hdiff : Summable (fun e ↦ term z e - term y e) := by
-      refine (hgeo.subtype (· ∈ positivePartnerExponents d p)).of_nonneg_of_le
-        (fun e ↦ sub_nonneg.mpr (hmono e)) fun e ↦ ?_
-      have hδ : 0 ≤ (z - y) / (p ^ (e : ℕ) : ℕ) := div_nonneg (sub_nonneg.mpr hyz) (by positivity)
-      simpa only [term, Function.comp_apply, sub_sub_sub_cancel_right, ← sub_div,
-        sub_self, max_eq_left hδ] using
-        max_sub_max_le_max (z / (p ^ (e : ℕ) : ℕ) - w (p ^ (e : ℕ))) 0
-          (y / (p ^ (e : ℕ) : ℕ) - w (p ^ (e : ℕ))) 0
-    exact hy.tsum_le_tsum hmono ((hdiff.add hy).congr fun e ↦ sub_add_cancel _ _)
-  · exact (tsum_eq_zero_of_not_summable hy).le.trans (tsum_nonneg fun _ ↦ le_max_right _ _)
 
 /-- At an inert prime the local sum of positive parts dominates its first term, with
 nonnegative partner weights at all prime powers. -/
