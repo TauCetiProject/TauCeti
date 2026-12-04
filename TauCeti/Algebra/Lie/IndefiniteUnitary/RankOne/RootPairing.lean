@@ -105,17 +105,8 @@ theorem not_isReduced_rankOneSuRestrictedRootPairing [Nonempty r] :
   have h2 : (2 : ℝ) • rankOneSuRestrictedRoot r ∈ (rankOneSuCartan r).restrictedRoots := by
     rw [restrictedRoots_rankOneSuCartan]
     simp
-  have hlin : ¬ LinearIndependent ℝ ![(rankOneSuRestrictedRootPairing r).root ⟨_, h2⟩,
-      (rankOneSuRestrictedRootPairing r).root ⟨_, hroot⟩] := by
-    rw [LinearIndependent.pair_iff]
-    push Not
-    refine ⟨1, -2, ?_, by norm_num⟩
-    simp only [LieEquiv.IsCartanInvolution.restrictedRootPairing_root]
-    module
-  rcases hred.eq_or_eq_neg _ _ hlin with h | h <;>
-  · have h' := congrArg (fun f : Dual ℝ (rankOneSuCartan r) ↦ f rankOneSuCartanElement) h
-    simp only [LieEquiv.IsCartanInvolution.restrictedRootPairing_root, LinearMap.smul_apply,
-      LinearMap.neg_apply, rankOneSuRestrictedRoot_rankOneSuCartanElement, smul_eq_mul] at h'
-    norm_num at h'
+  have := HasUniqueDiv.of_isTorsionFree ℝ (Dual ℝ (rankOneSuCartan r))
+  exact (rankOneSuRestrictedRootPairing r).nsmul_notMem_range_root (n := 2) (i := ⟨_, hroot⟩)
+    ⟨⟨_, h2⟩, by simp [two_smul]⟩
 
 end TauCeti
