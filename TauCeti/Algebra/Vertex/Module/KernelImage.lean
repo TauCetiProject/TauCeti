@@ -88,9 +88,12 @@ def quotientKerToRange (f : Hom B C) :
 theorem toLinearMap_quotientKerToRange (f : Hom B C) :
     f.quotientKerToRange.toLinearMap = f.toLinearMap.quotKerEquivRange.toLinearMap := by
   apply (LinearMap.ker f.toLinearMap).linearMap_qext
-  ext x
+  apply LinearMap.ext
+  intro x
   apply Subtype.ext
-  simp [quotientKerToRange, quotientLift_mkQ]
+  simp only [LinearMap.comp_apply, Hom.coe_toLinearMap, quotientKerToRange,
+    quotientLift_mkQ, coe_rangeRestrict_apply, LinearEquiv.coe_toLinearMap,
+    Submodule.mkQ_apply, LinearMap.quotKerEquivRange_apply_mk]
 
 /-- Kernel descent acts by the canonical quotient-kernel/range linear equivalence. -/
 @[simp]
@@ -122,24 +125,30 @@ def rangeToQuotientKer (f : Hom B C) :
 /-- Image-to-kernel-quotient transport uses the inverse canonical linear equivalence. -/
 @[simp]
 theorem toLinearMap_rangeToQuotientKer (f : Hom B C) :
-    f.rangeToQuotientKer.toLinearMap = f.toLinearMap.quotKerEquivRange.symm.toLinearMap :=
-  (rfl)
+    f.rangeToQuotientKer.toLinearMap = f.toLinearMap.quotKerEquivRange.symm.toLinearMap := by
+  simp only [rangeToQuotientKer, toLinearMap_symmOfLinearEquiv]
 
 /-- Image-to-kernel-quotient transport acts by the inverse canonical linear equivalence. -/
 @[simp]
 theorem coe_rangeToQuotientKer (f : Hom B C) :
-    ⇑f.rangeToQuotientKer = f.toLinearMap.quotKerEquivRange.symm := (rfl)
+    ⇑f.rangeToQuotientKer = f.toLinearMap.quotKerEquivRange.symm := by
+  rw [← Hom.coe_toLinearMap, toLinearMap_rangeToQuotientKer]
+  rfl
 
 /-- Evaluating image transport evaluates the inverse first-isomorphism equivalence. -/
 theorem rangeToQuotientKer_apply (f : Hom B C) (y : LinearMap.range f.toLinearMap) :
-    f.rangeToQuotientKer y = f.toLinearMap.quotKerEquivRange.symm y := (rfl)
+    f.rangeToQuotientKer y = f.toLinearMap.quotKerEquivRange.symm y := by
+  rw [coe_rangeToQuotientKer]
 
 /-- Image transport sends an original image vector to its kernel-quotient class. -/
 @[simp]
 theorem rangeToQuotientKer_rangeRestrict (f : Hom B C) (x : M) :
     f.rangeToQuotientKer (f.rangeRestrict x) = (LinearMap.ker f.toLinearMap).mkQ x := by
-  simp only [rangeToQuotientKer_apply, rangeRestrict_apply,
-    LinearMap.quotKerEquivRange_symm_apply_image]
+  apply f.toLinearMap.quotKerEquivRange.injective
+  simp only [rangeToQuotientKer_apply, LinearEquiv.apply_symm_apply]
+  apply Subtype.ext
+  simp only [Submodule.mkQ_apply, LinearMap.quotKerEquivRange_apply_mk,
+    coe_rangeRestrict_apply, Hom.coe_toLinearMap]
 
 /-- The first-isomorphism morphisms compose to the identity on the kernel quotient. -/
 @[simp]
@@ -162,10 +171,10 @@ theorem quotientKerToRange_comp_rangeToQuotientKer (f : Hom B C) :
 theorem quotientKerToRange_comp_quotientProjection (f : Hom B C) :
     f.quotientKerToRange.comp (B.quotientProjection (LinearMap.ker f.toLinearMap)
       f.isStable_ker) = f.rangeRestrict := by
-  ext x
-  simp only [Hom.comp_apply, quotientProjection_apply, quotientKerToRange_apply]
+  apply Hom.ext
+  intro x
+  simp only [Hom.comp_apply, quotientProjection_apply]
   apply Subtype.ext
-  simp only [Submodule.mkQ_apply, LinearMap.quotKerEquivRange_apply_mk,
-    coe_rangeRestrict_apply, Hom.coe_toLinearMap]
+  simp only [quotientKerToRange_mkQ, coe_rangeRestrict_apply]
 
 end TauCeti.FormalVertexAxioms.WeakModule.Hom
