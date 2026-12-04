@@ -114,7 +114,8 @@ private lemma map_sum_algebraMap_mul_prod_eq_one {κ σ : Type*} {y : κ → L�
     vL (∑ i ∈ s, algebraMap K L (c i) * (((β i).prod fun j k ↦ y j ^ k : L₀) : L)) = 1 := by
   classical
   -- Move the coefficients into the valuation ring of `K`.
-  let c' : σ → K₀ := fun i ↦ if h : vK (c i) ≤ 1 then ⟨c i, h⟩ else 0
+  let c' : σ → K₀ := fun i ↦
+    if h : vK (c i) ≤ 1 then ⟨c i, (vK.mem_valuationSubring_iff _).2 h⟩ else 0
   have hc' (i) (hi : i ∈ s) : (c' i : K) = c i := by simp only [c', hc i hi, ↓reduceDIte]
   let r : L₀ := ∑ i ∈ s, algebraMap K₀ L₀ (c' i) * (β i).prod fun j k ↦ y j ^ k
   have hr : (r : L) = ∑ i ∈ s, algebraMap K L (c i) * (((β i).prod fun j k ↦ y j ^ k : L₀) : L) :=
@@ -132,7 +133,8 @@ private lemma map_sum_algebraMap_mul_prod_eq_one {κ σ : Type*} {y : κ → L�
     simp only [r, q, map_sum, map_mul, aeval_monomial, map_finsuppProd, map_pow,
       ResidueField.algebraMap_residue]
   rw [← hr]
-  refine le_antisymm r.property (not_lt.1 fun hlt ↦ hq (hy.eq_zero_of_aeval_eq_zero q ?_))
+  refine le_antisymm ((vL.mem_valuationSubring_iff _).1 r.property)
+    (not_lt.1 fun hlt ↦ hq (hy.eq_zero_of_aeval_eq_zero q ?_))
   rw [← hres, residue_eq_zero_iff]
   exact vL.mem_maximalIdeal_iff.2 hlt
 
@@ -184,7 +186,8 @@ private lemma sum_ne_zero {ι κ σ : Type*} {x : ι → L}
     refine Valuation.map_sum_lt vL hw₀ fun i hi ↦ ?_
     obtain ⟨hi, hne⟩ := Finset.mem_filter.1 hi
     calc vL (algebraMap K L (c i) * X (α i) * Y (β i)) = w i * vL (Y (β i) : L) := map_mul _ _ _
-      _ ≤ w i := mul_le_of_le_one_right' (Y (β i)).property
+      _ ≤ w i :=
+        mul_le_of_le_one_right' ((vL.mem_valuationSubring_iff _).1 (Y (β i)).property)
       _ < w i₀ := lt_of_le_of_ne (hmax i hi) hne
   rw [← Finset.sum_filter_add_sum_filter_not S fun i ↦ w i = w i₀]
   refine (Valuation.ne_zero_iff vL).1 ?_
