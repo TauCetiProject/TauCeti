@@ -162,6 +162,12 @@ def unit (a : LeadingIndex D) : (UniversalCoefficients D)ˣ :=
   (AddMonoidAlgebra.of (MvPolynomial (LowerIndex D) ℤ) (LeadingIndex D →₀ ℤ)).toHomUnits
     (.ofAdd (Finsupp.single a 1))
 
+/-- The leading unit is the monomial with exponent one at its index. -/
+-- An explicit rewrite preserves `unit` arguments for the evaluation simp lemmas.
+theorem coe_unit (a : LeadingIndex D) :
+    (unit D a : UniversalCoefficients D) = AddMonoidAlgebra.single (Finsupp.single a 1) 1 := by
+  simp [unit]
+
 /-- The universal lower generator at a variable index. -/
 def lowerVar (a : LowerIndex D) : UniversalCoefficients D :=
   AddMonoidAlgebra.single 0 (MvPolynomial.X a)
@@ -193,7 +199,8 @@ def lift (u : LeadingIndex D → Rˣ) (c : LowerIndex D → R) : UniversalCoeffi
 @[simp]
 theorem lift_unit (u : LeadingIndex D → Rˣ) (c : LowerIndex D → R) (a : LeadingIndex D) :
     lift D u c (unit D a) = u a := by
-  simp [lift, unit, ← FreeAddCommGroup.toFinsupp_of]
+  rw [coe_unit]
+  simp [lift, ← FreeAddCommGroup.toFinsupp_of]
 
 @[simp]
 theorem lift_lowerVar (u : LeadingIndex D → Rˣ) (c : LowerIndex D → R) (a : LowerIndex D) :
@@ -213,9 +220,9 @@ theorem hom_ext {f g : UniversalCoefficients D →+* R}
       apply Finsupp.addHom_ext'
       intro a
       apply AddMonoidHom.ext_int
-      -- Both sides evaluate the composite at the same basis element: `unit` is
-      -- defined by applying `of.toHomUnits` to this element.
-      exact Units.ext (hu a)
+      apply Additive.toMul.injective
+      apply Units.ext
+      simpa [MonoidHom.coe_toAdditiveRight, coe_unit] using hu a
     apply MonoidHom.ext
     intro m
     simpa only [MonoidHom.coe_toHomUnits, MonoidHom.comp_apply,
