@@ -289,6 +289,15 @@ theorem map_supportedProj [DirectSum.Decomposition 𝒜] [DirectSum.Decompositio
   TauCeti.DirectSum.map_supportedProj f (ℳ := 𝒜) (𝒩 := ℬ) (e := id) (fun _ _ ↦ f.map_mem)
     (fun _ ↦ Iff.rfl) x
 
+/-- An injective morphism of real Dolbeault complexes reflects membership in the sum of the type
+pieces indexed by `S`. -/
+theorem map_mem_iSup_iff [DirectSum.Decomposition 𝒜] [DirectSum.Decomposition ℬ]
+    (f : Hom X Y) (hf : Function.Injective f) {S : Set (ℤ × ℤ)} {x : A} :
+    f x ∈ (⨆ i : S, ℬ i) ↔ x ∈ ⨆ i : S, 𝒜 i := by
+  refine ⟨fun h ↦ ?_, f.map_mem_iSup⟩
+  rw [← hf ((f.map_supportedProj S x).trans (TauCeti.DirectSum.supportedProj_eq_self h))]
+  exact TauCeti.DirectSum.supportedProj_mem_iSup 𝒜 S x
+
 variable (X) in
 /-- The identity morphism of a real Dolbeault complex. -/
 def id : Hom X X where

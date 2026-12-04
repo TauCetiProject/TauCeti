@@ -27,15 +27,18 @@ The real Deligne cone of `A` in twist `p` is the homotopy fibre of the map
 
 All three are instances of `TauCeti.Hodge.DolbeaultComplex.realSubcomplex`: the real cochain
 complex whose terms are a family of real subspaces of `A` stable under `d`. Its terms are the
-subspaces themselves, so their elements are vectors of `A`, and a morphism of real Dolbeault
-complexes carrying one family into another induces a map of these complexes
-(`TauCeti.Hodge.DolbeaultComplex.Hom.realSubcomplexMap`). The inclusions `A_ℝ(p) ⟶ A` and
+subspaces themselves, so their elements are vectors of `A`, and a real-linear map commuting with
+the total differentials and carrying one family into another induces a map of these complexes
+(`TauCeti.Hodge.DolbeaultComplex.realSubcomplexMap`); for a morphism of real Dolbeault complexes
+this is `TauCeti.Hodge.DolbeaultComplex.Hom.realSubcomplexMap`. The inclusions `A_ℝ(p) ⟶ A` and
 `FᵖA ⟶ A` are the maps induced by the identity.
 
 ## Main definitions
 
 * `TauCeti.Hodge.DolbeaultComplex.realSubcomplex`: the real cochain complex of a family of real
   subspaces stable under the total differential.
+* `TauCeti.Hodge.DolbeaultComplex.realSubcomplexMap`: the map of such complexes induced by a
+  real-linear map commuting with the total differentials.
 * `TauCeti.Hodge.DolbeaultComplex.Hom.realSubcomplexMap`: the map of such complexes induced by a
   morphism of real Dolbeault complexes.
 * `TauCeti.Hodge.DolbeaultComplex.totalComplex`: the complex `A`.
@@ -97,6 +100,12 @@ theorem realSubcomplex_d_apply {n m : ℤ} (h : n + 1 = m) (x : (X.realSubcomple
   -- `LinearMap.coe_restrict_apply` cannot be rewritten here and is applied up to that unfolding.
   exact LinearMap.coe_restrict_apply _ x
 
+/-- The zero of a term of a real subcomplex is the zero vector. -/
+@[simp]
+theorem realSubcomplex_coe_zero {n : ℤ} :
+    Subtype.val (p := (· ∈ P n)) (0 : (X.realSubcomplex P hP).X n) = 0 :=
+  (rfl)
+
 /-- Addition in a term of a real subcomplex is addition of vectors. -/
 @[simp]
 theorem realSubcomplex_coe_add {n : ℤ} (x y : (X.realSubcomplex P hP).X n) :
@@ -126,17 +135,31 @@ variable {B : Type u} [AddCommGroup B] [Module ℂ B] {ℬ : ℤ × ℤ → Subm
 
 variable {X}
 
+/-- The map of real subcomplexes induced by a real-linear map `φ : A → B` which commutes with the
+total differentials and carries each subspace `P n` into `Q n`: in each degree, the restriction of
+`φ`. -/
+noncomputable def realSubcomplexMap (φ : A →ₗ[ℝ] B) (hφ : ∀ x, φ (X.d x) = Y.d (φ x))
+    (hφPQ : ∀ n x, x ∈ P n → φ x ∈ Q n) : X.realSubcomplex P hP ⟶ Y.realSubcomplex Q hQ :=
+  CochainComplex.ofHom
+    (fun n ↦ ModuleCat.ofHom (LinearMap.restrict (p := P n) (q := Q n) φ (hφPQ n)))
+    fun n ↦ by
+      ext x
+      simp only [realSubcomplex, CochainComplex.of_d, ModuleCat.hom_comp, ModuleCat.hom_ofHom]
+      exact Subtype.ext (hφ x.val)
+
+/-- In each degree, the map of real subcomplexes induced by a real-linear map is the map. -/
+@[simp]
+theorem realSubcomplexMap_f_apply (φ : A →ₗ[ℝ] B) (hφ : ∀ x, φ (X.d x) = Y.d (φ x))
+    (hφPQ : ∀ n x, x ∈ P n → φ x ∈ Q n) (n : ℤ) (x : (X.realSubcomplex P hP).X n) :
+    Subtype.val (p := (· ∈ Q n)) ((realSubcomplexMap (hQ := hQ) φ hφ hφPQ).f n x) =
+      φ (Subtype.val (p := (· ∈ P n)) x) :=
+  (rfl)
+
 /-- The map of real subcomplexes induced by a morphism of real Dolbeault complexes carrying each
 subspace `P n` into `Q n`: in each degree, the restriction of the underlying linear map. -/
 noncomputable def Hom.realSubcomplexMap (f : Hom X Y) (hf : ∀ n x, x ∈ P n → f x ∈ Q n) :
     X.realSubcomplex P hP ⟶ Y.realSubcomplex Q hQ :=
-  CochainComplex.ofHom
-    (fun n ↦ ModuleCat.ofHom (LinearMap.restrict (p := P n) (q := Q n)
-      (f.toLinearMap.restrictScalars ℝ) (hf n)))
-    fun n ↦ by
-      ext x
-      simp only [realSubcomplex, CochainComplex.of_d, ModuleCat.hom_comp, ModuleCat.hom_ofHom]
-      exact Subtype.ext (f.map_d x.val)
+  DolbeaultComplex.realSubcomplexMap (f.toLinearMap.restrictScalars ℝ) f.map_d hf
 
 /-- In each degree, the map of real subcomplexes induced by a morphism is the morphism. -/
 @[simp]
