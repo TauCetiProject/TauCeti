@@ -15,14 +15,14 @@ public import Mathlib.LinearAlgebra.Dimension.Finite
 # Checks: the groupoid of lines over a field
 
 The groupoid of one-dimensional vector spaces over a field `K` is the fibre over a point of the
-stack of line bundles. It is not equivalent to a set: when `K` has an element other than `0` and
-`1`, scalar multiplication by it is a nontrivial automorphism of every line, while all lines are
-isomorphic, so passing to isomorphism classes (a single point) loses these automorphisms. This
-is why stacks need groupoid-valued fibres rather than set-valued ones
-(`TauCetiRoadmap/FunctorOfPoints/README.md` §1.3).
+stack of line bundles. When `K` has an element other than `0` and `1`, it is not equivalent to a
+set: scalar multiplication by that element is a nontrivial automorphism of every line, while all
+lines are isomorphic, so passing to isomorphism classes (a single point) loses these
+automorphisms. This is why stacks need groupoid-valued fibres rather than set-valued ones.
 
-* `nontrivial_aut_of_finrank_eq_one`: a line has a nontrivial automorphism when `K` has an
-  element other than `0` and `1`.
+* `nontrivial_aut`: a nonzero vector space has a nontrivial automorphism when `K` has an element
+  other than `0` and `1`.
+* `nontrivial_aut_of_finrank_eq_one`: in particular, so does a line.
 * `nonempty_iso_of_finrank_eq_one`: any two lines are isomorphic.
 -/
 
@@ -36,17 +36,23 @@ universe u v
 
 variable {K : Type u} [Field K]
 
-/-- A one-dimensional vector space has a nontrivial automorphism, scalar multiplication by `a`,
-when the field has an element `a` other than `0` and `1`. -/
-theorem nontrivial_aut_of_finrank_eq_one (V : ModuleCat.{v} K) (hV : finrank K V = 1)
-    (h : ∃ a : K, a ≠ 0 ∧ a ≠ 1) : Nontrivial (Aut V) := by
+/-- A nonzero vector space has a nontrivial automorphism, scalar multiplication by `a`, when the
+field has an element `a` other than `0` and `1`. -/
+theorem nontrivial_aut (V : ModuleCat.{v} K) [Nontrivial V] (h : ∃ a : K, a ≠ 0 ∧ a ≠ 1) :
+    Nontrivial (Aut V) := by
   obtain ⟨a, ha₀, ha₁⟩ := h
-  have : Nontrivial V := Module.nontrivial_of_finrank_pos (hV ▸ Nat.one_pos)
   obtain ⟨v, hv⟩ := exists_ne (0 : V)
-  refine ⟨.of (LinearEquiv.smulOfNeZero K V a ha₀).toModuleIso, 1, fun he ↦ hv ?_⟩
-  have hav : a • v = v := congrArg (fun e : Aut V ↦ e.asIso.hom v) he
-  have : (a - 1) • v = 0 := by rw [sub_smul, hav, one_smul, sub_self]
-  exact (smul_eq_zero.mp this).resolve_left (sub_ne_zero.mpr ha₁)
+  refine ⟨.of (LinearEquiv.smulOfNeZero K V a ha₀).toModuleIso, 1, fun he ↦ ha₁ ?_⟩
+  have hav : a • v = v := by
+    simpa using congrArg (fun e : Aut V ↦ e.asIso.hom v) he
+  exact smul_left_injective K hv (hav.trans (one_smul K v).symm)
+
+/-- A one-dimensional vector space has a nontrivial automorphism when the field has an element
+other than `0` and `1`. -/
+theorem nontrivial_aut_of_finrank_eq_one (V : ModuleCat.{v} K) (hV : finrank K V = 1)
+    (h : ∃ a : K, a ≠ 0 ∧ a ≠ 1) : Nontrivial (Aut V) :=
+  have : Nontrivial V := Module.nontrivial_of_finrank_pos (hV ▸ Nat.one_pos)
+  nontrivial_aut V h
 
 /-- Any two one-dimensional vector spaces are isomorphic, so the isomorphism classes of lines
 form a single point. -/
