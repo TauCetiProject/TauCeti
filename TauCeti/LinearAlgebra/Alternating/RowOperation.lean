@@ -14,7 +14,7 @@ Adding multiples of one argument `w k` of an alternating map to its other argume
 change its value (`AlternatingMap.map_eq_of_forall_eq_add_smul`): each added multiple repeats an
 argument. This is the alternating-map form of Mathlib's
 `Matrix.det_eq_of_forall_row_eq_smul_add_const`, for alternating maps with values in any module
-over any commutative semiring. It is the step that computes a wedge of differentials after a
+over any semiring. It is the step that computes a wedge of differentials after a
 change of affine coordinates.
 -/
 

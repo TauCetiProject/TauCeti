@@ -31,8 +31,9 @@ Let `M` be a module over a commutative ring `R` with a basis `b` indexed by `Fin
 `ℙ = Proj (Sym M)` be the corresponding projective space of relative dimension `n` over `R`. The
 sheaf `Ωⁿ_{ℙ/R}` of top-degree relative differential forms is the twisting sheaf `𝒪(-n-1)`
 (`Module.Basis.differentialFormsIsoTwistingSheaf`); in particular the canonical class of `ℙ` is
-the class of `𝒪(-n-1)` in its Picard group (`Module.Basis.mk_differentialForms`), and over a field
-it has degree `-(n + 1)` (`Module.Basis.picardTwistEquiv_mk_differentialForms`). For instance the
+the class of `𝒪(-n-1)` in its Picard group (`Module.Basis.lineBundleClassMk_differentialForms`),
+and over a field, for `n ≥ 1`, it has degree `-(n + 1)`
+(`Module.Basis.picardTwistEquiv_mk_differentialForms`). For instance the
 canonical bundle of the projective plane is `𝒪(-3)`, and that of the projective line is `𝒪(-2)`,
 in agreement with `TauCeti.AlgebraicGeometry.projectiveLine.relativeDifferentialsIsoTwistingSheaf`
 and with the same normalization of signs.
@@ -49,12 +50,13 @@ other charts, these local generators change exactly as the standard generators `
 
 ## Main declarations
 
-* `Module.Basis.exteriorPowerRelativeDifferentialsIso`: `⋀ⁿ Ω_{ℙ/R} ≅ 𝒪(-n-1)`, with its value
-  on the standard generators `exteriorPowerRelativeDifferentialsIso_inv_app_chartGenerator`;
+* `Module.Basis.exteriorPowerRelativeDifferentialsIsoTwistingSheaf`: `⋀ⁿ Ω_{ℙ/R} ≅ 𝒪(-n-1)`, with
+  its value on the standard generators
+  `exteriorPowerRelativeDifferentialsIsoTwistingSheaf_inv_app_chartGenerator`;
 * `Module.Basis.differentialFormsIsoTwistingSheaf`: `Ωⁿ_{ℙ/R} ≅ 𝒪(-n-1)`;
-* `Module.Basis.mk_differentialForms`: the canonical class is `[𝒪(-n-1)]`;
-* `Module.Basis.picardTwistEquiv_mk_differentialForms`: over a field, under `Pic ℙ ≃ ℤ` the
-  canonical class is `-(n + 1)`.
+* `Module.Basis.lineBundleClassMk_differentialForms`: the canonical class is `[𝒪(-n-1)]`;
+* `Module.Basis.picardTwistEquiv_mk_differentialForms`: over a field and for `n ≥ 1`, under
+  `Pic ℙ ≃ ℤ` the canonical class is `-(n + 1)`.
 
 ## References
 
@@ -260,77 +262,19 @@ private theorem ratio_self (a : Fin (n + 1)) {V : (ℙ).Opens} (h : V ≤ chart 
 
 private theorem ratio_mul (a c j : Fin (n + 1)) {V : (ℙ).Opens} (ha : V ≤ chart b a)
     (hc : V ≤ chart b c) : ratio b a c ha * ratio b c j hc = ratio b a j ha := by
-  refine Subtype.ext <| funext fun (x : V) ↦ ?_
-  have hmul : (ratio b a c ha * ratio b c j hc).val x =
-      (ratio b a c ha).val x * (ratio b c j hc).val x := rfl
-  rw [hmul]
+  -- Sections of `Proj` are functions to the homogeneous localizations, multiplied pointwise.
+  refine Proj.ext _ _ _ <| funext fun (x : V) ↦ (Proj.mul_apply _ _ _ x).trans ?_
   apply HomogeneousLocalization.val_injective
-  let := x.val.isPrime
   rw [HomogeneousLocalization.val_mul, val_ratio, val_ratio, val_ratio, Localization.mk_mul]
+  -- Cross multiplication compares products of the same homogeneous coordinates.
   exact Localization.mk_eq_mk_iff.mpr (Localization.r_of_eq (by
-    -- Cross multiplication compares products of the same homogeneous coordinates.
-    change ιₛ (b a) * (ιₛ (b c) * ιₛ (b j)) = (ιₛ (b a) * ιₛ (b c)) * ιₛ (b j)
+    simp only [Submonoid.coe_mul]
     ring))
 
 private theorem res_ratio (a j : Fin (n + 1)) {V W : (ℙ).Opens} (f : W ⟶ V) (h : V ≤ chart b a) :
     (ℙ).presheaf.map f.op (ratio b a j h) = ratio b a j (f.le.trans h) := by
   rw [ratio, ratio, ← ConcreteCategory.comp_apply, ← Functor.map_comp]
   rfl
-
-/-- On the chart `D₊(b a)`, the functions pulled back from `Spec R` are the constant fractions. -/
-private theorem awayToSection_algebraMap (a : Fin (n + 1)) (r : R) :
-    Proj.awayToSection 𝒮 (ιₛ (b a)) (algebraMap R (Away 𝒮 (ιₛ (b a))) r) =
-      ((ℙ).baseRingToStructurePresheaf R).app (op (chart b a)) r := by
-  let g := Proj.awayι 𝒮 (ιₛ (b a)) (ι_mem b a) one_pos
-  have hpre := Proj.top_le_awayι_preimage_basicOpen (ι_mem b a) one_pos
-  have hsec := Proj.awayToSection_comp_awayι_appLE (ι_mem b a) one_pos
-  -- Pulling back to the affine chart is injective: it inverts `awayToSection`.
-  have : IsIso (Proj.awayToSection 𝒮 (ιₛ (b a))) :=
-    (Proj.basicOpenIsoAway 𝒮 (ιₛ (b a)) (ι_mem b a) one_pos).isIso_hom
-  have hg : g.appLE (chart b a) ⊤ hpre =
-      inv (Proj.awayToSection 𝒮 (ιₛ (b a))) ≫ (Scheme.ΓSpecIso _).inv := by
-    rw [← hsec, IsIso.inv_hom_id_assoc]
-  have hinj : Function.Injective (g.appLE (chart b a) ⊤ hpre) := by
-    rw [hg]
-    exact (ConcreteCategory.bijective_of_isIso _).injective
-  apply hinj
-  have hover : g ≫ ((ℙ) ↘ Spec (.of R)) =
-      Spec.map (CommRingCat.ofHom (algebraMap R (Away 𝒮 (ιₛ (b a))))) := by
-    rw [over_eq_projToSpec, awayι_projToSpec]
-  have hcomp : ((ℙ) ↘ Spec (.of R)).appLE ⊤ (chart b a) le_top ≫ g.appLE (chart b a) ⊤ hpre =
-      (g ≫ ((ℙ) ↘ Spec (.of R))).appLE ⊤ ⊤ (hpre.trans ((TopologicalSpace.Opens.map g.base).map
-        (homOfLE (le_top : chart b a ≤ ⊤))).le) :=
-    Scheme.Hom.appLE_comp_appLE _ _ _ _ _ _ _
-  rw [← ConcreteCategory.comp_apply, hsec, Scheme.baseRingToStructurePresheaf_app_eq_appLE,
-    ← ConcreteCategory.comp_apply, Category.assoc, hcomp]
-  have happ : ∀ {φ ψ : Spec (.of (Away 𝒮 (ιₛ (b a)))) ⟶ Spec (.of R)} (_ : φ = ψ)
-      (e : ⊤ ≤ φ ⁻¹ᵁ ⊤), φ.appLE ⊤ ⊤ e = ψ.appTop := by
-    rintro φ _ rfl _
-    exact Scheme.Hom.appLE_eq_app φ
-  rw [happ hover]
-  exact (ConcreteCategory.congr_hom
-    (Scheme.ΓSpecIso_inv_naturality (CommRingCat.ofHom (algebraMap R (Away 𝒮 (ιₛ (b a)))))) r)
-
-/-- The functions on the chart `D₊(b a)` form the polynomial ring in the ratios `b j / b a`,
-`j ≠ a`, as an `R`-algebra. -/
-private def chartAlgEquiv (a : Fin (n + 1)) :
-    letI : Algebra R Γ(ℙ, chart b a) :=
-      (((ℙ).baseRingToStructurePresheaf R).app (op (chart b a))).hom.toAlgebra
-    MvPolynomial {j // j ≠ a} R ≃ₐ[R] Γ(ℙ, chart b a) :=
-  letI : Algebra R Γ(ℙ, chart b a) :=
-    (((ℙ).baseRingToStructurePresheaf R).app (op (chart b a))).hom.toAlgebra
-  .ofCommutes ((b.symmetricAlgebraAwayEquiv a).symm.toRingEquiv.trans
-    (Proj.basicOpenIsoAway 𝒮 (ιₛ (b a)) (ι_mem b a) one_pos).commRingCatIsoToRingEquiv)
-    fun r ↦ by
-      have h := (b.symmetricAlgebraAwayEquiv a).symm.commutes r
-      rw [MvPolynomial.algebraMap_eq] at h
-      exact (congrArg (Proj.awayToSection 𝒮 (ιₛ (b a))) h).trans
-        (awayToSection_algebraMap b a r)
-
-private theorem chartAlgEquiv_X (a : Fin (n + 1)) (j : {j // j ≠ a}) :
-    b.chartAlgEquiv a (MvPolynomial.X j) = ratio b a j le_rfl := by
-  rw [ratio, ← symmetricAlgebraAwayEquiv_symm_X]
-  exact (ConcreteCategory.congr_hom ((ℙ).presheaf.map_id (op (chart b a))) _).symm
 
 /-- The coordinates of the chart `D₊(b a)`, in the order `0, 1, …, a - 1` with `a` replaced by `0`,
 that is the image of `m ↦ m + 1` under the transposition of `0` and `a`. -/
@@ -349,7 +293,7 @@ private def chartDifferentialBasis (a : Fin (n + 1)) :
   let S := Γ(ℙ, chart b a)
   let A := MvPolynomial {j // j ≠ a} R
   letI : Algebra R S := (((ℙ).baseRingToStructurePresheaf R).app (op (chart b a))).hom.toAlgebra
-  let e := b.chartAlgEquiv a
+  let e := b.mvPolynomialEquivBasicOpen a
   letI : Algebra A S := e.toAlgHom.toAlgebra
   haveI : IsScalarTower R A S := IsScalarTower.of_algHom e.toAlgHom
   let e' : A ≃ₐ[A] S := AlgEquiv.ofCommutes e.toRingEquiv (fun _ ↦ rfl)
@@ -369,9 +313,10 @@ private theorem chartDifferentialBasis_apply (a : Fin (n + 1)) (m : Fin n) :
     Equiv.symm_symm]
   let S := Γ(ℙ, chart b a)
   let : Algebra R S := (((ℙ).baseRingToStructurePresheaf R).app (op (chart b a))).hom.toAlgebra
-  have hx : b.chartAlgEquiv a (MvPolynomial.X (chartIndexEquiv a m)) =
+  have hx : b.mvPolynomialEquivBasicOpen a (MvPolynomial.X (chartIndexEquiv a m)) =
       ratio b a (Equiv.swap 0 a m.succ) le_rfl := by
-    rw [chartAlgEquiv_X, coe_chartIndexEquiv]
+    rw [mvPolynomialEquivBasicOpen_X, coe_chartIndexEquiv, ratio]
+    exact (ConcreteCategory.congr_hom ((ℙ).presheaf.map_id (op (chart b a))) _).symm
   exact (congrArg (relativeDifferentialsSectionsEquiv R ℙ ⟨chart b a, isAffineOpen_chart b a⟩)
     (one_smul S (KaehlerDifferential.D R S _))).trans
       ((relativeDifferentialsSectionsEquiv_D R ℙ ⟨chart b a, isAffineOpen_chart b a⟩ _).trans
@@ -543,19 +488,20 @@ is the twisting sheaf `𝒪(-n-1)`.
 
 The isomorphism depends on `b`: its inverse sends the standard generator `(b a)^{-n-1}` of
 `𝒪(-n-1)` on the chart `D₊(b a)` to `±` the wedge of the differentials of the affine coordinates
-`b j / b a` (`exteriorPowerRelativeDifferentialsIso_inv_app_chartGenerator`). -/
-def exteriorPowerRelativeDifferentialsIso :
+`b j / b a` (`exteriorPowerRelativeDifferentialsIsoTwistingSheaf_inv_app_chartGenerator`). -/
+def exteriorPowerRelativeDifferentialsIsoTwistingSheaf :
     (Ωₙ : (ℙ).Modules) ≅ Proj.twistingSheaf 𝒮 (-((n : ℤ) + 1)) :=
   (asIso (fromTwist b)).symm
 
 /-- On an open contained in the chart `D₊(b a)`, the inverse of
-`exteriorPowerRelativeDifferentialsIso` sends the standard generator of `𝒪(-n-1)` to the wedge
-`± d(b j₁ / b a) ∧ ⋯ ∧ d(b jₙ / b a)` of the affine coordinates of the chart, taken in the order
-`jₘ = swap 0 a (m + 1)`, with the sign `+` on the chart `D₊(b 0)` and `-` on the others. -/
+`exteriorPowerRelativeDifferentialsIsoTwistingSheaf` sends the standard generator of `𝒪(-n-1)` to
+the wedge `± d(b j₁ / b a) ∧ ⋯ ∧ d(b jₙ / b a)` of the affine coordinates of the chart, taken in
+the order `jₘ = swap 0 a (m + 1)`, with the sign `+` on the chart `D₊(b 0)` and `-` on the
+others. -/
 @[simp]
-theorem exteriorPowerRelativeDifferentialsIso_inv_app_chartGenerator (a : Fin (n + 1))
-    {V : (ℙ).Opens} (h : V ≤ Proj.basicOpen 𝒮 (ιₛ (b a))) :
-    (b.exteriorPowerRelativeDifferentialsIso).inv.app V
+theorem exteriorPowerRelativeDifferentialsIsoTwistingSheaf_inv_app_chartGenerator
+    (a : Fin (n + 1)) {V : (ℙ).Opens} (h : V ≤ Proj.basicOpen 𝒮 (ιₛ (b a))) :
+    (b.exteriorPowerRelativeDifferentialsIsoTwistingSheaf).inv.app V
         (Proj.twistingSheaf.chartGenerator _ (ιₛ (b a))
           (ι_mem_homogeneousSubmodule R M (b a)) V h) =
       (if a = 0 then (1 : ℤ) else -1) •
@@ -571,22 +517,24 @@ theorem exteriorPowerRelativeDifferentialsIso_inv_app_chartGenerator (a : Fin (n
 /-- **The canonical sheaf of projective space.** For a basis `b` of a module `M` of rank `n + 1`
 over a commutative ring `R`, the sheaf `Ωⁿ_{ℙ/R}` of top-degree relative differential forms on
 `ℙ = Proj (Sym M)` is the twisting sheaf `𝒪(-n-1)`. This is
-`exteriorPowerRelativeDifferentialsIso` read through `differentialForms_def`. -/
+`exteriorPowerRelativeDifferentialsIsoTwistingSheaf` read through `differentialForms_def`. -/
 def differentialFormsIsoTwistingSheaf :
     differentialForms R ((ℙ) ↘ Spec (.of R)) n ≅ Proj.twistingSheaf 𝒮 (-((n : ℤ) + 1)) :=
-  eqToIso (differentialForms_def R ℙ n) ≪≫ b.exteriorPowerRelativeDifferentialsIso
+  eqToIso (differentialForms_def R ℙ n) ≪≫
+    b.exteriorPowerRelativeDifferentialsIsoTwistingSheaf
 
-/-- `differentialFormsIsoTwistingSheaf` is `exteriorPowerRelativeDifferentialsIso` read through
-`differentialForms_def`. -/
+/-- `differentialFormsIsoTwistingSheaf` is `exteriorPowerRelativeDifferentialsIsoTwistingSheaf` read
+through `differentialForms_def`. -/
 theorem differentialFormsIsoTwistingSheaf_def :
     b.differentialFormsIsoTwistingSheaf =
-      eqToIso (differentialForms_def R ℙ n) ≪≫ b.exteriorPowerRelativeDifferentialsIso :=
+      eqToIso (differentialForms_def R ℙ n) ≪≫
+        b.exteriorPowerRelativeDifferentialsIsoTwistingSheaf :=
   (rfl)
 
 include b in
 /-- **The canonical class of projective space** is the class of `𝒪(-n-1)` in the Picard
 group. -/
-theorem mk_differentialForms
+theorem lineBundleClassMk_differentialForms
     (h : TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible ℙ
       (differentialForms R ((ℙ) ↘ Spec (.of R)) n)) :
     LineBundleClass.mk ⟨_, h⟩ =
@@ -601,7 +549,7 @@ theorem picardTwistEquiv_mk_differentialForms {k V : Type u} [Field k] [AddCommG
     (h : TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible (Proj (homogeneousSubmodule k V))
       (differentialForms k (Proj (homogeneousSubmodule k V) ↘ Spec (.of k)) n)) :
     picardTwistEquiv hV (Additive.ofMul (LineBundleClass.mk ⟨_, h⟩)) = -((n : ℤ) + 1) := by
-  rw [b.mk_differentialForms h, picardTwistEquiv_mk_twistingSheaf]
+  rw [b.lineBundleClassMk_differentialForms h, picardTwistEquiv_mk_twistingSheaf]
 
 end Module.Basis
 
