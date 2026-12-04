@@ -25,13 +25,12 @@ This file sends a topological pair to the corresponding pair of singular simplic
 defines its relative singular chain complex.  The complex is the cokernel of the inclusion of the
 singular chains of the subspace into those of the ambient space.  In an abelian coefficient
 category this gives the short exact sequence of chain complexes used to construct the connecting
-morphisms in relative singular homology, and an identification of the relative singular
-chain complex with the cokernel of that inclusion (`TopPair.cokernelSingularChainComplexIso`).
-This identification commutes with maps of pairs
-(`TopPair.cokernelSingularChainComplexIso_naturality`).
-A simplex of the singular pair restricted to a subcomplex of the ambient simplicial set comes
-from the subspace exactly when its image lies in the subspace
-(`TopPair.mem_range_restrict_hom_app_iff`).
+morphisms in relative singular homology.  For any preadditive coefficient category with
+coproducts, the relative singular chain complex is identified with the cokernel of that inclusion
+(`TopPair.cokernelSingularChainComplexIso`), and this identification commutes with maps of pairs
+(`TopPair.cokernelSingularChainComplexIso_naturality`).  A simplex of the singular pair restricted
+to a subcomplex of the ambient simplicial set comes from the subspace exactly when its image lies
+in the subspace (`TopPair.mem_range_restrict_hom_app_iff`).
 
 The quotient map on zeroth homology is an epimorphism already for preadditive coefficients with
 coproducts and homology. Degree equalities induce canonical isomorphisms on relative homology
