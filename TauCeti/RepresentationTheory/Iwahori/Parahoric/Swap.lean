@@ -10,7 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalize
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
 
 import TauCeti.Data.Fintype.BigOperators
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Parahoric.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Parahoric.Basic
 
 /-!
 # Parahoric-invariant vectors and swap sums over local rings
@@ -290,5 +290,42 @@ theorem exists_parahoric_invariant_and_swap_sum {R A n V W : Type*} [CommRing R]
           (by simpa only [mem_singleton, forall_eq] using (mem_filter.mp hj).right))
     · simp only [hfilt, insert_eq_of_mem (mem_singleton_self i), card_singleton, pow_one,
         Nat.card_eq_fintype_card, k]
+
+/-- The trivial transposition `Equiv.swap m m` acts as the identity on any
+`GL_n(A)`-representation. -/
+theorem apply_permutationGL_swap_self {R A n V : Type*} [Semiring R] [CommRing A] [Fintype n]
+    [DecidableEq n] [AddCommMonoid V] [Module R V] (ρ : Representation R (GL n A) V) (m : n)
+    (v : V) :
+    ρ (TauCeti.permutationGL (Equiv.swap m m)) v = v := by
+  rw [TauCeti.permutationGL_swap_self, map_one, one_apply_eq_self]
+
+/-- Variant of `exists_parahoric_invariant_and_swap_sum` taking invariance under
+`TauCeti.parahoricSubgroupMinCol` and splitting the `j = m` term out of the sum for `φ y`. -/
+theorem exists_parahoric_invariant_and_swap_sum_split {R A n V W : Type*} [CommRing R]
+    [CommRing A] [IsLocalRing A] [Fintype n] [LinearOrder n] [AddCommGroup V] [Module R V]
+    [AddCommMonoid W] [Module R W] (ρ : Representation R (GL n A) V) (φ : V →ₗ[R] W) (m : n)
+    (x : V)
+    (hx : x ∈ invariants (ρ.comp
+      (TauCeti.parahoricSubgroupMinCol (IsLocalRing.maximalIdeal A) m).subtype))
+    (hφ : ∀ k ∈ TauCeti.iwahori n A, ∀ z : V, φ (ρ k z) = φ z) :
+    let q := Nat.card (IsLocalRing.ResidueField A)
+    let a (j : n) : W := ((q - 1) * q ^ #{r : n | r < j}) •
+      φ (ρ (TauCeti.permutationGL (Equiv.swap m j)) x)
+    ∃ y ∈ invariants (ρ.comp (TauCeti.parahoricSubgroup
+        (fun i : n ↦ OrderDual.toDual (min i m)) (IsLocalRing.maximalIdeal A)).subtype),
+      ∃ z ∈ invariants (ρ.comp (TauCeti.parahoricSubgroup
+        (Function.update (fun i : n ↦ WithBot.some (OrderDual.toDual (min i m))) m ⊥)
+        (IsLocalRing.maximalIdeal A)).subtype),
+        φ y = ((q - 1) * q ^ #{r : n | r < m}) • φ x + ∑ j : n with m < j, a j ∧
+        ∀ i : n, m ≤ i →
+          q • φ (ρ (TauCeti.permutationGL (Equiv.swap m i)) z) =
+            (q - 1) • ∑ j : n with i < j, a j + q • a i := by
+  obtain ⟨y, hy, z, hz, hy_sum, hz_sum⟩ := exists_parahoric_invariant_and_swap_sum ρ φ m x
+    (fun p hp hp_col ↦ hx ⟨p, (TauCeti.mem_parahoricSubgroupMinCol _ _ _).mpr ⟨hp, hp_col⟩⟩) hφ
+  refine ⟨y, hy, z, hz, ?_, hz_sum⟩
+  have herase : (univ.filter (m ≤ ·)).erase m = univ.filter (m < ·) := by
+    ext i; simp [lt_iff_le_and_ne, ne_comm, and_comm]
+  rw [hy_sum, ← add_sum_erase _ _ (by simp : m ∈ univ.filter (m ≤ ·)), herase,
+    apply_permutationGL_swap_self]
 
 end Representation
