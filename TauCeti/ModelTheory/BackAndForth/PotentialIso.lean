@@ -17,11 +17,8 @@ finitely generated partial equivalence to extend; holding in both directions, to
 initial finitely generated partial equivalence, it implies potential isomorphism
 (`FirstOrder.Language.IsExtensionPair.potentialIso`).
 
-`TauCeti.IsBackAndForth.potentialIso` restricts the members of an arbitrary back-and-forth family
-to finitely generated substructures. Both existence results use this bridge.
-`FirstOrder.Language.FGEquiv.exists_le_le_of_mem_dom` and
-`FirstOrder.Language.FGEquiv.exists_le_le_of_mem_cod` construct finitely generated extensions
-within a specified partial equivalence.
+In any first-order language, `TauCeti.IsBackAndForth.potentialIso` gives a potential
+isomorphism from a back-and-forth family of partial equivalences.
 
 In any language, potential isomorphism is reflexive, since an isomorphism gives one
 (`FirstOrder.Language.Equiv.potentialIso`), symmetric (`TauCeti.PotentialIso.symm`), and
@@ -60,36 +57,8 @@ theorem potentialIso_def : PotentialIso (L := L) M N ↔
       (∀ f ∈ S, ∀ n : N, ∃ g ∈ S, n ∈ g.val.cod ∧ f ≤ g) :=
   Iff.rfl
 
-/-- A finitely generated partial equivalence below `e` extends within `e` to cover any
-element in the domain of `e`. -/
-theorem _root_.FirstOrder.Language.FGEquiv.exists_le_le_of_mem_dom (f : L.FGEquiv M N)
-    {e : M ≃ₚ[L] N} (h : f.val ≤ e) {m : M} (hm : m ∈ e.dom) :
-    ∃ g : L.FGEquiv M N, m ∈ g.val.dom ∧ f ≤ g ∧ g.val ≤ e := by
-  have hA : Substructure.closure L {m} ⊔ f.val.dom ≤ e.dom :=
-    sup_le (Substructure.closure_le.2 (Set.singleton_subset_iff.2 hm))
-      (PartialEquiv.dom_le_dom h)
-  have hfg : (e.domRestrict hA).dom.FG := by
-    rw [PartialEquiv.domRestrict_dom]
-    exact (Substructure.fg_closure_singleton m).sup f.property
-  have hm' : m ∈ (e.domRestrict hA).dom := by
-    rw [PartialEquiv.domRestrict_dom]
-    exact mem_of_le_of_mem le_sup_left (Substructure.subset_closure (Set.mem_singleton m))
-  exact ⟨⟨e.domRestrict hA, hfg⟩, hm', PartialEquiv.le_domRestrict f.val e le_sup_right hA h,
-    e.domRestrict_le hA⟩
-
-/-- A finitely generated partial equivalence below `e` extends within `e` to cover any
-element in the codomain of `e`. -/
-theorem _root_.FirstOrder.Language.FGEquiv.exists_le_le_of_mem_cod (f : L.FGEquiv M N)
-    {e : M ≃ₚ[L] N} (h : f.val ≤ e) {n : N} (hn : n ∈ e.cod) :
-    ∃ g : L.FGEquiv M N, n ∈ g.val.cod ∧ f ≤ g ∧ g.val ≤ e := by
-  have hs : f.symm.val ≤ e.symm := PartialEquiv.monotone_symm h
-  obtain ⟨g, hng, hfg, hge⟩ := f.symm.exists_le_le_of_mem_dom hs hn
-  have hg : g.symm.val ≤ e := PartialEquiv.symm_le_iff.2 hge
-  exact ⟨g.symm, hng, PartialEquiv.symm_le_iff.1 hfg, hg⟩
-
-/-- Restricting the members of a back-and-forth family to finitely generated substructures
-witnesses potential isomorphism. The proof generalizes the original restriction construction
-for `FirstOrder.Language.Equiv.potentialIso` from a single isomorphism to a family. -/
+/-- In any first-order language, a back-and-forth family witnesses potential isomorphism
+via the finitely generated restrictions of its members. -/
 theorem IsBackAndForth.potentialIso {F : Set (M ≃ₚ[L] N)} (hF : IsBackAndForth F) :
     PotentialIso (L := L) M N := by
   refine potentialIso_def.mpr ⟨{f | ∃ e ∈ F, f.val ≤ e}, ?_, ?_, ?_⟩
