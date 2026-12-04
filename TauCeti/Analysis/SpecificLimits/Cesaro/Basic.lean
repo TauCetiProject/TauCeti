@@ -104,13 +104,13 @@ theorem tendsto_inv_smul_sum_range_sub_smul {E : Type*} [SeminormedAddCommGroup 
     exact sum_le_sum fun i _ ↦ by rw [norm_smul, Real.norm_of_nonneg (hg i)]
   -- The total weight `b n - b 0` is asymptotic to `b n`.
   have hmass : Tendsto (fun n ↦ (b n)⁻¹ * (b n - b 0)) atTop (𝓝 1) := by
-    have h0 := (tendsto_inv_atTop_zero.comp hb_top).const_mul (b 0)
-    rw [mul_zero] at h0
-    refine (sub_zero (1 : ℝ) ▸ tendsto_const_nhds.sub h0).congr' ?_
+    have h0 : Tendsto (fun n ↦ 1 - b 0 * (b n)⁻¹) atTop (𝓝 1) := by
+      simpa using tendsto_const_nhds.sub ((tendsto_inv_atTop_zero.comp hb_top).const_mul (b 0))
+    refine h0.congr' ?_
     filter_upwards [hb_top.eventually_gt_atTop 0] with n hn
     simp [mul_sub, inv_mul_cancel₀ hn.ne', mul_comm]
   have hlim := hdev.add (hmass.smul_const l)
-  rw [zero_add, one_smul] at hlim
+  simp only [zero_add, one_smul] at hlim
   refine hlim.congr fun n ↦ ?_
   simp only [smul_sub, sum_sub_distrib, ← sum_smul, hg_sum, mul_smul]
   abel

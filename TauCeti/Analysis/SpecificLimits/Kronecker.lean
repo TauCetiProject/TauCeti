@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.Basic
+import TauCeti.Algebra.Group.ForwardDiff
 import TauCeti.Analysis.SpecificLimits.Cesaro.Basic
 
 /-!
@@ -17,9 +18,9 @@ converges, possibly only conditionally, then the partial sums of `x` are negligi
 convergence of a random series `∑ X i / b i` into the strong law
 `(X 0 + ⋯ + X (n - 1)) / b n → 0`.
 
-The proof writes the partial sums of `x` by summation by parts against the remainders of the
-convergent series, which tend to zero, and then averages the remainders against the increments
-of `b` (`TauCeti.tendsto_inv_smul_sum_range_sub_smul`).
+The proof writes the partial sums of `x` by summation by parts (`TauCeti.sum_range_smul_fwdDiff`)
+against the remainders of the convergent series, which tend to zero, and then averages the
+remainders against the increments of `b` (`TauCeti.tendsto_inv_smul_sum_range_sub_smul`).
 
 ## Main results
 
@@ -58,12 +59,8 @@ theorem tendsto_inv_smul_sum_range_of_tendsto_sum_range_inv_smul {x : ℕ → E}
   -- Summation by parts against the remainders `C`.
   have hparts (n : ℕ) : ∑ i ∈ range n, b i • (b i)⁻¹ • x i =
       b n • C n - b 0 • C 0 - ∑ i ∈ range n, (b (i + 1) - b i) • C (i + 1) := by
-    rw [eq_sub_iff_add_eq, ← sum_add_distrib, ← sum_range_sub (fun i ↦ b i • C i)]
-    refine sum_congr rfl fun i _ ↦ ?_
-    have hCi : C (i + 1) = C i + (b i)⁻¹ • x i := by simp only [C, sum_range_succ]; abel
-    rw [hCi]
-    simp only [smul_add, sub_smul]
-    abel
+    refine (sum_congr rfl fun i _ ↦ ?_).trans (sum_range_smul_fwdDiff b C n)
+    simp [fwdDiff, C, sum_range_succ]
   -- The remainders, weighted by the increments of `b`, average to zero.
   have hweighted : Tendsto (fun n ↦ (b n)⁻¹ • ∑ i ∈ range n, (b (i + 1) - b i) • C (i + 1))
       atTop (𝓝 0) :=
@@ -78,12 +75,12 @@ theorem tendsto_inv_smul_sum_range_of_tendsto_sum_range_inv_smul {x : ℕ → E}
     filter_upwards [eventually_ge_atTop m] with n hn
     rw [eventually_constant_sum (fun i hi ↦ by rw [smul_inv_smul₀ (hm i hi).ne', sub_self]) hn]
   have hlim := ((hhead.add hC).sub (hinv.smul_const (b 0 • C 0))).sub hweighted
-  rw [zero_smul, add_zero, sub_zero, sub_zero] at hlim
+  simp only [zero_smul, add_zero, sub_zero] at hlim
   refine hlim.congr' ?_
   filter_upwards [eventually_ge_atTop m] with n hn
   rw [← sub_add_cancel (∑ i ∈ range n, x i) (∑ i ∈ range n, b i • (b i)⁻¹ • x i),
-    ← sum_sub_distrib, hparts, smul_add, smul_sub _ (b n • C n - b 0 • C 0),
-    smul_sub _ (b n • C n), inv_smul_smul₀ (hm n hn).ne']
+    ← sum_sub_distrib, hparts]
+  simp only [smul_add, smul_sub, inv_smul_smul₀ (hm n hn).ne']
   abel
 
 /-- **Kronecker's lemma** for real sequences. If `b` is monotone and tends to infinity, and the
