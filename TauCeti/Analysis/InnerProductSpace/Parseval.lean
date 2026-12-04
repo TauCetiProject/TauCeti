@@ -32,7 +32,8 @@ coisometric contractions, and a Cauchy–Schwarz bound for Hilbert basis coordin
   norms at most `‖x‖ ‖y‖` (`HilbertBasis.tsum_norm_inner_mul_inner_le`).
 * The coefficients of a convergent expansion `∑ⱼ cⱼ vⱼ = x` along an orthonormal family are the
   inner products `⟪vᵢ, x⟫` (`Orthonormal.inner_eq_of_hasSum`), and their squared norms sum to
-  `‖x‖²` (`Orthonormal.hasSum_norm_sq_of_hasSum`).
+  `‖x‖²` (`Orthonormal.hasSum_norm_sq_of_hasSum`); conversely, in a complete space, square-summable
+  coefficients give a convergent expansion (`Orthonormal.exists_hasSum_of_summable_norm_sq`).
 
 ## Main declarations
 
@@ -49,6 +50,8 @@ coisometric contractions, and a Cauchy–Schwarz bound for Hilbert basis coordin
 * `Orthonormal.inner_eq_of_hasSum` — the coefficients of a convergent orthonormal expansion.
 * `Orthonormal.hasSum_norm_sq_of_hasSum` — Parseval's identity for a convergent orthonormal
   expansion.
+* `Orthonormal.exists_hasSum_of_summable_norm_sq` — an orthonormal series with square-summable
+  coefficients converges in a complete space.
 -/
 
 public section
@@ -156,6 +159,15 @@ theorem _root_.OrthonormalBasis.sum_sum_inner_comp_eq_of_inner_eq [Fintype ι] {
     bE.sum_inner_comp_eq_of_inner_eq bF hfg hg (M.flip (bF c)) (N.flip (bF c))
   simp_rw [houter]
   exact Finset.sum_comm
+
+/-- **Convergence of an orthonormal series.** In a complete space, if `∑ⱼ ‖cⱼ‖²` converges, then
+the series `∑ⱼ cⱼ vⱼ` along an orthonormal family `v` converges. -/
+theorem _root_.Orthonormal.exists_hasSum_of_summable_norm_sq [CompleteSpace E] {v : ι → E}
+    (hv : Orthonormal 𝕜 v) {c : ι → 𝕜} (hc : Summable fun j ↦ ‖c j‖ ^ 2) :
+    ∃ x, HasSum (fun j ↦ c j • v j) x := by
+  obtain ⟨x, hx⟩ := (hv.orthogonalFamily.summable_iff_norm_sq_summable c).mpr hc
+  simp only [LinearIsometry.toSpanSingleton_apply] at hx
+  exact ⟨x, hx⟩
 
 end Normed
 
