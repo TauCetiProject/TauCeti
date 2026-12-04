@@ -265,12 +265,14 @@ theorem plusXSMul_apply (y : (H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minus
   simp [plusXSMul]
 
 /-- `plusXSMul` is onto, since `U` is onto on `CF⁺`. -/
-theorem plusXSMul_surjective : Function.Surjective H.plusXSMul :=
-  X_smul_plus_surjective
+theorem plusXSMul_surjective : Function.Surjective H.plusXSMul := by
+  convert X_smul_plus_surjective (H := H) using 1
+  exact funext plusXSMul_apply
 
 /-- **`CF̂` is the kernel of `plusXSMul`**, since it is the kernel of `U` on `CF⁺`. -/
-theorem exact_hatToPlus_plusXSMul : Function.Exact H.hatToPlus H.plusXSMul :=
-  exact_hatToPlus_X_smul
+theorem exact_hatToPlus_plusXSMul : Function.Exact H.hatToPlus H.plusXSMul := by
+  convert exact_hatToPlus_X_smul (H := H) using 1
+  exact funext plusXSMul_apply
 
 end HatToPlus
 
@@ -394,8 +396,13 @@ theorem isShortExactDifferential_mapRange_toLaurent_mkQ
       H.minusLattice.mkQ.toAddMonoidHom (H.minusDifferential χ).toAddMonoidHom
       (H.infinityDifferential χ).toAddMonoidHom (H.plusDifferential χ).toAddMonoidHom where
   square_zero c := LinearMap.congr_fun (infinityDifferential_comp_self_eq_zero_iff.mpr h) c
-  injective := mapRange_algebraLinearMap_injective
-  exact := exact_mapRange_algebraLinearMap_mkQ
+  injective := by
+    convert mapRange_algebraLinearMap_injective (H := H) using 1
+    ext c x
+    simp [coe_algebraLinearMap_eq_toLaurent]
+  exact := by
+    convert exact_mapRange_algebraLinearMap_mkQ (H := H) using 1 <;> ext <;>
+      simp [coe_algebraLinearMap_eq_toLaurent]
   surjective := Submodule.mkQ_surjective _
   comm_left c := infinityDifferential_mapRange_toLaurent c
   comm_right c := (plusDifferential_mk c).symm
@@ -413,8 +420,12 @@ theorem isShortExactDifferential_X_smul_mapRange_constantCoeff
       (H.hatDifferential χ).toAddMonoidHom where
   square_zero c := LinearMap.congr_fun h c
   injective := isRegular_X.left.isSMulRegular.finsupp
-  exact := exact_X_smul_reduceU
-  surjective := reduceU_surjective
+  exact := by
+    convert exact_X_smul_reduceU (H := H) using 1 <;> ext <;> simp
+  surjective := by
+    convert reduceU_surjective (H := H) using 1
+    ext c x
+    simp
   comm_left c := map_smul (H.minusDifferential χ) _ c
   comm_right c := mapRange_constantCoeff_minusDifferential hfin c
 
