@@ -132,6 +132,7 @@ noncomputable def frequencyNumerator (b : Fin L → K) : K[X] :=
   ∑ r : Fin L, monomial (L - 1 - r) (b r)
 
 /-- The coefficient of `T^(L-1-r)` in the numerator `T^L α` is `b r`. -/
+@[simp]
 theorem coeff_frequencyNumerator (b : Fin L → K) (r : Fin L) :
     (frequencyNumerator b).coeff (L - 1 - r) = b r := by
   simp only [frequencyNumerator, finsetSum_coeff]
