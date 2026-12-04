@@ -295,7 +295,9 @@ theorem quadraticTwistAtPointEquiv_some (ht : E.Ψ₂Sq.eval t ≠ 0)
     Affine.Point.some.injEq, hu, hr, hs', ht']
   constructor <;> field_simp <;> ring
 
-/-- The image of the marked point over `F`, read on the base change `(E.quadraticTwistAt t)⁄F`. -/
+/-- The image of the marked point over `F`, read on the base change `(E.quadraticTwistAt t)⁄F`.
+The point `mapAlong` produces lies on `(E.quadraticTwistAt t).map (algebraMap K F)`, which is
+`(E.quadraticTwistAt t)⁄F` by the definition of `WeierstrassCurve.baseChange`. -/
 private theorem quadraticTwistAtPointEquiv_mapAlong_quadraticTwistAtPoint (ht : E.Ψ₂Sq.eval t ≠ 0)
     (hs : s ^ 2 = algebraMap K F (E.Ψ₂Sq.eval t)) :
     E.quadraticTwistAtPointEquiv t ht hs (Affine.Point.mapAlong (algebraMap K F)
@@ -324,6 +326,12 @@ followed by `quadraticTwistAtPointEquiv`. -/
 noncomputable def quadraticTwistAtPointHom (ht : E.Ψ₂Sq.eval t ≠ 0)
     (hs : s ^ 2 = algebraMap K F (E.Ψ₂Sq.eval t)) :
     (E.quadraticTwistAt t).toAffine.Point →+ (E.baseChange F).toAffine.Point :=
+  -- `mapAlongHom` lands on `(E.quadraticTwistAt t).map (algebraMap K F)`, while
+  -- `quadraticTwistAtPointEquiv` starts on `(E.quadraticTwistAt t)⁄F`. These are the same curve by
+  -- definition: Mathlib defines `WeierstrassCurve.baseChange W F` as `W.map (algebraMap K F)`, so
+  -- the composite typechecks by unfolding `baseChange`, with no cast. The statements of
+  -- `quadraticTwistAtPointHom_apply`, `quadraticTwistAtPointHom_injective` and
+  -- `quadraticTwistAtPointEquiv_mapAlong_quadraticTwistAtPoint` use the same identification.
   (E.quadraticTwistAtPointEquiv t ht hs).toAddMonoidHom.comp
     (Affine.Point.mapAlongHom (algebraMap K F) (algebraMap K F).injective)
 
