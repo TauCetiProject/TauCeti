@@ -11,6 +11,7 @@ public import Mathlib.Data.Fintype.Pigeonhole
 public import Mathlib.GroupTheory.Perm.Cycle.Basic
 public import TauCeti.KnotTheory.Foam.ClosedWeb.Labeled
 import Mathlib.Tactic.FinCases
+import TauCeti.GroupTheory.Perm.Basic
 
 /-!
 # Zero-label erasure of labelled closed webs
@@ -415,6 +416,14 @@ def closedChainSucc : Perm W.ClosedChainEdge :=
 @[simp] theorem closedChainSucc_apply_coe (e : W.ClosedChainEdge) :
     (W.closedChainSucc e).val = W.stepEdge true e.val := (rfl)
 
+/-- The backward chain successor: the inverse of the closed-chain successor steps back through
+the source vertex. -/
+@[simp] theorem closedChainSucc_symm_apply_coe (e : W.ClosedChainEdge) :
+    (W.closedChainSucc.symm e).val = W.stepEdge false e.val := by
+  obtain ⟨e, rfl⟩ := W.closedChainSucc.surjective e
+  rw [Equiv.symm_apply_apply, closedChainSucc_apply_coe]
+  exact (stepEdge_not_stepEdge (b := true) e.property.1 (e.property.2 0)).symm
+
 theorem edgeLabel_closedChainSucc (e : W.ClosedChainEdge) :
     W.edgeLabel (W.closedChainSucc e).val = W.edgeLabel e.val :=
   edgeLabel_stepEdge (b := true) e.property.1 (e.property.2 0)
@@ -604,6 +613,18 @@ def eraseZeroIso (h : ∀ e, W.edgeLabel e ≠ 0) (hc : ∀ c, W.circleLabel c �
       · rfl
       · exact isEmptyElim c }
 
+@[simp] theorem eraseZeroIso_vertex_apply (h : ∀ e, W.edgeLabel e ≠ 0)
+    (hc : ∀ c, W.circleLabel c ≠ 0) (v : W.eraseZero.Vertex) :
+    (eraseZeroIso h hc).vertex v = v.val := (rfl)
+
+@[simp] theorem eraseZeroIso_edge_apply (h : ∀ e, W.edgeLabel e ≠ 0)
+    (hc : ∀ c, W.circleLabel c ≠ 0) (e : W.eraseZero.Edge) :
+    (eraseZeroIso h hc).edge e = e.val := (rfl)
+
+@[simp] theorem eraseZeroIso_circle_inl (h : ∀ e, W.edgeLabel e ≠ 0)
+    (hc : ∀ c, W.circleLabel c ≠ 0) (c : {c // W.circleLabel c ≠ 0}) :
+    (eraseZeroIso h hc).circle (Sum.inl c) = c.val := (rfl)
+
 variable (W) in
 /-- Zero-label erasure is idempotent up to isomorphism. -/
 def eraseZeroEraseZeroIso : W.eraseZero.eraseZero.Iso W.eraseZero :=
@@ -712,29 +733,18 @@ theorem closedChainSucc_closedChainEdgeEquiv (e : W.ClosedChainEdge) :
     V.closedChainSucc (f.closedChainEdgeEquiv e) = f.closedChainEdgeEquiv (W.closedChainSucc e) :=
   Subtype.ext (by simp [stepEdge_edge])
 
-theorem pow_closedChainSucc_closedChainEdgeEquiv (n : ℕ) (e : W.ClosedChainEdge) :
-    (V.closedChainSucc ^ n) (f.closedChainEdgeEquiv e) =
-      f.closedChainEdgeEquiv ((W.closedChainSucc ^ n) e) := by
-  rw [Perm.coe_pow, Perm.coe_pow]
-  exact (Function.Semiconj.iterate_right
-    (fun e ↦ (f.closedChainSucc_closedChainEdgeEquiv e).symm) n e).symm
-
-theorem sameCycle_closedChainEdgeEquiv_iff (e e' : W.ClosedChainEdge) :
-    V.closedChainSucc.SameCycle (f.closedChainEdgeEquiv e) (f.closedChainEdgeEquiv e') ↔
-      W.closedChainSucc.SameCycle e e' := by
-  constructor
-  · intro h
-    obtain ⟨n, -, hn⟩ := h.exists_pow_eq'
-    rw [pow_closedChainSucc_closedChainEdgeEquiv, f.closedChainEdgeEquiv.apply_eq_iff_eq] at hn
-    exact ⟨n, by simpa using hn⟩
-  · intro h
-    obtain ⟨n, -, rfl⟩ := h.exists_pow_eq'
-    exact ⟨n, by simp [pow_closedChainSucc_closedChainEdgeEquiv]⟩
+/-- The closed-chain successor of the target web is the transport of that of the source web. -/
+theorem closedChainSucc_eq_permCongr :
+    V.closedChainSucc = f.closedChainEdgeEquiv.permCongr W.closedChainSucc :=
+  Equiv.ext fun e ↦ by
+    simpa [Equiv.permCongr_apply] using
+      f.closedChainSucc_closedChainEdgeEquiv (f.closedChainEdgeEquiv.symm e)
 
 /-- An isomorphism matches the closed chains. -/
 def closedChainEquiv : W.ClosedChain ≃ V.ClosedChain :=
-  Quotient.congr f.closedChainEdgeEquiv fun e e' ↦
-    (f.sameCycle_closedChainEdgeEquiv_iff e e').symm
+  Quotient.congr f.closedChainEdgeEquiv fun e e' ↦ by
+    rw [f.closedChainSucc_eq_permCongr]
+    exact (Perm.sameCycle_permCongr _ f.closedChainEdgeEquiv).symm
 
 @[simp] theorem closedChainEquiv_mk (e : W.ClosedChainEdge) :
     f.closedChainEquiv ⟦e⟧ = ⟦f.closedChainEdgeEquiv e⟧ := (rfl)
