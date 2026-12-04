@@ -93,16 +93,9 @@ eigenvalue moduli of `T` are weakly log-majorized by its `k` largest singular va
 theorem isWeaklyLogMajorizedBy_eigenvalueModuli_singularValues (k : ℕ) :
     TauCeti.IsWeaklyLogMajorizedBy (fun i : Fin k ↦ T.eigenvalueModuli i)
       (fun i : Fin k ↦ T.singularValues i) := by
-  have hprod (f : ℕ → ℝ) (j : ℕ) :
-      ∏ i : Fin k with i.val < j, f i = ∏ i ∈ Finset.range (min j k), f i := by
-    rw [prod_filter, Fin.prod_univ_eq_prod_range (fun i ↦ if i < j then f i else 1),
-      ← prod_filter]
-    congr 1
-    ext i
-    simp [lt_min_iff, and_comm]
   refine ⟨fun i i' h ↦ T.eigenvalueModuli_antitone h, fun i i' h ↦ T.singularValues_antitone h,
     fun i ↦ T.eigenvalueModuli_nonneg i, fun i ↦ T.singularValues_nonneg i, fun j ↦ ?_⟩
-  rw [hprod, hprod]
+  rw [TauCeti.prod_filter_val_lt_eq_prod_range, TauCeti.prod_filter_val_lt_eq_prod_range]
   exact T.prod_eigenvalueModuli_le_prod_singularValues.1 _
 
 /-- **Weyl's inequalities.** For `φ` monotone on `[0, ∞)` with `φ ∘ exp` convex,
