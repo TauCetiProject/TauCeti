@@ -79,18 +79,9 @@ theorem tendsto_one_sub_pow_mul_polylog_neg_nat_nhdsNE_one (r : ℕ) :
 /-- Totalisation at the pole never makes a nonpositive polylogarithm continuous there. -/
 theorem not_continuousAt_polylog_neg_nat_one (r : ℕ) :
     ¬ ContinuousAt (polylog (-(r : ℤ))) 1 := by
-  intro hc
-  have hzero : Tendsto
-      (fun z : ℂ => (1 - z) ^ (r + 1) * polylog (-(r : ℤ)) z)
-      (𝓝[≠] 1) (𝓝 0) := by
-    have hcont : ContinuousAt
-        (fun z : ℂ => (1 - z) ^ (r + 1) * polylog (-(r : ℤ)) z) 1 :=
-      ((continuous_const.sub continuous_id).pow (r + 1)).continuousAt.mul hc
-    simpa using hcont.tendsto.mono_left
-      (nhdsWithin_le_nhds (a := (1 : ℂ)) (s := {1}ᶜ))
-  have heq := tendsto_nhds_unique hzero
+  exact not_continuousAt_of_tendsto_one_sub_pow_mul
+    (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero r))
     (tendsto_one_sub_pow_mul_polylog_neg_nat_nhdsNE_one r)
-  exact (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero r) : (r.factorial : ℂ) ≠ 0) heq.symm
 
 /-- Every nonpositive weight is the indicated rational function, including at the
 totalised pole, where both sides vanish. -/
