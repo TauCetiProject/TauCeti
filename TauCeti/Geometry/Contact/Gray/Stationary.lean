@@ -131,18 +131,6 @@ times. -/
 private theorem grayVectorField_eq_zero_of_forall_apply_eq (u : ℝ) : α.grayVectorField u x = 0 :=
   grayVectorField_eq_zero_of_kerDistribution_eq hc (kerDistribution_eq_of_forall_apply_eq hx) u
 
-/-- If the value of the slices at `x` does not move, the flow of the Gray vector field fixes `x`. -/
-private theorem timeDependentFlowOf_grayVectorField_apply_self (s t : ℝ) :
-    timeDependentFlowOf α.grayVectorField s t x = x :=
-  timeDependentFlowOf_eq_self_of_forall_eq_zero ((contMDiff_grayVectorField hc).of_le (by simp))
-    (grayVectorField_eq_zero_of_forall_apply_eq hc hx) s t
-
-omit hx in
-/-- Gray's partial isotopy from `s` to `t` is the flow of the Gray vector field, as a function. -/
-private theorem coe_grayPartialDiffeomorph (s t : ℝ) :
-    ⇑(grayPartialDiffeomorph hc s t) = timeDependentFlowOf α.grayVectorField s t :=
-  funext (grayPartialDiffeomorph_apply hc s t)
-
 /-- **Gray's isotopy pulls the forms back exactly where the family does not move.** If the value
 `(α_u)ₓ` of a smooth family of contact forms at `x` does not depend on `u`, then the flow
 `φ_{s,t}` of the Gray vector field from `s` to `t`, the map of Gray's partial isotopy
@@ -173,7 +161,8 @@ theorem apply_mfderiv_timeDependentFlowOf_grayVectorField_of_forall_apply_eq (s 
       (mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).val x ![v] := by
   have h := congrArg (· ![v])
     (mpullback_timeDependentFlowOf_grayVectorField_apply_of_forall_apply_eq hc hx s t)
-  rw [TauCeti.mpullback_apply_one, timeDependentFlowOf_grayVectorField_apply_self hc hx, hx t,
+  rw [TauCeti.mpullback_apply_one, ← grayPartialDiffeomorph_apply hc,
+    grayPartialDiffeomorph_apply_eq_self hc (kerDistribution_eq_of_forall_apply_eq hx), hx t,
     hx s] at h
   exact h
 
@@ -218,7 +207,7 @@ theorem mextDeriv_mfderiv_timeDependentFlowOf_grayVectorField_of_forall_apply_eq
     (by rw [one_smul, coe_grayPartialDiffeomorph hc,
       mpullback_timeDependentFlowOf_grayVectorField_apply_of_forall_apply_eq hc hx])
     ((hker s).2 hv) ((hker s).2 hw)
-  rw [one_mul, coe_grayPartialDiffeomorph hc, timeDependentFlowOf_grayVectorField_apply_self hc hx,
+  rw [one_mul, grayPartialDiffeomorph_apply_eq_self hc hK, coe_grayPartialDiffeomorph hc,
     hd s _ hv _ hw] at h
   exact (hd t _ (hA hv) _ (hA hw)).symm.trans h
 
