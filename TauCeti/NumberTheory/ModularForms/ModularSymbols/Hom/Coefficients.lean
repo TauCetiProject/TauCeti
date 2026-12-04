@@ -224,9 +224,8 @@ theorem vkRep_apply (γ : Γ) :
 `ρ(γ) P = P(aX + cY, bX + dY)` for `γ = !![a, b; c, d]`. -/
 theorem vkRep_apply_eq_binaryFormRep (γ : Γ) :
     vkRep R Γ k γ = binaryFormRep R k (op ((γ : SL(2, ℤ)) : Matrix (Fin 2) (Fin 2) ℤ)ᵀ) := by
-  rw [vkRep_apply, vkSlashRep_op_eq_binaryFormRep, InvMemClass.coe_inv,
-    Matrix.SpecialLinearGroup.coe_inv, adjugate_adjugate _ (by simp)]
-  simp
+  rw [vkRep_apply, vkSlashRep_op_eq_binaryFormRep]
+  simp [adjugate_adjugate]
 
 /-- `ρ(γ) P` substitutes for the variables the images of the standard vectors under `γ`:
 `X ↦ aX + cY` and `Y ↦ bX + dY` for `γ = !![a, b; c, d]`. -/
@@ -245,9 +244,7 @@ theorem vkRep_comp_inclusion {Γ' : Subgroup SL(2, ℤ)} (h : Γ' ≤ Γ) :
 /-- An element of `Γ` that is `-1` in `SL(2, ℤ)` acts on `V_k(R)` by `(-1)ᵏ`. -/
 theorem vkRep_eq_neg_one_pow_smul_of_coe_eq_neg_one {γ : Γ} (hγ : (γ : SL(2, ℤ)) = -1) :
     vkRep R Γ k γ = (-1 : R) ^ k • (1 : Module.End R (homogeneousSubmodule (Fin 2) R k)) := by
-  rw [vkRep_apply, InvMemClass.coe_inv, hγ, inv_neg, inv_one,
-    Matrix.SpecialLinearGroup.coe_neg, Matrix.SpecialLinearGroup.coe_one, vkSlashRep_op_neg,
-    op_one, map_one]
+  simpa [vkRep_apply, hγ] using vkSlashRep_op_neg (R := R) (k := k) 1
 
 /-- The constants `V_0(R) = R` carry the trivial representation. -/
 instance isTrivial_vkRep_zero : (vkRep R Γ 0).IsTrivial where
