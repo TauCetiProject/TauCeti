@@ -194,25 +194,6 @@ theorem eventually_forall_dist_le_of_mem_unstableSet_neg_metricGradient
     (fun w h₁ h₂ ↦ mul_norm_le_neg_fderiv_apply_neg_metricGradient (hrate w h₁ h₂))
     (mem_ball.1 hzb).le hzf ht).trans hρr
 
-omit hpos in
-/-- An orbit of the flow of `-metricGradient G f`, read in the displacement from `x`, is an integral
-curve of the recentred field. -/
-private theorem isIntegralCurveOn_flowOfLipschitz_sub (w : E) (s : Set ℝ) :
-    IsIntegralCurveOn (fun t ↦ flowOfLipschitz (-metricGradient G f) hV t w - x)
-      (fun _ v ↦ -metricGradient G f (x + v)) s := fun t _ ↦ by
-  simpa only [add_sub_cancel, Pi.neg_apply] using
-    ((isIntegralCurve_flowOfLipschitz hV w t).sub_const x).hasDerivWithinAt
-
-omit hpos in
-/-- A solution of the recentred equation on an order-connected time set containing `0` is, on that
-set, the orbit of the flow of `-metricGradient G f`, read in the displacement from `x`. -/
-private theorem flowOfLipschitz_eq_add_of_isIntegralCurveOn {s : Set ℝ} (hs : s.OrdConnected)
-    (h0 : 0 ∈ s) {y : ℝ → E} (hy : IsIntegralCurveOn y (fun _ v ↦ -metricGradient G f (x + v)) s)
-    {t : ℝ} (ht : t ∈ s) : flowOfLipschitz (-metricGradient G f) hV t (x + y 0) = x + y t := by
-  refine (eq_flowOfLipschitz_of_isIntegralCurveOn hV (γ := fun t ↦ x + y t) (fun τ hτ ↦ ?_)
-    (hs.uIcc_subset h0 ht)).symm
-  simpa only [Pi.neg_apply] using (hy τ hτ).const_add x
-
 /-- **A stable-set chart of a metric gradient flow at the critical point, tangent to the
 identity.** Let `x` be a nondegenerate critical point of a differentiable function `f`, `C^(n+1)`
 at `x` with `n ≥ 1`, and let `G` be a field of operators with nonnegative quadratic forms, `C^n` at
@@ -246,8 +227,8 @@ theorem exists_stableSet_chart_neg_metricGradient_hasFDerivAt_id
   rw [SetLike.mem_coe, hqP _ hwq, LinearMap.coe_range, ContinuousLinearMap.coe_coe, ← hset]
   rw [hqs] at hwq
   -- Near `x`, a point of the stable set is one whose forward orbit stays in the ball of radius `r`.
-  refine ⟨fun hw ↦ ⟨⟨_, isIntegralCurveOn_flowOfLipschitz_sub hV w _, by simp,
-    fun t ht ↦ ?_⟩, (mem_ball_zero_iff.1 hwq).le⟩, fun ⟨⟨y, hy, hy0, hmaps⟩, _⟩ ↦ ?_⟩
+  refine ⟨fun hw ↦ ⟨⟨_, (isIntegralCurve_flowOfLipschitz_sub hV x w).isIntegralCurveOn _,
+    by simp, fun t ht ↦ ?_⟩, (mem_ball_zero_iff.1 hwq).le⟩, fun ⟨⟨y, hy, hy0, hmaps⟩, _⟩ ↦ ?_⟩
   · rw [mem_closedBall_zero_iff, ← dist_eq_norm]
     exact hVconf hwV hw t ht
   · refine (Flow.tendsto_atTop_iff_mem_stableSet_of_eqOn (b := 0) (γ := fun t ↦ x + y t)
@@ -296,8 +277,8 @@ theorem exists_unstableSet_chart_neg_metricGradient_hasFDerivAt_id
     simpa [hQ, sub_apply, ContinuousLinearMap.id_apply] using (mem_ball_zero_iff.1 hwq).le
   -- Near `x`, a point of the unstable set is one whose backward orbit stays in the ball of radius
   -- `r`.
-  refine ⟨fun hw ↦ ⟨⟨_, isIntegralCurveOn_flowOfLipschitz_sub hV w _, by simp,
-    fun t ht ↦ ?_⟩, hQw⟩, fun ⟨⟨y, hy, hy0, hmaps⟩, _⟩ ↦ ?_⟩
+  refine ⟨fun hw ↦ ⟨⟨_, (isIntegralCurve_flowOfLipschitz_sub hV x w).isIntegralCurveOn _,
+    by simp, fun t ht ↦ ?_⟩, hQw⟩, fun ⟨⟨y, hy, hy0, hmaps⟩, _⟩ ↦ ?_⟩
   · rw [mem_closedBall_zero_iff, ← dist_eq_norm]
     exact hVconf hwV hw t ht
   · refine (Flow.tendsto_atBot_iff_mem_unstableSet_of_eqOn (a := 0) (γ := fun t ↦ x + y t)
