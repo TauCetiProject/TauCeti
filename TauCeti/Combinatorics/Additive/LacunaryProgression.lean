@@ -32,7 +32,7 @@ theorem.
 ## Main results
 
 * `TauCeti.sub_one_mul_sum_succ_le_of_lacunary`: a nonnegative sequence with
-  `K a_{i+1} ≤ aᵢ` has tail sum `a₁ + ⋯ + a_d ≤ a₀ / (K - 1)`.
+  `K a_{i+1} ≤ aᵢ` satisfies `(K - 1) (a₁ + ⋯ + a_d) ≤ a₀`.
 * `TauCeti.exists_mul_norm_le_mul_norm_sum_zsmul_of_lacunary`: if `m ≠ 0` has coefficients
   bounded by `M`, then some `i` with `mᵢ ≠ 0` satisfies
   `(K - 1 - M) ‖wᵢ‖ ≤ (K - 1) ‖∑ⱼ mⱼ wⱼ‖`.
@@ -59,8 +59,9 @@ namespace TauCeti
 variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] {K : ℝ}
 
 /-- **Tail sums of a lacunary sequence.** A nonnegative sequence `a₀, a₁, …, a_d` in which
-every term is at least `K` times the next one, `K a_{i+1} ≤ aᵢ`, has tail sum
-`a₁ + ⋯ + a_d` at most `a₀ / (K - 1)`. -/
+every term is at least `K` times the next one, `K a_{i+1} ≤ aᵢ`, satisfies
+`(K - 1) (a₁ + ⋯ + a_d) ≤ a₀`, so for `1 < K` its tail sum `a₁ + ⋯ + a_d` is at most
+`a₀ / (K - 1)`. -/
 theorem sub_one_mul_sum_succ_le_of_lacunary :
     ∀ {d : ℕ} (a : Fin (d + 1) → ℝ), (∀ i, 0 ≤ a i) →
       (∀ i : Fin d, K * a i.succ ≤ a i.castSucc) → (K - 1) * ∑ j : Fin d, a j.succ ≤ a 0
@@ -122,8 +123,8 @@ theorem exists_mul_norm_le_mul_norm_sum_zsmul_of_lacunary (hK : 1 ≤ K) :
           linarith
 
 /-- Two distinct coefficient vectors with entries bounded by `L` give combinations of a
-lacunary sequence whose difference has length at least `(K - 1 - 2 L) ‖wᵢ‖ / (K - 1)` for
-some `i`. -/
+lacunary sequence with ratio `K ≥ 1` whose difference `D` satisfies
+`(K - 1 - 2 L) ‖wᵢ‖ ≤ (K - 1) ‖D‖` for some `i`. -/
 private theorem exists_mul_norm_le_mul_norm_sub_of_lacunary {d : ℕ} {w : Fin d → E}
     (hw : ∀ i j : Fin d, (j : ℕ) = i + 1 → K * ‖w j‖ ≤ ‖w i‖) (hK : 1 ≤ K) {L : ℕ}
     {n n' : Fin d → ℤ} (hn : ∀ i, |n i| ≤ L) (hn' : ∀ i, |n' i| ≤ L) (hne : n ≠ n') :
