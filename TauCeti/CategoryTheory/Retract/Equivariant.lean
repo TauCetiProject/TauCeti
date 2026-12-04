@@ -102,7 +102,7 @@ lemma toRetract_injective :
 
 /-- The action on `A` is the compression of the action on `B` by the inclusion and the
 retraction. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma i_comp_comp_r (h : EquivariantRetract A B fA fB) (j : ι) : h.i ≫ fB j ≫ h.r = fA j := by
   rw [← h.i_comm_assoc, Retract.retract, Category.comp_id]
 
