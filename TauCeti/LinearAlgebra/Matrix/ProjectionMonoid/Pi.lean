@@ -133,59 +133,38 @@ namespace ProjectionKZero
 
 open ProjectionMonoid
 
-/-- The evaluation at `i` undoes the inclusion of the coordinate `i` on `K₀`. -/
-@[simp]
-theorem map_eval_map_single_self (i : ι) (x : ProjectionKZero (R i)) :
-    map (NonUnitalStarRingHom.eval R i) (map (NonUnitalStarRingHom.single R i) x) = x := by
-  rw [map_map, NonUnitalStarRingHom.eval_comp_single_self, map_id, AddMonoidHom.id_apply]
-
-/-- The evaluation at `j` kills the image of the inclusion of a different coordinate `i` on
-`K₀`. -/
-@[simp]
-theorem map_eval_map_single_of_ne {i j : ι} (h : j ≠ i) (x : ProjectionKZero (R i)) :
-    map (NonUnitalStarRingHom.eval R j) (map (NonUnitalStarRingHom.single R i) x) = 0 := by
-  rw [map_map, NonUnitalStarRingHom.eval_comp_single_of_ne R h,
-    map_eq_zero_of_forall_eq_zero NonUnitalStarRingHom.zero_apply, AddMonoidHom.zero_apply]
-
 variable [Fintype ι]
 
-/-- Every class in `K₀(∀ i, R i)` is the sum of the images under the inclusions of its images
-under the evaluations. -/
-theorem sum_map_single_map_eval (x : ProjectionKZero (∀ i, R i)) :
-    ∑ i, map (NonUnitalStarRingHom.single R i) (map (NonUnitalStarRingHom.eval R i) x) = x := by
-  have h : ∑ i, (map (NonUnitalStarRingHom.single R i)).comp (map (NonUnitalStarRingHom.eval R i))
-      = AddMonoidHom.id _ :=
-    GrothendieckAddGroup.addHom_ext fun y ↦ by
-      simp only [AddMonoidHom.finsetSum_apply, AddMonoidHom.comp_apply, map_of, ← map_sum,
-        ProjectionMonoid.sum_map_single_map_eval, AddMonoidHom.id_apply]
-  simpa only [AddMonoidHom.finsetSum_apply, AddMonoidHom.comp_apply, AddMonoidHom.id_apply]
-    using DFunLike.congr_fun h x
-
 variable (R) in
-/-- **`K₀` of a finite product**: `K₀(∀ i, R i) ≃+ ∀ i, K₀(R i)`, induced by the evaluations,
-with inverse the sum of the maps induced by the single-coordinate inclusions. -/
-noncomputable def piEquiv : ProjectionKZero (∀ i, R i) ≃+ ∀ i, ProjectionKZero (R i) where
-  toFun x i := map (NonUnitalStarRingHom.eval R i) x
-  invFun y := ∑ i, map (NonUnitalStarRingHom.single R i) (y i)
-  left_inv := sum_map_single_map_eval
-  right_inv y := funext fun j ↦ by
-    dsimp only
-    rw [map_sum, Finset.sum_eq_single j (fun i _ hij ↦ map_eval_map_single_of_ne hij.symm _)
-      (by simp), map_eval_map_single_self]
-  map_add' x y := funext fun i ↦ by simp
+/-- **`K₀` of a finite product**: `K₀(∀ i, R i) ≃+ ∀ i, K₀(R i)`, the group completion of
+`TauCeti.ProjectionMonoid.piEquiv` followed by `Algebra.GrothendieckAddGroup.piEquiv`. -/
+noncomputable def piEquiv : ProjectionKZero (∀ i, R i) ≃+ ∀ i, ProjectionKZero (R i) :=
+  (GrothendieckAddGroup.congr (ProjectionMonoid.piEquiv R)).trans GrothendieckAddGroup.piEquiv
 
 /-- The isomorphism `K₀(∀ i, R i) ≃+ ∀ i, K₀(R i)` is induced by the evaluations. -/
 @[simp]
 theorem piEquiv_apply (x : ProjectionKZero (∀ i, R i)) (i : ι) :
-    piEquiv R x i = map (NonUnitalStarRingHom.eval R i) x :=
-  (rfl)
+    piEquiv R x i = map (NonUnitalStarRingHom.eval R i) x := by
+  have h : (Pi.evalAddMonoidHom (fun i ↦ ProjectionKZero (R i)) i).comp
+      (piEquiv R).toAddMonoidHom = map (NonUnitalStarRingHom.eval R i) :=
+    GrothendieckAddGroup.addHom_ext fun y ↦ by
+      simp only [AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom, Pi.evalAddMonoidHom_apply]
+      rw [piEquiv, AddEquiv.trans_apply, GrothendieckAddGroup.congr_of,
+        GrothendieckAddGroup.piEquiv_of, map_of]
+      simp only [ProjectionMonoid.piEquiv_apply]
+  exact DFunLike.congr_fun h x
 
 /-- The inverse of `K₀(∀ i, R i) ≃+ ∀ i, K₀(R i)` is the sum of the maps induced by the
 inclusions. -/
 @[simp]
 theorem piEquiv_symm_apply (y : ∀ i, ProjectionKZero (R i)) :
-    (piEquiv R).symm y = ∑ i, map (NonUnitalStarRingHom.single R i) (y i) :=
-  (rfl)
+    (piEquiv R).symm y = ∑ i, map (NonUnitalStarRingHom.single R i) (y i) := by
+  refine (piEquiv R).symm_apply_eq.2 (funext fun j ↦ ?_)
+  -- The evaluation at `j` undoes the inclusion of `j` and kills the other inclusions.
+  rw [piEquiv_apply, map_sum, Finset.sum_eq_single j (fun i _ hij ↦ ?_) (by simp), map_map,
+    NonUnitalStarRingHom.eval_comp_single_self, map_id, AddMonoidHom.id_apply]
+  rw [map_map, NonUnitalStarRingHom.eval_comp_single_of_ne R hij.symm,
+    map_eq_zero_of_forall_eq_zero NonUnitalStarRingHom.zero_apply, AddMonoidHom.zero_apply]
 
 -- Not `@[simp]`: the simp normal form of `Algebra.GrothendieckAddGroup.of x` is
 -- `AddLocalization.addMonoidOf ⊤ x`, as for `TauCeti.ProjectionKZero.map_of_mk`.
@@ -195,7 +174,7 @@ theorem piEquiv_of_mk {m : Type*} [Fintype m] {p : Matrix m m (∀ i, R i)}
     (hp : IsStarProjection p) (i : ι) :
     piEquiv R (GrothendieckAddGroup.of (mk p hp)) i =
       GrothendieckAddGroup.of (mk (p.map (NonUnitalStarRingHom.eval R i)) (hp.matrix_map _)) :=
-  map_of_mk _ hp
+  (piEquiv_apply _ i).trans (map_of_mk _ hp)
 
 end ProjectionKZero
 
