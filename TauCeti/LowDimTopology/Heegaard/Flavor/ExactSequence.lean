@@ -248,10 +248,9 @@ setting `U = 0` carries it: `dh` is the base change of `dm` along `constantCoeff
 theorem comp_self_eq_zero_of_mapRange_constantCoeff_apply
     (hdh : ∀ c, Finsupp.mapRange constantCoeff (map_zero _) (dm c) =
       dh (Finsupp.mapRange constantCoeff (map_zero _) c))
-    (h : dm ∘ₗ dm = 0) : dh ∘ₗ dh = 0 := by
-  rw [LinearMap.eq_finsuppBaseChange_of_comp_mapRange constantCoeff dm constantCoeff_surjective
-    (LinearMap.ext fun c => (hdh c).symm)]
-  exact LinearMap.finsuppBaseChange_comp_self_eq_zero _ h
+    (h : dm ∘ₗ dm = 0) : dh ∘ₗ dh = 0 :=
+  LinearMap.comp_self_eq_zero_of_comp_mapRange constantCoeff constantCoeff_surjective
+    (LinearMap.ext fun c => (hdh c).symm) h
 
 /-- **`0 → CF⁻ → CF^∞ → CF⁺ → 0`.** If a linear map `dm` of `CF⁻` squares to zero and a linear
 map `di` of `CF^∞` agrees with it on `CF⁻`, the inclusion of the chains with polynomial

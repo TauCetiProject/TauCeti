@@ -404,10 +404,8 @@ theorem minusDifferential_comp_self_eq_zero_of_signedMinusDifferential
   have hsurj : Function.Surjective (mapRingHom (Int.castRingHom (ZMod 2))) := by
     rw [coe_mapRingHom]
     exact map_surjective _ ZMod.intCast_surjective
-  rw [LinearMap.eq_finsuppBaseChange_of_comp_mapRange (mapRingHom (Int.castRingHom (ZMod 2)))
-    (H.signedMinusDifferential ε χ) hsurj
-    (LinearMap.ext fun c => (mapRange_map_signedMinusDifferential c).symm)]
-  exact LinearMap.finsuppBaseChange_comp_self_eq_zero _ h
+  exact LinearMap.comp_self_eq_zero_of_comp_mapRange _ hsurj
+    (LinearMap.ext fun c => (mapRange_map_signedMinusDifferential c).symm) h
 
 /-- The signed infinity differential squares to zero exactly when the signed minus differential
 does: `CF^∞` is `CF⁻` with `U` inverted. -/
