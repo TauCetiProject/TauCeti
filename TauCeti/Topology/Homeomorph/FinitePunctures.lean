@@ -372,9 +372,7 @@ theorem puncturePerm_homeoCongr {Y : Type*} [TopologicalSpace Y] [CompactSpace X
   have h1 (y : (Qᶜ : Set Y)) : G.val y = (g y : Y) := by
     rw [← coe_restrictComplHomeomorph_apply, hG]
   have h2 (y : (Qᶜ : Set Y)) : Homeomorph.homeoCongr e F.val y = (g y : Y) := by
-    rw [Homeomorph.homeoCongr_apply_apply, Homeomorph.homeoCongr_apply_apply, ← hF, hec,
-      Homeomorph.subtype_apply_coe, coe_restrictComplHomeomorph_apply,
-      Homeomorph.subtype_symm_apply_coe]
+    simp [g, ← hF, hec, Homeomorph.homeoCongr_apply_apply]
   have hGF : G.val = Homeomorph.homeoCongr e F.val :=
     (existsUnique_homeomorph_extension hQ hlocQ g).unique h1 h2
   rw [← hF, puncturePerm_restrictComplHomeomorph, ← hG, puncturePerm_restrictComplHomeomorph]

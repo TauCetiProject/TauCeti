@@ -148,6 +148,33 @@ theorem carrierHomeomorph_refl (S : PuncturedSurface X) :
     (refl S).carrierHomeomorph = Homeomorph.refl S.carrier :=
   (rfl)
 
+/-- Composing with the identity on the right does nothing. -/
+@[simp]
+theorem trans_refl (e : OrientedPairHomeomorph S S') : e.trans (refl S') = e :=
+  OrientedPairHomeomorph.ext (by ext; simp)
+
+/-- Composing with the identity on the left does nothing. -/
+@[simp]
+theorem refl_trans (e : OrientedPairHomeomorph S S') : (refl S).trans e = e :=
+  OrientedPairHomeomorph.ext (by ext; simp)
+
+/-- Composition of homeomorphisms of pairs is associative. -/
+theorem trans_assoc {X''' : Type} [TopologicalSpace X'''] [T2Space X''']
+    [ChartedSpace (EuclideanHalfSpace 2) X'''] {S''' : PuncturedSurface X'''}
+    (e : OrientedPairHomeomorph S S') (e' : OrientedPairHomeomorph S' S'')
+    (e'' : OrientedPairHomeomorph S'' S''') : (e.trans e').trans e'' = e.trans (e'.trans e'') :=
+  OrientedPairHomeomorph.ext (by ext; simp)
+
+/-- The composite of the inverse with a homeomorphism of pairs is the identity. -/
+@[simp]
+theorem symm_trans_self (e : OrientedPairHomeomorph S S') : e.symm.trans e = refl S' :=
+  OrientedPairHomeomorph.ext (by ext; simp)
+
+/-- The composite of a homeomorphism of pairs with its inverse is the identity. -/
+@[simp]
+theorem self_trans_symm (e : OrientedPairHomeomorph S S') : e.trans e.symm = refl S :=
+  OrientedPairHomeomorph.ext (by ext; simp)
+
 /-- The restriction to the carriers preserves the orientations of the punctured surfaces. -/
 theorem carrierOrientation_comap (e : OrientedPairHomeomorph S S') :
     S'.carrierOrientation.comap (e.carrierHomeomorph.restrictInterior (𝓡∂ 2)).isOpenEmbedding =
@@ -170,7 +197,7 @@ theorem coe_punctureEquiv_apply (e : OrientedPairHomeomorph S S') (p : S.punctur
 @[simp]
 theorem punctureEquiv_refl (S : PuncturedSurface X) : (refl S).punctureEquiv = Equiv.refl _ := by
   ext p
-  rw [coe_punctureEquiv_apply, refl_toHomeomorph, Homeomorph.refl_apply, Equiv.refl_apply, id_eq]
+  simp
 
 /-- The bijection of the punctures induced by a composite is the composite of the bijections. -/
 @[simp]
@@ -178,16 +205,16 @@ theorem punctureEquiv_trans (e : OrientedPairHomeomorph S S')
     (e' : OrientedPairHomeomorph S' S'') :
     (e.trans e').punctureEquiv = e.punctureEquiv.trans e'.punctureEquiv := by
   ext p
-  rw [coe_punctureEquiv_apply, trans_toHomeomorph, Homeomorph.trans_apply, Equiv.trans_apply,
-    coe_punctureEquiv_apply, coe_punctureEquiv_apply]
+  simp
 
 /-- The bijection of the punctures induced by the inverse is the inverse bijection. -/
 @[simp]
 theorem punctureEquiv_symm (e : OrientedPairHomeomorph S S') :
     e.punctureEquiv.symm = e.symm.punctureEquiv := by
-  ext p
-  rw [coe_punctureEquiv_apply, symm_toHomeomorph, Homeomorph.eq_symm_apply,
-    ← coe_punctureEquiv_apply, Equiv.apply_symm_apply]
+  ext p : 1
+  rw [Equiv.symm_apply_eq]
+  ext
+  simp
 
 theorem coe_punctureEquiv_symm_apply (e : OrientedPairHomeomorph S S') (p : S'.punctures) :
     (e.punctureEquiv.symm p : X) = e.toHomeomorph.symm p := by
@@ -260,8 +287,7 @@ theorem coe_mappingClassCongr_apply (e : OrientedPairHomeomorph S S')
 theorem mappingClassCongr_refl (S : PuncturedSurface X) :
     (refl S).mappingClassCongr = MulEquiv.refl _ := by
   ext a : 2
-  rw [coe_mappingClassCongr_apply, carrierHomeomorph_refl, AmbientMappingClassGroup.congr_refl,
-    MulEquiv.refl_apply, MulEquiv.refl_apply]
+  simp [carrierHomeomorph_refl, AmbientMappingClassGroup.congr_refl]
 
 /-- Model changes compose. -/
 @[simp]
@@ -269,9 +295,7 @@ theorem mappingClassCongr_trans (e : OrientedPairHomeomorph S S')
     (e' : OrientedPairHomeomorph S' S'') :
     (e.trans e').mappingClassCongr = e.mappingClassCongr.trans e'.mappingClassCongr := by
   ext a : 2
-  rw [coe_mappingClassCongr_apply, carrierHomeomorph_trans, AmbientMappingClassGroup.congr_trans,
-    MulEquiv.trans_apply, MulEquiv.trans_apply, coe_mappingClassCongr_apply,
-    coe_mappingClassCongr_apply]
+  simp [carrierHomeomorph_trans, AmbientMappingClassGroup.congr_trans]
 
 /-- The inverse of a model change is the model change of the inverse. -/
 @[simp]
@@ -279,8 +303,7 @@ theorem mappingClassCongr_symm (e : OrientedPairHomeomorph S S') :
     e.mappingClassCongr.symm = e.symm.mappingClassCongr := by
   ext a : 1
   rw [MulEquiv.symm_apply_eq, ← MulEquiv.trans_apply, ← mappingClassCongr_trans]
-  have h : e.symm.trans e = refl S' := OrientedPairHomeomorph.ext (by ext; simp)
-  rw [h, mappingClassCongr_refl, MulEquiv.refl_apply]
+  simp
 
 theorem coe_mappingClassCongr_symm_apply (e : OrientedPairHomeomorph S S')
     (a : S'.orientationPreservingCarrierMappingClasses) :
@@ -306,7 +329,7 @@ theorem mappingClass_refl (S : PuncturedSurface X) : (refl S).mappingClass = 1 :
     ext x
     simp [carrierHomeomorph_refl]
   apply Subtype.ext
-  rw [coe_mappingClass, h, QuotientGroup.mk_one, OneMemClass.coe_one]
+  simp [h]
 
 /-- The mapping class of a composite is the product of the mapping classes. -/
 theorem mappingClass_trans (k k' : OrientedPairHomeomorph S S) :
@@ -315,29 +338,22 @@ theorem mappingClass_trans (k k' : OrientedPairHomeomorph S S) :
     ext x
     simp [carrierHomeomorph_trans]
   apply Subtype.ext
-  rw [coe_mappingClass, h, QuotientGroup.mk_mul, Subgroup.coe_mul, coe_mappingClass,
-    coe_mappingClass]
+  simp [h]
 
 /-- **A self-homeomorphism of pairs induces an inner automorphism**: the model change along
 `k : (X, P) → (X, P)` is conjugation by the mapping class of `k`. -/
 theorem mappingClassCongr_self (k : OrientedPairHomeomorph S S) :
     k.mappingClassCongr = MulAut.conj k.mappingClass := by
   ext a : 2
-  rw [coe_mappingClassCongr_apply, AmbientMappingClassGroup.congr_self_apply, MulAut.conj_apply,
-    Subgroup.coe_mul, Subgroup.coe_mul, Subgroup.coe_inv, coe_mappingClass]
+  simp [AmbientMappingClassGroup.congr_self_apply, MulAut.conj_apply]
 
 /-- **Two model changes differ by an inner automorphism**: the model change along `e₂` is the
 model change along `e₁` precomposed with conjugation by the mapping class of `e₁⁻¹ e₂`. -/
 theorem mappingClassCongr_eq_conj_trans (e₁ e₂ : OrientedPairHomeomorph S S') :
     e₂.mappingClassCongr =
       (MulAut.conj (e₂.trans e₁.symm).mappingClass).trans e₁.mappingClassCongr := by
-  ext a : 2
-  rw [MulEquiv.trans_apply, ← mappingClassCongr_self, coe_mappingClassCongr_apply,
-    coe_mappingClassCongr_apply, coe_mappingClassCongr_apply, ← MulEquiv.trans_apply,
-    ← AmbientMappingClassGroup.congr_trans]
-  congr 2
-  ext x
-  simp [carrierHomeomorph_trans, carrierHomeomorph_symm]
+  rw [← mappingClassCongr_self, ← mappingClassCongr_trans, trans_assoc, symm_trans_self,
+    trans_refl]
 
 /-- **Isotopic choices induce the same model change**: if `e₁⁻¹ e₂` has trivial mapping class,
 then `e₁` and `e₂` induce the same isomorphism. -/
