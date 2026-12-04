@@ -6,6 +6,7 @@ Authors: Fedor K. Popov, jcguu95
 module
 
 public import TauCeti.Algebra.Lie.Heisenberg.Fock.Basic
+public import TauCeti.Data.Finsupp.Weight
 public import TauCeti.Data.Finsupp.Weight.NatSucc
 public import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 import TauCeti.LinearAlgebra.SymmetricAlgebra.BasisComparison
@@ -134,7 +135,7 @@ theorem mem_weightPiece_singleton {w : ℕ} {p : TauCeti.HeisenbergFockSpace R R
           Nat.succ w := by
   rw [mem_weightPiece, singleton_coordinates,
     MvPolynomial.isWeightedHomogeneous_rename_equiv_iff]
-  simp only [Function.comp_apply, Equiv.coe_sigmaUnique, Nat.succ_eq_add_one]
+  simp only [Equiv.coe_sigmaUnique, Function.comp_def, Nat.succ_eq_add_one]
 
 /-- The rank-one specialization counts natural-index exponent vectors of the creation weight. -/
 theorem finrank_weightPiece_singleton [Nontrivial R] (w : ℕ) :
