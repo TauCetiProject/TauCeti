@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.AdicCompletion.Completeness
+import Mathlib.RingTheory.AdicCompletion.Algebra
 
 /-!
 # Adic limits and the map to the adic completion
@@ -165,5 +166,157 @@ theorem comap_of_smul_top_le {I : Ideal R} (hI : I.FG) (M : Type*) [AddCommGroup
 theorem ker_of_span_singleton (r : R) (M : Type*) [AddCommGroup M] [Module R M] :
     LinearMap.ker (of (Ideal.span {r}) M) = ⨅ n : ℕ, r ^ n • (⊤ : Submodule R M) := by
   simp [Ideal.span_singleton_pow, ideal_span_singleton_smul]
+
+end AdicCompletion
+
+namespace TauCeti
+
+section Filtration
+
+variable {A B : Type*} [CommRing A] [CommRing B] [Algebra A B]
+
+/-- Membership in the `a`-adic filtration of an algebra, tested by divisibility: `y` lies in
+`(span {a}) ^ n • ⊤` as an `A`-submodule of `B` if and only if `(algebraMap A B a) ^ n`
+divides `y`. -/
+theorem mem_span_singleton_pow_smul_top_algebraMap_iff (a : A) (n : ℕ) (y : B) :
+    y ∈ ((Ideal.span {a}) ^ n • ⊤ : Submodule A B) ↔ (algebraMap A B a) ^ n ∣ y := by
+  constructor
+  · intro hy
+    induction hy using Submodule.smul_induction_on' with
+    | smul c hc z _ =>
+      simp only [Ideal.span_singleton_pow, Ideal.mem_span_singleton] at hc
+      obtain ⟨d, rfl⟩ := hc
+      exact ⟨algebraMap A B d * z, by
+        rw [Algebra.smul_def, map_mul, map_pow, mul_assoc]⟩
+    | add _ _ _ _ ih₁ ih₂ => exact dvd_add ih₁ ih₂
+  · rintro ⟨z, rfl⟩
+    rw [← map_pow, ← Algebra.smul_def]
+    exact Submodule.smul_mem_smul
+      (by simp [Ideal.span_singleton_pow]) Submodule.mem_top
+
+/-- Membership in the principal filtration of a ring, tested by divisibility: `y` lies in
+`(span {q}) ^ n • ⊤` if and only if `q ^ n` divides `y`. -/
+theorem mem_span_singleton_pow_smul_top_iff {E : Type*} [CommRing E] (q : E) (n : ℕ)
+    (y : E) :
+    y ∈ ((Ideal.span {q}) ^ n • ⊤ : Submodule E E) ↔ q ^ n ∣ y := by
+  have h := mem_span_singleton_pow_smul_top_algebraMap_iff (A := E) (B := E) q n y
+  simpa using h
+
+/-- **Transfer of adic completeness along an equality of filtrations.** If the
+`r`-adic filtration of `B` for an `R`-algebra structure agrees, as sets, with the
+`a`-adic filtration for an `A`-algebra structure, then `a`-adic completeness of `B`
+implies `r`-adic completeness. -/
+theorem isAdicComplete_of_filtration_eq {R : Type*} [CommRing R] [Algebra R B] {r : R}
+    {a : A}
+    (h : ∀ (n : ℕ) (y : B), y ∈ ((Ideal.span {r}) ^ n • ⊤ : Submodule R B) ↔
+      y ∈ ((Ideal.span {a}) ^ n • ⊤ : Submodule A B))
+    [IsAdicComplete (Ideal.span {a}) B] :
+    IsAdicComplete (Ideal.span {r}) B := by
+  have hH : IsHausdorff (Ideal.span {r}) B := ⟨fun x hx ↦ by
+    apply (inferInstance : IsHausdorff (Ideal.span {a}) B).haus x
+    intro n
+    have hxn : x ∈ ((Ideal.span {r}) ^ n • ⊤ : Submodule R B) := by
+      have hxn := hx n
+      rwa [SModEq.sub_mem, sub_zero] at hxn
+    rw [SModEq.sub_mem, sub_zero]
+    exact (h n x).mp hxn⟩
+  have hP : IsPrecomplete (Ideal.span {r}) B := ⟨fun f hf ↦ by
+    obtain ⟨L, hL⟩ := (inferInstance : IsPrecomplete (Ideal.span {a}) B).prec' f
+      fun {m n} hmn ↦ by
+        have hfm : f m - f n ∈ ((Ideal.span {r}) ^ m • ⊤ : Submodule R B) :=
+          SModEq.sub_mem.mp (hf hmn)
+        exact SModEq.sub_mem.mpr ((h m _).mp hfm)
+    exact ⟨L, fun n ↦ SModEq.sub_mem.mpr ((h n _).mpr (SModEq.sub_mem.mp (hL n)))⟩⟩
+  exact { toIsHausdorff := hH, toIsPrecomplete := hP }
+
+end Filtration
+
+
+/-- Auxiliary: if a representative `a` of `w.val (n + 1)` lies in the `n`-th
+filtration piece of `R`, then `w` lies in the `n`-th filtration piece of the
+`a₀`-adic completion of `R`. -/
+private theorem mem_of_quotient_mk_mem {R : Type*} [CommRing R] {a₀ : R}
+    {w : AdicCompletion (Ideal.span {a₀}) R} {a : R} (n : ℕ)
+    (ha : Submodule.Quotient.mk a = w.val (n + 1))
+    (hmem : a ∈ ((Ideal.span {a₀}) ^ n • ⊤ : Submodule R R)) :
+    w ∈ ((Ideal.span {a₀}) ^ n • ⊤ :
+      Submodule R (AdicCompletion (Ideal.span {a₀}) R)) := by
+  have hI : (Ideal.span {a₀}).FG := Submodule.fg_span_singleton _
+  rw [AdicCompletion.pow_smul_top_eq_ker_eval (R := R) (M := R) (n := n) hI]
+  -- Membership in the kernel is the vanishing of the `n`-th coordinate, and the
+  -- zero of the quotient is the class of `0`.
+  change AdicCompletion.eval (Ideal.span {a₀}) R n w = Submodule.Quotient.mk 0
+  have hle : w.val n = Submodule.Quotient.mk a :=
+    AdicCompletion.val_eq_mk_of_le (Ideal.span {a₀}) (Nat.le_succ n) ha.symm
+  rw [AdicCompletion.eval_apply, hle]
+  exact (Submodule.Quotient.mk_eq_zero _).mpr hmem
+
+/-- An element of the `a₀`-adic completion killed by the image of a regular
+element `a₀` lies in every filtration piece: a representative at level `n + 1`
+of such an element is divisible by `a₀ ^ n`, by regularity of `a₀`. -/
+private theorem mem_pow_smul_top_of_mul_eq_zero {R : Type*} [CommRing R] {a₀ : R}
+    (ha₀ : IsSMulRegular R a₀) {w : AdicCompletion (Ideal.span {a₀}) R}
+    (hw : AdicCompletion.of (Ideal.span {a₀}) R a₀ * w = 0) (n : ℕ) :
+    w ∈ ((Ideal.span {a₀}) ^ n • ⊤ :
+      Submodule R (AdicCompletion (Ideal.span {a₀}) R)) := by
+  obtain ⟨a, ha⟩ := Submodule.Quotient.mk_surjective _ (w.val (n + 1))
+  have hpa : a₀ * a ∈ ((Ideal.span {a₀}) ^ (n + 1) • ⊤ : Submodule R R) := by
+    have h0 := (LinearMap.mem_ker).mp (show
+      a₀ • w ∈ (AdicCompletion.eval (Ideal.span {a₀}) R (n + 1)).ker from by
+      rw [LinearMap.mem_ker]
+      have hsmul : a₀ • w = AdicCompletion.of (Ideal.span {a₀}) R a₀ * w := by
+        rw [Algebra.smul_def, AdicCompletion.algebraMap_apply,
+          Algebra.algebraMap_self, RingHom.id_apply]
+      rw [hsmul, hw, map_zero])
+    rw [map_smul, AdicCompletion.eval_apply, ← ha, ← Submodule.Quotient.mk_smul,
+      smul_eq_mul] at h0
+    exact (Submodule.Quotient.mk_eq_zero _).mp h0
+  have hdvd : a₀ ^ (n + 1) ∣ a₀ * a :=
+    (mem_span_singleton_pow_smul_top_iff a₀ (n + 1) (a₀ * a)).mp hpa
+  obtain ⟨c, hc⟩ := hdvd
+  have ha_eq : a = a₀ ^ n * c :=
+    ha₀ (show a₀ • a = a₀ • (a₀ ^ n * c) by
+      -- The scalar action of `R` on itself is its multiplication.
+      change a₀ * a = a₀ * (a₀ ^ n * c)
+      exact hc.trans ((congrArg (· * c) (pow_succ' a₀ n)).trans (mul_assoc _ _ _)))
+  have hmem : a ∈ ((Ideal.span {a₀}) ^ n • ⊤ : Submodule R R) :=
+    (mem_span_singleton_pow_smul_top_iff a₀ n a).mpr ⟨c, ha_eq⟩
+  exact mem_of_quotient_mk_mem n ha hmem
+
+end TauCeti
+
+namespace AdicCompletion
+
+/-- Regularity survives principal adic completion: if `a` is a regular element
+of a commutative ring `R`, then its image in the `a`-adic completion of `R` is
+regular. -/
+theorem isSMulRegular_of_isSMulRegular {R : Type*} [CommRing R] {a : R}
+    (ha : IsSMulRegular R a) :
+    IsSMulRegular (AdicCompletion (Ideal.span {a}) R)
+      (AdicCompletion.of (Ideal.span {a}) R a) := by
+  rw [← isLeftRegular_iff]
+  intro u v huv
+  have huv' : AdicCompletion.of (Ideal.span {a}) R a * u =
+      AdicCompletion.of (Ideal.span {a}) R a * v := huv
+  have hw : AdicCompletion.of (Ideal.span {a}) R a * (u - v) = 0 := by
+    have h3 : AdicCompletion.of (Ideal.span {a}) R a * (u - v) =
+        AdicCompletion.of (Ideal.span {a}) R a * u -
+          AdicCompletion.of (Ideal.span {a}) R a * v :=
+      mul_sub _ _ _
+    rw [h3, huv', sub_self]
+  have h0 : u - v = 0 := by
+    apply AdicCompletion.ext
+    intro n
+    have hn := TauCeti.mem_pow_smul_top_of_mul_eq_zero ha hw n
+    have hI : (Ideal.span {a}).FG := Submodule.fg_span_singleton _
+    rw [AdicCompletion.pow_smul_top_eq_ker_eval (R := R) (M := R) (n := n)
+        hI] at hn
+    have hn2 := (LinearMap.mem_ker (f := AdicCompletion.eval
+      (Ideal.span {a}) R n)).mp hn
+    rw [AdicCompletion.eval_apply] at hn2
+    rw [hn2]
+    exact (AdicCompletion.val_zero_apply
+      (I := Ideal.span {a}) (M := R) (n := n)).symm
+  exact sub_eq_zero.mp h0
 
 end AdicCompletion

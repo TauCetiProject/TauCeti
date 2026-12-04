@@ -220,4 +220,50 @@ theorem WittVector.existsUnique_mk_factorialDvdPowIdeal_comp_eq_comp_constantCoe
 
 end Perfect
 
+section TorsionFree
+
+variable {p : ℕ} {B : Type*} [CommRing B]
+
+/-- **A `p`-adically complete `p`-torsion-free ring is `ℤ`-torsion-free.** If `n • x = 0`
+for a nonzero integer `n`, then with `N = n.natAbs` one has `(N : B) ∣ p ^ N`, since
+`N ∣ N !` and `(N ! : B) ∣ p ^ N` because `p ∈ 𝔡(B)` in a `p`-adically complete ring; hence
+`p ^ N • x = 0`, and `p`-torsion-freeness gives `x = 0`. -/
+theorem isTorsionFree_int_of_isSMulRegular
+    [IsAdicComplete (Ideal.span {(p : B)}) B] (hreg : IsSMulRegular B (p : B)) :
+    Module.IsTorsionFree ℤ B := by
+  have hregN : ∀ N : ℕ, IsSMulRegular B ((p : B) ^ N) := by
+    intro N
+    induction N with
+    | zero =>
+      intro x y h
+      simpa using h
+    | succ k ih => rw [pow_succ]; exact ih.mul hreg
+  have hpD : (p : B) ∈ factorialDvdPowIdeal B :=
+    span_natCast_le_factorialDvdPowIdeal B p (Ideal.mem_span_singleton_self _)
+  refine Module.IsTorsionFree.of_smul_eq_zero fun n x hx ↦ ?_
+  by_cases hn : n = 0
+  · exact Or.inl hn
+  · refine Or.inr (hregN n.natAbs ?_)
+    -- Write the right-hand side as `(p ^ N) • 0` (they agree by `smul_zero`),
+    -- so that regularity of `(p : B) ^ N` applies.
+    change (p : B) ^ n.natAbs • x = (p : B) ^ n.natAbs • 0
+    have hNx : (n.natAbs : ℤ) • x = 0 := by
+      rw [Int.natCast_natAbs]
+      rcases abs_choice n with h | h <;> rw [h]
+      · exact hx
+      · rw [neg_smul, hx, neg_zero]
+    have hdvd : (n.natAbs : B) ∣ (p : B) ^ n.natAbs :=
+      (Nat.cast_dvd_cast (Nat.dvd_factorial (Int.natAbs_pos.mpr hn) le_rfl)).trans
+        (mem_factorialDvdPowIdeal.mp hpD n.natAbs)
+    have hNBx : (n.natAbs : B) * x = 0 := by
+      have hcast : (n.natAbs : B) * x = (n.natAbs : ℤ) • x := by
+        rw [zsmul_eq_mul, Int.cast_natCast]
+      rw [hcast, hNx]
+    obtain ⟨c, hc⟩ := hdvd
+    have hzero : (p : B) ^ n.natAbs * x = 0 := by
+      rw [hc, mul_comm (n.natAbs : B) c, mul_assoc, hNBx, mul_zero]
+    rw [smul_eq_mul, smul_eq_mul, hzero, mul_zero]
+
+end TorsionFree
+
 end TauCeti
