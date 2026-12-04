@@ -106,13 +106,13 @@ private theorem apply_lt_zero (hs : ∀ j, -1 < F j s) (hj : F j (s + v) ≤ -1)
 
 omit [IsStrictOrderedRing 𝕜] in
 /-- The hit fraction is at most the fraction of each height crossing `-1`. -/
-private theorem wallHitFraction_le_div (hj : F j (s + v) ≤ -1) :
+theorem wallHitFraction_le_div (hj : F j (s + v) ≤ -1) :
     wallHitFraction F s v ≤ (F j s + 1) / -F j v := by
   rw [← ite_eq_div hj]
   exact ((Finset.le_fold_min _).mp le_rfl).2 j (Finset.mem_univ j)
 
 /-- The hit fraction is the fraction of some height crossing `-1`. -/
-private theorem exists_div_le_wallHitFraction (hs : ∀ j, -1 < F j s)
+theorem exists_div_le_wallHitFraction (hs : ∀ j, -1 < F j s)
     (hv : ∃ j, F j (s + v) ≤ -1) :
     ∃ j, F j (s + v) ≤ -1 ∧ (F j s + 1) / -F j v ≤ wallHitFraction F s v := by
   obtain ⟨j₀, hj₀⟩ := hv
@@ -129,7 +129,7 @@ private theorem exists_div_le_wallHitFraction (hs : ∀ j, -1 < F j s)
 
 /-- On a segment that crosses a wall, the hit fraction is the first point where some height
 reaches `-1`: there every height is at least `-1`, and one is exactly `-1`. -/
-private theorem wallHitFraction_spec (hs : ∀ j, -1 < F j s) (hv : ∃ j, F j (s + v) ≤ -1) :
+theorem wallHitFraction_spec (hs : ∀ j, -1 < F j s) (hv : ∃ j, F j (s + v) ≤ -1) :
     0 < wallHitFraction F s v ∧ wallHitFraction F s v ≤ 1 ∧
       (∀ j, -1 ≤ F j (s + wallHitFraction F s v • v)) ∧
       ∃ j, F j (s + wallHitFraction F s v • v) = -1 := by

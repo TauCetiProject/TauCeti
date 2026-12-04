@@ -21,10 +21,10 @@ The *dot string reflection* along a simple root `αᵢ` sends an element `x` wit
 element of its `i`-string whose raising length is `φᵢ(x) + 1`
 (`TauCeti.NormalCrystal.dotStringReflection`). It is an involution on the elements with
 `εᵢ ≠ 0`, and it moves the weight `μ` to `sᵢ ⬝ μ = sᵢ μ - αᵢ`, so it changes the sign of
-`J(e^{wt x})`. Suppose that each element `x` killed by no raising operator comes with a simple
-root `κ(x)` such that `e_{κ(x)} x` is defined and `κ` is constant along the part of the
-`κ(x)`-string where raising is defined. Then the dot string reflections along `κ` cancel the terms
-of all such elements in pairs, and only the highest elements survive
+`J(e^{wt x})`. Suppose that each element `x` that is not highest (some `eᵢ x` is defined) comes
+with a simple root `κ(x)` such that `e_{κ(x)} x` is defined and `κ` is constant along the part of
+the `κ(x)`-string where raising is defined. Then the dot string reflections along `κ` cancel the
+terms of all such elements in pairs, and only the highest elements survive
 (`TauCeti.NormalCrystal.weylDenominator_mul_formalCharacter_of_isStringIndex`):
 
 `Δ · char B = ∑_{x highest} J(e^{wt x})`.
@@ -51,96 +51,91 @@ variable {ι X Y B : Type*} [AddCommGroup X] [AddCommGroup Y]
 /-! ### The dot string reflection -/
 
 /-- The **dot string reflection** of `x` along the simple root `αᵢ`: the element of the `i`-string
-of `x` whose raising length is `φᵢ(x) + 1`, obtained by raising `x` to the top of its string and
-lowering `φᵢ(x) + 1` times. It is defined when `εᵢ(x) ≠ 0`; otherwise it returns `x`. -/
+of `x` whose raising length is `φᵢ(x) + 1`, obtained by reversing the string
+(`TauCeti.NormalCrystal.stringReflection`) and lowering once. It is defined when `εᵢ(x) ≠ 0`;
+otherwise it returns `x` (`TauCeti.NormalCrystal.dotStringReflection_of_ε_eq_zero`). -/
 noncomputable def dotStringReflection (i : b.support) (x : B) : B :=
-  ((c.eIter i (c.ε i x) x).bind (c.fIter i (c.φ i x + 1))).getD x
+  (c.f i (c.stringReflection i x)).getD x
 
 variable {c} {i : b.support} {x : B}
 
-/-- The top of the `i`-string of `x`, and the dot string reflection as a lowering from it. -/
-theorem exists_eIter_eq_some_and_fIter_eq_some_dotStringReflection (hx : c.ε i x ≠ 0) :
-    ∃ t, c.eIter i (c.ε i x) x = some t ∧
-      c.fIter i (c.φ i x + 1) t = some (c.dotStringReflection i x) := by
-  have htop : (c.eIter i (c.ε i x) x).isSome := c.isSome_eIter_iff.mpr le_rfl
-  obtain ⟨t, ht⟩ := Option.isSome_iff_exists.mp htop
-  have hφt := c.φ_of_eIter_eq_some ht
-  have hsome : (c.fIter i (c.φ i x + 1) t).isSome := c.isSome_fIter_iff.mpr (by omega)
-  obtain ⟨y, hy⟩ := Option.isSome_iff_exists.mp hsome
-  refine ⟨t, ht, ?_⟩
-  rw [hy, dotStringReflection, ht, Option.bind_some, hy, Option.getD_some]
+/-- The dot string reflection is one lowering after the string reversal. -/
+theorem f_stringReflection_eq_some_dotStringReflection (hx : c.ε i x ≠ 0) :
+    c.f i (c.stringReflection i x) = some (c.dotStringReflection i x) := by
+  obtain ⟨y, hy⟩ := Option.ne_none_iff_exists'.mp
+    (c.f_ne_none_iff.mpr (by rwa [φ_stringReflection]))
+  rw [dotStringReflection, hy, Option.getD_some]
+
+/-- The dot string reflection fixes the elements with `εᵢ = 0`. -/
+@[simp]
+theorem dotStringReflection_of_ε_eq_zero (hx : c.ε i x = 0) : c.dotStringReflection i x = x := by
+  have hf : c.f i (c.stringReflection i x) = none := by
+    by_contra h
+    exact c.f_ne_none_iff.mp h (by rw [φ_stringReflection, hx])
+  rw [dotStringReflection, hf, Option.getD_none]
 
 /-- The dot string reflection has raising length `φᵢ(x) + 1`. -/
 theorem ε_dotStringReflection (hx : c.ε i x ≠ 0) :
     c.ε i (c.dotStringReflection i x) = c.φ i x + 1 := by
-  obtain ⟨t, ht, hy⟩ := exists_eIter_eq_some_and_fIter_eq_some_dotStringReflection hx
-  have := c.ε_of_eIter_eq_some ht
-  rw [c.ε_of_fIter_eq_some hy]
-  omega
+  rw [c.ε_of_f_eq_some (f_stringReflection_eq_some_dotStringReflection hx), ε_stringReflection]
 
 /-- The dot string reflection has lowering length `εᵢ(x) - 1`. -/
-theorem φ_dotStringReflection (hx : c.ε i x ≠ 0) :
+theorem φ_dotStringReflection_add_one (hx : c.ε i x ≠ 0) :
     c.φ i (c.dotStringReflection i x) + 1 = c.ε i x := by
-  obtain ⟨t, ht, hy⟩ := exists_eIter_eq_some_and_fIter_eq_some_dotStringReflection hx
-  have h₁ := c.φ_of_eIter_eq_some ht
-  have h₂ := c.φ_of_fIter_eq_some hy
-  omega
+  rw [c.φ_of_f_eq_some (f_stringReflection_eq_some_dotStringReflection hx), φ_stringReflection]
 
 /-- **The dot string reflection moves the weight by the dot action** `sᵢ ⬝ μ = sᵢ μ - αᵢ`. -/
 theorem wt_dotStringReflection (hx : c.ε i x ≠ 0) :
     c.wt (c.dotStringReflection i x) = P.reflection i (c.wt x) - P.root i := by
-  obtain ⟨t, ht, hy⟩ := exists_eIter_eq_some_and_fIter_eq_some_dotStringReflection hx
-  rw [c.wt_of_fIter_eq_some hy, c.wt_of_eIter_eq_some ht, RootPairing.reflection_apply]
-  have h := c.φ_sub_ε i x
-  rw [show P.toLinearMap (c.wt x) (P.coroot i) = P.coroot' i (c.wt x) from rfl] at h
-  rw [← h, sub_smul]
-  simp only [← natCast_zsmul, add_smul, one_smul]
-  abel
+  rw [c.wt_of_f_eq_some (f_stringReflection_eq_some_dotStringReflection hx), wt_stringReflection]
 
 /-- The dot string reflection is defined as raising from `x` when `φᵢ(x) + 1 ≤ εᵢ(x)`. -/
 theorem eIter_eq_some_dotStringReflection (hx : c.ε i x ≠ 0) (h : c.φ i x + 1 ≤ c.ε i x) :
     c.eIter i (c.ε i x - (c.φ i x + 1)) x = some (c.dotStringReflection i x) := by
-  obtain ⟨t, ht, hy⟩ := exists_eIter_eq_some_and_fIter_eq_some_dotStringReflection hx
-  have hx' : c.fIter i (c.ε i x) t = some x := c.fIter_eq_some_iff.mpr ht
-  rw [show c.ε i x = (c.φ i x + 1) + (c.ε i x - (c.φ i x + 1)) by omega, c.fIter_add, hy,
-    Option.bind_some] at hx'
-  rw [← c.fIter_eq_some_iff]
-  convert hx' using 3
+  have hr := c.eIter_eq_some_stringReflection i (x := x) (by omega)
+  rw [show c.ε i x - c.φ i x = c.ε i x - (c.φ i x + 1) + 1 by omega, c.eIter_succ'] at hr
+  obtain ⟨y, hy, he⟩ := Option.bind_eq_some_iff.mp hr
+  rw [hy, ← Option.some_inj.mp ((c.e_eq_some_iff.mp he).symm.trans
+    (f_stringReflection_eq_some_dotStringReflection hx))]
 
 /-- The dot string reflection is defined as lowering from `x` when `εᵢ(x) ≤ φᵢ(x) + 1`. -/
 theorem fIter_eq_some_dotStringReflection (hx : c.ε i x ≠ 0) (h : c.ε i x ≤ c.φ i x + 1) :
     c.fIter i (c.φ i x + 1 - c.ε i x) x = some (c.dotStringReflection i x) := by
-  obtain ⟨t, ht, hy⟩ := exists_eIter_eq_some_and_fIter_eq_some_dotStringReflection hx
-  have hx' : c.fIter i (c.ε i x) t = some x := c.fIter_eq_some_iff.mpr ht
-  rw [show c.φ i x + 1 = c.ε i x + (c.φ i x + 1 - c.ε i x) by omega, c.fIter_add, hx',
-    Option.bind_some] at hy
-  exact hy
+  rcases h.lt_or_eq with h | h
+  · rw [show c.φ i x + 1 - c.ε i x = c.φ i x - c.ε i x + 1 by omega, c.fIter_succ',
+      c.fIter_eq_some_stringReflection i (by omega), Option.bind_some,
+      f_stringReflection_eq_some_dotStringReflection hx]
+  · have he := c.eIter_eq_some_stringReflection i (x := x) (by omega)
+    rw [show c.ε i x - c.φ i x = 1 by omega, c.eIter_one, c.e_eq_some_iff,
+      f_stringReflection_eq_some_dotStringReflection hx] at he
+    rw [h, Nat.sub_self, c.fIter_zero, he]
 
 /-- **The dot string reflection is an involution** on the elements with `εᵢ ≠ 0`. -/
 theorem dotStringReflection_dotStringReflection (hx : c.ε i x ≠ 0) :
     c.dotStringReflection i (c.dotStringReflection i x) = x := by
-  obtain ⟨t, ht, hy⟩ := exists_eIter_eq_some_and_fIter_eq_some_dotStringReflection hx
-  set y := c.dotStringReflection i x
-  have hεy : c.ε i y = c.φ i x + 1 := ε_dotStringReflection hx
-  have hφy : c.φ i y + 1 = c.ε i x := φ_dotStringReflection hx
-  have hy0 : c.ε i y ≠ 0 := by omega
-  obtain ⟨t', ht', hz⟩ := exists_eIter_eq_some_and_fIter_eq_some_dotStringReflection hy0
-  have hty : c.eIter i (c.ε i y) y = some t := by
-    rw [hεy]
-    exact c.fIter_eq_some_iff.mp hy
-  rw [hty, Option.some_inj] at ht'
-  subst ht'
-  rw [hφy, c.fIter_eq_some_iff.mpr ht, Option.some_inj] at hz
-  exact hz.symm
+  have hε := ε_dotStringReflection hx
+  have hφ := φ_dotStringReflection_add_one hx
+  have hy : c.ε i (c.dotStringReflection i x) ≠ 0 := by omega
+  by_cases h : c.ε i x ≤ c.φ i x + 1
+  · have he := eIter_eq_some_dotStringReflection hy (by omega)
+    rw [show c.ε i (c.dotStringReflection i x) - (c.φ i (c.dotStringReflection i x) + 1) =
+      c.φ i x + 1 - c.ε i x by omega] at he
+    exact Option.some_inj.mp
+      (he.symm.trans (c.fIter_eq_some_iff.mp (fIter_eq_some_dotStringReflection hx h)))
+  · have hf := fIter_eq_some_dotStringReflection hy (by omega)
+    rw [show c.φ i (c.dotStringReflection i x) + 1 - c.ε i (c.dotStringReflection i x) =
+      c.ε i x - (c.φ i x + 1) by omega] at hf
+    exact Option.some_inj.mp (hf.symm.trans
+      (c.fIter_eq_some_iff.mpr (eIter_eq_some_dotStringReflection hx (by omega))))
 
 /-! ### Cancellation along a string index -/
 
 /-- A choice `κ` of a simple root for the elements of a crystal is a **string index** if every
-element killed by no raising operator is assigned a root along which it can be raised, and the
-assignment is unchanged by lowering along that root, and by raising along it as long as raising
-is defined again. -/
+non-highest element (some `eᵢ x` is defined) is assigned a root along which it can be raised,
+and the assignment is unchanged by lowering along that root, and by raising along it as long as
+raising is defined again. -/
 structure IsStringIndex (κ : B → Option b.support) : Prop where
-  /-- An element killed by no raising operator can be raised along its assigned root. -/
+  /-- An element that can be raised along some root can be raised along its assigned root. -/
   exists_eq_some_of_e_ne_none : ∀ x, (∃ i, c.e i x ≠ none) → ∃ i, κ x = some i ∧ c.e i x ≠ none
   /-- Lowering along the assigned root keeps the assignment. -/
   eq_of_f_eq_some : ∀ {x y i}, κ x = some i → c.f i x = some y → κ y = some i
@@ -184,21 +179,11 @@ theorem IsStringIndex.dotStringReflection (hκ : c.IsStringIndex κ) (hx : κ x 
     rw [ε_dotStringReflection hε]
     omega
 
-variable [Finite ι] [P.IsReduced] [Fintype P.weylGroup]
-
-/-- The dot alternatization changes sign under the dot action of a simple reflection. -/
-private theorem dotAlternatization_single_reflection_sub_root (μ : X) :
-    dotAlternatization P b (single (P.reflection i μ - P.root i) 1) =
-      -dotAlternatization P b (single μ 1) := by
-  rw [← dotAlternatization_single_neg_root_mul P b i.property (single μ 1),
-    mapDomainRingEquiv_single, single_mul_single, mul_one, neg_add_eq_sub]
-  rfl
-
-variable [Fintype B]
+variable [Finite ι] [P.IsReduced] [Fintype P.weylGroup] [Fintype B]
 
 open Finset in
 /-- **The dot string reflections cancel the non-highest elements**: if `κ` is a string index, the
-terms `J(e^{wt x})` of the elements killed by no raising operator sum to zero. -/
+terms `J(e^{wt x})` of the non-highest elements (some `eᵢ x` is defined) sum to zero. -/
 theorem sum_dotAlternatization_single_eq_zero_of_isStringIndex (hκ : c.IsStringIndex κ) :
     ∑ x ∈ univ.filter (fun x ↦ ∃ i, c.e i x ≠ none),
       dotAlternatization P b (single (c.wt x) 1) = 0 := by
@@ -210,14 +195,14 @@ theorem sum_dotAlternatization_single_eq_zero_of_isStringIndex (hκ : c.IsString
       c.ε (g x (hmem hx)) x ≠ 0 := c.e_ne_none_iff.mp (hg x (hmem hx)).2
   refine sum_involution (fun x hx ↦ c.dotStringReflection (g x (hmem hx)) x)
     (fun x hx ↦ ?_) (fun x hx hne heq ↦ ?_) (fun x hx ↦ ?_) (fun x hx ↦ ?_)
-  · rw [wt_dotStringReflection (hε hx), dotAlternatization_single_reflection_sub_root,
-      add_neg_cancel]
+  · rw [wt_dotStringReflection (hε hx),
+      dotAlternatization_single_reflection_sub_root P b (g x (hmem hx)).property, add_neg_cancel]
   · have h := wt_dotStringReflection (hε hx)
     rw [heq] at h
     have hneg : dotAlternatization P b (single (c.wt x) 1) =
         -dotAlternatization P b (single (c.wt x) 1) := by
       conv_lhs => rw [h]
-      exact dotAlternatization_single_reflection_sub_root _
+      exact dotAlternatization_single_reflection_sub_root P b (g x (hmem hx)).property _
     exact hne (self_eq_neg.mp hneg)
   · refine mem_filter.mpr ⟨mem_univ _, g x (hmem hx), c.e_ne_none_iff.mpr ?_⟩
     rw [ε_dotStringReflection (hε hx)]

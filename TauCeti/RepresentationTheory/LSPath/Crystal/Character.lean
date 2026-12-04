@@ -78,6 +78,12 @@ private theorem pathStringIndex_eq_of_wallHit_eq {x y : B}
     pathStringIndex F ψ y = pathStringIndex F ψ x := by
   rw [pathStringIndex, pathStringIndex, h]
 
+/-- In a path realization, raising is defined exactly when the height of the path reaches `-1`. -/
+private theorem e_ne_none_iff_minHeight_le_neg_one
+    (he : ∀ i x, raise (F i) (f (P.root i)) (ψ x) = (c.e i x).map ψ) {x : B} {i : b.support} :
+    c.e i x ≠ none ↔ (ψ x).minHeight (F i) ≤ -1 := by
+  rw [ne_eq, ← Option.map_eq_none_iff (f := ψ), ← he, raise_eq_none_iff, not_lt]
+
 /-- The first wall met by the shifted path is a string index for a path realization. -/
 private theorem isStringIndex_pathStringIndex (hF : ∀ i, F i (f (P.root i)) = 2)
     (he : ∀ i x, raise (F i) (f (P.root i)) (ψ x) = (c.e i x).map ψ)
@@ -85,10 +91,7 @@ private theorem isStringIndex_pathStringIndex (hF : ∀ i, F i (f (P.root i)) = 
     c.IsStringIndex (pathStringIndex F ψ) where
   exists_eq_some_of_e_ne_none x := by
     rintro ⟨i, hi⟩
-    have hmin : (ψ x).minHeight (F i) ≤ -1 := by
-      by_contra hlt
-      rw [not_le, ← raise_eq_none_iff (x := f (P.root i)), he, Option.map_eq_none_iff] at hlt
-      exact hi hlt
+    have hmin := (e_ne_none_iff_minHeight_le_neg_one he).mp hi
     obtain ⟨p, hp⟩ : ∃ p, wallHit F (ψ x) = some p := by
       refine Option.ne_none_iff_exists'.mp fun h ↦ ?_
       have := wallHit_eq_none_iff.mp h i
@@ -97,12 +100,9 @@ private theorem isStringIndex_pathStringIndex (hF : ∀ i, F i (f (P.root i)) = 
     have hex : ∃ i, F i p = -1 := ⟨j, hj⟩
     have hidx : pathStringIndex F ψ x = some hex.choose := by
       simp only [pathStringIndex, hp, Option.bind_some, wallIndex, hex, ↓reduceDIte]
-    refine ⟨_, hidx, fun hnone ↦ ?_⟩
-    have hk : F hex.choose p = -1 := hex.choose_spec
+    refine ⟨_, hidx, (e_ne_none_iff_minHeight_le_neg_one he).mpr ?_⟩
     have hle := minHeight_le_apply_of_wallHit_eq_some hp hex.choose
-    rw [hk] at hle
-    have := (raise_eq_none_iff (x := f (P.root _))).mp (by rw [he, hnone, Option.map_none])
-    linarith
+    rwa [hex.choose_spec] at hle
   eq_of_f_eq_some {x y i} hx hxy := by
     obtain ⟨p, hp, hi⟩ := exists_of_pathStringIndex_eq_some hx
     rw [← hx]
@@ -112,10 +112,7 @@ private theorem isStringIndex_pathStringIndex (hF : ∀ i, F i (f (P.root i)) = 
   eq_of_e_eq_some {x y i} hx hxy hy := by
     obtain ⟨p, hp, hi⟩ := exists_of_pathStringIndex_eq_some hx
     have hraise : raise (F i) (f (P.root i)) (ψ x) = some (ψ y) := by rw [he, hxy, Option.map_some]
-    have hy' : (ψ y).minHeight (F i) ≤ -1 := by
-      by_contra hlt
-      rw [not_le, ← raise_eq_none_iff (x := f (P.root i)), he, Option.map_eq_none_iff] at hlt
-      exact hy hlt
+    have hy' := (e_ne_none_iff_minHeight_le_neg_one he).mp hy
     rw [minHeight_of_raise_eq_some (hF i) hraise] at hy'
     rw [← hx]
     refine pathStringIndex_eq_of_wallHit_eq ?_
