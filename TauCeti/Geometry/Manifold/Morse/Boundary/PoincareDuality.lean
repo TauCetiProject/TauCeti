@@ -264,7 +264,7 @@ theorem IsMorseSmale.signedCochainToNegChain_comp_signedMorseBoundaryAt (hMS : h
     have hq' : Set.equivOfEq criticalPoints_neg (e.symm q).val = q.val := by
       ext
       simp [e]
-    rw [hP', hq', hP, Nat.choose_succ_succ' (i + 1), Nat.choose_one_right, pow_add]
+    rw [hP', hq', hP, neg_one_pow_add_one_choose_two (i + 1)]
     ring
   · rw [hf.signedCochainToNegChain_eq_zero (by omega), hf.signedCochainToNegChain_eq_zero hik,
       LinearMap.zero_apply, LinearMap.zero_apply, map_zero]
