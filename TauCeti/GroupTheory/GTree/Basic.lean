@@ -26,8 +26,8 @@ such actions.
   of darts as its vertices and darts; it is connected, and the projection `GTree.quotientMap`
   onto it is surjective with the orbits as fibres.
 * An element is *elliptic* when it fixes a vertex and *hyperbolic* otherwise; a subgroup is
-  elliptic when it fixes a vertex. The stabilizer of a dart fixes a dart of every `G`-tree in
-  which an equivariant map sends the ends of the dart to distinct vertices
+  elliptic when it fixes a vertex. The stabilizer of a dart fixes a dart of a `G`-tree `T'` as
+  soon as an equivariant map to `T'` sends the ends of the dart to distinct vertices
   (`GTree.exists_stabilizer_le_of_apply_ne`). The vertices fixed by an element or a subgroup form
   a convex set, an elliptic subgroup fixes a vertex of every nonempty convex set of vertices it
   preserves, and a `G`-set whose point stabilizers are elliptic maps equivariantly to the
@@ -401,7 +401,7 @@ theorem IsEllipticSubgroup.exists_fixed_mem_of_isConvex {H : Subgroup G}
   obtain ⟨v, hv⟩ := isEllipticSubgroup_iff_forall.mp hH
   obtain ⟨a, ha, hmin⟩ := exists_forall_dist_le hne v
   refine ⟨a, ha, fun h hh => ?_⟩
-  have hb := (hC.isBetween_of_forall_dist_le ha hmin (hinv h hh a ha)
+  have hb := (hC.isBetween_of_forall_dist_le ha (fun b hb _ => hmin b hb) (hinv h hh a ha)
     (T.nonempty_path _ _) (T.nonempty_path _ _)).dist_add_dist
   have hdist := T.dist_smul h v a
   rw [hv h hh] at hdist

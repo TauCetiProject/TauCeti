@@ -17,8 +17,8 @@ A `G`-tree `T` is a *standard refinement of `T₁` dominating `T₂`* when there
 `p : T → T₁` and an equivariant map `f : T → T₂` whose restriction to every fibre `p⁻¹(v)` is an
 embedding of trees: it is injective on the vertices of the fibre and sends each dart joining two
 of them to a dart of `T₂`. A tree is a standard refinement of itself dominating every tree it
-dominates, and of every tree it refines dominating itself; in particular a tree is a standard
-refinement of each of its collapses dominating itself.
+dominates, and of every tree it refines, dominating itself; in particular, it is a standard
+refinement of each of its collapses, dominating itself.
 
 Guirardel and Levitt construct, when `T₁` is elliptic with respect to `T₂` (the stabilizer of every
 dart of `T₁` fixes a vertex of `T₂`, their Definition 2.1, `GTree.IsEllipticWith`), a standard
@@ -27,8 +27,7 @@ refinement by blowing up each vertex `v` of `T₁` into a `G_v`-invariant subtre
 and (iv) of their Proposition 2.2 and their consequences:
 
 * a standard refinement refines `T₁` and dominates `T₂`;
-* the stabilizer of each of its darts fixes a dart of `T₁` or a dart of `T₂`: it fixes the images
-  of the two ends of the dart under `p` or, when these coincide, under `f`;
+* the stabilizer of each of its darts fixes a dart of `T₁` or a dart of `T₂`;
 * a subgroup is elliptic in it exactly when it is elliptic in `T₁` and in `T₂`, so all standard
   refinements of `T₁` dominating `T₂` lie in one deformation space;
 * it is relative to families `𝒜` and `ℋ` when `T₁` and `T₂` are and `𝒜` is closed under passing
@@ -44,8 +43,8 @@ universally elliptic tree is universally elliptic.
   refinement.
 * `TauCeti.GTree.IsStandardRefinement.isEllipticSubgroup_iff`: the elliptic subgroups of a standard
   refinement.
-* `TauCeti.GTree.IsUniversallyElliptic.of_isStandardRefinement`: standard refinements of
-  universally elliptic trees are universally elliptic.
+* `TauCeti.GTree.IsUniversallyElliptic.of_isStandardRefinement`: a standard refinement of a
+  universally elliptic tree dominating a universally elliptic tree is universally elliptic.
 
 ## References
 
