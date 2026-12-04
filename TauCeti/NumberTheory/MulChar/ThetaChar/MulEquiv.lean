@@ -105,21 +105,11 @@ theorem eq_one_of_thetaChar_algebraMap_eq_one {k K : Type*} [Field k] [Finite k]
   have hS : ∀ x : kˣ, S (algebraMap k k x) = 1 → x = 1 := fun x hx ↦ hT x (by simpa [S] using hx)
   have ha_pow : (a : k) ^ Nat.card kˣ = 1 := by
     rw [← Units.val_pow_eq_pow_val, pow_card_eq_one', Units.val_one]
-  have hKa_pow : (algebraMap k K a) ^ Nat.card kˣ = 1 := by
-    rw [← map_pow, ha_pow, map_one]
-  have h_exp :
-      S.thetaExponent (Nat.card kˣ) a = T.thetaExponent (Nat.card kˣ) (algebraMap k K a) :=
-    (S.thetaExponent_eq_iff ha_pow (T.thetaExponent_lt Nat.card_pos.ne' hKa_pow)).mpr
-      (T.apply_eq_exp_pow_thetaExponent Nat.card_pos.ne' hKa_pow)
   have h := S.eq_of_forall_thetaChar_apply_eq
     (Units.coeHom k) Units.val_injective (S.injOn_pow_natCard_units_eq_one hS)
     ha_pow (one_pow _)
     (fun y ↦ by
-      have hy : (Units.map (algebraMap k K : k →* K) y : K) = algebraMap k K y := rfl
-      rw [Units.coeHom_apply, thetaChar_def, pow_apply_coe, h_exp,
-        MulChar.compLocalHom_apply, ← hy, ← pow_apply_coe, ← thetaChar_def, hy,
-        Nat.card_units, ha y, S.thetaChar_one (Nat.sub_ne_zero_of_lt Finite.one_lt_card),
-        MulChar.one_apply y.isUnit])
+      simp [S, Nat.card_units, ha y, Nat.sub_ne_zero_of_lt Finite.one_lt_card])
   exact Units.val_injective h
 
 section Nontrivial

@@ -25,6 +25,8 @@ polynomials `P` (with `n = Q - 1`).
 * `MulChar.thetaExponent_eq_iff`: uniqueness characterization `T.thetaExponent n x = j ↔
   T x = exp (2πi / n) ^ j` for `x ^ n = 1` and `j < n`.
 * `MulChar.thetaExponent_one`, `MulChar.thetaChar_one`: values at the identity root `x = 1`.
+* `MulChar.thetaExponent_compLocalHom`, `MulChar.thetaChar_compLocalHom`: compatibility of
+  `thetaExponent` and `thetaChar` with restriction along a local monoid homomorphism.
 * `MulChar.thetaChar`: the multiplicative character `T ^ T.thetaExponent n x`.
 * `MulChar.thetaChar_def`: defining equation `T.thetaChar n x = T ^ T.thetaExponent n x`.
 * `MulChar.thetaChar_apply_pow`: symmetry `T.thetaChar n x (z ^ m) = (T ^ a) x`.
@@ -118,6 +120,24 @@ theorem thetaChar_def (n : ℕ) (x : K) :
 @[simp]
 theorem thetaChar_one (hn : n ≠ 0) : T.thetaChar n 1 = 1 := by
   rw [thetaChar_def, T.thetaExponent_one hn, pow_zero]
+
+/-- Restricting a character along a local monoid homomorphism preserves `thetaExponent`. -/
+@[simp]
+theorem thetaExponent_compLocalHom {S F : Type*} [CommMonoid S] [FunLike F S K]
+    [MonoidHomClass F S K] (f : F) [IsLocalHom f] (n : ℕ) (x : S) :
+    (T.compLocalHom f).thetaExponent n x = T.thetaExponent n (f x) := by
+  simp only [thetaExponent, compLocalHom_apply]
+
+/-- Restricting a character along a local monoid homomorphism commutes with `thetaChar`. -/
+@[simp]
+theorem thetaChar_compLocalHom {S F : Type*} [CommMonoid S] [FunLike F S K]
+    [MonoidHomClass F S K] (f : F) [IsLocalHom f] (n : ℕ) (x : S) :
+    (T.compLocalHom f).thetaChar n x = (T.thetaChar n (f x)).compLocalHom f := by
+  ext y
+  rw [compLocalHom_apply, thetaChar_def, thetaChar_def, pow_apply_coe, compLocalHom_apply,
+    thetaExponent_compLocalHom]
+  simpa [Units.coe_map] using
+    (T.pow_apply_coe (T.thetaExponent n (f x)) (Units.map (f : S →* K) y)).symm
 
 /-- Core symmetry for `MulChar.thetaChar`: if `x ^ n = 1`, `N = n * m ≠ 0`, and
 `T z = exp (2πi / N) ^ a`, then `T.thetaChar n x (z ^ m) = (T ^ a) x`. -/
