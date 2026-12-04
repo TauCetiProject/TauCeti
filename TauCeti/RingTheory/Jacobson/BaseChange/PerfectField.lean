@@ -49,6 +49,10 @@ extension `k` of `k₀`, `rad(k[G]) = k ⊗[k₀] rad(k₀[G])`.
 
 ## Main results
 
+* `TauCeti.restrictScalars_jacobson_tensorProduct_eq_baseChange_of_isSemisimpleRing`: the same
+  equality whenever `L ⊗[k] (A ⧸ rad A)` is semisimple, for instance when `A ⧸ rad A` is a product
+  of matrix algebras over `k`; this is the form used for the extension of `k` to an algebraic
+  closure once `k` splits `G`.
 * `TauCeti.restrictScalars_jacobson_tensorProduct_eq_baseChange_of_perfectField`: **the Jacobson
   radical of `L ⊗[k] A` is the base change of the Jacobson radical of `A`**, for a
   finite-dimensional algebra `A` over a perfect field `k`.
@@ -123,6 +127,40 @@ theorem isNilpotent_of_mem_baseChange_jacobson {x : L ⊗[k] A}
     Submodule.restrictScalars_bot, Submodule.baseChange_bot] at h
   exact (Submodule.mem_bot L).1 h
 
+/-- **The Jacobson radical of `L ⊗[k] A` is the kernel of `L ⊗[k] A → L ⊗[k] (A ⧸ rad A)`**, for
+a finite-dimensional algebra `A` over a field `k` such that `L ⊗[k] (A ⧸ rad A)` is semisimple. This
+holds when `k` is perfect (`TauCeti.jacobson_tensorProduct_eq_ker_map_quotient`) and when
+`A ⧸ rad A` is a product of matrix algebras over `k`. -/
+theorem jacobson_tensorProduct_eq_ker_map_quotient_of_isSemisimpleRing
+    [IsSemisimpleRing (L ⊗[k] (A ⧸ Ring.jacobson A))] :
+    Ring.jacobson (L ⊗[k] A) =
+      RingHom.ker (Algebra.TensorProduct.map (AlgHom.id k L)
+        (Ideal.Quotient.mkₐ k (Ring.jacobson A))) := by
+  set φ := Algebra.TensorProduct.map (AlgHom.id k L) (Ideal.Quotient.mkₐ k (Ring.jacobson A))
+  refine le_antisymm (Ring.jacobson_le_of_eq_bot ?_) fun x hx ↦ ?_
+  · have hφ : Function.Surjective φ :=
+      Algebra.TensorProduct.map_surjective _ _ Function.surjective_id
+        (Ideal.Quotient.mkₐ_surjective k _)
+    have := (Ideal.quotientKerAlgEquivOfSurjective hφ).symm.toRingEquiv.isSemisimpleRing
+    exact IsSemisimpleRing.jacobson_eq_bot _
+  · refine Ring.mem_jacobson_of_forall_isNilpotent_mul fun y ↦ ?_
+    have hyx : y * x ∈ (RingHom.ker φ).restrictScalars k := Ideal.mul_mem_left _ y hx
+    rw [restrictScalars_ker_map_quotient_jacobson] at hyx
+    exact isNilpotent_of_mem_baseChange_jacobson L hyx
+
+/-- **The Jacobson radical commutes with extension of scalars when the semisimple quotient stays
+semisimple.** For a finite-dimensional algebra `A` over a field `k` and a field extension `L` of
+`k` such that `L ⊗[k] (A ⧸ rad A)` is semisimple, the Jacobson radical of `L ⊗[k] A` is the base
+change of the Jacobson radical of `A`, as `L`-subspaces of `L ⊗[k] A`. -/
+theorem restrictScalars_jacobson_tensorProduct_eq_baseChange_of_isSemisimpleRing
+    [IsSemisimpleRing (L ⊗[k] (A ⧸ Ring.jacobson A))] :
+    (Ring.jacobson (L ⊗[k] A)).restrictScalars L =
+      ((Ring.jacobson A).restrictScalars k).baseChange L := by
+  refine Submodule.restrictScalars_injective k _ _ ?_
+  rw [← restrictScalars_ker_map_quotient_jacobson,
+    jacobson_tensorProduct_eq_ker_map_quotient_of_isSemisimpleRing]
+  rfl
+
 variable [PerfectField k]
 
 /-- **The Jacobson radical of `L ⊗[k] A` is the kernel of `L ⊗[k] A → L ⊗[k] (A ⧸ rad A)`**, for
@@ -132,19 +170,9 @@ theorem jacobson_tensorProduct_eq_ker_map_quotient :
       RingHom.ker (Algebra.TensorProduct.map (AlgHom.id k L)
         (Ideal.Quotient.mkₐ k (Ring.jacobson A))) := by
   have : IsArtinianRing A := IsArtinianRing.of_finite k A
-  set φ := Algebra.TensorProduct.map (AlgHom.id k L) (Ideal.Quotient.mkₐ k (Ring.jacobson A))
-  refine le_antisymm (Ring.jacobson_le_of_eq_bot ?_) fun x hx ↦ ?_
-  · have hφ : Function.Surjective φ :=
-      Algebra.TensorProduct.map_surjective _ _ Function.surjective_id
-        (Ideal.Quotient.mkₐ_surjective k _)
-    have : IsSemisimpleRing (L ⊗[k] (A ⧸ Ring.jacobson A)) :=
-      isSemisimpleRing_tensorProduct_of_perfectField L _
-    have := (Ideal.quotientKerAlgEquivOfSurjective hφ).symm.toRingEquiv.isSemisimpleRing
-    exact IsSemisimpleRing.jacobson_eq_bot _
-  · refine Ring.mem_jacobson_of_forall_isNilpotent_mul fun y ↦ ?_
-    have hyx : y * x ∈ (RingHom.ker φ).restrictScalars k := Ideal.mul_mem_left _ y hx
-    rw [restrictScalars_ker_map_quotient_jacobson] at hyx
-    exact isNilpotent_of_mem_baseChange_jacobson L hyx
+  have : IsSemisimpleRing (L ⊗[k] (A ⧸ Ring.jacobson A)) :=
+    isSemisimpleRing_tensorProduct_of_perfectField L _
+  exact jacobson_tensorProduct_eq_ker_map_quotient_of_isSemisimpleRing L
 
 /-- **The Jacobson radical commutes with extension of scalars over a perfect field.** For a
 finite-dimensional algebra `A` over a perfect field `k` and a field extension `L` of `k`, the
@@ -153,8 +181,9 @@ Jacobson radical of `L ⊗[k] A` is the base change of the Jacobson radical of `
 theorem restrictScalars_jacobson_tensorProduct_eq_baseChange_of_perfectField :
     (Ring.jacobson (L ⊗[k] A)).restrictScalars L =
       ((Ring.jacobson A).restrictScalars k).baseChange L := by
-  refine Submodule.restrictScalars_injective k _ _ ?_
-  rw [← restrictScalars_ker_map_quotient_jacobson, jacobson_tensorProduct_eq_ker_map_quotient]
-  rfl
+  have : IsArtinianRing A := IsArtinianRing.of_finite k A
+  have : IsSemisimpleRing (L ⊗[k] (A ⧸ Ring.jacobson A)) :=
+    isSemisimpleRing_tensorProduct_of_perfectField L _
+  exact restrictScalars_jacobson_tensorProduct_eq_baseChange_of_isSemisimpleRing L
 
 end TauCeti
