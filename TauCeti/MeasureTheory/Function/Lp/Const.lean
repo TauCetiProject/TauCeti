@@ -49,6 +49,8 @@ extend continuously to `t = 1`.
 * `MeasureTheory.Lp.coeFn_sub_const`: subtracting a constant class `Lp.const p μ c` agrees almost
   everywhere with subtracting `c` pointwise.
 * `MeasureTheory.Lp.norm_const_two_sq`: the squared `L²` norm of a constant class.
+* `MeasureTheory.Lp.const_smul`: the constant class of `c • d` is `c` times the constant class
+  of `d`.
 * `TauCeti.eLpNorm_sub_const_eq_enorm`: the deviation from a constant as a distance in `Lᵖ`.
 * `TauCeti.eLpNorm_sub_const_restrict_le_liminf`: Fatou along an exhaustion for the deviation from
   a constant.
@@ -88,6 +90,11 @@ theorem coeFn_sub_const (f : Lp F p μ) (c : F) :
 theorem norm_const_two_sq (c : F) : ‖Lp.const 2 μ c‖ ^ 2 = ‖c‖ ^ 2 * μ.real Set.univ := by
   rw [Lp.norm_const' _ _ _ two_ne_zero ENNReal.ofNat_ne_top, mul_pow, ENNReal.toReal_ofNat,
     ← Real.sqrt_eq_rpow, Real.sq_sqrt measureReal_nonneg]
+
+/-- The constant class of `c • d` is `c • Lp.const p μ d`. -/
+theorem const_smul {𝕜 : Type*} [NormedRing 𝕜] [Module 𝕜 F] [IsBoundedSMul 𝕜 F] (c : 𝕜) (d : F) :
+    Lp.const p μ (c • d) = c • Lp.const p μ d :=
+  rfl
 
 end MeasureTheory.Lp
 
