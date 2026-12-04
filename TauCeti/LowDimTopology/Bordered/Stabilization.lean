@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.Perm.Basic
 public import TauCeti.GroupTheory.Perm.SumCongr
+public import TauCeti.Logic.Equiv.Sum
 public import TauCeti.LowDimTopology.Bordered.CurveHomology
 public import TauCeti.LowDimTopology.Bordered.Grading.Domain
 public import TauCeti.LowDimTopology.Heegaard.Stabilization
@@ -107,32 +108,25 @@ variable {g n : ℕ} {Arc : Type u} {AlphaCircle : Type v} {Point : Type w} {Reg
 
 section Construction
 
-/-- The nodes of the `α`-curves of the stabilized diagram, read from those of the original diagram
-together with the new point: the old nodes through `Sum.map Sum.inl id`, and the new point
-`Sum.inl (Sum.inr ())`. -/
-private def stabilizeNodeEquiv : (Point ⊕ Arc) ⊕ Unit ≃ (Point ⊕ Unit) ⊕ Arc where
-  toFun := Sum.elim (Sum.map Sum.inl id) fun u => .inl (.inr u)
-  invFun := Sum.elim (Sum.elim (Sum.inl ∘ Sum.inl) fun u => .inr u) (Sum.inl ∘ Sum.inr)
-  left_inv := by rintro ((p | a) | u) <;> rfl
-  right_inv := by rintro ((p | u) | a) <;> rfl
-
 /-- The successor along the `α`-curves of the stabilized diagram: the old successor on the old
 nodes, and the new point is its own successor. -/
 private def stabilizeAlphaNext (σ : Equiv.Perm (Point ⊕ Arc)) :
     Equiv.Perm ((Point ⊕ Unit) ⊕ Arc) :=
-  stabilizeNodeEquiv.permCongr (Equiv.Perm.sumCongr σ 1)
+  (Equiv.sumRightComm Point Arc Unit).permCongr (Equiv.Perm.sumCongr σ 1)
 
 private theorem stabilizeAlphaNext_map (σ : Equiv.Perm (Point ⊕ Arc)) (v : Point ⊕ Arc) :
     stabilizeAlphaNext σ (Sum.map Sum.inl id v) = Sum.map Sum.inl id (σ v) := by
-  rcases v with p | a <;> rfl
+  have h (w : Point ⊕ Arc) : Equiv.sumRightComm Point Arc Unit (.inl w) = Sum.map Sum.inl id w := by
+    rcases w with p | a <;> simp
+  rcases v with p | a <;> simp [stabilizeAlphaNext, Equiv.permCongr_apply, h]
 
 private theorem stabilizeAlphaNext_symm_map (σ : Equiv.Perm (Point ⊕ Arc)) (v : Point ⊕ Arc) :
     (stabilizeAlphaNext σ).symm (Sum.map Sum.inl id v) = Sum.map Sum.inl id (σ.symm v) := by
   rw [Equiv.symm_apply_eq, stabilizeAlphaNext_map, Equiv.apply_symm_apply]
 
 private theorem stabilizeAlphaNext_inl_inr (σ : Equiv.Perm (Point ⊕ Arc)) (u : Unit) :
-    stabilizeAlphaNext σ (.inl (.inr u)) = .inl (.inr u) :=
-  (rfl)
+    stabilizeAlphaNext σ (.inl (.inr u)) = .inl (.inr u) := by
+  simp [stabilizeAlphaNext, Equiv.permCongr_apply]
 
 private theorem stabilizeAlphaNext_symm_inl_inr (σ : Equiv.Perm (Point ⊕ Arc)) (u : Unit) :
     (stabilizeAlphaNext σ).symm (.inl (.inr u)) = .inl (.inr u) := by
@@ -172,9 +166,9 @@ private theorem isCycleOn_stabilizeAlphaNext (c : Arc ⊕ (AlphaCircle ⊕ Unit)
     (stabilizeAlphaNext H.alphaNext).IsCycleOn
       {v | Sum.elim (stabilizeAlpha H.alpha) Sum.inl v = c} := by
   have hset : {v | Sum.elim (stabilizeAlpha H.alpha) Sum.inl v = c} =
-      stabilizeNodeEquiv '' {v | H.stabilizeNodeCurve v = c} := by
+      Equiv.sumRightComm Point Arc Unit '' {v | H.stabilizeNodeCurve v = c} := by
     rw [Equiv.image_eq_preimage_symm]
-    ext ((p | _) | a) <;> simp [stabilizeAlpha, stabilizeNodeCurve, stabilizeNodeEquiv]
+    ext ((p | _) | a) <;> simp [stabilizeAlpha, stabilizeNodeCurve]
   rw [hset]
   refine Equiv.Perm.IsCycleOn.permCongr _ ?_
   obtain ⟨c₀, rfl⟩ | ⟨u, rfl⟩ : (∃ c₀, Sum.map id Sum.inl c₀ = c) ∨ ∃ u, c = .inr (.inr u) := by
