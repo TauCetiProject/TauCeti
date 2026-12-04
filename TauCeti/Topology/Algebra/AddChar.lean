@@ -95,6 +95,7 @@ theorem continuous_inv {G M : Type*} [AddCommGroup G] [TopologicalSpace G] [Cont
   (continuous_congr fun x ↦ (inv_apply ψ x).symm).1 (hψ.comp continuous_neg)
 
 /-- A character is continuous exactly when its inverse `x ↦ ψ (-x)` is. -/
+@[simp]
 theorem continuous_inv_iff {G M : Type*} [AddCommGroup G] [TopologicalSpace G] [ContinuousNeg G]
     [CommMonoid M] [TopologicalSpace M] {ψ : AddChar G M} :
     Continuous ⇑ψ⁻¹ ↔ Continuous ψ :=
