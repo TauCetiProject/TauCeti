@@ -28,7 +28,9 @@ entry `θ₂`, and `SimpleGraph.nontrivialSpectralRadius` its largest absolute v
 `max |θ₂| |θₙ|` (`SimpleGraph.nontrivialSpectralRadius_eq_max`). For a `k`-regular graph, `k - θ₂`
 is the spectral gap.
 
-Each eigenvalue is integral over `ℤ`, and their product is the determinant of the adjacency matrix.
+Each eigenvalue is integral over `ℤ` (`SimpleGraph.isIntegral_adjEigenvalues`), and the product
+of their absolute values is the absolute value of the determinant of the adjacency matrix
+(`SimpleGraph.abs_det_adjMatrix`).
 The eigenvalues sum to zero and their squares sum to twice the number of edges. Consequently the
 spectrum vanishes exactly for the edgeless graph, and any edge forces both a positive and a negative
 eigenvalue. The extreme eigenvalues bound the adjacency quadratic form, with equality
