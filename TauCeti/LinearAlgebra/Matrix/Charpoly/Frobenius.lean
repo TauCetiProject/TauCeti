@@ -64,17 +64,25 @@ end Matrix
 
 namespace LinearMap
 
-variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
-  (p : ℕ) [ExpChar K p]
+section CommRing
+
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Module.Free R M]
+  [Module.Finite R M] (p : ℕ) [ExpChar R p]
 
 /-- In exponential characteristic `p`, the characteristic polynomial of `f ^ (p ^ k)`, evaluated
 at `X ^ (p ^ k)`, is the `p ^ k`-th power of that of `f`. -/
-theorem expand_charpoly_pow_char_pow (k : ℕ) (f : Module.End K V) :
-    expand K (p ^ k) (f ^ p ^ k).charpoly = f.charpoly ^ p ^ k := by
-  let b := Module.finBasis K V
+theorem expand_charpoly_pow_char_pow (k : ℕ) (f : Module.End R M) :
+    expand R (p ^ k) (f ^ p ^ k).charpoly = f.charpoly ^ p ^ k := by
+  classical
+  let b := Module.Free.chooseBasis R M
   have hpow : toMatrix b b (f ^ p ^ k) = toMatrix b b f ^ p ^ k := map_pow (toMatrixAlgEquiv b) f _
   rw [← charpoly_toMatrix f b, ← charpoly_toMatrix (f ^ p ^ k) b, hpow,
     Matrix.expand_charpoly_pow_char_pow]
+
+end CommRing
+
+variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
+  (p : ℕ) [ExpChar K p]
 
 /-- In exponential characteristic `p`, endomorphisms whose `p ^ k`-th powers have the same
 characteristic polynomial have the same characteristic polynomial. -/

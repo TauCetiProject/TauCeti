@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Field.ZMod
 public import TauCeti.RepresentationTheory.BrauerCharacter.Basic
 public import TauCeti.RepresentationTheory.BrauerCharacter.Recognition
 import TauCeti.RepresentationTheory.Augmentation.Semisimple
-import TauCeti.RepresentationTheory.Semisimple
+import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 
 /-!
 # Examples of Brauer characters

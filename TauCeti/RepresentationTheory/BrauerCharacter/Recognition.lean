@@ -117,12 +117,11 @@ theorem charpoly_eq_of_forall_brauerCharacter_pow_eq [HasEnoughRootsOfUnity k m]
     refine eq_of_map_rootsOfUnityLift_eq τ ?_ ?_ ?_
     · simpa using hd
     · simpa using hd'
-    · rwa [Multiset.map_map, Multiset.map_map, Function.comp_def, Function.comp_def]
+    · simpa [Multiset.map_map, Function.comp_def] using hroots
   rw [LinearMap.charpoly_eq_prod_of_apply_eq_smul b hb,
-    LinearMap.charpoly_eq_prod_of_apply_eq_smul b' hb', Finset.prod_eq_multiset_prod,
-    Finset.prod_eq_multiset_prod]
+    LinearMap.charpoly_eq_prod_of_apply_eq_smul b' hb']
   have := congrArg (fun s ↦ (s.map fun x ↦ X - C x).prod) hd_eq
-  rwa [Multiset.map_map, Multiset.map_map] at this
+  simpa only [Finset.prod_eq_multiset_prod, Multiset.map_map, Function.comp_def] using this
 
 /-- **The Brauer character determines the characteristic polynomials.** Let `k` be a field of
 characteristic `p` containing a primitive `m`-th root of unity, and `G` a finite group in which
@@ -137,7 +136,7 @@ theorem charpoly_eq_of_brauerCharacter_eq [Finite G] [Fact p.Prime] [CharP k p]
     (orderOf_pos_iff.2 (isOfFinOrder_of_finite g)).ne' p hp.one_lt.ne'
   -- `s = g ^ (p ^ a)` is `p`-regular, of order `n`.
   have hs : orderOf (g ^ p ^ a) = n := by
-    rw [orderOf_pow' g (pow_ne_zero _ hp.ne_zero), hn, Nat.gcd_eq_right (dvd_mul_right _ _),
+    rw [orderOf_pow_of_dvd (pow_ne_zero _ hp.ne_zero) (hn ▸ dvd_mul_right _ _), hn,
       Nat.mul_div_cancel_left _ (pow_pos hp.pos _)]
   have hcop : p.Coprime (orderOf (g ^ p ^ a)) := hs ▸ (Nat.Prime.coprime_iff_not_dvd hp).2 hpn
   refine LinearMap.charpoly_eq_of_charpoly_pow_char_pow_eq p (k := a) ?_

@@ -47,8 +47,6 @@ dimension.
   representations with the same character are equivalent.**
 * `Representation.isSemisimpleRepresentation_prod`: a product of semisimple representations is
   semisimple.
-* `Representation.isSemisimpleRepresentation_trivial`: a trivial representation is semisimple, in
-  every characteristic.
 * `Representation.isSemisimpleModule_asModule_iff_isSemisimpleModule_range_asAlgebraHom`:
   over any commutative ring `k`, `ρ.asModule` is semisimple over `k[G]` exactly when `V` is
   semisimple over the image of `k[G]`.
@@ -124,13 +122,6 @@ instance isSemisimpleRepresentation_prod (ρ : Representation k G V) (σ : Repre
   have := IsSemisimpleModule.prod (R := k[G]) (M := ρ.asModule) (N := σ.asModule)
   exact (isSemisimpleRepresentation_iff_isSemisimpleModule_asModule _).mpr
     (IsSemisimpleModule.congr (ρ.prodAsModuleEquiv σ))
-
-/-- **Trivial representations are semisimple**, over every field: every subspace is invariant, so
-a complementary subspace is an invariant complement. -/
-instance isSemisimpleRepresentation_trivial : (trivial k G V).IsSemisimpleRepresentation where
-  exists_isCompl U := by
-    obtain ⟨C, hC⟩ := Submodule.exists_isCompl U.toSubmodule
-    exact ⟨⟨C, fun _ _ hv ↦ by simpa using hv⟩, Subrepresentation.isCompl_toSubmodule.1 hC⟩
 
 /-- **A representation whose image algebra is a semisimple ring is semisimple.** No finiteness is
 needed: `V` is a module over the image `A` of `k[G]` in `End_k(V)`, semisimple because `A` is, and
