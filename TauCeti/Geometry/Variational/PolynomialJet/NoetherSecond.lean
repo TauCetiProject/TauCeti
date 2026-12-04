@@ -43,7 +43,7 @@ parameter direction `b` recovers the coefficient of `εᵇ` and annihilates tota
 
   for a single current `B` that is linear and homogeneous in the parameter jets, where
   `E(L) = (E_a(L))ₐ` is the family of Euler expressions of `L`.
-* `PolynomialJet.forall_generatorTranspose_euler_eq_zero_iff_exists_isWeightedHomogeneous`:
+* `PolynomialJet.forall_generatorTranspose_euler_eq_zero_iff_exists_eq_totalDivergence`:
   **Noether's second theorem**. The Noether identity `Gᵗ(E(L)) = 0` holds exactly when the gauge
   variation `pr Q (L)` is the total divergence of one current linear and homogeneous in the
   parameter jets. This is equivalent to `pr Q (L)` being the total divergence of any joint jet
@@ -106,6 +106,12 @@ theorem parameterWeight_inr_inr (b : β) (J : ι →₀ ℕ) :
     parameterWeight ι α β (Sum.inr (Sum.inr b, J)) = 1 :=
   (rfl)
 
+/-- The parameter weight is the weight `Sum.elim 0 fun cJ ↦ c cJ.1` for the field-label weight
+`c = Sum.elim 0 1`, which is `0` on the field labels and `1` on the parameter labels. -/
+theorem parameterWeight_eq_sumElim :
+    parameterWeight ι α β = Sum.elim (0 : ι → ℕ) fun cJ ↦ (Sum.elim 0 1 : α ⊕ β → ℕ) cJ.1 :=
+  (rfl)
+
 section CommSemiring
 
 variable [CommSemiring R]
@@ -137,8 +143,9 @@ theorem exists_isWeightedHomogeneous_parameterWeight_and_eq_totalDivergence
     fun i ↦ by simpa using weightedHomogeneousComponent_isWeightedHomogeneous m (Θ i), ?_⟩
   have hD (i : ι) (q : PolynomialJet R ι (α ⊕ β)) :
       weightedHomogeneousComponent (parameterWeight ι α β) m (totalDeriv i q) =
-        totalDeriv i (weightedHomogeneousComponent (parameterWeight ι α β) m q) :=
-    weightedHomogeneousComponent_sumElim_totalDeriv (Sum.elim 0 1) i m q
+        totalDeriv i (weightedHomogeneousComponent (parameterWeight ι α β) m q) := by
+    rw [parameterWeight_eq_sumElim]
+    exact weightedHomogeneousComponent_sumElim_totalDeriv (Sum.elim 0 1) i m q
   rw [← hp.weightedHomogeneousComponent_same, totalDivergence_apply, totalDivergence_apply,
     Finsupp.sum_mapRange_index fun i ↦ map_zero _, map_finsuppSum]
   simp only [hD]
@@ -152,7 +159,7 @@ variable [CommRing R] [Fintype ι]
 /-- **Euler's homogeneity identity for the parameter degree.** The prolonged evolutionary
 derivation of the parameter scaling characteristic `(0, ε)`, which is `∑_(b,J) εᵇ_J ∂/∂εᵇ_J`,
 multiplies an expression of parameter degree `m` by `m`. -/
-theorem evolutionaryDeriv_elim_zero_X_eq_nsmul {p : PolynomialJet R ι (α ⊕ β)} {m : ℕ}
+theorem evolutionaryDeriv_sumElim_zero_X_eq_nsmul {p : PolynomialJet R ι (α ⊕ β)} {m : ℕ}
     (hp : p.IsWeightedHomogeneous (parameterWeight ι α β) m) :
     evolutionaryDeriv (Sum.elim 0 fun b ↦ X (Sum.inr (Sum.inr b, 0))) p = m • p :=
   hp.derivation_eq_nsmul _ fun (v : ι ⊕ ((α ⊕ β) × (ι →₀ ℕ))) ↦ by
@@ -200,6 +207,14 @@ theorem eq_zero_of_sum_X_inr_mul_mem_range_totalDivergence [Finite ι] [Fintype 
   funext b
   rw [Pi.zero_apply, ← euler_inr_sum_X_inr_mul hH b, ← hΘ, euler_totalDivergence]
 
+/-- The Euler operator in a field direction preserves the parameter degree. -/
+private theorem isWeightedHomogeneous_parameterWeight_euler_inl {L : PolynomialJet R ι (α ⊕ β)}
+    {m : ℕ} (hL : L.IsWeightedHomogeneous (parameterWeight ι α β) m) (a : α) :
+    (euler (Sum.inl a) L).IsWeightedHomogeneous (parameterWeight ι α β) m := by
+  rw [parameterWeight_eq_sumElim] at hL ⊢
+  exact isWeightedHomogeneous_sumElim_euler (Sum.elim 0 1) (Sum.inl a)
+    (by rwa [Sum.elim_inl, Pi.zero_apply, add_zero])
+
 /-! ### The transpose of a gauge generator -/
 
 variable [Fintype α]
@@ -223,9 +238,15 @@ theorem isWeightedHomogeneous_generatorTranspose {G F : α → PolynomialJet R �
     (hF : ∀ a, (F a).IsWeightedHomogeneous (parameterWeight ι α β) 0) (b : β) :
     (generatorTranspose G F b).IsWeightedHomogeneous (parameterWeight ι α β) 0 := by
   rw [← mem_weightedHomogeneousSubmodule, generatorTranspose_apply]
-  exact Submodule.sum_mem _ fun a _ ↦
-    isWeightedHomogeneous_sumElim_linearizationTranspose (Sum.elim 0 1) (a := Sum.inr b) (m := 0)
-      (hG a) (hF a)
+  refine Submodule.sum_mem _ fun a _ ↦ ?_
+  have hGa := hG a
+  have hFa := hF a
+  rw [mem_weightedHomogeneousSubmodule]
+  rw [parameterWeight_eq_sumElim] at hGa hFa ⊢
+  -- `Gᵃ` has degree `0 + c (inr b) = 1`, so the transpose has degree `0 + 0`
+  have h := isWeightedHomogeneous_sumElim_linearizationTranspose (Sum.elim 0 1)
+    (a := Sum.inr b) (m := 0) (by rwa [Sum.elim_inr, Pi.one_apply, zero_add]) hFa
+  rwa [zero_add] at h
 
 /-- **Green's identity for a gauge generator.** For a generator `G` linear and homogeneous in the
 parameter jets and any family `F`, there is a current `B` with
@@ -241,7 +262,7 @@ theorem exists_sum_mul_eq_sum_mul_generatorTranspose_add_totalDivergence [Fintyp
   choose Θ hΘ using fun a ↦
     exists_mul_evolutionaryDeriv_eq_finsum_mul_linearizationTranspose_add_totalDivergence
       (Sum.elim 0 fun b ↦ X (Sum.inr (Sum.inr b, 0))) (G a) (F a)
-  simp only [evolutionaryDeriv_elim_zero_X_eq_nsmul (hG _), one_smul, finsum_eq_sum_of_fintype,
+  simp only [evolutionaryDeriv_sumElim_zero_X_eq_nsmul (hG _), one_smul, finsum_eq_sum_of_fintype,
     Fintype.sum_sum_type, Sum.elim_inl, Pi.zero_apply, zero_mul, Finset.sum_const_zero,
     zero_add, Sum.elim_inr] at hΘ
   refine ⟨∑ a, Θ a, ?_⟩
@@ -310,13 +331,15 @@ theorem exists_evolutionaryDeriv_eq_sum_mul_generatorTranspose_add_totalDivergen
     refine hL.derivation 1 _ fun v ↦ ?_
     rcases v with j | ⟨a | b, I⟩
     · simpa using isWeightedHomogeneous_zero R (parameterWeight ι α β) 1
-    · have hI : (iteratedTotalDeriv I (G a)).IsWeightedHomogeneous (parameterWeight ι α β) 1 :=
-        isWeightedHomogeneous_sumElim_iteratedTotalDeriv (Sum.elim 0 1) I (hG a)
+    · have hGa := hG a
+      have hI : (iteratedTotalDeriv I (G a)).IsWeightedHomogeneous (parameterWeight ι α β) 1 := by
+        rw [parameterWeight_eq_sumElim] at hGa ⊢
+        exact isWeightedHomogeneous_sumElim_iteratedTotalDeriv (Sum.elim 0 1) I hGa
       simpa using hI
     · simpa using isWeightedHomogeneous_zero R (parameterWeight ι α β) 2
   have hT : T.IsWeightedHomogeneous (parameterWeight ι α β) 1 :=
     isWeightedHomogeneous_sum_X_inr_mul fun b ↦ isWeightedHomogeneous_generatorTranspose hG
-      (fun a ↦ isWeightedHomogeneous_sumElim_euler (Sum.elim 0 1) (Sum.inl a) hL) b
+      (isWeightedHomogeneous_parameterWeight_euler_inl hL) b
   obtain ⟨B, hB, hBeq⟩ :=
     exists_isWeightedHomogeneous_parameterWeight_and_eq_totalDivergence (hQ.sub hT) hmem
   exact ⟨B, hB, by rw [← hBeq, add_sub_cancel]⟩
@@ -340,7 +363,7 @@ theorem forall_generatorTranspose_euler_eq_zero_iff_mem_range_totalDivergence [F
   · rintro ⟨Θ, hΘ⟩
     have h := eq_zero_of_sum_X_inr_mul_mem_range_totalDivergence
       (fun b ↦ isWeightedHomogeneous_generatorTranspose hG
-        (fun a ↦ isWeightedHomogeneous_sumElim_euler (Sum.elim 0 1) (Sum.inl a) hL) b)
+        (isWeightedHomogeneous_parameterWeight_euler_inl hL) b)
       ⟨Θ - B, by rw [map_sub, hΘ, hB, add_sub_cancel_right]⟩
     exact congr_fun h
 
@@ -348,7 +371,7 @@ theorem forall_generatorTranspose_euler_eq_zero_iff_mem_range_totalDivergence [F
 `L` be a Lagrangian of the fields alone. Then the Noether identity `Gᵗ(E(L)) = 0` holds exactly
 when the variation of `L` along `(G, 0)` is the total divergence `∑ᵢ Dᵢ Bⁱ` of one current `B`
 that is linear and homogeneous in the parameter jets. -/
-theorem forall_generatorTranspose_euler_eq_zero_iff_exists_isWeightedHomogeneous [Finite β]
+theorem forall_generatorTranspose_euler_eq_zero_iff_exists_eq_totalDivergence [Finite β]
     {G : α → PolynomialJet R ι (α ⊕ β)}
     (hG : ∀ a, (G a).IsWeightedHomogeneous (parameterWeight ι α β) 1)
     {L : PolynomialJet R ι (α ⊕ β)} (hL : L.IsWeightedHomogeneous (parameterWeight ι α β) 0) :
@@ -367,17 +390,26 @@ theorem forall_generatorTranspose_euler_eq_zero_iff_exists_isWeightedHomogeneous
       ⟨B, hB.symm⟩
 
 /-- **Noether's second theorem without base directions.** With no base directions there are no
-currents, and the variation of a Lagrangian `L` of the fields alone along `(G, 0)` is
+currents, and the variation of any joint jet expression `L` along `(G, 0)` is
 `pr Q (L) = ∑_b εᵇ Gᵗ(E(L))_b`. -/
 theorem evolutionaryDeriv_eq_sum_mul_generatorTranspose [IsEmpty ι] [Fintype β]
     {G : α → PolynomialJet R ι (α ⊕ β)}
     (hG : ∀ a, (G a).IsWeightedHomogeneous (parameterWeight ι α β) 1)
-    {L : PolynomialJet R ι (α ⊕ β)} (hL : L.IsWeightedHomogeneous (parameterWeight ι α β) 0) :
+    (L : PolynomialJet R ι (α ⊕ β)) :
     evolutionaryDeriv (Sum.elim G 0) L =
       ∑ b, X (Sum.inr (Sum.inr b, 0)) * generatorTranspose G (fun a ↦ euler (Sum.inl a) L) b := by
-  obtain ⟨B, -, hB⟩ :=
-    exists_evolutionaryDeriv_eq_sum_mul_generatorTranspose_add_totalDivergence hG hL
-  rw [hB, Subsingleton.elim B 0, map_zero, add_zero]
+  -- the first variation formula and Green's identity, whose currents vanish
+  obtain ⟨Θ₁, h₁⟩ := exists_evolutionaryDeriv_eq_finsum_mul_euler_add_totalDivergence
+    (Sum.elim G 0) L
+  obtain ⟨Θ₂, h₂⟩ :=
+    exists_sum_mul_eq_sum_mul_generatorTranspose_add_totalDivergence hG
+      fun a ↦ euler (Sum.inl a) L
+  rw [Subsingleton.elim Θ₁ 0, map_zero, add_zero] at h₁
+  rw [Subsingleton.elim Θ₂ 0, map_zero, add_zero] at h₂
+  simp only [finsum_eq_sum_of_fintype, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr,
+    Pi.zero_apply, zero_mul, Finset.sum_const_zero, add_zero] at h₁
+  rw [h₁, ← h₂]
+  exact Finset.sum_congr rfl fun a _ ↦ mul_comm _ _
 
 end CommRing
 

@@ -76,6 +76,12 @@ theorem fieldWeight_inl (j : ι) : fieldWeight ι α (Sum.inl j) = 0 :=
 theorem fieldWeight_inr (aI : α × (ι →₀ ℕ)) : fieldWeight ι α (Sum.inr aI) = 1 :=
   (rfl)
 
+/-- The field weight is the weight `Sum.elim 0 fun aI ↦ c aI.1` for the constant field-label
+weight `c = 1`. -/
+theorem fieldWeight_eq_sumElim :
+    fieldWeight ι α = Sum.elim (0 : ι → ℕ) fun aI ↦ (1 : α → ℕ) aI.1 :=
+  (rfl)
+
 section CommSemiring
 
 variable [CommSemiring R]
@@ -126,8 +132,9 @@ theorem weightedHomogeneousComponent_sumElim_totalDeriv (c : α → ℕ) (i : ι
 /-- Total derivatives preserve field degree. -/
 theorem isWeightedHomogeneous_totalDeriv (i : ι) {p : PolynomialJet R ι α} {m : ℕ}
     (hp : p.IsWeightedHomogeneous (fieldWeight ι α) m) :
-    (totalDeriv i p).IsWeightedHomogeneous (fieldWeight ι α) m :=
-  isWeightedHomogeneous_sumElim_totalDeriv 1 i hp
+    (totalDeriv i p).IsWeightedHomogeneous (fieldWeight ι α) m := by
+  rw [fieldWeight_eq_sumElim] at hp ⊢
+  exact isWeightedHomogeneous_sumElim_totalDeriv 1 i hp
 
 end CommSemiring
 
@@ -179,14 +186,16 @@ theorem isWeightedHomogeneous_sumElim_euler (c : α → ℕ) (a : α) {L : Polyn
 /-- Iterated total derivatives preserve field degree. -/
 theorem isWeightedHomogeneous_iteratedTotalDeriv (I : ι →₀ ℕ) {p : PolynomialJet R ι α}
     {m : ℕ} (hp : p.IsWeightedHomogeneous (fieldWeight ι α) m) :
-    (iteratedTotalDeriv I p).IsWeightedHomogeneous (fieldWeight ι α) m :=
-  isWeightedHomogeneous_sumElim_iteratedTotalDeriv 1 I hp
+    (iteratedTotalDeriv I p).IsWeightedHomogeneous (fieldWeight ι α) m := by
+  rw [fieldWeight_eq_sumElim] at hp ⊢
+  exact isWeightedHomogeneous_sumElim_iteratedTotalDeriv 1 I hp
 
 /-- The Euler operator lowers field degree by one. -/
 theorem isWeightedHomogeneous_euler (a : α) {L : PolynomialJet R ι α} {m : ℕ}
     (hL : L.IsWeightedHomogeneous (fieldWeight ι α) (m + 1)) :
-    (euler a L).IsWeightedHomogeneous (fieldWeight ι α) m :=
-  isWeightedHomogeneous_sumElim_euler 1 a hL
+    (euler a L).IsWeightedHomogeneous (fieldWeight ι α) m := by
+  rw [fieldWeight_eq_sumElim] at hL ⊢
+  exact isWeightedHomogeneous_sumElim_euler 1 a (by rwa [Pi.one_apply])
 
 /-- The field-degree `m` component of the Euler expression `E_a(L)` is the Euler expression of
 the field-degree `m + 1` component of `L`. -/
