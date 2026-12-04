@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Ring.GeomSum
-public import Mathlib.RingTheory.Valuation.RamificationGroup
+public import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # Decomposition groups, inertia groups and Frobenius elements at a place of a fixed closure
@@ -53,63 +53,6 @@ namespace ValuationSubring
 variable {Ω : Type*} [Field Ω] (Γ : Type*) [Group Γ] [MulSemiringAction Γ Ω]
   (A : ValuationSubring Ω)
 
-/-- The action of a group by ring automorphisms commutes with subtraction:
-`σ • (x - y) = σ • x - σ • y`. -/
-theorem MulSemiringAction.smul_sub {G R : Type*} [Group G] [Ring R]
-    [MulSemiringAction G R] (σ : G) (x y : R) : σ • (x - y) = σ • x - σ • y := by
-  change MulSemiringAction.toRingEquiv G R σ (x - y)
-      = MulSemiringAction.toRingEquiv G R σ x - MulSemiringAction.toRingEquiv G R σ y
-  exact map_sub _ _ _
-
-/-- The action of a group by ring automorphisms commutes with powers:
-`σ • (x ^ q) = (σ • x) ^ q`. -/
-theorem MulSemiringAction.smul_pow {G R : Type*} [Group G] [Semiring R]
-    [MulSemiringAction G R] (σ : G) (x : R) (q : ℕ) : σ • (x ^ q) = (σ • x) ^ q := by
-  change MulSemiringAction.toRingEquiv G R σ (x ^ q)
-      = (MulSemiringAction.toRingEquiv G R σ x) ^ q
-  exact map_pow _ _ _
-
-/-- The nonunits of `A` are preserved by the action of any element of `Γ` when the
-valuation subring is replaced by its translate: if `y ∈ A.nonunits` then
-`g • y ∈ (g • A).nonunits`. -/
-theorem smul_mem_nonunits_smul {y : Ω} (hy : y ∈ A.nonunits) (g : Γ) :
-    g • y ∈ (g • A).nonunits := by
-  rw [mem_nonunits_iff_or] at hy ⊢
-  rcases hy with rfl | hy
-  · exact Or.inl (smul_zero g)
-  · refine Or.inr ?_
-    have h1 : (g • y)⁻¹ = g • y⁻¹ := by
-      change ((MulSemiringAction.toRingEquiv Γ Ω g) y)⁻¹
-          = (MulSemiringAction.toRingEquiv Γ Ω g) (y⁻¹)
-      exact (map_inv₀ _ _).symm
-    rw [h1, smul_mem_pointwise_smul_iff]
-    exact hy
-
-/-- The maximal ideal `A.nonunits` of a valuation subring absorbs multiplication by
-elements of `A` on the right: if `y ∈ A.nonunits` and `s ∈ A` then
-`y * s ∈ A.nonunits`. -/
-theorem mem_nonunits_mul {y s : Ω} (hy : y ∈ A.nonunits) (hs : s ∈ A) :
-    y * s ∈ A.nonunits := by
-  have hyA : y ∈ A := A.nonunits_subset hy
-  have hy' : ((⟨y, hyA⟩ : A) : Ω) ∈ A.nonunits := hy
-  have h1 : (⟨y, hyA⟩ : A) ∈ IsLocalRing.maximalIdeal A :=
-    ValuationSubring.coe_mem_nonunits_iff.mp hy'
-  have h2 : (⟨y * s, mul_mem A y s hyA hs⟩ : A) ∈ IsLocalRing.maximalIdeal A := by
-    have e : (⟨y * s, mul_mem A y s hyA hs⟩ : A) = ⟨y, hyA⟩ * ⟨s, hs⟩ := rfl
-    rw [e]
-    exact Ideal.mul_mem_right _ _ h1
-  have h3 : ((⟨y * s, mul_mem A y s hyA hs⟩ : A) : Ω) ∈ A.nonunits :=
-    ValuationSubring.coe_mem_nonunits_iff.mpr h2
-  exact h3
-
-/-- The maximal ideal `A.nonunits` of a valuation subring absorbs multiplication by
-elements of `A` on the left: if `s ∈ A` and `y ∈ A.nonunits` then
-`s * y ∈ A.nonunits`. -/
-theorem mem_nonunits_mul_left {y s : Ω} (hs : s ∈ A) (hy : y ∈ A.nonunits) :
-    s * y ∈ A.nonunits := by
-  rw [mul_comm]
-  exact A.mem_nonunits_mul hy hs
-
 /-- **The decomposition group of a place of `Ω`.** For a valuation subring `A` of `Ω`
 (the valuation subring of a finite place of a fixed algebraic closure `Ω`) and a group
 `Γ` acting on `Ω` by ring automorphisms, `A.decompGroup Γ` is the stabiliser of `A`
@@ -130,7 +73,7 @@ theorem smul_mem_of_mem_decompGroup {σ : Γ} (hσ : σ ∈ A.decompGroup Γ) {x
 /-- An element of the decomposition group preserves the maximal ideal of `A`. -/
 theorem smul_mem_nonunits_of_mem_decompGroup {σ : Γ} (hσ : σ ∈ A.decompGroup Γ)
     {y : Ω} (hy : y ∈ A.nonunits) : σ • y ∈ A.nonunits := by
-  have h := A.smul_mem_nonunits_smul Γ hy σ
+  have h := (smul_mem_nonunits_pointwise_smul_iff (g := σ)).mpr hy
   rwa [(A.mem_decompGroup_iff Γ).mp hσ] at h
 
 /-- **Frobenius elements at a place of `Ω`.** An element `σ` of `Γ` is a *Frobenius
@@ -140,6 +83,12 @@ An *arithmetic Frobenius* at `A` over a place `v` of the base field is a Frobeni
 element for `q = q_v`, the cardinality of the residue field of `v`. -/
 def IsFrob (q : ℕ) (σ : Γ) : Prop :=
   σ ∈ A.decompGroup Γ ∧ ∀ x : Ω, x ∈ A → σ • x - x ^ q ∈ A.nonunits
+
+/-- Unfolding lemma for `IsFrob`: membership in the decomposition group together with the
+congruence `σ • x ≡ x ^ q` modulo the maximal ideal on `A`. -/
+theorem isFrob_iff {q : ℕ} {σ : Γ} :
+    A.IsFrob Γ q σ ↔ σ ∈ A.decompGroup Γ ∧ ∀ x : Ω, x ∈ A → σ • x - x ^ q ∈ A.nonunits :=
+  Iff.rfl
 
 /-- **Introduction rule for Frobenius elements.** An element of the decomposition
 group whose translates differ from the `q`-th powers by elements of the maximal ideal
@@ -183,8 +132,8 @@ theorem IsFrob.conj {q : ℕ} {σ : Γ} (h : A.IsFrob Γ q σ) (g : Γ) :
   · obtain ⟨y, hy, rfl⟩ := (ValuationSubring.mem_smul_pointwise_iff_exists g x A).mp hx
     have e1 : (g * σ * g⁻¹) • (g • y) = g • (σ • y) := by
       rw [mul_smul, mul_smul, inv_smul_smul]
-    rw [e1, ← MulSemiringAction.smul_pow, ← MulSemiringAction.smul_sub]
-    exact A.smul_mem_nonunits_smul Γ (h.2 y hy) g
+    rw [e1, ← smul_pow', ← smul_sub]
+    exact smul_mem_nonunits_pointwise_smul_iff.mpr (h.2 y hy)
 
 /-- **The product law for Frobenius elements.** If `σ` is a Frobenius element for `q`
 at `A` and `τ` is a Frobenius element for `q'` at `A`, then `σ * τ` is a Frobenius
@@ -194,7 +143,7 @@ theorem IsFrob.mul {q q' : ℕ} {σ τ : Γ} (hσ : A.IsFrob Γ q σ) (hτ : A.I
   refine ⟨Subgroup.mul_mem _ hσ.1 hτ.1, fun x hx => ?_⟩
   have key : (σ * τ) • x - x ^ (q * q')
       = σ • (τ • x - x ^ q') + ((σ • x) ^ q' - (x ^ q) ^ q') := by
-    rw [mul_smul, MulSemiringAction.smul_sub, MulSemiringAction.smul_pow, pow_mul]
+    rw [mul_smul, smul_sub, smul_pow', pow_mul]
     exact (sub_add_sub_cancel _ _ _).symm
   rw [key]
   exact A.nonunits.add_mem
@@ -216,7 +165,7 @@ theorem IsFrob.mul_iff {q q' : ℕ} {σ τ : Γ} (hσ : A.IsFrob Γ q σ) :
     have h1 : σ • (τ • x - x ^ q') ∈ A.nonunits := by
       have e : σ • (τ • x - x ^ q')
           = ((σ * τ) • x - x ^ (q * q')) - ((σ • x) ^ q' - (x ^ q) ^ q') := by
-        rw [MulSemiringAction.smul_sub, MulSemiringAction.smul_pow, mul_smul, pow_mul]
+        rw [smul_sub, smul_pow', mul_smul, pow_mul]
         abel
       rw [e]
       exact A.nonunits.sub_mem (h.2 x hx)
