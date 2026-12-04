@@ -67,9 +67,10 @@ results go up only.
 * `TauCeti.ModularForm.levelRaise_apply`: `(V_d f) τ = f (d τ)`, the defining formula from which
   the algebraic properties (`levelRaise_one_apply`, `ModularForm.levelRaise_one`,
   `levelRaise_levelRaise`, `levelRaise_injective`, `finrank_map_levelRaiseₗ`) all follow.
-* `TauCeti.ModularForm.levelRaise_zero`, `TauCeti.ModularForm.levelRaise_add`,
-  `TauCeti.ModularForm.levelRaise_smul` and their cusp-form counterparts: `V_d` is linear. The
-  first two need no `HasDetOne` hypothesis on the source group, which `levelRaiseₗ` needs.
+* `ModularForm.levelRaise_zero`, `ModularForm.levelRaise_add`, `ModularForm.levelRaise_smul` and
+  their cusp-form counterparts: `V_d` is linear. The first two need no `HasDetOne` hypothesis on
+  the source group, which `levelRaiseₗ` needs. Like `ModularForm.levelRaise_one`, they are stated
+  in the root namespaces, so that dot notation on a form resolves.
 * `TauCeti.slash_mapGL_eq_smul_of_unitsMap_eq`: a `T`-periodic function whose level-raise carries a
   nebentypus trivial on the kernel of `(ZMod N)ˣ → (ZMod (N/l))ˣ` transforms under each
   `γ' ∈ Γ₀(N / l)` by the character value at any unit lying over the label of `γ'`.
@@ -278,19 +279,19 @@ lemma levelRaise_apply [𝒢'.HasDetOne] [NeZero d]
   congrFun ((coe_levelRaise h f).trans (smul_slash_scaleGL_eq k f)) τ
 
 @[simp]
-lemma levelRaise_zero [𝒢'.HasDetOne] [NeZero d]
+lemma _root_.ModularForm.levelRaise_zero [𝒢'.HasDetOne] [NeZero d]
     (h : 𝒢' ≤ ConjAct.toConjAct (scaleGL d)⁻¹ • 𝒢) :
     levelRaise d h (0 : ModularForm 𝒢 k) = 0 := by
   ext τ; simp
 
 @[simp]
-lemma levelRaise_add [𝒢'.HasDetOne] [NeZero d]
+lemma _root_.ModularForm.levelRaise_add [𝒢'.HasDetOne] [NeZero d]
     (h : 𝒢' ≤ ConjAct.toConjAct (scaleGL d)⁻¹ • 𝒢) (f g : ModularForm 𝒢 k) :
     levelRaise d h (f + g) = levelRaise d h f + levelRaise d h g := by
   ext τ; simp
 
 @[simp]
-lemma levelRaise_smul [𝒢.HasDetOne] [𝒢'.HasDetOne] [NeZero d]
+lemma _root_.ModularForm.levelRaise_smul [𝒢.HasDetOne] [𝒢'.HasDetOne] [NeZero d]
     (h : 𝒢' ≤ ConjAct.toConjAct (scaleGL d)⁻¹ • 𝒢) (c : ℂ) (f : ModularForm 𝒢 k) :
     levelRaise d h (c • f) = c • levelRaise d h f := by
   ext τ; simp
@@ -300,8 +301,8 @@ def levelRaiseₗ [𝒢.HasDetOne] [𝒢'.HasDetOne] (d : ℕ) [NeZero d]
     (h : 𝒢' ≤ ConjAct.toConjAct (scaleGL d)⁻¹ • 𝒢) :
     ModularForm 𝒢 k →ₗ[ℂ] ModularForm 𝒢' k where
   toFun := levelRaise d h
-  map_add' := levelRaise_add h
-  map_smul' := levelRaise_smul h
+  map_add' := ModularForm.levelRaise_add h
+  map_smul' := ModularForm.levelRaise_smul h
 
 @[simp]
 lemma levelRaiseₗ_apply [𝒢.HasDetOne] [𝒢'.HasDetOne] (d : ℕ) [NeZero d]
@@ -411,19 +412,19 @@ lemma levelRaise_apply [𝒢'.HasDetOne] [NeZero d]
   congrFun ((coe_levelRaise h f).trans (smul_slash_scaleGL_eq k f)) τ
 
 @[simp]
-lemma levelRaise_zero [𝒢'.HasDetOne] [NeZero d]
+lemma _root_.CuspForm.levelRaise_zero [𝒢'.HasDetOne] [NeZero d]
     (h : 𝒢' ≤ ConjAct.toConjAct (scaleGL d)⁻¹ • 𝒢) :
     levelRaise d h (0 : CuspForm 𝒢 k) = 0 := by
   ext τ; simp
 
 @[simp]
-lemma levelRaise_add [𝒢'.HasDetOne] [NeZero d]
+lemma _root_.CuspForm.levelRaise_add [𝒢'.HasDetOne] [NeZero d]
     (h : 𝒢' ≤ ConjAct.toConjAct (scaleGL d)⁻¹ • 𝒢) (f g : CuspForm 𝒢 k) :
     levelRaise d h (f + g) = levelRaise d h f + levelRaise d h g := by
   ext τ; simp
 
 @[simp]
-lemma levelRaise_smul [𝒢.HasDetOne] [𝒢'.HasDetOne] [NeZero d]
+lemma _root_.CuspForm.levelRaise_smul [𝒢.HasDetOne] [𝒢'.HasDetOne] [NeZero d]
     (h : 𝒢' ≤ ConjAct.toConjAct (scaleGL d)⁻¹ • 𝒢) (c : ℂ) (f : CuspForm 𝒢 k) :
     levelRaise d h (c • f) = c • levelRaise d h f := by
   ext τ; simp
@@ -433,8 +434,8 @@ def levelRaiseₗ [𝒢.HasDetOne] [𝒢'.HasDetOne] (d : ℕ) [NeZero d]
     (h : 𝒢' ≤ ConjAct.toConjAct (scaleGL d)⁻¹ • 𝒢) :
     CuspForm 𝒢 k →ₗ[ℂ] CuspForm 𝒢' k where
   toFun := levelRaise d h
-  map_add' := levelRaise_add h
-  map_smul' := levelRaise_smul h
+  map_add' := CuspForm.levelRaise_add h
+  map_smul' := CuspForm.levelRaise_smul h
 
 @[simp]
 lemma levelRaiseₗ_apply [𝒢.HasDetOne] [𝒢'.HasDetOne] (d : ℕ) [NeZero d]
