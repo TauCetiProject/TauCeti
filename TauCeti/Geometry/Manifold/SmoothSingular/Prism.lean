@@ -14,8 +14,9 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.HomotopyOperator
 
 Let `F : ℝ × M → N` be a smooth map, a homotopy from `f = F (0, ·)` to `g = F (1, ·)`. Its smooth
 prism operator `P` (`ContMDiff.smoothSingularChainHomotopyOfRealProd`) is a chain homotopy from the
-chain map of `f` to that of `g`, sending a smooth singular `n`-simplex to the alternating sum of the
-`n + 1` simplices triangulating its prism under `F`. Let `Φ (x, t) = F (t, x)` be the restriction of
+chain map of `f` to that of `g`, sending a smooth singular `n`-simplex to minus the alternating sum
+of the `n + 1` simplices triangulating its prism under `F`
+(`SSet.Homotopy.ιChainComplex_chainComplexMap_hom`). Let `Φ (x, t) = F (t, x)` be the restriction of
 `F` to the cylinder `M × [0, 1]` and `h` the homotopy operator `∫₀¹ ι_(∂ₜ) · dt` of the cylinder
 (`TauCeti.homotopyOperator`). This file proves the **prism formula**: for a closed `C¹` form `φ` on
 `N` and a smooth singular cycle `z` of `M`,
@@ -36,7 +37,7 @@ slice at `0`, so `ψ = dβ + c₀^* ψ` with `β = h (G^* ψ)` and `c₀ (r, x) 
 
 * A homotopy constant in time, such as `c₀` composed with the identity homotopy, has degenerate
   prism simplices, so every form integrates to zero over its prisms
-  (`TauCeti.smoothSingularChainHomotopyOfRealProd_hom_comp_integrationCochain_eq_zero`). Hence
+  (`ContMDiff.smoothSingularChainHomotopyOfRealProd_hom_comp_integrationCochain_eq_zero`). Hence
   the prism of `z` integrates `c₀^* ψ` to zero.
 * The boundary of the prism of `z` is `i₀ z - i₁ z`, so by Stokes' theorem the prism integrates
   `dβ` to `∫_z i₀^* β - ∫_z i₁^* β`.
@@ -60,14 +61,16 @@ noncomputable section
 open CategoryTheory Limits MonoidalCategory Simplicial Opposite Set HomologicalComplex
 open scoped Manifold ContDiff
 
-namespace TauCeti
-
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} {M : Type} [TopologicalSpace M] [ChartedSpace H M]
   {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
   {J : ModelWithCorners ℝ E' H'} {N : Type} [TopologicalSpace N] [ChartedSpace H' N]
   {V : Type} [NormedAddCommGroup V] [NormedSpace ℝ V] {R : Type} [Ring R] [Module R V]
   {f g : M → N} {F : ℝ × M → N}
+
+namespace ContMDiff
+
+open TauCeti
 
 /-- **The prism of a homotopy constant in time integrates to zero.** If the smooth homotopy `F`
 does not depend on time, `F (t, x) = f x`, then every prism simplex of its smooth prism operator is
@@ -78,7 +81,7 @@ theorem smoothSingularChainHomotopyOfRealProd_hom_comp_integrationCochain_eq_zer
     (hF.smoothSingularChainHomotopyOfRealProd h₀ h₁ (ModuleCat.of R R)).hom n (n + 1) ≫
       integrationCochain α = 0 := by
   refine SSet.chainComplex_hom_ext fun σ ↦ ?_
-  rw [ContMDiff.smoothSingularChainHomotopyOfRealProd_hom, smoothSingularChainHomotopy_def,
+  rw [smoothSingularChainHomotopyOfRealProd_hom, smoothSingularChainHomotopy_def,
     SSet.Homotopy.ιChainComplex_chainComplexMap_hom_assoc, comp_zero, Preadditive.neg_comp,
     Preadditive.sum_comp, neg_eq_zero]
   refine Finset.sum_eq_zero fun k _ ↦ ?_
@@ -90,6 +93,18 @@ theorem smoothSingularChainHomotopyOfRealProd_hom_comp_integrationCochain_eq_zer
   -- The prism simplex is the image under `f` of the degeneracy `s_k σ`.
   exact smul_eq_zero_of_right _ (SmoothSimplex.integral_σ σ k _)
 
+end ContMDiff
+
+namespace TauCeti
+
+variable (I M R) in
+/-- The smooth prism operator of the identity homotopy of `ℝ × M`, from the slice at `0` to the
+slice at `1`. -/
+private abbrev idPrism :=
+  (contMDiff_id : ContMDiff (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) ∞ (id : ℝ × M → ℝ × M)
+    ).smoothSingularChainHomotopyOfRealProd (f := fun x ↦ ((0 : ℝ), x))
+      (g := fun x ↦ ((1 : ℝ), x)) (fun _ ↦ rfl) (fun _ ↦ rfl) (ModuleCat.of R R)
+
 /-- The prism of a chain under the identity homotopy of `ℝ × M` integrates a form pulled back
 along `c₀ (r, x) = (0, x)` to zero: its image under `c₀` is the prism under a homotopy constant in
 time. -/
@@ -98,13 +113,10 @@ private theorem integrationCochain_mpullback_prodMk_zero_hom_id {n : ℕ}
     (c : ((smoothSingularSubcomplex I M : SSet).chainComplex (ModuleCat.of R R)).X n) :
     (integrationCochain (R := R) (mpullback (𝓘(ℝ).prod I) (𝓘(ℝ).prod I)
       (fun p : ℝ × M ↦ ((0 : ℝ), p.2)) α)).hom
-        ((((contMDiff_id : ContMDiff (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) ∞ (id : ℝ × M → ℝ × M)
-          ).smoothSingularChainHomotopyOfRealProd (f := fun x ↦ ((0 : ℝ), x))
-            (g := fun x ↦ ((1 : ℝ), x)) (fun _ ↦ rfl) (fun _ ↦ rfl)
-            (ModuleCat.of R R)).hom n (n + 1)).hom c) = 0 := by
+        (((idPrism I M R).hom n (n + 1)).hom c) = 0 := by
   have hc₀ : ContMDiff (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) ∞ fun p : ℝ × M ↦ ((0 : ℝ), p.2) :=
     contMDiff_const.prodMk contMDiff_snd
-  have hzero := smoothSingularChainHomotopyOfRealProd_hom_comp_integrationCochain_eq_zero
+  have hzero := ContMDiff.smoothSingularChainHomotopyOfRealProd_hom_comp_integrationCochain_eq_zero
     (R := R) (hc₀.comp contMDiff_id) (f := (fun p : ℝ × M ↦ ((0 : ℝ), p.2)) ∘
       fun x ↦ ((0 : ℝ), x)) (g := (fun p : ℝ × M ↦ ((0 : ℝ), p.2)) ∘ fun x ↦ ((1 : ℝ), x))
     (fun _ ↦ rfl) (fun _ ↦ rfl) (fun _ ↦ rfl) α
@@ -158,8 +170,8 @@ private theorem integrationCochain_homotopyOperator_mpullback_mextDeriv_iCycles
     (hθ.of_le (by simp)).mpullback ((hslice 0).of_le (by norm_num))
   cases n with
   | zero =>
-    rw [homotopyOperator_mpullback_mextDeriv_eq_sub hΦ hθ, integrationCochain_sub h₁ h₀]
-    rfl
+    rw [homotopyOperator_mpullback_mextDeriv_eq_sub hΦ hθ, integrationCochain_sub h₁ h₀,
+      ModuleCat.hom_sub, LinearMap.sub_apply]
   | succ m =>
     -- `h (Φ^* dθ) = Φ (·, 1)^* θ - Φ (·, 0)^* θ - d (h (Φ^* θ))`, and `d (h (Φ^* θ))` integrates to
     -- zero over the cycle `z` by Stokes' theorem.
@@ -205,10 +217,7 @@ private theorem integrationCochain_hom_id_iCycles {n : ℕ}
     (hdψ : mextDeriv ψ = 0)
     (z : ((smoothSingularSubcomplex I M : SSet).chainComplex (ModuleCat.of R R)).cycles n) :
     (integrationCochain (R := R) ψ).hom
-      ((((contMDiff_id : ContMDiff (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) ∞ (id : ℝ × M → ℝ × M)
-          ).smoothSingularChainHomotopyOfRealProd (f := fun x ↦ ((0 : ℝ), x))
-            (g := fun x ↦ ((1 : ℝ), x)) (fun _ ↦ rfl) (fun _ ↦ rfl)
-            (ModuleCat.of R R)).hom n (n + 1)).hom
+      (((idPrism I M R).hom n (n + 1)).hom
         ((((smoothSingularSubcomplex I M : SSet).chainComplex (ModuleCat.of R R)).iCycles n).hom
           z)) =
       -(integrationCochain (R := R) (homotopyOperator (mpullback (I.prod (𝓡∂ 1)) (𝓘(ℝ).prod I)
@@ -226,10 +235,7 @@ private theorem integrationCochain_hom_id_iCycles {n : ℕ}
       (fun p : ℝ × M ↦ ((0 : ℝ), p.2)) ψ) :=
     (hψ.of_le (by simp)).mpullback (contMDiff_const.prodMk contMDiff_snd)
   have hdβ₀ : IsSmoothForm (𝓘(ℝ).prod I) 0 (mextDeriv β) := isSmoothForm_mextDeriv hβ (by simp)
-  have hd := congrArg (fun u ↦ u.hom z) (Homotopy.iCycles_comp_hom_comp_d
-    ((contMDiff_id : ContMDiff (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) ∞ (id : ℝ × M → ℝ × M)
-      ).smoothSingularChainHomotopyOfRealProd (f := fun x ↦ ((0 : ℝ), x))
-        (g := fun x ↦ ((1 : ℝ), x)) (fun _ ↦ rfl) (fun _ ↦ rfl) (ModuleCat.of R R)) n)
+  have hd := congrArg (fun u ↦ u.hom z) (Homotopy.iCycles_comp_hom_comp_d (idPrism I M R) n)
   rw [ChainComplex.prev] at hd
   simp only [ModuleCat.hom_comp, ModuleCat.hom_sub, LinearMap.comp_apply, LinearMap.sub_apply]
     at hd
@@ -279,6 +285,7 @@ theorem integrationCochain_smoothSingularChainHomotopyOfRealProd_hom_iCycles [Is
       ((mpullback_mextDeriv hF₂ ((isSmoothBundleForm_def 1 φ).mpr hφ.contMDiff)).symm.trans
         (by rw [hdφ, mpullback_zero])),
     ← mpullback_comp hj (hF.mdifferentiable (by simp))]
+  -- `F ∘ fun p ↦ ((p.2 : ℝ), p.1)` is `fun p ↦ F ((p.2 : ℝ), p.1)` by definition of composition.
   rfl
 
 end HomotopyOperator

@@ -252,19 +252,6 @@ lemma restrict_hom (h : Homotopy f g) (e : A ⟶ K) (m : B ⟶ L) [∀ i, Mono (
 
 end Restrict
 
-/-- On cycles, the difference of homotopic maps factors through the preceding target term.
-This identity does not require exactness of either complex. -/
-theorem cyclesMap_sub_eq {C : Type u} [Category.{v} C] [Preadditive C]
-    {ι : Type*} {c : ComplexShape ι} {K L : HomologicalComplex C c} {f g : K ⟶ L}
-    (h : Homotopy f g) (i : ι) [K.HasHomology i] [L.HasHomology i] :
-    HomologicalComplex.cyclesMap f i - HomologicalComplex.cyclesMap g i =
-      K.iCycles i ≫ h.hom i (c.prev i) ≫ L.toCycles (c.prev i) i := by
-  apply (cancel_mono (L.iCycles i)).mp
-  simp only [Preadditive.sub_comp, HomologicalComplex.cyclesMap_i, Category.assoc,
-    HomologicalComplex.toCycles_i]
-  rw [h.comm i]
-  simp [dNext, prevD, Preadditive.comp_add, ← Category.assoc]
-
 /-- On cycles, the difference of homotopic maps is the boundary of the homotopy: the
 differential of the image of a cycle under the homotopy is the difference of its images. -/
 @[reassoc]
@@ -274,6 +261,17 @@ theorem iCycles_comp_hom_comp_d {C : Type u} [Category.{v} C] [Preadditive C]
     K.iCycles i ≫ h.hom i (c.prev i) ≫ L.d (c.prev i) i = K.iCycles i ≫ (f.f i - g.f i) := by
   rw [h.comm i]
   simp [dNext, prevD, Preadditive.comp_add, ← Category.assoc]
+
+/-- On cycles, the difference of homotopic maps factors through the preceding target term.
+This identity does not require exactness of either complex. -/
+theorem cyclesMap_sub_eq {C : Type u} [Category.{v} C] [Preadditive C]
+    {ι : Type*} {c : ComplexShape ι} {K L : HomologicalComplex C c} {f g : K ⟶ L}
+    (h : Homotopy f g) (i : ι) [K.HasHomology i] [L.HasHomology i] :
+    HomologicalComplex.cyclesMap f i - HomologicalComplex.cyclesMap g i =
+      K.iCycles i ≫ h.hom i (c.prev i) ≫ L.toCycles (c.prev i) i := by
+  apply (cancel_mono (L.iCycles i)).mp
+  simp only [Preadditive.sub_comp, HomologicalComplex.cyclesMap_i, Category.assoc,
+    HomologicalComplex.toCycles_i, iCycles_comp_hom_comp_d, Preadditive.comp_sub]
 
 /-- A contractible complex is acyclic. -/
 lemma acyclic {C : Type u} [Category.{v} C] [Preadditive C]

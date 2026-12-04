@@ -219,8 +219,19 @@ theorem toContinuousMap_smoothSingularSubcomplexHomotopy_h_app {n : ℕ} (σ : S
         ((smoothSingularSubcomplexHomotopy hf hg H hF hFH).h.app _ (σ, α)) x =
       F (simplexMapAmbient (SSet.stdSimplex.objEquiv α) x.val 0, σ.toContinuousMap x) := by
   rw [SmoothSimplex.toContinuousMap_apply, ← toSSetObjEquiv_whiskerRight_ι_comp_toSSet_h_app H hFH,
-    ← smoothSingularSubcomplexHomotopy_h_ι hf hg H hF hFH]
-  rfl
+    ← smoothSingularSubcomplexHomotopy_h_ι hf hg H hF hFH, NatTrans.comp_app,
+    ConcreteCategory.comp_apply, Subfunctor.ι_app, TypeCat.ofHom_apply]
+
+/-- Two maps of simplicial sets into a smooth singular subcomplex are equal if they send every
+`n`-simplex to smooth simplices agreeing on `Δⁿ`. -/
+private theorem hom_ext_smoothSingularSubcomplex {X : SSet.{u}}
+    {a b : X ⟶ (smoothSingularSubcomplex J N : SSet.{u})}
+    (h : ∀ (n : ℕ) (x : X _⦋n⦌) (y : fullSimplex n),
+      SmoothSimplex.toContinuousMap (a.app _ x) y = SmoothSimplex.toContinuousMap (b.app _ x) y) :
+    a = b := by
+  ext ⟨k⟩ x
+  induction k using SimplexCategory.rec with | _ n => ?_
+  exact congrArg Subtype.val (SmoothSimplex.ext (h n x))
 
 /-- **Naturality of the smooth prism.** Postcomposing a smooth homotopy `F` with a smooth map `φ`
 postcomposes the induced simplicial homotopy of smooth singular subcomplexes with the map of smooth
@@ -233,21 +244,13 @@ theorem smoothSingularSubcomplexHomotopy_h_comp {E'' H'' : Type*} [NormedAddComm
     (hFH' : ∀ p : unitInterval × M, φ (F (p.1, p.2)) = H' p) :
     (smoothSingularSubcomplexHomotopy (hφ.comp hf) (hφ.comp hg) H' (hφ.comp hF) hFH').h =
       (smoothSingularSubcomplexHomotopy hf hg H hF hFH).h ≫ smoothSingularSubcomplexMap φ hφ := by
-  ext ⟨k⟩ x
-  induction k using SimplexCategory.rec with | _ n => ?_
-  obtain ⟨σ, α⟩ := x
-  -- Both prism simplices are `x ↦ φ (F (t_α x, σ x))` on `Δⁿ`.
-  have key : (smoothSingularSubcomplexHomotopy (hφ.comp hf) (hφ.comp hg) H' (hφ.comp hF)
-      hFH').h.app _ (σ, α) =
-        ((smoothSingularSubcomplexHomotopy hf hg H hF hFH).h ≫
-          smoothSingularSubcomplexMap φ hφ).app _ (σ, α) := by
-    refine SmoothSimplex.ext fun y ↦ ?_
-    rw [NatTrans.comp_app, ConcreteCategory.comp_apply,
-      toContinuousMap_smoothSingularSubcomplexHomotopy_h_app,
-      SmoothSimplex.toContinuousMap_smoothSingularSubcomplexMap_app, ContinuousMap.comp_apply,
-      toContinuousMap_smoothSingularSubcomplexHomotopy_h_app]
-    rfl
-  exact congrArg Subtype.val key
+  refine hom_ext_smoothSingularSubcomplex fun n ⟨σ, α⟩ y ↦ ?_
+  -- Both prism simplices are `y ↦ φ (F (t_α y, σ y))` on `Δⁿ`.
+  rw [NatTrans.comp_app, ConcreteCategory.comp_apply,
+    toContinuousMap_smoothSingularSubcomplexHomotopy_h_app,
+    SmoothSimplex.toContinuousMap_smoothSingularSubcomplexMap_app, ContinuousMap.comp_apply,
+    toContinuousMap_smoothSingularSubcomplexHomotopy_h_app, ContinuousMap.coe_mk φ,
+    Function.comp_apply]
 
 /-- **The prism of a homotopy constant in time.** If the smooth homotopy `F` does not depend on
 time, `F (t, x) = f x`, then the induced simplicial homotopy of smooth singular subcomplexes is the
@@ -255,19 +258,15 @@ constant one: it sends the pair of a smooth simplex `σ` and a vertex map `α` t
 theorem smoothSingularSubcomplexHomotopy_h_eq_fst_comp (hFf : ∀ p, F p = f p.2) :
     (smoothSingularSubcomplexHomotopy hf hg H hF hFH).h =
       SemiCartesianMonoidalCategory.fst _ _ ≫ smoothSingularSubcomplexMap f hf := by
-  ext ⟨k⟩ x
-  induction k using SimplexCategory.rec with | _ n => ?_
-  obtain ⟨σ, α⟩ := x
-  -- Both simplices are `x ↦ f (σ x)` on `Δⁿ`.
-  have key : (smoothSingularSubcomplexHomotopy hf hg H hF hFH).h.app _ (σ, α) =
-      (SemiCartesianMonoidalCategory.fst _ _ ≫ smoothSingularSubcomplexMap f hf).app _ (σ, α) := by
-    refine SmoothSimplex.ext fun y ↦ ?_
-    rw [NatTrans.comp_app, ConcreteCategory.comp_apply,
-      toContinuousMap_smoothSingularSubcomplexHomotopy_h_app,
-      SmoothSimplex.toContinuousMap_smoothSingularSubcomplexMap_app, ContinuousMap.comp_apply,
-      hFf]
-    rfl
-  exact congrArg Subtype.val key
+  refine hom_ext_smoothSingularSubcomplex fun n ⟨σ, α⟩ y ↦ ?_
+  -- Both simplices are `y ↦ f (σ y)` on `Δⁿ`.
+  rw [NatTrans.comp_app, ConcreteCategory.comp_apply,
+    toContinuousMap_smoothSingularSubcomplexHomotopy_h_app,
+    SmoothSimplex.toContinuousMap_smoothSingularSubcomplexMap_app, ContinuousMap.comp_apply,
+    hFf, ContinuousMap.coe_mk f]
+  -- The projection `fst` of the cartesian product of simplicial sets sends `(σ, α)` to `σ` by
+  -- definition.
+  rfl
 
 variable {C : Type*} [Category C] [Preadditive C] [HasCoproducts.{u} C] (R : C)
 
@@ -303,7 +302,8 @@ theorem smoothSingularChainHomotopy_comp_hom {E'' H'' : Type*} [NormedAddCommGro
     (smoothSingularSubcomplexHomotopy (hφ.comp hf) (hφ.comp hg) H' (hφ.comp hF) hFH')
     (by rw [id_whiskerRight, Category.id_comp,
       smoothSingularSubcomplexHomotopy_h_comp hf hg H hF hFH hφ H' hFH']) R p q
-  simpa [smoothSingularChainHomotopy_def] using h
+  rw [smoothSingularChainHomotopy_def, smoothSingularChainHomotopy_def]
+  simpa only [CategoryTheory.Functor.map_id, HomologicalComplex.id_f, Category.id_comp] using h
 
 include hF hFH in
 /-- **Homotopy invariance of smooth singular homology.** Maps that are homotopic through a homotopy
