@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.GreenT
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.LabelChar.Basic
 
 import TauCeti.Algebra.Polynomial.Coeff.Basic
+import TauCeti.Algebra.Polynomial.Normalize
 
 /-!
 # Adjoint action and orthonormality for Green's class functions `Ξ_c`
@@ -184,7 +185,8 @@ theorem rankInner_labelChar {c c' : k[X]}
         rankInner_mul_eq_rankInner_mulAdjoint _ (fun _ hx ↦ greenTau_eq_zero_of_dim_ne T P hx)]
       by_cases hPdvd : P ∣ c'
       · obtain ⟨e, d', hnd', rfl⟩ := WfDvdMonoid.max_power_factor hc'_monic.ne_zero hP
-        obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (n := e) (by rintro rfl; simp_all)
+        obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (n := e)
+          (fun he ↦ hnd' (by simpa [he] using hPdvd))
         have h_ih : rankInner d.natDegree (labelChar T d) (labelChar T (P ^ m * d')) =
             if d = P ^ m * d' then 1 else 0 := ih d.natDegree
           (by have := hPm.natDegree_mul hd_monic; have := hP.natDegree_pos; omega)
@@ -224,8 +226,8 @@ theorem rankInner_labelChar_eq_ite_normalize {c c' : k[X]}
   exact rankInner_labelChar T
     (fun P hP hPd ↦ hT P hP (hPd.trans (associated_normalize c).symm.dvd)) (monic_normalize hc)
     (fun x hx ↦ hc_sq x (hx.trans (associated_normalize c).symm.dvd))
-    (coeff_zero_ne_zero_of_dvd (associated_normalize c).symm.dvd hc0)
+    ((coeff_zero_normalize_eq_zero_iff c).not.mpr hc0)
     (fun P hP hPd ↦ hcK P hP (hPd.trans (associated_normalize c).symm.dvd))
-    (monic_normalize hc') (coeff_zero_ne_zero_of_dvd (associated_normalize c').symm.dvd hc'0)
+    (monic_normalize hc') ((coeff_zero_normalize_eq_zero_iff c').not.mpr hc'0)
 
 end TauCeti.HallAlgebra

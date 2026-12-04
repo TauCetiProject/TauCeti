@@ -45,4 +45,11 @@ theorem aeval_normalize_eq_zero_iff {S : Type*} [Semiring S] [Algebra R S] (x : 
   rw [normalize_apply, map_mul]
   exact ((Units.isUnit (normUnit p)).map (aeval x)).mul_left_eq_zero
 
+/-- Normalizing a polynomial preserves whether its constant term is zero. -/
+@[simp]
+theorem coeff_zero_normalize_eq_zero_iff (p : R[X]) :
+    (normalize p).coeff 0 = 0 ↔ p.coeff 0 = 0 := by
+  rw [normalize_apply, coe_normUnit, coeff_mul_C]
+  exact IsUnit.mul_left_eq_zero (Units.isUnit _)
+
 end Polynomial

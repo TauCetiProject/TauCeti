@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.MulChar.ThetaChar
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Torus.Basic
 
 import TauCeti.Algebra.GroupWithZero.Basic
-import TauCeti.Algebra.Polynomial.Coeff.Basic
 import TauCeti.Algebra.Polynomial.Normalize
 import TauCeti.FieldTheory.Finite.Irreducible
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Cuspidal.Product
@@ -314,10 +313,10 @@ theorem rankInner_greenTau_eq_ite_normalize
   rw [← natDegree_normalize (p := P), ← greenTau_normalize T P, ← greenTau_normalize T S]
   exact rankInner_greenTau (by simpa only [natDegree_normalize] using hT)
     ((associated_normalize P).irreducible hP) (monic_normalize hP.ne_zero)
-    (coeff_zero_ne_zero_of_dvd (associated_normalize P).symm.dvd hP0)
+    ((coeff_zero_normalize_eq_zero_iff P).not.mpr hP0)
     (hPK.imp fun x hx ↦ (aeval_normalize_eq_zero_iff x P).mpr hx)
     ((associated_normalize S).irreducible hS) (monic_normalize hS.ne_zero)
-    (coeff_zero_ne_zero_of_dvd (associated_normalize S).symm.dvd hS0)
+    ((coeff_zero_normalize_eq_zero_iff S).not.mpr hS0)
 
 /-- If `P` is irreducible with `P(0) ≠ 0`, a root in `K`, and `s` is a multiset of irreducibles
 with nonzero constant terms none of which is associate to `P`, then
