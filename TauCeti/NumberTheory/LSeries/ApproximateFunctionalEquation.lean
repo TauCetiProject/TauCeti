@@ -227,29 +227,22 @@ private theorem verticalIntegrable_dualMellinCutoffKernel (hφ : ContDiffOn ℝ 
     (hG : HasVerticalStripGrowth G) {c : ℝ} (hc₀ : β.re - κ < c) (hc0 : c ≠ 0) :
     VerticalIntegrable (fun s ↦ mellin φ (-s) * G (β - s) / s) c := by
   obtain ⟨K, hK⟩ := exists_norm_mellin_neg_mul_le hφ hφc hGd hG (b := c) hc₀
-  have hs0 (t : ℝ) : (c : ℂ) + t * I ≠ 0 := fun h ↦ hc0 (by simpa using congrArg re h)
-  have hcont : Continuous fun t : ℝ ↦ mellin φ (-(c + t * I)) * G (β - (c + t * I)) /
-      (c + t * I) := continuous_iff_continuousAt.2 fun t ↦
-    ((analyticAt_mellin_neg_mul_div hφc hGd (by simpa using hc₀) (hs0 t)).continuousAt.comp
-      (f := fun t : ℝ ↦ (c : ℂ) + t * I) (by fun_prop))
-  refine (integrable_inv_one_add_sq.const_mul (K / |c|)).mono' hcont.aestronglyMeasurable
-    (Eventually.of_forall fun t ↦ ?_)
-  set s : ℂ := c + t * I
+  refine verticalIntegrable_of_norm_le (φ := fun t ↦ K / |c| * (1 + t ^ 2)⁻¹)
+    (fun s hs ↦ (analyticAt_mellin_neg_mul_div hφc hGd (hs ▸ hc₀)
+      fun h ↦ hc0 (by simpa [h] using hs.symm)).continuousAt)
+    (integrable_inv_one_add_sq.const_mul _) fun s hs ↦ ?_
   have hb := norm_div_mul_norm_mul_le (N := fun s ↦ mellin φ (-s) * G (β - s))
-    (hK s (by simp [s]))
-  have hre : |c| ≤ ‖s‖ := by simpa [s] using abs_re_le_norm s
-  have hsq : 1 + t ^ 2 ≤ (1 + |s.im|) ^ 2 := by
-    have him : s.im = t := by simp [s]
-    rw [him]
-    nlinarith [abs_nonneg t, sq_abs t]
+    (hK s (by simp [hs]))
+  have hre : |c| ≤ ‖s‖ := hs ▸ abs_re_le_norm s
+  have hsq : 1 + s.im ^ 2 ≤ (1 + |s.im|) ^ 2 := by nlinarith [abs_nonneg s.im, sq_abs s.im]
   have hc' : 0 < |c| := abs_pos.mpr hc0
   have hK0 : 0 ≤ K := (by positivity : (0 : ℝ) ≤ _).trans hb
   calc ‖mellin φ (-s) * G (β - s) / s‖
       = ‖mellin φ (-s) * G (β - s) / s‖ * ‖s‖ * (1 + |s.im|) ^ 2 /
           (‖s‖ * (1 + |s.im|) ^ 2) := by
         field_simp [(hc'.trans_le hre).ne']
-    _ ≤ K / (|c| * (1 + t ^ 2)) := by gcongr
-    _ = K / |c| * (1 + t ^ 2)⁻¹ := by rw [div_mul_eq_div_div, div_eq_mul_inv]
+    _ ≤ K / (|c| * (1 + s.im ^ 2)) := by gcongr
+    _ = K / |c| * (1 + s.im ^ 2)⁻¹ := by rw [div_mul_eq_div_div, div_eq_mul_inv]
 
 /-- **Moving the line of the dual kernel between two lines.** For `Re β - κ < σ₀ ≤ σ₁` with
 `σ₀ ≠ 0 < σ₁`, the inverse Mellin integrals on the two lines differ by the residue
