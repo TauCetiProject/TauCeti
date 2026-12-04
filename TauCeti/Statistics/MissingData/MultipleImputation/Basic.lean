@@ -55,6 +55,7 @@ Write `B_∞ = Var_ν(z ↦ mean(κ z))` for the variance of the completed-data 
 
 ## Main results
 
+* `TauCeti.integral_miMean_vector`: the mean identity for an integrable normed-space estimand.
 * `TauCeti.integral_miMean`, `TauCeti.integral_miWithin`, `TauCeti.integral_miBetween`: the
   expectations of `θ_MI`, `V_W` and `B` over independent imputations.
 * `TauCeti.variance_miMean`: the variance of `θ_MI`.
@@ -221,6 +222,18 @@ theorem miBetween_eq_zero_iff (z : Fin D → M) :
 
 end Basic
 
+/-- The average of the completed-data posterior means over a nonempty independent sample
+has expectation equal to the mean of the mixture, for an integrable normed-space estimand. -/
+theorem integral_miMean_vector {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [MeasurableSpace E] (ν : Measure M) [IsProbabilityMeasure ν] (κ : Kernel M E)
+    (h : Integrable id (κ ∘ₘ ν)) {D : ℕ} (hD : D ≠ 0) :
+    ∫ z, (D : ℝ)⁻¹ • ∑ d, ∫ x, x ∂κ (z d) ∂(Measure.pi fun _ : Fin D ↦ ν) =
+      ∫ x, x ∂(κ ∘ₘ ν) := by
+  have : NeZero D := ⟨hD⟩
+  simpa only [finiteMean_eq_inv_smul_sum, Fintype.card_fin, Function.id_def] using
+    (integral_finiteMean_pi (ι := Fin D) (Measure.integrable_integral_bind κ.aemeasurable h)).trans
+      (Measure.integral_bind κ.aemeasurable h).symm
+
 section Moments
 
 variable (ν : Measure M) [IsProbabilityMeasure ν] (κ : Kernel M ℝ)
@@ -255,10 +268,7 @@ under the mixture `κ ∘ₘ ν`, the multiple-imputation estimate has expectati
 posterior mean `∫ x ∂(κ ∘ₘ ν)`. -/
 theorem integral_miMean (h : Integrable (fun x : ℝ ↦ x) (κ ∘ₘ ν)) {D : ℕ} (hD : D ≠ 0) :
     ∫ z, miMean κ z ∂(Measure.pi fun _ : Fin D ↦ ν) = ∫ x, x ∂(κ ∘ₘ ν) := by
-  have : NeZero D := ⟨hD⟩
-  simp only [miMean_eq_finiteMean]
-  rw [integral_finiteMean_pi (Measure.integrable_integral_bind κ.aemeasurable h),
-    Measure.integral_bind κ.aemeasurable h]
+  simpa only [miMean_def, smul_eq_mul] using integral_miMean_vector ν κ h hD
 
 /-- With `D ≥ 1` imputations drawn independently from `ν`, the within-imputation variance has
 expectation `∫ Var(κ z) dν`, the mean completed-data posterior variance, if the latter are
