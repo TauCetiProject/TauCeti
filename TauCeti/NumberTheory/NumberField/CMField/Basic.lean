@@ -10,7 +10,9 @@ public import Mathlib.NumberTheory.NumberField.CMField
 public import TauCeti.Analysis.Complex.Basic
 public import TauCeti.FieldTheory.Galois.Hilbert90
 public import TauCeti.RingTheory.Norm.Quadratic
+import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.NumberTheory.NumberField.AutomorphismAction
+import TauCeti.RingTheory.Ideal.Pointwise
 
 /-!
 # CM fields: a Galois-free criterion, Hilbert's Theorem 90 and real-times-power decompositions
@@ -52,6 +54,11 @@ Hilbert's Theorem 90, and then `x / bⁿ` is fixed by complex conjugation.
   `NumberField.IsCMField.complexConj_trans_complexConj`: it is an involution.
 * `NumberField.IsCMField.complexConj_algebraMap`: complex conjugations of CM fields are compatible
   along field extensions.
+* `AlgEquiv.eq_one_or_eq_restrictScalars_complexConj`: the two automorphisms of an imaginary
+  quadratic field.
+* `AlgEquiv.exists_restrictScalars_eq_or_complexConj_mul_eq`: the corresponding decomposition
+  of rational automorphisms of a CM extension.
+* `NumberField.IsCMField.under_complexConj_smul`: conjugation commutes with ideal contraction.
 * `NumberField.IsCMField.ringOfIntegersComplexConj_apply_apply`: complex conjugation of the ring of
   integers is an involution.
 * `NumberField.IsCMField.unitsComplexConj_apply_apply`: so is its action on units, and
@@ -300,15 +307,35 @@ theorem exists_ringOfIntegersComplexConj_ne : ∃ y : 𝓞 K, ringOfIntegersComp
     simpa [← RingOfIntegers.coe_eq_algebraMap] using congrArg ((↑) : 𝓞 K → K) (h z)
   rw [map_div₀, hc, hc, AlgEquiv.one_apply]
 
+end NumberField.IsCMField
+
+namespace NumberField.IsCMField
+
+variable {K : Type*} [Field K] [CharZero K] [Algebra.IsIntegral ℚ K] [IsCMField K]
+
 /-- Complex conjugations of CM fields are compatible along the map of rings of integers induced
 by a field extension. This is `complexConj_algebraMap` on rings of integers. -/
 @[simp]
-theorem complexConj_smul_algebraMap_ringOfIntegers (L : Type*) [Field L] [NumberField L]
-    [IsCMField L] [Algebra K L] (x : 𝓞 K) :
+theorem complexConj_smul_algebraMap_ringOfIntegers (L : Type*) [Field L] [CharZero L]
+    [Algebra.IsIntegral ℚ L] [IsCMField L] [Algebra K L] (x : 𝓞 K) :
     complexConj L • algebraMap (𝓞 K) (𝓞 L) x = algebraMap (𝓞 K) (𝓞 L) (complexConj K • x) := by
   apply FaithfulSMul.algebraMap_injective (𝓞 L) L
   simp only [algebraMap_smul_eq_apply, ← IsScalarTower.algebraMap_apply (𝓞 K) (𝓞 L) L,
     IsScalarTower.algebraMap_apply (𝓞 K) K L, complexConj_algebraMap]
+
+open scoped Pointwise in
+/-- For CM fields algebraic over `ℚ`, contraction of an ideal to a CM subfield intertwines
+complex conjugations. -/
+theorem under_complexConj_smul {E : Type*} [Field E] [CharZero E] [Algebra.IsIntegral ℚ E]
+    [IsCMField E] [Algebra K E] (Q : Ideal (𝓞 E)) :
+    (complexConj E • Q).under (𝓞 K) = complexConj K • Q.under (𝓞 K) :=
+  Ideal.under_smul_eq_smul_under (fun x ↦ (complexConj_smul_algebraMap_ringOfIntegers E x).symm) Q
+
+end NumberField.IsCMField
+
+namespace NumberField.IsCMField
+
+variable {K : Type*} [Field K] [NumberField K] [IsCMField K]
 
 open scoped Pointwise in
 /-- Mapping an ideal of `𝓞 K` by `ringOfIntegersComplexConj K` agrees with the Galois action
@@ -339,3 +366,48 @@ theorem finrank_maximalRealSubfield_eq_one_of_finrank_eq_two (hK : Module.finran
   omega
 
 end NumberField.IsCMField
+
+open NumberField.IsCMField
+
+/-- Every rational automorphism of an imaginary quadratic field is the identity or complex
+conjugation. -/
+theorem AlgEquiv.eq_one_or_eq_restrictScalars_complexConj
+    {K : Type*} [Field K] [CharZero K] [IsCMField K] [Algebra.IsQuadraticExtension ℚ K]
+    (σ : K ≃ₐ[ℚ] K) : σ = 1 ∨ σ = (complexConj K).restrictScalars ℚ :=
+  Algebra.IsQuadraticExtension.algEquiv_eq_one_or_eq ℚ K
+    (fun h ↦ complexConj_ne_one K (AlgEquiv.restrictScalars_injective ℚ h)) σ
+
+/-- In a CM field algebraic over `ℚ` containing an imaginary quadratic field `K`, every rational
+automorphism is an automorphism over `K`, possibly followed by complex conjugation. -/
+theorem AlgEquiv.exists_restrictScalars_eq_or_complexConj_mul_eq
+    {K E : Type*} [Field K] [CharZero K] [IsTotallyComplex K] [Algebra.IsQuadraticExtension ℚ K]
+    [Field E] [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMField E]
+    [Algebra K E] (σ : E ≃ₐ[ℚ] E) :
+    ∃ τ : E ≃ₐ[K] E, τ.restrictScalars ℚ = σ ∨
+      (complexConj E).restrictScalars ℚ * τ.restrictScalars ℚ = σ := by
+  let : IsCMField K := ofCMExtension ℚ K
+  let c : E ≃ₐ[ℚ] E := (complexConj E).restrictScalars ℚ
+  let cK : K ≃ₐ[ℚ] K := (complexConj K).restrictScalars ℚ
+  have hres : c.restrictNormal K = cK := by
+    ext x
+    apply (algebraMap K E).injective
+    rw [AlgEquiv.restrictNormal_commutes]
+    simpa only [c, cK, AlgEquiv.restrictScalars_apply] using complexConj_algebraMap K E x
+  have hc : c * c = 1 := by
+    simpa only [map_mul, map_one, AlgEquiv.restrictScalarsHom_apply] using
+      congrArg (AlgEquiv.restrictScalarsHom ℚ) (Algebra.IsQuadraticExtension.algEquiv_mul_self
+        (maximalRealSubfield E) E (complexConj E))
+  rcases (σ.restrictNormal K).eq_one_or_eq_restrictScalars_complexConj with h | h
+  · obtain ⟨τ, hτ⟩ := (AlgEquiv.mem_range_restrictScalarsHom_iff_restrictNormal_eq_one ℚ K E σ).2 h
+    rw [AlgEquiv.restrictScalarsHom_apply] at hτ
+    exact ⟨τ, Or.inl hτ⟩
+  · let res : (E ≃ₐ[ℚ] E) →* (K ≃ₐ[ℚ] K) := AlgEquiv.restrictNormalHom K
+    have heq : res σ = res c := h.trans hres.symm
+    have hfix : (c * σ).restrictNormal K = 1 := calc
+      _ = res c * res σ := map_mul res c σ
+      _ = res (c * c) := by rw [heq, map_mul]
+      _ = 1 := by simp [hc]
+    obtain ⟨τ, hτ⟩ :=
+      (AlgEquiv.mem_range_restrictScalarsHom_iff_restrictNormal_eq_one ℚ K E (c * σ)).2 hfix
+    rw [AlgEquiv.restrictScalarsHom_apply] at hτ
+    exact ⟨τ, Or.inr (by rw [hτ, ← mul_assoc, hc, one_mul])⟩

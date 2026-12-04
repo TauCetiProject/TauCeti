@@ -291,8 +291,7 @@ theorem ofReal_mul_cutoffFrameCoeff_of_eq_one (Ψ : C^n⟮I, M; ℝ⟯) (hΨ : t
 theorem cutoffFrameSection_apply_eq_symmL (g : C^n⟮I, M; ℝ⟯) (hg : tsupport g ⊆ t.baseSet) (v : W)
     {x : M} (hx : x ∈ t.baseSet) :
     t.cutoffFrameSection g hg v x = t.symmL ℂ x ((g x : ℂ) • v) := by
-  rw [cutoffFrameSection_apply, ← t.symmL_apply (R := ℝ) hx, ← map_smul, ← Complex.coe_smul,
-    t.symmL_apply (R := ℝ) hx, t.symmL_apply (R := ℂ) hx]
+  rw [cutoffFrameSection_apply, Complex.coe_smul, t.symmL_apply_smul hx, t.symmL_apply (R := ℂ) hx]
 
 /-- A complex-linear functional `φ` on a fibre takes the value `g(x) φ(tₓ⁻¹ v)` on the real cut-off
 frame section `g t⁻¹ v`, also off the base set of `t`, where both sides vanish. -/

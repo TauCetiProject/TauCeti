@@ -37,6 +37,8 @@ that it is additive.
   of the trivial line bundle;
 * `InvertibleSheaf.eulerDegree_eq_finrank_sub` expands it as the difference of the dimensions of
   `H⁰` and `H¹`;
+* `InvertibleSheaf.exists_ne_zero_of_finrank_lt_eulerDegree` shows that a line bundle whose
+  degree exceeds `dim H¹(X, 𝒪_X)` has a nonzero global section;
 * `LineBundleClass.eulerDegree` descends the invariant to isomorphism classes of line bundles;
 * `LineBundleClass.eulerDegree_mk` and `LineBundleClass.eulerDegree_one` are its representative
   and normalization formulas;
@@ -114,6 +116,21 @@ lemma eulerDegree_eq_finrank_sub (L : InvertibleSheaf X) :
           (finrank k (Scheme.Modules.Cohomology (trivial X).obj 1) : ℤ)) := by
   rw [eulerDegree_def, Scheme.Modules.eulerCharBelow_two,
     Scheme.Modules.eulerCharBelow_two]
+
+/-- **Line bundles of large degree have sections.** A line bundle `L` whose degree exceeds
+`dim H¹(X, 𝒪_X)` has a nonzero global section, since
+`dim H⁰(X, L) ≥ χ(L) = deg L + χ(𝒪_X) ≥ deg L - dim H¹(X, 𝒪_X)`. On a proper curve this is
+the usual Riemann inequality; the inequality itself only uses the definition of the
+Euler-characteristic degree, so no hypothesis on `X` is needed. -/
+theorem exists_ne_zero_of_finrank_lt_eulerDegree (L : InvertibleSheaf X)
+    (h : (finrank k (Scheme.Modules.Cohomology (trivial X).obj 1) : ℤ) < L.eulerDegree k) :
+    ∃ s : Γ(L.obj, ⊤), s ≠ 0 := by
+  have hpos : 0 < finrank k (Scheme.Modules.Cohomology L.obj 0) := by
+    have := L.eulerDegree_eq_finrank_sub k
+    omega
+  have := Module.nontrivial_of_finrank_pos hpos
+  obtain ⟨v, hv⟩ := exists_ne (0 : Scheme.Modules.Cohomology L.obj 0)
+  exact ⟨Scheme.Modules.cohomologyZeroEquiv L.obj v, (AddEquiv.map_ne_zero_iff _).mpr hv⟩
 
 /-- Isomorphic invertible sheaves have the same Euler-characteristic degree. -/
 lemma eulerDegree_congr {L M : InvertibleSheaf X} (e : L.obj ≅ M.obj) :
