@@ -24,7 +24,7 @@ shows that the average inherits the equivariant index of `T₀` in the two ways 
   least as close to `T₀` as `T` is. By the local constancy of the equivariant index
   (`ContIntertwiningMap.exists_pos_equivariantIndex_eq_of_norm_sub_lt`), there is an `ε > 0` such
   that the average of every `T` with `‖T - T₀‖ < ε` is Fredholm with the equivariant index of `T₀`
-  (`ContIntertwiningMap.exists_pos_equivariantIndex_averageIntertwiner_eq`).
+  (`ContIntertwiningMap.exists_pos_equivariantIndex_averageIntertwiner_eq_of_norm_sub_lt`).
 * **Up to a compact operator.** If `T - T₀` is compact, then the average of `T` is `T₀` plus the
   average of `T - T₀`, which is a compact intertwining map
   (`ContRepresentation.isCompactOperator_averageOperator`). Compact equivariant perturbations keep
@@ -41,8 +41,8 @@ on which the action is unitary.
 
 ## Main statements
 
-* `ContIntertwiningMap.exists_pos_equivariantIndex_averageIntertwiner_eq`: averages of operators
-  close to `T₀` in operator norm have the equivariant index of `T₀`.
+* `ContIntertwiningMap.exists_pos_equivariantIndex_averageIntertwiner_eq_of_norm_sub_lt`:
+  averages of operators close to `T₀` in operator norm have the equivariant index of `T₀`.
 * `ContIntertwiningMap.exists_equivariantIndex_averageIntertwiner_eq_of_isCompactOperator_sub`:
   averages of compact perturbations of `T₀` are Fredholm with the equivariant index of `T₀`.
 
@@ -73,7 +73,7 @@ include hπu hρu
 operator `T₀` between strongly continuous unitary representations of a compact group on Hilbert
 spaces, there is an `ε > 0` such that the Haar average of every operator `T` with
 `‖T - T₀‖ < ε` is Fredholm with the equivariant index of `T₀`. -/
-theorem exists_pos_equivariantIndex_averageIntertwiner_eq (T₀ : π →ⁱL ρ)
+theorem exists_pos_equivariantIndex_averageIntertwiner_eq_of_norm_sub_lt (T₀ : π →ⁱL ρ)
     (h₀ : T₀.toContinuousLinearMap.IsFredholm) :
     ∃ ε > 0, ∀ T : E →L[𝕜] F, ‖T - T₀.toContinuousLinearMap‖ < ε →
       ∃ hT : (averageIntertwiner π hπ ρ hρ T).toContinuousLinearMap.IsFredholm,
