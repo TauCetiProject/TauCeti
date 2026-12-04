@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.Prismatic.FrobeniusIdeal
 public import TauCeti.RingTheory.Prismatic.Prism
 import Mathlib.Order.Lattice.Nat
-import Mathlib.RingTheory.LocalProperties.Submodule
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Jacobson.Basic
 import TauCeti.RingTheory.PicardGroup.Submodule
@@ -247,16 +246,6 @@ private theorem mem_map_of_mul_mem {S : Type*} [CommRing S] [Algebra B S] (M : S
   refine (IsLocalization.mk'_mem_map_algebraMap_iff M S L a s).mpr ⟨t, ht, hL _ ?_⟩
   rwa [mul_left_comm]
 
-/-- Membership in an ideal can be checked after localizing at every maximal ideal. -/
-private theorem mem_of_forall_mem_map_atPrime {L : Ideal B} {x : B}
-    (h : ∀ (m : Ideal B) [m.IsMaximal],
-      algebraMap B (Localization.AtPrime m) x ∈ L.map (algebraMap B (Localization.AtPrime m))) :
-    x ∈ L :=
-  Submodule.mem_of_localization_maximal (fun m _ => Localization.AtPrime m)
-    (fun m _ => Algebra.linearMap B (Localization.AtPrime m)) x L fun m _ => by
-      rw [Ideal.localized₀_eq_restrictScalars_map]
-      exact h m
-
 /-- Over a radical ideal `m` containing `p`, the iterates of the Frobenius preserve and reflect
 membership in `m`. -/
 private theorem frobenius_pow_mem_iff {m : Ideal B} (hm : m.IsRadical) (hpm : (p : B) ∈ m)
@@ -372,7 +361,7 @@ include hP
 theorem isLeftRegular_natCast_quotient_frobeniusIdeal (k : ℕ) :
     IsLeftRegular (p : B ⧸ frobeniusIdeal (frobenius p B) P.ideal k) := by
   refine isLeftRegular_natCast_quotient_iff.mpr fun a ha =>
-    mem_of_forall_mem_map_atPrime fun m _ => ?_
+    Ideal.mem_of_localization_maximal fun m _ => ?_
   obtain ⟨e, v, h, hspan⟩ := exists_isTransversalChain hP m
   have := mem_map_of_mem (algebraMap B (Localization.AtPrime m)) ha
   rw [hspan, map_mul, map_natCast] at this
@@ -383,7 +372,7 @@ theorem isLeftRegular_natCast_quotient_frobeniusIdeal (k : ℕ) :
 intersection of its factors (Bhatt and Lurie, §2.2). -/
 theorem Ir_eq_iInf (r : ℕ) :
     Ir (frobenius p B) P.ideal r = ⨅ s < r, frobeniusIdeal (frobenius p B) P.ideal s := by
-  refine le_antisymm (Ir_le_iInf _ _ r) fun x hx => mem_of_forall_mem_map_atPrime fun m _ => ?_
+  refine le_antisymm (Ir_le_iInf _ _ r) fun x hx => Ideal.mem_of_localization_maximal fun m _ => ?_
   obtain ⟨e, v, h, hspan⟩ := exists_isTransversalChain hP m
   rw [map_Ir_eq_span hspan, h.span_prod_eq_iInf]
   simp only [Submodule.mem_iInf] at hx ⊢
@@ -419,7 +408,7 @@ theorem frobeniusIdeal_sup_Ir (r : ℕ) :
     rw [map_le_iff_le_comap, comap_map_of_surjective _ Ideal.Quotient.mk_surjective,
       ← RingHom.ker_eq_comap_bot, Ideal.mk_ker, sup_comm] at this
     exact this
-  · refine (span_singleton_le_iff_mem _).mpr (mem_of_forall_mem_map_atPrime fun m _ => ?_)
+  · refine (span_singleton_le_iff_mem _).mpr (Ideal.mem_of_localization_maximal fun m _ => ?_)
     obtain ⟨e, v, h, hspan⟩ := exists_isTransversalChain hP m
     rw [Ideal.map_sup, hspan, map_Ir_eq_span hspan, map_natCast]
     exact h.natCast_mem_span_sup hr
