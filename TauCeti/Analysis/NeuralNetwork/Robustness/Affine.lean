@@ -38,29 +38,12 @@ the sup norm, the dual norm of the row `W i - W j` is its `ℓ¹` norm `∑ p, |
   matrix classifier on `η → ℝ` with the sup norm.
 * `TauCeti.certifiedOn_ball_mulVec_ofLp_add_iff`, `TauCeti.certifiedRadius_mulVec_ofLp_add`: the
   same for a matrix classifier on `EuclideanSpace ℝ η`.
-* `Matrix.of_sub_mulVec_add_sub`: the gaps of a matrix classifier `y ↦ W *ᵥ y + b` are computed
-  by the affine layer with the row differences `W i - W j` and the bias differences `b i - b j`.
 -/
 
 public section
 
 open Metric Matrix WithLp
 open scoped NNReal ENNReal
-
-namespace Matrix
-
-variable {R m n : Type*} [NonUnitalNonAssocRing R] [Fintype n]
-
-/-- The affine layer with the rows `W i - W j` and the biases `b i - b j` computes the gaps
-`(W *ᵥ x + b) i - (W *ᵥ x + b) j` of the layer `x ↦ W *ᵥ x + b`. -/
-theorem of_sub_mulVec_add_sub (W : Matrix m n R) (b : m → R) (x : n → R) (i : m) :
-    (of fun j => W i - W j) *ᵥ x + (fun j => b i - b j) =
-      fun j => (W *ᵥ x + b) i - (W *ᵥ x + b) j := by
-  ext j
-  simp only [Pi.add_apply, mulVec, of_apply, sub_dotProduct]
-  abel
-
-end Matrix
 
 namespace TauCeti
 

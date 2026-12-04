@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Order.Bounds.Defs
 public import TauCeti.Analysis.NeuralNetwork.Robustness.Margin
 public import TauCeti.Geometry.Neuromanifold.MLP.Basic
-import TauCeti.Analysis.NeuralNetwork.Robustness.Affine
+import TauCeti.LinearAlgebra.Matrix.MulVec
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.LinearAlgebra.Matrix.DotProduct
 import Mathlib.LinearAlgebra.Matrix.Notation
