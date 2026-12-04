@@ -88,6 +88,11 @@ theorem transvection_smul_flip_eq_one_add (c : R) (δ : M) :
   ext x
   simp [LinearMap.transvection.apply, smul_smul]
 
+/-- For an alternating form `B`, the endomorphism `x ↦ B x δ • δ` squares to zero. -/
+theorem smulRight_flip_mul_self (hB : B.IsAlt) (δ : M) :
+    (B.flip δ).smulRight δ * (B.flip δ).smulRight δ = 0 :=
+  (B.flip δ).smulRight_mul_self_of_apply_eq_zero δ (hB.self_eq_zero δ)
+
 /-- The endomorphism `x ↦ B x δ • δ` is homogeneous of degree two in `δ`. -/
 theorem smulRight_flip_smul (t : R) (δ : M) :
     (B.flip (t • δ)).smulRight (t • δ) = (t * t) • (B.flip δ).smulRight δ := by
