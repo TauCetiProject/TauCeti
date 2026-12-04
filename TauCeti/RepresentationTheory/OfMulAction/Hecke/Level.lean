@@ -70,6 +70,15 @@ theorem ext_mk {h h' : HeckeAlgebraLevel G U A}
   induction y using QuotientGroup.induction_on with | H y => ?_
   exact H x y
 
+variable {G U A} in
+/-- By `G`-invariance, an element of `H(G, U; A)` is determined by its row at the coset `U`:
+`h (U, x⁻¹ y U) = h (x U, y U)`. -/
+theorem apply_one_mk_inv_mul (h : HeckeAlgebraLevel G U A) (x y : G) :
+    (h : (G ⧸ U) × (G ⧸ U) → A) (((1 : G) : G ⧸ U), ((x⁻¹ * y : G) : G ⧸ U)) =
+      (h : (G ⧸ U) × (G ⧸ U) → A) ((x : G ⧸ U), (y : G ⧸ U)) := by
+  rw [← PermutationHecke.apply_smul h x]
+  simp [MulAction.Quotient.smul_mk]
+
 variable {G U A} [FiniteStabilizerOrbits G (G ⧸ U)]
   {V : Type*} [AddCommGroup V] [Module A V] (ρ : Representation A G V)
 

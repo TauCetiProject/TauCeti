@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.DoubleCoset
 public import TauCeti.RepresentationTheory.HeckeAlgebra.FunctionAlgebra
 public import TauCeti.RepresentationTheory.OfMulAction.Hecke.Transpose
+import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.GroupTheory.DoubleCoset.Basic
 import TauCeti.GroupTheory.DoubleCoset.Orbits
 
@@ -66,6 +67,13 @@ variable {G : Type*} [Group G] {K : Subgroup G}
 
 /-! ### Hecke functions supported on finitely many double cosets -/
 
+/-- A left and right `K`-invariant function takes the same value at `g` and at the chosen
+representative of the double coset `K g K`. -/
+private theorem apply_doubleCoset_out {X : Type*} {f : G → X}
+    (hinv : ∀ g : G, ∀ k ∈ K, f (k * g) = f g ∧ f (g * k) = f g) (g : G) :
+    f (DoubleCoset.mk K K g).out = f g :=
+  DoubleCoset.apply_out_mk (fun k hk g ↦ (hinv g k hk).1) (fun g k hk ↦ (hinv g k hk).2) g
+
 section Semiring
 
 variable {A : Type*} [CommSemiring A] [FiniteStabilizerOrbits G (G ⧸ K)]
@@ -80,24 +88,20 @@ theorem Subgroup.isHeckeFunction_iff_finite_doubleCoset {f : G → A} :
     fun ⟨hinv, hfin⟩ ↦ isHeckeFunction_iff.2 ⟨?_, hinv⟩⟩
   · -- The double coset of `d.out` meets the left coset of `d.out`, which lies in the support.
     refine (hf.finite_support.image fun q : G ⧸ K ↦ DoubleCoset.mk K K q.out).subset
-      fun d hd ↦ ⟨(d.out : G ⧸ K), ?_, ?_⟩ <;>
-      obtain ⟨⟨k, hk⟩, hout⟩ := QuotientGroup.mk_out_eq_mul K d.out
-    · rwa [Set.mem_ofPred_eq, hout, hf.mul_right _ hk]
-    · exact (congrArg (DoubleCoset.mk K K) hout).trans
-        ((DoubleCoset.mk_mul_mem ⟨k, hk⟩ d.out).trans (DoubleCoset.out_eq' d))
+      fun d hd ↦ ⟨(d.out : G ⧸ K), ?_, ?_⟩
+    · rwa [Set.mem_ofPred_eq, QuotientGroup.apply_out_mk (f := f) fun g _ hk ↦ hf.mul_right g hk]
+    · exact (QuotientGroup.apply_out_mk (f := DoubleCoset.mk K K)
+        (fun g k hk ↦ DoubleCoset.mk_mul_mem ⟨k, hk⟩ g) d.out).trans (DoubleCoset.out_eq' d)
   · -- A left coset `q` in the support lies in the orbit of `d.out K` under the stabilizer `K` of
     -- the coset `K`, where `d` is the double coset of `q.out`, which has finitely many points.
     refine (hfin.biUnion fun d _ ↦ FiniteStabilizerOrbits.finite_orbit (G := G)
       ((1 : G) : G ⧸ K) (d.out : G ⧸ K)).subset fun q hq ↦ ?_
     obtain ⟨a, ha, b, hb, hd⟩ := DoubleCoset.mk_out_eq_mul K K q.out
     refine Set.mem_biUnion (x := DoubleCoset.mk K K q.out) ?_ ⟨⟨a⁻¹, ?_⟩, ?_⟩
-    · rwa [Set.mem_ofPred_eq, DoubleCoset.apply_out_mk (fun k hk g ↦ (hinv g k hk).1)
-        fun g k hk ↦ (hinv g k hk).2]
+    · rwa [Set.mem_ofPred_eq, apply_doubleCoset_out hinv]
     · rw [mem_stabilizer_iff, MulAction.Quotient.smul_mk, smul_eq_mul, mul_one]
-      exact QuotientGroup.eq.2 (by simpa using ha)
-    · refine (congrArg (fun y : G ↦ a⁻¹ • (y : G ⧸ K)) hd).trans ?_
-      rw [MulAction.Quotient.smul_mk, smul_eq_mul, mul_assoc, inv_mul_cancel_left,
-        QuotientGroup.mk_mul_of_mem _ hb, QuotientGroup.out_eq']
+      exact QuotientGroup.mk_eq_one_iff.2 (K.inv_mem ha)
+    · simp [hd, MulAction.Quotient.smul_mk, mul_assoc, QuotientGroup.mk_mul_of_mem _ hb]
 
 variable (K) in
 /-- The indicator function of a double coset `K g K` is a Hecke function when every double coset
@@ -127,12 +131,13 @@ theorem Subgroup.IsHeckeFunction.comp_inv {f : G → A} (hf : K.IsHeckeFunction 
     exact ⟨(hinv _ k⁻¹ (K.inv_mem hk)).2, (hinv _ k⁻¹ (K.inv_mem hk)).1⟩
   · -- The double coset of `d.out⁻¹` lies in the support of `f`, and determines `d`.
     refine (hfin.image fun e ↦ DoubleCoset.mk K K e.out⁻¹).subset fun d hd ↦ ?_
-    obtain ⟨a, ha, b, hb, h⟩ := DoubleCoset.mk_out_eq_mul K K d.out⁻¹
     refine ⟨DoubleCoset.mk K K d.out⁻¹, ?_, ?_⟩
-    · rwa [Set.mem_ofPred_eq, DoubleCoset.apply_out_mk (fun k hk g ↦ (hinv g k hk).1)
-        fun g k hk ↦ (hinv g k hk).2]
-    · exact (congrArg (fun y ↦ DoubleCoset.mk K K y⁻¹) h).trans
-        ((DoubleCoset.eq.2 ⟨b, hb, a, ha, by group⟩).trans (DoubleCoset.out_eq' d))
+    · rwa [Set.mem_ofPred_eq, apply_doubleCoset_out hinv]
+    · -- `y ↦ K y⁻¹ K` is `K`-bi-invariant, so it agrees at `d.out⁻¹` and at the representative.
+      refine (apply_doubleCoset_out (f := fun y ↦ DoubleCoset.mk K K y⁻¹)
+        (fun g k hk ↦ ⟨DoubleCoset.eq.2 ⟨1, K.one_mem, k, hk, by group⟩,
+          DoubleCoset.eq.2 ⟨k, hk, 1, K.one_mem, by group⟩⟩) d.out⁻¹).trans ?_
+      rw [inv_inv, DoubleCoset.out_eq']
 
 variable (K A) in
 /-- The involution `f ↦ f^ι`, `f^ι x = f x⁻¹`, of the algebra of Hecke functions, when every
@@ -193,9 +198,7 @@ private theorem levelFun_mul (f f' : K.HeckeFunctionAlgebra A) (x z : G) :
   rw [levelFun_mk, mul_apply, ← finsum_comp_equiv (MulAction.toPerm x⁻¹ : Equiv.Perm (G ⧸ K))]
   refine finsum_congr fun q ↦ ?_
   induction q using QuotientGroup.induction_on with | H w => ?_
-  rw [MulAction.toPerm_apply, MulAction.Quotient.smul_mk, smul_eq_mul, apply_out,
-    f'.isHeckeFunction.apply_out_inv_mul, levelFun_mk, levelFun_mk]
-  simp only [mul_inv_rev, inv_inv, mul_assoc, mul_inv_cancel_left]
+  simp [MulAction.Quotient.smul_mk, f'.isHeckeFunction.apply_out_inv_mul, levelFun_mk, mul_assoc]
 
 /-- A kernel `h` in `H(G, K; A)` restricted to `x ↦ h (K, x K)` is a Hecke function. -/
 private theorem isHeckeFunction_apply_one_mk [FiniteStabilizerOrbits G (G ⧸ K)]
@@ -205,8 +208,8 @@ private theorem isHeckeFunction_apply_one_mk [FiniteStabilizerOrbits G (G ⧸ K)
     ⟨(PermutationHecke.finite_support_row h ((1 : G) : G ⧸ K)).subset fun q hq ↦ ?_,
       fun g k hk ↦ ⟨?_, by rw [QuotientGroup.mk_mul_of_mem _ hk]⟩⟩
   · rwa [Set.mem_ofPred_eq, QuotientGroup.out_eq'] at hq
-  · rw [← PermutationHecke.apply_smul h k⁻¹]
-    simp [MulAction.Quotient.smul_mk, QuotientGroup.eq.2 (by simpa using hk : (k⁻¹)⁻¹ * 1 ∈ K)]
+  · -- `h (K, k g K) = h (k⁻¹ K, g K)` by `G`-invariance, and `k⁻¹ K = K`.
+    rw [← inv_inv k, h.apply_one_mk_inv_mul, QuotientGroup.mk_eq_one_iff.2 (K.inv_mem hk)]
 
 variable [FiniteStabilizerOrbits G (G ⧸ K)]
 
@@ -223,9 +226,8 @@ def toLevelAlgEquiv : K.HeckeFunctionAlgebra A ≃ₐ[A] HeckeAlgebraLevel G K A
       map_add' f f' := Subtype.ext (funext fun p ↦ by simp [levelFun])
       map_smul' c f := Subtype.ext (funext fun p ↦ by simp [levelFun])
       left_inv f := ext fun x ↦ by simp [levelFun_mk]
-      right_inv h := HeckeAlgebraLevel.ext_mk fun x y ↦ by
-        simpa [levelFun_mk, MulAction.Quotient.smul_mk] using
-          PermutationHecke.apply_smul h x⁻¹ x y }
+      right_inv h := HeckeAlgebraLevel.ext_mk fun x y ↦
+        (levelFun_mk _ x y).trans (h.apply_one_mk_inv_mul x y) }
     fun f f' ↦ HeckeAlgebraLevel.ext_mk (levelFun_mul f f')
 
 /-- The kernel of a Hecke function `f` at `(x K, y K)` is `f` at the quotient of the chosen
@@ -267,9 +269,7 @@ of the kernel of `f`. -/
 theorem toLevelAlgEquiv_compInv (f : K.HeckeFunctionAlgebra A) :
     toLevelAlgEquiv K A (compInv K A f) =
       PermutationHecke.transpose G (G ⧸ K) A (toLevelAlgEquiv K A f) :=
-  HeckeAlgebraLevel.ext_mk fun x y ↦ by
-    rw [PermutationHecke.transpose_apply, toLevelAlgEquiv_apply_mk, toLevelAlgEquiv_apply_mk,
-      compInv_apply, mul_inv_rev, inv_inv]
+  HeckeAlgebraLevel.ext_mk fun x y ↦ by simp [PermutationHecke.transpose_apply]
 
 section RightAction
 
@@ -286,8 +286,8 @@ theorem coe_rightAction_toLevelAlgEquiv_compInv (f : K.HeckeFunctionAlgebra A)
   -- The column of the kernel of `f^ι` at the coset `K` is `q ↦ f q.out`.
   have hcol (q : G ⧸ K) : PermutationHecke.column
       (toLevelAlgEquiv K A (compInv K A f)) ((1 : G) : G ⧸ K) q = f q.out := by
-    rw [PermutationHecke.column_apply, toLevelAlgEquiv_compInv, PermutationHecke.transpose_apply,
-      ← QuotientGroup.out_eq' q, toLevelAlgEquiv_apply_mk, inv_one, one_mul, QuotientGroup.out_eq']
+    induction q using QuotientGroup.induction_on with | H x => ?_
+    simp [PermutationHecke.column_apply, PermutationHecke.transpose_apply]
   rw [HeckeAlgebraLevel.coe_rightAction_apply, Representation.heckeOp_def,
     finsum_eq_sum_of_support_subset _ (s := (PermutationHecke.column
       (toLevelAlgEquiv K A (compInv K A f)) ((1 : G) : G ⧸ K)).support)
