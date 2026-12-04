@@ -110,8 +110,7 @@ theorem norm_eval_lt_of_forall_norm_coeff_lt {R : Type*} [SeminormedRing R]
   obtain ⟨j, -, hj⟩ :=
     IsUltrametricDist.exists_norm_finsetSum_le (Finset.range (p.natDegree + 1)) fun i ↦
       p.coeff i * x ^ i
-  exact hj.trans_lt <| (TauCeti.norm_mul_pow_le _ _ _).trans_lt <|
-    (mul_le_of_le_one_right (norm_nonneg _) (pow_le_one₀ (norm_nonneg _) hx)).trans_lt (hp j)
+  exact hj.trans_lt <| (TauCeti.norm_mul_pow_le_of_norm_le_one _ hx j).trans_lt (hp j)
 
 /-- An integral polynomial evaluated at a point of the closed unit ball of a non-archimedean
 seminormed ring with `‖1‖ = 1` has norm at most one. -/

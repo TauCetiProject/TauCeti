@@ -56,6 +56,13 @@ section NormedRing
 
 variable {R : Type*} [NormedRing R] [NormMulClass R] [IsUltrametricDist R]
 
+omit [IsUltrametricDist R] in
+private lemma exists_forall_norm_coeff_le (f : R[X]) : ∃ j, ∀ k, ‖f.coeff k‖ ≤ ‖f.coeff j‖ := by
+  let v : AbsoluteValue R ℝ := (NormMulClass.isAbsoluteValue_norm (α := R)).toAbsoluteValue
+  obtain ⟨j, hj⟩ := f.exists_eq_gaussNorm v 1
+  refine ⟨j, fun k ↦ ?_⟩
+  simpa [v, IsAbsoluteValue.toAbsoluteValue_apply, hj] using f.le_gaussNorm v zero_le_one k
+
 /-- Over an ultrametric normed ring with multiplicative norm, if `q` is monic and every
 coefficient of `p * q` has norm at most `η`, then every coefficient of `p` has norm at most
 `η`. -/
@@ -63,21 +70,19 @@ theorem norm_coeff_le_of_mul {p q : R[X]} {η : ℝ} (hq : q.Monic)
     (h : ∀ i, ‖(p * q).coeff i‖ ≤ η) (i : ℕ) : ‖p.coeff i‖ ≤ η := by
   rcases subsingleton_or_nontrivial R with _ | _
   · simpa [Subsingleton.elim (p.coeff i) ((p * q).coeff 0)] using h 0
-  · have h1 : ‖(1 : R)‖ = 1 :=
-      mul_left_cancel₀ (norm_ne_zero_iff.2 one_ne_zero) (by rw [← norm_mul, mul_one, mul_one])
+  · have := NormMulClass.toNormOneClass (α := R)
     let v : AbsoluteValue R ℝ := (NormMulClass.isAbsoluteValue_norm (α := R)).toAbsoluteValue
-    have hv (a : R) : v a = ‖a‖ := rfl
     have hv_le (f : R[X]) (k : ℕ) : ‖f.coeff k‖ ≤ f.gaussNorm v 1 := by
-      simpa [hv] using f.le_gaussNorm v zero_le_one k
+      simpa [v, IsAbsoluteValue.toAbsoluteValue_apply] using f.le_gaussNorm v zero_le_one k
     obtain ⟨j, hj⟩ := (p * q).exists_eq_gaussNorm v 1
     calc ‖p.coeff i‖ = ‖p.coeff i‖ * ‖q.coeff q.natDegree‖ := by
-          rw [hq.coeff_natDegree, h1, mul_one]
+          rw [hq.coeff_natDegree, norm_one, mul_one]
       _ ≤ p.gaussNorm v 1 * q.gaussNorm v 1 :=
           mul_le_mul (hv_le p i) (hv_le q q.natDegree) (norm_nonneg _)
             (p.gaussNorm_nonneg v zero_le_one)
       _ = (p * q).gaussNorm v 1 :=
           (Polynomial.gaussNorm_mul (v := v) isNonarchimedean_norm one_pos p q).symm
-      _ = ‖(p * q).coeff j‖ := by simpa [hv] using hj
+      _ = ‖(p * q).coeff j‖ := by simpa [v, IsAbsoluteValue.toAbsoluteValue_apply] using hj
       _ ≤ η := h j
 
 /-- Over an ultrametric normed ring with multiplicative norm, if `q` is monic and every
@@ -85,14 +90,8 @@ coefficient of `p * q` has norm strictly less than `η`, then every coefficient 
 strictly less than `η`. -/
 theorem norm_coeff_lt_of_mul {p q : R[X]} {η : ℝ} (hq : q.Monic)
     (h : ∀ i, ‖(p * q).coeff i‖ < η) (i : ℕ) : ‖p.coeff i‖ < η := by
-  rcases subsingleton_or_nontrivial R with _ | _
-  · simpa [Subsingleton.elim (p.coeff i) ((p * q).coeff 0)] using h 0
-  · let v : AbsoluteValue R ℝ := (NormMulClass.isAbsoluteValue_norm (α := R)).toAbsoluteValue
-    have hv (a : R) : v a = ‖a‖ := rfl
-    obtain ⟨j, hj⟩ := (p * q).exists_eq_gaussNorm v 1
-    have hle (k : ℕ) : ‖(p * q).coeff k‖ ≤ ‖(p * q).coeff j‖ := by
-      simpa [hv, hj] using (p * q).le_gaussNorm v zero_le_one k
-    exact (hq.norm_coeff_le_of_mul hle i).trans_lt (h j)
+  obtain ⟨j, hj⟩ := exists_forall_norm_coeff_le (p * q)
+  exact (hq.norm_coeff_le_of_mul hj i).trans_lt (h j)
 
 end NormedRing
 
