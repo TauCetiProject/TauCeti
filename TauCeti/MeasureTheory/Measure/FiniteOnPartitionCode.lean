@@ -33,9 +33,11 @@ measure on a compact metrizable space. The decoding is an s-finite kernel.
 * `TauCeti.MeasureTheory.exists_standardBorelSpace_code`: there are a nonempty standard Borel
   space `Y`, a measurable code `enc : Measure X → Y` and an s-finite kernel `D` from `Y` to `X`
   with `D (enc μ) = μ` for every `μ` finite on each `C n`.
-* `MeasureTheory.Measure.ae_eq_of_compProd_eq_of_ae_ne_top`: two finite kernels into `Measure X`
-  that give the same joint measure with a σ-finite measure, and that are carried by measures
-  finite on each `C n`, agree almost everywhere.
+* `MeasureTheory.Measure.measurableSet_setOf_forall_ne_top`: the measures finite on each `C n`
+  form a measurable set.
+* `ProbabilityTheory.Kernel.ae_eq_of_compProd_eq_of_ae_ne_top`: two finite kernels into
+  `Measure X` that give the same joint measure with a σ-finite measure, and that are carried by
+  measures finite on each `C n`, agree almost everywhere.
 
 The coding is adapted from the file `MSSS/PointProcesses/Palm.lean` of
 `https://github.com/bjbraams/lean-MSSS`, where it is used for Palm kernels.
@@ -128,6 +130,19 @@ end TauCeti.MeasureTheory
 
 namespace MeasureTheory.Measure
 
+variable {X : Type*} [MeasurableSpace X]
+
+/-- The measures that are finite on each set of a countable family of measurable sets form a
+measurable set of the Giry space `Measure X`. -/
+theorem measurableSet_setOf_forall_ne_top {C : ℕ → Set X} (hC : ∀ n, MeasurableSet (C n)) :
+    MeasurableSet {μ : Measure X | ∀ n, μ (C n) ≠ ∞} := by
+  simp only [ofPred_forall]
+  exact .iInter fun n ↦ measurable_coe (hC n) (measurableSet_singleton ∞).compl
+
+end MeasureTheory.Measure
+
+namespace ProbabilityTheory.Kernel
+
 variable {α X : Type*} [MeasurableSpace α] [MeasurableSpace X]
 
 /-- Two finite kernels `κ`, `κ'` from `α` into the measures on a standard Borel space `X` with
@@ -149,15 +164,15 @@ theorem ae_eq_of_compProd_eq_of_ae_ne_top [StandardBorelSpace X] {C : ℕ → Se
     isFiniteMeasure_withDensity (hint.trans ENNReal.one_lt_top).ne
   have hmap : (μ.withDensity fun a ↦ (g a : ℝ≥0∞)) ⊗ₘ κ.map enc =
       (μ.withDensity fun a ↦ (g a : ℝ≥0∞)) ⊗ₘ κ'.map enc := by
-    rw [withDensity_compProd hg', withDensity_compProd hg', compProd_map henc,
-      compProd_map henc, h]
-  have hae := (ae_withDensity_iff hg').1 (Kernel.ae_eq_of_compProd_eq hmap)
+    rw [Measure.withDensity_compProd hg', Measure.withDensity_compProd hg',
+      Measure.compProd_map henc, Measure.compProd_map henc, h]
+  have hae := (ae_withDensity_iff hg').1 (ae_eq_of_compProd_eq hmap)
   have hdec {ν : Measure (Measure X)} (hν : ∀ᵐ η ∂ν, ∀ n, η (C n) ≠ ∞) :
       (ν.map enc).map (fun y ↦ D y) = ν := by
-    rw [map_map D.measurable henc]
-    exact (map_congr (hν.mono fun η hη ↦ hD η hη)).trans map_id
+    rw [Measure.map_map D.measurable henc]
+    exact (Measure.map_congr (hν.mono fun η hη ↦ hD η hη)).trans Measure.map_id
   filter_upwards [hae, hκ, hκ'] with a ha₁ ha ha'
-  rw [← hdec ha, ← hdec ha', ← Kernel.map_apply κ henc, ← Kernel.map_apply κ' henc,
+  rw [← hdec ha, ← hdec ha', ← map_apply κ henc, ← map_apply κ' henc,
     ha₁ (ENNReal.coe_ne_zero.2 (hpos a).ne')]
 
-end MeasureTheory.Measure
+end ProbabilityTheory.Kernel

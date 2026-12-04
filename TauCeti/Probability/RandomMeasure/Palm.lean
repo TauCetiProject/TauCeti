@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.Polish.Basic
 public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
+public import TauCeti.Probability.RandomMeasure.Intensity
 import Mathlib.Probability.Kernel.Composition.Lemmas
 import Mathlib.Probability.Kernel.Composition.Prod
 import TauCeti.MeasureTheory.Measure.FiniteOnPartitionCode
@@ -16,29 +17,27 @@ import TauCeti.Probability.Kernel.Disintegration.SigmaFinite
 import TauCeti.Probability.Kernel.Sub
 
 /-!
-# Intensity, Campbell measure and Palm kernels of a random measure
+# Campbell measure and Palm kernels of a random measure
 
 A random measure on `X` is a map `N : Ω → Measure X` on a measure space `(Ω, P)`. Its
-**intensity** is the mixture `B ↦ 𝔼 N(B)` and its **Campbell measure** is the measure on
-`X × Measure X` with `C(B × L) = 𝔼[N(B) 1{N ∈ L}]`. A **Palm kernel** is a Markov kernel `κ` with
-`C = intensity ⊗ κ`; a **reduced Palm kernel** satisfies the Campbell–Little–Mecke formula for
-`N - δ_x` in place of `N`.
+**intensity** (`MeasureTheory.Measure.intensity`) is the mixture `B ↦ 𝔼 N(B)` and its
+**Campbell measure** is the measure on `X × Measure X` with `C(B × L) = 𝔼[N(B) 1{N ∈ L}]`. A
+**Palm kernel** is a Markov kernel `κ` with `C = intensity ⊗ κ`; a **reduced Palm kernel**
+satisfies the Campbell–Little–Mecke formula for `N - δ_x` in place of `N`.
 
-The Campbell measure is defined as a `Measure.bind`, which is the junk value `0` unless
-`ω ↦ (N ω).map (x ↦ (x, N ω))` is almost everywhere measurable. When the intensity is σ-finite,
-almost every `N ω` is finite on each piece of a fixed countable measurable partition, and there
-this map is measurable (`MeasureTheory.Measure.aemeasurable_map_prodMk`).
+The Campbell measure is defined as a `Measure.bind`, which is an unspecified junk measure (not
+necessarily `0`) unless `ω ↦ (N ω).map (x ↦ (x, N ω))` is almost everywhere measurable. When
+the intensity is σ-finite, almost every `N ω` is finite on each piece of a fixed countable
+measurable partition, and there this map is measurable
+(`MeasureTheory.Measure.aemeasurable_map_prodMk`).
 
 ## Main definitions
 
-* `MeasureTheory.Measure.intensity P N`: the intensity measure `P.bind N`.
 * `MeasureTheory.Measure.campbellMeasure P N`: the Campbell measure.
 * `MeasureTheory.Measure.IsPalmKernel P N κ`, `MeasureTheory.Measure.IsReducedPalmKernel P N κ`.
 
 ## Main results
 
-* `MeasureTheory.Measure.lintegral_intensity`: Campbell's formula
-  `∫ f d(intensity) = 𝔼 ∫ f dN`.
 * `MeasureTheory.Measure.campbellMeasure_prod`: for σ-finite intensity, the Campbell measure of a
   rectangle is `𝔼[N(B) 1{N ∈ L}]` and its first marginal is the intensity.
 * `MeasureTheory.Measure.IsPalmKernel.lintegral`: the Campbell–Little–Mecke formula
@@ -72,95 +71,50 @@ namespace MeasureTheory.Measure
 variable {Ω X : Type*} [MeasurableSpace Ω] [MeasurableSpace X] {P : Measure Ω}
   {N N' : Ω → Measure X}
 
-/-! ### The intensity measure -/
-
-/-- The **intensity measure** of a random measure `N` on `(Ω, P)`: the mixture `P.bind N`, so
-that `intensity P N B = 𝔼 N(B)` for measurable `B` and measurable `N`. -/
-@[expose] def intensity (P : Measure Ω) (N : Ω → Measure X) : Measure X :=
-  P.bind N
-
-theorem intensity_def (P : Measure Ω) (N : Ω → Measure X) : intensity P N = P.bind N :=
-  rfl
-
-/-- The intensity of a measurable set is the mean mass `𝔼 N(B)`. -/
-theorem intensity_apply (hN : AEMeasurable N P) {B : Set X} (hB : MeasurableSet B) :
-    intensity P N B = ∫⁻ ω, N ω B ∂P :=
-  bind_apply hB hN
-
-/-- **Campbell's formula**: `∫ f d(intensity P N) = 𝔼 ∫ f dN` for `f ≥ 0`, an identity in
-`ℝ≥0∞` with no integrability assumption. -/
-theorem lintegral_intensity (hN : AEMeasurable N P) {f : X → ℝ≥0∞}
-    (hf : AEMeasurable f (intensity P N)) :
-    ∫⁻ x, f x ∂intensity P N = ∫⁻ ω, ∫⁻ x, f x ∂N ω ∂P :=
-  lintegral_bind hN hf
-
-/-- Almost everywhere equal random measures have the same intensity. -/
-theorem intensity_congr (h : N =ᵐ[P] N') : intensity P N = intensity P N' :=
-  bind_congr_right h
-
-/-- For σ-finite intensity there is a countable measurable partition of `X` into sets of finite
-intensity on each of which almost every `N ω` is finite. -/
-theorem exists_partition_ae_ne_top (hN : AEMeasurable N P) [SigmaFinite (intensity P N)] :
-    ∃ C : ℕ → Set X, (∀ n, MeasurableSet (C n)) ∧ Pairwise (Disjoint on C) ∧
-      ⋃ n, C n = univ ∧ (∀ n, intensity P N (C n) ≠ ∞) ∧ ∀ᵐ ω ∂P, ∀ n, N ω (C n) ≠ ∞ := by
-  set C := disjointed (spanningSets (intensity P N))
-  have hcm : ∀ n, MeasurableSet (C n) := .disjointed (measurableSet_spanningSets _)
-  have hfin (n : ℕ) : intensity P N (C n) ≠ ∞ :=
-    ((measure_mono (disjointed_subset _ n)).trans_lt (measure_spanningSets_lt_top _ n)).ne
-  exact ⟨C, hcm, disjoint_disjointed _, iUnion_disjointed.trans (iUnion_spanningSets _), hfin,
-    (ae_forall_measure_lt_top_of_bind hN fun n ↦ (hfin n).lt_top).mono fun _ h n ↦ (h n).ne⟩
-
 /-! ### The Campbell measure -/
 
 /-- The **Campbell measure** of a random measure `N` on `(Ω, P)`: the measure on `X × Measure X`
 with `C(B × L) = 𝔼[N(B) 1{N ∈ L}]`, defined as the mixture of `(N ω).map (x ↦ (x, N ω))`. -/
-@[expose] def campbellMeasure (P : Measure Ω) (N : Ω → Measure X) : Measure (X × Measure X) :=
+def campbellMeasure (P : Measure Ω) (N : Ω → Measure X) : Measure (X × Measure X) :=
   P.bind fun ω ↦ (N ω).map fun x ↦ (x, N ω)
 
 theorem campbellMeasure_def (P : Measure Ω) (N : Ω → Measure X) :
     campbellMeasure P N = P.bind fun ω ↦ (N ω).map fun x ↦ (x, N ω) :=
-  rfl
+  (rfl)
 
 /-- Almost everywhere equal random measures have the same Campbell measure. -/
 theorem campbellMeasure_congr (h : N =ᵐ[P] N') : campbellMeasure P N = campbellMeasure P N' :=
   bind_congr_right (h.mono fun ω hω ↦ by simp only [hω])
 
-/-- The image of a measure `ν` under `x ↦ (x, ν)` gives a rectangle `A × L` the mass `ν A` if
-`ν ∈ L` and `0` otherwise. -/
-theorem map_prodMk_const_apply_prod (ν : Measure X) {A : Set X} (hA : MeasurableSet A)
-    {L : Set (Measure X)} (hL : MeasurableSet L) :
-    (ν.map fun x ↦ (x, ν)) (A ×ˢ L) = L.indicator (fun μ ↦ μ A) ν := by
+/-- The image of a measure `ν` under `x ↦ (x, c)` gives a rectangle `A × L` the mass `ν A` if
+`c ∈ L` and `0` otherwise. -/
+theorem map_prodMk_const_apply_prod {β : Type*} [MeasurableSpace β] (ν : Measure X) (c : β)
+    {A : Set X} (hA : MeasurableSet A) {L : Set β} (hL : MeasurableSet L) :
+    (ν.map fun x ↦ (x, c)) (A ×ˢ L) = L.indicator (fun _ ↦ ν A) c := by
   classical
   rw [map_apply measurable_prodMk_right (hA.prod hL), mk_preimage_prod_left_eq_if]
-  by_cases h : ν ∈ L <;> simp [h]
-
-/-- The set of measures that are finite on each set `C n`. -/
-private lemma measurableSet_forall_ne_top {C : ℕ → Set X} (hC : ∀ n, MeasurableSet (C n)) :
-    MeasurableSet {μ : Measure X | ∀ n, μ (C n) ≠ ∞} :=
-  by
-    simp only [ofPred_forall]
-    exact .iInter fun n ↦ measurable_coe (hC n) (measurableSet_singleton ∞).compl
+  by_cases h : c ∈ L <;> simp [h]
 
 /-- For σ-finite intensity, `ω ↦ (N ω).map (x ↦ (x, N ω))` is almost everywhere measurable, so
-the Campbell measure is not the junk value. -/
+the Campbell measure is the honest mixture of these measures. -/
 theorem aemeasurable_map_prodMk (hN : AEMeasurable N P) [SigmaFinite (intensity P N)] :
     AEMeasurable (fun ω ↦ (N ω).map fun x ↦ (x, N ω)) P := by
   classical
-  obtain ⟨C, hcm, -, hc, -, hfin⟩ := exists_partition_ae_ne_top hN
+  obtain ⟨C, hcm, -, hc, -, hfin⟩ := exists_partition_intensity_ne_top hN
   obtain ⟨N', hN', hNN'⟩ := id hN
   let good := N' ⁻¹' {μ | ∀ n, μ (C n) ≠ ∞}
-  have hgood : MeasurableSet good := hN' (measurableSet_forall_ne_top hcm)
+  have hgood : MeasurableSet good := hN' (measurableSet_setOf_forall_ne_top hcm)
   refine ⟨fun ω ↦ if ω ∈ good then (N' ω).map fun x ↦ (x, N' ω) else 0, ?_, ?_⟩
   · refine Measurable.measure_of_isPiSystem_of_iUnion generateFrom_prod.symm isPiSystem_prod
       (B := fun n ↦ C n ×ˢ univ) (fun n ↦ ⟨C n, hcm n, univ, by simp, rfl⟩) ?_ (fun ω n ↦ ?_) ?_
     · rw [← iUnion_prod_const, hc, univ_prod_univ]
     · split_ifs with h
-      · rw [map_prodMk_const_apply_prod _ (hcm n) .univ, indicator_of_mem (mem_univ _)]
+      · rw [map_prodMk_const_apply_prod _ _ (hcm n) .univ, indicator_of_mem (mem_univ _)]
         exact h n
       · exact ENNReal.zero_ne_top
     · rintro _ ⟨A, hA, L, hL, rfl⟩
       simp_rw [apply_ite (fun μ : Measure (X × Measure X) ↦ μ (A ×ˢ L)),
-        map_prodMk_const_apply_prod _ hA hL, zero_apply]
+        map_prodMk_const_apply_prod (β := Measure X) _ _ hA hL, zero_apply]
       exact Measurable.ite hgood ((measurable_coe hA).indicator hL |>.comp hN') measurable_const
   · filter_upwards [hfin, hNN'] with ω hω hω'
     have hg : ω ∈ good := fun n ↦ hω' ▸ hω n
@@ -181,7 +135,7 @@ theorem campbellMeasure_apply_prod (hN : AEMeasurable N P) [SigmaFinite (intensi
     campbellMeasure P N (B ×ˢ L) = ∫⁻ ω in N ⁻¹' L, N ω B ∂P := by
   rw [campbellMeasure, bind_apply (hB.prod hL) (aemeasurable_map_prodMk hN),
     ← lintegral_indicator₀ (hN.nullMeasurableSet_preimage hL)]
-  exact lintegral_congr fun ω ↦ map_prodMk_const_apply_prod _ hB hL
+  exact lintegral_congr fun ω ↦ map_prodMk_const_apply_prod _ _ hB hL
 
 /-- The first marginal of the Campbell measure is the intensity, when the intensity is
 σ-finite. -/
@@ -213,14 +167,14 @@ theorem ae_campbellMeasure_snd_mem (hN : AEMeasurable N P) [SigmaFinite (intensi
 /-- `κ` is a **Palm kernel** of `N`: a Markov kernel with
 `campbellMeasure P N = intensity P N ⊗ₘ κ`, a disintegration of the Campbell measure against
 the intensity. -/
-@[expose] def IsPalmKernel (P : Measure Ω) (N : Ω → Measure X) (κ : Kernel X (Measure X)) :
+def IsPalmKernel (P : Measure Ω) (N : Ω → Measure X) (κ : Kernel X (Measure X)) :
     Prop :=
   IsMarkovKernel κ ∧ campbellMeasure P N = intensity P N ⊗ₘ κ
 
 /-- `κ` is a **reduced Palm kernel** of `N`: a Markov kernel satisfying the Campbell–Little–Mecke
 formula with the point `x` removed from `N`,
 `𝔼 ∫ g(x, N - δ_x) N(dx) = ∫∫ g(x, μ) κ(x, dμ) intensity(dx)` for measurable `g ≥ 0`. -/
-@[expose] def IsReducedPalmKernel (P : Measure Ω) (N : Ω → Measure X)
+def IsReducedPalmKernel (P : Measure Ω) (N : Ω → Measure X)
     (κ : Kernel X (Measure X)) : Prop :=
   IsMarkovKernel κ ∧
     ∀ g : X → Measure X → ℝ≥0∞, Measurable (uncurry g) →
@@ -265,7 +219,7 @@ theorem IsPalmKernel.lintegral {κ : Kernel X (Measure X)} [SigmaFinite (intensi
 Borel space with σ-finite intensity has a Palm kernel. -/
 theorem exists_isPalmKernel [StandardBorelSpace X] (hN : AEMeasurable N P)
     [SigmaFinite (intensity P N)] : ∃ κ : Kernel X (Measure X), IsPalmKernel P N κ := by
-  obtain ⟨C, hcm, hd, hc, -, hfin⟩ := exists_partition_ae_ne_top hN
+  obtain ⟨C, hcm, hd, hc, -, hfin⟩ := exists_partition_intensity_ne_top hN
   obtain ⟨Y, _, _, _, enc, D, _, henc, hD⟩ :=
     TauCeti.MeasureTheory.exists_standardBorelSpace_code hcm hd hc
   have hDm : Measurable fun y ↦ D y := D.measurable
@@ -278,7 +232,7 @@ theorem exists_isPalmKernel [StandardBorelSpace X] (hN : AEMeasurable N P)
   rw [compProd_map hDm, ← hρ, compProd_fst_sigmaFiniteCondKernel,
     map_map (measurable_id.prodMap hDm) (measurable_id.prodMap henc)]
   have hae : (Prod.map id (fun y ↦ D y) ∘ Prod.map id enc) =ᵐ[campbellMeasure P N] id :=
-    (ae_campbellMeasure_snd_mem hN (measurableSet_forall_ne_top hcm) hfin).mono
+    (ae_campbellMeasure_snd_mem hN (measurableSet_setOf_forall_ne_top hcm) hfin).mono
       fun p hp ↦ Prod.ext rfl (hD _ hp)
   rw [map_congr hae, map_id]
 
@@ -289,7 +243,7 @@ theorem exists_isReducedPalmKernel [StandardBorelSpace X] (hN : AEMeasurable N P
     [SigmaFinite (intensity P N)] : ∃ κ : Kernel X (Measure X), IsReducedPalmKernel P N κ := by
   obtain ⟨κ, hκ⟩ := exists_isPalmKernel hN
   have := hκ.1
-  obtain ⟨C, hcm, hd, hc, -, hfin⟩ := exists_partition_ae_ne_top hN
+  obtain ⟨C, hcm, hd, hc, -, hfin⟩ := exists_partition_intensity_ne_top hN
   obtain ⟨Y, _, _, _, enc, D, _, henc, hD⟩ :=
     TauCeti.MeasureTheory.exists_standardBorelSpace_code hcm hd hc
   let φ : X × Measure X → Measure X := fun p ↦ D (enc p.2) - dirac p.1
@@ -314,12 +268,12 @@ measure on a standard Borel space with σ-finite intensity agree for intensity-a
 theorem IsPalmKernel.ae_eq [StandardBorelSpace X] (hN : AEMeasurable N P)
     [SigmaFinite (intensity P N)] {κ κ' : Kernel X (Measure X)} (hκ : IsPalmKernel P N κ)
     (hκ' : IsPalmKernel P N κ') : κ =ᵐ[intensity P N] κ' := by
-  obtain ⟨C, hcm, hd, hc, -, hfin⟩ := exists_partition_ae_ne_top hN
+  obtain ⟨C, hcm, hd, hc, -, hfin⟩ := exists_partition_intensity_ne_top hN
   obtain ⟨_, h⟩ := hκ
   obtain ⟨_, h'⟩ := hκ'
-  have hS := measurableSet_forall_ne_top hcm
+  have hS := measurableSet_setOf_forall_ne_top hcm
   have hae := ae_campbellMeasure_snd_mem hN hS hfin
-  refine ae_eq_of_compProd_eq_of_ae_ne_top hcm hd hc (h.symm.trans h') ?_ ?_
+  refine Kernel.ae_eq_of_compProd_eq_of_ae_ne_top hcm hd hc (h.symm.trans h') ?_ ?_
   · rw [h] at hae
     exact (ae_compProd_iff (measurable_snd hS)).1 hae
   · rw [h'] at hae
@@ -332,7 +286,7 @@ private lemma IsReducedPalmKernel.ae_ae_ne_top {κ : Kernel X (Measure X)}
     (hfin : ∀ᵐ ω ∂P, ∀ n, N ω (C n) ≠ ∞) :
     ∀ᵐ x ∂intensity P N, ∀ᵐ ν ∂κ x, ∀ n, ν (C n) ≠ ∞ := by
   obtain ⟨_, h⟩ := hκ
-  have hS := measurableSet_forall_ne_top hC
+  have hS := measurableSet_setOf_forall_ne_top hC
   have h₀ := h (fun _ μ ↦ {μ : Measure X | ∀ n, μ (C n) ≠ ∞}ᶜ.indicator 1 μ)
     ((measurable_one.indicator hS.compl).comp measurable_snd)
   have hL : ∫⁻ ω, ∫⁻ x, {μ : Measure X | ∀ n, μ (C n) ≠ ∞}ᶜ.indicator 1 (N ω - dirac x)
@@ -351,7 +305,7 @@ intensity-almost every `x`. -/
 theorem IsReducedPalmKernel.ae_eq [StandardBorelSpace X] (hN : AEMeasurable N P)
     [SigmaFinite (intensity P N)] {κ κ' : Kernel X (Measure X)} (hκ : IsReducedPalmKernel P N κ)
     (hκ' : IsReducedPalmKernel P N κ') : κ =ᵐ[intensity P N] κ' := by
-  obtain ⟨C, hcm, hd, hc, -, hfin⟩ := exists_partition_ae_ne_top hN
+  obtain ⟨C, hcm, hd, hc, -, hfin⟩ := exists_partition_intensity_ne_top hN
   have := hκ.1
   have := hκ'.1
   have hprod : intensity P N ⊗ₘ κ = intensity P N ⊗ₘ κ' := by
@@ -362,7 +316,7 @@ theorem IsReducedPalmKernel.ae_eq [StandardBorelSpace X] (hN : AEMeasurable N P)
     rw [← lintegral_indicator_one hs, ← lintegral_indicator_one hs, lintegral_compProd hs1,
       lintegral_compProd hs1]
     exact (hκ.2 _ hg).symm.trans (hκ'.2 _ hg)
-  exact ae_eq_of_compProd_eq_of_ae_ne_top hcm hd hc hprod (hκ.ae_ae_ne_top hcm hfin)
+  exact Kernel.ae_eq_of_compProd_eq_of_ae_ne_top hcm hd hc hprod (hκ.ae_ae_ne_top hcm hfin)
     (hκ'.ae_ae_ne_top hcm hfin)
 
 end MeasureTheory.Measure
