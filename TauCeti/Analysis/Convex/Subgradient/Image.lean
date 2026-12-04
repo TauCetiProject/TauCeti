@@ -41,6 +41,8 @@ of `Ω`, the subgradients of `w` relative to `Ω` at points where `u < w`, and t
 perturbations, are subgradients of `u` relative to `Ω`: this is the comparison step behind the
 comparison principle for the Monge–Ampère equation.
 
+The set of pairs `(x, p)` with `p` a subgradient of a continuous real function at `x` is closed.
+
 In a seminormed real inner product space, if real functions `F k` converge to `u` locally
 uniformly on an open set `Ω`, with `u` continuous on `Ω`, their subgradients relative to `Ω` at
 points of a compact `K ⊆ Ω` are eventually bounded. If the space is proper, every open
@@ -75,6 +77,10 @@ neighbourhood of the subgradient image of `K` under `u` eventually contains that
 * `TauCeti.exists_forall_add_inner_add_le_of_forall_frontier_le` — if `w ≤ u` on the frontier of
   `Ω`, small perturbations of a subgradient of `w` at a point where `u < w` are subgradients of
   `u` at points of `Ω`;
+* `Continuous.isClosed_setOf_forall_add_inner_le` — the subgradient graph of a continuous real
+  function is closed;
+* `TauCeti.inner_eq_of_forall_add_inner_le` — a function increasing by `c * t` along `t • v` has
+  subgradients with component `c` along `v`;
 * `TauCeti.exists_eventually_norm_le_of_tendstoLocallyUniformlyOn` — subgradients of a locally
   uniformly convergent family are eventually bounded over compact sets;
 * `TauCeti.eventually_biUnion_subset_of_tendstoLocallyUniformlyOn` — upper semicontinuity of
@@ -145,6 +151,25 @@ theorem isClosed_setOf_mem_subdifferential {f : E → EReal} (hbot : ∀ x, f x 
   refine ContinuousOn.add (hf.comp continuousOn_fst fun z hz => hz.1) ?_
   simp only [innerₗ_apply_apply]
   exact ((continuous_const.sub continuous_fst).inner continuous_snd).continuousOn
+
+/-- **The subgradient graph is closed.** For a continuous real function `u`, the set of pairs
+`(x, p)` with `p` a subgradient of `u` at `x` is closed. -/
+theorem _root_.Continuous.isClosed_setOf_forall_add_inner_le {u : E → ℝ} (hu : Continuous u) :
+    IsClosed {q : E × E | ∀ y, u q.1 + inner ℝ (y - q.1) q.2 ≤ u y} := by
+  simp only [ofPred_forall]
+  exact isClosed_iInter fun y => isClosed_le
+    ((hu.comp continuous_fst).add ((continuous_const.sub continuous_fst).inner continuous_snd))
+    continuous_const
+
+/-- If `φ` increases by `c * t` along `t • v`, every subgradient of `φ` has component `c`
+along `v`. -/
+theorem inner_eq_of_forall_add_inner_le {φ : E → ℝ} {x v p : E} {c : ℝ}
+    (hφ : ∀ t : ℝ, φ (x + t • v) = φ x + c * t) (hp : ∀ y, φ x + inner ℝ (y - x) p ≤ φ y) :
+    inner ℝ p v = c := by
+  have h₁ := hp (x + (1 : ℝ) • v)
+  have h₂ := hp (x + (-1 : ℝ) • v)
+  rw [hφ, add_sub_cancel_left, real_inner_smul_left, real_inner_comm] at h₁ h₂
+  linarith
 
 end Seminormed
 
@@ -272,18 +297,16 @@ theorem differentiableAt_toReal_iff_subsingleton_subdifferential {x : E}
     DifferentiableAt ℝ (fun x' => (f x').toReal) x ↔
       (subdifferential (innerₗ E) f x).Subsingleton := by
   have hdom : ∀ᶠ x' in 𝓝 x, f x' ≠ ⊤ := mem_interior_iff_mem_nhds.1 hx
-  refine ⟨fun hd y₁ hy₁ y₂ hy₂ => ?_, fun hsub => ?_⟩
-  · rw [← gradient_toReal_eq_of_mem_subdifferential hy₁ hdom hd,
-      ← gradient_toReal_eq_of_mem_subdifferential hy₂ hdom hd]
-  · classical
-    let T : E → E := fun z =>
-      if h : (subdifferential (innerₗ E) f z).Nonempty then h.choose else 0
-    have hT : ∀ᶠ z in 𝓝 x, T z ∈ subdifferential (innerₗ E) f z := by
-      filter_upwards [eventually_nonempty_subdifferential hf hbot hdom] with z hz
-      simp only [T, hz, ↓reduceDIte]
-      exact hz.choose_spec
-    exact (hasGradientAt_toReal_of_continuousAt_subgradient
-      (continuousAt_of_subsingleton_subdifferential hf hbot hx hsub hT) hT).differentiableAt
+  refine ⟨subsingleton_subdifferential_of_differentiableAt hdom, fun hsub => ?_⟩
+  classical
+  let T : E → E := fun z =>
+    if h : (subdifferential (innerₗ E) f z).Nonempty then h.choose else 0
+  have hT : ∀ᶠ z in 𝓝 x, T z ∈ subdifferential (innerₗ E) f z := by
+    filter_upwards [eventually_nonempty_subdifferential hf hbot hdom] with z hz
+    simp only [T, hz, ↓reduceDIte]
+    exact hz.choose_spec
+  exact (hasGradientAt_toReal_of_continuousAt_subgradient
+    (continuousAt_of_subsingleton_subdifferential hf hbot hx hsub hT) hT).differentiableAt
 
 end FiniteDimensional
 
