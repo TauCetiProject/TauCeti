@@ -16,13 +16,23 @@ when the represented presheaf is a subfunctor. A subfunctor equal to the range o
 is isomorphic to its source (`CategoryTheory.Subfunctor.isoOfRangeEq`). For subfunctors of a
 representable presheaf `yoneda.obj (op A)` on `Dᵒᵖ`, inclusion and equality are tested on the
 points `A ⟶ B`, and membership in the range of `yoneda.map q.op` is factorization through `q`.
+
+For a full and faithful functor `φ : C' ⥤ C` and a sieve `R : Subfunctor H_A` cut out uniquely
+by factoring through `q : φ.obj A ⟶ b`, `CategoryTheory.Subfunctor.quotientSieveIso` identifies
+`φ ⋙ H_b ≅ R.toFunctor`.
+
+## References
+
+* `quotientSieveIso` is adapted from `src/Lib/Cohomology/TorsionTheories.lean` of `grh-lean`
+  (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC),
+  generalized to arbitrary `CorepresentableBy` functors.
 -/
 
 public section
 
 open CategoryTheory
 
-universe u v w
+universe u v u' v' w
 
 namespace CategoryTheory.Subfunctor
 
@@ -94,6 +104,61 @@ theorem op_mem_preimage_yoneda_map_op_iff {A' : D} (ψ : A ⟶ A')
     TypeCat.Fun.coe_mk, op_comp]
 
 end Yoneda
+
+section QuotientSieve
+
+variable {C : Type u} [Category.{v} C] {C' : Type u'} [Category.{v'} C'] (φ : C' ⥤ C)
+  {H_A : C' ⥤ Type w} {A : C'} (e_A : H_A.CorepresentableBy A)
+  {H_b : C ⥤ Type w} {b : C} (e_b : H_b.CorepresentableBy b)
+  (R : Subfunctor H_A) (q : φ.obj A ⟶ b)
+
+/-- When `φ : C' ⥤ C` is full and faithful and a sieve `R : Subfunctor H_A` consists of those
+morphisms `f : A ⟶ d` for which `φ.map f` factors uniquely through `q : φ.obj A ⟶ b`, composition
+with `q` identifies `φ ⋙ H_b` with `R.toFunctor`. -/
+noncomputable def quotientSieveIso [φ.Full] [φ.Faithful]
+    (h_factor : ∀ {d : C'} (f : A ⟶ d), e_A.homEquiv f ∈ R.obj d →
+      ∃! g : b ⟶ φ.obj d, q ≫ g = φ.map f)
+    (h_mem : ∀ {d : C'} (f : A ⟶ d) (g : b ⟶ φ.obj d), q ≫ g = φ.map f →
+      e_A.homEquiv f ∈ R.obj d) :
+    (φ ⋙ H_b) ≅ R.toFunctor :=
+  NatIso.ofComponents
+    (fun d ↦ (Equiv.ofBijective
+      (fun x : H_b.obj (φ.obj d) ↦
+        (⟨e_A.homEquiv (φ.preimage (q ≫ e_b.homEquiv.symm x)),
+          h_mem _ _ (φ.map_preimage _).symm⟩ : R.toFunctor.obj d))
+      ((Function.bijective_iff_existsUnique _).mpr fun ⟨y, hy⟩ ↦ by
+        obtain ⟨g, hg, huniq⟩ := h_factor (e_A.homEquiv.symm y) (by simpa using hy)
+        refine ⟨e_b.homEquiv g, Subtype.ext ?_, fun x hx ↦ ?_⟩
+        · dsimp only
+          rw [Equiv.symm_apply_apply, hg, φ.preimage_map, Equiv.apply_symm_apply]
+        · refine e_b.homEquiv.symm.injective ?_
+          rw [Equiv.symm_apply_apply]
+          refine huniq (e_b.homEquiv.symm x) ?_
+          have hx' : e_A.homEquiv (φ.preimage (q ≫ e_b.homEquiv.symm x)) = y :=
+            congrArg Subtype.val hx
+          have hpre : φ.preimage (q ≫ e_b.homEquiv.symm x) = e_A.homEquiv.symm y := by
+            rw [← hx', Equiv.symm_apply_apply]
+          rw [← hpre, φ.map_preimage])).toIso)
+    fun {d d'} f ↦ ConcreteCategory.hom_ext _ _ fun x ↦ Subtype.ext <| by
+      simp only [Functor.comp_map, ConcreteCategory.comp_apply, Equiv.toIso, TypeCat.hom_ofHom,
+        TypeCat.Fun.coe_mk, Equiv.ofBijective_apply, toFunctor_map_val]
+      rw [← e_A.homEquiv_comp, ← e_b.homEquiv_symm_comp, ← Category.assoc, φ.preimage_comp,
+        φ.preimage_map]
+
+/-- Evaluating the forward map of `quotientSieveIso` on `x : H_b.obj (φ.obj d)` lifts
+`q ≫ e_b.homEquiv.symm x` along `φ` and applies `e_A.homEquiv`. -/
+theorem quotientSieveIso_hom_app_apply [φ.Full] [φ.Faithful]
+    (h_factor : ∀ {d : C'} (f : A ⟶ d), e_A.homEquiv f ∈ R.obj d →
+      ∃! g : b ⟶ φ.obj d, q ≫ g = φ.map f)
+    (h_mem : ∀ {d : C'} (f : A ⟶ d) (g : b ⟶ φ.obj d), q ≫ g = φ.map f →
+      e_A.homEquiv f ∈ R.obj d)
+    (d : C') (x : H_b.obj (φ.obj d)) :
+    ((R.quotientSieveIso φ e_A e_b q h_factor h_mem).hom.app d x).val =
+      e_A.homEquiv (φ.preimage (q ≫ e_b.homEquiv.symm x)) := by
+  simp only [quotientSieveIso, NatIso.ofComponents_hom_app, Equiv.toIso, TypeCat.hom_ofHom,
+    TypeCat.Fun.coe_mk, Equiv.ofBijective_apply]
+
+end QuotientSieve
 
 end CategoryTheory.Subfunctor
 
