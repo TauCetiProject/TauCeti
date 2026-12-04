@@ -49,9 +49,8 @@ integral. Identities that need the difference of the weights to be an integer ar
   value at `t`.
 * `TauCeti.SU11.boostMatrixElement_neg_neg`: sign reversal, `𝔓^τ_{-m,-n} = 𝔓^τ_{mn}`.
 * `TauCeti.SU11.conj_boostMatrixElement`: conjugation, `conj 𝔓^τ_{mn} = 𝔓^{conj τ}_{mn}`.
-* `TauCeti.SU11.boostMatrixElement_im_eq_zero_of_degree_im_eq_zero`: real degrees give
-  values with zero imaginary part.
-  for weights differing by an integer.
+* `TauCeti.SU11.boostMatrixElement_im_eq_zero_of_degree_im_eq_zero`: for weights differing by
+  an integer, a real degree gives a boost matrix element with zero imaginary part.
 * `TauCeti.SU11.boostMatrixElement_zero_zero`: Laplace's integral
   `𝔓^τ_{00}(cosh t) = π⁻¹ ∫₀^π (cosh t + sinh t cos φ)^τ dφ`.
 * `TauCeti.SU11.boostMatrixElement_add_natCast_eq_ordinaryHypergeometric`: for natural `k`,
