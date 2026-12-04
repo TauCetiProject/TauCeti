@@ -222,7 +222,8 @@ theorem isIsomorphicModNull_kakutaniTower_of_isCompleteSection [IsFiniteMeasure 
     IsIsomorphicModNull (kakutaniTowerMap (inducedMap T A) (returnHeight T A))
       (kakutaniTowerMeasure (μ.restrict A) (returnHeight T A)) T μ :=
   let ⟨e, _⟩ := exists_isomorphismModNull_kakutaniTowerProjection hT hA
-    (hT.measure_iUnion_preimage_iterate_eq_measure_univ_of_isCompleteSection hA hcs)
+    (hT.measure_iUnion_preimage_iterate_eq_measure_univ_of_isCompleteSection
+      hA.nullMeasurableSet hcs)
   e.isIsomorphicModNull
 
 /-- **Converse tower representation, ergodic case.** An ergodic `T : X ≃ᵐ X` of a finite measure
