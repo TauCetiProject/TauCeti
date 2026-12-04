@@ -31,9 +31,10 @@ fibration with classes with coefficients in its period lattice.
   (`TauCeti.isLocallySurjective_closedFormModPresheafMap`), hence an epimorphism of sheaves
   (`TauCeti.epi_closedFormModSheafMap`), although it need not be surjective on sections.
 * **The kernel.** The sheaf `Λ` of the sequence is the kernel of `Z¹ ⟶ Z¹/Λ`
-  (`TauCeti.closedFormLatticeSheaf`). A local closed one-form lies in it exactly when its values
-  lie in `Λ` (`TauCeti.closedFormModPresheafMap_bot_app_eq_zero_iff`), so its sections are the
-  closed one-forms with values in `Λ`.
+  (`TauCeti.closedFormLatticeSheaf`). A local closed one-form is killed by `Z¹ ⟶ Z¹/Λ` exactly
+  when its values lie in `Λ` (`TauCeti.closedFormModPresheafMap_bot_app_eq_zero_iff`), so the
+  sections of `Λ` are the closed one-forms with values in `Λ`
+  (`TauCeti.mem_range_closedFormModSequence_f_app_iff`).
 
 On a compact Hausdorff manifold modelled on a finite-dimensional space (both in `Type`, where Čech
 cohomology of sheaves of `ℤ`-modules has its connecting maps), Čech cohomology turns the sequence
@@ -120,6 +121,16 @@ theorem epi_closedFormModSheafMap (hΛ : ∀ b, Λ b ≤ Λ' b) : Epi (closedFor
     isLocallySurjective_closedFormModPresheafMap J hΛ
   infer_instance
 
+/-- The projection `Z¹ ⟶ Z¹/Λ` sends a section `τ` of `Z¹` to the classes modulo `Λ` of its
+covectors (`TauCeti.closedFormModPresheaf.sectionRep`). -/
+theorem closedFormModPresheafMap_bot_app_val {V : Opens (TopCat.of B)}
+    (τ : (closedFormModPresheaf J fun b ↦ (⊥ : AddSubgroup (TangentSpace J b →L[ℝ] ℝ))).obj
+      (op V)) (y : (V : Set B)) :
+    closedFormModPresheaf.val ((closedFormModPresheafMap J fun b ↦ (bot_le : ⊥ ≤ Λ b)).app (op V) τ)
+      y = QuotientAddGroup.mk (closedFormModPresheaf.sectionRep τ y) := by
+  rw [closedFormModPresheafMap_app_apply, ← closedFormModPresheaf.mk_sectionRep τ y.property,
+    QuotientAddGroup.map_mk, AddMonoidHom.id_apply]
+
 /-- **A local closed one-form is killed by `Z¹ ⟶ Z¹/Λ` exactly when its values lie in `Λ`**: the
 projection kills a section `τ` of `Z¹` over `V` exactly when at every point `y` of `V` the
 covector `τ y` (`TauCeti.closedFormModPresheaf.sectionRep`) lies in `Λ y`. -/
@@ -129,16 +140,10 @@ theorem closedFormModPresheafMap_bot_app_eq_zero_iff {V : Opens (TopCat.of B)}
     (closedFormModPresheafMap J fun b ↦ (bot_le : ⊥ ≤ Λ b)).app (op V) τ = 0 ↔
       ∀ y ∈ V, closedFormModPresheaf.sectionRep τ y ∈ Λ y := by
   refine ⟨fun h y hy ↦ ?_, fun h ↦ closedFormModPresheaf.ext fun y ↦ ?_⟩
-  · have hy' := congrArg (fun τ' ↦ closedFormModPresheaf.val τ' ⟨y, hy⟩) h
-    obtain ⟨v, hv⟩ := QuotientAddGroup.mk_surjective (closedFormModPresheaf.val τ ⟨y, hy⟩)
-    have hrep := (closedFormModPresheaf.sectionRep_eq_iff hy).2 hv.symm
-    simp only [closedFormModPresheafMap_app_apply, closedFormModPresheaf_zero_apply, ← hv,
-      QuotientAddGroup.map_mk, AddMonoidHom.id_apply, QuotientAddGroup.eq_zero_iff] at hy'
-    rwa [hrep]
-  · obtain ⟨v, hv⟩ := QuotientAddGroup.mk_surjective (closedFormModPresheaf.val τ y)
-    have hrep := (closedFormModPresheaf.sectionRep_eq_iff y.property).2 hv.symm
-    rw [closedFormModPresheafMap_app_apply, closedFormModPresheaf_zero_apply, ← hv,
-      QuotientAddGroup.map_mk, AddMonoidHom.id_apply, QuotientAddGroup.eq_zero_iff, ← hrep]
+  · rw [← QuotientAddGroup.eq_zero_iff, ← closedFormModPresheafMap_bot_app_val J τ ⟨y, hy⟩, h,
+      closedFormModPresheaf_zero_apply]
+  · rw [closedFormModPresheafMap_bot_app_val, closedFormModPresheaf_zero_apply,
+      QuotientAddGroup.eq_zero_iff]
     exact h y y.property
 
 end General
@@ -155,52 +160,43 @@ variable {F : Type u} [NormedAddCommGroup F] [NormedSpace ℝ F] {H : Type*} [To
   [IsManifold J ∞ B] (Λ : (b : B) → AddSubgroup (TangentSpace J b →L[ℝ] ℝ))
 
 /-- **The sheaf `Λ` of closed one-forms with values in `Λ`**: the kernel of the projection
-`Z¹ ⟶ Z¹/Λ`. By `TauCeti.closedFormModPresheafMap_bot_app_eq_zero_iff`, its local sections are
+`Z¹ ⟶ Z¹/Λ`. By `TauCeti.mem_range_closedFormModSequence_f_app_iff`, its local sections are
 the local closed one-forms whose values lie in `Λ`. -/
 @[expose] def closedFormLatticeSheaf : TopCat.Sheaf (ModuleCat.{u} ℤ) (TopCat.of B) :=
   kernel (closedFormModSheafMap J fun b ↦ (bot_le : ⊥ ≤ Λ b))
 
 /-- **The sequence `Λ ⟶ Z¹ ⟶ Z¹/Λ`** of sheaves of abelian groups: the inclusion of the closed
 one-forms with values in `Λ` into the closed one-forms, followed by the reduction modulo `Λ`. -/
-@[expose] def closedFormModSequence : ShortComplex (TopCat.Sheaf (ModuleCat.{u} ℤ) (TopCat.of B)) :=
-  ShortComplex.mk (kernel.ι (closedFormModSheafMap J fun b ↦ (bot_le : ⊥ ≤ Λ b)))
-    (closedFormModSheafMap J fun b ↦ (bot_le : ⊥ ≤ Λ b)) (kernel.condition _)
-
-/-- The first object of the sequence is the sheaf `Λ`. -/
-@[simp]
-theorem closedFormModSequence_X₁ : (closedFormModSequence J Λ).X₁ = closedFormLatticeSheaf J Λ :=
-  (rfl)
-
-/-- The middle object of the sequence is the sheaf `Z¹` of closed one-forms. -/
-@[simp]
-theorem closedFormModSequence_X₂ :
-    (closedFormModSequence J Λ).X₂ = closedFormModSheaf J fun _ ↦ ⊥ :=
-  (rfl)
-
-/-- The last object of the sequence is the sheaf `Z¹/Λ`. -/
-@[simp]
-theorem closedFormModSequence_X₃ : (closedFormModSequence J Λ).X₃ = closedFormModSheaf J Λ :=
-  (rfl)
-
-/-- The first map of the sequence is the inclusion of `Λ` into `Z¹`. -/
-@[simp]
-theorem closedFormModSequence_f :
-    (closedFormModSequence J Λ).f = kernel.ι (closedFormModSheafMap J fun b ↦ (bot_le : ⊥ ≤ Λ b)) :=
-  (rfl)
-
-/-- The second map of the sequence is the projection `Z¹ ⟶ Z¹/Λ`. -/
-@[simp]
-theorem closedFormModSequence_g :
-    (closedFormModSequence J Λ).g = closedFormModSheafMap J fun b ↦ (bot_le : ⊥ ≤ Λ b) :=
-  (rfl)
+abbrev closedFormModSequence : ShortComplex (TopCat.Sheaf (ModuleCat.{u} ℤ) (TopCat.of B)) :=
+  ShortComplex.kernelSequence (closedFormModSheafMap J fun b ↦ (bot_le : ⊥ ≤ Λ b))
 
 /-- **The sequence `0 → Λ → Z¹ → Z¹/Λ → 0` is short exact**: `Λ` is the kernel of the
 projection `Z¹ ⟶ Z¹/Λ`, which is an epimorphism of sheaves. -/
 theorem closedFormModSequence_shortExact : (closedFormModSequence J Λ).ShortExact :=
   have : Epi (closedFormModSequence J Λ).g := epi_closedFormModSheafMap J fun _ ↦ bot_le
-  have : Mono (closedFormModSequence J Λ).f :=
-    inferInstanceAs (Mono (kernel.ι (closedFormModSheafMap J fun b ↦ (bot_le : ⊥ ≤ Λ b))))
-  { exact := ShortComplex.exact_kernel (closedFormModSheafMap J fun b ↦ (bot_le : ⊥ ≤ Λ b)) }
+  { exact := ShortComplex.kernelSequence_exact _ }
+
+/-- **The local sections of the sheaf `Λ` are the closed one-forms with values in `Λ`**: a section
+`τ` of `Z¹` over `V` comes from a section of `Λ` exactly when at every point `y` of `V` the
+covector `τ y` (`TauCeti.closedFormModPresheaf.sectionRep`) lies in `Λ y`. -/
+theorem mem_range_closedFormModSequence_f_app_iff {V : Opens (TopCat.of B)}
+    (τ : (closedFormModPresheaf J fun b ↦ (⊥ : AddSubgroup (TangentSpace J b →L[ℝ] ℝ))).obj
+      (op V)) :
+    (∃ σ, (closedFormModSequence J Λ).f.hom.app (op V) σ = τ) ↔
+      ∀ y ∈ V, closedFormModPresheaf.sectionRep τ y ∈ Λ y := by
+  have hS := (closedFormModSequence_shortExact J Λ).exact.map_of_mono_of_preservesKernel
+    (sheafToPresheaf _ _ ⋙ (evaluation _ _).obj (op V)) inferInstance inferInstance
+  -- membership in the range and the kernel unfold to the two sides; the rewrites
+  -- `LinearMap.mem_range`/`LinearMap.mem_ker` do not fire, since `τ` is typed by the presheaf
+  -- `closedFormModPresheaf J ⊥` rather than by the bundled sheaf it underlies
+  exact (SetLike.ext_iff.1 hS.moduleCat_range_eq_ker τ).trans
+    (closedFormModPresheafMap_bot_app_eq_zero_iff J τ)
+
+/-- The covectors of a section of the sheaf `Λ`, seen as a section of `Z¹`, lie in `Λ`. -/
+theorem sectionRep_closedFormModSequence_f_app_mem {V : Opens (TopCat.of B)}
+    (σ : (closedFormLatticeSheaf J Λ).obj.obj (op V)) {y : B} (hy : y ∈ V) :
+    closedFormModPresheaf.sectionRep ((closedFormModSequence J Λ).f.hom.app (op V) σ) y ∈ Λ y :=
+  (mem_range_closedFormModSequence_f_app_iff J Λ _).1 ⟨σ, rfl⟩ y hy
 
 end Sequence
 
@@ -227,8 +223,7 @@ theorem cechCohomologyδ_primitiveCechClass {η : SmoothForm J B ℝ 2} (hη : �
   have h := ConcreteCategory.congr_hom
     ((closedFormModSequence_shortExact J Λ).cechCohomology_comp_δ 1)
     (primitiveCechClass (fun _ ↦ ⊥) η hη)
-  -- the composite applied to the class is the connecting map applied to its image
-  exact h.trans (LinearMap.zero_apply _)
+  exact (ConcreteCategory.comp_apply _ _ _).symm.trans (h.trans (LinearMap.zero_apply _))
 
 end Connecting
 
