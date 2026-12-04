@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.ProjectionF
 public import TauCeti.AlgebraicGeometry.Cohomology.PushforwardAcyclic.Linear
 public import TauCeti.AlgebraicGeometry.LineBundle.EulerCharacteristic
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
+import TauCeti.AlgebraicGeometry.Modules.Pushforward.Unit
 import TauCeti.AlgebraicGeometry.VectorBundle.ProjectionFormula
 
 /-!
@@ -24,9 +25,9 @@ are the motivating examples.
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.Hom.isIso_unitToPushforwardObjUnit_of_isIso_app`: a morphism inducing
-  isomorphisms on functions over every open identifies `𝒪_Y` with `f_* 𝒪_X`.
-* `AlgebraicGeometry.Scheme.Hom.nonempty_linearEquiv_cohomology_pullback`: if moreover the
+* `AlgebraicGeometry.Scheme.Hom.pushforwardPullbackIsoOfIsIsoApp`: a finite locally free sheaf
+  is isomorphic to the direct image of its pullback when `f` induces these isomorphisms.
+* `AlgebraicGeometry.Scheme.Hom.cohomologyPullbackLinearEquivOfIsIsoApp`: if moreover the
   positive higher direct images of `𝒪_X` vanish, `Hⁿ(Y, E) ≃ Hⁿ(X, f^*E)` linearly over any base
   ring, for every finite locally free sheaf `E` on `Y`.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.eulerCharBelow_pullback_of_isIso_app`: such an `f`
@@ -57,19 +58,10 @@ namespace AlgebraicGeometry.Scheme.Hom
 
 variable {X Y : Scheme.{u}} (f : X ⟶ Y)
 
-/-- A morphism inducing isomorphisms on functions over every open of its target identifies the
-structure sheaf of the target with the direct image of the structure sheaf of the source. -/
-theorem isIso_unitToPushforwardObjUnit_of_isIso_app (hf : ∀ U, IsIso (f.app U)) :
-    IsIso (SheafOfModules.unitToPushforwardObjUnit f.toRingCatSheafHom) := by
-  refine Scheme.Modules.Hom.isIso_iff_isIso_app.mpr fun U ↦ ?_
-  have := hf U
-  exact (ConcreteCategory.isIso_iff_bijective _).mpr
-    (ConcreteCategory.bijective_of_isIso (f.app U))
-
 /-- If `f` induces isomorphisms on functions over every open of `Y`, a finite locally free sheaf
 `E` on `Y` is the direct image of its pullback: `E ≅ E ⊗ f_* 𝒪_X ≅ f_* f^* E` by the projection
 formula. -/
-private def pushforwardPullbackIsoOfIsIsoApp (hf : ∀ U, IsIso (f.app U))
+def pushforwardPullbackIsoOfIsIsoApp (hf : ∀ U, IsIso (f.app U))
     (E : FiniteLocallyFreeSheaf Y) :
     E.obj ≅ (pushforward f).obj ((FiniteLocallyFreeSheaf.pullback f).obj E).obj :=
   (ρ_ E.obj).symm ≪≫
@@ -82,17 +74,17 @@ variable (R : Type u) [CommRing R] [X.Over (Spec (.of R))] [Y.Over (Spec (.of R)
 
 /-- **Pullback along a morphism with trivial direct images preserves cohomology.** Let `f : X ⟶ Y`
 be a morphism over a commutative ring `R` which induces isomorphisms on functions over every open
-of `Y` and whose positive higher direct images of `𝒪_X` vanish. Then for every finite locally free
-sheaf `E` on `Y`, `Hⁿ(Y, E)` and `Hⁿ(X, f^*E)` are isomorphic `R`-modules. -/
-theorem nonempty_linearEquiv_cohomology_pullback (hf : ∀ U, IsIso (f.app U))
+of `Y` and whose positive higher direct images of `𝒪_X` vanish. For every finite locally free
+sheaf `E` on `Y`, the projection formula and the Leray comparison give this `R`-linear equivalence
+from `Hⁿ(Y, E)` to `Hⁿ(X, f^*E)`. -/
+def cohomologyPullbackLinearEquivOfIsIsoApp (hf : ∀ U, IsIso (f.app U))
     (hR : ∀ q, IsZero ((f.higherDirectImage (q + 1)).obj (𝟙_ X.Modules)))
     (E : FiniteLocallyFreeSheaf Y) (n : ℕ) :
-    Nonempty (Cohomology E.obj n ≃ₗ[R]
-      Cohomology ((FiniteLocallyFreeSheaf.pullback f).obj E).obj n) :=
+    Cohomology E.obj n ≃ₗ[R] Cohomology ((FiniteLocallyFreeSheaf.pullback f).obj E).obj n :=
   -- `Hⁿ(Y, E) ≅ Hⁿ(Y, f_* f^*E) ≅ Hⁿ(X, f^*E)`, the second step by the Leray comparison.
-  ⟨(cohomologyBaseLinearEquivOfIso R (f.pushforwardPullbackIsoOfIsIsoApp hf E) n).trans
+  (cohomologyBaseLinearEquivOfIso R (f.pushforwardPullbackIsoOfIsIsoApp hf E) n).trans
     (f.cohomologyPushforwardBaseLinearEquivOfIsZeroHigherDirectImage R _
-      (fun q ↦ FiniteLocallyFreeSheaf.isZero_higherDirectImage_pullback f E (q + 1) (hR q)) n)⟩
+      (fun q ↦ FiniteLocallyFreeSheaf.isZero_higherDirectImage_pullback f E (q + 1) (hR q)) n)
 
 end AlgebraicGeometry.Scheme.Hom
 
@@ -114,8 +106,8 @@ theorem eulerCharBelow_pullback_of_isIso_app (hf : ∀ U, IsIso (f.app U))
   rw [pullback_mk, eulerCharBelow_mk, eulerCharBelow_mk, Scheme.Modules.eulerCharBelow_def,
     Scheme.Modules.eulerCharBelow_def]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  have h := (f.nonempty_linearEquiv_cohomology_pullback k hf hR
-    ((InvertibleSheaf.toFiniteLocallyFree Y).obj L) i).some.finrank_eq
+  have h := (f.cohomologyPullbackLinearEquivOfIsIsoApp k hf hR
+    ((InvertibleSheaf.toFiniteLocallyFree Y).obj L) i).finrank_eq
   rw [FiniteLocallyFreeSheaf.pullback_obj_obj] at h
   rw [InvertibleSheaf.pullback_obj_obj]
   exact congrArg (fun m : ℕ ↦ (-1 : ℤ) ^ i * (m : ℤ)) h.symm

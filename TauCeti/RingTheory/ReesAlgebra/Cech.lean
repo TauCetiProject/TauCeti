@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.Regular.RegularSequence
 public import TauCeti.RingTheory.GradedAlgebra.HomogeneousLocalization.Basic
 public import TauCeti.RingTheory.ReesAlgebra.Grading
-import TauCeti.RingTheory.Ideal.Operations.SupPow
+import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Regular.RegularSequence
 
 /-!
