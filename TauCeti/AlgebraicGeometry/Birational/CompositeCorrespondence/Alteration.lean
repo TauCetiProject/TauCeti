@@ -47,13 +47,14 @@ variable {S X Y Z : Scheme.{u}} (sX : X ⟶ S) (sY : Y ⟶ S) (sZ : Z ⟶ S)
 
 /-- **`(q_Y, q_Z)` is generically finite.** Let `f : X ⤏ Y` be dominant and `g : Y ⤏ Z` a
 rational map over a separated base `S`, with `X`, `Y` integral and `X`, `Y`, `Z` proper over `S`,
-and the inclusions of the domains and `γ_g` quasi-compact (the quasi-compactness hypotheses hold
-when `X` and `Y` are Noetherian). If `e(f) ≠ 0`, then
-`(q_Y, q_Z) : W_{f,g} → Γ_g` is an alteration: proper, surjective and finite over a nonempty open
-of `Γ_g`, of topological degree `e(f)` (`topologicalDegree_compositeCorrespondenceToGraphYZ`). -/
+and the inclusions of `compositeDomain f g` and of the domain of definition of `f` and `γ_g`
+quasi-compact (the quasi-compactness hypotheses hold when `X` and `Y` are Noetherian). If
+`e(f) ≠ 0`, then `(q_Y, q_Z) : W_{f,g} → Γ_g` is an alteration: proper, surjective and finite
+over a nonempty open of `Γ_g`, of topological degree `e(f)`
+(`topologicalDegree_compositeCorrespondenceToGraphYZ`). -/
 theorem isAlteration_compositeCorrespondenceToGraphYZ [IsProper sX] [IsProper sY] [IsProper sZ]
-    [QuasiCompact (compositeDomain f g).ι] [QuasiCompact f.domain.ι] [QuasiCompact g.domain.ι]
-    [QuasiCompact (graphLift g)] (h : f.topologicalDegree ≠ 0) :
+    [QuasiCompact (compositeDomain f g).ι] [QuasiCompact f.domain.ι] [QuasiCompact (graphLift g)]
+    (h : f.topologicalDegree ≠ 0) :
     IsAlteration (compositeCorrespondenceToGraphYZ sX sY sZ f g) :=
   Hom.isAlteration_of_topologicalDegree_ne_zero _
     (by rwa [topologicalDegree_compositeCorrespondenceToGraphYZ])

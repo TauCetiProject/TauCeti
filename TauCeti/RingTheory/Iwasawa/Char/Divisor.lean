@@ -134,6 +134,12 @@ theorem charDivisor_apply_of_height_ne_one {𝔭 : PrimeSpectrum A} (h : 𝔭.as
   unfold charDivisor
   split_ifs <;> simp [Finsupp.ofSupportFinite_coe, localLength, h]
 
+/-- The primes in the support of the characteristic divisor have height one. -/
+theorem height_eq_one_of_mem_support_charDivisor {𝔭 : PrimeSpectrum A}
+    (h : 𝔭 ∈ (charDivisor A M).support) : 𝔭.asIdeal.height = 1 := by
+  by_contra hne
+  exact Finsupp.mem_support_iff.mp h (charDivisor_apply_of_height_ne_one hne)
+
 /-- The characteristic divisor vanishes at primes outside the support of the module. -/
 theorem charDivisor_apply_eq_zero_of_notMem_support {𝔭 : PrimeSpectrum A}
     (h : 𝔭 ∉ Module.support A M) : charDivisor A M 𝔭 = 0 := by
