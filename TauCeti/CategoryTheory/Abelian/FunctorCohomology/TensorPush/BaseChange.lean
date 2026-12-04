@@ -125,26 +125,27 @@ theorem tensorLeftMk_comp_cancelBaseChangeCoeff (Φ : C ⥤ ModuleCat.{w} S) (V 
     tensorLeftMk m (Φ.scalarExtension V) ≫ (cancelBaseChangeCoeff Φ V M).hom =
       (scalarExtensionForgetIso Φ V).hom ≫
         tensorCoeffMap Φ ((LinearMap.toSpanSingleton V M m).restrictScalars S) := by
-  ext c z
-  have htmul (v : V) (y : Φ.obj c) :
+  have htmul (c : C) (v : V) (y : Φ.obj c) :
       (cancelBaseChangeCoeff Φ V M).hom.app c
         ((tensorLeftMk m (Φ.scalarExtension V)).app c (v ⊗ₜ[S, algebraMap S V] y)) =
       (tensorCoeffMap Φ ((LinearMap.toSpanSingleton V M m).restrictScalars S)).app c
         ((scalarExtensionForgetIso Φ V).hom.app c (v ⊗ₜ[S, algebraMap S V] y)) := by
+    -- `rw [tensorLeftMk_app_apply]` fails at implicit transparency because
+    -- `v ⊗ₜ[S, algebraMap S V] y` uses the `restrictScalars` carrier of `V`.
     refine (congrArg _ (tensorLeftMk_app_apply m (Φ.scalarExtension V) c _)).trans ?_
     rw [cancelBaseChangeCoeff_hom_app_tmul, scalarExtensionForgetIso_hom_app_tmul,
-      tensorCoeffMap_app_tmul]
-    rfl
-  -- Induct on pure tensors of `V ⊗[S, algebraMap S V] Φ.obj c`.
-  refine TensorProduct.inductionOn
-    (M := (ModuleCat.restrictScalars (algebraMap S V)).obj (ModuleCat.of V V))
-    (motive := fun z ↦
-      ((tensorLeftMk m (Φ.scalarExtension V) ≫ (cancelBaseChangeCoeff Φ V M).hom).app c).hom z =
-      (((scalarExtensionForgetIso Φ V).hom ≫
-        tensorCoeffMap Φ ((LinearMap.toSpanSingleton V M m).restrictScalars S)).app c).hom z)
-    z (fun v y ↦ htmul v y) (fun w₁ w₂ h₁ h₂ ↦
-      (AddMonoidHom.map_add _ w₁ w₂).trans
-        ((congrArg₂ (· + ·) h₁ h₂).trans (AddMonoidHom.map_add _ w₁ w₂).symm))
+      tensorCoeffMap_app_tmul, LinearMap.restrictScalars_apply, LinearMap.toSpanSingleton_apply]
+  refine NatTrans.ext (funext fun c ↦ AddCommGrpCat.hom_ext ?_)
+  have hext {X : Type w} [AddCommGroup X]
+      (f g : ((ModuleCat.restrictScalars (algebraMap S V)).obj (ModuleCat.of V V) ⊗[S] Φ.obj c) →+
+        X)
+      (h : ∀ (v : V) (y : Φ.obj c),
+        f (v ⊗ₜ[S, algebraMap S V] y) = g (v ⊗ₜ[S, algebraMap S V] y)) : f = g := by
+    ext x
+    induction x using TensorProduct.inductionOn with
+    | tmul v y => exact h v y
+    | add w₁ w₂ h₁ h₂ => simp only [_root_.map_add, h₁, h₂]
+  exact hext _ _ (htmul c)
 
 section Ext
 
