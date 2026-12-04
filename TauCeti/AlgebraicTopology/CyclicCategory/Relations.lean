@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.CyclicCategory.Basic
+import TauCeti.Data.Fin.Basic
 
 /-!
 # The cyclic relations
@@ -43,28 +44,15 @@ namespace ParacyclicCategory
 private lemma coe_δ_toOrderHom {n : ℕ} (i : Fin (n + 2)) (r : Fin (n + 1)) :
     (((SimplexCategory.δ i).toOrderHom r : ℕ) : ℤ) = if (r : ℕ) < i then (r : ℤ) else r + 1 := by
   simp only [SimplexCategory.δ, SimplexCategory.mkHom, SimplexCategory.Hom.toOrderHom_mk,
-    OrderEmbedding.toOrderHom_coe, Fin.succAboveOrderEmb_apply]
-  by_cases h : r.castSucc < i
-  · have h' : (r : ℕ) < i := by simpa [Fin.lt_def] using h
-    rw [Fin.succAbove_of_castSucc_lt _ _ h]
-    simp [h']
-  · have h' : ¬(r : ℕ) < i := by simpa [Fin.lt_def] using h
-    rw [Fin.succAbove_of_le_castSucc _ _ (not_lt.1 h)]
-    simp [h']
+    OrderEmbedding.toOrderHom_coe, Fin.succAboveOrderEmb_apply, Fin.val_succAbove]
+  split_ifs <;> push_cast <;> rfl
 
 /-- The codegeneracy map `σ i` sends `r` to `r - 1` if `i < r` and to `r` otherwise. -/
 private lemma coe_σ_toOrderHom {n : ℕ} (i : Fin (n + 1)) (r : Fin (n + 2)) :
     (((SimplexCategory.σ i).toOrderHom r : ℕ) : ℤ) = if (i : ℕ) < r then (r : ℤ) - 1 else r := by
   simp only [SimplexCategory.σ, SimplexCategory.mkHom, SimplexCategory.Hom.toOrderHom_mk,
-    Fin.predAboveOrderHom_coe]
-  by_cases h : i.castSucc < r
-  · have h' : (i : ℕ) < r := by simpa [Fin.lt_def] using h
-    rw [Fin.predAbove_of_castSucc_lt _ _ h]
-    simp only [h', ↓reduceIte, Fin.val_pred]
-    omega
-  · have h' : ¬(i : ℕ) < r := by simpa [Fin.lt_def] using h
-    rw [Fin.predAbove_of_le_castSucc _ _ (not_lt.1 h)]
-    simp [h']
+    Fin.predAboveOrderHom_coe, Fin.val_predAbove]
+  split_ifs <;> omega
 
 private lemma δ_apply_natCast {n : ℕ} (i : Fin (n + 2)) {r : ℕ} (hr : r ≤ n) :
     fromSimplex.map (SimplexCategory.δ i) (r : ℤ) = if r < (i : ℕ) then (r : ℤ) else r + 1 := by
