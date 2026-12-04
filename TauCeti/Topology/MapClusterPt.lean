@@ -15,7 +15,7 @@ public import TauCeti.Topology.Continuum
 For a map converging along a nontrivial filter in a Hausdorff space,
 `Filter.Tendsto.mapClusterPt_iff_eq` characterizes its cluster points, and
 `Filter.Tendsto.setOf_mapClusterPt_eq_singleton` gives their set.
-More generally, `TauCeti.isConnected_setOf_mapClusterPt_of_hasBasis`
+More generally, `Filter.HasBasis.isConnected_setOf_mapClusterPt`
 proves connectedness for maps continuous on a preconnected basis and eventually contained in
 a compact set, using `TauCeti.isConnected_iInter_of_directed` for the closures of basis images.
 -/
@@ -44,15 +44,12 @@ theorem Filter.Tendsto.setOf_mapClusterPt_eq_singleton {ι X : Type*}
   ext q
   exact h.mapClusterPt_iff_eq.trans mem_singleton_iff.symm
 
-namespace TauCeti
-
-variable {X : Type*} [TopologicalSpace X] {K : Set X}
-
 /-- For a nontrivial filter with a preconnected basis, the cluster points of a map into a
 Hausdorff space form a connected set if the map is continuous on each basis set and
 eventually takes values in a compact set. -/
-theorem isConnected_setOf_mapClusterPt_of_hasBasis {τ ι : Type*} [TopologicalSpace τ]
-    [T2Space X] {f : Filter τ} [NeBot f] {p : ι → Prop} {s : ι → Set τ} {v : τ → X}
+theorem Filter.HasBasis.isConnected_setOf_mapClusterPt {τ ι X : Type*} [TopologicalSpace τ]
+    [TopologicalSpace X] [T2Space X] {f : Filter τ} [NeBot f] {p : ι → Prop} {s : ι → Set τ}
+    {v : τ → X} {K : Set X}
     (hb : f.HasBasis p s) (hp : ∀ i, p i → IsPreconnected (s i))
     (hv : ∀ i, p i → ContinuousOn v (s i)) (hK : IsCompact K)
     (h : ∀ᶠ t in f, v t ∈ K) : IsConnected {y | MapClusterPt y f v} := by
@@ -78,6 +75,4 @@ theorem isConnected_setOf_mapClusterPt_of_hasBasis {τ ι : Type*} [TopologicalS
     ((Filter.nonempty_of_mem (hb'.mem_of_mem i.property)).image _).closure
   have hpreconnected (i : U) : IsPreconnected (C i) :=
     ((hp i.val i.property.1).image v (hv i.val i.property.1)).closure
-  exact heq.symm ▸ isConnected_iInter_of_directed hdir hnonempty hcompact hpreconnected
-
-end TauCeti
+  exact heq.symm ▸ TauCeti.isConnected_iInter_of_directed hdir hnonempty hcompact hpreconnected

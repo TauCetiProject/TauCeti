@@ -87,8 +87,7 @@ theorem isConnected_omegaLimit_of_hasBasis {τ X ι : Type*} [TopologicalSpace �
     ext y
     exact mem_omegaLimit_singleton_iff_mapClusterPt (f := f) (ϕ := φ) x y
   rw [heq]
-  exact TauCeti.isConnected_setOf_mapClusterPt_of_hasBasis hb hp
-    (fun _ _ ↦ horbit.continuousOn) hK h
+  exact hb.isConnected_setOf_mapClusterPt hp (fun _ _ ↦ horbit.continuousOn) hK h
 
 variable {τ : Type*} [TopologicalSpace τ] [AddMonoid τ] {α : Type*} [TopologicalSpace α]
   {ϕ : Flow τ α} {f : Filter τ} {P s : Set α}

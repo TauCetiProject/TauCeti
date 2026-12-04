@@ -17,7 +17,7 @@ import TauCeti.Topology.Connected.TotallyDisconnected
 
 For a curve `u : ℝ → X`, the ω-limit set is the cluster set along `atTop`, equivalently the nested
 intersection of the closed tails `closure (u '' Ici T)` for `T ≥ a`. The criterion
-`TauCeti.isConnected_setOf_mapClusterPt_of_hasBasis` applies
+`Filter.HasBasis.isConnected_setOf_mapClusterPt` applies
 if `u` is continuous on `Ici a` and maps that half-line into a compact set.
 
 This file is written for the Morse-theoretic
@@ -70,7 +70,7 @@ theorem isPreconnected_setOf_mapClusterPt_atTop [T2Space X] (hK : IsCompact K)
     (hu : ContinuousOn u (Ici a)) (hmaps : MapsTo u (Ici a) K) :
     IsPreconnected {x | MapClusterPt x atTop u} := by
   have hev : ∀ᶠ t in atTop, u t ∈ K := (eventually_ge_atTop a).mono hmaps
-  exact (isConnected_setOf_mapClusterPt_of_hasBasis (atTop_basis' a)
+  exact ((atTop_basis' a).isConnected_setOf_mapClusterPt
     (fun _ _ ↦ isPreconnected_Ici) (fun _ ht ↦ hu.mono (Ici_subset_Ici.mpr ht))
     hK hev).isPreconnected
 
