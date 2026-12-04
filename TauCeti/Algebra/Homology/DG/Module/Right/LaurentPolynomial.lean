@@ -117,14 +117,15 @@ local notation "𝒞" => gradedCochainComplex ℒ δ
   (IsDGRightModule.isHomogeneous (isDGRightModule_laurentPolynomial e))
   fun _ x ↦ IsDGRightModule.sq_zero (isDGRightModule_laurentPolynomial e) x
 
+/-- The differential of `⊕_k R[k]` vanishes. -/
+theorem laurentPolynomial_d_eq_zero (p q : ℤ) : (𝒞).d p q = 0 :=
+  gradedCochainComplex_d_eq_zero_of_eq_zero (IsDGRightModule.restrictScalarsDifferential_zero e) _ _
+
 /-- **The cohomology of `⊕_k R[k]` is `R` in every degree**: the differential vanishes and the term
 of degree `p` is spanned by `T ^ p`. So this cohomology is bounded neither below nor above. -/
 def laurentPolynomialHomologyIso (p : ℤ) : (𝒞).homology p ≅ ModuleCat.of R R :=
-  ((𝒞).XIsoHomologyOfDEqZero p
-      (gradedCochainComplex_d_eq_zero_of_eq_zero
-        (IsDGRightModule.restrictScalarsDifferential_zero e) _ _)
-      (gradedCochainComplex_d_eq_zero_of_eq_zero
-        (IsDGRightModule.restrictScalarsDifferential_zero e) _ _)).symm ≪≫
+  ((𝒞).XIsoHomologyOfDEqZero p (e.laurentPolynomial_d_eq_zero _ _)
+      (e.laurentPolynomial_d_eq_zero _ _)).symm ≪≫
     ((gradedCochainComplexXEquiv p).trans ((IsDGRightModule.restrictScalarsGradingEquiv e p).trans
       (AddMonoidAlgebra.gradeLinearEquiv R p))).toModuleIso
 
@@ -135,19 +136,14 @@ theorem laurentPolynomialHomologyIso_hom_homologyπ_apply (p : ℤ) (z : (𝒞).
     (e.laurentPolynomialHomologyIso p).hom ((𝒞).homologyπ p z) =
       AddMonoidAlgebra.coeff
         ((gradedCochainComplexXEquiv p ((𝒞).iCycles p z) : 𝓛).val : R[T;T⁻¹]) p := by
-  rw [laurentPolynomialHomologyIso, Iso.trans_hom, Iso.symm_hom, XIsoHomologyOfDEqZero_inv,
-    ← ConcreteCategory.comp_apply, Category.assoc, isoHomologyπ_hom_inv_id_assoc]
-  simp
+  simp [laurentPolynomialHomologyIso, XIsoHomologyOfDEqZero_inv, ← ConcreteCategory.comp_apply]
 
 /-- The inverse of `laurentPolynomialHomologyIso` sends `r` to the class of the term `r T ^ p` of
 degree `p`. -/
 theorem laurentPolynomialHomologyIso_inv_apply (p : ℤ) (r : R) :
     (e.laurentPolynomialHomologyIso p).inv r =
-      ((𝒞).XIsoHomologyOfDEqZero p
-          (gradedCochainComplex_d_eq_zero_of_eq_zero
-            (IsDGRightModule.restrictScalarsDifferential_zero e) _ _)
-          (gradedCochainComplex_d_eq_zero_of_eq_zero
-            (IsDGRightModule.restrictScalarsDifferential_zero e) _ _)).hom
+      ((𝒞).XIsoHomologyOfDEqZero p (e.laurentPolynomial_d_eq_zero _ _)
+          (e.laurentPolynomial_d_eq_zero _ _)).hom
         ((gradedCochainComplexXEquiv p).symm ((IsDGRightModule.restrictScalarsGradingEquiv e p).symm
           ((AddMonoidAlgebra.gradeLinearEquiv R p).symm r))) := by
   rw [laurentPolynomialHomologyIso, Iso.trans_inv, Iso.symm_inv, ConcreteCategory.comp_apply]

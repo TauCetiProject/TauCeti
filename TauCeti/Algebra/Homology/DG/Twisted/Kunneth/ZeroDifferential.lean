@@ -111,9 +111,7 @@ local notation "𝒞" => gradedCochainComplex _ _
 instance (L : CochainComplex (ModuleCat.{u} R) ℤ) (n : ℤ) : IsIso (homologyKunneth 𝒞 L n) :=
   have : ∀ p, Module.Flat R ((𝒞).X p) := fun p ↦
     Module.Flat.of_linearEquiv (gradedCochainComplexXEquiv p)
-  CochainComplex.isIso_homologyKunneth_of_d_eq_zero_of_flat _ _
-    (gradedCochainComplex_d_eq_zero_of_eq_zero
-      (IsDGRightModule.restrictScalarsDifferential_zero e)) n
+  CochainComplex.isIso_homologyKunneth_of_d_eq_zero_of_flat _ _ e.laurentPolynomial_d_eq_zero n
 
 /-- **The twisted cohomology with coefficients `⊕_k R[k]` acted on through an augmentation.** For
 every twisting cocycle `m`, in every degree `n`, the cohomology of the twisted complex with
