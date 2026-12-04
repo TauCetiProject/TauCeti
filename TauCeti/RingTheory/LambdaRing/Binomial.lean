@@ -21,11 +21,25 @@ target of the rank augmentation.
 Every ring homomorphism between binomial rings is a morphism of binomial structures, and `1` is
 a line element. The operations are not additive: `λ² 2 = 1` while `λ² 1 + λ² 1 = 0`.
 
+Conversely, in any pre-λ structure in which `1` is a line element, `λ_t 1 = 1 + t`, the integers
+carry the binomial operations: the canonical ring homomorphism `ℤ → A` is a morphism from the
+binomial structure, so `λⁿ m = (m choose n)` for every integer `m`. For a negative integer `-m`,
+`m ≥ 1`, this is `λⁿ (-m) = (-1)ⁿ (m + n - 1 choose n)`.
+
 ## Main definitions
 
 * `TauCeti.PreLambdaStructure.binomial R`: the binomial pre-λ structure on a binomial ring.
 * `TauCeti.PreLambdaStructure.binomialHom`: a ring homomorphism between binomial rings, as a
   morphism of binomial pre-λ structures.
+* `TauCeti.PreLambdaStructure.intCastHom`: if `1` is a line element of `Λ`, the canonical ring
+  homomorphism `ℤ → A` as a morphism from the binomial structure to `Λ`.
+
+## Main results
+
+* `TauCeti.PreLambdaStructure.lambda_intCast_of_isLine_one`,
+  `TauCeti.PreLambdaStructure.lambda_natCast_of_isLine_one` and
+  `TauCeti.PreLambdaStructure.lambda_neg_natCast_sub_one_of_isLine_one`: the operations on
+  integers when `1` is a line element.
 
 ## References
 
@@ -86,6 +100,48 @@ def binomialHom (f : R →+* S) : PreLambdaHom (binomial R) (binomial S) where
 @[simp]
 theorem coe_binomialHom (f : R →+* S) : ⇑(binomialHom f) = f :=
   (rfl)
+
+/-! ### The integers in a structure with `1` a line element -/
+
+section IntCast
+
+variable {A : Type*} [CommRing A] (Λ : PreLambdaStructure A)
+
+/-- If `1` is a line element of a pre-λ structure `Λ` on `A`, the canonical ring homomorphism
+`ℤ → A` is a morphism from the binomial structure: `λⁿ m = (m choose n)` for every integer `m`. -/
+def intCastHom (h : Λ.IsLine 1) : PreLambdaHom (binomial ℤ) Λ :=
+  PreLambdaHom.ofClosure (Int.castRingHom A) (s := {1})
+    (by rw [← AddSubgroup.zmultiples_eq_closure, Int.zmultiples_one]) <| by
+    rintro _ rfl
+    simp [isLine_binomial_one.totalSeries_eq, h.totalSeries_eq]
+
+@[simp]
+theorem coe_intCastHom (h : Λ.IsLine 1) : ⇑(Λ.intCastHom h) = Int.cast := by
+  rw [intCastHom, PreLambdaHom.coe_ofClosure, Int.coe_castRingHom]
+
+variable {Λ}
+
+/-- If `1` is a line element, the operations on an integer `m` are the binomial coefficients
+`λⁿ m = (m choose n)`. -/
+theorem lambda_intCast_of_isLine_one (h : Λ.IsLine 1) (n : ℕ) (m : ℤ) :
+    Λ.lambda n (m : A) = (Ring.choose m n : ℤ) := by
+  simpa using ((Λ.intCastHom h).map_lambda n m).symm
+
+/-- If `1` is a line element, the operations on a natural number `k` are the binomial coefficients
+`λⁿ k = (k choose n)`. -/
+theorem lambda_natCast_of_isLine_one (h : Λ.IsLine 1) (n k : ℕ) :
+    Λ.lambda n (k : A) = (k.choose n : A) := by
+  simpa [Ring.choose_natCast] using lambda_intCast_of_isLine_one h n k
+
+/-- If `1` is a line element, the operations on a negative integer `-m`, `m = k + 1 ≥ 1`, are
+`λⁿ (-m) = (-1)ⁿ (m + n - 1 choose n)`. -/
+theorem lambda_neg_natCast_sub_one_of_isLine_one (h : Λ.IsLine 1) (n k : ℕ) :
+    Λ.lambda n (-(k : A) - 1) = (-1) ^ n * ((k + n).choose n : A) := by
+  have := lambda_intCast_of_isLine_one h n (-(k : ℤ) - 1)
+  push_cast [TauCeti.Ring.choose_neg_natCast_sub_one] at this
+  exact this
+
+end IntCast
 
 end PreLambdaStructure
 
