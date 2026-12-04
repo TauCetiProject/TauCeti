@@ -12,12 +12,13 @@ import TauCeti.LinearAlgebra.Matrix.ColumnRowPartitioned
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.MulVec
 import TauCeti.LinearAlgebra.Matrix.Submatrix
+import TauCeti.Logic.Function.Extend
 
 /-!
 # The Hoffman–Kruskal theorem
 
-`Matrix.isTotallyUnimodular_iff_forall_extremePoints` characterizes total unimodularity by
-integrality of vertices in the nonnegative orthant. The forward direction uses
+`Matrix.isTotallyUnimodular_iff_forall_integral_of_mem_extremePoints` characterizes total
+unimodularity by integrality of vertices in the nonnegative orthant. The forward direction uses
 `Matrix.IsTotallyUnimodular.integral_of_mem_extremePoints`. For the converse,
 a nonnegative solution on a minor extends by zero to a vertex using
 `Matrix.mem_extremePoints_iff_forall_tight`, which transfers vertex integrality to the minor.
@@ -59,23 +60,14 @@ private theorem exists_mem_extremePoints_of_submatrix_mulVec_eq_intCast
   refine ⟨b, hQ ▸ ?_⟩
   have hfeas : x ∈ {y | D *ᵥ y ≤ Sum.elim (fun i => (b i : 𝕜)) 0} := by
     suffices hx : x ∈ {y | 0 ≤ y ∧ A' *ᵥ y ≤ fun i => (b i : 𝕜)} from hQ.symm ▸ hx
-    refine ⟨fun i => ?_, fun i => Int.le_ceil _⟩
-    by_cases hi : ∃ j, g j = i
-    · obtain ⟨j, rfl⟩ := hi
-      simpa only [x, hg.extend_apply, Pi.zero_apply] using hz j
-    · simp [x, Function.extend_apply' _ _ _ hi]
+    exact ⟨Function.extend_nonneg hz le_rfl, fun i => Int.le_ceil _⟩
   refine (mem_extremePoints_iff_forall_tight hfeas).2 fun c hc => ?_
   -- A direction annihilated by the tight rows vanishes outside the selected columns.
   have hoff (i : n) (hi : ¬∃ j, g j = i) : c i = 0 := by
     simpa [D, neg_mulVec] using hc (Sum.inr i) (by
       simp [D, neg_mulVec, x, Function.extend_apply' _ _ _ hi])
-  have hc' : Function.extend g (c ∘ g) 0 = c := by
-    funext i
-    by_cases hi : ∃ j, g j = i
-    · obtain ⟨j, rfl⟩ := hi
-      exact hg.extend_apply _ _ _
-    · rw [Function.extend_apply' _ _ _ hi]
-      exact (hoff i hi).symm
+  have hc' : Function.extend g (c ∘ g) 0 = c :=
+    Function.extend_comp_eq_of_forall_notMem_range fun i hi => hoff i hi
   have hz' : c ∘ g = 0 := hinj (by
     rw [mulVec_zero]
     funext i
@@ -123,7 +115,8 @@ private theorem integral_of_submatrix_mulVec_eq_intCast
 for every integer right-hand side `b`, every vertex of `{x | 0 ≤ x ∧ A x ≤ b}` is integral.
 This holds over any linearly ordered field `𝕜` with a `FloorRing` instance.
 See Schrijver, *A Course in Combinatorial Optimization*, Corollary 8.2a for the real case. -/
-theorem isTotallyUnimodular_iff_forall_extremePoints {m n : Type*} [Finite m] [Fintype n]
+theorem isTotallyUnimodular_iff_forall_integral_of_mem_extremePoints
+    {m n : Type*} [Finite m] [Fintype n]
     (A : Matrix m n ℤ) (𝕜 : Type*)
     [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [FloorRing 𝕜] :
     A.IsTotallyUnimodular ↔
