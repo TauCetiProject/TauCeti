@@ -55,6 +55,19 @@ theorem edgeDegree_eq_zero_iff (A : SymmetrizableDatum I) {i j : I} (h : i ≠ j
   have := natCast_edgeDegree A h
   omega
 
+/-- The two leading monomials have equal symmetrizer weight. -/
+theorem symmetrizer_mul_edgeDegree (A : SymmetrizableDatum I) (i j : I) :
+    A.symmetrizer i * edgeDegree A i j = A.symmetrizer j * edgeDegree A j i := by
+  by_cases h : i = j
+  · subst j; rfl
+  have hs := A.symmetrizes i j
+  have hi := natCast_edgeDegree A h
+  have hj := natCast_edgeDegree A (Ne.symm h)
+  have he : (A.symmetrizer i : ℤ) * (edgeDegree A i j : ℤ) =
+      A.symmetrizer j * (edgeDegree A j i : ℤ) := by
+    simpa only [hi, hj, mul_neg] using congrArg Neg.neg hs
+  exact_mod_cast he
+
 /-- Ungraded Rouquier-style parameters for a fixed Cartan datum: off-diagonal units and bounded
 lower coefficients, symmetric under simultaneous exchange of colours and exponents.
 No homogeneity condition is imposed on the lower coefficients. -/
@@ -155,6 +168,25 @@ theorem coeff_Q_leading {i j : I} (h : i ≠ j) :
   rw [Q_of_cartan_ne_zero P h hz]
   simp [C_mul_X_pow_eq_monomial, ← monomial_add_single, coeff_monomial,
     Ne.symm (hleft _ _), Ne.symm hright]
+
+/-- Extracting a lower coefficient recovers the recorded parameter without interference
+from the two leading terms. -/
+@[simp]
+theorem coeff_Q_lower {i j : I} (h : i ≠ j)
+    (p : Fin (edgeDegree A i j)) (q : Fin (edgeDegree A j i)) :
+    (P.Q i j).coeff (Finsupp.single 0 (p : ℕ) + Finsupp.single 1 (q : ℕ)) =
+      P.s i j h p q := by
+  classical
+  have hz : A.cartan i j ≠ 0 := by
+    intro hz
+    have := (edgeDegree_eq_zero_iff A h).mpr hz
+    have := p.isLt
+    omega
+  rw [Q_of_cartan_ne_zero P h hz]
+  have hp : (p : ℕ) ≠ edgeDegree A i j := Nat.ne_of_lt p.isLt
+  have hq : (q : ℕ) ≠ edgeDegree A j i := Nat.ne_of_lt q.isLt
+  simp [C_mul_X_pow_eq_monomial, ← monomial_add_single, coeff_monomial,
+    Finsupp.ext_iff, Fin.forall_fin_two, ← Fin.ext_iff, ite_and, hp.symm, hq.symm]
 
 /-- A parameter polynomial for distinct colours cannot vanish over a nonzero ring. -/
 theorem Q_ne_zero [Nontrivial k] {i j : I} (h : i ≠ j) : P.Q i j ≠ 0 := by

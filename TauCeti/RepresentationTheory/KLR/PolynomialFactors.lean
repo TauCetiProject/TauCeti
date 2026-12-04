@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.KLR.Parameters
+public import TauCeti.RepresentationTheory.KLR.Parameters.Basic
 public import Mathlib.Algebra.MvPolynomial.Equiv
 public import Mathlib.Algebra.Polynomial.Monic
 public import Mathlib.Data.Fin.VecNotation
