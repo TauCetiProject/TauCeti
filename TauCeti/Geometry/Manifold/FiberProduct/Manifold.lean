@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.FiberProduct.Local
 import TauCeti.Geometry.Manifold.Gluing.Basic
 import TauCeti.Geometry.Manifold.Immersion.Basic
 import TauCeti.Geometry.Manifold.Immersion.LocalDiffeomorph
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 
 /-!
@@ -150,7 +151,7 @@ theorem exists_isManifold_transverseFiberProduct_isSmoothEmbedding (hn : 1 ≤ n
   obtain ⟨a, q, rfl⟩ := hcover p
   have hn0 : n ≠ 0 := ne_of_gt (lt_of_lt_of_le zero_lt_one hn)
   have hinc : (Subtype.val : P → X × Y) ∘ ι a = (Subtype.val : U a → X × Y) := rfl
-  have hrange := (hlocal a q).range_mfderiv_comp (K := IX.prod IY)
+  have hrange := (hlocal a q).range_mfderiv_comp (I' := IX.prod IY)
     (g := (Subtype.val : P → X × Y)) hn0
   rw [hinc] at hrange
   rw [← hrange]
