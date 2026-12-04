@@ -765,6 +765,15 @@ theorem coeff_configurationCountSeries {w : ι → ℕ → R} {hpos : ∀ c ∈ 
     (configurationCountSeries r cls w hpos hfin).coeff A = configurationCount r cls w s A :=
   (rfl)
 
+/-- The generating series of the counts depends only on the set of candidates, not on the proofs
+that the period is positive on it and has finitely many candidates below each cutoff. -/
+theorem configurationCountSeries_congr {w : ι → ℕ → R} {s' : Set ι} (h : s = s')
+    {hpos : ∀ c ∈ s, 0 < N (cls c)} {hfin : ∀ C : ℝ, {c ∈ s | N (cls c) ≤ C}.Finite}
+    {hpos' : ∀ c ∈ s', 0 < N (cls c)} {hfin' : ∀ C : ℝ, {c ∈ s' | N (cls c) ≤ C}.Finite} :
+    configurationCountSeries r cls w hpos hfin = configurationCountSeries r cls w hpos' hfin' := by
+  subst h
+  rfl
+
 variable {w : ι → ℕ → R} {f : ι → R⟦X⟧}
 
 /-- A configuration of `t`, together with a candidate `c` compatible with `t` and taken `k`
@@ -905,10 +914,7 @@ theorem configurationCountSeries_singleton {c : ι} {f : PowerSeries R}
   have h := configurationCount_eq_coeff_prod_ofPowerSeries (r := r) (cls := cls) (w := w)
     (f := fun _ ↦ f) (Set.pairwise_singleton c r) hpos (fun d hd ↦ hd ▸ hw) (fun _ _ ↦ hf)
     Finset.univ A
-  rw [Finset.coe_univ, Set.image_univ, Subtype.range_coe, Finset.univ_unique,
-    Finset.prod_singleton] at h
-  rw [coeff_configurationCountSeries, h]
-  simp only [Set.default_coe_singleton]
+  simpa using h
 
 end CommSemiring
 

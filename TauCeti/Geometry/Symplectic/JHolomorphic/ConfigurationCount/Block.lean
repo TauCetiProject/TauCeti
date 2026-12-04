@@ -185,7 +185,8 @@ theorem configurationCountSeries_biUnion (hdisj : Pairwise (Function.onFun Disjo
   | empty => simp
   | @insert b F hb ih =>
     rw [Finset.prod_insert hb, ← ih]
-    have hsub : ⋃ b' ∈ insert b F, S b' ⊆ ⋃ b, S b := Set.iUnion₂_subset_iUnion _ _
+    have hsub' : S b ∪ ⋃ b' ∈ F, S b' ⊆ ⋃ b, S b :=
+      Set.union_subset (Set.subset_iUnion S b) (Set.iUnion₂_subset_iUnion _ _)
     -- The blocks of `F` are disjoint from `S b` and compatible with it.
     have hne {b'} (hb' : b' ∈ F) : b ≠ b' := fun h ↦ hb (h ▸ hb')
     have hst : Disjoint (S b) (⋃ b' ∈ F, S b') :=
@@ -193,12 +194,9 @@ theorem configurationCountSeries_biUnion (hdisj : Pairwise (Function.onFun Disjo
     have hcomp' : ∀ c ∈ S b, ∀ d ∈ ⋃ b' ∈ F, S b', r c d ∧ r d c := fun c hc d hd ↦ by
       obtain ⟨b', hb', hd⟩ := Set.mem_iUnion₂.1 hd
       exact ⟨hcomp (hne hb') c hc d hd, hcomp (hne hb').symm d hd c hc⟩
-    have hU : ⋃ b' ∈ insert b F, S b' = S b ∪ ⋃ b' ∈ F, S b' := by
-      rw [Finset.set_biUnion_insert]
-    ext A
-    rw [← configurationCountSeries_union hst hcomp' (hU ▸ fun c hc ↦ hpos c (hsub hc))
-      (hU ▸ fun C ↦ (hfin C).subset fun c hc ↦ ⟨hsub hc.1, hc.2⟩),
-      coeff_configurationCountSeries, coeff_configurationCountSeries, hU]
+    rw [← configurationCountSeries_union hst hcomp' (fun c hc ↦ hpos c (hsub' hc))
+      fun C ↦ (hfin C).subset fun c hc ↦ ⟨hsub' hc.1, hc.2⟩]
+    exact configurationCountSeries_congr (Finset.set_biUnion_insert b F S)
 
 end Series
 
