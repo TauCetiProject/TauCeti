@@ -56,7 +56,7 @@ theorem mem_davenportHeilbronnSet_iff {p : ℕ} {P : Cubic ℤ} :
 
 /-- Two integral binary cubics with the same reduction modulo `p²` have equivalent membership
 in `davenportHeilbronnSet p`. No primality assumption on `p` is needed.
-This is not a `simp` rule: neither form is a canonical representative of the reduction. -/
+This is not a simp lemma: neither form is a canonical representative of the reduction. -/
 theorem mem_davenportHeilbronnSet_iff_of_map_eq {p : ℕ} {P Q : Cubic ℤ}
     (h : P.map (Int.castRingHom (ZMod (p ^ 2))) = Q.map (Int.castRingHom (ZMod (p ^ 2)))) :
     P ∈ davenportHeilbronnSet p ↔ Q ∈ davenportHeilbronnSet p := by
@@ -64,8 +64,8 @@ theorem mem_davenportHeilbronnSet_iff_of_map_eq {p : ℕ} {P Q : Cubic ℤ}
   have reduce {F G : Cubic ℤ}
       (hFG : F.map (Int.castRingHom (ZMod (p ^ 2))) = G.map (Int.castRingHom (ZMod (p ^ 2)))) :
       F.map (Int.castRingHom (ZMod p)) = G.map (Int.castRingHom (ZMod p)) := by
-    simpa only [Cubic.ext_iff, Cubic.map_a, Cubic.map_b, Cubic.map_c, Cubic.map_d,
-      Int.coe_castRingHom, map_intCast] using congrArg (Cubic.map (ZMod.castHom hp (ZMod p))) hFG
+    simpa only [Cubic.map_map, RingHom.eq_intCast'] using
+      congrArg (Cubic.map (ZMod.castHom hp (ZMod p))) hFG
   refine (iff_of_eq (congrArg (· ≠ 0) (reduce h))).and (forall_congr' fun g ↦ ?_)
   have hg : (g • P).map (Int.castRingHom (ZMod (p ^ 2))) =
       (g • Q).map (Int.castRingHom (ZMod (p ^ 2))) := by
