@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Function.Lp.Operator.Integral.Trace
 import TauCeti.Analysis.InnerProductSpace.RankOne.FiniteRank
 import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Density
 import TauCeti.Analysis.OperatorIdeal.Family.Schatten.HilbertSchmidt
+import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Projection
 
 /-!
 # The kernel unitary `L²(μ ⊗ ν) ≅ S₂(L²(ν), L²(μ))`
@@ -46,6 +47,8 @@ range is everything. No countable basis or separability is used.
 * `TauCeti.exists_integralOperatorL2_eq_iff`: a bounded operator `L²(ν) → L²(μ)` is the integral
   operator of a square-integrable kernel exactly when its Schatten `2`-gauge is finite, and the
   kernel is then unique (`TauCeti.integralOperatorL2_injective`).
+* `TauCeti.not_exists_integralOperatorL2_eq_id_of_not_finiteDimensional`: when `L²(μ)` is
+  infinite dimensional, its identity is the integral operator of no square-integrable kernel.
 
 ## References
 
@@ -229,5 +232,14 @@ theorem exists_integralOperatorL2_eq_iff {X : Lp 𝕜 2 ν →L[𝕜] Lp 𝕜 2 
     exact eNorm_lt_top
   · exact ⟨SchattenClass.kernel ⟨X, by rwa [OperatorGauge.mem_finiteSubmodule,
       schattenOperatorGauge_apply]⟩, SchattenClass.integralOperatorL2_kernel _⟩
+
+/-- **The identity of an infinite-dimensional `L²` has no kernel.** When `L²(μ)` is infinite
+dimensional, its identity has infinite Schatten `2`-gauge, so it is the integral operator of no
+square-integrable kernel. -/
+theorem not_exists_integralOperatorL2_eq_id_of_not_finiteDimensional
+    (h : ¬FiniteDimensional 𝕜 (Lp 𝕜 2 μ)) :
+    ¬∃ K : Lp 𝕜 2 (μ.prod μ), integralOperatorL2 μ μ K = ContinuousLinearMap.id 𝕜 _ := by
+  rw [exists_integralOperatorL2_eq_iff, schattenGauge_id_of_not_finiteDimensional 2 h]
+  exact lt_irrefl ∞
 
 end TauCeti

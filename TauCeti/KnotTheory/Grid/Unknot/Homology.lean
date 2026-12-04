@@ -199,9 +199,6 @@ theorem range_fullyBlockedDifferential_unknot_one :
   · rw [Submodule.span_le, Set.singleton_subset_iff]
     exact ⟨Finsupp.single (GridState.subdiagonal 3) 1, by simp⟩
 
-/-- The coefficient ring `ZMod 2` is a field, which the dimension count below needs. -/
-local instance : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
-
 /-- The fully blocked grid homology of the `3 × 3` unknot grid is four-dimensional: the six grid
 states carry a rank-one differential, so five cycles modulo one boundary. This is the rank of
 `W ^ ⊗ 2` with `W = 𝔽 ⊕ 𝔽`, the stabilization factor predicted for a grid number three

@@ -327,7 +327,7 @@ def mpullback (f : M → M') (hf : ContMDiff I I' ∞ f) :
     SmoothForm I' M' F k →ₗ[ℝ] SmoothForm I M F k where
   toFun φ := ⟨TauCeti.mpullback (F := F) I I' f φ.val,
     mem_smoothBundleForms.mpr (φ.isSmoothBundleForm.mpullback hf (by simp))⟩
-  map_add' φ ψ := Subtype.ext (TauCeti.mpullback_add (F := F) f φ.val ψ.val)
+  map_add' φ ψ := Subtype.ext (map_add (TauCeti.mpullback (F := F) I I' f) φ.val ψ.val)
   map_smul' c φ := Subtype.ext (TauCeti.mpullback_smul (F := F) f c φ.val)
 
 /-- The underlying rough form of smooth pullback is rough pullback. -/

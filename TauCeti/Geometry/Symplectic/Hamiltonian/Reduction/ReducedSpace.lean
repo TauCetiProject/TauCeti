@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Submanifold
 
 import TauCeti.Geometry.Lie.Subgroup.Differential
 import TauCeti.Geometry.Lie.Subgroup.Stabilizer
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.PullbackGroupoid
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Diffeomorph
 
@@ -207,7 +208,7 @@ theorem range_mfderiv_coe_levelSubMulAction (z : h.levelSubMulAction c) :
   let := h.levelSubMulActionChartedSpace c hreg hn
   let := h.toIsMomentMap.levelChartedSpace hreg hn
   rw [← h.coe_comp_levelSubMulActionDiffeomorph hreg hn,
-    Diffeomorph.range_mfderiv_comp_diffeomorph _ (by simp)]
+    ((h.levelSubMulActionDiffeomorph hreg hn).isLocalDiffeomorph _).range_mfderiv_comp (by simp)]
   exact h.toIsMomentMap.range_mfderiv_coe_level hreg hn _
 
 end Level
