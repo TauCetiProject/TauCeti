@@ -33,6 +33,10 @@ and that every nonempty closed subset of `X` contains a closed point. Thus a mor
 a nonempty closed subset maps it to a closed point `y`, and the morphism `Spec κ(y) ⟶ Y` is then a
 closed immersion through which the restriction to the reduced subscheme lifts.
 
+A morphism whose source has a field of global sections and whose image lies in an affine open
+`U` has at most one image point, because `U` is isomorphic to `Spec Γ(U)` and the map from `X`
+to `Spec Γ(U)` factors through the one-point scheme `Spec Γ(X)`.
+
 Applied to an irreducible component of a geometric fibre of a family of curves, these give the
 equivalent descriptions of a component contracted by a map from the curve.
 
@@ -45,6 +49,9 @@ the fibre product of `σ` with that projection, which is `Spec K ×_K T ≅ T`. 
 
 ## Main results
 
+* `AlgebraicGeometry.Scheme.Hom.subsingleton_range_of_isField_globalSections`: a morphism whose
+  source has a field of global sections and whose image lies in an affine open has at most one
+  image point.
 * `AlgebraicGeometry.Scheme.Hom.exists_isClosed_singleton_image_eq`: a morphism constant on a
   nonempty locally closed subset maps it to a closed point.
 * `AlgebraicGeometry.Scheme.Hom.subsingleton_image_iff_topologicalKrullDim_closure_eq_zero`:
@@ -63,8 +70,9 @@ the fibre product of `σ` with that projection, which is `Spec K ×_K T ≅ T`. 
 
 * [The Stacks Project, Lemma 01TB](https://stacks.math.columbia.edu/tag/01TB): morphisms locally
   of finite type into a Jacobson scheme preserve closed points.
-* The affine-image criterion is adapted from [QPainleve](https://github.com/q-painleve-lean/QPainleve)
-  (Apache-2.0), `QPainleve/AlgebraicGeometry/Scheme/Sections.lean`.
+* `AlgebraicGeometry.Scheme.Hom.subsingleton_range_of_isField_globalSections` is adapted from
+  [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0),
+  `QPainleve/AlgebraicGeometry/Scheme/Sections.lean`.
 -/
 
 public section

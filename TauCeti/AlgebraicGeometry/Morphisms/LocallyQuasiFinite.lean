@@ -18,7 +18,9 @@ import TauCeti.Topology.KrullDimension.Basic
 /-!
 # Locally quasi-finite morphisms
 
-Formal unramifiedness together with local finite type implies local quasi-finiteness.
+Formal unramifiedness together with local finite type implies local quasi-finiteness. A proper
+morphism is quasi-finite at every point lying over an affine open whose inverse image is affine,
+since its restriction there is proper and affine, hence finite.
 
 A locally quasi-finite morphism is strictly monotone for the specialization order on points
 (`x ≤ y` when `y` generizes `x`): it preserves specializations because it is continuous, and two
@@ -35,6 +37,8 @@ of the chart is mapped into a hypersurface.
 
 * `AlgebraicGeometry.LocallyQuasiFinite.of_formallyUnramified`: a formally unramified morphism
   locally of finite type is locally quasi-finite.
+* `AlgebraicGeometry.Scheme.Hom.quasiFiniteAt_of_isAffineOpen_preimage`: a proper morphism is
+  quasi-finite at points lying over an affine open whose inverse image is affine.
 * `AlgebraicGeometry.Scheme.Hom.QuasiFiniteAt.finite_residueField`: the residue field extension
   at a point where a morphism is quasi-finite is finite;
   `AlgebraicGeometry.Scheme.Hom.finite_residueField` is the instance for a locally
@@ -64,7 +68,7 @@ of the chart is mapped into a hypersurface.
 ## References
 
 * The Stacks Project, Tag 00PK (a quasi-finite ring map has finite residue field extensions).
-* The affine-chart criterion for proper morphisms is adapted from
+* `AlgebraicGeometry.Scheme.Hom.quasiFiniteAt_of_isAffineOpen_preimage` is adapted from
   [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0),
   `QPainleve/AlgebraicGeometry/Morphisms/Finite.lean`.
 * The strict monotonicity is a scheme form of `Pcf.height_eq_one_of_liesOver_heightOne` in

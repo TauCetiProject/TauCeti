@@ -64,8 +64,7 @@ private theorem sectionRatio_eq_sheafι
         hu.symm
       _ = (ι ≫ tensorWithSection (𝟙_ X.Modules) (s i) ≫ (λ_ L.obj).hom).app U b := by
         simp only [Hom.comp_app, ConcreteCategory.comp_apply, tensorWithSection_app_apply,
-          sectionOnNonvanishing_def, r]
-        rfl
+          sectionOnNonvanishing_def, r, U]
       _ = (tensorWithSection E.sheaf (s i) ≫ φ).app U b :=
         congrArg (fun ψ : E.sheaf ⟶ L.obj ↦ ψ.app U b) hc.symm
       _ = L.sectionOnNonvanishing s i j := by

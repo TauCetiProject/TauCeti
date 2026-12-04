@@ -16,10 +16,11 @@ import TauCeti.AlgebraicGeometry.Scheme.ConstantOnClosed
 # Projective maps collapsing exceptional curves
 
 A linear system for collapsing an exceptional curve has a section generating the bundle along the
-curve, sections with affine nonvanishing loci covering its complement, and sections of the twist by
-the ideal of the curve generating along the curve. The associated morphism to projective space is
-proper, is quasi-finite off the curve, and has the curve as the scheme-theoretic fibre over a closed
-point. This is the map to which one applies Stein factorization in Castelnuovo contraction.
+curve, sections whose nonvanishing loci are affine, avoid the curve and cover its complement, and
+sections of the twist by the ideal of the curve generating along the curve. The associated
+morphism to projective space is proper, is quasi-finite off the curve, and has the curve as the
+scheme-theoretic fibre over a closed point. This is the map to which one applies Stein
+factorization in Castelnuovo contraction.
 
 The construction adapts [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0),
 `QPainleve/AlgebraicGeometry/IntersectionNumber/ExceptionalCurve/Contraction.lean`, to a scheme
@@ -82,10 +83,11 @@ private theorem exists_closedPoint_preimage_eq (hE : E.IsExceptionalCurveOfFirst
   · obtain ⟨w, rfl⟩ := E.range_subschemeι.ge (show x ∈ (E.support : Set X) from hx)
     exact hp w
 
-/-- A linear system with a section generating along an exceptional curve, affine coordinate opens
-covering its complement, and coordinates from sections of the ideal twist generating along the
-curve defines a proper map to projective space with the curve as the fibre over a closed point.
-The map is over the given affine base and is quasi-finite away from the curve. -/
+/-- A linear system with a section generating along an exceptional curve, coordinate sections whose
+nonvanishing loci are affine, avoid the curve and cover its complement, and coordinates from
+sections of the ideal twist generating along the curve defines a proper map to projective space
+with the curve as the fibre over a closed point. The map is over the given affine base and is
+quasi-finite away from the curve. -/
 theorem exists_projective_morphism_with_exceptional_fiber_of_sections
     (f : X ⟶ Spec (.of R)) [IsProper f] (L : InvertibleSheaf X)
     (s : I → Γ(L.obj, ⊤)) (i : I)
