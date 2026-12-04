@@ -67,6 +67,7 @@ noncomputable def pointsFunctorObjEquivAlgHomOfIso (A : CommAlgCat.{u} R) :
     rw [← AlgebraicGeometry.algSpecHomEquivAlgHom_symm_apply, Equiv.apply_symm_apply]
 
 /-- The algebra map of a point `x` is that of `x ≫ e.hom`. -/
+@[simp]
 theorem pointsFunctorObjEquivAlgHomOfIso_apply (A : CommAlgCat.{u} R)
     (x : (algSpec (CommRingCat.of R)).obj (op A) ⟶ X) :
     pointsFunctorObjEquivAlgHomOfIso e A x =
@@ -74,6 +75,7 @@ theorem pointsFunctorObjEquivAlgHomOfIso_apply (A : CommAlgCat.{u} R)
   (rfl)
 
 /-- The point attached to an algebra map `f` is its relative spectrum composed with `e.inv`. -/
+@[simp]
 theorem pointsFunctorObjEquivAlgHomOfIso_symm_apply (A : CommAlgCat.{u} R) (f : B →ₐ[R] A) :
     (pointsFunctorObjEquivAlgHomOfIso e A).symm f =
       (algSpec (CommRingCat.of R)).map (_root_.CommAlgCat.ofHom f).op ≫ e.inv :=
@@ -117,6 +119,7 @@ noncomputable def pointsFunctorAffineSpaceEquiv (A : CommAlgCat.{u} R) :
 
 /-- The coordinates of a point of `𝔸(σ; Spec R)` are the values of its algebra map on the
 variables. -/
+@[simp]
 theorem pointsFunctorAffineSpaceEquiv_apply (A : CommAlgCat.{u} R)
     (x : (algSpec (CommRingCat.of R)).obj (op A) ⟶
       (𝔸(σ; Spec (CommRingCat.of R))).asOver (Spec (CommRingCat.of R))) (i : σ) :
@@ -126,6 +129,7 @@ theorem pointsFunctorAffineSpaceEquiv_apply (A : CommAlgCat.{u} R)
   rw [pointsFunctorAffineSpaceEquiv, Equiv.trans_apply, MvPolynomial.aevalEquiv_symm_apply]
 
 /-- The point of `𝔸(σ; Spec R)` with coordinates `v` comes from evaluation at `v`. -/
+@[simp]
 theorem pointsFunctorAffineSpaceEquiv_symm_apply (A : CommAlgCat.{u} R) (v : σ → A) :
     (pointsFunctorAffineSpaceEquiv A).symm v =
       (pointsFunctorObjEquivAlgHomOfIso (affineSpaceAsOverIsoAlgSpec R σ) A).symm
@@ -206,6 +210,7 @@ noncomputable def pointsFunctorSpecCoprodSpecEquiv (A : CommAlgCat.{u} R) :
 
 /-- The idempotent of a point of `Spec R ⊔ Spec R` is the image of `(1, 0)` under its algebra
 map. -/
+@[simp]
 theorem pointsFunctorSpecCoprodSpecEquiv_apply_coe (A : CommAlgCat.{u} R)
     (x : (algSpec (CommRingCat.of R)).obj (op A) ⟶ specCoprodSpecOver R) :
     (pointsFunctorSpecCoprodSpecEquiv A x : A) =
@@ -214,6 +219,7 @@ theorem pointsFunctorSpecCoprodSpecEquiv_apply_coe (A : CommAlgCat.{u} R)
 
 /-- The point of `Spec R ⊔ Spec R` attached to an idempotent `e` comes from the algebra map
 `(a, b) ↦ a e + b (1 - e)`. -/
+@[simp]
 theorem pointsFunctorSpecCoprodSpecEquiv_symm_apply (A : CommAlgCat.{u} R)
     (e : {e : A // IsIdempotentElem e}) :
     (pointsFunctorSpecCoprodSpecEquiv A).symm e =
