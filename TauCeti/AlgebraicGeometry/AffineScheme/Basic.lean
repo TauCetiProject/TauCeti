@@ -89,6 +89,8 @@ be injective. This is the local reason why an affine blowup changes nothing away
   under `φ` in `A`.
 * `AlgebraicGeometry.Scheme.Hom.isBasis_range_affineOpens_le_preimage`: for `g : S' ⟶ S`, the
   affine opens of `S'` lying over affine opens of `S` form a basis.
+* `AlgebraicGeometry.Scheme.Hom.isBasis_range_preimage_affineOpens_of_isInducing`: for an inducing
+  morphism, the preimages of affine opens in the target form a basis for the source.
 * `AlgebraicGeometry.Scheme.toSpecΓ_apply_asIdeal_eq_smul`: for this action, the prime ideal of
   `Γ(X, ⊤)` at the point `σ g x` is the translate by `g` of the prime ideal at `x`.
 * `AlgebraicGeometry.Scheme.Hom.span_range_appTop_sub_eq_top_iff`: for an endomorphism `f` of an
@@ -471,6 +473,14 @@ theorem Scheme.Hom.isBasis_range_affineOpens_le_preimage {S S' : Scheme.{u}} (g 
     S'.isBasis_affineOpens.exists_subset_of_mem_open (⟨hx, hxV⟩ : x ∈ U ⊓ g ⁻¹ᵁ V)
       (U ⊓ g ⁻¹ᵁ V).isOpen
   exact ⟨U', ⟨⟨(⟨U', hU'⟩, ⟨V, hV⟩), fun y hy ↦ (hU'U hy).2⟩, rfl⟩, hxU', fun y hy ↦ (hU'U hy).1⟩
+
+/-- If a scheme morphism induces the topology on its source, the preimages of affine opens in
+the target form a basis for the source. -/
+theorem Scheme.Hom.isBasis_range_preimage_affineOpens_of_isInducing
+    {X Z : Scheme.{u}} (i : Z ⟶ X) (hi : Topology.IsInducing i) :
+    TopologicalSpace.Opens.IsBasis (Set.range fun V : X.affineOpens ↦ i ⁻¹ᵁ V.val) := by
+  rw [← Set.image_eq_range]
+  exact X.isBasis_affineOpens.of_isInducing hi
 
 /-- **Fixed points of an endomorphism of an affine scheme.** For an endomorphism `f` of an affine
 scheme `X`, the elements `f^*(a) - a` of `Γ(X, ⊤)` generate the unit ideal if and only if `f` fixes

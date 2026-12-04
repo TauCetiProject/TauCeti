@@ -196,36 +196,14 @@ end Comparison
 
 section Cokernel
 
-private theorem surjective_cokernel_π_app (Y : C) :
-    Function.Surjective ((cokernel.π S.ι).hom.app (op (op Y))) := by
-  have := (additiveFunctor Cᵒᵖᵒᵖ AddCommGrpCat.{v}).preservesEpimorphisms_ι_of_isNormalMonoCategory
-  have : Epi (cokernel.π S.ι).hom :=
-    (additiveFunctor Cᵒᵖᵒᵖ AddCommGrpCat.{v}).ι.map_epi (cokernel.π S.ι)
-  exact (AddCommGrpCat.epi_iff_surjective _).mp
-    ((NatTrans.epi_iff_epi_app _).mp ‹Epi (cokernel.π S.ι).hom› _)
-
-private theorem cokernel_π_app_eq_zero_iff (Y : C) (f : op Y ⟶ op X) :
-    (cokernel.π S.ι).hom.app (op (op Y)) f = 0 ↔ f ∈ S.carrier (op (op Y)) := by
-  let P := additiveFunctor Cᵒᵖᵒᵖ AddCommGrpCat.{v}
-  let E := P.ι ⋙ (evaluation _ _).obj (op (op Y))
-  have := P.preservesCokernels_ι S.ι
-  have hc := isColimitCoforkMapOfIsColimit' E (cokernel.condition S.ι) (cokernelIsCokernel S.ι)
-  let T := ShortComplex.mk (E.map S.ι) (E.map (cokernel.π S.ι))
-    (by rw [← E.map_comp, cokernel.condition, E.map_zero])
-  have he := ShortComplex.exact_of_g_is_cokernel T hc
-  have hx := (ShortComplex.ab_exact_iff_function_exact T).mp he f
-  refine hx.trans ⟨?_, fun hf ↦ ⟨⟨f, hf⟩, S.ι_hom_app_apply _ _⟩⟩
-  rintro ⟨z, hz⟩
-  exact ((S.ι_hom_app_apply _ z).symm.trans hz) ▸ z.property
-
 variable [EssentiallySmall.{v} C]
 
 /-- Tensoring the quotient of a right representable by `S` computes evaluation modulo the
 actions of arrows in `S`, naturally in the left module. -/
 noncomputable def cokernelYonedaTensorIso :
     tensor.obj (cokernel S.ι) ≅ yonedaTensorQuotient S :=
-  quotientTensorNatIso S (cokernel.π S.ι) (surjective_cokernel_π_app S)
-    (cokernel_π_app_eq_zero_iff S)
+  quotientTensorNatIso S (cokernel.π S.ι) (fun _ ↦ S.cokernel_π_app_surjective _)
+    (fun _ ↦ S.cokernel_π_app_eq_zero_iff)
 
 /-- The comparison sends the tensor of a quotient class and an element to the class of the
 action of the representative arrow. -/
@@ -234,15 +212,15 @@ theorem cokernelYonedaTensorIso_hom_app_tmul (F : ModCat.{v} C) (Y : C) (f : op 
     (y : F.obj.obj (op Y)) :
     (cokernelYonedaTensorIso S).hom.app F (tmul Y ((cokernel.π S.ι).hom.app (op (op Y)) f) y) =
       QuotientAddGroup.mk' (yonedaTensorSubgroup S F) (F.obj.map f y) :=
-  quotientTensorHom_tmul S (cokernel.π S.ι) (surjective_cokernel_π_app S)
-    (cokernel_π_app_eq_zero_iff S) F Y f y
+  quotientTensorHom_tmul S (cokernel.π S.ι) (fun _ ↦ S.cokernel_π_app_surjective _)
+    (fun _ ↦ S.cokernel_π_app_eq_zero_iff) F Y f y
 
 /-- The inverse comparison tensors with the class of the representing identity. -/
 @[simp↓]
 theorem cokernelYonedaTensorIso_inv_app_mk (F : ModCat.{v} C) (y : F.obj.obj (op X)) :
     (cokernelYonedaTensorIso S).inv.app F (QuotientAddGroup.mk' (yonedaTensorSubgroup S F) y) =
       tmul X ((cokernel.π S.ι).hom.app (op (op X)) (𝟙 (op X))) y :=
-  quotientTensorInv_mk S (cokernel.π S.ι) (cokernel_π_app_eq_zero_iff S) F y
+  quotientTensorInv_mk S (cokernel.π S.ι) (fun _ ↦ S.cokernel_π_app_eq_zero_iff) F y
 
 end Cokernel
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Function.Lp.Operator.LpMultiplication
 import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 import Mathlib.Analysis.Normed.Operator.Prod
+import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Normed.Operator.Restrict
 import TauCeti.Analysis.Normed.Operator.Surjective
 import TauCeti.MeasureTheory.Function.Holder
@@ -40,7 +41,11 @@ continuously along families of coefficient fields continuous in `L^∞`
 of jets survives every change of `M` that is small in `L^∞` compared with its norm
 (`TauCeti.exists_rightInverse_jetOperator_comp_subtypeL_of_norm_sub_le`), as does a bounded right
 inverse of the operator stabilized by a fixed map `ι`, `(ξ, σ) ↦ D_M ξ + ι σ`
-(`TauCeti.exists_rightInverse_coprod_jetOperator_comp_subtypeL_of_norm_sub_le`).
+(`TauCeti.exists_rightInverse_coprod_jetOperator_comp_subtypeL_of_norm_sub_le`). Likewise, on a
+complete space of jets an invertible operator stays invertible under such changes, with the
+inverse at most doubled
+(`TauCeti.isInvertible_jetOperator_add_comp_subtypeL_and_norm_inverse_le`,
+`TauCeti.exists_pos_forall_isInvertible_jetOperator_add_comp_subtypeL`).
 
 The operators `∂s + A ∂t + C` with `A, C : V →L[ℝ] V`, such as the linearized Floer operators,
 have the coefficient field `(a, b, c) ↦ b + A c + C a` on jets (`TauCeti.firstOrderJetCoeff`),
@@ -347,6 +352,56 @@ theorem exists_rightInverse_coprod_jetOperator_comp_subtypeL_of_norm_sub_le [Com
       (jetOperator p μ G).comp S.subtypeL).comp (fst ℝ S X))]
   · rw [max_eq_left h] at hn
     exact (mul_le_mul_of_nonneg_right hn (norm_nonneg _)).trans hδ
+
+/-- **Small perturbations of an invertible first-order operator.** Let `S` be a complete subspace
+of the `Lᵖ` jets, such as a Sobolev space. If the first-order operator `D` of an essentially
+bounded coefficient field `G₀`, restricted to `S`, is an isomorphism onto `Lᵖ`, and `P` is
+essentially bounded with `‖P z‖ ≤ ε` almost everywhere and `‖D⁻¹‖ ε ≤ 1 / 2`, then the operator of
+`G₀ + P`, restricted to `S`, is an isomorphism whose inverse has norm at most `2 ‖D⁻¹‖`. -/
+theorem isInvertible_jetOperator_add_comp_subtypeL_and_norm_inverse_le {μ : Measure (ℝ × ℝ)}
+    {S : Submodule ℝ (Lp (V × V × V) p μ)} [CompleteSpace S]
+    {G₀ P : ℝ × ℝ → V × V × V →L[ℝ] W} (hG₀ : MemLp G₀ ∞ μ) (hP : MemLp P ∞ μ)
+    (hD : ((jetOperator p μ G₀).comp S.subtypeL).IsInvertible) {ε : ℝ} (hε : 0 ≤ ε)
+    (hPb : ∀ᵐ z ∂μ, ‖P z‖ ≤ ε)
+    (hsmall : ‖((jetOperator p μ G₀).comp S.subtypeL).inverse‖ * ε ≤ 1 / 2) :
+    ((jetOperator p μ (G₀ + P)).comp S.subtypeL).IsInvertible ∧
+      ‖((jetOperator p μ (G₀ + P)).comp S.subtypeL).inverse‖ ≤
+        2 * ‖((jetOperator p μ G₀).comp S.subtypeL).inverse‖ := by
+  -- The difference with the invertible operator is the operator of `P`, of norm at most `ε`.
+  have hnorm : ‖(jetOperator p μ (G₀ + P)).comp S.subtypeL -
+      (jetOperator p μ G₀).comp S.subtypeL‖ ≤ ε := by
+    rw [jetOperator_add hG₀ hP, ContinuousLinearMap.add_comp,
+      add_sub_cancel_left ((jetOperator p μ G₀).comp S.subtypeL)]
+    refine ContinuousLinearMap.opNorm_le_bound _ hε fun x ↦ ?_
+    rw [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply, ← Submodule.norm_coe x]
+    exact norm_jetOperator_apply_le hP hPb _
+  set D := (jetOperator p μ G₀).comp S.subtypeL
+  set M := ‖D.inverse‖
+  have hM : 0 ≤ M := ContinuousLinearMap.opNorm_nonneg _
+  have hMB : M * ‖(jetOperator p μ (G₀ + P)).comp S.subtypeL - D‖ ≤ 1 / 2 :=
+    (mul_le_mul_of_nonneg_left hnorm hM).trans hsmall
+  refine ⟨hD.of_mul_norm_sub_lt le_rfl (by linarith),
+    (hD.norm_inverse_le_of_mul_norm_sub_lt le_rfl (by linarith)).trans ?_⟩
+  rw [div_le_iff₀ (by linarith)]
+  nlinarith
+
+/-- **Invertibility of a first-order operator is stable under small perturbations of its
+coefficient field.** Let `S` be a complete subspace of the `Lᵖ` jets. If the first-order operator
+of an essentially bounded coefficient field `G₀`, restricted to `S`, is an isomorphism onto `Lᵖ`,
+there is `ε > 0` such that the operator of `G₀ + P`, restricted to `S`, is an isomorphism for every
+essentially bounded `P` with `‖P z‖ ≤ ε` almost everywhere. -/
+theorem exists_pos_forall_isInvertible_jetOperator_add_comp_subtypeL {μ : Measure (ℝ × ℝ)}
+    {S : Submodule ℝ (Lp (V × V × V) p μ)} [CompleteSpace S]
+    {G₀ : ℝ × ℝ → V × V × V →L[ℝ] W} (hG₀ : MemLp G₀ ∞ μ)
+    (hD : ((jetOperator p μ G₀).comp S.subtypeL).IsInvertible) :
+    ∃ ε > 0, ∀ {P : ℝ × ℝ → V × V × V →L[ℝ] W}, MemLp P ∞ μ → (∀ᵐ z ∂μ, ‖P z‖ ≤ ε) →
+      ((jetOperator p μ (G₀ + P)).comp S.subtypeL).IsInvertible := by
+  set C := ‖((jetOperator p μ G₀).comp S.subtypeL).inverse‖
+  refine ⟨1 / (2 * (C + 1)), by positivity, fun {P} hPm hPb ↦
+    (isInvertible_jetOperator_add_comp_subtypeL_and_norm_inverse_le hG₀ hPm hD (by positivity) hPb
+      ?_).1⟩
+  rw [mul_one_div, div_le_iff₀ (by positivity)]
+  linarith
 
 /-- Coefficient fields depending continuously on a parameter in `L^∞` give first-order operators
 on `Lᵖ` jets depending continuously on the parameter in the operator norm. -/

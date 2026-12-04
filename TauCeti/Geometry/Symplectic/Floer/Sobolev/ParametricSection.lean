@@ -198,7 +198,7 @@ private theorem floerVariationTerm_eq_add_quasilinearSection
       (sSlotL X x),
     quasilinearSection_apply_ae (A := fun _ _ ↦ 0)
       (G := fun z y ↦ -ω.hamiltonianVectorField (δK z) y) (b := 0) (B := 0) (C := 0) (K := 0) he
-      continuous_const (continuous_neg.comp hXc) hw
+      (.of_forall mem_univ) continuousOn_const (continuous_neg.comp hXc).continuousOn hw
       aestronglyMeasurable_const (fun _ ↦ by simp) (fun _ _ ↦ by simp)
       (fun _ ↦ LipschitzWith.const' _) (fun z ↦ (hXL z).neg) x,
     sSlotL_apply_ae x] with z h₁ h₂ h₃ h₄ h₅ h₆
@@ -225,7 +225,8 @@ private theorem hasStrictFDerivAt_floerVariationTerm_aux
   have hq := hasStrictFDerivAt_quasilinearSection (A := fun _ _ ↦ 0)
     (G := fun z y ↦ -ω.hamiltonianVectorField (δK z) y) (A' := fun _ _ ↦ 0)
     (G' := fun z y ↦ -X' z y) (b := 0) (B := 0) (C := 0) (K := 0) (L := L) he
-    continuous_const (continuous_neg.comp hXc) continuous_const (continuous_neg.comp hX'c) hw
+    (.of_forall mem_univ) continuousOn_const (continuous_neg.comp hXc).continuousOn
+    continuousOn_const (continuous_neg.comp hX'c).continuousOn hw
     aestronglyMeasurable_const (fun _ ↦ by simp) (fun _ _ ↦ by simp)
     (fun _ _ ↦ hasFDerivAt_const _ _) (fun _ _ ↦ by simp [ContinuousLinearMap.opNorm_zero])
     (uniformEquicontinuous_const (0 : V →L[ℝ] V →L[ℝ] V)) (fun z y ↦ (hX z y).neg)
@@ -260,7 +261,8 @@ theorem hasStrictFDerivAt_floerVariationTerm
       (sSlotL X h),
     quasilinearLinearization_apply_ae (A := fun _ _ ↦ 0) (A' := fun _ _ ↦ 0)
       (G' := fun z y ↦ -X' z y) (b := 0) (B := 0) (C := 0) (K := 0) (L := L) (e := e)
-      continuous_const continuous_const (continuous_neg.comp hX'c) hw aestronglyMeasurable_const
+      (.of_forall mem_univ) continuousOn_const continuousOn_const
+      (continuous_neg.comp hX'c).continuousOn hw aestronglyMeasurable_const
       (fun _ ↦ by simp)
       (fun _ _ ↦ by simp) (fun _ _ ↦ by simp [ContinuousLinearMap.opNorm_zero])
       (fun z y ↦ by simpa using hX'L z y) x₀ h,
@@ -312,9 +314,10 @@ theorem contDiff_two_floerVariationTerm
   have hq := contDiff_two_quasilinearSection (A := fun _ _ ↦ 0)
     (G := fun z y ↦ -ω.hamiltonianVectorField (δK z) y) (A' := fun _ _ ↦ 0)
     (G' := fun z y ↦ -X' z y) (A'' := fun _ _ ↦ 0) (G'' := fun z y ↦ -X'' z y) (b := 0)
-    (B := 0) (C := 0) (K := 0) (L := L) (M := 0) (N := N) he continuous_const
-    (continuous_neg.comp hXc) continuous_const (continuous_neg.comp hX'c) continuous_const
-    (continuous_neg.comp hX''c) hw aestronglyMeasurable_const (fun _ ↦ by simp)
+    (B := 0) (C := 0) (K := 0) (L := L) (M := 0) (N := N) he (.of_forall mem_univ)
+    continuousOn_const (continuous_neg.comp hXc).continuousOn continuousOn_const
+    (continuous_neg.comp hX'c).continuousOn continuousOn_const
+    (continuous_neg.comp hX''c).continuousOn hw aestronglyMeasurable_const (fun _ ↦ by simp)
     (fun _ _ ↦ by simp) (fun _ _ ↦ hasFDerivAt_const _ _) (fun _ _ ↦ by simp)
     (fun _ _ ↦ hasFDerivAt_const _ _) (fun _ _ ↦ by simp)
     (uniformEquicontinuous_const (0 : V →L[ℝ] V →L[ℝ] V →L[ℝ] V)) (fun z y ↦ (hX z y).neg)

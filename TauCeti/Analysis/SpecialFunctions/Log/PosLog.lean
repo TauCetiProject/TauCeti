@@ -37,6 +37,11 @@ by upper bounds.
   `0 ≤ x ≤ x'` and `0 ≤ y ≤ y'`.
 * `Real.mul_one_add_posLog_div_le_one_add`: `x * (1 + log⁺ (y / x)) ≤ 1 + x * (1 + log⁺ y)` for
   `0 ≤ x`.
+* `Real.mul_one_add_posLog_inv_nonneg`, `Real.mul_one_add_posLog_inv_of_le_one`,
+  `Real.continuousOn_mul_one_add_posLog_inv` and `Real.mul_one_add_posLog_inv_le`: the
+  log-Lipschitz modulus `r * (1 + log⁺ r⁻¹)` is nonnegative on `[0, ∞)`, it is `r * (1 - log r)`
+  on `[0, 1]`, it is continuous on `[0, ∞)`, and it lies below the affine function
+  `(1 - log ε) * (r + ε)` for every `ε ∈ (0, 1]`.
 * `Complex.neg_log_norm_one_sub_le_posLog_one_div_abs_one_sub_norm`:
   `-log ‖1 - w‖ ≤ log⁺ (1 / |1 - ‖w‖|)` for `‖w‖ ≠ 1`.
 -/
@@ -101,6 +106,44 @@ theorem mul_one_add_posLog_div_le_one_add {x : ℝ} (hx : 0 ≤ x) (y : ℝ) :
     gcongr
     exact posLog_mul
   linarith
+
+/-- The log-Lipschitz modulus `r * (1 + log⁺ r⁻¹)` is nonnegative on `[0, ∞)`. -/
+theorem mul_one_add_posLog_inv_nonneg {r : ℝ} (hr : 0 ≤ r) : 0 ≤ r * (1 + log⁺ r⁻¹) :=
+  mul_nonneg hr (add_nonneg zero_le_one posLog_nonneg)
+
+/-- On `[0, 1]` the log-Lipschitz modulus `r * (1 + log⁺ r⁻¹)` is `r * (1 - log r)`. -/
+theorem mul_one_add_posLog_inv_of_le_one {r : ℝ} (hr : 0 ≤ r) (hr₁ : r ≤ 1) :
+    r * (1 + log⁺ r⁻¹) = r * (1 - log r) := by
+  rcases hr.eq_or_lt with rfl | hr
+  · simp
+  rw [posLog_eq_log (by rw [abs_inv, abs_of_pos hr]; exact (one_le_inv₀ hr).2 hr₁), log_inv,
+    sub_eq_add_neg]
+
+/-- The log-Lipschitz modulus `r * (1 + log⁺ r⁻¹)` is continuous on `[0, ∞)`, where it equals
+`r + max 0 (negMulLog r)`. -/
+theorem continuousOn_mul_one_add_posLog_inv :
+    ContinuousOn (fun r : ℝ ↦ r * (1 + log⁺ r⁻¹)) (Set.Ici 0) := by
+  have h : Continuous fun r : ℝ ↦ r + max 0 (negMulLog r) := by fun_prop
+  refine h.continuousOn.congr fun r (hr : 0 ≤ r) ↦ ?_
+  simp only [posLog_apply, log_inv, mul_add, mul_one, mul_max_of_nonneg _ _ hr, mul_zero,
+    negMulLog_eq_neg, mul_neg]
+
+/-- The log-Lipschitz modulus `r * (1 + log⁺ r⁻¹)` lies below the affine function
+`(1 - log ε) * (r + ε)` for every `ε ∈ (0, 1]`. Choosing `ε = min D 1` for the weighted
+integral `D` of `r` gives a substitute for Jensen's inequality, although the modulus is not
+concave on `[0, ∞)`. -/
+theorem mul_one_add_posLog_inv_le {r ε : ℝ} (hr : 0 ≤ r) (hε : 0 < ε) (hε₁ : ε ≤ 1) :
+    r * (1 + log⁺ r⁻¹) ≤ (1 - log ε) * (r + ε) := by
+  have hlε : 0 ≤ -log ε := neg_nonneg.2 (log_nonpos hε.le hε₁)
+  rcases le_or_gt ε r with h | h
+  · have hlog : log⁺ r⁻¹ ≤ -log ε := by
+      rw [posLog_apply, log_inv]
+      exact max_le hlε (neg_le_neg (log_le_log hε h))
+    nlinarith [mul_le_mul_of_nonneg_left hlog hr]
+  · rw [mul_one_add_posLog_inv_of_le_one hr (h.le.trans hε₁)]
+    have hmono := monotoneOn_mul_one_sub_log ⟨hr, h.le.trans hε₁⟩ ⟨hε.le, hε₁⟩ h.le
+    simp only at hmono
+    nlinarith
 
 end Real
 

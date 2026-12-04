@@ -6,6 +6,7 @@ Authors: Tau Ceti contributors
 module
 
 public import TauCeti.Condensed.Light.NullSequence.Discrete.Basic
+public import TauCeti.Condensed.Light.NullSequence.Family
 public import Mathlib.Condensed.Light.Monoidal
 public import TauCeti.Data.Finsupp.Difference
 
@@ -17,7 +18,11 @@ import TauCeti.CategoryTheory.Monoidal.Closed.Preadditive
 
 Compactness makes a profinite family of null sequences with discrete coefficients uniformly
 finitely supported. This module identifies the family with finitely supported sequences of
-locally constant coefficients, compatibly with the null-sequence shift and difference.
+locally constant coefficients, compatibly with the null-sequence shift and difference. Under this
+identification, reindexing along a family of pointed self-maps of the convergent sequence
+(`TauCeti.nullSeqFamilyMap`) evaluates the original null sequence at the reindexed points, and
+precomposition with the family of first unit vectors (`TauCeti.nullSeqHeadFamily`) reads off the
+first coefficient.
 -/
 
 public section
@@ -72,13 +77,9 @@ lemma nullSeqDiscreteTensorHomEquivFinsupp_apply (M : ModuleCat.{u} R)
       (LightCondMod.LocallyConstant.functor R).obj M) (n : ℕ) (x : S) :
     nullSeqDiscreteTensorHomEquivFinsupp M S g n x =
       lightLocallyConstantSectionsEquiv M (S ⊗ liftedSequence.{u})
-        ((S ⊗ liftedSequence.{u}).freeModuleHomEquiv
-          ((Functor.Monoidal.μIso (lightProfiniteToLightCondSet ⋙ LightCondensed.free R)
-              S liftedSequence.{u}).inv ≫
-            (LightCondensed.free R).obj S.toCondensed ◁
-              (toReducedLightFree R).app (Under.mk inftyPoint) ≫
-            (β_ (nullSeq R) ((LightCondensed.free R).obj S.toCondensed)).inv ≫ g))
+        ((S ⊗ liftedSequence.{u}).freeModuleHomEquiv (nullSeqFamilyQuotient R S ≫ g))
         (x, sequencePoint n) := by
+  rw [nullSeqFamilyQuotient_def, assoc, assoc]
   simp only [nullSeqDiscreteTensorHomEquivFinsupp, AddEquiv.trans_apply]
   rw [ModuleCat.nullSeqHomEquivFinsupp_apply, nullSeqDiscreteHomEquiv_apply,
     reducedLightFreeHomEquiv_postcomp_val]
@@ -112,5 +113,36 @@ lemma nullSeqDiscreteTensorHomEquivFinsupp_difference (M : ModuleCat.{u} R)
         ((LightCondensed.free R).obj S.toCondensed) _ g)) n) x - a x)
     (ModuleCat.nullSeqHomEquivFinsupp_nullShift
       (ModuleCat.of R (LocallyConstant S M)) _ n)
+
+/-- Reindexing along a family `φ` of pointed self-maps of the convergent sequence takes the
+coefficient at `(n, x)` to the value of the original null sequence at `φ (x, n)`. -/
+lemma nullSeqDiscreteTensorHomEquivFinsupp_nullSeqFamilyMap_comp (M : ModuleCat.{u} R)
+    {S : LightProfinite.{u}} (φ : S ⊗ liftedSequence.{u} ⟶ liftedSequence.{u})
+    (hφ : ∀ x, φ (x, sequenceInfty) = sequenceInfty)
+    (g : nullSeq R ⟶ (LightCondMod.LocallyConstant.functor R).obj M) (n : ℕ) (x : S) :
+    nullSeqDiscreteTensorHomEquivFinsupp M S (nullSeqFamilyMap R φ ≫ g) n x =
+      lightLocallyConstantSectionsEquiv M liftedSequence
+        (reducedLightFreeHomEquiv R (Under.mk inftyPoint.{u}) _ g).val
+        (φ (x, sequencePoint n)) := by
+  rw [nullSeqDiscreteTensorHomEquivFinsupp_apply, nullSeqFamilyMap_spec_assoc R φ hφ]
+  -- The composite functor's map is the free map of `φ` up to unfolding.
+  erw [LightProfinite.freeModuleHomEquiv_comp]
+  rw [reducedLightFreeHomEquiv_apply_val]
+  exact lightLocallyConstantSectionsEquiv_map_apply M φ _ (x, sequencePoint n)
+
+/-- Precomposition with the family of first unit vectors reads off the first coefficient. -/
+lemma nullSeqDiscreteTensorHomEquivFinsupp_apply_zero (M : ModuleCat.{u} R)
+    (S : LightProfinite.{u})
+    (g : nullSeq R ⊗ (LightCondensed.free R).obj S.toCondensed ⟶
+      (LightCondMod.LocallyConstant.functor R).obj M) (x : S) :
+    nullSeqDiscreteTensorHomEquivFinsupp M S g 0 x =
+      lightLocallyConstantSectionsEquiv M S
+        (S.freeModuleHomEquiv (nullSeqHeadFamily R S ≫ g)) x := by
+  rw [nullSeqDiscreteTensorHomEquivFinsupp_apply, nullSeqHeadFamily_def, assoc]
+  -- The composite functor's map is the free map of `s ↦ (s, 0)` up to unfolding.
+  erw [LightProfinite.freeModuleHomEquiv_comp]
+  rw [lightLocallyConstantSectionsEquiv_map_apply]
+  -- The lift of `𝟙 S` and the constant map at `0` sends `x` to the pair `(x, 0)` by definition.
+  rfl
 
 end ModuleCat

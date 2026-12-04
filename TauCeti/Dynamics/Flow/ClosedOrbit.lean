@@ -101,6 +101,10 @@ iterates.
   point, its periods are the multiples of `1 / n` for some `n ≥ 1`.
 * `Flow.ClosedOrbit.ext`, `Flow.ClosedOrbit.finite_of_exists_finset`: a closed orbit is determined
   by its image and its period, yielding finiteness from a finite set of `(period, point)` witnesses.
+* `Flow.ClosedOrbit.IsPrimitive.eq_of_support_eq`: a primitive closed orbit is determined by its
+  image.
+* `Flow.ClosedOrbit.existsUnique_isPrimitive_support_eq`: every closed orbit has exactly one
+  primitive closed orbit with the same image.
 * `Flow.ClosedOrbit.multiplicity_mul_minimalPeriod`: the period is the multiplicity times the
   minimal period.
 * `Flow.PeriodicTrajectory.circleMap_eq_circleMap_iff`,
@@ -578,6 +582,20 @@ theorem support_eq_orbit {γ : ClosedOrbit ϕ} {p : α} (hp : p ∈ γ.support) 
   obtain ⟨s, rfl⟩ := (mem_orbit_iff ϕ).1 hp
   exact (ϕ.orbit_apply s γ.point).symm
 
+/-- The minimal period of a closed orbit is the minimal period of any point of its image. -/
+theorem minimalPeriod_eq_of_mem_support {γ : ClosedOrbit ϕ} {p : α} (hp : p ∈ γ.support) :
+    γ.minimalPeriod = ϕ.minimalPeriod p := by
+  induction γ using ind with | h γ => ?_
+  rw [support_mk] at hp
+  rw [minimalPeriod_mk, ϕ.minimalPeriod_eq_of_mem_orbit hp]
+
+/-- Closed orbits with the same image have the same minimal period. -/
+theorem minimalPeriod_eq_of_support_eq {γ γ' : ClosedOrbit ϕ} (hs : γ.support = γ'.support) :
+    γ.minimalPeriod = γ'.minimalPeriod := by
+  induction γ using ind with | h γ => ?_
+  rw [minimalPeriod_eq_of_mem_support (point_mem_support γ),
+    minimalPeriod_eq_of_mem_support (hs ▸ point_mem_support γ)]
+
 theorem markersOver_nonempty_iff {γ : PeriodicTrajectory ϕ} {p : α} :
     (γ.markersOver p).Nonempty ↔ p ∈ (mk γ).support := by
   simp [PeriodicTrajectory.markersOver, nonempty_def, ← mem_range]
@@ -644,6 +662,13 @@ def IsPrimitive (γ : ClosedOrbit ϕ) : Prop :=
 
 theorem isPrimitive_iff {γ : ClosedOrbit ϕ} : γ.IsPrimitive ↔ γ.period = γ.minimalPeriod :=
   Iff.rfl
+
+/-- A primitive closed orbit is determined by its image: two primitive closed orbits with the same
+image agree. A multiply covered closed orbit has the image of the primitive one beneath it, so
+primitivity cannot be dropped. -/
+theorem IsPrimitive.eq_of_support_eq {γ γ' : ClosedOrbit ϕ} (hγ : γ.IsPrimitive)
+    (hγ' : γ'.IsPrimitive) (hs : γ.support = γ'.support) : γ = γ' :=
+  ext hs (by rw [isPrimitive_iff.1 hγ, isPrimitive_iff.1 hγ', minimalPeriod_eq_of_support_eq hs])
 
 section T1Space
 
@@ -718,6 +743,13 @@ theorem IsPrimitive.primitive_eq {γ : ClosedOrbit ϕ} (hγ : γ.IsPrimitive) : 
 @[simp]
 theorem primitive_primitive (γ : ClosedOrbit ϕ) : γ.primitive.primitive = γ.primitive :=
   γ.isPrimitive_primitive.primitive_eq
+
+/-- Every closed orbit has exactly one primitive closed orbit with the same image: its underlying
+primitive closed orbit. -/
+theorem existsUnique_isPrimitive_support_eq (γ : ClosedOrbit ϕ) :
+    ∃! γ' : ClosedOrbit ϕ, γ'.IsPrimitive ∧ γ'.support = γ.support :=
+  ⟨γ.primitive, ⟨γ.isPrimitive_primitive, γ.support_primitive⟩, fun _ ⟨h, hs⟩ ↦
+    h.eq_of_support_eq γ.isPrimitive_primitive (hs.trans γ.support_primitive.symm)⟩
 
 @[simp]
 theorem primitive_iterate (γ : ClosedOrbit ϕ) (k : ℕ+) : (γ.iterate k).primitive = γ.primitive := by

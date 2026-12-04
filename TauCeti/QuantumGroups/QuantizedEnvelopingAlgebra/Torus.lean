@@ -8,6 +8,7 @@ module
 public import TauCeti.QuantumGroups.HalfAlgebra.Serre
 
 import TauCeti.Algebra.FreeAlgebra
+import TauCeti.Algebra.Group.Semiconj
 
 /-!
 # Linear independence of the full torus
@@ -51,6 +52,8 @@ the radical of the form.
   independent, whenever `q = 0` or the Serre quantum factorials are nonzero.
 * `TauCeti.QuantizedEnvelopingAlgebra.torusAlgHom_injective`: `K[Y] → U` is injective, under the
   same condition.
+* `TauCeti.QuantizedEnvelopingAlgebra.torusAlgHom_bijective_of_isEmpty`: for a datum without simple
+  roots, `K[Y] → U` is bijective.
 
 ## References
 
@@ -312,8 +315,9 @@ theorem serreSum_halfTorusE {i j : ι} (hij : i ≠ j)
     rw [lift_halfTorusF_single, mul_one]
   have h0 : algebraMapInv (serreSum D q (FreeAlgebra.ι K) i j) = 0 := by
     simp [serreSum_def, quantumDividedPower_def, algebraMapInv_ι]
-  rw [hv, ← mul_apply_eq_comp, (hcomm x).eq, mul_apply_eq_comp, ← lift_serreSum_ι,
-    lift_halfTorusE_single_one, h0, zero_smul, map_zero, LinearMap.zero_apply]
+  rw [hv, LinearMap.zero_apply]
+  refine SemiconjBy.apply_eq_zero (hcomm x).symm ?_
+  rw [← lift_serreSum_ι, lift_halfTorusE_single_one, h0, zero_smul]
 
 /-! ### The representation and the independence of the torus -/
 
@@ -434,6 +438,25 @@ theorem torusAlgHom_injective
     | single y c => simp
   rw [h]
   exact Function.Injective.comp (linearIndependent_k D q hserre) AddMonoidAlgebra.coeff_injective
+
+/-- For a datum without simple roots, `U` is the group algebra of the full torus: `K[Y] → U` is
+bijective. -/
+theorem torusAlgHom_bijective_of_isEmpty [IsEmpty ι] :
+    Function.Bijective (torusAlgHom D q) := by
+  refine ⟨torusAlgHom_injective D q fun _ i => isEmptyElim i, fun u => ?_⟩
+  induction u using QuantizedEnvelopingAlgebra.induction with
+  | algebraMap' c => exact ⟨algebraMap K _ c, AlgHom.commutes _ c⟩
+  | e i => exact isEmptyElim i
+  | f i => exact isEmptyElim i
+  | k y => exact ⟨AddMonoidAlgebra.single y 1, by simp⟩
+  | add a b ha hb =>
+    obtain ⟨a', rfl⟩ := ha
+    obtain ⟨b', rfl⟩ := hb
+    exact ⟨a' + b', map_add _ _ _⟩
+  | mul a b ha hb =>
+    obtain ⟨a', rfl⟩ := ha
+    obtain ⟨b', rfl⟩ := hb
+    exact ⟨a' * b', map_mul _ _ _⟩
 
 end QuantizedEnvelopingAlgebra
 
