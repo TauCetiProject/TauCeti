@@ -116,11 +116,15 @@ theorem symmetricSubalgebra_sup_adjoin_X_none_eq_comap :
         (optionEquivRight R σ).toAlgHom := by
   refine le_antisymm (sup_le ?_ ?_) ?_
   · intro p hp
+    simp only [Subalgebra.mem_comap, Subalgebra.mem_restrictScalars,
+      mem_symmetricSubalgebra] at hp ⊢
     exact hp.optionEquivRight
   · refine Algebra.adjoin_le ?_
     rintro p (rfl : p = X none)
     simp
   · intro p hp
+    simp only [Subalgebra.mem_comap, Subalgebra.mem_restrictScalars,
+      mem_symmetricSubalgebra] at hp
     simpa only [AlgEquiv.symm_apply_apply] using
       optionEquivRight_symm_mem_symmetric_sup_adjoin (optionEquivRight R σ p) hp
 
@@ -141,13 +145,13 @@ def symmetricAdjoinEquiv :
         Subalgebra.map_comap_eq_self_of_surjective (AlgEquiv.surjective _) _]))
 
 /-- The equivalence is the usual operation of moving one variable into the coefficients. -/
-@[simp] theorem coe_symmetricAdjoinEquiv
+@[simp] theorem coe_symmetricAdjoinEquiv_apply
     (p : ↥(symmetricSubalgebra (Option σ) R ⊔ Algebra.adjoin R {X none})) :
     (symmetricAdjoinEquiv R σ p : MvPolynomial σ R[X]) = optionEquivRight R σ p :=
   (rfl)
 
 /-- The inverse moves the polynomial coefficient variable back to the distinguished variable. -/
-@[simp] theorem coe_symmetricAdjoinEquiv_symm
+@[simp] theorem coe_symmetricAdjoinEquiv_symm_apply
     (p : (symmetricSubalgebra σ R[X]).restrictScalars R) :
     ((symmetricAdjoinEquiv R σ).symm p : MvPolynomial (Option σ) R) =
       (optionEquivRight R σ).symm p :=
@@ -164,16 +168,20 @@ it is fixed by all permutations of the remaining variables. -/
 @[simp] theorem mem_symmetricSubalgebra_sup_adjoin_X_none_iff (p : MvPolynomial (Option σ) R) :
     p ∈ symmetricSubalgebra (Option σ) R ⊔ Algebra.adjoin R {X none} ↔
       ∀ e : Equiv.Perm σ, rename (Equiv.optionCongr e) p = p := by
-  rw [symmetricSubalgebra_sup_adjoin_X_none_eq_comap]
+  rw [symmetricSubalgebra_sup_adjoin_X_none_eq_comap, Subalgebra.mem_comap,
+    Subalgebra.mem_restrictScalars, mem_symmetricSubalgebra, AlgEquiv.coe_toAlgHom, IsSymmetric]
+  have hcomm (e : Equiv.Perm σ) :
+      optionEquivRight R σ (rename (Equiv.optionCongr e) p) =
+        rename e (optionEquivRight R σ p) := by
+    rw [funext (Equiv.optionCongr_apply e), optionEquivRight_rename]
   constructor
   · intro hp e
     apply (optionEquivRight R σ).injective
-    rw [funext (Equiv.optionCongr_apply e), optionEquivRight_rename]
+    rw [hcomm]
     exact hp e
   · intro hp e
-    have he := congrArg (optionEquivRight R σ) (hp e)
-    rw [funext (Equiv.optionCongr_apply e), optionEquivRight_rename] at he
-    exact he
+    rw [← hcomm e]
+    exact congrArg (optionEquivRight R σ) (hp e)
 
 /-- Adjoining one variable to the symmetric polynomials gives the invariants of its
 stabilizer in the full permutation group. -/
