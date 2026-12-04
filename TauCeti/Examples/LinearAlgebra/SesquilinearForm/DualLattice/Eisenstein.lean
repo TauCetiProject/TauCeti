@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.SesquilinearForm.Dual.Submodule
 public import TauCeti.LinearAlgebra.Projection
 public import TauCeti.NumberTheory.NumberField.Quadratic.Prime.Decomposition
 import TauCeti.Algebra.Squarefree
+import TauCeti.RingTheory.Length
 
 /-!
 # Duals of a projected lattice over `ℚ(√-3)`
@@ -268,10 +269,6 @@ theorem isMaximal_span_two : (Ideal.span {(2 : OE)}).IsMaximal := by
       omega
   exact_mod_cast h
 
-/-- `O_E / 2 O_E` is a simple `O_E`-module: its length is `1`. -/
-theorem length_quotient_span_two : length OE (OE ⧸ Ideal.span {(2 : OE)}) = 1 :=
-  Module.length_eq_one_iff.mpr (isSimpleModule_iff_isCoatom.mpr isMaximal_span_two.out)
-
 /-- `(1, 1) / 2 ≠ 0`. -/
 theorem half_u_ne_zero : (1 / 2 : E) • u ≠ 0 := fun h ↦ by
   simpa using congrFun h 0
@@ -319,7 +316,8 @@ theorem length_quotient_span {P : Submodule OE (Fin 2 → E)}
         rw [mul_smul, h2, ha]
       · rw [LinearEquiv.coe_toLinearMap, LinearEquiv.toSpanNonzeroSingleton_apply]
   rw [← (Submodule.Quotient.equiv _ _ e he).length_eq]
-  exact length_quotient_span_two
+  have := isMaximal_span_two
+  exact Ideal.length_quotient_eq_one _
 
 /-- **Check: the dual index at `2`.** Inside `P M = O_E (1, 1) / 2`, the intersection
 `P M ∩ (P M)^∨ = O_E (1, 1)` has colength `1`: the quotient is `O_E / 2 O_E`. (The lattices of
