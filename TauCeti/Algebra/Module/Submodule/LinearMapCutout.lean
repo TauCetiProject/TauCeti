@@ -9,13 +9,14 @@ public import Mathlib.Algebra.Module.Submodule.Map
 public import Mathlib.Algebra.Module.Submodule.RestrictScalars
 
 /-!
-# Linear-map cutouts and functoriality of equivariant linear-map submodules
+# Linear-map cutouts and linear maps with equivariant composition
 
-This file models submodules cut out by families of equivariant linear maps and proves their
+This file models submodules cut out by families of linear maps and proves their
 functoriality along intertwining linear maps, as used in the construction and functoriality of
 Kisin-type lattices. It provides three general constructions:
 
-* `LinearMap.equivariantLinearMaps`: `R`-linear maps `μ : X →ₗ[R] Y` whose composition `μ ∘ ι`
+* `LinearMap.linearMapsWithEquivariantComp`: `R`-linear maps `μ : X →ₗ[R] Y` whose composition
+  `μ ∘ ι`
   with a map `ι : L → X` is `G`-equivariant, together with pullback along intertwining maps.
 * `Submodule.linearMapFamilyCutout`: the `R`-submodule of elements whose images under an indexed
   family of semilinear endomorphisms `ψ i : X →ₛₗ[σ i] X` are mapped into `W i` by every
@@ -34,29 +35,32 @@ public section
 
 namespace LinearMap
 
-section EquivariantLinearMaps
+section LinearMapsWithEquivariantComp
 
 variable {R X Y L : Type*} [Semiring R] [AddCommMonoid X] [Module R X]
   [AddCommMonoid Y] [Module R Y]
 
 /-- `R`-linear maps `μ : X →ₗ[R] Y` such that `μ ∘ ι : L → Y` is `G`-equivariant. -/
-def equivariantLinearMaps (G : Type*) [SMul G L] [SMul G Y] (ι : L → X) : Set (X →ₗ[R] Y) :=
+def linearMapsWithEquivariantComp (G : Type*) [SMul G L] [SMul G Y] (ι : L → X) : Set (X →ₗ[R] Y) :=
   {μ | ∀ (t : L) (g : G), μ (ι (g • t)) = g • μ (ι t)}
 
 @[simp]
-theorem mem_equivariantLinearMaps {G : Type*} [SMul G L] [SMul G Y] {ι : L → X} {μ : X →ₗ[R] Y} :
-    μ ∈ equivariantLinearMaps G ι ↔ ∀ (t : L) (g : G), μ (ι (g • t)) = g • μ (ι t) := Iff.rfl
+theorem mem_linearMapsWithEquivariantComp {G : Type*} [SMul G L] [SMul G Y] {ι : L → X}
+    {μ : X →ₗ[R] Y} :
+    μ ∈ linearMapsWithEquivariantComp G ι ↔
+      ∀ (t : L) (g : G), μ (ι (g • t)) = g • μ (ι t) :=
+  Iff.rfl
 
-/-- Pullback of a `G`-equivariant linear map along an intertwining linear map. -/
-theorem comp_mem_equivariantLinearMaps {X' L' G : Type*} [AddCommMonoid X'] [Module R X']
+/-- Pullback along an intertwining linear map preserves having `G`-equivariant composition. -/
+theorem comp_mem_linearMapsWithEquivariantComp {X' L' G : Type*} [AddCommMonoid X'] [Module R X']
     [SMul G L] [SMul G L'] [SMul G Y] {ι : L → X} {ι' : L' → X'} {F : L → L'}
     (hF : ∀ (g : G) (t : L), F (g • t) = g • F t) {f : X →ₗ[R] X'}
     (hf : ∀ t : L, f (ι t) = ι' (F t)) {μ : X' →ₗ[R] Y}
-    (hμ : μ ∈ equivariantLinearMaps G ι') :
-    μ.comp f ∈ equivariantLinearMaps G ι := fun t g ↦ by
+    (hμ : μ ∈ linearMapsWithEquivariantComp G ι') :
+    μ.comp f ∈ linearMapsWithEquivariantComp G ι := fun t g ↦ by
   simp only [LinearMap.comp_apply, hf, hF]; exact hμ (F t) g
 
-end EquivariantLinearMaps
+end LinearMapsWithEquivariantComp
 
 end LinearMap
 
