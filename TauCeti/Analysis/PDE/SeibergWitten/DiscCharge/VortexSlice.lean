@@ -104,54 +104,54 @@ theorem vortexSliceDensity_mul (hε : ε ≠ 0) (w : ℂ) :
     vortexSliceDensity x ε ((ε : ℂ) * w) = (1 - 4 * (x w 2 ^ 2 + x w 3 ^ 2)) / (8 * ε ^ 2) := by
   rw [vortexSliceDensity_def, inv_mul_cancel_left₀ (Complex.ofReal_ne_zero.2 hε)]
 
-theorem continuous_vortexSliceDensity (hx : Continuous x) (ε : ℝ) :
-    Continuous (vortexSliceDensity x ε) := by
-  have hxi (i : Fin 4) : Continuous fun W : ℂ ↦ x ((ε : ℂ)⁻¹ * W) i :=
-    (PiLp.continuous_apply 2 _ i).comp (hx.comp (continuous_const.mul continuous_id))
-  have := hxi 2
-  have := hxi 3
-  unfold vortexSliceDensity
-  fun_prop
+theorem continuous_vortexSliceDensity (hp : Continuous fun w ↦ x w 2)
+    (hq : Continuous fun w ↦ x w 3) (ε : ℝ) : Continuous (vortexSliceDensity x ε) := by
+  have hε : Continuous fun W : ℂ ↦ (ε : ℂ)⁻¹ * W := continuous_const.mul continuous_id
+  exact (continuous_const.sub (continuous_const.mul (((hp.comp hε).pow 2).add
+    ((hq.comp hε).pow 2)))).div_const _
 
-/-- The modulus defect `1 - |α|²` of a vortex with the degree-`m` end framing is nonnegative. -/
-private theorem one_sub_normSq_nonneg (hx : ContDiff ℝ 2 x) (hsol : ∀ z, Vortex.equation x z = 0)
-    {m : ℕ} (hframe : Tendsto (fun z ↦ Vortex.sectionValue x z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹)
-      (cocompact ℂ) (𝓝 1)) (w : ℂ) :
+/-- The modulus defect `1 - |α|²` of a vortex with `|α| → 1` at infinity is nonnegative. -/
+private theorem one_sub_normSq_nonneg (hp : ContDiff ℝ 2 fun w ↦ x w 2)
+    (hq : ContDiff ℝ 2 fun w ↦ x w 3) (hsol : ∀ z, Vortex.equation x z = 0)
+    (hlim : Tendsto (fun z ↦ 4 * (x z 2 ^ 2 + x z 3 ^ 2)) (cocompact ℂ) (𝓝 1)) (w : ℂ) :
     0 ≤ 1 - 4 * (x w 2 ^ 2 + x w 3 ^ 2) :=
-  sub_nonneg.2 (Vortex.normSq_le_one_of_tendsto_sectionValue_mul_inv_pow hx hsol hframe w)
+  sub_nonneg.2 (Vortex.normSq_le_one_of_tendsto hp hq hsol hlim w)
 
-/-- The dilated flux density of a vortex with the degree-`m` end framing is nonnegative, since
+/-- The dilated flux density of a vortex with `|α| → 1` at infinity is nonnegative, since
 `|α| ≤ 1`. -/
-theorem vortexSliceDensity_nonneg (hx : ContDiff ℝ 2 x) (hsol : ∀ z, Vortex.equation x z = 0)
-    {m : ℕ} (hframe : Tendsto (fun z ↦ Vortex.sectionValue x z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹)
-      (cocompact ℂ) (𝓝 1)) (ε : ℝ) (W : ℂ) :
+theorem vortexSliceDensity_nonneg (hp : ContDiff ℝ 2 fun w ↦ x w 2)
+    (hq : ContDiff ℝ 2 fun w ↦ x w 3) (hsol : ∀ z, Vortex.equation x z = 0)
+    (hlim : Tendsto (fun z ↦ 4 * (x z 2 ^ 2 + x z 3 ^ 2)) (cocompact ℂ) (𝓝 1)) (ε : ℝ) (W : ℂ) :
     0 ≤ vortexSliceDensity x ε W :=
-  div_nonneg (one_sub_normSq_nonneg hx hsol hframe _) (by positivity)
+  div_nonneg (one_sub_normSq_nonneg hp hq hsol hlim _) (by positivity)
 
-/-- The dilated flux density of a continuous field is integrable on every closed disc. -/
-theorem integrableOn_vortexSliceDensity (hx : Continuous x) (ε R : ℝ) :
+/-- The dilated flux density of a field with continuous section components is integrable on
+every closed disc. -/
+theorem integrableOn_vortexSliceDensity (hp : Continuous fun w ↦ x w 2)
+    (hq : Continuous fun w ↦ x w 3) (ε R : ℝ) :
     IntegrableOn (vortexSliceDensity x ε) (closedBall 0 R) :=
-  (continuous_vortexSliceDensity hx ε).continuousOn.integrableOn_compact (isCompact_closedBall _ _)
+  (continuous_vortexSliceDensity hp hq ε).continuousOn.integrableOn_compact
+    (isCompact_closedBall _ _)
 
-/-- The negative slice measure of the dilated flux density of a framed vortex vanishes. -/
-theorem negSliceMeasure_vortexSliceDensity (hx : ContDiff ℝ 2 x)
-    (hsol : ∀ z, Vortex.equation x z = 0) {m : ℕ}
-    (hframe : Tendsto (fun z ↦ Vortex.sectionValue x z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹)
-      (cocompact ℂ) (𝓝 1)) (ε R : ℝ) :
+/-- The negative slice measure of the dilated flux density of a vortex with `|α| → 1` at infinity
+vanishes. -/
+theorem negSliceMeasure_vortexSliceDensity (hp : ContDiff ℝ 2 fun w ↦ x w 2)
+    (hq : ContDiff ℝ 2 fun w ↦ x w 3) (hsol : ∀ z, Vortex.equation x z = 0)
+    (hlim : Tendsto (fun z ↦ 4 * (x z 2 ^ 2 + x z 3 ^ 2)) (cocompact ℂ) (𝓝 1)) (ε R : ℝ) :
     negSliceMeasure (vortexSliceDensity x ε) R = 0 := by
   have h (W : ℂ) : (vortexSliceDensity x ε W)⁻ = 0 :=
-    negPart_eq_zero.2 (vortexSliceDensity_nonneg hx hsol hframe ε W)
+    negPart_eq_zero.2 (vortexSliceDensity_nonneg hp hq hsol hlim ε W)
   simp [negSliceMeasure_def, h]
 
 /-! ### Integrals against the dilated slice -/
 
 /-- **Integrals against the dilated slice.** For `ε > 0`, integrating `h` against the positive
 slice measure of the dilated flux density on the closed disc of radius `R` is integrating
-`h(ε w)`, cut off to `ε w ∈ B_R`, against the undilated flux density `(1 - |α(w)|²) / 16π dw`. -/
+`h(ε w)`, cut off to `ε w ∈ B_R`, against the undilated flux density `(1 - |α(w)|²) / 16π dw`.
+Only continuity of the section and `|α| ≤ 1` are used. -/
 theorem integral_posSliceMeasure_vortexSliceDensity {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] (hx : ContDiff ℝ 2 x) (hsol : ∀ z, Vortex.equation x z = 0) {m : ℕ}
-    (hframe : Tendsto (fun z ↦ Vortex.sectionValue x z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹)
-      (cocompact ℂ) (𝓝 1)) (hε : 0 < ε) (R : ℝ) (h : ℂ → E) :
+    [NormedSpace ℝ E] (hp : Continuous fun w ↦ x w 2) (hq : Continuous fun w ↦ x w 3)
+    (hu₀ : ∀ w, 0 ≤ 1 - 4 * (x w 2 ^ 2 + x w 3 ^ 2)) (hε : 0 < ε) (R : ℝ) (h : ℂ → E) :
     ∫ W, h W ∂posSliceMeasure (vortexSliceDensity x ε) R =
       ∫ w, ((1 - 4 * (x w 2 ^ 2 + x w 3 ^ 2)) / (16 * π)) •
         (closedBall 0 R).indicator h ((ε : ℂ) * w) := by
@@ -164,7 +164,7 @@ theorem integral_posSliceMeasure_vortexSliceDensity {E : Type*} [NormedAddCommGr
       = ∫ W, (closedBall 0 R).indicator
           (fun W ↦ ((vortexSliceDensity x ε W)⁺ / (2 * π)) • h W) W := by
         rw [integral_posSliceMeasure
-          (integrableOn_vortexSliceDensity hx.continuous ε R).aemeasurable,
+          (integrableOn_vortexSliceDensity hp hq ε R).aemeasurable,
           integral_indicator measurableSet_closedBall]
     _ = ε ^ 2 • ∫ w, (closedBall 0 R).indicator
           (fun W ↦ ((vortexSliceDensity x ε W)⁺ / (2 * π)) • h W) ((ε : ℂ) * w) := by
@@ -172,8 +172,8 @@ theorem integral_posSliceMeasure_vortexSliceDensity {E : Type*} [NormedAddCommGr
     _ = _ := by
         rw [← integral_smul]
         congr 1 with w
-        rw [indicator_smul_apply, posPart_eq_self.2 (vortexSliceDensity_nonneg hx hsol hframe ε _),
-          vortexSliceDensity_mul hε.ne', smul_smul]
+        rw [indicator_smul_apply, vortexSliceDensity_mul hε.ne',
+          posPart_eq_self.2 (div_nonneg (hu₀ w) (by positivity)), smul_smul]
         congr 1
         field_simp
         ring
@@ -189,15 +189,16 @@ theorem inv_two_pi_mul_setIntegral_abs_vortexSliceDensity_le (hx : ContDiff ℝ 
     (2 * π)⁻¹ * ∫ W in closedBall 0 R, |vortexSliceDensity x ε W| ≤ m := by
   have hxi (i : Fin 4) : ContDiff ℝ 2 fun w ↦ x w i := (contDiff_piLp 2).1 hx i
   have hlim := Vortex.tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe
+  have hu := one_sub_normSq_nonneg (hxi 2) (hxi 3) hsol hlim
   have hu₀ (w : ℂ) : 0 ≤ (1 - 4 * (x w 2 ^ 2 + x w 3 ^ 2)) / (16 * π) :=
-    div_nonneg (one_sub_normSq_nonneg hx hsol hframe w) (by positivity)
+    div_nonneg (hu w) (by positivity)
   have hint := (Vortex.integrable_one_sub_normSq volume (hxi 2) (hxi 3) hsol hlim).div_const
     (16 * π)
-  have hg := integrableOn_vortexSliceDensity hx.continuous ε R
+  have hg := integrableOn_vortexSliceDensity (hxi 2).continuous (hxi 3).continuous ε R
   rw [← measureReal_posSliceMeasure_add_measureReal_negSliceMeasure hg,
-    negSliceMeasure_vortexSliceDensity hx hsol hframe, measureReal_zero_apply, add_zero,
+    negSliceMeasure_vortexSliceDensity (hxi 2) (hxi 3) hsol hlim, measureReal_zero_apply, add_zero,
     ← mul_one ((posSliceMeasure _ R).real univ), ← smul_eq_mul, ← integral_const,
-    integral_posSliceMeasure_vortexSliceDensity hx hsol hframe hε]
+    integral_posSliceMeasure_vortexSliceDensity (hxi 2).continuous (hxi 3).continuous hu hε]
   calc _ ≤ ∫ w, (1 - 4 * (x w 2 ^ 2 + x w 3 ^ 2)) / (16 * π) := by
         refine integral_mono_of_nonneg (.of_forall fun w ↦ smul_nonneg (hu₀ w)
           (indicator_nonneg (fun _ _ ↦ zero_le_one) _)) hint (.of_forall fun w ↦ ?_)
@@ -229,9 +230,11 @@ private theorem integral_norm_eval_prod_sq_posSliceMeasure_le (hε : 0 < ε) {C�
       (1 - 4 * (x w 2 ^ 2 + x w 3 ^ 2)) ≤ C₁ * ε ^ 2) :
     ∫ W, ‖(((D.map ((ε : ℂ) * ·)).map fun t ↦ X - C t).prod).eval W‖ ^ 2
       ∂posSliceMeasure (vortexSliceDensity x ε) R ≤ C₁ * ε ^ 2 / (16 * π) := by
-  rw [integral_posSliceMeasure_vortexSliceDensity hx hsol hframe hε]
-  exact Vortex.integral_smul_indicator_norm_eval_sq_le (one_sub_normSq_nonneg hx hsol hframe) hint
-    (hvar.trans_eq (by field_simp))
+  have hxi (i : Fin 4) : ContDiff ℝ 2 fun w ↦ x w i := (contDiff_piLp 2).1 hx i
+  have hu := one_sub_normSq_nonneg (hxi 2) (hxi 3) hsol
+    (Vortex.tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe)
+  rw [integral_posSliceMeasure_vortexSliceDensity (hxi 2).continuous (hxi 3).continuous hu hε]
+  exact Vortex.integral_smul_indicator_norm_eval_sq_le hu hint (hvar.trans_eq (by field_simp))
 
 /-- **The moments of the dilated slice.** Let `0 ≤ R₀ < R`, `0 < b` with `8 b R ≤ R - R₀`, and
 `1 - |α|² ≤ K exp (-ρ / 4)` at distance at least `ρ` from the zeros. If `0 < ε ≤ 1` and
@@ -250,12 +253,13 @@ private theorem norm_moment_sub_sum_map_pow_le {R₀ b K : ℝ} (hR₀ : 0 ≤ R
         (b * R / 2) * ε := by
   have hxi (i : Fin 4) : ContDiff ℝ 2 fun w ↦ x w i := (contDiff_piLp 2).1 hx i
   have hlim := Vortex.tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe
+  have hu := one_sub_normSq_nonneg (hxi 2) (hxi 3) hsol hlim
   have hum : Continuous fun w ↦ 1 - 4 * (x w 2 ^ 2 + x w 3 ^ 2) := by
     have := (hxi 2).continuous
     have := (hxi 3).continuous
     fun_prop
   obtain ⟨htint, htail⟩ := Vortex.integrable_and_integral_norm_smul_indicator_compl_pow_le hR₀ hR
-    hb hbR hε₀ hε₁ hRD (one_sub_normSq_nonneg hx hsol hframe) hK hum.measurable hk
+    hb hbR hε₀ hε₁ hRD hu hK hum.measurable hk
   -- The whole dilated flux density has the power sums of `ε D` as its moments.
   have hfull : Integrable fun w ↦
       (16 * π)⁻¹ • ((1 - 4 * (x w 2 ^ 2 + x w 3 ^ 2)) • ((ε : ℂ) * w) ^ k) :=
@@ -281,8 +285,9 @@ private theorem norm_moment_sub_sum_map_pow_le {R₀ b K : ℝ} (hR₀ : 0 ≤ R
       ∫ W, W ^ k ∂negSliceMeasure (vortexSliceDensity x ε) R =
       (D.map fun a ↦ ((ε : ℂ) * a) ^ k).sum - ∫ w, ((1 - 4 * (x w 2 ^ 2 + x w 3 ^ 2)) / (16 * π)) •
         (closedBall (0 : ℂ) R)ᶜ.indicator (fun W ↦ W ^ k) ((ε : ℂ) * w) := by
-    rw [negSliceMeasure_vortexSliceDensity hx hsol hframe, integral_zero_measure, sub_zero,
-      integral_posSliceMeasure_vortexSliceDensity hx hsol hframe hε₀,
+    rw [negSliceMeasure_vortexSliceDensity (hxi 2) (hxi 3) hsol hlim, integral_zero_measure,
+      sub_zero, integral_posSliceMeasure_vortexSliceDensity (hxi 2).continuous (hxi 3).continuous
+        hu hε₀,
       integral_congr_ae (.of_forall hsplit), integral_sub hfull htint, integral_smul, hpk, hS]
   rw [hmom, Multiset.map_map, Function.comp_def, sub_sub_cancel_left, norm_neg]
   exact (norm_integral_le_integral_norm _).trans htail
@@ -319,13 +324,13 @@ private theorem integral_norm_eval_newtonPolynomial_sq_le_of_norm_sub_le
   set E := ((m : ℝ) + 1) * ((2 * m + 3) * R) ^ m
   set B := ((m : ℝ) + 1) * ((m + 1) * R) ^ m
   have hm : Multiset.card D = m := hD.card_eq_of_tendsto_mul_inv_pow hframe
-  have hg := integrableOn_vortexSliceDensity hx.continuous ε R
+  have hxi (i : Fin 4) : ContDiff ℝ 2 fun w ↦ x w i := (contDiff_piLp 2).1 hx i
+  have hlim := Vortex.tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe
+  have hg := integrableOn_vortexSliceDensity (hxi 2).continuous (hxi 3).continuous ε R
   have hV := inv_two_pi_mul_setIntegral_abs_vortexSliceDensity_le hx hsol hframe hD hε₀ R
-  have hμ : (posSliceMeasure (vortexSliceDensity x ε) R).real univ ≤ m := by
-    have h := measureReal_posSliceMeasure_add_measureReal_negSliceMeasure hg
-    rw [negSliceMeasure_vortexSliceDensity hx hsol hframe, measureReal_zero_apply,
-      add_zero] at h
-    exact h ▸ hV
+  have hμ := (measureReal_posSliceMeasure_add_measureReal_negSliceMeasure hg).trans_le hV
+  rw [negSliceMeasure_vortexSliceDensity (hxi 2) (hxi 3) hsol hlim, measureReal_zero_apply,
+    add_zero] at hμ
   set δ := A * ε / ι
   rcases le_or_gt δ 1 with hδ | hδ
   · -- The moments of the slice are `δ`-close to the power sums of `ε D`, whose Newton polynomial
@@ -438,7 +443,9 @@ theorem exists_forall_abs_setIntegral_mul_sub_sum_roots_le_of_integral_abs_sub_v
   have hvar : C * ε ^ 2 ≤ δ := by
     have h₁ : ε * (C + 1) ≤ δ := (le_div_iff₀ (by positivity)).1 (hε.trans (min_le_right _ _))
     nlinarith [mul_le_mul_of_nonneg_left (pow_le_of_le_one hε₀.le hε₁ two_ne_zero) hC₀]
-  exact h f (vortexSliceDensity x ε) hf (integrableOn_vortexSliceDensity hx.continuous ε R) hmass
+  have hxi (i : Fin 4) : ContDiff ℝ ∞ fun w ↦ x w i := (contDiff_piLp 2).1 hx i
+  exact h f (vortexSliceDensity x ε) hf
+    (integrableOn_vortexSliceDensity (hxi 2).continuous (hxi 3).continuous ε R) hmass
     hneg (inv_two_pi_mul_setIntegral_abs_vortexSliceDensity_le (hx.of_le (by simp)) hsol hframe hD
       hε₀ R)
     ((hC x D hx hsol hframe hD ε hε₀ hε₁ hRD).trans hvar) hfg φ hφ hφb
