@@ -8,25 +8,28 @@ module
 public import Mathlib.Algebra.Exact.Basic
 
 /-!
-# Exact triangles with a vanishing vertex
+# Five-term exact sequences with a vanishing middle term
 
-An exact triangle `M --r--> M --g--> Q --δ--> M --r--> M`, exact at each of its three vertices,
-arises as the long exact homology sequence of a short exact sequence `0 → C --r--> C → C ⧸ r C → 0`
-of differential modules, or of `0 → K → C --r--> C → 0` read from the other side. The vertex `Q`
-vanishes exactly when `r` is bijective (`Function.Exact.subsingleton_iff_bijective`): if `Q = 0`,
-exactness at the two copies of `M` makes `r` injective and surjective, and conversely an element of
-`Q` has a boundary `δ q` killed by `r`, hence zero, so it is the image `g a = g (r b) = 0`.
+In a sequence `M --r--> N --g--> Q --δ--> M --r--> N`, exact at `N`, at `Q` and at `M`, the middle
+term `Q` vanishes exactly when `r` is bijective (`Function.Exact.subsingleton_iff_bijective`): if
+`Q = 0`, exactness at `M` and at `N` makes `r` injective and surjective, and conversely an element
+of `Q` has a boundary `δ q` killed by `r`, hence zero, so it is the image `g a = g (r b) = 0`.
+
+The main case is `N = M`: an exact triangle `M --r--> M --g--> Q --δ--> M`, such as the long exact
+homology sequence of a short exact sequence `0 → C --r--> C → C ⧸ r C → 0` of differential
+modules, or of `0 → K → C --r--> C → 0` read from the other side.
 -/
 
 public section
 
 namespace Function.Exact
 
-variable {M Q : Type*} [AddGroup M] [Zero Q] {r : M →+ M} {g : M → Q} {δ : Q → M}
+variable {M N Q : Type*} [AddGroup M] [AddZeroClass N] [Zero Q] {r : M →+ N} {g : N → Q}
+  {δ : Q → M}
 
-/-- **The third vertex of an exact triangle vanishes exactly when the self-map is bijective.**
-For an exact triangle `M --r--> M --g--> Q --δ--> M --r--> M`, exact at both copies of `M` and at
-`Q`, the vertex `Q` is trivial exactly when `r` is bijective. -/
+/-- **The middle term of a five-term exact sequence vanishes exactly when the outer map is
+bijective.** For a sequence `M --r--> N --g--> Q --δ--> M --r--> N`, exact at `N`, at `Q` and at
+`M`, the term `Q` is trivial exactly when `r` is bijective. -/
 theorem subsingleton_iff_bijective (h₁ : Exact r g) (h₂ : Exact g δ) (h₃ : Exact δ r) :
     Subsingleton Q ↔ Bijective r := by
   have hg : g 0 = 0 := by simpa using h₁.apply_apply_eq_zero 0

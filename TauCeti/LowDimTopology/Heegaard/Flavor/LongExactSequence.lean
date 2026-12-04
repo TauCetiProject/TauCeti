@@ -99,59 +99,6 @@ universe u v w
 variable {n : ℕ} {Point : Type u} {Region : Type v} {Basepoint : Type w}
   {H : HeegaardRegionSystem n Point Region Basepoint}
 
-section ChainMaps
-
-variable (H) in
-/-- Setting `U = 0`: the reduction `CF⁻ → CF̂`, semilinear along the constant coefficient. -/
-private noncomputable def reduceU :
-    (H.Generator →₀ (ZMod 2)[X]) →ₛₗ[(constantCoeff : (ZMod 2)[X] →+* ZMod 2)]
-      (H.Generator →₀ ZMod 2) :=
-  Finsupp.mapRange.linearMap (constantCoeff : (ZMod 2)[X] →+* ZMod 2).toSemilinearMap
-
-private theorem reduceU_apply (c : H.Generator →₀ (ZMod 2)[X]) :
-    H.reduceU c = Finsupp.mapRange constantCoeff (map_zero _) c :=
-  rfl
-
-private theorem isSMulRegular_X_minus :
-    IsSMulRegular (H.Generator →₀ (ZMod 2)[X]) (X : (ZMod 2)[X]) :=
-  isRegular_X.left.isSMulRegular.finsupp
-
-private theorem reduceU_surjective : Function.Surjective H.reduceU := fun a =>
-  ⟨Finsupp.mapRange Polynomial.C (map_zero _) a, by ext x; simp [reduceU_apply]⟩
-
-variable (H) in
-/-- Multiplication by `U` on `CF⁺`, from its `ZMod 2`-module structure to its
-`(ZMod 2)[X]`-module structure. -/
-private noncomputable def plusXSMul :
-    ((H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice) →ₛₗ[(Polynomial.C : ZMod 2 →+* (ZMod 2)[X])]
-      ((H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice) where
-  toFun y := (X : (ZMod 2)[X]) • y
-  map_add' := smul_add _
-  map_smul' a y := by
-    rw [← Polynomial.algebraMap_eq, algebraMap_smul, smul_comm]
-
-private theorem plusXSMul_apply (y : (H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice) :
-    H.plusXSMul y = (X : (ZMod 2)[X]) • y :=
-  rfl
-
-private theorem exact_mapRange_mkQ :
-    Function.Exact
-      (Finsupp.mapRange.linearMap (Algebra.linearMap (ZMod 2)[X] (ZMod 2)[T;T⁻¹]) :
-        (H.Generator →₀ (ZMod 2)[X]) →ₗ[(ZMod 2)[X]] H.Generator →₀ (ZMod 2)[T;T⁻¹])
-      H.minusLattice.mkQ := fun c => by
-  simp [Submodule.Quotient.mk_eq_zero, mem_minusLattice_iff_exists,
-    coe_algebraLinearMap_eq_toLaurent]
-
-private theorem mapRange_algebraLinearMap_injective :
-    Function.Injective (Finsupp.mapRange.linearMap
-      (Algebra.linearMap (ZMod 2)[X] (ZMod 2)[T;T⁻¹]) :
-        (H.Generator →₀ (ZMod 2)[X]) →ₗ[(ZMod 2)[X]] H.Generator →₀ (ZMod 2)[T;T⁻¹]) :=
-  Finsupp.mapRange_injective _ (map_zero _) (by
-    rw [coe_algebraLinearMap_eq_toLaurent]
-    exact toLaurent_injective)
-
-end ChainMaps
-
 variable [Fintype Point] [DecidableEq Region] [Fintype Region] [Fintype Basepoint]
   {χ : Region → ℤ} (hfin : ∀ x y, (H.minusDomains χ x y).Finite)
   (h : H.minusDifferential χ ∘ₗ H.minusDifferential χ = 0)
@@ -159,19 +106,6 @@ variable [Fintype Point] [DecidableEq Region] [Fintype Region] [Fintype Basepoin
 /-! ### `HF⁻ --U--> HF⁻ → HF̂ → HF⁻` -/
 
 section MinusHat
-
-include hfin in
-private theorem reduceU_comp_minusDifferential :
-    H.reduceU ∘ₛₗ H.minusDifferential χ = H.hatDifferential χ ∘ₛₗ H.reduceU :=
-  LinearMap.ext fun c => by
-    simp only [LinearMap.comp_apply, reduceU_apply, mapRange_constantCoeff_minusDifferential hfin]
-
-include hfin h in
-private theorem exact_X_smul_reduceU :
-    Function.Exact (fun c : H.Generator →₀ (ZMod 2)[X] => (X : (ZMod 2)[X]) • c) H.reduceU :=
-  fun c => by
-    simpa [reduceU_apply] using
-      (H.isShortExactDifferential_X_smul_mapRange_constantCoeff hfin h).exact c
 
 variable (H) in
 /-- The map `HF⁻ → HF̂` induced by setting `U = 0`. It is semilinear along the constant coefficient
@@ -181,12 +115,22 @@ noncomputable def minusToHat :
       H.hatHomology χ (hatDifferential_comp_self_eq_zero hfin h) :=
   LinearMap.homologyMap H.reduceU h _ (reduceU_comp_minusDifferential hfin)
 
-/-- `HF⁻ → HF̂` sends the class of a cycle `c` to the class of its reduction modulo `U`. -/
+/-- `HF⁻ → HF̂` sends the class of a cycle `z` to the class of its reduction modulo `U`. -/
+@[simp]
+theorem minusToHat_mk (z : LinearMap.ker (H.minusDifferential χ)) :
+    H.minusToHat hfin h (Submodule.Quotient.mk z) =
+      Submodule.Quotient.mk
+        ⟨Finsupp.mapRange constantCoeff (map_zero _) (z : H.Generator →₀ (ZMod 2)[X]),
+          LinearMap.map_mem_ker_of_comp_eq _ (reduceU_comp_minusDifferential hfin) z.property⟩ :=
+  LinearMap.homologyMap_mk _ _ _ _ z
+
+/-- `HF⁻ → HF̂` sends the class of a cycle `c` to the class of its reduction modulo `U`, stated on
+`LinearMap.homologyπ`. -/
 theorem minusToHat_homologyπ {c : H.Generator →₀ (ZMod 2)[X]}
-    (hc : c ∈ LinearMap.ker (H.minusDifferential χ))
-    (hc' : Finsupp.mapRange constantCoeff (map_zero _) c ∈ LinearMap.ker (H.hatDifferential χ)) :
+    (hc : c ∈ LinearMap.ker (H.minusDifferential χ)) :
     H.minusToHat hfin h ((H.minusDifferential χ).homologyπ h ⟨c, hc⟩) =
-      (H.hatDifferential χ).homologyπ _ ⟨Finsupp.mapRange constantCoeff (map_zero _) c, hc'⟩ :=
+      (H.hatDifferential χ).homologyπ _ ⟨Finsupp.mapRange constantCoeff (map_zero _) c,
+        LinearMap.map_mem_ker_of_comp_eq _ (reduceU_comp_minusDifferential hfin) hc⟩ :=
   LinearMap.homologyMap_homologyπ _ _ _ _ hc
 
 variable (H) in
@@ -194,17 +138,10 @@ variable (H) in
 class of the reduction of `b` modulo `U`, where `∂⁻ b = U a`, goes to the class of `a`
 (`TauCeti.HeegaardRegionSystem.hatToMinus_homologyπ`). -/
 noncomputable def hatToMinus :
-    H.hatHomology χ (hatDifferential_comp_self_eq_zero hfin h) →ₗ[ZMod 2] H.minusHomology χ h where
-  toAddHom := (LinearMap.bockstein h (hatDifferential_comp_self_eq_zero hfin h)
-    isSMulRegular_X_minus reduceU_surjective (exact_X_smul_reduceU hfin h)
-    (reduceU_comp_minusDifferential hfin)).toAddHom
-  map_smul' a x := by
-    have hC (y : H.minusHomology χ h) : (Polynomial.C a : (ZMod 2)[X]) • y = a • y := by
-      rw [← Polynomial.algebraMap_eq, algebraMap_smul]
-    rw [RingHom.id_apply, ← hC]
-    simpa using LinearMap.bockstein_smul h (hatDifferential_comp_self_eq_zero hfin h)
-      isSMulRegular_X_minus reduceU_surjective (exact_X_smul_reduceU hfin h)
-      (reduceU_comp_minusDifferential hfin) (Polynomial.C a) x
+    H.hatHomology χ (hatDifferential_comp_self_eq_zero hfin h) →ₗ[ZMod 2] H.minusHomology χ h :=
+  (LinearMap.bockstein h (hatDifferential_comp_self_eq_zero hfin h)
+    isRegular_X.left.isSMulRegular.finsupp reduceU_surjective exact_X_smul_reduceU
+    (reduceU_comp_minusDifferential hfin)).toZModLinearMap 2
 
 /-- **The Bockstein map on classes.** If `∂⁻ b = U a` for a cycle `a`, the Bockstein map sends the
 class of the reduction of `b` modulo `U` to the class of `a`. -/
@@ -221,29 +158,35 @@ theorem hatToMinus_homologyπ {a b : H.Generator →₀ (ZMod 2)[X]}
 is divisible by `U`. -/
 theorem exact_X_smul_minusToHat :
     Function.Exact (fun a : H.minusHomology χ h => (X : (ZMod 2)[X]) • a) (H.minusToHat hfin h) :=
-  LinearMap.exact_smul_homologyMap h _ isSMulRegular_X_minus reduceU_surjective
-    (exact_X_smul_reduceU hfin h) _
+  LinearMap.exact_smul_homologyMap h _ isRegular_X.left.isSMulRegular.finsupp
+    reduceU_surjective exact_X_smul_reduceU _
 
 /-- **Exactness at `HF̂`.** A class of `HF̂` comes from `HF⁻` exactly when its Bockstein
 vanishes. -/
 theorem exact_minusToHat_hatToMinus :
     Function.Exact (H.minusToHat hfin h) (H.hatToMinus hfin h) :=
-  LinearMap.exact_homologyMap_bockstein h _ isSMulRegular_X_minus reduceU_surjective
-    (exact_X_smul_reduceU hfin h) _
+  LinearMap.exact_homologyMap_bockstein h _ isRegular_X.left.isSMulRegular.finsupp
+    reduceU_surjective exact_X_smul_reduceU _
 
 /-- **Exactness at the target of the Bockstein map.** The Bocksteins are exactly the classes of
 `HF⁻` killed by `U`. -/
 theorem exact_hatToMinus_X_smul :
     Function.Exact (H.hatToMinus hfin h) (fun a : H.minusHomology χ h => (X : (ZMod 2)[X]) • a) :=
-  LinearMap.exact_bockstein_smul h _ isSMulRegular_X_minus reduceU_surjective
-    (exact_X_smul_reduceU hfin h) _
+  LinearMap.exact_bockstein_smul h _ isRegular_X.left.isSMulRegular.finsupp
+    reduceU_surjective exact_X_smul_reduceU _
 
 /-- **`HF̂` vanishes exactly when `U` acts bijectively on `HF⁻`.** -/
 theorem subsingleton_hatHomology_iff_bijective_X_smul_minusHomology :
     Subsingleton (H.hatHomology χ (hatDifferential_comp_self_eq_zero hfin h)) ↔
-      Function.Bijective fun a : H.minusHomology χ h => (X : (ZMod 2)[X]) • a :=
-  (exact_X_smul_minusToHat hfin h).subsingleton_iff_bijective (r := DistribSMul.toAddMonoidHom _ X)
-    (exact_minusToHat_hatToMinus hfin h) (exact_hatToMinus_X_smul hfin h)
+      Function.Bijective fun a : H.minusHomology χ h => (X : (ZMod 2)[X]) • a := by
+  -- the five-term lemma takes `U` bundled as an additive map
+  have hU : ⇑(DistribSMul.toAddMonoidHom (H.minusHomology χ h) (X : (ZMod 2)[X])) =
+      fun a => (X : (ZMod 2)[X]) • a :=
+    funext (DistribSMul.toAddMonoidHom_apply _ X)
+  have h₁ := exact_X_smul_minusToHat hfin h
+  have h₃ := exact_hatToMinus_X_smul hfin h
+  rw [← hU] at h₁ h₃ ⊢
+  exact h₁.subsingleton_iff_bijective (exact_minusToHat_hatToMinus hfin h) h₃
 
 /-- **`HF⁻ → HF̂` is onto exactly when `HF⁻` has no `U`-torsion**: by exactness, the Bockstein map
 vanishes exactly when `U` is injective on `HF⁻`. -/
@@ -265,24 +208,6 @@ end MinusHat
 
 section HatPlus
 
-include h in
-private theorem restrictScalars_plusDifferential_comp_self :
-    (H.plusDifferential χ).restrictScalars (ZMod 2) ∘ₗ
-        (H.plusDifferential χ).restrictScalars (ZMod 2) = 0 := by
-  rw [← LinearMap.restrictScalars_comp, plusDifferential_comp_self_eq_zero h,
-    LinearMap.restrictScalars_zero]
-
-include hfin in
-private theorem hatToPlus_comp_hatDifferential :
-    H.hatToPlus ∘ₗ H.hatDifferential χ =
-      (H.plusDifferential χ).restrictScalars (ZMod 2) ∘ₗ H.hatToPlus :=
-  LinearMap.ext fun c => (plusDifferential_hatToPlus hfin c).symm
-
-private theorem plusXSMul_comp_plusDifferential :
-    H.plusXSMul ∘ₛₗ (H.plusDifferential χ).restrictScalars (ZMod 2) =
-      H.plusDifferential χ ∘ₛₗ H.plusXSMul :=
-  LinearMap.ext fun y => (map_smul (H.plusDifferential χ) _ y).symm
-
 variable (H) in
 /-- The map `HF̂ → HF⁺` induced by the inclusion `TauCeti.HeegaardRegionSystem.hatToPlus` of `CF̂`
 into `CF⁺` as the kernel of `U`: the class of `x` goes to the class of `U⁻¹ x`. -/
@@ -290,25 +215,33 @@ noncomputable def hatToPlusHomology :
     H.hatHomology χ (hatDifferential_comp_self_eq_zero hfin h) →ₗ[ZMod 2] H.plusHomology χ h :=
   ((H.plusDifferential χ).homologyRestrictScalarsEquiv (ZMod 2)
       (plusDifferential_comp_self_eq_zero h)).toLinearMap ∘ₗ
-    LinearMap.homologyMap H.hatToPlus _ (restrictScalars_plusDifferential_comp_self h)
+    LinearMap.homologyMap H.hatToPlus _ (restrictScalars_plusDifferential_comp_self_eq_zero h)
       (hatToPlus_comp_hatDifferential hfin)
 
-/-- `HF̂ → HF⁺` sends the class of a cycle `c` to the class of `hatToPlus c`. -/
+/-- `HF̂ → HF⁺` sends the class of a cycle `z` to the class of `hatToPlus z`. -/
+@[simp]
+theorem hatToPlusHomology_mk (z : LinearMap.ker (H.hatDifferential χ)) :
+    H.hatToPlusHomology hfin h (Submodule.Quotient.mk z) =
+      Submodule.Quotient.mk ⟨H.hatToPlus z,
+        LinearMap.map_mem_ker_of_comp_eq _ (hatToPlus_comp_hatDifferential hfin) z.property⟩ := by
+  rw [hatToPlusHomology, LinearMap.comp_apply, LinearMap.homologyMap_mk,
+    LinearEquiv.coe_toLinearMap, LinearMap.homologyRestrictScalarsEquiv_mk]
+
+/-- `HF̂ → HF⁺` sends the class of a cycle `c` to the class of `hatToPlus c`, stated on
+`LinearMap.homologyπ`. -/
 theorem hatToPlusHomology_homologyπ {c : H.Generator →₀ ZMod 2}
-    (hc : c ∈ LinearMap.ker (H.hatDifferential χ))
-    (hc' : H.hatToPlus c ∈ LinearMap.ker (H.plusDifferential χ)) :
+    (hc : c ∈ LinearMap.ker (H.hatDifferential χ)) :
     H.hatToPlusHomology hfin h ((H.hatDifferential χ).homologyπ _ ⟨c, hc⟩) =
       (H.plusDifferential χ).homologyπ (plusDifferential_comp_self_eq_zero h)
-        ⟨H.hatToPlus c, hc'⟩ := by
-  rw [hatToPlusHomology, LinearMap.comp_apply, LinearMap.homologyMap_homologyπ,
-    LinearMap.homologyπ_apply, LinearEquiv.coe_toLinearMap,
-    LinearMap.homologyRestrictScalarsEquiv_mk,
-    LinearMap.homologyπ_apply]
+        ⟨H.hatToPlus c,
+          LinearMap.map_mem_ker_of_comp_eq _ (hatToPlus_comp_hatDifferential hfin) hc⟩ := by
+  rw [LinearMap.homologyπ_apply, LinearMap.homologyπ_apply]
+  exact hatToPlusHomology_mk hfin h ⟨c, hc⟩
 
 /-- On the homology of `CF⁺` over `ZMod 2`, the map induced by `U` is `U` acting on `HF⁺`. -/
 private theorem homologyMap_plusXSMul
     (x : ((H.plusDifferential χ).restrictScalars (ZMod 2)).homology
-      (restrictScalars_plusDifferential_comp_self h)) :
+      (restrictScalars_plusDifferential_comp_self_eq_zero h)) :
     LinearMap.homologyMap H.plusXSMul _ (plusDifferential_comp_self_eq_zero h)
         plusXSMul_comp_plusDifferential x =
       (X : (ZMod 2)[X]) • (H.plusDifferential χ).homologyRestrictScalarsEquiv (ZMod 2)
@@ -323,19 +256,11 @@ variable (H) in
 `∂⁺ b = hatToPlus a`, goes to the class of `a`
 (`TauCeti.HeegaardRegionSystem.plusToHat_homologyπ`). -/
 noncomputable def plusToHat :
-    H.plusHomology χ h →ₗ[ZMod 2] H.hatHomology χ (hatDifferential_comp_self_eq_zero hfin h) where
-  toAddHom := (LinearMap.homologyδ (hatDifferential_comp_self_eq_zero hfin h)
-    (restrictScalars_plusDifferential_comp_self h) (plusDifferential_comp_self_eq_zero h)
+    H.plusHomology χ h →ₗ[ZMod 2] H.hatHomology χ (hatDifferential_comp_self_eq_zero hfin h) :=
+  (LinearMap.homologyδ (hatDifferential_comp_self_eq_zero hfin h)
+    (restrictScalars_plusDifferential_comp_self_eq_zero h) (plusDifferential_comp_self_eq_zero h)
     (hatToPlus_comp_hatDifferential hfin) hatToPlus_injective X_smul_plus_surjective
-    exact_hatToPlus_X_smul plusXSMul_comp_plusDifferential).toAddHom
-  map_smul' a x := by
-    have hC : (Polynomial.C a : (ZMod 2)[X]) • x = a • x := by
-      rw [← Polynomial.algebraMap_eq, algebraMap_smul]
-    rw [RingHom.id_apply, ← hC]
-    simpa using LinearMap.homologyδ_smul (hatDifferential_comp_self_eq_zero hfin h)
-      (restrictScalars_plusDifferential_comp_self h) (plusDifferential_comp_self_eq_zero h)
-      (hatToPlus_comp_hatDifferential hfin) hatToPlus_injective X_smul_plus_surjective
-      exact_hatToPlus_X_smul plusXSMul_comp_plusDifferential a x
+    exact_hatToPlus_X_smul plusXSMul_comp_plusDifferential).toZModLinearMap 2
 
 /-- **The connecting map `HF⁺ → HF̂` on classes.** If `∂⁺ b = hatToPlus a` for a cycle `a` of `CF̂`,
 the connecting map sends the class of `U b` to the class of `a`. -/
@@ -356,7 +281,7 @@ theorem exact_hatToPlusHomology_X_smul :
   set E := (H.plusDifferential χ).homologyRestrictScalarsEquiv (ZMod 2)
     (plusDifferential_comp_self_eq_zero h)
   have hE := LinearMap.exact_homologyMap_homologyMap (hatDifferential_comp_self_eq_zero hfin h)
-    (restrictScalars_plusDifferential_comp_self h) (plusDifferential_comp_self_eq_zero h)
+    (restrictScalars_plusDifferential_comp_self_eq_zero h) (plusDifferential_comp_self_eq_zero h)
     (hatToPlus_comp_hatDifferential hfin) hatToPlus_injective X_smul_plus_surjective
     exact_hatToPlus_X_smul (plusXSMul_comp_plusDifferential (χ := χ))
   intro y
@@ -374,7 +299,7 @@ theorem exact_X_smul_plusToHat :
   set E := (H.plusDifferential χ).homologyRestrictScalarsEquiv (ZMod 2)
     (plusDifferential_comp_self_eq_zero h)
   have hδ := LinearMap.exact_homologyMap_homologyδ (hatDifferential_comp_self_eq_zero hfin h)
-    (restrictScalars_plusDifferential_comp_self h) (plusDifferential_comp_self_eq_zero h)
+    (restrictScalars_plusDifferential_comp_self_eq_zero h) (plusDifferential_comp_self_eq_zero h)
     (hatToPlus_comp_hatDifferential hfin) hatToPlus_injective X_smul_plus_surjective
     exact_hatToPlus_X_smul (plusXSMul_comp_plusDifferential (χ := χ))
   intro y
@@ -388,7 +313,7 @@ connecting map `HF⁺ → HF̂`. -/
 theorem exact_plusToHat_hatToPlusHomology :
     Function.Exact (H.plusToHat hfin h) (H.hatToPlusHomology hfin h) := by
   have hδ := LinearMap.exact_homologyδ_homologyMap (hatDifferential_comp_self_eq_zero hfin h)
-    (restrictScalars_plusDifferential_comp_self h) (plusDifferential_comp_self_eq_zero h)
+    (restrictScalars_plusDifferential_comp_self_eq_zero h) (plusDifferential_comp_self_eq_zero h)
     (hatToPlus_comp_hatDifferential hfin) hatToPlus_injective X_smul_plus_surjective
     exact_hatToPlus_X_smul (plusXSMul_comp_plusDifferential (χ := χ))
   intro x
@@ -399,32 +324,21 @@ theorem exact_plusToHat_hatToPlusHomology :
 /-- **`HF̂` vanishes exactly when `U` acts bijectively on `HF⁺`.** -/
 theorem subsingleton_hatHomology_iff_bijective_X_smul_plusHomology :
     Subsingleton (H.hatHomology χ (hatDifferential_comp_self_eq_zero hfin h)) ↔
-      Function.Bijective fun y : H.plusHomology χ h => (X : (ZMod 2)[X]) • y :=
-  (exact_X_smul_plusToHat hfin h).subsingleton_iff_bijective (r := DistribSMul.toAddMonoidHom _ X)
-    (exact_plusToHat_hatToPlusHomology hfin h) (exact_hatToPlusHomology_X_smul hfin h)
+      Function.Bijective fun y : H.plusHomology χ h => (X : (ZMod 2)[X]) • y := by
+  -- the five-term lemma takes `U` bundled as an additive map
+  have hU : ⇑(DistribSMul.toAddMonoidHom (H.plusHomology χ h) (X : (ZMod 2)[X])) =
+      fun y => (X : (ZMod 2)[X]) • y :=
+    funext (DistribSMul.toAddMonoidHom_apply _ X)
+  have h₁ := exact_X_smul_plusToHat hfin h
+  have h₃ := exact_hatToPlusHomology_X_smul hfin h
+  rw [← hU] at h₁ h₃ ⊢
+  exact h₁.subsingleton_iff_bijective (exact_plusToHat_hatToPlusHomology hfin h) h₃
 
 end HatPlus
 
 /-! ### `HF⁻ → HF^∞ → HF⁺ → HF⁻` -/
 
 section MinusPlus
-
-/-- The homology map of the quotient `CF^∞ → CF⁺` is `HF^∞ → HF⁺`. -/
-private theorem homologyMap_mkQ_eq_infinityToPlus :
-    LinearMap.homologyMap H.minusLattice.mkQ _ (plusDifferential_comp_self_eq_zero h)
-      (H.mkQ_comp_infinityDifferential χ) = H.infinityToPlus h := by
-  refine LinearMap.ext fun x => ?_
-  obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ x
-  rw [LinearMap.homologyMap_mk, infinityToPlus_mk]
-  simp only [Submodule.mkQ_apply]
-
-/-- The homology map of the inclusion `CF⁻ → CF^∞` is `HF⁻ → HF^∞`. -/
-private theorem homologyMap_mapRange_eq_minusToInfinity :
-    LinearMap.homologyMap _ h (restrictScalars_infinityDifferential_comp_self_eq_zero h)
-      (H.mapRange_linearMap_comp_minusDifferential χ) = H.minusToInfinity h := by
-  refine LinearMap.ext fun x => ?_
-  obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ x
-  rw [LinearMap.homologyMap_mk, minusToInfinity_mk]
 
 variable (H) in
 /-- The connecting map `HF⁺ → HF⁻` of `0 → CF⁻ → CF^∞ → CF⁺ → 0`: the class of the image of `b`
@@ -433,12 +347,14 @@ in `CF⁺`, where `∂^∞ b` is a chain `a` with polynomial coefficients, goes 
 noncomputable def plusToMinus : H.plusHomology χ h →ₗ[(ZMod 2)[X]] H.minusHomology χ h where
   toAddHom := (LinearMap.homologyδ h (restrictScalars_infinityDifferential_comp_self_eq_zero h)
     (plusDifferential_comp_self_eq_zero h) (H.mapRange_linearMap_comp_minusDifferential χ)
-    mapRange_algebraLinearMap_injective (Submodule.mkQ_surjective _) exact_mapRange_mkQ
+    mapRange_algebraLinearMap_injective (Submodule.mkQ_surjective _)
+    exact_mapRange_algebraLinearMap_mkQ
     (H.mkQ_comp_infinityDifferential χ)).toAddHom
   map_smul' :=
     LinearMap.homologyδ_smul h (restrictScalars_infinityDifferential_comp_self_eq_zero h)
       (plusDifferential_comp_self_eq_zero h) (H.mapRange_linearMap_comp_minusDifferential χ)
-      mapRange_algebraLinearMap_injective (Submodule.mkQ_surjective _) exact_mapRange_mkQ
+      mapRange_algebraLinearMap_injective (Submodule.mkQ_surjective _)
+    exact_mapRange_algebraLinearMap_mkQ
       (H.mkQ_comp_infinityDifferential χ)
 
 /-- **The connecting map `HF⁺ → HF⁻` on classes.** If `∂^∞ b` is a cycle `a` of `CF⁻` viewed in
