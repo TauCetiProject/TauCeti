@@ -216,7 +216,7 @@ instance RelativeDimensionLE.isZariskiLocalAtSource (d : ℕ) :
     (fun i ↦ (U i).ι.isOpenEmbedding) ?_]
   swap
   · intro x _
-    have hx : x ∈ iSup U := hU ▸ (show x ∈ (⊤ : Opens _) from trivial)
+    have hx : x ∈ iSup U := by simp [hU]
     obtain ⟨i, hi⟩ := Opens.mem_iSup.mp hx
     exact ⟨i, ⟨x, hi⟩, rfl⟩
   refine iSup_le fun i ↦ ?_
