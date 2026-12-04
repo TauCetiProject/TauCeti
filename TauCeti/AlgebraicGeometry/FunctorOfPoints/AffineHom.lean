@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.CommAlgCat.Monoidal
-public import Mathlib.CategoryTheory.MorphismProperty.Representable
+public import TauCeti.CategoryTheory.MorphismProperty.Representable.Basic
 
 /-!
 # Affine morphisms of functors on the algebraic affine site
@@ -21,11 +21,12 @@ Since `IsAffineHom` is an abbreviation for `yoneda.relativelyRepresentable`, Mat
 directly: isomorphisms are affine (`Functor.relativelyRepresentable.of_isIso`), and affine
 morphisms are stable under composition (`MorphismProperty.comp_mem`, from the `IsMultiplicative`
 instance) and base change (`MorphismProperty.of_isPullback`, from the `IsStableUnderBaseChange`
-instance). Every morphism `h_B ⟶ h_A` of representable functors is affine
-(`isAffineHom_yoneda_map`), since algebras have pushouts. A morphism to `h_A` is affine exactly when
-its source is representable (`isAffineHom_iff_isRepresentable`). In particular, since `h_R` is the
+instance). Every morphism `h_B ⟶ h_A` of representable functors is affine, since algebras have
+pushouts (`Functor.relativelyRepresentable.map`). A morphism to `h_A` is affine exactly when its
+source is representable (Tau Ceti's general
+`Functor.relativelyRepresentable.yoneda_iff_isRepresentable`). In particular, since `h_R` is the
 terminal functor (`isTerminalYonedaSelf`), the affine morphisms to the terminal functor are exactly
-those from the functors `h_A` of `R`-algebras (`isAffineHom_from_terminal_iff`).
+those from the functors `h_A` of `R`-algebras (`isAffineHom_isTerminal_from_iff`).
 
 ## References
 
@@ -49,24 +50,6 @@ along every point `h_A ⟶ F` is represented by an algebra. -/
 abbrev IsAffineHom {F G : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type u} (α : G ⟶ F) : Prop :=
   yoneda.relativelyRepresentable α
 
-/-- A morphism `h_B ⟶ h_A` between representable functors is affine. -/
-lemma isAffineHom_yoneda_map {A B : (CommAlgCat.{u} R)ᵒᵖ} (f : B ⟶ A) :
-    IsAffineHom (yoneda.map f) :=
-  Functor.relativelyRepresentable.map yoneda f
-
-/-- A morphism to a representable functor `h_A` is affine iff its source is representable. -/
-lemma isAffineHom_iff_isRepresentable {G : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type u}
-    {A : (CommAlgCat.{u} R)ᵒᵖ} (α : G ⟶ yoneda.obj A) : IsAffineHom α ↔ G.IsRepresentable := by
-  refine ⟨fun hα ↦ ?_, fun _ ↦ ?_⟩
-  · obtain ⟨B, snd, fst, h⟩ := hα (𝟙 (yoneda.obj A))
-    have := h.isIso_fst_of_isIso
-    exact .mk' (asIso fst)
-  · let e := G.reprW
-    have hα : α = e.inv ≫ yoneda.map (yoneda.preimage (e.hom ≫ α)) := by simp
-    rw [hα]
-    exact (yoneda.relativelyRepresentable).comp_mem _ _
-      (Functor.relativelyRepresentable.of_isIso yoneda e.inv) (isAffineHom_yoneda_map _)
-
 variable (R) in
 /-- The functor `h_R` of the base ring, represented by the initial `R`-algebra, is terminal. -/
 noncomputable def isTerminalYonedaSelf :
@@ -75,11 +58,9 @@ noncomputable def isTerminalYonedaSelf :
 
 /-- Over the terminal functor `∗`, the affine morphisms are exactly those from representable
 functors `h_A`. -/
-lemma isAffineHom_from_terminal_iff {T : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type u} (hT : IsTerminal T)
-    (G : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type u) : IsAffineHom (hT.from G) ↔ G.IsRepresentable := by
-  let e := hT.uniqueUpToIso (isTerminalYonedaSelf R)
-  rw [← isAffineHom_iff_isRepresentable ((isTerminalYonedaSelf R).from G),
-    ← (isTerminalYonedaSelf R).hom_ext (hT.from G ≫ e.hom) ((isTerminalYonedaSelf R).from G)]
-  exact ((yoneda.relativelyRepresentable).cancel_right_of_respectsIso (hT.from G) e.hom).symm
+lemma isAffineHom_isTerminal_from_iff {T : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type u} (hT : IsTerminal T)
+    (G : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type u) : IsAffineHom (hT.from G) ↔ G.IsRepresentable :=
+  Functor.relativelyRepresentable.isTerminal_from_iff_isRepresentable
+    (CommAlgCat.isInitialSelf (R := R)).op hT G
 
 end TauCeti.FunctorOfPoints
