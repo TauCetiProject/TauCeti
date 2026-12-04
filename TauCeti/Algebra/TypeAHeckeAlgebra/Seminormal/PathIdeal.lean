@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal.Split
-public import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal.Irreducible
 public import TauCeti.RingTheory.Idempotents.Primitive.Basic
 
 /-!
@@ -38,68 +37,8 @@ variable {K : Type*} [Field K] {q : Kˣ} {n : ℕ}
   (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0)
   (t : Σ μ : n.Partition, StandardYoungTableau (YoungDiagram.ofPartition μ))
 
-/-- The seminormal action of a shape block of the split Hecke algebra. -/
-noncomputable def seminormalBlockRep (μ : n.Partition) :
-    TypeAHeckeAlgebra K q n →ₐ[K]
-      Module.End K (StandardYoungTableau (YoungDiagram.ofPartition μ) → K) :=
-  Matrix.toLinAlgEquiv'.toAlgHom.comp
-    ((Pi.evalAlgHom K (fun ν : n.Partition =>
-      Matrix (StandardYoungTableau (YoungDiagram.ofPartition ν))
-        (StandardYoungTableau (YoungDiagram.ofPartition ν)) K) μ).comp
-      (seminormalPiEquiv hn).toAlgHom)
-
-/-- The shape-block action is multiplication by the corresponding seminormal matrix. -/
-@[simp]
-theorem seminormalBlockRep_apply (μ : n.Partition) (a : TypeAHeckeAlgebra K q n)
-    (v : StandardYoungTableau (YoungDiagram.ofPartition μ) → K) :
-    seminormalBlockRep hn μ a v = seminormalPiEquiv hn a μ *ᵥ v :=
-  (rfl)
-
-/-- The block action agrees with the seminormal representation after the cardinality cast. -/
-theorem seminormalBlockRep_apply_eq_seminormalRep
-    (μ : n.Partition) (a : TypeAHeckeAlgebra K q n) :
-    seminormalBlockRep hn μ a =
-      seminormalRep q (YoungDiagram.ofPartition μ)
-        (fun d hd hdμ => hn d hd (hdμ.le.trans_eq (YoungDiagram.card_ofPartition μ)))
-        ((AlgEquiv.cast (YoungDiagram.card_ofPartition μ).symm :
-          TypeAHeckeAlgebra K q n ≃ₐ[K]
-            TypeAHeckeAlgebra K q (YoungDiagram.ofPartition μ).card) a) := by
-  apply LinearMap.ext
-  intro v
-  rw [seminormalBlockRep_apply, seminormalPiEquiv_apply,
-    ← Matrix.toLinAlgEquiv'_apply, Matrix.toLinAlgEquiv'_toMatrixAlgEquiv']
-
-/-- The seminormal shape-block action is simple. -/
-theorem isSimpleModule_seminormalBlockRep (μ : n.Partition) :
-    let := Module.compHom (StandardYoungTableau (YoungDiagram.ofPartition μ) → K)
-      (seminormalBlockRep hn μ).toRingHom
-    IsSimpleModule (TypeAHeckeAlgebra K q n)
-      (StandardYoungTableau (YoungDiagram.ofPartition μ) → K) := by
-  let := Module.compHom (StandardYoungTableau (YoungDiagram.ofPartition μ) → K)
-    (seminormalBlockRep hn μ).toRingHom
-  let hnμ : ∀ d : ℕ, 0 < d → d ≤ (YoungDiagram.ofPartition μ).card →
-      additiveContent ((q : K) ^ 2) d ≠ 0 :=
-    fun d hd hdμ => hn d hd (hdμ.trans_eq (YoungDiagram.card_ofPartition μ))
-  let σ : TypeAHeckeAlgebra K q n ≃ₐ[K]
-      TypeAHeckeAlgebra K q (YoungDiagram.ofPartition μ).card :=
-    AlgEquiv.cast (YoungDiagram.card_ofPartition μ).symm
-  let := Module.compHom (StandardYoungTableau (YoungDiagram.ofPartition μ) → K)
-    (seminormalRep q (YoungDiagram.ofPartition μ) fun d hd hdμ => hnμ d hd hdμ.le).toRingHom
-  let : RingHomSurjective σ.toRingHom := ⟨σ.surjective⟩
-  let l : (StandardYoungTableau (YoungDiagram.ofPartition μ) → K) →ₛₗ[σ.toRingHom]
-      (StandardYoungTableau (YoungDiagram.ofPartition μ) → K) :=
-    { toFun := id
-      map_add' := fun _ _ => rfl
-      map_smul' := by
-        intro a v
-        -- Express the two compHom scalar actions as evaluations before comparing matrices.
-        change seminormalBlockRep hn μ a v = seminormalRep q _ _ (σ a) v
-        rw [seminormalBlockRep_apply_eq_seminormalRep] }
-  exact (LinearMap.isSimpleModule_iff_of_bijective l Function.bijective_id).mpr
-    (isSimpleModule_seminormalRep hnμ)
-
 /-- An element of `H e_t` has zero entries outside the column `t` of the block of its shape. -/
-theorem seminormalPiEquiv_apply_of_mem_pathIdeal
+theorem seminormalPiEquiv_apply_of_mem_span_singleton_seminormalPathIdempotent
     {x : TypeAHeckeAlgebra K q n} (hx : x ∈ Ideal.span {seminormalPathIdempotent hn t})
     (μ : n.Partition) (U V : StandardYoungTableau (YoungDiagram.ofPartition μ)) :
     seminormalPiEquiv hn x μ U V =
@@ -156,8 +95,8 @@ private theorem seminormalPathIdealColumn_bijective :
     apply Subtype.ext
     apply (seminormalPiEquiv hn).injective
     funext μ U V
-    rw [seminormalPiEquiv_apply_of_mem_pathIdeal hn t x.property,
-      seminormalPiEquiv_apply_of_mem_pathIdeal hn t y.property]
+    rw [seminormalPiEquiv_apply_of_mem_span_singleton_seminormalPathIdempotent hn t x.property,
+      seminormalPiEquiv_apply_of_mem_span_singleton_seminormalPathIdempotent hn t y.property]
     split <;> rename_i h
     · split
       · exact congrFun hxy _
@@ -199,7 +138,7 @@ theorem seminormalPiEquiv_seminormalPathIdealEquiv_symm
     (μ : n.Partition) (U V : StandardYoungTableau (YoungDiagram.ofPartition μ)) :
     seminormalPiEquiv hn ((seminormalPathIdealEquiv hn t).symm v).val μ U V =
       if h : μ = t.1 then if h ▸ V = t.2 then v (h ▸ U) else 0 else 0 := by
-  rw [seminormalPiEquiv_apply_of_mem_pathIdeal hn t
+  rw [seminormalPiEquiv_apply_of_mem_span_singleton_seminormalPathIdempotent hn t
     ((seminormalPathIdealEquiv hn t).symm v).property]
   split
   · split
@@ -285,7 +224,7 @@ theorem seminormalPiEquiv_seminormalPathIdealBasis
     seminormalPiEquiv_seminormalPathIdealEquiv_symm]
 
 /-- The left ideal `H e_t` is simple under left multiplication by the Hecke algebra. -/
-theorem isSimpleModule_seminormalPathIdeal :
+theorem isSimpleModule_span_singleton_seminormalPathIdempotent :
     IsSimpleModule (TypeAHeckeAlgebra K q n) (Ideal.span {seminormalPathIdempotent hn t}) := by
   let := Module.compHom (StandardYoungTableau (YoungDiagram.ofPartition t.1) → K)
     (seminormalBlockRep hn t.1).toRingHom
@@ -293,7 +232,7 @@ theorem isSimpleModule_seminormalPathIdeal :
     (isSimpleModule_seminormalBlockRep hn t.1)
 
 /-- The dimension of a regular path ideal is the number of standard tableaux of its shape. -/
-theorem finrank_seminormalPathIdeal :
+theorem finrank_span_singleton_seminormalPathIdempotent :
     Module.finrank K (Ideal.span {seminormalPathIdempotent hn t}) =
       standardCount (YoungDiagram.ofPartition t.1) := by
   rw [Module.finrank_eq_card_basis (seminormalPathIdealBasis hn t), standardCount_def]
