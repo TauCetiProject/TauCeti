@@ -62,6 +62,8 @@ arbitrary `R`-algebra homomorphisms, acting on `1`-forms through
   `R`-algebra under `grading R S` and `extDeriv R S`.
 * `TauCeti.KaehlerDeRham.extDeriv_unique`, `extDeriv_unique_of_isDGAlgebra`: uniqueness of the
   algebraic exterior derivative.
+* `TauCeti.KaehlerDeRham.ringHom_ext`: two ring homomorphisms out of `ExteriorAlgebra S Ω[S⁄R]`
+  agree if they agree on functions and on exact `1`-forms `db`.
 * `TauCeti.KaehlerDeRham.dgAlgHom_ext`, `dgAlgHom_ext_iff`, `eq_liftDGAlgHom_iff`: two DG algebra
   morphisms out of `ExteriorAlgebra S Ω[S⁄R]` agree if and only if they agree on `S`, and
   uniqueness in the universal property of `liftDGAlgHom`.
@@ -177,6 +179,22 @@ theorem inductionOn {motive : ExteriorAlgebra S Ω[S⁄R] → Prop} (x : Exterio
       exact add _ _ ih₁ ih₂
   | mul x y ihx ihy => exact mul x y ihx ihy
   | add x y ihx ihy => exact add x y ihx ihy
+
+/-- **Extensionality of ring homomorphisms out of the algebraic de Rham complex**: two ring
+homomorphisms out of `ExteriorAlgebra S Ω[S⁄R]` agree as soon as they agree on functions
+`algebraMap S _ a` and on exact `1`-forms `ι (D R S b)`. -/
+theorem ringHom_ext {A : Type*} [Semiring A] {f g : ExteriorAlgebra S Ω[S⁄R] →+* A}
+    (h_algebraMap : ∀ a : S, f (algebraMap S (ExteriorAlgebra S Ω[S⁄R]) a) =
+      g (algebraMap S (ExteriorAlgebra S Ω[S⁄R]) a))
+    (h_ι_D : ∀ b : S, f (ExteriorAlgebra.ι S (KaehlerDifferential.D R S b)) =
+      g (ExteriorAlgebra.ι S (KaehlerDifferential.D R S b))) :
+    f = g := by
+  ext x
+  induction x using inductionOn with
+  | algebraMap a => exact h_algebraMap a
+  | ι_D b => exact h_ι_D b
+  | mul x y ihx ihy => rw [map_mul, map_mul, ihx, ihy]
+  | add x y ihx ihy => rw [map_add, map_add, ihx, ihy]
 
 end Grading
 
