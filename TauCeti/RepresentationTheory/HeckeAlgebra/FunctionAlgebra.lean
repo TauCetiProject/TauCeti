@@ -149,6 +149,10 @@ function. -/
 theorem isHeckeFunction (f : K.HeckeFunctionAlgebra A) : K.IsHeckeFunction f :=
   f.isHeckeFunction'
 
+/-- The value of a Hecke function at the chosen representative of `x K` is its value at `x`. -/
+@[simp] theorem apply_out (f : K.HeckeFunctionAlgebra A) (x : G) : f (x : G ⧸ K).out = f x := by
+  simpa only [one_mul] using f.isHeckeFunction.apply_mul_out 1 x
+
 instance : Zero (K.HeckeFunctionAlgebra A) := ⟨⟨0, K.isHeckeFunction_zero⟩⟩
 
 instance : Add (K.HeckeFunctionAlgebra A) :=

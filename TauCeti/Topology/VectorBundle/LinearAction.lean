@@ -34,12 +34,16 @@ isometric (`TauCeti.Topology.VectorBundle.Riemannian.HaarAverage`).
 
 ## Main results
 
+* `TauCeti.LinearBundleAction.map_map_inv`, `TauCeti.LinearBundleAction.map_inv_map`: moving a
+  section by `g` and by `g⁻¹` gives it back.
 * `TauCeti.LinearBundleAction.totalSpaceMk_symm_mul`: the inverse fibre maps of `g * h` are those
   of `g` followed by those of `h`, as points of the total space.
 * `TauCeti.LinearBundleAction.apply_mul_of_totalSpaceMk_eq`: the fibre map of `g * h` is that of
   `h` followed by that of `g`, on a vector identified with a point of the total space.
 * `TauCeti.LinearBundleAction.totalSpaceMk_apply`: the fibre map of `g` is the inverse fibre map of
   `g⁻¹`, as points of the total space.
+* `TauCeti.LinearBundleAction.totalSpaceMk_apply_congr`: the fibre maps of an element over two
+  equal points of the base agree, as points of the total space.
 * `TauCeti.LinearBundleAction.continuous_inv_smul`: the map `(g, y) ↦ g⁻¹ • y` on the base is
   continuous.
 * `TauCeti.LinearBundleAction.isContinuousBundleMap`: the fibre maps of each element are continuous
@@ -107,6 +111,22 @@ theorem map_mul (g h : G) (s : ∀ x, E x) (y : M) :
     Φ (g * h) y (s ((g * h)⁻¹ • y)) = Φ g y (Φ h (g⁻¹ • y) (s (h⁻¹ • g⁻¹ • y))) :=
   Φ.map_mul' g h s y
 
+/-- Moving a section by `g⁻¹` and then by `g` gives it back. -/
+theorem map_map_inv (g : G) (s : ∀ x, E x) (y : M) :
+    Φ g y (Φ g⁻¹ (g⁻¹ • y) (s (g⁻¹⁻¹ • g⁻¹ • y))) = s y := by
+  rw [← Φ.map_mul, mul_inv_cancel, Φ.map_one]
+
+/-- Moving a section by `g` and then by `g⁻¹` gives it back. -/
+theorem map_inv_map (g : G) (s : ∀ x, E x) (y : M) :
+    Φ g⁻¹ y (Φ g (g⁻¹⁻¹ • y) (s (g⁻¹ • g⁻¹⁻¹ • y))) = s y := by
+  rw [← Φ.map_mul, inv_mul_cancel, Φ.map_one]
+
+/-- On the values of a section, the fibre map of `g⁻¹` at `g⁻¹ • y` is the inverse of the fibre
+map of `g` at `y`. -/
+theorem map_inv_eq_symm (g : G) (s : ∀ x, E x) (y : M) :
+    Φ g⁻¹ (g⁻¹ • y) (s (g⁻¹⁻¹ • g⁻¹ • y)) = (Φ g y).symm (s y) := by
+  rw [ContinuousLinearEquiv.eq_symm_apply, Φ.map_map_inv]
+
 /-- **Continuity of the action on the total space.** The map `(g, v) ↦ g⁻¹ • v`, sending a vector
 `v` over `y` to `(Φ g y)⁻¹ v` over `g⁻¹ • y`, is continuous. -/
 theorem continuous_symm : Continuous fun q : G × TotalSpace F E ↦
@@ -165,6 +185,15 @@ theorem totalSpaceMk_apply (g : G) (y : M) (u : E (g⁻¹ • y)) :
   have h := Φ.totalSpaceMk_symm_mul g g⁻¹ y (Φ g y u)
   rw [mul_inv_cancel, Φ.totalSpaceMk_symm_one, ContinuousLinearEquiv.symm_apply_apply] at h
   exact h
+
+/-- The fibre maps of `g` over two equal points `a = b` of the base agree: vectors over
+`g⁻¹ • a` and `g⁻¹ • b` which are the same point of the total space have images which are the
+same point of the total space. -/
+theorem totalSpaceMk_apply_congr (g : G) {a b : M} (hab : a = b) {u : E (g⁻¹ • a)}
+    {v : E (g⁻¹ • b)} (huv : TotalSpace.mk' F _ u = TotalSpace.mk' F _ v) :
+    TotalSpace.mk' F a (Φ g a u) = TotalSpace.mk' F b (Φ g b v) := by
+  subst hab
+  rw [TotalSpace.mk_inj.1 huv]
 
 variable [TopologicalSpace M] [NormedAddCommGroup F] [NormedSpace 𝕜 F] [FiberBundle F E]
   [VectorBundle 𝕜 F E]
