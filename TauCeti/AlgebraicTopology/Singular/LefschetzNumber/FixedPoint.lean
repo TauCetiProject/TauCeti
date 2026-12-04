@@ -125,7 +125,7 @@ end PreAbstractSimplicialComplex.SimplicialMap.IsSimplicialApproximation
 
 namespace ContinuousMap
 
-variable {k : Type u} [Field k] {α : Type u} [LinearOrder α] {K : AbstractSimplicialComplex α}
+variable {k : Type u} [Field k] {α : Type u} {K : AbstractSimplicialComplex α}
   [Finite (TauCeti.SetLike.Face K)]
 
 /-- If no point `x` of the realization of a finite complex `K` shares a vertex of its support with
@@ -133,6 +133,8 @@ its image `φ x`, then the Lefschetz number of `φ` vanishes. -/
 theorem lefschetzNumber_eq_zero_of_forall_disjoint_support {φ : C(Realization K, Realization K)}
     (hφ : ∀ x, Disjoint x.val.support (φ x).val.support) :
     φ.lefschetzNumber k = 0 := by
+  -- The ordered subdivision tower needs an order on the vertices; any one will do.
+  let _ : LinearOrder α := IsWellOrder.linearOrder WellOrderingRel
   obtain ⟨r, a, ha⟩ := (eventually_exists_isSimplicialApproximation_orderedIterated K
     (Set.finite_coe_iff.mp ‹_›) φ.continuous).exists
   rw [← ha.finsum_neg_one_pow_trace_iteratedSubdivision_eq_lefschetzNumber k]
@@ -154,6 +156,8 @@ theorem exists_isFixedPt_of_lefschetzNumber_ne_zero (e : Realization K ≃ₜ X)
     exact ⟨A ∩ φ ⁻¹' B, hA.inter (hB.preimage φ.continuous), ⟨hpA, hpB⟩,
       fun z hz hφz ↦ Set.disjoint_left.1 hAB hφz.1 hz.2⟩
   choose U hUo hpU hUφ using hU
+  -- The ordered subdivision tower needs an order on the vertices; any one will do.
+  let _ : LinearOrder α := IsWellOrder.linearOrder WellOrderingRel
   -- For large `m` the open vertex stars of `sd^m K` refine the cover by these neighbourhoods.
   obtain ⟨m, hm⟩ := (eventually_forall_exists_image_openStarRealization_subset_orderedIterated K
     (Set.finite_coe_iff.mp ‹_›) (fun p ↦ (hUo p).preimage e.continuous)
