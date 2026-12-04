@@ -468,8 +468,7 @@ theorem mul_apply_diag_of_isUpperTriangular (hA : A.IsUpperTriangular)
 diagonals. -/
 theorem mul_apply_diag_of_isLowerTriangular (hA : A.IsLowerTriangular)
     (hB : B.IsLowerTriangular) (i : n) : (A * B) i i = A i i * B i i :=
-  Matrix.BlockTriangular.mul_apply_self hA hB
-    (Function.injective_id.comp (Equiv.injective (OrderDual.toDual : n ≃ nᵒᵈ))) i
+  Matrix.BlockTriangular.mul_apply_self hA hB OrderDual.toDual.injective i
 
 /-- An upper-triangular matrix keeps a column vector zero from an index on: if `w` vanishes at
 every index `≥ j`, then so does `A *ᵥ w` at `j`. -/
