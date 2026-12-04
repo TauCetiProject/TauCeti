@@ -13,8 +13,10 @@ public import TauCeti.Analysis.InnerProductSpace.BasisSpan
 public import TauCeti.Analysis.InnerProductSpace.Symmetric.Basic
 public import TauCeti.Data.Fin.Tuple.Sort
 public import TauCeti.LinearAlgebra.Eigenspace.Anticommute
+import Mathlib.Analysis.InnerProductSpace.Semisimple
 import Mathlib.LinearAlgebra.Eigenspace.ContinuousLinearMap
 import TauCeti.Analysis.InnerProductSpace.CourantFischer
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
 
@@ -70,6 +72,13 @@ nonzero eigenvalue, which is the form the eigenvalue problem of an elliptic oper
 * `LinearMap.IsSymmetric.inner_sub_apply_of_apply_eq_smul_of_apply_eq_smul`: the cross term of
   the difference of two operators on eigenvectors is the eigenvalue difference times their inner
   product.
+* `LinearMap.IsSymmetric.exists_orthonormalBasis_append_orthogonal`: extends an orthonormal family
+  of eigenvectors of `T` to an orthonormal eigenbasis of `E` by diagonalizing on the orthogonal
+  complement.
+* `LinearMap.IsSymmetric.weight_sq_of_twoNonneg_add_eq_zero` and
+  `LinearMap.IsSymmetric.exists_eigenvector_of_twoNonneg_add_eq_zero`: weight identities and
+  orthogonal-complement eigenvector existence for a `2`-nonnegative operator with a null
+  orthonormal pair.
 * `LinearMap.IsSymmetric.eigenvectorSpan`: the span of the eigenvectors of the ordered
   eigenbasis whose indices lie in a specified set.
 * `LinearMap.IsSymmetric.negativeSpectralSubspace` and
@@ -612,6 +621,144 @@ theorem det_smul_id_add_smul (hT : T.IsSymmetric) (hn : Module.finrank 𝕜 E = 
     hT.toMatrix_eigenvectorBasis hn, Matrix.smul_one_eq_diagonal, ← Matrix.diagonal_smul,
     Matrix.diagonal_add, Matrix.det_diagonal]
   simp [smul_eq_mul]
+
+/-- Extends an orthonormal family `u : ι → E` of eigenvectors of a symmetric operator `T` on a
+finite-dimensional inner product space `E` to an orthonormal eigenbasis `f` indexed by
+`ι ⊕ Fin m`, by diagonalizing `T` on `(Submodule.span 𝕜 (Set.range u))ᗮ`. -/
+theorem exists_orthonormalBasis_append_orthogonal {ι : Type*} [Fintype ι]
+    (hT : T.IsSymmetric) {u : ι → E} (hu : Orthonormal 𝕜 u) {μ : ι → ℝ}
+    (hu_eig : ∀ i, T (u i) = (μ i : 𝕜) • u i) :
+    ∃ (m : ℕ) (f : OrthonormalBasis (ι ⊕ Fin m) 𝕜 E) (ν : ι ⊕ Fin m → ℝ),
+      (∀ i, f (Sum.inl i) = u i) ∧
+      (∀ k, f (Sum.inr k) ∈ (Submodule.span 𝕜 (Set.range u))ᗮ) ∧
+      (∀ x, T (f x) = (ν x : 𝕜) • f x) ∧ (∀ i, ν (Sum.inl i) = μ i) := by
+  classical
+  let W := Submodule.span 𝕜 (Set.range u)
+  have hW : W ∈ Module.End.invtSubmodule T := (Module.End.mem_invtSubmodule T).2
+    (Submodule.span_le.2 (by
+      rintro _ ⟨i, rfl⟩
+      simp [hu_eig i, W.smul_mem _ (Submodule.subset_span ⟨i, rfl⟩)]))
+  have hTWperp : Wᗮ ∈ Module.End.invtSubmodule T :=
+    orthogonalComplement_mem_invtSubmodule hT hW
+  let TK : Module.End 𝕜 Wᗮ := T.restrict hTWperp
+  have hTK : TK.IsSymmetric := restrict_invariant hT hTWperp
+  let bK := hTK.eigenvectorBasis rfl
+  let νK := hTK.eigenvalues rfl
+  let fvec : ι ⊕ Fin (Module.finrank 𝕜 Wᗮ) → E := Sum.elim u (fun k ↦ (bK k : E))
+  have hfvec : Orthonormal 𝕜 fvec := by
+    rw [orthonormal_iff_ite]
+    rintro (i | i) (j | j)
+    · simpa [fvec] using orthonormal_iff_ite.mp hu i j
+    · simp only [fvec, Sum.elim_inl, Sum.elim_inr, reduceCtorEq, ↓reduceIte]
+      exact (bK j).property _ (Submodule.subset_span ⟨i, rfl⟩)
+    · simp only [fvec, Sum.elim_inr, Sum.elim_inl, reduceCtorEq, ↓reduceIte]
+      exact inner_eq_zero_symm.mp ((bK i).property _ (Submodule.subset_span ⟨j, rfl⟩))
+    · simpa [fvec] using orthonormal_iff_ite.mp bK.orthonormal i j
+  have hcard : Module.finrank 𝕜 E = Fintype.card (ι ⊕ Fin (Module.finrank 𝕜 Wᗮ)) := by
+    rw [Fintype.card_sum, Fintype.card_fin]
+    have hWdim : Module.finrank 𝕜 W = Fintype.card ι := by
+      simpa [W] using finrank_span_eq_card hu.linearIndependent
+    linarith [W.finrank_add_finrank_orthogonal]
+  obtain ⟨f, hf_eq⟩ := hfvec.exists_orthonormalBasis_coe_eq hcard
+  let ν : ι ⊕ Fin (Module.finrank 𝕜 Wᗮ) → ℝ := Sum.elim μ νK
+  refine ⟨Module.finrank 𝕜 Wᗮ, f, ν, fun i ↦ by simp [hf_eq, fvec],
+    fun k ↦ by simp [hf_eq, fvec], fun x ↦ ?_, fun i ↦ rfl⟩
+  rcases x with i | k
+  · simp [hf_eq, fvec, ν, hu_eig i]
+  · simp only [hf_eq, fvec, Sum.elim_inr, ν]
+    exact congr_arg Subtype.val (hTK.apply_eigenvectorBasis rfl k)
+
+omit [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [FiniteDimensional 𝕜 E] in
+/-- Weight identities for a `2`-nonnegative operator `R` on an orthonormal pair with
+`⟪R ω₁, ω₁⟫_ℝ + ⟪R ω₂, ω₂⟫_ℝ = 0`: the projections onto a negative-eigenvalue eigenvector `b i₀`
+have squared sum `1`, and `(μ i + μ i₀) * (⟪b i, ω₁⟫_ℝ ^ 2 + ⟪b i, ω₂⟫_ℝ ^ 2) = 0` for all
+`i ≠ i₀`. -/
+theorem weight_sq_of_twoNonneg_add_eq_zero {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] {n : ℕ} (b : OrthonormalBasis (Fin n) ℝ F) (μ : Fin n → ℝ)
+    {R : Module.End ℝ F} (hRb : ∀ i, R (b i) = μ i • b i)
+    (h2 : ∀ ω₁ ω₂, Orthonormal ℝ ![ω₁, ω₂] → 0 ≤ ⟪R ω₁, ω₁⟫_ℝ + ⟪R ω₂, ω₂⟫_ℝ)
+    {i₀ : Fin n} (hi₀ : μ i₀ < 0) {ω₁ ω₂ : F} (hω : Orthonormal ℝ ![ω₁, ω₂])
+    (hzero : ⟪R ω₁, ω₁⟫_ℝ + ⟪R ω₂, ω₂⟫_ℝ = 0) :
+    ⟪b i₀, ω₁⟫_ℝ ^ 2 + ⟪b i₀, ω₂⟫_ℝ ^ 2 = 1 ∧
+      ∀ i, i ≠ i₀ → (μ i + μ i₀) * (⟪b i, ω₁⟫_ℝ ^ 2 + ⟪b i, ω₂⟫_ℝ ^ 2) = 0 := by
+  have hμge : ∀ j, j ≠ i₀ → -μ i₀ ≤ μ j := fun j hj ↦ by
+    have h := h2 _ _ (b.orthonormal.pair hj.symm)
+    simp only [hRb, real_inner_smul_left, real_inner_self_eq_norm_sq, b.orthonormal.1, one_pow,
+      mul_one] at h
+    linarith
+  let w : Fin n → ℝ := fun i ↦ ⟪b i, ω₁⟫_ℝ ^ 2 + ⟪b i, ω₂⟫_ℝ ^ 2
+  have hw_sum : ∑ i, w i = 2 := by
+    have hsum := b.sum_sq_norm_inner_right ω₁
+    have hsum' := b.sum_sq_norm_inner_right ω₂
+    have h0 : ‖ω₁‖ = 1 := by simpa using hω.1 0
+    have h1 : ‖ω₂‖ = 1 := by simpa using hω.1 1
+    simp only [Real.norm_eq_abs, sq_abs] at hsum hsum'
+    simp only [w, Finset.sum_add_distrib, hsum, hsum', h0, h1]; norm_num
+  have hwi₀_le : w i₀ ≤ 1 := by
+    have hbessel := hω.sum_inner_products_le (s := Finset.univ) (b i₀)
+    simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, Real.norm_eq_abs,
+      sq_abs, b.orthonormal.1, one_pow] at hbessel
+    simpa [w, real_inner_comm] using hbessel
+  have hzero_sum : ∑ i, μ i * w i = 0 := by
+    have h1 := R.re_inner_apply_self_eq_sum_of_eigenbasis b (fun i ↦ by simpa using hRb i) ω₁
+    have h2' := R.re_inner_apply_self_eq_sum_of_eigenbasis b (fun i ↦ by simpa using hRb i) ω₂
+    simp only [RCLike.re_to_real, b.repr_apply_apply, Real.norm_eq_abs, sq_abs] at h1 h2'
+    simp only [w, mul_add, Finset.sum_add_distrib]
+    linarith
+  have hsplit : ∑ i ∈ Finset.univ.erase i₀, (μ i + μ i₀) * w i = 2 * μ i₀ * (1 - w i₀) := by
+    have hsum1 := (Finset.add_sum_erase Finset.univ (fun i ↦ μ i * w i) (Finset.mem_univ i₀)).symm
+    have hsum2 : ∑ i ∈ Finset.univ.erase i₀, w i = 2 - w i₀ := by
+      have := (Finset.add_sum_erase Finset.univ w (Finset.mem_univ i₀)).symm; linarith
+    simp only [add_mul, Finset.sum_add_distrib, ← Finset.mul_sum, hsum2]; linarith
+  have hnonneg : ∀ j ∈ Finset.univ.erase i₀, 0 ≤ (μ j + μ i₀) * w j := fun j hj ↦
+    mul_nonneg (by linarith [hμge j (Finset.ne_of_mem_erase hj)]) (by positivity)
+  have hwi₀_eq : w i₀ = 1 := by nlinarith [Finset.sum_nonneg hnonneg]
+  exact ⟨hwi₀_eq, fun i hi ↦ (Finset.sum_eq_zero_iff_of_nonneg hnonneg).mp
+    (by rw [hsplit, hwi₀_eq]; ring) i (Finset.mem_erase.mpr ⟨hi, Finset.mem_univ _⟩)⟩
+
+omit [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [FiniteDimensional 𝕜 E] in
+/-- An orthonormal pair `(ω₁, ω₂)` with `⟪R ω₁, ω₁⟫_ℝ + ⟪R ω₂, ω₂⟫_ℝ = 0` for a `2`-nonnegative
+symmetric operator `R` having negative eigenvalue `μ i₀ < 0` has `b i₀ = c₁ ω₁ + c₂ ω₂` and
+eigenvector `(-c₂) ω₁ + c₁ ω₂` with eigenvalue `-μ i₀`. -/
+theorem exists_eigenvector_of_twoNonneg_add_eq_zero {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] {n : ℕ} (b : OrthonormalBasis (Fin n) ℝ F) (μ : Fin n → ℝ)
+    {R : Module.End ℝ F} (hR : R.IsSymmetric) (hRb : ∀ i, R (b i) = μ i • b i)
+    (h2 : ∀ ω₁ ω₂, Orthonormal ℝ ![ω₁, ω₂] → 0 ≤ ⟪R ω₁, ω₁⟫_ℝ + ⟪R ω₂, ω₂⟫_ℝ)
+    {i₀ : Fin n} (hi₀ : μ i₀ < 0) {ω₁ ω₂ : F} (hω : Orthonormal ℝ ![ω₁, ω₂])
+    (hzero : ⟪R ω₁, ω₁⟫_ℝ + ⟪R ω₂, ω₂⟫_ℝ = 0) :
+    ∃ (c₁ c₂ : ℝ), c₁ ^ 2 + c₂ ^ 2 = 1 ∧ c₁ • ω₁ + c₂ • ω₂ = b i₀ ∧
+      R ((-c₂) • ω₁ + c₁ • ω₂) = (-μ i₀) • ((-c₂) • ω₁ + c₁ • ω₂) := by
+  obtain ⟨hwi₀_eq, hvanish⟩ := weight_sq_of_twoNonneg_add_eq_zero b μ hRb h2 hi₀ hω hzero
+  let c₁ := ⟪b i₀, ω₁⟫_ℝ; let c₂ := ⟪b i₀, ω₂⟫_ℝ
+  refine ⟨c₁, c₂, hwi₀_eq, ?_, ?_⟩
+  · have hrot := hω.rotate_pair hwi₀_eq
+    have hrot0 : ‖c₁ • ω₁ + c₂ • ω₂‖ = 1 := by simpa [c₁, c₂] using hrot.1 0
+    have h1 : ⟪ω₁, b i₀⟫_ℝ = c₁ := real_inner_comm _ _
+    have h2' : ⟪ω₂, b i₀⟫_ℝ = c₂ := real_inner_comm _ _
+    have hsub : ‖b i₀ - (c₁ • ω₁ + c₂ • ω₂)‖ ^ 2 = 0 := by
+      rw [← real_inner_self_eq_norm_sq, inner_sub_left, inner_sub_right, inner_sub_right,
+        real_inner_self_eq_norm_sq, b.orthonormal.1, real_inner_self_eq_norm_sq, hrot0]
+      simp only [inner_add_left, inner_add_right, real_inner_smul_left, real_inner_smul_right,
+        h1, h2']
+      nlinarith [hwi₀_eq]
+    exact (sub_eq_zero.mp (norm_eq_zero.mp (pow_eq_zero_iff two_ne_zero |>.mp hsub))).symm
+  · have hinner (i : Fin n) :
+        ⟪b i, R ((-c₂) • ω₁ + c₁ • ω₂)⟫_ℝ = ⟪b i, (-μ i₀) • ((-c₂) • ω₁ + c₁ • ω₂)⟫_ℝ := by
+      rw [← hR _ _, hRb, real_inner_smul_left, real_inner_smul_right]
+      by_cases hi : i = i₀
+      · subst hi
+        have hperp : ⟪b i, (-c₂) • ω₁ + c₁ • ω₂⟫_ℝ = 0 := by
+          simp only [inner_add_right, real_inner_smul_right, c₁, c₂]; ring
+        rw [hperp, mul_zero, mul_zero]
+      · rcases mul_eq_zero.mp (hvanish i hi) with hμ | hw
+        · rw [eq_neg_of_add_eq_zero_left hμ]
+        · have h1 : ⟪b i, ω₁⟫_ℝ = 0 := by nlinarith [sq_nonneg ⟪b i, ω₁⟫_ℝ, sq_nonneg ⟪b i, ω₂⟫_ℝ]
+          have h2' : ⟪b i, ω₂⟫_ℝ = 0 := by nlinarith [sq_nonneg ⟪b i, ω₁⟫_ℝ, sq_nonneg ⟪b i, ω₂⟫_ℝ]
+          have hzero_i : ⟪b i, (-c₂) • ω₁ + c₁ • ω₂⟫_ℝ = 0 := by
+            simp only [inner_add_right, real_inner_smul_right, h1, h2', mul_zero, add_zero]
+          rw [hzero_i, mul_zero, mul_zero]
+    rw [← b.sum_repr' (R ((-c₂) • ω₁ + c₁ • ω₂)), ← b.sum_repr' ((-μ i₀) • ((-c₂) • ω₁ + c₁ • ω₂))]
+    exact Finset.sum_congr rfl fun i _ ↦ by rw [hinner i]
 
 end LinearMap.IsSymmetric
 

@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.Ring.Real
 public import Mathlib.Topology.Connected.Clopen
 public import Mathlib.Topology.Order.Compact
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Positivity
 
 /-!
 # Boundary extrema on compact sets
@@ -21,7 +24,9 @@ point has a neighbourhood on which the functions are eventually bounded above
 (`IsCompact.exists_forall_le_of_eventually_nhds`): finitely many such neighbourhoods cover the set,
 and each of the finitely many earlier functions is bounded on the compact set. A finite family of
 functions continuous on a compact set has a common upper bound
-(`IsCompact.exists_forall_le_of_finite_continuousOn`).
+(`IsCompact.exists_forall_le_of_finite_continuousOn`). Likewise, if `f, g : α → ℝ` are continuous
+on a compact set `S` with `f ≥ 0` on `S` and `g > 0` on `{x ∈ S | f x = 0}`, then `f + t * g ≥ 0`
+on `S` for some `t > 0` (`IsCompact.exists_pos_add_mul_nonneg_of_continuousOn`).
 -/
 
 public section
@@ -101,3 +106,45 @@ theorem IsCompact.exists_forall_le_of_finite_continuousOn {X ι α : Type*} [Top
     ∃ M, ∀ x ∈ K, ∀ i, f i x ≤ M := by
   obtain ⟨M, hM⟩ := (isCompact_iUnion fun i ↦ hK.image_of_continuousOn (hf i)).bddAbove
   exact ⟨M, fun x hx i ↦ hM (mem_iUnion.2 ⟨i, mem_image_of_mem (f i) hx⟩)⟩
+
+/-- If `f, g : α → ℝ` are continuous on a compact set `S`, `f ≥ 0` on `S`, and `g > 0` wherever
+`f = 0` on `S`, then `f + t * g ≥ 0` on `S` for some `t > 0`. -/
+theorem IsCompact.exists_pos_add_mul_nonneg_of_continuousOn {α : Type*} [TopologicalSpace α]
+    {S : Set α} (hS : IsCompact S) {f g : α → ℝ} (hf : ContinuousOn f S) (hg : ContinuousOn g S)
+    (hf₀ : ∀ a ∈ S, 0 ≤ f a) (hg₀ : ∀ a ∈ S, f a = 0 → 0 < g a) :
+    ∃ t : ℝ, 0 < t ∧ ∀ a ∈ S, 0 ≤ f a + t * g a := by
+  classical
+  have hlocal : ∀ x ∈ S, ∃ U ∈ 𝓝 x, ∃ t : ℝ, 0 < t ∧ ∀ y ∈ U ∩ S, 0 ≤ f y + t * g y := by
+    intro x hx
+    rcases (hf₀ x hx).eq_or_lt with hfx | hfx
+    · obtain ⟨U, hU, hpos⟩ := mem_nhdsWithin_iff_exists_mem_nhds_inter.mp
+        ((hg x hx).eventually (isOpen_Ioi.mem_nhds (hg₀ x hx hfx.symm)))
+      refine ⟨U, hU, 1, one_pos, fun y hy ↦ ?_⟩
+      have hgy : 0 < g y := hpos hy
+      linarith [hf₀ y hy.2]
+    · have ht_exists : ∃ t : ℝ, 0 < t ∧ 0 < f x + t * g x := by
+        rcases le_total 0 (g x) with hgx | hgx
+        · exact ⟨1, one_pos, by linarith⟩
+        · have hden : 0 < 1 - g x := by linarith
+          refine ⟨f x / (2 * (1 - g x)), by positivity, ?_⟩
+          have hmul : f x / (2 * (1 - g x)) * (1 - g x) = f x / 2 := by
+            rw [div_mul_eq_mul_div, mul_div_mul_right _ _ hden.ne']
+          nlinarith [show 0 < f x / (2 * (1 - g x)) by positivity]
+      obtain ⟨t, ht, hpos⟩ := ht_exists
+      have hcont : ContinuousWithinAt (fun y ↦ f y + t * g y) S x :=
+        (hf x hx).add (continuousWithinAt_const.mul (hg x hx))
+      obtain ⟨U, hU, hgt⟩ := mem_nhdsWithin_iff_exists_mem_nhds_inter.mp
+        (hcont.eventually (isOpen_Ioi.mem_nhds hpos))
+      exact ⟨U, hU, t, ht, fun y hy ↦ (hgt hy).le⟩
+  choose! U hU t htpos ht using hlocal
+  obtain ⟨T, hTS, hST⟩ := hS.elim_nhds_subcover U hU
+  rcases T.eq_empty_or_nonempty with rfl | hTne
+  · exact ⟨1, one_pos, fun a ha ↦ absurd (hST ha) (by simp)⟩
+  set t₀ := T.inf' hTne t
+  have ht₀ : 0 < t₀ := (Finset.lt_inf'_iff hTne).2 fun x hx ↦ htpos x (hTS x hx)
+  refine ⟨t₀, ht₀, fun a ha ↦ ?_⟩
+  obtain ⟨x, hxT, haU⟩ := mem_iUnion₂.1 (hST ha)
+  have hle : t₀ ≤ t x := Finset.inf'_le _ hxT
+  have htx : 0 ≤ f a + t x * g a := ht x (hTS x hxT) a ⟨haU, ha⟩
+  have hfa : 0 ≤ f a := hf₀ a ha
+  rcases le_total (g a) 0 with hga | hga <;> nlinarith

@@ -79,6 +79,8 @@ by vectors of that submodule does not change the product.
   of one of the subgroups.
 * `exteriorPower.map_smul_eq_pow_smul`: the map induced by `c • f` on the `n`th exterior power is
   `c ^ n` times the map induced by `f`.
+* `exteriorPower.map_smulRight`: for `2 ≤ n`, the map induced on `⋀ⁿ M` by a rank-one linear
+  map `x ↦ φ x • a` is zero.
 * `exteriorPower.ofEq_ιMulti`: the identification of exterior powers of equal degree renumbers the
   factors of an exterior product.
 * `Submodule.ιMulti_eq_zero_of_finrank_lt`: in a torsion-free exterior power over a domain, an
@@ -493,6 +495,16 @@ theorem exists_map_subtype_eq_of_directed {n : ℕ} {A : Type*} [CommGroup A] {�
   have hm : ⇑(c • f) ∘ m = fun i ↦ c • (f ∘ m) i := funext fun _ ↦ rfl
   simp only [LinearMap.compAlternatingMap_apply, map_apply_ιMulti, LinearMap.smul_apply, hm,
     AlternatingMap.map_smul_univ, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+
+/-- For `2 ≤ n`, the map induced on `⋀ⁿ M` by a rank-one linear map `x ↦ φ x • a` is zero. -/
+theorem map_smulRight {n : ℕ} (hn : 2 ≤ n) (φ : M →ₗ[R] R) (a : N) :
+    map n (φ.smulRight a) = 0 := by
+  apply linearMap_ext
+  ext m
+  simp only [LinearMap.compAlternatingMap_apply, map_apply_ιMulti, LinearMap.zero_apply,
+    Function.comp_def, LinearMap.smulRight_apply, AlternatingMap.map_smul_univ]
+  rw [(ιMulti R n).map_eq_zero_of_eq (fun _ ↦ a) (i := ⟨0, by omega⟩) (j := ⟨1, by omega⟩)
+    rfl (by simp), smul_zero]
 
 end Bijective
 

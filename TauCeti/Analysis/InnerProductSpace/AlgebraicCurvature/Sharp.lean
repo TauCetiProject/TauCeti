@@ -9,8 +9,14 @@ public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.ExteriorSquare
 public import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.Reaction.Basic
 public import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Bracket
+import Mathlib.Analysis.InnerProductSpace.Positive
+import TauCeti.Analysis.InnerProductSpace.CourantFischer
+import TauCeti.Analysis.InnerProductSpace.ExteriorPower.SymmetricProduct
 import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Trace
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
+import TauCeti.Analysis.InnerProductSpace.Spectrum
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
+import TauCeti.LinearAlgebra.ExteriorPower.Square
 
 /-!
 # The sharp product and the operator form of the curvature reaction
@@ -49,13 +55,22 @@ curvature operator `I`, the curvature operator of the unit sphere, this pins the
 
 ## Main results
 
+* `TauCeti.bivectorSharp_rankOne_self` and `TauCeti.bivectorSharp_rankOne`: the sharp product of
+  rank-one operators on `⋀² V`.
+* `TauCeti.inner_bivectorAd_ιMulti_comm` and `TauCeti.inner_bivectorAd_ιMulti_self_left`:
+  ad-invariance and orthogonality of the bivector Lie bracket.
 * `TauCeti.inner_bivectorSharp_ιMulti` and `TauCeti.inner_bivectorSharp_self_ιMulti`: the sharp
   product as a contraction in an orthonormal basis.
+* `TauCeti.inner_bivectorSharp_self_of_orthonormalBasis`: spectral expansion of `⟪R# ω, ω⟫` in an
+  orthonormal eigenbasis of `R`.
 * `TauCeti.FourTensor.IsBivectorSymmetric.inner_curvatureEndomorphism_mul_ιMulti`: the product of
   two bivector operators in coordinates.
 * `TauCeti.FourTensor.IsBivectorSymmetric.curvatureEndomorphism_reactionBilinear` and
   `TauCeti.FourTensor.IsBivectorSymmetric.curvatureEndomorphism_reactionTensor`:
   `Q(r, s) = R S + S R + 2 R # S` and `Q(r) = 2 (R² + R#)` on the operator side.
+* `LinearMap.IsSymmetric.inner_bivectorSharp_self_nonneg` and
+  `LinearMap.IsSymmetric.inner_bivectorSharp_twoNonneg_add_nonneg`: Hamilton's positivity and
+  null-eigenvector inequalities for `R#`.
 * `TauCeti.bivectorSharp_id_id`: `I# = (n - 2) I`.
 
 ## References
@@ -100,6 +115,14 @@ theorem bivectorSharp_comm (R S : Module.End ℝ (⋀[ℝ]^2 V)) :
 theorem bivectorSharp_self (R : Module.End ℝ (⋀[ℝ]^2 V)) :
     bivectorSharp R R = bivectorAd ∘ₗ map 2 R ∘ₗ LinearMap.adjoint bivectorAd := by
   rw [bivectorSharp_apply, symmMap₂_self]
+
+/-- Every rank-one operator `ξ ↦ ⟪β, ξ⟫ • α` on `⋀[ℝ]^2 V` has vanishing `#`-square. -/
+@[simp]
+theorem bivectorSharp_rankOne_self (α β : ⋀[ℝ]^2 V) :
+    bivectorSharp (InnerProductSpace.rankOne ℝ α β).toLinearMap
+        (InnerProductSpace.rankOne ℝ α β).toLinearMap = 0 := by
+  rw [bivectorSharp_self, InnerProductSpace.toLinearMap_rankOne,
+    exteriorPower.map_smulRight (by decide), LinearMap.zero_comp, LinearMap.comp_zero]
 
 /-- **`R#` in an orthonormal basis.** For every orthonormal basis `(eₚ)` of `V`,
 `⟪R# (u ∧ v), z ∧ w⟫ = ∑ₚ ∑_q (⟪R (u ∧ eₚ), z ∧ e_q⟫ ⟪R (v ∧ eₚ), w ∧ e_q⟫
@@ -206,6 +229,81 @@ theorem IsBivectorSymmetric.curvatureEndomorphism_reactionTensor {r : FourTensor
 
 end FourTensor
 
+/-- **Ad-invariance of the bivector Lie bracket**: `⟪[X, Y], Z⟫ = ⟪X, [Y, Z]⟫`. -/
+theorem inner_bivectorAd_ιMulti_comm (X Y Z : ⋀[ℝ]^2 V) :
+    ⟪bivectorAd (ιMulti ℝ 2 ![X, Y]), Z⟫ = ⟪X, bivectorAd (ιMulti ℝ 2 ![Y, Z])⟫ := by
+  refine mul_left_cancel₀ (by norm_num : (-2 : ℝ) ≠ 0) ?_
+  rw [← trace_twoVectorContraction_mul_twoVectorContraction,
+    ← trace_twoVectorContraction_mul_twoVectorContraction,
+    twoVectorContraction_bivectorAd_ιMulti, twoVectorContraction_bivectorAd_ιMulti,
+    LinearMap.trace_lie_mul_eq]
+
+/-- Every Lie bracket `[X, Y]` in `⋀[ℝ]^2 V` is orthogonal to `X`. -/
+@[simp]
+theorem inner_bivectorAd_ιMulti_self_left (X Y : ⋀[ℝ]^2 V) :
+    ⟪bivectorAd (ιMulti ℝ 2 ![X, Y]), X⟫ = 0 := by
+  have h : ⟪bivectorAd (ιMulti ℝ 2 ![X, Y]), X⟫ = -⟪bivectorAd (ιMulti ℝ 2 ![X, Y]), X⟫ := by
+    calc ⟪bivectorAd (ιMulti ℝ 2 ![X, Y]), X⟫
+        = ⟪X, bivectorAd (ιMulti ℝ 2 ![Y, X])⟫ := inner_bivectorAd_ιMulti_comm X Y X
+      _ = ⟪X, -bivectorAd (ιMulti ℝ 2 ![X, Y])⟫ := by
+        rw [ιMulti_two_swap X Y, map_neg]
+      _ = -⟪bivectorAd (ιMulti ℝ 2 ![X, Y]), X⟫ := by rw [inner_neg_right, real_inner_comm]
+  linarith
+
+/-- The sharp product of two rank-one self-adjoint operators `α ⊗ α` and `β ⊗ β` on `⋀[ℝ]^2 V`
+is `(1 / 2) • ([α, β] ⊗ [α, β])`. -/
+theorem bivectorSharp_rankOne (α β : ⋀[ℝ]^2 V) :
+    bivectorSharp (InnerProductSpace.rankOne ℝ α α).toLinearMap
+        (InnerProductSpace.rankOne ℝ β β).toLinearMap =
+      (1 / 2 : ℝ) •
+        (InnerProductSpace.rankOne ℝ (bivectorAd (ιMulti ℝ 2 ![α, β]))
+          (bivectorAd (ιMulti ℝ 2 ![α, β]))).toLinearMap := by
+  have hsymm :
+      symmMap₂ (InnerProductSpace.rankOne ℝ α α).toLinearMap
+          (InnerProductSpace.rankOne ℝ β β).toLinearMap =
+        (1 / 2 : ℝ) •
+          (InnerProductSpace.rankOne ℝ (ιMulti ℝ 2 ![α, β])
+            (ιMulti ℝ 2 ![α, β])).toLinearMap := by
+    refine linearMap_ext_inner_ιMulti_two fun a b u w ↦ ?_
+    simp only [inner_symmMap₂_ιMulti_two, LinearMap.smul_apply, real_inner_smul_left,
+      ContinuousLinearMap.coe_coe, InnerProductSpace.inner_left_rankOne_apply,
+      inner_ιMulti_two (E := ⋀[ℝ]^2 V)]
+    ring
+  refine LinearMap.ext fun ω ↦ ext_inner_right ℝ fun ω' ↦ ?_
+  rw [bivectorSharp_apply, LinearMap.comp_apply, LinearMap.comp_apply,
+    ← LinearMap.adjoint_inner_right, hsymm]
+  simp only [LinearMap.smul_apply, real_inner_smul_left, ContinuousLinearMap.coe_coe,
+    ← LinearMap.adjoint_inner_right, InnerProductSpace.inner_left_rankOne_apply,
+    LinearMap.adjoint_adjoint]
+
+/-- Spectral expansion of `⟪R# ω, ω⟫` in an orthonormal eigenbasis `(bᵢ)` of `R`. -/
+theorem inner_bivectorSharp_self_of_orthonormalBasis {ι : Type*} [Fintype ι]
+    (b : OrthonormalBasis ι ℝ (⋀[ℝ]^2 V)) (μ : ι → ℝ) {R : Module.End ℝ (⋀[ℝ]^2 V)}
+    (hR : ∀ i, R (b i) = μ i • b i) (ω : ⋀[ℝ]^2 V) :
+    ⟪bivectorSharp R R ω, ω⟫ =
+      (1 / 2 : ℝ) * ∑ i, ∑ j,
+        μ i * μ j * ⟪bivectorAd (ιMulti ℝ 2 ![b i, b j]), ω⟫ ^ 2 := by
+  classical
+  have hdecomp : R = ∑ i, μ i • (InnerProductSpace.rankOne ℝ (b i) (b i)).toLinearMap := by
+    refine b.toBasis.ext fun i ↦ ?_
+    simp only [OrthonormalBasis.coe_toBasis, hR i, LinearMap.sum_apply, LinearMap.smul_apply,
+      ContinuousLinearMap.coe_coe, InnerProductSpace.rankOne_apply, b.inner_eq_ite]
+    simp [Finset.sum_ite_eq']
+  conv_lhs => rw [hdecomp]
+  simp only [map_sum, LinearMap.sum_apply, map_smul, LinearMap.smul_apply, sum_inner,
+    real_inner_smul_left, Finset.mul_sum]
+  rw [← Finset.sum_comm (s := Finset.univ) (t := Finset.univ)]
+  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
+  by_cases hij : i = j
+  · subst hij
+    rw [bivectorSharp_rankOne_self, LinearMap.zero_apply, inner_zero_left, mul_zero,
+      ιMulti_two_self, map_zero, inner_zero_left]
+    ring
+  · rw [bivectorSharp_rankOne, LinearMap.smul_apply, real_inner_smul_left,
+      ContinuousLinearMap.coe_coe, InnerProductSpace.inner_left_rankOne_apply,
+      real_inner_comm ω]
+    ring
+
 /-- **The normalization `I# = (n - 2) I`**: on the identity curvature operator `I` of `⋀² V`, the
 curvature operator of the unit sphere, the sharp product is `(n - 2) I` with `n = dim V`. -/
 @[simp] theorem bivectorSharp_id_id :
@@ -219,3 +317,144 @@ curvature operator of the unit sphere, the sharp product is `(n - 2) I` with `n 
   linear_combination (norm := module) (-(2 : ℝ)⁻¹) • h
 
 end TauCeti
+
+namespace LinearMap.IsSymmetric
+
+open TauCeti exteriorPower
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+
+/-- **Hamilton's positivity of `R#`**: if a symmetric endomorphism `R` of `⋀[ℝ]^2 V` is
+positive semidefinite, then so is `R#`. -/
+theorem inner_bivectorSharp_self_nonneg {R : Module.End ℝ (⋀[ℝ]^2 V)} (hR : R.IsSymmetric)
+    (hpos : ∀ ω, 0 ≤ ⟪R ω, ω⟫) (ω : ⋀[ℝ]^2 V) :
+    0 ≤ ⟪bivectorSharp R R ω, ω⟫ := by
+  let b := hR.eigenvectorBasis rfl
+  let μ := hR.eigenvalues rfl
+  rw [inner_bivectorSharp_self_of_orthonormalBasis b μ (fun i ↦ hR.apply_eigenvectorBasis rfl i)]
+  refine mul_nonneg (by norm_num) (Finset.sum_nonneg fun i _ ↦ Finset.sum_nonneg fun j _ ↦ ?_)
+  have hμ (k) : 0 ≤ μ k := ((LinearMap.isPositive_iff R).2 ⟨hR, hpos⟩).nonneg_eigenvalues rfl k
+  exact mul_nonneg (mul_nonneg (hμ i) (hμ j)) (sq_nonneg _)
+
+/-- Given a `2`-nonnegative symmetric operator `R` on `⋀[ℝ]^2 V` with an orthonormal pair
+`(ω₁, ω₂)` satisfying `⟪R ω₁, ω₁⟫ + ⟪R ω₂, ω₂⟫ = 0` and a negative eigenvalue `μ i₀ < 0`,
+constructs an orthonormal eigenbasis `f` of `R` indexed by `Fin 2 ⊕ Fin m` with eigenvalues `ν`
+satisfying `ν (Sum.inl 0) + ν (Sum.inl 1) = 0`, `0 ≤ ν i` for all `i ≠ Sum.inl 0`, and
+`⟪R# ω₁, ω₁⟫ + ⟪R# ω₂, ω₂⟫ =
+  ⟪R# (f (Sum.inl 0)), f (Sum.inl 0)⟫ + ⟪R# (f (Sum.inl 1)), f (Sum.inl 1)⟫`. -/
+private theorem exists_adapted_basis_of_twoNonneg {n : ℕ}
+    (b : OrthonormalBasis (Fin n) ℝ (⋀[ℝ]^2 V)) (μ : Fin n → ℝ)
+    {R : Module.End ℝ (⋀[ℝ]^2 V)} (hR : R.IsSymmetric) (hRb : ∀ i, R (b i) = μ i • b i)
+    (h2 : ∀ ω₁ ω₂, Orthonormal ℝ ![ω₁, ω₂] → 0 ≤ ⟪R ω₁, ω₁⟫ + ⟪R ω₂, ω₂⟫)
+    {i₀ : Fin n} (hi₀ : μ i₀ < 0) {ω₁ ω₂ : ⋀[ℝ]^2 V} (hω : Orthonormal ℝ ![ω₁, ω₂])
+    (hzero : ⟪R ω₁, ω₁⟫ + ⟪R ω₂, ω₂⟫ = 0) :
+    ∃ (m : ℕ) (f : OrthonormalBasis (Fin 2 ⊕ Fin m) ℝ (⋀[ℝ]^2 V)) (ν : Fin 2 ⊕ Fin m → ℝ),
+      (∀ i, R (f i) = ν i • f i) ∧ ν (Sum.inl 0) + ν (Sum.inl 1) = 0 ∧
+      (∀ i, i ≠ Sum.inl 0 → 0 ≤ ν i) ∧
+      ⟪bivectorSharp R R ω₁, ω₁⟫ + ⟪bivectorSharp R R ω₂, ω₂⟫ =
+        ⟪bivectorSharp R R (f (Sum.inl 0)), f (Sum.inl 0)⟫ +
+          ⟪bivectorSharp R R (f (Sum.inl 1)), f (Sum.inl 1)⟫ := by
+  obtain ⟨c₁, c₂, hc, hrot₁, hrot₂⟩ :=
+    hR.exists_eigenvector_of_twoNonneg_add_eq_zero b μ hRb h2 hi₀ hω hzero
+  let u₁ : ⋀[ℝ]^2 V := c₁ • ω₁ + c₂ • ω₂
+  let u₂ : ⋀[ℝ]^2 V := (-c₂) • ω₁ + c₁ • ω₂
+  have hu : Orthonormal ℝ ![u₁, u₂] := hω.rotate_pair hc
+  have hRu₁ : R u₁ = μ i₀ • u₁ := by simp only [u₁, hrot₁, hRb]
+  obtain ⟨m, f, ν, hf_inl, -, hfR, hν_inl⟩ :=
+    hR.exists_orthonormalBasis_append_orthogonal hu (μ := ![μ i₀, -μ i₀])
+      (Fin.forall_fin_two.2 ⟨hRu₁, hrot₂⟩)
+  refine ⟨m, f, ν, hfR, by simp [hν_inl 0, hν_inl 1], fun i hi ↦ ?_, ?_⟩
+  · rcases i with i | k
+    · fin_cases i
+      · exact (hi rfl).elim
+      · simpa [hν_inl 1] using hi₀.le
+    · have hp : Orthonormal ℝ ![f (Sum.inl 0), f (Sum.inr k)] :=
+        f.orthonormal.pair Sum.inl_ne_inr
+      have h := h2 _ _ hp
+      rw [hfR, hfR, real_inner_smul_left, real_inner_smul_left, real_inner_self_eq_norm_sq,
+        real_inner_self_eq_norm_sq, f.orthonormal.1, f.orthonormal.1, one_pow, mul_one,
+        mul_one] at h
+      simp only [Matrix.cons_val_zero, hν_inl 0, RCLike.ofReal_real_eq_id, id_eq] at h
+      linarith
+  · rw [hf_inl 0, hf_inl 1]
+    exact ((bivectorSharp R R).sum_inner_rotate_eq hc ω₁ ω₂).symm
+
+/-- Cancellation in the adapted basis `(fᵢ)` for `R` with `ν a + ν b = 0` and `ν i ≥ 0`
+for `i ≠ a`. -/
+private theorem inner_bivectorSharp_self_add_of_adapted_basis {ι : Type*} [Fintype ι]
+    (f : OrthonormalBasis ι ℝ (⋀[ℝ]^2 V)) (ν : ι → ℝ)
+    {R : Module.End ℝ (⋀[ℝ]^2 V)} (hR : ∀ i, R (f i) = ν i • f i)
+    {a b : ι} (hab : a ≠ b) (hνab : ν a + ν b = 0) (hνpos : ∀ i, i ≠ a → 0 ≤ ν i) :
+    0 ≤ ⟪bivectorSharp R R (f a), f a⟫ + ⟪bivectorSharp R R (f b), f b⟫ := by
+  classical
+  rw [inner_bivectorSharp_self_of_orthonormalBasis f ν hR,
+    inner_bivectorSharp_self_of_orthonormalBasis f ν hR, ← mul_add, ← Finset.sum_add_distrib]
+  refine mul_nonneg (by norm_num) ?_
+  let c (i j : ι) : ℝ :=
+    ⟪bivectorAd (ιMulti ℝ 2 ![f i, f j]), f a⟫ ^ 2 +
+      ⟪bivectorAd (ιMulti ℝ 2 ![f i, f j]), f b⟫ ^ 2
+  have hterm (i j : ι) :
+      ν i * ν j * ⟪bivectorAd (ιMulti ℝ 2 ![f i, f j]), f a⟫ ^ 2 +
+          ν i * ν j * ⟪bivectorAd (ιMulti ℝ 2 ![f i, f j]), f b⟫ ^ 2 =
+        ν i * ν j * c i j := by simp only [c, mul_add]
+  simp_rw [← Finset.sum_add_distrib, hterm]
+  have hsymm_pair (j : ι) : c a j = c b j := by
+    simp only [c, inner_bivectorAd_ιMulti_self_left, zero_pow two_ne_zero, zero_add, add_zero]
+    have h1 : ⟪bivectorAd (ιMulti ℝ 2 ![f a, f j]), f b⟫ =
+        -⟪bivectorAd (ιMulti ℝ 2 ![f a, f b]), f j⟫ := by
+      rw [ιMulti_two_swap (f j) (f a), map_neg, inner_neg_left, inner_bivectorAd_ιMulti_comm,
+        real_inner_comm]
+    have h2' : ⟪bivectorAd (ιMulti ℝ 2 ![f b, f j]), f a⟫ =
+        ⟪bivectorAd (ιMulti ℝ 2 ![f a, f b]), f j⟫ := by
+      rw [ιMulti_two_swap (f j) (f b), map_neg, inner_neg_left, inner_bivectorAd_ιMulti_comm,
+        ιMulti_two_swap (f a) (f b), map_neg, inner_neg_right, neg_neg, real_inner_comm]
+    rw [h1, h2', neg_sq]
+  have hcol_cancel (j : ι) : ν a * ν j * c a j + ν b * ν j * c b j = 0 := by
+    rw [hsymm_pair j]; linear_combination (ν j * c b j) * hνab
+  have hrow_cancel (i : ι) : ν i * ν a * c i a + ν i * ν b * c i b = 0 := by
+    have hcij : c i a = c a i := by
+      simp only [c, ιMulti_two_swap (f i) (f a), map_neg, inner_neg_left, neg_sq]
+    have hcij' : c i b = c b i := by
+      simp only [c, ιMulti_two_swap (f i) (f b), map_neg, inner_neg_left, neg_sq]
+    rw [hcij, hcij', hsymm_pair i]; linear_combination (ν i * c b i) * hνab
+  have hb_mem : b ∈ Finset.univ.erase a := Finset.mem_erase.mpr ⟨hab.symm, Finset.mem_univ _⟩
+  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ a), ← Finset.add_sum_erase _ _ hb_mem]
+  have hsum_ab : (∑ j, ν a * ν j * c a j) + ∑ j, ν b * ν j * c b j = 0 := by
+    rw [← Finset.sum_add_distrib]; exact Finset.sum_eq_zero fun j _ ↦ hcol_cancel j
+  rw [← add_assoc, hsum_ab, zero_add]
+  refine Finset.sum_nonneg fun i hi ↦ ?_
+  have hia : i ≠ a := Finset.ne_of_mem_erase (Finset.mem_of_mem_erase hi)
+  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ a),
+    ← Finset.add_sum_erase _ _ hb_mem, ← add_assoc, hrow_cancel i, zero_add]
+  refine Finset.sum_nonneg fun j hj ↦ ?_
+  have hja : j ≠ a := Finset.ne_of_mem_erase (Finset.mem_of_mem_erase hj)
+  exact mul_nonneg (mul_nonneg (hνpos i hia) (hνpos j hja)) (by positivity)
+
+/-- **Hamilton's null-eigenvector inequality for `R#`**: if a symmetric endomorphism `R` of
+`⋀[ℝ]^2 V` is `2`-nonnegative (`⟪R ω₁, ω₁⟫ + ⟪R ω₂, ω₂⟫ ≥ 0` for all orthonormal pairs) and
+`ω₁, ω₂` is an orthonormal pair with `⟪R ω₁, ω₁⟫ + ⟪R ω₂, ω₂⟫ = 0`, then
+`⟪R# ω₁, ω₁⟫ + ⟪R# ω₂, ω₂⟫ ≥ 0`. -/
+theorem inner_bivectorSharp_twoNonneg_add_nonneg {R : Module.End ℝ (⋀[ℝ]^2 V)}
+    (hR : R.IsSymmetric)
+    (h2 : ∀ ω₁ ω₂, Orthonormal ℝ ![ω₁, ω₂] → 0 ≤ ⟪R ω₁, ω₁⟫ + ⟪R ω₂, ω₂⟫)
+    {ω₁ ω₂ : ⋀[ℝ]^2 V} (hω : Orthonormal ℝ ![ω₁, ω₂])
+    (hzero : ⟪R ω₁, ω₁⟫ + ⟪R ω₂, ω₂⟫ = 0) :
+    0 ≤ ⟪bivectorSharp R R ω₁, ω₁⟫ + ⟪bivectorSharp R R ω₂, ω₂⟫ := by
+  let b := hR.eigenvectorBasis rfl
+  let μ := hR.eigenvalues rfl
+  by_cases hneg : ∃ i₀, μ i₀ < 0
+  · obtain ⟨i₀, hi₀⟩ := hneg
+    obtain ⟨m, f, ν, hf, hνab, hνpos, heq⟩ := exists_adapted_basis_of_twoNonneg b μ hR
+      (fun i ↦ hR.apply_eigenvectorBasis rfl i) h2 hi₀ hω hzero
+    rw [heq]
+    exact inner_bivectorSharp_self_add_of_adapted_basis f ν hf (by simp) hνab hνpos
+  · push Not at hneg
+    have hpos : ∀ ω, 0 ≤ ⟪R ω, ω⟫ := fun ω ↦ by
+      have hre := hR.re_inner_apply_self_eq_sum_eigenvalues_mul_sq rfl ω
+      simp only [RCLike.re_to_real] at hre
+      rw [hre]
+      exact Finset.sum_nonneg fun i _ ↦ mul_nonneg (hneg i) (sq_nonneg _)
+    exact add_nonneg (hR.inner_bivectorSharp_self_nonneg hpos ω₁)
+      (hR.inner_bivectorSharp_self_nonneg hpos ω₂)
+
+end LinearMap.IsSymmetric
