@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Limits.Lattice
 public import Mathlib.Topology.Sheaves.KSheaf
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Colimit
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Total.Colimit
+public import TauCeti.Topology.Sheaves.CoverSystems
 import TauCeti.Topology.Sheaves.KSheaf.Gluing
 
 /-!
@@ -40,8 +41,6 @@ axiom is used.
 
 ## Main definitions
 
-* `TauCeti.Topology.FiniteCompactCover X`: finite indexed covers of `X` by compact sets, ordered
-  towards refinements.
 * `TauCeti.Topology.compactCoverCechCohomology X A n`: degree `n` Čech cohomology of K-presheaves on
   a compact Hausdorff space for finite compact covers.
 * `TauCeti.Topology.compactCoverCechHypercohomology X A n`: degree `n` Čech hypercohomology of
@@ -75,87 +74,6 @@ universe v v' u u'
 
 namespace TauCeti.Topology
 
-/-- A finite indexed cover of `X` by compact sets. The lifted index type lives in the universe of
-`X`, so the collection of all these covers is small in that same universe. Repetitions and empty
-members are allowed. A space with such a cover is compact. -/
-@[ext]
-structure FiniteCompactCover (X : Type u) [TopologicalSpace X] where
-  /-- The number of indexed members, possibly zero. -/
-  n : ℕ
-  /-- The indexed compact sets; different indices may name the same set. -/
-  compacts : ULift.{u} (Fin n) → Compacts X
-  /-- The members cover the whole space. -/
-  iUnion_eq_univ : ⋃ i, (compacts i : Set X) = Set.univ
-
-namespace FiniteCompactCover
-
-variable {X : Type u} [TopologicalSpace X]
-
-/-- The native family underlying a finite compact cover. -/
-@[simps]
-abbrev toFormalCoproduct (U : FiniteCompactCover X) : FormalCoproduct.{u} (Compacts X) :=
-  ⟨ULift (Fin U.n), U.compacts⟩
-
-/-- Finite compact covers are ordered towards finer covers, forgetting the refinement function. -/
-instance : Preorder (FiniteCompactCover X) where
-  le U V := Nonempty (V.toFormalCoproduct ⟶ U.toFormalCoproduct)
-  le_refl U := ⟨𝟙 _⟩
-  le_trans _ _ _ hUV hVW := ⟨hVW.some ≫ hUV.some⟩
-
-/-- Comparison of finite compact covers means existence of an actual refinement. -/
-theorem le_iff (U V : FiniteCompactCover X) :
-    U ≤ V ↔ Nonempty (V.toFormalCoproduct ⟶ U.toFormalCoproduct) := Iff.rfl
-
-/-- Any finite family of compact sets covering `X` can be enumerated by a lifted `Fin n`, preserving
-the entire indexed family up to a native formal-coproduct isomorphism. -/
-theorem exists_iso {ι : Type u} [Finite ι] (K : ι → Compacts X)
-    (hK : ⋃ i, (K i : Set X) = Set.univ) :
-    ∃ V : FiniteCompactCover X, Nonempty (V.toFormalCoproduct ≅ FormalCoproduct.mk ι K) := by
-  classical
-  let := Fintype.ofFinite ι
-  let e : ULift.{u} (Fin (Fintype.card ι)) ≃ ι := Equiv.ulift.trans (Fintype.equivFin ι).symm
-  refine ⟨⟨Fintype.card ι, fun i ↦ K (e i), ?_⟩,
-    ⟨FormalCoproduct.isoOfComponents e (fun _ ↦ Iso.refl _)⟩⟩
-  rw [← hK]
-  exact e.iSup_comp (g := fun i ↦ (K i : Set X))
-
-/-- The cover of a compact space by the single compact set `X`. -/
-instance [CompactSpace X] : Inhabited (FiniteCompactCover X) :=
-  ⟨⟨1, fun _ ↦ ⊤, by simp only [Compacts.coe_top]; exact Set.iUnion_const _⟩⟩
-
-/-- Any two finite compact covers of a Hausdorff space have a common refinement, by pairwise
-intersections. -/
-instance [T2Space X] : IsDirectedOrder (FiniteCompactCover X) where
-  directed U V := by
-    let W (i : ULift.{u} (Fin U.n) × ULift.{u} (Fin V.n)) := U.compacts i.1 ⊓ V.compacts i.2
-    have hW : ⋃ i, (W i : Set X) = Set.univ := by
-      simp only [W, Compacts.coe_inf, Set.iUnion_prod', ← Set.iUnion_inter_iUnion,
-        U.iUnion_eq_univ, V.iUnion_eq_univ, Set.univ_inter]
-    obtain ⟨T, ⟨e⟩⟩ := exists_iso W hW
-    exact ⟨T, ⟨e.hom ≫ ⟨Prod.fst, fun _ ↦ homOfLE inf_le_left⟩⟩,
-      ⟨e.hom ≫ ⟨Prod.snd, fun _ ↦ homOfLE inf_le_right⟩⟩⟩
-
-/-- On a compact Hausdorff space the finite compact covers form a nonempty directed preorder, hence
-a connected category. -/
-instance [CompactSpace X] [T2Space X] : IsConnected (FiniteCompactCover X) :=
-  IsFiltered.isConnected _
-
-/-- The empty indexed family is a compact cover of the empty space. -/
-def empty [IsEmpty X] : FiniteCompactCover X where
-  n := 0
-  compacts i := Fin.elim0 i.down
-  iUnion_eq_univ := Subsingleton.elim _ _
-
-@[simp]
-theorem empty_n [IsEmpty X] : (empty : FiniteCompactCover X).n = 0 := (rfl)
-
-/-- The empty cover refines every cover of the empty space, so it is a greatest element in the
-refinement preorder. -/
-theorem le_empty [IsEmpty X] (U : FiniteCompactCover X) : U ≤ empty :=
-  ⟨⟨fun i ↦ Fin.elim0 i.down, fun i ↦ Fin.elim0 i.down⟩⟩
-
-end FiniteCompactCover
-
 /-! ### Compact-cover Čech cohomology and hypercohomology -/
 
 section Cohomology
@@ -179,7 +97,7 @@ theorem isZero_compactCoverCechCohomology_obj_of_isEmpty [IsEmpty X] (n : ℕ)
     (F : (Compacts X)ᵒᵖ ⥤ A) : IsZero ((compactCoverCechCohomology X A n).obj F) :=
   TauCeti.CategoryTheory.isZero_cechCohomology_obj _ _ n
     (fun U ↦ ⟨FiniteCompactCover.empty, FiniteCompactCover.le_empty U,
-      inferInstanceAs (IsEmpty (ULift (Fin 0)))⟩) F
+      by simp only [FiniteCompactCover.empty_n]; infer_instance⟩) F
 
 variable [HasZeroObject A] [HasCoproducts.{0} A]
 
@@ -199,7 +117,7 @@ theorem isZero_compactCoverCechHypercohomology_obj_of_isEmpty [IsEmpty X] (n : �
     IsZero ((compactCoverCechHypercohomology X A n).obj F) :=
   TauCeti.CategoryTheory.isZero_cechHypercohomology_obj _ _ n
     (fun U ↦ ⟨FiniteCompactCover.empty, FiniteCompactCover.le_empty U,
-      inferInstanceAs (IsEmpty (ULift (Fin 0)))⟩) F
+      by simp only [FiniteCompactCover.empty_n]; infer_instance⟩) F
 
 end Cohomology
 
