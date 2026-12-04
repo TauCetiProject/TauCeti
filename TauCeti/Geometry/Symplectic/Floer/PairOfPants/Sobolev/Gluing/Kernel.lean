@@ -223,11 +223,11 @@ private theorem coprod_endPreglue_eq {q : Puncture} {R : ℝ}
   have hMξ : jetOperator 2 (volume.restrict thricePuncturedSphereReal) M ξ₁.val + ι₁ σ₁ = 0 := by
     simpa using hk₁
   rw [Lp.indicatorMultiplication_add_compl, endPreglue_apply q (contDiff_slowCutoff R)
-    (abs_slowCutoff_le_one R) hβ, ContinuousLinearMap.coprod_apply,
-    ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply, Submodule.coe_add,
-    coe_farEndTransfer, map_add, jetOperator_endTransfer q
-      (memLp_endTransferCoeff_endCutoff (V := V) q le_rfl) hM', endGluedStabilizer_apply,
-    map_add, eq_neg_of_add_eq_zero_right hMξ]
+    (abs_slowCutoff_le_one R) hβ]
+  simp only [ContinuousLinearMap.coprod_apply, ContinuousLinearMap.comp_apply,
+    Submodule.subtypeL_apply, coe_farEndTransfer, endGluedStabilizer_apply, map_add]
+  rw [jetOperator_endTransfer q (memLp_endTransferCoeff_endCutoff (V := V) q le_rfl) hM',
+    eq_neg_of_add_eq_zero_right hMξ]
   abel
 
 /-- **The error of the pregluing.** Let `(ξ₁, σ₁)` and `(ξ₂, σ₂)` lie in the kernels of the
@@ -345,8 +345,7 @@ private theorem norm_le_norm_endPreglue_add_fst {q : Puncture} {R : ℝ} (hR : 0
   have h1 : ‖ξ₁‖ ≤ ‖Lp.indicatorMultiplication ℝ 2 hb f‖ +
       ‖Lp.indicatorMultiplication ℝ 2 hb.compl f‖ := by
     rw [← Submodule.norm_coe ξ₁, ← hf_def]
-    exact (congrArg norm (Lp.indicatorMultiplication_add_compl (𝕜 := ℝ) hb f).symm).trans_le
-      (norm_add_le _ _)
+    exact Lp.norm_le_norm_indicatorMultiplication_add_compl hb f
   have hfg : ‖f + g‖ = ‖ξ₁ + farEndTransfer q y‖ := by
     rw [hf_def, hg_def, ← Submodule.coe_add, Submodule.norm_coe]
   rw [hcompl] at h1
@@ -536,8 +535,7 @@ private theorem norm_le_of_norm_endPreglue_le {q : Puncture} {R X θ : ℝ} (hR 
         (measurableSet_lt measurable_fst measurable_const).compl
           ((k₂.1 : CylinderSobolev.H1 V) : Lp (V × V × V) 2 stripMeasure)‖ := by
     rw [← Submodule.norm_coe k₂.1]
-    exact (congrArg norm (Lp.indicatorMultiplication_add_compl (𝕜 := ℝ)
-      (measurableSet_lt measurable_fst measurable_const) _).symm).trans_le (norm_add_le _ _)
+    exact Lp.norm_le_norm_indicatorMultiplication_add_compl _ _
   have hX : 0 ≤ X := (norm_nonneg _).trans hP
   have hθN : 0 ≤ θ * ‖(k₁, k₂)‖ := (norm_nonneg _).trans ht₁
   refine norm_prod_le_iff.2 ⟨norm_prod_le_iff.2 ⟨?_, ?_⟩, norm_prod_le_iff.2 ⟨?_, ?_⟩⟩ <;>
@@ -623,11 +621,7 @@ private theorem eq_zero_of_endPreglue_eq {q : Puncture} {R L δ ε Bd B' τ T θ
     ((ht₁ (R / 2) le_rfl k₁ hk₁).trans (mul_le_mul_of_nonneg_left hN₁ hθ))
     ((ht₁ (R + 1) (by linarith) k₁ hk₁).trans (mul_le_mul_of_nonneg_left hN₁ hθ))
     ((ht₂ k₂ hk₂).trans (mul_le_mul_of_nonneg_left hN₂ hθ))
-  have hN0 : Nk ≤ 0 := by
-    have h' : Nk ≤ (2 * ‖Q‖ * e + 3 * θ) * Nk := by linarith [key]
-    by_contra hpos
-    exact absurd (lt_of_le_of_lt h' (mul_lt_of_lt_one_left (lt_of_not_ge hpos) hsmall))
-      (lt_irrefl _)
+  have hN0 : Nk ≤ 0 := by nlinarith [key, hsmall]
   exact ⟨norm_le_zero_iff.1 (hN₁.trans hN0), norm_le_zero_iff.1 (hN₂.trans hN0)⟩
 
 /-- The arithmetic of the injectivity of the gluing map: with `θ = 1 / (64 (C' + 1) (Bd + 1))`,

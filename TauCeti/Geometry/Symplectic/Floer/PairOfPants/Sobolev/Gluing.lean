@@ -223,7 +223,6 @@ neck cutoff `TauCeti.neckCutoff (2 / R)` shifted by `R`: it is `0` below `R / 2`
 (`TauCeti.Floer.slowCutoff_eventuallyEq_one`), with slope `O(1 / R)`
 (`TauCeti.Floer.abs_deriv_slowCutoff_le`). It cuts off the translated cylinder section that is
 transferred to the end. -/
-@[expose]
 def slowCutoff (R : ℝ) : ℝ → ℝ :=
   fun s ↦ neckCutoff (2 / R) (s - R)
 
@@ -391,32 +390,6 @@ private theorem norm_endSplice_le {q : Puncture} {R : ℝ} {M' : ℝ × ℝ → 
   · nlinarith [(norm_fst_le (Q₁ η)).trans hξ]
   · nlinarith [norm_nonneg η]
   · nlinarith [norm_nonneg η]
-
-/-- If `M'` is within `δ` of `M` almost everywhere on a measurable set `A`, the part on `A` of
-`D_{M'} f - D_M f` has norm at most `δ` times the part of `f` on `A`. -/
-theorem norm_indicatorMultiplication_jetOperator_sub_le {A : Set (ℝ × ℝ)} (hA : MeasurableSet A)
-    {δ : ℝ} {M M' : ℝ × ℝ → V × V × V →L[ℝ] W}
-    (hM : MemLp M ∞ (volume.restrict thricePuncturedSphereReal))
-    (hM' : MemLp M' ∞ (volume.restrict thricePuncturedSphereReal))
-    (hMM' : ∀ᵐ z ∂(volume.restrict thricePuncturedSphereReal), z ∈ A → ‖M' z - M z‖ ≤ δ)
-    (f : Lp (V × V × V) 2 (volume.restrict thricePuncturedSphereReal)) :
-    ‖Lp.indicatorMultiplication ℝ 2 hA
-        (jetOperator 2 (volume.restrict thricePuncturedSphereReal) M' f -
-          jetOperator 2 (volume.restrict thricePuncturedSphereReal) M f)‖ ≤
-      δ * ‖Lp.indicatorMultiplication ℝ 2 hA f‖ := by
-  refine Lp.norm_le_mul_norm_of_ae_le_mul ?_
-  filter_upwards [Lp.indicatorMultiplication_ae (𝕜 := ℝ) hA
-      (jetOperator 2 (volume.restrict thricePuncturedSphereReal) M' f -
-        jetOperator 2 (volume.restrict thricePuncturedSphereReal) M f),
-    Lp.indicatorMultiplication_ae (𝕜 := ℝ) hA f,
-    Lp.coeFn_sub (jetOperator 2 (volume.restrict thricePuncturedSphereReal) M' f)
-      (jetOperator 2 (volume.restrict thricePuncturedSphereReal) M f),
-    coeFn_jetOperator hM' f, coeFn_jetOperator hM f, hMM'] with z h₁ h₂ h₃ h₄ h₅ h₆
-  rw [h₁, h₂]
-  by_cases hz : z ∈ A
-  · rw [indicator_of_mem hz, indicator_of_mem hz, h₃, Pi.sub_apply, h₄, h₅, ← sub_apply]
-    exact ((M' z - M z).le_opNorm _).trans (mul_le_mul_of_nonneg_right (h₆ hz) (norm_nonneg _))
-  · simp [indicator_of_notMem hz]
 
 /-- If `M'` is within `δ` of `M` almost everywhere below the height `R` of the end `q`, the part
 below `R` of `D_M f - D_{M'} f` has norm at most `δ ‖f‖`. -/
