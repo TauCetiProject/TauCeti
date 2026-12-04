@@ -7,8 +7,8 @@ module
 
 public import Mathlib.RingTheory.Flat.TorsionFree
 public import Mathlib.RingTheory.Localization.Defs
+import TauCeti.Algebra.Module.LocalizedModule.BaseChange
 import TauCeti.Algebra.Module.Torsion.IsomorphismCriterion
-import TauCeti.RingTheory.Localization.Module.TensorProduct
 
 /-!
 # Recovering an isomorphism from its reduction and its localization
@@ -64,7 +64,8 @@ theorem bijective_of_injective_lTensor_quotient_of_bijective_lTensor_away
     (hM : IsSMulRegular M π) (hN : IsSMulRegular N π)
     (h₀ : Injective (f.lTensor (R ⧸ Ideal.span {π}))) (h₁ : Bijective (f.lTensor A)) :
     Bijective f := by
-  rw [← IsLocalizedModule.map_tensorProductMk_eq_lTensor (.powers π)] at h₁
+  rw [← baseChange_eq_lTensor, ← coe_restrictScalars R,
+    IsLocalization.restrictScalars_baseChange_eq_map (.powers π) A f] at h₁
   refine (TauCeti.bijective_iff_injective_quotSMulTop_map _ _ hM hN h₁).2 ?_
   -- Reduction modulo `π` is `f.lTensor (R ⧸ (π))` up to the isomorphisms `equivQuotTensor`.
   have h := congr(⇑$(QuotSMulTop.equivQuotTensor_naturality π f))
