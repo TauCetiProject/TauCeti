@@ -111,11 +111,17 @@ theorem arithmeticRank_radical : I.radical.arithmeticRank = I.arithmeticRank :=
 
 /-- An ideal has arithmetic rank zero exactly when it consists of nilpotent elements. -/
 theorem arithmeticRank_eq_zero_iff : I.arithmeticRank = 0 ↔ I ≤ nilradical R := by
-  have : I ≤ nilradical R ↔ (span (∅ : Set R)).radical = I.radical := by
-    rw [span_empty, ← zero_eq_bot, ← nilradical]
-    exact ⟨fun h ↦ le_antisymm (radical_mono bot_le) (radical_le_radical_iff.mpr h),
-      fun h ↦ le_radical.trans h.ge⟩
-  simp [arithmeticRank, this]
+  -- A set of zero elements is empty and generates `⊥`, whose radical is the nilradical.
+  have hnil : (⊥ : Ideal R).radical = nilradical R := by
+    ext x
+    rw [mem_nilradical, mem_radical_iff, IsNilpotent]
+    simp only [Submodule.mem_bot]
+  have : (⊥ : Ideal R).radical = I.radical ↔ I ≤ (⊥ : Ideal R).radical :=
+    ⟨fun h ↦ le_radical.trans h.ge,
+      fun h ↦ le_antisymm (radical_mono bot_le) (radical_le_radical_iff.mpr h)⟩
+  rw [arithmeticRank, ENat.iInf_eq_zero, ← hnil, ← this]
+  simp only [Subtype.exists, Nat.cast_eq_zero, Finset.card_eq_zero, exists_prop, exists_eq_right,
+    Finset.coe_empty, span_empty]
 
 @[simp]
 theorem arithmeticRank_bot : (⊥ : Ideal R).arithmeticRank = 0 :=

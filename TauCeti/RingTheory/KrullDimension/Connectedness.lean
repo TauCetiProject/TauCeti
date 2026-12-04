@@ -139,11 +139,19 @@ theorem ringConnectednessDim_le_of_not_isConnected (hM : (minimalPrimes R).Finit
         (Ideal.Quotient.factor_surjective (SetLike.coe_subset_coe.mp hJ))))
   -- Split the minimal primes according to the side of the disconnection their generic points
   -- lie on, which is the side their components meet.
-  simp only [IsPreconnected, not_forall, Set.not_nonempty_iff_eq_empty] at hJ
-  obtain ⟨u, v, hu, hv, hcover, ⟨x, hxs, hxu⟩, ⟨y, hys, hyv⟩, huv⟩ := hJ
+  rw [isPreconnected_iff_subset_of_disjoint] at hJ
+  simp only [not_forall, not_or] at hJ
+  obtain ⟨u, v, hu, hv, hcover, huv, hsu, hsv⟩ := hJ
+  obtain ⟨x, hxs, hxv⟩ := Set.not_subset.mp hsv
+  obtain ⟨y, hys, hyu⟩ := Set.not_subset.mp hsu
+  have hxu : x ∈ u := (hcover hxs).resolve_right hxv
+  have hyv : y ∈ v := (hcover hys).resolve_left hyu
   have hs : IsOpen (zeroLocus (J : Set R))ᶜ := (isClosed_zeroLocus _).isOpen_compl
   set W := (zeroLocus (J : Set R))ᶜ ∩ u
   have hW : IsOpen W := hs.inter hu
+  -- The two sides of the disconnection do not meet.
+  have hWv : ∀ w ∈ W, w ∉ v := fun w hw hwv ↦
+    Set.eq_empty_iff_forall_notMem.mp huv w ⟨hw.1, hw.2, hwv⟩
   set C := asIdeal '' {z | z.asIdeal ∈ minimalPrimes R ∧ z ∈ W}
   have hC : C ⊆ minimalPrimes R := by rintro _ ⟨z, hz, rfl⟩; exact hz.1
   refine (ringConnectednessDim_le_ringKrullDim_quotient hC ?_ ?_).trans
@@ -154,7 +162,7 @@ theorem ringConnectednessDim_le_of_not_isConnected (hM : (minimalPrimes R).Finit
     refine ⟨w.asIdeal, hw, ?_⟩
     rintro ⟨w', ⟨-, hw'W⟩, hw'⟩
     rw [PrimeSpectrum.ext hw'] at hw'W
-    exact Set.notMem_empty w (huv.subset ⟨hwW.1, hw'W.2, hwW.2⟩)
+    exact hWv w hw'W hwW.2
   -- The two unions of components meet only inside `V(J)`.
   rw [← zeroLocus_subset_zeroLocus_iff, zeroLocus_sup]
   rintro z ⟨hzC, hzC'⟩
@@ -167,7 +175,7 @@ theorem ringConnectednessDim_le_of_not_isConnected (hM : (minimalPrimes R).Finit
     have hq : q ⤳ z := (le_iff_specializes q z).mp hQz
     exact hQC ⟨q, ⟨hQ, hq.mem_open hs hzs, hq.mem_open hu hzu⟩, rfl⟩
   · have hpv : p ∈ v := ((le_iff_specializes p z).mp hpz).mem_open hv hzv
-    exact Set.notMem_empty p (huv.subset ⟨hpW.1, hpW.2, hpv⟩)
+    exact hWv p hpW hpv
 
 /-- **The closed-disconnector description of the connectedness dimension.** If `R` has finitely
 many minimal primes, its connectedness dimension is the least dimension of a closed subset
@@ -213,17 +221,9 @@ theorem one_le_ringConnectednessDim_iff [IsLocalRing R] (hM : (minimalPrimes R).
     exact absurd this (by norm_num)
   -- A closed subset of dimension zero lies in the closed point, so its complement contains the
   -- punctured spectrum and lies in its closure.
-  rw [not_le] at hlt
-  have hJm : ∀ x ∈ zeroLocus (J : Set R), x = IsLocalRing.closedPoint R := by
-    intro x hx
-    refine PrimeSpectrum.ext (by_contra fun hne ↦ hlt.not_ge ?_)
-    have hlt' : x.asIdeal < IsLocalRing.maximalIdeal R :=
-      lt_of_le_of_ne (IsLocalRing.le_maximalIdeal x.isPrime.ne_top) hne
-    have := (ringKrullDim_quotient_add_one_le_of_lt hlt').trans
-      (ringKrullDim_le_of_surjective _ (Ideal.Quotient.factor_surjective
-        ((mem_zeroLocus _ _).mp hx)))
-    rwa [hdim, zero_add] at this
-  refine hc.subset_closure (fun x hx hxJ ↦ hx (hJm x hxJ)) fun x _ ↦ ?_
+  have hJm := zeroLocus_subset_singleton_closedPoint_of_ringKrullDim_quotient_lt_one
+    (not_le.mp hlt)
+  refine hc.subset_closure (fun x hx hxJ ↦ hx (hJm hxJ)) fun x _ ↦ ?_
   by_cases hx : x = IsLocalRing.closedPoint R
   · obtain ⟨y, hy⟩ := hc.nonempty
     exact hx ▸ closure_mono (Set.singleton_subset_iff.mpr hy)

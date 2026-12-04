@@ -198,6 +198,22 @@ theorem ringKrullDim_quotient_add_one_le_of_lt {p q : Ideal R} [p.IsPrime] (h : 
   · rwa [ne_eq, Ideal.Quotient.eq_zero_iff_mem]
   · rwa [Ideal.Quotient.factor_mk, Ideal.Quotient.eq_zero_iff_mem]
 
+/-- In a local ring, a closed subset `V(J)` of `Spec R` of dimension less than one lies in the
+closed point: a prime of `V(J)` strictly below the maximal ideal would start a chain of length one
+in `V(J)`. -/
+theorem zeroLocus_subset_singleton_closedPoint_of_ringKrullDim_quotient_lt_one [IsLocalRing R]
+    {J : Ideal R} (h : ringKrullDim (R ⧸ J) < 1) :
+    PrimeSpectrum.zeroLocus (J : Set R) ⊆ {IsLocalRing.closedPoint R} := by
+  intro x hx
+  rw [Set.mem_singleton_iff]
+  refine PrimeSpectrum.ext (by_contra fun hne ↦ h.not_ge ?_)
+  have hlt : x.asIdeal < IsLocalRing.maximalIdeal R :=
+    lt_of_le_of_ne (IsLocalRing.le_maximalIdeal x.isPrime.ne_top) hne
+  exact (le_add_of_nonneg_left ringKrullDim_nonneg_of_nontrivial).trans
+    ((ringKrullDim_quotient_add_one_le_of_lt hlt).trans
+      (ringKrullDim_le_of_surjective _ (Ideal.Quotient.factor_surjective
+        ((PrimeSpectrum.mem_zeroLocus _ _).mp hx))))
+
 end TauCeti
 
 namespace Ideal
