@@ -212,11 +212,9 @@ theorem cocycles₁_map_mul (f : cocycles₁ A) (g h : G) : f (g * h) = A.ρ g (
 /-- Conjugating the argument of a one-cocycle by `k` and then acting by `k` adds
 `ρ m (f k) - f k` to the value at `m`: `ρ k (f (k⁻¹ * m * k)) = ρ m (f k) - f k + f m`. -/
 theorem cocycles₁_map_inv_mul_mul (f : cocycles₁ A) (k m : G) :
-    A.ρ k (f (k⁻¹ * m * k)) = A.ρ m (f k) - f k + f m := by
-  have h := cocycles₁_map_mul f k (k⁻¹ * m * k)
-  rw [show k * (k⁻¹ * m * k) = m * k by group, cocycles₁_map_mul] at h
-  rw [sub_add_eq_add_sub, eq_sub_iff_add_eq]
-  exact h.symm
+    A.ρ k (f (k⁻¹ * m * k)) = A.ρ m (f k) - f k + f m :=
+  letI : SMul G A := ⟨fun g a ↦ A.ρ g a⟩
+  smul_apply_inv_mul_mul_of_isCocycle₁ (cocycles₁_map_mul f) k m
 
 /-- The value of a one-cocycle at an inverse, `f g⁻¹ = -ρ g⁻¹ (f g)`. -/
 theorem cocycles₁_apply_inv (f : cocycles₁ A) (g : G) : f g⁻¹ = -A.ρ g⁻¹ (f g) := by
