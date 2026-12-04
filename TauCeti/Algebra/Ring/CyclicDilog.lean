@@ -10,20 +10,21 @@ public import Mathlib.Algebra.Polynomial.Eval.Defs
 /-!
 # The integral cyclic dilogarithm
 
-`cyclicDilogPolynomial` and `cyclicDilog` are finite products over a commutative ring;
-no root-of-unity or invertibility assumptions are needed. Their compatibility with coefficient
-maps (`cyclicDilogPolynomial_map`, `RingHom.map_cyclicDilog`) and evaluation
-(`cyclicDilogPolynomial_eval`) uses the finite-product laws for ring homomorphisms.
-
-For the cyclic dilogarithm, see Calegari–Garoufalidis–Zagier,
+At a primitive `n`-th root of unity `ζ`, `cyclicDilog n ζ x` is the cyclic dilogarithm
+`D_ζ(x) = ∏ k ∈ Finset.range n, (1 - ζ ^ k * x) ^ k` of Calegari–Garoufalidis–Zagier,
 *Bloch groups, algebraic K-theory, units, and Nahm’s conjecture*, §2.2 (arXiv v3).
+It enters the Kashaev–Mangazeev–Stroganov identity and the study of finite regulators.
+
+The product and its polynomial form `cyclicDilogPolynomial` are defined for arbitrary `ζ`
+in a commutative ring. They commute with coefficient maps (`map_cyclicDilog` and
+`Polynomial.map_cyclicDilogPolynomial`) and evaluation (`Polynomial.eval_cyclicDilogPolynomial`).
 -/
 
 public section
 
 open scoped BigOperators
 
-namespace TauCeti.Habiro
+namespace TauCeti
 
 open Polynomial
 
@@ -44,33 +45,54 @@ theorem cyclicDilogPolynomial_eq_prod (n : ℕ) (ζ : R) :
     cyclicDilogPolynomial n ζ = ∏ k ∈ Finset.range n, (1 - C (ζ ^ k) * X) ^ k := by
   rfl
 
+/-- At index zero, `cyclicDilogPolynomial` is the empty product. -/
 @[simp] theorem cyclicDilogPolynomial_zero (ζ : R) : cyclicDilogPolynomial 0 ζ = 1 := by
   simp only [cyclicDilogPolynomial_eq_prod, Finset.range_zero, Finset.prod_empty]
+
+/-- Increasing the index appends the factor `(1 - C (ζ ^ n) * X) ^ n`. -/
+theorem cyclicDilogPolynomial_succ (n : ℕ) (ζ : R) :
+    cyclicDilogPolynomial (n + 1) ζ = cyclicDilogPolynomial n ζ * (1 - C (ζ ^ n) * X) ^ n := by
+  simp only [cyclicDilogPolynomial_eq_prod, Finset.prod_range_succ]
+
+/-- At index one, the only factor in `cyclicDilogPolynomial` has exponent zero. -/
+@[simp] theorem cyclicDilogPolynomial_one (ζ : R) : cyclicDilogPolynomial 1 ζ = 1 := by
+  simp only [cyclicDilogPolynomial_succ, cyclicDilogPolynomial_zero, pow_zero, mul_one]
 
 /-- The factors of `cyclicDilog` are `(1 - ζ ^ k * x) ^ k` for `k < n`. -/
 theorem cyclicDilog_eq_prod (n : ℕ) (ζ x : R) :
     cyclicDilog n ζ x = ∏ k ∈ Finset.range n, (1 - ζ ^ k * x) ^ k := by
   rfl
 
+/-- At index zero, `cyclicDilog` is the empty product. -/
 @[simp] theorem cyclicDilog_zero (ζ x : R) : cyclicDilog 0 ζ x = 1 := by
   simp only [cyclicDilog_eq_prod, Finset.range_zero, Finset.prod_empty]
 
+/-- Increasing the index appends the factor `(1 - ζ ^ n * x) ^ n`. -/
+theorem cyclicDilog_succ (n : ℕ) (ζ x : R) :
+    cyclicDilog (n + 1) ζ x = cyclicDilog n ζ x * (1 - ζ ^ n * x) ^ n := by
+  simp only [cyclicDilog_eq_prod, Finset.prod_range_succ]
+
+/-- At index one, the only factor in `cyclicDilog` has exponent zero. -/
+@[simp] theorem cyclicDilog_one (ζ x : R) : cyclicDilog 1 ζ x = 1 := by
+  simp only [cyclicDilog_succ, cyclicDilog_zero, pow_zero, mul_one]
+
 /-- Mapping the coefficients of `cyclicDilogPolynomial` sends the parameter `ζ` to `f ζ`. -/
-@[simp] theorem cyclicDilogPolynomial_map {S : Type*} [CommRing S] (f : R →+* S) (n : ℕ)
-    (ζ : R) :
+@[simp] theorem _root_.Polynomial.map_cyclicDilogPolynomial {S : Type*} [CommRing S]
+    (f : R →+* S) (n : ℕ) (ζ : R) :
     (cyclicDilogPolynomial n ζ).map f = cyclicDilogPolynomial n (f ζ) := by
   simp only [cyclicDilogPolynomial_eq_prod, Polynomial.map_prod, Polynomial.map_pow,
     Polynomial.map_sub, Polynomial.map_one, Polynomial.map_mul, map_C, map_pow, map_X]
 
 /-- A ring homomorphism sends `cyclicDilog` to the product with both arguments mapped. -/
-@[simp] theorem RingHom.map_cyclicDilog {S : Type*} [CommRing S] (f : R →+* S) (n : ℕ) (ζ x : R) :
+@[simp] theorem _root_.map_cyclicDilog {S F : Type*} [CommRing S] [FunLike F R S]
+    [RingHomClass F R S] (f : F) (n : ℕ) (ζ x : R) :
     f (cyclicDilog n ζ x) = cyclicDilog n (f ζ) (f x) := by
   simp only [cyclicDilog_eq_prod, map_prod, map_pow, map_sub, map_one, map_mul]
 
 /-- Evaluating `cyclicDilogPolynomial` at `x` gives the finite product `cyclicDilog`. -/
-@[simp] theorem cyclicDilogPolynomial_eval (n : ℕ) (ζ x : R) :
+@[simp] theorem _root_.Polynomial.eval_cyclicDilogPolynomial (n : ℕ) (ζ x : R) :
     (cyclicDilogPolynomial n ζ).eval x = cyclicDilog n ζ x := by
   simp only [cyclicDilogPolynomial_eq_prod, cyclicDilog_eq_prod, eval_prod, eval_pow, eval_sub,
     eval_one, eval_mul, eval_C, eval_X]
 
-end TauCeti.Habiro
+end TauCeti
