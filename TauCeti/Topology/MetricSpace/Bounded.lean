@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.MetricSpace.Bounded
-public import Mathlib.Topology.Instances.ENNReal.Lemmas
 
 /-!
 # Bounded sets in metric spaces: diameters and balls far away
@@ -30,8 +29,8 @@ In a proper pseudometric space, closed balls are compact and hence totally bound
 function whose distance from a base point is uniformly bounded has totally bounded range
 (`Metric.totallyBounded_range_of_dist_le`).
 
-The oscillation of a real function continuous on a nonempty closed interval is attained by two
-points of that interval (`ContinuousOn.exists_mem_Icc_ediam_image_eq`).
+A nonempty compact set attains its extended diameter at two of its points
+(`IsCompact.exists_mem_ediam_eq_edist`).
 -/
 
 public section
@@ -91,19 +90,12 @@ theorem Bornology.IsBounded.isCompact_frontier {X : Type*} [PseudoMetricSpace X]
     {s : Set X} (hs : Bornology.IsBounded s) : IsCompact (frontier s) :=
   hs.isCompact_closure.of_isClosed_subset isClosed_frontier frontier_subset_closure
 
-open Set in
-/-- The oscillation `Metric.ediam (F '' Icc c d)` of a function continuous on `[c, d]` is
-attained: it is `dist (F s) (F t)` for two points `s, t` of `[c, d]`. -/
-theorem ContinuousOn.exists_mem_Icc_ediam_image_eq {F : ℝ → ℝ} {c d : ℝ}
-    (hF : ContinuousOn F (Icc c d)) (hcd : c ≤ d) :
-    ∃ s ∈ Icc c d, ∃ t ∈ Icc c d,
-      Metric.ediam (F '' Icc c d) = ENNReal.ofReal (dist (F s) (F t)) := by
-  have hK : IsCompact (F '' Icc c d) := isCompact_Icc.image_of_continuousOn hF
-  have hne : (F '' Icc c d).Nonempty := (nonempty_Icc.2 hcd).image F
-  obtain ⟨s, hs, hs'⟩ := hK.sSup_mem hne
-  obtain ⟨t, ht, ht'⟩ := hK.sInf_mem hne
-  refine ⟨s, hs, t, ht, ?_⟩
-  have hle : sInf (F '' Icc c d) ≤ sSup (F '' Icc c d) :=
-    (csInf_le hK.bddBelow (mem_image_of_mem F hs)).trans
-      (le_csSup hK.bddAbove (mem_image_of_mem F hs))
-  rw [Real.ediam_eq hK.isBounded, Real.dist_eq, hs', ht', abs_of_nonneg (sub_nonneg.2 hle)]
+/-- A nonempty compact set in a pseudometric space attains its extended diameter. -/
+theorem IsCompact.exists_mem_ediam_eq_edist {X : Type*} [PseudoMetricSpace X] {s : Set X}
+    (hs : IsCompact s) (hne : s.Nonempty) :
+    ∃ x ∈ s, ∃ y ∈ s, Metric.ediam s = edist x y := by
+  obtain ⟨⟨x, y⟩, ⟨hx, hy⟩, hmax⟩ :=
+    (hs.prod hs).exists_isMaxOn (hne.prod hne) continuous_dist.continuousOn
+  refine ⟨x, hx, y, hy, le_antisymm ?_ (Metric.edist_le_ediam_of_mem hx hy)⟩
+  rw [edist_dist]
+  exact Metric.ediam_le_of_forall_dist_le fun u hu v hv ↦ @hmax (u, v) ⟨hu, hv⟩

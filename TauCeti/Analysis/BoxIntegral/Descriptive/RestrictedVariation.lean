@@ -266,9 +266,11 @@ theorem _root_.AbsolutelyContinuousOnInterval.absContStarOn_uIcc
       q.2 ∈ Icc (p.2 i).1 (p.2 i).2 ∧ Metric.ediam (F '' Icc (p.2 i).1 (p.2 i).2) =
         ENNReal.ofReal (dist (F q.1) (F q.2)) := by
     by_cases hi : i < p.1
-    · obtain ⟨s, hs, t, ht, heq⟩ := ContinuousOn.exists_mem_Icc_ediam_image_eq
-        (hcont.mono (Icc_subset_Icc (hp.1 i hi).1.1 (hp.1 i hi).2.1.2)) (hp.1 i hi).2.2
-      exact ⟨(s, t), fun _ ↦ ⟨hs, ht, heq⟩⟩
+    · have hcont' := hcont.mono (Icc_subset_Icc (hp.1 i hi).1.1 (hp.1 i hi).2.1.2)
+      obtain ⟨_, ⟨s, hs, rfl⟩, _, ⟨t, ht, rfl⟩, heq⟩ :=
+        (isCompact_Icc.image_of_continuousOn hcont').exists_mem_ediam_eq_edist
+          ((nonempty_Icc.2 (hp.1 i hi).2.2).image F)
+      exact ⟨(s, t), fun _ ↦ ⟨hs, ht, by simpa only [edist_dist] using heq⟩⟩
     · exact ⟨0, fun h ↦ absurd h hi⟩
   choose q hq using hex
   have hE : (p.1, q) ∈ AbsolutelyContinuousOnInterval.disjWithin a b := by
