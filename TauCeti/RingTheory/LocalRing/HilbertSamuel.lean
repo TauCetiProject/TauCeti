@@ -260,7 +260,8 @@ theorem isRegularLocalRing_and_ringKrullDim_eq_two_of_localQuotientHilbertSamuel
     rw [h, ← ENat.natCast_toNat hfin, ← Nat.cast_one, ← Nat.cast_add, ← Nat.cast_mul] at hb
     have hn := ENat.natCast_le_natCast.mp hb
     have hchoose : (2 * c + 2).choose 2 = (c + 1) * (2 * c + 1) := by
-      rw [Nat.choose_two_right, show 2 * c + 2 - 1 = 2 * c + 1 by omega]
+      have hsub : 2 * c + 2 - 1 = 2 * c + 1 := by omega
+      rw [Nat.choose_two_right, hsub]
       exact Nat.div_eq_of_eq_mul_left two_pos (by ring)
     rw [hchoose, mul_comm (c + 1)] at hn
     exact (not_le_of_gt (Nat.mul_lt_mul_of_pos_left (Nat.lt_succ_self c) (by omega))) hn
@@ -269,7 +270,8 @@ theorem isRegularLocalRing_and_ringKrullDim_eq_two_of_localQuotientHilbertSamuel
     rw [← hxs.length_eq] at hhi hlo ⊢
     have h₁ : xs.length ≤ 2 := by exact_mod_cast hhi
     have h₂ : ¬ xs.length ≤ 1 := fun hd' ↦ hlo (by exact_mod_cast hd')
-    exact_mod_cast (show xs.length = 2 by omega)
+    have h₃ : xs.length = 2 := by omega
+    exact_mod_cast h₃
   exact ⟨(IsRegularLocalRing.iff_finrank_cotangentSpace A).mpr (by simp [hemb, hd]), hd⟩
 
 end TauCeti

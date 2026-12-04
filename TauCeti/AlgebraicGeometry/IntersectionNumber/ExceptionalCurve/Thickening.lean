@@ -263,7 +263,8 @@ theorem length_cohomology_zero_pullback_pow (d : ℕ) :
     have := Module.finite_of_finrank_pos hM
     -- The base ring acts through the global functions on the curve.
     have : IsScalarTower R K (Cohomology M 0) :=
-      .of_algebraMap_smul fun _ _ ↦ rfl
+      .of_algebraMap_smul fun r x ↦ by
+        rw [RingHom.algebraMap_toAlgebra, Scheme.Modules.base_smul_cohomology]
     rw [((Module.finBasis K (Cohomology M 0)).equivFun.restrictScalars R).length_eq,
       Module.length_pi_of_fintype]
     simp [nsmul_eq_mul]
