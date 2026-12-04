@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Regular.SMul
 public import Mathlib.Algebra.Ring.Commute
 public import Mathlib.Algebra.Ring.Equiv
+import Mathlib.Algebra.Ring.Subsemiring.Basic
 import Mathlib.Data.Int.Cast.Lemmas
 import Mathlib.Data.Nat.Cast.Basic
 import Mathlib.Tactic.Abel
@@ -368,16 +369,9 @@ whose image lies in the range of `ι`, the unique ring homomorphism `R →+* K` 
 across `ι`. -/
 noncomputable def liftOfInjective {R K L : Type*} [NonAssocSemiring R] [NonAssocSemiring K]
     [NonAssocSemiring L] (ι : K →+* L) (hι : Function.Injective ι) (χ : R →+* L)
-    (h : ∀ x, ∃ y, ι y = χ x) : R →+* K where
-  toFun x := Function.invFun ι (χ x)
-  map_one' := hι <| by rw [Function.invFun_eq (h 1), map_one, map_one]
-  map_mul' x y := hι <| by
-    rw [Function.invFun_eq (h (x * y)), map_mul, map_mul,
-      Function.invFun_eq (h x), Function.invFun_eq (h y)]
-  map_zero' := hι <| by rw [Function.invFun_eq (h 0), map_zero, map_zero]
-  map_add' x y := hι <| by
-    rw [Function.invFun_eq (h (x + y)), map_add, map_add,
-      Function.invFun_eq (h x), Function.invFun_eq (h y)]
+    (h : ∀ x, ∃ y, ι y = χ x) : R →+* K :=
+  (RingEquiv.ofLeftInverseS (Function.leftInverse_invFun hι)).symm.toRingHom.comp
+    (χ.codRestrict ι.rangeS h)
 
 /-- Pointwise defining property of `RingHom.liftOfInjective`:
 `ι (ι.liftOfInjective hι χ h x) = χ x`. -/
@@ -385,8 +379,10 @@ noncomputable def liftOfInjective {R K L : Type*} [NonAssocSemiring R] [NonAssoc
 theorem apply_liftOfInjective {R K L : Type*} [NonAssocSemiring R] [NonAssocSemiring K]
     [NonAssocSemiring L] (ι : K →+* L) (hι : Function.Injective ι) (χ : R →+* L)
     (h : ∀ x, ∃ y, ι y = χ x) (x : R) :
-    ι (ι.liftOfInjective hι χ h x) = χ x :=
-  Function.invFun_eq (h x)
+    ι (ι.liftOfInjective hι χ h x) = χ x := by
+  simp only [liftOfInjective, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
+    RingHom.coe_coe, RingEquiv.ofLeftInverseS_symm_apply]
+  exact Function.invFun_eq (h x)
 
 /-- Bundled lifting property of `RingHom.liftOfInjective`:
 `ι.comp (ι.liftOfInjective hι χ h) = χ`. -/

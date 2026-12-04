@@ -130,7 +130,8 @@ theorem eq_thetaConstLift (φ : 𝕎 𝔽_[A, p, f] →+* K)
     (hφ : ι.comp φ = j.comp (thetaConst p A f)) : φ = thetaConstLift ι j h :=
   RingHom.eq_liftOfInjective ι ι.injective (j.comp (thetaConst p A f)) h φ hφ
 
-/-- The lifted map `thetaConstLift : Λ →+* K` is injective whenever `K` has characteristic zero. -/
+/-- The lifted map `thetaConstLift : Λ →+* K` is injective when `A♭` is a domain, `f ≠ 0`, and `K`
+has characteristic zero. -/
 theorem thetaConstLift_injective [IsDomain (PreTilt A p)] (hf : f ≠ 0) [CharZero K] :
     Function.Injective (thetaConstLift ι j h) := by
   let φ := thetaConstLift ι j h

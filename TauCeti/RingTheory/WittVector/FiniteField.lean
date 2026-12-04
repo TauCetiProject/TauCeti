@@ -182,12 +182,12 @@ namespace TauCeti.WittVector
 
 open _root_.WittVector
 
-/-- **Fixing `𝕎 k` pointwise vs. fixing `(#k - 1)`-th roots of unity.** For a finite field `k` of
-characteristic `p`, a ring homomorphism `s : k →+* S`, a ring homomorphism `φ : 𝕎 k →+* R` into a
-domain, and endomorphisms `τ : S →+* S` and `g : R →+* R` such that `WittVector.map τ` fixes
+/-- **Fixing `𝕎 k` pointwise vs. fixing `(#k - 1)`-th roots of unity.** For a finite field `k`,
+a ring homomorphism `s : k →+* S`, a ring homomorphism `φ : 𝕎 k →+* R` into a domain, and
+endomorphisms `τ : S →+* S` and `g : R →+* R` such that `WittVector.map τ` fixes
 `WittVector.map s c` iff `g` fixes `φ c`, `g` fixes all `(#k - 1)`-th roots of unity in `R` iff
 `WittVector.map τ` fixes `WittVector.map s c` for every `c : 𝕎 k`. -/
-theorem fixes_roots_iff_map_map_eq {p : ℕ} [Fact p.Prime] {k S R : Type*} [Field k] [CharP k p]
+theorem fixes_roots_iff_map_map_eq {p : ℕ} [Fact p.Prime] {k S R : Type*} [Field k]
     [Finite k] [CommRing S] [CommRing R] [IsDomain R] (s : k →+* S) (τ : S →+* S)
     (φ : WittVector p k →+* R) (g : R →+* R)
     (hcomm : ∀ c : WittVector p k,
@@ -208,7 +208,27 @@ theorem fixes_roots_iff_map_map_eq {p : ℕ} [Fact p.Prime] {k S R : Type*} [Fie
         rw [← map_pow, ← map_pow, hpow, map_one, map_one]
     simpa [WittVector.map_coeff, teichmuller_coeff_zero] using
       congrArg (fun w : WittVector p S ↦ w.coeff 0) (hteich (c.coeff n))
-  · obtain ⟨u, rfl⟩ := (RingHom.pow_natCard_sub_one_eq_one_iff_exists_teichmuller φ ζ).mp hζ
-    exact (hcomm (teichmuller p (u : k))).mp (hfix _)
+  · by_cases hp : (p : k) = 0
+    · have : CharP k p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr hp
+      obtain ⟨u, rfl⟩ := (RingHom.pow_natCard_sub_one_eq_one_iff_exists_teichmuller φ ζ).mp hζ
+      exact (hcomm (teichmuller p (u : k))).mp (hfix _)
+    · have : Invertible (p : k) := invertibleOfNonzero hp
+      let ψ : k →+* WittVector p k :=
+        (WittVector.ghostEquiv p k).symm.toRingHom.comp (RingHom.pi fun _ ↦ RingHom.id k)
+      have hroot (x : kˣ) : (φ (ψ (x : k))) ^ (Nat.card k - 1) = 1 := by
+        have hx : x ^ (Nat.card k - 1) = 1 := by rw [← Nat.card_units, pow_card_eq_one']
+        rw [← map_pow, ← map_pow, ← Units.val_pow_eq_pow_val, hx]
+        simp
+      have : NeZero (Nat.card k - 1) := ⟨(Nat.sub_pos_of_lt Finite.one_lt_card).ne'⟩
+      let f : kˣ → rootsOfUnity (Nat.card k - 1) R := fun x ↦ rootsOfUnity.mkOfPowEq _ (hroot x)
+      have hf : f.Injective := fun x x' h ↦ Units.val_injective <| (φ.comp ψ).injective <| by
+        simpa [f] using congrArg (fun u : rootsOfUnity _ R ↦ ((u : Rˣ) : R)) h
+      have hcard : Nat.card (rootsOfUnity (Nat.card k - 1) R) ≤ Nat.card kˣ := by
+        simpa [Nat.card_units] using card_rootsOfUnity R (Nat.card k - 1)
+      obtain ⟨x, hx⟩ := (hf.bijective_of_nat_card_le hcard).2 (rootsOfUnity.mkOfPowEq ζ hζ)
+      have hζ' : φ (ψ (x : k)) = ζ := by
+        simpa [f] using congrArg (fun u : rootsOfUnity _ R ↦ ((u : Rˣ) : R)) hx
+      rw [← hζ']
+      exact (hcomm (ψ (x : k))).mp (hfix _)
 
 end TauCeti.WittVector
