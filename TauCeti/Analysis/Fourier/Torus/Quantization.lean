@@ -74,6 +74,11 @@ def quantize (a : (d → ℤ) → C(UnitAddTorus d, ℂ)) :
     ((d → ℤ) →₀ ℂ) →ₗ[ℂ] C(UnitAddTorus d, ℂ) :=
   Finsupp.linearCombination ℂ fun k ↦ a k * mFourier k
 
+/-- `Op(a)` sends the trigonometric polynomial `∑ₖ u(k) e_k` to `∑ₖ u(k) a(·, k) e_k`. -/
+theorem quantize_apply (a : (d → ℤ) → C(UnitAddTorus d, ℂ)) (u : (d → ℤ) →₀ ℂ) :
+    quantize a u = u.sum fun k c ↦ c • (a k * mFourier k) :=
+  Finsupp.linearCombination_apply ..
+
 /-- `Op(a)` sends the multiple `c e_k` of a Fourier mode to `c a(·, k) e_k`. -/
 @[simp]
 theorem quantize_single (a : (d → ℤ) → C(UnitAddTorus d, ℂ)) (k : d → ℤ) (c : ℂ) :
