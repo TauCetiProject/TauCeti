@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Pointwise.Finset.Basic
-public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.Topology.MetricSpace.Cover
+
+import TauCeti.Combinatorics.Additive.ImageCard
 
 /-!
 # Covers in seminormed groups
@@ -47,15 +48,11 @@ theorem Metric.IsCover.card_le_card_filter_norm_le_mul_card {E : Type*} [Seminor
     [DecidableEq E] {r : ℝ≥0} {A C : Finset E} (h : IsCover r (A : Set E) C) :
     #A ≤ #{x ∈ A - A | ‖x‖ ≤ 2 * r} * #C := by
   choose! f hfC hf using fun x (hx : x ∈ A) ↦ h.exists_norm_sub_le hx
-  refine card_le_mul_card_image_of_maps_to (fun x hx ↦ mem_coe.1 (hfC x hx)) _ fun c _ ↦ ?_
-  obtain h₀ | ⟨x₀, hx₀⟩ := ({x ∈ A | f x = c} : Finset E).eq_empty_or_nonempty
-  · simp [h₀]
-  rw [mem_filter] at hx₀
-  -- Translating the fibre of `c` by `-x₀` maps it injectively into the short differences.
-  refine card_le_card_of_injOn (· - x₀) (fun x hx ↦ ?_) fun x _ y _ hxy ↦ sub_left_injective hxy
-  rw [mem_coe, mem_filter] at hx ⊢
-  refine ⟨sub_mem_sub hx.1 hx₀.1, ?_⟩
-  calc ‖x - x₀‖ ≤ ‖x - c‖ + ‖c - x₀‖ := norm_sub_le_norm_sub_add_norm_sub x c x₀
-    _ = ‖x - f x‖ + ‖x₀ - f x₀‖ := by rw [hx.2, hx₀.2, norm_sub_rev c x₀]
-    _ ≤ r + r := add_le_add (hf x hx.1) (hf x₀ hx₀.1)
+  -- Two points of `A` with the same centre differ by a short difference.
+  refine (card_le_card_mul_card_image_of_sub_mem (g := f) fun x hx y hy hxy ↦ ?_).trans
+    (Nat.mul_le_mul_left _ (card_le_card (image_subset_iff.2 fun x hx ↦ mem_coe.1 (hfC x hx))))
+  refine mem_filter.2 ⟨sub_mem_sub hx hy, ?_⟩
+  calc ‖x - y‖ ≤ ‖x - f x‖ + ‖f x - y‖ := norm_sub_le_norm_sub_add_norm_sub x (f x) y
+    _ = ‖x - f x‖ + ‖y - f y‖ := by rw [hxy, norm_sub_rev (f y) y]
+    _ ≤ r + r := add_le_add (hf x hx) (hf y hy)
     _ = 2 * r := (two_mul _).symm

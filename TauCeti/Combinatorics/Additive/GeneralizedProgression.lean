@@ -192,15 +192,27 @@ theorem card_symmetricGAP_eq_iff {v : ι → G} {N : ι → ℕ} :
       {n | ∀ i, |n i| ≤ (N i : ℤ)} := Set.ext fun _ ↦ mem_Icc_neg_iff_forall_abs_le
   rw [symmetricGAP, ← Pi.card_Icc_neg_natCast N, card_image_iff, hbox, isProperGAP_iff]
 
-/-- Dilating the dimensions of a progression of rank `r` by a factor `k ≥ 1` gives a progression
-with at most `k ^ r` times the volume of the original one. -/
-theorem card_symmetricGAP_smul_le (v : ι → G) (N : ι → ℕ) {k : ℕ} (hk : 1 ≤ k) :
-    #(symmetricGAP v (k • N)) ≤ k ^ Fintype.card ι * ∏ i, (2 * N i + 1) := by
-  refine (card_symmetricGAP_le v (k • N)).trans ?_
-  rw [← card_univ, ← prod_const, ← prod_mul_distrib]
-  refine prod_le_prod fun i _ ↦ ?_
-  simp only [Pi.smul_apply, smul_eq_mul]
-  nlinarith
+/-- Every integer `z` with `|z| ≤ (q + 1) n` lies within `n` of one of the `q + 1` centres
+`(2 j - q) n` with `j < q + 1`: the interval `[-(q + 1) n, (q + 1) n]` is covered by the `q + 1`
+translates of `[-n, n]` by these centres. -/
+private theorem exists_abs_sub_two_mul_sub_mul_le (n q : ℕ) (z : ℤ)
+    (hz : |z| ≤ ((q : ℤ) + 1) * n) : ∃ j : Fin (q + 1), |z - (2 * (j : ℕ) - q : ℤ) * n| ≤ n := by
+  induction q generalizing z with
+  | zero => exact ⟨0, by simpa using hz⟩
+  | succ q ih =>
+    rw [abs_le] at hz
+    push_cast at hz
+    by_cases h : z ≤ (q : ℤ) * n
+    · obtain ⟨j, hj⟩ := ih (z + n) (abs_le.2 ⟨by nlinarith, by nlinarith⟩)
+      refine ⟨j.castSucc, ?_⟩
+      rw [Fin.val_castSucc]
+      convert hj using 2
+      push_cast
+      ring
+    · refine ⟨Fin.last (q + 1), abs_le.2 ?_⟩
+      simp only [Fin.val_last]
+      push_cast
+      constructor <;> nlinarith
 
 /-- **Doubling property** of symmetric progressions (Tao–Vu, Lemma 6.3): dilating the dimensions
 of a progression of rank `r` by a factor `k ≥ 1` multiplies its cardinality by at most `k ^ r`.
@@ -209,28 +221,6 @@ the dilate with the progression itself, so it also applies to improper progressi
 theorem card_symmetricGAP_smul_le_pow_mul_card (v : ι → G) (N : ι → ℕ) {k : ℕ} (hk : 1 ≤ k) :
     #(symmetricGAP v (k • N)) ≤ k ^ Fintype.card ι * #(symmetricGAP v N) := by
   obtain ⟨p, rfl⟩ : ∃ p, k = p + 1 := ⟨k - 1, by omega⟩
-  -- Every integer `z` with `|z| ≤ (q + 1) n` lies within `n` of one of the `q + 1` centres
-  -- `(2 j - q) n` with `j < q + 1`.
-  have centre (n : ℕ) : ∀ (q : ℕ) (z : ℤ), |z| ≤ ((q : ℤ) + 1) * n →
-      ∃ j : Fin (q + 1), |z - (2 * (j : ℕ) - q : ℤ) * n| ≤ n := by
-    intro q
-    induction q with
-    | zero => exact fun z hz ↦ ⟨0, by simpa using hz⟩
-    | succ q ih =>
-      intro z hz
-      rw [abs_le] at hz
-      push_cast at hz
-      by_cases h : z ≤ (q : ℤ) * n
-      · obtain ⟨j, hj⟩ := ih (z + n) (abs_le.2 ⟨by nlinarith, by nlinarith⟩)
-        refine ⟨j.castSucc, ?_⟩
-        rw [Fin.val_castSucc]
-        convert hj using 2
-        push_cast
-        ring
-      · refine ⟨Fin.last (q + 1), abs_le.2 ?_⟩
-        simp only [Fin.val_last]
-        push_cast
-        constructor <;> nlinarith
   -- The dilate is covered by the `(p + 1) ^ r` translates of the progression by the sums
   -- `∑ i, (2 jᵢ - p) Nᵢ • vᵢ` with `j : ι → Fin (p + 1)`.
   let shift (j : ι → Fin (p + 1)) (i : ι) : ℤ := (2 * (j i : ℕ) - p : ℤ) * N i
@@ -238,12 +228,21 @@ theorem card_symmetricGAP_smul_le_pow_mul_card (v : ι → G) (N : ι → ℕ) {
       (univ ×ˢ symmetricGAP v N).image fun t ↦ ∑ i, shift t.1 i • v i + t.2 := by
     intro x hx
     obtain ⟨z, hz, rfl⟩ := mem_symmetricGAP.1 hx
-    choose j hj using fun i ↦ centre (N i) p (z i) (by simpa using hz i)
+    choose j hj using fun i ↦ exists_abs_sub_two_mul_sub_mul_le (N i) p (z i) (by simpa using hz i)
     refine mem_image.2 ⟨(j, ∑ i, (z i - shift j i) • v i),
       mem_product.2 ⟨mem_univ _, mem_symmetricGAP.2 ⟨_, hj, rfl⟩⟩, ?_⟩
     simp [sub_smul, sum_sub_distrib]
   refine (card_le_card cover).trans (card_image_le.trans_eq ?_)
   simp [card_product]
+
+/-- Dilating the dimensions of a progression of rank `r` by a factor `k ≥ 1` gives a progression
+with at most `k ^ r` times the volume of the original one. This follows from the doubling property
+`TauCeti.card_symmetricGAP_smul_le_pow_mul_card` and the volume bound
+`TauCeti.card_symmetricGAP_le`. -/
+theorem card_symmetricGAP_smul_le (v : ι → G) (N : ι → ℕ) {k : ℕ} (hk : 1 ≤ k) :
+    #(symmetricGAP v (k • N)) ≤ k ^ Fintype.card ι * ∏ i, (2 * N i + 1) :=
+  (card_symmetricGAP_smul_le_pow_mul_card v N hk).trans
+    (Nat.mul_le_mul_left _ (card_symmetricGAP_le v N))
 
 omit [DecidableEq ι] [DecidableEq G] in
 /-- A progression stays proper when its dimensions shrink. -/
