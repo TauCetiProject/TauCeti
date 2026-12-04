@@ -120,8 +120,7 @@ theorem aksIdentities_iff_adjoinRoot {n r ℓ : ℕ} :
   set f : (ZMod n)[X] := X ^ r - 1
   refine ⟨fun h j _ hj ↦ h.add_pow_eq_pow_add ?_ ?_ hj, fun h j hj1 hj ↦ ?_⟩
   · rw [← map_natCast (AdjoinRoot.of f), ZMod.natCast_self, map_zero]
-  · rw [← sub_eq_zero, ← AdjoinRoot.mk_X, ← map_pow, ← map_one (AdjoinRoot.mk f), ← map_sub]
-    exact AdjoinRoot.mk_self
+  · simpa [f, sub_eq_zero] using AdjoinRoot.eval₂_root f
   have hmk : AdjoinRoot.mk f ((X + C (j : ZMod n)) ^ n) =
       AdjoinRoot.mk f (X ^ n + C (j : ZMod n)) := by
     simpa [AdjoinRoot.mk_X, ← AdjoinRoot.mk_C, map_natCast] using h j hj1 hj
@@ -144,8 +143,7 @@ example : AKSIdentities 9 2 0 := aksIdentities_zero 9 2
 
 example : ¬ AKSIdentities 9 2 1 := fun h ↦ by
   have := h.add_pow_eq_pow_add (A := ZMod 9) (ξ := 1) (by decide) (one_pow 2) le_rfl
-  revert this
-  decide
+  exact absurd this (by decide)
 
 end TauCeti.Computational
 
