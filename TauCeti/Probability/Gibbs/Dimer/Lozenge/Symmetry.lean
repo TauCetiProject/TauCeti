@@ -205,13 +205,12 @@ private theorem setOf_not_isTiling_subset :
       ⋃ (f : TriFace) (p : Fin 3 → Bool) (_ : ¬ ∃! k, p k = true),
         {η | ∀ e ∈ f.edges, η e = p e.k} := by
   intro ω hω
-  rw [mem_ofPred_eq, isTiling_univ_iff, not_forall] at hω
+  rw [mem_ofPred_eq, isTiling_univ_setOf_iff, not_forall] at hω
   obtain ⟨f, hf⟩ := hω
-  refine mem_iUnion.2 ⟨f, mem_iUnion.2 ⟨fun k => ω (f.edge k), mem_iUnion.2 ⟨fun h' => hf ?_,
+  refine mem_iUnion.2 ⟨f, mem_iUnion.2 ⟨fun k => ω (f.edge k), mem_iUnion.2 ⟨hf,
     fun e he => ?_⟩⟩⟩
-  · exact (TriFace.existsUnique_mem_edges_iff f _).2 h'
-  · simp only
-    rw [TriFace.mem_edges_iff_edge_eq.1 he]
+  simp only
+  rw [TriFace.mem_edges_iff_edge_eq.1 he]
 
 /-- A cylinder on the three edges of a face of a pattern with other than exactly one edge
 contains no plane tiling, so it is null for every measure carried by plane tilings. -/
@@ -224,8 +223,7 @@ private theorem measure_cylinder_face_eq_zero {μ : Measure (TriEdge → Bool)}
   apply hp
   have hk : ∀ k, η (f.edge k) = p k := fun k => by
     simpa using hη _ (f.edge_mem_edges k)
-  have := (TriFace.existsUnique_mem_edges_iff f _).1 (hηt.existsUnique (mem_univ f))
-  simpa [hk] using this
+  simpa [hk] using isTiling_univ_setOf_iff.1 hηt f
 
 /-- **Limits of cylinder probabilities satisfying the cylinder identities eventually are lozenge
 Gibbs**: if, along a non-trivial filter, the measures `μ k` are eventually probability measures

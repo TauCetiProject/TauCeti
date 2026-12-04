@@ -54,12 +54,6 @@ namespace TauCeti
 
 variable {n₁ n₂ : ℕ}
 
-/-- A plane tiling, read as a configuration, has exactly one edge of each face. -/
-private theorem isTiling_univ_setOf_iff {ω : TriEdge → Bool} :
-    IsTiling univ {e | ω e = true} ↔ ∀ f : TriFace, ∃! k : Fin 3, ω (f.edge k) = true := by
-  rw [isTiling_univ_iff]
-  exact forall_congr' fun f => TriFace.existsUnique_mem_edges_iff f {e | ω e = true}
-
 /-- Two integers closer than `n` that differ by `m * n` are equal: `m * n = 0`. -/
 private theorem mul_eq_zero_of_eq_mul_add {n : ℕ} {m x y : ℤ} (h : y = m * n + x)
     (h₁ : x - n < y) (h₂ : y < x + n) : m * n = 0 :=
