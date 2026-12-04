@@ -12,18 +12,21 @@ public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.LinearAlgebra.SesquilinearForm.Orthogonal
 
 /-!
-# Orthogonal decompositions and dual bases
+# Dual bases of product bases along orthogonal decompositions
 
 Let `B` be a bilinear form on a vector space `V` and let `V = V₁ ⊕ V₂` be a decomposition into
-complementary subspaces. The decomposition is `B`-orthogonal when `B (V₁, V₂) = B (V₂, V₁) = 0`,
-that is `V₂ ≤ V₁^⊥` and `V₁ ≤ V₂^⊥` for Mathlib's `Submodule.orthogonalBilin`.
+complementary subspaces. A basis `b₁` of `V₁` and a basis `b₂` of `V₂` give the basis `(b₁, b₂)` of
+`V`: Mathlib's `Basis.prod` mapped along `Submodule.prodEquivOfIsCompl`. This file computes the
+`B`-dual basis (Mathlib's `LinearMap.BilinForm.dualBasis`, see also
+`TauCeti.LinearAlgebra.BilinearForm.Dual.Basis`) of such a basis when the decomposition is
+`B`-orthogonal, that is `B (V₁, V₂) = B (V₂, V₁) = 0`, or `V₂ ≤ V₁^⊥` and `V₁ ≤ V₂^⊥` for Mathlib's
+`Submodule.orthogonalBilin`.
 
-* If `B` is nondegenerate, `V₂` is finite-dimensional and `B (V₁, V₂) = 0`, then the restriction of
-  `B` to `V₂` is nondegenerate. Mathlib's `nondegenerate_restrict_of_disjoint_orthogonal` asks
-  instead for `B` reflexive.
-* For a `B`-orthogonal decomposition and bases `b₁` of `V₁` and `b₂` of `V₂`, the `B`-dual basis of
-  the basis `(b₁, b₂)` of `V` is made of the dual bases of `b₁` and `b₂` for the restrictions of
-  `B`.
+* If `B` is nondegenerate, `V₂` is finite-dimensional and `B (V₂, V₁) = 0` (that is `V₁ ≤ V₂^⊥`),
+  then the restriction of `B` to `V₂` is nondegenerate, so it has dual bases. Mathlib's
+  `nondegenerate_restrict_of_disjoint_orthogonal` asks instead for `B` reflexive.
+* For a `B`-orthogonal decomposition, the `B`-dual basis of `(b₁, b₂)` is made of the dual bases of
+  `b₁` and `b₂` for the restrictions of `B` to `V₁` and `V₂`.
 
 ## Main results
 
@@ -42,8 +45,8 @@ namespace LinearMap.BilinForm
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {B : LinearMap.BilinForm K V}
   {V₁ V₂ : Submodule K V}
 
-/-- For a nondegenerate `B` and a decomposition `V = V₁ ⊕ V₂` with `B (V₁, V₂) = 0` and `V₂`
-finite-dimensional, the restriction of `B` to `V₂` is nondegenerate. -/
+/-- For a nondegenerate `B` and a decomposition `V = V₁ ⊕ V₂` with `B (V₂, V₁) = 0` (that is
+`V₁ ≤ V₂^⊥`) and `V₂` finite-dimensional, the restriction of `B` to `V₂` is nondegenerate. -/
 theorem nondegenerate_restrict_of_le_orthogonalBilin [FiniteDimensional K V₂]
     (hB : B.Nondegenerate) (h : IsCompl V₁ V₂) (h₂₁ : V₁ ≤ V₂.orthogonalBilin B) :
     (B.restrict V₂).Nondegenerate := by

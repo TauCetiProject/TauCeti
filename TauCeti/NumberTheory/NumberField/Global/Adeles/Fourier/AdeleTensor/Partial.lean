@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.AdeleTensor
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.SchwartzBruhat.Partial
 
 import Mathlib.LinearAlgebra.Matrix.BilinearForm
-import TauCeti.LinearAlgebra.BilinearForm.OrthogonalDecomposition
+import TauCeti.LinearAlgebra.BilinearForm.Dual.Prod
 import TauCeti.LinearAlgebra.Projection.BaseChange
 
 /-!
