@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.SU11.BoostMatrixElement
 import TauCeti.Analysis.Complex.Poisson.InverseSquare
-import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
 # Unitarity relations of the matrix elements `𝔓^τ_{mn}(cosh t)`
@@ -102,11 +102,7 @@ theorem hasSum_norm_sq_boostMatrixElement_row_re_zero_zero (τ : ℂ) (n t : ℝ
     ((continuous_boostFactor t).comp continuous_neg |>.cpow continuous_const
       fun θ => boostFactor_mem_slitPlane t (-θ)).mul
       ((continuous_boostFactor t).cpow continuous_const fun θ => boostFactor_mem_slitPlane t θ)
-  have hL2 : MemLp (fun θ => boostFactor t (-θ) ^ (τ + n) * boostFactor t θ ^ (τ - n)) 2
-      (volume.restrict (Ioc 0 (2 * π))) :=
-    (hf.continuousOn.memLp_top_restrict_of_subset_isCompact isCompact_Icc measurableSet_Ioc
-      Ioc_subset_Icc_self).mono_exponent le_top
-  have h := AddCircle.hasSum_sq_fourierCoeffOn Real.two_pi_pos hL2
+  have h := AddCircle.hasSum_sq_fourierCoeffOn Real.two_pi_pos (hf.memLp_restrict_Ioc 2)
   simp only [fourierCoeffOn_boostFactor_cpow_mul] at h
   have hval : (((2 * π)⁻¹ * ∫ θ in (0 : ℝ)..2 * π,
       ‖boostFactor t (-θ) ^ (τ + n) * boostFactor t θ ^ (τ - n)‖ ^ 2 : ℝ) : ℂ) =
