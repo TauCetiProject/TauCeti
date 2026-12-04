@@ -15,10 +15,10 @@ This file models submodules cut out by families of linear maps and proves their
 functoriality along intertwining linear maps, as used in the construction and functoriality of
 Kisin-type lattices. It provides three general constructions:
 
-* `LinearMap.linearMapsWithEquivariantComp`: `R`-linear maps `μ : X →ₗ[R] Y` whose composition
-  `μ ∘ ι`
-  with a map `ι : L → X` is `G`-equivariant, together with pullback along intertwining maps.
-* `Submodule.linearMapFamilyCutout`: the `R`-submodule of elements whose images under an indexed
+* `TauCeti.linearMapsWithEquivariantComp`: `R`-linear maps `μ : X →ₗ[R] Y` whose composition
+  `μ ∘ ι` with a map `ι : L → X` is `G`-equivariant, together with pullback along intertwining
+  maps.
+* `TauCeti.linearMapFamilyCutout`: the `R`-submodule of elements whose images under an indexed
   family of semilinear endomorphisms `ψ i : X →ₛₗ[σ i] X` are mapped into `W i` by every
   `μ ∈ Φ`.
 * `Submodule.restrictScalarsLinearMapCutout`: for a scalar tower `S → R`, the `S`-submodule of an
@@ -33,7 +33,7 @@ Adapted and generalized from `grh-lean` (https://github.com/lsernau/grh-lean at 
 
 public section
 
-namespace LinearMap
+namespace TauCeti
 
 section LinearMapsWithEquivariantComp
 
@@ -61,10 +61,6 @@ theorem comp_mem_linearMapsWithEquivariantComp {X' L' G : Type*} [AddCommMonoid 
   simp only [LinearMap.comp_apply, hf, hF]; exact hμ (F t) g
 
 end LinearMapsWithEquivariantComp
-
-end LinearMap
-
-namespace Submodule
 
 section LinearMapFamilyCutout
 
@@ -103,6 +99,10 @@ theorem map_linearMapFamilyCutout_le {X' : Type*} [AddCommMonoid X'] [Module R X
   rw [← hψ]; exact (mem_linearMapFamilyCutout.mp hx) i (μ.comp f) (hΦ μ hμ)
 
 end LinearMapFamilyCutout
+
+end TauCeti
+
+namespace Submodule
 
 section RestrictScalarsLinearMapCutout
 
