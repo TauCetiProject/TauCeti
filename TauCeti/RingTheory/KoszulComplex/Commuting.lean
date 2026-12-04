@@ -287,30 +287,25 @@ theorem koszulCochainDifferential_koszulCochainContraction_add (i : ι) (ω : Fi
     koszulCochainContraction_apply]
   by_cases hi : i ∈ J
   · -- Only the term `j = i` of the differential survives the contraction.
-    rw [ite_eq_left hi, add_zero, sum_eq_single i ?_ (fun h ↦ (h hi).elim),
-      ite_eq_right (notMem_erase i J), insert_erase hi, map_zsmul_unit, smul_smul,
-      Int.units_mul_self, one_smul]
-    intro j _ hji
-    rw [ite_eq_left (mem_erase.mpr ⟨Ne.symm hji, hi⟩), map_zero, smul_zero]
+    rw [sum_eq_single i (fun j _ hji ↦ by simp [hi, Ne.symm hji]) (absurd hi)]
+    simp [hi, insert_erase hi, smul_smul, Int.units_mul_self]
   · -- The term `j = i` of the contracted differential gives `D i (ω J)`; the others cancel in
     -- pairs against the terms of the differential of the contraction.
-    rw [ite_eq_right hi, sum_insert hi, erase_insert hi, smul_add, smul_smul, Int.units_mul_self,
-      one_smul, add_left_comm, smul_sum, ← sum_add_distrib, sum_eq_zero, add_zero]
-    intro j hj
-    have hji : j ≠ i := fun h ↦ hi (h ▸ hj)
-    have hsign := basisEraseSign_mul_basisEraseSign_erase (mem_insert_of_mem hj)
-      (mem_insert_self i J) hji
-    rw [erase_insert hi] at hsign
-    -- Every sign squares to one, so the relation between the four signs can be rearranged.
-    have key : basisEraseSign j J * basisEraseSign i ((insert i J).erase j) =
-        -(basisEraseSign i (insert i J) * basisEraseSign j (insert i J)) := by
-      have (a b c e : ℤˣ) (h : a * b = -(c * e)) : e * b = -(c * a) := by
-        rw [eq_inv_mul_of_mul_eq h, Int.units_inv_eq_self]
-        simp [mul_comm, mul_left_comm, Int.units_mul_self]
-      exact this _ _ _ _ hsign
-    rw [ite_eq_right (fun h ↦ hi (mem_of_mem_erase h)), ← erase_insert_of_ne hji.symm,
-      map_zsmul_unit, smul_smul, smul_smul, key, Units.neg_smul,
-      neg_add_cancel]
+    rw [sum_insert hi, erase_insert hi]
+    have hpair (j : ι) (hj : j ∈ J) :
+        basisEraseSign j J • D j (if i ∈ J.erase j then 0 else
+          basisEraseSign i (insert i (J.erase j)) • ω (insert i (J.erase j))) +
+        basisEraseSign i (insert i J) •
+          basisEraseSign j (insert i J) • D j (ω ((insert i J).erase j)) = 0 := by
+      have hji : j ≠ i := fun h ↦ hi (h ▸ hj)
+      have hsign := basisEraseSign_erase_mul_basisEraseSign_erase (mem_insert_of_mem hj)
+        (mem_insert_self i J) hji
+      rw [erase_insert hi] at hsign
+      simp only [mem_erase, hi, and_false, ite_false, ← erase_insert_of_ne hji.symm,
+        map_zsmul_unit, smul_smul, hsign, Units.neg_smul, neg_add_cancel]
+    simp only [hi, ite_false, smul_add, smul_smul, Int.units_mul_self, one_smul, smul_sum]
+    rw [add_left_comm, ← sum_add_distrib, sum_eq_zero fun j hj ↦ by
+      simpa only [smul_smul] using hpair j hj, add_zero]
 
 /-- **Each member of the family annihilates Koszul cohomology**: applying `D i` to the
 coefficients of a cocycle gives a coboundary. -/

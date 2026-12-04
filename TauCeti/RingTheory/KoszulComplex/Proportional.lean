@@ -121,8 +121,8 @@ private theorem mem_koszulCoboundaries_of_toKer_eq_zero (hu : IsUnit (c i)) {q :
     by_cases hiJ : i ∈ J
     · exact koszulCochainContraction_apply_of_mem hiJ _
     by_cases hJ : #J = q
-    · rw [← coe_toKer_apply c E i ω ⟨J, hJ, hiJ⟩, h1]
-      rfl
+    · rw [← coe_toKer_apply c E i ω ⟨J, hJ, hiJ⟩, h1, Pi.zero_apply, ZeroMemClass.coe_zero,
+        Pi.zero_apply]
     · exact mem_koszulCochains.mp (koszulCochainContraction_mem_koszulCochains i
         (koszulCochainDifferential_mem_koszulCochains _ hωq)) J hJ
   have hcω : c i • ω.val = d₀ (koszulCochainContraction R i ω.val) := by
@@ -135,8 +135,7 @@ private theorem mem_koszulCoboundaries_of_toKer_eq_zero (hu : IsUnit (c i)) {q :
     refine zsmul_mem ?_ _
     by_cases hK : #(insert i K) = q
     · rw [← Submodule.Quotient.mk_eq_zero, ← toCoker_apply c E i ω ⟨insert i K, hK,
-        mem_insert_self i K⟩, h2]
-      rfl
+        mem_insert_self i K⟩, h2, Pi.zero_apply]
     · rw [mem_koszulCochains.mp hωq _ hK]
       exact zero_mem _
   cases q with
@@ -249,8 +248,10 @@ theorem coe_koszulCohomologySMulEquiv_mk_fst (hu : IsUnit (c i)) {q : ℕ}
     (ω : koszulCocycles (fun j ↦ c j • E) q) (J : {J : Finset ι // #J = q ∧ i ∉ J}) :
     ((koszulCohomologySMulEquiv c E i hu q (Submodule.Quotient.mk ω)).1 J : M) =
       koszulCochainContraction R i
-        (koszulCochainDifferential (fun j ↦ c j • (1 : Module.End R M)) ω) J :=
-  (rfl)
+        (koszulCochainDifferential (fun j ↦ c j • (1 : Module.End R M)) ω) J := by
+  simp only [koszulCohomologySMulEquiv, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
+    LinearMap.quotKerEquivOfSurjective_apply_mk, LinearMap.prod_apply, Function.prod_apply,
+    coe_toKer_apply]
 
 /-- On index sets containing `i`, the class of a cocycle `ω` has the classes of the coefficients
 of `ω`. -/
@@ -258,7 +259,9 @@ of `ω`. -/
 theorem koszulCohomologySMulEquiv_mk_snd (hu : IsUnit (c i)) {q : ℕ}
     (ω : koszulCocycles (fun j ↦ c j • E) q) (J : {J : Finset ι // #J = q ∧ i ∈ J}) :
     (koszulCohomologySMulEquiv c E i hu q (Submodule.Quotient.mk ω)).2 J =
-      Submodule.Quotient.mk (ω.val J.val) :=
-  (rfl)
+      Submodule.Quotient.mk (ω.val J.val) := by
+  simp only [koszulCohomologySMulEquiv, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
+    LinearMap.quotKerEquivOfSurjective_apply_mk, LinearMap.prod_apply, Function.prod_apply,
+    toCoker_apply]
 
 end TauCeti
