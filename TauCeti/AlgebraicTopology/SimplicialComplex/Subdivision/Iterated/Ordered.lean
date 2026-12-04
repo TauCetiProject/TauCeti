@@ -531,8 +531,8 @@ theorem iteratedSubdivisionHomotopyEquiv_hom_f (r n : ℕ) :
     have h : (HomotopyEquiv.refl (orderedSimplicialChainComplex K R)).hom.f n =
         orderedSimplicialChainComplexXHomOfLinearMap R
           (LinearMap.id : OrderedSimplicialChain K R n →ₗ[R] OrderedSimplicialChain K R n) := by
-      rw [orderedSimplicialChainComplexXHomOfLinearMap_def, ModuleCat.ofHom_id, Category.id_comp,
-        eqToHom_trans, eqToHom_refl, HomotopyEquiv.refl, HomologicalComplex.id_f]
+      rw [orderedSimplicialChainComplexXHomOfLinearMap_id, HomotopyEquiv.refl,
+        HomologicalComplex.id_f]
     rw [iteratedSubdivisionHomotopyEquiv_zero]
     exact h
   | succ r ih =>

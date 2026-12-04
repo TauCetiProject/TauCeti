@@ -335,6 +335,13 @@ theorem orderedSimplicialChainComplexXHomOfLinearMap_comp {μ : Type u} [LinearO
       orderedSimplicialChainComplexXHomOfLinearMap R (g ∘ₗ f) := by
   simp [orderedSimplicialChainComplexXHomOfLinearMap_def, ModuleCat.ofHom_comp]
 
+/-- The morphism given by the identity linear map of ordered chains is the identity. -/
+theorem orderedSimplicialChainComplexXHomOfLinearMap_id (n : ℕ) :
+    orderedSimplicialChainComplexXHomOfLinearMap R
+        (LinearMap.id : OrderedSimplicialChain K R n →ₗ[R] OrderedSimplicialChain K R n) =
+      𝟙 _ := by
+  simp [orderedSimplicialChainComplexXHomOfLinearMap_def]
+
 /-- The difference of the morphisms given by linear maps of ordered chains is the morphism given
 by their difference. -/
 theorem orderedSimplicialChainComplexXHomOfLinearMap_sub {n m : ℕ}
