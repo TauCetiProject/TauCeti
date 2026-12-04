@@ -288,7 +288,8 @@ instance isMulLeftInvariant_uniformOn_univ {G : Type*} [Group G] [MeasurableSpac
     [MeasurableSingletonClass G] [MeasurableMul G] :
     (uniformOn (Set.univ : Set G)).IsMulLeftInvariant :=
   have := smulInvariantMeasure_uniformOn (G := G) (s := Set.univ) fun _ _ ↦ by simp
-  (forall_measure_preimage_mul_iff _).1 fun g _ hA ↦ this.measure_preimage_smul g hA
+  (forall_measure_preimage_mul_iff _).1 fun g _ hA ↦ by
+    simpa only [smul_eq_mul] using this.measure_preimage_smul g hA
 
 /-- The uniform measure on all of a nonempty finite type is a probability measure. -/
 instance isProbabilityMeasure_uniformOfFinset_univ {α : Type*} [Fintype α] [Nonempty α]
