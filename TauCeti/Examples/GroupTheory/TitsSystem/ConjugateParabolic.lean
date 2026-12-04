@@ -18,7 +18,7 @@ These examples check `TauCeti.TitsSystem.conj_standardParabolic_le_iff` and
 ranks.
 
 * In `GL₃(k)`, the maximal standard parabolics `P_{{s₀}}` and `P_{{s₁}}`, of block sizes `(2, 1)`
-  and `(1, 2)`, are not conjugate (`not_conj_smul_standardParabolic_eq`), and the permutation
+  and `(1, 2)`, are not conjugate (`conj_smul_standardParabolic_ne`), and the permutation
   matrix of `s₁ ∉ W_{{s₀}}` conjugates `B` out of `P_{{s₀}}`
   (`not_conj_smul_subgroupB_le_standardParabolic`).
 * With no simple reflections (`B = G`), every conjugate of every standard parabolic is every
@@ -41,42 +41,25 @@ section GL3
 
 variable (k : Type*) [Field k] [Nontrivial kˣ]
 
-/-- The `i`-th simple reflection of the standard Tits system of `GL₃(k)`, the class of the
-permutation matrix of the transposition of `i` and `i + 1`. -/
-noncomputable def simpleRefl (i : Fin 2) : (glTitsSystem k 2).simple :=
-  ⟨QuotientGroup.mk (glTitsSystemSimpleRep k 2 i), by rw [glTitsSystem_simple]; exact ⟨i, rfl⟩⟩
-
-theorem glTitsSystemWeylGroupMulEquivPerm_simpleRefl (i : Fin 2) :
-    glTitsSystemWeylGroupMulEquivPerm k 2 (simpleRefl k i) = Equiv.swap i.castSucc i.succ :=
-  glTitsSystemWeylGroupMulEquivPerm_simpleRep k 2 i
-
-/-- The two simple reflections of `GL₃(k)` are distinct. -/
-theorem simpleRefl_zero_ne_one : simpleRefl k 0 ≠ simpleRefl k 1 := by
-  intro h
-  have h' := congrArg (fun s : (glTitsSystem k 2).simple ↦
-    glTitsSystemWeylGroupMulEquivPerm k 2 s) h
-  simp only [glTitsSystemWeylGroupMulEquivPerm_simpleRefl] at h'
-  exact absurd (congrArg (fun σ : Equiv.Perm (Fin 3) ↦ σ 0) h') (by decide)
-
 /-- **The two maximal standard parabolics of `GL₃(k)` are not conjugate**: no conjugate of the
 block `(2, 1)` parabolic `P_{{s₀}}` is the block `(1, 2)` parabolic `P_{{s₁}}`. -/
-theorem not_conj_smul_standardParabolic_eq (g : GL (Fin 3) k) :
-    MulAut.conj g • (glTitsSystem k 2).standardParabolic {simpleRefl k 0} ≠
-      (glTitsSystem k 2).standardParabolic {simpleRefl k 1} := by
+theorem conj_smul_standardParabolic_ne (g : GL (Fin 3) k) :
+    MulAut.conj g • (glTitsSystem k 2).standardParabolic {glTitsSystemSimple k 2 0} ≠
+      (glTitsSystem k 2).standardParabolic {glTitsSystemSimple k 2 1} := by
   rw [Ne, conj_standardParabolic_eq_iff, Set.singleton_eq_singleton_iff]
-  exact fun h ↦ simpleRefl_zero_ne_one k h.1
+  exact fun h ↦ absurd (glTitsSystemSimple_injective k 2 h.1) (by decide)
 
 /-- **A permutation matrix outside `W_J` conjugates `B` out of `P_J`**: the permutation matrix of
 the transposition `(1 2)`, which represents `s₁ ∉ W_{{s₀}}`, conjugates the upper-triangular group
 out of `P_{{s₀}}`. -/
 theorem not_conj_smul_subgroupB_le_standardParabolic :
     ¬ MulAut.conj (glTitsSystemSimpleRep k 2 1 : GL (Fin 3) k) • (glTitsSystem k 2).subgroupB ≤
-      (glTitsSystem k 2).standardParabolic {simpleRefl k 0} := by
+      (glTitsSystem k 2).standardParabolic {glTitsSystemSimple k 2 0} := by
   rw [conj_smul_subgroupB_le_standardParabolic_iff, coe_mem_standardParabolic_iff,
     Set.image_singleton, Subgroup.mem_closure_singleton]
   rintro ⟨m, hm⟩
   have h := congrArg (fun w ↦ glTitsSystemWeylGroupMulEquivPerm k 2 w 2) hm
-  simp only [map_zpow, glTitsSystemWeylGroupMulEquivPerm_simpleRefl,
+  simp only [map_zpow, glTitsSystemWeylGroupMulEquivPerm_glTitsSystemSimple,
     glTitsSystemWeylGroupMulEquivPerm_simpleRep] at h
   rw [Equiv.Perm.zpow_apply_eq_self_of_apply_eq_self (by decide)] at h
   exact absurd h (by decide)
@@ -95,8 +78,7 @@ theorem conj_smul_standardParabolic_eq_of_simple_eq_empty (h : T.simple = ∅)
   have htop (J : Set T.simple) : T.standardParabolic J = ⊤ :=
     top_unique ((T.subgroupB_eq_top_iff.2 h).symm.le.trans (T.subgroupB_le_standardParabolic J))
   rw [htop, htop]
-  exact top_unique fun x _ ↦ (Subgroup.mem_smul_pointwise_iff_exists _ _ _).2
-    ⟨(MulAut.conj g)⁻¹ • x, trivial, smul_inv_smul _ _⟩
+  exact Subgroup.conj_smul_eq_self_of_mem (Subgroup.mem_top g)
 
 /-- **`s B s ≠ B`**: for a simple reflection `s` and `g ∈ B s B`, the conjugate `g B g⁻¹` is not
 contained in `B`. This is the case `J = J' = ∅` of `conj_smul_standardParabolic_le_iff`. -/
