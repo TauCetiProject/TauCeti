@@ -137,13 +137,12 @@ theorem apply_two_smul_sub_right_eq (ht : B t t = 0) (hvt : B v t = 1)
 and `κ = (2g - 2) v` modulo torsion, then `l = 2e - κ` is characteristic: `l · x ≡ x · x` modulo
 `2` for every `x`, whatever the label `e`. -/
 theorem isCharacteristic_two_smul_sub (heven : ∀ x, Even (B x x))
-    (hκ : IsOfFinAddOrder (κ - (2 * g - 2) • v)) : B.IsCharacteristic ((2 : ℤ) • e - κ) := by
-  refine BilinForm.isCharacteristic_iff.2 fun x ↦ ?_
-  rw [B.apply_eq_apply_of_isOfFinAddOrder_sub_left (x' := (2 : ℤ) • e - (2 * g - 2) • v)
-    (by simpa [sub_sub_sub_cancel_left] using hκ.neg)]
-  obtain ⟨m, hm⟩ := heven x
-  simp only [map_sub, map_zsmul, LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul, hm]
-  exact ⟨B e x - (g - 1) * B v x - m, by ring⟩
+    (hκ : IsOfFinAddOrder (κ - (2 * g - 2) • v)) : B.IsCharacteristic ((2 : ℤ) • e - κ) :=
+  BilinForm.isCharacteristic_of_isOfFinAddOrder_sub_two_smul (fun x ↦ (heven x).two_dvd)
+    (y := e - (g - 1) • v) (by
+      convert hκ.neg using 1
+      rw [two_smul, show 2 * g - 2 = (g - 1) + (g - 1) by ring, add_zsmul]
+      abel)
 
 /-- The pairing of the determinant class `l = 2e - κ` with `[Ω] = t + L v` is `2(q + L c)`,
 where `e = a v + c t`, `κ = (2g - 2) v` and `q = a + 1 - g`. The coefficient `L` lies in any

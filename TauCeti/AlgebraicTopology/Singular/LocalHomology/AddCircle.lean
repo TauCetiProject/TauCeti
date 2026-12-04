@@ -348,10 +348,9 @@ theorem map_prodMap_intFundamentalClass_prod {N E : Type} [TopologicalSpace N] [
           (TopCat.ofHom g)).hom (o.intFundamentalClass hm)) := by
   rw [HomologicalOrientation.intFundamentalClass_prod (by simp) hm,
     intFundamentalClass_toHomologicalOrientation_neg_orientation]
-  have h := TopCat.singularHomologyCrossBilinear_naturality ℤ (𝟙 (TopCat.of (AddCircle p)))
-    (TopCat.ofHom g) 1 m (1 + m) rfl (fundamentalClass p) (o.intFundamentalClass hm)
-  rw [TopCat.hom_id, ContinuousMap.singularHomologyMap_id,
-    ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map,
+  have h := TopCat.singularHomologyCrossBilinear_naturality_right ℤ g 1 m (1 + m) rfl
+    (fundamentalClass p) (o.intFundamentalClass hm)
+  rw [ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map,
     ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map] at h
   exact h
 
