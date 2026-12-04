@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.AddChar
 public import Mathlib.GroupTheory.QuotientGroup.Basic
+public import TauCeti.Algebra.CharP.Two
 public import TauCeti.LinearAlgebra.Finsupp.SignReversal
 public import TauCeti.LowDimTopology.Heegaard.Twisted.Basic
 
@@ -120,11 +121,6 @@ here.
 public section
 
 namespace TauCeti
-
-/-- Every sign `±1 ∈ ℤˣ` is `1` in a ring of characteristic two, for instance in `ZMod 2`. -/
-@[simp]
-theorem intCast_intUnits_eq_one {R : Type*} [Ring R] [CharP R 2] (u : ℤˣ) : ((u : ℤ) : R) = 1 := by
-  rcases Int.units_eq_one_or u with rfl | rfl <;> simp [CharTwo.neg_eq]
 
 namespace HeegaardRegionSystem
 
