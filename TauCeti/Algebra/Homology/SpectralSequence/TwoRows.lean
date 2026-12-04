@@ -77,10 +77,12 @@ variable {E : SpectralSequence C (fun r ↦ ComplexShape.up' ((r, 1 - r) : ℤ �
 
 include hE
 
-namespace Convergence
-
 variable {I : Set ℤ} {H : ℤ → FilteredObject C ℤᵒᵖ}
-  (V : E.Convergence (TauCeti.BidegreeAssignment.cohomological 2) I H) {n : ℤ} (hn : n + 1 ∈ I)
+
+namespace WeakConvergence
+
+variable (V : E.WeakConvergence (TauCeti.BidegreeAssignment.cohomological 2) I H) {n : ℤ}
+  (hn : n + 1 ∈ I)
 
 include V hn
 
@@ -95,32 +97,59 @@ private noncomputable def grIsoPageThreeXOfTwoRows (p : ℤ) :
       3 (by lia) ((E.degeneratesAt_three_of_twoRows 0 fun pq h₀ h₁ ↦
         hE pq h₀ (by simpa using h₁)).stabilisesAt _)
 
-/-- In a converging two-row spectral sequence, the graded pieces `gr^p H^{n+1}` vanish outside
-`p ∈ {n, n + 1}`. -/
+/-- In a weakly converging two-row spectral sequence, the graded pieces `gr^p H^{n+1}` vanish
+outside `p ∈ {n, n + 1}`. -/
 lemma isZero_gr_of_twoRows (p : ℤ) (hp₀ : p ≠ n) (hp₁ : p ≠ n + 1) :
     IsZero ((FilteredObject.gr p).obj (H (n + 1))) :=
   (E.isZero_page_X_of_le le_rfl (hE (p, n + 1 - p) (by simp only; lia) (by simp only; lia)) 3
     (by lia)).of_iso (V.grIsoPageThreeXOfTwoRows hE hn p)
 
+end WeakConvergence
+
+namespace Convergence
+
+variable (V : E.Convergence (TauCeti.BidegreeAssignment.cohomological 2) I H) {n : ℤ}
+  (hn : n + 1 ∈ I)
+
+include V hn
+
 /-- In a converging two-row spectral sequence, the step `F^n H^{n+1}` is the whole abutment. -/
 lemma step_eq_top_of_twoRows : (H (n + 1)).step (op n) = ⊤ :=
   (V.isExhaustive _ hn).step_eq_top_of_forall_isZero_gr fun p hp ↦
-    V.isZero_gr_of_twoRows hE hn p (by lia) (by lia)
+    V.toWeakConvergence.isZero_gr_of_twoRows hE hn p (by lia) (by lia)
 
 /-- In a converging two-row spectral sequence, the step `F^{n+2} H^{n+1}` is zero. -/
 lemma step_add_two_eq_bot_of_twoRows : (H (n + 1)).step (op (n + 2)) = ⊥ :=
   (V.isSeparated _ hn).step_eq_bot_of_forall_isZero_gr fun p hp ↦
-    V.isZero_gr_of_twoRows hE hn p (by lia) (by lia)
+    V.toWeakConvergence.isZero_gr_of_twoRows hE hn p (by lia) (by lia)
 
 /-- The identification `E_3^{n+1,0} ≅ F^{n+1} H^{n+1}` in a two-row spectral sequence converging
 in degree `n + 1`: the step `F^{n+2} H^{n+1}` vanishes, so `F^{n+1} H^{n+1}` is the graded piece
 `gr^{n+1} H^{n+1}`. -/
 noncomputable def pageThreeIsoStep :
     (E.page 3).X (n + 1, 0) ≅ (H (n + 1)).filtration.obj (op (n + 1)) :=
-  eqToIso (by rw [sub_self]) ≪≫ (V.grIsoPageThreeXOfTwoRows hE hn (n + 1)).symm ≪≫
+  eqToIso (by rw [sub_self]) ≪≫
+    (V.toWeakConvergence.grIsoPageThreeXOfTwoRows hE hn (n + 1)).symm ≪≫
     (H (n + 1)).grIsoOfStepEqBot (n + 1) (by
       rw [add_assoc, one_add_one_eq_two]
       exact V.step_add_two_eq_bot_of_twoRows hE hn)
+
+/-- `pageThreeIsoStep` is the inverse of `WeakConvergence.grIsoPageXOfStabilisesAt` at the
+position `(n + 1, n + 1 - (n + 1))` followed by `FilteredObject.grIsoOfStepEqBot`. -/
+theorem pageThreeIsoStep_def :
+    V.pageThreeIsoStep hE hn =
+      eqToIso (by rw [sub_self]) ≪≫
+        ((FilteredObject.gr (n + 1)).mapIso (eqToIso (by
+            simp only [TauCeti.BidegreeAssignment.cohomological_deg, add_sub_cancel])) ≪≫
+          V.grIsoPageXOfStabilisesAt (n + 1, n + 1 - (n + 1))
+            (by simpa only [TauCeti.BidegreeAssignment.cohomological_deg, add_sub_cancel]
+              using hn)
+            3 (by lia) ((E.degeneratesAt_three_of_twoRows 0 fun pq h₀ h₁ ↦
+              hE pq h₀ (by simpa using h₁)).stabilisesAt _)).symm ≪≫
+        (H (n + 1)).grIsoOfStepEqBot (n + 1) (by
+          rw [add_assoc, one_add_one_eq_two]
+          exact V.step_add_two_eq_bot_of_twoRows hE hn) :=
+  (rfl)
 
 /-- The identification `H^{n+1} / F^{n+1} H^{n+1} ≅ E_3^{n,1}` in a two-row spectral sequence
 converging in degree `n + 1`: the step `F^n H^{n+1}` is everything, so the quotient is the graded
@@ -128,7 +157,22 @@ piece `gr^n H^{n+1}`. -/
 noncomputable def cokernelIsoPageThree :
     cokernel ((H (n + 1)).stepι (op (n + 1))) ≅ (E.page 3).X (n, 1) :=
   ((H (n + 1)).grIsoOfStepEqTop n (V.step_eq_top_of_twoRows hE hn)).symm ≪≫
-    V.grIsoPageThreeXOfTwoRows hE hn n ≪≫ eqToIso (by rw [add_sub_cancel_left])
+    V.toWeakConvergence.grIsoPageThreeXOfTwoRows hE hn n ≪≫ eqToIso (by rw [add_sub_cancel_left])
+
+/-- `cokernelIsoPageThree` is the inverse of `FilteredObject.grIsoOfStepEqTop` followed by
+`WeakConvergence.grIsoPageXOfStabilisesAt` at the position `(n, n + 1 - n)`. -/
+theorem cokernelIsoPageThree_def :
+    V.cokernelIsoPageThree hE hn =
+      ((H (n + 1)).grIsoOfStepEqTop n (V.step_eq_top_of_twoRows hE hn)).symm ≪≫
+        ((FilteredObject.gr n).mapIso (eqToIso (by
+            simp only [TauCeti.BidegreeAssignment.cohomological_deg, add_sub_cancel])) ≪≫
+          V.grIsoPageXOfStabilisesAt (n, n + 1 - n)
+            (by simpa only [TauCeti.BidegreeAssignment.cohomological_deg, add_sub_cancel]
+              using hn)
+            3 (by lia) ((E.degeneratesAt_three_of_twoRows 0 fun pq h₀ h₁ ↦
+              hE pq h₀ (by simpa using h₁)).stabilisesAt _)) ≪≫
+        eqToIso (by rw [add_sub_cancel_left]) :=
+  (rfl)
 
 /-- **The edge map from the bottom row.** In a two-row spectral sequence converging in degree
 `n + 1`, the composite `E_2^{n+1,0} ↠ E_3^{n+1,0} ≅ F^{n+1} H^{n+1} ↪ H^{n+1}`. -/
