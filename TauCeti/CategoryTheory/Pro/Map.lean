@@ -136,7 +136,7 @@ private def mapHomIso (e : mk Y ≅ mk Z) : mk (Y ⋙ G) ≅ mk (Z ⋙ G) where
   hom_inv_id := by rw [← mapHom_comp, e.hom_inv_id, mapHom_id]
   inv_hom_id := by rw [← mapHom_comp, e.inv_hom_id, mapHom_id]
 
-private theorem mapHomIso_hom (e : mk Y ≅ mk Z) : (mapHomIso G e).hom = mapHom G e.hom := (rfl)
+private theorem mapHomIso_hom (e : mk Y ≅ mk Z) : (mapHomIso G e).hom = mapHom G e.hom := rfl
 
 private theorem isIso_mapConst (f : mk Y ⟶ const.obj A) [IsIso f] : IsIso (mapConst G f) := by
   let i : I := Classical.choice IsCofiltered.nonempty
@@ -144,8 +144,7 @@ private theorem isIso_mapConst (f : mk Y ⟶ const.obj A) [IsIso f] : IsIso (map
   -- the isomorphism induced by `f` with the comparisons for the constant diagrams.
   have h : mapConst G f = (mapHomIso G (asIso f ≪≫ (mkConstIso (I := I) A).symm)).hom ≫
       lim.map (Functor.constComp I A G).hom ≫ (mkConstIso (G.obj A)).hom := by
-    rw [← π_const _ i, lim_map_π, mapHomIso_hom, reassoc_of% mapHom_π, Iso.trans_hom,
-      asIso_hom, Iso.symm_hom, Category.assoc, π_const, Iso.inv_hom_id]
+    rw [← π_const _ i, lim_map_π, mapHomIso_hom, reassoc_of% mapHom_π]
     simp
   rw [h]
   infer_instance
@@ -166,11 +165,22 @@ private theorem mapHom_mapHom (H : D ⥤ E) (f : mk Y ⟶ mk Z) :
   -- `(Z ⋙ G) ⋙ H` and `Z ⋙ G ⋙ H` are the same diagram, so both sides have the same type.
   exact (mapHom_comp_π_of_comp_π_eq (G ⋙ H) h.symm).symm
 
+/-- The naturality square of the compatibility of prolongation with composition, for arbitrary
+presentations `e`, `e'` of the images under `G`. -/
 private theorem mapHom_comp_mapHom_inv {Y' : K ⥤ D} {Z' : K' ⥤ D} (H : D ⥤ E)
     (f : mk Y ⟶ mk Z) (e : mk Y' ≅ mk (Y ⋙ G)) (e' : mk Z' ≅ mk (Z ⋙ G)) :
     mapHom (G ⋙ H) f ≫ mapHom H e'.inv =
       mapHom H e.inv ≫ mapHom H (e.hom ≫ mapHom G f ≫ e'.inv) := by
   rw [← mapHom_mapHom, ← mapHom_comp, ← mapHom_comp, e.inv_hom_id_assoc]
+
+/-- The component of the compatibility of prolongation with composition, for arbitrary
+presentations `e₁`, `e₂` of the images under `G`. -/
+private theorem mapHom_inv_eq {Y' : K ⥤ D} {Z' : K' ⥤ D} (H : D ⥤ E) (e : mk Y ≅ mk Z)
+    (e₁ : mk Y' ≅ mk (Y ⋙ G)) (e₂ : mk Z' ≅ mk (Z ⋙ G)) :
+    mapHom H e₁.inv =
+      mapHom (G ⋙ H) e.hom ≫ mapHom H e₂.inv ≫ mapHom H (e₂.hom ≫ mapHom G e.inv ≫ e₁.inv) := by
+  rw [← mapHom_comp H e₂.inv, e₂.inv_hom_id_assoc, ← mapHom_mapHom, ← mapHom_comp,
+    ← Category.assoc, ← mapHom_comp, e.hom_inv_id, mapHom_id, Category.id_comp]
 
 private theorem mapHom_id_functor (f : mk Y ⟶ mk Z) : mapHom (𝟭 C) f = f := by
   refine hom_ext fun j ↦ ?_
@@ -178,33 +188,6 @@ private theorem mapHom_id_functor (f : mk Y ⟶ mk Z) : mapHom (𝟭 C) f = f :=
   rw [mapHom_comp_π_of_comp_π_eq (𝟭 C) h.symm]
   -- `Y ⋙ 𝟭 C` is the diagram `Y`, and `(𝟭 C).map g` is `g`.
   exact h
-
-/-! The following identities are the naturality squares and the stage formula of the
-prolongation, for arbitrary presentations `e`, `e'` of the source and target. -/
-
-private theorem mapHom_comp_mapConst_hom (e : mk Y ≅ const.obj A) (e' : mk Z ≅ const.obj B)
-    (h : A ⟶ B) :
-    mapHom G (e.hom ≫ const.map h ≫ e'.inv) ≫ mapConst G e'.hom =
-      mapConst G e.hom ≫ const.map (G.map h) := by
-  rw [← mapConst_comp, Category.assoc, Category.assoc, e'.inv_hom_id, Category.comp_id,
-    mapConst_comp_const_map]
-
-private theorem mapHom_comp_mapHom_hom {F F' : K ⥤ C} (e : mk Y ≅ mk F) (e' : mk Z ≅ mk F')
-    (α : F ⟶ F') :
-    mapHom G (e.hom ≫ lim.map α ≫ e'.inv) ≫ mapHom G e'.hom =
-      mapHom G e.hom ≫ lim.map (Functor.whiskerRight α G) := by
-  rw [← mapHom_lim_map, ← mapHom_comp, ← mapHom_comp, Category.assoc, Category.assoc,
-    e'.inv_hom_id, Category.comp_id]
-
-private theorem mapHom_hom_comp_π {F : K ⥤ C} (k : K) (e : mk Y ≅ mk F)
-    (e' : mk Z ≅ const.obj (F.obj k)) :
-    mapHom G e.hom ≫ π (F ⋙ G) k =
-      mapHom G (e.hom ≫ π F k ≫ e'.inv) ≫ mapConst G e'.hom := by
-  rw [mapHom_π, ← mapConst_comp, Category.assoc, Category.assoc, e'.inv_hom_id, Category.comp_id]
-
-private theorem mapHom_id_functor_comp_hom {X X' : Pro C} (e : mk Y ≅ X) (e' : mk Z ≅ X')
-    (f : X ⟶ X') : mapHom (𝟭 C) (e.hom ≫ f ≫ e'.inv) ≫ e'.hom = e.hom ≫ f := by
-  rw [mapHom_id_functor, Category.assoc, Category.assoc, e'.inv_hom_id, Category.comp_id]
 
 end Presented
 
@@ -275,19 +258,39 @@ def mapPro : Pro C ⥤ Pro D where
   map_id X := by simp [mapHom_id]
   map_comp f f' := by simp [← mapHom_comp]
 
+/-- The prolongation of `G` sends a pro-object to the pro-object presented by the image under `G`
+of its chosen diagram. -/
+theorem mapPro_obj (X : Pro C) : G.mapPro.obj X = Pro.mk (X.diagram ⋙ G) := (rfl)
+
+-- `mapPro` is not exposed, so the public `mapPro_obj` cannot be a `dsimp` lemma; this copy is, and
+-- rewrites the objects in the types of composites inside this file.
+private theorem mapPro_obj_eq (X : Pro C) : G.mapPro.obj X = Pro.mk (X.diagram ⋙ G) := rfl
+
+private theorem mapPro_map {X X' : Pro C} (f : X ⟶ X') :
+    G.mapPro.map f = mapHom G (X.mkDiagramIso.hom ≫ f ≫ X'.mkDiagramIso.inv) := rfl
+
 /-- The prolongation of `G` sends constant pro-objects to constant pro-objects. -/
 def constCompMapProIso : Pro.const ⋙ G.mapPro ≅ G ⋙ Pro.const :=
-  NatIso.ofComponents (fun A ↦ mapConstIso G (Pro.const.obj A).mkDiagramIso) fun h ↦
-    -- Unfolding `mapPro`, this is the identity `mapHom_comp_mapConst_hom`.
-    mapHom_comp_mapConst_hom G _ _ h
+  NatIso.ofComponents (fun A ↦ mapConstIso G (Pro.const.obj A).mkDiagramIso) fun h ↦ by
+    dsimp only [comp_obj, comp_map, mapPro_obj_eq, mapPro_map]
+    rw [mapConstIso_hom, mapConstIso_hom, ← mapConst_comp, Category.assoc, Category.assoc,
+      Iso.inv_hom_id, Category.comp_id, mapConst_comp_const_map]
+
+private theorem constCompMapProIso_hom_app (A : C) :
+    G.constCompMapProIso.hom.app A = mapConst G (Pro.const.obj A).mkDiagramIso.hom := (rfl)
 
 /-- The prolongation of `G` is computed levelwise: it sends the pro-object presented by a
 cofiltered diagram `F` to the pro-object presented by `F ⋙ G`, naturally in `F`. -/
 def limCompMapProIso :
     (Pro.lim : (I ⥤ C) ⥤ Pro C) ⋙ G.mapPro ≅ (whiskeringRight I C D).obj G ⋙ Pro.lim :=
-  NatIso.ofComponents (fun F ↦ mapHomIso G (Pro.mk F).mkDiagramIso) fun α ↦
-    -- Unfolding `mapPro`, this is the identity `mapHom_comp_mapHom_hom`.
-    mapHom_comp_mapHom_hom G _ _ α
+  NatIso.ofComponents (fun F ↦ mapHomIso G (Pro.mk F).mkDiagramIso) fun α ↦ by
+    dsimp only [comp_obj, comp_map, mapPro_obj_eq, mapPro_map, whiskeringRight_obj_obj,
+      whiskeringRight_obj_map]
+    rw [mapHomIso_hom, mapHomIso_hom, ← mapHom_lim_map, ← mapHom_comp, ← mapHom_comp,
+      Category.assoc, Category.assoc, Iso.inv_hom_id, Category.comp_id]
+
+private theorem limCompMapProIso_hom_app (F : I ⥤ C) :
+    G.limCompMapProIso.hom.app F = mapHom G (Pro.mk F).mkDiagramIso.hom := (rfl)
 
 /-- The levelwise comparison `limCompMapProIso` is compatible with the stage projections: the
 image under `G.mapPro` of the projection of `Pro.mk F` to its stage `i` is the projection of
@@ -296,9 +299,10 @@ image under `G.mapPro` of the projection of `Pro.mk F` to its stage `i` is the p
 theorem limCompMapProIso_hom_app_π (F : I ⥤ C) (i : I) :
     (G.limCompMapProIso.hom.app F : G.mapPro.obj (Pro.mk F) ⟶ Pro.mk (F ⋙ G)) ≫
         Pro.π (F ⋙ G) i =
-      G.mapPro.map (Pro.π F i) ≫ G.constCompMapProIso.hom.app (F.obj i) :=
-  -- Unfolding `mapPro` and the two comparison isomorphisms, this is `mapHom_hom_comp_π`.
-  mapHom_hom_comp_π G i _ _
+      G.mapPro.map (Pro.π F i) ≫ G.constCompMapProIso.hom.app (F.obj i) := by
+  dsimp only [comp_obj, mapPro_obj_eq, mapPro_map]
+  rw [limCompMapProIso_hom_app, mapHom_π, constCompMapProIso_hom_app,
+    ← mapConst_comp, Category.assoc, Category.assoc, Iso.inv_hom_id, Category.comp_id]
 
 /-- The inverse of `limCompMapProIso`, followed by the image of a stage projection, is the stage
 projection of `Pro.mk (F ⋙ G)`. -/
@@ -327,21 +331,49 @@ theorem mapPro_map_limCompMapProIso_hom_app_π {Y : I ⥤ C} {Z : J ⥤ C}
 
 /-- The prolongation of the identity functor is the identity. -/
 def mapProIdIso : (𝟭 C).mapPro ≅ 𝟭 (Pro C) :=
-  NatIso.ofComponents (fun X ↦ (X.mkDiagramIso : (𝟭 C).mapPro.obj X ≅ X)) fun f ↦
-    -- Unfolding `mapPro`, this is the identity `mapHom_id_functor_comp_hom`.
-    mapHom_id_functor_comp_hom _ _ f
+  -- `(𝟭 C).mapPro.obj X` is `Pro.mk (X.diagram ⋙ 𝟭 C)`, and `X.diagram ⋙ 𝟭 C` is `X.diagram` by
+  -- definition (`Functor.comp_id` holds by `rfl`).
+  NatIso.ofComponents (fun X ↦ (X.mkDiagramIso : (𝟭 C).mapPro.obj X ≅ X)) fun {X X'} f ↦ by
+    dsimp only [id_obj, id_map, mapPro_obj_eq, mapPro_map]
+    rw [mapHom_id_functor, Category.assoc, Category.assoc, Iso.inv_hom_id, Category.comp_id]
+
+/-- On a presented pro-object, the identification of the prolongation of the identity functor
+with the identity is the levelwise comparison `limCompMapProIso`. -/
+@[reassoc, simp]
+theorem mapProIdIso_hom_app_mk (F : I ⥤ C) :
+    (mapProIdIso.hom.app (Pro.mk F) : (𝟭 C).mapPro.obj (Pro.mk F) ⟶ Pro.mk F) =
+      (𝟭 C).limCompMapProIso.hom.app F := by
+  rw [limCompMapProIso_hom_app, mapHom_id_functor]
+  rfl
 
 /-- Prolongation to pro-objects is compatible with composition of functors. -/
 def mapProCompIso (H : D ⥤ E) : (G ⋙ H).mapPro ≅ G.mapPro ⋙ H.mapPro :=
+  -- `(G ⋙ H).mapPro.obj X` is `Pro.mk (X.diagram ⋙ G ⋙ H)`, and `(X.diagram ⋙ G) ⋙ H` is
+  -- `X.diagram ⋙ G ⋙ H` by definition (`Functor.assoc` holds by `rfl`).
   NatIso.ofComponents (fun X ↦ (mapHomIso H (G.mapPro.obj X).mkDiagramIso.symm :
-      (G ⋙ H).mapPro.obj X ≅ H.mapPro.obj (G.mapPro.obj X))) fun {X X'} _ ↦
-    -- Unfolding `mapPro`, both sides are the terms of `mapHom_comp_mapHom_inv`.
-    mapHom_comp_mapHom_inv G H _ (G.mapPro.obj X).mkDiagramIso (G.mapPro.obj X').mkDiagramIso
+      (G ⋙ H).mapPro.obj X ≅ H.mapPro.obj (G.mapPro.obj X))) fun {X X'} f ↦ by
+    dsimp only [comp_obj, comp_map, mapPro_obj_eq, mapPro_map]
+    -- The components are stated for `(X.diagram ⋙ G) ⋙ H`, which is `X.diagram ⋙ G ⋙ H` only by
+    -- definition, so the square is closed by the general identity rather than by rewriting.
+    exact mapHom_comp_mapHom_inv G H _ (G.mapPro.obj X).mkDiagramIso
+      (G.mapPro.obj X').mkDiagramIso
+
+/-- On a presented pro-object, the compatibility of prolongation with composition is determined
+by the levelwise comparisons `limCompMapProIso` of `G`, `H` and `G ⋙ H`. -/
+@[reassoc, simp]
+theorem mapProCompIso_hom_app_mk (H : D ⥤ E) (F : I ⥤ C) :
+    (G.mapProCompIso H).hom.app (Pro.mk F) =
+      ((G ⋙ H).limCompMapProIso.hom.app F : _ ⟶ Pro.mk (F ⋙ G ⋙ H)) ≫
+        (H.limCompMapProIso.inv.app (F ⋙ G) : Pro.mk ((F ⋙ G) ⋙ H) ⟶ _) ≫
+        H.mapPro.map (G.limCompMapProIso.inv.app F) :=
+  -- Unfolding the comparison isomorphisms and `mapPro`, both sides are those of `mapHom_inv_eq`.
+  mapHom_inv_eq G H (Pro.mk F).mkDiagramIso (G.mapPro.obj (Pro.mk F)).mkDiagramIso
+    (Pro.mk (F ⋙ G)).mkDiagramIso
 
 /-- The prolongation of a faithful functor is faithful. -/
 protected instance Faithful.mapPro [G.Faithful] : G.mapPro.Faithful where
   map_injective {X X'} f f' h := by
-    dsimp only [mapPro] at h
+    rw [mapPro_map, mapPro_map] at h
     simpa using mapHom_injective G h
 
 /-- The prolongation of a full and faithful functor is full. -/
@@ -349,8 +381,7 @@ protected instance Full.mapPro [G.Full] [G.Faithful] : G.mapPro.Full where
   map_surjective {X X'} φ := by
     obtain ⟨k, rfl⟩ := mapHom_surjective G φ
     exact ⟨X.mkDiagramIso.inv ≫ k ≫ X'.mkDiagramIso.hom, by
-      dsimp only [mapPro]
-      rw [Category.assoc, Category.assoc, Iso.hom_inv_id, Category.comp_id,
+      rw [mapPro_map, Category.assoc, Category.assoc, Iso.hom_inv_id, Category.comp_id,
         Iso.hom_inv_id_assoc]⟩
 
 variable {G} in
