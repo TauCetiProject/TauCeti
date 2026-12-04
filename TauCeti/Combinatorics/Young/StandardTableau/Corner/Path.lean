@@ -37,6 +37,12 @@ private theorem labelContent_cast {μ ν : YoungDiagram} (h : μ = ν)
   subst ν
   rfl
 
+private theorem apply_cast_val {μ ν : YoungDiagram} (h : μ = ν)
+    (T : StandardYoungTableau μ) (d : ↥ν.cells) :
+    ((h ▸ T) d).val = (T ⟨d.val, h.symm ▸ d.property⟩).val := by
+  subst ν
+  rfl
+
 private noncomputable def pack {μ : YoungDiagram} (T : StandardYoungTableau μ)
     (h : μ.card = n) : Σ p : n.Partition, StandardYoungTableau (YoungDiagram.ofPartition p) :=
   ⟨μ.toPartition h, (YoungDiagram.ofPartition_toPartition h).symm ▸ T⟩
@@ -49,7 +55,7 @@ private theorem pack_content {μ : YoungDiagram} (T : StandardYoungTableau μ)
   dsimp only [pack]
   convert labelContent_cast (YoungDiagram.ofPartition_toPartition h).symm T
     (Fin.cast h.symm i) using 1
-  congr 1
+  exact congrArg _ (Fin.ext rfl)
 
 /-- Add the new largest label at an addable cell of a partition-indexed standard tableau. -/
 noncomputable def addLast
@@ -69,6 +75,37 @@ theorem ofPartition_addLast
   YoungDiagram.ofPartition_toPartition
     (c.property.card_addCell.trans (congrArg (· + 1) (YoungDiagram.card_ofPartition t.1)))
 
+/-- The added cell carries the new largest label. -/
+@[simp]
+theorem addLast_apply_self
+    (t : Σ p : n.Partition, StandardYoungTableau (YoungDiagram.ofPartition p))
+    (c : {c : ℕ × ℕ // YoungDiagram.IsAddable (YoungDiagram.ofPartition t.1) c})
+    (hc : c.val ∈ YoungDiagram.ofPartition (addLast t c).1) :
+    Fin.cast (YoungDiagram.card_ofPartition (addLast t c).1)
+        ((addLast t c).2 ⟨c.val, hc⟩) = Fin.last n := by
+  apply Fin.ext
+  simp only [Fin.val_cast, Fin.val_last]
+  unfold addLast pack at *
+  rw [apply_cast_val, extend_apply_val_of_eq c.property.isCorner_addCell _ _ rfl]
+  simp [c.property.card_addCell]
+
+/-- Extending a path preserves the label at every old cell. -/
+@[simp]
+theorem addLast_apply_of_mem
+    (t : Σ p : n.Partition, StandardYoungTableau (YoungDiagram.ofPartition p))
+    (c : {c : ℕ × ℕ // YoungDiagram.IsAddable (YoungDiagram.ofPartition t.1) c})
+    (d : ↥(YoungDiagram.ofPartition t.1).cells)
+    (hd : d.val ∈ YoungDiagram.ofPartition (addLast t c).1) :
+    Fin.cast (YoungDiagram.card_ofPartition (addLast t c).1)
+        ((addLast t c).2 ⟨d.val, hd⟩) =
+      (Fin.cast (YoungDiagram.card_ofPartition t.1) (t.2 d)).castSucc := by
+  apply Fin.ext
+  simp only [Fin.val_cast, Fin.val_castSucc]
+  unfold addLast pack at *
+  rw [apply_cast_val, extend_apply_val_of_ne]
+  · exact apply_cast_val _ _ _
+  · exact fun h => c.property.notMem (h ▸ d.property)
+
 /-- Extending a path leaves the old label contents unchanged. -/
 @[simp]
 theorem labelContent_addLast_castSucc
@@ -84,7 +121,7 @@ theorem labelContent_addLast_castSucc
       (Fin.cast (YoungDiagram.card_ofPartition t.1).symm i))
   convert h.trans (labelContent_cast c.property.erase_addCell.symm t.2
     (Fin.cast (YoungDiagram.card_ofPartition t.1).symm i)) using 1
-  congr 1
+  exact congrArg _ (Fin.ext rfl)
 
 /-- The new largest label has the content of the added box. -/
 @[simp]
@@ -141,7 +178,7 @@ theorem exists_addLast_eq
     rw [pack_content]
     symm
     convert labelContent_extend hc V (Fin.cast hv.symm j) using 1
-    congr 1
+    exact congrArg _ (Fin.ext rfl)
 
 /-- Agreement on the old transformed contents is exactly extension at a unique addable box,
 provided the transformation separates addable contents at every smaller shape. -/
