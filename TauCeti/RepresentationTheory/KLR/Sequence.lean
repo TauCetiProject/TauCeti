@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Group.Action.Pretransitive
 public import Mathlib.Data.Finsupp.Multiset
 public import Mathlib.Data.Fintype.Fin
 public import TauCeti.Data.Finsupp.MapDomain
+import TauCeti.Data.Sym.Basic
 
 /-!
 # Colour sequences of fixed content
@@ -98,14 +99,9 @@ instance : Finite (Seq ν) := by
 noncomputable instance : Fintype (Seq ν) := Fintype.ofFinite _
 
 instance : Nonempty (Seq ν) := by
-  classical
-  let l := ν.toMultiset.toList
-  have hl : (l : Multiset I) = ν.toMultiset := Multiset.coe_toList _
-  have hlen : l.length = ν.degree :=
-    (Multiset.length_toList _).trans (Finsupp.card_toMultiset ν)
-  refine ⟨⟨fun r => l.get (Fin.cast hlen.symm r), ?_⟩⟩
-  rw [← List.ofFn_congr hlen l.get, List.ofFn_get]
-  exact hl
+  obtain ⟨f, hf⟩ := Sym.ofFn_surjective ⟨ν.toMultiset, Finsupp.card_toMultiset ν⟩
+  exact ⟨mk f ((Sym.coe_ofFn f).symm.trans
+    (congrArg (fun s : Sym I ν.degree => (s : Multiset I)) hf))⟩
 
 /-- Permute strand positions on the left, using the inverse permutation on the argument. -/
 instance : MulAction (Equiv.Perm (Fin ν.degree)) (Seq ν) where
@@ -133,13 +129,12 @@ theorem smul_eq_self_iff (w : Equiv.Perm (Fin ν.degree)) (i : Seq ν) :
 /-- Any two sequences of the same content are related by a permutation of their positions. -/
 instance : MulAction.IsPretransitive (Equiv.Perm (Fin ν.degree)) (Seq ν) where
   exists_smul_eq i j := by
-    classical
-    have hc (c : I) : Fintype.card {r // i r = c} = Fintype.card {r // j r = c} := by
-      rw [Fintype.card_subtype, Fintype.card_subtype, count_color i, count_color j]
-    let e (c : I) : {r // i r = c} ≃ {r // j r = c} := Fintype.equivOfCardEq (hc c)
-    refine ⟨Equiv.ofFiberEquiv e, ext fun r => ?_⟩
-    exact (Equiv.ofFiberEquiv_map e ((Equiv.ofFiberEquiv e).symm r)).symm.trans
-      (congrArg j ((Equiv.ofFiberEquiv e).apply_symm_apply r))
+    have h : Sym.ofFn i = Sym.ofFn j := Sym.coe_injective (by
+      simpa only [Sym.coe_ofFn] using i.ofFn_eq.trans j.ofFn_eq.symm)
+    obtain ⟨w, hw⟩ := Sym.ofFn_eq_ofFn_iff.mp h
+    exact ⟨w⁻¹, ext fun r => by
+      simpa only [smul_apply, Equiv.Perm.inv_def, Equiv.symm_symm, Function.comp_apply] using
+        congrFun hw r⟩
 
 /-- Exchange the colours at two positions. Adjacent positions give the simple transpositions
 used in the KLR presentation. -/
@@ -167,12 +162,7 @@ theorem swap_eq_self_iff (a b : Fin ν.degree) (i : Seq ν) :
   · intro h
     simpa using (congrArg (fun j : Seq ν => j a) h).symm
   · intro h
-    ext r
-    by_cases ha : r = a
-    · subst r; simpa using h.symm
-    by_cases hb : r = b
-    · subst r; simpa using h
-    simp [Equiv.swap_apply_of_ne_of_ne ha hb]
+    exact ext fun r => by simpa only [swap_apply] using Equiv.apply_swap_eq_self h r
 
 /-- Relabel every colour, adding multiplicities when the relabelling identifies colours. -/
 noncomputable def map (f : I → J) (i : Seq ν) : Seq (ν.mapDomain f) :=
@@ -300,39 +290,30 @@ theorem ofFn_restrictEquiv (p : I → Prop) (hp : ∀ c ∈ ν.support, p c) (i 
 @[simp]
 theorem restrictEquiv_symm_apply (p : I → Prop) (hp : ∀ c ∈ ν.support, p c)
     (j : Seq (ν.subtypeDomain p)) (r : Fin ν.degree) :
-    (restrictEquiv p hp).symm j r = (j (Fin.cast (by
-      simpa only [Finsupp.degree_mapDomain, ← Set.eq_mem_ofPred p] using (congrArg Finsupp.degree
-        ((Finsupp.mapDomain_subtypeDomain_eq_self_iff (s := {c | p c})).mpr hp)).symm) r) : I) := by
+    (restrictEquiv p hp).symm j r =
+      (j (Fin.cast (ν.degree_subtypeDomain_of_support_subset p hp).symm r) : I) := by
   have h := ofFn_restrictEquiv_symm p hp j
   rw [List.map_ofFn] at h
-  have hd : ν.degree = (ν.subtypeDomain p).degree := by
-    simpa only [Finsupp.degree_mapDomain, ← Set.eq_mem_ofPred p] using (congrArg Finsupp.degree
-      ((Finsupp.mapDomain_subtypeDomain_eq_self_iff (s := {c | p c})).mpr hp)).symm
   exact congrFun (List.ofFn_injective
-    (h.trans (List.ofFn_congr hd.symm (Subtype.val ∘ j)))) r
+    (h.trans (List.ofFn_congr (ν.degree_subtypeDomain_of_support_subset p hp)
+      (Subtype.val ∘ j)))) r
 
 /-- Restriction preserves the colour of every strand. -/
 @[simp]
 theorem restrictEquiv_apply (p : I → Prop) (hp : ∀ c ∈ ν.support, p c) (i : Seq ν)
     (r : Fin (ν.subtypeDomain p).degree) :
-    (restrictEquiv p hp i r : I) = i (Fin.cast (by
-      simpa only [Finsupp.degree_mapDomain, ← Set.eq_mem_ofPred p] using congrArg Finsupp.degree
-        ((Finsupp.mapDomain_subtypeDomain_eq_self_iff (s := {c | p c})).mpr hp)) r) := by
-  have hd : (ν.subtypeDomain p).degree = ν.degree := by
-    simpa only [Finsupp.degree_mapDomain, ← Set.eq_mem_ofPred p] using congrArg Finsupp.degree
-      ((Finsupp.mapDomain_subtypeDomain_eq_self_iff (s := {c | p c})).mpr hp)
-  have h := congrArg (fun k : Seq ν => k (Fin.cast hd r))
+    (restrictEquiv p hp i r : I) =
+      i (Fin.cast (ν.degree_subtypeDomain_of_support_subset p hp) r) := by
+  have h := congrArg (fun k : Seq ν =>
+    k (Fin.cast (ν.degree_subtypeDomain_of_support_subset p hp) r))
     ((restrictEquiv p hp).symm_apply_apply i)
   simpa only [restrictEquiv_symm_apply, Fin.cast_cast, Fin.cast_refl, id_eq] using h
 
 /-- Restricting colours commutes with the action on strand positions. -/
 theorem restrictEquiv_smul (p : I → Prop) (hp : ∀ c ∈ ν.support, p c)
     (w : Equiv.Perm (Fin ν.degree)) (i : Seq ν) :
-    restrictEquiv p hp (w • i) = Equiv.permCongr
-      (finCongr (m := (ν.subtypeDomain p).degree) (by
-        simpa only [Finsupp.degree_mapDomain, ← Set.eq_mem_ofPred p] using
-          (congrArg Finsupp.degree
-            ((Finsupp.mapDomain_subtypeDomain_eq_self_iff (s := {c | p c})).mpr hp)).symm)) w •
+    restrictEquiv p hp (w • i) =
+      (finCongr (ν.degree_subtypeDomain_of_support_subset p hp).symm).permCongr w •
         restrictEquiv p hp i := by
   ext r
   simp [Equiv.permCongr_def]
@@ -340,22 +321,18 @@ theorem restrictEquiv_smul (p : I → Prop) (hp : ∀ c ∈ ν.support, p c)
 /-- Restricting colours commutes with exchanging strands. -/
 theorem restrictEquiv_swap (p : I → Prop) (hp : ∀ c ∈ ν.support, p c)
     (a b : Fin ν.degree) (i : Seq ν) :
-    restrictEquiv p hp (swap a b i) = swap (Fin.cast (by
-      simpa only [Finsupp.degree_mapDomain, ← Set.eq_mem_ofPred p] using (congrArg Finsupp.degree
-        ((Finsupp.mapDomain_subtypeDomain_eq_self_iff (s := {c | p c})).mpr hp)).symm) a)
-      (Fin.cast (by
-        simpa only [Finsupp.degree_mapDomain, ← Set.eq_mem_ofPred p] using (congrArg Finsupp.degree
-          ((Finsupp.mapDomain_subtypeDomain_eq_self_iff (s := {c | p c})).mpr hp)).symm) b)
+    restrictEquiv p hp (swap a b i) =
+      swap (Fin.cast (ν.degree_subtypeDomain_of_support_subset p hp).symm a)
+        (Fin.cast (ν.degree_subtypeDomain_of_support_subset p hp).symm b)
         (restrictEquiv p hp i) := by
-  have hd : (ν.subtypeDomain p).degree = ν.degree := by
-    simpa only [Finsupp.degree_mapDomain, ← Set.eq_mem_ofPred p] using congrArg Finsupp.degree
-      ((Finsupp.mapDomain_subtypeDomain_eq_self_iff (s := {c | p c})).mpr hp)
   ext r
   simp only [restrictEquiv_apply, swap_apply]
   apply congrArg i
   simpa only [Fin.cast_cast, Fin.cast_refl, id_eq] using
-    (Function.Injective.map_swap (Fin.cast_injective hd)
-      (Fin.cast hd.symm a) (Fin.cast hd.symm b) r).symm
+    (Function.Injective.map_swap
+      (Fin.cast_injective (ν.degree_subtypeDomain_of_support_subset p hp))
+      (Fin.cast (ν.degree_subtypeDomain_of_support_subset p hp).symm a)
+      (Fin.cast (ν.degree_subtypeDomain_of_support_subset p hp).symm b) r).symm
 
 /-- The empty content has exactly one sequence. -/
 noncomputable instance : Unique (Seq (0 : I →₀ ℕ)) where

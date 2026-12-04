@@ -112,6 +112,13 @@ theorem mapDomain_subtypeDomain_eq_self_iff {α M : Type*} [AddCommMonoid M] {s 
   rw [mapDomain_subtypeDomain_eq_filter, filter_eq_self_iff]
   exact ⟨fun h _ ha ↦ h _ (mem_support_iff.1 ha), fun h _ ha ↦ h (mem_support_iff.2 ha)⟩
 
+/-- Restricting a natural-valued finitely supported function to a predicate containing its
+support preserves its degree. -/
+theorem degree_subtypeDomain_of_support_subset {I : Type*} (ν : I →₀ ℕ) (p : I → Prop)
+    (hp : ∀ c ∈ ν.support, p c) : (ν.subtypeDomain p).degree = ν.degree := by
+  simpa only [degree_mapDomain, ← Set.eq_mem_ofPred p] using congrArg degree
+    ((mapDomain_subtypeDomain_eq_self_iff (s := {c | p c})).mpr hp)
+
 /-- Restricting to the complement of a pair `{x, y}` of distinct indices and pushing forward along
 the inclusion subtracts the components at `x` and `y`. -/
 theorem mapDomain_subtypeDomain_compl_pair {α M : Type*} [AddCommGroup M] {x y : α} (hxy : x ≠ y)
