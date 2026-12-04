@@ -24,8 +24,8 @@ coordinates `x + i y` of the plane, writing `u + i v = p - a`.
 * For a one-form `ω = P dx + Q dy`, `h (H^* ω)` is the function
   `p ↦ u ∫₀¹ P (a + t (p - a)) dt + v ∫₀¹ Q (a + t (p - a)) dt`, the coordinate radial integral
   `TauCeti.planarRadialPrimitive P Q a`
-  (`TauCeti.homotopyOperator_mpullback_opensContraction_eq_planarRadialPrimitive`). When `ω` is
-  closed and `C¹` this function is a primitive of `ω` on `U`
+  (`TauCeti.homotopyOperator_mpullback_opensContraction_eq_ofFunction_planarRadialPrimitive`).
+  When `ω` is closed and `C¹` this function is a primitive of `ω` on `U`
   (`TauCeti.mextDeriv_ofFunction_planarRadialPrimitive`), and it vanishes at `a`
   (`TauCeti.planarRadialPrimitive_self`).
 * For a two-form `ω = A dx ∧ dy`, `h (H^* ω)` is the one-form `-v I dx + u I dy` with
@@ -58,8 +58,8 @@ and star-shaped about `a`, and let `ω = P dx + Q dy` be a one-form on `U` with 
 continuous on `U`. The homotopy operator of the pullback of `ω` along the straight-line
 contraction `H (p, t) = a + t (p - a)` is the function
 `p ↦ u ∫₀¹ P (a + t (p - a)) dt + v ∫₀¹ Q (a + t (p - a)) dt`, where `u + i v = p - a`. -/
-theorem homotopyOperator_mpullback_opensContraction_eq_planarRadialPrimitive {P Q : ℂ → F}
-    (hP : ContinuousOn P U) (hQ : ContinuousOn Q U) {ω : RoughForm 𝓘(ℝ, ℂ) U F 1}
+theorem homotopyOperator_mpullback_opensContraction_eq_ofFunction_planarRadialPrimitive
+    {P Q : ℂ → F} (hP : ContinuousOn P U) (hQ : ContinuousOn Q U) {ω : RoughForm 𝓘(ℝ, ℂ) U F 1}
     (hω : ∀ z : U, RoughForm.flatOneFormEquiv U ω z =
       Complex.reCLM.smulRight (P z) + Complex.imCLM.smulRight (Q z)) :
     homotopyOperator (mpullback (𝓘(ℝ, ℂ).prod (𝓡∂ 1)) 𝓘(ℝ, ℂ) hU.opensContraction ω) =
@@ -119,23 +119,10 @@ theorem mextDeriv_ofFunction_planarRadialPrimitive [CompleteSpace F] {P Q : ℂ 
     mextDeriv (RoughForm.ofFunction 𝓘(ℝ, ℂ) fun z : U ↦ planarRadialPrimitive P Q a z) = ω := by
   obtain ⟨hP, hQ⟩ :=
     hω₁.continuous_flatOneFormEquiv.continuous_coeffs_of_eq_reCLM_smulRight_add_imCLM_smulRight hω
-  rw [← homotopyOperator_mpullback_opensContraction_eq_planarRadialPrimitive hU
+  rw [← homotopyOperator_mpullback_opensContraction_eq_ofFunction_planarRadialPrimitive hU
     (continuousOn_iff_continuous_domRestrict.2 hP)
     (continuousOn_iff_continuous_domRestrict.2 hQ) hω]
   exact mextDeriv_homotopyOperator_mpullback_opensContraction hU hω₁ hclosed
-
-/-- A planar two-form `A dx ∧ dy` on `U` agrees at each point of `U` with the constant area form
-`dx ∧ dy` of `ℂ` times `A`. -/
-private theorem apply_eq_areaForm_smulRight {A : ℂ → F} {ω : RoughForm 𝓘(ℝ, ℂ) U F 2}
-    (hω : ∀ z : U, planarTwoFormCoeff ω z = A z) (x : U) :
-    ω x = (RoughForm.wedge SmoothForm.complexDx.val SmoothForm.complexDy.val (0 : ℂ)).smulRight
-      (A x) := by
-  refine ContinuousAlternatingMap.ext fun v ↦ ?_
-  have hv : v = ![v 0, v 1] := funext fun i ↦ by fin_cases i <;> rfl
-  refine (congrArg (ω x) hv).trans
-    ((roughForm_two_apply_eq_smul_planarTwoFormCoeff ω x (v 0) (v 1)).trans ?_)
-  rw [hω x, hv]
-  exact congrArg (· • A x) (SmoothForm.complexDx_wedge_complexDy_apply (0 : ℂ) (v 0) (v 1)).symm
 
 /-- **The homotopy operator on a planar two-form.** Let `U ⊆ ℂ` be open and star-shaped about
 `a`, and let `ω = A dx ∧ dy` be a two-form on `U` with values in a Banach space, with coefficient
@@ -154,7 +141,8 @@ theorem flatOneFormEquiv_homotopyOperator_mpullback_opensContraction_apply [Comp
   -- An ambient representative of `ω`: the area form `dx ∧ dy` of `ℂ` times `A`.
   set ω₀ : ℂ → ℂ [⋀^Fin 2]→L[ℝ] F := fun z ↦
     (RoughForm.wedge SmoothForm.complexDx.val SmoothForm.complexDy.val (0 : ℂ)).smulRight (A z)
-  have h₀ : ∀ x : U, ω x = ω₀ x := apply_eq_areaForm_smulRight hω
+  have h₀ (x : U) : ω x = ω₀ x :=
+    (roughForm_two_apply_eq_smulRight_planarTwoFormCoeff ω x).trans (by rw [hω x])
   -- Degree-one alternating maps are continuous linear maps, and the integrand of the Poincaré
   -- homotopy operator is `t A (a + t (p - a))` paired with the covector `L = u dy - v dx`.
   let e := (ContinuousAlternatingMap.ofSubsingletonLIE (𝕜 := ℝ) (E := ℂ) (F := F)

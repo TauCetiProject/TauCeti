@@ -437,6 +437,20 @@ theorem roughForm_two_apply_eq_smul_planarTwoFormCoeff {U : Opens ℂ} {F : Type
   exact congrArg (· • planarTwoFormCoeff η z)
     (SmoothForm.complexDx_wedge_complexDy_apply (z : ℂ) v w)
 
+/-- A planar two-form agrees at each point with the constant area form `dx ∧ dy` of `ℂ` scaled by
+its `dx ∧ dy` coefficient there. -/
+theorem roughForm_two_apply_eq_smulRight_planarTwoFormCoeff {U : Opens ℂ} {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] (η : RoughForm 𝓘(ℝ, ℂ) U F 2) (z : U) :
+    η z = (RoughForm.wedge SmoothForm.complexDx.val SmoothForm.complexDy.val (0 : ℂ)).smulRight
+      (planarTwoFormCoeff η z) := by
+  refine ContinuousAlternatingMap.ext fun v ↦ ?_
+  have hv : v = ![v 0, v 1] := funext fun i ↦ by fin_cases i <;> rfl
+  refine (congrArg (η z) hv).trans
+    ((roughForm_two_apply_eq_smul_planarTwoFormCoeff η z (v 0) (v 1)).trans ?_)
+  rw [hv]
+  exact congrArg (· • planarTwoFormCoeff η z)
+    (SmoothForm.complexDx_wedge_complexDy_apply (0 : ℂ) (v 0) (v 1)).symm
+
 /-- Evaluating `(h dz ∧ dbar z)` at the positive coordinate frame gives `-2i • h`. -/
 @[simp]
 theorem planarTwoFormCoeff_wedgeWith_complexDz_wedgeWith_complexDzBar {U : Opens ℂ} {W : Type*}

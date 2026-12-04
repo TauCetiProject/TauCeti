@@ -29,7 +29,7 @@ explicit radial formula.
 * `TauCeti.homotopyOperator_mpullback_opensContraction_apply_eq_poincareHomotopy`: `h (H^* ω)`
   is the flat Poincaré homotopy operator `TauCeti.poincareHomotopy a` of any ambient
   representative of `ω`.
-* `TauCeti.homotopyOperator_mpullback_opensContraction_apply_center`: it vanishes at `a`.
+* `TauCeti.homotopyOperator_mpullback_opensContraction_apply_center_eq_zero`: it vanishes at `a`.
 * `TauCeti.mextDeriv_homotopyOperator_mpullback_opensContraction`: for a closed `C¹` form `ω` of
   positive degree, `d (h (H^* ω)) = ω`.
 
@@ -105,7 +105,7 @@ theorem homotopyOperator_mpullback_opensContraction_apply_eq_poincareHomotopy
 
 /-- The homotopy operator of a straight-line contraction vanishes at the centre, which the
 contraction fixes at all times. -/
-theorem homotopyOperator_mpullback_opensContraction_apply_center (ha : a ∈ U)
+theorem homotopyOperator_mpullback_opensContraction_apply_center_eq_zero (ha : a ∈ U)
     (ω : RoughForm 𝓘(ℝ, V) U F (k + 1)) :
     homotopyOperator (mpullback (𝓘(ℝ, V).prod (𝓡∂ 1)) 𝓘(ℝ, V) hU.opensContraction ω) ⟨a, ha⟩ =
       0 :=
