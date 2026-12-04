@@ -157,6 +157,17 @@ theorem exists_universalPoint_comp_eq {B : D} (φ : A ⟶ B)
     rw [← homEquiv_op_val]
     exact congrArg Subtype.val (e.homEquiv.apply_symm_apply _))⟩
 
+/-- Every composite with the universal point is a point of the subfunctor. -/
+theorem universalPoint_comp_mem {B : D} (v : Y.unop ⟶ B) :
+    (e.universalPoint ≫ v).op ∈ G.obj (Opposite.op (Opposite.op B)) := by
+  rw [← homEquiv_op_val]
+  exact (e.homEquiv v.op).property
+
+/-- The points of the subfunctor are exactly the composites with the universal point. -/
+theorem op_mem_iff_exists_universalPoint_comp_eq {B : D} (φ : A ⟶ B) :
+    φ.op ∈ G.obj (Opposite.op (Opposite.op B)) ↔ ∃ v : Y.unop ⟶ B, e.universalPoint ≫ v = φ :=
+  ⟨e.exists_universalPoint_comp_eq φ, fun ⟨v, hv⟩ ↦ hv ▸ e.universalPoint_comp_mem v⟩
+
 end Yoneda
 
 end CategoryTheory.Functor.RepresentableBy

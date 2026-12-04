@@ -31,9 +31,9 @@ involve the algebraic Zariski topology on `(CommAlgCat R)ᵒᵖ`.
   (`RingTheory.Sequence.IsWeaklyRegular.existsUnique_algebraMap_eq`), and `D(f, g)` is
   representable, then `(f, g)` is the unit ideal.
 * `not_isRepresentable_openSubfunctor_two_X`: `D(2, x) ⊆ h_{ℤ[x]}` is not representable.
-* `not_exists_closedSubfunctor_eq_sheafify_sup`: on `k[x, y]` for a nontrivial ring `k`, the Zariski
-  sheafification of the presheaf union `V(x) ⊔ V(y)` is not a closed subfunctor: after localizing
-  at the origin neither `x` nor `y` becomes zero on `k[x, y] ⧸ ((x) ⊓ (y))`.
+* `not_exists_closedSubfunctor_eq_sheafify_sup_x_y`: on `k[x, y]` for a nontrivial ring `k`, the
+  Zariski sheafification of the presheaf union `V(x) ⊔ V(y)` is not a closed subfunctor: after
+  localizing at the origin neither `x` nor `y` becomes zero on `k[x, y] ⧸ ((x) ⊓ (y))`.
 
 The statement that `D(I ⊔ J)` is the Zariski-sheaf union of `D(I)` and `D(J)` is not treated here.
 -/
@@ -112,18 +112,18 @@ theorem eq_top_of_isRepresentable_openSubfunctor_pair {f g : A}
     e.ext_of_universalPoint_comp (by
     rw [← Category.assoc, hα, ← Category.assoc, hβ, principalLocalizationMap_awayToAwayRight,
       principalLocalizationMap_awayToAwayLeft])
-  obtain ⟨γ, ⟨hγ, -⟩, -⟩ :=
+  obtain ⟨γ, ⟨hγ, hγ'⟩, -⟩ :=
     existsUnique_comp_principalLocalizationMap_eq_of_isWeaklyRegular hfg α β hαβ
-  have hinj := injective_principalLocalizationMap
-    ((RingTheory.Sequence.isWeaklyRegular_cons_iff A f [g]).1 hfg).1
-  have hid : ψ₀ ≫ γ = 𝟙 A := by
-    ext a
-    apply hinj
-    have hcomp : ψ₀ ≫ γ ≫ principalLocalizationMap A f = 𝟙 A ≫ principalLocalizationMap A f := by
-      rw [hγ, hα, Category.id_comp]
-    exact ConcreteCategory.congr_hom hcomp a
-  have hmem := (e.homEquiv γ.op).property
-  rw [e.homEquiv_op_val, hid, mem_openSubfunctor_iff, CommAlgCat.hom_id] at hmem
+  -- `ψ₀ ≫ γ` and `𝟙 A` both glue the localization maps of `A`, so they agree.
+  have hid : ψ₀ ≫ γ = 𝟙 A :=
+    (existsUnique_comp_principalLocalizationMap_eq_of_isWeaklyRegular hfg
+      (principalLocalizationMap A f) (principalLocalizationMap A g)
+      (by rw [principalLocalizationMap_awayToAwayRight,
+        principalLocalizationMap_awayToAwayLeft])).unique
+      ⟨by rw [Category.assoc, hγ, hα], by rw [Category.assoc, hγ', hβ]⟩
+      ⟨Category.id_comp _, Category.id_comp _⟩
+  have hmem := e.universalPoint_comp_mem γ
+  rw [hid, mem_openSubfunctor_iff, CommAlgCat.hom_id] at hmem
   simpa using hmem
 
 /-- The ideal `(2, x)` of `ℤ[x]` is proper: it is killed by `ℤ[x] → 𝔽₂`, `x ↦ 0`. -/
@@ -164,7 +164,7 @@ variable {k : Type u} [CommRing k] [Nontrivial k]
 
 /-- On `k[x, y]` for a nontrivial ring `k`, the Zariski sheafification of the presheaf union
 `V(x) ⊔ V(y)` is not a closed subfunctor. -/
-theorem not_exists_closedSubfunctor_eq_sheafify_sup :
+theorem not_exists_closedSubfunctor_eq_sheafify_sup_x_y :
     let A := of k (MvPolynomial (Fin 2) k)
     ¬ ∃ K : Ideal A, closedSubfunctor A K =
       (closedSubfunctor A (Ideal.span {MvPolynomial.X 0}) ⊔

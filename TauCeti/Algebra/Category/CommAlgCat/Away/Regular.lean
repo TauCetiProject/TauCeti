@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Regular.RegularSequence
 public import TauCeti.Algebra.Category.CommAlgCat.Away.Basic
 import TauCeti.Algebra.Algebra.Hom
+import TauCeti.RingTheory.Localization.Away.Basic
 import TauCeti.RingTheory.Regular.RegularSequence
 
 /-!
@@ -20,8 +21,6 @@ For a weakly regular sequence `[f, g]` on a commutative `R`-algebra `A`, morphis
 
 ## Main declarations
 
-* `TauCeti.CommAlgCat.injective_principalLocalizationMap`: `A ⟶ A[1/f]` is injective when `f` is
-  regular.
 * `TauCeti.CommAlgCat.existsUnique_comp_principalLocalizationMap_eq_of_isWeaklyRegular`: the
   gluing.
 -/
@@ -38,14 +37,6 @@ open _root_.CommAlgCat
 
 variable {R : Type u} [CommRing R] {A : CommAlgCat.{u} R}
 
-/-- The localization map `A ⟶ A[1/f]` is injective when `f` is a non-zero-divisor on `A`. -/
-theorem injective_principalLocalizationMap {f : A} (hf : IsSMulRegular A f) :
-    Function.Injective (principalLocalizationMap A f).hom := fun a b hab ↦ by
-  rw [principalLocalizationMap_apply, principalLocalizationMap_apply, ← sub_eq_zero, ← map_sub,
-    IsLocalization.map_eq_zero_iff (Submonoid.powers f)] at hab
-  obtain ⟨⟨_, n, rfl⟩, hn⟩ := hab
-  exact sub_eq_zero.1 ((hf.pow n).right_eq_zero_of_smul (by rwa [smul_eq_mul]))
-
 /-- For a weakly regular sequence `[f, g]` on `A`, morphisms `α : C ⟶ A[1/f]` and
 `β : C ⟶ A[1/g]` that agree in `A[1/(f g)]` glue to a unique morphism `γ : C ⟶ A`. -/
 theorem existsUnique_comp_principalLocalizationMap_eq_of_isWeaklyRegular {f g : A}
@@ -53,8 +44,12 @@ theorem existsUnique_comp_principalLocalizationMap_eq_of_isWeaklyRegular {f g : 
     (α : C ⟶ of R (Localization.Away f)) (β : C ⟶ of R (Localization.Away g))
     (hαβ : α ≫ awayToAwayRight f g = β ≫ awayToAwayLeft g f) :
     ∃! γ : C ⟶ A, γ ≫ principalLocalizationMap A f = α ∧ γ ≫ principalLocalizationMap A g = β := by
-  have hinj := injective_principalLocalizationMap
-    ((RingTheory.Sequence.isWeaklyRegular_cons_iff A f [g]).1 hfg).1
+  -- `A ⟶ A[1/f]` is injective since `f` is regular.
+  have hinj : Function.Injective (principalLocalizationMap A f).hom := fun a b hab ↦
+    (IsLocalization.Away.injective_iff_isRegular (S := Localization.Away f) f).2
+      (isLeftRegular_iff_isRegular.1
+        ((RingTheory.Sequence.isWeaklyRegular_cons_iff A f [g]).1 hfg).1)
+      (by rwa [principalLocalizationMap_apply, principalLocalizationMap_apply] at hab)
   -- Pointwise, `α c` and `β c` come from a unique element of `A`.
   have hglue (c : C) := hfg.existsUnique_algebraMap_eq (α c) (β c) (by
     rw [← awayToAwayRight_toRingHom, ← awayToAwayLeft_toRingHom]
