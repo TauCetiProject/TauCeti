@@ -110,6 +110,10 @@ finite set `T` has cardinality `(if P then 1 else 0) + ∑ a ∈ hT.toFinset, (S
 
 The preimage of a finite set `S` with finite fibres is counted fibrewise as
 `∑ y ∈ hS.toFinset, (f ⁻¹' {y}).ncard` (`Set.ncard_preimage_eq_sum_ncard_preimage_singleton`).
+
+When each of finitely many sets `T a` lies in a finset `s` and has `k` elements, the pairs of an
+element `b ∈ s` and an index `a` with `b ∉ T a` number `(#s - k) * Nat.card α`
+(`Finset.sum_natCard_notMem_of_subset`): each index misses exactly `#s - k` elements of `s`.
 -/
 
 public section
@@ -558,3 +562,30 @@ theorem Equiv.ncard_fiber_eq_of_preimage {A X Y : Type*} {p : X → Y} {q : A �
     {U : Set Y} (k : A ≃ p ⁻¹' U) (hk : ∀ a, p (k a).val = q a) {y : Y} (hy : y ∈ U) :
     (q ⁻¹' {y}).ncard = (p ⁻¹' {y}).ncard :=
   Set.ncard_congr' (k.fiberEquivOfPreimage hk hy)
+
+namespace Finset
+
+/-- **Double counting.** When each of finitely many sets `T a` is contained in the finset `s` and
+has `k` elements, the pairs of an element `b ∈ s` and an index `a` with `b ∉ T a` number
+`(#s - k) * Nat.card α`: summing over the elements of `s` counts, for each index `a`, the
+`#s - k` elements of `s` outside `T a`. -/
+theorem sum_natCard_notMem_of_subset {α β : Type*} [Finite α] (s : Finset β)
+    (T : α → Set β) (hTs : ∀ a, T a ⊆ s) {k : ℕ} (hT : ∀ a, (T a).ncard = k) :
+    ∑ b ∈ s, Nat.card {a // b ∉ T a} = (#s - k) * Nat.card α := by
+  classical
+  have := Fintype.ofFinite α
+  calc ∑ b ∈ s, Nat.card {a // b ∉ T a} = ∑ a, #{b ∈ s | b ∉ T a} := by
+        simp_rw [Nat.card_eq_fintype_card, Fintype.card_subtype, card_filter]
+        exact sum_comm
+    _ = ∑ _a : α, (#s - k) := by
+        refine sum_congr rfl fun a _ => ?_
+        rw [← hT a, filter_not, card_sdiff_of_subset (filter_subset _ _)]
+        congr 1
+        rw [← Set.ncard_coe_finset]
+        congr 1
+        ext b
+        simpa using fun hb => hTs a hb
+    _ = (#s - k) * Nat.card α := by
+        simp [Nat.card_eq_fintype_card, mul_comm]
+
+end Finset

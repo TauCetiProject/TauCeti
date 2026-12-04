@@ -9,7 +9,8 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Combinatorics.SimpleGraph.Copy
 public import Mathlib.Combinatorics.SimpleGraph.DeleteEdges
 import Mathlib.GroupTheory.GroupAction.MultipleTransitivity
-import TauCeti.Combinatorics.SimpleGraph.Subgraph
+import TauCeti.Combinatorics.SimpleGraph.Copy
+import TauCeti.Data.Set.Card
 
 /-!
 # Edge reconstruction and Kelly's lemma for edges
@@ -30,11 +31,13 @@ isomorphic to `F`, `SimpleGraph.copyCount`) alike. The identity needs no hypothe
 edge-hypomorphic graphs have isomorphic edge-deleted subgraphs, matched by `θ`, so the sums agree
 and they contain equally many copies of every graph with fewer edges.
 
-Edge-hypomorphic graphs have equally many edges. Any two graphs on the same vertex type with one
-edge each are isomorphic, so graphs with at most one edge are edge-reconstructible, and any two
-graphs with two edges each are edge-hypomorphic. In particular the path `0 - 1 - 2` together with
-the isolated vertex `3`, and the two disjoint edges `01` and `23`, are edge-hypomorphic graphs on
-`Fin 4` that are not isomorphic, so the first is not edge-reconstructible.
+Isomorphic graphs are edge-hypomorphic, so an edge-reconstructible graph is edge-hypomorphic to
+exactly the graphs isomorphic to it. Edge-hypomorphic graphs have equally many edges. Any two
+graphs on the same vertex type with one edge each are isomorphic, so graphs with at most one edge
+are edge-reconstructible, and any two graphs with two edges each are edge-hypomorphic. In
+particular the path `0 - 1 - 2` together with the isolated vertex `3`, and the two disjoint edges
+`01` and `23`, are edge-hypomorphic graphs on `Fin 4` that are not isomorphic, so the first is not
+edge-reconstructible.
 
 ## Main definitions
 
@@ -44,8 +47,9 @@ the isolated vertex `3`, and the two disjoint edges `01` and `23`, are edge-hypo
 
 ## Main results
 
-* `SimpleGraph.labelledCopyCount_deleteEdges` and `SimpleGraph.copyCount_deleteEdges`: the copies
-  of `F` in `G.deleteEdges s` are the copies of `F` in `G` with no edge in `s`.
+* `SimpleGraph.Iso.isEdgeHypomorphic`: isomorphic graphs are edge-hypomorphic, and
+  `SimpleGraph.IsEdgeReconstructible.isEdgeHypomorphic_iff`: a graph `H` is edge-hypomorphic to an
+  edge-reconstructible graph `G` exactly when it is isomorphic to `G`.
 * `SimpleGraph.sum_labelledCopyCount_deleteEdges` and `SimpleGraph.sum_copyCount_deleteEdges`:
   the sum over the edges `e` of `G` of the copies of `F` in `G.deleteEdges {e}` is
   `(e(G) - e(F))` times the copies of `F` in `G`.
@@ -142,6 +146,22 @@ theorem IsEdgeHypomorphic.trans (hGH : G.IsEdgeHypomorphic H) (hHK : H.IsEdgeHyp
   obtain ⟨j⟩ := hHK (θ e) (hθ.mapsTo he)
   exact ⟨i.trans j⟩
 
+/-- Isomorphic graphs are edge-hypomorphic: an isomorphism `i` carries each edge `e` to the edge
+`Sym2.map i e`, and restricts to an isomorphism between the graphs with these edges deleted. -/
+theorem Iso.isEdgeHypomorphic (i : G ≃g H) : G.IsEdgeHypomorphic H := by
+  refine ⟨Sym2.map i, ⟨fun e he => i.map_mem_edgeSet_iff.2 he,
+    (Sym2.map.injective i.injective).injOn, fun e he => ⟨Sym2.map i.symm e,
+      i.symm.map_mem_edgeSet_iff.2 he, by simp [Sym2.map_map]⟩⟩, fun e _ => ⟨⟨i.toEquiv, ?_⟩⟩⟩
+  intro a b
+  simp only [deleteEdges_adj, Set.mem_singleton_iff, RelIso.coe_fn_toEquiv, i.map_adj_iff]
+  rw [← Sym2.map_mk, (Sym2.map.injective i.injective).eq_iff]
+
+/-- A graph is edge-hypomorphic to an edge-reconstructible graph `G` exactly when it is isomorphic
+to `G`. -/
+theorem IsEdgeReconstructible.isEdgeHypomorphic_iff (hG : G.IsEdgeReconstructible) :
+    G.IsEdgeHypomorphic H ↔ Nonempty (G ≃g H) :=
+  ⟨hG H, fun ⟨i⟩ => i.isEdgeHypomorphic⟩
+
 /-- Edge-hypomorphic graphs have equally many edges. -/
 theorem IsEdgeHypomorphic.ncard_edgeSet_eq (h : G.IsEdgeHypomorphic H) :
     G.edgeSet.ncard = H.edgeSet.ncard := by
@@ -184,8 +204,8 @@ theorem nonempty_iso_of_ncard_edgeSet_eq_one (hG : G.edgeSet.ncard = 1)
   obtain ⟨e', he'⟩ := Set.ncard_eq_one.1 hH
   induction e with | _ a b => ?_
   induction e' with | _ c d => ?_
-  have hab : G.Adj a b := by rw [← mem_edgeSet, he]; rfl
-  have hcd : H.Adj c d := by rw [← mem_edgeSet, he']; rfl
+  have hab : G.Adj a b := by rw [← mem_edgeSet, he]; exact Set.mem_singleton _
+  have hcd : H.Adj c d := by rw [← mem_edgeSet, he']; exact Set.mem_singleton _
   exact nonempty_iso_of_edgeSet_eq_singleton hab.ne hcd.ne he he'
 
 /-- A graph with exactly one edge is edge-reconstructible: a graph edge-hypomorphic to it also has
@@ -232,20 +252,20 @@ edge-hypomorphic to the two disjoint edges `01` and `23`, which has no vertex of
 theorem not_isEdgeReconstructible_fromEdgeSet_fin_four :
     ¬(fromEdgeSet {s(0, 1), s(1, 2)} : SimpleGraph (Fin 4)).IsEdgeReconstructible := by
   intro h
-  obtain ⟨σ⟩ := h (fromEdgeSet {s(0, 1), s(2, 3)}) <|
-    isEdgeHypomorphic_of_ncard_edgeSet_eq_two
-      (by rw [edgeSet_fromEdgeSet, _root_.sdiff_eq_self_iff_disjoint.2
-        (by simp [Set.disjoint_right]), Set.ncard_pair (by decide)])
-      (by rw [edgeSet_fromEdgeSet, _root_.sdiff_eq_self_iff_disjoint.2
-        (by simp [Set.disjoint_right]), Set.ncard_pair (by decide)])
-  have h01 : (fromEdgeSet {s(0, 1), s(2, 3)} : SimpleGraph (Fin 4)).Adj (σ 0) (σ 1) :=
-    σ.map_adj_iff.2 (by simp [fromEdgeSet_adj])
-  have h21 : (fromEdgeSet {s(0, 1), s(2, 3)} : SimpleGraph (Fin 4)).Adj (σ 2) (σ 1) :=
-    σ.map_adj_iff.2 (by simp [fromEdgeSet_adj])
+  -- A graph built from two distinct non-diagonal pairs has exactly two edges.
+  have hcard {e f : Sym2 (Fin 4)} (he : ¬e.IsDiag) (hf : ¬f.IsDiag) (hef : e ≠ f) :
+      (fromEdgeSet {e, f}).edgeSet.ncard = 2 := by
+    rw [edgeSet_fromEdgeSet, _root_.sdiff_eq_self_iff_disjoint.2
+      (Set.disjoint_right.2 fun x hx hx' => by rcases hx with rfl | rfl; exacts [he hx', hf hx']),
+      Set.ncard_pair hef]
+  set K : SimpleGraph (Fin 4) := fromEdgeSet {s(0, 1), s(2, 3)} with hK
+  obtain ⟨σ⟩ := h K <| isEdgeHypomorphic_of_ncard_edgeSet_eq_two
+    (hcard (by decide) (by decide) (by decide)) (hcard (by decide) (by decide) (by decide))
+  have h01 : K.Adj (σ 0) (σ 1) := σ.map_adj_iff.2 (by simp [fromEdgeSet_adj])
+  have h21 : K.Adj (σ 2) (σ 1) := σ.map_adj_iff.2 (by simp [fromEdgeSet_adj])
   -- Every vertex of the two disjoint edges has at most one neighbour, so `σ 0 = σ 2`.
-  have hnbr : ∀ x y z : Fin 4, (fromEdgeSet {s(0, 1), s(2, 3)} : SimpleGraph (Fin 4)).Adj x y →
-      (fromEdgeSet {s(0, 1), s(2, 3)} : SimpleGraph (Fin 4)).Adj z y → x = z := by
-    simp only [fromEdgeSet_adj]
+  have hnbr : ∀ x y z : Fin 4, K.Adj x y → K.Adj z y → x = z := by
+    simp only [hK, fromEdgeSet_adj]
     decide
   exact σ.injective.ne (by decide : (0 : Fin 4) ≠ 2) (hnbr _ _ _ h01 h21)
 
@@ -255,62 +275,7 @@ end FewEdges
 
 section Kelly
 
-/-- Double counting: when each of finitely many sets `T a` is contained in the finset `s` and has
-`k` elements, the pairs of an element `b ∈ s` and an index `a` with `b ∉ T a` number
-`(#s - k) * Nat.card α`. -/
-private theorem sum_card_notMem_of_subset {α β : Type*} [Finite α] (s : Finset β)
-    (T : α → Set β) (hTs : ∀ a, T a ⊆ s) {k : ℕ} (hT : ∀ a, (T a).ncard = k) :
-    ∑ b ∈ s, Nat.card {a // b ∉ T a} = (#s - k) * Nat.card α := by
-  classical
-  have := Fintype.ofFinite α
-  calc ∑ b ∈ s, Nat.card {a // b ∉ T a} = ∑ a, #{b ∈ s | b ∉ T a} := by
-        simp_rw [Nat.card_eq_fintype_card, Fintype.card_subtype, card_filter]
-        exact sum_comm
-    _ = ∑ _a : α, (#s - k) := by
-        refine sum_congr rfl fun a _ => ?_
-        rw [← hT a, filter_not, card_sdiff_of_subset (filter_subset _ _)]
-        congr 1
-        rw [← Set.ncard_coe_finset]
-        congr 1
-        ext b
-        simpa using fun hb => hTs a hb
-    _ = (#s - k) * Nat.card α := by
-        simp [Nat.card_eq_fintype_card, mul_comm]
-
 variable [Fintype V] (G : SimpleGraph V) (F : SimpleGraph W)
-
-/-- The labelled copies of `F` in `G.deleteEdges s` are the labelled copies of `F` in `G` none
-of whose edges lies in `s`. -/
-theorem labelledCopyCount_deleteEdges [Fintype W] (s : Set (Sym2 V)) :
-    (G.deleteEdges s).labelledCopyCount F =
-      Nat.card {f : F.Copy G // Disjoint (Sym2.map f '' F.edgeSet) s} := by
-  rw [labelledCopyCount, Fintype.card_eq_nat_card]
-  refine Nat.card_congr
-    { toFun := fun f => ⟨(Copy.ofLE _ _ (G.deleteEdges_le s)).comp f, ?_⟩
-      invFun := fun f => ⟨⟨f.val, fun {a b} hab => (deleteEdges_adj ..).2 ⟨f.val.toHom.map_adj hab,
-        fun hs => Set.disjoint_left.1 f.property ⟨s(a, b), hab, rfl⟩ hs⟩⟩, f.val.injective⟩
-      left_inv := fun _ => rfl
-      right_inv := fun _ => rfl }
-  rw [Set.disjoint_left]
-  rintro _ ⟨e, he, rfl⟩
-  induction e with | _ a b => exact ((deleteEdges_adj ..).1 (f.toHom.map_adj he)).2
-
-/-- The unlabelled copies of `F` in `G.deleteEdges s` are counted by the subgraphs of `G`
-isomorphic to `F` none of whose edges lies in `s`. -/
-theorem copyCount_deleteEdges (s : Set (Sym2 V)) :
-    (G.deleteEdges s).copyCount F =
-      Nat.card {A : F.UnlabeledCopy G // Disjoint A.val.edgeSet s} := by
-  rw [copyCount, Fintype.card_eq_nat_card]
-  let ι := Copy.ofLE _ _ (G.deleteEdges_le s)
-  have hiff (M : (G.deleteEdges s).Subgraph) :
-      Nonempty (F ≃g M.coe) ↔ Nonempty (F ≃g (subgraphEquivOfLE (G.deleteEdges_le s) M).val.coe) :=
-    ⟨fun ⟨i⟩ => ⟨i.trans (ι.isoSubgraphMap M)⟩, fun ⟨i⟩ => ⟨i.trans (ι.isoSubgraphMap M).symm⟩⟩
-  have hsub (M : G.Subgraph) : M.edgeSet ⊆ (G.deleteEdges s).edgeSet ↔ Disjoint M.edgeSet s := by
-    rw [edgeSet_deleteEdges, Set.subset_sdiff, and_iff_right M.edgeSet_subset]
-  exact Nat.card_congr <| ((subgraphEquivOfLE _).subtypeEquiv hiff).trans <|
-    (Equiv.subtypeSubtypeEquivSubtypeInter _ _).trans <|
-      (Equiv.subtypeEquivRight fun M => by rw [hsub, and_comm]).trans
-        (Equiv.subtypeSubtypeEquivSubtypeInter _ _).symm
 
 /-- The counting identity behind Kelly's lemma for edges, for labelled copies: summed over the
 edges `e` of `G`, the labelled copies of `F` in the edge-deleted subgraphs `G.deleteEdges {e}`
@@ -320,13 +285,15 @@ theorem sum_labelledCopyCount_deleteEdges [Fintype G.edgeSet] [Fintype W] :
     ∑ e ∈ G.edgeFinset, (G.deleteEdges {e}).labelledCopyCount F =
       (G.edgeSet.ncard - F.edgeSet.ncard) * G.labelledCopyCount F := by
   classical
+  have hsub (f : F.Copy G) : Sym2.map f '' F.edgeSet ⊆ G.edgeFinset := by
+    rw [coe_edgeFinset]
+    rintro _ ⟨e, he, rfl⟩
+    induction e with | _ a b => exact f.toHom.map_adj he
+  have hcard (f : F.Copy G) : (Sym2.map f '' F.edgeSet).ncard = F.edgeSet.ncard :=
+    Set.ncard_image_of_injective _ (Sym2.map.injective f.injective)
   simp_rw [labelledCopyCount_deleteEdges, Set.disjoint_singleton_right]
-  rw [sum_card_notMem_of_subset _ (fun f : F.Copy G => Sym2.map f '' F.edgeSet)
-    (fun f => ?_) fun f => Set.ncard_image_of_injective _ (Sym2.map.injective f.injective),
-    ← Set.ncard_coe_finset, coe_edgeFinset, labelledCopyCount, Fintype.card_eq_nat_card]
-  rw [coe_edgeFinset]
-  rintro _ ⟨e, he, rfl⟩
-  induction e with | _ a b => exact f.toHom.map_adj he
+  rw [sum_natCard_notMem_of_subset _ _ hsub hcard, ← Set.ncard_coe_finset, coe_edgeFinset,
+    labelledCopyCount, Fintype.card_eq_nat_card]
 
 /-- The counting identity behind Kelly's lemma for edges, for unlabelled copies: summed over the
 edges `e` of `G`, the subgraphs of the edge-deleted subgraphs `G.deleteEdges {e}` isomorphic to `F`
@@ -335,13 +302,15 @@ exactly `e(F)` edges. -/
 theorem sum_copyCount_deleteEdges [Fintype G.edgeSet] :
     ∑ e ∈ G.edgeFinset, (G.deleteEdges {e}).copyCount F =
       (G.edgeSet.ncard - F.edgeSet.ncard) * G.copyCount F := by
+  have hsub (A : F.UnlabeledCopy G) : A.val.edgeSet ⊆ G.edgeFinset := by
+    simpa using A.val.edgeSet_subset
+  have hcard (A : F.UnlabeledCopy G) : A.val.edgeSet.ncard = F.edgeSet.ncard := by
+    obtain ⟨i⟩ := A.property
+    rw [← Subgraph.image_coe_edgeSet_coe, Set.ncard_image_of_injective _
+      (Sym2.map.injective Subtype.val_injective), Set.ncard_congr' i.mapEdgeSet.symm]
   simp_rw [copyCount_deleteEdges, Set.disjoint_singleton_right]
-  rw [sum_card_notMem_of_subset _ (fun A : F.UnlabeledCopy G => A.val.edgeSet)
-    (fun A => by simpa using A.val.edgeSet_subset) fun A => ?_,
-    ← Set.ncard_coe_finset, coe_edgeFinset, copyCount, Fintype.card_eq_nat_card]
-  obtain ⟨i⟩ := A.property
-  rw [← Subgraph.image_coe_edgeSet_coe, Set.ncard_image_of_injective _
-    (Sym2.map.injective Subtype.val_injective), Set.ncard_congr' i.mapEdgeSet.symm]
+  rw [sum_natCard_notMem_of_subset _ _ hsub hcard, ← Set.ncard_coe_finset, coe_edgeFinset,
+    copyCount, Fintype.card_eq_nat_card]
 
 end Kelly
 
