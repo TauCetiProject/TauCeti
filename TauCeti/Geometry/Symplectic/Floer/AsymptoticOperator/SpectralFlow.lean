@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Symplectic.Complex.ImInner.Basic
 public import TauCeti.Geometry.Symplectic.Floer.AsymptoticOperator.ConleyZehnder
 import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain.Perturbation
 import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain.Spectrum
+import TauCeti.Analysis.Sobolev.Circle.LinearODE.SelfAdjoint
 import TauCeti.LinearAlgebra.FixedSubmodule
 import TauCeti.Topology.Algebra.Module.ComplexSmulI
 
@@ -74,7 +75,8 @@ At a degenerate orbit the asymptotic operator `A` has a kernel, so `0` is an eig
 unweighted trivial cylinder is not Fredholm, and the statements above, which need invertible
 shifts at the weights they compare, do not apply at the weight `0`. The pencil `A x = c ι x` is
 symmetric through the compact injective inclusion `ι`, so it has only countably many eigenvalues
-and some shift is invertible (`TauCeti.Floer.exists_isInvertible_I_smul_loopOperator_sub_smul`).
+and some shift is invertible
+(`TauCeti.CircleSobolev.exists_isInvertible_smul_inclusion_sub_I_smul_loopOperator`).
 Hence its eigenvalues are isolated: around every weight `c` there is a spectral gap `δ₀ > 0` such
 that `A - c' ι` is invertible for `0 < |c' - c| < δ₀`
 (`TauCeti.Floer.exists_pos_forall_isInvertible_I_smul_loopOperator_sub_smul`). Inside a gap the
@@ -103,8 +105,6 @@ gap on either side of `c` has index `-dim Fix Ψ_c(1)`
   spectral flow of the weighted asymptotic operators is the Conley–Zehnder difference.
 * `TauCeti.Floer.index_familyDomainTrajectoryOperator_sub_smul_eq_conleyZehnderIndex_sub`: the
   index of the weighted trivial cylinder is the Conley–Zehnder difference of its ends.
-* `TauCeti.Floer.exists_isInvertible_I_smul_loopOperator_sub_smul`: some shift of the asymptotic
-  operator is invertible.
 * `TauCeti.Floer.exists_pos_forall_isInvertible_I_smul_loopOperator_sub_smul`: the spectral gap
   around a weight.
 * `TauCeti.Floer.conleyZehnderIndex_eq_conleyZehnderIndex_of_forall_isInvertible`: the index is
@@ -191,31 +191,6 @@ section Gap
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
   {T : ℝ} [Fact (0 < T)] {S : C(AddCircle T, F →L[ℝ] F)}
 
-/-- **The asymptotic operator of a loop has an invertible shift.** Let `S` be a loop of period `T`
-of infinitesimally symplectic maps for `ω₀ = Im ⟪·, ·⟫`. Then some real shift `A - c ι` of the
-asymptotic operator `A = J₀ (d/dt - S_t)` is invertible: the pencil `A x = c ι x` is symmetric
-through the compact injective inclusion `ι : H¹ → H⁰`, so it has only countably many eigenvalues. -/
-theorem exists_isInvertible_I_smul_loopOperator_sub_smul
-    (hS : ∀ t v w, (⟪S t v, w⟫_ℂ).im + (⟪v, S t w⟫_ℂ).im = 0) :
-    ∃ c : ℝ, (I • CircleSobolev.loopOperator T S -
-      c • (CircleSobolev.inclusion (E := F) zero_le_one).restrictScalars ℝ).IsInvertible := by
-  set ι := (CircleSobolev.inclusion (E := F) zero_le_one).restrictScalars ℝ
-  set B := I • CircleSobolev.loopOperator T S
-  have hcount := ContinuousLinearMap.countable_setOf_exists_ne_zero_apply_eq_ofReal_smul
-    (𝕜 := ℝ) (ι := ι) (B := B) (CircleSobolev.isCompactOperator_inclusion zero_lt_one)
-    (CircleSobolev.real_inner_I_smul_loopOperator_comm T S hS)
-    ((CircleSobolev.inclusion_injective zero_le_one).comp Subtype.val_injective)
-  obtain ⟨c, hc⟩ : ∃ c : ℝ, c ∉ {c : ℝ | ∃ x, x ≠ 0 ∧ B x = ((c : ℝ) : ℝ) • ι x} := by
-    by_contra! h
-    exact Set.not_countable_univ (hcount.mono fun c _ ↦ h c)
-  -- `c` is not an eigenvalue, so the return map `Ψ_c(T)` has no nonzero fixed vector.
-  have hker : (B - c • ι).ker = ⊥ := (Submodule.eq_bot_iff _).2 fun x hx ↦ by
-    by_contra hx₀
-    exact hc ⟨x, hx₀, by simpa [sub_eq_zero] using hx⟩
-  refine ⟨c, (isInvertible_I_smul_loopOperator_sub_smul_iff c).2 ?_⟩
-  rw [← Submodule.finrank_eq_zero, ← finrank_ker_I_smul_loopOperator_sub_smul_eq_finrank_eigenspace,
-    hker, finrank_bot]
-
 /-- **The spectral gap at a weight.** Let `S` be a loop of period `T` of infinitesimally
 symplectic maps for `ω₀ = Im ⟪·, ·⟫`, with asymptotic operator `A = J₀ (d/dt - S_t)`. Around
 every weight `c` there is a gap `δ₀ > 0` free of other eigenvalues of the pencil `A x = c' ι x`:
@@ -226,12 +201,12 @@ theorem exists_pos_forall_isInvertible_I_smul_loopOperator_sub_smul
     (hS : ∀ t v w, (⟪S t v, w⟫_ℂ).im + (⟪v, S t w⟫_ℂ).im = 0) (c : ℝ) :
     ∃ δ₀ > 0, ∀ c', c' ≠ c → |c' - c| < δ₀ → (I • CircleSobolev.loopOperator T S -
       c' • (CircleSobolev.inclusion (E := F) zero_le_one).restrictScalars ℝ).IsInvertible := by
-  obtain ⟨c₀, hc₀⟩ := exists_isInvertible_I_smul_loopOperator_sub_smul hS
+  obtain ⟨c₀, hc₀⟩ :=
+    CircleSobolev.exists_isInvertible_smul_inclusion_sub_I_smul_loopOperator T hS
   obtain ⟨δ₀, hδ₀, h⟩ := Metric.eventually_nhds_iff.1 (eventually_nhdsWithin_iff.1
     (ContinuousLinearMap.eventually_isInvertible_smul_sub (𝕜 := ℝ)
       (ι := (CircleSobolev.inclusion (E := F) zero_le_one).restrictScalars ℝ)
-      (CircleSobolev.isCompactOperator_inclusion (E := F) zero_lt_one)
-      (ContinuousLinearMap.isInvertible_sub_comm.1 hc₀) c))
+      (CircleSobolev.isCompactOperator_inclusion (E := F) zero_lt_one) hc₀ c))
   refine ⟨δ₀, hδ₀, fun c' hne hlt ↦ ContinuousLinearMap.isInvertible_sub_comm.1 ?_⟩
   exact h (show dist c' c < δ₀ by rwa [Real.dist_eq]) (mem_compl_singleton_iff.2 hne)
 
