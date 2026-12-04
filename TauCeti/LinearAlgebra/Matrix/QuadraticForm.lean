@@ -10,7 +10,7 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 
 /-!
-# Symmetric matrix quadratic forms on the standard simplex
+# Matrix quadratic forms
 
 This file records the expansion of a symmetric matrix quadratic form along a line and the
 first-order inequality at a minimizer on the standard simplex.
@@ -22,6 +22,8 @@ first-order inequality at a minimizer on the standard simplex.
 * `Matrix.IsSymm.mulVec_apply_le_of_isMinOn`: over a linearly ordered field, at a simplex
   minimizer, a coordinate of `M y` in the support of `y` is no larger than any other coordinate
   of `M y`.
+* `Matrix.abs_dotProduct_mulVec_le_of_abs_le`: bounds a bilinear form using entrywise
+  domination of its matrix and the entrywise absolute values of its arguments.
 -/
 
 public section
@@ -77,3 +79,22 @@ lemma mulVec_apply_le_of_isMinOn [Field R] [LinearOrder R] [IsStrictOrderedRing 
   nlinarith [hkey t ht (min_le_left _ _), le_abs_self c]
 
 end Matrix.IsSymm
+
+namespace Matrix
+
+open Finset
+
+/-- Entrywise domination of `|A i j|` by `B i j` bounds the absolute value of the bilinear form
+of `A` by the bilinear form of `B` on the entrywise absolute values of its arguments. -/
+theorem abs_dotProduct_mulVec_le_of_abs_le {m n R : Type*} [Fintype m] [Fintype n]
+    [Ring R] [LinearOrder R] [IsOrderedRing R] (A : Matrix m n R) {B : Matrix m n R}
+    (h : ∀ i j, |A i j| ≤ B i j) (x : m → R) (y : n → R) :
+    |x ⬝ᵥ (A *ᵥ y)| ≤ (fun i ↦ |x i|) ⬝ᵥ (B *ᵥ fun j ↦ |y j|) := by
+  simp only [dot_mulVec_eq_sum_sum]
+  refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun j _ ↦ ?_)
+  refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun i _ ↦ ?_)
+  simp only [abs_mul]
+  gcongr
+  exact h i j
+
+end Matrix
