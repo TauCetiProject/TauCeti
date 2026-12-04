@@ -257,19 +257,14 @@ theorem regularizedWhittakerM_neg_natCast_add_one_div_two (κ z : ℂ) (n : ℕ)
     regularizedWhittakerM κ (-((n : ℂ) + 1) / 2) z =
       (ascPochhammer ℂ (n + 1)).eval (-(n : ℂ) / 2 - κ) *
         regularizedWhittakerM κ (((n : ℂ) + 1) / 2) z := by
+  rcases eq_or_ne z 0 with rfl | hz
+  · simp
   have hb : (1 + 2 * (-((n : ℂ) + 1) / 2)) = -(n : ℂ) := by ring
   have ha : (1 / 2 + -((n : ℂ) + 1) / 2 - κ) = -(n : ℂ) / 2 - κ := by ring
   have ha' : -(n : ℂ) / 2 - κ + n + 1 = 1 / 2 + ((n : ℂ) + 1) / 2 - κ := by ring
   have hb' : (n : ℂ) + 2 = 1 + 2 * (((n : ℂ) + 1) / 2) := by ring
   rw [regularizedWhittakerM_def, regularizedWhittakerM_def, hb, ha,
     regularizedHGFun_singleton_neg_natCast_right, ha', hb']
-  rcases eq_or_ne z 0 with rfl | hz
-  · have hne : (2⁻¹ : ℂ) + ((n : ℂ) + 1) / 2 ≠ 0 := by
-      intro h
-      have h' := congrArg re h
-      simp only [← one_div, add_re, div_ofNat_re, natCast_re, one_re, zero_re] at h'
-      linarith [(n.cast_nonneg : (0 : ℝ) ≤ n)]
-    simp [hne]
   have hpow : z ^ (1 / 2 + -((n : ℂ) + 1) / 2) * z ^ (n + 1) = z ^ (1 / 2 + ((n : ℂ) + 1) / 2) := by
     rw [← cpow_natCast, ← cpow_add _ _ hz]
     push_cast
