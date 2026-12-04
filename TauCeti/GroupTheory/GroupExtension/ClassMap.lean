@@ -178,13 +178,7 @@ theorem classMap_map {A' E' : Type*} {G' : Type u} [CommGroup A'] [Group E'] [Gr
     (hright : S'.rightHom.comp φ = β.comp S.rightHom)
     (ψ : Rep.trivial k G k ⟶ Rep.res β (Rep.trivial k G' k)) (x : H2 (Rep.trivial k G k)) :
     S'.classMap k hS' (map β ψ 2 x) = ψ.hom 1 • α (S.classMap k hS x) := by
-  have hd (u : G) : ∃ a, φ (S.surjInvRightHom u) = S'.inl a * S'.surjInvRightHom (β u) := by
-    obtain ⟨a, ha⟩ : φ (S.surjInvRightHom u) * (S'.surjInvRightHom (β u))⁻¹ ∈ S'.inl.range := by
-      rw [S'.range_inl_eq_ker_rightHom, MonoidHom.mem_ker, map_mul, map_inv,
-        S.surjInvRightHom.rightHom_map_section φ β hright, Section.rightHom_section,
-        mul_inv_cancel]
-    exact ⟨a, by rw [ha, inv_mul_cancel_right]⟩
-  choose d hd using hd
+  choose d hd using S.surjInvRightHom.exists_map_section_eq_inl_mul S'.surjInvRightHom φ β hright
   -- the factor sets of `S` and `S'` correspond up to the coboundary of `d`
   have key (g h : G) : α (Additive.ofMul (factorSetFun S.surjInvRightHom (g, h))) =
       Additive.ofMul (d g) + Additive.ofMul (d h) +
