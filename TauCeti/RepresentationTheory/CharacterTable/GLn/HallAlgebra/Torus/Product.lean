@@ -163,16 +163,8 @@ theorem rankInner_labelChar_prod_fun_mul_moebius (hP : ∀ j, Irreducible (P j))
       𝔼 u : ∀ j : Fin b, (L j)ˣ,
         (∏ j : Fin b, conj (T.thetaChar (Nat.card (L j) - 1) (x j) (φ j (u j)))) *
           B (ofEnd (LinearMap.mulLeft k fun j : Fin b ↦ (u j : L j))) := by
-  have hnorm (j : Fin b) : labelChar T (P j) = greenTau T (normalize (P j)) := by
-    rw [← labelChar_normalize,
-      labelChar_eq_greenTau T ((associated_normalize (P j)).irreducible (hP j))]
-  have hx_norm (j : Fin b) : aeval (x j) (normalize (P j)) = 0 := by
-    rw [normalize_apply, map_mul, hx j, zero_mul]
-  rw [map_prod, Finset.prod_congr rfl fun j _ ↦ hnorm j]
-  simpa only [natDegree_normalize] using
-    rankInner_prod_greenTau_fun_mul_moebius T (fun j ↦ normalize (P j)) x L φ B
-      (fun j ↦ (associated_normalize (P j)).irreducible (hP j)) hx_norm
-      (fun j ↦ by rw [natDegree_normalize]; exact hdeg j)
+  rw [map_prod, Finset.prod_congr rfl fun j _ ↦ labelChar_eq_greenTau T (hP j)]
+  exact rankInner_prod_greenTau_fun_mul_moebius T P x L φ B hP hx hdeg
 
 end GreenTau
 end Product
