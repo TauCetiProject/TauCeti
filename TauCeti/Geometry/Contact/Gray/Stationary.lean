@@ -19,8 +19,10 @@ Hausdorff manifold `M`, represented by a one-form `α` on `ℝ × M`, with Gray 
 first-order contact data of the family do not move: the value `(α_t)ₓ` does not depend on `t`, and
 neither does the restriction of `(dα_t)ₓ` to the hyperplane `ξₓ = ker (α_t)ₓ`.
 
-At such a point the Gray vector field vanishes at all times, so `φ_{s,t}` fixes `x`. Moreover the
-Gray rate `μ_t = (∂_t α_t)(R_{α_t})` vanishes at `x`
+At such a point the contact hyperplane does not move
+(`TauCeti.SmoothForm.kerDistribution_eq_of_forall_apply_eq`), so the Gray vector field vanishes at
+all times (`TauCeti.SmoothForm.grayVectorField_eq_zero_of_forall_apply_eq`) and `φ_{s,t}` fixes
+`x`. Moreover the Gray rate `μ_t = (∂_t α_t)(R_{α_t})` vanishes at `x`
 (`TauCeti.SmoothForm.grayRate_eq_zero_of_forall_apply_eq`), so the rescaling factor
 `exp (∫ₛᵗ μ_u ∘ φ_{s,u} du)` of Gray's stability theorem is `1` at `x`, and `φ_{s,t}` pulls `α_t`
 back to `α_s` exactly at `x`
@@ -118,8 +120,11 @@ variable [T2Space M]
 include hc hx
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] hc in
-/-- If the value of the slices at `x` does not move, neither does the contact hyperplane. -/
-private theorem kerDistribution_eq_of_forall_apply_eq (u : ℝ) :
+/-- If the value of the slices at `x` does not move, neither does the contact hyperplane. This is
+the hypothesis of `TauCeti.SmoothForm.mem_grayPartialDiffeomorph_source` and
+`TauCeti.SmoothForm.grayPartialDiffeomorph_apply_eq_self`, so Gray's isotopy is defined at `x` and
+fixes it. -/
+theorem kerDistribution_eq_of_forall_apply_eq (u : ℝ) :
     (mpullback (Prod.mk u) (contMDiff_const.prodMk contMDiff_id) α).kerDistribution x =
       (mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).kerDistribution x := by
   ext v
@@ -128,7 +133,7 @@ private theorem kerDistribution_eq_of_forall_apply_eq (u : ℝ) :
 omit [T2Space M] in
 /-- If the value of the slices at `x` does not move, the Gray vector field vanishes at `x` at all
 times. -/
-private theorem grayVectorField_eq_zero_of_forall_apply_eq (u : ℝ) : α.grayVectorField u x = 0 :=
+theorem grayVectorField_eq_zero_of_forall_apply_eq (u : ℝ) : α.grayVectorField u x = 0 :=
   grayVectorField_eq_zero_of_kerDistribution_eq hc (kerDistribution_eq_of_forall_apply_eq hx) u
 
 /-- **Gray's isotopy pulls the forms back exactly where the family does not move.** If the value
@@ -137,7 +142,8 @@ private theorem grayVectorField_eq_zero_of_forall_apply_eq (u : ℝ) : α.grayVe
 `TauCeti.SmoothForm.grayPartialDiffeomorph`, pulls `α_t` back to `α_s` at `x`: the rescaling
 factor `exp (∫ₛᵗ μ_u ∘ φ_{s,u} du)` is `1` there. That the isotopy is defined at `x` and fixes it
 is `TauCeti.SmoothForm.mem_grayPartialDiffeomorph_source` and
-`TauCeti.SmoothForm.grayPartialDiffeomorph_apply_eq_self`. -/
+`TauCeti.SmoothForm.grayPartialDiffeomorph_apply_eq_self`, applied to
+`TauCeti.SmoothForm.kerDistribution_eq_of_forall_apply_eq`. -/
 theorem mpullback_timeDependentFlowOf_grayVectorField_apply_of_forall_apply_eq (s t : ℝ) :
     TauCeti.mpullback I I (timeDependentFlowOf α.grayVectorField s t)
         (mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) α).val x =
