@@ -229,32 +229,6 @@ theorem lt_of_diff_subset (h₁ : IsManifoldBoundaryPair Y₁ B₁ n₁)
   simp only [finrank_euclideanSpace_fin] at hle
   omega
 
-/-- **Invariance of domain into coordinates.** Let `G : X → ℝᵐ` be continuous on `O ∩ Y` and
-injective on `O ∩ Z` for some `Z ⊆ Y`, and let `φ` send an open subset `V` of a real normed space
-of dimension `m` into `O ∩ Z`, with `G ∘ φ` continuous and injective on `V`. Then `G ∘ φ` sends `V`
-onto an open set, and `φ '' V` is a neighbourhood in `Z` of each of its points. -/
-private theorem isOpen_image_and_image_mem_nhdsWithin {Z : Set X} (hZ : Z ⊆ Y) {F : Type*}
-    [NormedAddCommGroup F] [NormedSpace ℝ F] {m : ℕ} (hF : finrank ℝ F = m) {O : Set X}
-    (hO : IsOpen O) {G : X → EuclideanSpace ℝ (Fin m)} (hGc : ContinuousOn G (O ∩ Y))
-    (hGinj : InjOn G (O ∩ Z)) {V : Set F} (hV : IsOpen V) {φ : F → X} (hφV : MapsTo φ V (O ∩ Z))
-    (hc : ContinuousOn (G ∘ φ) V) (hinj : InjOn (G ∘ φ) V) {v : F} (hv : v ∈ V) :
-    IsOpen ((G ∘ φ) '' V) ∧ φ '' V ∈ 𝓝[Z] φ v := by
-  -- By invariance of domain the image `W` of `V` in the coordinates is open.
-  have hW : IsOpen ((G ∘ φ) '' V) := hV.image_of_continuousOn_of_injOn
-    (E := F) (F := EuclideanSpace ℝ (Fin m)) hc hinj (by rw [finrank_euclideanSpace_fin, hF])
-  -- The points of `O ∩ Y` with coordinates in `W` are cut out by an open set `T`.
-  obtain ⟨T, hT, hTeq⟩ := continuousOn_iff'.1 hGc _ hW
-  have hmem {y : X} (hy : y ∈ O ∩ Y) : y ∈ T ↔ G y ∈ (G ∘ φ) '' V := by
-    have := congrArg (y ∈ ·) hTeq
-    simp only [mem_inter_iff, mem_preimage, hy.1, hy.2, and_true, eq_iff_iff] at this
-    exact this.symm
-  refine ⟨hW, mem_nhdsWithin.2 ⟨O ∩ T, hO.inter hT,
-    ⟨(hφV hv).1, (hmem ⟨(hφV hv).1, hZ (hφV hv).2⟩).2 ⟨v, hv, rfl⟩⟩, ?_⟩⟩
-  -- A point of `Z` there has the coordinates of a point of the image of `V`, so it is that point.
-  rintro y ⟨⟨hyO, hyT⟩, hyZ⟩
-  obtain ⟨w, hw, hwy⟩ := (hmem ⟨hyO, hZ hyZ⟩).1 hyT
-  exact ⟨w, hw, hGinj (hφV hw) ⟨hyO, hyZ⟩ hwy⟩
-
 /-- **A manifold of one dimension less inside a boundary is open in it.** Let `(Y₁, B₁)` and
 `(Y₂, B₂)` be manifolds with boundary of dimensions `n₁` and `n₁ + 1` whose interior `Y₁ \ B₁`
 lies in the boundary `B₂`, and let `x ∈ Y₁ \ B₁`. Then near `x` every point of `B₂` lies in
@@ -265,10 +239,13 @@ theorem exists_isOpen_inter_subset_diff (h₁ : IsManifoldBoundaryPair Y₁ B₁
   obtain ⟨m₁, m₂, rfl, hm₂, O, hO, G, hGc, hGinj, V, hV, φ, hφV, hmaps, ⟨v₀, hv₀, rfl⟩, hc,
     hinj⟩ := exists_continuousOn_injOn_comp h₁ h₂ hsub hx hxB
   obtain rfl : m₁ = m₂ := by omega
-  -- By invariance of domain the image of `V` is a neighbourhood of `φ v₀` in `B₂`.
-  obtain ⟨P, hP, hxP, hPsub⟩ := mem_nhdsWithin.1 (isOpen_image_and_image_mem_nhdsWithin
-    h₂.subset finrank_euclideanSpace_fin hO hGc hGinj hV hmaps hc hinj hv₀).2
-  exact ⟨P, hP, hxP, hPsub.trans hφV.image_subset⟩
+  -- By invariance of domain the image of `V` is a neighbourhood of `φ v₀` in `O ∩ B₂`.
+  obtain ⟨P, hP, hxP, hPsub⟩ := mem_nhdsWithin.1
+    (hV.image_mem_nhdsWithin_of_continuousOn_of_injOn (E := EuclideanSpace ℝ (Fin m₁))
+      (F := EuclideanSpace ℝ (Fin m₁)) (hGc.mono (inter_subset_inter_right _ h₂.subset)) hGinj
+      hmaps hc hinj rfl hv₀)
+  exact ⟨P ∩ O, hP.inter hO, ⟨hxP, (hmaps hv₀).1⟩, fun y ⟨⟨hyP, hyO⟩, hyB⟩ ↦
+    hφV.image_subset (hPsub ⟨hyP, hyO, hyB⟩)⟩
 
 /-! ### Invariance of domain inside a manifold with boundary -/
 
@@ -336,9 +313,15 @@ private theorem notMem_and_image_mem_nhdsWithin {F : Type*} [NormedAddCommGroup 
     (hGB : ∀ y ∈ O ∩ B, G y ∉ interior (G '' (O ∩ Y))) {V : Set F} (hV : IsOpen V)
     {φ : F → X} (hφc : ContinuousOn φ V) (hφinj : InjOn φ V) (hφV : MapsTo φ V (O ∩ Y))
     {v : F} (hv : v ∈ V) : φ v ∉ B ∧ φ '' V ∈ 𝓝[Y] φ v := by
-  -- By invariance of domain the image `W` of `V` in the chart is open.
-  obtain ⟨hW, hnhds⟩ := isOpen_image_and_image_mem_nhdsWithin subset_rfl hF hO hGc hGinj hV hφV
-    (hGc.comp hφc hφV) (hGinj.comp hφinj hφV) hv
+  -- By invariance of domain the image `W` of `V` in the chart is open, and `φ '' V` is a
+  -- neighbourhood of `φ v` in `O ∩ Y`, so in `Y` since `O` is open.
+  have hEF : finrank ℝ F = finrank ℝ (EuclideanSpace ℝ (Fin m)) := by
+    rw [finrank_euclideanSpace_fin, hF]
+  have hW := hV.image_of_continuousOn_of_injOn (hGc.comp hφc hφV) (hGinj.comp hφinj hφV) hEF
+  have hnhds : φ '' V ∈ 𝓝[Y] φ v := by
+    rw [nhdsWithin_restrict Y (hφV hv).1 hO, inter_comm]
+    exact hV.image_mem_nhdsWithin_of_continuousOn_of_injOn hGc hGinj hφV (hGc.comp hφc hφV)
+      (hGinj.comp hφinj hφV) hEF hv
   have hWsub : (G ∘ φ) '' V ⊆ G '' (O ∩ Y) := by
     rw [image_comp]
     exact image_mono hφV.image_subset
@@ -437,24 +420,36 @@ private theorem exists_boundaryCoord (h : IsManifoldBoundaryPair Y B n) {x : X} 
       simpa using z.property
     exact Subtype.ext (by simp only [q, max_eq_left hz, Prod.mk.eta,
       ContinuousLinearEquiv.apply_symm_apply])
-  refine ⟨m, hm, ⟨O, hO, q ⁻¹' e.target, e.open_target.preimage hq,
-    fun p ↦ (e.symm (q p) : X), fun y ↦ (euclideanHalfSpaceBoundaryNormalEquiv m).symm (φ y).val,
-    continuous_subtypeVal.comp_continuousOn (e.continuousOn_symm.comp hq.continuousOn
-      fun _ hp ↦ hp), fun p hp ↦ ⟨(hφ _ (e.symm (q p)).property).2.1 (e.map_target hp),
-      (e.symm (q p)).property⟩,
-    (euclideanHalfSpaceBoundaryNormalEquiv m).symm.continuous.comp_continuousOn
-      (continuous_subtypeVal.comp_continuousOn hφc), fun p hp hp0 ↦ ?_, fun y hy ↦ ?_,
-    fun y hy ↦ ?_⟩, (hφ x hxY).2.1 hxe⟩
-  · dsimp only
-    rw [(hφ _ (e.symm (q p)).property).1, Subtype.coe_eta, e.right_inv hp]
-    simp [q, max_eq_left hp0]
-  · have hsrc := (hφ y hy.2).2.2 hy.1
-    dsimp only
-    rw [(hφ y hy.2).1, mem_preimage, hqP, e.left_inv hsrc]
-    exact ⟨e.map_source hsrc, rfl⟩
-  · dsimp only
-    rw [heB _ ((hφ y hy.2).2.2 hy.1), (hφ y hy.2).1]
-    simp
+  refine ⟨m, hm,
+    { nbhd := O
+      isOpen_nbhd := hO
+      dom := q ⁻¹' e.target
+      isOpen_dom := e.open_target.preimage hq
+      inv := fun p ↦ (e.symm (q p) : X)
+      coord := fun y ↦ (euclideanHalfSpaceBoundaryNormalEquiv m).symm (φ y).val
+      continuousOn_inv := continuous_subtypeVal.comp_continuousOn
+        (e.continuousOn_symm.comp hq.continuousOn fun _ hp ↦ hp)
+      mapsTo_inv := fun p hp ↦
+        ⟨(hφ _ (e.symm (q p)).property).2.1 (e.map_target hp), (e.symm (q p)).property⟩
+      continuousOn_coord :=
+        (euclideanHalfSpaceBoundaryNormalEquiv m).symm.continuous.comp_continuousOn
+          (continuous_subtypeVal.comp_continuousOn hφc)
+      coord_inv := fun p hp hp0 ↦ by
+        -- On `a ≥ 0` the fold `q` is the identity, and `φ` reads `e` back.
+        dsimp only
+        rw [(hφ _ (e.symm (q p)).property).1, Subtype.coe_eta, e.right_inv hp]
+        simp [q, max_eq_left hp0]
+      inv_coord := fun y hy ↦ by
+        -- `q` undoes the splitting of a point of the half-space, and `e.symm` undoes `e`.
+        have hsrc := (hφ y hy.2).2.2 hy.1
+        dsimp only
+        rw [(hφ y hy.2).1, mem_preimage, hqP, e.left_inv hsrc]
+        exact ⟨e.map_source hsrc, rfl⟩
+      mem_iff := fun y hy ↦ by
+        -- `e` reads `B` as the points with `x₀ = 0`, the normal coordinate.
+        dsimp only
+        rw [heB _ ((hφ y hy.2).2.2 hy.1), (hφ y hy.2).1]
+        simp }, (hφ x hxY).2.1 hxe⟩
 
 namespace BoundaryCoord
 
@@ -482,6 +477,42 @@ private def glueDomain (c₁ : BoundaryCoord Y₁ B₁ m) (c₂ : BoundaryCoord 
     Set (EuclideanSpace ℝ (Fin m) × ℝ) :=
   Prod.fst ⁻¹' c₁.transitionDomain c₂ O ∩ c₁.dom ∩ c₁.reflect c₂ ⁻¹' c₂.dom
 
+/-- Membership in the transition domain: the boundary coordinates `u` lie in the domain of `c₁`,
+and the boundary point of `c₁` they give lies in `O` and in the chart `c₂`. -/
+private theorem mem_transitionDomain {c₁ : BoundaryCoord Y₁ B₁ m}
+    {c₂ : BoundaryCoord Y₂ B₂ m} {O : Set X} {u : EuclideanSpace ℝ (Fin m)} :
+    u ∈ c₁.transitionDomain c₂ O ↔
+      (u, (0 : ℝ)) ∈ c₁.dom ∧ c₁.inv (u, 0) ∈ O ∧ c₁.inv (u, 0) ∈ c₂.nbhd :=
+  Iff.rfl
+
+private theorem mk_zero_mem_dom {c₁ : BoundaryCoord Y₁ B₁ m}
+    {c₂ : BoundaryCoord Y₂ B₂ m} {O : Set X} {u : EuclideanSpace ℝ (Fin m)}
+    (hu : u ∈ c₁.transitionDomain c₂ O) : (u, (0 : ℝ)) ∈ c₁.dom :=
+  (mem_transitionDomain.1 hu).1
+
+/-- Membership in the glue domain: the hyperplane coordinates lie in the transition domain, the
+point lies in the domain of `c₁`, and its reflection in the domain of `c₂`. -/
+private theorem mem_glueDomain {c₁ : BoundaryCoord Y₁ B₁ m}
+    {c₂ : BoundaryCoord Y₂ B₂ m} {O : Set X} {p : EuclideanSpace ℝ (Fin m) × ℝ} :
+    p ∈ c₁.glueDomain c₂ O ↔
+      p.1 ∈ c₁.transitionDomain c₂ O ∧ p ∈ c₁.dom ∧ c₁.reflect c₂ p ∈ c₂.dom :=
+  and_assoc
+
+private theorem fst_mem_transitionDomain {c₁ : BoundaryCoord Y₁ B₁ m}
+    {c₂ : BoundaryCoord Y₂ B₂ m} {O : Set X} {p : EuclideanSpace ℝ (Fin m) × ℝ}
+    (hp : p ∈ c₁.glueDomain c₂ O) : p.1 ∈ c₁.transitionDomain c₂ O :=
+  (mem_glueDomain.1 hp).1
+
+private theorem mem_dom_of_mem_glueDomain {c₁ : BoundaryCoord Y₁ B₁ m}
+    {c₂ : BoundaryCoord Y₂ B₂ m} {O : Set X} {p : EuclideanSpace ℝ (Fin m) × ℝ}
+    (hp : p ∈ c₁.glueDomain c₂ O) : p ∈ c₁.dom :=
+  (mem_glueDomain.1 hp).2.1
+
+private theorem reflect_mem_dom {c₁ : BoundaryCoord Y₁ B₁ m}
+    {c₂ : BoundaryCoord Y₂ B₂ m} {O : Set X} {p : EuclideanSpace ℝ (Fin m) × ℝ}
+    (hp : p ∈ c₁.glueDomain c₂ O) : c₁.reflect c₂ p ∈ c₂.dom :=
+  (mem_glueDomain.1 hp).2.2
+
 /-- The glued map: `c₁.inv` on `a ≥ 0`, and `c₂.inv` through the reflection on `a < 0`. -/
 private noncomputable def glue (c₁ : BoundaryCoord Y₁ B₁ m) (c₂ : BoundaryCoord Y₂ B₂ m)
     (p : EuclideanSpace ℝ (Fin m) × ℝ) : X :=
@@ -495,10 +526,11 @@ private theorem inv_transition {c₁ : BoundaryCoord Y₁ B₁ m}
     c₁.inv (u, 0) ∈ B₁ ∧ c₁.inv (u, 0) ∈ c₂.nbhd ∩ Y₂ ∧
       c₂.coord (c₁.inv (u, 0)) = (c₁.transition c₂ u, 0) ∧
       c₂.inv (c₁.transition c₂ u, 0) = c₁.inv (u, 0) := by
+  obtain ⟨hdom, hO, hnbhd⟩ := mem_transitionDomain.1 hu
   have hB₁ : c₁.inv (u, 0) ∈ B₁ :=
-    (c₁.mem_iff _ (c₁.mapsTo_inv hu.1)).2 (congrArg Prod.snd (c₁.coord_inv _ hu.1 le_rfl))
-  have hB₂ := (hOB _ hu.2.1).1 hB₁
-  have hY : c₁.inv (u, 0) ∈ c₂.nbhd ∩ Y₂ := ⟨hu.2.2, h₂ hB₂⟩
+    (c₁.mem_iff _ (c₁.mapsTo_inv hdom)).2 (congrArg Prod.snd (c₁.coord_inv _ hdom le_rfl))
+  have hB₂ := (hOB _ hO).1 hB₁
+  have hY : c₁.inv (u, 0) ∈ c₂.nbhd ∩ Y₂ := ⟨hnbhd, h₂ hB₂⟩
   have hc : c₂.coord (c₁.inv (u, 0)) = (c₁.transition c₂ u, 0) :=
     Prod.ext rfl ((c₂.mem_iff _ hY).1 hB₂)
   exact ⟨hB₁, hY, hc, by rw [← hc]; exact (c₂.inv_coord _ hY).2⟩
@@ -510,7 +542,7 @@ private theorem continuousOn_reflect {c₁ : BoundaryCoord Y₁ B₁ m}
     continuous_id.prodMk continuous_const
   have hk : ContinuousOn (c₁.transition c₂) (c₁.transitionDomain c₂ O) :=
     continuous_fst.comp_continuousOn (c₂.continuousOn_coord.comp
-      (c₁.continuousOn_inv.comp hi.continuousOn fun _ hu ↦ hu.1) fun _ hu ↦
+      (c₁.continuousOn_inv.comp hi.continuousOn fun _ hu ↦ mk_zero_mem_dom hu) fun _ hu ↦
         (inv_transition h₂ hOB hu).2.1)
   exact (hk.comp continuous_fst.continuousOn fun _ hp ↦ hp).prodMk continuous_snd.neg.continuousOn
 
@@ -529,10 +561,11 @@ private theorem continuousOn_glue (c₁ : BoundaryCoord Y₁ B₁ m)
     {c₂ : BoundaryCoord Y₂ B₂ m} {O : Set X} (h₂ : B₂ ⊆ Y₂) (hOB : ∀ y ∈ O, y ∈ B₁ ↔ y ∈ B₂) :
     ContinuousOn (c₁.glue c₂) (c₁.glueDomain c₂ O) := by
   have hκ : ContinuousOn (c₁.reflect c₂) (c₁.glueDomain c₂ O) :=
-    (continuousOn_reflect h₂ hOB).mono fun _ hp ↦ hp.1.1
+    (continuousOn_reflect h₂ hOB).mono fun _ hp ↦ fst_mem_transitionDomain hp
   have hg : ContinuousOn (fun p ↦ c₂.inv (c₁.reflect c₂ p)) (c₁.glueDomain c₂ O) :=
-    c₂.continuousOn_inv.comp hκ fun _ hp ↦ hp.2
-  refine ContinuousOn.if (fun p hp ↦ ?_) (c₁.continuousOn_inv.mono fun p hp ↦ hp.1.1.2)
+    c₂.continuousOn_inv.comp hκ fun _ hp ↦ reflect_mem_dom hp
+  refine ContinuousOn.if (fun p hp ↦ ?_)
+    (c₁.continuousOn_inv.mono fun p hp ↦ mem_dom_of_mem_glueDomain hp.1)
     (hg.mono fun p hp ↦ hp.1)
   -- Along `a = 0` both pieces are the boundary point of `c₁`.
   obtain ⟨u, a⟩ := p
@@ -540,7 +573,7 @@ private theorem continuousOn_glue (c₁ : BoundaryCoord Y₁ B₁ m)
     (frontier_le_subset_eq (f := fun _ ↦ (0 : ℝ)) (g := Prod.snd) continuous_const
       continuous_snd hp.2).symm
   simp only [reflect, neg_zero]
-  exact (inv_transition h₂ hOB hp.1.1.1).2.2.2.symm
+  exact (inv_transition h₂ hOB (fst_mem_transitionDomain hp.1)).2.2.2.symm
 
 /-- The glued map is injective: each piece is the inverse of a chart, the two pieces agree along
 the common boundary, and otherwise the first takes values in `Y₁ \ B₁` or in `B₁ = B₂`, the second
@@ -550,30 +583,34 @@ private theorem injOn_glue (c₁ : BoundaryCoord Y₁ B₁ m)
     (hdisj : Disjoint (Y₁ \ B₁) (Y₂ \ B₂)) : InjOn (c₁.glue c₂) (c₁.glueDomain c₂ O) := by
   have hreflect {p} (hp : p ∈ c₁.glueDomain c₂ O) (hp0 : ¬0 ≤ p.2) :
       c₂.coord (c₂.inv (c₁.reflect c₂ p)) = c₁.reflect c₂ p :=
-    c₂.coord_inv _ hp.2 (by simp only [reflect, Left.nonneg_neg_iff]; exact (not_le.1 hp0).le)
+    c₂.coord_inv _ (reflect_mem_dom hp) <| by
+      simp only [reflect, Left.nonneg_neg_iff]
+      exact (not_le.1 hp0).le
   have hmixed {p p'} (hp : p ∈ c₁.glueDomain c₂ O) (h0 : 0 ≤ p.2) (hp' : p' ∈ c₁.glueDomain c₂ O)
       (h0' : ¬0 ≤ p'.2) (he : c₁.inv p = c₂.inv (c₁.reflect c₂ p')) : False := by
-    have hz₂ := c₂.mapsTo_inv hp'.2
+    have hz₂ := c₂.mapsTo_inv (reflect_mem_dom hp')
     have hzB₂ : c₂.inv (c₁.reflect c₂ p') ∉ B₂ := fun hB ↦ h0' <| by
       have := (c₂.mem_iff _ hz₂).1 hB
       rw [hreflect hp' h0'] at this
       simp only [reflect, neg_eq_zero] at this
       exact this.ge
-    have hz₁ := c₁.mapsTo_inv hp.1.2
+    have hz₁ := c₁.mapsTo_inv (mem_dom_of_mem_glueDomain hp)
     rcases h0.lt_or_eq with hpos | hzero
     · have hzB₁ : c₁.inv p ∉ B₁ := fun hB ↦ by
         have := (c₁.mem_iff _ hz₁).1 hB
-        rw [c₁.coord_inv p hp.1.2 h0] at this
+        rw [c₁.coord_inv p (mem_dom_of_mem_glueDomain hp) h0] at this
         exact hpos.ne' this
       exact disjoint_left.1 hdisj ⟨hz₁.2, hzB₁⟩ (he ▸ ⟨hz₂.2, hzB₂⟩)
     · have hB₂ : c₁.inv p ∈ B₂ := by
         rw [show p = (p.1, 0) from Prod.ext rfl hzero.symm]
-        exact (hOB _ hp.1.1.2.1).1 (inv_transition h₂ hOB hp.1.1).1
+        have hu := fst_mem_transitionDomain hp
+        exact (hOB _ (mem_transitionDomain.1 hu).2.1).1 (inv_transition h₂ hOB hu).1
       exact hzB₂ (he ▸ hB₂)
   intro p hp p' hp' hpp'
   by_cases h0 : 0 ≤ p.2 <;> by_cases h0' : 0 ≤ p'.2 <;>
     simp only [glue, h0, h0', ite_true, ite_false] at hpp'
-  · rw [← c₁.coord_inv p hp.1.2 h0, ← c₁.coord_inv p' hp'.1.2 h0', hpp']
+  · rw [← c₁.coord_inv p (mem_dom_of_mem_glueDomain hp) h0,
+      ← c₁.coord_inv p' (mem_dom_of_mem_glueDomain hp') h0', hpp']
   · exact (hmixed hp h0 hp' h0' hpp').elim
   · exact (hmixed hp' h0' hp h0 hpp'.symm).elim
   · -- The reflected coordinates agree, and the transition is injective, since the boundary
@@ -581,10 +618,12 @@ private theorem injOn_glue (c₁ : BoundaryCoord Y₁ B₁ m)
     have hκ : c₁.reflect c₂ p = c₁.reflect c₂ p' := by
       rw [← hreflect hp h0, ← hreflect hp' h0', hpp']
     have hbb : c₁.inv (p.1, 0) = c₁.inv (p'.1, 0) := by
-      rw [← (inv_transition h₂ hOB hp.1.1).2.2.2, ← (inv_transition h₂ hOB hp'.1.1).2.2.2]
+      rw [← (inv_transition h₂ hOB (fst_mem_transitionDomain hp)).2.2.2,
+        ← (inv_transition h₂ hOB (fst_mem_transitionDomain hp')).2.2.2]
       exact congrArg (fun q ↦ c₂.inv (q.1, 0)) hκ
     have h1 : (p.1, (0 : ℝ)) = (p'.1, 0) := by
-      rw [← c₁.coord_inv _ hp.1.1.1 le_rfl, ← c₁.coord_inv _ hp'.1.1.1 le_rfl, hbb]
+      rw [← c₁.coord_inv _ (mk_zero_mem_dom (fst_mem_transitionDomain hp)) le_rfl,
+        ← c₁.coord_inv _ (mk_zero_mem_dom (fst_mem_transitionDomain hp')) le_rfl, hbb]
     exact Prod.ext (Prod.mk.inj h1).1 (neg_injective (congrArg Prod.snd hκ))
 
 end BoundaryCoord
@@ -608,8 +647,10 @@ private theorem exists_continuousOn_injOn_mapsTo_union (h₁ : IsManifoldBoundar
   refine ⟨m, hm, c₁.glueDomain c₂ O, c₁.isOpen_glueDomain h₂.subset hOB hO, c₁.glue c₂,
     c₁.continuousOn_glue h₂.subset hOB, c₁.injOn_glue h₂.subset hOB hdisj, fun p hp ↦ ?_, ?_⟩
   · by_cases h0 : 0 ≤ p.2
-    · exact .inl (by simpa [BoundaryCoord.glue, h0] using (c₁.mapsTo_inv hp.1.2).2)
-    · exact .inr (by simpa [BoundaryCoord.glue, h0] using (c₂.mapsTo_inv hp.2).2)
+    · exact .inl (by simpa [BoundaryCoord.glue, h0] using
+        (c₁.mapsTo_inv (BoundaryCoord.mem_dom_of_mem_glueDomain hp)).2)
+    · exact .inr (by simpa [BoundaryCoord.glue, h0] using
+        (c₂.mapsTo_inv (BoundaryCoord.reflect_mem_dom hp)).2)
   -- `x` is the image of its coordinates in `c₁`, which lie on the hyperplane.
   have hxY₁ : x ∈ c₁.nbhd ∩ Y₁ := ⟨hxc₁, h₁.subset hx⟩
   have hx0 : (c₁.coord x).2 = 0 := (c₁.mem_iff _ hxY₁).1 hx
@@ -617,17 +658,17 @@ private theorem exists_continuousOn_injOn_mapsTo_union (h₁ : IsManifoldBoundar
   have hbx : c₁.inv ((c₁.coord x).1, 0) = x := by
     rw [← hP₁x]
     exact (c₁.inv_coord x hxY₁).2
-  have hu₀ : (c₁.coord x).1 ∈ c₁.transitionDomain c₂ O :=
-    ⟨by rw [mem_ofPred_eq, ← hP₁x]; exact (c₁.inv_coord x hxY₁).1,
-      by rw [mem_preimage, hbx]; exact ⟨hxO, hxc₂⟩⟩
+  have hu₀ : (c₁.coord x).1 ∈ c₁.transitionDomain c₂ O := by
+    rw [BoundaryCoord.mem_transitionDomain, hbx, ← hP₁x]
+    exact ⟨(c₁.inv_coord x hxY₁).1, hxO, hxc₂⟩
   have hκx : c₁.reflect c₂ (c₁.coord x) = c₂.coord x := calc
     c₁.reflect c₂ (c₁.coord x) = (c₁.transition c₂ (c₁.coord x).1, 0) :=
       Prod.ext rfl (by simp [BoundaryCoord.reflect, hx0])
     _ = c₂.coord (c₁.inv ((c₁.coord x).1, 0)) :=
       (BoundaryCoord.inv_transition h₂.subset hOB hu₀).2.2.1.symm
     _ = c₂.coord x := by rw [hbx]
-  refine ⟨c₁.coord x, ⟨⟨hu₀, (c₁.inv_coord x hxY₁).1⟩, ?_⟩, ?_⟩
-  · rw [mem_preimage, hκx]
+  refine ⟨c₁.coord x, BoundaryCoord.mem_glueDomain.2 ⟨hu₀, (c₁.inv_coord x hxY₁).1, ?_⟩, ?_⟩
+  · rw [hκx]
     exact (c₂.inv_coord x ⟨hxc₂, h₂.subset hx₂⟩).1
   · simp only [BoundaryCoord.glue, hx0, le_refl, ite_true]
     exact (c₁.inv_coord x hxY₁).2
