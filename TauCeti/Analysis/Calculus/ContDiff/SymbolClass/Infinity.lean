@@ -35,7 +35,8 @@ order and the regularity by one) are the filter-independent rules of `TauCeti.Is
 
 * passage to larger orders (`IsSymbolAtInfinity.mono`), limits of maps of negative order
   (`IsSymbolAtInfinity.tendsto_zero`, `IsSymbolAtInfinity.tendsto_of_sub`), and differentiation
-  with the regularity counted in `ℕ` (`IsSymbolAtInfinity.fderiv`);
+  with the regularity counted in `ℕ` (`IsSymbolAtInfinity.fderiv`, and its converse
+  `TauCeti.isSymbolAtInfinity_add_one_iff`);
 * on a proper space, global bounds by powers of `1 + ‖x‖` on the derivatives of a symbol that is
   `Cᵏ` everywhere (`IsSymbolAtInfinity.exists_norm_iteratedFDeriv_le`);
 * **composition with a map smooth at the limit**: if `f - c` has negative order `ℓ` and `G` is
@@ -83,6 +84,16 @@ theorem isSymbolAtInfinity_iff {k : ℕ} {ℓ : ℝ} {f : E → F} :
     IsSymbolAtInfinity k ℓ f ↔ (∀ᶠ x in cobounded E, ContDiffAt ℝ k f x) ∧
       ∀ j ≤ k, iteratedFDeriv ℝ j f =O[cobounded E] fun x ↦ ‖x‖ ^ (ℓ - j) :=
   isSymbolAlong_iff.trans (and_congr (by norm_cast) (forall_congr' fun _ ↦ by norm_cast))
+
+/-- **Differentiation rule at infinity.** A map is a symbol of order `ℓ` and regularity `k + 1` at
+infinity exactly when it is `C^(k + 1)` near infinity, `O(‖x‖ ^ ℓ)`, and its derivative is a symbol
+of order `ℓ - 1` and regularity `k`. -/
+theorem isSymbolAtInfinity_add_one_iff {k : ℕ} {ℓ : ℝ} {f : E → F} :
+    IsSymbolAtInfinity (k + 1) ℓ f ↔ (∀ᶠ x in cobounded E, ContDiffAt ℝ (k + 1) f x) ∧
+      (f =O[cobounded E] fun x ↦ ‖x‖ ^ ℓ) ∧ IsSymbolAtInfinity k (ℓ - 1) (fderiv ℝ f) := by
+  have h := isSymbolAlong_add_one_iff (l := cobounded E) (n := (k : ℕ∞)) (ℓ := ℓ) (f := f)
+  push_cast at h ⊢
+  exact h
 
 /-! ### Basic properties -/
 
