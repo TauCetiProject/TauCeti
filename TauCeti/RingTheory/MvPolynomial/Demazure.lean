@@ -40,27 +40,37 @@ open MvPolynomial
 variable (R : Type*) [CommRing R] {σ : Type*} [DecidableEq σ]
   {i j : σ}
 
+private theorem demazure_sub_swap_mem_span (h : i ≠ j) (m : σ →₀ R) :
+    m - Finsupp.lmapDomain R R (Equiv.swap i j) m ∈
+      R ∙ (Finsupp.basisSingleOne (R := R) i - Finsupp.basisSingleOne (R := R) j) := by
+  refine Submodule.mem_span_singleton.2 ⟨m i - m j, ?_⟩
+  ext l
+  rcases eq_or_ne l i with rfl | hi
+  · simp [Finsupp.lmapDomain_apply, Finsupp.mapDomain_equiv_apply, h]
+  rcases eq_or_ne l j with rfl | hj
+  · simp [Finsupp.lmapDomain_apply, Finsupp.mapDomain_equiv_apply, h.symm]
+  · simp [Finsupp.lmapDomain_apply, Finsupp.mapDomain_equiv_apply, hi, hj,
+      Equiv.swap_apply_of_ne_of_ne]
+
+omit [DecidableEq σ] in
+private theorem demazure_isLeftRegular_ι_sub (h : i ≠ j) :
+    IsLeftRegular (SymmetricAlgebra.ι R (σ →₀ R)
+      (Finsupp.basisSingleOne (R := R) i - Finsupp.basisSingleOne (R := R) j)) := by
+  classical
+  let e := SymmetricAlgebra.equivMvPolynomial (Finsupp.basisSingleOne (R := R) (ι := σ))
+  intro p q hpq
+  apply e.injective
+  apply (isRegular_X_sub_X (R := R) h).left
+  simpa only [map_mul, map_sub, SymmetricAlgebra.equivMvPolynomial_ι_apply, e] using
+    congrArg e hpq
+
 /-- The polynomial Demazure operator for an ordered pair of distinct variables, obtained from
 `SymmetricAlgebra.dividedDifference` by the polynomial presentation of the symmetric algebra. -/
-noncomputable def demazure (h : i ≠ j) : MvPolynomial σ R →ₗ[R] MvPolynomial σ R := by
-  let b := Finsupp.basisSingleOne (R := R) (ι := σ)
-  let e := SymmetricAlgebra.equivMvPolynomial b
-  refine e.toLinearEquiv.conj (SymmetricAlgebra.dividedDifference
-    (Finsupp.lmapDomain R R (Equiv.swap i j)) (b i - b j) ?_ ?_)
-  · intro m
-    refine Submodule.mem_span_singleton.2 ⟨m i - m j, ?_⟩
-    ext l
-    rcases eq_or_ne l i with rfl | hi
-    · simp [b, Finsupp.lmapDomain_apply, Finsupp.mapDomain_equiv_apply, h]
-    rcases eq_or_ne l j with rfl | hj
-    · simp [b, Finsupp.lmapDomain_apply, Finsupp.mapDomain_equiv_apply, h.symm]
-    · simp [b, Finsupp.lmapDomain_apply, Finsupp.mapDomain_equiv_apply, hi, hj,
-        Equiv.swap_apply_of_ne_of_ne]
-  · intro p q hpq
-    apply e.injective
-    apply (isRegular_X_sub_X (R := R) h).left
-    simpa only [map_mul, map_sub, SymmetricAlgebra.equivMvPolynomial_ι_apply, e] using
-      congrArg e hpq
+noncomputable def demazure (h : i ≠ j) : MvPolynomial σ R →ₗ[R] MvPolynomial σ R :=
+  (SymmetricAlgebra.equivMvPolynomial (Finsupp.basisSingleOne (R := R) (ι := σ))).toLinearEquiv.conj
+    (SymmetricAlgebra.dividedDifference (Finsupp.lmapDomain R R (Equiv.swap i j))
+      (Finsupp.basisSingleOne (R := R) i - Finsupp.basisSingleOne (R := R) j)
+      (demazure_sub_swap_mem_span R h) (demazure_isLeftRegular_ι_sub R h))
 
 variable {R}
 
@@ -72,19 +82,16 @@ theorem X_sub_X_mul_demazure (h : i ≠ j) (f : MvPolynomial σ R) :
       e.symm.toAlgHom = e.symm.toAlgHom.comp (rename (Equiv.swap i j)) := by
     ext l
     simp [e, Finsupp.lmapDomain_apply]
-  -- Name the construction's proof arguments so that its characterizing identity applies.
-  unfold demazure
-  simp only [LinearEquiv.conj_apply_apply, AlgEquiv.toLinearEquiv_apply]
-  generalize_proofs
   have key := congrArg e (SymmetricAlgebra.ι_mul_dividedDifference
     (σ := Finsupp.lmapDomain R R (Equiv.swap i j))
     (ℓ := Finsupp.basisSingleOne (R := R) i - Finsupp.basisSingleOne (R := R) j)
-    (hσ := by assumption) (hℓ := by assumption) (e.symm f))
+    (hσ := demazure_sub_swap_mem_span R h) (hℓ := demazure_isLeftRegular_ι_sub R h) (e.symm f))
   have he := AlgHom.congr_fun hσ f
   simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom] at he
   rw [he] at key
   simpa only [map_mul, map_sub, SymmetricAlgebra.equivMvPolynomial_ι_apply,
-    AlgEquiv.apply_symm_apply, AlgEquiv.coe_symm_toLinearEquiv, e] using key
+    AlgEquiv.apply_symm_apply, AlgEquiv.coe_symm_toLinearEquiv, demazure,
+    LinearEquiv.conj_apply_apply, AlgEquiv.toLinearEquiv_apply, e] using key
 
 /-- A polynomial is the divided difference exactly when it satisfies the defining identity. -/
 theorem demazure_eq_iff (h : i ≠ j) {f g : MvPolynomial σ R} :
@@ -102,6 +109,11 @@ theorem demazure_eq_zero_iff (h : i ≠ j) {f : MvPolynomial σ R} :
 /-- Constants have zero divided difference. -/
 @[simp]
 theorem demazure_C (h : i ≠ j) (r : R) : demazure R h (C r) = 0 := by
+  simp [demazure_eq_zero_iff]
+
+/-- The unit polynomial has zero divided difference. -/
+@[simp]
+theorem demazure_one (h : i ≠ j) : demazure R h 1 = 0 := by
   simp [demazure_eq_zero_iff]
 
 /-- The divided difference of the first variable is one. -/
@@ -139,10 +151,9 @@ theorem demazure_mul_of_rename_eq (h : i ≠ j) {f : MvPolynomial σ R}
 @[simp]
 theorem rename_swap_demazure (h : i ≠ j) (f : MvPolynomial σ R) :
     rename (Equiv.swap i j) (demazure R h f) = demazure R h f := by
-  have hs : rename (Equiv.swap i j) (rename (Equiv.swap i j) f) = f := by
-    exact rename_leftInverse (Equiv.swap_apply_self i j) f
   have key := congrArg (rename (Equiv.swap i j)) (X_sub_X_mul_demazure h f)
-  simp only [map_mul, map_sub, rename_X, Equiv.swap_apply_left, Equiv.swap_apply_right, hs] at key
+  simp only [map_mul, map_sub, rename_X, Equiv.swap_apply_left, Equiv.swap_apply_right,
+    rename_leftInverse (Equiv.swap_apply_self i j) f] at key
   apply (isRegular_X_sub_X (R := R) h).left
   dsimp only
   rw [X_sub_X_mul_demazure]
@@ -215,7 +226,7 @@ theorem demazure_comm {k l : σ} (h : i ≠ j) (hkl : k ≠ l)
   exact he
 
 /-- Clearing the remaining difference in two overlapping divided differences. -/
-theorem X_sub_X_mul_demazure_demazure {k : σ} (hij : i ≠ j) (hjk : j ≠ k)
+private theorem X_sub_X_mul_demazure_demazure {k : σ} (hij : i ≠ j) (hjk : j ≠ k)
     (hik : i ≠ k) (f : MvPolynomial σ R) :
     (X i - X k) * demazure R hjk (demazure R hij f) =
       demazure R hjk f - demazure R hjk (rename (Equiv.swap i j) f) + demazure R hij f := by
@@ -250,9 +261,7 @@ theorem vandermonde_mul_demazure_triple {k : σ} (hij : i ≠ j) (hjk : j ≠ k)
   have hh := congrArg (rename (Equiv.swap i j)) hf
   simp only [map_mul, map_sub, rename_X, Equiv.swap_apply_right,
     Equiv.swap_apply_of_ne_of_ne hik.symm hjk.symm] at hg hh
-  have hs : rename (Equiv.swap i j) (rename (Equiv.swap i j) f) = f := by
-    exact rename_leftInverse (Equiv.swap_apply_self i j) f
-  rw [hs] at hh
+  rw [rename_leftInverse (Equiv.swap_apply_self i j)] at hh
   linear_combination (X i - X j) * (X i - X k) * hb -
     (X i - X j) * ha + (X i - X k) * hc - (X i - X k) * hd +
     he - hf - hg + hh - X_sub_X_mul_demazure hij f
