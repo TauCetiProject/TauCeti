@@ -43,7 +43,7 @@ of the product differ.
 * `TauCeti.heunFHomotopicZero`, `TauCeti.heunFHomotopicOne`, `TauCeti.heunFHomotopicA`: the
   parameter changes, which are commuting involutions.
 * `TauCeti.heunFHomotopicComp_comp` composes the eight composites by componentwise exclusive or,
-  and `TauCeti.injective_heunFHomotopicComp` shows that they are pairwise distinct.
+  and `TauCeti.heunFHomotopicComp_injective` shows that they are pairwise distinct.
 
 ## References
 
@@ -392,7 +392,7 @@ theorem heunFHomotopicComp_comp (a : ℂ) (b c : Bool × Bool × Bool) :
 /-- The eight composites of the F-homotopic parameter changes are pairwise distinct: since the
 three changes are commuting involutions, they generate an elementary abelian group of order `8`
 acting on the parameters `(q, α, β, γ, δ)`. -/
-theorem injective_heunFHomotopicComp (a : ℂ) : Function.Injective (heunFHomotopicComp a) := by
+theorem heunFHomotopicComp_injective (a : ℂ) : Function.Injective (heunFHomotopicComp a) := by
   rintro ⟨b₀, b₁, b₂⟩ ⟨c₀, c₁, c₂⟩ h
   have h' := congrFun h (0, -1, 0, 0, 0)
   cases b₀ <;> cases b₁ <;> cases b₂ <;> cases c₀ <;> cases c₁ <;> cases c₂ <;>
