@@ -62,9 +62,10 @@ theorem finiteAdeleNorm_finiteAdeleBaseChangeAlgEquiv (s : FiniteAdeleRing (𝓞
   rw [v.norm_eq_prod_norm_adicCompletionSemilocalEquiv (B := 𝓞 L)]
   refine Finset.prod_congr rfl fun w _ ↦ ?_
   rw [v.coe_adicCompletionSemilocalEquiv, coe_finiteAdeleBaseChangeAlgEquiv,
-    finiteAdeleBaseChangeHom_apply, ← AlgHom.toLinearMap_apply (Algebra.TensorProduct.rTensor L _),
-    Algebra.TensorProduct.toLinearMap_map, TensorProduct.AlgebraTensorModule.map_eq,
-    AlgHom.toLinearMap_id]
+    finiteAdeleBaseChangeHom_apply]
+  -- `Algebra.TensorProduct.rTensor L f` abbreviates `map f (.id K L)`, whose underlying linear
+  -- map is `TensorProduct.map f.toLinearMap LinearMap.id` by definition.
+  rfl
 
 attribute [local instance] Fintype.ofFinite in
 /-- **The infinite adele norm is the norm of the base change.** For `s ∈ K_∞ ⊗[K] L`, the
