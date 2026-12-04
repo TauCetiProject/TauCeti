@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Convex.SingularSet.CMinusC
 public import TauCeti.MeasureTheory.OptimalTransport.Brenier
+import TauCeti.Analysis.Convex.Subgradient.Measurable
 import TauCeti.Analysis.Convex.SubgradientImage
 import TauCeti.Analysis.InnerProductSpace.OrthogonalLine.HausdorffDimension
 import TauCeti.MeasureTheory.Measure.Haar.Hausdorff
@@ -130,28 +131,25 @@ private theorem exists_measurable_forall_add_inner_le_ne [BorelSpace E] {v : E} 
   obtain ⟨Tφ, hTφ, hTφs⟩ := hφ.exists_measurable_forall_add_inner_le
   obtain ⟨Tψ, hTψ, hTψs⟩ := hψ.exists_measurable_forall_add_inner_le
   obtain ⟨Tw, hTw, hTws⟩ := hw.exists_measurable_forall_add_inner_le
-  -- On `A`, a subgradient of a minorant of `φ ⊔ ψ` touching it is a subgradient of `w`.
-  have hsup {x : E} (hx : x ∈ A) {p : E} {χ : E → ℝ} (hχ : χ ≤ φ ⊔ ψ) (hχx : χ x = (φ ⊔ ψ) x)
-      (hp : ∀ y, χ x + ⟪y - x, p⟫ ≤ χ y) (y : E) : w x + ⟪y - x, p⟫ ≤ w y :=
-    hwsub x hx p (fun y' => hχx ▸ (hp y').trans (hχ y')) y
+  -- On `A`, a subgradient selection of a minorant of `φ ⊔ ψ` touching it there is a subgradient
+  -- selection of `w`; off `A` the selection `Tw` is used.
+  have hpiece {T : E → E} {χ : E → ℝ} (hχ : χ ≤ φ ⊔ ψ) (hχA : ∀ x ∈ A, χ x = (φ ⊔ ψ) x)
+      (hT : ∀ x y, χ x + ⟪y - x, T x⟫ ≤ χ y) (x y : E) :
+      w x + ⟪y - x, A.piecewise T Tw x⟫ ≤ w y := by
+    by_cases hx : x ∈ A
+    · rw [piecewise_eq_of_mem _ _ _ hx]
+      exact hwsub x hx (T x) (fun y' => hχA x hx ▸ (hT x y').trans (hχ y')) y
+    · rw [piecewise_eq_of_notMem _ _ _ hx]
+      exact hTws x y
   have hA' : MeasurableSet A := hA.isClosed.measurableSet
   refine ⟨w, L, A.piecewise Tφ Tw, A.piecewise Tψ Tw, hwL, hTφ.piecewise hA' hTw,
-    hTψ.piecewise hA' hTw, fun x y => ?_, fun x y => ?_, fun x hx => ?_⟩
-  · by_cases hx : x ∈ A
-    · rw [piecewise_eq_of_mem _ _ _ hx]
-      exact hsup hx le_sup_left (by simp [hAS x hx]) (hTφs x) y
-    · rw [piecewise_eq_of_notMem _ _ _ hx]
-      exact hTws x y
-  · by_cases hx : x ∈ A
-    · rw [piecewise_eq_of_mem _ _ _ hx]
-      exact hsup hx le_sup_right (by simp [hAS x hx]) (hTψs x) y
-    · rw [piecewise_eq_of_notMem _ _ _ hx]
-      exact hTws x y
-  · rw [piecewise_eq_of_mem _ _ _ hx, piecewise_eq_of_mem _ _ _ hx]
-    intro h
-    have h₁ := hφv x _ (hTφs x)
-    rw [h, hψv x _ (hTψs x)] at h₁
-    exact zero_ne_one h₁
+    hTψ.piecewise hA' hTw, hpiece le_sup_left (fun x hx => by simp [hAS x hx]) hTφs,
+    hpiece le_sup_right (fun x hx => by simp [hAS x hx]) hTψs, fun x hx => ?_⟩
+  rw [piecewise_eq_of_mem _ _ _ hx, piecewise_eq_of_mem _ _ _ hx]
+  intro h
+  have h₁ := hφv x _ (hTφs x)
+  rw [h, hψv x _ (hTψs x)] at h₁
+  exact zero_ne_one h₁
 
 section AveragePlan
 
@@ -220,19 +218,16 @@ private theorem isOptimalCoupling_smul_graphPlan_add_graphPlan [IsFiniteMeasure 
     exact ENNReal.mul_lt_top (ENNReal.inv_lt_top.2 two_pos)
       (ENNReal.add_lt_top.2 ⟨measure_lt_top _ _, measure_lt_top _ _⟩)⟩
   -- `π` is carried by the closed set of pairs `(x, y)` with `y ∈ ∂w(x)`, where `‖y‖ ≤ L`.
-  set C : Set (E × E) :=
-    (⋂ y, {z : E × E | w z.1 + ⟪y - z.1, z.2⟫ ≤ w y}) ∩ {z | ‖z.2‖ ≤ L}
-  have hC : MeasurableSet C := by
-    refine (IsClosed.inter (isClosed_iInter fun y => isClosed_le ?_ continuous_const)
+  set C : Set (E × E) := {z : E × E | ∀ y, w z.1 + ⟪y - z.1, z.2⟫ ≤ w y} ∩ {z | ‖z.2‖ ≤ L}
+  have hC : MeasurableSet C :=
+    (hwL.continuous.isClosed_setOf_forall_add_inner_le.inter
       (isClosed_le (continuous_norm.comp continuous_snd) continuous_const)).measurableSet
-    exact (hwL.continuous.comp continuous_fst).add
-      ((continuous_const.sub continuous_fst).inner continuous_snd)
   have hπC : ∀ᵐ z ∂π, z ∈ C := by
     refine ae_smul_graphPlan_add_graphPlan_iff.2
       ⟨(ae_graphPlan_iff hT₁.aemeasurable hC).2 (ae_of_all _ fun x => ?_),
         (ae_graphPlan_iff hT₂.aemeasurable hC).2 (ae_of_all _ fun x => ?_)⟩
-    · exact ⟨mem_iInter.2 fun y => hT₁w x y, hwL.norm_le_of_forall_add_inner_le (hT₁w x)⟩
-    · exact ⟨mem_iInter.2 fun y => hT₂w x y, hwL.norm_le_of_forall_add_inner_le (hT₂w x)⟩
+    · exact ⟨hT₁w x, hwL.norm_le_of_forall_add_inner_le (hT₁w x)⟩
+    · exact ⟨hT₂w x, hwL.norm_le_of_forall_add_inner_le (hT₂w x)⟩
   have hν : MemLp id 2 π.snd := by
     refine MemLp.of_bound aestronglyMeasurable_id L ?_
     have hb : ∀ᵐ y ∂π.snd, ‖y‖ ≤ L := by
@@ -244,7 +239,7 @@ private theorem isOptimalCoupling_smul_graphPlan_add_graphPlan [IsFiniteMeasure 
   refine ⟨hν, hπ.isOptimalCoupling_of_ae_mem_subdifferential hμ hν
     (u := fun x => (w x : EReal)) (hπC.mono fun z hz => ?_)⟩
   rw [mem_subdifferential_coe_iff]
-  simpa only [innerₗ_apply_apply, mem_ofPred_eq] using mem_iInter.1 hz.1
+  simpa only [innerₗ_apply_apply, mem_ofPred_eq] using hz.1
 
 end AveragePlan
 

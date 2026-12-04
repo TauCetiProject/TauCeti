@@ -11,10 +11,10 @@ public import TauCeti.Analysis.InnerProductSpace.LinearIsometry
 import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Analysis.Normed.Group.Uniform
 import Mathlib.Topology.Algebra.MetricSpace.Lipschitz
-import Mathlib.Topology.Algebra.InfiniteSum.Real
 import TauCeti.Analysis.Convex.Differentiability
 import TauCeti.Analysis.Convex.Function.Topology
 import TauCeti.Analysis.Convex.SubgradientImage
+import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 /-!
 # Convex-minus-convex hypersurfaces
@@ -187,52 +187,6 @@ private theorem IsCMinusCHypersurface.exists_convexOn_forall_mem
     exact (hq y (mem_univ y)).trans le_sup_right
   · rw [inner_sub_left, hφv x p fun y => hp y (mem_univ y), hψv x q fun y => hq y (mem_univ y),
       sub_zero]
-
-/-- Two subgradients of a real function at a point where it is differentiable coincide. -/
-private theorem eq_of_forall_add_inner_le_of_differentiableAt {u : E → ℝ} {x p q : E}
-    (hd : DifferentiableAt ℝ u x) (hp : ∀ y, u x + ⟪y - x, p⟫ ≤ u y)
-    (hq : ∀ y, u x + ⟪y - x, q⟫ ≤ u y) : p = q := by
-  have hmem {r : E} (hr : ∀ y, u x + ⟪y - x, r⟫ ≤ u y) :
-      r ∈ subdifferential (innerₗ E) (fun x => (u x : EReal)) x :=
-    (mem_subdifferential_coe_iff (innerₗ E) u).2 hr
-  have hd' : DifferentiableAt ℝ (fun x' => ((u x' : EReal)).toReal) x := by
-    simpa only [EReal.toReal_coe] using hd
-  have hdom : ∀ᶠ x' in nhds x, (u x' : EReal) ≠ ⊤ :=
-    Eventually.of_forall fun _ => EReal.coe_ne_top _
-  rw [← gradient_toReal_eq_of_mem_subdifferential (hmem hp) hdom hd',
-    ← gradient_toReal_eq_of_mem_subdifferential (hmem hq) hdom hd']
-
-/-- Countably many continuous real functions on a finite-dimensional space admit positive weights
-`c i` for which the series `∑' i, c i * F i x` is summable at every point `x`: weight `F i` by
-`2⁻¹ ^ e i` divided by a bound of `|F i|` on the ball of radius `e i`, for an injection `e` of
-the index type into `ℕ`. -/
-private theorem exists_pos_forall_summable_mul {ι : Type*} [Countable ι] {F : ι → E → ℝ}
-    (hF : ∀ i, Continuous (F i)) :
-    ∃ c : ι → ℝ, (∀ i, 0 < c i) ∧ ∀ x, Summable fun i => c i * F i x := by
-  obtain ⟨e, he⟩ := Countable.exists_injective_nat ι
-  have hbound (i : ι) : ∃ M : ℝ, 0 ≤ M ∧ ∀ x ∈ Metric.closedBall (0 : E) (e i), |F i x| ≤ M := by
-    obtain ⟨M, hM⟩ := (isCompact_closedBall (0 : E) (e i)).exists_bound_of_continuousOn
-      (hF i).continuousOn
-    exact ⟨max M 0, le_max_right _ _, fun x hx => by
-      simpa only [Real.norm_eq_abs] using (hM x hx).trans (le_max_left _ _)⟩
-  choose M hM0 hM using hbound
-  set c : ι → ℝ := fun i => (1 / 2 : ℝ) ^ e i / (1 + M i)
-  have hc (i : ι) : 0 < c i := div_pos (by positivity) (by linarith [hM0 i])
-  refine ⟨c, hc, fun x => ?_⟩
-  -- Only the finitely many indices with `e i < ‖x‖` escape the geometric bound.
-  refine Summable.of_norm_bounded_eventually ((summable_geometric_two.comp_injective he)) ?_
-  have hfin : {i | ¬ ‖c i * F i x‖ ≤ (1 / 2 : ℝ) ^ e i} ⊆ e ⁻¹' Iio ⌈‖x‖⌉₊ := by
-    intro i hi
-    by_contra hlt
-    refine hi ?_
-    have hx : x ∈ Metric.closedBall (0 : E) (e i) := by
-      rw [mem_closedBall_zero_iff]
-      exact (Nat.le_ceil _).trans (by exact_mod_cast not_lt.1 hlt)
-    rw [norm_mul, Real.norm_of_nonneg (hc i).le, Real.norm_eq_abs]
-    calc c i * |F i x| ≤ c i * (1 + M i) :=
-          mul_le_mul_of_nonneg_left (by linarith [hM i x hx]) (hc i).le
-      _ = (1 / 2 : ℝ) ^ e i := div_mul_cancel₀ _ (by linarith [hM0 i])
-  exact Filter.eventually_cofinite.2 (((finite_Iio _).preimage he.injOn).subset hfin)
 
 /-- A summable series `∑' i, c i * F i` of convex functions with nonnegative weights is not
 differentiable at a point `x` where some term `F j` with `c j > 0` has two distinct subgradients:
