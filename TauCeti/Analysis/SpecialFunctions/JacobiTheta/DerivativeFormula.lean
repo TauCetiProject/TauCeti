@@ -59,6 +59,8 @@ exactly at the points `±nπτ + mπ`, `m ∈ ℤ`.
   `TauCeti.hasProd_jacobiThetaFour_div_jacobiThetaFour_zero`: the sine products, with
   `TauCeti.multipliable_sin_add_mul_sin_sub_div_sin_sq` and
   `TauCeti.multipliable_cos_add_mul_cos_sub_div_cos_sq` for the convergence of the first two.
+* `TauCeti.jacobiThetaThree_eq_mul_tprod`, `TauCeti.jacobiThetaFour_eq_mul_tprod`: the products
+  of `θ₃` and `θ₄` with the theta constants as prefactors, as for `θ₁` and `θ₂`.
 
 ## References
 
@@ -109,43 +111,6 @@ theorem deriv_jacobiThetaOne_zero_eq_eta {τ : ℂ} (hτ : 0 < τ.im) :
   ring
 
 /-! ### The sine products -/
-
-/-- The sine factor `sin(a + z) sin(a - z) / sin² a` written through `u = e^{2ia}`:
-it is `(1 - u e^{2iz}) (1 - u e^{-2iz}) / (1 - u)²`. Both sides vanish where `sin a = 0`. -/
-private theorem sin_add_mul_sin_sub_div_sin_sq (a z : ℂ) :
-    sin (a + z) * sin (a - z) / sin a ^ 2 =
-      (1 - cexp (2 * I * a) * cexp (2 * I * z)) * (1 - cexp (2 * I * a) * cexp (-(2 * I * z))) /
-        (1 - cexp (2 * I * a)) ^ 2 := by
-  -- `1 - e^{2iw} = -2i e^{iw} sin w`
-  have h (w : ℂ) : 1 - cexp (2 * I * w) = -2 * I * cexp (I * w) * sin w := by
-    rw [show 2 * I * w = I * (2 * w) by ring, one_sub_exp_mul_I, show I * (2 * w) / 2 = I * w by
-      ring, show 2 * w / 2 = w by ring]
-  rw [← exp_add, ← exp_add, show 2 * I * a + 2 * I * z = 2 * I * (a + z) by ring,
-    show 2 * I * a + -(2 * I * z) = 2 * I * (a - z) by ring, h, h, h]
-  have hc : (-2 * I) ^ 2 * cexp (2 * I * a) ≠ 0 :=
-    mul_ne_zero (pow_ne_zero 2 (mul_ne_zero (by norm_num) I_ne_zero)) (exp_ne_zero _)
-  have hnum : -2 * I * cexp (I * (a + z)) * sin (a + z) * (-2 * I * cexp (I * (a - z)) *
-      sin (a - z)) = (-2 * I) ^ 2 * cexp (2 * I * a) * (sin (a + z) * sin (a - z)) := by
-    rw [show 2 * I * a = I * (a + z) + I * (a - z) by ring, exp_add]
-    ring
-  have hden : (-2 * I * cexp (I * a) * sin a) ^ 2 =
-      (-2 * I) ^ 2 * cexp (2 * I * a) * sin a ^ 2 := by
-    rw [show 2 * I * a = I * a + I * a by ring, exp_add]
-    ring
-  rw [hnum, hden, mul_div_mul_left _ _ hc]
-
-/-- The cosine factor `cos(a + z) cos(a - z) / cos² a` written through `u = e^{2ia}`:
-it is `(1 + u e^{2iz}) (1 + u e^{-2iz}) / (1 + u)²`. Both sides vanish where `cos a = 0`. -/
-private theorem cos_add_mul_cos_sub_div_cos_sq (a z : ℂ) :
-    cos (a + z) * cos (a - z) / cos a ^ 2 =
-      (1 + cexp (2 * I * a) * cexp (2 * I * z)) * (1 + cexp (2 * I * a) * cexp (-(2 * I * z))) /
-        (1 + cexp (2 * I * a)) ^ 2 := by
-  have h := sin_add_mul_sin_sub_div_sin_sq (a + π / 2) z
-  rw [show a + π / 2 + z = a + z + π / 2 by ring, show a + π / 2 - z = a - z + π / 2 by ring,
-    sin_add_pi_div_two, sin_add_pi_div_two, sin_add_pi_div_two,
-    show 2 * I * (a + π / 2) = 2 * I * a + π * I by ring, exp_add _ (π * I), exp_pi_mul_I] at h
-  rw [h]
-  ring
 
 /-- `e^{2i(n + 1)πτ} = Qⁿ⁺¹` with `Q = e^{2iπτ}`. -/
 private theorem exp_two_mul_I_mul_succ_mul (τ : ℂ) (n : ℕ) :
@@ -224,9 +189,7 @@ theorem jacobiThetaOne_eq_deriv_mul_sin_mul_tprod (z : ℂ) {τ : ℂ} (hτ : 0 
   generalize ∏' n : ℕ, (1 - cexp (2 * π * I * τ) ^ (n + 1) * cexp (2 * I * z)) *
     (1 - cexp (2 * π * I * τ) ^ (n + 1) * (cexp (2 * I * z))⁻¹) = T
   generalize ∏' n : ℕ, (1 - cexp (2 * π * I * τ) ^ (n + 1)) = E at hE ⊢
-  -- `1 - e^{2iz} = -2i e^{iz} sin z`
-  rw [show 2 * I * z = I * (2 * z) by ring, one_sub_exp_mul_I, show I * (2 * z) / 2 = I * z by
-    ring, show 2 * z / 2 = z by ring]
+  rw [one_sub_exp_two_mul_I_mul]
   field_simp
   linear_combination (-sin z * T) * I_sq
 
@@ -237,14 +200,9 @@ theorem jacobiThetaTwo_eq_mul_cos_mul_tprod (z : ℂ) {τ : ℂ} (hτ : 0 < τ.i
     jacobiThetaTwo z τ = jacobiThetaTwo 0 τ * cos z * ∏' n : ℕ,
       cos ((n + 1) * π * τ + z) * cos ((n + 1) * π * τ - z) / cos ((n + 1) * π * τ) ^ 2 := by
   have hP := tprod_one_add_pow_ne_zero (UpperHalfPlane.norm_exp_two_pi_I_mul_lt_one_iff.2 hτ)
-  have hcos : 1 + cexp (2 * I * z) = 2 * cexp (I * z) * cos z := by
-    rw [cos, show 2 * I * z = I * z + I * z by ring, exp_add, show -z * I = -(I * z) by ring,
-      show z * I = I * z by ring, exp_neg]
-    field_simp [exp_ne_zero (I * z)]
-    ring
   rw [(hasProd_cos_add_mul_cos_sub_div_cos_sq z hτ).tprod_eq, jacobiThetaTwo_zero_eq_mul_tprod hτ,
-    jacobiThetaTwo_eq_qTheta_mul_tprod z hτ, qTheta_def, sub_neg_eq_add, hcos, sub_eq_add_neg,
-    exp_add (π * I * τ / 4), exp_neg]
+    jacobiThetaTwo_eq_qTheta_mul_tprod z hτ, qTheta_def, sub_neg_eq_add, one_add_exp_two_mul_I_mul,
+    sub_eq_add_neg, exp_add (π * I * τ / 4), exp_neg]
   generalize ∏' n : ℕ, (1 - cexp (2 * π * I * τ) ^ (n + 1) * -cexp (2 * I * z)) *
     (1 - cexp (2 * π * I * τ) ^ (n + 1) * (-cexp (2 * I * z))⁻¹) = T
   generalize ∏' n : ℕ, (1 + cexp (2 * π * I * τ) ^ (n + 1)) = P at hP ⊢
@@ -260,10 +218,9 @@ theorem hasProd_jacobiThetaThree_div_jacobiThetaThree_zero (z : ℂ) {τ : ℂ} 
   have hq := UpperHalfPlane.norm_exp_pi_I_mul_lt_one_iff.2 hτ
   refine ((hasProd_jacobiThetaThree z hτ).div₀ (hasProd_jacobiThetaThree 0 hτ)
     (jacobiThetaThree_zero_ne_zero hτ)).congr_fun fun n ↦ ?_
-  have h : 1 - cexp (π * I * τ) ^ (2 * n + 2) ≠ 0 := sub_ne_zero.2 fun h ↦
-    (norm_pow_lt_one hq (by omega : 2 * n + 2 ≠ 0)).ne (by rw [← h, norm_one])
   simp only [mul_zero, neg_zero, exp_zero, mul_one]
-  rw [mul_div_mul_left _ _ h, cos_add_mul_cos_sub_div_cos_sq, exp_two_mul_I_mul_add_half_mul, sq]
+  rw [mul_div_mul_left _ _ (one_sub_pow_ne_zero hq (by omega)), cos_add_mul_cos_sub_div_cos_sq,
+    exp_two_mul_I_mul_add_half_mul, sq]
 
 /-- **The sine product of `θ₄`**: for `0 < τ.im` and every complex `z`,
 `θ₄(z|τ) / θ₄(0|τ) = ∏_{n ≥ 1} sin((n - ½)πτ + z) sin((n - ½)πτ - z) / sin²((n - ½)πτ)`
@@ -275,9 +232,30 @@ theorem hasProd_jacobiThetaFour_div_jacobiThetaFour_zero (z : ℂ) {τ : ℂ} (h
   have hq := UpperHalfPlane.norm_exp_pi_I_mul_lt_one_iff.2 hτ
   refine ((hasProd_jacobiThetaFour z hτ).div₀ (hasProd_jacobiThetaFour 0 hτ)
     (jacobiThetaFour_zero_ne_zero hτ)).congr_fun fun n ↦ ?_
-  have h : 1 - cexp (π * I * τ) ^ (2 * n + 2) ≠ 0 := sub_ne_zero.2 fun h ↦
-    (norm_pow_lt_one hq (by omega : 2 * n + 2 ≠ 0)).ne (by rw [← h, norm_one])
   simp only [mul_zero, neg_zero, exp_zero, mul_one]
-  rw [mul_div_mul_left _ _ h, sin_add_mul_sin_sub_div_sin_sq, exp_two_mul_I_mul_add_half_mul, sq]
+  rw [mul_div_mul_left _ _ (one_sub_pow_ne_zero hq (by omega)), sin_add_mul_sin_sub_div_sin_sq,
+    exp_two_mul_I_mul_add_half_mul, sq]
+
+/-- **The cosine product of `θ₃`** with the theta constant as prefactor: for `0 < τ.im` and every
+complex `z`, `θ₃(z|τ) = θ₃(0|τ) ∏_{n ≥ 1} cos((n - ½)πτ + z) cos((n - ½)πτ - z) / cos²((n - ½)πτ)`
+(DLMF 20.5.7). The product converges by
+`TauCeti.hasProd_jacobiThetaThree_div_jacobiThetaThree_zero`. -/
+theorem jacobiThetaThree_eq_mul_tprod (z : ℂ) {τ : ℂ} (hτ : 0 < τ.im) :
+    jacobiThetaThree z τ = jacobiThetaThree 0 τ * ∏' n : ℕ,
+      cos ((n + 1 / 2) * π * τ + z) * cos ((n + 1 / 2) * π * τ - z) /
+        cos ((n + 1 / 2) * π * τ) ^ 2 := by
+  rw [(hasProd_jacobiThetaThree_div_jacobiThetaThree_zero z hτ).tprod_eq,
+    mul_div_cancel₀ _ (jacobiThetaThree_zero_ne_zero hτ)]
+
+/-- **The sine product of `θ₄`** with the theta constant as prefactor: for `0 < τ.im` and every
+complex `z`, `θ₄(z|τ) = θ₄(0|τ) ∏_{n ≥ 1} sin((n - ½)πτ + z) sin((n - ½)πτ - z) / sin²((n - ½)πτ)`
+(DLMF 20.5.8). The product converges by
+`TauCeti.hasProd_jacobiThetaFour_div_jacobiThetaFour_zero`. -/
+theorem jacobiThetaFour_eq_mul_tprod (z : ℂ) {τ : ℂ} (hτ : 0 < τ.im) :
+    jacobiThetaFour z τ = jacobiThetaFour 0 τ * ∏' n : ℕ,
+      sin ((n + 1 / 2) * π * τ + z) * sin ((n + 1 / 2) * π * τ - z) /
+        sin ((n + 1 / 2) * π * τ) ^ 2 := by
+  rw [(hasProd_jacobiThetaFour_div_jacobiThetaFour_zero z hτ).tprod_eq,
+    mul_div_cancel₀ _ (jacobiThetaFour_zero_ne_zero hτ)]
 
 end TauCeti
