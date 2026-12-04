@@ -37,13 +37,14 @@ invariant under the reflection `X ↦ 1 - X`.
   (`TauCeti.ordinaryHypergeometricPolynomial_eval_eq_ordinaryHypergeometric`), its image under
   a ring homomorphism (`TauCeti.map_ordinaryHypergeometricPolynomial`), Gauss's equation
   (`TauCeti.gaussEquation_ordinaryHypergeometricPolynomial`), its degree
-  (`TauCeti.natDegree_ordinaryHypergeometricPolynomial`) and the reflection
+  (`TauCeti.natDegree_ordinaryHypergeometricPolynomial`), its derivative
+  (`TauCeti.derivative_ordinaryHypergeometricPolynomial`) and the reflection
   `₂F₁(-N, b; c; 1 - X) = (-1) ^ N ₂F₁(-N, b; c; X)` for `-N + b + 1 = 2 c`
   (`TauCeti.ordinaryHypergeometricPolynomial_comp_one_sub_X`).
 
 ## References
 
-* NIST Digital Library of Mathematical Functions, equations 15.2.1 and 15.10.1.
+* NIST Digital Library of Mathematical Functions, equations 15.2.1, 15.5.1 and 15.10.1.
 -/
 
 public section
@@ -187,6 +188,23 @@ theorem gaussEquation_ordinaryHypergeometricPolynomial (N : ℕ) {b c : K}
         (C c - C (-N + b + 1) * X) * derivative (ordinaryHypergeometricPolynomial N b c) -
       C (-N * b) * ordinaryHypergeometricPolynomial N b c = 0 :=
   gaussEquation_of_coeff_eq hc (coeff_ordinaryHypergeometricPolynomial N b c)
+
+/-- **Derivative** of the terminating hypergeometric polynomial (DLMF 15.5.1):
+`d/dX ₂F₁(-(N + 1), b; c; X) = (-(N + 1) b / c) ₂F₁(-N, b + 1; c + 1; X)`. With the convention
+`x / 0 = 0` this holds for all parameters. -/
+theorem derivative_ordinaryHypergeometricPolynomial (N : ℕ) (b c : K) :
+    derivative (ordinaryHypergeometricPolynomial (N + 1) b c) =
+      C (-(N + 1) * b / c) * ordinaryHypergeometricPolynomial N (b + 1) (c + 1) := by
+  ext k
+  rw [coeff_derivative, coeff_C_mul, coeff_ordinaryHypergeometricPolynomial,
+    coeff_ordinaryHypergeometricPolynomial]
+  have hN : -((N : K) + 1) + 1 = -N := by ring
+  have hk : (k : K) + 1 ≠ 0 := Nat.cast_add_one_ne_zero k
+  -- `(a)ₖ₊₁ = a (a + 1)ₖ` for each of the three Pochhammer symbols, and `(k + 1)! = (k + 1) k!`
+  simp only [ordinaryHypergeometricCoefficient, ascPochhammer_succ_left, eval_mul, eval_X,
+    eval_comp, eval_add, eval_one, Nat.factorial_succ, Nat.cast_mul, Nat.cast_add, Nat.cast_one,
+    hN, div_eq_mul_inv, mul_inv]
+  field_simp
 
 /-- The top coefficient `(-N)_N (b)_N / ((c)_N N!)` of the terminating hypergeometric polynomial
 is nonzero when neither `b` nor `c` is one of `0, -1, …, -(N - 1)`. -/

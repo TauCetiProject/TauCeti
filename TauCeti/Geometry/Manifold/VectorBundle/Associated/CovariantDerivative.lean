@@ -427,7 +427,7 @@ private theorem localPotential_add
     (A η : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) (x : B) (v : TangentSpace IB x) :
     localPotential (A + η) x v = localPotential A x v + localPotential η x v := by
   rw [localPotential_apply, localPotential_apply, localPotential_apply, Submodule.coe_add,
-    mpullback_add, Pi.add_apply, add_apply]
+    map_add, Pi.add_apply, add_apply]
 
 omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] in
 /-- The local potential of the pullback `π^* a` of a form on the base is `a` itself, since the

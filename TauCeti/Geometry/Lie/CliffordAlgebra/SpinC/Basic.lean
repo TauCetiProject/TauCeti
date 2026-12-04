@@ -80,6 +80,14 @@ theorem contMDiff_realOfCircle :
   rw [h]
   exact (isLocalDiffeomorph_realMk n hQ).contMDiff.comp (contMDiff_const.prodMk contMDiff_id)
 
+/-- The determinant character, bundled as a continuous homomorphism, is smooth. -/
+theorem contMDiff_detContinuousMonoidHom :
+    ContMDiff (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1)) (𝓡 1) ∞
+      (detContinuousMonoidHom (realCliffordForm n 0) hQ) := by
+  rw [show ⇑(detContinuousMonoidHom (realCliffordForm n 0) hQ) = det (realCliffordForm n 0) hQ from
+    funext (detContinuousMonoidHom_apply _ hQ)]
+  exact contMDiff_realDet n hQ
+
 /-- Charge conjugation `[s, z] ↦ [s, z⁻¹]` is a smooth automorphism of the actual Spinᶜ
 quotient. -/
 theorem contMDiff_realChargeConj :
