@@ -33,7 +33,7 @@ normalizer stability of equivariant-functional filtration conditions.
 * `LinearMap.semilinearConj_one`, `LinearMap.semilinearConj_mul`,
   `LinearMap.semilinearConj_inv_semilinearConj`, `LinearMap.semilinearConj_semilinearConj_inv`,
   `LinearMap.semilinearConj_eq_self_iff`: group-action and equivariance properties.
-* `LinearMap.semilinearConj_smul_eq_of_conj_mem`,
+* `LinearMap.semilinearConj_smul_eq_of_inv_conj_mem`,
   `LinearMap.semilinearConj_inv_smul_eq_of_conj_mem`,
   `LinearMap.semilinearConj_smul_eq_of_mem_normalizer`: normalizer preservation of
   `H`-equivariance on `S`.
@@ -104,7 +104,7 @@ theorem semilinearConj_eq_self_iff (f : M →ₗ[R] N) (g : G) :
 
 /-- If `g⁻¹ H g ⊆ H` and `g⁻¹ • S ⊆ S`, then semilinear conjugation by `g` preserves
 `H`-equivariance on `S`. -/
-theorem semilinearConj_smul_eq_of_conj_mem {H : Set G} {S : Set M} {g : G} {f : M →ₗ[R] N}
+theorem semilinearConj_smul_eq_of_inv_conj_mem {H : Set G} {S : Set M} {g : G} {f : M →ₗ[R] N}
     (hg : ∀ h ∈ H, g⁻¹ * h * g ∈ H) (hS : ∀ x ∈ S, g⁻¹ • x ∈ S)
     (hf : ∀ x ∈ S, ∀ h ∈ H, f (h • x) = h • f x) {x : M} (hx : x ∈ S) {h : G} (hh : h ∈ H) :
     f.semilinearConj g (h • x) = h • f.semilinearConj g x := by
@@ -119,7 +119,7 @@ theorem semilinearConj_inv_smul_eq_of_conj_mem {H : Set G} {S : Set M} {g : G} {
     (hg : ∀ h ∈ H, g * h * g⁻¹ ∈ H) (hS : ∀ x ∈ S, g • x ∈ S)
     (hf : ∀ x ∈ S, ∀ h ∈ H, f (h • x) = h • f x) {x : M} (hx : x ∈ S) {h : G} (hh : h ∈ H) :
     f.semilinearConj g⁻¹ (h • x) = h • f.semilinearConj g⁻¹ x :=
-  semilinearConj_smul_eq_of_conj_mem (g := g⁻¹) (by simpa using hg) (by simpa using hS) hf hx hh
+  semilinearConj_smul_eq_of_inv_conj_mem (g := g⁻¹) (by simpa using hg) (by simpa using hS) hf hx hh
 
 /-- Semilinear conjugation by an element of `Subgroup.normalizer H` preserving `S` under `g⁻¹`
 preserves `H`-equivariance on `S`. -/
@@ -127,7 +127,7 @@ theorem semilinearConj_smul_eq_of_mem_normalizer {H : Set G} {S : Set M} {g : G}
     {f : M →ₗ[R] N} (hg : g ∈ Subgroup.normalizer H) (hS : ∀ x ∈ S, g⁻¹ • x ∈ S)
     (hf : ∀ x ∈ S, ∀ h ∈ H, f (h • x) = h • f x) {x : M} (hx : x ∈ S) {h : G} (hh : h ∈ H) :
     f.semilinearConj g (h • x) = h • f.semilinearConj g x :=
-  semilinearConj_smul_eq_of_conj_mem
+  semilinearConj_smul_eq_of_inv_conj_mem
     (fun k hk ↦ (Subgroup.mem_set_normalizer_iff''.mp hg k).mp hk) hS hf hx hh
 
 /-- If a family `ℱ` of `R`-linear maps is closed under `semilinearConj g⁻¹`, `W ⊆ N` is
