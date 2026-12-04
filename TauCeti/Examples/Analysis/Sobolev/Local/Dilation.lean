@@ -56,7 +56,8 @@ theorem HasWeakFDerivOn.comp_two_smul [NormedSpace ℝ F] {U V : Opens E} {u : E
     (hUV : MapsTo ((2 : ℝ) • ·) (U : Set E) V) :
     HasWeakFDerivOn μ U (fun x ↦ u ((2 : ℝ) • x)) fun x ↦ (2 : ℝ) • Du ((2 : ℝ) • x) := by
   set e : E ≃L[ℝ] E := ContinuousLinearEquiv.smulLeft (Units.mk0 (2 : ℝ) two_ne_zero)
-  have he (x : E) : e x = (2 : ℝ) • x := rfl
+  have he (x : E) : e x = (2 : ℝ) • x := by
+    rw [ContinuousLinearEquiv.smulLeft_apply_apply, Units.smul_def, Units.val_mk0]
   have h := hu.comp_continuousLinearEquiv_of_isAddHaarMeasure (μ := μ) e fun x hx ↦ by
     simpa only [he] using hUV hx
   convert h using 2 with x
@@ -70,7 +71,8 @@ theorem MemW1pLoc.comp_two_smul [NormedSpace ℝ F] {p : ℝ≥0∞} {U V : Open
     (hu : MemW1pLoc p V u μ) (hUV : MapsTo ((2 : ℝ) • ·) (U : Set E) V) :
     MemW1pLoc p U (fun x ↦ u ((2 : ℝ) • x)) μ := by
   set e : E ≃L[ℝ] E := ContinuousLinearEquiv.smulLeft (Units.mk0 (2 : ℝ) two_ne_zero)
-  have he (x : E) : e x = (2 : ℝ) • x := rfl
+  have he (x : E) : e x = (2 : ℝ) • x := by
+    rw [ContinuousLinearEquiv.smulLeft_apply_apply, Units.smul_def, Units.val_mk0]
   simpa only [Function.comp_def, he] using
     hu.comp_continuousLinearEquiv (μ := μ) e fun x hx ↦ by simpa only [he] using hUV hx
 
