@@ -64,6 +64,8 @@ The inverse of `B` is `τ⁻¹ ∘ ι ∘ B ∘ ι`, where `ι(s, v) = (s, -v)` 
   `TauCeti.StrictConvexBilliardTable.contDiffAt_nextCollision`: the next-collision map is `C^n`
   at a state `(s, v)` of the strip when `χ` is `C^(n+1)` at `s` and at `t`, hence on the whole
   strip when `χ` is `C^(n+1)`.
+* `TauCeti.StrictConvexBilliardTable.differentiableAt_nextCollision`: the next-collision map is
+  differentiable at a state `(s, v)` of the strip when `χ` is `C²` at `s` and at `t`.
 * `TauCeti.StrictConvexBilliardTable.hasDerivAt_nextTangential`: the next tangential component
   `w(s, v)` is differentiable in `v` at a state of the strip when `χ` is `C²` at `s` and at `t`.
 * `TauCeti.StrictConvexBilliardTable.nextCollisionPartialDiffeomorph`: the next-collision map as a
@@ -215,6 +217,13 @@ theorem contDiffAt_nextCollision {x : ℝ × ℝ} (hs : ContDiffAt ℝ (n + 1) �
 theorem contDiffOn_nextCollision (hχ : ContDiff ℝ (n + 1) χ) :
     ContDiffOn ℝ n χ.nextCollision (univ ×ˢ Ioo (-1) 1) :=
   fun _ hx ↦ (χ.contDiffAt_nextCollision hχ.contDiffAt hχ.contDiffAt hx.2).contDiffWithinAt
+
+/-- If `χ` is `C²` at `s` and at the next collision parameter `t(s, v)`, the next-collision map
+is differentiable at the state `x = (s, v)` of the open strip `ℝ × (-1, 1)`. -/
+theorem differentiableAt_nextCollision {x : ℝ × ℝ} (hs : ContDiffAt ℝ 2 χ x.1)
+    (ht : ContDiffAt ℝ 2 χ (χ.nextParam x.1 x.2)) (hx : x.2 ∈ Ioo (-1) 1) :
+    DifferentiableAt ℝ χ.nextCollision x :=
+  (χ.contDiffAt_nextCollision (n := 1) hs ht hx).differentiableAt one_ne_zero
 
 /-- The inverse `(t, w) ↦ (s - L, -v)` of the next-collision map, where `(s, v)` is the next
 collision of `(t, -w)`, is `C^n` on the strip when `χ` is `C^(n+1)`. -/
