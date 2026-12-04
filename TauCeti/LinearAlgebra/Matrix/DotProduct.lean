@@ -195,11 +195,11 @@ theorem Matrix.dotProduct_self_mulVec_le_of_abs_le {m n R : Type*} [Fintype m] [
             exact pow_le_pow_left₀ (abs_nonneg _) (hB p q) 2
         _ = Fintype.card n * M ^ 2 := by
           rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-    calc (B *ᵥ ξ) p * (B *ᵥ ξ) p = (B p ⬝ᵥ ξ) ^ 2 := (sq _).symm
+    calc (B *ᵥ ξ) p * (B *ᵥ ξ) p = (B p ⬝ᵥ ξ) ^ 2 := by rw [mulVec_apply, row_apply', sq]
       _ ≤ (B p ⬝ᵥ B p) * (ξ ⬝ᵥ ξ) := dotProduct_sq_le_dotProduct_self_mul_dotProduct_self _ _
       _ ≤ Fintype.card n * M ^ 2 * (ξ ⬝ᵥ ξ) :=
         mul_le_mul_of_nonneg_right hsq (dotProduct_self_nonneg ξ)
-  calc (B *ᵥ ξ) ⬝ᵥ (B *ᵥ ξ) = ∑ p, (B *ᵥ ξ) p * (B *ᵥ ξ) p := rfl
+  calc (B *ᵥ ξ) ⬝ᵥ (B *ᵥ ξ) = ∑ p, (B *ᵥ ξ) p * (B *ᵥ ξ) p := by rw [dotProduct]
     _ ≤ ∑ _p : m, Fintype.card n * M ^ 2 * (ξ ⬝ᵥ ξ) := Finset.sum_le_sum fun p _ ↦ hrow p
     _ = Fintype.card m * Fintype.card n * M ^ 2 * (ξ ⬝ᵥ ξ) := by
       rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
