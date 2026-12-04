@@ -171,9 +171,7 @@ theorem truncatedTorsionLength_monotone : Monotone (truncatedTorsionLength R M �
   have hle : (π ^ n) • (⊤ : Submodule R (torsion R M)) ≤ (π ^ m) • ⊤ := by
     simp only [← ideal_span_singleton_smul]
     exact smul_mono_left (Ideal.span_singleton_le_span_singleton.mpr (pow_dvd_pow π hmn))
-  refine length_le_of_surjective (factor hle) fun x ↦ ?_
-  obtain ⟨y, rfl⟩ := mkQ_surjective _ x
-  exact ⟨_, factor_mk hle y⟩
+  exact length_quotient_anti hle
 
 /-- Over a Noetherian ring of Krull dimension at most one, for instance a discrete valuation ring
 or a Dedekind domain, a finitely generated module has finite truncated torsion lengths, for every
