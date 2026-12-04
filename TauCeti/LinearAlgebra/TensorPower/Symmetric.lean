@@ -57,9 +57,10 @@ zero map induces zero.
   `TensorPower.mapSymmetricTensors_smul`.
 
 * `TensorPower.completedSymmetricTensors R M`: the product of `TensorPower.symmetricTensors R M n`
-  over all degrees, with projection `TensorPower.evalCompletedSymmetricTensors` and finite
-  restriction `TensorPower.truncateCompletedSymmetricTensors`. This is a degree completion, not
-  an identification with an adic completion.
+  over all degrees, with projections `LinearMap.proj`, finite restriction
+  `TensorPower.truncateCompletedSymmetricTensors` and degree filtration
+  `TensorPower.completedSymmetricTensorsFiltration`. This is a degree completion, not an
+  identification with an adic completion.
 
 ## References
 
@@ -86,21 +87,10 @@ variable (R M) in
 `symmetricTensors R M n` over all degrees `n`. -/
 abbrev completedSymmetricTensors := ∀ n : ℕ, symmetricTensors R M n
 
-/-- The `R`-linear projection from `completedSymmetricTensors R M` to its degree `n` coefficient. -/
-def evalCompletedSymmetricTensors (n : ℕ) :
-    completedSymmetricTensors R M →ₗ[R] symmetricTensors R M n :=
-  LinearMap.proj n
-
-/-- Evaluation of a completed symmetric tensor returns its degree `n` coefficient. -/
-@[simp]
-theorem evalCompletedSymmetricTensors_apply (n : ℕ) (x : completedSymmetricTensors R M) :
-    evalCompletedSymmetricTensors n x = x n := by
-  exact LinearMap.proj_apply n x
-
 /-- The `R`-linear restriction of `completedSymmetricTensors R M` to degrees `0` through `N`. -/
 def truncateCompletedSymmetricTensors (N : ℕ) :
     completedSymmetricTensors R M →ₗ[R] (∀ j : Fin (N + 1), symmetricTensors R M j.val) :=
-  LinearMap.pi fun j ↦ evalCompletedSymmetricTensors j.val
+  LinearMap.pi fun j ↦ LinearMap.proj j.val
 
 /-- The coefficient at `j` in the finite truncation is the original coefficient at degree
 `j.val`. -/
@@ -108,18 +98,57 @@ def truncateCompletedSymmetricTensors (N : ℕ) :
 theorem truncateCompletedSymmetricTensors_apply {N : ℕ} (x : completedSymmetricTensors R M)
     (j : Fin (N + 1)) : truncateCompletedSymmetricTensors N x j = x j.val := by
   calc
-    _ = evalCompletedSymmetricTensors j.val x :=
-      LinearMap.pi_apply (fun i : Fin (N + 1) ↦ evalCompletedSymmetricTensors i.val) x j
-    _ = _ := evalCompletedSymmetricTensors_apply j.val x
+    truncateCompletedSymmetricTensors N x j = (LinearMap.proj j.val) x :=
+      LinearMap.pi_apply (fun i : Fin (N + 1) ↦ LinearMap.proj i.val) x j
+    _ = x j.val := LinearMap.proj_apply j.val x
 
-/-- Two elements of `completedSymmetricTensors R M` agree if all their degree evaluations agree. -/
-@[ext]
-theorem completedSymmetricTensors_ext {x y : completedSymmetricTensors R M}
-    (h : ∀ n, evalCompletedSymmetricTensors n x = evalCompletedSymmetricTensors n y) :
-    x = y := by
-  have hCoeff (n : ℕ) : x n = y n := by
-    simpa only [evalCompletedSymmetricTensors_apply] using h n
-  exact funext hCoeff
+/-- Restricting a larger truncation by `Fin.castLE` gives the smaller truncation pointwise,
+without expanding either side into a coefficient of the original series. -/
+theorem truncateCompletedSymmetricTensors_castLE {N N' : ℕ} (h : N ≤ N')
+    (x : completedSymmetricTensors R M) (j : Fin (N + 1)) :
+    truncateCompletedSymmetricTensors N' x (Fin.castLE (Nat.succ_le_succ h) j) =
+      truncateCompletedSymmetricTensors N x j := by
+  simp only [truncateCompletedSymmetricTensors_apply, Fin.val_castLE]
+
+/-- As linear maps, restriction along `Fin.castLE` composed with the larger truncation
+is the smaller truncation. -/
+@[simp]
+theorem truncateCompletedSymmetricTensors_castLE_comp {N N' : ℕ} (h : N ≤ N') :
+    (LinearMap.pi fun j : Fin (N + 1) ↦ LinearMap.proj (Fin.castLE (Nat.succ_le_succ h) j)).comp
+      (truncateCompletedSymmetricTensors (R := R) (M := M) N') =
+        truncateCompletedSymmetricTensors N := by
+  apply LinearMap.ext
+  intro x
+  exact funext fun j ↦ by
+    simpa only [LinearMap.comp_apply, LinearMap.pi_apply, LinearMap.proj_apply] using
+      truncateCompletedSymmetricTensors_castLE h x j
+
+variable (R M) in
+/-- The degree filtration on `completedSymmetricTensors R M`: the submodule of series whose
+coefficients through degree `N` vanish. -/
+def completedSymmetricTensorsFiltration (N : ℕ) : Submodule R (completedSymmetricTensors R M) :=
+  LinearMap.ker (truncateCompletedSymmetricTensors N)
+
+/-- Membership in the degree filtration is equivalent to vanishing through degree `N`. -/
+@[simp]
+theorem mem_completedSymmetricTensorsFiltration_iff {N : ℕ} {x : completedSymmetricTensors R M} :
+    x ∈ completedSymmetricTensorsFiltration R M N ↔ ∀ n ≤ N, x n = 0 := by
+  rw [completedSymmetricTensorsFiltration, LinearMap.mem_ker]
+  constructor
+  · intro h n hn
+    have hj := congrFun h (⟨n, Nat.lt_succ_of_le hn⟩ : Fin (N + 1))
+    simpa only [truncateCompletedSymmetricTensors_apply, Pi.zero_apply] using hj
+  · intro h
+    exact funext fun j ↦ by
+      simpa only [truncateCompletedSymmetricTensors_apply, Pi.zero_apply] using
+        h j.val (Nat.le_of_lt_succ j.isLt)
+
+/-- Vanishing through a larger degree implies vanishing through a smaller degree. -/
+theorem completedSymmetricTensorsFiltration_antitone :
+    Antitone (completedSymmetricTensorsFiltration R M) := by
+  intro N N' h x hx
+  rw [mem_completedSymmetricTensorsFiltration_iff] at hx ⊢
+  exact fun n hn ↦ hx n (hn.trans h)
 
 variable {n : ℕ}
 
