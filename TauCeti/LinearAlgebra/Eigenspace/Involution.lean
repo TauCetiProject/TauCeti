@@ -102,7 +102,7 @@ theorem eq_neg_smul_one_of_eigenspace_eq_bot (hg : Function.Involutive g) {μ : 
     (hμ : μ * μ = 1) (h : g.eigenspace μ = ⊥) : g = -μ • 1 := by
   refine LinearMap.ext fun y ↦ ?_
   have hmem : y + μ • g y ∈ g.eigenspace μ := by
-    rw [mem_eigenspace_iff, map_add, map_smul, hg y, smul_add, smul_smul, hμ, one_smul, add_comm]
+    simp [hg y, smul_smul, hμ, add_comm]
   rw [h, Submodule.mem_bot] at hmem
   -- applying `μ •` to `y + μ g y = 0` gives `μ y + g y = 0`
   have h' := congrArg (μ • ·) hmem
