@@ -215,8 +215,8 @@ theorem one_sub_norm_sq_add_div_one_add_mul_conj {u ρ₁ ρ₂ : ℂ} (hu : ‖
     rw [map_neg]
     ring
   rw [h1, sub_neg_eq_add, norm_neg, norm_mul, hu, one_mul] at h
-  rw [norm_div, div_pow, eq_div_iff (pow_ne_zero 2 hD), sub_mul, div_mul_cancel₀ _
-    (pow_ne_zero 2 hD)]
+  rw [norm_div, div_pow]
+  field_simp
   linear_combination h
 
 /-- **Equal norms plus equal pseudo-hyperbolic expression force equal distance.** For four points

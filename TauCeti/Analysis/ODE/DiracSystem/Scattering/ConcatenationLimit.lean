@@ -53,10 +53,17 @@ namespace TauCeti
 
 variable {q : ℝ → ℂ} {s : ℝ} {z : ℂ}
 
-/-- The tail limits along `t ↦ t - s`. -/
-private theorem tendsto_comp_sub (s : ℝ) {f : ℝ → ℂ} {c : ℂ} (hf : Tendsto f atTop (𝓝 c)) :
-    Tendsto (fun t ↦ f (t - s)) atTop (𝓝 c) :=
-  hf.comp (tendsto_atTop_add_const_right _ (-s) tendsto_id)
+/-- Passing a concatenation law to the limit: if `F t → L`, `B t → β`, `A t → α` and eventually
+`F t = e B(t - s) c + A(t - s) d`, then `L = e β c + α d`. -/
+private theorem eq_add_of_tendsto (s : ℝ) {F B A : ℝ → ℂ} {L β α e c d : ℂ}
+    (hF : Tendsto F atTop (𝓝 L)) (hB : Tendsto B atTop (𝓝 β)) (hA : Tendsto A atTop (𝓝 α))
+    (h : ∀ᶠ t in atTop, F t = e * B (t - s) * c + A (t - s) * d) :
+    L = e * β * c + α * d := by
+  have hsub := tendsto_atTop_add_const_right atTop (-s) tendsto_id
+  refine tendsto_nhds_unique hF ((((hB.comp hsub).const_mul e).mul_const c).add
+    ((hA.comp hsub).mul_const d) |>.congr' ?_)
+  filter_upwards [h] with t ht
+  simp [ht, sub_eq_add_neg]
 
 variable (hq : MemLp q 2 (volume.restrict (Ici 0))) (hs : 0 ≤ s) (hz : 0 < z.im)
 include hq hs hz
@@ -71,11 +78,10 @@ theorem diracScatteringALimit_eq_add :
           conj (diracScatteringB q s (conj z)) +
         diracScatteringALimit (fun u ↦ q (s + u)) z * diracScatteringA q s z := by
   have hq₂ := hq.comp_add_left_restrict_Ici_of_nonneg hs
-  refine tendsto_nhds_unique (tendsto_diracScatteringA hq hz) ?_
-  refine (((tendsto_comp_sub s (tendsto_diracScatteringB hq₂ hz)).const_mul _).mul_const _
-    |>.add ((tendsto_comp_sub s (tendsto_diracScatteringA hq₂ hz)).mul_const _)).congr' ?_
+  refine eq_add_of_tendsto s (tendsto_diracScatteringA hq hz) (tendsto_diracScatteringB hq₂ hz)
+    (tendsto_diracScatteringA hq₂ hz) ?_
   filter_upwards [eventually_ge_atTop s] with t ht
-  exact (diracScatteringA_eq_add (hq.integrableOn_Icc_of_Ici one_le_two) ⟨hs, ht⟩ z).symm
+  exact diracScatteringA_eq_add (hq.integrableOn_Icc_of_Ici one_le_two) ⟨hs, ht⟩ z
 
 /-- **Concatenation law for `b(∞, ·)`.** For `s ≥ 0` and `Im z > 0`,
 `b(∞, z) = e^{2isz} b₂(∞, z) a₁#(s, z) + a₂(∞, z) b₁(s, z)`, where `(a₁, b₁)` are the scattering
@@ -87,11 +93,10 @@ theorem diracScatteringBLimit_eq_add :
           conj (diracScatteringA q s (conj z)) +
         diracScatteringALimit (fun u ↦ q (s + u)) z * diracScatteringB q s z := by
   have hq₂ := hq.comp_add_left_restrict_Ici_of_nonneg hs
-  refine tendsto_nhds_unique (tendsto_diracScatteringB hq hz) ?_
-  refine (((tendsto_comp_sub s (tendsto_diracScatteringB hq₂ hz)).const_mul _).mul_const _
-    |>.add ((tendsto_comp_sub s (tendsto_diracScatteringA hq₂ hz)).mul_const _)).congr' ?_
+  refine eq_add_of_tendsto s (tendsto_diracScatteringB hq hz) (tendsto_diracScatteringB hq₂ hz)
+    (tendsto_diracScatteringA hq₂ hz) ?_
   filter_upwards [eventually_ge_atTop s] with t ht
-  exact (diracScatteringB_eq_add (hq.integrableOn_Icc_of_Ici one_le_two) ⟨hs, ht⟩ z).symm
+  exact diracScatteringB_eq_add (hq.integrableOn_Icc_of_Ici one_le_two) ⟨hs, ht⟩ z
 
 /-- The transmission coefficient of `q` at time `s ≥ 0` does not vanish for `Im z > 0`. -/
 private theorem diracScatteringA_ne_zero_of_memLp : diracScatteringA q s z ≠ 0 :=
@@ -123,13 +128,9 @@ theorem diracScatteringRhoLimit_eq_add_div :
           conj (diracScatteringB q s (conj z)) / diracScatteringA q s z) := by
   have ha := diracScatteringA_ne_zero_of_memLp hq hs hz
   have hA := diracScatteringALimit_eq_mul_one_add hq hs hz
-  have hd : 1 + exp (2 * I * (s * z)) * diracScatteringRhoLimit (fun u ↦ q (s + u)) z *
-      conj (diracScatteringB q s (conj z)) / diracScatteringA q s z ≠ 0 := by
-    intro h
-    rw [h, mul_zero] at hA
-    exact diracScatteringALimit_ne_zero q z hA
-  rw [eq_div_iff hd, diracScatteringRhoLimit_eq_div, div_mul_eq_mul_div, div_eq_iff
-    (diracScatteringALimit_ne_zero q z), hA, diracScatteringBLimit_eq_add hq hs hz,
+  have hA₀ := diracScatteringALimit_ne_zero q z
+  rw [hA] at hA₀
+  rw [diracScatteringRhoLimit_eq_div, hA, diracScatteringBLimit_eq_add hq hs hz,
     diracScatteringBLimit_def, diracScatteringRho_def]
   field_simp
 
