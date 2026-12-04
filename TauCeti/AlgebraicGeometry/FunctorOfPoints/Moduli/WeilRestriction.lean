@@ -205,15 +205,21 @@ noncomputable def weilRestrictionYonedaIsoFunctor (C : CommAlgCat.{u} B) :
 of `h_C` is `f` itself, read as a map `C →ₐ[B] B ⊗[A] T`. -/
 lemma weilRestrictionYonedaIsoFunctor_hom_app (C : CommAlgCat.{u} B) (T : (CommAlgCat.{u} A)ᵒᵖ)
     (f : (weilRestriction A B (yoneda.obj (op C))).obj (op T)) :
-    WeilRestriction.functorObjEquiv A B C
+    WeilRestriction.functorObjEquiv A B C (R := T.unop)
       ((weilRestrictionYonedaIsoFunctor A B C).hom.app (op T) f) = f.unop.hom :=
   (WeilRestriction.functorObjEquiv A B C).apply_symm_apply f.unop.hom
 
 /-- Conversely, a point `x` of `WeilRestriction.functor A B C` is the point of the Weil
-restriction of `h_C` given by the map `C →ₐ[B] B ⊗[A] T` that `x` is. -/
+restriction of `h_C` given by the map `C →ₐ[B] B ⊗[A] T` that `x` is.
+
+Neither this lemma nor `weilRestrictionYonedaIsoFunctor_hom_app` is `@[simp]`: the implicit
+types in their left-hand sides contain `(opOpEquivalence _).functor ⋙ _` objects that `simp`
+rewrites, so the simp-normal-form linter rejects them. Simp reaches points through the `@[simp]`
+lemmas `weilRestrictionCorepresentableIso_hom_app` and `_inv_app`, which use these two. -/
 lemma weilRestrictionYonedaIsoFunctor_inv_app (C : CommAlgCat.{u} B) (T : (CommAlgCat.{u} A)ᵒᵖ)
     (x : (WeilRestriction.functor A B C).obj T.unop) :
-    ((weilRestrictionYonedaIsoFunctor A B C).inv.app (op T) x).unop.hom =
+    CommAlgCat.Hom.hom (A := C) (B := CommAlgCat.of B (B ⊗[A] T.unop))
+      ((weilRestrictionYonedaIsoFunctor A B C).inv.app (op T) x).unop =
       WeilRestriction.functorObjEquiv A B C x :=
   (rfl)
 
@@ -240,6 +246,10 @@ lemma weilRestrictionCorepresentableIso_hom_app (C : CommAlgCat.{u} B)
     (T : (CommAlgCat.{u} A)ᵒᵖ) (f : (weilRestriction A B (yoneda.obj (op C))).obj (op T)) :
     ((weilRestrictionCorepresentableIso A B C).hom.app (op T) f).unop.hom =
       (WeilRestriction.homEquiv A B C T.unop).symm f.unop.hom := by
+  -- `change` unfolds the composite `weilRestrictionCorepresentableIso` and its `opEquiv`/`unop`
+  -- wrappers: `simp` cannot reach the inverse of the non-exposed
+  -- `WeilRestriction.coyonedaIsoFunctor` inside the `NatIso.ofComponents` of `Equiv.toIso`s,
+  -- so its `coyonedaIsoFunctor_inv_app_apply` would not fire
   change ((WeilRestriction.coyonedaIsoFunctor A B C).inv.app T.unop
     ((weilRestrictionYonedaIsoFunctor A B C).hom.app (op T) f)).hom = _
   rw [WeilRestriction.coyonedaIsoFunctor_inv_app_apply, CommAlgCat.hom_ofHom,
