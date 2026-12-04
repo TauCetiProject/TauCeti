@@ -96,8 +96,7 @@ private theorem mapDomainAlgHom_mem_range_mapAlgHom (s : Y →+ ℤ)
   rintro _ (⟨μ, rfl⟩ | ⟨⟨i, m⟩, rfl⟩) <;>
     simp only [SetLike.mem_coe, Subalgebra.mem_comap, AlgHom.restrictScalars_apply]
   · refine (AlgHom.mem_range _).mpr ⟨T (s μ), ?_⟩
-    rw [mapAlgHom_T, AddMonoidAlgebra.mapDomainAlgHom_apply, AddMonoidAlgebra.mapDomain_single,
-      single_eq_C_mul_T, map_one, one_mul]
+    rw [mapAlgHom_T, mapDomainAlgHom_single_one]
   · rw [mapDomainAlgHom_groupAlgebraEval, hs, zpow_zero,
       laurentEval_one_toralBinomialPolynomial_eq_C_counit]
     obtain ⟨a, ha⟩ := counitAlgHom_mem_range_of_mem_integralForm
@@ -127,16 +126,12 @@ theorem toralBinomial_one_notMem_adjoin_simpleToralBinomial (s : Y →+ ℤ)
   have hinv : (((genericUnit K ^ s y)⁻¹ : (K[T;T⁻¹])ˣ) : K[T;T⁻¹]) = T (-s y) := by
     rw [← zpow_neg, genericUnit_zpow_val]
   -- The coefficient of `T^(s y)` in the image of `[e_y; 0 choose 1]` is `(v - v⁻¹)⁻¹`.
-  have hcoeff := congrArg (fun x : K[T;T⁻¹] => x.coeff (s y)) hp
-  simp only [AddMonoidAlgebra.coeff_mapAlgHom, hzeq, mapDomainAlgHom_groupAlgebraEval] at hcoeff
-  simp only [Algebra.ofId_apply, toralBinomialPolynomial_succ, toralBinomialPolynomial_zero,
-    CharP.cast_eq_zero, zero_add, zpow_ofNat, pow_one, Int.reduceNeg, zpow_neg, sub_self, pow_zero,
-    map_one, one_mul, mul_sub, map_sub, map_mul, AlgHom.apply_laurentPolynomial_C, algebraMap_apply,
-    Algebra.algebraMap_self, map_inv₀, RingHom.id_apply, laurentEval_T, genericUnit_zpow_val, hinv,
-    AddMonoidAlgebra.coeff_sub, Finsupp.coe_sub, Pi.sub_apply, coeff_C_mul, T_apply, ↓reduceIte,
-    mul_one, mul_ite, mul_zero] at hcoeff
   have hne : -s y ≠ s y := by omega
-  simp only [hne, ↓reduceIte, sub_zero] at hcoeff
+  have hcoeff : algebraMap ℤ[T;T⁻¹] K (p.coeff (s y)) =
+      (laurentParameter K - (laurentParameter K)⁻¹)⁻¹ := by
+    have h := congrArg (fun x : K[T;T⁻¹] => x.coeff (s y)) hp
+    simp only [AddMonoidAlgebra.coeff_mapAlgHom, hzeq, mapDomainAlgHom_groupAlgebraEval] at h
+    simpa [toralBinomialPolynomial_succ, hinv, mul_sub, coeff_C_mul, T_apply, hne] using h
   -- So `v - v⁻¹` would be a unit of `ℤ[v, v⁻¹]`, which it is not: its value at `v = 1` is `0`.
   have h1 : algebraMap ℤ[T;T⁻¹] K (p.coeff (s y) * (T 1 - T (-1))) = algebraMap ℤ[T;T⁻¹] K 1 := by
     simp [hcoeff, hv.sub_inv_ne_zero]

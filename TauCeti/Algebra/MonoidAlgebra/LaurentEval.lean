@@ -76,6 +76,10 @@ theorem groupAlgebraEval_neg (y : Y) (x : R[T;T⁻¹]) :
     groupAlgebraEval R (-y) x = groupAlgebraEval R y (invert x) := by
   rw [groupAlgebraEval, groupAlgebraUnit_neg, laurentEval_invert]
 
+theorem mapDomainAlgHom_single_one (s : Y →+ ℤ) (y : Y) :
+    AddMonoidAlgebra.mapDomainAlgHom R R s (AddMonoidAlgebra.single y 1) = T (s y) := by
+  simp [single_eq_C_mul_T]
+
 /-- Sending `e_y` to `T^(s y)` along an additive map `s : Y → ℤ` turns evaluation at `T = e_y` into
 evaluation at `T = T^(s y)`. -/
 theorem mapDomainAlgHom_groupAlgebraEval (s : Y →+ ℤ) (y : Y) (p : R[T;T⁻¹]) :
@@ -85,8 +89,7 @@ theorem mapDomainAlgHom_groupAlgebraEval (s : Y →+ ℤ) (y : Y) (p : R[T;T⁻�
   congr 2
   refine Units.ext ?_
   rw [genericUnit_zpow_val, Units.coe_map, MonoidHom.coe_ofClass, val_groupAlgebraUnit,
-    AddMonoidAlgebra.mapDomainAlgHom_apply, AddMonoidAlgebra.mapDomain_single, single_eq_C_mul_T,
-    map_one, one_mul]
+    mapDomainAlgHom_single_one]
 
 end TauCeti
 
