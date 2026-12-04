@@ -213,6 +213,12 @@ lemma sheafι_app_mem (U : X.Opens) (t : Γ(I.sheaf, U)) :
     t.property
   rwa [submodule_obj] at ht
 
+/-- A section of the ideal sheaf vanishes on the closed subscheme it defines. -/
+@[simp]
+lemma subschemeι_app_sheafι_app (U : X.Opens) (t : Γ(I.sheaf, U)) :
+    I.subschemeι.app U (Scheme.Modules.Hom.app I.sheafι U t) = 0 :=
+  (I.mem_sections_iff).mp (I.sheafι_app_mem U t)
+
 /-- Rebuilding a section of `I` from its image in `Γ(X, U)` gives back the section. -/
 @[simp]
 lemma sectionMk_sheafι_app {U : X.Opens} (t : Γ(I.sheaf, U)) :
@@ -222,6 +228,23 @@ lemma sectionMk_sheafι_app {U : X.Opens} (t : Γ(I.sheaf, U)) :
 /-- The inclusion of the ideal sheaf into `𝒪_X` is injective on sections. -/
 lemma sheafι_app_injective (U : X.Opens) : Function.Injective (Scheme.Modules.Hom.app I.sheafι U) :=
   Subtype.val_injective
+
+/-- Sections of the ideal sheaf over `U` are linearly equivalent to the ideal of regular functions
+on `U` that vanish on the closed subscheme. -/
+def sheafSectionsEquiv (U : X.Opens) : Γ(I.sheaf, U) ≃ₗ[Γ(X, U)] I.sections U :=
+  LinearEquiv.ofEq _ _ (I.submodule_obj (op U))
+
+/-- The equivalence on sections sends each section to its image in the structure sheaf. -/
+@[simp]
+lemma coe_sheafSectionsEquiv_apply (U : X.Opens) (t : Γ(I.sheaf, U)) :
+    (I.sheafSectionsEquiv U t : Γ(X, U)) = Scheme.Modules.Hom.app I.sheafι U t :=
+  (rfl)
+
+/-- The inverse equivalence regards a regular function in the ideal as a section of the sheaf. -/
+@[simp]
+lemma sheafSectionsEquiv_symm_apply (U : X.Opens) (t : I.sections U) :
+    (I.sheafSectionsEquiv U).symm t = I.sectionMk t t.property :=
+  (rfl)
 
 /-- The image of the sections of the ideal sheaf in `Γ(X, U)` is `sections I U`. -/
 @[simp]

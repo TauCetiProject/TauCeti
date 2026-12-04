@@ -52,6 +52,8 @@ supports. The tensor product of the point masses at `a` and `b` is the point mas
 * `Distribution.partialPairing`: the continuous linear map `φ ↦ (x ↦ T (φ (x, ·)))`.
 * `Distribution.lineDerivOp_partialPairing`: its derivatives,
   `∂_v (x ↦ T (φ (x, ·))) = x ↦ T (∂_{(v, 0)} φ (x, ·))`.
+* `Distribution.norm_iteratedFDeriv_partialPairing_le`: the estimate of its derivatives from a
+  finite-order bound for `T`.
 * `Distribution.tsupport_partialPairing_subset`: its support.
 * `Distribution.partialPairing_lineDerivOp_zero_prod`: derivatives in the second variable move to
   the distribution.
@@ -219,22 +221,18 @@ private theorem contDiff_pairingFun (T : 𝓓'(O, F)) (hO : MapsTo Prod.snd (V :
     refine ⟨differentiable_pairingFun T hO φ, by simp, contDiff_clm_apply_iff.2 fun v ↦ ?_⟩
     simpa only [fderiv_pairingFun_apply] using ih (∂_{((v, 0) : E × D)} φ)
 
-/-- **Finite-order estimate for the partial pairing.** For a compact `K ⊆ V` there are an order
-`N` and a constant `C` such that the `i`-th derivative of `x ↦ T (φ (x, ·))` is bounded by `C * M`
-for every test function `φ` supported in `K` whose derivatives of order at most `N + i` are
+/-- **Estimate for the partial pairing from a finite-order bound.** If `‖T ψ‖ ≤ C * M` for every
+test function `ψ` supported in the second projection of a compact `K` whose derivatives of order
+at most `N` are bounded by `M`, then the `i`-th derivative of `x ↦ T (φ (x, ·))` is bounded by
+`C * M` for every test function `φ` supported in `K` whose derivatives of order at most `N + i` are
 bounded by `M`. -/
-private theorem exists_norm_iteratedFDeriv_pairingFun_le (T : 𝓓'(O, F))
-    (hO : MapsTo Prod.snd (V : Set (E × D)) O) {K : Compacts (E × D)}
-    (hK : (K : Set (E × D)) ⊆ V) :
-    ∃ (N : ℕ) (C : ℝ), 0 ≤ C ∧ ∀ (i : ℕ) (φ : 𝓓(V, ℝ)), tsupport φ ⊆ K → ∀ M, 0 ≤ M →
+private theorem norm_iteratedFDeriv_pairingFun_le (T : 𝓓'(O, F))
+    (hO : MapsTo Prod.snd (V : Set (E × D)) O) {K : Compacts (E × D)} {N : ℕ} {C : ℝ}
+    (hC : 0 ≤ C) (hT : ∀ ψ : 𝓓(O, ℝ), tsupport ψ ⊆ K.map Prod.snd continuous_snd → ∀ M, 0 ≤ M →
+      (∀ j ≤ N, ∀ y, ‖iteratedFDeriv ℝ j ψ y‖ ≤ M) → ‖T ψ‖ ≤ C * M) (i : ℕ) :
+    ∀ φ : 𝓓(V, ℝ), tsupport φ ⊆ K → ∀ M, 0 ≤ M →
       (∀ j ≤ N + i, ∀ p, ‖iteratedFDeriv ℝ j φ p‖ ≤ M) →
         ∀ x, ‖iteratedFDeriv ℝ i (pairingFun T hO φ) x‖ ≤ C * M := by
-  let K₂ : Compacts D := K.map Prod.snd continuous_snd
-  have hK₂ : (K₂ : Set D) ⊆ O := by
-    rintro _ ⟨p, hp, rfl⟩
-    exact hO (hK hp)
-  obtain ⟨N, C, -, hC, hT⟩ := T.exists_norm_apply_le hK₂
-  refine ⟨N, C, hC, fun i ↦ ?_⟩
   induction i with
   | zero =>
     intro φ hφ M hM hφM x
@@ -275,6 +273,22 @@ private theorem exists_norm_iteratedFDeriv_pairingFun_le (T : 𝓓'(O, F))
       refine (ContDiff.norm_iteratedFDeriv_fderiv_apply_le φ.contDiff (by simp) _ p).trans ?_
       rw [show ‖((w, 0) : E × D)‖ = ‖w‖ by simp]
       exact mul_le_mul_of_nonneg_right (hφM (j + 1) (by omega) p) (norm_nonneg _)
+
+/-- **Finite-order estimate for the partial pairing.** For a compact `K ⊆ V` there are an order
+`N` and a constant `C` such that the `i`-th derivative of `x ↦ T (φ (x, ·))` is bounded by `C * M`
+for every test function `φ` supported in `K` whose derivatives of order at most `N + i` are
+bounded by `M`. -/
+private theorem exists_norm_iteratedFDeriv_pairingFun_le (T : 𝓓'(O, F))
+    (hO : MapsTo Prod.snd (V : Set (E × D)) O) {K : Compacts (E × D)}
+    (hK : (K : Set (E × D)) ⊆ V) :
+    ∃ (N : ℕ) (C : ℝ), 0 ≤ C ∧ ∀ (i : ℕ) (φ : 𝓓(V, ℝ)), tsupport φ ⊆ K → ∀ M, 0 ≤ M →
+      (∀ j ≤ N + i, ∀ p, ‖iteratedFDeriv ℝ j φ p‖ ≤ M) →
+        ∀ x, ‖iteratedFDeriv ℝ i (pairingFun T hO φ) x‖ ≤ C * M := by
+  have hK₂ : (K.map Prod.snd continuous_snd : Set D) ⊆ O := by
+    rintro _ ⟨p, hp, rfl⟩
+    exact hO (hK hp)
+  obtain ⟨N, C, -, hC, hT⟩ := T.exists_norm_apply_le hK₂
+  exact ⟨N, C, hC, norm_iteratedFDeriv_pairingFun_le T hO hC hT⟩
 
 /-- The partial pairing on test functions supported in a fixed compact set `K`, as a continuous
 linear map into the test functions supported in the first projection of `K`. -/
@@ -339,6 +353,20 @@ theorem lineDerivOp_partialPairing (φ : 𝓓(V, ℝ)) (v : E) :
   ext x
   rw [TestFunction.lineDerivOp_apply_eq_fderiv]
   exact fderiv_pairingFun_apply T _ φ x v
+
+/-- **Estimate for the partial pairing from a finite-order bound.** If `‖T ψ‖ ≤ C * M` for every
+test function `ψ` supported in the second projection of a compact `K` whose derivatives of order
+at most `N` are bounded by `M`, then the `i`-th derivative of `x ↦ T (φ (x, ·))` is bounded by
+`C * M` for every test function `φ` supported in `K` whose derivatives of order at most `N + i` are
+bounded by `M`. The constants depend on `T` only through the finite-order bound, so the estimate
+is uniform over a family of distributions sharing one such bound. -/
+theorem norm_iteratedFDeriv_partialPairing_le {K : Compacts (E × D)} {N : ℕ} {C : ℝ}
+    (hC : 0 ≤ C) (hT : ∀ ψ : 𝓓(O, ℝ), tsupport ψ ⊆ K.map Prod.snd continuous_snd → ∀ M, 0 ≤ M →
+      (∀ j ≤ N, ∀ y, ‖iteratedFDeriv ℝ j ψ y‖ ≤ M) → ‖T ψ‖ ≤ C * M) (i : ℕ) (φ : 𝓓(V, ℝ))
+    (hφ : tsupport φ ⊆ K) {M : ℝ} (hM : 0 ≤ M)
+    (hφM : ∀ j ≤ N + i, ∀ p, ‖iteratedFDeriv ℝ j φ p‖ ≤ M) (x : E) :
+    ‖iteratedFDeriv ℝ i (T.partialPairing hV φ) x‖ ≤ C * M :=
+  norm_iteratedFDeriv_pairingFun_le T _ hC hT i φ hφ M hM hφM x
 
 /-- The partial pairing of `T` with `φ` is supported in the first projection of the support of
 `φ`. -/

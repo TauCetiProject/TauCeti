@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.AdjoinRoot
 public import Mathlib.RingTheory.Trace.Defs
 public import TauCeti.NumberTheory.LSeries.MonicPolynomial
 import Mathlib.RingTheory.Trace.Basic
+import TauCeti.FieldTheory.IntermediateField.Adjoin.Finrank
 import TauCeti.RingTheory.AdjoinRoot.Trace
 
 /-!
@@ -123,9 +124,6 @@ theorem traceWeight_minpoly_pow {F E R : Type*} [Field F] [Field E] [Algebra F E
   have hα : IsIntegral F α := .of_finite F α
   -- `f(α)` is the image of `f mod P` under `AdjoinRoot P ≅ F⟮α⟯`, and
   -- `[E : F⟮α⟯] = [E : F] / deg P`.
-  have hfin : Module.finrank F E / (minpoly F α).natDegree = Module.finrank F⟮α⟯ E := by
-    rw [← adjoin.finrank hα, ← Module.finrank_mul_finrank F F⟮α⟯ E,
-      Nat.mul_div_cancel_left _ Module.finrank_pos]
   have hmk : adjoinRootEquivAdjoin F hα (AdjoinRoot.mk (minpoly F α) f) =
       aeval (AdjoinSimple.gen F α) f := by
     rw [← AdjoinRoot.aeval_eq, ← adjoinRootEquivAdjoin_apply_root F hα]
@@ -133,8 +131,9 @@ theorem traceWeight_minpoly_pow {F E R : Type*} [Field F] [Field E] [Algebra F E
   have hy : aeval α f = algebraMap F⟮α⟯ E (aeval (AdjoinSimple.gen F α) f) := by
     rw [← aeval_algebraMap_apply, AdjoinSimple.algebraMap_gen]
   rw [traceWeight_apply, ← Algebra.trace_eq_of_algEquiv (adjoinRootEquivAdjoin F hα), hmk,
-    ← map_nsmul_eq_pow, hfin, hy, ← Algebra.trace_trace (R := F) (S := F⟮α⟯) (T := E),
-    Algebra.trace_algebraMap, LinearMap.map_smul_of_tower]
+    ← map_nsmul_eq_pow, finrank_div_natDegree_minpoly, hy,
+    ← Algebra.trace_trace (R := F) (S := F⟮α⟯) (T := E), Algebra.trace_algebraMap,
+    LinearMap.map_smul_of_tower]
 
 /-- Changing the coefficient of `X ^ (e - n)`, `n = deg f`, of a monic polynomial of degree `e` by
 `t` multiplies `μ_f` by `ψ(-n f_n t)`. -/
