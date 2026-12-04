@@ -25,7 +25,7 @@ open Matrix
 namespace TauCeti.SymmetricHyperbolic.Examples
 
 /-- Transport with constant speed `a`. -/
-noncomputable def transportSystem (a : ℝ) : LinearSystem 1 1 :=
+@[expose] noncomputable def transportSystem (a : ℝ) : LinearSystem 1 1 :=
   ⟨fun _ _ ↦ 1, fun _ _ _ ↦ a • 1, fun _ _ ↦ 0⟩
 
 /-- The energy matrix of transport with constant speed vanishes. -/

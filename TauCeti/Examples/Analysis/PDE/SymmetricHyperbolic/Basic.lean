@@ -32,7 +32,9 @@ Further checks:
 * Junk values: `matDt` of `|t| • 1` at `t = 0` is `0`.
 * For `T < 0` the slab `Icc 0 T ×ˢ univ` is empty and every function is a classical solution.
 * Transport `∂ₜu + a ∂ₓu = 0`: `u(t, x) = u₀(x − a t)` is a classical solution for `u₀` of class
-  `C¹`, and the least speed is `|a|`.
+  `C¹`, and the least speed is `|a|`. These are the theorems
+  `Examples.isClassicalSolution_transportSolution` and
+  `Examples.isPropagationSpeed_transportSystem_iff` of the sharpness check.
 * `matDt` and `matDx` of `M(t, x) = t x₁ • [[0, 1], [1, 0]]` on `ℝ × ℝ²`.
 * The product rule for `matDt` for `P(t) = diag(t, 1)` at `t = 1`, and `matDt P · matDt P ≠
   matDt (P · P)`.
@@ -149,50 +151,6 @@ example {n N : ℕ} (S : LinearSystem n N) (F u : ℝ → EuclideanSpace ℝ (Fi
   · rw [Icc_eq_empty (not_le.mpr hT), empty_prod]
     exact contDiffOn_empty
   · exact absurd (ht.1.trans ht.2) (not_lt.mpr hT.le)
-
-/-! ### Transport -/
-
-/-- For `u₀` of class `C¹`, `u(t, x) = u₀(x − a t)` is a classical solution of transport. -/
-example (a T : ℝ) (u₀ : ℝ → Fin 1 → ℝ) (hu₀ : ContDiff ℝ 1 u₀) :
-    (⟨fun _ _ ↦ 1, fun _ _ _ ↦ a • 1, fun _ _ ↦ 0⟩ : LinearSystem 1 1).IsClassicalSolution 0 T
-      (fun t x ↦ u₀ (x 0 - a * t)) := by
-  have h0 : ContDiff ℝ 1 fun p : ℝ × EuclideanSpace ℝ (Fin 1) ↦ p.2 0 :=
-    (EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 1)).contDiff.comp contDiff_snd
-  have hlin : ContDiff ℝ 1 fun p : ℝ × EuclideanSpace ℝ (Fin 1) ↦ p.2 0 - a * p.1 :=
-    h0.sub (contDiff_const.mul contDiff_fst)
-  refine (LinearSystem.isClassicalSolution_iff _ _ _ _).mpr
-    ⟨(hu₀.comp hlin).contDiffOn, fun t _ x ↦ ?_⟩
-  have hd := (hu₀.differentiable one_ne_zero (x 0 - a * t)).hasDerivAt
-  have hin : HasDerivAt (fun s ↦ x 0 - a * s) (-a) t := by
-    simpa using ((hasDerivAt_id t).const_mul a).const_sub (x 0)
-  have ht : HasDerivAt (fun s ↦ u₀ (x 0 - a * s)) ((-a) • deriv u₀ (x 0 - a * t)) t :=
-    hd.scomp t hin
-  have hin' : HasFDerivAt (fun y : EuclideanSpace ℝ (Fin 1) ↦ y 0 - a * t)
-      (EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 1)) x :=
-    (EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 1)).hasFDerivAt.sub_const _
-  have hx : HasFDerivAt (fun y : EuclideanSpace ℝ (Fin 1) ↦ u₀ (y 0 - a * t)) _ x :=
-    hd.hasFDerivAt.comp x hin'
-  rw [LinearSystem.apply_def, ht.deriv, hx.fderiv]
-  ext i
-  simp [Matrix.smul_mulVec]
-
-/-- The least speed of transport with speed `a` is `|a|`. -/
-example (a c : ℝ) :
-    (⟨fun _ _ ↦ 1, fun _ _ _ ↦ a • 1, fun _ _ ↦ 0⟩ : LinearSystem 1 1).IsPropagationSpeed c ↔
-      |a| ≤ c := by
-  simp only [LinearSystem.isPropagationSpeed_iff, Fin.sum_univ_one, smul_smul,
-    Matrix.smul_mulVec, Matrix.one_mulVec, dotProduct_smul, smul_eq_mul, abs_mul]
-  constructor
-  · rintro ⟨-, h⟩
-    simpa using h 0 0 (EuclideanSpace.single 0 1) (by simp) ![1]
-  · intro hc
-    refine ⟨(abs_nonneg a).trans hc, fun _ _ direction hdir ξ ↦ ?_⟩
-    have hd : |direction 0| ≤ 1 := by
-      simpa using (PiLp.norm_apply_le direction 0).trans hdir
-    have hξ : 0 ≤ ξ ⬝ᵥ ξ := by simpa only [star_trivial] using dotProduct_self_star_nonneg ξ
-    rw [abs_of_nonneg hξ]
-    have : |direction 0| * |a| ≤ c := by nlinarith [abs_nonneg a, abs_nonneg (direction 0)]
-    exact mul_le_mul_of_nonneg_right this hξ
 
 /-! ### Entrywise derivatives -/
 
