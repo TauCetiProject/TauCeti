@@ -9,18 +9,22 @@ public import TauCeti.Algebra.Lie.Heisenberg.Fock.Basic
 public import TauCeti.Data.Finsupp.Weight.NatSucc
 public import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 public import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous.Finite
+import TauCeti.LinearAlgebra.SymmetricAlgebra.BasisComparison
 
 /-!
-# Weighted pieces of the rank-one Heisenberg Fock space
+# Creation-weight pieces of the Heisenberg Fock space
 
-The creation generator with index i has weight i + 1. These weights differ from
-ordinary symmetric-algebra degree. The canonical polynomial coordinates define
-finite weight pieces on the existing Fock carrier, with dimensions 1, 1, 2, 3, 5
-in weights zero through four.
+For a basis b of the Heisenberg module H, the creation generator at index n
+has weight n + 1. These weights differ from ordinary symmetric-algebra degree.
+The canonical polynomial coordinates give an internal graded algebra on the
+existing Fock carrier. Each weight piece is finite when the basis index type
+is finite; neither nondegeneracy nor a bilinear form is required.
 
-The finite-exponent injection and dimension calculation adapt Fedor K. Popov's
-HeisenbergGrading and HeisenbergStructure formalization, revision faedf8eb.
-The source VOA project credits Fedor K. Popov and Leonardo Rastelli.
+For H = R and its singleton basis, reindexing recovers the original natural-index
+coordinates and the ranks 1, 1, 2, 3, 5 in weights zero through four. The exponent
+fibre and dimension calculation adapt Fedor K. Popov's HeisenbergGrading and
+HeisenbergStructure formalization, revision faedf8eb. The source VOA project
+credits Fedor K. Popov and Leonardo Rastelli.
 -/
 
 public section
@@ -28,120 +32,193 @@ noncomputable section
 
 namespace TauCeti.HeisenbergFockSpace
 
-variable (R : Type*) [CommRing R]
+variable {R H ι : Type*} [CommRing R] [AddCommGroup H] [Module R H]
 
-/-- The weight-w piece of the rank-one Fock space, with creation index i of weight i + 1. -/
-def rankOneWeightPiece (w : ℕ) : Submodule R (HeisenbergFockSpace R R) :=
+/-- The creation-weight piece determined by a basis of the Heisenberg module. -/
+def weightPiece (b : Module.Basis ι R H) (w : ℕ) :
+    Submodule R (TauCeti.HeisenbergFockSpace R H) :=
   Submodule.comap
-    (SymmetricAlgebra.equivMvPolynomial
-      (Finsupp.basisSingleOne : Module.Basis ℕ R (ℕ →₀ R))).toLinearMap
-    (MvPolynomial.weightedHomogeneousSubmodule R Nat.succ w)
+    (SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ => b)).toLinearMap
+    (MvPolynomial.weightedHomogeneousSubmodule R (fun p : Σ _ : ℕ, ι => p.1 + 1) w)
 
-/-- A state has weight w exactly when its canonical polynomial coordinates have that weight. -/
+/-- Membership is weighted homogeneity in the creation-basis polynomial coordinates. -/
 @[simp]
-theorem mem_rankOneWeightPiece {w : ℕ} {p : HeisenbergFockSpace R R} :
-    p ∈ rankOneWeightPiece R w ↔
+theorem mem_weightPiece (b : Module.Basis ι R H) {w : ℕ}
+    {p : TauCeti.HeisenbergFockSpace R H} :
+    p ∈ weightPiece b w ↔
+      (SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ => b) p).IsWeightedHomogeneous
+        (fun q : Σ _ : ℕ, ι => q.1 + 1) w := by
+  rw [weightPiece, Submodule.mem_comap, MvPolynomial.mem_weightedHomogeneousSubmodule]
+  simp only [AlgEquiv.toLinearMap_apply]
+
+/-- Creation-weight pieces form an internal direct sum, for any basis index type. -/
+theorem isInternal_weightPiece (b : Module.Basis ι R H) :
+    DirectSum.IsInternal (weightPiece b) := by
+  unfold weightPiece
+  simp_rw [Submodule.comap_equiv_eq_map_symm]
+  exact MvPolynomial.WeightedHomogeneousSubmodule.isInternal_map
+    (fun p : Σ _ : ℕ, ι => p.1 + 1)
+    (SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ => b)).symm
+
+/-- Every Fock state has a unique finite decomposition into creation-weight pieces. -/
+instance (b : Module.Basis ι R H) : DirectSum.Decomposition (weightPiece b) :=
+  (isInternal_weightPiece b).chooseDecomposition
+
+/-- Multiplication of Fock states adds their creation weights. -/
+instance (b : Module.Basis ι R H) : SetLike.GradedMonoid (weightPiece b) := by
+  unfold weightPiece
+  simp_rw [Submodule.comap_equiv_eq_map_symm]
+  exact MvPolynomial.WeightedHomogeneousSubmodule.gradedMonoid_map
+    (fun p : Σ _ : ℕ, ι => p.1 + 1)
+    (SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ => b)).symm
+
+/-- The generator of the basis vector at creation index n has weight n + 1. -/
+theorem ι_single_basis_mem_weightPiece (b : Module.Basis ι R H) (n : ℕ) (i : ι) :
+    SymmetricAlgebra.ι R (ℕ →₀ H) (Finsupp.single n (b i)) ∈ weightPiece b (n + 1) := by
+  rw [mem_weightPiece]
+  have he :
+      (SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ => b))
+        (SymmetricAlgebra.ι R (ℕ →₀ H) (Finsupp.single n (b i))) = MvPolynomial.X ⟨n, i⟩ := by
+    simpa only [Finsupp.coe_basis] using
+      SymmetricAlgebra.equivMvPolynomial_ι_apply (Finsupp.basis fun _ : ℕ => b) ⟨n, i⟩
+  rw [he]
+  exact MvPolynomial.isWeightedHomogeneous_X (R := R) (fun p : Σ _ : ℕ, ι => p.1 + 1) ⟨n, i⟩
+
+/-- With finitely many basis vectors, each creation-weight piece is finitely generated. -/
+instance [Finite ι] (b : Module.Basis ι R H) (w : ℕ) :
+    Module.Finite R (weightPiece b w) := by
+  classical
+  let c := SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ => b)
+  let e := c.toLinearEquiv.ofSubmodule'
+      (MvPolynomial.weightedHomogeneousSubmodule R (fun p : Σ _ : ℕ, ι => p.1 + 1) w)
+  have hs : {p : Σ _ : ℕ, ι | p.1 + 1 ≤ w}.Finite :=
+    (Set.finite_range fun q : Fin w × ι => (⟨q.1.val, q.2⟩ : Σ _ : ℕ, ι)).subset
+      fun p hp => ⟨(⟨p.1, Nat.lt_of_succ_le hp⟩, p.2), by cases p; rfl⟩
+  have : Module.Finite R
+      (MvPolynomial.weightedHomogeneousSubmodule R (fun p : Σ _ : ℕ, ι => p.1 + 1) w) :=
+    Module.Finite.of_fg (MvPolynomial.weightedHomogeneousSubmodule_fg_of_finite_le
+      (fun p : Σ _ : ℕ, ι => p.1 + 1) (fun p => Nat.succ_ne_zero p.1) w hs)
+  unfold weightPiece
+  exact Module.Finite.of_surjective e.symm.toLinearMap e.symm.surjective
+
+/-- The rank of a creation-weight piece counts finite exponent vectors of that weight. -/
+theorem finrank_weightPiece [Nontrivial R] (b : Module.Basis ι R H) (w : ℕ) :
+    Module.finrank R (weightPiece b w) =
+      Nat.card ↥{d : (Σ _ : ℕ, ι) →₀ ℕ | Finsupp.weight (fun p => p.1 + 1) d = w} := by
+  let c := SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ => b)
+  let e := c.toLinearEquiv.ofSubmodule'
+      (MvPolynomial.weightedHomogeneousSubmodule R (fun p : Σ _ : ℕ, ι => p.1 + 1) w)
+  unfold weightPiece
+  rw [e.finrank_eq, MvPolynomial.weightedHomogeneousSubmodule_eq_finsupp_supported]
+  exact Module.finrank_eq_nat_card_basis (MvPolynomial.basisRestrictSupport R
+    {d : (Σ _ : ℕ, ι) →₀ ℕ | Finsupp.weight (fun p => p.1 + 1) d = w})
+
+private theorem weight_singleton_reindex (d : (Σ _ : ℕ, PUnit.{1}) →₀ ℕ) :
+    Finsupp.weight Nat.succ
+      (Finsupp.equivCongrLeft (Equiv.sigmaUnique ℕ fun _ => PUnit.{1}) d) =
+        Finsupp.weight (fun p : Σ _ : ℕ, PUnit.{1} => p.1 + 1) d := by
+  simp only [Finsupp.weight_apply, Finsupp.equivCongrLeft_apply,
+    Finsupp.sum_equivMapDomain]
+  rfl
+
+private def singletonWeightEquiv (w : ℕ) :
+    ↥{d : (Σ _ : ℕ, PUnit.{1}) →₀ ℕ | Finsupp.weight (fun p => p.1 + 1) d = w} ≃
+      ↥{d : ℕ →₀ ℕ | Finsupp.weight Nat.succ d = w} := by
+  let e := Finsupp.equivCongrLeft (Equiv.sigmaUnique ℕ fun _ => PUnit.{1}) (M := ℕ)
+  refine ⟨fun d => ⟨e d, (weight_singleton_reindex d).trans d.property⟩,
+    fun d => ⟨e.symm d, ?_⟩, ?_, ?_⟩
+  · change Finsupp.weight (fun p => p.1 + 1) (e.symm d) = w
+    rw [← weight_singleton_reindex, show e (e.symm d) = d from e.apply_symm_apply d]
+    exact d.property
+  · intro d
+    exact Subtype.ext (e.symm_apply_apply d)
+  · intro d
+    exact Subtype.ext (e.apply_symm_apply d)
+
+private theorem singleton_coordinates (p : TauCeti.HeisenbergFockSpace R R) :
+    SymmetricAlgebra.equivMvPolynomial
+      (Finsupp.basisSingleOne : Module.Basis ℕ R (ℕ →₀ R)) p =
+    MvPolynomial.rename (Equiv.sigmaUnique ℕ fun _ => PUnit.{1})
+      (SymmetricAlgebra.equivMvPolynomial
+        (Finsupp.basis fun _ : ℕ => Module.Basis.singleton PUnit.{1} R) p) := by
+  have h := SymmetricAlgebra.equivMvPolynomial_map
+    (Finsupp.basis fun _ : ℕ => Module.Basis.singleton PUnit.{1} R)
+    (Finsupp.basisSingleOne : Module.Basis ℕ R (ℕ →₀ R))
+    (LinearMap.id : (ℕ →₀ R) →ₗ[R] (ℕ →₀ R))
+    (Equiv.sigmaUnique ℕ fun _ => PUnit.{1})
+    (fun i => by simp [Finsupp.coe_basis, Finsupp.coe_basisSingleOne]) p
+  simpa using h
+
+private theorem singleton_homogeneous_rename_iff
+    (q : MvPolynomial (Σ _ : ℕ, PUnit.{1}) R) (w : ℕ) :
+    q.IsWeightedHomogeneous (fun p => p.1 + 1) w ↔
+      (MvPolynomial.rename (Equiv.sigmaUnique ℕ fun _ => PUnit.{1}) q).IsWeightedHomogeneous
+        Nat.succ w := by
+  let e := Equiv.sigmaUnique ℕ fun _ => PUnit.{1}
+  constructor
+  · intro h
+    rw [MvPolynomial.rename_eq_aeval]
+    exact h.aeval fun i => by
+      simpa [e] using MvPolynomial.isWeightedHomogeneous_X (R := R) Nat.succ (e i)
+  · intro h
+    have ht := h.aeval (g := fun n => MvPolynomial.X (e.symm n)) fun n => by
+      simpa [e] using MvPolynomial.isWeightedHomogeneous_X (R := R)
+        (fun p : Σ _ : ℕ, PUnit.{1} => p.1 + 1) (e.symm n)
+    have hr : MvPolynomial.rename (R := R) e.symm =
+        MvPolynomial.aeval (fun n => MvPolynomial.X (e.symm n)) :=
+      MvPolynomial.rename_eq_aeval e.symm
+    rw [← hr] at ht
+    change (MvPolynomial.rename e.symm (MvPolynomial.rename e q)).IsWeightedHomogeneous
+      (fun p => p.1 + 1) w at ht
+    simpa only [MvPolynomial.rename_rename,
+      Equiv.symm_comp_self, MvPolynomial.rename_id_apply] using ht
+
+/-- For the singleton basis, membership uses the original natural-index polynomial coordinates. -/
+theorem mem_weightPiece_singleton {w : ℕ} {p : TauCeti.HeisenbergFockSpace R R} :
+    p ∈ weightPiece (Module.Basis.singleton PUnit.{1} R) w ↔
       (SymmetricAlgebra.equivMvPolynomial
         (Finsupp.basisSingleOne : Module.Basis ℕ R (ℕ →₀ R)) p).IsWeightedHomogeneous
           Nat.succ w := by
-  rw [rankOneWeightPiece, Submodule.mem_comap,
-    MvPolynomial.mem_weightedHomogeneousSubmodule]
-  simp only [AlgEquiv.toLinearMap_apply]
+  rw [mem_weightPiece, singleton_coordinates, singleton_homogeneous_rename_iff]
 
-/-- The weight pieces form an internal direct sum of the rank-one Fock space. -/
-theorem isInternal_rankOneWeightPiece :
-    DirectSum.IsInternal (rankOneWeightPiece R) := by
-  unfold rankOneWeightPiece
-  simp_rw [Submodule.comap_equiv_eq_map_symm]
-  exact MvPolynomial.WeightedHomogeneousSubmodule.isInternal_map Nat.succ
-    (SymmetricAlgebra.equivMvPolynomial
-      (Finsupp.basisSingleOne : Module.Basis ℕ R (ℕ →₀ R))).symm
-
-/-- Every rank-one Fock state has a unique finite decomposition into weight pieces. -/
-instance : DirectSum.Decomposition (rankOneWeightPiece R) :=
-  (isInternal_rankOneWeightPiece R).chooseDecomposition
-
-/-- Products of rank-one Fock states add their creation weights. -/
-instance : SetLike.GradedMonoid (rankOneWeightPiece R) := by
-  unfold rankOneWeightPiece
-  simp_rw [Submodule.comap_equiv_eq_map_symm]
-  exact MvPolynomial.WeightedHomogeneousSubmodule.gradedMonoid_map Nat.succ
-    (SymmetricAlgebra.equivMvPolynomial
-      (Finsupp.basisSingleOne : Module.Basis ℕ R (ℕ →₀ R))).symm
-
-/-- The creation generator with index i has weight i + 1. -/
-theorem ι_single_mem_rankOneWeightPiece (i : ℕ) :
-    SymmetricAlgebra.ι R (ℕ →₀ R) (Finsupp.single i 1) ∈ rankOneWeightPiece R (i + 1) := by
-  rw [mem_rankOneWeightPiece]
-  have he :
-      (SymmetricAlgebra.equivMvPolynomial
-        (Finsupp.basisSingleOne : Module.Basis ℕ R (ℕ →₀ R)))
-          (SymmetricAlgebra.ι R (ℕ →₀ R) (Finsupp.single i 1)) = MvPolynomial.X i := by
-    simpa only [Finsupp.coe_basisSingleOne] using
-      SymmetricAlgebra.equivMvPolynomial_ι_apply
-        (Finsupp.basisSingleOne : Module.Basis ℕ R (ℕ →₀ R)) i
-  rw [he]
-  exact MvPolynomial.isWeightedHomogeneous_X (R := R) Nat.succ i
-
-/-- Each rank-one Fock weight piece is finitely generated over its coefficient ring. -/
-instance (w : ℕ) : Module.Finite R (rankOneWeightPiece R w) := by
-  classical
-  let e := (SymmetricAlgebra.equivMvPolynomial
-    (Finsupp.basisSingleOne : Module.Basis ℕ R (ℕ →₀ R))).toLinearEquiv.ofSubmodule'
-      (MvPolynomial.weightedHomogeneousSubmodule R Nat.succ w)
-  have : Module.Finite R (MvPolynomial.weightedHomogeneousSubmodule R Nat.succ w) :=
-    Module.Finite.of_fg (MvPolynomial.weightedHomogeneousSubmodule_fg_of_finite_le Nat.succ
-      (fun _ => Nat.succ_ne_zero _) w ((Finset.range w).finite_toSet.subset
-        fun x hx => Finset.mem_range.mpr (Nat.lt_of_succ_le hx)))
-  unfold rankOneWeightPiece
-  exact Module.Finite.of_surjective e.symm.toLinearMap e.symm.surjective
-
-variable [Nontrivial R]
-
-/-- The rank of a weight piece counts finite exponent vectors with that weighted sum. -/
-theorem finrank_rankOneWeightPiece (w : ℕ) :
-    Module.finrank R (rankOneWeightPiece R w) =
+/-- The rank-one specialization counts natural-index exponent vectors of the creation weight. -/
+theorem finrank_weightPiece_singleton [Nontrivial R] (w : ℕ) :
+    Module.finrank R (weightPiece (Module.Basis.singleton PUnit.{1} R) w) =
       Nat.card ↥{d : ℕ →₀ ℕ | Finsupp.weight Nat.succ d = w} := by
-  let e := (SymmetricAlgebra.equivMvPolynomial
-    (Finsupp.basisSingleOne : Module.Basis ℕ R (ℕ →₀ R))).toLinearEquiv.ofSubmodule'
-      (MvPolynomial.weightedHomogeneousSubmodule R Nat.succ w)
-  unfold rankOneWeightPiece
-  rw [e.finrank_eq, MvPolynomial.weightedHomogeneousSubmodule_eq_finsupp_supported]
-  exact Module.finrank_eq_nat_card_basis (MvPolynomial.basisRestrictSupport R
-    {d : ℕ →₀ ℕ | Finsupp.weight Nat.succ d = w})
+  rw [finrank_weightPiece, Nat.card_congr (singletonWeightEquiv w)]
 
-/-- The rank-one Fock weight-0 piece has rank 1. -/
-theorem finrank_rankOneWeightPiece_zero :
-    Module.finrank R (rankOneWeightPiece R 0) = 1 := by
-  rw [finrank_rankOneWeightPiece, Nat.card_congr (Finsupp.natSuccWeightEquiv 0),
+/-- The singleton-basis Fock weight-0 piece has rank 1. -/
+theorem finrank_weightPiece_singleton_zero [Nontrivial R] :
+    Module.finrank R (weightPiece (Module.Basis.singleton PUnit.{1} R) 0) = 1 := by
+  rw [finrank_weightPiece_singleton, Nat.card_congr (Finsupp.natSuccWeightEquiv 0),
     Nat.card_eq_fintype_card]
   decide
 
-/-- The rank-one Fock weight-1 piece has rank 1. -/
-theorem finrank_rankOneWeightPiece_one :
-    Module.finrank R (rankOneWeightPiece R 1) = 1 := by
-  rw [finrank_rankOneWeightPiece, Nat.card_congr (Finsupp.natSuccWeightEquiv 1),
+/-- The singleton-basis Fock weight-1 piece has rank 1. -/
+theorem finrank_weightPiece_singleton_one [Nontrivial R] :
+    Module.finrank R (weightPiece (Module.Basis.singleton PUnit.{1} R) 1) = 1 := by
+  rw [finrank_weightPiece_singleton, Nat.card_congr (Finsupp.natSuccWeightEquiv 1),
     Nat.card_eq_fintype_card]
   decide
 
-/-- The rank-one Fock weight-2 piece has rank 2. -/
-theorem finrank_rankOneWeightPiece_two :
-    Module.finrank R (rankOneWeightPiece R 2) = 2 := by
-  rw [finrank_rankOneWeightPiece, Nat.card_congr (Finsupp.natSuccWeightEquiv 2),
+/-- The singleton-basis Fock weight-2 piece has rank 2. -/
+theorem finrank_weightPiece_singleton_two [Nontrivial R] :
+    Module.finrank R (weightPiece (Module.Basis.singleton PUnit.{1} R) 2) = 2 := by
+  rw [finrank_weightPiece_singleton, Nat.card_congr (Finsupp.natSuccWeightEquiv 2),
     Nat.card_eq_fintype_card]
   decide
 
-/-- The rank-one Fock weight-3 piece has rank 3. -/
-theorem finrank_rankOneWeightPiece_three :
-    Module.finrank R (rankOneWeightPiece R 3) = 3 := by
-  rw [finrank_rankOneWeightPiece, Nat.card_congr (Finsupp.natSuccWeightEquiv 3),
+/-- The singleton-basis Fock weight-3 piece has rank 3. -/
+theorem finrank_weightPiece_singleton_three [Nontrivial R] :
+    Module.finrank R (weightPiece (Module.Basis.singleton PUnit.{1} R) 3) = 3 := by
+  rw [finrank_weightPiece_singleton, Nat.card_congr (Finsupp.natSuccWeightEquiv 3),
     Nat.card_eq_fintype_card]
   decide
 
-/-- The rank-one Fock weight-4 piece has rank 5. -/
-theorem finrank_rankOneWeightPiece_four :
-    Module.finrank R (rankOneWeightPiece R 4) = 5 := by
-  rw [finrank_rankOneWeightPiece, Nat.card_congr (Finsupp.natSuccWeightEquiv 4),
+/-- The singleton-basis Fock weight-4 piece has rank 5. -/
+theorem finrank_weightPiece_singleton_four [Nontrivial R] :
+    Module.finrank R (weightPiece (Module.Basis.singleton PUnit.{1} R) 4) = 5 := by
+  rw [finrank_weightPiece_singleton, Nat.card_congr (Finsupp.natSuccWeightEquiv 4),
     Nat.card_eq_fintype_card]
   decide
 
