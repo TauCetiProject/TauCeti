@@ -74,7 +74,7 @@ constants `C` below depend only on `n`, `K`, `θ` and `ε`.
   under the density condition above
   (`TauCeti.W1p.exists_mem_w1p0Submodule_value_gradient_ae_eq_of_measureReal_ball_diff`), where
   the problem is therefore well posed among all weak solutions
-  (`exists_existsUnique_forall_setIntegral_matrixBilinearForm_eq_divergence_of_isBounded`, in the
+  (`exists_existsUnique_forall_testFunction_setIntegral_matrixBilinearForm_eq_divergence`, in the
   `TauCeti.PDE` namespace). For exponents far below `2` uniqueness fails in general, by
   Serrin's pathological solutions, so the range near `2` is essential.
 * **Solutions tested against `W^{1,q}_0(Ω)`, with the estimate.** In the same setting, for every
@@ -660,7 +660,7 @@ within the solution class above, which is built to contain the adjoint solutions
 argument. Uniqueness among all solutions tested only against `C_c^∞(Ω)` also needs every
 `v ∈ H¹₀(Ω)` with `∇v ∈ L^{2+ε}(Ω)` to lie in `W^{1,2+ε}_0(Ω)`. This holds on bounded sets under
 the density condition above, where uniqueness among all weak solutions is
-`exists_existsUnique_forall_setIntegral_matrixBilinearForm_eq_divergence_of_isBounded`, in the
+`exists_existsUnique_forall_testFunction_setIntegral_matrixBilinearForm_eq_divergence`, in the
 `TauCeti.PDE` namespace.
 
 When `ε` also lies in the range of

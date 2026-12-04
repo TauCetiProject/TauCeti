@@ -76,9 +76,9 @@ needed. A solution `u ∈ W^{1,p}(Ω)` tested against `C_c^∞(Ω)` is tested ag
 (`TauCeti.PDE.UniformlyEllipticOn.forall_energyFormIntegral_eq_iff_forall_testFunction`), so on such
 a set the usual weak solutions are the solutions of both classes above. Meyers' estimate below `2`
 therefore holds for every weak solution
-(`TauCeti.PDE.exists_eLpNorm_gradient_conjExponent_le_divergence_of_isBounded`), and for every
-`F ∈ Lᵖ(Ω; ℝⁿ)` the problem has exactly one weak solution in `W^{1,p}_0(Ω)`
-(`exists_existsUnique_forall_setIntegral_matrixBilinearForm_eq_divergence_of_isBounded`, in the
+(`TauCeti.PDE.exists_eLpNorm_gradient_conjExponent_le_divergence_of_forall_testFunction`), and for
+every `F ∈ Lᵖ(Ω; ℝⁿ)` the problem has exactly one weak solution in `W^{1,p}_0(Ω)`
+(`exists_existsUnique_forall_testFunction_setIntegral_matrixBilinearForm_eq_divergence`, in the
 `TauCeti.PDE` namespace).
 
 ## The argument
@@ -464,7 +464,7 @@ where `B_{r₀}` is a ball of radius `r₀`. This is
 density condition the solutions tested against `C_c^∞(Ω)` are those tested against every
 `v ∈ H¹₀(Ω)` with `∇v ∈ L^{2+ε}(Ω)`
 (`TauCeti.W1p.exists_mem_w1p0Submodule_value_gradient_ae_eq_of_measureReal_ball_diff`). -/
-theorem exists_eLpNorm_gradient_conjExponent_le_divergence_of_isBounded [Nonempty ι] :
+theorem exists_eLpNorm_gradient_conjExponent_le_divergence_of_forall_testFunction [Nonempty ι] :
     ∃ A : ℝ≥0, ∀ (K : ℝ) {θ : ℝ}, 0 < θ → ∀ ε : ℝ, 0 < ε →
       ε ≤ meyersGain (finrank ℝ (EuclideanSpace ℝ ι)) (A * (1 + K ^ 2) * (1 + θ⁻¹)) → ∃ C : ℝ≥0,
       ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] [p.HolderConjugate (ENNReal.ofReal (2 + ε))]
@@ -504,11 +504,11 @@ measurable and uniformly elliptic on `Ω` with constants `0 < λ ≤ Λ ≤ K λ
 
 has exactly one weak solution `u ∈ W^{1,p}_0(Ω)` in the usual sense:
 `∫_Ω ⟪∇φ, a ∇u⟫ = -∫_Ω ⟪F, ∇φ⟫` for every `φ ∈ C_c^∞(Ω)`. Its gradient obeys
-`TauCeti.PDE.exists_eLpNorm_gradient_conjExponent_le_divergence_of_isBounded`. For
+`TauCeti.PDE.exists_eLpNorm_gradient_conjExponent_le_divergence_of_forall_testFunction`. For
 `F ∈ L²(Ω)` it is the `H¹₀(Ω)` solution, read in `W^{1,p}_0(Ω)` by `TauCeti.W1p0.ofExponentLEL`.
 Uniqueness is a property of exponents near `2`: far below
 `2` it fails in general, by Serrin's pathological solutions. -/
-theorem exists_existsUnique_forall_setIntegral_matrixBilinearForm_eq_divergence_of_isBounded
+theorem exists_existsUnique_forall_testFunction_setIntegral_matrixBilinearForm_eq_divergence
     [Nonempty ι] :
     ∃ A : ℝ≥0, ∀ (K : ℝ) {θ : ℝ}, 0 < θ → ∀ ε : ℝ, 0 < ε →
       ε ≤ meyersGain (finrank ℝ (EuclideanSpace ℝ ι)) (A * (1 + K ^ 2) * (1 + θ⁻¹)) →

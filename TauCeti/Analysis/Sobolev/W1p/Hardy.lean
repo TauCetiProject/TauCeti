@@ -7,13 +7,13 @@ module
 
 public import TauCeti.Analysis.Sobolev.W1p.Zero
 public import TauCeti.MeasureTheory.Integral.MaximalFunction
-import Mathlib.Analysis.Calculus.Rademacher
 import Mathlib.MeasureTheory.Covering.DensityTheorem
-import TauCeti.Analysis.Sobolev.Leibniz
 import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.W1p
 import TauCeti.Analysis.Sobolev.W1p.CompactSupport
 import TauCeti.Analysis.Sobolev.W1p.Exponent
 import TauCeti.Analysis.Sobolev.W1p.Extension
+import TauCeti.Analysis.Sobolev.W1p.Lipschitz
+import TauCeti.Analysis.SpecialFunctions.Ramp
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.Average
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
@@ -78,7 +78,7 @@ public section
 noncomputable section
 
 open MeasureTheory Metric Module Set Filter Topology TopologicalSpace
-open scoped ENNReal NNReal
+open scoped ENNReal NNReal Gradient
 
 namespace TauCeti
 
@@ -260,6 +260,18 @@ theorem W1p.ae_enorm_value_le_of_ae_eq_zero (u : W1p mu Omega p) {θ : ℝ≥0�
 
 /-! ### Hardy's inequality under an exterior measure density condition -/
 
+omit [MeasurableSpace E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] in
+/-- A point of `Ω` has positive distance to the complement, when that is nonempty. -/
+private theorem infDist_compl_pos (hne : ((Omega : Set E)ᶜ).Nonempty) {x : E}
+    (hx : x ∈ (Omega : Set E)) : 0 < infDist x (Omega : Set E)ᶜ :=
+  (Omega.isOpen.isClosed_compl.notMem_iff_infDist_pos hne).1 (fun h => h hx)
+
+omit [MeasurableSpace E] [FiniteDimensional ℝ E] [BorelSpace E] in
+/-- A bounded subset of a nontrivial normed space has a nonempty complement. -/
+private theorem nonempty_compl_of_isBounded [Nontrivial E] {s : Set E}
+    (hb : Bornology.IsBounded s) : sᶜ.Nonempty :=
+  nonempty_compl.2 fun h => NormedSpace.unbounded_univ ℝ E (h ▸ hb)
+
 /-- The exterior part of a ball around a point of `Ω`. Let the complement of `Ω` have density at
 least `θ` at its points up to the scale `r₀ ≤ D`, and let `x ∈ Ω` be at distance `d ≤ D` from it.
 Then `B(x, 2d)` contains a measurable set `S` outside `Ω` with `θ (r₀ / (2D))ⁿ |B(x, 2d)| ≤ |S|`,
@@ -277,7 +289,7 @@ private theorem exists_subset_ball_measure_le_of_measureReal_ball_diff {θ r₀ 
   have hclosed : IsClosed ((Omega : Set E)ᶜ) := Omega.isOpen.isClosed_compl
   have hD : 0 < D := hr₀.trans_le hr₀D
   set d := infDist x (Omega : Set E)ᶜ
-  have hd : 0 < d := (hclosed.notMem_iff_infDist_pos hne).1 (fun h => h hxΩ)
+  have hd : 0 < d := infDist_compl_pos hne hxΩ
   obtain ⟨z, hz, hzd⟩ := hclosed.exists_infDist_eq_dist hne x
   set ρ' := min d r₀
   have hρ' : 0 < ρ' := lt_min hd hr₀
@@ -332,8 +344,7 @@ theorem W1p0.exists_ae_enorm_value_le_infDist_mul_maximalFunction [Nontrivial E]
         C * ENNReal.ofReal (infDist x (Omega : Set E)ᶜ) *
           maximalFunction mu ((Omega : Set E).indicator (W1p.gradient (u : W1p mu Omega p))) x := by
   have hΩ : MeasurableSet (Omega : Set E) := Omega.isOpen.measurableSet
-  have hne : ((Omega : Set E)ᶜ).Nonempty :=
-    nonempty_compl.2 fun h => NormedSpace.unbounded_univ ℝ E (h ▸ hb)
+  have hne : ((Omega : Set E)ᶜ).Nonempty := nonempty_compl_of_isBounded hb
   obtain ⟨D₀, hD₀⟩ := hb.exists_forall_infDist_compl_le
   set D := max r₀ D₀
   set θ' := θ * (r₀ / (2 * D)) ^ finrank ℝ E
@@ -363,8 +374,7 @@ theorem W1p0.exists_ae_enorm_value_le_infDist_mul_maximalFunction [Nontrivial E]
     rw [hw]
     filter_upwards [ae_restrict_of_ae (W1p0.value_extendByZeroL_ae_eq_zero_compl u),
       ae_restrict_mem hSm] with y hy hyS using hy (hSc hyS)
-  have hd : 0 < infDist x (Omega : Set E)ᶜ :=
-    (Omega.isOpen.isClosed_compl.notMem_iff_infDist_pos hne).1 (fun h => h hxΩ)
+  have hd := infDist_compl_pos hne hxΩ
   have h := hx (2 * infDist x (Omega : Set E)ᶜ) (by positivity) (by simp) S hSsub hSmeas hzero
   rw [hMw, hw, hxw, indicator_of_mem hxΩ] at h
   refine h.trans_eq ?_
@@ -396,202 +406,119 @@ private theorem W1p0.exists_memLp_maximalFunction_and_ae_enorm_value_le [Nontriv
 
 /-! ### Zero boundary values at a larger exponent -/
 
-/-- The cutoff `max 0 (min 1 ((k + 1) dist(·, s) - 1))`, which vanishes within `1 / (k + 1)` of
-`s` and equals `1` beyond `2 / (k + 1)`. -/
-private noncomputable def boundaryCutoff (s : Set E) (k : ℕ) (x : E) : ℝ :=
-  max 0 (min 1 (((k : ℝ) + 1) * infDist x s - 1))
-
-omit [MeasurableSpace E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] in
-private theorem lipschitzWith_boundaryCutoff (s : Set E) (k : ℕ) :
-    LipschitzWith ((k : ℝ≥0) + 1) (boundaryCutoff s k) := by
-  have hlin : LipschitzWith ((k : ℝ≥0) + 1) (fun x => ((k : ℝ) + 1) * infDist x s - 1) := by
-    refine LipschitzWith.of_dist_le_mul fun x y => ?_
-    rw [Real.dist_eq, show ((k : ℝ) + 1) * infDist x s - 1 - (((k : ℝ) + 1) * infDist y s - 1) =
-      ((k : ℝ) + 1) * (infDist x s - infDist y s) by ring, abs_mul,
-      abs_of_pos (by positivity), ← Real.dist_eq]
-    push_cast
-    exact mul_le_mul_of_nonneg_left (by simpa using (lipschitz_infDist_pt s).dist_le_mul x y)
-      (by positivity)
-  have h := ((LipschitzWith.id.const_min 1).const_max 0).comp hlin
-  rw [one_mul] at h
-  exact h
-
-omit [MeasurableSpace E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] in
-private theorem boundaryCutoff_eq_zero {s : Set E} {k : ℕ} {x : E}
-    (h : ((k : ℝ) + 1) * infDist x s ≤ 1) : boundaryCutoff s k x = 0 :=
-  max_eq_left (min_le_of_right_le (by linarith))
-
-omit [MeasurableSpace E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] in
-private theorem boundaryCutoff_eq_one {s : Set E} {k : ℕ} {x : E}
-    (h : 2 ≤ ((k : ℝ) + 1) * infDist x s) : boundaryCutoff s k x = 1 := by
-  rw [boundaryCutoff, min_eq_left (by linarith), max_eq_right zero_le_one]
-
-omit [MeasurableSpace E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] in
-private theorem boundaryCutoff_mem_Icc (s : Set E) (k : ℕ) (x : E) :
-    boundaryCutoff s k x ∈ Icc (0 : ℝ) 1 :=
-  ⟨le_max_left _ _, max_le zero_le_one (min_le_left _ _)⟩
-
 omit [MeasurableSpace E] [FiniteDimensional ℝ E] [BorelSpace E] in
-/-- Beyond `2 / (k + 1)` from `s` the cutoff is locally constant. -/
-private theorem fderiv_boundaryCutoff_eq_zero {s : Set E} {k : ℕ} {x : E}
-    (h : 2 < ((k : ℝ) + 1) * infDist x s) : fderiv ℝ (boundaryCutoff s k) x = 0 := by
-  have hopen : IsOpen {y | 2 < ((k : ℝ) + 1) * infDist y s} :=
-    isOpen_lt continuous_const ((continuous_infDist_pt s).const_mul _)
-  have hev : boundaryCutoff s k =ᶠ[𝓝 x] fun _ => 1 :=
-    Filter.mem_of_superset (hopen.mem_nhds h) fun y hy => boundaryCutoff_eq_one (le_of_lt hy)
+/-- Beyond `2δ` from `s` the cutoff `ramp δ δ (dist(·, s))` is locally constant. -/
+private theorem fderiv_ramp_infDist_eq_zero {s : Set E} {δ : ℝ} (hδ : 0 < δ) {x : E}
+    (h : 2 * δ < infDist x s) : fderiv ℝ (fun y => ramp δ δ (infDist y s)) x = 0 := by
+  have hev : (fun y => ramp δ δ (infDist y s)) =ᶠ[𝓝 x] fun _ => 1 :=
+    (continuousAt_const.eventually_lt (continuous_infDist_pt s).continuousAt h).mono
+      fun y hy => ramp_eq_one hδ (by linarith)
   rw [hev.fderiv_eq, fderiv_const_apply]
 
 omit [MeasurableSpace E] [FiniteDimensional ℝ E] [BorelSpace E] in
-/-- The derivative of the cutoff is at most `2 / dist(x, s)`. -/
-private theorem norm_fderiv_boundaryCutoff_le {s : Set E} (k : ℕ) {x : E}
-    (hx : 0 < infDist x s) : ‖fderiv ℝ (boundaryCutoff s k) x‖ ≤ 2 / infDist x s := by
-  rcases le_or_gt (((k : ℝ) + 1) * infDist x s) 2 with h | h
-  · refine (norm_fderiv_le_of_lipschitz ℝ (lipschitzWith_boundaryCutoff s k)).trans ?_
-    rw [le_div_iff₀ hx]
-    push_cast
-    exact h
-  · rw [fderiv_boundaryCutoff_eq_zero h, norm_zero]
+/-- The derivative of the cutoff `ramp δ δ (dist(·, s))` is at most `2 / dist(x, s)`. -/
+private theorem norm_fderiv_ramp_infDist_le {s : Set E} {δ : ℝ} (hδ : 0 < δ) {x : E}
+    (hx : 0 < infDist x s) :
+    ‖fderiv ℝ (fun y => ramp δ δ (infDist y s)) x‖ ≤ 2 / infDist x s := by
+  rcases le_or_gt (infDist x s) (2 * δ) with h | h
+  · refine (norm_fderiv_le_of_lipschitz ℝ
+      ((lipschitzWith_ramp δ δ).comp (lipschitz_infDist_pt s))).trans ?_
+    rw [mul_one, NNReal.coe_inv, coe_nnNorm, Real.norm_of_nonneg hδ.le, le_div_iff₀ hx,
+      inv_mul_le_iff₀ hδ]
+    linarith
+  · rw [fderiv_ramp_infDist_eq_zero hδ h, norm_zero]
     positivity
 
-omit [MeasurableSpace E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] in
-private theorem eventually_two_lt_mul_infDist {s : Set E} {x : E} (hx : 0 < infDist x s) :
-    ∀ᶠ k : ℕ in atTop, 2 < ((k : ℝ) + 1) * infDist x s :=
-  (Filter.Tendsto.atTop_mul_const hx (tendsto_natCast_atTop_atTop.atTop_add
-    tendsto_const_nhds)).eventually_gt_atTop 2
+/-- If `δₖ → 0`, then eventually `2 δₖ < d` for each `d > 0`. -/
+private theorem eventually_two_mul_lt {δ : ℕ → ℝ} (hδ : Tendsto δ atTop (𝓝 0)) {d : ℝ}
+    (hd : 0 < d) : ∀ᶠ k in atTop, 2 * δ k < d := by
+  have h := hδ.const_mul 2
+  rw [mul_zero] at h
+  exact h.eventually (gt_mem_nhds hd)
 
-/-- The derivative of `ψ w`, for the cutoff `ψ` and `w ∈ W^{1,q}(Ω)`, lies in `L^q(Ω)`. -/
-private theorem memLp_boundaryCutoff_smul_add_smul_fderiv {q : ℝ≥0∞} [Fact (1 ≤ q)]
-    (s : Set E) (k : ℕ) (w : W1p mu Omega q) :
-    MemLp (fun x => boundaryCutoff s k x • innerSL ℝ (W1p.gradient w x) +
-      W1p.value w x • fderiv ℝ (boundaryCutoff s k) x) q (mu.restrict Omega) := by
-  have hL := lipschitzWith_boundaryCutoff s k
-  have hbd : MemLp (fun x => ‖W1p.gradient w x‖ + ((k : ℝ) + 1) * ‖W1p.value w x‖) q
-      (mu.restrict Omega) :=
-    (Lp.memLp (W1p.gradient w)).norm.add ((Lp.memLp (W1p.value w)).norm.const_mul _)
-  refine hbd.of_le (((hL.continuous.aestronglyMeasurable).smul
-    ((innerSL ℝ).continuous.comp_aestronglyMeasurable (Lp.aestronglyMeasurable _))).add
-    ((Lp.aestronglyMeasurable (W1p.value w)).smul
-      (measurable_fderiv ℝ (boundaryCutoff s k)).aestronglyMeasurable))
-    (Eventually.of_forall fun x => ?_)
-  have h1 : ‖boundaryCutoff s k x • innerSL ℝ (W1p.gradient w x)‖ ≤ ‖W1p.gradient w x‖ := by
-    rw [norm_smul, innerSL_apply_norm, Real.norm_of_nonneg (boundaryCutoff_mem_Icc s k x).1]
-    exact mul_le_of_le_one_left (norm_nonneg _) (boundaryCutoff_mem_Icc s k x).2
-  have h2 : ‖W1p.value w x • fderiv ℝ (boundaryCutoff s k) x‖ ≤
-      ((k : ℝ) + 1) * ‖W1p.value w x‖ := by
-    rw [norm_smul, mul_comm]
-    gcongr
-    simpa using norm_fderiv_le_of_lipschitz ℝ hL
-  rw [Real.norm_of_nonneg (by positivity)]
-  exact (norm_add_le _ _).trans (add_le_add h1 h2)
-
-/-- **The cutoff approximants.** For `w ∈ W^{1,q}(Ω)` on a bounded `Ω` and the cutoff `ψ`
-vanishing within `1 / (k + 1)` of `∂Ω`, the product `ψ w` is an element of `W^{1,q}_0(Ω)` with
-weak gradient `ψ ∇w + w ∇ψ`. -/
-private theorem W1p.exists_mem_w1p0Submodule_boundaryCutoff {q : ℝ≥0∞} [Fact (1 ≤ q)]
-    (hq : q ≠ ∞) (hb : Bornology.IsBounded (Omega : Set E)) (w : W1p mu Omega q) (k : ℕ) :
+/-- **The cutoff approximants.** For `w ∈ W^{1,q}(Ω)` on a bounded `Ω`, `q < ∞`, and the cutoff
+`ψ = ramp δ δ (dist(·, ∂Ω))`, `δ > 0`, which vanishes within `δ` of `∂Ω`, the product `ψ w` is an
+element of `W^{1,q}_0(Ω)` with weak gradient `ψ ∇w + w ∇ψ`
+(`TauCeti.W1p.exists_value_gradient_ae_eq_mul_of_lipschitzOnWith`). -/
+private theorem W1p.exists_mem_w1p0Submodule_ramp_infDist_mul {q : ℝ≥0∞} [Fact (1 ≤ q)]
+    (hq : q ≠ ∞) (hb : Bornology.IsBounded (Omega : Set E)) (w : W1p mu Omega q) {δ : ℝ}
+    (hδ : 0 < δ) :
     ∃ u : W1p mu Omega q, u ∈ w1p0Submodule mu Omega q ∧
       W1p.value u =ᵐ[mu.restrict Omega]
-        (fun x => boundaryCutoff (Omega : Set E)ᶜ k x * W1p.value w x) ∧
-      W1p.gradient u =ᵐ[mu.restrict Omega] (fun x => boundaryCutoff (Omega : Set E)ᶜ k x •
-        W1p.gradient w x + W1p.value w x •
-          (InnerProductSpace.toDual ℝ E).symm
-            (fderiv ℝ (boundaryCutoff (Omega : Set E)ᶜ k) x)) := by
-  set ψ := boundaryCutoff (Omega : Set E)ᶜ k
-  have hL := lipschitzWith_boundaryCutoff (Omega : Set E)ᶜ k
-  have hweak : HasWeakFDerivOn mu Omega (fun x => ψ x * W1p.value w x)
-      (fun x => ψ x • innerSL ℝ (W1p.gradient w x) + W1p.value w x • fderiv ℝ ψ x) := by
-    rw [hasWeakFDerivOn_iff]
-    intro e
-    refine ((hasWeakFDerivOn_iff.1 (W1p.hasWeakFDerivOn w) e).lipschitzWith_smul
-      hL).congr_ae_deriv ?_
-    filter_upwards [ae_restrict_of_ae hL.ae_differentiableAt] with x hx
-    simp [hx.lineDeriv_eq_fderiv]
-    ring
-  have hvalk : MemLp (fun x => ψ x * W1p.value w x) q (mu.restrict Omega) :=
-    (Lp.memLp (W1p.value w)).of_le
-      ((hL.continuous.aestronglyMeasurable).mul (Lp.aestronglyMeasurable _))
-      (Eventually.of_forall fun x => by
-        rw [norm_mul, Real.norm_of_nonneg (boundaryCutoff_mem_Icc _ k x).1]
-        exact mul_le_of_le_one_left (norm_nonneg _) (boundaryCutoff_mem_Icc _ k x).2)
-  obtain ⟨u, hu1, hu2⟩ := W1p.exists_value_gradient_ae_eq_of_hasWeakFDerivOn hvalk
-    (memLp_boundaryCutoff_smul_add_smul_fderiv _ k w) hweak
-  -- `ψ w` vanishes off the compact set `K = {x | 1 ≤ (k + 1) dist(x, ∂Ω)} ⊆ Ω`.
-  set K := {x | 1 ≤ ((k : ℝ) + 1) * infDist x (Omega : Set E)ᶜ}
-  have hKΩ : K ⊆ (Omega : Set E) := fun x hx => by
-    by_contra hxΩ
-    have h0 : infDist x (Omega : Set E)ᶜ = 0 := infDist_zero_of_mem hxΩ
-    simp only [K, mem_ofPred_eq, h0, mul_zero] at hx
-    linarith
+        (fun x => ramp δ δ (infDist x (Omega : Set E)ᶜ) * W1p.value w x) ∧
+      W1p.gradient u =ᵐ[mu.restrict Omega] (fun x => ramp δ δ (infDist x (Omega : Set E)ᶜ) •
+        W1p.gradient w x +
+          W1p.value w x • ∇ (fun y => ramp δ δ (infDist y (Omega : Set E)ᶜ)) x) := by
+  obtain ⟨u, hu1, hu2⟩ := W1p.exists_value_gradient_ae_eq_mul_of_lipschitzOnWith
+    (ψ := fun x => ramp δ δ (infDist x (Omega : Set E)ᶜ)) (M := 1)
+    ((lipschitzWith_ramp δ δ).comp (lipschitz_infDist_pt _)).lipschitzOnWith
+    (fun x _ => by rw [abs_of_nonneg (ramp_nonneg _ _ _)]; exact ramp_le_one _ _ _) w
+  -- `ψ w` vanishes off the compact set `K = {x | δ ≤ dist(x, ∂Ω)} ⊆ Ω`.
+  set K := {x | δ ≤ infDist x (Omega : Set E)ᶜ}
+  have hKΩ : K ⊆ (Omega : Set E) := fun x hx =>
+    by_contra fun hxΩ => (hδ.trans_le hx).ne' (infDist_zero_of_mem hxΩ)
   have hK : IsCompact K := Metric.isCompact_of_isClosed_isBounded
-    (isClosed_le continuous_const ((continuous_infDist_pt _).const_mul _)) (hb.subset hKΩ)
-  refine ⟨u, W1p.mem_w1p0Submodule_of_isCompact hq hK hKΩ ?_, hu1, ?_⟩
-  · filter_upwards [hu1] with x hx hxK
-    rw [hx, show ψ x = 0 from boundaryCutoff_eq_zero (le_of_lt (not_le.1 hxK)), zero_mul]
-  · filter_upwards [hu2] with x hx
-    rw [hx]
-    simp only [map_add, map_smul]
-    congr 2
-    rw [LinearIsometryEquiv.symm_apply_eq]
-    ext y
-    simp [InnerProductSpace.toDual_apply_apply]
+    (isClosed_le continuous_const (continuous_infDist_pt _)) (hb.subset hKΩ)
+  refine ⟨u, W1p.mem_w1p0Submodule_of_isCompact hq hK hKΩ ?_, hu1, hu2⟩
+  filter_upwards [hu1] with x hx hxK
+  rw [hx, ramp_eq_zero hδ.le (not_le.1 hxK).le, zero_mul]
 
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [mu.IsAddHaarMeasure] in
-/-- Multiplying by the cutoffs converges in `L^q(Ω)`, `q < ∞`: `ψₖ f → f`. -/
-private theorem tendsto_eLpNorm_boundaryCutoff_smul_sub {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] (hne : ((Omega : Set E)ᶜ).Nonempty) {q : ℝ≥0∞} (hq : q ≠ ∞) {f : E → F}
+/-- Multiplying by the cutoffs `ψₖ = ramp δₖ δₖ (dist(·, ∂Ω))`, `0 < δₖ → 0`, converges in
+`L^q(Ω)`, `q < ∞`: `ψₖ f → f`. -/
+private theorem tendsto_eLpNorm_ramp_infDist_smul_sub {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] (hne : ((Omega : Set E)ᶜ).Nonempty) {δ : ℕ → ℝ} (hδ0 : ∀ k, 0 < δ k)
+    (hδ : Tendsto δ atTop (𝓝 0)) {q : ℝ≥0∞} (hq : q ≠ ∞) {f : E → F}
     (hf : MemLp f q (mu.restrict Omega)) :
-    Tendsto (fun k => eLpNorm ((fun x => boundaryCutoff (Omega : Set E)ᶜ k x • f x) - f) q
-      (mu.restrict Omega)) atTop (𝓝 0) := by
+    Tendsto (fun k => eLpNorm ((fun x => ramp (δ k) (δ k) (infDist x (Omega : Set E)ᶜ) • f x) - f)
+      q (mu.restrict Omega)) atTop (𝓝 0) := by
   refine tendsto_eLpNorm_sub_of_ae_tendsto (l := (atTop : Filter ℕ)) hq
     (Eventually.of_forall fun k =>
-      ((lipschitzWith_boundaryCutoff _ k).continuous.aestronglyMeasurable).smul
+      ((continuous_ramp (δ k) (δ k)).comp (continuous_infDist_pt _)).aestronglyMeasurable.smul
         hf.aestronglyMeasurable) hf (C := 1) (Eventually.of_forall fun k =>
         Eventually.of_forall fun x => ?_) ?_
   · rw [ENNReal.coe_one, one_mul, ← ofReal_norm, ← ofReal_norm]
     refine ENNReal.ofReal_le_ofReal ?_
-    rw [show boundaryCutoff (Omega : Set E)ᶜ k x • f x - f x =
-      (boundaryCutoff (Omega : Set E)ᶜ k x - 1) • f x by rw [sub_smul, one_smul], norm_smul]
+    have h0 := ramp_nonneg (δ k) (δ k) (infDist x (Omega : Set E)ᶜ)
+    have h1 := ramp_le_one (δ k) (δ k) (infDist x (Omega : Set E)ᶜ)
+    generalize ramp (δ k) (δ k) (infDist x (Omega : Set E)ᶜ) = t at h0 h1 ⊢
+    rw [show t • f x - f x = (t - 1) • f x by rw [sub_smul, one_smul], norm_smul]
     refine mul_le_of_le_one_left (norm_nonneg _) ?_
-    have h := boundaryCutoff_mem_Icc (Omega : Set E)ᶜ k x
     rw [Real.norm_eq_abs, abs_le]
-    constructor <;> linarith [h.1, h.2]
+    constructor <;> linarith
   · filter_upwards [ae_restrict_mem Omega.isOpen.measurableSet] with x hx
-    have hd : 0 < infDist x (Omega : Set E)ᶜ :=
-      (Omega.isOpen.isClosed_compl.notMem_iff_infDist_pos hne).1 (fun h => h hx)
-    exact tendsto_const_nhds.congr' ((eventually_two_lt_mul_infDist hd).mono fun k hk => by
-      simp only [boundaryCutoff_eq_one hk.le, one_smul])
+    exact tendsto_const_nhds.congr' ((eventually_two_mul_lt hδ (infDist_compl_pos hne hx)).mono
+      fun k hk => by dsimp only; rw [ramp_eq_one (hδ0 k) (by linarith), one_smul])
 
 omit [mu.IsAddHaarMeasure] in
 /-- Under the pointwise Hardy bound `|f| ≤ C dist(·, ∂Ω) M` with `M ∈ L^q(Ω)`, `q < ∞`, the terms
-`f ∇ψₖ` of the derivatives of the cutoff products tend to `0` in `L^q(Ω)`: they are bounded by
-`2 C M`, since `‖∇ψₖ‖ ≤ 2 / dist(·, ∂Ω)`, and vanish eventually at each point of `Ω`. -/
-private theorem tendsto_eLpNorm_smul_fderiv_boundaryCutoff (hne : ((Omega : Set E)ᶜ).Nonempty)
-    {q : ℝ≥0∞} (hq : q ≠ ∞) {f : E → ℝ} {M : E → ℝ≥0∞} (hM : MemLp M q (mu.restrict Omega))
+`f ∇ψₖ` of the derivatives of the cutoff products, `ψₖ = ramp δₖ δₖ (dist(·, ∂Ω))` with
+`0 < δₖ → 0`, tend to `0` in `L^q(Ω)`: they are bounded by `2 C M`, since
+`‖∇ψₖ‖ ≤ 2 / dist(·, ∂Ω)`, and vanish eventually at each point of `Ω`. -/
+private theorem tendsto_eLpNorm_smul_gradient_ramp_infDist (hne : ((Omega : Set E)ᶜ).Nonempty)
+    {δ : ℕ → ℝ} (hδ0 : ∀ k, 0 < δ k) (hδ : Tendsto δ atTop (𝓝 0)) {q : ℝ≥0∞} (hq : q ≠ ∞)
+    {f : E → ℝ} {M : E → ℝ≥0∞} (hM : MemLp M q (mu.restrict Omega))
     (hf : AEStronglyMeasurable f (mu.restrict Omega)) {C : ℝ≥0}
     (hfM : ∀ᵐ x ∂mu.restrict Omega,
       ‖f x‖ₑ ≤ C * ENNReal.ofReal (infDist x (Omega : Set E)ᶜ) * M x) :
-    Tendsto (fun k => eLpNorm (fun x => f x • (InnerProductSpace.toDual ℝ E).symm
-      (fderiv ℝ (boundaryCutoff (Omega : Set E)ᶜ k) x)) q (mu.restrict Omega)) atTop (𝓝 0) := by
-  have hclosed : IsClosed ((Omega : Set E)ᶜ) := Omega.isOpen.isClosed_compl
+    Tendsto (fun k => eLpNorm (fun x => f x •
+      ∇ (fun y => ramp (δ k) (δ k) (infDist y (Omega : Set E)ᶜ)) x) q (mu.restrict Omega)) atTop
+      (𝓝 0) := by
   have h := tendsto_eLpNorm_sub_of_ae_tendsto (l := (atTop : Filter ℕ)) hq (g := 0)
-    (f := fun k x => f x • (InnerProductSpace.toDual ℝ E).symm
-      (fderiv ℝ (boundaryCutoff (Omega : Set E)ᶜ k) x))
+    (f := fun k x => f x • ∇ (fun y => ramp (δ k) (δ k) (infDist y (Omega : Set E)ᶜ)) x)
     (Eventually.of_forall fun k => hf.smul
       ((InnerProductSpace.toDual ℝ E).symm.continuous.comp_aestronglyMeasurable
         (measurable_fderiv ℝ _).aestronglyMeasurable)) hM (C := 2 * C)
     (Eventually.of_forall fun k => ?_) ?_
   · simpa only [sub_zero] using h
   · filter_upwards [hfM, ae_restrict_mem Omega.isOpen.measurableSet] with x hx hxΩ
-    have hd : 0 < infDist x (Omega : Set E)ᶜ :=
-      (hclosed.notMem_iff_infDist_pos hne).1 (fun h => h hxΩ)
-    have hψd : ‖(InnerProductSpace.toDual ℝ E).symm
-        (fderiv ℝ (boundaryCutoff (Omega : Set E)ᶜ k) x)‖ₑ ≤
-          ENNReal.ofReal (2 / infDist x (Omega : Set E)ᶜ) := by
-      rw [← ofReal_norm, LinearIsometryEquiv.norm_map]
-      exact ENNReal.ofReal_le_ofReal (norm_fderiv_boundaryCutoff_le k hd)
+    have hd := infDist_compl_pos hne hxΩ
+    have hψd : ‖∇ (fun y => ramp (δ k) (δ k) (infDist y (Omega : Set E)ᶜ)) x‖ₑ ≤
+        ENNReal.ofReal (2 / infDist x (Omega : Set E)ᶜ) := by
+      rw [← ofReal_norm, _root_.gradient, LinearIsometryEquiv.norm_map]
+      exact ENNReal.ofReal_le_ofReal (norm_fderiv_ramp_infDist_le (hδ0 k) hd)
     rw [Pi.zero_apply, sub_zero, eNorm_smul, eNorm_eq_self]
-    calc ‖f x‖ₑ * ‖(InnerProductSpace.toDual ℝ E).symm
-          (fderiv ℝ (boundaryCutoff (Omega : Set E)ᶜ k) x)‖ₑ
+    calc ‖f x‖ₑ * ‖∇ (fun y => ramp (δ k) (δ k) (infDist y (Omega : Set E)ᶜ)) x‖ₑ
         ≤ C * ENNReal.ofReal (infDist x (Omega : Set E)ᶜ) * M x *
             ENNReal.ofReal (2 / infDist x (Omega : Set E)ᶜ) := by gcongr
       _ = C * ENNReal.ofReal (infDist x (Omega : Set E)ᶜ * (2 / infDist x (Omega : Set E)ᶜ)) *
@@ -602,11 +529,10 @@ private theorem tendsto_eLpNorm_smul_fderiv_boundaryCutoff (hne : ((Omega : Set 
           rw [mul_div_cancel₀ _ hd.ne', ENNReal.ofReal_ofNat, ENNReal.coe_mul, ENNReal.coe_ofNat]
           ring
   · filter_upwards [ae_restrict_mem Omega.isOpen.measurableSet] with x hx
-    have hd : 0 < infDist x (Omega : Set E)ᶜ :=
-      (hclosed.notMem_iff_infDist_pos hne).1 (fun h => h hx)
-    exact tendsto_const_nhds.congr' ((eventually_two_lt_mul_infDist hd).mono fun k hk => by
-      simp only [Pi.zero_apply]
-      rw [fderiv_boundaryCutoff_eq_zero hk, map_zero, smul_zero])
+    exact tendsto_const_nhds.congr' ((eventually_two_mul_lt hδ (infDist_compl_pos hne hx)).mono
+      fun k hk => by
+        dsimp only [Pi.zero_apply]
+        rw [_root_.gradient, fderiv_ramp_infDist_eq_zero (hδ0 k) hk, map_zero, smul_zero])
 
 /-- **Gain of integrability up to the boundary for zero boundary values.** Let `Ω` be a bounded
 open subset of a nontrivial finite-dimensional real inner product space whose complement has
@@ -644,8 +570,7 @@ theorem W1p.exists_mem_w1p0Submodule_value_gradient_ae_eq_of_measureReal_ball_di
     exact ⟨W1p.ofExponentLE hqp v, W1p.ofExponentLE_mem_w1p0Submodule hqp hv,
       (W1p.coeFn_value_ofExponentLE hqp v).eventuallyEq,
       (W1p.coeFn_gradient_ofExponentLE hqp v).eventuallyEq⟩
-  have hne : ((Omega : Set E)ᶜ).Nonempty :=
-    nonempty_compl.2 fun h => NormedSpace.unbounded_univ ℝ E (h ▸ hb)
+  have hne : ((Omega : Set E)ᶜ).Nonempty := nonempty_compl_of_isBounded hb
   obtain ⟨D, hD⟩ := hb.exists_forall_infDist_compl_le
   obtain ⟨C, hMq, hH⟩ := W1p0.exists_memLp_maximalFunction_and_ae_enorm_value_le hb hθ hr₀
     hdens hq1 hq ⟨v, hv⟩ hvq
@@ -660,26 +585,26 @@ theorem W1p.exists_mem_w1p0Submodule_value_gradient_ae_eq_of_measureReal_ball_di
             ((Omega : Set E).indicator (W1p.gradient v)) x := by gcongr; exact hD x hxΩ
       _ = ↑(C * D.toNNReal) * ‖maximalFunction mu
             ((Omega : Set E).indicator (W1p.gradient v)) x‖ₑ := by
-          rw [eNorm_eq_self, ENNReal.coe_mul]
-          rfl
+          rw [eNorm_eq_self, ENNReal.coe_mul, ENNReal.ofReal]
   obtain ⟨w, hw1, hw2⟩ := W1p.exists_value_gradient_ae_eq_of_memLp v hval hvq
-  -- The cutoff products `ψₖ w ∈ W^{1,q}_0(Ω)` converge to `w` in `W^{1,q}(Ω)`.
-  choose u hu0 hu1 hu2 using W1p.exists_mem_w1p0Submodule_boundaryCutoff hq hb w
+  -- The cutoff products `ψₖ w ∈ W^{1,q}_0(Ω)`, `δₖ = 1 / (k + 1)`, converge to `w` in `W^{1,q}(Ω)`.
+  have hδ0 : ∀ k : ℕ, (0 : ℝ) < 1 / ((k : ℝ) + 1) := fun k => Nat.one_div_pos_of_nat
+  have hδ := tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)
+  choose u hu0 hu1 hu2 using fun k : ℕ =>
+    W1p.exists_mem_w1p0Submodule_ramp_infDist_mul hq hb w (hδ0 k)
   have htend : Tendsto u atTop (𝓝 w) := by
     rw [W1p.tendsto_iff_value_gradient, Lp.tendsto_Lp_iff_tendsto_eLpNorm',
       Lp.tendsto_Lp_iff_tendsto_eLpNorm']
-    refine ⟨(tendsto_eLpNorm_boundaryCutoff_smul_sub hne hq (Lp.memLp (W1p.value w))).congr'
+    refine ⟨(tendsto_eLpNorm_ramp_infDist_smul_sub hne hδ0 hδ hq (Lp.memLp (W1p.value w))).congr'
       (Eventually.of_forall fun k => eLpNorm_congr_ae ?_), ?_⟩
     · filter_upwards [hu1 k] with x hx
       simp only [Pi.sub_apply, hx, smul_eq_mul]
-    have hA := tendsto_eLpNorm_boundaryCutoff_smul_sub hne hq (Lp.memLp (W1p.gradient w))
-    have hB := tendsto_eLpNorm_smul_fderiv_boundaryCutoff hne hq hMq
+    have hA := tendsto_eLpNorm_ramp_infDist_smul_sub hne hδ0 hδ hq (Lp.memLp (W1p.gradient w))
+    have hB := tendsto_eLpNorm_smul_gradient_ramp_infDist hne hδ0 hδ hq hMq
       (Lp.aestronglyMeasurable (W1p.value w)) (C := C) (by
-        filter_upwards [hH, hw1] with x hx hx1
-        rw [hx1]
-        exact hx)
+        filter_upwards [hH, hw1] with x hx hx1 using hx1 ▸ hx)
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-      (by simpa using hA.add hB) (fun _ => zero_le) (fun k => ?_)
+      (by simpa only [add_zero] using hA.add hB) (fun _ => zero_le) (fun k => ?_)
     refine (le_of_eq (eLpNorm_congr_ae ?_)).trans (eLpNorm_add_le Fact.out)
     filter_upwards [hu2 k] with x hx
     simp only [Pi.sub_apply, Pi.add_apply, hx]
