@@ -43,6 +43,19 @@ section CommSemiring
 
 variable {R σ : Type*} [CommSemiring R]
 
+/-- Renaming variables by an equivalence carries the symmetric subalgebra onto the
+symmetric subalgebra in the new variables. -/
+theorem symmetricSubalgebra_map_renameEquiv (R : Type*) [CommSemiring R]
+    {σ τ : Type*} (e : σ ≃ τ) :
+    (symmetricSubalgebra σ R).map (renameEquiv R e).toAlgHom =
+      symmetricSubalgebra τ R := by
+  ext p
+  constructor
+  · rintro ⟨q, hq, rfl⟩
+    exact hq.rename e
+  · intro hp
+    exact ⟨rename e.symm p, hp.rename _, by simp⟩
+
 /-- Moving a distinguished variable into the coefficient ring turns full symmetry into
 symmetry in the remaining variables. -/
 theorem IsSymmetric.optionEquivRight {p : MvPolynomial (Option σ) R}

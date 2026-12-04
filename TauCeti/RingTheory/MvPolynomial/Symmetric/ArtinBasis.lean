@@ -46,39 +46,19 @@ private def firstVariableEquiv :
 
 private theorem map_firstVariable_adjoin :
     ((Algebra.adjoin (symmetricSubalgebra (Fin (n + 1)) R) {X 0}).restrictScalars R).map
-        (firstVariableEquiv R n).toAlgHom =
-      (symmetricSubalgebra (Fin n) R[X]).restrictScalars R := by
-  have hr : (symmetricSubalgebra (Fin (n + 1)) R).map
-      (renameEquiv R (finSuccEquiv n)).toAlgHom =
-      symmetricSubalgebra (Option (Fin n)) R := by
-    ext p
-    constructor
-    · rintro ⟨q, hq, rfl⟩
-      exact hq.rename (finSuccEquiv n)
-    · intro hp
-      refine ⟨rename (finSuccEquiv n).symm p, hp.rename _, ?_⟩
-      simp
-  rw [Algebra.restrictScalars_adjoin, Algebra.adjoin_union, Algebra.adjoin_eq]
-  -- Subalgebra.map composes through the two coordinate equivalences.
-  have he : (firstVariableEquiv R n).toAlgHom =
-      (optionEquivRight R (Fin n)).toAlgHom.comp
-        (renameEquiv R (finSuccEquiv n)).toAlgHom := rfl
-  rw [he, ← Subalgebra.map_map,
-    Algebra.map_sup, hr, AlgHom.map_adjoin_singleton]
-  simp only [AlgEquiv.coe_toAlgHom, renameEquiv_apply, rename_X, finSuccEquiv_zero]
-  rw [symmetricSubalgebra_sup_adjoin_X_none_eq_comap,
-    Subalgebra.map_comap_eq_self_of_surjective (AlgEquiv.surjective _) _]
+        (renameEquiv R (finSuccEquiv n)).toAlgHom =
+      symmetricSubalgebra (Option (Fin n)) R ⊔ Algebra.adjoin R {X none} := by
+  simp only [Algebra.restrictScalars_adjoin, Algebra.adjoin_union, Algebra.adjoin_eq,
+    Algebra.map_sup, symmetricSubalgebra_map_renameEquiv, AlgHom.map_adjoin_singleton,
+    AlgEquiv.coe_toAlgHom, renameEquiv_apply, rename_X, finSuccEquiv_zero]
 
 private def firstVariableAdjoinEquiv :
     Algebra.adjoin (symmetricSubalgebra (Fin (n + 1)) R)
         {(X 0 : MvPolynomial (Fin (n + 1)) R)} ≃ₐ[R]
       (symmetricSubalgebra (Fin n) R[X]).restrictScalars R :=
-  ((firstVariableEquiv R n).subalgebraMap _).trans
-    (Subalgebra.equivOfEq _ _ (map_firstVariable_adjoin R n))
-
-private theorem coe_firstVariableAdjoinEquiv (p) :
-    (firstVariableAdjoinEquiv R n p : MvPolynomial (Fin n) R[X]) =
-      firstVariableEquiv R n p := (rfl)
+  (((renameEquiv R (finSuccEquiv n)).subalgebraMap _).trans
+    (Subalgebra.equivOfEq _ _ (map_firstVariable_adjoin R n))).trans
+      (symmetricAdjoinEquiv R (Fin n))
 
 private def artinBasisStep {ι : Type*}
     (b : Basis ι (symmetricSubalgebra (Fin n) R[X]) (MvPolynomial (Fin n) R[X])) :
@@ -97,12 +77,17 @@ private def artinBasisStep {ι : Type*}
         -- The additive equivalence wraps the ambient inverse; scalar actions are inclusions.
         change (firstVariableEquiv R n).symm ((a : MvPolynomial (Fin n) R[X]) * p) =
           (e.symm a : MvPolynomial (Fin (n + 1)) R) * (firstVariableEquiv R n).symm p
-        apply (firstVariableEquiv R n).injective
-        simp only [map_mul, AlgEquiv.apply_symm_apply]
-        rw [← coe_firstVariableAdjoinEquiv]
-        exact congrArg (fun q : (symmetricSubalgebra (Fin n) R[X]).restrictScalars R =>
-          (q : MvPolynomial (Fin n) R[X]) * p)
-          ((firstVariableAdjoinEquiv R n).apply_symm_apply a).symm }
+        have ha : (e.symm a : MvPolynomial (Fin (n + 1)) R) =
+            (firstVariableEquiv R n).symm (a : MvPolynomial (Fin n) R[X]) := by
+          -- Align the restricted-scalar subtype with the domain of the algebra equivalence.
+          change ((firstVariableAdjoinEquiv R n).symm a : MvPolynomial (Fin (n + 1)) R) = _
+          unfold firstVariableAdjoinEquiv
+          erw [AlgEquiv.symm_trans_apply, AlgEquiv.symm_trans_apply,
+            AlgEquiv.subalgebraMap_symm_apply_coe]
+          simp only [Subalgebra.equivOfEq_symm, Subalgebra.equivOfEq_apply]
+          erw [coe_symmetricAdjoinEquiv_symm_apply]
+          simp [firstVariableEquiv, AlgEquiv.symm_trans_apply]
+        rw [ha, map_mul] }
   exact ((symmetricVariablePowerBasis R (0 : Fin (n + 1))).basis.smulTower
     (b.mapₛₗ f)).reindex
       (Equiv.prodCongr (finCongr (symmetricVariablePowerBasis_dim (0 : Fin (n + 1))))
@@ -121,6 +106,16 @@ abbrev ArtinExponent (n : ℕ) := (i : Fin n) → Fin (n - i.val)
 private def artinExponentSuccEquiv : Fin (n + 1) × ArtinExponent n ≃ ArtinExponent (n + 1) :=
   (Equiv.prodCongr (Equiv.refl _) (Equiv.piCongrRight fun i =>
     finCongr (by simp))).trans (Fin.consEquiv fun i : Fin (n + 1) => Fin (n + 1 - i.val))
+
+private theorem artinExponentSuccEquiv_symm_apply (a : ArtinExponent (n + 1)) :
+    (artinExponentSuccEquiv n).symm a =
+      (a 0, fun i => Fin.cast (by simp) (a i.succ)) := by
+  unfold artinExponentSuccEquiv
+  erw [Equiv.symm_trans_apply]
+  erw [Fin.consEquiv_symm_apply]
+  ext
+  · rfl
+  · simp [Equiv.piCongrRight_symm_apply, Fin.tail]
 
 /-- The number of bounded Artin exponent tuples is `n!`. -/
 theorem card_artinExponent : Fintype.card (ArtinExponent n) = n.factorial := by
@@ -157,22 +152,52 @@ def artinMonomialBasis : (n : ℕ) → (R : Type*) → [CommRing R] →
   | succ n ih =>
     simp only [artinMonomialBasis, Basis.reindex_apply]
     rw [artinBasisStep_apply, ih, Fin.prod_univ_succ]
-    have h₀ : ((artinExponentSuccEquiv n).symm a).1 = a 0 := rfl
-    have hs (i : Fin n) : (((artinExponentSuccEquiv n).symm a).2 i : ℕ) =
-        (a i.succ : ℕ) := rfl
-    simp [h₀, hs, firstVariableEquiv, map_prod, map_pow]
+    simp [artinExponentSuccEquiv_symm_apply, firstVariableEquiv, map_prod, map_pow]
+
+/-- Transport the Artin monomial basis along a chosen enumeration of the variables. -/
+def artinMonomialBasisOfEquiv {σ : Type*} (e : Fin n ≃ σ) :
+    Basis (ArtinExponent n) (symmetricSubalgebra σ R) (MvPolynomial σ R) := by
+  let eS := (renameSymmetricSubalgebra (R := R) e).toRingEquiv
+  letI := RingHomInvPair.of_ringEquiv eS
+  letI := RingHomInvPair.of_ringEquiv_symm eS
+  let f : MvPolynomial (Fin n) R ≃ₛₗ[
+      (eS : symmetricSubalgebra (Fin n) R →+* symmetricSubalgebra σ R)] MvPolynomial σ R :=
+    { (renameEquiv R e).toAddEquiv with
+      map_smul' a p := by
+        -- Scalar multiplication by a subalgebra element is ambient multiplication.
+        change rename e ((a : MvPolynomial (Fin n) R) * p) =
+          (eS a : MvPolynomial σ R) * rename e p
+        simp [eS] }
+  exact (artinMonomialBasis n R).mapₛₗ f
+
+/-- The transported basis has the Artin monomials in the enumerated variables. -/
+@[simp] theorem artinMonomialBasisOfEquiv_apply {σ : Type*} (e : Fin n ≃ σ)
+    (a : ArtinExponent n) :
+    artinMonomialBasisOfEquiv R n e a = ∏ i : Fin n, X (e i) ^ (a i : ℕ) := by
+  let eS := (renameSymmetricSubalgebra (R := R) e).toRingEquiv
+  let := RingHomInvPair.of_ringEquiv eS
+  let := RingHomInvPair.of_ringEquiv_symm eS
+  unfold artinMonomialBasisOfEquiv
+  rw [Basis.mapₛₗ_apply]
+  -- The transported linear equivalence has exactly the ambient renaming as its function.
+  change rename e (artinMonomialBasis n R a) = _
+  simp [map_prod, map_pow]
+
+variable (σ : Type*) [Finite σ]
 
 /-- Polynomials form a free module over symmetric polynomials. -/
-instance : Module.Free (symmetricSubalgebra (Fin n) R) (MvPolynomial (Fin n) R) :=
-  .of_basis (artinMonomialBasis n R)
+instance : Module.Free (symmetricSubalgebra σ R) (MvPolynomial σ R) :=
+  .of_basis (artinMonomialBasisOfEquiv R _ (Finite.equivFin σ).symm)
 
 /-- Polynomials are finite over symmetric polynomials. -/
-instance : Module.Finite (symmetricSubalgebra (Fin n) R) (MvPolynomial (Fin n) R) :=
-  Module.Finite.of_basis (artinMonomialBasis n R)
+instance : Module.Finite (symmetricSubalgebra σ R) (MvPolynomial σ R) :=
+  Module.Finite.of_basis (artinMonomialBasisOfEquiv R _ (Finite.equivFin σ).symm)
 
-/-- Over a nonzero ring the polynomial ring has rank `n!` over its symmetric subalgebra. -/
-@[simp] theorem finrank_symmetricSubalgebra [Nontrivial R] :
-    Module.finrank (symmetricSubalgebra (Fin n) R) (MvPolynomial (Fin n) R) = n.factorial := by
-  rw [Module.finrank_eq_card_basis (artinMonomialBasis n R), card_artinExponent]
+/-- Over a nonzero ring, the rank over symmetric polynomials is the factorial of the
+number of variables. -/
+@[simp] theorem finrank_symmetricSubalgebra_mvPolynomial [Nontrivial R] :
+    Module.finrank (symmetricSubalgebra σ R) (MvPolynomial σ R) = (Nat.card σ).factorial := by
+  rw [Module.finrank_eq_card_basis
+    (artinMonomialBasisOfEquiv R _ (Finite.equivFin σ).symm), card_artinExponent]
 
 end TauCeti
