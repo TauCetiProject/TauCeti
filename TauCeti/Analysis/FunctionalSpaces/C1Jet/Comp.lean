@@ -8,8 +8,6 @@ module
 public import TauCeti.Analysis.FunctionalSpaces.C1Jet.Basic
 
 import Mathlib.Analysis.Calculus.FDeriv.Comp
-import TauCeti.Analysis.Calculus.ParametricIntegral.Segment
-import TauCeti.MeasureTheory.Constructions.UnitInterval
 
 /-!
 # Pullbacks of C¹ jets
@@ -32,8 +30,7 @@ public section
 
 noncomputable section
 
-open AffineMap MeasureTheory Set
-open scoped unitInterval
+open Set
 
 namespace TauCeti.C1Jet
 
@@ -44,51 +41,25 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedSpace 𝕜 V]
   [SMulCommClass ℝ 𝕜 V] [CompleteSpace V]
 
-private theorem comp_sub_eq_integral (j : C1Jet 𝕜 J V) (Φ : C1Jet ℝ K F)
-    (hK : Convex ℝ K) (hJ : Convex ℝ J) (hΦ : ∀ x : K, Φ.value x ∈ J)
-    (x y : K) (h : segment ℝ (x : E) y ⊆ K) :
-    j.value ⟨Φ.value y, hΦ y⟩ - j.value ⟨Φ.value x, hΦ x⟩ =
-      ∫ t : I, (j.deriv ⟨Φ.value ⟨lineMap (x : E) y (t : ℝ),
-        h (lineMap_mem_segment ℝ _ _ t.property)⟩, hΦ _⟩).comp
-          (Φ.deriv ⟨lineMap (x : E) y (t : ℝ),
-            h (lineMap_mem_segment ℝ _ _ t.property)⟩) ((y : E) - x) := by
-  classical
-  let φ : E → F := Function.extend Subtype.val Φ.value 0
-  let g : F → V := Function.extend Subtype.val j.value 0
-  let D₀ : C(K, E →L[ℝ] V) :=
-    ⟨fun z => (j.deriv ⟨Φ.value z, hΦ z⟩).comp (Φ.deriv z), by fun_prop⟩
-  let D : E → E →L[ℝ] V := Function.extend Subtype.val D₀ 0
-  have hφ (z : K) : φ z = Φ.value z := Subtype.val_injective.extend_apply _ _ _
-  have hg (z : J) : g z = j.value z := Subtype.val_injective.extend_apply _ _ _
-  have hD (z : K) : D z = D₀ z := Subtype.val_injective.extend_apply _ _ _
-  have hmaps : MapsTo φ K J := fun z hz => hφ ⟨z, hz⟩ ▸ hΦ ⟨z, hz⟩
-  have hderiv (z : K) : HasFDerivWithinAt (g ∘ φ) (D z) K z := by
-    rw [hD]
-    have hj : HasFDerivWithinAt g (j.deriv ⟨Φ.value z, hΦ z⟩) J (φ z) := by
-      convert j.hasFDerivWithinAt hJ hg ⟨Φ.value z, hΦ z⟩ using 1
-      exact hφ z
-    exact hj.comp (z : E) (Φ.hasFDerivWithinAt hK hφ z) hmaps
-  have hDc : ContinuousOn D K := by
-    rw [continuousOn_iff_continuous_domRestrict]
-    exact D₀.continuous.congr fun z => (hD z).symm
-  have hftc := ((convex_segment (x : E) y).starConvex (left_mem_segment ℝ _ _))
-    |>.sub_eq_intervalIntegral_lineMap_apply (hDc.mono h)
-      (fun z hz => (hderiv ⟨z, h hz⟩).mono h) (right_mem_segment ℝ _ _)
-  rw [intervalIntegral_eq_integral_unitInterval] at hftc
-  rw [Function.comp_apply, Function.comp_apply, hφ y, hφ x,
-    hg ⟨Φ.value y, hΦ y⟩, hg ⟨Φ.value x, hΦ x⟩] at hftc
-  rw [hftc]
-  exact integral_congr_ae (.of_forall fun t =>
-    congrArg (fun L : E →L[ℝ] V => L ((y : E) - x))
-      (hD ⟨lineMap (x : E) y (t : ℝ), h (lineMap_mem_segment ℝ _ _ t.property)⟩))
-
 /-- Composition of jets, with value `j ∘ Φ` and derivative `(Dj ∘ Φ) DΦ`.
 The chain rule uses derivatives within the convex sets and applies at boundary points too. -/
 def comp (j : C1Jet 𝕜 J V) (Φ : C1Jet ℝ K F) (hK : Convex ℝ K) (hJ : Convex ℝ J)
-    (hΦ : ∀ x : K, Φ.value x ∈ J) : C1Jet 𝕜 K V :=
-  mk ⟨fun x => j.value ⟨Φ.value x, hΦ x⟩, by fun_prop⟩
+    (hΦ : ∀ x : K, Φ.value x ∈ J) : C1Jet 𝕜 K V := by
+  classical
+  let φ : E → F := Function.extend Subtype.val Φ.value 0
+  let g : F → V := Function.extend Subtype.val j.value 0
+  have hφ (z : K) : φ z = Φ.value z := Subtype.val_injective.extend_apply _ _ _
+  have hg (z : J) : g z = j.value z := Subtype.val_injective.extend_apply _ _ _
+  refine ofHasFDerivWithinAt ⟨fun x => j.value ⟨Φ.value x, hΦ x⟩, by fun_prop⟩
     ⟨fun x => (j.deriv ⟨Φ.value x, hΦ x⟩).comp (Φ.deriv x), by fun_prop⟩
-    (comp_sub_eq_integral j Φ hK hJ hΦ)
+    (g := g ∘ φ) (fun x => by
+      rw [Function.comp_apply, hφ x]
+      exact hg ⟨Φ.value x, hΦ x⟩) fun z => ?_
+  have hj : HasFDerivWithinAt g (j.deriv ⟨Φ.value z, hΦ z⟩) J (φ z) := by
+    convert j.hasFDerivWithinAt hJ hg ⟨Φ.value z, hΦ z⟩ using 1
+    exact hφ z
+  exact hj.comp (z : E) (Φ.hasFDerivWithinAt hK hφ z)
+    (fun z hz => hφ ⟨z, hz⟩ ▸ hΦ ⟨z, hz⟩)
 
 @[simp]
 theorem value_comp_apply (j : C1Jet 𝕜 J V) (Φ : C1Jet ℝ K F) (hK : Convex ℝ K)
@@ -147,6 +118,27 @@ theorem compCLM_apply (Φ : C1Jet ℝ K F) (hK : Convex ℝ K) (hJ : Convex ℝ 
     (hΦ : ∀ x : K, Φ.value x ∈ J) (j : C1Jet 𝕜 J V) :
     compCLM 𝕜 V Φ hK hJ hΦ j = j.comp Φ hK hJ hΦ :=
   (rfl)
+
+/-- Pullback preserves addition of jets. -/
+@[simp]
+theorem add_comp (j k : C1Jet 𝕜 J V) (Φ : C1Jet ℝ K F) (hK : Convex ℝ K)
+    (hJ : Convex ℝ J) (hΦ : ∀ x : K, Φ.value x ∈ J) :
+    (j + k).comp Φ hK hJ hΦ = j.comp Φ hK hJ hΦ + k.comp Φ hK hJ hΦ := by
+  simpa only [compCLM_apply] using (compCLM 𝕜 V Φ hK hJ hΦ).map_add j k
+
+/-- Pullback preserves scalar multiplication of jets. -/
+@[simp]
+theorem smul_comp (c : 𝕜) (j : C1Jet 𝕜 J V) (Φ : C1Jet ℝ K F) (hK : Convex ℝ K)
+    (hJ : Convex ℝ J) (hΦ : ∀ x : K, Φ.value x ∈ J) :
+    (c • j).comp Φ hK hJ hΦ = c • j.comp Φ hK hJ hΦ := by
+  simpa only [compCLM_apply] using (compCLM 𝕜 V Φ hK hJ hΦ).map_smul c j
+
+/-- Pullback of the zero jet is zero. -/
+@[simp]
+theorem zero_comp (Φ : C1Jet ℝ K F) (hK : Convex ℝ K) (hJ : Convex ℝ J)
+    (hΦ : ∀ x : K, Φ.value x ∈ J) :
+    (0 : C1Jet 𝕜 J V).comp Φ hK hJ hΦ = 0 := by
+  simpa only [compCLM_apply] using (compCLM 𝕜 V Φ hK hJ hΦ).map_zero
 
 /-- The pullback operator has norm at most `max 1 ‖DΦ‖`. -/
 theorem norm_compCLM_le (Φ : C1Jet ℝ K F) (hK : Convex ℝ K) (hJ : Convex ℝ J)
