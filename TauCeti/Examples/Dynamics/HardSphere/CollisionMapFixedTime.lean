@@ -21,11 +21,12 @@ coordinate order `(a₁, a₂, u₁, u₂)`, its rows are `(−1, 0, 0, 0)`, `(0
 with the time held fixed has determinant `1`
 (`TauCeti.Examples.HardSphere.det_fderiv_twoBodyMap_headOn`).
 
-**The time must be fixed.** In dimension one with `ε = 1`, on `{a > 1, u < 0}` the collision time
+**The time must be fixed.** In dimension one with `ε = 1`, for `u < 0` the collision time
 is `τ = (1 − a)/u` and the contact point is `1`
-(`TauCeti.Examples.HardSphere.collisionTime_real`). Where `τ < s` the fixed-time map is
-`B_s(a, u) = (2 − a − s u, −u)` (`TauCeti.Examples.HardSphere.twoBodyMap_real`), with
-determinant `1`. The variable-time map `(a, u) ↦ B_{τ(a, u) + 7/10}(a, u) = (1 − (7/10) u, −u)`
+(`TauCeti.Examples.HardSphere.collisionTime_real`). For `a > 0` (the physical states have
+`a > 1`) and `τ < s`, the fixed-time map is `B_s(a, u) = (2 − a − s u, −u)`
+(`TauCeti.Examples.HardSphere.twoBodyMap_real`), with determinant `1`. On `{a > 0, u < 0}` the
+variable-time map `(a, u) ↦ B_{τ(a, u) + 7/10}(a, u) = (1 − (7/10) u, −u)`
 (`TauCeti.Examples.HardSphere.twoBodyMap_collisionTime_add_real`) has derivative of determinant `0`
 (`TauCeti.Examples.HardSphere.det_fderiv_twoBodyMap_collisionTime_add_real`).
 -/
@@ -119,9 +120,9 @@ theorem collisionMap_real {a u : ℝ} (hu : u < 0) :
   field_simp
   ring
 
-/-- In dimension one with `ε = 1`, the states `a > 1`, `u < 0` with `(1 − a)/u < s` collide
-strictly before time `s`. -/
-theorem mem_collidesBefore_real {a u s : ℝ} (ha : 1 < a) (hu : u < 0) (hs : (1 - a) / u < s) :
+/-- In dimension one with `ε = 1`, the states `a > 0`, `u < 0` with `(1 − a)/u < s` collide
+strictly before time `s`; the physical states are those with `a > 1`. -/
+theorem mem_collidesBefore_real {a u s : ℝ} (ha : 0 < a) (hu : u < 0) (hs : (1 - a) / u < s) :
     ((a, u) : ℝ × ℝ) ∈ collidesBefore 1 s := by
   refine mem_collidesBefore.2 ⟨?_, ?_, ?_⟩
   · rw [inner_real]
@@ -130,18 +131,18 @@ theorem mem_collidesBefore_real {a u s : ℝ} (ha : 1 < a) (hu : u < 0) (hs : (1
     nlinarith
   · rwa [(collisionTime_real hu).2]
 
-/-- **Check: the fixed-time map in dimension one.** For `ε = 1`, `a > 1`, `u < 0` and
+/-- **Check: the fixed-time map in dimension one.** For `ε = 1`, `a > 0`, `u < 0` and
 `(1 − a)/u < s`, `B_s(a, u) = (2 − a − s u, −u)`. -/
-theorem twoBodyMap_real {a u s : ℝ} (ha : 1 < a) (hu : u < 0) (hs : (1 - a) / u < s) :
+theorem twoBodyMap_real {a u s : ℝ} (ha : 0 < a) (hu : u < 0) (hs : (1 - a) / u < s) :
     twoBodyMap 1 s a u = (2 - a - s * u, -u) := by
   rw [twoBodyMap_eq_collisionMap (hasCollisionBy_of_mem_collidesBefore
     (mem_collidesBefore_real ha hu hs)), collisionMap_real hu]
   simp only [smul_eq_mul, Prod.mk.injEq, and_true]
   ring
 
-/-- **Check: the variable-time map in dimension one.** For `ε = 1`, `a > 1` and `u < 0`,
+/-- **Check: the variable-time map in dimension one.** For `ε = 1`, `a > 0` and `u < 0`,
 `B_{τ(a, u) + 7/10}(a, u) = (1 − (7/10) u, −u)`. -/
-theorem twoBodyMap_collisionTime_add_real {a u : ℝ} (ha : 1 < a) (hu : u < 0) :
+theorem twoBodyMap_collisionTime_add_real {a u : ℝ} (ha : 0 < a) (hu : u < 0) :
     twoBodyMap 1 (collisionTime 1 a u + 7 / 10) a u = (1 - 7 / 10 * u, -u) := by
   have hu0 : u ≠ 0 := hu.ne
   rw [(collisionTime_real hu).2, twoBodyMap_real ha hu (by linarith)]
@@ -149,13 +150,13 @@ theorem twoBodyMap_collisionTime_add_real {a u : ℝ} (ha : 1 < a) (hu : u < 0) 
   field_simp
   ring
 
-/-- **Check: the time must be fixed.** For `ε = 1`, `a > 1` and `u < 0`, the variable-time map
+/-- **Check: the time must be fixed.** For `ε = 1`, `a > 0` and `u < 0`, the variable-time map
 `(a, u) ↦ B_{τ(a, u) + 7/10}(a, u)` has derivative of determinant `0`. -/
-theorem det_fderiv_twoBodyMap_collisionTime_add_real {p : ℝ × ℝ} (ha : 1 < p.1) (hu : p.2 < 0) :
+theorem det_fderiv_twoBodyMap_collisionTime_add_real {p : ℝ × ℝ} (ha : 0 < p.1) (hu : p.2 < 0) :
     LinearMap.det (fderiv ℝ (fun z : ℝ × ℝ ↦
         twoBodyMap 1 (collisionTime 1 z.1 z.2 + 7 / 10) z.1 z.2) p :
       (ℝ × ℝ) →ₗ[ℝ] (ℝ × ℝ)) = 0 := by
-  have hU : IsOpen {z : ℝ × ℝ | 1 < z.1 ∧ z.2 < 0} :=
+  have hU : IsOpen {z : ℝ × ℝ | 0 < z.1 ∧ z.2 < 0} :=
     (isOpen_lt continuous_const continuous_fst).inter (isOpen_lt continuous_snd continuous_const)
   let L : (ℝ × ℝ) →L[ℝ] (ℝ × ℝ) :=
     (-(7 / 10 : ℝ) • ContinuousLinearMap.snd ℝ ℝ ℝ).prod (-ContinuousLinearMap.snd ℝ ℝ ℝ)
