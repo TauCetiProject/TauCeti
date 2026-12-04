@@ -59,7 +59,10 @@ For bounded operators between finite-dimensional spaces the same block matrix is
 * `LinearPMap.hasCore_hermitianDilation`: cores of `T` and of `T†` give a core of `D_T`.
 * `ContinuousLinearMap.withLpProdMap_id_neg_mul_self`,
   `ContinuousLinearMap.isSelfAdjoint_withLpProdMap_id_neg`: the grading `Γ = 1 ⊕ -1` of `E ⊕ F` is
-  a self-adjoint involution.
+  a self-adjoint involution;
+  `ContinuousLinearMap.eigenspace_withLpProdMap_id_neg_one`,
+  `ContinuousLinearMap.eigenspace_withLpProdMap_id_neg_neg_one`: its `±1`-eigenspaces are the
+  summands `E` and `F`.
 * `LinearPMap.withLpProdMap_id_neg_mem_graph_hermitianDilation`: `D_T` anticommutes with the
   grading `Γ = 1 ⊕ -1`, so it exchanges the even summand `E` and the odd summand `F`;
   `LinearPMap.eq_neg_of_inner_withLpProdMap_id_neg_ne_zero`: so `Γ` only connects eigenvectors of
@@ -385,6 +388,40 @@ theorem _root_.ContinuousLinearMap.isSelfAdjoint_withLpProdMap_id_neg :
   (ContinuousLinearMap.isSelfAdjoint_withLpProdMap_iff _ _).2
     ⟨IsSelfAdjoint.one _, (IsSelfAdjoint.one _).neg⟩
 
+omit [CompleteSpace E] [CompleteSpace F] in
+/-- The `1`-eigenspace of the grading `Γ = 1 ⊕ -1` of `E ⊕ F` is the even summand `E`. -/
+theorem _root_.ContinuousLinearMap.eigenspace_withLpProdMap_id_neg_one :
+    Module.End.eigenspace ((ContinuousLinearMap.id 𝕜 E).withLpProdMap 2
+        (-ContinuousLinearMap.id 𝕜 F) : Module.End 𝕜 (WithLp 2 (E × F))) 1 =
+      LinearMap.range (WithLp.inlL2 𝕜 E F : E →ₗ[𝕜] WithLp 2 (E × F)) := by
+  have := HasUniqueDiv.of_isTorsionFree 𝕜 F
+  ext u
+  simp only [Module.End.mem_eigenspace_iff, LinearMap.mem_range]
+  constructor
+  · intro hΓ
+    -- The grading negates the second component, which is therefore `0`.
+    have hsnd : u.snd = 0 := self_eq_neg.1 (by simpa using (congrArg WithLp.snd hΓ).symm)
+    exact ⟨u.fst, WithLp.ofLp_injective 2 (Prod.ext (by simp) (by simp [hsnd]))⟩
+  · rintro ⟨x, rfl⟩
+    exact WithLp.ofLp_injective 2 (Prod.ext (by simp) (by simp))
+
+omit [CompleteSpace E] [CompleteSpace F] in
+/-- The `-1`-eigenspace of the grading `Γ = 1 ⊕ -1` of `E ⊕ F` is the odd summand `F`. -/
+theorem _root_.ContinuousLinearMap.eigenspace_withLpProdMap_id_neg_neg_one :
+    Module.End.eigenspace ((ContinuousLinearMap.id 𝕜 E).withLpProdMap 2
+        (-ContinuousLinearMap.id 𝕜 F) : Module.End 𝕜 (WithLp 2 (E × F))) (-1) =
+      LinearMap.range (WithLp.inrL2 𝕜 E F : F →ₗ[𝕜] WithLp 2 (E × F)) := by
+  have := HasUniqueDiv.of_isTorsionFree 𝕜 E
+  ext u
+  simp only [Module.End.mem_eigenspace_iff, LinearMap.mem_range]
+  constructor
+  · intro hΓ
+    -- The grading fixes the first component, which is therefore `0`.
+    have hfst : u.fst = 0 := self_eq_neg.1 (by simpa using congrArg WithLp.fst hΓ)
+    exact ⟨u.snd, WithLp.ofLp_injective 2 (Prod.ext (by simp [hfst]) (by simp))⟩
+  · rintro ⟨y, rfl⟩
+    exact WithLp.ofLp_injective 2 (Prod.ext (by simp) (by simp))
+
 omit [CompleteSpace F] in
 /-- **The Hermitian dilation is odd.** `D_T` anticommutes with the grading `Γ = 1 ⊕ -1` of
 `E ⊕ F`, `Γ (x, y) = (x, -y)`: if `D_T u = w` then `D_T (Γ u) = -Γ w`. So `D_T` maps the even
@@ -432,22 +469,12 @@ theorem finrank_ker_hermitianDilation_inf_eigenspace_one :
         ((ContinuousLinearMap.id 𝕜 E).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 F) :
           Module.End 𝕜 (WithLp 2 (E × F))) 1) =
       Module.finrank 𝕜 T.ker := by
-  have := HasUniqueDiv.of_isTorsionFree 𝕜 F
-  have hmap : T.ker.map (WithLp.inlL2 𝕜 E F : E →ₗ[𝕜] WithLp 2 (E × F)) =
-      T.hermitianDilation.ker ⊓ Module.End.eigenspace
-        ((ContinuousLinearMap.id 𝕜 E).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 F) :
-          Module.End 𝕜 (WithLp 2 (E × F))) 1 := by
-    ext u
-    simp only [Submodule.mem_map, Submodule.mem_inf, mem_ker_hermitianDilation,
-      Module.End.mem_eigenspace_iff]
-    constructor
-    · rintro ⟨x, hx, rfl⟩
-      exact ⟨⟨by simpa using hx, by simp⟩, WithLp.ofLp_injective 2 (Prod.ext (by simp) (by simp))⟩
-    · rintro ⟨⟨hx, -⟩, hΓ⟩
-      -- The grading negates the second component, which is therefore `0`.
-      have hsnd : u.snd = 0 := self_eq_neg.1 (by simpa using (congrArg WithLp.snd hΓ).symm)
-      exact ⟨u.fst, hx, WithLp.ofLp_injective 2 (Prod.ext (by simp) (by simp [hsnd]))⟩
-  rw [← hmap]
+  have hcomap : T.hermitianDilation.ker.comap (WithLp.inlL2 𝕜 E F : E →ₗ[𝕜] WithLp 2 (E × F)) =
+      T.ker := by
+    ext x
+    simp [mem_ker_hermitianDilation]
+  rw [ContinuousLinearMap.eigenspace_withLpProdMap_id_neg_one, inf_comm,
+    ← Submodule.map_comap_eq, hcomap]
   exact (Submodule.equivMapOfInjective _
     (fun x y h ↦ by simpa using congrArg WithLp.fst h) _).finrank_eq.symm
 
@@ -459,22 +486,12 @@ theorem finrank_ker_hermitianDilation_inf_eigenspace_neg_one :
         ((ContinuousLinearMap.id 𝕜 E).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 F) :
           Module.End 𝕜 (WithLp 2 (E × F))) (-1)) =
       Module.finrank 𝕜 T†.ker := by
-  have := HasUniqueDiv.of_isTorsionFree 𝕜 E
-  have hmap : T†.ker.map (WithLp.inrL2 𝕜 E F : F →ₗ[𝕜] WithLp 2 (E × F)) =
-      T.hermitianDilation.ker ⊓ Module.End.eigenspace
-        ((ContinuousLinearMap.id 𝕜 E).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 F) :
-          Module.End 𝕜 (WithLp 2 (E × F))) (-1) := by
-    ext u
-    simp only [Submodule.mem_map, Submodule.mem_inf, mem_ker_hermitianDilation,
-      Module.End.mem_eigenspace_iff]
-    constructor
-    · rintro ⟨y, hy, rfl⟩
-      exact ⟨⟨by simp, by simpa using hy⟩, WithLp.ofLp_injective 2 (Prod.ext (by simp) (by simp))⟩
-    · rintro ⟨⟨-, hy⟩, hΓ⟩
-      -- The grading fixes the first component, which is therefore `0`.
-      have hfst : u.fst = 0 := self_eq_neg.1 (by simpa using congrArg WithLp.fst hΓ)
-      exact ⟨u.snd, hy, WithLp.ofLp_injective 2 (Prod.ext (by simp [hfst]) (by simp))⟩
-  rw [← hmap]
+  have hcomap : T.hermitianDilation.ker.comap (WithLp.inrL2 𝕜 E F : F →ₗ[𝕜] WithLp 2 (E × F)) =
+      T†.ker := by
+    ext y
+    simp [mem_ker_hermitianDilation]
+  rw [ContinuousLinearMap.eigenspace_withLpProdMap_id_neg_neg_one, inf_comm,
+    ← Submodule.map_comap_eq, hcomap]
   exact (Submodule.equivMapOfInjective _
     (fun x y h ↦ by simpa using congrArg WithLp.snd h) _).finrank_eq.symm
 
