@@ -17,8 +17,8 @@ import Mathlib.Analysis.InnerProductSpace.Harmonic.Constructions
 import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
-import TauCeti.Analysis.Calculus.IteratedFDeriv.Basis
-import TauCeti.Analysis.Calculus.IteratedFDeriv.BasisLp
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Basis.Basic
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Basis.Lp
 import TauCeti.Analysis.Sobolev.BesselPotential.Embedding
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 import TauCeti.MeasureTheory.Function.Lp.FiniteDimensional

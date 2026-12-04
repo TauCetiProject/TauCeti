@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Calculus.IteratedFDeriv.Basis
+public import TauCeti.Analysis.Calculus.IteratedFDeriv.Basis.Basic
 public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import Mathlib.Analysis.Calculus.ContDiff.Operations
@@ -15,7 +15,7 @@ import Mathlib.MeasureTheory.Function.LpSpace.Basic
 # `Lᵖ` norms of the iterated derivatives of a map and of its coordinates
 
 These are the `Lᵖ` forms of the pointwise bounds of
-`TauCeti.Analysis.Calculus.IteratedFDeriv.Basis`, against any measure.
+`TauCeti.Analysis.Calculus.IteratedFDeriv.Basis.Basic`, against any measure.
 
 * A coordinate of a `C^N` map `g : E → PiLp q β` has `Lᵖ` derivatives of order `n ≤ N` when `g`
   does, with `Lᵖ` norms at most those of `g` (`PiLp.memLp_iteratedFDeriv_apply`,

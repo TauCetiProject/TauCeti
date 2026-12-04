@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Vortex.FramedGauge.RealChart
 public import TauCeti.Analysis.Sobolev.Semiclassical.Basic
-import TauCeti.Analysis.Calculus.IteratedFDeriv.BasisLp
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Basis.Lp
 import TauCeti.Analysis.Sobolev.BesselPotential.NormEquivalence.Real
 import TauCeti.Analysis.Sobolev.Wkp.Classical
 
