@@ -11,7 +11,6 @@ public import TauCeti.Analysis.PDE.SeibergWitten.FlatLimit
 public import TauCeti.Analysis.PDE.SeibergWitten.FlatWeitzenbock
 import TauCeti.Analysis.Calculus.DifferentialForm.Basic
 import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
-import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.ClosedForm
 
