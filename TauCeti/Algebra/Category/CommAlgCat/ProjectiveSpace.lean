@@ -11,28 +11,33 @@ public import Mathlib.Data.Fin.Tuple.Basic
 public import Mathlib.RingTheory.LocalRing.Defs
 import Mathlib.RingTheory.Ideal.Maximal
 import Mathlib.RingTheory.Ideal.Quotient.Operations
-import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 import Mathlib.Tactic.Ring
 import TauCeti.LinearAlgebra.Unimodular
 
 /-!
 # Projective space as a functor on commutative algebras
 
-For a commutative ring `R` and an index type `ι`, `CommAlgCat.projSpace R ι` sends a commutative
-`R`-algebra `A` to unimodular tuples `v : ι → A` (those whose entries generate `⊤`) modulo `Aˣ`.
-When `(j : R) - i` is a unit for distinct `i, j : Fin (d + 1)`, `projSpace.lineProductMap`
-constructs the morphism `ℙ^d × ℙ¹ ⟶ ℙ^(d + 1)` sending `([v], [w₀ : w₁])` to
-`[w₀ · ∑ i, vᵢ : (w₁ - 0 · w₀) v₀ : … : (w₁ - d · w₀) v_d]`.
+For a commutative ring `R` and an index type `ι`, `TauCeti.CommAlgCat.projSpace R ι` sends a
+commutative `R`-algebra `A` to unimodular tuples `v : ι → A` (those whose entries generate `⊤`)
+modulo `Aˣ`. When `(j : R) - i` is a unit for distinct `i, j : Fin (d + 1)`,
+`TauCeti.CommAlgCat.projSpace.lineProductMap` constructs the morphism `ℙ^d × ℙ¹ ⟶ ℙ^(d + 1)`
+sending `([v], [w₀ : w₁])` to `[w₀ · ∑ i, vᵢ : (w₁ - 0 · w₀) v₀ : … : (w₁ - d · w₀) v_d]`.
+This morphism provides the geometric step in the dimension induction for point-class nonvanishing,
+reducing statements on `ℙ^(d + 1)` to `ℙ^d` and `ℙ¹`.
 
 ## Main definitions and results
 
-* `CommAlgCat.projSpace`, `CommAlgCat.projSpace.mk`, `CommAlgCat.projSpace.map_mk`,
-  `CommAlgCat.projSpace.mk_eq_mk_iff_exists_units`,
-  `CommAlgCat.projSpace.mk_eq_mk_iff_forall_mul_eq_mul`, `CommAlgCat.projSpace.affinePoint`.
-* `CommAlgCat.projSpace.exists_isUnit_coord_of_mul_eq_zero`,
-  `CommAlgCat.projSpace.isUnit_mul_sum_of_mul_eq_zero`,
-  `CommAlgCat.projSpace.span_range_cons_mul_eq_top`.
-* `CommAlgCat.projSpace.lineProductMap`, `CommAlgCat.projSpace.lineProductMap_app_mk`.
+* `TauCeti.CommAlgCat.projSpace`, `TauCeti.CommAlgCat.projSpace.mk`,
+  `TauCeti.CommAlgCat.projSpace.inductionOn`, `TauCeti.CommAlgCat.projSpace.lift`,
+  `TauCeti.CommAlgCat.projSpace.lift_mk`, `TauCeti.CommAlgCat.projSpace.map_mk`,
+  `TauCeti.CommAlgCat.projSpace.mk_eq_mk_iff_exists_units`,
+  `TauCeti.CommAlgCat.projSpace.mk_eq_mk_iff_forall_mul_eq_mul`,
+  `TauCeti.CommAlgCat.projSpace.affinePoint`.
+* `TauCeti.CommAlgCat.projSpace.exists_isUnit_coord_of_mul_eq_zero`,
+  `TauCeti.CommAlgCat.projSpace.span_range_cons_mul_eq_top`,
+  `TauCeti.CommAlgCat.projSpace.isUnit_mul_sum_of_mul_eq_zero`.
+* `TauCeti.CommAlgCat.projSpace.lineProductMap`,
+  `TauCeti.CommAlgCat.projSpace.lineProductMap_app_mk`.
 
 ## Provenance
 
@@ -48,7 +53,7 @@ open CategoryTheory Ideal MonoidalCategory
 
 universe w v u
 
-namespace CommAlgCat
+namespace TauCeti.CommAlgCat
 
 /-- Projective space indexed by `ι` over a commutative ring `R`: unimodular tuples `v : ι → A`
 modulo rescaling by `Aˣ`. -/
@@ -69,27 +74,52 @@ namespace projSpace
 
 section Basic
 
-variable {R : Type u} [CommRing R] {ι : Type v} {A B : CommAlgCat.{w} R} {v w : ι → A}
+variable {R : Type u} [CommRing R] {ι : Type v} {A : CommAlgCat.{w} R}
 
 /-- The point `[v]` of `projSpace R ι` represented by a unimodular tuple `v : ι → A`. -/
 def mk (v : ι → A) (hv : Ideal.span (Set.range v) = ⊤) : (projSpace.{w} R ι).obj A :=
   Quotient.mk _ ⟨v, hv⟩
 
+/-- Induction principle for points of `projSpace R ι` via unimodular representatives. -/
+@[elab_as_elim]
+theorem inductionOn {motive : (projSpace.{w} R ι).obj A → Prop}
+    (x : (projSpace.{w} R ι).obj A)
+    (h : ∀ (v : ι → A) (hv : Ideal.span (Set.range v) = ⊤), motive (mk v hv)) : motive x :=
+  Quotient.inductionOn x fun ⟨v, hv⟩ ↦ h v hv
+
+/-- Descend a map on unimodular tuples that is invariant under unit rescaling to `projSpace`. -/
+def lift {α : Sort*} (f : ∀ (v : ι → A), Ideal.span (Set.range v) = ⊤ → α)
+    (hf : ∀ (v : ι → A) (hv : Ideal.span (Set.range v) = ⊤) (u : Aˣ)
+      (huv : Ideal.span (Set.range (u • v)) = ⊤), f (u • v) huv = f v hv)
+    (x : (projSpace.{w} R ι).obj A) : α :=
+  Quotient.liftOn x (fun v ↦ f v.val v.property) (by
+    rintro ⟨v, hv⟩ ⟨w, hw⟩ ⟨u, rfl⟩
+    exact hf w hw u hv)
+
+/-- Evaluation of `projSpace.lift` on a point `mk v hv`. -/
+@[simp]
+theorem lift_mk {α : Sort*} (f : ∀ (v : ι → A), Ideal.span (Set.range v) = ⊤ → α)
+    (hf : ∀ (v : ι → A) (hv : Ideal.span (Set.range v) = ⊤) (u : Aˣ)
+      (huv : Ideal.span (Set.range (u • v)) = ⊤), f (u • v) huv = f v hv)
+    (v : ι → A) (hv : Ideal.span (Set.range v) = ⊤) :
+    lift f hf (mk v hv) = f v hv := by
+  rfl
+
 /-- Functoriality of `projSpace` on a point `[v]`. -/
 @[simp]
-theorem map_mk (f : A ⟶ B) (v : ι → A) (hv : Ideal.span (Set.range v) = ⊤) :
+theorem map_mk {B : CommAlgCat.{w} R} (f : A ⟶ B) (v : ι → A) (hv : Ideal.span (Set.range v) = ⊤) :
     (projSpace.{w} R ι).map f (mk v hv) =
       mk (f.hom ∘ v) (by rw [Set.range_comp, ← Ideal.map_span, hv, Ideal.map_top]) := by
   rfl
 
 /-- Two points `[v]` and `[w]` agree if and only if `u • v = w` for some unit `u : Aˣ`. -/
-theorem mk_eq_mk_iff_exists_units {hv : Ideal.span (Set.range v) = ⊤}
+theorem mk_eq_mk_iff_exists_units {v w : ι → A} {hv : Ideal.span (Set.range v) = ⊤}
     {hw : Ideal.span (Set.range w) = ⊤} :
     mk v hv = mk w hw ↔ ∃ u : Aˣ, u • v = w :=
   eq_comm.trans Quotient.eq
 
 /-- Two points `[v]` and `[w]` agree if and only if all `2 × 2` minors vanish. -/
-theorem mk_eq_mk_iff_forall_mul_eq_mul {hv : Ideal.span (Set.range v) = ⊤}
+theorem mk_eq_mk_iff_forall_mul_eq_mul {v w : ι → A} {hv : Ideal.span (Set.range v) = ⊤}
     {hw : Ideal.span (Set.range w) = ⊤} :
     mk v hv = mk w hw ↔ ∀ i j : ι, v i * w j = w i * v j := by
   rw [mk_eq_mk_iff_exists_units]
@@ -118,10 +148,8 @@ theorem exists_isUnit_coord_of_mul_eq_zero {A : Type*} [CommRing A] [IsLocalRing
     (hv : Ideal.span (Set.range v) = ⊤) (hu : Ideal.span (Set.range u) = ⊤)
     (h : ∀ i : Fin (d + 1), (u 1 - i * u 0) * v i = 0) :
     ∃ j : Fin (d + 1), IsUnit (v j) ∧ IsUnit (u 0) ∧ (j : A) * u 0 = u 1 ∧ ∀ i ≠ j, v i = 0 := by
-  have ⟨j, hj⟩ : ∃ j : Fin (d + 1), IsUnit (v j) := by
-    by_contra h_none; push Not at h_none
-    exact (IsLocalRing.maximalIdeal.isMaximal A).ne_top
-      (eq_top_mono (Ideal.span_le.mpr (Set.range_subset_iff.mpr h_none)) hv)
+  obtain ⟨j, hj⟩ := TauCeti.Module.isUnimodular_iff_exists_isUnit.mp
+    (TauCeti.Module.isUnimodular_pi_iff_span_range_eq_top.mpr hv)
   have hu1 : (j : A) * u 0 = u 1 := (sub_eq_zero.mp (hj.mul_left_eq_zero.mp (h j))).symm
   have h_le : Ideal.span (Set.range u) ≤ Ideal.span {u 0} := by
     refine Ideal.span_le.mpr (Set.range_subset_iff.mpr fun k ↦ ?_)
@@ -132,16 +160,6 @@ theorem exists_isUnit_coord_of_mul_eq_zero {A : Type*} [CommRing A] [IsLocalRing
   refine ⟨j, hj, hu0, hu1, fun i hij ↦ hu0.mul_right_eq_zero.mp
     ((hunit i j hij).mul_right_eq_zero.mp ?_)⟩
   rw [← h i, ← hu1]; ring
-
-/-- Under the hypotheses of `exists_isUnit_coord_of_mul_eq_zero`, `u 0 * ∑ i, v i` is a unit. -/
-theorem isUnit_mul_sum_of_mul_eq_zero {A : Type*} [CommRing A] [IsLocalRing A]
-    {d : ℕ} {v : Fin (d + 1) → A} {u : Fin 2 → A}
-    (hunit : ∀ i j : Fin (d + 1), i ≠ j → IsUnit ((j : A) - i))
-    (hv : Ideal.span (Set.range v) = ⊤) (hu : Ideal.span (Set.range u) = ⊤)
-    (h : ∀ i : Fin (d + 1), (u 1 - i * u 0) * v i = 0) :
-    IsUnit (u 0 * ∑ i : Fin (d + 1), v i) := by
-  obtain ⟨j, hj, hu0, -, h_zero⟩ := exists_isUnit_coord_of_mul_eq_zero hunit hv hu h
-  rw [Fintype.sum_eq_single j h_zero]; exact hu0.mul hj
 
 /-- If `(j : A) - i` is a unit for distinct `i, j : Fin (d + 1)` and `v, u` are unimodular, then
 the tuple `(u 0 * ∑ i, v i, (u 1 - i * u 0) * v i)` is unimodular. -/
@@ -168,9 +186,30 @@ theorem span_range_cons_mul_eq_top {A : Type*} [CommRing A]
     rw [Set.range_comp, ← Ideal.map_span, hv, Ideal.map_top]
   have hu' : Ideal.span (Set.range (ψ ∘ u)) = ⊤ := by
     rw [Set.range_comp, ← Ideal.map_span, hu, Ideal.map_top]
-  exact (isUnit_mul_sum_of_mul_eq_zero
+  obtain ⟨j, hj, hu0, -, h_zero⟩ := exists_isUnit_coord_of_mul_eq_zero
     (fun i j hij ↦ by simpa only [map_sub, map_natCast] using (hunit i j hij).map ψ)
-    hv' hu' h_rest).ne_zero h_first
+    hv' hu' h_rest
+  dsimp only [Function.comp_apply] at hj hu0 h_zero
+  rw [Fintype.sum_eq_single j h_zero] at h_first
+  exact (hu0.mul hj).ne_zero h_first
+
+/-- Over any commutative ring `A` where `(j : A) - i` is a unit for distinct `i, j : Fin (d + 1)`,
+if unimodular `v, u` satisfy `(u 1 - i * u 0) * v i = 0`, then `u 0 * ∑ i, v i` is a unit. -/
+theorem isUnit_mul_sum_of_mul_eq_zero {A : Type*} [CommRing A]
+    {d : ℕ} {v : Fin (d + 1) → A} {u : Fin 2 → A}
+    (hunit : ∀ i j : Fin (d + 1), i ≠ j → IsUnit ((j : A) - i))
+    (hv : Ideal.span (Set.range v) = ⊤) (hu : Ideal.span (Set.range u) = ⊤)
+    (h : ∀ i : Fin (d + 1), (u 1 - i * u 0) * v i = 0) :
+    IsUnit (u 0 * ∑ i : Fin (d + 1), v i) := by
+  have hle : Ideal.span (Set.range
+      (Fin.cons (u 0 * ∑ i : Fin (d + 1), v i)
+        fun i : Fin (d + 1) ↦ (u 1 - i * u 0) * v i : Fin (d + 2) → A)) ≤
+      Ideal.span {u 0 * ∑ i : Fin (d + 1), v i} := by
+    refine Ideal.span_le.mpr (Set.range_subset_iff.mpr fun k ↦ ?_)
+    cases k using Fin.cases with
+    | zero => exact Ideal.subset_span rfl
+    | succ i => simp only [Fin.cons_succ, h i, SetLike.mem_coe, Submodule.zero_mem]
+  exact Ideal.span_singleton_eq_top.mp (eq_top_mono hle (span_range_cons_mul_eq_top hunit hv hu))
 
 /-- The morphism `ℙ^d × ℙ¹ ⟶ ℙ^(d + 1)` sending `([v], [w₀ : w₁])` to the point with coordinates
 `w₀ * ∑ i, v i` and `(w₁ - i * w₀) * v i` for `i : Fin (d + 1)`. -/
@@ -200,8 +239,8 @@ def lineProductMap (R : Type u) [CommRing R] (d : ℕ)
             hc₁', hc₂']; ring)
   naturality A B f := by
     ext ⟨x, y⟩
-    induction x using Quotient.inductionOn with | _ v =>
-    induction y using Quotient.inductionOn with | _ w =>
+    induction x using inductionOn with | _ v hv =>
+    induction y using inductionOn with | _ w hw =>
     refine mk_eq_mk_iff_exists_units.mpr ⟨1, funext fun j ↦ ?_⟩
     cases j using Fin.cases with
     | zero => simp only [one_smul, Function.comp_apply, Fin.cons_zero, map_mul, map_sum]
@@ -227,4 +266,4 @@ end LineProduct
 
 end projSpace
 
-end CommAlgCat
+end TauCeti.CommAlgCat
