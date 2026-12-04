@@ -15,7 +15,6 @@ import TauCeti.Geometry.Symplectic.Hamiltonian.RadialTwist
 import TauCeti.Geometry.Symplectic.Manifold.ReturnMapPerturbation
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
-import Mathlib.Topology.Algebra.Module.Cardinality
 
 /-!
 # Hamiltonian twists of a symplectic surface and nondegenerate periodic orbits
@@ -51,9 +50,11 @@ map `Φ` of the flow of its Hamiltonian vector field `X_f`, `ι_{X_f} σ = df`, 
 `f = -(θ / 2) ‖κ‖²`, the chart sends `X_f` to the rotation field `z ↦ i θ z`, the Hamiltonian
 vector field of the radial Hamiltonian on `ℂ`
 (`TauCeti.hamiltonianVectorField_radialHamiltonian`). So the curves `t ↦ κ⁻¹ (exp (i θ t) κ x)` are
-integral curves of `X_f`, and `Φ = κ⁻¹ ∘ (exp (i θ) ·) ∘ κ` near `p`. Only countably many angles
-make some nonzero power of the perturbed return map have the eigenvalue `1`
-(`TauCeti.exists_countable_forall_isNondegenerateFixedPt_iterate_comp`).
+integral curves of `X_f`, and `Φ = κ⁻¹ ∘ (exp (i θ) ·) ∘ κ` near `p`, so its derivative at `p` is
+the rotation by `θ` read through `dκ_p`
+(`PartialDiffeomorph.exists_pos_continuousLinearEquiv_forall_hasMFDerivAt_rotation`). Only
+countably many angles make some nonzero power of the perturbed return map have the eigenvalue `1`
+(`TauCeti.exists_forall_isNondegenerateFixedPt_iterate_comp`).
 
 ## Main results
 
@@ -293,44 +294,16 @@ theorem IsSymplectic.exists_continuousLinearEquiv_forall_exists_mem_compactHamil
     hσ.exists_darbouxChart_of_symplecticForm_of_finrank_eq_of_isInteriorPoint
       (by rw [Complex.finrank_real_complex, hE]) stdComplexSymplecticForm
       (BoundarylessManifold.isInteriorPoint (I := I) (x := p))
-  have hl : κ.symm (κ p) = p := κ.toPartialEquiv.left_inv hpκ
-  have hκt : κ p ∈ κ.target := κ.toPartialEquiv.map_source hpκ
-  -- A disc about `0` in the coordinates `κ`, lying over `U`.
-  obtain ⟨ρ, hρ, hρV⟩ : ∃ ρ > 0, ∀ z : ℂ, ‖z‖ < ρ → z ∈ κ.target ∧ κ.symm z ∈ U := by
-    have hV : IsOpen (κ.target ∩ κ.symm ⁻¹' U) :=
-      κ.symm.contMDiffOn.continuousOn.isOpen_inter_preimage κ.open_target hU
-    obtain ⟨ρ, hρ, hball⟩ := Metric.isOpen_iff.1 hV 0
-      ⟨by rw [← hκp]; exact hκt, by rw [mem_preimage, ← hκp, hl]; exact hpU⟩
-    exact ⟨ρ, hρ, fun z hz ↦ hball (by simpa using hz)⟩
-  -- The identification `L = dκ_p`, with inverse `dκ⁻¹_{κ p}`.
-  set L : TangentSpace I p ≃L[ℝ] ℂ := ContinuousLinearEquiv.ofContinuousLinearMap
-    (mfderiv I 𝓘(ℝ, ℂ) κ p) (mfderiv 𝓘(ℝ, ℂ) I κ.symm (κ p))
-    (ContinuousLinearMap.ext fun y ↦ by
-      have h := κ.mfderiv_apply_mfderiv_symm_apply (by simp) hκt y
-      rwa [hl] at h)
-    (ContinuousLinearMap.ext (κ.mfderiv_symm_apply_mfderiv_apply (by simp) hpκ))
+  -- A disc about `0` in the coordinates `κ` lying over `U`, and the identification `L = dκ_p`.
+  obtain ⟨ρ, hρ, hρV, L, hL⟩ := κ.exists_pos_continuousLinearEquiv_forall_hasMFDerivAt_rotation
+    (ContinuousLinearEquiv.refl ℝ ℂ) hpκ hκp hU hpU
   refine ⟨L, fun θ ↦ ?_⟩
   obtain ⟨Φ, hΦ, hΦK, hΦrot⟩ := exists_mem_compactHamiltonianGroup_of_darbouxChart hσ hκσ hρ hρV θ
   -- Near `p`, `Φ` is the rotation by `θ` in the coordinate `κ`.
   have hW : IsOpen (κ.source ∩ κ ⁻¹' Metric.ball 0 (ρ / 4)) :=
     κ.contMDiffOn.continuousOn.isOpen_inter_preimage κ.open_source Metric.isOpen_ball
-  have heq : ⇑Φ =ᶠ[𝓝 p] fun x ↦ κ.symm (exp (θ * Complex.I) * κ x) :=
-    eventually_of_mem (hW.mem_nhds ⟨hpκ, by simp [hκp, hρ]⟩) fun x hx ↦
-      hΦrot x hx.1 (by simpa using hx.2)
-  have hΦp : Φ p = p := by
-    rw [hΦrot p hpκ (by simp [hκp, hρ]), hκp, mul_zero, ← hκp, hl]
-  refine ⟨Φ, hΦ, hΦK, hΦp, ?_⟩
-  have hs : HasMFDerivAt 𝓘(ℝ, ℂ) I κ.symm (exp (θ * Complex.I) * κ p)
-      (mfderiv 𝓘(ℝ, ℂ) I κ.symm (κ p)) := by
-    rw [hκp, mul_zero, ← hκp]
-    exact (κ.symm.mdifferentiableAt (by simp) hκt).hasMFDerivAt
-  have hm : HasMFDerivAt 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (fun z ↦ exp (θ * Complex.I) * z) (κ p)
-      (exp (θ * Complex.I) • ContinuousLinearMap.id ℝ ℂ) :=
-    hasMFDerivAt_iff_hasFDerivAt.2
-      (((hasFDerivAt_id (𝕜 := ℝ) (κ p)).const_mul (exp (θ * Complex.I))).congr_fderiv
-        (by ext; simp))
-  exact (hs.comp p (hm.comp p (κ.mdifferentiableAt (by simp) hpκ).hasMFDerivAt))
-    |>.congr_of_eventuallyEq heq
+  exact ⟨Φ, hΦ, hΦK, hL θ Φ <| eventually_of_mem (hW.mem_nhds ⟨hpκ, by simp [hκp, hρ]⟩)
+    fun x hx ↦ hΦrot x hx.1 (by simpa using hx.2)⟩
 
 /-- **Making a periodic orbit nondegenerate in all iterates by a Hamiltonian twist.** Let
 `(M, σ)` be a boundaryless Hausdorff symplectic surface and `p` a periodic point of period `k > 0`
@@ -353,12 +326,8 @@ theorem IsSymplectic.exists_mem_compactHamiltonianGroup_isNondegenerateFixedPt_i
       ∀ n, 0 < n → IsNondegenerateFixedPt I (φ ∘ Φ)^[k * n] p := by
   obtain ⟨L, hL⟩ :=
     hσ.exists_continuousLinearEquiv_forall_exists_mem_compactHamiltonianGroup hE hU hpU
-  obtain ⟨S, hS, hSn⟩ :=
-    exists_countable_forall_isNondegenerateFixedPt_iterate_comp hk hp hA hdet hφ L
-  obtain ⟨θ, hθ⟩ := (hS.dense_compl ℝ).nonempty
-  obtain ⟨Φ, hΦH, ⟨K, hKc, hKU, hΦK⟩, hΦp, hΦd⟩ := hL θ
-  refine ⟨Φ, hΦH, ⟨K, hKc, hKU, hΦK⟩, hΦp, hSn θ hθ Φ hΦp (fun j hj hjk ↦ ?_) hΦd⟩
-  exact eventually_of_mem (hKc.isClosed.isOpen_compl.mem_nhds fun h ↦ horb j hj hjk (hKU h)) hΦK
+  exact exists_forall_isNondegenerateFixedPt_iterate_comp (· ∈ SmoothForm.compactHamiltonianGroup σ)
+    hk hp hA hdet hφ horb L hL
 
 end SmoothTwoForm
 
