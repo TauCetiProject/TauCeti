@@ -515,4 +515,12 @@ theorem integralDensity_sub [IsManifold I 1 M] {μ ν : RoughDensity I M m}
     integralDensity (μ - ν) = integralDensity μ - integralDensity ν := by
   rw [sub_eq_add_neg, integralDensity_add hμ hν.neg, integralDensity_neg, ← sub_eq_add_neg]
 
+/-- Transporting the values of a rough density along an equality of degrees does not change its
+integral. -/
+theorem integralDensity_cast {n : ℕ} (h : m = n) (μ : RoughDensity I M m) :
+    integralDensity (fun x ↦ LinearEquiv.cast (R := ℝ)
+      (M := fun q ↦ Density (TangentSpace I x) q) h (μ x)) = integralDensity μ := by
+  subst h
+  rfl
+
 end TauCeti

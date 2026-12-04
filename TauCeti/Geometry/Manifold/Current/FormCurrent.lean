@@ -85,24 +85,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   {j l : ℕ}
 
-/-- Casting the values of a rough density along an equality of degrees does not change its
-integral. -/
-private theorem integralDensity_cast {m n : ℕ} (h : m = n) (μ : RoughDensity I M m) :
-    integralDensity (fun x ↦ LinearEquiv.cast (R := ℝ)
-      (M := fun q ↦ Density (TangentSpace I x) q) h (μ x)) = integralDensity μ := by
-  subst h
-  rfl
-
-/-- Casting the values of a rough density along an equality of degrees reindexes the basis on
-which its chart coefficients are read. -/
-private theorem RoughDensity.inChartAt_cast {m n : ℕ} (h : m = n)
-    (μ : RoughDensity I M m) (b : Basis (Fin n) ℝ E) (α : M) (y : E) :
-    RoughDensity.inChartAt (fun x ↦ LinearEquiv.cast (R := ℝ)
-      (M := fun q ↦ Density (TangentSpace I x) q) h (μ x)) b α y =
-      μ.inChartAt (b.reindex (finCongr h.symm)) α y := by
-  subst h
-  simp
-
 namespace Manifold.Orientation
 
 variable [FiniteDimensional ℝ E]

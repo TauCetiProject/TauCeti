@@ -28,10 +28,10 @@ Stokes' theorem `∫ d (η ∧ ψ) = 0` for the compactly supported `C¹` form `
 `j + 1 + k`, so its integral is taken against the orientation reindexed along
 `j + (k + 1) = j + 1 + k`.
 
-For smooth forms the same identity, written with the transported form `dη ∧ ψ`, is
-`TauCeti.integralTopForm_cast_mextDerivₗ_wedge`. The statement here asks only for `C¹` forms, which
-is the regularity at which the boundary of the current of a form is computed
-(`TauCeti.Manifold.Orientation.boundaryCLM_formCurrent`).
+The smooth case, written with the transported form `dη ∧ ψ`, is
+`TauCeti.integralTopForm_cast_mextDerivₗ_wedge`, which is derived from this lemma. The statement
+here asks only for `C¹` forms, which is the regularity at which the boundary of the current of a
+form is computed (`TauCeti.Manifold.Orientation.boundaryCLM_formCurrent`).
 
 ## References
 
@@ -52,40 +52,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   {j k : ℕ}
 
-/-- Casting a rough form along an equality of degrees preserves its regularity. -/
-private theorem isSmoothForm_cast_iff [IsManifold I 1 M] {m n : ℕ} (h : m = n) {r : WithTop ℕ∞}
-    {φ : RoughForm I M ℝ m} :
-    IsSmoothForm I r (LinearEquiv.cast (R := ℝ) (M := fun q ↦ RoughForm I M ℝ q) h φ) ↔
-      IsSmoothForm I r φ := by
-  subst h
-  rfl
-
-/-- Casting a rough form along an equality of degrees preserves its support. -/
-private theorem tsupport_cast {m n : ℕ} (h : m = n) (φ : RoughForm I M ℝ m) :
-    _root_.tsupport (α := E [⋀^Fin n]→L[ℝ] ℝ)
-        (LinearEquiv.cast (R := ℝ) (M := fun q ↦ RoughForm I M ℝ q) h φ) =
-      _root_.tsupport (α := E [⋀^Fin m]→L[ℝ] ℝ) φ := by
-  subst h
-  rfl
-
-/-- Integrating a top form cast along an equality of degrees against an orientation is integrating
-the form against the orientation reindexed the other way. -/
-private theorem integralTopForm_cast [FiniteDimensional ℝ E] {m p : ℕ} (h : m = p) (h' : p = m)
-    (o : Manifold.Orientation I M (Fin m)) (φ : RoughForm I M ℝ p) :
-    integralTopForm o (LinearEquiv.cast (R := ℝ) (M := fun q ↦ RoughForm I M ℝ q) h' φ) =
-      integralTopForm (o.reindex (finCongr h)) φ := by
-  subst h
-  rw [finCongr_refl, Manifold.Orientation.reindex_refl]
-  -- A cast along `rfl` is the identity.
-  rfl
-
-/-- The tsupport of a real wedge lies in the tsupport of its right factor. -/
-private theorem tsupport_wedge_subset_right (φ : RoughForm I M ℝ j) (ψ : RoughForm I M ℝ k) :
-    _root_.tsupport (α := E [⋀^Fin (j + k)]→L[ℝ] ℝ) (φ.wedge ψ) ⊆
-      _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) ψ := by
-  rw [RoughForm.wedge_def]
-  exact RoughForm.tsupport_wedgeWith_subset_right _ _ _
-
 variable [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] [SigmaCompactSpace M]
   [BoundarylessManifold I M]
 
@@ -105,16 +71,16 @@ theorem integralTopForm_wedge_mextDeriv (o : Manifold.Orientation I M (Fin (j + 
     LinearEquiv.cast (R := ℝ) (M := fun q ↦ RoughForm I M ℝ q) h₁ ((mextDeriv η).wedge ψ)
   set B : RoughForm I M ℝ (j + (k + 1)) := η.wedge (mextDeriv ψ)
   have hA : IsSmoothForm I 0 A :=
-    (isSmoothForm_cast_iff h₁).2 (hη.continuous_mextDeriv.wedge (hψ.of_le (by simp)))
+    (RoughForm.isSmoothForm_cast_iff h₁).2 (hη.continuous_mextDeriv.wedge (hψ.of_le (by simp)))
   have hcA : IsCompact (_root_.tsupport (α := E [⋀^Fin (j + (k + 1))]→L[ℝ] ℝ) A) := by
     refine hcψ.of_isClosed_subset (isClosed_tsupport _) ?_
-    rw [tsupport_cast h₁]
-    exact tsupport_wedge_subset_right _ _
+    rw [RoughForm.tsupport_cast h₁]
+    exact RoughForm.tsupport_wedge_subset_right _ _
   have hcB : IsCompact (_root_.tsupport (α := E [⋀^Fin (j + (k + 1))]→L[ℝ] ℝ)
       ((-1 : ℝ) ^ j • B)) :=
     hcψ.of_isClosed_subset (isClosed_tsupport _)
       ((RoughForm.tsupport_smul_subset _ B).trans
-        ((tsupport_wedge_subset_right _ _).trans (RoughForm.tsupport_mextDeriv_subset ψ)))
+        ((RoughForm.tsupport_wedge_subset_right _ _).trans (RoughForm.tsupport_mextDeriv_subset ψ)))
   -- The Leibniz rule `d (η ∧ ψ) = dη ∧ ψ + (-1) ^ j η ∧ dψ`.
   have hL : mextDeriv (η.wedge ψ) = A + (-1 : ℝ) ^ j • B := by
     funext x
@@ -127,10 +93,10 @@ theorem integralTopForm_wedge_mextDeriv (o : Manifold.Orientation I M (Fin (j + 
   -- Stokes' theorem for the compactly supported `C¹` form `η ∧ ψ`.
   have hS : integralTopForm o (mextDeriv (η.wedge ψ)) = 0 :=
     integralTopForm_mextDeriv_eq_zero (n := j + k) o (hη.wedge hψ)
-      (hcψ.of_isClosed_subset (isClosed_tsupport _) (tsupport_wedge_subset_right _ _))
+      (hcψ.of_isClosed_subset (isClosed_tsupport _) (RoughForm.tsupport_wedge_subset_right _ _))
   rw [hL, integralTopForm_add o hA (((hη.of_le (by simp)).wedge
       hψ.continuous_mextDeriv).smul _) hcA hcB, integralTopForm_smul,
-    integralTopForm_cast (by omega) h₁] at hS
+    integralTopForm_cast h₁] at hS
   have hsq : ((-1 : ℝ) ^ j) ^ 2 = 1 := by rw [← pow_mul, mul_comm, pow_mul]; simp
   linear_combination (-1 : ℝ) ^ j * hS - integralTopForm o B * hsq
 

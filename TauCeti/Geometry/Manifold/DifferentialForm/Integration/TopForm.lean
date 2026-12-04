@@ -474,6 +474,17 @@ public theorem integralTopForm_eq_zero_of_not_integrable
     (hi : ¬IntegrableTopForm φ) : integralTopForm o φ = 0 := by
   rw [integralTopForm, dite_eq_right hi]
 
+/-- Integrating a top form transported along an equality of degrees `p = m` is integrating the
+form itself against the orientation reindexed back along `m = p`. -/
+public theorem integralTopForm_cast {m p : ℕ} (h : p = m) (o : Manifold.Orientation I M (Fin m))
+    (φ : RoughForm I M ℝ p) :
+    integralTopForm o (LinearEquiv.cast (R := ℝ) (M := fun q ↦ RoughForm I M ℝ q) h φ) =
+      integralTopForm (o.reindex (finCongr h.symm)) φ := by
+  subst h
+  rw [finCongr_refl, Manifold.Orientation.reindex_refl]
+  -- A cast along `rfl` is the identity.
+  rfl
+
 /-- A form without compact support has zero total integral. -/
 public theorem integralTopForm_eq_zero_of_not_isCompact
     (o : Manifold.Orientation I M (Fin k)) (φ : RoughForm I M ℝ k)
