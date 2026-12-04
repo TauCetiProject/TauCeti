@@ -43,10 +43,6 @@ calculus `G1nnf` of formulas in negation normal form; the additional `1` in the 
   rank by one, at the cost of an exponential in the height.
 * `TauCeti.SequentCalculus.LKDerivation.exists_cutRank_eq_zero_height_le`: cut elimination, with
   the height of the cut-free derivation bounded by a tower of twos.
-* `TauCeti.SequentCalculus.IsSubformulaInstance`: closure under implication sides and
-  universal instantiation, using `FirstOrder.Language.BoundedFormula.inst`.
-* `TauCeti.SequentCalculus.LKDerivation.subformula_property`: in a cut-free derivation, every
-  formula is atomic or a subformula instance of a formula of the end sequent.
 
 ## References
 
@@ -324,84 +320,3 @@ theorem exists_cutRank_eq_zero_height_le (d : LKDerivation Γ Δ) :
     exact ⟨d', c₂, h₂.trans ((Nat.monotone_tower c h₁.le).trans (Nat.tower_succ' c _).ge)⟩
 
 end TauCeti.SequentCalculus.LKDerivation
-
-namespace TauCeti.SequentCalculus
-
-variable {L : Language.{u, v}}
-
-/-- `IsSubformulaInstance S` is the least predicate containing `S` closed under taking either
-side of an implication and instantiating the body of a universal formula at any term. -/
-inductive IsSubformulaInstance {α : Type*} (S : Set (L.Formula α)) : L.Formula α → Prop
-  /-- Each formula of `S` is a subformula instance of `S`. -/
-  | mem {φ} : φ ∈ S → IsSubformulaInstance S φ
-  /-- Take the antecedent of a subformula instance `φ → ψ`. -/
-  | imp_left {φ ψ : L.Formula α} : IsSubformulaInstance S (φ.imp ψ) → IsSubformulaInstance S φ
-  /-- Take the consequent of a subformula instance `φ → ψ`. -/
-  | imp_right {φ ψ : L.Formula α} : IsSubformulaInstance S (φ.imp ψ) → IsSubformulaInstance S ψ
-  /-- Instantiate the body of a subformula instance `∀′φ` at a term `t`. -/
-  | all_inst {φ : L.BoundedFormula α 1} (t : L.Term α) :
-      IsSubformulaInstance S φ.all → IsSubformulaInstance S (φ.inst ![t])
-
-/-- A predicate containing `S` and closed under implication projections and universal
-instantiation contains every subformula instance of `S`. -/
-theorem IsSubformulaInstance.least {α : Type*} {S : Set (L.Formula α)}
-    {P : L.Formula α → Prop} (hS : ∀ ⦃φ⦄, φ ∈ S → P φ)
-    (hImpLeft : ∀ ⦃φ ψ : L.Formula α⦄, P (φ.imp ψ) → P φ)
-    (hImpRight : ∀ ⦃φ ψ : L.Formula α⦄, P (φ.imp ψ) → P ψ)
-    (hAll : ∀ ⦃φ : L.BoundedFormula α 1⦄ (t : L.Term α), P φ.all → P (φ.inst ![t]))
-    {φ : L.Formula α} (hφ : IsSubformulaInstance S φ) : P φ := by
-  induction hφ with
-  | mem h => exact hS h
-  | imp_left _ ih => exact hImpLeft ih
-  | imp_right _ ih => exact hImpRight ih
-  | all_inst t _ ih => exact hAll t ih
-
-namespace LKDerivation
-
-/-- In a derivation `d` of cut rank zero, every formula is atomic or a subformula instance
-of a formula in the end sequent. Compare Buss, Proposition 1.2.4 (the propositional case),
-and Gallier, §5.6 (equality can introduce new atomic formulas). -/
-theorem subformula_property {Γ Δ : Finset (L.Formula ℕ)} (d : LKDerivation Γ Δ)
-    (hd : d.cutRank = 0) {φ : L.Formula ℕ} (hφ : φ ∈ d.formulas) :
-    φ.IsAtomic ∨ IsSubformulaInstance (↑Γ ∪ ↑Δ) φ := by
-  classical
-  let S : Set (L.Formula ℕ) := ↑Γ ∪ ↑Δ
-  let P : Set (L.Formula ℕ) := {χ | χ.IsAtomic ∨ IsSubformulaInstance S χ}
-  have imp_closed {A B : L.Formula ℕ} (h : A.imp B ∈ P) : A ∈ P ∧ B ∈ P := by
-    have hAB : IsSubformulaInstance S (A.imp B) :=
-      Or.resolve_left h (fun ha => ha.ne_imp A B rfl)
-    exact ⟨.inr hAB.imp_left, .inr hAB.imp_right⟩
-  have all_closed {A : L.BoundedFormula ℕ 1} (t : L.Term ℕ) (h : A.all ∈ P) :
-      A.inst ![t] ∈ P :=
-    .inr ((Or.resolve_left h (not_all_isAtomic A)).all_inst t)
-  -- Fix the end-sequent closure while checking each premise of the derivation.
-  suffices h : ∀ {Γ₀ Δ₀ : Finset (L.Formula ℕ)} (e : LKDerivation Γ₀ Δ₀),
-      e.cutRank = 0 → ↑Γ₀ ∪ ↑Δ₀ ⊆ P → e.formulas ⊆ P from
-    h d hd (fun _ hx => Or.inr (.mem hx)) hφ
-  intro Γ₀ Δ₀ e he hEnd
-  induction e <;>
-    simp only [formulas_ax, formulas_botL, formulas_impL, formulas_impR, formulas_allL,
-      formulas_allR, formulas_ref, formulas_repl, formulas_cut, cutRank_impL, cutRank_impR,
-      cutRank_allL, cutRank_allR, cutRank_ref, cutRank_repl, cutRank_cut, Set.union_subset_iff,
-      Finset.coe_insert, Set.insert_subset_iff] at *
-  case ax | botL => exact hEnd
-  case impL A B h _ _ ih₁ ih₂ =>
-    have hAB := imp_closed (hEnd.1 h)
-    exact ⟨⟨hEnd, ih₁ (by omega) ⟨hEnd.1, hAB.1, hEnd.2⟩⟩,
-      ih₂ (by omega) ⟨⟨hAB.2, hEnd.1⟩, hEnd.2⟩⟩
-  case impR A B h _ ih =>
-    have hAB := imp_closed (hEnd.2 h)
-    exact ⟨hEnd, ih he ⟨⟨hAB.1, hEnd.1⟩, ⟨hAB.2, hEnd.2⟩⟩⟩
-  case allL _ t h _ ih =>
-    exact ⟨hEnd, ih he ⟨⟨all_closed t (hEnd.1 h), hEnd.1⟩, hEnd.2⟩⟩
-  case allR _ y h _ _ ih =>
-    exact ⟨hEnd, ih he ⟨hEnd.1, ⟨all_closed (Term.var y) (hEnd.2 h), hEnd.2⟩⟩⟩
-  case ref t _ ih =>
-    exact ⟨hEnd, ih he ⟨⟨Or.inl (Formula.isAtomic_equal t t), hEnd.1⟩, hEnd.2⟩⟩
-  case repl A hA _ t _ _ _ ih =>
-    exact ⟨hEnd, ih he ⟨⟨Or.inl (hA.inst ![t]), hEnd.1⟩, hEnd.2⟩⟩
-  case cut => omega
-
-end LKDerivation
-
-end TauCeti.SequentCalculus
