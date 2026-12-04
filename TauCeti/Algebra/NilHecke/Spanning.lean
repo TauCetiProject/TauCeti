@@ -37,7 +37,7 @@ namespace TauCeti.NilHeckeAlgebra
 
 variable {R : Type*} [CommRing R] {n : ℕ}
 
-private theorem d_braidWord (i j : Fin (n - 1)) :
+private theorem prod_map_d_braidWord (i j : Fin (n - 1)) :
     ((CoxeterSystem.braidWord (CoxeterMatrix.A (n - 1)) i j).map (d (R := R))).prod =
       ((CoxeterSystem.braidWord (CoxeterMatrix.A (n - 1)) j i).map d).prod := by
   rcases eq_or_ne i j with rfl | hij
@@ -57,13 +57,13 @@ private theorem d_braidWord (i j : Fin (n - 1)) :
 /-- The product of crossings along any reduced expression for a permutation. -/
 def dPerm (w : Equiv.Perm (Fin n)) : NilHeckeAlgebra R n :=
   (TauCeti.existsUnique_reducedWordLift (permCoxeterSystem n) (d (R := R))
-    d_braidWord).exists.choose w
+    prod_map_d_braidWord).exists.choose w
 
 /-- On a reduced word, the permutation crossing is its crossing product. -/
 theorem dPerm_wordProd (ω : List (Fin (n - 1))) (hω : (permCoxeterSystem n).IsReduced ω) :
     dPerm (R := R) ((permCoxeterSystem n).wordProd ω) = (ω.map d).prod :=
   (TauCeti.existsUnique_reducedWordLift (permCoxeterSystem n) (d (R := R))
-    d_braidWord).exists.choose_spec ω hω
+    prod_map_d_braidWord).exists.choose_spec ω hω
 
 @[simp]
 theorem dPerm_one : dPerm (R := R) (1 : Equiv.Perm (Fin n)) = 1 := by
@@ -79,72 +79,72 @@ theorem dPerm_transposition (r : Fin (n - 1)) :
         CoxeterSystem.length_simple, List.length_singleton])
 
 /-- A crossing word with more letters than the length of its permutation vanishes. -/
-theorem prod_d_eq_zero_of_not_isReduced {ω : List (Fin (n - 1))}
+theorem prod_map_d_eq_zero_of_not_isReduced {ω : List (Fin (n - 1))}
     (hω : ¬(permCoxeterSystem n).IsReduced ω) : (ω.map (d (R := R))).prod = 0 :=
-  (permCoxeterSystem n).prod_map_eq_zero_of_not_isReduced d d_mul_self d_braidWord hω
+  (permCoxeterSystem n).prod_map_eq_zero_of_not_isReduced d d_mul_self
+    prod_map_d_braidWord hω
 
 /-- Permutation crossings multiply by the nilCoxeter length rule. -/
-theorem dPerm_mul (v w : Equiv.Perm (Fin n)) :
+theorem dPerm_mul_dPerm (v w : Equiv.Perm (Fin n)) :
     dPerm (R := R) v * dPerm w =
       if (permCoxeterSystem n).length (v * w) =
           (permCoxeterSystem n).length v + (permCoxeterSystem n).length w
       then dPerm (v * w) else 0 :=
-  (permCoxeterSystem n).mul_eq_ite_of_reducedWordLift d d_mul_self d_braidWord
+  (permCoxeterSystem n).mul_eq_ite_of_reducedWordLift d d_mul_self
+    prod_map_d_braidWord
     dPerm dPerm_wordProd v w
 
 private def wordSpan : Submodule (Algebra.adjoin R (Set.range (x (R := R) (n := n))))
     (NilHeckeAlgebra R n) :=
   Submodule.span _ (Set.range fun ω : List (Fin (n - 1)) ↦ (ω.map d).prod)
 
-private theorem prod_d_mem_wordSpan (ω : List (Fin (n - 1))) :
+private theorem prod_map_d_mem_wordSpan (ω : List (Fin (n - 1))) :
     (ω.map d).prod ∈ wordSpan (R := R) :=
   Submodule.subset_span (Set.mem_range_self ω)
 
-private theorem wordSpan_mul_d {a : NilHeckeAlgebra R n} (ha : a ∈ wordSpan) (r) :
-    a * d r ∈ wordSpan := by
+private theorem wordSpan_mul {b : NilHeckeAlgebra R n}
+    (hb : ∀ ω : List (Fin (n - 1)), (ω.map d).prod * b ∈ wordSpan)
+    {a : NilHeckeAlgebra R n} (ha : a ∈ wordSpan) : a * b ∈ wordSpan := by
   induction ha using Submodule.span_induction with
   | mem a ha =>
     obtain ⟨ω, rfl⟩ := ha
-    simpa using prod_d_mem_wordSpan (R := R) (ω ++ [r])
+    exact hb ω
   | zero => simp
-  | add a b _ _ ha hb => simpa [add_mul] using (wordSpan (R := R)).add_mem ha hb
+  | add a c _ _ ha hc => simpa [add_mul] using (wordSpan (R := R)).add_mem ha hc
   | smul c a _ ha => simpa [Subalgebra.smul_def, mul_assoc] using
       (wordSpan (R := R)).smul_mem c ha
 
-private theorem prod_d_mul_x_mem_wordSpan (ω : List (Fin (n - 1))) (i : Fin n) :
+private theorem wordSpan_mul_d {a : NilHeckeAlgebra R n} (ha : a ∈ wordSpan) (r) :
+    a * d r ∈ wordSpan :=
+  wordSpan_mul (fun ω ↦ by simpa using prod_map_d_mem_wordSpan (R := R) (ω ++ [r])) ha
+
+private theorem prod_map_d_mul_x_mem_wordSpan (ω : List (Fin (n - 1))) (i : Fin n) :
     (ω.map (d (R := R))).prod * x i ∈ wordSpan := by
   -- Move the dot through the last crossing, then use the shorter crossing word.
   induction ω using List.reverseRecOn generalizing i with
   | nil =>
     simpa [Subalgebra.smul_def] using (wordSpan (R := R)).smul_mem
       (⟨x i, Algebra.subset_adjoin (Set.mem_range_self i)⟩ : Algebra.adjoin R (Set.range x))
-      (prod_d_mem_wordSpan (R := R) [])
+      (prod_map_d_mem_wordSpan (R := R) [])
   | append_singleton ω r ih =>
     simp only [List.map_append, List.map_singleton, List.prod_append, List.prod_singleton,
       mul_assoc]
     by_cases h₀ : (i : ℕ) = r
     · have hi : i = ⟨r, by omega⟩ := Fin.ext h₀
       rw [hi, d_mul_x, mul_add, ← mul_assoc, mul_one]
-      exact (wordSpan (R := R)).add_mem (wordSpan_mul_d (ih _) r) (prod_d_mem_wordSpan ω)
+      exact (wordSpan (R := R)).add_mem (wordSpan_mul_d (ih _) r) (prod_map_d_mem_wordSpan ω)
     · by_cases h₁ : (i : ℕ) = r + 1
       · have hi : i = ⟨r + 1, by omega⟩ := Fin.ext h₁
         have hr : d (R := R) r * x ⟨r + 1, by omega⟩ = x ⟨r, by omega⟩ * d r - 1 :=
           eq_sub_of_add_eq (x_mul_d r).symm
         rw [hi, hr, mul_sub, ← mul_assoc, mul_one]
-        exact (wordSpan (R := R)).sub_mem (wordSpan_mul_d (ih _) r) (prod_d_mem_wordSpan ω)
+        exact (wordSpan (R := R)).sub_mem (wordSpan_mul_d (ih _) r) (prod_map_d_mem_wordSpan ω)
       · rw [(commute_d_x r i h₀ h₁).eq, ← mul_assoc]
         exact wordSpan_mul_d (ih i) r
 
 private theorem wordSpan_mul_x {a : NilHeckeAlgebra R n} (ha : a ∈ wordSpan) (i) :
-    a * x i ∈ wordSpan := by
-  induction ha using Submodule.span_induction with
-  | mem a ha =>
-    obtain ⟨ω, rfl⟩ := ha
-    exact prod_d_mul_x_mem_wordSpan ω i
-  | zero => simp
-  | add a b _ _ ha hb => simpa [add_mul] using (wordSpan (R := R)).add_mem ha hb
-  | smul c a _ ha => simpa [Subalgebra.smul_def, mul_assoc] using
-      (wordSpan (R := R)).smul_mem c ha
+    a * x i ∈ wordSpan :=
+  wordSpan_mul (fun ω ↦ prod_map_d_mul_x_mem_wordSpan ω i) ha
 
 private theorem wordSpan_eq_top : wordSpan (R := R) (n := n) = ⊤ := by
   have hstable (b : NilHeckeAlgebra R n)
@@ -171,7 +171,7 @@ private theorem wordSpan_eq_top : wordSpan (R := R) (n := n) = ⊤ := by
   have hgen : a ∈ Algebra.adjoin R (Set.range x ∪ Set.range d) := by
     rw [adjoin_range_x_union_range_d]
     trivial
-  simpa using hstable a hgen 1 (by simpa using prod_d_mem_wordSpan (R := R) (n := n) [])
+  simpa using hstable a hgen 1 (by simpa using prod_map_d_mem_wordSpan (R := R) (n := n) [])
 
 /-- Reduced crossing products span the nilHecke algebra as a left module over its dot
 subalgebra. This is the spanning assertion of the nilHecke basis theorem. -/
@@ -185,7 +185,7 @@ theorem span_range_dPerm :
   by_cases hω : (permCoxeterSystem n).IsReduced ω
   · rw [← dPerm_wordProd ω hω]
     exact Submodule.subset_span (Set.mem_range_self _)
-  · rw [prod_d_eq_zero_of_not_isReduced hω]
+  · rw [prod_map_d_eq_zero_of_not_isReduced hω]
     exact Submodule.zero_mem _
 
 /-- The nilHecke algebra is a finite left module over the subalgebra generated by its dots. -/
