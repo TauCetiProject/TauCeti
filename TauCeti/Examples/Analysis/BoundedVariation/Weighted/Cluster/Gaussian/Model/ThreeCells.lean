@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Model.Area
-import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
+import TauCeti.Analysis.SpecialFunctions.Gaussian.DecimalBounds
 import TauCeti.Geometry.Euclidean.Volume.Measure
 
 /-!
@@ -91,9 +91,11 @@ theorem integral_Ici_gaussian_two :
   rw [hs]
 
 /-- **`A^m_ij(0) = 1/(2√(2π))` for `q = 3`.** -/
-theorem modelInterfaceArea_three_zero {i j k : Fin 3} (hij : i ≠ j) (hik : i ≠ k)
-    (hjk : j ≠ k) :
+theorem modelInterfaceArea_three_zero {i j : Fin 3} (hij : i ≠ j) :
     modelInterfaceArea 3 i j 0 = ENNReal.ofReal (1 / (2 * Real.sqrt (2 * Real.pi))) := by
+  obtain ⟨k, hik, hjk⟩ : ∃ k : Fin 3, i ≠ k ∧ j ≠ k := by
+    revert i j
+    decide
   set w : simplexTangent (Fin 3) := -modelInterfaceConormal i j k
   set f : ℝ → simplexTangent (Fin 3) := fun t => t • w
   have hw : ‖w‖ = 1 := by
@@ -126,17 +128,10 @@ theorem modelInterfaceArea_three_zero {i j k : Fin 3} (hij : i ≠ j) (hik : i �
 /-- `0.199471 < 1/(2√(2π)) < 0.199472`. -/
 theorem one_div_two_mul_sqrt_two_pi_mem :
     1 / (2 * Real.sqrt (2 * Real.pi)) ∈ Ioo 0.199471 0.199472 := by
-  have hlo : 2.506628 < Real.sqrt (2 * Real.pi) := by
-    rw [Real.lt_sqrt (by norm_num)]
-    nlinarith [Real.pi_gt_d6]
-  have hhi : Real.sqrt (2 * Real.pi) < 2.5066285 := by
-    rw [Real.sqrt_lt' (by norm_num)]
-    nlinarith [Real.pi_lt_d6]
-  constructor
-  · rw [lt_div_iff₀ (by positivity)]
-    nlinarith
-  · rw [div_lt_iff₀ (by positivity)]
-    nlinarith
+  have hlo := Real.inv_sqrt_two_mul_pi_gt_d8
+  have hhi := Real.inv_sqrt_two_mul_pi_lt_d8
+  rw [show 1 / (2 * Real.sqrt (2 * Real.pi)) = (Real.sqrt (2 * Real.pi))⁻¹ / 2 by ring]
+  constructor <;> linarith
 
 /-- **The Gaussian perimeter of the model cluster with three cells** is
 `P_γ(Ω^m) = 3/(2√(2π))`. -/
@@ -148,9 +143,9 @@ theorem modelCluster_three_perimeter :
   have h2 : Finset.Ioi (2 : Fin 3) = ∅ := by decide
   rw [modelCluster_perimeter le_rfl, Fin.sum_univ_three, h0, h1, h2,
     Finset.sum_pair (by decide), Finset.sum_singleton, Finset.sum_empty, add_zero,
-    modelInterfaceArea_three_zero (k := 2) (by decide) (by decide) (by decide),
-    modelInterfaceArea_three_zero (k := 1) (by decide) (by decide) (by decide),
-    modelInterfaceArea_three_zero (k := 0) (by decide) (by decide) (by decide),
+    modelInterfaceArea_three_zero (by decide),
+    modelInterfaceArea_three_zero (by decide),
+    modelInterfaceArea_three_zero (by decide),
     ← ENNReal.ofReal_add (by positivity) (by positivity),
     ← ENNReal.ofReal_add (by positivity) (by positivity)]
   congr 1
@@ -158,16 +153,9 @@ theorem modelCluster_three_perimeter :
 
 /-- `0.598413 < 3/(2√(2π)) < 0.598414`, the decimal of the perimeter of the model cluster. -/
 example : 3 / (2 * Real.sqrt (2 * Real.pi)) ∈ Ioo 0.598413 0.598414 := by
-  have hlo : 2.506628 < Real.sqrt (2 * Real.pi) := by
-    rw [Real.lt_sqrt (by norm_num)]
-    nlinarith [Real.pi_gt_d6]
-  have hhi : Real.sqrt (2 * Real.pi) < 2.5066285 := by
-    rw [Real.sqrt_lt' (by norm_num)]
-    nlinarith [Real.pi_lt_d6]
-  constructor
-  · rw [lt_div_iff₀ (by positivity)]
-    nlinarith
-  · rw [div_lt_iff₀ (by positivity)]
-    nlinarith
+  have hlo := Real.inv_sqrt_two_mul_pi_gt_d8
+  have hhi := Real.inv_sqrt_two_mul_pi_lt_d8
+  rw [show 3 / (2 * Real.sqrt (2 * Real.pi)) = 3 * (Real.sqrt (2 * Real.pi))⁻¹ / 2 by ring]
+  constructor <;> linarith
 
 end TauCeti.Examples.GaussianModelThreeCells
