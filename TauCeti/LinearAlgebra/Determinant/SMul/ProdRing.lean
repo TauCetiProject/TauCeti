@@ -13,7 +13,7 @@ public import TauCeti.LinearAlgebra.Determinant.SMul
 Let `V₁` be an `E₁`-module and `V₂` an `E₂`-module, both with a commuting action of a semiring `k`.
 The product ring `E₁ × E₂` acts on `V₁ × V₂` componentwise (`TauCeti.prodModule`), commuting with
 the diagonal action of `k`. If `V₁` and `V₂` are free of the same finite rank `n`, then `V₁ × V₂` is
-free of rank `n` over `E₁ × E₂` (`TauCeti.prodModuleBasis`), and the determinant of the scalar
+free of rank `n` over `E₁ × E₂` (`Module.Basis.prodModule`), and the determinant of the scalar
 action is computed componentwise:
 
 `det_{E₁ × E₂}(a | V₁ × V₂) = (det_{E₁}(a | V₁), det_{E₂}(a | V₂))`
@@ -24,7 +24,7 @@ determinant is the junk value `1`; the equal-rank hypothesis excludes this.
 ## Main definitions
 
 * `TauCeti.prodModule`: the componentwise module structure of `V₁ × V₂` over `E₁ × E₂`.
-* `TauCeti.prodModuleBasis b₁ b₂`: the basis `(b₁ i, b₂ i)` of `V₁ × V₂` over `E₁ × E₂`.
+* `Module.Basis.prodModule b₁ b₂`: the basis `(b₁ i, b₂ i)` of `V₁ × V₂` over `E₁ × E₂`.
 
 ## Main results
 
@@ -36,21 +36,18 @@ public section
 
 namespace TauCeti
 
-variable {E₁ E₂ : Type*} [CommRing E₁] [CommRing E₂] {V₁ V₂ : Type*} [AddCommGroup V₁]
-  [AddCommGroup V₂] [Module E₁ V₁] [Module E₂ V₂]
+variable {E₁ E₂ : Type*} [Semiring E₁] [Semiring E₂] {V₁ V₂ : Type*} [AddCommMonoid V₁]
+  [AddCommMonoid V₂] [Module E₁ V₁] [Module E₂ V₂]
 
 variable (E₁ E₂ V₁ V₂) in
 /-- The product ring `E₁ × E₂` acts on `V₁ × V₂` componentwise: `(c₁, c₂) • (v₁, v₂) =
-(c₁ • v₁, c₂ • v₂)`. -/
+(c₁ • v₁, c₂ • v₂)`. This is the product module, with `E₁ × E₂` acting on `V₁` and `V₂` through
+the projections. -/
 @[instance_reducible]
-def prodModule : Module (E₁ × E₂) (V₁ × V₂) where
-  smul c v := (c.1 • v.1, c.2 • v.2)
-  one_smul v := Prod.ext (one_smul E₁ v.1) (one_smul E₂ v.2)
-  mul_smul c d v := Prod.ext (mul_smul c.1 d.1 v.1) (mul_smul c.2 d.2 v.2)
-  smul_zero c := Prod.ext (smul_zero c.1) (smul_zero c.2)
-  smul_add c v w := Prod.ext (smul_add c.1 v.1 w.1) (smul_add c.2 v.2 w.2)
-  add_smul c d v := Prod.ext (add_smul c.1 d.1 v.1) (add_smul c.2 d.2 v.2)
-  zero_smul v := Prod.ext (zero_smul E₁ v.1) (zero_smul E₂ v.2)
+def prodModule : Module (E₁ × E₂) (V₁ × V₂) :=
+  letI := Module.compHom V₁ (RingHom.fst E₁ E₂)
+  letI := Module.compHom V₂ (RingHom.snd E₁ E₂)
+  Prod.instModule
 
 attribute [local instance] prodModule
 
@@ -62,37 +59,45 @@ theorem smulCommClass_prodModule {k : Type*} [Semiring k] [Module k V₁] [Modul
     [SMulCommClass E₁ k V₁] [SMulCommClass E₂ k V₂] : SMulCommClass (E₁ × E₂) k (V₁ × V₂) :=
   ⟨fun c a v ↦ Prod.ext (smul_comm c.1 a v.1) (smul_comm c.2 a v.2)⟩
 
-attribute [local instance] smulCommClass_prodModule
+end TauCeti
 
-/-- The coordinates `V₁ × V₂ ≃ (ι → E₁ × E₂)` in bases `b₁` of `V₁` and `b₂` of `V₂` with the
-same finite index type. -/
-noncomputable def prodModuleEquivFun {ι : Type*} [Fintype ι] (b₁ : Module.Basis ι E₁ V₁)
-    (b₂ : Module.Basis ι E₂ V₂) : (V₁ × V₂) ≃ₗ[E₁ × E₂] (ι → E₁ × E₂) where
-  toFun v i := (b₁.equivFun v.1 i, b₂.equivFun v.2 i)
-  invFun w := (b₁.equivFun.symm fun i ↦ (w i).1, b₂.equivFun.symm fun i ↦ (w i).2)
-  map_add' v w := by ext <;> simp
-  map_smul' c v := by ext <;> simp
-  left_inv v := by simp only [LinearEquiv.symm_apply_apply]
-  right_inv w := by ext <;> simp only [LinearEquiv.apply_symm_apply]
+attribute [local instance] TauCeti.prodModule TauCeti.smulCommClass_prodModule
+
+namespace Module.Basis
+
+variable {E₁ E₂ : Type*} [Semiring E₁] [Semiring E₂] {V₁ V₂ : Type*} [AddCommMonoid V₁]
+  [AddCommMonoid V₂] [Module E₁ V₁] [Module E₂ V₂] {ι : Type*} [Finite ι]
 
 /-- The basis `(b₁ i, b₂ i)` of `V₁ × V₂` over `E₁ × E₂`, for bases `b₁` of `V₁` and `b₂` of `V₂`
 with the same finite index type. -/
-noncomputable def prodModuleBasis {ι : Type*} [Fintype ι] (b₁ : Module.Basis ι E₁ V₁)
-    (b₂ : Module.Basis ι E₂ V₂) :
-    Module.Basis ι (E₁ × E₂) (V₁ × V₂) :=
-  .ofEquivFun (prodModuleEquivFun b₁ b₂)
+noncomputable def prodModule (b₁ : Basis ι E₁ V₁) (b₂ : Basis ι E₂ V₂) :
+    Basis ι (E₁ × E₂) (V₁ × V₂) :=
+  .ofEquivFun
+    { toFun v i := (b₁.equivFun v.1 i, b₂.equivFun v.2 i)
+      invFun w := (b₁.equivFun.symm fun i ↦ (w i).1, b₂.equivFun.symm fun i ↦ (w i).2)
+      map_add' v w := by ext <;> simp
+      map_smul' c v := by ext <;> simp
+      left_inv v := by simp only [LinearEquiv.symm_apply_apply]
+      right_inv w := by ext <;> simp only [LinearEquiv.apply_symm_apply] }
 
 @[simp]
-theorem prodModuleBasis_apply {ι : Type*} [Fintype ι] (b₁ : Module.Basis ι E₁ V₁)
-    (b₂ : Module.Basis ι E₂ V₂) (i : ι) : prodModuleBasis b₁ b₂ i = (b₁ i, b₂ i) := by
+theorem prodModule_repr_apply (b₁ : Basis ι E₁ V₁) (b₂ : Basis ι E₂ V₂) (v : V₁ × V₂) (i : ι) :
+    (b₁.prodModule b₂).repr v i = (b₁.repr v.1 i, b₂.repr v.2 i) := by
+  simp [prodModule]
+
+@[simp]
+theorem prodModule_apply (b₁ : Basis ι E₁ V₁) (b₂ : Basis ι E₂ V₂) (i : ι) :
+    b₁.prodModule b₂ i = (b₁ i, b₂ i) := by
   classical
-  ext <;> simp [prodModuleBasis, prodModuleEquivFun, Pi.single_apply, apply_ite]
+  have := Fintype.ofFinite ι
+  ext <;> simp [prodModule, Pi.single_apply, apply_ite]
 
-@[simp]
-theorem prodModuleBasis_repr_apply {ι : Type*} [Fintype ι] (b₁ : Module.Basis ι E₁ V₁)
-    (b₂ : Module.Basis ι E₂ V₂) (v : V₁ × V₂) (i : ι) :
-    (prodModuleBasis b₁ b₂).repr v i = (b₁.repr v.1 i, b₂.repr v.2 i) := by
-  simp [prodModuleBasis, prodModuleEquivFun]
+end Module.Basis
+
+namespace TauCeti
+
+variable {E₁ E₂ : Type*} [CommRing E₁] [CommRing E₂] {V₁ V₂ : Type*} [AddCommGroup V₁]
+  [AddCommGroup V₂] [Module E₁ V₁] [Module E₂ V₂]
 
 /-- **The determinant over a product of rings.** If `V₁` and `V₂` are free of the same finite rank,
 an `(E₁ × E₂)`-linear map `f` of `V₁ × V₂` with components `f₁`, `f₂` (`f v = (f₁ v.1, f₂ v.2)`) has
@@ -105,7 +110,7 @@ theorem det_prodModule [Nontrivial E₁] [Nontrivial E₂] [Module.Free E₁ V�
   classical
   let b₁ := Module.finBasisOfFinrankEq E₁ V₁ rfl
   let b₂ := Module.finBasisOfFinrankEq E₂ V₂ h.symm
-  let b := prodModuleBasis b₁ b₂
+  let b := b₁.prodModule b₂
   rw [← LinearMap.det_toMatrix b, ← LinearMap.det_toMatrix b₁, ← LinearMap.det_toMatrix b₂]
   refine Prod.ext ((RingHom.map_det (RingHom.fst E₁ E₂) _).trans ?_)
     ((RingHom.map_det (RingHom.snd E₁ E₂) _).trans ?_) <;>
@@ -127,6 +132,6 @@ theorem smulDet_prodModule [Nontrivial E₁] [Nontrivial E₂] [Module.Free E₁
   have : SMulCommClass k E₂ V₂ := .symm E₂ k V₂
   have : SMulCommClass k (E₁ × E₂) (V₁ × V₂) := .symm (E₁ × E₂) k (V₁ × V₂)
   rw [smulDet_apply, smulDet_apply, smulDet_apply]
-  exact det_prodModule h _ _ _ fun v ↦ rfl
+  exact det_prodModule h _ _ _ fun v ↦ by simp [Prod.smul_def]
 
 end TauCeti
