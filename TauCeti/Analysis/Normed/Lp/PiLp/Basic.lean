@@ -19,6 +19,8 @@ The finite `Lᵖ` norm is nonnegative for every exponent and respects coordinate
 norms, including when the two families have different target spaces. This compares scalar
 evaluations of a vector family with the vector family's `Lᵖ` norm. Weighted Hölder gives the
 cardinality factor for decreasing the exponent (`PiLp.norm_toLp_ofLp_le_card_rpow_mul_norm`).
+For a nonempty index type with scalar fibres, the constant vector attains this factor for the
+coordinate identity (`ContinuousLinearMap.norm_id_piLp`).
 For constant fibres we deduce the bound for the image of a family under a map of bounded growth,
 the norm of a family
 of multiples of one vector (for `p ≠ 0`), and the invariance of the norm under reindexing. For
@@ -146,7 +148,49 @@ theorem norm_toLp_ofLp_le_card_rpow_mul_norm [∀ i, Norm (E i)] {q : ℝ≥0∞
   have hpq' : p.toReal ≤ q.toReal := ENNReal.toReal_mono hq' hpq
   rw [norm_eq_sum hp, norm_eq_sum (hp.trans_le hpq')]
   simpa only [Finset.card_univ] using
-    Finset.univ.Lp_le_card_rpow_mul_Lq_of_nonneg (fun i _ ↦ hn i) hp hpq'
+    Real.Lp_le_card_rpow_mul_Lq_of_nonneg Finset.univ (fun i _ ↦ hn i) hp hpq'
+
+end PiLp
+
+namespace ContinuousLinearMap
+
+/-- The coordinate identity from finite-dimensional `ℓ^q` to `ℓ^p`, for `1 ≤ p ≤ q`, has
+operator norm `(Fintype.card ι : ℝ) ^ (1 / p.toReal - 1 / q.toReal)` when the index
+type is nonempty. The reciprocal is zero for exponent `∞`. -/
+theorem norm_id_piLp {𝕜 ι : Type*} [NontriviallyNormedField 𝕜] [Fintype ι] [Nonempty ι]
+    {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] (hpq : p ≤ q) :
+    ‖((PiLp.continuousLinearEquiv q 𝕜 (fun _ : ι ↦ 𝕜)).trans
+      (PiLp.continuousLinearEquiv p 𝕜 (fun _ : ι ↦ 𝕜)).symm).toContinuousLinearMap‖ =
+      (Fintype.card ι : ℝ) ^ (1 / p.toReal - 1 / q.toReal) := by
+  have hcard : 0 < (Fintype.card ι : ℝ) := Nat.cast_pos.mpr Fintype.card_pos
+  let f := ((PiLp.continuousLinearEquiv q 𝕜 (fun _ : ι ↦ 𝕜)).trans
+    (PiLp.continuousLinearEquiv p 𝕜 (fun _ : ι ↦ 𝕜)).symm).toContinuousLinearMap
+  have hf (x : PiLp q (fun _ : ι ↦ 𝕜)) : f x = WithLp.toLp p (WithLp.ofLp x) := by
+    simp only [f, ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.trans_apply,
+      PiLp.coe_continuousLinearEquiv, PiLp.coe_symm_continuousLinearEquiv]
+  have hupper : ‖f‖ ≤ (Fintype.card ι : ℝ) ^ (1 / p.toReal - 1 / q.toReal) :=
+    f.opNorm_le_bound (Real.rpow_nonneg hcard.le _) fun x ↦ by
+      rw [hf]
+      exact x.norm_toLp_ofLp_le_card_rpow_mul_norm
+        (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' hpq (fun i ↦ norm_nonneg (x i))
+  have hone (r : ℝ≥0∞) [Fact (1 ≤ r)] :
+      ‖WithLp.toLp r (Function.const ι (1 : 𝕜))‖ =
+        (Fintype.card ι : ℝ) ^ (1 / r.toReal) := by
+    simpa only [NNReal.coe_rpow, NNReal.coe_natCast, ENNReal.toReal_div, ENNReal.toReal_one,
+      norm_one, mul_one] using PiLp.norm_toLp_const' (p := r) (ι := ι) (1 : 𝕜)
+  have hlower : (Fintype.card ι : ℝ) ^ (1 / p.toReal - 1 / q.toReal) ≤ ‖f‖ := by
+    let u : ι → 𝕜 := Function.const ι 1
+    have h : ‖f (WithLp.toLp q u)‖ ≤ ‖f‖ * ‖WithLp.toLp q u‖ := f.le_opNorm (WithLp.toLp q u)
+    rw [hf, WithLp.ofLp_toLp, hone p, hone q] at h
+    rw [Real.rpow_sub hcard]
+    exact (div_le_iff₀ (Real.rpow_pos_of_pos hcard _)).2 h
+  exact le_antisymm hupper hlower
+
+end ContinuousLinearMap
+
+namespace PiLp
+
+variable {ι : Type*} [Fintype ι] {p : ℝ≥0∞} {E F : ι → Type*}
 
 /-- Coordinatewise equality of norms implies equality of finite `Lᵖ` norms. -/
 theorem norm_eq_of_forall_norm_eq [∀ i, SeminormedAddGroup (E i)]

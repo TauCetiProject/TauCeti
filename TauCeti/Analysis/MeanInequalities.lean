@@ -41,7 +41,7 @@ such as the Hilbert–Schmidt energy of an operator. Hölder's inequality holds 
 same way, extending `ENNReal.inner_le_Lp_mul_Lq` and `NNReal.inner_le_Lp_mul_Lq_tsum`. The `ℓᵖ`
 norm of such a family is antitone in the exponent, which gives the inclusions between Schatten
 classes of operators; over a finite set the comparison reverses at the cost of a power of the
-number of terms (`Finset.Lp_le_card_rpow_mul_Lq_of_nonneg`). A double sum of `a j * b k` over the
+number of terms (`Real.Lp_le_card_rpow_mul_Lq_of_nonneg`). A double sum of `a j * b k` over the
 band `|j - k| < L` is bounded by
 `2 L` times the `ℓ²` norms of `a` and `b`, the form of Cauchy–Schwarz used to pair almost
 orthogonal Littlewood–Paley blocks.
@@ -487,7 +487,7 @@ theorem Lq_le_Lp_of_nonneg {ι : Type*} (s : Finset ι) {f : ι → ℝ} (hf : �
 
 /-- For `0 < p ≤ q`, the finite `ℓᵖ` expression of a nonnegative family is at most
 `#s ^ (1 / p - 1 / q)` times its `ℓ^q` expression, by weighted Hölder. -/
-theorem _root_.Finset.Lp_le_card_rpow_mul_Lq_of_nonneg {ι : Type*} (s : Finset ι) {f : ι → ℝ}
+theorem Lp_le_card_rpow_mul_Lq_of_nonneg {ι : Type*} (s : Finset ι) {f : ι → ℝ}
     (hf : ∀ i ∈ s, 0 ≤ f i) {p q : ℝ} (hp : 0 < p) (hpq : p ≤ q) :
     (∑ i ∈ s, f i ^ p) ^ (1 / p) ≤ (s.card : ℝ) ^ (1 / p - 1 / q) *
       (∑ i ∈ s, f i ^ q) ^ (1 / q) := by
