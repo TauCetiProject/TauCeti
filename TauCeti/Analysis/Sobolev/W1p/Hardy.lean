@@ -18,6 +18,7 @@ import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.Average
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.OpenPos
+import TauCeti.Topology.Bornology.Basic
 import TauCeti.Topology.MetricSpace.HausdorffDistance
 
 /-!
@@ -63,7 +64,9 @@ in `H¹₀(Ω)` whose gradient has been shown to lie in `L^q(Ω)` becomes a solu
 for instance in the duality arguments of Meyers' `W^{1,p}` theory below the exponent `2`. Some
 condition on the boundary is needed: on the punctured disc `B(0, 1) \ {0}` of `ℝ²` a smooth
 function compactly supported in `B(0, 1)` with value `1` at `0` lies in `W^{1,2}_0` but not in
-`W^{1,q}_0` for `q > 2`.
+`W^{1,q}_0` for `q > 2`. Zero boundary values therefore do not depend on the exponent: an element
+of `W^{1,q}(Ω)` with the value of an element of `W^{1,p}_0(Ω)` lies in `W^{1,q}_0(Ω)`
+(`TauCeti.W1p.mem_w1p0Submodule_of_value_ae_eq_of_measureReal_ball_diff`).
 
 ## References
 
@@ -111,11 +114,10 @@ private theorem W1p.lintegral_enorm_value_sub_setAverage_ball_le {x : E} {r : �
       2 ^ (finrank ℝ E + 1) * ENNReal.ofReal r * ∫⁻ y in ball x r, ‖W1p.gradient u y‖ₑ ∂mu := by
     rw [← ofReal_integral_norm_eq_lintegral_eNorm (f := fun y => W1p.value u y - m)
         (hint.sub (integrableOn_const measure_ball_lt_top.ne)),
-      ← ofReal_integral_norm_eq_lintegral_eNorm hgint,
-      show (2 : ℝ≥0∞) ^ (finrank ℝ E + 1) = ENNReal.ofReal (2 ^ (finrank ℝ E + 1)) by
-        rw [ENNReal.ofReal_pow zero_le_two, ENNReal.ofReal_ofNat],
-      ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
-    exact ENNReal.ofReal_le_ofReal (by simpa only [Real.norm_eq_abs] using hP)
+      ← ofReal_integral_norm_eq_lintegral_eNorm hgint]
+    refine (ENNReal.ofReal_le_ofReal (by simpa only [Real.norm_eq_abs] using hP)).trans_eq ?_
+    rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity),
+      ENNReal.ofReal_pow zero_le_two, ENNReal.ofReal_ofNat]
   -- On `B(x, r) ⊆ Ω` the zero extension of the gradient is the gradient.
   refine hPe.trans (mul_le_mul_right (le_of_eq_of_le
     (setLIntegral_congr_fun measurableSet_ball fun y hy => ?_)
@@ -184,9 +186,12 @@ theorem W1p.ae_enorm_value_sub_setAverage_ball_le (u : W1p mu Omega p) :
   have hstep (k : ℕ) : edist (a k) (a (k + 1)) ≤
       2 ^ (2 * finrank ℝ E + 1) * M * ENNReal.ofReal R / 2 ^ k := by
     have h := W1p.enorm_setAverage_ball_half_sub_le (hrk k) (hsubk k) u
-    rw [div_div, ← pow_succ, mul_right_comm, ENNReal.ofReal_div_of_pos (by positivity),
-      ENNReal.ofReal_pow zero_le_two, ENNReal.ofReal_ofNat, ← mul_div_assoc] at h
-    rwa [edist_comm, eDist_eq_eNorm_sub]
+    -- The half ball `B(x, (R / 2ᵏ) / 2)` is the ball `B(x, R / 2ᵏ⁺¹)` of `a (k + 1)`.
+    rw [div_div, ← pow_succ] at h
+    rw [edist_comm, eDist_eq_eNorm_sub]
+    refine h.trans_eq ?_
+    rw [ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_pow zero_le_two,
+      ENNReal.ofReal_ofNat, mul_right_comm, mul_div_assoc]
   -- At a Lebesgue point the averages tend to the value.
   have hδ : Tendsto (fun k : ℕ => R / 2 ^ k) atTop (𝓝[>] 0) := by
     refine tendsto_nhdsWithin_iff.2 ⟨?_, Eventually.of_forall hrk⟩
@@ -260,18 +265,6 @@ theorem W1p.ae_enorm_value_le_of_ae_eq_zero (u : W1p mu Omega p) {θ : ℝ≥0�
 
 /-! ### Hardy's inequality under an exterior measure density condition -/
 
-omit [MeasurableSpace E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] in
-/-- A point of `Ω` has positive distance to the complement, when that is nonempty. -/
-private theorem infDist_compl_pos (hne : ((Omega : Set E)ᶜ).Nonempty) {x : E}
-    (hx : x ∈ (Omega : Set E)) : 0 < infDist x (Omega : Set E)ᶜ :=
-  (Omega.isOpen.isClosed_compl.notMem_iff_infDist_pos hne).1 (fun h => h hx)
-
-omit [MeasurableSpace E] [FiniteDimensional ℝ E] [BorelSpace E] in
-/-- A bounded subset of a nontrivial normed space has a nonempty complement. -/
-private theorem nonempty_compl_of_isBounded [Nontrivial E] {s : Set E}
-    (hb : Bornology.IsBounded s) : sᶜ.Nonempty :=
-  nonempty_compl.2 fun h => NormedSpace.unbounded_univ ℝ E (h ▸ hb)
-
 /-- The exterior part of a ball around a point of `Ω`. Let the complement of `Ω` have density at
 least `θ` at its points up to the scale `r₀ ≤ D`, and let `x ∈ Ω` be at distance `d ≤ D` from it.
 Then `B(x, 2d)` contains a measurable set `S` outside `Ω` with `θ (r₀ / (2D))ⁿ |B(x, 2d)| ≤ |S|`,
@@ -289,9 +282,9 @@ private theorem exists_subset_ball_measure_le_of_measureReal_ball_diff {θ r₀ 
   have hclosed : IsClosed ((Omega : Set E)ᶜ) := Omega.isOpen.isClosed_compl
   have hD : 0 < D := hr₀.trans_le hr₀D
   set d := infDist x (Omega : Set E)ᶜ
-  have hd : 0 < d := infDist_compl_pos hne hxΩ
+  have hd : 0 < d := Omega.isOpen.infDist_compl_pos hne hxΩ
   obtain ⟨z, hz, hzd⟩ := hclosed.exists_infDist_eq_dist hne x
-  set ρ' := min d r₀
+  set ρ' := min d r₀ with hρ'def
   have hρ' : 0 < ρ' := lt_min hd hr₀
   refine ⟨ball z ρ' \ (Omega : Set E), fun y hy => ?_,
     measurableSet_ball.diff Omega.isOpen.measurableSet, fun y hy => hy.2, ?_⟩
@@ -302,9 +295,7 @@ private theorem exists_subset_ball_measure_le_of_measureReal_ball_diff {θ r₀ 
   -- The radii compare as `r₀ / (2D) ≤ ρ' / (2d)`.
   have hρd : r₀ / (2 * D) ≤ ρ' / (2 * d) := by
     rw [div_le_div_iff₀ (by linarith) (by positivity)]
-    rcases min_cases d r₀ with ⟨h, -⟩ | ⟨h, -⟩ <;> rw [show ρ' = min d r₀ from rfl, h]
-    · nlinarith
-    · nlinarith
+    rcases min_cases d r₀ with ⟨h, -⟩ | ⟨h, -⟩ <;> rw [hρ'def, h] <;> nlinarith
   have hratio := mu.addHaar_real_ball_div_addHaar_real_ball x z (by positivity : 0 < 2 * d) hρ'
   have hB : 0 < mu.real (ball x (2 * d)) := measureReal_ball_pos mu x (by positivity)
   have hreal : θ * (r₀ / (2 * D)) ^ finrank ℝ E * mu.real (ball x (2 * d)) ≤
@@ -344,7 +335,7 @@ theorem W1p0.exists_ae_enorm_value_le_infDist_mul_maximalFunction [Nontrivial E]
         C * ENNReal.ofReal (infDist x (Omega : Set E)ᶜ) *
           maximalFunction mu ((Omega : Set E).indicator (W1p.gradient (u : W1p mu Omega p))) x := by
   have hΩ : MeasurableSet (Omega : Set E) := Omega.isOpen.measurableSet
-  have hne : ((Omega : Set E)ᶜ).Nonempty := nonempty_compl_of_isBounded hb
+  have hne : ((Omega : Set E)ᶜ).Nonempty := hb.nonempty_compl
   obtain ⟨D₀, hD₀⟩ := hb.exists_forall_infDist_compl_le
   set D := max r₀ D₀
   set θ' := θ * (r₀ / (2 * D)) ^ finrank ℝ E
@@ -355,8 +346,8 @@ theorem W1p0.exists_ae_enorm_value_le_infDist_mul_maximalFunction [Nontrivial E]
     finiteness
   refine ⟨K.toNNReal, fun {p} _ u => ?_⟩
   rw [ENNReal.coe_toNNReal hK]
-  obtain ⟨w, hw⟩ : ∃ w : W1p mu ⊤ p, w = (W1p0.extendByZeroL (Omega' := ⊤) le_top u : W1p mu ⊤ p) :=
-    ⟨_, rfl⟩
+  -- The zero extension of `u` to the whole space, named so that `hw` can unfold it on demand.
+  set w : W1p mu ⊤ p := (W1p0.extendByZeroL (Omega' := ⊤) le_top u : W1p mu ⊤ p) with hw
   have hH := W1p.ae_enorm_value_le_of_ae_eq_zero w (ENNReal.ofReal_pos.2 hθ').ne'
   have hMw : maximalFunction mu (((⊤ : Opens E) : Set E).indicator (W1p.gradient w)) =
       maximalFunction mu ((Omega : Set E).indicator (W1p.gradient (u : W1p mu Omega p))) := by
@@ -374,7 +365,7 @@ theorem W1p0.exists_ae_enorm_value_le_infDist_mul_maximalFunction [Nontrivial E]
     rw [hw]
     filter_upwards [ae_restrict_of_ae (W1p0.value_extendByZeroL_ae_eq_zero_compl u),
       ae_restrict_mem hSm] with y hy hyS using hy (hSc hyS)
-  have hd := infDist_compl_pos hne hxΩ
+  have hd := Omega.isOpen.infDist_compl_pos hne hxΩ
   have h := hx (2 * infDist x (Omega : Set E)ᶜ) (by positivity) (by simp) S hSsub hSmeas hzero
   rw [hMw, hw, hxw, indicator_of_mem hxΩ] at h
   refine h.trans_eq ?_
@@ -487,8 +478,9 @@ private theorem tendsto_eLpNorm_ramp_infDist_smul_sub {F : Type*} [NormedAddComm
     rw [Real.norm_eq_abs, abs_le]
     constructor <;> linarith
   · filter_upwards [ae_restrict_mem Omega.isOpen.measurableSet] with x hx
-    exact tendsto_const_nhds.congr' ((eventually_two_mul_lt hδ (infDist_compl_pos hne hx)).mono
-      fun k hk => by dsimp only; rw [ramp_eq_one (hδ0 k) (by linarith), one_smul])
+    exact tendsto_const_nhds.congr'
+      ((eventually_two_mul_lt hδ (Omega.isOpen.infDist_compl_pos hne hx)).mono
+        fun k hk => by dsimp only; rw [ramp_eq_one (hδ0 k) (by linarith), one_smul])
 
 omit [mu.IsAddHaarMeasure] in
 /-- Under the pointwise Hardy bound `|f| ≤ C dist(·, ∂Ω) M` with `M ∈ L^q(Ω)`, `q < ∞`, the terms
@@ -512,7 +504,7 @@ private theorem tendsto_eLpNorm_smul_gradient_ramp_infDist (hne : ((Omega : Set 
     (Eventually.of_forall fun k => ?_) ?_
   · simpa only [sub_zero] using h
   · filter_upwards [hfM, ae_restrict_mem Omega.isOpen.measurableSet] with x hx hxΩ
-    have hd := infDist_compl_pos hne hxΩ
+    have hd := Omega.isOpen.infDist_compl_pos hne hxΩ
     have hψd : ‖∇ (fun y => ramp (δ k) (δ k) (infDist y (Omega : Set E)ᶜ)) x‖ₑ ≤
         ENNReal.ofReal (2 / infDist x (Omega : Set E)ᶜ) := by
       rw [← ofReal_norm, _root_.gradient, LinearIsometryEquiv.norm_map]
@@ -529,10 +521,11 @@ private theorem tendsto_eLpNorm_smul_gradient_ramp_infDist (hne : ((Omega : Set 
           rw [mul_div_cancel₀ _ hd.ne', ENNReal.ofReal_ofNat, ENNReal.coe_mul, ENNReal.coe_ofNat]
           ring
   · filter_upwards [ae_restrict_mem Omega.isOpen.measurableSet] with x hx
-    exact tendsto_const_nhds.congr' ((eventually_two_mul_lt hδ (infDist_compl_pos hne hx)).mono
-      fun k hk => by
-        dsimp only [Pi.zero_apply]
-        rw [_root_.gradient, fderiv_ramp_infDist_eq_zero (hδ0 k) hk, map_zero, smul_zero])
+    exact tendsto_const_nhds.congr'
+      ((eventually_two_mul_lt hδ (Omega.isOpen.infDist_compl_pos hne hx)).mono
+        fun k hk => by
+          dsimp only [Pi.zero_apply]
+          rw [_root_.gradient, fderiv_ramp_infDist_eq_zero (hδ0 k) hk, map_zero, smul_zero])
 
 /-- **Gain of integrability up to the boundary for zero boundary values.** Let `Ω` be a bounded
 open subset of a nontrivial finite-dimensional real inner product space whose complement has
@@ -570,7 +563,7 @@ theorem W1p.exists_mem_w1p0Submodule_value_gradient_ae_eq_of_measureReal_ball_di
     exact ⟨W1p.ofExponentLE hqp v, W1p.ofExponentLE_mem_w1p0Submodule hqp hv,
       (W1p.coeFn_value_ofExponentLE hqp v).eventuallyEq,
       (W1p.coeFn_gradient_ofExponentLE hqp v).eventuallyEq⟩
-  have hne : ((Omega : Set E)ᶜ).Nonempty := nonempty_compl_of_isBounded hb
+  have hne : ((Omega : Set E)ᶜ).Nonempty := hb.nonempty_compl
   obtain ⟨D, hD⟩ := hb.exists_forall_infDist_compl_le
   obtain ⟨C, hMq, hH⟩ := W1p0.exists_memLp_maximalFunction_and_ae_enorm_value_le hb hθ hr₀
     hdens hq1 hq ⟨v, hv⟩ hvq
@@ -581,11 +574,13 @@ theorem W1p.exists_mem_w1p0Submodule_value_gradient_ae_eq_of_measureReal_ball_di
     calc ‖W1p.value v x‖ₑ
         ≤ C * ENNReal.ofReal (infDist x (Omega : Set E)ᶜ) * maximalFunction mu
             ((Omega : Set E).indicator (W1p.gradient v)) x := hx
-      _ ≤ C * ENNReal.ofReal D * maximalFunction mu
-            ((Omega : Set E).indicator (W1p.gradient v)) x := by gcongr; exact hD x hxΩ
+      _ ≤ C * D.toNNReal * maximalFunction mu
+            ((Omega : Set E).indicator (W1p.gradient v)) x := by
+          gcongr
+          exact ENNReal.ofReal_le_coe.2 ((hD x hxΩ).trans D.le_coe_toNNReal)
       _ = ↑(C * D.toNNReal) * ‖maximalFunction mu
             ((Omega : Set E).indicator (W1p.gradient v)) x‖ₑ := by
-          rw [eNorm_eq_self, ENNReal.coe_mul, ENNReal.ofReal]
+          rw [eNorm_eq_self, ENNReal.coe_mul]
   obtain ⟨w, hw1, hw2⟩ := W1p.exists_value_gradient_ae_eq_of_memLp v hval hvq
   -- The cutoff products `ψₖ w ∈ W^{1,q}_0(Ω)`, `δₖ = 1 / (k + 1)`, converge to `w` in `W^{1,q}(Ω)`.
   have hδ0 : ∀ k : ℕ, (0 : ℝ) < 1 / ((k : ℝ) + 1) := fun k => Nat.one_div_pos_of_nat
@@ -611,5 +606,38 @@ theorem W1p.exists_mem_w1p0Submodule_value_gradient_ae_eq_of_measureReal_ball_di
     abel
   exact ⟨w, (w1p0Submodule mu Omega q).isClosed.mem_of_tendsto htend (Eventually.of_forall hu0),
     hw1, hw2⟩
+
+/-- **Zero boundary values do not depend on the exponent** under the exterior measure density
+condition of `TauCeti.W1p.exists_mem_w1p0Submodule_value_gradient_ae_eq_of_measureReal_ball_diff`,
+in particular on a bounded Lipschitz domain. Let `1 ≤ q < ∞`. If `u ∈ W^{1,q}(Ω)` has almost
+everywhere the value of some `v ∈ W^{1,p}_0(Ω)`, then `u ∈ W^{1,q}_0(Ω)`. For `q ≤ p` this holds on
+every open set of finite measure (`TauCeti.W1p.ofExponentLE_mem_w1p0Submodule`); for `p ≤ q` the
+weak gradient of `v` is that of `u`, which lies in `L^q(Ω)`, and the gain of integrability of zero
+boundary values applies. -/
+theorem W1p.mem_w1p0Submodule_of_value_ae_eq_of_measureReal_ball_diff [Nontrivial E]
+    {q : ℝ≥0∞} [Fact (1 ≤ q)] (hq : q ≠ ∞) (hb : Bornology.IsBounded (Omega : Set E))
+    {θ r₀ : ℝ} (hθ : 0 < θ) (hr₀ : 0 < r₀)
+    (hdens : ∀ z ∉ (Omega : Set E), ∀ r, 0 < r → r ≤ r₀ →
+      θ * mu.real (ball z r) ≤ mu.real (ball z r \ (Omega : Set E)))
+    {u : W1p mu Omega q} {v : W1p mu Omega p} (hv : v ∈ w1p0Submodule mu Omega p)
+    (huv : W1p.value v =ᵐ[mu.restrict Omega] W1p.value u) :
+    u ∈ w1p0Submodule mu Omega q := by
+  have : IsFiniteMeasure (mu.restrict (Omega : Set E)) :=
+    isFiniteMeasure_restrict.2 hb.measure_lt_top.ne
+  rcases le_total p q with hpq | hqp
+  · -- Lowering the exponent of `u` gives `v`, so `∇v = ∇u ∈ L^q(Ω)`.
+    obtain rfl : W1p.ofExponentLE hpq u = v := W1p.ext_value <| Lp.ext <| by
+      rw [W1p.coeFn_value_ofExponentLE]
+      exact huv.symm
+    obtain ⟨w, hw0, hw1, -⟩ :=
+      W1p.exists_mem_w1p0Submodule_value_gradient_ae_eq_of_measureReal_ball_diff hq hb hθ hr₀ hdens
+        hv (by rw [W1p.coeFn_gradient_ofExponentLE]; exact Lp.memLp _)
+    obtain rfl : w = u := W1p.ext_value <| Lp.ext <| hw1.trans huv
+    exact hw0
+  · -- Lowering the exponent of `v` gives `u` itself.
+    obtain rfl : W1p.ofExponentLE hqp v = u := W1p.ext_value <| Lp.ext <| by
+      rw [W1p.coeFn_value_ofExponentLE]
+      exact huv
+    exact W1p.ofExponentLE_mem_w1p0Submodule hqp hv
 
 end TauCeti

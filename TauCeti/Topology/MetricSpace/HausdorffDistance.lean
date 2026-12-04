@@ -24,7 +24,8 @@ In a seminormed group, `Metric.infDist x s` is the infimum of the norms `‖x - 
 of a nonempty set passes to `r ≤ C * infDist x s` (`Metric.le_mul_infDist`); this is how
 quasi-optimality estimates against every element of a subspace become estimates against the
 distance to it. On a bounded set the distance to the complement is bounded
-(`Bornology.IsBounded.exists_forall_infDist_compl_le`).
+(`Bornology.IsBounded.exists_forall_infDist_compl_le`), and at a point of an open set with
+nonempty complement it is positive (`IsOpen.infDist_compl_pos`).
 The distance from the center to a nonempty sphere is its radius
 (`Metric.infDist_center_sphere`).
 
@@ -129,6 +130,11 @@ theorem _root_.Bornology.IsBounded.exists_forall_infDist_compl_le {X : Type*} [P
   · exact ⟨0, fun x _ => by simp [h]⟩
   obtain ⟨r, hr⟩ := hs.subset_closedBall y
   exact ⟨r, fun x hx => (infDist_le_dist_of_mem hy).trans (mem_closedBall.1 (hr hx))⟩
+
+/-- A point of an open set is at positive distance from its complement, when that is nonempty. -/
+theorem _root_.IsOpen.infDist_compl_pos {X : Type*} [PseudoMetricSpace X] {s : Set X}
+    (hs : IsOpen s) (hne : sᶜ.Nonempty) {x : X} (hx : x ∈ s) : 0 < infDist x sᶜ :=
+  (hs.isClosed_compl.notMem_iff_infDist_pos hne).1 fun h => h hx
 
 variable {X ι : Type*} [PseudoEMetricSpace X] {l : Filter ι}
 
