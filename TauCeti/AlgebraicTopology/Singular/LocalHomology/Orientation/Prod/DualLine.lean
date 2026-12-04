@@ -19,9 +19,12 @@ the identification `ε_E` of this local homology with `k` sends `[E]` to `1`
 (`TauCeti.dualOrientationEquivSelf`). For the obstruction spaces `E_B` of an implicit atlas these
 are the generator `[E_B]` of the cohomology of the obstruction complex and the evaluation through
 which the virtual class is read off. Comparing two finite sets of charts `B ⊆ B'` multiplies by the
-class of `E_(B' ∖ B)`, and the classes and evaluations are compatible with this product. This file
-proves that compatibility for the cross product of local homology groups of vector spaces at the
-origin: `[E] × [F] = [E × F]`, and `ε_(E × F)(x × y) = ε_E(x) ε_F(y)`.
+class of `E_(B' ∖ B)`. This file proves the vector-space case that this comparison uses, for the
+cross product of local homology groups at the origin with coefficients carried by the
+identification of dual orientation lines that the cross product itself induces
+(`TauCeti.dualOrientationModuleCross`): `[E] × [F] = [E × F]`, and
+`ε_(E × F)(x × y) = ε_E(x) ε_F(y)`. The compatibility for implicit atlases, through the
+identification `E_B × E_(B' ∖ B) ≃ E_(B')`, is not treated here.
 
 The cross product of local homology at the origin
 (`TauCeti.singularHomologyComplZeroPairCross`) is natural in the coefficients
@@ -31,8 +34,8 @@ it is a bijection from the top degree of `E`
 
 **The identification of orientation lines induced by the cross product**
 (`TauCeti.orientationModuleCrossEquiv`). Through the identifications `k ⊗ o_G ≃ H_d(G, G ∖ 0; k)`,
-`d = dim G` (`TauCeti.orientationModuleBaseChangeEquiv`), the bijective cross product gives
-`(k ⊗ o_E) ⊗ (k ⊗ o_F) ≃ k ⊗ o_(E × F)`, and its dual inverse is the coefficient map
+`d = dim G` (`TauCeti.baseChangeOrientationModuleLocalHomologyEquiv`), the bijective cross product
+gives `(k ⊗ o_E) ⊗ (k ⊗ o_F) ≃ k ⊗ o_(E × F)`, and its dual inverse is the coefficient map
 `(k ⊗ o_E)^∨ ⊗ (k ⊗ o_F)^∨ ⟶ (k ⊗ o_(E × F))^∨` (`TauCeti.dualOrientationModuleCross`). The
 identification is defined through the cross product; its comparison with the ordered product of
 orientations (`TauCeti.LocalOrientation.tensorIso`, for integral orientation lines) is not made
@@ -73,11 +76,12 @@ variable (k : Type w) [CommRing k] (E F : Type w) [NormedAddCommGroup E] [Normed
 
 /-- **The identification of orientation lines induced by the cross product**,
 `(k ⊗ o_E) ⊗ (k ⊗ o_F) ≃ k ⊗ o_(E × F)`: through the identifications of `k ⊗ o_G` with the top
-local homology `H_(dim G)(G, G ∖ 0; k)` (`TauCeti.orientationModuleBaseChangeEquiv`), it is the
-cross product of local homology at the origin (`TauCeti.singularHomologyComplZeroPairCross`), a
-bijection (`TauCeti.bijective_singularHomologyComplZeroPairCross`), followed by the multiplication
-`k ⊗ k ≅ k` of the coefficients
-(`TauCeti.orientationModuleBaseChangeEquiv_orientationModuleCrossEquiv_tmul`). -/
+local homology `H_(dim G)(G, G ∖ 0; k)` (`TauCeti.baseChangeOrientationModuleLocalHomologyEquiv`),
+it is the cross product of local homology at the origin
+(`TauCeti.singularHomologyComplZeroPairCross`), a bijection
+(`TauCeti.bijective_singularHomologyComplZeroPairCross`), followed by the multiplication `k ⊗ k ≅ k`
+of the coefficients
+(`TauCeti.baseChangeOrientationModuleLocalHomologyEquiv_orientationModuleCrossEquiv_tmul`). -/
 def orientationModuleCrossEquiv :
     (k ⊗[ℤ] orientationModule E) ⊗[k] (k ⊗[ℤ] orientationModule F) ≃ₗ[k]
       k ⊗[ℤ] orientationModule (E × F) :=
@@ -85,24 +89,26 @@ def orientationModuleCrossEquiv :
   let μ := (HomologicalComplex.homologyFunctor _ _ _).mapIso
     (((SSetPair.chainComplexFunctor (ModuleCat.{w} k)).mapIso (λ_ (𝟙_ (ModuleCat.{w} k)))).app
       (TopPair.toSSetPair.obj (TopPair.ofSubset ({0}ᶜ : Set (TopCat.of (E × F))))))
-  (TensorProduct.congr (orientationModuleBaseChangeEquiv k E)
-      (orientationModuleBaseChangeEquiv k F)).trans <|
+  (TensorProduct.congr (baseChangeOrientationModuleLocalHomologyEquiv k E)
+      (baseChangeOrientationModuleLocalHomologyEquiv k F)).trans <|
     (LinearEquiv.ofBijective _ (bijective_singularHomologyComplZeroPairCross (k := k) E F _ _
       Module.finrank_prod.symm)).trans <|
-      μ.toLinearEquiv.trans (orientationModuleBaseChangeEquiv k (E × F)).symm
+      μ.toLinearEquiv.trans (baseChangeOrientationModuleLocalHomologyEquiv k (E × F)).symm
 
 /-- Read through the identifications with local homology, the identification of orientation lines
 induced by the cross product is the cross product followed by the multiplication of coefficients. -/
-theorem orientationModuleBaseChangeEquiv_orientationModuleCrossEquiv_tmul
+theorem baseChangeOrientationModuleLocalHomologyEquiv_orientationModuleCrossEquiv_tmul
     (x : k ⊗[ℤ] orientationModule E) (y : k ⊗[ℤ] orientationModule F) :
-    orientationModuleBaseChangeEquiv k (E × F) (orientationModuleCrossEquiv k E F (x ⊗ₜ[k] y)) =
+    baseChangeOrientationModuleLocalHomologyEquiv k (E × F)
+        (orientationModuleCrossEquiv k E F (x ⊗ₜ[k] y)) =
       ConcreteCategory.hom
         ((TopPair.ofSubset ({0}ᶜ : Set (TopCat.of (E × F)))).singularHomologyCoefficientMap
           (λ_ (𝟙_ (ModuleCat.{w} k))).hom (finrank ℝ (E × F)))
         (ConcreteCategory.hom (singularHomologyComplZeroPairCross E F (𝟙_ (ModuleCat.{w} k))
           (𝟙_ (ModuleCat.{w} k)) (finrank ℝ E) (finrank ℝ F) (finrank ℝ (E × F))
           Module.finrank_prod.symm)
-          (orientationModuleBaseChangeEquiv k E x ⊗ₜ orientationModuleBaseChangeEquiv k F y)) := by
+          (baseChangeOrientationModuleLocalHomologyEquiv k E x ⊗ₜ
+            baseChangeOrientationModuleLocalHomologyEquiv k F y)) := by
   simp only [orientationModuleCrossEquiv, LinearEquiv.trans_apply, TensorProduct.congr_tmul,
     LinearEquiv.apply_symm_apply, TopPair.singularHomologyCoefficientMap_def,
     Iso.toLinearEquiv_apply, Functor.mapIso_hom, Iso.app_hom,
@@ -154,10 +160,12 @@ theorem singularHomologyCoefficientMap_singularHomologyComplZeroPairCross_dualOr
     (1 : k)
   set zF := ConcreteCategory.hom (Orientation.localHomologyIso (𝟙_ (ModuleCat.{w} k)) ωF rfl).inv
     (1 : k)
-  have hτE : orientationModuleBaseChangeEquiv k E (trivE.symm 1) = zE :=
-    orientationModuleBaseChangeEquiv_baseChangeOrientationModuleEquiv_symm_apply k E ωE 1
-  have hτF : orientationModuleBaseChangeEquiv k F (trivF.symm 1) = zF :=
-    orientationModuleBaseChangeEquiv_baseChangeOrientationModuleEquiv_symm_apply k F ωF 1
+  have hτE : baseChangeOrientationModuleLocalHomologyEquiv k E (trivE.symm 1) = zE :=
+    baseChangeOrientationModuleLocalHomologyEquiv_baseChangeOrientationModuleEquiv_symm_apply k E
+      ωE 1
+  have hτF : baseChangeOrientationModuleLocalHomologyEquiv k F (trivF.symm 1) = zF :=
+    baseChangeOrientationModuleLocalHomologyEquiv_baseChangeOrientationModuleEquiv_symm_apply k F
+      ωF 1
   -- `[E]` and `[F]` are the images of `zE` and `zF` under the maps `1 ↦ trivE` and `1 ↦ trivF`.
   set cE : 𝟙_ (ModuleCat.{w} k) ⟶ dualOrientationModule k E :=
     ModuleCat.ofHom (LinearMap.toSpanSingleton k _ trivE.toLinearMap)
@@ -188,7 +196,7 @@ theorem singularHomologyCoefficientMap_singularHomologyComplZeroPairCross_dualOr
   rw [hmor, TopPair.singularHomologyCoefficientMap_comp, ConcreteCategory.comp_apply]
   refine singularHomologyCoefficientMap_toSpanSingleton_eq_dualOrientationClass k _ v ?_
   -- `(λ ∘ cross) (zE ⊗ zF)` corresponds to `Ψ (trivE⁻¹ 1 ⊗ trivF⁻¹ 1)`, where `v` is `1`.
-  have hZ := orientationModuleBaseChangeEquiv_orientationModuleCrossEquiv_tmul k E F
+  have hZ := baseChangeOrientationModuleLocalHomologyEquiv_orientationModuleCrossEquiv_tmul k E F
     (trivE.symm 1) (trivF.symm 1)
   rw [hτE, hτF] at hZ
   rw [← hZ, LinearEquiv.symm_apply_apply,

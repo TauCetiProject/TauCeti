@@ -145,31 +145,16 @@ variable {k : Type w} [CommRing k]
 variable (E F : Type w) [NormedAddCommGroup E] [NormedAddCommGroup F]
 
 /-- The identification of the product of the pairs `(E, E ∖ 0)` and `(F, F ∖ 0)`, whose subspace
-`(E ∖ 0) × F ∪ E × (F ∖ 0)` is the complement of the origin, with the pair `(E × F, E × F ∖ 0)`: the
-identity of `E × F`. -/
-abbrev complZeroProdPairMap :
+`(E ∖ 0) × F ∪ E × (F ∖ 0)` is the complement of the origin, with the pair `(E × F, E × F ∖ 0)`,
+induced by the identity of `E × F`. -/
+abbrev complZeroProdPairIso :
     TopPair.ofSubset (CartesianMonoidalCategory.fst (TopCat.of E) (TopCat.of F) ⁻¹'
         ({0}ᶜ : Set (TopCat.of E)) ∪
         CartesianMonoidalCategory.snd (TopCat.of E) (TopCat.of F) ⁻¹'
-          ({0}ᶜ : Set (TopCat.of F))) ⟶
+          ({0}ᶜ : Set (TopCat.of F))) ≅
       TopPair.ofSubset ({0}ᶜ : Set (TopCat.of (E × F))) :=
-  TopPair.ofSubsetMap (𝟙 (TopCat.of E ⊗ TopCat.of F))
-    (TopCat.preimage_fst_compl_union_preimage_snd_compl (X := TopCat.of E) (Y := TopCat.of F) 0
-      0).le
-
-/-- The identification of the product of the pairs with `(E × F, E × F ∖ 0)` induces isomorphisms on
-relative singular homology: it is the identity of `E × F`, and the two subspaces are equal. -/
-theorem isIso_singularHomologyMap_complZeroProdPairMap {C : Type*} [Category* C]
-    [HasCoproducts.{w} C] [Abelian C] (R : C) (N : ℕ) :
-    IsIso (TopPair.singularHomologyMap (complZeroProdPairMap E F) R N) := by
-  have key : ∀ (U V : Set (TopCat.of E ⊗ TopCat.of F : TopCat)) (_ : U = V)
-      (hm : Set.MapsTo (𝟙 (TopCat.of E ⊗ TopCat.of F)) U V),
-      IsIso (TopPair.singularHomologyMap (TopPair.ofSubsetMap _ hm) R N) := by
-    rintro U V rfl hm
-    rw [TopPair.ofSubsetMap_id, TopPair.singularHomologyMap_id]
-    infer_instance
-  exact key _ _ (TopCat.preimage_fst_compl_union_preimage_snd_compl (X := TopCat.of E)
-    (Y := TopCat.of F) 0 0) _
+  TopPair.ofSubsetIso (Homeomorph.refl (E × F)) fun z ↦ Set.ext_iff.1
+    (TopCat.preimage_fst_compl_union_preimage_snd_compl (X := TopCat.of E) (Y := TopCat.of F) 0 0) z
 
 /-- **The cross product of local homology groups at the origin**,
 `H_m(E, E ∖ 0; R) ⊗ H_n(F, F ∖ 0; S) ⟶ H_N(E × F, E × F ∖ 0; R ⊗ S)` for `m + n = N`: the cross
@@ -184,7 +169,7 @@ def singularHomologyComplZeroPairCross (R S : ModuleCat.{w} k) (m n N : ℕ) (h 
       ((TopPair.ofSubset ({0}ᶜ : Set (TopCat.of F))).singularChainComplex S) m n N h ≫
     HomologicalComplex.homologyMap
       (TopCat.shufflePair (TopCat.of E) (TopCat.of F) {0}ᶜ {0}ᶜ R S) N ≫
-    TopPair.singularHomologyMap (complZeroProdPairMap E F) (R ⊗ S) N
+    (TopPair.singularHomologyMapIso (R ⊗ S) (complZeroProdPairIso E F) N).hom
 
 /-- The cross product at the origin is the cross product of the relative chain complexes followed
 by the shuffle map of the product of the pairs, whose subspace is the complement of the origin. -/
@@ -196,9 +181,7 @@ theorem singularHomologyComplZeroPairCross_def (R S : ModuleCat.{w} k) (m n N : 
           ((TopPair.ofSubset ({0}ᶜ : Set (TopCat.of F))).singularChainComplex S) m n N h ≫
         HomologicalComplex.homologyMap
           (TopCat.shufflePair (TopCat.of E) (TopCat.of F) {0}ᶜ {0}ᶜ R S) N ≫
-        TopPair.singularHomologyMap (TopPair.ofSubsetMap (𝟙 (TopCat.of E ⊗ TopCat.of F))
-          (TopCat.preimage_fst_compl_union_preimage_snd_compl (X := TopCat.of E)
-            (Y := TopCat.of F) 0 0).le) (R ⊗ S) N :=
+        (TopPair.singularHomologyMapIso (R ⊗ S) (complZeroProdPairIso E F) N).hom :=
   (rfl)
 
 /-- **The cross product at the origin is natural in the coefficients.** -/
@@ -218,14 +201,15 @@ theorem singularHomologyComplZeroPairCross_coefficient_naturality {R R' S S' : M
       (TopPair.toSSetPair.obj (TopPair.ofSubset ({0}ᶜ : Set (TopCat.of F))))) m n N h
   have hshuffle := congrArg (HomologicalComplex.homologyMap · N)
     (TopCat.shufflePair_coefficient_naturality (TopCat.of E) (TopCat.of F) {0}ᶜ {0}ᶜ R S f g)
-  simp only [HomologicalComplex.homologyMap_comp] at hshuffle
-  simp only [singularHomologyComplZeroPairCross, TopPair.singularHomologyCoefficientMap_def]
-  rw [reassoc_of% hcross]
   -- `hshuffle` is stated with the monoidal product `⊗ₘ` of chain maps, which is by definition the
   -- `HomologicalComplex.tensorHom` of `homologyCross_naturality`.
-  erw [reassoc_of% hshuffle]
+  have htensor : ∀ {K₁ K₂ L₁ L₂ : ChainComplex (ModuleCat.{w} k) ℕ} (φ : K₁ ⟶ L₁) (ψ : K₂ ⟶ L₂),
+      φ ⊗ₘ ψ = HomologicalComplex.tensorHom φ ψ := fun _ _ ↦ rfl
+  simp only [HomologicalComplex.homologyMap_comp, htensor] at hshuffle
+  simp only [singularHomologyComplZeroPairCross_def, TopPair.singularHomologyCoefficientMap_def]
+  rw [reassoc_of% hcross, reassoc_of% hshuffle]
   simp only [← TopPair.singularHomologyCoefficientMap_def, Category.assoc,
-    TopPair.singularHomologyMap_singularHomologyCoefficientMap]
+    TopPair.singularHomologyMapIso_hom, TopPair.singularHomologyMap_singularHomologyCoefficientMap]
 
 variable [NormedSpace ℝ E] [FiniteDimensional ℝ E]
 
@@ -247,8 +231,7 @@ theorem bijective_singularHomologyComplZeroPairCross (n N : ℕ) (h : finrank �
       (𝟙_ (ModuleCat.{w} k)) (𝟙_ (ModuleCat.{w} k))) N).1 inferInstance
   have hcomp : Function.Bijective ((singularHomologyComplZeroPairCross E F (𝟙_ (ModuleCat.{w} k))
       (𝟙_ (ModuleCat.{w} k)) (finrank ℝ E) n N h).hom ∘ TensorProduct.mk k _ _ o) :=
-    ((ConcreteCategory.isIso_iff_bijective _).1
-      (isIso_singularHomologyMap_complZeroProdPairMap E F _ N)).comp
+    (TopPair.singularHomologyMapIso _ (complZeroProdPairIso E F) N).toLinearEquiv.bijective.comp
       (((ConcreteCategory.isIso_iff_bijective _).1 hshuffle).comp
         (bijective_homologyCross_tmul_singularChainComplex_complSingleton
           (OpenPartialHomeomorph.refl E) (Set.mem_univ (0 : E)) _ rfl ho _ N h))

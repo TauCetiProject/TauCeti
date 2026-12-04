@@ -411,6 +411,9 @@ theorem shufflePair_coefficient_naturality {R' S' : C} (f : R ⟶ R') (g : S ⟶
           (TopPair.ofSubset B).singularChainComplexπ S') :=
     (mapBifunctorMap_comp _ _ _ _ _ _).symm.trans <|
       (congrArg₂ (· ⊗ₘ ·) hπA.symm hπB.symm).trans (mapBifunctorMap_comp _ _ _ _ _ _)
+  -- As in `shufflePair_naturality`, the chain complexes of the pairs appear both as relative chains
+  -- and as the chains of their ambient spaces, which agree only up to unfolding, so `rw` and `simp`
+  -- do not see the composites; they are reassociated by `calc`.
   calc _ = (((SSet.chainComplexFunctor C).map f).app (toSSet.obj X) ⊗ₘ
           ((SSet.chainComplexFunctor C).map g).app (toSSet.obj Y)) ≫
         ((TopPair.ofSubset A).singularChainComplexπ R' ⊗ₘ
@@ -427,6 +430,8 @@ theorem shufflePair_coefficient_naturality {R' S' : C} (f : R ⟶ R') (g : S ⟶
           ((SSetPair.chainComplexFunctor C).map (f ⊗ₘ g)).app
             (TopPair.toSSetPair.obj (TopPair.ofSubset (fst X Y ⁻¹' A ∪ snd X Y ⁻¹' B))) :=
         congrArg (shuffle X Y R S ≫ ·) hπ
+    -- Elaborating this step as a term fails to find the `Trans` instance of the `calc`; `by exact`
+    -- postpones it until the right-hand side is known.
     _ = _ := by
         exact (Category.assoc _ _ _).symm.trans
           (singularChainComplexπ_tensorHom_singularChainComplexπ_shufflePair_assoc X Y A B R S

@@ -39,10 +39,11 @@ with integral coefficients it sends the local orientation selected by the orient
   `TauCeti.dualOrientationEquivSelf_dualOrientationClass`). The class is defined in every dimension,
   including `m = 0`, where it is the class of the point with coefficient the dual of the point
   class of `o_F`.
-* **Orientation lines and local homology** (`TauCeti.orientationModuleBaseChangeEquiv`). The
-  scalar extension `k ⊗ o_F` is identified with `H_m(F, F ∖ {0}; k)` through the trivialization and
-  the local homology isomorphism selected by any orientation of `F`
-  (`TauCeti.orientationModuleBaseChangeEquiv_eq`).
+* **Orientation lines and local homology**
+  (`TauCeti.baseChangeOrientationModuleLocalHomologyEquiv`). The scalar extension `k ⊗ o_F` is
+  identified with `H_m(F, F ∖ {0}; k)` through the trivialization and the local homology
+  isomorphism selected by any orientation of `F`
+  (`TauCeti.baseChangeOrientationModuleLocalHomologyEquiv_eq`).
 * **A characterization of the canonical class**
   (`TauCeti.singularHomologyCoefficientMap_toSpanSingleton_eq_dualOrientationClass`). For a class
   `Z` of `H_m(F, F ∖ {0}; k)` and a functional `v` on `k ⊗ o_F` with value `1` at the element
@@ -62,7 +63,8 @@ orientation-reversing linear automorphism of `F` acts by `-1` on the pair `(F, F
 * `TauCeti.dualOrientationClass`: the canonical class `[F]`.
 * `TauCeti.dualOrientationEquivSelf`: the identification of the local homology with coefficients in
   `(k ⊗ o_F)^∨` with `k`, sending `[F]` to `1`.
-* `TauCeti.orientationModuleBaseChangeEquiv`: the identification `k ⊗ o_F ≃ H_m(F, F ∖ {0}; k)`.
+* `TauCeti.baseChangeOrientationModuleLocalHomologyEquiv`: the identification
+  `k ⊗ o_F ≃ H_m(F, F ∖ {0}; k)`.
 
 ## References
 
@@ -228,9 +230,9 @@ theorem eq_dualOrientationEquivSelf_smul_dualOrientationClass
 /-- **The scalar extension of the orientation line is the local homology with coefficients `k`**:
 `k ⊗ o_F ≃ H_m(F, F ∖ 0; k)`, `m = dim F`. It is the trivialization of `k ⊗ o_F` selected by an
 orientation `ω` of `F` followed by the inverse of the local homology isomorphism selected by `ω`; it
-does not depend on `ω` (`TauCeti.orientationModuleBaseChangeEquiv_eq`), since reversing `ω` negates
-both. -/
-def orientationModuleBaseChangeEquiv :
+does not depend on `ω` (`TauCeti.baseChangeOrientationModuleLocalHomologyEquiv_eq`), since reversing
+`ω` negates both. -/
+def baseChangeOrientationModuleLocalHomologyEquiv :
     k ⊗[ℤ] orientationModule F ≃ₗ[k]
       ((TopPair.ofSubset ({0}ᶜ : Set (TopCat.of F))).singularHomology (𝟙_ (ModuleCat.{w} k))
         (finrank ℝ F) : ModuleCat.{w} k) :=
@@ -238,8 +240,9 @@ def orientationModuleBaseChangeEquiv :
     (localHomologyIso (𝟙_ (ModuleCat.{w} k)) (refOrientation F) rfl).toLinearEquiv.symm
 
 /-- The identification `k ⊗ o_F ≃ H_m(F, F ∖ 0; k)` through any orientation `ω` of `F`. -/
-theorem orientationModuleBaseChangeEquiv_eq (ω : Orientation ℝ F (Fin (finrank ℝ F))) :
-    orientationModuleBaseChangeEquiv k F =
+theorem baseChangeOrientationModuleLocalHomologyEquiv_eq
+    (ω : Orientation ℝ F (Fin (finrank ℝ F))) :
+    baseChangeOrientationModuleLocalHomologyEquiv k F =
       (baseChangeOrientationModuleEquiv k ω).trans
         (localHomologyIso (𝟙_ (ModuleCat.{w} k)) ω rfl).toLinearEquiv.symm := by
   have hcard : Nat.card (Fin (finrank ℝ F)) = finrank ℝ F := Nat.card_fin _
@@ -248,29 +251,30 @@ theorem orientationModuleBaseChangeEquiv_eq (ω : Orientation ℝ F (Fin (finran
   · refine LinearEquiv.ext fun x ↦ ?_
     have hneg := LinearMap.congr_fun (baseChangeOrientationModuleEquiv_neg k (refOrientation F)) x
     simp only [LinearEquiv.coe_toLinearMap, LinearMap.neg_apply] at hneg
-    simp only [orientationModuleBaseChangeEquiv, LinearEquiv.trans_apply, hneg]
+    simp only [baseChangeOrientationModuleLocalHomologyEquiv, LinearEquiv.trans_apply, hneg]
     simp [Iso.toLinearEquiv, localHomologyIso_neg_inv]
 
 /-- Through an orientation `ω`, the identification `k ⊗ o_F ≃ H_m(F, F ∖ 0; k)` sends the preimage
 of `a` under the trivialization selected by `ω` to the class corresponding to `a` under the local
 homology isomorphism selected by `ω`. -/
-theorem orientationModuleBaseChangeEquiv_baseChangeOrientationModuleEquiv_symm_apply
+theorem baseChangeOrientationModuleLocalHomologyEquiv_baseChangeOrientationModuleEquiv_symm_apply
     (ω : Orientation ℝ F (Fin (finrank ℝ F))) (a : k) :
-    orientationModuleBaseChangeEquiv k F ((baseChangeOrientationModuleEquiv k ω).symm a) =
+    baseChangeOrientationModuleLocalHomologyEquiv k F
+        ((baseChangeOrientationModuleEquiv k ω).symm a) =
       (localHomologyIso (𝟙_ (ModuleCat.{w} k)) ω rfl).inv a := by
-  rw [orientationModuleBaseChangeEquiv_eq k F ω, LinearEquiv.trans_apply,
+  rw [baseChangeOrientationModuleLocalHomologyEquiv_eq k F ω, LinearEquiv.trans_apply,
     LinearEquiv.apply_symm_apply, Iso.toLinearEquiv_symm, Iso.toLinearEquiv_apply, Iso.symm_hom]
 
 variable {F} in
 /-- **A characterization of the canonical class.** Let `Z` be a class of `H_m(F, F ∖ 0; k)`,
 `m = dim F`, and `v` a functional on `k ⊗ o_F` taking the value `1` at the element corresponding to
-`Z` (`TauCeti.orientationModuleBaseChangeEquiv`). Then the image of `Z` under the coefficient map
-`k ⟶ (k ⊗ o_F)^∨`, `1 ↦ v`, is the canonical class `[F]`. -/
+`Z` (`TauCeti.baseChangeOrientationModuleLocalHomologyEquiv`). Then the image of `Z` under the
+coefficient map `k ⟶ (k ⊗ o_F)^∨`, `1 ↦ v`, is the canonical class `[F]`. -/
 theorem singularHomologyCoefficientMap_toSpanSingleton_eq_dualOrientationClass
     (Z : (TopPair.ofSubset ({0}ᶜ : Set (TopCat.of F))).singularHomology (C := ModuleCat.{w} k)
       (𝟙_ _) (finrank ℝ F))
     (v : Dual k (k ⊗[ℤ] orientationModule F))
-    (hv : v ((orientationModuleBaseChangeEquiv k F).symm Z) = 1) :
+    (hv : v ((baseChangeOrientationModuleLocalHomologyEquiv k F).symm Z) = 1) :
     (TopPair.ofSubset ({0}ᶜ : Set (TopCat.of F))).singularHomologyCoefficientMap
         (ModuleCat.ofHom (LinearMap.toSpanSingleton k _ v) :
           𝟙_ (ModuleCat.{w} k) ⟶ dualOrientationModule k F) (finrank ℝ F) Z =
@@ -280,9 +284,10 @@ theorem singularHomologyCoefficientMap_toSpanSingleton_eq_dualOrientationClass
   set a : k := (localHomologyIso (𝟙_ (ModuleCat.{w} k)) ω rfl).hom Z
   have hZ : Z = (localHomologyIso (𝟙_ (ModuleCat.{w} k)) ω rfl).inv a :=
     (Iso.hom_inv_id_apply _ Z).symm
-  have hτ : (orientationModuleBaseChangeEquiv k F).symm Z = triv.symm a := by
+  have hτ : (baseChangeOrientationModuleLocalHomologyEquiv k F).symm Z = triv.symm a := by
     rw [LinearEquiv.symm_apply_eq,
-      orientationModuleBaseChangeEquiv_baseChangeOrientationModuleEquiv_symm_apply k F ω, ← hZ]
+      baseChangeOrientationModuleLocalHomologyEquiv_baseChangeOrientationModuleEquiv_symm_apply k F
+        ω, ← hZ]
   rw [hτ] at hv
   -- The functional `a • v` is the trivialization selected by `ω`.
   have hav : a • v = triv.toLinearMap := by
