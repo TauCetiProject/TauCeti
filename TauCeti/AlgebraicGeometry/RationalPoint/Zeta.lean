@@ -5,23 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.PowerSeries.Exp
 public import TauCeti.AlgebraicGeometry.RationalPoint.Frobenius
 public import TauCeti.RingTheory.PowerSeries.EulerTransform
-import TauCeti.RingTheory.PowerSeries.Derivative
-import TauCeti.RingTheory.PowerSeries.Log
+public import TauCeti.RingTheory.PowerSeries.Log
 
 /-!
 # Point-count zeta series and integral Euler products
 
-The formal zeta series of a scheme over a finite field is the exponential of its point counts
-weighted by the inverse of the extension degree. The closed-point divisor-sum formula identifies
-this exponential with the rationalization of the integral Euler product. The logarithmic
-comparison uses the Euler transform on integral power series.
+The formal zeta series of a scheme over a field is the exponential of its point counts weighted
+by the inverse of the positive degree. The closed-point divisor-sum formula identifies this
+exponential with the rationalization of the integral Euler product. The logarithmic comparison
+uses the Euler transform on integral power series.
 
 ## References
 
-* P. Deligne, *Cohomologie étale* (SGA 4½), Rapport, §§1.1–1.1.3.
+* [P. Deligne, *La conjecture de Weil. I*](https://www.numdam.org/item/PMIHES_1974__43__273_0/),
+  Publ. Math. IHÉS 43 (1974), (1.1.2), (1.4.1), and (1.5.2).
 * AxiomMath, *Weil*, `Weil/AlgebraicGeometry/EtaleCohomology/Trace/ZetaEulerProduct.lean`,
   commit `27cdb2049be62ee2911429b47f54774078450e32`.
 -/
@@ -37,9 +36,10 @@ universe u
 
 variable {k : Type u} [Field k] {Y : Scheme.{u}} (a : Y ⟶ Spec (.of k))
 
-/-- The formal exponential of the weighted extension-point counts of a scheme over a field.
-For finite `k`, the weight of the `n`-th coefficient in the logarithm is `1 / n`. The term at
-`n = 0` is zero by the convention for inversion in `ℚ`. -/
+/-- The formal exponential of the point-count series with coefficient `a.pointCount n / n` in
+positive degree `n` and constant coefficient zero. For a finite-type scheme over a finite field
+this is the Hasse–Weil zeta series. Over an infinite field `k`, `pointCount` gives the same number
+of `k`-valued points at every degree. -/
 noncomputable def pointCountZetaSeries : ℚ⟦X⟧ :=
   (exp ℚ).subst (PowerSeries.mk fun n : ℕ ↦ (n : ℚ)⁻¹ • (a.pointCount n : ℚ))
 
@@ -54,40 +54,32 @@ theorem pointCountZetaSeries_def : a.pointCountZetaSeries =
   rw [pointCountZetaSeries_def]
   exact constantCoeff_subst_exp (by simp)
 
+/-- The logarithm of the point-count zeta series has the weighted point counts as coefficients. -/
+@[simp] theorem logOf_pointCountZetaSeries : logOf a.pointCountZetaSeries =
+    PowerSeries.mk fun n : ℕ ↦ (n : ℚ)⁻¹ • (a.pointCount n : ℚ) := by
+  rw [pointCountZetaSeries_def]
+  exact logOf_subst_exp (by simp)
+
+/-- The logarithmic derivative of the point-count zeta series has coefficient `a.pointCount (n + 1)`
+in degree `n`. -/
+theorem mk_pointCount_succ_mul_pointCountZetaSeries :
+    (PowerSeries.mk fun n : ℕ ↦ (a.pointCount (n + 1) : ℚ)) * a.pointCountZetaSeries =
+      d⁄dX a.pointCountZetaSeries :=
+  (logOf_eq_mk_iff a.constantCoeff_pointCountZetaSeries fun n ↦ (a.pointCount n : ℚ)).mp
+    a.logOf_pointCountZetaSeries
+
 /-- Given the closed-point divisor-sum comparison, the point-count zeta series is the image of
 any integral Euler product with those exponents under `ℤ → ℚ`. -/
 theorem pointCountZetaSeries_eq_map_of_hasProd {e : ℕ → ℤ} {F : ℤ⟦X⟧}
     (hprod : HasProd (fun r : ℕ+ ↦ expand r r.ne_zero ↑(invOneSubPow ℤ 1 ^ e r)) F)
     (hcount : ∀ n : ℕ, n ≠ 0 → ∑ d ∈ n.divisors, (d : ℤ) * e d = (a.pointCount n : ℤ)) :
     a.pointCountZetaSeries = map (Int.castRingHom ℚ) F := by
-  let Q := map (Int.castRingHom ℚ) F
-  let S : ℚ⟦X⟧ := PowerSeries.mk fun n : ℕ ↦ (a.pointCount (n + 1) : ℚ)
-  have h0 := hasProd_expand_invOneSubPow_zpow_iff.mp hprod 0
-  have hF : constantCoeff F = 1 := by
-    simpa [X_dvd_iff, sub_eq_zero] using h0
-  have hQ : constantCoeff Q = 1 := by
-    change constantCoeff (map (Int.castRingHom ℚ) F) = 1
-    rw [← coeff_zero_eq_constantCoeff_apply, coeff_map, coeff_zero_eq_constantCoeff_apply,
-      hF, map_one]
-  have hXS : X * S =
-      map (Int.castRingHom ℚ) (PowerSeries.mk fun n : ℕ ↦ ∑ d ∈ n.divisors, (d : ℤ) * e d) := by
-    ext n
-    cases n with
-    | zero => simp [coeff_map]
-    | succ n =>
-      simp only [coeff_succ_X_mul, S, coeff_mk, coeff_map, hcount (n + 1) n.succ_ne_zero]
-      norm_cast
-  have h := congrArg (map (Int.castRingHom ℚ)) (X_mul_derivative_eq_mul_of_hasProd hprod)
-  rw [map_mul, map_mul, map_X, ← derivative_map, ← hXS] at h
-  have hdiff : S * Q = d⁄dX Q := by
-    apply mul_left_cancel₀ (X_ne_zero (R := ℚ))
-    simpa [Q, mul_left_comm, mul_comm, mul_assoc] using h.symm
-  have hlog := (logOf_eq_mk_iff hQ (fun n ↦ (a.pointCount n : ℚ))).mpr hdiff
-  rw [pointCountZetaSeries_def, ← hlog, subst_exp_logOf hQ]
+  rw [pointCountZetaSeries_def]
+  simpa only [Int.cast_natCast] using subst_exp_eq_map_of_hasProd hprod hcount
 
 /-- The divisor-sum formula realizes the point-count zeta series as the rationalization of a
 convergent integral Euler product. -/
-theorem exists_integralEulerProduct_of_pointCount {e : ℕ → ℤ}
+theorem exists_hasProd_expand_invOneSubPow_zpow_and_pointCountZetaSeries_eq_map {e : ℕ → ℤ}
     (hcount : ∀ n : ℕ, n ≠ 0 → ∑ d ∈ n.divisors, (d : ℤ) * e d = (a.pointCount n : ℤ)) :
     ∃ F : ℤ⟦X⟧,
       HasProd (fun r : ℕ+ ↦ expand r r.ne_zero ↑(invOneSubPow ℤ 1 ^ e r)) F ∧
@@ -97,7 +89,7 @@ theorem exists_integralEulerProduct_of_pointCount {e : ℕ → ℤ}
 
 /-- The `n`-th coefficient of the point-count zeta series agrees with the rationalized
 partial Euler product through degree `n`, given the divisor-sum formula for point counts. -/
-theorem coeff_pointCountZetaSeries_eq_coeff_partialEulerProduct {e : ℕ → ℤ} {F : ℤ⟦X⟧}
+theorem coeff_pointCountZetaSeries_eq_coeff_map_prod_of_hasProd {e : ℕ → ℤ} {F : ℤ⟦X⟧}
     (hprod : HasProd (fun r : ℕ+ ↦ expand r r.ne_zero ↑(invOneSubPow ℤ 1 ^ e r)) F)
     (hcount : ∀ n : ℕ, n ≠ 0 → ∑ d ∈ n.divisors, (d : ℤ) * e d = (a.pointCount n : ℤ))
     (n : ℕ) : coeff n a.pointCountZetaSeries =
