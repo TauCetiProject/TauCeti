@@ -8,9 +8,9 @@ module
 public import TauCeti.Analysis.Contour.Winding.Number.AbsolutelyContinuous
 import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Proximity
 import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Path
-import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Reparam
 import TauCeti.Analysis.Contour.Winding.Number.Reparam
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Path
+import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Reparam
 
 /-!
 # Winding numbers of absolutely continuous curves in star-shaped sets

@@ -8,8 +8,8 @@ module
 public import TauCeti.Analysis.Green.FiniteSum
 public import TauCeti.Analysis.Green.WindingWeight.Cycle
 import TauCeti.Analysis.Green.AbsolutelyContinuous
-import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Reparam
 import TauCeti.Analysis.Contour.Winding.Number.Reparam
+import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Reparam
 import TauCeti.Analysis.Convex.Segment
 
 /-!
