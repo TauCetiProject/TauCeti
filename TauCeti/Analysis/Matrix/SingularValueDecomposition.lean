@@ -6,6 +6,7 @@ Authors: Bastiaan Braams, Claude
 module
 
 public import Mathlib.Analysis.Matrix.Spectrum
+public import TauCeti.Analysis.Matrix.Eigenvalues.Gram
 public import TauCeti.Analysis.Matrix.SingularValues
 public import TauCeti.Analysis.Matrix.EuclideanLin
 public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Basic
@@ -163,36 +164,24 @@ theorem exists_unitary_conjTranspose_mul_eq_singularValueDiagonal
     (A : Matrix (Fin m) (Fin n) 𝕜) :
     ∃ U ∈ unitary (Matrix (Fin m) (Fin m) 𝕜), ∃ V ∈ unitary (Matrix (Fin n) (Fin n) 𝕜),
       Uᴴ * A * V = singularValueDiagonal A := by
-  let e := EuclideanSpace.basisFun (Fin n) 𝕜
-  let f := EuclideanSpace.basisFun (Fin m) 𝕜
-  obtain ⟨u, v, h⟩ := A.toEuclideanLin.exists_linearIsometryEquiv_eq_comp_toLin_comp e f
-  let U := u.toMatrix f.toBasis f.toBasis
-  let V := v.toMatrix e.toBasis e.toBasis
-  have hU : U ∈ unitary (Matrix (Fin m) (Fin m) 𝕜) := u.toMatrix_mem_unitaryGroup f f
-  have hV : V ∈ unitary (Matrix (Fin n) (Fin n) 𝕜) := v.toMatrix_mem_unitaryGroup e e
-  -- The operator factorization coerces isometries through continuous linear equivalences;
-  -- matrix conversion uses their underlying linear equivalences.
-  have hu : (u : EuclideanSpace 𝕜 (Fin m) →ₗ[𝕜] EuclideanSpace 𝕜 (Fin m)) =
-      u.toLinearEquiv.toLinearMap := rfl
-  have hv : (v : EuclideanSpace 𝕜 (Fin n) →ₗ[𝕜] EuclideanSpace 𝕜 (Fin n)) =
-      v.toLinearEquiv.toLinearMap := rfl
-  rw [hu, hv] at h
-  have hA : A = U * singularValueDiagonal A * V := by
-    have hdiag : singularValueDiagonal A = Matrix.of fun (j : Fin m) (i : Fin n) ↦
-        if (j : ℕ) = i then (A.toEuclideanLin.singularValues i : 𝕜) else 0 := by
-      ext j i
-      by_cases hij : j.val = i.val <;> simp [singularValueDiagonal_def, hij]
-    rw [hdiag]
-    simpa only [U, V, e, f, toEuclideanLin_eq_toLin_orthonormal,
-      LinearMap.toMatrix_comp e.toBasis e.toBasis f.toBasis,
-      LinearMap.toMatrix_comp e.toBasis f.toBasis f.toBasis, LinearMap.toMatrix_toLin,
-      Matrix.mul_assoc] using congrArg (LinearMap.toMatrix e.toBasis f.toBasis) h
-  refine ⟨U, hU, Vᴴ, Unitary.star_mem hV, ?_⟩
-  have h₁ : Uᴴ * U = 1 := Unitary.star_mul_self_of_mem hU
-  have h₂ : V * Vᴴ = 1 := Unitary.mul_star_self_of_mem hV
-  nth_rw 1 [hA]
-  rw [← Matrix.mul_assoc Uᴴ, ← Matrix.mul_assoc Uᴴ, h₁, Matrix.one_mul, Matrix.mul_assoc, h₂,
-    Matrix.mul_one]
+  have hσ : A.toEuclideanLin.singularValues =
+      (singularValueDiagonal A).toEuclideanLin.singularValues := by
+    ext i
+    by_cases hi : i < min m n
+    · exact (singularValues_rectDiagonal (fun j ↦ A.toEuclideanLin.singularValues j)
+        (fun j _ ↦ LinearMap.singularValues_nonneg _ j)
+        ((LinearMap.singularValues_antitone _).antitoneOn _) i hi).symm
+    · have hzero (B : Matrix (Fin m) (Fin n) 𝕜) : B.toEuclideanLin.singularValues i = 0 := by
+        rcases min_le_iff.mp (not_lt.mp hi) with hm | hn
+        · exact LinearMap.singularValues_of_finrank_le_right _ (by
+            simpa only [finrank_euclideanSpace, Fintype.card_fin] using hm)
+        · exact LinearMap.singularValues_of_finrank_le _ (by
+            simpa only [finrank_euclideanSpace, Fintype.card_fin] using hn)
+      rw [hzero A, hzero (singularValueDiagonal A)]
+  obtain ⟨U, V, h⟩ :=
+    (exists_unitary_mul_mul_unitary_iff_singularValues_eq A (singularValueDiagonal A)).mpr hσ
+  refine ⟨(star U : unitaryGroup (Fin m) 𝕜), (star U).property, V, V.property, ?_⟩
+  simpa only [Unitary.coe_star, star_eq_conjTranspose, conjTranspose_conjTranspose] using h.symm
 
 /-- **Uniqueness of the singular value diagonal.** In every factorization `Uᴴ A V = rectDiagonal d`
 with `U`, `V` unitary and `d` nonnegative and decreasing on the first `min m n` indices, `d i` is
@@ -216,22 +205,6 @@ end RectDiagonal
 
 variable {m n : Type*} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
 
-omit [DecidableEq m] in
-/-- The squared singular values of `A` are the eigenvalues of the source Gram matrix `Aᴴ A`, in
-decreasing order. -/
-theorem sq_singularValues_eq_eigenvalues₀_conjTranspose_mul_self (A : Matrix m n 𝕜)
-    (i : Fin (Fintype.card n)) :
-    A.toEuclideanLin.singularValues i ^ 2 = (isHermitian_conjTranspose_mul_self A).eigenvalues₀ i
-    := by
-  rw [LinearMap.sq_singularValues_fin _ finrank_euclideanSpace, IsHermitian.eigenvalues₀]
-  -- The two eigenvalue lists are those of the same operator, `toEuclideanLin (Aᴴ A)`.
-  have key (T : Module.End 𝕜 (EuclideanSpace 𝕜 n)) (hT : T.IsSymmetric)
-      (hT' : (Aᴴ * A).toEuclideanLin.IsSymmetric) (hTe : T = (Aᴴ * A).toEuclideanLin) :
-      hT.eigenvalues finrank_euclideanSpace i = hT'.eigenvalues finrank_euclideanSpace i := by
-    subst hTe
-    rfl
-  exact key _ _ _ (toEuclideanLin_conjTranspose_mul A A).symm
-
 /-- **Gram eigenvalues.** The squared singular values of `A` are the decreasing eigenvalues of
 `Aᴴ A` (all `card n` of them) and of `A Aᴴ` (all `card m` of them); the eigenvalues past the
 number of nonzero singular values are `0`. -/
@@ -240,10 +213,8 @@ theorem sq_singularValues_eq_eigenvalues₀ (A : Matrix m n 𝕜) :
       (isHermitian_conjTranspose_mul_self A).eigenvalues₀ i) ∧
     ∀ i : Fin (Fintype.card m), A.toEuclideanLin.singularValues i ^ 2 =
       (isHermitian_mul_conjTranspose_self A).eigenvalues₀ i := by
-  refine ⟨A.sq_singularValues_eq_eigenvalues₀_conjTranspose_mul_self, fun i ↦ ?_⟩
-  have h := Aᴴ.sq_singularValues_eq_eigenvalues₀_conjTranspose_mul_self i
-  rw [toEuclideanLin_conjTranspose_eq_adjoint, LinearMap.singularValues_adjoint] at h
-  simpa only [conjTranspose_conjTranspose] using h
+  exact ⟨fun i ↦ (eigenvalues₀_conjTranspose_mul_self_eq_sq_singularValues A i).symm,
+    fun i ↦ (eigenvalues₀_mul_conjTranspose_self_eq_sq_singularValues A i).symm⟩
 
 omit [DecidableEq m] in
 /-- The rank of `A` is the number of its nonzero singular values. -/
