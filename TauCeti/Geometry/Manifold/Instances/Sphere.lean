@@ -9,7 +9,6 @@ public import Mathlib.Geometry.Manifold.Algebra.SMul
 public import Mathlib.Geometry.Manifold.ContMDiffMap
 public import Mathlib.Geometry.Manifold.Instances.Sphere
 public import Mathlib.Analysis.Normed.Module.Normalize
-public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Geometry.Manifold.SmoothEmbedding
 public import TauCeti.Analysis.InnerProductSpace.LinearIsometry
 public import TauCeti.Analysis.Normed.Module.Ball.Opens
@@ -362,30 +361,6 @@ theorem norm_coe_stereographic'_symm_add_sq (v : sphere (0 : E) 1)
   rw [norm_add_sq_real, inner_coe_stereographic'_symm_apply, norm_eq_of_mem_sphere,
     norm_eq_of_mem_sphere]
   field_simp
-  ring
-
-/-- In the stereographic chart from `v`, the logarithm of the distance to `v` is the smooth
-function `log (16 / (‖y‖² + 4)) / 2`. -/
-theorem log_norm_coe_stereographic'_symm_sub (v : sphere (0 : E) 1) :
-    (fun y : EuclideanSpace ℝ (Fin n) ↦ Real.log ‖((stereographic' n v).symm y : E) - v‖) =
-      fun y ↦ Real.log (16 / (‖y‖ ^ 2 + 4)) / 2 := by
-  funext y
-  rw [← Real.sqrt_sq (norm_nonneg (((stereographic' n v).symm y : E) - v)),
-    Real.log_sqrt (sq_nonneg _), norm_coe_stereographic'_symm_sub_sq]
-
-/-- In the stereographic chart from `v`, the logarithm of the distance to the antipode `-v` is
-`log ‖y‖` plus the smooth function `(log 4 - log (‖y‖² + 4)) / 2`. -/
-theorem log_norm_coe_stereographic'_symm_add (v : sphere (0 : E) 1) :
-    (fun y : EuclideanSpace ℝ (Fin n) ↦ Real.log ‖((stereographic' n v).symm y : E) + v‖) =
-      (fun y ↦ Real.log ‖y‖) + fun y ↦ (Real.log 4 - Real.log (‖y‖ ^ 2 + 4)) / 2 := by
-  funext y
-  rw [Pi.add_apply, ← Real.sqrt_sq (norm_nonneg (((stereographic' n v).symm y : E) + v)),
-    Real.log_sqrt (sq_nonneg _), norm_coe_stereographic'_symm_add_sq]
-  rcases eq_or_ne y 0 with rfl | hy0
-  · simp
-  rw [Real.log_div (by positivity) (by positivity), Real.log_mul (by norm_num) (by positivity),
-    Real.log_pow]
-  push_cast
   ring
 
 /-- Read in the ambient space, the inverse of a stereographic chart is smooth. -/

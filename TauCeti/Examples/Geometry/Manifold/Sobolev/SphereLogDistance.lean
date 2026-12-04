@@ -24,8 +24,8 @@ The sphere is covered by the stereographic projections from `x₀` and from `-x�
 `r = ‖y‖` the norm of a point `y` of the model plane, the point of the sphere at `y` satisfies
 `‖x - x₀‖² = 16 / (r² + 4)` in the projection from `x₀`, so that the function is smooth there,
 and `‖x - x₀‖² = 4 r² / (r² + 4)` in the projection from `-x₀`, so that the function is
-`log ‖y‖` plus a smooth function (`TauCeti.log_norm_coe_stereographic'_symm_sub` and
-`TauCeti.log_norm_coe_stereographic'_symm_add`). The exponent is then that of `log ‖y‖` in the
+`log ‖y‖` plus a smooth function (`TauCeti.norm_coe_stereographic'_symm_sub_sq` and
+`TauCeti.norm_coe_stereographic'_symm_add_sq`). The exponent is then that of `log ‖y‖` in the
 plane (`TauCeti.memW1pLoc_log_norm_iff_of_finrank_eq_two`).
 -/
 
@@ -42,6 +42,32 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {n : ℕ}
 private theorem contDiff_norm_sq_add_four :
     ContDiff ℝ 1 fun y : EuclideanSpace ℝ (Fin n) ↦ ‖y‖ ^ 2 + 4 :=
   (contDiff_norm_sq ℝ).add contDiff_const
+
+/-- In the stereographic chart from `v`, the logarithm of the distance to `v` is the smooth
+function `log (16 / (‖y‖² + 4)) / 2`. -/
+private theorem log_norm_coe_stereographic'_symm_sub [Fact (finrank ℝ E = n + 1)]
+    (v : sphere (0 : E) 1) :
+    (fun y : EuclideanSpace ℝ (Fin n) ↦ Real.log ‖((stereographic' n v).symm y : E) - v‖) =
+      fun y ↦ Real.log (16 / (‖y‖ ^ 2 + 4)) / 2 := by
+  funext y
+  rw [← Real.sqrt_sq (norm_nonneg (((stereographic' n v).symm y : E) - v)),
+    Real.log_sqrt (sq_nonneg _), norm_coe_stereographic'_symm_sub_sq]
+
+/-- In the stereographic chart from `v`, the logarithm of the distance to the antipode `-v` is
+`log ‖y‖` plus the smooth function `(log 4 - log (‖y‖² + 4)) / 2`. -/
+private theorem log_norm_coe_stereographic'_symm_add [Fact (finrank ℝ E = n + 1)]
+    (v : sphere (0 : E) 1) :
+    (fun y : EuclideanSpace ℝ (Fin n) ↦ Real.log ‖((stereographic' n v).symm y : E) + v‖) =
+      (fun y ↦ Real.log ‖y‖) + fun y ↦ (Real.log 4 - Real.log (‖y‖ ^ 2 + 4)) / 2 := by
+  funext y
+  rw [Pi.add_apply, ← Real.sqrt_sq (norm_nonneg (((stereographic' n v).symm y : E) + v)),
+    Real.log_sqrt (sq_nonneg _), norm_coe_stereographic'_symm_add_sq]
+  rcases eq_or_ne y 0 with rfl | hy0
+  · simp
+  rw [Real.log_div (by positivity) (by positivity), Real.log_mul (by norm_num) (by positivity),
+    Real.log_pow]
+  push_cast
+  ring
 
 variable [Fact (finrank ℝ E = 2 + 1)]
 
