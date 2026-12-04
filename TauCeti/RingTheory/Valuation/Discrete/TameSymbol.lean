@@ -49,7 +49,9 @@ additive, and all statements below are about the order rather than about a chose
 * `Valuation.tameSymbol_mul_left`, `Valuation.tameSymbol_mul_right`: bimultiplicativity.
 * `Valuation.tameSymbol_swap`: `∂_v{g, f} = ∂_v{f, g}⁻¹`.
 * `Valuation.tameSymbol_of_add_eq_one`: the Steinberg relation `∂_v{r, s} = 1` when `r + s = 1`.
-* `Valuation.tameSymbol_of_ord_eq_zero`: the symbol of two units of `𝒪_v` is trivial.
+* `Valuation.tameSymbol_of_ord_eq_zero`: the symbol of two units of `𝒪_v` is trivial; hence
+  `Valuation.finite_setOf_tameSymbol_ne_one`: along a family of valuations in which every element
+  has nonzero order at only finitely many members, `∂_v{f, g} = 1` at all but finitely many.
 * `Valuation.tameSymbol_coe_left`, `Valuation.tameSymbol_coe_right`:
   `∂_v{u, f} = res u ^ ord_v f` and `∂_v{f, u} = res u ^ (-ord_v f)` for a unit `u` of `𝒪_v`; in
   particular `∂_v{u, t} = res u` and `∂_v{t, u} = (res u)⁻¹` when `ord_v t = 1`
@@ -326,6 +328,19 @@ theorem tameSymbol_of_add_eq_one {r s : Fˣ} (h : (r : F) + s = 1) : v.tameSymbo
   · exact v.tameSymbol_of_add_eq_one_of_ord_pos h hr
 
 end TameSymbol
+
+/-! ### Families of valuations -/
+
+/-- **Finite support of the tame symbol.** For a family of valuations in which every `f ∈ Fˣ` has
+nonzero order at only finitely many members, the tame symbol `∂_{v_i}{f, g}` is trivial at all but
+finitely many members: at every member where `f` and `g` have order zero it is `1`. -/
+theorem finite_setOf_tameSymbol_ne_one {ι : Type*} {w : ι → Valuation F ℤᵐ⁰}
+    (hfin : ∀ f : Fˣ, {i | (w i).ord (f : F) ≠ 0}.Finite) (f g : Fˣ) :
+    {i | (w i).tameSymbol f g ≠ 1}.Finite := by
+  refine ((hfin f).union (hfin g)).subset fun i hi ↦ ?_
+  by_contra h
+  simp only [Set.mem_union, Set.mem_ofPred_eq, not_or, not_not] at h
+  exact hi ((w i).tameSymbol_of_ord_eq_zero h.1 h.2)
 
 section Extension
 
