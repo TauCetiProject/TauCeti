@@ -21,8 +21,7 @@ import Mathlib.CategoryTheory.Elementwise
 space are its chosen finite products, and the functional diffeology on `DSmoothMap X Y` is its
 internal hom, so `DiffCat` is Cartesian closed.
 
-The categorical structure replaces the bundled product and evaluation operations on smooth
-maps: the projections and pairing of products are `CartesianMonoidalCategory.fst`,
+The projections and pairing of products are `CartesianMonoidalCategory.fst`,
 `CartesianMonoidalCategory.snd` and `CartesianMonoidalCategory.lift`, evaluation is `ihom.ev`, and
 composition of mapping spaces is `MonoidalClosed.comp`. The closed structure is built on the
 universe-polymorphic operations of `TauCeti.Geometry.Diffeology.Functional`: currying
@@ -442,9 +441,10 @@ open scoped ContDiff Manifold
 
 variable (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
 
-/-- Finite-dimensional boundaryless smooth manifolds modelled on `E`, with their manifold
-diffeologies. The body is exposed so that `ofMfld_map_hom_apply` can state that a point of `M`
-is a point of `(ofMfld E).obj M`. -/
+-- The body is exposed so that `ofMfld_map_hom_apply` can state that a point of `M` is a point
+-- of `(ofMfld E).obj M`.
+/-- The embedding of finite-dimensional boundaryless smooth manifolds modelled on `E` into
+`DiffCat`, via their manifold diffeologies. -/
 @[expose, simps obj]
 def ofMfld : ModelWithCorners.MfldCat.{u} 𝓘(ℝ, E) ∞ ⥤ DiffCat.{u} where
   obj M := @of M (manifoldDiffeology E M)
