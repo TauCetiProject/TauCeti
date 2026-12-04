@@ -68,6 +68,9 @@ corresponding pair, as juxtaposing a disk with a triangle changes its corner.
   `TauCeti.HeegaardTripleRegionSystem.betaGammaEpsilon_add_epsilon` and
   `TauCeti.HeegaardTripleRegionSystem.epsilon_add_alphaGammaEpsilon`: changing a corner changes
   `ε(x, y, w)` by the class of the corresponding pair of generators.
+* `TauCeti.HeegaardTripleRegionSystem.alphaBetaEpsilon_eq_zero_iff` and its two counterparts: the
+  class of a pair vanishes exactly when some domain joins the pair up to whole curves of the third
+  family.
 * `TauCeti.HeegaardTripleRegionSystem.IsAlphaBetaDomainBetween.alphaBetaEpsilon_eq_zero` and its two
   counterparts: the class of a pair joined by a domain of its diagram vanishes.
 
@@ -192,7 +195,8 @@ theorem arcRelations_le_arcCycles : T.arcRelations ≤ T.arcCycles := by
     exact T.arcBoundary_domainBoundary D
   · rw [mem_curveCycles_iff] at hc
     rw [mem_arcCycles_iff]
-    ext p <;> simp only [arcBoundary_apply, hc.1, hc.2.1, hc.2.2, Pi.zero_apply, add_zero] <;> rfl
+    ext p <;> simp only [arcBoundary_apply, hc.1, hc.2.1, hc.2.2, Pi.zero_apply, Prod.fst_zero,
+      Prod.snd_zero, add_zero]
 
 end Chains
 
@@ -305,58 +309,63 @@ theorem sub_mem_curveCycles (hc : T.IsTriangleChain x y w c) (hd : T.IsTriangleC
 
 end IsTriangleChain
 
-/-- On a family of curves whose points form one cycle of `σ` per curve, two choices of one
-point `u i` and `v i` on each curve `i` are joined by a `1`-chain with boundary `v - u`. -/
-private theorem exists_comp_symm_sub_eq_sum_single {α : Type*} [DecidableEq α]
-    {σ : Equiv.Perm α} {g : α → Fin n} (hσ : ∀ i, σ.IsCycleOn {p | g p = i}) {u v : Fin n → α}
-    (hu : ∀ i, g (u i) = i) (hv : ∀ i, g (v i) = i) :
-    ∃ c : α → ℤ, (fun q => c (σ.symm q) - c q) =
-      ∑ i, Pi.single (v i) 1 - ∑ i, Pi.single (u i) 1 :=
-  Equiv.Perm.exists_comp_symm_sub_eq_sum (fun i => (hσ i).2 (hu i) (hv i)) fun _ => 1
+variable (T)
 
-/-- A sum of indicator functions of left points of `A ⊕ B` vanishes on the right points. -/
-private theorem sum_single_inl {A B : Type*} [DecidableEq A] [DecidableEq B] (u : Fin n → A) :
-    (∑ i, Pi.single (Sum.inl (u i) : A ⊕ B) (1 : ℤ)) = Sum.elim (∑ i, Pi.single (u i) 1) 0 := by
-  ext (p | p) <;> simp [Finset.sum_apply, Pi.single_apply]
+/-- Two choices `u` and `v` of one point on each `α`-curve are joined by an `α`-chain whose
+boundary is `v - u`. -/
+theorem exists_alphaArcBoundary_eq_sum_sub_sum [DecidableEq PointAB] [DecidableEq PointAC]
+    {u v : Fin n → PointAB ⊕ PointAC}
+    (hu : ∀ i, Sum.elim T.alphaBeta.alpha T.alphaGamma.alpha (u i) = i)
+    (hv : ∀ i, Sum.elim T.alphaBeta.alpha T.alphaGamma.alpha (v i) = i) :
+    ∃ a, T.alphaArcBoundary a = ∑ i, Pi.single (v i) 1 - ∑ i, Pi.single (u i) 1 := by
+  obtain ⟨a, ha⟩ := Equiv.Perm.exists_comp_symm_sub_eq_sum
+    (fun i => (T.alphaNext_isCycleOn i).2 (hu i) (hv i)) fun _ => (1 : ℤ)
+  exact ⟨a, (funext (T.alphaArcBoundary_apply a)).trans ha⟩
 
-/-- A sum of indicator functions of right points of `A ⊕ B` vanishes on the left points. -/
-private theorem sum_single_inr {A B : Type*} [DecidableEq A] [DecidableEq B] (u : Fin n → B) :
-    (∑ i, Pi.single (Sum.inr (u i) : A ⊕ B) (1 : ℤ)) =
-      Sum.elim (0 : A → ℤ) (∑ i, Pi.single (u i) 1) := by
-  ext (p | p) <;> simp [Finset.sum_apply, Pi.single_apply]
+/-- Two choices `u` and `v` of one point on each `β`-curve are joined by a `β`-chain whose
+boundary is `v - u`. -/
+theorem exists_betaArcBoundary_eq_sum_sub_sum [DecidableEq PointAB] [DecidableEq PointBC]
+    {u v : Fin n → PointAB ⊕ PointBC}
+    (hu : ∀ j, Sum.elim T.alphaBeta.beta T.betaGamma.alpha (u j) = j)
+    (hv : ∀ j, Sum.elim T.alphaBeta.beta T.betaGamma.alpha (v j) = j) :
+    ∃ b, T.betaArcBoundary b = ∑ j, Pi.single (v j) 1 - ∑ j, Pi.single (u j) 1 := by
+  obtain ⟨b, hb⟩ := Equiv.Perm.exists_comp_symm_sub_eq_sum
+    (fun j => (T.betaNext_isCycleOn j).2 (hu j) (hv j)) fun _ => (1 : ℤ)
+  exact ⟨b, (funext (T.betaArcBoundary_apply b)).trans hb⟩
+
+/-- Two choices `u` and `v` of one point on each `γ`-curve are joined by a `γ`-chain whose
+boundary is `v - u`. -/
+theorem exists_gammaArcBoundary_eq_sum_sub_sum [DecidableEq PointBC] [DecidableEq PointAC]
+    {u v : Fin n → PointBC ⊕ PointAC}
+    (hu : ∀ k, Sum.elim T.betaGamma.beta T.alphaGamma.beta (u k) = k)
+    (hv : ∀ k, Sum.elim T.betaGamma.beta T.alphaGamma.beta (v k) = k) :
+    ∃ e, T.gammaArcBoundary e = ∑ k, Pi.single (v k) 1 - ∑ k, Pi.single (u k) 1 := by
+  obtain ⟨e, he⟩ := Equiv.Perm.exists_comp_symm_sub_eq_sum
+    (fun k => (T.gammaNext_isCycleOn k).2 (hu k) (hv k)) fun _ => (1 : ℤ)
+  exact ⟨e, (funext (T.gammaArcBoundary_apply e)).trans he⟩
 
 /-- Any three generators `x`, `y` and `w` are the corners of a triangle chain. -/
 theorem exists_isTriangleChain (x : T.alphaBeta.Generator) (y : T.betaGamma.Generator)
     (w : T.alphaGamma.Generator) : ∃ c, T.IsTriangleChain x y w c := by
   classical
-  obtain ⟨a, ha⟩ := exists_comp_symm_sub_eq_sum_single T.alphaNext_isCycleOn
+  obtain ⟨a, ha⟩ := T.exists_alphaArcBoundary_eq_sum_sub_sum
     (u := fun i => .inl (T.alphaBeta.point x i)) (v := fun i => .inr (T.alphaGamma.point w i))
-    (fun i => by simp) (fun i => by simp)
-  obtain ⟨b, hb⟩ := exists_comp_symm_sub_eq_sum_single T.betaNext_isCycleOn
-    (u := fun j => .inr (T.betaGamma.point y j))
-    (v := fun j => .inl (T.alphaBeta.point x (x.1.symm j))) (fun j => by simp) (fun j => by simp)
-  obtain ⟨e, he⟩ := exists_comp_symm_sub_eq_sum_single T.gammaNext_isCycleOn
-    (u := fun k => .inr (T.alphaGamma.point w (w.1.symm k)))
-    (v := fun k => .inl (T.betaGamma.point y (y.1.symm k))) (fun k => by simp) (fun k => by simp)
+    (by simp) (by simp)
+  obtain ⟨b, hb⟩ := T.exists_betaArcBoundary_eq_sum_sub_sum
+    (u := fun j => .inr (T.betaGamma.point y j)) (v := fun j => .inl (T.alphaBeta.betaPoint x j))
+    (by simp) (by simp)
+  obtain ⟨e, he⟩ := T.exists_gammaArcBoundary_eq_sum_sub_sum
+    (u := fun k => .inr (T.alphaGamma.betaPoint w k))
+    (v := fun k => .inl (T.betaGamma.betaPoint y k)) (by simp) (by simp)
   refine ⟨(a, b, e), ?_, ?_, ?_⟩
-  · rw [(funext (T.alphaArcBoundary_apply a)).trans ha,
-      sum_single_inl, sum_single_inr,
-      T.alphaBeta.generatorChain_eq_sum_single,
-      T.alphaGamma.generatorChain_eq_sum_single]
-    ext (q | q) <;> simp
-  · rw [(funext (T.betaArcBoundary_apply b)).trans hb,
-      sum_single_inl, sum_single_inr,
-      T.alphaBeta.generatorChain_eq_sum_single,
-      T.betaGamma.generatorChain_eq_sum_single,
-      Equiv.sum_comp x.1.symm fun i => (Pi.single (T.alphaBeta.point x i) 1 : PointAB → ℤ)]
-    ext (q | q) <;> simp
-  · rw [(funext (T.gammaArcBoundary_apply e)).trans he,
-      sum_single_inl, sum_single_inr,
-      T.betaGamma.generatorChain_eq_sum_single,
-      T.alphaGamma.generatorChain_eq_sum_single,
-      Equiv.sum_comp y.1.symm fun i => (Pi.single (T.betaGamma.point y i) 1 : PointBC → ℤ),
-      Equiv.sum_comp w.1.symm fun i => (Pi.single (T.alphaGamma.point w i) 1 : PointAC → ℤ)]
-    ext (q | q) <;> simp
+  · rw [ha, T.alphaBeta.generatorChain_eq_sum_single, T.alphaGamma.generatorChain_eq_sum_single]
+    ext (q | q) <;> simp [Finset.sum_apply, Pi.single_apply]
+  · rw [hb, T.alphaBeta.generatorChain_eq_sum_single_betaPoint,
+      T.betaGamma.generatorChain_eq_sum_single]
+    ext (q | q) <;> simp [Finset.sum_apply, Pi.single_apply]
+  · rw [he, T.betaGamma.generatorChain_eq_sum_single_betaPoint,
+      T.alphaGamma.generatorChain_eq_sum_single_betaPoint]
+    ext (q | q) <;> simp [Finset.sum_apply, Pi.single_apply]
 
 end TriangleChain
 
@@ -548,67 +557,52 @@ variable (T)
 theorem exists_isAlphaBetaConnectingChain (x x' : T.alphaBeta.Generator) :
     ∃ c, T.IsAlphaBetaConnectingChain x x' c := by
   classical
-  obtain ⟨a, ha⟩ := exists_comp_symm_sub_eq_sum_single T.alphaNext_isCycleOn
+  obtain ⟨a, ha⟩ := T.exists_alphaArcBoundary_eq_sum_sub_sum
     (u := fun i => .inl (T.alphaBeta.point x i)) (v := fun i => .inl (T.alphaBeta.point x' i))
-    (fun i => by simp) (fun i => by simp)
-  obtain ⟨b, hb⟩ := exists_comp_symm_sub_eq_sum_single T.betaNext_isCycleOn
-    (u := fun j => .inl (T.alphaBeta.point x' (x'.1.symm j)))
-    (v := fun j => .inl (T.alphaBeta.point x (x.1.symm j))) (fun j => by simp) (fun j => by simp)
+    (by simp) (by simp)
+  obtain ⟨b, hb⟩ := T.exists_betaArcBoundary_eq_sum_sub_sum
+    (u := fun j => .inl (T.alphaBeta.betaPoint x' j))
+    (v := fun j => .inl (T.alphaBeta.betaPoint x j)) (by simp) (by simp)
   refine ⟨(a, b, 0), ?_, ?_, rfl⟩
-  · rw [(funext (T.alphaArcBoundary_apply a)).trans ha,
-      sum_single_inl, sum_single_inl,
-      T.alphaBeta.generatorChain_eq_sum_single, T.alphaBeta.generatorChain_eq_sum_single]
-    ext (q | q) <;> simp
-  · rw [(funext (T.betaArcBoundary_apply b)).trans hb,
-      sum_single_inl, sum_single_inl,
-      Equiv.sum_comp x.1.symm fun i => (Pi.single (T.alphaBeta.point x i) 1 : PointAB → ℤ),
-      Equiv.sum_comp x'.1.symm fun i => (Pi.single (T.alphaBeta.point x' i) 1 : PointAB → ℤ),
-      T.alphaBeta.generatorChain_eq_sum_single, T.alphaBeta.generatorChain_eq_sum_single]
-    ext (q | q) <;> simp
+  · rw [ha, T.alphaBeta.generatorChain_eq_sum_single, T.alphaBeta.generatorChain_eq_sum_single]
+    ext (q | q) <;> simp [Finset.sum_apply, Pi.single_apply]
+  · rw [hb, T.alphaBeta.generatorChain_eq_sum_single_betaPoint,
+      T.alphaBeta.generatorChain_eq_sum_single_betaPoint]
+    ext (q | q) <;> simp [Finset.sum_apply, Pi.single_apply]
 
 /-- Any two generators of `(Σ, β, γ)` are joined by a connecting chain. -/
 theorem exists_isBetaGammaConnectingChain (y y' : T.betaGamma.Generator) :
     ∃ c, T.IsBetaGammaConnectingChain y y' c := by
   classical
-  obtain ⟨b, hb⟩ := exists_comp_symm_sub_eq_sum_single T.betaNext_isCycleOn
+  obtain ⟨b, hb⟩ := T.exists_betaArcBoundary_eq_sum_sub_sum
     (u := fun j => .inr (T.betaGamma.point y j)) (v := fun j => .inr (T.betaGamma.point y' j))
-    (fun j => by simp) (fun j => by simp)
-  obtain ⟨e, he⟩ := exists_comp_symm_sub_eq_sum_single T.gammaNext_isCycleOn
-    (u := fun k => .inl (T.betaGamma.point y' (y'.1.symm k)))
-    (v := fun k => .inl (T.betaGamma.point y (y.1.symm k))) (fun k => by simp) (fun k => by simp)
+    (by simp) (by simp)
+  obtain ⟨e, he⟩ := T.exists_gammaArcBoundary_eq_sum_sub_sum
+    (u := fun k => .inl (T.betaGamma.betaPoint y' k))
+    (v := fun k => .inl (T.betaGamma.betaPoint y k)) (by simp) (by simp)
   refine ⟨(0, b, e), rfl, ?_, ?_⟩
-  · rw [(funext (T.betaArcBoundary_apply b)).trans hb,
-      sum_single_inr, sum_single_inr,
-      T.betaGamma.generatorChain_eq_sum_single, T.betaGamma.generatorChain_eq_sum_single]
-    ext (q | q) <;> simp
-  · rw [(funext (T.gammaArcBoundary_apply e)).trans he,
-      sum_single_inl, sum_single_inl,
-      Equiv.sum_comp y.1.symm fun i => (Pi.single (T.betaGamma.point y i) 1 : PointBC → ℤ),
-      Equiv.sum_comp y'.1.symm fun i => (Pi.single (T.betaGamma.point y' i) 1 : PointBC → ℤ),
-      T.betaGamma.generatorChain_eq_sum_single, T.betaGamma.generatorChain_eq_sum_single]
-    ext (q | q) <;> simp
+  · rw [hb, T.betaGamma.generatorChain_eq_sum_single, T.betaGamma.generatorChain_eq_sum_single]
+    ext (q | q) <;> simp [Finset.sum_apply, Pi.single_apply]
+  · rw [he, T.betaGamma.generatorChain_eq_sum_single_betaPoint,
+      T.betaGamma.generatorChain_eq_sum_single_betaPoint]
+    ext (q | q) <;> simp [Finset.sum_apply, Pi.single_apply]
 
 /-- Any two generators of `(Σ, α, γ)` are joined by a connecting chain. -/
 theorem exists_isAlphaGammaConnectingChain (w w' : T.alphaGamma.Generator) :
     ∃ c, T.IsAlphaGammaConnectingChain w w' c := by
   classical
-  obtain ⟨a, ha⟩ := exists_comp_symm_sub_eq_sum_single T.alphaNext_isCycleOn
+  obtain ⟨a, ha⟩ := T.exists_alphaArcBoundary_eq_sum_sub_sum
     (u := fun i => .inr (T.alphaGamma.point w i)) (v := fun i => .inr (T.alphaGamma.point w' i))
-    (fun i => by simp) (fun i => by simp)
-  obtain ⟨e, he⟩ := exists_comp_symm_sub_eq_sum_single T.gammaNext_isCycleOn
-    (u := fun k => .inr (T.alphaGamma.point w' (w'.1.symm k)))
-    (v := fun k => .inr (T.alphaGamma.point w (w.1.symm k))) (fun k => by simp) (fun k => by simp)
+    (by simp) (by simp)
+  obtain ⟨e, he⟩ := T.exists_gammaArcBoundary_eq_sum_sub_sum
+    (u := fun k => .inr (T.alphaGamma.betaPoint w' k))
+    (v := fun k => .inr (T.alphaGamma.betaPoint w k)) (by simp) (by simp)
   refine ⟨(a, 0, e), ?_, rfl, ?_⟩
-  · rw [(funext (T.alphaArcBoundary_apply a)).trans ha,
-      sum_single_inr, sum_single_inr,
-      T.alphaGamma.generatorChain_eq_sum_single, T.alphaGamma.generatorChain_eq_sum_single]
-    ext (q | q) <;> simp
-  · rw [(funext (T.gammaArcBoundary_apply e)).trans he,
-      sum_single_inr, sum_single_inr,
-      Equiv.sum_comp w.1.symm fun i => (Pi.single (T.alphaGamma.point w i) 1 : PointAC → ℤ),
-      Equiv.sum_comp w'.1.symm fun i => (Pi.single (T.alphaGamma.point w' i) 1 : PointAC → ℤ),
-      T.alphaGamma.generatorChain_eq_sum_single, T.alphaGamma.generatorChain_eq_sum_single]
-    ext (q | q) <;> simp
+  · rw [ha, T.alphaGamma.generatorChain_eq_sum_single, T.alphaGamma.generatorChain_eq_sum_single]
+    ext (q | q) <;> simp [Finset.sum_apply, Pi.single_apply]
+  · rw [he, T.alphaGamma.generatorChain_eq_sum_single_betaPoint,
+      T.alphaGamma.generatorChain_eq_sum_single_betaPoint]
+    ext (q | q) <;> simp [Finset.sum_apply, Pi.single_apply]
 
 end PairChain
 
@@ -633,6 +627,7 @@ theorem IsTriangleChain.epsilon_eq {c : ArcChain PointAB PointBC PointAC}
 /-- `ε(x, y, w)` vanishes exactly when some triangle domain has corners `x`, `y` and `w`: the
 combinatorial form of Ozsváth and Szabó's criterion that `π₂(x, y, w)` is nonempty exactly when
 `ε(x, y, w) = 0`. -/
+@[simp]
 theorem epsilon_eq_zero_iff : T.epsilon x y w = 0 ↔ ∃ D, T.IsTriangleDomain x y w D := by
   obtain ⟨c, hc⟩ := T.exists_isTriangleChain x y w
   rw [hc.epsilon_eq, CurveHomology.mk_eq_zero_iff, mem_arcRelations_iff]
@@ -705,7 +700,7 @@ theorem alphaBetaEpsilon_add_alphaBetaEpsilon (x x' x'' : T.alphaBeta.Generator)
   obtain ⟨c, hc⟩ := T.exists_isAlphaBetaConnectingChain x x'
   obtain ⟨d, hd⟩ := T.exists_isAlphaBetaConnectingChain x' x''
   rw [hc.alphaBetaEpsilon_eq, hd.alphaBetaEpsilon_eq, (hc.add hd).alphaBetaEpsilon_eq, ← map_add]
-  rfl
+  exact congrArg _ (Subtype.ext (by simp))
 
 /-- The class of a pair of generators of `(Σ, β, γ)` is additive along a chain of generators. -/
 @[simp]
@@ -714,7 +709,7 @@ theorem betaGammaEpsilon_add_betaGammaEpsilon (y y' y'' : T.betaGamma.Generator)
   obtain ⟨c, hc⟩ := T.exists_isBetaGammaConnectingChain y y'
   obtain ⟨d, hd⟩ := T.exists_isBetaGammaConnectingChain y' y''
   rw [hc.betaGammaEpsilon_eq, hd.betaGammaEpsilon_eq, (hc.add hd).betaGammaEpsilon_eq, ← map_add]
-  rfl
+  exact congrArg _ (Subtype.ext (by simp))
 
 /-- The class of a pair of generators of `(Σ, α, γ)` is additive along a chain of generators. -/
 @[simp]
@@ -724,7 +719,7 @@ theorem alphaGammaEpsilon_add_alphaGammaEpsilon (w w' w'' : T.alphaGamma.Generat
   obtain ⟨d, hd⟩ := T.exists_isAlphaGammaConnectingChain w' w''
   rw [hc.alphaGammaEpsilon_eq, hd.alphaGammaEpsilon_eq, (hc.add hd).alphaGammaEpsilon_eq,
     ← map_add]
-  rfl
+  exact congrArg _ (Subtype.ext (by simp))
 
 /-- The class of a generator of `(Σ, α, β)` with itself vanishes. -/
 @[simp]
@@ -760,6 +755,63 @@ theorem neg_alphaGammaEpsilon (w w' : T.alphaGamma.Generator) :
   neg_eq_of_add_eq_zero_right
     (by rw [alphaGammaEpsilon_add_alphaGammaEpsilon, alphaGammaEpsilon_self])
 
+/-- The class of `x`, `x'` vanishes exactly when some domain runs from `x` to `x'` along the `α`-
+and `β`-curves and its `γ`-boundary is a combination of whole `γ`-curves. Since the whole
+`γ`-curves are relations in `CurveHomology`, this is weaker than the existence of a domain of
+`(Σ, α, β)` from `x` to `x'` (`IsAlphaBetaDomainBetween`), whose `γ`-boundary vanishes. -/
+@[simp]
+theorem alphaBetaEpsilon_eq_zero_iff :
+    T.alphaBetaEpsilon x x' = 0 ↔ ∃ D : Region → ℤ,
+      T.alphaArcBoundary (T.alphaBoundary D) =
+          Sum.elim (T.alphaBeta.generatorChain x' - T.alphaBeta.generatorChain x) 0 ∧
+        T.betaArcBoundary (T.betaBoundary D) =
+          Sum.elim (T.alphaBeta.generatorChain x - T.alphaBeta.generatorChain x') 0 ∧
+        T.gammaArcBoundary (T.gammaBoundary D) = 0 := by
+  obtain ⟨c, hc⟩ := T.exists_isAlphaBetaConnectingChain x x'
+  rw [hc.alphaBetaEpsilon_eq, CurveHomology.mk_eq_zero_iff, mem_arcRelations_iff]
+  refine exists_congr fun D => ?_
+  simp only [mem_curveCycles_iff, domainBoundary_apply, Prod.fst_sub, Prod.snd_sub, map_sub,
+    hc.1, hc.2.1, hc.2.2, zero_sub, map_neg, neg_eq_zero, sub_eq_zero]
+  exact and_congr eq_comm (and_congr eq_comm Iff.rfl)
+
+/-- The class of `y`, `y'` vanishes exactly when some domain runs from `y` to `y'` along the `β`-
+and `γ`-curves and its `α`-boundary is a combination of whole `α`-curves. Since the whole
+`α`-curves are relations in `CurveHomology`, this is weaker than the existence of a domain of
+`(Σ, β, γ)` from `y` to `y'` (`IsBetaGammaDomainBetween`), whose `α`-boundary vanishes. -/
+@[simp]
+theorem betaGammaEpsilon_eq_zero_iff :
+    T.betaGammaEpsilon y y' = 0 ↔ ∃ D : Region → ℤ,
+      T.alphaArcBoundary (T.alphaBoundary D) = 0 ∧
+        T.betaArcBoundary (T.betaBoundary D) = Sum.elim (0 : PointAB → ℤ)
+          (T.betaGamma.generatorChain y' - T.betaGamma.generatorChain y) ∧
+        T.gammaArcBoundary (T.gammaBoundary D) =
+          Sum.elim (T.betaGamma.generatorChain y - T.betaGamma.generatorChain y') 0 := by
+  obtain ⟨c, hc⟩ := T.exists_isBetaGammaConnectingChain y y'
+  rw [hc.betaGammaEpsilon_eq, CurveHomology.mk_eq_zero_iff, mem_arcRelations_iff]
+  refine exists_congr fun D => ?_
+  simp only [mem_curveCycles_iff, domainBoundary_apply, Prod.fst_sub, Prod.snd_sub, map_sub,
+    hc.1, hc.2.1, hc.2.2, zero_sub, map_neg, neg_eq_zero, sub_eq_zero]
+  exact and_congr Iff.rfl (and_congr eq_comm eq_comm)
+
+/-- The class of `w`, `w'` vanishes exactly when some domain runs from `w` to `w'` along the `α`-
+and `γ`-curves and its `β`-boundary is a combination of whole `β`-curves. Since the whole
+`β`-curves are relations in `CurveHomology`, this is weaker than the existence of a domain of
+`(Σ, α, γ)` from `w` to `w'` (`IsAlphaGammaDomainBetween`), whose `β`-boundary vanishes. -/
+@[simp]
+theorem alphaGammaEpsilon_eq_zero_iff :
+    T.alphaGammaEpsilon w w' = 0 ↔ ∃ D : Region → ℤ,
+      T.alphaArcBoundary (T.alphaBoundary D) = Sum.elim (0 : PointAB → ℤ)
+          (T.alphaGamma.generatorChain w' - T.alphaGamma.generatorChain w) ∧
+        T.betaArcBoundary (T.betaBoundary D) = 0 ∧
+        T.gammaArcBoundary (T.gammaBoundary D) = Sum.elim (0 : PointBC → ℤ)
+          (T.alphaGamma.generatorChain w - T.alphaGamma.generatorChain w') := by
+  obtain ⟨c, hc⟩ := T.exists_isAlphaGammaConnectingChain w w'
+  rw [hc.alphaGammaEpsilon_eq, CurveHomology.mk_eq_zero_iff, mem_arcRelations_iff]
+  refine exists_congr fun D => ?_
+  simp only [mem_curveCycles_iff, domainBoundary_apply, Prod.fst_sub, Prod.snd_sub, map_sub,
+    hc.1, hc.2.1, hc.2.2, zero_sub, map_neg, neg_eq_zero, sub_eq_zero]
+  exact and_congr eq_comm (and_congr Iff.rfl eq_comm)
+
 /-- If a domain of `(Σ, α, β)` joins `x` to `x'`, then their class vanishes. -/
 theorem IsAlphaBetaDomainBetween.alphaBetaEpsilon_eq_zero {D : Region → ℤ}
     (hD : T.IsAlphaBetaDomainBetween x x' D) : T.alphaBetaEpsilon x x' = 0 := by
@@ -787,7 +839,7 @@ theorem alphaBetaEpsilon_add_epsilon (x x' : T.alphaBeta.Generator) (y : T.betaG
   obtain ⟨c, hc⟩ := T.exists_isAlphaBetaConnectingChain x x'
   obtain ⟨d, hd⟩ := T.exists_isTriangleChain x' y w
   rw [hc.alphaBetaEpsilon_eq, hd.epsilon_eq, (hc.add_isTriangleChain hd).epsilon_eq, ← map_add]
-  rfl
+  exact congrArg _ (Subtype.ext (by simp))
 
 /-- Moving the `β ∩ γ` corner of a triangle from `y'` to `y` changes `ε` by the class of the pair
 `y`, `y'`: `ε(y, y') + ε(x, y', w) = ε(x, y, w)`. -/
@@ -798,7 +850,7 @@ theorem betaGammaEpsilon_add_epsilon (x : T.alphaBeta.Generator) (y y' : T.betaG
   obtain ⟨c, hc⟩ := T.exists_isBetaGammaConnectingChain y y'
   obtain ⟨d, hd⟩ := T.exists_isTriangleChain x y' w
   rw [hc.betaGammaEpsilon_eq, hd.epsilon_eq, (hc.add_isTriangleChain hd).epsilon_eq, ← map_add]
-  rfl
+  exact congrArg _ (Subtype.ext (by simp))
 
 /-- Moving the `α ∩ γ` corner of a triangle from `w` to `w'` changes `ε` by the class of the pair
 `w`, `w'`: `ε(x, y, w) + ε(w, w') = ε(x, y, w')`. -/
@@ -810,7 +862,7 @@ theorem epsilon_add_alphaGammaEpsilon (x : T.alphaBeta.Generator) (y : T.betaGam
   obtain ⟨d, hd⟩ := T.exists_isAlphaGammaConnectingChain w w'
   rw [hc.epsilon_eq, hd.alphaGammaEpsilon_eq, (hc.add_isAlphaGammaConnectingChain hd).epsilon_eq,
     ← map_add]
-  rfl
+  exact congrArg _ (Subtype.ext (by simp))
 
 end PairEpsilon
 
