@@ -28,12 +28,17 @@ open scoped ENNReal unitInterval
 
 namespace TauCeti.Probability
 
-/-- At Bernoulli parameter `p`, the Poisson law has at least the mass `1 - p` at zero
-needed to fill the zero atom of the Bernoulli law. -/
-theorem toNNReal_symm_smul_dirac_zero_le_poissonMeasure (p : I) :
+/-- The two scalar representations of the transferred mass agree, by coercion and
+`unitInterval.coe_symm_eq`. -/
+private theorem coe_toNNReal_symm (p : I) :
+    (unitInterval.toNNReal (σ p) : ℝ≥0∞) = ENNReal.ofReal (1 - (p : ℝ)) := by
+  rw [← ENNReal.ofReal_coe_nnreal, unitInterval.coe_toNNReal, unitInterval.coe_symm_eq]
+
+/-- The domination needed for the local subtraction follows from
+`smul_dirac_zero_le_poissonMeasure` after converting the transferred mass. -/
+private theorem toNNReal_symm_smul_dirac_zero_le_poissonMeasure (p : I) :
     unitInterval.toNNReal (σ p) • dirac 0 ≤ poissonMeasure (unitInterval.toNNReal p) := by
-  rw [ENNReal.smul_def, ← ENNReal.ofReal_coe_nnreal, unitInterval.coe_toNNReal,
-    unitInterval.coe_symm_eq, ← unitInterval.coe_toNNReal p]
+  rw [ENNReal.smul_def, coe_toNNReal_symm, ← unitInterval.coe_toNNReal p]
   exact smul_dirac_zero_le_poissonMeasure _
 
 /-- The coupling moves mass `1 - p` from the Poisson zero atom to `(0, 0)` and sends
@@ -44,20 +49,24 @@ noncomputable def bernoulliPoissonCoupling (p : I) : Measure (ℕ × ℕ) :=
       unitInterval.toNNReal (σ p) • dirac 0).map (fun k ↦ (1, k))
 
 /-- To evaluate `bernoulliPoissonCoupling p`, add the atom at `(0, 0)` to the Poisson mass
-in the row with first coordinate `1`, after removing the transferred mass at `(1, 0)`. -/
-@[simp] theorem bernoulliPoissonCoupling_apply (p : I) (s : Set (ℕ × ℕ)) :
+in the row with first coordinate `1`, after removing the transferred mass at `(1, 0)`.
+Intentionally not `@[simp]`: it expands arbitrary sets into indicators and truncated subtraction,
+whereas `bernoulliPoissonCoupling_setOf_ne` simplifies the disagreement event directly. -/
+theorem bernoulliPoissonCoupling_apply (p : I) (s : Set (ℕ × ℕ)) :
     bernoulliPoissonCoupling p s =
       s.indicator (fun _ ↦ ENNReal.ofReal (1 - (p : ℝ))) (0, 0) +
         ((poissonMeasure (unitInterval.toNNReal p)) (Prod.mk 1 ⁻¹' s) -
           s.indicator (fun _ ↦ ENNReal.ofReal (1 - (p : ℝ))) (1, 0)) := by
   classical
+  have hindicator :
+      (Prod.mk 1 ⁻¹' s).indicator (fun _ ↦ ENNReal.ofReal (1 - (p : ℝ))) 0 =
+        s.indicator (fun _ ↦ ENNReal.ofReal (1 - (p : ℝ))) (1, 0) :=
+    Set.indicator_comp_right (Prod.mk 1) (g := fun _ ↦ ENNReal.ofReal (1 - (p : ℝ)))
   rw [bernoulliPoissonCoupling, add_apply,
     Measure.map_apply Measurable.of_discrete MeasurableSet.of_discrete,
     Measure.sub_apply MeasurableSet.of_discrete (toNNReal_symm_smul_dirac_zero_le_poissonMeasure p)]
-  simp only [coe_nnreal_smul_apply, ← ENNReal.ofReal_coe_nnreal,
-    unitInterval.coe_toNNReal, unitInterval.coe_symm_eq, Measure.dirac_apply, indicator_apply,
-    mem_preimage, Pi.one_apply]
-  split_ifs <;> simp only [mul_zero, mul_one]
+  simp only [coe_nnreal_smul_apply, ← smul_eq_mul, Measure.dirac_apply,
+    coe_toNNReal_symm, Set.smul_indicator_one_apply, hindicator]
 
 /-- The marginals of `bernoulliPoissonCoupling p` are the Bernoulli law on `{0, 1}`
 with success probability `p` and the Poisson law with rate `p`, respectively. -/
@@ -91,7 +100,7 @@ instance (p : I) : IsProbabilityMeasure (bernoulliPoissonCoupling p) :=
 
 /-- The mass that `bernoulliPoissonCoupling` assigns to pairs with unequal
 coordinates is `p * (1 - Real.exp (-p))`. -/
-theorem bernoulliPoissonCoupling_setOf_ne (p : I) :
+@[simp] theorem bernoulliPoissonCoupling_setOf_ne (p : I) :
     bernoulliPoissonCoupling p {z | z.1 ≠ z.2} =
       ENNReal.ofReal ((p : ℝ) * (1 - Real.exp (-(p : ℝ)))) := by
   have hpre : Prod.mk (1 : ℕ) ⁻¹' {z : ℕ × ℕ | z.1 ≠ z.2} = ({1} : Set ℕ)ᶜ := by
@@ -101,13 +110,10 @@ theorem bernoulliPoissonCoupling_setOf_ne (p : I) :
   have hoff : (1, 0) ∈ {z : ℕ × ℕ | z.1 ≠ z.2} := by simp
   rw [bernoulliPoissonCoupling_apply, hpre, indicator_of_notMem hdiag,
     indicator_of_mem hoff, zero_add]
-  rw [measure_compl (measurableSet_singleton 1) (measure_ne_top _ _),
-    measure_univ, poissonMeasure_singleton]
-  have hnonneg : 0 ≤ 1 - (p : ℝ) := sub_nonneg.mpr (unitInterval.le_one p)
+  rw [← ofReal_measureReal, probReal_compl_eq_one_sub (measurableSet_singleton 1),
+    poissonMeasure_real_singleton]
   norm_num only [unitInterval.coe_toNNReal, pow_one, Nat.factorial_one, div_one]
-  have hpois : 0 ≤ Real.exp (-(p : ℝ)) * (p : ℝ) :=
-    mul_nonneg (Real.exp_nonneg _) (unitInterval.nonneg p)
-  rw [← ENNReal.ofReal_one, ← ENNReal.ofReal_sub _ hpois, ← ENNReal.ofReal_sub _ hnonneg]
+  rw [← ENNReal.ofReal_sub _ (sub_nonneg.mpr (unitInterval.le_one p))]
   congr 1
   ring
 

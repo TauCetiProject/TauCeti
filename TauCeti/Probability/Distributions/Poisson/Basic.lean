@@ -54,13 +54,10 @@ theorem smul_dirac_zero_le_poissonMeasure (r : ℝ≥0) :
     ENNReal.ofReal (1 - (r : ℝ)) • Measure.dirac 0 ≤ poissonMeasure r := by
   calc
     _ ≤ (Po(r) {0}) • Measure.dirac 0 := by
-      have hexp : 1 - (r : ℝ) ≤ Real.exp (-(r : ℝ)) := by
-        linarith only [Real.add_one_le_exp (-(r : ℝ))]
-      apply Measure.le_iff'.2
-      intro s
-      norm_num only [smul_apply, smul_eq_mul, poissonMeasure_singleton, pow_zero,
-        mul_one, Nat.factorial_zero, div_one]
-      gcongr
+      have hmass : ENNReal.ofReal (1 - (r : ℝ)) ≤ Po(r) {0} := by
+        rw [← ofReal_measureReal, poissonMeasure_real_singleton_zero]
+        exact ENNReal.ofReal_le_ofReal (Real.one_sub_le_exp_neg _)
+      exact IsOrderedSMul.smul_le_smul_right _ _ hmass _
     _ = (poissonMeasure r).restrict {0} := by
       rw [Measure.restrict_singleton]
     _ ≤ _ := Measure.restrict_le_self
