@@ -68,7 +68,7 @@ theorem proj_scalar (a : ℝ) {B : Set ℝ} (hB : MeasurableSet B) :
 theorem spectralFamily_scalar {a t : ℝ} (ht : a ≤ t) :
     ((scalar a).spectralPVM (isSelfAdjoint_scalar a)).spectralFamily t =
       (1 : ℂ →L[ℂ] ℂ) := by
-  rw [ProjValMeasure.spectralFamily_def, proj_scalar, indicator_of_mem (mem_Iic.2 ht),
+  rw [ProjValMeasure.spectralFamily_apply, proj_scalar, indicator_of_mem (mem_Iic.2 ht),
     Pi.one_apply, one_smul]
 
 /-- For `A = aI` on `ℂ` and `a < b`, `P((a, b]) = E(b) - E(a) = 0`. -/

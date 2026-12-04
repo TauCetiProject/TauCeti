@@ -75,7 +75,7 @@ private theorem mfderiv_chartAt_extendTrans (y : N) {p : N} (hp : p ∈ (chartAt
   have hp' : p ∈ (extChartAt I' y).source := by rwa [extChartAt_source]
   have h := mfderivWithin_extChartAt_symm_comp_mfderiv_extChartAt' hp'
   rw [I'.range_eq_univ, mfderivWithin_univ] at h
-  rw [OpenPartialHomeomorph.coe_symm_extendTrans_refl, OpenPartialHomeomorph.coe_extendTrans_refl]
+  rw [OpenPartialHomeomorph.coe_extendTrans_refl_symm, OpenPartialHomeomorph.coe_extendTrans_refl]
   exact ⟨mdifferentiableAt_extChartAt hp,
     (mdifferentiableWithinAt_extChartAt_symm ((extChartAt I' y).map_source hp')).mdifferentiableAt
       (by simp [I'.range_eq_univ]),
@@ -93,7 +93,7 @@ private theorem mfderiv_chartAt_extendTrans_symm (y : N) {w : E'}
     simpa [extChartAt, OpenPartialHomeomorph.extend_target, I'.range_eq_univ] using hw
   have h := mfderiv_extChartAt_comp_mfderivWithin_extChartAt_symm hw'
   rw [I'.range_eq_univ, mfderivWithin_univ] at h
-  rw [OpenPartialHomeomorph.coe_symm_extendTrans_refl, OpenPartialHomeomorph.coe_extendTrans_refl]
+  rw [OpenPartialHomeomorph.coe_extendTrans_refl_symm, OpenPartialHomeomorph.coe_extendTrans_refl]
   exact DFunLike.congr_fun h v
 
 end Chart
