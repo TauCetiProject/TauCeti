@@ -1091,7 +1091,7 @@ theorem map_ofHom_subtype_invariants_injective :
     ModuleCat.ofHom σ.isProj_averageMap.codRestrict
   have h : ModuleCat.ofHom σ.invariants.subtype ≫ π = 𝟙 _ := by
     ext m
-    exact σ.averageMap_id m m.property
+    exact congrArg Subtype.val (σ.isProj_averageMap.codRestrict_apply_cod m)
   refine Function.LeftInverse.injective (g := (F.map π).hom) fun y ↦ ?_
   rw [← ModuleCat.comp_apply, ← F.map_comp, h, F.map_id, ModuleCat.id_apply]
 
