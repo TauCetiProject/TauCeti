@@ -58,16 +58,14 @@ noncomputable def Subfunctor.preimageIsoRangeInf {C : Type u} [Category.{v} C]
     (U.preimage u).toFunctor ≅ (Subfunctor.range u ⊓ U).toFunctor :=
   have hinv_u : inv (Subfunctor.toRange u) ≫ u = (Subfunctor.range u).ι :=
     (IsIso.inv_comp_eq (Subfunctor.toRange u)).mpr (Subfunctor.toRange_ι u).symm
-  have hhom : Subfunctor.range ((U.preimage u).ι ≫ u) ≤ Subfunctor.range u ⊓ U := by
-    rintro c _ ⟨x, rfl⟩
-    exact ⟨⟨x.val, rfl⟩, x.property⟩
+  have hhom : Subfunctor.range ((U.preimage u).ι ≫ u) ≤ Subfunctor.range u ⊓ U :=
+    le_inf (Subfunctor.range_comp_le _ _)
+      (by rw [Subfunctor.range_comp, Subfunctor.range_ι, Subfunctor.image_le_iff])
   have hinv : Subfunctor.range (Subfunctor.homOfLe (inf_le_left : Subfunctor.range u ⊓ U ≤
       Subfunctor.range u) ≫ inv (Subfunctor.toRange u)) ≤ U.preimage u := by
-    rintro c _ ⟨y, rfl⟩
-    have hval : u.app c ((inv ((Subfunctor.toRange u).app c)) ⟨y.val, y.property.1⟩) = y.val := by
-      simpa using
-        ConcreteCategory.congr_hom (NatTrans.congr_app hinv_u c) ⟨y.val, y.property.1⟩
-    simpa [Subfunctor.preimage_obj, hval] using y.property.2
+    rw [← Subfunctor.image_le_iff, ← Subfunctor.range_comp, Category.assoc, hinv_u,
+      Subfunctor.homOfLe_ι, Subfunctor.range_ι]
+    exact inf_le_right
   { hom := Subfunctor.lift ((U.preimage u).ι ≫ u) hhom
     inv := Subfunctor.lift (Subfunctor.homOfLe inf_le_left ≫ inv (Subfunctor.toRange u)) hinv
     hom_inv_id := (cancel_mono (U.preimage u).ι).mp <| (cancel_mono u).mp <| by simp [hinv_u]
@@ -78,8 +76,7 @@ lemma Subfunctor.preimageIsoRangeInf_hom_ι {C : Type u} [Category.{v} C]
     {V' V : C ⥤ Type w} (u : V' ⟶ V) [Mono u] (U : Subfunctor V) :
     (Subfunctor.preimageIsoRangeInf u U).hom ≫ (Subfunctor.range u ⊓ U).ι =
       (U.preimage u).ι ≫ u := by
-  dsimp [Subfunctor.preimageIsoRangeInf]
-  exact Subfunctor.lift_ι _ _
+  simp [Subfunctor.preimageIsoRangeInf]
 
 @[reassoc (attr := simp)]
 lemma Subfunctor.preimageIsoRangeInf_hom_comp_left {C : Type u} [Category.{v} C]

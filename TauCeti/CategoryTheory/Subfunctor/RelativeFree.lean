@@ -45,7 +45,7 @@ Adapted from `grh-lean` (https://github.com/lsernau/grh-lean, commit
 `cf8d57980d503952316f62ee86a46790e7d60e8c`, Apache 2.0, Copyright 2026 Anthropic, PBC), file
 `src/Lib/Cohomology/Etale/RelativeChains.lean` (`New.Variety.relFreeAb.map`,
 `New.Variety.relFreeAb.shortExact_triple`), generalized to arbitrary universes `w, v, u` and
-factored through `IsPushout.of_iso` and `isIso_cokernel_map_of_isPushout`.
+factored through `IsPushout.of_iso'` and `isIso_cokernel_map_of_isPushout`.
 -/
 
 public section
@@ -67,8 +67,8 @@ noncomputable def Subfunctor.relativeFreeMap {V' V : C ⥤ Type w}
   cokernel.desc _ (Functor.whiskerRight u AddCommGrpCat.free ≫ cokernel.π _) (by
     have hfac : U'.ι ≫ u = Subfunctor.homOfLe h ≫ U.fromPreimage u ≫ U.ι := by
       rw [Subfunctor.fromPreimage_ι, Subfunctor.homOfLe_ι_assoc]
-    rw [← Functor.whiskerRight_comp_assoc, hfac, Functor.whiskerRight_comp_assoc,
-      Functor.whiskerRight_comp_assoc, cokernel.condition, comp_zero, comp_zero])
+    rw [← Functor.whiskerRight_comp_assoc, hfac]
+    simp [Functor.whiskerRight_comp])
 
 @[reassoc (attr := simp)]
 lemma Subfunctor.π_comp_relativeFreeMap {V' V : C ⥤ Type w}
@@ -90,7 +90,10 @@ lemma Subfunctor.relativeFreeMap_comp {V'' V' V : C ⥤ Type w}
     (v : V'' ⟶ V') (u : V' ⟶ V) (h₁ : U'' ≤ U'.preimage v) (h₂ : U' ≤ U.preimage u) :
     Subfunctor.relativeFreeMap v h₁ ≫ Subfunctor.relativeFreeMap u h₂ =
       Subfunctor.relativeFreeMap (v ≫ u) (by
-        rw [Subfunctor.preimage_comp]; exact fun c x hx ↦ h₂ c (h₁ c hx)) := by
+        rw [Subfunctor.preimage_comp]
+        exact h₁.trans fun c ↦ by
+          rw [Subfunctor.preimage_obj, Subfunctor.preimage_obj]
+          exact Set.preimage_mono (h₂ c)) := by
   apply coequalizer.hom_ext; simp [Functor.whiskerRight_comp]
 
 /-- For a monomorphism `u : V' ⟶ V` and `U : Subfunctor V`, the square of free abelian functors
@@ -106,26 +109,26 @@ lemma Subfunctor.isPushout_free_preimage {V' V : C ⥤ Type w}
         (le_sup_right : U ≤ Subfunctor.range u ⊔ U)) AddCommGrpCat.free) := by
   let W : Subfunctor V := Subfunctor.range u
   let F := (Functor.whiskeringRight C (Type w) AddCommGrpCat.{w}).obj AddCommGrpCat.free
-  let eTL := F.mapIso (Subfunctor.preimageIsoRangeInf u U)
-  let eTR := F.mapIso (asIso (Subfunctor.toRange u))
-  exact (W.isPushout_free U).of_iso eTL.symm eTR.symm (Iso.refl _) (Iso.refl _)
-    (by
-      simp only [eTL, eTR, F, Iso.symm_hom, Functor.mapIso_inv, asIso_inv,
-        Functor.whiskeringRight_obj_map, ← Functor.whiskerRight_comp]
-      congr 1
-      rw [Iso.eq_inv_comp, Subfunctor.preimageIsoRangeInf_hom_comp_left_assoc,
-        IsIso.hom_inv_id, Category.comp_id])
-    (by
-      simp only [eTL, F, Iso.symm_hom, Functor.mapIso_inv, Iso.refl_hom, Category.comp_id,
-        Functor.whiskeringRight_obj_map, ← Functor.whiskerRight_comp]
-      congr 1
-      rw [Iso.eq_inv_comp, Subfunctor.preimageIsoRangeInf_hom_comp_right])
-    (by
-      simp only [eTR, F, Iso.symm_hom, Functor.mapIso_inv, asIso_inv, Iso.refl_hom,
-        Category.comp_id, Functor.whiskeringRight_obj_map, ← Functor.whiskerRight_comp]
-      congr 1
-      rw [IsIso.eq_inv_comp]
-      exact (cancel_mono (W ⊔ U).ι).mp (by simp [W]))
+  have htop : (Subfunctor.preimageIsoRangeInf u U).hom ≫
+      Subfunctor.homOfLe (inf_le_left : W ⊓ U ≤ W) =
+      (U.preimage u).ι ≫ (asIso (Subfunctor.toRange u)).hom :=
+    Subfunctor.preimageIsoRangeInf_hom_comp_left u U
+  have hleft : (Subfunctor.preimageIsoRangeInf u U).hom ≫
+      Subfunctor.homOfLe (inf_le_right : W ⊓ U ≤ U) = U.fromPreimage u :=
+    Subfunctor.preimageIsoRangeInf_hom_comp_right u U
+  have hright : (asIso (Subfunctor.toRange u)).hom ≫
+      Subfunctor.homOfLe (le_sup_left : W ≤ W ⊔ U) =
+      Subfunctor.lift u (le_sup_left : W ≤ W ⊔ U) :=
+    (cancel_mono (W ⊔ U).ι).mp (by simp [W])
+  exact (W.isPushout_free U).of_iso'
+    (F.mapIso (Subfunctor.preimageIsoRangeInf u U)) (F.mapIso (asIso (Subfunctor.toRange u)))
+    (Iso.refl _) (Iso.refl _)
+    (by simpa only [F, Functor.mapIso_hom, asIso_hom, Functor.whiskeringRight_obj_map,
+      Functor.whiskerRight_comp] using congrArg F.map htop)
+    (by simpa only [F, Functor.mapIso_hom, Iso.refl_hom, Category.comp_id,
+      Functor.whiskeringRight_obj_map, Functor.whiskerRight_comp] using congrArg F.map hleft)
+    (by simpa only [F, Functor.mapIso_hom, asIso_hom, Iso.refl_hom, Category.comp_id,
+      Functor.whiskeringRight_obj_map, Functor.whiskerRight_comp] using congrArg F.map hright)
     (by simp)
 
 /-- The canonical excision isomorphism `ℤ[V'] / ℤ[u⁻¹ U] ≅ ℤ[range u ⊔ U] / ℤ[U]` for a
@@ -149,21 +152,27 @@ lemma Subfunctor.π_comp_relativeFreeExcisionIso_hom {V' V : C ⥤ Type w}
           (Subfunctor.homOfLe (le_sup_right : U ≤ Subfunctor.range u ⊔ U)) AddCommGrpCat.free) :=
   cokernel.π_desc _ _ _
 
-/-- The composite `ℤ[V'] / ℤ[u⁻¹ U] ⟶ ℤ[V] / ℤ[U] ⟶ ℤ[V] / ℤ[range u ⊔ U]` vanishes. -/
-lemma Subfunctor.relativeFreeMap_comp_relativeFreeMap_eq_zero {V' V : C ⥤ Type w}
-    (u : V' ⟶ V) (U : Subfunctor V) :
-    Subfunctor.relativeFreeMap u (le_rfl : U.preimage u ≤ U.preimage u) ≫
-      Subfunctor.relativeFreeMap (U' := U) (U := Subfunctor.range u ⊔ U) (𝟙 V)
-        (by rw [Subfunctor.preimage_id]; exact le_sup_right) = 0 := by
-  apply coequalizer.hom_ext
-  have hfac : Functor.whiskerRight u AddCommGrpCat.free =
-      Functor.whiskerRight (Subfunctor.lift u
+private lemma whiskerRight_lift_ι {V' V : C ⥤ Type w} (u : V' ⟶ V) (U : Subfunctor V) :
+    Functor.whiskerRight (Subfunctor.lift u
         (le_sup_left : Subfunctor.range u ≤ Subfunctor.range u ⊔ U)) AddCommGrpCat.free ≫
-      Functor.whiskerRight (Subfunctor.range u ⊔ U).ι AddCommGrpCat.free := by
-    rw [← Functor.whiskerRight_comp, Subfunctor.lift_ι]
-  rw [Subfunctor.π_comp_relativeFreeMap_assoc, Subfunctor.π_comp_relativeFreeMap,
-    comp_zero, ← Functor.whiskerRight_comp_assoc, Category.comp_id, hfac, Category.assoc,
-    cokernel.condition, comp_zero]
+      Functor.whiskerRight (Subfunctor.range u ⊔ U).ι AddCommGrpCat.free =
+      Functor.whiskerRight u AddCommGrpCat.free := by
+  rw [← Functor.whiskerRight_comp, Subfunctor.lift_ι]
+
+/-- The composite `ℤ[V'] / ℤ[u⁻¹ U] ⟶ ℤ[V] / ℤ[U] ⟶ ℤ[V] / ℤ[range u ⊔ U]` vanishes. -/
+@[simp high]
+lemma Subfunctor.relativeFreeMap_comp_relativeFreeMap_eq_zero {V' V : C ⥤ Type w}
+    (u : V' ⟶ V) (U : Subfunctor V)
+    (h₁ : U.preimage u ≤ U.preimage u := le_rfl)
+    (h₂ : U ≤ (Subfunctor.range u ⊔ U).preimage (𝟙 V) := by
+      rw [Subfunctor.preimage_id]; exact le_sup_right) :
+    Subfunctor.relativeFreeMap u h₁ ≫
+      Subfunctor.relativeFreeMap (U' := U) (U := Subfunctor.range u ⊔ U) (𝟙 V) h₂ = 0 := by
+  apply coequalizer.hom_ext
+  simp only [Subfunctor.π_comp_relativeFreeMap_assoc, Subfunctor.π_comp_relativeFreeMap,
+    comp_zero]
+  rw [← whiskerRight_lift_ι u U]
+  simp
 
 /-- For a monomorphism `u : V' ⟶ V` and a subfunctor `U : Subfunctor V`, the sequence of triples
 `0 ⟶ ℤ[V'] / ℤ[u⁻¹ U] ⟶ ℤ[V] / ℤ[U] ⟶ ℤ[V] / ℤ[range u ⊔ U] ⟶ 0` is short exact. -/
@@ -191,16 +200,14 @@ theorem Subfunctor.shortExact_mk_relativeFreeMap {V' V : C ⥤ Type w}
       TauCeti.cokernelCompSequence a b :=
     ShortComplex.isoMk (Subfunctor.relativeFreeExcisionIso u U) e₂ (Iso.refl _)
       (by
-        dsimp
         refine (cancel_epi (cokernel.π (Functor.whiskerRight (U.preimage u).ι
           AddCommGrpCat.free))).mp ?_
-        rw [Subfunctor.π_comp_relativeFreeExcisionIso_hom_assoc,
-          Subfunctor.π_comp_relativeFreeMap_assoc, h2, cokernel.π_desc,
-          ← Functor.whiskerRight_comp_assoc, Subfunctor.lift_ι])
+        rw [TauCeti.cokernelCompSequence_f, Subfunctor.π_comp_relativeFreeExcisionIso_hom_assoc,
+          cokernel.π_desc]
+        simp [h2, b, W, reassoc_of% (whiskerRight_lift_ι u U)])
       (by
-        dsimp
         refine (cancel_epi (cokernel.π (Functor.whiskerRight U.ι AddCommGrpCat.free))).mp ?_
-        rw [reassoc_of% h2, cokernel.π_desc, Category.comp_id, Subfunctor.π_comp_relativeFreeMap]
+        rw [TauCeti.cokernelCompSequence_g, reassoc_of% h2, cokernel.π_desc]
         simp [b, W])
   exact ShortComplex.shortExact_of_iso e.symm (TauCeti.cokernelCompSequence_shortExact a b)
 
