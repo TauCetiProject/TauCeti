@@ -199,8 +199,7 @@ the second is semisimple and the first is not. -/
 theorem isEmpty_equiv_regular_trivial :
     IsEmpty ((ofMulAction (ZMod 2) (Multiplicative (ZMod 2)) (Multiplicative (ZMod 2))).Equiv
       (trivial (ZMod 2) (Multiplicative (ZMod 2)) (ZMod 2 × ZMod 2))) :=
-  ⟨fun e ↦ not_isSemisimpleRepresentation_regular
-    (e.symm.toIntertwiningMap.isSemisimpleRepresentation_of_surjective
-      e.symm.toLinearEquiv.surjective)⟩
+  ⟨fun e ↦
+    not_isSemisimpleRepresentation_regular (e.isSemisimpleRepresentation_iff.2 inferInstance)⟩
 
 end TauCeti.BrauerCharacterExamples

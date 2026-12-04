@@ -75,8 +75,7 @@ theorem expand_charpoly_pow_char_pow (k : ℕ) (f : Module.End R M) :
     expand R (p ^ k) (f ^ p ^ k).charpoly = f.charpoly ^ p ^ k := by
   classical
   let b := Module.Free.chooseBasis R M
-  have hpow : toMatrix b b (f ^ p ^ k) = toMatrix b b f ^ p ^ k := map_pow (toMatrixAlgEquiv b) f _
-  rw [← charpoly_toMatrix f b, ← charpoly_toMatrix (f ^ p ^ k) b, hpow,
+  rw [← charpoly_toMatrix f b, ← charpoly_toMatrix (f ^ p ^ k) b, ← toMatrix_pow,
     Matrix.expand_charpoly_pow_char_pow]
 
 end CommRing
