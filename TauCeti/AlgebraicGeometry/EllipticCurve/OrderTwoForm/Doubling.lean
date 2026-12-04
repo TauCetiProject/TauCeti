@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.Ring.Hom.Defs
 public import Mathlib.Algebra.Ring.Prod
+public import Mathlib.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Basic
+public import TauCeti.AlgebraicGeometry.EllipticCurve.OrderTwoForm
 import Mathlib.Algebra.Ring.Regular
 import Mathlib.Logic.Function.Iterate
 import Mathlib.Tactic.LinearCombination
@@ -33,6 +35,8 @@ nontrivial common zero (`WeierstrassCurve.eq_zero_of_orderTwoFormDoubling_eq_zer
 
 ## Main results
 
+* `WeierstrassCurve.orderTwoFormDoubling_eq_eval_Φ_ΨSq`: on `(x, 1)` the forms are the values at
+  `x` of the duplication polynomials `Φ 2` and `ΨSq 2` of `WeierstrassCurve.orderTwoForm c`.
 * `WeierstrassCurve.map_orderTwoFormDoubling`,
   `WeierstrassCurve.map_iterate_orderTwoFormDoubling`: compatibility with ring homomorphisms.
 * `WeierstrassCurve.orderTwoFormDoubling_smul`,
@@ -106,6 +110,24 @@ theorem orderTwoFormDoubling_smul (c a : R) (w : R × R) :
     orderTwoFormDoubling c (a • w) = a ^ 4 • orderTwoFormDoubling c w := by
   ext <;> simp only [orderTwoFormDoubling_fst, orderTwoFormDoubling_snd, Prod.smul_fst,
     Prod.smul_snd, smul_eq_mul] <;> ring
+
+/-- On `(x, 1)`, the quartic doubling forms are the values at `x` of the duplication polynomials
+`Φ 2` and `ΨSq 2` of the Weierstrass curve `orderTwoForm c`, so `orderTwoFormDoubling c` is their
+homogenisation. -/
+theorem orderTwoFormDoubling_eq_eval_Φ_ΨSq (c x : R) :
+    orderTwoFormDoubling c (x, 1) =
+      (((orderTwoForm c).Φ 2).eval x, ((orderTwoForm c).ΨSq 2).eval x) := by
+  ext
+  · simp only [orderTwoFormDoubling_fst, Φ_two, orderTwoForm_b₄, orderTwoForm_b₆,
+      orderTwoForm_b₈]
+    simp only [Polynomial.eval_sub, Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_mul,
+      Polynomial.eval_C]
+    ring
+  · simp only [orderTwoFormDoubling_snd, ΨSq_two, Ψ₂Sq, orderTwoForm_b₂, orderTwoForm_b₄,
+      orderTwoForm_b₆]
+    simp only [Polynomial.eval_add, Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_mul,
+      Polynomial.eval_C]
+    ring
 
 /-- The `j`-th iterate of `orderTwoFormDoubling c` is homogeneous of degree `4 ^ j`. -/
 theorem iterate_orderTwoFormDoubling_smul (c a : R) (w : R × R) (j : ℕ) :
