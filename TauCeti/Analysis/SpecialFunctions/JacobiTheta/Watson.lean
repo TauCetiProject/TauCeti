@@ -29,6 +29,7 @@ half-period translations of `z` and `w`, through the companion identity for `θ�
 
 * `TauCeti.jacobiTheta₂_mul_jacobiTheta₂`: Watson's product formula for `jacobiTheta₂`.
 * `TauCeti.jacobiThetaThree_mul_jacobiThetaThree`: DLMF 20.7.14.
+* `TauCeti.jacobiThetaTwo_mul_jacobiThetaTwo`: the companion identity for `θ₂θ₂`.
 * `TauCeti.jacobiThetaOne_mul_jacobiThetaOne`: DLMF 20.7.13.
 
 The proofs are adapted from `jacobiTheta₂_mul_jacobiTheta₂`,
@@ -68,14 +69,6 @@ private def parityEquivProd : (ℤ × ℤ) ⊕ (ℤ × ℤ) ≃ ℤ × ℤ where
     split_ifs
     · simp only [Sum.elim_inl, Prod.mk.injEq]; omega
     · simp only [Sum.elim_inr, Prod.mk.injEq]; omega
-
-/-- The product of two theta series is the double series of the products of their terms. -/
-private lemma hasSum_jacobiTheta₂_term_mul {u v τ : ℂ} (hτ : 0 < τ.im) :
-    HasSum (fun p : ℤ × ℤ => jacobiTheta₂_term p.1 u τ * jacobiTheta₂_term p.2 v τ)
-      (jacobiTheta₂ u τ * jacobiTheta₂ v τ) :=
-  (hasSum_jacobiTheta₂_term u hτ).mul (hasSum_jacobiTheta₂_term v hτ)
-    (summable_mul_of_summable_norm (summable_norm_iff.2 ((summable_jacobiTheta₂_term_iff u τ).2 hτ))
-      (summable_norm_iff.2 ((summable_jacobiTheta₂_term_iff v τ).2 hτ)))
 
 /-- **Watson's product formula** for Mathlib's two-variable theta function `ϑ = jacobiTheta₂`:
 `ϑ(u|τ) ϑ(v|τ) = ϑ(u + v|2τ) ϑ(u − v|2τ) + e^{iπτ + 2πiu} ϑ(u + v + τ|2τ) ϑ(u − v + τ|2τ)`.
@@ -123,9 +116,8 @@ theorem jacobiThetaThree_mul_jacobiThetaThree (z w τ : ℂ) :
   ring
 
 /-- Watson's identity for `θ₂θ₂`:
-`θ₂(z|τ) θ₂(w|τ) = θ₃(z + w|2τ) θ₂(z − w|2τ) + θ₂(z + w|2τ) θ₃(z − w|2τ)`, from the identity for
-`θ₃θ₃` at `z + πτ/2` and `−w + πτ/2`. -/
-private lemma jacobiThetaTwo_mul_jacobiThetaTwo (z w τ : ℂ) :
+`θ₂(z|τ) θ₂(w|τ) = θ₃(z + w|2τ) θ₂(z − w|2τ) + θ₂(z + w|2τ) θ₃(z − w|2τ)`. -/
+theorem jacobiThetaTwo_mul_jacobiThetaTwo (z w τ : ℂ) :
     jacobiThetaTwo z τ * jacobiThetaTwo w τ =
       jacobiThetaThree (z + w) (2 * τ) * jacobiThetaTwo (z - w) (2 * τ) +
         jacobiThetaTwo (z + w) (2 * τ) * jacobiThetaThree (z - w) (2 * τ) := by
@@ -152,17 +144,11 @@ theorem jacobiThetaOne_mul_jacobiThetaOne (z w τ : ℂ) :
       jacobiThetaThree (z + w) (2 * τ) * jacobiThetaTwo (z - w) (2 * τ) -
         jacobiThetaTwo (z + w) (2 * τ) * jacobiThetaThree (z - w) (2 * τ) := by
   have h := jacobiThetaTwo_mul_jacobiThetaTwo (z + π / 2) (w - π / 2) τ
-  -- translation by `π = π/2 + π/2`
-  have h2 (x σ : ℂ) : jacobiThetaTwo (x + π) σ = -jacobiThetaTwo x σ := by
-    rw [show x + π = x + π / 2 + π / 2 by ring, jacobiThetaTwo_add_pi_div_two,
-      jacobiThetaOne_add_pi_div_two]
-  have h3 (x σ : ℂ) : jacobiThetaThree (x + π) σ = jacobiThetaThree x σ := by
-    rw [show x + π = x + π / 2 + π / 2 by ring, jacobiThetaThree_add_pi_div_two,
-      jacobiThetaFour_add_pi_div_two]
   have hw : jacobiThetaTwo (w - π / 2) τ = jacobiThetaOne w τ := by
     rw [← jacobiThetaOne_add_pi_div_two, sub_add_cancel]
   rw [show z + π / 2 + (w - π / 2) = z + w by ring,
-    show z + π / 2 - (w - π / 2) = z - w + π by ring, h2, h3, hw,
+    show z + π / 2 - (w - π / 2) = z - w + π by ring,
+    jacobiThetaTwo_add_pi, jacobiThetaThree_add_pi, hw,
     jacobiThetaTwo_add_pi_div_two] at h
   linear_combination -h
 

@@ -190,6 +190,20 @@ theorem jacobiThetaFour_add_pi_div_two (z τ : ℂ) :
   rw [jacobiThetaFour_def, jacobiThetaThree_def, add_pi_div_two_div_pi, add_assoc, add_halves,
     jacobiTheta₂_add_left]
 
+/-- `θ₂(z + π|τ) = -θ₂(z|τ)` (DLMF 20.2.7). -/
+theorem jacobiThetaTwo_add_pi (z τ : ℂ) :
+    jacobiThetaTwo (z + π) τ = -jacobiThetaTwo z τ := by
+  -- Split the full period into two half periods to use the translation formulas.
+  rw [show z + π = z + π / 2 + π / 2 by ring, jacobiThetaTwo_add_pi_div_two,
+    jacobiThetaOne_add_pi_div_two]
+
+/-- `θ₃(z + π|τ) = θ₃(z|τ)` (DLMF 20.2.8). -/
+theorem jacobiThetaThree_add_pi (z τ : ℂ) :
+    jacobiThetaThree (z + π) τ = jacobiThetaThree z τ := by
+  -- Split the full period into two half periods to use the translation formulas.
+  rw [show z + π = z + π / 2 + π / 2 by ring, jacobiThetaThree_add_pi_div_two,
+    jacobiThetaFour_add_pi_div_two]
+
 /-- `θ₁(z + πτ/2|τ) = i M(z|τ)⁻¹ θ₄(z|τ)` (DLMF 20.2.14). -/
 theorem jacobiThetaOne_add_pi_mul_div_two (z τ : ℂ) :
     jacobiThetaOne (z + π * τ / 2) τ = I * (thetaMultiplier z τ)⁻¹ * jacobiThetaFour z τ := by
