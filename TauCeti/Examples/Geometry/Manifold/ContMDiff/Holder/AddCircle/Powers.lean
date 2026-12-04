@@ -10,9 +10,7 @@ public import TauCeti.Geometry.Manifold.ContMDiff.Holder.Comp
 public import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 public import TauCeti.Analysis.Holder.Iterated
 import Mathlib.Analysis.Calculus.Deriv.Abs
-import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Holder.AbsRpow
-import TauCeti.Analysis.Holder.Localization
 import TauCeti.Analysis.SpecialFunctions.Pow.Regularity
 import TauCeti.Geometry.Manifold.ContMDiff.Holder.CompPositiveOrder
 import TauCeti.Topology.MetricSpace.Holder
@@ -40,8 +38,9 @@ elsewhere separate the classes `C^{k,α}`:
 
 The functions are `AddCircle.liftIco` of the power multiplied by a bump equal to one on
 `[-p/8, p/8]` and supported in `(-p/4, p/4)`, so `AddCircle.contMDiffHolder_liftIco` gives their
-Hölder class. The negative statements precompose with the quotient map `ℝ → AddCircle p` and use
-`TauCeti.not_holderOnWith_iteratedFDeriv_abs_rpow`.
+Hölder class. All negative statements precompose with the quotient map `ℝ → AddCircle p`. The
+`x |x|` one then reduces to `|x|`, twice the derivative of `x |x|`, not being differentiable at
+`0`; the `|x|^(k + β)` and composition ones use `TauCeti.not_holderOnWith_iteratedFDeriv_abs_rpow`.
 -/
 
 public section
@@ -74,14 +73,16 @@ noncomputable def sqrtCircle : AddCircle p → AddCircle p :=
 
 variable {p}
 
-/-- A product with the bump is supported in `(-p/4, p/4)`. -/
-theorem support_bump_mul_subset (u : ℝ → ℝ) :
-    Function.support (fun x ↦ bump p x * u x) ⊆ Ioo (-(p / 4)) (p / 4) := by
-  refine (Function.support_mul_subset_left _ _).trans ?_
-  rw [ContDiffBump.support_eq]
+/-- The closed support of a product with the bump lies in `(-p/2, p/2)`. -/
+theorem tsupport_bump_mul_subset (u : ℝ → ℝ) :
+    tsupport (fun x ↦ bump p x * u x) ⊆ Ioo (-(p / 2)) (p / 2) := by
+  have hp : 0 < p := Fact.out
+  refine tsupport_mul_subset_left.trans ?_
+  rw [ContDiffBump.tsupport_eq]
   intro x hx
-  rw [Metric.mem_ball, Real.dist_eq, sub_zero] at hx
-  exact abs_lt.1 hx
+  rw [Metric.mem_closedBall, Real.dist_eq, sub_zero, show (bump p).rOut = p / 4 from rfl] at hx
+  obtain ⟨h1, h2⟩ := abs_le.1 hx
+  constructor <;> linarith
 
 /-- On `[-p/8, p/8]` the function on the circle given by the bump times `u` is `u`. -/
 theorem liftIco_bump_mul_coe {u : ℝ → ℝ} {x : ℝ} (hx : |x| ≤ p / 8) :
@@ -102,91 +103,53 @@ theorem absRpow_coe (k : ℕ) (β : ℝ≥0) {x : ℝ} (hx : |x| ≤ p / 8) :
     absRpow p k β x = |x| ^ ((k : ℝ) + β) :=
   liftIco_bump_mul_coe hx
 
-/-- The lift of `mulAbs p` agrees with `x ↦ x |x|` near `0`. -/
-theorem mulAbs_comp_coe_eventuallyEq :
-    mulAbs p ∘ ((↑) : ℝ → AddCircle p) =ᶠ[𝓝 0] fun x ↦ x * |x| := by
+/-- The lift of the function on the circle given by the bump times `u` agrees with `u` near
+`0`. -/
+theorem liftIco_bump_mul_comp_coe_eventuallyEq (u : ℝ → ℝ) :
+    AddCircle.liftIco p (-(p / 2)) (fun x ↦ bump p x * u x) ∘ ((↑) : ℝ → AddCircle p) =ᶠ[𝓝 0]
+      u := by
   have hp : 0 < p := Fact.out
   filter_upwards [Metric.closedBall_mem_nhds (0 : ℝ) (show 0 < p / 8 by positivity)] with x hx
   rw [Metric.mem_closedBall, Real.dist_eq, sub_zero] at hx
-  exact mulAbs_coe hx
+  exact liftIco_bump_mul_coe hx
+
+/-- The lift of `mulAbs p` agrees with `x ↦ x |x|` near `0`. -/
+theorem mulAbs_comp_coe_eventuallyEq :
+    mulAbs p ∘ ((↑) : ℝ → AddCircle p) =ᶠ[𝓝 0] fun x ↦ x * |x| :=
+  liftIco_bump_mul_comp_coe_eventuallyEq _
 
 /-- The lift of `absRpow p k β` agrees with `x ↦ |x|^(k + β)` near `0`. -/
 theorem absRpow_comp_coe_eventuallyEq (k : ℕ) (β : ℝ≥0) :
-    absRpow p k β ∘ ((↑) : ℝ → AddCircle p) =ᶠ[𝓝 0] fun x ↦ |x| ^ ((k : ℝ) + β) := by
-  have hp : 0 < p := Fact.out
-  filter_upwards [Metric.closedBall_mem_nhds (0 : ℝ) (show 0 < p / 8 by positivity)] with x hx
-  rw [Metric.mem_closedBall, Real.dist_eq, sub_zero] at hx
-  exact absRpow_coe k β hx
+    absRpow p k β ∘ ((↑) : ℝ → AddCircle p) =ᶠ[𝓝 0] fun x ↦ |x| ^ ((k : ℝ) + β) :=
+  liftIco_bump_mul_comp_coe_eventuallyEq _
+
+/-- If the bump times `u` lies in `C_b^{k,α}(ℝ)`, the function on the circle it gives is
+`C^{k,α}`. -/
+theorem contMDiffHolder_liftIco_bump_mul {k : ℕ} {α : ℝ≥0} {u : ℝ → ℝ}
+    (hu : ∃ g : CkHolderSpace k α ℝ ℝ, ⇑g = fun x ↦ bump p x * u x) :
+    ContMDiffHolder 𝓘(ℝ) 𝓘(ℝ) k α (AddCircle.liftIco p (-(p / 2)) fun x ↦ bump p x * u x) := by
+  obtain ⟨g, hg⟩ := hu
+  obtain ⟨C, hC⟩ := g.memHolder_iteratedFDeriv
+  rw [hg] at hC
+  exact AddCircle.contMDiffHolder_liftIco (hg ▸ g.contDiff) hC (tsupport_bump_mul_subset _)
 
 /-! ### `x |x|` -/
 
-/-- The derivative of `x ↦ x |x|` is `2 |x|`. -/
-theorem hasDerivAt_mul_abs (x : ℝ) : HasDerivAt (fun y : ℝ ↦ y * |y|) (2 * |x|) x := by
-  have h := hasDerivAt_abs_rpow_mul_self (zero_le_one' ℝ) x
-  simp only [Real.rpow_one] at h
-  convert h using 1
-  · ext y
-    ring
-  · ring
-
-/-- The function `x ↦ x |x|` is `C^1`. -/
-theorem contDiff_mul_abs : ContDiff ℝ 1 fun y : ℝ ↦ y * |y| := by
-  rw [contDiff_one_iff_deriv]
-  refine ⟨fun x ↦ (hasDerivAt_mul_abs x).differentiableAt, ?_⟩
-  rw [show deriv (fun y : ℝ ↦ y * |y|) = fun x ↦ 2 * |x| from
-    funext fun x ↦ (hasDerivAt_mul_abs x).deriv]
-  fun_prop
-
-/-- The first derivative of `x ↦ x |x|` is `2`-Lipschitz. -/
-theorem holderWith_iteratedFDeriv_one_mul_abs :
-    HolderWith 2 1 (iteratedFDeriv ℝ 1 fun y : ℝ ↦ y * |y|) := by
-  rw [iteratedFDeriv_eq_equiv_comp,
-    Isometry.holderWith_comp_iff (ContinuousMultilinearMap.piFieldEquiv ℝ (Fin 1) ℝ).isometry,
-    iteratedDeriv_one, show deriv (fun y : ℝ ↦ y * |y|) = fun x ↦ 2 * |x| from
-      funext fun x ↦ (hasDerivAt_mul_abs x).deriv, holderWith_one]
-  refine LipschitzWith.of_dist_le_mul fun x y ↦ ?_
-  rw [Real.dist_eq, Real.dist_eq, ← mul_sub, abs_mul, abs_two]
-  push_cast
-  linarith [abs_abs_sub_abs_le_abs_sub x y]
-
-/-- The bump times `x ↦ x |x|` lies in `C_b^{1,1}(ℝ)`. -/
-theorem exists_ckHolderSpace_coe_eq_bump_mul_mulAbs :
-    ∃ g : CkHolderSpace 1 1 ℝ ℝ, ⇑g = fun x ↦ bump p x * (x * |x|) := by
-  have hp : 0 < p := Fact.out
-  have hf : ContDiff ℝ ((1 : ℕ) : WithTop ℕ∞) fun y : ℝ ↦ y * |y| := by
-    simpa using contDiff_mul_abs
-  obtain ⟨M, -, hM⟩ := hf.contDiffOn.exists_nonneg_bound_iteratedFDeriv_of_isOpen
-    isOpen_univ (isCompact_closedBall (0 : ℝ) p) (subset_univ _)
-  obtain ⟨N, -, hN⟩ := (bump p).hasCompactSupport.exists_bound_iteratedFDeriv_of_contDiff
-    (n := 1 + 1) (bump p).contDiff
-  refine ⟨CkHolderSpace.cutoff (M := M.toNNReal) (N := N.toNNReal) hf.contDiffOn
-    (show ContDiff ℝ (((1 : ℕ) : WithTop ℕ∞) + 1) (bump p) from (bump p).contDiff)
-    Metric.isOpen_ball (convex_ball (0 : ℝ) p) ?_ le_rfl
-    (fun i hi x hx ↦ (hM i hi x (Metric.ball_subset_closedBall hx)).trans
-      (Real.le_coe_toNNReal M))
-    (fun i hi x ↦ (hN i hi x).trans (Real.le_coe_toNNReal N))
-    (holderWith_iteratedFDeriv_one_mul_abs.holderOnWith _), ?_⟩
-  · rw [ContDiffBump.tsupport_eq]
-    exact Metric.closedBall_subset_ball (show p / 4 < p by linarith)
-  · rw [CkHolderSpace.coe_cutoff]
-    simp only [smul_eq_mul]
-
 /-- **`x |x|` on the circle is `C^{1,1}`.** -/
-theorem contMDiffHolder_mulAbs : ContMDiffHolder 𝓘(ℝ) 𝓘(ℝ) 1 1 (mulAbs p) := by
-  obtain ⟨g, hg⟩ := exists_ckHolderSpace_coe_eq_bump_mul_mulAbs (p := p)
-  obtain ⟨C, hC⟩ := g.memHolder_iteratedFDeriv
-  rw [hg] at hC
-  exact AddCircle.contMDiffHolder_liftIco (hg ▸ g.contDiff) hC (support_bump_mul_subset _)
+theorem contMDiffHolder_mulAbs : ContMDiffHolder 𝓘(ℝ) 𝓘(ℝ) 1 1 (mulAbs p) :=
+  contMDiffHolder_liftIco_bump_mul
+    (exists_ckHolderSpace_coe_eq_mul_mul_abs (bump p).contDiff (bump p).hasCompactSupport)
 
-/-- **`x |x|` on the circle is not `C^2`** at `0`: its derivative is `2 |x|` near `0`. -/
+/-- **`x |x|` on the circle is not `C^2`** at `0`. -/
 theorem not_contMDiffAt_mulAbs_zero : ¬ ContMDiffAt 𝓘(ℝ) 𝓘(ℝ) 2 (mulAbs p) 0 := by
   intro h
   rw [← AddCircle.coe_zero] at h
   have hcomp : ContMDiffAt 𝓘(ℝ) 𝓘(ℝ) 2 (mulAbs p ∘ ((↑) : ℝ → AddCircle p)) 0 :=
     h.comp 0 (AddCircle.contMDiff_coe p 2 0)
-  have hF : ContDiffAt ℝ (1 + 1 : ℕ) (fun x : ℝ ↦ x * |x|) 0 :=
+  have hF : ContDiffAt ℝ 2 (fun x : ℝ ↦ x * |x|) 0 :=
     (contMDiffAt_iff_contDiffAt.1 hcomp).congr_of_eventuallyEq
       mulAbs_comp_coe_eventuallyEq.symm
+  rw [show (2 : WithTop ℕ∞) = ((1 : ℕ) : WithTop ℕ∞) + 1 by norm_num] at hF
   obtain ⟨f', ⟨u, hu, hf'⟩, hc⟩ := contDiffAt_succ_iff_hasFDerivAt.1 hF
   have hd : DifferentiableAt ℝ (fun x ↦ f' x 1) 0 :=
     (hc.differentiableAt one_ne_zero).clm_apply (differentiableAt_const 1)
@@ -204,12 +167,10 @@ theorem not_contMDiffAt_mulAbs_zero : ¬ ContMDiffAt 𝓘(ℝ) 𝓘(ℝ) 2 (mulA
 
 /-- **`|x|^(k + β)` on the circle is `C^{k,β}`** for `0 < β ≤ 1`. -/
 theorem contMDiffHolder_absRpow (k : ℕ) {β : ℝ≥0} (hβ0 : 0 < β) (hβ1 : β ≤ 1) :
-    ContMDiffHolder 𝓘(ℝ) 𝓘(ℝ) k β (absRpow p k β) := by
-  obtain ⟨g, hg⟩ := exists_ckHolderSpace_coe_eq_mul_abs_rpow k hβ0 hβ1 (bump p).contDiff
-    (bump p).hasCompactSupport
-  obtain ⟨C, hC⟩ := g.memHolder_iteratedFDeriv
-  rw [hg] at hC
-  exact AddCircle.contMDiffHolder_liftIco (hg ▸ g.contDiff) hC (support_bump_mul_subset _)
+    ContMDiffHolder 𝓘(ℝ) 𝓘(ℝ) k β (absRpow p k β) :=
+  contMDiffHolder_liftIco_bump_mul
+    (exists_ckHolderSpace_coe_eq_mul_abs_rpow k hβ0 hβ1 (bump p).contDiff
+      (bump p).hasCompactSupport)
 
 /-- A function on the circle whose lift agrees near `0` with `x ↦ |x|^(k + β)`, `0 < β`, is not
 `C^{k,γ}` at `0` for `β < γ ≤ 1`. -/
@@ -254,7 +215,7 @@ theorem contMDiffHolder_sqrtCircle : ContMDiffHolder 𝓘(ℝ) 𝓘(ℝ) 0 (1 / 
   (AddCircle.contMDiff_coe p _).comp_contMDiffHolder (by norm_num)
     (contMDiffHolder_absRpow 0 (by norm_num) (by norm_num))
 
-/-- **The composite `|x|^{1/4}` is `C^{0,1/4}`**, by the composition of two `C^{0,1/2}` maps. -/
+/-- **The composite `|x|^{1/4}` is `C^{0,1/4}`.** -/
 theorem contMDiffHolder_absRpow_comp_sqrtCircle :
     ContMDiffHolder 𝓘(ℝ) 𝓘(ℝ) 0 (1 / 4) (absRpow p 0 (1 / 2) ∘ sqrtCircle p) := by
   have h := (contMDiffHolder_absRpow (p := p) 0 (β := 1 / 2) (by norm_num)
@@ -280,8 +241,8 @@ theorem absRpow_comp_sqrtCircle_comp_coe_eventuallyEq :
     ← Real.rpow_mul (abs_nonneg x)]
   norm_num
 
-/-- **The composite `|x|^{1/4}` is not `C^{0,γ}`** at `0` for `1/4 < γ ≤ 1`: the exponent `βγ`
-of the composition of `C^{0,β}` and `C^{0,γ}` maps is attained. -/
+/-- **The composite `|x|^{1/4}` is not `C^{0,γ}`** at `0` for `1/4 < γ ≤ 1`: the exponent `ab` of
+the composition of `C^{0,a}` and `C^{0,b}` maps is attained (here `a = b = 1/2`). -/
 theorem not_contMDiffHolderAt_absRpow_comp_sqrtCircle_zero {γ : ℝ≥0} (hγ : 1 / 4 < γ)
     (hγ1 : γ ≤ 1) :
     ¬ ContMDiffHolderAt 𝓘(ℝ) 𝓘(ℝ) 0 γ (absRpow p 0 (1 / 2) ∘ sqrtCircle p) 0 :=

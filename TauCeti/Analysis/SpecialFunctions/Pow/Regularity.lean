@@ -45,7 +45,8 @@ of `|x| ^ p` is `γ`-Hölder near the origin for no `γ > p - k`
 no `γ > β`.
 
 The odd power `|x| ^ p x` has derivative `(p + 1) |x| ^ p` for `p ≥ 0`
-(`TauCeti.hasDerivAt_abs_rpow_mul_self`).
+(`TauCeti.hasDerivAt_abs_rpow_mul_self`). In particular `x ↦ x |x|` is `C^1` with `2`-Lipschitz
+derivative `2 |x|` (`TauCeti.contDiff_mul_abs`, `TauCeti.holderWith_iteratedFDeriv_one_mul_abs`).
 -/
 
 public section
@@ -129,6 +130,34 @@ theorem hasDerivAt_abs_rpow_mul_self {p : ℝ} (hp : 0 ≤ p) (x : ℝ) :
       ContinuousLinearMap.smulRight_apply, coe_innerSL_apply, RCLike.inner_apply, conj_trivial,
       one_mul]
     linear_combination p * h
+
+/-- The function `x ↦ x |x|` has derivative `2 |x|` everywhere. -/
+theorem hasDerivAt_mul_abs (x : ℝ) : HasDerivAt (fun y : ℝ ↦ y * |y|) (2 * |x|) x := by
+  have h := hasDerivAt_abs_rpow_mul_self (zero_le_one' ℝ) x
+  simp only [Real.rpow_one] at h
+  convert h using 1
+  · ext y
+    ring
+  · ring
+
+/-- The derivative of `x ↦ x |x|` is `x ↦ 2 |x|`. -/
+theorem deriv_mul_abs : deriv (fun y : ℝ ↦ y * |y|) = fun x ↦ 2 * |x| :=
+  funext fun x ↦ (hasDerivAt_mul_abs x).deriv
+
+/-- The function `x ↦ x |x|` is `C^1`. -/
+theorem contDiff_mul_abs : ContDiff ℝ 1 fun y : ℝ ↦ y * |y| := by
+  rw [contDiff_one_iff_deriv, deriv_mul_abs]
+  exact ⟨fun x ↦ (hasDerivAt_mul_abs x).differentiableAt, by fun_prop⟩
+
+/-- The first derivative of `x ↦ x |x|` is `2`-Lipschitz. -/
+theorem holderWith_iteratedFDeriv_one_mul_abs :
+    HolderWith 2 1 (iteratedFDeriv ℝ 1 fun y : ℝ ↦ y * |y|) := by
+  rw [iteratedFDeriv_eq_equiv_comp, iteratedDeriv_one, deriv_mul_abs]
+  refine (LinearIsometryEquiv.isometry _).comp_holderWith (holderWith_one.2 ?_)
+  refine LipschitzWith.of_dist_le_mul fun x y ↦ ?_
+  rw [Real.dist_eq, Real.dist_eq, ← mul_sub, abs_mul, abs_two]
+  push_cast
+  linarith [abs_abs_sub_abs_le_abs_sub x y]
 
 /-! ### The obstruction at the next order -/
 

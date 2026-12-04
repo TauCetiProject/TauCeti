@@ -23,7 +23,8 @@ exactly in the bounded Hölder space `C_b^{k,β}` near the origin and in no smal
 * **Membership** (`TauCeti.exists_ckHolderSpace_coe_eq_mul_abs_rpow`). For a compactly supported
   `C^{k+1}` cutoff `χ`, the function `χ(x) |x|^(k + β)` lies in `C_b^{k,β}(ℝ)`. Taking for `χ` a
   bump equal to one on `[-1, 1]` gives a compactly supported element of `C_b^{k,β}(ℝ)` equal to
-  `|x|^(k + β)` on `(-1, 1)` (`TauCeti.exists_ckHolderSpace_eqOn_abs_rpow`).
+  `|x|^(k + β)` on `(-1, 1)` (`TauCeti.exists_ckHolderSpace_eqOn_abs_rpow`). Likewise
+  `χ(x) x |x|` lies in `C_b^{1,1}(ℝ)` (`TauCeti.exists_ckHolderSpace_coe_eq_mul_mul_abs`).
 * **Sharpness** (`TauCeti.not_exists_ckHolderSpace_coe_eq_of_eventuallyEq_abs_rpow`). For `α > β`
   no element of `C_b^{k,α}(ℝ)` agrees with `|x|^(k + β)` near the origin: its `k`-th derivative
   would be `α`-Hölder near `0`, while that of `|x|^(k + β)` is not
@@ -66,6 +67,27 @@ theorem exists_ckHolderSpace_coe_eq_mul_abs_rpow (k : ℕ) {β : ℝ≥0} (hβ�
     (fun i hi x hx ↦ (hM i hi x (ball_subset_closedBall hx)).trans (Real.le_coe_toNNReal M))
     (fun i hi x ↦ (hN i hi x).trans (Real.le_coe_toNNReal N))
     ((holderWith_iteratedFDeriv_abs_rpow k hβ₀ hβ₁).holderOnWith _), ?_⟩
+  rw [CkHolderSpace.coe_cutoff]
+  simp only [smul_eq_mul]
+
+/-- **`χ x |x|` lies in `C_b^{1,1}`.** For a compactly supported `C^2` function `χ` on the line,
+the map `x ↦ χ(x) (x |x|)` lies in `C_b^{1,1}(ℝ)`. -/
+theorem exists_ckHolderSpace_coe_eq_mul_mul_abs {χ : ℝ → ℝ} (hχ : ContDiff ℝ 2 χ)
+    (hχc : HasCompactSupport χ) :
+    ∃ g : CkHolderSpace 1 1 ℝ ℝ, ⇑g = fun x ↦ χ x * (x * |x|) := by
+  obtain ⟨R, hR⟩ := hχc.isCompact.isBounded.subset_ball (0 : ℝ)
+  have hf : ContDiff ℝ ((1 : ℕ) : WithTop ℕ∞) fun y : ℝ ↦ y * |y| := by
+    simpa using contDiff_mul_abs
+  have hχ' : ContDiff ℝ (((1 : ℕ) : WithTop ℕ∞) + 1) χ := by
+    simpa [one_add_one_eq_two] using hχ
+  obtain ⟨M, -, hM⟩ := hf.contDiffOn.exists_nonneg_bound_iteratedFDeriv_of_isOpen
+    isOpen_univ (isCompact_closedBall (0 : ℝ) R) (subset_univ _)
+  obtain ⟨N, -, hN⟩ := hχc.exists_bound_iteratedFDeriv_of_contDiff hχ'
+  refine ⟨CkHolderSpace.cutoff (M := M.toNNReal) (N := N.toNNReal) hf.contDiffOn
+    hχ' isOpen_ball (convex_ball 0 R) hR le_rfl
+    (fun i hi x hx ↦ (hM i hi x (ball_subset_closedBall hx)).trans (Real.le_coe_toNNReal M))
+    (fun i hi x ↦ (hN i hi x).trans (Real.le_coe_toNNReal N))
+    (holderWith_iteratedFDeriv_one_mul_abs.holderOnWith _), ?_⟩
   rw [CkHolderSpace.coe_cutoff]
   simp only [smul_eq_mul]
 
