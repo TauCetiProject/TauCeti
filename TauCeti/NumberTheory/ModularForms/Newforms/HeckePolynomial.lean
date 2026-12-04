@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.HeckeRing.GLn.HeckePolynomial.Determinant
+public import TauCeti.NumberTheory.ModularForms.Newforms.Fields
 public import TauCeti.NumberTheory.ModularForms.Newforms.Satake
 
 /-!
@@ -20,6 +21,8 @@ is the cohomological form of the same polynomial: it agrees with it for the Heck
 geometric Frobenius takes the normalized reciprocal: a two-dimensional determinant with this
 characteristic polynomial at a unit `u` has characteristic polynomial `(X - α⁻¹)(X - β⁻¹)` at
 `u⁻¹`, where `{α, β}` are the Satake parameters.
+The Hecke polynomial over the newform’s coefficient field maps to the complex polynomial
+under the inclusion of that field into `ℂ`.
 
 The comparison concerns the coefficient conventions only. The Galois representation of `f`
 and the identification of its Frobenius polynomials are not constructed here.
@@ -29,6 +32,8 @@ and the identification of its Frobenius polynomials are not constructed here.
 * `HeckeRing.GL2.Newform.glnHeckeEigenvalues`: the coefficients `(1, a_p, χ(p) p^{k-2})` of the
   `GL₂` Hecke polynomial of `f` at `p`.
 
+* `TauCeti.newformHeckePolynomial`: the Hecke polynomial over the coefficient field.
+
 ## Main results
 
 * `HeckeRing.GL2.Newform.glnHeckePolynomial_glnHeckeEigenvalues`: the Hecke polynomial is
@@ -37,6 +42,10 @@ and the identification of its Frobenius polynomials are not constructed here.
   parameters.
 * `HeckeRing.GL2.Newform.charpoly_inv_eq_prod_satakeParameters`: at geometric Frobenius the
   characteristic polynomial is `(X - α⁻¹)(X - β⁻¹)`.
+
+* `TauCeti.map_newformHeckePolynomial`: the image under the inclusion into `ℂ` is the complex
+  `GL₂` Hecke polynomial.
+* `TauCeti.roots_map_newformHeckePolynomial`: the roots of that image are the Satake parameters.
 
 ## References
 
@@ -134,3 +143,43 @@ theorem charpoly_inv_eq_prod_satakeParameters (f : Newform N k) {p : ℕ} {R : T
   ring
 
 end HeckeRing.GL2.Newform
+
+namespace TauCeti
+
+open HeckeRing.GL2
+
+variable {N : ℕ} [NeZero N] {k : ℤ}
+
+/-- The `GL₂` Hecke polynomial at a positive index over the newform's coefficient field. The
+character term uses the nebentypus extended by zero. -/
+def newformHeckePolynomial (f : Newform N k) (p : ℕ+) : (CoefficientField f)[X] :=
+  let χp : CoefficientField f := ⟨f.dirichletLift p, by
+    by_cases hp : (p : ℕ).Coprime N
+    · rw [f.dirichletLift_apply_of_coprime hp]
+      exact char_mem_CoefficientField f _
+    · rw [f.dirichletLift_apply_eq_zero p hp]
+      exact (CoefficientField f).zero_mem⟩
+  glnHeckePolynomial 2 (p : CoefficientField f)
+    ![1, ⟨(qExpansion 1 f.toCuspForm).coeff p, coeff_mem_CoefficientField f p⟩,
+      χp * (p : CoefficientField f) ^ (k - 2)]
+
+/-- The coefficient-field polynomial maps to the complex `GL₂` Hecke polynomial under the
+coefficient field's inclusion into `ℂ`. -/
+theorem map_newformHeckePolynomial (f : Newform N k) (p : ℕ+) :
+    (newformHeckePolynomial f p).map (algebraMap (CoefficientField f) ℂ) =
+      glnHeckePolynomial 2 (p : ℂ) (f.glnHeckeEigenvalues p) := by
+  rw [newformHeckePolynomial, map_glnHeckePolynomial, map_natCast]
+  congr 1
+  -- The inclusion takes the complex value of each lifted coefficient.
+  funext i
+  fin_cases i <;> rfl
+
+/-- The complex roots of the coefficient-field Hecke polynomial are the newform's Satake
+parameters. -/
+theorem roots_map_newformHeckePolynomial (f : Newform N k) (p : ℕ+) :
+    ((newformHeckePolynomial f p).map (algebraMap (CoefficientField f) ℂ)).roots =
+      f.satakeParameters p :=
+  (congrArg Polynomial.roots (map_newformHeckePolynomial f p)).trans
+    (f.roots_glnHeckePolynomial_glnHeckeEigenvalues p.ne_zero)
+
+end TauCeti
