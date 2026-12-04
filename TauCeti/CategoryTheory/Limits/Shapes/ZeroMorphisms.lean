@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Limits.Shapes.Products
 public import Mathlib.CategoryTheory.Limits.Shapes.ZeroMorphisms
 
 /-!
@@ -19,6 +20,10 @@ A faithful functor out of a category with zero morphisms reflects zero objects
 `𝟙 X` and `0` to the same morphism, so `𝟙 X = 0`. This complements Mathlib's
 `CategoryTheory.Limits.IsZero.of_full_of_faithful_of_isZero`, which asks for fullness instead of
 zero morphisms in the source.
+
+Zero summands can be dropped from a coproduct: restricting a colimit cofan to a set of indices
+outside of which every summand is a zero object gives a colimit cofan
+(`CategoryTheory.Limits.Cofan.isColimitRestrictOfIsZero`).
 -/
 
 public section
@@ -52,3 +57,25 @@ theorem isZero_of_isZero_obj {C : Type u} [Category.{v} C] [HasZeroMorphisms C]
   (IsZero.iff_id_eq_zero X).2 (F.map_injective (hX.eq_of_src _ _))
 
 end CategoryTheory.Functor
+
+namespace CategoryTheory.Limits.Cofan
+
+/-- **Zero summands can be dropped from a coproduct.** If `c` is a colimit cofan of a family
+`X : ι → C` and `X i` is a zero object for every `i ∉ S`, then the legs of `c` indexed by `S` still
+exhibit its point as a coproduct. -/
+noncomputable def isColimitRestrictOfIsZero {C : Type u} [Category.{v} C] [HasZeroMorphisms C]
+    {ι : Type*} {X : ι → C} (c : Cofan X) (hc : IsColimit c) (S : Set ι)
+    (hS : ∀ i ∉ S, IsZero (X i)) :
+    IsColimit (Cofan.mk (f := fun i : S ↦ X i) c.pt fun i ↦ c.inj i) := by
+  classical
+  refine Cofan.IsColimit.mk _
+    (fun t ↦ Cofan.IsColimit.desc hc fun i ↦ if h : i ∈ S then t.inj ⟨i, h⟩ else 0)
+    (fun t i ↦ (Cofan.IsColimit.fac hc _ i.val).trans (by simp [i.property]))
+    (fun t m hm ↦ Cofan.IsColimit.hom_ext hc _ _ fun i ↦ ?_)
+  rw [Cofan.IsColimit.fac hc]
+  by_cases h : i ∈ S
+  · simp only [h, ↓reduceDIte]
+    exact hm ⟨i, h⟩
+  · exact (hS i h).eq_of_src _ _
+
+end CategoryTheory.Limits.Cofan

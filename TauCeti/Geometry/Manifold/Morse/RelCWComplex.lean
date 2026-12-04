@@ -47,6 +47,8 @@ them, and the containment of the closed ball of radius `√ε` in their targets.
   finite.
 * `TauCeti.cellFrontier_morseRelCWComplex_subset`: each of its cells is attached along the base
   `M_{c-ε}`.
+* `TauCeti.map_morseRelCWComplex_zero`: the centre of the cell of a chart `φ i` is the centre
+  `(φ i)⁻¹ 0` of the chart, the critical point for a normalized Morse chart.
 * `TauCeti.IsMorse.exists_relCWComplex_sublevel_deformation`: **Milnor's cell attachment theorem
   in CW form.** Across a value `c` of a Morse function with a compact band around it, the
   sublevel `M_{c+ε}` strong deformation retracts onto a finite CW complex relative to `M_{c-ε}`
@@ -291,6 +293,17 @@ theorem coe_cellDiskHom_morseRelCWComplex [T2Space M] (m : ℕ)
   let := morseRelCWComplex hfc φ hφ k hk hε hball hf
   rw [coe_cellDiskHom_apply, coe_map_morseRelCWComplex, comp_apply,
     coe_diskHomeomorphClosedBall_apply, Homeomorph.symm_apply_apply]
+
+/-- The centre of the cell of the chart `φ i` in `TauCeti.morseRelCWComplex` is the centre
+`(φ i)⁻¹ 0` of the chart. -/
+theorem map_morseRelCWComplex_zero (m : ℕ)
+    (j : @cell M _ _ _ (morseRelCWComplex hfc φ hφ k hk hε hball hf) m) :
+    @map M _ _ _ (morseRelCWComplex hfc φ hφ k hk hε hball hf) m j 0 =
+      (φ (morseRelCWComplexCellEquiv hfc φ hφ k hk hε hball hf m j).val).symm 0 := by
+  have h0 : (EuclideanSpace.equiv (Fin m) ℝ).unitBallHomeomorph.symm 0 = 0 :=
+    (Homeomorph.symm_apply_eq _).2 (by
+      rw [ContinuousLinearEquiv.unitBallHomeomorph_apply, map_zero, gaugeRescale_zero])
+  rw [coe_map_morseRelCWComplex, comp_apply, h0, OpenPartialHomeomorph.morseCellMap_zero]
 
 /-- Every cell of `TauCeti.morseRelCWComplex` is attached along the base: the boundary sphere of
 each cell lies on the level `f = c - ε`, in the lower sublevel `{f ≤ c - ε}`. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.BinaryBiproducts
+public import Mathlib.CategoryTheory.Limits.Shapes.Products
 
 /-!
 # Elementary binary biproduct constructions
@@ -145,3 +146,37 @@ def addCommMonoidOfBiprod {M : Type w} [Add M] [Zero M] (f : C → M)
 end AddCommMonoid
 
 end TauCeti
+
+namespace CategoryTheory.Limits.Cofan
+
+/-- **A coproduct over `α ⊕ β` from a binary biproduct of coproducts.** Let `c` be a cofan of a
+family `X : α ⊕ β → C`, and let `c₁` and `c₂` be colimit cofans of the restrictions of `X` to `α`
+and `β`, through which the legs of `c` factor by `f₁ : c₁.pt ⟶ c.pt` and `f₂ : c₂.pt ⟶ c.pt`. If
+`biprod.desc f₁ f₂ : c₁.pt ⊞ c₂.pt ⟶ c.pt` is an isomorphism, then `c` is a colimit cofan. -/
+noncomputable def isColimitOfIsIsoBiprodDesc {C : Type u} [Category.{v} C] [HasZeroMorphisms C]
+    {α β : Type*} {X : α ⊕ β → C} (c : Cofan X) {c₁ : Cofan (X ∘ Sum.inl)}
+    {c₂ : Cofan (X ∘ Sum.inr)} (h₁ : IsColimit c₁) (h₂ : IsColimit c₂) {f₁ : c₁.pt ⟶ c.pt}
+    {f₂ : c₂.pt ⟶ c.pt} (hf₁ : ∀ a, c₁.inj a ≫ f₁ = c.inj (.inl a))
+    (hf₂ : ∀ b, c₂.inj b ≫ f₂ = c.inj (.inr b)) [HasBinaryBiproduct c₁.pt c₂.pt]
+    (h : IsIso (biprod.desc f₁ f₂)) : IsColimit c := by
+  have e₁ : f₁ ≫ inv (biprod.desc f₁ f₂) = biprod.inl := by
+    rw [IsIso.comp_inv_eq, biprod.inl_desc]
+  have e₂ : f₂ ≫ inv (biprod.desc f₁ f₂) = biprod.inr := by
+    rw [IsIso.comp_inv_eq, biprod.inr_desc]
+  refine Cofan.IsColimit.mk _
+    (fun t ↦ inv (biprod.desc f₁ f₂) ≫ biprod.desc (Cofan.IsColimit.desc h₁ fun a ↦ t.inj (.inl a))
+      (Cofan.IsColimit.desc h₂ fun b ↦ t.inj (.inr b)))
+    (fun t i ↦ ?_) (fun t m hm ↦ ?_)
+  · rcases i with a | b
+    · rw [← hf₁, Category.assoc, reassoc_of% e₁, biprod.inl_desc, Cofan.IsColimit.fac]
+    · rw [← hf₂, Category.assoc, reassoc_of% e₂, biprod.inr_desc, Cofan.IsColimit.fac]
+  · rw [IsIso.eq_inv_comp]
+    refine biprod.hom_ext' _ _ ?_ ?_
+    · rw [biprod.inl_desc_assoc, biprod.inl_desc]
+      exact Cofan.IsColimit.hom_ext h₁ _ _ fun a ↦ by
+        rw [reassoc_of% hf₁, hm, Cofan.IsColimit.fac]
+    · rw [biprod.inr_desc_assoc, biprod.inr_desc]
+      exact Cofan.IsColimit.hom_ext h₂ _ _ fun b ↦ by
+        rw [reassoc_of% hf₂, hm, Cofan.IsColimit.fac]
+
+end CategoryTheory.Limits.Cofan
