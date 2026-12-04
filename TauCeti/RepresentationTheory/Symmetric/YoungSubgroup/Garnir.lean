@@ -50,7 +50,7 @@ theorem mem_rowGarnirParabolicSet {μ : YoungDiagram} {i j : ℕ}
 
 /-- A generator is in the Garnir parabolic precisely when both of its strands are in the
 row-reading belt. -/
-theorem mem_rowGarnirParabolicSet_iff {μ : YoungDiagram} {i j : ℕ}
+theorem mem_rowGarnirParabolicSet_iff_strand_mem_rowGarnirBelt {μ : YoungDiagram} {i j : ℕ}
     (hc : (i + 1, j) ∈ μ) (k : Fin (μ.card - 1)) :
     k ∈ rowGarnirParabolicSet μ i j ↔
       strand k ∈ (StandardYoungTableau.rowSuperstandard μ).toTableau.rowGarnirBelt i j ∧
@@ -78,15 +78,10 @@ theorem mem_parabolic_youngParabolicSet_inter_rowGarnirParabolicSet_iff
       (∀ k ∉ (StandardYoungTableau.rowSuperstandard μ).toTableau.rowGarnirBelt i j, σ k = k) ∧
         ((StandardYoungTableau.rowSuperstandard μ).toTableau.rowGarnirUpper i j).image σ =
           (StandardYoungTableau.rowSuperstandard μ).toTableau.rowGarnirUpper i j := by
-  let f : Fin μ.card → ℕ := fun k =>
-    min (k : ℕ) (μ.readingIndex (i, j)) + ((k : ℕ) - μ.readingIndex (i + 1, j))
-  have hf : Monotone f := fun x y h =>
-    Nat.add_le_add (min_le_min_right _ h) (Nat.sub_le_sub_right h _)
-  have hinterval : levelParabolicSet f = rowGarnirParabolicSet μ i j := by
-    ext k
-    simp only [mem_levelParabolicSet, mem_rowGarnirParabolicSet, f,
-      val_strand, val_strandSucc]
-    omega
+  let f := intervalLevel (n := μ.card) (μ.readingIndex (i, j)) (μ.readingIndex (i + 1, j))
+  have hf : Monotone f := monotone_intervalLevel _ _
+  have hinterval : levelParabolicSet f = rowGarnirParabolicSet μ i j :=
+    levelParabolicSet_intervalLevel _ _
   have hsets : levelParabolicSet (fun k => (youngBlock (shapePartition μ) k, f k)) =
       youngParabolicSet (shapePartition μ) ∩ rowGarnirParabolicSet μ i j := by
     ext k
