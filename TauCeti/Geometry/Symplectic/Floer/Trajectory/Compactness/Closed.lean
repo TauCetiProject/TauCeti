@@ -79,7 +79,8 @@ The four results, in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`, are:
   `σₖ = -k`.
 * `exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_translates_cylindrical`:
   the case of Floer trajectories, `K = H_t dt` with `J_t` depending on `t` only, both of period
-  one; it is the case `a = b = 0` of the previous result.
+  one; it is the case `a = b = 0` of
+  `exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_translates_of_ends`.
 
 The data `J_t` and `H_t dt` of a Floer cylinder are `C^n` in the charts of `M` when `J_t` is `C^n`
 and `H` is `C^{n+1}`
