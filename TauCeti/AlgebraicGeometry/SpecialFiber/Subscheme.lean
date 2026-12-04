@@ -107,17 +107,23 @@ theorem ker_specialFiberι_stalkMap
       (IsLocalRing.maximalIdeal R).map
         (algebraMap R (X.presheaf.stalk (specialFiberι R toBase z))) := by
   have := isClosedImmersion_specialFiberι R toBase
+  let : X.Over (Spec (.of R)) := ⟨toBase⟩
+  rw [Scheme.Hom.ker_stalkMap_of_isClosedImmersion, ker_specialFiberι]
+  generalize specialFiberι R toBase z = x
   obtain ⟨U, hU, hxU, _⟩ := exists_isAffineOpen_mem_and_subset
-    (x := specialFiberι R toBase z) (U := ⊤) trivial
-  rw [Scheme.Hom.ker_stalkMap_of_isClosedImmersion, ker_specialFiberι,
-    Scheme.IdealSheafData.stalkIdeal_eq_map _ ⟨U, hU⟩ _ hxU,
-    Scheme.IdealSheafData.ofIdealTop_ideal]
-  simp only [Scheme.algebraMap_stalk_eq_baseRingToStalk, Ideal.map_map]
-  congr 1
-  ext r
-  rw [Scheme.baseRingToStalk_apply, Scheme.Modules.baseRingToGlobalSections_apply]
-  simp only [RingHom.comp_apply]
-  exact TopCat.Presheaf.germ_res_apply _ (homOfLE le_top) _ hxU _
+    (x := x) (U := ⊤) trivial
+  have hgerm : (X.presheaf.germ U x hxU).hom.comp
+      ((X.presheaf.map (homOfLE le_top : U ⟶ ⊤).op).hom.comp
+        (toBase.appTop.hom.comp (Scheme.ΓSpecIso (.of R)).inv.hom)) =
+      X.baseRingToStalk R x := by
+    ext r
+    simpa only [RingHom.comp_apply, Scheme.baseRingToStalk_apply,
+      Scheme.Modules.baseRingToGlobalSections_apply] using!
+      X.presheaf.germ_res_apply (homOfLE le_top : U ⟶ ⊤) x hxU
+        (toBase.appTop ((Scheme.ΓSpecIso (.of R)).inv r))
+  simp only [Scheme.IdealSheafData.stalkIdeal_eq_map _ ⟨U, hU⟩ x hxU,
+    Scheme.IdealSheafData.ofIdealTop_ideal, Ideal.map_map, hgerm,
+    Scheme.algebraMap_stalk_eq_baseRingToStalk]
 
 variable {R toBase} in
 /-- The image of the closed point under a section lies in the special fibre. -/

@@ -185,11 +185,11 @@ noncomputable def baseChangeSectionMulEquiv (s : Y ⟶ X) (G : Grp (Over X)) :
 theorem baseChangeSectionMulEquiv_apply_left (s : Y ⟶ X) (G : Grp (Over X))
     (P : 𝟙_ (Over Y) ⟶ ((Over.pullback s).mapGrp.obj G).X) :
     (baseChangeSectionMulEquiv s G P).left = P.left ≫ Limits.pullback.fst G.X.hom s := by
-  have h := baseChangePointMulEquiv_apply_left s G (𝟙_ (Over Y)) P
-  unfold baseChangeSectionMulEquiv
-  -- The Yoneda group isomorphism precomposes by the identity on the underlying scheme.
-  change 𝟙 Y ≫ (baseChangePointMulEquiv s G (𝟙_ (Over Y)) P).left = _
-  simpa only [Category.id_comp] using h
+  simp only [baseChangeSectionMulEquiv, Iso.groupIsoToMulEquiv, Functor.mapIso_hom,
+    yonedaGrpObj_map, yonedaMonObj_map, Iso.op_hom, Quiver.Hom.unop_op]
+  -- The forward Yoneda map precomposes by the identity on the underlying scheme.
+  dsimp [MulEquiv.trans, MonoidHom.toMulEquiv]
+  exact mapPullbackAdj_homEquiv_symm_left s G (𝟙_ (Over Y)) P
 
 /-- The identity point of a base change projects to the identity point of the original group
 scheme. -/

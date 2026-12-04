@@ -29,7 +29,7 @@ points.
 
 public section
 
-open AlgebraicGeometry CategoryTheory CartesianMonoidalCategory Opposite
+open AlgebraicGeometry CategoryTheory CartesianMonoidalCategory MonoidalCategory Opposite
 open scoped CategoryTheory.MonObj
 
 namespace TauCeti.GroupScheme
@@ -45,22 +45,22 @@ variable (B : Type u) [CommRing B] [Algebra R B]
 
 /-- Restriction of integral points of a monoid scheme along the spectrum map of an `R`-algebra. -/
 noncomputable def restrictIntegralPointsHom :
-    (Over.mk (𝟙 (Spec (.of R))) ⟶ G) →*
+    (𝟙_ (Over (Spec (.of R))) ⟶ G) →*
       (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R B))) ⟶ G) :=
   ((yonedaMonObj G).map (toUnit (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R B))))).op).hom
 
 /-- Restricting an integral point precomposes with the corresponding spectrum map. -/
 @[simp]
-theorem restrictIntegralPointsHom_apply_left (P : Over.mk (𝟙 (Spec (.of R))) ⟶ G) :
+theorem restrictIntegralPointsHom_apply_left (P : 𝟙_ (Over (Spec (.of R))) ⟶ G) :
     (restrictIntegralPointsHom G B P).left =
       Spec.map (CommRingCat.ofHom (algebraMap R B)) ≫ P.left := by
-  -- The Yoneda map acts by precomposition. Expose that composite to use the slice projections.
-  change (toUnit (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R B)))) ≫ P).left = _
-  simp only [Over.comp_left, Over.toUnit_left, Over.mk_hom]
+  simp only [restrictIntegralPointsHom, yonedaMonObj_map, Quiver.Hom.unop_op]
+  simpa only [Over.toUnit_left, Over.mk_hom] using!
+    Over.comp_left _ _ _ (toUnit (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R B))))) P
 
 /-- Restriction of integral points commutes with postcomposition. -/
 theorem restrictIntegralPointsHom_comp {H : Over (Spec (.of R))} [MonObj H] (f : G ⟶ H)
-    (P : Over.mk (𝟙 (Spec (.of R))) ⟶ G) :
+    (P : 𝟙_ (Over (Spec (.of R))) ⟶ G) :
     restrictIntegralPointsHom H B (P ≫ f) = restrictIntegralPointsHom G B P ≫ f := by
   apply Over.OverMorphism.ext
   simp only [restrictIntegralPointsHom_apply_left, Over.comp_left, Category.assoc]
@@ -86,19 +86,19 @@ variable [IsLocalRing R]
 
 /-- Restriction of integral points of a monoid scheme to the residue field of a local ring. -/
 noncomputable def reductionHom :
-    (Over.mk (𝟙 (Spec (.of R))) ⟶ G) →*
+    (𝟙_ (Over (Spec (.of R))) ⟶ G) →*
       (Over.mk (Spec.map (CommRingCat.ofHom (IsLocalRing.residue R))) ⟶ G) :=
   restrictIntegralPointsHom G (IsLocalRing.ResidueField R)
 
 /-- Reduction of an integral point precomposes its scheme morphism with the residue map. -/
 @[simp]
-theorem reductionHom_apply_left (P : Over.mk (𝟙 (Spec (.of R))) ⟶ G) :
+theorem reductionHom_apply_left (P : 𝟙_ (Over (Spec (.of R))) ⟶ G) :
     (reductionHom G P).left = Spec.map (CommRingCat.ofHom (IsLocalRing.residue R)) ≫ P.left :=
   restrictIntegralPointsHom_apply_left G (IsLocalRing.ResidueField R) P
 
 /-- Restriction to the residue field commutes with morphisms of monoid schemes. -/
 theorem reductionHom_comp {H : Over (Spec (.of R))} [MonObj H] (f : G ⟶ H)
-    (P : Over.mk (𝟙 (Spec (.of R))) ⟶ G) :
+    (P : 𝟙_ (Over (Spec (.of R))) ⟶ G) :
     reductionHom H (P ≫ f) = reductionHom G P ≫ f :=
   restrictIntegralPointsHom_comp G (IsLocalRing.ResidueField R) f P
 
@@ -119,14 +119,15 @@ theorem restrictIntegralPointsHom_surjective [UniversallyClosed G.hom] :
   have h : UniversallyClosed G.hom := inferInstance
   rw [UniversallyClosed.eq_valuativeCriterion] at h
   obtain ⟨⟨l⟩⟩ := h.1 S
-  exact ⟨Over.homMk l.l l.fac_right, Over.OverMorphism.ext l.fac_left⟩
+  exact ⟨Over.homMk l.l (by simpa only [Over.tensorUnit_hom] using l.fac_right),
+    Over.OverMorphism.ext l.fac_left⟩
 
 variable [UniversallyClosed G.hom] [IsSeparated G.hom]
 
 /-- Restriction identifies the integral and fraction-field point monoids of a separated,
 universally closed monoid scheme over a valuation ring. -/
 noncomputable def fractionRingPointsMulEquiv :
-    (Over.mk (𝟙 (Spec (.of R))) ⟶ G) ≃*
+    (𝟙_ (Over (Spec (.of R))) ⟶ G) ≃*
       (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R K))) ⟶ G) :=
   MulEquiv.ofBijective (restrictIntegralPointsHom G K)
     ⟨restrictIntegralPointsHom_injective G K (IsFractionRing.injective R K),
@@ -135,7 +136,7 @@ noncomputable def fractionRingPointsMulEquiv :
 /-- The point-monoid isomorphism is restriction in the forward direction. -/
 @[simp]
 theorem fractionRingPointsMulEquiv_apply
-    (P : Over.mk (𝟙 (Spec (.of R))) ⟶ G) :
+    (P : 𝟙_ (Over (Spec (.of R))) ⟶ G) :
     fractionRingPointsMulEquiv G K P = restrictIntegralPointsHom G K P := by
   unfold fractionRingPointsMulEquiv
   exact MulEquiv.ofBijective_apply _ _ _
@@ -193,7 +194,7 @@ theorem fractionRingReductionHom_comp (f : G ⟶ H)
 /-- Fraction-field reduction of an integral point agrees with its ordinary reduction. -/
 @[simp]
 theorem fractionRingReductionHom_restrictIntegralPointsHom
-    (P : Over.mk (𝟙 (Spec (.of R))) ⟶ G) :
+    (P : 𝟙_ (Over (Spec (.of R))) ⟶ G) :
     fractionRingReductionHom G K (restrictIntegralPointsHom G K P) = reductionHom G P := by
   rw [fractionRingReductionHom_apply, ← fractionRingPointsMulEquiv_apply,
     MulEquiv.symm_apply_apply]

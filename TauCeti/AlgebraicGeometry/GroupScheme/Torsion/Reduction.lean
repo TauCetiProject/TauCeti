@@ -74,10 +74,9 @@ private theorem specialFiberι_comp_translationEnd (x : 𝟙_ (Over (Spec (.of R
 divides an invertible integer and whose reduction is the identity is itself the identity. -/
 theorem eq_one_of_reductionHom_eq_one_of_pow_eq_one
     [IsHausdorff (IsLocalRing.maximalIdeal R) R]
-    {P : Over.mk (𝟙 (Spec (.of R))) ⟶ G} {n : ℕ}
+    {P : 𝟙_ (Over (Spec (.of R))) ⟶ G} {n : ℕ}
     (hn : IsUnit (n : R)) (hred : reductionHom G P = 1) (hpow : P ^ n = 1) : P = 1 := by
-  -- The chosen tensor unit in Over is Over.mk of the identity on the base.
-  let e : Spec (.of R) ⟶ G.left := (1 : Over.mk (𝟙 (Spec (.of R))) ⟶ G).left
+  let e := (1 : 𝟙_ (Over (Spec (.of R))) ⟶ G)
   let t := translationEnd P
   have hbase : t.asHom ≫ G.hom = G.hom := Over.w (leftTranslation P).hom
   have hperiod : t ^ n = 1 := translationEnd_periodic P n hpow
@@ -86,9 +85,10 @@ theorem eq_one_of_reductionHom_eq_one_of_pow_eq_one
     apply Over.OverMorphism.ext
     simpa only [reductionHom_apply_left, Over.comp_left, Over.toUnit_left, Over.mk_hom]
       using congrArg Over.Hom.left hred
-  have he : e ≫ G.hom = 𝟙 _ := Over.w (1 : Over.mk (𝟙 (Spec (.of R))) ⟶ G)
-  have hfix := section_comp_eq_of_pow_eq_one_of_specialFiber G.hom t hbase hn hperiod hfib e he
-  have htranslate : (1 : 𝟙_ (Over (Spec (.of R))) ⟶ G) ≫ (leftTranslation P).hom = P := by
+  have he : e.left ≫ G.hom = 𝟙 _ := e.w.trans Over.tensorUnit_hom
+  have hfix := section_comp_eq_of_pow_eq_one_of_specialFiber G.hom t hbase hn hperiod hfib e.left he
+  have htranslate : e ≫ (leftTranslation P).hom = P := by
+    dsimp only [e]
     rw [comp_leftTranslation_hom, mul_one, toUnit_unit, Category.id_comp]
   exact Over.OverMorphism.ext ((congrArg Over.Hom.left htranslate).symm.trans hfix)
 
@@ -97,7 +97,7 @@ exponent. Exponent one gives triviality of the torsion in residue characteristic
 theorem exists_orderOf_eq_pow_of_reductionHom_eq_one (G : Over (Spec (.of R))) [GrpObj G]
     [IsHausdorff (IsLocalRing.maximalIdeal R) R] (p : ℕ)
     [hκ : ExpChar (IsLocalRing.ResidueField R) p]
-    (P : Over.mk (𝟙 (Spec (.of R))) ⟶ G) (hP : IsOfFinOrder P) (hred : reductionHom G P = 1) :
+    (P : 𝟙_ (Over (Spec (.of R))) ⟶ G) (hP : IsOfFinOrder P) (hred : reductionHom G P = 1) :
     ∃ m : ℕ, orderOf P = p ^ m := by
   have hpos := orderOf_ne_zero_iff.mpr hP
   refine ⟨_, Nat.eq_prime_pow_of_unique_prime_dvd hpos fun {q} hq hqd ↦ ?_⟩
