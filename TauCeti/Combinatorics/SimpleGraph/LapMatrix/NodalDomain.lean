@@ -54,6 +54,18 @@ private noncomputable def domainCoeff (ψ : V → ℝ) (α : G.StrongNodalDomain
   else if h' : ψ v < 0 then α (.inr ((G.induce _).connectedComponentMk ⟨v, h'⟩))
   else 0
 
+/-- Where `ψ` is positive, the coefficient is that of the positive domain of the vertex. -/
+private theorem domainCoeff_of_pos {ψ : V → ℝ} (α : G.StrongNodalDomain ψ → ℝ) {v : V}
+    (h : 0 < ψ v) :
+    G.domainCoeff ψ α v = α (.inl ((G.induce _).connectedComponentMk ⟨v, h⟩)) :=
+  dite_eq_left h
+
+/-- Where `ψ` is negative, the coefficient is that of the negative domain of the vertex. -/
+private theorem domainCoeff_of_neg {ψ : V → ℝ} (α : G.StrongNodalDomain ψ → ℝ) {v : V}
+    (h : ψ v < 0) :
+    G.domainCoeff ψ α v = α (.inr ((G.induce _).connectedComponentMk ⟨v, h⟩)) :=
+  (dite_eq_right h.not_gt).trans (dite_eq_left h)
+
 /-- The span of the restrictions of `ψ` to its strong nodal domains, as the image of the
 coefficients of the domains. -/
 private noncomputable def domainSpan (ψ : V → ℝ) : (G.StrongNodalDomain ψ → ℝ) →ₗ[ℝ] V → ℝ where
@@ -78,12 +90,11 @@ private theorem domainCoeff_eq_of_adj {ψ : V → ℝ} (α : G.StrongNodalDomain
   · have hc : (G.induce {v | 0 < ψ v}).connectedComponentMk ⟨x, hx⟩ =
         (G.induce _).connectedComponentMk ⟨y, hy⟩ :=
       ConnectedComponent.eq.mpr (induce_adj.mpr hxy).reachable
-    simp only [domainCoeff, dite_eq_left hx, dite_eq_left hy, hc]
+    rw [domainCoeff_of_pos G α hx, domainCoeff_of_pos G α hy, hc]
   · have hc : (G.induce {v | ψ v < 0}).connectedComponentMk ⟨x, hx⟩ =
         (G.induce _).connectedComponentMk ⟨y, hy⟩ :=
       ConnectedComponent.eq.mpr (induce_adj.mpr hxy).reachable
-    simp only [domainCoeff, dite_eq_right hx.not_gt, dite_eq_right hy.not_gt, dite_eq_left hx,
-      dite_eq_left hy, hc]
+    rw [domainCoeff_of_neg G α hx, domainCoeff_of_neg G α hy, hc]
 
 /-- A strong nodal domain contains a vertex where `ψ` does not vanish, so the coefficients are
 determined by the vector they span. -/
@@ -97,12 +108,12 @@ private theorem domainSpan_injective (ψ : V → ℝ) : Function.Injective (G.do
   · obtain ⟨⟨v, hv⟩, rfl⟩ := c.exists_rep
     have hv : 0 < ψ v := hv
     have h := h v
-    rw [domainCoeff, dite_eq_left hv] at h
+    rw [domainCoeff_of_pos G α hv] at h
     exact (mul_eq_zero.mp h).resolve_right hv.ne'
   · obtain ⟨⟨v, hv⟩, rfl⟩ := c.exists_rep
     have hv : ψ v < 0 := hv
     have h := h v
-    rw [domainCoeff, dite_eq_right hv.not_gt, dite_eq_left hv] at h
+    rw [domainCoeff_of_neg G α hv] at h
     exact (mul_eq_zero.mp h).resolve_right hv.ne
 
 variable [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
