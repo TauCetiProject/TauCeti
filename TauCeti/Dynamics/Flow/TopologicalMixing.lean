@@ -101,25 +101,12 @@ theorem IsTopologicallyMixing.isTopologicallyMixing_apply (h : ϕ.IsTopologicall
   filter_upwards [hlim.eventually (h hU hU₀ hV hV₀)] with n hn
   rwa [← ϕ.map_nsmul, nsmul_eq_mul]
 
-/-- For an offset `r` and a point `v` of an open set `V`, a neighbourhood of `r` and a nonempty
-open set flowing into `V` at every time of that neighbourhood. -/
-private theorem exists_nhds_isOpen_mapsTo {V : Set X} (hV : IsOpen V) {v : X} (hv : v ∈ V)
-    (r : ℝ) : ∃ I ∈ 𝓝 r, ∃ W : Set X, IsOpen W ∧ W.Nonempty ∧ ∀ s ∈ I, ∀ w ∈ W, ϕ s w ∈ V := by
-  have hc : ContinuousAt (fun p : ℝ × X ↦ ϕ p.1 p.2) (r, ϕ (-r) v) :=
-    (ϕ.continuous continuous_fst continuous_snd).continuousAt
-  have hmem : (fun p : ℝ × X ↦ ϕ p.1 p.2) ⁻¹' V ∈ 𝓝 (r, ϕ (-r) v) := by
-    refine hc.preimage_mem_nhds (hV.mem_nhds ?_)
-    rwa [← ϕ.map_add, add_neg_cancel, ϕ.map_zero_apply]
-  obtain ⟨I, hI, W, hW, hIW⟩ := mem_nhds_prod_iff.1 hmem
-  obtain ⟨W', hW'W, hW'o, hW'mem⟩ := mem_nhds_iff.1 hW
-  exact ⟨I, hI, W', hW'o, ⟨_, hW'mem⟩, fun s hs w hw ↦ hIW (mk_mem_prod hs (hW'W hw))⟩
-
 /-- **Mixing from one time-`t` map.** If the time-`t` map of a real flow is topologically mixing
 for some `t > 0`, then so is the flow. -/
 theorem isTopologicallyMixing_of_apply {t : ℝ} (ht : 0 < t)
     (h : TauCeti.IsTopologicallyMixing (ϕ t)) : ϕ.IsTopologicallyMixing := by
   intro U V hU hU₀ hV ⟨v, hv⟩
-  choose I hI W hWo hW₀ hIW using exists_nhds_isOpen_mapsTo (ϕ := ϕ) hV hv
+  choose I hI W hWo hW₀ hIW using ϕ.exists_nhds_isOpen_mapsTo hV hv
   obtain ⟨F, -, hcover⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := t)).elim_nhds_subcover I
     fun r _ ↦ hI r
   obtain ⟨N, hN⟩ := eventually_atTop.1 <| (eventually_all_finset F).2 fun r _ ↦
@@ -139,7 +126,7 @@ theorem isTopologicallyMixing_of_apply {t : ℝ} (ht : 0 < t)
   have hsplit : ϕ s x = ϕ (s - n * t) ((ϕ t)^[n] x) := by
     rw [← ϕ.map_nsmul, nsmul_eq_mul, ← ϕ.map_add, sub_add_cancel]
   rw [hsplit]
-  exact hIW r _ hr _ hxW
+  exact hIW r _ hr hxW
 
 /-- A real flow is topologically mixing if and only if its time-`t` map is, for any `t > 0`. -/
 theorem isTopologicallyMixing_iff_apply {t : ℝ} (ht : 0 < t) :
@@ -157,6 +144,7 @@ variable {τ X Y : Type*} [TopologicalSpace τ] [TopologicalSpace X] [Topologica
 
 /-- **Conjugacy invariance.** A flow is topologically mixing if and only if its transport along a
 homeomorphism is. -/
+@[simp]
 theorem isTopologicallyMixing_conjFlow_iff (e : X ≃ₜ Y) {ϕ : Flow τ X} :
     (e.conjFlow ϕ).IsTopologicallyMixing ↔ ϕ.IsTopologicallyMixing := by
   refine ⟨fun h ↦ h.of_isSemiconjugacy ⟨e.symm.continuous, e.symm.surjective, fun t y ↦ ?_⟩,
