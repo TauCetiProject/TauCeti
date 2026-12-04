@@ -34,8 +34,8 @@ inverse variable `t⁻¹` on every chart. On `D₊(a t)` it sends the generator 
 a nonzerodivisor on the affine blowup chart `Spec R[I/a]` and generates the exceptional ideal there.
 
 In the Picard group, the class of the exceptional ideal `I · 𝒪` (i.e. `𝒪(-E)`) is therefore the
-class of `𝒪(1)`. When `I` is finitely generated, `Proj R[It]` is quasi-compact, so `𝒪(-E)` is
-ample and relatively ample for the blowup `Proj R[It] ⟶ Spec R`
+class of `𝒪(1)`. When `Proj R[It]` is quasi-compact, `𝒪(-E)` is ample. In particular, if `I`
+is finitely generated, then `𝒪(-E)` is relatively ample for the blowup `Proj R[It] ⟶ Spec R`
 (`TauCeti.AlgebraicGeometry.isRelativelyAmple_affineBlowupExceptionalIdeal`).
 
 ## Main definitions
@@ -49,8 +49,8 @@ ample and relatively ample for the blowup `Proj R[It] ⟶ Spec R`
 
 * `TauCeti.AlgebraicGeometry.mk_affineBlowupExceptionalIdeal`: the line-bundle class of the
   exceptional ideal is the class of `𝒪(1)`.
-* `TauCeti.AlgebraicGeometry.isAmple_affineBlowupExceptionalIdeal`: for finitely generated `I`,
-  the exceptional ideal is ample on `Proj R[It]`.
+* `TauCeti.AlgebraicGeometry.isAmple_affineBlowupExceptionalIdeal`: the exceptional ideal is ample
+  on a quasi-compact `Proj R[It]`.
 * `TauCeti.AlgebraicGeometry.isRelativelyAmple_affineBlowupExceptionalIdeal`: for finitely
   generated `I`, the exceptional ideal is relatively ample for `Proj R[It] ⟶ Spec R`.
 
@@ -425,12 +425,11 @@ theorem mk_affineBlowupExceptionalIdeal :
   LineBundleClass.mk_eq_mk_iff.mpr ⟨eqToIso (IsEffectiveCartier.toInvertibleSheaf_obj _) ≪≫
     affineBlowupExceptionalIdealIsoTwistingSheaf R I⟩
 
-/-- **The exceptional ideal is ample.** For a finitely generated ideal `I`, the invertible
-exceptional ideal `I · 𝒪 = 𝒪(-E) ≅ 𝒪(1)` is ample on the blowup `Proj R[It]`. -/
-theorem isAmple_affineBlowupExceptionalIdeal (hI : I.FG) :
+/-- **The exceptional ideal is ample.** If the blowup `Proj R[It]` is quasi-compact, its
+invertible exceptional ideal `I · 𝒪 = 𝒪(-E) ≅ 𝒪(1)` is ample. -/
+theorem isAmple_affineBlowupExceptionalIdeal [CompactSpace (Proj (grade I))] :
     (LineBundleClass.mk
       (isEffectiveCartier_affineBlowupExceptionalIdeal I).toInvertibleSheaf).IsAmple := by
-  have := compactSpace_proj_reesAlgebra hI
   rw [mk_affineBlowupExceptionalIdeal]
   exact Proj.isAmple_twistingSheaf (fun a : I ↦ monomialDegreeOne a.property)
     (fun a ↦ monomialDegreeOne_mem_grade a.property) (iSup_basicOpen_monomialDegreeOne_coe I)
@@ -442,8 +441,9 @@ invertible exceptional ideal `I · 𝒪 = 𝒪(-E) ≅ 𝒪(1)` is relatively am
 theorem isRelativelyAmple_affineBlowupExceptionalIdeal (hI : I.FG) :
     (LineBundleClass.mk
       (isEffectiveCartier_affineBlowupExceptionalIdeal I).toInvertibleSheaf).IsRelativelyAmple
-        (Proj.toSpecCoeff (grade I)) :=
-  (LineBundleClass.isRelativelyAmple_iff_isAmple _ _).mpr
-    (isAmple_affineBlowupExceptionalIdeal hI)
+        (Proj.toSpecCoeff (grade I)) := by
+  have := compactSpace_proj_reesAlgebra hI
+  exact (LineBundleClass.isRelativelyAmple_iff_isAmple _ _).mpr
+    isAmple_affineBlowupExceptionalIdeal
 
 end TauCeti.AlgebraicGeometry
