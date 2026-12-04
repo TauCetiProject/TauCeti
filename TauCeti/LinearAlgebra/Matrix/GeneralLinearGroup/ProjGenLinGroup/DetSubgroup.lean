@@ -21,12 +21,13 @@ For a commutative ring `R`, a finite index type `ι` with `r = |ι|` and a subgr
 `ζ ^ r ∈ D`, the group `μ_D` (`TauCeti.detSubgroupKernel ι D`), and `μ_D` is central in `G_D`.
 Two lifts of a homomorphism `G →* PGL_ι(R)` to `G_D` therefore differ by multiplication by a
 unique homomorphism `G →* μ_D` (`TauCeti.existsUnique_monoidHom_of_lifts_detSubgroupToPGL`).
-When every unit of `R` has an `n`-th root for each `n ≠ 0` (`RootableBy Rˣ ℕ`, for instance over
-an algebraically closed field) the projection is surjective, since every matrix can be rescaled to
-determinant one. So, for `ι` nonempty, `1 → μ_D → G_D → PGL_ι(R) → 1` is a central extension
-(`TauCeti.detSubgroupExtension ι D`). When `R` is a domain (for instance a field such as `ℂ`) and
-`D` is finite, the kernel `μ_D` is finite, since each `ζ ^ r = d` has at most `r` solutions, so
-this is a finite central isogeny onto `PGL_ι(R)`.
+When every unit of `R` has an `r`-th root the projection is surjective, since every matrix can be
+rescaled to determinant one. So, when every unit has an `n`-th root for each `n ≠ 0`
+(`RootableBy Rˣ ℕ`, for instance over an algebraically closed field) and `ι` is nonempty,
+`1 → μ_D → G_D → PGL_ι(R) → 1` is a central extension (`TauCeti.detSubgroupExtension ι D`).
+When `R` is a domain (for instance a field such as `ℂ`) and `D` is finite, the kernel `μ_D` is
+finite, since each `ζ ^ r = d` has at most `r` solutions, so this is a finite central isogeny onto
+`PGL_ι(R)`.
 
 ## Main definitions
 
@@ -38,7 +39,7 @@ this is a finite central isogeny onto `PGL_ι(R)`.
 ## Main results
 
 * `TauCeti.detSubgroupToPGL_surjective`: the projection is surjective when the units of `R` have
-  all roots.
+  `|ι|`-th roots.
 * `TauCeti.ker_detSubgroupToPGL`: its kernel consists of the scalar matrices in `μ_D`.
 * `TauCeti.existsUnique_monoidHom_of_lifts_detSubgroupToPGL`: two lifts differ by a unique
   homomorphism to `μ_D`.
@@ -132,30 +133,23 @@ theorem existsUnique_monoidHom_of_lifts_detSubgroupToPGL [Nonempty ι] {G : Type
   refine ⟨χ, fun g => congrArg Subtype.val (hχ g), fun χ' hχ' => huniq χ' fun g => ?_⟩
   exact Subtype.ext (hχ' g)
 
+/-- **The projection `G_D → PGL_ι(R)` is surjective** when every unit of `R` has a `|ι|`-th
+root, for instance over an algebraically closed field: every class in `PGL_ι(R)` has a
+representative of determinant one. -/
+theorem detSubgroupToPGL_surjective (hR : ∀ r : Rˣ, ∃ k : Rˣ, k ^ Fintype.card ι = r) :
+    Function.Surjective (detSubgroupToPGL ι D) := by
+  intro x
+  obtain ⟨y, rfl⟩ := ProjectiveSpecialLinearGroup.toPGL_surj_of_roots hR x
+  obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective y
+  refine ⟨⟨SpecialLinearGroup.toGL g, by simp [D.one_mem]⟩, ?_⟩
+  rw [detSubgroupToPGL_apply, ProjectiveSpecialLinearGroup.toPGL_mk]
+
 end Subgroups
 
 section Rootable
 
 variable (ι : Type*) [Fintype ι] [DecidableEq ι] {R : Type*} [CommRing R] [RootableBy Rˣ ℕ]
   (D : Subgroup Rˣ)
-
-/-- **The projection `G_D → PGL_ι(R)` is surjective** when every unit of `R` has all roots, for
-instance over an algebraically closed field. -/
-theorem detSubgroupToPGL_surjective :
-    Function.Surjective (detSubgroupToPGL ι D) := by
-  intro x
-  cases isEmpty_or_nonempty ι with
-  | inl _ =>
-    have : Subsingleton PGL(ι, R) := ProjGenLinGroup.mk_surjective.subsingleton
-    exact ⟨1, Subsingleton.elim _ _⟩
-  | inr _ =>
-    -- Every unit of `R` has a `|ι|`-th root, so `PSL → PGL` is onto: every class has a
-    -- representative of determinant one.
-    obtain ⟨y, rfl⟩ := ProjectiveSpecialLinearGroup.toPGL_surj_of_roots
-      (RootableBy.surjective_pow Rˣ ℕ Fintype.card_ne_zero) x
-    obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective y
-    refine ⟨⟨SpecialLinearGroup.toGL g, by simp [D.one_mem]⟩, ?_⟩
-    rw [detSubgroupToPGL_apply, ProjectiveSpecialLinearGroup.toPGL_mk]
 
 /-- **The central extension `1 → μ_D → G_D → PGL_ι(R) → 1`**, when every unit of `R` has all
 roots and `ι` is nonempty. When `R` is a domain and `D` is finite it is a finite central
@@ -166,7 +160,8 @@ noncomputable def detSubgroupExtension [Nonempty ι] :
   rightHom := detSubgroupToPGL ι D
   inl_injective := detSubgroupKernelToDetSubgroup_injective ι D
   range_inl_eq_ker_rightHom := (ker_detSubgroupToPGL ι D).symm
-  rightHom_surjective := detSubgroupToPGL_surjective ι D
+  rightHom_surjective :=
+    detSubgroupToPGL_surjective ι D (RootableBy.surjective_pow Rˣ ℕ Fintype.card_ne_zero)
 
 @[simp]
 theorem detSubgroupExtension_inl [Nonempty ι] :
