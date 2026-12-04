@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Basic
+public import TauCeti.CategoryTheory.Preadditive.ModCat.IdealAction.Basic
 
 import Mathlib.Algebra.Homology.ShortComplex.Ab
 import Mathlib.CategoryTheory.Limits.FunctorCategory.Finite
@@ -19,11 +20,19 @@ the middle term is flat. This is the equational form of Mitchell's Corollary 10.
 contravariant functors, using the flatness criterion of Oberst and Röhrl's Theorem 3.2 (4).
 The argument works in independent object, morphism and value universes.
 
+In the same way, for an exact sequence `X₁ ⟶ X₂ ⟶ X₃ ⟶ 0` with `X₃` flat and a left ideal `I`
+of `C`, the image of `X₁` meets `I · X₂` exactly in the image of `I · X₁`
+(`CategoryTheory.ShortComplex.Exact.modCat_range_inf_smul_eq`). This is a categorical form of the
+formula `K ∩ F𝔄 = K𝔄` in Lam's Proposition (4.14), stated there for a flat quotient `F ⧸ K` of a
+flat module `F`; the formula only needs flatness of the quotient.
+
 ## References
 
 * B. Mitchell, *Rings with several objects*, Adv. Math. 8 (1972), 1–161, Corollary 10.4b.
 * U. Oberst and H. Röhrl, *Flat and coherent functors*, J. Algebra 14 (1970), 91–105,
   Theorem 3.2.
+* T. Y. Lam, *Lectures on modules and rings*, Graduate Texts in Mathematics 189, Springer, 1999,
+  (4.14), p. 126.
 -/
 
 public section
@@ -126,5 +135,44 @@ theorem _root_.CategoryTheory.ShortComplex.ShortExact.modCat_flat_iff
   have hex (X : C) : Function.Exact (S.f.hom.app (op X)) (S.g.hom.app (op X)) :=
     (ShortComplex.ab_exact_iff_function_exact _).1 (h X).exact
   exact ⟨fun _ ↦ flat_left hinj hsurj hex, fun _ ↦ flat_middle hinj hsurj hex⟩
+
+/-- **Ideal multiples and flat quotients.** Let `X₁ ⟶ X₂ ⟶ X₃` be exact, with `X₂ ⟶ X₃` an
+epimorphism and `X₃` flat. For every left ideal `I` of `C`, the elements of the image of `X₁`
+that lie in `I · X₂` are exactly the images of the elements of `I · X₁`. -/
+theorem _root_.CategoryTheory.ShortComplex.Exact.modCat_range_inf_smul_eq
+    {S : ShortComplex (ModCat.{w} C)} (hS : S.Exact) [Epi S.g] [S.X₃.Flat]
+    (I : LeftMorphismIdeal C) :
+    Submodule.range S.f ⊓ I.smul S.X₂ = Submodule.range ((I.smul S.X₁).ι ≫ S.f) := by
+  refine le_antisymm ?_ (le_inf (Submodule.range_comp_le _ _) (I.range_smul_ι_comp_le S.f))
+  have hex (X : Cᵒᵖ) : Function.Exact (S.f.hom.app X) (S.g.hom.app X) :=
+    (ShortComplex.ab_exact_iff_function_exact _).1 (hS.map
+      ((additiveFunctor Cᵒᵖ AddCommGrpCat.{w}).ι ⋙ (evaluation Cᵒᵖ AddCommGrpCat.{w}).obj X))
+  have hsurj (X : Cᵒᵖ) : Function.Surjective (S.g.hom.app X) := fun z ↦ by
+    have hz : z ∈ (Submodule.range S.g).carrier X := by
+      rw [(Submodule.range_eq_top_iff S.g).2 inferInstance]
+      exact Submodule.mem_top z
+    exact (Submodule.mem_range _).1 hz
+  rintro ⟨X⟩ x ⟨hfx, hx⟩
+  obtain ⟨a, rfl⟩ := (Submodule.mem_range _).1 hfx
+  obtain ⟨n, Y, f, y, hf, hy⟩ := (I.mem_smul_iff_exists_sum S.X₂).1 hx
+  let β (j : Fin n) : X ⟶ (Y j).unop := (f j).unop
+  -- The images of the `y j` in the flat module `X₃` satisfy a relation, which is trivial.
+  have hrel : ∑ j, S.X₃.obj.map (β j).op (S.g.hom.app (Y j) (y j)) = 0 := by
+    rw [← map_relation_sum S.g β y]
+    exact hy.symm ▸ (hex _).apply_apply_eq_zero a
+  obtain ⟨m, Z, z, α, hyz, hα⟩ := isTrivialRelation_def.mp (Flat.isTrivialRelation β _ hrel)
+  choose lift hlift using fun i ↦ hsurj (op (Z i)) (z i)
+  let y' (j : Fin n) := ∑ i, S.X₂.obj.map (α i j).op (lift i)
+  have h' : S.X₂.IsTrivialRelation β y' :=
+    isTrivialRelation_def.mpr ⟨m, Z, lift, α, fun _ ↦ rfl, hα⟩
+  -- Removing the lifted trivial relation leaves elements coming from `X₁`.
+  have hker (j : Fin n) : S.g.hom.app (Y j) (y j - y' j) = 0 := by
+    simp only [map_sub, y', map_sum, S.g.hom.naturality_apply, hlift, hyz j, sub_self]
+  choose b hb using fun j ↦ (hex (Y j) _).1 (hker j)
+  let c : (I.smul S.X₁).toModCat.obj.obj (op X) :=
+    ⟨∑ j, S.X₁.obj.map (f j) (b j), (I.mem_smul_iff_exists_sum S.X₁).2 ⟨n, Y, f, b, hf, rfl⟩⟩
+  refine (Submodule.mem_range _).2 ⟨c, (Submodule.ι_comp_hom_app_apply _ _ _ c).trans ?_⟩
+  simp only [c, map_sum, S.f.hom.naturality_apply, hb, map_sub, Finset.sum_sub_distrib, hy]
+  rw [show ∑ j, S.X₂.obj.map (f j) (y' j) = 0 from h'.sum_eq_zero, sub_zero]
 
 end TauCeti.ModCat
