@@ -125,7 +125,7 @@ theorem minusSimplex_obj_of (n : ℕ) :
 theorem length_minusSimplex_obj (X : AugmentedSimplexCategoryᵒᵖ) :
     (minusSimplex.obj X).length = 2 * X.unop.card := by
   rw [minusSimplex_obj]
-  exact (Prefunctor.length_mapPath swapQuiver _).trans (length_plusSimplex_obj X.unop)
+  exact (length_swapPath _).trans (length_plusSimplex_obj X.unop)
 
 /-- Every negative endopath is the realization of a unique opposite augmented ordinal. -/
 theorem minusSimplex_obj_bijective : Function.Bijective minusSimplex.obj := by

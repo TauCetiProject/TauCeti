@@ -11,6 +11,8 @@ import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import Mathlib.LinearAlgebra.Matrix.Gershgorin
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Interlacing
+import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
+import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Eigenvalues
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 import TauCeti.Combinatorics.SimpleGraph.Degree
@@ -33,6 +35,9 @@ characterizing membership in the corresponding eigenspace. The Rayleigh bound at
 vector bounds the average degree by `SimpleGraph.largestEigenvalue`, with equality exactly for
 regular graphs. Gershgorin’s theorem bounds the absolute value of every adjacency eigenvalue by
 the maximum degree (`SimpleGraph.abs_adjEigenvalues_le_maxDegree`).
+For a `d`-regular graph,
+`SimpleGraph.card_adjEigenvalues_eq_degree` counts the occurrences of `d` by matching them with
+the zero entries of the Laplacian spectrum.
 For a real `c`, the matrix `c I - A`
 is positive definite exactly when the largest eigenvalue is below `c`, and positive semidefinite
 exactly when it is at most `c`. The spectrum of an induced subgraph interlaces the full spectrum
@@ -396,6 +401,26 @@ theorem card_mul_largestEigenvalue_eq_two_mul_card_edgeFinset_iff [Nonempty V] :
     have hle : G.largestEigenvalue ≤ (d : ℝ) := hd.maxDegree_eq ▸ G.largestEigenvalue_le_maxDegree
     exact le_antisymm (hsum ▸ mul_le_mul_of_nonneg_left hle (Nat.cast_nonneg _))
       G.two_mul_card_edgeFinset_le_card_mul_largestEigenvalue
+
+/-- In a `d`-regular graph, the multiplicity of `d` in `SimpleGraph.adjEigenvalues` equals
+    the number of connected components; see Brouwer and Haemers, Proposition 1.3.8. -/
+theorem card_adjEigenvalues_eq_degree {d : ℕ} (hd : G.IsRegularOfDegree d) :
+    #{i | G.adjEigenvalues i = (d : ℝ)} = Nat.card G.ConnectedComponent := by
+  have hL : G.lapMatrix ℝ = -(G.adjMatrix ℝ) + (d : ℝ) • (1 : Matrix V V ℝ) := by
+    rw [neg_add_eq_sub, ← Algebra.algebraMap_eq_smul_one, map_natCast, hd.lapMatrix_eq ℝ]
+  have hShift : (-(G.adjMatrix ℝ) + (d : ℝ) • (1 : Matrix V V ℝ)).IsHermitian :=
+    hL ▸ G.isHermitian_lapMatrix ℝ
+  have hSpectrum (i : Fin (Fintype.card V)) :
+      G.lapEigenvalues i = (d : ℝ) - G.adjEigenvalues i.rev := by
+    rw [lapEigenvalues_def, adjEigenvalues_def,
+      IsHermitian.eigenvalues₀_congr hL (G.isHermitian_lapMatrix ℝ) hShift]
+    exact (G.isHermitian_adjMatrix ℝ).eigenvalues₀_neg_add_smul_one (d : ℝ) hShift i
+  rw [Nat.card_eq_fintype_card, ← G.card_lapEigenvalues_eq_zero]
+  apply Finset.card_bijective Fin.revPerm Fin.revPerm.bijective
+  intro i
+  simp only [mem_filter, mem_univ, true_and, Fin.revPerm_apply, hSpectrum, Fin.rev_rev,
+    sub_eq_zero]
+  exact eq_comm
 
 /-! ### Shifted positive definiteness -/
 

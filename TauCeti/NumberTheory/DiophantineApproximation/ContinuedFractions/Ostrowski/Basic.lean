@@ -46,6 +46,13 @@ theorem isOstrowskiRep_def (ξ : ℝ) (b : ℕ →₀ ℕ) :
 
 variable {ξ : ℝ} {b : ℕ →₀ ℕ}
 
+/-- A digit string supported below `n` has value equal to its partial sum below `n`. -/
+theorem weight_convDen_eq_sum_range {n : ℕ} (hs : b.support ⊆ range n) :
+    Finsupp.weight ξ.convDen b = ∑ j ∈ range n, b j * ξ.convDen j := by
+  rw [Finsupp.weight_apply, Finsupp.sum_of_support_subset b hs
+    (fun j d ↦ d • ξ.convDen j) (by simp)]
+  simp only [smul_eq_mul]
+
 /-- The zero digit string is admissible, even for rational inputs. -/
 @[simp]
 theorem isOstrowskiRep_zero (ξ : ℝ) : IsOstrowskiRep ξ 0 := by
@@ -130,9 +137,8 @@ theorem IsOstrowskiRep.support_subset_range_iff (hb : IsOstrowskiRep ξ b) (k : 
     b.support ⊆ range k ↔ Finsupp.weight ξ.convDen b < ξ.convDen k := by
   constructor
   · intro hs
-    rw [Finsupp.weight_apply, Finsupp.sum_of_support_subset b hs
-      (fun j c ↦ c • ξ.convDen j) (by simp)]
-    simpa only [smul_eq_mul] using hb.sum_range_lt k
+    rw [weight_convDen_eq_sum_range hs]
+    exact hb.sum_range_lt k
   · intro h j hj
     apply mem_range.mpr
     by_contra hjk

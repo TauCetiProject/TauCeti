@@ -54,6 +54,12 @@ literal singleton-path boundaries. -/
 def swapPath {a b : WalkingAdjunction} (p : a ⟶ b) : swap a ⟶ swap b :=
   swapQuiver.mapPath p
 
+/-- Exchanging the generators preserves the length of a path. -/
+@[simp]
+theorem length_swapPath {a b : WalkingAdjunction} (p : a ⟶ b) :
+    (swapPath p).length = p.length :=
+  Prefunctor.length_mapPath swapQuiver p
+
 @[simp]
 theorem swapPath_id (a : WalkingAdjunction) : swapPath (𝟙 a) = 𝟙 (swap a) := (rfl)
 
@@ -80,7 +86,7 @@ theorem swapPath_normalPath (a b : WalkingAdjunction) (n : ℕ) :
     swapPath (normalPath a b n) = normalPath (swap a) (swap b) n := by
   apply WalkingAdjunctionQuiver.length_injective
   calc
-    _ = (normalPath a b n).length := Prefunctor.length_mapPath swapQuiver _
+    _ = (normalPath a b n).length := length_swapPath _
     _ = _ := by cases a <;> cases b <;> simp [swap]
 
 /-- Exchanging generators commutes with repetition of any endopath. -/
