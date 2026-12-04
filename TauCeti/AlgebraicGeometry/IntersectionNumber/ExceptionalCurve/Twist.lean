@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.IntersectionNumber.ExceptionalCurve.Basi
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Cohomology
 import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Cohomology
 import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.GlobalGeneration
-import TauCeti.AlgebraicGeometry.LineBundle.SectionDegree
 
 /-!
 # Twisting a line bundle by an exceptional curve
@@ -159,30 +158,13 @@ theorem surjective_pullbackSectionsLE_of_mk_eq {L : InvertibleSheaf X}
         (hE.subsingleton_cohomology_one_of_mk_eq e hL hi
           (mk_tensorProduct_of_mk_eq hM)))
   · intro s
-    let N := (InvertibleSheaf.pullback I.subschemeι).obj M
-    let P := (InvertibleSheaf.pullback e.hom).obj N
-    have hdeg : P.eulerDegree κ < 0 := by
-      dsimp only [P, N]
-      rw [hE.eulerDegree_pullback_of_mk_eq e hM]
-      push_cast
-      omega
-    let a := e.hom.pullbackSectionsLE N.obj ⊤ ⊤ e.hom.preimage_top.ge
-    have htop : IsIso (homOfLE e.hom.preimage_top.ge) :=
-      homOfLE_isIso_of_eq _ e.hom.preimage_top.symm
-    have : IsIso (((Scheme.Modules.pullbackPushforwardAdjunction e.hom).unit.app N.obj).app ⊤) :=
-      Scheme.Modules.isIso_unit_app_app_of_le_opensRange e.hom N.obj
-        (fun y _ ↦ Scheme.Hom.mem_opensRange.mpr (e.hom.homeomorph.surjective y))
-    have hinj : Function.Injective (e.hom.pullbackSections N.obj ⊤) := by
-      rw [funext (e.hom.pullbackSections_apply N.obj ⊤)]
-      exact (ConcreteCategory.bijective_of_isIso _).injective
-    have ha : Function.Injective a :=
-      e.hom.pullbackSectionsLE_injective_of_isIso _ _ _ _ hinj
-    have hs : a s = 0 := by
-      by_contra hn
-      exact (not_le_of_gt hdeg) (P.eulerDegree_nonneg_of_ne_zero κ (a s) hn)
-    refine ⟨0, ?_⟩
-    rw [map_zero]
-    exact ha ((map_zero a).trans hs.symm)
+    have hsections := projectiveLine.subsingleton_sections_of_iso e
+      ((InvertibleSheaf.pullback I.subschemeι).obj M) (by
+        rw [hE.eulerDegree_pullback_of_mk_eq e hM]
+        push_cast
+        omega)
+    rw [InvertibleSheaf.pullback_obj_obj] at hsections
+    exact ⟨0, hsections.elim _ _⟩
 
 /-- **Twists by an exceptional curve are generated along the curve.** With `E`, `e` and `L` as in
 `subsingleton_cohomology_one_of_mk_eq`, and `n` the degree of `L` on `E`, let `M` be a line bundle

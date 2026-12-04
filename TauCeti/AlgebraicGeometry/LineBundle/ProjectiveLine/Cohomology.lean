@@ -12,8 +12,8 @@ import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
 /-!
 # Cohomology of line bundles on the projective line
 
-A line bundle of degree at least `-1` on a scheme isomorphic to the projective line has
-vanishing first cohomology.
+On a scheme isomorphic to the projective line, a line bundle of degree at least `-1` has
+vanishing first cohomology, and a line bundle of negative degree has no nonzero global sections.
 
 ## References
 
@@ -47,5 +47,22 @@ theorem subsingleton_cohomology_one_of_iso (e : projectiveLine κ ≅ Y) (N : In
   let := overOfIso e
   have := isOver_hom_of_iso e
   exact (e.hom.cohomologyPullbackBaseLinearEquivOfIsIso κ N.obj 1).toEquiv.subsingleton_congr.mp h
+
+/-- On a scheme identified with the projective line over `κ`, a line bundle of negative degree
+has no nonzero global sections. -/
+theorem subsingleton_sections_of_iso (e : projectiveLine κ ≅ Y) (N : InvertibleSheaf Y)
+    (hN : ((InvertibleSheaf.pullback e.hom).obj N).eulerDegree κ < 0) :
+    Subsingleton Γ(N.obj, ⊤) := by
+  let P := (InvertibleSheaf.pullback e.hom).obj N
+  obtain ⟨t⟩ := (nonempty_iso_twistingSheaf_iff κ P (P.eulerDegree κ)).mpr rfl
+  have h := (Scheme.Modules.subsingleton_cohomology_congr t 0).mpr
+    (TauCeti.SymmetricAlgebra.subsingleton_cohomology_zero_twistingSheaf_of_neg hN
+      (Pi.basisFun κ (Fin 2)))
+  rw [InvertibleSheaf.pullback_obj_obj] at h
+  let := overOfIso e
+  have := isOver_hom_of_iso e
+  let c := (e.hom.cohomologyPullbackBaseLinearEquivOfIsIso κ N.obj 0).toEquiv.trans
+    (cohomologyZeroEquiv N.obj).toEquiv
+  exact c.subsingleton_congr.mp h
 
 end TauCeti.AlgebraicGeometry.projectiveLine

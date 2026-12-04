@@ -175,7 +175,7 @@ theorem subsingleton_cohomology_succ_trivial (n : ℕ) :
   obtain ⟨κ, _, e, -⟩ := hE.exists_iso
   -- Regard `E` as a curve over `κ` through `e`, and compare with `ℙ¹_κ` over `κ`.
   let := projectiveLine.overOfIso e
-  have : e.inv.IsOver (Spec (.of κ)) := ⟨rfl⟩
+  have := projectiveLine.isOver_hom_of_iso e
   exact (e.inv.cohomologyTrivialBaseLinearEquivOfIsIso κ (n + 1)).toEquiv.subsingleton
 
 /-- **An exceptional curve has genus zero over its constant field**:
