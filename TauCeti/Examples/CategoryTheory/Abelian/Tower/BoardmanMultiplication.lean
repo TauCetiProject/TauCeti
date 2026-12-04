@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.Algebra.Category.ModuleCat.Limits
 public import TauCeti.CategoryTheory.Abelian.Tower.ImageTower
 public import TauCeti.Examples.CategoryTheory.Preadditive.Tower.Lim
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
 # Check: the terms of Boardman's sequence for the tower `ℤ ← ℤ ← ⋯` with transitions `×p`
@@ -42,20 +43,20 @@ noncomputable def towerShiftIso (s : ℕ) : (mulTower p).towerShift s ≅ mulTow
   NatIso.ofComponents (fun _ ↦ Iso.refl _) fun {X Y} f ↦ by
     induction X with | op X => ?_
     induction Y with | op Y => ?_
-    -- Every term of both towers is `ℤ`, but only after unfolding `towerShift` and
-    -- `multiplicationTower`, so `simp` cannot cancel the identity components: `change` drops them,
-    -- and in `h₁`, `h₂` the final `rfl` identifies the terms `A^n` with `ℤ`.
-    rw [Functor.towerShift_map]
+    -- The composite transition `A^k ⟶ A^n` of `mulTower p` is multiplication by `p ^ (k - n)`.
+    have h {n k : ℕ} (g : op k ⟶ op n) :
+        ((mulTower p).map g).hom = LinearMap.toSpanSingleton ℤ ℤ ((p : ℤ) ^ (k - n)) :=
+      (ModuleTower.map_hom_eq_transitionOfLE _ g).trans
+        (ModuleTower.multiplicationTower_transitionOfLE _ _)
+    -- Every term of both towers is `ℤ`, but only after unfolding `multiplicationTower`, so `simp`
+    -- cannot cancel the identity components: `change` drops them. The two sides are transitions
+    -- out of `A^{s+X}` and out of `A^X`, so `h` computes each side separately, and the final
+    -- `exact` identifies `A^{s+X}` with `A^X`, both `ℤ` by definition.
     change (mulTower p).map (homOfLE (Nat.add_le_add_left (leOfHom f.unop) s)).op =
       (mulTower p).map f
-    have h₁ : ((mulTower p).map (homOfLE (Nat.add_le_add_left (leOfHom f.unop) s)).op).hom =
-        LinearMap.toSpanSingleton ℤ ℤ ((p : ℤ) ^ (X - Y)) := by
-      simp [Nat.add_sub_add_left]
-      rfl
-    have h₂ : ((mulTower p).map f).hom = LinearMap.toSpanSingleton ℤ ℤ ((p : ℤ) ^ (X - Y)) := by
-      simp
-      rfl
-    exact ModuleCat.hom_ext (h₁.trans h₂.symm)
+    refine ModuleCat.hom_ext ((h _).trans ?_)
+    rw [Nat.add_sub_add_left]
+    exact (h f).symm
 
 /-- Under `towerShiftIso`, the morphism of shifted towers given by the transitions is
 multiplication by `p`. -/
@@ -70,7 +71,7 @@ theorem towerShiftMap_eq (s : ℕ) :
   -- in `towerShiftIso`, `simp` cannot cancel them, so `change` states this. The transition on the
   -- left sends `1` to `1 • p`, which `simp` cannot evaluate for the same reason.
   change _ = (p : ℤ) • (1 : ℤ)
-  simp only [Functor.comp_obj, Functor.op_obj, ModuleTower.map_hom_eq_transitionOfLE,
+  simp only [ModuleTower.map_hom_eq_transitionOfLE,
     ModuleTower.multiplicationTower_transitionOfLE, Nat.succ_eq_add_one, Nat.add_right_comm s 1,
     Nat.add_sub_cancel_left, pow_one, Int.zsmul_eq_mul, mul_one]
   exact one_smul ℤ (p : ℤ)
@@ -110,7 +111,7 @@ theorem isIso_zsmul_towerLimOne :
   have h : (p : ℤ) • 𝟙 (mulTower p).towerLimOne = e.hom ≫ ((p : ℤ) • 𝟙 _) ≫ e.inv := by
     simp
   have : IsIso ((p : ℤ) • 𝟙 (ModuleCat.of ℤ (ℤ_[p] ⧸ (Int.castAddHom ℤ_[p]).range))) :=
-    (ConcreteCategory.isIso_iff_bijective _).2 (ModuleTower.bijective_zsmul_padicInt_quotient p)
+    (ConcreteCategory.isIso_iff_bijective _).2 PadicInt.bijective_zsmul_quotient_intCast_range
   rw [h]
   infer_instance
 

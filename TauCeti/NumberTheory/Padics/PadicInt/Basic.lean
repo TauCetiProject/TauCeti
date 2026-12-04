@@ -85,6 +85,8 @@ The ring `ℤ_[p]` is also profinite in the sequence-ultralimit sense
   (`PadicInt.mem_span_natCast_pow_smul_top_iff`, and
   `PadicInt.intCast_mem_span_natCast_pow_smul_top_iff` for integers).
 * `PadicInt.intCast_not_surjective`: not every `p`-adic integer is an integer.
+* `PadicInt.bijective_zsmul_quotient_intCast_range`: multiplication by `p` is bijective on
+  `ℤ_[p] ⧸ ℤ`.
 * `PadicInt.inv_eq_inverse`, `PadicInt.continuous_inverse`: Mathlib's `PadicInt.inv` is
   `Ring.inverse`, the inverse on units extended by `0`, and it is continuous because the nonunits
   `pℤ_p` form an open set.
@@ -277,6 +279,34 @@ theorem intCast_not_surjective : ¬Function.Surjective (Int.cast : ℤ → ℤ_[
   have hmul : (1 + p : ℤ) * m = 1 :=
     Int.cast_injective (α := ℤ_[p]) <| by rw [Int.cast_mul, hm, IsUnit.mul_val_inv, Int.cast_one]
   rcases Int.eq_one_or_neg_one_of_mul_eq_one hmul with h1 | h1 <;> omega
+
+/-- Multiplication by `p` is bijective on `ℤ_[p] ⧸ ℤ`. -/
+theorem bijective_zsmul_quotient_intCast_range :
+    Function.Bijective fun x : ℤ_[p] ⧸ (Int.castAddHom ℤ_[p]).range ↦ (p : ℤ) • x := by
+  have hp : (p : ℤ_[p]) ≠ 0 := Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero
+  refine ⟨(injective_iff_map_eq_zero
+    (zsmulAddGroupHom (α := ℤ_[p] ⧸ (Int.castAddHom ℤ_[p]).range) (p : ℤ))).2 fun x h ↦ ?_, ?_⟩
+  · induction x using QuotientAddGroup.induction_on with | H y => ?_
+    rw [zsmulAddGroupHom_apply, ← QuotientAddGroup.mk_zsmul, QuotientAddGroup.eq_zero_iff] at h
+    obtain ⟨m, hm⟩ := h
+    replace hm : (m : ℤ_[p]) = p * y := by simpa [zsmul_eq_mul] using hm
+    -- `p` divides `m` in `ℤ_[p]`, so `m` is not a unit there, so `p` divides `m` in `ℤ`.
+    obtain ⟨k, rfl⟩ : (p : ℤ) ∣ m :=
+      not_not.1 (mt isUnit_intCast_iff.2 (not_isUnit_iff_dvd.2 ⟨y, hm⟩))
+    refine (QuotientAddGroup.eq_zero_iff _).2 ⟨k, mul_left_cancel₀ hp ?_⟩
+    simpa [zsmul_eq_mul] using hm
+  · intro x
+    induction x using QuotientAddGroup.induction_on with | H x => ?_
+    obtain ⟨n, -, hn⟩ := exists_mem_range x
+    rw [maximalIdeal_eq_span_p, Ideal.mem_span_singleton'] at hn
+    obtain ⟨y, hy⟩ := hn
+    refine ⟨(y : ℤ_[p] ⧸ (Int.castAddHom ℤ_[p]).range), ?_⟩
+    dsimp only
+    rw [← QuotientAddGroup.mk_zsmul, QuotientAddGroup.eq_iff_sub_mem]
+    refine ⟨-(n : ℤ), ?_⟩
+    simp only [Int.coe_castAddHom, Int.cast_neg, Int.cast_natCast, zsmul_eq_mul]
+    rw [mul_comm, hy]
+    ring
 
 /-- The unit ball contains a p-adic number outside the rational subfield. -/
 theorem exists_coe_notMem_range_algebraMap (p : ℕ) [Fact p.Prime] :

@@ -102,17 +102,26 @@ lemma towerIter_succ (A : ℕᵒᵖ ⥤ C) (s r : ℕ) :
     A.map (homOfLE (Nat.le_succ (s + r))).op ≫ A.towerIter s r = A.towerIter s (r + 1) :=
   A.map_homOfLE_op_comp_map_homOfLE_op _ _
 
-/-- The tower `r ↦ A^{s+r}`: the tower `A` with its first `s` terms dropped. -/
-abbrev towerShift (A : ℕᵒᵖ ⥤ C) (s : ℕ) : ℕᵒᵖ ⥤ C :=
-  (Monotone.functor (f := (s + ·)) fun _ _ h ↦ Nat.add_le_add_left h s).op ⋙ A
+/-- The tower `r ↦ A^{s+r}`: the tower `A` with its first `s` terms dropped. It is reducible so
+that its terms are the `A^{s+r}` for instance search and unification; `simp` puts its transitions
+in the form `A.map (homOfLE _).op` (`towerShift_map`). -/
+abbrev towerShift (A : ℕᵒᵖ ⥤ C) (s : ℕ) : ℕᵒᵖ ⥤ C where
+  obj r := A.obj (op (s + r.unop))
+  map f := A.map (homOfLE (Nat.add_le_add_left (leOfHom f.unop) s)).op
+  map_id _ := by simp
+  map_comp _ _ := (A.map_homOfLE_op_comp_map_homOfLE_op _ _).symm
 
+/-- The terms of the shifted tower are the terms `A^{s+r}`. -/
+@[simp]
 lemma towerShift_obj (A : ℕᵒᵖ ⥤ C) (s : ℕ) (r : ℕᵒᵖ) :
     (A.towerShift s).obj r = A.obj (op (s + r.unop)) :=
-  rfl
+  (rfl)
 
+/-- The transitions of the shifted tower are the transitions `A^{s+r'} ⟶ A^{s+r}`. -/
+@[simp]
 lemma towerShift_map (A : ℕᵒᵖ ⥤ C) (s : ℕ) {r r' : ℕᵒᵖ} (f : r ⟶ r') :
     (A.towerShift s).map f = A.map (homOfLE (Nat.add_le_add_left (leOfHom f.unop) s)).op :=
-  rfl
+  (rfl)
 
 /-- The morphism of towers `(r ↦ A^{s+1+r}) ⟶ (r ↦ A^{s+r})` given by the transitions of `A`. -/
 def towerShiftMap (A : ℕᵒᵖ ⥤ C) (s : ℕ) : A.towerShift (s + 1) ⟶ A.towerShift s where

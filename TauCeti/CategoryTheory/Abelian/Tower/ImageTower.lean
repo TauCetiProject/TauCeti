@@ -345,24 +345,15 @@ theorem isZero_towerLim_boardmanRQ_of_epi
 section Mono
 
 omit [HasCountableProducts C] in
-/-- If the transitions of `A` are monomorphisms, `i^r : A^{s+r} ⟶ A^s` maps `A^{s+r}`
-isomorphically onto its image `Im^r A^s`. -/
-theorem isIso_factorThruImageSubobject_towerIter
-    (hA : ∀ n, Mono (A.map (homOfLE (Nat.le_succ n)).op)) (s r : ℕ) :
-    IsIso (factorThruImageSubobject (A.towerIter s r)) := by
-  have := mono_map_homOfLE_op hA (Nat.le_add_right s r)
-  have : Mono (factorThruImageSubobject (A.towerIter s r)) :=
-    mono_of_mono_fac (imageSubobject_arrow_comp _)
-  exact isIso_of_mono_of_epi _
-
-omit [HasCountableProducts C] in
 /-- If the transitions of `A` are monomorphisms, the tower `r ↦ A^{s+r}` is isomorphic to the image
 tower `r ↦ Im^r A^s`, by the isomorphisms `A^{s+r} ⟶ Im^r A^s` through which `i^r` factors. -/
 def towerShiftIsoImageTower (hA : ∀ n, Mono (A.map (homOfLE (Nat.le_succ n)).op)) (s : ℕ) :
     A.towerShift s ≅ A.imageTower s :=
   NatIso.ofComponents
-    (fun r ↦ @asIso _ _ _ _ (factorThruImageSubobject (A.towerIter s r.unop))
-      (isIso_factorThruImageSubobject_towerIter hA s r.unop))
+    -- The ascription states the target as `Im^r A^s`, not as the term of `imageTower`, so that
+    -- instance search finds `isIso_factorThruImageSubobject_of_mono`.
+    (fun r ↦ haveI := mono_map_homOfLE_op hA (Nat.le_add_right s r.unop)
+      (asIso (factorThruImageSubobject (A.towerIter s r.unop)) : _ ≅ (A.towerImage s r.unop : C)))
     fun {r r'} f ↦ by
       apply (cancel_mono (A.towerImage s r'.unop).arrow).1
       -- As in `imageTowerMap`, the objects of `imageTower` are the `towerImage`s only after
@@ -370,7 +361,6 @@ def towerShiftIsoImageTower (hA : ∀ n, Mono (A.map (homOfLE (Nat.le_succ n)).o
       -- with `towerImage`s.
       change ((A.towerShift s).map f ≫ factorThruImageSubobject (A.towerIter s r'.unop)) ≫ _ =
         (factorThruImageSubobject (A.towerIter s r.unop) ≫ Subobject.ofLE _ _ _) ≫ _
-      rw [towerShift_map]
       simp [map_homOfLE_op_comp_map_homOfLE_op]
 
 omit [HasCountableProducts C] in
