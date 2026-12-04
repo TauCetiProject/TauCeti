@@ -12,7 +12,7 @@ public import Mathlib.Analysis.ODE.Basic
 
 `TauCeti.completeOrbitSet` uses `IsIntegralCurve` to select the points of a set that lie
 on a complete trajectory contained in that set. `TauCeti.mem_completeOrbitSet_iff`
-characterizes membership; `TauCeti.completeOrbitSet_subset` and `TauCeti.completeOrbitSet_mono`
+characterizes membership; `TauCeti.completeOrbitSet_subset` and `TauCeti.completeOrbitSet_monotone`
 give containment and monotonicity.
 -/
 
@@ -42,7 +42,7 @@ theorem completeOrbitSet_subset (f : E → E) (S : Set E) : completeOrbitSet f S
   exact hS 0
 
 /-- Enlarging `S` preserves membership in `completeOrbitSet f S`. -/
-theorem completeOrbitSet_mono (f : E → E) : Monotone (completeOrbitSet f) := by
+theorem completeOrbitSet_monotone (f : E → E) : Monotone (completeOrbitSet f) := by
   intro S T hST x hx
   obtain ⟨γ, h₀, hγ, hS⟩ := mem_completeOrbitSet_iff.mp hx
   have hT : ∀ t, γ t ∈ T := fun t ↦ hST (hS t)
