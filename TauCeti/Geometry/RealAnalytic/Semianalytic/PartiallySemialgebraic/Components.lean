@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.RealAlgebraic.CAD.Projection
 public import TauCeti.Geometry.RealAnalytic.Semianalytic.Decomposition
 public import TauCeti.Geometry.RealAnalytic.Semianalytic.PartiallySemialgebraic.Projection
 public import TauCeti.Topology.ConnectedComponents
@@ -20,8 +19,9 @@ proves that, for a finite-dimensional base and finitely many fibre coordinates, 
 components of such a set are again partially semialgebraic.
 
 The local statement is a finite connected partition. If `s` is partially semialgebraic over `u`,
-then over every sufficiently small open neighbourhood `U` of `u` the part `s ∩ (U × (ι → ℝ))` of
-`s` is the disjoint union of finitely many connected sets, each partially semialgebraic over `u`
+then inside every neighbourhood of `u` there is an open neighbourhood `U` of `u` such that the part
+`s ∩ (U × (ι → ℝ))` of `s` is the disjoint union of finitely many connected sets, each partially
+semialgebraic over `u`
 (`TauCeti.PartiallySemialgebraicAt.exists_isConnected_partition_inter`). The fibre direction is
 unbounded, so this does not follow from the local decomposition of semianalytic sets alone, which
 only describes `s` near each of its points.
@@ -32,10 +32,11 @@ set `S` (`TauCeti.IsAnalyticCoeffBooleanCombination.exists_eq_setOf_sumElim_mem`
 algebraic decomposition of `S` that eliminates the fibre coordinates before the coefficient
 coordinates cuts `S` into cells `A`, and a cell stays connected when its base is pulled back along
 a continuous map on a preconnected set
-(`TauCeti.IsCAD.isPreconnected_setOf_mem_comp_addNat_eq`). The local normal decomposition of the
-base (`TauCeti.exists_isConnected_partition_subset_or_disjoint`) cuts a neighbourhood of `u` into
-connected pieces `B`, each mapped by `c` into the projection of a cell or away from it. The sets of
-points `(u, x)` with `u ∈ B` and `(c u, x) ∈ A` are the pieces of the partition.
+(`TauCeti.IsSemialgebraic.exists_finite_partition_isPreconnected_pullback`). The local normal
+decomposition of the base (`TauCeti.exists_isConnected_partition_subset_or_disjoint`) cuts a
+neighbourhood of `u` into connected pieces `B`, each mapped by `c` into the projection of a cell or
+away from it. The sets of points `(u, x)` with `u ∈ B` and `(c u, x) ∈ A` are the pieces of the
+partition.
 
 Consequently only finitely many components of `s` meet the cylinder over a small neighbourhood of
 `u` (`TauCeti.PartiallySemialgebraicAt.exists_finite_image_connectedComponentIn`), and each
@@ -55,100 +56,7 @@ open Filter Set Topology
 
 namespace TauCeti
 
-variable {ι : Type*}
-
-section Reindex
-
-variable {N k : ℕ} {e : Fin N ⊕ ι ≃ Fin (N + k)} (he : ∀ j, e (Sum.inl j) = j.addNat k)
-include he
-
-/-- If the reindexing `e` places the coordinates `Fin N` last, then for `z : Fin N ⊕ ι → ℝ`
-the last `N` coordinates of `z ∘ e.symm` are `z ∘ Sum.inl`. -/
-private theorem comp_symm_comp_addNat (z : Fin N ⊕ ι → ℝ) :
-    (z ∘ e.symm) ∘ (fun j : Fin N ↦ j.addNat k) = z ∘ Sum.inl :=
-  funext fun j ↦ by simp [← he]
-
-/-- Reindexing a subset `E` of `Fin (N + k) → ℝ` by `e` does not change its projection to the
-last `N` coordinates. -/
-private theorem image_comp_inl_preimage_comp_symm (E : Set (Fin (N + k) → ℝ)) :
-    (fun z ↦ z ∘ Sum.inl) '' ((fun z ↦ z ∘ e.symm) ⁻¹' E) =
-      (fun y ↦ y ∘ fun j : Fin N ↦ j.addNat k) '' E := by
-  ext w
-  constructor
-  · rintro ⟨z, hz, rfl⟩
-    exact ⟨z ∘ e.symm, hz, comp_symm_comp_addNat he z⟩
-  · rintro ⟨y, hy, rfl⟩
-    refine ⟨y ∘ e, by simpa [Function.comp_assoc] using hy, ?_⟩
-    simpa [Function.comp_assoc] using (comp_symm_comp_addNat he (y ∘ e)).symm
-
-/-- A cell of a cylindrical algebraic decomposition of `Fin (N + k) → ℝ`, reindexed by `e`, stays
-preconnected when its coordinates `Fin N` are pulled back along a map continuous on a preconnected
-set, with values in its projection. -/
-private theorem IsCAD.isPreconnected_inter_setOf_sumElim_mem {𝒞 : Set (Set (Fin (N + k) → ℝ))}
-    (h𝒞 : IsCAD (N + k) 𝒞) {E : Set (Fin (N + k) → ℝ)} (hE : E ∈ 𝒞) {X : Type*}
-    [TopologicalSpace X] {B : Set X} {a : X → Fin N → ℝ} (hB : IsPreconnected B)
-    (ha : ContinuousOn a B) (haB : MapsTo a B ((fun y ↦ y ∘ fun j : Fin N ↦ j.addNat k) '' E)) :
-    IsPreconnected (Prod.fst ⁻¹' B ∩
-      {p : X × (ι → ℝ) | Sum.elim (a p.1) p.2 ∈ (fun z ↦ z ∘ e.symm) ⁻¹' E}) := by
-  -- The set is the image of the pullback of `E` given by `IsCAD`, with the coordinates `ι` kept.
-  convert (h𝒞.isPreconnected_setOf_mem_comp_addNat_eq hE hB ha haB).image
-    (fun q ↦ (q.1, q.2 ∘ e ∘ Sum.inr)) (by fun_prop) using 1
-  ext ⟨x, w⟩
-  constructor
-  · rintro ⟨hx, hw⟩
-    refine ⟨(x, Sum.elim (a x) w ∘ e.symm), ⟨hx, hw, ?_⟩, ?_⟩
-    · rw [comp_symm_comp_addNat he, Sum.elim_comp_inl]
-    · exact Prod.ext rfl (funext fun i ↦ by simp)
-  · rintro ⟨⟨x', y⟩, ⟨hx', hy, hya⟩, h⟩
-    simp only [Prod.mk.injEq] at h
-    obtain ⟨rfl, rfl⟩ := h
-    have hinl : (y ∘ e) ∘ Sum.inl = a x' := by
-      simpa [Function.comp_assoc, hya] using (comp_symm_comp_addNat he (y ∘ e)).symm
-    refine ⟨hx', ?_⟩
-    rw [mem_ofPred_eq, ← hinl, ← Function.comp_assoc, Sum.elim_comp_inl_inr, mem_preimage]
-    simpa [Function.comp_assoc] using hy
-
-end Reindex
-
-variable [Finite ι]
-
-/-- A semialgebraic set `S ⊆ Fin N ⊕ ι → ℝ` is the disjoint union of finitely many semialgebraic
-cells `A`, with semialgebraic projections to the coordinates `Fin N`, such that pulling a cell back
-along a map continuous on a preconnected set `B`, with values in its projection, gives a
-preconnected set. The cells are those of a cylindrical algebraic decomposition that eliminates the
-coordinates `ι` first. -/
-private theorem IsSemialgebraic.exists_finite_partition_isPreconnected_pullback {N : ℕ}
-    {S : Set (Fin N ⊕ ι → ℝ)} (hS : IsSemialgebraic S) :
-    ∃ 𝒜 : Set (Set (Fin N ⊕ ι → ℝ)), 𝒜.Finite ∧ 𝒜.PairwiseDisjoint id ∧ ⋃₀ 𝒜 = S ∧
-      ∀ A ∈ 𝒜, IsSemialgebraic A ∧ IsSemialgebraic ((fun z ↦ z ∘ Sum.inl) '' A) ∧
-        ∀ {X : Type*} [TopologicalSpace X] {B : Set X} {a : X → Fin N → ℝ}, IsPreconnected B →
-          ContinuousOn a B → MapsTo a B ((fun z ↦ z ∘ Sum.inl) '' A) →
-            IsPreconnected (Prod.fst ⁻¹' B ∩ {p : X × (ι → ℝ) | Sum.elim (a p.1) p.2 ∈ A}) := by
-  classical
-  have := Fintype.ofFinite ι
-  -- Place the coordinates `ι` first and `Fin N` last: `e (Sum.inl j) = j.addNat k`.
-  set k := Fintype.card ι
-  let e : Fin N ⊕ ι ≃ Fin (N + k) := (Equiv.sumComm _ _).trans <|
-    (Equiv.sumCongr (Fintype.equivFin ι) (Equiv.refl _)).trans <|
-      finSumFinEquiv.trans (finCongr (Nat.add_comm k N))
-  have he (j : Fin N) : e (Sum.inl j) = j.addNat k := by
-    ext
-    simp [e, k]
-  obtain ⟨𝒞, h𝒞, h𝒞S⟩ := (hS.preimage_comp e).exists_isCAD_subset_or_disjoint
-  refine ⟨((fun z ↦ z ∘ e.symm) ⁻¹' ·) '' {E ∈ 𝒞 | E ⊆ (fun y ↦ y ∘ e) ⁻¹' S},
-    (h𝒞.finite.subset (sep_subset _ _)).image _, ?_, ?_, ?_⟩
-  · rintro _ ⟨E, hE, rfl⟩ _ ⟨E', hE', rfl⟩ hne
-    exact (h𝒞.isPartition.pairwiseDisjoint hE.1 hE'.1 fun h ↦ hne (h ▸ rfl)).preimage _
-  · rw [sUnion_image, ← preimage_iUnion₂, ← sUnion_eq_biUnion, h𝒞.sUnion_sep_subset h𝒞S]
-    ext z
-    simp [Function.comp_assoc]
-  rintro _ ⟨E, ⟨hE, -⟩, rfl⟩
-  refine ⟨(h𝒞.isSemialgebraic hE).preimage_comp e.symm, ?_, fun hB ha haB ↦ ?_⟩
-  · rw [image_comp_inl_preimage_comp_symm he]
-    exact h𝒞.image_comp_addNat.isSemialgebraic (mem_image_of_mem _ hE)
-  · rw [image_comp_inl_preimage_comp_symm he] at haB
-    exact h𝒞.isPreconnected_inter_setOf_sumElim_mem he hE hB ha haB
-
+variable {ι : Type*} [Finite ι]
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {s : Set (E × (ι → ℝ))} {u : E}
 
