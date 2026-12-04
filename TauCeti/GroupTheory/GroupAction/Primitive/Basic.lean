@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.GroupAction.Primitive
 public import TauCeti.GroupTheory.GroupAction.FixingSubgroup
+import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.GroupTheory.GroupAction.Centralizer
 import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.GroupTheory.GroupAction.Free
@@ -451,9 +452,7 @@ stabilizer of `B`: it lies in the normal core of that stabilizer. -/]
 theorem _root_.MulAction.IsBlock.mem_normalCore_stabilizer_of_isMulCommutative {N : Subgroup G}
     [IsMulCommutative N] [IsPretransitive N X] {B : Set X} (hB : IsBlock G B) (n : N)
     (hn : (n : G) ∈ stabilizer G B) : (n : G) ∈ (stabilizer G B).normalCore := by
-  suffices key : ∀ g : G, g * n * g⁻¹ ∈ stabilizer G B by
-    simpa [Subgroup.normalCore_eq_iInf_comap_conj, Subgroup.mem_iInf] using key
-  intro g
+  refine Subgroup.mem_normalCore_iff.mpr fun g ↦ ?_
   rcases B.eq_empty_or_nonempty with rfl | ⟨a, ha⟩
   · exact mem_stabilizer_iff.mpr (Set.smul_set_empty)
   -- Choose `m : N` with `g * m` fixing the point `a` of `B`, so that `g * m` maps `B` to itself.

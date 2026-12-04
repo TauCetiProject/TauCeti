@@ -7,13 +7,13 @@ module
 
 public import Mathlib.GroupTheory.GroupAction.ConjAct
 public import TauCeti.Algebra.GroupAction.TypeTags
+public import TauCeti.Algebra.Module.ZMod.SMulCommClass
 public import TauCeti.GroupTheory.GroupAction.Regular.Basic
 public import TauCeti.LinearAlgebra.AffineSpace.AffineGroup.Subgroups
 public import TauCeti.LinearAlgebra.AffineSpace.AffineGroup.Irreducible
 import Mathlib.Algebra.Module.TransferInstance
 import Mathlib.FieldTheory.Finiteness
 import TauCeti.Algebra.Module.ZMod.Exponent
-import TauCeti.Algebra.Module.ZMod.SMulCommClass
 import TauCeti.GroupTheory.GroupAction.Effective
 import TauCeti.GroupTheory.GroupAction.Primitive.Basic
 import TauCeti.GroupTheory.GroupAction.Primitive.Socle
@@ -93,6 +93,10 @@ irreducible, in the second it is transitive on the nonzero vectors.
   `Subgroup.natCard_eq_pow_finrank_zmod_of_regular`: when `Additive N` is a finite module over a
   division ring `K`, the number of points is `Nat.card K ^ d` for `d` its dimension; over `ZMod p`
   it is `p ^ d`.
+* `Subgroup.exists_mulEquiv_comap_linearHom_regularAffineHom_zmod`: for a faithful action and a
+  finite regular normal subgroup `N` with `Additive N` a vector space over `ZMod p`, the
+  coordinates and `Subgroup.regularAffineMulEquiv` are a bijection and an isomorphism that are
+  compatible, and the degree is a power of `p`.
 * `Subgroup.exists_mulEquiv_comap_linearHom_of_normal_of_isMulCommutative`: a group acting
   faithfully and quasi-primitively with a finite nontrivial commutative normal subgroup `N` is, in
   the coordinates above, the group of all affine maps of a vector space over `ZMod p`, for a prime
@@ -402,6 +406,27 @@ theorem natCard_eq_pow_finrank_zmod_of_regular (p : ℕ) [Fact p.Prime] [IsMulCo
 
 variable [FaithfulSMul G Ω] [N.Normal]
 
+/-- Let `G` act faithfully on `Ω`, and let `N` be a finite commutative normal subgroup of `G`
+acting regularly on `Ω`, with `Additive N` a vector space over `ZMod p` for a prime `p`. For a base
+point `a`, let `H` be the group of linear parts of the images of the elements of the stabilizer of
+`a` under `regularAffineHom (ZMod p) N a`. Then there are a bijection `f : Ω ≃ Additive N` and an
+isomorphism `e` from `G` onto the group of affine automorphisms of `Additive N` with linear part
+in `H` such that `f` carries the action of `g` to `e g`, and `Ω` has `p ^ d` points for `d` the
+dimension of `Additive N`. They are the coordinates `(MulAction.regularEquiv N a).symm` and
+`regularAffineMulEquiv (ZMod p) N a`. -/
+theorem exists_mulEquiv_comap_linearHom_regularAffineHom_zmod (p : ℕ) [Fact p.Prime]
+    [IsMulCommutative N] [Finite N] [Module (ZMod p) (Additive N)] [IsPretransitive N Ω]
+    [IsCancelSMul N Ω] (a : Ω) :
+    ∃ (f : Ω ≃ Additive N)
+      (e : G ≃* ((stabilizer G a).map
+        (linearHom.comp (regularAffineHom (ZMod p) N a))).comap (linearHom :
+          (Additive N ≃ᵃ[ZMod p] Additive N) →* Additive N ≃ₗ[ZMod p] Additive N)),
+      (∀ (g : G) (x : Ω), f (g • x) = (e g : Additive N ≃ᵃ[ZMod p] Additive N) (f x)) ∧
+        Nat.card Ω = p ^ Module.finrank (ZMod p) (Additive N) := by
+  refine ⟨(regularEquiv N a).symm.trans ofMul, regularAffineMulEquiv (ZMod p) N a, fun g x ↦ ?_,
+    N.natCard_eq_pow_finrank_zmod_of_regular p a⟩
+  rw [Equiv.trans_apply, Equiv.trans_apply, regularAffineMulEquiv_apply_ofMul_regularEquiv_symm]
+
 /-- Let `G` act faithfully and quasi-primitively on `Ω` (Mathlib's
 `MulAction.IsQuasiPreprimitive`, which every primitive action satisfies), and let `N` be a finite
 nontrivial commutative normal subgroup of `G`. Then there are a prime `p` and a structure of
@@ -432,14 +457,13 @@ theorem exists_mulEquiv_comap_linearHom_of_normal_of_isMulCommutative [IsQuasiPr
   have : Module (ZMod (Monoid.exponent N)) (Additive N) :=
     Additive.zmodModule Monoid.pow_exponent_eq_one
   have : Nontrivial N := (nontrivial_iff_ne_bot N).mpr hN
-  exact ⟨Monoid.exponent N, inferInstance, inferInstance, _,
-    (regularEquiv N a).symm.trans ofMul, regularAffineMulEquiv (ZMod (Monoid.exponent N)) N a,
-    fun g x ↦ by
-      rw [Equiv.trans_apply, Equiv.trans_apply,
-        regularAffineMulEquiv_apply_ofMul_regularEquiv_symm],
+  -- In the coordinates at `a`, the group of linear parts is irreducible because `G` is
+  -- preprimitive.
+  obtain ⟨f, e, hfe, hcard⟩ :=
+    N.exists_mulEquiv_comap_linearHom_regularAffineHom_zmod (Monoid.exponent N) a
+  exact ⟨Monoid.exponent N, inferInstance, inferInstance, _, f, e, hfe,
     isSimpleOrder_subrepresentation_of_isPreprimitive_comap_linearHom
-      (isPreprimitive_regularAffineHom_iff.mpr hG),
-    N.natCard_eq_pow_finrank_zmod_of_regular _ a⟩
+      (isPreprimitive_regularAffineHom_iff.mpr hG), hcard⟩
 
 /-- Let `G` act faithfully and 2-transitively on a finite nonempty type `Ω`, and let `N` be a
 normal subgroup of `G` acting regularly on `Ω`. Then `N` is commutative, and there are a prime `p`
@@ -463,13 +487,11 @@ theorem exists_mulEquiv_comap_linearHom_of_regular_normal [IsPretransitive N Ω]
   obtain ⟨_, p, hp, hpN, -⟩ := N.exists_prime_pow_eq_one_of_regular_normal (Ω := Ω)
   have : Fact p.Prime := ⟨hp⟩
   have : Module (ZMod p) (Additive N) := Additive.zmodModule hpN
-  exact ⟨inferInstance, p, inferInstance, inferInstance, _,
-    (regularEquiv N a).symm.trans ofMul, regularAffineMulEquiv (ZMod p) N a,
-    fun g x ↦ by
-      rw [Equiv.trans_apply, Equiv.trans_apply,
-        regularAffineMulEquiv_apply_ofMul_regularEquiv_symm],
+  -- In the coordinates at `a`, the group of linear parts is transitive on the nonzero vectors
+  -- because `G` is 2-transitive.
+  obtain ⟨f, e, hfe, hcard⟩ := N.exists_mulEquiv_comap_linearHom_regularAffineHom_zmod p a
+  exact ⟨inferInstance, p, inferInstance, inferInstance, _, f, e, hfe,
     isMultiplyPretransitive_two_comap_linearHom_iff.mp
-      ((isMultiplyPretransitive_regularAffineHom_iff 2).mpr inferInstance),
-    N.natCard_eq_pow_finrank_zmod_of_regular p a⟩
+      ((isMultiplyPretransitive_regularAffineHom_iff 2).mpr inferInstance), hcard⟩
 
 end Subgroup
