@@ -56,7 +56,7 @@ valuation exactly `j`.
 * `TauCeti.monicProportion_zero_eq_one_sub_one_div`: for a prime `p` and `n ≥ 2`,
   `ν₀(n, p) = 1 - 1/p`.
 * `TauCeti.monicProportion_one_eq_zero_of_eq_two`: `ν₁(n, 2) = 0` in every degree `n`.
-* `TauCeti.monicProportion_two_eq_one_sub_one_div_div_pow`: for odd `p` and every `j`,
+* `TauCeti.monicProportion_quadratic_eq_one_sub_one_div_div_pow`: for odd `p` and every `j`,
   `ν_j(2, p) = (1 - 1/p) / p ^ j`; in particular `ν₁(2, p) = p⁻¹ (1 - p⁻¹)`.
 
 ## Implementation notes
@@ -203,7 +203,7 @@ theorem monicProportion_one_eq_zero_of_eq_two {p : ℕ+} (hp : (p : ℕ) = 2) (n
 /-- **The quadratic local proportions.** For odd `p` and every `j`,
 `ν_j(2, p) = (1 - 1/p) / p ^ j`. For a prime `p` this is the proportion of monic quadratics over
 `ℤ_p` whose discriminant has valuation exactly `j`; in particular `ν₁(2, p) = p⁻¹ (1 - p⁻¹)`. -/
-theorem monicProportion_two_eq_one_sub_one_div_div_pow {p : ℕ+} (hp : Odd (p : ℕ)) (j : ℕ) :
+theorem monicProportion_quadratic_eq_one_sub_one_div_div_pow {p : ℕ+} (hp : Odd (p : ℕ)) (j : ℕ) :
     monicProportion 2 p j = (1 - 1 / (p : ℝ)) / (p : ℝ) ^ j := by
   set M := (p : ℕ) ^ (j + 1)
   -- Four is a unit modulo the odd modulus `M`.
