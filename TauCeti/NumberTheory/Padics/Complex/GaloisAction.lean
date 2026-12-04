@@ -62,7 +62,6 @@ its siblings restate them for the action instance search finds.
   continuous extension of `σ`.
 * `PadicComplex.algEquiv_smul_add`, `PadicComplex.algEquiv_smul_mul` and their siblings: the
   ring-automorphism identities for the action of `σ` on `ℂ_p`, in a form `rw` and `simp` can use.
-* `PadicComplex.norm_algEquiv_smul`: the Galois action preserves norms on `ℂ_p`.
 * `TauCeti.PadicComplexInt.galoisEquiv`,
   `TauCeti.PadicComplexInt.galoisEquiv_symm_sub_pow_mem_maximalIdeal`: the
   induced ring automorphism of `𝓞_ℂ_[p]` and extension of a Frobenius congruence from `ℚ̄_p`.
@@ -131,11 +130,6 @@ theorem algEquiv_smul_inv_smul (x : ℂ_[p]) : σ • σ⁻¹ • x = x :=
 theorem algEquiv_inv_smul_smul (x : ℂ_[p]) : σ⁻¹ • σ • x = x :=
   inv_smul_smul σ x
 
-
-@[simp]
-theorem norm_algEquiv_smul (x : ℂ_[p]) : ‖σ • x‖ = ‖x‖ :=
-  IsIsometricSMul.norm_smul σ x
-
 end PadicComplex
 
 namespace TauCeti.PadicComplexInt
@@ -150,7 +144,7 @@ noncomputable def galoisEquiv (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) :
   (MulSemiringAction.toRingEquiv (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) ℂ_[p] σ).restrict
     𝓞_ℂ_[p].toSubring 𝓞_ℂ_[p].toSubring fun x ↦ by
       simp only [ValuationSubring.mem_toSubring, PadicComplexInt.mem_iff_norm_le_one,
-        MulSemiringAction.toRingEquiv_apply_apply, PadicComplex.norm_algEquiv_smul]
+        MulSemiringAction.toRingEquiv_apply_apply, IsIsometricSMul.norm_smul]
 
 @[simp]
 theorem galoisEquiv_apply_coe (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (a : 𝓞_ℂ_[p]) :
@@ -193,7 +187,7 @@ theorem galoisEquiv_symm_sub_pow_mem_maximalIdeal {σ : PadicAlgCl p ≃ₐ[K] P
     | ih x =>
       intro hx
       have hx' : x ∈ (NormedField.valuation (K := PadicAlgCl p)).valuationSubring :=
-        TauCeti.NormedField.mem_valuationSubring_iff_norm_le_one.mpr
+        Valued.integer.mem_iff_norm_le_one.mpr
           (by rwa [← UniformSpace.Completion.norm_coe])
       obtain ⟨_, hmax⟩ := ValuationSubring.mem_nonunits_iff_exists_mem_maximalIdeal.mp
         (ValuationSubring.IsFrob.sub_pow_mem_nonunits _ _ hσ hx')
