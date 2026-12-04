@@ -31,10 +31,12 @@ is an isomorphism over `V` when `Y` is separated and `V → X` is quasi-compact.
 
 Tau Ceti's `Scheme.Hom.isIntegral_image` (in
 `TauCeti/AlgebraicGeometry/SchemeTheoreticImage/Basic.lean`) gives that `Γ_f` is integral when `X`
-is integral. When `γ_f` is quasi-compact (for instance when `X` is a Noetherian topological space,
-or when `V → X` is quasi-compact and `Y` is quasi-separated), Mathlib's instances make the
-factorization `V → Γ_f` quasi-compact and dominant, and Tau Ceti's `Scheme.Hom.range_imageι`
-(same file) shows that `Γ_f` is supported on the closure of the image of `V`.
+is integral. When `X` is reduced, `Scheme.Hom.range_imageι_of_isReduced` and
+`Scheme.Hom.isDominant_toImage_of_isReduced` (same file) show that `Γ_f` is supported on the
+closure of the image of `V` and that the factorization `V → Γ_f` is dominant. When `γ_f` is
+quasi-compact (for instance when `X` is a Noetherian topological space, or when `V → X` is
+quasi-compact and `Y` is quasi-separated), the same holds by Mathlib's instances and Tau Ceti's
+`Scheme.Hom.range_imageι`, and `V → Γ_f` is quasi-compact.
 
 A morphism `a : U ⟶ X × Y` such that `i ≫ a` is `γ_f` after some morphism, for a
 scheme-theoretically dominant `i : V ⟶ U` (for instance the inclusion of an open dense in a reduced
@@ -175,8 +177,6 @@ instance quasiCompact_graphLift [NoetherianSpace X] : QuasiCompact (graphLift f)
 
 /-- The graph of a rational map out of an integral scheme is integral. -/
 instance isIntegral_graph [IsIntegral X] : IsIntegral (graph f) :=
-  have : Nonempty f.representative.domain :=
-    f.representative.dense_domain.nonempty.to_subtype
   inferInstance
 
 /-- The closed immersion `Γ_f → X × Y` has the kernel of `γ_f`. -/
@@ -387,7 +387,6 @@ theorem topologicalKrullDim_graph [Y.IsSeparated] {K : Type u} [Field K]
     [LocallyOfFiniteType sX] [LocallyOfFiniteType sY] :
     topologicalKrullDim (graph f) = topologicalKrullDim X := by
   have := LocallyOfFiniteType.isLocallyNoetherian sX
-  have : Nonempty f.toPartialMap.domain := f.dense_domain.nonempty.to_subtype
   rw [← topologicalKrullDim_graphClosure (f.toPartialMap.over sX sY)]
   exact IsHomeomorph.topologicalKrullDim_eq _
     (graphIsoGraphClosure f sX sY).hom.homeomorph.isHomeomorph

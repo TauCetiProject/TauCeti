@@ -42,7 +42,7 @@ theorem ae_mem_mconv_of_ae_mem {S T C : Set M} (hC : MeasurableSet C) (hST : S *
     apply (ae_prod_iff_ae_ae (hC.preimage measurable_mul)).2
     filter_upwards [hS] with x hx
     exact hT.mono fun y hy ↦ hST (Set.mul_mem_mul hx hy)
-  · rw [mconv, Measure.prod_eq_zero_of_not_sfinite hν, Measure.map_zero]
+  · rw [mconv_eq_zero_of_not_sfinite_right μ hν]
     simp
 
 variable {A : Type*} [AddMonoid A] [MeasurableSpace A] [MeasurableAdd₂ A]

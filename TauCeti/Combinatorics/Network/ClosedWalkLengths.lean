@@ -32,40 +32,19 @@ The empty closed walk is represented by the empty sum. -/
 theorem exists_cycle_lengths_sum {a : V} (p : ArrowWalk Q a a) :
     ∃ lengths : List ℕ, lengths.sum = p.length ∧
       ∀ n ∈ lengths, ∃ (b : V) (q : ArrowWalk Q b b), q.IsCycle ∧ q.length = n := by
-  suffices ∀ n, ∀ (a : V) (p : ArrowWalk Q a a), p.length = n →
-      ∃ lengths : List ℕ, lengths.sum = p.length ∧
-        ∀ k ∈ lengths, ∃ (b : V) (q : ArrowWalk Q b b), q.IsCycle ∧ q.length = k from
-    this p.length a p rfl
-  intro n
-  induction n using Nat.strong_induction_on with
-  | ind n ih =>
-    intro a p hn
-    classical
-    cases p with
-    | nil => exact ⟨[], by simp, by simp⟩
-    | @cons b c p e =>
-      -- The path constructor exposes its quiver instance; recover the explicit arrow family.
-      change Q b a at e
-      by_cases hp : IsPath (Q := Q) p
-      · exact ⟨[(cons (Q := Q) p e).length], by simp,
-          by simpa using ⟨a, cons (Q := Q) p e, hp.isCycle_cons e, rfl⟩⟩
-      -- Split the prefix so that the residual closed walk retains the final arrow.
-      obtain ⟨c, q, r, s, hr, heq⟩ := exists_eq_comp_comp_of_not_isPath (Q := Q) (p := p) hp
-      subst p
-      have hlen : ((q.comp s).cons e).length + r.length = n := by
-        simp only [length, Quiver.Path.length_cons, Quiver.Path.length_comp] at hn ⊢
-        omega
-      have hrn : r.length < n := by
-        simp only [length, Quiver.Path.length_cons, Quiver.Path.length_comp] at hn ⊢
-        omega
-      have hsn : ((q.comp s).cons e).length < n := by omega
-      obtain ⟨ls, hls, hcs⟩ := ih _ hrn c r rfl
-      obtain ⟨lt, hlt, hct⟩ := ih _ hsn a ((q.comp s).cons e) rfl
-      refine ⟨ls ++ lt, ?_, ?_⟩
-      · simp only [List.sum_append, hls, hlt, length, Quiver.Path.length_cons,
-          Quiver.Path.length_comp]
-        omega
-      · simpa only [List.mem_append, or_imp, forall_and] using And.intro hcs hct
+  induction p using closed_induction with
+  | nil a => exact ⟨[], by simp, by simp⟩
+  | cycle p e hp =>
+    exact ⟨[(p.cons e).length], by simp,
+      by simpa using ⟨_, p.cons e, hp.isCycle_cons e, rfl⟩⟩
+  | split q r s e _ ihr iht =>
+    obtain ⟨ls, hls, hcs⟩ := ihr
+    obtain ⟨lt, hlt, hct⟩ := iht
+    refine ⟨ls ++ lt, ?_, ?_⟩
+    · simp only [List.sum_append, hls, hlt, length, Quiver.Path.length_cons,
+        Quiver.Path.length_comp]
+      omega
+    · simpa only [List.mem_append, or_imp, forall_and] using And.intro hcs hct
 
 /-- A number dividing every directed cycle length divides every closed walk length. -/
 theorem dvd_length_of_dvd_cycle_lengths {a : V} (p : ArrowWalk Q a a) {d : ℕ}

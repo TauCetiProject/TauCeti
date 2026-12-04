@@ -128,7 +128,9 @@ function of a large deviation principle has a zero. -/
 theorem HasLDP.exists_eq_zero [l.NeBot] (h : HasLDP l ε μ I) (hI : IsGoodRateFunction I)
     (hμ : ∀ᶠ i in l, μ i univ = 1) : ∃ x, I x = 0 := by
   have hzero : ⨅ x ∈ (univ : Set X), I x = 0 := by simpa using h.iInf_eq_zero hμ
-  obtain ⟨x, -, hx⟩ := hI.exists_eq_biInf isClosed_univ (hzero ▸ ENNReal.zero_ne_top)
+  have hne : (univ : Set X).Nonempty := Set.ne_empty_iff_nonempty.1 fun he =>
+    ENNReal.zero_ne_top (by simpa only [he, iInf_emptyset] using hzero.symm)
+  obtain ⟨x, -, hx⟩ := hI.exists_eq_biInf isClosed_univ hne
   exact ⟨x, hx.trans hzero⟩
 
 /-- **The limit on continuity sets.** If the infima of the rate function over the interior and
