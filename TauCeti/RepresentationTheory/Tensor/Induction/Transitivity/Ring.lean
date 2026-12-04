@@ -25,8 +25,7 @@ The inner coefficients `TauCeti.smoothResSubgroupOf` of the transitivity isomorp
 the action of `V.subgroupOf U` through `U`, so the inner multiplication is the twisted
 multiplication of the `U`-algebra `A`. Over `R = ℤ` this supplies the coefficient normalization
 for transitivity of the Evens norm with coefficients in a discrete commutative ring of
-characteristic two. With trivial `𝔽₂` coefficients the corresponding statement is
-`TauCeti.smoothTensorInducedTrivialF2Iso_transitivity_hom`.
+characteristic two.
 
 ## References
 

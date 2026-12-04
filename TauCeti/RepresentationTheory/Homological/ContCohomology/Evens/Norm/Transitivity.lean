@@ -90,6 +90,10 @@ coefficients of the transitivity isomorphism. -/
 private noncomputable def innerMulHom :
     smoothTensorInducedSubgroupOf hVU t V.isOpen' (SmoothDiscreteTopRep.of ℤ V.toSubgroup A) ⟶
       SmoothDiscreteTopRep.of ℤ U.toSubgroup A :=
+  -- The restriction `smoothResSubgroupOf hVU (SmoothDiscreteTopRep.of ℤ V A)` is by definition
+  -- `SmoothDiscreteTopRep.of ℤ (V.subgroupOf U) A`: restricting along `V.subgroupOf U ≃ V` keeps
+  -- the carrier `A` and acts through `U`. So the twisted multiplication of the `U`-ring `A` has
+  -- this type.
   smoothTensorInducedMulHom.{0, u, 0} (V.toSubgroup.subgroupOf U.toSubgroup)
     (U.toSubgroup.subgroupOf_isOpen V.toSubgroup V.isOpen') A t
 
@@ -161,6 +165,8 @@ private theorem gradedCohomologyClass_eq_map {n : ℕ}
   -- The pair is the identity of `A`, the restriction along `V.subgroupOf U ≃ V`.
   let ψ : V.toSubgroup.subgroupOf U.toSubgroup →ₜ* V.toSubgroup :=
     ⟨Subgroup.subgroupOfEquivOfLe hVU, Subgroup.continuous_subgroupOfEquivOfLe hVU⟩
+  -- Restricting `ofDiscreteModule ℤ V A` along `ψ` is by definition the discrete module `A` of
+  -- `V.subgroupOf U` acting through `ψ`, so the identity is a morphism between them.
   let g : TopRep.res (ψ : _ →* V.toSubgroup) (ofDiscreteModule ℤ V.toSubgroup A) ⟶
       ofDiscreteModule ℤ (V.toSubgroup.subgroupOf U.toSubgroup) A := 𝟙 _
   rw [hx, ContinuousCohomology.map_congr_of_hom_apply
@@ -294,6 +300,8 @@ private theorem coeffMap_smoothTensorInducedDiagonalClass_smoothTensorInducedMul
     t (smoothResSubgroupOf hVU (SmoothDiscreteTopRep.of ℤ V.toSubgroup A)) hA hzr hzrinv hdzr hy
       hyinv (TopRep.gradedResolutionTopRepDifferential_apply _ _ |>.trans hdy) hyz
   refine (congrArg _ hc).trans ?_
+  -- The witnesses about `zr` are stated over `smoothResSubgroupOf`, whose underlying object is by
+  -- definition `ofDiscreteModule ℤ (V.subgroupOf U) A`, as the next lemma expects.
   exact (ConcreteCategory.congr_hom (ContinuousCohomology.coeffMap_def _ _) _).symm.trans
     (coeffMap_smoothTensorInducedMulHom_smoothTensorInducedDiagonalClass A hA hVU t z hz hzr
       hzrinv hdzr hzrz)
@@ -441,11 +449,6 @@ section TrivialF2
 
 attribute [local instance] TopRep.distribMulAction TopRep.smulCommClass
 
--- The trivial `𝔽₂` coefficients are smooth discrete, so the action on their carrier is continuous.
-local instance (K : Type u) [Group K] [TopologicalSpace K] [IsTopologicalGroup K] :
-    ContinuousSMul K (trivialF2 K).V :=
-  (isSmoothDiscrete_trivialF2 K).continuousSMul
-
 /-- The ring isomorphism between the carriers of the trivial `𝔽₂` objects of `H` and of `K`. -/
 private noncomputable def trivialF2RingHom (H K : Type u) [Monoid H] [Monoid K] :
     (trivialF2 H).V →+* (trivialF2 K).V :=
@@ -463,9 +466,7 @@ omit [IsTopologicalGroup G] in
 private theorem trivialF2RingHom_smul (U : OpenSubgroup G) (u : U.toSubgroup)
     (a : (trivialF2 G).V) :
     trivialF2RingHom G U.toSubgroup (u • a) = u • trivialF2RingHom G U.toSubgroup a := by
-  change trivialF2RingHom G U.toSubgroup ((trivialF2 G).ρ u a) =
-    (trivialF2 U.toSubgroup).ρ u (trivialF2RingHom G U.toSubgroup a)
-  rw [trivialF2_ρ_apply_apply, trivialF2_ρ_apply_apply]
+  simp only [Subgroup.smul_def, TopRep.distribMulAction_smul, trivialF2_ρ_apply_apply]
 
 /-- Over `U`, the identification of the coefficients `(trivialF2 G).V` with `trivialF2 U` is the
 change of coefficient ring along `trivialF2RingHom`, followed by the identification of
@@ -486,7 +487,9 @@ private theorem eqToHom_ofDiscreteModule_subgroup_trivialF2 (U : OpenSubgroup G)
       (ContinuousMonoidHom.id U.toSubgroup) (ContinuousMonoidHom.id U.toSubgroup) _ _ k)
   refine ContinuousCohomology.map_congr_of_hom_apply (ContinuousMonoidHom.ext fun _ ↦ rfl) _ _
     (fun a ↦ ?_) k
-  -- Both coefficient maps preserve the underlying element of `𝔽₂`.
+  -- Both coefficient maps preserve the underlying element of `𝔽₂`. The composite is applied
+  -- to `a` only up to the definitional equality `TopRep.res (id) X = X`, so `rw` and `simp`
+  -- cannot rewrite inside it; each step is matched by unification instead.
   apply (trivialF2Equiv U.toSubgroup).injective
   have hp := ofDiscreteModulePair_hom_apply ((ContinuousMonoidHom.id U.toSubgroup :
     U.toSubgroup →ₜ* U.toSubgroup) : U.toSubgroup →* U.toSubgroup)
@@ -530,7 +533,8 @@ private theorem map_comp_map_comp_eqToHom (hVU : V.toSubgroup ≤ U.toSubgroup) 
     _ _ _ n)
   refine ContinuousCohomology.map_congr_of_hom_apply (ContinuousMonoidHom.ext fun _ ↦ rfl) _ _
     (fun a ↦ ?_) n
-  -- All coefficient maps preserve the underlying element of `𝔽₂`.
+  -- All coefficient maps preserve the underlying element of `𝔽₂`. As above, the steps are
+  -- matched by unification, since the composite is only type-correct up to definitional unfolding.
   apply (trivialF2Equiv (V.toSubgroup.subgroupOf U.toSubgroup)).injective
   have hp (b : (trivialF2 G).V) := ofDiscreteModulePair_hom_apply
     ((ContinuousMonoidHom.id (V.toSubgroup.subgroupOf U.toSubgroup) :
