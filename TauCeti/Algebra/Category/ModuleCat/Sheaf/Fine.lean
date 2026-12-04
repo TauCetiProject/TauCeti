@@ -68,48 +68,34 @@ theorem smulEnd_hom_app_apply (r : R.obj.obj (op ⊤)) (W : Opens X) (m : M.val.
     (M.smulEnd r).hom.app (op W) m = R.obj.map (Opens.leTop W).op r • m :=
   (rfl)
 
-/-- Over an open `W`, `SheafOfModules.smulEnd M r` is the action of the restriction of `r` to `W`
-on the module of sections of `M` over `W`. -/
-private theorem smulEnd_hom_app (r : R.obj.obj (op ⊤)) (W : Opens X) :
-    (M.smulEnd r).hom.app (op W) =
-      ((M.val.obj (op W)).smul (R.obj.map (Opens.leTop W).op r)).asHom :=
-  rfl
-
 variable (M) in
-/-- Endomorphisms of the abelian sheaf underlying `M` are equal once they agree over every open. -/
+/-- Endomorphisms of the abelian sheaf underlying `M` are equal once they agree on every section. -/
 private theorem toSheaf_hom_ext {f g : (toSheaf R).obj M ⟶ (toSheaf R).obj M}
-    (h : ∀ W : Opens X, f.hom.app (op W) = g.hom.app (op W)) : f = g :=
-  Sheaf.hom_ext (NatTrans.ext (funext fun ⟨W⟩ ↦ h W))
+    (h : ∀ (W : Opens X) (m : M.val.obj (op W)), f.hom.app (op W) m = g.hom.app (op W) m) :
+    f = g :=
+  Sheaf.hom_ext (TopCat.Presheaf.ext fun W ↦ AddCommGrpCat.ext (h W))
 
-/-! In the proofs below, the closing `rfl` only identifies the sections of `(toSheaf R).obj M`
-over `W` with the abelian group underlying `M.val.obj (op W)`, which holds by definition of
-`SheafOfModules.toSheaf`. -/
+/-! In the proofs below, `simp` evaluates both sides on a section `m`; the closing `rfl` only
+identifies the sections of `(toSheaf R).obj M` over `W` with the abelian group underlying
+`M.val.obj (op W)`, which holds by definition of `SheafOfModules.toSheaf`. -/
 
 variable (M) in
 /-- Multiplication by `0` is the zero endomorphism. -/
 @[simp]
-theorem smulEnd_zero : M.smulEnd 0 = 0 := by
-  refine toSheaf_hom_ext M fun W ↦ ?_
-  rw [smulEnd_hom_app, map_zero, map_zero, End.zero_asHom, ← InducedCategory.homAddEquiv_apply,
-    map_zero, NatTrans.app_zero]
-  rfl
+theorem smulEnd_zero : M.smulEnd 0 = 0 :=
+  toSheaf_hom_ext M fun W m ↦ by simp; rfl
 
 variable (M) in
 /-- Multiplication by `1` is the identity. -/
 @[simp]
-theorem smulEnd_one : M.smulEnd 1 = 𝟙 _ := by
-  refine toSheaf_hom_ext M fun W ↦ ?_
-  rw [smulEnd_hom_app, map_one, map_one, End.one_asHom, TopCat.Sheaf.id_app]
-  rfl
+theorem smulEnd_one : M.smulEnd 1 = 𝟙 _ :=
+  toSheaf_hom_ext M fun W m ↦ by simp; rfl
 
 /-- Multiplication by a sum is the sum of the multiplications. -/
 @[simp]
 theorem smulEnd_add (r s : R.obj.obj (op ⊤)) :
-    M.smulEnd (r + s) = M.smulEnd r + M.smulEnd s := by
-  refine toSheaf_hom_ext M fun W ↦ ?_
-  rw [Sheaf.Hom.add_app, smulEnd_hom_app, smulEnd_hom_app, smulEnd_hom_app, map_add, map_add,
-    End.add_asHom]
-  rfl
+    M.smulEnd (r + s) = M.smulEnd r + M.smulEnd s :=
+  toSheaf_hom_ext M fun W m ↦ by simp [add_smul]; rfl
 
 /-- Multiplication by a finite sum is the sum of the multiplications. -/
 @[simp]
@@ -124,11 +110,8 @@ theorem smulEnd_sum {ι : Type*} (s : Finset ι) (ρ : ι → R.obj.obj (op ⊤)
 acting first. -/
 @[simp]
 theorem smulEnd_mul (r s : R.obj.obj (op ⊤)) :
-    M.smulEnd (r * s) = M.smulEnd s ≫ M.smulEnd r := by
-  refine toSheaf_hom_ext M fun W ↦ ?_
-  rw [TopCat.Sheaf.comp_app, smulEnd_hom_app, smulEnd_hom_app, smulEnd_hom_app, map_mul, map_mul,
-    End.mul_asHom]
-  rfl
+    M.smulEnd (r * s) = M.smulEnd s ≫ M.smulEnd r :=
+  toSheaf_hom_ext M fun W m ↦ by simp [mul_smul]; rfl
 
 /-- Multiplication by a global section over `W` only depends on the restriction of the section
 to any open `V` containing `W`. -/
@@ -161,8 +144,9 @@ theorem isPartitionOfUnity_smulEnd {ι : Type*} {U V : ι → Opens X} (ρ : ι 
       rw [map_sum, hsum, map_one]
     have happ : ∑ i ∈ s, (M.smulEnd (ρ i)).hom.app (op W) =
         (M.smulEnd (∑ i ∈ s, ρ i)).hom.app (op W) := by
-      rw [smulEnd_sum, ← InducedCategory.homAddEquiv_apply, map_sum]
-      simp
+      rw [smulEnd_sum]
+      exact (map_sum (AddMonoidHom.mk' (fun f : (toSheaf R).obj M ⟶ _ ↦ f.hom.app (op W))
+        fun f g ↦ Sheaf.Hom.add_app f g _) (fun i ↦ M.smulEnd (ρ i)) s).symm
     rw [happ, smulEnd_hom_app_eq_of_map_eq hW hN, smulEnd_one, TopCat.Sheaf.id_app]
 
 end SheafOfModules
