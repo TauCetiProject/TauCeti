@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.Padics.Distribution.Dilation
 public import TauCeti.NumberTheory.Padics.Distribution.Residue
 public import TauCeti.NumberTheory.Padics.Measure.PhiPsi
+import TauCeti.Data.ZMod.MulCastHom
 import TauCeti.NumberTheory.Padics.PadicIntegers
 
 /-!
@@ -86,14 +87,6 @@ variable {h : ℕ} {E : Type*} [NormedAddCommGroup E] [Module ℤ_[p] E] [IsBoun
   [IsUltrametricDist E] [CompleteSpace E]
   (S : Type*) [Semiring S] [Module S E] [ContinuousConstSMul S E] [SMulCommClass ℤ_[p] S E]
 
-/-- The class `p a` of level `h + 1` of a class `a` of level `h` has natural representative
-`p a.val`. -/
-private theorem val_natCast_mul_val (a : ZMod (p ^ h)) :
-    ((p * a.val : ℕ) : ZMod (p ^ (h + 1))).val = p * a.val := by
-  rw [ZMod.val_natCast, Nat.mod_eq_of_lt]
-  rw [pow_succ']
-  exact Nat.mul_lt_mul_of_pos_left (ZMod.val_lt a) hp.out.pos
-
 /-- The coefficient vector of `x ↦ f (x / p)` on `pℤ_p`, extended by zero, for `f` analytic on the
 discs of level `h`. The map `x ↦ p x` carries the disc of `a` of level `h` onto the disc of the
 class `b` of level `h + 1` with `b.val = p a.val`, with the same disc coordinate, so the
@@ -113,7 +106,7 @@ theorem compDivP_apply (c : AnalyticStage p h E) (b : ZMod (p ^ (h + 1))) (j : �
 of `a`. -/
 theorem compDivP_apply_natCast_mul_val (c : AnalyticStage p h E) (a : ZMod (p ^ h)) (j : ℕ) :
     compDivP S c (((p * a.val : ℕ) : ZMod (p ^ (h + 1))), j) = c (a, j) := by
-  rw [compDivP_apply, val_natCast_mul_val, ite_eq_left (dvd_mul_right p _),
+  rw [compDivP_apply, ZMod.val_natCast_mul_val (pow_succ p h), ite_eq_left (dvd_mul_right p _),
     Nat.mul_div_cancel_left _ hp.out.pos, ZMod.natCast_zmod_val]
 
 /-- `compDivP` does not increase norms. -/
@@ -133,7 +126,7 @@ theorem eval_compDivP_mul (c : AnalyticStage p h E) (x : ℤ_[p]) :
   obtain ⟨⟨a, w⟩, rfl⟩ := (PadicInt.discHomeomorph p h).surjective x
   have hx : (p : ℤ_[p]) * ((a.val : ℤ_[p]) + (p : ℤ_[p]) ^ h * w) =
       (((p * a.val : ℕ) : ZMod (p ^ (h + 1))).val : ℤ_[p]) + (p : ℤ_[p]) ^ (h + 1) * w := by
-    rw [val_natCast_mul_val]
+    rw [ZMod.val_natCast_mul_val (pow_succ p h)]
     push_cast
     ring
   rw [PadicInt.discHomeomorph_apply, hx, eval_natCast_val_add_mul, eval_natCast_val_add_mul]
@@ -193,7 +186,8 @@ theorem compMulLeft_compDivP (c : AnalyticStage p h E) :
   have hy : (PadicInt.discHomeomorph p (h + 1)).symm ((p : ℤ_[p]) * (b.val : ℤ_[p])) =
       (((p * (b.val : ZMod (p ^ h)).val : ℕ) : ZMod (p ^ (h + 1))),
         ((b.val / p ^ h : ℕ) : ℤ_[p])) := by
-    rw [← PadicInt.discHomeomorph_symm_natCast_val_add_mul (h + 1), val_natCast_mul_val]
+    rw [← PadicInt.discHomeomorph_symm_natCast_val_add_mul (h + 1),
+      ZMod.val_natCast_mul_val (pow_succ p h)]
     congr 1
     rw [PadicInt.natCast_eq_natCast_val_add_mul h b.val]
     push_cast
