@@ -40,4 +40,11 @@ theorem finrank_simplexTangent :
   rw [simplexTangent, Submodule.comap_equiv_eq_map_symm, LinearEquiv.finrank_map_eq,
     finrank_singleParityCheckCode]
 
+variable {ι} in
+/-- With at least three coordinates, the simplex tangent hyperplane has dimension at least two. -/
+theorem two_le_finrank_simplexTangent (h : 3 ≤ Fintype.card ι) :
+    2 ≤ finrank ℝ (simplexTangent ι) := by
+  rw [finrank_simplexTangent]
+  omega
+
 end TauCeti
