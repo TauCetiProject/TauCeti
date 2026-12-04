@@ -70,16 +70,12 @@ theorem exists_isLastExit (c : ArrowWalk Q s t) {x : V} (hx : x ∈ c.vertices)
   exact ⟨y, e, before, after, hc.trans (congrArg (comp before) hr),
     fun h ↦ hafter (List.mem_of_mem_dropLast h)⟩
 
-/-- Two last exits from the same vertex have the same target and arrow.
-No hypothesis excluding repeated arrows is needed. -/
-theorem IsLastExit.eq {c : ArrowWalk Q s t} {z : V} {e : Q x y} {f : Q x z}
-    (he : c.IsLastExit e) (hf : c.IsLastExit f) :
-    (⟨y, e⟩ : Σ w, Q x w) = ⟨z, f⟩ := by
-  classical
-  -- Filtering by source retains the chosen exit as its final arrow, even at the endpoint.
-  have hlast {y : V} {e : Q x y} (h : c.IsLastExit e) :
+/-- An arrow is a last exit exactly when it is the last traversed arrow with its source. -/
+theorem isLastExit_iff_getLast?_filter [DecidableEq V] (c : ArrowWalk Q s t) (e : Q x y) :
+    c.IsLastExit e ↔
       (c.arrows.filter fun a ↦ decide (a.1 = x)).getLast? = some ⟨x, y, e⟩ := by
-    obtain ⟨before, after, hc, hafter⟩ := h
+  constructor
+  · rintro ⟨before, after, hc, hafter⟩
     have hfilter : (after.arrows.filter fun a ↦ decide (a.1 = x)) = [] := by
       apply List.filter_eq_nil_iff.mpr
       rintro ⟨u, v, a⟩ ha
@@ -91,7 +87,37 @@ theorem IsLastExit.eq {c : ArrowWalk Q s t} {z : V} {e : Q x y} {f : Q x z}
       rw [hq, dropLast_vertices_comp]
       exact List.mem_append_right _ (start_mem_dropLast_vertices (by simp))
     simp [hc, hfilter]
-  exact eq_of_heq (Sigma.mk.inj_iff.mp (Option.some.inj ((hlast he).symm.trans (hlast hf)))).2
+  · intro h
+    induction c with
+    | nil => simp at h
+    | @cons z w p a ih =>
+      -- The path recursor exposes the current arrow through its local quiver instance.
+      change Q z w at a
+      by_cases hzx : z = x
+      · subst z
+        have hae : (⟨x, w, a⟩ : Σ u v, Q u v) = ⟨x, y, e⟩ := by
+          simpa using h
+        have hae' := eq_of_heq (Sigma.mk.inj_iff.mp hae).2
+        obtain ⟨rfl, hae'⟩ := Sigma.mk.inj_iff.mp hae'
+        obtain rfl := eq_of_heq hae'
+        exact ⟨p, nil _, by simp, by simp⟩
+      · have hp : ((arrows p).filter fun a ↦ decide (a.1 = x)).getLast? = some ⟨x, y, e⟩ := by
+          simpa [hzx] using h
+        obtain ⟨before, after, hp, ha⟩ := ih hp
+        refine ⟨before, after.cons a, ?_, ?_⟩
+        · simp only [hp, Quiver.Path.comp_cons]
+        · simpa [vertices_cons] using
+            (fun hx ↦ ha (mem_dropLast_vertices_of_ne hx (Ne.symm hzx)) : x ∉ after.vertices)
+
+/-- Two last exits from the same vertex have the same target and arrow.
+No hypothesis excluding repeated arrows is needed. -/
+theorem IsLastExit.eq {c : ArrowWalk Q s t} {z : V} {e : Q x y} {f : Q x z}
+    (he : c.IsLastExit e) (hf : c.IsLastExit f) :
+    (⟨y, e⟩ : Σ w, Q x w) = ⟨z, f⟩ := by
+  classical
+  have he' := (isLastExit_iff_getLast?_filter c e).mp he
+  have hf' := (isLastExit_iff_getLast?_filter c f).mp hf
+  exact eq_of_heq (Sigma.mk.inj_iff.mp (Option.some.inj (he'.symm.trans hf'))).2
 
 /-- Read backwards, the last visit to the target of a last exit precedes the last
 visit to its source, provided the source is not the walk's endpoint. -/
@@ -110,7 +136,7 @@ private theorem IsLastExit.idxOf_reverse_vertices_lt [DecidableEq V]
 
 /-- Fix the endpoint and send every other vertex along its last exit from a walk.
 The resulting parent function is an arborescence converging to the endpoint. -/
-theorem isArborescence_of_last_exits (c : ArrowWalk Q s t) {p : V → V} (hp : p t = t)
+theorem isArborescence_of_isLastExit (c : ArrowWalk Q s t) {p : V → V} (hp : p t = t)
     (hlast : ∀ x, x ≠ t → ∃ e : Q x (p x), c.IsLastExit e) :
     TauCeti.IsArborescence t p := by
   classical
@@ -126,7 +152,7 @@ theorem isArborescence_of_last_exits (c : ArrowWalk Q s t) {p : V → V} (hp : p
 
 /-- If a walk visits every nonterminal vertex, its last exits determine a unique
 parent function forming an arborescence toward its endpoint. -/
-theorem existsUnique_isArborescence_last_exits (c : ArrowWalk Q s t)
+theorem existsUnique_isArborescence_and_isLastExit (c : ArrowWalk Q s t)
     (hvisit : ∀ x, x ≠ t → x ∈ c.vertices) :
     ∃! p : V → V, TauCeti.IsArborescence t p ∧
       ∀ x, x ≠ t → ∃ e : Q x (p x), c.IsLastExit e := by
@@ -140,7 +166,7 @@ theorem existsUnique_isArborescence_last_exits (c : ArrowWalk Q s t)
     dsimp only [p]
     rw [dite_eq_right hxt]
     exact ⟨edge ⟨x, hxt⟩, hedge ⟨x, hxt⟩⟩
-  refine ⟨p, ⟨c.isArborescence_of_last_exits hp hlast, hlast⟩, ?_⟩
+  refine ⟨p, ⟨c.isArborescence_of_isLastExit hp hlast, hlast⟩, ?_⟩
   intro q hq
   funext x
   by_cases hxt : x = t
@@ -152,23 +178,23 @@ theorem existsUnique_isArborescence_last_exits (c : ArrowWalk Q s t)
 
 /-- The last exits of an Eulerian circuit determine a unique arborescence toward
 its initial vertex whenever every other vertex has an outgoing arrow. -/
-theorem IsEulerianCircuit.existsUnique_isArborescence_last_exits
+theorem IsEulerianCircuit.existsUnique_isArborescence_and_isLastExit
     {c : ArrowWalk Q s s} (hc : c.IsEulerianCircuit)
     (hout : ∀ x, x ≠ s → ∃ y, Nonempty (Q x y)) :
     ∃! p : V → V, TauCeti.IsArborescence s p ∧
       ∀ x, x ≠ s → ∃ e : Q x (p x), c.IsLastExit e := by
-  apply c.existsUnique_isArborescence_last_exits
+  apply c.existsUnique_isArborescence_and_isLastExit
   intro x hxs
   obtain ⟨y, ⟨e⟩⟩ := hout x hxs
   exact c.source_mem_vertices_of_mem_arrows (hc.mem_arrows ⟨x, y, e⟩)
 
 /-- In a finite arrow family of positive out-degrees, the last exits of any Eulerian
 circuit form the unique parent arborescence specified by those exits. -/
-theorem IsEulerianCircuit.existsUnique_isArborescence_last_exits_of_outDegree_pos
+theorem IsEulerianCircuit.existsUnique_isArborescence_and_isLastExit_of_outDegree_pos
     [Fintype V] [∀ x y, Fintype (Q x y)] {c : ArrowWalk Q s s}
     (hc : c.IsEulerianCircuit) (hout : ∀ x, 0 < outDegree Q x) :
     ∃! p : V → V, TauCeti.IsArborescence s p ∧
       ∀ x, x ≠ s → ∃ e : Q x (p x), c.IsLastExit e :=
-  hc.existsUnique_isArborescence_last_exits fun x _ ↦ (outDegree_pos_iff Q x).1 (hout x)
+  hc.existsUnique_isArborescence_and_isLastExit fun x _ ↦ (outDegree_pos_iff Q x).1 (hout x)
 
 end TauCeti.ArrowWalk
