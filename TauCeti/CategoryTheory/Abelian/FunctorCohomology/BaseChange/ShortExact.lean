@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Algebra.Homology.Ext.Basic
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.BaseChange
 
 /-!
@@ -51,9 +52,11 @@ variable {C : Type u} [Category.{v} C] [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
 theorem bijective_extBaseChange_of_isZero {R : Type w} [CommRing R] {N : C ⥤ AddCommGrpCat.{w}}
     (hN : IsZero N) (M : Type w) [AddCommGroup M] [Module R M] (Φ : C ⥤ ModuleCat.{w} R) (n : ℕ) :
     Function.Bijective (extBaseChange.{t} M N Φ n) := by
-  have := ExtWithAction.subsingleton_of_isZero (moduleScalarAction Φ) hN n
-  have := ExtWithAction.subsingleton_of_isZero
-    (moduleScalarAction (Φ ⋙ tensorLeft (ModuleCat.of R M))) hN n
+  have : Subsingleton (ExtWithAction (moduleScalarAction Φ) N n) :=
+    TauCeti.subsingleton_ext_of_isZero_left.{t} hN _ n
+  have : Subsingleton
+      (ExtWithAction (moduleScalarAction (Φ ⋙ tensorLeft (ModuleCat.of R M))) N n) :=
+    TauCeti.subsingleton_ext_of_isZero_left.{t} hN _ n
   exact ⟨Function.injective_of_subsingleton _, fun y ↦ ⟨0, Subsingleton.elim _ y⟩⟩
 
 /-- Any zero functor has flat base change. -/

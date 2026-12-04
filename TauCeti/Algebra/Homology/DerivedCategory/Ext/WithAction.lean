@@ -34,9 +34,8 @@ where `P` runs through the free abelian sheaves `ℤ_U` on opens `U` and a short
 
 ## Main statements
 
-- `TauCeti.Abelian.ExtWithAction.subsingleton_of_isZero`,
-  `TauCeti.Abelian.ExtWithAction.precompLinearMap_mk₀_injective_of_epi`: basic vanishing and
-  degree-`0` epimorphism injectivity for `ExtWithAction`.
+- `TauCeti.Abelian.ExtWithAction.precompLinearMap_mk₀_injective_of_epi`: degree-`0` epimorphism
+  injectivity for `ExtWithAction`.
 - `TauCeti.Abelian.ExtWithAction.bijective_of_shortExact_right`,
   `TauCeti.Abelian.ExtWithAction.bijective_of_shortExact_mid`,
   `TauCeti.Abelian.ExtWithAction.bijective_of_shortExact_left`: two-out-of-three on short exact
@@ -128,15 +127,6 @@ lemma toExt_precompLinearEquiv_symm {P P' : C} (e : P ≅ P') (n : ℕ) (x : Ext
     toExt ρ ((precompLinearEquiv ρ e n).symm x) =
       (mk₀ e.inv).comp (toExt ρ x) (zero_add n) :=
   (rfl)
-
-/-- `ExtWithAction ρ P n` is a subsingleton when `P` is a zero object. -/
-lemma subsingleton_of_isZero {P : C} (hP : IsZero P) (n : ℕ) :
-    Subsingleton (ExtWithAction ρ P n) := by
-  have hzero : (mk₀ (𝟙 P) : Ext P P 0) = 0 := by rw [hP.eq_zero_of_src (𝟙 P), mk₀_zero]
-  refine ⟨fun x y ↦ (toExt ρ).injective ?_⟩
-  have h0 (z : ExtWithAction ρ P n) : toExt ρ z = 0 := by
-    rw [← mk₀_id_comp (toExt ρ z), hzero, Ext.zero_comp]
-  rw [h0 x, h0 y]
 
 /-- Precomposition on `ExtWithAction` in degree `0` with an epimorphism is injective. -/
 lemma precompLinearMap_mk₀_injective_of_epi {P P' : C} (g : P ⟶ P') [Epi g] :
@@ -323,21 +313,21 @@ lemma bijective_of_shortExact_mid {S : ShortComplex C} (hS : S.ShortExact)
   have := hS.epi_g
   cases n with
   | zero =>
-    have hf₀ := Module.Flat.lTensor_preserves_injective_linearMap (M := M) _
-      (precompLinearMap_mk₀_injective_of_epi ρ S.g)
-    have hg₀ := precompLinearMap_mk₀_injective_of_epi σ S.g
     exact AddMonoidHom.bijective_of_surjective_of_bijective_of_bijective_of_injective
       (f₁ := (0 : PUnit.{1} →+ M ⊗[A] ExtWithAction ρ S.X₃ 0))
       (g₁ := (0 : PUnit.{1} →+ ExtWithAction σ S.X₃ 0))
       (i₁ := AddMonoidHom.id PUnit.{1})
       (hc₁ := by ext; simp) (hc₂ := (hφ (mk₀ S.g) (zero_add 0)).symm)
       (hc₃ := (hφ (mk₀ S.f) (zero_add 0)).symm) (hc₄ := (hφ hS.extClass (add_comm 1 0)).symm)
-      (hf₁ := fun x ↦ ⟨fun h ↦ ⟨PUnit.unit, (hf₀ (by simpa using h)).symm⟩,
-        fun ⟨_, h⟩ ↦ by simp [← h]⟩)
+      (hf₁ := (LinearMap.exact_zero_iff_injective (R := A) PUnit.{1}
+        ((precompLinearMap ρ (mk₀ S.g) (zero_add 0)).lTensor M)).mpr
+        (Module.Flat.lTensor_preserves_injective_linearMap _
+          (precompLinearMap_mk₀_injective_of_epi ρ S.g)))
       (hf₂ := Module.Flat.lTensor_exact M (exact_precompLinearMap_mk₀_g_f ρ hS 0))
       (hf₃ := Module.Flat.lTensor_exact M (exact_precompLinearMap_mk₀_f_extClass ρ hS 0))
-      (hg₁ := fun x ↦ ⟨fun h ↦ ⟨PUnit.unit, (hg₀ (by simpa using h)).symm⟩,
-        fun ⟨_, h⟩ ↦ by simp [← h]⟩)
+      (hg₁ := (LinearMap.exact_zero_iff_injective (R := ℤ) PUnit.{1}
+        (precompLinearMap σ (mk₀ S.g) (zero_add 0)).toAddMonoidHom.toIntLinearMap).mpr
+        (precompLinearMap_mk₀_injective_of_epi σ S.g))
       (hg₂ := exact_precompLinearMap_mk₀_g_f σ hS 0)
       (hg₃ := exact_precompLinearMap_mk₀_f_extClass σ hS 0)
       (hi₁ := Function.surjective_id) (hi₂ := h₃ 0) (hi₄ := h₁ 0) (hi₅ := (h₃ 1).injective)
