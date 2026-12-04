@@ -26,7 +26,7 @@ kernel
 is continuous and absolutely integrable over `t ∈ ℝ` (being
 `O((min |c| |c - 1|)² + t²)⁻¹`), and at every non-pole height decomposes by partial fractions as
 `x * perronIntegrand x (c - 1) t - perronIntegrand x c t`. For `0 ≤ x` and `c > 1`, shifting `c` by
-`1` to the Mellin inversion integral `TauCeti.integral_cpow_div_mul_add_one` yields
+`1` and applying order one of `TauCeti.integral_cpow_div_ascPochhammer` yields
 
 `((2 * π : ℝ) : ℂ)⁻¹ * ∫ t : ℝ, perronRieszKernel x c t = if 1 ≤ x then x - 1 else 0`.
 
@@ -70,8 +70,8 @@ inversion formula for the first Riesz sum:
 * E. C. Titchmarsh, *The Theory of the Riemann Zeta-Function*, §3.12 and §9.
 * Alex Kontorovich, Terence Tao et al., *Prime Number Theorem and more*,
   `PrimeNumberTheoremAnd/PerronFormula.lean` (`Perron.formulaLtOne`, `Perron.formulaGtOne`) as
-  the cutoff precedent; `TauCeti.integral_cpow_div_mul_add_one` proves the first-order Mellin
-  cutoff directly via Mellin inversion rather than contour shifts.
+  the cutoff precedent; order one of `TauCeti.integral_cpow_div_ascPochhammer` gives the
+  first-order cutoff directly via Mellin inversion rather than contour shifts.
 -/
 
 public section
@@ -241,7 +241,9 @@ theorem inv_mul_integral_perronRieszKernel {x c : ℝ} (hx : 0 ≤ x) (hc : 1 < 
         (x : ℂ) * ((x : ℂ) ^ (((c - 1 : ℝ) : ℂ) + t * I) /
           ((((c - 1 : ℝ) : ℂ) + t * I) * ((((c - 1 : ℝ) : ℂ) + t * I) + 1))) :=
       funext fun t ↦ perronRieszKernel_eq_mul_shifted x c t
-    have hint := integral_cpow_div_mul_add_one (sub_pos.mpr hc) hxpos
+    have hint := integral_cpow_div_ascPochhammer 1 le_rfl (sub_pos.mpr hc) hxpos.le
+    simp only [ite_eq_right hxpos.ne', ascPochhammer_succ_eval, ascPochhammer_one,
+      Polynomial.eval_X, Nat.cast_one, pow_one, Nat.factorial_one, div_one] at hint
     rw [hshift, integral_const_mul, hint]
     have hπ : ((2 * π : ℝ) : ℂ) ≠ 0 := by exact_mod_cast mul_ne_zero two_ne_zero Real.pi_ne_zero
     have hcancel : ((2 * π : ℝ) : ℂ)⁻¹ * (x : ℂ) *

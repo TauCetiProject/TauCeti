@@ -422,7 +422,7 @@ theorem chartTermExtend_chartAt (ν : InhomogeneousTerm jQ JQ) (x : Q) (y : M) {
   have hψ : ⇑((chartAt H y).extendTrans I (Homeomorph.refl E)) = extChartAt I y :=
     (chartAt H y).coe_extendTrans_refl I
   have hψs : ⇑((chartAt H y).extendTrans I (Homeomorph.refl E)).symm = (extChartAt I y).symm :=
-    (chartAt H y).coe_symm_extendTrans_refl I
+    (chartAt H y).coe_extendTrans_refl_symm I
   simp only [chartTermExtend_apply, ContinuousLinearMap.inCoordinates,
     ContinuousLinearMap.comp_apply]
   rw [TangentBundle.continuousLinearMapAt_trivializationAt hy,
