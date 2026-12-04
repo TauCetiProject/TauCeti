@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Basic
 public import TauCeti.CategoryTheory.Subfunctor.RelativeFree
+import TauCeti.CategoryTheory.Subfunctor.Representable
 
 /-!
 # Excision and triple Ext-equivalence for relative free abelian functors
@@ -17,11 +18,15 @@ sequence of triples `0 ⟶ ℤ[V'] / ℤ[u⁻¹ U] ⟶ ℤ[V] / ℤ[U] ⟶ ℤ[V
 for `Extⁿ(-, F)`:
 
 * `CategoryTheory.Subfunctor.isExtEquivFor_relativeFreeMap_of_le`: if `U' ≤ U` are subfunctors of
-  `V` and `ℤ[U'] ⟶ ℤ[U]` is an Ext-equivalence for `F`, then `ℤ[V] / ℤ[U'] ⟶ ℤ[V] / ℤ[U]` is an
-  Ext-equivalence for `F`.
+  `V` and `ℤ[U'] ⟶ ℤ[U]` (whiskered from `Subfunctor.homOfLe h_le`) is an Ext-equivalence for `F`,
+  then `ℤ[V] / ℤ[U'] ⟶ ℤ[V] / ℤ[U]` is an Ext-equivalence for `F`.
 * `CategoryTheory.Subfunctor.isExtEquivFor_relativeFreeMap_excision`: if `ℤ[range u ⊔ U] ⟶ ℤ[V]`
   is an Ext-equivalence for `F`, then `ℤ[V'] / ℤ[u⁻¹ U] ⟶ ℤ[V] / ℤ[U]` is an Ext-equivalence for
   `F`.
+
+Both theorems take the sharp `IsExtEquivFor` hypothesis directly; once §2.4(b) (`IsDenseFor`
+implies `IsExtEquivFor` for arbitrary functors, which depends on §2.3 Čech descent) is formalized,
+density hypotheses compose directly with both results.
 
 ## Provenance
 
@@ -47,15 +52,32 @@ variable {C : Type u} [Category.{v} C]
 theorem Subfunctor.isExtEquivFor_relativeFreeMap_of_le [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
     {F : C ⥤ AddCommGrpCat.{w}} {V : C ⥤ Type w} {U' U : Subfunctor V} (h_le : U' ≤ U)
     (h_eq : IsExtEquivFor.{t} F
-      (Functor.whiskerRight (U'.preimage U.ι).ι AddCommGrpCat.free)) :
+      (Functor.whiskerRight (Subfunctor.homOfLe h_le) AddCommGrpCat.free)) :
     IsExtEquivFor.{t} F (Subfunctor.relativeFreeMap (U' := U') (U := U) (𝟙 V)
       (by rw [Subfunctor.preimage_id]; exact h_le)) := by
+  have h_pre : IsExtEquivFor.{t} F
+      (Functor.whiskerRight (U'.preimage U.ι).ι AddCommGrpCat.free) := by
+    have : Mono (Subfunctor.homOfLe h_le) := mono_of_mono_fac (Subfunctor.homOfLe_ι h_le)
+    have hrange : Subfunctor.range (Subfunctor.homOfLe h_le) = U'.preimage U.ι := by
+      apply le_antisymm
+      · rw [← Subfunctor.image_le_iff, ← Subfunctor.range_comp, Subfunctor.homOfLe_ι,
+          Subfunctor.range_ι]
+      · rintro c ⟨x, hx⟩ hx'
+        exact ⟨⟨x, hx'⟩, Subtype.ext rfl⟩
+    let e := Subfunctor.isoOfRangeEq (Subfunctor.homOfLe h_le) hrange
+    have hcomp : Functor.whiskerRight e.hom AddCommGrpCat.free ≫
+        Functor.whiskerRight (U'.preimage U.ι).ι AddCommGrpCat.free =
+        Functor.whiskerRight (Subfunctor.homOfLe h_le) AddCommGrpCat.free := by
+      rw [← Functor.whiskerRight_comp, Subfunctor.isoOfRangeEq_hom_ι]
+    exact ((isExtEquivFor_of_isIso (F := F)
+      (Functor.whiskerRight e.hom AddCommGrpCat.free)).comp_iff_right _).mp (hcomp.symm ▸ h_eq)
   have hS := Subfunctor.shortExact_mk_relativeFreeMap U.ι U'
-  have h₁ := (isExtEquivFor_iff_of_shortExact (U'.preimage U.ι).shortExact_free).mp h_eq
+  have h₁ := (isExtEquivFor_iff_of_shortExact (U'.preimage U.ι).shortExact_free).mp h_pre
   have hU : Subfunctor.range U.ι ⊔ U' = U := by rw [Subfunctor.range_ι, sup_eq_left]; exact h_le
+  clear h_eq
   revert h_le
   rw [← hU]
-  exact fun _ ↦ isExtEquivFor_g_of_shortExact hS h₁
+  exact fun _ ↦ (isExtEquivFor_g_iff_of_shortExact hS).mpr h₁
 
 /-- **Excision** for relative free abelian functors: if `u : V' ⟶ V` is a monomorphism and
 `ℤ[range u ⊔ U] ⟶ ℤ[V]` is an Ext-equivalence for `F`, then `ℤ[V'] / ℤ[u⁻¹ U] ⟶ ℤ[V] / ℤ[U]`
