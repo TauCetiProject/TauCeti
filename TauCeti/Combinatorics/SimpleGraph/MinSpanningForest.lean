@@ -42,15 +42,19 @@ spanning forest. Conversely a minimum spanning forest satisfies both when the we
 ordered and addition of weights is strictly monotone, so that for weights in a linearly ordered
 cancellative commutative monoid each criterion characterizes the minimum spanning forests.
 
-All of these rest on exchanging one edge of a minimum spanning forest for another
+The cut and cycle properties rest on exchanging one edge of a minimum spanning forest for another
 (`SimpleGraph.IsSpanningForest.exists_cut_exchange`,
 `SimpleGraph.IsSpanningForest.exists_cycle_exchange`) and on the change of weight under such an
-exchange. Strict monotonicity of addition cannot be dropped from the statements about every minimum
-spanning forest: with weights in `WithTop ℕ`, take a triangle with weights `1, 2, 3` and a pendant
-edge of weight `⊤`. Every spanning tree has weight `⊤`, so all three are minimum, and the one
-through the edges of weights `2` and `3` omits the strictly lightest edge leaving one of its ends.
-The same tree fails the cycle criterion: the omitted edge of weight `1` is lighter than both edges
-of its forest path.
+exchange. The optimality criteria rest instead on the exchange criterion for an edge on a forest
+path (`SimpleGraph.isSpanningForest_exchange_iff`) and, for sufficiency, on the symmetric exchange
+between two spanning forests (`SimpleGraph.IsSpanningForest.exists_symm_exchange`).
+
+Strict monotonicity of addition cannot be dropped from the statements about every minimum spanning
+forest: with weights in `WithTop ℕ`, take a triangle with weights `1, 2, 3` and a pendant edge of
+weight `⊤`. Every spanning tree has weight `⊤`, so all three are minimum, and the one through the
+edges of weights `2` and `3` omits the strictly lightest edge leaving one of its ends. The same tree
+fails the cycle criterion: the omitted edge of weight `1` is lighter than both edges of its forest
+path.
 
 ## Main definitions
 
