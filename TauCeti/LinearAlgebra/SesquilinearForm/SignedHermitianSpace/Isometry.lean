@@ -366,13 +366,6 @@ section Standard
 
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {σ : K →+* K}
 
-/-- The value of a signed hermitian form on two scaled vectors:
-`h(c x, d y) = σ c * (d * h(x, y))`. -/
-theorem form_smul_smul {ε : ℤˣ} (H : SignedHermitianSpace K V σ ε) (c d : K) (x y : V) :
-    H.form (c • x) (d • y) = σ c * (d * H.form x y) := by
-  simp only [map_smulₛₗ, LinearMap.smul_apply, smul_eq_mul, RingHom.id_apply]
-  ring
-
 variable (H : SignedHermitianSpace K V σ 1) [RingHomInvPair σ σ] {n : Type*} [Fintype n]
   [DecidableEq n]
 

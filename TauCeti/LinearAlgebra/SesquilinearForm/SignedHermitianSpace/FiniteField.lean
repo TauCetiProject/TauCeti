@@ -6,14 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Orthogonal.Basis
-import TauCeti.FieldTheory.Finite.QuadraticExtension
+import TauCeti.FieldTheory.Finite.InvolutionNorm
+import TauCeti.FieldTheory.Galois.Basic
 
 /-!
 # Hermitian spaces over finite fields
 
 For a quadratic extension of finite fields `E/F` with its nontrivial automorphism `σ`, every
-element fixed by `σ` is a norm `σ z * z`
-(`Algebra.IsQuadraticExtension.exists_apply_mul_eq_of_finite`). Over a field whose involution is
+element fixed by `σ` is a norm `σ z * z` (`TauCeti.FiniteField.exists_apply_mul_self_eq`, as `σ` is
+an involution by `Algebra.IsQuadraticExtension.algEquiv_mul_self`). Over a field whose involution is
 not the identity, this makes every finite-dimensional hermitian space have an orthonormal basis
 (`TauCeti.SignedHermitianSpace.exists_basis_form_eq_ite`). So over `𝔽_{q²}/𝔽_q` every
 hermitian space of dimension `n` is isometric to the standard one `∑ σ (xᵢ) yᵢ`.
@@ -45,8 +46,10 @@ theorem exists_basis_form_eq_ite_of_finite (hσ : σ ≠ 1) :
   obtain ⟨z, hz⟩ : ∃ z, σ z ≠ z := by
     by_contra! h
     exact hσ (AlgEquiv.ext h)
+  have hσσ (w : E) : σ (σ w) = w := by
+    rw [← AlgEquiv.mul_apply, Algebra.IsQuadraticExtension.algEquiv_mul_self, AlgEquiv.one_apply]
   exact H.exists_basis_form_eq_ite ⟨z, hz⟩ fun a ha ↦
-    Algebra.IsQuadraticExtension.exists_apply_mul_eq_of_finite hσ ha
+    FiniteField.exists_apply_mul_self_eq (τ := (σ : E →+* E)) hσσ hz ha
 
 /-- **Classification of hermitian spaces over finite fields.** For a quadratic extension of finite
 fields `E/F` with its nontrivial automorphism `σ`, every finite-dimensional hermitian space is
