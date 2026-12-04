@@ -65,11 +65,7 @@ theorem _root_.Real.airyZeta_pos {x : ℝ} (hx : 0 < x) : 0 < Real.airyZeta x :=
 theorem _root_.Real.hasDerivAt_airyZeta (x : ℝ) : HasDerivAt Real.airyZeta (√x) x := by
   have h := (Real.hasDerivAt_rpow_const (x := x) (p := 3 / 2) (Or.inr (by norm_num))).const_mul
     (2 / 3 : ℝ)
-  have hx : x ^ (1 / 2 : ℝ) = √x := by
-    rcases le_or_gt 0 x with _ | hx
-    · rw [Real.sqrt_eq_rpow]
-    · rw [Real.rpow_def_of_neg hx, Real.sqrt_eq_zero_of_nonpos hx.le,
-        show (1 / 2 : ℝ) * π = π / 2 by ring, Real.cos_pi_div_two, mul_zero]
+  have hx : x ^ (1 / 2 : ℝ) = √x := (Real.sqrt_eq_rpow x).symm
   refine h.congr_deriv ?_
   rw [← hx, show (3 / 2 : ℝ) - 1 = 1 / 2 by norm_num]
   ring
