@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.PosDef
 import TauCeti.LinearAlgebra.Matrix.PosDef.CoordinateBound
 import TauCeti.LinearAlgebra.Matrix.PosDef.RankOne
 import TauCeti.LinearAlgebra.Matrix.PosDef.Trace
+import TauCeti.LinearAlgebra.Matrix.SchurComplement
 
 /-!
 # Barrier potentials
@@ -72,16 +73,16 @@ def lowerPotential (A : Matrix n n ℝ) (l : ℝ) : ℝ := ((A - l • 1)⁻¹).
 
 /-- The upper barrier cost `U_A(v) = vᵀ M² v / (Φ^u(A) - Φ^{u+δ}(A)) + vᵀ M v`, where
 `M = ((u + δ) I - A)⁻¹`. When the upper barrier moves from `u` to `u + δ`, the matrix
-`A + t v vᵀ` keeps the upper potential at most `Φ^u(A)` as long as `t U_A(v) ≤ 1`
-(`Matrix.upperPotential_add_le`). -/
+`A + t v vᵀ` keeps the upper potential at most `Φ^u(A)` as long as `t U_A(v) ≤ 1`, provided
+`u I - A` is positive definite and `δ > 0` (`Matrix.upperPotential_add_le`). -/
 def upperBarrierCost (A : Matrix n n ℝ) (u δ : ℝ) (v : n → ℝ) : ℝ :=
   v ⬝ᵥ (((u + δ) • 1 - A)⁻¹ ^ 2 *ᵥ v) / (A.upperPotential u - A.upperPotential (u + δ)) +
     v ⬝ᵥ (((u + δ) • 1 - A)⁻¹ *ᵥ v)
 
 /-- The lower barrier cost `L_A(v) = vᵀ M² v / (Φ_{l+δ}(A) - Φ_l(A)) - vᵀ M v`, where
 `M = (A - (l + δ) I)⁻¹`. When the lower barrier moves from `l` to `l + δ`, the matrix
-`A + t v vᵀ` keeps the lower potential at most `Φ_l(A)` as soon as `1 ≤ t L_A(v)`
-(`Matrix.lowerPotential_add_le`). -/
+`A + t v vᵀ` keeps the lower potential at most `Φ_l(A)` as soon as `1 ≤ t L_A(v)`, provided
+`A - l I` is positive definite, `Φ_l(A) ≤ 1 / δ` and `t ≥ 0` (`Matrix.lowerPotential_add_le`). -/
 def lowerBarrierCost (A : Matrix n n ℝ) (l δ : ℝ) (v : n → ℝ) : ℝ :=
   v ⬝ᵥ ((A - (l + δ) • 1)⁻¹ ^ 2 *ᵥ v) / (A.lowerPotential (l + δ) - A.lowerPotential l) -
     v ⬝ᵥ ((A - (l + δ) • 1)⁻¹ *ᵥ v)
@@ -147,7 +148,7 @@ theorem posSemidef_sub_add_smul_one_of_lowerPotential_le {l δ : ℝ} (hl : (A -
   have h3 : x ⬝ᵥ x * δ ≤ x ⬝ᵥ ((A - l • 1) *ᵥ x) := by
     have h4 := h1.trans (mul_le_mul_of_nonneg_left hΦ h2)
     rwa [mul_one_div, le_div_iff₀ hδ] at h4
-  rw [star_trivial, add_mulVec, smul_mulVec, one_mulVec, dotProduct_add, dotProduct_smul,
+  simp only [star_trivial, add_mulVec, smul_mulVec, one_mulVec, dotProduct_add, dotProduct_smul,
     smul_eq_mul]
   linarith
 
@@ -187,11 +188,8 @@ theorem upperPotential_add_le {u δ : ℝ} (hu : (u • 1 - A).PosDef) (hδ : 0 
   obtain ⟨i, -⟩ := Function.ne_iff.mp hv
   have hDpos := hD ⟨i⟩
   have hs : 0 < s := by
-    have hMM : (M⁻¹ᴴ * M⁻¹).PosDef :=
-      PosDef.conjTranspose_mul_self _ (mulVec_injective_iff_isUnit.mpr hM.inv.isUnit)
-    rw [hM.inv.isHermitian.eq, ← sq] at hMM
-    have h := hMM.dotProduct_mulVec_pos hv
-    rwa [star_trivial] at h
+    simpa only [star_trivial] using ((hM.inv.posSemidef.pow 2).posDef_iff_isUnit.mpr
+      (hM.inv.isUnit.pow 2)).dotProduct_mulVec_pos hv
   have h1 : t * s / D ≤ 1 - t * q := by
     rw [hcost] at ht
     have : t * (s / D + q) = t * s / D + t * q := by ring

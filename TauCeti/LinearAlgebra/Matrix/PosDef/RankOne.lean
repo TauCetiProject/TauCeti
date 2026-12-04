@@ -7,67 +7,31 @@ module
 
 public import Mathlib.Algebra.Order.Star.Real
 public import Mathlib.LinearAlgebra.Matrix.PosDef
-import TauCeti.LinearAlgebra.Matrix.SchurComplement
 
 /-!
-# Rank-one updates of positive definite matrices
-
-For an invertible matrix `A` and vectors `u`, `v`, the Sherman–Morrison formula
-`Matrix.inv_add_vecMulVec` expresses `(A + u vᵀ)⁻¹` through `A⁻¹`. Taking traces gives
-`tr (A + u vᵀ)⁻¹ = tr A⁻¹ - vᵀ A⁻² u / (1 + vᵀ A⁻¹ u)`, which is
-`Matrix.trace_inv_add_vecMulVec`; for the downdate `A - t v vᵀ` it reads
-`tr (A - t v vᵀ)⁻¹ = tr A⁻¹ + t vᵀ A⁻² v / (1 - t vᵀ A⁻¹ v)`
-(`Matrix.trace_inv_sub_smul_vecMulVec`).
+# Rank-one downdates of positive definite matrices
 
 For a real positive definite matrix `M`, the rank-one downdate `M - t v vᵀ` stays positive
 definite exactly when `t vᵀ M⁻¹ v < 1` (`Matrix.PosDef.sub_smul_vecMulVec_iff`). The proof of
 positivity is the Cauchy–Schwarz inequality `(vᵀ x)² ≤ (vᵀ M⁻¹ v)(xᵀ M x)` in the inner product
 defined by `M`; for the converse, the downdate is not positive on `M⁻¹ v`.
 
-These two facts control how the trace of the inverse of a positive definite matrix moves under a
-rank-one change, as in the barrier potential argument of Batson, Spielman and Srivastava.
+Together with the trace form of the Sherman–Morrison formula,
+`Matrix.trace_inv_sub_smul_vecMulVec`, this controls how the trace of the inverse of a positive
+definite matrix moves under a rank-one change, as in the barrier potential argument of Batson,
+Spielman and Srivastava.
 
 ## References
 
-* R. A. Horn, C. R. Johnson, *Matrix Analysis*, 2nd ed., Cambridge University Press, 2013,
-  §0.7.4 (the Sherman–Morrison–Woodbury formula).
 * J. Batson, D. A. Spielman, N. Srivastava, *Twice-Ramanujan sparsifiers*, SIAM J. Comput. 41
   (2012), 1704–1721, proofs of Lemmas 3.3 and 3.4.
 -/
 
 public section
 
-namespace Matrix
+namespace Matrix.PosDef
 
-variable {n : Type*} [Fintype n] [DecidableEq n]
-
-/-- **Trace form of the Sherman–Morrison formula.** For invertible `A` with
-`1 + vᵀ A⁻¹ u ≠ 0`, `tr (A + u vᵀ)⁻¹ = tr A⁻¹ - vᵀ A⁻² u / (1 + vᵀ A⁻¹ u)`. -/
-theorem trace_inv_add_vecMulVec {K : Type*} [Field K] {A : Matrix n n K} (hA : IsUnit A)
-    (u v : n → K) (hd : 1 + v ⬝ᵥ (A⁻¹ *ᵥ u) ≠ 0) :
-    (A + vecMulVec u v)⁻¹.trace =
-      A⁻¹.trace - v ⬝ᵥ (A⁻¹ ^ 2 *ᵥ u) / (1 + v ⬝ᵥ (A⁻¹ *ᵥ u)) := by
-  rw [inv_add_vecMulVec A hA u v (isUnit_iff_ne_zero.mpr hd), trace_sub, trace_smul,
-    trace_vecMulVec, Ring.inverse_eq_inv', dotProduct_comm (A⁻¹ *ᵥ u), ← dotProduct_mulVec,
-    mulVec_mulVec, sq, smul_eq_mul, inv_mul_eq_div]
-
-/-- **Trace of the inverse of a rank-one downdate.** For invertible `A` with
-`t vᵀ A⁻¹ v ≠ 1`, `tr (A - t v vᵀ)⁻¹ = tr A⁻¹ + t vᵀ A⁻² v / (1 - t vᵀ A⁻¹ v)`. -/
-theorem trace_inv_sub_smul_vecMulVec {K : Type*} [Field K] {A : Matrix n n K} (hA : IsUnit A)
-    (t : K) (v : n → K) (h : t * (v ⬝ᵥ (A⁻¹ *ᵥ v)) ≠ 1) :
-    (A - t • vecMulVec v v)⁻¹.trace =
-      A⁻¹.trace + t * (v ⬝ᵥ (A⁻¹ ^ 2 *ᵥ v)) / (1 - t * (v ⬝ᵥ (A⁻¹ *ᵥ v))) := by
-  have hden : 1 + v ⬝ᵥ (A⁻¹ *ᵥ (-t • v)) = 1 - t * (v ⬝ᵥ (A⁻¹ *ᵥ v)) := by
-    simp only [mulVec_smul, dotProduct_smul, smul_eq_mul]
-    ring
-  rw [sub_eq_add_neg, ← neg_smul, ← smul_vecMulVec,
-    trace_inv_add_vecMulVec hA _ _ (hden ▸ sub_ne_zero.mpr h.symm), hden]
-  simp only [mulVec_smul, dotProduct_smul, smul_eq_mul]
-  ring
-
-namespace PosDef
-
-variable {M : Matrix n n ℝ}
+variable {n : Type*} [Fintype n] [DecidableEq n] {M : Matrix n n ℝ}
 
 /-- **Rank-one downdates of a positive definite matrix.** For a real positive definite `M`, the
 matrix `M - t v vᵀ` is positive definite exactly when `t vᵀ M⁻¹ v < 1`. -/
@@ -108,6 +72,4 @@ theorem sub_smul_vecMulVec_iff (hM : M.PosDef) (t : ℝ) (v : n → ℝ) :
     · nlinarith [sq_nonneg (v ⬝ᵥ x)]
     · nlinarith
 
-end PosDef
-
-end Matrix
+end Matrix.PosDef

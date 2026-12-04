@@ -18,7 +18,7 @@ normalization that fixes the Woronowicz matrix in weighted Schur orthogonality.
 
 Over `ℝ`, shifting a positive definite matrix `X` by `δ I` with `δ > 0` strictly lowers the trace
 of its inverse (`Matrix.PosDef.trace_inv_add_smul_one_lt`): `X⁻¹ - (X + δ I)⁻¹` is
-`δ ((X + δ I) X)⁻¹`, and `(X + δ I) X = Xᵀ X + δ X` is positive definite. In eigenvalues this is
+`δ ((X + δ I) X)⁻¹`, and `(X + δ I) X = X² + δ X` is positive definite. In eigenvalues this is
 `∑ᵢ 1 / (λᵢ + δ) < ∑ᵢ 1 / λᵢ`.
 
 ## References
@@ -67,16 +67,13 @@ theorem trace_inv_add_smul_one_lt {n : Type*} [Fintype n] [DecidableEq n] [Nonem
     {X : Matrix n n ℝ} (hX : X.PosDef) {δ : ℝ} (hδ : 0 < δ) :
     (X + δ • 1)⁻¹.trace < X⁻¹.trace := by
   have hY : (X + δ • 1).PosDef := hX.add (PosDef.one.smul hδ)
-  -- `X⁻¹ - (X + δ I)⁻¹ = δ ((X + δ I) X)⁻¹`, and `(X + δ I) X = Xᴴ X + δ X` is positive definite.
+  -- `X⁻¹ - (X + δ I)⁻¹ = δ ((X + δ I) X)⁻¹`, and `(X + δ I) X = X² + δ X` is positive definite.
   have hdiff : X⁻¹ - (X + δ • 1)⁻¹ = δ • ((X + δ • 1) * X)⁻¹ := by
-    rw [inv_sub_inv (iff_of_true hX.isUnit hY.isUnit), add_sub_cancel_left, mul_inv_rev,
-      Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul]
+    rw [inv_sub_inv (iff_of_true hX.isUnit hY.isUnit)]
+    simp [mul_inv_rev]
   have hprod : ((X + δ • 1) * X).PosDef := by
-    have hXX : (Xᴴ * X).PosDef :=
-      PosDef.conjTranspose_mul_self X (mulVec_injective_iff_isUnit.mpr hX.isUnit)
-    rw [hX.isHermitian.eq] at hXX
-    rw [add_mul, Matrix.smul_mul, Matrix.one_mul]
-    exact hXX.add (hX.smul hδ)
+    rw [add_mul, Matrix.smul_mul, Matrix.one_mul, ← sq]
+    exact ((hX.posSemidef.pow 2).posDef_iff_isUnit.mpr (hX.isUnit.pow 2)).add (hX.smul hδ)
   have hpos : 0 < (X⁻¹ - (X + δ • 1)⁻¹).trace := by
     rw [hdiff]
     exact (hprod.inv.smul hδ).trace_pos
