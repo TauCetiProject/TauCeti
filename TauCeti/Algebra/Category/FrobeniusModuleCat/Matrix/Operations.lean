@@ -58,41 +58,37 @@ def biprodBasis : Basis (ι ⊕ κ) R (M ⊞ N).carrier :=
   (b.prod c).map ((forget σ).mapBiprod M N ≪≫
     ModuleCat.biprodIsoProd ((forget σ).obj M) ((forget σ).obj N)).toLinearEquiv.symm
 
-/-- Under the identifications `forget (M ⊞ N) ≅ M ⊞ N ≅ M × N` used by `biprodBasis`, the pair
-`(x, y)` is the sum of the inclusions of `x` and `y`. -/
-private theorem forget_mapBiprod_biprodIsoProd_inv_apply (x : (forget σ).obj M)
-    (y : (forget σ).obj N) :
-    ((forget σ).mapBiprod M N).inv
-      ((ModuleCat.biprodIsoProd ((forget σ).obj M) ((forget σ).obj N)).inv (x, y)) =
-        (forget σ).map (biprod.inl : M ⟶ M ⊞ N) x + (forget σ).map (biprod.inr : N ⟶ M ⊞ N) y := by
-  have hxy : (ModuleCat.biprodIsoProd ((forget σ).obj M) ((forget σ).obj N)).hom
-      ((biprod.inl : (forget σ).obj M ⟶ _) x + (biprod.inr : (forget σ).obj N ⟶ _) y) =
-        (x, y) := by
-    rw [map_add, ← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply,
-      ModuleCat.inl_comp_biprodIsoProd_hom, ModuleCat.inr_comp_biprodIsoProd_hom]
-    simp
-  rw [← hxy, Iso.hom_inv_id_apply, map_add, Functor.mapBiprod_inv, ← ConcreteCategory.comp_apply,
-    ← ConcreteCategory.comp_apply, biprod.inl_desc, biprod.inr_desc]
-
--- The carrier of `(forget σ).obj M` is `M.carrier` only after unfolding `forget`, so the two
--- computations below go through the forgetful functor and are glued with `Eq.trans`. After
--- `forget_map` turns the image of each inclusion under `forget` into its underlying linear map,
--- the final `rfl` only identifies the element of `(forget σ).obj M` with one of `M.carrier`.
+-- The carrier of `(forget σ).obj M` is `M.carrier` only after unfolding `forget`, so rewriting
+-- elements across the identification used by `biprodBasis` fails. Each proof computes the
+-- inclusion followed by that identification as a morphism of modules with
+-- `biprod.map_lift_mapBiprod` and `ModuleCat.biprod_lift_comp_biprodIsoProd_hom`, and only then
+-- evaluates it at the basis vector. The final term check identifies the two carriers, and the
+-- value `((forget σ).map (𝟙 M)) (b i)` with `b i`, by unfolding.
 @[simp]
 theorem biprodBasis_inl (i : ι) :
     biprodBasis b c (Sum.inl i) = (biprod.inl : M ⟶ M ⊞ N).hom.f (b i) := by
+  have h : (forget σ).map (biprod.inl : M ⟶ M ⊞ N) ≫
+      ((forget σ).mapBiprod M N ≪≫ ModuleCat.biprodIsoProd _ _).hom =
+        ModuleCat.ofHom (((forget σ).map (𝟙 M)).hom.prod ((forget σ).map (0 : M ⟶ N)).hom) := by
+    rw [← show biprod.lift (𝟙 M) 0 = (biprod.inl : M ⟶ M ⊞ N) by simp [biprod.lift_eq],
+      Iso.trans_hom, ← Category.assoc, biprod.map_lift_mapBiprod,
+      ModuleCat.biprod_lift_comp_biprodIsoProd_hom]
   have hb : b.prod c (Sum.inl i) = (b i, 0) := by simp
-  exact (Basis.map_apply _ _ _).trans ((congrArg _ (congrArg _ hb)).trans
-    ((forget_mapBiprod_biprodIsoProd_inv_apply (b i) 0).trans
-      (by rw [map_zero, add_zero, forget_map]; rfl)))
+  exact (Basis.map_apply _ _ _).trans
+    ((LinearEquiv.symm_apply_eq _).mpr (hb.trans (ConcreteCategory.congr_hom h (b i)).symm))
 
 @[simp]
 theorem biprodBasis_inr (k : κ) :
     biprodBasis b c (Sum.inr k) = (biprod.inr : N ⟶ M ⊞ N).hom.f (c k) := by
+  have h : (forget σ).map (biprod.inr : N ⟶ M ⊞ N) ≫
+      ((forget σ).mapBiprod M N ≪≫ ModuleCat.biprodIsoProd _ _).hom =
+        ModuleCat.ofHom (((forget σ).map (0 : N ⟶ M)).hom.prod ((forget σ).map (𝟙 N)).hom) := by
+    rw [← show biprod.lift 0 (𝟙 N) = (biprod.inr : N ⟶ M ⊞ N) by simp [biprod.lift_eq],
+      Iso.trans_hom, ← Category.assoc, biprod.map_lift_mapBiprod,
+      ModuleCat.biprod_lift_comp_biprodIsoProd_hom]
   have hc : b.prod c (Sum.inr k) = (0, c k) := by simp
-  exact (Basis.map_apply _ _ _).trans ((congrArg _ (congrArg _ hc)).trans
-    ((forget_mapBiprod_biprodIsoProd_inv_apply 0 (c k)).trans
-      (by rw [map_zero, zero_add, forget_map]; rfl)))
+  exact (Basis.map_apply _ _ _).trans
+    ((LinearEquiv.symm_apply_eq _).mpr (hc.trans (ConcreteCategory.congr_hom h (c k)).symm))
 
 variable [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
 
