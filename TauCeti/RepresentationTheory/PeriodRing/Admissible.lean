@@ -107,6 +107,12 @@ theorem periodAction_tmul (g : G) (b : B) (v : V) :
     ρ.periodAction B g (b ⊗ₜ v) = (g • b) ⊗ₜ ρ g v :=
   (rfl)
 
+/-- Applying `periodAction` is `TensorProduct.map` of the action on `B` and `ρ g`. -/
+theorem periodAction_apply (g : G) (x : B ⊗[F] V) :
+    ρ.periodAction B g x =
+      TensorProduct.map (MulSemiringAction.toAlgHom F B g).toLinearMap (ρ g) x :=
+  (rfl)
+
 /-- The identity acts trivially on `B ⊗[F] V`. -/
 @[simp]
 theorem periodAction_one_apply (x : B ⊗[F] V) : ρ.periodAction B 1 x = x := by
