@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.FiberProduct.Identity
 public import TauCeti.Geometry.Manifold.FiberProduct.Manifold
-import TauCeti.Geometry.Manifold.FiberProduct.Identity
 import TauCeti.Geometry.Manifold.Immersion.Differential
 import TauCeti.Geometry.Manifold.MFDeriv.Graph
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
@@ -44,7 +44,8 @@ product onto the graph of `ψ ∘ φ`.
   differential exactly where the composition has no excess.
 * `TauCeti.injective_mfderiv_relComp_transverseFiberProduct_iff_of_injective`: for maps with
   injective differentials, the excess is measured by vectors of `T M₂`.
-* `TauCeti.transverse_snd_fst_graph`: every correspondence composes transversally with a graph.
+* `TauCeti.graphTransverseFiberProductChartedSpace`: the atlas on the transverse fibre product of
+  two graphs.
 * `TauCeti.relComp_graph_eq_comp_fst`, `TauCeti.range_relComp_graph`: the composite of the graphs of
   `φ` and `ψ` is the graph of `ψ ∘ φ`.
 * `TauCeti.isSmoothEmbedding_relComp_graph_transverseFiberProduct`: on the transverse fibre product,
@@ -228,47 +229,56 @@ variable {E₁ H₁ M₁ E₂ H₂ M₂ M₃ : Type*}
   [TopologicalSpace M₂] [ChartedSpace H₂ M₂]
   {φ : M₁ → M₂} {ψ : M₂ → M₃}
 
-variable (I₁ I₂) in
-/-- **Composition with a graph is transverse.** For a map `f : M₁ → M × M₂`, viewed as a
-correspondence `M ⇝ M₂`, and the graph of a map `ψ : M₂ → M₃`, the second coordinate
-`x ↦ (f x).2` of `f` and the first coordinate `y ↦ y` of the graph of `ψ` are transverse at every
-pair of points, because the latter is the identity of `M₂`. -/
-theorem transverse_snd_fst_graph {M : Type*} (f : M₁ → M × M₂) (ψ : M₂ → M₃) (p : M₁ × M₂) :
-    (mfderiv I₁ I₂ (fun x ↦ (f x).2) p.1).range ⊔
-      (((tangentSpaceCast I₂ (p.2, ψ p.2).1 (f p.1).2).toContinuousLinearMap).comp
-        (mfderiv I₂ I₂ (fun y ↦ (y, ψ y).1) p.2)).range = ⊤ :=
-  -- The first coordinate of the graph of `ψ` is the identity of `M₂` by definition.
-  transverse_id_right (fun x ↦ (f x).2) p
-
 variable [FiniteDimensional ℝ E₁] [I₁.Boundaryless] [IsManifold I₁ ∞ M₁]
   [FiniteDimensional ℝ E₂] [I₂.Boundaryless] [IsManifold I₂ ∞ M₂]
-  {E₃ H₃ : Type*} [NormedAddCommGroup E₃] [NormedSpace ℝ E₃] [FiniteDimensional ℝ E₃]
-  [TopologicalSpace H₃] {I₃ : ModelWithCorners ℝ E₃ H₃} [I₃.Boundaryless]
-  [TopologicalSpace M₃] [ChartedSpace H₃ M₃] [IsManifold I₃ ∞ M₃]
 
 /-- The model of the transverse fibre product of the graphs of `φ : M₁ → M₂` and `ψ : M₂ → M₃`,
 of dimension `dim M₁ + dim M₂ - dim M₂`. -/
 local notation "KG" => 𝓘(ℝ, Fin (finrank ℝ E₁ + finrank ℝ E₂ - finrank ℝ E₂) → ℝ)
 
+/-- The chosen atlas on the transverse fibre product `{(x, y) | φ x = y}` of the graphs of a
+smooth map `φ : M₁ → M₂` and a map `ψ : M₂ → M₃`. Every pair of points is transverse, because the
+first coordinate of the graph of `ψ` is the identity of `M₂` (`TauCeti.transverse_id_right`). It
+is not a global instance. -/
+@[expose, instance_reducible]
+noncomputable def graphTransverseFiberProductChartedSpace (hφ : ContMDiff I₁ I₂ ∞ φ)
+    (ψ : M₂ → M₃) :
+    ChartedSpace (Fin (finrank ℝ E₁ + finrank ℝ E₂ - finrank ℝ E₂) → ℝ)
+      {p : M₁ × M₂ // (p.1, φ p.1).2 = (p.2, ψ p.2).1} :=
+  transverseFiberProductChartedSpace (f := fun x ↦ (x, φ x).2) (g := fun y ↦ (y, ψ y).1)
+    (by simp) hφ contMDiff_id fun p _ ↦ transverse_id_right (fun x ↦ (x, φ x).2) p
+
+/-- The transverse fibre product of the graphs of `φ` and `ψ`, with its chosen atlas
+`TauCeti.graphTransverseFiberProductChartedSpace`, is a smooth manifold. -/
+theorem isManifold_graphTransverseFiberProduct (hφ : ContMDiff I₁ I₂ ∞ φ) (ψ : M₂ → M₃) :
+    letI := graphTransverseFiberProductChartedSpace hφ ψ
+    IsManifold KG ∞ {p : M₁ × M₂ // (p.1, φ p.1).2 = (p.2, ψ p.2).1} :=
+  isManifold_transverseFiberProduct (by simp) hφ contMDiff_id fun p _ ↦
+    transverse_id_right (fun x ↦ (x, φ x).2) p
+
+variable {E₃ H₃ : Type*} [NormedAddCommGroup E₃] [NormedSpace ℝ E₃] [FiniteDimensional ℝ E₃]
+  [TopologicalSpace H₃] {I₃ : ModelWithCorners ℝ E₃ H₃} [I₃.Boundaryless]
+  [TopologicalSpace M₃] [ChartedSpace H₃ M₃] [IsManifold I₃ ∞ M₃]
+
 /-- **The transverse composite of graphs.** For a smooth map `φ : M₁ → M₂` and a smooth map
 `ψ : M₂ → M₃` into a finite-dimensional boundaryless manifold, the composite `(x, y) ↦ (x, ψ y)` of
 their graphs is a smooth embedding of the transverse fibre product of the graphs
-(`TauCeti.transverse_snd_fst_graph`). Its image is the graph of `ψ ∘ φ`
+(`TauCeti.graphTransverseFiberProductChartedSpace`). Its image is the graph of `ψ ∘ φ`
 (`TauCeti.range_relComp_graph`). -/
 theorem isSmoothEmbedding_relComp_graph_transverseFiberProduct (hφ : ContMDiff I₁ I₂ ∞ φ)
     (hψ : ContMDiff I₂ I₃ ∞ ψ) :
-    letI := transverseFiberProductChartedSpace (f := fun x ↦ (x, φ x).2)
-      (g := fun y ↦ (y, ψ y).1) (by simp) hφ contMDiff_id
-      fun p _ ↦ transverse_snd_fst_graph I₁ I₂ (fun x ↦ (x, φ x)) ψ p
+    letI := graphTransverseFiberProductChartedSpace hφ ψ
     Manifold.IsSmoothEmbedding KG (I₁.prod I₃) ∞
       (fun p : {p : M₁ × M₂ // (p.1, φ p.1).2 = (p.2, ψ p.2).1} ↦
         ((p.val.1, φ p.val.1).1, (p.val.2, ψ p.val.2).2)) := by
   have hf : ContMDiff I₁ (I₁.prod I₂) ∞ fun x ↦ (x, φ x) := contMDiff_id.prodMk hφ
   have hg : ContMDiff I₂ (I₂.prod I₃) ∞ fun y ↦ (y, ψ y) := contMDiff_id.prodMk hψ
   have htrans : ∀ p : M₁ × M₂, (p.1, φ p.1).2 = (p.2, ψ p.2).1 → _ :=
-    fun p _ ↦ transverse_snd_fst_graph I₁ I₂ (fun x ↦ (x, φ x)) ψ p
-  let := transverseFiberProductChartedSpace (by simp) hf.snd hg.fst htrans
-  have := isManifold_transverseFiberProduct (by simp) hf.snd hg.fst htrans
+    fun p _ ↦ transverse_id_right (I := I₁) (J := I₂) (fun x ↦ (x, φ x).2) p
+  let := graphTransverseFiberProductChartedSpace hφ ψ
+  have := isManifold_graphTransverseFiberProduct hφ ψ
+  -- The composition lemmas build the atlas from `hf.snd`, `hg.fst` and `htrans`; it is
+  -- `graphTransverseFiberProductChartedSpace hφ ψ` by unfolding and proof irrelevance.
   refine ⟨(contMDiff_relComp_transverseFiberProduct hf hg htrans).isImmersion_of_injective_mfderiv
       (by simp) fun p ↦ (injective_mfderiv_relComp_transverseFiberProduct_iff hf hg htrans p).2
         fun u w huw hu _ ↦ ?_, isEmbedding_relComp_graph hφ.continuous hψ.continuous⟩
