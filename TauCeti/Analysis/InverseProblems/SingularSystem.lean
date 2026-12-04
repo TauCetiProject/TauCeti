@@ -253,8 +253,7 @@ private theorem exists_hasSum_picard_of_summable (h : IsSingularSystem K σ e g)
       (LinearMap.ker (ContinuousLinearMap.adjoint K : Y →ₗ[𝕜] X))ᗮ := by
     refine ⟨h.adjoint.apply_eq_zero _ fun i ↦ ?_, Submodule.sub_mem _ hy ?_⟩
     · rw [inner_sub_right, h.orthonormal_g.inner_eq_of_hasSum hKx, sub_self]
-    · simpa only [ContinuousLinearMap.adjoint_adjoint] using
-        (ContinuousLinearMap.adjoint K).adjoint_apply_mem_orthogonal_ker x
+    · exact K.apply_mem_orthogonal_ker_adjoint x
   rw [Submodule.inf_orthogonal_eq_bot, Submodule.mem_bot, sub_eq_zero] at hdiff
   exact hdiff.symm
 
@@ -266,8 +265,7 @@ theorem exists_eq_image_iff_picard (h : IsSingularSystem K σ e g) (y : Y) :
   refine ⟨?_, fun ⟨hy, hsum⟩ ↦ (h.exists_hasSum_picard_of_summable hy hsum).imp
     fun x hx ↦ hx.2.1⟩
   rintro ⟨x, rfl⟩
-  refine ⟨by simpa only [ContinuousLinearMap.adjoint_adjoint] using
-    (ContinuousLinearMap.adjoint K).adjoint_apply_mem_orthogonal_ker x, ?_⟩
+  refine ⟨K.apply_mem_orthogonal_ker_adjoint x, ?_⟩
   -- `|⟪gᵢ, K x⟫|² / σᵢ² = |⟪eᵢ, x⟫|²`, which is summable by Bessel's inequality.
   convert h.orthonormal_e.inner_products_summable x using 2 with i
   rw [h.inner_g_apply, h.norm_ofReal_mul, mul_pow,
