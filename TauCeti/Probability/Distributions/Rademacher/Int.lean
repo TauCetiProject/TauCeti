@@ -25,16 +25,19 @@ namespace TauCeti.Probability
 noncomputable def signLaw : Measure ℤ :=
   Ber((-1 : ℤ), 1, ⟨(1 / 2 : ℝ), by constructor <;> norm_num⟩)
 
+/-- The fair-sign law is the equally weighted sum of the Dirac masses at `-1` and `1`. -/
+theorem signLaw_eq :
+    signLaw =
+      (1 / 2 : ℝ≥0) • Measure.dirac (-1 : ℤ) + (1 / 2 : ℝ≥0) • Measure.dirac 1 := by
+  rw [signLaw, bernoulliMeasure_def]
+  congr 2
+  · ext
+    norm_num
+
 /-- The mass of a set under `signLaw` is half the number of signs it contains. -/
 @[simp low] theorem signLaw_apply {s : Set ℤ} :
     signLaw s = (2 : ℝ≥0∞)⁻¹ * (s.indicator 1 (1 : ℤ) + s.indicator 1 (-1)) := by
-  have h : signLaw =
-      (1 / 2 : ℝ≥0) • Measure.dirac (-1 : ℤ) + (1 / 2 : ℝ≥0) • Measure.dirac 1 := by
-    rw [signLaw, bernoulliMeasure_def]
-    congr 2
-    · ext
-      norm_num
-  rw [h, mul_add]
+  rw [signLaw_eq, mul_add]
   simp only [_root_.add_apply, _root_.smul_apply, Measure.dirac_apply, ENNReal.smul_def]
   rw [add_comm]
   simp [one_div]
@@ -53,10 +56,10 @@ instance isProbabilityMeasure_signLaw : IsProbabilityMeasure signLaw := by
 
 /-- The integer fair-sign law is invariant under reflection in the origin. -/
 theorem signLaw_map_neg : signLaw.map (fun x : ℤ ↦ -x) = signLaw := by
-  rw [signLaw, map_bernoulliMeasure]
-  simp only [neg_neg, bernoulliMeasure_def]
-  rw [add_comm]
-  congr 2 <;> (ext; norm_num)
+  rw [signLaw_eq, Measure.map_add _ _ measurable_neg]
+  rw [Measure.map_smul _ measurable_neg.aemeasurable,
+    Measure.map_smul _ measurable_neg.aemeasurable]
+  simp [add_comm]
 
 /-- The integer fair-sign law is invariant under negation. -/
 instance : signLaw.IsNegInvariant :=
@@ -64,10 +67,9 @@ instance : signLaw.IsNegInvariant :=
 
 /-- Casting the integer fair-sign law to `ℝ` gives the Rademacher law. -/
 @[simp] theorem signLaw_map_intCast : signLaw.map (Int.cast : ℤ → ℝ) = rademacherMeasure := by
-  rw [signLaw, map_bernoulliMeasure]
-  simp only [Int.cast_neg, Int.cast_one, rademacherMeasure_eq, bernoulliMeasure_def]
-  congr 2
-  · ext
-    norm_num
+  have hcast : Measurable (Int.cast : ℤ → ℝ) := measurable_of_countable _
+  rw [signLaw_eq, rademacherMeasure_eq, Measure.map_add _ _ hcast]
+  simp only [Measure.map_smul _ hcast.aemeasurable, Measure.map_dirac' hcast,
+    Int.cast_neg, Int.cast_one]
 
 end TauCeti.Probability
