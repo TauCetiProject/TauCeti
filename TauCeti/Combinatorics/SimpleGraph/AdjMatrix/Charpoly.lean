@@ -90,7 +90,15 @@ private theorem exists_equiv_fin_leaf {u v : V} (huv : u ≠ v) :
   let e : Fin (Fintype.card S + 2) ≃ V := (finSuccEquiv _).trans
     ((Equiv.optionCongr (eU.trans (Equiv.subtypeEquivRight fun _ ↦
       Set.mem_compl_singleton_iff))).trans (Equiv.optionSubtypeNe v))
-  exact ⟨e, rfl, rfl, eU, fun _ ↦ rfl, fun _ ↦ rfl⟩
+  have hU (i : Fin (Fintype.card S + 1)) : e i.succ = eU i := by
+    simp [e, finSuccEquiv_succ]
+  refine ⟨e, by simp [e, finSuccEquiv_zero], ?_, eU, hU, fun i ↦ ?_⟩
+  · rw [← Fin.succ_zero_eq_one, hU]
+    simp only [eU, Equiv.trans_apply, finSuccEquiv_zero, Equiv.optionCongr_apply, Option.map_none,
+      Equiv.optionSubtypeNe_none, u']
+  · rw [hU]
+    simp only [eU, Equiv.trans_apply, finSuccEquiv_succ, Equiv.optionCongr_apply, Option.map_some,
+      Equiv.optionSubtypeNe_some, eS, Equiv.coe_fn_mk, S]
 
 /-- **The characteristic polynomial at a pendant vertex.** If `v` has degree `1` and neighbour
 `u`, the characteristic polynomial of the adjacency matrix of `G` over a commutative ring is

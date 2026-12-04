@@ -16,11 +16,11 @@ import TauCeti.Analysis.Matrix.Eigenvalues.Multiplicity
 /-!
 # The adjacency, Laplacian and signless Laplacian spectra of a graph
 
-For a finite simple graph `G` on `n` vertices, `SimpleGraph.signlessLapEigenvalues G : Fin n → ℝ`
-lists the eigenvalues `q₁ ≥ ⋯ ≥ qₙ` of the signless Laplacian `Q = D + A` with multiplicity, in
-nonincreasing order, like `SimpleGraph.adjEigenvalues` and `SimpleGraph.lapEigenvalues` for `A`
-and `L`. The three spectra `adjSpectrum`, `lapSpectrum` and `signlessLapSpectrum` are the
-multisets of these eigenvalues.
+For a finite simple graph `G` on `n` vertices, `SimpleGraph.adjEigenvalues`,
+`SimpleGraph.lapEigenvalues` and `SimpleGraph.signlessLapEigenvalues` list the eigenvalues of the
+adjacency matrix `A`, the Laplacian `L` and the signless Laplacian `Q = D + A` with multiplicity,
+in nonincreasing order. The three spectra `adjSpectrum`, `lapSpectrum` and `signlessLapSpectrum`
+are the multisets of these eigenvalues.
 
 Membership in a spectrum is membership in the real spectrum of the matrix, and each spectrum is
 the multiset of roots of the real characteristic polynomial. The characteristic polynomial of `A`
@@ -32,7 +32,6 @@ adjacency spectrum is the dimension of the eigenspace of `A` at `θ`. For a `k`-
 
 ## Main definitions
 
-* `SimpleGraph.signlessLapEigenvalues`: the sorted signless Laplacian eigenvalues.
 * `SimpleGraph.adjSpectrum`, `SimpleGraph.lapSpectrum`, `SimpleGraph.signlessLapSpectrum`: the
   three spectra, as multisets of reals.
 
@@ -46,7 +45,6 @@ adjacency spectrum is the dimension of the eigenspace of `A` at `θ`. For a `k`-
 * `SimpleGraph.count_adjSpectrum`: the multiplicity of `θ` is the dimension of its eigenspace.
 * `SimpleGraph.IsRegularOfDegree.lapEigenvalues_eq`: for a `k`-regular graph,
   `ν_{i+1} = k - θ_{n-i}` and `q_{i+1} = k + θ_{i+1}`.
-* `SimpleGraph.signlessLapEigenvalues_nonneg`: the signless Laplacian eigenvalues are nonnegative.
 
 ## References
 
@@ -67,25 +65,7 @@ namespace SimpleGraph
 
 variable {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
 
-/-! ### The definitions -/
-
-/-- The eigenvalues of the real signless Laplacian, listed in nonincreasing order with
-multiplicity: index `0` carries the largest one. -/
-noncomputable def signlessLapEigenvalues : Fin (Fintype.card V) → ℝ :=
-  (G.isHermitian_signlessLapMatrix ℝ).eigenvalues₀
-
-/-- The defining formula of `SimpleGraph.signlessLapEigenvalues`. -/
-theorem signlessLapEigenvalues_def :
-    G.signlessLapEigenvalues = (G.isHermitian_signlessLapMatrix ℝ).eigenvalues₀ := (rfl)
-
-/-- The signless Laplacian eigenvalues are listed in nonincreasing order. -/
-theorem signlessLapEigenvalues_antitone : Antitone G.signlessLapEigenvalues :=
-  (G.isHermitian_signlessLapMatrix ℝ).eigenvalues₀_antitone
-
-/-- The signless Laplacian eigenvalues are nonnegative, since `Q` is positive semidefinite. -/
-theorem signlessLapEigenvalues_nonneg (i : Fin (Fintype.card V)) :
-    0 ≤ G.signlessLapEigenvalues i :=
-  (G.posSemidef_signlessLapMatrix ℝ).eigenvalues₀_nonneg i
+/-! ### The spectra -/
 
 /-- The adjacency spectrum: the multiset of the eigenvalues of the real adjacency matrix. -/
 noncomputable def adjSpectrum : Multiset ℝ := Multiset.map G.adjEigenvalues univ.val
