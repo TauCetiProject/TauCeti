@@ -77,7 +77,7 @@ theorem symmetricVariableTrace_gen_pow (a : Fin n) (k : ℕ) (hk : k < n) :
     symmetricVariableTrace R a ((symmetricVariablePowerBasis R a).gen ^ k) =
       if k + 1 = n then 1 else 0 := by
   nontriviality R
-  simpa only [symmetricVariableTrace, symmetricVariableIsAdjoinRoot_root_eq_gen,
+  simpa only [symmetricVariableTrace, symmetricVariableIsAdjoinRoot_root,
     natDegree_symmetricRootPolynomial] using
     IsAdjoinRootMonic.lastCoeff_root_pow
       (R := symmetricSubalgebra (Fin n) R)
@@ -108,7 +108,7 @@ theorem symmetricVariableTrace_aeval (a : Fin n)
         (Polynomial.aeval (symmetricVariablePowerBasis R a).gen p) =
       (p %ₘ symmetricRootPolynomial R n).coeff (n - 1) := by
   nontriviality R
-  simpa only [symmetricVariableTrace, symmetricVariableIsAdjoinRoot_root_eq_gen,
+  simpa only [symmetricVariableTrace, symmetricVariableIsAdjoinRoot_root,
     natDegree_symmetricRootPolynomial] using IsAdjoinRootMonic.lastCoeff_aeval
       (R := symmetricSubalgebra (Fin n) R)
       (S := Algebra.adjoin (symmetricSubalgebra (Fin n) R) {(X a : MvPolynomial (Fin n) R)})
@@ -135,7 +135,7 @@ def symmetricVariableDualBasis (a : Fin n) :
 
 /-- Pairing with the dual basis extracts the corresponding power-basis coordinate. -/
 @[simp]
-theorem symmetricVariableTrace_dualBasis_mul (a : Fin n) (i : Fin n)
+theorem symmetricVariableTrace_symmetricVariableDualBasis_mul (a : Fin n) (i : Fin n)
     (b : Algebra.adjoin (symmetricSubalgebra (Fin n) R) {(X a : MvPolynomial (Fin n) R)}) :
     symmetricVariableTrace R a (symmetricVariableDualBasis R a i * b) =
       (symmetricVariableBasis R a).repr b i :=
@@ -149,7 +149,7 @@ theorem symmetricVariableDualBasis_apply (a : Fin n) (i : Fin n) :
   nontriviality R
   simpa only [symmetricVariableDualBasis, symmetricVariableTrace,
     symmetricVariableBasis_eq_reindex, LinearMap.traceDualBasis_reindex,
-    symmetricVariableIsAdjoinRoot_root_eq_gen, finCongr_symm, finCongr_apply, Fin.val_cast] using
+    symmetricVariableIsAdjoinRoot_root, finCongr_symm, finCongr_apply, Fin.val_cast] using
     IsAdjoinRootMonic.traceDualBasis_lastCoeff
       (R := symmetricSubalgebra (Fin n) R)
       (S := Algebra.adjoin (symmetricSubalgebra (Fin n) R) {(X a : MvPolynomial (Fin n) R)})

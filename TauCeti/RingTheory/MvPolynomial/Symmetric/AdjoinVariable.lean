@@ -202,14 +202,6 @@ noncomputable def symmetricVariableIsAdjoinRoot (a : Fin n) :
       aeval_X_eq_zero_iff_symmetricRootPolynomial_dvd, Ideal.mem_span_singleton]
   monic := monic_symmetricRootPolynomial
 
-/-- The specified root in the quotient presentation is the chosen variable. -/
-@[simp]
-theorem symmetricVariableIsAdjoinRoot_root (a : Fin n) :
-    (symmetricVariableIsAdjoinRoot R a).root =
-      (⟨X a, Algebra.self_mem_adjoin_singleton _ _⟩ :
-        Algebra.adjoin (symmetricSubalgebra (Fin n) R) {(X a : MvPolynomial (Fin n) R)}) := by
-  simp [symmetricVariableIsAdjoinRoot, IsAdjoinRoot.root]
-
 variable (R) in
 /-- Adjoining any one variable to the symmetric polynomials gives a power basis of
 dimension the number of variables. This includes coefficient rings with zero divisors. -/
@@ -237,6 +229,13 @@ theorem symmetricVariablePowerBasis_dim (a : Fin n) :
     (symmetricVariablePowerBasis R a).dim = n :=
   (rfl)
 
+/-- The specified quotient root is the power-basis generator. -/
+@[simp]
+theorem symmetricVariableIsAdjoinRoot_root (a : Fin n) :
+    (symmetricVariableIsAdjoinRoot R a).root = (symmetricVariablePowerBasis R a).gen := by
+  apply Subtype.ext
+  simp [symmetricVariableIsAdjoinRoot, IsAdjoinRoot.root]
+
 variable (R) in
 /-- The variable power basis indexed by `Fin n`, with no dimension casts at use sites. -/
 noncomputable def symmetricVariableBasis (a : Fin n) :
@@ -252,12 +251,6 @@ theorem symmetricVariableBasis_apply (a : Fin n) (i : Fin n) :
   simp [symmetricVariableBasis, Basis.reindex_apply,
     (symmetricVariablePowerBasis R a).basis_eq_pow]
 
-/-- The specified quotient root is the power-basis generator. -/
-theorem symmetricVariableIsAdjoinRoot_root_eq_gen (a : Fin n) :
-    (symmetricVariableIsAdjoinRoot R a).root = (symmetricVariablePowerBasis R a).gen := by
-  apply Subtype.ext
-  simp
-
 /-- The variable basis agrees with the root-presentation basis after identifying the degrees. -/
 theorem symmetricVariableBasis_eq_reindex [Nontrivial R] (a : Fin n) :
     symmetricVariableBasis R a = (IsAdjoinRootMonic.basis
@@ -267,7 +260,7 @@ theorem symmetricVariableBasis_eq_reindex [Nontrivial R] (a : Fin n) :
       (finCongr (natDegree_symmetricRootPolynomial (R := R) (n := n))) := by
   ext i
   simp only [Basis.reindex_apply, symmetricVariableBasis_apply, IsAdjoinRootMonic.basis_apply,
-    symmetricVariableIsAdjoinRoot_root_eq_gen, finCongr_symm, finCongr_apply, Fin.val_cast]
+    symmetricVariableIsAdjoinRoot_root, finCongr_symm, finCongr_apply, Fin.val_cast]
 
 /-- The algebra obtained by adjoining a variable is finite free over the symmetric polynomials. -/
 instance (a : Fin n) : Module.Free (symmetricSubalgebra (Fin n) R)
