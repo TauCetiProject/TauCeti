@@ -50,11 +50,10 @@ giving the surface the sign `ε`. Hence:
 * a coherent sign system through the basepoint is a gauge transformation exactly when the
   characters of its restriction are trivial and it gives the surface the sign `1`
   (`CoherentSigns.mem_range_coboundary_unpointed_iff`);
-* when every generator is joined to `x` by a domain avoiding the basepoint, the coherent sign
-  systems through the basepoint modulo gauge transformations are the pairs of a character of the
-  periodic domains with values in `ℤˣ` and a sign
-  (`CoherentSigns.quotientRangeCoboundaryUnpointedEquiv`). The domains from `x` to itself are the
-  sums of a periodic domain and a multiple of `Σ`
+* when every generator is joined to `x` by a domain, the coherent sign systems through the
+  basepoint modulo gauge transformations are the pairs of a character of the periodic domains with
+  values in `ℤˣ` and a sign (`CoherentSigns.quotientRangeCoboundaryUnpointedEquiv`). The domains
+  from `x` to itself are the sums of a periodic domain and a multiple of `Σ`
   (`TauCeti.HeegaardRegionSystem.isDomainBetween_self_iff_sub_smul_one_mem_periodicDomains`), so
   these pairs are the characters of the domains from `x` to itself, which the classification
   `CoherentSigns.quotientRangeCoboundaryEquiv` of the diagram with its basepoints forgotten gives.
@@ -140,8 +139,8 @@ theorem sign_restrict (x y : H.Generator) (D : Region → ℤ) :
   (rfl)
 
 /-- On a domain avoiding the basepoints, the restriction has the sign of the system. -/
-theorem sign_restrict_of_basepoint (hz : ∀ z, D (H.basepoint z) = 0) :
-    (restrict s).sign x y D = s.sign x y D := by
+theorem sign_restrict_of_forall_apply_basepoint_eq_zero
+    (hz : ∀ z, D (H.basepoint z) = 0) : (restrict s).sign x y D = s.sign x y D := by
   rw [sign_restrict, ite_eq_left hz]
 
 /-- The restriction of the gauge transformation of `g` through the basepoints is the gauge
@@ -150,7 +149,7 @@ transformation of `g` on the domains avoiding the basepoints. -/
 theorem restrict_coboundary (g : H.Generator → ℤˣ) :
     restrict (coboundary H.unpointed g) = coboundary H g :=
   ext_of_forall fun x y D hD hz => by
-    rw [sign_restrict_of_basepoint _ hz,
+    rw [sign_restrict_of_forall_apply_basepoint_eq_zero _ hz,
       sign_coboundary_of_isDomainBetween (H := H.unpointed) g
         (H.isDomainBetween_unpointed.mpr hD) isEmptyElim,
       sign_coboundary_of_isDomainBetween g hD hz]
@@ -193,7 +192,7 @@ variable [Subsingleton Basepoint]
 
 /-- In a diagram with a single basepoint `z`, removing `n_z(D)` copies of the whole surface from a
 domain `D` leaves a domain with multiplicity zero at the basepoint. -/
-private theorem sub_smul_one_basepoint (z z' : Basepoint) (D : Region → ℤ) :
+private theorem sub_smul_one_apply_basepoint_eq_zero (z z' : Basepoint) (D : Region → ℤ) :
     (D - D (H.basepoint z) • 1) (H.basepoint z') = 0 := by
   simp [Subsingleton.elim z' z]
 
@@ -209,7 +208,8 @@ theorem sign_eq_sign_restrict_mul_zpow (hD : H.IsDomainBetween x y D) :
   have hS : s.sign y y (D (H.basepoint z) • 1) = surfaceSign s y ^ D (H.basepoint z) := by
     simpa using (character (H := H.unpointed) y s).map_zsmul_eq_zpow (D (H.basepoint z))
       ⟨1, H.one_mem_periodicDomains_unpointed⟩
-  rw [sign_restrict_of_basepoint _ (sub_smul_one_basepoint z · D), ← hS,
+  rw [sign_restrict_of_forall_apply_basepoint_eq_zero _
+      (sub_smul_one_apply_basepoint_eq_zero z · D), ← hS,
     ← s.sign_add (H.isDomainBetween_unpointed.mpr (hD.sub_zsmul_one _)) isEmptyElim
       (isDomainBetween_of_mem_periodicDomains
         (zsmul_mem H.one_mem_periodicDomains_unpointed _) y) isEmptyElim, sub_add_cancel]
@@ -222,7 +222,8 @@ theorem eq_of_restrict_eq_of_surfaceSign_eq {s t : H.unpointed.CoherentSigns}
   refine ext_of_forall fun x y D hD _ => ?_
   replace hD := H.isDomainBetween_unpointed.mp hD
   rcases isEmpty_or_nonempty Basepoint with hB | ⟨⟨z⟩⟩
-  · rw [← sign_restrict_of_basepoint s isEmptyElim, h, sign_restrict_of_basepoint t isEmptyElim]
+  · rw [← sign_restrict_of_forall_apply_basepoint_eq_zero s isEmptyElim, h,
+      sign_restrict_of_forall_apply_basepoint_eq_zero t isEmptyElim]
   · rw [sign_eq_sign_restrict_mul_zpow s z hD, sign_eq_sign_restrict_mul_zpow t z hD, h, h']
 
 open Classical in
@@ -243,8 +244,9 @@ noncomputable def extend : H.CoherentSigns × ℤˣ →* H.unpointed.CoherentSig
           rw [Pi.add_apply, add_smul]
           abel
         rw [ite_eq_left (hD.add hE), ite_eq_left hD, ite_eq_left hE, h,
-          p.1.sign_add (hD.sub_zsmul_one _) (sub_smul_one_basepoint z · D)
-            (hE.sub_zsmul_one _) (sub_smul_one_basepoint z · E), Pi.add_apply, zpow_add]
+          p.1.sign_add (hD.sub_zsmul_one _) (sub_smul_one_apply_basepoint_eq_zero z · D)
+            (hE.sub_zsmul_one _) (sub_smul_one_apply_basepoint_eq_zero z · E), Pi.add_apply,
+          zpow_add]
         exact mul_mul_mul_comm _ _ _ _
       sign_eq_one h := ite_eq_right fun hD => h ⟨H.isDomainBetween_unpointed.mpr hD, isEmptyElim⟩ }
   map_one' := ext_of_forall fun x y D _ _ => by simp
@@ -264,8 +266,9 @@ theorem sign_extend_of_isDomainBetween (p : H.CoherentSigns × ℤˣ) (hD : H.Is
 @[simp]
 theorem restrict_extend (p : H.CoherentSigns × ℤˣ) : restrict (extend z p) = p.1 :=
   ext_of_forall fun x y D hD hz => by
-    rw [sign_restrict_of_basepoint _ hz, sign_extend_of_isDomainBetween z p hD, hz z, zero_smul,
-      sub_zero, zpow_zero, mul_one]
+    rw [sign_restrict_of_forall_apply_basepoint_eq_zero _ hz,
+      sign_extend_of_isDomainBetween z p hD]
+    simp [hz z]
 
 /-- The extension through the basepoint with the sign `ε` for the surface gives the surface the
 sign `ε` at every generator. -/
@@ -273,8 +276,8 @@ sign `ε` at every generator. -/
 theorem surfaceSign_extend (p : H.CoherentSigns × ℤˣ) :
     surfaceSign (extend z p) = fun _ => p.2 :=
   funext fun x => by
-    rw [surfaceSign_apply, sign_extend_of_isDomainBetween z p (isDomainBetween_one x),
-      Pi.one_apply, one_smul, sub_self, sign_zero, one_mul, zpow_one]
+    rw [surfaceSign_apply, sign_extend_of_isDomainBetween z p (isDomainBetween_one x)]
+    simp
 
 /-- In a diagram with at most one basepoint, every coherent sign system on the domains avoiding the
 basepoint is the restriction of a coherent sign system through the basepoint. -/
@@ -285,7 +288,7 @@ theorem restrict_surjective : Function.Surjective (restrict (H := H)) := by
       s₀.sign_add (H.isDomainBetween_unpointed.mp hD) isEmptyElim
         (H.isDomainBetween_unpointed.mp hE) isEmptyElim,
       fun h => s₀.sign_eq_one fun h' => h ⟨H.isDomainBetween_unpointed.mpr h'.1, isEmptyElim⟩⟩, ?_⟩
-    exact ext_of_forall fun x y D _ hz => sign_restrict_of_basepoint _ hz
+    exact ext_of_forall fun x y D _ hz => sign_restrict_of_forall_apply_basepoint_eq_zero _ hz
   · exact fun s₀ => ⟨extend z (s₀, 1), restrict_extend z _⟩
 
 /-- **Normalized coherent sign systems.** In a diagram with a single basepoint `z`, restriction
@@ -294,9 +297,9 @@ at every generator with the coherent sign systems on the domains avoiding the ba
 inverse is the extension through `z` with the sign `1` for the surface. -/
 noncomputable def kerSurfaceSignEquiv : (surfaceSign (H := H)).ker ≃* H.CoherentSigns where
   toFun s := restrict s.val
-  invFun s₀ := ⟨extend z (s₀, 1), by rw [MonoidHom.mem_ker, surfaceSign_extend]; rfl⟩
+  invFun s₀ := ⟨extend z (s₀, 1), by simp [MonoidHom.mem_ker, Pi.one_def]⟩
   left_inv s := Subtype.ext (eq_of_restrict_eq_of_surfaceSign_eq (restrict_extend z _)
-    (by rw [surfaceSign_extend, MonoidHom.mem_ker.mp s.property]; rfl))
+    (by rw [surfaceSign_extend, MonoidHom.mem_ker.mp s.property, Pi.one_def]))
   right_inv s₀ := restrict_extend z _
   map_mul' s t := map_mul restrict s.val t.val
 
@@ -324,45 +327,61 @@ theorem mem_range_coboundary_unpointed_iff {s : H.unpointed.CoherentSigns} :
   · rw [restrict_coboundary, hg]
   · rw [surfaceSign_coboundary, h]
 
-/-- When every generator is joined to `x` by a domain avoiding the basepoint, the coherent sign
-systems through the basepoint whose restriction has trivial character at `x` and which give the
-whole surface the sign `1` at `x` are the gauge transformations. -/
+/-- When every generator is joined to `x` by a domain, the coherent sign systems through the
+basepoint whose restriction has trivial character at `x` and which give the whole surface the
+sign `1` at `x` are the gauge transformations. -/
 private theorem ker_prod_eq_range_coboundary_unpointed (x : H.Generator)
-    (hx : ∀ y, ∃ D, H.IsDomainBetween x y D ∧ ∀ z, D (H.basepoint z) = 0) :
+    (hx : ∀ y, ∃ D, H.IsDomainBetween x y D) :
     (((character x).comp restrict).prod ((Pi.evalMonoidHom _ x).comp surfaceSign)).ker =
       (coboundary H.unpointed).range := by
   ext s
-  rw [MonoidHom.mem_ker, mem_range_coboundary_unpointed_iff, MonoidHom.prod_apply,
-    Prod.mk_eq_one, MonoidHom.comp_apply, MonoidHom.comp_apply, Pi.evalMonoidHom_apply]
+  simp only [MonoidHom.mem_ker, mem_range_coboundary_unpointed_iff, MonoidHom.prod_apply,
+    Prod.mk_eq_one, MonoidHom.comp_apply, Pi.evalMonoidHom_apply]
   refine ⟨fun ⟨h₁, h₂⟩ => ⟨fun y => ?_, funext fun y => ?_⟩, fun ⟨h₁, h₂⟩ =>
     ⟨h₁ x, congr_fun h₂ x⟩⟩
-  · obtain ⟨D, hD, hz⟩ := hx y
-    rw [← character_eq_of_isDomainBetween _ hD hz, h₁]
-  · obtain ⟨D, hD, -⟩ := hx y
+  · obtain ⟨D, hD⟩ := hx y
+    -- Remove the copies of the whole surface through the basepoint, if there is one.
+    rcases isEmpty_or_nonempty Basepoint with hB | ⟨⟨z⟩⟩
+    · rw [← character_eq_of_isDomainBetween _ hD isEmptyElim, h₁]
+    · rw [← character_eq_of_isDomainBetween _ (hD.sub_zsmul_one (D (H.basepoint z)))
+        (sub_smul_one_apply_basepoint_eq_zero z · D), h₁]
+  · obtain ⟨D, hD⟩ := hx y
     rw [← surfaceSign_eq_of_isDomainBetween s hD, h₂, Pi.one_apply]
 
 /-- **Classification of coherent sign systems through the basepoint.** In a diagram with a single
-basepoint `z` in which every generator is joined to `x` by a domain avoiding the basepoint, the
-character at `x` of the restriction and the sign of the whole surface identify the coherent sign
-systems through the basepoint modulo gauge transformations with the pairs of a character of the
-periodic domains with values in `ℤˣ` and a sign. -/
+basepoint `z` in which every generator is joined to `x` by a domain, the character at `x` of the
+restriction and the sign of the whole surface identify the coherent sign systems through the
+basepoint modulo gauge transformations with the pairs of a character of the periodic domains with
+values in `ℤˣ` and a sign. -/
 noncomputable def quotientRangeCoboundaryUnpointedEquiv (x : H.Generator)
-    (hx : ∀ y, ∃ D, H.IsDomainBetween x y D ∧ ∀ z, D (H.basepoint z) = 0) :
+    (hx : ∀ y, ∃ D, H.IsDomainBetween x y D) :
     H.unpointed.CoherentSigns ⧸ (coboundary H.unpointed).range ≃*
       AddChar H.periodicDomains ℤˣ × ℤˣ :=
   (QuotientGroup.quotientMulEquivOfEq (ker_prod_eq_range_coboundary_unpointed x hx).symm).trans
     (QuotientGroup.quotientKerEquivOfSurjective _ fun p =>
-      ⟨extend z (ofCharacter (Classical.arbitrary _) p.1, p.2), by
-        rw [MonoidHom.prod_apply, MonoidHom.comp_apply, MonoidHom.comp_apply, restrict_extend,
-          character_ofCharacter, Pi.evalMonoidHom_apply, surfaceSign_extend]⟩)
+      ⟨extend z (ofCharacter (Classical.arbitrary _) p.1, p.2), by simp [-surfaceSign_apply]⟩)
 
 @[simp]
 theorem quotientRangeCoboundaryUnpointedEquiv_mk (x : H.Generator)
-    (hx : ∀ y, ∃ D, H.IsDomainBetween x y D ∧ ∀ z, D (H.basepoint z) = 0)
-    (s : H.unpointed.CoherentSigns) :
+    (hx : ∀ y, ∃ D, H.IsDomainBetween x y D) (s : H.unpointed.CoherentSigns) :
     quotientRangeCoboundaryUnpointedEquiv z x hx (QuotientGroup.mk s) =
-      (character x (restrict s), s.sign x x 1) :=
-  (rfl)
+      (character x (restrict s), surfaceSign s x) := by
+  rw [quotientRangeCoboundaryUnpointedEquiv, MulEquiv.trans_apply,
+    QuotientGroup.quotientMulEquivOfEq_mk]
+  unfold QuotientGroup.quotientKerEquivOfSurjective
+  rw [QuotientGroup.quotientKerEquivOfRightInverse_apply, QuotientGroup.kerLift_mk]
+  simp
+
+/-- The inverse of the classification sends a character `ψ` and a sign `ε` to the class of the
+extension through the basepoint of the coherent sign system `ofCharacter r ψ`, for any reference
+domains `r`, with the sign `ε` for the surface. -/
+theorem quotientRangeCoboundaryUnpointedEquiv_symm_apply (x : H.Generator)
+    (hx : ∀ y, ∃ D, H.IsDomainBetween x y D) (r : H.ReferenceDomains)
+    (p : AddChar H.periodicDomains ℤˣ × ℤˣ) :
+    (quotientRangeCoboundaryUnpointedEquiv z x hx).symm p =
+      QuotientGroup.mk (extend z (ofCharacter r p.1, p.2)) := by
+  rw [MulEquiv.symm_apply_eq, quotientRangeCoboundaryUnpointedEquiv_mk]
+  simp [-surfaceSign_apply]
 
 end SingleBasepoint
 
@@ -381,7 +400,8 @@ theorem signedHatCoefficient_mul_sign_restrict
   simp only [signedHatCoefficient_def]
   exact finsum_congr fun D => by
     simp only [Pi.mul_apply,
-      CoherentSigns.sign_restrict_of_basepoint s (mem_hatDomains_iff.mp D.property).2.1]
+      CoherentSigns.sign_restrict_of_forall_apply_basepoint_eq_zero s
+        (mem_hatDomains_iff.mp D.property).2.1]
 
 end HeegaardRegionSystem
 
