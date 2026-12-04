@@ -81,20 +81,17 @@ theorem mul_norm_starProjection_leftSingularSubspace_le (A B : E →ₗ[𝕜] F)
   set σ := ‖VB.starProjection ∘L VAᗮ.starProjection‖
   rw [orthogonal_leftSingularSubspace] at hy
   -- `B†` expands `U_B` by at least `b`, and the singular subspace projections intertwine `B†`.
-  have h1 : b * ‖UB.starProjection y‖ ≤ ‖VB.starProjection (B.adjoint y)‖ := by
-    have h := (B.adjoint.starProjection_leftSingularSubspace_apply s y).symm
-    simp only [leftSingularSubspace_adjoint, rightSingularSubspace_adjoint] at h
-    rw [← h]
-    exact B.adjoint.mul_norm_le_norm_apply_of_mem_rightSingularSubspace hs
-      ((B.rightSingularSubspace_adjoint s).symm ▸ UB.starProjection_apply_mem y)
+  have h1 : b * ‖UB.starProjection y‖ ≤ ‖VB.starProjection (B.adjoint y)‖ :=
+    (B.mul_norm_le_norm_adjoint_apply_of_mem_leftSingularSubspace hs
+      (UB.starProjection_apply_mem y)).trans_eq
+        (congrArg norm (B.starProjection_rightSingularSubspace_adjoint_apply s y).symm)
   -- `A†` maps `U_Aᗮ` into `V_Aᗮ`, with norm at most `a`.
   have hAy : A.adjoint y ∈ VAᗮ := by
     rw [orthogonal_rightSingularSubspace]
     exact A.map_adjoint_leftSingularSubspace_le_rightSingularSubspace tᶜ
       (Submodule.mem_map_of_mem hy)
   have hA : ‖A.adjoint y‖ ≤ a * ‖y‖ :=
-    A.adjoint.norm_apply_le_mul_norm_of_mem_rightSingularSubspace ha ht
-      ((A.rightSingularSubspace_adjoint tᶜ).symm ▸ hy)
+    A.norm_adjoint_apply_le_mul_norm_of_mem_leftSingularSubspace ha ht hy
   have h2 : ‖VB.starProjection (A.adjoint y)‖ ≤ σ * (a * ‖y‖) := by
     have h := (VB.starProjection ∘L VAᗮ.starProjection).le_opNorm (A.adjoint y)
     rw [ContinuousLinearMap.comp_apply, Submodule.starProjection_eq_self_iff.2 hAy] at h

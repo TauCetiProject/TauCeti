@@ -157,6 +157,14 @@ theorem starProjection_leftSingularSubspace_apply (A : E →ₗ[𝕜] F) (Ω : S
   rw [← orthogonal_rightSingularSubspace]
   exact Submodule.sub_starProjection_mem_orthogonal x
 
+/-- The orthogonal projections onto the right and the left singular subspaces selected by the
+same set `Ω` intertwine the adjoint: `P_V A† = A† P_U`. -/
+theorem starProjection_rightSingularSubspace_adjoint_apply (A : E →ₗ[𝕜] F) (Ω : Set ℝ) (y : F) :
+    (A.rightSingularSubspace Ω).starProjection (A.adjoint y) =
+      A.adjoint ((A.leftSingularSubspace Ω).starProjection y) := by
+  simpa only [leftSingularSubspace_adjoint, rightSingularSubspace_adjoint] using
+    A.adjoint.starProjection_leftSingularSubspace_apply Ω y
+
 /-- If the selected squared singular values are at least `c²`, then `A` expands the right singular
 subspace by at least `c`: `c ‖x‖ ≤ ‖A x‖`. -/
 theorem mul_norm_le_norm_apply_of_mem_rightSingularSubspace (A : E →ₗ[𝕜] F)
@@ -179,5 +187,22 @@ theorem norm_apply_le_mul_norm_of_mem_rightSingularSubspace (A : E →ₗ[𝕜] 
     ((A.pointSpectrumIn_rightSingularSubspace Ω).mono le_rfl hΩ) hx
   rw [comp_apply, adjoint_inner_left, inner_self_eq_norm_sq, ← mul_pow] at h
   exact le_of_sq_le_sq h (by positivity)
+
+/-- If the selected squared singular values are at least `c²`, then the adjoint `A†` expands the
+left singular subspace by at least `c`: `c ‖y‖ ≤ ‖A† y‖`. -/
+theorem mul_norm_le_norm_adjoint_apply_of_mem_leftSingularSubspace (A : E →ₗ[𝕜] F)
+    {Ω : Set ℝ} {c : ℝ} (hΩ : Ω ⊆ Set.Ici (c ^ 2)) {y : F} (hy : y ∈ A.leftSingularSubspace Ω) :
+    c * ‖y‖ ≤ ‖A.adjoint y‖ :=
+  A.adjoint.mul_norm_le_norm_apply_of_mem_rightSingularSubspace hΩ
+    (by rwa [rightSingularSubspace_adjoint])
+
+/-- If `c ≥ 0` and the selected squared singular values are at most `c²`, then the adjoint `A†`
+has norm at most `c` on the left singular subspace: `‖A† y‖ ≤ c ‖y‖`. -/
+theorem norm_adjoint_apply_le_mul_norm_of_mem_leftSingularSubspace (A : E →ₗ[𝕜] F)
+    {Ω : Set ℝ} {c : ℝ} (hc : 0 ≤ c) (hΩ : Ω ⊆ Set.Iic (c ^ 2)) {y : F}
+    (hy : y ∈ A.leftSingularSubspace Ω) :
+    ‖A.adjoint y‖ ≤ c * ‖y‖ :=
+  A.adjoint.norm_apply_le_mul_norm_of_mem_rightSingularSubspace hc hΩ
+    (by rwa [rightSingularSubspace_adjoint])
 
 end LinearMap
