@@ -13,10 +13,9 @@ public import Mathlib.Algebra.Group.Even
 /-!
 # Off-diagonal sums and products
 
-The first three results are stated for products in a commutative monoid
-(`Finset.isSquare_prod_prod_erase`, `Finset.prod_prod_erase_eq_one`,
-`Finset.prod_prod_eq_one_of_diag`) and transferred to sums by `to_additive`; the additive forms
-are described below.
+Except for `Finset.sq_sum_eq_sum_sq_add_sum_offDiag`, the results are stated for products in a
+commutative monoid and transferred to sums by `to_additive`; the additive forms are described
+below.
 
 The off-diagonal sum of `f : α → α → M` over a finite set `s` is
 `∑ i ∈ s, ∑ j ∈ s.erase i, f i j`: every ordered pair of distinct elements of `s` contributes

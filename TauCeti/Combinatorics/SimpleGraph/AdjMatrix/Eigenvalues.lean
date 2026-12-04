@@ -10,6 +10,7 @@ public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Interlacing
+import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 
 /-!
 # The adjacency spectrum of a finite simple graph
@@ -18,6 +19,7 @@ import TauCeti.Analysis.Matrix.Eigenvalues.Interlacing
 order, with multiplicity. On a nonempty vertex type, `SimpleGraph.largestEigenvalue` and
 `SimpleGraph.smallestEigenvalue` are the endpoints of this list.
 
+Each eigenvalue is integral over `ℤ`, and their product is the determinant of the adjacency matrix.
 The eigenvalues sum to zero and their squares sum to twice the number of edges. Consequently the
 spectrum vanishes exactly for the edgeless graph, and any edge forces both a positive and a negative
 eigenvalue. The extreme eigenvalues bound the adjacency quadratic form, with equality
@@ -34,7 +36,7 @@ by Cauchy interlacing for principal submatrices.
 
 public section
 
-open Finset Matrix
+open Finset Matrix Polynomial
 
 namespace SimpleGraph
 
@@ -98,6 +100,21 @@ theorem sum_adjEigenvalues_sq : ∑ i, G.adjEigenvalues i ^ 2 = 2 * (#G.edgeFins
     exact_mod_cast G.sum_degrees_eq_twice_card_edges
   rw [G.adjEigenvalues_def, (G.isHermitian_adjMatrix ℝ).sum_eigenvalues₀_pow_eq_re_trace_pow]
   simpa using htrace
+
+/-- The absolute value of the determinant of the adjacency matrix is the product of the absolute
+values of the adjacency eigenvalues. -/
+theorem abs_det_adjMatrix : |(G.adjMatrix ℝ).det| = ∏ i, |G.adjEigenvalues i| := by
+  rw [(G.isHermitian_adjMatrix ℝ).det_eq_prod_eigenvalues₀, abs_prod, adjEigenvalues_def]
+  simp only [RCLike.ofReal_real_eq_id, id_eq]
+
+/-- Every adjacency eigenvalue is integral over `ℤ`: it is a root of the monic integer
+characteristic polynomial of the adjacency matrix. -/
+theorem isIntegral_adjEigenvalues (i : Fin (Fintype.card V)) :
+    IsIntegral ℤ (G.adjEigenvalues i) := by
+  refine ⟨(G.adjMatrix ℤ).charpoly, (G.adjMatrix ℤ).charpoly_monic, ?_⟩
+  rw [eval₂_eq_eval_map, ← charpoly_map, adjMatrix_map,
+    (G.isHermitian_adjMatrix ℝ).charpoly_eq_prod_eigenvalues₀, eval_prod]
+  exact prod_eq_zero (mem_univ i) (by simp [adjEigenvalues_def])
 
 /-- All adjacency eigenvalues vanish exactly when the graph has no edges. -/
 @[simp]

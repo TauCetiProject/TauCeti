@@ -11,8 +11,6 @@ import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.Analysis.MeanInequalities
 import Mathlib.RingTheory.Polynomial.RationalRoot
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
-import TauCeti.Analysis.Matrix.Eigenvalues.Basic
-import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 
 /-!
 # The energy of a graph
@@ -95,21 +93,6 @@ theorem energy_eq_two_mul_sum_posPart : G.energy = 2 * ∑ i, (G.adjEigenvalues 
   rw [sub_eq_zero] at h
   rw [energy_def, ← sum_congr rfl fun i _ ↦ posPart_add_negPart (G.adjEigenvalues i),
     sum_add_distrib, ← h, two_mul]
-
-/-- The absolute value of the determinant of the adjacency matrix is the product of the absolute
-values of the adjacency eigenvalues. -/
-theorem abs_det_adjMatrix : |(G.adjMatrix ℝ).det| = ∏ i, |G.adjEigenvalues i| := by
-  rw [(G.isHermitian_adjMatrix ℝ).det_eq_prod_eigenvalues₀, abs_prod, adjEigenvalues_def]
-  simp only [RCLike.ofReal_real_eq_id, id_eq]
-
-/-- Every adjacency eigenvalue is integral over `ℤ`: it is a root of the monic integer
-characteristic polynomial of the adjacency matrix. -/
-theorem isIntegral_adjEigenvalues (i : Fin (Fintype.card V)) :
-    IsIntegral ℤ (G.adjEigenvalues i) := by
-  refine ⟨(G.adjMatrix ℤ).charpoly, (G.adjMatrix ℤ).charpoly_monic, ?_⟩
-  rw [eval₂_eq_eval_map, ← charpoly_map, adjMatrix_map,
-    (G.isHermitian_adjMatrix ℝ).charpoly_eq_prod_eigenvalues₀, eval_prod]
-  exact prod_eq_zero (mem_univ i) (by simp [adjEigenvalues_def])
 
 /-- **The lower bound** `2√m ≤ E`. -/
 theorem two_mul_sqrt_le_energy : 2 * √(#G.edgeFinset) ≤ G.energy := by
