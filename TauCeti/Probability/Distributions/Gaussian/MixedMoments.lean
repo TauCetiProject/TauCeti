@@ -179,6 +179,7 @@ theorem memLp_inner_stdGaussian (x : E) (p : ℝ≥0∞) (hp : p ≠ ∞) :
   IsGaussian.memLp_dual (stdGaussian E) (innerSL ℝ x) p hp
 
 /-- A standard Gaussian linear observable has mean zero. -/
+@[simp]
 theorem integral_inner_stdGaussian (x : E) : (∫ y, ⟪x, y⟫_ℝ ∂stdGaussian E) = 0 := by
   simpa using integral_strongDual_stdGaussian (innerSL ℝ x)
 

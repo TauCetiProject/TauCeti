@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.DenoisingDiffusion.NoiseKernel
 public import TauCeti.Probability.Kernel.Invariance
 import Mathlib.Probability.Kernel.Composition.IntegralCompProd
+import TauCeti.Analysis.SpecialFunctions.Exp.Half
 import TauCeti.Probability.Distributions.Gaussian.MixedMoments
 
 /-!
@@ -90,24 +91,19 @@ instance (t : ℝ) : IsMarkovKernel (ouKernel (ι := ι) t) := by
   rw [ouKernel_eq_noiseKernel]
   infer_instance
 
-/-- The signal scale `√(e^(-2t))` of the Ornstein–Uhlenbeck kernel is `e^(-t)`. -/
-private theorem sqrt_exp_neg_two_mul (t : ℝ) : √(Real.exp (-2 * t)) = Real.exp (-t) := by
-  rw [← Real.exp_half]
-  ring_nf
-
 /-- The Ornstein–Uhlenbeck kernel at `x` is the standard Gaussian law pushed forward by
 `z ↦ e^(-t) • x + √(1 - e^(-2t)) • z`. -/
 theorem ouKernel_apply_eq_map (t : ℝ) (x : EuclideanSpace ℝ ι) :
     ouKernel t x = (stdGaussian (EuclideanSpace ℝ ι)).map
       (fun z ↦ Real.exp (-t) • x + √(1 - Real.exp (-2 * t)) • z) := by
-  rw [ouKernel_eq_noiseKernel, noiseKernel_apply_eq_map, sqrt_exp_neg_two_mul]
+  rw [ouKernel_eq_noiseKernel, noiseKernel_apply_eq_map, Real.sqrt_exp_neg_two_mul]
 
 /-- The Ornstein–Uhlenbeck kernel at `x` is the Gaussian law with mean `e^(-t) • x` and covariance
 `(1 - e^(-2t)) • 1`. For `t < 0` both sides are the point mass at `e^(-t) • x`. -/
 theorem ouKernel_apply [DecidableEq ι] (t : ℝ) (x : EuclideanSpace ℝ ι) :
     ouKernel t x =
       multivariateGaussian (Real.exp (-t) • x) ((1 - Real.exp (-2 * t)) • 1) := by
-  rw [ouKernel_eq_noiseKernel, noiseKernel_apply, sqrt_exp_neg_two_mul]
+  rw [ouKernel_eq_noiseKernel, noiseKernel_apply, Real.sqrt_exp_neg_two_mul]
 
 /-- For `t ≤ 0` there is no noise, and the Ornstein–Uhlenbeck kernel at `x` is the point mass at
 `e^(-t) • x`. -/
@@ -263,7 +259,7 @@ theorem ouSemigroup_inner_sq {t : ℝ} (ht : 0 ≤ t) (v x : EuclideanSpace ℝ 
   have hσ : √(1 - Real.exp (-2 * t)) ^ 2 = 1 - Real.exp (-2 * t) :=
     Real.sq_sqrt (sub_nonneg.2 (Real.exp_le_one_iff.2 (by linarith)))
   have hρ : Real.exp (-t) ^ 2 = Real.exp (-2 * t) := by
-    rw [← sqrt_exp_neg_two_mul, Real.sq_sqrt (Real.exp_pos _).le]
+    rw [← Real.sqrt_exp_neg_two_mul, Real.sq_sqrt (Real.exp_pos _).le]
   set σ := √(1 - Real.exp (-2 * t))
   have hexp : (fun z ↦ ⟪v, Real.exp (-t) • x + σ • z⟫ ^ 2) = fun z ↦
       (Real.exp (-t) * ⟪v, x⟫) ^ 2 + 2 * Real.exp (-t) * ⟪v, x⟫ * σ * ⟪v, z⟫ +

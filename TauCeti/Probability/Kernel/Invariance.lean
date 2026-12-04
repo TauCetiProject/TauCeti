@@ -165,22 +165,27 @@ section Integral
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {κ : Kernel α α} {μ : Measure α}
   {f : α → E}
 
+/-- Invariance of `μ` under `κ`, phrased with the kernel composition `κ ∘ₖ Kernel.const Unit μ`:
+its value at the unique point of `Unit` is again `μ`. -/
+theorem Invariant.comp_const_apply (h : κ.Invariant μ) : (κ ∘ₖ Kernel.const Unit μ) () = μ := by
+  rw [← Measure.comp_eq_comp_const_apply, h.def]
+
 /-- Averaging an a.e. strongly measurable function against a kernel gives an a.e. strongly
 measurable function, for an invariant measure of the kernel. -/
 theorem Invariant.aestronglyMeasurable_integral (h : κ.Invariant μ)
     (hf : AEStronglyMeasurable f μ) : AEStronglyMeasurable (fun x ↦ ∫ y, f y ∂κ x) μ := by
   have hf' : AEStronglyMeasurable f ((κ ∘ₖ Kernel.const Unit μ) ()) := by
-    rwa [← Measure.comp_eq_comp_const_apply, h.def]
+    rwa [h.comp_const_apply]
   simpa only [Kernel.const_apply] using hf'.integral_kernel_comp
 
 /-- Averaging against a kernel preserves the integral with respect to an invariant measure. -/
 theorem Invariant.integral_integral (h : κ.Invariant μ) (hf : Integrable f μ) :
     ∫ x, ∫ y, f y ∂κ x ∂μ = ∫ x, f x ∂μ := by
   have hf' : Integrable f ((κ ∘ₖ Kernel.const Unit μ) ()) := by
-    rwa [← Measure.comp_eq_comp_const_apply, h.def]
+    rwa [h.comp_const_apply]
   calc ∫ x, ∫ y, f y ∂κ x ∂μ = ∫ z, f z ∂(κ ∘ₖ Kernel.const Unit μ) () := by
         rw [Kernel.integral_comp hf', Kernel.const_apply]
-    _ = ∫ x, f x ∂μ := by rw [← Measure.comp_eq_comp_const_apply, h.def]
+    _ = ∫ x, f x ∂μ := by rw [h.comp_const_apply]
 
 /-- Averaging against a Markov kernel is a contraction of `L^p(μ)` for `1 ≤ p ≤ ∞` when `μ` is
 invariant under the kernel. -/
@@ -196,7 +201,7 @@ theorem Invariant.eLpNorm_integral_le_eLpNorm [IsMarkovKernel κ] (h : κ.Invari
       (lintegral_eNorm_le_eLpNorm_one.trans (eLpNorm_le_eLpNorm_of_exponent_le hp))
   have hfx : ∀ᵐ x ∂μ, AEStronglyMeasurable f (κ x) := by
     have hf' : AEStronglyMeasurable f ((κ ∘ₖ Kernel.const Unit μ) ()) := by
-      rwa [← Measure.comp_eq_comp_const_apply, h.def]
+      rwa [h.comp_const_apply]
     simpa only [Kernel.const_apply] using hf'.comp
   have hPf := h.aestronglyMeasurable_integral hf
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
