@@ -74,7 +74,7 @@ public def orderBox {ι R : Type*} [LT R] (x : ι → R) (p : ι → R × R) : S
   {y | ∀ i, ((p i).1 < x i → (p i).1 < y i) ∧ (x i < (p i).2 → y i < (p i).2)}
 
 /-- Membership in `orderBox` tests the active lower and upper bounds in each coordinate. -/
-@[simp] public theorem orderBox_apply {ι R : Type*} [LT R] {x y : ι → R} {p : ι → R × R} :
+@[simp] public theorem mem_orderBox {ι R : Type*} [LT R] {x y : ι → R} {p : ι → R × R} :
     y ∈ orderBox x p ↔
       ∀ i, ((p i).1 < x i → (p i).1 < y i) ∧ (x i < (p i).2 → y i < (p i).2) := Iff.rfl
 
@@ -88,6 +88,6 @@ public theorem mem_closure_iff_forall_box_meets {ι R : Type*} [Finite ι] [Line
     (nhds_basis_Ioo_imp (x i)).comap (fun y : ι → R => y i)
   rw [← Filter.pi, ← nhds_pi] at hb
   simp only [mem_closure_iff_nhds_basis hb, forall_const, mem_iInter, mem_preimage,
-    orderBox_apply, mem_ofPred_eq]
+    mem_orderBox, mem_ofPred_eq]
 
 end TauCeti

@@ -40,7 +40,7 @@ public theorem Definable.closure {s : Set (Fin n → R)} (hs : S.Definable n s) 
       (w ∘ Y) ∈ orderBox (fun i => w (L (X i))) (fun i => (w (L (A i)), w (L (B i))))} := by
     rw [ofPred_and, ofPred_mem_eq]
     refine (hs.preimage_comp Y).inter ?_
-    simp only [orderBox_apply, ofPred_forall, Function.comp_apply]
+    simp only [mem_orderBox, ofPred_forall, Function.comp_apply]
     refine Definable.iInter fun i => ?_
     simp only [ofPred_and, imp_iff_not_or, ofPred_or, ← Set.compl_ofPred]
     exact ((S.definable_setOf_lt _ _).compl.union (S.definable_setOf_lt _ _)).inter
