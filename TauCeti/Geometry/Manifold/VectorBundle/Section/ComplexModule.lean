@@ -39,7 +39,7 @@ Grothendieck's sense for commutators with multiplication by elements of `A_ℂ`,
 vanishes near every point near which `s` vanishes
 (`TauCeti.complexDifferentialOperators_section_apply_eq_zero_of_eventuallyEq`), so it does not
 enlarge closed supports
-(`TauCeti.complexDifferentialOperators_section_tsupport_apply_subset`). In particular an
+(`TauCeti.tsupport_complexDifferentialOperators_section_apply_subset`). In particular an
 `A_ℂ`-linear operator is local (`TauCeti.apply_eq_zero_of_map_smul`). When the real structures of
 the fibres are those underlying their complex structures, a real function acts on sections as its
 complex inclusion does, so such an operator is also, as a real-linear operator, a differential
@@ -264,7 +264,7 @@ theorem complexDifferentialOperators_section_apply_eq_zero_of_notMem_tsupport {m
       fun _ hy ↦ s.eq_zero_of_notMem_tsupport hy)
 
 /-- A complex differential operator between sections does not enlarge closed supports. -/
-theorem complexDifferentialOperators_section_tsupport_apply_subset {m : ℕ}
+theorem tsupport_complexDifferentialOperators_section_apply_subset {m : ℕ}
     {P : Cₛ^∞⟮I; F, V⟯ →ₗ[ℂ] Cₛ^∞⟮I; F', W⟯}
     (hP : P ∈ differentialOperators ℂ C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ m)
     (s : Cₛ^∞⟮I; F, V⟯) : (P s).tsupport ⊆ s.tsupport :=

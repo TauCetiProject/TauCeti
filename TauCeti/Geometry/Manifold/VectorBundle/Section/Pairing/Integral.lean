@@ -29,7 +29,8 @@ the functions `x ↦ β x (u x) (w x)`.
   `E`, the function `β s w` has integral zero against every compactly supported smooth function
   `g`, since that integral is `∫ β (g s) w dμ`, so it vanishes by the scalar fundamental lemma
   `ContMDiffMap.eq_of_forall_integral_mul_eq`; sections through every vector of `E` then show
-  that `β x · (w x)` vanishes.
+  that `β x · (w x)` vanishes. Hence such a `β` determines a smooth section `w` of `E'` by the
+  integrals `∫ β u w dμ` (`TauCeti.eq_of_forall_integral_pairing_eq`).
 -/
 
 public section
@@ -101,5 +102,19 @@ theorem eq_zero_of_forall_integral_pairing_eq_zero (β : ∀ x, E x →ₗ[ℂ] 
   obtain ⟨s, hs, -⟩ := ContMDiffSection.exists_apply_eq_isCompact_tsupport_subset
     (I := I) (n := ∞) (F := V) (V := E) x y univ_mem
   simpa [hs] using congrArg (· x) (hk s)
+
+/-- If the pairing `β` is nondegenerate in its second argument, a smooth section `w` of `E'` is
+determined by the integrals `∫ β u w dμ` over the compactly supported smooth sections `u` of `E`. -/
+theorem eq_of_forall_integral_pairing_eq (β : ∀ x, E x →ₗ[ℂ] E' x →ₗ[ℂ] ℂ)
+    (hβ : ∀ (s : Cₛ^∞⟮I; V, E⟯) (s' : Cₛ^∞⟮I; V', E'⟯),
+      ContMDiff I 𝓘(ℝ, ℂ) ∞ fun x ↦ β x (s x) (s' x))
+    (hβ' : ∀ x, Function.Injective (β x).flip) {w₁ w₂ : Cₛ^∞⟮I; V', E'⟯}
+    (h : ∀ u : Cₛ^∞⟮I; V, E⟯, IsCompact u.tsupport →
+      ∫ x, β x (u x) (w₁ x) ∂μ = ∫ x, β x (u x) (w₂ x) ∂μ) :
+    w₁ = w₂ :=
+  sub_eq_zero.1 <| eq_zero_of_forall_integral_pairing_eq_zero (μ := μ) β hβ hβ' fun u hu ↦ by
+    simp only [ContMDiffSection.coe_sub, Pi.sub_apply, map_sub]
+    rw [integral_sub (integrable_pairing_of_isCompact_tsupport hβ (.inl hu))
+      (integrable_pairing_of_isCompact_tsupport hβ (.inl hu)), h u hu, sub_self]
 
 end TauCeti

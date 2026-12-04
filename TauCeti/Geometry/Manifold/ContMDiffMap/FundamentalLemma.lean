@@ -53,12 +53,12 @@ theorem apply_eq_zero_of_forall_integral_mul_eq_zero
   have hae : ∀ᵐ y ∂μ, y ∈ U → h y = 0 :=
     hU.ae_eq_zero_of_integral_contMDiff_smul_eq_zero I
       (h.contMDiff.continuous.locallyIntegrable.locallyIntegrableOn U) fun φ hφ hφc hφU ↦ by
-        have hφ' : ⇑(ofReal ⟨φ, hφ⟩ : C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) = fun y ↦ (φ y : ℂ) :=
-          funext fun y ↦ ofReal_apply _ y
-        have hg := H (ofReal ⟨φ, hφ⟩) (by rw [hφ']; exact hφc.comp_left Complex.ofReal_zero)
-          (by rw [hφ']; exact (tsupport_comp_subset Complex.ofReal_zero φ).trans hφU)
-        rw [hφ'] at hg
-        simpa [Complex.real_smul] using hg
+        -- The anonymous constructor `⟨φ, hφ⟩` elaborates as a subtype, so the `ofReal` lemmas are
+        -- instantiated explicitly rather than found by `simp`.
+        have hg := H (ofReal ⟨φ, hφ⟩)
+          (by rw [HasCompactSupport, tsupport_ofReal (n := ∞) ⟨φ, hφ⟩]; exact hφc)
+          ((tsupport_ofReal (n := ∞) ⟨φ, hφ⟩).trans_subset hφU)
+        simpa [Complex.real_smul, ofReal_apply (n := ∞) ⟨φ, hφ⟩] using hg
   exact Measure.eqOn_open_of_ae_eq ((ae_restrict_iff' hU.measurableSet).2 hae) hU
     h.contMDiff.continuous.continuousOn continuousOn_const hx
 
