@@ -97,18 +97,18 @@ theorem doubleLoopFactor_mul_one_sub_neg_X_pow_pow (n N r : ℕ) (hn : 4 ≤ n) 
       (1 - (-X) ^ (r * (n - 2) - 1)) ^ (-eulerExponent n N r).toNat := by
   set e := eulerExponent n N r
   set u := invOneSubPow ℚ 1
-  have hkey : (↑(u ^ e) : ℚ⟦X⟧) * (↑u⁻¹ : ℚ⟦X⟧) ^ e.toNat = (↑u⁻¹ : ℚ⟦X⟧) ^ (-e).toNat := by
-    rw [← Units.val_pow_eq_pow_val, ← Units.val_pow_eq_pow_val, ← Units.val_mul,
-      ← zpow_natCast, ← zpow_natCast, inv_zpow', inv_zpow', ← zpow_add]
-    congr 2
+  -- Both sides are images of units under the ring hom `φ`, which sends `u⁻¹ = 1 - X` to
+  -- `1 - (-X) ^ (r (n - 2) - 1)`; the units agree because `e - e⁺ = -e⁻`.
+  set φ := (rescale (-1 : ℚ)).comp
+    (expand (R := ℚ) (r * (n - 2) - 1) (doubleLoopExponent_ne_zero hn hr)).toRingHom
+  have hkey : u ^ e * u⁻¹ ^ e.toNat = u⁻¹ ^ (-e).toNat := by
+    rw [← zpow_natCast, ← zpow_natCast, inv_zpow', inv_zpow', ← zpow_add]
+    congr 1
     omega
-  have hX : rescale (-1 : ℚ) (expand (r * (n - 2) - 1) (doubleLoopExponent_ne_zero hn hr)
-      (↑u⁻¹ : ℚ⟦X⟧)) =
-      1 - (-X) ^ (r * (n - 2) - 1) := by
-    rw [val_inv_invOneSubPow, pow_one, map_sub, map_one, expand_X, map_sub, map_one, map_pow,
-      rescale_X, map_neg, map_one, neg_one_mul]
-  rw [doubleLoopFactor_eq_expand, ← rescale_expand, ← hX, ← map_pow, ← map_pow, ← map_mul,
-    ← map_mul, hkey, map_pow, map_pow]
+  have hX : φ ↑u⁻¹ = 1 - (-X) ^ (r * (n - 2) - 1) := by
+    simp [φ, u, val_inv_invOneSubPow, rescale_X]
+  rw [doubleLoopFactor_eq_expand, ← rescale_expand, ← hX]
+  simpa [φ] using congrArg (fun v : ℚ⟦X⟧ˣ => φ v) hkey
 
 /-- The double-loop factors have constant coefficient `1`. -/
 @[simp]
