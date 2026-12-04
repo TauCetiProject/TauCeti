@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Lie.Heisenberg.Fock.Basic
 public import TauCeti.Data.Finsupp.Weight.NatSucc
 public import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
-public import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous.Finite
 import TauCeti.LinearAlgebra.SymmetricAlgebra.BasisComparison
 
 /-!
@@ -113,28 +112,6 @@ theorem finrank_weightPiece [Nontrivial R] (b : Module.Basis ι R H) (w : ℕ) :
   exact Module.finrank_eq_nat_card_basis (MvPolynomial.basisRestrictSupport R
     {d : (Σ _ : ℕ, ι) →₀ ℕ | Finsupp.weight (fun p => p.1 + 1) d = w})
 
-private theorem weight_singleton_reindex (d : (Σ _ : ℕ, PUnit.{1}) →₀ ℕ) :
-    Finsupp.weight Nat.succ
-      (Finsupp.equivCongrLeft (Equiv.sigmaUnique ℕ fun _ => PUnit.{1}) d) =
-        Finsupp.weight (fun p : Σ _ : ℕ, PUnit.{1} => p.1 + 1) d := by
-  simp only [Finsupp.weight_apply, Finsupp.equivCongrLeft_apply,
-    Finsupp.sum_equivMapDomain]
-  rfl
-
-private def singletonWeightEquiv (w : ℕ) :
-    ↥{d : (Σ _ : ℕ, PUnit.{1}) →₀ ℕ | Finsupp.weight (fun p => p.1 + 1) d = w} ≃
-      ↥{d : ℕ →₀ ℕ | Finsupp.weight Nat.succ d = w} := by
-  let e := Finsupp.equivCongrLeft (Equiv.sigmaUnique ℕ fun _ => PUnit.{1}) (M := ℕ)
-  refine ⟨fun d => ⟨e d, (weight_singleton_reindex d).trans d.property⟩,
-    fun d => ⟨e.symm d, ?_⟩, ?_, ?_⟩
-  · change Finsupp.weight (fun p => p.1 + 1) (e.symm d) = w
-    rw [← weight_singleton_reindex, show e (e.symm d) = d from e.apply_symm_apply d]
-    exact d.property
-  · intro d
-    exact Subtype.ext (e.symm_apply_apply d)
-  · intro d
-    exact Subtype.ext (e.apply_symm_apply d)
-
 private theorem singleton_coordinates (p : TauCeti.HeisenbergFockSpace R R) :
     SymmetricAlgebra.equivMvPolynomial
       (Finsupp.basisSingleOne : Module.Basis ℕ R (ℕ →₀ R)) p =
@@ -149,43 +126,23 @@ private theorem singleton_coordinates (p : TauCeti.HeisenbergFockSpace R R) :
     (fun i => by simp [Finsupp.coe_basis, Finsupp.coe_basisSingleOne]) p
   simpa using h
 
-private theorem singleton_homogeneous_rename_iff
-    (q : MvPolynomial (Σ _ : ℕ, PUnit.{1}) R) (w : ℕ) :
-    q.IsWeightedHomogeneous (fun p => p.1 + 1) w ↔
-      (MvPolynomial.rename (Equiv.sigmaUnique ℕ fun _ => PUnit.{1}) q).IsWeightedHomogeneous
-        Nat.succ w := by
-  let e := Equiv.sigmaUnique ℕ fun _ => PUnit.{1}
-  constructor
-  · intro h
-    rw [MvPolynomial.rename_eq_aeval]
-    exact h.aeval fun i => by
-      simpa [e] using MvPolynomial.isWeightedHomogeneous_X (R := R) Nat.succ (e i)
-  · intro h
-    have ht := h.aeval (g := fun n => MvPolynomial.X (e.symm n)) fun n => by
-      simpa [e] using MvPolynomial.isWeightedHomogeneous_X (R := R)
-        (fun p : Σ _ : ℕ, PUnit.{1} => p.1 + 1) (e.symm n)
-    have hr : MvPolynomial.rename (R := R) e.symm =
-        MvPolynomial.aeval (fun n => MvPolynomial.X (e.symm n)) :=
-      MvPolynomial.rename_eq_aeval e.symm
-    rw [← hr] at ht
-    change (MvPolynomial.rename e.symm (MvPolynomial.rename e q)).IsWeightedHomogeneous
-      (fun p => p.1 + 1) w at ht
-    simpa only [MvPolynomial.rename_rename,
-      Equiv.symm_comp_self, MvPolynomial.rename_id_apply] using ht
-
 /-- For the singleton basis, membership uses the original natural-index polynomial coordinates. -/
 theorem mem_weightPiece_singleton {w : ℕ} {p : TauCeti.HeisenbergFockSpace R R} :
     p ∈ weightPiece (Module.Basis.singleton PUnit.{1} R) w ↔
       (SymmetricAlgebra.equivMvPolynomial
         (Finsupp.basisSingleOne : Module.Basis ℕ R (ℕ →₀ R)) p).IsWeightedHomogeneous
           Nat.succ w := by
-  rw [mem_weightPiece, singleton_coordinates, singleton_homogeneous_rename_iff]
+  rw [mem_weightPiece, singleton_coordinates,
+    MvPolynomial.isWeightedHomogeneous_rename_equiv_iff]
+  simp only [Function.comp_apply, Equiv.coe_sigmaUnique, Nat.succ_eq_add_one]
 
 /-- The rank-one specialization counts natural-index exponent vectors of the creation weight. -/
 theorem finrank_weightPiece_singleton [Nontrivial R] (w : ℕ) :
     Module.finrank R (weightPiece (Module.Basis.singleton PUnit.{1} R) w) =
       Nat.card ↥{d : ℕ →₀ ℕ | Finsupp.weight Nat.succ d = w} := by
-  rw [finrank_weightPiece, Nat.card_congr (singletonWeightEquiv w)]
+  rw [finrank_weightPiece]
+  exact Nat.card_congr (Finsupp.weightEquivMapDomain
+    (Equiv.sigmaUnique ℕ fun _ => PUnit.{1}) Nat.succ w)
 
 /-- The singleton-basis Fock weight-0 piece has rank 1. -/
 theorem finrank_weightPiece_singleton_zero [Nontrivial R] :

@@ -197,6 +197,27 @@ theorem IsWeightedHomogeneous.aeval {M : Type*} [AddCommMonoid M] {w : σ → M}
   have := WeightedHomogeneousSubmodule.gradedMonoid (R := R) (w := v)
   hφ.aeval_mem (𝒜 := weightedHomogeneousSubmodule R v) hg
 
+/-- A weight-preserving renaming sends weighted homogeneous polynomials to the same weight. -/
+theorem IsWeightedHomogeneous.rename {M : Type*} [AddCommMonoid M]
+    {w : σ → M} {v : τ → M} {φ : MvPolynomial σ R} {m : M}
+    (hφ : φ.IsWeightedHomogeneous w m) (f : σ → τ) (hf : ∀ i, v (f i) = w i) :
+    (rename f φ).IsWeightedHomogeneous v m := by
+  rw [rename_eq_aeval]
+  exact hφ.aeval fun i => by
+    simpa only [Function.comp_apply, hf i] using isWeightedHomogeneous_X (R := R) v (f i)
+
+/-- Renaming variables by an equivalence transports weighted homogeneity by pulling back weights. -/
+theorem isWeightedHomogeneous_rename_equiv_iff {M : Type*} [AddCommMonoid M]
+    (e : σ ≃ τ) (w : τ → M) {φ : MvPolynomial σ R} {m : M} :
+    (rename e φ).IsWeightedHomogeneous w m ↔ φ.IsWeightedHomogeneous (w ∘ e) m := by
+  constructor
+  · intro hφ
+    have h := hφ.rename e.symm (v := w ∘ e) fun i => by
+      simp only [Function.comp_apply, Equiv.apply_symm_apply]
+    simpa only [rename_rename, Equiv.symm_comp_self, rename_id_apply] using h
+  · intro hφ
+    exact hφ.rename e fun i => by simp only [Function.comp_apply]
+
 /-- Weighted homogeneity is preserved by an additive map of the weights: if `φ` is weighted
 homogeneous of weight `m` for the weights `w`, it is weighted homogeneous of weight `r m` for the
 weights `r ∘ w`. For instance `r = Nat.castAddMonoidHom ℤ` turns natural weights into integer
@@ -683,6 +704,16 @@ theorem mem_bot_of_mem_weightedHomogeneousSubmodule_zero (hw : ∀ i, 0 < w i)
   Algebra.mem_bot.2 ⟨φ.coeff 0, (IsWeightedHomogeneous.eq_C_coeff_zero hφ hw).symm⟩
 
 end NonnegWeight
+
+/- The finite-generation argument below adapts Mathlib's supported-monomial basis proof by
+Antoine Chambert-Loir and María Inés de Frutos-Fernández (original copyright 2022). -/
+/-- Positive weights with a finite sublevel set at degree n give a finitely generated piece. -/
+theorem weightedHomogeneousSubmodule_fg_of_finite_le (w : σ → ℕ)
+    (hw : ∀ x, w x ≠ 0) (n : ℕ) (hfin : {x | w x ≤ n}.Finite) :
+    (weightedHomogeneousSubmodule R w n).FG := by
+  rw [weightedHomogeneousSubmodule_eq_finsupp_supported, ← Module.Finite.iff_fg]
+  have := (Finsupp.finite_of_nat_weight_eq_of_finite_le w hw n hfin).to_subtype
+  exact Module.Finite.of_basis (basisRestrictSupport R {d | Finsupp.weight w d = n})
 
 end CommSemiring
 

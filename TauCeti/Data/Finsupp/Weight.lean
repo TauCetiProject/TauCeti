@@ -115,6 +115,28 @@ public section
 
 namespace Finsupp
 
+section ReindexWeight
+
+variable {σ τ A M : Type*} [Semiring A] [AddCommMonoid M] [Module A M]
+
+/-- Reindexing an exponent function pulls its weights back along the index equivalence. -/
+theorem weight_equivMapDomain (e : σ ≃ τ) (w : τ → M) (d : σ →₀ A) :
+    weight w (equivMapDomain e d) = weight (w ∘ e) d := by
+  simp only [weight_apply, sum_equivMapDomain, Function.comp_apply]
+
+/-- Reindexing is a bijection between the corresponding weight fibres. -/
+def weightEquivMapDomain (e : σ ≃ τ) (w : τ → M) (j : M) :
+    {d : σ →₀ A // weight (w ∘ e) d = j} ≃ {d : τ →₀ A // weight w d = j} :=
+  Equiv.subtypeEquiv (equivCongrLeft e) fun d ↦ by
+    simp only [equivCongrLeft_apply, weight_equivMapDomain]
+
+/-- The underlying exponent function is reindexed by the canonical Finsupp map. -/
+@[simp] theorem weightEquivMapDomain_apply (e : σ ≃ τ) (w : τ → M) (j : M)
+    (d : {d : σ →₀ A // weight (w ∘ e) d = j}) :
+    (weightEquivMapDomain e w j d).val = equivMapDomain e d.val := rfl
+
+end ReindexWeight
+
 /-- The weight of the multiplicity function of a multiset is the sum of its entry weights. -/
 @[simp]
 theorem weight_toFinsupp {σ M : Type*} [DecidableEq σ] [AddCommMonoid M]
@@ -504,6 +526,28 @@ theorem finite_weightedStrip (B N : ℕ) :
   · simp
   · exact (finite_of_nat_weight_lt ![1, B] (Fin.forall_fin_two.2 ⟨one_ne_zero, hB.ne'⟩) N).subset
       fun _ h ↦ h.2
+
+/-- Nonzero natural weights with a finite sublevel set at degree n have a finite exponent fibre. -/
+theorem finite_of_nat_weight_eq_of_finite_le {σ : Type*} (w : σ → ℕ)
+    (hw : ∀ x, w x ≠ 0) (n : ℕ) (hfin : {x | w x ≤ n}.Finite) :
+    {d : σ →₀ ℕ | weight w d = n}.Finite := by
+  classical
+  let s : Set σ := {x | w x ≤ n}
+  let e : s ↪ σ := Function.Embedding.subtype _
+  have : Finite s := hfin.to_subtype
+  refine ((finite_of_nat_weight_eq (fun x : s => w x) (fun x => hw x) n).image
+    (embDomain e)).subset ?_
+  intro d hd
+  have hs : ↑d.support ⊆ Set.range e := by
+    intro x hx
+    have hxw : w x ≤ n := (le_weight_of_ne_zero' w (mem_support_iff.mp hx)).trans_eq hd
+    exact ⟨⟨x, hxw⟩, rfl⟩
+  refine ⟨comapDomain e d e.injective.injOn, ?_, embDomain_comapDomain hs⟩
+  rw [Set.mem_ofPred_eq]
+  calc
+    _ = weight w (embDomain e (comapDomain e d e.injective.injOn)) := by
+      simp only [weight_apply, sum_embDomain, e, Function.Embedding.subtype_apply]
+    _ = n := by rw [embDomain_comapDomain hs]; exact hd
 
 end Finsupp
 
