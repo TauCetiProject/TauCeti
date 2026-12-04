@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Classical.Basic
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Homology
 public import TauCeti.AlgebraicTopology.DGLocalSystem.RankOne
+public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.Map
+public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.SpectralSequence.Classical
 public import TauCeti.Algebra.Homology.DG.Twisted.SpectralSequence.Classical
 
 /-!
@@ -62,6 +64,15 @@ that is as `(-1)^k ∑ u_g ρ(g⁻¹)`
 (`TauCeti.IsDGRightModule.cohomologyAction_groupAlgebraToLoopChainCohomology`,
 `TwistingCocycle.shiftedModuleComplexHomologyEquiv_indexClassicalEntry_eq_smul_linearCombination`).
 
+The same holds for row-finite cocycles on an arbitrary set of generators, such as the cocycle of
+a Brown model (`TauCeti.BrownModel`): the classical complex is then the complex
+`TauCeti.RowFiniteTwistingCocycle.indexCohomologyComplex` of finitely supported families with
+values in `H^k(𝓕)`, and its entries are again `(-1)^k` times the truncations of the entries of the
+cocycle acting through the representation of the fundamental group
+(`TauCeti.RowFiniteTwistingCocycle.coe_indexCohomologyEntry_apply_eq_smul_linearCombination`,
+`TauCeti.RowFiniteTwistingCocycle.coe_indexCohomologyD_single_apply_eq_smul_linearCombination`,
+`TauCeti.RowFiniteTwistingCocycle.coe_indexCohomologyD_apply_eq_smul_sum`).
+
 ## Main results
 
 * `TauCeti.TwistingCocycle.indexClassicalClass_eq_groupAlgebraToLoopChainCohomology`: the class of
@@ -75,6 +86,11 @@ that is as `(-1)^k ∑ u_g ρ(g⁻¹)`
   `TauCeti.TwistingCocycle.coe_indexCohomologyD_apply_eq_smul_sum`: the same formulas for the
   entries and the differential of `indexCohomologyComplex`, with the entries `ū` of the truncated
   cocycle `m.map (loopChainToGroupAlgebraDGAlgHom B b R)`.
+* `RowFiniteTwistingCocycle.indexClassicalClass_eq_groupAlgebraToLoopChainCohomology`,
+  `RowFiniteTwistingCocycle.coe_indexCohomologyEntry_apply_eq_smul_linearCombination`,
+  `RowFiniteTwistingCocycle.coe_indexCohomologyD_single_apply_eq_smul_linearCombination`,
+  `RowFiniteTwistingCocycle.coe_indexCohomologyD_apply_eq_smul_sum`: the same statements for
+  row-finite cocycles, the third one on the family supported at one generator.
 * `TauCeti.IsDGRightModule.coe_apply_classicalAction_op`: an equivalence of the fibre of a local
   system with `H^k(𝓕)` carries the action of a chain of loops to that of its truncation.
 * `TauCeti.TwistingCocycle.symm_indexCohomologyEntry_apply`,
@@ -195,6 +211,95 @@ theorem coe_indexCohomologyD_apply_eq_smul_sum (q : ℤ)
     m.coe_indexCohomologyEntry_apply_eq_smul_linearCombination hM k _ (c x)
 
 end TwistingCocycle
+
+/-! ### Row-finite cocycles -/
+
+namespace RowFiniteTwistingCocycle
+
+variable {M : Type uM} [AddCommGroup M] [Module R M] [Module (loopChainAlgebra B b R)ᵐᵒᵖ M]
+  [IsScalarTower R (loopChainAlgebra B b R)ᵐᵒᵖ M] {ℳ : ℤ → Submodule R M}
+  [DirectSum.Decomposition ℳ]
+  [SetLike.GradedSMul
+    (InternalGrading.ofDecomposition (cubicalChainGrading (MooreLoopSpace B b) R)).opposite.piece ℳ]
+  {dM : M →ₗ[R] M} {P : Type uP} {ind : P → ℤ}
+  {m : RowFiniteTwistingCocycle (R := R) (A := loopChainAlgebra B b R)
+    (cubicalChainGrading (MooreLoopSpace B b) R)
+    (cubicalChainDifferential (MooreLoopSpace B b) R) P ind}
+  (hM : IsDGRightModule (loopChain_isDGAlgebra B b R) ℳ dM)
+  (hm : ∀ x y, ind x ≤ ind y → m.m x y = 0) (k : ℤ)
+
+/-- The class of an entry `m x y` of index difference one of a row-finite loop cocycle is the class
+of its truncation in the group ring. -/
+theorem indexClassicalClass_eq_groupAlgebraToLoopChainCohomology {x y : P}
+    (hxy : ind x = ind y + 1) :
+    indexClassicalClass (loopChain_isDGAlgebra B b R) hm hxy =
+      groupAlgebraToLoopChainCohomology B b R (loopChainToGroupAlgebra B b R (m.m x y)) := by
+  rw [indexClassicalClass_def]
+  exact quotientMk_eq_groupAlgebraToLoopChainCohomology (m.m_mem_zero_of_eq_add_one hxy)
+
+/-- **The entries of the row-finite classical complex of a loop cocycle act through the
+fundamental group**: under the identifications `shiftedModuleComplexHomologyEquiv` of the summands
+of the classical complex in coefficient degree `k` with `H^k(𝓕)`, the entry between a generator `x`
+of index `q + 1` and a generator `y` of index `q` is `(-1)^k ∑ u_g ρ(g⁻¹)`, for the truncation
+`u = ∑ u_g g` of `m x y` in the group ring `R[π₁(B, b)]` and the representation `ρ` of the
+fundamental group on the homology of `𝓕`. -/
+theorem shiftedModuleComplexHomologyEquiv_indexClassicalEntry_eq_smul_linearCombination (q : ℤ)
+    (x : {x : P // ind x = q + 1}) (y : {y : P // ind y = q})
+    (c : (shiftedModuleComplex.{u, u, uM, uP} hM (q + 1)).homology (k - (q + 1))) :
+    (shiftedModuleComplexHomologyEquiv.{u, u, uM, uP} hM q (k - q)
+        ((indexClassicalEntry hM hm k q x y).hom c) : hM.Cohomology) =
+      k.negOnePow • Finsupp.linearCombination R (fun g ↦ hM.cohomologyRepresentation g⁻¹
+        (shiftedModuleComplexHomologyEquiv.{u, u, uM, uP} hM (q + 1) (k - (q + 1)) c))
+          (loopChainToGroupAlgebra B b R (m.m x y)).coeff := by
+  rw [shiftedModuleComplexHomologyEquiv_indexClassicalEntry,
+    indexClassicalClass_eq_groupAlgebraToLoopChainCohomology,
+    hM.cohomologyAction_groupAlgebraToLoopChainCohomology]
+
+/-- **The row-finite classical complex with local coefficients `H^k(𝓕)`, entrywise**: the entry
+of `indexCohomologyComplex` between generators `x` and `y` whose indices differ by one sends a class
+`c ∈ H^k(𝓕)` to `(-1)^k ∑ ū_g ρ(g⁻¹) c`, where `ū = ∑ ū_g g` is the entry of the truncated cocycle
+`m.map (loopChainToGroupAlgebraDGAlgHom B b R)` in the group ring `R[π₁(B, b)]` and `ρ` is the
+representation of the fundamental group on the homology of `𝓕`. -/
+theorem coe_indexCohomologyEntry_apply_eq_smul_linearCombination {x y : P}
+    (hxy : ind x = ind y + 1) (c : hM.cohomologyGrading k) :
+    (indexCohomologyEntry hM hm k hxy c : hM.Cohomology) =
+      k.negOnePow • Finsupp.linearCombination R (fun g ↦ hM.cohomologyRepresentation g⁻¹ c)
+        ((m.map (loopChainToGroupAlgebraDGAlgHom B b R)).m x y).coeff := by
+  have h₁ := indexClassicalClass_eq_groupAlgebraToLoopChainCohomology hm hxy
+  rw [coe_indexCohomologyEntry_apply]
+  -- As in the finite case, `rw [h₁]` struggles with the instance arguments of the class.
+  simp only [h₁]
+  rw [hM.cohomologyAction_groupAlgebraToLoopChainCohomology, map_m_apply,
+    loopChainToGroupAlgebraDGAlgHom_apply]
+
+/-- **The row-finite classical differential with local coefficients `H^k(𝓕)`**: on the family
+supported at a generator `x` of index `q + 1` with value `c`, the component at a generator `y` of
+index `q` of the differential of `indexCohomologyComplex` is `(-1)^k ∑_g ū^{xy}_g ρ(g⁻¹) c`, for
+the entry `ū^{xy}` of the truncated cocycle `m.map (loopChainToGroupAlgebraDGAlgHom B b R)` in the
+group ring. -/
+theorem coe_indexCohomologyD_single_apply_eq_smul_linearCombination (q : ℤ)
+    (x : {x : P // ind x = q + 1}) (y : {y : P // ind y = q}) (c : hM.cohomologyGrading k) :
+    (indexCohomologyD hM hm k q (Finsupp.single x c) y : hM.Cohomology) =
+      k.negOnePow • Finsupp.linearCombination R (fun g ↦ hM.cohomologyRepresentation g⁻¹ c)
+        ((m.map (loopChainToGroupAlgebraDGAlgHom B b R)).m x y).coeff := by
+  rw [indexCohomologyD_single_apply, coe_indexCohomologyEntry_apply_eq_smul_linearCombination]
+
+/-- **The row-finite classical differential with local coefficients `H^k(𝓕)`**: the component at a
+generator `y` of index `q` of the differential of `indexCohomologyComplex` on a finitely supported
+family `c` is `(-1)^k ∑ₓ ∑_g ū^{xy}_g ρ(g⁻¹) (c x)`, the sum running over the support of `c`, for
+the entries `ū^{xy}` of the truncated cocycle `m.map (loopChainToGroupAlgebraDGAlgHom B b R)` in the
+group ring. -/
+theorem coe_indexCohomologyD_apply_eq_smul_sum (q : ℤ)
+    (c : {x : P // ind x = q + 1} →₀ hM.cohomologyGrading k) (y : {y : P // ind y = q}) :
+    (indexCohomologyD hM hm k q c y : hM.Cohomology) =
+      k.negOnePow • c.sum fun x a ↦ Finsupp.linearCombination R
+        (fun g ↦ hM.cohomologyRepresentation g⁻¹ a)
+          ((m.map (loopChainToGroupAlgebraDGAlgHom B b R)).m x y).coeff := by
+  rw [indexCohomologyD_apply, Finsupp.sum, Submodule.coe_sum, Finsupp.sum, Finset.smul_sum]
+  exact Finset.sum_congr rfl fun x _ ↦
+    coe_indexCohomologyEntry_apply_eq_smul_linearCombination hM hm k _ (c x)
+
+end RowFiniteTwistingCocycle
 
 /-! ### Classical local systems with fibre `H^k(𝓕)` -/
 
