@@ -32,7 +32,10 @@ differentiability (`TauCeti.Stokes.velocityGradient_add`, `TauCeti.Stokes.stress
 (their `_const_smul` forms). In turn, `TauCeti.Stokes.IsStokesSolutionAt.add` adds solutions
 when the velocities are differentiable near the point and the stress entries are differentiable
 at the point. `TauCeti.Stokes.IsStokesSolutionAt.const_smul` scales solutions without extra
-regularity. Both results combine the body forces along with the velocities and pressures.
+regularity. `TauCeti.Stokes.IsStokesSolutionAt.finsetSum` extends addition to a finite family
+under the same regularity assumptions, using `TauCeti.Stokes.stress_finsetSum` for the
+stress of the summed fields. These results combine the body forces along with the velocities and
+pressures.
 
 The main results are the pointwise identities behind the work–dissipation identity and the
 Lorentz reciprocal theorem (Kim–Karrila, *Microhydrodynamics*, §2.2–2.3). For the work flux
@@ -177,6 +180,18 @@ theorem stress_add (μ : ℝ) {u v : (ι → ℝ) → ι → ℝ} (p q : (ι →
   rw [stress_def, stress_def, stress_def, velocityGradient_add hu hv, Pi.add_apply,
     newtonianStress_add]
 
+/-- The `stress` of a finite sum of velocities and pressures is the sum of their stresses
+at a point where every summand velocity is differentiable. -/
+theorem stress_finsetSum {κ : Type*} (μ : ℝ) {s : Finset κ} {x : ι → ℝ}
+    {u : κ → (ι → ℝ) → ι → ℝ} {p : κ → (ι → ℝ) → ℝ}
+    (hu : ∀ a ∈ s, DifferentiableAt ℝ (u a) x) :
+    stress μ (∑ a ∈ s, u a) (∑ a ∈ s, p a) x = ∑ a ∈ s, stress μ (u a) (p a) x := by
+  have hgrad : velocityGradient (∑ a ∈ s, u a) x = ∑ a ∈ s, velocityGradient (u a) x := by
+    ext i j
+    simp only [velocityGradient_apply, fderiv_sum hu, sum_apply,
+      Matrix.sum_apply, Finset.sum_apply]
+  simp only [stress_def, Finset.sum_apply, hgrad, newtonianStress_sum]
+
 /-- The stress commutes with subtraction in the pair `(u, p)` at a point where both velocities
 are differentiable. -/
 theorem stress_sub (μ : ℝ) {u v : (ι → ℝ) → ι → ℝ} (p q : (ι → ℝ) → ℝ) {x : ι → ℝ}
@@ -284,6 +299,36 @@ theorem IsStokesSolutionAt.const_smul {μ : ℝ} {u f : (ι → ℝ) → ι → 
   · simp only [hdiv, Pi.smul_apply, ← smul_add, h.stressDivergence_add_eq_zero, smul_zero]
   · simp only [velocityGradient_const_smul, Matrix.trace_smul, h.trace_velocityGradient_eq_zero,
       smul_zero]
+
+/-- Finite sums preserve `IsStokesSolutionAt` at fixed viscosity if each summand has
+velocity differentiable near `x` and stress entries differentiable at `x`. -/
+theorem IsStokesSolutionAt.finsetSum {κ : Type*} {μ : ℝ} {x : ι → ℝ} {s : Finset κ}
+    {u f : κ → (ι → ℝ) → ι → ℝ} {p : κ → (ι → ℝ) → ℝ}
+    (h : ∀ a ∈ s, IsStokesSolutionAt μ (u a) (p a) (f a) x)
+    (hu : ∀ a ∈ s, ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ (u a) y)
+    (hσ : ∀ a ∈ s, ∀ i j, DifferentiableAt ℝ (fun y => stress μ (u a) (p a) y i j) x) :
+    IsStokesSolutionAt μ (∑ a ∈ s, u a) (∑ a ∈ s, p a) (∑ a ∈ s, f a) x := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+    simp only [Finset.sum_empty]
+    have hgrad (y : ι → ℝ) : velocityGradient 0 y = 0 := by
+      ext i j
+      simp
+    have hstress : stress μ (0 : (ι → ℝ) → ι → ℝ) 0 = 0 :=
+      funext fun y => by simp [stress_def, hgrad]
+    refine ⟨funext fun i => by simp [hstress], by simp [hgrad]⟩
+  | @insert a s ha ih =>
+    simp only [Finset.forall_mem_insert] at h hu hσ
+    have hnear : ∀ᶠ y in 𝓝 x, ∀ b ∈ s, DifferentiableAt ℝ (u b) y :=
+      (Filter.eventually_all_finset s).2 hu.2
+    simp only [Finset.sum_insert ha]
+    refine h.1.add (ih h.2 hu.2 hσ.2) hu.1 (hnear.mono fun _ hy => DifferentiableAt.sum hy) hσ.1 ?_
+    intro i j
+    have hd : DifferentiableAt ℝ (fun y => ∑ b ∈ s, stress μ (u b) (p b) y i j) x :=
+      DifferentiableAt.fun_sum fun b hb => hσ.2 b hb i j
+    refine hd.congr_of_eventuallyEq (hnear.mono fun y hy => ?_)
+    simp only [stress_finsetSum μ hy, Matrix.sum_apply]
 
 /-! ### Regularity of the stress and the work flux -/
 
