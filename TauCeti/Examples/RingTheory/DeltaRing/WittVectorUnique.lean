@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Field.Rat
+public import Mathlib.Algebra.Polynomial.Eval.Defs
+public import Mathlib.FieldTheory.PerfectClosure
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import TauCeti.RingTheory.DeltaRing.WittVectorUnique
 
@@ -16,6 +18,8 @@ Checks for `TauCeti.instUniqueDeltaRingWittVector` (PrismaticCohomology §0.65):
 
 * for `k = 𝔽_p`, the unique `δ`-structure on `W(𝔽_p) = ℤ_p` has identity Frobenius;
 * every ring endomorphism of `W(k)`, for `k` perfect of characteristic `p`, is a `δ`-map;
+* for `R = 𝔽_p[t^{1/p^∞}]`, the perfect closure of `𝔽_p[t]`, which is not a field, the
+  `δ`-structure on `W(R)` has bijective Frobenius and reduction `W(R) / p ≃ R`;
 * `ℚ` with the identity Frobenius is a perfect `δ`-ring which is not `p`-adically separated, and
   `ℚ / p = 0`: without completeness, reduction modulo `p` cannot recover a perfect `δ`-ring.
 -/
@@ -40,6 +44,39 @@ example (d : DeltaRing p (WittVector p (ZMod p))) :
 example {k : Type*} [CommRing k] [CharP k p] [PerfectRing k p]
     (f : WittVector p k →+* WittVector p k) : IsDeltaMap p f :=
   isDeltaMap_wittVector f
+
+/-- `R = 𝔽_p[t^{1/p^∞}]`, the perfect closure of `𝔽_p[t]`. -/
+abbrev R : Type := PerfectClosure (Polynomial (ZMod p)) p
+
+/-- The element `t` of `𝔽_p[t^{1/p^∞}]`. -/
+abbrev t : R p := PerfectClosure.of _ p Polynomial.X
+
+/-- Evaluating `𝔽_p[t^{1/p^∞}] → 𝔽_p` at `t = a` sends `t` to `a`. -/
+theorem lift_eval_t (a : ZMod p) :
+    PerfectClosure.lift _ p (ZMod p) (Polynomial.evalRingHom a) (t p) = a := by
+  have := congrArg (· Polynomial.X)
+    ((PerfectClosure.lift _ p (ZMod p)).symm_apply_apply (Polynomial.evalRingHom a))
+  simp only [PerfectClosure.lift, Equiv.coe_fn_symm_mk, RingHom.comp_apply,
+    Polynomial.coe_evalRingHom, Polynomial.eval_X] at this
+  exact this
+
+/-- `𝔽_p[t^{1/p^∞}]` is not a field: `t ≠ 0` is not a unit. -/
+example : t p ≠ 0 ∧ ¬ IsUnit (t p) := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · have := lift_eval_t p 1
+    rw [h, map_zero] at this
+    exact zero_ne_one this
+  · have := h.map (PerfectClosure.lift _ p (ZMod p) (Polynomial.evalRingHom 0))
+    rw [lift_eval_t] at this
+    exact not_isUnit_zero this
+
+/-- The `δ`-structure on `W(𝔽_p[t^{1/p^∞}])` has bijective Frobenius. -/
+example : Function.Bijective (frobenius p (WittVector p (R p))) :=
+  isPerfect_wittVector.bijective
+
+/-- The reduction of `W(𝔽_p[t^{1/p^∞}])` modulo `p` is `𝔽_p[t^{1/p^∞}]`. -/
+example : WittVector p (R p) ⧸ Ideal.span {(p : WittVector p (R p))} ≃+* R p :=
+  WittVector.quotientPEquiv
 
 /-- On `ℚ` the identity is a Frobenius lift, since `p` is a unit. -/
 theorem isFrobeniusLift_id_rat : IsFrobeniusLift p (RingHom.id ℚ) :=
