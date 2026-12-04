@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.FiniteCWTyp
 public import TauCeti.Geometry.Manifold.Morse.Cell.Adjunction
 public import TauCeti.Topology.CWComplex.Classical.AdjunctionModel
 public import TauCeti.Topology.CWComplex.Classical.FiniteCWType
+public import TauCeti.Topology.CWComplex.Classical.Skeleton.CellMap
 import TauCeti.Geometry.Manifold.Morse.Generic.Basic
 import TauCeti.Topology.Homotopy.Extension.Pushout
 
@@ -64,10 +65,13 @@ The cell labelled by a critical point `p` is not only counted by `p`: it is atta
 new disc of `p` is attached to `W` along a map `b p` with `h ∘ b p` homotopic to the attaching map
 `w ↦ ψ⁻¹(√ε • (w, 0))` of a normalized Morse chart `ψ` at `p`, followed by a retraction of the
 critical-free band below it. Followed by the inclusion of sublevels, that retraction is homotopic to
-the identity (`TauCeti.homotopicRel_sublevel_retraction`). So in every model built here, the
-homotopy equivalence carries the boundary sphere of the cell of `p` into `{f ≤ f p - ε}` by a map
-homotopic there to the attaching map of a Morse chart at `p`: the cell is a Morse cell at `p`
-(`TauCeti.IsMorseCell`), and its attaching map is the one of Milnor's handle theorem up to homotopy.
+the identity (`TauCeti.homotopicRel_sublevel_retraction`). So in the models of the three
+`…_extension_homotopyEquiv_sublevel` theorems, of
+`TauCeti.IsMorse.exists_relCWComplex_homotopyEquiv_sublevel` and of
+`TauCeti.IsMorse.exists_finite_cwComplex_homotopyEquiv`, the homotopy equivalence carries the
+boundary sphere of the cell of `p` into `{f ≤ f p - ε}` by a map homotopic there to the attaching
+map of a Morse chart at `p`: the cell is a Morse cell at `p` (`TauCeti.IsMorseCell`), and its
+attaching map is the one of Milnor's handle theorem up to homotopy.
 
 ## Main definitions
 
@@ -129,15 +133,15 @@ variable (I f) in
 smooth chart `ψ` centred at `p`, in which `f = f p - Σ_{i < λ} yᵢ² + Σ_{i ≥ λ} yᵢ²` and whose
 target contains the closed ball of radius `√ε`, such that `g` maps the boundary sphere of the cell
 into the sublevel `{f ≤ f p - ε}` by a map homotopic there to the attaching map
-`w ↦ ψ⁻¹(√ε • (w, 0))` of the chart (`OpenPartialHomeomorph.morseAttachingMap`). The boundary
-sphere is parametrized through `TauCeti.diskHomeomorphClosedBall`, as are the characteristic maps
-of disks attached to a CW complex (`TauCeti.sigmaDiskAdjunctionRelCWComplex_map_inr`).
+`w ↦ ψ⁻¹(√ε • (w, 0))` of the chart (`OpenPartialHomeomorph.morseAttachingMap`). The map on the
+boundary sphere is `g` composed with the attaching map of the cell (`TauCeti.cellAttachingMap`).
 
 Up to homotopy, attaching a cell along the attaching map of a chart at `p` is how the sublevels of a
 Morse function change across the level of `p`
 (`TauCeti.IsMorse.exists_homotopyEquiv_sigmaDiskAdjunctionSpace`), and the homotopy class of the
 attaching map determines the attachment up to homotopy equivalence. -/
-def IsMorseCell {W : Type*} [TopologicalSpace W] {D : Set W} [RelCWComplex (univ : Set W) D]
+def IsMorseCell {W : Type u} [TopologicalSpace W] [T2Space W] {D : Set W}
+    [RelCWComplex (univ : Set W) D]
     (g : W → M) (p : M) (j : cell (univ : Set W) (manifoldMorseIndex I f p)) : Prop :=
   ∃ ε, ∃ hε : 0 < ε,
     ∃ ψ : PartialDiffeomorph I 𝓘(ℝ, EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) M
@@ -148,20 +152,41 @@ def IsMorseCell {W : Type*} [TopologicalSpace W] {D : Set W} [RelCWComplex (univ
         ∃ γ : C(TopCat.diskBoundary.{u} (manifoldMorseIndex I f p), {x | f x ≤ f p - ε}),
           γ.Homotopic (ψ.toOpenPartialHomeomorph.morseAttachingMap manifoldMorseIndex_le_finrank
             hε.le hball hψ).hom ∧
-          ∀ s, (γ s : M) =
-            g (map _ j (diskHomeomorphClosedBall _ (TopCat.diskBoundaryInclusion _ s)))
+          ∀ s, (γ s : M) = g (cellAttachingMap j s)
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [T2Space M] in
+/-- Unfolding `TauCeti.IsMorseCell`: the cell `j` is a Morse cell at `p` for `g` if and only if,
+for some `ε > 0` and some normalized Morse chart `ψ` centred at `p` whose target contains the
+closed ball of radius `√ε`, the map `g` carries the attaching map of `j` into `{f ≤ f p - ε}` by a
+map homotopic there to the attaching map of `ψ`. -/
+theorem isMorseCell_iff {W : Type u} [TopologicalSpace W] [T2Space W] {D : Set W}
+    [RelCWComplex (univ : Set W) D] {g : W → M} {p : M}
+    {j : cell (univ : Set W) (manifoldMorseIndex I f p)} :
+    IsMorseCell I f g p j ↔ ∃ ε, ∃ hε : 0 < ε,
+      ∃ ψ : PartialDiffeomorph I 𝓘(ℝ, EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) M
+        (EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) ∞,
+        p ∈ ψ.source ∧ ψ p = 0 ∧ ∃ (hball : Metric.closedBall 0 √ε ⊆ ψ.target)
+          (hψ : ∀ y ∈ ψ.source,
+            f y = f p + ∑ i, (if i.val < manifoldMorseIndex I f p then -1 else 1) * ψ y i ^ 2),
+          ∃ γ : C(TopCat.diskBoundary.{u} (manifoldMorseIndex I f p), {x | f x ≤ f p - ε}),
+            γ.Homotopic (ψ.toOpenPartialHomeomorph.morseAttachingMap manifoldMorseIndex_le_finrank
+              hε.le hball hψ).hom ∧
+            ∀ s, (γ s : M) = g (cellAttachingMap j s) :=
+  Iff.rfl
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [T2Space M] in
 /-- Being a Morse cell depends only on the composite of `g` with the characteristic map of the
 cell: if `g'` carries the characteristic map of `j'` as `g` carries that of `j`, and `j` is a
 Morse cell at `p` for `g`, then so is `j'` for `g'`. -/
-theorem IsMorseCell.of_map_eq {W W' : Type*} [TopologicalSpace W] [TopologicalSpace W']
+theorem IsMorseCell.of_map_eq {W W' : Type u} [TopologicalSpace W] [TopologicalSpace W']
+    [T2Space W] [T2Space W']
     {D : Set W} {D' : Set W'} [RelCWComplex (univ : Set W) D] [RelCWComplex (univ : Set W') D']
     {g : W → M} {g' : W' → M} {p : M} {j : cell (univ : Set W) (manifoldMorseIndex I f p)}
     {j' : cell (univ : Set W') (manifoldMorseIndex I f p)} (hj : IsMorseCell I f g p j)
     (hmap : ∀ x, g' (map _ j' x) = g (map _ j x)) : IsMorseCell I f g' p j' := by
   obtain ⟨ε, hε, ψ, hpψ, hψp, hball, hψ, γ, hγ, hγs⟩ := hj
-  exact ⟨ε, hε, ψ, hpψ, hψp, hball, hψ, γ, hγ, fun s ↦ (hγs s).trans (hmap _).symm⟩
+  refine ⟨ε, hε, ψ, hpψ, hψp, hball, hψ, γ, hγ, fun s ↦ (hγs s).trans ?_⟩
+  rw [coe_cellAttachingMap_apply, coe_cellAttachingMap_apply, hmap]
 
 /-- **Crossing a critical level by an adjunction space.** If the band `f⁻¹[c - δ, c + δ]` of a
 Morse function is compact, then for some `0 < ε ≤ δ` the sublevel `M_{c+ε}` is homotopy equivalent
@@ -297,17 +322,21 @@ private theorem IsMorse.exists_cwModelExtends_level (hf : IsMorse I f) {c δ : �
       (Equiv.sumCongr (.refl _) (T m)), fun m j x ↦ ?_, fun p hp ↦ ?_⟩
   · rw [ContinuousMap.HomotopyEquiv.trans_apply, hΨ, he]
   · simp
-  -- The new cell of `p` is attached along `b p`, and `h ∘ b p` is homotopic to the attaching map
-  -- of a Morse chart at `p`.
+  -- The new cell of `p` is the cell of the disc of `q`, attached along `b q`, and `h ∘ b q` is
+  -- homotopic to the attaching map of a Morse chart at `p`.
   set q : ↥(criticalPoints I f ∩ f ⁻¹' {c}) := ⟨p, hmem hp⟩
   have hT : (T (manifoldMorseIndex I f p)).symm ⟨p, hp, rfl⟩ = ⟨q, rfl⟩ :=
-    (Equiv.symm_apply_eq _).2 rfl
+    (Equiv.symm_apply_eq _).2 (by ext; simp [T, q])
   obtain ⟨ε', hε', hεε', ψ, hpψ, hψp, hball, hψ, hα⟩ := ha q
   obtain rfl : f p = c := (hmem hp).2
   refine ⟨ε', hε', ψ, hpψ, hψp, hball, hψ,
     (sublevelInclusion f _ _ hεε').comp (h.toFun.comp (b q)),
     ((ContinuousMap.Homotopic.refl _).comp (hba q)).trans hα, fun s ↦ ?_⟩
-  rw [Equiv.symm_trans_apply, Equiv.sumCongr_symm, Equiv.sumCongr_apply, Sum.map_inr, hT,
+  have hj : ((sigmaDiskAdjunctionRelCWComplexCellEquiv _ b hb _).trans
+      (Equiv.sumCongr (.refl _) (T _))).symm (.inr ⟨p, hp, rfl⟩) =
+      (sigmaDiskAdjunctionRelCWComplexCellEquiv _ b hb (manifoldMorseIndex I f p)).symm
+        (.inr ⟨q, rfl⟩) := by simp [hT]
+  rw [hj, coe_cellAttachingMap_apply,
     sigmaDiskAdjunctionRelCWComplex_map_inr_diskBoundaryInclusion _ b hb q s]
   simp [hΨ, he]
 
@@ -346,12 +375,12 @@ private theorem CWModelExtends.trans {s m t : ℝ} {hsm : s ≤ m} {hmt : m ≤ 
   rcases le_or_gt (f p) m with hpm | hpm
   · have hp₁ : p ∈ criticalPoints I f ∩ f ⁻¹' Ioc s m := ⟨hp.1, hp.2.1, hpm⟩
     have hU : (U (manifoldMorseIndex I f p)).symm ⟨p, hp, rfl⟩ = .inl ⟨p, hp₁, rfl⟩ :=
-      (Equiv.symm_apply_eq _).2 rfl
+      (Equiv.symm_apply_eq _).2 (by ext; simp [U])
     refine (hc₁ p hp₁).of_map_eq fun x ↦ ?_
     simp [hU, he₂, hh₂]
   · have hp₂ : p ∈ criticalPoints I f ∩ f ⁻¹' Ioc m t := ⟨hp.1, hpm, hp.2.2⟩
     have hU : (U (manifoldMorseIndex I f p)).symm ⟨p, hp, rfl⟩ = .inr ⟨p, hp₂, rfl⟩ :=
-      (Equiv.symm_apply_eq _).2 rfl
+      (Equiv.symm_apply_eq _).2 (by ext; simp [U])
     refine (hc₂ p hp₂).of_map_eq fun x ↦ ?_
     simp [hU]
 
