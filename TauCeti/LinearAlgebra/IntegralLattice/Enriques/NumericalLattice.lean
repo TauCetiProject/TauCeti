@@ -44,8 +44,8 @@ then `d₁ = x` and `d₂ = d - x` work, since `(d - x)² = d² - 2 x · d ≥ 0
   swap of `U`, sends `d` to a vector whose `q`-coordinate `q'` satisfies
   `2 q q' = d² + ⟨u - q w, u - q w⟩`. As `d²` is even and `2q > d²`, this gives `0 < q' < q`, and
   one concludes by induction on `q`.
-* **Light cone.** The form is nonpositive on the hyperplane `p + q = 0`, so its positive index is
-  one and the lattice has signature `(1, 0, 9)`. By the light-cone lemma
+* **Light cone.** The signatures `(1, 0, 1)` of `U` and `(8, 0, 0)` of `E₈` give the lattice
+  signature `(1, 0, 9)`, so its positive index is one. By the light-cone lemma
   `QuadraticForm.sign_polar_eq_sign_polar`, for a nonzero `x` with `x² ≥ 0` the sign of `x · y` is
   the same for all `y` in one component of the positive cone; applied to `y = d` and `y = h`, the
   positivity of `d₁ · d` and `d₂ · d` gives that of `d₁ · h` and `d₂ · h`.
@@ -122,42 +122,11 @@ theorem isUnimodular_enriquesNumericalLattice : enriquesNumericalLattice.IsUnimo
 
 /-- The lattice `U ⊕ E₈(-1)` has signature `(1, 0, 9)`. -/
 theorem signature_enriquesNumericalLattice : enriquesNumericalLattice.signature = (1, 0, 9) := by
-  have hdim : Module.finrank ℚ ((Fin 2 → ℚ) × (Fin 8 → ℚ)) = 10 := by
-    simp [Module.finrank_prod]
-  -- The form is nonpositive on the hyperplane `x₀ + x₁ = 0`, so `n₊ ≤ 1`.
-  let φ : ((Fin 2 → ℚ) × (Fin 8 → ℚ)) →ₗ[ℚ] ℚ :=
-    (LinearMap.proj (R := ℚ) (φ := fun _ : Fin 2 ↦ ℚ) 0 + LinearMap.proj 1) ∘ₗ
-      LinearMap.fst ℚ _ _
-  have hker : Module.finrank ℚ (LinearMap.ker φ) = 9 := by
-    have h := LinearMap.finrank_range_add_finrank_ker φ
-    rw [LinearMap.range_eq_top.2 fun c ↦ ⟨(![c, 0], 0), by simp [φ]⟩, finrank_top,
-      Module.finrank_self, hdim] at h
-    omega
-  have hle := QuadraticForm.sigPos_add_finrank_le_of_nonpos
-    (Q := enriquesNumericalLattice.form.toQuadraticMap) (V := LinearMap.ker φ) fun x hx ↦ by
-      rw [LinearMap.mem_ker] at hx
-      simp only [φ, LinearMap.coe_comp, Function.comp_apply, LinearMap.fst_apply,
-        LinearMap.add_apply, LinearMap.proj_apply] at hx
-      rw [LinearMap.BilinMap.toQuadraticMap_apply, enriquesNumericalLattice_form_apply,
-        show x.1 1 = -x.1 0 by linarith]
-      nlinarith [(isPosSemidef_iff _).1 isPosDef_typeE₈RootLattice.isPosSemidef x.2,
-        sq_nonneg (x.1 0)]
-  rw [hker, hdim] at hle
-  have hle' : enriquesNumericalLattice.sigPos ≤ 1 := Nat.le_of_add_le_add_right hle
-  -- The vector `(1, 1, 0)` has norm `2`, so `n₊ ≥ 1`.
-  have hpos : enriquesNumericalLattice.sigPos ≠ 0 := by
-    rw [Ne, ← isNegSemidef_iff_sigPos_eq_zero, isNegSemidef_iff]
-    intro h
-    have := h (![1, 1], 0)
-    norm_num at this
-  -- The form is nondegenerate, so `n₀ = 0`.
-  have hnull : enriquesNumericalLattice.sigNull = 0 :=
-    Nat.eq_zero_of_not_pos fun h ↦ (isDegenerate_iff_not_nondegenerate _).1
-      ((isDegenerate_iff_sigNull_pos _).2 h) isUnimodular_enriquesNumericalLattice.nondegenerate
-  have hsum := signature_sum_eq_finrank enriquesNumericalLattice
-  rw [hdim] at hsum
-  simp only [signature, Prod.mk.injEq]
-  omega
+  have hU := hyperbolicPlane_signature
+  have hE := isPosDef_typeE₈RootLattice.signature_eq
+  rw [finrank_carrier] at hE
+  simp only [signature, Prod.mk.injEq] at hU hE
+  simp [enriquesNumericalLattice, signature_orthogonalSum, hU, hE]
 
 /-- **The light-cone lemma.** If `h` and `z` have positive square and `z · h > 0`, then every
 nonzero `x` of nonnegative square with `x · z > 0` also has `x · h > 0`. -/
@@ -241,21 +210,14 @@ private theorem two_mul_mul_eichlerIsometry_one (w : typeE₈RootLattice)
     2 * x.1 1 * (eichlerIsometry w x).1 1 = enriquesNumericalLattice.form x x +
       typeE₈RootLattice.form (x.2 - x.1 1 • w) (x.2 - x.1 1 • w) := by
   rw [eichlerIsometry, Isometry.trans_apply, hyperbolicSwap_apply, eichlerTransvection_apply]
-  simp only [coe_enriquesHyperbolicVector, enriquesNumericalLattice_form_apply, Fin.isValue,
-    Nat.succ_eq_add_one, Nat.reduceAdd, ne_eq, one_ne_zero, not_false_eq_true,
-    Pi.single_eq_of_ne, mul_zero, Pi.single_eq_same, mul_one, zero_add, map_zero, sub_zero,
-    Prod.smul_mk, smul_zero, smul_neg, Pi.zero_apply, add_zero, map_neg, sub_neg_eq_add,
-    LinearMap.neg_apply, coe_form_apply, neg_neg, zero_sub, Prod.fst_sub, Prod.fst_add,
-    Pi.sub_apply, Pi.smul_apply, smul_eq_mul, Matrix.cons_val_one, Matrix.cons_val_fin_one,
-    map_sub, map_smul, LinearMap.sub_apply, LinearMap.smul_apply]
-  rw [typeE₈RootLattice.isSymm.eq (w : Fin 8 → ℚ) x.2]
+  simp [map_sub, map_smul, typeE₈RootLattice.isSymm.eq (w : Fin 8 → ℚ) x.2]
   ring
 
 /-- One step of the descent: if `d` has `q`-coordinate `b > 0` and `d² < 2b`, then for a suitable
 `w ∈ E₈` the image `eichlerIsometry w d` has `q`-coordinate strictly between `0` and `b`. -/
 private theorem exists_eichlerIsometry_one_lt {d : (Fin 2 → ℚ) × (Fin 8 → ℚ)}
     (hd : d ∈ enriquesNumericalLattice.carrier) (hdd : 0 < enriquesNumericalLattice.form d d)
-    {b : ℕ} (hb : d.1 1 = b) (hb0 : (0 : ℚ) < b) (hle : enriquesNumericalLattice.form d d < 2 * b) :
+    {b : ℤ} (hb : d.1 1 = b) (hb0 : (0 : ℚ) < b) (hle : enriquesNumericalLattice.form d d < 2 * b) :
     ∃ w : typeE₈RootLattice,
       0 < (eichlerIsometry w d).1 1 ∧ (eichlerIsometry w d).1 1 < b := by
   obtain ⟨m, hm⟩ := isEven_enriquesNumericalLattice.exists_norm_eq_two_mul ⟨d, hd⟩
@@ -275,42 +237,40 @@ private theorem exists_eichlerIsometry_one_lt {d : (Fin 2 → ℚ) × (Fin 8 →
     (isPosSemidef_iff _).1 isPosDef_typeE₈RootLattice.isPosSemidef (d.2 - (b : ℚ) • w)
   -- `2 b q' = d² + ⟨u - b w, u - b w⟩ ∈ (0, 2m + b²]`, and `2m < b²` since `m < b`.
   have hmb : (m : ℚ) + 1 ≤ b := by
-    have : m < (b : ℤ) := by exact_mod_cast (show (m : ℚ) < b by linarith)
-    exact_mod_cast this
+    have : m < b := by exact_mod_cast (show (m : ℚ) < b by linarith)
+    exact_mod_cast Int.add_one_le_iff.2 this
   exact ⟨⟨w, hw⟩, by nlinarith, by nlinarith⟩
 
-/-- The descent, by induction on the `q`-coordinate `b` of `d`. -/
-private theorem exists_isotropic_of_eq_natCast (b : ℕ) :
+/-- The descent, by strong induction on the nonnegative `q`-coordinate `b` of `d`. -/
+private theorem exists_isotropic_of_eq_intCast (b : ℤ) (hb : 0 ≤ b) :
     ∀ d ∈ enriquesNumericalLattice.carrier, 0 < enriquesNumericalLattice.form d d →
       d.1 1 = b → ∃ x ∈ enriquesNumericalLattice.carrier,
         enriquesNumericalLattice.form x x = 0 ∧ 0 < enriquesNumericalLattice.form x d ∧
           2 * enriquesNumericalLattice.form x d ≤ enriquesNumericalLattice.form d d := by
-  induction b using Nat.strong_induction_on with
-  | _ b ih =>
-  intro d hd hdd hb
+  induction b using Int.strongRec (m := 0) with
+  | lt b hb' => omega
+  | ge b _ ih =>
+  intro d hd hdd hdb
+  -- `b = 0` would force `d² = -⟨u, u⟩ ≤ 0`.
   have hb0 : (0 : ℚ) < b := by
-    rcases Nat.eq_zero_or_pos b with rfl | h
-    · rw [enriquesNumericalLattice_form_apply, hb, Nat.cast_zero] at hdd
+    rcases hb.eq_or_lt with rfl | h
+    · rw [enriquesNumericalLattice_form_apply, hdb, Int.cast_zero] at hdd
       linarith [(isPosSemidef_iff _).1 isPosDef_typeE₈RootLattice.isPosSemidef d.2]
     · exact_mod_cast h
   have hed : enriquesNumericalLattice.form (enriquesHyperbolicVector 0) d = b := by
-    simp [hb]
+    simp [hdb]
   by_cases hle : 2 * (b : ℚ) ≤ enriquesNumericalLattice.form d d
   · refine ⟨enriquesHyperbolicVector 0, (enriquesHyperbolicVector 0).property, ?_, hed ▸ hb0,
       hed ▸ hle⟩
     simp
-  obtain ⟨w, hpos, hlt⟩ := exists_eichlerIsometry_one_lt hd hdd hb hb0 (not_le.1 hle)
+  obtain ⟨w, hpos, hlt⟩ := exists_eichlerIsometry_one_lt hd hdd hdb hb0 (not_le.1 hle)
   -- Apply the induction hypothesis to `d' = eichlerIsometry w d` and pull the result back.
   set φ := eichlerIsometry w
   have hφd : φ d ∈ enriquesNumericalLattice.carrier := (φ.apply_mem_carrier_iff d).2 hd
   have hd'd' := φ.map_app d d
   obtain ⟨z, hz⟩ := ((mem_enriquesNumericalLattice_carrier_iff _).1 hφd).1 1
-  have hz0 : 0 ≤ z := by exact_mod_cast (hz ▸ hpos).le
-  have hzb : z.toNat < b := by
-    have : z < (b : ℤ) := by exact_mod_cast (hz ▸ hlt)
-    omega
-  obtain ⟨x', hx', hx'x', hx'd', hx'le⟩ := ih z.toNat hzb _ hφd
-    (hd'd' ▸ hdd) (by rw [← hz]; exact_mod_cast (Int.toNat_of_nonneg hz0).symm)
+  obtain ⟨x', hx', hx'x', hx'd', hx'le⟩ := ih z (by exact_mod_cast (hz ▸ hlt))
+    (by exact_mod_cast (hz ▸ hpos).le) _ hφd (hd'd' ▸ hdd) hz.symm
   have hpair : enriquesNumericalLattice.form (φ.symm x') d =
       enriquesNumericalLattice.form x' (φ d) := by
     rw [← φ.map_app, φ.apply_symm_apply]
@@ -327,26 +287,15 @@ private theorem exists_isotropic_of_form_self_pos {d : (Fin 2 → ℚ) × (Fin 8
       enriquesNumericalLattice.form x x = 0 ∧ 0 < enriquesNumericalLattice.form x d ∧
         2 * enriquesNumericalLattice.form x d ≤ enriquesNumericalLattice.form d d := by
   obtain ⟨z, hz⟩ := ((mem_enriquesNumericalLattice_carrier_iff _).1 hd).1 1
-  rcases lt_trichotomy z 0 with hneg | rfl | hpos
-  · have hdd' : 0 < enriquesNumericalLattice.form (-d) (-d) := by rwa [form_neg_neg]
-    obtain ⟨x, hx, hxx, hxd, hle⟩ := exists_isotropic_of_eq_natCast (-z).toNat (-d)
-      (Submodule.neg_mem _ hd) hdd' (by
-        rw [Prod.fst_neg, Pi.neg_apply, ← hz]
-        have : (((-z).toNat : ℤ) : ℚ) = ((-z : ℤ) : ℚ) := by
-          rw [Int.toNat_of_nonneg (by omega)]
-        exact_mod_cast this.symm)
-    refine ⟨-x, Submodule.neg_mem _ hx, by rw [form_neg_neg, hxx], ?_, ?_⟩
-    · simpa only [map_neg, LinearMap.neg_apply] using hxd
-    · rw [form_neg_neg] at hle
-      simpa only [map_neg, LinearMap.neg_apply] using hle
-  · exfalso
-    have := (isPosSemidef_iff _).1 isPosDef_typeE₈RootLattice.isPosSemidef d.2
-    rw [enriquesNumericalLattice_form_apply, ← hz] at hdd
-    simp only [Int.cast_zero, mul_zero, zero_mul, add_zero] at hdd
-    linarith
-  · exact exists_isotropic_of_eq_natCast z.toNat d hd hdd (by
-      rw [← hz]
-      exact_mod_cast (Int.toNat_of_nonneg hpos.le).symm)
+  rcases le_or_gt 0 z with hz0 | hz0
+  · exact exists_isotropic_of_eq_intCast z hz0 d hd hdd hz.symm
+  have hdd' : 0 < enriquesNumericalLattice.form (-d) (-d) := by rwa [form_neg_neg]
+  obtain ⟨x, hx, hxx, hxd, hle⟩ := exists_isotropic_of_eq_intCast (-z) (by omega) (-d)
+    (Submodule.neg_mem _ hd) hdd' (by rw [Prod.fst_neg, Pi.neg_apply, ← hz, Int.cast_neg])
+  refine ⟨-x, Submodule.neg_mem _ hx, by rw [form_neg_neg, hxx], ?_, ?_⟩
+  · simpa only [map_neg, LinearMap.neg_apply] using hxd
+  · rw [form_neg_neg] at hle
+    simpa only [map_neg, LinearMap.neg_apply] using hle
 
 /-! ## Lang's decomposition -/
 

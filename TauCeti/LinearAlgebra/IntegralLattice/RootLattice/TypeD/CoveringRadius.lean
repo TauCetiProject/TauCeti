@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeD.Plus
 import Mathlib.Algebra.Order.Round
+import TauCeti.Algebra.BigOperators.Pi
 
 /-!
 # A covering bound for the spinor glue lattices `Dₙ⁺`
@@ -47,18 +48,6 @@ namespace TauCeti.IntegralLattice
 variable {n : ℕ}
 
 open Finset
-
-/-- Adding `a` at coordinate `j` changes a sum of squares by `2 a f j + a²`. -/
-private theorem sum_add_single_sq (f : Fin n → ℚ) (j : Fin n) (a : ℚ) :
-    ∑ i, (f i + (Pi.single j a : Fin n → ℚ) i) ^ 2 = ∑ i, f i ^ 2 + (2 * a * f j + a ^ 2) := by
-  have h (i : Fin n) : (f i + (Pi.single j a : Fin n → ℚ) i) ^ 2 =
-      f i ^ 2 + (Pi.single j (2 * a * f j + a ^ 2) : Fin n → ℚ) i := by
-    by_cases hi : i = j
-    · subst hi
-      simp only [Pi.single_eq_same]
-      ring
-    · simp [Pi.single_eq_of_ne hi]
-  simp only [h, sum_add_distrib, sum_pi_single', mem_univ, ite_true]
 
 /-- An integer vector lies in the checkerboard lattice `Dₙ` after possibly moving one coordinate
 by `±1`, since such a move flips the parity of the coordinate sum. -/
@@ -165,7 +154,7 @@ private theorem exists_mem_checkerboardCarrier_sum_sq_le (y : Fin n → ℚ) (j 
     linarith [abs_sub_round (y j)]
   · refine ⟨_, hz, ?_⟩
     rw [h1, sum_sq_sub_round_add_roundSide_mul]
-    simp only [hneg, sum_add_single_sq]
+    simp only [hneg, Fintype.sum_add_pi_single_sq]
     linarith
 
 /-- The half-integer step of the decoding: some vector of the spinor coset `s + Dₙ` is within
@@ -199,7 +188,7 @@ private theorem exists_sub_mem_checkerboardCarrier_sum_sq_le (y : Fin n → ℚ)
   · refine ⟨h₀ + Pi.single k (-roundSide (y k)), by rwa [add_sub_right_comm], ?_⟩
     rw [h1, sum_sq_sub_round_add_roundSide_mul]
     simp only [hshift]
-    rw [sum_add_single_sq (fun i ↦ |y i - round (y i)| - 1 / 2) k 1]
+    rw [Fintype.sum_add_pi_single_sq (fun i ↦ |y i - round (y i)| - 1 / 2) k 1]
     linarith
 
 /-- **A covering bound for `Dₙ⁺`.** For `n` divisible by eight, every rational vector `y ∈ ℚⁿ`
