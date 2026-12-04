@@ -151,9 +151,9 @@ theorem norm_add_smul_sum_sq_eq (h : ℝ) (Δy : F) (Δk : Fin s → F) :
       real_inner_smul_right]
     exact sum_congr rfl fun _ _ ↦ sum_congr rfl fun _ _ ↦ by rw [real_inner_comm, mul_assoc]
   have hY : ∑ i, T.b i * ⟪Δk i, Δy + h • ∑ j, T.A i j • Δk j⟫_ℝ =
-      ⟪∑ i, T.b i • Δk i, Δy⟫_ℝ + h * ∑ i, ∑ j, T.b i * T.A i j * ⟪Δk i, Δk j⟫_ℝ := by
-    simp only [inner_add_right, real_inner_smul_right, inner_sum, sum_inner,
-      real_inner_smul_left, mul_add, sum_add_distrib, mul_sum]
+      ⟪Δy, ∑ i, T.b i • Δk i⟫_ℝ + h * ∑ i, ∑ j, T.b i * T.A i j * ⟪Δk i, Δk j⟫_ℝ := by
+    simp only [inner_add_right, real_inner_smul_right, inner_sum, mul_add, sum_add_distrib,
+      mul_sum, real_inner_comm Δy]
     congr 1
     exact sum_congr rfl fun _ _ ↦ sum_congr rfl fun _ _ ↦ by ring
   have hM : ∑ i, ∑ j, T.algStabMatrix i j * ⟪Δk i, Δk j⟫_ℝ =
@@ -162,12 +162,13 @@ theorem norm_add_smul_sum_sq_eq (h : ℝ) (Δy : F) (Δk : Fin s → F) :
     -- The term `b j * A j i * ⟪Δk i, Δk j⟫` is the term `b i * A i j * ⟪Δk i, Δk j⟫` with `i`
     -- and `j` exchanged, by symmetry of the inner product.
     have hswap : ∑ i, ∑ j, T.b j * T.A j i * ⟪Δk i, Δk j⟫_ℝ =
-        ∑ i, ∑ j, T.b i * T.A i j * ⟪Δk i, Δk j⟫_ℝ :=
-      Matrix.sum_sum_transpose_mul_real_inner (.of fun i j ↦ T.b i * T.A i j) Δk
+        ∑ i, ∑ j, T.b i * T.A i j * ⟪Δk i, Δk j⟫_ℝ := by
+      simpa only [Matrix.transpose_apply, Matrix.of_apply] using
+        Matrix.sum_sum_transpose_mul_real_inner (.of fun i j ↦ T.b i * T.A i j) Δk
     simp only [algStabMatrix_apply, add_mul, sub_mul, sum_add_distrib, sum_sub_distrib] at hswap ⊢
     linear_combination hswap
-  rw [norm_add_sq_real, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs, real_inner_smul_right,
-    hW, hY, hM, real_inner_comm]
+  simp only [norm_add_sq_real, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs, real_inner_smul_right,
+    hW, hY, hM]
   ring
 
 /-- **Algebraic stability implies contractivity** (Burrage and Butcher). Let the tableau be
