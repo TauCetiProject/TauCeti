@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Contact.PrescribedDerivative
 public import TauCeti.Geometry.Contact.Flat
 public import TauCeti.Geometry.Manifold.Distribution.Horizontal
-public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Basic
+public import TauCeti.Geometry.Manifold.SmoothEmbedding.Riemannian
 import TauCeti.Geometry.Contact.Pullback
 import TauCeti.Geometry.Contact.Reeb
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
@@ -66,8 +66,9 @@ by the hypothesis on `C`, since `dα(s, s') = dα(l, l')`; on `L_q × ρ(T_q Q)`
 and `h(e, P' (ρ' e'))` are antisymmetric in `e` and `e'`. A vector killed by `A` lies in `ker α`
 and is `dα`-orthogonal to it, so it vanishes; hence `A` is invertible when `dim M = dim N`. Every
 ingredient is a composite of smooth bundle data and inverses of smooth invertible families, so `A`
-is smooth along `Q`. The induced metric and the tangential part are the devices of the ambient
-extension in the coisotropic embedding theorem
+is smooth along `Q`. The induced metric and the tangential part
+(`TauCeti.SmoothEmbedding.inducedMetric`, `TauCeti.SmoothEmbedding.tangentialPart`) are shared with
+the ambient extension in the coisotropic embedding theorem
 (`TauCeti.SmoothEmbedding.exists_diffeomorph_opens_of_isCoisotropicMap`).
 
 ## Main results
@@ -108,122 +109,39 @@ section Lift
 variable (g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
   (f : SmoothEmbedding J I ∞ Q M) (α : SmoothForm I M ℝ 1)
 
-/-- The Riemannian metric induced on `Q` by a metric on `M` along an embedding `f`. -/
-private abbrev inducedMetric : ContMDiffRiemannianMetric J ∞ E' (fun q : Q ↦ TangentSpace J q) :=
-  g.pullback f (f.contMDiff.of_le (by simp)) fun q ↦ f.isImmersion.mfderiv_injective (by simp) q
-
-private theorem inducedMetric_inner_apply (q : Q) (u w : TangentSpace J q) :
-    (inducedMetric g f).inner q u w = g.inner (f q) (mfderiv J I f q u) (mfderiv J I f q w) :=
-  ContMDiffRiemannianMetric.pullback_inner _ _ _ _ q u w
-
-private theorem isInvertible_inducedMetric_inner (q : Q) :
-    ((inducedMetric g f).inner q).IsInvertible :=
-  ContinuousLinearMap.isInvertible_of_pos ((inducedMetric g f).pos q)
-
-/-- The tangential part `P w` of an ambient tangent vector `w` along `f`: the tangent vector of
-`Q` whose image under `df_q` is the `g`-orthogonal projection of `w` onto the tangent image. -/
-private def tangentialPart (q : Q) : TangentSpace I (f q) →L[ℝ] TangentSpace J q :=
-  ((inducedMetric g f).inner q).inverse.comp
-    (((ContinuousLinearMap.compL ℝ E' E ℝ).flip (mfderiv J I f q)).comp (g.inner (f q)))
-
-private theorem tangentialPart_apply (q : Q) (w : TangentSpace I (f q)) :
-    tangentialPart g f q w =
-      ((inducedMetric g f).inner q).inverse ((g.inner (f q) w).comp (mfderiv J I f q)) :=
-  -- `comp_apply`, `flip_apply` and `compL_apply` hold by `rfl` but cannot be applied here: the
-  -- tangent-space instances do not unify with the model-space instances they expect.
-  rfl
-
-/-- The induced metric pairs the tangential part of `w` with `u` as `g` pairs `w` with `df_q u`. -/
-private theorem inducedMetric_inner_tangentialPart (q : Q) (w : TangentSpace I (f q))
-    (u : TangentSpace J q) :
-    (inducedMetric g f).inner q (tangentialPart g f q w) u =
-      g.inner (f q) w (mfderiv J I f q u) := by
-  rw [tangentialPart_apply, (isInvertible_inducedMetric_inner g f q).self_apply_inverse]
-  -- The remaining goal is `comp_apply`, which holds by `rfl` but cannot be rewritten with here: the
-  -- tangent-space instances do not unify with the model-space instances it expects.
-  rfl
-
-private theorem tangentialPart_mfderiv (q : Q) (u : TangentSpace J q) :
-    tangentialPart g f q (mfderiv J I f q u) = u := by
-  rw [tangentialPart_apply]
-  have h : (g.inner (f q) (mfderiv J I f q u)).comp (mfderiv J I f q) =
-      (inducedMetric g f).inner q u :=
-    ContinuousLinearMap.ext fun w ↦ (inducedMetric_inner_apply g f q u w).symm
-  rw [h, (isInvertible_inducedMetric_inner g f q).inverse_apply_self]
-
-/-- The normal part `w - df_q (P w)` of an ambient tangent vector `w` along `f`. -/
-private def normalPart (q : Q) : TangentSpace I (f q) →L[ℝ] TangentSpace I (f q) :=
-  ContinuousLinearMap.id ℝ (TangentSpace I (f q)) - (mfderiv J I f q).comp (tangentialPart g f q)
-
-private theorem normalPart_apply (q : Q) (w : TangentSpace I (f q)) :
-    normalPart g f q w = w - mfderiv J I f q (tangentialPart g f q w) :=
-  rfl
-
-private theorem normalPart_mfderiv (q : Q) (u : TangentSpace J q) :
-    normalPart g f q (mfderiv J I f q u) = 0 := by
-  rw [normalPart_apply, tangentialPart_mfderiv, sub_self]
-
-/-- The projection `v ↦ v - α(v) R_α` of `T_x M` onto the contact hyperplane along the Reeb
-vector. -/
-private def reebProj (x : M) : TangentSpace I x →L[ℝ] TangentSpace I x :=
-  ContinuousLinearMap.id ℝ (TangentSpace I x) -
-    (SmoothForm.degreeOneEquiv α x).smulRight (α.reebVectorField x)
-
-private theorem reebProj_apply (x : M) (v : TangentSpace I x) :
-    reebProj α x v = v - α.val x ![v] • α.reebVectorField x := by
-  simp [reebProj]
-
 /-- The lift `e ↦ ♭⁻¹ (g(df_q e, π ·))` of tangent vectors of `Q` to the contact hyperplane at
 `f q`, where `♭` is the contact flat map of `α` and `π` the projection along the Reeb vector. Its
 `dα`-pairing with `df_q t` is the induced metric of `e` and `t`. -/
 private def contactLift (q : Q) : TangentSpace J q →L[ℝ] TangentSpace I (f q) :=
   (α.contactFlat (f q)).inverse.comp
-    (((ContinuousLinearMap.compL ℝ E E ℝ).flip (reebProj α (f q))).comp
+    (((ContinuousLinearMap.compL ℝ E E ℝ).flip (α.reebProj (f q))).comp
       ((g.inner (f q)).comp (mfderiv J I f q)))
 
 omit [FiniteDimensional ℝ E'] [IsManifold J ∞ Q] in
 private theorem contactLift_apply (q : Q) (e : TangentSpace J q) :
     contactLift g f α q e =
       (α.contactFlat (f q)).inverse ((g.inner (f q) (mfderiv J I f q e)).comp
-        (reebProj α (f q))) :=
+        (α.reebProj (f q))) :=
   rfl
 
 /-- The coefficient map `v ↦ h⁻¹ (♭ v ∘ df_q)`, where `h` is the induced metric: the tangent
 vector `e` of `Q` with `h(e, ·) = dα(v, df_q ·)` for `v` in the contact hyperplane. -/
 private def transverseCoeff (q : Q) : TangentSpace I (f q) →L[ℝ] TangentSpace J q :=
-  ((inducedMetric g f).inner q).inverse.comp
+  ((f.inducedMetric g).inner q).inverse.comp
     (((ContinuousLinearMap.compL ℝ E' E ℝ).flip (mfderiv J I f q)).comp (α.contactFlat (f q)))
 
 private theorem transverseCoeff_apply (q : Q) (v : TangentSpace I (f q)) :
     transverseCoeff g f α q v =
-      ((inducedMetric g f).inner q).inverse ((α.contactFlat (f q) v).comp (mfderiv J I f q)) :=
+      ((f.inducedMetric g).inner q).inverse ((α.contactFlat (f q) v).comp (mfderiv J I f q)) :=
   rfl
 
 variable {g f α} [FiniteDimensional ℝ E]
-
-/-- At a contact point, the contact flat map takes the value `α(v)` on the Reeb vector. -/
-private theorem contactFlat_reebVectorField {x : M} (hx : IsContactFormAt α.val x)
-    (v : TangentSpace I x) : α.contactFlat x v (α.reebVectorField x) = α.val x ![v] := by
-  rw [SmoothForm.contactFlat_apply, mextDeriv_apply_swap,
-    SmoothForm.mextDeriv_reebVectorField_left_of_isContactFormAt hx,
-    SmoothForm.apply_reebVectorField_of_isContactFormAt hx, neg_zero, zero_add, mul_one]
-
-private theorem apply_reebProj {x : M} (hx : IsContactFormAt α.val x) (v : TangentSpace I x) :
-    α.val x ![reebProj α x v] = 0 := by
-  rw [← SmoothForm.degreeOneEquiv_apply_apply_vec, reebProj_apply, map_sub, map_smul,
-    SmoothForm.degreeOneEquiv_apply_apply_vec, SmoothForm.degreeOneEquiv_apply_apply_vec,
-    SmoothForm.apply_reebVectorField_of_isContactFormAt hx, smul_eq_mul, mul_one, sub_self]
-
-omit [FiniteDimensional ℝ E] in
-private theorem reebProj_of_apply_eq_zero {x : M} {v : TangentSpace I x}
-    (hv : α.val x ![v] = 0) : reebProj α x v = v := by
-  rw [reebProj_apply, hv, zero_smul, sub_zero]
 
 omit [FiniteDimensional ℝ E'] [IsManifold J ∞ Q] in
 private theorem contactFlat_contactLift (hα : ∀ q, IsContactFormAt α.val (f q)) (q : Q)
     (e : TangentSpace J q) :
     α.contactFlat (f q) (contactLift g f α q e) =
-      (g.inner (f q) (mfderiv J I f q e)).comp (reebProj α (f q)) := by
+      (g.inner (f q) (mfderiv J I f q e)).comp (α.reebProj (f q)) := by
   rw [contactLift_apply, (SmoothForm.isInvertible_contactFlat_of_isContactFormAt
     (hα q)).self_apply_inverse]
 
@@ -231,8 +149,8 @@ omit [FiniteDimensional ℝ E'] [IsManifold J ∞ Q] in
 /-- The lift lies in the contact hyperplane. -/
 private theorem apply_contactLift (hα : ∀ q, IsContactFormAt α.val (f q)) (q : Q)
     (e : TangentSpace J q) : α.val (f q) ![contactLift g f α q e] = 0 := by
-  rw [← contactFlat_reebVectorField (hα q), contactFlat_contactLift hα,
-    ContinuousLinearMap.comp_apply, reebProj_apply,
+  rw [← SmoothForm.contactFlat_reebVectorField_of_isContactFormAt (hα q),
+    contactFlat_contactLift hα, ContinuousLinearMap.comp_apply, SmoothForm.reebProj_apply,
     SmoothForm.apply_reebVectorField_of_isContactFormAt (hα q), one_smul, sub_self, map_zero]
 
 omit [FiniteDimensional ℝ E'] [IsManifold J ∞ Q] in
@@ -240,7 +158,7 @@ omit [FiniteDimensional ℝ E'] [IsManifold J ∞ Q] in
 private theorem mextDeriv_contactLift_left (hα : ∀ q, IsContactFormAt α.val (f q)) (q : Q)
     (e : TangentSpace J q) (w : TangentSpace I (f q)) :
     mextDeriv α.val (f q) ![contactLift g f α q e, w] =
-      g.inner (f q) (mfderiv J I f q e) (reebProj α (f q) w) := by
+      g.inner (f q) (mfderiv J I f q e) (α.reebProj (f q) w) := by
   have h := congrArg (fun φ ↦ φ w) (contactFlat_contactLift (g := g) hα q e)
   simp only [SmoothForm.contactFlat_apply, apply_contactLift hα, zero_mul, add_zero] at h
   exact h
@@ -259,14 +177,6 @@ omit [FiniteDimensional ℝ E] in
 private theorem twoFormL_swap (x : M) (v w : TangentSpace I x) :
     twoFormL α x v w = -twoFormL α x w v := by
   rw [twoFormL_apply, twoFormL_apply, mextDeriv_apply_swap]
-
-omit [FiniteDimensional ℝ E] in
-/-- The induced metric pairs `e` with the tangential part of `w` as `g` pairs `df_q e` with `w`. -/
-private theorem inducedMetric_inner_left_tangentialPart (q : Q) (e : TangentSpace J q)
-    (w : TangentSpace I (f q)) :
-    (inducedMetric g f).inner q e (tangentialPart g f q w) =
-      g.inner (f q) (mfderiv J I f q e) w := by
-  rw [ContMDiffRiemannianMetric.symm, inducedMetric_inner_tangentialPart, g.symm]
 
 section Horizontal
 
@@ -302,7 +212,7 @@ omit [FiniteDimensional ℝ E] in
 tangent image. -/
 private theorem transverseCoeff_eq_zero_iff (q : Q) (v : TangentSpace I (f q)) :
     transverseCoeff g f α q v = 0 ↔ ∀ t, twoFormL α (f q) v (mfderiv J I f q t) = 0 := by
-  obtain ⟨e, he⟩ := isInvertible_inducedMetric_inner g f q
+  obtain ⟨e, he⟩ := f.isInvertible_inducedMetric_inner g q
   rw [transverseCoeff_apply, ← he, ContinuousLinearMap.inverse_equiv,
     ContinuousLinearEquiv.coe_coe, e.symm.map_eq_zero_iff, ContinuousLinearMap.ext_iff]
   simp only [ContinuousLinearMap.comp_apply, contactFlat_mfderiv hf, zero_apply]
@@ -319,22 +229,20 @@ private theorem transverseCoeff_contactLift (q : Q) (e : TangentSpace J q) :
     transverseCoeff g f α q (contactLift g f α q e) = e := by
   rw [transverseCoeff_apply]
   have h : (α.contactFlat (f q) (contactLift g f α q e)).comp (mfderiv J I f q) =
-      (inducedMetric g f).inner q e := by
+      (f.inducedMetric g).inner q e := by
     ext t
     rw [ContinuousLinearMap.comp_apply, contactFlat_contactLift hα, ContinuousLinearMap.comp_apply,
-      reebProj_of_apply_eq_zero (apply_mfderiv_of_isHorizontalMap hf q t),
+      SmoothForm.reebProj_of_apply_eq_zero (apply_mfderiv_of_isHorizontalMap hf q t),
       inducedMetric_inner_apply]
-  rw [h, (isInvertible_inducedMetric_inner g f q).inverse_apply_self]
+  rw [h, (f.isInvertible_inducedMetric_inner g q).inverse_apply_self]
 
 private theorem transverseCoeff_reebProj (q : Q) (v : TangentSpace I (f q)) :
-    transverseCoeff g f α q (reebProj α (f q) v) = transverseCoeff g f α q v := by
+    transverseCoeff g f α q (α.reebProj (f q) v) = transverseCoeff g f α q v := by
   rw [transverseCoeff_apply, transverseCoeff_apply]
   congr 1
   ext t
-  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, reebProj_apply, map_sub,
-    map_smul, sub_apply, smul_apply,
-    contactFlat_mfderiv hf q (α.reebVectorField (f q)), twoFormL_apply,
-    SmoothForm.mextDeriv_reebVectorField_left_of_isContactFormAt (hα q), smul_zero, sub_zero]
+  simp [SmoothForm.reebProj_apply, contactFlat_mfderiv hf q,
+    SmoothForm.mextDeriv_reebVectorField_left_of_isContactFormAt (hα q)]
 
 omit hf in
 /-- For `w` in the contact hyperplane, the `dα`-pairing of the lift of `e` with `w` is the
@@ -342,8 +250,8 @@ induced metric of `e` and the tangential part of `w`. -/
 private theorem twoFormL_contactLift_left (q : Q) (e : TangentSpace J q) {w : TangentSpace I (f q)}
     (hw : α.val (f q) ![w] = 0) :
     twoFormL α (f q) (contactLift g f α q e) w =
-      (inducedMetric g f).inner q e (tangentialPart g f q w) := by
-  rw [twoFormL_apply, mextDeriv_contactLift_left hα, reebProj_of_apply_eq_zero hw,
+      (f.inducedMetric g).inner q e (f.tangentialPart g q w) := by
+  rw [twoFormL_apply, mextDeriv_contactLift_left hα, SmoothForm.reebProj_of_apply_eq_zero hw,
     inducedMetric_inner_left_tangentialPart]
 
 end Horizontal
@@ -351,34 +259,6 @@ end Horizontal
 /-! #### Smoothness -/
 
 section Smooth
-
-variable {Y EY HY : Type*} [NormedAddCommGroup EY] [NormedSpace ℝ EY] [TopologicalSpace HY]
-  {IY : ModelWithCorners ℝ EY HY} [TopologicalSpace Y] [ChartedSpace HY Y]
-
-omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] [IsManifold J ∞ Q] in
-/-- The values of `α` along a smooth map, as linear maps. -/
-private theorem contMDiff_degreeOneEquiv_comp {b : Y → M} (hb : ContMDiff IY I ∞ b) :
-    ContMDiff IY (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞ (fun y ↦ TotalSpace.mk' (E →L[ℝ] ℝ)
-      (E := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) (b y) (SmoothForm.degreeOneEquiv α (b y))) :=
-  fun y ↦ SmoothForm.contMDiffAt_sectionAlong_degreeOneEquiv_iff.2 ((α.contMDiff.comp hb) y)
-
-omit [FiniteDimensional ℝ E'] [IsManifold J ∞ Q] in
-/-- The Reeb vectors of `α` along a smooth map into the contact locus. -/
-private theorem contMDiff_reebVectorField_comp {b : Y → M} (hb : ContMDiff IY I ∞ b)
-    (hα : ∀ y, IsContactFormAt α.val (b y)) :
-    ContMDiff IY (I.prod 𝓘(ℝ, E)) ∞
-      (fun y ↦ (⟨b y, α.reebVectorField (b y)⟩ : TangentBundle I M)) :=
-  fun y ↦ SmoothForm.contMDiffAt_sectionAlong_reebVectorField (α := fun _ ↦ α)
-    (Filter.Eventually.of_forall hα) ((α.contMDiff.comp hb) y)
-    ((SmoothForm.contMDiff_mextDeriv α).comp hb y)
-
-omit [FiniteDimensional ℝ E'] [IsManifold J ∞ Q] [FiniteDimensional ℝ E] in
-private theorem comp_reebProj (x : M) (φ : TangentSpace I x →L[ℝ] ℝ) :
-    φ.comp (reebProj α x) = φ - φ (α.reebVectorField x) • SmoothForm.degreeOneEquiv α x := by
-  ext v
-  simp only [ContinuousLinearMap.comp_apply, reebProj_apply, map_sub, map_smul, sub_apply,
-    smul_apply, SmoothForm.degreeOneEquiv_apply_apply_vec, smul_eq_mul]
-  ring
 
 omit [FiniteDimensional ℝ E'] in
 variable (g f α) in
@@ -393,12 +273,13 @@ private theorem contMDiff_contactLift (hα : ∀ q, IsContactFormAt α.val (f q)
   -- The covector `g(df_q e, ·)`.
   have hg := (g.contMDiff.comp hb).clm_bundle_apply (F₂ := E →L[ℝ] ℝ)
     (E₂ := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) hdf
-  have hR := contMDiff_reebVectorField_comp (α := α) hb fun p ↦ hα p.proj
+  have hR := SmoothForm.contMDiff_reebVectorField_comp (α := α) hb fun p ↦ hα p.proj
   -- Its value on the Reeb vector.
   have hs : ContMDiff (J.prod 𝓘(ℝ, E')) 𝓘(ℝ) ∞ (fun p : TangentBundle J Q ↦
       g.inner (f p.proj) (mfderiv J I f p.proj p.snd) (α.reebVectorField (f p.proj))) :=
     fun p ↦ (hg p).clm_bundle_apply_scalar (hR p)
-  have hθ := hg.sub_sectionAlong (hs.smul_totalSpace (contMDiff_degreeOneEquiv_comp (α := α) hb))
+  have hθ :=
+    hg.sub_sectionAlong (hs.smul_totalSpace (SmoothForm.contMDiff_degreeOneEquiv_comp α hb))
   have hflat : ContMDiff (J.prod 𝓘(ℝ, E')) (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) ∞
       (fun p : TangentBundle J Q ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
         (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ) (f p.proj)
@@ -409,33 +290,7 @@ private theorem contMDiff_contactLift (hα : ∀ q, IsContactFormAt α.val (f q)
     (ϕ := fun p : TangentBundle J Q ↦ α.contactFlat (f p.proj))
     fun p : TangentBundle J Q ↦ SmoothForm.isInvertible_contactFlat_of_isContactFormAt (hα p.proj)
   exact (hinv.clm_bundle_apply hθ).congr fun p ↦ by
-    rw [contactLift_apply, comp_reebProj]
-
-variable (g f α) in
-omit [FiniteDimensional ℝ E] in
-/-- The tangential part along `f` is smooth on the pulled-back ambient tangent bundle. -/
-private theorem contMDiff_tangentialPart :
-    ContMDiff (J.prod 𝓘(ℝ, E)) (J.prod 𝓘(ℝ, E')) ∞
-      (fun p : TotalSpace E ((f : Q → M) *ᵖ (TangentSpace I)) ↦
-        (⟨p.proj, tangentialPart g f p.proj p.snd⟩ : TangentBundle J Q)) :=
-  have : IsManifold J (∞ + 1) Q := .of_le (n := ∞) (by simp)
-  have : IsManifold I (∞ + 1) M := .of_le (n := ∞) (by simp)
-  f.contMDiff_inverse_comp_mfderiv (m := ∞) (by simp) (inducedMetric g f).contMDiff
-    (isInvertible_inducedMetric_inner g f) g.contMDiff
-
-variable (g f α) in
-omit [FiniteDimensional ℝ E] in
-/-- The normal part along `f` is smooth on the pulled-back ambient tangent bundle. -/
-private theorem contMDiff_normalPart :
-    ContMDiff (J.prod 𝓘(ℝ, E)) (J.prod 𝓘(ℝ, E)) ∞
-      (fun p : TotalSpace E ((f : Q → M) *ᵖ (TangentSpace I)) ↦
-        (⟨p.proj, normalPart g f p.proj p.snd⟩ :
-          TotalSpace E ((f : Q → M) *ᵖ (TangentSpace I)))) :=
-  have : IsManifold J (∞ + 1) Q := .of_le (n := ∞) (by simp)
-  have : IsManifold I (∞ + 1) M := .of_le (n := ∞) (by simp)
-  (Bundle.Pullback.contMDiff_iff f f.contMDiff).2 ⟨contMDiff_proj _,
-    f.contMDiff_of_eq_sub_mfderiv_inverse (m := ∞) (by simp) (inducedMetric g f).contMDiff
-      (isInvertible_inducedMetric_inner g f) g.contMDiff _ fun _ _ ↦ rfl⟩
+    rw [contactLift_apply, SmoothForm.comp_reebProj]
 
 variable (g f α) in
 omit [FiniteDimensional ℝ E] in
@@ -446,8 +301,8 @@ private theorem contMDiff_transverseCoeff :
         (⟨p.proj, transverseCoeff g f α p.proj p.snd⟩ : TangentBundle J Q)) :=
   have : IsManifold J (∞ + 1) Q := .of_le (n := ∞) (by simp)
   have : IsManifold I (∞ + 1) M := .of_le (n := ∞) (by simp)
-  f.contMDiff_inverse_comp_mfderiv (m := ∞) (by simp) (inducedMetric g f).contMDiff
-    (isInvertible_inducedMetric_inner g f) (SmoothForm.contMDiff_contactFlat α)
+  f.contMDiff_inverse_comp_mfderiv (m := ∞) (by simp) (f.inducedMetric g).contMDiff
+    (f.isInvertible_inducedMetric_inner g) (SmoothForm.contMDiff_contactFlat α)
 
 end Smooth
 
@@ -468,26 +323,26 @@ variable {F G N : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [Topological
 /-- The lift on the side of `j`, normalized so that its `dβ`-pairing with `dj_q t` is the metric
 induced along `i`. -/
 private def targetLift (q : Q) : TangentSpace J q →L[ℝ] TangentSpace K (j q) :=
-  (contactLift gN j β q).comp (((inducedMetric gN j).inner q).inverse.comp
-    ((inducedMetric gM i).inner q))
+  (contactLift gN j β q).comp (((j.inducedMetric gN).inner q).inverse.comp
+    ((i.inducedMetric gM).inner q))
 
 /-- The component of an ambient tangent vector in the Levi orthogonal of the tangent image:
 `v ↦ π v - ρ (a v)`, where `ρ` is the lift and `a` the coefficient map. -/
 private def leviPart (q : Q) : TangentSpace I (i q) →L[ℝ] TangentSpace I (i q) :=
-  reebProj α (i q) - (contactLift gM i α q).comp (transverseCoeff gM i α q)
+  α.reebProj (i q) - (contactLift gM i α q).comp (transverseCoeff gM i α q)
 
 /-- The extension on the Levi orthogonal: `C` applied to the normal part, corrected along the
 tangent image of `j`. -/
 private def leviExtension (q : Q) : TangentSpace I (i q) →L[ℝ] TangentSpace K (j q) :=
-  (C q).comp (normalPart gM i q) + (mfderiv J K j q).comp (tangentialPart gM i q) -
-    (mfderiv J K j q).comp ((tangentialPart gN j q).comp ((C q).comp (normalPart gM i q)))
+  (C q).comp (i.normalPart gM q) + (mfderiv J K j q).comp (i.tangentialPart gM q) -
+    (mfderiv J K j q).comp ((j.tangentialPart gN q).comp ((C q).comp (i.normalPart gM q)))
 
 /-- The extension on the coefficients: `c` times the target lift, corrected along the tangent
 image of `j`. -/
 private def transverseExtension (q : Q) : TangentSpace J q →L[ℝ] TangentSpace K (j q) :=
   c q • targetLift gM gN i j β q +
-    (2⁻¹ : ℝ) • (mfderiv J K j q).comp ((tangentialPart gM i q).comp (contactLift gM i α q)) -
-    (c q / 2) • (mfderiv J K j q).comp ((tangentialPart gN j q).comp (targetLift gM gN i j β q))
+    (2⁻¹ : ℝ) • (mfderiv J K j q).comp ((i.tangentialPart gM q).comp (contactLift gM i α q)) -
+    (c q / 2) • (mfderiv J K j q).comp ((j.tangentialPart gN q).comp (targetLift gM gN i j β q))
 
 /-- The **ambient extension** `A q : T_(i q) M → T_(j q) N`. It sends the Reeb vector of `α` to
 `c q` times that of `β`, and on the contact hyperplane it is the Levi extension on the Levi
@@ -517,15 +372,15 @@ private theorem leviPart_apply' (q : Q) (v : TangentSpace I (i q)) :
   rfl
 
 private theorem leviExtension_apply (q : Q) (v : TangentSpace I (i q)) :
-    leviExtension gM gN i j C q v = C q (normalPart gM i q v) +
-      mfderiv J K j q (tangentialPart gM i q v) -
-      mfderiv J K j q (tangentialPart gN j q (C q (normalPart gM i q v))) :=
+    leviExtension gM gN i j C q v = C q (i.normalPart gM q v) +
+      mfderiv J K j q (i.tangentialPart gM q v) -
+      mfderiv J K j q (j.tangentialPart gN q (C q (i.normalPart gM q v))) :=
   rfl
 
 private theorem transverseExtension_apply (q : Q) (e : TangentSpace J q) :
     transverseExtension gM gN i j α β c q e = c q • targetLift gM gN i j β q e +
-      (2⁻¹ : ℝ) • mfderiv J K j q (tangentialPart gM i q (contactLift gM i α q e)) -
-      (c q / 2) • mfderiv J K j q (tangentialPart gN j q (targetLift gM gN i j β q e)) :=
+      (2⁻¹ : ℝ) • mfderiv J K j q (i.tangentialPart gM q (contactLift gM i α q e)) -
+      (c q / 2) • mfderiv J K j q (j.tangentialPart gN q (targetLift gM gN i j β q e)) :=
   rfl
 
 variable {gM gN i j α β c C} [FiniteDimensional ℝ E] [FiniteDimensional ℝ F]
@@ -537,7 +392,8 @@ private theorem apply_leviPart (q : Q) (v : TangentSpace I (i q)) :
     α.val (i q) ![leviPart gM i α q v] = 0 := by
   rw [leviPart, sub_apply, ← SmoothForm.degreeOneEquiv_apply_apply_vec, map_sub,
     SmoothForm.degreeOneEquiv_apply_apply_vec, SmoothForm.degreeOneEquiv_apply_apply_vec,
-    apply_reebProj (hα q), ContinuousLinearMap.comp_apply, apply_contactLift hα, sub_zero]
+    SmoothForm.apply_reebProj_of_isContactFormAt (hα q), ContinuousLinearMap.comp_apply,
+    apply_contactLift hα, sub_zero]
 
 include hi hα in
 private theorem transverseCoeff_leviPart (q : Q) (v : TangentSpace I (i q)) :
@@ -551,7 +407,7 @@ coefficient. -/
 private theorem leviPart_add_contactLift {q : Q} {v : TangentSpace I (i q)}
     (hv : α.val (i q) ![v] = 0) :
     leviPart gM i α q v + contactLift gM i α q (transverseCoeff gM i α q v) = v := by
-  rw [leviPart, sub_apply, ContinuousLinearMap.comp_apply, reebProj_of_apply_eq_zero hv,
+  rw [leviPart, sub_apply, ContinuousLinearMap.comp_apply, SmoothForm.reebProj_of_apply_eq_zero hv,
     sub_add_cancel]
 
 omit [FiniteDimensional ℝ E] in
@@ -567,9 +423,9 @@ include hβ in
 private theorem twoFormL_targetLift_left (q : Q) (e : TangentSpace J q)
     {w : TangentSpace K (j q)} (hw : β.val (j q) ![w] = 0) :
     twoFormL β (j q) (targetLift gM gN i j β q e) w =
-      (inducedMetric gM i).inner q e (tangentialPart gN j q w) := by
+      (i.inducedMetric gM).inner q e (j.tangentialPart gN q w) := by
   rw [targetLift, ContinuousLinearMap.comp_apply, twoFormL_contactLift_left hβ q _ hw,
-    ContinuousLinearMap.comp_apply, (isInvertible_inducedMetric_inner gN j q).self_apply_inverse]
+    ContinuousLinearMap.comp_apply, (j.isInvertible_inducedMetric_inner gN q).self_apply_inverse]
 
 include hi hα in
 /-- The Levi orthogonal part lies in the Levi orthogonal of the tangent image. -/
@@ -583,7 +439,7 @@ include hα in
 private theorem twoFormL_contactLift_right (q : Q) (e : TangentSpace J q)
     {w : TangentSpace I (i q)} (hw : α.val (i q) ![w] = 0) :
     twoFormL α (i q) w (contactLift gM i α q e) =
-      -(inducedMetric gM i).inner q e (tangentialPart gM i q w) := by
+      -(i.inducedMetric gM).inner q e (i.tangentialPart gM q w) := by
   rw [twoFormL_swap, twoFormL_contactLift_left hα q e hw]
 
 omit [FiniteDimensional ℝ E] in
@@ -591,7 +447,7 @@ include hβ in
 private theorem twoFormL_targetLift_right (q : Q) (e : TangentSpace J q)
     {w : TangentSpace K (j q)} (hw : β.val (j q) ![w] = 0) :
     twoFormL β (j q) w (targetLift gM gN i j β q e) =
-      -(inducedMetric gM i).inner q e (tangentialPart gN j q w) := by
+      -(i.inducedMetric gM).inner q e (j.tangentialPart gN q w) := by
   rw [twoFormL_swap, twoFormL_targetLift_left hβ q e hw]
 
 variable (hCL : ∀ q v, α.val (i q) ![v] = 0 →
@@ -608,8 +464,8 @@ include hi in
 `dα`-pairings. -/
 private theorem normalPart_mem_leviOrthogonal {q : Q} {l : TangentSpace I (i q)}
     (hl : α.val (i q) ![l] = 0) (hl' : ∀ t, twoFormL α (i q) (mfderiv J I i q t) l = 0) :
-    α.val (i q) ![normalPart gM i q l] = 0 ∧
-      ∀ t, mextDeriv α.val (i q) ![mfderiv J I i q t, normalPart gM i q l] = 0 := by
+    α.val (i q) ![i.normalPart gM q l] = 0 ∧
+      ∀ t, mextDeriv α.val (i q) ![mfderiv J I i q t, i.normalPart gM q l] = 0 := by
   refine ⟨?_, fun t ↦ ?_⟩
   · rw [normalPart_apply, ← SmoothForm.degreeOneEquiv_apply_apply_vec, map_sub,
       SmoothForm.degreeOneEquiv_apply_apply_vec, SmoothForm.degreeOneEquiv_apply_apply_vec, hl,
@@ -621,11 +477,26 @@ include hi in
 private theorem twoFormL_normalPart {q : Q} {l l' : TangentSpace I (i q)}
     (hl' : ∀ t, twoFormL α (i q) (mfderiv J I i q t) l = 0)
     (hm' : ∀ t, twoFormL α (i q) (mfderiv J I i q t) l' = 0) :
-    twoFormL α (i q) (normalPart gM i q l) (normalPart gM i q l') = twoFormL α (i q) l l' := by
+    twoFormL α (i q) (i.normalPart gM q l) (i.normalPart gM q l') = twoFormL α (i q) l l' := by
   have hl'' (t : TangentSpace J q) : twoFormL α (i q) l (mfderiv J I i q t) = 0 := by
     rw [twoFormL_swap, hl', neg_zero]
   simp only [normalPart_apply, map_sub, sub_apply, hl'', hm', twoFormL_mfderiv_mfderiv hi,
     sub_zero]
+
+omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] in
+include hi hCL in
+/-- `C` maps the normal part of a vector of the Levi orthogonal into the kernel of `β`, and
+`dβ`-orthogonally to the tangent image of `j` on both sides. -/
+private theorem mem_leviOrthogonal_map_normalPart {q : Q} {l : TangentSpace I (i q)}
+    (hl : α.val (i q) ![l] = 0) (hl' : ∀ t, twoFormL α (i q) (mfderiv J I i q t) l = 0) :
+    β.val (j q) ![C q (i.normalPart gM q l)] = 0 ∧
+      (∀ t, twoFormL β (j q) (mfderiv J K j q t) (C q (i.normalPart gM q l)) = 0) ∧
+      ∀ t, twoFormL β (j q) (C q (i.normalPart gM q l)) (mfderiv J K j q t) = 0 := by
+  obtain ⟨hs, hs'⟩ := normalPart_mem_leviOrthogonal (gM := gM) hi hl hl'
+  have hCl := hCL q _ hs hs'
+  refine ⟨hCl.1, fun t ↦ ?_, fun t ↦ ?_⟩
+  · rw [twoFormL_apply, hCl.2 t]
+  · rw [twoFormL_swap, twoFormL_apply, hCl.2 t, neg_zero]
 
 omit [FiniteDimensional ℝ F] [FiniteDimensional ℝ E] in
 include hi hj hCL hCω in
@@ -637,14 +508,8 @@ private theorem twoFormL_leviExtension {q : Q} {l l' : TangentSpace I (i q)}
       c q * twoFormL α (i q) l l' := by
   obtain ⟨hs, hs'⟩ := normalPart_mem_leviOrthogonal (gM := gM) hi hl hl'
   obtain ⟨hn, hn'⟩ := normalPart_mem_leviOrthogonal (gM := gM) hi hm hm'
-  have hCl := hCL q _ hs hs'
-  have hCm := hCL q _ hn hn'
-  have h₁ (t : TangentSpace J q) :
-      twoFormL β (j q) (C q (normalPart gM i q l)) (mfderiv J K j q t) = 0 := by
-    rw [twoFormL_swap, twoFormL_apply, hCl.2 t, neg_zero]
-  have h₂ (t : TangentSpace J q) :
-      twoFormL β (j q) (mfderiv J K j q t) (C q (normalPart gM i q l')) = 0 := by
-    rw [twoFormL_apply, hCm.2 t]
+  have h₁ := (mem_leviOrthogonal_map_normalPart (gM := gM) hi hCL hl hl').2.2
+  have h₂ := (mem_leviOrthogonal_map_normalPart (gM := gM) hi hCL hm hm').2.1
   have h₃ := twoFormL_mfderiv_mfderiv hj (α := β) q
   rw [← twoFormL_normalPart (gM := gM) hi hl' hm']
   simp only [leviExtension, add_apply, sub_apply, ContinuousLinearMap.comp_apply, map_add,
@@ -658,20 +523,16 @@ private theorem twoFormL_leviExtension_transverseExtension {q : Q} {l : TangentS
     (hα : ∀ q, IsContactFormAt α.val (i q)) (e : TangentSpace J q) :
     twoFormL β (j q) (leviExtension gM gN i j C q l) (transverseExtension gM gN i j α β c q e) =
       c q * twoFormL α (i q) l (contactLift gM i α q e) := by
-  obtain ⟨hs, hs'⟩ := normalPart_mem_leviOrthogonal (gM := gM) hi hl hl'
-  have hCl := hCL q _ hs hs'
-  have h₁ (t : TangentSpace J q) :
-      twoFormL β (j q) (C q (normalPart gM i q l)) (mfderiv J K j q t) = 0 := by
-    rw [twoFormL_swap, twoFormL_apply, hCl.2 t, neg_zero]
+  obtain ⟨hCl, -, h₁⟩ := mem_leviOrthogonal_map_normalPart (gM := gM) hi hCL hl hl'
   have h₂ (t : TangentSpace J q) : twoFormL β (j q) (mfderiv J K j q t)
-      (targetLift gM gN i j β q e) = -(inducedMetric gM i).inner q e t := by
+      (targetLift gM gN i j β q e) = -(i.inducedMetric gM).inner q e t := by
     rw [twoFormL_targetLift_right hβ q e (apply_mfderiv_of_isHorizontalMap hj q t),
       tangentialPart_mfderiv]
   have h₃ := twoFormL_mfderiv_mfderiv hj (α := β) q
   rw [twoFormL_contactLift_right hα q e hl]
   simp only [leviExtension, transverseExtension, add_apply, sub_apply, smul_apply,
     ContinuousLinearMap.comp_apply, map_add, map_sub, map_smul, h₁, h₂, h₃,
-    twoFormL_targetLift_right hβ q e hCl.1, smul_eq_mul, mul_zero, add_zero, sub_zero]
+    twoFormL_targetLift_right hβ q e hCl, smul_eq_mul, mul_zero, add_zero, sub_zero]
   ring
 
 include hj hβ in
@@ -684,26 +545,26 @@ private theorem twoFormL_transverseExtension (hα : ∀ q, IsContactFormAt α.va
       c q * twoFormL α (i q) (contactLift gM i α q e) (contactLift gM i α q e') := by
   have h₁ (t : TangentSpace J q) (e₀ : TangentSpace J q) :
       twoFormL β (j q) (targetLift gM gN i j β q e₀) (mfderiv J K j q t) =
-        (inducedMetric gM i).inner q e₀ t := by
+        (i.inducedMetric gM).inner q e₀ t := by
     rw [twoFormL_targetLift_left hβ q e₀ (apply_mfderiv_of_isHorizontalMap hj q t),
       tangentialPart_mfderiv]
   have h₂ (t : TangentSpace J q) (e₀ : TangentSpace J q) :
       twoFormL β (j q) (mfderiv J K j q t) (targetLift gM gN i j β q e₀) =
-        -(inducedMetric gM i).inner q e₀ t := by
+        -(i.inducedMetric gM).inner q e₀ t := by
     rw [twoFormL_swap, h₁]
   have h₃ := twoFormL_mfderiv_mfderiv hj (α := β) q
   -- The pairings of two lifts are antisymmetric in the coefficients.
   have hT : twoFormL β (j q) (targetLift gM gN i j β q e) (targetLift gM gN i j β q e') =
-      (inducedMetric gM i).inner q e (tangentialPart gN j q (targetLift gM gN i j β q e')) :=
+      (i.inducedMetric gM).inner q e (j.tangentialPart gN q (targetLift gM gN i j β q e')) :=
     twoFormL_targetLift_left hβ q e (apply_targetLift hβ q e')
-  have hT' : (inducedMetric gM i).inner q e' (tangentialPart gN j q (targetLift gM gN i j β q e)) =
-      -(inducedMetric gM i).inner q e (tangentialPart gN j q (targetLift gM gN i j β q e')) := by
+  have hT' : (i.inducedMetric gM).inner q e' (j.tangentialPart gN q (targetLift gM gN i j β q e)) =
+      -(i.inducedMetric gM).inner q e (j.tangentialPart gN q (targetLift gM gN i j β q e')) := by
     rw [← twoFormL_targetLift_left hβ q e' (apply_targetLift hβ q e), twoFormL_swap, hT]
   have hL : twoFormL α (i q) (contactLift gM i α q e) (contactLift gM i α q e') =
-      (inducedMetric gM i).inner q e (tangentialPart gM i q (contactLift gM i α q e')) :=
+      (i.inducedMetric gM).inner q e (i.tangentialPart gM q (contactLift gM i α q e')) :=
     twoFormL_contactLift_left hα q e (apply_contactLift hα q e')
-  have hL' : (inducedMetric gM i).inner q e' (tangentialPart gM i q (contactLift gM i α q e)) =
-      -(inducedMetric gM i).inner q e (tangentialPart gM i q (contactLift gM i α q e')) := by
+  have hL' : (i.inducedMetric gM).inner q e' (i.tangentialPart gM q (contactLift gM i α q e)) =
+      -(i.inducedMetric gM).inner q e (i.tangentialPart gM q (contactLift gM i α q e')) := by
     rw [← twoFormL_contactLift_left hα q e' (apply_contactLift hα q e), twoFormL_swap, hL]
   rw [hL]
   simp only [transverseExtension, add_apply, sub_apply, smul_apply,
@@ -716,24 +577,22 @@ include hi in
 private theorem leviPart_mfderiv (q : Q) (t : TangentSpace J q) :
     leviPart gM i α q (mfderiv J I i q t) = mfderiv J I i q t := by
   rw [leviPart, sub_apply, ContinuousLinearMap.comp_apply, transverseCoeff_mfderiv hi q t, map_zero,
-    sub_zero, reebProj_of_apply_eq_zero (apply_mfderiv_of_isHorizontalMap hi q t)]
+    sub_zero, SmoothForm.reebProj_of_apply_eq_zero (apply_mfderiv_of_isHorizontalMap hi q t)]
 
 omit [FiniteDimensional ℝ F] [FiniteDimensional ℝ E] in
 include hi in
 /-- **The ambient extension extends `dj_q ∘ di_q⁻¹`.** -/
 private theorem isotropicExtension_mfderiv (q : Q) (t : TangentSpace J q) :
     isotropicExtension gM gN i j α β c C q (mfderiv J I i q t) = mfderiv J K j q t := by
-  rw [isotropicExtension_apply, apply_mfderiv_of_isHorizontalMap hi, mul_zero, zero_smul, zero_add,
-    leviPart_mfderiv hi, transverseCoeff_mfderiv hi q t, map_zero, add_zero, leviExtension_apply,
-    normalPart_mfderiv, map_zero, map_zero, map_zero, zero_add, sub_zero, tangentialPart_mfderiv]
+  simp [isotropicExtension_apply, apply_mfderiv_of_isHorizontalMap hi, leviPart_mfderiv hi,
+    transverseCoeff_mfderiv hi, leviExtension_apply, normalPart_mfderiv, tangentialPart_mfderiv]
 
 include hi hj hα hβ hCL in
 /-- **The ambient extension carries `β` to `c α`.** -/
 private theorem apply_isotropicExtension (q : Q) (v : TangentSpace I (i q)) :
     β.val (j q) ![isotropicExtension gM gN i j α β c C q v] = c q * α.val (i q) ![v] := by
-  obtain ⟨hs, hs'⟩ := normalPart_mem_leviOrthogonal (gM := gM) hi
-    (apply_leviPart (gM := gM) hα q v) (twoFormL_mfderiv_leviPart (gM := gM) hi hα q v)
-  have hl := hCL q _ hs hs'
+  have hl := (mem_leviOrthogonal_map_normalPart (gM := gM) hi hCL (apply_leviPart (gM := gM) hα q v)
+    (twoFormL_mfderiv_leviPart (gM := gM) hi hα q v)).1
   have hdj (t : TangentSpace J q) : SmoothForm.degreeOneEquiv β (j q) (mfderiv J K j q t) = 0 := by
     rw [SmoothForm.degreeOneEquiv_apply_apply_vec, apply_mfderiv_of_isHorizontalMap hj]
   have hT (e : TangentSpace J q) :
@@ -742,7 +601,7 @@ private theorem apply_isotropicExtension (q : Q) (v : TangentSpace I (i q)) :
   rw [← SmoothForm.degreeOneEquiv_apply_apply_vec, isotropicExtension_apply]
   simp only [leviExtension, transverseExtension, add_apply, sub_apply, smul_apply,
     ContinuousLinearMap.comp_apply, map_add, map_sub, map_smul, hdj, hT,
-    SmoothForm.degreeOneEquiv_apply_apply_vec, hl.1,
+    SmoothForm.degreeOneEquiv_apply_apply_vec, hl,
     SmoothForm.apply_reebVectorField_of_isContactFormAt (hβ q), smul_eq_mul, mul_one, mul_zero,
     add_zero, sub_zero]
 
@@ -798,13 +657,25 @@ private theorem injective_isotropicExtension (hc : ∀ q, 0 < c q) (q : Q) :
   have hflat : α.contactFlat (i q) v = 0 := by
     ext w
     rw [SmoothForm.contactFlat_apply, hv₀, zero_mul, add_zero, ← twoFormL_apply, zero_apply]
-    have hw : w = reebProj α (i q) w + α.val (i q) ![w] • α.reebVectorField (i q) := by
-      rw [reebProj_apply, sub_add_cancel]
-    rw [hw, map_add, map_smul, hω _ (apply_reebProj (hα q) w), twoFormL_swap, twoFormL_apply,
+    have hw : w = α.reebProj (i q) w + α.val (i q) ![w] • α.reebVectorField (i q) := by
+      rw [SmoothForm.reebProj_apply, sub_add_cancel]
+    rw [hw, map_add, map_smul, hω _ (SmoothForm.apply_reebProj_of_isContactFormAt (hα q) w),
+      twoFormL_swap, twoFormL_apply,
       SmoothForm.mextDeriv_reebVectorField_left_of_isContactFormAt (hα q), neg_zero, smul_zero,
       add_zero]
   exact (SmoothForm.isInvertible_contactFlat_of_isContactFormAt (hα q)).bijective.1
     (hflat.trans (map_zero _).symm)
+
+variable (i α) in
+omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] [FiniteDimensional ℝ E'] [IsManifold J ∞ Q] in
+/-- The values `α(v)` are smooth on the pulled-back ambient tangent bundle. -/
+private theorem contMDiff_degreeOneEquiv_pullback :
+    ContMDiff (J.prod 𝓘(ℝ, E)) 𝓘(ℝ) ∞
+      (fun p : TotalSpace E ((i : Q → M) *ᵖ (TangentSpace I)) ↦
+        SmoothForm.degreeOneEquiv α (i p.proj) p.snd) :=
+  fun p ↦ (SmoothForm.contMDiff_degreeOneEquiv_comp α (i.contMDiff.comp (contMDiff_proj _))
+    p).clm_bundle_apply_scalar (Pullback.contMDiff_lift (F := E) (E := TangentSpace I) i
+      i.contMDiff p)
 
 include hα in
 /-- The Levi orthogonal part is smooth on the pulled-back ambient tangent bundle. -/
@@ -819,13 +690,9 @@ private theorem contMDiff_leviPart :
       (fun p : TotalSpace E ((i : Q → M) *ᵖ (TangentSpace I)) ↦ i p.proj) :=
     i.contMDiff.comp hbase
   have hv := Pullback.contMDiff_lift (F := E) (E := TangentSpace I) i i.contMDiff
-  have ha : ContMDiff (J.prod 𝓘(ℝ, E)) 𝓘(ℝ) ∞
-      (fun p : TotalSpace E ((i : Q → M) *ᵖ (TangentSpace I)) ↦
-        SmoothForm.degreeOneEquiv α (i p.proj) p.snd) :=
-    fun p ↦ (contMDiff_degreeOneEquiv_comp (α := α) hib p).clm_bundle_apply_scalar (hv p)
   -- `π v` and the lift of the coefficient of `v`.
-  have hπ := hv.sub_sectionAlong (ha.smul_totalSpace
-    (contMDiff_reebVectorField_comp (α := α) hib fun p ↦ hα p.proj))
+  have hπ := hv.sub_sectionAlong ((contMDiff_degreeOneEquiv_pullback i α).smul_totalSpace
+    (SmoothForm.contMDiff_reebVectorField_comp (α := α) hib fun p ↦ hα p.proj))
   have hρ := (contMDiff_contactLift gM i α hα).comp (contMDiff_transverseCoeff gM i α)
   exact (Bundle.Pullback.contMDiff_iff i i.contMDiff).2 ⟨hbase, (hπ.sub_sectionAlong hρ).congr
     fun p ↦ congrArg (TotalSpace.mk (i p.proj)) (leviPart_apply' gM i α p.proj p.snd)⟩
@@ -843,23 +710,23 @@ private theorem contMDiff_leviExtension_leviPart
   have hdj := j.contMDiff.contMDiff_tangentMap (m := ∞) (by simp)
   have hl := contMDiff_leviPart (gM := gM) hα
   -- `C` applied to the normal part of `l`, also as a vector of the bundle pulled back along `j`.
-  have hCl := hC.comp ((contMDiff_normalPart gM i).comp hl)
+  have hCl := hC.comp ((i.contMDiff_normalPart gM).comp hl)
   have hClj : ContMDiff (J.prod 𝓘(ℝ, E)) (J.prod 𝓘(ℝ, F)) ∞
       (fun p : TotalSpace E ((i : Q → M) *ᵖ (TangentSpace I)) ↦
-        (⟨p.proj, C p.proj (normalPart gM i p.proj (leviPart gM i α p.proj p.snd))⟩ :
+        (⟨p.proj, C p.proj (i.normalPart gM p.proj (leviPart gM i α p.proj p.snd))⟩ :
           TotalSpace F ((j : Q → N) *ᵖ (TangentSpace K)))) :=
     (Bundle.Pullback.contMDiff_iff j j.contMDiff).2 ⟨contMDiff_proj _, hCl⟩
   have hPl : ContMDiff (J.prod 𝓘(ℝ, E)) (K.prod 𝓘(ℝ, F)) ∞
       (fun p : TotalSpace E ((i : Q → M) *ᵖ (TangentSpace I)) ↦ (⟨j p.proj,
-        mfderiv J K j p.proj (tangentialPart gM i p.proj (leviPart gM i α p.proj p.snd))⟩ :
+        mfderiv J K j p.proj (i.tangentialPart gM p.proj (leviPart gM i α p.proj p.snd))⟩ :
           TangentBundle K N)) :=
-    hdj.comp ((contMDiff_tangentialPart gM i).comp hl)
+    hdj.comp ((i.contMDiff_tangentialPart gM).comp hl)
   have hPCl : ContMDiff (J.prod 𝓘(ℝ, E)) (K.prod 𝓘(ℝ, F)) ∞
       (fun p : TotalSpace E ((i : Q → M) *ᵖ (TangentSpace I)) ↦ (⟨j p.proj,
-        mfderiv J K j p.proj (tangentialPart gN j p.proj
-          (C p.proj (normalPart gM i p.proj (leviPart gM i α p.proj p.snd))))⟩ :
+        mfderiv J K j p.proj (j.tangentialPart gN p.proj
+          (C p.proj (i.normalPart gM p.proj (leviPart gM i α p.proj p.snd))))⟩ :
           TangentBundle K N)) :=
-    hdj.comp ((contMDiff_tangentialPart gN j).comp hClj)
+    hdj.comp ((j.contMDiff_tangentialPart gN).comp hClj)
   exact ((hCl.add_sectionAlong hPl).sub_sectionAlong hPCl).congr fun p ↦
     congrArg (TotalSpace.mk (j p.proj)) (leviExtension_apply gM gN i j C p.proj _)
 
@@ -874,17 +741,17 @@ private theorem contMDiff_targetLift_transverseCoeff :
   -- The vector `h_j⁻¹ (h_i e)` of `Q`, smooth on the tangent bundle of `Q`.
   have hid : ContMDiff (J.prod 𝓘(ℝ, E')) (J.prod 𝓘(ℝ, E')) ∞
       (fun p : TangentBundle J Q ↦ (⟨p.proj, p.snd⟩ : TangentBundle J Q)) := contMDiff_id
-  have hhi := ((inducedMetric gM i).contMDiff.comp (contMDiff_proj _)).clm_bundle_apply
+  have hhi := ((i.inducedMetric gM).contMDiff.comp (contMDiff_proj _)).clm_bundle_apply
     (F₂ := E' →L[ℝ] ℝ) (E₂ := fun q : Q ↦ TangentSpace J q →L[ℝ] ℝ) hid
   have hhj : ContMDiff (J.prod 𝓘(ℝ, E')) (J.prod 𝓘(ℝ, E' →L[ℝ] E' →L[ℝ] ℝ)) ∞
       (fun p : TangentBundle J Q ↦ TotalSpace.mk' (E' →L[ℝ] E' →L[ℝ] ℝ)
         (E := fun q : Q ↦ TangentSpace J q →L[ℝ] TangentSpace J q →L[ℝ] ℝ) p.proj
-        ((inducedMetric gN j).inner p.proj)) :=
-    (inducedMetric gN j).contMDiff.comp (contMDiff_proj _)
+        ((j.inducedMetric gN).inner p.proj)) :=
+    (j.inducedMetric gN).contMDiff.comp (contMDiff_proj _)
   have hm := (hhj.clm_bundle_inverse (E₁ := fun q : Q ↦ TangentSpace J q)
     (E₂ := fun q : Q ↦ TangentSpace J q →L[ℝ] ℝ)
-    (ϕ := fun p : TangentBundle J Q ↦ (inducedMetric gN j).inner p.proj)
-    fun p : TangentBundle J Q ↦ isInvertible_inducedMetric_inner gN j p.proj).clm_bundle_apply hhi
+    (ϕ := fun p : TangentBundle J Q ↦ (j.inducedMetric gN).inner p.proj)
+    fun p : TangentBundle J Q ↦ j.isInvertible_inducedMetric_inner gN p.proj).clm_bundle_apply hhi
   exact ((contMDiff_contactLift gN j β hβ).comp hm).comp (contMDiff_transverseCoeff gM i α)
 
 include hα hβ in
@@ -918,17 +785,17 @@ private theorem contMDiff_transverseExtension_transverseCoeff (hc : ContMDiff J 
     hcb.smul_totalSpace hT
   have hA₂ : ContMDiff (J.prod 𝓘(ℝ, E)) (K.prod 𝓘(ℝ, F)) ∞
       (fun p : TotalSpace E ((i : Q → M) *ᵖ (TangentSpace I)) ↦ (⟨j p.proj,
-        (2⁻¹ : ℝ) • mfderiv J K j p.proj (tangentialPart gM i p.proj
+        (2⁻¹ : ℝ) • mfderiv J K j p.proj (i.tangentialPart gM p.proj
           (contactLift gM i α p.proj (transverseCoeff gM i α p.proj p.snd)))⟩ :
           TangentBundle K N)) :=
     (contMDiff_const (c := (2⁻¹ : ℝ))).smul_totalSpace
-      (hdj.comp ((contMDiff_tangentialPart gM i).comp hρi))
+      (hdj.comp ((i.contMDiff_tangentialPart gM).comp hρi))
   have hA₃ : ContMDiff (J.prod 𝓘(ℝ, E)) (K.prod 𝓘(ℝ, F)) ∞
       (fun p : TotalSpace E ((i : Q → M) *ᵖ (TangentSpace I)) ↦ (⟨j p.proj,
-        (c p.proj / 2) • mfderiv J K j p.proj (tangentialPart gN j p.proj
+        (c p.proj / 2) • mfderiv J K j p.proj (j.tangentialPart gN p.proj
           (targetLift gM gN i j β p.proj (transverseCoeff gM i α p.proj p.snd)))⟩ :
           TangentBundle K N)) :=
-    (hcb.div_const 2).smul_totalSpace (hdj.comp ((contMDiff_tangentialPart gN j).comp hTj))
+    (hcb.div_const 2).smul_totalSpace (hdj.comp ((j.contMDiff_tangentialPart gN).comp hTj))
   exact ((hA₁.add_sectionAlong hA₂).sub_sectionAlong hA₃).congr fun p ↦
     congrArg (TotalSpace.mk (j p.proj)) (transverseExtension_apply gM gN i j α β c p.proj _)
 
@@ -944,19 +811,13 @@ private theorem contMDiff_isotropicExtension (hc : ContMDiff J 𝓘(ℝ) ∞ c)
         (⟨j p.proj, isotropicExtension gM gN i j α β c C p.proj p.snd⟩ : TangentBundle K N)) := by
   have hbase : ContMDiff (J.prod 𝓘(ℝ, E)) J ∞ (π E ((i : Q → M) *ᵖ (TangentSpace I))) :=
     contMDiff_proj _
-  have hv := Pullback.contMDiff_lift (F := E) (E := TangentSpace I) i i.contMDiff
-  have ha : ContMDiff (J.prod 𝓘(ℝ, E)) 𝓘(ℝ) ∞
-      (fun p : TotalSpace E ((i : Q → M) *ᵖ (TangentSpace I)) ↦
-        SmoothForm.degreeOneEquiv α (i p.proj) p.snd) :=
-    fun p ↦ (contMDiff_degreeOneEquiv_comp (α := α) (i.contMDiff.comp hbase)
-      p).clm_bundle_apply_scalar (hv p)
   -- The Reeb term `c α(v) R_β`.
   have h₁ : ContMDiff (J.prod 𝓘(ℝ, E)) (K.prod 𝓘(ℝ, F)) ∞
       (fun p : TotalSpace E ((i : Q → M) *ᵖ (TangentSpace I)) ↦ (⟨j p.proj,
         c p.proj • (SmoothForm.degreeOneEquiv α (i p.proj) p.snd •
           β.reebVectorField (j p.proj))⟩ : TangentBundle K N)) :=
-    (hc.comp hbase).smul_totalSpace (ha.smul_totalSpace
-      (contMDiff_reebVectorField_comp (α := β) (j.contMDiff.comp hbase) fun p ↦ hβ p.proj))
+    (hc.comp hbase).smul_totalSpace ((contMDiff_degreeOneEquiv_pullback i α).smul_totalSpace
+      (SmoothForm.contMDiff_reebVectorField_comp (j.contMDiff.comp hbase) fun p ↦ hβ p.proj))
   exact ((h₁.add_sectionAlong (contMDiff_leviExtension_leviPart hα hC)).add_sectionAlong
     (contMDiff_transverseExtension_transverseCoeff hα hβ hc)).congr fun p ↦
     congrArg (TotalSpace.mk (j p.proj)) (isotropicExtension_apply' gM gN i j α β c C p.proj _)
