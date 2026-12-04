@@ -62,7 +62,9 @@ Over a compact family of tame structures these give a single radius `δ > 0` and
 
 * `TauCeti.AlmostComplexStructure.toContinuousLinearMap_expConj_of_mem_tangentSpace`:
   `exp(A) J exp(-A) = exp(2A) J` for `A` anticommuting with `J`.
-* `TauCeti.AlmostComplexStructure.expCoord`: the exponential coordinate `½ log(-J' J)`.
+* `TauCeti.AlmostComplexStructure.expCoord`: the exponential coordinate `½ log(-J' J)`, with
+  `TauCeti.AlmostComplexStructure.tendsto_expCoord` (it tends to `0` at `J`) and
+  `TauCeti.AlmostComplexStructure.eventually_exp_two_smul_expCoord` (`exp (2 A) = -J' J` near `J`).
 * `TauCeti.AlmostComplexStructure.eventually_expCoord_mem_tangentSpace`,
   `TauCeti.AlmostComplexStructure.eventually_expConj_expCoord`,
   `TauCeti.AlmostComplexStructure.eventually_expCoord_expConj`: the exponential coordinate inverts
@@ -99,12 +101,6 @@ attribute [local instance] TauCeti.normedAlgebraRatOfReal
 
 namespace AlmostComplexStructure
 
-/-- In operator-norm coordinates the chart is `exp(A) J exp(-A)`. -/
-theorem toContinuousLinearMap_expConj (J : AlmostComplexStructure V) (A : V →L[ℝ] V) :
-    LinearMap.toContinuousLinearMap (J.expConj A).toLinearMap =
-      exp A * LinearMap.toContinuousLinearMap J.toLinearMap * exp (-A) :=
-  ContinuousLinearMap.ext fun v ↦ by simp [mul_apply_eq_comp]
-
 /-- **The chart in closed form.** For `A` anticommuting with `J`, `exp(A) J exp(-A) = exp(2A) J`
 in operator-norm coordinates. -/
 theorem toContinuousLinearMap_expConj_of_mem_tangentSpace {J : AlmostComplexStructure V}
@@ -119,12 +115,6 @@ theorem toContinuousLinearMap_expConj_of_mem_tangentSpace {J : AlmostComplexStru
     SemiconjBy.exp_right (show j * -A = A * j by rw [mul_neg, hjA, neg_neg])
   rw [toContinuousLinearMap_expConj, mul_assoc, hsemi.eq, ← mul_assoc,
     ← exp_add_of_commute (Commute.refl A), two_smul]
-
-/-- The chart `A ↦ exp(A) J exp(-A)` is continuous. -/
-theorem continuous_expConj (J : AlmostComplexStructure V) : Continuous J.expConj := by
-  refine continuous_iff.2 ?_
-  simp_rw [toContinuousLinearMap_expConj]
-  fun_prop
 
 /-- **The chart moves `J` by at most `‖J‖ (exp(2 ‖A‖) - 1)`** in operator norm, for every
 endomorphism `A`: `exp(A) J exp(-A) - J = (exp A - 1) J exp(-A) + J (exp(-A) - 1)`. -/
@@ -153,9 +143,16 @@ theorem norm_toContinuousLinearMap_expConj_sub_le (J : AlmostComplexStructure V)
 anticommutes with `J` (`TauCeti.AlmostComplexStructure.eventually_expCoord_mem_tangentSpace`) and
 inverts the chart: `J.expConj (J.expCoord J') = J'`
 (`TauCeti.AlmostComplexStructure.eventually_expConj_expCoord`). -/
+@[expose]
 def expCoord (J J' : AlmostComplexStructure V) : V →L[ℝ] V :=
   (2⁻¹ : ℝ) • log (-(LinearMap.toContinuousLinearMap J'.toLinearMap *
     LinearMap.toContinuousLinearMap J.toLinearMap))
+
+/-- The exponential coordinate is `½ log(-J' J)`, by definition. -/
+theorem expCoord_def (J J' : AlmostComplexStructure V) :
+    J.expCoord J' = (2⁻¹ : ℝ) • log (-(LinearMap.toContinuousLinearMap J'.toLinearMap *
+      LinearMap.toContinuousLinearMap J.toLinearMap)) :=
+  rfl
 
 /-- The exponential coordinate of `J` at itself is `0`. -/
 @[simp]
@@ -186,8 +183,9 @@ theorem eventually_continuousAt_expCoord (J : AlmostComplexStructure V) :
       LinearMap.toContinuousLinearMap J.toLinearMap)) hJ'.continuousAt
         (continuous_neg_mul J).continuousAt).const_smul (2⁻¹ : ℝ)
 
-/-- The exponential coordinate tends to `0` at `J`. -/
-private theorem tendsto_expCoord (J : AlmostComplexStructure V) :
+/-- The exponential coordinate tends to `0` at `J`: structures near `J` have small exponential
+coordinates. -/
+theorem tendsto_expCoord (J : AlmostComplexStructure V) :
     Tendsto J.expCoord (𝓝 J) (𝓝 0) := by
   simpa using (eventually_continuousAt_expCoord J).self_of_nhds.tendsto
 
@@ -197,7 +195,7 @@ private theorem tendsto_two_smul_expCoord (J : AlmostComplexStructure V) :
   simpa using (tendsto_expCoord J).const_smul (2 : ℝ)
 
 /-- Near `J`, the exponential of twice the exponential coordinate is `-J' J`. -/
-private theorem eventually_exp_two_smul_expCoord (J : AlmostComplexStructure V) :
+theorem eventually_exp_two_smul_expCoord (J : AlmostComplexStructure V) :
     ∀ᶠ J' in 𝓝 J, exp ((2 : ℝ) • J.expCoord J') =
       -(LinearMap.toContinuousLinearMap J'.toLinearMap *
         LinearMap.toContinuousLinearMap J.toLinearMap) := by
@@ -206,7 +204,7 @@ private theorem eventually_exp_two_smul_expCoord (J : AlmostComplexStructure V) 
 
 /-- Near `J`, the exponential of minus twice the exponential coordinate is `-J J'`, the inverse
 of `-J' J`. -/
-private theorem eventually_exp_neg_two_smul_expCoord (J : AlmostComplexStructure V) :
+theorem eventually_exp_neg_two_smul_expCoord (J : AlmostComplexStructure V) :
     ∀ᶠ J' in 𝓝 J, exp (-((2 : ℝ) • J.expCoord J')) =
       -(LinearMap.toContinuousLinearMap J.toLinearMap *
         LinearMap.toContinuousLinearMap J'.toLinearMap) := by
@@ -225,47 +223,55 @@ private theorem eventually_exp_neg_two_smul_expCoord (J : AlmostComplexStructure
     _ = exp (-X) * exp X * -(j * j') := by rw [hJ', mul_assoc]
     _ = -(j * j') := by rw [hinv, one_mul]
 
+/-- Near `J`, a continuous linear map `f` of endomorphisms whose exponential relation
+`exp (f X) = exp (-X)` holds at `X = 2 A`, for `A` the exponential coordinate, sends `A` to `-A`:
+both `f X` and `-X` are close to `0`, where the exponential is injective. -/
+private theorem eventually_map_expCoord_eq_neg (J : AlmostComplexStructure V)
+    (f : (V →L[ℝ] V) →L[ℝ] V →L[ℝ] V) :
+    ∀ᶠ J' in 𝓝 J, exp (f ((2 : ℝ) • J.expCoord J')) = exp (-((2 : ℝ) • J.expCoord J')) →
+      f (J.expCoord J') = -J.expCoord J' := by
+  obtain ⟨s, hs, hinj⟩ := exists_mem_nhds_injOn_exp (V →L[ℝ] V)
+  have h₁ : Tendsto (fun J' ↦ f ((2 : ℝ) • J.expCoord J')) (𝓝 J) (𝓝 0) := by
+    have h := (f.continuous.tendsto 0).comp (tendsto_two_smul_expCoord J)
+    rwa [map_zero] at h
+  have h₂ : Tendsto (fun J' ↦ -((2 : ℝ) • J.expCoord J')) (𝓝 J) (𝓝 0) := by
+    simpa using (tendsto_two_smul_expCoord J).neg
+  filter_upwards [h₁ hs, h₂ hs] with J' h₁ h₂ hexp
+  have h : f ((2 : ℝ) • J.expCoord J') = -((2 : ℝ) • J.expCoord J') := hinj h₁ h₂ hexp
+  rw [map_smul, ← smul_neg] at h
+  exact smul_right_injective _ two_ne_zero h
+
 /-- **The exponential coordinate anticommutes with `J`** near `J`: conjugation by `J` sends
 `-J' J` to its inverse, hence its logarithm to its negative. -/
 theorem eventually_expCoord_mem_tangentSpace (J : AlmostComplexStructure V) :
     ∀ᶠ J' in 𝓝 J, (J.expCoord J' : Module.End ℝ V) ∈ J.tangentSpace := by
   set j := LinearMap.toContinuousLinearMap J.toLinearMap
   have hjj : j * j = -1 := J.toContinuousLinearMap_mul_self
-  -- The conjugate `c Y = J Y J⁻¹ = -(J Y J)` of `Y`, which `J` intertwines with `Y`.
-  set c : (V →L[ℝ] V) → V →L[ℝ] V := fun Y ↦ -(j * Y * j)
+  -- The conjugation `c Y = J Y J⁻¹ = -(J Y J)`; `J` intertwines `Y` with `c Y`.
+  set c : (V →L[ℝ] V) →L[ℝ] V →L[ℝ] V := -ContinuousLinearMap.mulLeftRight ℝ _ j j
+  have hc (Y : V →L[ℝ] V) : c Y = -(j * Y * j) := rfl
   have hc_semi (Y : V →L[ℝ] V) : SemiconjBy j Y (c Y) := by
-    simp only [SemiconjBy, c, neg_mul, mul_assoc, hjj, mul_neg, neg_neg, mul_one]
-  have htend (f : (V →L[ℝ] V) → V →L[ℝ] V) (hf : Continuous f) (hf0 : f 0 = 0) :
-      Tendsto (fun J' ↦ f ((2 : ℝ) • J.expCoord J')) (𝓝 J) (𝓝 0) := by
-    have h := (hf.tendsto 0).comp (tendsto_two_smul_expCoord J)
-    rw [hf0] at h
-    exact h
-  obtain ⟨s, hs, hinj⟩ := exists_mem_nhds_injOn_exp (V →L[ℝ] V)
-  filter_upwards [htend c (by fun_prop) (by simp [c]) hs, htend (fun Y ↦ -Y) (by fun_prop)
-    (by simp) hs, eventually_exp_two_smul_expCoord J, eventually_exp_neg_two_smul_expCoord J]
-    with J' h₁ h₂ h₃ h₄
+    simp only [SemiconjBy, hc, neg_mul, mul_assoc, hjj, mul_neg, neg_neg, mul_one]
+  filter_upwards [eventually_map_expCoord_eq_neg J c, eventually_exp_two_smul_expCoord J,
+    eventually_exp_neg_two_smul_expCoord J] with J' hcY h₃ h₄
   set X := (2 : ℝ) • J.expCoord J'
   set j' := LinearMap.toContinuousLinearMap J'.toLinearMap
-  -- `exp (c X) = J exp X J⁻¹ = -J J' = exp (-X)`, so `c X = -X` by injectivity near `0`.
+  -- `exp (c X) = J exp X J⁻¹ = -J J' = exp (-X)`, so `c A = -A` for `A = expCoord J'`.
   have hexp : exp (c X) = exp (-X) := by
     have h := (hc_semi X).exp_right.eq
     calc exp (c X) = exp (c X) * j * -j := by rw [mul_assoc, mul_neg, hjj, neg_neg, mul_one]
       _ = -(j * -(j' * j) * j) := by rw [← h, h₃]; noncomm_ring
       _ = j * j' * (j * j) := by noncomm_ring
       _ = exp (-X) := by rw [h₄, hjj]; noncomm_ring
-  have hcX : j * X * j = X := neg_injective (hinj h₁ h₂ hexp)
-  -- So `J X = J X J (-J) = X (-J)`, which is the anticommutation of `X` with `J`.
-  have hanti : j * X = -(X * j) := by
-    calc j * X = j * X * j * -j := by rw [mul_assoc, mul_neg, hjj, neg_neg, mul_one]
-      _ = -(X * j) := by rw [hcX, mul_neg]
+  set A := J.expCoord J'
+  have hcA : j * A * j = A := neg_injective (hc A ▸ hcY hexp)
+  -- So `J A = J A J (-J) = A (-J)`, which is the anticommutation of `A` with `J`.
+  have hanti : A * j + j * A = 0 := by
+    calc A * j + j * A = A * j + j * A * j * -j := by
+          rw [mul_assoc (j * A), mul_neg, hjj, neg_neg, mul_one]
+      _ = 0 := by rw [hcA, mul_neg, add_neg_cancel]
   rw [mem_tangentSpace]
-  have h2 : X * j + j * X = 0 := by rw [hanti, add_neg_cancel]
-  have h2' : (2 : ℝ) • (J.expCoord J' * j + j * J.expCoord J') = 0 := by
-    rw [smul_add, ← smul_mul_assoc, ← mul_smul_comm]
-    exact h2
-  have h1 : J.expCoord J' * j + j * J.expCoord J' = 0 :=
-    (smul_eq_zero.1 h2').resolve_left two_ne_zero
-  exact congrArg ContinuousLinearMap.toLinearMap h1
+  exact congrArg ContinuousLinearMap.toLinearMap hanti
 
 /-- **The exponential coordinate inverts the chart near `J`**: `exp(A) J exp(-A) = J'` for
 `A = ½ log(-J' J)`. -/
@@ -297,57 +303,28 @@ open AlmostComplexStructure
 
 variable {ω : SymplecticForm V} {J : AlmostComplexStructure V}
 
-/-- The `ω`-transpose commutes with the exponential: `(exp L)ᵀ = exp (Lᵀ)`. -/
-theorem leftAdjointL_exp (ω : SymplecticForm V) (L : V →L[ℝ] V) :
-    ω.leftAdjointL (exp L) = exp (ω.leftAdjointL L) := by
-  -- The transpose is a continuous ring homomorphism into the opposite algebra.
-  let f : (V →L[ℝ] V) →+* (V →L[ℝ] V)ᵐᵒᵖ :=
-    { toFun := fun L ↦ MulOpposite.op (ω.leftAdjointL L)
-      map_one' := by simp
-      map_mul' := fun L M ↦ by simp [leftAdjointL_mul]
-      map_zero' := by simp
-      map_add' := fun L M ↦ by simp }
-  have hf : Continuous f := MulOpposite.continuous_op.comp ω.leftAdjointL.continuous
-  have h : MulOpposite.op (ω.leftAdjointL (exp L)) = exp (MulOpposite.op (ω.leftAdjointL L)) :=
-    map_exp f hf L
-  rw [exp_op] at h
-  exact MulOpposite.op_injective h
-
 /-- **The exponential coordinate of an invariant structure is skew-adjoint**: if `ω` is invariant
 under `J` and `J'`, with `J'` close to `J`, then the exponential coordinate of `J'` at `J` lies in
 the compatible tangent space at `J`. -/
 theorem Invariant.eventually_expCoord_mem_compatibleTangentSpace (hJ : ω.Invariant J) :
     ∀ᶠ J' in 𝓝 J, ω.Invariant J' →
       (J.expCoord J' : Module.End ℝ V) ∈ ω.compatibleTangentSpace J := by
-  set T := ω.leftAdjointL
-  have htend := AlmostComplexStructure.tendsto_two_smul_expCoord J
-  obtain ⟨s, hs, hinj⟩ := NormedSpace.exists_mem_nhds_injOn_exp (V →L[ℝ] V)
-  have hT : Tendsto (fun J' ↦ T ((2 : ℝ) • J.expCoord J')) (𝓝 J) (𝓝 0) := by
-    have h := (T.continuous.tendsto 0).comp htend
-    rw [map_zero] at h
-    exact h
-  have hneg : Tendsto (fun J' ↦ -((2 : ℝ) • J.expCoord J')) (𝓝 J) (𝓝 0) := by
-    simpa using htend.neg
-  filter_upwards [eventually_expCoord_mem_tangentSpace J, hT hs, hneg hs,
-    eventually_exp_two_smul_expCoord J, eventually_exp_neg_two_smul_expCoord J]
-    with J' hTan h₁ h₂ h₃ h₄ hJ'
+  filter_upwards [eventually_expCoord_mem_tangentSpace J,
+    eventually_map_expCoord_eq_neg J ω.leftAdjointL, eventually_exp_two_smul_expCoord J,
+    eventually_exp_neg_two_smul_expCoord J] with J' hTan hTA h₃ h₄ hJ'
   set X := (2 : ℝ) • J.expCoord J'
-  -- `(exp X)ᵀ = (-J' J)ᵀ = -Jᵀ J'ᵀ = -J J' = exp (-X)`, so `Xᵀ = -X`.
-  have hexp : exp (T X) = exp (-X) := by
+  -- `(exp X)ᵀ = (-J' J)ᵀ = -Jᵀ J'ᵀ = -J J' = exp (-X)`, so `Aᵀ = -A` for `A = expCoord J'`.
+  have hexp : exp (ω.leftAdjointL X) = exp (-X) := by
     rw [← leftAdjointL_exp, h₃, h₄, map_neg, leftAdjointL_mul, hJ.leftAdjointL_eq_neg,
       hJ'.leftAdjointL_eq_neg, neg_mul_neg]
-  have hTX : T X = -X := hinj h₁ h₂ hexp
-  have hTX' : T (J.expCoord J') = -J.expCoord J' := by
-    have h := hTX
-    simp only [X, map_smul, ← smul_neg] at h
-    exact smul_right_injective _ two_ne_zero h
   refine mem_compatibleTangentSpace.2 ⟨mem_tangentSpace_iff_apply.1 hTan, fun v w ↦ ?_⟩
-  have h := ω.apply_leftAdjointL_apply (J.expCoord J') v w
-  rw [hTX'] at h
-  simp only [_root_.neg_apply, map_neg, LinearMap.neg_apply] at h
-  beta_reduce
-  simp only [ContinuousLinearMap.coe_coe]
-  linarith
+  -- Skew-adjointness `ω (A v) w + ω v (A w) = 0`, as `ω (A v) w = -ω (Aᵀ v) w = -ω v (A w)`.
+  have h : ω (J.expCoord J' v) w + ω v (J.expCoord J' w) = 0 := by
+    have h := ω.apply_leftAdjointL_apply (J.expCoord J') v w
+    rw [hTA hexp] at h
+    simp only [_root_.neg_apply, map_neg, LinearMap.neg_apply] at h
+    linarith
+  simpa only [ContinuousLinearMap.coe_coe] using h
 
 /-- **The compatible chart, invariance form.** For `ω` invariant under `J` and `A` anticommuting
 with `J` and close to `0`, `ω` is invariant under `exp(A) J exp(-A)` exactly when `A` is
