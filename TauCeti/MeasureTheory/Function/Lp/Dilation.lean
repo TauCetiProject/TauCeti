@@ -404,17 +404,13 @@ theorem MemLp.memLp_scaled_density_and_ae_zero
 theorem MemLp.restrict_Ici_smul_comp_mul {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     {p : ℝ≥0∞} {f : ℝ → F} (hf : MemLp f p (volume.restrict (Set.Ici 0))) {c : ℝ} (hc : 0 < c) :
     MemLp (fun u ↦ c • f (c * u)) p (volume.restrict (Set.Ici 0)) := by
-  have hmeas : Measurable fun u : ℝ ↦ c * u := measurable_const_mul c
-  have hmap : Measure.map (fun u : ℝ ↦ c * u) (volume.restrict (Set.Ici 0)) =
-      ENNReal.ofReal |c⁻¹| • volume.restrict (Set.Ici 0) := by
-    have hpre : (fun u : ℝ ↦ c * u) ⁻¹' Set.Ici 0 = Set.Ici 0 := by
-      ext u
-      simp [mul_nonneg_iff_of_pos_left hc]
-    rw [← hpre, ← Measure.restrict_map hmeas measurableSet_Ici, Real.map_volume_mul_left hc.ne',
-      Measure.restrict_smul, hpre]
-  have hf' : MemLp f p (Measure.map (fun u : ℝ ↦ c * u) (volume.restrict (Set.Ici 0))) := by
-    rw [hmap]
-    exact hf.smul_measure ENNReal.ofReal_ne_top
-  exact (hf'.comp_of_map hmeas.aemeasurable).const_smul c
+  have hpre : ⇑(ContinuousLinearEquiv.smulLeft (Units.mk0 c hc.ne') : ℝ ≃L[ℝ] ℝ) ⁻¹' Set.Ici 0 =
+      Set.Ici 0 := by
+    ext u
+    simp [mul_nonneg_iff_of_pos_left hc]
+  have h := hf.comp_continuousLinearEquiv_restrict_preimage
+    (ContinuousLinearEquiv.smulLeft (Units.mk0 c hc.ne'))
+  rw [hpre] at h
+  exact (by simpa using h : MemLp (fun u ↦ f (c * u)) p _).const_smul c
 
 end MeasureTheory
