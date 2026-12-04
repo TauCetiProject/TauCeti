@@ -849,11 +849,11 @@ theorem contDiff_boundedTrajectorySection (hV : LocallyLipschitz V) (hγ : Conti
   obtain ⟨R, _, W, hW, hWV, -, hξR, hS⟩ :=
     exists_lipschitzWith_boundedTrajectorySection_eq hV hγ.aestronglyMeasurable hb hp ξ₀
   have hVs : UniformContDiffOn ℝ (m + 1) V (closedBall 0 (R + 2)) :=
-    ((hVn.of_le (by exact_mod_cast hm)).contDiffOn (s := ball 0 (R + 3))).uniformContDiffOn
-      isOpen_ball (closedBall_subset_ball (by linarith)) (isCompact_closedBall 0 (R + 2))
+    (hVn.of_le (by exact_mod_cast hm)).contDiffOn.uniformContDiffOn univ_mem
+      (isCompact_closedBall 0 (R + 2))
   have hWs : UniformContDiffOn ℝ (m + 1) W (ball 0 (R + 2)) :=
-    (hVs.mono ball_subset_closedBall).congr isOpen_ball fun x hx ↦
-      (hWV (ball_subset_closedBall hx)).symm
+    (hVs.mono ball_subset_closedBall).congr <| eventuallyEq_of_mem isOpen_ball.mem_nhdsSet_self
+      fun x hx ↦ (hWV (ball_subset_closedBall hx)).symm
   exact (contDiffAt_trajectorySection hW hγ hb hp hWs one_pos hξR).congr_of_eventuallyEq
     (eventually_of_mem (ball_mem_nhds ξ₀ (by norm_num)) fun ξ hξ ↦ hS ξ hξ)
 
