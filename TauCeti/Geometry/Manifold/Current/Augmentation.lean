@@ -116,9 +116,7 @@ theorem augmentation_smul (T : Current I M 0) (a : ℝ) :
   · obtain ⟨χ, hχ, h₁⟩ := hT.exists_contMDiffMap_one_nhds_hasCompactSupport I
     rw [augmentation_eq (a • T) hχ (h₁.filter_mono (nhdsSet_mono (dsupport_smul_subset a T))),
       augmentation_eq T hχ h₁, smul_apply, smul_eq_mul]
-  · have hTa : ¬IsCompact (BundleTest.dsupport (a • T)) := fun h ↦ hT <| by
-      rw [← inv_smul_smul₀ ha T]
-      exact h.of_isClosed_subset (BundleTest.isClosed_dsupport _) (dsupport_smul_subset a⁻¹ (a • T))
+  · have hTa : ¬IsCompact (BundleTest.dsupport (a • T)) := by rwa [dsupport_smul_of_ne_zero ha]
     rw [augmentation_of_not_isCompact hT, augmentation_of_not_isCompact hTa, mul_zero]
 
 /-- The augmentation commutes with negation. -/
@@ -130,9 +128,7 @@ theorem augmentation_neg (T : Current I M 0) : augmentation (-T) = -augmentation
 theorem augmentation_sub (hT : IsCompact (BundleTest.dsupport T))
     (hS : IsCompact (BundleTest.dsupport S)) :
     augmentation (T - S) = augmentation T - augmentation S := by
-  have hS' : IsCompact (BundleTest.dsupport (-S)) := by
-    rw [← neg_one_smul ℝ S]
-    exact hS.of_isClosed_subset (BundleTest.isClosed_dsupport _) (dsupport_smul_subset _ S)
+  have hS' : IsCompact (BundleTest.dsupport (-S)) := by rwa [dsupport_neg]
   rw [sub_eq_add_neg, augmentation_add hT hS', augmentation_neg, ← sub_eq_add_neg]
 
 /-- The unit point current has augmentation one. -/

@@ -37,9 +37,10 @@ topologies of uniform convergence on compact sets of tests, it satisfies `∂ �
 (`TauCeti.Current.boundaryCLM_comp_boundaryCLM`), and it is local: a current vanishing on a set has
 boundary vanishing there (`TauCeti.Current.isVanishingOn_boundaryCLM`), so
 `supp ∂T ⊆ supp T` (`TauCeti.Current.dsupport_boundaryCLM_subset`). None of this needs an
-orientation or a metric. The supports of `0`, `T + S` and `a • T` are controlled as for
+orientation or a metric. The supports of `0`, `T + S`, `-T` and `a • T` are controlled as for
 distributions (`TauCeti.Current.dsupport_zero`, `TauCeti.Current.dsupport_add_subset`,
-`TauCeti.Current.dsupport_smul_subset`).
+`TauCeti.Current.dsupport_neg`, `TauCeti.Current.dsupport_smul_subset`,
+`TauCeti.Current.dsupport_smul_of_ne_zero`).
 
 The currents and their boundaries form a native `ℕ`-indexed chain complex
 (`TauCeti.Current.chainComplex`): its differential out of degree zero vanishes, so a `0`-current
@@ -284,6 +285,15 @@ theorem dsupport_smul_subset (a : ℝ) (T : Current I M k) :
     BundleTest.dsupport (a • T) ⊆ BundleTest.dsupport T := by
   rw [FunLike.coe_smul]
   exact BundleTest.dsupport_smul_subset a T
+
+/-- Negating a current does not change its support. -/
+theorem dsupport_neg (T : Current I M k) : BundleTest.dsupport (-T) = BundleTest.dsupport T := by
+  rw [FunLike.coe_neg, BundleTest.dsupport_neg]
+
+/-- A nonzero scalar multiple of a current has the same support as the current. -/
+theorem dsupport_smul_of_ne_zero {a : ℝ} (ha : a ≠ 0) (T : Current I M k) :
+    BundleTest.dsupport (a • T) = BundleTest.dsupport T := by
+  rw [FunLike.coe_smul, BundleTest.dsupport_smul_of_ne_zero ha]
 
 variable [I.Boundaryless] [T2Space M] [LindelofSpace M]
 
