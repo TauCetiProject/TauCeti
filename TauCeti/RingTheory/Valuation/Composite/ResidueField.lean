@@ -42,12 +42,11 @@ variable {K : Type*} [Field K] {A : ValuationSubring K} (U : ValuationSubring (R
 /-- The residue map of `A`, restricted to the composite `A.comapResidue U`, as a ring homomorphism
 onto `U`. -/
 noncomputable def residueComapResidue : A.comapResidue U →+* U where
-  toFun c := ⟨residue A (inclusion _ _ comapResidue_le c),
-    coe_mem_comapResidue_iff.mp (by exact c.property)⟩
-  map_one' := Subtype.ext (by simp)
-  map_mul' _ _ := Subtype.ext (by simp)
-  map_zero' := Subtype.ext (by simp)
-  map_add' _ _ := Subtype.ext (by simp)
+  toFun c := ⟨residue A ⟨c, comapResidue_le c.property⟩, coe_mem_comapResidue_iff.mp c.property⟩
+  map_one' := Subtype.ext <| by simp only [OneMemClass.coe_one, ← map_one (residue A)]; rfl
+  map_mul' _ _ := Subtype.ext <| by simp [← map_mul, MulMemClass.mk_mul_mk]
+  map_zero' := Subtype.ext <| by simp only [ZeroMemClass.coe_zero, ← map_zero (residue A)]; rfl
+  map_add' _ _ := Subtype.ext <| by simp [← map_add, AddMemClass.mk_add_mk]
 
 @[simp]
 theorem coe_residueComapResidue_apply (c : A.comapResidue U) :
@@ -64,8 +63,9 @@ composite, so `isUnit_map_iff` characterizes the units of the composite through 
 instance : IsLocalHom (residueComapResidue U) := by
   refine ⟨fun c hc ↦ ?_⟩
   rw [← _root_.mem_nonunits_iff.not_left, ← mem_maximalIdeal, ← coe_mem_nonunits_iff] at hc ⊢
+  rw [coe_residueComapResidue_apply] at hc
   exact mt (coe_mem_nonunits_comapResidue_iff (U := U)
-    (a := (⟨c, comapResidue_le c.property⟩ : A))).mp hc
+    (a := ⟨c, comapResidue_le c.property⟩)).mp hc
 
 /-- The residue field of the composite `A.comapResidue U` is the residue field of `U`. -/
 noncomputable def residueFieldComapResidueEquiv :

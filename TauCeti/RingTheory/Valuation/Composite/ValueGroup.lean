@@ -64,6 +64,7 @@ theorem coe_unitsMapOfLE_apply (γ : R.ValueGroupˣ) :
     (unitsMapOfLE R S h γ : S.ValueGroup) = R.mapOfLE S h γ :=
   (rfl)
 
+/-- Every element of `Γ_S` is the image of an element of `Γ_R` along a coarsening `R ≤ S`. -/
 theorem unitsMapOfLE_surjective : Function.Surjective (unitsMapOfLE R S h) := by
   intro γ
   obtain ⟨x, hx⟩ := S.valuation_surjective γ
@@ -114,55 +115,59 @@ private theorem valuation_eq_of_residue_eq {a b : A} (hb : residue A b ≠ 0)
     ((div_le_one₀ (pos_iff_ne_zero.mpr hva)).mp h₂)
 
 open Classical in
+/-- The function underlying `ValuationSubring.comapResidueValuation`: a nonzero `y` gets the value
+in the composite of a chosen lift of `y` to `A`. -/
+private noncomputable def comapResidueValuationFun (y : ResidueField A) :
+    (A.comapResidue U).ValueGroup :=
+  if y = 0 then 0 else (A.comapResidue U).valuation (residue_surjective y).choose
+
+private theorem comapResidueValuationFun_zero : comapResidueValuationFun U 0 = 0 := by
+  simp [comapResidueValuationFun]
+
+/-- The value of a nonzero residue does not depend on the chosen lift. -/
+private theorem comapResidueValuationFun_residue {a : A} (ha : residue A a ≠ 0) :
+    comapResidueValuationFun U (residue A a) = (A.comapResidue U).valuation a := by
+  simp only [comapResidueValuationFun, ha, ↓reduceIte]
+  exact valuation_eq_of_residue_eq U ha (residue_surjective _).choose_spec
+
 /-- The valuation on the residue field `κ(A)` induced by the composite `A.comapResidue U`, with
 values in its value group: the residue of a unit `a` of `A` has the value of `a` in the composite.
 Its valuation subring is `U` (`ValuationSubring.comapResidueValuation_le_one_iff`). -/
 noncomputable def comapResidueValuation :
     Valuation (ResidueField A) (A.comapResidue U).ValueGroup where
-  toFun y := if y = 0 then 0 else (A.comapResidue U).valuation (residue_surjective y).choose
-  map_zero' := by simp
+  toFun := comapResidueValuationFun U
+  map_zero' := comapResidueValuationFun_zero U
   map_one' := by
-    have h := (residue_surjective (1 : ResidueField A)).choose_spec
-    simp only [one_ne_zero, ↓reduceIte]
-    rw [valuation_eq_of_residue_eq U (b := 1) (by simp) (h.trans (map_one _).symm)]
+    rw [← map_one (residue A), comapResidueValuationFun_residue U (by simp)]
     simp
   map_mul' y z := by
-    by_cases hy : y = 0
-    · simp [hy]
-    by_cases hz : z = 0
-    · simp [hz]
-    have hy' := (residue_surjective y).choose_spec
-    have hz' := (residue_surjective z).choose_spec
-    have hyz := (residue_surjective (y * z)).choose_spec
-    simp only [hy, hz, mul_ne_zero hy hz, ↓reduceIte]
-    rw [valuation_eq_of_residue_eq U
-      (b := (residue_surjective y).choose * (residue_surjective z).choose)
-      (by rw [map_mul, hy', hz']; exact mul_ne_zero hy hz) (by rw [hyz, map_mul, hy', hz'])]
+    obtain ⟨a, rfl⟩ := residue_surjective y
+    obtain ⟨b, rfl⟩ := residue_surjective z
+    by_cases ha : residue A a = 0
+    · simp [ha, comapResidueValuationFun_zero]
+    by_cases hb : residue A b = 0
+    · simp [hb, comapResidueValuationFun_zero]
+    rw [← map_mul, comapResidueValuationFun_residue U (by rw [map_mul]; exact mul_ne_zero ha hb),
+      comapResidueValuationFun_residue U ha, comapResidueValuationFun_residue U hb]
     simp
   map_add_le_max' y z := by
-    by_cases hy : y = 0
-    · simp [hy]
-    by_cases hz : z = 0
-    · simp [hz]
-    by_cases hyz : y + z = 0
-    · simp [hyz]
-    have hy' := (residue_surjective y).choose_spec
-    have hz' := (residue_surjective z).choose_spec
-    have hyz' := (residue_surjective (y + z)).choose_spec
-    simp only [hy, hz, hyz, ↓reduceIte]
-    rw [valuation_eq_of_residue_eq U
-      (b := (residue_surjective y).choose + (residue_surjective z).choose)
-      (by rwa [map_add, hy', hz']) (by rw [hyz', map_add, hy', hz'])]
+    obtain ⟨a, rfl⟩ := residue_surjective y
+    obtain ⟨b, rfl⟩ := residue_surjective z
+    by_cases hab : residue A (a + b) = 0
+    · simp [← map_add, hab, comapResidueValuationFun_zero]
+    by_cases ha : residue A a = 0
+    · simp [ha, comapResidueValuationFun_zero]
+    by_cases hb : residue A b = 0
+    · simp [hb, comapResidueValuationFun_zero]
+    rw [← map_add, comapResidueValuationFun_residue U hab, comapResidueValuationFun_residue U ha,
+      comapResidueValuationFun_residue U hb]
     simp
 
 /-- The residue of an element `a` of `A` with nonzero residue has the value of `a` in the
 composite. -/
 theorem comapResidueValuation_residue {a : A} (ha : residue A a ≠ 0) :
-    comapResidueValuation U (residue A a) = (A.comapResidue U).valuation a := by
-  have h := (residue_surjective (residue A a)).choose_spec
-  simp only [comapResidueValuation, Valuation.coe_mk, MonoidWithZeroHom.coe_mk, ZeroHom.coe_mk,
-    ha, ↓reduceIte]
-  exact valuation_eq_of_residue_eq U ha h
+    comapResidueValuation U (residue A a) = (A.comapResidue U).valuation a :=
+  comapResidueValuationFun_residue U ha
 
 /-- The valuation subring of the valuation induced on `κ(A)` by the composite `A.comapResidue U`
 is `U`. -/
@@ -183,8 +188,9 @@ private theorem comapResidueValuation_surjInv (y : ResidueField A) :
   (Valuation.IsEquiv.eq_iff (isEquiv_comapResidueValuation U)).mpr
     (Function.surjInv_eq U.valuation_surjective _)
 
-/-- The map `Γ_U → Γ_C` of value groups with zero from `U` to the composite `C = A.comapResidue U`:
-it sends the value of `y` under `U` to its value under `ValuationSubring.comapResidueValuation`. -/
+/-- The map `U.ValueGroup →*₀ (A.comapResidue U).ValueGroup` of value groups with zero from `U` to
+the composite `C = A.comapResidue U`, which induces `Γ_U → Γ_C` on units: it sends the value of `y`
+under `U` to its value under `ValuationSubring.comapResidueValuation`. -/
 noncomputable def valueGroupToComapResidue : U.ValueGroup →*₀ (A.comapResidue U).ValueGroup where
   toFun γ := comapResidueValuation U (Function.surjInv U.valuation_surjective γ)
   map_zero' := by
@@ -201,6 +207,8 @@ theorem valueGroupToComapResidue_valuation (y : ResidueField A) :
     valueGroupToComapResidue U (U.valuation y) = comapResidueValuation U y :=
   comapResidueValuation_surjInv U _
 
+/-- The map of value groups from `U` to the composite is strictly monotone, hence an order
+embedding. -/
 theorem strictMono_valueGroupToComapResidue : StrictMono (valueGroupToComapResidue U) := by
   intro γ δ hγδ
   obtain ⟨y, rfl⟩ := U.valuation_surjective γ
