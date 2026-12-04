@@ -14,15 +14,15 @@ import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicInt.UnitProOrder
 /-!
 # Examples: the Hecke algebra of `ℚ_p` normalised on `ℤ_p`
 
-Let `A` be a commutative ring in which `p` is a unit, for instance `ℤ[1/p]`, and let `μ` be the
+Let `A` be a commutative semiring in which `p` is a unit, for instance `ℤ[1/p]`, and let `μ` be the
 `A`-valued Haar measure on `ℚ_p` normalised by `μ(ℤ_p) = 1`. The compact open subgroup `p^m ℤ_p`
 has index `p^m` in `ℤ_p`, so its volume is `p^{-m}`. In the Hecke algebra `H(ℚ_p, A)`:
 
 * `1_{p^m ℤ_p} * 1_{p^m ℤ_p} = p^{-m} • 1_{p^m ℤ_p}`;
 * the normalised idempotent of `p^m ℤ_p` is `e_{p^m ℤ_p} = p^m • 1_{p^m ℤ_p}`.
 
-For `m = 1` and `A = ℤ[1/p]` these are the checks `1_{pℤ_p} * 1_{pℤ_p} = p⁻¹ • 1_{pℤ_p}` and
-`e_{pℤ_p} = p • 1_{pℤ_p}` of the roadmap. The group `ℚ_p` is written multiplicatively, and `ℤ_p` is
+For `m = 1` and `A = ℤ[1/p]` these read `1_{pℤ_p} * 1_{pℤ_p} = p⁻¹ • 1_{pℤ_p}` and
+`e_{pℤ_p} = p • 1_{pℤ_p}`. The group `ℚ_p` is written multiplicatively, and `ℤ_p` is
 the open subgroup `TauCeti.Examples.SmoothDual.padicIntOpenSubgroup`.
 -/
 
@@ -46,9 +46,14 @@ theorem padicIntToPadic_apply (x : Multiplicative ℤ_[p]) :
     padicIntToPadic p x = Multiplicative.ofAdd (x.toAdd : ℚ_[p]) :=
   (rfl)
 
-/-- `ℤ_p` is an open subgroup of `ℚ_p`. -/
+/-- The inclusion `ℤ_p → ℚ_p` is an open embedding. -/
 theorem isOpenEmbedding_padicIntToPadic : Topology.IsOpenEmbedding (padicIntToPadic p) :=
   PadicInt.isOpenEmbedding_coe
+
+/-- The inclusion `ℤ_p → ℚ_p` lands in `ℤ_p`. -/
+theorem padicIntToPadic_mem (x : Multiplicative ℤ_[p]) :
+    padicIntToPadic p x ∈ padicIntOpenSubgroup p :=
+  (mem_padicIntOpenSubgroup_iff p).2 x.toAdd.norm_le_one
 
 /-- `ℤ_p` is the image of the inclusion `ℤ_p → ℚ_p`. -/
 theorem map_top_padicIntToPadic :
@@ -65,41 +70,68 @@ noncomputable def levelOpenSubgroup (m : ℕ) : OpenSubgroup (Multiplicative ℚ
   toSubgroup := (padicIntLevel p m).toSubgroup.map (padicIntToPadic p)
   isOpen' := (isOpenEmbedding_padicIntToPadic p).isOpenMap _ (padicIntLevel p m).isOpen
 
+/-- The subgroup underlying `p^m ℤ_p` is the image of the level `p^m ℤ_p` of `ℤ_p`. -/
+@[simp]
+theorem toSubgroup_levelOpenSubgroup (m : ℕ) :
+    (levelOpenSubgroup p m : Subgroup (Multiplicative ℚ_[p])) =
+      (padicIntLevel p m).toSubgroup.map (padicIntToPadic p) :=
+  (rfl)
+
+/-- An element of `ℚ_p` lies in `p^m ℤ_p` exactly when its norm is at most `p^{-m}`. -/
+@[simp]
+theorem mem_levelOpenSubgroup_iff {m : ℕ} {x : Multiplicative ℚ_[p]} :
+    x ∈ levelOpenSubgroup p m ↔ ‖x.toAdd‖ ≤ (p : ℝ) ^ (-(m : ℤ)) := by
+  rw [← OpenSubgroup.mem_toSubgroup, toSubgroup_levelOpenSubgroup]
+  constructor
+  · rintro ⟨y, hy, rfl⟩
+    exact (PadicInt.norm_le_pow_iff_mem_span_pow _ m).2
+      (Ideal.mem_span_singleton.2 ((mem_padicIntLevel_iff p m).1 hy))
+  · intro hx
+    have h1 : ‖x.toAdd‖ ≤ 1 :=
+      hx.trans (zpow_le_one_of_nonpos₀ (by exact_mod_cast (Fact.out : p.Prime).one_le)
+        (by omega))
+    refine ⟨Multiplicative.ofAdd ⟨x.toAdd, h1⟩, (mem_padicIntLevel_iff p m).2 ?_, rfl⟩
+    exact Ideal.mem_span_singleton.1 ((PadicInt.norm_le_pow_iff_mem_span_pow _ m).1 hx)
+
 /-- `p^m ℤ_p ≤ ℤ_p`. -/
 theorem levelOpenSubgroup_le (m : ℕ) : levelOpenSubgroup p m ≤ padicIntOpenSubgroup p := by
-  intro x hx
-  rw [← OpenSubgroup.mem_toSubgroup, ← map_top_padicIntToPadic]
-  exact Subgroup.map_mono le_top hx
+  rintro _ ⟨y, -, rfl⟩
+  exact padicIntToPadic_mem p y
 
 /-- `p^m ℤ_p` has index `p^m` in `ℤ_p`. -/
 theorem relIndex_levelOpenSubgroup (m : ℕ) :
     (levelOpenSubgroup p m : Subgroup (Multiplicative ℚ_[p])).relIndex
       (padicIntOpenSubgroup p) = p ^ m := by
   have hinj := (isOpenEmbedding_padicIntToPadic p).injective
-  change ((padicIntLevel p m).toSubgroup.map (padicIntToPadic p)).relIndex _ = _
-  rw [← map_top_padicIntToPadic, Subgroup.relIndex_map_map_of_injective _ _ hinj,
-    Subgroup.relIndex_top_right, index_padicIntLevel]
+  rw [toSubgroup_levelOpenSubgroup, ← map_top_padicIntToPadic,
+    Subgroup.relIndex_map_map_of_injective _ _ hinj, Subgroup.relIndex_top_right,
+    index_padicIntLevel]
 
 /-- `ℤ_p` has invertible pro-order in every semiring in which `p` is a unit. -/
 theorem hasUnitProOrder_padicIntOpenSubgroup {A : Type*} [Semiring A] (hp : IsUnit (p : A)) :
     HasUnitProOrder A (padicIntOpenSubgroup p) := by
-  have hmem (x : Multiplicative ℤ_[p]) : padicIntToPadic p x ∈ padicIntOpenSubgroup p := by
-    rw [← OpenSubgroup.mem_toSubgroup, ← map_top_padicIntToPadic]
-    exact Subgroup.mem_map_of_mem _ (Subgroup.mem_top x)
   refine ((hasUnitProOrder_multiplicative_padicInt_iff p A).2 hp).of_surjective
-    ((padicIntToPadic p).codRestrict _ hmem)
+    ((padicIntToPadic p).codRestrict _ (padicIntToPadic_mem p))
     (((isOpenEmbedding_padicIntToPadic p).continuous).subtype_mk _) fun ⟨x, hx⟩ ↦ ?_
   obtain ⟨y, -, rfl⟩ : x ∈ (⊤ : Subgroup (Multiplicative ℤ_[p])).map (padicIntToPadic p) := by
     rw [map_top_padicIntToPadic]
     exact hx
   exact ⟨y, rfl⟩
 
-variable {A : Type*} [CommRing A] (hp : IsUnit (p : A))
+section Semiring
+
+variable {A : Type*} [Semiring A] (hp : IsUnit (p : A))
 
 /-- The `A`-valued Haar measure on `ℚ_p` normalised by `μ(ℤ_p) = 1`. -/
 noncomputable def haar : HaarMeasureWithValues A (Multiplicative ℚ_[p]) :=
   HaarMeasureWithValues.normalized A (padicIntOpenSubgroup p) (isCompact_padicIntOpenSubgroup p)
     (hasUnitProOrder_padicIntOpenSubgroup p hp)
+
+/-- `haar` is normalised by `μ(ℤ_p) = 1`. -/
+@[simp]
+theorem haar_padicIntOpenSubgroup :
+    haar p hp ((padicIntOpenSubgroup p).toCompactOpens (isCompact_padicIntOpenSubgroup p)) = 1 :=
+  HaarMeasureWithValues.normalized_apply_self _ _
 
 /-- `p^m ℤ_p` is compact. -/
 theorem isCompact_levelOpenSubgroup (m : ℕ) :
@@ -111,10 +143,10 @@ theorem isCompact_levelOpenSubgroup (m : ℕ) :
 theorem haar_levelOpenSubgroup (m : ℕ) :
     haar p hp ((levelOpenSubgroup p m).toCompactOpens (isCompact_levelOpenSubgroup p m)) =
       Ring.inverse ((p : A) ^ m) := by
-  rw [haar, HaarMeasureWithValues.apply_toCompactOpens_eq_inverse_mul _
+  rw [HaarMeasureWithValues.apply_toCompactOpens_eq_inverse_mul _
       (isCompact_padicIntOpenSubgroup p) (hasUnitProOrder_padicIntOpenSubgroup p hp)
       (levelOpenSubgroup_le p m),
-    HaarMeasureWithValues.normalized_apply_self, mul_one, relIndex_levelOpenSubgroup,
+    haar_padicIntOpenSubgroup, mul_one, relIndex_levelOpenSubgroup,
     Nat.cast_pow]
 
 /-- The volume of `p^m ℤ_p` is a unit. -/
@@ -123,6 +155,10 @@ theorem isUnit_haar_levelOpenSubgroup (m : ℕ) :
       ((levelOpenSubgroup p m).toCompactOpens (isCompact_levelOpenSubgroup p m))) := by
   rw [haar_levelOpenSubgroup]
   exact (hp.pow m).ringInverse
+
+end Semiring
+
+variable {A : Type*} [CommSemiring A] (hp : IsUnit (p : A))
 
 /-- The indicator function `1_{p^m ℤ_p}` as a compactly supported locally constant function. -/
 noncomputable def levelIndicator (m : ℕ) :
