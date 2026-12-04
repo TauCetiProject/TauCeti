@@ -154,24 +154,39 @@ private theorem pi_map_prod_gaussianReal_eq_map_multivariateGaussian (a b : ℝ�
   exact (Measure.pi_map_pi (f := fun _ (p : ℝ × ℝ) ↦ ω * (p.1 + p.2 * I))
     fun _ ↦ by fun_prop).symm
 
+omit [Fintype n] in
+/-- The diagonal covariance `diag ((1 + ‖σ‖) / 2, (1 - ‖σ‖) / 2)` of the real coordinates `(x, y)`
+of complex Gaussian entries `ω (x + y i)` of variance `1` and pseudo-variance `σ`. As in
+`complexGaussianScalar`, the variances are truncated at `0`; `pseudoCov_apply` gives them for
+`‖σ‖ ≤ 1`. -/
+private def pseudoCov (σ : ℂ) : Matrix ((n × n) ⊕ (n × n)) ((n × n) ⊕ (n × n)) ℝ :=
+  diagonal fun i ↦ ((Sum.elim (fun _ ↦ ((1 + ‖σ‖) / 2).toNNReal)
+    (fun _ ↦ ((1 - ‖σ‖) / 2).toNNReal) i : ℝ≥0) : ℝ)
+
+omit [Fintype n] in
+/-- For `‖σ‖ ≤ 1`, the variances in `pseudoCov σ` are `(1 + ‖σ‖) / 2` and `(1 - ‖σ‖) / 2`. -/
+private theorem pseudoCov_apply {σ : ℂ} (hσ : ‖σ‖ ≤ 1) (i j : (n × n) ⊕ (n × n)) :
+    pseudoCov σ i j =
+      if i = j then Sum.elim (fun _ ↦ (1 + ‖σ‖) / 2) (fun _ ↦ (1 - ‖σ‖) / 2) i else 0 := by
+  have h₁ : (((1 + ‖σ‖) / 2).toNNReal : ℝ) = (1 + ‖σ‖) / 2 := Real.coe_toNNReal _ (by positivity)
+  have h₂ : (((1 - ‖σ‖) / 2).toNNReal : ℝ) = (1 - ‖σ‖) / 2 := Real.coe_toNNReal _ (by linarith)
+  rcases i with i | i <;> simp only [pseudoCov, diagonal_apply, Sum.elim_inl, Sum.elim_inr, h₁, h₂]
+
 /-- Independent complex Gaussian entries of variance `1` and pseudo-variance `σ`, `‖σ‖ ≤ 1`, are
 the entries `ω (x + y i)`, `ω = exp (i arg σ / 2)`, of a centred Gaussian vector with the diagonal
-covariance `diag ((1 + ‖σ‖) / 2, (1 - ‖σ‖) / 2)`. -/
+covariance `pseudoCov σ`. -/
 private theorem pi_complexGaussianScalar_eq_map (σ : ℂ) :
     Measure.pi (fun _ : n × n ↦ complexGaussianScalar 1 σ) =
-      (multivariateGaussian 0 (Matrix.diagonal fun i : (n × n) ⊕ (n × n) ↦
-        ((Sum.elim (fun _ ↦ ((1 + ‖σ‖) / 2).toNNReal) (fun _ ↦ ((1 - ‖σ‖) / 2).toNNReal) i :
-          ℝ≥0) : ℝ))).map (entries (exp ((arg σ / 2 : ℝ) * I))) := by
-  rw [← pi_map_prod_gaussianReal_eq_map_multivariateGaussian]
+      (multivariateGaussian 0 (pseudoCov σ)).map (entries (exp ((arg σ / 2 : ℝ) * I))) := by
+  rw [pseudoCov, ← pi_map_prod_gaussianReal_eq_map_multivariateGaussian]
   simp [complexGaussianScalar_def]
 
 /-- Independent standard proper complex Gaussian entries are the entries `ω (x + y i)` of a
-centred Gaussian vector with covariance `(1 / 2) I`, for every unit complex number `ω`. -/
+centred Gaussian vector with covariance `pseudoCov 0 = (1 / 2) I`, for every unit complex number
+`ω`. -/
 private theorem pi_properComplexGaussianScalar_eq_map {ω : ℂ} (hω : ‖ω‖ = 1) :
     Measure.pi (fun _ : n × n ↦ properComplexGaussianScalar) =
-      (multivariateGaussian 0 (Matrix.diagonal fun i : (n × n) ⊕ (n × n) ↦
-        ((Sum.elim (fun _ ↦ ((1 + ‖(0 : ℂ)‖) / 2).toNNReal)
-          (fun _ ↦ ((1 - ‖(0 : ℂ)‖) / 2).toNNReal) i : ℝ≥0) : ℝ))).map (entries ω) := by
+      (multivariateGaussian 0 (pseudoCov 0)).map (entries ω) := by
   have hrot : entries ω = (fun w ↦ (ω • (1 : Matrix (n × n) (n × n) ℂ)) *ᵥ w) ∘ entries 1 := by
     funext x j
     simp [entries, Matrix.smul_mulVec]
@@ -179,7 +194,7 @@ private theorem pi_properComplexGaussianScalar_eq_map {ω : ℂ} (hω : ‖ω‖
     rw [conjTranspose_smul, conjTranspose_one, smul_mul_smul_comm, Matrix.one_mul, star_def,
       mul_conj, normSq_eq_norm_sq, hω]
     simp
-  rw [hrot, ← Measure.map_map (by fun_prop) (continuous_entries 1).measurable,
+  rw [hrot, ← Measure.map_map (by fun_prop) (continuous_entries 1).measurable, pseudoCov,
     ← pi_map_prod_gaussianReal_eq_map_multivariateGaussian,
     ← map_mulVec_pi_properComplexGaussianScalar_of_mul_conjTranspose_eq_one _ hL]
   congr 2
@@ -215,11 +230,7 @@ coordinates minus those along the imaginary coordinates are of order `1 / N`. -/
 private theorem abs_sum_sub_mul_iteratedFDeriv_two_le (L : ℂ →L[ℝ] ℝ) {ω : ℂ} (hω : ‖ω‖ = 1)
     {A₀ : Matrix (n ⊕ n) (n ⊕ n) ℂ} (hA : ∀ x, (A₀ + dilationCLM ω x).IsHermitian) {σ : ℂ}
     (hσ : ‖σ‖ ≤ 1) {z : ℂ} (hz : z.im ≠ 0) (x : EuclideanSpace ℝ ((n × n) ⊕ (n × n))) :
-    |∑ i, ∑ j, ((diagonal fun i : (n × n) ⊕ (n × n) ↦
-        ((Sum.elim (fun _ ↦ ((1 + ‖σ‖) / 2).toNNReal) (fun _ ↦ ((1 - ‖σ‖) / 2).toNNReal) i :
-          ℝ≥0) : ℝ)) i j - (diagonal fun i : (n × n) ⊕ (n × n) ↦
-        ((Sum.elim (fun _ ↦ ((1 + ‖(0 : ℂ)‖) / 2).toNNReal)
-          (fun _ ↦ ((1 - ‖(0 : ℂ)‖) / 2).toNNReal) i : ℝ≥0) : ℝ)) i j) *
+    |∑ i, ∑ j, (pseudoCov σ i j - pseudoCov 0 i j) *
         iteratedFDeriv ℝ 2 (L.comp (ContinuousLinearMap.mul ℝ ℂ (Fintype.card (n ⊕ n) : ℂ)⁻¹) ∘
           fun y ↦ (A₀ + dilationCLM ω y - z • 1)⁻¹.trace) x
           ![EuclideanSpace.single i 1, EuclideanSpace.single j 1]| ≤
@@ -227,14 +238,10 @@ private theorem abs_sum_sub_mul_iteratedFDeriv_two_le (L : ℂ →L[ℝ] ℝ) {�
   set κ : ℂ := (Fintype.card (n ⊕ n) : ℂ)⁻¹
   have hline := iteratedFDeriv_two_comp_trace_apply_self
     (L.comp (ContinuousLinearMap.mul ℝ ℂ κ)) hA hz x
-  have h₁ : (((1 + ‖σ‖) / 2).toNNReal : ℝ) = (1 + ‖σ‖) / 2 := Real.coe_toNNReal _ (by positivity)
-  have h₂ : (((1 - ‖σ‖) / 2).toNNReal : ℝ) = (1 - ‖σ‖) / 2 := Real.coe_toNNReal _ (by linarith)
-  have h₀ : (((1 + ‖(0 : ℂ)‖) / 2).toNNReal : ℝ) = 1 / 2 := by norm_num
-  have h₀' : (((1 - ‖(0 : ℂ)‖) / 2).toNNReal : ℝ) = 1 / 2 := by norm_num
-  simp_rw [diagonal_apply, ite_sub_ite, sub_self, ite_mul, zero_mul, Finset.sum_ite_eq,
-    Finset.mem_univ, ite_true, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, h₁, h₂, h₀, h₀',
-    hline, dilationCLM_single_inl, dilationCLM_single_inr, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.mul_apply']
+  simp_rw [pseudoCov_apply hσ, pseudoCov_apply (σ := 0) (by simp), ite_sub_ite, sub_self, ite_mul,
+    zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ite_true, Fintype.sum_sum_type, Sum.elim_inl,
+    Sum.elim_inr, norm_zero, hline, dilationCLM_single_inl, dilationCLM_single_inr,
+    ContinuousLinearMap.comp_apply, ContinuousLinearMap.mul_apply']
   set A := A₀ + dilationCLM ω x
   set c : ℂ := (√(Fintype.card n : ℝ))⁻¹ * ω
   set K : ℝ := (Fintype.card (n ⊕ n) : ℝ) with hKdef
