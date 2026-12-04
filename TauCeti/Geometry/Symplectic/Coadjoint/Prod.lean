@@ -34,7 +34,9 @@ symplectic manifold.
   (`Subgroup.quotientProdDiffeomorph`).
 * It is equivariant for the action of `G × K`
   (`Module.Dual.coadjointOrbitProdDiffeomorph_smul`), and it intertwines the orbit maps into
-  `𝔤* × 𝔨*` (`Module.Dual.orbitMap_groupLieAlgebraDualProdDualEquivDual`).
+  `𝔤* × 𝔨*` (`Module.Dual.orbitMap_groupLieAlgebraDualProdDualEquivDual`). As sets, the coadjoint
+  orbit of `(ν, ν')` is the product of those of `ν` and `ν'`
+  (`Module.Dual.range_orbitMap_groupLieAlgebraDualProdDualEquivDual`).
 * **The KKS form of a product.** It pulls the product `ω_ν ⊕ ω_ν'` of the
   Kirillov–Kostant–Souriau forms back to the KKS form of `(ν, ν')`
   (`Module.Dual.mpullback_coadjointOrbitProdDiffeomorph_prod`): the coadjoint orbit of a product is
@@ -56,6 +58,8 @@ symplectic manifold.
 * `Module.Dual.coadjointOrbitProdDiffeomorph_smul`: the diffeomorphism is equivariant.
 * `Module.Dual.orbitMap_groupLieAlgebraDualProdDualEquivDual`: it intertwines the orbit
   maps.
+* `Module.Dual.range_orbitMap_groupLieAlgebraDualProdDualEquivDual`: as sets, the coadjoint orbit
+  of `(ν, ν')` is the product of the coadjoint orbits of `ν` and `ν'`.
 * `Module.Dual.mpullback_coadjointOrbitProdDiffeomorph_prod`: it pulls `ω_ν ⊕ ω_ν'` back to
   `ω_{(ν, ν')}`.
 * `Module.Dual.mpullback_coadjointOrbitProdDiffeomorph_trans_prodCongrOfModels_prod`: products of
@@ -112,6 +116,21 @@ theorem leftInvariantKirillovForm_groupLieAlgebraDualProdDualEquivDual :
   simp only [ContMDiffMonoidMorphism.coe_fst, ContMDiffMonoidMorphism.coe_snd]
 
 /-! ### The product orbit -/
+
+omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] in
+/-- **The coadjoint orbit of a product is the product of the coadjoint orbits, as sets.** Under
+`𝔤* × 𝔨* ≃ Lie(G × K)*`, the coadjoint orbit of `(ν, ν')` is the product of the coadjoint orbits
+of `ν` and `ν'`. -/
+theorem range_orbitMap_groupLieAlgebraDualProdDualEquivDual :
+    Set.range ((coadjointRepresentation ℝ (I.prod J) (G × K)).orbitMap
+        (groupLieAlgebraDualProdDualEquivDual ℝ I G J K (ν, ν'))) =
+      groupLieAlgebraDualProdDualEquivDual ℝ I G J K ''
+        (Set.range ((coadjointRepresentation ℝ I G).orbitMap ν) ×ˢ
+          Set.range ((coadjointRepresentation ℝ J K).orbitMap ν')) := by
+  rw [Representation.range_orbitMap, Representation.range_orbitMap,
+    Representation.range_orbitMap, ← Set.range_prodMap, ← Set.range_comp]
+  exact congrArg Set.range
+    (funext fun g ↦ coadjointRepresentation_groupLieAlgebraDualProdDualEquivDual g (ν, ν'))
 
 variable [I.Boundaryless] [J.Boundaryless]
 

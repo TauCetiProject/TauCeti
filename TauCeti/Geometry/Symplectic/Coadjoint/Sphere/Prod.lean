@@ -96,9 +96,6 @@ local notation "I₃" => Matrix.specialUnitaryGroup.model (Fin 3) ℝ
 /-- The differential of the double cover at the identity, as a linear map. -/
 local notation "dφ" => ContinuousLinearMap.toLinearMap (MonoidHom.groupLieAlgebraMap toSO3 I₂ I₃)
 
-/-- The coadjoint stabilizers in `SU(2)`. -/
-local notation "Stab" => Representation.stabilizer (Lie.coadjointRepresentation ℝ I₂ SU2)
-
 /-- The model space of `SU(2) × SU(2)`. -/
 local notation "I₂₂" => ModelWithCorners.prod I₂ I₂
 
@@ -186,23 +183,10 @@ theorem range_orbitMap_coadjointRepresentation_prod :
     Set.range ((Lie.coadjointRepresentation ℝ I₂₂ (SU2 × SU2)).orbitMap
         ν₂[ν[r, x₀], ν[r', x₀']]) =
       Set.range fun p : S² × S² ↦ ν₂[ν[r, p.1], ν[r', p.2]] := by
-  -- `SU(2)` acts transitively on `S²` through the double cover.
-  have htrans (x y : S²) : ∃ g : SU2, toSO3 g • x = y := by
-    obtain ⟨g, hg⟩ :=
-      QuotientGroup.mk_surjective ((coadjointOrbitSphereDiffeomorph one_ne_zero x).symm y)
-    refine ⟨g, ?_⟩
-    rw [← coadjointOrbitSphereDiffeomorph_mk one_ne_zero x g, hg, Diffeomorph.apply_symm_apply]
-  rw [Representation.range_orbitMap]
-  ext ν
-  simp only [Set.mem_range, coadjointRepresentation_groupLieAlgebraDualProdDualEquivDual,
-    coadjointRepresentation_comp_specialOrthogonalThreeDualEquiv_smul]
-  constructor
-  · rintro ⟨g, rfl⟩
-    exact ⟨(toSO3 g.1 • x₀, toSO3 g.2 • x₀'), rfl⟩
-  · rintro ⟨p, rfl⟩
-    obtain ⟨g, hg⟩ := htrans x₀ p.1
-    obtain ⟨h, hh⟩ := htrans x₀' p.2
-    exact ⟨(g, h), by rw [hg, hh]⟩
+  rw [Module.Dual.range_orbitMap_groupLieAlgebraDualProdDualEquivDual,
+    range_orbitMap_coadjointRepresentation, range_orbitMap_coadjointRepresentation,
+    ← Set.range_prodMap, ← Set.range_comp]
+  rfl
 
 /-- **The coadjoint orbit of `SU(2) × SU(2)` is `S² × S²` with the sum of the KKS forms.** The
 diffeomorphism `[(g, h)] ↦ (φ(g) x₀, φ(h) x₀')` pulls the product form
