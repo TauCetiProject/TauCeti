@@ -226,13 +226,6 @@ theorem schattenGauge_toContinuousLinearMap_eq_zero_iff {q : ℝ≥0∞} [Fact (
   (schattenGauge_eq_zero_iff p).trans (OperatorGauge.Carrier.toContinuousLinearMap_injective.eq_iff'
     OperatorGauge.Carrier.toContinuousLinearMap_zero)
 
-/-- The Schatten gauge of a scalar multiple of an element of a Schatten class. -/
-theorem schattenGauge_smul_toContinuousLinearMap {q : ℝ≥0∞} [Fact (1 ≤ q)] (c : 𝕜)
-    (A : SchattenClass 𝕜 q E F) :
-    schattenGauge p (c • A).toContinuousLinearMap =
-      ‖c‖ₑ * schattenGauge p A.toContinuousLinearMap := by
-  rw [OperatorGauge.Carrier.toContinuousLinearMap_smul, schattenGauge_smul]
-
 /-- For a finite exponent, an operator lies in `S_p` exactly when the `p`-th powers of its
 approximation numbers are summable. -/
 theorem mem_finiteSubmodule_schattenOperatorGauge_iff (hp' : p ≠ ∞) (X : E →L[𝕜] F) :
