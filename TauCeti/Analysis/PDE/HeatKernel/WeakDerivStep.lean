@@ -38,6 +38,9 @@ the complexified datum. Integrating the fourth power of that seminorm in time, t
   `TauCeti.eLpNorm_le_of_topBaseL_eq_realOperator_heatSemigroup`: the same gradient bound for every
   path in `H¹` that gives the heat flow at positive times, and the bound
   `T^(1/4) ‖u₀‖₂ + (4ν)^(-1/4) |u₀|_{\dot H^{1/2}}` in `L⁴(0, T; H¹)`.
+* `TauCeti.eLpNorm_weakFDeriv_le_add_of_topBaseL_eq_realOperator_heatSemigroup`: the gradient of
+  the heat flow in `L⁴(0, T; L²)` changes by at most `(4ν)^(-1/4) |v₀ - u₀|_{\dot H^{1/2}}` when
+  the datum changes from `u₀` to `v₀`.
 -/
 
 public section
@@ -172,14 +175,13 @@ theorem eLpNorm_le_of_topBaseL_eq_realOperator_heatSemigroup (hν : 0 < ν)
     eLpNorm_mono_ae_real (aestronglyMeasurable_of_topBaseL_eq hU T)
       ((ae_restrict_mem measurableSet_Ioo).mono fun t ht ↦
         norm_le_norm_add_norm_weakFDeriv_of_topBaseL_eq hU ht.1)
-  refine hle.trans ((eLpNorm_add_le' (f := fun _ ↦ ‖u₀‖)
-    (g := fun t ↦ ‖weakFDeriv _ (U t)‖) 4).trans ?_)
-  rw [ENNReal.LpAddConst_of_one_le (by norm_num), one_mul,
-    eLpNorm_const' _ four_ne_zero ENNReal.ofNat_ne_top, Measure.restrict_apply_univ,
-    Real.volume_Ioo, sub_zero, eNorm_norm, ENNReal.toReal_ofNat, mul_comm ‖u₀‖ₑ]
   have hDm := aestronglyMeasurable_weakFDeriv_of_topBaseL_eq hU T
+  refine hle.trans ((eLpNorm_add_le (f := fun _ ↦ ‖u₀‖) (g := fun t ↦ ‖weakFDeriv _ (U t)‖)
+    (by norm_num)).trans ?_)
   rw [eLpNorm_norm _ hDm]
-  exact add_le_add le_rfl (eLpNorm_weakFDeriv_le_of_topBaseL_eq_realOperator_heatSemigroup hν hU T)
+  refine add_le_add (le_of_eq ?_)
+    (eLpNorm_weakFDeriv_le_of_topBaseL_eq_realOperator_heatSemigroup hν hU T)
+  simp [eLpNorm_const', Real.volume_Ioo, mul_comm]
 
 /-- A path in `H¹` that gives the heat flow `e^{νtΔ} u₀` at every time `t > 0`, with
 `|u₀|_{\dot H^{1/2}}` finite, lies in `L⁴(0, T; H¹)` for every `T`. -/
@@ -191,6 +193,45 @@ theorem memLp_four_of_topBaseL_eq_realOperator_heatSemigroup (hν : 0 < ν)
     MemLp U 4 (volume.restrict (Ioo 0 T)) :=
   memLp_iff.2 <|
     (eLpNorm_le_of_topBaseL_eq_realOperator_heatSemigroup hν hU T).trans_lt (by finiteness)
+
+/-- The difference of paths in `H¹` that give the heat flows of `u₀` and `v₀` at positive times
+gives the heat flow of `u₀ - v₀`. -/
+theorem topBaseL_sub_eq_realOperator_heatSemigroup {v₀ : Lp E 2 (volume : Measure E)}
+    {V : ℝ → WeakDerivStep volume ⊤ 2
+      (ContinuousLinearMap.id ℝ (Lp E 2 ((volume : Measure E).restrict (⊤ : Opens E))))}
+    (hU : ∀ t, 0 < t → topBaseL _ (U t) =
+      (heatSemigroup (p := 2) ENNReal.ofNat_ne_top).realOperator (ν * t) u₀)
+    (hV : ∀ t, 0 < t → topBaseL _ (V t) =
+      (heatSemigroup (p := 2) ENNReal.ofNat_ne_top).realOperator (ν * t) v₀) (t : ℝ)
+    (ht : 0 < t) :
+    topBaseL _ (U t - V t) =
+      (heatSemigroup (p := 2) ENNReal.ofNat_ne_top).realOperator (ν * t) (u₀ - v₀) := by
+  rw [map_sub, hU t ht, hV t ht, map_sub]
+
+/-- **The gradient of the heat flow in `L⁴(0, T; L²)` depends Lipschitz continuously on the
+datum.** Let `ν > 0`, and let `U` and `V` be paths in `H¹` that give the heat flows of `u₀` and
+`v₀` at positive times. Then for every `T` the norm of `∇V` in `L⁴(0, T; L²)` is at most that of
+`∇U` plus `(4ν)^(-1/4) |v₀ - u₀|_{\dot H^{1/2}}`. -/
+theorem eLpNorm_weakFDeriv_le_add_of_topBaseL_eq_realOperator_heatSemigroup (hν : 0 < ν)
+    {v₀ : Lp E 2 (volume : Measure E)} {V : ℝ → WeakDerivStep volume ⊤ 2
+      (ContinuousLinearMap.id ℝ (Lp E 2 ((volume : Measure E).restrict (⊤ : Opens E))))}
+    (hU : ∀ t, 0 < t → topBaseL _ (U t) =
+      (heatSemigroup (p := 2) ENNReal.ofNat_ne_top).realOperator (ν * t) u₀)
+    (hV : ∀ t, 0 < t → topBaseL _ (V t) =
+      (heatSemigroup (p := 2) ENNReal.ofNat_ne_top).realOperator (ν * t) v₀) (T : ℝ) :
+    eLpNorm (fun t ↦ weakFDeriv _ (V t)) 4 (volume.restrict (Ioo 0 T)) ≤
+      eLpNorm (fun t ↦ weakFDeriv _ (U t)) 4 (volume.restrict (Ioo 0 T)) +
+        ENNReal.ofReal ((4 * ν) ^ (-(1 / 4) : ℝ)) * Lp.eHomogeneousSobolevNorm
+          ((WithLp.complexificationOfRealₗᵢ E).compLpₗᵢ 2 volume (v₀ - u₀)) (1 / 2) := by
+  -- `∇V = ∇U + ∇(V - U)`, and `V - U` gives the heat flow of `v₀ - u₀`.
+  have hsplit : (fun t ↦ weakFDeriv _ (V t)) =
+      (fun t ↦ weakFDeriv _ (U t)) + fun t ↦ weakFDeriv _ (V t - U t) := by
+    funext t
+    simp only [← weakFDerivL_apply, map_sub, Pi.add_apply, add_sub_cancel]
+  have hVU := topBaseL_sub_eq_realOperator_heatSemigroup hV hU
+  rw [hsplit]
+  exact (eLpNorm_add_le (by norm_num)).trans
+    (add_le_add le_rfl (eLpNorm_weakFDeriv_le_of_topBaseL_eq_realOperator_heatSemigroup hν hVU T))
 
 end Path
 

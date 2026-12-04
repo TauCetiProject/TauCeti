@@ -715,9 +715,6 @@ theorem eLpNorm_sub_le_of_ae_eq_add_integral_clm_apply_bilin {V : ℝ → X} {ρ
       eLpNorm (fun t ↦ D (v t)) q μ) ≤ ρ := by
     rw [mul_add, ← ENNReal.add_halves ρ]
     exact add_le_add (hhalf hDu hUs) (hhalf hDv hVs)
-  have hinv : (1 - duhamelConst q * C * (eLpNorm (fun t ↦ D (u t)) q μ +
-      eLpNorm (fun t ↦ D (v t)) q μ))⁻¹ ≤ (1 - ρ)⁻¹ := by
-    gcongr
   have hκ' := hκ.trans_lt hρ
   refine ⟨(eLpNorm_clm_sub_le_of_ae_eq_add_integral_clm_apply_bilin hq hS hl D hD hD hu hv hu_eq
     hv_eq hκ').trans (by gcongr), ?_⟩
