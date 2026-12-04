@@ -11,7 +11,7 @@ public import Mathlib.InformationTheory.Hamming
 public import Mathlib.LinearAlgebra.Pi
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Notation.Indicator
-import TauCeti.Algebra.BigOperators.Finset.Fiber
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 
 /-!
 # Hamming support, and Hamming data under coordinate decompositions and reindexing

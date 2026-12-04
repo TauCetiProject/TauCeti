@@ -51,6 +51,8 @@ the common zero locus `T ⧸ (aᵢ)` of such elements is then étale over `R`
   carries a basis to a basis;
 * `Module.Basis.finitePresentation_mvPolynomial`: a finitely presented `R`-algebra over
   `R[Xᵢ]` whose Kähler differentials admit an `ι`-indexed basis is finitely presented over `R[Xᵢ]`;
+* `TauCeti.formallyEtale_polynomial_aeval_of_basis`: the one-variable criterion for a formally
+  smooth algebra.
 * `TauCeti.etale_aeval_of_basis`: a smooth algebra is étale over the polynomial ring on elements
   whose differentials form a basis of its differentials;
 * `Module.Basis.etale_aeval_localization_away_det`: after inverting the determinant of the
@@ -181,6 +183,22 @@ theorem etale_aeval_of_basis [Algebra.Smooth R T] {ι : Type*} (a : ι → T)
         simp
   have := b.finitePresentation_mvPolynomial
   exact RingHom.etale_algebraMap.mpr ⟨inferInstance, inferInstance⟩
+
+/-- A formally smooth algebra is formally étale over `R[X]` via `X ↦ x` when `dx` is a
+basis of its Kähler differentials. -/
+theorem formallyEtale_polynomial_aeval_of_basis [Algebra.FormallySmooth R T]
+    (x : T) (b : Basis Unit T Ω[T⁄R]) (hb : ∀ i, b i = D R T x) :
+    (Polynomial.aeval (R := R) x).toRingHom.FormallyEtale := by
+  let f := Polynomial.aeval (R := R) x
+  let : Algebra (Polynomial R) T := f.toAlgebra
+  have : IsScalarTower R (Polynomial R) T := .of_algebraMap_eq fun r ↦ (f.commutes r).symm
+  let b₀ := (Basis.singleton Unit (Polynomial R)).map (polynomialEquiv R).symm
+  apply formallyEtale_of_bijective_mapBaseChange (R := R)
+  refine bijective_mapBaseChange_of_basis b₀ b (fun i ↦ ?_)
+  have h₀ : b₀ i = D R (Polynomial R) Polynomial.X :=
+    (polynomialEquiv R).injective (by simp [b₀])
+  rw [h₀, map_D, hb]
+  exact congrArg (D R T) (Polynomial.aeval_X x)
 
 end TauCeti
 

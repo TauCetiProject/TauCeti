@@ -166,6 +166,11 @@ theorem isNormal_zero : IsNormal (0 : Current I M k) := by
   | zero => exact mass_zero.trans_ne ENNReal.zero_ne_top
   | succ k => exact ⟨mass_zero.trans_ne ENNReal.zero_ne_top, by simp [mass_zero]⟩
 
+/-- A `k`-current is normal when `k` exceeds the dimension. -/
+theorem isNormal_of_finrank_lt (h : Module.finrank ℝ E < k) (T : Current I M k) : IsNormal T := by
+  rw [eq_zero_of_finrank_lt h T]
+  exact isNormal_zero
+
 /-- Normal currents are closed under addition. -/
 theorem IsNormal.add (hT : IsNormal T) (hS : IsNormal S) : IsNormal (T + S) := by
   cases k with

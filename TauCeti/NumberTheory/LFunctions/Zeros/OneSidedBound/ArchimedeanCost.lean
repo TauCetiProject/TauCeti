@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.ChainPrimeGain
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.PrimeGain
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.JetScale
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.JetSize
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Cutoff
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.TotalRemainder
 public import TauCeti.NumberTheory.ThetaLift.LiftDiagram
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.ChainSize
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.Size
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.JetScale.Host
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.ModOne
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RamificationBudget

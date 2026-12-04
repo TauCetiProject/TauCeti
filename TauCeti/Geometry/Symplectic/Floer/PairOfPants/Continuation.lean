@@ -63,7 +63,9 @@ its topological part plus that constant.
   `TauCeti.Floer.mdifferentiableAt_pairOfPantsContinuationPerturbation_target`: they are
   differentiable in the target point; and
   `TauCeti.Floer.contMDiffAt_uncurry_pairOfPantsContinuationPerturbation`: in the real coordinates
-  of `S` its components are `Cⁿ` jointly in the domain point and the target point.
+  of `S` its components are `Cⁿ` jointly in the domain point and the target point, and
+  `TauCeti.Floer.contMDiffAt_uncurry_pairOfPantsContinuationPerturbation_comp` adds neck
+  positions depending `Cⁿ` on a parameter.
 * `TauCeti.Floer.pairOfPantsContinuationPerturbation_eq_pairOfPantsPerturbation_of_forall_le`:
   where every `σ ≤ L_q`, on the pants side of the necks, it is the pair-of-pants perturbation
   of `G`;
@@ -452,6 +454,27 @@ theorem contMDiffAt_uncurry_pairOfPantsContinuationPerturbation {n : ℕ∞}
       ((Complex.equivRealProdCLM.symm.contDiff.contMDiff.comp contMDiff_fst).prodMk
         contMDiff_snd).contMDiffAt).clm_apply contMDiffAt_const
 
+/-- **The perturbation along a family of neck positions.** For neck positions `L p` depending on a
+parameter `p` of a normed space `P`, `Cⁿ` at `p`, the components of the perturbation in the real
+coordinates of `S` are `Cⁿ` jointly in the parameter, the domain point and the target point of a
+manifold, for `Cⁿ` inner and outer Hamiltonians. -/
+theorem contMDiffAt_uncurry_pairOfPantsContinuationPerturbation_comp {n : ℕ∞}
+    (hG : ∀ q, Periodic (G q) 1) (hH : ∀ q, Periodic (H q) 1)
+    (hGs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) n (uncurry (G q)))
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) n (uncurry (H q)))
+    {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] {L : P → Puncture → ℝ} {p : P}
+    (hL : ContDiffAt ℝ n L p) {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal) (x : M) (v : ℂ) :
+    ContMDiffAt (𝓘(ℝ, P × (ℝ × ℝ)).prod I) 𝓘(ℝ) n
+      (uncurry fun (r : P × (ℝ × ℝ)) x ↦
+        pairOfPantsContinuationPerturbation G H (L r.1) (Complex.equivRealProdCLM.symm r.2) x v)
+      ((p, z), x) :=
+  -- The parameter map `((p, z), x) ↦ (L p, z, x)` is smooth into the product of the models.
+  ((contMDiffAt_pairOfPantsContinuationPerturbation hG hH hGs hHs (L p)
+    ⟨_, mem_thricePuncturedSphereReal_iff.1 hz⟩ x).comp ((p, z), x)
+      (((hL.comp (p, z) contDiffAt_fst).contMDiffAt.comp ((p, z), x) contMDiffAt_fst).prodMk
+        (((Complex.equivRealProdCLM.symm.contDiff.comp contDiff_snd).contMDiff.comp
+          contMDiff_fst).prodMk contMDiff_snd).contMDiffAt)).clm_apply contMDiffAt_const
+
 /-- The perturbation is `Cⁿ` jointly in the domain point of `S` and the target point, for
 `Cⁿ` inner and outer Hamiltonians. -/
 theorem contDiffAt_pairOfPantsContinuationPerturbation_prod {V : Type*} [NormedAddCommGroup V]
@@ -498,22 +521,12 @@ theorem contDiffAt_uncurry_pairOfPantsContinuationPerturbation_comp {n : ℕ∞}
     ContDiffAt ℝ n
       (uncurry fun (r : P × (ℝ × ℝ)) x ↦
         pairOfPantsContinuationPerturbation G H (L r.1) (Complex.equivRealProdCLM.symm r.2) x v)
-      ((p, z), x) := by
-  -- The perturbation is jointly smooth in the neck positions, the domain point and the target.
-  have h := contMDiffAt_pairOfPantsContinuationPerturbation (I := 𝓘(ℝ, V)) hG hH
-    (fun q ↦ contMDiff_prod_modelWithCornersSelf_iff.2 (hGs q).contMDiff)
-    (fun q ↦ contMDiff_prod_modelWithCornersSelf_iff.2 (hHs q).contMDiff) (L p)
-    ⟨_, mem_thricePuncturedSphereReal_iff.1 hz⟩ x
-  -- The parameter map `((p, z), x) ↦ (L p, z, x)` is smooth into the product of the models.
-  have hg : ContMDiffAt 𝓘(ℝ, (P × (ℝ × ℝ)) × V) (𝓘(ℝ, Puncture → ℝ).prod (𝓘(ℝ, ℂ).prod 𝓘(ℝ, V))) n
-      (fun r : (P × (ℝ × ℝ)) × V ↦ (L r.1.1, Complex.equivRealProdCLM.symm r.1.2, r.2))
       ((p, z), x) :=
-    (hL.comp _ contDiffAt_fst.fst).contMDiffAt.prodMk
-      ((Complex.equivRealProdCLM.symm.contDiff.comp contDiff_fst.snd).contMDiff.contMDiffAt.prodMk
-        contDiff_snd.contMDiff.contMDiffAt)
-  exact ((h.comp (f := fun r : (P × (ℝ × ℝ)) × V ↦
-    (L r.1.1, Complex.equivRealProdCLM.symm r.1.2, r.2)) ((p, z), x) hg).contDiffAt).clm_apply
-      contDiffAt_const
+  (contMDiffAt_prod_modelWithCornersSelf_iff.1
+    (contMDiffAt_uncurry_pairOfPantsContinuationPerturbation_comp (I := 𝓘(ℝ, V)) hG hH
+      (fun q ↦ contMDiff_prod_modelWithCornersSelf_iff.2 (hGs q).contMDiff)
+      (fun q ↦ contMDiff_prod_modelWithCornersSelf_iff.2 (hHs q).contMDiff) hL hz x
+      v)).contDiffAt
 
 end RealCoordinates
 

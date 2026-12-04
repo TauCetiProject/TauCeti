@@ -33,11 +33,13 @@ the fundamental matrix of a finite chain.
   between the bounds of `g` (`transitionMatrix_mulVec_apply_le_of_forall_le`,
   `le_transitionMatrix_mulVec_apply_of_forall_le`).
 * `ProbabilityTheory.Kernel.invariant_iff_vecMul_transitionMatrix`: stationarity of a finite
-  measure as the real row-vector identity `π ᵥ* P = π`.
+  measure as the real row-vector identity `π ᵥ* P = π`. The forward implication
+  (`ProbabilityTheory.Kernel.Invariant.vecMul_transitionMatrix`) does not require a finite kernel.
 * `ProbabilityTheory.Kernel.isReversible_iff_measureReal_mul_transitionMatrix`: detailed balance
   as the real identities `π {x} · P x y = π {y} · P y x`, whose forward direction
   (`ProbabilityTheory.Kernel.IsReversible.measureReal_mul_transitionMatrix`) needs no finiteness.
 * `MeasureTheory.Measure.stationaryMatrix`: the matrix with every row equal to `π`.
+  It annihilates exactly the functions of zero integral (`stationaryMatrix_mulVec_eq_zero_iff`).
 * `ProbabilityTheory.Kernel.transitionMatrix_sub_stationaryMatrix_pow`: `(P - Π) ^ t = P ^ t - Π`
   for `t ≠ 0`.
 
@@ -166,15 +168,26 @@ theorem transitionMatrix_pow [DecidableEq S] (κ : Kernel S S) [IsFiniteKernel �
   simp only [transitionMatrix_def, toMatrix_pow]
   rw [← NNReal.coe_toRealHom, Matrix.map_pow]
 
+/-- The real mass row vector of a finite invariant measure is fixed by the transition
+matrix, even when the kernel is not finite. -/
+theorem Invariant.vecMul_transitionMatrix {κ : Kernel S S} {π : Measure S}
+    [IsFiniteMeasure π] (hπ : κ.Invariant π) :
+    (fun x => π.real {x}) ᵥ* κ.transitionMatrix = fun x => π.real {x} := by
+  funext y
+  simpa only [Matrix.vecMul, dotProduct, transitionMatrix_apply] using
+    hπ.sum_measureReal_mul_measureReal y
+
 /-- A finite measure is invariant for a finite kernel exactly when its real mass row vector is
 fixed by the real transition matrix: `Σ_x π {x} · P x y = π {y}` for every `y`. -/
 theorem invariant_iff_vecMul_transitionMatrix (κ : Kernel S S) [IsFiniteKernel κ]
     (π : Measure S) [IsFiniteMeasure π] :
     κ.Invariant π ↔ (fun x => π.real {x}) ᵥ* κ.transitionMatrix = fun x => π.real {x} := by
+  refine ⟨Invariant.vecMul_transitionMatrix, ?_⟩
   rw [invariant_iff_vecMul, funext_iff, funext_iff]
-  refine forall_congr' fun y => ?_
+  intro h y
   rw [← NNReal.coe_inj, ← NNReal.coe_toRealHom, RingHom.map_vecMul]
-  simp [transitionMatrix, Function.comp_def, measureReal_def, ENNReal.coe_toNNReal_eq_toReal]
+  simpa [transitionMatrix_def, Function.comp_def, measureReal_def, ENNReal.coe_toNNReal_eq_toReal]
+    using h y
 
 end Fintype
 
@@ -239,6 +252,16 @@ theorem stationaryMatrix_mulVec (π : Measure S) [IsFiniteMeasure π] (v : S →
   funext x
   simp [Matrix.mulVec, dotProduct, integral_fintype Integrable.of_finite]
 
+/-- The stationary matrix of a finite measure annihilates exactly the functions of zero integral. -/
+@[simp↓]
+theorem stationaryMatrix_mulVec_eq_zero_iff (π : Measure S) [IsFiniteMeasure π] (v : S → ℝ) :
+    π.stationaryMatrix *ᵥ v = 0 ↔ (∫ x, v x ∂π) = 0 := by
+  rcases isEmpty_or_nonempty S with hS | hS
+  · exact iff_of_true (Subsingleton.elim _ _) integral_of_isEmpty
+  obtain ⟨x⟩ := hS
+  rw [stationaryMatrix_mulVec, funext_iff]
+  exact ⟨fun hz => hz x, fun hz _ => hz⟩
+
 omit [MeasurableSingletonClass S] in
 /-- A row vector times the stationary matrix is the mass vector of `π`, scaled by the sum of the
 row vector. -/
@@ -277,13 +300,21 @@ theorem transitionMatrix_mul_stationaryMatrix (κ : Kernel S S) [IsMarkovKernel 
     sum_transitionMatrix_apply, one_mul]
 
 /-- An invariant finite measure makes the stationary matrix absorb the transition matrix from the
-right: `Π P = Π`. -/
-theorem Invariant.stationaryMatrix_mul_transitionMatrix {κ : Kernel S S} [IsFiniteKernel κ]
+right: `Π P = Π`. The kernel need not be finite. -/
+theorem Invariant.stationaryMatrix_mul_transitionMatrix {κ : Kernel S S}
     {π : Measure S} [IsFiniteMeasure π] (hπ : κ.Invariant π) :
     π.stationaryMatrix * κ.transitionMatrix = π.stationaryMatrix := by
   ext x y
-  have h := congrFun ((κ.invariant_iff_vecMul_transitionMatrix π).mp hπ) y
-  simpa [Matrix.mul_apply, Matrix.vecMul, dotProduct] using h
+  simpa only [Matrix.mul_apply, Measure.stationaryMatrix_apply, Matrix.vecMul, dotProduct] using
+    congrFun hπ.vecMul_transitionMatrix y
+
+/-- For a finite invariant measure, multiplying `1 - P + Π` by `Π` on the left gives `Π²`. -/
+theorem Invariant.stationaryMatrix_mul_one_sub_transitionMatrix_add_stationaryMatrix [DecidableEq S]
+    {κ : Kernel S S} {π : Measure S} [IsFiniteMeasure π] (hπ : κ.Invariant π) :
+    π.stationaryMatrix * (1 - κ.transitionMatrix + π.stationaryMatrix) =
+      π.stationaryMatrix * π.stationaryMatrix := by
+  rw [mul_add, mul_sub, mul_one, hπ.stationaryMatrix_mul_transitionMatrix]
+  rw [sub_self, zero_add]
 
 /-- For a Markov kernel with an invariant probability measure `π`, the powers of `P - Π` are the
 centred powers of `P`: `(P - Π) ^ t = P ^ t - Π` for every `t ≠ 0`. -/

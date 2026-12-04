@@ -11,6 +11,7 @@ import Mathlib.Analysis.Normed.Group.Continuity
 import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 import Mathlib.Analysis.Normed.Group.Indicator
 import Mathlib.Analysis.Normed.Field.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 
 /-!
 # Lebesgue integrals of indicators
@@ -20,12 +21,22 @@ measure of `(s ∆ t) ∩ K`: the integrand is the indicator of the symmetric di
 function `∑ᵢ 1_{Aᵢ} cᵢ` over finitely many pairwise disjoint measurable sets, the lower Lebesgue
 integral of `‖∑ᵢ 1_{Aᵢ} cᵢ‖ₑ ^ r`, `r > 0`, is `∑ᵢ ‖cᵢ‖ₑ ^ r μ(Aᵢ)`.
 
+For countably many pairwise disjoint measurable sets `Qᵢ` and a function `g`, at most one of the
+pieces `1_{Qᵢ} g` is nonzero at each point. So for `0 < r` and `0 < p` the `ℓʳ` sum of the pieces
+satisfies `(∑' i, ‖1_{Qᵢ} g‖ₑ ^ r) ^ (p / r) = 1_{⋃ i, Qᵢ} ‖g‖ₑ ^ p`, and its lower Lebesgue
+integral is the integral of `‖g‖ₑ ^ p` over `⋃ i, Qᵢ`.
+
 ## Main statements
 
+* `TauCeti.setLIntegral_mul_enorm_indicator_sub_indicator`: a weighted integral of the distance
+  between real indicators equals the integral of the weight on their symmetric difference.
 * `MeasureTheory.Measure.setLIntegral_enorm_indicator_one_sub_le`: on `K`, the `L¹` distance
   between the indicators of `s` and `t` is at most the measure of `(s ∆ t) ∩ K`.
 * `MeasureTheory.lintegral_enorm_rpow_sum_indicator_const`: the integral of the `r`-th power of
   the norm of a step function over pairwise disjoint sets.
+* `TauCeti.eNorm_indicator_rpow`: `‖1_s g‖ₑ ^ r = 1_s ‖g‖ₑ ^ r` for `0 < r`.
+* `TauCeti.rpow_tsum_eNorm_indicator_rpow`, `TauCeti.lintegral_rpow_tsum_eNorm_indicator_rpow`:
+  the `ℓʳ` sum of the pieces of a function on pairwise disjoint sets, pointwise and integrated.
 -/
 
 public section
@@ -76,3 +87,59 @@ theorem lintegral_enorm_rpow_sum_indicator_const {α ι E : Type*} [MeasurableSp
   exact Finset.sum_congr rfl fun i hi ↦ lintegral_indicator_const (hA i hi) _
 
 end MeasureTheory
+
+namespace TauCeti
+
+open Function MeasureTheory Set
+open scoped ENNReal symmDiff
+
+/-- The weighted distance between two real indicators integrates to the weight on their
+symmetric difference, restricted to the integration domain. -/
+theorem setLIntegral_mul_enorm_indicator_sub_indicator {X : Type*} [MeasurableSpace X]
+    {μ : Measure X} {W A B : Set X} (hA : MeasurableSet A) (hB : MeasurableSet B) (g : X → ℝ≥0∞) :
+    (∫⁻ x in W, g x * ‖B.indicator (1 : X → ℝ) x - A.indicator (1 : X → ℝ) x‖ₑ ∂μ) =
+      ∫⁻ x in W ∩ (A ∆ B), g x ∂μ := by
+  simp_rw [← Set.apply_indicator_symmDiff eNorm_neg, eNorm_indicator_eq_indicator_eNorm,
+    Pi.one_apply, eNorm_one, symmDiff_comm B A, ← Set.indicator_mul_right]
+  simp only [mul_one]
+  rw [setLIntegral_indicator (hA.symmDiff hB), inter_comm]
+
+section Pieces
+
+variable {α ι F : Type*} [TopologicalSpace F] [ESeminormedAddMonoid F]
+
+/-- For `0 < r`, the `r`-th power of `‖1_s g‖ₑ` is the indicator of `s` applied to `‖g‖ₑ ^ r`. -/
+theorem eNorm_indicator_rpow (s : Set α) (g : α → F) {r : ℝ} (hr : 0 < r) (x : α) :
+    ‖s.indicator g x‖ₑ ^ r = s.indicator (fun y => ‖g y‖ₑ ^ r) x := by
+  by_cases hx : x ∈ s <;> simp [hx, ENNReal.zero_rpow_of_pos hr]
+
+/-- For pairwise disjoint sets `Qᵢ`, at most one of the pieces `1_{Qᵢ} g` is nonzero at each point,
+so their `ℓʳ` sum is the `r`-th power of `‖1_{⋃ i, Qᵢ} g‖ₑ`. -/
+theorem tsum_eNorm_indicator_rpow {Q : ι → Set α} (hQ : Pairwise (Disjoint on Q)) (g : α → F)
+    {r : ℝ} (hr : 0 < r) (x : α) :
+    ∑' i, ‖(Q i).indicator g x‖ₑ ^ r = ‖(⋃ i, Q i).indicator g x‖ₑ ^ r := by
+  simp_rw [eNorm_indicator_rpow _ g hr, indicator_iUnion_of_pairwise_disjoint Q hQ]
+
+/-- For pairwise disjoint sets `Qᵢ`, `0 < r` and `0 < p`, the `Lᵖ(ℓʳ)` integrand
+`(∑' i, ‖1_{Qᵢ} g‖ₑ ^ r) ^ (p / r)` of the pieces of `g` is the indicator of `⋃ i, Qᵢ` applied
+to `‖g‖ₑ ^ p`. -/
+theorem rpow_tsum_eNorm_indicator_rpow {Q : ι → Set α} (hQ : Pairwise (Disjoint on Q))
+    (g : α → F) {r p : ℝ} (hr : 0 < r) (hp : 0 < p) (x : α) :
+    (∑' i, ‖(Q i).indicator g x‖ₑ ^ r) ^ (p / r) =
+      (⋃ i, Q i).indicator (fun y => ‖g y‖ₑ ^ p) x := by
+  rw [tsum_eNorm_indicator_rpow hQ g hr, ENNReal.rpow_rpow_div_cancel _ p hr.ne',
+    eNorm_indicator_rpow _ g hp]
+
+/-- For countably many pairwise disjoint measurable sets `Qᵢ`, `0 < r` and `0 < p`, the integral
+of the `Lᵖ(ℓʳ)` integrand of the pieces `1_{Qᵢ} g` of `g` is the integral of `‖g‖ₑ ^ p` over
+`⋃ i, Qᵢ`. -/
+theorem lintegral_rpow_tsum_eNorm_indicator_rpow [MeasurableSpace α] (μ : Measure α) [Countable ι]
+    {Q : ι → Set α} (hQ : Pairwise (Disjoint on Q)) (hQm : ∀ i, MeasurableSet (Q i)) (g : α → F)
+    {r p : ℝ} (hr : 0 < r) (hp : 0 < p) :
+    ∫⁻ x, (∑' i, ‖(Q i).indicator g x‖ₑ ^ r) ^ (p / r) ∂μ = ∫⁻ x in ⋃ i, Q i, ‖g x‖ₑ ^ p ∂μ := by
+  simp_rw [rpow_tsum_eNorm_indicator_rpow hQ g hr hp]
+  exact lintegral_indicator (MeasurableSet.iUnion hQm) _
+
+end Pieces
+
+end TauCeti
