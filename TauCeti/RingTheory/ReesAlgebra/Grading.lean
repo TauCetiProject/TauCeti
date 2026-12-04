@@ -318,14 +318,19 @@ theorem adjoin_range_monomialDegreeOne_eq_top {ι : Type*} {s : ι → R}
   have hA : A = reesAlgebra I := by
     dsimp [A]
     rw [Ideal.submodule_span_eq, hs, reesAlgebra_eq_coeffSubalgebra]
-  have hgen := congrArg (Subalgebra.map A.val)
-    (TauCeti.coeffSubalgebra.adjoin_monomial_one_eq_top (R := R) (Set.range s))
-  rw [AlgHom.map_adjoin, Algebra.map_top, Subalgebra.range_val, ← Set.range_comp] at hgen
-  simp only [Function.comp_def, Subalgebra.coe_val, TauCeti.coeffSubalgebra.coe_monomial] at hgen
-  rw [Set.range_comp', Subtype.range_coe, ← Set.range_comp'] at hgen
-  apply Subalgebra.map_injective (f := (reesAlgebra I).val) Subtype.val_injective
-  rw [AlgHom.map_adjoin, Algebra.map_top, Subalgebra.range_val, ← Set.range_comp]
-  simp only [Function.comp_def, Subalgebra.coe_val, coe_monomialDegreeOne]
-  exact hgen.trans hA
+  let e := Subalgebra.equivOfEq _ _ hA
+  let g (b : Set.range s) : A := TauCeti.coeffSubalgebra.monomial _ 1 b
+    (by rw [pow_one]; exact Submodule.subset_span b.property)
+  have hgen : Algebra.adjoin R (Set.range g) = ⊤ :=
+    TauCeti.coeffSubalgebra.adjoin_monomial_one_eq_top (Set.range s)
+  have hrange : e.toAlgHom '' Set.range g = Set.range (fun i ↦
+      monomialDegreeOne (hs ▸ Ideal.subset_span ⟨i, rfl⟩ : s i ∈ I)) := by
+    rw [← Set.range_comp, ← (Set.rangeFactorization_surjective (f := s)).range_comp]
+    congr 1
+    funext i
+    apply Subtype.ext
+    simp [e, g, Function.comp_def, coe_monomialDegreeOne]
+  rw [← hrange, ← AlgHom.map_adjoin, hgen, Algebra.map_top, AlgHom.range_eq_top]
+  exact e.surjective
 
 end reesAlgebra
