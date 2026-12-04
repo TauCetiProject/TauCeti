@@ -38,7 +38,8 @@ a finite `p`-group (`TauCeti.MonoidAlgebra.ker_mapDomainRingHom_comp_mapRingHom_
 ## Main results
 
 * `TauCeti.completedGroupAlgebra.mapRingHom_comp_proj_surjective`: the reduction
-  `q : R[[Γ]] → k[Γ ⧸ U]` is surjective.
+  `q : R[[Γ]] → k[Γ ⧸ U]` is surjective, and so is `R[[Γ]] → S[Γ ⧸ U]` for any surjection of
+  coefficient rings `R → S`.
 * `TauCeti.completedGroupAlgebra.ker_mapRingHom_comp_proj_le_jacobson`: the kernel of
   `q : R[[Γ]] → k[Γ ⧸ U]` lies in the Jacobson radical of `R[[Γ]]`.
 * `TauCeti.completedGroupAlgebra.jacobson_eq_comap_mapRingHom_comp_proj`: the Jacobson radical of
@@ -59,20 +60,20 @@ public section
 
 namespace TauCeti.completedGroupAlgebra
 
-variable {R k : Type*} [CommRing R] [Field k] {p : ℕ} [Fact p.Prime] [CharP k p]
-  {Γ : Type*} [Group Γ] [TopologicalSpace Γ] {φ : R →+* k}
+variable {R : Type*} [CommRing R] {Γ : Type*} [Group Γ] [TopologicalSpace Γ]
 
-/-- **The reduction to a finite level is surjective.** For a surjection `φ : R →+* k`, reducing
-the coefficients of `R[[Γ]]` along `φ` and projecting to the level of an open normal subgroup `U`
-gives a surjective ring homomorphism `R[[Γ]] → k[Γ ⧸ U]`. -/
-theorem mapRingHom_comp_proj_surjective (hφ : Function.Surjective φ)
-    (U : OpenNormalSubgroup Γ) :
+/-- **The reduction to a finite level is surjective.** For a surjection `φ : R →+* S` of
+coefficient rings, reducing the coefficients of `R[[Γ]]` along `φ` and projecting to the level of
+an open normal subgroup `U` gives a surjective ring homomorphism `R[[Γ]] → S[Γ ⧸ U]`. -/
+theorem mapRingHom_comp_proj_surjective {S : Type*} [Semiring S] {φ : R →+* S}
+    (hφ : Function.Surjective φ) (U : OpenNormalSubgroup Γ) :
     Function.Surjective
       ((MonoidAlgebra.mapRingHom (Γ ⧸ U.toSubgroup) φ).comp (proj R Γ U).toRingHom) := by
   simpa [MonoidAlgebra.coe_mapRingHom] using
     (MonoidAlgebra.map_surjective φ.toAddMonoidHom hφ).comp (proj_surjective R Γ U)
 
-variable [∀ U : OpenNormalSubgroup Γ, Finite (Γ ⧸ U.toSubgroup)]
+variable {k : Type*} [Field k] {p : ℕ} [Fact p.Prime] [CharP k p] {φ : R →+* k}
+  [∀ U : OpenNormalSubgroup Γ, Finite (Γ ⧸ U.toSubgroup)]
 
 /-- **The kernel of reduction to a finite pro-`p` level is radical.** Let `φ : R →+* k` be a
 surjection onto a field of characteristic `p` whose kernel lies in the Jacobson radical of `R`, and
