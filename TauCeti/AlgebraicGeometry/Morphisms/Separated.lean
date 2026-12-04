@@ -77,6 +77,9 @@ pointwise with members of a finite group on a dense set of rational points.
 * `AlgebraicGeometry.ext_of_dense_iUnion_range_of_isSeparated`: morphisms from a reduced scheme
   agreeing over a separated morphism are equal if they agree on a family of morphisms with dense
   images.
+* `AlgebraicGeometry.ext_of_isSeparated_of_jointly_injective`: morphisms from an affine scheme
+  `Spec R` (not necessarily reduced) agreeing over a separated morphism are equal if they agree
+  after a jointly injective family of ring homomorphisms.
 * `AlgebraicGeometry.exists_mem_eq_of_dense_iUnion_range_of_isSeparated` and its variant `'` over
   a base scheme: rigidity under a finite set of morphisms from a reduced irreducible scheme.
 
@@ -241,6 +244,29 @@ theorem ext_of_dense_iUnion_range_of_isSeparated [IsReduced X] {f g : X ⟶ Y} (
   refine ⟨hγ.mono ?_⟩
   rintro _ ⟨_, ⟨i, rfl⟩, t, rfl⟩
   exact ⟨equalizer.lift (γ i) (hfg i) t, by rw [← Scheme.Hom.comp_apply, equalizer.lift_ι]⟩
+
+/-- Morphisms `u, v : Spec R ⟶ X` agreeing over a separated `f : X ⟶ Y` are equal if they agree
+after a jointly injective family of ring homomorphisms `g i : R ⟶ S i`. -/
+theorem ext_of_isSeparated_of_jointly_injective (f : X ⟶ Y) [IsSeparated f]
+    {R : CommRingCat.{u}} {u v : Spec R ⟶ X} (h : u ≫ f = v ≫ f) {ι : Type*}
+    {S : ι → CommRingCat.{u}} (g : ∀ i, R ⟶ S i) (hg : ∀ r : R, (∀ i, g i r = 0) → r = 0)
+    (huv : ∀ i, Spec.map (g i) ≫ u = Spec.map (g i) ≫ v) : u = v := by
+  obtain ⟨I, e, he⟩ := IsClosedImmersion.Spec_iff.mp (isClosedImmersion_equalizer_ι f h)
+  have hI : I = ⊥ := by
+    refine le_bot_iff.mp fun r hr ↦ hg r fun i ↦ ?_
+    let k := equalizer.lift (Spec.map (g i)) (huv i) ≫ e.hom
+    have hk : k ≫ Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I)) = Spec.map (g i) := by
+      rw [Category.assoc, ← he, equalizer.lift_ι]
+    have hpre : CommRingCat.ofHom (Ideal.Quotient.mk I) ≫ Spec.preimage k = g i :=
+      Spec.map_injective (by rw [Spec.map_comp, Spec.map_preimage, hk])
+    simpa [Ideal.Quotient.eq_zero_iff_mem.mpr hr] using (congrArg (fun φ : R ⟶ S i ↦ φ r) hpre).symm
+  subst hI
+  have hmk : CommRingCat.ofHom (Ideal.Quotient.mk (⊥ : Ideal R)) =
+      (RingEquiv.quotientBot R).toCommRingCatIso.inv := by
+    ext r
+    simp [RingEquiv.quotientBot_symm_mk]
+  have : IsIso (equalizer.ι u v) := by rw [he, hmk]; infer_instance
+  rw [← cancel_epi (equalizer.ι u v), equalizer.condition]
 
 /-- **Rigidity under a finite set of morphisms.** Let `X` be reduced and irreducible, `W` a finite
 set of morphisms `X ⟶ Y` agreeing with `f` over some separated `s : Y ⟶ Z`, and `γ i : T i ⟶ X` a

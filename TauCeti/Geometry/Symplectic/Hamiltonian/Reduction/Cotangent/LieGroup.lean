@@ -76,6 +76,9 @@ The proof computes in the left trivialization.
   orbit map into `𝔤*`, it sends the orbit of `z` to the left-trivialized value of `z`.
 * `TauCeti.CotangentBundle.mpullback_reducedSpaceCoadjointOrbitDiffeomorph_neg_coadjointOrbitForm`:
   it pulls `-ω_c` back to the reduced symplectic form.
+* `TauCeti.CotangentBundle.subsingleton_orbitRel_quotient_levelSubMulAction_iff`: the reduced
+  space at `c` is a point exactly when `c` is coadjoint-fixed; in particular `T*G //₀ G` is a
+  point.
 
 ## References
 
@@ -429,5 +432,59 @@ theorem orbitMap_reducedSpaceCoadjointOrbitDiffeomorph_mk (z : h.levelSubMulActi
     (coadjointRepresentation_proj_inv_momentMap _)
 
 end ReducedSpace
+
+/-! ### The reduced spaces that are points -/
+
+section Point
+
+variable {h : (symplecticForm I G).IsEquivariantMomentMap (momentMap I G)}
+
+/-- Every reduced space `T*G //_c G = μ⁻¹(c) / G_c` of the cotangent lift of left multiplication
+is nonempty: the level `μ⁻¹(c)` meets the fibre over every point of `G`. -/
+instance : Nonempty (MulAction.orbitRel.Quotient
+    ((Lie.coadjointRepresentation ℝ I G).stabilizer c) (h.levelSubMulAction c)) :=
+  let ⟨z, hz, _⟩ := exists_momentMap_eq_and_proj_eq c (1 : G)
+  ⟨Quotient.mk _ ⟨z, h.mem_levelSubMulAction.2 hz⟩⟩
+
+/-- **The reduced spaces of `T*G` that are points.** For the cotangent lift of left multiplication,
+the reduced space `T*G //_c G = μ⁻¹(c) / G_c` has at most one point exactly when `c` is fixed by
+the coadjoint action, `G_c = G`. Since the reduced space is nonempty, it is then a single point;
+otherwise it is the coadjoint orbit `G ⧸ G_c` of `c`, which has more than one point
+(`TauCeti.CotangentBundle.reducedSpaceCoadjointOrbitDiffeomorph`). -/
+theorem subsingleton_orbitRel_quotient_levelSubMulAction_iff :
+    Subsingleton (MulAction.orbitRel.Quotient ((Lie.coadjointRepresentation ℝ I G).stabilizer c)
+        (h.levelSubMulAction c)) ↔
+      (Lie.coadjointRepresentation ℝ I G).stabilizer c = ⊤ := by
+  refine ⟨fun hs ↦ eq_top_iff.2 fun g _ ↦ ?_, fun hc ↦ ⟨fun w w' ↦ ?_⟩⟩
+  · -- An element of `G` carrying a covector of `μ⁻¹(c)` over `g⁻¹` to one over `1` is `g`, and it
+    -- lies in `G_c` since it preserves the level.
+    obtain ⟨z, hz, hz₁⟩ := exists_momentMap_eq_and_proj_eq c (1 : G)
+    obtain ⟨z', hz', hz'g⟩ := exists_momentMap_eq_and_proj_eq c g⁻¹
+    obtain ⟨k, hk⟩ := (h.quotientMk_eq_quotientMk_iff_levelSubMulAction
+      ⟨z, h.mem_levelSubMulAction.2 hz⟩ ⟨z', h.mem_levelSubMulAction.2 hz'⟩).1 (hs.elim _ _)
+    have hkg : k = g := by
+      have hπ := congrArg Bundle.TotalSpace.proj hk
+      rwa [proj_smul, smul_eq_mul, hz'g, hz₁, mul_inv_eq_one] at hπ
+    rw [← hkg]
+    exact h.mem_stabilizer_coadjointRepresentation_of_apply_eq hz' (hk ▸ hz)
+  · -- Two covectors with moment map `c` over `x` and `x'` are related by `x x'⁻¹ ∈ G_c = G`.
+    obtain ⟨z, rfl⟩ := Quotient.mk_surjective w
+    obtain ⟨z', rfl⟩ := Quotient.mk_surjective w'
+    refine (h.quotientMk_eq_quotientMk_iff_levelSubMulAction z z').2
+      ⟨(z : CotangentBundle I G).proj * (z' : CotangentBundle I G).proj⁻¹,
+        eq_of_proj_eq_of_momentMap_eq ?_ ?_⟩
+    · rw [proj_smul, smul_eq_mul, inv_mul_cancel_right]
+    · rw [momentMap_smul, h.mem_levelSubMulAction.1 z'.property,
+        h.mem_levelSubMulAction.1 z.property]
+      exact Representation.mem_stabilizer.1 (eq_top_iff.1 hc (Subgroup.mem_top _))
+
+/-- **`T*G //₀ G` is a point.** For the cotangent lift of left multiplication of `G` on `T*G`, the
+reduced space `μ⁻¹(0) / G` at zero has at most one point; it is nonempty, as every reduced space
+of `T*G` is, so it is a single point: the level `μ⁻¹(0)` is a single `G`-orbit. -/
+instance : Subsingleton (MulAction.orbitRel.Quotient
+    ((Lie.coadjointRepresentation ℝ I G).stabilizer 0) (h.levelSubMulAction 0)) :=
+  subsingleton_orbitRel_quotient_levelSubMulAction_iff.2 (Representation.stabilizer_zero _)
+
+end Point
 
 end TauCeti.CotangentBundle

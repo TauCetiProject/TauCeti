@@ -126,6 +126,13 @@ lemma isEquivalence_iff_of_edge_eq {y₀ y₁ : X _⦋0⦌} {e : Edge x₀ x₁}
   ⟨fun he ↦ (he.invStruct.ofEq h).isEquivalence,
     fun he ↦ (he.invStruct.ofEq h.symm).isEquivalence⟩
 
+/-- Reconstructing an edge from its underlying `1`-simplex does not change whether it is an
+equivalence. -/
+@[simp]
+lemma isEquivalence_mk'_edge_iff (e : Edge x₀ x₁) :
+    (mk' e.edge).IsEquivalence ↔ e.IsEquivalence :=
+  isEquivalence_iff_of_edge_eq (mk'_edge e.edge)
+
 /-- Transporting an edge along equalities of its endpoints does not change whether it is an
 equivalence. -/
 @[simp]
@@ -355,6 +362,11 @@ lemma range_le_core_iff (f : Y ⟶ X) :
     Subcomplex.range f ≤ X.core ↔ ∀ y : Y _⦋1⦌, (mk' (f.app _ y)).IsEquivalence := by
   rw [le_core_iff]
   exact ⟨fun h y ↦ h _ ⟨y, rfl⟩, by rintro h _ ⟨y, rfl⟩; exact h y⟩
+
+/-- A map out of `Δ[1]` factors through the core exactly when its edge is an equivalence. -/
+lemma range_le_core_iff_isEquivalence_yonedaEquiv (f : Δ[1] ⟶ X) :
+    Subcomplex.range f ≤ X.core ↔ (mk' (yonedaEquiv f)).IsEquivalence := by
+  rw [Subcomplex.range_eq_ofSimplex, Subcomplex.ofSimplex_le_iff, ← edge_mem_core_iff, mk'_edge]
 
 /-- Maps of simplicial sets send cores into cores. -/
 lemma image_core_le (f : X ⟶ Y) : X.core.image f ≤ Y.core := by
