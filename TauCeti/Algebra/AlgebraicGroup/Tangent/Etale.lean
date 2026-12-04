@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
 public import TauCeti.Algebra.AlgebraicGroup.Connected.ComponentGroup.TrivialIdentity
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Cotangent
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
+public import Mathlib.RingTheory.TotallySplit
 import Mathlib.Algebra.Field.ULift
 import Mathlib.RingTheory.Artinian.Module
 import Mathlib.RingTheory.Ideal.Pure
@@ -145,5 +146,19 @@ theorem algebraEtale_iff_finite_and_isReduced (k H : Type*) [Field k] [CommRing 
   exact algebraEtale_of_finite_of_isReduced k H
 
 end HopfAlgebra
+
+/-- After extension to a separably closed field, the coordinate algebra of any finite
+reduced closed subgroup is a finite product of copies of that field. -/
+theorem CommHopfAlgCat.isFiniteSplit_quotient_baseChangeHopfIdeal
+    {k : Type*} [Field k] (S : Type*) [Field S] [IsSepClosed S] [Algebra k S]
+    {H : _root_.CommHopfAlgCat k} (I : HopfIdeal k H)
+    [Module.Finite k (_root_.CommHopfAlgCat.quotient H I)]
+    [IsReduced (_root_.CommHopfAlgCat.quotient H I)] :
+    Algebra.IsFiniteSplit S (_root_.CommHopfAlgCat.quotient (baseChange (K := S) H)
+      (baseChangeHopfIdeal (K := S) I)) := by
+  let Q := _root_.CommHopfAlgCat.quotient H I
+  have := HopfAlgebra.algebraEtale_of_finite_of_isReduced k Q
+  let e := _root_.CommHopfAlgCat.ofIso (quotientBaseChangeIso (K := S) I)
+  exact Algebra.IsFiniteSplit.of_algEquiv e.symm.toAlgEquiv
 
 end TauCeti

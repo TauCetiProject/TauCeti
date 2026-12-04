@@ -94,13 +94,13 @@ theorem geometricallyConnectedCommHopfAlgProperty.of_connectedSpace (k : Type u)
   rw [geometricallyConnectedCommHopfAlg_iff_geometricallyConnected_hopfSpec,
     morphismProperty_hopfSpec_obj_X_hom_iff (P := @GeometricallyConnected) k H]
   let ε := Bialgebra.counitAlgHom k H
-  let s := Spec.map (CommRingCat.ofHom ε.toRingHom)
-  have hc : s ≫ Spec.map (CommRingCat.ofHom (algebraMap k H)) = 𝟙 _ := by
-    rw [show s = Spec.map (CommRingCat.ofHom ε.toRingHom) from rfl, ← Spec.map_comp]
-    convert Spec.map_id (CommRingCat.of k) using 1
-    congr 1
+  have he : CommRingCat.ofHom (algebraMap k H) ≫ CommRingCat.ofHom ε.toRingHom =
+      𝟙 (CommRingCat.of k) := by
     ext x
     exact ε.commutes x
+  have hc : Spec.map (CommRingCat.ofHom ε.toRingHom) ≫
+      Spec.map (CommRingCat.ofHom (algebraMap k H)) = 𝟙 _ := by
+    rw [← Spec.map_comp, he, Spec.map_id]
   let _ : ConnectedSpace (Spec (CommRingCat.of H)) :=
     inferInstanceAs (ConnectedSpace (PrimeSpectrum H))
   exact geometricallyConnected_of_section hc

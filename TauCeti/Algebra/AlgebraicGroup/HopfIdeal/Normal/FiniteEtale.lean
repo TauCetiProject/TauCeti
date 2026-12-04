@@ -7,12 +7,10 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Connected.CommHopfAlgCat
-public import Mathlib.RingTheory.Nilpotent.GeometricallyReduced
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.Connected
 import TauCeti.Algebra.AlgebraicGroup.Center.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Etale
-import TauCeti.RingTheory.Smooth.GeometricallyReduced
 import TauCeti.RingTheory.TensorProduct.Maps
 import TauCeti.RingTheory.FiniteType.Tensor.PointSeparation
 import TauCeti.RingTheory.Idempotents.Connected.Pi
@@ -97,7 +95,8 @@ private theorem conjugate_generic_eq (hI : I.IsNormal) (t : WithConv (H →ₐ[k
 
 /-- A finite reduced normal subgroup of a connected affine group over an algebraically closed
 field is central as a subgroup scheme. -/
-theorem IsNormal.isCentral_of_finite_of_isReduced (hI : I.IsNormal) : I.IsCentral := by
+theorem IsNormal.isCentral_of_finite_of_isReduced_of_isAlgClosed (hI : I.IsNormal) :
+    I.IsCentral := by
   rw [isCentral_iff_conjugation_sub_mem]
   intro x
   rw [← Ideal.ker_tensorProduct_map_quotient_id I.toIdeal, RingHom.mem_ker, map_sub, sub_eq_zero]
@@ -136,43 +135,31 @@ section Field
 
 variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{v} k} {I : HopfIdeal k H}
 
-/-- A finite geometrically reduced normal subgroup of a geometrically connected affine group
-is central over any field. -/
-theorem IsNormal.isCentral_of_finite_of_isGeometricallyReduced (hI : I.IsNormal)
+/-- A finite reduced normal subgroup of a geometrically connected affine group is central
+over any field. -/
+theorem IsNormal.isCentral_of_finite_of_isReduced (hI : I.IsNormal)
     (hH : geometricallyConnectedCommHopfAlgProperty k H)
-    [Module.Finite k (CommHopfAlgCat.quotient H I)]
-    [Algebra.IsGeometricallyReduced k (CommHopfAlgCat.quotient H I)] : I.IsCentral := by
+    [Module.Finite k (CommHopfAlgCat.quotient H I)] [IsReduced (CommHopfAlgCat.quotient H I)] :
+    I.IsCentral := by
   let K := AlgebraicClosure k
   let H' := CommHopfAlgCat.baseChange (K := K) H
   let I' := CommHopfAlgCat.baseChangeHopfIdeal (K := K) I
   let Q' := CommHopfAlgCat.quotient H' I'
-  let e := CommHopfAlgCat.quotientBaseChangeIso (K := K) I
+  have : Algebra.IsFiniteSplit K Q' := CommHopfAlgCat.isFiniteSplit_quotient_baseChangeHopfIdeal K I
+  have : IsReduced Q' := Algebra.FormallyUnramified.isReduced_of_field K Q'
   let _ : ConnectedSpace (PrimeSpectrum H') := hH.connectedSpace_algebraicClosureBaseChange
-  let _ : Module.Finite K Q' :=
-    Module.Finite.equiv (_root_.CommHopfAlgCat.ofIso e).symm.toLinearEquiv
-  let _ : IsReduced Q' := isReduced_of_injective e.hom.hom
-    (ConcreteCategory.bijective_of_isIso e.hom).1
-  have hcentral : I'.IsCentral :=
-    (CommHopfAlgCat.isNormal_baseChangeHopfIdeal hI).isCentral_of_finite_of_isReduced
-  exact (CommHopfAlgCat.isCentral_baseChangeHopfIdeal_iff (K := K) I).mp hcentral
-
-/-- A finite reduced normal subgroup of a geometrically connected affine group is central
-over any field. -/
-theorem IsNormal.isCentral_of_finite_of_reduced (hI : I.IsNormal)
-    (hH : geometricallyConnectedCommHopfAlgProperty k H)
-    [Module.Finite k (CommHopfAlgCat.quotient H I)] [IsReduced (CommHopfAlgCat.quotient H I)] :
-    I.IsCentral := by
-  have := HopfAlgebra.algebraEtale_of_finite_of_isReduced k (CommHopfAlgCat.quotient H I)
-  exact hI.isCentral_of_finite_of_isGeometricallyReduced hH
+  apply (CommHopfAlgCat.isCentral_baseChangeHopfIdeal_iff (K := K) I).mp
+  exact IsNormal.isCentral_of_finite_of_isReduced_of_isAlgClosed
+    (CommHopfAlgCat.isNormal_baseChangeHopfIdeal hI)
 
 /-- Over any field, a finite reduced normal subgroup of an affine group with connected
 spectrum is central. -/
-theorem IsNormal.isCentral_of_finite_of_reduced_of_connectedSpace
+theorem IsNormal.isCentral_of_finite_of_isReduced_of_connectedSpace
     {G : _root_.CommHopfAlgCat.{u} k} {J : HopfIdeal k G} (hJ : J.IsNormal)
     [ConnectedSpace (PrimeSpectrum G)]
     [Module.Finite k (CommHopfAlgCat.quotient G J)] [IsReduced (CommHopfAlgCat.quotient G J)] :
     J.IsCentral :=
-  hJ.isCentral_of_finite_of_reduced
+  hJ.isCentral_of_finite_of_isReduced
     (geometricallyConnectedCommHopfAlgProperty.of_connectedSpace k G)
 
 end Field

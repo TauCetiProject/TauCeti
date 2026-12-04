@@ -79,7 +79,10 @@ theorem isCentral_kernelHopfIdeal_sl2CoordinateMap (t : IsSl2Triple h e f) :
     (CommHopfAlgCat.kernelHopfIdeal t.sl2CoordinateMap).IsCentral := by
   let _ := t.moduleFinite_quotient_kernelHopfIdeal_sl2CoordinateMap
   let _ := t.algebraEtale_quotient_kernelHopfIdeal_sl2CoordinateMap
-  exact HopfIdeal.IsNormal.isCentral_of_finite_of_isGeometricallyReduced
+  have := Algebra.FormallyUnramified.isReduced_of_field k
+    (SpecialLinear.coordinateHopfAlgebra k 2 ⧸
+      (CommHopfAlgCat.kernelHopfIdeal t.sl2CoordinateMap).toIdeal)
+  exact HopfIdeal.IsNormal.isCentral_of_finite_of_isReduced
     (CommHopfAlgCat.isNormal_kernelHopfIdeal t.sl2CoordinateMap)
     (SpecialLinear.geometricallyConnectedCommHopfAlgProperty_coordinateHopfAlgebra k 2)
 

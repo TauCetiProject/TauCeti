@@ -16,7 +16,6 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Preimage
 import TauCeti.Algebra.AlgebraicGroup.Isogeny.Etale
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Etale
 import TauCeti.RingTheory.Idempotents.Connected.ScalarExtension
-import TauCeti.RingTheory.Smooth.GeometricallyReduced
 import Mathlib.RingTheory.Unramified.Field
 
 /-!
@@ -64,10 +63,9 @@ theorem isCentral_map_centerDefiningIdeal_of_finiteSplit_kernel [IsAlgClosed k] 
   let p := (x * u) * (u * x)⁻¹
   let V := CommAlgCat.of k (A ⊗[k] K)
   have hcomm : Commute (BialgHom.mapDomain f.hom x) (BialgHom.mapDomain f.hom u) := by
-    have he := DFunLike.congr_fun (BialgHom.mapValue_mapDomain f.hom j) t
-    simp only [MonoidHom.comp_apply] at he
-    rw [show BialgHom.mapDomain f.hom x = AlgHom.mapValue j (BialgHom.mapDomain f.hom t)
-      from he]
+    have he : BialgHom.mapDomain f.hom x = AlgHom.mapValue j (BialgHom.mapDomain f.hom t) :=
+      DFunLike.congr_fun (BialgHom.mapValue_mapDomain f.hom j) t
+    rw [he]
     exact (HopfAlgebra.isCentralPoint_def _).mp hc j _
   have hp : p ∈ quotientPointsSubgroup K (kernelHopfIdeal f) V := by
     apply (mapPointsFunctor_app_eq_one_iff f V p).mp
@@ -87,10 +85,9 @@ theorem isCentral_map_centerDefiningIdeal_of_finiteSplit_kernel [IsAlgClosed k] 
   have hep : AlgHom.mapValue e p = 1 := by
     simp only [p, map_mul, map_inv, heu, mul_one, one_mul, mul_inv_cancel]
   -- Specialization at the identity agrees with the identity map on the coefficient ring.
-  have hrel := q.comp_eq_of_finiteSplit_of_comp_includeLeft_eq
-    (AlgHom.id k _) (j.comp e) (by
-      change (AlgHom.id k _).comp j = (j.comp e).comp j
-      rw [AlgHom.id_comp, AlgHom.comp_assoc, hej, AlgHom.comp_id])
+  have hj : (AlgHom.id k _).comp j = (j.comp e).comp j := by
+    rw [AlgHom.id_comp, AlgHom.comp_assoc, hej, AlgHom.comp_id]
+  have hrel := q.comp_eq_of_finiteSplit_of_comp_includeLeft_eq (AlgHom.id k _) (j.comp e) hj
   have hpone : p = 1 := by
     apply ofConv_injective
     ext z
@@ -103,7 +100,7 @@ theorem isCentral_map_centerDefiningIdeal_of_finiteSplit_kernel [IsAlgClosed k] 
 
 /-- An isogeny from a geometrically connected group with reduced kernel pulls the target
 center back to the full source center, over any field. -/
-theorem IsIsogeny.map_centerDefiningIdeal_eq_of_reduced_kernel {f : H ⟶ K} (hf : IsIsogeny f)
+theorem IsIsogeny.map_centerDefiningIdeal_eq_of_isReduced_kernel {f : H ⟶ K} (hf : IsIsogeny f)
     (hK : geometricallyConnectedCommHopfAlgProperty k K)
     [IsReduced (K ⧸ (kernelHopfIdeal f).toIdeal)] :
     (centerDefiningIdeal H).map f.hom = centerDefiningIdeal K := by
@@ -114,33 +111,24 @@ theorem IsIsogeny.map_centerDefiningIdeal_eq_of_reduced_kernel {f : H ⟶ K} (hf
   apply (isCentral_baseChangeHopfIdeal_iff (K := S) _).mp
   rw [baseChangeHopfIdeal_map, baseChangeHopfIdeal_centerDefiningIdeal]
   have := moduleFinite_quotient_kernelHopfIdeal hf.finite
-  have := HopfAlgebra.algebraEtale_of_finite_of_isReduced k
-    (_root_.CommHopfAlgCat.quotient K (kernelHopfIdeal f))
-  let J := baseChangeHopfIdeal (K := S) (kernelHopfIdeal f)
-  let Q := _root_.CommHopfAlgCat.quotient (baseChange (K := S) K) J
-  let e := quotientBaseChangeIso (K := S) (kernelHopfIdeal f)
   let _ : ConnectedSpace (PrimeSpectrum (baseChange (K := S) K)) :=
     hK.connectedSpace_algebraicClosureBaseChange
-  let _ : Module.Finite S Q :=
-    Module.Finite.equiv (_root_.CommHopfAlgCat.ofIso e).symm.toLinearEquiv
-  let _ : IsReduced Q :=
-    isReduced_of_injective e.hom.hom (ConcreteCategory.bijective_of_isIso e.hom).1
-  have := HopfAlgebra.algebraEtale_of_finite_of_isReduced S Q
   have : Algebra.IsFiniteSplit S ((baseChange (K := S) K) ⧸
       (kernelHopfIdeal (baseChangeMap (K := S) f)).toIdeal) := by
     rw [← baseChangeHopfIdeal_kernelHopfIdeal]
-    exact inferInstanceAs (Algebra.IsFiniteSplit S Q)
+    -- The coordinate ring of the Hopf quotient is the quotient by its underlying ideal.
+    exact isFiniteSplit_quotient_baseChangeHopfIdeal S (kernelHopfIdeal f)
   exact isCentral_map_centerDefiningIdeal_of_finiteSplit_kernel _
 
 /-- An isogeny with reduced kernel equal to the center of its geometrically connected
 source has centerless target. -/
-theorem IsIsogeny.centerDefiningIdeal_eq_augmentation_of_reduced_kernel_eq_center
+theorem IsIsogeny.centerDefiningIdeal_eq_augmentation_of_isReduced_kernel_eq_center
     {f : H ⟶ K} (hf : IsIsogeny f) (hK : geometricallyConnectedCommHopfAlgProperty k K)
     [IsReduced (K ⧸ (kernelHopfIdeal f).toIdeal)]
     (hker : kernelHopfIdeal f = centerDefiningIdeal K) :
     centerDefiningIdeal H = HopfIdeal.augmentation k H := by
   apply eq_augmentation_of_kernelHopfIdeal_le_map f hf.faithfullyFlat
-  rw [hf.map_centerDefiningIdeal_eq_of_reduced_kernel hK, hker]
+  rw [hf.map_centerDefiningIdeal_eq_of_isReduced_kernel hK, hker]
 
 /-- In characteristic zero an isogeny from a geometrically connected group pulls the
 target center back to the full source center. -/
@@ -149,7 +137,7 @@ theorem IsIsogeny.map_centerDefiningIdeal_eq [CharZero k] {f : H ⟶ K} (hf : Is
     (centerDefiningIdeal H).map f.hom = centerDefiningIdeal K := by
   have := hf.algebraEtale_quotient_kernelHopfIdeal_of_charZero
   have := Algebra.FormallyUnramified.isReduced_of_field k (K ⧸ (kernelHopfIdeal f).toIdeal)
-  exact hf.map_centerDefiningIdeal_eq_of_reduced_kernel hK
+  exact hf.map_centerDefiningIdeal_eq_of_isReduced_kernel hK
 
 /-- An isogeny in characteristic zero from a geometrically connected group whose kernel
 is its full center has centerless target. -/

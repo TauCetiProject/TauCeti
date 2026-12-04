@@ -37,33 +37,21 @@ namespace TauCeti.CommHopfAlgCat
 
 universe u v
 
-section GeometricallyReducedKernel
+section ReducedKernel
 
 variable {k : Type u} [Field k] {H K : _root_.CommHopfAlgCat.{v} k} {f : H ⟶ K}
 
-/-- An isogeny from a geometrically connected affine group with geometrically reduced kernel
-is central. The connectedness assumption is on `K` because coordinate arrows reverse group-scheme
-arrows. -/
-theorem IsIsogeny.isCentralIsogeny_of_isGeometricallyReduced_kernel (hf : IsIsogeny f)
-    (hK : geometricallyConnectedCommHopfAlgProperty k K)
-    [Algebra.IsGeometricallyReduced k (K ⧸ (kernelHopfIdeal f).toIdeal)] :
-    IsCentralIsogeny f := by
-  let _ := moduleFinite_quotient_kernelHopfIdeal hf.finite
-  apply (isCentralIsogeny_iff f).mpr
-  exact ⟨hf.finite, hf.faithfullyFlat,
-    (isNormal_kernelHopfIdeal f).isCentral_of_finite_of_isGeometricallyReduced hK⟩
-
 /-- A reduced kernel suffices for centrality of an isogeny from a geometrically connected
 affine group over an arbitrary field. -/
-theorem IsIsogeny.isCentralIsogeny_of_reduced_kernel (hf : IsIsogeny f)
+theorem IsIsogeny.isCentralIsogeny_of_isReduced_kernel (hf : IsIsogeny f)
     (hK : geometricallyConnectedCommHopfAlgProperty k K)
     [IsReduced (K ⧸ (kernelHopfIdeal f).toIdeal)] :
     IsCentralIsogeny f := by
   let _ := moduleFinite_quotient_kernelHopfIdeal hf.finite
   exact (isCentralIsogeny_iff f).mpr ⟨hf.finite, hf.faithfullyFlat,
-    (isNormal_kernelHopfIdeal f).isCentral_of_finite_of_reduced hK⟩
+    (isNormal_kernelHopfIdeal f).isCentral_of_finite_of_isReduced hK⟩
 
-end GeometricallyReducedKernel
+end ReducedKernel
 
 section CharZero
 
@@ -75,7 +63,7 @@ theorem IsIsogeny.isCentralIsogeny_of_charZero (hf : IsIsogeny f)
     (hK : geometricallyConnectedCommHopfAlgProperty k K) : IsCentralIsogeny f := by
   have := hf.algebraEtale_quotient_kernelHopfIdeal_of_charZero
   have := Algebra.FormallyUnramified.isReduced_of_field k (K ⧸ (kernelHopfIdeal f).toIdeal)
-  exact hf.isCentralIsogeny_of_reduced_kernel hK
+  exact hf.isCentralIsogeny_of_isReduced_kernel hK
 
 end CharZero
 
