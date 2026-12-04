@@ -28,7 +28,9 @@ at chosen representatives (`Representation.heckeOperator`). On `W^K`, for `f` ri
 and supported on finitely many cosets, it does not depend on the representatives
 (`Representation.heckeOperator_apply_eq_sum`). The operator of a left translate of `f` is the
 translate of the operator (`Representation.heckeOperator_apply_comp_inv_mul`), operators compose by
-convolution of the functions (`Representation.heckeOperator_heckeOperator`), the operator of a
+convolution of the functions (`Representation.heckeOperator_heckeOperator`), Hecke operators pulled
+back along homomorphisms with commuting images on supports commute
+(`Representation.commute_heckeOperator_comp`), the operator of a
 `K`-bi-invariant function preserves `W^K`
 (`Representation.heckeOperator_apply_mem_weightSpace`), and intertwiners carry the Hecke operators
 of one representation to those of another (`Representation.heckeOperator_apply_map`).
@@ -52,7 +54,11 @@ the translates `ρ(q g)` over representatives `q` of `K ⧸ (K ∩ g K g⁻¹)`
 The definitions and results are adapted from grh-lean (https://github.com/lsernau/grh-lean, Apache
 2.0, Copyright 2026 Anthropic PBC), `src/Lib/Adelic/Hecke/Basic.lean` (`New.heckeFun`,
 `New.heckeCoset`, `New.heckeFun_eq_sum`, `New.heckeFun_comp_inv_mul`,
-`New.heckeFun_heckeFun`, `New.heckeFun_mem_levelSpace`, `New.isHeckeFunction_doubleCoset`).
+`New.heckeFun_heckeFun`, `New.heckeFun_mem_levelSpace`, `New.isHeckeFunction_doubleCoset`), and
+`Representation.commute_heckeOperator_comp` is adapted from
+`New.isCommutingHeckeFamily_of_isLocalRetraction` in
+`src/Lib/GaloisRep/BaseChange/CommutingHeckeFamilies.lean` at commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`.
 -/
 
 public section
@@ -163,6 +169,26 @@ theorem heckeOperator_heckeOperator (hf : ∀ g, ∀ k ∈ K, f (g * k) = f g)
   refine Finset.sum_congr rfl fun q _ ↦ ?_
   rw [LinearMap.smul_apply, LinearMap.smul_apply,
     heckeOperator_apply_comp_inv_mul hf hf_fin hv]
+
+/-- If `a : H₁ →* G` and `b : H₂ →* G` have commuting images on the supports of `F₁ : H₁ → A` and
+`F₂ : H₂ → A`, then `Representation.heckeOperator (ρ.comp a) L₁ F₁` and
+`Representation.heckeOperator (ρ.comp b) L₂ F₂` commute. -/
+theorem commute_heckeOperator_comp {H₁ H₂ : Type*} [Group H₁] [Group H₂]
+    {a : H₁ →* G} {b : H₂ →* G}
+    {L₁ : Subgroup H₁} {L₂ : Subgroup H₂} {F₁ : H₁ → A} {F₂ : H₂ → A}
+    (hcomm : ∀ h₁ : H₁, F₁ h₁ ≠ 0 → ∀ h₂ : H₂, F₂ h₂ ≠ 0 → Commute (a h₁) (b h₂)) :
+    Commute (heckeOperator (ρ.comp a) L₁ F₁) (heckeOperator (ρ.comp b) L₂ F₂) := by
+  by_cases h₁ : (support fun q : H₁ ⧸ L₁ ↦ F₁ q.out • (ρ.comp a) q.out).Finite
+  · by_cases h₂ : (support fun q : H₂ ⧸ L₂ ↦ F₂ q.out • (ρ.comp b) q.out).Finite
+    · rw [heckeOperator_def, heckeOperator_def, finsum_eq_sum _ h₁, finsum_eq_sum _ h₂]
+      refine Commute.sum_left _ _ _ fun q₁ hq₁ ↦ Commute.sum_right _ _ _ fun q₂ hq₂ ↦ ?_
+      have hF₁ : F₁ q₁.out ≠ 0 := left_ne_zero_of_smul (mem_support.mp (h₁.mem_toFinset.mp hq₁))
+      have hF₂ : F₂ q₂.out ≠ 0 := left_ne_zero_of_smul (mem_support.mp (h₂.mem_toFinset.mp hq₂))
+      exact ((hcomm q₁.out hF₁ q₂.out hF₂).map ρ).smul_left (F₁ q₁.out) |>.smul_right (F₂ q₂.out)
+    · rw [heckeOperator_def (ρ.comp b), finsum_of_infinite_support h₂]
+      exact Commute.zero_right _
+  · rw [heckeOperator_def (ρ.comp a), finsum_of_infinite_support h₁]
+    exact Commute.zero_left _
 
 /-- **The Hecke operator and level spaces.** Let `f` be right `K`-invariant, supported on finitely
 many cosets, with `χ'(k) f(k g) = f(g)` for `k ∈ K'`. Then `ρ(f)` maps `K`-invariant vectors into

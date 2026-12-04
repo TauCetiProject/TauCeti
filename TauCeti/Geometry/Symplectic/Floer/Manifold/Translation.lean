@@ -31,6 +31,8 @@ measure, they preserve the integrated quantities.
   one in `t`, such as a half-cylinder `(a, ∞) × ℝ`.
 * `SmoothTwoForm.floerEnergyDensity_add_one`: the energy density of a cylinder of period one in
   `t`, for a Hamiltonian of period one in time, has period one in `t`.
+* `SmoothTwoForm.floerEnergyDensity_add_one_of_periodic`: the same for perturbation data
+  `K_s ds + K_t dt` of period one in `t`, such as a continuation homotopy.
 
 For a constant form, `SymplecticForm.floerEnergyDensity_constSmooth` turns these into the
 statements for a symplectic vector space.
@@ -89,12 +91,29 @@ theorem floerEnergyDensity_add_one_of_isOpen (ω : SmoothTwoForm I M) {H : ℝ �
   simp only [hH1, Prod.mk_add_mk, add_zero] at h
   rw [← h, ω.floerEnergyDensity_congr_of_eventuallyEq _ _ hu1]
 
+/-- For perturbation data `K_s ds + K_t dt` of period one in `t`, the Floer energy density along a
+map `u` of period one in `t` has period one in `t`. -/
+theorem floerEnergyDensity_add_one_of_periodic (ω : SmoothTwoForm I M) {Ks Kt : ℝ × ℝ → M → ℝ}
+    (hKsper : ∀ s t, Ks (s, t + 1) = Ks (s, t)) (hKtper : ∀ s t, Kt (s, t + 1) = Kt (s, t))
+    {u : ℝ × ℝ → M} (hper : ∀ s t, u (s, t + 1) = u (s, t)) (s t : ℝ) :
+    ω.floerEnergyDensity Ks Kt u (s, t + 1) = ω.floerEnergyDensity Ks Kt u (s, t) := by
+  -- The translates by `(0, 1)` of the data and of the map are themselves.
+  have hu1 : (fun w ↦ u (w + ((0 : ℝ), (1 : ℝ)))) = u :=
+    funext fun ⟨s, t⟩ ↦ by simpa using hper s t
+  have hKs1 : (fun w ↦ Ks (w + ((0 : ℝ), (1 : ℝ)))) = Ks :=
+    funext fun ⟨s, t⟩ ↦ by simpa using hKsper s t
+  have hKt1 : (fun w ↦ Kt (w + ((0 : ℝ), (1 : ℝ)))) = Kt :=
+    funext fun ⟨s, t⟩ ↦ by simpa using hKtper s t
+  have h := ω.floerEnergyDensity_comp_add_right Ks Kt u ((0 : ℝ), (1 : ℝ)) (s, t)
+  rw [hKs1, hKt1, hu1] at h
+  simpa using h.symm
+
 /-- For a Hamiltonian `H` of period one in time, the Floer energy density of `H_t dt` along a map
 `u` of period one in `t` has period one in `t`. -/
 theorem floerEnergyDensity_add_one (ω : SmoothTwoForm I M) {H : ℝ → M → ℝ}
     (hHper : Periodic H 1) {u : ℝ × ℝ → M} (hper : ∀ s t, u (s, t + 1) = u (s, t)) (s t : ℝ) :
     ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u (s, t + 1) =
       ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u (s, t) :=
-  ω.floerEnergyDensity_add_one_of_isOpen hHper isOpen_univ (fun s _ ↦ hper s) (mem_univ s) t
+  ω.floerEnergyDensity_add_one_of_periodic (fun _ _ ↦ rfl) (fun _ t ↦ hHper t) hper s t
 
 end TauCeti.SmoothTwoForm

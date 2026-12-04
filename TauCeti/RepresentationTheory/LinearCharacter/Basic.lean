@@ -56,6 +56,8 @@ representation, and its irreducibility is what the Mackey criterion decides.
   characteristic polynomial `X - χ g`.
 * `Representation.isIrreducible_ofLinearCharacter`: a line has no room for a proper nonzero
   subrepresentation.
+* `Representation.nonempty_equiv_ofLinearCharacter_iff`: the lines of two linear characters are
+  equivalent exactly when the characters are equal.
 * `Representation.IsIrreducible.nonempty_equiv_ofLinearCharacter_iff`: an irreducible
   representation is the line of `χ` exactly when each `g` acts by the scalar `χ g`.
 * `Representation.stabilizer_ofLinearCharacter_one` and
@@ -231,6 +233,19 @@ theorem IsIrreducible.nonempty_equiv_ofLinearCharacter_iff [Field k] [Monoid G] 
   have hf : f ≠ 0 := fun h0 ↦ hv (by simpa [f] using DFunLike.congr_fun h0 1)
   exact ⟨(f.ofBijective ((IsIrreducible.bijective_or_eq_zero f).resolve_right hf)).symm⟩
 
+/-- **The lines of two linear characters are equivalent exactly when the characters agree.** An
+equivalence of lines is multiplication by its value `f 1` at `1`, which is a unit, so
+equivariance reads `χ g * f 1 = ψ g * f 1` and that unit cancels; conversely equal characters give
+the identity. -/
+@[simp]
+theorem nonempty_equiv_ofLinearCharacter_iff [CommSemiring k] [Monoid G] (χ ψ : G →* kˣ) :
+    Nonempty ((ofLinearCharacter χ).Equiv (ofLinearCharacter ψ)) ↔ χ = ψ := by
+  refine ⟨fun ⟨f⟩ ↦ MonoidHom.ext fun g ↦ Units.ext ?_, fun h ↦ ⟨h ▸ Equiv.refl _⟩⟩
+  have hlin (c : k) : f c = c * f 1 := by simpa using f.toLinearEquiv.map_smul c (1 : k)
+  apply EquivLike.injective f
+  rw [hlin (χ g : k), hlin (ψ g : k)]
+  simpa [hlin (χ g : k)] using IntertwiningMap.isIntertwining _ _ f.toIntertwiningMap g 1
+
 section Stabilizer
 
 variable [CommSemiring k] [Group G]
@@ -304,21 +319,18 @@ instance simple_ofLinearCharacter [Field k] [Monoid G] (χ : G →* kˣ) :
   FDRep.simple_of_isIrreducible _
 
 /-- **Two one-dimensional representations are isomorphic exactly when their linear characters
-agree.** An isomorphism of lines is multiplication by the unit `f 1`, so equivariance reads
-`χ g * f 1 = ψ g * f 1`, which that unit cancels from; conversely equal characters give literally
+agree.** The underlying linear equivalence of an isomorphism intertwines the two lines, so this is
+`Representation.nonempty_equiv_ofLinearCharacter_iff`; conversely equal characters give literally
 the same object. -/
 @[simp]
 theorem nonempty_iso_ofLinearCharacter_iff [CommRing k] [Monoid G] (χ ψ : G →* kˣ) :
     Nonempty (ofLinearCharacter (k := k) χ ≅ ofLinearCharacter ψ) ↔ χ = ψ := by
-  refine ⟨fun ⟨e⟩ => MonoidHom.ext fun g => Units.ext ?_, fun h => ⟨h ▸ Iso.refl _⟩⟩
+  refine ⟨fun ⟨e⟩ => ?_, fun h => ⟨h ▸ Iso.refl _⟩⟩
   rw [ofLinearCharacter_def, ofLinearCharacter_def] at e
-  let f := isoToLinearEquiv e
-  have hlin (c : k) : f c = c * f 1 := by simpa using f.map_smul c (1 : k)
-  apply f.injective
-  rw [hlin (χ g : k), hlin (ψ g : k)]
-  have h := DFunLike.congr_fun (FDRep.Iso.conj_ρ e g) (f 1)
-  simpa only [f, LinearEquiv.conj_apply_apply, LinearEquiv.symm_apply_apply,
-    of_ρ', Representation.ofLinearCharacter_apply, mul_one, hlin (χ g : k)] using h.symm
+  refine (Representation.nonempty_equiv_ofLinearCharacter_iff χ ψ).1
+    ⟨.mk (isoToLinearEquiv e) fun g => LinearMap.ext fun v => ?_⟩
+  simpa [LinearEquiv.conj_apply] using
+    (DFunLike.congr_fun (FDRep.Iso.conj_ρ e g) (isoToLinearEquiv e v)).symm
 
 /-- **An irreducible representation whose operators commute has a linear character.**  Over an
 algebraically closed field, if the operators of an irreducible representation `W` commute

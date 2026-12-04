@@ -101,7 +101,9 @@ the labelled presentation is Delzant exactly when `(u, c)` is Delzant and every 
   pairings of a Delzant polytope are nonzero.
 * `TauCeti.Toric.IsDelzant.exists_activeSet_eq_empty`: for an injective lattice map, a Delzant
   polytope has a point on none of its facets.
-* `TauCeti.Toric.facetPolyhedron_add`, `TauCeti.Toric.isDelzant_add_iff`: translations.
+* `TauCeti.Toric.facetPolyhedron_add`, `TauCeti.Toric.isBounded_facetPolyhedron_add`,
+  `TauCeti.Toric.exists_activeSet_facetPairing_add_eq_singleton`,
+  `TauCeti.Toric.isDelzant_add_iff`: translations.
 * `TauCeti.Toric.facetPolyhedron_nsmul`, `TauCeti.Toric.isSmoothVertex_nsmul_iff`,
   `TauCeti.Toric.isDelzant_nsmul_iff`: labels.
 
@@ -488,6 +490,23 @@ theorem add_mem_extremePoints_facetPolyhedron_iff (x : StrongDual ℝ V) :
   simp only [mem_extremePoints, forall_mem_image, vadd_eq_add,
     (add_right_injective y).mem_set_image, mem_openSegment_translate, add_right_inj]
 
+/-- Translating a bounded facet polyhedron by `y` gives a bounded polyhedron. -/
+theorem isBounded_facetPolyhedron_add (h : Bornology.IsBounded (facetPolyhedron i u c)) :
+    Bornology.IsBounded (facetPolyhedron i u (fun k ↦ c k + y (i (u k)))) := by
+  rw [facetPolyhedron_add]
+  exact h.vadd y
+
+/-- A constraint that is the only active one at some point of the polyhedron is the only active
+one at some point of the polyhedron translated by `y`. -/
+theorem exists_activeSet_facetPairing_add_eq_singleton {j : ι}
+    (h : ∃ x ∈ facetPolyhedron i u c, activeSet (facetPairing i u) c x = {j}) :
+    ∃ x ∈ facetPolyhedron i u (fun k ↦ c k + y (i (u k))),
+      activeSet (facetPairing i u) (fun k ↦ c k + y (i (u k))) x = {j} := by
+  obtain ⟨x, hx, hxj⟩ := h
+  refine ⟨y + x, ?_, by rw [activeSet_add, hxj]⟩
+  rw [facetPolyhedron_add]
+  exact vadd_mem_vadd_set hx
+
 /-- Translating a facet presentation preserves the Delzant property. -/
 theorem isDelzant_add_iff :
     IsDelzant i u (fun j ↦ c j + y (i (u j))) ↔ IsDelzant i u c := by
@@ -502,16 +521,11 @@ theorem isDelzant_add_iff :
       · rwa [facetPolyhedron_add, mem_vadd_set_iff_neg_vadd_mem] at hx
       · rw [← activeSet_add y, add_neg_cancel_left, hxj]
   · intro h
-    refine ⟨?_, fun x hx ↦ ?_, fun j ↦ ?_⟩
-    · rw [facetPolyhedron_add]
-      exact h.isBounded.vadd y
-    · rw [← add_neg_cancel_left y x] at hx ⊢
-      exact (isSmoothVertex_add_iff y _).2
-        (h.isSmoothVertex _ ((add_mem_extremePoints_facetPolyhedron_iff y _).1 hx))
-    · obtain ⟨x, hx, hxj⟩ := h.irredundant j
-      refine ⟨y + x, ?_, by rw [activeSet_add, hxj]⟩
-      rw [facetPolyhedron_add]
-      exact vadd_mem_vadd_set hx
+    refine ⟨isBounded_facetPolyhedron_add y h.isBounded, fun x hx ↦ ?_,
+      fun j ↦ exists_activeSet_facetPairing_add_eq_singleton y (h.irredundant j)⟩
+    rw [← add_neg_cancel_left y x] at hx ⊢
+    exact (isSmoothVertex_add_iff y _).2
+      (h.isSmoothVertex _ ((add_mem_extremePoints_facetPolyhedron_iff y _).1 hx))
 
 end Translation
 

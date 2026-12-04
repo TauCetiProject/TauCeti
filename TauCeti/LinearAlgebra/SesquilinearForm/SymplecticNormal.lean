@@ -55,6 +55,15 @@ symplectic normal spaces (`LinearMap.symplecticNormalCongr`), which carries the 
 to that of `B'` up to `eQ` (`LinearMap.IsRefl.symplecticNormalForm_symplecticNormalCongr`) and is
 compatible with identities, composition and inverses.
 
+At the other extreme from isotropic subspaces, if `W` meets its orthogonal only in zero, the
+symplectic normal space is the orthogonal `W^⊥` itself
+(`LinearMap.symplecticNormalEquivOfDisjoint`), with the restriction of `B` as its form
+(`LinearMap.IsRefl.symplecticNormalForm_eq_of_disjoint`).
+In particular the symplectic normal space of the zero subspace is `V` with the form `B`
+(`LinearMap.symplecticNormalEquivOfEqBot`, `LinearMap.IsRefl.symplecticNormalForm_eq_of_eq_bot`):
+the conformal symplectic normal space of a point of a contact manifold is the whole contact
+hyperplane, with its Levi form.
+
 For a scalar-valued symplectic form `ω` the same quotient appears in linear reduction as the
 reduced space `TauCeti.SymplecticForm.ReducedSpace ω (ω.orthogonal W)`, written there as the
 quotient of `W^ω` by the kernel of the restricted form. The module-valued version is the one
@@ -372,6 +381,72 @@ theorem symplecticNormalCongr_symm {e : V ≃ₗ[K] V'} (hW : W.map (e : V →�
     simp
 
 end Congr
+
+/-! ### Subspaces meeting their orthogonal trivially -/
+
+section Disjoint
+
+/-- **The symplectic normal space of a subspace meeting its orthogonal trivially is the
+orthogonal.** If `W ∩ W^⊥ = 0`, the quotient `W^⊥ ⧸ (W ∩ W^⊥)` is `W^⊥` itself, `[u] ↦ u`. -/
+def symplecticNormalEquivOfDisjoint (hW : Disjoint W (W.orthogonalBilin B)) :
+    SymplecticNormal B W ≃ₗ[K] W.orthogonalBilin B :=
+  Submodule.quotEquivOfEqBot _ (Submodule.disjoint_iff_comap_eq_bot.1 hW.symm)
+
+/-- The identification of `W^⊥ ⧸ (W ∩ W^⊥)` with `W^⊥` sends the class of `u` to `u`. -/
+@[simp]
+theorem symplecticNormalEquivOfDisjoint_mk (hW : Disjoint W (W.orthogonalBilin B))
+    (u : W.orthogonalBilin B) :
+    symplecticNormalEquivOfDisjoint hW (Submodule.Quotient.mk u) = u :=
+  Submodule.quotEquivOfEqBot_apply_mk _ _ u
+
+/-- The inverse identification sends `u ∈ W^⊥` to its class. -/
+@[simp]
+theorem symplecticNormalEquivOfDisjoint_symm_apply (hW : Disjoint W (W.orthogonalBilin B))
+    (u : W.orthogonalBilin B) :
+    (symplecticNormalEquivOfDisjoint hW).symm u = Submodule.Quotient.mk u :=
+  Submodule.quotEquivOfEqBot_symm_apply _ _ u
+
+/-- If `W ∩ W^⊥ = 0`, the form induced on the symplectic normal space is the restriction of `B`
+to `W^⊥`, through `LinearMap.symplecticNormalEquivOfDisjoint`. -/
+theorem IsRefl.symplecticNormalForm_eq_of_disjoint (hB : B.IsRefl)
+    (hW : Disjoint W (W.orthogonalBilin B)) (x y : SymplecticNormal B W) :
+    hB.symplecticNormalForm W x y =
+      B (symplecticNormalEquivOfDisjoint hW x) (symplecticNormalEquivOfDisjoint hW y) := by
+  induction x using Submodule.Quotient.induction_on with
+  | H u =>
+    induction y using Submodule.Quotient.induction_on with
+    | H v => simp
+
+/-- **The symplectic normal space of the zero subspace is the whole space.** For `W = 0`, the
+quotient `W^⊥ ⧸ (W ∩ W^⊥)` is `V`, `[u] ↦ u`. -/
+def symplecticNormalEquivOfEqBot (hW : W = ⊥) : SymplecticNormal B W ≃ₗ[K] V :=
+  (symplecticNormalEquivOfDisjoint (hW ▸ disjoint_bot_left)).trans
+    (LinearEquiv.ofTop _ (hW ▸ Submodule.orthogonalBilin_bot))
+
+/-- For `W = 0`, the identification of the symplectic normal space with `V` sends the class of
+`u` to `u`. -/
+@[simp]
+theorem symplecticNormalEquivOfEqBot_mk (hW : W = ⊥) (u : W.orthogonalBilin B) :
+    symplecticNormalEquivOfEqBot hW (Submodule.Quotient.mk u) = (u : V) := by
+  simp [symplecticNormalEquivOfEqBot]
+
+/-- For `W = 0`, the inverse identification sends `v ∈ V` to its class. -/
+@[simp]
+theorem symplecticNormalEquivOfEqBot_symm_apply (hW : W = ⊥) (v : V) :
+    (symplecticNormalEquivOfEqBot (B := B) hW).symm v =
+      Submodule.Quotient.mk ⟨v, by simp [hW]⟩ :=
+  (symplecticNormalEquivOfEqBot hW).symm_apply_eq.2 (by simp)
+
+/-- For `W = 0`, the form induced on the symplectic normal space is `B` itself, through
+`LinearMap.symplecticNormalEquivOfEqBot`. -/
+theorem IsRefl.symplecticNormalForm_eq_of_eq_bot (hB : B.IsRefl) (hW : W = ⊥)
+    (x y : SymplecticNormal B W) :
+    hB.symplecticNormalForm W x y =
+      B (symplecticNormalEquivOfEqBot hW x) (symplecticNormalEquivOfEqBot hW y) :=
+  -- `LinearEquiv.ofTop` leaves the underlying vector unchanged, by definition.
+  hB.symplecticNormalForm_eq_of_disjoint (hW ▸ disjoint_bot_left) x y
+
+end Disjoint
 
 end CommRing
 
