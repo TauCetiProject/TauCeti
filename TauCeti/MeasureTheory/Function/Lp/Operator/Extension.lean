@@ -608,7 +608,7 @@ theorem eLpNorm_le_of_forall_simpleFunc {f : α → E} (hf : MemLp f r μ) (hr :
   obtain ⟨N, hN⟩ := eventually_atTop.1 (hmul.eventually (gt_mem_nhds h.lt_top))
   have hae := hlim (fun n ↦ g (n + N)) (fun n ↦ hg _) (hgf.comp (tendsto_add_atTop_nat N))
   have hSm (n : ℕ) : AEStronglyMeasurable (S (g (n + N))) ν :=
-    MemLp.aestronglyMeasurable (p := q) <| (hS _ (hg _)).trans_lt (hN _ (Nat.le_add_left N n))
+    aestronglyMeasurable_of_eLpNorm_lt_top ((hS _ (hg _)).trans_lt (hN _ (Nat.le_add_left N n)))
   -- Fatou's lemma and the bound for the simple functions `gₙ`.
   calc eLpNorm (S f) q ν
       ≤ atTop.liminf fun n ↦ eLpNorm (S (g (n + N))) q ν :=

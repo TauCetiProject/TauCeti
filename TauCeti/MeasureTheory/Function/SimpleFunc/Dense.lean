@@ -274,7 +274,8 @@ theorem SimpleFunc.tendsto_eLpNorm_approxOn_range [SeminormedAddGroup E] [Measur
       (eLpNorm_exponent_zero (hgm n)).trans_le zero_le)
   by_cases hφp : MemLp φ p μ
   swap
-  · exact le_top.trans_eq (top_unique (not_lt.1 (MeasureTheory.memLp_iff.not.1 hφp))).symm
+  · exact le_top.trans_eq
+      (top_unique (not_lt.1 ((memLp_iff_eLpNorm_of_ne_zero hp0).not.1 hφp))).symm
   have hp' : 0 < p.toReal := ENNReal.toReal_pos hp0 hp
   have hle (n : ℕ) (x : α) : ‖g n x‖ₑ ≤ 2 * ‖φ x‖ₑ :=
     SimpleFunc.eNorm_approxOn_zero_le hφ (by simp) x n
@@ -282,7 +283,8 @@ theorem SimpleFunc.tendsto_eLpNorm_approxOn_range [SeminormedAddGroup E] [Measur
   have hfin : ∫⁻ x, (2 * ‖φ x‖ₑ) ^ p.toReal ∂μ ≠ ∞ := by
     simp_rw [ENNReal.mul_rpow_of_nonneg _ _ hp'.le]
     rw [lintegral_const_mul' _ _ h2]
-    exact ENNReal.mul_ne_top h2 (lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top hp0 hp hφp).ne
+    exact ENNReal.mul_ne_top h2
+      (lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top hp0 hp hφp.eLpNorm_lt_top).ne
   have h := tendsto_lintegral_of_dominated_convergence (μ := μ)
     (F := fun n x ↦ ‖g n x‖ₑ ^ p.toReal) (fun x ↦ (2 * ‖φ x‖ₑ) ^ p.toReal)
     (fun n ↦ (g n).measurable.eNorm.pow_const _)
@@ -333,7 +335,7 @@ theorem MemLp.exists_simpleFunc_tendsto_eLpNorm_sub_and_eLpNorm [SeminormedAddCo
     TauCeti.tendsto_eLpNorm_sub_of_ae_tendsto (f := fun n ↦ ⇑(g n)) (g := φ) hr
       (.of_forall fun n ↦ (g n).aestronglyMeasurable) hφr
       (.of_forall fun n ↦ .of_forall (hgφ n)) (.of_forall hg)
-  refine ⟨g, fun n ↦ hφr.of_le_mul' (c := 2) (g n).aestronglyMeasurable (.of_forall fun x ↦
+  refine ⟨g, fun n ↦ hφr.of_eNorm_le_mul (c := 2) (g n).aestronglyMeasurable (.of_forall fun x ↦
     SimpleFunc.eNorm_approxOn_zero_le hφ (by simp) x n), ?_, fun p ↦ ?_⟩
   · exact hsub.congr fun n ↦ eLpNorm_congr_ae (EventuallyEq.rfl.sub hfφ.symm)
   rw [eLpNorm_congr_ae hfφ]
