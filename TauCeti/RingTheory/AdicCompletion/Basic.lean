@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.AdicCompletion.Completeness
-import Mathlib.RingTheory.AdicCompletion.Algebra
 
 /-!
 # Adic limits and the map to the adic completion
@@ -168,43 +167,3 @@ theorem ker_of_span_singleton (r : R) (M : Type*) [AddCommGroup M] [Module R M] 
   simp [Ideal.span_singleton_pow, ideal_span_singleton_smul]
 
 end AdicCompletion
-
-namespace TauCeti
-
-section Filtration
-
-variable {A B : Type*} [CommRing A] [CommRing B] [Algebra A B]
-
-/-- **Transfer of adic completeness along an equality of filtrations.** If the
-`I`-adic filtration of a module `M` over a commutative ring `R` agrees, as sets,
-with the `K`-adic filtration for a second commutative ring `R'` acting on `M`,
-then `K`-adic completeness of `M` implies `I`-adic completeness. -/
-theorem isAdicComplete_of_filtration_eq {R : Type*} [CommRing R] {R' : Type*}
-    [CommRing R'] {M : Type*} [AddCommGroup M] [Module R M] [Module R' M]
-    {I : Ideal R} {K : Ideal R'}
-    (h : ∀ (n : ℕ) (y : M), y ∈ (I ^ n • ⊤ : Submodule R M) ↔
-      y ∈ (K ^ n • ⊤ : Submodule R' M))
-    [IsAdicComplete K M] :
-    IsAdicComplete I M := by
-  have hH : IsHausdorff I M := ⟨fun x hx ↦ by
-    apply (inferInstance : IsHausdorff K M).haus x
-    intro n
-    have hxn : x ∈ (I ^ n • ⊤ : Submodule R M) := by
-      have hxn := hx n
-      rwa [SModEq.sub_mem, sub_zero] at hxn
-    rw [SModEq.sub_mem, sub_zero]
-    exact (h n x).mp hxn⟩
-  have hP : IsPrecomplete I M := ⟨fun f hf ↦ by
-    obtain ⟨L, hL⟩ := (inferInstance : IsPrecomplete K M).prec' f
-      fun {m n} hmn ↦ by
-        have hfm : f m - f n ∈ (I ^ m • ⊤ : Submodule R M) :=
-          SModEq.sub_mem.mp (hf hmn)
-        exact SModEq.sub_mem.mpr ((h m _).mp hfm)
-    exact ⟨L, fun n ↦ SModEq.sub_mem.mpr ((h n _).mpr (SModEq.sub_mem.mp (hL n)))⟩⟩
-  exact { toIsHausdorff := hH, toIsPrecomplete := hP }
-
-end Filtration
-
-
-end TauCeti
-
