@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.ODE.DiracSystem.Scattering.NonlinearFourier
+public import TauCeti.Analysis.ODE.DiracSystem.Scattering.NonlinearFourier.Basic
 public import TauCeti.Analysis.ODE.DiracSystem.Scattering.NumeratorLimit
 public import TauCeti.Analysis.ODE.DiracSystem.Scattering.Plancherel.Limit
 
@@ -55,13 +55,13 @@ theorem ae_one_le_norm_diracScatteringABoundary_sq_mul_one_sub :
     ∀ᵐ x : ℝ, 1 ≤ ‖diracScatteringABoundary q x‖ ^ 2 *
       (1 - ‖diracNonlinearFourierBoundary q x‖ ^ 2) := by
   filter_upwards [ae_ne_zero_and_tendsto_nontangentialFilter_diracScatteringABoundary hq,
-    ae_tendsto_nontangentialFilter_diracNonlinearFourierBoundary hq] with x ha hρ
+    ae_tendsto_nontangentialFilter_diracScatteringBLimit hq] with x ha hb
   have := nontangentialFilter_neBot one_pos x
   have hlim : Tendsto (fun z ↦ ‖diracScatteringALimit q z‖ ^ 2 - ‖diracScatteringBLimit q z‖ ^ 2)
       (nontangentialFilter 1 x) (𝓝 (‖diracScatteringABoundary q x‖ ^ 2 -
         ‖diracNonlinearFourierBoundary q x * diracScatteringABoundary q x‖ ^ 2)) := by
-    refine ((ha.2 1).norm.pow 2).sub (((hρ 1).mul (ha.2 1)).norm.pow 2 |>.congr fun z ↦ ?_)
-    rw [diracScatteringBLimit_def]
+    rw [diracNonlinearFourierBoundary_def]
+    exact ((ha.2 1).norm.pow 2).sub ((hb 1).norm.pow 2)
   have hle : 1 ≤ ‖diracScatteringABoundary q x‖ ^ 2 -
       ‖diracNonlinearFourierBoundary q x * diracScatteringABoundary q x‖ ^ 2 := by
     refine ge_of_tendsto hlim ?_
