@@ -51,18 +51,21 @@ compatible with `σ`, in the sense that `σ_a τ(y) = τ(a y) σ_a`, both functi
 * `Representation.compactKirillovFunctionsEquiv σ`: evaluation at the powers of `p`,
   `LP_c(ℚ_pˣ, X)^Γ ≃ ⊕_{j ∈ ℤ} X`.
 * `Representation.kirillovAction τ`: the action `φ ↦ (x ↦ τ(b x) (φ (a x)))` of `P` on all
-  functions `ℚ_pˣ → X`.
+  functions `ℚ_pˣ → X`, defined for the affine group of any commutative ring.
 * `Representation.kirillovSubrep` and `Representation.compactKirillovSubrep`: the two function
   spaces as subrepresentations of `kirillovAction τ`.
 * `Representation.kirillovMap` and `Representation.compactKirillovMap`: the `P`-equivariant maps
   induced by a map of coefficients commuting with `σ` and `τ`.
-* `AddChar.kirillovTwist ε t ht`: the action `y ↦ ε(y) e^{t y}` of `ℚ_p` on a module over `K` on
-  which `t ∈ K` is locally nilpotent.
+* `AddChar.kirillovTwist ε t ht`: the action `y ↦ ε(y) e^{t y}` of `ℚ_p` (or of any commutative
+  semiring `F` with an additive character `ε`) on a module over `K` on which `t ∈ K` is locally
+  nilpotent.
 
 ## Main results
 
-* `Representation.kirillovExtension_eq`: a function in `LP(ℚ_pˣ, X)^Γ` is the equivariant extension
+* `Representation.kirillovExtension_eq`: a `Γ`-equivariant function is the equivariant extension
   of its values at the powers of `p`; hence `Representation.ext_of_mem_kirillovFunctions`.
+* `Representation.support_kirillovExtension`: the support of an equivariant extension is the union
+  of the shells `p^j ℤ_pˣ` with `f j ≠ 0`.
 * `Representation.mem_kirillovFunctions_iff_bddBelow` and
   `Representation.mem_compactKirillovFunctions_iff_finite`: the support conditions in terms of the
   values `φ (p^j)`.
@@ -159,31 +162,27 @@ theorem kirillovExtension_padicIntUnitsInclusion_mul (f : ℤ → X) (a : ℤ_[p
   rw [kirillovExtension_apply, kirillovExtension_apply, valuation_coe_padicIntUnitsInclusion_mul,
     map_mul, padicUnitPart_padicIntUnitsInclusion, map_mul, _root_.mul_apply_eq_comp]
 
-/-- A `Γ`-equivariant function is the equivariant extension of its values at the powers of `p`. -/
-private theorem kirillovExtension_eq_of_forall {φ : ℚ_[p]ˣ → X}
+/-- **A `Γ`-equivariant function is determined by its values at the powers of `p`.** It is the
+equivariant extension of the family `φ (p^j)`. -/
+theorem kirillovExtension_eq {φ : ℚ_[p]ˣ → X}
     (hφ : ∀ (a : ℤ_[p]ˣ) (x : ℚ_[p]ˣ), φ (padicIntUnitsInclusion p a * x) = σ a (φ x)) :
     σ.kirillovExtension (fun j ↦ φ (padicPrimeUnit p ^ j)) = φ := funext fun x ↦ by
   have := hφ (padicUnitPart p x) (padicPrimeUnit p ^ (x : ℚ_[p]).valuation)
   rwa [mul_comm, padicPrimeUnit_zpow_mul_padicIntUnitsInclusion_padicUnitPart, eq_comm] at this
-
-/-- **A Kirillov function is determined by its values at the powers of `p`.** It is the equivariant
-extension of the family `φ (p^j)`. -/
-theorem kirillovExtension_eq {φ : ℚ_[p]ˣ → X} (hφ : φ ∈ σ.kirillovFunctions) :
-    σ.kirillovExtension (fun j ↦ φ (padicPrimeUnit p ^ j)) = φ :=
-  kirillovExtension_eq_of_forall hφ.1
 
 /-- Two functions in `LP(ℚ_pˣ, X)^Γ` with the same values at the powers of `p` are equal. -/
 theorem ext_of_mem_kirillovFunctions {φ ψ : ℚ_[p]ˣ → X} (hφ : φ ∈ σ.kirillovFunctions)
     (hψ : ψ ∈ σ.kirillovFunctions)
     (h : ∀ j : ℤ, φ (padicPrimeUnit p ^ j) = ψ (padicPrimeUnit p ^ j)) :
     φ = ψ := by
-  rw [← kirillovExtension_eq hφ, ← kirillovExtension_eq hψ, funext h]
+  rw [← kirillovExtension_eq hφ.1, ← kirillovExtension_eq hψ.1, funext h]
 
 /-- The support of the equivariant extension of `f` consists of the shells `p^j ℤ_pˣ` with
 `f j ≠ 0`. -/
-private theorem kirillovExtension_ne_zero_iff (f : ℤ → X) (x : ℚ_[p]ˣ) :
-    σ.kirillovExtension f x ≠ 0 ↔ f (x : ℚ_[p]).valuation ≠ 0 := by
-  rw [kirillovExtension_apply, not_iff_not]
+theorem support_kirillovExtension (f : ℤ → X) :
+    support (σ.kirillovExtension f) = (fun x : ℚ_[p]ˣ ↦ (x : ℚ_[p]).valuation) ⁻¹' support f := by
+  ext x
+  rw [mem_support, Set.mem_preimage, mem_support, kirillovExtension_apply, not_iff_not]
   refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, map_zero]⟩
   rw [← inv_self_apply σ (padicUnitPart p x) (f _), h, map_zero]
 
@@ -208,7 +207,7 @@ theorem kirillovExtension_mem_kirillovFunctions_iff (f : ℤ → X) :
     refine (isCompact_closedBall (0 : ℚ_[p]) ((p : ℝ) ^ (-N))).closure_of_subset ?_
     rintro _ ⟨x, hx, rfl⟩
     rw [mem_closedBall_zero_iff, Padic.norm_eq_zpow_neg_valuation x.ne_zero]
-    exact zpow_le_zpow_right₀ hp.le (neg_le_neg (hN ((kirillovExtension_ne_zero_iff f x).1 hx)))
+    exact zpow_le_zpow_right₀ hp.le (neg_le_neg (hN ((support_kirillovExtension f).subset hx)))
 
 /-- The equivariant extension of `f` lies in `LP_c(ℚ_pˣ, X)^Γ` exactly when `f` has finite
 support. -/
@@ -225,7 +224,7 @@ theorem kirillovExtension_mem_compactKirillovFunctions_iff (f : ℤ → X) :
       (h.isCompact_biUnion fun j _ ↦ isCompact_range
         (continuous_const.mul (padicIntUnitsInclusion p).continuous)) fun x hx ↦ ?_
     by_contra hx'
-    exact hx (Set.mem_biUnion ((kirillovExtension_ne_zero_iff f x).1 hx')
+    exact hx (Set.mem_biUnion ((support_kirillovExtension f).subset hx')
       ⟨padicUnitPart p x, padicPrimeUnit_zpow_mul_padicIntUnitsInclusion_padicUnitPart x⟩)
 
 /-- **The support condition of `LP(ℚ_pˣ, X)^Γ`.** A `Γ`-equivariant function lies in
@@ -235,10 +234,9 @@ theorem mem_kirillovFunctions_iff_bddBelow {φ : ℚ_[p]ˣ → X} :
       (∀ (a : ℤ_[p]ˣ) (x : ℚ_[p]ˣ), φ (padicIntUnitsInclusion p a * x) = σ a (φ x)) ∧
         BddBelow (support fun j : ℤ ↦ φ (padicPrimeUnit p ^ j)) := by
   refine ⟨fun h ↦ ⟨h.1, ?_⟩, fun ⟨hφ, h⟩ ↦ ?_⟩
-  · rw [← kirillovExtension_mem_kirillovFunctions_iff (σ := σ), kirillovExtension_eq h]
+  · rw [← kirillovExtension_mem_kirillovFunctions_iff (σ := σ), kirillovExtension_eq h.1]
     exact h
-  · rwa [← kirillovExtension_mem_kirillovFunctions_iff (σ := σ), kirillovExtension_eq_of_forall hφ]
-      at h
+  · rwa [← kirillovExtension_mem_kirillovFunctions_iff (σ := σ), kirillovExtension_eq hφ] at h
 
 /-- **The support condition of `LP_c(ℚ_pˣ, X)^Γ`.** A `Γ`-equivariant function lies in
 `LP_c(ℚ_pˣ, X)^Γ` exactly when only finitely many of its values at the powers of `p` are nonzero. -/
@@ -248,10 +246,10 @@ theorem mem_compactKirillovFunctions_iff_finite {φ : ℚ_[p]ˣ → X} :
         (support fun j : ℤ ↦ φ (padicPrimeUnit p ^ j)).Finite := by
   refine ⟨fun h ↦ ⟨h.1, ?_⟩, fun ⟨hφ, h⟩ ↦ ?_⟩
   · rw [← kirillovExtension_mem_compactKirillovFunctions_iff (σ := σ),
-      kirillovExtension_eq_of_forall h.1]
+      kirillovExtension_eq h.1]
     exact h
   · rwa [← kirillovExtension_mem_compactKirillovFunctions_iff (σ := σ),
-      kirillovExtension_eq_of_forall hφ] at h
+      kirillovExtension_eq hφ] at h
 
 variable (σ)
 
@@ -292,7 +290,7 @@ def compactKirillovFunctionsEquiv : σ.compactKirillovFunctions ≃ₗ[L] (ℤ �
       (Finsupp.fun_support_eq f ▸ f.support.finite_toSet)⟩
   left_inv φ := Subtype.ext <| by
     simpa [Finsupp.ofSupportFinite_coe] using
-      kirillovExtension_eq (compactKirillovFunctions_le_kirillovFunctions σ φ.property)
+      kirillovExtension_eq φ.property.1
   right_inv f := by
     ext j
     simp [Finsupp.ofSupportFinite_coe]
@@ -316,11 +314,11 @@ end Functions
 
 section Action
 
-variable (σ : Representation L ℤ_[p]ˣ X) (τ : Representation L (Multiplicative ℚ_[p]) X)
-
-/-- **The Kirillov action of `P(ℚ_p)`.** For an action `τ` of the additive group of `ℚ_p` on `X`,
-the matrix `(a b; 0 1)` sends `φ : ℚ_pˣ → X` to `x ↦ τ(b x) (φ (a x))`. -/
-def kirillovAction : Representation L (AffineGroup ℚ_[p]) (ℚ_[p]ˣ → X) where
+/-- **The Kirillov action of the affine group.** For a commutative ring `F` and an action `τ` of
+the additive group of `F` on `X`, the matrix `(a b; 0 1)` sends `φ : Fˣ → X` to
+`x ↦ τ(b x) (φ (a x))`. For `F = ℚ_p` this is the action of `P(ℚ_p)`. -/
+def kirillovAction {F : Type*} [CommRing F] (τ : Representation L (Multiplicative F) X) :
+    Representation L (AffineGroup F) (Fˣ → X) where
   toFun g :=
     { toFun φ x := τ (ofAdd (g.left.toAdd * x)) (φ (g.right * x))
       map_add' φ ψ := funext fun x ↦ map_add _ _ _
@@ -339,11 +337,12 @@ def kirillovAction : Representation L (AffineGroup ℚ_[p]) (ℚ_[p]ˣ → X) wh
     · rw [mul_left_comm, mul_assoc]
 
 @[simp]
-theorem kirillovAction_apply_apply (g : AffineGroup ℚ_[p]) (φ : ℚ_[p]ˣ → X) (x : ℚ_[p]ˣ) :
+theorem kirillovAction_apply_apply {F : Type*} [CommRing F]
+    (τ : Representation L (Multiplicative F) X) (g : AffineGroup F) (φ : Fˣ → X) (x : Fˣ) :
     kirillovAction τ g φ x = τ (ofAdd (g.left.toAdd * x)) (φ (g.right * x)) :=
   (rfl)
 
-variable {τ}
+variable (σ : Representation L ℤ_[p]ˣ X) {τ : Representation L (Multiplicative ℚ_[p]) X}
   (h : ∀ (a : ℤ_[p]ˣ) (y : ℚ_[p]) (v : X),
     σ a (τ (ofAdd y) v) = τ (ofAdd (((a : ℤ_[p]) : ℚ_[p]) * y)) (σ a v))
 
@@ -478,29 +477,26 @@ end Representation
 
 namespace AddChar
 
-variable {p : ℕ} [Fact p.Prime] {K X : Type*} [CommRing K] [Algebra ℚ_[p] K] [AddCommGroup X]
+variable {F K X : Type*} [CommSemiring F] [CommRing K] [Algebra F K] [AddCommGroup X]
   [Module K X] [Module ℚ X] {t : K} (ht : ∀ v : X, ∃ n, t ^ n • v = 0)
 
 omit [Module ℚ X] in
-include ht in
-/-- Each multiple `y t`, `y ∈ ℚ_p`, of a locally nilpotent `t` is locally nilpotent. -/
-private theorem exists_pow_lsmul_smul_apply_eq_zero (y : ℚ_[p]) (v : X) :
-    ∃ n, (Algebra.lsmul K K X (y • t) ^ n) v = 0 := by
-  obtain ⟨n, hn⟩ := ht v
-  refine ⟨n, ?_⟩
+/-- A power of `t` killing `v` also kills `v` after multiplying `t` by a scalar `y`. -/
+private theorem lsmul_smul_pow_apply_eq_zero {v : X} {k : ℕ} (hk : t ^ k • v = 0) (y : F) :
+    (Algebra.lsmul K K X (y • t) ^ k) v = 0 := by
   simp only [← map_pow, Algebra.lsmul_coe]
-  rw [smul_pow, Algebra.smul_def, mul_smul, hn, smul_zero]
+  rw [smul_pow, Algebra.smul_def, mul_smul, hk, smul_zero]
 
-/-- The exponential of a locally nilpotent endomorphism depends only on the endomorphism. -/
-private theorem locallyNilpotentExp_congr {f f' : Module.End K X}
-    (hf : ∀ v, ∃ n, (f ^ n) v = 0) (hf' : ∀ v, ∃ n, (f' ^ n) v = 0) (h : f = f') (v : X) :
-    Module.End.locallyNilpotentExp f hf v = Module.End.locallyNilpotentExp f' hf' v := by
-  subst h
-  rfl
+omit [Module ℚ X] in
+include ht in
+/-- Each multiple `y t`, `y ∈ F`, of a locally nilpotent `t` is locally nilpotent. -/
+theorem exists_pow_lsmul_smul_apply_eq_zero (y : F) (v : X) :
+    ∃ n, (Algebra.lsmul K K X (y • t) ^ n) v = 0 :=
+  (ht v).imp fun _ hn ↦ lsmul_smul_pow_apply_eq_zero hn y
 
 include ht in
 /-- `e^{(y + z) t} = e^{y t} e^{z t}`. -/
-private theorem locallyNilpotentExp_lsmul_add_smul (y z : ℚ_[p]) (v : X) :
+private theorem locallyNilpotentExp_lsmul_add_smul (y z : F) (v : X) :
     Module.End.locallyNilpotentExp _ (exists_pow_lsmul_smul_apply_eq_zero ht (y + z)) v =
       Module.End.locallyNilpotentExp _ (exists_pow_lsmul_smul_apply_eq_zero ht y)
         (Module.End.locallyNilpotentExp _ (exists_pow_lsmul_smul_apply_eq_zero ht z) v) := by
@@ -509,15 +505,16 @@ private theorem locallyNilpotentExp_lsmul_add_smul (y z : ℚ_[p]) (v : X) :
   have hyz : Algebra.lsmul K K X ((y + z) • t) =
       Algebra.lsmul K K X (y • t) + Algebra.lsmul K K X (z • t) := by
     rw [add_smul, map_add]
-  rw [locallyNilpotentExp_congr _ (hyz ▸ exists_pow_lsmul_smul_apply_eq_zero ht (y + z)) hyz]
+  rw [Module.End.locallyNilpotentExp_congr _ _
+    (hyz ▸ exists_pow_lsmul_smul_apply_eq_zero ht (y + z)) hyz]
   exact Module.End.locallyNilpotentExp_add_of_commute _ _ hc _ _ v
 
-variable (ε : AddChar ℚ_[p] K) (t) in
-/-- **The coefficient action `y ↦ ε(y) e^{t y}`.** For an additive character `ε` of `ℚ_p` with
-values in `K` and an element `t ∈ K` acting locally nilpotently on the `K`-module `X`, the
-element `y ∈ ℚ_p` acts by `ε(y) e^{t y}`, where the exponential series is a finite sum at each
-vector (`AddChar.kirillovTwist_apply_eq_sum`). -/
-def kirillovTwist : Representation K (Multiplicative ℚ_[p]) X where
+variable (ε : AddChar F K) (t) in
+/-- **The coefficient action `y ↦ ε(y) e^{t y}`.** For an additive character `ε` of `F` with
+values in an `F`-algebra `K` and an element `t ∈ K` acting locally nilpotently on the `K`-module
+`X`, the element `y ∈ F` acts by `ε(y) e^{t y}`, where the exponential series is a finite sum at
+each vector (`AddChar.kirillovTwist_apply_eq_sum`). The Kirillov model uses `F = ℚ_p`. -/
+def kirillovTwist : Representation K (Multiplicative F) X where
   toFun y := ε y.toAdd • (Module.End.locallyNilpotentExp _
     (exists_pow_lsmul_smul_apply_eq_zero ht y.toAdd)).toLinearMap
   map_one' := by
@@ -530,30 +527,38 @@ def kirillovTwist : Representation K (Multiplicative ℚ_[p]) X where
       locallyNilpotentExp_lsmul_add_smul ht]
     exact smul_comm _ _ _
 
-variable (ε : AddChar ℚ_[p] K)
+variable (ε : AddChar F K)
 
 /-- The action of `y` is `ε(y)` times the exponential of `y t`. -/
-private theorem kirillovTwist_ofAdd_apply (y : ℚ_[p]) (v : X) :
+theorem kirillovTwist_apply (y : F) (v : X) :
     ε.kirillovTwist t ht (ofAdd y) v =
       ε y • Module.End.locallyNilpotentExp _ (exists_pow_lsmul_smul_apply_eq_zero ht y) v :=
   (rfl)
 
 /-- **`ε(y) e^{t y}` as a truncated series.** At a vector `v` killed by `t ^ k`,
 `ε(y) e^{t y} v = ε(y) ∑_{i < k} (y t)^i v / i!`. -/
-theorem kirillovTwist_apply_eq_sum {v : X} {k : ℕ} (hk : t ^ k • v = 0) (y : ℚ_[p]) :
+theorem kirillovTwist_apply_eq_sum {v : X} {k : ℕ} (hk : t ^ k • v = 0) (y : F) :
     ε.kirillovTwist t ht (ofAdd y) v =
       ε y • ∑ i ∈ Finset.range k, (i.factorial : ℚ)⁻¹ • ((y • t) ^ i • v) := by
-  have hk' : (Algebra.lsmul K K X (y • t) ^ k) v = 0 := by
-    simp only [← map_pow, Algebra.lsmul_coe]
-    rw [smul_pow, Algebra.smul_def, mul_smul, hk, smul_zero]
-  rw [kirillovTwist_ofAdd_apply, Module.End.locallyNilpotentExp_apply_eq_sum _ _ hk']
+  rw [kirillovTwist_apply, Module.End.locallyNilpotentExp_apply_eq_sum _ _
+    (lsmul_smul_pow_apply_eq_zero hk y)]
   simp only [← map_pow, Algebra.lsmul_coe]
+
+/-- **Naturality.** A `K`-linear map intertwines the actions `ε(y) e^{t y}` on its source and
+target. -/
+theorem map_kirillovTwist_apply {X' : Type*} [AddCommGroup X'] [Module K X'] [Module ℚ X']
+    (ht' : ∀ v : X', ∃ n, t ^ n • v = 0) (f : X →ₗ[K] X') (y : F) (v : X) :
+    f (ε.kirillovTwist t ht (ofAdd y) v) = ε.kirillovTwist t ht' (ofAdd y) (f v) := by
+  rw [kirillovTwist_apply, kirillovTwist_apply, map_smul,
+    Module.End.map_locallyNilpotentExp _ _ (exists_pow_lsmul_smul_apply_eq_zero ht' y) f
+      (fun w ↦ by simp only [Algebra.lsmul_coe, map_smul]) v]
 
 /-- **Compatibility with `Γ`.** Let `σ` act on `X` so that `σ_a (y t v) = (a y) t σ_a v` and
 `σ_a (ε(y) v) = ε(a y) σ_a v`, as for a semilinear action of `ℤ_pˣ` through the cyclotomic
 character. Then `σ_a ε(y) e^{t y} = ε(a y) e^{t a y} σ_a`, the compatibility under which the
 Kirillov action preserves `LP(ℚ_pˣ, X)^Γ` and `LP_c(ℚ_pˣ, X)^Γ`. -/
-theorem apply_kirillovTwist_apply {L : Type*} [CommSemiring L] [Module L X]
+theorem apply_kirillovTwist_apply {p : ℕ} [Fact p.Prime] [Algebra ℚ_[p] K]
+    (ε : AddChar ℚ_[p] K) {L : Type*} [CommSemiring L] [Module L X]
     (σ : Representation L ℤ_[p]ˣ X)
     (hσt : ∀ (a : ℤ_[p]ˣ) (y : ℚ_[p]) (v : X),
       σ a ((y • t) • v) = ((((a : ℤ_[p]) : ℚ_[p]) * y) • t) • σ a v)
@@ -562,17 +567,8 @@ theorem apply_kirillovTwist_apply {L : Type*} [CommSemiring L] [Module L X]
     (a : ℤ_[p]ˣ) (y : ℚ_[p]) (v : X) :
     σ a (ε.kirillovTwist t ht (ofAdd y) v) =
       ε.kirillovTwist t ht (ofAdd (((a : ℤ_[p]) : ℚ_[p]) * y)) (σ a v) := by
-  rw [kirillovTwist_ofAdd_apply, kirillovTwist_ofAdd_apply, hσε,
+  rw [kirillovTwist_apply, kirillovTwist_apply, hσε,
     Module.End.map_locallyNilpotentExp _ _ (exists_pow_lsmul_smul_apply_eq_zero ht _) (σ a)
       (fun w ↦ by simpa only [Algebra.lsmul_coe] using hσt a y w) v]
-
-/-- **Naturality.** A `K`-linear map intertwines the actions `ε(y) e^{t y}` on its source and
-target. -/
-theorem map_kirillovTwist_apply {X' : Type*} [AddCommGroup X'] [Module K X'] [Module ℚ X']
-    (ht' : ∀ v : X', ∃ n, t ^ n • v = 0) (f : X →ₗ[K] X') (y : ℚ_[p]) (v : X) :
-    f (ε.kirillovTwist t ht (ofAdd y) v) = ε.kirillovTwist t ht' (ofAdd y) (f v) := by
-  rw [kirillovTwist_ofAdd_apply, kirillovTwist_ofAdd_apply, map_smul,
-    Module.End.map_locallyNilpotentExp _ _ (exists_pow_lsmul_smul_apply_eq_zero ht' y) f
-      (fun w ↦ by simp only [Algebra.lsmul_coe, map_smul]) v]
 
 end AddChar
