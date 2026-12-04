@@ -11,12 +11,13 @@ import Mathlib.Algebra.Order.Round
 import Mathlib.Data.Int.Interval
 
 /-!
-# Covering thin complex rectangles by small discs
+# Covering thin tilted rectangles in ℂ by square-grid discs
 
 Fix `w : ℂ` and `s ≥ 0`. The points `z` with `‖z‖ ≤ ‖w‖` and `|Im (z / w)| ≤ s` lie in a
 rectangle aligned with `w`, of side `2 ‖w‖` along `w` and side `2 s ‖w‖` across it. For a mesh
 `δ > 0`, the square grid `w δ (j + k i)` with integers `j`, `k` covers this rectangle at radius
-`δ ‖w‖` using at most `(2 / δ + 2) (2 s / δ + 2)` of its points.
+`δ ‖w‖` using at most `(2 / δ + 2) (2 s / δ + 2)` of its points. Unlike Mathlib's
+`Complex.Rectangle`, this rectangle need not be axis-parallel.
 
 ## Main results
 
