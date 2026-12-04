@@ -107,7 +107,7 @@ characteristic polynomial of the adjacency matrix. -/
 theorem isIntegral_adjEigenvalues (i : Fin (Fintype.card V)) :
     IsIntegral ℤ (G.adjEigenvalues i) := by
   refine ⟨(G.adjMatrix ℤ).charpoly, (G.adjMatrix ℤ).charpoly_monic, ?_⟩
-  rw [← aeval_def, aeval_def, eval₂_eq_eval_map, ← charpoly_map, adjMatrix_map,
+  rw [eval₂_eq_eval_map, ← charpoly_map, adjMatrix_map,
     (G.isHermitian_adjMatrix ℝ).charpoly_eq_prod_eigenvalues₀, eval_prod]
   exact prod_eq_zero (mem_univ i) (by simp [adjEigenvalues_def])
 
