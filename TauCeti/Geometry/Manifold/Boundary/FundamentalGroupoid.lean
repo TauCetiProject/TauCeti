@@ -22,8 +22,9 @@ the interior, a functor out of its fundamental groupoid, extends to `M`, uniquel
 isomorphism, by composing with an inverse equivalence; for instance the orientation local system of
 the interior of a manifold with boundary extends to the whole manifold.
 
-For a compact boundary, the stronger statement that the inclusion of the interior is a homotopy
-equivalence is `TauCeti.interiorHomotopyEquiv`, proved with a collar.
+For the half-space model `𝓡∂ (n + 1)` with compact boundary, the stronger statement that the
+inclusion of the interior is a homotopy equivalence is `TauCeti.interiorHomotopyEquiv`, proved with
+a collar.
 
 ## Main results
 
@@ -296,7 +297,7 @@ private theorem exists_isPushDatum {A : Set M} (hA : IsClosed A) {x : M} (hx : x
     have : Aᶜ ∈ map e.symm (𝓝[range I] (e x)) := by
       rw [map_extChartAt_symm_nhdsWithin_range]
       exact hA.isOpen_compl.mem_nhds hx
-    exact this
+    exact mem_map.1 this
   obtain ⟨ε, hε, hball⟩ := Metric.mem_nhdsWithin_iff.1 hnhds
   have hex : e x ∈ closure (interior (range I)) := by
     rw [I.convex_range.closure_interior_eq_closure_of_nonempty_interior I.nonempty_interior]
