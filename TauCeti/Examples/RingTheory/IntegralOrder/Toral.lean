@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Algebra.Subalgebra.Matrix
 public import Mathlib.LinearAlgebra.Matrix.Notation
 public import Mathlib.RingTheory.Localization.FractionRing
 public import TauCeti.RingTheory.IntegralOrder.Toral
-import TauCeti.Data.Matrix.Basic
+import TauCeti.Algebra.Algebra.Subalgebra.Matrix
 
 /-!
 # Examples: toral orders of the split quadratic algebra
