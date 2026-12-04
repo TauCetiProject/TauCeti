@@ -34,11 +34,10 @@ theorem eq_scalar_det (M : GL n R) : M = scalar n (det M) :=
 /-- In rank one an invertible matrix comes from `R` along a ring hom `f : R →+* S` exactly when
 its determinant comes from a unit of `R`. -/
 theorem mem_range_map_iff_det_mem_range (f : R →+* S) (M : GL n S) :
-    M ∈ (map (n := n) f).range ↔ det M ∈ (Units.map f.toMonoidHom).range := by
+    M ∈ (map (n := n) f).range ↔ det M ∈ (Units.map (f : R →* S)).range := by
   refine ⟨?_, fun ⟨a, ha⟩ ↦ ⟨scalar n a, ?_⟩⟩
   · rintro ⟨N, rfl⟩
     exact ⟨det N, (GeneralLinearGroup.map_det f N).symm⟩
   · rw [eq_scalar_det M, ← ha, map_scalar]
-    rfl
 
 end Matrix.GeneralLinearGroup
