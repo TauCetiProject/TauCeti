@@ -142,7 +142,7 @@ theorem finrank_le_card_eigenvalues₀_le (hG : G.IsHermitian) {θ : ℝ} {W : S
   have hθ : (G + (-θ) • (1 : Matrix ι ι 𝕜)).IsHermitian := hG.add (isHermitian_one.smul (.all _))
   have h := hθ.card_pos_eigenvalues_add_finrank_le (W := W) fun v hv ↦ by
     have hv := hW v hv
-    rw [add_mulVec, smul_mulVec, one_mulVec, dotProduct_add, dotProduct_smul, map_add,
+    simp only [add_mulVec, smul_mulVec, one_mulVec, dotProduct_add, dotProduct_smul, map_add,
       RCLike.real_smul_eq_coe_mul, RCLike.re_ofReal_mul]
     linarith
   rw [hθ.card_eigenvalues_eq_card_eigenvalues₀ (0 < ·), hG.eigenvalues₀_add_smul_one (-θ) hθ] at h
