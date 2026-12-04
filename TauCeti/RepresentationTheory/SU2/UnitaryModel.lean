@@ -276,7 +276,7 @@ theorem unitaryModel_torusExp_single (θ : ℝ) (i : Fin (d + 1)) :
   field_simp
 
 /-- `exp (2 m π i) = (-1)^d` for the magnetic quantum number `m = i - d / 2`. -/
-theorem exp_two_mul_magneticWeight_mul_pi (i : Fin (d + 1)) :
+theorem exp_two_mul_magneticWeight_mul_pi_mul_I (i : Fin (d + 1)) :
     Complex.exp (2 * magneticWeight d i * Real.pi * Complex.I) = (-1) ^ d := by
   have h : (2 * magneticWeight d i * Real.pi * Complex.I : ℂ) =
       (i : ℕ) * (2 * Real.pi * Complex.I) - d * (Real.pi * Complex.I) := by
@@ -292,7 +292,7 @@ theorem unitaryModel_torusExp_pi :
   refine ContinuousLinearMap.coe_injective ((EuclideanSpace.basisFun _ ℂ).toBasis.ext fun k ↦ ?_)
   simp only [OrthonormalBasis.coe_toBasis, EuclideanSpace.basisFun_apply,
     ContinuousLinearMap.coe_coe, smul_apply, ContinuousLinearMap.id_apply,
-    unitaryModel_torusExp_single, exp_two_mul_magneticWeight_mul_pi]
+    unitaryModel_torusExp_single, exp_two_mul_magneticWeight_mul_pi_mul_I]
 
 /-- **The unitary model of `Symᵈ(ℂ²)` as a chosen model** of an irreducible unitary
 representation, of dimension `d + 1`. The definition is exposed so that the carrier

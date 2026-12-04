@@ -251,7 +251,7 @@ theorem matrixElement_torusExp (i j : Fin (d + 1)) (θ : ℝ) :
 /-- **The centre**: `torusExp π = -1` acts by `(-1)^d`. -/
 theorem matrixElement_torusExp_pi_mul (i j : Fin (d + 1)) (g : SU2) :
     matrixElement d i j (torusExp π * g) = (-1) ^ d * matrixElement d i j g := by
-  simp [matrixElement_mul, exp_two_mul_magneticWeight_mul_pi]
+  simp [matrixElement_mul, exp_two_mul_magneticWeight_mul_pi_mul_I]
 
 /-- **The representations of SO(3).** For even `d` the unitary model factors through the double
 cover `TauCeti.SU2.toSO3`, whose matrix is `TauCeti.pauliRotation`: there is a continuous unitary
