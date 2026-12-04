@@ -61,12 +61,9 @@ theorem exists_pos_mem_smul_top_of_forall_norm_le
     refine Filter.mem_of_superset ((isOpen_set_pi Set.finite_univ fun i _ ↦
       hI.preimage (continuous_sub_right (x i))).mem_nhds fun _ _ ↦ by simp) fun y hy ↦ ?_
     have hdiff : π (y - x) ∈ I • (⊤ : Submodule O T) := by
-      rw [← Finset.univ_sum_single (y - x), map_sum]
-      refine Submodule.sum_mem _ fun i _ ↦ ?_
-      have hs : Pi.single i (y i - x i) = (y i - x i) • Pi.single i (1 : O) := by
-        simpa using Pi.single_smul (f := fun _ : Fin n ↦ O) i (y i - x i) (1 : O)
-      rw [Pi.sub_apply, hs, map_smul]
-      exact Submodule.smul_mem_smul (hy i (Set.mem_univ i)) Submodule.mem_top
+      rw [LinearMap.pi_apply_eq_sum_univ π (y - x)]
+      exact Submodule.sum_mem _ fun i _ ↦
+        Submodule.smul_mem_smul (hy i (Set.mem_univ i)) Submodule.mem_top
     simpa [map_sub] using Submodule.add_mem _ hdiff hx
   have hnear : ∀ᶠ φ : G → E in 𝓝 0, ∀ x ∈ (Φ.comp π) ⁻¹' {φ}, π x ∈ I • (⊤ : Submodule O T) := by
     refine hΨ.isClosedMap.eventually_nhds_fiber 0 fun x hx ↦ hU_open.mem_nhds ?_
