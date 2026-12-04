@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.AdPairing
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.CovariantDerivative
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.BoundarylessStokes
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.AdPairing.Nondegenerate
 
 /-!
 # The Atiyah–Bott form and the curvature moment map of a principal bundle
@@ -29,12 +30,17 @@ This file defines, for a principal bundle that need not be trivial:
   where `κ(a ∧ b)` is the real two-form on `Σ` whose pullback to `P` is the paired wedge of `a`
   and `b` (`TauCeti.PrincipalBundle.adPairing`). It is the same bilinear form on the tangent
   space at every connection. For a symmetric `κ` it is alternating
-  (`TauCeti.PrincipalBundle.atiyahBottForm_isAlt`).
+  (`TauCeti.PrincipalBundle.atiyahBottForm_isAlt`), and for a symmetric nondegenerate `κ` it is
+  weakly nondegenerate (`TauCeti.PrincipalBundle.atiyahBottForm_nondegenerate`), by the
+  nondegeneracy of the integrated pairing of tensorial forms
+  (`TauCeti.PrincipalBundle.exists_integralTopForm_adPairing_ne_zero`).
 * **The curvature moment map** `⟨μ(A), ξ⟩ = ∫_Σ κ(F_A, ξ)`
   (`TauCeti.PrincipalBundle.atiyahBottMoment`), for a connection form `A` with curvature `F_A`, a
   tensorial two-form (`TauCeti.PrincipalBundle.IsConnectionForm.isAdTensorialForm_gaugeCurvature`).
   It vanishes at flat connections
-  (`TauCeti.PrincipalBundle.atiyahBottMoment_eq_zero_of_gaugeCurvature_eq_zero`).
+  (`TauCeti.PrincipalBundle.atiyahBottMoment_eq_zero_of_gaugeCurvature_eq_zero`), and for a
+  nondegenerate `κ` only there (`TauCeti.PrincipalBundle.atiyahBottMoment_eq_zero_iff`): if
+  `F_A ≠ 0`, some section `ξ` of `ad P` has `∫_Σ κ(F_A, ξ) ≠ 0`, by the same nondegeneracy.
 
 Both are invariant under the gauge group. A gauge function `u` acts on connection forms and on
 tensorial forms by pullback along its automorphism `Φ_u : x ↦ x · u(x)`
@@ -78,11 +84,13 @@ The same constructions for the trivial bundle, written directly with `𝔤`-valu
 
 * `TauCeti.PrincipalBundle.atiyahBottForm_isAlt`: the Atiyah–Bott form of a symmetric `κ` is
   alternating.
+* `TauCeti.PrincipalBundle.atiyahBottForm_nondegenerate`: for a symmetric nondegenerate `κ` it
+  is weakly nondegenerate.
 * `TauCeti.PrincipalBundle.atiyahBottForm_gaugePullback`: gauge transformations preserve it.
 * `TauCeti.PrincipalBundle.atiyahBottMoment_gaugePullback`: the curvature moment map is gauge
   equivariant.
-* `TauCeti.PrincipalBundle.atiyahBottMoment_eq_zero_of_gaugeCurvature_eq_zero`: it vanishes at flat
-  connections.
+* `TauCeti.PrincipalBundle.atiyahBottMoment_eq_zero_iff`: for a nondegenerate `κ` its zero level
+  is the flat connections.
 * `TauCeti.PrincipalBundle.atiyahBottMoment_add_smul`,
   `TauCeti.PrincipalBundle.hasDerivAt_atiyahBottMoment_add_smul`: the moment map along a line of
   connections, and the moment map equation `ι_(ξ_A) Ω = dμ_ξ`.
@@ -129,7 +137,8 @@ variable {B G : Type*}
 connections of a principal bundle over a closed oriented surface `Σ`: the tensorial one-forms of
 type `Ad`, paired by an `Ad`-invariant bilinear form `κ` on the Lie algebra. It does not depend on
 the base connection. For a symmetric `κ` it is alternating
-(`TauCeti.PrincipalBundle.atiyahBottForm_isAlt`). -/
+(`TauCeti.PrincipalBundle.atiyahBottForm_isAlt`), and for a symmetric nondegenerate `κ` weakly
+nondegenerate (`TauCeti.PrincipalBundle.atiyahBottForm_nondegenerate`). -/
 def atiyahBottForm : LinearMap.BilinForm ℝ (adTensorialForms G P IB IG 1) :=
   (adPairing κ hκ).compr₂ (SmoothForm.integralTopFormₗ o)
 
@@ -157,6 +166,20 @@ theorem atiyahBottForm_gaugePullback (u : gaugeGroup G P IB IG)
     (a b : adTensorialForms G P IB IG 1) :
     atiyahBottForm hκ o (gaugePullback u a) (gaugePullback u b) = atiyahBottForm hκ o a b := by
   rw [atiyahBottForm, LinearMap.compr₂_apply, LinearMap.compr₂_apply, adPairing_gaugePullback]
+
+/-- **The Atiyah–Bott form is weakly nondegenerate** when `κ` is symmetric and nondegenerate: if
+`Ω(a, b) = 0` for every tensorial one-form `b`, then `a = 0`, and likewise in the second
+argument. -/
+theorem atiyahBottForm_nondegenerate [T2Space B] (hκs : ∀ u v, κ u v = κ v u)
+    (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0) : (atiyahBottForm (P := P) hκ o).Nondegenerate := by
+  have hleft : LinearMap.SeparatingLeft (atiyahBottForm (P := P) hκ o) := fun a ha ↦ by
+    by_contra hne
+    obtain ⟨b, hb⟩ := exists_integralTopForm_adPairing_ne_zero o (show 1 + 1 = 2 from rfl) hκ' hne
+    have h := ha b
+    rw [atiyahBottForm_apply] at h
+    exact hb (by rwa [LinearEquiv.cast_refl_apply])
+  refine ⟨hleft, fun b hb ↦ hleft b fun a ↦ ?_⟩
+  rw [atiyahBottForm_swap hκ o hκs, hb, neg_zero]
 
 /-! ### The curvature moment map -/
 
@@ -234,5 +257,27 @@ theorem hasDerivAt_atiyahBottMoment_add_smul (hκs : ∀ u v, κ u v = κ v u)
   · simp
 
 end MomentMapEquation
+
+/-! ### The flat connections -/
+
+section Flat
+
+variable [T2Space B]
+
+/-- **The zero level of the curvature moment map is the flat connections**: for a nondegenerate
+`κ`, `μ(A) = 0` exactly when the curvature `F_A` vanishes. -/
+theorem atiyahBottMoment_eq_zero_iff (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0)
+    (hA : IsConnectionForm A) : atiyahBottMoment hκ o hβ hA = 0 ↔ gaugeCurvature β A = 0 := by
+  refine ⟨fun h ↦ ?_, atiyahBottMoment_eq_zero_of_gaugeCurvature_eq_zero hκ o hβ hA⟩
+  by_contra hne
+  have hF : adCurvature hβ hA ≠ 0 := fun h0 ↦ hne (by
+    have h1 := congrArg Subtype.val h0
+    rwa [coe_adCurvature] at h1)
+  obtain ⟨ξ, hξ⟩ := exists_integralTopForm_adPairing_ne_zero o (show 2 + 0 = 2 from rfl) hκ' hF
+  have hμ := LinearMap.congr_fun h ξ
+  rw [atiyahBottMoment_apply, LinearMap.zero_apply] at hμ
+  exact hξ (by rwa [LinearEquiv.cast_refl_apply])
+
+end Flat
 
 end TauCeti.PrincipalBundle
