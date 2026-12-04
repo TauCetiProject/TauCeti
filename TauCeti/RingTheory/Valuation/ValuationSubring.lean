@@ -353,6 +353,11 @@ theorem algebraMap_integralClosure_mem [Algebra K L] {O : ValuationSubring K}
     algebraMap (integralClosure O L) L b ∈ A :=
   (isIntegral_iff_forall_comap_le O).mp b.property A hA
 
+/-- An element integral over `ℤ` lies in every valuation subring, since a valuation subring
+contains `ℤ` and is integrally closed. -/
+theorem mem_of_isIntegral_int (A : ValuationSubring L) {x : L} (hx : IsIntegral ℤ x) : x ∈ A :=
+  Subring.isIntegrallyClosed_iff.mp inferInstance (hx.tower_top (A := A))
+
 end ValuationSubring
 
 namespace Valuation
