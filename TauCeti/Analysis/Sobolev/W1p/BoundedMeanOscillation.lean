@@ -211,12 +211,10 @@ embedding makes `u` essentially bounded. Below the dimension the conclusion fail
 `W^{1,p}` but its mean oscillation on `B(0, r)` grows like `r^(-a)`. -/
 theorem W1p.memBMO_value (hp : (finrank ℝ E : ℝ≥0∞) ≤ p) (u : W1p mu (⊤ : Opens E) p) :
     MemBMO (W1p.value u : E → ℝ) mu := by
-  have hmem : MemLp (W1p.value u : E → ℝ) p mu := by
-    simpa using Lp.memLp (W1p.value u)
+  have hmem := W1p.memLp_value u
   rcases hp.eq_or_lt with hpn | hpn
   · -- `p = n`: the scale-invariant bound by the gradient.
-    have hgrad : eLpNorm (W1p.gradient u) p mu ≠ ∞ := by
-      simpa using (Lp.eLpNorm_lt_top (W1p.gradient u)).ne
+    have hgrad := (W1p.memLp_gradient u).eLpNorm_ne_top
     refine memBMO_iff.2 ⟨hmem.locallyIntegrable Fact.out,
       (W1p.bmoSeminorm_value_le hpn.symm u).trans_lt ?_⟩
     refine ENNReal.mul_lt_top (ENNReal.mul_lt_top (by simp) ?_) hgrad.lt_top
