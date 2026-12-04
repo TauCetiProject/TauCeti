@@ -56,6 +56,7 @@ are pairwise disjoint, and the normalizing constants can be divided by.
   `TauCeti.jacobiThetaFour_zero_ne_zero`: the theta constants do not vanish.
 * `TauCeti.hasDerivAt_jacobiThetaOne_zero`, `TauCeti.deriv_jacobiThetaOne_zero_ne_zero`:
   `θ₁′(0|τ) = 2 e^{iπτ/4} ∏_{n ≥ 1} (1 - q^{2n})³ ≠ 0`.
+* `TauCeti.deriv_jacobiThetaOne_zero`: Jacobi’s identity `θ₁′(0|τ) = θ₂(0|τ) θ₃(0|τ) θ₄(0|τ)`.
 * `TauCeti.deriv_jacobiThetaOne_ne_zero_of_eq_zero`, …,
   `TauCeti.deriv_jacobiThetaFour_ne_zero_of_eq_zero`: every zero of the four functions is simple.
 
@@ -335,13 +336,41 @@ theorem hasDerivAt_jacobiThetaOne_zero {τ : ℂ} (hτ : 0 < τ.im) :
   simp only [mul_zero, Complex.exp_zero, qTheta_one, sub_zero]
   linear_combination (2 * cexp (π * I * τ / 4) * (∏' n : ℕ, (1 - Q ^ (n + 1))) ^ 3) * I_sq
 
+/-- Jacobi’s derivative identity (DLMF 20.4.2): `θ₁′(0|τ) = θ₂(0|τ) θ₃(0|τ) θ₄(0|τ)`.
+For `τ.im ≤ 0` both sides are zero by the convention for the theta functions. -/
+theorem deriv_jacobiThetaOne_zero (τ : ℂ) :
+    deriv (jacobiThetaOne · τ) 0 =
+      jacobiThetaTwo 0 τ * jacobiThetaThree 0 τ * jacobiThetaFour 0 τ := by
+  by_cases hτ : 0 < τ.im
+  · set q := cexp (π * I * τ)
+    have hq : ‖q‖ < 1 := TauCeti.Periodic.norm_exp_pi_mul_I_mul_lt_one_iff.2 hτ
+    have hq₂ : q ^ 2 = cexp (2 * π * I * τ) :=
+      (Complex.exp_two_pi_mul_I_mul_eq_exp_pi_mul_I_mul_sq τ).symm
+    have hq₃ := qTheta_sq_self (s := -q) (by rwa [norm_neg])
+    rw [neg_sq] at hq₃
+    rw [(hasDerivAt_jacobiThetaOne_zero hτ).deriv, jacobiThetaTwo_eq_qTheta_mul_tprod 0 hτ,
+      jacobiThetaThree_eq_qTheta_mul_tprod 0 hτ, jacobiThetaFour_eq_qTheta_mul_tprod 0 hτ]
+    simp only [mul_zero, add_zero, sub_zero, exp_zero]
+    rw [← hq₂, qTheta_neg_one (norm_pow_lt_one hq two_ne_zero), hq₃, qTheta_sq_self hq]
+    have hEuler := tprod_one_add_pow_mul_tprod_one_sub_pow_odd (norm_pow_lt_one hq two_ne_zero)
+    have hodd : (∏' n : ℕ, (1 - (-q) ^ (2 * n + 1))) * (∏' n : ℕ, (1 - q ^ (2 * n + 1))) =
+        ∏' n : ℕ, (1 - (q ^ 2) ^ (2 * n + 1)) := by
+      rw [tprod_congr (sub_neg_pow_odd 1 q), mul_comm]
+      exact tprod_one_sub_pow_odd_mul_tprod_one_add_pow_odd hq
+    rw [← hodd] at hEuler
+    have hprod := congrArg (fun x : ℂ ↦ x ^ 2) hEuler
+    simp only [mul_pow, one_pow] at hprod
+    linear_combination -(2 * cexp (π * I * τ / 4) * (∏' n : ℕ, (1 - (q ^ 2) ^ (n + 1))) ^ 3) * hprod
+  · have hτ₀ := le_of_not_gt hτ
+    have hz : (jacobiThetaOne · τ) = fun _ ↦ 0 := funext fun z ↦ jacobiThetaOne_undef z hτ₀
+    simp only [hz, deriv_const, jacobiThetaTwo_undef 0 hτ₀, zero_mul]
+
 /-- The derivative `θ₁′(0|τ)` does not vanish for `0 < τ.im`. -/
 theorem deriv_jacobiThetaOne_zero_ne_zero {τ : ℂ} (hτ : 0 < τ.im) :
     deriv (jacobiThetaOne · τ) 0 ≠ 0 := by
-  rw [(hasDerivAt_jacobiThetaOne_zero hτ).deriv]
-  exact mul_ne_zero (mul_ne_zero two_ne_zero (exp_ne_zero _))
-    (pow_ne_zero 3 (tprod_one_sub_pow_ne_zero
-      (TauCeti.Periodic.norm_exp_two_pi_mul_I_mul_lt_one_iff.2 hτ)))
+  rw [deriv_jacobiThetaOne_zero]
+  exact mul_ne_zero (mul_ne_zero (jacobiThetaTwo_zero_ne_zero hτ)
+    (jacobiThetaThree_zero_ne_zero hτ)) (jacobiThetaFour_zero_ne_zero hτ)
 
 /-- **The zeros of `θ₁` are simple**: for `0 < τ.im`, `θ₁′(z|τ) ≠ 0` wherever `θ₁(z|τ) = 0`. -/
 theorem deriv_jacobiThetaOne_ne_zero_of_eq_zero {z τ : ℂ} (hτ : 0 < τ.im)
