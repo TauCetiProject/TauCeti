@@ -368,3 +368,20 @@ theorem lie_eq_zero_of_pow_of_mem_fixedSubalgebra (hθ : θ.IsCartanInvolution) 
 end IsCartanInvolution
 
 end LieEquiv
+
+namespace LieAlgebra
+
+/-- The identity is a Cartan involution exactly when the Killing form is negative definite.
+The scalar field needs a linear order for which left addition preserves strict inequalities. -/
+theorem IsCartanInvolution.one_iff_killingForm_neg {K L : Type*} [Field K]
+    [LinearOrder K] [AddLeftStrictMono K] [LieRing L] [LieAlgebra K L] :
+    (1 : L ≃ₗ⁅K⁆ L).IsCartanInvolution ↔ ∀ x : L, x ≠ 0 → killingForm K L x x < 0 := by
+  have hinv : Function.Involutive (1 : L ≃ₗ⁅K⁆ L) := fun _ ↦ by simp only [one_apply_eq_self]
+  have hsign (x : L) :
+      (0 < (1 : L ≃ₗ⁅K⁆ L).twistedKillingForm.toQuadraticMap x) ↔ killingForm K L x x < 0 := by
+    simp only [LinearMap.BilinMap.toQuadraticMap_apply, LieEquiv.twistedKillingForm_apply,
+      one_apply_eq_self, neg_pos]
+  exact ⟨fun h x hx ↦ (hsign x).mp (h.posDef_twistedKillingForm x hx),
+    fun h ↦ ⟨hinv, fun x hx ↦ (hsign x).mpr (h x hx)⟩⟩
+
+end LieAlgebra
