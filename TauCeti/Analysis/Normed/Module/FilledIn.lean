@@ -18,7 +18,7 @@ import TauCeti.Analysis.Normed.Module.FilledHull
 
 `TauCeti/Topology/FilledIn.lean` defines when a set `K` is filled in an ambient set `Ω`
 (`TauCeti.IsFilledIn K Ω`, meaning no connected component of `Ω \ K` has compact closure inside
-`Ω`) and defines `TauCeti.fillIn K Ω`, the union of `K` with all relatively compact components of
+`Ω`) and defines `TauCeti.fillIn Ω K`, the union of `K` with all relatively compact components of
 `Ω \ K` in `Ω`.
 
 In a real normed space, boundedness of filled hulls (`TauCeti.isBounded_filledHull`) and
@@ -61,7 +61,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [ProperSpace E]
 /-- In a proper real normed space, filling a compact set `K` inside an open set `Ω` produces a
 compact set. -/
 protected theorem IsCompact.fillIn {K Ω : Set E} (hK : IsCompact K) (hΩ : IsOpen Ω) :
-    IsCompact (TauCeti.fillIn K Ω) :=
+    IsCompact (TauCeti.fillIn Ω K) :=
   isCompact_of_isClosed_isBounded (hK.isClosed.fillIn hΩ)
     ((isBounded_filledHull.mpr hK.isBounded).subset
       (fillIn_subset_filledHull (hΩ.sdiff hK.isClosed)))
