@@ -268,10 +268,13 @@ theorem binaryChar_neg_one (R : Type*) [CommRing R] (hV : finrank ℚ V = 2) [L.
 /-- **The value at a good prime.** At a prime `p ∤ 2 det L` the character of a binary lattice is
 the Legendre symbol `(-det L | p)`. -/
 theorem binaryChar_natCast_eq_legendreSym (R : Type*) [CommRing R] (hV : finrank ℚ V = 2)
-    [L.IsNondegenerate] (p : ℕ) [Fact p.Prime] (hp : ¬ p ∣ (2 * L.determinant).natAbs) :
+    (p : ℕ) [Fact p.Prime] (hp : ¬ p ∣ (2 * L.determinant).natAbs) :
     L.binaryChar R hV p = legendreSym p (-L.determinant) := by
   rw [← Int.natCast_dvd, (Nat.prime_iff_prime_int.mp Fact.out).dvd_mul, not_or] at hp
   obtain ⟨hp2, hpd⟩ := hp
+  -- `p ∤ det L` forces `det L ≠ 0`, so `L` is nondegenerate
+  have : L.IsNondegenerate :=
+    ⟨L.determinant_ne_zero_iff.mp fun h ↦ hpd (h ▸ dvd_zero _)⟩
   replace hp2 : p ≠ 2 := by rintro rfl; exact hp2 (by norm_num)
   obtain ⟨s, -, hs⟩ := Rat.exists_intCast_eq_squarefreePart_mul_sq (-L.determinant)
   -- `-det L = d s²` with `d` the squarefree part, and `p ∤ s` since `p ∤ det L`
@@ -286,10 +289,10 @@ theorem binaryChar_natCast_eq_legendreSym (R : Type*) [CommRing R] (hV : finrank
   conv_rhs => rw [hs, legendreSym.mul, legendreSym.sq_one' p hps, mul_one]
 
 /-- **The normalized local density at a good prime is the Euler factor of `χ_L` at `s = 1`.** For
-a ℤ-basis `b` of a nondegenerate binary lattice and a prime `p ∤ 2 det L`, the local density
+a ℤ-basis `b` of a binary lattice and a prime `p ∤ 2 det L`, the local density
 `α_p` of the Gram matrix of `b` satisfies `(α_p / 2)⁻¹ = (1 - χ_L(p) p⁻¹)⁻¹`. -/
 theorem inv_half_localDensity_gramMatrix_eq_inv_one_sub_binaryChar {K : Type*} [Field K]
-    [CharZero K] (hV : finrank ℚ V = 2) [L.IsNondegenerate] (b : Basis (Fin 2) ℤ L) (p : ℕ)
+    [CharZero K] (hV : finrank ℚ V = 2) (b : Basis (Fin 2) ℤ L) (p : ℕ)
     [Fact p.Prime] (hp : ¬ p ∣ (2 * L.determinant).natAbs) :
     ((((L.gramMatrix b).map (Int.castRingHom ℤ_[p])).localDensity : K) / 2)⁻¹ =
       (1 - L.binaryChar K hV p * (p : K)⁻¹)⁻¹ := by
