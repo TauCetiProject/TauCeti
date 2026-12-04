@@ -108,11 +108,6 @@ private theorem inv_smul_add_smul_eq {s h h' : ℝ} (hs : s ≠ 0) (hsh : h' * s
     s⁻¹ • (s • p + h' • z) = p + h • z := by
   rw [smul_add, inv_smul_smul₀ hs, smul_smul, mul_comm, hsh]
 
-/-- At the scale `h > 0` of the parameter `r`, `h² r = 1 / 2`, the product `√r h` is `√(1 / 2)`. -/
-private theorem sqrt_mul_eq_of_sq_mul_eq {h r : ℝ} (hh : 0 < h) (hr : h ^ 2 * r = 1 / 2) :
-    √r * h = √(1 / 2) := by
-  rw [← hr, mul_comm (h ^ 2), Real.sqrt_mul' _ (sq_nonneg h), Real.sqrt_sq hh.le]
-
 /-- The decay factor of the interior estimates at a lower bound `θ` on `|α|²`: with
 `c = √(r θ / 2)` and the rate `k = c / 2`, the factor `exp (-k (R - 4 c / (c² - k²)))` is
 `exp (8 / 3) exp (-√θ R / (4 h))` at the scale `h` of `r`. -/
@@ -148,15 +143,22 @@ private theorem norm_covariantDeriv_le_max_div {b : V → V [⋀^Fin 1]→L[ℝ]
   rw [le_div_iff₀ hh, mul_comm]
   exact hM.trans (le_max_left _ _)
 
-/-- If `α` has no zeros within distance `R + d` of `z` and `θ ≤ |α x|²` at every point `x` with no
-zeros of `α` within distance `d`, then `θ ≤ |α|²` on the closed ball of radius `R` about `z`. -/
-private theorem le_norm_sq_of_forall_mem_ball_add_ne_zero {X : Type*} [PseudoMetricSpace X]
-    {α : X → ℂ} {z : X} {R d θ : ℝ}
-    (hlow : ∀ x, (∀ y ∈ ball x d, α y ≠ 0) → θ ≤ ‖α x‖ ^ 2)
-    (hzero : ∀ y ∈ ball z (R + d), α y ≠ 0) (y : X) (hy : y ∈ closedBall z R) :
-    θ ≤ ‖α y‖ ^ 2 :=
-  hlow y fun y' hy' ↦ hzero y' <|
-    ball_subset_ball' (by rw [mem_closedBall] at hy; linarith [dist_comm y z]) hy'
+/-- The hypotheses shared by the decay estimates away from the zeros. Let `h² r = 1 / 2`, and let
+`θ ≤ |α x|²` at every point `x` with no zeros of `α` within distance `d`. If `α` has no zeros
+within distance `R + d` of `z`, then `r > 0`, `θ ≤ |α|²` on the closed ball of radius `R` about
+`z`, and the rate `k = c / 2`, `c = √(r θ / 2)`, satisfies the conditions `0 ≤ k < c` and
+`c² ≤ r θ / 2` of the interior estimates. -/
+private theorem decay_hypotheses_of_forall_mem_ball_add_ne_zero {X : Type*}
+    [PseudoMetricSpace X] {α : X → ℂ} {z : X} {h r R d θ : ℝ} (hr : h ^ 2 * r = 1 / 2)
+    (hθ : 0 < θ) (hlow : ∀ x, (∀ y ∈ ball x d, α y ≠ 0) → θ ≤ ‖α x‖ ^ 2)
+    (hzero : ∀ y ∈ ball z (R + d), α y ≠ 0) :
+    0 < r ∧ (∀ y ∈ closedBall z R, θ ≤ ‖α y‖ ^ 2) ∧ 0 ≤ √(r / 2 * θ) / 2 ∧
+      √(r / 2 * θ) / 2 < √(r / 2 * θ) ∧ √(r / 2 * θ) ^ 2 ≤ r / 2 * θ := by
+  have hr0 : 0 < r := by nlinarith [sq_nonneg h]
+  have hc : 0 < √(r / 2 * θ) := Real.sqrt_pos.2 (by positivity)
+  refine ⟨hr0, fun y hy ↦ hlow y fun y' hy' ↦ hzero y' <|
+    ball_subset_ball' (by rw [mem_closedBall] at hy; linarith [dist_comm y z]) hy',
+    by positivity, by linarith, (Real.sq_sqrt (by positivity)).le⟩
 
 variable [Fact (finrank ℝ V = 4)]
 
@@ -268,11 +270,8 @@ private theorem defectMeasure_rescale_le {α : V → ℂ} {x : V} {h r h' r' s C
   have hrad : s⁻¹ * σ / h = σ / h' := by
     rw [← hsh]
     field_simp
-  have hpre {c : ℝ} (hc : 0 < c) (p : V) (t : ℝ) :
-      (fun z ↦ p + c • z) ⁻¹' closedBall p t = closedBall 0 (t / c) := by
-    rw [← preimage_add_smul_closedBall p hc.ne' (t / c), abs_of_pos hc, mul_div_cancel₀ _ hc.ne']
-  rw [hpre hh', ← hrad] at e1
-  rw [hpre hh] at e2
+  rw [preimage_add_smul_closedBall_div _ hh', ← hrad] at e1
+  rw [preimage_add_smul_closedBall_div _ hh] at e2
   have hα0 (z : V) : ![fun y ↦ α (s⁻¹ • y), fun _ ↦ 0] 0 (s • x + h' • z) = α (x + h • z) := by
     simp [inv_smul_add_smul_eq hs.ne' hsh]
   have hα1 (y : V) : ![fun y ↦ α (s⁻¹ • y), fun _ ↦ (0 : ℂ)] 1 y = 0 := by simp
@@ -281,12 +280,14 @@ private theorem defectMeasure_rescale_le {α : V → ℂ} {x : V} {h r h' r' s C
   rw [e1, Fact.out (p := finrank ℝ V = 4), abs_of_pos hh, abs_of_pos hh'] at e2
   -- The smallest admissible radius scales with `h`: `c₀ / √r ≤ σ / s`.
   have hc₀ : c₀ / √r ≤ s⁻¹ * σ := by
-    have hsr : √r = √r' * s := by
-      rw [← mul_left_inj' hh.ne', sqrt_mul_eq_of_sq_mul_eq hh hr, ← hsh,
-        ← sqrt_mul_eq_of_sq_mul_eq hh' hr']
-      field_simp
-    rw [hsr, div_mul_eq_div_div, div_eq_mul_inv _ s, mul_comm s⁻¹ σ]
-    exact mul_le_mul_of_nonneg_right hσ (inv_nonneg.2 hs.le)
+    have hrr : r = s ^ 2 * r' := by
+      rw [← hsh] at hr
+      field_simp at hr
+      refine mul_left_cancel₀ (pow_ne_zero 2 hh'.ne') ?_
+      linear_combination hr / 2 - s ^ 2 * hr'
+    rw [hrr, Real.sqrt_mul' _ (by nlinarith [sq_nonneg h']), Real.sqrt_sq hs.le, inv_mul_eq_div,
+      mul_comm, ← div_div]
+    gcongr
   have ha' : ENNReal.ofReal (8 * h' ^ 2 / h' ^ 4) ≠ 0 := by
     rw [ne_eq, ENNReal.ofReal_eq_zero, not_le]
     positivity
@@ -362,9 +363,11 @@ theorem exists_pos_forall_le_norm_sq_of_forall_mem_ball_ne_zero_of_add_hodgeStar
     funext z
     simp only [hkey, smul_smul, hsh]
   have hmem (y : V) (hy : y ∈ ball (s • x) (ϱ * h')) : s⁻¹ • y ∈ ball x (ϱ * h) := by
-    rw [mem_ball, ← inv_smul_smul₀ hs.ne' x, dist_smul₀, Real.norm_of_nonneg (inv_nonneg.2 hs.le),
-      ← hsh, show ϱ * (h' * s⁻¹) = s⁻¹ * (ϱ * h') by ring]
-    exact mul_lt_mul_of_pos_left (mem_ball.1 hy) (inv_pos.2 hs)
+    have hd : dist (s⁻¹ • y) x = s⁻¹ * dist y (s • x) := by
+      simpa [hs.ne', abs_of_pos hs] using dist_smul₀ s⁻¹ y (s • x)
+    rw [mem_ball] at hy ⊢
+    rw [hd, ← hsh]
+    nlinarith [inv_pos.2 hs]
   have hlow := H (h := h') (r := r') (b := fun y ↦ s⁻¹ • b (s⁻¹ • y))
     (α := ![fun y ↦ α (s⁻¹ • y), fun _ ↦ 0]) (η := fun _ ↦ 0) (x := s • x) hh' hr'
     (le_max_left _ _) ((hb.comp (contDiff_id.const_smul s⁻¹)).const_smul s⁻¹)
@@ -420,14 +423,11 @@ theorem exists_pos_forall_norm_covariantPhaseForm_le_mul_exp_of_add_hodgeStar_eq
   set B₁ := max (B 1 1) 1 with hB₁
   refine ⟨2 * B₁ * Real.exp (8 / 3) / √θ, by positivity, √θ / 4, by positivity,
     fun {h r b α z R} hh hr hb hα hD hF hA hB hdef hR hzero ↦ ?_⟩
-  have hr0 : 0 < r := by nlinarith [sq_nonneg h]
-  have hθα := le_norm_sq_of_forall_mem_ball_add_ne_zero
+  obtain ⟨hr0, hθα, hk, hkc, hcθ⟩ := decay_hypotheses_of_forall_mem_ball_add_ne_zero hr hθ
     (fun x ↦ hlow hh hr hb hα hD hF (hA x) (hB x) (hdef x)) hzero
-  have hc : 0 < √(r / 2 * θ) := Real.sqrt_pos.2 (by positivity)
   have hdecay := norm_covariantPhaseForm_le_mul_exp_of_add_hodgeStar_eq hQ hkl he h₀ h₂₃ h₂ hρ
     hu₀ hu₀₁ hr0.le isOpen_univ (hα.of_le (by simp)).contDiffOn (fun y _ ↦ hD y)
-    (fun y _ ↦ hF y) hR (subset_univ _) hθ (k := √(r / 2 * θ) / 2) (by positivity)
-    (by linarith) (Real.sq_sqrt (by positivity)).le
+    (fun y _ ↦ hF y) hR (subset_univ _) hθ hk hkc hcθ
     (fun y hy ↦ hθα y (ball_subset_closedBall hy))
     (fun y _ ↦ norm_covariantDeriv_le_max_div hh hB y)
   rw [exp_decayRate_eq hh hr hθ, ← hB₁] at hdecay
@@ -466,16 +466,13 @@ theorem exists_pos_forall_norm_covariantDeriv_le_mul_exp_of_add_hodgeStar_eq
   set B₁ := max (B 1 1) 1 with hB₁
   refine ⟨4 * B₁ * B₀ * Real.exp (8 / 3) / √θ, by positivity, √θ / 4, by positivity,
     fun {h r b α z R} hh hr hb hα hD hF hA hB hdef hR hzero ↦ ?_⟩
-  have hr0 : 0 < r := by nlinarith [sq_nonneg h]
-  have hθα := le_norm_sq_of_forall_mem_ball_add_ne_zero
+  obtain ⟨hr0, hθα, hk, hkc, hcθ⟩ := decay_hypotheses_of_forall_mem_ball_add_ne_zero hr hθ
     (fun x ↦ hlow hh hr hb hα hD hF (hA x) (hB x) (hdef x)) hzero
   have hαz : ‖α z‖ ≤ B₀ :=
     (by simpa using hB z 0 1 0 (mem_ball_self one_pos) : ‖α z‖ ≤ B 0 1).trans (le_max_left _ _)
-  have hc : 0 < √(r / 2 * θ) := Real.sqrt_pos.2 (by positivity)
   have hdecay := norm_covariantDeriv_le_mul_exp_of_add_hodgeStar_eq hQ hkl he h₀ h₂₃ h₂ hρ
     hu₀ hu₀₁ hr0.le isOpen_univ (hα.of_le (by simp)).contDiffOn (fun y _ ↦ hD y)
-    (fun y _ ↦ hF y) hR (subset_univ _) hθ (k := √(r / 2 * θ) / 2) (by positivity)
-    (by linarith) (Real.sq_sqrt (by positivity)).le
+    (fun y _ ↦ hF y) hR (subset_univ _) hθ hk hkc hcθ
     (fun y hy ↦ hθα y (ball_subset_closedBall hy))
     (fun y _ ↦ norm_covariantDeriv_le_max_div hh hB y)
   rw [exp_decayRate_eq hh hr hθ, ← hB₁] at hdecay
@@ -513,14 +510,11 @@ theorem exists_pos_forall_one_sub_norm_sq_le_mul_exp_of_add_hodgeStar_eq
       h₂ hρ hu₀ hu₀₁ μ A B (C := C) (c₀ := c₀) hϱ
   refine ⟨2 * max (-Real.log θ) 1 * Real.exp (8 / 3), by positivity, √θ / 4, by positivity,
     fun {h r b α z R} hh hr hb hα hD hF hA hB hdef hα₁ hR hzero ↦ ?_⟩
-  have hr0 : 0 < r := by nlinarith [sq_nonneg h]
-  have hθα := le_norm_sq_of_forall_mem_ball_add_ne_zero
+  obtain ⟨hr0, hθα, hk, hkc, hcθ⟩ := decay_hypotheses_of_forall_mem_ball_add_ne_zero hr hθ
     (fun x ↦ hlow hh hr hb hα hD hF (hA x) (hB x) (hdef x)) hzero
-  have hc : 0 < √(r / 2 * θ) := Real.sqrt_pos.2 (by positivity)
   have hdecay := one_sub_norm_sq_le_two_mul_mul_exp_of_add_hodgeStar_eq hQ hkl he h₀ h₂₃ h₂ hρ
     hu₀ hu₀₁ hr0.le isOpen_univ (hα.of_le (by simp)).contDiffOn (fun y _ ↦ hD y)
-    (fun y _ ↦ hF y) hR (subset_univ _) hθ (k := √(r / 2 * θ) / 2) (by positivity)
-    (by linarith) (Real.sq_sqrt (by positivity)).le hθα (fun y _ ↦ hα₁ y)
+    (fun y _ ↦ hF y) hR (subset_univ _) hθ hk hkc hcθ hθα (fun y _ ↦ hα₁ y)
   rw [exp_decayRate_eq hh hr hθ] at hdecay
   calc 1 - ‖α z‖ ^ 2 ≤ 2 * -Real.log θ * (Real.exp (8 / 3) * Real.exp (-(√θ / 4 * R / h))) := hdecay
     _ ≤ 2 * max (-Real.log θ) 1 * (Real.exp (8 / 3) * Real.exp (-(√θ / 4 * R / h))) := by
@@ -559,17 +553,14 @@ theorem exists_pos_forall_norm_le_mul_exp_of_add_hodgeStar_eq
   set A₀ := max (A 0 1) 0
   refine ⟨√2 * (max (-Real.log θ) 1 / 4 + 2 * (K₀ * A₀)) * Real.exp (8 / 3), by positivity,
     √θ / 4, by positivity, fun {h r b α z R} hh hr hb hα hD hF hA hB hdef hα₁ hR hzero ↦ ?_⟩
-  have hr0 : 0 < r := by nlinarith [sq_nonneg h]
-  have hθα := le_norm_sq_of_forall_mem_ball_add_ne_zero
+  obtain ⟨hr0, hθα, hk, hkc, hcθ⟩ := decay_hypotheses_of_forall_mem_ball_add_ne_zero hr hθ
     (fun x ↦ hlow hh hr hb hα hD hF (hA x) (hB x) (hdef x)) hzero
   have hMF (y : V) : ‖(alternatingFormEquiv V 2).symm (-extDeriv b y)‖ ≤ K₀ * A₀ / h ^ 2 :=
     norm_le_div_sq_of_norm_iteratedFDeriv_le hh
       ((hA y 0 1 0 (mem_ball_self one_pos)).trans (le_max_left _ _))
-  have hc : 0 < √(r / 2 * θ) := Real.sqrt_pos.2 (by positivity)
   have hdecay := norm_le_mul_exp_of_add_hodgeStar_eq hQ hkl he h₀ h₂₃ h₂ hρ
     hu₀ hu₀₁ hr0.le isOpen_univ (hb.of_le (by simp)).contDiffOn (hα.of_le (by simp)).contDiffOn
-    (fun y _ ↦ hD y) (fun y _ ↦ hF y) hR (subset_univ _) hθ (k := √(r / 2 * θ) / 2)
-    (by positivity) (by linarith) (Real.sq_sqrt (by positivity)).le hθα (fun y _ ↦ hα₁ y)
+    (fun y _ ↦ hD y) (fun y _ ↦ hF y) hR (subset_univ _) hθ hk hkc hcθ hθα (fun y _ ↦ hα₁ y)
     (fun y _ ↦ hMF y)
   rw [exp_decayRate_eq hh hr hθ] at hdecay
   have hr2 : r / 2 = 1 / (4 * h ^ 2) := by
