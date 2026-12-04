@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Action.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ContractibleAction.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ContractibleAction.Capped
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Geometry.Symplectic.Floer.Curvature.CompactSupport
 import TauCeti.Geometry.Symplectic.Manifold.Energy
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
@@ -1050,9 +1051,8 @@ variable {ι : Type*} {Ks Kt : ℝ × ℝ → M → ℝ}
 /-- **The energy identity on a rectangle reaching the cylindrical ends.** Let `ω` be a
 nondegenerate two-form on a finite-dimensional manifold and `K = K_s ds + K_t dt` a `C¹`
 perturbation with `K_t = H₀` for `s ≤ -c` and `K_t = H₁` for `s ≥ c`. Let `u` be a `C¹` map along
-whose two edges the `ds` components agree, `K_s(s, 1)(u(s, 1)) = K_s(s, 0)(u(s, 0))`, and whose
-energy density and curvature are integrable over `[a, b] × [0, 1]`, with `a ≤ b`, `a ≤ -c` and
-`c ≤ b`. Then
+whose two edges the `ds` components agree, `K_s(s, 1)(u(s, 1)) = K_s(s, 0)(u(s, 0))`, and let
+`a ≤ b` with `a ≤ -c` and `c ≤ b`. Then
 
 `∫ E = ∫ u^*ω + ∫₀¹ H₁(t, u(b, t)) dt - ∫₀¹ H₀(t, u(a, t)) dt - ∫ R_K(u)`
 
@@ -1064,9 +1064,7 @@ theorem IsNondegenerate.integral_floerEnergyDensity_Icc_prod (hω : ω.IsNondege
     {H₀ H₁ : ℝ → M → ℝ} {c : ℝ}
     (hK₀ : ∀ z : ℝ × ℝ, z.1 ≤ -c → Kt z = H₀ z.2) (hK₁ : ∀ z : ℝ × ℝ, c ≤ z.1 → Kt z = H₁ z.2)
     (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u) (hKsu : ∀ s, Ks (s, 1) (u (s, 1)) = Ks (s, 0) (u (s, 0)))
-    {a b : ℝ} (hab : a ≤ b) (ha : a ≤ -c) (hb : c ≤ b)
-    (hE : IntegrableOn (ω.floerEnergyDensity Ks Kt u) (Icc a b ×ˢ Icc 0 1))
-    (hR : IntegrableOn (fun z ↦ ω.hamiltonianCurvature Ks Kt z (u z)) (Icc a b ×ˢ Icc 0 1)) :
+    {a b : ℝ} (hab : a ≤ b) (ha : a ≤ -c) (hb : c ≤ b) :
     ∫ z in Icc a b ×ˢ Icc 0 1, ω.floerEnergyDensity Ks Kt u z =
       (∫ z in Icc a b ×ˢ Icc 0 1, (SmoothBundleForm.eval₂ ω (u z)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
@@ -1074,6 +1072,15 @@ theorem IsNondegenerate.integral_floerEnergyDensity_Icc_prod (hω : ω.IsNondege
         (∫ t in 0..1, H₁ t (u (b, t))) - (∫ t in 0..1, H₀ t (u (a, t))) -
         ∫ z in Icc a b ×ˢ Icc 0 1, ω.hamiltonianCurvature Ks Kt z (u z) := by
   have hR' : Icc a b ×ˢ Icc (0 : ℝ) 1 = Icc (a, 0) (b, 1) := Icc_prod_Icc _ _ _ _
+  -- The curvature is continuous, hence integrable over the compact rectangle, and so is the
+  -- energy density.
+  have hK : IsCompact (Icc a b ×ˢ Icc (0 : ℝ) 1) := isCompact_Icc.prod isCompact_Icc
+  have hR : IntegrableOn (fun z ↦ ω.hamiltonianCurvature Ks Kt z (u z)) (Icc a b ×ˢ Icc 0 1) :=
+    ((hω.continuousOn_hamiltonianCurvature_comp isOpen_univ (fun _ _ _ ↦ hKs.contMDiffAt)
+      (fun _ _ _ ↦ hKt.contMDiffAt) hu.continuous.continuousOn).mono
+        (subset_univ _)).integrableOn_compact hK
+  have hE := hω.integrableOn_floerEnergyDensity isOpen_univ hu.contMDiffOn hKs.contMDiffOn
+    hKt.contMDiffOn hK (subset_univ _) hR
   have h := hω.integral_floerEnergyDensity isOpen_univ hu.contMDiffOn hKs.contMDiffOn
     hKt.contMDiffOn (Prod.mk_le_mk.2 ⟨hab, zero_le_one⟩) (subset_univ _) (hR' ▸ hE) (hR' ▸ hR)
   rw [← hR'] at h
@@ -1114,25 +1121,8 @@ theorem IsNondegenerate.integrableOn_floerEnergyDensity_univ_prod (hω : ω.IsNo
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) (univ ×ˢ Icc 0 1))
     (hR : IntegrableOn (fun z ↦ ω.hamiltonianCurvature Ks Kt z (u z)) (univ ×ˢ Icc 0 1)) :
     IntegrableOn (ω.floerEnergyDensity Ks Kt u) (univ ×ˢ Icc 0 1) := by
-  have hS : MeasurableSet ((univ : Set ℝ) ×ˢ Icc (0 : ℝ) 1) :=
-    MeasurableSet.univ.prod measurableSet_Icc
   have hQ (n : ℕ) : Icc (-(n : ℝ)) n ×ˢ Icc (0 : ℝ) 1 ⊆ univ ×ˢ Icc 0 1 :=
     prod_mono (subset_univ _) le_rfl
-  have hres (n : ℕ) : (volume.restrict (univ ×ˢ Icc 0 1)).restrict
-      (Icc (-(n : ℝ)) n ×ˢ Icc (0 : ℝ) 1) = volume.restrict (Icc (-(n : ℝ)) n ×ˢ Icc 0 1) := by
-    rw [Measure.restrict_restrict (measurableSet_Icc.prod measurableSet_Icc),
-      inter_eq_left.2 (hQ n)]
-  -- The rectangles `[-n, n] × [0, 1]` exhaust the strip.
-  have hφ : AECover (volume.restrict (univ ×ˢ Icc 0 1)) atTop
-      fun n : ℕ ↦ Icc (-(n : ℝ)) n ×ˢ Icc (0 : ℝ) 1 :=
-    aecover_restrict_of_ae_imp hS (ae_of_all _ fun z hz ↦
-      (tendsto_natCast_atTop_atTop.eventually_ge_atTop |z.1|).mono fun _ hn ↦
-        ⟨abs_le.1 hn, hz.2⟩) fun _ ↦ measurableSet_Icc.prod measurableSet_Icc
-  -- Over each rectangle the energy density is integrable, the other terms of the energy identity
-  -- being continuous there.
-  have hEQ (n : ℕ) : IntegrableOn (ω.floerEnergyDensity Ks Kt u) (Icc (-(n : ℝ)) n ×ˢ Icc 0 1) :=
-    hω.integrableOn_floerEnergyDensity isOpen_univ hu.contMDiffOn hKs.contMDiffOn
-      hKt.contMDiffOn (isCompact_Icc.prod isCompact_Icc) (subset_univ _) (hR.mono_set (hQ n))
   -- The integrals over a rectangle are bounded by those of the norms over the strip.
   have hint {f : ℝ × ℝ → ℝ} (hf : IntegrableOn f (univ ×ˢ Icc 0 1) volume) (n : ℕ) :
       |∫ z in Icc (-(n : ℝ)) n ×ˢ Icc 0 1, f z| ≤ ∫ z in univ ×ˢ Icc 0 1, ‖f z‖ :=
@@ -1144,18 +1134,21 @@ theorem IsNondegenerate.integrableOn_floerEnergyDensity_univ_prod (hω : ω.IsNo
     simpa using intervalIntegral.norm_integral_le_of_norm_le_const (a := 0) (b := 1)
       fun t ht ↦ (Real.norm_eq_abs _).trans_le
         (hB t (Ioc_subset_Icc_self (uIoc_of_le (zero_le_one (α := ℝ)) ▸ ht)) _)
-  refine hφ.integrable_of_integral_bounded_of_nonneg_ae ((∫ z in univ ×ˢ Icc 0 1,
-      ‖(SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
+  -- Over each rectangle `[-n, n] × [0, 1]` the energy density is integrable, the other terms of
+  -- the energy identity being continuous there.
+  refine integrableOn_univ_prod_of_setIntegral_Icc_prod_le measurableSet_Icc (C := (∫ z in
+      univ ×ˢ Icc 0 1, ‖(SmoothBundleForm.eval₂ ω (u z)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)‖) + B₁ + B₀ +
-      ∫ z in univ ×ˢ Icc 0 1, ‖ω.hamiltonianCurvature Ks Kt z (u z)‖)
-    (fun n ↦ by rw [IntegrableOn, hres]; exact hEQ n) ((ae_restrict_iff' hS).2 (ae_of_all _ he)) ?_
+      ∫ z in univ ×ˢ Icc 0 1, ‖ω.hamiltonianCurvature Ks Kt z (u z)‖) he
+    (fun n ↦ hω.integrableOn_floerEnergyDensity isOpen_univ hu.contMDiffOn hKs.contMDiffOn
+      hKt.contMDiffOn (isCompact_Icc.prod isCompact_Icc) (subset_univ _) (hR.mono_set (hQ n))) ?_
   -- Far out, the energy over the rectangle is at most the area and curvature over the strip plus
   -- the bounds of the Hamiltonian terms.
   filter_upwards [eventually_ge_atTop ⌈|c|⌉₊] with n hn
   have hcn : |c| ≤ n := (Nat.le_ceil _).trans (Nat.cast_le.2 hn)
-  rw [hres, hω.integral_floerEnergyDensity_Icc_prod hKs hKt hK₀ hK₁ hu hKsu
-    (by linarith [abs_nonneg c]) (by linarith [le_abs_self c]) (by linarith [le_abs_self c])
-    (hEQ n) (hR.mono_set (hQ n))]
+  rw [hω.integral_floerEnergyDensity_Icc_prod hKs hKt hK₀ hK₁ hu hKsu
+    (by linarith [abs_nonneg c]) (by linarith [le_abs_self c]) (by linarith [le_abs_self c])]
   linarith [abs_le.1 (hint hA n), abs_le.1 (hint hR n), abs_le.1 (hloop hB₁ n),
     abs_le.1 (hloop hB₀ (-n))]
 
@@ -1224,11 +1217,9 @@ theorem IsNondegenerate.integral_floerEnergyDensity_univ_prod (hω : ω.IsNondeg
         (∫ t in 0..1, H₁ t (u (b i, t))) - (∫ t in 0..1, H₀ t (u (a i, t))) -
         ∫ z in Icc (a i) (b i) ×ˢ Icc 0 1, ω.hamiltonianCurvature Ks Kt z (u z) := by
     filter_upwards [ha.eventually_le_atBot (-|c|), hb.eventually_ge_atTop |c|] with i hai hbi
-    have hsub : Icc (a i) (b i) ×ˢ Icc (0 : ℝ) 1 ⊆ univ ×ˢ Icc 0 1 :=
-      prod_mono (subset_univ _) le_rfl
     exact hω.integral_floerEnergyDensity_Icc_prod hKs hKt hK₀ hK₁ hu hKsu
       (by linarith [abs_nonneg c]) (hai.trans (neg_le_neg (le_abs_self c)))
-      ((le_abs_self c).trans hbi) (hE.mono_set hsub) (hR.mono_set hsub)
+      ((le_abs_self c).trans hbi)
   -- Both sides are limits of the two sides of the rectangle identity.
   refine tendsto_nhds_unique (tendsto_setIntegral_Icc_prod ha hb measurableSet_Icc hE) ?_
   refine ((((tendsto_setIntegral_Icc_prod ha hb measurableSet_Icc hA).add
