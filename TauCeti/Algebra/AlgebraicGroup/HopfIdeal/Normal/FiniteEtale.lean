@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Connected.CommHopfAlgCat
 public import Mathlib.RingTheory.Nilpotent.GeometricallyReduced
+import TauCeti.AlgebraicGeometry.AffineGroupScheme.Connected
 import TauCeti.Algebra.AlgebraicGroup.Center.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Etale
@@ -21,7 +22,8 @@ import Mathlib.RingTheory.TotallySplit
 # Finite étale normal subgroups are central
 
 A finite reduced normal subgroup of a geometrically connected affine group is
-central over any field. This includes every finite étale normal subgroup.
+central over any field. Connectedness of the ambient spectrum suffices because the identity
+gives a rational point. This includes every finite étale normal subgroup.
 
 Mathlib’s `Algebra.IsFiniteSplit.nonempty_algEquiv_fun` splits the subgroup over an algebraically
 closed field. The connected-ring constancy input is `AlgHom.eq_algebraMap_comp_of_connected`.
@@ -161,6 +163,16 @@ theorem IsNormal.isCentral_of_finite_of_reduced (hI : I.IsNormal)
     I.IsCentral := by
   have := HopfAlgebra.algebraEtale_of_finite_of_isReduced k (CommHopfAlgCat.quotient H I)
   exact hI.isCentral_of_finite_of_isGeometricallyReduced hH
+
+/-- Over any field, a finite reduced normal subgroup of an affine group with connected
+spectrum is central. -/
+theorem IsNormal.isCentral_of_finite_of_reduced_of_connectedSpace
+    {G : _root_.CommHopfAlgCat.{u} k} {J : HopfIdeal k G} (hJ : J.IsNormal)
+    [ConnectedSpace (PrimeSpectrum G)]
+    [Module.Finite k (CommHopfAlgCat.quotient G J)] [IsReduced (CommHopfAlgCat.quotient G J)] :
+    J.IsCentral :=
+  hJ.isCentral_of_finite_of_reduced
+    (geometricallyConnectedCommHopfAlgProperty.of_connectedSpace k G)
 
 end Field
 

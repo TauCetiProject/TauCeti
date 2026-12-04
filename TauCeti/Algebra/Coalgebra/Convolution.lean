@@ -189,7 +189,7 @@ theorem ofConv_one_eq_counitAlgHom :
   rw [AlgHom.convOne_def, ofConv_toConv, Algebra.ofId_self, AlgHom.id_comp]
 
 /-- The base-valued counit represents the identity convolution point. -/
-@[simp] theorem toConv_counitAlgHom :
+theorem toConv_counitAlgHom :
     toConv (Bialgebra.counitAlgHom R H) = (1 : WithConv (H →ₐ[R] R)) := by
   rw [← ofConv_one_eq_counitAlgHom, toConv_ofConv]
 
