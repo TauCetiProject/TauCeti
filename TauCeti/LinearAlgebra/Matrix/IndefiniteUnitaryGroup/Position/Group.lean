@@ -5,15 +5,46 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Position
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Position.Basic
 import Mathlib.Algebra.BigOperators.Ring.Finset
 
 /-!
 # The flag-lowering subgroup of a unitary position
 
-Proves closure of `TauCeti.LowersFlag` under `0`, negation, addition, multiplication (sum `0`),
-multiplicative shift `g * h - 1`, and inversion `g⁻¹ - 1` (`g : GL n K`), and defines the
-**position group** `TauCeti.positionGroup J v : Subgroup (Matrix.unitaryGroupOf J)`.
+Given a matrix `v : Matrix n (Fin (d + 1)) K`, `TauCeti.LowersFlag v Y σ` expresses that `Y` maps
+the flag of columns of `v` strictly downwards with superdiagonal sum `σ`. This file proves closure
+of `TauCeti.LowersFlag` under `0`, negation, addition, multiplication (with sum `0`), higher
+powers (`k ≥ 2`, sum `0`), partial geometric sums, multiplicative shifts `g * h - 1`, and
+inversion `g⁻¹ - 1` (`g : GL n K`), and defines the **position group**
+`TauCeti.positionGroup J v : Subgroup (Matrix.unitaryGroupOf J)`.
+
+For a position `(v, i₀)` of `U(J')` in `U(J)`, `TauCeti.positionGroup J v` is the group of the
+position over which periods of discrete-series matrix coefficients are integrated: for every `g`
+in this subgroup, `g - 1` lowers the flag of `v`, so the trace and phase identities of
+`TauCeti/LinearAlgebra/Matrix/IndefiniteUnitaryGroup/Position/Basic.lean` apply to `g - 1`.
+
+## Main definitions and results
+
+* `TauCeti.LowersFlag.zero`, `TauCeti.LowersFlag.neg`, `TauCeti.LowersFlag.add`: additive closure.
+* `TauCeti.LowersFlag.mul`, `TauCeti.LowersFlag.pow`: products and powers `k ≥ 2` have sum `0`.
+* `TauCeti.LowersFlag.pow_mul_eq_zero`: `Y ^ (d + 1) * v = 0` when `Y` lowers the flag of `v`.
+* `TauCeti.LowersFlag.geomSum_sub_one`: partial geometric sums `∑ k ∈ range (m + 2), Y ^ k - 1`
+  lower the flag with sum `σ`.
+* `TauCeti.LowersFlag.mul_sub_one`, `TauCeti.LowersFlag.inv_sub_one`: closure under `g * h - 1`
+  and `g⁻¹ - 1` (`g : GL n K`).
+* `TauCeti.positionGroup`, `TauCeti.mem_positionGroup_iff`: the position group in
+  `Matrix.unitaryGroupOf J`.
+
+## References
+
+* H. He, *On the Gan–Gross–Prasad conjecture for `U(p, q)`*, Invent. Math. 209 (2017),
+  837–884.
+* The shorter formal proof of the Riemann hypothesis for Dirichlet `L`-functions,
+  <https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh>
+  (Apache 2.0, Copyright 2026 Anthropic, PBC): the `LowersFlag` closure lemmas, the
+  Neumann-series inverse proof `TauCeti.LowersFlag.inv_sub_one`, and `TauCeti.positionGroup` are
+  adapted from `New.DiscreteSeries.LowersFlag.inv` and `New.DiscreteSeries.positionGroup` in
+  `src/New/Appendix/DiscreteSeries/PositionGroup.lean`.
 -/
 
 public section
@@ -61,23 +92,44 @@ theorem LowersFlag.mul {Y₁ Y₂ : Matrix n n K} {σ₁ σ₂ : K} (h₁ : Lowe
 
 variable [DecidableEq n]
 
-/-- If `g - 1` and `h - 1` lower the flag with sums `σ₁, σ₂`, then `g * h - 1` has sum `σ₁ + σ₂`. -/
+/-- If `g - 1` and `h - 1` lower the flag with sums `σ₁` and `σ₂`, then `g * h - 1` lowers the
+flag with sum `σ₁ + σ₂`. -/
 theorem LowersFlag.mul_sub_one {g h : Matrix n n K} {σ₁ σ₂ : K}
     (hg : LowersFlag v (g - 1) σ₁) (hh : LowersFlag v (h - 1) σ₂) :
     LowersFlag v (g * h - 1) (σ₁ + σ₂) := by
   simpa [show g * h - 1 = (g - 1) * (h - 1) + ((g - 1) + (h - 1)) by noncomm_ring] using
     (hg.mul hh).add (hg.add hh)
 
-private lemma pow_mul_eq_zero_of_lowersFlag {Y : Matrix n n K} {σ : K} (h : LowersFlag v Y σ) :
+/-- Any power `Y ^ k` (`k ≥ 2`) of a flag-lowering matrix lowers the flag with sum `0`. -/
+theorem LowersFlag.pow {Y : Matrix n n K} {σ : K} (h : LowersFlag v Y σ) {k : ℕ}
+    (hk : 2 ≤ k) : LowersFlag v (Y ^ k) 0 := by
+  induction k, hk using Nat.le_induction with
+  | base => simpa [pow_two] using h.mul h
+  | succ k _ ih => rw [pow_succ]; exact ih.mul h
+
+/-- If `Y` lowers the flag of `v : Matrix n (Fin (d + 1)) K`, then `Y ^ (d + 1) * v = 0`. -/
+theorem LowersFlag.pow_mul_eq_zero {Y : Matrix n n K} {σ : K} (h : LowersFlag v Y σ) :
     Y ^ (d + 1) * v = 0 := by
   obtain ⟨N, hN, hYv, -⟩ := lowersFlag_iff.mp h
   suffices ∀ k : ℕ, ∀ i (j : Fin (d + 1)), j.val < k → (Y ^ k * v) i j = 0 from
     Matrix.ext fun i j ↦ this (d + 1) i j j.isLt
-  intro k; induction k with | zero => intro _ _ hj; omega | succ k ih =>
+  intro k; induction k with
+  | zero => intro _ _ hj; omega
+  | succ k ih =>
     intro i j hj; rw [pow_succ, Matrix.mul_assoc, hYv, ← Matrix.mul_assoc, Matrix.mul_apply]
     exact Finset.sum_eq_zero fun a _ ↦ if haj : j.val ≤ a.val then by simp [hN a j haj] else by
       have h0 := ih i a.castSucc (by simp only [Fin.val_castSucc]; omega)
       simp only [Matrix.mul_apply] at h0 ⊢; simp [h0]
+
+/-- If `Y` lowers the flag with sum `σ`, then the shifted partial geometric sum
+`∑ k ∈ range (m + 2), Y ^ k - 1` also lowers the flag with sum `σ`. -/
+theorem LowersFlag.geomSum_sub_one {Y : Matrix n n K} {σ : K} (h : LowersFlag v Y σ) (m : ℕ) :
+    LowersFlag v (∑ k ∈ range (m + 2), Y ^ k - 1) σ := by
+  induction m with
+  | zero => simpa [sum_range_succ] using h
+  | succ m ih =>
+    rw [sum_range_succ, add_sub_right_comm]
+    simpa using ih.add (h.pow (by omega))
 
 /-- For `g : GL n K`, if `g - 1` lowers the flag with sum `σ`, then `g⁻¹ - 1` has sum `-σ`. -/
 theorem LowersFlag.inv_sub_one {g : GL n K} {σ : K}
@@ -88,18 +140,15 @@ theorem LowersFlag.inv_sub_one {g : GL n K} {σ : K}
   have hgeom : (g : Matrix n n K) * S * v = v := by
     rw [show (g : Matrix n n K) * S = 1 - (-Y) ^ (d + 1) by
         simpa [Y, S, sub_neg_eq_add] using mul_neg_geom_sum (-Y) (d + 1),
-      Matrix.sub_mul, Matrix.one_mul, pow_mul_eq_zero_of_lowersFlag hg.neg, sub_zero]
+      Matrix.sub_mul, Matrix.one_mul, hg.neg.pow_mul_eq_zero, sub_zero]
   have hS : ((g⁻¹ : GL n K) : Matrix n n K) * v = S * v := by
     conv_lhs => rw [← hgeom, ← Matrix.mul_assoc, ← Matrix.mul_assoc]
     simp
-  have hpow : ∀ k : ℕ, LowersFlag v ((-Y) ^ (k + 2)) 0 := Nat.rec
-    (by simpa [pow_two] using hg.neg.mul hg.neg) fun _ ih ↦ by rw [pow_succ]; exact ih.mul hg.neg
-  obtain ⟨N, hN, hSv, hσ⟩ := lowersFlag_iff.mp (show LowersFlag v (S - 1) (-σ) by
+  have hT : LowersFlag v (S - 1) (-σ) := by
     rcases d with _ | d'
     · obtain ⟨_, _, _, rfl⟩ := lowersFlag_iff.mp hg; simpa [S] using LowersFlag.zero (v := v)
-    · suffices ∀ m, LowersFlag v (∑ k ∈ range (m + 2), (-Y) ^ k - 1) (-σ) from this d'
-      exact Nat.rec (by simpa [sum_range_succ] using hg.neg) fun m ih ↦ by
-        rw [sum_range_succ, add_sub_right_comm]; simpa using ih.add (hpow m))
+    · exact hg.neg.geomSum_sub_one d'
+  obtain ⟨N, hN, hSv, hσ⟩ := lowersFlag_iff.mp hT
   exact lowersFlag_iff.mpr ⟨N, hN, by rw [Matrix.sub_mul, hS, ← Matrix.sub_mul, hSv], hσ⟩
 
 /-- The **position group** of `v` in `unitaryGroupOf J`: the subgroup of `J`-unitary matrices `g`
@@ -115,4 +164,5 @@ def positionGroup [StarRing K] (J : Matrix n n K) (v : Matrix n (Fin (d + 1)) K)
 @[simp] theorem mem_positionGroup_iff [StarRing K] {J : Matrix n n K} {g : unitaryGroupOf J} :
     g ∈ positionGroup J v ↔ ∃ σ, LowersFlag v (((g : GL n K) : Matrix n n K) - 1) σ :=
   Iff.rfl
+
 end TauCeti
