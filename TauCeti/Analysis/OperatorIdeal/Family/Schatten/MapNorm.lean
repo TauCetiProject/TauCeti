@@ -37,7 +37,7 @@ for a nonzero `T`: a linear map that is zero on `S_p` and not on `S₂` has `‖
   has `‖·‖_p = 0` (`TauCeti.schattenMapNorm_of_subsingleton`).
 
 The completely bounded norm `‖T‖_{cb,p}` is the supremum of this norm over the amplifications
-`T^{(m)} : S₂(E^m) → S₂(F^m)`, `[A_{ij}] ↦ [T A_{ij}]`.
+`T^{(m)} : S₂(E^m, F^m) → S₂(E'^m, F'^m)`, `[A_{ij}] ↦ [T A_{ij}]`.
 
 ## References
 
