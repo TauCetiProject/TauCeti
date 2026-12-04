@@ -46,9 +46,9 @@ Choose a smooth Riemannian metric on `M`, with Riemannian density `ρ` and volum
 `h` on `W`. The fibre isomorphism `v ↦ (w ↦ g(v, w) ρ)` of `V` onto `Hom(V, |Λ|)`
 (`TauCeti.dualDensityEquiv`) is smooth, and it turns the pairing of densities into the inner
 product: `∫ (v ↦ g(t, v) ρ)(s) = ∫ g(t, s) dV`
-(`TauCeti.integral_riemannianVolume_eq_integralDensity`). Under these isomorphisms a formal adjoint
-of `P` for `g`, `h` and `dV`, a differential operator of order at most `m`
-(`LinearMap.formalAdjoint_riemannianVolume_mem_differentialOperators`), becomes a density
+(`TauCeti.integralDensity_dualDensitySectionEquiv_riemannianDensitySection`). Under these
+isomorphisms a formal adjoint of `P` for `g`, `h` and `dV`, a differential operator of order at
+most `m` (`LinearMap.formalAdjoint_riemannianVolume_mem_differentialOperators`), becomes a density
 transpose of `P`. The same identification reduces uniqueness to the fundamental lemma for sections
 (`ContMDiffSection.eq_zero_of_forall_integral_inner_eq_zero`).
 
@@ -179,29 +179,7 @@ local instance : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)
   IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
     (IB := I) (n := ∞) (F := E) (V := fun x : M ↦ TangentSpace I x)
 
-variable [MeasurableSpace M] [BorelSpace M] [SigmaCompactSpace M]
-
-omit [ContMDiffVectorBundle ∞ F V I] in
-/-- Writing a section of the dual-density bundle as `g(t, ·) ρ`, for the Riemannian density `ρ`,
-its pairing with `s` integrates to `∫ g(t, s) dV`. -/
-private theorem integralDensity_dualDensitySectionEquiv (g : ContMDiffRiemannianMetric I ∞ F V)
-    {t s : Cₛ^∞⟮I; F, V⟯} (h : IsCompact t.tsupport ∨ IsCompact s.tsupport) :
-    integralDensity (fun x ↦ dualDensitySectionEquiv g riemannianDensitySection_ne_zero t x (s x)) =
-      ∫ x, ⟪WithFiberMetric.contMDiffSectionEquiv g.toContinuousRiemannianMetric t x,
-        WithFiberMetric.contMDiffSectionEquiv g.toContinuousRiemannianMetric s x⟫
-        ∂riemannianVolume I M := by
-  -- The Riemannian density of degree `dim M` is the one compared with the volume measure.
-  have : Fact (finrank ℝ E = finrank ℝ E) := ⟨rfl⟩
-  set e := WithFiberMetric.contMDiffSectionEquiv (IB := I) (n := ∞) g.toContinuousRiemannianMetric
-  have hc : IsCompact (e t).tsupport ∨ IsCompact (e s).tsupport := by
-    simpa [e, WithFiberMetric.tsupport_contMDiffSectionEquiv] using h
-  rw [integral_riemannianVolume_eq_integralDensity (m := finrank ℝ E)
-    (ContMDiffSection.continuous_inner (e t) (e s)) (ContMDiffSection.hasCompactSupport_inner hc)]
-  congr 1
-  funext x
-  simp [e]
-
-variable [T2Space M]
+variable [MeasurableSpace M] [BorelSpace M] [SigmaCompactSpace M] [T2Space M]
 
 omit [ContMDiffVectorBundle ∞ F V I] in
 /-- Under the identification of `V` with its dual-density bundle by a fibre metric and the
@@ -224,7 +202,8 @@ private theorem IsDensityTranspose.unique_of_contMDiffRiemannianMetric
       ∫ x, ⟪eV s x, eV (ΦV.symm (Q σ)) x⟫ ∂riemannianVolume I M =
         integralDensity (fun x ↦ σ x (P s x)) := by
     rw [h s σ (.inl hs'), ← ΦV.apply_symm_apply (Q σ),
-      integralDensity_dualDensitySectionEquiv gV (.inr hs'), LinearEquiv.symm_apply_apply]
+      integralDensity_dualDensitySectionEquiv_riemannianDensitySection gV (.inr hs'),
+      LinearEquiv.symm_apply_apply]
     exact integral_congr_ae (.of_forall fun x ↦ real_inner_comm _ _)
   simp only [ContMDiffSection.coe_sub, Pi.sub_apply, inner_sub_right]
   rw [integral_sub (ContMDiffSection.integrable_inner (.inl hs))
@@ -268,8 +247,9 @@ private theorem isDensityTranspose_of_isFormalAdjoint (gV : ContMDiffRiemannianM
   have hPs : IsCompact t.tsupport ∨ IsCompact (P s).tsupport :=
     ht.symm.imp _root_.id fun h ↦ h.of_isClosed_subset (ContMDiffSection.isClosed_tsupport _) (hP s)
   simp only [comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
-  rw [integralDensity_dualDensitySectionEquiv gW hPs,
-    integralDensity_dualDensitySectionEquiv gV hAt, LinearEquiv.apply_symm_apply]
+  rw [integralDensity_dualDensitySectionEquiv_riemannianDensitySection gW hPs,
+    integralDensity_dualDensitySectionEquiv_riemannianDensitySection gV hAt,
+    LinearEquiv.apply_symm_apply]
   calc ∫ x, ⟪eW t x, eW (P s) x⟫ ∂riemannianVolume I M
       = ∫ x, ⟪(eW.toLinearMap ∘ₗ P ∘ₗ eV.symm.toLinearMap) (eV s) x, eW t x⟫
           ∂riemannianVolume I M := by

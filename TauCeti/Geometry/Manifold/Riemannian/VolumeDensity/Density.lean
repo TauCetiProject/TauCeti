@@ -133,9 +133,9 @@ theorem contMDiff_riemannianDensity {n : ℕ∞ω} [FiniteDimensional ℝ E] [Is
       ⇑((trivializationAt E (TangentSpace I) α).basisAt (finBasis ℝ E) hx) := by
     funext i
     rw [TauCeti.Manifold.basisAt_apply, Bundle.Trivialization.symmL_apply _ hx]
-  have hgram := Riemannian.Tensor.gram_basisAt_finBasis_reindex (Equiv.refl _) α hx
-  rw [Module.Basis.reindex_refl, Equiv.refl_symm, Equiv.coe_refl, Matrix.submatrix_id_id]
-    at hgram
+  have hgram : Matrix.gram ℝ ((trivializationAt E (TangentSpace I) α).basisAt
+      (finBasis ℝ E) hx) = Riemannian.Tensor.chartGramMatrix (I := I) α x := by
+    simpa using Riemannian.Tensor.gram_basisAt_finBasis_reindex (Equiv.refl _) α hx
   rw [hbasis, riemannianDensity_apply, hgram, chartVolumeDensity_def]
 
 variable [FiniteDimensional ℝ E] [IsManifold I ∞ M]
@@ -144,7 +144,7 @@ variable [FiniteDimensional ℝ E] [IsManifold I ∞ M]
 variable (I M) in
 /-- For a smooth metric, the Riemannian density `ρ_g` of degree `dim M`, as a smooth section of the
 density line `TauCeti.DensityBundle I M`. -/
-@[expose] def riemannianDensitySection : Cₛ^∞⟮I; ℝ, DensityBundle I M⟯ :=
+def riemannianDensitySection : Cₛ^∞⟮I; ℝ, DensityBundle I M⟯ :=
   have : IsManifold I ((∞ : ℕ∞ω) + 1) M := IsManifold.of_le (n := ∞) (by simp)
   ⟨fun x ↦ riemannianDensity I M (finrank ℝ E) x, contMDiff_riemannianDensity⟩
 
@@ -152,7 +152,7 @@ density line `TauCeti.DensityBundle I M`. -/
 @[simp]
 theorem riemannianDensitySection_apply (x : M) :
     riemannianDensitySection I M x = riemannianDensity I M (finrank ℝ E) x :=
-  rfl
+  (rfl)
 
 /-- The smooth Riemannian density section vanishes nowhere. -/
 theorem riemannianDensitySection_ne_zero (x : M) : riemannianDensitySection I M x ≠ 0 :=

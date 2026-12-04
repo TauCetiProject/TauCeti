@@ -7,8 +7,12 @@ module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
 public import TauCeti.Geometry.Manifold.DifferentialOperator.Section
+public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Density
+public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.WithFiberMetric
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Density
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Inner
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 
 /-!
@@ -27,7 +31,10 @@ On smooth sections it gives an isomorphism `Γ(V) ≃ Γ(Hom(V, |Λ|))`
 (`TauCeti.dualDensitySectionEquiv g hμ`) which, with its inverse, is a differential operator of
 order `0` (`TauCeti.dualDensitySectionEquiv_mem_differentialOperators`) and preserves closed
 supports (`TauCeti.tsupport_dualDensitySectionEquiv`). This is how smooth sections of `V` are read
-as test sections of the dual-density bundle, on which distributional sections of `V` act.
+as test sections of the dual-density bundle, on which distributional sections of `V` act. For the
+Riemannian density `ρ` of a smooth metric on `M`, the pairing of `t ↦ g(t, ·) ρ` with a section `s`
+integrates to `∫ g(t, s) dV` against the Riemannian volume
+(`TauCeti.integralDensity_dualDensitySectionEquiv_riemannianDensitySection`).
 
 ## Main definitions
 
@@ -42,6 +49,8 @@ as test sections of the dual-density bundle, on which distributional sections of
   and its inverse are differential operators of order `0`.
 * `TauCeti.tsupport_dualDensitySectionEquiv`, `TauCeti.tsupport_dualDensitySectionEquiv_symm`: they
   preserve closed supports.
+* `TauCeti.integralDensity_dualDensitySectionEquiv_riemannianDensitySection`: for the Riemannian
+  density, the pairing of `g(t, ·) ρ` with `s` integrates to `∫ g(t, s) dV`.
 
 ## References
 
@@ -93,15 +102,13 @@ private theorem bijective_dualDensityMap (g : ContMDiffRiemannianMetric I ∞ F 
       (V x →ₗ[ℝ] DensityBundle I M x) ≃ₗ[ℝ] _).finiteDimensional
   have hinj : Function.Injective (dualDensityMap g hμ x) := by
     refine (injective_iff_map_eq_zero _).2 fun v hv ↦ by_contra fun hv₀ ↦ ?_
-    have h := DFunLike.congr_fun hv v
-    rw [dualDensityMap_apply_apply, zero_apply, smul_eq_zero,
-      or_iff_left (hμ x)] at h
+    have h : g.inner x v v = 0 := by
+      simpa [dualDensityMap_apply_apply, hμ x] using DFunLike.congr_fun hv v
     exact (g.pos x v hv₀).ne' h
   have hrank : Module.finrank ℝ (V x) = Module.finrank ℝ (V x →L[ℝ] DensityBundle I M x) := by
     rw [← (LinearMap.toContinuousLinearMap :
-        (V x →ₗ[ℝ] DensityBundle I M x) ≃ₗ[ℝ] _).finrank_eq,
-      Module.finrank_linearMap, VectorBundle.finrank_eq ℝ ℝ (DensityBundle I M) x,
-      Module.finrank_self, mul_one]
+        (V x →ₗ[ℝ] DensityBundle I M x) ≃ₗ[ℝ] _).finrank_eq]
+    simp [Module.finrank_linearMap, VectorBundle.finrank_eq ℝ ℝ (DensityBundle I M) x]
   exact ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hrank).1 hinj⟩
 
 /-- A fibre metric `g` and a density `μ` without zeros identify `V` with its dual-density bundle:
@@ -195,5 +202,42 @@ theorem tsupport_dualDensitySectionEquiv_symm (g : ContMDiffRiemannianMetric I �
     (σ : Cₛ^∞⟮I; F →L[ℝ] ℝ, fun x ↦ V x →L[ℝ] DensityBundle I M x⟯) :
     ((dualDensitySectionEquiv g hμ).symm σ).tsupport = σ.tsupport := by
   rw [← tsupport_dualDensitySectionEquiv g hμ, LinearEquiv.apply_symm_apply]
+
+section Riemannian
+
+open MeasureTheory Module
+open scoped RealInnerProductSpace
+
+variable [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+
+local instance : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
+    (IB := I) (n := ∞) (F := E) (V := fun x : M ↦ TangentSpace I x)
+
+variable [MeasurableSpace M] [BorelSpace M] [LindelofSpace M]
+
+/-- Writing a section of the dual-density bundle as `g(t, ·) ρ`, for the Riemannian density `ρ`,
+its pairing with `s` integrates to `∫ g(t, s) dV` against the Riemannian volume, provided `t` or
+`s` has compact support. -/
+theorem integralDensity_dualDensitySectionEquiv_riemannianDensitySection
+    (g : ContMDiffRiemannianMetric I ∞ F V) {t s : Cₛ^∞⟮I; F, V⟯}
+    (h : IsCompact t.tsupport ∨ IsCompact s.tsupport) :
+    integralDensity (fun x ↦ dualDensitySectionEquiv g riemannianDensitySection_ne_zero t x (s x)) =
+      ∫ x, ⟪WithFiberMetric.contMDiffSectionEquiv g.toContinuousRiemannianMetric t x,
+        WithFiberMetric.contMDiffSectionEquiv g.toContinuousRiemannianMetric s x⟫
+        ∂riemannianVolume I M := by
+  -- The Riemannian density of degree `dim M` is the one compared with the volume measure.
+  have : Fact (finrank ℝ E = finrank ℝ E) := ⟨rfl⟩
+  set e := WithFiberMetric.contMDiffSectionEquiv (IB := I) (n := ∞) g.toContinuousRiemannianMetric
+  have hc : IsCompact (e t).tsupport ∨ IsCompact (e s).tsupport := by
+    simpa [e, WithFiberMetric.tsupport_contMDiffSectionEquiv] using h
+  rw [integral_riemannianVolume_eq_integralDensity (m := finrank ℝ E)
+    (ContMDiffSection.continuous_inner (e t) (e s)) (ContMDiffSection.hasCompactSupport_inner hc)]
+  congr 1
+  funext x
+  simp [e]
+
+end Riemannian
 
 end TauCeti
