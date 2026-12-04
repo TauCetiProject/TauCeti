@@ -75,7 +75,7 @@ ambient space `A`.
   morphisms.
 * `TauCeti.Hodge.DolbeaultAlgebra.deligneDiff_eq_zero_of_mul_eq`,
   `TauCeti.Hodge.DolbeaultAlgebra.deligneMul_eq_left_of_mul_eq` and
-  `TauCeti.Hodge.DolbeaultAlgebra.deligneMul_eq_right_of_mul_eq`: a real multiplicative identity
+  `TauCeti.Hodge.DolbeaultAlgebra.deligneMul_eq_right_of_mul_eq`: a left multiplicative identity
   of type `(0, 0)` is a cocycle of `D(A, 0)` and a two-sided unit for the product.
 
 ## References
@@ -498,8 +498,7 @@ section Unit
 variable {e : A}
 
 omit [IsScalarTower ℂ A A] [SMulCommClass ℂ A A] [DirectSum.Decomposition 𝒜] in
-/-- A multiplicative identity `e` of type `(0, 0)` fixed by the conjugation lies in
-`D⁰(A, 0)`. -/
+/-- A vector `e` of type `(0, 0)` fixed by the conjugation lies in `D⁰(A, 0)`. -/
 theorem mem_delignePiece_zero_zero (he : e ∈ 𝒜 (0, 0)) (he' : X.conj.toEquiv e = e) :
     e ∈ X.delignePiece 0 0 := by
   rw [DolbeaultComplex.mem_delignePiece_of_le (by norm_num)]
@@ -519,12 +518,12 @@ theorem deligneDiff_eq_zero_of_mul_eq (he : e ∈ 𝒜 (0, 0)) (hl : ∀ a, e * 
 
 variable [SetLike.GradedMul 𝒜]
 
-/-- A left multiplicative identity `e` of type `(0, 0)` fixed by the conjugation is a right unit
-for the product of the Deligne complexes. -/
+/-- A left multiplicative identity `e` of type `(0, 0)` is a right unit for the product of the
+Deligne complexes. -/
 theorem deligneMul_eq_left_of_mul_eq {q m : ℤ} {y : A} (he : e ∈ 𝒜 (0, 0))
-    (he' : X.conj.toEquiv e = e) (hl : ∀ a, e * a = a) (hy : y ∈ X.delignePiece q m) :
+    (hl : ∀ a, e * a = a) (hy : y ∈ X.delignePiece q m) :
     X.deligneMul q 0 m 0 y e = y := by
-  have he₀ := X.mem_delignePiece_zero_zero he he'
+  have he₀ := X.mem_delignePiece_zero_zero he (X.conj_eq_of_mul_eq he hl)
   rcases lt_or_ge m (2 * q) with hm | hm
   · rw [deligneMul_of_lt_of_le_of_lt hm (by norm_num) (by omega) hy he₀]
     rw [X.mul_eq_left_of_mul_eq he hl
@@ -537,13 +536,13 @@ theorem deligneMul_eq_left_of_mul_eq {q m : ℤ} {y : A} (he : e ∈ 𝒜 (0, 0)
     exact X.mul_eq_left_of_mul_eq he hl
       (DolbeaultComplex.mem_totalPiece_of_mem_delignePiece_of_le hm hy)
 
-/-- A left multiplicative identity `e` of type `(0, 0)` fixed by the conjugation is a left unit
-for the product of the Deligne complexes. -/
+/-- A left multiplicative identity `e` of type `(0, 0)` is a left unit for the product of the
+Deligne complexes. -/
 theorem deligneMul_eq_right_of_mul_eq {q m : ℤ} {y : A} (he : e ∈ 𝒜 (0, 0))
-    (he' : X.conj.toEquiv e = e) (hl : ∀ a, e * a = a) (hy : y ∈ X.delignePiece q m) :
+    (hl : ∀ a, e * a = a) (hy : y ∈ X.delignePiece q m) :
     X.deligneMul 0 q 0 m e y = y := by
-  rw [deligneMul_comm hy (X.mem_delignePiece_zero_zero he he'), mul_zero, Int.negOnePow_zero,
-    one_smul, X.deligneMul_eq_left_of_mul_eq he he' hl hy]
+  rw [deligneMul_comm hy (X.mem_delignePiece_zero_zero he (X.conj_eq_of_mul_eq he hl)), mul_zero,
+    Int.negOnePow_zero, one_smul, X.deligneMul_eq_left_of_mul_eq he hl hy]
 
 end Unit
 

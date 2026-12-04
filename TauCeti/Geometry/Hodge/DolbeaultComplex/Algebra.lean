@@ -37,6 +37,8 @@ complex scalars to be central; the results that need it assume `IsScalarTower �
 * `TauCeti.Hodge.DolbeaultAlgebra.d_mul_of_mem_totalPiece` and
   `TauCeti.Hodge.DolbeaultAlgebra.mul_comm_of_mem_totalPiece`: the Leibniz rule and graded
   commutativity for sums of types of a given total degree.
+* `TauCeti.Hodge.DolbeaultAlgebra.conj_eq_of_mul_eq`: a left multiplicative identity of type
+  `(0, 0)` is fixed by the conjugation.
 * `TauCeti.Hodge.DolbeaultComplex.mul_mem_totalPiece` and
   `TauCeti.Hodge.DolbeaultComplex.mul_mem_hodgeFiltrationPiece`: under `SetLike.GradedMul 𝒜`, the
   terms `Aⁿ` and the Hodge filtration are multiplicative.
@@ -150,6 +152,15 @@ any given total degree. -/
 theorem mul_eq_left_of_mul_eq {m : ℤ} {e y : A} (he : e ∈ 𝒜 (0, 0)) (hl : ∀ a, e * a = a)
     (hy : y ∈ DolbeaultComplex.totalPiece 𝒜 m) : y * e = y := by
   simp [X.mul_comm_of_mem_totalPiece (DolbeaultComplex.mem_totalPiece_of_mem he) hy, hl]
+
+/-- A left multiplicative identity of type `(0, 0)` is fixed by the conjugation. -/
+theorem conj_eq_of_mul_eq {e : A} (he : e ∈ 𝒜 (0, 0)) (hl : ∀ a, e * a = a) :
+    X.conj.toEquiv e = e := by
+  have hl' : ∀ a, X.conj.toEquiv e * a = a := fun a ↦ by
+    obtain ⟨b, rfl⟩ := X.conj.toEquiv.surjective a
+    rw [← X.conj_mul, hl]
+  have h := X.mul_comm_of_mem he (X.conj_mem he)
+  rwa [hl', hl, add_zero, mul_zero, Int.negOnePow_zero, one_smul, eq_comm] at h
 
 /-- The product of vectors of the real twists `A_ℝ(p)` and `A_ℝ(q)` lies in `A_ℝ(p + q)`. -/
 theorem mul_mem_twist {p q : ℤ} {x y : A} (hx : x ∈ X.conj.twist p) (hy : y ∈ X.conj.twist q) :
