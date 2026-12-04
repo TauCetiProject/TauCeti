@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.Moments.CovarianceBilin
-public import TauCeti.Statistics.MissingData.MultipleImputation
+public import TauCeti.Probability.Moments.Covariance
+public import TauCeti.Statistics.MissingData.MultipleImputation.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.Prod
 import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.Probability.Moments.Mixture
@@ -16,9 +16,9 @@ import TauCeti.Probability.Moments.SampleMean
 # Rubin's combining rules for a vector estimand
 
 `TauCeti.integral_rubinTotalVariance` proves the exact form of Rubin's combining rules for a
-real estimand. This file lifts it to an estimand in a finite-dimensional real inner product
-space: squares become outer products and variances become covariance forms
-(`ProbabilityTheory.covarianceBilin`).
+real estimand. The directional and bilinear rules here hold in any complete, second-countable
+real inner product space: squares become outer products and variances become covariance forms
+(`ProbabilityTheory.covarianceBilin`). The matrix form is stated for `EuclideanSpace ℝ ι`.
 
 The lift goes through directions. Along a direction `w`, the scalar estimand `⟪w, θ⟫` has
 posterior kernel `κ.map ⟪w, ·⟫`, whose posterior means and variances are almost surely
@@ -27,6 +27,7 @@ and polarization gives the full covariance forms.
 
 ## Main results
 
+* `TauCeti.integral_miMean_vector`: the mean identity for an integrable normed-space estimand.
 * `TauCeti.integral_rubinTotalVariance_inner`: the combining rules along one direction.
 * `TauCeti.integral_rubinTotalVariance_bilin`: the combining rules for the covariance forms.
 * `TauCeti.integral_rubinTotalVariance_vector`: the combining rules for an estimand in
@@ -56,6 +57,19 @@ open scoped RealInnerProductSpace
 namespace TauCeti
 
 variable {M : Type*} [MeasurableSpace M]
+
+/-- The average of the completed-data posterior means over a nonempty independent sample
+has expectation equal to the mean of the mixture, for an integrable normed-space estimand. -/
+theorem integral_miMean_vector {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [MeasurableSpace E] (ν : Measure M) [IsProbabilityMeasure ν] (κ : Kernel M E)
+    (h : Integrable id (κ ∘ₘ ν)) {D : ℕ} (hD : D ≠ 0) :
+    ∫ z, (D : ℝ)⁻¹ • ∑ d, ∫ x, x ∂κ (z d) ∂(Measure.pi fun _ : Fin D ↦ ν) =
+      ∫ x, x ∂(κ ∘ₘ ν) := by
+  have : NeZero D := ⟨hD⟩
+  simpa only [finiteMean_eq_inv_smul_sum, Fintype.card_fin, Function.id_def] using
+    (integral_finiteMean_pi (ι := Fin D) (Measure.integrable_integral_bind κ.aemeasurable h)).trans
+      (Measure.integral_bind κ.aemeasurable h).symm
+
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
   [MeasurableSpace E] [BorelSpace E]
 
@@ -63,28 +77,20 @@ section Inner
 
 variable (ν : Measure M) [IsProbabilityMeasure ν] (κ : Kernel M E) [IsMarkovKernel κ]
 
-omit [IsMarkovKernel κ] in
-/-- Along a direction `w`, the scalar estimand `⟪w, θ⟫` has, at every imputation `z` whose
-completed-data posterior is square-integrable, posterior mean `⟪w, ∫ x ∂κ z⟫` and posterior
-variance `covarianceBilin (κ z) w w`. -/
-theorem integral_map_inner_and_variance_map_inner {z : M} [IsFiniteMeasure (κ z)]
-    (hz : MemLp id 2 (κ z)) (w : E) :
-    ∫ x, x ∂κ.map (fun x ↦ ⟪w, x⟫) z = ⟪w, ∫ x, x ∂κ z⟫ ∧
-      variance id (κ.map (fun x ↦ ⟪w, x⟫) z) = covarianceBilin (κ z) w w := by
-  have hf : Measurable fun x : E ↦ ⟪w, x⟫ := (continuous_const.inner continuous_id).measurable
-  rw [Kernel.map_apply κ hf]
-  refine ⟨?_, ?_⟩
-  · rw [integral_map (f := fun x : ℝ ↦ x) hf.aemeasurable aestronglyMeasurable_id]
-    exact integral_inner (hz.integrable one_le_two) w
-  · rw [variance_map aemeasurable_id hf.aemeasurable, covarianceBilin_self hz]
-    rfl
-
 variable [SecondCountableTopology E]
+
+omit [IsProbabilityMeasure ν] [IsMarkovKernel κ] [CompleteSpace E] [BorelSpace E]
+  [SecondCountableTopology E] in
+private lemma memLp_integral_of_isFiniteKernel [IsFiniteKernel κ]
+    (hX : MemLp id 2 (κ ∘ₘ ν)) : MemLp (fun z ↦ ∫ x, x ∂κ z) 2 ν :=
+  Measure.memLp_integral_bind one_le_two (c := κ.bound.toNNReal) κ.aemeasurable
+    (ae_of_all _ fun z ↦ (κ.measure_le_bound z _).trans_eq
+      (ENNReal.coe_toNNReal κ.bound_ne_top).symm) hX
 
 omit [IsProbabilityMeasure ν] [IsMarkovKernel κ] in
 /-- The scalar kernel `κ.map ⟪w, ·⟫` inherits the square-integrability of `κ ∘ₘ ν`, and its
 mixture variance and the variance of its posterior means are the covariance forms along `w`. -/
-theorem integrable_sq_and_variance_comp_map_inner [IsFiniteMeasure ν] [IsFiniteKernel κ]
+private lemma integrable_sq_and_variance_comp_map_inner [IsFiniteMeasure ν] [IsFiniteKernel κ]
     (h2 : Integrable (fun x ↦ ‖x‖ ^ 2) (κ ∘ₘ ν)) (w : E) :
     Integrable (fun x : ℝ ↦ x ^ 2) (κ.map (fun x ↦ ⟪w, x⟫) ∘ₘ ν) ∧
       variance id (κ.map (fun x ↦ ⟪w, x⟫) ∘ₘ ν) = covarianceBilin (κ ∘ₘ ν) w w ∧
@@ -96,19 +102,18 @@ theorem integrable_sq_and_variance_comp_map_inner [IsFiniteMeasure ν] [IsFinite
   have hmap : (κ.map f) ∘ₘ ν = (κ ∘ₘ ν).map f := (Measure.map_comp ν κ hf).symm
   have hgood := ((Measure.memLp_two_bind_iff κ.aemeasurable aestronglyMeasurable_id).1 hX).1
   have hm : MemLp (fun z ↦ ∫ x, x ∂κ z) 2 ν :=
-    Measure.memLp_integral_bind one_le_two (c := κ.bound.toNNReal) κ.aemeasurable
-      (ae_of_all _ fun z ↦ (κ.measure_le_bound z _).trans_eq
-        (ENNReal.coe_toNNReal κ.bound_ne_top).symm) hX
+    memLp_integral_of_isFiniteKernel ν κ hX
   refine ⟨?_, ?_, ?_⟩
   · rw [hmap, integrable_map_measure (by fun_prop) hf.aemeasurable]
     exact ((innerSL ℝ w).comp_memLp' hX).integrable_sq
-  · rw [hmap, variance_map aemeasurable_id hf.aemeasurable, covarianceBilin_self hX]
-    rfl
+  · rw [hmap, variance_map_inner hX]
   · rw [covarianceBilin_self ((memLp_map_measure_iff aestronglyMeasurable_id
       hm.aestronglyMeasurable.aemeasurable).2 hm),
       variance_map hf.aemeasurable hm.aestronglyMeasurable.aemeasurable]
     exact variance_congr
-      (hgood.mono fun z hz ↦ (integral_map_inner_and_variance_map_inner κ hz w).1)
+      (hgood.mono fun z hz ↦ by
+        simp only [Kernel.map_apply κ hf]
+        exact integral_map_inner (hz.integrable one_le_two) w)
 
 /-- **Rubin's combining rules along a direction.** Let the `D ≥ 2` imputations be drawn
 independently from `ν`, and let `θ` be drawn from `κ ∘ₘ ν`, with `‖θ‖²` integrable, independently
@@ -137,19 +142,18 @@ theorem integral_rubinTotalVariance_inner (h2 : Integrable (fun x ↦ ‖x‖ ^ 
   have hgood := ((Measure.memLp_two_bind_iff κ.aemeasurable aestronglyMeasurable_id).1 hX).1
   have hP : ∀ᵐ z ∂P, ∀ d, MemLp id 2 (κ (z d)) := ae_all_iff.2 fun d ↦
     (Measure.tendsto_eval_ae_ae (μ := fun _ : Fin D ↦ ν) (i := d)).eventually hgood
+  have hmw (z : Fin D → M) (hz : ∀ d, MemLp id 2 (κ (z d))) (d : Fin D) :
+      ∫ x, x ∂(κ.map f) (z d) = ⟪w, ∫ x, x ∂κ (z d)⟫ := by
+    rw [Kernel.map_apply κ hf, integral_map_inner ((hz d).integrable one_le_two)]
   have hbar (z : Fin D → M) (hz : ∀ d, MemLp id 2 (κ (z d))) :
       miMean (κ.map f) z = ⟪w, (D : ℝ)⁻¹ • ∑ d, ∫ x, x ∂κ (z d)⟫ := by
-    have hmw (d : Fin D) : ∫ x, x ∂(κ.map f) (z d) = ⟪w, ∫ x, x ∂κ (z d)⟫ :=
-      (integral_map_inner_and_variance_map_inner κ (hz d) w).1
-    simp only [miMean_def, inner_smul_right, inner_sum, hmw]
+    simp only [miMean_def, inner_smul_right, inner_sum, hmw z hz]
   refine ⟨?_, ?_⟩
   · rw [← hT]
     refine integral_congr_ae (hP.mono fun z hz ↦ ?_)
-    have hmw (d : Fin D) : ∫ x, x ∂(κ.map f) (z d) = ⟪w, ∫ x, x ∂κ (z d)⟫ :=
-      (integral_map_inner_and_variance_map_inner κ (hz d) w).1
-    have hvw (d : Fin D) : variance id ((κ.map f) (z d)) = covarianceBilin (κ (z d)) w w :=
-      (integral_map_inner_and_variance_map_inner κ (hz d) w).2
-    simp only [rubinTotalVariance_def, miWithin_def, miBetween_def, hbar z hz, hmw, hvw,
+    have hvw (d : Fin D) : variance id ((κ.map f) (z d)) = covarianceBilin (κ (z d)) w w := by
+      rw [Kernel.map_apply κ hf, variance_map_inner (hz d)]
+    simp only [rubinTotalVariance_def, miWithin_def, miBetween_def, hbar z hz, hmw z hz, hvw,
       inner_sub_right]
   · have hid : MemLp (fun x : ℝ ↦ x) 2 ((κ.map f) ∘ₘ ν) :=
       (memLp_two_iff_integrable_sq aestronglyMeasurable_id).2 h2w
@@ -180,9 +184,7 @@ theorem integrable_rubinTotalVariance_inner [IsFiniteMeasure ν] [IsFiniteKernel
   set P := Measure.pi fun _ : Fin D ↦ ν
   have hX : MemLp id 2 (κ ∘ₘ ν) := (memLp_two_iff_integrable_sq_norm aestronglyMeasurable_id).2 h2
   have hm : MemLp (fun z ↦ ∫ x, x ∂κ z) 2 ν :=
-    Measure.memLp_integral_bind one_le_two (c := κ.bound.toNNReal) κ.aemeasurable
-      (ae_of_all _ fun z ↦ (κ.measure_le_bound z _).trans_eq
-        (ENNReal.coe_toNNReal κ.bound_ne_top).symm) hX
+    memLp_integral_of_isFiniteKernel ν κ hX
   -- the law of a coordinate under `P` is a finite multiple of `ν`
   have hmd (d : Fin D) : MemLp (fun z : Fin D → M ↦ ∫ x, x ∂κ (z d)) 2 P := by
     have hev : P.map (fun z ↦ z d) = (∏ _j ∈ Finset.univ.erase d, ν Set.univ) • ν :=
@@ -208,7 +210,7 @@ theorem integrable_rubinTotalVariance_inner [IsFiniteMeasure ν] [IsFiniteKernel
 /-- **Rubin's combining rules for the covariance form.** Under the hypotheses of
 `TauCeti.integral_rubinTotalVariance_inner`, for all directions `u` and `v` the bilinear forms of
 Rubin's total covariance and of `(θ - θ_MI)(θ - θ_MI)ᵀ` have mean
-`covarianceBilin (κ ∘ₘ ν) u v + D⁻¹ B_∞(u, v)`. The proof polarizes the directional rules. -/
+`covarianceBilin (κ ∘ₘ ν) u v + D⁻¹ B_∞(u, v)`. -/
 theorem integral_rubinTotalVariance_bilin (h2 : Integrable (fun x ↦ ‖x‖ ^ 2) (κ ∘ₘ ν)) {D : ℕ}
     (hD : 2 ≤ D) (u v : E) :
     ∫ z, ((D : ℝ)⁻¹ * ∑ d, covarianceBilin (κ (z d)) u v + (1 + (D : ℝ)⁻¹) *
@@ -283,17 +285,10 @@ theorem integral_rubinTotalVariance_vector (ν : Measure M) [IsProbabilityMeasur
         cov (κ ∘ₘ ν) i j + (D : ℝ)⁻¹ * cov (ν.map mean) i j := by
   intro mean bar cov T
   have hX : MemLp id 2 (κ ∘ₘ ν) := (memLp_two_iff_integrable_sq_norm aestronglyMeasurable_id).2 h2
-  have hm : MemLp mean 2 ν :=
-    Measure.memLp_integral_bind one_le_two (c := 1) κ.aemeasurable (ae_of_all _ fun _ ↦ by simp) hX
-  have : NeZero D := ⟨by omega⟩
   have hc (x : EuclideanSpace ℝ ι) (i : ι) : x i = ⟪EuclideanSpace.single i 1, x⟫ := by
     simp [EuclideanSpace.inner_single_left]
   refine ⟨?_, fun i j ↦ ?_, fun i j ↦ ?_⟩
-  · have hbar (z : Fin D → M) : bar z = finiteMean ℝ fun d ↦ mean (z d) := by
-      rw [finiteMean_eq_inv_smul_sum, Fintype.card_fin]
-    simp only [hbar]
-    rw [integral_finiteMean_pi (hm.integrable one_le_two)]
-    exact (Measure.integral_bind (f := fun x ↦ x) κ.aemeasurable (hX.integrable one_le_two)).symm
+  · exact integral_miMean_vector ν κ (hX.integrable one_le_two) (by omega)
   · refine (integral_congr_ae (ae_of_all _ fun z ↦ ?_)).trans
       (integral_rubinTotalVariance_bilin ν κ h2 hD _ _).1
     simp only [T, cov, Matrix.add_apply, Matrix.smul_apply, Matrix.sum_apply, Matrix.of_apply,
