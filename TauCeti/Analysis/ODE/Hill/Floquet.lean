@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Spectrum.Basic
 public import Mathlib.Analysis.Complex.Trigonometric
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import TauCeti.Analysis.ODE.Hill
@@ -12,6 +13,7 @@ public import TauCeti.Algebra.Ring.Periodic
 public import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Complex
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.Analysis.Calculus.PeriodicDeriv
 
 /-!
@@ -29,7 +31,8 @@ in terms of the monodromy matrix
 ## Main results
 
 * `TauCeti.det_hillMonodromy`, `TauCeti.charpoly_hillMonodromy`: `det M = 1`, so the
-  characteristic polynomial of `M` is `μ² - Δ μ + 1`; `TauCeti.trace_hillMonodromy_sq`: the trace
+  characteristic polynomial of `M` is `μ² - Δ μ + 1`, whose roots are the eigenvalues of `M`
+  (`TauCeti.mem_spectrum_hillMonodromy_iff`); `TauCeti.trace_hillMonodromy_sq`: the trace
   of `M²` is `Δ² - 2`; `TauCeti.differentiable_hillDiscriminant`: `Δ` is entire.
 * `TauCeti.IsHillSolution.hillMonodromy_mulVec`: `M` maps the Cauchy data of a solution at `0` to
   its Cauchy data at `π`.
@@ -38,16 +41,20 @@ in terms of the monodromy matrix
   theorem, DLMF 28.29.7–28.29.9): a nontrivial solution with `w(x + π) = e^{iπν} w(x)` exists iff
   `2 cos πν = Δ(λ)`.
 * `Function.exists_periodic_of_forall_add_eq_cexp_mul`: such a Floquet solution is `e^{iνx} P(x)`
-  with `P` `π`-periodic (DLMF 28.29.10).
+  with `P` `π`-periodic (DLMF 28.29.10), and conversely
+  (`Function.forall_add_eq_cexp_mul_iff_exists_periodic`).
 * `TauCeti.exists_hillFloquet_pair`: for `ν ∉ ℤ` with `2 cos πν = Δ(λ)` the Floquet solutions for
   `ν` and `-ν` have nonzero Wronskian, so they form a fundamental pair
   (`TauCeti.IsHillSolution.exists_eq_smul_add_smul`).
 * `TauCeti.exists_hillSolution_add_pi_eq_mul_add_of_discriminant_eq`: for `Δ(λ) = 2s` with
   `s = ±1` there is a nontrivial solution `P` with `P(x + π) = s P(x)`, and every solution has
-  `w(x + π) = s w(x) + c P(x)` (DLMF 28.29.11); `TauCeti.eq_zero_iff_hillMonodromy_eq_smul`:
+  `w(x + π) = s w(x) + c P(x)` (DLMF 28.29.11), for any such `P`
+  (`TauCeti.IsHillSolution.exists_add_pi_eq_mul_add`); `TauCeti.eq_zero_iff_hillMonodromy_eq_smul`:
   for `w` independent of `P`, `c = 0` iff `M = s I` (DLMF 28.29.12), and
   `TauCeti.forall_hillSolution_add_pi_eq_mul_iff`: all solutions have multiplier `s` iff
-  `M = s I`.
+  `M = s I`. For any multiplier `ρ`, a solution independent of one with multiplier `ρ` has
+  multiplier `ρ` iff `M = ρ I`
+  (`TauCeti.IsHillSolution.forall_add_pi_eq_mul_iff_hillMonodromy_eq_smul`).
 * `TauCeti.IsHillSolution.periodic_of_periodic`: if some solution has period `nπ` but not
   period `2π` (for instance least period `nπ` with `n ≥ 3`), every solution has period `nπ`.
 * `TauCeti.IsHillSolution.add_pi_add_sub_pi` (DLMF 28.29.13):
@@ -147,6 +154,12 @@ eigenvalues are the roots of `μ² - Δ(λ) μ + 1`. -/
 theorem charpoly_hillMonodromy (hQ : Continuous Q) (lam : ℂ) :
     (hillMonodromy Q lam).charpoly = X ^ 2 - C (hillDiscriminant Q lam) * X + 1 := by
   rw [charpoly_fin_two, trace_hillMonodromy, det_hillMonodromy hQ, map_one]
+
+/-- The eigenvalues of the monodromy matrix are the roots of `μ² - Δ(λ) μ + 1`. -/
+theorem mem_spectrum_hillMonodromy_iff (hQ : Continuous Q) (lam : ℂ) {μ : ℂ} :
+    μ ∈ spectrum ℂ (hillMonodromy Q lam) ↔ μ ^ 2 - hillDiscriminant Q lam * μ + 1 = 0 := by
+  rw [mem_spectrum_iff_isRoot_charpoly, charpoly_hillMonodromy hQ, IsRoot.def]
+  simp
 
 /-- The trace of `M(λ)²` is `Δ(λ)² - 2`. -/
 theorem trace_hillMonodromy_sq (hQ : Continuous Q) (lam : ℂ) :
@@ -326,18 +339,28 @@ theorem forall_hillSolution_add_pi_eq_mul_iff (hQ : Continuous Q) (hper : Functi
   refine ⟨hillMonodromy_eq_smul_of_forall hQ, fun hM w hw ↦ ?_⟩
   rw [hw.forall_add_pi_eq_mul_iff_mulVec hQ hper, hM, smul_mulVec, one_mulVec]
 
-/-- **The exceptional exponents `ν = 0, 1`** (DLMF 28.29.11). For a continuous `π`-periodic
-potential and `Δ(λ) = 2s` with `s = ±1`, there is a nontrivial solution `P` with
-`P(x + π) = s P(x)`, and every solution satisfies `w(x + π) = s w(x) + c P(x)` for some
-constant `c` (with `c = 0` when `w` is a multiple of `P`). -/
-theorem exists_hillSolution_add_pi_eq_mul_add_of_discriminant_eq (hQ : Continuous Q)
-    (hper : Function.Periodic Q π) {s : ℂ} (hs : s ^ 2 = 1)
-    (hΔ : hillDiscriminant Q lam = 2 * s) :
-    ∃ P, IsHillSolution Q lam P ∧ P ≠ 0 ∧ (∀ x, P (x + π) = s * P x) ∧
-      ∀ w, IsHillSolution Q lam w → ∃ c : ℂ, ∀ x, w (x + π) = s * w x + c * P x := by
-  obtain ⟨P, hP, hP0, hPm⟩ := (exists_hillSolution_forall_add_pi_eq_mul_iff hQ hper lam s).2
-    (by rw [hΔ]; linear_combination -hs)
-  refine ⟨P, hP, hP0, hPm, fun w hw ↦ ?_⟩
+/-- **A second solution with the same multiplier.** For a `π`-periodic potential, let `P` be a
+solution with `P(x + π) = ρ P(x)` and `w` a solution independent of `P` (nonzero Wronskian, which
+forces `Q` to be continuous). Then `w(x + π) = ρ w(x)` iff the monodromy matrix is `ρ I`. -/
+theorem IsHillSolution.forall_add_pi_eq_mul_iff_hillMonodromy_eq_smul
+    (hper : Function.Periodic Q π) {ρ : ℂ} (hP : IsHillSolution Q lam P)
+    (hPm : ∀ x, P (x + π) = ρ * P x) (hw : IsHillSolution Q lam w)
+    (hW : P 0 * deriv w 0 - deriv P 0 * w 0 ≠ 0) :
+    (∀ x, w (x + π) = ρ * w x) ↔
+      hillMonodromy Q lam = ρ • (1 : Matrix (Fin 2) (Fin 2) ℂ) := by
+  rw [← forall_hillSolution_add_pi_eq_mul_iff (hP.continuous_of_wronskian_ne_zero hw hW) hper]
+  exact ⟨fun h v hv ↦ hP.forall_add_eq_mul_of_wronskian_ne_zero hw hW hPm h hv, fun h ↦ h w hw⟩
+
+/-- **Solutions at a periodic or antiperiodic eigenvalue** (DLMF 28.29.11). For a continuous
+`π`-periodic potential, `s = ±1` and any nontrivial solution `P` with `P(x + π) = s P(x)`, every
+solution satisfies `w(x + π) = s w(x) + c P(x)` for some constant `c`. -/
+theorem IsHillSolution.exists_add_pi_eq_mul_add (hQ : Continuous Q)
+    (hper : Function.Periodic Q π) (hw : IsHillSolution Q lam w) {s : ℂ} (hs : s ^ 2 = 1)
+    (hP : IsHillSolution Q lam P) (hP0 : P ≠ 0) (hPm : ∀ x, P (x + π) = s * P x) :
+    ∃ c : ℂ, ∀ x, w (x + π) = s * w x + c * P x := by
+  have hρ := (exists_hillSolution_forall_add_pi_eq_mul_iff hQ hper lam s).1 ⟨P, hP, hP0, hPm⟩
+  have hΔ : hillDiscriminant Q lam = 2 * s := by
+    linear_combination (s - hillDiscriminant Q lam) * hs - s * hρ
   by_cases hM : hillMonodromy Q lam = s • (1 : Matrix (Fin 2) (Fin 2) ℂ)
   · exact ⟨0, fun x ↦ by
       rw [(forall_hillSolution_add_pi_eq_mul_iff hQ hper s).2 hM w hw, zero_mul, add_zero]⟩
@@ -355,6 +378,19 @@ theorem exists_hillSolution_add_pi_eq_mul_add_of_discriminant_eq (hQ : Continuou
     linear_combination this
   · exact absurd ((forall_hillSolution_add_pi_eq_mul_iff hQ hper s).1
       fun v hv' ↦ hP.forall_add_eq_mul_of_wronskian_ne_zero hv hW hPm hvm hv') hM
+
+/-- **The exceptional exponents `ν = 0, 1`** (DLMF 28.29.11). For a continuous `π`-periodic
+potential and `Δ(λ) = 2s` with `s = ±1`, there is a nontrivial solution `P` with
+`P(x + π) = s P(x)`, and every solution satisfies `w(x + π) = s w(x) + c P(x)` for some
+constant `c` (with `c = 0` when `w` is a multiple of `P`). -/
+theorem exists_hillSolution_add_pi_eq_mul_add_of_discriminant_eq (hQ : Continuous Q)
+    (hper : Function.Periodic Q π) {s : ℂ} (hs : s ^ 2 = 1)
+    (hΔ : hillDiscriminant Q lam = 2 * s) :
+    ∃ P, IsHillSolution Q lam P ∧ P ≠ 0 ∧ (∀ x, P (x + π) = s * P x) ∧
+      ∀ w, IsHillSolution Q lam w → ∃ c : ℂ, ∀ x, w (x + π) = s * w x + c * P x := by
+  obtain ⟨P, hP, hP0, hPm⟩ := (exists_hillSolution_forall_add_pi_eq_mul_iff hQ hper lam s).2
+    (by rw [hΔ]; linear_combination -hs)
+  exact ⟨P, hP, hP0, hPm, fun w hw ↦ hw.exists_add_pi_eq_mul_add hQ hper hs hP hP0 hPm⟩
 
 /-- **Coexistence** (DLMF 28.29.12). For any potential, let `P` be a solution with
 `P(x + π) = s P(x)` and `w` a solution independent of `P` (nonzero Wronskian, which forces `Q` to

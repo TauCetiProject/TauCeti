@@ -76,7 +76,8 @@ Two logarithms of the same number differ by `2 π i k` for an integer `k`, so di
   injectivity of `exp` when `|(a - b).im| < 2 π` or `‖a - b‖ < 2 π`.
 * `Complex.exp_ne_exp_neg`: an exponential differs from its reciprocal away from `π i ℤ`.
 * `Function.exists_periodic_of_forall_add_eq_cexp_mul`: a function with exponential multiplier
-  under translation factors as an exponential times a periodic function.
+  under translation factors as an exponential times a periodic function, and conversely
+  (`Function.forall_add_eq_cexp_mul_iff_exists_periodic`).
 -/
 
 public section
@@ -352,5 +353,17 @@ theorem exists_periodic_of_forall_add_eq_cexp_mul {T : ℝ} {u : ℝ → ℂ} {�
     push_cast
     ring
   · rw [← mul_assoc, ← Complex.exp_add, add_neg_cancel, Complex.exp_zero, one_mul]
+
+/-- **Floquet form.** A function satisfies `u(x + T) = e^{iTν} u(x)` iff it is `e^{iνx} P(x)` with
+`P` `T`-periodic. -/
+theorem forall_add_eq_cexp_mul_iff_exists_periodic {T : ℝ} {u : ℝ → ℂ} {ν : ℂ} :
+    (∀ x, u (x + T) = cexp (T * I * ν) * u x) ↔
+      ∃ P : ℝ → ℂ, Function.Periodic P T ∧ ∀ x, u x = cexp (I * ν * x) * P x := by
+  refine ⟨exists_periodic_of_forall_add_eq_cexp_mul, ?_⟩
+  rintro ⟨P, hP, hu⟩ x
+  rw [hu, hu, hP x, ← mul_assoc, ← Complex.exp_add]
+  congr 2
+  push_cast
+  ring
 
 end Function
