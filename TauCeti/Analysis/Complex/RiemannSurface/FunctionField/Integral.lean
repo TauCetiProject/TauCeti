@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Degree
 import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Order
 import Mathlib.RingTheory.Polynomial.IsIntegral
-import TauCeti.RingTheory.Valuation.RootMonic
+import TauCeti.RingTheory.Valuation.Root.Monic
 
 /-!
 # Integral functions over a finite map to the sphere
@@ -70,11 +70,11 @@ variable [CompactSpace X] [T2Space X] (β : FiniteHolomorphicMap X (OnePoint ℂ
 /-- A meromorphic function on a compact connected Riemann surface is integral over `ℂ[β]`
 exactly when it has no poles away from the fibre over infinity. -/
 theorem isIntegral_adjoin_comap_coordinate_iff :
-    IsIntegral (Algebra.adjoin ℂ {comapₐ β β.holomorphic β.nonconstant coordinate}) f ↔
+    IsIntegral (Algebra.adjoin ℂ {comap β β.holomorphic β.nonconstant coordinate}) f ↔
       ∀ x, β x ≠ ∞ → f x ≠ ∞ := by
   refine ⟨fun hf x hx ↦ apply_ne_infty_of_isIntegral_adjoin_singleton hf ?_, fun hf ↦ ?_⟩
-  · simpa only [comapₐ_apply, comap_apply, coordinate_apply] using hx
-  let φ := comapₐ β β.holomorphic β.nonconstant
+  · simpa only [comap_apply, coordinate_apply] using hx
+  let φ := comap β β.holomorphic β.nonconstant
   let A := Algebra.adjoin ℂ {φ coordinate}
   obtain ⟨p, hp, hdeg, hpf, hcoeff⟩ :=
     exists_monic_natDegree_eq_degree_eval₂_eq_zero β f

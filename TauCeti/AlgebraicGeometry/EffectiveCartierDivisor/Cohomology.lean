@@ -95,7 +95,7 @@ private lemma finiteDimensional_cohomology_twistedMulSequence_X₂ {i : ℕ}
       ((I.finiteDimensional_cohomology_tensor_pushforwardSubscheme_iff k _ i).mpr hI)
   have : FiniteDimensional k (Cohomology (twistedMulSequence F I J).X₃ i) :=
     (J.finiteDimensional_cohomology_tensor_pushforwardSubscheme_iff k F i).mpr hJF
-  exact finiteDimensional_cohomology_X₂ k X (shortExact_twistedMulSequence F I J) i
+  exact finite_cohomology_X₂ k X (shortExact_twistedMulSequence F I J) i
 
 /-- **Finiteness of cohomology on a sum of divisors.** Let `J` be the ideal sheaf of an effective
 Cartier divisor and `F` a vector bundle. If the restrictions of `F` to `V(J)` and of `F ⊗ J` to

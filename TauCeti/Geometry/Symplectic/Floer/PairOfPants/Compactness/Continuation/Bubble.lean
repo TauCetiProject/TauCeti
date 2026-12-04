@@ -238,8 +238,8 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_off_finset_pantsCo
   -- The quanta at the points of `C × S`, and a bubble at every bubbling point, from the data on
   -- `W ∩ (P × S)`, where the Hamiltonian vector fields are `C²` and bounded over compact sets.
   have hX (w : ℂ) (α : M) :=
-    ((contDiffOn_hamiltonianVectorFieldInChartAt_pantsContinuation hω hG hH hGs hHs hL w α).of_le
-      one_le_two).mono (prod_mono (inter_subset_right (s := W)) subset_rfl)
+    ((contDiffOn_hamiltonianVectorFieldInChartAt_pantsContinuation (n := 2) hω hG hH hGs hHs hL w
+      α).of_le one_le_two).mono (prod_mono (inter_subset_right (s := W)) subset_rfl)
   obtain ⟨κ, hκ, hbub⟩ :=
     hω.exists_forall_pos_forall_exists_rescale_lintegral_eval₂_le_of_concentration_parametric
       (Ks := fun p z x ↦

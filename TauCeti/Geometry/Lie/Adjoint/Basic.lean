@@ -95,6 +95,13 @@ def adjointContinuousLinearMap (g : G) :
     GroupLieAlgebra I G →L[𝕜] GroupLieAlgebra I G :=
   adjointContinuousLinearEquiv (I := I) g
 
+/-- `adjointContinuousLinearMap g` is the coercion of `adjointContinuousLinearEquiv g`. -/
+theorem adjointContinuousLinearMap_eq_coe (g : G) :
+    adjointContinuousLinearMap (I := I) g =
+      (adjointContinuousLinearEquiv (I := I) g :
+        GroupLieAlgebra I G →L[𝕜] GroupLieAlgebra I G) :=
+  (rfl)
+
 @[simp]
 theorem adjointContinuousLinearMap_apply (g : G) (X : GroupLieAlgebra I G) :
     adjointContinuousLinearMap (I := I) g X =

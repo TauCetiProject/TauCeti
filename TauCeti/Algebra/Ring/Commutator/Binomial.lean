@@ -25,6 +25,8 @@ scalar `h` of an algebra, the binomial theorem expands the right-hand side in th
   whose consecutive terms satisfy a commutation recurrence.
 * `TauCeti.Associative.pow_mul_pow_eq_sum_smul_of_mul_eq_add`: normal ordering for powers under
   a central scalar commutator.
+* `TauCeti.Associative.pow_mul_pow_eq_sum_of_commutator_eq`: ordering powers under a central
+  commutator relation.
 -/
 
 open Finset
@@ -107,5 +109,43 @@ theorem pow_mul_pow_eq_sum_smul_of_mul_eq_add {K A : Type*}
   simp only [mem_range, Nat.lt_succ_iff] at hi hmin
   have hm : m < i := lt_of_not_ge fun hmi ↦ hmin (le_min hi hmi)
   rw [Nat.descFactorial_eq_zero_iff_lt.mpr hm, Nat.mul_zero, zero_smul]
+
+/-- If `d * x = x * d + c` and `c` commutes with both factors, then `d ^ n * x ^ m` can be
+written with `x` before `d`. The coefficient of the term with `i` contractions is
+`n.choose i * m.descFactorial i`; it vanishes for `i > m`. Taking `c` to be the scalar `π⁻¹`
+gives the formula of Kedlaya, *Fourier transforms and p-adic Weil II*, Lemma 4.1.2. -/
+theorem pow_mul_pow_eq_sum_of_commutator_eq {A : Type*} [Semiring A] {d x c : A}
+    (hdx : d * x = x * d + c) (hdc : Commute d c) (hxc : Commute x c) (n m : ℕ) :
+    d ^ n * x ^ m =
+      ∑ i ∈ range (n + 1), n.choose i •
+        (m.descFactorial i • (x ^ (m - i) * d ^ (n - i) * c ^ i)) := by
+  induction n generalizing m with
+  | zero => simp
+  | succ n ih =>
+    cases m with
+    | zero =>
+      rw [sum_range_succ']
+      simp
+    | succ m =>
+      have hsingle : d * x ^ (m + 1) = x ^ (m + 1) * d + (m + 1) • (x ^ m * c) := by
+        simpa only [Nat.add_sub_cancel] using
+          TauCeti.Associative.mul_pow_eq_pow_mul_add_nsmul_of_commutator_eq hdx hxc (m + 1)
+      have hstep : d ^ (n + 1) * x ^ (m + 1) =
+          d ^ n * x ^ (m + 1) * d + (m + 1) • (d ^ n * x ^ m * c) := by
+        rw [pow_succ d, mul_assoc, hsingle, mul_add, mul_smul_comm]
+        simp only [mul_assoc]
+      have hpascal := sum_choose_succ_nsmul
+        (fun i j ↦ (m + 1).descFactorial i • (x ^ (m + 1 - i) * d ^ j * c ^ i)) n
+      rw [hstep, hpascal, ih (m + 1), ih m]
+      simp only [sum_mul, smul_sum, smul_mul_assoc]
+      congr 1
+      · refine sum_congr rfl fun i hi ↦ ?_
+        have hsub : n + 1 - i = n - i + 1 := by
+          have hmem : i < n + 1 := mem_range.mp hi
+          omega
+        simp only [hsub, pow_succ, mul_assoc, ((hdc.pow_right i).symm).eq]
+      · refine sum_congr rfl fun i _ ↦ ?_
+        rw [Nat.succ_sub_succ_eq_sub, Nat.succ_descFactorial_succ, pow_succ c, ← mul_assoc]
+        simp only [smul_smul, Nat.mul_left_comm (m + 1)]
 
 end TauCeti.Associative

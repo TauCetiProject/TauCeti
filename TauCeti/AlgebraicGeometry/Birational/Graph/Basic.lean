@@ -29,12 +29,12 @@ API applies to them. For instance, `TauCeti.AlgebraicGeometry.toGraphClosure_gra
 `π_2 ∘ γ_f = g`, and `TauCeti.AlgebraicGeometry.isIso_graphClosureFst_restrict` shows that `π_1`
 is an isomorphism over `V` when `Y` is separated and `V → X` is quasi-compact.
 
-When `γ_f` is quasi-compact (for instance when `X` is a Noetherian topological space, or when
-`V → X` is quasi-compact and `Y` is quasi-separated), the scheme-theoretic image API applies.
-Mathlib's instances make the factorization `V → Γ_f` quasi-compact and dominant. Tau Ceti's
-`Scheme.Hom.range_imageι` (in `TauCeti/AlgebraicGeometry/SchemeTheoreticImage/Basic.lean`) shows
-that `Γ_f` is supported on the closure of the image of `V`, and Tau Ceti's
-`Scheme.Hom.isIntegral_image` (same file) gives that `Γ_f` is integral when `X` is integral.
+Tau Ceti's `Scheme.Hom.isIntegral_image` (in
+`TauCeti/AlgebraicGeometry/SchemeTheoreticImage/Basic.lean`) gives that `Γ_f` is integral when `X`
+is integral. When `γ_f` is quasi-compact (for instance when `X` is a Noetherian topological space,
+or when `V → X` is quasi-compact and `Y` is quasi-separated), Mathlib's instances make the
+factorization `V → Γ_f` quasi-compact and dominant, and Tau Ceti's `Scheme.Hom.range_imageι`
+(same file) shows that `Γ_f` is supported on the closure of the image of `V`.
 
 A morphism `a : U ⟶ X × Y` such that `i ≫ a` is `γ_f` after some morphism, for a
 scheme-theoretically dominant `i : V ⟶ U` (for instance the inclusion of an open dense in a reduced
@@ -89,7 +89,7 @@ Noetherian and `Y` separated, so all the hypotheses above hold.
   and a reduced open `U` contained in the domain of `r`, a morphism with source `U` that is the
   graph of the restriction of `r` to all of `U` has its image inside `Γ_f`.
 * `AlgebraicGeometry.Scheme.RationalMap.isIntegral_graph`: the graph of a rational map out of an
-  integral scheme is integral when `γ_f` is quasi-compact, for instance when `X` is Noetherian.
+  integral scheme is integral.
 * `AlgebraicGeometry.Scheme.RationalMap.ker_opensGraph_eq_ker_graphLift`: independence of the
   representative.
 * `AlgebraicGeometry.Scheme.RationalMap.isProper_graphFst`,
@@ -173,9 +173,8 @@ instance quasiCompact_graphLift [NoetherianSpace X] : QuasiCompact (graphLift f)
     NoetherianSpace.set (f.representative.domain : Set X)
   quasiCompact_of_noetherianSpace_source _
 
-/-- The graph of a rational map out of an integral scheme is integral when `γ_f` is
-quasi-compact. -/
-instance isIntegral_graph [IsIntegral X] [QuasiCompact (graphLift f)] : IsIntegral (graph f) :=
+/-- The graph of a rational map out of an integral scheme is integral. -/
+instance isIntegral_graph [IsIntegral X] : IsIntegral (graph f) :=
   have : Nonempty f.representative.domain :=
     f.representative.dense_domain.nonempty.to_subtype
   inferInstance
@@ -205,14 +204,6 @@ section Base
 
 variable (sX : X ⟶ S) (sY : Y ⟶ S)
 
-/-- The kernel of `h.imageι ≫ pullbackToProd sX sY` is that of `h ≫ pullbackToProd sX sY`. This is
-Mathlib's `IdealSheafData.map_ker`, whose left side `h.ker.map (pullbackToProd sX sY)` is by
-definition of `IdealSheafData.map` the kernel of `h.imageι ≫ pullbackToProd sX sY`, since
-`h.imageι` is `h.ker.subschemeι`. -/
-private theorem ker_imageι_comp_pullbackToProd_eq {Z : Scheme.{u}} (h : Z ⟶ pullback sX sY) :
-    (h.imageι ≫ pullbackToProd sX sY).ker = (h ≫ pullbackToProd sX sY).ker :=
-  IdealSheafData.map_ker h (pullbackToProd sX sY)
-
 /-- **The second projection of the graph of a dominant rational map is surjective** when `X` is
 proper over a base `S` over which `f` is defined. -/
 theorem surjective_graphSnd [f.IsOver sX sY] [IsProper sX] [f.IsDominant] :
@@ -229,7 +220,7 @@ theorem surjective_graphSnd [f.IsOver sX sY] [IsProper sX] [f.IsDominant] :
   have e : h ≫ pullbackToProd sX sY = X.homOfLE hgV ≫ graphLift f := by
     apply pullback.hom_ext <;> simp [h, hg, Scheme.homOfLE_ι]
   have H : (graphι f).ker ≤ (h.imageι ≫ pullbackToProd sX sY).ker := by
-    rw [ker_imageι_comp_pullbackToProd_eq, e, IdealSheafData.ker_subschemeι]
+    rw [Scheme.Hom.ker_imageι_comp, e, IdealSheafData.ker_subschemeι]
     exact Scheme.Hom.le_ker_comp _ _
   have e' : IsClosedImmersion.lift _ _ H ≫ graphSnd f =
       graphClosureSnd sX sY g.domain g.hom (g.over sX sY) := by
@@ -251,7 +242,7 @@ variable [IsReduced X] [Y.IsSeparated] [S.IsSeparated] [f.IsOver sX sY]
 private theorem ker_imageι_comp_pullbackToProd :
     ((opensGraph sX sY f.toPartialMap.domain f.toPartialMap.hom
       (f.toPartialMap.over sX sY)).imageι ≫ pullbackToProd sX sY).ker = (graphι f).ker := by
-  rw [ker_imageι_comp_pullbackToProd_eq, IdealSheafData.ker_subschemeι,
+  rw [Scheme.Hom.ker_imageι_comp, IdealSheafData.ker_subschemeι,
     ← ker_opensGraph_eq_ker_graphLift f f.toPartialMap f.toRationalMap_toPartialMap]
   congr 1
   apply pullback.hom_ext <;> simp

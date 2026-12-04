@@ -10,7 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel
 -- Non-public: the determinants of the levels of `GL₂` over a commutative ring, used only in the
 -- proofs.
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CongruenceLevel.Determinant
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Level.Determinant
 -- Non-public: the determinants of the reduction kernel, used only in the proofs.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
