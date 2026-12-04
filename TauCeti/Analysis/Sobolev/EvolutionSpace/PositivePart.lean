@@ -316,6 +316,16 @@ theorem HasWeakLineDerivOn.norm_posPartAbove_sq_of_gelfandDual_comp (hk : 0 ≤ 
   · filter_upwards [ae_restrict_mem W.isOpen.measurableSet] with x hx
     simp [U, U', subset_closure.trans hWΩ hx]
 
+omit [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure] [CompleteSpace V] in
+/-- A weak derivative of the image of `f` in `V*` under `ι.gelfandDual` is one of its image under
+`(ι.comp (ContinuousLinearMap.id ℝ V)).gelfandDual`. This is the form in which the case `V₀ = V`
+of the statements with derivatives tested on a subspace takes its hypothesis. -/
+theorem HasWeakLineDerivOn.gelfandDual_comp_id {f : E → Lp ℝ 2 ν} {u' : E → StrongDual ℝ V}
+    (h : HasWeakLineDerivOn μ Ω (fun x ↦ ι.gelfandDual (f x)) u' v) :
+    HasWeakLineDerivOn μ Ω
+      (fun x ↦ (ι.comp (ContinuousLinearMap.id ℝ V)).gelfandDual (f x)) u' v := by
+  simpa only [ContinuousLinearMap.comp_id] using h
+
 /-- **The weak chain rule for truncation in a Gelfand triple over `L²`.** Let
 `ι : V →L[ℝ] L²(ν)`, let `k ≥ 0`, and let `P : V → V` be continuous with `‖P w‖ ≤ ‖w‖` and
 `ι (P w) = (ι w - k)⁺`. Let `u ∈ L²(Ω'; V)`, and suppose that its image in `V*` under
@@ -328,9 +338,7 @@ theorem HasWeakLineDerivOn.norm_posPartAbove_sq_of_gelfandDual (hk : 0 ≤ k) (h
     (hu : MemLp u 2 (μ.restrict Ω)) (hu' : MemLp u' 2 (μ.restrict Ω)) :
     HasWeakLineDerivOn μ Ω (fun x ↦ ‖Lp.posPartAbove hk (ι (u x))‖ ^ 2)
       (fun x ↦ 2 * u' x (P (u x))) v := by
-  simpa using (show HasWeakLineDerivOn μ Ω
-      (fun x ↦ (ι.comp (ContinuousLinearMap.id ℝ V)).gelfandDual (ι (u x))) u' v by
-    simpa only [ContinuousLinearMap.comp_id] using h).norm_posPartAbove_sq_of_gelfandDual_comp
+  simpa using h.gelfandDual_comp_id.norm_posPartAbove_sq_of_gelfandDual_comp
     (π := ContinuousLinearMap.id ℝ V) hk hP hPb hιP (fun _ _ _ ↦ rfl) hu hu'
     (Eventually.of_forall fun _ ↦ rfl)
 

@@ -179,10 +179,7 @@ theorem HasWeakLineDerivOn.ae_le_of_gelfandDual {k : ℝ} (hk : 0 ≤ k) (hP : C
     (hw : ContinuousOn w (Icc a b)) (hae : (fun t ↦ ι (u t)) =ᵐ[volume.restrict (Ioo a b)] w)
     (h₀ : ∀ᵐ x ∂ν, w a x ≤ k) {t : ℝ} (ht : t ∈ Icc a b) :
     ∀ᵐ x ∂ν, w t x ≤ k := by
-  have hcomp : HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩
-      (fun t ↦ (ι.comp (ContinuousLinearMap.id ℝ V)).gelfandDual (ι (u t))) u' 1 := by
-    simpa only [ContinuousLinearMap.comp_id] using h
-  exact hcomp.ae_le_of_gelfandDual_comp (π := ContinuousLinearMap.id ℝ V)
+  exact h.gelfandDual_comp_id.ae_le_of_gelfandDual_comp (π := ContinuousLinearMap.id ℝ V)
     (A := fun t v v₀ ↦ A t v v₀) hk hP hPb hιP (fun _ _ _ ↦ rfl) hu hu'
     (Eventually.of_forall fun _ ↦ rfl) (hA.mono fun _ hr v _ ↦ hr v) hsub hw hae h₀ ht
 
@@ -256,10 +253,7 @@ theorem HasWeakLineDerivOn.ae_neg_le_of_gelfandDual {k : ℝ} (hk : 0 ≤ k) (hP
     (hw : ContinuousOn w (Icc a b)) (hae : (fun t ↦ ι (u t)) =ᵐ[volume.restrict (Ioo a b)] w)
     (h₀ : ∀ᵐ x ∂ν, -k ≤ w a x) {t : ℝ} (ht : t ∈ Icc a b) :
     ∀ᵐ x ∂ν, -k ≤ w t x := by
-  have hcomp : HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩
-      (fun t ↦ (ι.comp (ContinuousLinearMap.id ℝ V)).gelfandDual (ι (u t))) u' 1 := by
-    simpa only [ContinuousLinearMap.comp_id] using h
-  exact hcomp.ae_neg_le_of_gelfandDual_comp (π := ContinuousLinearMap.id ℝ V)
+  exact h.gelfandDual_comp_id.ae_neg_le_of_gelfandDual_comp (π := ContinuousLinearMap.id ℝ V)
     (A := fun t v v₀ ↦ A t v v₀) hk hP hPb hιP (fun _ _ _ ↦ rfl) hu hu'
     (Eventually.of_forall fun _ ↦ rfl) (fun t v v₀ ↦ by simp) (hA.mono fun _ hr v _ ↦ hr v) hsup
     hw hae h₀ ht
