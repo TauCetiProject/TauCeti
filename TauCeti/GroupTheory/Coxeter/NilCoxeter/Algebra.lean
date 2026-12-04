@@ -317,6 +317,12 @@ section Lift
 
 variable {A : Type*} [Semiring A] [Algebra R A]
 
+/-- The linear extension of a basis assignment has the prescribed value on `T_w`. -/
+@[simp]
+theorem nilCoxeterBasis_constr_nilCoxeterT (F : W → A) (w : W) :
+    (cs.nilCoxeterBasis R).constr R F (cs.nilCoxeterT R w) = F w := by
+  rw [← nilCoxeterBasis_apply, Module.Basis.constr_basis]
+
 open scoped Classical in
 private theorem nilCoxeterBasis_constr_mul (F : W → A)
     (h_mul : ∀ u v, F u * F v =
@@ -331,7 +337,7 @@ private theorem nilCoxeterBasis_constr_mul (F : W → A)
     ((cs.nilCoxeterBasis R).ext fun u => (cs.nilCoxeterBasis R).ext fun v => by
       simp only [LinearMap.compr₂_apply, LinearMap.compl₁₂_apply, LinearMap.mul_apply',
         nilCoxeterBasis_apply, nilCoxeterT_mul]
-      split_ifs <;> simp_all [← nilCoxeterBasis_apply]) x y
+      split_ifs <;> simp_all) x y
 
 open scoped Classical in
 /-- An assignment to the standard basis extends to an algebra map if it preserves the unit
@@ -341,7 +347,7 @@ noncomputable def nilCoxeterLift (F : W → A) (h_one : F 1 = 1)
       if cs.length (u * v) = cs.length u + cs.length v then F (u * v) else 0) :
     cs.nilCoxeterAlgebra R →ₐ[R] A :=
   AlgHom.ofLinearMap ((cs.nilCoxeterBasis R).constr R F)
-    (by rw [← cs.nilCoxeterT_one R]; simp [← nilCoxeterBasis_apply, h_one])
+    (by rw [← cs.nilCoxeterT_one R, nilCoxeterBasis_constr_nilCoxeterT]; exact h_one)
     (cs.nilCoxeterBasis_constr_mul R F h_mul)
 
 /-- A lift has the prescribed value on every standard element. -/
@@ -349,7 +355,7 @@ noncomputable def nilCoxeterLift (F : W → A) (h_one : F 1 = 1)
 theorem nilCoxeterLift_nilCoxeterT (F : W → A) (h_one) (h_mul) (w : W) :
     cs.nilCoxeterLift R F h_one h_mul (cs.nilCoxeterT R w) = F w := by
   rw [nilCoxeterLift, AlgHom.ofLinearMap_apply,
-    ← nilCoxeterBasis_apply, Module.Basis.constr_basis]
+    nilCoxeterBasis_constr_nilCoxeterT]
 
 /-- Algebra maps from the nilCoxeter algebra are determined by the standard basis. -/
 theorem nilCoxeterAlgebra_hom_ext {f g : cs.nilCoxeterAlgebra R →ₐ[R] A}
