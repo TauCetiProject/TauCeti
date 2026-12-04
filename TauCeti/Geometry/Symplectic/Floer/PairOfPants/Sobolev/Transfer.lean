@@ -225,8 +225,9 @@ theorem memLp_smul_comp_positiveEndChart (q : Puncture) {g : ℝ × ℝ → W}
     (hg : MemLp g 2 (volume.restrict thricePuncturedSphereReal)) :
     MemLp (fun ζ ↦ positiveEndChartScale q ζ • g (positiveEndChart q ζ)) 2
       StripSobolev.stripMeasure := by
-  rw [memLp_iff, eLpNorm_smul_comp_positiveEndChart q hg.aestronglyMeasurable]
-  exact hg
+  rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero,
+    eLpNorm_smul_comp_positiveEndChart q hg.aestronglyMeasurable]
+  exact hg.eLpNorm_lt_top
 
 /-- Reading an `L²` function on the strip in the band coordinates of an end and dividing by the
 conformal scale gives an `L²` function on `S`. -/
@@ -234,8 +235,9 @@ theorem memLp_inv_smul_comp_endBandCoord (q : Puncture) {h : ℝ × ℝ → W}
     (hh : MemLp h 2 StripSobolev.stripMeasure) :
     MemLp (fun z ↦ (positiveEndChartScale q (endBandCoord q z))⁻¹ • h (endBandCoord q z)) 2
       (volume.restrict thricePuncturedSphereReal) := by
-  rw [memLp_iff, eLpNorm_inv_smul_comp_endBandCoord q hh.aestronglyMeasurable]
-  exact hh
+  rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero,
+    eLpNorm_inv_smul_comp_endBandCoord q hh.aestronglyMeasurable]
+  exact hh.eLpNorm_lt_top
 
 /-- Reading an `L²` function on `S` in the positive end chart, multiplied by the conformal scale,
 as a linear isometry into `L²` of the strip. Its inverse is `positiveEndChartLp`. -/

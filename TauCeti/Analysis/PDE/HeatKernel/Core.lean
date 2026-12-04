@@ -179,7 +179,8 @@ theorem generator_heatSemigroup_hasCore_range_ambientToLp (hp : p ≠ ∞) :
   refine mem_closure_graph_domRestrict_range_ambientToLp hp (g t) hu (fun i _ => ?_) hfu
   obtain ⟨C, -, hC⟩ :=
     exists_eLpNorm_iteratedFDeriv_le_of_ae_eq_heatSemigroup (E := E) (F := F) i
-  exact (hC hp ht.ne' f hu.continuous hfu).trans_lt
+  exact (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne').2 <|
+    (hC hp ht.ne' f hu.continuous hfu).trans_lt
     (ENNReal.mul_lt_top ENNReal.ofReal_lt_top (Lp.eLpNorm_lt_top _))
 
 /-- **The distributional Laplacian on `Lᵖ` is the closure of the Laplacian on test functions.**

@@ -265,7 +265,8 @@ theorem exists_continuous_tendsto_iSup_eLpNorm_sub_sum_apply_block {r : ℝ≥0�
     rw [hw]
     finiteness
   have hmem (b : β) (j : ℤ) : MemLp (T b (u.block j)) r volume :=
-    (hpiece b j).trans_lt ((le_tsum w j).trans_lt hw_top.lt_top)
+    (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le Fact.out).ne').2
+      ((hpiece b j).trans_lt ((le_tsum w j).trans_lt hw_top.lt_top))
   set v : β → ℤ → Lp F r (volume : Measure V) := fun b j ↦ (hmem b j).toLp
   have hv (b : β) (j : ℤ) : ‖v b j‖ₑ ≤ w j := by
     rw [Lp.eNorm_def, eLpNorm_congr_ae (hmem b j).coeFn_toLp]

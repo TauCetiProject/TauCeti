@@ -119,7 +119,7 @@ variable {f : ℕ → Ω → ℝ}
 none. The compensator at `k + 1` is known at `k`, so this is a stopping time. -/
 private noncomputable def compensatorHit (f : ℕ → Ω → ℝ) (ℱ : Filtration ℕ m0) (μ : Measure Ω)
     (c : ℝ) (N : ℕ) (ω : Ω) : WithTop ℕ :=
-  (hittingBtwn (fun k ↦ predictablePart f ℱ μ (k + 1)) (Ici c) 0 N ω : ℕ)
+  (Function.hittingBtwn (fun k ↦ predictablePart f ℱ μ (k + 1) ω) (Ici c) 0 N : ℕ)
 
 private theorem isStoppingTime_compensatorHit (c : ℝ) (N : ℕ) :
     IsStoppingTime ℱ (compensatorHit f ℱ μ c N) :=
@@ -127,22 +127,22 @@ private theorem isStoppingTime_compensatorHit (c : ℝ) (N : ℕ) :
     measurableSet_Ici
 
 private theorem compensatorHit_le (c : ℝ) (N : ℕ) (ω : Ω) : compensatorHit f ℱ μ c N ω ≤ N :=
-  WithTop.coe_le_coe.2 (hittingBtwn_le ω)
+  WithTop.coe_le_coe.2 (Function.hittingBtwn_le _ _ _ _)
 
 private theorem compensatorHit_lt_iff {c : ℝ} {N : ℕ} {ω : Ω} :
     compensatorHit f ℱ μ c N ω < N ↔ ∃ j < N, c ≤ predictablePart f ℱ μ (j + 1) ω := by
-  simp [compensatorHit, hittingBtwn_lt_iff N le_rfl]
+  simp [compensatorHit, Function.hittingBtwn_lt_iff (t := N) le_rfl]
 
 /-- Before the hit, the compensator stays below the level. -/
 private theorem stoppedValue_compensatorHit_lt {c : ℝ} (hc : 0 < c) (N : ℕ) (ω : Ω) :
     stoppedValue (predictablePart f ℱ μ) (compensatorHit f ℱ μ c N) ω < c := by
   simp only [stoppedValue, compensatorHit, WithTop.untopA, Nat.cast_withTop, WithTop.untopD_coe]
-  rcases h : hittingBtwn (fun k ↦ predictablePart f ℱ μ (k + 1)) (Ici c) 0 N ω with _ | i
+  rcases h : Function.hittingBtwn (fun k ↦ predictablePart f ℱ μ (k + 1) ω) (Ici c) 0 N with _ | i
   · simpa [predictablePart_zero] using hc
-  · have hi : i < hittingBtwn (fun k ↦ predictablePart f ℱ μ (k + 1)) (Ici c) 0 N ω := by
+  · have hi : i < Function.hittingBtwn (fun k ↦ predictablePart f ℱ μ (k + 1) ω) (Ici c) 0 N := by
       rw [h]
       exact Nat.lt_succ_self i
-    simpa using notMem_of_lt_hittingBtwn hi (Nat.zero_le i)
+    simpa using Function.notMem_of_lt_hittingBtwn (Nat.zero_le i) hi
 
 private theorem subset_compensatorHit_lt {c : ℝ} (hc : 0 < c) (N : ℕ) :
     {ω | c ≤ predictablePart f ℱ μ N ω} ⊆ {ω | compensatorHit f ℱ μ c N ω < N} := by

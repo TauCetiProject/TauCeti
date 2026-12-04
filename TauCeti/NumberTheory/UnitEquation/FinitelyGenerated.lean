@@ -115,7 +115,7 @@ private theorem logHeight₁_le_of_add_mul_eq_one {S : Finset (HeightOneSpectrum
   have hs : 0 < s := by
     have := Fintype.card_pos (α := InfinitePlace K)
     positivity
-  have hh : 0 ≤ logHeight₁ x := zero_le_logHeight₁ x
+  have _hh : 0 ≤ logHeight₁ x := zero_le_logHeight₁ x
   have hlogE : Real.log ((Real.exp 1 * N) ^ (-C)) = -(C * (1 + Real.log N)) := by
     rw [Real.log_rpow (by positivity), Real.log_mul (Real.exp_pos 1).ne' hN.ne', Real.log_exp]
     ring
@@ -228,7 +228,7 @@ theorem max_abs_le_of_mul_add_mul_eq_one {ι : Type*} [Fintype ι]
   set Bn : ℕ := Finset.univ.sup fun j ↦ max (zx j).natAbs (zy j).natAbs
   set N : ℝ := max 1 (Bn : ℝ)
   have hN : 0 < N := zero_lt_one.trans_le (le_max_left _ _)
-  have hs : 0 ≤ s := by positivity
+  have _hs : 0 ≤ s := by positivity
   -- `κ ≥ 0`, by the exponent–height bound for `z = Pi.single j 1`.
   have hκ0 : 0 ≤ κ := by
     have h1 := hκ 1 IsOfFinOrder.one (Pi.single j 1) j

@@ -796,11 +796,28 @@ theorem exists_memLp_rieszPotential_restrict_eq_top [Nontrivial E] {Ω : Set E} 
     ∃ f : E → ℝ, MemLp f p (μ.restrict Ω) ∧ rieszPotential (μ.restrict Ω) α f x = ∞ := by
   by_cases hp_ext : p = 0 ∨ p = ∞
   · have hα0 : α < 0 := by rcases hp_ext with rfl | rfl <;> simpa using hα
-    refine ⟨fun _ => 1, ?_, ?_⟩
-    · rcases hp_ext with rfl | rfl
-      · exact memLp_zero_iff_aestronglyMeasurable.2 aestronglyMeasurable_const
-      · exact memLp_top_const 1
-    · simpa [rieszPotential_def] using
+    rcases hp_ext with rfl | rfl
+    · -- For `p = 0` the witness must have support of finite measure: take the indicator of a
+      -- small ball around `x` inside `Ω`.
+      obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.1 (mem_interior_iff_mem_nhds.1 hx)
+      refine ⟨(ball x r).indicator fun _ => (1 : ℝ), ?_, ?_⟩
+      · refine memLp_zero_iff.2
+          ⟨(aestronglyMeasurable_const.indicator measurableSet_ball), ?_⟩
+        have hsub : (support fun y => ‖(ball x r).indicator (fun _ => (1 : ℝ)) y‖ₑ) ⊆
+            ball x r :=
+          Function.support_subset_iff'.2 fun y hy => by simp [hy]
+        refine (measure_mono hsub).trans_lt ?_
+        rw [Measure.restrict_apply measurableSet_ball]
+        exact (measure_mono inter_subset_left).trans_lt measure_ball_lt_top
+      · have hdiv : ∫⁻ y in ball x r, ‖x - y‖ₑ ^ (α - finrank ℝ E) ∂μ = ∞ :=
+          setLIntegral_enorm_sub_rpow_eq_top_of_mem_interior (by linarith)
+            (by rw [isOpen_ball.interior_eq]; exact mem_ball_self hr)
+        rw [rieszPotential_def, ← top_le_iff, ← hdiv]
+        refine le_trans (le_of_eq (setLIntegral_congr_fun measurableSet_ball fun y hy => ?_))
+          (lintegral_mono_set hball)
+        simp [indicator_of_mem hy]
+    · refine ⟨fun _ => 1, memLp_top_const 1, ?_⟩
+      simpa [rieszPotential_def] using
         setLIntegral_enorm_sub_rpow_eq_top_of_mem_interior (mu := μ)
           (s := α - finrank ℝ E) (by linarith) hx
   obtain ⟨hp0, hp_top⟩ := not_or.1 hp_ext

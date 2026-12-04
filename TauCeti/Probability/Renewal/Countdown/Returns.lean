@@ -59,7 +59,7 @@ state at that time. This includes entrance at time zero and allows any s-finite 
 law. -/
 theorem ae_hittingAfter_countdownKernel (ν : Measure ℕ) [SFinite ν] (m : ℕ) :
     ∀ᵐ ω ∂markovChainLaw ν μ.countdownKernel,
-      hittingAfter (fun n ω => ω n) {0} m ω = ((m + ω m : ℕ) : WithTop ℕ) := by
+      Function.hittingAfter ω {0} m = ((m + ω m : ℕ) : WithTop ℕ) := by
   filter_upwards [ae_countdown_step μ ν] with ω hω
   have hdown : ∀ k, k ≤ ω m → ω (m + k) = ω m - k := by
     intro k
@@ -72,11 +72,10 @@ theorem ae_hittingAfter_countdownKernel (ν : Measure ℕ) [SFinite ν] (m : ℕ
       rw [← Nat.add_assoc, hω (m + k) hpos, hi]
       omega
   apply le_antisymm
-  · exact hittingAfter_le_of_mem (Nat.le_add_right _ _) (by simp [hdown _ le_rfl])
+  · exact Function.hittingAfter_le_of_mem (Nat.le_add_right _ _) (by simp [hdown _ le_rfl])
   · apply le_of_not_gt
     intro hlt
-    obtain ⟨j, ⟨hmj, hj⟩, hj0⟩ := (hittingAfter_lt_iff
-      (u := fun n (ω : ℕ → ℕ) => ω n) (i := m + ω m)).1 hlt
+    obtain ⟨j, ⟨hmj, hj⟩, hj0⟩ := (Function.hittingAfter_lt_iff (f := ω) (t := m + ω m)).1 hlt
     have hd := hdown (j - m) (by omega)
     rw [Nat.add_sub_of_le hmj] at hd
     simp only [mem_singleton_iff] at hj0
@@ -85,7 +84,7 @@ theorem ae_hittingAfter_countdownKernel (ν : Measure ℕ) [SFinite ν] (m : ℕ
 /-- The first positive return to zero has the reset law shifted by one. The codomain retains
 infinity, although this return is almost surely finite for every probability reset law. -/
 theorem hasLaw_hittingAfter_countdownKernel :
-    HasLaw (hittingAfter (fun n (ω : ℕ → ℕ) => ω n) {0} 1)
+    HasLaw (fun ω : ℕ → ℕ => Function.hittingAfter ω {0} 1)
       (μ.map (fun j => ((j + 1 : ℕ) : WithTop ℕ)))
       (markovChainLaw (dirac 0) μ.countdownKernel) := by
   have heval : HasLaw (fun ω : ℕ → ℕ => ω 1) μ
@@ -103,7 +102,7 @@ theorem hasLaw_hittingAfter_countdownKernel :
 including an immediate return when the reset is zero. -/
 @[simp] theorem markovChainLaw_countdownKernel_hittingAfter_eq_succ (j : ℕ) :
     markovChainLaw (dirac 0) μ.countdownKernel
-      {ω | hittingAfter (fun n (ω : ℕ → ℕ) => ω n) {0} 1 ω = (j : WithTop ℕ) + 1} = μ {j} := by
+      {ω : ℕ → ℕ | Function.hittingAfter ω {0} 1 = (j : WithTop ℕ) + 1} = μ {j} := by
   rw [(μ.hasLaw_hittingAfter_countdownKernel).measure_eq (measurableSet_singleton _)]
   rw [Measure.map_apply (measurable_of_countable _) (by measurability)]
   congr 1
@@ -113,7 +112,7 @@ including an immediate return when the reset is zero. -/
 /-- For a positive integer gap law, resetting with the gap minus one recovers exactly the
 original gap law as the positive return-time law. No finite-mean hypothesis is needed. -/
 theorem hasLaw_hittingAfter_countdownKernel_map_pred (hμ : μ {0} = 0) :
-    HasLaw (hittingAfter (fun n (ω : ℕ → ℕ) => ω n) {0} 1)
+    HasLaw (fun ω : ℕ → ℕ => Function.hittingAfter ω {0} 1)
       (μ.map (fun j : ℕ => (j : WithTop ℕ)))
       (markovChainLaw (dirac 0) (μ.map Nat.pred).countdownKernel) := by
   have heq : (μ.map Nat.pred).map (fun j => ((j + 1 : ℕ) : WithTop ℕ)) =
@@ -127,7 +126,7 @@ theorem hasLaw_hittingAfter_countdownKernel_map_pred (hμ : μ {0} = 0) :
 /-- The extended mean positive return time is the extended mean gap. This identity includes
 infinite means and uses the return time in `WithTop ℕ`, not a real-valued integral. -/
 theorem lintegral_hittingAfter_countdownKernel_map_pred (hμ : μ {0} = 0) :
-    ∫⁻ ω, ENat.toENNReal (hittingAfter (fun n (ω : ℕ → ℕ) => ω n) {0} 1 ω)
+    ∫⁻ ω, ENat.toENNReal (Function.hittingAfter ω {0} 1)
         ∂markovChainLaw (dirac 0) (μ.map Nat.pred).countdownKernel =
       ∫⁻ j, (j : ℝ≥0∞) ∂μ := by
   rw [(μ.hasLaw_hittingAfter_countdownKernel_map_pred hμ).lintegral_comp
@@ -148,7 +147,8 @@ theorem hittingAfter_countdownKernel_map_pred
     (hX : HasLaw (fun ω n => X n ω)
       (markovChainLaw (Measure.dirac 0) (μ.map Nat.pred).countdownKernel) P)
     (hμ : μ {0} = 0) :
-    HasLaw (hittingAfter X {0} 1) (μ.map (fun j : ℕ => (j : WithTop ℕ))) P :=
+    HasLaw (fun ω => Function.hittingAfter (X · ω) {0} 1)
+      (μ.map (fun j : ℕ => (j : WithTop ℕ))) P :=
   (μ.hasLaw_hittingAfter_countdownKernel_map_pred hμ).fun_comp hX
 
 end ProbabilityTheory.HasLaw

@@ -477,7 +477,7 @@ private theorem pushedRootsProd_apply (M : Multiset ℂ) (δ : ℝ) (x : AddCirc
   have hprod : ∀ S : Multiset C(AddCircle T, ℂ), S.prod x = (S.map (· x)).prod :=
     ((Pi.evalMonoidHom (fun _ : AddCircle T => ℂ) x).comp
       (FunLike.coeMonoidHom C(AddCircle T, ℂ) (AddCircle T) (fun _ ↦ ℂ))).map_multiset_prod
-  simp [pushedRootsProd, hprod, Function.comp_def]
+  simp [pushedRootsProd, hprod]
 
 private theorem pushedRootsProd_apply_ne_zero (M : Multiset ℂ) {δ : ℝ} (hδ0 : 0 < δ)
     (hδ1 : δ < 1) (x : AddCircle T) :

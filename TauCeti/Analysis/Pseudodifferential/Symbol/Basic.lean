@@ -223,8 +223,7 @@ theorem IsUniform.exists_norm_iteratedFDeriv_le {a : Symbol n V W m} (ha : a.IsU
       (Real.rpow_le_one_of_one_le_of_nonpos ?_ (by linarith)))
     nlinarith [sq_nonneg ‖ξ‖]
   set S : ℕ → ℝ := fun p ↦ ∑ r : Fin p → Fin n, (B (List.ofFn r) [] + B [] (List.ofFn r))
-  have hS0 : ∀ p, 0 ≤ S p :=
-    fun p ↦ Finset.sum_nonneg fun r _ ↦ add_nonneg (hB0 _ _) (hB0 _ _)
+  have hS0 : ∀ p, 0 ≤ S p := fun p ↦ Finset.sum_nonneg fun r _ ↦ add_nonneg (hB0 _ _) (hB0 _ _)
   refine ⟨∑ p ∈ Finset.range (N + 1), S p, fun p hp x ξ ↦ ?_⟩
   have hle : S p ≤ ∑ p ∈ Finset.range (N + 1), S p :=
     Finset.single_le_sum (fun q _ ↦ hS0 q) (Finset.mem_range.2 (Nat.lt_succ_of_le hp))
@@ -661,8 +660,7 @@ theorem exists_norm_coefficient_add_sub_le (a : Symbol n V W m)
     (1 + ‖v‖ ^ 2) ^ (|m - 1| / 2) with hB
   have hf : ContDiff ℝ ∞ fun ζ ↦ a.coefficient (x, ζ) :=
     a.contDiff_coefficient.comp (contDiff_prodMk_right x)
-  have hbound : ∀ ζ ∈ segment ℝ ξ (ξ + v),
-      ‖fderiv ℝ (fun ζ ↦ a.coefficient (x, ζ)) ζ‖ ≤ B := by
+  have hbound : ∀ ζ ∈ segment ℝ ξ (ξ + v), ‖fderiv ℝ (fun ζ ↦ a.coefficient (x, ζ)) ζ‖ ≤ B := by
     intro ζ hζ
     rw [segment_eq_image', add_sub_cancel_left] at hζ
     obtain ⟨t, ht, rfl⟩ := hζ
@@ -1099,7 +1097,9 @@ theorem norm_mixedDeriv_comp_le {b : CoordinateSpace n × CoordinateSpace n → 
       (β.sublists'.revzip.map fun t =>
         (α.sublists'.revzip.map fun s => C s.1 t.1 * D s.2 t.2).sum).sum *
         (1 + ‖ξ‖ ^ 2) ^ ((m' + m - β.length) / 2) := by
-  -- Composition of `ℂ`-linear maps, viewed as a continuous `ℝ`-bilinear map of norm at most `1`.
+  -- Composition of `ℂ`-linear maps: `ℝ`-bilinear of norm `≤ 1` (normed codomain given explicitly).
+  let _ : SeminormedAddCommGroup ((V →L[ℂ] W) →L[ℝ] V →L[ℂ] U) := inferInstance
+  let _ : NormedSpace ℝ ((V →L[ℂ] W) →L[ℝ] V →L[ℂ] U) := inferInstance
   let B := (ContinuousLinearMap.compL ℂ V W U).bilinearRestrictScalars ℝ ℝ
   have hB : ‖B‖ ≤ 1 := B.opNorm_le_bound₂ zero_le_one fun u v => by
     simpa [B] using ContinuousLinearMap.opNorm_comp_le u v

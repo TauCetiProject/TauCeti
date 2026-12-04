@@ -705,7 +705,7 @@ theorem memLorentz_indicator_const {A : Set α} (hA : NullMeasurableSet A μ) (c
     exact ENNReal.mul_lt_top (ENNReal.mul_lt_top hc.lt_top ENNReal.ofReal_lt_top)
       (ENNReal.rpow_lt_top_of_nonneg ENNReal.toReal_nonneg hμA)
   · rcases eq_or_ne p ∞ with rfl | hptop
-    · rw [memLorentz_self, memLp_iff]
+    · rw [MemLorentz, eLorentzNorm_self]
       exact (eLpNorm_indicator_const_le c ∞ hA).trans_lt (by simpa using hc.lt_top)
     · rw [MemLorentz, eLorentzNorm_indicator_const_top hA c hp0 hptop]
       exact ENNReal.mul_lt_top hc.lt_top (ENNReal.rpow_lt_top_of_nonneg ENNReal.toReal_nonneg hμA)

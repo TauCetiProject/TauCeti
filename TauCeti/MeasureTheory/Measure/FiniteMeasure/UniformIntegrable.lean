@@ -227,7 +227,7 @@ theorem tendsto_integral_of_rpow_bound {f : Ω → ℝ} (hf : Continuous f) (h :
   have hint {ρ : Measure Ω} [IsFiniteMeasure ρ] (hρ : ∫⁻ x, ‖f x‖ₑ ^ p ∂ρ ≤ C) :
       Integrable f ρ := by
     refine MemLp.integrable (q := ENNReal.ofReal p) (by simpa using hp.le) ?_
-    rw [memLp_iff, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top
+    rw [memLp_iff_lintegral_rpow_eNorm_lt_top
       (by simpa using zero_lt_one.trans hp) ENNReal.ofReal_ne_top hf.aestronglyMeasurable,
       ENNReal.toReal_ofReal hp₀]
     exact hρ.trans_lt ENNReal.coe_lt_top

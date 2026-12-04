@@ -719,8 +719,9 @@ private theorem HasCompactSpatialSupport.memLp_smul_fourier_quantizeSchwartzValu
     MemLp (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ ((s - m) / 2) : ℝ) : ℂ) •
       𝓕 (quantizeSchwartzValue a.coefficient u) ξ) 2 := by
   obtain ⟨C, -, hC⟩ := ha.exists_eLpNorm_smul_fourier_quantizeSchwartzValue_le s
-  exact (hC u).trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top
-    (SchwartzMap.memLp_one_add_norm_sq_rpow_smul_fourier s u 2 two_ne_zero))
+  exact (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 ((hC u).trans_lt
+    (ENNReal.mul_lt_top ENNReal.ofReal_lt_top
+      (SchwartzMap.memLp_one_add_norm_sq_rpow_smul_fourier s u 2 two_ne_zero).eLpNorm_lt_top))
 
 omit [CompleteSpace V] in
 private theorem HasCompactSpatialSupport.memSobolev_quantizeLp (ha : a.HasCompactSpatialSupport)

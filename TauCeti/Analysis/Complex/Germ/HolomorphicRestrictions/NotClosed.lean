@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Complex.Germ.HolomorphicRestrictions.Basic
 public import Mathlib.Analysis.Analytic.OfScalars
 public import Mathlib.Analysis.Normed.Group.FunctionSeries
 public import Mathlib.Analysis.PSeries
+import Mathlib.Analysis.Analytic.Uniqueness
 
 /-!
 # Holomorphic restrictions to the closed unit disc do not form a closed algebra

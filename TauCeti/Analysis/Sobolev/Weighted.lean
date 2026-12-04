@@ -151,12 +151,14 @@ theorem MemWeightedLp.add {v w : E → F} {p : ℝ≥0∞} {δ : ℝ} {μ : Meas
 
 theorem MemWeightedLp.const_smul {v : E → F} {p : ℝ≥0∞} {δ : ℝ} {μ : Measure E}
     (hv : MemWeightedLp v p δ μ) (c : ℝ) : MemWeightedLp (c • v) p δ μ := by
-  rw [memWeightedLp_iff, weightedELpNorm_const_smul]
-  exact ENNReal.mul_lt_top eNorm_lt_top (memWeightedLp_iff.1 hv)
+  rw [memWeightedLp_iff_memLp] at hv ⊢
+  convert hv.const_smul c using 1
+  funext x
+  exact smul_comm _ _ _
 
 theorem MemWeightedLp.mono_measure {v : E → F} {p : ℝ≥0∞} {δ : ℝ} {μ ν : Measure E}
     (hv : MemWeightedLp v p δ μ) (hνμ : ν ≤ μ) : MemWeightedLp v p δ ν :=
-  memWeightedLp_iff.2 ((weightedELpNorm_mono_measure v p δ hνμ).trans_lt (memWeightedLp_iff.1 hv))
+  memWeightedLp_iff_memLp.2 ((memWeightedLp_iff_memLp.1 hv).mono_measure hνμ)
 
 /-- The exponent rule `(-(t + δ) - n / p) p = -(t + δ) p - n` for `p ≠ 0`. -/
 private theorem weight_exponent_mul {p : ℝ≥0∞} (hp : p.toReal ≠ 0) (n t δ : ℝ) :
@@ -362,7 +364,7 @@ theorem memWeightedLp_of_isBigO {v : E → F} {p : ℝ≥0∞} {t δ R : ℝ} (h
   obtain ⟨c, hc⟩ := isBigO_principal.1 hO
   have hmodel : MemWeightedLp (fun x : E => ‖x‖ ^ (-t)) p δ (μ.restrict (closedBall 0 R)ᶜ) := by
     rcases eq_or_ne p 0 with rfl | hp0
-    · exact memWeightedLp_iff_memLp.2 (memLp_zero_iff_aestronglyMeasurable.2
+    · exact memWeightedLp_iff_memLp.2 (memLp_zero_iff.2
         (by fun_prop : Measurable fun x : E => _).aestronglyMeasurable)
     rw [memWeightedLp_iff, weightedELpNorm_norm_rpow_compl_closedBall hp0 hp hR hδ]
     exact ENNReal.rpow_lt_top_of_nonneg (by positivity) ENNReal.ofReal_ne_top
@@ -422,8 +424,11 @@ theorem memWeightedLp_iteratedFDerivWithin (h : MemWeightedSobolev v k p δ U μ
   h.2 j hj
 
 theorem weightedSobolevENorm_lt_top (h : MemWeightedSobolev v k p δ U μ) :
-    weightedSobolevENorm v k p δ U μ < ∞ :=
-  (memWeightedSobolev_iff_weightedSobolevENorm_lt_top.1 h).2
+    weightedSobolevENorm v k p δ U μ < ∞ := by
+  rw [weightedSobolevENorm_def]
+  refine ENNReal.sum_lt_top.2 fun j hj => ?_
+  exact (memWeightedLp_iff_memLp.1
+    (h.2 j (Nat.lt_succ_iff.1 (Finset.mem_range.1 hj)))).eLpNorm_lt_top
 
 /-- A function in `W^{k,p}_δ` is in `W^{j,p}_δ` for `j ≤ k`. -/
 theorem of_le (h : MemWeightedSobolev v k p δ U μ) {j : ℕ} (hj : j ≤ k) :

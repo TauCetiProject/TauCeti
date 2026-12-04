@@ -431,7 +431,7 @@ private theorem memLp_mul_one_add_rpow_iff {c : ℝ} (hc : 0 < c) (a : ℝ) {q :
     mul_ne_zero (eNorm_ne_zero.2 hc.ne') (ENNReal.ofReal_pos.2 (by positivity)).ne'
   have hiff := memLp_rpow_neg_one_add_norm_sq_iff (V := ℝ) volume a hq0 hq
   rw [Module.finrank_self, Nat.cast_one] at hiff
-  rw [hf, ← hiff, memLp_iff, memLp_iff, he]
+  rw [hf, ← hiff, memLp_iff_eLpNorm_of_ne_zero hq0, memLp_iff_eLpNorm_of_ne_zero hq0, he]
   exact ⟨fun h ↦ ENNReal.lt_top_of_mul_ne_top_right h.ne hk0,
     ENNReal.mul_lt_top (ENNReal.mul_lt_top eNorm_lt_top ENNReal.ofReal_lt_top)⟩
 
@@ -547,7 +547,7 @@ theorem two_mul_inv_add_finrank_mul_inv_eq_of_eLpNorm_schrodingerPropagator_le {
   have hΓ : Γ ≠ ∞ := by
     rw [hΓdef, show profile (E := E) 0 = (SchwartzMap.gaussian (b := 1) (by simp) : 𝓢(E, ℂ))
       from funext profile_zero]
-    exact (SchwartzMap.memLp _ 2 volume).eLpNorm_ne_top
+    exact (SchwartzMap.memLp _ 2 two_ne_zero volume).eLpNorm_ne_top
   -- The estimate for `g_c`, as powers of `c` times `Φ` and `Γ`.
   have hscale : ∀ c : ℝ, 0 < c →
       ENNReal.ofReal (c ^ (-(n / r.toReal) / 2) * c ^ (-q.toReal⁻¹)) * Φ ≤

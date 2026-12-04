@@ -178,7 +178,8 @@ theorem commute_multiplicationOperator_fourierLp_one_iff
       ← eLpNorm_congr_ae (ContinuousMap.coeFn_toLp (E := ℂ) (p := 2) (𝕜 := ℂ) haarAddCircle q),
       ← Lp.eNorm_def]
     exact W.le_opENorm _
-  have hb_mem : MemLp (⇑b) ∞ haarAddCircle := memLp_iff.2 (hb.trans_lt eNorm_lt_top)
+  have hb_mem : MemLp (⇑b) ∞ haarAddCircle :=
+    (memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero).2 (hb.trans_lt eNorm_lt_top)
   -- `W` agrees with multiplication by `b` on the Fourier basis, whose span is dense.
   refine ⟨hb_mem.toLp b, ContinuousLinearMap.ext_on
     (dense_iff_topologicalClosure_eq_top.2 (AddCircle.fourierBasis (T := T)).dense_span) ?_⟩

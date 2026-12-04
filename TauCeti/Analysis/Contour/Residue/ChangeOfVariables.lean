@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Contour.MeromorphicLaurent
 public import TauCeti.Analysis.Contour.Residue.LogDeriv
+import Mathlib.Analysis.Calculus.Deriv.Pow
 
 /-!
 # Change of variables for residues

@@ -195,7 +195,7 @@ theorem lieCoweight_injective :
 /-- The trivial cocharacter has coweight zero. -/
 @[simp]
 theorem lieCoweight_one : lieCoweight (I := I) (1 : Circle →ₜ* G) = 0 :=
-  (eq_lieCoweight fun t ↦ by rw [smul_zero, lieExp_zero, one_toFun]).symm
+  (eq_lieCoweight fun t ↦ by rw [smul_zero, lieExp_zero, _root_.one_apply]).symm
 
 /-- The coweight of the pointwise inverse of a cocharacter is the negative of its coweight. -/
 theorem lieCoweight_eq_neg_of_apply_eq_inv {ψ φ : Circle →ₜ* G} (h : ∀ z, φ z = (ψ z)⁻¹) :

@@ -221,7 +221,7 @@ theorem sum_card_support_not_isTopRegularOverPolyad_le_of_injective [Fintype κ�
     rw [← sum_sdiff (subset_univ I), sum_image hf.injOn]
   have hT := Polyad3.sum_card_inter_support (S := T) M
   have hS := Polyad3.sum_card_inter_support (S := S) M
-  have hM : (0 : ℝ) ≤ #M := Nat.cast_nonneg _
+  have _hM : (0 : ℝ) ≤ #M := Nat.cast_nonneg _
   rw [sum_filter, sum_filter, hsplit]
   have hT' : ∑ Q ∈ univ \ I, (#(M ∩ Q.support) : ℝ) + ∑ P, (#(M ∩ (f P).support) : ℝ) = #M := by
     rw [← hsplit fun Q ↦ (#(M ∩ Q.support) : ℝ)]

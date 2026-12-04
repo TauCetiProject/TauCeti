@@ -77,7 +77,7 @@ private theorem comulCurried_amiceTerm_padicInt (h n : ℕ) :
       ((ij.1 / p ^ h)! : ℤ_[p]) * ((ij.2 / p ^ h)! : ℤ_[p]) = ((n / p ^ h)! : ℤ_[p]) := by
     rw [mul_assoc, ← Nat.cast_mul, ← Nat.cast_mul, Nat.div_mul_cancel hdvd]
   simp only [map_nsmul, eval_amiceTerm, PadicInt.mahlerTerm_apply, mahler_apply, map_smul,
-    smul_apply]
+    _root_.smul_apply]
   simp only [nsmul_eq_mul, smul_eq_mul, mul_one]
   rw [← hfac]
   ring

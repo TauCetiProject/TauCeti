@@ -96,7 +96,8 @@ private theorem tendsto_eLpNorm_normalizedPotential_sub {ν : Measure ℂ} [IsPr
     (σ : Measure ℂ).normalizedLogarithmicPotential p.1 -
     (σ : Measure ℂ).normalizedLogarithmicPotential p.2
   have hLp (σ : ProbabilityMeasure ℂ) : MemLp (u σ) 2 (ν.prod ν) :=
-    memLp_iff.mpr ((eLpNorm_normalizedPotential_sub_le (hbound σ)).trans_lt (by finiteness))
+    (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).mpr
+      ((eLpNorm_normalizedPotential_sub_le (hbound σ)).trans_lt (by finiteness))
   have hlim := tendsto_Lp_finite_of_tendsto_ae (p := 1) (g := 0)
     (f := fun n (p : ℂ × ℂ) ↦ ((μs n : Measure ℂ).normalizedLogarithmicPotential p.1 -
       (μs n : Measure ℂ).normalizedLogarithmicPotential p.2) -
@@ -186,7 +187,8 @@ private theorem tendsto_integral_sub_integral_contDiff_of_ae_tendsto_normalizedP
   have hi (σ : ProbabilityMeasure ℂ) : Integrable (fun p : ℂ × ℂ ↦
       (σ : Measure ℂ).normalizedLogarithmicPotential p.1 -
         (σ : Measure ℂ).normalizedLogarithmicPotential p.2) (ν.prod ν) :=
-    (memLp_iff.mpr ((eLpNorm_normalizedPotential_sub_le (hLp σ)).trans_lt
+    ((memLp_iff_eLpNorm_of_ne_zero two_ne_zero).mpr
+      ((eLpNorm_normalizedPotential_sub_le (hLp σ)).trans_lt
       (by finiteness : _ < ∞))).integrable (by norm_num)
   have hΔ : AEStronglyMeasurable (fun p : ℂ × ℂ ↦ Δ f p.1) (ν.prod ν) :=
     (hf.continuous_laplacian.measurable.comp measurable_fst).aestronglyMeasurable
@@ -204,7 +206,8 @@ private theorem tendsto_integral_sub_integral_contDiff_of_ae_tendsto_normalizedP
         (σ : Measure ℂ).normalizedLogarithmicPotential p.2) ∂ν.prod ν =
         K * ∫ z, f z ∂(σ : Measure ℂ) :=
     integral_laplacian_mul_normalizedPotential_sub_cond hf hc hsub hs hfin σ hB
-      ((memLp_iff.mpr ((hLp σ).trans_lt hC.lt_top)).integrable (by norm_num))
+      (((memLp_iff_eLpNorm_of_ne_zero two_ne_zero).mpr ((hLp σ).trans_lt hC.lt_top)).integrable
+        (by norm_num))
   have hsplit (n : ℕ) : ∫ p : ℂ × ℂ, Δ f p.1 *
       (((μs n : Measure ℂ).normalizedLogarithmicPotential p.1 -
           (μs n : Measure ℂ).normalizedLogarithmicPotential p.2) -

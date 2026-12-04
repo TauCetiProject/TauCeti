@@ -152,15 +152,18 @@ theorem exists_stieltjesFunction_sub_stieltjesFunction (hX : StronglyAdapted ℱ
   have hq : StronglyAdapted ℱ (fun t ω => q ω t) := fun t =>
     ((((hVa t).sub (hX t)).add ((hX 0).mono (ℱ.mono (bot_le : 0 ≤ t)))).measurable.div_const
       2).stronglyMeasurable
+  have hpa (ω t) : p ω t = (V t ω + X t ω - X 0 ω) / 2 := rfl
+  have hqa (ω t) : q ω t = (V t ω - X t ω + X 0 ω) / 2 := rfl
   refine ⟨p, q, hpc, hqc, hp.isStronglyPredictable_of_continuous hpc,
     hq.isStronglyPredictable_of_continuous hqc, ?_, ?_, ?_⟩
   · intro ω
-    simp [p, q, V, variationOnFromTo.self]
+    simp [hpa, hqa, V, variationOnFromTo.self]
   · intro t ω
-    dsimp [p, q]
+    rw [hpa, hqa]
     ring
   · intro t ω
-    dsimp [p, q]
+    rw [hpa, hqa]
+    simp only [V]
     ring
 
 end MeasureTheory.StronglyAdapted

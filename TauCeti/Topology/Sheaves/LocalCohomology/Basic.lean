@@ -991,7 +991,7 @@ lemma supportedHZeroEquiv_supportedHPresheafEdgeIso_hom_app
       F.supportedHEdgeEquiv (fun q hq ↦ h q hq.ne) hZS W x := by
   simp only [supportedHPresheafEdgeIso, supportedHPresheafEdgeIsoZero, eqToIso_refl,
     Iso.refl_trans, Iso.trans_hom, Iso.symm_hom, supportedHPresheafZeroIso,
-    TopCat.Presheaf.comp_app, NatIso.ofComponents_hom_app, NatIso.ofComponents_inv_app]
+    NatTrans.comp_app, NatIso.ofComponents_hom_app, NatIso.ofComponents_inv_app]
   -- The goal is `e ((d.toAddCommGrpIso.hom ≫ e.toAddCommGrpIso.inv) x) = d x` for the edge
   -- equivalence `d` and `e = supportedHZeroEquiv`. Both components are typed only through the
   -- unfolding of `supportedHPresheaf`, so `ConcreteCategory.comp_apply` and

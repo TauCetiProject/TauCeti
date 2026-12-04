@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.LaplaceTransform.Basic
+import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Complex.TaylorSeries
 import TauCeti.Analysis.LaplaceTransform.GammaKernel
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds

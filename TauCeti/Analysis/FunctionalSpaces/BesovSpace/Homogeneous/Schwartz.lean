@@ -183,22 +183,24 @@ theorem exists_norm_inner_le_of_sum_fourierMultiplierCLM_eq (f : 𝓢(E, F))
   simp only [NNReal.coe_mul, NNReal.coe_sum, NNReal.coe_rpow, NNReal.coe_ofNat,
     Real.coe_toNNReal _ (le_max_right C 0)]
   -- Write `v` as the sum of its blocks and move each `P_{d + j}` onto `f`.
-  calc ‖⟪f.toLp 2, v⟫_ℂ‖
-      = ‖∑ d ∈ Finset.Ico (-(L : ℤ)) L,
-          ⟪Lp.fourierMultiplierCLM F (m (d + j)) (f.toLp 2), v⟫_ℂ‖ := by
-        conv_lhs => rw [← hv, inner_sum]
-        congr 1
-        refine Finset.sum_congr rfl fun d _ ↦ ?_
-        exact ((Lp.isSelfAdjoint_fourierMultiplierCLM
-          (Lp.star_eq_self_of_ae_eq_ofReal (hm (d + j)))).isSymmetric _ _).symm
-    _ ≤ ∑ d ∈ Finset.Ico (-(L : ℤ)) L, max C 0 * (2 : ℝ) ^ (σ * d) * (2 : ℝ) ^ (σ * j) * ‖v‖ := by
-        refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun d _ ↦ ?_)
-        refine (norm_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_right ((hf (d + j)).trans
-          (le_of_eq ?_)) (norm_nonneg v))
-        rw [Int.cast_add, mul_add, Real.rpow_add two_pos, mul_assoc]
-    _ = max C 0 * (∑ d ∈ Finset.Ico (-(L : ℤ)) L, (2 : ℝ) ^ (σ * d)) * (2 : ℝ) ^ (σ * j) *
-          ‖v‖ := by
-        rw [Finset.mul_sum, Finset.sum_mul, Finset.sum_mul]
+  have e1 : ‖⟪f.toLp 2, v⟫_ℂ‖ = ‖∑ d ∈ Finset.Ico (-(L : ℤ)) L,
+      ⟪Lp.fourierMultiplierCLM F (m (d + j)) (f.toLp 2), v⟫_ℂ‖ := by
+    conv_lhs => rw [← hv, inner_sum]
+    congr 1
+    refine Finset.sum_congr rfl fun d _ ↦ ?_
+    exact ((Lp.isSelfAdjoint_fourierMultiplierCLM
+      (Lp.star_eq_self_of_ae_eq_ofReal (hm (d + j)))).isSymmetric _ _).symm
+  have e2 : ‖∑ d ∈ Finset.Ico (-(L : ℤ)) L,
+      ⟪Lp.fourierMultiplierCLM F (m (d + j)) (f.toLp 2), v⟫_ℂ‖ ≤
+        ∑ d ∈ Finset.Ico (-(L : ℤ)) L, max C 0 * (2 : ℝ) ^ (σ * d) * (2 : ℝ) ^ (σ * j) * ‖v‖ := by
+    refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun d _ ↦ ?_)
+    refine (norm_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_right ((hf (d + j)).trans
+      (le_of_eq ?_)) (norm_nonneg v))
+    rw [Int.cast_add, mul_add, Real.rpow_add two_pos, mul_assoc]
+  have e3 : ∑ d ∈ Finset.Ico (-(L : ℤ)) L, max C 0 * (2 : ℝ) ^ (σ * d) * (2 : ℝ) ^ (σ * j) * ‖v‖ =
+      max C 0 * (∑ d ∈ Finset.Ico (-(L : ℤ)) L, (2 : ℝ) ^ (σ * d)) * (2 : ℝ) ^ (σ * j) * ‖v‖ := by
+    rw [Finset.mul_sum, Finset.sum_mul, Finset.sum_mul]
+  exact e1.trans_le (e2.trans_eq e3)
 
 end SchwartzMap
 

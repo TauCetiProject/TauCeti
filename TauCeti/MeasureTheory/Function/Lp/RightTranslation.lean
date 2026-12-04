@@ -443,9 +443,11 @@ theorem eLpNorm_comp_mul_right_of_regular (f : G → E) (g : G) (p : ℝ≥0∞)
 omit [NormedSpace ℝ E] in
 /-- The unweighted right translate of an `Lᵖ` function is in `Lᵖ`. -/
 theorem MemLp.comp_mul_right_of_regular {f : G → E} (hf : MemLp f p μ) (g : G) :
-    MemLp (fun x => f (x * g)) p μ :=
-  memLp_iff.2 <| (eLpNorm_comp_mul_right_of_regular f g p).trans_lt <|
-    ENNReal.mul_lt_top ENNReal.coe_lt_top hf
+    MemLp (fun x => f (x * g)) p μ := by
+  have hmap : MemLp f p (μ.map (· * g)) := by
+    rw [map_right_mul_eq_modularCharacter_smul_of_regular]
+    exact hf.smul_measure ENNReal.coe_ne_top
+  exact hmap.comp_of_map (measurable_mul_const g).aemeasurable
 
 omit [NormedSpace ℝ E] in
 /-- A function is in `Lᵖ` exactly when its unweighted right translate is. -/
