@@ -40,6 +40,9 @@ the diagonal it is the square of the Frobenius seminorm
   `ContinuousLinearMap.hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm`: `⟪A, A⟫_HS = ‖A‖_F²`
   and `⟪A, A⟫_HS = ‖A‖_HS²`.
 * `ContinuousLinearMap.hilbertSchmidtInner_adjoint_right`: `⟪A, B†⟫_HS = tr (B ∘ A)`.
+* `ContinuousLinearMap.hilbertSchmidtInner_rankOne_left` and
+  `ContinuousLinearMap.hilbertSchmidtInner_rankOne_right`: `⟪x ⊗ y, A⟫_HS = ⟪x, A y⟫` for the
+  rank-one map `x ⊗ y = InnerProductSpace.rankOne ℝ x y`, and its mirror image.
 * `ContinuousLinearMap.hilbertSchmidtInner_self_nonneg` and
   `ContinuousLinearMap.hilbertSchmidtInner_self_eq_zero_iff`: positive definiteness.
 -/
@@ -186,6 +189,23 @@ theorem hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm (A : W →L[ℝ] V) :
 theorem hilbertSchmidtInner_self_nonneg (A : W →L[ℝ] V) : 0 ≤ A.hilbertSchmidtInner A := by
   rw [hilbertSchmidtInner_self_eq_sq_frobenius]
   exact sq_nonneg _
+
+/-- Pairing with a rank-one map: `⟪x ⊗ y, A⟫_HS = ⟪x, A y⟫`, where
+`InnerProductSpace.rankOne ℝ x y = ⟪y, ·⟫ • x` has the matrix coefficients `xⱼ yₖ`. -/
+@[simp]
+theorem hilbertSchmidtInner_rankOne_left (x : V) (y : W) (A : W →L[ℝ] V) :
+    (InnerProductSpace.rankOne ℝ x y).hilbertSchmidtInner A = ⟪x, A y⟫_ℝ := by
+  set b := stdOrthonormalBasis ℝ W
+  conv_rhs => rw [← b.sum_repr' y]
+  simp [hilbertSchmidtInner_eq_sum _ _ b, inner_smul_left, inner_sum, inner_smul_right,
+    real_inner_comm]
+
+/-- Pairing with a rank-one map: `⟪A, x ⊗ y⟫_HS = ⟪A y, x⟫`, where
+`InnerProductSpace.rankOne ℝ x y = ⟪y, ·⟫ • x`. -/
+@[simp]
+theorem hilbertSchmidtInner_rankOne_right (A : W →L[ℝ] V) (x : V) (y : W) :
+    A.hilbertSchmidtInner (InnerProductSpace.rankOne ℝ x y) = ⟪A y, x⟫_ℝ := by
+  rw [hilbertSchmidtInner_comm, hilbertSchmidtInner_rankOne_left, real_inner_comm]
 
 /-- The Hilbert–Schmidt inner product is positive definite: `⟪A, A⟫_HS = 0` exactly when
 `A = 0`. -/

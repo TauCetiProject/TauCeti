@@ -9,13 +9,23 @@ public import Mathlib.NumberTheory.Padics.PadicVal.Basic
 import Mathlib.RingTheory.Int.Basic
 
 /-!
-# Integer valuations in finite products
+# Integer valuations
 
-When a finite product is a perfect power and a prime divides only one factor, the exponent
-divides the valuation of that factor.
+The `p`-adic valuation of integers satisfies the ultrametric inequality
+`min (v_p a) (v_p b) ≤ v_p (a + b)` (`padicValInt.min_le_padicValInt_add`). When a finite product
+is a perfect power and a prime divides only one factor, the exponent divides the valuation of that
+factor.
 -/
 
 public section
+
+/-- The minimum of the `p`-adic valuations of two integers is at most the valuation of their
+sum. This is the integer version of `padicValRat.min_le_padicValRat_add`. -/
+theorem padicValInt.min_le_padicValInt_add {p : ℕ} [Fact p.Prime] {a b : ℤ} (hab : a + b ≠ 0) :
+    min (padicValInt p a) (padicValInt p b) ≤ padicValInt p (a + b) := by
+  have h := padicValRat.min_le_padicValRat_add (p := p) (q := a) (r := b) (by exact_mod_cast hab)
+  rwa [← Int.cast_add, padicValRat.of_int, padicValRat.of_int, padicValRat.of_int,
+    ← Nat.cast_min, Nat.cast_le] at h
 
 /-- If only the factor at `i` can contribute to the valuation at a prime, that factor's
 valuation is divisible by the exponent of the perfect-power product. -/

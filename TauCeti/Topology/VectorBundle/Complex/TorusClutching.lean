@@ -157,25 +157,15 @@ clutching number. -/
 theorem IsTorusFrame.relativeClutchingNumber_eq {u : C(Fin 2 → I, X)}
     {τ τ' : ∀ y, F ≃L[ℂ] E (u y)} (hτ : IsTorusFrame u τ) (hτ' : IsTorusFrame u τ') :
     relativeClutchingNumber u τ = relativeClutchingNumber u τ' := by
-  obtain ⟨φ, hφ⟩ := exists_continuous_frame (𝕜 := ℂ) (F := F) (E := E) (map_continuous u)
   -- The transition from `τ` to `τ'` agrees on opposite edges, so its degree vanishes.
-  have hper : squareBoundaryDegree (fun y ↦ ((τ' y).trans (τ y).symm).normalizedDet) = 0 :=
+  rw [relativeClutchingNumber_eq_add_squareBoundaryDegree u hτ.continuousOn hτ'.continuousOn,
     squareBoundaryDegree_eq_zero_of_periodic
       (continuousOn_normalizedDet_trans_symm hτ.continuousOn hτ'.continuousOn)
       (fun t ↦ by
         rw [frame_trans_symm_eq_of_totalSpaceMk'_eq (hτ'.right_eq_left t) (hτ.right_eq_left t)])
       fun s ↦ by
-        rw [frame_trans_symm_eq_of_totalSpaceMk'_eq (hτ'.top_eq_bottom s) (hτ.top_eq_bottom s)]
-  have h : (fun y ↦ ((τ' y).trans (φ y).symm).normalizedDet) =
-      (fun y ↦ ((τ' y).trans (τ y).symm).normalizedDet) *
-        fun y ↦ ((τ y).trans (φ y).symm).normalizedDet :=
-    funext fun y ↦
-      (ContinuousLinearEquiv.normalizedDet_trans_symm_mul_trans (τ' y) (τ y) (φ y).symm).symm
-  rw [relativeClutchingNumber_eq_squareBoundaryDegree u τ hφ,
-    relativeClutchingNumber_eq_squareBoundaryDegree u τ' hφ, h,
-    squareBoundaryDegree_mul
-      (continuousOn_normalizedDet_trans_symm hτ.continuousOn hτ'.continuousOn)
-      (continuousOn_normalizedDet_trans_symm hφ.continuousOn hτ.continuousOn), hper, zero_add]
+        rw [frame_trans_symm_eq_of_totalSpaceMk'_eq (hτ'.top_eq_bottom s) (hτ.top_eq_bottom s)],
+    add_zero]
 
 /-! ### Existence of torus frames -/
 
@@ -233,6 +223,62 @@ theorem exists_twisted_boundary {A B : I × I → F ≃L[ℂ] F}
       fun q hq ↦ by simp [hψT hq]
   · simp [hψR (by simp : (r, ![1, t]).2 0 = 1), hψL (by simp : (r, ![0, t]).2 0 = 0)]
   · simp [hψT (by simp : (r, ![s, 1]).2 1 = 1), hψB (by simp : (r, ![s, 0]).2 1 = 0)]
+
+/-- **Automorphisms along the boundary of the square with prescribed vertical edges.** Given
+continuous families `A₀`, `A₁` and `C` of automorphisms of `F` with `A₀ 1 = C 0 ∘ A₀ 0` and
+`A₁ 1 = C 1 ∘ A₁ 0`, there are automorphisms `ψ y` along the boundary of the square, continuous on
+`∂I²`, equal to `A₀` on the left edge and to `A₁` on the right edge, with
+`ψ (s, 1) = C s ∘ ψ (s, 0)`. On the bottom edge they are a path from `A₀ 0` to `A₁ 0`. -/
+theorem exists_boundary_automorphisms_eq_left_right {A₀ A₁ C : I → F ≃L[ℂ] F}
+    (hA₀c : Continuous fun t ↦ (A₀ t : F →L[ℂ] F)) (hA₁c : Continuous fun t ↦ (A₁ t : F →L[ℂ] F))
+    (hCc : Continuous fun s ↦ (C s : F →L[ℂ] F)) (hA₀C : A₀ 1 = (A₀ 0).trans (C 0))
+    (hA₁C : A₁ 1 = (A₁ 0).trans (C 1)) :
+    ∃ ψ : (Fin 2 → I) → F ≃L[ℂ] F,
+      ContinuousOn (fun y ↦ (ψ y : F →L[ℂ] F)) (Cube.boundary (Fin 2)) ∧
+        (∀ t, ψ ![0, t] = A₀ t) ∧ (∀ t, ψ ![1, t] = A₁ t) ∧
+          ∀ s, ψ ![s, 1] = (ψ ![s, 0]).trans (C s) := by
+  -- A path of automorphisms from `A₀ 0` to `A₁ 0`.
+  obtain ⟨Q, hQc, hQ0, hQ1⟩ :=
+    ContinuousLinearEquiv.exists_continuous_path_refl ((A₁ 0).trans (A₀ 0).symm)
+  set P : I → F ≃L[ℂ] F := fun s ↦ (Q s).trans (A₀ 0)
+  have hPc : Continuous fun s ↦ (P s : F →L[ℂ] F) :=
+    (continuous_const (y := (A₀ 0 : F →L[ℂ] F))).clm_comp hQc
+  have hP0 : P 0 = A₀ 0 := by
+    ext v
+    simp [P, hQ0]
+  have hP1 : P 1 = A₁ 0 := by
+    ext v
+    simp [P, hQ1]
+  classical
+  -- `P` on the bottom edge, `A₀` on the left edge, `A₁` on the right edge and `P` followed by `C`
+  -- on the top edge.
+  let ψ (y : Fin 2 → I) : F ≃L[ℂ] F :=
+    if y 1 = 0 then P (y 0)
+    else if y 0 = 0 then A₀ (y 1)
+    else if y 0 = 1 then A₁ (y 1)
+    else (P (y 0)).trans (C (y 0))
+  have hψB : EqOn ψ (fun y ↦ P (y 0)) {y | y 1 = 0} := fun y (hy : y 1 = 0) ↦ by simp [ψ, hy]
+  have hψL : EqOn ψ (fun y ↦ A₀ (y 1)) {y | y 0 = 0} := fun y (hy : y 0 = 0) ↦ by
+    by_cases h1 : y 1 = 0 <;> simp [ψ, h1, hy, hP0]
+  have hψR : EqOn ψ (fun y ↦ A₁ (y 1)) {y | y 0 = 1} := fun y (hy : y 0 = 1) ↦ by
+    by_cases h1 : y 1 = 0 <;> simp [ψ, h1, hy, hP1]
+  have hψT : EqOn ψ (fun y ↦ (P (y 0)).trans (C (y 0))) {y | y 1 = 1} := fun y (hy : y 1 = 1) ↦ by
+    by_cases h0 : y 0 = 0
+    · simp [ψ, hy, h0, hP0, hA₀C]
+    · by_cases h1 : y 0 = 1
+      · simp [ψ, hy, h1, hP1, hA₁C]
+      · simp [ψ, hy, h0, h1]
+  have h0 : Continuous fun q : Unit × (Fin 2 → I) ↦ q.2 0 := by fun_prop
+  have h1 : Continuous fun q : Unit × (Fin 2 → I) ↦ q.2 1 := by fun_prop
+  have hψc := continuousOn_boundary_of_edges (P := Unit) (g := fun q ↦ (ψ q.2 : F →L[ℂ] F))
+    ((hPc.comp h0).continuousOn.congr fun q hq ↦ by simp [hψB hq])
+    ((hA₀c.comp h1).continuousOn.congr fun q hq ↦ by simp [hψL hq])
+    ((hA₁c.comp h1).continuousOn.congr fun q hq ↦ by simp [hψR hq])
+    ((((hCc.comp h0).clm_comp (hPc.comp h0)).continuousOn).congr fun q hq ↦ by simp [hψT hq])
+  refine ⟨ψ, hψc.comp (continuous_const (y := ()).prodMk continuous_id).continuousOn
+    fun y hy ↦ ⟨mem_univ _, hy⟩, fun t ↦ hψL (by simp), fun t ↦ hψR (by simp), fun s ↦ ?_⟩
+  rw [hψT (by simp : ![s, (1 : I)] 1 = 1), hψB (by simp : ![s, (0 : I)] 1 = 0)]
+  simp
 
 /-- **Torus frames along homotopies.** Let `H : I × I² → X` be a homotopy through maps of the
 torus: each `H (r, ·)` agrees on opposite edges of the square. Then there is a family `T` of frames

@@ -66,7 +66,9 @@ exactly one holomorphic disk modulo translation is analytic and is not formalize
 * `TauCeti.GridDiagram.aevalFullDifferential_sumElim_X_one_comp_domLCongr` and
   `TauCeti.GridDiagram.aevalFullDifferential_sumElim_X_zero_comp_domLCongr`: as linear maps, the
   specializations of the full differential (`TauCeti.HeegaardRegionSystem.aevalFullDifferential`)
-  are the filtered and the unblocked grid differentials; hence both square to zero
+  are the filtered and the unblocked grid differentials, with pointwise forms
+  `TauCeti.GridDiagram.aevalFullDifferential_sumElim_X_one_domLCongr` and
+  `TauCeti.GridDiagram.aevalFullDifferential_sumElim_X_zero_domLCongr`; hence both square to zero
   (`TauCeti.GridDiagram.aevalFullDifferential_sumElim_X_one_comp_self_eq_zero`,
   `TauCeti.GridDiagram.aevalFullDifferential_sumElim_X_zero_comp_self_eq_zero`).
 
@@ -358,6 +360,12 @@ theorem aevalFullDifferential_sumElim_X_zero_comp_domLCongr :
   obtain ⟨y, rfl⟩ := G.gridStateEquivGenerator.surjective g
   simp [Finsupp.domLCongr_apply, Finsupp.equivMapDomain_apply]
 
+/-- The full differential with `X = 0` of the chain of generators of a chain of grid states `c` is
+the chain of generators of `∂⁻ c`. -/
+theorem aevalFullDifferential_sumElim_X_zero_domLCongr (c : GridChainMinus 𝔽 n) :
+    G.heegaardRegionSystem.aevalFullDifferential 1 g₀ (ι c) = ι (G.unblockedDifferential 𝔽 c) :=
+  LinearMap.congr_fun G.aevalFullDifferential_sumElim_X_zero_comp_domLCongr c
+
 /-- The inverse identification of chains of generators with chains of grid states intertwines the
 full differential with `X = 0` and the unblocked grid differential `∂⁻`. -/
 theorem domLCongr_symm_comp_aevalFullDifferential_sumElim_X_zero :
@@ -376,6 +384,12 @@ theorem aevalFullDifferential_sumElim_X_one_comp_domLCongr :
   refine Finsupp.lhom_ext' fun x => LinearMap.ext_ring <| Finsupp.ext fun g => ?_
   obtain ⟨y, rfl⟩ := G.gridStateEquivGenerator.surjective g
   simp [Finsupp.domLCongr_apply, Finsupp.equivMapDomain_apply]
+
+/-- The full differential with `X = 1` of the chain of generators of a chain of grid states `c` is
+the chain of generators of the filtered grid differential of `c`. -/
+theorem aevalFullDifferential_sumElim_X_one_domLCongr (c : GridChainMinus 𝔽 n) :
+    G.heegaardRegionSystem.aevalFullDifferential 1 g₁ (ι c) = ι (G.filteredDifferential 𝔽 c) :=
+  LinearMap.congr_fun G.aevalFullDifferential_sumElim_X_one_comp_domLCongr c
 
 /-- **The full differential with `X = 0` squares to zero** for the Heegaard diagram of a grid
 diagram, by the unblocked grid complex

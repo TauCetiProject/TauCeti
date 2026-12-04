@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Pullback
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.LocalPotential
+public import TauCeti.Topology.FiberBundle.Principal.Equiv
 
 /-!
 # The gauge group of a principal bundle
@@ -29,7 +30,10 @@ inverse `Φ_{u⁻¹}` (`TauCeti.PrincipalBundle.gaugeDiffeomorph`). Conversely e
 equivariant map of `P` to itself is `Φ_u` for the gauge function `u(x) = x⁻¹ f(x)`, the division of
 `f(x)` by `x` (`TauCeti.PrincipalBundle.gaugeOfEquivariant`), and `u` is determined by `Φ_u`
 (`TauCeti.PrincipalBundle.gaugeMap_injective`): gauge functions are the automorphisms of the
-principal bundle covering the identity. A smooth map from the base to the centre of `G`, composed
+principal bundle covering the identity. Fibre by fibre, `Φ_u` is the equivalence of principal
+bundles `p ↦ p · u(p)` (`TauCeti.PrincipalBundle.gaugeEquiv`), and `u ↦ Φ_u` turns products into
+composites and inverses into inverse equivalences; through this equivalence the gauge group acts on
+every associated bundle. A smooth map from the base to the centre of `G`, composed
 with the projection, is a gauge function (`TauCeti.PrincipalBundle.comp_proj_mem_gaugeGroup`); for
 the circle these are the gauge transformations `u : B → U(1)` of a Hermitian line bundle.
 
@@ -61,6 +65,7 @@ action `u · A = (Φ_{u⁻¹})^* A = Ad(u) A + (u⁻¹)^* θ`, which for a matri
 * `TauCeti.PrincipalBundle.gaugeGroup`: the gauge group, as a subgroup of the maps `P → G`.
 * `TauCeti.PrincipalBundle.gaugeMap`: the map `x ↦ x · u(x)` of the total space.
 * `TauCeti.PrincipalBundle.gaugeDiffeomorph`: the diffeomorphism `Φ_u` of a gauge function.
+* `TauCeti.PrincipalBundle.gaugeEquiv`: `Φ_u` as an equivalence of principal bundles.
 * `TauCeti.PrincipalBundle.gaugeOfEquivariant`: the gauge function of an equivariant
   fibrewise map.
 
@@ -147,6 +152,25 @@ theorem gaugeMap_comp_gaugeMap {u : ManifoldTotalSpace G P → G}
   funext x
   simp only [comp_apply, gaugeMap_apply, hu, smul_smul, ← op_mul, Pi.mul_apply]
   group
+
+/-- The fibrewise form of `x ↦ x · u(x)`: on the fibre over `b`, `p ↦ p · u(p)`. -/
+private def gaugeFiberMap (u : ManifoldTotalSpace G P → G) (b : B) (p : P b) : P b :=
+  op (u (ManifoldTotalSpace.homeomorph G P ⟨b, p⟩)) • p
+
+private theorem homeomorph_gaugeFiberMap (u : ManifoldTotalSpace G P → G) (b : B) (p : P b) :
+    ManifoldTotalSpace.homeomorph G P ⟨b, gaugeFiberMap u b p⟩ =
+      gaugeMap u (ManifoldTotalSpace.homeomorph G P ⟨b, p⟩) := by
+  rw [gaugeMap_apply, ManifoldTotalSpace.smul_homeomorph]
+  rfl
+
+private theorem gaugeFiberMap_gaugeFiberMap {u : ManifoldTotalSpace G P → G}
+    (hu : ∀ (g : G) (x : ManifoldTotalSpace G P), u (op g • x) = g⁻¹ * u x * g)
+    (v : ManifoldTotalSpace G P → G) (b : B) (p : P b) :
+    gaugeFiberMap u b (gaugeFiberMap v b p) = gaugeFiberMap (u * v) b p := by
+  have h := congrFun (gaugeMap_comp_gaugeMap hu v) (ManifoldTotalSpace.homeomorph G P ⟨b, p⟩)
+  rw [comp_apply, ← homeomorph_gaugeFiberMap, ← homeomorph_gaugeFiberMap,
+    ← homeomorph_gaugeFiberMap] at h
+  exact TotalSpace.mk_injective b ((ManifoldTotalSpace.homeomorph G P).injective h)
 
 end GaugeMap
 
@@ -269,6 +293,84 @@ theorem gaugeDiffeomorph_mul (u v : gaugeGroup G P IB IG) :
     gaugeDiffeomorph (u * v) = (gaugeDiffeomorph v).trans (gaugeDiffeomorph u) :=
   Diffeomorph.ext fun x ↦
     (congrFun (gaugeMap_comp_gaugeMap (apply_op_smul_of_mem_gaugeGroup u.property) v) x).symm
+
+private theorem continuous_gaugeFiberMap {u : ManifoldTotalSpace G P → G}
+    (hu : ContMDiff (IB.prod IG) IG ∞ u) :
+    Continuous fun q : TotalSpace G P ↦
+      (⟨q.proj, gaugeFiberMap u q.proj q.snd⟩ : TotalSpace G P) := by
+  have h : (fun q : TotalSpace G P ↦ (⟨q.proj, gaugeFiberMap u q.proj q.snd⟩ : TotalSpace G P)) =
+      (ManifoldTotalSpace.homeomorph G P).symm ∘ gaugeMap u ∘
+        ManifoldTotalSpace.homeomorph G P := by
+    funext q
+    rw [comp_apply, comp_apply, ← homeomorph_gaugeFiberMap, Homeomorph.symm_apply_apply]
+  rw [h]
+  exact (ManifoldTotalSpace.homeomorph G P).symm.continuous.comp
+    ((contMDiff_gaugeMap hu).continuous.comp (ManifoldTotalSpace.homeomorph G P).continuous)
+
+/-- The **equivalence of principal bundles of a gauge transformation** `u`: on the fibre over `b`,
+the bijection `p ↦ p · u(p)`, with inverse `p ↦ p · u⁻¹(p)`. On the charted total space it is the
+automorphism `Φ_u` (`TauCeti.PrincipalBundle.homeomorph_gaugeEquiv_toEquiv`). Through it the gauge
+group acts on the bundles associated with `P`. -/
+def gaugeEquiv (u : gaugeGroup G P IB IG) : PrincipalBundle.Equiv G P P where
+  toEquiv b :=
+    { toFun := gaugeFiberMap (u : ManifoldTotalSpace G P → G) b
+      invFun := gaugeFiberMap (↑u⁻¹ : ManifoldTotalSpace G P → G) b
+      left_inv p := by
+        rw [gaugeFiberMap_gaugeFiberMap (apply_op_smul_of_mem_gaugeGroup u⁻¹.property),
+          ← Subgroup.coe_mul, inv_mul_cancel, Subgroup.coe_one]
+        simp [gaugeFiberMap]
+      right_inv p := by
+        rw [gaugeFiberMap_gaugeFiberMap (apply_op_smul_of_mem_gaugeGroup u.property),
+          ← Subgroup.coe_mul, mul_inv_cancel, Subgroup.coe_one]
+        simp [gaugeFiberMap] }
+  continuous_toFun := continuous_gaugeFiberMap (contMDiff_of_mem_gaugeGroup u.property)
+  continuous_invFun := continuous_gaugeFiberMap (contMDiff_of_mem_gaugeGroup u⁻¹.property)
+  map_smul b p g := by
+    have h := gaugeMap_op_smul (apply_op_smul_of_mem_gaugeGroup u.property) g
+      (ManifoldTotalSpace.homeomorph G P ⟨b, p⟩)
+    rw [ManifoldTotalSpace.smul_homeomorph, ← homeomorph_gaugeFiberMap,
+      ← homeomorph_gaugeFiberMap, ManifoldTotalSpace.smul_homeomorph] at h
+    exact TotalSpace.mk_injective b ((ManifoldTotalSpace.homeomorph G P).injective h)
+
+/-- On the fibre over `b`, the equivalence of `u` is `p ↦ p · u(p)`. -/
+@[simp]
+theorem gaugeEquiv_toEquiv_apply (u : gaugeGroup G P IB IG) (b : B) (p : P b) :
+    (gaugeEquiv u).toEquiv b p =
+      op ((u : ManifoldTotalSpace G P → G) (ManifoldTotalSpace.homeomorph G P ⟨b, p⟩)) • p :=
+  (rfl)
+
+/-- On the charted total space, the equivalence of `u` is the automorphism `Φ_u : x ↦ x · u(x)`. -/
+theorem homeomorph_gaugeEquiv_toEquiv (u : gaugeGroup G P IB IG) (b : B) (p : P b) :
+    ManifoldTotalSpace.homeomorph G P ⟨b, (gaugeEquiv u).toEquiv b p⟩ =
+      gaugeMap u (ManifoldTotalSpace.homeomorph G P ⟨b, p⟩) :=
+  homeomorph_gaugeFiberMap _ b p
+
+/-- The equivalence of the identity gauge transformation is the identity. -/
+@[simp]
+theorem gaugeEquiv_one :
+    gaugeEquiv (1 : gaugeGroup G P IB IG) = PrincipalBundle.Equiv.refl G P :=
+  PrincipalBundle.Equiv.ext fun b p ↦ by simp
+
+/-- The equivalence of a product of gauge transformations is the composite of their equivalences,
+`Φ_{u v} = Φ_u ∘ Φ_v`. -/
+@[simp]
+theorem gaugeEquiv_mul (u v : gaugeGroup G P IB IG) :
+    gaugeEquiv (u * v) = (gaugeEquiv v).trans (gaugeEquiv u) :=
+  PrincipalBundle.Equiv.ext fun b p ↦
+    (gaugeFiberMap_gaugeFiberMap (apply_op_smul_of_mem_gaugeGroup u.property) v b p).symm
+
+/-- The equivalence of the inverse of a gauge transformation is the inverse equivalence. -/
+@[simp]
+theorem gaugeEquiv_inv (u : gaugeGroup G P IB IG) : gaugeEquiv u⁻¹ = (gaugeEquiv u).symm :=
+  -- Both are `p ↦ p · u⁻¹(p)` by construction.
+  PrincipalBundle.Equiv.ext fun _ _ ↦ rfl
+
+/-- On the fibre over `b`, the inverse of the equivalence of `u` is `p ↦ p · u⁻¹(p)`. -/
+@[simp]
+theorem gaugeEquiv_toEquiv_symm_apply (u : gaugeGroup G P IB IG) (b : B) (p : P b) :
+    ((gaugeEquiv u).toEquiv b).symm p =
+      op ((↑u⁻¹ : ManifoldTotalSpace G P → G) (ManifoldTotalSpace.homeomorph G P ⟨b, p⟩)) • p :=
+  (rfl)
 
 /-- **The gauge transformation of an equivariant automorphism.** A smooth fibrewise map `f` of the
 principal bundle to itself which is equivariant, `f (p · g) = f(p) · g`, is the map
