@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.ModuleCat.Colimits
 public import TauCeti.AlgebraicTopology.Cellular.LocalDegree
 public import TauCeti.AlgebraicTopology.Cellular.LocalCoefficients.Coproduct
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Excision
@@ -33,8 +34,11 @@ point of the open cell of an `n`-cell `i` separates them:
   because its closed cell misses the open cell of `i`.
 
 So the localization at the centre of `i` reads off the coefficient of `i` of a cellular chain with
-local coefficients through local homology, without the decomposition of the chain group. This is
-the local-coefficient form of the reading of cellular coordinates in
+local coefficients through local homology, without the decomposition of the chain group, and
+these coefficients determine the chain: two morphisms into the cellular chain group agree as
+soon as their localizations at the centres of all `n`-cells do
+(`TauCeti.twistedCellularChainGroup_hom_ext`). This is the local-coefficient form of the reading
+of cellular coordinates in
 `TauCeti.AlgebraicTopology.Cellular.LocalDegree`, and the cellular counterpart of the localization
 of the first page of the Serre spectral sequence along the fibre over the centre of a cell in
 `TauCeti.AlgebraicTopology.Singular.Fibration.TopCell`. Together they let the first differential of
@@ -68,6 +72,8 @@ which is open in `Xⁿ` (`TauCeti.isOpen_preimage_val_openCell`).
 * `TauCeti.twistedHomologyMap_characteristicCellPairMap_comp_skeletonPairToComplSingleton_eq_zero`:
   the characteristic map of an `n`-cell `k ≠ i` induces zero into the local homology at any point
   of the open cell of `i`.
+* `TauCeti.twistedCellularChainGroup_hom_ext`: morphisms into the cellular chain group with local
+  coefficients are determined by their localizations at the centres of the cells.
 
 ## References
 
@@ -383,6 +389,31 @@ theorem twistedHomologyMap_characteristicCellPairMap_comp_twistedCellularChainLo
     (skeletonPairToComplSingleton C x (notMem_skeletonLT_of_mem_openCell n hx))
     (skeletonSystem C L (n + 1)) n] at h
   rw [(cancel_epi _).1 (h.trans comp_zero.symm), comp_zero]
+
+/-- **Cellular chains with local coefficients are detected at the centres of the cells.** Two
+morphisms into the cellular chain group `Hₙ(Xⁿ, Xⁿ⁻¹; L)` are equal as soon as they agree after the
+localization at the centre of every `n`-cell: the localization at the centre of `i` is injective
+on the contribution of `i` and vanishes on the contributions of the other `n`-cells. -/
+theorem twistedCellularChainGroup_hom_ext {M : ModuleCat.{max w v} R}
+    {f g : M ⟶ twistedCellularChainGroup C L n}
+    (h : ∀ (i : cell C n) (x : skeletonObj C (n + 1)) (hx : (x : X) = map n i 0),
+      f ≫ twistedCellularChainLocalization C L x (hx ▸ map_zero_notMem_skeletonLT i) =
+        g ≫ twistedCellularChainLocalization C L x (hx ▸ map_zero_notMem_skeletonLT i)) :
+    f = g := by
+  let x (i : cell C n) : skeletonObj C (n + 1) :=
+    ⟨map n i 0, openCell_subset_skeletonLT n i (map_zero_mem_openCell n i)⟩
+  refine ModuleCat.hom_ext_of_isColimit_cofan
+    (isColimitCofanTwistedHomologyMapCharacteristicCellPairMap C L n)
+    (fun i ↦ twistedCellularChainLocalization C L (x i) (map_zero_notMem_skeletonLT i))
+    (fun i k hk ↦ ?_) (fun i ↦ ?_) fun i ↦ h i (x i) rfl
+  · exact twistedHomologyMap_characteristicCellPairMap_comp_twistedCellularChainLocalization_eq_zero
+      C L hk (x i) (map_zero_mem_openCell n i)
+  · have := isIso_twistedHomologyMap_characteristicCellPairMap_comp_twistedCellularChainLocalization
+      C L i (x i) rfl
+    -- The leg of the cofan is stated through `Cofan.inj`, which instance search does not unfold.
+    exact (_root_.ModuleCat.mono_iff_injective _).1 (inferInstance : Mono
+      (TopPair.twistedHomologyMap (characteristicCellPairMap C i) (skeletonSystem C L (n + 1)) n ≫
+        twistedCellularChainLocalization C L (x i) (map_zero_notMem_skeletonLT i)))
 
 end Localization
 

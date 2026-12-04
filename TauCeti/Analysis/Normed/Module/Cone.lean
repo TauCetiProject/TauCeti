@@ -1071,6 +1071,30 @@ theorem exists_norm_le_mul_norm_apply_of_isClosed_cone_of_apply_eq_zero_imp (L :
   rw [inv_mul_eq_div, le_div_iff₀ hm, mul_comm]
   exact h
 
+/-- **Having no zeros on a closed cone is an open condition.** Let `V` be a closed subset of a
+proper real normed space closed under multiplication by positive reals. The continuous linear maps
+that vanish on no nonzero vector of `V` form an open set: such a map `L₀` satisfies
+`‖η‖ ≤ c ‖L₀ η‖` on `V`
+(`ContinuousLinearMap.exists_norm_le_mul_norm_apply_of_isClosed_cone_of_apply_eq_zero_imp`), and
+every `L` with `c ‖L - L₀‖ < 1` still has no zeros there. -/
+theorem isOpen_setOf_forall_mem_apply_eq_zero_imp (hV : IsClosed V)
+    (hVcone : ∀ t : ℝ, 0 < t → ∀ η ∈ V, t • η ∈ V) :
+    IsOpen {L : E →L[ℝ] F | ∀ η ∈ V, L η = 0 → η = 0} := by
+  refine Metric.isOpen_iff.2 fun L₀ hL₀ ↦ ?_
+  obtain ⟨c, hc, hle⟩ :=
+    L₀.exists_norm_le_mul_norm_apply_of_isClosed_cone_of_apply_eq_zero_imp hV hVcone hL₀
+  refine ⟨(c + 1)⁻¹, by positivity, fun L hL η hη hLη ↦ norm_eq_zero.1 (le_antisymm ?_ ?_)⟩
+  · -- `‖η‖ ≤ c ‖L₀ η‖ = c ‖(L₀ - L) η‖ ≤ c ‖L - L₀‖ ‖η‖`, with `c ‖L - L₀‖ < 1`.
+    rw [Metric.mem_ball, dist_eq_norm] at hL
+    have hnorm : ‖L₀ η‖ ≤ ‖L - L₀‖ * ‖η‖ := by
+      simpa [hLη, norm_sub_rev] using (L - L₀).le_opNorm η
+    have hlt : c * ‖L - L₀‖ < 1 := by
+      calc c * ‖L - L₀‖ ≤ c * (c + 1)⁻¹ := by gcongr
+        _ < 1 := by rw [mul_inv_lt_iff₀ (by positivity)]; linarith
+    nlinarith [hle η hη, norm_nonneg η, norm_nonneg (L - L₀),
+      mul_le_mul_of_nonneg_left hnorm hc]
+  · exact norm_nonneg η
+
 /-- **The image of a closed cone under a linear map without zeros on it is closed.** If a
 continuous linear map `L` on a proper real normed space vanishes on no nonzero vector of a closed
 cone `V`, then `L '' V` is closed: `L` is bounded below on `V`

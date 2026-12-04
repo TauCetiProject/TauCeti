@@ -46,12 +46,28 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
   {ι : Type*} [Fintype ι] [DecidableEq ι] {s : ι → ℤˣ}
   (V : FramedHermitianSpace E s)
 
-/-- The coordinates of a rational vector in the inverse archimedean frame, read in `ℂ`
+/-- The coordinates of an infinite adelic vector in the inverse archimedean frame, read in `ℂ`
 at each infinite place, with the Euclidean norm on all coordinates together. -/
-def archCoords (y : ι → E) : EuclideanSpace ℂ (ι × InfinitePlace E) :=
+def adeleCoords (z : ι → InfiniteAdeleRing E) : EuclideanSpace ℂ (ι × InfinitePlace E) :=
   WithLp.toLp 2 fun p ↦ InfinitePlace.Completion.extensionEmbedding p.2
-    (((↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ
-      (algebraMap E (InfiniteAdeleRing E) ∘ y)) p.1 p.2)
+    (((↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ z) p.1 p.2)
+
+/-- A single coordinate of an infinite adelic vector in the inverse frame. -/
+@[simp]
+theorem adeleCoords_apply (z : ι → InfiniteAdeleRing E) (i : ι) (w : InfinitePlace E) :
+    V.adeleCoords z (i, w) = InfinitePlace.Completion.extensionEmbedding w
+      (((↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ z) i w) :=
+  (rfl)
+
+/-- The coordinates of a rational vector in the inverse archimedean frame: the adelic
+coordinates of its diagonal image. -/
+def archCoords (y : ι → E) : EuclideanSpace ℂ (ι × InfinitePlace E) :=
+  V.adeleCoords (algebraMap E (InfiniteAdeleRing E) ∘ y)
+
+/-- The archimedean coordinates of a rational vector are the adelic coordinates of its image. -/
+theorem archCoords_eq_adeleCoords (y : ι → E) :
+    V.archCoords y = V.adeleCoords (algebraMap E (InfiniteAdeleRing E) ∘ y) :=
+  (rfl)
 
 /-- A single archimedean coordinate in the inverse frame. -/
 @[simp]

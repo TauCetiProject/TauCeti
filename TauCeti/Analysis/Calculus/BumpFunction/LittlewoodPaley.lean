@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Distribution.TemperateGrowth
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Analysis.Calculus.BumpFunction.Basic
 import Mathlib.Algebra.Order.Chebyshev
+import Mathlib.Analysis.Calculus.BumpFunction.Normed
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 import TauCeti.Algebra.BigOperators.Finset.BoundedOverlap
@@ -71,11 +72,16 @@ derivative bounds; it localizes operators to the frequencies of a single block.
   (`ContDiffBump.sumSqLittlewoodPaley_pos`) and smooth
   (`ContDiffBump.contDiffAt_sumSqLittlewoodPaley`) away from the origin, and invariant under the
   dilations by powers of `2` (`ContDiffBump.sumSqLittlewoodPaley_two_zpow_inv_smul`), which shift
-  the cutoffs (`ContDiffBump.littlewoodPaley_two_zpow_inv_smul`).
+  the cutoffs (`ContDiffBump.littlewoodPaley_two_zpow_inv_smul`,
+  `ContDiffBump.littlewoodPaley_two_zpow_smul`).
 * `ContDiffBump.exists_littlewoodPaley_pos`: on a nontrivial space each cutoff `ψⱼ` takes a
   positive value.
 * `ContDiffBump.hasTemperateGrowth_littlewoodPaley`: each cutoff is a Fourier multiplier.
 * `ContDiffBump.exists_norm_iteratedFDeriv_littlewoodPaley_le`: `‖D^k ψⱼ‖ ≤ B 2^{-jk}`.
+* `ContDiffBump.integral_comp_littlewoodPaley` and `ContDiffBump.integral_littlewoodPaley`: against
+  an additive Haar measure, `∫ g ∘ ψₖ = 2^{kn} ∫ g ∘ ψ₀`, and
+  `ContDiffBump.integral_littlewoodPaley_zero_pos`, `ContDiffBump.integral_littlewoodPaley_pos`:
+  `0 < ∫ ψₖ` for every `k` on a nonzero space, because `∫ ψ₀ = (1 - 2^{-n}) ∫ φ`.
 * `ContDiffBump.inhomogeneousLittlewoodPaley`: the inhomogeneous partition `ψ₀ = φ, ψ₁, ψ₂, …`.
 * `ContDiffBump.hasSum_inhomogeneousLittlewoodPaley`: `∑ⱼ ψⱼ ξ = 1` for every `ξ`, so that
   `ContDiffBump.inhomogeneousLittlewoodPaley_mul_one_sub_sum_range`: the tail `1 - ∑_{i ≤ N} ψᵢ`
@@ -85,6 +91,8 @@ derivative bounds; it localizes operators to the frequencies of a single block.
   `2^N φ.rIn`, `∑_{j ≤ N} ψⱼ = 1` and `ψⱼ = 0` for `j > N`; outside the ball of radius
   `2^N φ.rOut`, `∑_{j ≤ N} ψⱼ = 0`
   (`ContDiffBump.sum_inhomogeneousLittlewoodPaley_range_eq_zero_of_le_norm`).
+* `ContDiffBump.inhomogeneousLittlewoodPaley_eq_ite_of_norm_eq_two_pow`: if `1 ≤ φ.rIn` and
+  `φ.rOut ≤ 2`, then at a point of norm `2^j` the piece `ψⱼ` is `1` and all others vanish.
 * `ContDiffBump.inhomogeneousLittlewoodPaley_neg`: the pieces `ψⱼ` are even.
 * `ContDiffBump.inhomogeneousLittlewoodPaley_dilate`: the partition of the dilation
   `ContDiffBump.dilate` of `φ` is the dilation of the partition of `φ`.
@@ -128,8 +136,12 @@ derivative bounds; it localizes operators to the frequencies of a single block.
   on `φ`, `Ψⱼ` is `1` on a neighbourhood of the annulus carrying `ψⱼ`.
 * `ContDiffBump.exists_norm_iteratedFDeriv_enlargedLittlewoodPaley_le`: the uniform rescaled
   derivative bounds for the enlarged cutoffs.
-* `ContDiffBump.exists_one_add_norm_sq_le_of_mem_tsupport_enlargedLittlewoodPaley`: on the
+* `ContDiffBump.exists_one_add_norm_sq_le_of_mem_tsupport_enlargedLittlewoodPaley` and
+  `ContDiffBump.exists_one_add_norm_sq_rpow_le_of_mem_tsupport_enlargedLittlewoodPaley`: on the
   support of `Ψⱼ`, `1 + ‖ξ‖ ^ 2` is comparable to `4^j` uniformly in `j`.
+* `ContDiffBump.abs_enlargedLittlewoodPaley_le_one` and
+  `ContDiffBump.exists_sum_sq_enlargedLittlewoodPaley_le`: the enlarged cutoffs take values in
+  `[-1, 1]` and have bounded sums of squares.
 
 ## References
 
@@ -168,18 +180,6 @@ end TauCeti
 namespace ContDiffBump
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-/-- Rescaling by `2^{-j}` turns an upper bound `‖ξ‖ ≤ 2^j r` into `‖2^{-j} ξ‖ ≤ r`. -/
-private lemma norm_two_zpow_inv_smul_le_iff {j : ℤ} {ξ : E} {r : ℝ} :
-    ‖((2 : ℝ) ^ j)⁻¹ • ξ‖ ≤ r ↔ ‖ξ‖ ≤ 2 ^ j * r := by
-  rw [norm_inv_smul_of_nonneg (zpow_nonneg zero_le_two _), div_le_iff₀ (zpow_pos two_pos _),
-    mul_comm]
-
-/-- Rescaling by `2^{-j}` turns a lower bound `2^j r ≤ ‖ξ‖` into `r ≤ ‖2^{-j} ξ‖`. -/
-private lemma le_norm_two_zpow_inv_smul_iff {j : ℤ} {ξ : E} {r : ℝ} :
-    r ≤ ‖((2 : ℝ) ^ j)⁻¹ • ξ‖ ↔ 2 ^ j * r ≤ ‖ξ‖ := by
-  rw [norm_inv_smul_of_nonneg (zpow_nonneg zero_le_two _), le_div_iff₀ (zpow_pos two_pos _),
-    mul_comm]
 
 /-- Rescaling by `2^{-j}` shrinks a vector at least as much as rescaling by `2^{1-j}`. -/
 private lemma norm_two_zpow_inv_smul_le_sub_one (j : ℤ) (ξ : E) :
@@ -226,7 +226,7 @@ theorem contDiff_ofReal_littlewoodPaley {n : ℕ∞} (j : ℤ) :
 are `1`. -/
 theorem littlewoodPaley_eq_zero_of_norm_le {j : ℤ} {ξ : E}
     (hξ : ‖ξ‖ ≤ 2 ^ (j - 1) * φ.rIn) : φ.littlewoodPaley j ξ = 0 := by
-  have h1 : ‖((2 : ℝ) ^ (j - 1))⁻¹ • ξ‖ ≤ φ.rIn := norm_two_zpow_inv_smul_le_iff.2 hξ
+  have h1 : ‖((2 : ℝ) ^ (j - 1))⁻¹ • ξ‖ ≤ φ.rIn := (norm_inv_smul_le_iff (zpow_pos two_pos _)).2 hξ
   have h2 := (norm_two_zpow_inv_smul_le_sub_one j ξ).trans h1
   rw [littlewoodPaley_apply, φ.one_of_mem_closedBall (mem_closedBall_zero_iff.2 h1),
     φ.one_of_mem_closedBall (mem_closedBall_zero_iff.2 h2), sub_self]
@@ -240,7 +240,7 @@ theorem littlewoodPaley_apply_zero (j : ℤ) : φ.littlewoodPaley j 0 = 0 :=
 are `0`. -/
 theorem littlewoodPaley_eq_zero_of_le_norm {j : ℤ} {ξ : E}
     (hξ : 2 ^ j * φ.rOut ≤ ‖ξ‖) : φ.littlewoodPaley j ξ = 0 := by
-  have h1 : φ.rOut ≤ ‖((2 : ℝ) ^ j)⁻¹ • ξ‖ := le_norm_two_zpow_inv_smul_iff.2 hξ
+  have h1 : φ.rOut ≤ ‖((2 : ℝ) ^ j)⁻¹ • ξ‖ := (le_norm_inv_smul_iff (zpow_pos two_pos _)).2 hξ
   have h2 := h1.trans (norm_two_zpow_inv_smul_le_sub_one j ξ)
   rw [littlewoodPaley_apply, φ.zero_of_le_dist (by rwa [dist_zero_right]),
     φ.zero_of_le_dist (by rwa [dist_zero_right]), sub_self]
@@ -259,7 +259,8 @@ theorem exists_littlewoodPaley_pos [Nontrivial E] (j : ℤ) : ∃ ξ, 0 < φ.lit
   obtain ⟨ξ, hξ⟩ := exists_norm_eq E (mul_pos (zpow_pos two_pos (j - 1)) φ.rOut_pos).le
   refine ⟨ξ, ?_⟩
   have h1 : φ (((2 : ℝ) ^ (j - 1))⁻¹ • ξ) = 0 :=
-    φ.zero_of_le_dist (by rw [dist_zero_right]; exact le_norm_two_zpow_inv_smul_iff.2 hξ.ge)
+    φ.zero_of_le_dist (by
+      rw [dist_zero_right]; exact (le_norm_inv_smul_iff (zpow_pos two_pos _)).2 hξ.ge)
   rw [littlewoodPaley_apply, h1, sub_zero]
   refine φ.pos_of_mem_ball (mem_ball_zero_iff.2 ?_)
   rw [norm_inv_smul_of_nonneg (zpow_nonneg zero_le_two _), hξ, zpow_sub_one₀ two_ne_zero,
@@ -355,8 +356,10 @@ private lemma exists_Ioc_littlewoodPaley {ξ : E} (hξ : ξ ≠ 0) :
       (mul_lt_mul_of_pos_left φ.rIn_lt_rOut (zpow_pos two_pos _)))
     exact ((zpow_lt_zpow_iff_right₀ one_lt_two).1 (lt_of_mul_lt_mul_right h φ.rOut_pos.le)).le
   refine ⟨a, b + 1, hab, fun j hj ↦ φ.littlewoodPaley_eq_zero_of_notMem_Ioc ha' hb' hj, ?_, ?_⟩
-  · exact φ.one_of_mem_closedBall (mem_closedBall_zero_iff.2 (norm_two_zpow_inv_smul_le_iff.2 hb'))
-  · exact φ.zero_of_le_dist (by rw [dist_zero_right]; exact le_norm_two_zpow_inv_smul_iff.2 ha')
+  · exact φ.one_of_mem_closedBall
+      (mem_closedBall_zero_iff.2 ((norm_inv_smul_le_iff (zpow_pos two_pos _)).2 hb'))
+  · exact φ.zero_of_le_dist (by
+      rw [dist_zero_right]; exact (le_norm_inv_smul_iff (zpow_pos two_pos _)).2 ha')
 
 /-- **The Littlewood–Paley partition of unity.** For `ξ ≠ 0`, `∑ⱼ ψⱼ ξ = 1`, the sum having
 only finitely many nonzero terms. -/
@@ -469,6 +472,11 @@ theorem littlewoodPaley_two_zpow_inv_smul (j l : ℤ) (ξ : E) :
   rw [φ.littlewoodPaley_apply_eq_littlewoodPaley_zero_apply, smul_smul, ← mul_inv,
     ← zpow_add₀ two_ne_zero, ← φ.littlewoodPaley_apply_eq_littlewoodPaley_zero_apply]
 
+/-- Scaling the argument by `2^l` shifts the cutoffs by `-l`: `ψⱼ (2^l ξ) = ψ_{j-l} ξ`. -/
+theorem littlewoodPaley_two_zpow_smul (j l : ℤ) (ξ : E) :
+    φ.littlewoodPaley j ((2 : ℝ) ^ l • ξ) = φ.littlewoodPaley (j - l) ξ := by
+  simpa [sub_eq_add_neg] using φ.littlewoodPaley_two_zpow_inv_smul j (-l) ξ
+
 /-- `Ψ` is invariant under the dilations by powers of `2`. -/
 theorem sumSqLittlewoodPaley_two_zpow_inv_smul (l : ℤ) (ξ : E) :
     φ.sumSqLittlewoodPaley (((2 : ℝ) ^ l)⁻¹ • ξ) = φ.sumSqLittlewoodPaley ξ := by
@@ -572,13 +580,59 @@ theorem inhomogeneousLittlewoodPaley_succ_eq_zero_of_norm_le {j : ℕ} {ξ : E}
 theorem inhomogeneousLittlewoodPaley_succ_eq_one_of_le_norm_of_norm_le {j : ℕ} {ξ : E}
     (h₁ : 2 ^ j * φ.rOut ≤ ‖ξ‖) (h₂ : ‖ξ‖ ≤ 2 ^ (j + 1) * φ.rIn) :
     φ.inhomogeneousLittlewoodPaley (j + 1) ξ = 1 := by
-  have h₁' : φ.rOut ≤ ‖((2 : ℝ) ^ (j : ℤ))⁻¹ • ξ‖ := le_norm_two_zpow_inv_smul_iff.2 (by simpa)
+  have h₁' : φ.rOut ≤ ‖((2 : ℝ) ^ (j : ℤ))⁻¹ • ξ‖ :=
+    (le_norm_inv_smul_iff (zpow_pos two_pos _)).2 (by simpa)
   have h₂' : ‖((2 : ℝ) ^ ((j + 1 : ℕ) : ℤ))⁻¹ • ξ‖ ≤ φ.rIn :=
-    norm_two_zpow_inv_smul_le_iff.2 (by simpa)
+    (norm_inv_smul_le_iff (zpow_pos two_pos _)).2 (by simpa)
   rw [zpow_natCast] at h₁' h₂'
   rw [inhomogeneousLittlewoodPaley_succ_apply,
     φ.one_of_mem_closedBall (mem_closedBall_zero_iff.2 h₂'),
     φ.zero_of_le_dist (by rwa [dist_zero_right]), sub_zero]
+
+/-- Where `2^j φ.rOut ≤ ‖ξ‖ ≤ 2^{j+1} φ.rIn`, the piece `ψ_{j+1}` equals one and every other piece
+of the inhomogeneous partition vanishes. -/
+theorem inhomogeneousLittlewoodPaley_eq_ite_of_le_norm_of_norm_le {j : ℕ} {ξ : E}
+    (h₁ : 2 ^ j * φ.rOut ≤ ‖ξ‖) (h₂ : ‖ξ‖ ≤ 2 ^ (j + 1) * φ.rIn) (k : ℕ) :
+    φ.inhomogeneousLittlewoodPaley k ξ = if k = j + 1 then 1 else 0 := by
+  split_ifs with hk
+  · subst hk
+    exact φ.inhomogeneousLittlewoodPaley_succ_eq_one_of_le_norm_of_norm_le h₁ h₂
+  · rcases le_or_gt k j with hkj | hkj
+    · have hr : 0 < φ.rOut := φ.rOut_pos
+      exact φ.inhomogeneousLittlewoodPaley_eq_zero_of_le_norm (le_trans (by gcongr; norm_num) h₁)
+    · obtain ⟨m, rfl⟩ : ∃ m, k = m + 1 := ⟨k - 1, by omega⟩
+      have hr : 0 < φ.rIn := φ.rIn_pos
+      exact φ.inhomogeneousLittlewoodPaley_succ_eq_zero_of_norm_le
+        (h₂.trans (by gcongr <;> first | omega | norm_num))
+
+/-- **The partition at the dyadic points.** If `1 ≤ φ.rIn` and `φ.rOut ≤ 2`, then at a point of
+norm `2^j` the piece `ψⱼ` equals `1` and every other piece vanishes: the inhomogeneous partition
+selects exactly the index `j` at the frequencies of norm `2^j`. -/
+theorem inhomogeneousLittlewoodPaley_eq_ite_of_norm_eq_two_pow (hIn : 1 ≤ φ.rIn)
+    (hOut : φ.rOut ≤ 2) {j : ℕ} {ξ : E} (hξ : ‖ξ‖ = 2 ^ j) (i : ℕ) :
+    φ.inhomogeneousLittlewoodPaley i ξ = if i = j then 1 else 0 := by
+  split_ifs with hij
+  · subst hij
+    rcases i with _ | i
+    · rw [inhomogeneousLittlewoodPaley_zero]
+      exact φ.one_of_mem_closedBall (mem_closedBall_zero_iff.2 (by simpa [hξ] using hIn))
+    · refine φ.inhomogeneousLittlewoodPaley_succ_eq_one_of_le_norm_of_norm_le ?_ ?_
+      · calc 2 ^ i * φ.rOut ≤ 2 ^ i * 2 := by gcongr
+          _ = ‖ξ‖ := by rw [hξ, pow_succ]
+      · calc ‖ξ‖ = 2 ^ (i + 1) * 1 := by rw [hξ, mul_one]
+          _ ≤ 2 ^ (i + 1) * φ.rIn := by gcongr
+  rcases lt_or_gt_of_ne hij with hij | hij
+  · refine φ.inhomogeneousLittlewoodPaley_eq_zero_of_le_norm ?_
+    calc 2 ^ i * φ.rOut ≤ 2 ^ i * 2 := by gcongr
+      _ = 2 ^ (i + 1) := (pow_succ 2 i).symm
+      _ ≤ ‖ξ‖ := hξ ▸ pow_le_pow_right₀ one_le_two hij
+  · obtain ⟨k, rfl⟩ : ∃ k, i = k + 1 := Nat.exists_eq_add_one.2 (j.zero_le.trans_lt hij)
+    refine φ.inhomogeneousLittlewoodPaley_succ_eq_zero_of_norm_le ?_
+    calc ‖ξ‖ = 2 ^ j * 1 := by rw [hξ, mul_one]
+      _ ≤ 2 ^ k * φ.rIn := by
+        gcongr
+        · exact one_le_two
+        · omega
 
 /-- On a nontrivial space no piece `ψⱼ` of the inhomogeneous partition is identically zero:
 `ψ₀ = φ` is positive at the origin, and `ψⱼ`, `j ≥ 1`, is a dyadic cutoff. -/
@@ -1056,6 +1110,34 @@ theorem exists_one_add_norm_sq_le_of_mem_tsupport_enlargedLittlewoodPaley (L : �
           rw [pow_add]
           ring
 
+/-- On the support of the enlarged cutoff `Ψⱼ`, every power `(1 + ‖ξ‖ ^ 2) ^ (t / 2)` is bounded by
+a constant independent of `j` times `(2^j) ^ t`, as on the support of `ψⱼ`
+(`exists_one_add_norm_sq_rpow_le_of_mem_tsupport_inhomogeneousLittlewoodPaley`). -/
+theorem exists_one_add_norm_sq_rpow_le_of_mem_tsupport_enlargedLittlewoodPaley (L : ℕ) (t : ℝ) :
+    ∃ c, 0 ≤ c ∧ ∀ (j : ℕ) (ξ : E), ξ ∈ tsupport (φ.enlargedLittlewoodPaley L j) →
+      (1 + ‖ξ‖ ^ 2) ^ (t / 2) ≤ c * ((2 : ℝ) ^ j) ^ t := by
+  obtain ⟨a, b, ha, hab⟩ := φ.exists_one_add_norm_sq_le_of_mem_tsupport_enlargedLittlewoodPaley L
+  refine ⟨max (a ^ (t / 2)) (b ^ (t / 2)), le_max_of_le_left (Real.rpow_nonneg ha.le _),
+    fun j ξ hξ ↦ ?_⟩
+  obtain ⟨h1, h2⟩ := hab j ξ hξ
+  have hN : (0 : ℝ) < (2 ^ j) ^ 2 := by positivity
+  have hb : 0 < b := pos_of_mul_pos_left ((mul_pos ha hN).trans_le (h1.trans h2)) hN.le
+  -- `((2^j)^2)^{t/2} = (2^j)^t`.
+  have hpow : ((2 : ℝ) ^ j) ^ t = (((2 : ℝ) ^ j) ^ 2) ^ (t / 2) := by
+    rw [← Real.rpow_natCast (_ ^ j), ← Real.rpow_mul (by positivity)]
+    congr 1
+    ring
+  rw [hpow]
+  rcases le_total 0 t with ht | ht
+  · calc (1 + ‖ξ‖ ^ 2) ^ (t / 2) ≤ (b * (2 ^ j) ^ 2) ^ (t / 2) :=
+          Real.rpow_le_rpow (by positivity) h2 (by linarith)
+      _ = b ^ (t / 2) * ((2 ^ j) ^ 2) ^ (t / 2) := Real.mul_rpow hb.le hN.le
+      _ ≤ _ := by gcongr; exact le_max_right _ _
+  · calc (1 + ‖ξ‖ ^ 2) ^ (t / 2) ≤ (a * (2 ^ j) ^ 2) ^ (t / 2) :=
+          Real.rpow_le_rpow_of_nonpos (by positivity) h1 (by linarith)
+      _ = a ^ (t / 2) * ((2 ^ j) ^ 2) ^ (t / 2) := Real.mul_rpow ha.le hN.le
+      _ ≤ _ := by gcongr; exact le_max_left _ _
+
 /-- Every piece of the inhomogeneous partition takes values in `[-1, 1]`. -/
 theorem abs_inhomogeneousLittlewoodPaley_le_one (j : ℕ) (ξ : E) :
     |φ.inhomogeneousLittlewoodPaley j ξ| ≤ 1 := by
@@ -1082,6 +1164,41 @@ theorem exists_sum_sq_inhomogeneousLittlewoodPaley_le :
   obtain ⟨L, hL⟩ := φ.exists_inhomogeneousLittlewoodPaley_mul_eq_zero φ
   exact ⟨L, fun s ξ ↦ sum_sq_le_of_mul_eq_zero Nat.cast_injective
     (fun j k h ↦ hL j k (by exact_mod_cast h) ξ) (φ.abs_inhomogeneousLittlewoodPaley_le_one · ξ) s⟩
+
+/-- Every enlarged cutoff `Ψⱼ` takes values in `[-1, 1]`: it is the difference
+`φ (2^{1-j-L} ξ) - φ (2^{L-j} ξ)` of two values of `φ`, the second one absent for `j < L`. -/
+theorem abs_enlargedLittlewoodPaley_le_one (L j : ℕ) (ξ : E) :
+    |φ.enlargedLittlewoodPaley L j ξ| ≤ 1 := by
+  -- The partial sums `∑_{k < N} ψₖ` of the partition take values in `[0, 1]`.
+  have hrange : ∀ N, 0 ≤ ∑ k ∈ Finset.range N, φ.inhomogeneousLittlewoodPaley k ξ ∧
+      ∑ k ∈ Finset.range N, φ.inhomogeneousLittlewoodPaley k ξ ≤ 1 := by
+    rintro (_ | N)
+    · simp
+    · rw [φ.sum_inhomogeneousLittlewoodPaley_range]
+      exact ⟨φ.nonneg, φ.le_one⟩
+  rw [enlargedLittlewoodPaley_apply]
+  by_cases hL : j + 1 - L ≤ j + L
+  · rw [Finset.sum_Ico_eq_sub _ hL, abs_sub_le_iff]
+    obtain ⟨h₁, h₂⟩ := hrange (j + L)
+    obtain ⟨h₃, h₄⟩ := hrange (j + 1 - L)
+    constructor <;> linarith
+  · rw [Finset.Ico_eq_empty (by omega), Finset.sum_empty, abs_zero]
+    exact zero_le_one
+
+/-- **Bounded sum of squares of the enlarged cutoffs.** For every width `L` there is `L'` with
+`∑ⱼ Ψⱼ ξ ² ≤ L'` for every `ξ`, over any finite set of indices: if the pieces whose indices differ
+by at least `L₀` have disjoint supports, then `Ψⱼ Ψₖ = 0` for `k ≥ j + 2L + L₀`, and every `Ψⱼ`
+lies in `[-1, 1]`. -/
+theorem exists_sum_sq_enlargedLittlewoodPaley_le (L : ℕ) :
+    ∃ L' : ℕ, ∀ (s : Finset ℕ) (ξ : E), ∑ j ∈ s, φ.enlargedLittlewoodPaley L j ξ ^ 2 ≤ L' := by
+  obtain ⟨L₀, hL₀⟩ := φ.exists_inhomogeneousLittlewoodPaley_mul_eq_zero φ
+  refine ⟨2 * L + L₀, fun s ξ ↦ sum_sq_le_of_mul_eq_zero (e := Nat.cast) Nat.cast_injective
+    (fun j k hjk ↦ ?_) (φ.abs_enlargedLittlewoodPaley_le_one L · ξ) s⟩
+  simp only [enlargedLittlewoodPaley_apply, Finset.sum_mul_sum]
+  refine Finset.sum_eq_zero fun a ha ↦ Finset.sum_eq_zero fun b hb ↦ hL₀ a b ?_ ξ
+  rw [Finset.mem_Ico] at ha hb
+  have : (j : ℤ) + (2 * L + L₀ : ℕ) ≤ k := hjk
+  omega
 
 /-- At every `ξ` the squares `ψⱼ ξ ²` of the pieces are summable over `j`. -/
 theorem summable_inhomogeneousLittlewoodPaley_sq (ξ : E) :
@@ -1180,6 +1297,51 @@ theorem exists_norm_iteratedFDeriv_littlewoodPaley_le (k : ℕ) :
   rw [zpow_sub_one₀ two_ne_zero]
   simp only [abs_inv, abs_mul, abs_zpow, abs_two, inv_pow, mul_pow]
   field_simp
+
+section Integral
+
+open MeasureTheory Module
+
+variable [MeasurableSpace E] [BorelSpace E] (μ : Measure E) [μ.IsAddHaarMeasure]
+
+/-- The integral of `g ∘ ψₖ` against an additive Haar measure is `2^{kn}` times that of
+`g ∘ ψ₀`, since `ψₖ = ψ₀ (2^{-k} ·)`. -/
+theorem integral_comp_littlewoodPaley {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    (g : ℝ → G) (k : ℤ) :
+    ∫ ξ, g (φ.littlewoodPaley k ξ) ∂μ =
+      ((2 : ℝ) ^ k) ^ finrank ℝ E • ∫ ξ, g (φ.littlewoodPaley 0 ξ) ∂μ := by
+  simp_rw [φ.littlewoodPaley_apply_eq_littlewoodPaley_zero_apply k]
+  exact Measure.integral_comp_inv_smul_of_nonneg μ (fun ξ ↦ g (φ.littlewoodPaley 0 ξ))
+    (zpow_nonneg zero_le_two k)
+
+/-- `∫ ψₖ = 2^{kn} ∫ ψ₀` against an additive Haar measure. -/
+theorem integral_littlewoodPaley (k : ℤ) :
+    ∫ ξ, φ.littlewoodPaley k ξ ∂μ =
+      ((2 : ℝ) ^ k) ^ finrank ℝ E * ∫ ξ, φ.littlewoodPaley 0 ξ ∂μ :=
+  φ.integral_comp_littlewoodPaley μ id k
+
+/-- On a nonzero space `ψ₀` has positive integral against an additive Haar measure, because
+`∫ ψ₀ = (1 - 2^{-n}) ∫ φ`. -/
+theorem integral_littlewoodPaley_zero_pos [Nontrivial E] :
+    0 < ∫ ξ, φ.littlewoodPaley 0 ξ ∂μ := by
+  have hψ : ∀ ξ : E, φ.littlewoodPaley 0 ξ = φ ξ - φ ((2 : ℝ) • ξ) := fun ξ ↦ by
+    simp [littlewoodPaley_apply]
+  have h2 : ∫ ξ, φ ((2 : ℝ) • ξ) ∂μ = ((2 : ℝ) ^ finrank ℝ E)⁻¹ * ∫ ξ, φ ξ ∂μ := by
+    rw [Measure.integral_comp_smul_of_nonneg μ (fun ξ ↦ φ ξ) 2 (hR := zero_le_two),
+      smul_eq_mul]
+  simp_rw [hψ]
+  rw [integral_sub φ.integrable (φ.integrable.comp_smul two_ne_zero), h2, ← one_sub_mul]
+  refine mul_pos (sub_pos.2 (inv_lt_one_of_one_lt₀ (one_lt_pow₀ one_lt_two ?_))) φ.integral_pos
+  exact finrank_pos.ne'
+
+/-- On a nonzero space every cutoff `ψₖ` has positive integral against an additive Haar
+measure. -/
+theorem integral_littlewoodPaley_pos [Nontrivial E] (k : ℤ) :
+    0 < ∫ ξ, φ.littlewoodPaley k ξ ∂μ := by
+  rw [φ.integral_littlewoodPaley μ k]
+  exact mul_pos (pow_pos (zpow_pos two_pos k) _) (φ.integral_littlewoodPaley_zero_pos μ)
+
+end Integral
 
 /-- Each piece of the inhomogeneous partition is compactly supported. -/
 theorem hasCompactSupport_inhomogeneousLittlewoodPaley (j : ℕ) :

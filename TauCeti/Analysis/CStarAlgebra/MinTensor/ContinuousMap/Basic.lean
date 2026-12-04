@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.MinTensor.CrossNorm
 public import TauCeti.Analysis.CStarAlgebra.MinTensor.Norm
+public import TauCeti.Topology.ContinuousMap.Star
 import Mathlib.Algebra.Central.TensorProduct
 import Mathlib.Topology.PartitionOfUnity
 import TauCeti.Algebra.Group.Hom.Defs
@@ -74,37 +75,23 @@ def continuousMapScalarHom : C(X, ℂ) →⋆ₙₐ[ℂ] C(X, B) :=
   (ContinuousMap.compStarAlgHom X (StarAlgHom.ofId ℂ B)
     (continuous_algebraMap ℂ B)).toNonUnitalStarAlgHom
 
-/-- The constant functions `B → C(X, B)`. -/
-def continuousMapConstHom : B →⋆ₙₐ[ℂ] C(X, B) where
-  toFun b := ContinuousMap.const X b
-  map_smul' _ _ := rfl
-  map_zero' := rfl
-  map_add' _ _ := rfl
-  map_mul' _ _ := rfl
-  map_star' _ := rfl
-
 variable {X B} in
 @[simp]
 theorem continuousMapScalarHom_apply (f : C(X, ℂ)) (x : X) :
     continuousMapScalarHom X B f x = algebraMap ℂ B (f x) :=
   (rfl)
 
-omit [StarModule ℂ B] [ContinuousSMul ℂ B] in
-variable {X B} in
-@[simp]
-theorem continuousMapConstHom_apply (b : B) (x : X) : continuousMapConstHom X B b x = b :=
-  (rfl)
-
-theorem commute_continuousMapScalarHom_continuousMapConstHom (f : C(X, ℂ)) (b : B) :
-    Commute (continuousMapScalarHom X B f) (continuousMapConstHom X B b) := by
+theorem commute_continuousMapScalarHom_constNonUnitalStarAlgHom (f : C(X, ℂ)) (b : B) :
+    Commute (continuousMapScalarHom X B f) (ContinuousMap.constNonUnitalStarAlgHom ℂ X B b) := by
   ext x
-  exact Algebra.commutes (f x) b
+  simpa using Algebra.commutes (f x) b
 
 /-- The star homomorphism `C(X, ℂ) ⊗[ℂ] B → C(X, B)`, `f ⊗ b ↦ (x ↦ f x • b)`. Its norm is the
 unique C*-norm on `C(X, ℂ) ⊗[ℂ] B` (`TauCeti.norm_apply_eq_minTensorNorm_of_injective`). -/
 def continuousMapSMulTensorHom : C(X, ℂ) ⊗[ℂ] B →⋆ₙₐ[ℂ] C(X, B) :=
   Algebra.TensorProduct.liftNonUnitalStarAlgHom (continuousMapScalarHom X B)
-    (continuousMapConstHom X B) (commute_continuousMapScalarHom_continuousMapConstHom X B)
+    (ContinuousMap.constNonUnitalStarAlgHom ℂ X B)
+    (commute_continuousMapScalarHom_constNonUnitalStarAlgHom X B)
 
 variable {X B}
 

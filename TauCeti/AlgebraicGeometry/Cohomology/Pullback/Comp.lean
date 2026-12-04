@@ -104,7 +104,7 @@ lemma cohomologyOnPullback_congr {f g : Z ⟶ X} (h : f = g) (M : X.Modules) (n 
           cohomologyOnRes _ n (congrArg (· ⁻¹ᵁ U) h).ge =
       g.cohomologyOnPullback M n U := by
   subst h
-  simp [Scheme.Modules.pullbackCongr]
+  simp [Scheme.Modules.pullbackCongr, cohomologyOnRes_refl]
 
 /-- **Pullback on cohomology around a commutative square.** For `a ≫ b = a' ≫ b'`, pulling back
 along `b` and then `a`, identifying `a^* b^* M` with `a'^* b'^* M` and restricting to

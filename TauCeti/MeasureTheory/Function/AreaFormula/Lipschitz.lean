@@ -10,6 +10,7 @@ import Mathlib.Analysis.Calculus.Rademacher
 import Mathlib.Analysis.InnerProductSpace.ProdL2
 import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 import TauCeti.Analysis.InnerProductSpace.NormDet
+import TauCeti.Analysis.Normed.Lp.ProdLp.Lipschitz
 import TauCeti.Analysis.Normed.Module.RelativeApproximation
 import TauCeti.MeasureTheory.Function.AreaFormula.Integral
 import TauCeti.MeasureTheory.Function.Jacobian.Decomposition
@@ -112,7 +113,7 @@ private theorem euclideanHausdorffMeasure_image_eq_zero_of_bounded (hs : Measura
   have hle (ε : ℝ) (hε : ε ≠ 0) : μHE[finrank ℝ U] (f '' s) ≤
       ∫⁻ x in s, ENNReal.ofReal (D ε (fderiv ℝ f x)).normDet :=
     euclideanHausdorffMeasure_image_le_lintegral_normDet hs
-      (LipschitzWith.of_edist_le WithLp.edist_fst_le).lipschitzOnWith
+      WithLp.prod_lipschitzWith_fst.lipschitzOnWith
       (fun x _ => by simp [ι₁, ι₂, e])
       (fun x hx => (ι₁.hasFDerivAt.comp x (hd x hx).hasFDerivAt).add
         (ι₂.hasFDerivAt.const_smul ε))

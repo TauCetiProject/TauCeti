@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Topology.VectorBundle.FiberCast
 public import TauCeti.Topology.VectorBundle.Orientation.Cover
 public import TauCeti.Topology.VectorBundle.Orientation.Cover.Fiberwise
 public import TauCeti.Topology.Homotopy.Monodromy.Basic
@@ -38,6 +39,9 @@ laws:
   (`TauCeti.VectorBundleOrientationCover.orientationTransport_trans`);
 * it commutes with reversal of orientations
   (`TauCeti.VectorBundleOrientationCover.orientationTransport_neg`);
+* recasting the endpoint of `γ` along an equality `b₁ = b` composes it with the identification
+  `TauCeti.fiberCast` of the fibres over the two equal points
+  (`TauCeti.VectorBundleOrientationCover.orientationTransport_eq_map_fiberCast`);
 * it is natural: a fibrewise isomorphism of bundles over a continuous map `g` of bases, with
   continuous total-space map, carries transport along `γ` to transport along the image of `γ`
   under `g` (`TauCeti.VectorBundleOrientationCover.orientationTransport_map`);
@@ -192,6 +196,17 @@ theorem orientationTransport_neg (γ : Path b₀ b₁) (o : Orientation ℝ (E b
   let cov := isCoveringMap_proj (F := F) (E := E) hι
   rw [orientationTransport_apply, orientationTransport_apply, ← fiberMap_deck_mk,
     ← cov.fiberMap_monodromy cov _ proj_comp_deck, fiberEquiv_fiberMap_deck]
+
+/-- **Recasting the endpoint.** Transport along `γ` with its endpoint recast along `h : b₁ = b` is
+transport along `γ` followed by the identification of the fibres over the two equal points. -/
+theorem orientationTransport_eq_map_fiberCast (γ : Path b₀ b₁) {b : B} (h : b₁ = b)
+    (o : Orientation ℝ (E b₀) ι) :
+    orientationTransport E hι (γ.cast rfl h.symm) o =
+      Orientation.map ι (fiberCast h).toLinearEquiv (orientationTransport E hι γ o) := by
+  subst h
+  rw [Path.cast_rfl_rfl, fiberCast_rfl]
+  -- The identity of the fibre over `b₁` acts trivially on its orientations.
+  exact (DFunLike.congr_fun (Orientation.map_refl (R := ℝ) (M := E b₁) ι) _).symm
 
 omit [∀ b, TopologicalSpace (E b)] [FiberBundle F E] [VectorBundle ℝ F E]
   [Fintype ι] in

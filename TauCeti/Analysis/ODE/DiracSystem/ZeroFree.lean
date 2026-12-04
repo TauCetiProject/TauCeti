@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Complex.HermiteBiehler
 public import TauCeti.Analysis.ODE.DiracSystem.ChristoffelDarboux
 public import TauCeti.Analysis.ODE.DiracSystem.HermiteBiehler.Basic
 public import TauCeti.Analysis.ODE.DiracSystem.Symmetry
-import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
 # The Hermite–Biehler property of the Dirac system
@@ -73,22 +72,22 @@ theorem norm_sub_I_mul_sq_sub_norm_add_I_mul_sq_diracFundamentalMatrix
     I_re, I_im, conj_re, conj_im]
   ring
 
-/-- **The reflection of `X₀ - iX₁` is `X₀ + iX₁`.** For a potential `q` locally integrable on
-`[0, ∞)` and `t ≥ 0`, the entries of the fundamental matrix are real entire functions
+/-- **The reflection of `X₀ - iX₁` is `X₀ + iX₁`.** For a potential `q` integrable on `[0, t]`
+with `t ≥ 0`, the entries of the fundamental matrix are real entire functions
 (`TauCeti.diracFundamentalMatrix_conj`), so the `j`-th column `X` satisfies
 `conj (X₀(t, conj z) - iX₁(t, conj z)) = X₀(t, z) + iX₁(t, z)`. For `j = 0` this is
 `E#(t, z) = A(t, z) + iC(t, z)`, and for `j = 1` the same for `F = B - iD`. -/
-theorem conj_diracFundamentalMatrix_sub_I_mul_conj (hq : LocallyIntegrableOn q (Ici 0))
+theorem conj_diracFundamentalMatrix_sub_I_mul_conj (hq : IntegrableOn q (Icc 0 t))
     (ht : 0 ≤ t) (z : ℂ) (j : Fin 2) :
     conj (diracFundamentalMatrix q t (conj z) 0 j - I * diracFundamentalMatrix q t (conj z) 1 j) =
       diracFundamentalMatrix q t z 0 j + I * diracFundamentalMatrix q t z 1 j := by
   simp [diracFundamentalMatrix_conj hq ht]
 
 /-- The identity `|E(t, z)|² - |E#(t, z)|² = 4 Im z ∫₀ᵗ |X(s, z)|² ds` in reflection form: for a
-potential `q` locally integrable on `[0, ∞)`, `t ≥ 0` and the `j`-th column `X` of the fundamental
+potential `q` integrable on `[0, t]`, `t ≥ 0` and the `j`-th column `X` of the fundamental
 matrix, with `E(t, z) = X₀(t, z) - iX₁(t, z)` and `E#(t, z) = conj (E(t, conj z))`. -/
 theorem norm_sub_I_mul_sq_sub_norm_conj_sq_diracFundamentalMatrix
-    (hq : LocallyIntegrableOn q (Ici 0)) (ht : 0 ≤ t) (z : ℂ) (j : Fin 2) :
+    (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) (z : ℂ) (j : Fin 2) :
     ‖diracFundamentalMatrix q t z 0 j - I * diracFundamentalMatrix q t z 1 j‖ ^ 2 -
         ‖conj (diracFundamentalMatrix q t (conj z) 0 j -
           I * diracFundamentalMatrix q t (conj z) 1 j)‖ ^ 2 =
@@ -96,31 +95,30 @@ theorem norm_sub_I_mul_sq_sub_norm_conj_sq_diracFundamentalMatrix
         (‖diracFundamentalMatrix q s z 0 j‖ ^ 2 + ‖diracFundamentalMatrix q s z 1 j‖ ^ 2) := by
   rw [conj_diracFundamentalMatrix_sub_I_mul_conj hq ht]
   exact norm_sub_I_mul_sq_sub_norm_add_I_mul_sq_diracFundamentalMatrix
-    (hq.integrableOn_uIcc_of_Ici ht) z j
+    (uIcc_of_le ht ▸ hq) z j
 
-/-- **The Hermite–Biehler property of the Dirac system.** For a potential `q` locally integrable on
-`[0, ∞)` and `t > 0`, the function `z ↦ X₀(t, z) - i X₁(t, z)` built from the `j`-th column of the
+/-- **The Hermite–Biehler property of the Dirac system.** For a potential `q` integrable on
+`[0, t]` with `t > 0`, the function `z ↦ X₀(t, z) - i X₁(t, z)` built from the `j`-th column of the
 fundamental matrix is Hermite–Biehler: for `j = 0` this is `E(t, ·) = A(t, ·) - iC(t, ·)`, and for
 `j = 1` it is `F(t, ·) = B(t, ·) - iD(t, ·)`. -/
-theorem isHermiteBiehler_diracFundamentalMatrix (hq : LocallyIntegrableOn q (Ici 0)) (ht : 0 < t)
+theorem isHermiteBiehler_diracFundamentalMatrix (hq : IntegrableOn q (Icc 0 t)) (ht : 0 < t)
     (j : Fin 2) :
     IsHermiteBiehler fun z ↦
       diracFundamentalMatrix q t z 0 j - I * diracFundamentalMatrix q t z 1 j := by
-  have hqt' : IntegrableOn q (uIcc 0 t) := hq.integrableOn_uIcc_of_Ici ht.le
-  have hqt : IntegrableOn q (Icc 0 t) := hqt'.mono_set Icc_subset_uIcc
+  have hqt' : IntegrableOn q (uIcc 0 t) := uIcc_of_le ht.le ▸ hq
   refine isHermiteBiehler_iff.2 ⟨(differentiable_diracFundamentalMatrix_apply hqt' 0 j).sub
     ((differentiable_diracFundamentalMatrix_apply hqt' 1 j).const_mul I), fun z hz ↦ ?_⟩
   have key := norm_sub_I_mul_sq_sub_norm_conj_sq_diracFundamentalMatrix hq ht.le z j
   rw [RCLike.norm_conj] at key
   have hpos := mul_pos (mul_pos four_pos hz)
-    (integral_norm_sq_diracFundamentalMatrix_pos hqt ht z j)
+    (integral_norm_sq_diracFundamentalMatrix_pos hq ht z j)
   exact lt_of_pow_lt_pow_left₀ 2 (norm_nonneg _) (by linarith)
 
 /-- **The Hermite–Biehler functions have no zeros in the closed upper half-plane.** For a potential
-`q` locally integrable on `[0, ∞)`, `t ≥ 0` and `Im z ≥ 0`, the `j`-th column `X` of the
+`q` integrable on `[0, t]`, `t ≥ 0` and `Im z ≥ 0`, the `j`-th column `X` of the
 fundamental matrix satisfies `X₀(t, z) - i X₁(t, z) ≠ 0`: neither `E(t, ·)` nor `F(t, ·)` vanishes
 in the closed upper half-plane. -/
-theorem diracFundamentalMatrix_sub_I_mul_ne_zero (hq : LocallyIntegrableOn q (Ici 0)) (ht : 0 ≤ t)
+theorem diracFundamentalMatrix_sub_I_mul_ne_zero (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t)
     {z : ℂ} (hz : 0 ≤ z.im) (j : Fin 2) :
     diracFundamentalMatrix q t z 0 j - I * diracFundamentalMatrix q t z 1 j ≠ 0 := by
   rcases hz.lt_or_eq with hz | hz
@@ -136,18 +134,18 @@ theorem diracFundamentalMatrix_sub_I_mul_ne_zero (hq : LocallyIntegrableOn q (Ic
   have hre := congrArg re h
   have him := congrArg im h
   simp only [sub_re, sub_im, mul_re, mul_im, I_re, I_im, zero_re, zero_im, hreal] at hre him
-  have := norm_sq_add_norm_sq_diracFundamentalMatrix_pos (hq.integrableOn_uIcc_of_Ici ht) z j
+  have := norm_sq_add_norm_sq_diracFundamentalMatrix_pos (uIcc_of_le ht ▸ hq) z j
   rw [← normSq_eq_norm_sq, ← normSq_eq_norm_sq, normSq_apply, normSq_apply, hreal, hreal] at this
   nlinarith
 
 /-- `E(t, z)` does not vanish in the closed upper half-plane `0 ≤ Im z`. -/
-theorem diracHermiteBiehler_ne_zero (hq : LocallyIntegrableOn q (Ici 0)) (ht : 0 ≤ t) {z : ℂ}
+theorem diracHermiteBiehler_ne_zero (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) {z : ℂ}
     (hz : 0 ≤ z.im) : diracHermiteBiehler q t z ≠ 0 := by
   rw [diracHermiteBiehler_def]
   exact diracFundamentalMatrix_sub_I_mul_ne_zero hq ht hz 0
 
 /-- `E~(t, z)` does not vanish in the closed upper half-plane `0 ≤ Im z`. -/
-theorem diracHermiteBiehlerDirichlet_ne_zero (hq : LocallyIntegrableOn q (Ici 0)) (ht : 0 ≤ t)
+theorem diracHermiteBiehlerDirichlet_ne_zero (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t)
     {z : ℂ} (hz : 0 ≤ z.im) : diracHermiteBiehlerDirichlet q t z ≠ 0 := by
   rw [diracHermiteBiehlerDirichlet_def]
   exact diracFundamentalMatrix_sub_I_mul_ne_zero hq ht hz 1

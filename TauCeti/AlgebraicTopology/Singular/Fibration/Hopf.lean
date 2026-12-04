@@ -112,13 +112,13 @@ def hopfFiberClass (v : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1) :
     (((singularHomologyFunctor (ModuleCat.{0} ℤ) 1).obj (ModuleCat.of ℤ ℤ)).obj
       (_root_.TopCat.of (hopfHom n ⁻¹' {mk n v})) : ModuleCat.{0} ℤ) :=
   (((singularHomologyFunctor (ModuleCat.{0} ℤ) 1).obj (ModuleCat.of ℤ ℤ)).map
-    (TopCat.ofHom (hopfFiberCircleHomeomorph v : C(AddCircle (1 : ℝ), _)))).hom
+    (TopCat.ofHom (hopfFiberCircleHomeomorph v).toContinuousMap)).hom
       (AddCircle.fundamentalClass 1)
 
 theorem hopfFiberClass_def (v : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1) :
     hopfFiberClass v =
       (((singularHomologyFunctor (ModuleCat.{0} ℤ) 1).obj (ModuleCat.of ℤ ℤ)).map
-        (TopCat.ofHom (hopfFiberCircleHomeomorph v : C(AddCircle (1 : ℝ), _)))).hom
+        (TopCat.ofHom (hopfFiberCircleHomeomorph v).toContinuousMap)).hom
           (AddCircle.fundamentalClass 1) :=
   (rfl)
 
@@ -170,12 +170,12 @@ theorem hopfShriek_eq_or_eq_neg_hopfFiberClass
   -- the circuit class.
   have hα := (hμ.hopfShriek k hb).map_homeomorph e.symm
   obtain ⟨c, hc, -⟩ := (AddCircle.isFundamentalClass_fundamentalClass 1).existsUnique_eq_smul
-    (finrank_self ℝ) ((H.map (TopCat.ofHom (e.symm : C(_, AddCircle (1 : ℝ))))).hom x)
+    (finrank_self ℝ) ((H.map (TopCat.ofHom e.symm.toContinuousMap)).hom x)
   rw [hc, (AddCircle.isFundamentalClass_fundamentalClass 1).isFundamentalClass_smul_iff
     (finrank_self ℝ), Int.isUnit_iff] at hα
   -- Pushing forward along `e` recovers the shriek of `μ`.
-  have he : x = (H.map (TopCat.ofHom (e : C(AddCircle (1 : ℝ), _)))).hom
-      ((H.map (TopCat.ofHom (e.symm : C(_, AddCircle (1 : ℝ))))).hom x) :=
+  have he : x = (H.map (TopCat.ofHom e.toContinuousMap)).hom
+      ((H.map (TopCat.ofHom e.symm.toContinuousMap)).hom x) :=
     (congrArg (fun φ ↦ φ.hom x)
       (H.mapIso (TopCat.isoOfHomeo (X := _root_.TopCat.of (AddCircle (1 : ℝ))) e)).inv_hom_id).symm
   rw [he, hc]

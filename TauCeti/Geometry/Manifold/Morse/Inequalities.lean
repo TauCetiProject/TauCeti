@@ -1004,7 +1004,8 @@ private theorem exists_morseInequalities_univ (hf : IsMorse I f) :
         (TopCat.of M) ≅ (sublevelPair f hab).singularHomology V n)) ∧
       (∀ i, bandCount I f a b i = (criticalCount I f i).toNat) ∧ ∀ x, f x ∈ Ioc a b := by
   obtain ⟨a, b, hab, hcompact, ha, hb, hf'⟩ :=
-    exists_isRegularValue_forall_mem_Ioc (I := I) hf.contMDiff.continuous
+    exists_isRegularValue_forall_mem_Ioo (I := I) hf.contMDiff.continuous
+  replace hf' (x : M) : f x ∈ Ioc a b := Ioo_subset_Ioc_self (hf' x)
   refine ⟨a, b, hab, hf.morseInequalities V hab hcompact ha hb,
     fun n ↦ ⟨singularHomologyIsoSublevelPair hab (fun x ↦ (hf' x).1)
       (fun x ↦ (hf' x).2) V n⟩, ncard_eq_toNat_criticalCount hf', hf'⟩

@@ -341,6 +341,24 @@ theorem exactCompactlySupportedForms_le_compactlySupportedClosedForms (k : ℕ) 
       have h := (compactlySupportedForms.mextDerivₗ I M k ⟨ψ, hψ⟩).property
       rwa [compactlySupportedForms.coe_mextDerivₗ] at h
 
+/-- A compactly supported exact smooth real one-form is the differential of a smooth real function
+with compact support. This is the compactly supported counterpart of
+`TauCeti.exists_contMDiff_mextDeriv_eq_of_mem_exactForms`. -/
+theorem exists_contMDiff_hasCompactSupport_mextDeriv_eq_of_mem_exactCompactlySupportedForms
+    {φ : SmoothForm I M ℝ 1} (hφ : φ ∈ exactCompactlySupportedForms I M 1) :
+    ∃ f : M → ℝ, ContMDiff I 𝓘(ℝ, ℝ) ∞ f ∧ HasCompactSupport f ∧
+      mextDeriv (RoughForm.ofFunction I f) = (φ : RoughForm I M ℝ 1) := by
+  rw [exactCompactlySupportedForms_succ, Submodule.mem_map] at hφ
+  obtain ⟨ψ, hψc, hψ⟩ := hφ
+  have hs := ψ.isSmoothForm
+  rw [RoughForm.eq_ofFunction (ψ : RoughForm I M ℝ 0), isSmoothForm_ofFunction_iff] at hs
+  refine ⟨fun x ↦ (ψ : RoughForm I M ℝ 0) x 0, hs,
+    hasCompactSupport_of_compactlySupportedForms ⟨ψ, hψc⟩ fun x hx ↦ ?_, ?_⟩
+  · dsimp only at hx
+    rw [hx, FunLike.coe_zero, Pi.zero_apply]
+  · rw [← RoughForm.eq_ofFunction]
+    simpa only [mextDerivₗ_apply] using congrArg Subtype.val hψ
+
 namespace compactlySupportedDeRhamCohomology
 
 /-- The compactly supported cohomology class of a compactly supported closed form. -/
@@ -755,8 +773,8 @@ def map (f : M → M') (hf : ContMDiff I I' ∞ f) (hp : IsProperMap f) :
       simp only [Category.assoc, compactlySupportedDeRhamComplex_d, Iso.inv_hom_id_assoc,
         Iso.inv_hom_id, Category.comp_id, compactlySupportedDeRhamComplex_d_assoc]
       ext φ : 2
-      simpa using compactlySupportedForms.mextDerivₗ_mpullback f hf hp k
-        ((compactlySupportedDeRhamComplexXIso I' k).hom φ)
+      simpa using (compactlySupportedForms.mextDerivₗ_mpullback f hf hp k
+        ((compactlySupportedDeRhamComplexXIso I' k).hom φ)).symm
 
 /-- Under the canonical identifications of the objects, the induced cochain map is pullback of
 compactly supported forms. -/

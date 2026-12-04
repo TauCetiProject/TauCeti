@@ -29,16 +29,20 @@ Let `Ω ⊆ ℝⁿ` be open, let `a` be uniformly elliptic and Lipschitz, let `b
 
 `-∂ᵢ(aⁱʲ ∂ⱼu) + ⟨b, ∇u⟩ + c u = f` in `Ω`.
 
-This file proves that `u` is `H²` up to every part of `∂Ω` that is a `C²` graph and on which `u`
-vanishes (`TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_restrictL_of_contDiff_graph`), and
-hence that the weak solution `u ∈ H¹₀(Ω)` of the Dirichlet problem on a bounded open set with `C²`
-boundary lies in `H²(Ω)` (`TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_of_contDiff_graph`).
-A `C²` boundary is described as in Evans, Appendix C.1: near each boundary point, in rigid
-coordinates `e : ℝⁿ ≃ ℝ × E` centred there, `Ω` is the region above the graph of a `C²` function
-`γ : E → ℝ` with `γ 0 = 0`, inside a normal cylinder. The regularity comes with the global
-estimate `‖u‖_{H²(Ω)} ≤ C (‖u‖_{L²(Ω)} + ‖f‖_{L²(Ω)})`
-(`TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_and_norm_le_norm_value_of_contDiff_graph`),
-with `C` depending only on `Ω` and the coefficients.
+This file proves that `u` is `H²` up to every part of `∂Ω` that is a `C^{1,1}` graph and on which
+`u` vanishes
+(`TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_restrictL_of_locallyLipschitz_fderiv_graph`),
+and hence that the weak solution `u ∈ H¹₀(Ω)` of the Dirichlet problem on a bounded open set with
+`C^{1,1}` boundary lies in `H²(Ω)`
+(`TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_of_locallyLipschitz_fderiv_graph`). A
+`C^{1,1}` boundary is described as in Evans, Appendix C.1, with a weaker height: near each
+boundary point, in rigid coordinates `e : ℝⁿ ≃ ℝ × E` centred there, `Ω` is the region above the
+graph of a differentiable function `γ : E → ℝ` with locally Lipschitz derivative and `γ 0 = 0`,
+inside a normal cylinder. Every `C²` boundary is of this kind. The regularity comes with the global
+estimate `‖u‖_{H²(Ω)} ≤ C (‖u‖_{L²(Ω)} + ‖f‖_{L²(Ω)})`, in the namespace `TauCeti.PDE`
+`UniformlyEllipticOn.exists_lowerOrder_eq_and_norm_le_norm_value_of_locallyLipschitz_fderiv_graph`,
+with `C` depending only on `Ω` and the coefficients. Evans and Gilbarg–Trudinger assume a `C²`
+boundary; Grisvard proves the `C^{1,1}` case for the Dirichlet problem.
 
 Each derivative of the data buys one more derivative of the solution when the boundary allows
 it. Let `m ≥ 0`. If the boundary portion is the graph of a `C^{m+2}` function, the entries of `a`
@@ -57,24 +61,29 @@ above.
 
 ## The argument
 
-The classical proof (Evans, §6.3.2, Theorem 4) flattens the boundary.
+The classical proof (Evans, §6.3.2, Theorem 4) flattens the boundary. Only first derivatives of
+the flattening enter the weak form of the equation, and only Lipschitz bounds on its second
+derivatives enter the rest of the argument, which is why a `C^{1,1}` boundary suffices.
 
 * **Flattening.** The shear `Ψ(t, y) = (t - γ y, y)` and its inverse `Φ`, conjugated by `e`, are
-  changes of variables of order two with Jacobian one
-  (`TauCeti.exists_isChangeOfVariables_of_contDiff`), and `Φ` maps the half-space
+  changes of variables of order one with Jacobian one
+  (`TauCeti.exists_isChangeOfVariables_of_contDiff`), `Φ` maps the half-space
   `{0 < (e x).fst}` near the boundary point onto `Ω` near it, fixing the boundary point
-  (`TauCeti.exists_isChangeOfVariables_halfSpace_of_contDiff_graph`).
+  (`TauCeti.exists_isChangeOfVariables_halfSpace_of_contDiff_graph`), and the derivative of `Ψ` is
+  locally Lipschitz (`TauCeti.locallyLipschitz_fderiv_graphFlattening_conj`).
 * **The transformed equation.** The function `u ∘ Φ` is a weak solution of an equation of the same
   form on the flat side (`TauCeti.PDE.energyFormH1_compL_eq_setIntegral`), whose principal
   coefficient is again uniformly elliptic (`TauCeti.PDE.UniformlyEllipticOn.pullbackPrincipal`) and
-  Lipschitz (`TauCeti.PDE.holderOnWith_matrixBilinearForm_pullbackPrincipal`), since `DΦ`
-  is `C¹` and so Lipschitz on compact convex sets, and whose lower-order terms and right-hand side
-  stay bounded and square integrable. Zero boundary values are carried along by cutting off
+  Lipschitz (`TauCeti.PDE.exists_uniformlyEllipticOn_and_lipschitzOnWith_pullbackPrincipal`), since
+  `Φ` and `DΨ ∘ Φ` are Lipschitz on compact convex sets, and whose lower-order terms and right-hand
+  side stay bounded and square integrable. Zero boundary values are carried along by cutting off
   near the image of the support and pulling back.
 * **The flat case.** Near the flat boundary, `u ∘ Φ` is `H²`
   (`TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_restrictL_of_halfSpace`), and
-  precomposing with `Ψ`, a change of variables of order two (`TauCeti.Wkp.compL`), carries this
-  back to `u` near the boundary point (`TauCeti.Wkp.exists_value_eq_value_restrictL_of_w1pCompL`).
+  precomposing with `Ψ`, whose derivative is Lipschitz on compact sets
+  (`TauCeti.Wkp.compOfLipschitzFDerivL`), carries this back to `u` near the boundary point. For a
+  `C^{m+2}` boundary the same step is precomposition with a change of variables of order `m + 2`
+  (`TauCeti.Wkp.compL`).
 * **Gluing.** On a bounded domain finitely many such neighbourhoods, together with balls inside
   `Ω` where interior regularity applies
   (`TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_restrictL_of_locallyLipschitzOn`), cover
@@ -111,14 +120,15 @@ The classical proof (Evans, §6.3.2, Theorem 4) flattens the boundary.
 
 ## Main declarations
 
-* `TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_restrictL_of_contDiff_graph`: local `H²`
-  regularity near a `C²` boundary portion on which the solution vanishes.
-* `TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_of_contDiff_graph`: `H²` regularity of
-  the Dirichlet problem on a bounded open set with `C²` boundary.
-* `TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_and_norm_le_of_contDiff_graph`: the
-  global `H²` estimate in terms of `‖u‖_{H¹}` and `‖f‖_{L²}`.
-* `TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_and_norm_le_norm_value_of_contDiff_graph`:
-  the global `H²` estimate in terms of `‖u‖_{L²}` and `‖f‖_{L²}` (Evans, §6.3.2, Theorem 4).
+* `TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_restrictL_of_locallyLipschitz_fderiv_graph`:
+  local `H²` regularity near a `C^{1,1}` boundary portion on which the solution vanishes.
+* `TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_of_locallyLipschitz_fderiv_graph`: `H²`
+  regularity of the Dirichlet problem on a bounded open set with `C^{1,1}` boundary.
+* The global `H²` estimate in terms of `‖u‖_{H¹}` and `‖f‖_{L²}`, in the namespace `TauCeti.PDE`:
+  `UniformlyEllipticOn.exists_lowerOrder_eq_and_norm_le_of_locallyLipschitz_fderiv_graph`.
+* The global `H²` estimate in terms of `‖u‖_{L²}` and `‖f‖_{L²}` (Evans, §6.3.2, Theorem 4, for a
+  `C²` boundary), in the namespace `TauCeti.PDE`:
+  `UniformlyEllipticOn.exists_lowerOrder_eq_and_norm_le_norm_value_of_locallyLipschitz_fderiv_graph`
 * `TauCeti.PDE.UniformlyEllipticOn.exists_value_eq_value_restrictL_of_contDiff_graph`: local
   `H^{m+2}` regularity near a `C^{m+2}` boundary portion on which the solution vanishes.
 * `TauCeti.PDE.UniformlyEllipticOn.exists_value_eq_value_of_contDiff_graph`: `H^{m+2}` regularity
@@ -133,6 +143,8 @@ The classical proof (Evans, §6.3.2, Theorem 4) flattens the boundary.
   Appendix C.1.
 * D. Gilbarg, N. S. Trudinger, *Elliptic Partial Differential Equations of Second Order*,
   Theorem 8.12.
+* P. Grisvard, *Elliptic Problems in Nonsmooth Domains*, §2.2.2, Theorem 2.2.2.3 (`H²` regularity
+  of the Dirichlet problem on domains with `C^{1,1}` boundary).
 -/
 
 public section
@@ -156,18 +168,66 @@ variable [DecidableEq ι] {Omega W : Opens (EuclideanSpace ℝ ι)}
   {c : EuclideanSpace ℝ ι → ℝ} {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 omit [DecidableEq ι] in
+/-- **Pushing local regularity forward along a straightening chart.** Let `Φ` and `Ψ` be mutually
+inverse changes of variables of order one between open sets `U'` and `U`, with Jacobian
+determinants at least one in absolute value, such that precomposition with `Ψ` carries `W^{k,2}`
+into `W^{k,2}` on every open set lying in a compact subset of `U`. Let `closedBall y₀ r ⊆ U'`, let
+`O = U ∩ Ψ⁻¹ B(y₀, r)`, and let `Φ` map `Ω'` into `Ω ∩ O`, with `Ψ` mapping `Ω ∩ O` back into `Ω'`.
+If `u ∘ Φ` is `W^{k,2}` on `Ω' ∩ B(y₀, r / 2)`, then `u` is `W^{k,2}` on `Ω ∩ V` for the open
+neighbourhood `V = U ∩ Ψ⁻¹ B(y₀, r / 2)` of `Φ y₀`. -/
+private theorem exists_value_eq_value_restrictL_of_push {k : ℕ}
+    {U' U O Ω' : Opens (EuclideanSpace ℝ ι)} {Φ Ψ : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+    {L : ℝ} (hΦ : Wkp.IsChangeOfVariables 1 U' U Φ L 1)
+    (hΨ : Wkp.IsChangeOfVariables 1 U U' Ψ L 1)
+    (hpush : ∀ K : Set (EuclideanSpace ℝ ι), IsCompact K → K ⊆ U →
+      ∀ A B : Opens (EuclideanSpace ℝ ι), (A : Set (EuclideanSpace ℝ ι)) ⊆ K → MapsTo Ψ A B →
+      ∀ w : Wkp mu B 2 k, ∃ w' : Wkp mu A 2 k,
+        Wkp.value k w' =ᵐ[mu.restrict A] fun y => Wkp.value k w (Ψ y))
+    (hΨΦ : ∀ x, Ψ (Φ x) = x) (hΦΨ : ∀ y, Φ (Ψ y) = y) (hΨc : Continuous Ψ)
+    {y₀ : EuclideanSpace ℝ ι} (hy₀ : y₀ ∈ (U' : Set (EuclideanSpace ℝ ι))) {r : ℝ} (hr : 0 < r)
+    (hrB : closedBall y₀ r ⊆ (U' : Set (EuclideanSpace ℝ ι)))
+    (hO : (O : Set (EuclideanSpace ℝ ι)) = (U : Set (EuclideanSpace ℝ ι)) ∩ Ψ ⁻¹' ball y₀ r)
+    (hΦ' : Wkp.IsChangeOfVariables 1 Ω' (Omega ⊓ O) Φ L 1)
+    (hΨmaps : MapsTo Ψ (Omega ⊓ O : Opens (EuclideanSpace ℝ ι)) Ω') {u : W1p mu Omega 2}
+    {w'' : Wkp mu (Ω' ⊓ ⟨ball y₀ (r / 2), isOpen_ball⟩) 2 k}
+    (hw'' : Wkp.value k w'' = W1p.value (W1p.restrictL inf_le_left
+      (hΦ'.w1pCompL ENNReal.ofNat_ne_top (W1p.restrictL inf_le_left u)))) :
+    ∃ V : Opens (EuclideanSpace ℝ ι), Φ y₀ ∈ V ∧
+      ∃ w : Wkp mu (Omega ⊓ V) 2 k, Wkp.value k w = W1p.value (W1p.restrictL inf_le_left u) := by
+  let V : Opens (EuclideanSpace ℝ ι) := ⟨U ∩ Ψ ⁻¹' ball y₀ (r / 2),
+    hΨc.continuousOn.isOpen_inter_preimage U.isOpen isOpen_ball⟩
+  have hVO : Omega ⊓ V ≤ Omega ⊓ O := fun y hy => ⟨hy.1, hO.symm.subset
+    ⟨hy.2.1, mem_preimage.2 (ball_subset_ball (half_le_self hr.le) hy.2.2)⟩⟩
+  have hΨV := hΨ.mono_set (U₁ := Omega ⊓ V) (V₁ := Ω' ⊓ ⟨ball y₀ (r / 2), isOpen_ball⟩)
+    (fun y hy => (hO.subset (hVO hy).2).1) fun y hy => ⟨hΨmaps (hVO hy), hy.2.2⟩
+  -- `Ω ∩ V` lies in the compact set `Φ (closedBall y₀ r) ⊆ U`, on which `Ψ` pushes `w''` forward.
+  obtain ⟨w', hw'⟩ := hpush _ ((isCompact_closedBall y₀ r).image_of_continuousOn
+      (hΦ.contDiffOn.continuousOn.mono hrB)) (image_subset_iff.2 fun x hx => hΦ.mapsTo (hrB hx))
+    (Omega ⊓ V) _ (fun y hy => ⟨Ψ y,
+      ball_subset_closedBall (ball_subset_ball (half_le_self hr.le) hy.2.2), hΦΨ y⟩) hΨV.mapsTo w''
+  exact ⟨V, ⟨hΦ.mapsTo hy₀, by rw [mem_preimage, hΨΦ]; exact mem_ball_self (half_pos hr)⟩, w',
+    Wkp.value_eq_value_restrictL_of_w1pCompL ENNReal.ofNat_ne_top inf_le_left hΦ' hΨV
+      (fun y _ => hΦΨ y) hw'' hw'⟩
+
+omit [DecidableEq ι] in
 /-- **Transferring local regularity across a straightened boundary portion.** Let `Φ` and `Ψ` be
-mutually inverse continuous maps which are changes of variables of order `k ≥ 1` between open sets
+mutually inverse continuous maps which are changes of variables of order one between open sets
 `U'` and `U`, with Jacobian determinants at least one in absolute value, such that `Φ` maps the
-part of `U'` in the half-space `H = {c₀ < ⟪x, ν⟫}` onto `Ω ∩ U`. Let `y₀ ∈ U'` lie in the closure
-of `H`, with `Φ y₀ ∈ W`, and let `u ∈ H¹(Ω)` vanish on `∂Ω ∩ W`. Suppose that for every small
-ball `B = B(y₀, r)` and open `Ω' ⊆ B` with `Ω' ∩ B = H ∩ B` nonempty, the function `u ∘ Φ`, which
-vanishes on `∂Ω' ∩ B`, is `W^{k,2}` on `Ω' ∩ V''` for every open `V''` with compact closure in
-`B`. Then `u` is `W^{k,2}` on `Ω ∩ V` for an open neighbourhood `V` of `Φ y₀`. -/
+part of `U'` in the half-space `H = {c₀ < ⟪x, ν⟫}` onto `Ω ∩ U`, and such that precomposition
+with `Ψ` carries `W^{k,2}` into `W^{k,2}` on every open set lying in a compact subset of `U`. Let
+`y₀ ∈ U'` lie in the closure of `H`, with `Φ y₀ ∈ W`, and let `u ∈ H¹(Ω)` vanish on `∂Ω ∩ W`.
+Suppose that for every small ball `B = B(y₀, r)` and open `Ω' ⊆ B` with `Ω' ∩ B = H ∩ B`
+nonempty, the function `u ∘ Φ`, which vanishes on `∂Ω' ∩ B`, is `W^{k,2}` on `Ω' ∩ V''` for every
+open `V''` with compact closure in `B`. Then `u` is `W^{k,2}` on `Ω ∩ V` for an open neighbourhood
+`V` of `Φ y₀`. -/
 private theorem exists_value_eq_value_restrictL_of_isChangeOfVariables_of_flat {k : ℕ}
-    (hk : 1 ≤ k) {U' U : Opens (EuclideanSpace ℝ ι)}
+    {U' U : Opens (EuclideanSpace ℝ ι)}
     {Φ Ψ : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {L : ℝ}
-    (hΦ : Wkp.IsChangeOfVariables k U' U Φ L 1) (hΨ : Wkp.IsChangeOfVariables k U U' Ψ L 1)
+    (hΦ : Wkp.IsChangeOfVariables 1 U' U Φ L 1) (hΨ : Wkp.IsChangeOfVariables 1 U U' Ψ L 1)
+    (hpush : ∀ K : Set (EuclideanSpace ℝ ι), IsCompact K → K ⊆ U →
+      ∀ A B : Opens (EuclideanSpace ℝ ι), (A : Set (EuclideanSpace ℝ ι)) ⊆ K → MapsTo Ψ A B →
+      ∀ w : Wkp mu B 2 k, ∃ w' : Wkp mu A 2 k,
+        Wkp.value k w' =ᵐ[mu.restrict A] fun y => Wkp.value k w (Ψ y))
     (hΨΦ : ∀ x, Ψ (Φ x) = x) (hΦΨ : ∀ y, Φ (Ψ y) = y) (hΦc : Continuous Φ) (hΨc : Continuous Ψ)
     {ν : EuclideanSpace ℝ ι} (hν : ν ≠ 0) {c₀ : ℝ}
     (himage : Φ '' ({x | c₀ < ⟪x, ν⟫_ℝ} ∩ U') = (Omega : Set (EuclideanSpace ℝ ι)) ∩ U)
@@ -206,7 +266,7 @@ private theorem exists_value_eq_value_restrictL_of_isChangeOfVariables_of_flat {
   let Ω' : Opens (EuclideanSpace ℝ ι) := H ⊓ B''
   have hBU' : (B'' : Set (EuclideanSpace ℝ ι)) ⊆ U' :=
     ball_subset_closedBall.trans (hrB.trans inter_subset_left)
-  obtain ⟨O, hO, hΦB, hΦk, hΨk, -⟩ := exists_isChangeOfVariables_inf_of_image_eq (H := H) hΦ hΨ
+  obtain ⟨O, hO, hΦB, hΦ', hΨk, -⟩ := exists_isChangeOfVariables_inf_of_image_eq (H := H) hΦ hΨ
     (fun x _ => hΨΦ x) (fun y _ => hΦΨ y) himage hBU'
   replace hO : (O : Set (EuclideanSpace ℝ ι)) = (U : Set (EuclideanSpace ℝ ι)) ∩ Ψ ⁻¹' ball y₀ r :=
     hO
@@ -214,10 +274,8 @@ private theorem exists_value_eq_value_restrictL_of_isChangeOfVariables_of_flat {
   have hOW : (O : Set (EuclideanSpace ℝ ι)) ⊆ W := fun y hy => by
     have h := (hrB (ball_subset_closedBall (hO.subset hy).2)).2
     rwa [mem_preimage, hΦΨ] at h
-  have hΦmaps : MapsTo Φ Ω' D := hΦk.mapsTo
+  have hΦmaps : MapsTo Φ Ω' D := hΦ'.mapsTo
   have hΨmaps : MapsTo Ψ D Ω' := hΨk.mapsTo
-  have hDU : D ≤ U := fun y hy => (hO.subset hy.2).1
-  have hΦ' := hΦk.mono hk
   -- `u ∘ Φ` vanishes on `∂Ω' ∩ B(y₀, r)`.
   have hu0' := hΦ'.exists_w1p0_value_ae_eq_mul_value_w1pCompL ENNReal.ofNat_ne_top
     hΦc.continuousOn hΨc.continuousOn hΨmaps (fun x _ => hΨΦ x) hΦB.mapsTo
@@ -228,31 +286,25 @@ private theorem exists_value_eq_value_restrictL_of_isChangeOfVariables_of_flat {
   obtain ⟨w'', hw''⟩ := hflat H (fun _ => Iff.rfl) r hrB Ω' D (fun _ hx => hx.2)
     (by rw [Opens.coe_inf, inter_assoc]; exact congrArg _ (inter_self _))
     ⟨z, ⟨hzH, mem_ball_comm.1 hz⟩, mem_ball_comm.1 hz⟩ inf_le_left hΦ'
-    (hΨk.mono hk) (fun x hx => ⟨(hΦmaps hx).1, hOW (hΦmaps hx).2⟩) hu0' V''
+    hΨk (fun x hx => ⟨(hΦmaps hx).1, hOW (hΦmaps hx).2⟩) hu0' V''
     ((isCompact_closedBall y₀ (r / 2)).of_isClosed_subset isClosed_closure
       closure_ball_subset_closedBall)
     (closure_ball_subset_closedBall.trans (closedBall_subset_ball (half_lt_self hr)))
-  -- Push forward to `Ω ∩ V` with `V = U ∩ Ψ⁻¹(B(y₀, r / 2))`.
-  let V : Opens (EuclideanSpace ℝ ι) := ⟨U ∩ Ψ ⁻¹' ball y₀ (r / 2),
-    hΨc.continuousOn.isOpen_inter_preimage U.isOpen isOpen_ball⟩
-  have hVD : Omega ⊓ V ≤ D := fun y hy => by
-    simp only [D, V, Opens.mem_inf, Opens.mem_mk, mem_inter_iff, mem_preimage] at hy ⊢
-    exact ⟨hy.1, hO.symm.subset
-      ⟨hy.2.1, mem_preimage.2 (ball_subset_ball (half_le_self hr.le) hy.2.2)⟩⟩
-  exact ⟨V, ⟨hΦ.mapsTo hy₀, by rw [mem_preimage, hΨΦ]; exact mem_ball_self (half_pos hr)⟩,
-    Wkp.exists_value_eq_value_restrictL_of_w1pCompL ENNReal.ofNat_ne_top inf_le_left hΦ'
-      (hΨ.mono_set (hVD.trans hDU) fun y hy => ⟨hΨmaps (hVD hy), hy.2.2⟩) (fun y _ => hΦΨ y)
-      hw''⟩
+  -- Push forward to a neighbourhood of `Φ y₀`.
+  exact exists_value_eq_value_restrictL_of_push hΦ hΨ hpush hΨΦ hΦΨ hΨc hy₀ hr
+    (hrB.trans inter_subset_left) hO hΦ' hΨmaps hw''
 
 /-- **Local `H²` regularity near a straightened boundary portion.** Let `Φ` and `Ψ` be mutually
-inverse changes of variables of order two between open sets `U'` and `U`, with Jacobian
-determinants at least one in absolute value, such that `Φ` maps the part of `U'` in the half-space
-`H = {c₀ < ⟪x, ν⟫}` onto `Ω ∩ U`. Let `y₀ ∈ U'` lie in the closure of `H`, with `Φ y₀ ∈ W`. Under
-the hypotheses of `UniformlyEllipticOn.exists_lowerOrder_eq_restrictL_of_contDiff_graph`, `u` is
+inverse changes of variables of order one between open sets `U'` and `U`, with Jacobian
+determinants at least one in absolute value, such that the derivative of `Ψ` is locally Lipschitz
+on `U` and `Φ` maps the part of `U'` in the half-space `H = {c₀ < ⟪x, ν⟫}` onto `Ω ∩ U`. Let
+`y₀ ∈ U'` lie in the closure of `H`, with `Φ y₀ ∈ W`. Under the hypotheses of
+`UniformlyEllipticOn.exists_lowerOrder_eq_restrictL_of_locallyLipschitz_fderiv_graph`, `u` is
 `H²` on `Ω ∩ V` for an open neighbourhood `V` of `Φ y₀`. -/
 private theorem exists_lowerOrder_eq_restrictL_of_isChangeOfVariables
     {U' U : Opens (EuclideanSpace ℝ ι)} {Φ Ψ : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {L : ℝ}
-    (hΦ : Wkp.IsChangeOfVariables 2 U' U Φ L 1) (hΨ : Wkp.IsChangeOfVariables 2 U U' Ψ L 1)
+    (hΦ : Wkp.IsChangeOfVariables 1 U' U Φ L 1) (hΨ : Wkp.IsChangeOfVariables 1 U U' Ψ L 1)
+    (hΨM : LocallyLipschitzOn U (fderiv ℝ Ψ))
     (hΨΦ : ∀ x, Ψ (Φ x) = x) (hΦΨ : ∀ y, Φ (Ψ y) = y) (hΦc : Continuous Φ) (hΨc : Continuous Ψ)
     {ν : EuclideanSpace ℝ ι} (hν : ν ≠ 0) {c₀ : ℝ}
     (himage : Φ '' ({x | c₀ < ⟪x, ν⟫_ℝ} ∩ U') = (Omega : Set (EuclideanSpace ℝ ι)) ∩ U)
@@ -270,15 +322,25 @@ private theorem exists_lowerOrder_eq_restrictL_of_isChangeOfVariables
         W1p.value (v : W1p mu Omega 2) =ᵐ[mu.restrict Omega] fun x => ψ x * W1p.value u x) :
     ∃ V : Opens (EuclideanSpace ℝ ι), Φ y₀ ∈ V ∧
       ∃ w : Wkp mu (Omega ⊓ V) 2 2, Wkp.lowerOrder 1 w = W1p.restrictL inf_le_left u := by
+  -- Precomposition with `Ψ`, whose derivative is Lipschitz on compact subsets of `U`, preserves
+  -- `W^{2,2}` there.
+  have hpush (K : Set (EuclideanSpace ℝ ι)) (hK : IsCompact K) (hKU : K ⊆ U)
+      (A B : Opens (EuclideanSpace ℝ ι)) (hAK : (A : Set (EuclideanSpace ℝ ι)) ⊆ K)
+      (hmaps : MapsTo Ψ A B) (w : Wkp mu B 2 2) : ∃ w' : Wkp mu A 2 2,
+        Wkp.value 2 w' =ᵐ[mu.restrict A] fun y => Wkp.value 2 w (Ψ y) := by
+    obtain ⟨M, hM⟩ := (hΨM.mono hKU).exists_lipschitzOnWith_of_compact hK
+    have hΨA := hΨ.mono_set (fun y hy => hKU (hAK hy)) hmaps
+    exact ⟨Wkp.compOfLipschitzFDerivL hΨA (hM.mono hAK) ENNReal.ofNat_ne_top w,
+      Wkp.value_compOfLipschitzFDerivL_ae hΨA (hM.mono hAK) ENNReal.ofNat_ne_top w⟩
   obtain ⟨V, hV, w, hw⟩ := exists_value_eq_value_restrictL_of_isChangeOfVariables_of_flat
-    one_le_two hΦ hΨ hΨΦ hΦΨ hΦc hΨc hν himage hy₀ hy₀H hy₀W hu0
+    hΦ hΨ hpush hΨΦ hΦΨ hΦc hΨc hν himage hy₀ hy₀H hy₀W hu0
     fun H hH r hrB Ω' D _ hΩU hne hD hΦ' hΨ' hΦmaps hu0' V'' hV hVU => by
       -- On the flat side, `u ∘ Φ` solves an equation of the same form, with uniformly elliptic
       -- and Lipschitz principal coefficient.
       obtain ⟨hb', hc', f', hu₁⟩ := exists_forall_energyFormH1_compL_restrictL_eq (mu := mu) hD
         hΦ' hΨ' (fun x _ => hΨΦ x) (fun y _ => hΦΨ y) hb hc hu
       obtain ⟨lam', Lam', K', hellip, hK'⟩ :=
-        exists_uniformlyEllipticOn_and_lipschitzOnWith_pullbackPrincipal (hΦ.mono one_le_two) hΨ
+        exists_uniformlyEllipticOn_and_lipschitzOnWith_pullbackPrincipal hΦ hΨ hΨM
           (fun x _ => hΨΦ x) (fun y _ => hΦΨ y) (isCompact_closedBall y₀ r)
           (convex_closedBall y₀ r) (hrB.trans inter_subset_left)
           (fun x (hx : x ∈ (Ω' : Set (EuclideanSpace ℝ ι)) ∩ ball y₀ r) =>
@@ -290,9 +352,10 @@ private theorem exists_lowerOrder_eq_restrictL_of_isChangeOfVariables
       exact ⟨w'', by rw [← Wkp.value_lowerOrder_one, hw'']⟩
   exact ⟨V, hV, w, W1p.ext_value (by rw [Wkp.value_lowerOrder_one, hw])⟩
 
-/-- **Local `H²` regularity near a `C²` boundary portion.** Let `Ω` be open, and suppose that in
-rigid coordinates `e` centred at `x₀ = e⁻¹ 0`, inside the normal cylinder of half-height `h₀` and
-radius `r₀`, `Ω` is the region above the graph of a `C²` function `γ` with `γ 0 = 0`. Let `W` be
+/-- **Local `H²` regularity near a `C^{1,1}` boundary portion.** Let `Ω` be open, and suppose that
+in rigid coordinates `e` centred at `x₀ = e⁻¹ 0`, inside the normal cylinder of half-height `h₀` and
+radius `r₀`, `Ω` is the region above the graph of a differentiable function `γ` with locally
+Lipschitz derivative and `γ 0 = 0`; a `C²` function is an instance. Let `W` be
 an open neighbourhood of `x₀`, let `a` be uniformly elliptic on `Ω ∩ W`, with `x ↦ a(x)` Lipschitz
 on `Ω ∩ W` in the operator norm of its bilinear forms, let `b, c ∈ L∞(Ω)`, and let `u ∈ H¹(Ω)` be
 a weak solution of
@@ -302,9 +365,9 @@ a weak solution of
 such that `ψ u ∈ H¹₀(Ω)` for every smooth `ψ` compactly supported in `W`: `u` vanishes on
 `∂Ω ∩ W`. Then there is an open neighbourhood `V` of `x₀` such that the restriction of `u` to
 `Ω ∩ V` is the first-order part of an element of `W^{2,2}(Ω ∩ V)`. -/
-theorem UniformlyEllipticOn.exists_lowerOrder_eq_restrictL_of_contDiff_graph
+theorem UniformlyEllipticOn.exists_lowerOrder_eq_restrictL_of_locallyLipschitz_fderiv_graph
     {e : EuclideanSpace ℝ ι ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)} {γ : E → ℝ} {h₀ r₀ : ℝ} (hh₀ : 0 < h₀)
-    (hr₀ : 0 < r₀) (hγ0 : γ 0 = 0) (hγ : ContDiff ℝ 2 γ)
+    (hr₀ : 0 < r₀) (hγ0 : γ 0 = 0) (hγ : Differentiable ℝ γ) (hDγ : LocallyLipschitz (fderiv ℝ γ))
     (hgraph : ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ Omega ↔ γ z.snd < z.fst))
     (hW : e.symm 0 ∈ W)
     (ha : UniformlyEllipticOn ((Omega : Set (EuclideanSpace ℝ ι)) ∩ W) a lam Lam)
@@ -319,10 +382,13 @@ theorem UniformlyEllipticOn.exists_lowerOrder_eq_restrictL_of_contDiff_graph
         W1p.value (v : W1p mu Omega 2) =ᵐ[mu.restrict Omega] fun x => ψ x * W1p.value u x) :
     ∃ V : Opens (EuclideanSpace ℝ ι), e.symm 0 ∈ V ∧
       ∃ w : Wkp mu (Omega ⊓ V) 2 2, Wkp.lowerOrder 1 w = W1p.restrictL inf_le_left u := by
-  -- Flatten the boundary: `Φ` maps the flat side `U'` into `U`, inverse to `Ψ`, and fixes `x₀`.
+  -- Flatten the boundary: `Φ` maps the flat side `U'` into `U`, inverse to `Ψ`, and fixes `x₀`;
+  -- `Φ` and `Ψ` are `C¹`, and the derivative of `Ψ` is locally Lipschitz.
+  have hγ1 : ContDiff ℝ 1 γ := contDiff_one_iff_fderiv.2 ⟨hγ, hDγ.continuous⟩
   obtain ⟨U', U, L, ν, c₀, hΦ, hΨ, hν, himage, hx₀U', hx₀H, hΦx₀⟩ :=
-    exists_isChangeOfVariables_halfSpace_of_contDiff_graph one_le_two hh₀ hr₀ hγ0 hγ hgraph
+    exists_isChangeOfVariables_halfSpace_of_contDiff_graph le_rfl hh₀ hr₀ hγ0 hγ1 hgraph
   have h := exists_lowerOrder_eq_restrictL_of_isChangeOfVariables hΦ hΨ
+    (locallyLipschitz_fderiv_graphFlattening_conj hγ hDγ).locallyLipschitzOn
     (fun x => by simp [-graphFlattening_apply, -graphFlattening_symm_apply])
     (fun y => by simp [-graphFlattening_apply, -graphFlattening_symm_apply])
     (e.symm.continuous.comp ((graphFlattening γ hγ.continuous).symm.continuous.comp e.continuous))
@@ -330,20 +396,22 @@ theorem UniformlyEllipticOn.exists_lowerOrder_eq_restrictL_of_contDiff_graph
     himage hx₀U' hx₀H (by rwa [hΦx₀]) ha hK hb hc hu hu0
   rwa [hΦx₀] at h
 
-/-- **`H²` regularity up to a `C²` boundary.** Let `Ω` be a bounded open set with `C²` boundary:
-at every boundary point `x`, in rigid coordinates `e` with `e x = 0`, inside a normal cylinder,
-`Ω` is the region above the graph of a `C²` function `γ` with `γ 0 = 0`. Let `a` be uniformly
+/-- **`H²` regularity up to a `C^{1,1}` boundary.** Let `Ω` be a bounded open set with `C^{1,1}`
+boundary: at every boundary point `x`, in rigid coordinates `e` with `e x = 0`, inside a normal
+cylinder, `Ω` is the region above the graph of a differentiable function `γ` with locally Lipschitz
+derivative and `γ 0 = 0`; a `C²` boundary is an instance. Let `a` be uniformly
 elliptic on `Ω` and Lipschitz on `Ω` in the operator norm of its bilinear forms, let
 `b, c ∈ L∞(Ω)`, and let `u ∈ H¹₀(Ω)` be a weak solution of the Dirichlet problem
 
 `-∂ᵢ(aⁱʲ ∂ⱼu) + ⟨b, ∇u⟩ + c u = f` in `Ω`, `u = 0` on `∂Ω`, with `f ∈ L²(Ω)`.
 
 Then `u ∈ H²(Ω)`: it is the first-order part of an element of `W^{2,2}(Ω)`. -/
-theorem UniformlyEllipticOn.exists_lowerOrder_eq_of_contDiff_graph
+theorem UniformlyEllipticOn.exists_lowerOrder_eq_of_locallyLipschitz_fderiv_graph
     (hΩ : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι)))
     (hbdry : ∀ x ∈ frontier (Omega : Set (EuclideanSpace ℝ ι)),
       ∃ (e : EuclideanSpace ℝ ι ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (γ : E → ℝ) (h₀ r₀ : ℝ),
-        e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ γ 0 = 0 ∧ ContDiff ℝ 2 γ ∧
+        e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ γ 0 = 0 ∧ Differentiable ℝ γ ∧
+          LocallyLipschitz (fderiv ℝ γ) ∧
           ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ Omega ↔ γ z.snd < z.fst))
     (ha : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
     (hK : LipschitzOnWith K (fun x => matrixBilinearForm (a x)) Omega)
@@ -367,12 +435,12 @@ theorem UniformlyEllipticOn.exists_lowerOrder_eq_of_contDiff_graph
           (fun _ _ => ⟨K, _, self_mem_nhdsWithin, hK⟩) hb hc hu
           ((isCompact_closedBall x ρ).of_isClosed_subset isClosed_closure hcl) (hcl.trans hρΩ)⟩
     · -- Boundary points, by flattening the boundary.
-      obtain ⟨e, γ, h₀, r₀, hex, hh₀, hr₀, hγ0, hγ, hgraph⟩ :=
+      obtain ⟨e, γ, h₀, r₀, hex, hh₀, hr₀, hγ0, hγ, hDγ, hgraph⟩ :=
         hbdry x ⟨hx, by rwa [Omega.isOpen.interior_eq]⟩
       have hx₀ : e.symm 0 = x := by rw [← hex, e.symm_apply_apply]
-      obtain ⟨V, hV, hw⟩ :=
-        (ha.mono_set inter_subset_left).exists_lowerOrder_eq_restrictL_of_contDiff_graph
-        (W := ⊤) hh₀ hr₀ hγ0 hγ hgraph trivial (hK.mono inter_subset_left) hb hc hu
+      obtain ⟨V, hV, hw⟩ := (ha.mono_set inter_subset_left)
+        |>.exists_lowerOrder_eq_restrictL_of_locallyLipschitz_fderiv_graph
+        (W := ⊤) hh₀ hr₀ hγ0 hγ hDγ hgraph trivial (hK.mono inter_subset_left) hb hc hu
         fun ψ hψ hψc _ => W1p.exists_w1p0_value_ae_eq_mul_of_mem_w1p0Submodule hψ hψc hu0
       exact ⟨V, hx₀ ▸ hV, hw⟩
   -- Finitely many such neighbourhoods cover the compact set `closure Ω`; glue.
@@ -417,20 +485,21 @@ variable {Omega : Opens (EuclideanSpace ℝ ι)} {a : EuclideanSpace ℝ ι → 
 
 variable [DecidableEq ι]
 
-/-- **The global `H²` estimate up to a `C²` boundary, in terms of the `H¹` norm.** Under the
-hypotheses of `UniformlyEllipticOn.exists_lowerOrder_eq_of_contDiff_graph`, there is a constant
-`C` such that every weak solution `u ∈ H¹₀(Ω)` of the Dirichlet problem for `L u = f` with
-`f ∈ L²(Ω)` is the first-order part of some `w ∈ W^{2,2}(Ω)` with
+/-- **The global `H²` estimate up to a `C^{1,1}` boundary, in terms of the `H¹` norm.** Under the
+hypotheses of `UniformlyEllipticOn.exists_lowerOrder_eq_of_locallyLipschitz_fderiv_graph`, there
+is a constant `C` such that every weak solution `u ∈ H¹₀(Ω)` of the Dirichlet problem for
+`L u = f` with `f ∈ L²(Ω)` is the first-order part of some `w ∈ W^{2,2}(Ω)` with
 
 `‖w‖_{W^{2,2}(Ω)} ≤ C (‖u‖_{H¹(Ω)} + ‖f‖_{L²(Ω)})`.
 
 The element `w` is unique (`TauCeti.Wkp.ext_lowerOrder`). The constant depends on `Ω` and on the
 coefficients, but not on `u` or `f`. -/
-theorem UniformlyEllipticOn.exists_lowerOrder_eq_and_norm_le_of_contDiff_graph
+theorem UniformlyEllipticOn.exists_lowerOrder_eq_and_norm_le_of_locallyLipschitz_fderiv_graph
     (hΩ : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι)))
     (hbdry : ∀ x ∈ frontier (Omega : Set (EuclideanSpace ℝ ι)),
       ∃ (e : EuclideanSpace ℝ ι ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (γ : E → ℝ) (h₀ r₀ : ℝ),
-        e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ γ 0 = 0 ∧ ContDiff ℝ 2 γ ∧
+        e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ γ 0 = 0 ∧ Differentiable ℝ γ ∧
+          LocallyLipschitz (fderiv ℝ γ) ∧
           ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ Omega ↔ γ z.snd < z.fst))
     (ha : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
     (hK : LipschitzOnWith K (fun x => matrixBilinearForm (a x)) Omega)
@@ -466,7 +535,7 @@ theorem UniformlyEllipticOn.exists_lowerOrder_eq_and_norm_le_of_contDiff_graph
   have hsurj : Function.Surjective π := by
     rintro ⟨⟨u, f⟩, hX⟩
     have hu0 := ((mem_dirichletGraph_iff hcoeff).1 hX).1
-    obtain ⟨w, hw⟩ := ha.exists_lowerOrder_eq_of_contDiff_graph hΩ hbdry hK hb hc hu0
+    obtain ⟨w, hw⟩ := ha.exists_lowerOrder_eq_of_locallyLipschitz_fderiv_graph hΩ hbdry hK hb hc hu0
       ((isWeakSolutionDirichlet_iff f ⟨u, hu0⟩).1 ((mk_mem_dirichletGraph_iff hcoeff _ f).1 hX))
     have hPwf : P (w, f) = (u, f) := (hP (w, f)).trans (Prod.ext hw rfl)
     have hmem : P (w, f) ∈ X := hPwf ▸ hX
@@ -486,10 +555,10 @@ theorem UniformlyEllipticOn.exists_lowerOrder_eq_and_norm_le_of_contDiff_graph
       gcongr
       exact max_le_add_of_nonneg (norm_nonneg _) (norm_nonneg _)
 
-/-- **The global `H²` estimate up to a `C²` boundary** (Evans, §6.3.2, Theorem 4). Let `Ω` be a
-bounded open set with `C²` boundary, described as in
-`UniformlyEllipticOn.exists_lowerOrder_eq_of_contDiff_graph`, let `a` be uniformly elliptic and
-Lipschitz on `Ω`, and let `b, c` be essentially bounded on `Ω`. There is a
+/-- **The global `H²` estimate up to a `C^{1,1}` boundary** (Evans, §6.3.2, Theorem 4, for a `C²`
+boundary). Let `Ω` be a bounded open set with `C^{1,1}` boundary, described as in
+`UniformlyEllipticOn.exists_lowerOrder_eq_of_locallyLipschitz_fderiv_graph`, let `a` be uniformly
+elliptic and Lipschitz on `Ω`, and let `b, c` be essentially bounded on `Ω`. There is a
 constant `C` such that every weak solution `u ∈ H¹₀(Ω)` of the Dirichlet problem
 
 `-∂ᵢ(aⁱʲ ∂ⱼu) + ⟨b, ∇u⟩ + c u = f` in `Ω`, `u = 0` on `∂Ω`, with `f ∈ L²(Ω)`,
@@ -501,11 +570,13 @@ is the first-order part of some `w ∈ W^{2,2}(Ω)` with
 The constant depends on `Ω` and on the coefficients, but not on `u` or `f`. No sign condition on
 `c` and no smallness of `b` is assumed, so `u` need not be unique, and the `L²` norm of `u` cannot
 be dropped from the right-hand side. -/
-theorem UniformlyEllipticOn.exists_lowerOrder_eq_and_norm_le_norm_value_of_contDiff_graph
+theorem
+    UniformlyEllipticOn.exists_lowerOrder_eq_and_norm_le_norm_value_of_locallyLipschitz_fderiv_graph
     (hΩ : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι)))
     (hbdry : ∀ x ∈ frontier (Omega : Set (EuclideanSpace ℝ ι)),
       ∃ (e : EuclideanSpace ℝ ι ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (γ : E → ℝ) (h₀ r₀ : ℝ),
-        e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ γ 0 = 0 ∧ ContDiff ℝ 2 γ ∧
+        e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ γ 0 = 0 ∧ Differentiable ℝ γ ∧
+          LocallyLipschitz (fderiv ℝ γ) ∧
           ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ Omega ↔ γ z.snd < z.fst))
     (ha : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
     (hK : LipschitzOnWith K (fun x => matrixBilinearForm (a x)) Omega)
@@ -516,7 +587,8 @@ theorem UniformlyEllipticOn.exists_lowerOrder_eq_and_norm_le_norm_value_of_contD
         ∫ x in Omega, f x * W1p.value (v : W1p mu Omega 2) x ∂mu) →
       ∃ w : Wkp mu Omega 2 2, Wkp.lowerOrder 1 w = u ∧
         ‖w‖ ≤ C * (‖W1p.value u‖ + ‖f‖) := by
-  obtain ⟨C, hC⟩ := ha.exists_lowerOrder_eq_and_norm_le_of_contDiff_graph hΩ hbdry hK hb hc
+  obtain ⟨C, hC⟩ :=
+    ha.exists_lowerOrder_eq_and_norm_le_of_locallyLipschitz_fderiv_graph hΩ hbdry hK hb hc
   -- The `L^∞` norms of `b` and `c` bound them almost everywhere on `Ω`.
   set beta := lpNorm b ⊤ (mu.restrict Omega)
   set gamma := lpNorm c ⊤ (mu.restrict Omega)
@@ -572,8 +644,12 @@ private theorem exists_value_eq_value_restrictL_of_isChangeOfVariables (m : ℕ)
         W1p.value (v : W1p mu Omega 2) =ᵐ[mu.restrict Omega] fun x => ψ x * W1p.value u x) :
     ∃ V : Opens (EuclideanSpace ℝ ι), Φ y₀ ∈ V ∧ ∃ w : Wkp mu (Omega ⊓ V) 2 (m + 2),
       Wkp.value (m + 2) w = W1p.value (W1p.restrictL inf_le_left u) := by
-  refine exists_value_eq_value_restrictL_of_isChangeOfVariables_of_flat (by omega) hΦ hΨ hΨΦ
-    hΦΨ hΦc hΨc hν himage hy₀ hy₀H hy₀W hu0
+  -- Precomposition with `Ψ`, a change of variables of order `m + 2`, preserves `W^{m+2,2}`.
+  refine exists_value_eq_value_restrictL_of_isChangeOfVariables_of_flat (hΦ.mono (by omega))
+    (hΨ.mono (by omega))
+    (fun _ _ hKU _ _ hAK hmaps w =>
+      ⟨Wkp.compL (hΨ.mono_set (fun y hy => hKU (hAK hy)) hmaps) w, Wkp.value_compL_ae _ w⟩)
+    hΨΦ hΦΨ hΦc hΨc hν himage hy₀ hy₀H hy₀W hu0
     fun H hH r hrB Ω' D hΩ'B hΩU hne hD hΦ' hΨ' hΦmaps hu0' V'' hV hVU => ?_
   have hBU' : ball y₀ r ⊆ (U' : Set (EuclideanSpace ℝ ι)) :=
     ball_subset_closedBall.trans (hrB.trans inter_subset_left)
@@ -723,10 +799,12 @@ theorem UniformlyEllipticOn.exists_value_eq_value_of_contDiff_graph
     have hmΩ := Omega.isOpen.measurableSet
     obtain ⟨K, hK⟩ := ((locallyLipschitzOn_matrixBilinearForm_of_contDiffOn W.isOpen
       fun i j => (hdiff i j).of_le (by simp)).mono hW).exists_lipschitzOnWith_of_compact hΩc
-    obtain ⟨w, hw⟩ := ha.exists_lowerOrder_eq_of_contDiff_graph hΩ
+    obtain ⟨w, hw⟩ := ha.exists_lowerOrder_eq_of_locallyLipschitz_fderiv_graph hΩ
       (fun x hx => by
         obtain ⟨e, γ, h₀, r₀, hex, hh₀, hr₀, hγ0, hγ, hgraph⟩ := hbdry x hx
-        exact ⟨e, γ, h₀, r₀, hex, hh₀, hr₀, hγ0, hγ.of_le (by simp), hgraph⟩)
+        have hγ2 : ContDiff ℝ 2 γ := hγ.of_le (by simp)
+        exact ⟨e, γ, h₀, r₀, hex, hh₀, hr₀, hγ0, hγ2.differentiable two_ne_zero,
+          (hγ2.fderiv_right (m := 1) le_rfl).locallyLipschitz, hgraph⟩)
       (hK.mono subset_closure)
       ((hb.continuousOn.mono hW).memLp_top_restrict_of_subset_isCompact hΩc hmΩ subset_closure)
       ((hc.continuousOn.mono hW).memLp_top_restrict_of_subset_isCompact hΩc hmΩ subset_closure)

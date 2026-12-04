@@ -132,7 +132,7 @@ private theorem isUnit_map_wittSection (s : S) :
     IsUnit (((TruncatedWittVector.map 2 (algebraMap A B)).comp (wittSection p A)) s) := by
   rw [isUnit_iff_isUnit_ghostComponents]
   refine ⟨by simpa using IsLocalization.map_units B s, ?_⟩
-  simpa [ghostComponentOne_apply, frobenius_apply] using h s
+  simpa [ghostComponent_one, frobenius_apply] using h s
 
 /-- The Witt section of the localized `δ`-structure: the extension of `A → W₂(A) → W₂(B)` to `B`. -/
 private noncomputable def localizationWittSection : B →+* TruncatedWittVector p 2 B :=
@@ -157,28 +157,11 @@ such `δ`-structure (`eq_localization`), and the unit condition is necessary for
 (`existsUnique_isDeltaMap_algebraMap_iff`). -/
 @[instance_reducible]
 noncomputable def localization : DeltaRing p B :=
-  let d := (equivWittSection p B).symm
-    ⟨localizationWittSection h, constantCoeff_comp_localizationWittSection h⟩
-  have hd (x : B) : d.delta x = (localizationWittSection h x).coeff 1 :=
-    delta_equivWittSection_symm p B _ x
-  { delta x := (localizationWittSection h x).coeff 1
-    delta_zero := by simpa only [hd] using d.delta_zero
-    delta_one := by simpa only [hd] using d.delta_one
-    delta_add x y := by simpa only [hd] using d.delta_add x y
-    delta_mul x y := by simpa only [hd] using d.delta_mul x y }
-
-private theorem delta_localization (x : B) :
-    (localization h).delta x = (localizationWittSection h x).coeff 1 :=
-  rfl
+  ofWittSection (localizationWittSection h) (constantCoeff_comp_localizationWittSection h)
 
 private theorem wittSection_localization :
-    @wittSection p B _ _ (localization h) = localizationWittSection h := by
-  let := localization h
-  ext x i
-  fin_cases i
-  · simpa [constantCoeff_apply] using
-      congr($(constantCoeff_comp_localizationWittSection h) x).symm
-  · exact (wittSection_coeff_one p B x).trans (delta_localization h x)
+    @wittSection p B _ _ (localization h) = localizationWittSection h :=
+  wittSection_ofWittSection _ _
 
 /-- The structure map of a localization is a `δ`-map for the localized `δ`-structure. -/
 theorem isDeltaMap_algebraMap_localization :

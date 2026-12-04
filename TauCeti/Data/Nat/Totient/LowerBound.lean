@@ -98,7 +98,7 @@ theorem div_totient_le_prod_primesLE_mul_exp (n : ℕ) {y : ℝ} (hy : 1 < y) :
     Finset.prod_nonneg fun p _ ↦ inv_nonneg.2 (sub_nonneg.2 (cast_inv_le_one p))
   rcases eq_or_ne n 0 with rfl | hn
   · simpa using hnonneg _
-  rw [← TauCeti.Nat.prod_inv_one_sub_inv_eq_div_totient hn,
+  rw [← TauCeti.Nat.prod_inv_one_sub_inv_eq_div_totient (Nat.cast_ne_zero.2 hn),
     ← Finset.prod_filter_mul_prod_filter_not n.primeFactors (fun p : ℕ ↦ (p : ℝ) ≤ y)]
   simp only [not_le]
   exact mul_le_mul (prod_primeFactors_filter_le_one_sub_inv_inv_le n y)

@@ -8,12 +8,17 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 
 /-!
-# `sin` and `cos` at `2kπ ± x`
+# `sin` and `cos` at `2kπ ± x`, `|sin|` at `x + kπ`, and the complex `cos` at `kπ`
 
 Mathlib's `Real.cos_eq_cos_iff` describes the solutions of `cos x = cos y` in the form
 `y = 2 k π + x` or `y = 2 k π − x` with `k : ℤ`, while its periodicity lemmas
 (`Real.sin_add_int_mul_two_pi`, `Real.sin_int_mul_two_pi_sub`, …) are stated for `k (2π)`.
-This file records `sin` and `cos` at `2 k π ± x` in the former shape, as simp lemmas.
+This file records `sin` and `cos` at `2 k π ± x` in the former shape, as simp lemmas. Shifting by
+an integer multiple of `π` only changes the sign of the sine, so `|sin (x + k π)| = |sin x|`
+(used for DLMF 2.1.6); that identity follows the lean-DLMF project
+(<https://github.com/bjbraams/lean-DLMF>), file
+`DLMF/AsymptoticApproximations/Basics/OrderSymbols.lean`. Finally, `cos (k π) = (−1)ᵏ` holds for
+the complex cosine as for the real one.
 
 ## Main results
 
@@ -21,6 +26,8 @@ This file records `sin` and `cos` at `2 k π ± x` in the former shape, as simp 
 * `Real.sin_two_mul_int_mul_pi_sub`: `sin (2 k π − x) = −sin x`.
 * `Real.cos_two_mul_int_mul_pi_add`: `cos (2 k π + x) = cos x`.
 * `Real.cos_two_mul_int_mul_pi_sub`: `cos (2 k π − x) = cos x`.
+* `Real.abs_sin_add_int_mul_pi`: `|sin (x + k π)| = |sin x|`.
+* `Complex.cos_int_mul_pi`: `cos (k π) = (−1)ᵏ` for complex `cos`.
 -/
 
 public section
@@ -47,4 +54,20 @@ theorem cos_two_mul_int_mul_pi_add (k : ℤ) (x : ℝ) : cos (2 * k * π + x) = 
 theorem cos_two_mul_int_mul_pi_sub (k : ℤ) (x : ℝ) : cos (2 * k * π - x) = cos x := by
   rw [show 2 * k * π - x = k * (2 * π) - x by ring, cos_int_mul_two_pi_sub]
 
+/-- `|sin (x + n π)| = |sin x|` for every real `x` and integer `n`: shifting by `n π` only changes
+the sign of the sine (Mathlib's `Real.sin_add_int_mul_pi`). -/
+@[simp]
+theorem abs_sin_add_int_mul_pi (x : ℝ) (n : ℤ) : |sin (x + n * π)| = |sin x| := by
+  simp [sin_add_int_mul_pi, abs_mul]
+
 end Real
+
+namespace Complex
+
+open scoped Real
+
+/-- `cos (n π) = (−1)ⁿ` for an integer `n`, the complex form of Mathlib's `Real.cos_int_mul_pi`. -/
+theorem cos_int_mul_pi (n : ℤ) : cos (n * π) = (-1) ^ n := by
+  simpa using congrArg ((↑) : ℝ → ℂ) (Real.cos_int_mul_pi n)
+
+end Complex

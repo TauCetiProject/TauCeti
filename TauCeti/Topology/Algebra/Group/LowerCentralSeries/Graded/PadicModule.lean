@@ -26,9 +26,13 @@ exponent, so the graded bracket is `ℤ_p`-bilinear.
 ## Main results
 
 * `TauCeti.IsProP.mk_padicPow_eq_of_pow_dvd_sub`: exponents congruent modulo `p ^ k` give
-  the same power modulo the `k`-th term of the lower `p`-series.
+  the same power modulo the `k`-th term of the lower `p`-series;
+  `TauCeti.IsProP.padicPow_mem_pLowerCentralSeries`: exponents divisible by `p ^ k` give powers in
+  that term.
 * `TauCeti.IsProP.gradedMk_padicPow`, `TauCeti.IsProP.gradedMkZero_padicPow`: a `p`-adic power
   becomes scalar multiplication on a graded piece.
+* `TauCeti.IsProP.gradedMkZero_padicPow_eq_toZMod_smul`: in degree zero of the lower `p`-series
+  the exponent acts through its residue modulo `p`.
 * `TauCeti.IsProP.mk_commutatorElement_padicPow_left`,
   `TauCeti.IsProP.mk_commutatorElement_padicPow_right`: modulo `λ_{j+k+2}`, a `p`-adic power in
   either input of a commutator is the same power of the commutator.
@@ -78,6 +82,13 @@ theorem IsProP.mk_padicPow_eq_of_pow_dvd_sub (hG : IsProP p G) (g : G) (k : ℕ)
   rw [hu, hG.padicPow_add, hG.padicPow_mul, ← Nat.cast_pow, hG.padicPow_natCast,
     map_mul, haq, mul_one]
 
+/-- In a pro-`p` group, a `p`-adic power whose exponent is divisible by `p ^ k` lies in the `k`-th
+term of the lower `p`-series. -/
+theorem IsProP.padicPow_mem_pLowerCentralSeries (hG : IsProP p G) (g : G) {k : ℕ} {u : ℤ_[p]}
+    (hu : (p : ℤ_[p]) ^ k ∣ u) : hG.padicPow g u ∈ pLowerCentralSeries p G k := by
+  have h := hG.mk_padicPow_eq_of_pow_dvd_sub g k (u := u) (v := 0) (by rwa [sub_zero])
+  rwa [hG.padicPow_zero, map_one, QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff] at h
+
 /-- The canonical `ℤ_p`-module structure on a graded piece of the lower `q`-series of a pro-`p`
 group. It is the module structure on the abelian pro-`p` quotient `λ_n / λ_{n+1}`. -/
 @[instance_reducible]
@@ -125,6 +136,20 @@ theorem IsProP.gradedMkZero_padicPow (hG : IsProP p G) (q : ℕ) (x : G) (u : �
     letI := hG.gradedPieceModule q 0
     gradedMkZero q G (hG.padicPow x u) = u • gradedMkZero q G x := by
   simpa only [gradedMk_zero] using hG.gradedMk_padicPow ⟨x, mem_pLowerCentralSeries_zero q x⟩ u
+
+/-- In a pro-`p` group, the degree-zero class of a `p`-adic power in the lower `p`-series is the
+multiple of the class of the base by the residue of the exponent modulo `p`, for the canonical
+`ZMod p`-module structure on `gr_0(G)`. -/
+theorem IsProP.gradedMkZero_padicPow_eq_toZMod_smul (hG : IsProP p G) (x : G) (u : ℤ_[p]) :
+    gradedMkZero p G (hG.padicPow x u) = PadicInt.toZMod u • gradedMkZero p G x := by
+  -- The exponent is congruent modulo `p` to the natural number representing its residue.
+  have hdvd : (p : ℤ_[p]) ^ 1 ∣ u - ((PadicInt.toZMod u).val : ℤ_[p]) := by
+    rw [pow_one, ← PadicInt.toZMod_eq_zero_iff_dvd, map_sub, map_natCast, ZMod.natCast_zmod_val,
+      sub_self]
+  have hmk := hG.mk_padicPow_eq_of_pow_dvd_sub x 1 hdvd
+  rw [QuotientGroup.mk'_apply, QuotientGroup.mk'_apply, ← gradedMkZero_eq_gradedMkZero_iff,
+    hG.padicPow_natCast, gradedMkZero_pow] at hmk
+  rw [hmk, ← Nat.cast_smul_eq_nsmul (ZMod p), ZMod.natCast_zmod_val]
 
 /-- Modulo `λ_{j+k+2}`, taking a `p`-adic power in the left input of a commutator is the same
 as taking that power of the commutator. -/

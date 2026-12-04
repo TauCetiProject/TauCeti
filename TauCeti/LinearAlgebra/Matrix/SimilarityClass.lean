@@ -132,11 +132,16 @@ theorem ofEnd_eq_mk_toMatrix {n : ℕ} (b : Basis (Fin n) k V) (g : Module.End k
     simp
 
 /-- The class of the endomorphism `toLin' M` of `Fin n → k` is the conjugacy class of `M`. -/
-@[simp]
 theorem ofEnd_toLin' {n : ℕ} (M : Matrix (Fin n) (Fin n) k) :
     ofEnd (Matrix.toLin' M) = ⟨n, .mk M⟩ := by
   rw [ofEnd_eq_mk_toMatrix (Pi.basisFun k (Fin n)), LinearMap.toMatrix_eq_toMatrix',
-    LinearMap.toMatrix'_toLin']
+    Matrix.toLin'_apply', Matrix.toMatrix'_mulVecLin]
+
+/-- The class of the endomorphism `M.mulVecLin` of `Fin n → k` is the conjugacy class of `M`. -/
+@[simp]
+theorem ofEnd_mulVecLin {n : ℕ} (M : Matrix (Fin n) (Fin n) k) :
+    ofEnd M.mulVecLin = ⟨n, .mk M⟩ :=
+  ofEnd_toLin' M
 
 /-- Endomorphisms intertwined by a linear isomorphism have the same class. -/
 theorem ofEnd_eq_of_apply_eq {g : Module.End k V} {g' : Module.End k V'} (e : V ≃ₗ[k] V')
@@ -195,6 +200,14 @@ noncomputable def rep (c : SimilarityClass k) : Module.End k (Fin c.dim → k) :
 @[simp]
 theorem ofEnd_rep (c : SimilarityClass k) : ofEnd c.rep = c := by
   rw [rep, ofEnd_toLin', Classical.choose_spec (ConjClasses.exists_rep c.2)]
+
+/-- The chosen representative of the class of `g` is the identity exactly when `g` is. -/
+@[simp]
+theorem rep_ofEnd_eq_one_iff {V : Type*} [AddCommGroup V] [Module k V] [Module.Finite k V]
+    {g : Module.End k V} : (ofEnd g).rep = 1 ↔ g = 1 :=
+  let ⟨e, he⟩ := ofEnd_eq_iff.1 (ofEnd_rep (ofEnd g))
+  ⟨fun h ↦ LinearMap.ext fun x ↦ by simpa [h] using (he (e.symm x)).symm,
+    fun h ↦ LinearMap.ext fun y ↦ e.injective (by simpa [h] using he y)⟩
 
 /-- Two classes of size `0` are equal. -/
 theorem eq_of_dim_eq_zero {c c' : SimilarityClass k} (h : c.dim = 0) (h' : c'.dim = 0) :
@@ -303,7 +316,8 @@ theorem ofEnd_toLin'_submatrix {m n : Type*} [Fintype m] [DecidableEq m] [Fintyp
     ofEnd (Matrix.toLin' (M.submatrix e e)) = ofEnd (Matrix.toLin' M) :=
   ofEnd_eq_of_apply_eq (LinearEquiv.funCongrLeft k k e.symm) fun x ↦ by
     ext j
-    simp [LinearEquiv.funCongrLeft_apply]
+    simp [LinearEquiv.funCongrLeft_apply, Matrix.toLin'_apply', Matrix.submatrix_mulVec_equiv,
+      LinearMap.funLeft]
 
 /-- The class of a block upper triangular matrix is that of the block map
 `(v, w) ↦ (A v + M w, C w)`. -/

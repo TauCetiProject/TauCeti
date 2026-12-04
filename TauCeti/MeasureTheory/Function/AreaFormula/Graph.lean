@@ -12,6 +12,7 @@ public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.Analysis.Calculus.Rademacher
 import TauCeti.Analysis.Calculus.Rademacher
+import TauCeti.Analysis.Normed.Lp.ProdLp.Lipschitz
 import TauCeti.MeasureTheory.Function.AreaFormula.Lipschitz
 import TauCeti.MeasureTheory.Measure.LocallyNull
 
@@ -192,7 +193,7 @@ theorem volume_le_euclideanHausdorffMeasure_normalGraphEmbedding_image (φ : E �
     (s : Set E) :
     volume s ≤ μHE[finrank ℝ E] (TauCeti.normalGraphEmbedding φ '' s) := by
   let π : WithLp 2 (ℝ × E) → E := WithLp.snd
-  have hπ : LipschitzWith 1 π := LipschitzWith.of_edist_le WithLp.edist_snd_le
+  have hπ : LipschitzWith 1 π := WithLp.prod_lipschitzWith_snd
   have h := hπ.lipschitzOnWith.euclideanHausdorffMeasure_image_le
     (finrank ℝ E) (s := TauCeti.normalGraphEmbedding φ '' s)
   have h_image : π '' (TauCeti.normalGraphEmbedding φ '' s) = s := by

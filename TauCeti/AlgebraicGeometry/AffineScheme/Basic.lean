@@ -89,6 +89,8 @@ be injective. This is the local reason why an affine blowup changes nothing away
   under `φ` in `A`.
 * `AlgebraicGeometry.Scheme.Hom.isBasis_range_affineOpens_le_preimage`: for `g : S' ⟶ S`, the
   affine opens of `S'` lying over affine opens of `S` form a basis.
+* `AlgebraicGeometry.Scheme.Hom.isBasis_range_preimage_affineOpens_of_isInducing`: for an inducing
+  morphism, the preimages of affine opens in the target form a basis for the source.
 * `AlgebraicGeometry.Scheme.toSpecΓ_apply_asIdeal_eq_smul`: for this action, the prime ideal of
   `Γ(X, ⊤)` at the point `σ g x` is the translate by `g` of the prime ideal at `x`.
 * `AlgebraicGeometry.Scheme.Hom.span_range_appTop_sub_eq_top_iff`: for an endomorphism `f` of an
@@ -404,12 +406,13 @@ mapping it along `φ : A ⟶ A'` is the same as restricting it to the image `V` 
 reading it as an element of `A'`. -/
 theorem Scheme.ΓSpecIso_appIso_hom_map_eq_restrict {X : Scheme.{u}} {A A' : CommRingCat.{u}}
     (φ : A ⟶ A') (ι : Spec A ⟶ X) (j : Spec A' ⟶ X) [IsOpenImmersion ι]
-    [IsOpenImmersion (Spec.map φ)] [IsOpenImmersion j] (h : Spec.map φ ≫ ι = j) {V : X.Opens}
+    [IsOpenImmersion j] (h : Spec.map φ ≫ ι = j) {V : X.Opens}
     (hle : V ≤ ι ''ᵁ ⊤) (hV : j ''ᵁ ⊤ = V) (a : Γ(X, ι ''ᵁ ⊤)) :
     φ ((Scheme.ΓSpecIso A).hom ((ι.appIso ⊤).hom a)) =
       (Scheme.ΓSpecIso A').hom ((j.appIso ⊤).hom
         (X.presheaf.map (eqToHom hV).op (X.presheaf.map (homOfLE hle).op a))) := by
   subst h hV
+  have := IsOpenImmersion.of_comp (Spec.map φ) ι
   simp only [← CommRingCat.comp_apply, Category.assoc]
   congr 2
   rw [← Scheme.ΓSpecIso_naturality, Scheme.Hom.comp_appIso]
@@ -470,6 +473,14 @@ theorem Scheme.Hom.isBasis_range_affineOpens_le_preimage {S S' : Scheme.{u}} (g 
     S'.isBasis_affineOpens.exists_subset_of_mem_open (⟨hx, hxV⟩ : x ∈ U ⊓ g ⁻¹ᵁ V)
       (U ⊓ g ⁻¹ᵁ V).isOpen
   exact ⟨U', ⟨⟨(⟨U', hU'⟩, ⟨V, hV⟩), fun y hy ↦ (hU'U hy).2⟩, rfl⟩, hxU', fun y hy ↦ (hU'U hy).1⟩
+
+/-- If a scheme morphism induces the topology on its source, the preimages of affine opens in
+the target form a basis for the source. -/
+theorem Scheme.Hom.isBasis_range_preimage_affineOpens_of_isInducing
+    {X Z : Scheme.{u}} (i : Z ⟶ X) (hi : Topology.IsInducing i) :
+    TopologicalSpace.Opens.IsBasis (Set.range fun V : X.affineOpens ↦ i ⁻¹ᵁ V.val) := by
+  rw [← Set.image_eq_range]
+  exact X.isBasis_affineOpens.of_isInducing hi
 
 /-- **Fixed points of an endomorphism of an affine scheme.** For an endomorphism `f` of an affine
 scheme `X`, the elements `f^*(a) - a` of `Γ(X, ⊤)` generate the unit ideal if and only if `f` fixes
@@ -665,8 +676,8 @@ theorem Scheme.Hom.isLocalization_app_of_inf_opensRange_eq {X Y : Scheme.{u}} (j
       j.app U ≫ (j.appIso (j ⁻¹ᵁ U)).inv := by
     rw [j.app_appIso_inv, ← Functor.map_comp]
     rfl
-  refine IsLocalization.isLocalization_of_algEquiv (.powers s) (AlgEquiv.ofRingEquiv
-    (f := (X.presheaf.mapIso (eqToIso e).op ≪≫ j.appIso (j ⁻¹ᵁ U)).commRingCatIsoToRingEquiv)
+  refine IsLocalization.isLocalization_of_algEquiv (.powers s) (AlgEquiv.ofCommutes
+    (e := (X.presheaf.mapIso (eqToIso e).op ≪≫ j.appIso (j ⁻¹ᵁ U)).commRingCatIsoToRingEquiv)
     fun x ↦ ?_)
   calc _ = (j.appIso (j ⁻¹ᵁ U)).hom ((j.appIso (j ⁻¹ᵁ U)).inv (j.app U x)) :=
         congrArg (j.appIso (j ⁻¹ᵁ U)).hom congr($(key).hom x)
@@ -864,3 +875,25 @@ theorem AlgebraicGeometry.Scheme.Hom.exists_isAffineOpen_superset_of_isAffineHom
     (hsV (Set.mem_image_of_mem f hx))
   obtain ⟨r, hsr, hrW⟩ := hpre.exists_basicOpen_superset_le hs hsPre hsW
   exact ⟨X.basicOpen r, hpre.basicOpen r, hsr, hrW⟩
+
+namespace AlgebraicGeometry
+
+/-- An affine test morphism factors through the complement of a zero locus exactly
+when the defining ideal becomes the unit ideal. -/
+lemma Scheme.Hom.range_subset_compl_zeroLocus_iff {T W : Scheme.{u}} [IsAffine W]
+    (a : W ⟶ T)
+    (J : Ideal Γ(T, ⊤)) :
+    Set.range a ⊆ (T.zeroLocus (U := ⊤) (J : Set Γ(T, ⊤)))ᶜ ↔ J.map a.appTop.hom = ⊤ := by
+  have hpre : a ⁻¹' T.zeroLocus (U := ⊤) (J : Set Γ(T, ⊤)) =
+      W.zeroLocus (U := ⊤) (a.appTop.hom '' (J : Set Γ(T, ⊤))) :=
+    Scheme.preimage_zeroLocus a _
+  have himage : (W.toSpecΓ : W → PrimeSpectrum Γ(W, ⊤)) ''
+      W.zeroLocus (U := ⊤) (a.appTop.hom '' (J : Set Γ(T, ⊤))) =
+        PrimeSpectrum.zeroLocus (a.appTop.hom '' (J : Set Γ(T, ⊤))) :=
+    W.toSpecΓ_image_zeroLocus _
+  rw [Set.subset_compl_iff_disjoint_left, ← Set.preimage_eq_empty_iff, hpre,
+    ← Set.image_eq_empty (f := (W.toSpecΓ : W → PrimeSpectrum Γ(W, ⊤))), himage,
+    ← PrimeSpectrum.zeroLocus_span, ← Ideal.map_span, Ideal.span_eq]
+  exact PrimeSpectrum.zeroLocus_empty_iff_eq_top
+
+end AlgebraicGeometry

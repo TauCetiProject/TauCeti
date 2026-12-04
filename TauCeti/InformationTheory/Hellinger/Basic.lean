@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
+import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
 import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 
 /-!
@@ -222,37 +223,16 @@ end Probability
 singular. -/
 theorem hellingerAffinity_eq_zero_iff {P Q : Measure X} [IsFiniteMeasure P] [IsFiniteMeasure Q] :
     hellingerAffinity P Q = 0 ↔ P ⟂ₘ Q := by
-  have hP := Measure.absolutelyContinuous_self_add P Q
-  have hQ := Measure.absolutelyContinuous_add_self P Q
-  -- A measure `S ≪ P + Q` vanishes on `s` iff `P + Q` does on the part of `s` where `dS/d(P + Q)`
-  -- is nonzero.
-  have hzero (S : Measure X) [IsFiniteMeasure S] (hS : S ≪ P + Q) (s : Set X) :
-      S s = 0 ↔ (P + Q) ({x | S.rnDeriv (P + Q) x ≠ 0} ∩ s) = 0 := by
-    rw [← withDensity_apply_eq_zero (S.measurable_rnDeriv _), Measure.withDensity_rnDeriv_eq S _ hS]
-  rw [hellingerAffinity, integral_eq_zero_iff_of_nonneg (fun _ ↦ Real.sqrt_nonneg _)
-    (Measure.integrable_sqrt_toReal_rnDeriv_mul P Q _)]
-  constructor
-  · intro h
-    refine ⟨{x | P.rnDeriv (P + Q) x = 0},
-      measurableSet_eq_fun (P.measurable_rnDeriv _) measurable_const, ?_, ?_⟩
-    · rw [hzero P hP]
-      convert measure_empty (μ := P + Q)
-      ext x
-      simp
-    · rw [hzero Q hQ, measure_eq_zero_iff_ae_notMem]
-      filter_upwards [h, Measure.rnDeriv_ne_top P (P + Q), Measure.rnDeriv_ne_top Q (P + Q)]
-        with x hx hPx hQx
-      rw [Pi.zero_apply, Real.sqrt_eq_zero (by positivity), mul_eq_zero,
-        ENNReal.toReal_eq_zero_iff, ENNReal.toReal_eq_zero_iff] at hx
-      simp only [mem_inter_iff, mem_ofPred_eq, mem_compl_iff]
-      tauto
-  · intro h
-    rw [Filter.EventuallyEq, ae_add_measure_iff]
-    constructor
-    · filter_upwards [Measure.rnDeriv_eq_zero_of_mutuallySingular h.symm hP] with x hx
-      simp [hx]
-    · filter_upwards [Measure.rnDeriv_eq_zero_of_mutuallySingular h hQ] with x hx
-      simp [hx]
+  rw [Measure.mutuallySingular_iff_ae_rnDeriv_eq_zero_or (Measure.absolutelyContinuous_self_add P Q)
+    (Measure.absolutelyContinuous_add_self P Q), hellingerAffinity,
+    integral_eq_zero_iff_of_nonneg (fun _ ↦ Real.sqrt_nonneg _)
+      (Measure.integrable_sqrt_toReal_rnDeriv_mul P Q _), Filter.EventuallyEq]
+  refine Filter.eventually_congr ?_
+  filter_upwards [Measure.rnDeriv_ne_top P (P + Q), Measure.rnDeriv_ne_top Q (P + Q)]
+    with x hPx hQx
+  rw [Pi.zero_apply, Real.sqrt_eq_zero (by positivity), mul_eq_zero, ENNReal.toReal_eq_zero_iff,
+    ENNReal.toReal_eq_zero_iff]
+  simp [hPx, hQx]
 
 /-- The squared Hellinger distance between probability measures takes its maximal value `2`
 exactly when the measures are mutually singular. -/

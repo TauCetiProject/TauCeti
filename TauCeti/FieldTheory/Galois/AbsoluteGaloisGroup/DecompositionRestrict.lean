@@ -37,6 +37,8 @@ The global theory works with the separable closure `Kˢ`, through the maps
 `TauCeti.absoluteGaloisGroupMap τ : G_F → G_K` attached to embeddings `τ : Kˢ →ₐ[K] Fˢ`. Read along
 any such `τ` and any embedding `iota` of `L` into `Kˢ`, `decompositionRestrict` is restriction to
 `L` (`decompositionRestrict_mk_eq_restrictNormalHom_absoluteGaloisGroupMap`).
+For `F = K`, the separable-closure representative rule is
+`decompositionRestrict_mk_eq_restrictNormalHom_separableClosure`.
 
 ## Main definitions
 
@@ -189,6 +191,17 @@ theorem decompositionRestrict_mk_eq_restrictNormalHom (j : L →ₐ[K] Algebraic
     decompositionRestrict K F L (τ : Field.absoluteGaloisGroupAbelianization F) =
       Group.Abelianization.of (j.restrictNormalHom (AlgEquiv.restrictScalarsHom K τ)) :=
   decompositionRestrict_mk j τ _ (restrictAlong_commutes j τ)
+
+/-- On a finite normal extension `L/K` embedded in the separable closure, the restriction
+of the class of `σ` is the class of the restriction of `σ` along `ι`. -/
+theorem decompositionRestrict_mk_eq_restrictNormalHom_separableClosure
+    (ι : L →ₐ[K] SeparableClosure K) (σ : Field.absoluteGaloisGroup K) :
+    decompositionRestrict K K L (σ : Field.absoluteGaloisGroupAbelianization K) =
+      Group.Abelianization.of (ι.restrictNormalHom (absoluteGaloisGroupRestrictEquiv K σ)) := by
+  refine decompositionRestrict_mk ((separableClosure K (AlgebraicClosure K)).val.comp ι) σ _
+    fun y ↦ ?_
+  simp only [AlgHom.comp_apply, IntermediateField.coe_val, AlgHom.restrictNormalHom_commutes]
+  exact coe_absoluteGaloisGroupRestrictEquiv_apply K σ (ι y)
 
 /-- **Compatibility with restriction to a normal subextension.** For a `K`-embedding
 `f : M →ₐ[K] L` of a finite normal extension `M/K`, restricting `G_F^ab` to `Gal(L/K)^ab` and then

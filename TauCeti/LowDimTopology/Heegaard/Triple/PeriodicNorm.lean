@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LowDimTopology.Heegaard.PeriodicNorm
+public import TauCeti.LowDimTopology.Heegaard.Periodic.Norm
 public import TauCeti.LowDimTopology.Heegaard.Triple.SpincAdmissibility
 
 /-!
@@ -21,7 +21,7 @@ Szabó produce such triples by winding the attaching curves, which creates regio
 nonzero sum of doubly periodic domains has large positive and negative multiplicities, measured by
 a norm. This file is the part of that argument which takes place on the incidence data
 `TauCeti.HeegaardTripleRegionSystem`, in parallel with
-`TauCeti.LowDimTopology.Heegaard.PeriodicNorm` for diagrams; both apply the criteria for subgroups
+`TauCeti.LowDimTopology.Heegaard.Periodic.Norm` for diagrams; both apply the criteria for subgroups
 of `Region → ℤ` of that file, `TauCeti.forall_nonneg_eq_zero_of_forall_exists_mul_norm_le`,
 `TauCeti.forall_ne_zero_exists_half_lt_of_forall_exists_mul_norm_le` and
 `TauCeti.exists_forall_ne_zero_exists_half_lt_of_forall_exists_mul_norm_le`, the last one to the

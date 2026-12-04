@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.MeasureTheory.Measure.Restrict
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
 public import Mathlib.Topology.Compactness.Lindelof
 public import Mathlib.Topology.Sets.Opens
+import TauCeti.Order.Interval.Set.Pi
 
 /-!
 # Restricted measures
@@ -51,8 +53,17 @@ Summing the measures of the cells `S ∩ a ⁻¹' {i}` of a set `S` cut out by a
 the atoms `a ⁻¹' {i}` gives the total mass
 (`MeasureTheory.tsum_measure_preimage_singleton_eq_measure_univ`).
 
+Restricting the completion of a measure to any set gives the same value on every set as
+restricting the measure itself (`MeasureTheory.Measure.completion_restrict_apply`); no set needs to
+be null measurable.
+
 For a map `f` into a Lindelöf space, a measure is determined by its restrictions to the preimages
 of the sets of an open cover (`MeasureTheory.Measure.ext_of_restrict_preimage`).
+
+Splitting a closed box `Set.Icc a b` in a product `∀ i, α i` along a total coordinate `k` at
+`t ∈ Set.Icc (a k) (b k)` splits the restricted measure `μ.restrict (Set.Icc a b)` whenever the
+two sub-boxes are almost-everywhere disjoint
+(`MeasureTheory.Measure.restrict_Icc_update_add_restrict_Icc_update`).
 -/
 
 public section
@@ -107,6 +118,25 @@ theorem restrict_apply_le_restrict_inter_add_compl {α : Type*} [MeasurableSpace
     refine add_le_add le_rfl ((measure_mono A.subset_univ).trans ?_)
     rw [restrict_apply_univ, Set.sdiff_eq, Set.inter_comm]
     exact le_restrict_apply _ _
+
+/-- Restricting the completion of `μ` to a set gives the same value on every set as restricting
+`μ` itself. Neither set needs to be measurable. -/
+@[simp]
+theorem completion_restrict_apply {α : Type*} [MeasurableSpace α] (μ : Measure α) (s t : Set α) :
+    μ.completion.restrict s t = μ.restrict s t := by
+  -- Both values are attained on measurable envelopes of `t`. A measurable envelope is null
+  -- measurable, and a null measurable envelope is measured as an intersection by both sides.
+  refine le_antisymm ?_ ?_
+  · obtain ⟨u, htu, hu, hut⟩ := exists_measurable_superset (μ.restrict s) t
+    have hu' : NullMeasurableSet u μ := hu.nullMeasurableSet
+    exact (measure_mono htu).trans_eq <| (restrict_apply (μ := μ.completion) hu').trans
+      ((restrict_apply hu).symm.trans hut)
+  · obtain ⟨u, htu, hu', hut⟩ : ∃ u : Set α, t ⊆ u ∧ NullMeasurableSet u μ ∧
+        μ.completion.restrict s u = μ.completion.restrict s t :=
+      exists_measurable_superset (μ.completion.restrict s) t
+    have hu : MeasurableSet[NullMeasurableSpace.instMeasurableSpace (μ := μ)] u := hu'
+    exact (measure_mono htu).trans_eq <| (restrict_apply₀ (hu'.mono restrict_le_self)).trans
+      ((restrict_apply (μ := μ.completion) hu).symm.trans hut)
 
 /-- **Locality of measures.** For a map `f` into a Lindelöf space, two measures that agree on the
 preimage of each set of an open cover are equal. -/
@@ -189,5 +219,33 @@ theorem isFiniteMeasure_restrict_setOf_measure_singleton_ne_top {α : Type*} [Fi
   have h := measure_biUnion_ne_top (μ := ν) (Set.toFinite {x | ν {x} ≠ ⊤})
     (f := fun x ↦ {x}) fun x hx ↦ hx
   rwa [Set.biUnion_of_singleton] at h
+
+/-- Splitting a closed box `Set.Icc a b` in a product `∀ i, α i` along a total coordinate `k` at
+`t ∈ Set.Icc (a k) (b k)` splits the restricted measure `μ.restrict (Set.Icc a b)` whenever the two
+sub-boxes are almost-everywhere disjoint. -/
+theorem restrict_Icc_update_add_restrict_Icc_update {ι : Type*} {α : ι → Type*} [DecidableEq ι]
+    [∀ i, MeasurableSpace (α i)] [∀ i, Preorder (α i)] (μ : Measure (∀ i, α i))
+    {a b : ∀ i, α i} (k : ι) [@Std.Total (α k) (· ≤ ·)]
+    [TopologicalSpace (α k)] [ClosedIciTopology (α k)] [OpensMeasurableSpace (α k)]
+    {t : α k} (ht : t ∈ Set.Icc (a k) (b k))
+    (hd : AEDisjoint μ (Set.Icc a (Function.update b k t)) (Set.Icc (Function.update a k t) b)) :
+    μ.restrict (Set.Icc a (Function.update b k t)) +
+        μ.restrict (Set.Icc (Function.update a k t) b) =
+      μ.restrict (Set.Icc a b) := by
+  let s₂ : Set (∀ i, α i) := Function.eval k ⁻¹' Set.Ici t
+  have hs₂ : MeasurableSet s₂ := isClosed_Ici.measurableSet.preimage (measurable_pi_apply k)
+  have h1 : Set.Icc a b ∩ Function.eval k ⁻¹' Set.Iic t = Set.Icc a (Function.update b k t) :=
+    Set.Icc_inter_eval_preimage_Iic ht.2
+  have h2 : Set.Icc a b ∩ s₂ = Set.Icc (Function.update a k t) b :=
+    Set.Icc_inter_eval_preimage_Ici ht.1
+  have h1ae : Set.Icc a b \ s₂ =ᵐ[μ] Set.Icc a (Function.update b k t) := by
+    have hsub : Set.Icc a b \ s₂ ⊆ Set.Icc a (Function.update b k t) :=
+      h1 ▸ fun x ⟨hx, hxt⟩ ↦
+        ⟨hx, (Std.Total.total (r := (· ≤ ·)) (x k) t).resolve_right hxt⟩
+    refine ae_eq_set.2 ⟨by rw [Set.sdiff_eq_empty.2 hsub, measure_empty],
+      measure_mono_null (fun x ⟨hx, hnot⟩ ↦ ?_) hd⟩
+    have hxab : x ∈ Set.Icc a b := (h1 ▸ Set.inter_subset_left) hx
+    exact ⟨hx, h2 ▸ ⟨hxab, by_contra fun hxt ↦ hnot ⟨hxab, hxt⟩⟩⟩
+  rw [add_comm, ← h2, ← restrict_congr_set h1ae, restrict_inter_add_sdiff _ hs₂]
 
 end MeasureTheory.Measure

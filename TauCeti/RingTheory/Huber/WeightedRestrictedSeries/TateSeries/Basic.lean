@@ -466,7 +466,7 @@ theorem exists_pow_smul_mem_tateSeriesPlus {Aplus : Subring A}
     ∃ m : ℕ, ϖ ^ m • f ∈ tateSeriesPlus N A Aplus := by
   obtain ⟨m, hm⟩ := exists_mul_pow_mem_of_isTopologicallyNilpotent
     (hϖ.map (continuous_weightedC isWeightFamily_one_weight))
-    (isOpen_weightedSubring isWeightFamily_one_weight hopen) f
+    ((isOpen_weightedSubring isWeightFamily_one_weight hopen).mem_nhds (zero_mem _)) f
   refine ⟨m, ?_⟩
   rw [Algebra.smul_def, mul_comm, algebraMap_weightedRestrictedSubring, map_pow]
   exact hm

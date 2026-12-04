@@ -44,10 +44,8 @@ mild solution at time `t > 0` is represented by the convolution of the heat kern
 Since the semigroup is a contraction, the potential obeys the estimate
 `‖w(t, ·)‖_p ≤ ∫₀ᵗ ‖f(s, ·)‖_p ds` (`TauCeti.eLpNorm_heatDuhamelPotential_le`).
 
-The identification of the two integrals is made on sets of finite measure: integrating the
-`Lᵖ`-valued integral over such a set is a continuous linear functional on `Lᵖ`, which commutes
-with the time integral, and Fubini's theorem exchanges the time and space integrals of the
-representatives `(K_{t-s} ⋆ f(s, ·))(x)` of `e^{(t-s)Δ} f(s)`
+The two integrals agree because the `Lᵖ`-valued time integral is represented by the pointwise time
+integral of the jointly measurable representatives `(K_{t-s} ⋆ f(s, ·))(x)` of `e^{(t-s)Δ} f(s)`
 (`MeasureTheory.Integrable.coeFn_integral_Lp`).
 
 ## Main declarations

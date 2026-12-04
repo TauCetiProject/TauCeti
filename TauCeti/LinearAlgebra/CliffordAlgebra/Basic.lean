@@ -20,7 +20,8 @@ This file records general scalar properties of a Clifford algebra obtained from 
 linear equivalence with the exterior algebra, and the commutation rule
 `CliffordAlgebra.ι_mul_ι_eq_ι_smul_sub_mul_ι` moving a vector past another, together with the
 square of a scalar plus a vector (`CliffordAlgebra.algebraMap_add_ι_mul_self`) and the
-extensionality of algebra equivalences on generators (`CliffordAlgebra.algEquiv_ext_ι`).
+extensionality of algebra equivalences on generators (`CliffordAlgebra.algEquiv_ext_ι`) and of
+ring homomorphisms on scalars and generators (`CliffordAlgebra.ringHom_ext`).
 A vector squares to its scalar inside a product (`CliffordAlgebra.ι_mul_ι_mul_eq_algebraMap_mul`),
 and `(e f) (f e) = Q e Q f` (`CliffordAlgebra.ι_mul_ι_mul_ι_mul_ι_swap`).
 Rescaling the factors of a product of vectors pulls the scalars out in front
@@ -109,6 +110,15 @@ the equivalence form of `CliffordAlgebra.hom_ext`. -/
 theorem algEquiv_ext_ι {Q : QuadraticForm R M} {A : Type*} [Semiring A] [Algebra R A]
     {φ ψ : CliffordAlgebra Q ≃ₐ[R] A} (h : ∀ v, φ (ι Q v) = ψ (ι Q v)) : φ = ψ :=
   AlgEquiv.coe_toAlgHom_injective <| hom_ext <| LinearMap.ext h
+
+/-- A ring homomorphism out of a Clifford algebra is determined by its values on scalars and on
+the generating vectors `ι Q v`. -/
+theorem ringHom_ext {Q : QuadraticForm R M} {S : Type*} [Semiring S]
+    {f g : CliffordAlgebra Q →+* S}
+    (h_scalar : ∀ r : R, f (algebraMap R _ r) = g (algebraMap R _ r))
+    (h_gen : ∀ v : M, f (ι Q v) = g (ι Q v)) : f = g := by
+  refine RingHom.ext fun x ↦ ?_
+  induction x using CliffordAlgebra.induction <;> simp_all
 
 /-- Rescaling every factor of a product of vectors collects the product of the scalars in front
 of the product. -/

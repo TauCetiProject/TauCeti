@@ -46,6 +46,8 @@ of series with integral coefficients uniformized along a common map `φ` with `|
   source, for instance replacing `φ z` and `g z` by `φ (r * z)` and `g (r * z)`.
 * `TauCeti.Uniformizes.taylorSeries_eq`: the Taylor series of `g` at `0` is the formal
   substitution of the Taylor series of `φ` into `f`.
+* `TauCeti.Uniformizes.taylorSeries_eq_of_id`: for `φ = id`, the Taylor series of `g` at `0`
+  is the image of `f` in `𝕜⟦X⟧`.
 
 ## References
 
@@ -86,17 +88,21 @@ theorem uniformizes_iff_iteratedDeriv [CharZero 𝕜] [CompleteSpace 𝕜] :
       (∀ n, algebraMap K 𝕜 (PowerSeries.coeff n f) = iteratedDeriv n F 0 / n.factorial) ∧
       g =ᶠ[𝓝 0] F ∘ φ := by
   refine exists_congr fun F ↦ and_congr_right fun hF ↦ and_congr_left fun _ ↦ ?_
-  have hcoeff (n : ℕ) : PowerSeries.coeff n (taylorSeries F 0) =
-      iteratedDeriv n F 0 / n.factorial := by
-    rw [← hF.factorial_smul_coeff_taylorSeries, nsmul_eq_mul,
-      mul_div_cancel_left₀ _ (Nat.cast_ne_zero.2 n.factorial_ne_zero)]
-  simp only [PowerSeries.ext_iff, PowerSeries.coeff_map, hcoeff, eq_comm]
+  simp only [PowerSeries.ext_iff, PowerSeries.coeff_map,
+    hF.coeff_taylorSeries_eq_iteratedDeriv_div, eq_comm]
 
 /-- A function `F` analytic at `0` uniformizes its own Taylor series at `0` along any `φ`, by
 `F ∘ φ`. -/
 theorem uniformizes_taylorSeries {F : 𝕜 → 𝕜} (hF : AnalyticAt 𝕜 F 0) (φ : 𝕜 → 𝕜) :
     Uniformizes φ (taylorSeries F 0) (F ∘ φ) :=
   ⟨F, hF, by rw [Algebra.algebraMap_self, PowerSeries.map_id, id], EventuallyEq.rfl⟩
+
+/-- If `g` uniformizes `f` along the identity, the Taylor series of `g` at `0` is the image of `f`
+in `𝕜⟦X⟧`. -/
+theorem Uniformizes.taylorSeries_eq_of_id (h : Uniformizes id f g) :
+    taylorSeries g 0 = f.map (algebraMap K 𝕜) := by
+  obtain ⟨F, _, hFf, hg⟩ := h
+  exact (taylorSeries_congr hg).trans hFf
 
 /-- Uniformization depends only on the germs of `φ` and `g` at `0`. -/
 theorem Uniformizes.congr (h : Uniformizes φ f g) (hφ : φ =ᶠ[𝓝 0] φ') (hg : g =ᶠ[𝓝 0] g') :

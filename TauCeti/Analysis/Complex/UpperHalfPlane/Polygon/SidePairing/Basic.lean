@@ -496,7 +496,7 @@ theorem finsum_eq_sum_div_cycleLength {K : Type*} [Semifield K] [CharZero K]
     (Equiv.Perm.SameCycle.setoid σ.next)) := Quotient.mk''
   rw [finsum_eq_sum_of_fintype, ← Fintype.sum_fiberwise mk]
   refine Fintype.sum_congr _ _ fun c ↦ ?_
-  induction c using Quotient.inductionOn' with | h a => ?_
+  induction c using Quotient.inductionOn with | h a => ?_
   -- the vertices in the fibre over the cycle of `a` are the vertices of `cycle a`
   have hmem (i : {i : Fin n // p i}) (hi : mk i = mk a) : i.val ∈ σ.cycle a := by
     simpa only [mem_cycle_iff_sameCycle] using (Quotient.exact' hi).symm

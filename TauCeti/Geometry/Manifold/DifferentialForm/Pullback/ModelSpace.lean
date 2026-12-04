@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.DifferentialForm.Closed
+public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
 import TauCeti.Logic.Equiv.PartialEquiv
 
 /-!
@@ -96,7 +96,7 @@ theorem IsClosed.extDeriv_mpullback_eq_zero {η : SmoothForm I M F k} (hη : η.
     extDeriv (TauCeti.mpullback 𝓘(ℝ, E') I φ η.val : E' → E' [⋀^Fin k]→L[ℝ] F) y = 0 := by
   -- `d (φ^* η) = φ^* dη = 0` at `y`, by naturality of the exterior derivative.
   rw [← mextDeriv_eq_extDeriv, ← mpullback_mextDeriv_at hφ ((η.contMDiff (φ y)).of_le (by simp)),
-    (isClosed_def η).1 hη, TauCeti.mpullback_zero]
+    (isClosed_def η).1 hη, map_zero]
   -- The zero rough form at `y` takes values in alternating maps on `TangentSpace 𝓘(ℝ, E') y`,
   -- which is `E'` by definition, so it is the flat zero form at `y`.
   rfl

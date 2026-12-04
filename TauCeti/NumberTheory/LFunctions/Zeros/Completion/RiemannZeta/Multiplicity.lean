@@ -53,6 +53,9 @@ are summable over `ℂ`.
 * `TauCeti.LFunctions.summable_zetaZeroMult_div_one_add_norm_sq`,
   `TauCeti.LFunctions.summable_zetaZeroMult_mul_one_add_abs_re_div_one_add_norm_sq`: summability
   of the zeros.
+* `TauCeti.LFunctions.riemannZeta_zeros_summable_ordinate`: the weights
+  `1 / (1 + (Im ρ) ^ 2)` are summable over the zeros of `completedRiemannZeta`, counted with
+  multiplicity.
 * `TauCeti.LFunctions.riemannHypothesis_iff_forall_re_eq_of_zetaZeroMult_ne_zero`: the Riemann
   hypothesis in terms of the zero multiset.
 
@@ -255,6 +258,26 @@ theorem summable_zetaZeroMult_mul_one_add_abs_re_div_one_add_norm_sq :
   gcongr
   rw [abs_of_pos h0]
   linarith
+
+/-- The zeros of `completedRiemannZeta`, counted with multiplicity, have summable weights
+`1 / (1 + (Im ρ) ^ 2)`. -/
+theorem riemannZeta_zeros_summable_ordinate :
+    Summable fun ρ : ℂ ↦
+      ((MeromorphicOn.divisor completedRiemannZeta Set.univ ρ).toNat : ℝ) / (1 + ρ.im ^ 2) := by
+  simp only [← zetaZeroMult_def]
+  refine (summable_zetaZeroMult_div_one_add_norm_sq.mul_left 4).of_nonneg_of_le
+    (fun ρ ↦ by positivity) fun ρ ↦ ?_
+  rcases eq_or_ne (zetaZeroMult ρ) 0 with hρ | hρ
+  · simp [hρ]
+  obtain ⟨hre₀, hre₁⟩ := re_mem_Ioo_of_zetaZeroMult_ne_zero hρ
+  have hre : ρ.re ^ 2 ≤ 1 := pow_le_one₀ hre₀.le hre₁.le
+  have hden : (1 + ‖ρ‖) ^ 2 ≤ 4 * (1 + ρ.im ^ 2) := by
+    nlinarith only [Complex.sq_norm_sub_sq_im ρ, hre, sq_nonneg (‖ρ‖ - 1), sq_nonneg ρ.im]
+  rw [mul_div_assoc', div_le_div_iff₀ (by positivity) (by positivity)]
+  calc
+    (zetaZeroMult ρ : ℝ) * (1 + ‖ρ‖) ^ 2 ≤
+        (zetaZeroMult ρ : ℝ) * (4 * (1 + ρ.im ^ 2)) := by gcongr
+    _ = _ := by ring
 
 end TauCeti.LFunctions
 

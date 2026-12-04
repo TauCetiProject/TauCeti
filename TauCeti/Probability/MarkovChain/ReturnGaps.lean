@@ -156,8 +156,6 @@ theorem IsRecurrent.lintegral_returnGap (hx : κ.IsRecurrent x) (k : ℕ) :
   · have hcast (n : ℕ) : ENat.toENNReal (n : WithTop ℕ) = (n : ℝ≥0∞) :=
       ENat.toENNReal_coe n
     simpa only [Function.comp_def, id_eq, hcast, meanReturnTime_def] using hmean
-  · exact (Filtration.adapted_piLE.isStoppingTime_hittingAfter
-      (f := Filtration.piLE (X := fun _ : ℕ => S))
-      (s := {x}) (n := 1) (measurableSet_singleton x)).measurable'.aemeasurable
+  · exact (measurable_hittingAfter_coord (measurableSet_singleton x) 1).aemeasurable
 
 end ProbabilityTheory.Kernel

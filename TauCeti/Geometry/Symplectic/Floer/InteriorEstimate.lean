@@ -331,7 +331,7 @@ theorem exists_forall_setIntegral_le_mul_integral_floerLinearization_add_of_lt_o
       (hG.continuousOn.integrableOn_compact hK)]
     simpa only [Floer.sobolevDensity_apply] using
       Floer.setIntegral_sobolevDensity_le_of_eventuallyEq_one
-        (measurableSet_le Complex.equivRealProdCLM.symm.continuous.norm.measurable measurable_const)
+        (s := {z : ℝ × ℝ | ‖Complex.equivRealProdCLM.symm z‖ ≤ a})
         hK (ofPred_subset_ofPred.2 fun _ hz ↦ hz.trans hab.le) hβ1
         (hξ₀.of_le one_le_two)
   have h₂ : ∫ z, ‖ω.floerLinearization J' Ks Kt u ξ₀ z‖ ^ 2 ≤

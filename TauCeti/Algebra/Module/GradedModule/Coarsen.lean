@@ -48,9 +48,11 @@ super (parity-graded) object, for example when Koszul signs only depend on parit
   function gives the spans of the fibres of the composite degree function.
 * `LinearMap.IsHomogeneous.coarsenGrading` and
   `LinearMap.IsHomogeneous.coarsenGrading_zero`: homogeneity of linear maps under
-  coarsened gradings, with the criterion `LinearMap.isHomogeneous_coarsenGrading_iff`, and its
+  coarsened gradings, with the criterion `LinearMap.isHomogeneous_coarsenGrading_iff`, its
   converse `LinearMap.IsHomogeneous.of_coarsenGrading` along an injective map, and
   `LinearMap.isHomogeneous_coarsenGrading_span_iff` for the coarsened spans of fibres.
+* `TauCeti.coarsenGrading_fst` and `TauCeti.coarsenGrading_snd`: coarsening a product-indexed
+  grading along a coordinate projection takes the supremum over the other coordinate.
 * `TauCeti.smul_mem_coarsenGrading`: a scalar action shifting the degree by `r` shifts the
   coarsened degree by `f r`.
 * `TauCeti.parityGrading_zero`, `TauCeti.parityGrading_one`, `TauCeti.parityGrading_one_eq_bot_iff`,
@@ -135,6 +137,21 @@ theorem coarsenGrading_coarsenGrading {ν : Type*} (ℳ : ι → Submodule R M) 
   · exact (le_coarsenGrading ℳ f i).trans
       (le_coarsenGrading (coarsenGrading ℳ f) g (f i) |>.trans_eq (by rw [← hi]; rfl))
 
+/-- Coarsening a product-indexed family along `Prod.fst` takes the supremum over the second
+coordinate. -/
+@[simp]
+theorem coarsenGrading_fst (ℳ : ι × κ → Submodule R M) (i : ι) :
+    coarsenGrading ℳ Prod.fst i = ⨆ k : κ, ℳ (i, k) := by
+  rw [coarsenGrading_apply, iSup_prod, iSup_comm]
+  simp
+
+/-- Coarsening a product-indexed family along `Prod.snd` takes the supremum over the first
+coordinate. -/
+@[simp]
+theorem coarsenGrading_snd (ℳ : ι × κ → Submodule R M) (k : κ) :
+    coarsenGrading ℳ Prod.snd k = ⨆ i : ι, ℳ (i, k) := by
+  simp [coarsenGrading_apply, iSup_prod]
+
 section DecidableEq
 
 variable [DecidableEq ι] [DecidableEq κ]
@@ -154,7 +171,7 @@ theorem decompose_coarsenGrading [∀ (i) (x : ℳ i), Decidable (x ≠ 0)] (x :
     (decompose (coarsenGrading ℳ f) x k : M) =
       ∑ i ∈ (decompose ℳ x).support with f i = k, (decompose ℳ x i : M) := by
   conv_lhs => rw [← sum_support_decompose ℳ x]
-  rw [decompose_sum, DirectSum.sum_apply, Submodule.coe_sum, Finset.sum_filter]
+  rw [DirectSum.coe_decompose_sum, Finset.sum_filter]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   have hx := mem_coarsenGrading_of_mem f (decompose ℳ x i).property
   split_ifs with hi
@@ -204,7 +221,7 @@ private theorem coarsenGradingProj_apply (k : κ) (y : M) (i : {i : ι // f i = 
   induction y using Decomposition.inductionOn ℳ with
   | zero => simp
   | @homogeneous j y =>
-    simp only [coarsenGradingProj, LinearMap.comp_apply, LinearEquiv.coe_coe]
+    simp only [coarsenGradingProj, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
     rw [decomposeLinearEquiv_apply_coe ℳ j y, toModule_lof]
     by_cases hj : j = i.val
     · subst hj
@@ -231,7 +248,7 @@ noncomputable def coarsenGradingEquiv (k : κ) :
         coarsenGrading_induction hx
           (fun i hi y hy ↦ by
             simp only [coarsenGradingProj, coarsenGradingToSubmodule, LinearMap.comp_apply,
-              LinearEquiv.coe_coe]
+              LinearEquiv.coe_toLinearMap]
             rw [decomposeLinearEquiv_apply_coe ℳ i ⟨y, hy⟩, toModule_lof, dite_eq_left hi,
               toModule_lof]
             simp)
@@ -242,7 +259,7 @@ noncomputable def coarsenGradingEquiv (k : κ) :
       classical
       refine DirectSum.linearMap_ext R fun i ↦ LinearMap.ext fun x ↦ ?_
       simp only [coarsenGradingProj, coarsenGradingToSubmodule, LinearMap.comp_apply,
-        LinearMap.id_apply, Submodule.coe_subtype, LinearEquiv.coe_coe, toModule_lof,
+        LinearMap.id_apply, Submodule.coe_subtype, LinearEquiv.coe_toLinearMap, toModule_lof,
         Submodule.coe_inclusion]
       rw [decomposeLinearEquiv_apply_coe ℳ i.val x, toModule_lof, dite_eq_left i.property])
 

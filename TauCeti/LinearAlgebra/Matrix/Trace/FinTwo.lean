@@ -30,7 +30,10 @@ Every power of `A` is a combination `a • A - b • 1`, whose discriminant is `
 `det (1 - A ^ n) = 2 - trace (A ^ n)` for determinant one, this gives the sign of `det (1 - A ^ n)`,
 which decides whether `1` is an eigenvalue of `A ^ n`, for all iterates at once: it is negative for
 `2 < trace A`, alternates as `(-1) ^ (n + 1)` for `trace A < -2`, and is nonnegative for
-`|trace A| ≤ 2`.
+`|trace A| ≤ 2`. Hence, when `A ^ n` is nondegenerate, the sign of `det (1 - A ^ n)` is that of
+`det (1 - A)` for `n` odd and the product of the signs of `det (1 ∓ A)` for `n` even; and, when
+`det (1 + A ^ n) ≠ 0`, the sign of `det (1 + A ^ n)` is that of `det (1 + A)` for `n` odd and `+`
+for `n` even, since `det (1 + A ^ 2) = (trace A) ^ 2`.
 
 The **Fricke trace identity** expresses the trace of a commutator in `SL(2, R)` through the traces
 of the two matrices and of their product:
@@ -89,6 +92,9 @@ trace is `2 cos θ`, is in `TauCeti.Analysis.SpecialFunctions.Trigonometric.Matr
   have trace `2`.
 * `Matrix.sign_det_one_sub_pow_succ_of_det_eq_one`: for a determinant-one matrix, the signs of
   `det (1 - A ^ n)` over the nondegenerate powers follow a geometric sequence.
+* `Matrix.sign_det_one_sub_pow_of_odd`, `Matrix.sign_det_one_sub_pow_of_even`,
+  `Matrix.sign_det_one_add_pow_of_odd`, `Matrix.sign_det_one_add_pow_of_even`: the signs of
+  `det (1 ∓ A ^ n)` for a determinant-one matrix, according to the parity of `n`.
 * `Matrix.isHyperbolic_iff_two_lt_abs_trace`: a determinant-one matrix is hyperbolic exactly when
   its trace has absolute value greater than `2`.
 * `Matrix.isElliptic_iff_abs_trace_lt_two`: a determinant-one matrix is elliptic exactly when its
@@ -216,6 +222,15 @@ theorem det_one_sub_eq_two_sub_trace_of_det_eq_one {A : Matrix (Fin 2) (Fin 2) R
 theorem det_one_add_eq_two_add_trace_of_det_eq_one {A : Matrix (Fin 2) (Fin 2) R}
     (hdet : A.det = 1) : (1 + A).det = 2 + A.trace := by
   rw [det_one_add_fin_two, hdet]
+  ring
+
+/-- For a `2 × 2` matrix `A` of determinant one, `det (1 + A ^ 2) = (trace A) ^ 2`. -/
+theorem det_one_add_sq_eq_trace_sq_of_det_eq_one {A : Matrix (Fin 2) (Fin 2) R}
+    (hdet : A.det = 1) : (1 + A ^ 2).det = A.trace ^ 2 := by
+  rw [det_one_add_eq_two_add_trace_of_det_eq_one (by rw [det_pow, hdet, one_pow]),
+    sq_eq_trace_smul_sub_det_smul_one_fin_two A, hdet]
+  simp only [one_smul, trace_sub, trace_smul, smul_eq_mul, trace_one, Fintype.card_fin,
+    Nat.cast_ofNat]
   ring
 
 /-- The off-diagonal entries of a `2 × 2` matrix of trace zero and determinant zero satisfy
@@ -428,6 +443,68 @@ theorem sign_det_one_sub_pow_succ_of_det_eq_one {A : Matrix (Fin 2) (Fin 2) R}
   rw [ite_eq_right (by linarith), sign_pos (hpos _ hk),
     sign_pos (a := (1 - A).det) (by simpa using hpos 1 hA)]
   simp
+
+/-- For a `2 × 2` matrix `A` of determinant one and an odd `n` with `A ^ n` nondegenerate, the
+sign of `det (1 - A ^ n)` is that of `det (1 - A)`. -/
+theorem sign_det_one_sub_pow_of_odd {A : Matrix (Fin 2) (Fin 2) R} (hdet : A.det = 1) {n : ℕ}
+    (hn : Odd n) (h : (1 - A ^ n).det ≠ 0) :
+    SignType.sign (1 - A ^ n).det = SignType.sign (1 - A).det := by
+  obtain ⟨k, rfl⟩ := hn
+  have hk := sign_det_one_sub_pow_succ_of_det_eq_one hdet h
+  have hpow : ((if (1 + A).det < 0 then -1 else 1 : ℤ)) ^ (2 * k) = 1 := by
+    split_ifs <;> simp [pow_mul]
+  rw [hpow, mul_one] at hk
+  -- The cast `SignType → ℤ` is injective.
+  exact (by decide : Function.Injective ((↑) : SignType → ℤ)) hk
+
+/-- For a `2 × 2` matrix `A` of determinant one and an odd `n` with `det (1 + A ^ n) ≠ 0`, the
+sign of `det (1 + A ^ n)` is that of `det (1 + A)`. -/
+theorem sign_det_one_add_pow_of_odd {A : Matrix (Fin 2) (Fin 2) R} (hdet : A.det = 1) {n : ℕ}
+    (hn : Odd n) (h : (1 + A ^ n).det ≠ 0) :
+    SignType.sign (1 + A ^ n).det = SignType.sign (1 + A).det := by
+  -- Apply the statement for `1 - A ^ n` to `-A`, whose `n`-th power is `-A ^ n`.
+  have hneg := sign_det_one_sub_pow_of_odd (A := -A) (by simp [det_neg, hdet]) hn
+    (by rwa [hn.neg_pow, sub_neg_eq_add])
+  rwa [hn.neg_pow, sub_neg_eq_add, sub_neg_eq_add] at hneg
+
+/-- For a `2 × 2` matrix `A` of determinant one and an even `n` with `det (1 + A ^ n) ≠ 0`,
+`det (1 + A ^ n)` is positive: for `n = 2 m` it is `(trace (A ^ m)) ^ 2`. -/
+theorem sign_det_one_add_pow_of_even {A : Matrix (Fin 2) (Fin 2) R} (hdet : A.det = 1) {n : ℕ}
+    (hn : Even n) (h : (1 + A ^ n).det ≠ 0) : SignType.sign (1 + A ^ n).det = 1 := by
+  obtain ⟨m, rfl⟩ := hn
+  have hsq : (1 + A ^ (m + m)).det = (A ^ m).trace ^ 2 := by
+    rw [← two_mul, pow_mul', det_one_add_sq_eq_trace_sq_of_det_eq_one (by simp [det_pow, hdet])]
+  rw [hsq] at h ⊢
+  exact sign_pos ((sq_nonneg _).lt_of_ne' h)
+
+/-- For a `2 × 2` matrix `A` of determinant one and an even `n` with `A ^ n` nondegenerate (so
+`n ≠ 0`), the sign of `det (1 - A ^ n)` is the product of the signs of `det (1 - A)` and
+`det (1 + A)`. -/
+theorem sign_det_one_sub_pow_of_even {A : Matrix (Fin 2) (Fin 2) R} (hdet : A.det = 1) {n : ℕ}
+    (hn : Even n) (h : (1 - A ^ n).det ≠ 0) :
+    SignType.sign (1 - A ^ n).det = SignType.sign (1 - A).det * SignType.sign (1 + A).det := by
+  -- `n ≠ 0`, since `det (1 - A ^ 0) = det 0 = 0`.
+  have hn₀ : n ≠ 0 := by
+    rintro rfl
+    simp at h
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn₀
+  have hk := sign_det_one_sub_pow_succ_of_det_eq_one hdet h
+  have hodd : Odd k := by simpa [Nat.even_add_one] using hn
+  -- `det (1 + A) ≠ 0`: otherwise `trace (-A) = 2`, so `trace (A ^ n) = trace ((-A) ^ n) = 2`.
+  have hplus : (1 + A).det ≠ 0 := by
+    intro h₀
+    have htr : (-A).trace = 2 := by
+      rw [det_one_add_eq_two_add_trace_of_det_eq_one hdet] at h₀
+      rw [trace_neg]
+      linarith
+    apply h
+    rw [← hn.neg_pow, det_one_sub_eq_two_sub_trace_of_det_eq_one (by simp [det_pow, det_neg, hdet]),
+      trace_pow_eq_two_of_trace_eq_two (by simp [det_neg, hdet]) htr, sub_self]
+  -- The cast `SignType → ℤ` is injective.
+  refine (by decide : Function.Injective ((↑) : SignType → ℤ)) ?_
+  rcases hplus.lt_or_gt with hlt | hgt
+  · simpa [hlt, hodd.neg_one_pow, sign_neg hlt] using hk
+  · simpa [hgt.not_gt, sign_pos hgt] using hk
 
 end Ordered
 

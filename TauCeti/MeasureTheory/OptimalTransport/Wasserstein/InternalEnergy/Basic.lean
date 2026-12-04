@@ -8,6 +8,7 @@ module
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import TauCeti.Analysis.Convex.Recession.Constant
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.PotentialEnergy
+import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
 # Internal energy and the signed Boltzmann entropy
@@ -29,6 +30,8 @@ separately in `ℝ≥0∞`, and the energy is `⊤` when the positive sum is inf
 otherwise (`TauCeti.internalEnergy`). For an absolutely continuous measure it is the potential
 energy of `U(ρ)` against `m` (`TauCeti.internalEnergy_of_absolutelyContinuous`), and it does not
 depend on the chosen density (`TauCeti.internalEnergy_withDensity`).
+Transporting the Lebesgue decomposition by a measurable equivalence gives
+`MeasurableEquiv.internalEnergy_map`.
 
 The formula needs a Lebesgue decomposition of `μ` whose density `ρ` is finite `m`-almost
 everywhere. Both hold when `μ` and `m` are σ-finite (`Measure.rnDeriv_ne_top`), in particular for
@@ -37,11 +40,11 @@ domain. For other measures Mathlib's `Measure.rnDeriv` and `Measure.singularPart
 and so is the internal energy.
 
 The *Boltzmann entropy* `Ent_m(μ)` is the internal energy for `U(r) = r log r`
-(`TauCeti.boltzmannEntropy`). Its recession constant is `⊤`, so the entropy is `⊤` as soon as `μ`
-is not absolutely continuous with respect to `m`, and otherwise it is `∫ ρ log ρ dm` with the
-conventions above. The reference measure may be infinite, as Lebesgue measure is, and then the
-entropy may be `⊥`. Against a finite reference measure it is never `⊥`, and for finite measures it
-is Mathlib's Kullback–Leibler divergence up to the mass correction:
+(`TauCeti.boltzmannEntropy`). Its recession constant is `⊤`. If `μ` has a Lebesgue decomposition
+with respect to `m`, a nonzero singular part gives entropy `⊤`. For an absolutely continuous input
+the entropy is `∫ ρ log ρ dm` with the conventions above. An infinite reference measure such as
+Lebesgue measure allows entropy `⊥`. Against a finite reference measure it is never `⊥`. For finite
+measures it is Mathlib's Kullback–Leibler divergence up to the mass correction:
 `klDiv μ m = Ent_m(μ) + m(X) - μ(X)` (`TauCeti.klDiv_eq_boltzmannEntropy_add_sub`).
 
 Changing the reference measure to a Gibbs measure `m.tilted f = Z⁻¹ exp(f) m`, with
@@ -121,6 +124,23 @@ theorem internalEnergy_def (U : ℝ → ℝ) (m μ : Measure X) :
           + (recessionConstant U).toENNReal * μ.singularPart m univ : ℝ≥0∞) : EReal)
         - ((∫⁻ x, ENNReal.ofReal (-U (μ.rnDeriv m x).toReal) ∂m
           + (-recessionConstant U).toENNReal * μ.singularPart m univ : ℝ≥0∞) : EReal) := (rfl)
+
+/-- A measurable equivalence preserves internal energy when both measures are pushed forward
+and the reference measure is σ-finite. -/
+theorem _root_.MeasurableEquiv.internalEnergy_map {Y : Type*} [MeasurableSpace Y]
+    (e : X ≃ᵐ Y) [SigmaFinite m] :
+    internalEnergy U (m.map e) (μ.map e) = internalEnergy U m μ := by
+  have he : MeasurableEmbedding e := e.measurableEmbedding
+  have hmass : (μ.map e).singularPart (m.map e) univ = μ.singularPart m univ := by
+    rw [e.singularPart_map, he.map_apply, preimage_univ]
+  have hIntegral (φ : ℝ≥0∞ → ℝ≥0∞) :
+      ∫⁻ y, φ ((μ.map e).rnDeriv (m.map e) y) ∂m.map e =
+        ∫⁻ x, φ (μ.rnDeriv m x) ∂m := by
+    rw [he.lintegral_map]
+    exact lintegral_congr_ae ((e.rnDeriv_map μ m).fun_comp φ)
+  rw [internalEnergy_def, internalEnergy_def, hmass,
+    hIntegral (fun r ↦ ENNReal.ofReal (U r.toReal)),
+    hIntegral (fun r ↦ ENNReal.ofReal (-U r.toReal))]
 
 /-- Without singular part, the internal energy is the potential energy of `U(ρ)` against `m`. -/
 theorem internalEnergy_of_singularPart_eq_zero (h : μ.singularPart m = 0) :
@@ -211,10 +231,12 @@ end InternalEnergy
 section BoltzmannEntropy
 
 /-- The *signed Boltzmann entropy* `Ent_m(μ)` of a measure `μ` relative to a reference measure `m`:
-the internal energy for `U(r) = r log r`. It is `⊤` when `μ` is not absolutely continuous with
-respect to `m` (`TauCeti.boltzmannEntropy_of_not_absolutelyContinuous`), and otherwise
-`∫ ρ log ρ dm` for the density `ρ` of `μ`, with the extended-real conventions of
-`TauCeti.potentialEnergy` (`TauCeti.boltzmannEntropy_of_absolutelyContinuous`). -/
+the internal energy for `U(r) = r log r`. If `μ` has a Lebesgue decomposition relative to `m`
+and is not absolutely continuous, its entropy is `⊤`
+(`TauCeti.boltzmannEntropy_of_not_absolutelyContinuous`). For absolutely continuous input it is
+`∫ ρ log ρ dm` with `ρ = μ.rnDeriv m` and the extended-real conventions of `TauCeti.potentialEnergy`
+(`TauCeti.boltzmannEntropy_of_absolutelyContinuous`). Without a Lebesgue decomposition Mathlib
+sets both the derivative and singular part to zero, giving entropy zero. -/
 def boltzmannEntropy (m μ : Measure X) : EReal :=
   internalEnergy (fun r ↦ r * Real.log r) m μ
 
@@ -229,7 +251,8 @@ theorem boltzmannEntropy_of_absolutelyContinuous (h : μ ≪ m) :
       (fun x ↦ (μ.rnDeriv m x).toReal * Real.log (μ.rnDeriv m x).toReal) m :=
   internalEnergy_of_absolutelyContinuous h
 
-/-- A measure that is not absolutely continuous with respect to `m` has Boltzmann entropy `⊤`. -/
+/-- A measure with a Lebesgue decomposition relative to `m` and a nonzero singular part has
+Boltzmann entropy `⊤`. -/
 theorem boltzmannEntropy_of_not_absolutelyContinuous [μ.HaveLebesgueDecomposition m]
     (h : ¬ μ ≪ m) : boltzmannEntropy m μ = ⊤ :=
   internalEnergy_eq_top_of_recessionConstant_eq_top recessionConstant_mul_log

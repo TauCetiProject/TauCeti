@@ -7,10 +7,11 @@ module
 
 public import Mathlib.Algebra.Module.ZLattice.Basic
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Operator
+import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.DbarKernel
 import TauCeti.Analysis.Complex.Wirtinger.FlatTorus.SmoothInverse
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Pair
 import TauCeti.Geometry.Manifold.Algebra.Quotient.Tangent
-import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.HolomorphicOneForm
+import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.HolomorphicOneForm.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ZeroOneForm.Density
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 import TauCeti.LinearAlgebra.Complex.Determinant
@@ -56,6 +57,8 @@ So the realization of `∂bar + κ` is bijective and has index `0`.
 
 * `TauCeti.index_torusCauchyRiemannSobolevL_eq_zero`: the normal operator of a torus on the
   trivial line has index `0`.
+* `TauCeti.finrank_cokernel_torusCauchyRiemannSobolevL_zero`: with zero coefficients, the
+  cokernel has real dimension `2`.
 * `TauCeti.bijective_torusCauchyRiemannSobolevL_of_ker_eq_bot`: an injective realization is
   bijective.
 
@@ -151,19 +154,14 @@ private theorem exists_basis_and_phase [IsZLattice ℝ Λ.toIntSubmodule] :
     ∃ ω₁ ω₂ : ℂ, ω₁ ∈ Λ ∧ ω₂ ∈ Λ ∧ (conj ω₁ * ω₂).im ≠ 0 ∧
       (∀ g ∈ Λ, ∃ a b : ℤ, g = a * ω₁ + b * ω₂) ∧
       ∃ c : ℂ →L[ℝ] ℝ, c ω₁ = 1 / 2 ∧ c ω₂ = 0 := by
-  obtain ⟨L, hL⟩ := Submodule.exists_periodPair_lattice_eq_of_isZLattice Λ.toIntSubmodule
-  have hmem {x : ℂ} : x ∈ Λ ↔ ∃ m n : ℤ, m * L.ω₁ + n * L.ω₂ = x := by
-    rw [← PeriodPair.mem_lattice, hL, ← Submodule.mem_toAddSubgroup,
-      AddSubgroup.toIntSubmodule_toAddSubgroup]
-  have hc (i j : Fin 2) : L.basis.coord i (L.basis j) = if j = i then 1 else 0 := by
-    rw [Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply]
-  refine ⟨L.ω₁, L.ω₂, hmem.2 ⟨1, 0, by simp⟩, hmem.2 ⟨0, 1, by simp⟩,
+  obtain ⟨L, hmem⟩ := Λ.exists_periodPair_mem_iff_of_isZLattice
+  refine ⟨L.ω₁, L.ω₂, (hmem _).2 ⟨1, 0, by simp⟩, (hmem _).2 ⟨0, 1, by simp⟩,
     linearIndependent_pair_iff_im_conj_mul_ne_zero.1 L.indep, fun g hg ↦ ?_,
     (1 / 2 : ℝ) • LinearMap.toContinuousLinearMap (L.basis.coord 0), ?_, ?_⟩
-  · obtain ⟨m, n, h⟩ := hmem.1 hg
+  · obtain ⟨m, n, h⟩ := (hmem _).1 hg
     exact ⟨m, n, h.symm⟩
-  · simpa using hc 0 0
-  · simpa using hc 0 1
+  · simpa using L.basis.repr_self_apply 0 0
+  · simpa using L.basis.repr_self_apply 1 0
 
 /-! ### The index -/
 
@@ -350,6 +348,23 @@ theorem bijective_torusCauchyRiemannSobolevL_of_ker_eq_bot (hp : 1 < p) (hp_top 
   have := (isFredholm_torusCauchyRiemannSobolevL A hν hμ p hp hp_top).finite_coker
   exact ContinuousLinearMap.bijective_of_injective_of_index_eq_zero _ (LinearMap.ker_eq_bot.1 h)
     (index_torusCauchyRiemannSobolevL_eq_zero A hν hμ hp hp_top)
+
+/-- For a full lattice `L ⊆ ℂ` and `1 < p < ∞`, the cokernel of the realization of `∂bar` on
+functions over `ℂ ⧸ L`, the normal operator with zero coefficients, has real dimension `2`, like
+its kernel (`TauCeti.finrank_ker_torusCauchyRiemannSobolevL_zero`). -/
+theorem finrank_cokernel_torusCauchyRiemannSobolevL_zero {L : Submodule ℤ ℂ} [DiscreteTopology L]
+    [IsZLattice ℝ L]
+    (A : FiniteBundleAtlas ℂ (ℂ ⧸ L.toAddSubgroup) ℂ (Trivial (ℂ ⧸ L.toAddSubgroup) ℂ))
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 1 < p) (hp_top : p ≠ ⊤) :
+    Module.finrank ℝ (_ ⧸ (torusCauchyRiemannSobolevL A (ν := fun _ ↦ 0) (μ := fun _ ↦ 0)
+      contMDiff_const contMDiff_const p).range) = 2 := by
+  have : IsZLattice ℝ L.toAddSubgroup.toIntSubmodule :=
+    ⟨by rw [Submodule.toAddSubgroup_toIntSubmodule]; exact IsZLattice.span_top⟩
+  have h := ContinuousLinearMap.index_eq_finrank_sub (torusCauchyRiemannSobolevL A
+    (ν := fun _ ↦ 0) (μ := fun _ ↦ 0) contMDiff_const contMDiff_const p)
+  rw [index_torusCauchyRiemannSobolevL_eq_zero A contMDiff_const contMDiff_const hp hp_top,
+    finrank_ker_torusCauchyRiemannSobolevL_zero A hp] at h
+  omega
 
 end Index
 

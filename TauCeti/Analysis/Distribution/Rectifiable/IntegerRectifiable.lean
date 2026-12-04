@@ -134,6 +134,21 @@ theorem IsIntegerRectifiable.neg {T : 𝓓^{n}(Ω, V [⋀^Fin k]→L[ℝ] ℝ) �
   funext x
   simp
 
+variable {Ω' : Opens V}
+
+/-- Restricting an integer-rectifiable current to a smaller open set preserves
+integer rectifiability. -/
+theorem IsIntegerRectifiable.comp_monoCLM {T : 𝓓^{n}(Ω, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ}
+    (hT : IsIntegerRectifiable T)
+    (h : Ω' ≤ Ω) :
+    IsIntegerRectifiable
+      (T ∘L (monoCLM ℝ : 𝓓^{n}(Ω', V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] _)) := by
+  obtain ⟨θ, τ, hθm, hτ, hS, hθ, hτo, hc, hTf⟩ := isIntegerRectifiable_iff.mp hT
+  refine isIntegerRectifiable_iff.mpr
+    ⟨θ, τ, hθm, hτ, hS, hθ.mono_set h, hτo, hc.mono (fun _ hx h'x ↦ hx (h h'x)), ?_⟩
+  rw [hTf, frameCurrent_comp_monoCLM h hθ hτ]
+  exact fun x hx ↦ hτo x (by exact_mod_cast hx)
+
 omit [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] in
 /-- A sum `θ₁ + ε θ₂` of locally integrable multiplicities with a measurable sign `ε` is locally
 integrable. -/
@@ -239,6 +254,20 @@ def integerRectifiableCurrents : AddSubgroup (𝓓^{n}(Ω, V [⋀^Fin k]→L[ℝ
 theorem mem_integerRectifiableCurrents {T : 𝓓^{n}(Ω, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ} :
     T ∈ integerRectifiableCurrents Ω n k ↔ IsIntegerRectifiable T :=
   Iff.rfl
+
+/-- Integer multiples of integer-rectifiable currents remain integer-rectifiable. -/
+theorem IsIntegerRectifiable.zsmul {T : 𝓓^{n}(Ω, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ}
+    (hT : IsIntegerRectifiable T) (m : ℤ) :
+    IsIntegerRectifiable (m • T) :=
+  mem_integerRectifiableCurrents.mp
+    ((integerRectifiableCurrents Ω n k).zsmul_mem (mem_integerRectifiableCurrents.mpr hT) m)
+
+/-- Natural multiples of integer-rectifiable currents remain integer-rectifiable. -/
+theorem IsIntegerRectifiable.nsmul {T : 𝓓^{n}(Ω, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ}
+    (hT : IsIntegerRectifiable T) (m : ℕ) :
+    IsIntegerRectifiable (m • T) :=
+  mem_integerRectifiableCurrents.mp
+    ((integerRectifiableCurrents Ω n k).nsmul_mem (mem_integerRectifiableCurrents.mpr hT) m)
 
 /-- **A current carried by an affine plane is integer-rectifiable.** If an integer multiplicity
 `θ`, measurable and locally integrable on `Ω`, vanishes off the affine plane `x₀ + span e` of an

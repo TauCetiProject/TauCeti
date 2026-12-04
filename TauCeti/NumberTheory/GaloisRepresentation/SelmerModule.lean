@@ -7,7 +7,7 @@ module
 
 public import Mathlib.FieldTheory.KrullTopology
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Above
-public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.SelmerModule
+public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.Selmer.Basic
 
 /-!
 # Selmer modules of Galois cocycles unramified outside a set of places
@@ -27,7 +27,7 @@ constant `c` with `c(gh) = c(g) + ρ(g) c(h)` that vanish on the inertia groups 
 `Ω` over the places outside `S` and satisfy `∑_g R(g) c(g) = 0` for every `R ∈ L`. The general
 theory of these modules, including functoriality in `B` and the comparison of the coefficients
 `O/a` and `K/O`, is in
-`TauCeti/RepresentationTheory/Homological/GroupCohomology/Cocycle/SelmerModule.lean`; this file
+`TauCeti/RepresentationTheory/Homological/GroupCohomology/Cocycle/Selmer/Basic.lean`; this file
 records the consequences of the properties of `I_T` for the dependence on `S`.
 
 ## Main results

@@ -12,8 +12,11 @@ public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Codisc
 public import TauCeti.Topology.VectorBundle.MayerVietoris.DirectedUnion
 public import TauCeti.Topology.VectorBundle.Orientation.ThomClass
 public import TauCeti.Topology.VectorBundle.SphereBundle.Basic
+public import TauCeti.Topology.VectorBundle.SphereBundle.Collar
 public import TauCeti.Topology.VectorBundle.Thom.Homology
 public import TauCeti.Topology.VectorBundle.Thom.Orientation.Cover.Descent
+public import TauCeti.Topology.VectorBundle.Thom.Orientation.Cover.UniversalCover
+import TauCeti.Topology.Homeomorph.SetCongr
 
 /-!
 # The Thom isomorphism of the unit codisc bundle
@@ -62,6 +65,15 @@ isomorphisms of the vector bundle `T*M`:
   `TauCeti.VectorBundleOrientationCover`).
   The twist cannot be dropped in general: for the real projective plane `H₂(ℝP²; o ⊗ ℤ) ≅ ℤ`,
   while `H₂(ℝP²; ℤ) = 0`.
+* for a path-connected, locally path-connected and semilocally simply connected manifold and every
+  local system `L` of `K`-modules on `M`,
+  `Hₚ₊ₙ(D*M, S*M; π^*L) ≅ Hₚ(M; L ⊗ o(T*M))`, with `π^*L` pulled back along the projection
+  `D*M → M` (`TauCeti.CotangentBundle.nonempty_twistedHomology_codiscPair_iso_twistedHomology`),
+  from the Thom isomorphism with local coefficients
+  (`nonempty_twistedHomology_thomPair_iso_twistedHomology`, in the namespace
+  `TauCeti.VectorBundleOrientationCover`). The inclusion of `(D*M, S*M)` into the Thom pair is a
+  homotopy equivalence on both spaces, so it is an isomorphism on homology with local
+  coefficients (`TauCeti.CotangentBundle.isIso_twistedHomologyMap_codiscPairMap`).
 * with integral coefficients, for a manifold without boundary of positive dimension `n + 1`,
   `Hₚ₊ₙ₊₁(D*M, S*M; ℤ) ≅ Hₚ(M; o_M)` with coefficients in the orientation local system of `M`
   itself, the local homology system `x ↦ Hₙ₊₁(M, M ∖ {x}; ℤ)`
@@ -75,14 +87,19 @@ isomorphisms of the vector bundle `T*M`:
 
 * `TauCeti.CotangentBundle.codiscPair`: the pair `(D*M, S*M)`.
 * `TauCeti.CotangentBundle.codiscPairMap`: its inclusion into the Thom pair of `T*M`.
+* `TauCeti.CotangentBundle.codiscBundleProjHomotopyEquiv`: the projection `D*M ≃ₕ M`, with
+  homotopy inverse the zero section.
 * `TauCeti.CotangentBundle.codiscPairSingularHomologyIso`: `Hₘ(D*M, S*M; K) ≅ Hₚ(M; K)` from a
   Thom class of `T*M`.
 
 ## Main results
 
 * `TauCeti.CotangentBundle.isFiberGauge_norm_snd`: the norm of covectors is a fibre gauge.
+* `TauCeti.CotangentBundle.isCollared_inclusion_cosphereBundle`: `S*M` is collared in `D*M`.
 * `TauCeti.CotangentBundle.isIso_singularHomologyMap_codiscPairMap`: `(D*M, S*M)` and the Thom pair
   of `T*M` have the same relative homology.
+* `TauCeti.CotangentBundle.isIso_twistedHomologyMap_codiscPairMap`: the same with local
+  coefficients.
 * `nonempty_singularHomology_codiscPair_iso_singularHomology_of_two_eq_zero`,
   `nonempty_singularHomology_codiscPair_iso_singularHomology_of_orientation`,
   `nonempty_singularHomology_codiscPair_iso_twistedHomology`, in `TauCeti.CotangentBundle`: the Thom
@@ -91,6 +108,8 @@ isomorphisms of the vector bundle `T*M`:
 * `nonempty_singularHomology_codiscPair_iso_twistedHomology_localHomologySystem`, in
   `TauCeti.CotangentBundle`: the integral Thom isomorphism of the codisc bundle with coefficients in
   the homological orientation system of `M`.
+* `TauCeti.CotangentBundle.nonempty_twistedHomology_codiscPair_iso_twistedHomology`: the Thom
+  isomorphism of the codisc bundle with coefficients in a local system on `M`.
 
 ## References
 
@@ -166,6 +185,38 @@ theorem isFiberGauge_norm_snd : IsFiberGauge fun z : CotangentBundle I M ↦ ‖
   isFiberGauge_norm (F := E →L[ℝ] ℝ) (E := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ)
     continuous_norm_snd
 
+/-- **The cosphere bundle is collared in the codisc bundle**, by shrinking along the rays,
+`(z, t) ↦ (1 - t / 2) • z` (`TauCeti.IsFiberGauge.gaugeSphereCollar`). -/
+theorem isCollared_inclusion_cosphereBundle :
+    IsCollared (Set.inclusion (cosphereBundle_subset_codiscBundle (I := I) (M := M))) :=
+  (isFiberGauge_norm_snd (I := I) (M := M)).isCollared_inclusion_of_eq (by ext; simp)
+    (by ext; simp) _
+
+variable (I M) in
+/-- **The unit codisc bundle is homotopy equivalent to the base** through the projection, with
+homotopy inverse the zero section (`TauCeti.gaugeDiscBundleProjHomotopyEquiv` for the fibre gauge
+`z ↦ ‖z.2‖`). -/
+def codiscBundleProjHomotopyEquiv : ContinuousMap.HomotopyEquiv (codiscBundle I M) M :=
+  (Homeomorph.setCongr (by ext; simp)).toHomotopyEquiv.trans
+    (gaugeDiscBundleProjHomotopyEquiv (isFiberGauge_norm_snd (I := I) (M := M)))
+
+@[simp]
+theorem codiscBundleProjHomotopyEquiv_apply (z : codiscBundle I M) :
+    codiscBundleProjHomotopyEquiv I M z = z.val.proj := by
+  simp only [codiscBundleProjHomotopyEquiv, ContinuousMap.HomotopyEquiv.trans_apply,
+    Homeomorph.coe_toHomotopyEquiv, Homeomorph.setCongr_apply,
+    gaugeDiscBundleProjHomotopyEquiv_apply]
+
+/-- The homotopy inverse of `D*M ≃ₕ M` is the zero section. -/
+@[simp]
+theorem coe_codiscBundleProjHomotopyEquiv_symm_apply (b : M) :
+    ((codiscBundleProjHomotopyEquiv I M).symm b : CotangentBundle I M) =
+      zeroSection (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) b := by
+  rw [codiscBundleProjHomotopyEquiv, ContinuousMap.HomotopyEquiv.symm_trans,
+    ← Homeomorph.symm_toHomotopyEquiv, ContinuousMap.HomotopyEquiv.trans_apply,
+    Homeomorph.coe_toHomotopyEquiv, Homeomorph.setCongr_symm_apply,
+    coe_gaugeDiscBundleProjHomotopyEquiv_symm_apply]
+
 /-- The inclusion of `(D*M, S*M)` into the Thom pair is the inclusion of the disc-sphere pair of the
 norm of covectors, once the two pairs are identified. -/
 theorem codiscPairMap_eq_eqToHom_comp :
@@ -192,6 +243,21 @@ theorem isIso_singularHomologyMap_codiscPairMap {C : Type*} [Category C] [HasCop
     TopPair.singularHomologyMap_eqToHom]
   have := isIso_singularHomologyMap_gaugeDiscSpherePairMap (isFiberGauge_norm_snd (I := I) (M := M))
     R n
+  infer_instance
+
+/-- **The codisc bundle pair has the relative homology of the Thom pair, with local
+coefficients.** The inclusion of `(D*M, S*M)` into the Thom pair `(T*M, T*M ∖ 0)` of the cotangent
+bundle induces isomorphisms on relative homology with coefficients in every local system `L` on
+`T*M`, restricted to `D*M`: on both spaces it is the inclusion of the disc or sphere bundle of the
+norm of covectors, a homotopy equivalence by radial rescaling
+(`TauCeti.isIso_twistedHomologyMap_gaugeDiscSpherePairMap`). -/
+theorem isIso_twistedHomologyMap_codiscPairMap {R : Type*} [Ring R]
+    (L : LocalCoefficientSystem.{_, u, u} R
+      (thomPair (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ)).fst) (n : ℕ) :
+    IsIso (TopPair.twistedHomologyMap (codiscPairMap I M) L n) := by
+  rw [codiscPairMap_eq_eqToHom_comp, TopPair.twistedHomologyMap_comp]
+  have := isIso_twistedHomologyMap_gaugeDiscSpherePairMap
+    (isFiberGauge_norm_snd (I := I) (M := M)) L n
   infer_instance
 
 variable (I M) in
@@ -294,11 +360,52 @@ theorem nonempty_singularHomology_codiscPair_iso_twistedHomology
 
 end Twisted
 
+/-! ### Arbitrary local coefficients -/
+
+section LocalSystem
+
+open MonoidalCategory
+
+variable {E H : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {M : Type u} [TopologicalSpace M]
+  [ChartedSpace H M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [IsManifold I 1 M]
+  [IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ TangentSpace I x)]
+  {ι : Type} [Fintype ι]
+
+/-- **The Thom isomorphism of the codisc bundle with coefficients in a local system.** For a
+path-connected Riemannian manifold `M` of dimension `n`, orientable or not, which is locally
+path-connected and semilocally simply connected, a commutative ring `K` and a local system `L` of
+`K`-modules on `M`, `Hₚ₊ₙ(D*M, S*M; π^*L) ≅ Hₚ(M; L ⊗ o(T*M))` in every degree `p`, where `π^*L`
+is pulled back along the projection `D*M → M` and `o(T*M)` is the orientation local system of
+the cotangent bundle. -/
+theorem nonempty_twistedHomology_codiscPair_iso_twistedHomology [LocallyPathConnectedSpace M]
+    [PathConnectedSpace M] [SemilocallySimplyConnectedSpace M]
+    (hι : Fintype.card ι = finrank ℝ (E →L[ℝ] ℝ)) (K : Type u) [CommRing K]
+    (L : LocalCoefficientSystem.{u, u, u} K (TopCat.of M)) (p : ℕ) :
+    Nonempty ((codiscPair I M).twistedHomology
+        ((LocalCoefficientSystem.pullback (TopPair.Hom.fst (codiscPairMap I M)).hom).obj
+          ((LocalCoefficientSystem.pullback
+            (thomPairProj (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ)).hom).obj L))
+        (finrank ℝ E + p) ≅
+      LocalCoefficientSystem.twistedHomology
+        (L ⊗ VectorBundleOrientationCover.signLocalSystem (E →L[ℝ] ℝ)
+          (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) K hι) p) := by
+  have := isIso_twistedHomologyMap_codiscPairMap (I := I) (M := M)
+    ((LocalCoefficientSystem.pullback
+      (thomPairProj (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ)).hom).obj L)
+    (finrank ℝ E + p)
+  obtain ⟨e⟩ := VectorBundleOrientationCover.nonempty_twistedHomology_thomPair_iso_twistedHomology
+    (F := E →L[ℝ] ℝ) (E := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) hι K L p
+  rw [ContinuousLinearMap.dual_finrank_eq, Nat.add_comm] at e
+  exact ⟨asIso (TopPair.twistedHomologyMap (codiscPairMap I M) _ _) ≪≫ e⟩
+
+end LocalSystem
+
 /-! ### Coefficients in the homological orientation system -/
 
 section Homological
 
-variable {E M : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E M : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace M] [T2Space M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) 1 M]
   [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]
   [IsContMDiffRiemannianBundle 𝓘(ℝ, E) 0 E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]

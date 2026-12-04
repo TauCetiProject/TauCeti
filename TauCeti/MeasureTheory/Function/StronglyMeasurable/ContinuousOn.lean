@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.FiniteSupport
 
 /-!
 # Strong measurability and continuous maps on supporting subsets
@@ -104,9 +105,7 @@ theorem ContinuousOn.comp_aefinStronglyMeasurable [TopologicalSpace β]
     (hf : AEFinStronglyMeasurable f μ) (hfs : ∀ᵐ a ∂μ, f a ∈ s) (hg0 : g 0 = 0) :
     AEFinStronglyMeasurable (fun a ↦ g (f a)) μ := by
   classical
-  have hfa : AEStronglyMeasurable f μ :=
-    ⟨_, hf.finStronglyMeasurable_mk.stronglyMeasurable, hf.ae_eq_mk⟩
-  have hcomp := hg.comp_aestronglyMeasurable hfa hfs
+  have hcomp := hg.comp_aestronglyMeasurable hf.aestronglyMeasurable hfs
   obtain ⟨t, ht, hft, hσ⟩ := hf.exists_set_sigmaFinite
   refine ⟨t.indicator (hcomp.mk _),
     (hcomp.stronglyMeasurable_mk.indicator ht).finStronglyMeasurable_of_set_sigmaFinite ht

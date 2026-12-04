@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.KroneckerWeber
+public import TauCeti.NumberTheory.DirichletCharacter.FixedField
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.CharacterSubfield
+import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.CyclotomicLevel
 
 /-!
 # The finite conductor of a cyclotomic subfield
@@ -45,13 +47,8 @@ theorem absNorm_abelianConductor_finitePart_eq_dirichletConductor
       (Nat.div_mul_cancel hmN).symm
     let F := ℚ⟮IsCyclotomicExtension.zeta N ℚ L ^ (N / m)⟯
     have : IsCyclotomicExtension {m} ℚ F := hζ.intermediateField_adjoin_isCyclotomicExtension ℚ
-    rw [← nonempty_algHom_iff_absNorm_abelianConductor_finitePart_dvd E m F,
-      ← Y.characterSubfield_le_iff_dirichletConductor_dvd F hmN,
-      OrderIso.symm_apply_apply]
-    refine ⟨fun ⟨g⟩ ↦ ?_, fun h ↦ ⟨inclusion h⟩⟩
-    rw [← (F.val.comp g).fieldRange_of_normal]
-    rintro _ ⟨x, rfl⟩
-    exact (g x).property
+    rw [← le_iff_absNorm_abelianConductor_finitePart_dvd E F m,
+      ← Y.characterSubfield_le_iff_dirichletConductor_dvd F hmN, OrderIso.symm_apply_apply]
   exact Nat.dvd_antisymm ((hcriterion Y.dirichletConductor_dvd_level).mpr dvd_rfl)
     ((hcriterion hfN).mp dvd_rfl)
 
@@ -73,3 +70,20 @@ theorem absNorm_abelianConductor_finitePart_sup (E F : IntermediateField ℚ L) 
     Subgroup.dirichletConductor_sup]
 
 end TauCeti.ClassFieldTheory
+
+namespace DirichletCharacter
+
+open TauCeti.ClassFieldTheory
+
+/-- The finite conductor of the field cut out by a complex Dirichlet character equals the
+conductor of the character, including when the character is imprimitive. -/
+@[simp] theorem absNorm_abelianConductor_finitePart_cyclotomicFixedField
+    {n : ℕ} [NeZero n] (χ : DirichletCharacter ℂ n) (L : Type) [Field L] [NumberField L]
+    [IsCyclotomicExtension {n} ℚ L] :
+    Ideal.absNorm (abelianConductor ℚ (χ.cyclotomicFixedField L)).finitePart = χ.conductor := by
+  let := IsCyclotomicExtension.isAbelianGalois {n} ℚ L
+  rw [absNorm_abelianConductor_finitePart_eq_dirichletConductor (N := n),
+    intermediateFieldEquivSubgroupChar_cyclotomicFixedField, Subgroup.zpowers_eq_closure,
+    Subgroup.dirichletConductor_closure_singleton]
+
+end DirichletCharacter

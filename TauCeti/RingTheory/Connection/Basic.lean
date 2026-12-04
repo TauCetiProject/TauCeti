@@ -122,7 +122,7 @@ theorem IsHorizontal.symm {c : ModuleConnection d M} {c' : ModuleConnection d N}
     (he : c.IsHorizontal c' e.toLinearMap) : c'.IsHorizontal c e.symm.toLinearMap := by
   intro n
   apply (e.rTensor Ω).eq_symm_apply.mpr
-  simpa only [← LinearEquiv.coe_rTensor, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply]
+  simpa only [← LinearEquiv.coe_rTensor, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
     using (he (e.symm n)).symm
 
 end ModuleConnection

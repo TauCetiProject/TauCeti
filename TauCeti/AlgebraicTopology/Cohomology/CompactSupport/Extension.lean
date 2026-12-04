@@ -29,7 +29,8 @@ compared in the proof of Poincaré duality.
 ## Main definitions and results
 
 * `TopCat.isIso_singularCohomologyMap_ofSubsetMap_compl_compacts_map` and
-  `TopCat.singularCohomologyComplCompactsMapIso`: excision `Hⁿ(X, X ∖ f(K)) ≅ Hⁿ(U, U ∖ K)`.
+  `TopCat.singularCohomologyComplCompactsMapIso`: excision `Hⁿ(X, X ∖ f(K)) ≅ Hⁿ(U, U ∖ K)`, with
+  `TopCat.isIso_singularCohomologyMap_ofSubsetMap_compl_singleton` its case `K = {x}`.
 * `TopCat.compactSupportCohomologyExtend`: the extension `f_! : Hⁿ_c(U) ⟶ Hⁿ_c(X)`, characterized
   by `TopCat.compactSupportCohomologyι_comp_extend` and
   `TopCat.singularCohomologyMap_comp_compactSupportCohomologyι_comp_extend`.
@@ -110,6 +111,24 @@ theorem isIso_singularCohomologyMap_ofSubsetMap_compl_compacts_map [T2Space X] {
     · refine Or.inr fun x hx ↦ ?_
       rw [TopPair.ofSubsetMap_fst]
       exact hx
+
+/-- **Excision at a point along an open embedding.** For an open embedding `f : U ⟶ X` into a
+Hausdorff space and `x : U`, the map of pairs `(U, U ∖ {x}) ⟶ (X, X ∖ {f x})` induced by `f` is an
+isomorphism `Hⁿ(X, X ∖ {f x}) ≅ Hⁿ(U, U ∖ {x})` on relative singular cohomology: the case
+`K = {x}` of `TopCat.isIso_singularCohomologyMap_ofSubsetMap_compl_compacts_map`. -/
+theorem isIso_singularCohomologyMap_ofSubsetMap_compl_singleton [T2Space X] {f : U ⟶ X}
+    (hf : IsOpenEmbedding f) (x : U) (n : ℕ) :
+    IsIso (TopPair.singularCohomologyMap (R := R) (k := k) (M := M)
+      (TopPair.ofSubsetMap (B := {x}ᶜ) (B' := {f x}ᶜ) f fun _ hy h ↦ hy (hf.injective h)) n) := by
+  -- The image `f '' {x}` of the compact set is `{f x}` only propositionally, so the excision
+  -- theorem is stated for a set `T` equal to `{f x}`, which is then substituted.
+  obtain ⟨T, hT, hTiso⟩ : ∃ T : Set X, T = {f x} ∧ ∀ hm,
+      IsIso (TopPair.singularCohomologyMap (R := R) (k := k) (M := M)
+        (TopPair.ofSubsetMap (B := {x}ᶜ) (B' := Tᶜ) f hm) n) :=
+    ⟨_, Set.image_singleton, fun _ ↦ isIso_singularCohomologyMap_ofSubsetMap_compl_compacts_map
+      hf {x} n⟩
+  subst hT
+  exact hTiso _
 
 /-- For compact sets `K ⊆ L` of `U`, restricting along the identity commutes with the
 excision maps of an injective `f : U ⟶ X`. -/

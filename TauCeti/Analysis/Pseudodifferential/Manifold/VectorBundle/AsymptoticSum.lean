@@ -7,14 +7,14 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Basic
 import Mathlib.Algebra.Ring.GeomSum
-import TauCeti.Analysis.Pseudodifferential.Manifold.AsymptoticSum
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PatchedQuantization
 
 /-!
 # Asymptotic summation of pseudodifferential operators between vector bundles
 
-Let `M` be a compact manifold modelled on `ℝⁿ`, and let `E`, `F` be smooth complex vector bundles
-over `M` with finite-dimensional model fibres. If `Pₖ : Γ(E) → Γ(F)` are classical
-pseudodifferential operators of orders `m - k`
+Let `M` be a σ-compact manifold modelled on `ℝⁿ`, for instance a compact one, and let `E`, `F` be
+smooth complex vector bundles over `M` with finite-dimensional model fibres. If
+`Pₖ : Γ(E) → Γ(F)` are classical pseudodifferential operators of orders `m - k`
 (`TauCeti.sectionClassicalPseudodifferentialOperators`), they have an **asymptotic sum**: a
 classical pseudodifferential operator `Q` of order `m` such that for every `N` the remainder
 `Q - ∑_{k < N} Pₖ` has order `m - N`
@@ -31,41 +31,36 @@ symbol, into a parametrix modulo operators of order `-∞`.
 
 ## The argument
 
-The class of operators between bundles is defined by matrix entries in cut-off frames
-(`TauCeti.sectionEntry`), so the scalar asymptotic summation
-(`TauCeti.exists_forall_sub_sum_mem_classicalPseudodifferentialOperators`) applies entrywise. To
-reassemble the entries, fix once and for all finitely many trivializations `tᵢ` of `E`, smooth
-functions `ρᵢ`, `ψᵢ` supported in their base sets and a basis `(bⱼ)` of the model fibre, such that
-every section `u` of `E` is `∑ᵢ ∑ⱼ ρᵢ bⱼ*(tᵢ u) · ψᵢ tᵢ⁻¹ bⱼ`
-(`IsCompact.exists_sum_sum_cutoffFrameCoeff_smul_cutoffFrameSection_apply` with `K = M`), and
-likewise `t'ᵢ'`, `ρ'ᵢ'`, `ψ'ᵢ'`, `(b'ⱼ')` for `F`. Then for every operator `P : Γ(E) → Γ(F)`
-
-`P u = ∑ᵢ ∑ⱼ ∑ᵢ' ∑ⱼ' Pᵢⱼᵢ'ⱼ' (ρᵢ bⱼ*(tᵢ u)) · ψ'ᵢ' t'ᵢ'⁻¹ b'ⱼ'`,
-
-where `Pᵢⱼᵢ'ⱼ'` is the matrix entry `f ↦ ρ'ᵢ' b'ⱼ'*(t'ᵢ' (P (f ψᵢ tᵢ⁻¹ bⱼ)))` of `P`. Conversely,
-this formula applied to any finite family of scalar classical pseudodifferential operators of order
-`m` in place of the entries gives an operator between bundles of order `m`: its matrix entries in
-any other cut-off frames are finite sums of these scalar operators multiplied by smooth functions on
-both sides, and on a compact manifold every operator is properly supported
-(`TauCeti.IsSectionProperlySupported.of_compactSpace`). The reassembled scalar asymptotic sums of
-the entries of the `Pₖ` are the asymptotic sum of the `Pₖ`.
+Fix once and for all a locally finite family of charts `eᵢ`, over which `E` and `F` are trivial,
+and cutoffs in them, such that every classical pseudodifferential operator `P : Γ(E) → Γ(F)` of
+every order is the patched quantization `∑ᵢ Op_{eᵢ}(aᵢ)` of classical symbols `aᵢ` of the same
+order (`TauCeti.sectionPatchedQuantization`), modulo an operator of order `-∞`
+(`TauCeti.exists_sub_sectionPatchedQuantization_mem_sectionSmoothingPseudodifferentialOperators`).
+Read each `Pₖ` in this way, as `∑ᵢ Op_{eᵢ}(aₖᵢ)` modulo order `-∞`. In each chart the symbols
+`aₖᵢ` of orders `m - k` have a classical asymptotic sum `bᵢ`, whose remainder after `N` terms is a
+classical symbol of order `m - N` (`TauCeti.ClassicalSymbol.exists_asymptoticSum`), and
+`Q = ∑ᵢ Op_{eᵢ}(bᵢ)`. The patched quantization is additive in the full symbols
+(`TauCeti.sectionPatchedQuantization_eq_add`), so `Q - ∑_{k < N} Pₖ` is the patched quantization of
+the remainders, of order `m - N`, up to operators of order `-∞`. This is the bundle version of the
+scalar `TauCeti.exists_forall_sub_sum_mem_classicalPseudodifferentialOperators`, and the proof
+follows it.
 
 ## Main results
 
-* `TauCeti.exists_forall_sub_sum_mem_sectionClassicalPseudodifferentialOperators`: on a compact
+* `TauCeti.exists_forall_sub_sum_mem_sectionClassicalPseudodifferentialOperators`: on a σ-compact
   manifold, classical pseudodifferential operators between bundles of orders `m - k` have an
   asymptotic sum of order `m`.
 * `TauCeti.forall_sub_sum_mem_sectionClassicalPseudodifferentialOperators_iff`: asymptotic sums
   are unique modulo operators of order `-∞`.
 * `exists_forall_one_sub_mul_sub_one_mem_sectionClassicalPseudodifferentialOperators`: on a
-  compact manifold, `1 - R` is invertible modulo operators of order `-∞` for every operator `R` of
-  order `-1` on the sections of a bundle.
+  σ-compact manifold, `1 - R` is invertible modulo operators of order `-∞` for every operator `R`
+  of order `-1` on the sections of a bundle.
 
 ## References
 
 * L. Hörmander, *The Analysis of Linear Partial Differential Operators III*, Proposition 18.1.3
-  (asymptotic summation) and §18.1 (operators between vector bundles on manifolds, defined by their
-  matrices in local frames).
+  (asymptotic summation) and §18.1 (operators between vector bundles on manifolds, built from local
+  pieces by a locally finite partition of unity).
 * M. Taylor, *Pseudodifferential Operators: Four Lectures at MSRI* (2008), Lecture I, §§4 and 8.
 -/
 
@@ -90,88 +85,6 @@ variable {n : ℕ} {M : Type u} [TopologicalSpace M] [ChartedSpace (CoordinateSp
   [∀ x, Module ℝ (F x)] [∀ x, Module ℂ (F x)] [∀ x, TopologicalSpace (F x)] [FiberBundle W F]
   [VectorBundle ℝ W F] [VectorBundle ℂ W F] {m : ℝ}
 
-/-! ### Reassembling an operator from scalar entries -/
-
-section FrameSum
-
-variable {ι κ ι' κ' : Type*} [Fintype ι] [Fintype κ] [Fintype ι'] [Fintype κ']
-  (L : ι → κ → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
-    C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯)
-  (S : ι' → κ' → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)
-
-/-- The operator `u ↦ ∑ᵢ ∑ⱼ ∑ᵢ' ∑ⱼ' Aᵢⱼᵢ'ⱼ' (Lᵢⱼ u) · Sᵢ'ⱼ'` from `Γ(E)` to `Γ(F)` assembled from
-a matrix `A` of operators on functions, given coefficient maps `Lᵢⱼ : Γ(E) → C^∞(M, ℂ)` and
-sections `Sᵢ'ⱼ'` of `F`; it is linear in `A`. -/
-private def frameSum :
-    (ι → κ → ι' → κ' → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
-      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) →ₗ[ℂ]
-      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ where
-  toFun A := ∑ i, ∑ j, ∑ i', ∑ j',
-    (LinearMap.toSpanSingleton _ _ (S i' j')).restrictScalars ℂ ∘ₗ A i j i' j' ∘ₗ L i j
-  map_add' A B := by
-    simp only [Pi.add_apply, LinearMap.add_comp, LinearMap.comp_add, sum_add_distrib]
-  map_smul' c A := by
-    simp only [Pi.smul_apply, LinearMap.smul_comp, LinearMap.comp_smul, smul_sum, RingHom.id_apply]
-
-private theorem frameSum_apply
-    (A : ι → κ → ι' → κ' → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
-      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯)
-    (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
-    frameSum L S A u = ∑ i, ∑ j, ∑ i', ∑ j', A i j i' j' (L i j u) • S i' j' := by
-  simp [frameSum]
-
-/-- **Reconstruction from the entries.** If the sections of `E` expand as `u = ∑ᵢⱼ Lᵢⱼ u · Tᵢⱼ`
-and those of `F` as `h = ∑ᵢ'ⱼ' L'ᵢ'ⱼ' h · Sᵢ'ⱼ'`, then every operator `P` is reassembled from its
-entries `f ↦ L'ᵢ'ⱼ' (P (f Tᵢⱼ))`. -/
-private theorem frameSum_eq
-    {T : ι → κ → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
-    (hE : ∀ u, u = ∑ i, ∑ j, L i j u • T i j)
-    {L' : ι' → κ' → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ]
-      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
-    (hF : ∀ h, h = ∑ i', ∑ j', L' i' j' h • S i' j')
-    (P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)
-    {A : ι → κ → ι' → κ' → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
-      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
-    (hA : ∀ i j i' j' f, A i j i' j' f = L' i' j' (P (f • T i j))) :
-    frameSum L S A = P := by
-  refine LinearMap.ext fun u ↦ ?_
-  simp only [frameSum_apply, hA, ← hF]
-  conv_rhs => rw [hE u]
-  simp only [map_sum]
-
-variable [T2Space M] [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
-  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
-
-/-- **Assembled operators are pseudodifferential.** On a compact manifold, if the coefficient maps
-`Lᵢⱼ` are linear over the smooth functions and every `Aᵢⱼᵢ'ⱼ'` is a scalar classical
-pseudodifferential operator of order `m`, the assembled operator is a classical pseudodifferential
-operator of order `m` between the bundles. Its entries are finite sums of the `Aᵢⱼᵢ'ⱼ'` multiplied
-by smooth functions on both sides. -/
-private theorem frameSum_mem [CompactSpace M]
-    (hC : ∀ i j (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) u, L i j (f • u) = f * L i j u)
-    {A : ι → κ → ι' → κ' → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
-      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
-    (hA : ∀ i j i' j', A i j i' j' ∈ classicalPseudodifferentialOperators m) :
-    frameSum L S A ∈ sectionClassicalPseudodifferentialOperators m := by
-  refine mem_sectionClassicalPseudodifferentialOperators_iff.2
-    ⟨.of_compactSpace _, fun t _ ψ hψ v t' _ χ hχ ℓ ↦ ?_⟩
-  have hentry : sectionEntry t ψ hψ v t' χ hχ ℓ (frameSum L S A) =
-      ∑ i, ∑ j, ∑ i', ∑ j', LinearMap.mulLeft ℂ (t'.cutoffFrameCoeff χ hχ ℓ (S i' j')) ∘ₗ
-        A i j i' j' ∘ₗ LinearMap.mulLeft ℂ (L i j (t.cutoffFrameSection ψ hψ v)) := by
-    refine LinearMap.ext fun f ↦ ?_
-    simp only [sectionEntry_apply_eq_cutoffFrameCoeff, frameSum_apply, map_sum,
-      Trivialization.cutoffFrameCoeff_smul_of_normedAlgebra, hC, LinearMap.sum_apply,
-      LinearMap.comp_apply, LinearMap.mulLeft_apply]
-    refine sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦ sum_congr rfl fun i' _ ↦
-      sum_congr rfl fun j' _ ↦ ?_
-    rw [mul_comm f, mul_comm]
-  rw [hentry]
-  exact sum_mem fun i _ ↦ sum_mem fun j _ ↦ sum_mem fun i' _ ↦ sum_mem fun j' _ ↦
-    comp_mulLeft_mem_classicalPseudodifferentialOperators
-      (mulLeft_comp_mem_classicalPseudodifferentialOperators (hA i j i' j') _) _
-
-end FrameSum
-
 variable [T2Space M] [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
   [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
 
@@ -195,64 +108,60 @@ theorem forall_sub_sum_mem_sectionClassicalPseudodifferentialOperators_iff
 
 variable [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
 
-/-- **Asymptotic summation between bundles** (Borel). On a compact manifold, let
-`Pₖ : Γ(E) → Γ(F)` be classical pseudodifferential operators of orders `m - k` between bundles
-with finite-dimensional fibres. Then there is a classical pseudodifferential operator `Q` of order
-`m` such that for every `N` the remainder `Q - ∑_{k < N} Pₖ` is a classical pseudodifferential
-operator of order `m - N`. -/
-theorem exists_forall_sub_sum_mem_sectionClassicalPseudodifferentialOperators [CompactSpace M]
-    [FiniteDimensional ℂ V] [FiniteDimensional ℂ W]
+/-- **Asymptotic summation between bundles** (Borel). On a σ-compact manifold, for instance a
+compact one, let `Pₖ : Γ(E) → Γ(F)` be classical pseudodifferential operators of orders `m - k`
+between bundles with finite-dimensional fibres. Then there is a classical pseudodifferential
+operator `Q` of order `m` such that for every `N` the remainder `Q - ∑_{k < N} Pₖ` is a classical
+pseudodifferential operator of order `m - N`. -/
+theorem exists_forall_sub_sum_mem_sectionClassicalPseudodifferentialOperators
+    [SigmaCompactSpace M] [FiniteDimensional ℂ V] [FiniteDimensional ℂ W]
     (hP : ∀ k : ℕ, P k ∈ sectionClassicalPseudodifferentialOperators (m - k)) :
     ∃ Q ∈ sectionClassicalPseudodifferentialOperators m, ∀ N : ℕ,
       Q - ∑ k ∈ range N, P k ∈ sectionClassicalPseudodifferentialOperators (m - N) := by
-  -- Cut-off frames `ψᵢ tᵢ⁻¹ bⱼ` of `E`, with coefficients `ρᵢ bⱼ*(tᵢ u)`, and likewise for `F`,
-  -- expanding every section.
-  set b := Module.finBasis ℂ V
-  set b' := Module.finBasis ℂ W
-  obtain ⟨ι, _, c, ρ, ψ, hρ, hψ, hE⟩ :=
-    isCompact_univ.exists_sum_sum_cutoffFrameCoeff_smul_cutoffFrameSection_apply
-      (I := 𝓘(ℝ, CoordinateSpace n)) (F := E) b
-  obtain ⟨ι', _, c', ρ', ψ', hρ', hψ', hF⟩ :=
-    isCompact_univ.exists_sum_sum_cutoffFrameCoeff_smul_cutoffFrameSection_apply
-      (I := 𝓘(ℝ, CoordinateSpace n)) (F := F) b'
-  set L := fun i j ↦ (trivializationAt V E (c i)).cutoffFrameCoeff (ρ i) (hρ i)
-    (b.coord j).toContinuousLinearMap
-  set T := fun i j ↦ (trivializationAt V E (c i)).cutoffFrameSection (ψ i) (hψ i) (b j)
-  set L' := fun i' j' ↦ (trivializationAt W F (c' i')).cutoffFrameCoeff (ρ' i') (hρ' i')
-    (b'.coord j').toContinuousLinearMap
-  set S := fun i' j' ↦ (trivializationAt W F (c' i')).cutoffFrameSection (ψ' i') (hψ' i') (b' j')
-  have hET (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) : u = ∑ i, ∑ j, L i j u • T i j :=
-    ContMDiffSection.ext fun x ↦ (hE u x (Set.mem_univ x)).symm
-  have hFS (h : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) : h = ∑ i', ∑ j', L' i' j' h • S i' j' :=
-    ContMDiffSection.ext fun x ↦ (hF h x (Set.mem_univ x)).symm
-  -- The matrix entries of `Pₖ` in these frames, and their scalar asymptotic sums `B`.
-  set A := fun k i j i' j' ↦ sectionEntry (trivializationAt V E (c i)) (ψ i) (hψ i) (b j)
-    (trivializationAt W F (c' i')) (ρ' i') (hρ' i') (b'.coord j').toContinuousLinearMap (P k)
-  have hPA (k : ℕ) : frameSum L S (A k) = P k :=
-    frameSum_eq L S hET hFS (P k) fun _ _ _ _ _ ↦ sectionEntry_apply_eq_cutoffFrameCoeff ..
-  have hC i j f u : L i j (f • u) = f * L i j u :=
-    Trivialization.cutoffFrameCoeff_smul_of_normedAlgebra _ _ _ _ _ _
-  choose B hB hBA using fun i j i' j' ↦
-    exists_forall_sub_sum_mem_classicalPseudodifferentialOperators (m := m)
-      (P := fun k ↦ A k i j i' j') fun k ↦
-        (mem_sectionClassicalPseudodifferentialOperators_iff.1 (hP k)).2 _ _ _ _ _ _ _ _
-  refine ⟨frameSum L S B, frameSum_mem L S hC hB, fun N ↦ ?_⟩
-  have hsplit : frameSum L S B - ∑ k ∈ range N, P k =
-      frameSum L S fun i j i' j' ↦ B i j i' j' - ∑ k ∈ range N, A k i j i' j' := by
-    simp only [← hPA, ← map_sum, ← map_sub]
-    congr 1
-    ext i j i' j'
-    simp
-  rw [hsplit]
-  exact frameSum_mem L S hC fun i j i' j' ↦ hBA i j i' j' N
+  -- Fixed locally finite charts, in which every `Pₖ` is `∑ᵢ Op_{eᵢ}(aₖᵢ)` modulo order `-∞`.
+  obtain ⟨ι, c, e, he, hE, hF, φ, ψ, hS, hs⟩ :=
+    exists_sub_sectionPatchedQuantization_mem_sectionSmoothingPseudodifferentialOperators
+      (n := n) (M := M) (V := V) (E := E) (W := W) (F := F)
+  set he' := fun i ↦ he (c i)
+  set tE := fun i ↦ trivializationAt V E (c i)
+  set tF := fun i ↦ trivializationAt W F (c i)
+  set hE' := fun i ↦ hE (c i)
+  set hF' := fun i ↦ hF (c i)
+  choose a ha using fun k ↦ hs _ _ (hP k)
+  -- In each chart, the asymptotic sum `bᵢ ∼ ∑ₖ aₖᵢ` with classical remainders `rᵢ N`.
+  choose b r hr using fun i ↦ ClassicalSymbol.exists_asymptoticSum fun k ↦ a k i
+  have key (N : ℕ) :
+      sectionPatchedQuantization he' tE tF hE' hF' φ ψ b hS =
+        sectionPatchedQuantization he' tE tF hE' hF' φ ψ (fun i ↦ r i N) hS +
+          ∑ k ∈ range N, sectionPatchedQuantization he' tE tF hE' hF' φ ψ (a k) hS := by
+    induction N with
+    | zero =>
+      rw [sum_range_zero, add_zero]
+      exact sectionPatchedQuantization_congr he' tE tF hE' hF' φ ψ b hS fun i ↦ by simp [hr]
+    | succ N ih =>
+      rw [ih, sectionPatchedQuantization_eq_add he' tE tF hE' hF' φ ψ _ hS
+        (b := fun i ↦ r i (N + 1)) (c := a N) fun i ↦ by rw [hr, hr, sum_range_succ]; abel,
+        sum_range_succ]
+      abel
+  refine ⟨sectionPatchedQuantization he' tE tF hE' hF' φ ψ b hS,
+    sectionPatchedQuantization_mem_sectionClassicalPseudodifferentialOperators he' tE tF hE' hF' φ
+      ψ b hS, fun N ↦ ?_⟩
+  -- The remainder is the patched quantization of the `rᵢ N`, minus operators of order `-∞`.
+  rw [key N, add_sub_assoc, ← sum_sub_distrib]
+  refine add_mem (sectionPatchedQuantization_mem_sectionClassicalPseudodifferentialOperators he' tE
+    tF hE' hF' φ ψ _ hS) (Submodule.sum_mem _ fun k _ ↦ ?_)
+  have hk := neg_mem
+    (sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators
+      (m - N) (ha k))
+  rwa [neg_sub] at hk
 
-/-- **The Neumann series modulo order `-∞` on a bundle.** On a compact manifold, let
-`R : Γ(E) → Γ(E)` be a classical pseudodifferential operator of order `-1` on the sections of a
-bundle with finite-dimensional fibre. Then `1 - R` is invertible modulo operators of order `-∞`:
-there is a classical pseudodifferential operator `S` of order `0` such that `(1 - R) S - 1` and
-`S (1 - R) - 1` have every order `-N`. -/
+/-- **The Neumann series modulo order `-∞` on a bundle.** On a σ-compact manifold, for instance a
+compact one, let `R : Γ(E) → Γ(E)` be a classical pseudodifferential operator of order `-1` on the
+sections of a bundle with finite-dimensional fibre. Then `1 - R` is invertible modulo operators of
+order `-∞`: there is a classical pseudodifferential operator `S` of order `0` such that
+`(1 - R) S - 1` and `S (1 - R) - 1` have every order `-N`. -/
 theorem exists_forall_one_sub_mul_sub_one_mem_sectionClassicalPseudodifferentialOperators
-    [CompactSpace M] [FiniteDimensional ℂ V]
+    [SigmaCompactSpace M] [FiniteDimensional ℂ V]
     {R : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
     (hR : R ∈ sectionClassicalPseudodifferentialOperators (-1)) :
     ∃ S ∈ sectionClassicalPseudodifferentialOperators 0, ∀ N : ℕ,

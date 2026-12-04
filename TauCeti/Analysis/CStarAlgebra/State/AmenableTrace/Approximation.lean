@@ -48,7 +48,7 @@ theorem RecoverOn.comp {B H : Type*} [NonUnitalCStarAlgebra B] [PartialOrder B]
     [CompletelyPositiveMapClass H A B] [DecidableEq B] {σ : B →P[ℂ] ℂ}
     (f : H) {S : Finset A} {ε : ℝ} {k : ℕ}
     {φ : B →CP CStarMatrix (Fin k) (Fin k) ℂ} (h : σ.RecoverOn (S.image f) ε k φ) :
-    (σ.comp (.ofClass f)).RecoverOn S ε k (φ.comp (f : A →CP B)) := by
+    (σ.comp (.ofClass f)).RecoverOn S ε k (φ.comp (CompletelyPositiveMap.ofClass f)) := by
   rw [recoverOn_iff] at h ⊢
   intro a ha
   simpa using h (f a) (Finset.mem_image_of_mem f ha)
@@ -80,7 +80,7 @@ theorem RecoverUniform.comp {B H : Type*} [NonUnitalCStarAlgebra B] [PartialOrde
     (f : H) (hf : ∀ a, ‖f a‖ ≤ ‖a‖) {S : Finset A} {T : Finset B} {ε : ℝ} {k : ℕ}
     {φ : B →CP CStarMatrix (Fin k) (Fin k) ℂ} (hε : 0 ≤ ε)
     (h : σ.RecoverUniform T ε k φ) :
-    (σ.comp (.ofClass f)).RecoverUniform S ε k (φ.comp (f : A →CP B)) := by
+    (σ.comp (.ofClass f)).RecoverUniform S ε k (φ.comp (CompletelyPositiveMap.ofClass f)) := by
   rw [recoverUniform_iff] at h ⊢
   intro a
   simpa using (h (f a)).trans (mul_le_mul_of_nonneg_left (hf a) hε)

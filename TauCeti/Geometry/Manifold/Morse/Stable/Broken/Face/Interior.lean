@@ -52,7 +52,11 @@ points.
 The existence theorem for representing chain systems of fundamental classes
 (`TauCeti.TwistingChainSystem.exists_isRepresenting_of_subsingleton_units`) asks for the whole
 boundary to be a manifold of dimension `ind x - ind y - 2`. This file supplies the charts away from
-the corners; the charts at a corner need the gluing of trajectories broken several times.
+the corners. In index difference three the corners are where two faces meet, and the collars of the
+index-two spaces chart them
+(`IsMorseSmale.nonempty_chartedSpace_morseBrokenTrajectorySpaceBoundary`, in
+`TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Corner`); in higher index differences the
+charts at a corner need the gluing of trajectories broken several times.
 
 ## Main results
 
@@ -64,6 +68,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
   disjoint union of the products of the spaces of unbroken trajectories of their two components.
 * `nonempty_chartedSpace_morseBrokenTrajectorySpaceFaceInterior`: they form a
   manifold of dimension `ind x - ind y - 2`.
+* `exists_morseBrokenTrajectorySpaceComp_eq_of_notMem_morseBrokenTrajectorySpaceFaceInterior`: a
+  trajectory broken more than once is the concatenation of an unbroken and a broken trajectory.
 * `finite_compl_morseBrokenTrajectorySpaceFaceInterior`: in index difference at most
   three, only finitely many trajectories are broken more than once.
 
@@ -223,6 +229,37 @@ theorem nonempty_chartedSpace_morseBrokenTrajectorySpaceFaceInterior [Countable 
 
 /-! ### The corners in index difference three -/
 
+include h hf in
+/-- **A trajectory broken more than once breaks first at `z` and again after `z`.** A boundary point
+of `L(x, y)` that is not the concatenation of two unbroken trajectories is the concatenation `a ⋆ u`
+at a critical point `z` of an unbroken trajectory `a` from `x` to `z` and a broken one `u` from `z`
+to `y`, so that `ind y + 1 < ind z < ind x`. -/
+theorem exists_morseBrokenTrajectorySpaceComp_eq_of_notMem_morseBrokenTrajectorySpaceFaceInterior
+    {x y : criticalPoints 𝓘(ℝ, E) f} {w : hX.morseBrokenTrajectorySpaceBoundary c x y}
+    (hw : w ∉ hX.morseBrokenTrajectorySpaceFaceInterior hc x y) :
+    ∃ (z : criticalPoints 𝓘(ℝ, E) f) (a : hX.morseBrokenTrajectorySpace c x z)
+      (u : hX.morseBrokenTrajectorySpace c z y),
+      manifoldMorseIndex 𝓘(ℝ, E) f z < manifoldMorseIndex 𝓘(ℝ, E) f x ∧
+      manifoldMorseIndex 𝓘(ℝ, E) f y + 1 < manifoldMorseIndex 𝓘(ℝ, E) f z ∧
+      a ∉ hX.morseBrokenTrajectorySpaceBoundary c x z ∧
+      u ∈ hX.morseBrokenTrajectorySpaceBoundary c z y ∧
+      hX.morseBrokenTrajectorySpaceComp hc x z y (a, u) = w := by
+  obtain ⟨z, a, u, ha, hau⟩ :=
+    hX.exists_morseBrokenTrajectorySpaceComp_eq_of_mem_morseBrokenTrajectorySpaceBoundary hc
+      w.property
+  -- The second factor is broken, since `w` is not broken exactly once.
+  have hu : u ∈ hX.morseBrokenTrajectorySpaceBoundary c z y := by
+    by_contra hu
+    rw [mem_morseBrokenTrajectorySpaceFaceInterior] at hw
+    exact hw ⟨z, a, u, ha, hu, hau⟩
+  -- A nonempty boundary needs an index drop of at least two.
+  have hzy : manifoldMorseIndex 𝓘(ℝ, E) f y + 1 < manifoldMorseIndex 𝓘(ℝ, E) f z := by
+    by_contra hle
+    rw [h.morseBrokenTrajectorySpaceBoundary_eq_empty_of_le_add_one hf (by omega)] at hu
+    exact hu
+  exact ⟨z, a, u, h.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf a.property, hzy, ha,
+    hu, hau⟩
+
 include h hf hc hdense in
 /-- **In index difference at most three, finitely many trajectories break more than once.** For
 countably many levels, dense between the critical values and none of which is a critical value,
@@ -234,8 +271,6 @@ theorem finite_compl_morseBrokenTrajectorySpaceFaceInterior [Countable ι]
     (hxy : manifoldMorseIndex 𝓘(ℝ, E) f x ≤ manifoldMorseIndex 𝓘(ℝ, E) f y + 3) :
     (hX.morseBrokenTrajectorySpaceFaceInterior hc x y)ᶜ.Finite := by
   have := hf.finite_criticalPoints.to_subtype
-  have hcrit (z : criticalPoints 𝓘(ℝ, E) f) : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f z = 0 :=
-    mem_criticalPoints_iff_mfderiv_eq_zero.1 z.property
   -- The candidates: concatenations at `z` of a trajectory from `x` to `z` with a broken one from
   -- `z` to `y`, for `ind x = ind z + 1` and `ind z = ind y + 2`.
   set S : Set (hX.morseBrokenTrajectorySpaceBoundary c x y) := ⋃ z : criticalPoints 𝓘(ℝ, E) f,
@@ -247,26 +282,15 @@ theorem finite_compl_morseBrokenTrajectorySpaceFaceInterior [Countable ι]
             x z y _⟩ : hX.morseBrokenTrajectorySpaceBoundary c x y)) '' univ
   refine Set.Finite.subset (s := S) (finite_iUnion fun z ↦ finite_iUnion fun hz ↦ ?_) ?_
   · -- Both factors are finite: rigid trajectories, and a boundary in index difference two.
-    have h₁ : Finite (hX.morseBrokenTrajectorySpace c x z) :=
-      (h.finite_morseBrokenTrajectorySpace hf (hcrit x) (hcrit z) hz.1).to_subtype
+    have h₁ := h.finite_morseBrokenTrajectorySpace_of_eq_add_one hf (c := c) hz.1
     have h₂ : Finite (hX.morseBrokenTrajectorySpaceBoundary c z y) :=
       (h.finite_morseBrokenTrajectorySpaceBoundary hc hf hdense hz.2.le).to_subtype
     exact Set.finite_univ.image _
   -- A point that is not broken exactly once breaks first at `z` and again after `z`.
   intro w hw
-  rw [mem_compl_iff, mem_morseBrokenTrajectorySpaceFaceInterior] at hw
-  obtain ⟨z, a, b, ha, hab⟩ :=
-    hX.exists_morseBrokenTrajectorySpaceComp_eq_of_mem_morseBrokenTrajectorySpaceBoundary hc
-      w.property
-  have hb : b ∈ hX.morseBrokenTrajectorySpaceBoundary c z y := by
-    by_contra hb
-    exact hw ⟨z, a, b, ha, hb, hab⟩
-  have hxz := h.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf a.property
-  -- A nonempty boundary needs an index drop of at least two.
-  have hzy : manifoldMorseIndex 𝓘(ℝ, E) f y + 1 < manifoldMorseIndex 𝓘(ℝ, E) f z := by
-    by_contra hle
-    rw [h.morseBrokenTrajectorySpaceBoundary_eq_empty hf (hcrit z) (hcrit y) (by omega)] at hb
-    exact hb
+  obtain ⟨z, a, b, hxz, hzy, -, hb, hab⟩ :=
+    h.exists_morseBrokenTrajectorySpaceComp_eq_of_notMem_morseBrokenTrajectorySpaceFaceInterior
+      hf hc hw
   exact mem_iUnion.2 ⟨z, mem_iUnion.2 ⟨⟨by omega, by omega⟩, ⟨(a, ⟨b, hb⟩), mem_univ _,
     Subtype.ext hab⟩⟩⟩
 

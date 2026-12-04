@@ -21,9 +21,21 @@ ideals `m` (`IsArtinianRing.equivPi`). This file describes the element
 its component in `Q ⧸ m` is `t m` (`IsArtinianRing.mk_equivPi_symm`), it is characterized by these
 components (`IsArtinianRing.eq_equivPi_symm_iff`), it is a unit exactly when every component is
 nonzero (`IsArtinianRing.isUnit_equivPi_symm_iff`), and it is `0` exactly when every component is
-`0` (`IsArtinianRing.equivPi_symm_eq_zero_iff`). If the component of `x` in each residue field is
-`±1` times that of `y`, then `x = ε * y` for an element `ε` of `Q` with `ε * ε = 1`
+`0` (`IsArtinianRing.equivPi_symm_eq_zero_iff`). A product `x * y` is determined by its
+components where `x` does not vanish, among products `x' * y'` whose factor `x'` vanishes
+wherever `x` does (`IsArtinianRing.mul_eq_mul_of_forall_mk`). If the component of `x` in each
+residue field is `±1` times that of `y`, then `x = ε * y` for an element `ε` of `Q` with `ε * ε = 1`
 (`IsArtinianRing.exists_mul_self_eq_one_and_eq_mul`).
+
+The **componentwise inverse** `x⁺` of `x` (`IsArtinianRing.componentwiseInv`) is the element whose
+component in each residue field is the inverse of that of `x`, with `0⁻¹ = 0`
+(`IsArtinianRing.mk_componentwiseInv`). It is a multiplicative involution of `Q` that inverts the
+units, keeps the zero components and inverts the others; so, unlike `Ring.inverse`, it does not
+send every non-unit to `0` (`IsArtinianRing.componentwiseInv_prodMk`). It is characterized
+without reference to the residue fields as the unique `y` with `x * y * x = x` and
+`y * x * y = y` (`IsArtinianRing.componentwiseInv_eq_iff`), and ring homomorphisms between reduced
+Artinian rings commute with it (`IsArtinianRing.map_componentwiseInv`). Torsions of chain
+complexes in a total ring of fractions with zero components transform by it under duality.
 
 It also records that a ring homomorphism `g : Q →+* Q'` out of an Artinian ring induces, for each
 maximal ideal `m'` of `Q'`, a homomorphism from a residue field of `Q` to `Q' ⧸ m'`
@@ -82,6 +94,22 @@ theorem equivPi_symm_eq_zero_iff {t : ∀ m : MaximalSpectrum Q, Q ⧸ m.asIdeal
   rw [map_eq_zero_iff _ (equivPi Q).symm.injective, funext_iff]
   simp_rw [Pi.zero_apply]
 
+/-- **Products are determined by the components where a factor does not vanish.** If `x'`
+vanishes in every residue field `Q ⧸ m` in which `x` does, and `x * y` and `x' * y'` agree in every
+residue field in which `x` does not vanish, then `x * y = x' * y'`: in the other residue fields
+both products vanish. -/
+theorem mul_eq_mul_of_forall_mk {x x' y y' : Q}
+    (h₀ : ∀ m : MaximalSpectrum Q,
+      Ideal.Quotient.mk m.asIdeal x = 0 → Ideal.Quotient.mk m.asIdeal x' = 0)
+    (h : ∀ m : MaximalSpectrum Q, Ideal.Quotient.mk m.asIdeal x ≠ 0 →
+      Ideal.Quotient.mk m.asIdeal (x * y) = Ideal.Quotient.mk m.asIdeal (x' * y')) :
+    x * y = x' * y' := by
+  refine (equivPi Q).injective (funext fun m ↦ ?_)
+  simp only [equivPi_apply]
+  by_cases hx : Ideal.Quotient.mk m.asIdeal x = 0
+  · rw [map_mul, map_mul, hx, h₀ m hx, zero_mul, zero_mul]
+  · exact h m hx
+
 /-- If in each residue field `Q ⧸ m` the component of `x` is `(-1) ^ k m` times that of `y`, then
 `x = ε * y` for some `ε : Q` with `ε * ε = 1`, namely the element with components `(-1) ^ k m`. -/
 theorem exists_mul_self_eq_one_and_eq_mul {x y : Q} (k : MaximalSpectrum Q → ℕ)
@@ -91,6 +119,119 @@ theorem exists_mul_self_eq_one_and_eq_mul {x y : Q} (k : MaximalSpectrum Q → �
   ⟨(equivPi Q).symm fun m ↦ (-1) ^ k m,
     (equivPi Q).injective (funext fun m ↦ by simp [← mul_pow]),
     (equivPi Q).injective (funext fun m ↦ by simp [h])⟩
+
+/-! ### The componentwise inverse -/
+
+/-- **The componentwise inverse** in a reduced Artinian ring `Q`: the element whose component in
+each residue field `Q ⧸ m` is the inverse of the component of `x`, with the convention `0⁻¹ = 0`
+in each field (`IsArtinianRing.mk_componentwiseInv`). It is multiplicative, and it inverts the
+units of `Q` (`IsArtinianRing.componentwiseInv_unit`), but unlike `Ring.inverse` it does not send
+every non-unit to `0`: a component on which `x` vanishes stays `0`, and every other component is
+inverted. It is the unique `y` with `x * y * x = x` and `y * x * y = y`
+(`IsArtinianRing.componentwiseInv_eq_iff`). -/
+noncomputable def componentwiseInv : Q →*₀ Q where
+  toFun x := (equivPi Q).symm fun m ↦ (Ideal.Quotient.mk m.asIdeal x)⁻¹
+  map_zero' := (equivPi Q).symm_apply_eq.2 <| funext fun _ ↦ by simp
+  map_one' := (equivPi Q).symm_apply_eq.2 <| funext fun _ ↦ by simp
+  map_mul' x y := (equivPi Q).symm_apply_eq.2 <| funext fun _ ↦ by simp [mul_comm]
+
+/-- The component of the componentwise inverse of `x` in the residue field `Q ⧸ m` is the inverse
+of the component of `x`. -/
+@[simp]
+theorem mk_componentwiseInv (x : Q) (m : MaximalSpectrum Q) :
+    Ideal.Quotient.mk m.asIdeal (componentwiseInv x) = (Ideal.Quotient.mk m.asIdeal x)⁻¹ :=
+  mk_equivPi_symm _ m
+
+/-- An element of `Q` is the componentwise inverse of `x` exactly when its component in each
+residue field `Q ⧸ m` is the inverse of the component of `x`. -/
+theorem eq_componentwiseInv_iff {x y : Q} :
+    y = componentwiseInv x ↔
+      ∀ m : MaximalSpectrum Q, Ideal.Quotient.mk m.asIdeal y = (Ideal.Quotient.mk m.asIdeal x)⁻¹ :=
+  eq_equivPi_symm_iff
+
+/-- The componentwise inverse is an involution. -/
+@[simp]
+theorem componentwiseInv_componentwiseInv (x : Q) : componentwiseInv (componentwiseInv x) = x :=
+  (eq_componentwiseInv_iff.2 fun m ↦ by rw [mk_componentwiseInv, inv_inv]).symm
+
+/-- The componentwise inverse is an involution, as a function. -/
+theorem componentwiseInv_involutive : Function.Involutive (componentwiseInv (Q := Q)) :=
+  componentwiseInv_componentwiseInv
+
+/-- **The componentwise inverse is a weak inverse**: `x * x⁺ * x = x` for the componentwise inverse
+`x⁺` of `x`. -/
+@[simp]
+theorem mul_componentwiseInv_mul_cancel (x : Q) : x * componentwiseInv x * x = x :=
+  (equivPi Q).injective <| funext fun m ↦ by
+    simp only [map_mul, equivPi_apply, mk_componentwiseInv, mul_inv_mul_cancel]
+
+/-- The componentwise inverse `x⁺` of `x` satisfies `x⁺ * x * x⁺ = x⁺`. -/
+@[simp]
+theorem componentwiseInv_mul_self_mul_componentwiseInv (x : Q) :
+    componentwiseInv x * x * componentwiseInv x = componentwiseInv x := by
+  simpa using mul_componentwiseInv_mul_cancel (componentwiseInv x)
+
+/-- **Uniqueness of the weak inverse**: `y` is the componentwise inverse of `x` exactly when
+`x * y * x = x` and `y * x * y = y`. In particular the componentwise inverse does not depend on the
+decomposition of `Q` into fields. -/
+theorem componentwiseInv_eq_iff {x y : Q} :
+    componentwiseInv x = y ↔ x * y * x = x ∧ y * x * y = y := by
+  refine ⟨fun h ↦ h ▸ ⟨mul_componentwiseInv_mul_cancel x,
+    componentwiseInv_mul_self_mul_componentwiseInv x⟩, fun ⟨h₁, h₂⟩ ↦ ?_⟩
+  refine (eq_componentwiseInv_iff.2 fun m ↦ ?_).symm
+  have h₁ := congrArg (Ideal.Quotient.mk m.asIdeal) h₁
+  have h₂ := congrArg (Ideal.Quotient.mk m.asIdeal) h₂
+  simp only [map_mul] at h₁ h₂
+  -- In the field `Q ⧸ m`, `a * b * a = a` and `b * a * b = b` force `b = a⁻¹`.
+  by_cases ha : Ideal.Quotient.mk m.asIdeal x = 0
+  · rw [ha, mul_zero, zero_mul] at h₂
+    rw [ha, inv_zero, ← h₂]
+  · refine eq_inv_of_mul_eq_one_right (mul_right_cancel₀ ha ?_)
+    rw [one_mul, h₁]
+
+/-- The componentwise inverse of `x` vanishes exactly when `x` does. -/
+@[simp]
+theorem componentwiseInv_eq_zero_iff {x : Q} : componentwiseInv x = 0 ↔ x = 0 := by
+  rw [componentwiseInv_eq_iff]
+  simp only [mul_zero, zero_mul, and_true]
+  exact ⟨fun h ↦ h.symm, fun h ↦ h ▸ rfl⟩
+
+/-- The componentwise inverse of `x` is a unit exactly when `x` is. -/
+@[simp]
+theorem isUnit_componentwiseInv_iff {x : Q} : IsUnit (componentwiseInv x) ↔ IsUnit x := by
+  refine ⟨fun h ↦ ?_, IsUnit.map componentwiseInv⟩
+  simpa using h.map componentwiseInv
+
+/-- On a unit, the componentwise inverse is the inverse. -/
+@[simp]
+theorem componentwiseInv_unit (u : Qˣ) : componentwiseInv (u : Q) = ↑u⁻¹ :=
+  componentwiseInv_eq_iff.2 ⟨by simp, by simp⟩
+
+/-- The componentwise inverse commutes with negation. -/
+@[simp]
+theorem componentwiseInv_neg (x : Q) : componentwiseInv (-x) = -componentwiseInv x :=
+  componentwiseInv_eq_iff.2 ⟨by simp, by simp⟩
+
+/-- In a field the componentwise inverse is the inverse, with `0⁻¹ = 0`. -/
+@[simp]
+theorem componentwiseInv_eq_inv {K : Type*} [Field K] (x : K) : componentwiseInv x = x⁻¹ :=
+  componentwiseInv_eq_iff.2 ⟨mul_inv_mul_cancel x, by
+    simpa only [inv_inv] using mul_inv_mul_cancel x⁻¹⟩
+
+/-- **Naturality of the componentwise inverse**: a ring homomorphism `g : Q →+* Q'` between
+reduced Artinian rings commutes with the componentwise inverses. -/
+theorem map_componentwiseInv {Q' : Type*} [CommRing Q'] [IsArtinianRing Q'] [IsReduced Q']
+    (g : Q →+* Q') (x : Q) : g (componentwiseInv x) = componentwiseInv (g x) := by
+  refine (componentwiseInv_eq_iff.2 ⟨?_, ?_⟩).symm <;>
+    rw [← map_mul, ← map_mul] <;> simp
+
+/-- The componentwise inverse of a product of two reduced Artinian rings is computed factorwise. In
+particular, for fields `K` and `L` and `a ≠ 0`, the componentwise inverse of `(a, 0)` in `K × L` is
+`(a⁻¹, 0)`, while `Ring.inverse` sends this non-unit to `0`. -/
+@[simp]
+theorem componentwiseInv_prodMk {Q' : Type*} [CommRing Q'] [IsArtinianRing Q'] [IsReduced Q']
+    (x : Q) (y : Q') : componentwiseInv (x, y) = (componentwiseInv x, componentwiseInv y) :=
+  componentwiseInv_eq_iff.2 ⟨by simp, by simp⟩
 
 /-- **Extensions of maximal ideals to a reduced Artinian ring.** Let `f : R →+* Q` be a ring
 homomorphism into a reduced Artinian ring such that distinct primes of `Q` contract to distinct

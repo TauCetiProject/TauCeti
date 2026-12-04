@@ -225,7 +225,7 @@ theorem coe_simpleWeylPoint_apply (i : Fin r) (A : Type v) [CommRing A] (a b : F
       (isNilpotent_rep_rootGenerator r (.inl i)) (isNilpotent_rep_rootGenerator r (.inr i))
       A).val) a b = _
   rw [kostantWeylGL_val, LinearMap.toMatrixAlgEquiv_apply, Module.Basis.baseChange_apply,
-    LinearEquiv.coe_coe, kostantWeylPoints_apply_tmul, kostantWeylRestrict_latticeBasis]
+    LinearEquiv.coe_toLinearMap, kostantWeylPoints_apply_tmul, kostantWeylRestrict_latticeBasis]
   by_cases hb : b = i.castSucc
   · subst hb
     by_cases ha : a = i.succ <;> simp [ha]

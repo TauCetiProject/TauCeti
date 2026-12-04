@@ -31,9 +31,10 @@ The fixed points of open normal subgroups form a directed family, growing as the
 shrinks. Together with quotient-action continuity, this gives the coefficient system used in
 finite-quotient descriptions of continuous cohomology.
 
-Pairings and quotient-action continuity have both additive-submonoid and additive-subgroup
-forms. The subgroup forms retain the coefficient groups' additive inverses and match the
-subgroup carrier used by group cohomology.
+Pairings, and quotient-action continuity on discrete fixed points, have both additive-submonoid
+and additive-subgroup forms. The subgroup forms retain the coefficient groups' additive inverses
+and match the subgroup carrier used by group cohomology. A discrete quotient also acts continuously
+on arbitrary fixed points.
 
 An equivariant homeomorphism carries the fixed set onto the fixed set, so it carries each
 connected component of the fixed set onto the component through the image point.
@@ -51,6 +52,11 @@ connected component of the fixed set onto the component through the image point.
 * `TauCeti.continuousSMulQuotientFixedPointsAddSubmonoidOfContinuousSMul` and
   `TauCeti.continuousSMulQuotientFixedPointsOfContinuousSMul`: quotient actions on discrete fixed
   points of arbitrary normal subgroups are continuous when the ambient action is continuous.
+* `TauCeti.continuousSMulQuotientFixedPointsOfIsTopologicalGroup`: for a topological group, the
+  quotient action on the fixed points of any normal subgroup is continuous when the ambient
+  action is continuous.
+* `TauCeti.continuousSMul_quotient_fixedPoints_of_discreteTopology`: a discrete quotient acts
+  continuously on the fixed points when each group element acts continuously.
 * `TauCeti.continuous_fixedPoints_addSubgroup_subtype`: the inclusion of the fixed-point additive
   subgroup into the ambient coefficient group is continuous.
 * `Homeomorph.image_connectedComponentIn_fixedPoints`: an equivariant homeomorphism carries each
@@ -200,6 +206,39 @@ instance continuousSMulQuotientFixedPointsOfContinuousSMul (G : Type*) [Group G]
     ContinuousSMul (G ⧸ H) (FixedPoints.addSubgroup H M) :=
   letI : DiscreteTopology (FixedPoints.addSubmonoid H M) := ‹_›
   inferInstanceAs <| ContinuousSMul (G ⧸ H) (FixedPoints.addSubmonoid H M)
+
+/-- For a normal subgroup `H` of a topological group `G`, a continuous `G`-action descends to a
+continuous action of `G ⧸ H` on the invariants `M ^ H`, with no discreteness assumption: the
+quotient map `G × M ^ H → G ⧸ H × M ^ H` is an open quotient map. -/
+instance continuousSMulQuotientFixedPointsOfIsTopologicalGroup (G : Type*) [Group G]
+    [TopologicalSpace G] [IsTopologicalGroup G] (M : Type*) [AddGroup M] [DistribMulAction G M]
+    [TopologicalSpace M] [ContinuousSMul G M] (H : Subgroup G) [H.Normal] :
+    ContinuousSMul (G ⧸ H) (FixedPoints.addSubgroup H M) where
+  continuous_smul := by
+    rw [← (QuotientGroup.isOpenQuotientMap_mk.prodMap IsOpenQuotientMap.id).continuous_comp_iff]
+    apply Topology.IsInducing.subtypeVal.continuous_iff.mpr
+    simpa only [Function.comp_def, Prod.map_fst, Prod.map_snd, id_eq,
+      coe_quotient_smul_fixedPoints_addSubgroup, coe_smul_fixedPoints_addSubgroup] using
+      (continuous_smul : Continuous (fun x : G × M ↦ x.1 • x.2)).comp
+        (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd))
+
+/-- For a normal subgroup `H` with discrete quotient, for instance any normal subgroup of a discrete
+group, `G ⧸ H` acts continuously on the invariants `M ^ H` whenever each element of `G` acts
+continuously on `M`. Unlike `TauCeti.continuousSMulQuotientFixedPointsOfContinuousSMul`, no
+discreteness of `M ^ H` is needed: continuity is continuity in the coefficient alone, and there the
+class `g H` acts as `g`. This is not an instance: searching for a discrete topology on every
+quotient makes instance synthesis time out on quotients of Galois groups. -/
+theorem continuousSMul_quotient_fixedPoints_of_discreteTopology (G : Type*) [Group G]
+    (M : Type*) [AddGroup M] [DistribMulAction G M] [TopologicalSpace M] [ContinuousConstSMul G M]
+    (H : Subgroup G) [H.Normal] [TopologicalSpace (G ⧸ H)] [DiscreteTopology (G ⧸ H)] :
+    ContinuousSMul (G ⧸ H) (FixedPoints.addSubgroup H M) where
+  continuous_smul := by
+    rw [continuous_prod_of_discrete_left]
+    intro q
+    induction q using QuotientGroup.induction_on with
+    | H g =>
+      refine Topology.IsInducing.subtypeVal.continuous_iff.2 ?_
+      exact (continuous_const_smul g).comp continuous_subtypeVal
 
 end ArbitraryNormalSubgroup
 

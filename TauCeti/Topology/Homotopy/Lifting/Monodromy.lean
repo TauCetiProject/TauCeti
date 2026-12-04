@@ -145,7 +145,8 @@ private theorem joined_of_lifts_of_eq (hp : HasHomotopyLiftingProperty p I) {x y
   let F := (Path.Homotopy.reflSymmTrans γ).symm
   have hδ : p ∘ δ = γ.symm.trans γ :=
     Path.comp_trans_eq_trans_iff.2 ⟨funext fun t ↦ congrFun hΓ (σ t), hΓ'⟩
-  exact joined_of_homotopy_const hp δ F (fun t ↦ (F.apply_zero t).trans (congrFun hδ t).symm)
+  exact joined_of_homotopy_const hp δ.toContinuousMap F.toContinuousMap
+    (fun t ↦ (F.apply_zero t).trans (congrFun hδ t).symm)
     (fun t ↦ F.apply_one t) (fun s ↦ F.source s) (fun s ↦ F.target s) (δ.source.trans hw)
     (δ.target.trans hw')
 

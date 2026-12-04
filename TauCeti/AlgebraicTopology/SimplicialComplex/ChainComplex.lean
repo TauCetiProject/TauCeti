@@ -253,6 +253,15 @@ theorem orderedSimplicialChainComplex_d (n : ℕ) :
   simp only [orderedSimplicialChainComplex, ChainComplex.of_d]
   rfl
 
+/-- The ordered `n`-chains vanish when every face of `K` has at most `n` vertices: an `n`-cell has
+`n + 1` vertices. -/
+theorem isZero_orderedSimplicialChainComplex_X {n : ℕ} (h : ∀ σ ∈ K, σ.card ≤ n) :
+    Limits.IsZero ((orderedSimplicialChainComplex K R).X n) := by
+  have : IsEmpty (_root_.AbstractSimplicialComplex.RealizationCell K n) :=
+    ⟨fun c ↦ by have := h _ c.val.property; have := c.property; omega⟩
+  rw [orderedSimplicialChainComplex_X, ModuleCat.isZero_iff_subsingleton]
+  infer_instance
+
 /-- A short complex of modules whose first map is the differential `X (n + 1) ⟶ X n` of the
 ordered chain complex is exact exactly when every `n`-chain killed by its second map is a
 boundary. Here the second map is read on chains as `g'`, through an isomorphism `e` of its

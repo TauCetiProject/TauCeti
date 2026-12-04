@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.TwoSidedIdeal.Kernel
 public import Mathlib.RingTheory.TwoSidedIdeal.Operations
 public import Mathlib.Topology.Algebra.Ring.Ideal
 public import Mathlib.Topology.Algebra.Module.Basic
@@ -34,7 +35,9 @@ two-sided ideal), together with basic facts for units (`TauCeti.IsFull.of_isUnit
 `TauCeti.isFull_one`) and zero (`TauCeti.not_isFull_zero`).
 
 The preimage of a closed two-sided ideal under a continuous ring homomorphism is closed
-(`TwoSidedIdeal.isClosed_comap`).
+(`TwoSidedIdeal.isClosed_comap`). Under a dense-range nonunital ring homomorphism into a
+semitopological ring, the pushed-forward ideal lies in the closure of the image
+(`TwoSidedIdeal.coe_map_subset_closure_image`).
 
 Closure commutes with passing to the underlying left ideal
 (`TwoSidedIdeal.asIdeal_topologicalClosure`). Hence, in a topological ring whose units form an open
@@ -156,6 +159,43 @@ theorem topologicalClosure_le_iff (I J : TwoSidedIdeal A) (hJ : IsClosed (J : Se
       exact closure_minimal h hJ⟩
 
 end TopologicalClosure
+
+section Map
+
+variable {A B F : Type*} [NonUnitalNonAssocRing A] [NonUnitalNonAssocRing B] [TopologicalSpace B]
+  [IsTopologicalAddGroup B] [SeparatelyContinuousMul B] [FunLike F A B]
+  [NonUnitalRingHomClass F A B]
+
+/-- For a dense-range nonunital ring homomorphism `f : A → B` into a semitopological ring `B`,
+the pushed-forward two-sided ideal `I.map f` is contained in the closure of `f '' I`. -/
+theorem coe_map_subset_closure_image {f : F} (hf : DenseRange f) (I : TwoSidedIdeal A) :
+    (I.map f : Set B) ⊆ closure (f '' (I : Set A)) := by
+  have hmul_closure {m : B → B → B} (hm_left : ∀ b : B, Continuous (m b))
+      (hm_right : ∀ b : B, Continuous (fun z => m z b))
+      (hm_mem : ∀ a : A, ∀ x ∈ I, m (f a) (f x) ∈ f '' (I : Set A))
+      {b y : B} (hy : y ∈ closure (f '' (I : Set A))) :
+      m b y ∈ closure (f '' (I : Set A)) := by
+    have hmul : ∀ a : A, m (f a) y ∈ closure (f '' (I : Set A)) := fun a =>
+      map_mem_closure (hm_left (f a)) hy
+        (by rintro _ ⟨x, hx, rfl⟩; exact hm_mem a x hx)
+    simpa only [closure_closure] using map_mem_closure (t := closure (f '' (I : Set A)))
+      (hm_right y) (hf b) (by rintro _ ⟨a, rfl⟩; exact hmul a)
+  let K : TwoSidedIdeal B := TwoSidedIdeal.mk' (closure (f '' (I : Set A)))
+    (subset_closure ⟨0, I.zero_mem, map_zero f⟩)
+    (fun hx hy => map_mem_closure₂ continuous_add hx hy
+      (by rintro _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩; exact ⟨a + b, I.add_mem ha hb, map_add f a b⟩))
+    (fun hx => map_mem_closure continuous_neg hx
+      (by rintro _ ⟨a, ha, rfl⟩; exact ⟨-a, I.neg_mem ha, map_neg f a⟩))
+    (fun {b y} hy => hmul_closure continuous_const_mul continuous_mul_const
+      (fun a x hx => ⟨a * x, I.mul_mem_left a x hx, map_mul f a x⟩) hy)
+    (fun {x b} hx => hmul_closure (m := fun z w => w * z)
+      continuous_mul_const continuous_const_mul
+      (fun a y hy => ⟨y * a, I.mul_mem_right y a hy, map_mul f y a⟩) hx)
+  have hle : I.map f ≤ K := TwoSidedIdeal.span_le.mpr fun _ hb => by
+    simpa only [K, SetLike.mem_coe, TwoSidedIdeal.coe_mk'] using subset_closure hb
+  exact fun _ hb => by simpa only [K, TwoSidedIdeal.mem_mk'] using hle hb
+
+end Map
 
 section ClosedOps
 

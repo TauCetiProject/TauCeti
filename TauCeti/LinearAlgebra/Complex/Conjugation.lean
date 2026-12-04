@@ -652,9 +652,11 @@ theorem realPointsEquiv_tmulConj (hK : Function.Involutive K)
   have h := ((tmulConj_involutive (realPoints K)).comp_eq_comp_iff_mapsTo_realPoints
     (realPointsEquiv hK).toLinearMap).mpr fun u hu ↦ by
       obtain ⟨w, rfl⟩ := (tmulConj_eq_self_iff (realPoints K) u).mp (mem_realPoints.mp hu)
-      simpa only [LinearEquiv.coe_coe, realPointsEquiv_tmul, one_smul, SetLike.mem_coe] using
+      simpa only [LinearEquiv.coe_toLinearMap, realPointsEquiv_tmul, one_smul,
+          SetLike.mem_coe] using
         w.property
-  simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe] using (LinearMap.congr_fun h x).symm
+  simpa only [LinearMap.comp_apply,
+      LinearEquiv.coe_toLinearMap] using (LinearMap.congr_fun h x).symm
 
 /-- `K` cancels against itself on the image of the real-descent equivalence.  `simp` cannot use
 `hK` by itself, but here it reads `hK` off `TauCeti.realPointsEquiv hK`, so it cancels the two
@@ -684,7 +686,7 @@ noncomputable def conjugationOfComplexification : V →ₛₗ[starRingEnd ℂ] V
 theorem conjugationOfComplexification_apply (v : V) :
     conjugationOfComplexification e v = e (tmulConj W (e.symm v)) := by
   simp only [conjugationOfComplexification, arrowCongrAddEquiv_apply, LinearMap.coe_comp,
-    Function.comp_apply, LinearEquiv.coe_coe]
+    Function.comp_apply, LinearEquiv.coe_toLinearMap]
 
 /-- The transport formula read through `e`: the transported conjugation of `e u` is `e` of the
 tensor conjugation of `u`.  As a simp lemma it moves the conjugation inside `e`. -/

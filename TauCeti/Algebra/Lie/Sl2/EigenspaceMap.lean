@@ -17,10 +17,11 @@ public import TauCeti.LinearAlgebra.Eigenspace.Separation
 Let `t : IsSl2Triple h e f` be an `sl₂` triple in a Lie algebra `L` over a field `K` of
 characteristic zero, and let `M` be a finite-dimensional `L`-module. Write `M_μ` for the
 `μ`-eigenspace of `h`. The raising operator `e` maps `M_μ` into `M_(μ + 2)`
-(`TauCeti.lie_mem_eigenspace_add_two`). This file proves that it maps `M_μ` **onto** `M_(μ + 2)`
-as soon as `μ + 2` is not of the form `-n` with `n : ℕ`, and that it is injective on `M_μ` as soon
-as `μ` is not a natural number. Dually, the lowering operator `f` maps `M_μ` onto `M_(μ - 2)` when
-`μ - 2` is not a natural number, and is injective on `M_μ` when `μ` is not of the form `-n`.
+(`TauCeti.IsSl2TripleOrZero.lie_mem_eigenspace_add_two`). This file proves that it maps `M_μ`
+**onto** `M_(μ + 2)` as soon as `μ + 2` is not of the form `-n` with `n : ℕ`, and that it is
+injective on `M_μ` as soon as `μ` is not a natural number. Dually, the lowering operator `f` maps
+`M_μ` onto `M_(μ - 2)` when `μ - 2` is not a natural number, and is injective on `M_μ` when `μ` is
+not of the form `-n`.
 
 In a decomposition of `M` into irreducible modules `V(n)`, with weights `n, n - 2, …, -n`, these are
 the familiar statements that `e` is injective below the middle of each string and surjective above
@@ -198,7 +199,7 @@ private theorem map_toEnd_e_eigenspace_le (t : IsSl2Triple h e f) (ν : K) :
     ((toEnd K L M h).eigenspace ν).map (toEnd K L M e) ≤ (toEnd K L M h).eigenspace (ν + 2) :=
   Submodule.map_le_iff_le_comap.2 fun v hv ↦ by
     rw [Submodule.mem_comap, toEnd_apply_apply]
-    exact TauCeti.lie_mem_eigenspace_add_two t hv
+    exact t.isSl2TripleOrZero.lie_mem_eigenspace_add_two hv
 
 /-- **The graded form of the decomposition `M = e • M ⊕ ker f`.** Every vector of weight `μ + 2`
 is `⁅e, x⁆ + z` with `x` of weight `μ` and `z` a vector of weight `μ + 2` killed by `f`. -/
@@ -278,7 +279,7 @@ theorem ker_toEnd_f_eq_iSup_inf_eigenspace (t : IsSl2Triple h e f) :
     ((toEnd K L M h).eigenspaces_iSupIndep.comp hsub)
     fun z ↦ Submodule.map_le_iff_le_comap.2 fun v hv ↦ by
       rw [Submodule.mem_comap, toEnd_apply_apply]
-      exact TauCeti.lie_mem_eigenspace_sub_two t hv).trans ?_
+      exact t.isSl2TripleOrZero.lie_mem_eigenspace_sub_two hv).trans ?_
   refine le_antisymm (iSup_le fun z ↦ ?_) (iSup_le fun n ↦ le_iSup_of_le (-(n : ℤ)) (by simp))
   by_cases hz : 0 < z
   · have hne (n : ℕ) : (z : K) ≠ -(n : K) := by

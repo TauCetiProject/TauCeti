@@ -64,13 +64,13 @@ variable {R M N : Type*} [Ring R] [AddCommGroup M] [LinearOrder M] [IsOrderedAdd
 values in `Mᵐ⁰`: it sends `x` to `WithZero.negLog (v x)`, so that `WithZero.exp m ↦ -m` and
 `0 ↦ ∞`. -/
 def addVal (v : Valuation R Mᵐ⁰) : AddValuation R (WithTop M) :=
-  v.toAddValuation.map (orderAddIsoWithTop M : (Additive Mᵐ⁰)ᵒᵈ →+o WithTop M)
+  v.toAddValuation.map (OrderAddMonoidHom.ofClass (orderAddIsoWithTop M))
     ((orderAddIsoWithTop_apply _).trans negLog_zero)
 
 /-- The conversion is the existing type-tagged additive valuation, followed by the
 order-additive isomorphism to `WithTop M`. -/
 lemma addVal_def (v : Valuation R Mᵐ⁰) :
-    v.addVal = v.toAddValuation.map (orderAddIsoWithTop M : (Additive Mᵐ⁰)ᵒᵈ →+o WithTop M)
+    v.addVal = v.toAddValuation.map (OrderAddMonoidHom.ofClass (orderAddIsoWithTop M))
       ((orderAddIsoWithTop_apply _).trans negLog_zero) := (rfl)
 
 @[simp]
@@ -133,14 +133,14 @@ variable {R M : Type*} [Ring R] [AddCommGroup M] [LinearOrder M] [IsOrderedAddMo
 inverse of `Valuation.addVal`, defined through the inverse of `WithZero.orderAddIsoWithTop`. -/
 def expNeg (v : AddValuation R (WithTop M)) : Valuation R Mᵐ⁰ :=
   Valuation.ofAddValuation
-    (v.map ((orderAddIsoWithTop M).symm : WithTop M →+o (Additive Mᵐ⁰)ᵒᵈ)
+    (v.map (OrderAddMonoidHom.ofClass (orderAddIsoWithTop M).symm)
       ((orderAddIsoWithTop M).symm.toOrderIso.map_top))
 
 /-- The conversion is the inverse of the order-additive isomorphism `WithZero.orderAddIsoWithTop`,
 applied to the values of `v`, read as a multiplicative valuation. -/
 lemma expNeg_def (v : AddValuation R (WithTop M)) :
     v.expNeg = Valuation.ofAddValuation
-      (v.map ((orderAddIsoWithTop M).symm : WithTop M →+o (Additive Mᵐ⁰)ᵒᵈ)
+      (v.map (OrderAddMonoidHom.ofClass (orderAddIsoWithTop M).symm)
         ((orderAddIsoWithTop M).symm.toOrderIso.map_top)) := (rfl)
 
 lemma expNeg_apply (v : AddValuation R (WithTop M)) (x : R) :

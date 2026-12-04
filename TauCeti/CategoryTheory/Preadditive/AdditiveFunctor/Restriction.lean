@@ -8,6 +8,8 @@ module
 public import Mathlib.CategoryTheory.ObjectProperty.Equivalence
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 public import Mathlib.CategoryTheory.Retract
+import TauCeti.CategoryTheory.Preadditive.AdditiveFunctor.Basic
+public import TauCeti.CategoryTheory.Preadditive.AdditiveFunctor.Basic
 
 /-!
 # Restriction of additive functors
@@ -47,6 +49,55 @@ theorem additiveWhiskeringLeft_map_hom (J : C ⥤ D) [J.Additive] {F G : D ⥤+ 
 instance (J : C ⥤ D) [J.Additive] : (J.additiveWhiskeringLeft E).Additive :=
   inferInstanceAs (ObjectProperty.lift _ (_ ⋙ (whiskeringLeft C D E).obj J) _).Additive
 
+/-- Restriction along a composite of additive functors is successive restriction. -/
+theorem additiveWhiskeringLeft_comp {B : Type*} [Category* B] [Preadditive B]
+    (J : C ⥤ D) (K : D ⥤ B) [J.Additive] [K.Additive] :
+    (J ⋙ K).additiveWhiskeringLeft E =
+      K.additiveWhiskeringLeft E ⋙ J.additiveWhiskeringLeft E :=
+  (rfl)
+
+/-- Isomorphic additive functors induce naturally isomorphic restriction functors. -/
+def _root_.CategoryTheory.NatIso.additiveWhiskeringLeft
+    {J K : C ⥤ D} [J.Additive] [K.Additive] (e : J ≅ K) :
+    J.additiveWhiskeringLeft E ≅ K.additiveWhiskeringLeft E :=
+  NatIso.ofComponents
+    (fun F ↦ (additiveFunctor C E).isoMk (isoWhiskerRight e F.obj))
+    (fun f ↦ by
+      ext X
+      exact (f.hom.naturality (e.hom.app X)).symm)
+
+/-- The forward component of the restriction isomorphism is whiskering on the right. -/
+@[simp]
+theorem _root_.CategoryTheory.NatIso.additiveWhiskeringLeft_hom_app_hom
+    {J K : C ⥤ D} [J.Additive] [K.Additive] (e : J ≅ K) (F : D ⥤+ E) :
+    ((NatIso.additiveWhiskeringLeft (E := E) e).hom.app F).hom = whiskerRight e.hom F.obj :=
+  (rfl)
+
+/-- The inverse component of the restriction isomorphism is whiskering on the right. -/
+@[simp]
+theorem _root_.CategoryTheory.NatIso.additiveWhiskeringLeft_inv_app_hom
+    {J K : C ⥤ D} [J.Additive] [K.Additive] (e : J ≅ K) (F : D ⥤+ E) :
+    ((NatIso.additiveWhiskeringLeft (E := E) e).inv.app F).hom = whiskerRight e.inv F.obj :=
+  (rfl)
+
+/-- Fully faithful precomposition remains fully faithful on additive functors. -/
+def fullyFaithfulAdditiveWhiskeringLeft (J : C ⥤ D) [J.Additive]
+    (h : ((whiskeringLeft C D E).obj J).FullyFaithful) :
+    (J.additiveWhiskeringLeft E).FullyFaithful :=
+  FullyFaithful.ofCompFaithful (G := (additiveFunctor C E).ι)
+    (((additiveFunctor D E).fullyFaithfulι.comp h).ofIso
+      ((additiveFunctor C E).liftCompιIso _ _).symm)
+
+/-- Precomposition preserves epimorphisms when the target has pushouts.
+The restricted component at `X` is the original component at `J.obj X`. -/
+instance (J : C ⥤ D) [J.Additive] [Limits.HasPushouts E] :
+    (J.additiveWhiskeringLeft E).PreservesEpimorphisms where
+  preserves p _ := by
+    have hp : Epi p.hom := (additiveFunctor D E).ι.map_epi p
+    apply (additiveFunctor C E).ι.epi_of_epi_map
+    rw [ObjectProperty.ι_map, additiveWhiskeringLeft_map_hom]
+    exact (NatTrans.epi_iff_epi_app _).2 fun X ↦ (NatTrans.epi_iff_epi_app _).1 hp (J.obj X)
+
 /-- If every object of the target of a full additive functor `J` is a retract of some `J.obj X`,
 then additivity of a functor out of the target can be tested by precomposing with `J`. -/
 theorem additive_of_full_comp_of_retract (J : C ⥤ D) [J.Full] [J.Additive]
@@ -82,5 +133,13 @@ theorem isEquivalence_additiveWhiskeringLeft_of_retract (J : C ⥤ D) [J.Full] [
     exact ⟨fun (_ : (J ⋙ G).Additive) ↦ J.additive_of_full_comp_of_retract hJ G,
       fun (_ : G.Additive) ↦ (inferInstance : (J ⋙ G).Additive)⟩
   exact (e.congrFullSubcategory h).isEquivalence_functor
+
+/-- Restriction along an additive equivalence is an equivalence of additive functor categories. -/
+instance (J : C ⥤ D) [J.Additive] [J.IsEquivalence] :
+    (J.additiveWhiskeringLeft E).IsEquivalence := by
+  let : J.asEquivalence.functor.Additive := by
+    rw [Functor.asEquivalence_functor]
+    infer_instance
+  exact (J.asEquivalence.additiveCongrLeft (E := E)).isEquivalence_inverse
 
 end CategoryTheory.Functor

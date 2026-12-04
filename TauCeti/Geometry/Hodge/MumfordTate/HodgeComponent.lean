@@ -71,7 +71,7 @@ theorem tensorPiEquiv_symm_mem_hodgeComponent (he : ∀ i, ω.toEquiv (e i) = e 
     (MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ))) (Fin d)).injective
   have h := LinearMap.congr_fun (piScalarRight_comp_endOfPoint_corestrictStandardComodule ℝ d
     (hs.realCoordinateBialgHom he) splittingPoint.ofConv)
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at h
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at h
   rw [h]
   simpa [hs.coe_pointToGeneralLinear_splittingPoint_comp_realCoordinateBialgHom he,
     TensorProduct.piScalarRight_rTensor ℂ] using hs.splitCoordinateMatrix_mulVec_of_mem e hv

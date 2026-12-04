@@ -104,9 +104,6 @@ private theorem lpNorm_iteratedFDeriv_equation_vortexGraft_sq_le (hm : 0 < m)
     (hC : ∀ z, ‖iteratedFDeriv ℝ j (equation (vortexGraft f (fun w ↦ φ (R⁻¹ • w)) a)) z‖ ≤ C) :
     lpNorm (iteratedFDeriv ℝ j (equation (vortexGraft f (fun w ↦ φ (R⁻¹ • w)) a))) 2 volume ^ 2 ≤
       C ^ 2 * (Real.pi * (φ.rOut * R) ^ 2) := by
-  have hχ : ContDiff ℝ ∞ fun w ↦ φ (R⁻¹ • w) := φ.contDiff.comp (contDiff_const_smul _)
-  have hE : ContDiff ℝ (j + 1 : ℕ) (vortexGraft f (fun w ↦ φ (R⁻¹ • w)) a) :=
-    (contDiff_vortexGraft f hχ a).of_le (mod_cast le_top)
   have hρ : 0 ≤ φ.rOut * R := mul_nonneg φ.rOut_pos.le hR.le
   have hC₀ : 0 ≤ C := (norm_nonneg _).trans (hC 0)
   have hsupp : Function.support
@@ -121,13 +118,9 @@ private theorem lpNorm_iteratedFDeriv_equation_vortexGraft_sq_le (hm : 0 < m)
       Real.pi * (φ.rOut * R) ^ 2 := by
     rw [← ENNReal.toReal_pow, ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
     simp [Complex.volume_closedBall, hρ, mul_comm Real.pi]
-  have hmeas : AEStronglyMeasurable
-      (iteratedFDeriv ℝ j (equation (vortexGraft f (fun w ↦ φ (R⁻¹ • w)) a))) volume :=
-    ((contDiff_equation hE (by push_cast; exact le_rfl)).continuous_iteratedFDeriv
-      le_rfl).aestronglyMeasurable
   calc _ ≤ (_ * C) ^ 2 := pow_le_pow_left₀ lpNorm_nonneg
-        (lpNorm_le_of_ae_bound_of_support_subset hmeas measure_closedBall_lt_top.ne hsupp hC₀
-          (.of_forall hC)) 2
+        (lpNorm_le_of_ae_bound_of_ae_compl_eq_zero measure_closedBall_lt_top.ne
+          (.of_forall (Function.support_subset_iff'.1 hsupp)) hC₀ (.of_forall hC)) 2
     _ = _ := by rw [mul_pow, hμ, mul_comm]
 
 /-- **The defect of the initial vortex graft at unit scale.** Let `m ≥ 1`, `S` a bounded set of

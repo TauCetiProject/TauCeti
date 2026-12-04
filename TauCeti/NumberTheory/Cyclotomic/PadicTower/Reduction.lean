@@ -20,7 +20,8 @@ import TauCeti.RingTheory.RootsOfUnity.CyclotomicUnits
 
 Reduction from the integral closure of `ℤ_p` in the chosen cyclotomic level to `ZMod p` sends
 the chosen root to one. The root minus one generates both the kernel of reduction and the
-canonical maximal ideal, so it is a uniformizer of the discrete valuation ring.
+canonical maximal ideal, so it is a uniformizer of the discrete valuation ring; its
+`p ^ n * (p - 1)`-th power is `p` times a unit.
 The explicit reduction identifies the residue field and detects units in polynomial coordinates.
 Every unit has a polynomial representative of degree below the cyclotomic degree with unit
 constant coefficient. These results hold for every prime, including `p = 2`.
@@ -150,6 +151,14 @@ theorem irreducible_integralRoot_sub_one (n : ℕ) :
       (one_lt_pow₀ (Fact.out : p.Prime).one_lt (by omega)))
     (maximalIdeal_eq_span_integralRoot_sub_one p Ω n)
 
+/-- The `p ^ n * (p - 1)`-th power of the uniformizer `ζ n - 1` is associated to `p`: it is `p`
+times a unit. -/
+theorem associated_integralRoot_sub_one_pow (n : ℕ) :
+    Associated ((integralRoot p Ω n - 1) ^ (p ^ n * (p - 1)))
+      (p : integralClosure ℤ_[p] (padicCyclotomicField p Ω n)) := by
+  simpa [Nat.totient_prime_pow_succ (Fact.out : p.Prime)] using
+    (isPrimitiveRoot_integralRoot p Ω n).associated_sub_one_pow_totient_prime_pow
+
 /-- The canonical residue field is the specified copy of `ZMod p`. -/
 noncomputable def residueFieldEquiv (n : ℕ) :
     ResidueField (integralClosure ℤ_[p] (padicCyclotomicField p Ω n)) ≃+* ZMod p :=
@@ -183,6 +192,19 @@ theorem reduction_unique (n : ℕ)
     (f : integralClosure ℤ_[p] (padicCyclotomicField p Ω n) →+* ZMod p) :
     f = reduction p Ω n :=
   Subsingleton.elim _ _
+
+/-- Reduction is compatible with every ring homomorphism between integral cyclotomic levels, such
+as the inclusion of the integers of `K n` into those of `K (n + 1)` or a conjugation of the integers
+of `K n`: ring maps to `ZMod p` from these local rings are unique. -/
+@[simp]
+theorem reduction_ringHom_apply {m n : ℕ} {F : Type*}
+    [FunLike F (integralClosure ℤ_[p] (padicCyclotomicField p Ω m))
+      (integralClosure ℤ_[p] (padicCyclotomicField p Ω n))]
+    [RingHomClass F (integralClosure ℤ_[p] (padicCyclotomicField p Ω m))
+      (integralClosure ℤ_[p] (padicCyclotomicField p Ω n))]
+    (f : F) (x : integralClosure ℤ_[p] (padicCyclotomicField p Ω m)) :
+    reduction p Ω n (f x) = reduction p Ω m x :=
+  RingHom.congr_fun (reduction_unique p Ω m ((reduction p Ω n).comp (RingHomClass.toRingHom f))) x
 
 /-- A cyclotomic integer is a unit exactly when its reduction is nonzero. -/
 theorem isUnit_iff_reduction_ne_zero (n : ℕ)

@@ -42,6 +42,7 @@ the perfectoid cover of an analytic adic space by a tower of finite étale torso
 ## Main definitions
 
 * `TauCeti.Algebra.IsFiniteEtaleTorsor G A B`: `B` is a finite étale `G`-torsor over `A`.
+* `TauCeti.Algebra.IsGaloisAlgebra`: a finite étale torsor over a field.
 
 ## Main results
 
@@ -64,6 +65,8 @@ the perfectoid cover of an analytic adic space by a tower of finite étale torso
   makes `B'` a torsor over `B` under the kernel of `π`.
 * `TauCeti.Algebra.IsFiniteEtaleTorsor.iff_field`: over a field, a torsor is a nonzero finite
   étale algebra with bijective Galois map.
+* `TauCeti.Algebra.isGaloisAlgebra_iff`: the field criterion using the Galois map as an
+  algebra homomorphism over the base field, via `AlgHom.restrictScalars`.
 * `TauCeti.Algebra.IsFiniteEtaleTorsor.iff_isGaloisGroup`,
   `TauCeti.Algebra.IsFiniteEtaleTorsor.iff_isGalois`: for a field extension `L / K`, `L` is a
   `G`-torsor over `K` if and only if `G` is a Galois group of `L / K`, if and only if `L / K` is
@@ -368,6 +371,25 @@ instance of_isGalois (K L : Type*) [Field K] [Field L] [Algebra K L] [IsGalois K
   iff_isGaloisGroup.mpr inferInstance
 
 end IsFiniteEtaleTorsor
+
+variable (H K A : Type*) [Group H] [Finite H] [Field K] [CommRing A] [Algebra K A]
+  [MulSemiringAction H A] [SMulCommClass H K A]
+
+/-- A commutative `K`-algebra `A` with an action of a finite group `H` by
+`K`-algebra automorphisms is an `H`-Galois algebra if it is a finite étale
+`H`-torsor over the field `K`. See Merkurjev–Scavia, arXiv:2410.12560, §1.2. -/
+abbrev IsGaloisAlgebra : Prop := IsFiniteEtaleTorsor H K A
+
+/-- An algebra with an action of a finite group `H` over a field `K` is `H`-Galois exactly
+when it is nonzero, finite and étale and its Galois map `a ⊗ b ↦ (h ↦ a * h • b)` is
+bijective. See `IsFiniteEtaleTorsor.iff_field` and Stacks Project, Tag 00HQ.
+
+This is not a `simp` lemma: automatic expansion into four conjuncts would hide the
+shared torsor predicate. -/
+theorem isGaloisAlgebra_iff :
+    IsGaloisAlgebra H K A ↔ Nontrivial A ∧ Module.Finite K A ∧ Algebra.Etale K A ∧
+      Function.Bijective ((MulSemiringAction.tensorToPi K A H).restrictScalars K) := by
+  simpa only [AlgHom.coe_restrictScalars'] using IsFiniteEtaleTorsor.iff_field K
 
 end Field
 

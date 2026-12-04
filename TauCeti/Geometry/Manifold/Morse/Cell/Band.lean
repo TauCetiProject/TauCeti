@@ -195,10 +195,10 @@ theorem IsMorse.isZero_singularHomology_of_compactSpace_of_manifoldMorseIndex_le
   -- dimensional.
   have := FiniteDimensional.of_locallyCompact_manifold M I
   obtain ⟨a, b, hab, hcompact, ha, hb, hf'⟩ :=
-    exists_isRegularValue_forall_mem_Ioc (I := I) hf.contMDiff.continuous
+    exists_isRegularValue_forall_mem_Ioo (I := I) hf.contMDiff.continuous
   exact (hf.isZero_singularHomology_sublevelPair_of_manifoldMorseIndex_le hab hcompact ha hb
     (fun p hp ↦ hd p hp.1) R hn).of_iso (singularHomologyIsoSublevelPair hab
-      (fun x ↦ (hf' x).1) (fun x ↦ (hf' x).2) R n)
+      (fun x ↦ (hf' x).1) (fun x ↦ (hf' x).2.le) R n)
 
 end
 

@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.Matrix.Basis
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 -- `Ideal.Quotient.mk` occurs in the statements about principal congruence subgroups below.
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
 import TauCeti.Data.Matrix.Block
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
 # Elementary matrices over a ring and Whitehead's lemma
@@ -98,6 +100,8 @@ pairs of coordinates, carries every vector to a multiple of a standard basis vec
 * `RingHom.map_fromBlocksGL`: change of scalars commutes with the block diagonal homomorphism.
 * `TauCeti.fromBlocksGL_mem_ker_iff`: a block diagonal matrix lies in the kernel of a scalar
   change exactly when both blocks do.
+* `Subring.fromBlocksGL_mem_range_map_subtype_iff`: a block diagonal matrix comes from a subring
+  exactly when both blocks do.
 * `Matrix.GeneralLinearGroup.eq_fromBlocksGL_mul_upperBlockGL`: block upper-triangular
   factorization of a matrix in `GL (m ⊕ k) A` with bottom row `(0, 1)`.
 * `Matrix.GeneralLinearGroup.isUnit_sub_mul_mul_of_coe_eq_fromBlocks`,
@@ -105,7 +109,9 @@ pairs of coordinates, carries every vector to a multiple of a standard basis vec
   elimination; the Schur complement `W - Z u⁻¹ Y` of an invertible upper-left block `u` of an
   invertible matrix `fromBlocks u Y Z W` is invertible, and the matrix is the product of block
   unipotent matrices and the block diagonal matrix of `u` and its Schur complement.
-* `TauCeti.fromBlocksGL_inv_mem_elementarySubgroup`: Whitehead's lemma, `u ⊕ u⁻¹ ∈ E`.
+* `TauCeti.fromBlocksGL_inv_eq_upperBlockGL_mul`,
+  `TauCeti.fromBlocksGL_inv_mem_elementarySubgroup`: Whitehead's factorization of `u ⊕ u⁻¹`
+  into six block unipotent matrices, and Whitehead's lemma `u ⊕ u⁻¹ ∈ E`.
 * `TauCeti.map_commutator_le_elementarySubgroup`: the stabilized commutator subgroup is elementary.
 * `TauCeti.fromBlocksGL_conj_mem_elementarySubgroup`: the stabilization of a conjugate of an
   elementary matrix is elementary.
@@ -291,6 +297,34 @@ theorem fromBlocksGL_injective :
   rw [coe_fromBlocksGL, coe_fromBlocksGL] at h
   obtain ⟨h₁, -, -, h₂⟩ := fromBlocks_inj.1 h
   exact Prod.ext (Units.ext h₁) (Units.ext h₂)
+
+/-- An invertible matrix lies in the range of `fromBlocksGL` if and only if both of its
+off-diagonal blocks vanish. -/
+theorem mem_range_fromBlocksGL_iff {g : GL (m ⊕ k) A} :
+    g ∈ (fromBlocksGL : GL m A × GL k A →* GL (m ⊕ k) A).range ↔
+      (g : Matrix (m ⊕ k) (m ⊕ k) A).toBlocks₁₂ = 0 ∧
+        (g : Matrix (m ⊕ k) (m ⊕ k) A).toBlocks₂₁ = 0 := by
+  refine ⟨?_, fun ⟨h₁₂, h₂₁⟩ ↦ ?_⟩
+  · rintro ⟨⟨u, v⟩, rfl⟩
+    simp
+  set M : Matrix (m ⊕ k) (m ⊕ k) A := ↑g
+  set N : Matrix (m ⊕ k) (m ⊕ k) A := ↑g⁻¹
+  have hM : M = fromBlocks M.toBlocks₁₁ 0 0 M.toBlocks₂₂ := by
+    rw [← h₁₂, ← h₂₁, fromBlocks_toBlocks]
+  have hMN : M * N = 1 := g.mul_inv
+  have hNM : N * M = 1 := g.inv_mul
+  rw [hM, ← fromBlocks_toBlocks N, fromBlocks_multiply, ← fromBlocks_one, fromBlocks_inj] at hMN hNM
+  simp only [Matrix.zero_mul, Matrix.mul_zero, add_zero, zero_add] at hMN hNM
+  exact ⟨(⟨M.toBlocks₁₁, N.toBlocks₁₁, hMN.1, hNM.1⟩,
+    ⟨M.toBlocks₂₂, N.toBlocks₂₂, hMN.2.2.2, hNM.2.2.2⟩),
+    Units.ext (by rw [coe_fromBlocksGL]; exact hM.symm)⟩
+
+/-- The determinant of a block-diagonal unit is the product of its block determinants. -/
+theorem det_fromBlocksGL {R a b : Type*} [CommRing R]
+    [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b] (h : GL b R) (k : GL a R) :
+    (fromBlocksGL (h, k) : Matrix (b ⊕ a) (b ⊕ a) R).det = h.val.det * k.val.det := by
+  rw [coe_fromBlocksGL, det_fromBlocks_zero₂₁]
+
 
 /-- An invertible matrix of the block form `fromBlocks 1 0 0 D` is the block diagonal matrix of
 the identity and an invertible matrix with underlying matrix `D`. -/
@@ -509,7 +543,7 @@ theorem det_extendGL {R : Type*} [CommRing R] (u : GL n R) :
     GeneralLinearGroup.det (e.extendGL R u) = GeneralLinearGroup.det u := by
   rw [extendGL, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, Equiv.det_reindexGL]
   ext
-  simp [GeneralLinearGroup.val_det_apply, det_fromBlocks_zero₂₁]
+  simp [GeneralLinearGroup.val_det_apply]
 
 /-- Extension by the identity along the left inclusion `m ↪ m ⊕ p` is the block diagonal matrix
 `u ⊕ 1`. -/
@@ -685,6 +719,23 @@ theorem fromBlocksGL_mem_ker_iff {f : A →+* B} {x : GL m A} {y : GL k A} :
     ← map_one fromBlocksGL,
     fromBlocksGL_injective.eq_iff, ← Prod.mk_one_one, Prod.mk.injEq]
 
+/-- A block diagonal invertible matrix comes from a subring exactly when both of its
+invertible blocks come from that subring. -/
+theorem _root_.Subring.fromBlocksGL_mem_range_map_subtype_iff
+    (s : Subring A) {x : GL m A} {y : GL k A} :
+    fromBlocksGL (x, y) ∈ (GeneralLinearGroup.map s.subtype).range ↔
+      x ∈ (GeneralLinearGroup.map s.subtype).range ∧
+        y ∈ (GeneralLinearGroup.map s.subtype).range := by
+  constructor
+  · intro h
+    rw [GeneralLinearGroup.mem_range_map_subtype_iff] at h ⊢
+    rw [GeneralLinearGroup.mem_range_map_subtype_iff]
+    simp only [← map_inv fromBlocksGL, Prod.inv_mk, coe_fromBlocksGL] at h
+    exact ⟨⟨fun i j ↦ h.1 (.inl i) (.inl j), fun i j ↦ h.2 (.inl i) (.inl j)⟩,
+      ⟨fun i j ↦ h.1 (.inr i) (.inr j), fun i j ↦ h.2 (.inr i) (.inr j)⟩⟩
+  · rintro ⟨⟨u, hu⟩, ⟨v, hv⟩⟩
+    exact ⟨fromBlocksGL (u, v), by rw [RingHom.map_fromBlocksGL, hu, hv]⟩
+
 end CommRing
 
 end TauCeti
@@ -702,12 +753,7 @@ theorem upperBlockGL_mem_commutator_elementarySubgroup_ker (hn : 3 ≤ Fintype.c
     {X : Matrix m k A} (hX : ∀ a b, X a b ∈ I) :
     upperBlockGL X ∈ ⁅elementarySubgroup (m ⊕ k) A,
       (Matrix.GeneralLinearGroup.map (Ideal.Quotient.mk I)).ker⁆ := by
-  rw [matrix_eq_sum_single X]
-  refine Finset.sum_induction _ (fun Y ↦ upperBlockGL Y ∈ _) (fun Y Z hY hZ ↦ ?_) (by simp)
-    fun a _ ↦ Finset.sum_induction _ (fun Y ↦ upperBlockGL Y ∈ _) (fun Y Z hY hZ ↦ ?_) (by simp)
-      fun b _ ↦ ?_
-  · simpa only [upperBlockGL_add] using mul_mem hY hZ
-  · simpa only [upperBlockGL_add] using mul_mem hY hZ
+  refine mem_of_forall_single_mem (φ := upperBlockGL) upperBlockGL_add fun a b ↦ ?_
   obtain ⟨l, hla, hlb⟩ := Cardinal.exists_ne_ne_of_three_le (α := m ⊕ k)
     (by rw [Cardinal.mk_fintype]; exact_mod_cast hn) (.inl a) (.inr b)
   rw [upperBlockGL_single]
@@ -719,12 +765,7 @@ theorem lowerBlockGL_mem_commutator_elementarySubgroup_ker (hn : 3 ≤ Fintype.c
     {Y : Matrix k m A} (hY : ∀ b a, Y b a ∈ I) :
     lowerBlockGL Y ∈ ⁅elementarySubgroup (m ⊕ k) A,
       (Matrix.GeneralLinearGroup.map (Ideal.Quotient.mk I)).ker⁆ := by
-  rw [matrix_eq_sum_single Y]
-  refine Finset.sum_induction _ (fun Z ↦ lowerBlockGL Z ∈ _) (fun Z Z' hZ hZ' ↦ ?_) (by simp)
-    fun b _ ↦ Finset.sum_induction _ (fun Z ↦ lowerBlockGL Z ∈ _) (fun Z Z' hZ hZ' ↦ ?_)
-      (by simp) fun a _ ↦ ?_
-  · simpa only [lowerBlockGL_add] using mul_mem hZ hZ'
-  · simpa only [lowerBlockGL_add] using mul_mem hZ hZ'
+  refine mem_of_forall_single_mem (φ := lowerBlockGL) lowerBlockGL_add fun b a ↦ ?_
   obtain ⟨l, hlb, hla⟩ := Cardinal.exists_ne_ne_of_three_le (α := m ⊕ k)
     (by rw [Cardinal.mk_fintype]; exact_mod_cast hn) (.inr b) (.inl a)
   rw [lowerBlockGL_single]
@@ -889,15 +930,20 @@ theorem blockComplGL_eq_extendGL {n : Type*} [DecidableEq n] [Fintype n] (T : Se
     intro hij
     simp_all
 
-/-- **Whitehead's lemma.** For an invertible matrix `u`, the block diagonal matrix `u ⊕ u⁻¹` is
-elementary: it is the product of six block unipotent matrices,
+/-- **Whitehead's factorization.** For an invertible matrix `u`, the block diagonal matrix
+`u ⊕ u⁻¹` is the product of six block unipotent matrices,
 `u ⊕ u⁻¹ = U(u) L(-u⁻¹) U(u) U(-1) L(1) U(-1)`. -/
+theorem fromBlocksGL_inv_eq_upperBlockGL_mul (u : GL m A) :
+    fromBlocksGL (u, u⁻¹) = upperBlockGL (u : Matrix m m A) * lowerBlockGL (-↑u⁻¹) *
+      upperBlockGL (u : Matrix m m A) * upperBlockGL (-1) * lowerBlockGL 1 * upperBlockGL (-1) :=
+  Units.ext (by simp [fromBlocks_multiply])
+
+/-- **Whitehead's lemma.** For an invertible matrix `u`, the block diagonal matrix `u ⊕ u⁻¹` is
+elementary, by the factorization `TauCeti.fromBlocksGL_inv_eq_upperBlockGL_mul` into block
+unipotent matrices. -/
 theorem fromBlocksGL_inv_mem_elementarySubgroup (u : GL m A) :
     fromBlocksGL (u, u⁻¹) ∈ elementarySubgroup (m ⊕ m) A := by
-  have h : fromBlocksGL (u, u⁻¹) = upperBlockGL (u : Matrix m m A) * lowerBlockGL (-↑u⁻¹) *
-      upperBlockGL (u : Matrix m m A) * upperBlockGL (-1) * lowerBlockGL 1 * upperBlockGL (-1) :=
-    Units.ext (by simp [fromBlocks_multiply])
-  rw [h]
+  rw [fromBlocksGL_inv_eq_upperBlockGL_mul]
   refine mul_mem (mul_mem (mul_mem (mul_mem (mul_mem ?_ ?_) ?_) ?_) ?_) ?_ <;>
     first
     | exact upperBlockGL_mem_elementarySubgroup _
@@ -1043,13 +1089,13 @@ theorem reindexGL_sumCongr_fromBlocksGL {m₁ m₂ k₁ k₂ : Type*} [Decidable
 
 end Equiv
 
+/-! ## Scalar change and lifting -/
+
 namespace RingHom
 
 open TauCeti
 
 variable {A B C n : Type*} [Ring A] [Ring B] [Ring C] [Fintype n] [DecidableEq n]
-
-/-! ## Scalar change and lifting -/
 
 /-- Scalar change carries elementary matrices into elementary matrices, in the same size. -/
 theorem map_elementarySubgroup_le (f : A →+* B) :

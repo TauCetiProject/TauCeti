@@ -62,7 +62,8 @@ The `quality-pass` review angle checks it.
 - Prefer named definitions, abbreviations, and lemmas to custom term syntax. Local tactic
   macros should remove substantial repeated proof machinery, rather than just shorten a
   couple of small proofs. Keep macro hygiene enabled: `set_option`, including
-  `set_option hygiene false`, is forbidden anywhere in library code. Heartbeat-measurement
+  `set_option hygiene false`, is forbidden anywhere in library code, except for the whole-line
+  `set_option doc.verso true` described under Verso docstrings below. Heartbeat-measurement
   syntax (`guard_min_heartbeats`, `#count_heartbeats`, and `#count_heartbeats!`) belongs in
   tooling rather than library code; some command forms disable limits internally. The source
   guard conservatively includes strings, qualified/quoted names, and comments containing
@@ -79,6 +80,15 @@ The `quality-pass` review angle checks it.
   source text inside comments, literals, or longer identifiers cannot supply this exception.
   The import-header guard also rejects direct Lean, Lake, and Mathlib.Lean implementation imports;
   use mathematical modules and Mathlib tactic imports instead. Neither guard loads candidate code.
+- Verso docstrings: modules are being converted one at a time. A converted module has the line
+  `set_option doc.verso true` at column 0, after its imports and before its module docstring
+  (the source guard allows exactly this line, never the `... in` form). In such a module every
+  code span in a docstring needs a role, or the build fails: `{name}` for a constant,
+  `{lean}` for a term (declaration variables are in scope), `{tactic}`, `{module}`, or
+  `{lit}` for literal text. Maths is `` $`x^2` `` inline and `` $$`\sum_i i` `` displayed.
+  Emphasis is `_italic_` and `*bold*` (Markdown's `*italic*` and `**bold**` change meaning).
+  A module docstring is elaborated before the file's declarations exist, so refer to them
+  there with `{lit}`.
 - One topic per PR. Ship a prerequisite refactor as its own PR.
 - Stacked PRs are prohibited, including drafts and PRs labelled keep/hold/human.
   Wait for each prerequisite to land on main before opening its dependent PR;

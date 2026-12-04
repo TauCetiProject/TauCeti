@@ -56,6 +56,12 @@ theorem naturalExtensionCoordinate_eq_eval (n : ℕ) (x : NaturalExtensionSpace 
   obtain ⟨y, hy⟩ := x
   exact naturalExtensionCoordinate_mk n y hy
 
+/-- Two histories are equal when their coordinates are. -/
+@[ext]
+theorem naturalExtensionSpace_ext {x y : NaturalExtensionSpace T}
+    (h : ∀ k, naturalExtensionCoordinate k x = naturalExtensionCoordinate k y) : x = y :=
+  Subtype.ext (funext fun k ↦ by simpa only [naturalExtensionCoordinate_eq_eval] using h k)
+
 /-- Compatibility of adjacent coordinates of a history. -/
 theorem naturalExtensionCoordinate_succ_apply (x : NaturalExtensionSpace T) (n : ℕ) :
     T (naturalExtensionCoordinate (n + 1) x) = naturalExtensionCoordinate n x :=

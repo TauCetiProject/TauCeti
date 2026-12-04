@@ -56,7 +56,6 @@ def pushforwardTensorLeftIso :
       tensorLeft ((pullback f).obj E).obj ⋙ Scheme.Modules.pushforward f :=
   letI := exactPairingObjDual E
   letI := exactPairingObjDual ((pullback f).obj E)
-  haveI : (dual E).obj.IsQuasicoherent := ((toQuasicoherent Y).obj (dual E)).property
   let d : (Scheme.Modules.pullback f).obj (dual E).obj ≅ (dual ((pullback f).obj E)).obj :=
     eqToIso (pullback_obj_obj f (dual E)).symm ≪≫
       (Scheme.Modules.isFiniteLocallyFree X).ι.mapIso (pullbackDualIso f E)
@@ -84,3 +83,19 @@ def tensorPushforwardUnitIso :
 end
 
 end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+open BraidedCategory TauCeti.AlgebraicGeometry
+
+/-- The projection formula for a finite locally free sheaf `E` tensored on the right:
+`(f_* F) ⊗ E ≅ f_* (F ⊗ f^* E)` for any morphism of schemes `f`. -/
+noncomputable def pushforwardTensorPullbackIso {X Y : Scheme.{u}} (f : X ⟶ Y)
+    (F : X.Modules) (E : FiniteLocallyFreeSheaf Y) :
+    (Scheme.Modules.pushforward f).obj F ⊗ E.obj ≅
+      (Scheme.Modules.pushforward f).obj (F ⊗ (Scheme.Modules.pullback f).obj E.obj) :=
+  β_ _ _ ≪≫ (FiniteLocallyFreeSheaf.pushforwardTensorLeftIso f E).app F ≪≫
+    (Scheme.Modules.pushforward f).mapIso
+      (whiskerRightIso ((FiniteLocallyFreeSheaf.pullbackCompιIso f).app E) F ≪≫ β_ _ F)
+
+end AlgebraicGeometry.Scheme.Hom

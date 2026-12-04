@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicGeometry.Sites.Proetale
 public import Mathlib.CategoryTheory.Comma.Over.Pullback
 public import Mathlib.CategoryTheory.Sites.Over
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Subcanonical
+public import TauCeti.AlgebraicGeometry.Sites.Fppf.Covering
 public import TauCeti.CategoryTheory.Sites.ComparableTopologies
 public import TauCeti.CategoryTheory.Sites.Over.Basic
 
@@ -37,7 +38,9 @@ therefore also continuous for the fpqc topology on `Over S`, so a sheaf on the b
 * `AlgebraicGeometry.Scheme.zariskiTopology_le_fppfTopology`: Zariski coverings are fppf
   coverings.
 * `AlgebraicGeometry.Scheme.Hom.generate_singleton_counit_mem_fppfTopology_over`: the base change
-  `T ×_S S' ⟶ T` of an fppf morphism generates a covering sieve of the big fppf site.
+  `T ×_S S' ⟶ T` of a surjective fppf morphism generates a covering sieve of the big fppf site.
+* `AlgebraicGeometry.Scheme.Hom.isSheafFor_singleton_counit`: fppf sheaves satisfy the sheaf
+  condition for this base change.
 * `AlgebraicGeometry.Scheme.etaleTopology_le_fppfTopology`: étale coverings are fppf coverings.
 * the instances `(𝟭 (Over S)).IsContinuous (etaleTopology.over S) (fppfTopology.over S)` and
   `(𝟭 (Over S)).IsContinuous (etaleTopology.over S) (fpqcTopology.over S)`.
@@ -58,7 +61,6 @@ member of any fppf covering sieve. -/
 theorem exists_mem_range_of_mem_fppfTopology {T : Scheme.{u}} {S : Sieve T}
     (hS : S ∈ fppfTopology T) (t : T) :
     ∃ (Y : Scheme.{u}) (g : Y ⟶ T), S g ∧ t ∈ Set.range g := by
-  have : fppfPrecoverage.HasIsos := ⟨fun f _ ↦ f.singleton_mem_fppfPrecoverage⟩
   rw [Precoverage.mem_toGrothendieck_iff_of_isStableUnderComposition] at hS
   obtain ⟨R, ⟨hsurj, -⟩, hRS⟩ := hS
   obtain ⟨_, _, hg, ht⟩ := hsurj t
@@ -117,7 +119,7 @@ namespace AlgebraicGeometry.Scheme.Hom
 
 open Limits
 
-universe u
+universe w u
 
 variable {S S' : Scheme.{u}} (p : S' ⟶ S)
 
@@ -132,5 +134,13 @@ theorem generate_singleton_counit_mem_fppfTopology_over [Surjective p] [Flat p]
   refine Precoverage.generate_mem_toGrothendieck ?_
   rw [Presieve.ofArrows_pUnit, Over.mapPullbackAdj_counit_app]
   exact (pullback.fst T.hom p).singleton_mem_fppfPrecoverage
+
+/-- A sheaf on the big fppf site of `S` satisfies the sheaf condition for the base change
+`T ×_S S' ⟶ T` of a surjective flat morphism `p : S' ⟶ S`, locally of finite presentation. -/
+theorem isSheafFor_singleton_counit [Surjective p] [Flat p] [LocallyOfFinitePresentation p]
+    (F : Sheaf (fppfTopology.over S) (Type w)) (T : Over S) :
+    Presieve.IsSheafFor F.obj (.singleton ((Over.mapPullbackAdj p).counit.app T)) :=
+  ((isSheaf_iff_isSheaf_of_type _ _).1 F.property).isSheafFor _
+    (p.generate_singleton_counit_mem_fppfTopology_over T)
 
 end AlgebraicGeometry.Scheme.Hom

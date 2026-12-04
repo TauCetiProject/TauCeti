@@ -54,6 +54,9 @@ measures and extreme eigenvalues of Gaussian ensembles are proved.
   rate function to be good.
 * `TauCeti.Probability.HasWeakLDP.hasLDP`: at an inverse speed tending to `0`, an exponentially
   tight family satisfying a weak principle satisfies the full principle.
+* `TauCeti.Probability.exists_finset_limsup_coe_mul_log_measure_le_iSup`: at an eventually
+  positive inverse speed tending to `0`, the rate of a compact set is at most the largest rate of
+  finitely many of given neighbourhoods of its points.
 * `TauCeti.Probability.hasWeakLDP_of_forall_nhds`: at an eventually positive inverse speed tending
   to `0`, local estimates at every point give the weak principle.
 
@@ -245,6 +248,25 @@ theorem isGoodRateFunction [R1Space X] [l.NeBot] (h : HasWeakLDP l ε μ I)
 
 end HasWeakLDP
 
+/-- **Finite covers of compact sets.** Let the inverse speed be eventually positive and tend to
+`0`, and let `U x` be a neighbourhood of each point `x` of a compact set `K`. Then the limsup rate
+of `K` is at most the largest limsup rate of `U x` over finitely many points `x ∈ K`. -/
+theorem exists_finset_limsup_coe_mul_log_measure_le_iSup (hε : Tendsto ε l (𝓝 0))
+    (hpos : ∀ᶠ i in l, 0 < ε i) {K : Set X} (hK : IsCompact K) {U : X → Set X}
+    (hU : ∀ x ∈ K, U x ∈ 𝓝 x) :
+    ∃ t : Finset X, (∀ x ∈ t, x ∈ K) ∧
+      limsup (fun i => ((ε i : ℝ) : EReal) * ENNReal.log (μ i K)) l ≤
+        ⨆ x ∈ t, limsup (fun i => ((ε i : ℝ) : EReal) * ENNReal.log (μ i (U x))) l := by
+  obtain ⟨t, htK, hKt⟩ := hK.elim_nhds_subcover U hU
+  have hcover (i : ι) : μ i K ≤ ∑ x ∈ t, μ i (U x) :=
+    (measure_mono hKt).trans (measure_biUnion_finset_le t U)
+  refine ⟨t, htK, ?_⟩
+  calc limsup (fun i => ((ε i : ℝ) : EReal) * ENNReal.log (μ i K)) l
+      ≤ limsup (fun i => ((ε i : ℝ) : EReal) * ENNReal.log (∑ x ∈ t, μ i (U x))) l :=
+        ENNReal.limsup_coe_mul_log_mono (.of_forall hcover)
+    _ ≤ ⨆ x ∈ t, limsup (fun i => ((ε i : ℝ) : EReal) * ENNReal.log (μ i (U x))) l :=
+        (ENNReal.limsup_coe_mul_log_sum _ t hε fun _ => hpos).le
+
 /-- **Local criterion for the weak large deviation principle.** Let the inverse speed be eventually
 positive and tend to `0`, and let `I` be lower semicontinuous. Suppose that at every point `x`,
 every neighbourhood of `x` has liminf rate at least `-I x`, and for every `c > -I x` some
@@ -266,16 +288,9 @@ theorem hasWeakLDP_of_forall_nhds
       (EReal.neg_le_neg_iff.2 (EReal.coe_ennreal_le_coe_ennreal_iff.2 (biInf_le _ hx))).trans_lt hc
     simpa only [iInf_lt_iff, exists_prop] using (hupper x).trans_lt hxc
   choose! U hUx hUc using hU
-  obtain ⟨t, htK, hKt⟩ := hK.elim_nhds_subcover U hUx
-  have hcover (i : ι) : μ i K ≤ ∑ x ∈ t, μ i (U x) :=
-    (measure_mono hKt).trans (measure_biUnion_finset_le t U)
-  calc limsup (fun i => ((ε i : ℝ) : EReal) * ENNReal.log (μ i K)) l
-      ≤ limsup (fun i => ((ε i : ℝ) : EReal) * ENNReal.log (∑ x ∈ t, μ i (U x))) l :=
-        ENNReal.limsup_coe_mul_log_mono (.of_forall hcover)
-    _ ≤ ⨆ x ∈ t, limsup (fun i => ((ε i : ℝ) : EReal) * ENNReal.log (μ i (U x))) l :=
-        (ENNReal.limsup_coe_mul_log_sum _ t hε fun _ => hpos).le
-    _ < c := by
-      rw [← Finset.sup_eq_iSup]
-      exact (Finset.sup_lt_iff (bot_le.trans_lt hc)).2 fun x hx => hUc x (htK x hx)
+  obtain ⟨t, htK, hKt⟩ := exists_finset_limsup_coe_mul_log_measure_le_iSup hε hpos hK hUx
+  refine hKt.trans_lt ?_
+  rw [← Finset.sup_eq_iSup]
+  exact (Finset.sup_lt_iff (bot_le.trans_lt hc)).2 fun x hx => hUc x (htK x hx)
 
 end TauCeti.Probability

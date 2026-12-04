@@ -14,8 +14,9 @@ import TauCeti.Geometry.Manifold.ExtChartAt
 /-!
 # Smooth curves joining points of a manifold
 
-A connected `C^n` manifold is `C^n`-path connected: any two of its points are joined by a `C^n`
-curve `γ : ℝ → M` which is constant on `(-∞, 0]` and on `[1, ∞)`
+Any two points of a preconnected subset of a `C^n` manifold, for instance of one connected
+component, are joined by a `C^n` curve `γ : ℝ → M` which is constant on `(-∞, 0]` and on `[1, ∞)`
+(`IsPreconnected.exists_contMDiff_curve`), so a connected `C^n` manifold is `C^n`-path connected
 (`TauCeti.exists_contMDiff_curve`). This holds over every model with corners, so manifolds with
 boundary or corners are included. Points close to `x` are joined to `x` by such curves staying in
 any prescribed neighbourhood of `x` (`TauCeti.eventually_exists_contMDiff_curve`): in the chart
@@ -40,6 +41,8 @@ smooth loop vanishes is exact, with primitive the integral along smooth curves f
 * `ContMDiff.curveConcat`: the concatenation of two `C^n` curves constant near the
   junction point is `C^n`.
 * `TauCeti.eventually_exists_contMDiff_curve`: nearby points are joined by short `C^n` curves.
+* `IsPreconnected.exists_contMDiff_curve`: points of a preconnected subset, for instance of one
+  connected component, are joined by `C^n` curves.
 * `TauCeti.exists_contMDiff_curve`: a preconnected `C^n` manifold is `C^n`-path connected.
 * `ContMDiffOn.exists_contMDiffAt_Icc`: two-sided `C^k` extension of a closed-interval curve
   across its endpoints in a boundaryless manifold.
@@ -163,23 +166,33 @@ theorem eventually_exists_contMDiff_curve [IsManifold I n M] {x : M} {U : Set M}
   · have hys' : y ∈ (chartAt H x).source := by rwa [← extChartAt_source (I := I)]
     simp [hc_def, Real.smoothTransition.one_of_one_le ht, (chartAt H x).left_inv hys']
 
-/-- **Smooth path connectivity.** In a preconnected `C^n` manifold, any two points are joined by a
-`C^n` curve `γ : ℝ → M` which is constant on `(-∞, 0]` and on `[1, ∞)`. -/
-theorem exists_contMDiff_curve [IsManifold I n M] [PreconnectedSpace M] (x y : M) :
+/-- **Smooth path connectivity of preconnected sets.** Any two points of a preconnected subset `s`
+of a `C^n` manifold are joined by a `C^n` curve `γ : ℝ → M` which is constant on `(-∞, 0]` and on
+`[1, ∞)`. The curve need not stay in `s`. -/
+theorem _root_.IsPreconnected.exists_contMDiff_curve [IsManifold I n M] {s : Set M}
+    (hs : IsPreconnected s) {x y : M} (hx : x ∈ s) (hy : y ∈ s) :
     ∃ γ : ℝ → M, ContMDiff 𝓘(ℝ, ℝ) I n γ ∧ (∀ t ≤ 0, γ t = x) ∧ ∀ t, 1 ≤ t → γ t = y := by
-  refine PreconnectedSpace.induction₂'
+  refine hs.induction₂'
     (fun x y ↦ ∃ γ : ℝ → M, ContMDiff 𝓘(ℝ, ℝ) I n γ ∧ (∀ t ≤ 0, γ t = x) ∧
-      ∀ t, 1 ≤ t → γ t = y) (fun x ↦ ?_) ⟨fun x y z ⟨γ₁, hγ₁, h₁, h₁'⟩ ⟨γ₂, hγ₂, h₂, h₂'⟩ ↦ ?_⟩ x y
-  · filter_upwards [eventually_exists_contMDiff_curve (I := I) (n := n) (x := x) univ_mem]
+      ∀ t, 1 ≤ t → γ t = y) (fun x _ ↦ ?_)
+    (fun x y z _ _ _ ⟨γ₁, hγ₁, h₁, h₁'⟩ ⟨γ₂, hγ₂, h₂, h₂'⟩ ↦ ?_) hx hy
+  · refine nhdsWithin_le_nhds ?_
+    filter_upwards [eventually_exists_contMDiff_curve (I := I) (n := n) (x := x) univ_mem]
       with y hy
     obtain ⟨γ, hγ, h₀, h₁, -⟩ := hy
-    have hs : ContMDiff 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) n fun s : ℝ ↦ 1 - s :=
+    have hrev : ContMDiff 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) n fun s : ℝ ↦ 1 - s :=
       (by fun_prop : ContDiff ℝ n fun s : ℝ ↦ 1 - s).contMDiff
-    exact ⟨⟨γ, hγ, h₀, h₁⟩, γ ∘ fun s ↦ 1 - s, hγ.comp hs,
+    exact ⟨⟨γ, hγ, h₀, h₁⟩, γ ∘ fun s ↦ 1 - s, hγ.comp hrev,
       fun t ht ↦ h₁ _ (by linarith), fun t ht ↦ h₀ _ (by linarith)⟩
   · refine ⟨curveConcat γ₁ γ₂, ContMDiff.curveConcat hγ₁ hγ₂ h₁' h₂, fun t ht ↦ ?_, fun t ht ↦ ?_⟩
     · rw [curveConcat_of_le (by linarith), h₁ _ (by linarith)]
     · rw [curveConcat_of_lt (by linarith), h₂' _ (by linarith)]
+
+/-- **Smooth path connectivity.** In a preconnected `C^n` manifold, any two points are joined by a
+`C^n` curve `γ : ℝ → M` which is constant on `(-∞, 0]` and on `[1, ∞)`. -/
+theorem exists_contMDiff_curve [IsManifold I n M] [PreconnectedSpace M] (x y : M) :
+    ∃ γ : ℝ → M, ContMDiff 𝓘(ℝ, ℝ) I n γ ∧ (∀ t ≤ 0, γ t = x) ∧ ∀ t, 1 ≤ t → γ t = y :=
+  isPreconnected_univ.exists_contMDiff_curve (mem_univ x) (mem_univ y)
 
 /-! ### Extending a closed-interval curve across its endpoints -/
 

@@ -231,6 +231,14 @@ theorem unknotExteriorHomeomorph_exteriorBoundaryInclusion (r : Circle × Circle
   rw [unknotExteriorHomeomorph_symm_boundaryInclusion, Prod.swap_swap,
     IsSolidTorusNeighborhood.coe_exteriorBoundaryInclusion_apply]
 
+/-- The identification `TauCeti.unknotExteriorHomeomorph` of the exterior of the unknot with the
+solid torus carries the boundary torus of the exterior into `∂D² × S¹`. -/
+theorem unknotExteriorHomeomorph_exteriorBoundaryInclusion_mem_range (r : Circle × Circle) :
+    unknotExteriorHomeomorph
+        (isSolidTorusNeighborhood_unknotSolidTorus.exteriorBoundaryInclusion r) ∈
+      range SolidTorus.boundaryInclusion :=
+  ⟨r.swap, (unknotExteriorHomeomorph_exteriorBoundaryInclusion r).symm⟩
+
 /-- The exterior of the unknot misses the unknot. -/
 theorem unknotExteriorHomeomorph_symm_notMem_range (p : SolidTorus) :
     (unknotExteriorHomeomorph.symm p : sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) ∉ range unknot :=

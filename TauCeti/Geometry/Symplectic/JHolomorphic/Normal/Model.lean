@@ -115,7 +115,7 @@ open Complex ComplexConjugate
 open scoped InnerProductSpace
 
 /-- The real-linear map `ξ ↦ -(c conj ξ)`, the shear of the normal model. -/
-private def normalModelShear (c : ℂ) : ℂ →ₗ[ℝ] ℂ :=
+private noncomputable def normalModelShear (c : ℂ) : ℂ →ₗ[ℝ] ℂ :=
   (-c) • Complex.conjAe.toLinearMap
 
 /-- The almost complex structure `J_N` on the total space `ℂ × ℂ` of a trivialized complex line
@@ -442,15 +442,15 @@ theorem normalModelForm_apply {p : ℂ × ℂ} (hA : DifferentiableAt ℝ A p.1)
   have hfst : (fun i ↦ (![X, Y] i).1) = ![X.1, Y.1] := by
     ext i
     fin_cases i <;> rfl
-  rw [normalModelForm_def, Pi.add_apply, ContinuousAlternatingMap.add_apply, normalModelPrimitive,
+  rw [normalModelForm_def, Pi.add_apply, add_apply, normalModelPrimitive,
     extDeriv_add (ContinuousLinearMap.differentiableAt _)
       (differentiableAt_normalModelConnection hA),
-    ContinuousAlternatingMap.add_apply,
+    add_apply,
     ContinuousLinearMap.extDeriv_liouvilleFormCLM_apply_of_skew _ two_ne_zero hskew,
     extDeriv_apply_pair_of_differentiableAt (differentiableAt_normalModelConnection hA),
     fderiv_normalModelConnection_apply hA, fderiv_normalModelConnection_apply hA,
     extDeriv_apply_pair, normalModelBilin_apply]
-  simp only [ContinuousAlternatingMap.smul_apply,
+  simp only [smul_apply,
     ContinuousAlternatingMap.compContinuousLinearMap_apply, ContinuousLinearMap.coe_fst',
     Function.comp_def, hfst, smul_eq_mul, Matrix.cons_val_zero, Matrix.cons_val_one]
   ring

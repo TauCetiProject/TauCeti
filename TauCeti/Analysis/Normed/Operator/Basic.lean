@@ -45,8 +45,9 @@ A left inverse `S` of `T` modulo an error term gives the estimate
 `T` with `‖T‖ ≤ M`, `‖a v + b T v‖² ≤ (1 + M²) (a² + b²) ‖v‖²`
 (`ContinuousLinearMap.norm_smul_add_smul_apply_sq_le`), and over `ℝ` or `ℂ` an endomorphism `B`
 with `‖B‖ ≤ 1` satisfies `‖v • B f + conj v • f‖ ≤ 2 ‖v‖ ‖f‖`
-(`ContinuousLinearMap.norm_smul_apply_add_conj_smul_le`). The difference of two
-compositions obeys the three-term estimate
+(`ContinuousLinearMap.norm_smul_apply_add_conj_smul_le`). A real operator `L` satisfies
+`‖L (‖x‖⁻¹ • x)‖ ≤ ‖L‖` (`ContinuousLinearMap.norm_apply_inv_norm_smul_le`). The difference of
+two compositions obeys the three-term estimate
 `‖A' ∘ B' - A ∘ B‖ ≤ ‖A' - A‖ ‖B' - B‖ + ‖A' - A‖ ‖B‖ + ‖A‖ ‖B' - B‖`
 (`ContinuousLinearMap.enorm_comp_sub_comp_le` in extended norms,
 `ContinuousLinearMap.norm_comp_sub_comp_le` in operator norms). The conjugates `G ∘ K ∘ M` and
@@ -280,6 +281,14 @@ theorem norm_smul_apply_add_conj_smul_le {𝕜 E : Type*} [RCLike 𝕜] [Seminor
         refine (norm_add_le _ _).trans_eq ?_
         rw [norm_smul, norm_smul, RCLike.norm_conj]
     _ ≤ 2 * ‖v‖ * ‖f‖ := by nlinarith [norm_nonneg v]
+
+/-- A real operator applied to the normalized vector `‖x‖⁻¹ • x` has norm at most its operator
+norm. -/
+theorem norm_apply_inv_norm_smul_le {E F : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+    [SeminormedAddCommGroup F] [NormedSpace ℝ F] (L : E →L[ℝ] F) (x : E) :
+    ‖L (‖x‖⁻¹ • x)‖ ≤ ‖L‖ :=
+  (L.le_opNorm _).trans
+    (mul_le_of_le_one_right (norm_nonneg _) (TauCeti.norm_inv_norm_smul_le_one x))
 
 section SemilinearFamily
 

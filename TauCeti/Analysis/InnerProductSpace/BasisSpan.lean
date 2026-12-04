@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
+import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
 
 /-!
 # Spans of orthonormal subfamilies
@@ -94,10 +95,8 @@ theorem repr_eq_zero_of_mem_spanIndices (b : OrthonormalBasis ι 𝕜 E)
 /-- The span of a selected set of basis vectors has dimension equal to the
 number of selected indices. -/
 theorem finrank_spanIndices_set (b : OrthonormalBasis ι 𝕜 E) (s : Set ι) :
-    finrank 𝕜 (b.spanIndices s) = s.ncard := by
-  rw [b.spanIndices_eq_span,
-    finrank_span_set_eq_ncard (b.orthonormal.linearIndependent.linearIndepOn s).id_image,
-    Set.ncard_image_of_injective s b.orthonormal.linearIndependent.injective]
+    finrank 𝕜 (b.spanIndices s) = s.ncard :=
+  b.orthonormal.linearIndependent.finrank_span_image s
 
 /-- The span of a selected subfamily has dimension the number of selected
 indices. -/

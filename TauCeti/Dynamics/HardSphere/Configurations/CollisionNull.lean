@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
-public import TauCeti.Dynamics.HardSphere.Configurations.Contacts
+public import TauCeti.Dynamics.HardSphere.Configurations.Contact.Basic
 
 /-!
 # Collision configurations have measure zero

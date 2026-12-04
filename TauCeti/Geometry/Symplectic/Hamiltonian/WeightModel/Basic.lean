@@ -54,7 +54,8 @@ the minus sign in `μ`.
 
 The local invariants of the model are explicit:
 
-* the image of `μ` is the cone `-cone{α_i}` spanned by the negated weights;
+* `μ` is homogeneous of degree two (`TauCeti.weightMomentMap_smul`), and its image is the cone
+  `-cone{α_i}` spanned by the negated weights;
 * the rotation by `θ` fixes `z` exactly when `θ_i ∈ 2πℤ` for every `i` with `z_i ≠ 0`, and the
   generator of `θ` vanishes at `z` exactly when `θ_i = 0` for those `i`;
 * the image of the derivative of `μ` at `z` is the span of the weights `α_i` with `z_i ≠ 0`, and
@@ -279,6 +280,14 @@ theorem weightRotation_injective (θ : ι → ℝ) : Function.Injective (weightR
     simpa only [← ContinuousLinearMap.comp_apply, ← weightRotation_add, neg_add_cancel,
       weightRotation_zero, ContinuousLinearMap.id_apply] using congrArg (weightRotation (-θ)) h
 
+/-- The standard symplectic form `ω = Σ dq_j ∧ dp_j` of `ℂ^ι = ℝ^ι × ℝ^ι` in coordinates:
+`ω(a, b) = Σ_j (a_{q,j} b_{p,j} - a_{p,j} b_{q,j})`. -/
+theorem stdSymplecticForm_euclideanSpace_apply (a b : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
+    stdSymplecticForm a b = ∑ j, (a.1 j * b.2 j - a.2 j * b.1 j) := by
+  simp only [stdSymplecticForm_apply, PiLp.inner_apply, RCLike.inner_apply, conj_trivial,
+    ← Finset.sum_sub_distrib]
+  exact Finset.sum_congr rfl fun j _ ↦ by ring
+
 /-- Rotations preserve the standard symplectic form. -/
 theorem stdSymplecticForm_weightRotation (θ : ι → ℝ)
     (x y : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
@@ -336,6 +345,14 @@ theorem weightMomentMap_apply (α : ι → StrongDual ℝ 𝔱)
 @[simp]
 theorem weightMomentMap_zero (α : ι → StrongDual ℝ 𝔱) : weightMomentMap α 0 = 0 := by
   simp [weightMomentMap]
+
+/-- The moment map of the weight model is homogeneous of degree two. -/
+theorem weightMomentMap_smul (α : ι → StrongDual ℝ 𝔱) (c : ℝ)
+    (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
+    weightMomentMap α (c • x) = c ^ 2 • weightMomentMap α x := by
+  simp only [weightMomentMap_def, Finset.smul_sum, smul_smul, Prod.smul_fst, Prod.smul_snd,
+    PiLp.smul_apply, smul_eq_mul]
+  exact Finset.sum_congr rfl fun k _ ↦ by ring_nf
 
 /-- The moment map of the weight model is continuous. -/
 @[fun_prop]
@@ -767,7 +784,7 @@ theorem finrank_range_weightInfinitesimalAction (α : ι → StrongDual ℝ 𝔱
       -((weightInfinitesimalAction α x).dualMap ∘ₗ D.toLinearMap) := by
     refine LinearMap.ext fun v ↦ LinearMap.ext fun ξ ↦ ?_
     simp only [LinearMap.comp_apply, LinearMap.neg_apply, LinearMap.dualMap_apply,
-      LinearEquiv.coe_coe, LinearMap.BilinForm.toDual_def, ContinuousLinearMap.coeLM_apply,
+      LinearEquiv.coe_toLinearMap, LinearMap.BilinForm.toDual_def, ContinuousLinearMap.coeLM_apply,
       ContinuousLinearMap.coe_coe, D, J]
     rw [← stdSymplecticForm_weightInfinitesimalAction, ← SymplecticForm.neg_eq]
   rw [← range_fderiv_weightMomentMap, (Submodule.equivMapOfInjective J hJ _).finrank_eq,

@@ -25,7 +25,9 @@ A product of monomials over a list is the monomial of the summed degrees and the
 of the coefficients.
 
 This file also groups products of linear factors according to their constant terms, records
-that a sum `∑ j ∈ range N, C (c j) * X ^ (N - j)` has no constant term, and computes the degree
+that a sum `∑ j ∈ range N, C (c j) * X ^ (N - j)` has no constant term, bounds by `n` the degree
+of the polynomial `∑_{i ≤ n} fᵢ Xⁱ` with coefficient vector `f : Fin (n + 1) → R`
+(`Polynomial.natDegree_sum_fin_monomial_le`), and computes the degree
 of geometric sums of mixed powers of equal-degree monic polynomials.
 
 A finite product of powers `(X - a i) ^ m i` of linear factors is monic of degree `∑ i, m i`, and
@@ -72,6 +74,13 @@ theorem list_prod_map_monomial {α : Type*} (l : List α) (e : α → ℕ) (a : 
   induction l with
   | nil => simp
   | cons i l ih => simp [ih, monomial_mul_monomial]
+
+/-- The polynomial `∑_{i ≤ n} fᵢ Xⁱ` with coefficient vector `f : Fin (n + 1) → R` has degree at
+most `n`. -/
+theorem natDegree_sum_fin_monomial_le {n : ℕ} (f : Fin (n + 1) → R) :
+    (∑ i : Fin (n + 1), monomial i (f i)).natDegree ≤ n :=
+  natDegree_sum_le_of_forall_le _ _ fun i _ =>
+    (natDegree_monomial_le _).trans (Nat.lt_succ_iff.mp i.isLt)
 
 end Semiring
 

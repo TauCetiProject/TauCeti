@@ -43,8 +43,9 @@ On `X = (ℝ / pℤ) × Y_φ`, with the cup pairing on `[ℝ / pℤ] × [Y_φ]`,
 `v · t = t · v = ⟨v ⌣ a, [Y_φ]⟩ = 1`
 (`TopCat.singularCupPairing_snd_fst_snd_addCircle_singularHomologyCross`,
 `TopCat.singularCupPairing_fst_snd_snd_addCircle_singularHomologyCross`). They span `H²(X; ℤ)`
-modulo torsion (`TauCeti.MappingTorus.exists_isOfFinAddOrder_sub_smul_add_smul_addCircleProd`),
-so the real extension of the pairing has both indices of inertia equal to one
+modulo torsion (`TauCeti.MappingTorus.exists_isOfFinAddOrder_sub_smul_add_smul_addCircleProd`;
+together, `TauCeti.MappingTorus.exists_hyperbolicPair_singularCupPairing_addCircleProd`), so the
+real extension of the pairing has both indices of inertia equal to one
 (`TauCeti.MappingTorus.sigPos_eq_one_and_sigNeg_eq_one_singularCupPairing_addCircleProd`). For
 `p = 1` and the symplectic suspension `X = (ℝ / ℤ)_s × Y_φ` of an area-preserving `φ`, with
 `ℝ ⊗[ℤ] H²(X; ℤ) = H²(X; ℝ)` and `[ℝ / ℤ] × [Y_φ]` the fundamental class of `X` (neither is proved
@@ -58,6 +59,9 @@ square `-1`.
   `⟨v ⌣ [dt], [Y_φ]⟩ = ±1`.
 * `TauCeti.MappingTorus.exists_forall_eq_zsmul_and_singularCupPairing_eq_one`: a generator `a` of
   `H¹(Y_φ; ℤ)` with `⟨v ⌣ a, [Y_φ]⟩ = 1`.
+* `TauCeti.MappingTorus.exists_hyperbolicPair_singularCupPairing_addCircleProd`: the cup pairing
+  on `H²((ℝ / pℤ) × Y_φ; ℤ)` against `[ℝ / pℤ] × [Y_φ]` has a hyperbolic pair spanning it modulo
+  torsion.
 * `TauCeti.MappingTorus.sigPos_eq_one_and_sigNeg_eq_one_singularCupPairing_addCircleProd`: the cup
   pairing on `H²((ℝ / pℤ) × Y_φ; ℤ)` against `[ℝ / pℤ] × [Y_φ]` has `b₂⁺ = b₂⁻ = 1`.
 
@@ -186,6 +190,76 @@ theorem exists_forall_eq_zsmul_and_singularCupPairing_eq_one
     exact ⟨m * ε, by rw [smul_smul, mul_assoc, hεε, mul_one]⟩
   · rw [LinearMap.map_smul_of_tower, smul_eq_mul, hε, hεε]
 
+/-- **A hyperbolic pair of `(ℝ / pℤ) × Y_φ`.** Let `φ` be an orientation-preserving homeomorphism
+of a closed connected oriented surface with `det (1 - φ_*) ≠ 0` on `H₁(F; ℤ)`, and let
+`[Y_φ] = g_*[N]_ℤ` be the fundamental class carried by a homeomorphism `g : N ≃ₜ Y_φ` from a closed
+oriented three-manifold. Then the cup pairing on `H²((ℝ / pℤ) × Y_φ; ℤ)` against
+`[ℝ / pℤ] × [Y_φ]` has a hyperbolic pair `v, t`, with `v · v = t · t = 0` and
+`v · t = t · v = 1`, which spans `H²((ℝ / pℤ) × Y_φ; ℤ)` modulo torsion. -/
+theorem exists_hyperbolicPair_singularCupPairing_addCircleProd (p : ℝ) [Fact (0 < p)]
+    (hφ : o.mapFundamentalClass hn ⟨φ, φ.continuous⟩ = o.fundamentalClass hn)
+    (hdet : (LinearMap.id -
+      (homologyMap (monodromyChainMap φ (ModuleCat.of ℤ ℤ)) 1).hom).det ≠ 0) :
+    ∃ v t, (TopCat.of (AddCircle p) ⊗ TopCat.of (MappingTorus φ)).singularCupPairing ℤ
+        (p := 2) (q := 2) (n := 4) rfl
+        (((singularHomologyFunctor (ModuleCat.{0} ℤ) 4).map (λ_ (𝟙_ (ModuleCat.{0} ℤ))).hom).app
+          (TopCat.of (AddCircle p) ⊗ TopCat.of (MappingTorus φ))
+          (TopCat.singularHomologyCross (TopCat.of (AddCircle p)) (TopCat.of (MappingTorus φ))
+            (𝟙_ (ModuleCat.{0} ℤ)) (𝟙_ (ModuleCat.{0} ℤ)) 1 3 4 rfl
+            (AddCircle.fundamentalClass p ⊗ₜ
+              (((singularHomologyFunctor (ModuleCat.{0} ℤ) 3).obj (𝟙_ (ModuleCat.{0} ℤ))).map
+                (TopCat.ofHom ⟨g, g.continuous⟩)).hom
+                (o'.intFundamentalClass hn')))) v v = 0 ∧
+      (TopCat.of (AddCircle p) ⊗ TopCat.of (MappingTorus φ)).singularCupPairing ℤ
+        (p := 2) (q := 2) (n := 4) rfl
+        (((singularHomologyFunctor (ModuleCat.{0} ℤ) 4).map (λ_ (𝟙_ (ModuleCat.{0} ℤ))).hom).app
+          (TopCat.of (AddCircle p) ⊗ TopCat.of (MappingTorus φ))
+          (TopCat.singularHomologyCross (TopCat.of (AddCircle p)) (TopCat.of (MappingTorus φ))
+            (𝟙_ (ModuleCat.{0} ℤ)) (𝟙_ (ModuleCat.{0} ℤ)) 1 3 4 rfl
+            (AddCircle.fundamentalClass p ⊗ₜ
+              (((singularHomologyFunctor (ModuleCat.{0} ℤ) 3).obj (𝟙_ (ModuleCat.{0} ℤ))).map
+                (TopCat.ofHom ⟨g, g.continuous⟩)).hom
+                (o'.intFundamentalClass hn')))) t t = 0 ∧
+      (TopCat.of (AddCircle p) ⊗ TopCat.of (MappingTorus φ)).singularCupPairing ℤ
+        (p := 2) (q := 2) (n := 4) rfl
+        (((singularHomologyFunctor (ModuleCat.{0} ℤ) 4).map (λ_ (𝟙_ (ModuleCat.{0} ℤ))).hom).app
+          (TopCat.of (AddCircle p) ⊗ TopCat.of (MappingTorus φ))
+          (TopCat.singularHomologyCross (TopCat.of (AddCircle p)) (TopCat.of (MappingTorus φ))
+            (𝟙_ (ModuleCat.{0} ℤ)) (𝟙_ (ModuleCat.{0} ℤ)) 1 3 4 rfl
+            (AddCircle.fundamentalClass p ⊗ₜ
+              (((singularHomologyFunctor (ModuleCat.{0} ℤ) 3).obj (𝟙_ (ModuleCat.{0} ℤ))).map
+                (TopCat.ofHom ⟨g, g.continuous⟩)).hom
+                (o'.intFundamentalClass hn')))) v t = 1 ∧
+      (TopCat.of (AddCircle p) ⊗ TopCat.of (MappingTorus φ)).singularCupPairing ℤ
+        (p := 2) (q := 2) (n := 4) rfl
+        (((singularHomologyFunctor (ModuleCat.{0} ℤ) 4).map (λ_ (𝟙_ (ModuleCat.{0} ℤ))).hom).app
+          (TopCat.of (AddCircle p) ⊗ TopCat.of (MappingTorus φ))
+          (TopCat.singularHomologyCross (TopCat.of (AddCircle p)) (TopCat.of (MappingTorus φ))
+            (𝟙_ (ModuleCat.{0} ℤ)) (𝟙_ (ModuleCat.{0} ℤ)) 1 3 4 rfl
+            (AddCircle.fundamentalClass p ⊗ₜ
+              (((singularHomologyFunctor (ModuleCat.{0} ℤ) 3).obj (𝟙_ (ModuleCat.{0} ℤ))).map
+                (TopCat.ofHom ⟨g, g.continuous⟩)).hom
+                (o'.intFundamentalClass hn')))) t v = 1 ∧
+      ∀ x, ∃ a c : ℤ, IsOfFinAddOrder (x - (a • v + c • t)) := by
+  -- A class `v` pairing to one with the fibre class, read with chain coefficients `ℤ`.
+  obtain ⟨w, hw⟩ := surjective_evalFundamentalClass_incl hφ
+    (injective_id_sub_homologyMap_monodromyChainMap_ulift φ hdet) (ModuleCat.of ℤ ℤ) 1
+  obtain ⟨v, rfl⟩ := (ConcreteCategory.bijective_of_isIso
+    ((TopCat.of (MappingTorus φ)).singularCohomologyChainCoefficientIso ℤ (ModuleCat.of ℤ ℤ)
+      uliftIntIso 2).hom).2 w
+  have hv := hw
+  rw [TopCat.singularCohomologyChainCoefficientIso_hom] at hv
+  obtain ⟨a, ha, hva⟩ :=
+    exists_forall_eq_zsmul_and_singularCupPairing_eq_one φ o hn o' hn' g hdet hv
+  -- The pair is `pr₂^* v` and `θ_p ⌣ pr₂^* a` for the generator `a` of `H¹(Y_φ; ℤ)`.
+  exact ⟨_, _, TopCat.singularCupPairing_snd_snd_addCircle_singularHomologyCross _ v v,
+    TopCat.singularCupPairing_fst_snd_fst_snd_addCircle_singularHomologyCross _ a a,
+    (TopCat.singularCupPairing_snd_fst_snd_addCircle_singularHomologyCross (p := p) _ v a).trans
+      hva,
+    (TopCat.singularCupPairing_fst_snd_snd_addCircle_singularHomologyCross (p := p) _ v a).trans
+      hva,
+    exists_isOfFinAddOrder_sub_smul_add_smul_addCircleProd (p := p) φ o hn hφ hdet hv ha⟩
+
 /-- **`b₂⁺ = b₂⁻ = 1` for `(ℝ / pℤ) × Y_φ`.** Let `φ` be an orientation-preserving homeomorphism
 of a closed connected oriented surface with `det (1 - φ_*) ≠ 0` on `H₁(F; ℤ)`, and let
 `[Y_φ] = g_*[N]_ℤ` be the fundamental class carried by a homeomorphism `g : N ≃ₜ Y_φ` from a closed
@@ -218,26 +292,11 @@ theorem sigPos_eq_one_and_sigNeg_eq_one_singularCupPairing_addCircleProd (p : �
               (((singularHomologyFunctor (ModuleCat.{0} ℤ) 3).obj (𝟙_ (ModuleCat.{0} ℤ))).map
                 (TopCat.ofHom ⟨g, g.continuous⟩)).hom
                 (o'.intFundamentalClass hn')))))).toQuadraticMap = 1 := by
-  -- A class `v` pairing to one with the fibre class, read with chain coefficients `ℤ`.
-  obtain ⟨w, hw⟩ := surjective_evalFundamentalClass_incl hφ
-    (injective_id_sub_homologyMap_monodromyChainMap_ulift φ hdet) (ModuleCat.of ℤ ℤ) 1
-  obtain ⟨v, rfl⟩ := (ConcreteCategory.bijective_of_isIso
-    ((TopCat.of (MappingTorus φ)).singularCohomologyChainCoefficientIso ℤ (ModuleCat.of ℤ ℤ)
-      uliftIntIso 2).hom).2 w
-  have hv := hw
-  rw [TopCat.singularCohomologyChainCoefficientIso_hom] at hv
-  obtain ⟨a, ha, hva⟩ :=
-    exists_forall_eq_zsmul_and_singularCupPairing_eq_one φ o hn o' hn' g hdet hv
-  have hvt := (TopCat.singularCupPairing_snd_fst_snd_addCircle_singularHomologyCross (p := p) _ v
-    a).trans hva
-  have htv := (TopCat.singularCupPairing_fst_snd_snd_addCircle_singularHomologyCross (p := p) _ v
-    a).trans hva
-  have hspan := exists_isOfFinAddOrder_sub_smul_add_smul_addCircleProd (p := p) φ o hn hφ hdet hv ha
-  refine ⟨LinearMap.BilinForm.sigPos_toQuadraticMap_baseChange_eq_one_of_isOfFinAddOrder_span
-      ?vv ?tt hvt htv hspan,
+  obtain ⟨v, t, hv, ht, hvt, htv, hspan⟩ :=
+    exists_hyperbolicPair_singularCupPairing_addCircleProd φ o hn o' hn' g p hφ hdet
+  exact ⟨LinearMap.BilinForm.sigPos_toQuadraticMap_baseChange_eq_one_of_isOfFinAddOrder_span
+      hv ht hvt htv hspan,
     LinearMap.BilinForm.sigNeg_toQuadraticMap_baseChange_eq_one_of_isOfFinAddOrder_span
-      ?vv ?tt hvt htv hspan⟩
-  exacts [TopCat.singularCupPairing_snd_snd_addCircle_singularHomologyCross _ v v,
-    TopCat.singularCupPairing_fst_snd_fst_snd_addCircle_singularHomologyCross _ a a]
+      hv ht hvt htv hspan⟩
 
 end TauCeti.MappingTorus

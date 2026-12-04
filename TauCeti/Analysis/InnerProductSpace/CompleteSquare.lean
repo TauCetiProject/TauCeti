@@ -45,6 +45,8 @@ whenever `‖q - q₀‖ ≥ δ > 0`.
 * `TauCeti.norm_sq_norm_smul_sub_inv_norm_smul`: the squared norm of the normalized reflection
   vector as a polynomial.
 * `TauCeti.norm_add_smul_sub_sq`: the squared distance along a line as a quadratic polynomial.
+* `TauCeti.norm_add_smul_sub_sq_sub_sq_of_inner_eq_zero`: along a line tangent at `q` to the sphere
+  `‖x - c‖ = R`, the function `‖x - c‖² - R²` is `t² ‖v‖²`.
 * `TauCeti.norm_sub_mul_inner_div_smul_sq_le`: if `‖h‖ ≠ 0` and `γ ‖r‖ ‖h‖ ≤ |⟪r, h⟫|` with
   `γ ≥ 0`, then removing `ν ∈ [0, 2]` times the projection of `r` on `h` multiplies `‖r‖²` by
   at most `1 - ν (2 - ν) γ²`.
@@ -89,6 +91,14 @@ theorem norm_add_smul_sub_sq (x ξ y : F) (t : ℝ) :
     mul_pow, Real.norm_eq_abs, sq_abs]
   ring
 
+/-- **Tangent lines to a sphere.** If `‖q - c‖ = R` and `v ⊥ q - c`, then along the tangent line
+`q + t v` the function `‖x - c‖² - R²`, which defines the sphere, is `t² ‖v‖²`. -/
+theorem norm_add_smul_sub_sq_sub_sq_of_inner_eq_zero {c q v : F} {R : ℝ} (hq : ‖q - c‖ = R)
+    (hv : ⟪q - c, v⟫ = 0) (t : ℝ) :
+    ‖q + t • v - c‖ ^ 2 - R ^ 2 = t ^ 2 * ‖v‖ ^ 2 := by
+  rw [norm_add_smul_sub_sq, hq, real_inner_comm, hv]
+  ring
+
 /-- A shrunken projection step along a correlated direction contracts the squared norm. If
 `‖h‖ ≠ 0` and `γ ‖r‖ ‖h‖ ≤ |⟪r, h⟫|` with `γ ≥ 0`, then for `0 ≤ ν ≤ 2` the step
 `r - ν (⟪r, h⟫ / ‖h‖²) h`, which removes `ν` times the projection of `r` on `h`, has squared
@@ -126,6 +136,21 @@ theorem inner_add_smul_self_right (a u : F) (t : ℝ) :
     inner ℝ (a + t • u) u = inner ℝ a u + t * ‖u‖ ^ 2 := by
   rw [inner_add_left, real_inner_smul_left, real_inner_self_eq_norm_sq]
 
+/-- The inner product with the direction vector is monotone along an affine line. -/
+theorem monotone_inner_add_smul_self_right (a u : F) :
+    Monotone fun t : ℝ ↦ inner ℝ (a + t • u) u := by
+  intro s t hst
+  simp only [inner_add_smul_self_right]
+  gcongr
+
+/-- The inner product with a direction vector of nonzero seminorm, `‖u‖ ≠ 0`, is strictly
+monotone along an affine line. -/
+theorem strictMono_inner_add_smul_self_right (a : F) {u : F} (hu : ‖u‖ ≠ 0) :
+    StrictMono fun t : ℝ ↦ inner ℝ (a + t • u) u := by
+  intro s t hst
+  simp only [inner_add_smul_self_right]
+  gcongr
+
 /-- The norm along an affine line is nondecreasing for nonnegative parameters when the
 inner product of the starting point and the direction is nonnegative. -/
 theorem monotoneOn_norm_add_smul_of_inner_nonneg {a u : F} (hout : 0 ≤ inner ℝ a u) :
@@ -138,6 +163,13 @@ theorem monotoneOn_norm_add_smul_of_inner_nonneg {a u : F} (hout : 0 ≤ inner �
   have hquad : s ^ 2 * ‖u‖ ^ 2 ≤ t ^ 2 * ‖u‖ ^ 2 :=
     mul_le_mul_of_nonneg_right (pow_le_pow_left₀ hs hst 2) (sq_nonneg _)
   exact add_le_add (add_le_add_right hlinear _) hquad
+
+/-- Moving forward along a direction with nonnegative inner product with the starting point does
+not decrease the norm. -/
+theorem norm_le_norm_add_smul_of_inner_nonneg {a u : F} (hout : 0 ≤ inner ℝ a u) {s : ℝ}
+    (hs : 0 ≤ s) : ‖a‖ ≤ ‖a + s • u‖ := by
+  simpa only [zero_smul, add_zero] using
+    monotoneOn_norm_add_smul_of_inner_nonneg hout Set.self_mem_Ici hs hs
 
 /-- **Completing the square** for a weighted sum of squared distances: if `a + b ≠ 0`, then
 `a ‖y‖² + b ‖x - y‖² = (a + b) ‖y - (b / (a + b)) • x‖² + (a b / (a + b)) ‖x‖²`. -/

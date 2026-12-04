@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Quasicoherent
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
+public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 
 /-!
 # Pullback of Fitting ideal sheaves

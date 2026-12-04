@@ -369,7 +369,8 @@ theorem isNormal_comp_evalCLM_comp_toBoundedContinuousFunctionCLM
   refine ne_top_of_le_ne_top (ENNReal.ofReal_ne_top (r := ‖ℓ‖)) (mass_le_iff.2 fun φ hφ => ?_)
   rw [← ofReal_norm]
   refine ENNReal.ofReal_le_ofReal ?_
-  simpa using (ℓ.le_opNorm (φ x)).trans (mul_le_of_le_one_right (norm_nonneg ℓ) (hφ x))
+  simpa [TestFunction.coe_toBoundedContinuousFunction] using (ℓ.le_opNorm (φ x)).trans
+      (mul_le_of_le_one_right (norm_nonneg ℓ) (hφ x))
 
 end Point
 

@@ -21,7 +21,9 @@ atomic subformulas is an equation. On quantifier-free formulas this is the class
 purely propositional matter, since an equation `t = t` holds in every structure.
 
 An equation of terms, `FirstOrder.Language.Term.equal`, is an atomic formula
-(`FirstOrder.Language.Formula.isAtomic_equal`).
+(`FirstOrder.Language.Formula.isAtomic_equal`). An atomic formula is neither an implication nor a
+universal formula (`FirstOrder.Language.BoundedFormula.IsAtomic.ne_imp`,
+`FirstOrder.Language.BoundedFormula.IsAtomic.ne_all`).
 
 In an algebraic language, every atomic formula holds in a subsingleton structure: atomic
 formulas can only assert equality of terms. Every homomorphism preserves atomic formulas
@@ -226,6 +228,16 @@ variable {L L' : Language} {α : Type*} {n : ℕ} {φ : L.BoundedFormula α n}
 theorem _root_.FirstOrder.Language.Formula.isAtomic_equal (t₁ t₂ : L.Term α) :
     (t₁.equal t₂).IsAtomic :=
   IsAtomic.equal _ _
+
+/-- An atomic formula is not an implication. -/
+theorem IsAtomic.ne_imp (h : φ.IsAtomic) (ψ₁ ψ₂ : L.BoundedFormula α n) : φ ≠ ψ₁.imp ψ₂ := by
+  rintro rfl
+  cases h
+
+/-- An atomic formula is not a universal formula. -/
+theorem IsAtomic.ne_all (h : φ.IsAtomic) (ψ : L.BoundedFormula α (n + 1)) : φ ≠ ψ.all := by
+  rintro rfl
+  cases h
 
 /-- Translating an atomic formula along a language homomorphism gives an atomic formula. -/
 theorem IsAtomic.onBoundedFormula (h : φ.IsAtomic) (ϕ : L →ᴸ L') :

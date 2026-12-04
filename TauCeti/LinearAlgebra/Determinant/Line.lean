@@ -104,8 +104,11 @@ the linear algebra itself is standard.
 * `LinearMap.detLineCongrOfEq_rfl`, `LinearMap.detLineCongrOfEq_trans` and
   `LinearMap.detLineCongrOfEq_symm`: the identifications of the determinant lines of equal maps are
   functorial.
+* `LinearMap.detLineCongrOfEq_apply_detLineCongrOfEq`: identifying there and back is the identity.
 * `LinearMap.detLineEquivOfBijective_detLineCongrOfEq`: for equal bijective maps, that
   identification commutes with the identifications of the determinant lines with the scalars.
+* `LinearMap.detLineCongrOfEq_detLineCongr`: transport along commuting squares commutes with the
+  identifications of the determinant lines of equal maps.
 * `LinearMap.detLineCongr_apply_eq_det_smul`: automorphisms of source and target act on the
   determinant line by the determinant on the kernel times the inverse determinant on the cokernel.
 * `LinearMap.detLineCongr_apply_of_forall_eq_smul`: multiplication by a unit `c` on source and
@@ -220,7 +223,7 @@ the element is given by its value in the exterior algebra, so `v` may have any l
 theorem coe_detLineCongr_of_coe_eq_ιMulti (e : V ≃ₗ[R] W) {x : detLine R V} {n : ℕ}
     {v : Fin n → V} (hx : (x : ExteriorAlgebra R V) = ExteriorAlgebra.ιMulti R n v) :
     (detLineCongr e x : ExteriorAlgebra R W) = ExteriorAlgebra.ιMulti R n (e ∘ v) := by
-  rw [coe_detLineCongr, hx, ExteriorAlgebra.map_apply_ιMulti, LinearEquiv.coe_coe]
+  rw [coe_detLineCongr, hx, ExteriorAlgebra.map_apply_ιMulti, LinearEquiv.coe_toLinearMap]
 
 @[simp]
 theorem detLineCongr_refl : detLineCongr (LinearEquiv.refl R V) = LinearEquiv.refl R _ := by
@@ -667,6 +670,13 @@ theorem detLineCongrOfEq_symm {g : M →ₗ[R] N} (h : f = g) :
   subst h
   simp only [detLineCongrOfEq_rfl, LinearEquiv.refl_symm]
 
+/-- Identifying the determinant lines of equal maps `f = g` and back is the identity. -/
+@[simp]
+theorem detLineCongrOfEq_apply_detLineCongrOfEq {g : M →ₗ[R] N} (h : f = g) (h' : g = f)
+    (z : f.detLine) : detLineCongrOfEq h' (detLineCongrOfEq h z) = z := by
+  subst h
+  simp only [detLineCongrOfEq_rfl, LinearEquiv.refl_apply]
+
 /-- The identification of the determinant lines of equal bijective maps commutes with their
 identifications with the scalars. -/
 @[simp]
@@ -674,6 +684,18 @@ theorem detLineEquivOfBijective_detLineCongrOfEq [Nontrivial R] {g : M →ₗ[R]
     (hg : Function.Bijective g) (z : f.detLine) :
     detLineEquivOfBijective hg (detLineCongrOfEq h z) = detLineEquivOfBijective (h ▸ hg) z := by
   subst h
+  simp only [detLineCongrOfEq_rfl, LinearEquiv.refl_apply]
+
+/-- Transport along a commuting square followed by the identification of the determinant lines of
+equal targets `g = g'` is the identification of the determinant lines of equal sources `f = f'`
+followed by transport along the square with the identified maps. -/
+theorem detLineCongrOfEq_detLineCongr {f' : M →ₗ[R] N} {g g' : M' →ₗ[R] N'} (hf : f = f')
+    (hg : g = g') (e₁ : M ≃ₗ[R] M') (e₂ : N ≃ₗ[R] N')
+    (h : g ∘ₗ e₁.toLinearMap = e₂.toLinearMap ∘ₗ f)
+    (h' : g' ∘ₗ e₁.toLinearMap = e₂.toLinearMap ∘ₗ f') (z : f.detLine) :
+    detLineCongrOfEq hg (f.detLineCongr e₁ e₂ h z) =
+      f'.detLineCongr e₁ e₂ h' (detLineCongrOfEq hf z) := by
+  subst hf hg
   simp only [detLineCongrOfEq_rfl, LinearEquiv.refl_apply]
 
 /-- Transport along a commuting square of automorphisms `e₁` of `M` and `e₂` of `N` multiplies the

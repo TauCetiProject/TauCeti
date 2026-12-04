@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Weyl.Integrability
-import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.FDeriv.QuadraticMap
 import TauCeti.Analysis.ODE.Frobenius
@@ -20,6 +19,8 @@ import TauCeti.Geometry.Manifold.Riemannian.Isometry.Parametrization
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Restriction
 import TauCeti.Geometry.Manifold.Riemannian.Laplacian
 import TauCeti.Geometry.Manifold.Riemannian.ModelSpace
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Bilinear
+import TauCeti.Geometry.Manifold.VectorField.Constant
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 import TauCeti.Topology.Algebra.Module.BilinearForm
 
@@ -102,60 +103,14 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 local notation "lc" => CovariantDerivative.leviCivitaConnection 𝓘(ℝ, E) E
 
-variable (E) in
-/-- The Riemannian metric of the model space, read as a field of bilinear forms on `E`. -/
-private def metricCoeff (y : E) : E →L[ℝ] E →L[ℝ] ℝ :=
-  (RiemannianBundle.g (E := fun x : E ↦ TangentSpace 𝓘(ℝ, E) x)).inner y
-
-omit [FiniteDimensional ℝ E]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, E) ∞ E (fun x : E ↦ TangentSpace 𝓘(ℝ, E) x)] in
-private theorem inner_eq_metricCoeff (y : E) (v w : TangentSpace 𝓘(ℝ, E) y) :
-    ⟪v, w⟫_ℝ = metricCoeff E y (tangentSpaceCastModel 𝓘(ℝ, E) y v)
-      (tangentSpaceCastModel 𝓘(ℝ, E) y w) :=
-  rfl
-
-omit [FiniteDimensional ℝ E]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, E) ∞ E (fun x : E ↦ TangentSpace 𝓘(ℝ, E) x)] in
-private theorem metricCoeff_comm (y u v : E) : metricCoeff E y u v = metricCoeff E y v u :=
-  real_inner_comm ((tangentSpaceCastModel 𝓘(ℝ, E) y).symm v)
-    ((tangentSpaceCastModel 𝓘(ℝ, E) y).symm u)
-
-omit [FiniteDimensional ℝ E]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, E) ∞ E (fun x : E ↦ TangentSpace 𝓘(ℝ, E) x)] in
-private theorem metricCoeff_self_pos (y : E) {v : E} (hv : v ≠ 0) : 0 < metricCoeff E y v v :=
-  (real_inner_self_pos.2 (by simpa using hv)).trans_eq
-    ((inner_eq_metricCoeff y ((tangentSpaceCastModel 𝓘(ℝ, E) y).symm v) _).trans (by simp))
-
-omit [IsContMDiffRiemannianBundle 𝓘(ℝ, E) ∞ E (fun x : E ↦ TangentSpace 𝓘(ℝ, E) x)] in
-private theorem isInvertible_metricCoeff (y : E) : (metricCoeff E y).IsInvertible :=
-  ContinuousLinearMap.isInvertible_of_pos fun _ ↦ metricCoeff_self_pos y
-
-variable (E) in
-/-- The Schouten tensor of the model space, read as a field of bilinear forms on `E`. -/
-private def schoutenCoeff (y : E) : E →L[ℝ] E →L[ℝ] ℝ :=
-  ((lc).schoutenTensor y : E →ₗ[ℝ] E →ₗ[ℝ] ℝ).toContinuousBilinearMap
-
-private theorem schoutenCoeff_apply (y u v : E) :
-    schoutenCoeff E y u v = (lc).schoutenTensor y ((tangentSpaceCastModel 𝓘(ℝ, E) y).symm u)
-      ((tangentSpaceCastModel 𝓘(ℝ, E) y).symm v) :=
-  rfl
-
-private theorem schoutenCoeff_comm (y u v : E) :
-    schoutenCoeff E y u v = schoutenCoeff E y v u := by
-  rw [schoutenCoeff_apply, schoutenCoeff_apply]
+private theorem schoutenTensor_bilinearModel_comm (y u v : E) :
+    bilinearModel (lc).schoutenTensor y u v = bilinearModel (lc).schoutenTensor y v u := by
+  rw [bilinearModel_apply, bilinearModel_apply]
   simpa only [RingHom.id_apply] using
     ((CovariantDerivative.IsMetricCompatible.schoutenTensor_isSymm (cov := lc)
       (CovariantDerivative.isMetricCompatible_leviCivitaConnection (I := 𝓘(ℝ, E)) (M := E))
       (CovariantDerivative.torsion_leviCivitaConnection_eq_zero 𝓘(ℝ, E)) y).eq
         ((tangentSpaceCastModel 𝓘(ℝ, E) y).symm u) ((tangentSpaceCastModel 𝓘(ℝ, E) y).symm v))
-
-private theorem contDiff_schoutenCoeff : ContDiff ℝ ∞ (schoutenCoeff E) := by
-  refine contDiff_clm_apply_iff.2 fun a ↦ contDiff_clm_apply_iff.2 fun b ↦ ?_
-  let C (a : E) (y : E) : TangentSpace 𝓘(ℝ, E) y := (tangentSpaceCastModel 𝓘(ℝ, E) y).symm a
-  have hC (a : E) : CMDiff ∞ (T% (C a)) :=
-    (contMDiff_vectorSpace_iff_contDiff (n := ∞)).2 contDiff_const
-  exact contMDiff_iff_contDiff.1 fun y ↦
-    (lc).contMDiffAt_schoutenTensor_apply (hC a y) (hC b y)
 
 local notation "Γ" => christoffelSecondKind (metricCoeff E)
 
@@ -170,7 +125,8 @@ variable (E) in
 as a first-order total differential equation for the value and the differential `α` of `φ`:
 `D(φ, α)(u) = (α u, v ↦ α(Γ(u, v)) + P(u, v) + α u α v - (α(g⁻¹ α) / 2) g(u, v))`. -/
 private def flatteningField (p : E × ℝ × (E →L[ℝ] ℝ)) : E →L[ℝ] ℝ × (E →L[ℝ] ℝ) :=
-  p.2.2.prod (ContinuousLinearMap.compL ℝ E E ℝ p.2.2 ∘L Γ p.1 + schoutenCoeff E p.1 +
+  p.2.2.prod (ContinuousLinearMap.compL ℝ E E ℝ p.2.2 ∘L Γ p.1 +
+    bilinearModel (lc).schoutenTensor p.1 +
     p.2.2.smulRight p.2.2 - (p.2.2 ((metricCoeff E p.1).inverse p.2.2) / 2) • metricCoeff E p.1)
 
 private theorem flatteningField_apply_fst (p : E × ℝ × (E →L[ℝ] ℝ)) (u : E) :
@@ -178,31 +134,34 @@ private theorem flatteningField_apply_fst (p : E × ℝ × (E →L[ℝ] ℝ)) (u
   rfl
 
 private theorem flatteningField_apply_snd (p : E × ℝ × (E →L[ℝ] ℝ)) (u v : E) :
-    (flatteningField E p u).2 v = p.2.2 (Γ p.1 u v) + schoutenCoeff E p.1 u v +
+    (flatteningField E p u).2 v = p.2.2 (Γ p.1 u v) + bilinearModel (lc).schoutenTensor p.1 u v +
       p.2.2 u * p.2.2 v -
         p.2.2 ((metricCoeff E p.1).inverse p.2.2) / 2 * metricCoeff E p.1 u v := by
   simp [flatteningField]
 
 private theorem flatteningField_apply_snd_comm (p : E × ℝ × (E →L[ℝ] ℝ)) (u v : E) :
     (flatteningField E p u).2 v = (flatteningField E p v).2 u := by
-  rw [flatteningField_apply_snd, flatteningField_apply_snd, christoffel_comm, schoutenCoeff_comm,
-    metricCoeff_comm p.1 u v]
+  rw [flatteningField_apply_snd, flatteningField_apply_snd, christoffel_comm,
+    schoutenTensor_bilinearModel_comm, metricCoeff_comm p.1 u v]
   ring
 
 private theorem contDiff_flatteningField : ContDiff ℝ ∞ (flatteningField E) := by
   have hα : ContDiff ℝ ∞ fun p : E × ℝ × (E →L[ℝ] ℝ) ↦ p.2.2 := contDiff_snd.snd
   have hg : ContDiff ℝ ∞ fun p : E × ℝ × (E →L[ℝ] ℝ) ↦ metricCoeff E p.1 :=
-    contDiff_riemannianMetric_inner.comp contDiff_fst
+    contDiff_metricCoeff.comp contDiff_fst
   have hgα : ContDiff ℝ ∞ fun p : E × ℝ × (E →L[ℝ] ℝ) ↦ (metricCoeff E p.1).inverse p.2.2 :=
     ContDiff.clm_apply (f := fun p ↦ (metricCoeff E p.1).inverse) (contDiff_iff_contDiffAt.2 fun p ↦
       (isInvertible_metricCoeff p.1).contDiffAt_map_inverse.comp p hg.contDiffAt) hα
   have hΓ : ContDiff ℝ ∞ fun p : E × ℝ × (E →L[ℝ] ℝ) ↦ Γ p.1 :=
-    (contDiff_christoffelSecondKind_riemannianMetric (m := ∞) (by simp)).comp contDiff_fst
+    (contDiff_christoffelSecondKind_metricCoeff (m := ∞) (by simp)).comp contDiff_fst
+  have hP : ContDiff ℝ ∞ (bilinearModel (lc).schoutenTensor) :=
+    contDiff_bilinearModel fun u v y ↦ (lc).contMDiffAt_schoutenTensor_apply
+      (TauCeti.contMDiff_tangentBundle_mk_const u y)
+      (TauCeti.contMDiff_tangentBundle_mk_const v y)
   have hsnd (u v : E) : ContDiff ℝ ∞ fun p ↦ (flatteningField E p u).2 v := by
     simp only [flatteningField_apply_snd]
     exact (((hα.clm_apply ((hΓ.clm_apply contDiff_const).clm_apply contDiff_const)).add
-      (((contDiff_schoutenCoeff.comp
-        contDiff_fst).clm_apply contDiff_const).clm_apply contDiff_const)).add
+      (((hP.comp contDiff_fst).clm_apply contDiff_const).clm_apply contDiff_const)).add
       ((hα.clm_apply contDiff_const).mul (hα.clm_apply contDiff_const))).sub
       (((hα.clm_apply hgα).div_const 2).mul
         ((hg.clm_apply contDiff_const).clm_apply contDiff_const))
@@ -222,7 +181,7 @@ private theorem hessian_sub_conformalFlatteningForm_model_space {φ : E → ℝ}
     CovariantDerivative.conformalFlatteningForm_apply, flatteningField_apply_snd,
     inner_mgradient_model_space, inner_mgradient_model_space,
     norm_mgradient_sq_model_space (inner_eq_metricCoeff y),
-    ← schoutenCoeff_apply, inner_eq_metricCoeff]
+    ← bilinearModel_apply, inner_eq_metricCoeff]
   simp only [ContinuousLinearEquiv.apply_symm_apply]
   ring
 

@@ -36,8 +36,10 @@ give equal multiplicities, and finite semisimple modules with equal multipliciti
 Over any field, the trace of `a` on a semisimple module is `∑ i, [M : T_i] • tr(a | T_i)` for a
 family `T_i` of pairwise non-isomorphic modules covering its simple submodules
 (`IsSemisimpleModule.trace_lsmul_eq_sum`). Over an algebraically closed field of any
-characteristic, Burnside's theorem shows that the traces on a spanning set of `A` determine the
-multiplicities cast into `k` (`IsSemisimpleModule.natCast_eq_of_sum_trace_eq`).
+characteristic, Burnside's theorem shows that the trace functionals of pairwise non-isomorphic
+finite-dimensional simple modules are linearly independent
+(`IsSemisimpleModule.linearIndependent_trace_lsmul`), so the traces on a spanning set of `A`
+determine the multiplicities cast into `k` (`IsSemisimpleModule.natCast_eq_of_sum_trace_eq`).
 
 ## Main results
 
@@ -45,6 +47,9 @@ multiplicities cast into `k` (`IsSemisimpleModule.natCast_eq_of_sum_trace_eq`).
   modules over an algebra in characteristic zero with the same traces are isomorphic.**
 * `IsSemisimpleModule.trace_lsmul_eq_sum`: the trace on a semisimple module, computed from the
   multiplicities of its simple constituents.
+* `IsSemisimpleModule.linearIndependent_trace_lsmul`: over an algebraically closed field, the
+  trace functionals of pairwise non-isomorphic finite-dimensional simple modules are linearly
+  independent.
 * `IsSemisimpleModule.natCast_jordanHolderMultiplicity_eq_of_trace_eq`: over an algebraically
   closed field, semisimple modules with the same trace on a spanning set have the same
   multiplicities of every simple module, cast into `k`.
@@ -90,7 +95,7 @@ private theorem trace_lsmul_eq_sum_ite {X : Type*} [AddCommGroup X] [Module A X]
       LinearMap.single k (fun i => Q i) i =
         if Nonempty (S ≃ₗ[A] Q i) then LinearMap.id else 0 := by
     ext y
-    simp only [LinearMap.comp_apply, LinearEquiv.conj_apply, LinearEquiv.coe_coe,
+    simp only [LinearMap.comp_apply, LinearEquiv.conj_apply, LinearEquiv.coe_toLinearMap,
       LinearEquiv.restrictScalars_apply, Algebra.lsmul_coe, map_smul, LinearMap.proj_apply,
       LinearMap.coe_single, Pi.smul_apply, hQa]
     split_ifs <;> simp
@@ -188,9 +193,33 @@ variable [IsAlgClosed k]
 
 section Family
 
-variable {ι : Type*} [Finite ι] {T : ι → Type*} [∀ i, AddCommGroup (T i)] [∀ i, Module k (T i)]
+variable {ι : Type*} {T : ι → Type*} [∀ i, AddCommGroup (T i)] [∀ i, Module k (T i)]
   [∀ i, Module A (T i)] [∀ i, IsScalarTower k A (T i)] [∀ i, IsSimpleModule A (T i)]
   [∀ i, FiniteDimensional k (T i)]
+
+/-- **Traces of pairwise non-isomorphic simple modules are linearly independent.** Over an
+algebraically closed field, the trace functionals `a ↦ tr(a | T i)` on `A` of pairwise
+non-isomorphic finite-dimensional simple modules `T i` are linearly independent over `k`. -/
+theorem linearIndependent_trace_lsmul (hT : Pairwise fun i j => IsEmpty (T i ≃ₗ[A] T j)) :
+    LinearIndependent k fun i =>
+      (LinearMap.trace k (T i)).comp (Algebra.lsmul (A := A) k k (T i)).toLinearMap := by
+  classical
+  rw [linearIndependent_iff']
+  intro s c hc j hj
+  -- An element acting on `T j` by a rank-one idempotent and by zero on the other `T i`, `i ∈ s`.
+  have : Nontrivial (T j) := IsSimpleModule.nontrivial A (T j)
+  let B := Module.finBasis k (T j)
+  let i₀ : Fin (finrank k (T j)) := ⟨0, finrank_pos⟩
+  obtain ⟨a, ha⟩ := exists_forall_lsmul_eq
+    (fun (i i' : s) hii' => hT (Subtype.coe_ne_coe.mpr hii'))
+    (Pi.single ⟨j, hj⟩ ((B.coord i₀).smulRight (B i₀)) : ∀ i : s, Module.End k (T i))
+  have h := LinearMap.congr_fun hc a
+  simp only [LinearMap.sum_apply, LinearMap.smul_apply, LinearMap.comp_apply,
+    AlgHom.toLinearMap_apply, LinearMap.zero_apply] at h
+  rw [Finset.sum_eq_single_of_mem j hj fun i hi hij => by
+    rw [ha ⟨i, hi⟩, Pi.single_eq_of_ne fun h' => hij (congrArg Subtype.val h'), map_zero,
+      smul_zero]] at h
+  simpa [ha ⟨j, hj⟩, B, LinearMap.trace_smulRight] using h
 
 /-- **Traces separate multiplicities.** Over an algebraically closed field, if the trace
 combinations `∑ i, c i • tr(a | T i)` and `∑ i, d i • tr(a | T i)` agree on a spanning set of `A`,
@@ -201,22 +230,9 @@ theorem natCast_eq_of_sum_trace_eq [Fintype ι]
     (h : ∀ γ, ∑ i, c i • LinearMap.trace k (T i) (Algebra.lsmul k k (T i) (g γ)) =
       ∑ i, d i • LinearMap.trace k (T i) (Algebra.lsmul k k (T i) (g γ))) (i : ι) :
     (c i : k) = d i := by
-  classical
-  let φ (e : ι → ℕ) : A →ₗ[k] k :=
-    ∑ j, e j • (LinearMap.trace k (T j)).comp (Algebra.lsmul k k (T j)).toLinearMap
-  have hφ : φ c = φ d := LinearMap.ext_on_range hg fun γ => by simpa [φ] using h γ
-  -- An element acting on `T i` by a rank-one idempotent and by zero on the other `T j`.
-  have : Nontrivial (T i) := IsSimpleModule.nontrivial A (T i)
-  let B := Module.finBasis k (T i)
-  let j₀ : Fin (finrank k (T i)) := ⟨0, finrank_pos⟩
-  obtain ⟨a, ha⟩ := exists_forall_lsmul_eq hT
-    (Pi.single i ((B.coord j₀).smulRight (B j₀)) : ∀ j, Module.End k (T j))
-  have hφa (e : ι → ℕ) : φ e a = e i := by
-    simp only [φ, LinearMap.sum_apply, LinearMap.smul_apply, LinearMap.comp_apply,
-      AlgHom.toLinearMap_apply, ha]
-    rw [Finset.sum_eq_single i (fun j _ hj => by simp [Pi.single_eq_of_ne hj]) (by simp)]
-    simp [B, LinearMap.trace_smulRight]
-  rw [← hφa c, ← hφa d, hφ]
+  have hT' := Fintype.linearIndependent_iff.mp (linearIndependent_trace_lsmul (k := k) hT)
+  refine sub_eq_zero.mp (hT' (fun j => (c j : k) - d j) (LinearMap.ext_on_range hg fun γ => ?_) i)
+  simpa [sub_smul, Finset.sum_sub_distrib, sub_eq_zero, Nat.cast_smul_eq_nsmul] using h γ
 
 end Family
 

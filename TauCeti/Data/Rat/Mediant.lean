@@ -25,6 +25,9 @@ mean.
 
 The mediant lies strictly between two distinct rationals. If `b c - a d = 1`, then `a + c` and
 `b + d` are coprime, so they are the numerator and the denominator of the mediant.
+In that case every rational strictly between `a / b` and `c / d` has denominator at least `b + d`,
+and the mediant is the only one of denominator `b + d`: for such a rational `p / q` in lowest
+terms, `q = d (p b - a q) + b (c q - p d)` with both differences at least `1`.
 
 ## Main definitions
 
@@ -39,10 +42,15 @@ The mediant lies strictly between two distinct rationals. If `b c - a d = 1`, th
   `x.den + y.den` are coprime, they are the numerator and the denominator of the mediant.
 * `Rat.num_mediant`, `Rat.den_mediant`: the same when `y.num * x.den - x.num * y.den = 1`, which
   forces the coprimality (`Rat.coprime_natAbs_num_add_num_den_add_den`).
+* `Rat.den_add_den_le_den_of_mem_Ioo`: if `y.num * x.den - x.num * y.den = 1`, every rational
+  strictly between `x` and `y` has denominator at least `x.den + y.den`.
+* `Rat.eq_mediant_iff_den_eq_of_mem_Ioo`: among those rationals, the mediant is the only one of
+  denominator `x.den + y.den`.
 
 ## References
 
-* A. Hatcher, *Topology of Numbers*, Section 1.1.
+* A. Hatcher, *Topology of Numbers*, Section 1.1, and Section 1.2 for the fractions between two
+  neighbours.
 -/
 
 public section
@@ -162,6 +170,54 @@ theorem den_mediant (h : y.num * x.den - x.num * y.den = 1) :
     (mediant x y).den = x.den + y.den :=
   den_mediant_of_coprime (coprime_natAbs_num_add_num_den_add_den h)
 
+/-! ### Fractions between two neighbours -/
+
+/-- If `y.num * x.den - x.num * y.den = 1` and `z` lies strictly between `x` and `y`, then the
+two cross differences `z.num * x.den - x.num * z.den` and `y.num * z.den - z.num * y.den` are
+positive and `z.den` is their combination with coefficients `y.den` and `x.den`. -/
+private theorem den_eq_and_cross_pos (h : y.num * x.den - x.num * y.den = 1) {z : ℚ}
+    (hz : z ∈ Set.Ioo x y) :
+    (z.den : ℤ) = y.den * (z.num * x.den - x.num * z.den) +
+        x.den * (y.num * z.den - z.num * y.den) ∧
+      1 ≤ z.num * x.den - x.num * z.den ∧ 1 ≤ y.num * z.den - z.num * y.den := by
+  have h1 := (Rat.lt_iff x z).1 hz.1
+  have h2 := (Rat.lt_iff z y).1 hz.2
+  exact ⟨by linear_combination (-(z.den : ℤ)) * h, by omega, by omega⟩
+
+/-- **Fractions between two neighbours.** If `x = a / b` and `y = c / d` in lowest terms satisfy
+`b c - a d = 1`, then every rational `z` strictly between `x` and `y` has denominator at least
+`b + d`. -/
+theorem den_add_den_le_den_of_mem_Ioo (h : y.num * x.den - x.num * y.den = 1) {z : ℚ}
+    (hz : z ∈ Set.Ioo x y) : x.den + y.den ≤ z.den := by
+  obtain ⟨hden, hu, hv⟩ := den_eq_and_cross_pos h hz
+  have hb : (0 : ℤ) ≤ x.den := Int.natCast_nonneg _
+  have hd : (0 : ℤ) ≤ y.den := Int.natCast_nonneg _
+  have key : (x.den : ℤ) + y.den ≤ z.den := by
+    nlinarith [mul_le_mul_of_nonneg_left hu hd, mul_le_mul_of_nonneg_left hv hb]
+  exact_mod_cast key
+
+/-- If `x = a / b` and `y = c / d` in lowest terms satisfy `b c - a d = 1`, then the mediant of
+`x` and `y` is the only rational strictly between them of denominator `b + d`. -/
+theorem eq_mediant_iff_den_eq_of_mem_Ioo (h : y.num * x.den - x.num * y.den = 1) {z : ℚ}
+    (hz : z ∈ Set.Ioo x y) : z = mediant x y ↔ z.den = x.den + y.den := by
+  refine ⟨fun hzm ↦ hzm ▸ den_mediant h, fun hzden ↦ ?_⟩
+  obtain ⟨hden, hu, hv⟩ := den_eq_and_cross_pos h hz
+  have hb : (0 : ℤ) < x.den := Int.natCast_pos.2 x.den_pos
+  have hd : (0 : ℤ) < y.den := Int.natCast_pos.2 y.den_pos
+  have hzden' : (z.den : ℤ) = x.den + y.den := by exact_mod_cast hzden
+  -- Both cross differences are `1`, since they are at least `1` and combine to `b + d`.
+  have hu1 : z.num * x.den - x.num * z.den = 1 := by
+    nlinarith [mul_le_mul_of_nonneg_left hu hd.le, mul_le_mul_of_nonneg_left hv hb.le]
+  -- Hence `z.num * b = (a + c) * b`.
+  have hnum : z.num = x.num + y.num := by
+    have hmul : z.num * x.den = (x.num + y.num) * x.den := by
+      rw [hzden'] at hu1
+      linear_combination hu1 - h
+    exact mul_right_cancel₀ hb.ne' hmul
+  rw [mediant_def, ← Rat.num_div_den z, hnum, hzden]
+  push_cast
+  ring
+
 /-! ### Examples -/
 
 /-- The mediant of `0 / 1` and `1 / 1` is `1 / 2`. -/
@@ -183,5 +239,20 @@ example : mediant 0 (1 / 2) = 1 / 3 := by
   have h12 : ((1 : ℚ) / 2).num = 1 ∧ ((1 : ℚ) / 2).den = 2 := by decide +kernel
   rw [mediant_def, h12.1, h12.2]
   norm_num
+
+/-- Every rational strictly between the neighbours `1 / 3` and `1 / 2` has denominator at least
+`3 + 2 = 5`; the first to appear is the mediant `2 / 5`. -/
+example {z : ℚ} (hz : z ∈ Set.Ioo (1 / 3 : ℚ) (1 / 2)) : 5 ≤ z.den := by
+  have h13 : ((1 : ℚ) / 3).num = 1 ∧ ((1 : ℚ) / 3).den = 3 := by decide +kernel
+  have h12 : ((1 : ℚ) / 2).num = 1 ∧ ((1 : ℚ) / 2).den = 2 := by decide +kernel
+  have h := den_add_den_le_den_of_mem_Ioo (x := 1 / 3) (y := 1 / 2)
+    (by rw [h13.1, h13.2, h12.1, h12.2]; norm_num) hz
+  rwa [h13.2, h12.2] at h
+
+/-- The hypothesis `b c - a d = 1` is needed: `1 / 2` lies strictly between `0 / 1` and `2 / 3`,
+where `b c - a d = 2`, and its denominator `2` is less than `1 + 3`. -/
+example : (1 / 2 : ℚ) ∈ Set.Ioo (0 : ℚ) (2 / 3) ∧
+    ((1 : ℚ) / 2).den < (0 : ℚ).den + ((2 : ℚ) / 3).den :=
+  ⟨⟨by norm_num, by norm_num⟩, by decide +kernel⟩
 
 end Rat

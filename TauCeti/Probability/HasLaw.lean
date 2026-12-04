@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.IdentDistrib
 public import Mathlib.Probability.ConditionalProbability
+public import Mathlib.Probability.CDF
 public import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
 public import Mathlib.MeasureTheory.Measure.Support
 public import TauCeti.MeasureTheory.Measure.Atom
@@ -62,6 +63,8 @@ measurable equivalences let these characterizations pass to other representation
   variable with that law, without requiring the property to be measurable;
 * `ProbabilityTheory.HasLaw.integrable_comp_iff` — integrability of a measurable observable is
   equivalent under a random variable and its law;
+* `ProbabilityTheory.HasLaw.measureReal_le_eq_cdf` — the threshold probability of a real random
+  variable is the cdf of its law;
 * `ProbabilityTheory.HasLaw.cond` — conditioning transports a prescribed law;
 * `ProbabilityTheory.HasLaw.cond_of_restrict`,
   `ProbabilityTheory.HasLaw.of_restrict_inter_of_ae_mem`, and
@@ -158,6 +161,14 @@ variable with that law, without a measurability assumption on the property. -/
 protected theorem _root_.ProbabilityTheory.HasLaw.ae (hT : HasLaw T ν μ) {p : Y → Prop}
     (hp : ∀ᵐ y ∂ν, p y) : ∀ᵐ x ∂μ, p (T x) :=
   ae_of_ae_map hT.aemeasurable (hT.map_eq ▸ hp)
+
+/-- The probability that a real random variable is at most `x` is the cdf of its law at `x`. -/
+theorem _root_.ProbabilityTheory.HasLaw.measureReal_le_eq_cdf
+    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
+    {ν : Measure ℝ} [IsProbabilityMeasure ν] (hX : HasLaw X ν P) (x : ℝ) :
+    P.real {ω | X ω ≤ x} = cdf ν x := by
+  rw [hX.measureReal_eq (p := fun y : ℝ ↦ y ≤ x) measurableSet_Iic, Set.Iic_def,
+    ← cdf_eq_real]
 
 /-- Integrability of a measurable observable under a random variable is equivalent to its
 integrability under the variable's law. -/

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.MeasureTheory.Function.L1Space.Integrable
+public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
@@ -18,7 +19,6 @@ import Mathlib.Analysis.Calculus.FDeriv.Equiv
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.Analysis.Normed.Group.Bounded
 import Mathlib.MeasureTheory.Function.L2Space
-import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 import Mathlib.MeasureTheory.Measure.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Norm
@@ -32,7 +32,8 @@ import TauCeti.MeasureTheory.Constructions.HaarToSphere
 The derivative of a `C¹` function with compact support is continuous and compactly supported,
 hence bounded. So along a strongly measurable family of points `G`, the derivative applied to an
 integrable family of vectors `Z` is integrable: it is dominated by a constant times `‖Z‖`. No
-finiteness of the measure is needed.
+finiteness of the measure is needed. Likewise, a directional derivative of a scalar `C¹` function
+with compact support scales a locally integrable function to an integrable one.
 
 Over any nontrivially normed field, squared norms of the derivative of a `C¹` map in two given
 directions, and cutoff-weighted versions of them, are integrable when the map or the cutoff has
@@ -60,6 +61,8 @@ integrable on the product of a half-line with `V`.
   measurable `G` and an integrable `Z`, the map `x ↦ fderiv 𝕜 f (G x) (Z x)` is integrable.
 * `TauCeti.integrable_fderiv_apply_of_tsupport_subset`: the same when `Z` is only integrable after
   cutting off to the points `x` with `G x` in a set `K` containing the topological support of `f`.
+* `MeasureTheory.LocallyIntegrable.integrable_fderiv_smul`: for `φ` of class `C¹` with compact
+  support and a locally integrable `g`, the map `x ↦ fderiv 𝕜 φ x v • g x` is integrable.
 * `TauCeti.integrable_cutoff_fderiv_sq_mul_norm_sq`,
   `TauCeti.integrable_norm_fderiv_sq_add`, `TauCeti.integrable_cutoff_sq_mul_norm_fderiv_sq`,
   `TauCeti.integrable_mul_norm_defect_sq`: integrability of the derivative energy densities
@@ -122,6 +125,16 @@ theorem integrable_fderiv_apply_of_tsupport_subset {α : Type*} [MeasurableSpace
       by_cases hxK : G x ∈ K
       · simp [hxK]
       · simp [hxK, fderiv_of_notMem_tsupport 𝕜 fun h ↦ hxK (hfK h)])
+
+/-- A directional derivative of a scalar `C¹` function with compact support scales a locally
+integrable function to an integrable one. -/
+theorem _root_.MeasureTheory.LocallyIntegrable.integrable_fderiv_smul [MeasurableSpace E]
+    [OpensMeasurableSpace E] {μ : Measure E} {g : E → F} (hg : LocallyIntegrable g μ)
+    {φ : E → 𝕜} (hφ : ContDiff 𝕜 1 φ) (hφc : HasCompactSupport φ) (v : E) :
+    Integrable (fun x ↦ fderiv 𝕜 φ x v • g x) μ :=
+  hg.integrable_smul_left_of_hasCompactSupport
+    ((hφ.continuous_fderiv one_ne_zero).clm_apply continuous_const)
+    (hφc.fderiv_apply (𝕜 := 𝕜) v)
 
 section Energy
 

@@ -34,6 +34,8 @@ dimensionality, separation, or completeness of the model space.
 
 * `TauCeti.SmoothForm.wedge_mem_closedForms`: the wedge of closed forms is closed.
 * `TauCeti.SmoothForm.wedgePow_mem_closedForms`: so is every wedge power of a closed form.
+* `TauCeti.SmoothForm.wedgePow_sub_wedgePow_mem_exactForms`: wedge powers of cohomologous closed
+  forms are cohomologous.
 * `TauCeti.SmoothForm.wedge_mem_exactForms_of_left_mem`,
   `TauCeti.SmoothForm.wedge_mem_exactForms_of_right_mem`: the wedge of an exact form with a
   closed form, in either order, is exact.
@@ -173,6 +175,28 @@ theorem wedge_mem_exactForms_of_right_mem {φ : SmoothForm I M ℝ k} {ψ : Smoo
     -- `d ((-1) ^ k • φ ∧ β) = φ ∧ dβ` because `φ` is closed.
     refine mem_exactForms_of_apply_eq rfl ((-1 : ℝ) ^ k • wedge φ β) fun x v ↦ ?_
     simp [mextDeriv_wedge_of_left_closed hφ, ← mul_assoc, ← mul_pow]
+
+/-- Wedge powers of cohomologous closed forms are cohomologous: if `φ` is closed and `φ - ψ` is
+exact (so `ψ` is closed too), then `φ ^ m - ψ ^ m` is exact for every `m`. -/
+theorem wedgePow_sub_wedgePow_mem_exactForms {φ ψ : SmoothForm I M ℝ k}
+    (hφ : φ ∈ closedForms I M k) (h : φ - ψ ∈ exactForms I M k) :
+    ∀ m, φ.wedgePow m - ψ.wedgePow m ∈ exactForms I M (k * m)
+  | 0 => by
+    rw [wedgePow_zero_eq φ ψ, sub_self]
+    exact zero_mem _
+  | m + 1 => by
+    -- `ψ = φ - (φ - ψ)` is closed because exact forms are closed.
+    have hψ : ψ ∈ closedForms I M k := by
+      simpa using sub_mem hφ (exactForms_le_closedForms I k h)
+    -- `φ ^ m ∧ φ - ψ ^ m ∧ ψ = (φ ^ m - ψ ^ m) ∧ φ + ψ ^ m ∧ (φ - ψ)`.
+    have hsplit : φ.wedgePow (m + 1) - ψ.wedgePow (m + 1) =
+        wedge (φ.wedgePow m - ψ.wedgePow m) φ + wedge (ψ.wedgePow m) (φ - ψ) := by
+      simp only [wedgePow_succ, map_sub, LinearMap.sub_apply]
+      abel
+    rw [hsplit]
+    exact add_mem (wedge_mem_exactForms_of_left_mem
+      (wedgePow_sub_wedgePow_mem_exactForms hφ h m) hφ)
+      (wedge_mem_exactForms_of_right_mem (wedgePow_mem_closedForms hψ m) h)
 
 /-- The wedge of a smooth form with a compactly supported smooth form is compactly supported. -/
 theorem wedge_mem_compactlySupportedForms (φ : SmoothForm I M ℝ k) {ψ : SmoothForm I M ℝ l}

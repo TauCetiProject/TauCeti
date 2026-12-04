@@ -30,7 +30,10 @@ The category is realized inside graded modules, which have arbitrary coproducts;
 and projectivity proofs ensure that convolution remains in the subcategory. Objects concentrated
 in one degree, including the free objects of rank one `VecTwisted.delta`, belong to it. The
 category is `R`-linear, with morphisms scaled componentwise, and `δ_g` has scalar endomorphisms:
-`algebraMap R (End δ_g)` is bijective (`VecTwisted.bijective_algebraMap_delta`).
+`algebraMap R (End δ_g)` is bijective (`VecTwisted.bijective_algebraMap_delta`). Every element
+`x` of the component of `X` in degree `g` is the image of `1` under the morphism
+`VecTwisted.deltaHom X g x : δ_g ⟶ X`. The tensor product of morphisms acts on the summands of
+the components of a tensor product as described by `VecTwisted.ι_tensorHom_hom`.
 
 When `G` is a group, `VecTwisted R G c` is rigid (`VecTwisted.rigidCategory`): projectivity of
 the components is exactly what makes them dualizable in `ModuleCat R`. The right dual
@@ -114,6 +117,17 @@ instance objects_isMonoidal : (objects R G c).IsMonoidal := by
 components. -/
 instance instMonoidalCategory : MonoidalCategory (VecTwisted R G c) := by
   infer_instance
+
+variable {c} in
+/-- The tensor product of two morphisms of `Vec^ω_G` on the summand `X₁ i ⊗ Y₁ j` of the
+component of `X₁ ⊗ Y₁` in degree `i + j`. -/
+@[reassoc]
+theorem ι_tensorHom_hom {X₁ X₂ Y₁ Y₂ : VecTwisted R G c} (f : X₁ ⟶ X₂) (g : Y₁ ⟶ Y₂)
+    (i j n : Additive G) (h : i + j = n) :
+    GradedObject.Monoidal.ιTensorObj X₁.obj Y₁.obj i j n h ≫ (f ⊗ₘ g).hom n =
+      (f.hom i ⊗ₘ g.hom j) ≫ GradedObject.Monoidal.ιTensorObj X₂.obj Y₂.obj i j n h :=
+  -- The tensor product of `Vec^ω_G` is that of graded objects, `TwistedGradedObject.tensorHom_eq`.
+  GradedObject.Monoidal.ι_tensorHom f.hom g.hom i j n h
 
 end Monoidal
 
@@ -216,6 +230,22 @@ theorem support_delta [Nontrivial R] (g : G) :
   have := ModuleCat.isZero_iff_subsingleton.mp hz
   exact zero_ne_one (Subsingleton.elim (0 : R) 1)
 
+/-- A morphism out of `δ_g` is determined by the image of the element corresponding to `1`. -/
+theorem hom_ext_delta {X : VecTwisted R G c} {g : G} {f₁ f₂ : delta g ⟶ X}
+    (h : (f₁.hom (Additive.ofMul g)).hom
+        ((deltaObjIso (c := c) g (Additive.ofMul g) rfl).inv.hom 1) =
+      (f₂.hom (Additive.ofMul g)).hom
+        ((deltaObjIso (c := c) g (Additive.ofMul g) rfl).inv.hom 1)) :
+    f₁ = f₂ := by
+  refine InducedCategory.hom_ext (funext fun n ↦ ?_)
+  by_cases hn : n = Additive.ofMul g
+  · -- In degree `g` the component is identified with `R`, where a linear map is determined by
+    -- its value at `1`.
+    subst n
+    exact (cancel_epi (deltaObjIso (c := c) g (Additive.ofMul g) rfl).inv).1
+      (ModuleCat.hom_ext (LinearMap.ext_ring h))
+  · exact (GradedObject.isInitialSingleObjApply _ _ n hn).isZero.eq_of_src _ _
+
 /-- `δ_g` has scalar endomorphisms: every endomorphism of `δ_g` is multiplication by a unique
 element of `R`, namely the image of `1` in degree `g`. -/
 theorem bijective_algebraMap_delta (g : G) :
@@ -226,14 +256,38 @@ theorem bijective_algebraMap_delta (g : G) :
   · -- Evaluate both endomorphisms on the element of degree `g` corresponding to `1`.
     simpa [Algebra.algebraMap_eq_smul_one, e] using
       congr(e.hom.hom ((($h).asHom.hom (Additive.ofMul g)).hom (e.inv.hom 1)))
-  · refine InducedCategory.hom_ext (funext fun n ↦ ?_)
-    by_cases hn : n = Additive.ofMul g
-    · -- In degree `g` the component is identified with `R`, where a linear map is determined by
-      -- its value at `1`.
-      subst n
-      refine (cancel_epi e.inv).1 (ModuleCat.hom_ext (LinearMap.ext_ring ?_))
-      simp [Algebra.algebraMap_eq_smul_one, ← map_smul]
-    · exact (GradedObject.isInitialSingleObjApply _ _ n hn).isZero.eq_of_src _ _
+  · exact hom_ext_delta (by simp [Algebra.algebraMap_eq_smul_one, ← map_smul, e])
+
+/-- The morphism `δ_g ⟶ X` sending `1` to the element `x` of the component of `X` in degree `g`. -/
+def deltaHom (X : VecTwisted R G c) (g : G) (x : X.obj (Additive.ofMul g)) : delta g ⟶ X :=
+  ObjectProperty.homMk fun n ↦ if h : n = Additive.ofMul g then
+      (deltaObjIso g n h).hom ≫ ModuleCat.ofHom (LinearMap.toSpanSingleton R _ x) ≫
+        eqToHom (congrArg X.obj h.symm)
+    else 0
+
+/-- The components of `VecTwisted.deltaHom`: in degree `g` it is `r ↦ r • x`, and it vanishes in
+every other degree. -/
+theorem deltaHom_hom (X : VecTwisted R G c) (g : G) (x : X.obj (Additive.ofMul g))
+    (n : Additive G) :
+    (deltaHom X g x).hom n = if h : n = Additive.ofMul g then
+      (deltaObjIso g n h).hom ≫ ModuleCat.ofHom (LinearMap.toSpanSingleton R _ x) ≫
+        eqToHom (congrArg X.obj h.symm)
+    else 0 :=
+  (rfl)
+
+/-- `VecTwisted.deltaHom X g x` sends the element of `δ_g` corresponding to `1` to `x`. -/
+@[simp]
+theorem deltaHom_apply (X : VecTwisted R G c) (g : G) (x : X.obj (Additive.ofMul g)) :
+    ((deltaHom X g x).hom (Additive.ofMul g)).hom
+      ((deltaObjIso (c := c) g (Additive.ofMul g) rfl).inv.hom 1) = x := by
+  simp [deltaHom_hom]
+
+/-- Every morphism out of `δ_g` is `VecTwisted.deltaHom` of the image of the element
+corresponding to `1`. -/
+theorem eq_deltaHom {X : VecTwisted R G c} {g : G} (f : delta g ⟶ X) :
+    f = deltaHom X g ((f.hom (Additive.ofMul g)).hom
+      ((deltaObjIso (c := c) g (Additive.ofMul g) rfl).inv.hom 1)) :=
+  hom_ext_delta (deltaHom_apply X g _).symm
 
 end VecTwisted
 

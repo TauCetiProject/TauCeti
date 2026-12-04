@@ -162,7 +162,7 @@ def segmentPath : C(E × E, C(I, E)) :=
 /-- `segmentPath z` is Mathlib's straight-line path `Path.segment z.1 z.2`, so the `Path.segment`
 API applies to it. -/
 theorem segmentPath_eq_segment (z : E × E) :
-    segmentPath z = (Path.segment z.1 z.2 : C(I, E)) :=
+    segmentPath z = (Path.segment z.1 z.2).toContinuousMap :=
   (rfl)
 
 @[simp]

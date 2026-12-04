@@ -25,6 +25,8 @@ spaces.
   of `ZMod.toCircle`.
 * `ZMod.toCircle_pow_mul_eq_self_iff`: for `n` coprime to `b`, multiplication by `toCircle k ^ b`
   fixes a nonzero complex number only for `k = 0`, so `ℤ/n` acts freely on `ℂ \ {0}` this way.
+* `ZMod.exists_toCircle_pow_eq_toCircle`: for `n` coprime to `b`, every `n`-th root of unity
+  `toCircle j` is the `b`-th power of an `n`-th root of unity.
 * `ZMod.natCard_toCircle_pow_eq_one`: for arbitrary `b`, exactly `gcd(n, b)` elements `k` have
   `toCircle k ^ b = 1`, so the kernel of this action of `ℤ/n` has order `gcd(n, b)`.
 -/
@@ -66,6 +68,15 @@ theorem toCircle_pow_mul_eq_self_iff {b : ℕ} (hnb : n.Coprime b) {w : ℂ} (hw
     {k : ZMod n} : ((toCircle k ^ b : Circle) : ℂ) * w = w ↔ k = 0 := by
   rw [mul_eq_right₀ hw, Circle.coe_eq_one, toCircle_pow_eq_one_iff, nsmul_eq_mul,
     ((isUnit_iff_coprime b n).2 hnb.symm).mul_right_eq_zero]
+
+/-- **Every `n`-th root of unity is a `b`-th power of one** when `n` is coprime to `b`: each value
+`toCircle j` is `toCircle k ^ b` for some `k : ZMod n`. -/
+theorem exists_toCircle_pow_eq_toCircle {b : ℕ} (hnb : n.Coprime b) (j : ZMod n) :
+    ∃ k : ZMod n, toCircle k ^ b = toCircle j := by
+  -- `b` is a unit `u` of `ℤ/n`, so `k = u⁻¹ j` works.
+  obtain ⟨u, hu⟩ := (isUnit_iff_coprime b n).2 hnb.symm
+  refine ⟨(u⁻¹ : (ZMod n)ˣ) * j, ?_⟩
+  rw [← AddChar.map_nsmul_eq_pow, nsmul_eq_mul, ← hu, ← mul_assoc, Units.mul_inv, one_mul]
 
 /-- **The kernel of the rotations by `b`-th powers of `n`-th roots of unity has order
 `gcd(n, b)`.** Exactly `gcd(n, b)` elements `k ∈ ℤ/n` have `toCircle k ^ b = 1`, that is, act

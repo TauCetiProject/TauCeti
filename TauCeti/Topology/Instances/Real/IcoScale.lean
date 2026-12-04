@@ -29,6 +29,8 @@ into a set `P`, its value at `0` lies in the closure of `P`.
   its value at `0` on a shorter interval `[0, ε)`.
 * `TauCeti.mem_closure_of_forall_ne_zero`: a continuous map on `[0, δ)` sending every positive
   point into `P` sends `0` into the closure of `P`.
+* `TauCeti.mem_closure_of_injective_of_mem_insert`: a continuous injective map on `[0, δ)`
+  starting at `c` and sending every point into `insert c S` puts `c` in the closure of `S`.
 -/
 
 public section
@@ -85,5 +87,14 @@ theorem mem_closure_of_forall_ne_zero {Z : Type*} [TopologicalSpace Z] {P : Set 
     tendsto_subtype_rng.2 ((tendsto_const_div_atTop_nhds_zero_nat δ).comp
       (Filter.tendsto_add_atTop_nat 2))
   exact mem_closure_of_tendsto ((hg.tendsto _).comp hu) (.of_forall fun n ↦ hP _ (by positivity))
+
+/-- If a continuous injective map on `[0, δ)` starts at `c` and sends every point into
+`insert c S`, then `c` lies in the closure of `S`: by injectivity, only `0` is sent to `c`. -/
+theorem mem_closure_of_injective_of_mem_insert {Z : Type*} [TopologicalSpace Z] {S : Set Z}
+    {c : Z} {δ : ℝ} (hδ : 0 < δ) {g : Ico (0 : ℝ) δ → Z} (hg : Continuous g)
+    (hinj : Function.Injective g) (hg₀ : g ⟨0, left_mem_Ico.2 hδ⟩ = c)
+    (hS : ∀ s, g s ∈ insert c S) : c ∈ closure S :=
+  hg₀ ▸ mem_closure_of_forall_ne_zero hδ hg fun s hs ↦
+    (hS s).resolve_left fun h ↦ hs (congrArg Subtype.val (hinj (h.trans hg₀.symm)))
 
 end TauCeti

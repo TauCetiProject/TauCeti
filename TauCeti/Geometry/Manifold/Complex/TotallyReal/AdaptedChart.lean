@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Calculus.AdaptedChart
 public import TauCeti.Geometry.Manifold.Complex.TotallyReal.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Chart
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 
 /-!
@@ -45,6 +46,10 @@ set to the manifold chart is stated separately, so that the converging families 
 * `TauCeti.IsTotallyRealEmbedding.exists_adaptedChart`: the adapted chart.
 * `TauCeti.adaptedNormalExtension_writtenInExtChartAt_inl`: in the flat model `V ⊆ V × V` with
   the standard structure the adapted extension is the identity.
+* `TauCeti.IsAdaptedChart.mdifferentiable`: an adapted chart of positive regularity is a
+  differentiable open partial homeomorphism.
+* `TauCeti.IsAdaptedChart.snd_mfderiv_mfderiv_eq_zero`: an adapted chart takes the tangent vectors
+  of a map into the flattened set into the zero section.
 
 ## References
 
@@ -288,7 +293,8 @@ theorem IsTotallyRealEmbedding.exists_adaptedChart [IsManifold I' k N]
       (h.isMaximalTotallyRealMap.isMaximalTotallyReal_range_fderiv_writtenInExtChartAt hιd)
   -- The parameters whose zero-section point lies in the source of `e` are cut out by an open `O`.
   obtain ⟨O, hO, hx₀O, hOe⟩ :=
-    h.isSmoothEmbedding.isEmbedding.isInducing.exists_isOpen_extChartAt_zero_mem e.open_source he₀
+    h.isSmoothEmbedding.isEmbedding.isInducing.exists_isOpen_extChartAt_prodMk_mem
+      (e.open_source.mem_nhds he₀)
   obtain ⟨ψ, -, hψsymm, hψsrc, hψtgt, hx₀ψ, -, hψ⟩ :=
     exists_isAdaptedChart_of_coe_eq_adaptedNormalExtension h.isSmoothEmbedding.contMDiff hℓ hk he
       hesc heU hO hx₀O hOe
@@ -312,5 +318,38 @@ theorem adaptedNormalExtension_writtenInExtChartAt_inl {V : Type*} [NormedAddCom
       (I' := 𝓘(ℝ, V × V)) _ _ _ _ _).trans
         (ContinuousLinearMap.ext fun v ↦ (SmoothAlmostComplexStructure.product_apply z v).trans rfl)
   rw [writtenInExtChartAt_model_space, hJ, adaptedNormalExtension_inl]
+
+namespace IsAdaptedChart
+
+variable {s : Set M} {ψ : OpenPartialHomeomorph M (F × F)}
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [FiniteDimensional ℝ F] [I'.Boundaryless]
+
+/-- An adapted chart of positive regularity is a differentiable open partial homeomorphism: it is
+differentiable on its source and its inverse is differentiable on its target. -/
+theorem mdifferentiable (hψ : IsAdaptedChart J s ψ) (hℓ : 1 ≤ ℓ) :
+    ψ.MDifferentiable I 𝓘(ℝ, F × F) :=
+  ⟨hψ.contMDiffOn.mdifferentiableOn (by exact_mod_cast (zero_lt_one.trans_le hℓ).ne'),
+    hψ.contMDiffOn_symm.mdifferentiableOn (by exact_mod_cast (zero_lt_one.trans_le hℓ).ne')⟩
+
+/-- **An adapted chart flattens tangent vectors of the flattened set.** If a map `f` takes the
+points near `y` into the set `s` flattened by `ψ`, then `ψ` takes the tangent vectors `df (u)` at
+`y` into the zero section `F × {0}`. -/
+theorem snd_mfderiv_mfderiv_eq_zero (hψ : IsAdaptedChart J s ψ) (hℓ : 1 ≤ ℓ) {f : N → M}
+    {y : N} (hf : MDifferentiableAt I' I f y) (hfs : ∀ᶠ z in 𝓝 y, f z ∈ s)
+    (hy : f y ∈ ψ.source) (u : TangentSpace I' y) :
+    (mfderiv I 𝓘(ℝ, F × F) ψ (f y) (mfderiv I' I f y u)).2 = 0 := by
+  have hψy := (hψ.mdifferentiable hℓ).mdifferentiableAt hy
+  -- The second coordinate `snd ∘ ψ` of the chart vanishes along `f` near `y`.
+  have hev : (ContinuousLinearMap.snd ℝ F F ∘ ψ) ∘ f =ᶠ[𝓝 y] fun _ ↦ (0 : F) := by
+    filter_upwards [hfs, hf.continuousAt.preimage_mem_nhds (ψ.open_source.mem_nhds hy)]
+      with z hz hz'
+    simpa using (hψ.isImage hz').2 hz
+  have h := mfderiv_apply_mfderiv_of_eventuallyEq_comp hev
+    ((ContinuousLinearMap.snd ℝ F F).mdifferentiableAt.comp _ hψy) hf u
+  rwa [mfderiv_const, mfderiv_comp _ (ContinuousLinearMap.snd ℝ F F).mdifferentiableAt hψy,
+    ContinuousLinearMap.mfderiv_eq] at h
+
+end IsAdaptedChart
 
 end TauCeti

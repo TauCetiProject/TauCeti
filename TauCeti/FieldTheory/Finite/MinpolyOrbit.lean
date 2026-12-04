@@ -50,6 +50,10 @@ polynomial be irreducible.
   element.
 * `TauCeti.FiniteField.pow_card_pow_eq_self_iff`: for a root `x` of an irreducible `P`,
   `x ^ q ^ n = x` if and only if `deg P ∣ n`.
+* `Irreducible.pow_card_pow_natDegree_sub_one_eq_one`: a root of an irreducible `P` with
+  `P(0) ≠ 0` is a `(q ^ deg P - 1)`-th root of unity.
+* `TauCeti.FiniteField.isIntegral_and_natDegree_minpoly_eq_of_orderOf_eq`: an element of order
+  `q ^ r - 1` for `r > 0` is integral over the base field with minimal polynomial of degree `r`.
 * `TauCeti.FiniteField.aroots_eq_map_pow_card_pow`: the roots of an irreducible `P` with
   multiplicity are `x ^ q ^ i`, `i < deg P`.
 * `TauCeti.FiniteField.aroots_pow_eq_map_pow_card_pow`: the roots of `P ^ j` with multiplicity are
@@ -141,6 +145,35 @@ theorem pow_card_pow_eq_pow_card_pow_iff {a b : ℕ} :
     ((Nat.modEq_zero_iff_dvd.2 hc).trans (Nat.modEq_zero_iff_dvd.2 hb).symm)
 
 end Ring
+
+section RootOfUnity
+
+omit [Fintype k]
+
+variable [Finite k] [Ring K] [Algebra k K] (hP : Irreducible P) {x : K} (hx : aeval x P = 0)
+
+include hP hx
+
+/-- If moreover `P(0) ≠ 0`, the root `x` is a `(q ^ d - 1)`-th root of unity, `d = deg P`. -/
+theorem _root_.Irreducible.pow_card_pow_natDegree_sub_one_eq_one (hP0 : P.coeff 0 ≠ 0) :
+    x ^ (Nat.card k ^ P.natDegree - 1) = 1 := by
+  nontriviality K
+  have := Fintype.ofFinite k
+  -- `x · (P / X)(x) = -P(0)` is a unit, and `x` commutes with `(P / X)(x)`, so `x` is a unit
+  -- and may be cancelled from `x ^ q ^ d = x`.
+  have h_split : x * aeval x P.divX + algebraMap k K (P.coeff 0) = 0 := by
+    have h := congrArg (aeval x) (X_mul_divX_add P)
+    rwa [map_add, map_mul, aeval_X, aeval_C, hx] at h
+  have h_comm : Commute x (aeval x P.divX) := by
+    simpa using (commute_X P.divX).map (aeval x)
+  have hu : IsUnit x := (h_comm.isUnit_mul_iff.1
+    (by rw [eq_neg_of_add_eq_zero_left h_split]; exact ((isUnit_iff_ne_zero.2 hP0).map _).neg)).1
+  have h_pos : 0 < Nat.card k ^ P.natDegree := pow_pos Nat.card_pos _
+  refine hu.mul_right_cancel ?_
+  rw [one_mul, ← pow_succ, Nat.sub_add_cancel h_pos, Nat.card_eq_fintype_card,
+    (pow_card_pow_eq_self_iff hP hx).2 dvd_rfl]
+
+end RootOfUnity
 
 variable [CommRing K] [IsDomain K] [Algebra k K] (hP : Irreducible P) {x : K}
   (hx : aeval x P = 0)
@@ -368,6 +401,32 @@ theorem splits_minpoly {x : E} (hx : IsIntegral F x) :
   rwa [Polynomial.map_map, ← IsScalarTower.algebraMap_eq] at h
 
 end Finite
+
+/-- Over a finite field with `q` elements, an element of order `q ^ r - 1` in an algebra
+that is a domain is integral with minimal polynomial of degree `r`, provided `r > 0`. -/
+theorem isIntegral_and_natDegree_minpoly_eq_of_orderOf_eq
+    {K L : Type*} [Field K] [Finite K] [Ring L] [IsDomain L] [Algebra K L] {x : L} {r : ℕ}
+    (hr : 0 < r) (hx : orderOf x = Nat.card K ^ r - 1) :
+    IsIntegral K x ∧ (minpoly K x).natDegree = r := by
+  have hq : 1 < Nat.card K := Finite.one_lt_card
+  have hqr : 1 < Nat.card K ^ r := Nat.one_lt_pow hr.ne' hq
+  have hone : x ^ (Nat.card K ^ r - 1) = 1 := by simp [← hx]
+  have hint : IsIntegral K x := .of_pow (Nat.sub_pos_of_lt hqr) (hone ▸ isIntegral_one)
+  have hfix : x ^ (Nat.card K ^ r) = x := by
+    rw [← pow_sub_one_mul (Nat.zero_lt_of_lt hqr).ne']
+    simp [hone]
+  have haz : aeval x (X ^ (Nat.card K ^ r) - X : K[X]) = 0 := by simp [hfix]
+  have hirr := minpoly.irreducible hint
+  have hdeg := hirr.natDegree_dvd_of_dvd_X_pow_card_pow_sub_X (minpoly.dvd K x haz)
+  have hx0 : x ≠ 0 := by
+    rintro rfl
+    rw [orderOf_zero] at hx
+    omega
+  have horder : Nat.card K ^ r - 1 ∣ Nat.card K ^ (minpoly K x).natDegree - 1 :=
+    hx ▸ orderOf_dvd_of_pow_eq_one
+      (hirr.pow_card_pow_natDegree_sub_one_eq_one (minpoly.aeval K x)
+        (minpoly.coeff_zero_ne_zero hint hx0))
+  exact ⟨hint, Nat.dvd_antisymm hdeg ((Nat.pow_sub_one_dvd_pow_sub_one_iff hq).1 horder)⟩
 
 end FiniteField
 

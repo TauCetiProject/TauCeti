@@ -72,8 +72,8 @@ theorem IsDissipative.exists_mem_dualitySet_apply_nonpos {A : X →ₗ.[ℝ] X}
       {w | ‖(x : X)‖ - ‖A x‖ * (1 / ((n : ℝ) + 1)) ≤ w x}
   have hclosed : ∀ n, IsClosed (K n) := fun n =>
     ((WeakDual.isClosed_closedBall 0 1).inter
-      (isClosed_le (WeakDual.eval_continuous _) continuous_const)).inter
-      (isClosed_le continuous_const (WeakDual.eval_continuous _))
+      (isClosed_le (WeakDual.continuous_eval continuous_id _) continuous_const)).inter
+      (isClosed_le continuous_const (WeakDual.continuous_eval continuous_id _))
   have hmono : ∀ n, K (n + 1) ⊆ K n := by
     rintro n w ⟨hw, hwx⟩
     refine ⟨hw, ?_⟩

@@ -10,6 +10,10 @@ public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 public import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.Basic
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
+import Mathlib.Data.Finsupp.Multiset
+import Mathlib.Data.Sym.NatCard
+import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.Parahoric
+import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 
 /-!
 # The twisted action of a Frobenius cycle on forms, and conditions on translates
@@ -43,8 +47,11 @@ forms are two instances.
 * `TauCeti.FrobeniusCycle.twistedAction_X`, `TauCeti.FrobeniusCycle.twistedAction_X_eq_sum_C_mul`:
   the action on a variable, the second through `g` at even and its inverse transpose at odd
   letters.
+* `TauCeti.FrobeniusCycle.card_exponent`: the number of exponents of degree `n` in each letter.
 * `TauCeti.FrobeniusCycle.isWeightedHomogeneous_twistedAction`: the action preserves the degree
   in each letter.
+* `TauCeti.FrobeniusCycle.isWeightedHomogeneous_twistedAction_of_mem_leviSubgroup`: the two-block
+  Levi action preserves homogeneity for the depth weight.
 * `TauCeti.FrobeniusCycle.isWeightedHomogeneous_formToMvPolynomial`,
   `TauCeti.FrobeniusCycle.eq_formToMvPolynomial_of_isWeightedHomogeneous`: the polynomials of
   forms are exactly the polynomials of degree `n` in each letter.
@@ -176,6 +183,28 @@ noncomputable instance : Fintype (Exponent N k n) := Fintype.ofFinite _
 theorem Exponent.ext {β γ : Exponent N k n} (h : ∀ x, β.val x = γ.val x) : β = γ :=
   Subtype.ext (Finsupp.ext h)
 
+/-- The exponents of block degree `n` are independently counted by stars and bars in
+each letter. -/
+theorem card_exponent {N : ℕ} [NeZero N] (k n : ℕ) :
+    Fintype.card (Exponent N (k + 1) n) = (n + k).choose k ^ N := by
+  classical
+  rw [← Nat.card_eq_fintype_card]
+  let e : Exponent N (k + 1) n ≃ (ZMod N → Sym (Fin (k + 1)) n) :=
+    { toFun := fun β s ↦ (Sym.equivNatSumOfFintype _ _).symm
+        ⟨fun b ↦ β.val (b, s), β.property s⟩
+      invFun := fun β ↦ ⟨Finsupp.equivFunOnFinite.symm fun p ↦
+          (Sym.equivNatSumOfFintype _ _ (β p.2)).val p.1,
+        fun s ↦ by simp⟩
+      left_inv := fun β ↦ Exponent.ext fun ⟨b, s⟩ ↦ by simp
+      right_inv := fun β ↦ funext fun s ↦ (Sym.equivNatSumOfFintype _ _).injective (by
+        apply Subtype.ext
+        funext b
+        simp) }
+  rw [Nat.card_congr e, Nat.card_fun, Sym.natCard_sym_eq_choose, Nat.card_fin,
+    Nat.card_eq_fintype_card, ZMod.card]
+  have h : k + 1 + n - 1 = n + k := by omega
+  rw [h, Nat.choose_symm_add]
+
 /-- The degree in each letter, as a weight with values in `ZMod N → ℕ`: the variable `x (b, s)`
 has the weight `Pi.single s 1`, so that a polynomial is weighted homogeneous of weight `m` for
 `letterDegree` if and only if it has degree `m s` in the variables of each letter `s`
@@ -203,6 +232,12 @@ noncomputable def formToMvPolynomial (F : Exponent N k n → A) :
     MvPolynomial (Fin k × ZMod N) A :=
   ∑ β, monomial β.val (F β)
 
+/-- The polynomial of the zero form is zero. -/
+@[simp]
+theorem formToMvPolynomial_zero :
+    formToMvPolynomial (0 : Exponent N k n → A) = 0 := by
+  simp [formToMvPolynomial]
+
 /-- The coefficient of the polynomial of a form at an exponent is the entry of the form. -/
 @[simp]
 theorem coeff_formToMvPolynomial (F : Exponent N k n → A) (β : Exponent N k n) :
@@ -224,6 +259,16 @@ theorem coeff_formToMvPolynomial_eq_zero (F : Exponent N k n → A)
     (formToMvPolynomial F).coeff α = 0 :=
   (isWeightedHomogeneous_formToMvPolynomial F).coeff_eq_zero α fun h ↦
     hα fun s ↦ by simpa [weight_letterDegree] using congrFun h s
+
+/-- A supported monomial of a form comes from a per-letter exponent with nonzero coefficient. -/
+theorem exists_of_mem_support_formToMvPolynomial {F : Exponent N k n → A}
+    {α : Fin k × ZMod N →₀ ℕ} (hα : α ∈ (formToMvPolynomial F).support) :
+    ∃ β : Exponent N k n, β.val = α ∧ F β ≠ 0 := by
+  have hne := mem_support_iff.mp hα
+  have hdeg : ∀ s, ∑ b, α (b, s) = n := by
+    by_contra h
+    exact hne (coeff_formToMvPolynomial_eq_zero F h)
+  exact ⟨⟨α, hdeg⟩, rfl, by simpa only [coeff_formToMvPolynomial F ⟨α, hdeg⟩] using hne⟩
 
 /-- A polynomial of degree `n` in the variables of each letter is the polynomial of the form of
 its coefficients at the exponents. -/
@@ -273,6 +318,30 @@ theorem isWeightedHomogeneous_twistedAction (g : GL (Fin k) W)
   rw [← hφ (mem_support_iff.mp hβ), ← mul_one (φ.coeff β), ← smul_eq_mul, ← smul_monomial,
     map_smul, smul_eq_C_mul]
   exact (T.isWeightedHomogeneous_twistedAction_monomial g β).C_mul _
+
+/-- Translating a polynomial by the two-block Levi preserves homogeneity for the depth weight. -/
+theorem isWeightedHomogeneous_twistedAction_of_mem_leviSubgroup {r m : ℕ}
+    {g : GL (Fin k) W} (hg : g ∈ leviSubgroup (twoBlockLabel r) W)
+    {f : MvPolynomial (Fin k × ZMod N) R}
+    (hf : IsWeightedHomogeneous (fun x ↦ if T.IsDeep r x then (1 : ℕ) else 0) f m) :
+    IsWeightedHomogeneous (fun x ↦ if T.IsDeep r x then (1 : ℕ) else 0)
+      (T.twistedAction g f) m := by
+  let ω : Fin k × ZMod N → ℕ := fun x ↦ if T.IsDeep r x then 1 else 0
+  rw [aeval_unique (T.twistedAction g)]
+  apply hf.aeval
+  rintro ⟨c, s⟩
+  rw [Function.comp_apply, T.twistedAction_X]
+  refine IsWeightedHomogeneous.sum _ _ _ fun b _ ↦ ?_
+  by_cases hb : twoBlockLabel r b = twoBlockLabel r c
+  · have hw : ω (b, s) = ω (c, s) :=
+      if_congr ((T.twoBlockLabel_eq_iff_isDeep_iff r b c s).mp hb) rfl rfl
+    rw [smul_eq_C_mul]
+    have hterm : IsWeightedHomogeneous ω (C (T.letterMatrix s g b c) * X (b, s)) (ω (c, s)) := by
+      rw [← hw]
+      exact (isWeightedHomogeneous_X R ω (b, s)).C_mul _
+    exact hterm
+  · rw [T.letterMatrix_apply_eq_zero_of_mem_leviSubgroup hg s hb, zero_smul]
+    exact isWeightedHomogeneous_zero R _ _
 
 /-- The matrix of the twisted action on forms of degree `n` in each letter: its entry at
 `(α, β)` is the coefficient of `x ^ α` in `g • x ^ β`. -/

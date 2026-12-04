@@ -32,6 +32,11 @@ contains every open set whose closure is compact and contained in `Ω`
 second-countable locally compact space, such as a proper pseudometric space, is locally compact
 and σ-compact: for `Ω : Opens X` the instance `TopologicalSpace.Opens.instLocallyCompactSpace`
 lets Lean find both there.
+
+In a weakly locally compact σ-compact space the complements of a compact exhaustion form a
+countable basis of the cocompact filter (`Filter.isCountablyGenerated_cocompact`); in such a space
+that is also `R₁` the same holds for the coclosed-compact filter
+(`Filter.isCountablyGenerated_coclosedCompact`).
 -/
 
 public section
@@ -183,3 +188,28 @@ theorem exists_isCompact_closure_subset_succ_forall_exists_le (Ω : Opens X)
   exact ⟨n, SetLike.coe_subset_coe.1 (subset_closure.trans hn)⟩
 
 end TopologicalSpace.Opens
+
+namespace Filter
+
+variable {X : Type*} [TopologicalSpace X] [WeaklyLocallyCompactSpace X] [SigmaCompactSpace X]
+
+/-- In a weakly locally compact σ-compact space the cocompact filter is countably generated: the
+complements of the sets of a compact exhaustion form a basis of it. -/
+instance isCountablyGenerated_cocompact : (cocompact X).IsCountablyGenerated := by
+  let K := CompactExhaustion.choice X
+  have hK : cocompact X = ⨅ n, 𝓟 (K n)ᶜ := by
+    refine le_antisymm (le_iInf fun n ↦ le_principal_iff.2 (K.isCompact n).compl_mem_cocompact)
+      (hasBasis_cocompact.ge_iff.2 fun s hs ↦ ?_)
+    obtain ⟨n, hn⟩ := K.exists_superset_of_isCompact hs
+    exact mem_iInf_of_mem n (compl_subset_compl.2 hn)
+  rw [hK]
+  infer_instance
+
+/-- In a weakly locally compact σ-compact `R₁` space the coclosed-compact filter is countably
+generated, since it coincides with the cocompact filter. -/
+instance isCountablyGenerated_coclosedCompact [R1Space X] :
+    (coclosedCompact X).IsCountablyGenerated := by
+  rw [coclosedCompact_eq_cocompact]
+  infer_instance
+
+end Filter

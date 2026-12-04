@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Basic.SetLike.Basic
+public import Mathlib.Data.Set.Card
 public import Mathlib.NumberTheory.Divisors
 
 /-!
@@ -219,6 +220,25 @@ theorem div_le_div (h : S ≤ T) (n : ℕ) : S / n ≤ T / n :=
 /-- If `n` divides an element `m` of `S`, then `m / n` lies in `S / n`. -/
 theorem div_mem_div (hm : m ∈ S) (h : n ∣ m) : m / n ∈ S / n := by
   rwa [mem_div, Nat.mul_div_cancel' h]
+
+/-- Multiplication by `n` maps `S / n` onto the multiples of `n` in `S`. -/
+theorem image_mul_coe_div (S : TruncationSet) (n : ℕ) :
+    (n * ·) '' ((S / n : TruncationSet) : Set ℕ) = {m | m ∈ S ∧ n ∣ m} := by
+  ext m
+  constructor
+  · rintro ⟨e, he, rfl⟩
+    exact ⟨he, dvd_mul_right n e⟩
+  · rintro ⟨hm, e, rfl⟩
+    exact ⟨e, hm, rfl⟩
+
+/-- `S / n` has as many elements as there are multiples of `n` in `S`. -/
+theorem ncard_coe_div :
+    ((S / n : TruncationSet) : Set ℕ).ncard = {m | m ∈ S ∧ n ∣ m}.ncard := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · rw [Set.eq_empty_of_forall_notMem (s := {m | m ∈ S ∧ 0 ∣ m}) fun m hm ↦
+      S.ne_zero_of_mem hm.1 (zero_dvd_iff.1 hm.2)]
+    simp
+  rw [← image_mul_coe_div, Set.ncard_image_of_injective _ (mul_right_injective₀ hn)]
 
 /-- `S / n` is nonempty exactly when `n ∈ S`. -/
 theorem one_mem_div_iff : 1 ∈ S / n ↔ n ∈ S := by

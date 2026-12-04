@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
+import TauCeti.LinearAlgebra.Pi.Map
 
 /-!
 # The integral vectors `Ôⁱ` of the finite adeles
@@ -28,6 +29,8 @@ the finite places.
 * `IsDedekindDomain.FiniteAdeleRing.mem_piIntegralAdeles`,
   `IsDedekindDomain.FiniteAdeleRing.coe_piIntegralAdeles`: membership is integrality of every
   coordinate, and `Ôⁱ` is the box `Set.univ.pi fun _ ↦ Ô`.
+* `IsDedekindDomain.FiniteAdeleRing.toAddSubgroup_range_compLeft_algebraLinearMap`: `Ôⁱ` is the
+  image of the `Ô`-module `ι → Ô`.
 * `IsDedekindDomain.FiniteAdeleRing.isOpen_piIntegralAdeles`: `Ôⁱ` is open for finite `ι`.
 -/
 
@@ -52,6 +55,15 @@ variable {R K ι}
 theorem mem_piIntegralAdeles {x : ι → FiniteAdeleRing R K} :
     x ∈ piIntegralAdeles R K ι ↔ ∀ i, x i ∈ integralAdeles R K := by
   simp [piIntegralAdeles, AddSubgroup.mem_pi]
+
+/-- `Ôⁱ` is the image of the `Ô`-module `ι → Ô` under the coordinatewise inclusion. -/
+@[simp]
+theorem toAddSubgroup_range_compLeft_algebraLinearMap :
+    (LinearMap.range ((Algebra.linearMap (integralAdeles R K) (FiniteAdeleRing R K)).compLeft
+      ι)).toAddSubgroup = piIntegralAdeles R K ι := by
+  ext x
+  rw [Submodule.mem_toAddSubgroup, Subalgebra.mem_range_compLeft_algebraLinearMap_iff,
+    mem_piIntegralAdeles]
 
 variable (R K ι)
 

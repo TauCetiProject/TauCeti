@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.OpenSubgroup
+public import Mathlib.Topology.LocallyConstant.Algebra
 public import TauCeti.Algebra.Group.AddSubgroup.Support
 
 /-!
@@ -22,6 +23,9 @@ grh-lean (https://github.com/lsernau/grh-lean), commit
 `72fead102f663d5c7a407964a13dc0cf9d977207`,
 `src/Lib/Weil/MixedModel/SchwartzBruhat.lean` (Apache 2.0). The argument here uses compactness
 of the image in the discrete coset space.
+
+The coset indicators `x ↦ 1_H (x - a)` themselves are locally constant
+(`OpenAddSubgroup.isLocallyConstant_indicator_sub`).
 -/
 
 public section
@@ -85,4 +89,19 @@ theorem exists_eq_sum_indicator_sub_mem (H : OpenAddSubgroup V) {f : V → M}
     · exact (hg x).symm
     · exact notMem_support.1 (fun h ↦ hx (hfinite.mem_toFinset.2 h))
 
+section Indicator
+
+variable {G M : Type*} [AddGroup G] [TopologicalSpace G] [SeparatelyContinuousAdd G] [Zero M]
+  [One M]
+
+/-- The indicator `x ↦ 1_H (x - a)` of a coset `a + H` of an open subgroup is locally constant. -/
+theorem isLocallyConstant_indicator_sub (H : OpenAddSubgroup G) (a : G) :
+    IsLocallyConstant fun x ↦ (H : Set G).indicator (1 : G → M) (x - a) := by
+  simpa [Function.comp_def, sub_eq_add_neg] using
+    (LocallyConstant.indicator (LocallyConstant.const G (1 : M)) H.isClopen).isLocallyConstant
+      |>.comp_continuous (continuous_add_const (-a))
+
+end Indicator
+
 end OpenAddSubgroup
+

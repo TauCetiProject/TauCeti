@@ -77,6 +77,10 @@ Uniqueness is the previous paragraph. For the abelian group `U(1)` these are the
 
 * `TauCeti.PrincipalBundle.IsConnectionForm.mpullback_op_smul_apply_sub_mpullback_apply`: the
   transformation law `(s · g)^* A = Ad(g⁻¹) (s^* A) + g^* θ`.
+* `TauCeti.PrincipalBundle.IsConnectionForm.mpullback_apply_sub_mpullback_apply`: the same law for
+  a local section `s = s₀ g` written in the preferred section `s₀`
+  (`TauCeti.PrincipalBundle.preferredSection`), the point with coordinate `1` in the preferred
+  trivialization.
 * `TauCeti.PrincipalBundle.IsConnectionForm.apply_eq_of_mpullback_apply_eq`: a connection form is
   determined over a point by its local potential there.
 * `TauCeti.PrincipalBundle.existsUnique_isConnectionForm_mpullback_eq`: local potentials which
@@ -166,6 +170,25 @@ theorem mpullback_op_smul_apply_of_isMulCommutative [IsMulCommutative G]
   -- The identity of the Lie algebra applied to a value in the model space `EG`.
   rfl
 
+/-- **The local potential along a local section.** Let `A` be a connection form, and `s` a local
+section of `P` differentiable at `x`, so that near `x` it is `s = s₀ g` with `s₀` the preferred
+section at `x` and `g` the coordinate of `s` in the preferred trivialization at `x`
+(`TauCeti.PrincipalBundle.eventuallyEq_op_smul_preferredSection`). Then at `x`,
+`s^* A - g^* θ = Ad(g⁻¹) (s₀^* A)`. -/
+theorem mpullback_apply_sub_mpullback_apply (hA : IsConnectionForm A) {s : ∀ y, P y} {x : B}
+    (hs : MDifferentiableAt IB (IB.prod IG)
+      (fun y ↦ ManifoldTotalSpace.homeomorph G P ⟨y, s y⟩) x) (v : TangentSpace IB x) :
+    mpullback (F := EG) IB (IB.prod IG)
+        (fun y ↦ ManifoldTotalSpace.homeomorph G P ⟨y, s y⟩) A.val x ![v] -
+      mpullback (F := EG) IB IG (fun y ↦ (trivializationAt G P x ⟨y, s y⟩).2)
+        (leftMaurerCartanForm IG G).val x ![v] =
+      Lie.adjointContinuousLinearMap (I := IG) (trivializationAt G P x ⟨x, s x⟩).2⁻¹
+        (mpullback (F := EG) IB (IB.prod IG) (preferredSection G P x) A.val x ![v]) := by
+  have h := hA.mpullback_op_smul_apply_sub_mpullback_apply
+    (mdifferentiableAt_preferredSection (IB := IB) (IG := IG) x)
+    (ManifoldTotalSpace.mdifferentiableAt_trivializationAt_snd (IF := IG) hs) v
+  rwa [← (eventuallyEq_op_smul_preferredSection s x).mpullback_eq] at h
+
 /-! ### Uniqueness -/
 
 /-- **A connection form is determined by a local potential.** Let `s` be a map from the base into
@@ -188,13 +211,8 @@ theorem apply_eq_of_mpullback_apply_eq (hA : IsConnectionForm A) (hA' : IsConnec
     congr 1
     exact (mpullback_apply_one _ _ _ _).symm.trans ((heq _).trans (mpullback_apply_one _ _ _ _))
   -- The point `x` lies in the fibre over `b`, so it is `s b · g` for some `g`.
-  obtain ⟨g, rfl⟩ : ∃ g : G, op g • s b = x := by
-    obtain ⟨⟨b₁, p⟩, rfl⟩ := (ManifoldTotalSpace.homeomorph G P).surjective x
-    obtain ⟨⟨b₂, q⟩, hq⟩ := (ManifoldTotalSpace.homeomorph G P).surjective (s b)
-    have hb₂ : b₂ = b := by simpa [← hq] using hsec.self_of_nhds
-    rw [Homeomorph.symm_apply_apply] at hx
-    subst hx hb₂
-    exact ⟨division G q p, by rw [← hq, ManifoldTotalSpace.smul_homeomorph, smul_division]⟩
+  obtain ⟨g, rfl⟩ : ∃ g : G, op g • s b = x :=
+    exists_op_smul_eq_of_proj_eq (hsec.self_of_nhds.trans hx.symm)
   -- Equivariance carries the agreement at `s b` to `s b · g`: every tangent vector there is the
   -- right translate of a tangent vector at `s b`.
   refine ContinuousAlternatingMap.ext fun w ↦ ?_
@@ -262,7 +280,7 @@ private theorem localConnectionForm_apply_sub (a : RoughForm IB B EG 1)
         mpullback (F := EG) (IB.prod IG) IG (relCoord σ) (leftMaurerCartanForm IG G).val x ![v] =
       Lie.adjointContinuousLinearMap (I := IG) (relCoord σ x)⁻¹
         (mpullback (F := EG) (IB.prod IG) IB (proj G P) a x ![v]) := by
-  rw [localConnectionForm, Pi.add_apply, ContinuousAlternatingMap.add_apply, add_sub_cancel_right,
+  rw [localConnectionForm, Pi.add_apply, _root_.add_apply, add_sub_cancel_right,
     RoughForm.wedgeWith_apply_zero_left, RoughForm.ofFunction_apply,
     ContinuousLinearMap.id_apply]
   -- `Fin.cast` along `0 + 1 = 1` reindexes the single tangent vector.
@@ -428,8 +446,8 @@ private theorem mpullback_gluedForm (hU : ∀ i, IsOpen (U i))
     (hρ : ρ.IsSubordinate U) {j : ι} {b : B} (hb : b ∈ U j) (v : TangentSpace IB b) :
     mpullback (F := EG) IB (IB.prod IG) (fun y ↦ ManifoldTotalSpace.homeomorph G P ⟨y, σ j y⟩)
       (gluedForm IG ρ σ a) b ![v] = a j b ![v] := by
-  rw [mpullback_apply_one, gluedForm, proj_homeomorph, ContinuousAlternatingMap.sum_apply]
-  simp only [ContinuousAlternatingMap.smul_apply]
+  rw [mpullback_apply_one, gluedForm, proj_homeomorph, _root_.sum_apply]
+  simp only [_root_.smul_apply]
   refine ρ.sum_finsupport_smul_eq_of_forall_eq (mem_univ _) fun i hi ↦ ?_
   have hi' : b ∈ U i := hρ.mem_of_mem_finsupport hi
   exact localConnectionForm_apply_mfderiv_of_sub_eq (hU i) (hσ i) (hU j) (hσ j) hi' hb

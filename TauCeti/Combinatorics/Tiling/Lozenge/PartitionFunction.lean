@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Combinatorics.Tiling.Lozenge.Tiling
 public import Mathlib.Algebra.BigOperators.Finprod
-public import Mathlib.MeasureTheory.Measure.Dirac.Basic
-import Mathlib.Algebra.BigOperators.Field
+public import TauCeti.Data.Set.BoolIndicator
+public import TauCeti.MeasureTheory.Measure.Dirac
 
 /-!
 # Partition functions and Boltzmann measures of lozenge tilings
@@ -21,7 +21,10 @@ defined for every region. The Boltzmann measure of a finite region is the measur
 `TriEdge → Bool` giving each tiling, read as its indicator configuration, the mass
 `ENNReal.ofReal (∏_{e ∈ M} w(e) / Z_R(w))`. When `w` is nonnegative and `Z_R(w)` is positive, this
 mass is `∏_{e ∈ M} w(e) / Z_R(w)` and the Boltzmann measure is a probability measure. With unit
-weights it is the uniform measure on the tilings of `R`.
+weights it is the uniform measure on the tilings of `R`. It is an instance of the finite Boltzmann
+measure `TauCeti.finiteBoltzmannMeasure` of a finite set of configurations, with masses
+proportional to a weight on configurations, which also underlies the Boltzmann measures of torus
+tilings.
 
 The Kasteleyn matrix of `TauCeti.Combinatorics.Tiling.Lozenge.Kasteleyn` computes `Z_R(w)`.
 
@@ -130,8 +133,14 @@ theorem partitionFunction_rot (R : Set TriFace) (w : TriEdge → ℝ) :
 region form a finite set. -/
 theorem finite_setOf_isTiling_setOf_eq_true (R : Finset TriFace) :
     {ω : TriEdge → Bool | IsTiling (R : Set TriFace) {e | ω e = true}}.Finite :=
-  (finite_setOf_isTiling R).preimage fun ω _ ω' _ h => funext fun e => by
-    simpa using Set.ext_iff.1 h e
+  finite_setOf_setOf_eq_true (finite_setOf_isTiling R)
+
+/-- The partition function of a finite region, as a sum over the configurations of its
+tilings. -/
+private theorem partitionFunction_eq_sum_setOf_eq_true (R : Finset TriFace) (w : TriEdge → ℝ) :
+    partitionFunction R w = ∑ ω ∈ (finite_setOf_isTiling_setOf_eq_true R).toFinset,
+      ∏ᶠ e ∈ {e | ω e = true}, w e :=
+  finsum_mem_setOf_eq_sum_setOf_eq_true (finite_setOf_isTiling R) _
 
 /-- The Boltzmann measure of a finite region `R` for an edge weight `w`: the measure on
 configurations giving the indicator configuration of each tiling `M` of `R` the mass
@@ -140,13 +149,12 @@ nonnegative and `Z_R(w) > 0`, this mass is `∏_{e ∈ M} w(e) / Z_R(w)` and the
 probability measure (`TauCeti.isProbabilityMeasure_boltzmannMeasure`); for `w ≡ 1` it is the uniform
 measure on the tilings of `R`. -/
 def boltzmannMeasure (R : Finset TriFace) (w : TriEdge → ℝ) : Measure (TriEdge → Bool) :=
-  ∑ ω ∈ (finite_setOf_isTiling_setOf_eq_true R).toFinset,
-    ENNReal.ofReal ((∏ᶠ e ∈ {e | ω e = true}, w e) / partitionFunction R w) • Measure.dirac ω
+  finiteBoltzmannMeasure (finite_setOf_isTiling_setOf_eq_true R) fun ω =>
+    ∏ᶠ e ∈ {e | ω e = true}, w e
 
 theorem boltzmannMeasure_def (R : Finset TriFace) (w : TriEdge → ℝ) :
-    boltzmannMeasure R w = ∑ ω ∈ (finite_setOf_isTiling_setOf_eq_true R).toFinset,
-      ENNReal.ofReal ((∏ᶠ e ∈ {e | ω e = true}, w e) / partitionFunction R w) •
-        Measure.dirac ω :=
+    boltzmannMeasure R w = finiteBoltzmannMeasure (finite_setOf_isTiling_setOf_eq_true R)
+      fun ω => ∏ᶠ e ∈ {e | ω e = true}, w e :=
   (rfl)
 
 /-- The mass of a set `A` of configurations under the Boltzmann measure is the sum, over the
@@ -155,10 +163,7 @@ theorem boltzmannMeasure_apply (R : Finset TriFace) (w : TriEdge → ℝ) (A : S
     boltzmannMeasure R w A = ∑ ω ∈ (finite_setOf_isTiling_setOf_eq_true R).toFinset,
       A.indicator (fun ω =>
         ENNReal.ofReal ((∏ᶠ e ∈ {e | ω e = true}, w e) / partitionFunction R w)) ω := by
-  rw [boltzmannMeasure_def, FunLike.coe_sum, Finset.sum_apply]
-  refine Finset.sum_congr rfl fun ω _ => ?_
-  rw [smul_apply, Measure.dirac_apply, smul_eq_mul]
-  by_cases hω : ω ∈ A <;> simp [hω]
+  rw [boltzmannMeasure_def, finiteBoltzmannMeasure_apply, partitionFunction_eq_sum_setOf_eq_true]
 
 /-- The Boltzmann measure gives a tiling `M` of `R`, read as the configuration `ω` with
 `{e | ω e = true} = M`, the mass `ENNReal.ofReal (∏_{e ∈ M} w(e) / Z_R(w))`. -/
@@ -166,41 +171,21 @@ theorem boltzmannMeasure_singleton (R : Finset TriFace) (w : TriEdge → ℝ) {�
     (hω : IsTiling (R : Set TriFace) {e | ω e = true}) :
     boltzmannMeasure R w {ω} =
       ENNReal.ofReal ((∏ᶠ e ∈ {e | ω e = true}, w e) / partitionFunction R w) := by
-  rw [boltzmannMeasure_apply, Finset.sum_eq_single_of_mem ω
-    ((finite_setOf_isTiling_setOf_eq_true R).mem_toFinset.2 hω)
-    fun ω' _ hne => Set.indicator_of_notMem (Set.mem_singleton_iff.not.2 hne) _]
-  exact Set.indicator_of_mem rfl _
+  rw [boltzmannMeasure_def, finiteBoltzmannMeasure_singleton _ _ hω,
+    partitionFunction_eq_sum_setOf_eq_true]
 
 /-- The Boltzmann measure is carried by the tilings of `R`. -/
 theorem boltzmannMeasure_setOf_not_isTiling (R : Finset TriFace) (w : TriEdge → ℝ) :
-    boltzmannMeasure R w {ω | ¬IsTiling (R : Set TriFace) {e | ω e = true}} = 0 := by
-  rw [boltzmannMeasure_apply]
-  refine Finset.sum_eq_zero fun ω hω => Set.indicator_of_notMem ?_ _
-  exact not_not.2 ((finite_setOf_isTiling_setOf_eq_true R).mem_toFinset.1 hω)
-
-/-- The partition function of a finite region, as a sum over the configurations of its
-tilings. -/
-private theorem partitionFunction_eq_sum_setOf_eq_true (R : Finset TriFace) (w : TriEdge → ℝ) :
-    partitionFunction R w = ∑ ω ∈ (finite_setOf_isTiling_setOf_eq_true R).toFinset,
-      ∏ᶠ e ∈ {e | ω e = true}, w e := by
-  classical
-  rw [← finsum_mem_eq_finite_toFinset_sum, partitionFunction_def]
-  refine (finsum_mem_eq_of_bijOn (fun ω : TriEdge → Bool => {e | ω e = true})
-    ⟨fun ω hω => hω, fun ω _ ω' _ h => funext fun e => by simpa using Set.ext_iff.1 h e,
-      fun M hM => ⟨fun e => decide (e ∈ M), ?_, ?_⟩⟩ fun _ _ => rfl).symm
-  · simpa only [Set.mem_ofPred_eq, decide_eq_true_eq, Set.ofPred_mem_eq] using hM
-  · simp only [decide_eq_true_eq, Set.ofPred_mem_eq]
+    boltzmannMeasure R w {ω | ¬IsTiling (R : Set TriFace) {e | ω e = true}} = 0 :=
+  finiteBoltzmannMeasure_compl_eq_zero _ _
 
 /-- For a nonnegative weight with positive partition function, the Boltzmann measure is a
 probability measure. -/
 theorem isProbabilityMeasure_boltzmannMeasure (R : Finset TriFace) {w : TriEdge → ℝ}
     (hw : ∀ e, 0 ≤ w e) (hZ : 0 < partitionFunction R w) :
     IsProbabilityMeasure (boltzmannMeasure R w) := by
-  refine ⟨?_⟩
-  simp only [boltzmannMeasure_apply, Set.indicator_univ]
-  rw [← ENNReal.ofReal_sum_of_nonneg fun ω _ =>
-      div_nonneg (finprod_nonneg fun _ => finprod_nonneg fun _ => hw _) hZ.le,
-    ← Finset.sum_div, ← partitionFunction_eq_sum_setOf_eq_true, div_self hZ.ne',
-    ENNReal.ofReal_one]
+  rw [partitionFunction_eq_sum_setOf_eq_true] at hZ
+  exact isProbabilityMeasure_finiteBoltzmannMeasure _
+    (fun _ _ => finprod_nonneg fun _ => finprod_nonneg fun _ => hw _) hZ
 
 end TauCeti

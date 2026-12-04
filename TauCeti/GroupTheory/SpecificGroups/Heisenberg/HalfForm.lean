@@ -1,0 +1,174 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.GroupTheory.SpecificGroups.Heisenberg.Bilinear
+
+/-!
+# The Heisenberg group of a symplectic space over a field
+
+For a bilinear form `ω` on a vector space `V` over a field `k`, the **Heisenberg group**
+`H(V) = LinearMap.BilinForm.Heisenberg ω` is the central extension of `V` by `k` with factor set
+`(v, w) ↦ ω(v, w) / 2` (`LinearMap.BilinForm.heisenbergFactorSet`). Its elements are pairs
+`(t, v)`, coefficient first, multiplied by
+
+`(t, v) * (s, w) = (t + s + ω(v, w) / 2, v + w)`.
+
+This is the extension `E_{ω/2}` of the bilinear map `ω / 2` of
+`TauCeti.GroupTheory.SpecificGroups.Heisenberg.Bilinear`, with the scalar `1 / 2` taken in the
+field `k`; no second cocycle is constructed. The definition makes sense for every `ω` and every
+field, but it is the Heisenberg group only for an alternating `ω` in characteristic different
+from `2`: in characteristic `2` the scalar `1 / 2` takes the junk value `0`, and the extension is
+the abelian group `k × V`. For alternating `ω` and `2 ≠ 0` in `k`, the commutator of `(t, v)` and
+`(s, w)` is `(ω(v, w), 0)`, and the centre is the copy `{(t, 0)}` of `k` exactly when `ω` is
+left-separating, in particular when `ω` is nondegenerate.
+
+The isometry group `Sp(V) = LinearMap.isometryGroup ω` acts on `H(V)` by group automorphisms
+`g · (t, v) = (t, g v)` fixing the elements `(t, 0)` (`LinearMap.BilinForm.heisenbergAction`),
+which form the centre under the hypotheses above. Every isometry
+of `ω` is an isometry of `ω / 2`, so this is the action
+`LinearMap.BilinForm.isometryGroupToMulAut` of the isometry group of `ω / 2`, restricted to that
+of `ω`; when `2 ≠ 0` the two isometry groups coincide (`LinearMap.isometryGroup_smul`). This
+action is the one from which the Weil representation and the semidirect product `H(V) ⋊ Sp(V)`
+are built.
+
+## Main definitions
+
+* `LinearMap.BilinForm.heisenbergFactorSet ω`: the factor set `(v, w) ↦ ω(v, w) / 2`.
+* `LinearMap.BilinForm.Heisenberg ω`: the extension it defines, the Heisenberg group `H(V)`.
+* `LinearMap.BilinForm.heisenbergAction ω`: the action `g · (t, v) = (t, g v)` of the isometry
+  group of `ω` on `H(V)`.
+
+## Main results
+
+* `LinearMap.BilinForm.Heisenberg.toAdd_mul_left`: the coefficient of `(t, v) * (s, w)` is
+  `t + s + ω(v, w) / 2`.
+* `LinearMap.BilinForm.IsAlt.heisenberg_inv`: for alternating `ω`, `(t, v)⁻¹ = (-t, -v)`.
+* `LinearMap.BilinForm.IsAlt.heisenberg_commutatorElement_eq_inl`: for alternating `ω` and
+  `2 ≠ 0`, the commutator of `(t, v)` and `(s, w)` is `(ω(v, w), 0)`.
+* `LinearMap.BilinForm.IsAlt.heisenberg_center_eq_range_iff`: for alternating `ω` and `2 ≠ 0`,
+  the centre is `{(t, 0)}` exactly when `ω` is left-separating.
+* `LinearMap.BilinForm.heisenbergAction_apply`, `LinearMap.BilinForm.heisenbergAction_inl`: the
+  action is `(t, v) ↦ (t, g v)` and fixes the elements `(t, 0)`.
+
+## References
+
+* M. Neuhauser, *An explicit construction of the metaplectic representation over a finite
+  field*, J. Lie Theory 12 (2002), 15–30, §2.
+* J. Fintzen, *Types for tame p-adic groups*, Ann. of Math. 193 (2021), proof of Lemma 7.10.
+* J. Fintzen and D. Schwein, *Construction of tame supercuspidal representations in arbitrary
+  residue characteristic* (2025), arXiv:2501.18553, Example 3.1.6.
+-/
+
+public section
+
+open Multiplicative TauCeti
+open scoped commutatorElement
+
+attribute [local instance] trivialMulDistribMulAction
+
+namespace LinearMap.BilinForm
+
+open LinearMap (BilinForm)
+open LinearMap.BilinMap (bilinearFactorSet)
+
+variable {k V : Type*} [Field k] [AddCommGroup V] [Module k V]
+
+/-- The factor set `(v, w) ↦ ω(v, w) / 2` of `V` with values in `k`, for the trivial action:
+the factor set `LinearMap.BilinMap.bilinearFactorSet` of the bilinear form `ω / 2`. Its extension
+is the Heisenberg group `LinearMap.BilinForm.Heisenberg ω`. It is reducible, so the API of
+`LinearMap.BilinMap.bilinearFactorSet` and of its extension applies to it unchanged. -/
+abbrev heisenbergFactorSet (ω : BilinForm k V) : FactorSet (Multiplicative V) (Multiplicative k) :=
+  ((2 : k)⁻¹ • ω).bilinearFactorSet
+
+/-- The value of the Heisenberg factor set at `(v, w)` is `ω(v, w) / 2`. -/
+theorem heisenbergFactorSet_apply (ω : BilinForm k V) (v w : Multiplicative V) :
+    ω.heisenbergFactorSet (v, w) = ofAdd (ω v.toAdd w.toAdd / 2) := by
+  simp [div_eq_inv_mul]
+
+/-- **The Heisenberg group** `H(V)` of a bilinear form `ω` on a vector space `V` over a field `k`:
+the extension of `V` by `k` with factor set `(v, w) ↦ ω(v, w) / 2`. Its elements are pairs
+`(t, v)`, coefficient first, with `(t, v) * (s, w) = (t + s + ω(v, w) / 2, v + w)`. For alternating
+`ω` in characteristic different from `2` this is the Heisenberg group of the symplectic space
+`(V, ω)`; in characteristic `2` the division by `2` takes the junk value `0` and the group is
+abelian. -/
+abbrev Heisenberg (ω : BilinForm k V) : Type _ :=
+  ω.heisenbergFactorSet.Extension
+
+namespace Heisenberg
+
+variable {ω : BilinForm k V}
+
+/-- **The group law of `H(V)`**: the coefficient of `(t, v) * (s, w)` is
+`t + s + ω(v, w) / 2`. Its space coordinate is `v + w` (`TauCeti.FactorSet.Extension.mul_right`). -/
+theorem toAdd_mul_left (p q : ω.Heisenberg) :
+    (p * q).left.toAdd = p.left.toAdd + q.left.toAdd + ω p.right.toAdd q.right.toAdd / 2 := by
+  simp [div_eq_inv_mul]
+
+end Heisenberg
+
+namespace IsAlt
+
+variable {ω : BilinForm k V}
+
+/-- **The inverse in `H(V)`**: for alternating `ω`, the inverse of `(t, v)` is `(-t, -v)`, since
+`ω(v, v) = 0`. -/
+theorem heisenberg_inv (hω : ω.IsAlt) (p : ω.Heisenberg) :
+    p⁻¹ = ⟨ofAdd (-p.left.toAdd), ofAdd (-p.right.toAdd)⟩ := by
+  simp [HeisenbergGroup.Bilinear.bilinearExtension_inv, hω.self_eq_zero]
+
+/-- **The commutator in `H(V)`**: for alternating `ω` and `2 ≠ 0` in `k`, the commutator
+`p q p⁻¹ q⁻¹` of `(t, v)` and `(s, w)` is the central element `(ω(v, w), 0)`. -/
+theorem heisenberg_commutatorElement_eq_inl (hω : ω.IsAlt) (h2 : (2 : k) ≠ 0)
+    (p q : ω.Heisenberg) :
+    ⁅p, q⁆ = FactorSet.inl ω.heisenbergFactorSet (ofAdd (ω p.right.toAdd q.right.toAdd)) := by
+  -- `halfForm_commutatorElement_eq_inl` is stated for `⅟2 • ω`, while `H(V)` uses `2⁻¹ • ω`.
+  -- The types of `p` and `q` mention `2⁻¹`, so revert them before rewriting it to `⅟2`.
+  let := invertibleOfNonzero h2
+  revert p q
+  unfold Heisenberg heisenbergFactorSet
+  rw [← invOf_eq_inv]
+  intro p q
+  exact LinearMap.IsAlt.halfForm_commutatorElement_eq_inl hω p q
+
+/-- **The centre of `H(V)`**: for alternating `ω` and `2 ≠ 0` in `k`, the centre of the
+Heisenberg group is the subgroup `{(t, 0)}` exactly when `ω` is left-separating, in particular
+when `ω` is nondegenerate. -/
+theorem heisenberg_center_eq_range_iff (hω : ω.IsAlt) (h2 : (2 : k) ≠ 0) :
+    Subgroup.center ω.Heisenberg = (FactorSet.inl ω.heisenbergFactorSet).range ↔
+      ω.SeparatingLeft := by
+  -- As above, rewrite the `2⁻¹ • ω` of `H(V)` to the `⅟2 • ω` of `halfForm_center_eq_range_iff`.
+  let := invertibleOfNonzero h2
+  unfold Heisenberg heisenbergFactorSet
+  rw [← invOf_eq_inv]
+  exact LinearMap.IsAlt.halfForm_center_eq_range_iff hω
+
+end IsAlt
+
+/-- **The isometry action on the Heisenberg group**: the isometry group `Sp(V)` of `ω` acts on
+`H(V)` by group automorphisms, `g · (t, v) = (t, g v)`. Each isometry of `ω` preserves `ω / 2`,
+so this is `LinearMap.BilinForm.isometryGroupToMulAut` for `ω / 2`, restricted along the inclusion
+of isometry groups (an equality when `2 ≠ 0`, `LinearMap.isometryGroup_smul`). -/
+def heisenbergAction (ω : BilinForm k V) : isometryGroup ω →* MulAut ω.Heisenberg :=
+  (isometryGroupToMulAut ((2 : k)⁻¹ • ω)).comp
+    (Subgroup.inclusion (LinearMap.isometryGroup_le_isometryGroup_smul ω (2 : k)⁻¹))
+
+@[simp]
+theorem heisenbergAction_apply (ω : BilinForm k V) (g : isometryGroup ω) (p : ω.Heisenberg) :
+    ω.heisenbergAction g p = ⟨p.left, ofAdd ((g : V ≃ₗ[k] V) p.right.toAdd)⟩ :=
+  isometryGroupToMulAut_apply _ _ p
+
+/-- Every isometry fixes the central elements `(t, 0)` of `H(V)`. -/
+theorem heisenbergAction_inl (ω : BilinForm k V) (g : isometryGroup ω) (t : Multiplicative k) :
+    ω.heisenbergAction g (FactorSet.inl _ t) = FactorSet.inl _ t :=
+  isometryGroupToMulAut_inl _ _ t
+
+/-- **The isometry action on `H(V)` is faithful**: an isometry is determined by its action on the
+elements `(0, v)`. -/
+theorem heisenbergAction_injective (ω : BilinForm k V) : Function.Injective ω.heisenbergAction :=
+  (isometryGroupToMulAut_injective _).comp (Subgroup.inclusion_injective _)
+
+end LinearMap.BilinForm

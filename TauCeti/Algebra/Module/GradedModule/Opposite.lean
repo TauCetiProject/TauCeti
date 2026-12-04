@@ -73,6 +73,11 @@ theorem opposite_piece (G : InternalGrading R M ℤ) (p : ℤ) :
     G.opposite.piece p = (G.piece p).map (opLinearEquiv R).toLinearMap :=
   G.map_piece (opLinearEquiv R) p
 
+/-- A homogeneous piece vanishes exactly when its opposite piece vanishes. -/
+theorem opposite_piece_eq_bot_iff (G : InternalGrading R M ℤ) (p : ℤ) :
+    G.opposite.piece p = ⊥ ↔ G.piece p = ⊥ := by
+  simp
+
 /-- An opposite element belongs to degree `p` exactly when the original element does. This is the
 special case of `mem_opposite_piece_iff` that `simp` already reaches. -/
 theorem op_mem_opposite_piece_iff (G : InternalGrading R M ℤ) (p : ℤ) (x : M) :
@@ -191,6 +196,27 @@ variable (G : InternalGrading R A ℤ) [SetLike.GradedMonoid G.piece]
 opposite. -/
 noncomputable instance oppositeGradedAlgebra : GradedAlgebra G.opposite.piece :=
   G.opposite.isInternal.gradedAlgebra
+
+/-- The degree-zero ring of the ordinary opposite is the opposite of the degree-zero ring. -/
+def opGradeZeroRingEquiv : (G.piece 0)ᵐᵒᵖ ≃+* G.opposite.piece 0 where
+  toFun x := ⟨MulOpposite.op (x.unop : A), (G.op_mem_opposite_piece_iff _ _).2 x.unop.prop⟩
+  invFun x := MulOpposite.op ⟨x.val.unop, (G.mem_opposite_piece_iff _ _).1 x.prop⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_add' _ _ := rfl
+  map_mul' _ _ := rfl
+
+/-- The forward equivalence takes the opposite of the underlying degree-zero element. -/
+@[simp] theorem opGradeZeroRingEquiv_apply (x : (G.piece 0)ᵐᵒᵖ) :
+    (G.opGradeZeroRingEquiv x : Aᵐᵒᵖ) = op (x.unop : A) := by
+  unfold opGradeZeroRingEquiv
+  rfl
+
+/-- The inverse equivalence recovers the underlying degree-zero element. -/
+@[simp] theorem opGradeZeroRingEquiv_symm_apply (x : G.opposite.piece 0) :
+    ((G.opGradeZeroRingEquiv.symm x).unop : A) = (x : Aᵐᵒᵖ).unop := by
+  unfold opGradeZeroRingEquiv
+  rfl
 
 /-- A graded algebra induces the internal graded algebra on the multiplicative opposite of
 `InternalGrading.ofDecomposition 𝒜`. -/

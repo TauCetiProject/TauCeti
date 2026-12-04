@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Distribution.SchwartzSpace.LittlewoodPaley
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import Mathlib.Order.Filter.AtTopBot.Interval
+import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Distribution.SchwartzSpace.BandLimited
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Distribution.TemperateGrowth
@@ -21,8 +22,8 @@ import TauCeti.MeasureTheory.Integral.CalderonZygmund.InnerProductSpace
 # The Mihlin–Hörmander multiplier theorem
 
 Let `V` be a real inner product space of finite dimension `n ≥ 1` and `F` a complex Hilbert space.
-A symbol `m : V → ℂ`, smooth away from the origin, satisfies **Mihlin's condition** of order `N`
-with constant `A` if
+A symbol `m : V → ℂ` of class `C^N` away from the origin satisfies **Mihlin's condition** of order
+`N` with constant `A` if
 
 `‖D^k m ξ‖ ≤ A / ‖ξ‖ ^ k` for every `k ≤ N` and every `ξ ≠ 0`.
 
@@ -30,8 +31,10 @@ The **Mihlin–Hörmander multiplier theorem**
 (`TauCeti.exists_eLpNorm_fourierMultiplierCLM_le_of_norm_iteratedFDeriv_le`) says that if
 `2N > n`, then for every `1 < p < ∞` the `L²` Fourier multiplier `T_m`
 (`MeasureTheory.Lp.fourierMultiplierCLM`) is bounded in the `Lᵖ` norm, `‖T_m f‖_p ≤ C A ‖f‖_p`,
-with `C` independent of `m` and `A`. For a symbol of temperate growth, the multiplier on
-tempered distributions therefore maps every `f ∈ Lᵖ` to an `Lᵖ` function with the same bound
+with `C` independent of `m` and `A`. Only the `N` derivatives that the condition controls are
+assumed to exist, so `N = ⌊n / 2⌋ + 1` derivatives suffice, as in Hörmander's form of the theorem.
+For a symbol of temperate growth, the multiplier on tempered distributions therefore maps every
+`f ∈ Lᵖ` to an `Lᵖ` function with the same bound
 (`TauCeti.exists_fourierMultiplierCLM_eq_and_norm_le_of_norm_iteratedFDeriv_le`), by density of
 the Schwartz functions in `Lᵖ`. The symbols of the Riesz transforms and of
 `∂_v ∂_w Δ⁻¹`, and more generally every symbol that is smooth away from the origin and
@@ -40,27 +43,31 @@ homogeneous of degree `0`, satisfy Mihlin's condition of every order
 
 ## The argument
 
-Cut `m` into the Littlewood–Paley pieces `ψⱼ • m` of a bump function supported in the unit ball
-(`ContDiffBump.littlewoodPaleyPiece`), and let `σₙ = ∑_{-n < j ≤ n} ψⱼ • m` be the truncations.
-These are Schwartz functions, bounded by `‖m‖_∞`, and they converge to `m` away from the origin.
+Cut `m` into the Littlewood–Paley pieces `ψⱼ • m` of a bump function supported in the ball of
+radius `1 / 2`, which are `C^N` functions supported in `closedBall 0 (2 ^ j / 2)`. To make them
+Schwartz functions, mollify the pieces with `-n < j ≤ n` by a normalized bump `ρₙ` of radius at
+most `2⁻ⁿ` (`ContDiffBump.shrinking`), and let `σₙ = ∑_{-n < j ≤ n} ρₙ ⋆ (ψⱼ • m)` be the
+mollified truncations. Since `ρₙ` is a nonnegative bump of mass `1`, the `σₙ` are bounded by
+`‖m‖_∞` (`ContDiffBump.norm_normed_convolution_le`), and they converge to `m` away from the
+origin (`ContDiffBump.convolution_tendsto_right`), because near each `ξ ≠ 0` the truncation agrees
+with `m` for large `n`.
 
-* The pieces are band-limited at the scales `2 ^ j` and satisfy the derivative bounds
-  `‖D^k (ψⱼ • m) ξ‖ ≤ C A / (2 ^ j) ^ k` with `C` independent of `j`
-  (`ContDiffBump.exists_norm_iteratedFDeriv_littlewoodPaleyPiece_le`), so the kernels `𝓕⁻ σₙ`
-  satisfy Hörmander's condition `∫_{‖x‖ > 2 ‖h‖} ‖𝓕⁻ σₙ (x - h) - 𝓕⁻ σₙ x‖ dx ≤ B A`
-  uniformly in `n` (`SchwartzMap.exists_setIntegral_norm_fourierInv_sum_sub_sub_le`).
+* The mollified pieces are supported in `closedBall 0 (2 ^ j)`, and since derivatives commute
+  with the mollification (`HasCompactSupport.iteratedFDeriv_normed_convolution`), they satisfy
+  the derivative bounds `‖D^k (ρₙ ⋆ (ψⱼ • m)) ξ‖ ≤ C A / (2 ^ j) ^ k` for `k ≤ N` of the pieces
+  themselves (`ContDiffBump.exists_norm_iteratedFDeriv_littlewoodPaley_smul_le`), with `C`
+  independent of `j` and `n`. So the kernels `𝓕⁻ σₙ` satisfy Hörmander's condition
+  `∫_{‖x‖ > 2 ‖h‖} ‖𝓕⁻ σₙ (x - h) - 𝓕⁻ σₙ x‖ dx ≤ B A` uniformly in `n`
+  (`SchwartzMap.exists_setIntegral_norm_fourierInv_sum_sub_sub_le`).
 * `T_{σₙ}` is convolution with `𝓕⁻ σₙ` (`SchwartzMap.coeFn_fourierMultiplierCLM_toLp`), and its
-  adjoint is the multiplier with the truncations of the conjugate symbol, which satisfies the
-  same condition. The Calderón–Zygmund theorem under Hörmander's condition
+  adjoint is the multiplier with the mollified truncations of the conjugate symbol, which
+  satisfies the same condition. The Calderón–Zygmund theorem under Hörmander's condition
   (`TauCeti.exists_eLpNorm_le_of_hormander`) then bounds `T_{σₙ}` in the `Lᵖ` norm uniformly
   in `n`.
 * `T_{σₙ} f → T_m f` in `L²` (`MeasureTheory.Lp.tendsto_fourierMultiplierCLM_apply`), so almost
   everywhere along a subsequence, and Fatou's lemma passes the bound to `T_m`.
 
 The proof first treats symbols with Mihlin constant `1` and then rescales.
-
-The symbol is assumed smooth away from the origin, rather than only `N` times differentiable, so
-that its Littlewood–Paley pieces are Schwartz functions.
 
 On Schwartz functions the theorem reads `‖𝓕⁻ (m • 𝓕 φ)‖_p ≤ C A ‖φ‖_p`
 (`SchwartzMap.exists_eLpNorm_fourierMultiplierCLM_le_of_norm_iteratedFDeriv_le`). It extends to
@@ -83,7 +90,7 @@ public section
 
 noncomputable section
 
-open scoped ENNReal NNReal FourierTransform SchwartzMap ContDiff LineDeriv Topology
+open scoped ENNReal NNReal FourierTransform SchwartzMap ContDiff LineDeriv Topology Convolution
 open FourierTransform MeasureTheory Metric Filter ContinuousLinearMap Module
 
 namespace TauCeti
@@ -93,25 +100,25 @@ variable {V F : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [NormedA
 
 variable [FiniteDimensional ℝ V]
 
-/-- The bump function equal to `1` on the ball of radius `1/2` and supported in the unit ball,
-whose Littlewood–Paley pieces at scale `2 ^ j` are supported in `closedBall 0 (2 ^ j)`. -/
-private def mihlinBump : ContDiffBump (0 : V) := ⟨1 / 2, 1, by norm_num, by norm_num⟩
+/-- The bump function equal to `1` on the ball of radius `1/4` and supported in the ball of radius
+`1/2`, whose Littlewood–Paley cutoffs at scale `2 ^ j` are supported in
+`closedBall 0 (2 ^ j / 2)`. -/
+private def mihlinBump : ContDiffBump (0 : V) := ⟨1 / 4, 1 / 2, by norm_num, by norm_num⟩
 
-/-- The truncation `∑_{-n < j ≤ n} ψⱼ • m` of a symbol `m` smooth away from the origin. -/
-private def mihlinTrunc {m : V → ℂ} (hm : ContDiffOn ℝ ∞ m {0}ᶜ) (n : ℕ) : 𝓢(V, ℂ) :=
-  ∑ j ∈ Finset.Ioc (-(n : ℤ)) n, mihlinBump.littlewoodPaleyPiece hm j
+/-- The truncation `∑_{-n < j ≤ n} ψⱼ • m` of a symbol `m`. -/
+private def mihlinCut (m : V → ℂ) (n : ℕ) (ξ : V) : ℂ :=
+  ∑ j ∈ Finset.Ioc (-(n : ℤ)) n, mihlinBump.littlewoodPaley j ξ • m ξ
 
 /-- The truncations are `(φ (2⁻ⁿ ξ) - φ (2ⁿ ξ)) • m ξ`, where `φ` is the bump function. -/
-private theorem mihlinTrunc_apply {m : V → ℂ} (hm : ContDiffOn ℝ ∞ m {0}ᶜ) (n : ℕ) (ξ : V) :
-    mihlinTrunc hm n ξ = (mihlinBump (V := V) (((2 : ℝ) ^ (n : ℤ))⁻¹ • ξ) -
+private theorem mihlinCut_apply (m : V → ℂ) (n : ℕ) (ξ : V) :
+    mihlinCut m n ξ = (mihlinBump (V := V) (((2 : ℝ) ^ (n : ℤ))⁻¹ • ξ) -
       mihlinBump (V := V) (((2 : ℝ) ^ (-(n : ℤ)))⁻¹ • ξ)) • m ξ := by
-  rw [mihlinTrunc, sum_apply,
-    ContDiffBump.sum_littlewoodPaleyPiece_Ioc _ hm (by omega)]
+  rw [mihlinCut, ← Finset.sum_smul, mihlinBump.sum_littlewoodPaley_Ioc (by omega)]
 
 /-- The truncations of a symbol bounded by `A` away from the origin are bounded by `A`. -/
-private theorem norm_mihlinTrunc_le {m : V → ℂ} (hm : ContDiffOn ℝ ∞ m {0}ᶜ) {A : ℝ}
-    (hmA : ∀ ξ ≠ 0, ‖m ξ‖ ≤ A) (hA : 0 ≤ A) (n : ℕ) (ξ : V) : ‖mihlinTrunc hm n ξ‖ ≤ A := by
-  rw [mihlinTrunc_apply]
+private theorem norm_mihlinCut_le {m : V → ℂ} {A : ℝ} (hmA : ∀ ξ ≠ 0, ‖m ξ‖ ≤ A) (hA : 0 ≤ A)
+    (n : ℕ) (ξ : V) : ‖mihlinCut m n ξ‖ ≤ A := by
+  rw [mihlinCut_apply]
   rcases eq_or_ne ξ 0 with rfl | hξ
   · simp [hA]
   rw [norm_smul, Real.norm_eq_abs]
@@ -122,39 +129,146 @@ private theorem norm_mihlinTrunc_le {m : V → ℂ} (hm : ContDiffOn ℝ ∞ m {
   have h₄ := (mihlinBump (V := V)).le_one (x := ((2 : ℝ) ^ (-(n : ℤ)))⁻¹ • ξ)
   exact abs_sub_le_iff.2 ⟨by linarith, by linarith⟩
 
-/-- Away from the origin the truncations converge to the symbol. -/
-private theorem tendsto_mihlinTrunc {m : V → ℂ} (hm : ContDiffOn ℝ ∞ m {0}ᶜ) {ξ : V}
-    (hξ : ξ ≠ 0) : Tendsto (fun n ↦ mihlinTrunc hm n ξ) atTop (𝓝 (m ξ)) := by
-  have := (mihlinBump.hasSum_littlewoodPaleyPiece hm hξ).comp (Finset.tendsto_Ioc_neg (R := ℤ))
-  simpa [mihlinTrunc, sum_apply, Function.comp_def] using this
+/-- Near a point `ξ₀ ≠ 0`, the truncations of large order agree with the symbol. -/
+private theorem eventually_mihlinCut_eq (m : V → ℂ) {ξ₀ : V} (hξ₀ : ξ₀ ≠ 0) :
+    ∀ᶠ p in atTop ×ˢ 𝓝 ξ₀, mihlinCut m p.1 p.2 = m p.2 := by
+  obtain ⟨s, hs⟩ := (mihlinBump (V := V)).exists_finset_eventually_littlewoodPaley_eq_zero hξ₀
+  filter_upwards [tendsto_fst.eventually
+      ((Finset.tendsto_Ioc_neg (R := ℤ)).eventually_ge_atTop s),
+    tendsto_snd.eventually (hs.and (eventually_ne_nhds hξ₀))] with p hn ⟨hξ, hξ0⟩
+  have hsum : HasSum (fun j ↦ mihlinBump.littlewoodPaley j p.2)
+      (∑ j ∈ Finset.Ioc (-(p.1 : ℤ)) p.1, mihlinBump.littlewoodPaley j p.2) :=
+    hasSum_sum_of_ne_finset_zero fun j hj ↦ hξ j fun h ↦ hj (hn h)
+  rw [mihlinCut, ← Finset.sum_smul, hsum.unique (mihlinBump.hasSum_littlewoodPaley hξ0),
+    one_smul]
 
 variable [MeasurableSpace V] [BorelSpace V]
 
+/-- The mollifier of the `n`-th truncation: a normalized bump of radius `1 / (2 ^ n + 1)`. -/
+private def mihlinMollifier (n : ℕ) : ContDiffBump (0 : V) :=
+  ContDiffBump.shrinking one_pos (2 ^ n)
+
+/-- The `j`-th piece `ψⱼ • m` of a symbol of class `C^N` away from the origin, mollified at scale
+`1 / (2 ^ n + 1)`. It is smooth with compact support, hence a Schwartz function. -/
+private def mihlinPiece {N : ℕ} {m : V → ℂ} (hm : ContDiffOn ℝ N m {0}ᶜ) (n : ℕ) (j : ℤ) :
+    𝓢(V, ℂ) :=
+  (((mihlinMollifier n).hasCompactSupport_normed (μ := volume)).convolution (lsmul ℝ ℝ)
+    ((mihlinBump.hasCompactSupport_littlewoodPaley j).smul_right (f' := m))).toSchwartzMap
+    ((mihlinMollifier n).contDiff_normed_convolution
+      (mihlinBump.contDiff_littlewoodPaley_smul (n := N) hm j).continuous.locallyIntegrable)
+
+/-- The mollified piece is the convolution of the bump `ρₙ` with `ψⱼ • m`. -/
+private theorem coe_mihlinPiece {N : ℕ} {m : V → ℂ} (hm : ContDiffOn ℝ N m {0}ᶜ) (n : ℕ)
+    (j : ℤ) :
+    ⇑(mihlinPiece hm n j) =
+      (mihlinMollifier n).normed volume ⋆[lsmul ℝ ℝ, volume]
+        fun ξ ↦ mihlinBump.littlewoodPaley j ξ • m ξ :=
+  (rfl)
+
+/-- The pieces `ψⱼ • m` with `-n < j`, mollified at scale `1 / (2 ^ n + 1)`, are supported in
+`closedBall 0 (2 ^ j)`. -/
+private theorem support_mihlinPiece_subset {N : ℕ} {m : V → ℂ} (hm : ContDiffOn ℝ N m {0}ᶜ)
+    {n : ℕ} {j : ℤ} (hj : -(n : ℤ) < j) :
+    Function.support (mihlinPiece hm n j) ⊆ closedBall 0 (2 ^ j) := by
+  refine (subset_tsupport _).trans ?_
+  rw [coe_mihlinPiece]
+  refine (ContDiffBump.tsupport_normed_convolution_subset _).trans ?_
+  rintro _ ⟨x, hx, y, hy, rfl⟩
+  have hy' := ((tsupport_smul_subset_left _ _).trans
+    (mihlinBump.tsupport_littlewoodPaley_subset j) hy).2
+  have hx' : ‖x‖ ≤ 1 / ((2 ^ n : ℕ) + 1) := by
+    simpa [mihlinMollifier] using mem_closedBall_zero_iff.1 hx
+  -- The mollification radius is at most `2⁻ⁿ ≤ 2 ^ j / 2`.
+  have hδ : 1 / (((2 ^ n : ℕ) : ℝ) + 1) ≤ 2 ^ j / 2 := by
+    calc 1 / (((2 ^ n : ℕ) : ℝ) + 1) ≤ ((2 : ℝ) ^ n)⁻¹ := by
+          rw [one_div]; push_cast; gcongr; linarith
+      _ = 2 ^ (-(n : ℤ)) := by rw [zpow_neg, zpow_natCast]
+      _ ≤ 2 ^ (j - 1) := zpow_le_zpow_right₀ one_le_two (by omega)
+      _ = 2 ^ j / 2 := zpow_sub_one₀ two_ne_zero j
+  rw [mem_closedBall_zero_iff]
+  calc ‖x + y‖ ≤ ‖x‖ + ‖y‖ := norm_add_le _ _
+    _ ≤ 2 ^ j / 2 + 2 ^ j * (1 / 2) := add_le_add (hx'.trans hδ) (by simpa [mihlinBump] using hy')
+    _ = 2 ^ j := by ring
+
+/-- The derivatives of order `k ≤ N` of the mollified pieces obey the bounds of the pieces. -/
+private theorem norm_iteratedFDeriv_mihlinPiece_le {N : ℕ} {m : V → ℂ}
+    (hm : ContDiffOn ℝ N m {0}ᶜ) {k : ℕ} (hk : k ≤ N) {j : ℤ} {B : ℝ}
+    (hB : ∀ ξ, ‖iteratedFDeriv ℝ k (fun ξ ↦ mihlinBump.littlewoodPaley j ξ • m ξ) ξ‖ ≤ B)
+    (n : ℕ) (ξ : V) : ‖iteratedFDeriv ℝ k (mihlinPiece hm n j) ξ‖ ≤ B := by
+  rw [coe_mihlinPiece, HasCompactSupport.iteratedFDeriv_normed_convolution
+    (f := fun ξ ↦ mihlinBump.littlewoodPaley j ξ • m ξ)
+    (mihlinBump.hasCompactSupport_littlewoodPaley j).smul_right
+    (mihlinBump.contDiff_littlewoodPaley_smul (n := N) hm j) _ (mod_cast hk)]
+  exact (mihlinMollifier n).norm_normed_convolution_le (.of_forall hB) ξ
+
+/-- The truncation `∑_{-n < j ≤ n} ψⱼ • m` of a symbol of class `C^N` away from the origin,
+mollified at scale `1 / (2 ^ n + 1)`, as a Schwartz function. -/
+private def mihlinTrunc {N : ℕ} {m : V → ℂ} (hm : ContDiffOn ℝ N m {0}ᶜ) (n : ℕ) : 𝓢(V, ℂ) :=
+  ∑ j ∈ Finset.Ioc (-(n : ℤ)) n, mihlinPiece hm n j
+
+/-- The mollified truncation is the mollification of the truncation. -/
+private theorem mihlinTrunc_apply {N : ℕ} {m : V → ℂ} (hm : ContDiffOn ℝ N m {0}ᶜ) (n : ℕ)
+    (ξ : V) :
+    mihlinTrunc hm n ξ =
+      ((mihlinMollifier n).normed volume ⋆[lsmul ℝ ℝ, volume] mihlinCut m n) ξ := by
+  have hint (j : ℤ) := ((mihlinMollifier (V := V) n).hasCompactSupport_normed
+    (μ := volume)).convolutionExists_left (lsmul ℝ ℝ) (mihlinMollifier n).continuous_normed
+    ((mihlinBump.contDiff_littlewoodPaley_smul (n := N) hm j).continuous.locallyIntegrable
+      (μ := volume)) ξ
+  simp only [mihlinTrunc, sum_apply, coe_mihlinPiece, convolution_def, mihlinCut, map_sum]
+  exact (integral_finsetSum _ fun j _ ↦ hint j).symm
+
+/-- The mollified truncations of a symbol bounded by `A` away from the origin are bounded by
+`A`. -/
+private theorem norm_mihlinTrunc_le {N : ℕ} {m : V → ℂ} (hm : ContDiffOn ℝ N m {0}ᶜ) {A : ℝ}
+    (hmA : ∀ ξ ≠ 0, ‖m ξ‖ ≤ A) (hA : 0 ≤ A) (n : ℕ) (ξ : V) : ‖mihlinTrunc hm n ξ‖ ≤ A := by
+  rw [mihlinTrunc_apply]
+  exact (mihlinMollifier n).norm_normed_convolution_le (.of_forall (norm_mihlinCut_le hmA hA n)) ξ
+
+/-- Away from the origin the mollified truncations converge to the symbol. -/
+private theorem tendsto_mihlinTrunc {N : ℕ} {m : V → ℂ} (hm : ContDiffOn ℝ N m {0}ᶜ) {ξ : V}
+    (hξ : ξ ≠ 0) : Tendsto (fun n ↦ mihlinTrunc hm n ξ) atTop (𝓝 (m ξ)) := by
+  simp only [mihlinTrunc_apply]
+  have hmξ : ContinuousAt m ξ := hm.continuousOn.continuousAt (isOpen_compl_singleton.mem_nhds hξ)
+  refine ContDiffBump.convolution_tendsto_right (φ := mihlinMollifier) ?_
+    (.of_forall fun n ↦ (continuous_finsetSum _ fun j _ ↦
+      (mihlinBump.contDiff_littlewoodPaley_smul (n := N) hm j).continuous).aestronglyMeasurable)
+    ((hmξ.tendsto.comp tendsto_snd).congr'
+      ((eventually_mihlinCut_eq m hξ).mono fun _ h ↦ h.symm)) tendsto_const_nhds
+  exact (ContDiffBump.tendsto_rOut_shrinking one_pos).comp
+    (tendsto_pow_atTop_atTop_of_one_lt one_lt_two)
+
+/-- Complex conjugation of the mollified truncation of a symbol is the mollified truncation of the
+conjugate symbol. -/
+private theorem conj_mihlinTrunc_apply {N : ℕ} {m : V → ℂ} (hm : ContDiffOn ℝ N m {0}ᶜ)
+    (hm' : ContDiffOn ℝ N (fun ξ ↦ (starRingEnd ℂ) (m ξ)) {0}ᶜ) (n : ℕ) (ξ : V) :
+    (starRingEnd ℂ) (mihlinTrunc hm n ξ) = mihlinTrunc hm' n ξ := by
+  simp only [mihlinTrunc_apply, convolution_def, ← integral_conj, mihlinCut]
+  simp [Complex.real_smul]
+
 /-- **Hörmander's condition for the truncations**, uniformly in the truncation and in the symbol:
-the kernels `𝓕⁻ σₙ` of the truncations `σₙ` of a symbol satisfying Mihlin's condition of order
-`N > n / 2` with constant `1` satisfy `∫_{‖x‖ > 2 ‖h‖} ‖𝓕⁻ σₙ (x - h) - 𝓕⁻ σₙ x‖ dx ≤ B`. -/
+the kernels `𝓕⁻ σₙ` of the mollified truncations `σₙ` of a symbol satisfying Mihlin's condition
+of order `N > n / 2` with constant `1` satisfy `∫_{‖x‖ > 2 ‖h‖} ‖𝓕⁻ σₙ (x - h) - 𝓕⁻ σₙ x‖ dx ≤ B`.
+-/
 private theorem exists_setIntegral_norm_fourierInv_mihlinTrunc_sub_sub_le {N : ℕ}
     (hN : finrank ℝ V < 2 * N) :
-    ∃ B, 0 ≤ B ∧ ∀ {m : V → ℂ} (hm : ContDiffOn ℝ ∞ m {0}ᶜ),
+    ∃ B, 0 ≤ B ∧ ∀ {m : V → ℂ} (hm : ContDiffOn ℝ N m {0}ᶜ),
       (∀ k ≤ N, ∀ ξ ≠ 0, ‖iteratedFDeriv ℝ k m ξ‖ ≤ 1 / ‖ξ‖ ^ k) → ∀ (n : ℕ) (h : V),
         ∫ x in {x | 2 * ‖h‖ < ‖x‖},
           ‖𝓕⁻ (mihlinTrunc hm n) (x - h) - 𝓕⁻ (mihlinTrunc hm n) x‖ ≤ B := by
   obtain ⟨C₀, hC₀, hpiece⟩ :=
-    (mihlinBump (V := V)).exists_norm_iteratedFDeriv_littlewoodPaleyPiece_le N
+    (mihlinBump (V := V)).exists_norm_iteratedFDeriv_littlewoodPaley_smul_le N
   obtain ⟨C, hC, hK⟩ :=
     SchwartzMap.exists_setIntegral_norm_fourierInv_sum_sub_sub_le (H := ℂ)
       (stdOrthonormalBasis ℝ V) hN
   refine ⟨C * C₀, mul_nonneg hC hC₀, fun hm hmA n h ↦ ?_⟩
-  refine hK (fun j ↦ mihlinBump.littlewoodPaleyPiece hm j) _ hC₀ (fun j _ ↦ ?_)
-    (fun j _ k hk i ξ ↦ ?_) h
-  · refine (subset_tsupport _).trans ((mihlinBump.tsupport_littlewoodPaleyPiece_subset hm j).trans
-      ?_)
-    exact fun ξ hξ ↦ mem_closedBall_zero_iff.2 (by simpa [mihlinBump] using hξ.2)
-  · rw [← LineDeriv.iteratedLineDerivOp_const_eq_iter_lineDerivOp,
-      SchwartzMap.iteratedLineDerivOp_eq_iteratedFDeriv]
-    refine ((iteratedFDeriv ℝ k (mihlinBump.littlewoodPaleyPiece hm j : V → ℂ) ξ).le_opNorm
-      _).trans ?_
-    simpa using hpiece hm zero_le_one hmA j k hk ξ
+  refine hK (fun j ↦ mihlinPiece hm n j) _ hC₀
+    (fun j hj ↦ support_mihlinPiece_subset hm (Finset.mem_Ioc.1 hj).1) (fun j _ k hk i ξ ↦ ?_) h
+  rw [← LineDeriv.iteratedLineDerivOp_const_eq_iter_lineDerivOp,
+    SchwartzMap.iteratedLineDerivOp_eq_iteratedFDeriv]
+  refine ((iteratedFDeriv ℝ k (mihlinPiece hm n j : V → ℂ) ξ).le_opNorm _).trans ?_
+  simpa using norm_iteratedFDeriv_mihlinPiece_le hm hk
+    (fun η ↦ hpiece hm zero_le_one hmA j k hk η) n ξ
 
 /-- The real-linear kernel `k x y = 𝓕⁻ σ (x - y) • id` of the multiplier with symbol `σ`. -/
 private def mihlinKernel (σ : 𝓢(V, ℂ)) (x y : V) : F →L[ℝ] F :=
@@ -183,28 +297,27 @@ private theorem ae_fourierMultiplierCLM_eq_integral_mihlinKernel (σ : 𝓢(V, �
   simp [hx, mihlinKernel]
 
 /-- The truncations of a symbol bounded by `1` give multipliers of norm at most `1`. -/
-private theorem norm_toLp_mihlinTrunc_le {m : V → ℂ} (hm : ContDiffOn ℝ ∞ m {0}ᶜ)
+private theorem norm_toLp_mihlinTrunc_le {N : ℕ} {m : V → ℂ} (hm : ContDiffOn ℝ N m {0}ᶜ)
     (hmA : ∀ ξ ≠ 0, ‖m ξ‖ ≤ 1) (n : ℕ) : ‖(mihlinTrunc hm n).toLp ∞ (volume : Measure V)‖ ≤ 1 :=
   SchwartzMap.norm_toLp_top_le.trans (SchwartzMap.seminorm_le_bound ℝ 0 0 _ zero_le_one fun ξ ↦ by
     simpa using norm_mihlinTrunc_le hm hmA zero_le_one n ξ)
 
 /-- Complex conjugation of the truncated symbol truncates the conjugate symbol. -/
-private theorem star_toLp_mihlinTrunc {m : V → ℂ} (hm : ContDiffOn ℝ ∞ m {0}ᶜ)
-    (hm' : ContDiffOn ℝ ∞ (fun ξ ↦ (starRingEnd ℂ) (m ξ)) {0}ᶜ) (n : ℕ) :
+private theorem star_toLp_mihlinTrunc {N : ℕ} {m : V → ℂ} (hm : ContDiffOn ℝ N m {0}ᶜ)
+    (hm' : ContDiffOn ℝ N (fun ξ ↦ (starRingEnd ℂ) (m ξ)) {0}ᶜ) (n : ℕ) :
     star ((mihlinTrunc hm n).toLp ∞ (volume : Measure V)) =
       (mihlinTrunc hm' n).toLp ∞ (volume : Measure V) := by
   apply Lp.ext
   filter_upwards [Lp.coeFn_star ((mihlinTrunc hm n).toLp ∞ (volume : Measure V)),
     (mihlinTrunc hm n).coeFn_toLp ∞ (volume : Measure V),
     (mihlinTrunc hm' n).coeFn_toLp ∞ (volume : Measure V)] with ξ h₁ h₂ h₃
-  rw [h₁, Pi.star_apply, h₂, h₃, mihlinTrunc_apply, mihlinTrunc_apply]
-  simp [Complex.real_smul]
+  rw [h₁, Pi.star_apply, h₂, h₃, Complex.star_def, conj_mihlinTrunc_apply hm hm']
 
 /-- **The Calderón–Zygmund bound for the truncations**, uniformly in the truncation and in the
 symbol, for symbols satisfying Mihlin's condition of order `N > n / 2` with constant `1`. -/
 private theorem exists_eLpNorm_fourierMultiplierCLM_mihlinTrunc_le {N : ℕ}
     (hN : finrank ℝ V < 2 * N) {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞)) :
-    ∃ C : ℝ≥0, ∀ {m : V → ℂ} (hm : ContDiffOn ℝ ∞ m {0}ᶜ),
+    ∃ C : ℝ≥0, ∀ {m : V → ℂ} (hm : ContDiffOn ℝ N m {0}ᶜ),
       (∀ k ≤ N, ∀ ξ ≠ 0, ‖iteratedFDeriv ℝ k m ξ‖ ≤ 1 / ‖ξ‖ ^ k) →
       ∀ (n : ℕ) (f : Lp F 2 (volume : Measure V)),
         eLpNorm (Lp.fourierMultiplierCLM F ((mihlinTrunc hm n).toLp ∞ volume) f) p volume ≤
@@ -218,8 +331,9 @@ private theorem exists_eLpNorm_fourierMultiplierCLM_mihlinTrunc_le {N : ℕ}
   refine ⟨C, fun {m} hm hmA n f ↦ ?_⟩
   have hm0 : ∀ ξ ≠ 0, ‖m ξ‖ ≤ 1 := fun ξ hξ ↦ by simpa using hmA 0 (Nat.zero_le _) ξ hξ
   set σ := mihlinTrunc hm n
-  -- The conjugate symbol is smooth away from the origin and satisfies the same Mihlin bounds.
-  have hm' : ContDiffOn ℝ ∞ (fun ξ ↦ (starRingEnd ℂ) (m ξ)) {0}ᶜ :=
+  -- The conjugate symbol is of class `C^N` away from the origin and satisfies the same Mihlin
+  -- bounds.
+  have hm' : ContDiffOn ℝ N (fun ξ ↦ (starRingEnd ℂ) (m ξ)) {0}ᶜ :=
     Complex.conjCLE.contDiff.comp_contDiffOn hm
   have hmA' : ∀ k ≤ N, ∀ ξ ≠ 0,
       ‖iteratedFDeriv ℝ k (fun ξ ↦ (starRingEnd ℂ) (m ξ)) ξ‖ ≤ 1 / ‖ξ‖ ^ k := fun k hk ξ hξ ↦ by
@@ -249,7 +363,7 @@ the limit, since the truncated multipliers converge strongly on `L²`. -/
 private theorem exists_eLpNorm_fourierMultiplierCLM_le_of_norm_iteratedFDeriv_le_one
     [Nontrivial V] {N : ℕ} (hN : finrank ℝ V < 2 * N) {p : ℝ≥0∞} (hp : 1 < p)
     (hp_top : p ≠ (∞ : ℝ≥0∞)) :
-    ∃ C : ℝ≥0, ∀ {m : V → ℂ}, ContDiffOn ℝ ∞ m {0}ᶜ →
+    ∃ C : ℝ≥0, ∀ {m : V → ℂ}, ContDiffOn ℝ N m {0}ᶜ →
       (∀ k ≤ N, ∀ ξ ≠ 0, ‖iteratedFDeriv ℝ k m ξ‖ ≤ 1 / ‖ξ‖ ^ k) →
       ∀ m' : Lp ℂ ∞ (volume : Measure V), m' =ᵐ[volume] m →
       ∀ f : Lp F 2 (volume : Measure V),
@@ -272,8 +386,8 @@ private theorem exists_eLpNorm_fourierMultiplierCLM_le_of_norm_iteratedFDeriv_le
 
 /-- **The Mihlin–Hörmander multiplier theorem.** Let `V` be a real inner product space of finite
 dimension `n ≥ 1`, let `N` be an integer with `2N > n`, and let `1 < p < ∞`. There is a constant
-`C` with the following property. Let `m : V → ℂ` be smooth away from the origin and satisfy
-**Mihlin's condition** of order `N` with constant `A`:
+`C` with the following property. Let `m : V → ℂ` be of class `C^N` away from the origin and
+satisfy **Mihlin's condition** of order `N` with constant `A`:
 
 `‖D^k m ξ‖ ≤ A / ‖ξ‖ ^ k` for every `k ≤ N` and every `ξ ≠ 0`.
 
@@ -283,7 +397,7 @@ The symbol enters as any element of `L^∞` almost everywhere equal to `m`, and 
 does not depend on `m` or `A`. -/
 theorem exists_eLpNorm_fourierMultiplierCLM_le_of_norm_iteratedFDeriv_le [Nontrivial V] {N : ℕ}
     (hN : finrank ℝ V < 2 * N) {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞)) :
-    ∃ C : ℝ≥0, ∀ {m : V → ℂ}, ContDiffOn ℝ ∞ m {0}ᶜ → ∀ {A : ℝ≥0},
+    ∃ C : ℝ≥0, ∀ {m : V → ℂ}, ContDiffOn ℝ N m {0}ᶜ → ∀ {A : ℝ≥0},
       (∀ k ≤ N, ∀ ξ ≠ 0, ‖iteratedFDeriv ℝ k m ξ‖ ≤ A / ‖ξ‖ ^ k) →
       ∀ m' : Lp ℂ ∞ (volume : Measure V), m' =ᵐ[volume] m →
       ∀ f : Lp F 2 (volume : Measure V),
@@ -308,11 +422,11 @@ theorem exists_eLpNorm_fourierMultiplierCLM_le_of_norm_iteratedFDeriv_le [Nontri
   have hc : (A : ℂ) * c = 1 := by
     simp only [c, Complex.ofReal_inv]
     exact mul_inv_cancel₀ (by exact_mod_cast hA)
-  have hmc : ContDiffOn ℝ ∞ (fun ξ ↦ c • m ξ) {0}ᶜ := hm.const_smul c
+  have hmc : ContDiffOn ℝ N (fun ξ ↦ c • m ξ) {0}ᶜ := hm.const_smul c
   have hmcA : ∀ k ≤ N, ∀ ξ ≠ 0, ‖iteratedFDeriv ℝ k (fun ξ ↦ c • m ξ) ξ‖ ≤ 1 / ‖ξ‖ ^ k :=
     fun k hk ξ hξ ↦ by
       rw [iteratedFDeriv_const_smul_apply'
-        ((hm.contDiffAt (isOpen_compl_singleton.mem_nhds hξ)).of_le (mod_cast le_top)),
+        ((hm.contDiffAt (isOpen_compl_singleton.mem_nhds hξ)).of_le (mod_cast hk)),
         norm_smul]
       calc ‖c‖ * ‖iteratedFDeriv ℝ k m ξ‖ ≤ (A : ℝ)⁻¹ * (A / ‖ξ‖ ^ k) := by
             rw [Complex.norm_real, Real.norm_of_nonneg (inv_nonneg.2 A.coe_nonneg)]
@@ -352,7 +466,8 @@ theorem _root_.SchwartzMap.exists_eLpNorm_fourierMultiplierCLM_le_of_norm_iterat
     refine memLp_top_of_bound hm.1.continuous.aestronglyMeasurable A ?_
     filter_upwards [Measure.ae_ne volume 0] with ξ hξ
     simpa using hmA 0 (Nat.zero_le _) ξ hξ
-  have h := hC hm.1.contDiffOn hmA (hm_bdd.toLp m) hm_bdd.coeFn_toLp (φ.toLp 2)
+  have h := hC (hm.1.of_le (mod_cast le_top)).contDiffOn hmA (hm_bdd.toLp m) hm_bdd.coeFn_toLp
+    (φ.toLp 2)
   rwa [SchwartzMap.toLp_fourierMultiplierCLM_eq hm hm_bdd,
     eLpNorm_congr_ae (SchwartzMap.coeFn_toLp _ 2 _),
     eLpNorm_congr_ae (SchwartzMap.coeFn_toLp _ 2 _)] at h

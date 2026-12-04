@@ -125,7 +125,7 @@ private theorem coneCoord_weightedSliceFst (ha : 0 < a) {w : ℂ} (hw : b * ‖w
 two points `w, w'` of the disc `b |w|² < 2 ε` go to the same orbit under the slice chart over
 `z₁ ≠ 0` exactly when `w ^ a = w' ^ a`, that is, when they differ by an `a`-th root of unity. -/
 theorem weightedSliceChartFst_eq_iff_pow_eq [NeZero a] (hab : a.Coprime b)
-    {w w' : {w : ℂ // b * ‖w‖ ^ 2 < 2 * ε}} :
+    {w w' : weightedSliceDisc b ε} :
     weightedSliceChartFst a b ε w = weightedSliceChartFst a b ε w' ↔
       (w : ℂ) ^ a = (w' : ℂ) ^ a := by
   have ha := NeZero.pos a
@@ -134,7 +134,8 @@ theorem weightedSliceChartFst_eq_iff_pow_eq [NeZero a] (hab : a.Coprime b)
   · rintro ⟨u, hu⟩
     have h := congrArg (fun z : ℂ × ℂ ↦ z.2 ^ a * (conj z.1 / ‖z.1‖) ^ b) hu
     simp only [coneCoord_weightedRotation] at h
-    rwa [coneCoord_weightedSliceFst ha w.property, coneCoord_weightedSliceFst ha w'.property] at h
+    rwa [coneCoord_weightedSliceFst ha (mem_weightedSliceDisc.1 w.property),
+      coneCoord_weightedSliceFst ha (mem_weightedSliceDisc.1 w'.property)] at h
   · intro h
     -- `w' = ζ w` for an `a`-th root of unity `ζ`. As `a` and `b` are coprime, the circle element
     -- `ξ = ζ` is the `b`-th power of an `a`-th root of unity `v`.
@@ -155,7 +156,7 @@ theorem weightedSliceChartFst_eq_iff_pow_eq [NeZero a] (hab : a.Coprime b)
 two points `u, u'` of the disc `a |u|² < 2 ε` go to the same orbit under the slice chart over
 `z₂ ≠ 0` exactly when `u ^ b = u' ^ b`. -/
 theorem weightedSliceChartSnd_eq_iff_pow_eq [NeZero b] (hab : a.Coprime b)
-    {u u' : {u : ℂ // a * ‖u‖ ^ 2 < 2 * ε}} :
+    {u u' : weightedSliceDisc a ε} :
     weightedSliceChartSnd a b ε u = weightedSliceChartSnd a b ε u' ↔
       (u : ℂ) ^ b = (u' : ℂ) ^ b := by
   rw [weightedSliceChartSnd_eq_swapOrbitHomeomorph, weightedSliceChartSnd_eq_swapOrbitHomeomorph,
@@ -166,14 +167,14 @@ theorem weightedSliceChartSnd_eq_iff_pow_eq [NeZero b] (hab : a.Coprime b)
 
 /-- The slice chart over `z₁ ≠ 0`, with codomain the open set of orbits with `z₁ ≠ 0`. -/
 private def sliceChartFstCod [NeZero a] :
-    C({w : ℂ // b * ‖w‖ ^ 2 < 2 * ε},
+    C(weightedSliceDisc b ε,
       (Quotient.mk _ '' {z : weightedEllipsoid a b ε | (z : ℂ × ℂ).1 ≠ 0} :
         Set (MulAction.orbitRel.Quotient Circle (weightedEllipsoid a b ε)))) where
   toFun w := ⟨weightedSliceChartFst a b ε w,
     range_weightedSliceChartFst (a := a) (b := b) (ε := ε) ▸ mem_range_self w⟩
   continuous_toFun := continuous_weightedSliceChartFst.subtype_mk _
 
-private theorem coe_sliceChartFstCod [NeZero a] (w : {w : ℂ // b * ‖w‖ ^ 2 < 2 * ε}) :
+private theorem coe_sliceChartFstCod [NeZero a] (w : weightedSliceDisc b ε) :
     (sliceChartFstCod (a := a) w : MulAction.orbitRel.Quotient Circle (weightedEllipsoid a b ε)) =
       weightedSliceChartFst a b ε w :=
   (rfl)
@@ -190,12 +191,12 @@ private theorem isQuotientMap_sliceChartFstCod [NeZero a] :
 /-- The disc `b |w|² < 2 ε` of the slice over `z₁ ≠ 0` is the disc of radius `√(2 ε / b)`, as a
 set invariant under the `a`-th roots of unity. -/
 private def sliceDiscHomeomorphFst [NeZero a] [NeZero b] :
-    {w : ℂ // b * ‖w‖ ^ 2 < 2 * ε} ≃ₜ rootsOfUnityBall a √(2 * ε / b) :=
+    weightedSliceDisc b ε ≃ₜ rootsOfUnityBall a √(2 * ε / b) :=
   (Homeomorph.refl ℂ).subtype fun _ ↦
-    (mem_rootsOfUnityBall.trans (norm_lt_sqrt_iff (NeZero.pos b))).symm
+    mem_weightedSliceDisc.trans (mem_rootsOfUnityBall.trans (norm_lt_sqrt_iff (NeZero.pos b))).symm
 
 private theorem coe_sliceDiscHomeomorphFst [NeZero a] [NeZero b]
-    (w : {w : ℂ // b * ‖w‖ ^ 2 < 2 * ε}) :
+    (w : weightedSliceDisc b ε) :
     (sliceDiscHomeomorphFst (a := a) w : ℂ) = w :=
   (rfl)
 
@@ -203,7 +204,7 @@ private theorem coe_sliceDiscHomeomorphFst [NeZero a] [NeZero b]
 chart over `z₁ ≠ 0` exactly when they lie in the same orbit of the `a`-th roots of unity acting on
 the disc of radius `√(2 ε / b)`. -/
 private theorem sliceChartFstCod_eq_iff_orbitRel [NeZero a] [NeZero b] (hab : a.Coprime b)
-    {w w' : {w : ℂ // b * ‖w‖ ^ 2 < 2 * ε}} :
+    {w w' : weightedSliceDisc b ε} :
     sliceChartFstCod (a := a) w = sliceChartFstCod (a := a) w' ↔
       MulAction.orbitRel (rootsOfUnity a ℂ) (rootsOfUnityBall a √(2 * ε / b))
         (sliceDiscHomeomorphFst w) (sliceDiscHomeomorphFst w') := by
@@ -233,7 +234,7 @@ def weightedConeChartFst [NeZero a] [NeZero b] (hab : a.Coprime b) :
 sends the orbit of the slice point over `w` to `w ^ a`. -/
 @[simp]
 theorem coe_weightedConeChartFst_weightedSliceChartFst [NeZero a] [NeZero b] (hab : a.Coprime b)
-    (w : {w : ℂ // b * ‖w‖ ^ 2 < 2 * ε})
+    (w : weightedSliceDisc b ε)
     (hw : weightedSliceChartFst a b ε w ∈
       Quotient.mk _ '' {z : weightedEllipsoid a b ε | (z : ℂ × ℂ).1 ≠ 0}) :
     (weightedConeChartFst a b ε hab ⟨weightedSliceChartFst a b ε w, hw⟩ : ℂ) = (w : ℂ) ^ a := by
@@ -259,20 +260,21 @@ theorem coe_weightedConeChartFst_mk [NeZero a] [NeZero b] (hab : a.Coprime b)
   obtain ⟨u, hu⟩ := exists_weightedRotation_eq_weightedSliceFst (ε := ε) ha z.property
   have hw : b * ‖(u : ℂ) ^ b * (z : ℂ × ℂ).2‖ ^ 2 < 2 * ε := by
     simpa [norm_pow] using (fst_ne_zero_iff_of_mem_weightedEllipsoid ha z.property).1 hz
-  have hq : Quotient.mk _ z = weightedSliceChartFst a b ε ⟨_, hw⟩ := by
+  have hq : Quotient.mk _ z = weightedSliceChartFst a b ε ⟨_, mem_weightedSliceDisc.2 hw⟩ := by
     rw [weightedSliceChartFst_apply, Quotient.eq, MulAction.orbitRel_apply,
       MulAction.mem_orbit_iff]
     refine ⟨u⁻¹, Subtype.ext ?_⟩
     simp only [coe_smul_weightedEllipsoid]
     rw [← hu, ← weightedRotation_mul, inv_mul_cancel, weightedRotation_one]
-  have h := coe_weightedConeChartFst_weightedSliceChartFst hab ⟨_, hw⟩ (hq ▸ mem_image_of_mem _ hz)
+  have h := coe_weightedConeChartFst_weightedSliceChartFst hab ⟨_, mem_weightedSliceDisc.2 hw⟩
+    (hq ▸ mem_image_of_mem _ hz)
   simp only [← hq] at h
   rw [h, ← coneCoord_weightedRotation u, hu, coneCoord_weightedSliceFst ha hw]
 
 /-- **The inverse of the cone chart over `z₁ ≠ 0`** sends `t` to the orbit of the slice point over
 any `a`-th root `w` of `t`. -/
 theorem weightedConeChartFst_symm_apply [NeZero a] [NeZero b] (hab : a.Coprime b)
-    {t : Metric.ball (0 : ℂ) (√(2 * ε / b) ^ a)} {w : {w : ℂ // b * ‖w‖ ^ 2 < 2 * ε}}
+    {t : Metric.ball (0 : ℂ) (√(2 * ε / b) ^ a)} {w : weightedSliceDisc b ε}
     (hw : (w : ℂ) ^ a = t) :
     ((weightedConeChartFst a b ε hab).symm t :
         MulAction.orbitRel.Quotient Circle (weightedEllipsoid a b ε)) =
@@ -343,25 +345,26 @@ theorem coe_weightedConeChartSnd_mk [NeZero a] [NeZero b] (hab : a.Coprime b)
 sends the orbit of the slice point over `u` to `u ^ b`. -/
 @[simp]
 theorem coe_weightedConeChartSnd_weightedSliceChartSnd [NeZero a] [NeZero b] (hab : a.Coprime b)
-    (u : {u : ℂ // a * ‖u‖ ^ 2 < 2 * ε})
+    (u : weightedSliceDisc a ε)
     (hu : weightedSliceChartSnd a b ε u ∈
       Quotient.mk _ '' {z : weightedEllipsoid a b ε | (z : ℂ × ℂ).2 ≠ 0}) :
     (weightedConeChartSnd a b ε hab ⟨weightedSliceChartSnd a b ε u, hu⟩ : ℂ) = (u : ℂ) ^ b := by
   have hne : (weightedSliceSnd a b ε u).2 ≠ 0 := by
     rw [weightedSliceSnd_eq_swap, Prod.snd_swap]
-    exact weightedSliceFst_fst_ne_zero (NeZero.pos b) u.property
+    exact weightedSliceFst_fst_ne_zero (NeZero.pos b) (mem_weightedSliceDisc.1 u.property)
   have h := coe_weightedConeChartSnd_mk (ε := ε) hab
     (z := ⟨weightedSliceSnd a b ε u, weightedSliceSnd_mem_weightedEllipsoid (NeZero.pos b)
-      u.property.le⟩) hne
+      (mem_weightedSliceDisc.1 u.property).le⟩) hne
   simp only [← weightedSliceChartSnd_apply] at h
   rw [h]
-  have := coneCoord_weightedSliceFst (a := b) (b := a) (NeZero.pos b) u.property
+  have := coneCoord_weightedSliceFst (a := b) (b := a) (NeZero.pos b)
+    (mem_weightedSliceDisc.1 u.property)
   simpa only [weightedSliceSnd_eq_swap, Prod.fst_swap, Prod.snd_swap] using this
 
 /-- **The inverse of the cone chart over `z₂ ≠ 0`** sends `t` to the orbit of the slice point over
 any `b`-th root `u` of `t`. -/
 theorem weightedConeChartSnd_symm_apply [NeZero a] [NeZero b] (hab : a.Coprime b)
-    {t : Metric.ball (0 : ℂ) (√(2 * ε / a) ^ b)} {u : {u : ℂ // a * ‖u‖ ^ 2 < 2 * ε}}
+    {t : Metric.ball (0 : ℂ) (√(2 * ε / a) ^ b)} {u : weightedSliceDisc a ε}
     (hu : (u : ℂ) ^ b = t) :
     ((weightedConeChartSnd a b ε hab).symm t :
         MulAction.orbitRel.Quotient Circle (weightedEllipsoid a b ε)) =

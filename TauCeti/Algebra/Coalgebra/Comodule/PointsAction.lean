@@ -287,7 +287,7 @@ are the universal point and its universe lifts. -/
 theorem mem_fixedSubcomodule_iff_endOfPoint_algEquiv (e : H ≃ₐ[R] A) {v : V} :
     v ∈ fixedSubcomodule R H V ↔ endOfPoint V (e : H →ₐ[R] A) (1 ⊗ₜ[R] v) = 1 ⊗ₜ[R] v :=
   mem_fixedSubcomodule_iff_endOfPoint_of_injective _ <| by
-    rw [AlgEquiv.toAlgHom_toLinearMap, ← LinearEquiv.coe_lTensor, LinearEquiv.coe_coe]
+    rw [AlgEquiv.toAlgHom_toLinearMap, ← LinearEquiv.coe_lTensor, LinearEquiv.coe_toLinearMap]
     exact (e.toLinearEquiv.lTensor V).injective
 
 end Semiring
@@ -501,7 +501,7 @@ theorem endOfPoint_tensor_of_coact_eq [Comodule R H (V ⊗[R] W)]
           rw [TensorProduct.tmul_add, map_add, map_add]
           exact congrArg₂ (fun p q ↦ p + q) hy₁ hy₂
       | tmul b w =>
-          simp only [LinearMap.comp_apply, TensorProduct.map_tmul, LinearEquiv.coe_coe]
+          simp only [LinearMap.comp_apply, TensorProduct.map_tmul, LinearEquiv.coe_toLinearMap]
           rw [TensorProduct.AlgebraTensorModule.distribBaseChange_symm_tmul]
           exact endOfPoint_tensor_tmul_of_coact_eq hcoact g a b v w
 
@@ -665,6 +665,13 @@ lemma pointsRepresentation_apply (g : WithConv (H →ₐ[R] A)) :
   -- its definitional unfolding once, explicitly.
   change endOfPoint V g.ofConv = _
   rfl
+
+variable (V) in
+/-- Powers of a point act as powers of its action. -/
+@[simp]
+lemma endOfPoint_pow (g : WithConv (H →ₐ[R] A)) (n : ℕ) :
+    endOfPoint V (g ^ n).ofConv = endOfPoint V g.ofConv ^ n := by
+  rw [← pointsRepresentation_apply, map_pow, pointsRepresentation_apply]
 
 end Bialgebra
 

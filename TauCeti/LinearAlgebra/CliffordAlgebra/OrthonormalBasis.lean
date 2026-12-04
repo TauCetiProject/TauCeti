@@ -5,9 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Dimension
--- Private: the Clifford multiplication and ordered-product formulas are used only inside proofs.
+-- Private: the Clifford multiplication and ordered-product formulas, and the expansion of a
+-- complex-valued covector in an orthonormal basis, are used only inside proofs.
+import Mathlib.Algebra.Order.Chebyshev
+import TauCeti.Analysis.InnerProductSpace.Dual
 import TauCeti.LinearAlgebra.CliffordAlgebra.Even.Conjugation
 import TauCeti.LinearAlgebra.CliffordAlgebra.Hermitian.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.OrthogonalBasis
@@ -54,6 +58,8 @@ basis vector `e_s` indexed by a finite set `s` of indices squares to the sign
   relations `γᵢ γⱼ + γⱼ γᵢ = -2 δᵢⱼ`, the contraction `∑ᵢⱼ γᵢ γⱼ B i j` of a doubly indexed family
   splits into its trace and its antisymmetrization.
 * `CliffordAlgebra.basis_mul_self_of_orthonormal`: `e_s * e_s = (-1) ^ ((|s| + 1).choose 2)`.
+* `CliffordAlgebra.norm_sum_ι_apply_le_sqrt_card_mul_sqrt`: on a Hermitian Clifford module,
+  `‖∑ₖ c(eₖ) yₖ‖ ≤ √n √(∑ₖ ‖yₖ‖²)` for an orthonormal basis with `n` elements.
 
 ## References
 
@@ -157,14 +163,11 @@ theorem sum_smul_map_ι_apply_eq_add {W : Type*} [AddCommGroup W] [Module ℂ W]
     [IsScalarTower ℝ ℂ W] (ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W) {L : V → ℂ} {g₁ p : V}
     (h₁ : ∀ v, ⟪g₁, v⟫ = (L v).re) (h₂ : ∀ v, ⟪p, v⟫ = (L v).im) (ψ : W) :
     ∑ i, L (b i) • ρ (CliffordAlgebra.ι Q (b i)) ψ =
-      ρ (CliffordAlgebra.ι Q g₁) ψ + Complex.I • ρ (CliffordAlgebra.ι Q p) ψ := by
-  rw [b.map_ι_apply_eq_sum ρ g₁, b.map_ι_apply_eq_sum ρ p, Finset.smul_sum,
-    ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [real_inner_comm, h₁, real_inner_comm, h₂, RCLike.real_smul_eq_coe_smul (K := ℂ),
-    RCLike.real_smul_eq_coe_smul (K := ℂ), smul_smul]
-  conv_lhs => rw [← Complex.re_add_im (L (b i))]
-  simp [add_smul, mul_comm]
+      ρ (CliffordAlgebra.ι Q g₁) ψ + Complex.I • ρ (CliffordAlgebra.ι Q p) ψ :=
+  b.sum_smul_apply_eq_add
+    { toFun w := ρ (CliffordAlgebra.ι Q w) ψ
+      map_add' w w' := by simp
+      map_smul' r w := by simp } h₁ h₂
 
 section Module
 
@@ -252,6 +255,22 @@ theorem basis_mul_self_of_orthonormal {ι : Type*} [Fintype ι] [LinearOrder ι]
     prod_map_ι_sq_scalar (b.pairwise_isOrtho_map hQ (s.sort_nodup _)),
     b.prod_map_map_eq_neg_one_pow hQ, ← pow_add]
   simp [Nat.choose_succ_succ', add_comm]
+
+/-- **A Clifford sum over an orthonormal basis is at most `√n` times the `ℓ²` norm of its
+entries**: on a Hermitian Clifford module with skew-adjoint generators and `Q v = -‖v‖²`, for an
+orthonormal basis `(eₖ)` with `n` elements, `‖∑ₖ c(eₖ) yₖ‖ ≤ √n √(∑ₖ ‖yₖ‖²)`, since each `c(eₖ)`
+is an isometry. For `yₖ = ∇_{eₖ} β` this bounds a Dirac operator by the covariant derivative. -/
+theorem norm_sum_ι_apply_le_sqrt_card_mul_sqrt {W : Type*} [NormedAddCommGroup W]
+    [InnerProductSpace ℂ W] [FiniteDimensional ℂ W] {ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W}
+    (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)) {κ : Type*} [Fintype κ]
+    (e : OrthonormalBasis κ ℝ V) (y : κ → W) :
+    ‖∑ k, ρ (ι Q (e k)) (y k)‖ ≤ √(Fintype.card κ) * √(∑ k, ‖y k‖ ^ 2) := by
+  refine (norm_sum_le _ _).trans ?_
+  simp only [norm_map_ι_apply hQ hρ, e.orthonormal.1, one_mul]
+  -- Cauchy–Schwarz over the elements of the basis.
+  rw [← Real.sqrt_mul (Nat.cast_nonneg _)]
+  exact Real.le_sqrt_of_sq_le (by
+    simpa using sq_sum_le_card_mul_sum_sq (s := Finset.univ) (f := fun k ↦ ‖y k‖))
 
 end CliffordAlgebra
 

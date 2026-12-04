@@ -35,6 +35,8 @@ and keeps the others.
 * `Finsupp.support_signEquiv`: the sign change keeps the support.
 * `LinearMap.comp_signEquiv_eq_smul`: a linear map supported on the indices of one sign `u` is
   multiplied by `u` under the sign change.
+* `LinearMap.comp_signEquiv_neg_one_pow_eq_smul`: a linear form of degree `k` is multiplied by
+  `(-1) ^ k` under the Koszul sign change.
 * `Finsupp.signReversal_single`, `Finsupp.signReversal_apply`,
   `Finsupp.signReversal_signReversal`, `Finsupp.signReversal_symm`,
   `Finsupp.signReversal_trans_self`, `Finsupp.signReversal_empty`,
@@ -129,10 +131,21 @@ theorem _root_.LinearMap.comp_signEquiv_eq_smul {N : Type*} [AddCommGroup N] [Mo
     (a : (α →₀ A) →ₗ[R] N) {u : ℤˣ} (ha : ∀ q, ε q ≠ u → ∀ c, a (single q c) = 0) :
     a ∘ₗ (signEquiv R ε).toLinearMap = (u : ℤ) • a := by
   refine lhom_ext fun q c ↦ ?_
-  rw [LinearMap.comp_apply, LinearEquiv.coe_coe, signEquiv_single, LinearMap.smul_apply]
+  rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, signEquiv_single, LinearMap.smul_apply]
   by_cases hq : ε q = u
   · rw [hq, ← smul_single, map_zsmul]
   · rw [ha q hq, ha q hq, smul_zero]
+
+/-- **A linear form of one degree under the Koszul sign.** If an `S`-linear map `a` on `α →₀ S`
+vanishes on `single q 1` at every `q` of degree `d q ≠ k`, then composing `a` with the sign change
+by the parities `(-1) ^ d q` multiplies it by `(-1) ^ k`. -/
+theorem _root_.LinearMap.comp_signEquiv_neg_one_pow_eq_smul {S N : Type*} [Ring S]
+    [AddCommGroup N] [Module S N] {d : α → ℕ} {k : ℕ} (a : (α →₀ S) →ₗ[S] N)
+    (ha : ∀ q, d q ≠ k → a (single q 1) = 0) :
+    a ∘ₗ (signEquiv (A := S) S fun q ↦ (-1) ^ d q).toLinearMap = (-1 : ℤ) ^ k • a := by
+  refine (a.comp_signEquiv_eq_smul (u := (-1) ^ k) fun q hq c ↦ ?_).trans (by
+    rw [Units.val_pow_eq_pow_val, Units.val_neg, Units.val_one])
+  rw [← smul_single_one, map_smul, ha q fun hk ↦ hq (by rw [hk]), smul_zero]
 
 variable (R) in
 /-- The sign change by the trivial signs is the identity. -/
