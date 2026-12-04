@@ -121,6 +121,8 @@ complements have small measure the functions agree with families converging in m
   finite measure spaces along arbitrary filters.
 * `MeasureTheory.TendstoInMeasure.continuous_comp₂`: the corresponding binary transformation
   theorem, obtained by pairing and unary composition.
+* `MeasureTheory.TendstoInMeasure.congr_of_tendsto_measure_ne`: convergence in measure survives
+  changing the functions on events whose measures tend to `0`.
 * `MeasureTheory.TendstoInMeasure.uniformContinuous_comp` and
   `MeasureTheory.TendstoInMeasure.uniformContinuous₂_comp`: post-composition with uniformly
   continuous unary and binary maps on arbitrary measure spaces.
@@ -390,6 +392,20 @@ theorem continuous_comp₂ {α ι E₁ E₂ E₃ : Type*} [MeasurableSpace α] {
     TendstoInMeasure μ (fun i x ↦ φ (f₁ i x) (f₂ i x)) l
       (fun x ↦ φ (g₁ x) (g₂ x)) :=
   (h₁.prodMk h₂).continuous_comp hφ hf
+
+/-- Convergence in measure transfers to a family `f'` that differs from the convergent family `f`
+only on events whose measures tend to `0`. No measurability is needed, since only the
+monotonicity and subadditivity of the outer measure are used. -/
+theorem congr_of_tendsto_measure_ne {α ι E : Type*} [MeasurableSpace α] {μ : Measure α} [EDist E]
+    {l : Filter ι} {f f' : ι → α → E} {g : α → E} (h_tendsto : TendstoInMeasure μ f l g)
+    (h : Tendsto (fun i ↦ μ {x | f i x ≠ f' i x}) l (𝓝 0)) : TendstoInMeasure μ f' l g := by
+  intro ε hε
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+    (by simpa only [add_zero] using (h_tendsto ε hε).add h) (fun _ ↦ zero_le) fun i ↦
+    (measure_mono fun x hx ↦ ?_).trans (measure_union_le _ _)
+  by_cases hfx : f i x = f' i x
+  · exact Or.inl (by rwa [Set.mem_ofPred_eq, hfx])
+  · exact Or.inr hfx
 
 end MeasureTheory.TendstoInMeasure
 
