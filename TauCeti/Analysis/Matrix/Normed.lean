@@ -50,6 +50,8 @@ bounded entries, and if `g - 1 = O(a)` entrywise, then so is `g⁻¹ - 1 = -g⁻
 * `Matrix.properSpace`: properness for the entrywise sup norm, scoped with the norm.
 * `Matrix.norm_mul_apply_le_of_le`: entrywise bounds on a matrix product.
 * `Matrix.norm_mulVec_apply_le`: `‖(A *ᵥ v) i‖ ≤ (∑ j, ‖A i j‖) * ‖v‖` in the maximum norm.
+* `Matrix.isBoundedBilinearMap_mulVec`: `(A, v) ↦ A *ᵥ v` is a bounded bilinear map for the
+  `L∞` operator norm.
 * `Matrix.isBoundedUnder_le_mul_tendsto_zero`, `Matrix.tendsto_zero_mul_isBoundedUnder_le`: an
   entrywise bounded family times a family tending to `0`, in either order, tends to `0`.
 * `Matrix.isTopologicallyNilpotent_of_norm_mulVec_le`: a square matrix contracting the maximum
@@ -191,6 +193,23 @@ theorem tendsto_zero_mul_isBoundedUnder_le {H : ι → Matrix l m R} {F : ι →
     tendsto_finsetSum _ fun k _ ↦ (hH i k).zero_mul_isBoundedUnder_le (hF k j)
 
 end
+
+section MulVec
+
+open scoped Matrix.Norms.Operator
+
+/-- Multiplying a matrix by a vector is a bounded bilinear map, for the `L∞` operator norm on
+matrices and the maximum norm on vectors. -/
+theorem isBoundedBilinearMap_mulVec {𝕜 α m n : Type*} [CommSemiring 𝕜] [SeminormedRing α]
+    [Algebra 𝕜 α] [Fintype m] [Fintype n] :
+    IsBoundedBilinearMap 𝕜 fun p : Matrix m n α × (n → α) ↦ p.1 *ᵥ p.2 where
+  add_left := add_mulVec
+  smul_left := smul_mulVec
+  add_right := mulVec_add
+  smul_right c A v := mulVec_smul A c v
+  bound := ⟨1, one_pos, fun A v ↦ by simpa using linfty_opNorm_mulVec A v⟩
+
+end MulVec
 
 section Contraction
 

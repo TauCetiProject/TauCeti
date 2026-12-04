@@ -30,8 +30,10 @@ energy estimates, and the following elementary facts about it:
 
 The discrete norm `‖v‖_h = (hⁿ Σ_j v j ⬝ᵥ v j)^{1/2}` is the square root `gridNorm` of
 `gridNormSq`. For a nonnegative mesh it satisfies the Cauchy–Schwarz inequality for
-`gridPairing` (`gridPairing_sq_le`) and the triangle inequality (`gridNorm_add_le`), scales by
-`|c|` (`gridNorm_smul`) and is invariant under shifts (`gridNorm_shift`).
+`gridPairing` (`gridPairing_sq_le`) and the triangle inequality (`gridNorm_add_le`, and
+`gridNorm_sum_le` for finite sums), scales by `|c|` (`gridNorm_smul`) and is invariant under shifts
+(`gridNorm_shift`). The centered quotient is bounded by the forward one, `‖D₀ v‖_h ≤ ‖D₊ v‖_h`
+(`gridNorm_ctrQuot_le`).
 -/
 
 public section
@@ -219,10 +221,25 @@ theorem gridNorm_sub_le {h : ℝ} (hh : 0 ≤ h) (v w : State n N) :
     gridNorm h (v - w) ≤ gridNorm h v + gridNorm h w := by
   simpa only [sub_eq_add_neg, gridNorm_neg] using gridNorm_add_le hh v (-w)
 
+/-- **Triangle inequality** for a finite sum in the discrete norm. -/
+theorem gridNorm_sum_le {h : ℝ} (hh : 0 ≤ h) {ι : Type*} (s : Finset ι) (f : ι → State n N) :
+    gridNorm h (∑ x ∈ s, f x) ≤ ∑ x ∈ s, gridNorm h (f x) :=
+  Finset.le_sum_of_subadditive (gridNorm h) (gridNorm_zero h).le (gridNorm_add_le hh) s f
+
 /-- Shifts are isometries for the discrete norm. -/
 @[simp] theorem gridNorm_shift (h : ℝ) (d : Fin n → ℤ) (v : State n N) :
     gridNorm h (shift d v) = gridNorm h v := by
   rw [gridNorm_def, gridNorm_def, gridNormSq_shift]
+
+/-- The centred difference quotient is bounded in the discrete norm by the forward one:
+`‖D₀ w‖_h ≤ ‖D₊ w‖_h`. -/
+theorem gridNorm_ctrQuot_le {h : ℝ} (hh : 0 ≤ h) (d : Fin n → ℤ) (w : State n N) :
+    gridNorm h (ctrQuot h d w) ≤ gridNorm h (fwdQuot h d w) := by
+  rw [ctrQuot_eq_smul_add, gridNorm_smul, bwdQuot_eq_fwdQuot_shift_neg, ← shift_fwdQuot]
+  have := gridNorm_add_le hh (fwdQuot h d w) (shift (-d) (fwdQuot h d w))
+  rw [gridNorm_shift] at this
+  rw [abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2)]
+  linarith
 
 /-- A matrix field with `|b(j) ξ| ≤ M |ξ|` multiplies the discrete norm by at most `M`. -/
 theorem gridNorm_fieldMulVec_le {h M : ℝ} (hh : 0 ≤ h) (hM : 0 ≤ M)

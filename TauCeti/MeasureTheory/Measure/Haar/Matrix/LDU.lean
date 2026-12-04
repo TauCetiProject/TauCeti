@@ -8,7 +8,7 @@ module
 public import TauCeti.MeasureTheory.Measure.Haar.Matrix.Complex
 public import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.Algebra.BigOperators.Finset.Pairs
-import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 
 /-!
 # Lebesgue integration in complex LDU coordinates

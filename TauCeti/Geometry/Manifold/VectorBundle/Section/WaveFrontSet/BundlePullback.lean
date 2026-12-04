@@ -44,6 +44,19 @@ lies in the pullback of that of `T`
 
 `WF(f^* T) ⊆ {(x, η ∘ D f(x)) | (f x, η) ∈ WF(T)}`.
 
+The pullback is functorial. Along the identity it is the identity
+(`TauCeti.BundleDistribution.bundlePullback_id`), and for smooth maps `f : X → Y`, `g : Y → Z` and
+a distributional section `T` of a vector bundle `W` over `Z`,
+
+`(g ∘ f)^* T = f^* (g^* T)`
+
+whenever the three pullbacks are defined (`TauCeti.BundleDistribution.bundlePullback_comp`). Here
+the two sides are distributional sections of the bundles `(g ∘ f)*W` and `f*(g*W)`, whose fibres
+are both `W (g (f x))`; they are compared through the smooth identification of these fibres
+(`Bundle.Pullback.compEquiv`), acting on distributional sections. Both laws reduce, by the
+characterization of the pullback, to those of the scalar pullback
+(`TauCeti.BundleDistribution.pullback_id`, `TauCeti.BundleDistribution.pullback_comp`).
+
 ## The construction
 
 Near a point of `Y`, take the preferred trivialization `t` of `V` there and a smooth cutoff `ψ`
@@ -242,8 +255,7 @@ private theorem sum_smulLeftDualCLM_mapCLM_cutoffDualFrame (d : FrameCutoff F V 
         ((d.cutoff * d.cutoff : C^∞⟮J, Y; ℝ⟯) y • ε y)) :=
     (d.cutoff * d.cutoff).contMDiff.smul_section hε
   rw [← mapCLM_eq_sum_smulLeftDualCLM hA _ _ _ fun y ↦ ?_]
-  · rw [mapCLM_eq_sum_smulLeftDualCLM hA (Finset.univ : Finset Unit) (fun _ ↦ d.cutoff * d.cutoff)
-      (fun _ ↦ hε) fun y ↦ by simp, Finset.sum_const, Finset.card_univ, Fintype.card_unit, one_smul]
+  · exact mapCLM_eq_smulLeftDualCLM hA _ hε (fun _ ↦ rfl) T
   · -- The frame and the dual frame reproduce `ψ² v`.
     refine ContinuousLinearMap.ext fun v ↦ ?_
     have hv := congrArg (ε y)
@@ -643,6 +655,86 @@ theorem bundlePullback_ofSection [SigmaCompactSpace X] [SigmaCompactSpace Y] {u 
   · intro p hp
     rw [← mapCLM_ofSection hε hu] at hp
     exact hT p (waveFrontSet_mapCLM_subset hε _ hp)
+
+/-! ### Functoriality -/
+
+section Functoriality
+
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- **The pullback along the identity.** Pulling a distributional section `T` of `V` back along the
+identity of `Y` gives `T` itself, read in the pullback bundle `id*V` through the identification
+`V y ≃ (id*V) y` of the fibres (`Bundle.Pullback.idEquiv`). This is the bundle form of
+`TauCeti.BundleDistribution.pullback_id`. -/
+theorem bundlePullback_id
+    (hT : ∀ p ∈ BundleTest.waveFrontSet J T, ∀ y, (ContMDiffMap.id : C^∞⟮J, Y; J, Y⟯) y = p.proj →
+      p.snd ∘L mfderiv J J (ContMDiffMap.id : C^∞⟮J, Y; J, Y⟯) y ≠ 0) :
+    T.bundlePullback ContMDiffMap.id hT =
+      mapCLM (V := V) (W := (ContinuousMap.ofClass (ContMDiffMap.id : C^∞⟮J, Y; J, Y⟯)) *ᵖ V)
+        Pullback.contMDiff_idEquiv T := by
+  refine ((eq_bundlePullback_iff ContMDiffMap.id hT).2 fun ε hε ↦ ?_).symm
+  rw [pullback_id]
+  -- Contracting with `id^* ε` after the identity of the fibres is contracting with `ε`.
+  refine (mapCLM_comp _ _ T).trans (mapCLM_congr _ hε (fun y ↦ ?_) T)
+  ext v
+  -- The fibres `(id*V) y` and `V y` are equal by definition, but the goal mixes them, so it is
+  -- not type-correct at the transparency `rw` and `simp` use, so they fail; the type ascription
+  -- `(_ :)` lets `Pullback.idEquiv_apply` be checked against it up to definitional unfolding.
+  exact congrArg (ε y) (Pullback.idEquiv_apply (J := J) y v :)
+
+variable {E'' H'' Z : Type*} [NormedAddCommGroup E''] [InnerProductSpace ℝ E'']
+  [FiniteDimensional ℝ E''] [MeasurableSpace E''] [BorelSpace E''] [TopologicalSpace H'']
+  {K : ModelWithCorners ℝ E'' H''} [K.Boundaryless] [TopologicalSpace Z] [ChartedSpace H'' Z]
+  [T2Space Z] [IsManifold K ∞ Z] [LindelofSpace Z]
+  {W : Z → Type*} [TopologicalSpace (TotalSpace F W)]
+  [∀ z, AddCommGroup (W z)] [∀ z, Module ℝ (W z)] [∀ z, TopologicalSpace (W z)]
+  [∀ z, IsTopologicalAddGroup (W z)] [∀ z, ContinuousSMul ℝ (W z)]
+  [FiberBundle F W] [VectorBundle ℝ F W] [ContMDiffVectorBundle ∞ F W K]
+
+/-- **Composition of pullbacks** (Hörmander I, Theorem 8.2.4, for distributional sections of a
+vector bundle). Let `f : X → Y` and `g : Y → Z` be smooth maps and `T` a distributional section of
+a vector bundle `W` over `Z`. If the pullbacks `g^* T`, `(g ∘ f)^* T` and `f^* (g^* T)` are
+defined, that is, if the wave front set of `T` meets neither the normal set of `g` nor that of
+`g ∘ f`, and that of `g^* T` does not meet the normal set of `f`, then
+
+`(g ∘ f)^* T = f^* (g^* T)`,
+
+the iterated pullback, a distributional section of `f*(g*W)`, being read in `(g ∘ f)*W` through
+the identification of the fibres, both equal to `W (g (f x))` (`Bundle.Pullback.compEquiv`). This
+is the bundle form of `TauCeti.BundleDistribution.pullback_comp`. -/
+theorem bundlePullback_comp (g : C^∞⟮J, Y; K, Z⟯) {T : BundleDistribution K Z F W}
+    (hg : ∀ p ∈ BundleTest.waveFrontSet K T, ∀ y, g y = p.proj → p.snd ∘L mfderiv J K g y ≠ 0)
+    (hgf : ∀ p ∈ BundleTest.waveFrontSet K T, ∀ x, g.comp f x = p.proj →
+      p.snd ∘L mfderiv I K (g.comp f) x ≠ 0)
+    (hf : ∀ p ∈ BundleTest.waveFrontSet J (T.bundlePullback g hg), ∀ x, f x = p.proj →
+      p.snd ∘L mfderiv I J f x ≠ 0) :
+    T.bundlePullback (g.comp f) hgf =
+      mapCLM (V := (ContinuousMap.ofClass f) *ᵖ ((ContinuousMap.ofClass g) *ᵖ W))
+        (W := (ContinuousMap.ofClass (g.comp f)) *ᵖ W) (Pullback.contMDiff_compEquiv g f)
+        ((T.bundlePullback g hg).bundlePullback f hf) := by
+  refine ((eq_bundlePullback_iff (g.comp f) hgf).2 fun ε hε ↦ ?_).symm
+  -- The contraction `⟨T, ε⟩` satisfies the hypotheses of the composition of scalar pullbacks.
+  have hg' : ∀ p ∈ BundleTest.waveFrontSet K (mapCLM hε T), ∀ y, g y = p.proj →
+      p.snd ∘L mfderiv J K g y ≠ 0 := fun p hp ↦ hg p (waveFrontSet_mapCLM_subset hε T hp)
+  have hf₀ : ∀ p ∈ BundleTest.waveFrontSet J
+      (mapCLM (V := (ContinuousMap.ofClass g) *ᵖ W) (W := Trivial Y ℝ)
+        (Pullback.contMDiff_dual_comp g hε) (T.bundlePullback g hg)), ∀ x, f x = p.proj →
+      p.snd ∘L mfderiv I J f x ≠ 0 := fun p hp ↦ hf p (waveFrontSet_mapCLM_subset _ _ hp)
+  have hf' : ∀ p ∈ BundleTest.waveFrontSet J ((mapCLM hε T).pullback g hg'), ∀ x, f x = p.proj →
+      p.snd ∘L mfderiv I J f x ≠ 0 := by
+    rwa [← mapCLM_bundlePullback g hg hε]
+  -- `(g ∘ f)^* ⟨T, ε⟩ = f^* (g^* ⟨T, ε⟩) = f^* ⟨g^* T, g^* ε⟩ = ⟨f^* (g^* T), f^* (g^* ε)⟩`.
+  rw [pullback_comp g f hg' _ hf',
+    ← pullback_congr (f := f) (mapCLM_bundlePullback g hg hε) hf₀ hf',
+    ← mapCLM_bundlePullback f hf (Pullback.contMDiff_dual_comp g hε)]
+  -- Contracting with `(g ∘ f)^* ε` after the identity of the fibres is contracting with
+  -- `f^* (g^* ε)`.
+  refine (mapCLM_comp _ _ _).trans (mapCLM_congr _ _ (fun x ↦ ?_) _)
+  ext v
+  -- As in `bundlePullback_id`: the fibres `(f*(g*W)) x` and `((g ∘ f)*W) x` are equal by
+  -- definition, so `Pullback.compEquiv_apply` closes the goal up to definitional unfolding.
+  exact congrArg (ε (g (f x))) (Pullback.compEquiv_apply g f x v :)
+
+end Functoriality
 
 end BundleDistribution
 

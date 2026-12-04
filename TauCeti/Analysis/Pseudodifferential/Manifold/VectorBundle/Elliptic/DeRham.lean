@@ -37,7 +37,7 @@ elliptic complexes, their Laplacians and their Hodge decomposition is developed
   sequence. So the complexified de Rham complex is an elliptic complex of classical
   pseudodifferential operators of order `1`. This is the exactness of the real symbol sequence
   `ξ ∧ ·` (`TauCeti.exact_sectionPrincipalSymbol_mextDerivSection`), transported by
-  `TauCeti.exact_sectionClassicalPrincipalSymbol_iff_of_complexification_intertwining`.
+  `TauCeti.exact_sectionClassicalPrincipalSymbol_complexifyLinearMap_iff`.
 * A single exterior derivative is not elliptic in general: `d_ℂ` on functions is elliptic at a
   point exactly when `n ≤ 1`
   (`TauCeti.isSectionClassicalEllipticAt_complexifyLinearMap_mextDerivSection_zero_iff`).
@@ -79,8 +79,8 @@ variable (M k) in
 theorem complexifyLinearMap_mextDerivSection_mem_sectionClassicalPseudodifferentialOperators :
     complexifyLinearMap (mextDerivSection I₀ M k) ∈
       sectionClassicalPseudodifferentialOperators 1 := by
-  simpa using mem_sectionClassicalPseudodifferentialOperators_of_mem_differentialOperators
-    (complexifyLinearMap_mextDerivSection_mem_differentialOperators_one M k)
+  simpa using complexifyLinearMap_mem_sectionClassicalPseudodifferentialOperators
+    (mextDerivSection_mem_differentialOperators_one I₀ M k)
 
 omit [T2Space M] in
 variable (M k) in
@@ -114,11 +114,13 @@ theorem sectionClassicalPrincipalSymbol_complexifyLinearMap_mextDerivSection_tmu
         (z ⊗ₜ[ℝ] α) =
       (Complex.I * z) ⊗ₜ[ℝ] sectionPrincipalSymbol I₀ BoundarylessManifold.isInteriorPoint
         ⟨mextDerivSection I₀ M k, mextDerivSection_mem_differentialOperators_one I₀ M k⟩ ξ α := by
-  rw [sectionClassicalPrincipalSymbol_eq_I_smul_baseChange_of_intertwining
-    (complexifyLinearMap_mextDerivSection_mem_differentialOperators_one M k)
-    (D := ⟨mextDerivSection I₀ M k, mextDerivSection_mem_differentialOperators_one I₀ M k⟩)
-    (complexifyLinearMap_oneTmulLinearMap _) x ξ]
-  simp [TensorProduct.smul_tmul']
+  rcases eq_or_ne ξ 0 with rfl | hξ
+  · simp [sectionClassicalPrincipalSymbol_zero_covector,
+      sectionPrincipalSymbol_zero_covector _ one_ne_zero]
+  have hsymb := sectionClassicalPrincipalSymbol_complexifyLinearMap
+    (mextDerivSection_mem_differentialOperators_one I₀ M k) x hξ
+  rw [Nat.cast_one] at hsymb
+  simp [hsymb, TensorProduct.smul_tmul']
 
 /-- **The symbol sequence of the complexified de Rham complex is exact.** At a nonzero covector
 `ξ ∈ T_x*M`, the principal symbols `σ₁(d_ℂ)(x, ξ) = i ξ ∧ ·` of the complexified exterior
@@ -130,14 +132,10 @@ theorem exact_sectionClassicalPrincipalSymbol_complexifyLinearMap_mextDerivSecti
     Function.Exact
       (sectionClassicalPrincipalSymbol 1 (complexifyLinearMap (mextDerivSection I₀ M k)) x ξ)
       (sectionClassicalPrincipalSymbol 1 (complexifyLinearMap (mextDerivSection I₀ M (k + 1))) x
-        ξ) :=
-  (exact_sectionClassicalPrincipalSymbol_iff_of_complexification_intertwining
-    (complexifyLinearMap_mextDerivSection_mem_differentialOperators_one M k)
-    (complexifyLinearMap_mextDerivSection_mem_differentialOperators_one M (k + 1))
-    (D := ⟨mextDerivSection I₀ M k, mextDerivSection_mem_differentialOperators_one I₀ M k⟩)
-    (D' := ⟨mextDerivSection I₀ M (k + 1),
-      mextDerivSection_mem_differentialOperators_one I₀ M (k + 1)⟩)
-    (complexifyLinearMap_oneTmulLinearMap _) (complexifyLinearMap_oneTmulLinearMap _) x ξ).2
+        ξ) := by
+  simpa using (exact_sectionClassicalPrincipalSymbol_complexifyLinearMap_iff
+    (mextDerivSection_mem_differentialOperators_one I₀ M k)
+    (mextDerivSection_mem_differentialOperators_one I₀ M (k + 1)) x hξ).2
     (exact_sectionPrincipalSymbol_mextDerivSection BoundarylessManifold.isInteriorPoint hξ)
 
 /-- **`d_ℂ` on functions is elliptic exactly in dimension at most one.** The complexified exterior
@@ -146,11 +144,10 @@ derivative `Γ(ℂ ⊗ Λ⁰ T*M) → Γ(ℂ ⊗ Λ¹ T*M)` is elliptic of order
 covectors, while on a curve its symbol at `ξ` is multiplication by `i ξ`. -/
 theorem isSectionClassicalEllipticAt_complexifyLinearMap_mextDerivSection_zero_iff (x : M) :
     IsSectionClassicalEllipticAt 1 (complexifyLinearMap (mextDerivSection I₀ M 0)) x ↔ n ≤ 1 := by
-  rw [isSectionClassicalEllipticAt_iff_of_complexification_intertwining
-      (complexifyLinearMap_mextDerivSection_mem_differentialOperators_one M 0)
-      (D := ⟨mextDerivSection I₀ M 0, mextDerivSection_mem_differentialOperators_one I₀ M 0⟩)
-      (complexifyLinearMap_oneTmulLinearMap _) x,
-    isSectionEllipticAt_mextDerivSection_zero_iff BoundarylessManifold.isInteriorPoint,
+  have h := isSectionClassicalEllipticAt_complexifyLinearMap_iff
+    (mextDerivSection_mem_differentialOperators_one I₀ M 0) x
+  rw [Nat.cast_one] at h
+  rw [h, isSectionEllipticAt_mextDerivSection_zero_iff BoundarylessManifold.isInteriorPoint,
     finrank_euclideanSpace_fin]
 
 end TauCeti
