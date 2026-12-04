@@ -21,9 +21,13 @@ of L follows from the Killing property.
 
 ## References
 
-* F. K. Popov and L. Rastelli, VOA formalization,
-  VOA/Examples/HeisenbergConformal.lean, Y_omega_eq_sugawara,
-  faedf8eb9e3fe275d3ac09e645aac694e496e965.
+* E. Frenkel, D. Ben-Zvi, *Vertex Algebras and Algebraic Curves*, 2nd ed., §2.5.10.
+* V. G. Kac, *Vertex Algebras for Beginners*, 2nd ed., §2.3 and §5.7.
+* E. Frenkel, *Langlands Correspondence for Loop Groups*, §3.1.
+* F. K. Popov and L. Rastelli, [Lean_VOA](https://github.com/Fedor-Popov/Lean_VOA),
+  VOA/Examples/HeisenbergConformal.lean, Y_omega_eq_sugawara and
+  Lvir_eq_mode_Y_omega,
+  revision faedf8eb9e3fe275d3ac09e645aac694e496e965.
 -/
 
 public section

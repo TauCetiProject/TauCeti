@@ -25,9 +25,12 @@ normalOrderedMode Φ hΦ hΦs a n x y.
 
 ## References
 
-* F. K. Popov and L. Rastelli, VOA formalization,
+* E. Frenkel, D. Ben-Zvi, *Vertex Algebras and Algebraic Curves*, 2nd ed., §2.5.10.
+* V. G. Kac, *Vertex Algebras for Beginners*, 2nd ed., §2.3 and §5.7.
+* E. Frenkel, *Langlands Correspondence for Loop Groups*, §3.1.
+* F. K. Popov and L. Rastelli, [Lean_VOA](https://github.com/Fedor-Popov/Lean_VOA),
   VOA/Examples/HeisenbergConformal.lean, Y_omega_eq_sugawara,
-  faedf8eb9e3fe275d3ac09e645aac694e496e965.
+  revision faedf8eb9e3fe275d3ac09e645aac694e496e965.
 -/
 
 public section
