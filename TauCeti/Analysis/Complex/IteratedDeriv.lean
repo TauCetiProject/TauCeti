@@ -39,9 +39,11 @@ holomorphic on `U` are the restrictions of scalars of its complex iterated deriv
 open subset `U ⊆ ℂ` that agrees with `(g · : ℂ)` on a real subset restricts to a `C^n` real
 function `g` whose real iterated derivatives coerce to its complex iterated derivatives
 (`DifferentiableOn.contDiffOn_ofReal`, `DifferentiableOn.iteratedDeriv_comp_ofReal`,
-`DifferentiableOn.iteratedDeriv_ofReal`). Weierstrass's theorem upgrades locally uniform
-convergence of holomorphic maps on `U` to locally uniform convergence of all iterated derivatives
-(`TendstoLocallyUniformlyOn.iteratedDeriv`), and hence of all real iterated derivatives
+`DifferentiableOn.iteratedDeriv_ofReal`). For any real function `g`, the iterated
+derivatives within a set of `t ↦ (g t : ℂ)` are the coercions of those of `g`
+(`TauCeti.iteratedDerivWithin_ofReal_comp`). Weierstrass's theorem upgrades locally
+uniform convergence of holomorphic maps on `U` to locally uniform convergence of all iterated
+derivatives (`TendstoLocallyUniformlyOn.iteratedDeriv`), and hence of all real iterated derivatives
 (`TendstoLocallyUniformlyOn.iteratedFDeriv`). It also records the resulting Weierstrass M-test
 formulas for differentiating holomorphic series (`Complex.hasDerivAt_tsum_of_summable_norm`,
 `Complex.hasSum_iteratedDeriv_of_summable_norm`).
@@ -244,6 +246,36 @@ theorem hasSum_iteratedDeriv_of_summable_norm {ι : Type*} {F : ι → ℂ → E
 end Complex
 
 namespace TauCeti
+
+/-! ### Real functions viewed as complex functions -/
+
+/-- For a real function `f`, the derivative within `s` of `t ↦ (f t : ℂ)` is the coercion of that
+of `f`. No hypothesis is needed: `f` is differentiable within `s` exactly when its coercion is,
+and where `s` lacks unique derivatives both derivatives are `0`. -/
+@[simp]
+theorem derivWithin_ofReal_comp (f : ℝ → ℝ) (s : Set ℝ) (x : ℝ) :
+    derivWithin (fun t ↦ (f t : ℂ)) s x = derivWithin f s x := by
+  by_cases hs : UniqueDiffWithinAt ℝ s x
+  · by_cases hf : DifferentiableWithinAt ℝ f s x
+    · exact hf.hasDerivWithinAt.ofReal_comp.derivWithin hs
+    · have hf' : ¬DifferentiableWithinAt ℝ (fun t ↦ (f t : ℂ)) s x := fun h ↦
+        hf (by simpa [Function.comp_def] using
+          Complex.reCLM.differentiableAt.comp_differentiableWithinAt x h)
+      rw [derivWithin_zero_of_not_differentiableWithinAt hf,
+        derivWithin_zero_of_not_differentiableWithinAt hf', Complex.ofReal_zero]
+  · rw [derivWithin_zero_of_not_uniqueDiffWithinAt hs,
+      derivWithin_zero_of_not_uniqueDiffWithinAt hs, Complex.ofReal_zero]
+
+/-- For a real function `f`, the iterated derivatives within `s` of `t ↦ (f t : ℂ)` are the
+coercions of those of `f`. -/
+@[simp]
+theorem iteratedDerivWithin_ofReal_comp (f : ℝ → ℝ) (s : Set ℝ) (n : ℕ) (x : ℝ) :
+    iteratedDerivWithin n (fun t ↦ (f t : ℂ)) s x = iteratedDerivWithin n f s x := by
+  induction n generalizing x with
+  | zero => simp
+  | succ n ih =>
+    rw [iteratedDerivWithin_succ, iteratedDerivWithin_succ, funext ih]
+    exact derivWithin_ofReal_comp _ s x
 
 /-! ### Holomorphic families depending on a real variable -/
 

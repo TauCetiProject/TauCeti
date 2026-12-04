@@ -174,9 +174,8 @@ theorem transportCost_smul_add_smul_lt [MeasurableEq Y] {c : X × Y → ℝ≥0�
     (hne : ν₀ ≠ ν₁) :
     transportCost c μ (a • ν₀ + b • ν₁) <
       a * transportCost c μ ν₀ + b * transportCost c μ ν₁ := by
-  have hπ : IsCoupling (a • π₀ + b • π₁) μ (a • ν₀ + b • ν₁) := by
-    have h := (h₀.toIsCoupling.smul a).add (h₁.toIsCoupling.smul b)
-    rwa [← add_smul, hab, one_smul] at h
+  have hπ : IsCoupling (a • π₀ + b • π₁) μ (a • ν₀ + b • ν₁) :=
+    h₀.toIsCoupling.smul_add_smul_right h₁.toIsCoupling hab
   have hcost : ∫⁻ z, c z ∂(a • π₀ + b • π₁) =
       a * transportCost c μ ν₀ + b * transportCost c μ ν₁ := by
     rw [lintegral_add_measure, lintegral_smul_measure, lintegral_smul_measure, smul_eq_mul,

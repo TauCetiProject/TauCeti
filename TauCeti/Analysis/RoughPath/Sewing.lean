@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Order.Filter.AtTopBot.Defs
+public import TauCeti.Topology.Instances.Real.DyadicGrid
 import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.Analysis.SpecificLimits.Basic
@@ -36,6 +37,9 @@ additive.
 
 * `TauCeti.dyadicSum`: the Riemann sum of `Ξ` over the dyadic partition of `[s, t]` into `2 ^ n`
   pieces; `TauCeti.dyadicSum_succ` splits it at the midpoint.
+* `TauCeti.dyadicNode`: the nodes `s + k (t - s) / 2 ^ n` of that partition, with
+  `TauCeti.dyadicNode_succ` (consecutive nodes are `(t - s) / 2 ^ n` apart) and
+  `TauCeti.dyadicNode_mem_Icc` (for `k ≤ 2 ^ n` they lie in `[s, t]`).
 * `TauCeti.sewing`: the limit of the dyadic sums.
 * `TauCeti.HasPartitionLimit`: Riemann sums along partitions converge as the mesh tends to zero;
   for `s ≤ t`, `TauCeti.HasPartitionLimit.tendsto_dyadicSum` and
@@ -95,6 +99,12 @@ theorem dyadicSum_succ (Ξ : ℝ → ℝ → E) (s t : ℝ) (n : ℕ) :
       dyadicSum Ξ s ((s + t) / 2) n + dyadicSum Ξ ((s + t) / 2) t n := by
   rw [dyadicSum, pow_succ, mul_two, sum_range_add]
   congr 1 <;> refine sum_congr rfl fun k _ ↦ ?_ <;> congr 1 <;> push_cast <;> field_simp <;> ring
+
+/-- `dyadicSum Ξ s t n` is the sum of `Ξ` over consecutive dyadic nodes of `[s, t]`. -/
+theorem dyadicSum_eq_sum_dyadicNode (Ξ : ℝ → ℝ → E) (s t : ℝ) (n : ℕ) :
+    dyadicSum Ξ s t n =
+      ∑ k ∈ range (2 ^ n), Ξ (dyadicNode s t n k) (dyadicNode s t n (k + 1)) := by
+  simp only [dyadicSum_def, dyadicNode_def, Nat.cast_add, Nat.cast_one]
 
 /-- The sewing map: the limit of the dyadic Riemann sums of `Ξ` over `[s, t]`. It is a junk value
 when the dyadic sums do not converge. -/
@@ -246,48 +256,27 @@ private theorem IsPart.append {l₁ l₂ : List ℝ} {s u t : ℝ} (h₁ : IsPar
 
 /-- The dyadic partition of `[s, t]` into `2 ^ n` pieces. -/
 private def dyadicPart (s t : ℝ) (n : ℕ) : List ℝ :=
-  List.ofFn fun k : Fin (2 ^ n + 1) ↦ s + k * (t - s) / 2 ^ n
+  List.ofFn fun k : Fin (2 ^ n + 1) ↦ dyadicNode s t n k
 
 private theorem monotone_dyadic {s t : ℝ} (hst : s ≤ t) (n : ℕ) :
-    Monotone fun k : Fin (2 ^ n + 1) ↦ s + k * (t - s) / 2 ^ n := fun i j hij ↦ by
-  have : (i : ℝ) ≤ j := by exact_mod_cast hij
-  have : 0 ≤ t - s := by linarith
-  dsimp only
-  gcongr
-
-private theorem dyadic_last (s t : ℝ) (n : ℕ) :
-    s + ((Fin.last (2 ^ n) : ℕ) : ℝ) * (t - s) / 2 ^ n = t := by
-  rw [Fin.val_last]
-  push_cast
-  field_simp
-  ring
-
-private theorem dyadic_zero (s t : ℝ) (n : ℕ) :
-    s + (((0 : Fin (2 ^ n + 1)) : ℕ) : ℝ) * (t - s) / 2 ^ n = s := by
-  simp
-
-/-- Consecutive dyadic points of `[s, t]` at level `n` are `(t - s) / 2 ^ n` apart. -/
-private theorem dyadic_gap (s t : ℝ) (n k : ℕ) :
-    (s + ((k + 1 : ℕ) : ℝ) * (t - s) / 2 ^ n) - (s + (k : ℝ) * (t - s) / 2 ^ n) =
-      (t - s) / 2 ^ n := by
-  push_cast
-  ring
+    Monotone fun k : Fin (2 ^ n + 1) ↦ dyadicNode s t n k :=
+  (monotone_dyadicNode hst n).comp Fin.val_strictMono.monotone
 
 private theorem isPart_dyadicPart {s t : ℝ} (hst : s ≤ t) (n : ℕ) :
     IsPart (dyadicPart s t n) s t := by
-  simpa only [dyadicPart, dyadic_zero, dyadic_last] using isPart_ofFn (monotone_dyadic hst n)
+  simpa only [dyadicPart, Fin.val_zero, Fin.val_last, dyadicNode_zero, dyadicNode_two_pow] using
+    isPart_ofFn (monotone_dyadic hst n)
 
 private theorem rsum_dyadicPart {F : Type*} [AddCommMonoid F] (Ξ : ℝ → ℝ → F) (s t : ℝ)
     (n : ℕ) : rsum Ξ (dyadicPart s t n) = dyadicSum Ξ s t n := by
-  rw [dyadicPart, rsum_ofFn, dyadicSum,
-    ← Fin.sum_univ_eq_sum_range (fun k ↦ Ξ (s + k * (t - s) / 2 ^ n)
-      (s + (k + 1) * (t - s) / 2 ^ n))]
+  rw [dyadicPart, rsum_ofFn, dyadicSum_eq_sum_dyadicNode,
+    ← Fin.sum_univ_eq_sum_range (fun k ↦ Ξ (dyadicNode s t n k) (dyadicNode s t n (k + 1)))]
   simp
 
 private theorem isChain_dyadicPart (s t : ℝ) (n : ℕ) :
     (dyadicPart s t n).IsChain fun x y ↦ y - x ≤ (t - s) / 2 ^ n := by
   refine List.isChain_ofFn.2 fun i hi ↦ ?_
-  simpa only [Fin.val_mk] using (dyadic_gap s t n i).le
+  simp only [dyadicNode_succ, add_sub_cancel_left, le_refl]
 
 /-! ### Young's point-removal bound -/
 
@@ -755,8 +744,8 @@ theorem HasPartitionLimit.tendsto_dyadicSum {s t : ℝ} {I : E} (hst : s ≤ t)
   obtain ⟨δ, hδ, hI⟩ := h ε hε
   filter_upwards [(tendsto_div_two_pow (t - s)).eventually (gt_mem_nhds hδ)] with n hn
   rw [dist_eq_norm, ← rsum_dyadicPart, dyadicPart, rsum_ofFn]
-  refine hI _ _ (monotone_dyadic hst n) (dyadic_zero s t n) (dyadic_last s t n) fun i ↦ ?_
-  rw [Fin.val_succ, Fin.val_castSucc, dyadic_gap]
+  refine hI _ _ (monotone_dyadic hst n) (by simp) (by simp) fun i ↦ ?_
+  rw [Fin.val_succ, Fin.val_castSucc, dyadicNode_succ, add_sub_cancel_left]
   exact hn
 
 /-- For `s ≤ t`, a partition limit of `Ξ` over `[s, t]` is `sewing Ξ s t`. -/

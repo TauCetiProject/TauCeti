@@ -316,6 +316,14 @@ theorem posPow_oneAddLaplacian_single {hA : IsSelfAdjoint (oneAddLaplacian F T)}
 
 /-! ### The circle of length `2π` -/
 
+omit [FiniteDimensional ℂ F] in
+/-- On the circle of length `2π`, `L = 1 - ∂²` multiplies the Fourier monomial `x e^{ikx}` by
+`1 + k²`. -/
+theorem oneAddLaplacian_two_pi_single (k : ℤ) (x : F) :
+    oneAddLaplacian F (2 * π) ⟨single k x, single_mem_domain_oneAddLaplacian k x⟩ =
+      ((1 + (k : ℝ) ^ 2 : ℝ) : ℂ) • single k x := by
+  rw [oneAddLaplacian_single, mul_div_cancel_left₀ _ two_pi_pos.ne']
+
 variable {hA : IsSelfAdjoint (oneAddLaplacian F (2 * π))}
   {h : (oneAddLaplacian F (2 * π)).HasCompactResolvent}
 

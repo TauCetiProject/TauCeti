@@ -303,6 +303,11 @@ theorem mem_range_inr {z : K ⋊⁅ψ⁆ L} : z ∈ (inr ψ).range ↔ z.left = 
   rw [LieHom.mem_range]
   exact ⟨fun ⟨y, hy⟩ => hy ▸ rfl, fun hz => ⟨z.right, by ext <;> simp [hz]⟩⟩
 
+/-- An element of the semidirect sum lies in the kernel of the projection to `L` exactly when its
+`L`-component vanishes. -/
+theorem mem_ker_projr {x : K ⋊⁅ψ⁆ L} : x ∈ (projr ψ).ker ↔ x.right = 0 := by
+  rw [LieHom.mem_ker, projr_mk]
+
 /-- An external semidirect sum carries the internal data that recognises it: the kernel of the
 projection onto the right factor is an ideal, the range of the inclusion of the right factor is a
 Lie subalgebra, and their underlying submodules are complementary. -/

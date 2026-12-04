@@ -63,7 +63,7 @@ variable (R : Type w) [CommRing R] (G : Type w) [AddCommGroup G] [LinearOrder G]
 `Tᵃ` to `0` for `a ≠ 0`. -/
 noncomputable def evalZero (B : CommAlgCat.{w} R) :
     CommAlgCat.of R (AddMonoidAlgebra R (AddSubmonoid.nonneg G)) ⟶ B :=
-  CommAlgCat.ofHom (AddMonoidAlgebra.evalZeroAlgHom R G B)
+  CommAlgCat.ofHom (AddMonoidAlgebra.evalZeroNonneg (M := G) R B)
 
 open scoped Classical in
 /-- Evaluation of `evalZero` on a monomial `single a r`. -/
@@ -71,14 +71,14 @@ open scoped Classical in
 theorem evalZero_single (B : CommAlgCat.{w} R) (a : AddSubmonoid.nonneg G) (r : R) :
     (evalZero R G B).hom (single a r) = if a = 0 then algebraMap R B r else 0 := by
   rw [evalZero, CommAlgCat.hom_ofHom]
-  convert evalZeroAlgHom_single R G B a r
+  convert evalZeroNonneg_single (M := G) (R := R) (B := B) a r
 
 /-- Evaluation at `T = 0` into `B`, followed by an `R`-algebra morphism `g : B ⟶ B'`, is
 evaluation at `T = 0` into `B'`. -/
 @[simp]
 theorem evalZero_comp {B B' : CommAlgCat.{w} R} (g : B ⟶ B') :
     evalZero R G B ≫ g = evalZero R G B' :=
-  CommAlgCat.hom_ext <| comp_evalZeroAlgHom R G g.hom
+  CommAlgCat.hom_ext <| comp_evalZeroNonneg (M := G) g.hom
 
 /-- Twisting `R[G₊]` by any character of `G₊` and then evaluating at `T = 0` equals evaluating at
 `T = 0`. -/
@@ -86,7 +86,7 @@ theorem evalZero_comp {B B' : CommAlgCat.{w} R} (g : B ⟶ B') :
 theorem charTwistAlgHom_comp_evalZero (χ : Multiplicative (AddSubmonoid.nonneg G) →* R)
     (B : CommAlgCat.{w} R) :
     CommAlgCat.ofHom (AddMonoidAlgebra.charTwistAlgHom χ) ≫ evalZero R G B = evalZero R G B :=
-  CommAlgCat.hom_ext <| evalZeroAlgHom_comp_charTwistAlgHom R G B χ
+  CommAlgCat.hom_ext <| evalZeroNonneg_comp_charTwistAlgHom (M := G) (R := R) (B := B) χ
 
 variable {G}
 
