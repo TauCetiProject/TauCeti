@@ -719,8 +719,10 @@ theorem mpullback_gaugeMap_const_eq_self_of_mem_center (hA : IsConnectionForm A)
   rw [(mpullback_leftMaurerCartanForm_eq_zero_iff (u := fun _ ↦ c) contMDiff_const).2
       (IsLocallyConstant.const c),
     Lie.adjointContinuousLinearMap_eq_id_of_mem_center (Subgroup.inv_mem _ hc)] at h
-  rw [ZeroMemClass.coe_zero, Pi.zero_apply, zero_apply, sub_zero] at h
-  exact h
+  -- `Ad(c⁻¹)` is the identity of `GroupLieAlgebra IG G`, whose elements are those of the fibre
+  -- `EG` only by definition, so `id_apply` is stated there.
+  simpa only [ZeroMemClass.coe_zero, Pi.zero_apply, zero_apply, sub_zero] using
+    h.trans (ContinuousLinearMap.id_apply (A.val x ![v] : GroupLieAlgebra IG G))
 
 /-- **The gauge functions fixing a connection, for a commutative group**: `Φ_u^* A = A` exactly
 when `u` is locally constant, since `Φ_u^* A = A + u^* θ`. -/

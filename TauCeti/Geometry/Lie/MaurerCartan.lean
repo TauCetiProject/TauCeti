@@ -172,7 +172,7 @@ theorem mpullback_leftMaurerCartanForm_eq_zero_iff {u : M → G} (hu : ContMDiff
     have hx : mfderiv IM I u x = 0 := by
       have hux : u =ᶠ[𝓝 x] fun _ ↦ u x := h.eventually_eq x
       rw [hux.mfderiv_eq, mfderiv_const, ContinuousLinearMap.comp_zero]
-    rw [SmoothForm.mpullback_apply_one, hx, zero_apply, ZeroMemClass.coe_zero, Pi.zero_apply,
-      zero_apply, leftMaurerCartanForm_apply_eq_zero_iff]
+    simp only [SmoothForm.mpullback_apply_one, hx, zero_apply, ZeroMemClass.coe_zero, Pi.zero_apply,
+      leftMaurerCartanForm_apply_eq_zero_iff]
 
 end TauCeti
