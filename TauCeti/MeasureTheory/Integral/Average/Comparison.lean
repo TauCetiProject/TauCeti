@@ -18,8 +18,6 @@ If `0 ≤ f ≤ k (g₁ + g₂)` almost everywhere on `s`, with `g₁` and `g₂
 `⨍_s f ≤ k (⨍_s g₁ + ⨍_s g₂)` (`TauCeti.setAverage_le_mul_add_of_ae_le`). No integrability of
 `f` is needed: the bound on `f` makes it integrable when `μ s < ∞`, and every average is `0`
 otherwise. This passes pointwise estimates to averages.
-In particular `⨍_s ‖g‖² ≤ 2 (⨍_s ‖f‖² + ⨍_s ‖f - g‖²)` for `f` and `g` in `L²` on `s`
-(`TauCeti.setAverage_norm_sq_le_two_mul_add`).
 
 A bound `b` on the average of `‖h‖ ^ k`, `k ≥ 0`, over a set of finite measure bounds the integral
 of `‖h‖ₑ ^ k` there by `μ s · b`
@@ -33,7 +31,9 @@ An integral bound `∫_s f ≤ a ∫_t g` between sets with `μ t = k μ s`, `k 
 `⨍_s f ≤ a k ⨍_t g` (`TauCeti.setAverage_le_mul_mul_setAverage_of_setIntegral_le`).
 
 Splitting `f₂ = f - f₁` on `S` bounds `⨍_s ‖1_S f₂‖²` by `2 (⨍_s ‖1_S f‖² + G)` when
-`⨍_s ‖1_S f₁‖² ≤ G` (`TauCeti.setAverage_norm_indicator_sq_le_two_mul_add`).
+`⨍_s ‖1_S f₁‖² ≤ G` (`TauCeti.setAverage_norm_indicator_sq_le_two_mul_add`). In particular
+`⨍_s ‖g‖² ≤ 2 (⨍_s ‖f‖² + ⨍_s ‖f - g‖²)` for `f` and `g` in `L²` on `s`
+(`TauCeti.setAverage_norm_sq_le_two_mul_add`).
 
 Hölder's inequality with a weight `0 ≤ θ ≤ M m`, `M ≥ 1`, `m > 0`, and a reverse Hölder
 (Meyers-type) bound `⨍_s ‖g‖^{2+ε} ≤ C (⨍_t ‖g‖²)^{(2+ε)/2}` bounds `⨍_s θ² ‖g‖²` by a power of
@@ -62,18 +62,6 @@ theorem setAverage_le_mul_add_of_ae_le {X : Type*} [MeasurableSpace X] {μ : Mea
       ≤ (μ.real s)⁻¹ * (k * ((∫ x in s, g₁ x ∂μ) + ∫ x in s, g₂ x ∂μ)) :=
         mul_le_mul_of_nonneg_left hI (inv_nonneg.2 measureReal_nonneg)
     _ = _ := by ring
-
-/-- The average of `‖g‖²` over `s` is at most `2 (⨍_s ‖f‖² + ⨍_s ‖f - g‖²)`, for `f` and `g` in
-`L²` on `s`, by the pointwise bound `‖g‖² ≤ 2 (‖f‖² + ‖f - g‖²)`. -/
-theorem setAverage_norm_sq_le_two_mul_add {X E : Type*} [MeasurableSpace X] [NormedAddCommGroup E]
-    {μ : Measure X} {s : Set X} {f g : X → E} (hf : MemLp f 2 (μ.restrict s))
-    (hg : MemLp g 2 (μ.restrict s)) :
-    ⨍ x in s, ‖g x‖ ^ 2 ∂μ ≤
-      2 * ((⨍ x in s, ‖f x‖ ^ 2 ∂μ) + ⨍ x in s, ‖f x - g x‖ ^ 2 ∂μ) :=
-  setAverage_le_mul_add_of_ae_le (hf.integrable_norm_pow two_ne_zero)
-    ((hf.sub hg).integrable_norm_pow two_ne_zero) (ae_of_all _ fun _ => by positivity)
-    (ae_of_all _ fun x =>
-      (pow_le_pow_left₀ (norm_nonneg _) (norm_le_norm_add_norm_sub (f x) (g x)) 2).trans add_sq_le)
 
 /-- A bound `⨍_s ‖h‖ᵏ ≤ b` on the mean of `‖h‖ ^ k`, for `k ≥ 0` and `‖h‖ ^ k` integrable on a
 set `s` of finite measure, bounds the integral of `‖h‖ₑ ^ k` over `s` by `μ s · b`. -/
@@ -132,6 +120,18 @@ theorem setAverage_norm_indicator_sq_le_two_mul_add {X F : Type*} [MeasurableSpa
   · simp only [Set.indicator_of_mem hxS, hx hxS]
     exact (pow_le_pow_left₀ (norm_nonneg _) (norm_sub_le _ _) 2).trans add_sq_le
   · simp [hxS]
+
+/-- The average of `‖g‖²` over `s` is at most `2 (⨍_s ‖f‖² + ⨍_s ‖f - g‖²)`, for `f` and `g` in
+`L²` on `s`: the case `S = univ` of `TauCeti.setAverage_norm_indicator_sq_le_two_mul_add`. -/
+theorem setAverage_norm_sq_le_two_mul_add {X E : Type*} [MeasurableSpace X] [NormedAddCommGroup E]
+    {μ : Measure X} {s : Set X} {f g : X → E} (hf : MemLp f 2 (μ.restrict s))
+    (hg : MemLp g 2 (μ.restrict s)) :
+    ⨍ x in s, ‖g x‖ ^ 2 ∂μ ≤
+      2 * ((⨍ x in s, ‖f x‖ ^ 2 ∂μ) + ⨍ x in s, ‖f x - g x‖ ^ 2 ∂μ) := by
+  simpa using setAverage_norm_indicator_sq_le_two_mul_add (μ := μ.restrict s) (S := Set.univ)
+    (s := Set.univ) (f₁ := f - g) (G := ⨍ x in s, ‖f x - g x‖ ^ 2 ∂μ)
+    (ae_of_all _ fun x _ => (sub_sub_cancel (f x) (g x)).symm) (by simpa using hf)
+    (by simpa using hf.sub hg) (by simp)
 
 /-- The power of the weight bound left by Hölder's inequality in
 `TauCeti.setAverage_sq_mul_norm_sq_le_of_setAverage_rpow_le`: if `M ≥ 1`, `m > 0` and `s > 1`,
