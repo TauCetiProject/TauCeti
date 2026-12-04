@@ -415,22 +415,6 @@ theorem quotientKerDiffeomorph_symm_apply [N.Normal] (hN : IsClosed (N : Set G))
   let _ := quotientChartedSpaceOfIsClosed I hN
   rw [← quotientKerDiffeomorph_mk hN φ hφ hsurj hlie, Diffeomorph.symm_apply_apply]
 
-omit [I.Boundaryless] in
-/-- **A smooth homomorphism with surjective Lie map has surjective differential at every point.**
-The Lie map is the differential at the identity, read on left-invariant derivations. -/
-theorem _root_.ContMDiffMonoidMorphism.surjective_mfderiv_of_surjective_lieMap
-    (φ : ContMDiffMonoidMorphism I I' ∞ G G') (hφ : Surjective (lieMap φ)) (g : G) :
-    Surjective (mfderiv I I' φ g) :=
-  φ.surjective_mfderiv_of_surjective_groupLieAlgebraMap (fun Y ↦ by
-    obtain ⟨D, hD⟩ := hφ ((leftInvariantDerivationLieEquivGroupLieAlgebra
-      (ContMDiffMul.isInteriorPoint (I := I') (n := ∞) (by simp) (1 : G'))).symm Y)
-    refine ⟨leftInvariantDerivationLieEquivGroupLieAlgebra
-      (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : G)) D, ?_⟩
-    have h := leftInvariantDerivationLieEquivGroupLieAlgebra_lieMap φ D
-    rw [hD, LieEquiv.apply_symm_apply] at h
-    rw [MonoidHom.groupLieAlgebraMap_apply]
-    exact h.symm) g
-
 /-- **A smooth homomorphism with surjective Lie map is a submersion.** -/
 theorem _root_.ContMDiffMonoidMorphism.isSubmersion_of_surjective_lieMap
     (φ : ContMDiffMonoidMorphism I I' ∞ G G') (hφ : Surjective (lieMap φ)) :

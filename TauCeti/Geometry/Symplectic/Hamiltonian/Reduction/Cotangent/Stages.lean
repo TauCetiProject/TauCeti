@@ -200,10 +200,7 @@ theorem exists_diffeomorph_comp_quotientMk_subtypeLevel_eq_reductionMap
   · -- The fibres of the first-stage projection are the `N`-orbits. The cotangent lift of the
     -- action of `k ∈ N` on `G` is the cotangent-lifted action of `k` as an element of `G`.
     rw [eq_comm, hμ.quotientMk_eq_quotientMk_iff_subtypeLevel hN z' z]
-    refine exists_congr fun k ↦ ?_
-    rw [Subgroup.smul_def, smul_eq_mk, smul_eq_mk]
-    -- Both sides are now the same covector, as `k • x = ↑k • x` and `k⁻¹ • x = (↑k)⁻¹ • x`.
-    exact Iff.rfl
+    exact exists_congr fun k ↦ by rw [Subgroup.smul_def, subgroup_smul_def]
   · -- Dimensions: `dim T*G - 2 dim N = 2 dim G'`.
     exact finrank_quotientModelSpace_eq_finrank_prod
       (Subgroup.finrank_add_finrank_lieSubalgebraOfSubgroup_of_ker_eq hN φ hφ hsurj hlie) hn₁

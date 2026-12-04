@@ -27,13 +27,13 @@ below check reduction of `T*U(n)` in stages at zero, first by `SU(n)` and then b
   (`TauCeti.CotangentBundle.exists_diffeomorph_comp_quotientMk_subtypeLevel_eq_reductionMap`);
 * reducing the first stage by `U(1)` at zero gives a point
   (`subsingleton_and_nonempty_orbitRel_quotient_levelSubMulAction_quotient`, in the namespace
-  `TauCeti.CotangentBundle`), as does the direct reduction `T*U(n) //₀ U(n)`
-  (`TauCeti.CotangentBundle.subsingleton_orbitRel_quotient_levelSubMulAction_iff`).
+  `TauCeti.CotangentBundle`). The direct reduction `T*U(n) //₀ U(n)` is a point as well, by the
+  general result `TauCeti.CotangentBundle.subsingleton_orbitRel_quotient_levelSubMulAction_iff`,
+  which the examples below do not instantiate.
 
 For `n = 2` this is the reduction `T*U(2) ⟶ T*U(1) ⟶ point` of an `8`-dimensional cotangent
-bundle by `SU(2)` and then by `U(1)`, compared with the direct reduction by `U(2)`. The dimension
-`n₁ = dim T*U(n) - dim SU(n)` of the first-stage level is left as a parameter, as in the
-reduction-in-stages theorems.
+bundle by `SU(2)` and then by `U(1)`. The dimension `n₁ = dim T*U(n) - dim SU(n)` of the
+first-stage level is left as a parameter, as in the reduction-in-stages theorems.
 -/
 
 public section
