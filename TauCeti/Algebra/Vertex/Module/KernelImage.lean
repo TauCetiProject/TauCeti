@@ -127,6 +127,7 @@ theorem quotientKerToRange_comp_rangeToQuotientKer (f : Hom B C) :
   exact f.toLinearMap.quotKerEquivRange.apply_symm_apply y
 
 /-- Composing kernel descent with the quotient projection recovers image factorization. -/
+@[simp]
 theorem quotientKerToRange_comp_quotientProjection (f : Hom B C) :
     f.quotientKerToRange.comp (B.quotientProjection (LinearMap.ker f.toLinearMap)
       f.isStable_ker) = f.rangeRestrict := by
