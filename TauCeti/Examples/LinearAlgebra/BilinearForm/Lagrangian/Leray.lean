@@ -44,19 +44,6 @@ theorem eq_bot_of_lerayRadical_self_left_le {L L₂ : Submodule K W} (h : Disjoi
     (hle : lerayRadical L L L₂ ≤ L₂) : L = ⊥ :=
   h.eq_bot_of_le (lerayRadical_self_left L L₂ ▸ hle)
 
-/-- Every line of `K²` is Lagrangian for the standard symplectic form. -/
-theorem orthogonal_stdSymplecticBilinForm_span_singleton {v : Fin 1 ⊕ Fin 1 → K} (hv : v ≠ 0) :
-    (stdSymplecticBilinForm K 1).orthogonal (K ∙ v) = K ∙ v := by
-  have hle : K ∙ v ≤ (stdSymplecticBilinForm K 1).orthogonal (K ∙ v) := by
-    rw [span_singleton_le_iff_mem, BilinForm.mem_orthogonal_iff]
-    intro n hn
-    obtain ⟨c, rfl⟩ := mem_span_singleton.mp hn
-    rw [map_smul, LinearMap.smul_apply, (isAlt_stdSymplecticBilinForm K 1).self_eq_zero, smul_zero]
-  refine (eq_of_le_of_finrank_le hle ?_).symm
-  rw [BilinForm.finrank_orthogonal (stdSymplecticBilinForm_nondegenerate K 1),
-    finrank_span_singleton hv]
-  simp
-
 /-- The basis vectors `e₀` and `e₁` of `K² = Fin 1 ⊕ Fin 1 → K`, ordered so that the standard
 symplectic form sends `(e₀, e₁)` to `1`. -/
 abbrev e₀ (K : Type*) [Field K] : Fin 1 ⊕ Fin 1 → K := Pi.single (Sum.inr 0) 1
@@ -108,9 +95,9 @@ theorem mem_orthogonal_lerayRadical (x : Fin 1 ⊕ Fin 1 → K) :
 theorem lerayForm_smul_e₁ [Invertible (2 : K)] (y : K) :
     BilinForm.lerayForm (LinearMap.IsAlt.isRefl (isAlt_stdSymplecticBilinForm K 1))
         (stdSymplecticBilinForm_nondegenerate K 1)
-        (orthogonal_stdSymplecticBilinForm_span_singleton (by simp))
-        (orthogonal_stdSymplecticBilinForm_span_singleton (v := e₁ K) (by simp)).ge
-        (orthogonal_stdSymplecticBilinForm_span_singleton e₀_add_e₁_ne_zero)
+        (orthogonal_stdSymplecticBilinForm_span_singleton K (by simp))
+        (orthogonal_stdSymplecticBilinForm_span_singleton K (v := e₁ K) (by simp)).ge
+        (orthogonal_stdSymplecticBilinForm_span_singleton K e₀_add_e₁_ne_zero)
         ⟨Submodule.Quotient.mk ⟨y • e₁ K, mem_orthogonal_lerayRadical _⟩,
           LinearMap.mk_mem_symplecticNormalSubmodule (mem_span_singleton.mpr ⟨y, rfl⟩)⟩ =
       -(⅟2 * y ^ 2) := by

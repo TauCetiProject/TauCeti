@@ -108,8 +108,21 @@ theorem lerayRadical_le_inf_sup_inf :
 
 variable (L₀ L₂) in
 /-- The Leray radical of a triple whose first two submodules agree is that submodule. -/
+@[simp]
 theorem lerayRadical_self_left : lerayRadical L₀ L₀ L₂ = L₀ := by
-  rw [lerayRadical_def, inf_idem, sup_inf_self, inf_comm, sup_inf_self]
+  simp [lerayRadical_def]
+
+variable (L₀ L₁) in
+/-- The Leray radical of a triple whose last two submodules agree is that submodule. -/
+@[simp]
+theorem lerayRadical_self_right : lerayRadical L₀ L₁ L₁ = L₁ := by
+  rw [← lerayRadical_rotate, lerayRadical_self_left]
+
+variable (L₀ L₁) in
+/-- The Leray radical of a triple whose first and last submodules agree is that submodule. -/
+@[simp]
+theorem lerayRadical_self_left_right : lerayRadical L₀ L₁ L₀ = L₀ := by
+  rw [lerayRadical_rotate, lerayRadical_self_left]
 
 /-- The Leray radical of a pairwise transverse triple is zero. -/
 theorem lerayRadical_eq_bot (h₀₁ : Disjoint L₀ L₁) (h₁₂ : Disjoint L₁ L₂) (h₂₀ : Disjoint L₂ L₀) :
