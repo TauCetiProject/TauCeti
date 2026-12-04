@@ -27,9 +27,10 @@ When `I` lies in the Jacobson radical of `R`, this homomorphism is surjective. I
 matrix `g` congruent to the identity modulo `I` has a corner entry `a ≡ 1 mod I`, a unit since `I`
 lies in the Jacobson radical. The rest of the first row and column has entries in `I`, so it is
 cleared by relative elementary matrices of `E_∞(R, I)`, which leaves the block diagonal matrix of
-`(a)` and of the Schur complement of `a`, again congruent to the identity. Conjugation in `GL_∞(R)`
-fixes the classes of `K₁(R, I)` by the relative Whitehead lemma, so this block diagonal matrix has
-the class `[(a)]` times the class of the Schur complement, and induction on the size concludes.
+`(a)` and of the Schur complement of `a`, again congruent to the identity. Block sum is
+multiplication in `K₁(R, I)` (`TauCeti.idealAlgebraicK1.mk_blockSumGL`), so this block diagonal
+matrix has the class `[(a)]` times the class of the Schur complement, and induction on the size
+concludes.
 Over a commutative ring, the relative determinant then identifies `K₁(R, I)` with `U(R, I)`.
 
 ## Main definitions
@@ -71,136 +72,6 @@ theorem of_scalar_mem_congruenceSubgroup_iff {u : Rˣ} :
       u ∈ I.asIdeal.principalUnitGroup := by
   rw [of_mem_congruenceSubgroup_iff, Ideal.mem_principalUnitGroup, mem_asIdeal]
   simp [Fin.forall_fin_one]
-
-/-! ### Classes modulo `E_∞(R, I)` -/
-
-/-- Conjugation in `GL_∞(R)` fixes the class modulo `E_∞(R, I)` of an element of `GL_∞(R, I)`. -/
-private theorem mk'_mul_mul_inv {g : StableGeneralLinearGroup R} (hg : g ∈ congruenceSubgroup I)
-    (h : StableGeneralLinearGroup R) :
-    QuotientGroup.mk' (relativeElementarySubgroup I) (h * g * h⁻¹) =
-      QuotientGroup.mk' (relativeElementarySubgroup I) g := by
-  -- `(h g h⁻¹)⁻¹ g` is the inverse of the commutator of `g⁻¹ ∈ GL_∞(R, I)` and `h`.
-  have hc := inv_mem (commutatorElement_mem_relativeElementarySubgroup (inv_mem hg) h)
-  rw [QuotientGroup.mk'_apply, QuotientGroup.mk'_apply, QuotientGroup.eq]
-  simpa only [commutatorElement_def, _root_.mul_inv_rev, inv_inv, mul_assoc] using hc
-
-/-- Relabelling the indices does not change the class modulo `E_∞(R, I)` of an element of
-`GL_∞(R, I)`. -/
-private theorem mk'_of_reindexGL {m n : ℕ} (e : Fin m ≃ Fin n) {w : GL (Fin m) R}
-    (hw : of R m w ∈ congruenceSubgroup I) :
-    QuotientGroup.mk' (relativeElementarySubgroup I) (of R n (e.reindexGL R w)) =
-      QuotientGroup.mk' (relativeElementarySubgroup I) (of R m w) := by
-  obtain rfl : m = n := by simpa using Fintype.card_congr e
-  rw [← permutationGL_mul_mul_inv, map_mul (of R m), map_mul (of R m), map_inv (of R m),
-    mk'_mul_mul_inv hw]
-
-/-- Modulo `E_∞(R, I)`, the block sum `u ⊞ v` is the product of `u` and `v` when `v` lies in
-`GL_∞(R, I)`. -/
-private theorem mk'_of_blockSumGL {m n : ℕ} (u : GL (Fin m) R) {v : GL (Fin n) R}
-    (hv : of R n v ∈ congruenceSubgroup I) :
-    QuotientGroup.mk' (relativeElementarySubgroup I) (of R (m + n) (blockSumGL R (u, v))) =
-      QuotientGroup.mk' (relativeElementarySubgroup I) (of R m u) *
-        QuotientGroup.mk' (relativeElementarySubgroup I) (of R n v) := by
-  have hv' : of R (n + m) (stabilizeGL R (Nat.le_add_right n m) v) ∈ congruenceSubgroup I := by
-    rwa [of_stabilizeGL]
-  rw [← Prod.fst_mul_snd (u, v), map_mul, map_mul, map_mul, blockSumGL_one_right,
-    blockSumGL_one_left, of_stabilizeGL, mk'_of_reindexGL _ hv', of_stabilizeGL]
-
-/-! ### Row reduction modulo an ideal in the Jacobson radical -/
-
-/-- An invertible matrix indexed by `Fin 1 ⊕ Fin n` and congruent to the identity modulo an
-ideal in the Jacobson radical is the block matrix `fromBlocks (a) Y Z W` of a unit
-`a ≡ 1 mod I`. -/
-private theorem exists_coe_eq_fromBlocks (hI : I.asIdeal ≤ Ring.jacobson R) {n : ℕ}
-    {g : GL (Fin 1 ⊕ Fin n) R}
-    (hg : ∀ i j, (g : Matrix (Fin 1 ⊕ Fin n) (Fin 1 ⊕ Fin n) R) i j -
-      (1 : Matrix (Fin 1 ⊕ Fin n) (Fin 1 ⊕ Fin n) R) i j ∈ I) :
-    ∃ a ∈ I.asIdeal.principalUnitGroup, (g : Matrix (Fin 1 ⊕ Fin n) (Fin 1 ⊕ Fin n) R) =
-      fromBlocks (GeneralLinearGroup.scalar (Fin 1) a : Matrix (Fin 1) (Fin 1) R)
-        (g : Matrix (Fin 1 ⊕ Fin n) (Fin 1 ⊕ Fin n) R).toBlocks₁₂
-        (g : Matrix (Fin 1 ⊕ Fin n) (Fin 1 ⊕ Fin n) R).toBlocks₂₁
-        (g : Matrix (Fin 1 ⊕ Fin n) (Fin 1 ⊕ Fin n) R).toBlocks₂₂ := by
-  have ha : (g : Matrix (Fin 1 ⊕ Fin n) (Fin 1 ⊕ Fin n) R) (.inl 0) (.inl 0) - 1 ∈ I := by
-    simpa using hg (.inl 0) (.inl 0)
-  -- The corner entry is `1 + (a - 1)` with `a - 1` in the Jacobson radical, hence a unit.
-  have hunit := (Ring.isUnit_add_iff_of_mem_jacobson (a := 1) (hI (mem_asIdeal.2 ha))).2 isUnit_one
-  rw [add_sub_cancel] at hunit
-  refine ⟨hunit.unit, by simpa using ha, ?_⟩
-  conv_lhs => rw [← fromBlocks_toBlocks (g : Matrix (Fin 1 ⊕ Fin n) (Fin 1 ⊕ Fin n) R)]
-  congr 1
-  ext i j
-  simp [Subsingleton.elim i 0, Subsingleton.elim j 0, toBlocks₁₁]
-
-/-- **One step of row reduction.** An invertible matrix indexed by `Fin 1 ⊕ Fin n` and congruent
-to the identity modulo an ideal `I` in the Jacobson radical is, modulo `E_∞(R, I)`, the product of
-the `1 × 1` matrix `(a)` of its corner entry `a ≡ 1 mod I` and of the Schur complement of `a`, an
-invertible matrix of size `n` congruent to the identity. -/
-private theorem exists_mk'_ofEquiv_eq_mul (hI : I.asIdeal ≤ Ring.jacobson R) {n : ℕ}
-    {g : GL (Fin 1 ⊕ Fin n) R}
-    (hg : ∀ i j, (g : Matrix (Fin 1 ⊕ Fin n) (Fin 1 ⊕ Fin n) R) i j -
-      (1 : Matrix (Fin 1 ⊕ Fin n) (Fin 1 ⊕ Fin n) R) i j ∈ I) :
-    ∃ a ∈ I.asIdeal.principalUnitGroup, ∃ v : GL (Fin n) R, of R n v ∈ congruenceSubgroup I ∧
-      QuotientGroup.mk' (relativeElementarySubgroup I) (ofEquiv R finSumFinEquiv g) =
-        QuotientGroup.mk' (relativeElementarySubgroup I)
-            (of R 1 (GeneralLinearGroup.scalar (Fin 1) a)) *
-          QuotientGroup.mk' (relativeElementarySubgroup I) (of R n v) := by
-  obtain ⟨a, ha, hga⟩ := exists_coe_eq_fromBlocks hI hg
-  set G := (g : Matrix (Fin 1 ⊕ Fin n) (Fin 1 ⊕ Fin n) R)
-  set u := GeneralLinearGroup.scalar (Fin 1) a
-  have hY (i j) : G.toBlocks₁₂ i j ∈ I.asIdeal := by
-    simpa [G, toBlocks₁₂] using hg (.inl i) (.inr j)
-  have hZ (i j) : G.toBlocks₂₁ i j ∈ I.asIdeal := by
-    simpa [G, toBlocks₂₁] using hg (.inr i) (.inl j)
-  have hW (i j) : G.toBlocks₂₂ i j - (1 : Matrix (Fin n) (Fin n) R) i j ∈ I := by
-    simpa [G, toBlocks₂₂, Matrix.one_apply] using hg (.inr i) (.inr j)
-  -- The Schur complement `v = W - Z u⁻¹ Y` of the corner is invertible and congruent to `1`.
-  have hv := GeneralLinearGroup.isUnit_sub_mul_mul_of_coe_eq_fromBlocks hga
-  have hvI : of R n hv.unit ∈ congruenceSubgroup I := of_mem_congruenceSubgroup_iff.2 fun i j ↦ by
-    rw [IsUnit.unit_spec, Matrix.sub_apply, sub_right_comm]
-    exact sub_mem (hW i j)
-      (mem_asIdeal.1 (Matrix.mul_apply_mem_right (Matrix.mul_apply_mem_right hZ _) _ i j))
-  refine ⟨a, ha, hv.unit, hvI, ?_⟩
-  -- The off-diagonal blocks of Gaussian elimination have entries in `I`.
-  have hL := ofEquiv_lowerBlockGL_mem_relativeElementarySubgroup finSumFinEquiv fun i j ↦
-    mem_asIdeal.1 (Matrix.mul_apply_mem_right hZ (↑u⁻¹ : Matrix (Fin 1) (Fin 1) R) i j)
-  have hU := ofEquiv_upperBlockGL_mem_relativeElementarySubgroup finSumFinEquiv fun i j ↦
-    mem_asIdeal.1 (Matrix.mul_apply_mem_left hY (↑u⁻¹ : Matrix (Fin 1) (Fin 1) R) i j)
-  rw [← QuotientGroup.ker_mk' (relativeElementarySubgroup I), MonoidHom.mem_ker] at hL hU
-  rw [GeneralLinearGroup.eq_lowerBlockGL_mul_fromBlocksGL_mul_upperBlockGL hga hv.unit_spec,
-    map_mul (ofEquiv R _), map_mul (ofEquiv R _), map_mul, map_mul, hL, hU, one_mul, mul_one,
-    ofEquiv_apply]
-  -- `fromBlocksGL (u, v)` relabelled along `Fin 1 ⊕ Fin n ≃ Fin (1 + n)` is the block sum `u ⊞ v`.
-  have hblock :
-      finSumFinEquiv.reindexGL R (fromBlocksGL (u, hv.unit)) = blockSumGL R (u, hv.unit) :=
-    Units.ext (by simp [coe_blockSumGL, reindex_apply])
-  rw [hblock]
-  exact mk'_of_blockSumGL u hvI
-
-/-- **Row reduction modulo an ideal in the Jacobson radical.** Modulo `E_∞(R, I)`, every
-invertible matrix congruent to the identity modulo an ideal `I` in the Jacobson radical is the
-`1 × 1` matrix `(a)` of a unit `a ≡ 1 mod I`. -/
-private theorem exists_mk'_of_eq (hI : I.asIdeal ≤ Ring.jacobson R) :
-    ∀ (n : ℕ) (g : GL (Fin n) R), of R n g ∈ congruenceSubgroup I →
-      ∃ a ∈ I.asIdeal.principalUnitGroup,
-        QuotientGroup.mk' (relativeElementarySubgroup I) (of R n g) =
-          QuotientGroup.mk' (relativeElementarySubgroup I)
-            (of R 1 (GeneralLinearGroup.scalar (Fin 1) a))
-  | 0, g, _ => ⟨1, one_mem _, by simp [Subsingleton.elim g 1]⟩
-  | n + 1, g, hg => by
-    -- Relabel the indices with the corner first, along `Fin 1 ⊕ Fin n ≃ Fin (1 + n)`.
-    set g' := finSumFinEquiv.symm.reindexGL R ((finCongr (add_comm n 1)).reindexGL R g)
-    have hgg' : ofEquiv R finSumFinEquiv g' =
-        of R (1 + n) ((finCongr (add_comm n 1)).reindexGL R g) := by
-      simp [g', ofEquiv_apply]
-    have hg' : ofEquiv R finSumFinEquiv g' ∈ congruenceSubgroup I := by
-      rw [hgg', ← ofEquiv_apply]
-      exact (ofEquiv_mem_congruenceSubgroup_iff _).2 (of_mem_congruenceSubgroup_iff.1 hg)
-    obtain ⟨a, ha, v, hv, hav⟩ :=
-      exists_mk'_ofEquiv_eq_mul hI ((ofEquiv_mem_congruenceSubgroup_iff _).1 hg')
-    obtain ⟨b, hb, hvb⟩ := exists_mk'_of_eq hI n v hv
-    refine ⟨a * b, mul_mem ha hb, ?_⟩
-    rw [← mk'_of_reindexGL (finCongr (add_comm n 1)) hg, ← hgg', hav, hvb]
-    simp only [map_mul]
 
 end StableGeneralLinearGroup
 
@@ -247,6 +118,95 @@ theorem map_ofUnits {J : TwoSidedIdeal S} (f : R →+* S) (h : I ≤ J.comap f)
   ext i j
   simp [Subsingleton.elim i j]
 
+/-! ### Row reduction modulo an ideal in the Jacobson radical -/
+
+/-- An invertible matrix indexed by `Fin 1 ⊕ Fin n` and congruent to the identity modulo an
+ideal in the Jacobson radical is the block matrix `fromBlocks (a) Y Z W` of a unit
+`a ≡ 1 mod I`. -/
+private theorem exists_coe_eq_fromBlocks (hI : I.asIdeal ≤ Ring.jacobson R) {n : ℕ}
+    {g : GL (Fin 1 ⊕ Fin n) R}
+    (hg : ∀ i j, (g : Matrix (Fin 1 ⊕ Fin n) (Fin 1 ⊕ Fin n) R) i j -
+      (1 : Matrix (Fin 1 ⊕ Fin n) (Fin 1 ⊕ Fin n) R) i j ∈ I) :
+    ∃ a ∈ I.asIdeal.principalUnitGroup, (g : Matrix (Fin 1 ⊕ Fin n) (Fin 1 ⊕ Fin n) R) =
+      fromBlocks (GeneralLinearGroup.scalar (Fin 1) a : Matrix (Fin 1) (Fin 1) R)
+        (g : Matrix (Fin 1 ⊕ Fin n) (Fin 1 ⊕ Fin n) R).toBlocks₁₂
+        (g : Matrix (Fin 1 ⊕ Fin n) (Fin 1 ⊕ Fin n) R).toBlocks₂₁
+        (g : Matrix (Fin 1 ⊕ Fin n) (Fin 1 ⊕ Fin n) R).toBlocks₂₂ := by
+  have ha : (g : Matrix (Fin 1 ⊕ Fin n) (Fin 1 ⊕ Fin n) R) (.inl 0) (.inl 0) - 1 ∈ I := by
+    simpa using hg (.inl 0) (.inl 0)
+  -- The corner entry is `1 + (a - 1)` with `a - 1` in the Jacobson radical, hence a unit.
+  have hunit := (Ring.isUnit_add_iff_of_mem_jacobson (a := 1) (hI (mem_asIdeal.2 ha))).2 isUnit_one
+  rw [add_sub_cancel] at hunit
+  refine ⟨hunit.unit, by simpa using ha, ?_⟩
+  conv_lhs => rw [← fromBlocks_toBlocks (g : Matrix (Fin 1 ⊕ Fin n) (Fin 1 ⊕ Fin n) R)]
+  congr 1
+  ext i j
+  simp [Subsingleton.elim i 0, Subsingleton.elim j 0, toBlocks₁₁]
+
+/-- **One step of row reduction.** An invertible matrix indexed by `Fin 1 ⊕ Fin n` and congruent
+to the identity modulo an ideal `I` in the Jacobson radical has the class in `K₁(R, I)` of the
+`1 × 1` matrix `(a)` of its corner entry `a ≡ 1 mod I` times the class of the Schur complement of
+`a`, an invertible matrix of size `n` congruent to the identity. -/
+private theorem exists_mk_ofEquiv_eq_mul (hI : I.asIdeal ≤ Ring.jacobson R) {n : ℕ}
+    {g : GL (Fin 1 ⊕ Fin n) R} (hg : ofEquiv R finSumFinEquiv g ∈ congruenceSubgroup I) :
+    ∃ (a : I.asIdeal.principalUnitGroup) (v : GL (Fin n) R) (hv : of R n v ∈ congruenceSubgroup I),
+      mk I ⟨_, hg⟩ = ofUnits I a * mk I ⟨_, hv⟩ := by
+  have hg' := (ofEquiv_mem_congruenceSubgroup_iff _).1 hg
+  obtain ⟨a, ha, hga⟩ := exists_coe_eq_fromBlocks hI hg'
+  set G := (g : Matrix (Fin 1 ⊕ Fin n) (Fin 1 ⊕ Fin n) R)
+  have hY (i j) : G.toBlocks₁₂ i j ∈ I.asIdeal := by
+    simpa [G, toBlocks₁₂] using hg' (.inl i) (.inr j)
+  have hZ (i j) : G.toBlocks₂₁ i j ∈ I.asIdeal := by
+    simpa [G, toBlocks₂₁] using hg' (.inr i) (.inl j)
+  have hW (i j) : G.toBlocks₂₂ i j - (1 : Matrix (Fin n) (Fin n) R) i j ∈ I := by
+    simpa [G, toBlocks₂₂, Matrix.one_apply] using hg' (.inr i) (.inr j)
+  -- The Schur complement `v = W - Z u⁻¹ Y` of the corner is invertible and congruent to `1`.
+  have hv := GeneralLinearGroup.isUnit_sub_mul_mul_of_coe_eq_fromBlocks hga
+  have hvI : of R n hv.unit ∈ congruenceSubgroup I := of_mem_congruenceSubgroup_iff.2 fun i j ↦ by
+    rw [IsUnit.unit_spec, Matrix.sub_apply, sub_right_comm]
+    exact sub_mem (hW i j)
+      (mem_asIdeal.1 (Matrix.mul_apply_mem_right (Matrix.mul_apply_mem_right hZ _) _ i j))
+  refine ⟨⟨a, ha⟩, hv.unit, hvI, ?_⟩
+  -- Compare `g` with the block sum `(a) ⊞ v` modulo `E_∞(R, I)`.
+  rw [ofUnits_apply, ← mk_blockSumGL, mk_eq_mk_iff, ← QuotientGroup.eq]
+  dsimp only
+  set u := GeneralLinearGroup.scalar (Fin 1) a
+  -- The off-diagonal blocks of Gaussian elimination have entries in `I`.
+  have hL := ofEquiv_lowerBlockGL_mem_relativeElementarySubgroup finSumFinEquiv fun i j ↦
+    mem_asIdeal.1 (Matrix.mul_apply_mem_right hZ (↑u⁻¹ : Matrix (Fin 1) (Fin 1) R) i j)
+  have hU := ofEquiv_upperBlockGL_mem_relativeElementarySubgroup finSumFinEquiv fun i j ↦
+    mem_asIdeal.1 (Matrix.mul_apply_mem_left hY (↑u⁻¹ : Matrix (Fin 1) (Fin 1) R) i j)
+  rw [← QuotientGroup.eq_one_iff] at hL hU
+  -- `fromBlocksGL (u, v)` relabelled along `Fin 1 ⊕ Fin n ≃ Fin (1 + n)` is the block sum `u ⊞ v`.
+  have hblock :
+      finSumFinEquiv.reindexGL R (fromBlocksGL (u, hv.unit)) = blockSumGL R (u, hv.unit) :=
+    Units.ext (by simp [coe_blockSumGL, reindex_apply])
+  rw [GeneralLinearGroup.eq_lowerBlockGL_mul_fromBlocksGL_mul_upperBlockGL hga hv.unit_spec,
+    map_mul (ofEquiv R _), map_mul (ofEquiv R _), QuotientGroup.mk_mul, QuotientGroup.mk_mul, hL,
+    hU, one_mul, mul_one, ofEquiv_apply, hblock]
+
+/-- **Row reduction modulo an ideal in the Jacobson radical.** Every invertible matrix congruent to
+the identity modulo an ideal `I` in the Jacobson radical has the class in `K₁(R, I)` of the
+`1 × 1` matrix `(a)` of a unit `a ≡ 1 mod I`. -/
+private theorem exists_mk_eq_ofUnits (hI : I.asIdeal ≤ Ring.jacobson R) :
+    ∀ (n : ℕ) (g : GL (Fin n) R) (hg : of R n g ∈ congruenceSubgroup I),
+      ∃ a, mk I ⟨_, hg⟩ = ofUnits I a
+  | 0, g, _ => ⟨1, by simp [Subsingleton.elim g 1]⟩
+  | n + 1, g, hg => by
+    -- Relabel the indices with the corner first, along `Fin 1 ⊕ Fin n ≃ Fin (1 + n)`.
+    set g' := finSumFinEquiv.symm.reindexGL R ((finCongr (add_comm n 1)).reindexGL R g)
+    have hgg' : ofEquiv R finSumFinEquiv g' =
+        of R (1 + n) ((finCongr (add_comm n 1)).reindexGL R g) := by
+      simp [g', ofEquiv_apply]
+    have hg' : ofEquiv R finSumFinEquiv g' ∈ congruenceSubgroup I := by
+      rw [hgg']
+      exact (of_reindexGL_mem_congruenceSubgroup_iff _).2 hg
+    obtain ⟨a, v, hv, hav⟩ := exists_mk_ofEquiv_eq_mul hI hg'
+    obtain ⟨b, hvb⟩ := exists_mk_eq_ofUnits hI n v hv
+    refine ⟨a * b, ?_⟩
+    simp only [hgg'] at hav
+    rw [← mk_reindexGL (finCongr (add_comm n 1)) hg, hav, hvb, map_mul]
+
 /-- **Relative `K₁` of an ideal in the Jacobson radical comes from units.** If the two-sided
 ideal `I` lies in the Jacobson radical of `R`, every class of `K₁(R, I)` is the class `[(u)]` of
 the `1 × 1` matrix of a unit `u ≡ 1 mod I`. -/
@@ -254,9 +214,8 @@ theorem ofUnits_surjective_of_le_jacobson (hI : I.asIdeal ≤ Ring.jacobson R) :
     Function.Surjective (ofUnits I) := by
   intro x
   obtain ⟨n, g, hg, rfl⟩ := exists_mk_of x
-  obtain ⟨a, ha, hga⟩ := exists_mk'_of_eq hI n g hg
-  rw [QuotientGroup.mk'_apply, QuotientGroup.mk'_apply, QuotientGroup.eq] at hga
-  exact ⟨⟨a, ha⟩, by rw [ofUnits_apply]; exact (mk_eq_mk_iff.2 hga).symm⟩
+  obtain ⟨a, ha⟩ := exists_mk_eq_ofUnits hI n g hg
+  exact ⟨a, ha.symm⟩
 
 end idealAlgebraicK1
 
