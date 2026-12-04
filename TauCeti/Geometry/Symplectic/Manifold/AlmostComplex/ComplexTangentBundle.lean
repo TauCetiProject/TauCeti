@@ -176,6 +176,16 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [IsManifold I ∞ M] {G : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G] {Y : Type*}
   [TopologicalSpace Y] {f : Y → M}
 
+omit [FiniteDimensional ℝ E] in
+/-- A smooth almost complex structure, viewed at any regularity as a continuous complex structure on
+the tangent bundle, is `J` at every point. -/
+@[simp]
+theorem toContMDiff_toContinuousComplexStructure_apply (J : SmoothAlmostComplexStructure I M)
+    (n : ℕ∞) (x : M) : (J.toContMDiff n).toContinuousComplexStructure x = J.toEndomorphism x :=
+  ContinuousLinearMap.ext fun v ↦
+    (ContMDiffAlmostComplexStructure.toContinuousComplexStructure_apply _ x v).trans
+      (toContMDiff_apply J n x v)
+
 /-- **The change between complex frames.** Two continuous frames of the tangent bundle along a map
 `f`, with a complex model `G` and both complex linear for an almost complex structure `J`, differ by
 a continuous family `k` of complex automorphisms of `G`, `φ y = φ' y ∘ k y`. -/
