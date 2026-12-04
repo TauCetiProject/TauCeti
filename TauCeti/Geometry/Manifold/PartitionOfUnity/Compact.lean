@@ -293,10 +293,7 @@ of an open set `O ⊆ Y`, and `U x` a neighbourhood of each `x ∈ f⁻¹(O)`. T
 many smooth functions `ρ i`, each supported in `U (c i)` for some `c i ∈ f⁻¹(O)`, such that `f`
 maps the support of the remainder `(1 - ∑ ρ i) χ` away from `y`. The cutoff
 `χ = ∑ ρ i χ + (1 - ∑ ρ i) χ` thus splits into pieces supported in the sets `U (c i)` and a piece
-vanishing near the points of `supp χ` over `y`.
-
-The proof takes `ρ` from `IsCompact.exists_finite_smooth_sum_eq_one_subordinate`, summing to one
-on a compact neighbourhood of `supp χ ∩ f⁻¹(y)` in `f⁻¹(O)`. -/
+vanishing near the points of `supp χ` over `y`. -/
 theorem HasCompactSupport.exists_tsupport_subset_notMem_image_tsupport_one_sub_sum_mul
     [IsManifold I ∞ M] {χ : C^∞⟮I, M; ℝ⟯} (hχ : HasCompactSupport χ) {Y : Type*}
     [TopologicalSpace Y] [T1Space Y] {f : M → Y} (hf : Continuous f) {y : Y} {O : Set Y}

@@ -178,6 +178,12 @@ theorem densityChartReadings_read (α : M) (T : BundleTest I ℝ (Trivial M ℝ)
     (densityChartReadings I).read α T = densityReading T α :=
   (rfl)
 
+@[simp]
+theorem densityReading_sum {ι : Type*} (s : Finset ι)
+    (T : ι → BundleTest I ℝ (Trivial M ℝ) →L_c[ℝ] ℝ) (α : M) :
+    densityReading (∑ i ∈ s, T i) α = ∑ i ∈ s, densityReading (T i) α :=
+  map_sum ((densityChartReadings I).read α) T s
+
 /-- **Hörmander's space `𝓓'_Γ`** of the distribution densities on `M` whose wave front set lies in
 `Γ`, with the *normal topology*: the coarsest topology for which the readings in the preferred
 charts (`TauCeti.BundleTest.densityReading`) are continuous into the Euclidean spaces `𝓓'_{Γ_α}`

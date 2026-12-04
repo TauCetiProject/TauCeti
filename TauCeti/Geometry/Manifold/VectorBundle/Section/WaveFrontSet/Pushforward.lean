@@ -182,42 +182,6 @@ variable {c : OpenPartialHomeomorph X E} {c' : OpenPartialHomeomorph Y E'}
   (hcs' : ContMDiffOn 𝓘(ℝ, E') J ∞ c'.symm c'.target)
   (f : C^∞⟮I, X; J, Y⟯)
 
-omit [T2Space X] [IsManifold I ∞ X] [FiniteDimensional ℝ E'] [T2Space Y] [IsManifold J ∞ Y] in
-include hcs in
-/-- The reading `z ↦ χ (c⁻¹ z)` of a cutoff `χ` supported in the source of `c` and over the source
-of `c'` is a test function on `f.chartPreimage c c'`, supported in `c (supp χ)`. -/
-theorem exists_testFunction_eq_comp_symm {χ : C^∞⟮I, X; ℝ⟯} (hχ : HasCompactSupport χ)
-    (hχc : tsupport χ ⊆ c.source ∩ f ⁻¹' c'.source) :
-    ∃ χ' : 𝓓(f.chartPreimage c c', ℝ), (∀ z ∈ f.chartPreimage c c', χ' z = χ (c.symm z)) ∧
-      tsupport χ' ⊆ c '' tsupport χ := by
-  set L := c '' tsupport χ
-  have hL : IsCompact L := hχ.image_of_continuousOn (c.continuousOn.mono fun x hx ↦ (hχc hx).1)
-  have hLΩ : L ⊆ f.chartPreimage c c' := by
-    rintro _ ⟨x, hx, rfl⟩
-    exact f.map_mem_chartPreimage (hχc hx).1 (hχc hx).2
-  obtain ⟨θ, hθ, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤) hL hLΩ
-  have hg : ContDiffOn ℝ (⊤ : ℕ∞) (χ ∘ c.symm) (f.chartPreimage c c') := by
-    rw [← contMDiffOn_iff_contDiffOn]
-    have hcs' : ContMDiffOn 𝓘(ℝ, E) I ∞ c.symm (f.chartPreimage c c') :=
-      hcs.mono fun _ hz ↦ (f.mem_chartPreimage.1 hz).1
-    exact (χ.contMDiff.comp_contMDiffOn hcs').of_le (by simp)
-  obtain ⟨χ', hχ'⟩ := TestFunction.exists_coe_eq_smul_of_contDiffOn hg θ
-  -- Off `L`, the reading of `χ` vanishes on the chart target.
-  have hzero {z : E} (hz : z ∈ c.target) (hzL : z ∉ L) : χ (c.symm z) = 0 :=
-    image_eq_zero_of_notMem_tsupport fun h ↦ hzL ⟨_, h, c.right_inv hz⟩
-  refine ⟨χ', fun z hz ↦ ?_, closure_minimal (fun z hz ↦ ?_) hL.isClosed⟩
-  · rw [hχ']
-    by_cases hzL : z ∈ L
-    · simp [hθ.self_of_nhdsSet z hzL]
-    · simp [hzero (f.mem_chartPreimage.1 hz).1 hzL]
-  · by_contra hzL
-    have hzΩ : z ∈ f.chartPreimage c c' := by
-      by_contra h
-      exact hz (by
-        rw [hχ']
-        simp [image_eq_zero_of_notMem_tsupport fun h' ↦ h (θ.tsupport_subset h')])
-    exact hz (by rw [hχ']; simp [hzero (f.mem_chartPreimage.1 hzΩ).1 hzL])
-
 include hc hcs hc' hcs' in
 /-- **Microlocal smoothness of a pushforward, in charts.** Let `χ` be a cutoff supported in the
 source of a chart `c` of `X` and over the source of a chart `c'` of `Y`, and let `y` lie in the
@@ -545,7 +509,7 @@ theorem IsMicrolocallySmoothAt.cutoffPushforwardCLM {χ : C^∞⟮I, X; ℝ⟯}
     fun x _ ↦ ?_
   obtain ⟨c, hc, hcs, hct, hxc⟩ := exists_chart_source_subset_baseSet G I (Trivial X G) (n := ∞) x
   refine ⟨c.source, c.open_source.mem_nhds hxc, fun χ' hχ' hχ'c hχ'χ ↦ ?_⟩
-  obtain ⟨χ'', hχ'', hχ''L⟩ := exists_testFunction_eq_comp_symm hcs f hχ' hχ'c
+  obtain ⟨χ'', hχ'', hχ''L⟩ := f.exists_testFunction_eq_comp_symm hcs hχ' hχ'c
   exact isMicrolocallySmoothAt_of_forall_chartComponent_eq hc hcs hc' hcs' f hct hct' hχ'c hχ''L
     (chartComponent_cutoffPushforwardCLM_eq hc hcs hc' f hct hct' hχ' hχ'c hχ'' T) hyc'
     fun x hx hxy ↦ h x ⟨hχ'χ hx.1, hx.2⟩ hxy
@@ -632,7 +596,7 @@ theorem isMicrolocallySmoothAt_cutoffPushforwardCLM {χ : C^∞⟮I, X; ℝ⟯}
   refine ⟨c.source, c.open_source.mem_nhds hxc, fun χ' hχ' hχ'c hχ'χ ↦ ?_⟩
   have hχ'c' : tsupport χ' ⊆ c.source ∩ f ⁻¹' c'.source :=
     fun z hz ↦ ⟨(hχ'c hz).1, hcO (hχ'c hz).1⟩
-  obtain ⟨χ'', hχ'', hχ''L⟩ := exists_testFunction_eq_comp_symm hcs f hχ' hχ'c'
+  obtain ⟨χ'', hχ'', hχ''L⟩ := f.exists_testFunction_eq_comp_symm hcs hχ' hχ'c'
   have hcf : c.source ⊆ ((trivializationAt F V y).pullback (ContinuousMap.ofClass f)).baseSet :=
     fun z hz ↦ hct' (hcO hz)
   exact isMicrolocallySmoothAt_of_forall_chartComponent_eq hc hcs hc' hcs' f hcf hct' hχ'c'

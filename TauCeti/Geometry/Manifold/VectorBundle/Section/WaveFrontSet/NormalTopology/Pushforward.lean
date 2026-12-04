@@ -200,7 +200,7 @@ private theorem exists_restrictCLM_densityReading_cutoffPushforwardCLM {χ ψ : 
         Distribution.restrictCLM
           (densityReading (cutoffPushforwardCLM ψ hψ f u.toFunctional) α) := by
   obtain ⟨ψ', hψ', hψ'L⟩ :=
-    exists_testFunction_eq_comp_symm (contMDiffOn_baseSetChart_symm _ β) f hψ hψc
+    f.exists_testFunction_eq_comp_symm (contMDiffOn_baseSetChart_symm _ β) hψ hψc
   have hWc : (f.chartPreimage (scalarDensityChart I β) (scalarDensityChart J α) : Set E) ⊆
       (scalarDensityChart I β).target := fun z hz ↦ (f.mem_chartPreimage.1 hz).1
   -- The reading of `Γ` in `c_β` is a closed cone over the domain `W` of `c_α ∘ f ∘ c_β⁻¹`.
@@ -279,10 +279,8 @@ private theorem exists_continuous_restrictCLM_densityReading_cutoffPushforwardCL
   -- Split `f_* (χ u)` along `χ = ∑ ρ i χ + (1 - σ) χ`.
   rw [cutoffPushforwardCLM_eq_sum_add ρ hχ, densityReading_add, map_add,
     restrictCLM_densityReading_cutoffPushforwardCLM_eq_zero hχ.mul_left α (fun w hw ↦ hw)
-      u.toFunctional, add_zero, ← densityChartReadings_read, map_sum, map_sum, _root_.sum_apply,
-    map_sum]
-  simp only [densityChartReadings_read]
-  exact Finset.sum_congr rfl fun i _ ↦ hP i u
+      u.toFunctional, add_zero, densityReading_sum, map_sum]
+  simp [hP]
 
 include hΓ hcone hΓ0 in
 /-- **Continuity of the pushforward in the normal topology.** Let `χ` be a compactly supported
