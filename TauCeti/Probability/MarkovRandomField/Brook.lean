@@ -24,7 +24,8 @@ provided the configurations on the path from `y` to `x` have positive mass and t
 along it are nonzero and finite (Brook, 1964; Besag, 1974, (2.2)). As a consequence, two laws
 with the same full conditionals and the same nonzero finite total mass coincide when one is
 positive and has nonzero finite normalizers. On countable state spaces with counting measures,
-two laws of the same finite total mass coincide when one satisfies the positivity condition.
+two laws with the same full conditionals and the same finite total mass coincide when one
+satisfies the positivity condition.
 
 ## Main results
 

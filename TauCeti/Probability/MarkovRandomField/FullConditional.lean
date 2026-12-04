@@ -153,12 +153,14 @@ theorem isProbabilityMeasure_withDensity_fullConditional (h0 : siteNormalizer ρ
     lintegral_fullConditional h0 htop]⟩
 
 /-- The normalizer of a multiple of the density is the multiple of the normalizer. -/
+@[simp]
 theorem siteNormalizer_smul (c : ℝ≥0) :
     siteNormalizer ρ (c • π) i x = c * siteNormalizer ρ π i x := by
   simp only [siteNormalizer_def, Pi.smul_apply, smul_eq_mul, ENNReal.coe_mul]
   exact lintegral_const_mul' _ _ ENNReal.coe_ne_top
 
 /-- Full conditionals do not change when the density is multiplied by a nonzero constant. -/
+@[simp]
 theorem fullConditional_smul {c : ℝ≥0} (hc : c ≠ 0) :
     fullConditional ρ (c • π) i x = fullConditional ρ π i x := by
   funext y
@@ -193,13 +195,11 @@ theorem mul_eq_mul_of_fullConditional_eq (h0 : siteNormalizer ρ π i x ≠ 0)
       rw [← hval b, ENNReal.div_eq_zero_iff] at h'
       exact_mod_cast h'.resolve_right htop
     exact h0 (by simp [Z, siteNormalizer_def, hzero])
-  have hx := hval (x i)
-  rw [Function.update_eq_self] at hx
   have key (b : E i) :
       (π' (Function.update x i b) : ℝ≥0∞) = π (Function.update x i b) / Z * Z' := by
     rw [hval b, ENNReal.div_mul_cancel hZ'.1 hZ'.2]
   have hx' : (π' x : ℝ≥0∞) = π x / Z * Z' := by
-    rw [← Function.update_eq_self i x, key, Function.update_eq_self]
+    simpa only [Function.update_eq_self] using key (x i)
   apply ENNReal.coe_injective
   push_cast
   rw [key a, hx']
