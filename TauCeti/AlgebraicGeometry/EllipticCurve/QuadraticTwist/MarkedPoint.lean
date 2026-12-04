@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.QuadraticTwist.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.MapAlong
+import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Discriminant
 
 /-!
@@ -43,6 +44,8 @@ it, torsion of the marked point is torsion of a point of `E` of abscissa `t`.
 
 * `WeierstrassCurve.quadraticTwistAt`: the twist of `E` by `Ψ₂Sq(t)`.
 * `WeierstrassCurve.isElliptic_quadraticTwistAt`: it is elliptic when `E` is and `Ψ₂Sq(t) ≠ 0`.
+* `WeierstrassCurve.a₁_quadraticTwistAt`, …, `WeierstrassCurve.a₆_quadraticTwistAt`: its
+  coefficients.
 * `WeierstrassCurve.baseChange_quadraticTwistAt`: its formation commutes with base change.
 * `WeierstrassCurve.quadraticTwistAtPoint`: its marked point `(4dt, 4d²)`.
 * `WeierstrassCurve.quadraticTwistAtPointEquiv`: over a field containing a square root of
@@ -51,6 +54,9 @@ it, torsion of the marked point is torsion of a point of `E` of abscissa `t`.
 * `WeierstrassCurve.quadraticTwistAtPointHom`: the injective homomorphism from the `K`-points of
   the twist to the `F`-points of `E`, with
   `quadraticTwistAtPointHom_quadraticTwistAtPoint`.
+* `WeierstrassCurve.quadraticTwistAtBaseChangeHom`: the injective homomorphism from the `K`-points
+  of the twist at `t` to the `F`-points of the twist of `E⁄F` at `t`, which sends the marked point
+  to the marked point (`quadraticTwistAtBaseChangeHom_quadraticTwistAtPoint`).
 
 ## References
 
@@ -80,10 +86,47 @@ theorem quadraticTwistAt_def : E.quadraticTwistAt t = E.quadraticTwistOf 0 (-E.�
   (rfl)
 
 /-- **Formation of the twist commutes with base change.** -/
+@[simp]
 theorem baseChange_quadraticTwistAt (A : Type*) [CommRing A] [Algebra R A] :
     (E.quadraticTwistAt t).baseChange A = (E.baseChange A).quadraticTwistAt (algebraMap R A t) := by
   rw [quadraticTwistAt_def, quadraticTwistAt_def, baseChange_quadraticTwistOf, map_zero, map_neg,
-    WeierstrassCurve.baseChange, map_Ψ₂Sq, eval_map, eval₂_at_apply]
+    eval_baseChange_Ψ₂Sq]
+
+/-- `baseChange_quadraticTwistAt` with its left side stated on `WeierstrassCurve.map`, the codomain
+of `Affine.Point.mapAlong`. The two forms agree only after unfolding `baseChange`, so transporting
+points along `AddEquiv.cast` needs this one for the result to be rewritable. -/
+theorem map_quadraticTwistAt (A : Type*) [CommRing A] [Algebra R A] :
+    (E.quadraticTwistAt t).map (algebraMap R A) =
+      (E.baseChange A).quadraticTwistAt (algebraMap R A t) :=
+  E.baseChange_quadraticTwistAt t A
+
+/-- The coefficient `a₁` of the twist at `t` vanishes. -/
+@[simp]
+theorem a₁_quadraticTwistAt : (E.quadraticTwistAt t).a₁ = 0 := by
+  simp [quadraticTwistAt_def]
+
+/-- The coefficient `a₂` of the twist at `t` is `Ψ₂Sq(t) b₂`. -/
+@[simp]
+theorem a₂_quadraticTwistAt : (E.quadraticTwistAt t).a₂ = E.Ψ₂Sq.eval t * E.b₂ := by
+  simp only [quadraticTwistAt_def, a₂_quadraticTwistOf, b₂]
+  ring
+
+/-- The coefficient `a₃` of the twist at `t` vanishes. -/
+@[simp]
+theorem a₃_quadraticTwistAt : (E.quadraticTwistAt t).a₃ = 0 := by
+  simp [quadraticTwistAt_def]
+
+/-- The coefficient `a₄` of the twist at `t` is `8 Ψ₂Sq(t)² b₄`. -/
+@[simp]
+theorem a₄_quadraticTwistAt : (E.quadraticTwistAt t).a₄ = 8 * E.Ψ₂Sq.eval t ^ 2 * E.b₄ := by
+  simp only [quadraticTwistAt_def, a₄_quadraticTwistOf, b₄]
+  ring
+
+/-- The coefficient `a₆` of the twist at `t` is `16 Ψ₂Sq(t)³ b₆`. -/
+@[simp]
+theorem a₆_quadraticTwistAt : (E.quadraticTwistAt t).a₆ = 16 * E.Ψ₂Sq.eval t ^ 3 * E.b₆ := by
+  simp only [quadraticTwistAt_def, a₆_quadraticTwistOf, b₆]
+  ring
 
 end CommRing
 
@@ -98,22 +141,12 @@ theorem isElliptic_quadraticTwistAt [E.IsElliptic] [NeZero (2 : K)] {t : K}
 
 variable {E t}
 
-/-- The coefficients of the twist, in terms of those of `E` and of `d = Ψ₂Sq(t)`. -/
-private theorem quadraticTwistAt_coeffs :
-    (E.quadraticTwistAt t).a₁ = 0 ∧ (E.quadraticTwistAt t).a₃ = 0 ∧
-      (E.quadraticTwistAt t).a₂ = E.Ψ₂Sq.eval t * E.b₂ ∧
-      (E.quadraticTwistAt t).a₄ = 8 * E.Ψ₂Sq.eval t ^ 2 * E.b₄ ∧
-      (E.quadraticTwistAt t).a₆ = 16 * E.Ψ₂Sq.eval t ^ 3 * E.b₆ := by
-  simp only [quadraticTwistAt_def, a₁_quadraticTwistOf, a₂_quadraticTwistOf, a₃_quadraticTwistOf,
-    a₄_quadraticTwistOf, a₆_quadraticTwistOf, b₂, b₄, b₆]
-  refine ⟨by ring, by ring, by ring, by ring, by ring⟩
-
 /-- The point `(4dt, 4d²)`, with `d = Ψ₂Sq(t) ≠ 0`, is a nonsingular point of the twist. -/
 theorem nonsingular_quadraticTwistAt [NeZero (2 : K)] (ht : E.Ψ₂Sq.eval t ≠ 0) :
     (E.quadraticTwistAt t).toAffine.Nonsingular (4 * E.Ψ₂Sq.eval t * t)
       (4 * E.Ψ₂Sq.eval t ^ 2) := by
-  obtain ⟨h₁, h₃, h₂, h₄, h₆⟩ := E.quadraticTwistAt_coeffs (t := t)
-  rw [Affine.nonsingular_iff', Affine.equation_iff, h₁, h₃, h₂, h₄, h₆]
+  rw [Affine.nonsingular_iff', Affine.equation_iff, a₁_quadraticTwistAt, a₃_quadraticTwistAt,
+    a₂_quadraticTwistAt, a₄_quadraticTwistAt, a₆_quadraticTwistAt]
   refine ⟨?_, Or.inr ?_⟩
   · have hd : E.Ψ₂Sq.eval t = 4 * t ^ 3 + E.b₂ * t ^ 2 + 2 * E.b₄ * t + E.b₆ := by
       simp [Ψ₂Sq]
@@ -204,7 +237,7 @@ theorem nonsingular_baseChange_of_sq_eq (ht : E.Ψ₂Sq.eval t ≠ 0)
     field_simp
     ring
   refine (Affine.nonsingular_iff' _ _).mpr ⟨(evalEval_ψ₂_sq_eq_iff _ h2).mp ?_, Or.inr ?_⟩
-  · rw [hψ, hs, WeierstrassCurve.baseChange, map_Ψ₂Sq, eval_map, eval₂_at_apply]
+  · rw [hψ, hs, eval_baseChange_Ψ₂Sq]
   · rw [← Affine.evalEval_polynomialY, ← ψ₂, hψ]
     exact hs0
 
@@ -280,21 +313,20 @@ noncomputable def quadraticTwistAtPointHom (ht : E.Ψ₂Sq.eval t ≠ 0)
     (hs : s ^ 2 = algebraMap K F (E.Ψ₂Sq.eval t)) :
     (E.quadraticTwistAt t).toAffine.Point →+ (E.baseChange F).toAffine.Point :=
   (E.quadraticTwistAtPointEquiv t ht hs).toAddMonoidHom.comp
-    (AddMonoidHom.mk' (Affine.Point.mapAlong (algebraMap K F) (algebraMap K F).injective)
-      (Affine.Point.mapAlong_add _ _))
+    (Affine.Point.mapAlongHom (algebraMap K F) (algebraMap K F).injective)
 
 /-- `quadraticTwistAtPointHom` is base change to `F` followed by `quadraticTwistAtPointEquiv`. -/
 theorem quadraticTwistAtPointHom_apply (ht : E.Ψ₂Sq.eval t ≠ 0)
     (hs : s ^ 2 = algebraMap K F (E.Ψ₂Sq.eval t)) (P : (E.quadraticTwistAt t).toAffine.Point) :
     E.quadraticTwistAtPointHom t ht hs P = E.quadraticTwistAtPointEquiv t ht hs
       (Affine.Point.mapAlong (algebraMap K F) (algebraMap K F).injective P) :=
-  (rfl)
+  congrArg (E.quadraticTwistAtPointEquiv t ht hs) (Affine.Point.mapAlongHom_apply _ _ P)
 
 /-- `quadraticTwistAtPointHom` is injective. -/
 theorem quadraticTwistAtPointHom_injective (ht : E.Ψ₂Sq.eval t ≠ 0)
     (hs : s ^ 2 = algebraMap K F (E.Ψ₂Sq.eval t)) :
     Function.Injective (E.quadraticTwistAtPointHom t ht hs) :=
-  (E.quadraticTwistAtPointEquiv t ht hs).injective.comp (Affine.Point.mapAlong_injective _ _)
+  (E.quadraticTwistAtPointEquiv t ht hs).injective.comp (Affine.Point.mapAlongHom_injective _ _)
 
 /-- **The marked point becomes the point of `E` of abscissa `t` with `2y + a₁t + a₃ = s`**: over a
 square root `s` of `Ψ₂Sq(t)`, the homomorphism `quadraticTwistAtPointHom` sends the marked point to
@@ -302,11 +334,53 @@ square root `s` of `Ψ₂Sq(t)`, the homomorphism `quadraticTwistAtPointHom` sen
 theorem quadraticTwistAtPointHom_quadraticTwistAtPoint (ht : E.Ψ₂Sq.eval t ≠ 0)
     (hs : s ^ 2 = algebraMap K F (E.Ψ₂Sq.eval t)) :
     E.quadraticTwistAtPointHom t ht hs (E.quadraticTwistAtPoint ht) =
-      .some _ _ (nonsingular_baseChange_of_sq_eq ht hs) :=
-  quadraticTwistAtPointEquiv_mapAlong_quadraticTwistAtPoint ht hs
+      .some _ _ (nonsingular_baseChange_of_sq_eq ht hs) := by
+  rw [quadraticTwistAtPointHom_apply, quadraticTwistAtPointEquiv_mapAlong_quadraticTwistAtPoint]
 
 end DecidableEq
 
 end SquareRoot
+
+section BaseChange
+
+variable {F : Type*} [Field F] [Algebra K F] [DecidableEq K] [DecidableEq F]
+
+variable (E F t) in
+/-- **Base change of the points of the twist**: the homomorphism from the `K`-points of the twist
+at `t` to the `F`-points of the twist of `E⁄F` at the image of `t`, the point map along
+`algebraMap K F` followed by the identification `map_quadraticTwistAt`. -/
+noncomputable def quadraticTwistAtBaseChangeHom :
+    (E.quadraticTwistAt t).toAffine.Point →+
+      ((E.baseChange F).quadraticTwistAt (algebraMap K F t)).toAffine.Point :=
+  (AddEquiv.cast (M := fun V : WeierstrassCurve F ↦ V.toAffine.Point)
+      (E.map_quadraticTwistAt t F)).toAddMonoidHom.comp
+    (Affine.Point.mapAlongHom (algebraMap K F) (algebraMap K F).injective)
+
+/-- `quadraticTwistAtBaseChangeHom` is the point map along `algebraMap K F` followed by the
+identification `map_quadraticTwistAt`. -/
+theorem quadraticTwistAtBaseChangeHom_apply (P : (E.quadraticTwistAt t).toAffine.Point) :
+    E.quadraticTwistAtBaseChangeHom t F P =
+      AddEquiv.cast (M := fun V : WeierstrassCurve F ↦ V.toAffine.Point)
+        (E.map_quadraticTwistAt t F)
+        (Affine.Point.mapAlong (algebraMap K F) (algebraMap K F).injective P) :=
+  congrArg (AddEquiv.cast _) (Affine.Point.mapAlongHom_apply _ _ P)
+
+/-- `quadraticTwistAtBaseChangeHom` is injective. -/
+theorem quadraticTwistAtBaseChangeHom_injective :
+    Function.Injective (E.quadraticTwistAtBaseChangeHom t F) :=
+  (AddEquiv.cast (M := fun V : WeierstrassCurve F ↦ V.toAffine.Point)
+    (E.map_quadraticTwistAt t F)).injective.comp (Affine.Point.mapAlongHom_injective _ _)
+
+/-- **Base change sends the marked point to the marked point.** -/
+theorem quadraticTwistAtBaseChangeHom_quadraticTwistAtPoint [NeZero (2 : K)] [NeZero (2 : F)]
+    (ht : E.Ψ₂Sq.eval t ≠ 0) (ht' : (E.baseChange F).Ψ₂Sq.eval (algebraMap K F t) ≠ 0) :
+    E.quadraticTwistAtBaseChangeHom t F (E.quadraticTwistAtPoint ht) =
+      (E.baseChange F).quadraticTwistAtPoint ht' := by
+  rw [quadraticTwistAtBaseChangeHom_apply, quadraticTwistAtPoint_def, Affine.Point.mapAlong_some,
+    AddEquiv.cast_apply, Affine.Point.cast_some (E.map_quadraticTwistAt t F),
+    quadraticTwistAtPoint_def, Affine.Point.some.injEq, eval_baseChange_Ψ₂Sq]
+  simp only [map_mul, map_pow, map_ofNat, and_self]
+
+end BaseChange
 
 end WeierstrassCurve

@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.QuadraticTwist.MarkedPoint
 import Mathlib.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Degree
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Basic
+import TauCeti.Algebra.Group.NodupMultiples
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.KernelCard
 
 /-!
@@ -80,33 +82,6 @@ theorem mem_switchParameterSet_iff {t : K} :
         -(n • E.quadraticTwistAtPoint ht)].Nodup :=
   Iff.rfl
 
-/-- In an additive group, the five elements `0, R, -R, n R, -(n R)` with `R ≠ 0` are pairwise
-distinct exactly when `R` is killed by none of `2n`, `n - 1` and `n + 1`. -/
-private theorem nodup_iff_nsmul_ne_zero {A : Type*} [AddCommGroup A] {R : A} (hR : R ≠ 0) :
-    [0, R, -R, n • R, -(n • R)].Nodup ↔
-      (2 * n) • R ≠ 0 ∧ (n - 1) • R ≠ 0 ∧ (n + 1) • R ≠ 0 := by
-  rcases n with _ | m
-  · simp
-  have e₁ : (0 : A) = (m + 1) • R ↔ (m + 1) • R = 0 := eq_comm
-  have e₂ : (0 : A) = -((m + 1) • R) ↔ (m + 1) • R = 0 := by rw [eq_comm, neg_eq_zero]
-  have e₃ : R = -R ↔ 2 • R = 0 := by rw [eq_neg_iff_add_eq_zero, two_nsmul]
-  have e₄ : R = (m + 1) • R ↔ m • R = 0 := by rw [succ_nsmul]; simp
-  have e₅ : R = -((m + 1) • R) ↔ (m + 1 + 1) • R = 0 := by
-    rw [eq_neg_iff_add_eq_zero, ← succ_nsmul']
-  have e₆ : -R = (m + 1) • R ↔ (m + 1 + 1) • R = 0 := by rw [neg_eq_iff_eq_neg, e₅]
-  have e₇ : -R = -((m + 1) • R) ↔ m • R = 0 := by rw [neg_inj, e₄]
-  have e₈ : (m + 1) • R = -((m + 1) • R) ↔ (2 * (m + 1)) • R = 0 := by
-    rw [eq_neg_iff_add_eq_zero, ← add_nsmul, two_mul]
-  have h₁ : (m + 1) • R = 0 → (2 * (m + 1)) • R = 0 := fun h ↦ by
-    rw [mul_nsmul', h, nsmul_zero]
-  have h₂ : 2 • R = 0 → (2 * (m + 1)) • R = 0 := fun h ↦ by
-    rw [mul_comm, mul_nsmul', h, nsmul_zero]
-  simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or,
-    List.nodup_nil, and_true, e₁, e₂, e₃, e₄, e₅, e₆, e₇, e₈, Nat.add_sub_cancel, ne_eq,
-    Ne.symm hR, zero_eq_neg, hR, not_false_eq_true, true_and]
-  exact ⟨fun ⟨_, ⟨_, h, h'⟩, _, h''⟩ ↦ ⟨h'', h, h'⟩, fun ⟨h'', h, h'⟩ ↦
-    ⟨⟨mt h₁ h'', mt h₁ h''⟩, ⟨mt h₂ h'', h, h'⟩, ⟨h', h⟩, h''⟩⟩
-
 /-- **Membership through torsion**: `t` is a switch parameter exactly when `Ψ₂Sq(t) ≠ 0` and the
 marked point `R_t` of the twist is killed by none of `2n`, `n - 1` and `n + 1`. -/
 theorem mem_switchParameterSet_iff_nsmul_ne_zero {t : K} :
@@ -114,71 +89,24 @@ theorem mem_switchParameterSet_iff_nsmul_ne_zero {t : K} :
       (2 * n) • E.quadraticTwistAtPoint ht ≠ 0 ∧ (n - 1) • E.quadraticTwistAtPoint ht ≠ 0 ∧
         (n + 1) • E.quadraticTwistAtPoint ht ≠ 0 := by
   rw [mem_switchParameterSet_iff]
-  exact exists_congr fun ht ↦ nodup_iff_nsmul_ne_zero (quadraticTwistAtPoint_ne_zero ht)
+  exact exists_congr fun ht ↦
+    TauCeti.nodup_zero_self_neg_nsmul_neg_nsmul_iff (quadraticTwistAtPoint_ne_zero ht) n
 
 section BaseChange
 
 variable {F : Type*} [Field F] [DecidableEq F] [Algebra K F]
-
-omit [DecidableEq K] [NeZero (2 : K)] [DecidableEq F] in
-private theorem eval_Ψ₂Sq_baseChange (t : K) :
-    (E.baseChange F).Ψ₂Sq.eval (algebraMap K F t) = algebraMap K F (E.Ψ₂Sq.eval t) := by
-  rw [WeierstrassCurve.baseChange, map_Ψ₂Sq, eval_map, eval₂_at_apply]
-
-omit [DecidableEq K] [NeZero (2 : K)] [DecidableEq F] in
-variable (E F) in
-/-- `baseChange_quadraticTwistAt` stated on `map`, the codomain of `Affine.Point.mapAlong`. -/
-private theorem map_quadraticTwistAt (t : K) :
-    (E.quadraticTwistAt t).map (algebraMap K F) =
-      (E.baseChange F).quadraticTwistAt (algebraMap K F t) :=
-  E.baseChange_quadraticTwistAt t F
-
-omit [NeZero (2 : K)] in
-variable (E F) in
-/-- Base change of the `K`-points of the twist at `t` to the `F`-points of the twist of `E⁄F` at
-the image of `t`. -/
-private noncomputable def quadraticTwistAtBaseChangeHom (t : K) :
-    (E.quadraticTwistAt t).toAffine.Point →+
-      ((E.baseChange F).quadraticTwistAt (algebraMap K F t)).toAffine.Point :=
-  (AddEquiv.cast (M := fun V : WeierstrassCurve F ↦ V.toAffine.Point)
-      (map_quadraticTwistAt E F t)).toAddMonoidHom.comp
-    (AddMonoidHom.mk' (Affine.Point.mapAlong (algebraMap K F) (algebraMap K F).injective)
-      (Affine.Point.mapAlong_add _ _))
-
-omit [NeZero (2 : K)] in
-private theorem quadraticTwistAtBaseChangeHom_injective (t : K) :
-    Function.Injective (quadraticTwistAtBaseChangeHom E F t) :=
-  (AddEquiv.cast (M := fun V : WeierstrassCurve F ↦ V.toAffine.Point)
-    (map_quadraticTwistAt E F t)).injective.comp (Affine.Point.mapAlong_injective _ _)
-
-private theorem quadraticTwistAtBaseChangeHom_quadraticTwistAtPoint [NeZero (2 : F)] {t : K}
-    (ht : E.Ψ₂Sq.eval t ≠ 0) (ht' : (E.baseChange F).Ψ₂Sq.eval (algebraMap K F t) ≠ 0) :
-    quadraticTwistAtBaseChangeHom E F t (E.quadraticTwistAtPoint ht) =
-      (E.baseChange F).quadraticTwistAtPoint ht' := by
-  have happly : quadraticTwistAtBaseChangeHom E F t (E.quadraticTwistAtPoint ht) =
-      AddEquiv.cast (M := fun V : WeierstrassCurve F ↦ V.toAffine.Point)
-        (map_quadraticTwistAt E F t)
-        (Affine.Point.mapAlong (algebraMap K F) (algebraMap K F).injective
-          (E.quadraticTwistAtPoint ht)) :=
-    rfl
-  rw [happly, quadraticTwistAtPoint_def, Affine.Point.mapAlong_some, AddEquiv.cast_apply,
-    Affine.Point.cast_some (map_quadraticTwistAt E F t), quadraticTwistAtPoint_def,
-    Affine.Point.some.injEq,
-    eval_Ψ₂Sq_baseChange]
-  simp only [map_mul, map_pow, map_ofNat, and_self]
 
 /-- **Switch parameters are stable under field extension**: for a field `F` over `K`, the image of
 `t` is a switch parameter of `E⁄F` exactly when `t` is one of `E`. -/
 theorem algebraMap_mem_switchParameterSet_iff [NeZero (2 : F)] {t : K} :
     algebraMap K F t ∈ (E.baseChange F).switchParameterSet n ↔ t ∈ E.switchParameterSet n := by
   have hψ : (E.baseChange F).Ψ₂Sq.eval (algebraMap K F t) ≠ 0 ↔ E.Ψ₂Sq.eval t ≠ 0 := by
-    rw [eval_Ψ₂Sq_baseChange, ne_eq, map_eq_zero]
+    rw [eval_baseChange_Ψ₂Sq, ne_eq, map_eq_zero]
   have hR (ht : E.Ψ₂Sq.eval t ≠ 0) (ht' : (E.baseChange F).Ψ₂Sq.eval (algebraMap K F t) ≠ 0)
       (m : ℕ) :
       m • (E.baseChange F).quadraticTwistAtPoint ht' ≠ 0 ↔ m • E.quadraticTwistAtPoint ht ≠ 0 := by
     rw [← quadraticTwistAtBaseChangeHom_quadraticTwistAtPoint ht ht', ← map_nsmul,
-      map_ne_zero_iff (quadraticTwistAtBaseChangeHom E F t)
-        (quadraticTwistAtBaseChangeHom_injective t)]
+      map_ne_zero_iff _ quadraticTwistAtBaseChangeHom_injective]
   simp only [mem_switchParameterSet_iff_nsmul_ne_zero]
   exact ⟨fun ⟨ht', h⟩ ↦ ⟨hψ.mp ht', by simpa only [hR (hψ.mp ht') ht'] using h⟩,
     fun ⟨ht, h⟩ ↦ ⟨hψ.mpr ht, by simpa only [hR ht (hψ.mpr ht)] using h⟩⟩
