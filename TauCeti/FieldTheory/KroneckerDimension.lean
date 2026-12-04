@@ -8,14 +8,13 @@ module
 public import Mathlib.Algebra.Field.Subfield.Basic
 public import Mathlib.RingTheory.AlgebraicIndependent.Basic
 import Mathlib.Algebra.CharP.Algebra
-import Mathlib.RingTheory.AlgebraicIndependent.TranscendenceBasis
+import TauCeti.RingTheory.AlgebraicIndependent.TranscendenceBasis
 
 /-!
 # Kronecker dimension of a field
 
 The Kronecker dimension of a field is its transcendence degree over its prime field,
-plus one in characteristic zero. It is zero for finite fields and one for both
-the rational field and a rational function field in one variable over a finite field.
+plus one in characteristic zero.
 
 This invariant is used in Dittmann and Pop’s first-order characterization of finitely
 generated fields. This file defines `TauCeti.kroneckerDimension`, gives its general formula
@@ -34,22 +33,6 @@ subfields (`RingHom.trdeg_bot_le`).
 -/
 
 public section
-
-/-- A field homomorphism cannot decrease transcendence degree over the prime subfields. -/
-theorem RingHom.trdeg_bot_le {K L : Type u} [Field K] [Field L] (f : K →+* L) :
-    Algebra.trdeg ↥(⊥ : Subfield K) K ≤ Algebra.trdeg ↥(⊥ : Subfield L) L := by
-  let g := f.comp (⊥ : Subfield K).subtype
-  have hrange : g.fieldRange = (⊥ : Subfield L) := by
-    rw [← RingHom.map_fieldRange, Subfield.fieldRange_subtype, Subfield.map_bot]
-  let φ := g.rangeRestrictFieldEquiv.trans (RingEquiv.subfieldCongr hrange)
-  have hcomp : (algebraMap ↥(⊥ : Subfield L) L).comp φ.toRingHom =
-      f.comp (algebraMap ↥(⊥ : Subfield K) K) := by
-    ext x
-    rfl
-  obtain ⟨s, hs⟩ := exists_isTranscendenceBasis (↥(⊥ : Subfield K)) K
-  rw [← hs.cardinalMk_eq_trdeg]
-  exact (hs.1.ringHom_of_comp_eq φ.toRingHom f φ.surjective f.injective
-    hcomp).cardinalMk_le_trdeg
 
 namespace TauCeti
 

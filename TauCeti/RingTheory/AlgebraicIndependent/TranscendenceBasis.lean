@@ -22,6 +22,9 @@ acting faithfully, the transcendence degree of an uncountable domain equals its 
 
 ## Main results
 
+* `RingHom.trdeg_bot_le`: a field homomorphism cannot decrease transcendence degree over the
+  prime subfields.
+
 * `TauCeti.trdeg_eq_of_isAlgebraic_base`: an injective algebraic extension of the base ring
   preserves transcendence degree in any commutative algebra over the larger base.
 * `TauCeti.isAlgebraic_of_trdeg_le`: if the top ring has finite transcendence degree over the
@@ -42,6 +45,22 @@ acting faithfully, the transcendence degree of an uncountable domain equals its 
 -/
 
 public section
+
+/-- A field homomorphism cannot decrease transcendence degree over the prime subfields. -/
+theorem RingHom.trdeg_bot_le {K L : Type u} [Field K] [Field L] (f : K →+* L) :
+    Algebra.trdeg ↥(⊥ : Subfield K) K ≤ Algebra.trdeg ↥(⊥ : Subfield L) L := by
+  let g := f.comp (⊥ : Subfield K).subtype
+  have hrange : g.fieldRange = (⊥ : Subfield L) := by
+    rw [← RingHom.map_fieldRange, Subfield.fieldRange_subtype, Subfield.map_bot]
+  let φ := g.rangeRestrictFieldEquiv.trans (RingEquiv.subfieldCongr hrange)
+  have hcomp : (algebraMap ↥(⊥ : Subfield L) L).comp φ.toRingHom =
+      f.comp (algebraMap ↥(⊥ : Subfield K) K) := by
+    ext x
+    rfl
+  obtain ⟨s, hs⟩ := exists_isTranscendenceBasis (↥(⊥ : Subfield K)) K
+  rw [← hs.cardinalMk_eq_trdeg]
+  exact (hs.1.ringHom_of_comp_eq φ.toRingHom f φ.surjective f.injective
+    hcomp).cardinalMk_le_trdeg
 
 namespace TauCeti
 
