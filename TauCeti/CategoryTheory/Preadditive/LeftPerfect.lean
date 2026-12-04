@@ -48,6 +48,8 @@ right perfect; in particular left Artinian rings are perfect on both sides.
 
 * `TauCeti.IsLeftPerfectCategory.of_pow_eq_bot`, `TauCeti.IsLeftPerfectCategory.op_of_pow_eq_bot`:
   a semilocal category with nilpotent radical is left and right perfect.
+* `TauCeti.IsLeftPerfectCategory.isNilpotent_of_mem_jacobson`: radical endomorphisms in a left
+  perfect category are nilpotent.
 * `TauCeti.IsLeftPerfectCategory.isSemiperfectRing_end`: the endomorphism rings of a left perfect
   category are semiperfect.
 * `TauCeti.isLeftPerfectCategory_singleObj_iff`: `SingleObj Aᵐᵒᵖ` is left perfect iff the ring
@@ -98,12 +100,18 @@ theorem op_of_pow_eq_bot [IsSemilocalCategory C] {n : ℕ} (h : jacobsonRadicalI
   of_pow_eq_bot (n := n) <| by
     rw [jacobsonRadicalIdeal_op, ← MorphismIdeal.op_pow, h, MorphismIdeal.op_bot]
 
+/-- Every element of the radical of an endomorphism ring in a left perfect category is
+nilpotent. -/
+theorem isNilpotent_of_mem_jacobson [IsLeftPerfectCategory C] {X : C} {f : End X}
+    (hf : f ∈ Ring.jacobson (End X)) : IsNilpotent f :=
+  isTNilpotent.isNilpotent <| by
+    rw [MorphismIdeal.toLeftMorphismIdeal_hom, jacobsonRadicalIdeal_hom]
+    exact mem_jacobsonRadical_self_iff_mem_jacobson.mpr hf
+
 /-- **The endomorphism rings of a left perfect category are semiperfect**: they are semilocal, and
 idempotents lift modulo their radicals, which are nil by T-nilpotence of the radical of `C`. -/
 instance isSemiperfectRing_end [IsLeftPerfectCategory C] (X : C) : IsSemiperfectRing (End X) :=
-  .of_forall_isNilpotent _ fun _ hf ↦ isTNilpotent.isNilpotent <| by
-    rw [MorphismIdeal.toLeftMorphismIdeal_hom, jacobsonRadicalIdeal_hom]
-    exact mem_jacobsonRadical_self_iff_mem_jacobson.mpr hf
+  .of_forall_isNilpotent _ fun _ ↦ isNilpotent_of_mem_jacobson
 
 end IsLeftPerfectCategory
 
@@ -113,17 +121,12 @@ radical of `A`, with T-nilpotence of the radical corresponding to left T-nilpote
 @[simp]
 theorem isLeftPerfectCategory_singleObj_iff (A : Type*) [Ring A] :
     IsLeftPerfectCategory (SingleObj Aᵐᵒᵖ) ↔ IsLeftPerfectRing A := by
-  have hJ : (jacobsonRadicalIdeal (SingleObj Aᵐᵒᵖ)).toLeftMorphismIdeal =
-      LeftMorphismIdeal.singleObjOrderIso A (Ring.jacobson A) := by
-    ext X Y f
-    rw [LeftMorphismIdeal.mem_singleObjOrderIso_hom, MorphismIdeal.toLeftMorphismIdeal_hom,
-      jacobsonRadicalIdeal_hom, mem_jacobsonRadical_singleObj_iff,
-      Ring.mem_jacobson_mulOpposite_iff]
   have hsemi : IsSemilocalCategory (SingleObj Aᵐᵒᵖ) ↔ IsSemilocalRing A :=
     (isSemilocalCategory_singleObj_iff Aᵐᵒᵖ).trans (isSemilocalRing_mulOpposite_iff A)
   have hnil : (jacobsonRadicalIdeal (SingleObj Aᵐᵒᵖ)).toLeftMorphismIdeal.IsTNilpotent ↔
       IsLeftTNilpotent (Ring.jacobson A : Set A) := by
-    rw [hJ, LeftMorphismIdeal.isTNilpotent_singleObjOrderIso_iff]
+    rw [← LeftMorphismIdeal.singleObjOrderIso_jacobson,
+      LeftMorphismIdeal.isTNilpotent_singleObjOrderIso_iff]
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · have := hsemi.mp h.toIsSemilocalCategory
     exact ⟨hnil.mp h.isTNilpotent⟩
