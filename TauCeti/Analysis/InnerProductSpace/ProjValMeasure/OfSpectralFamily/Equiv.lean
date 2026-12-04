@@ -7,19 +7,20 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.OfSpectralFamily.Polarization
 public import Mathlib.MeasureTheory.VectorMeasure.Operations
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
 
 /-!
 # The projection-valued measure of a spectral family
 
 Let `E` be a spectral family on a complex Hilbert space (`TauCeti.SpectralFamily`), with polarized
 measures `μ_(ψ,ξ)` and operators `P(B)`, `⟪ψ, P(B) ξ⟫ = μ_(ψ,ξ)(B)`
-(`TauCeti.SpectralFamily.polarized`, `TauCeti.SpectralFamily.proj`). This file completes the
-inverse construction from `E` to a projection-valued measure.
+(`TauCeti.SpectralFamily.polarizedComplexMeasure`, `TauCeti.SpectralFamily.proj`). This file
+completes the inverse construction from `E` to a projection-valued measure.
 
 Applying `E(s)` to the second vector restricts the polarized measure to `(-∞, s]`: both complex
 measures take the value `⟪ψ, E(min t s) ξ⟫` on `(-∞, t]`
-(`TauCeti.SpectralFamily.polarized_apply_apply`). So `P(B) E(s) = P(B ∩ (-∞, s])`, and the
-Dynkin π-λ theorem on the half-lines extends this to multiplicativity
+(`TauCeti.SpectralFamily.polarizedComplexMeasure_apply_right`). So `P(B) E(s) = P(B ∩ (-∞, s])`,
+and the Dynkin π-λ theorem on the half-lines extends this to multiplicativity
 `P(B) P(C) = P(B ∩ C)` for all Borel sets (`TauCeti.SpectralFamily.proj_mul_proj`): complements
 use finite additivity, and countable disjoint unions the countable additivity of the polarized
 measures. Each `P(B)` is therefore an orthogonal projection, and the `P(B)` form the
@@ -49,78 +50,77 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteS
   (E : SpectralFamily H)
 
 /-- Applying `E(s)` to the second vector restricts the polarized measure to `(-∞, s]`. -/
-theorem polarized_apply_apply (ψ ξ : H) (s : ℝ) :
-    E.polarized ψ (E s ξ) = (E.polarized ψ ξ).restrict (Iic s) := by
-  refine complexMeasure_ext_of_Iic (fun t ↦ ?_) ?_
-  · rw [polarized_Iic, apply_apply,
+theorem polarizedComplexMeasure_apply_right (ψ ξ : H) (s : ℝ) :
+    E.polarizedComplexMeasure ψ (E s ξ) = (E.polarizedComplexMeasure ψ ξ).restrict (Iic s) := by
+  refine VectorMeasure.ext_of_Iic (fun t ↦ ?_) ?_
+  · rw [polarizedComplexMeasure_Iic, apply_apply,
       VectorMeasure.restrict_apply _ measurableSet_Iic measurableSet_Iic, Iic_inter_Iic,
-      polarized_Iic]
-  · rw [polarized_univ, VectorMeasure.restrict_apply_univ, polarized_Iic]
+      polarizedComplexMeasure_Iic]
+  · rw [polarizedComplexMeasure_univ, VectorMeasure.restrict_apply_univ,
+      polarizedComplexMeasure_Iic]
 
 /-- `P(B) E(s) = P(B ∩ (-∞, s])`. -/
-theorem proj_mul_apply (B : Set ℝ) (hB : MeasurableSet B) (s : ℝ) :
-    E.proj B hB * E s = E.proj (B ∩ Iic s) (hB.inter measurableSet_Iic) :=
+theorem proj_mul_eq_proj_inter_Iic {B : Set ℝ} (hB : MeasurableSet B) (s : ℝ) :
+    E.proj B * E s = E.proj (B ∩ Iic s) :=
   (E.eq_proj_iff _ _).2 fun ψ ξ ↦ by
-    rw [mul_apply_eq_comp, inner_proj,
-      polarized_apply_apply, VectorMeasure.restrict_apply _ measurableSet_Iic hB]
+    rw [mul_apply_eq_comp, inner_proj, polarizedComplexMeasure_apply_right,
+      VectorMeasure.restrict_apply _ measurableSet_Iic hB]
 
 /-- `P(Cᶜ) = 1 - P(C)`. -/
-theorem proj_compl (C : Set ℝ) (hC : MeasurableSet C) :
-    E.proj Cᶜ hC.compl = ContinuousLinearMap.id ℂ H - E.proj C hC := by
-  rw [eq_sub_iff_add_eq', ← E.proj_union hC hC.compl disjoint_compl_right]
-  simp_rw [union_compl_self]
-  exact E.proj_univ
+theorem proj_compl {C : Set ℝ} (hC : MeasurableSet C) :
+    E.proj Cᶜ = ContinuousLinearMap.id ℂ H - E.proj C := by
+  rw [eq_sub_iff_add_eq', ← E.proj_union hC hC.compl disjoint_compl_right, union_compl_self,
+    proj_univ]
 
 /-- **Multiplicativity**: `P(B) P(C) = P(B ∩ C)`. -/
-theorem proj_mul_proj (B : Set ℝ) (hB : MeasurableSet B) (C : Set ℝ) (hC : MeasurableSet C) :
-    E.proj B hB * E.proj C hC = E.proj (B ∩ C) (hB.inter hC) := by
+theorem proj_mul_proj {B C : Set ℝ} (hB : MeasurableSet B) (hC : MeasurableSet C) :
+    E.proj B * E.proj C = E.proj (B ∩ C) := by
   induction C, hC using MeasurableSpace.induction_on_inter
-    (borel_eq_generateFrom_Iic ℝ ▸ BorelSpace.measurable_eq (α := ℝ)) isPiSystem_Iic with
-  | empty => simp_rw [inter_empty, proj_empty, mul_zero]
+    (BorelSpace.measurable_eq.trans (borel_eq_generateFrom_Iic ℝ)) isPiSystem_Iic with
+  | empty => rw [inter_empty, proj_empty, mul_zero]
   | basic t ht =>
     obtain ⟨s, rfl⟩ := ht
-    rw [proj_Iic, proj_mul_apply]
+    rw [proj_Iic, E.proj_mul_eq_proj_inter_Iic hB]
   | compl C hC ih =>
-    rw [E.proj_compl C hC, ← ContinuousLinearMap.one_def, mul_sub, mul_one, ih,
+    rw [E.proj_compl hC, ← ContinuousLinearMap.one_def, mul_sub, mul_one, ih,
       sub_eq_iff_eq_add', ← E.proj_union (hB.inter hC) (hB.inter hC.compl)
-        (disjoint_compl_right.mono inter_subset_right inter_subset_right)]
-    simp_rw [← inter_union_distrib_left, union_compl_self, inter_univ]
+        (disjoint_compl_right.mono inter_subset_right inter_subset_right),
+      ← inter_union_distrib_left, union_compl_self, inter_univ]
   | iUnion f hfd hfm ih =>
     refine (E.eq_proj_iff _ _).2 fun ψ ξ ↦ ?_
     have hBf : ∀ i, MeasurableSet (B ∩ f i) := fun i ↦ hB.inter (hfm i)
     have hdis : Pairwise (Disjoint on fun i ↦ B ∩ f i) :=
       fun i j hij ↦ (hfd hij).mono inter_subset_right inter_subset_right
-    have hsym (x y : H) : ⟪E.proj B hB x, y⟫_ℂ = ⟪x, E.proj B hB y⟫_ℂ := by
-      simpa using (E.isSelfAdjoint_proj B hB).isSymmetric x y
+    have hsym (x y : H) : ⟪E.proj B x, y⟫_ℂ = ⟪x, E.proj B y⟫_ℂ := by
+      simpa using (E.isSelfAdjoint_proj B).isSymmetric x y
     rw [mul_apply_eq_comp, ← hsym, inner_proj,
       VectorMeasure.of_disjoint_iUnion hfm hfd, inter_iUnion,
       VectorMeasure.of_disjoint_iUnion hBf hdis]
     refine tsum_congr fun i ↦ ?_
-    rw [← E.inner_proj (f i) (hfm i), hsym, ← mul_apply_eq_comp, ih i, inner_proj]
+    rw [← E.inner_proj (f i), hsym, ← mul_apply_eq_comp, ih i, inner_proj]
 
-/-- Each `P(B)` is an orthogonal projection. -/
-theorem isStarProjection_proj (B : Set ℝ) (hB : MeasurableSet B) :
-    IsStarProjection (E.proj B hB) where
+/-- Each `P(B)` of a Borel set `B` is an orthogonal projection. -/
+theorem isStarProjection_proj {B : Set ℝ} (hB : MeasurableSet B) :
+    IsStarProjection (E.proj B) where
   isIdempotentElem := by
-    rw [IsIdempotentElem, proj_mul_proj]
-    simp_rw [inter_self]
-  isSelfAdjoint := E.isSelfAdjoint_proj B hB
+    rw [IsIdempotentElem, E.proj_mul_proj hB hB, inter_self]
+  isSelfAdjoint := E.isSelfAdjoint_proj B
 
 /-- The **projection-valued measure** of a spectral family `E`: the orthogonal projections `P(B)`
 with `⟪ψ, P(B) ξ⟫ = μ_(ψ,ξ)(B)`, whose diagonal measures are the Lebesgue–Stieltjes measures `μ_ξ`
 of `E`. -/
 noncomputable def toProjValMeasure : ProjValMeasure ℝ H where
-  proj := E.proj
+  proj B _ := E.proj B
   diag := E.diag
   diag_finite := inferInstance
-  inner_proj B hB ξ := E.inner_proj_self B hB ξ
+  inner_proj _ hB ξ := E.inner_proj_self hB ξ
   proj_univ := E.proj_univ
-  proj_inter B₁ B₂ hB₁ hB₂ := E.proj_mul_proj B₁ hB₁ B₂ hB₂
+  proj_inter _ _ hB₁ hB₂ := E.proj_mul_proj hB₁ hB₂
 
 /-- The projections of `E.toProjValMeasure` are the operators `P(B)`. -/
 @[simp]
 theorem toProjValMeasure_proj (B : Set ℝ) (hB : MeasurableSet B) :
-    E.toProjValMeasure.proj B hB = E.proj B hB :=
+    E.toProjValMeasure.proj B hB = E.proj B :=
   (rfl)
 
 /-- The diagonal measures of `E.toProjValMeasure` are the Lebesgue–Stieltjes measures `μ_ξ`. -/
