@@ -59,6 +59,11 @@ for the action on directions.
 
 `TauCeti/Dynamics/Billiard/Dihedral.lean` identifies the image of `dihedralIsometry n` with the
 reflection group of the wedge of angle `π/n` and the wedge with a fundamental domain in the plane.
+
+## References
+
+* H. Masur, S. Tabachnikov, *Rational billiards and flat structures*, Handbook of Dynamical
+  Systems 1A (2002), Section 1.
 -/
 
 public section
