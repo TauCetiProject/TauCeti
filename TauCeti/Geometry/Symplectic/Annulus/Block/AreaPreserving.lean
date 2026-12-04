@@ -51,7 +51,7 @@ the factors:
   derivatives satisfy `B' d²S'_k(v, (0, 1)) = -d²S'_k(v, (1, 0))` with `B' = ∂ₓ X_k(x, c) > 0`
   (`TauCeti.deriv_mul_fderiv_fderiv_stripBandGeneratingFunction_apply_zero_one_of_mem_Icc`), and
   the mixed derivative `∂₁ ∂₂ S'_k = -1 / ∂_y X_k` has the sign opposite to the twist
-  (`TauCeti.fderiv_fderiv_stripBandGeneratingFunction_apply_of_mem_closure`).
+  (`TauCeti.fderiv_fderiv_stripBandGeneratingFunction_apply_zero_one_one_zero_of_mem_Icc`).
 
 The example file `TauCeti.Examples.Geometry.Symplectic.Annulus.ShearChain` checks the hypotheses
 on the chain `TauCeti.Examples.Annulus.shearChain` of the negative twist
@@ -108,18 +108,6 @@ private theorem exists_isOpen_contDiffOn_stripBandGeneratingFunction :
   · rintro ⟨q, hq, rfl⟩
     rw [stripGeneratingSource_snd_stripTwistCoord_of_mem_Icc hJ hJc h01 hf hY₀ hdet htwist hq]
     exact hq
-
-/-- On the closed band, the mixed second derivative of the band generating function of a factor is
-`∂₁ ∂₂ S' = -1 / ∂_y X`. -/
-private theorem fderiv_fderiv_stripBandGeneratingFunction_apply_zero_one_one_zero {q : ℝ × ℝ}
-    (hq : q ∈ Prod.snd ⁻¹' Icc (0 : ℝ) 1) :
-    fderiv ℝ (fderiv ℝ (stripBandGeneratingFunction f J (stripGeneratingFunction f)))
-      (stripTwistCoord f q) (0, 1) (1, 0) = -(fderiv ℝ f q (0, 1)).1⁻¹ := by
-  have hcl : q.2 ∈ closure (interior (Icc (0 : ℝ) 1)) := by
-    rwa [closure_interior_Icc zero_ne_one]
-  rw [fderiv_fderiv_stripBandGeneratingFunction_apply_of_mem_closure hJ hJc h01 ordConnected_Icc
-    (left_mem_Icc.2 zero_le_one) hf hY₀ hdet htwist (h01 hq) hcl]
-  simp [neg_div]
 
 /-- On the faces of the closed band, the boundary graphs of the lines `y = 0` and `y = 1`, the
 second derivatives of the band generating function of a factor preserving both lines satisfy the
@@ -207,7 +195,7 @@ theorem exists_periodic_prodMap_coe_ne_and_snd_mem_Ioo_of_det_eq_one (hJ : IsOpe
       fderiv ℝ (fderiv ℝ (stripBandGeneratingFunction (F k.val) J
         (stripGeneratingFunction (F k.val)))) (stripTwistCoord (F k.val) q) (0, 1) (1, 0) =
         -(fderiv ℝ (F k.val) q (0, 1)).1⁻¹ :=
-    fderiv_fderiv_stripBandGeneratingFunction_apply_zero_one_one_zero hJ hJc h01
+    fderiv_fderiv_stripBandGeneratingFunction_apply_zero_one_one_zero_of_mem_Icc hJ hJc h01
       (hF k.val k.val_lt) (hline₀ k.val k.val_lt) (hdet k.val k.val_lt) (htwist k.val k.val_lt) hq
   refine exists_periodic_prodMap_coe_ne_and_snd_mem_Ioo (P := P)
     (S := fun k ↦ stripBandGeneratingFunction (F k.val) J (stripGeneratingFunction (F k.val)))
