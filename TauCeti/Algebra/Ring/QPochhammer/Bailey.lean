@@ -52,18 +52,54 @@ structure BaileyUnits (a q : R) where
 
 namespace BaileyUnits
 
-variable {a q : R} (u : BaileyUnits a q)
+variable {a q : R}
+
+section
+
+variable (hb : ∀ n, IsUnit (qPochhammer q q n)) (hs : ∀ n, IsUnit (qPochhammer (a * q) q n))
+
+/-- Choose denominator units from proofs that the two families of products are units. -/
+noncomputable def ofIsUnit : BaileyUnits a q where
+  base n := (hb n).unit
+  shifted n := (hs n).unit
+  coe_base n := (hb n).unit_spec
+  coe_shifted n := (hs n).unit_spec
+
+@[simp]
+theorem ofIsUnit_base (n : ℕ) : (ofIsUnit hb hs).base n = (hb n).unit :=
+  (rfl)
+
+@[simp]
+theorem ofIsUnit_shifted (n : ℕ) : (ofIsUnit hb hs).shifted n = (hs n).unit :=
+  (rfl)
+
+end
+
+/-- The two families of denominator products uniquely determine their units. -/
+instance : Subsingleton (BaileyUnits a q) where
+  allEq u v := by
+    have hbase : u.base = v.base :=
+      funext fun n => Units.ext ((u.coe_base n).trans (v.coe_base n).symm)
+    have hshifted : u.shifted = v.shifted :=
+      funext fun n => Units.ext ((u.coe_shifted n).trans (v.coe_shifted n).symm)
+    cases u
+    cases v
+    cases hbase
+    cases hshifted
+    rfl
+
+variable (u : BaileyUnits a q)
 
 /-- Send the denominator units along a ring homomorphism. -/
 def map (f : R →+* S) : BaileyUnits (f a) (f q) where
   base n := Units.map f.toMonoidHom (u.base n)
   shifted n := Units.map f.toMonoidHom (u.shifted n)
   coe_base n := by
-    change f ↑(u.base n) = _
-    rw [u.coe_base, map_qPochhammer]
+    simp only [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+      u.coe_base, map_qPochhammer]
   coe_shifted n := by
-    change f ↑(u.shifted n) = _
-    rw [u.coe_shifted, map_qPochhammer, map_mul]
+    simp only [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+      u.coe_shifted, map_qPochhammer, map_mul]
 
 @[simp]
 theorem map_base (f : R →+* S) (n : ℕ) :
@@ -74,6 +110,17 @@ theorem map_base (f : R →+* S) (n : ℕ) :
 theorem map_shifted (f : R →+* S) (n : ℕ) :
     (u.map f).shifted n = Units.map f.toMonoidHom (u.shifted n) :=
   (rfl)
+
+/-- Transport along the identity preserves the denominator units. -/
+@[simp]
+theorem map_id : u.map (RingHom.id R) = u :=
+  Subsingleton.elim _ _
+
+/-- Transport along a composite agrees with successive transport of the denominator units. -/
+@[simp]
+theorem map_comp {T : Type*} [CommRing T] (f : R →+* S) (g : S →+* T) :
+    (u.map f).map g = u.map (g.comp f) :=
+  Subsingleton.elim _ _
 
 /-- At zero length the base product is the identity unit. -/
 @[simp]
@@ -113,8 +160,7 @@ theorem baileyTransform_apply_zero (α : ℕ → R) : baileyTransform u α 0 = �
 theorem baileyTransform_apply_one (α : ℕ → R) :
     baileyTransform u α 1 =
       α 0 * ↑((u.base 1 * u.shifted 1)⁻¹) + α 1 * ↑((u.shifted 2)⁻¹) := by
-  rw [baileyTransform_apply, sum_range_succ, sum_range_one]
-  rw [Nat.sub_zero, Nat.add_zero, Nat.sub_self, u.base_zero, one_mul]
+  simp [baileyTransform_apply, sum_range_succ]
 
 /-- Bailey pairs form a submodule of pairs of sequences. -/
 def baileyPair : Submodule R ((ℕ → R) × (ℕ → R)) := (baileyTransform u).graph
@@ -158,8 +204,8 @@ theorem map_baileyTransform (f : R →+* S) (α : ℕ → R) (n : ℕ) :
   intro r _
   rw [map_mul, Function.comp_apply, BaileyUnits.map_base, BaileyUnits.map_shifted]
   congr 1
-  rw [← map_mul (Units.map f.toMonoidHom), Units.coe_map_inv]
-  rfl
+  rw [← map_mul (Units.map f.toMonoidHom)]
+  simp only [Units.coe_map_inv, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
 
 /-- A ring homomorphism sends Bailey pairs to Bailey pairs with the image denominator units. -/
 theorem map_mem_baileyPair (f : R →+* S) {α β : ℕ → R} (h : (α, β) ∈ baileyPair u) :
