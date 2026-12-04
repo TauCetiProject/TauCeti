@@ -92,3 +92,22 @@ theorem padicCompletionUnitsOfTensorProduct_surjective
 end Field
 
 end TauCeti
+
+namespace AddMonoidHom
+
+open TauCeti
+
+variable {p : ℕ} [Fact p.Prime] {L : Type*} [CommMonoid L]
+
+/-- When `p` is invertible in the source ring, its entire algebraic tensor
+image is killed by multiplicative p-adic completion. -/
+@[simp]
+theorem padicCompletionUnitsOfTensorProduct_lTensor_eq_zero_of_isUnit
+    {R : Type*} [Ring R] (f : R →+ Additive Lˣ) (hp : IsUnit (p : R))
+    (z : ℤ_[p] ⊗[ℤ] R) :
+    padicCompletionUnitsOfTensorProduct p L (f.toIntLinearMap.lTensor ℤ_[p] z) = 0 := by
+  induction z with
+  | tmul a b => simp [f.padicCompletionUnitsOf_eq_zero_of_isUnit hp]
+  | add x y hx hy => simp [hx, hy]
+
+end AddMonoidHom

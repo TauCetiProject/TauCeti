@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.TwoDim
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
+public import Mathlib.Analysis.Normed.Module.Alternating.Curry
 public import Mathlib.Topology.Algebra.Module.Determinant
 public import TauCeti.Analysis.InnerProductSpace.Orientation
 import Mathlib.Analysis.InnerProductSpace.Trace
@@ -46,7 +47,9 @@ basis `(1, I)`. On a pair of vectors it is the area form `dx ∧ dy`, `(v, w) �
 every real two-form on `ℂ` is a multiple of it
 (`ContinuousAlternatingMap.apply_eq_apply_one_I_mul_im`). So multiplying both vectors by `c`
 scales it by `|c|²` (`ContinuousAlternatingMap.apply_mul_mul`); in particular it is invariant under
-multiplication by `I` (`ContinuousAlternatingMap.apply_I_mul_I_mul`).
+multiplication by `I` (`ContinuousAlternatingMap.apply_I_mul_I_mul`). Contracting `(dx ∧ dy) c`
+with a vector `w` gives the one-form `(w.re dy - w.im dx) c`
+(`Complex.orientation_volumeFormL_smulRight_curryLeft`).
 
 An orthonormal basis `b` of a Euclidean plane identifies the plane with `ℂ` by
 `Complex.isometryOfOrthonormal b`, and the complex coordinate so defined carries the orientation of
@@ -265,6 +268,21 @@ theorem orientation_volumeFormL_apply (v : Fin 2 → ℂ) :
   congr 1
   ext i
   fin_cases i <;> rfl
+
+/-- Contracting the area form `dx ∧ dy` of `ℂ`, scaled by `c`, with a vector `w` gives the
+one-form `(w.re dy - w.im dx) c`. -/
+theorem orientation_volumeFormL_smulRight_curryLeft {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] (c : F) (w : ℂ) :
+    (Complex.orientation.volumeFormL.smulRight c).curryLeft w =
+      ContinuousAlternatingMap.ofSubsingleton ℝ ℂ F 0
+        ((w.re • imCLM - w.im • reCLM).smulRight c) := by
+  ext v
+  simp only [ContinuousAlternatingMap.curryLeft_apply_apply,
+    ContinuousAlternatingMap.smulRight_apply, Complex.orientation_volumeFormL_apply,
+    ContinuousAlternatingMap.ofSubsingleton_apply_apply, ContinuousLinearMap.smulRight_apply,
+    Fin.isValue, Matrix.cons_val_zero, Matrix.cons_val_one, mul_im, conj_re, conj_im, neg_mul,
+    sub_apply, smul_apply, imCLM_apply, smul_eq_mul, reCLM_apply]
+  module
 
 end Complex
 

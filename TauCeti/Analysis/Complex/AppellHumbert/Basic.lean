@@ -80,7 +80,13 @@ lattice `ℤ + τℤ` with `Im τ ≠ 0` and an integer `k`, the level-`k` facto
 
 * `TauCeti.AppellHumbertData`: Appell–Humbert data for a subgroup `L`.
 * `ContinuousLinearMap.riemannForm`: the Riemann form `E` of a continuous `(ℝ, ℂ)`-bilinear form,
-  as a real linear map in the form.
+  as a real linear map in the form and bounded by `‖B‖ ‖u‖ ‖v‖ / π`
+  (`ContinuousLinearMap.abs_riemannForm_le`).
+* `ContinuousLinearMap.pullbackForm`: the pull-back `(u, w) ↦ B (g u, g w)` of a form along a
+  continuous complex linear endomorphism `g`, additive in the form
+  (`ContinuousLinearMap.pullbackForm_add`) and contravariant in `g`
+  (`ContinuousLinearMap.pullbackForm_comp`), whose Riemann form is the pull-back of `E`
+  (`ContinuousLinearMap.riemannForm_pullbackForm`).
 * `TauCeti.AppellHumbertData.riemannForm`: the Riemann form `E` of a datum, as an additive
   homomorphism in the datum.
 * `TauCeti.AppellHumbertData.factor`: the factor of automorphy `e_l (z)`.
@@ -181,6 +187,18 @@ theorem riemannForm_swap (B : V →L[ℝ] V →L[ℂ] ℂ) (u v : V) :
     B.riemannForm v u = -B.riemannForm u v := by
   simp only [riemannForm_apply, ← neg_div, ← Complex.neg_im, neg_sub]
 
+/-- The Riemann form is bounded by the operator norm: `|E (u, v)| ≤ ‖B‖ ‖u‖ ‖v‖ / π`. -/
+theorem abs_riemannForm_le (B : V →L[ℝ] V →L[ℂ] ℂ) (u v : V) :
+    |B.riemannForm u v| ≤ ‖B‖ * ‖u‖ * ‖v‖ / π := by
+  rw [riemannForm_apply, abs_div, abs_of_pos Real.two_pi_pos, div_le_div_iff₀ Real.two_pi_pos
+    Real.pi_pos]
+  have h1 : ‖B v u‖ ≤ ‖B‖ * ‖u‖ * ‖v‖ := by
+    rw [mul_right_comm]
+    exact (B v).le_of_opNorm_le (B.le_opNorm v) u
+  have h2 : ‖B u v‖ ≤ ‖B‖ * ‖u‖ * ‖v‖ := (B u).le_of_opNorm_le (B.le_opNorm u) v
+  have h3 := (Complex.abs_im_le_norm (B v u - B u v)).trans (norm_sub_le _ _)
+  nlinarith [Real.pi_pos]
+
 /-! `simp` does not rewrite `riemannForm (B - B')`, `riemannForm (-B)` or `riemannForm (n • B)` by
 `map_sub`, `map_neg` or `map_nsmul`: the subtraction, negation and `ℕ`-action on
 `V →L[ℝ] V →L[ℂ] ℂ` are not reducibly the ones of its additive group, so these three are stated
@@ -202,6 +220,70 @@ theorem riemannForm_sub (B B' : V →L[ℝ] V →L[ℂ] ℂ) :
 theorem riemannForm_nsmul (n : ℕ) (B : V →L[ℝ] V →L[ℂ] ℂ) :
     (n • B).riemannForm = n • B.riemannForm :=
   map_nsmul riemannForm n B
+
+/-! ### Pull-back of a continuous `(ℝ, ℂ)`-bilinear form -/
+
+/-- The **pull-back** `(u, w) ↦ B (g u, g w)` of a continuous `(ℝ, ℂ)`-bilinear form `B` along a
+continuous complex linear endomorphism `g` of `V`. -/
+noncomputable def pullbackForm (B : V →L[ℝ] V →L[ℂ] ℂ) (g : V →L[ℂ] V) : V →L[ℝ] V →L[ℂ] ℂ :=
+  (((ContinuousLinearMap.compL ℂ V V ℂ).flip g).restrictScalars ℝ).comp
+    (B.comp (g.restrictScalars ℝ))
+
+/-- The defining formula of the pull-back of a form. -/
+@[simp]
+theorem pullbackForm_apply (B : V →L[ℝ] V →L[ℂ] ℂ) (g : V →L[ℂ] V) (u w : V) :
+    B.pullbackForm g u w = B (g u) (g w) := (rfl)
+
+/-- The pull-back of the zero form is zero. -/
+@[simp]
+theorem pullbackForm_zero (g : V →L[ℂ] V) : (0 : V →L[ℝ] V →L[ℂ] ℂ).pullbackForm g = 0 := by
+  ext u w
+  simp
+
+/-- Pull-back is additive in the form. -/
+@[simp]
+theorem pullbackForm_add (B B' : V →L[ℝ] V →L[ℂ] ℂ) (g : V →L[ℂ] V) :
+    (B + B').pullbackForm g = B.pullbackForm g + B'.pullbackForm g := by
+  ext u w
+  simp
+
+/-- Pull-back commutes with subtraction of forms. -/
+@[simp]
+theorem pullbackForm_sub (B B' : V →L[ℝ] V →L[ℂ] ℂ) (g : V →L[ℂ] V) :
+    (B - B').pullbackForm g = B.pullbackForm g - B'.pullbackForm g := by
+  ext u w
+  simp
+
+/-- Pull-back commutes with natural multiples of forms. -/
+@[simp]
+theorem pullbackForm_nsmul (n : ℕ) (B : V →L[ℝ] V →L[ℂ] ℂ) (g : V →L[ℂ] V) :
+    (n • B).pullbackForm g = n • B.pullbackForm g := by
+  ext u w
+  simp
+
+/-- The pull-back along the identity is the form itself. -/
+@[simp]
+theorem pullbackForm_id (B : V →L[ℝ] V →L[ℂ] ℂ) : B.pullbackForm (.id ℂ V) = B := by
+  ext u w
+  simp
+
+/-- The pull-back along the zero map is zero. -/
+@[simp]
+theorem pullbackForm_zero_map (B : V →L[ℝ] V →L[ℂ] ℂ) : B.pullbackForm 0 = 0 := by
+  ext u w
+  simp
+
+/-- Pull-back along a composition is the iterated pull-back. -/
+theorem pullbackForm_comp (B : V →L[ℝ] V →L[ℂ] ℂ) (g g' : V →L[ℂ] V) :
+    B.pullbackForm (g.comp g') = (B.pullbackForm g).pullbackForm g' := by
+  ext u w
+  simp
+
+/-- The Riemann form of the pull-back of a form is the pull-back of its Riemann form. -/
+@[simp]
+theorem riemannForm_pullbackForm (B : V →L[ℝ] V →L[ℂ] ℂ) (g : V →L[ℂ] V) (u w : V) :
+    (B.pullbackForm g).riemannForm u w = B.riemannForm (g u) (g w) := by
+  simp only [riemannForm_apply, pullbackForm_apply]
 
 end ContinuousLinearMap
 
