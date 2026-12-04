@@ -59,11 +59,9 @@ to finiteness of the source, `Module.finrank` one, and zero kernel. -/
 theorem isRankOneLocalization_iff_ker_eq_bot {R S P : Type*} [Semiring R]
     [AddCommGroup S] [Module R S] [AddCommMonoid P] [Module R P] (loc : S →ₗ[R] P) :
     IsRankOneLocalization loc ↔ Module.Finite R S ∧ Module.finrank R S = 1 ∧ loc.ker = ⊥ := by
-  refine ⟨fun H ↦ ⟨H.finite, H.finrank_eq_one, LinearMap.ker_eq_bot_of_injective H.injective⟩, ?_⟩
-  rintro ⟨hfinite, hrank, hker⟩
-  refine ⟨hfinite, hrank, loc.toAddMonoidHom.ker_eq_bot_iff.mp ?_⟩
-  refine bot_unique fun x hx ↦ AddSubgroup.mem_bot.mpr ((Submodule.mem_bot R).mp ?_)
-  rw [← hker]
-  exact LinearMap.mem_ker.mpr (AddMonoidHom.mem_ker.mp hx)
+  have hiff : loc.ker = ⊥ ↔ Function.Injective loc :=
+    LinearMap.ker_eq_bot'.trans (injective_iff_map_eq_zero loc).symm
+  exact ⟨fun H ↦ ⟨H.finite, H.finrank_eq_one, hiff.mpr H.injective⟩,
+    fun ⟨hfinite, hrank, hker⟩ ↦ ⟨hfinite, hrank, hiff.mp hker⟩⟩
 
 end TauCeti
