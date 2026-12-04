@@ -41,6 +41,12 @@ def IsFiltered (F : GroupFiltration G) (F' : GroupFiltration H) (S : Set ℝ) (e
     Prop :=
   ∀ u ∈ S, (F u).map e.toMulEquiv.toMonoidHom = F' u
 
+/-- An isomorphism is filtered exactly when it maps each specified step onto its
+counterpart. -/
+theorem isFiltered_iff_map_eq {e : G ≃ₜ* H} :
+    IsFiltered F F' S e ↔ ∀ u ∈ S, (F u).map e.toMulEquiv.toMonoidHom = F' u :=
+  Iff.rfl
+
 /-- An isomorphism is filtered exactly when membership in each specified step is preserved
 and reflected. -/
 theorem isFiltered_iff {e : G ≃ₜ* H} :
