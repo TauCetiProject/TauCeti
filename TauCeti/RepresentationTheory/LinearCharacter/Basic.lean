@@ -238,7 +238,7 @@ equivalence of lines is multiplication by its value `f 1` at `1`, which is a uni
 equivariance reads `χ g * f 1 = ψ g * f 1` and that unit cancels; conversely equal characters give
 the identity. -/
 @[simp]
-theorem nonempty_equiv_ofLinearCharacter_iff [CommRing k] [Monoid G] (χ ψ : G →* kˣ) :
+theorem nonempty_equiv_ofLinearCharacter_iff [CommSemiring k] [Monoid G] (χ ψ : G →* kˣ) :
     Nonempty ((ofLinearCharacter χ).Equiv (ofLinearCharacter ψ)) ↔ χ = ψ := by
   refine ⟨fun ⟨f⟩ ↦ MonoidHom.ext fun g ↦ Units.ext ?_, fun h ↦ ⟨h ▸ Equiv.refl _⟩⟩
   have hlin (c : k) : f c = c * f 1 := by simpa using f.toLinearEquiv.map_smul c (1 : k)
