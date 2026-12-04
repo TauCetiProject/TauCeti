@@ -50,12 +50,12 @@ theorem corner_two : corner 2 = WithLp.toLp 2 ![1 / 2, Real.sqrt 3 / 2] := by
 /-- The first coordinate of each corner, in vertex order. -/
 @[simp]
 theorem corner_apply_zero (i : Fin 3) : corner i 0 = ![0, 1, 1 / 2] i := by
-  fin_cases i <;> rfl
+  fin_cases i <;> simp [corner, PiLp.toLp_apply]
 
 /-- The second coordinate of each corner, in vertex order. -/
 @[simp]
 theorem corner_apply_one (i : Fin 3) : corner i 1 = ![0, 0, Real.sqrt 3 / 2] i := by
-  fin_cases i <;> rfl
+  fin_cases i <;> simp [corner, PiLp.toLp_apply]
 
 /-- The similarity centered at `corner i` with scale `1 / 2`. -/
 def cellMap (i : Fin 3) : Plane → Plane :=
@@ -82,7 +82,7 @@ theorem lipschitzWith_cellMap (i : Fin 3) : LipschitzWith (1 / 2) (cellMap i) :=
   exact lipschitzWith_homothety (corner i) (1 / 2 : ℝ)
 
 /-- Each `cellMap i` is injective because its scale is nonzero. -/
-theorem injective_cellMap (i : Fin 3) : Function.Injective (cellMap i) :=
+theorem cellMap_injective (i : Fin 3) : Function.Injective (cellMap i) :=
   AffineMap.homothety_injective (corner i) (by norm_num)
 
 /-- The corner `corner i` is fixed by `cellMap i`. -/
