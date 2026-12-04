@@ -38,7 +38,7 @@ representation of `ℕ` on `k ^ 2` sending `1` to a unipotent `2 × 2` matrix `1
   pairing on its span is finite-dimensional, in any characteristic.
 * `Representation.eq_zero_of_mem_span_of_forall_trace_mul_eq_zero`: the trace pairing is
   nondegenerate on the span of a semisimple representation in characteristic zero.
-* `Matrix.eq_zero_of_mem_span_of_forall_trace_mul_eq_zero`: matrix-representation version via
+* `MonoidHom.eq_zero_of_mem_span_of_forall_trace_mul_eq_zero`: matrix-representation version via
   `Matrix.toLinAlgEquiv'`.
 -/
 
@@ -79,7 +79,7 @@ theorem eq_zero_of_mem_span_of_forall_trace_mul_eq_zero [CharZero k] [FiniteDime
 
 end Representation
 
-namespace Matrix
+namespace MonoidHom
 
 /-- Over a field of characteristic zero, the trace pairing on `Submodule.span K (Set.range r)` is
 nondegenerate for any semisimple matrix representation `r : G →* Matrix m m K`. -/
@@ -97,4 +97,4 @@ theorem eq_zero_of_mem_span_of_forall_trace_mul_eq_zero {K G m : Type*} [Field K
     rw [hcomp, ← map_mul]
     exact (Matrix.trace_mulVecLin_eq (M * r g)).trans (htr g)
 
-end Matrix
+end MonoidHom

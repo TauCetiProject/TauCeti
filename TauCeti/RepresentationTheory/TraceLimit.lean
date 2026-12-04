@@ -14,9 +14,10 @@ public import TauCeti.RepresentationTheory.Semisimple.TraceForm
 import Mathlib.Algebra.Polynomial.Eval.Coeff
 import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.GroupAlgebra.Ultrametric
+import TauCeti.RepresentationTheory.OfModule
 
 /-!
-# Relations and annihilating polynomials at uniform limits of traces
+# Relations and annihilating polynomials at limits of traces
 
 Let `O` be a commutative semiring mapping into the closed unit ball of an ultrametric normed
 commutative ring `K`, and let `G` be a monoid. Uniform convergence on `G` of linear combinations of
@@ -26,7 +27,7 @@ to `MonoidAlgebra O G` (`eventually_trace_sub_sum_mem_closedBall`).
 When `r` has nondegenerate trace pairing on `Submodule.span K (Set.range r)` (in particular for any
 semisimple matrix representation over a characteristic-zero field via
 `TauCeti.RepresentationTheory.Semisimple.TraceForm` and
-`Matrix.eq_zero_of_mem_span_of_forall_trace_mul_eq_zero`), `K`-linear relations among the images of
+`MonoidHom.eq_zero_of_mem_span_of_forall_trace_mul_eq_zero`), `K`-linear relations among images of
 elements of `MonoidAlgebra O G` in each `ρ θ i`, with coefficients whose weighted traces converge
 uniformly and whose limit combination yields a `θ`-independent matrix `M` in `r`, force `M = 0`
 (`matrix_eq_zero_of_trace_limit_relation`). Directly from pointwise trace convergence (with no
@@ -82,11 +83,11 @@ theorem eventually_trace_sub_sum_mem_closedBall
         simp only [Algebra.smul_def, Algebra.algebraMap_self, RingHom.id_apply, mul_sub, mul_sum]
         exact congrArg₂ _ (by ring) (Finset.sum_congr rfl fun i _ ↦ by ring) }
   have hact : reg.asAlgebraHom y 1 = y := by
-    simp [reg, Representation.asAlgebraHom_def, Representation.ofModule']
+    simp [reg, TauCeti.Representation.asAlgebraHom_ofModule'_apply]
   have hbound := Representation.norm_map_asAlgebraHom_apply_le_of_isUltrametricDist reg y 1 D
     (fun g _ ↦ hO _) (fun g ↦ by
-      simpa [D, reg, Representation.ofModule', MonoidAlgebra.lift_single, ← dist_eq_norm] using
-        (hη g).le)
+      simpa [D, reg, TauCeti.Representation.ofModule'_apply, MonoidAlgebra.lift_single,
+        ← dist_eq_norm] using (hη g).le)
   simpa [D, hact] using hbound
 
 /-- If `∑ l ∈ S, c l θ i • ρ θ i (y θ l) = 0` in every approximating representation, the
@@ -130,6 +131,15 @@ theorem matrix_eq_zero_of_trace_limit_relation {α : Type*}
 
 end UltrametricTraceLimit
 
+/-- Expanding `Polynomial.aeval (φ s) P * φ g` by coefficients expresses its trace as a finite sum
+of traces of `φ (s ^ l * g)`. -/
+theorem trace_aeval_mul_eq_sum_range {K G n : Type*} [CommRing K] [Monoid G] [Fintype n]
+    [DecidableEq n] (φ : G →* Matrix n n K) (s g : G) {N : ℕ} {P : K[X]} (hP : P.natDegree < N) :
+    (Polynomial.aeval (φ s) P * φ g).trace =
+      ∑ l ∈ Finset.range N, P.coeff l * (φ (s ^ l * g)).trace := by
+  rw [Polynomial.aeval_eq_sum_range' hP]
+  simp [Finset.sum_mul, Matrix.trace_sum, Matrix.trace_smul, map_mul, map_pow]
+
 /-- Annihilating polynomials of bounded degree pass to pointwise trace limits: if `Q θ i`
 annihilates `ρ θ i s` for all `θ` and `i`, all degrees are strictly below `N`, and for each `l < N`
 and `g : G` the traces weighted by `a η i * (Q η i).coeff l` converge to `P.coeff l * (r g).trace`,
@@ -167,15 +177,10 @@ theorem aeval_eq_zero_of_trace_limit {K G I m : Type*} [CommRing K] [Topological
       refine Finset.sum_eq_zero fun i _ ↦ ?_
       have hsum : ∑ l ∈ Finset.range N, a η i * (Q η i).coeff l * (ρ η i (s ^ l * g)).trace =
           a η i * (Polynomial.aeval (ρ η i s) (Q η i) * ρ η i g).trace := by
-        rw [Polynomial.aeval_eq_sum_range' (hQ η i)]
-        simp [Finset.sum_mul, Matrix.trace_sum, Finset.mul_sum, Matrix.trace_smul,
-          map_mul, map_pow, mul_assoc]
+        rw [trace_aeval_mul_eq_sum_range (ρ η i) s g (hQ η i), Finset.mul_sum]
+        simp [mul_assoc]
       rw [hsum, h_kill η i, zero_mul, Matrix.trace_zero, mul_zero]
-    have h_rhs : ∑ l ∈ Finset.range N, P.coeff l * (r (s ^ l * g)).trace =
-        (Polynomial.aeval (r s) P * r g).trace := by
-      rw [Polynomial.aeval_eq_sum_range' hP]
-      simp [Finset.sum_mul, Matrix.trace_sum, Matrix.trace_smul, map_mul, map_pow]
-    rw [h_rhs] at h_lim
+    rw [← trace_aeval_mul_eq_sum_range r s g hP] at h_lim
     exact (tendsto_const_nhds_iff.mp (h_lim.congr h_lhs)).symm
 
 /-- Over a characteristic-zero topological field `K`, annihilating polynomials of bounded degree
@@ -198,7 +203,7 @@ theorem aeval_eq_zero_of_trace_limit_semisimple {K G I m : Type*} [Field K] [Cha
       F (nhds (P.coeff l * (r g).trace))) :
     Polynomial.aeval (r s) P = 0 :=
   aeval_eq_zero_of_trace_limit
-    (fun _ hM htr ↦ Matrix.eq_zero_of_mem_span_of_forall_trace_mul_eq_zero r hM htr)
+    (fun _ hM htr ↦ r.eq_zero_of_mem_span_of_forall_trace_mul_eq_zero hM htr)
     s hP hQ h_kill h_conv
 
 end TauCeti.RepresentationTheory
