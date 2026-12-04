@@ -17,7 +17,6 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Etale
 import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.SpecialLinear
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Center.FiniteFlat
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Connected
-import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
 /-!
 # The central kernel of an integrated `sl₂` triple and `PGL₂` factorization
