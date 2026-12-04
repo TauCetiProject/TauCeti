@@ -13,7 +13,7 @@ import TauCeti.NumberTheory.LocalField.QuadraticForm.PadicTwo
 /-!
 # Regression examples: `-1` is not a norm from `ℚ₂(i)`
 
-A Check of HermitianFormsAndLattices §1.2 at the dyadic place. Over `E = ℚ₂(i)`, modelled as
+These examples exercise the Witt index at the dyadic place. Over `E = ℚ₂(i)`, modelled as
 `QuadraticAlgebra ℚ_[2] (-1) 0` with its conjugation, and `F = ℚ₂`:
 
 * `-1` is not a square in `ℚ₂` (`TauCeti.Padic.not_isSquare_neg_one_of_mod_four_ne_one`), so `E`
