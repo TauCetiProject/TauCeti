@@ -260,8 +260,13 @@ lemma weilRestrictionCorepresentableIso_hom_app (C : CommAlgCat.{u} B)
 lemma weilRestrictionCorepresentableIso_inv_app (C : CommAlgCat.{u} B)
     (T : (CommAlgCat.{u} A)ᵒᵖ) (g : T ⟶ op (CommAlgCat.of A (WeilRestriction A B C))) :
     ((weilRestrictionCorepresentableIso A B C).inv.app (op T) g).unop.hom =
-      WeilRestriction.homEquiv A B C T.unop g.unop.hom :=
-  WeilRestriction.coyonedaIsoFunctor_hom_app_apply A B C
+      WeilRestriction.homEquiv A B C T.unop g.unop.hom := by
+  -- as in `weilRestrictionCorepresentableIso_hom_app`, `change` unfolds the composite and its
+  -- `opEquiv`/`unop` wrappers, since `simp` cannot reach the non-exposed
+  -- `WeilRestriction.coyonedaIsoFunctor` inside them
+  change WeilRestriction.functorObjEquiv A B C (R := T.unop)
+    ((WeilRestriction.coyonedaIsoFunctor A B C).hom.app T.unop g.unop) = _
+  exact WeilRestriction.coyonedaIsoFunctor_hom_app_apply A B C
 
 instance weilRestriction_isRepresentable (C : CommAlgCat.{u} B) :
     (weilRestriction A B (yoneda.obj (op C))).IsRepresentable :=
