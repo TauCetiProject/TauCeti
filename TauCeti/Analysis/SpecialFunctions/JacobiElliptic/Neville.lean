@@ -136,6 +136,24 @@ theorem jacobiGlaisherTau_def (p q : JacobiLetter) (τ u : ℂ) :
     jacobiGlaisherTau p q τ u = nevilleTheta p τ u / nevilleTheta q τ u :=
   (rfl)
 
+/-- `pp(u|τ) = 1` away from the zeros of `θ_p`. -/
+@[simp]
+theorem jacobiGlaisherTau_self (p : JacobiLetter) (τ u : ℂ)
+    (hp : nevilleTheta p τ u ≠ 0) : jacobiGlaisherTau p p τ u = 1 := by
+  simp [jacobiGlaisherTau_def, hp]
+
+/-- Interchanging the letters takes the reciprocal, including at zeros of either theta. -/
+theorem jacobiGlaisherTau_swap (p q : JacobiLetter) (τ u : ℂ) :
+    jacobiGlaisherTau p q τ u = (jacobiGlaisherTau q p τ u)⁻¹ := by
+  simp [jacobiGlaisherTau_def]
+
+/-- `pq(u|τ) · qp(u|τ) = 1` away from the zeros of both Neville thetas. -/
+@[simp]
+theorem jacobiGlaisherTau_mul_swap (p q : JacobiLetter) (τ u : ℂ)
+    (hp : nevilleTheta p τ u ≠ 0) (hq : nevilleTheta q τ u ≠ 0) :
+    jacobiGlaisherTau p q τ u * jacobiGlaisherTau q p τ u = 1 := by
+  rw [jacobiGlaisherTau_def, jacobiGlaisherTau_def, div_mul_div_cancel₀ hq, div_self hp]
+
 /-- The defining equation of `K(τ)`. -/
 theorem jacobiK_def (τ : ℂ) : jacobiK τ = π / 2 * jacobiThetaThree 0 τ ^ 2 := (rfl)
 
@@ -281,6 +299,13 @@ theorem nevilleTheta_ne_zero_of_eq_zero {τ : ℂ} (hτ : 0 < τ.im) {p q : Jaco
     | exact hpq rfl
     | exact half _ _ h1 | exact half _ _ h1.symm | exact half _ _ h2 | exact half _ _ h2.symm
 
+/-- Each Glaisher quotient is meromorphic on `ℂ`, for every `τ`. -/
+theorem meromorphic_jacobiGlaisherTau_apply (p q : JacobiLetter) (τ : ℂ) :
+    Meromorphic (jacobiGlaisherTau p q τ) := by
+  rw [funext (jacobiGlaisherTau_def p q τ)]
+  exact fun u ↦ ((differentiable_nevilleTheta p τ).analyticAt u).meromorphicAt.div
+    ((differentiable_nevilleTheta q τ).analyticAt u).meromorphicAt
+
 /-- **The Jacobian elliptic functions are meromorphic**: for `0 < τ.im`, each Neville theta
 `θ_p(·|τ)` is entire, two different Neville thetas have no common zero, and each quotient
 `pq(·|τ)` is meromorphic on `ℂ`. -/
@@ -289,7 +314,6 @@ theorem meromorphic_jacobiGlaisherTau {τ : ℂ} (hτ : 0 < τ.im) (p q : Jacobi
       (p ≠ q → ∀ u, nevilleTheta p τ u = 0 → nevilleTheta q τ u ≠ 0) ∧
       Meromorphic (jacobiGlaisherTau p q τ) :=
   ⟨differentiable_nevilleTheta p τ, fun hpq _ ↦ nevilleTheta_ne_zero_of_eq_zero hτ hpq,
-    fun u ↦ ((differentiable_nevilleTheta p τ).analyticAt u).meromorphicAt.div
-      ((differentiable_nevilleTheta q τ).analyticAt u).meromorphicAt⟩
+    meromorphic_jacobiGlaisherTau_apply p q τ⟩
 
 end TauCeti
