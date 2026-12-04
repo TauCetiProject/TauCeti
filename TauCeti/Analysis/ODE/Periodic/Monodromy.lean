@@ -5,8 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.ODE.Periodic
+public import Mathlib.LinearAlgebra.Determinant
+public import Mathlib.LinearAlgebra.Isomorphisms
+public import TauCeti.Analysis.ODE.DysonSeries
+public import TauCeti.LinearAlgebra.Determinant.Endomorphism
+import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Normed.Operator.Banach
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.Analysis.ODE.Regularity
 import TauCeti.Data.SignType.Basic
 import TauCeti.Topology.Instances.Real.TwistedExtension
@@ -237,6 +242,14 @@ end Criterion
 variable [CompleteSpace X]
 
 section Solutions
+
+/-- A solution of `w' = M w + f` satisfies `w d = Ψ(d) (w 0) + Ψ(d) (∫₀ᵈ Ψ(s)⁻¹ (f s) ds)`, where
+`Ψ = dysonSeriesLeft M`. -/
+theorem apply_eq_dysonSeriesLeft_apply_add (hM : Continuous M) {f : ℝ → X} (hf : Continuous f)
+    {w : ℝ → X} (hw : ∀ t, HasDerivAt w (M t (w t) + f t) t) (d : ℝ) :
+    w d = dysonSeriesLeft M d (w 0) +
+      dysonSeriesLeft M d (∫ s in 0..d, dysonSeries (-M) s (f s)) := by
+  rw [eq_dysonSeriesLeft_apply_add_integral hM hf hw d, map_add]
 
 /-- A solution of `w' = M w + f`, with `M` compatible with the monodromy `Q` and `f` a continuous
 section, is a section exactly when `(Q - Ψ(d)) (w 0) = Ψ(d) (∫₀ᵈ Ψ(s)⁻¹ (f s) ds)`. -/
