@@ -96,8 +96,9 @@ theorem orbitZeta_const_one_mul_one_sub_single (hg : 0 < N g) :
     orbitZeta K N (fun _ : ι => g) (fun _ _ => 1) * (1 - single g 1) = 1 := by
   rw [orbitZeta_const_eq_zpow hg (fun _ => 1) 1 (by simp)]
   simp only [Units.val_one, Int.cast_one, mul_one, zpow_neg, zpow_one]
-  rw [← coe_unitsOneSubSingle hg (1 : K), ← Subring.coe_mul, ← Units.val_mul, inv_mul_cancel,
-    Units.val_one, OneMemClass.coe_one]
+  rw [← coe_unitsOneSubSingle hg (1 : K)]
+  norm_cast
+  simp
 
 /-- **Iterates with alternating signs.** The orbit zeta function
 `exp (∑ₘ (-1) ^ (m + 1) e^(m • g) / m)` of a single orbit of positive period whose `m`-fold
@@ -116,8 +117,8 @@ theorem orbitZeta_const_natCast_mul_one_sub_single_ne_one [Nontrivial K] (hg : 0
     orbitZeta K N (fun _ : ι => g) (fun _ n => n) * (1 - single g 1) ≠ 1 := by
   intro h
   -- Both orbit zeta functions would be the inverse of the unit `1 - e^g`.
-  have heq := (isUnit_one_sub_single hg (1 : K)).mul_left_cancel ((mul_comm _ _).trans
-    (h.trans (orbitZeta_const_one_mul_one_sub_single (ι := ι) hg).symm) |>.trans (mul_comm _ _))
+  have heq := (isUnit_one_sub_single hg (1 : K)).mul_right_cancel
+    (h.trans (orbitZeta_const_one_mul_one_sub_single (ι := ι) hg).symm)
   have h2 := (orbitZeta_const_eq_orbitZeta_const_iff (K := K) hg).1 heq 2 two_ne_zero
   norm_num at h2
 
