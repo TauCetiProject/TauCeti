@@ -134,7 +134,7 @@ private theorem prime_coeff_mul_mem_span (f : Eigenform N k)
   apply (Submodule.image_span_subset (LinearMap.mulLeft R (a p)) (Set.range a) W).2
     (fun x hx ↦ ?_) ⟨z, hz, rfl⟩
   obtain ⟨m, rfl⟩ := hx
-  change a p * (qExpansion 1 f.toCuspForm).coeff m ∈ W
+  simp only [LinearMap.mulLeft_apply, a]
   rw [← eq_sub_iff_add_eq.mp (hrec m)]
   refine W.add_mem (ha _) ?_
   split_ifs
