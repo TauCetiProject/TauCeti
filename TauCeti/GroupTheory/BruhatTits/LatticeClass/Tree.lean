@@ -71,8 +71,8 @@ theorem graph_adj_mk_right_iff {x : LatticeClass O K V} {M : fullLattices O K V}
       a • (N : Submodule O V) := by
     rw [h𝔪, SubMulAction.val_smul, mul_smul, smul_inv_smul]
   refine ⟨(π⁻¹ * a) • N, mk_smul _ _, ha ▸ h₂, ?_⟩
-  rw [SubMulAction.val_smul, mul_smul, ← inv_smul_smul π (M : Submodule O V)]
-  exact Submodule.pointwise_smul_lt_pointwise_smul_iff.2 ((h𝔪 _).symm.trans_lt h₁)
+  rw [SubMulAction.val_smul, mul_smul]
+  exact Submodule.pointwise_smul_lt_iff.1 ((h𝔪 _).symm.trans_lt h₁)
 
 section Connected
 
@@ -98,21 +98,20 @@ private theorem reachable_mk_of_le (n : ℕ) {L M : fullLattices O K V}
       rw [Subtype.ext (le_antisymm hML this)]
     rcases h𝔪L.eq_or_lt with h𝔪L' | h𝔪L'
     · -- If `M ≤ 𝔪 L = ϖ L`, pass to the representative `ϖ⁻¹ M ≤ L` of the class of `M`.
-      have hM𝔪 : (M : Submodule O V) ≤ π • (L : Submodule O V) := h𝔪 _ ▸ h𝔪L' ▸ le_sup_left
+      have hM𝔪 : (M : Submodule O V) ≤ π • (L : Submodule O V) :=
+        (le_sup_left.trans h𝔪L'.ge).trans_eq (h𝔪 _)
       rw [← mk_smul π⁻¹ M]
       refine ih ?_ ?_
-      · rw [SubMulAction.val_smul, ← inv_smul_smul π (L : Submodule O V)]
-        exact Submodule.pointwise_smul_le_pointwise_smul_iff.2 hM𝔪
+      · exact Submodule.le_pointwise_smul_iff.1 hM𝔪
       · have : π • (maximalIdeal O ^ n • (L : Submodule O V)) ≤ M := by
           rwa [← h𝔪, ← Submodule.mul_smul, ← pow_succ']
-        rw [SubMulAction.val_smul, ← inv_smul_smul π (maximalIdeal O ^ n • (L : Submodule O V))]
-        exact Submodule.pointwise_smul_le_pointwise_smul_iff.2 this
+        exact Submodule.pointwise_smul_le_iff.1 this
     · -- Otherwise the class of `L'` is adjacent to that of `L`, and `𝔪ⁿ L' ≤ M`.
       let L'' : fullLattices O K V :=
         ⟨L', mem_fullLattices.2 (Submodule.IsFullLattice.of_maximalIdeal_smul_le K h𝔪L hL'L.le)⟩
       have hL'' : (L'' : Submodule O V) = L' := rfl
       refine (graph_adj_mk_of_lt (L := L) (M := L'') h𝔪L' hL'L).reachable.trans
-        (ih (hL''.symm ▸ le_sup_left) ?_)
+        (ih le_sup_left ?_)
       rw [hL'', hL', Submodule.smul_sup, ← Submodule.mul_smul, ← pow_succ]
       exact sup_le Submodule.smul_le_right hLM
 
