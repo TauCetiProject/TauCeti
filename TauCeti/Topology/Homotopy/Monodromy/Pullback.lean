@@ -53,7 +53,7 @@ variable {X Y Z : Type*} [TopologicalSpace X] [TopologicalSpace Y] [TopologicalS
 fibre of `X ×_Y Z → X` over `x` with the fibre of `g` over `f x`, transporting a point of the
 fibre along a path class `a` of `X` agrees with transporting it along the image of `a` under
 `f`. -/
-theorem fstPreimageEquiv_monodromy_pullback_fst (hg : IsCoveringMap g) (hf : Continuous f)
+@[simp] theorem fstPreimageEquiv_monodromy_pullback_fst (hg : IsCoveringMap g) (hf : Continuous f)
     {x x' : X} (a : Path.Homotopic.Quotient x x')
     (e : (Pullback.fst : f.Pullback g → X) ⁻¹' {x}) :
     Pullback.fstPreimageEquiv x' ((hg.pullback_fst hf).monodromy a e) =
@@ -68,13 +68,14 @@ theorem fstPreimageEquiv_monodromy_pullback_fst (hg : IsCoveringMap g) (hf : Con
 fibre of `X ×_Y Z → X` over `x` with the fibre of `g` over `f x`, the monodromy representation of
 the pulled-back cover is that of `g` at `f x`, precomposed with the map
 `π₁(X, x) → π₁(Y, f x)` induced by `f`. -/
+@[simp]
 theorem permCongrHom_comp_monodromyPerm_pullback_fst (hg : IsCoveringMap g) (hf : Continuous f)
     (x : X) :
-    (Pullback.fstPreimageEquiv x).permCongrHom.toMonoidHom.comp
+    ((Pullback.fstPreimageEquiv (f := f) (g := g) x).permCongrHom : _ →* _).comp
         ((hg.pullback_fst hf).monodromyPerm x) =
       (hg.monodromyPerm (f x)).comp (FundamentalGroup.map ⟨f, hf⟩ x) := by
   ext γ z
-  simp only [MonoidHom.coe_comp, MulEquiv.coe_toMonoidHom, comp_apply, Equiv.permCongrHom_coe,
+  simp only [MonoidHom.coe_comp, MonoidHom.coe_ofClass, comp_apply, Equiv.permCongrHom_coe,
     Equiv.permCongr_apply, coe_monodromyPerm]
   rw [hg.fstPreimageEquiv_monodromy_pullback_fst hf, Equiv.apply_symm_apply,
     FundamentalGroup.map_apply_asHom]

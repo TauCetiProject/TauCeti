@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.CoveringMap
+public import Mathlib.Analysis.Convex.Contractible
 public import Mathlib.Topology.Homotopy.Lifting
 
 /-!
@@ -24,6 +25,8 @@ around the origin, acts on the fibre over `x` by translation by `2πin`. So the 
   path.
 * `Complex.coe_monodromy_exp_of_winding`: monodromy along the loop winding `n` times around the
   origin adds `2πin`.
+* `Complex.coe_monodromyPerm_exp`: under the quotient-cover identification of the fundamental
+  group with `ℤ`, an arbitrary loop class acts on the fibre by integer translation.
 
 ## References
 
@@ -65,5 +68,33 @@ theorem coe_monodromy_exp_of_winding {x : {z : ℂ // z ≠ 0}} (n : ℤ) (γ : 
   rw [coe_monodromy_exp γ ⟨fun t ↦ (e : ℂ) + 2 * π * I * n * (t : ℝ), by fun_prop⟩
     (fun t ↦ by simp [exp_add, he, hγ])]
   simp
+
+/-- **The exponential monodromy representation is integer translation.** Choosing a lift `e₀`
+identifies the fundamental group with `ℤ` via Mathlib's quotient-cover equivalence and
+`AddSubgroup.zmultiplesEquivInt`. A class with integer coordinate `n` translates every point of
+the fibre by `n * (2πi)`. At `x = 1` with `e₀ = 0`, the fibre is `2πiℤ` itself. -/
+theorem coe_monodromyPerm_exp {x : {z : ℂ // z ≠ 0}}
+    (e₀ : (fun z : ℂ ↦ (⟨exp z, exp_ne_zero z⟩ : {z : ℂ // z ≠ 0})) ⁻¹' {x})
+    (γ : FundamentalGroup {z : ℂ // z ≠ 0} x)
+    (e : (fun z : ℂ ↦ (⟨exp z, exp_ne_zero z⟩ : {z : ℂ // z ≠ 0})) ⁻¹' {x}) :
+    let w := (isAddQuotientCoveringMap_exp.fundamentalGroupEquiv e₀).trans
+      (MulOpposite.opMulEquiv.symm.trans
+        (AddSubgroup.zmultiplesEquivInt
+          (by simp [Real.pi_ne_zero] : (2 * π * I : ℂ) ≠ 0)).toMultiplicative)
+    (isCoveringMap_exp.monodromyPerm x γ e : ℂ) = e + (w γ).toAdd * (2 * π * I) := by
+  let ν := AddSubgroup.zmultiplesEquivInt
+    (by simp [Real.pi_ne_zero] : (2 * π * I : ℂ) ≠ 0)
+  have h := isAddQuotientCoveringMap_exp.unop_fundamentalGroupToMulOpposite_smul
+    (e := e) (γ := γ)
+  rw [← isAddQuotientCoveringMap_exp.fundamentalGroupToMulOpposite_eq e₀ e] at h
+  -- Express Mathlib's multiplicatively tagged subgroup action as addition in ℂ.
+  change ((isAddQuotientCoveringMap_exp.fundamentalGroupEquiv e₀ γ).unop.toAdd : ℂ) + e =
+    (isCoveringMap_exp.monodromyPerm x γ e : ℂ) at h
+  rw [← h, add_comm]
+  have hn := congrArg Subtype.val (ν.symm_apply_apply
+    (isAddQuotientCoveringMap_exp.fundamentalGroupEquiv e₀ γ).unop.toAdd).symm
+  dsimp only [ν] at hn
+  rw [AddSubgroup.coe_zmultiplesEquivInt_symm_apply, zsmul_eq_mul] at hn
+  exact congrArg ((e : ℂ) + ·) hn
 
 end Complex

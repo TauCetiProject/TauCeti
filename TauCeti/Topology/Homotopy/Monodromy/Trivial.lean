@@ -45,7 +45,7 @@ variable {E X : Type*} [TopologicalSpace E] [TopologicalSpace X]
 
 /-- **Edge case: a fibre with at most one point has trivial monodromy.** This covers both an empty
 fibre and a fibre with a single point. -/
-theorem monodromyPerm_eq_one_of_subsingleton {p : E → X} (hp : IsCoveringMap p) (x : X)
+@[simp] theorem monodromyPerm_eq_one_of_subsingleton {p : E → X} (hp : IsCoveringMap p) (x : X)
     [Subsingleton (p ⁻¹' {x})] : hp.monodromyPerm x = 1 :=
   MonoidHom.ext fun _ ↦ Subsingleton.elim _ _
 
