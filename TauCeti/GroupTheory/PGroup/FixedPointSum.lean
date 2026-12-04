@@ -114,18 +114,17 @@ theorem sum_eq_sum_centralizer_of_nsmul_eq_zero (hP : IsPGroup p P)
     (f : G → M) (hf : ∀ g ∈ P, ∀ a : G, f (g * a * g⁻¹) = f a) :
     ∑ a, f a = ∑ a with a ∈ Subgroup.centralizer (P : Set G), f a := by
   classical
-  let : MulAction P G := MulAction.compHom G (MulAut.conj.comp P.subtype)
-  have hsmul (g : P) (a : G) : g • a = g * a * (g : G)⁻¹ := by
-    rw [MulAction.compHom_smul_def]
-    simp
-  rw [sum_eq_sum_fixedPoints_of_nsmul_eq_zero hP hp f fun g a => by
-    rw [hsmul]
-    exact hf g g.property a]
+  -- `P` acts on `G` by conjugation as the subgroup `Q` of `ConjAct G`.
+  let Q := P.comap (ConjAct.ofConjAct (G := G)).toMonoidHom
+  rw [sum_eq_sum_fixedPoints_of_nsmul_eq_zero (P := Q)
+    (hP.comap_of_injective _ ConjAct.ofConjAct.injective) hp f
+    fun g a => hf (ConjAct.ofConjAct g) g.property a]
   refine Finset.sum_congr (Finset.filter_congr fun a _ => ?_) fun _ _ => rfl
-  simp only [MulAction.mem_fixedPoints, hsmul, Subgroup.mem_centralizer_iff, SetLike.mem_coe]
+  simp only [MulAction.mem_fixedPoints, Subgroup.smul_def, ConjAct.smul_def,
+    Subgroup.mem_centralizer_iff, SetLike.mem_coe]
   refine ⟨fun h n hn => ?_, fun h n => ?_⟩
-  · simpa [mul_inv_eq_iff_eq_mul] using h ⟨n, hn⟩
-  · rw [h n n.property, mul_inv_cancel_right]
+  · simpa [mul_inv_eq_iff_eq_mul] using h ⟨ConjAct.toConjAct n, hn⟩
+  · rw [h (ConjAct.ofConjAct n) n.property, mul_inv_cancel_right]
 
 end IsPGroup
 
