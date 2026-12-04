@@ -53,7 +53,7 @@ is used in the affine Dynkin classification.
 * `Matrix.IsSymm.posSemidef_smul_one_add` and `Matrix.IsSymm.posSemidef_smul_one_sub`:
   `c ± A` is positive semidefinite when the quadratic form of the real symmetric matrix `A` is
   bounded by `c |ξ|²` from the appropriate side.
-* `Matrix.IsSymm.dotProduct_sub_mulVec_nonneg_of_pos_eigenvector` and
+* `Matrix.IsSymm.dotProduct_smul_one_sub_mulVec_nonneg_of_pos_eigenvector` and
   `Matrix.IsSymm.posSemidef_smul_one_sub_of_pos_eigenvector`: an eigenvalue with a strictly
   positive eigenvector gives a positive semidefinite shift for a symmetric matrix with
   nonnegative off-diagonal entries.
@@ -505,7 +505,7 @@ theorem posSemidef_smul_one_sub {d : Type*} [Fintype d] [DecidableEq d] {A : Mat
 
 /-- If `M` is symmetric with nonnegative off-diagonal entries and has a strictly positive
 eigenvector `δ` with eigenvalue `a`, the quadratic form of `a • 1 - M` is nonnegative. -/
-theorem dotProduct_sub_mulVec_nonneg_of_pos_eigenvector {ι K : Type*}
+theorem dotProduct_smul_one_sub_mulVec_nonneg_of_pos_eigenvector {ι K : Type*}
     [Fintype ι] [DecidableEq ι] [CommRing K] [LinearOrder K] [IsStrictOrderedRing K]
     {M : Matrix ι ι K} (hM : M.IsSymm) (hn : ∀ i j, i ≠ j → 0 ≤ M i j)
     {a : K} {δ : ι → K} (hδ : ∀ i, 0 < δ i) (heig : M *ᵥ δ = a • δ) (x : ι → K) :
@@ -532,6 +532,7 @@ theorem posSemidef_smul_one_sub_of_pos_eigenvector {ι K : Type*}
     (a • (1 : Matrix ι ι K) - M).PosSemidef := by
   refine PosSemidef.of_dotProduct_mulVec_nonneg
     (isHermitian_iff_isSymm.mpr ((isSymm_one.smul a).sub hM)) fun x ↦ ?_
-  simpa only [star_trivial] using hM.dotProduct_sub_mulVec_nonneg_of_pos_eigenvector hn hδ heig x
+  simpa only [star_trivial] using
+    hM.dotProduct_smul_one_sub_mulVec_nonneg_of_pos_eigenvector hn hδ heig x
 
 end Matrix.IsSymm
