@@ -76,6 +76,7 @@ theorem eq_one_of_reductionHom_eq_one_of_pow_eq_one
     [IsHausdorff (IsLocalRing.maximalIdeal R) R]
     {P : Over.mk (𝟙 (Spec (.of R))) ⟶ G} {n : ℕ}
     (hn : IsUnit (n : R)) (hred : reductionHom G P = 1) (hpow : P ^ n = 1) : P = 1 := by
+  -- The chosen tensor unit in Over is Over.mk of the identity on the base.
   let e : Spec (.of R) ⟶ G.left := (1 : Over.mk (𝟙 (Spec (.of R))) ⟶ G).left
   let t := translationEnd P
   have hbase : t.asHom ≫ G.hom = G.hom := Over.w (leftTranslation P).hom
@@ -83,12 +84,12 @@ theorem eq_one_of_reductionHom_eq_one_of_pow_eq_one
   have hfib : specialFiberι R G.hom ≫ t.asHom = specialFiberι R G.hom := by
     apply specialFiberι_comp_translationEnd
     apply Over.OverMorphism.ext
-    have h := congrArg Over.Hom.left hred
-    rwa [reductionHom_apply_left] at h
+    simpa only [reductionHom_apply_left, Over.comp_left, Over.toUnit_left, Over.mk_hom]
+      using congrArg Over.Hom.left hred
   have he : e ≫ G.hom = 𝟙 _ := Over.w (1 : Over.mk (𝟙 (Spec (.of R))) ⟶ G)
   have hfix := section_comp_eq_of_pow_eq_one_of_specialFiber G.hom t hbase hn hperiod hfib e he
   have htranslate : (1 : 𝟙_ (Over (Spec (.of R))) ⟶ G) ≫ (leftTranslation P).hom = P := by
-    rw [comp_leftTranslation_hom, mul_one, toUnit_unique (toUnit _) (𝟙 _), Category.id_comp]
+    rw [comp_leftTranslation_hom, mul_one, toUnit_unit, Category.id_comp]
   exact Over.OverMorphism.ext ((congrArg Over.Hom.left htranslate).symm.trans hfix)
 
 /-- The order of a torsion point reducing to the identity is a power of the residue characteristic

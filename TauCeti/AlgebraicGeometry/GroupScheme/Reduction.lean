@@ -29,7 +29,7 @@ points.
 
 public section
 
-open AlgebraicGeometry CategoryTheory Opposite
+open AlgebraicGeometry CategoryTheory CartesianMonoidalCategory Opposite
 open scoped CategoryTheory.MonObj
 
 namespace TauCeti.GroupScheme
@@ -47,22 +47,16 @@ variable (B : Type u) [CommRing B] [Algebra R B]
 noncomputable def restrictIntegralPointsHom :
     (Over.mk (𝟙 (Spec (.of R))) ⟶ G) →*
       (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R B))) ⟶ G) :=
-  let i : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R B))) ⟶
-      Over.mk (𝟙 (Spec (.of R))) := Over.homMk
-    (Spec.map (CommRingCat.ofHom (algebraMap R B))) (by simp)
-  ((yonedaMonObj G).map i.op).hom
+  ((yonedaMonObj G).map (toUnit (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R B))))).op).hom
 
 /-- Restricting an integral point precomposes with the corresponding spectrum map. -/
 @[simp]
 theorem restrictIntegralPointsHom_apply_left (P : Over.mk (𝟙 (Spec (.of R))) ⟶ G) :
     (restrictIntegralPointsHom G B P).left =
       Spec.map (CommRingCat.ofHom (algebraMap R B)) ≫ P.left := by
-  simp only [restrictIntegralPointsHom, yonedaMonObj_map]
-  -- The underlying types of the Yoneda monoids are the corresponding hom types.
-  erw [MonCat.hom_ofHom, MonoidHom.coe_mk, OneHom.coe_mk]
-  rw [Quiver.Hom.unop_op, Over.comp_left]
-  -- The left component of the restriction morphism is the spectrum map used to construct it.
-  rfl
+  -- The Yoneda map acts by precomposition. Expose that composite to use the slice projections.
+  change (toUnit (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R B)))) ≫ P).left = _
+  simp only [Over.comp_left, Over.toUnit_left, Over.mk_hom]
 
 /-- Restriction of integral points commutes with postcomposition. -/
 theorem restrictIntegralPointsHom_comp {H : Over (Spec (.of R))} [MonObj H] (f : G ⟶ H)
@@ -163,6 +157,17 @@ theorem specMap_comp_fractionRingPointsMulEquiv_symm_left
   rw [← restrictIntegralPointsHom_apply_left,
     restrictIntegralPointsHom_fractionRingPointsMulEquiv_symm]
 
+variable {H : Over (Spec (.of R))} [MonObj H] [UniversallyClosed H.hom] [IsSeparated H.hom]
+
+/-- Integral extension of fraction-field points commutes with postcomposition. -/
+theorem fractionRingPointsMulEquiv_symm_comp (f : G ⟶ H)
+    (P : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R K))) ⟶ G) :
+    (fractionRingPointsMulEquiv H K).symm (P ≫ f) =
+      (fractionRingPointsMulEquiv G K).symm P ≫ f := by
+  apply (fractionRingPointsMulEquiv H K).injective
+  simp only [fractionRingPointsMulEquiv_apply, restrictIntegralPointsHom_comp,
+    restrictIntegralPointsHom_fractionRingPointsMulEquiv_symm]
+
 /-- Reduction of fraction-field points of a separated, universally closed monoid scheme over a
 valuation ring. The target is the full special fibre's point monoid, expressed as relative
 points over the residue field. -/
@@ -177,6 +182,13 @@ theorem fractionRingReductionHom_apply
     fractionRingReductionHom G K P =
       reductionHom G ((fractionRingPointsMulEquiv G K).symm P) := by
   rw [fractionRingReductionHom, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
+
+/-- Reduction of fraction-field points commutes with postcomposition. -/
+theorem fractionRingReductionHom_comp (f : G ⟶ H)
+    (P : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R K))) ⟶ G) :
+    fractionRingReductionHom H K (P ≫ f) = fractionRingReductionHom G K P ≫ f := by
+  simp only [fractionRingReductionHom_apply, fractionRingPointsMulEquiv_symm_comp,
+    reductionHom_comp]
 
 /-- Fraction-field reduction of an integral point agrees with its ordinary reduction. -/
 @[simp]
