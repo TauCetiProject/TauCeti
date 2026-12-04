@@ -13,8 +13,7 @@ public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Hom
 public import TauCeti.AlgebraicGeometry.LineBundle.Class
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.HomogeneousLocalization
 import TauCeti.AlgebraicGeometry.Modules.AffineRestriction
-import TauCeti.AlgebraicGeometry.Modules.LocallyBijective
-import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Localization
+import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Sections
 import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Basic
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Smooth
@@ -326,26 +325,6 @@ local notation "Ωₙ" => Functor.obj (SheafOfModules.exteriorPower (Scheme.shea
   (Scheme.relativeDifferentials R ℙ)
 local notation "𝒪ₙ" => Proj.twistingSheaf 𝒮 (-((n : ℤ) + 1))
 
-/-- The map `⋀ⁿ Γ(V, Ω_{ℙ/R}) → Γ(V, Ωⁿ_{ℙ/R})`: the sheafification unit of the sectionwise
-exterior power. -/
-private def wedgeSections (V : (ℙ).Opens) :
-    (PresheafOfModulesOfCommRing.obj (R := (ℙ).presheaf)
-        ((ℙ).relativeDifferentials R).val (op V)).exteriorPower n ⟶
-      (Scheme.Modules.sectionsFunctor V).obj Ωₙ :=
-  ((PresheafOfModules.sheafificationAdjunction (𝟙 (ℙ).ringCatSheaf.obj)).unit.app
-      ((PresheafOfModulesOfCommRing.exteriorPower (R := (ℙ).presheaf) n).obj
-        ((ℙ).relativeDifferentials R).val)).app' (op V) ≫
-    (Scheme.Modules.sectionsFunctor V).map
-      (SheafOfModules.exteriorPowerIso n ((ℙ).relativeDifferentials R)).inv
-
-/-- On an affine open, the wedge map from the exterior power of the sections is bijective. -/
-private theorem bijective_wedgeSections {V : (ℙ).Opens} (hV : IsAffineOpen V) :
-    Function.Bijective (wedgeSections (R := R) (M := M) (n := n) V) := by
-  refine (ConcreteCategory.bijective_of_isIso ((Scheme.Modules.sectionsFunctor V).mapIso
-    (SheafOfModules.exteriorPowerIso n ((ℙ).relativeDifferentials R)).symm).hom).comp ?_
-  exact hV.bijective_sheafificationAdjunction_unit_app_of_isLocalizedModule _
-    fun f ↦ ((ℙ).relativeDifferentials R).isLocalizedModule_exteriorPower_map_basicOpen hV f n
-
 /-- The signed wedge of the differentials of the affine coordinates of the chart `D₊(b a)`,
 restricted to an open contained in it. -/
 private def chartForm (a : Fin (n + 1)) {V : (ℙ).Opens} (h : V ≤ chart b a) : Γ(Ωₙ, V) :=
@@ -447,7 +426,7 @@ private theorem bijective_smul_chartForm (a : Fin (n + 1)) :
     Function.Bijective fun s : Γ(ℙ, chart b a) ↦ s • chartForm b a le_rfl := by
   let B := b.chartDifferentialBasis a
   let e := B.exteriorPowerTopEquiv.symm
-  let W := (wedgeSections (R := R) (M := M) (n := n) (chart b a)).hom
+  let W := (((ℙ).relativeDifferentials R).exteriorPowerSections (chart b a) n).hom
   have hform : chartForm b a le_rfl = chartSign a • W (exteriorPower.ιMulti _ n B) := by
     rw [chartForm]
     congr 1
@@ -456,7 +435,7 @@ private theorem bijective_smul_chartForm (a : Fin (n + 1)) :
     refine (congrArg (F.exteriorPowerAlternatingMap (R := (ℙ).sheaf) n U)
       (funext fun m ↦ (b.chartDifferentialBasis_apply a m).symm)).trans ?_
     exact (F.exteriorPowerAlternatingMap_apply (R := (ℙ).sheaf) n U B).trans
-      (F.exteriorPowerMk_def (R := (ℙ).sheaf) U B)
+      (F.exteriorPowerSections_mk (chart b a) B).symm
   have hcomp (s : Γ(ℙ, chart b a)) : s • chartForm b a le_rfl = chartSign a • W (e s) := by
     -- `rw` cannot see through the two presentations of the sections of `Ωⁿ`.
     exact (congrArg (s • ·) hform).trans
@@ -465,7 +444,8 @@ private theorem bijective_smul_chartForm (a : Fin (n + 1)) :
         (congrArg W (B.exteriorPowerTopEquiv_symm_apply s).symm))))
   rw [funext hcomp]
   exact (bijective_chartSign_smul a).comp
-    ((bijective_wedgeSections (isAffineOpen_chart b a)).comp e.bijective)
+    ((((ℙ).relativeDifferentials R).bijective_exteriorPowerSections (isAffineOpen_chart b a)
+      n).comp e.bijective)
 
 private instance isIso_fromTwist : IsIso (fromTwist b) := by
   have : Module.Free R M := Module.Free.of_basis b
