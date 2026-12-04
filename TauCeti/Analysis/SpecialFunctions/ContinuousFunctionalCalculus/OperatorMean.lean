@@ -90,6 +90,10 @@ theorem zero_opMean (f : ℝ → ℝ) (b : A) : opMean f 0 b = 0 := by
 theorem opMean_zero_fun (a b : A) : opMean 0 a b = 0 := by
   rw [opMean_def, cfc_zero, map_zero]
 
+@[simp]
+theorem opMean_const_zero (a b : A) : opMean (fun _ ↦ 0) a b = 0 := by
+  rw [opMean_def, cfc_const_zero, map_zero]
+
 /-- The operator mean is self-adjoint. -/
 @[simp]
 theorem isSelfAdjoint_opMean (f : ℝ → ℝ) (a b : A) : IsSelfAdjoint (opMean f a b) :=
@@ -200,6 +204,7 @@ theorem opMean_id (ha : IsStrictlyPositive a := by cfc_tac) (hb : IsSelfAdjoint 
     conjSqrt_conjSqrt_ringInverse a b ha]
 
 /-- The operator mean of a nonnegative element and `0` is `f 0 • a`. -/
+@[simp]
 theorem opMean_zero_right (f : ℝ → ℝ) (ha : 0 ≤ a := by cfc_tac) : opMean f a 0 = f 0 • a := by
   rw [opMean_def, map_zero, cfc_apply_zero, conjSqrt_algebraMap ha]
 
