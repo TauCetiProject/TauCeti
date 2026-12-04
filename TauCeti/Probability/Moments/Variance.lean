@@ -20,6 +20,7 @@ import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.Tendsto
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
 import TauCeti.Probability.Moments.Covariance
@@ -259,22 +260,19 @@ theorem MemLp.tendsto_integral_norm_sub_integral_sq_cond [IsProbabilityMeasure �
     (memLp_two_iff_integrable_sq_norm (hf₁.1.sub aestronglyMeasurable_const)).1
       (hf.sub (memLp_const m))
   -- The complements of the events have masses tending to zero.
-  have hcompl : Tendsto (μ ∘ fun i ↦ (B i)ᶜ) l (𝓝 0) := by
+  have hcompl : Tendsto (fun i ↦ μ (B i)ᶜ) l (𝓝 0) := by
     have h := ENNReal.tendsto_ofReal ((tendsto_const_nhds (x := (1 : ℝ))).sub hmassB)
     rw [sub_self, ENNReal.ofReal_zero] at h
     refine h.congr fun i ↦ ?_
-    rw [Function.comp_apply, ← probReal_compl_eq_one_sub (hB i),
-      ofReal_measureReal (measure_ne_top μ _)]
+    rw [← probReal_compl_eq_one_sub (hB i), ofReal_measureReal (measure_ne_top μ _)]
   -- Hence the averages over `B i` of `f` and of `‖f - m‖²` converge to their integrals.
   have hmean : Tendsto (fun i ↦ ⨍ x in B i, f x ∂μ) l (𝓝 m) := by
-    have h := (hf₁.tendsto_setIntegral_nhds_zero hcompl).const_sub m
-    simp only [setIntegral_compl (hB _) hf₁, ← hm, sub_sub_cancel, sub_zero] at h
-    simpa [setAverage_eq] using (hmassB.inv₀ one_ne_zero).smul h
+    simpa only [average_eq_integral, ← hm] using
+      TauCeti.tendsto_setAverage_of_tendsto_measure_compl hcompl hf₁
   have hsq : Tendsto (fun i ↦ ⨍ x in B i, ‖f x - m‖ ^ 2 ∂μ) l
       (𝓝 (∫ x, ‖f x - m‖ ^ 2 ∂μ)) := by
-    have h := (hg.tendsto_setIntegral_nhds_zero hcompl).const_sub (∫ x, ‖f x - m‖ ^ 2 ∂μ)
-    simp only [setIntegral_compl (hB _) hg, sub_sub_cancel, sub_zero] at h
-    simpa [setAverage_eq] using (hmassB.inv₀ one_ne_zero).smul h
+    simpa only [average_eq_integral] using
+      TauCeti.tendsto_setAverage_of_tendsto_measure_compl hcompl hg
   have hdev : Tendsto (fun i ↦ ‖(⨍ x in B i, f x ∂μ) - m‖ ^ 2) l (𝓝 0) := by
     simpa using (hmean.sub_const m).norm.pow 2
   by_cases hE : CompleteSpace E

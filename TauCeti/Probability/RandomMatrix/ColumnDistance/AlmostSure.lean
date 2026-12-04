@@ -30,10 +30,12 @@ coupled arbitrarily. This file shows that almost surely, for all large `n` and e
 the smallest, are then eventually at least `√v / 16 · (i + 1) / (n + 1)` from index
 `i ≥ 4 ⌈(n + 1)^(7/8)⌉₊` on.
 
-These are the row-distance and intermediate-singular-value inputs of
-`Matrix.log_tail_zero_of_row_distances`: since `(n + 1)^(7/8) log (n + 1) / (n + 1) → 0`, together
-with a polynomial lower bound on the least singular value they make the logarithmic tails at zero
-of the singular-value measures of `A n` vanish, as Girko's hermitization requires.
+The row distances discharge the hypothesis `hrow` of `Matrix.log_tail_zero_of_row_distances`, and
+the intermediate singular values discharge the linear lower bound in the hypothesis `hbound` of
+`Matrix.log_tail_zero_of_singularValues_lower_bounds`. Since
+`(n + 1)^(7/8) log (n + 1) / (n + 1) → 0`, together with a polynomial lower bound on the least
+singular value either one makes the logarithmic tails at zero of the singular-value measures of
+`A n` vanish, as Girko's hermitization requires.
 
 No moment of `μ` is assumed. If `‖w‖²` is not `μ`-integrable, the Bochner integral `v` is zero and
 the bounds are trivial; the content is for laws of finite nonzero variance.
