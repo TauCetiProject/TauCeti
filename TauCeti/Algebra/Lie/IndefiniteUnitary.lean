@@ -96,7 +96,7 @@ def indefiniteUnitaryLieAlgebra : LieSubalgebra ℝ (Matrix (p ⊕ q) (p ⊕ q) 
 
 /-- `𝔲(p, q)` is the unitary Lie algebra `TauCeti.unitaryLieAlgebraOf J` of the indefinite
 diagonal matrix `J`, so the general `𝔲(J)` API applies to it. -/
-theorem indefiniteUnitaryLieAlgebra_eq :
+theorem indefiniteUnitaryLieAlgebra_def :
     indefiniteUnitaryLieAlgebra p q = unitaryLieAlgebraOf (indefiniteDiagonal p q ℂ) :=
   (rfl)
 

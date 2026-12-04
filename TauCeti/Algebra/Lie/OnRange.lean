@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.OfAssociative
-public import Mathlib.LinearAlgebra.Isomorphisms
+public import TauCeti.LinearAlgebra.Isomorphisms
 
 /-!
 # The Lie homomorphism induced on the range of a linear map
@@ -23,8 +23,6 @@ transporting the induced action on `M ⧸ ker ι` along `ι.quotKerEquivRange`.
 ## Main results
 
 * `LieHom.onRange_apply`: on `ι x`, the induced action is `ι (ρ X x)`.
-* `LinearMap.quotKerEquivRange_conj_mapQ_rangeRestrict`: an endomorphism with stable kernel,
-  transported to the range of `ι`, sends `ι x` to `ι (f x)`.
 
 ## Provenance
 
@@ -39,20 +37,6 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 
 variable {𝕜 : Type*} [CommRing 𝕜] {L : Type*} [LieRing L] [LieAlgebra 𝕜 L]
   {M : Type*} [AddCommGroup M] [Module 𝕜 M] {N : Type*} [AddCommGroup N] [Module 𝕜 N]
-
-namespace LinearMap
-
-/-- The endomorphism of the range induced by an endomorphism `f` whose kernel is stable sends
-`ι x` to `ι (f x)`. -/
-@[simp]
-theorem quotKerEquivRange_conj_mapQ_rangeRestrict (ι : M →ₗ[𝕜] N) (f : Module.End 𝕜 M)
-    (hf : ι.ker ≤ ι.ker.comap f) (x : M) :
-    ι.quotKerEquivRange.conj (ι.ker.mapQ ι.ker f hf) (ι.rangeRestrict x) =
-      ι.rangeRestrict (f x) := by
-  simp [LinearMap.codRestrict, ι.quotKerEquivRange_symm_apply_image, Subtype.ext_iff,
-    LinearMap.quotKerEquivRange_apply_mk]
-
-end LinearMap
 
 namespace LieHom
 
