@@ -7,16 +7,12 @@ module
 
 public import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Data.Fintype.Fin
 import TauCeti.Data.Finset.Sort
 import TauCeti.Data.Set.Finite
+import TauCeti.Order.Monotone.FiberCard
 
 /-!
 # Sorted tuples
-
-A monotone tuple `f : Fin n → α` is the sorted arrangement of its values, so it is determined by
-how often each value occurs. Two monotone tuples in which every value `a` occurs equally often,
-`#{i | f i = a} = #{i | g i = a}`, are therefore equal; the same holds for antitone tuples.
 
 For an injective tuple `b` in a linear order, the increasing rearrangement `b ∘ Tuple.sort b` is
 the increasing enumeration of the set of entries of `b`, so it only depends on that set. The entry
@@ -25,8 +21,6 @@ deleting the entry at `k` from `b` deletes the entry at that position from the r
 
 ## Main results
 
-* `Monotone.eq_of_card_filter_eq`: two monotone tuples with the same fibre cardinalities are equal.
-* `Antitone.eq_of_card_filter_eq`: two antitone tuples with the same fibre cardinalities are equal.
 * `Tuple.comp_sort_eq_comp_sort_of_range_eq`: injective tuples with the same set of entries have
   the same increasing rearrangement.
 * `Tuple.val_sort_symm_apply`: the position of `b k` in the increasing rearrangement of an
@@ -38,20 +32,6 @@ deleting the entry at `k` from `b` deletes the entry at that position from the r
 public section
 
 open Finset
-
-variable {n : ℕ} {α : Type*} [PartialOrder α] [DecidableEq α] {f g : Fin n → α}
-
-/-- Two monotone tuples in which every value occurs equally often are equal. -/
-theorem Monotone.eq_of_card_filter_eq (hf : Monotone f) (hg : Monotone g)
-    (h : ∀ a, #{i | f i = a} = #{i | g i = a}) : f = g := by
-  refine List.ofFn_injective ((List.perm_iff_count.2 fun a ↦ ?_).eq_of_sortedLE
-    hf.sortedLE_ofFn hg.sortedLE_ofFn)
-  rw [List.count_ofFn, List.count_ofFn, h]
-
-/-- Two antitone tuples in which every value occurs equally often are equal. -/
-theorem Antitone.eq_of_card_filter_eq (hf : Antitone f) (hg : Antitone g)
-    (h : ∀ a, #{i | f i = a} = #{i | g i = a}) : f = g :=
-  Monotone.eq_of_card_filter_eq (α := αᵒᵈ) hf hg h
 
 namespace Tuple
 
