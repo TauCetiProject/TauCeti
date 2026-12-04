@@ -26,6 +26,8 @@ for every `f : a ⟶ b`.
 * `CategoryTheory.killingMaps ι I`: subfunctor of `coyoneda.obj (Opposite.op c)` of morphisms
   sending `I` to `⊥`, with `mem_killingMaps_iff`, `killingMaps_antitone`, and
   `IdealFamily.mem_killingMaps_iff_ideal_eq_bot`.
+* `CategoryTheory.IdealFamily.ideal_eq_bot_of_hom` and `ideal_eq_top_of_hom`: propagation of
+  `I.ideal a = ⊥` and `I.ideal a = ⊤` along morphisms `f : a ⟶ b`.
 * `CategoryTheory.IdealFamily.whiskerLeft` (`whiskerLeft_ideal`), `botLocus` (`mem_botLocus_iff`,
   `botLocus_whiskerLeft`), and `topLocus` (`mem_topLocus_iff`, `topLocus_whiskerLeft`): pull-back
   and closed/open locus subfunctors of `(Functor.const C).obj PUnit`.
@@ -85,12 +87,21 @@ lemma mem_killingMaps_iff {ι : C ⥤ CommRingCat.{w'}} {c d : C} (I : Ideal (ι
 
 /-- Larger ideals have smaller subfunctors of killing maps. -/
 lemma killingMaps_antitone {ι : C ⥤ CommRingCat.{w'}} {c : C} :
-    Antitone (killingMaps ι (c := c)) := fun _ _ h _ _ hf ↦
-  le_bot_iff.mp ((Ideal.map_mono h).trans (le_of_eq hf))
+    Antitone (killingMaps ι (c := c)) := fun _ _ h _ f hf ↦
+  (mem_killingMaps_iff _ f).2
+    (le_bot_iff.mp ((Ideal.map_mono h).trans ((mem_killingMaps_iff _ f).1 hf).le))
 
 namespace IdealFamily
 
 variable {ι : C ⥤ CommRingCat.{w'}} (I : IdealFamily ι)
+
+/-- If `I.ideal a = ⊥`, then `I.ideal b = ⊥` for any morphism `f : a ⟶ b`. -/
+lemma ideal_eq_bot_of_hom {a b : C} (f : a ⟶ b) (h : I.ideal a = ⊥) : I.ideal b = ⊥ := by
+  rw [← I.map_eq f, h, Ideal.map_bot]
+
+/-- If `I.ideal a = ⊤`, then `I.ideal b = ⊤` for any morphism `f : a ⟶ b`. -/
+lemma ideal_eq_top_of_hom {a b : C} (f : a ⟶ b) (h : I.ideal a = ⊤) : I.ideal b = ⊤ := by
+  rw [← I.map_eq f, h, Ideal.map_top]
 
 /-- For a family of ideals `I`, a morphism `f : c ⟶ d` kills `I.ideal c` iff `I.ideal d = ⊥`. -/
 lemma mem_killingMaps_iff_ideal_eq_bot {c d : C} (f : c ⟶ d) :
@@ -112,7 +123,7 @@ def botLocus : Subfunctor ((Functor.const C).obj PUnit.{w + 1}) where
   obj c := {_x : PUnit.{w + 1} | I.ideal c = ⊥}
   map {a b} f := fun _ hx ↦ by
     simp only [Functor.const_obj_obj, Set.mem_preimage, Set.mem_ofPred_eq] at hx ⊢
-    rw [← I.map_eq f, hx, Ideal.map_bot]
+    exact I.ideal_eq_bot_of_hom f hx
 
 /-- The unique point lies in `I.botLocus` at `c` iff `I.ideal c = ⊥`. -/
 @[simp]
@@ -124,7 +135,7 @@ def topLocus : Subfunctor ((Functor.const C).obj PUnit.{w + 1}) where
   obj c := {_x : PUnit.{w + 1} | I.ideal c = ⊤}
   map {a b} f := fun _ hx ↦ by
     simp only [Functor.const_obj_obj, Set.mem_preimage, Set.mem_ofPred_eq] at hx ⊢
-    rw [← I.map_eq f, hx, Ideal.map_top]
+    exact I.ideal_eq_top_of_hom f hx
 
 /-- The unique point lies in `I.topLocus` at `c` iff `I.ideal c = ⊤`. -/
 @[simp]
@@ -222,21 +233,14 @@ instance epi_toZerosCoeff (G : C ⥤ AddCommGrpCat.{w}) : Epi (I.toZerosCoeff G)
 /-- Universal property of `I.zerosCoeff G`: a natural transformation `α : G ⟶ H` vanishing on
 `I.zerosKer G` descends to a natural transformation `I.zerosCoeff G ⟶ H`. -/
 def zerosCoeffDesc {G H : C ⥤ AddCommGrpCat.{w}} (α : G ⟶ H)
-    (h : ∀ c x, x ∈ I.zerosKer G c → α.app c x = 0) : I.zerosCoeff G ⟶ H :=
-  let hker (c : C) : I.zerosKer G c ≤ (α.app c).hom.ker :=
-    fun x hx ↦ AddMonoidHom.mem_ker.mpr (h c x hx)
-  let app (c : C) : (I.zerosCoeff G).obj c ⟶ H.obj c :=
-    AddCommGrpCat.ofHom (QuotientAddGroup.lift (I.zerosKer G c) (α.app c).hom (hker c))
-  { app
-    naturality {a b} f := by
-      have : Epi ((I.toZerosCoeff G).app a) :=
-        ConcreteCategory.epi_of_surjective _ (I.toZerosCoeff_app_surjective G a)
-      have happ (c : C) : (I.toZerosCoeff G).app c ≫ app c = α.app c := by
-        ext x
-        exact QuotientAddGroup.lift_mk' (I.zerosKer G c) (hker c) x
-      rw [← cancel_epi ((I.toZerosCoeff G).app a), ← Category.assoc,
-        ← (I.toZerosCoeff G).naturality, Category.assoc, happ, ← Category.assoc, happ,
-        α.naturality] }
+    (h : ∀ c x, x ∈ I.zerosKer G c → α.app c x = 0) : I.zerosCoeff G ⟶ H where
+  app c := AddCommGrpCat.ofHom
+    (QuotientAddGroup.lift (I.zerosKer G c) (α.app c).hom
+      (fun x hx ↦ AddMonoidHom.mem_ker.mpr (h c x hx)))
+  naturality {a b} f := by
+    dsimp [zerosCoeff]
+    ext x
+    simp [QuotientAddGroup.map_mk, QuotientAddGroup.lift_mk]
 
 private lemma zerosCoeffDesc_app_mk {G H : C ⥤ AddCommGrpCat.{w}} (α : G ⟶ H)
     (h : ∀ c x, x ∈ I.zerosKer G c → α.app c x = 0) (c : C) (x : G.obj c) :
@@ -272,7 +276,7 @@ lemma subsingleton_zerosCoeff_of_eq_top {G : C ⥤ AddCommGrpCat.{w}}
   have hzero (y : (I.zerosCoeff G).obj c) : y = 0 := by
     obtain ⟨x, rfl⟩ := I.toZerosCoeff_app_surjective G c y
     refine (I.toZerosCoeff_app_eq_zero_iff G x).mpr fun d f hd ↦ ?_
-    have h_top_d : I.ideal d = ⊤ := by rw [← I.map_eq f, h_top, Ideal.map_top]
+    have h_top_d : I.ideal d = ⊤ := I.ideal_eq_top_of_hom f h_top
     have h_sub : Subsingleton (ι.obj d) :=
       (Submodule.subsingleton_iff (ι.obj d)).mp (subsingleton_of_bot_eq_top (hd.symm.trans h_top_d))
     exact (hG d h_sub).elim _ _
