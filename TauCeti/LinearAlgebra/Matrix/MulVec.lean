@@ -187,6 +187,19 @@ theorem pow_mulVec_eq_pow_smul [DecidableEq n] {R S : Type*} [Semiring R] [Monoi
   | zero => simp
   | succ k ih => rw [pow_succ, ← mulVec_mulVec, h, mulVec_smul, ih, smul_smul, ← pow_succ']
 
+/-- The iterates of `v ↦ A *ᵥ v` are multiplication by the powers of `A`. -/
+@[simp]
+theorem mulVec_iterate [DecidableEq n] {R : Type*} [Semiring R] (A : Matrix n n R) (k : ℕ) :
+    (A *ᵥ ·)^[k] = (A ^ k *ᵥ ·) := by
+  induction k with
+  | zero => funext v; simp
+  | succ k ih => funext v; rw [Function.iterate_succ_apply', ih, mulVec_mulVec, pow_succ']
+
+/-- Pointwise form of `Matrix.mulVec_iterate`. -/
+theorem mulVec_iterate_apply [DecidableEq n] {R : Type*} [Semiring R] (A : Matrix n n R) (k : ℕ)
+    (v : n → R) : (A *ᵥ ·)^[k] v = A ^ k *ᵥ v := by
+  rw [mulVec_iterate]
+
 /-- **Twisted commutation shifts eigenvalues.** If `A B = ζ • (B A)` and `v` is an eigenvector of
 `A` with eigenvalue `μ`, then `B ^ m v` is an eigenvector of `A` with eigenvalue `μ ζ ^ m`. -/
 theorem mulVec_pow_mulVec_of_mul_eq_smul_mul [DecidableEq n] {R : Type*} [CommSemiring R]
