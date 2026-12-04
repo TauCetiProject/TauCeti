@@ -42,16 +42,8 @@ variable {Q X Y : Type*} [Group Q] [MulAction Q Y] {f : X → Y}
 `q • y`. -/
 theorem nonempty_preimage_equiv_preimage_smul_of_hom (a : Q →* Equiv.Perm X)
     (ha : ∀ (q : Q) (x : X), f (a q x) = q • f x) (q : Q) (y : Y) :
-    Nonempty (f ⁻¹' {y} ≃ f ⁻¹' {q • y}) := by
-  have hinv (x : X) : a q⁻¹ (a q x) = x := by
-    rw [← Equiv.Perm.mul_apply, ← map_mul, inv_mul_cancel, map_one, Equiv.Perm.one_apply]
-  have hinv' (x : X) : a q (a q⁻¹ x) = x := by
-    rw [← Equiv.Perm.mul_apply, ← map_mul, mul_inv_cancel, map_one, Equiv.Perm.one_apply]
-  refine ⟨⟨fun x ↦ ⟨a q x, ?_⟩, fun x ↦ ⟨a q⁻¹ x, ?_⟩, fun x ↦ ?_, fun x ↦ ?_⟩⟩
-  · rw [Set.mem_preimage, Set.mem_singleton_iff, ha, x.property]
-  · rw [Set.mem_preimage, Set.mem_singleton_iff, ha, x.property, inv_smul_smul]
-  · exact Subtype.ext (hinv x)
-  · exact Subtype.ext (hinv' x)
+    Nonempty (f ⁻¹' {y} ≃ f ⁻¹' {q • y}) :=
+  ⟨(a q).subtypeEquiv fun x ↦ by simp [ha]⟩
 
 /-- **The fibres of an equivariant map over one orbit are equivalent.** -/
 theorem nonempty_preimage_equiv_preimage_smul [MulAction Q X]
