@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Perfectoid.Chart.Frobenius
-public import TauCeti.RingTheory.Perfectoid.ShiftedFontaineTheta
 
 /-!
 # Shifted Fontaine maps and `φⁿ(E)`-divisibility on a chart
