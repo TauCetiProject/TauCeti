@@ -37,9 +37,10 @@ identities among these polynomials, evaluated at units of `K`-algebras.
   `T_neg_one_mul_toralBinomialPolynomial`, `T_one_mul_T_one_mul_toralBinomialPolynomial`: the
   products `T⁻¹ [T; c choose n]` and `T² [T; c choose n]` in terms of `[T; c choose n]`,
   `T [T; c choose n]` and `[T; c choose n+1]`.
-* `laurentEval_one_toralBinomialPolynomial`, `laurentEval_zpow_toralBinomialPolynomial`: for
-  `u = v = laurentParameter K`, the value of `[T; c choose m]` at `T = v^N` is the signed Gaussian
-  `[N + c choose m]_v`.
+* `laurentEval_one_toralBinomialPolynomial`, `laurentEval_zpow_toralBinomialPolynomial`: for a
+  unit parameter `u`, the value of `[T; c choose m]_u` at `T = u^N` is the signed Gaussian
+  `[N + c choose m]` evaluated at `u`; for `u = v = laurentParameter K` it is the image of
+  `[N + c choose m]_v ∈ ℤ[v, v⁻¹]` (`laurentEval_zpow_toralBinomialPolynomial_laurentParameter`).
 * `laurentEval_toralBinomialPolynomial_succ`: the value at a unit `x`, one factor at a time, and
   `smul_laurentEval_toralBinomialPolynomial_succ`, the same with the denominator cleared.
 * `laurentEval_mul_toralBinomialPolynomial`: the `q`-Vandermonde identity
@@ -366,7 +367,7 @@ variable {K : Type*} [Field K]
 
 /-- The value of `[T; c choose m]_u` at `T = 1` is the signed Gaussian `[c choose m]` evaluated at
 `u`, provided `[m]_u! ≠ 0`. -/
-theorem laurentEval_one_toralBinomialPolynomial_eq (u : Kˣ) (c : ℤ) {m : ℕ}
+theorem laurentEval_one_toralBinomialPolynomial (u : Kˣ) (c : ℤ) {m : ℕ}
     (hm : quantumFactorial (u : K) m ≠ 0) :
     laurentEval (1 : Kˣ) (toralBinomialPolynomial (u : K) c m) =
       laurentEval u (signedLaurentQuantumBinomial c m) := by
@@ -386,11 +387,11 @@ theorem laurentEval_one_toralBinomialPolynomial_eq (u : Kˣ) (c : ℤ) {m : ℕ}
 
 /-- The value of `[T; c choose m]_u` at `T = u^N` is the signed Gaussian `[N + c choose m]`
 evaluated at `u`, provided `[m]_u! ≠ 0`. -/
-theorem laurentEval_zpow_toralBinomialPolynomial_eq (u : Kˣ) (N c : ℤ) {m : ℕ}
+theorem laurentEval_zpow_toralBinomialPolynomial (u : Kˣ) (N c : ℤ) {m : ℕ}
     (hm : quantumFactorial (u : K) m ≠ 0) :
     laurentEval (u ^ N) (toralBinomialPolynomial (u : K) c m) =
       laurentEval u (signedLaurentQuantumBinomial (N + c) m) := by
-  rw [← laurentEval_one_toralBinomialPolynomial_eq u _ hm, laurentEval_toralBinomialPolynomial,
+  rw [← laurentEval_one_toralBinomialPolynomial u _ hm, laurentEval_toralBinomialPolynomial,
     laurentEval_toralBinomialPolynomial]
   refine prod_congr rfl fun s _ => ?_
   simp only [Units.val_zpow_eq_zpow_val, Units.val_one, inv_one, mul_one, ← zpow_neg,
@@ -401,24 +402,24 @@ variable [Algebra ℤ[T;T⁻¹] K]
 
 /-- The value of `[T; c choose m]` at `T = 1` is the signed Gaussian `[c choose m]_v`, provided
 `[m]_v! ≠ 0`. -/
-theorem laurentEval_one_toralBinomialPolynomial (c : ℤ) {m : ℕ}
+theorem laurentEval_one_toralBinomialPolynomial_laurentParameter (c : ℤ) {m : ℕ}
     (hm : quantumFactorial (laurentParameter K) m ≠ 0) :
     laurentEval (1 : Kˣ) (toralBinomialPolynomial (laurentParameter K) c m) =
       algebraMap ℤ[T;T⁻¹] K (signedLaurentQuantumBinomial c m) := by
   rw [algebraMap_eq_laurentEval_laurentParameter]
-  exact laurentEval_one_toralBinomialPolynomial_eq
+  exact laurentEval_one_toralBinomialPolynomial
     (Units.mk0 (laurentParameter K) (laurentParameter_ne_zero K)) c hm
 
 /-- The value of `[T; c choose m]` at `T = v^N` is the signed Gaussian `[N + c choose m]_v`,
 provided `[m]_v! ≠ 0`: on a vector of weight `v^N` for `K_y`, the toral binomial
 `[K_y; c choose m]` acts by this element of `ℤ[v, v⁻¹]`. -/
-theorem laurentEval_zpow_toralBinomialPolynomial (N c : ℤ) {m : ℕ}
+theorem laurentEval_zpow_toralBinomialPolynomial_laurentParameter (N c : ℤ) {m : ℕ}
     (hm : quantumFactorial (laurentParameter K) m ≠ 0) :
     laurentEval (Units.mk0 (laurentParameter K) (laurentParameter_ne_zero K) ^ N)
         (toralBinomialPolynomial (laurentParameter K) c m) =
       algebraMap ℤ[T;T⁻¹] K (signedLaurentQuantumBinomial (N + c) m) := by
   rw [algebraMap_eq_laurentEval_laurentParameter]
-  exact laurentEval_zpow_toralBinomialPolynomial_eq
+  exact laurentEval_zpow_toralBinomialPolynomial
     (Units.mk0 (laurentParameter K) (laurentParameter_ne_zero K)) N c hm
 
 end Value
