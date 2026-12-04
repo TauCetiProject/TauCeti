@@ -195,6 +195,28 @@ noncomputable def fullGradedComplexIsoGradedFilteredComplex :
         coe_gradedFilteredDifferential, HeegaardRegionSystem.coe_fullGradedDifferential,
         fullDifferential_withBasepoints_domLCongr, LinearEquiv.symm_apply_apply]
 
+/-- The isomorphism of the Maslov-graded complex of the Heegaard diagram with the filtered grid
+complex is, in degree `m`, the inverse degree-`m` identification. -/
+@[simp]
+theorem fullGradedComplexIsoGradedFilteredComplex_hom_f (m : ℤ) :
+    G.fullGradedComplexIsoGradedFilteredComplex.hom.f m =
+      eqToHom (HeegaardRegionSystem.fullGradedComplex_X G.isMaslovGrading_maslovO
+          G.fullDifferential_withBasepoints_comp_self_eq_zero m) ≫
+        ModuleCat.ofHom (G.maslovChainMinusPieceEquivFullGradedPiece m).symm.toLinearMap ≫
+          eqToHom (G.gradedFilteredComplex_X 𝔽 m).symm :=
+  HeegaardRegionSystem.fullGradedComplexIsoOfLinearEquiv_hom_f _ _ _ _ _ _ m
+
+/-- The inverse isomorphism of the filtered grid complex with the Maslov-graded complex of the
+Heegaard diagram is, in degree `m`, the degree-`m` identification. -/
+@[simp]
+theorem fullGradedComplexIsoGradedFilteredComplex_inv_f (m : ℤ) :
+    G.fullGradedComplexIsoGradedFilteredComplex.inv.f m =
+      eqToHom (G.gradedFilteredComplex_X 𝔽 m) ≫
+        ModuleCat.ofHom (G.maslovChainMinusPieceEquivFullGradedPiece m).toLinearMap ≫
+          eqToHom (HeegaardRegionSystem.fullGradedComplex_X G.isMaslovGrading_maslovO
+            G.fullDifferential_withBasepoints_comp_self_eq_zero m).symm :=
+  HeegaardRegionSystem.fullGradedComplexIsoOfLinearEquiv_inv_f _ _ _ _ _ _ m
+
 end GridDiagram
 
 namespace OddComponentGridDiagram
@@ -292,6 +314,30 @@ noncomputable def heegaardAlexanderFiltrationComplexIso (a : ℤ) :
         HeegaardRegionSystem.coe_fullGradedSubcomplexDifferential,
         fullDifferential_withBasepoints_domLCongr, LinearEquiv.symm_apply_apply]
 
+/-- The isomorphism of the level `a` of the Heegaard complex with the grid level `a` is, in degree
+`m`, the inverse identification in the level `a`. -/
+@[simp]
+theorem heegaardAlexanderFiltrationComplexIso_hom_f (a m : ℤ) :
+    (G.heegaardAlexanderFiltrationComplexIso a).hom.f m =
+      eqToHom (HeegaardRegionSystem.fullGradedSubcomplex_X G.val.isMaslovGrading_maslovO
+          G.val.fullDifferential_withBasepoints_comp_self_eq_zero
+          (G.fullDifferential_withBasepoints_mem_minusChainAlexanderFiltration a) m) ≫
+        ModuleCat.ofHom (G.alexanderFilteredChainPieceEquiv a m).symm.toLinearMap ≫
+          eqToHom (G.alexanderFiltrationComplex_X 𝔽 a m).symm :=
+  HeegaardRegionSystem.fullGradedSubcomplexIsoOfLinearEquiv_hom_f _ _ _ _ _ _ _ m
+
+/-- The inverse isomorphism of the grid level `a` with the level `a` of the Heegaard complex is, in
+degree `m`, the identification in the level `a`. -/
+@[simp]
+theorem heegaardAlexanderFiltrationComplexIso_inv_f (a m : ℤ) :
+    (G.heegaardAlexanderFiltrationComplexIso a).inv.f m =
+      eqToHom (G.alexanderFiltrationComplex_X 𝔽 a m) ≫
+        ModuleCat.ofHom (G.alexanderFilteredChainPieceEquiv a m).toLinearMap ≫
+          eqToHom (HeegaardRegionSystem.fullGradedSubcomplex_X G.val.isMaslovGrading_maslovO
+            G.val.fullDifferential_withBasepoints_comp_self_eq_zero
+            (G.fullDifferential_withBasepoints_mem_minusChainAlexanderFiltration a) m).symm :=
+  HeegaardRegionSystem.fullGradedSubcomplexIsoOfLinearEquiv_inv_f _ _ _ _ _ _ _ m
+
 /-- **The identifications of the levels commute with the inclusions of the levels**: including
 the level `a` of the Heegaard complex in its level `b ≥ a` and identifying it with the grid level
 `b` is identifying it with the grid level `a` and including that in the grid level `b`. -/
@@ -307,10 +353,8 @@ theorem fullGradedSubcomplexMap_comp_heegaardAlexanderFiltrationComplexIso_hom {
       G.alexanderFiltrationComplexMap 𝔽 hab := by
   ext m : 1
   simp only [HomologicalComplex.comp_f, HeegaardRegionSystem.fullGradedSubcomplexMap_f,
-    heegaardAlexanderFiltrationComplexIso,
-    HeegaardRegionSystem.fullGradedSubcomplexIsoOfLinearEquiv_hom_f,
-    alexanderFiltrationComplexMap_f, Category.assoc, eqToHom_trans_assoc, eqToHom_refl,
-    Category.id_comp]
+    heegaardAlexanderFiltrationComplexIso_hom_f, alexanderFiltrationComplexMap_f, Category.assoc,
+    eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
   rw [cancel_epi, ← Category.assoc, ← Category.assoc, cancel_mono]
   -- Both routes send a chain of generators to its chain of grid states.
   ext ⟨c, hc⟩ : 3
@@ -330,9 +374,8 @@ theorem fullGradedSubcomplexι_comp_fullGradedComplexIsoGradedFilteredComplex_ho
     (G.heegaardAlexanderFiltrationComplexIso a).hom ≫ G.alexanderFiltrationComplexι 𝔽 a := by
   ext m : 1
   simp only [HomologicalComplex.comp_f, HeegaardRegionSystem.fullGradedSubcomplexι_f,
-    heegaardAlexanderFiltrationComplexIso, GridDiagram.fullGradedComplexIsoGradedFilteredComplex,
-    HeegaardRegionSystem.fullGradedSubcomplexIsoOfLinearEquiv_hom_f,
-    HeegaardRegionSystem.fullGradedComplexIsoOfLinearEquiv_hom_f,
+    heegaardAlexanderFiltrationComplexIso_hom_f,
+    GridDiagram.fullGradedComplexIsoGradedFilteredComplex_hom_f,
     alexanderFiltrationComplexι_f, Category.assoc, eqToHom_trans_assoc, eqToHom_refl,
     Category.id_comp]
   rw [cancel_epi, ← Category.assoc, ← Category.assoc, cancel_mono]
