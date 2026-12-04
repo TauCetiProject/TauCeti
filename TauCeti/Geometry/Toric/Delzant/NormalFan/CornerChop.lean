@@ -42,7 +42,8 @@ generators of `σ_v`, omitting at least one of the latter
   (`TauCeti.Toric.IsSmoothVertex.eq_of_forall_apply_eq`), and `v` was cut off.
 * **Points on the new facet.** Such a point has nonnegative coordinates `⟨x, u j⟩ - c j`,
   `j ∈ s`, summing to `ε`. Since `ε` is small, no other old facet passes through it, and some
-  coordinate is nonzero (`TauCeti.Toric.forall_mem_and_exists_notMem_of_none_mem`). So its normal
+  coordinate is nonzero
+  (`TauCeti.Toric.forall_mem_and_exists_notMem_of_none_mem_activeSet_cornerChop`). So its normal
   cone is a cone of the star subdivision of `σ_v`.
 * **Every cone is attained.** Conversely, every set of facets of the chopped polytope of the two
   shapes above is the set of facets through some point of it. Each set lies among the facets
@@ -202,7 +203,7 @@ private theorem exists_insert_none_image_some_subset_activeSet [Finite ι]
     ((hv.mem_extremePoints_facetPolyhedron_cornerChop_iff hi hs hε0 hε).2
       (Or.inr ⟨j₀, hj₀, hzj₀, hzj⟩)), ?_⟩
   rintro _ (rfl | ⟨j, ⟨hj, hjj₀⟩, rfl⟩)
-  · rw [none_mem_activeSet_cornerChop_iff, sum_sub_eq_of_forall_ne hj₀ hzj, hzj₀,
+  · rw [none_mem_activeSet_cornerChop_iff, sum_apply_sub_eq_single_of_mem hj₀ hzj, hzj₀,
       add_sub_cancel_left]
   · rw [some_mem_activeSet_cornerChop_iff, mem_activeSet, facetPairing_apply]
     exact hzj j hj (by simpa using hjj₀)
@@ -297,8 +298,8 @@ theorem IsDelzant.normalFan_cornerChop [Finite ι] (hi : IsIntegralLattice i)
   have hle {y : StrongDual ℝ V} (hy : y ∈ facetPolyhedron i u c) :
       normalCone i u c v ≤ normalCone i u c y ↔ y = v := by
     rw [hΔ.normalCone_le_normalCone_iff hi hvP hy]
-    refine ⟨fun h ↦ hsv.eq_of_forall_apply_eq hi hs fun j hj ↦ ?_, fun h ↦ h ▸ subset_rfl⟩
-    have hj' : j ∈ activeSet (facetPairing i u) c y := h (hs ▸ hj)
+    refine ⟨fun h ↦ hsv.eq_of_forall_apply_eq hi fun j hj ↦ ?_, fun h ↦ h ▸ subset_rfl⟩
+    have hj' : j ∈ activeSet (facetPairing i u) c y := h hj
     rwa [mem_activeSet, facetPairing_apply] at hj'
   ext C
   rw [hΔ'.mem_normalFan_cones_iff hi, Fan.mem_starSubdivisionAlong_cones]
@@ -307,7 +308,8 @@ theorem IsDelzant.normalFan_cornerChop [Finite ι] (hi : IsIntegralLattice i)
     by_cases hnone : none ∈
         activeSet (facetPairing i (cornerChopNormal u s)) (cornerChopSupport c s ε) x
     · -- On the new facet the normal cone lies in the star subdivision of the cone at `v`.
-      obtain ⟨hxs, hxs'⟩ := forall_mem_and_exists_notMem_of_none_mem hε0 hε hx hnone
+      obtain ⟨hxs, hxs'⟩ :=
+        forall_mem_and_exists_notMem_of_none_mem_activeSet_cornerChop hε0 hε hx hnone
       exact Or.inr ⟨_, hΔ.normalCone_mem_normalFan_cones hi hvP, le_rfl,
         (mem_starSubdivision_normalCone_cones_iff hi hΔ hvP hs _ _ _).2
           ⟨_, hxs, hxs', (normalCone_def).symm⟩⟩

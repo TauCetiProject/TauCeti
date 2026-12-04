@@ -62,6 +62,19 @@ theorem edgeBasis_eq_dualBasis (hx : IsSmoothVertex i u c x) (hi : IsIntegralLat
     hx.edgeBasis hi = hi.dualBasis hx.basis := by
   rw [edgeBasis]
 
+omit [Finite ι] in
+/-- A point on every facet through a smooth vertex `x` of a presentation in an integral lattice is
+`x`: the normals of these facets form a basis. -/
+theorem eq_of_forall_apply_eq (hx : IsSmoothVertex i u c x) (hi : IsIntegralLattice i)
+    {y : StrongDual ℝ V} (h : ∀ j ∈ activeSet (facetPairing i u) c x, y (i (u j)) = c j) :
+    y = x := by
+  refine ContinuousLinearMap.coe_injective ((hi.isBaseChange.basis hx.basis).ext fun j ↦ ?_)
+  have hB : hi.isBaseChange.basis hx.basis j = i (u j) := by
+    simpa [hx.basis_apply] using hi.isBaseChange.basis_apply hx.basis j
+  have hj := j.property
+  rw [mem_activeSet, facetPairing_apply] at hj
+  simp only [ContinuousLinearMap.coe_coe, hB, h j j.property, hj]
+
 /-- The edge coordinates of a covector are its values on the active normals. -/
 @[simp]
 theorem edgeBasis_repr (hx : IsSmoothVertex i u c x) (hi : IsIntegralLattice i)

@@ -212,22 +212,10 @@ section Coordinates
 
 variable {v : StrongDual ℝ V} {w : ι → StrongDual ℝ V}
 
-/-- The facets in `s`, active at `v`, pass through `v`. -/
-theorem apply_eq_of_coe_eq_activeSet
-    (hs : (s : Set ι) = activeSet (facetPairing i u) c v) : ∀ j ∈ s, v (i (u j)) = c j :=
-  fun j hj ↦ by rwa [← Finset.mem_coe, hs, mem_activeSet, facetPairing_apply] at hj
-
 /-- At a smooth vertex there are as many active facets as the rank of the lattice. -/
 private theorem card_eq_finrank_of_isSmoothVertex (hv : IsSmoothVertex i u c v)
     (hs : (s : Set ι) = activeSet (facetPairing i u) c v) : s.card = Module.finrank ℤ N := by
   rw [← hv.ncard_activeSet, ← hs, ncard_coe_finset]
-
-/-- If all the coordinates `⟨x, u j⟩ - c j`, `j ∈ s`, but the `j₀`-th vanish, their sum is the
-`j₀`-th. -/
-theorem sum_sub_eq_of_forall_ne {j₀ : ι} (hj₀ : j₀ ∈ s)
-    (h : ∀ j ∈ s, j ≠ j₀ → x (i (u j)) = c j) :
-    ∑ j ∈ s, (x (i (u j)) - c j) = x (i (u j₀)) - c j₀ :=
-  Finset.sum_eq_single_of_mem j₀ hj₀ fun k hk hkj ↦ by rw [h k hk hkj, sub_self]
 
 /-- Evaluating a combination of the functionals `w j` dual to the normals `u j`, `j ∈ s`, on a
 normal `u k` picks out the coefficient of `w k`. -/
@@ -336,15 +324,6 @@ private theorem lt_apply_of_sum_le
 
 end Coordinates
 
-/-- A point on every facet through a smooth vertex `v` of a presentation in an integral lattice is
-`v`: the normals of these facets form a basis. -/
-theorem IsSmoothVertex.eq_of_forall_apply_eq (hi : IsIntegralLattice i) {v : StrongDual ℝ V}
-    (hv : IsSmoothVertex i u c v) (hs : (s : Set ι) = activeSet (facetPairing i u) c v)
-    (h : ∀ j ∈ s, x (i (u j)) = c j) : x = v := by
-  classical
-  obtain ⟨_, -, hx⟩ := hv.exists_coord hi hs
-  exact TauCeti.Toric.eq_of_forall_apply_eq hx h
-
 /-- **The small simplex at a smooth vertex.** Let `v` be a smooth vertex of the polyhedron
 `Δ = {x | c j ≤ ⟨x, u j⟩}` in an integral lattice, at which the facets indexed by `s` meet. Then for
 every sufficiently small `ε`, the simplex `{y j ≥ 0, ∑ j, y j ≤ ε}` in the coordinates
@@ -394,7 +373,7 @@ theorem activeSet_cornerChop_of_none_notMem
 
 /-- At a point on the new facet of a small corner chop, the old facets through it pass through the
 chopped vertex, and some facet through the chopped vertex misses it. -/
-theorem forall_mem_and_exists_notMem_of_none_mem (hε0 : 0 < ε)
+theorem forall_mem_and_exists_notMem_of_none_mem_activeSet_cornerChop (hε0 : 0 < ε)
     (hε : ∀ x : StrongDual ℝ V, (∀ j ∈ s, c j ≤ x (i (u j))) → ∑ j ∈ s, (x (i (u j)) - c j) ≤ ε →
       ∀ k ∉ s, c k < x (i (u k)))
     (hx : x ∈ facetPolyhedron i (cornerChopNormal u s) (cornerChopSupport c s ε))
@@ -460,8 +439,9 @@ private theorem exists_activeSet_cornerChop_eq_image
   classical
   obtain ⟨hxP, hker⟩ := mem_extremePoints_facetPolyhedron_iff.1 hx'
   -- Some coordinate `j₀` in `s` is nonzero, since they sum to `ε > 0`.
-  obtain ⟨hmem, j₀, hj₀, hj₀ne⟩ := forall_mem_and_exists_notMem_of_none_mem hε0 hε hxP
-    (none_mem_activeSet_cornerChop_iff.2 hnone)
+  obtain ⟨hmem, j₀, hj₀, hj₀ne⟩ :=
+    forall_mem_and_exists_notMem_of_none_mem_activeSet_cornerChop hε0 hε hxP
+      (none_mem_activeSet_cornerChop_iff.2 hnone)
   simp only [mem_activeSet, facetPairing_apply] at hmem hj₀ne
   -- The active old constraints lie in `s`, other than `j₀`.
   have hact {k} (hk : x (i (u k)) = c k) : k ∈ s ∧ k ≠ j₀ :=
@@ -704,7 +684,7 @@ theorem IsSmoothVertex.mem_extremePoints_facetPolyhedron_cornerChop_iff [Finite 
           exact ⟨j, hj, by simp [hne]⟩
         rwa [some_mem_activeSet_cornerChop_iff, mem_activeSet, facetPairing_apply] at hmem
       refine Or.inr ⟨j₀, hj₀, ?_, hzero⟩
-      rw [sum_sub_eq_of_forall_ne hj₀ hzero] at hnone
+      rw [sum_apply_sub_eq_single_of_mem hj₀ hzero] at hnone
       linarith
     · -- Off the new facet, the vertices are those of `Δ`, and the corner is cut off.
       refine Or.inl ⟨mem_extremePoints_of_none_notMem hx' (by simpa using hnone), ?_⟩
@@ -721,7 +701,7 @@ theorem IsSmoothVertex.mem_extremePoints_facetPolyhedron_cornerChop_iff [Finite 
         · subst h; rw [hxj₀]; linarith
         · rw [hxj j hj h]
       have hsum : ∑ j ∈ s, (x (i (u j)) - c j) = ε := by
-        rw [sum_sub_eq_of_forall_ne hj₀ hxj, hxj₀, add_sub_cancel_left]
+        rw [sum_apply_sub_eq_single_of_mem hj₀ hxj, hxj₀, add_sub_cancel_left]
       have hxP : x ∈ facetPolyhedron i u c := mem_facetPolyhedron.2 fun k ↦
         if hk : k ∈ s then hxs k hk else (hε x hxs hsum.le k hk).le
       refine mem_extremePoints_facetPolyhedron_iff.2
@@ -779,7 +759,7 @@ theorem IsSmoothVertex.ncard_extremePoints_facetPolyhedron_cornerChop [Finite ι
     refine Set.disjoint_left.2 fun x ⟨hxΔ, hxv⟩ hx' ↦ ?_
     obtain ⟨j₀, hj₀, hxj₀, hxj⟩ := (hedge x).2 hx'
     have hlt := lt_sum_sub_of_mem_extremePoints hw hε hx hxΔ hxv
-    rw [sum_sub_eq_of_forall_ne hj₀ hxj, hxj₀, add_sub_cancel_left] at hlt
+    rw [sum_apply_sub_eq_single_of_mem hj₀ hxj, hxj₀, add_sub_cancel_left] at hlt
     exact lt_irrefl ε hlt
   have hinj : InjOn (fun j ↦ v + ε • w j) s := fun j hj k hk h ↦ by
     have h' := congrArg (· (i (u j))) h
@@ -809,16 +789,6 @@ theorem IsSmoothVertex.eventually_ncard_extremePoints_facetPolyhedron_cornerChop
 section Simplex
 
 variable {n : ℕ} {a : ℝ}
-
-/-- The corner `0` of the standard simplex is where its coordinate facets meet. -/
-theorem coe_map_some_eq_activeSet_simplex_zero (ha : a ≠ 0) :
-    ((Finset.univ.map .some : Finset (Option (Fin n))) : Set (Option (Fin n))) =
-      activeSet (facetPairing ((Int.castAddHom ℝ).compLeft (Fin n)) (simplexNormal (Fin n)))
-        (simplexSupport a) 0 := by
-  ext o
-  cases o with
-  | none => exact iff_of_false (by simp) (none_notMem_activeSet_simplex_zero ha)
-  | some k => exact iff_of_true (by simp) (some_mem_activeSet_simplex_iff.2 (by simp))
 
 /-- Up to the depth `a`, the slanted facet of the simplex of size `a` stays inactive on the
 simplex `{0 ≤ x(eₖ), ∑ k, x(eₖ) ≤ ε}` at the corner `0`. -/
