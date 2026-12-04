@@ -196,10 +196,10 @@ theorem pointConfigurationCount_insert_eq_insert_insert_of_eq_torusWeight_coverT
 /-- **Changing a twisted sign below the double cover, in terms of the signs.** Let `c` and `c'` be
 tori outside `s` of the same class, with the same compatibility with the candidates of `s`, both
 with `H₁` the lattice `Λ` of rank two: `c` with the signs `t`, and `c'` with the signs `t` except
-that the sign of a nonzero sign character `κ` is reversed. If the candidates have positive area
-`ω`, with finitely many of area at most `ω A`, and `ω A` is less than the area of the double cover
-of `c`, then replacing `c` by `c'` does not change the count in class `A`: no torus in twice the
-class of `c` enters the count. -/
+that the sign of a nonzero sign character `κ` is changed to any sign `a`. If the candidates have
+positive area `ω`, with finitely many of area at most `ω A`, and `ω A` is less than the area of the
+double cover of `c`, then replacing `c` by `c'` does not change the count in class `A`: no torus
+in twice the class of `c` enters the count. -/
 theorem configurationCount_insert_eq_insert_of_eq_torusWeight_update_of_area_lt_two_mul
     (h : finrank ℤ Λ = 2) {c c' : ι} (hc : c ∉ s) (hc' : c' ∉ s) (hcls' : cls c' = cls c)
     (hcomp' : ∀ e ∈ s, r c' e ∧ r e c' ↔ r c e ∧ r e c) (hκ : κ ≠ 0) {a : SignType}
@@ -217,9 +217,9 @@ theorem configurationCount_insert_eq_insert_of_eq_torusWeight_update_of_area_lt_
 signs.** Let `c` and `c'` be tori outside `s` of the same class, through the same points, with the
 same compatibility with the candidates of `s`, both with `H₁` the lattice `Λ` of rank two: `c`
 with the signs `t`, and `c'` with the signs `t` except that the sign of a nonzero sign character
-`κ` is reversed. If the candidates have positive area `ω`, with finitely many of area at most
-`ω A`, and `ω A` is less than the area of the double cover of `c`, then replacing `c` by `c'` does
-not change the count through the points in class `A`. -/
+`κ` is changed to any sign `a`. If the candidates have positive area `ω`, with finitely many of
+area at most `ω A`, and `ω A` is less than the area of the double cover of `c`, then replacing `c`
+by `c'` does not change the count through the points in class `A`. -/
 theorem pointConfigurationCount_insert_eq_insert_of_eq_torusWeight_update_of_area_lt_two_mul
     (h : finrank ℤ Λ = 2) {c c' : ι} (hc : c ∉ s) (hc' : c' ∉ s) (hcls' : cls c' = cls c)
     (hpts' : pts c' = pts c) (hcomp' : ∀ e ∈ s, r c' e ∧ r e c' ↔ r c e ∧ r e c) (hκ : κ ≠ 0)
