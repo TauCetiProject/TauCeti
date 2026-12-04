@@ -38,8 +38,8 @@ theorem contMDiffHolder_of_holderWith_comp_coe {g : AddCircle p → F} {C α : �
   obtain ⟨r, hr, hrT⟩ := Metric.isOpen_iff.1 hT _ (mem_extChartAt_target x)
   have hrep (y : ℝ) (hy : y ∈ range 𝓘(ℝ) ∩ Metric.ball (extChartAt 𝓘(ℝ) x x) r) :
       writtenInExtChartAt 𝓘(ℝ) 𝓘(ℝ, F) x g y = g y := by
-    rw [writtenInExtChartAt, extChartAt_model_space_eq_id, Function.comp_apply,
-      Function.comp_apply, extChartAt_symm_apply x (hrT hy.2), PartialEquiv.refl_coe, id]
+    simp only [writtenInExtChartAt, extChartAt_model_space_eq_id, Function.comp_apply,
+      PartialEquiv.refl_coe, id_eq, extChartAt_symm_apply x (hrT hy.2)]
   refine ⟨hgc.continuousAt, r, hr, C, fun y hy ↦ ⟨hrT hy.2, by simp⟩, ?_, ?_⟩
   · rw [Nat.cast_zero, contDiffOn_zero]
     exact ((hgc.comp (AddCircle.continuous_mk' p)).continuousOn).congr fun y hy ↦ hrep y hy

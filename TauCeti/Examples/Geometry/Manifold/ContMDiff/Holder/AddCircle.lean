@@ -40,10 +40,10 @@ theorem not_contMDiffAt_norm_addCircle_zero :
     ¬ ContMDiffAt 𝓘(ℝ) 𝓘(ℝ) 1 (fun θ : AddCircle p ↦ ‖θ‖) 0 := by
   intro h
   have hp : 0 < p := Fact.out
+  rw [← AddCircle.coe_zero] at h
   have hcomp : ContMDiffAt 𝓘(ℝ) 𝓘(ℝ) 1
       ((fun θ : AddCircle p ↦ ‖θ‖) ∘ ((↑) : ℝ → AddCircle p)) 0 :=
-    (by simpa using h : ContMDiffAt 𝓘(ℝ) 𝓘(ℝ) 1 (fun θ : AddCircle p ↦ ‖θ‖)
-      ((0 : ℝ) : AddCircle p)).comp 0 (AddCircle.contMDiff_coe p 1 0)
+    h.comp 0 (AddCircle.contMDiff_coe p 1 0)
   have hd : DifferentiableAt ℝ ((fun θ : AddCircle p ↦ ‖θ‖) ∘ ((↑) : ℝ → AddCircle p)) 0 :=
     (contMDiffAt_iff_contDiffAt.1 hcomp).differentiableAt one_ne_zero
   have heq : ((fun θ : AddCircle p ↦ ‖θ‖) ∘ ((↑) : ℝ → AddCircle p)) =ᶠ[𝓝 0] abs := by
