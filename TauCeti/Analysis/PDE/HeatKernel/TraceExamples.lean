@@ -241,12 +241,11 @@ private theorem one_le_of_two_scales {A a B s q X P Q : ℝ} (hA : 0 ≤ A) (ha 
     linarith
   exact le_of_mul_le_mul_left h16 (by positivity)
 
-/-- **The Hölder constant `t^(-(1 + α)/2)` of the Hessian is attained.** For the heat flow `u(t)`
-of `min ‖x‖ 1` on a nontrivial space and any `α ≥ 0`, every `α`-Hölder constant `H` of `D²u(t)`
-satisfies `H ≥ c t^(-(1 + α)/2)` for all small `t > 0`. For `α ≤ 1` the Hölder estimate for
+/-- **Hölder constants of the Hessian are at least of order `t^(-(1 + α)/2)`.** For the heat flow
+`u(t)` of `min ‖x‖ 1` on a nontrivial space and any `α ≥ 0`, every `α`-Hölder constant `H` of
+`D²u(t)` satisfies `H ≥ c t^(-(1 + α)/2)` for all small `t > 0`. For `α ≤ 1` the Hölder estimate for
 Lipschitz data, `TauCeti.exists_holderWith_iteratedFDeriv_two_heatCauchyPotential` with `β = 1`,
-gives a Hölder constant `C t^(-(1 + α)/2)`, so the best one is of order exactly
-`t^(-(1 + α)/2)`. -/
+gives a Hölder constant `C t^(-(1 + α)/2)`, so the best one is of order exactly `t^(-(1 + α)/2)`. -/
 theorem exists_le_of_holderWith_iteratedFDeriv_two_heatCauchyPotential_min_norm_one
     [Nontrivial E] (α : ℝ≥0) :
     ∃ c > 0, ∃ t₀ > 0, ∀ {t : ℝ}, 0 < t → t ≤ t₀ → ∀ {H : ℝ≥0},

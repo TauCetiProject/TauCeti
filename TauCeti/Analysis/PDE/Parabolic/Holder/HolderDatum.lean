@@ -318,7 +318,7 @@ theorem exists_le_nnHolderNorm_spatialSecondFDerivL_heatCauchyPotential_min_norm
     funext fun x ↦ by rw [hv, time_slabMk, space_slabMk]
   simpa only [hslice] using v.holderWith_iteratedFDeriv_two_spatialSlice t
 
-/-- **The weighted norm of the heat flow of `min ‖x‖ 1` is of order exactly `√δ`.** On a
+/-- **The weighted norm of the heat flow of `min ‖x‖ 1` is at least of order `√δ`.** On a
 nontrivial space, for small `δ > 0` and every `T > δ`, the restriction `v` of the heat flow of
 `min ‖x‖ 1` to `E × [δ, T]` satisfies `δ^(1 + α/2) ‖v‖ ≥ c √δ`. Together with
 `TauCeti.exists_rpow_mul_norm_parabolicC2HolderSpace_heatCauchyPotential_min_norm_one_le`, for
