@@ -388,6 +388,7 @@ theorem integral_eigenvalueMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpa
 
 /-- The eigenvalue measure of a diagonal matrix is the normalized sum of the Dirac masses at its
 diagonal entries. -/
+@[simp]
 theorem eigenvalueMeasure_toMeasure_diagonal (d : n → ℂ) :
     ((diagonal d).eigenvalueMeasure : Measure ℂ) =
       ((Fintype.card n : ℕ) : ℝ≥0∞)⁻¹ • ∑ i, Measure.dirac (d i) := by

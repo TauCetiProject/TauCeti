@@ -12,8 +12,6 @@ public import TauCeti.Analysis.Complex.Circle.Basic
 public import TauCeti.MeasureTheory.Integral.NormRpow
 public import TauCeti.MeasureTheory.Measure.LogarithmicPotential.Basic
 public import TauCeti.Probability.Distributions.Uniform.Ball.Basic
-import Mathlib.Analysis.InnerProductSpace.Harmonic.Constructions
-import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Probability.Distributions.Uniform.Ball.LogarithmicPotential
 
 /-!
@@ -43,10 +41,10 @@ The circular law is the uniform probability measure on the open unit disc of `�
 * `TauCeti.Probability.logarithmicPotential_circularLaw_of_norm_lt_one` and
   `TauCeti.Probability.logarithmicPotential_circularLaw_of_one_le_norm`: the logarithmic potential
   `∫ log ‖z - w‖` is `(‖z‖ ^ 2 - 1) / 2` on the open unit disc and `log ‖z‖` off it.
-* `TauCeti.Probability.laplacian_logarithmicPotential_circularLaw` and
-  `TauCeti.Probability.harmonicAt_logarithmicPotential_circularLaw`: on the open unit disc the
-  Laplacian of the potential is `2`, that is `2π` times the density `π⁻¹` of the law, and off the
-  closed unit disc the potential is harmonic.
+* `TauCeti.Probability.laplacian_logarithmicPotential_circularLaw_of_norm_lt_one` and
+  `TauCeti.Probability.harmonicAt_logarithmicPotential_circularLaw_of_one_lt_norm`: on the open
+  unit disc the Laplacian of the potential is `2`, that is `2π` times the density `π⁻¹` of the law,
+  and off the closed unit disc the potential is harmonic.
 
 ## References
 
@@ -205,32 +203,21 @@ theorem logarithmicPotential_circularLaw_of_one_le_norm {z : ℂ} (hz : 1 ≤ �
     logarithmicPotential_uniformBallMeasure_of_le_norm_sub 0 zero_le_one (by rwa [sub_zero]),
     sub_zero]
 
-open Filter InnerProductSpace Topology Laplacian in
+open Laplacian in
 /-- **The Laplacian of the potential of the circular law.** On the open unit disc the Laplacian
 of `∫ log ‖z - w‖ ∂circularLaw(w)` is `2`, which is `2π` times the density `π⁻¹` of the law. -/
-theorem laplacian_logarithmicPotential_circularLaw {z : ℂ} (hz : ‖z‖ < 1) :
+theorem laplacian_logarithmicPotential_circularLaw_of_norm_lt_one {z : ℂ} (hz : ‖z‖ < 1) :
     Δ circularLaw.logarithmicPotential z = 2 := by
-  have hU : circularLaw.logarithmicPotential =ᶠ[𝓝 z]
-      (2⁻¹ : ℝ) • ((fun w : ℂ ↦ ‖w‖ ^ 2) - fun _ ↦ 1) := by
-    filter_upwards [(isOpen_lt continuous_norm continuous_const).mem_nhds hz] with w hw
-    simp [logarithmicPotential_circularLaw_of_norm_lt_one hw, div_eq_inv_mul]
-  have hsq : ContDiffAt ℝ 2 (fun w : ℂ ↦ ‖w‖ ^ 2) z := (contDiff_norm_sq ℝ).contDiffAt
-  have hf : ContDiffAt ℝ 2 ((fun w : ℂ ↦ ‖w‖ ^ 2) - fun _ ↦ (1 : ℝ)) z :=
-    hsq.sub contDiffAt_const
-  rw [(laplacian_congr_nhds hU).eq_of_nhds, laplacian_smul _ hf,
-    hsq.laplacian_sub contDiffAt_const, laplacian_norm_sq, laplacian_const,
-    Complex.finrank_real_complex]
+  rw [circularLaw_def,
+    laplacian_logarithmicPotential_uniformBallMeasure_of_norm_sub_lt 0 (by rwa [sub_zero])]
   norm_num
 
-open Filter InnerProductSpace Topology in
+open InnerProductSpace in
 /-- **The potential of the circular law is harmonic off the closed unit disc**, where it is
 `log ‖z‖`. -/
-theorem harmonicAt_logarithmicPotential_circularLaw {z : ℂ} (hz : 1 < ‖z‖) :
+theorem harmonicAt_logarithmicPotential_circularLaw_of_one_lt_norm {z : ℂ} (hz : 1 < ‖z‖) :
     HarmonicAt circularLaw.logarithmicPotential z := by
-  have hU : (fun w : ℂ ↦ Real.log ‖w‖) =ᶠ[𝓝 z] circularLaw.logarithmicPotential := by
-    filter_upwards [(isOpen_lt continuous_const continuous_norm).mem_nhds hz] with w hw
-    rw [logarithmicPotential_circularLaw_of_one_le_norm hw.le]
-  exact (harmonicAt_congr_nhds hU).1
-    (analyticAt_id.harmonicAt_log_norm (norm_pos_iff.mp (one_pos.trans hz)))
+  rw [circularLaw_def]
+  exact harmonicAt_logarithmicPotential_uniformBallMeasure_of_lt_norm_sub 0 (by rwa [sub_zero])
 
 end TauCeti.Probability

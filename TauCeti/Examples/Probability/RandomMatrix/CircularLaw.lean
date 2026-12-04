@@ -67,12 +67,13 @@ example {z : ℂ} (hz : 1 ≤ ‖z‖) :
 density `π⁻¹` (see `TauCeti.Probability.circularLaw_eq_smul_restrict`). -/
 example {z : ℂ} (hz : ‖z‖ < 1) :
     Δ circularLaw.logarithmicPotential z = 2 * Real.pi * Real.pi⁻¹ := by
-  rw [laplacian_logarithmicPotential_circularLaw hz, mul_inv_cancel_right₀ Real.pi_ne_zero]
+  rw [laplacian_logarithmicPotential_circularLaw_of_norm_lt_one hz,
+    mul_inv_cancel_right₀ Real.pi_ne_zero]
 
 /-- Outside the closed unit disc, where the circular law has density `0`, its potential has
 Laplacian `0`. -/
 example {z : ℂ} (hz : 1 < ‖z‖) : Δ circularLaw.logarithmicPotential z = 0 :=
-  (harmonicAt_logarithmicPotential_circularLaw hz).2.self_of_nhds
+  (harmonicAt_logarithmicPotential_circularLaw_of_one_lt_norm hz).2.self_of_nhds
 
 /-! ### A diagonal matrix of size two -/
 
