@@ -146,21 +146,14 @@ span `V`, that is, whether `β_ℝ : ℝ^ι → V`, `t ↦ Σ_j t_j i(u_j)`, is 
 theorem surjective_linearCombination_real_nsmul_iff [Fintype ι] (hm : ∀ j, m j ≠ 0) :
     Function.Surjective (Fintype.linearCombination ℝ fun j ↦ i (m j • u j)) ↔
       Function.Surjective (Fintype.linearCombination ℝ fun j ↦ i (u j)) := by
-  -- The labeled map is the unlabeled one precomposed with the invertible scaling by the labels.
-  have h (t : ι → ℝ) : Fintype.linearCombination ℝ (fun j ↦ i (m j • u j)) t =
-      Fintype.linearCombination ℝ (fun j ↦ i (u j)) fun j ↦ m j * t j := by
-    simp only [Fintype.linearCombination_apply, map_nsmul, ← Nat.cast_smul_eq_nsmul ℝ, smul_smul,
-      mul_comm]
-  refine ⟨fun hs w ↦ ?_, fun hs w ↦ ?_⟩
-  · obtain ⟨t, rfl⟩ := hs w
-    exact ⟨fun j ↦ m j * t j, (h t).symm⟩
-  · obtain ⟨t, rfl⟩ := hs w
-    refine ⟨fun j ↦ t j / m j, ?_⟩
-    rw [h]
-    congr 1
+  -- The labeled normals are the normals rescaled by the units `m j`, which preserves the span.
+  set w : ι → ℝˣ := fun j ↦ Units.mk0 (m j) (Nat.cast_ne_zero.2 (hm j))
+  have h : (fun j ↦ i (m j • u j)) = w • fun j ↦ i (u j) := by
     funext j
-    have : (m j : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (hm j)
-    field_simp
+    simp [w, Units.smul_def, Nat.cast_smul_eq_nsmul]
+  simp only [← LinearMap.range_eq_top, Fintype.range_linearCombination, h]
+  refine ⟨fun hs ↦ ?_, fun hs ↦ Module.Basis.units_smul_span_eq_top hs⟩
+  simpa using Module.Basis.units_smul_span_eq_top hs (w := w⁻¹)
 
 end Normals
 
@@ -348,22 +341,15 @@ theorem isDelzant_nsmul_iff [Finite ι] [FiniteDimensional ℝ V] {m : ι → �
         Submodule.span ℤ (u '' activeSet (facetPairing i u) c x) = ⊤ := by
   rw [TauCeti.Toric.isDelzant_nsmul_iff hm, isDelzant_iff_isRationalSimple, and_iff_right hΔ]
 
+/-- A rational simple polytope is nonempty. -/
+theorem nonempty : (facetPolyhedron i u c).Nonempty :=
+  nonempty_facetPolyhedron_of_irredundant hΔ.irredundant
+
 /-- **The real normals of a rational simple polytope span `V`**: `β_ℝ : ℝ^ι → V`,
 `t ↦ Σ_j t_j i(u_j)`, is surjective, since the normals active at any vertex already span `V`. -/
 theorem surjective_linearCombination_real [Fintype ι] [FiniteDimensional ℝ V] :
-    Function.Surjective (Fintype.linearCombination ℝ fun j ↦ i (u j)) := by
-  -- The polytope is nonempty: by irredundancy if there is a constraint, and as all of `V*`
-  -- otherwise. Being compact, it has a vertex.
-  have hne : (facetPolyhedron i u c).Nonempty := by
-    rcases isEmpty_or_nonempty ι with hι | ⟨⟨j⟩⟩
-    · exact ⟨0, mem_facetPolyhedron.2 fun j ↦ isEmptyElim j⟩
-    · obtain ⟨x, hx, -⟩ := hΔ.irredundant j
-      exact ⟨x, hx⟩
-  obtain ⟨v, hv⟩ :=
-    (isCompact_facetPolyhedron_of_isBounded hΔ.isBounded).extremePoints_nonempty hne
-  rw [← LinearMap.range_eq_top, Fintype.range_linearCombination, eq_top_iff,
-    ← (mem_extremePoints_facetPolyhedron_iff_span_eq_top.1 hv).2]
-  exact Submodule.span_mono (image_subset_range _ _)
+    Function.Surjective (Fintype.linearCombination ℝ fun j ↦ i (u j)) :=
+  surjective_linearCombination_real_of_isBounded hΔ.isBounded hΔ.nonempty
 
 variable [Finite ι]
 
