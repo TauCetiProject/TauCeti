@@ -45,7 +45,9 @@ semilinear `B_dR⁺`-representations of a `p`-adic Galois group are defined.
 ## Main results
 
 * `BDeRhamPlus.map_algebraMap`: on the image of `A_inf(R)`, `BDeRhamPlus.map p f` is `W(f♭)`.
-* `BDeRhamPlus.map_id`, `BDeRhamPlus.map_comp`: functoriality.
+* `BDeRhamPlus.map_id`, `BDeRhamPlus.map_comp`: functoriality; likewise
+  `BDeRhamPlus.mapEquiv_refl`, `BDeRhamPlus.mapEquiv_trans`, `BDeRham.mapEquiv_refl` and
+  `BDeRham.mapEquiv_trans` for the induced isomorphisms.
 * `TauCeti.fontaineThetaBDeRhamPlus_map`: naturality of `θ : B_dR⁺(R) → R[1/p]`.
 * `TauCeti.bDeRhamPlusResidue_map` and `TauCeti.bDeRhamPlusResidue_smul`: naturality and
   Galois equivariance of the residue map `B_dR⁺(O) → C`.
@@ -87,16 +89,10 @@ variable (p : ℕ) [Fact p.Prime] {R S T : Type*} [CommRing R] [CommRing S] [Com
   [Fact ¬IsUnit (p : T)] [IsAdicComplete (span {(p : T)}) T]
 
 /-- The map `A_inf(R)[1/p] → A_inf(S)[1/p]` induced by `f : R →+* S`. -/
-private noncomputable def ainfMap (f : R →+* S) :
+private noncomputable abbrev ainfMap (f : R →+* S) :
     Localization.Away (p : WittVector p (PreTilt R p)) →+*
       Localization.Away (p : WittVector p (PreTilt S p)) :=
-  IsLocalization.map _ (WittVector.map (p := p) (PreTilt.map p f)) (powers_le_comap p _)
-
-omit [IsAdicComplete (span {(p : R)}) R] [IsAdicComplete (span {(p : S)}) S] in
-private theorem ainfMap_algebraMap (f : R →+* S) (w : WittVector p (PreTilt R p)) :
-    ainfMap p f (algebraMap _ _ w) =
-      algebraMap (WittVector p (PreTilt S p)) _ (WittVector.map (p := p) (PreTilt.map p f) w) := by
-  rw [ainfMap, IsLocalization.map_eq]
+  invertPMap p (WittVector.map (p := p) (PreTilt.map p f))
 
 /-- Fontaine's map inverting `p` is natural: `θ_S ∘ ainfMap f = f ∘ θ_R` after inverting `p`. -/
 private theorem fontaineThetaInvertP_ainfMap (f : R →+* S)
@@ -107,7 +103,7 @@ private theorem fontaineThetaInvertP_ainfMap (f : R →+* S)
   have h : (fontaineThetaInvertP S p).comp (ainfMap p f) = F.comp (fontaineThetaInvertP R p) :=
     IsLocalization.ringHom_ext (Submonoid.powers (p : WittVector p (PreTilt R p))) <|
       RingHom.ext fun w ↦ by
-        simp [ainfMap_algebraMap, hF]
+        simp [invertPMap_algebraMap, hF]
   exact congr($h x)
 
 private theorem ker_le_comap_ainfMap (f : R →+* S) :
@@ -135,20 +131,16 @@ private theorem ainfAlgHom_apply (f : R →+* S)
 
 omit [IsAdicComplete (span {(p : R)}) R] in
 private theorem ainfMap_id (x : Localization.Away (p : WittVector p (PreTilt R p))) :
-    ainfMap p (RingHom.id R) x = x :=
-  congr($(IsLocalization.ringHom_ext (Submonoid.powers (p : WittVector p (PreTilt R p)))
-    (j := ainfMap p (RingHom.id R)) (k := RingHom.id _) <|
-      RingHom.ext fun w ↦ by simp [ainfMap_algebraMap]) x)
+    ainfMap p (RingHom.id R) x = x := by
+  simp [invertPMap, PreTilt.map_id, WittVector.map_id, IsLocalization.map_id]
 
 omit [IsAdicComplete (span {(p : R)}) R] [IsAdicComplete (span {(p : S)}) S]
   [IsAdicComplete (span {(p : T)}) T] in
 private theorem ainfMap_comp (g : S →+* T) (f : R →+* S)
     (x : Localization.Away (p : WittVector p (PreTilt R p))) :
-    ainfMap p (g.comp f) x = ainfMap p g (ainfMap p f x) :=
-  congr($(IsLocalization.ringHom_ext (Submonoid.powers (p : WittVector p (PreTilt R p)))
-    (j := ainfMap p (g.comp f)) (k := (ainfMap p g).comp (ainfMap p f)) <|
-      RingHom.ext fun w ↦ by
-        simp [ainfMap_algebraMap, PreTilt.map_comp, WittVector.map_comp]) x)
+    ainfMap p (g.comp f) x = ainfMap p g (ainfMap p f x) := by
+  simp only [ainfMap, invertPMap, PreTilt.map_comp, WittVector.map_comp]
+  exact (IsLocalization.map_map _ _ x).symm
 
 variable (R) in
 /-- The first truncation `B_dR⁺(R) → A_inf(R)[1/p] ⧸ ker θ`. -/
@@ -177,11 +169,19 @@ private theorem evalOne_map (f : R →+* S) (x : BDeRhamPlus R p) :
       Ideal.quotientMap _ (ainfMap p f) (ker_le_comap_ainfMap p f) (evalOne p R x) :=
   AdicCompletion.evalOneₐ_mapₐ (ainfAlgHom p f) (ker_le_comap_ainfMap p f) x
 
+-- `TauCeti.fontaineThetaBDeRhamPlus_apply` restated through `evalOne`, so that it can be
+-- combined by `rw` with `evalOne_map`: `rw` does not unfold `evalOne` to `AdicCompletion.evalOneₐ`.
 /-- `θ` on `B_dR⁺(R)` factors through the first truncation. -/
 private theorem fontaineThetaBDeRhamPlus_eq_kerLift (x : BDeRhamPlus R p) :
     TauCeti.fontaineThetaBDeRhamPlus R p x =
       (fontaineThetaInvertP R p).kerLift (evalOne p R x) :=
   TauCeti.fontaineThetaBDeRhamPlus_apply R p x
+
+/-- On the image of `A_inf(R)[1/p]`, the map of de Rham period rings is `ainfMap p f`. -/
+private theorem map_algebraMap_localization (f : R →+* S)
+    (y : Localization.Away (p : WittVector p (PreTilt R p))) :
+    map p f (algebraMap _ (BDeRhamPlus R p) y) = algebraMap _ (BDeRhamPlus S p) (ainfMap p f y) :=
+  AdicCompletion.mapₐ_of _ _ y
 
 /-- On the image of `A_inf(R) = W(R♭)`, the map of de Rham period rings is the map of Witt vectors
 of the tilts induced by `f`. -/
@@ -191,7 +191,7 @@ theorem map_algebraMap (f : R →+* S) (w : WittVector p (PreTilt R p)) :
       (algebraMap _ _ w)) =
       algebraMap (Localization.Away (p : WittVector p (PreTilt S p))) (BDeRhamPlus S p)
         (algebraMap _ _ (WittVector.map (p := p) (PreTilt.map p f) w)) :=
-  (AdicCompletion.mapₐ_of _ _ _).trans (congrArg _ (ainfMap_algebraMap p f w))
+  (map_algebraMap_localization p f _).trans (congrArg _ (invertPMap_algebraMap p _ w))
 
 /-- The identity of `R` induces the identity of `B_dR⁺(R)`. -/
 @[simp]
@@ -241,6 +241,16 @@ theorem mapEquiv_apply (e : R ≃+* S) (x : BDeRhamPlus R p) : mapEquiv p e x = 
 @[simp]
 theorem mapEquiv_symm (e : R ≃+* S) : (mapEquiv p e).symm = mapEquiv p e.symm :=
   (rfl)
+
+/-- The identity of `R` induces the identity of `B_dR⁺(R)`. -/
+@[simp]
+theorem mapEquiv_refl : mapEquiv p (RingEquiv.refl R) = RingEquiv.refl (BDeRhamPlus R p) :=
+  RingEquiv.ext fun x ↦ by rw [mapEquiv_apply, RingEquiv.toRingHom_refl, map_id]; rfl
+
+/-- The isomorphism induced by a composite is the composite of the induced isomorphisms. -/
+theorem mapEquiv_trans (e : R ≃+* S) (e' : S ≃+* T) :
+    mapEquiv p (e.trans e') = (mapEquiv p e).trans (mapEquiv p e') :=
+  RingEquiv.ext fun x ↦ by rw [mapEquiv_apply, RingEquiv.toRingHom_trans, map_comp]; rfl
 
 /-- `map p f` carries the kernel of Fontaine's map on `B_dR⁺(R)` into that on `B_dR⁺(S)`. -/
 theorem map_mem_ker_fontaineThetaBDeRhamPlus (f : R →+* S) {x : BDeRhamPlus R p}
@@ -366,23 +376,22 @@ namespace BDeRham
 
 open BDeRhamPlus TauCeti
 
-variable (p : ℕ) [Fact p.Prime] {R S : Type*} [CommRing R] [CommRing S]
+variable (p : ℕ) [Fact p.Prime] {R S T : Type*} [CommRing R] [CommRing S] [CommRing T]
   [Fact ¬IsUnit (p : R)] [IsAdicComplete (span {(p : R)}) R]
   [Fact ¬IsUnit (p : S)] [IsAdicComplete (span {(p : S)}) S]
+  [Fact ¬IsUnit (p : T)] [IsAdicComplete (span {(p : T)}) T]
 
 /-- A ring isomorphism `e : R ≃+* S` permutes the generators of `ker θ`, so `B_dR⁺(R) ≃+* B_dR⁺(S)`
 carries the denominators of `B_dR(R)` into those of `B_dR(S)`. -/
 private theorem bDeRhamDenominators_le_comap (e : R ≃+* S) :
     bDeRhamDenominators R p ≤
-      (bDeRhamDenominators S p).comap (BDeRhamPlus.mapEquiv p e).toMonoidHom := by
-  unfold bDeRhamDenominators
-  refine Submonoid.closure_le.mpr ?_
-  rintro _ ⟨a, ha, rfl⟩
-  rw [Set.mem_ofPred_eq] at ha
-  refine Submonoid.subset_closure ⟨ainfMap p (e : R →+* S) a, ?_,
-    (AdicCompletion.mapₐ_of (ainfAlgHom p _) (ker_le_comap_ainfMap p _) a).symm⟩
-  rw [Set.mem_ofPred_eq, ker_fontaineThetaInvertP_eq_map p e, ha, Ideal.map_span,
-    Set.image_singleton]
+      (bDeRhamDenominators S p).comap (BDeRhamPlus.mapEquiv p e).toMonoidHom :=
+  bDeRhamDenominators_le_iff.mpr fun a ha ↦ by
+    -- `RingEquiv.toMonoidHom` is an abbreviation, so membership in the comap is this statement.
+    change BDeRhamPlus.map p (e : R →+* S) (algebraMap _ _ a) ∈ bDeRhamDenominators S p
+    rw [map_algebraMap_localization]
+    refine algebraMap_mem_bDeRhamDenominators ?_
+    rw [ker_fontaineThetaInvertP_eq_map p e, ha, Ideal.map_span, Set.image_singleton]
 
 /-- The isomorphism `B_dR⁺(R) ≃+* B_dR⁺(S)` induced by `e : R ≃+* S` carries the denominators of
 `B_dR(R)` onto those of `B_dR(S)`. -/
@@ -409,16 +418,32 @@ theorem mapEquiv_algebraMap (e : R ≃+* S) (x : BDeRhamPlus R p) :
 theorem mapEquiv_symm (e : R ≃+* S) : (mapEquiv p e).symm = mapEquiv p e.symm :=
   (rfl)
 
+/-- The identity of `R` induces the identity of `B_dR(R)`. -/
+@[simp]
+theorem mapEquiv_refl : mapEquiv p (RingEquiv.refl R) = RingEquiv.refl (BDeRham R p) :=
+  RingEquiv.toRingHom_injective <| IsLocalization.ringHom_ext (bDeRhamDenominators R p) <|
+    RingHom.ext fun x ↦ by simp
+
+/-- The isomorphism induced by a composite is the composite of the induced isomorphisms. -/
+theorem mapEquiv_trans (e : R ≃+* S) (e' : S ≃+* T) :
+    mapEquiv p (e.trans e') = (mapEquiv p e).trans (mapEquiv p e') :=
+  RingEquiv.toRingHom_injective <| IsLocalization.ringHom_ext (bDeRhamDenominators R p) <|
+    RingHom.ext fun x ↦ by simp
+
+/-- The ring automorphism by which `g` acts on `R`, viewed as a ring homomorphism, is the ring
+endomorphism by which `g` acts. -/
+private theorem toRingHom_toRingEquiv {G : Type*} [Group G] [MulSemiringAction G R] (g : G) :
+    ((MulSemiringAction.toRingEquiv G R g : R ≃+* R) : R →+* R) =
+      MulSemiringAction.toRingHom G R g :=
+  RingHom.ext fun _ ↦ by simp
+
 /-- **The Galois action preserves the denominators of `B_dR`.** For a group `G` acting on `R` by
 ring automorphisms, `g • s` is invertible in `B_dR(R)` for every element `s` of the submonoid of
 `B_dR⁺(R)` generated by the generators of `ker θ`, which `B_dR(R)` inverts. -/
 theorem isUnit_algebraMap_smul (G : Type*) [Group G] [MulSemiringAction G R] (g : G)
     (s : bDeRhamDenominators R p) :
     IsUnit (algebraMap (BDeRhamPlus R p) (BDeRham R p) (g • (s : BDeRhamPlus R p))) := by
-  have he : ((MulSemiringAction.toRingEquiv G R g : R ≃+* R) : R →+* R) =
-      MulSemiringAction.toRingHom G R g :=
-    RingHom.ext fun _ ↦ by simp
-  rw [smul_def, ← he]
+  rw [smul_def, ← toRingHom_toRingEquiv]
   exact IsLocalization.map_units (M := bDeRhamDenominators R p) (BDeRham R p)
     ⟨_, bDeRhamDenominators_le_comap p (MulSemiringAction.toRingEquiv G R g) s.property⟩
 
@@ -443,14 +468,11 @@ theorem smul_algebraMap (g : G) (x : BDeRhamPlus R p) :
 /-- An element `g` of `G` acts on `B_dR(R)` by the isomorphism induced by its action on `R`. -/
 theorem smul_eq_mapEquiv (g : G) (x : BDeRham R p) :
     g • x = mapEquiv p (MulSemiringAction.toRingEquiv G R g) x := by
-  have he : ((MulSemiringAction.toRingEquiv G R g : R ≃+* R) : R →+* R) =
-      MulSemiringAction.toRingHom G R g :=
-    RingHom.ext fun _ ↦ by simp
   refine congr($(IsLocalization.ringHom_ext (bDeRhamDenominators R p)
     (j := MulSemiringAction.toRingHom G (BDeRham R p) g)
     (k := (mapEquiv p (MulSemiringAction.toRingEquiv G R g)).toRingHom) <|
       RingHom.ext fun y ↦ ?_) x)
-  simp [smul_def, ← he]
+  simp [smul_def, ← toRingHom_toRingEquiv]
 
 end Action
 
