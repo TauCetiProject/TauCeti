@@ -9,8 +9,11 @@ public import TauCeti.Analysis.Pseudodifferential.Amplitude.Basic
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Frequency.Basic
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
+import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
 import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
+import TauCeti.Topology.Algebra.Support
 
 /-!
 # Amplitudes from symbols in moving frequency coordinates
@@ -41,12 +44,47 @@ of derivatives, every mixed derivative `∂_x^α ∂_y^γ ∂_ξ^β c` is a fini
 form of order `m - |β|`, and each such term is bounded by `C ⟨ξ⟩ ^ (m - |β|)`, since `⟨M ξ⟩` and
 `⟨ξ⟩` are comparable on the compact support of the weight.
 
+## Families depending on a parameter
+
+Averaging an operator over a compact group acting by diffeomorphisms, or along any family of
+changes of coordinates, produces a family of such amplitudes. Let `κ(x, p)`, `M(x, y, p)` and
+`g(x, y, p)` depend smoothly on a parameter `p` in a normed space `P`, with `g` compactly supported
+in `(x, y, p)` and `M` invertible on the support of `g`. Then the amplitudes
+`c_p(x, y, ξ) = g(x, y, p) • b(κ(x, p), M(x, y, p) ξ)` (`TauCeti.Symbol.compAmplitudeFamily`)
+
+* satisfy the amplitude estimates of order `m` with constants independent of `p`
+  (`TauCeti.Symbol.exists_bound_compAmplitudeFamily`);
+* have all their jets jointly continuous in `p` and `(x, y, ξ)`
+  (`TauCeti.Symbol.continuous_iteratedFDeriv_coefficient_compAmplitudeFamily`), since `c_p(x, y, ξ)`
+  is a smooth function of `(x, y, ξ, p)`;
+* vanish for positions `(x, y)` outside one compact set, independent of `p`
+  (`TauCeti.Symbol.coefficient_compAmplitudeFamily_eq_zero_of_notMem`).
+
+These are the hypotheses under which a family of amplitudes can be integrated over a compact
+parameter space, with the integral again an amplitude whose quantization is the integral of the
+quantizations. The uniform estimates come from the same induction as for a single amplitude, run
+for weights that depend smoothly on `p`: every derivative of `h(x, y, p) • b(κ(x, p), M(x, y, p) ξ)`
+in `(x, y, ξ)` is a finite sum of terms of the same form, with weights built from `h`, `κ`, `M`
+and `M⁻¹` and their derivatives, which are again smooth in `(x, y, p)` and supported in the support
+of `h`. The constants come from bounds on compact sets of `(x, y, p)`. A single amplitude is the
+family over a one-point parameter space.
+
 ## Main declarations
 
 * `TauCeti.Symbol.compAmplitude`: the amplitude `g(x, y) • b(κ x, M(x, y) ξ)`.
 * `TauCeti.Symbol.coefficient_compAmplitude`: its coefficient.
 * `TauCeti.Symbol.hasProperInputSupport_compAmplitude`: it has proper input support, since it
   vanishes for input positions outside a compact set.
+* `TauCeti.Symbol.compAmplitudeFamily`: the amplitudes `g(x, y, p) • b(κ(x, p), M(x, y, p) ξ)` of
+  a family depending smoothly on a parameter `p`.
+* `TauCeti.Symbol.compAmplitudeFamily_eq_compAmplitude`,
+  `TauCeti.Symbol.hasProperInputSupport_compAmplitudeFamily`: each member is the amplitude
+  `TauCeti.Symbol.compAmplitude` of the data at `p`, so it has proper input support.
+* `TauCeti.Symbol.exists_bound_compAmplitudeFamily`,
+  `TauCeti.Symbol.continuous_iteratedFDeriv_coefficient_compAmplitudeFamily`,
+  `TauCeti.Symbol.coefficient_compAmplitudeFamily_eq_zero_of_notMem`: their estimates are uniform
+  in `p`, their jets are jointly continuous, and they vanish outside a fixed compact set of
+  positions.
 
 ## References
 
@@ -127,10 +165,9 @@ private theorem fderiv_term_frequency (hκ : ContDiff ℝ ∞ κ) (hM : ContDiff
 
 /-- The coefficient `h(w) ⟪(∂_u M)(w) M(w)⁻¹ e_r, e_k⟫` of the term `η_r ∂_{η_k} b` in a position
 derivative. -/
-private def coeffInv (M : CoordinateSpace n × CoordinateSpace n → CoordinateSpace n →L[ℝ]
-    CoordinateSpace n) (h : CoordinateSpace n × CoordinateSpace n → ℝ)
-    (u : CoordinateSpace n × CoordinateSpace n) (k r : Fin n) :
-    CoordinateSpace n × CoordinateSpace n → ℝ :=
+private def coeffInv {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+    (M : X → CoordinateSpace n →L[ℝ] CoordinateSpace n) (h : X → ℝ) (u : X) (k r : Fin n) :
+    X → ℝ :=
   fun w ↦ h w * fderiv ℝ M w u (Ring.inverse (M w) (EuclideanSpace.single r 1)) k
 
 /-- The derivative of a term in a position direction. -/
@@ -185,10 +222,10 @@ private theorem contDiff_apply_coord {X : Type*} [NormedAddCommGroup X] [NormedS
 
 /-- The coefficient of a term in a position derivative involving `M⁻¹` is smooth, since `M` is
 invertible near the support of `h`. -/
-private theorem contDiff_coeffInv (hM : ContDiff ℝ ∞ M)
-    {h : CoordinateSpace n × CoordinateSpace n → ℝ} (hh : ContDiff ℝ ∞ h)
-    (hhM : tsupport h ⊆ {w | IsUnit (M w)}) (u : CoordinateSpace n × CoordinateSpace n)
-    (k r : Fin n) : ContDiff ℝ ∞ (coeffInv M h u k r) := by
+private theorem contDiff_coeffInv {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+    {M : X → CoordinateSpace n →L[ℝ] CoordinateSpace n} (hM : ContDiff ℝ ∞ M) {h : X → ℝ}
+    (hh : ContDiff ℝ ∞ h) (hhM : tsupport h ⊆ {w | IsUnit (M w)}) (u : X) (k r : Fin n) :
+    ContDiff ℝ ∞ (coeffInv M h u k r) := by
   have hU : IsOpen {w | IsUnit (M w)} := Units.isOpen.preimage hM.continuous
   have hg : ContDiffOn ℝ ∞ (fun w ↦ fderiv ℝ M w u
       (Ring.inverse (M w) (EuclideanSpace.single r 1)) k) {w | IsUnit (M w)} := by
@@ -202,31 +239,80 @@ private theorem contDiff_coeffInv (hM : ContDiff ℝ ∞ M)
       this).contDiffWithinAt
   exact ContDiffOn.contDiff_smul_of_tsupport_subset hg hU hh.contDiffOn hhM
 
-/-! ### The estimates -/
+/-! ### The estimates
 
-/-- A term is bounded by `C ⟨ξ⟩ ^ m`. -/
-private theorem exists_norm_term_le (hκ : Continuous κ)
-    {S : Set (CoordinateSpace n × CoordinateSpace n)} (hS : IsCompact S) {c : ℝ} (hc : 1 ≤ c)
-    (hcS : ∀ w ∈ S, ∀ ξ, ‖M w ξ‖ ≤ c * ‖ξ‖ ∧ ‖ξ‖ ≤ c * ‖M w ξ‖)
-    {h : CoordinateSpace n × CoordinateSpace n → ℝ} (hh : Continuous h) (hhS : tsupport h ⊆ S)
-    {m : ℝ} (b : Symbol n V W m) :
-    ∃ C, 0 ≤ C ∧ ∀ p, ‖term κ M h b p‖ ≤ C * (1 + ‖p.2.2‖ ^ 2) ^ (m / 2) := by
+The estimates are proved for families of terms whose data `κ(x, p)`, `M(x, y, p)` and weight
+`h(x, y, p)` depend smoothly on a parameter `p ∈ P`, with constants independent of `p`. A single
+term is the family over a one-point parameter space. -/
+
+section Family
+
+variable {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
+
+/-- The slices of a family of terms with smooth data are smooth. -/
+private theorem contDiff_term_slice {κ : CoordinateSpace n × P → CoordinateSpace n}
+    (hκ : ContDiff ℝ ∞ κ)
+    {M : (CoordinateSpace n × CoordinateSpace n) × P → CoordinateSpace n →L[ℝ] CoordinateSpace n}
+    (hM : ContDiff ℝ ∞ M) {h : (CoordinateSpace n × CoordinateSpace n) × P → ℝ}
+    (hh : ContDiff ℝ ∞ h) {m : ℝ} (b : Symbol n V W m) (p : P) :
+    ContDiff ℝ ∞ (term (fun x ↦ κ (x, p)) (fun w ↦ M (w, p)) (fun w ↦ h (w, p)) b) :=
+  contDiff_term (hκ.comp (contDiff_prodMk_left p)) (hM.comp (contDiff_prodMk_left p))
+    (hh.comp (contDiff_prodMk_left p)) b
+
+/-- The derivative of a slice of a family of terms in a position direction, with the weights of
+the resulting terms written as slices of smooth families. -/
+private theorem fderiv_term_position_slice {κ : CoordinateSpace n × P → CoordinateSpace n}
+    (hκ : ContDiff ℝ ∞ κ)
+    {M : (CoordinateSpace n × CoordinateSpace n) × P → CoordinateSpace n →L[ℝ] CoordinateSpace n}
+    (hM : ContDiff ℝ ∞ M) {h : (CoordinateSpace n × CoordinateSpace n) × P → ℝ}
+    (hh : ContDiff ℝ ∞ h) (hhM : ∀ w, h w ≠ 0 → IsUnit (M w)) {m : ℝ} (b : Symbol n V W m)
+    (u : CoordinateSpace n × CoordinateSpace n) (p : P) :
+    (fun q ↦ fderiv ℝ (term (fun x ↦ κ (x, p)) (fun w ↦ M (w, p)) (fun w ↦ h (w, p)) b) q
+        (u.1, u.2, 0)) =
+      term (fun x ↦ κ (x, p)) (fun w ↦ M (w, p)) (fun w ↦ fderiv ℝ h (w, p) (u, 0)) b +
+        ∑ k, term (fun x ↦ κ (x, p)) (fun w ↦ M (w, p))
+          (fun w ↦ h (w, p) * fderiv ℝ κ (w.1, p) (u.1, 0) k) (spatialDeriv k b) +
+          ∑ k, ∑ r, term (fun x ↦ κ (x, p)) (fun w ↦ M (w, p))
+            (fun w ↦ coeffInv M h (u, 0) k r (w, p))
+            ((ofInner (EuclideanSpace.single r 1)).comp (frequencyDeriv k b)) := by
+  rw [fderiv_term_position (κ := fun x ↦ κ (x, p)) (M := fun w ↦ M (w, p))
+    (h := fun w ↦ h (w, p)) (hκ.comp (contDiff_prodMk_left p)) (hM.comp (contDiff_prodMk_left p))
+    (hh.comp (contDiff_prodMk_left p)) (fun w hw ↦ hhM _ hw) b u]
+  have eh := fun w ↦ fderiv_slice_left (hh.differentiable (by simp) (w, p))
+  have eκ := fun x ↦ fderiv_slice_left (hκ.differentiable (by simp) (x, p))
+  have eM := fun w ↦ fderiv_slice_left (hM.differentiable (by simp) (w, p))
+  unfold coeffInv
+  simp only [eh, eκ, eM, ContinuousLinearMap.comp_apply, ContinuousLinearMap.inl_apply]
+
+omit [NormedSpace ℝ P] in
+/-- A term is bounded by `C ⟨ξ⟩ ^ m`, uniformly in the parameter. -/
+private theorem exists_norm_term_le {κ : CoordinateSpace n × P → CoordinateSpace n}
+    (hκ : Continuous κ)
+    {M : (CoordinateSpace n × CoordinateSpace n) × P → CoordinateSpace n →L[ℝ] CoordinateSpace n}
+    {S : Set ((CoordinateSpace n × CoordinateSpace n) × P)} (hS : IsCompact S) {c : ℝ}
+    (hc : 1 ≤ c) (hcS : ∀ w ∈ S, ∀ ξ, ‖M w ξ‖ ≤ c * ‖ξ‖ ∧ ‖ξ‖ ≤ c * ‖M w ξ‖)
+    {h : (CoordinateSpace n × CoordinateSpace n) × P → ℝ} (hh : Continuous h)
+    (hhS : tsupport h ⊆ S) {m : ℝ} (b : Symbol n V W m) :
+    ∃ C, 0 ≤ C ∧ ∀ p q,
+      ‖term (fun x ↦ κ (x, p)) (fun w ↦ M (w, p)) (fun w ↦ h (w, p)) b q‖ ≤
+        C * (1 + ‖q.2.2‖ ^ 2) ^ (m / 2) := by
   obtain ⟨H, hH⟩ := hh.bounded_above_of_compact_support
     (hS.of_isClosed_subset (isClosed_tsupport h) hhS)
-  obtain ⟨B, hB0, hB⟩ := b.exists_bound_coefficient (κ '' (Prod.fst '' S))
-    ((hS.image continuous_fst).image hκ)
-  refine ⟨max H 0 * B * c ^ |m|, by positivity, fun p ↦ ?_⟩
-  by_cases hw : (p.1, p.2.1) ∈ S
-  · have hz : κ p.1 ∈ κ '' (Prod.fst '' S) := ⟨p.1, ⟨_, hw, rfl⟩, rfl⟩
-    calc ‖term κ M h b p‖
-        = ‖h (p.1, p.2.1)‖ * ‖b.coefficient (κ p.1, M (p.1, p.2.1) p.2.2)‖ := norm_smul _ _
-      _ ≤ max H 0 * (B * (1 + ‖M (p.1, p.2.1) p.2.2‖ ^ 2) ^ (m / 2)) :=
+  obtain ⟨B, hB0, hB⟩ := b.exists_bound_coefficient ((fun s ↦ κ (s.1.1, s.2)) '' S)
+    (hS.image (by fun_prop))
+  refine ⟨max H 0 * B * c ^ |m|, by positivity, fun p q ↦ ?_⟩
+  by_cases hw : ((q.1, q.2.1), p) ∈ S
+  · have hz : κ (q.1, p) ∈ (fun s ↦ κ (s.1.1, s.2)) '' S := ⟨_, hw, rfl⟩
+    calc ‖term (fun x ↦ κ (x, p)) (fun w ↦ M (w, p)) (fun w ↦ h (w, p)) b q‖
+        = ‖h ((q.1, q.2.1), p)‖ * ‖b.coefficient (κ (q.1, p), M ((q.1, q.2.1), p) q.2.2)‖ :=
+          norm_smul _ _
+      _ ≤ max H 0 * (B * (1 + ‖M ((q.1, q.2.1), p) q.2.2‖ ^ 2) ^ (m / 2)) :=
         mul_le_mul ((hH _).trans (le_max_left _ _)) (hB _ hz _) (norm_nonneg _) (by positivity)
-      _ ≤ max H 0 * (B * (c ^ |m| * (1 + ‖p.2.2‖ ^ 2) ^ (m / 2))) := by
+      _ ≤ max H 0 * (B * (c ^ |m| * (1 + ‖q.2.2‖ ^ 2) ^ (m / 2))) := by
         gcongr
         exact one_add_norm_sq_rpow_le_of_norm_le_mul hc m (hcS _ hw _).1 (hcS _ hw _).2
-      _ = max H 0 * B * c ^ |m| * (1 + ‖p.2.2‖ ^ 2) ^ (m / 2) := by ring
-  · have : h (p.1, p.2.1) = 0 := image_eq_zero_of_notMem_tsupport fun h' ↦ hw (hhS h')
+      _ = max H 0 * B * c ^ |m| * (1 + ‖q.2.2‖ ^ 2) ^ (m / 2) := by ring
+  · have : h ((q.1, q.2.1), p) = 0 := image_eq_zero_of_notMem_tsupport fun h' ↦ hw (hhS h')
     simp only [term, this, zero_smul, norm_zero]
     positivity
 
@@ -236,112 +322,132 @@ private theorem norm_sum_le_sum_mul {ι : Type*} (s : Finset ι) {A : Type*} [No
   rw [Finset.sum_mul]
   exact (norm_sum_le _ _).trans (Finset.sum_le_sum h)
 
+/-- The position step of the estimates: if every weight supported in `S` gives terms whose
+derivatives along `l` are bounded by `C ⟨ξ⟩ ^ (m' - d)`, uniformly in the parameter, then so does
+one more derivative in a position direction `u`. A position derivative of a term is a sum of terms
+of the same orders, with the weights `∂_u h`, `h ∂_u κ` and `coeffInv`. -/
+private theorem exists_norm_iteratedFDerivAlong_append_position_le
+    {κ : CoordinateSpace n × P → CoordinateSpace n} (hκ : ContDiff ℝ ∞ κ)
+    {M : (CoordinateSpace n × CoordinateSpace n) × P → CoordinateSpace n →L[ℝ] CoordinateSpace n}
+    (hM : ContDiff ℝ ∞ M) {S : Set ((CoordinateSpace n × CoordinateSpace n) × P)}
+    (hSM : ∀ w ∈ S, IsUnit (M w)) {d : ℕ}
+    (l : List (CoordinateSpace n × CoordinateSpace n × CoordinateSpace n))
+    (u : CoordinateSpace n × CoordinateSpace n)
+    (hl : ∀ {m' : ℝ} (b' : Symbol n V W m') {h' : (CoordinateSpace n × CoordinateSpace n) × P → ℝ},
+      ContDiff ℝ ∞ h' → tsupport h' ⊆ S → ∃ C, ∀ p q,
+        ‖iteratedFDerivAlong ℝ l (term (fun x ↦ κ (x, p)) (fun w ↦ M (w, p)) (fun w ↦ h' (w, p))
+            b') q‖ ≤ C * (1 + ‖q.2.2‖ ^ 2) ^ ((m' - d) / 2))
+    {m : ℝ} (b : Symbol n V W m) {h : (CoordinateSpace n × CoordinateSpace n) × P → ℝ}
+    (hh : ContDiff ℝ ∞ h) (hhS : tsupport h ⊆ S) :
+    ∃ C, ∀ p q, ‖iteratedFDerivAlong ℝ (l ++ [(u.1, u.2, 0)])
+        (term (fun x ↦ κ (x, p)) (fun w ↦ M (w, p)) (fun w ↦ h (w, p)) b) q‖ ≤
+      C * (1 + ‖q.2.2‖ ^ 2) ^ ((m - d) / 2) := by
+  -- The weights of the three kinds of terms, and their smoothness.
+  have hhA : ContDiff ℝ ∞ fun w ↦ fderiv ℝ h w (u, 0) :=
+    (hh.fderiv_right (m := ∞) (by simp)).clm_apply contDiff_const
+  have hhB : ∀ k, ContDiff ℝ ∞ fun w : (CoordinateSpace n × CoordinateSpace n) × P ↦
+      h w * fderiv ℝ κ (w.1.1, w.2) (u.1, 0) k := fun k ↦
+    hh.mul (contDiff_apply_coord (((hκ.fderiv_right (m := ∞) (by simp)).comp
+      (by fun_prop)).clm_apply contDiff_const) k)
+  have hhD : ∀ k r, ContDiff ℝ ∞ (coeffInv M h (u, 0) k r) :=
+    contDiff_coeffInv hM hh (fun w hw ↦ hSM w (hhS hw)) (u, 0)
+  obtain ⟨CA, hCA⟩ := hl b hhA ((tsupport_fderiv_apply_subset ℝ (u, 0)).trans hhS)
+  choose CB hCB using fun k ↦ hl (spatialDeriv k b) (hhB k)
+    ((tsupport_mul_subset_left).trans hhS)
+  choose CD hCD using fun k r ↦
+    hl ((ofInner (EuclideanSpace.single r 1)).comp (frequencyDeriv k b)) (hhD k r)
+      ((tsupport_mul_subset_left).trans hhS)
+  refine ⟨CA + ∑ k, CB k + ∑ k, ∑ r, CD k r, fun p q ↦ ?_⟩
+  have hA := contDiff_term_slice hκ hM hhA b p
+  have hBk := fun k ↦ contDiff_term_slice hκ hM (hhB k) (spatialDeriv k b) p
+  have hDkr := fun k r ↦ contDiff_term_slice hκ hM (hhD k r)
+    ((ofInner (EuclideanSpace.single r 1)).comp (frequencyDeriv k b)) p
+  have hDk : ∀ k, ContDiff ℝ ∞ (∑ r, term (fun x ↦ κ (x, p)) (fun w ↦ M (w, p))
+      (fun w ↦ coeffInv M h (u, 0) k r (w, p))
+      ((ofInner (EuclideanSpace.single r 1)).comp (frequencyDeriv k b))) := fun k ↦ by
+    simpa only [Finset.sum_fn] using ContDiff.sum fun r _ ↦ hDkr k r
+  have hB : ContDiff ℝ ∞ (∑ k, term (fun x ↦ κ (x, p)) (fun w ↦ M (w, p))
+      (fun w ↦ h (w, p) * fderiv ℝ κ (w.1, p) (u.1, 0) k) (spatialDeriv k b)) := by
+    simpa only [Finset.sum_fn] using ContDiff.sum fun k _ ↦ hBk k
+  have hD : ContDiff ℝ ∞ (∑ k, ∑ r, term (fun x ↦ κ (x, p)) (fun w ↦ M (w, p))
+      (fun w ↦ coeffInv M h (u, 0) k r (w, p))
+      ((ofInner (EuclideanSpace.single r 1)).comp (frequencyDeriv k b))) := by
+    simpa only [Finset.sum_fn] using ContDiff.sum fun k _ ↦ hDk k
+  have hAB : ContDiff ℝ ∞ (term (fun x ↦ κ (x, p)) (fun w ↦ M (w, p))
+      (fun w ↦ fderiv ℝ h (w, p) (u, 0)) b + ∑ k, term (fun x ↦ κ (x, p)) (fun w ↦ M (w, p))
+        (fun w ↦ h (w, p) * fderiv ℝ κ (w.1, p) (u.1, 0) k) (spatialDeriv k b)) := hA.add hB
+  rw [iteratedFDerivAlong_append_singleton,
+    fderiv_term_position_slice hκ hM hh (fun w hw ↦ hSM w (hhS (subset_tsupport _ hw))) b u p,
+    iteratedFDerivAlong_add hAB hD _ (by simp), iteratedFDerivAlong_add hA hB _ (by simp),
+    iteratedFDerivAlong_sum _ (fun k _ ↦ hBk k) _ (by simp),
+    iteratedFDerivAlong_sum _ (fun k _ ↦ hDk k) _ (by simp)]
+  simp only [Pi.add_apply, Finset.sum_apply]
+  rw [add_mul, add_mul]
+  refine (norm_add₃_le).trans (add_le_add_three (hCA p q) ?_ ?_)
+  · exact norm_sum_le_sum_mul _ _ _ fun k _ ↦ hCB k p q
+  · rw [Finset.sum_mul]
+    refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun k _ ↦ ?_)
+    rw [iteratedFDerivAlong_sum _ (fun r _ ↦ hDkr k r) _ (by simp)]
+    simp only [Finset.sum_apply]
+    refine norm_sum_le_sum_mul _ _ _ fun r _ ↦ ?_
+    have := hCD k r p q
+    rwa [show (1 + (m - 1) - (d : ℝ)) / 2 = (m - d) / 2 by ring] at this
+
 /-- **Estimates for the terms.** Every mixed derivative `∂_x^α ∂_y^γ ∂_ξ^β` of a term
-`h(x, y) • b(κ x, M(x, y) ξ)` with `b` of order `m` is bounded by `C ⟨ξ⟩ ^ (m - |β|)`. -/
-private theorem exists_norm_iteratedFDerivAlong_term_le (hκ : ContDiff ℝ ∞ κ)
-    (hM : ContDiff ℝ ∞ M) {S : Set (CoordinateSpace n × CoordinateSpace n)} (hS : IsCompact S)
-    (hSM : ∀ w ∈ S, IsUnit (M w)) (D : ℕ) :
-    ∀ {m : ℝ} (b : Symbol n V W m) {h : CoordinateSpace n × CoordinateSpace n → ℝ},
+`h(x, y, p) • b(κ(x, p), M(x, y, p) ξ)` with `b` of order `m` is bounded by
+`C ⟨ξ⟩ ^ (m - |β|)`, with `C` independent of the parameter `p`. -/
+private theorem exists_norm_iteratedFDerivAlong_term_le
+    {κ : CoordinateSpace n × P → CoordinateSpace n} (hκ : ContDiff ℝ ∞ κ)
+    {M : (CoordinateSpace n × CoordinateSpace n) × P → CoordinateSpace n →L[ℝ] CoordinateSpace n}
+    (hM : ContDiff ℝ ∞ M) {S : Set ((CoordinateSpace n × CoordinateSpace n) × P)}
+    (hS : IsCompact S) (hSM : ∀ w ∈ S, IsUnit (M w)) (D : ℕ) :
+    ∀ {m : ℝ} (b : Symbol n V W m) {h : (CoordinateSpace n × CoordinateSpace n) × P → ℝ},
       ContDiff ℝ ∞ h → tsupport h ⊆ S → ∀ α γ β : List (Fin n),
-        α.length + γ.length + β.length = D → ∃ C, ∀ p,
-          ‖iteratedFDerivAlong ℝ (amplitudeDirections α γ β) (term κ M h b) p‖ ≤
-            C * (1 + ‖p.2.2‖ ^ 2) ^ ((m - β.length) / 2) := by
-  obtain ⟨c, hc, hcS⟩ :=
-    exists_norm_clm_apply_le_and_norm_le_of_isUnit hS hM.continuous.continuousOn hSM
-  have hhU : ∀ {h : CoordinateSpace n × CoordinateSpace n → ℝ}, tsupport h ⊆ S →
-      tsupport h ⊆ {w | IsUnit (M w)} := fun hhS w hw ↦ hSM w (hhS hw)
-  have hne : ∀ {h : CoordinateSpace n × CoordinateSpace n → ℝ}, tsupport h ⊆ S →
-      ∀ w, h w ≠ 0 → IsUnit (M w) := fun hhS w hw ↦ hSM w (hhS (subset_tsupport _ hw))
+        α.length + γ.length + β.length = D → ∃ C, ∀ p q,
+          ‖iteratedFDerivAlong ℝ (amplitudeDirections α γ β)
+              (term (fun x ↦ κ (x, p)) (fun w ↦ M (w, p)) (fun w ↦ h (w, p)) b) q‖ ≤
+            C * (1 + ‖q.2.2‖ ^ 2) ^ ((m - β.length) / 2) := by
   induction D with
   | zero =>
     intro m b h hh hhS α γ β hD
     obtain ⟨⟨rfl, rfl⟩, rfl⟩ : (α = [] ∧ γ = []) ∧ β = [] := by
       simpa [List.length_eq_zero_iff] using hD
+    obtain ⟨c, hc, hcS⟩ :=
+      exists_norm_clm_apply_le_and_norm_le_of_isUnit hS hM.continuous.continuousOn hSM
     obtain ⟨C, -, hC⟩ := exists_norm_term_le hκ.continuous hS hc hcS hh.continuous hhS b
-    exact ⟨C, fun p ↦ by simpa [amplitudeDirections_def] using hC p⟩
+    exact ⟨C, fun p q ↦ by simpa [amplitudeDirections_def] using hC p q⟩
   | succ D ih =>
     intro m b h hh hhS α γ β hD
-    -- The position step, used for the directions `(u, 0)` with `u = (e_j, 0)` or `(0, e_j)`.
-    have hpos : ∀ (l : List (CoordinateSpace n × CoordinateSpace n × CoordinateSpace n))
-        (u : CoordinateSpace n × CoordinateSpace n),
-        (∀ {m' : ℝ} (b' : Symbol n V W m') {h' : CoordinateSpace n × CoordinateSpace n → ℝ},
-          ContDiff ℝ ∞ h' → tsupport h' ⊆ S → ∃ C, ∀ p,
-            ‖iteratedFDerivAlong ℝ l (term κ M h' b') p‖ ≤
-              C * (1 + ‖p.2.2‖ ^ 2) ^ ((m' - β.length) / 2)) →
-        ∃ C, ∀ p, ‖iteratedFDerivAlong ℝ (l ++ [(u.1, u.2, 0)]) (term κ M h b) p‖ ≤
-          C * (1 + ‖p.2.2‖ ^ 2) ^ ((m - β.length) / 2) := by
-      intro l u hl
-      -- The weights of the three kinds of terms, and their smoothness.
-      have hhA : ContDiff ℝ ∞ fun w ↦ fderiv ℝ h w u :=
-        (hh.fderiv_right (m := ∞) (by simp)).clm_apply contDiff_const
-      have hhB : ∀ k, ContDiff ℝ ∞ fun w : CoordinateSpace n × CoordinateSpace n ↦
-          h w * fderiv ℝ κ w.1 u.1 k := fun k ↦
-        hh.mul (contDiff_apply_coord (((hκ.fderiv_right (m := ∞) (by simp)).comp
-          contDiff_fst).clm_apply contDiff_const) k)
-      have hhD : ∀ k r, ContDiff ℝ ∞ (coeffInv M h u k r) :=
-        contDiff_coeffInv hM hh (hhU hhS) u
-      obtain ⟨CA, hCA⟩ := hl b hhA ((tsupport_fderiv_apply_subset ℝ u).trans hhS)
-      choose CB hCB using fun k ↦ hl (spatialDeriv k b) (hhB k)
-        ((tsupport_mul_subset_left).trans hhS)
-      choose CD hCD using fun k r ↦
-        hl ((ofInner (EuclideanSpace.single r 1)).comp (frequencyDeriv k b)) (hhD k r)
-          ((tsupport_mul_subset_left).trans hhS)
-      refine ⟨CA + ∑ k, CB k + ∑ k, ∑ r, CD k r, fun p ↦ ?_⟩
-      have hA := contDiff_term hκ hM hhA b
-      have hBk := fun k ↦ contDiff_term hκ hM (hhB k) (spatialDeriv k b)
-      have hDkr := fun k r ↦ contDiff_term hκ hM (hhD k r)
-        ((ofInner (EuclideanSpace.single r 1)).comp (frequencyDeriv k b))
-      have hDk : ∀ k, ContDiff ℝ ∞ (∑ r, term κ M (coeffInv M h u k r)
-          ((ofInner (EuclideanSpace.single r 1)).comp (frequencyDeriv k b))) := fun k ↦ by
-        simpa only [Finset.sum_fn] using ContDiff.sum fun r _ ↦ hDkr k r
-      have hB : ContDiff ℝ ∞
-          (∑ k, term κ M (fun w ↦ h w * fderiv ℝ κ w.1 u.1 k) (spatialDeriv k b)) := by
-        simpa only [Finset.sum_fn] using ContDiff.sum fun k _ ↦ hBk k
-      have hD : ContDiff ℝ ∞ (∑ k, ∑ r, term κ M (coeffInv M h u k r)
-          ((ofInner (EuclideanSpace.single r 1)).comp (frequencyDeriv k b))) := by
-        simpa only [Finset.sum_fn] using ContDiff.sum fun k _ ↦ hDk k
-      have hAB : ContDiff ℝ ∞ (term κ M (fun w ↦ fderiv ℝ h w u) b +
-          ∑ k, term κ M (fun w ↦ h w * fderiv ℝ κ w.1 u.1 k) (spatialDeriv k b)) := hA.add hB
-      rw [iteratedFDerivAlong_append_singleton, fderiv_term_position hκ hM hh (hne hhS),
-        iteratedFDerivAlong_add hAB hD _ (by simp),
-        iteratedFDerivAlong_add hA hB _ (by simp),
-        iteratedFDerivAlong_sum _ (fun k _ ↦ hBk k) _ (by simp),
-        iteratedFDerivAlong_sum _ (fun k _ ↦ hDk k) _ (by simp)]
-      simp only [Pi.add_apply, Finset.sum_apply]
-      rw [add_mul, add_mul]
-      refine (norm_add₃_le).trans (add_le_add_three (hCA p) ?_ ?_)
-      · exact norm_sum_le_sum_mul _ _ _ fun k _ ↦ hCB k p
-      · rw [Finset.sum_mul]
-        refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun k _ ↦ ?_)
-        rw [iteratedFDerivAlong_sum _ (fun r _ ↦ hDkr k r) _ (by simp)]
-        simp only [Finset.sum_apply]
-        refine norm_sum_le_sum_mul _ _ _ fun r _ ↦ ?_
-        have := hCD k r p
-        rwa [show (1 + (m - 1) - (β.length : ℝ)) / 2 = (m - β.length) / 2 by ring] at this
     rcases List.eq_nil_or_concat' β with rfl | ⟨β, j, rfl⟩
     · rcases List.eq_nil_or_concat' γ with rfl | ⟨γ, j, rfl⟩
       · rcases List.eq_nil_or_concat' α with rfl | ⟨α, j, rfl⟩
         · simp at hD
         · rw [amplitudeDirections_append_singleton_left]
-          exact hpos _ (EuclideanSpace.single j 1, 0) fun b' h' hh' hh'S ↦
-            ih b' hh' hh'S α [] [] (by simp at hD ⊢; omega)
+          exact exists_norm_iteratedFDerivAlong_append_position_le hκ hM hSM _
+            (EuclideanSpace.single j 1, 0) (fun b' h' hh' hh'S ↦
+              ih b' hh' hh'S α [] [] (by simp at hD ⊢; omega)) b hh hhS
       · rw [amplitudeDirections_append_singleton_mid]
-        exact hpos _ (0, EuclideanSpace.single j 1) fun b' h' hh' hh'S ↦
-          ih b' hh' hh'S α γ [] (by simp at hD ⊢; omega)
-    · -- The frequency step.
+        exact exists_norm_iteratedFDerivAlong_append_position_le hκ hM hSM _
+          (0, EuclideanSpace.single j 1) (fun b' h' hh' hh'S ↦
+            ih b' hh' hh'S α γ [] (by simp at hD ⊢; omega)) b hh hhS
+    · -- The frequency step: the weights are `h ⟪M e_j, e_k⟫`.
       have hhM : ∀ k, ContDiff ℝ ∞ fun w ↦ h w * M w (EuclideanSpace.single j 1) k := fun k ↦
         hh.mul (contDiff_apply_coord (hM.clm_apply contDiff_const) k)
       choose C hC using fun k ↦ ih (frequencyDeriv k b) (hhM k)
         ((tsupport_mul_subset_left).trans hhS) α γ β (by simp at hD ⊢; omega)
-      refine ⟨∑ k, C k, fun p ↦ ?_⟩
+      refine ⟨∑ k, C k, fun p q ↦ ?_⟩
       rw [amplitudeDirections_append_singleton_right, iteratedFDerivAlong_append_singleton,
-        fderiv_term_frequency hκ hM hh,
-        iteratedFDerivAlong_sum _ (fun k _ ↦ contDiff_term hκ hM (hhM k) (frequencyDeriv k b)) _
-          (by simp)]
+        fderiv_term_frequency (κ := fun x ↦ κ (x, p)) (M := fun w ↦ M (w, p))
+          (h := fun w ↦ h (w, p)) (hκ.comp (contDiff_prodMk_left p))
+          (hM.comp (contDiff_prodMk_left p)) (hh.comp (contDiff_prodMk_left p)),
+        iteratedFDerivAlong_sum _
+          (fun k _ ↦ contDiff_term_slice hκ hM (hhM k) (frequencyDeriv k b) p) _ (by simp)]
       simp only [Finset.sum_apply]
       refine norm_sum_le_sum_mul _ _ _ fun k _ ↦ ?_
-      have := hC k p
+      have := hC k p q
       rwa [order_sub_one_sub_length] at this
+
+end Family
 
 /-! ### The amplitude -/
 
@@ -355,9 +461,15 @@ def compAmplitude {m : ℝ} (b : Symbol n V W m) (hκ : ContDiff ℝ ∞ κ) (hM
   coefficient := term κ M g b
   contDiff_coefficient := contDiff_term hκ hM hg b
   exists_bound _ _ α γ β := by
-    obtain ⟨C, hC⟩ := exists_norm_iteratedFDerivAlong_term_le hκ hM hgc hgM _ b hg subset_rfl
-      α γ β rfl
-    exact ⟨max C 0, le_max_right _ _, fun x y _ ξ ↦ (hC (x, y, ξ)).trans
+    -- A single amplitude is the family over a one-point parameter space.
+    have hS : IsCompact (Prod.fst ⁻¹' tsupport g : Set ((CoordinateSpace n × CoordinateSpace n) ×
+        Unit)) := by
+      rw [← Set.prod_univ]
+      exact hgc.isCompact.prod isCompact_univ
+    obtain ⟨C, hC⟩ := exists_norm_iteratedFDerivAlong_term_le (hκ.comp contDiff_fst)
+      (hM.comp contDiff_fst) hS (fun w hw ↦ hgM w.1 hw) _ b (hg.comp contDiff_fst)
+      (tsupport_comp_subset_preimage g continuous_fst) α γ β rfl
+    exact ⟨max C 0, le_max_right _ _, fun x y _ ξ ↦ (hC () (x, y, ξ)).trans
       (mul_le_mul_of_nonneg_right (le_max_left _ _) (by positivity))⟩
 
 @[simp]
@@ -378,6 +490,103 @@ theorem hasProperInputSupport_compAmplitude {m : ℝ} (b : Symbol n V W m)
     ⟨Prod.snd '' tsupport g, hgc.image continuous_snd, fun x _ y hy ξ ↦ ?_⟩
   have : g (x, y) = 0 := image_eq_zero_of_notMem_tsupport fun h ↦ hy ⟨_, h, rfl⟩
   simp [this]
+
+/-! ### Families depending on a parameter -/
+
+section Family
+
+variable {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
+  {κ : CoordinateSpace n × P → CoordinateSpace n}
+  {M : (CoordinateSpace n × CoordinateSpace n) × P → CoordinateSpace n →L[ℝ] CoordinateSpace n}
+  {g : (CoordinateSpace n × CoordinateSpace n) × P → ℝ}
+
+/-- The **amplitudes `g(x, y, p) • b(κ(x, p), M(x, y, p) ξ)`** of a symbol `b` of order `m`, for
+data depending smoothly on a parameter `p` in a normed space `P`: a smooth map `κ`, a smooth family
+`M` of linear maps of `ℝⁿ`, and a smooth weight `g` with compact support in `(x, y, p)` such that
+`M(x, y, p)` is invertible on the support of `g`. For each `p` this is the amplitude
+`TauCeti.Symbol.compAmplitude` of the data at `p`. Its estimates are uniform in `p`
+(`TauCeti.Symbol.exists_bound_compAmplitudeFamily`) and its jets are jointly continuous in `p`
+and the variables
+(`TauCeti.Symbol.continuous_iteratedFDeriv_coefficient_compAmplitudeFamily`). -/
+def compAmplitudeFamily {m : ℝ} (b : Symbol n V W m) (hκ : ContDiff ℝ ∞ κ)
+    (hM : ContDiff ℝ ∞ M) (hg : ContDiff ℝ ∞ g) (hgc : HasCompactSupport g)
+    (hgM : ∀ w ∈ tsupport g, IsUnit (M w)) (p : P) : Amplitude n V W m :=
+  b.compAmplitude (κ := fun x ↦ κ (x, p)) (M := fun w ↦ M (w, p))
+    (hκ.comp (contDiff_prodMk_left p)) (hM.comp (contDiff_prodMk_left p))
+    (hg.comp (contDiff_prodMk_left p))
+    (hgc.comp_prodMk_left p) fun _ hw ↦
+      hgM _ (tsupport_comp_subset_preimage (f := fun w ↦ (w, p)) g (by fun_prop) hw)
+
+variable {m : ℝ} (b : Symbol n V W m) (hκ : ContDiff ℝ ∞ κ) (hM : ContDiff ℝ ∞ M)
+  (hg : ContDiff ℝ ∞ g) (hgc : HasCompactSupport g) (hgM : ∀ w ∈ tsupport g, IsUnit (M w))
+
+@[simp]
+theorem coefficient_compAmplitudeFamily (p : P)
+    (q : CoordinateSpace n × CoordinateSpace n × CoordinateSpace n) :
+    (b.compAmplitudeFamily hκ hM hg hgc hgM p).coefficient q =
+      g ((q.1, q.2.1), p) • b.coefficient (κ (q.1, p), M ((q.1, q.2.1), p) q.2.2) :=
+  (rfl)
+
+/-- For each parameter `p`, the family member is the amplitude
+`TauCeti.Symbol.compAmplitude` of the data `κ(·, p)`, `M(·, p)` and `g(·, p)`. -/
+theorem compAmplitudeFamily_eq_compAmplitude (p : P) :
+    b.compAmplitudeFamily hκ hM hg hgc hgM p =
+      b.compAmplitude (κ := fun x ↦ κ (x, p)) (M := fun w ↦ M (w, p))
+        (g := fun w ↦ g (w, p)) (hκ.comp (contDiff_prodMk_left p))
+        (hM.comp (contDiff_prodMk_left p)) (hg.comp (contDiff_prodMk_left p))
+        (hgc.comp_prodMk_left p) fun _ hw ↦
+          hgM _ (tsupport_comp_subset_preimage (f := fun w ↦ (w, p)) g (by fun_prop) hw) :=
+  (rfl)
+
+/-- Each amplitude `g(x, y, p) • b(κ(x, p), M(x, y, p) ξ)` of the family has proper input
+support. -/
+theorem hasProperInputSupport_compAmplitudeFamily (p : P) :
+    (b.compAmplitudeFamily hκ hM hg hgc hgM p).HasProperInputSupport := by
+  rw [compAmplitudeFamily_eq_compAmplitude]
+  exact b.hasProperInputSupport_compAmplitude _ _ _ _ _
+
+/-- **Uniform estimates.** The amplitudes `g(x, y, p) • b(κ(x, p), M(x, y, p) ξ)` satisfy the
+amplitude estimates of order `m` with constants independent of the parameter `p`, and of the
+positions. -/
+theorem exists_bound_compAmplitudeFamily (α γ β : List (Fin n)) :
+    ∃ C, 0 ≤ C ∧ ∀ p x y ξ, ‖iteratedFDerivAlong ℝ (amplitudeDirections α γ β)
+        (b.compAmplitudeFamily hκ hM hg hgc hgM p).coefficient (x, y, ξ)‖ ≤
+      C * (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2) := by
+  obtain ⟨C, hC⟩ := exists_norm_iteratedFDerivAlong_term_le hκ hM hgc.isCompact hgM _ b hg
+    subset_rfl α γ β rfl
+  exact ⟨max C 0, le_max_right _ _, fun p x y ξ ↦ (hC p (x, y, ξ)).trans
+    (mul_le_mul_of_nonneg_right (le_max_left _ _) (by positivity))⟩
+
+/-- **Joint continuity of the jets.** Every iterated derivative in `(x, y, ξ)` of the amplitudes
+`g(x, y, p) • b(κ(x, p), M(x, y, p) ξ)` is jointly continuous in the parameter `p` and in
+`(x, y, ξ)`. -/
+theorem continuous_iteratedFDeriv_coefficient_compAmplitudeFamily (k : ℕ) :
+    Continuous fun q : P × (CoordinateSpace n × CoordinateSpace n × CoordinateSpace n) ↦
+      iteratedFDeriv ℝ k (b.compAmplitudeFamily hκ hM hg hgc hgM q.1).coefficient q.2 := by
+  -- The coefficient is a smooth function of `(x, y, ξ)` and `p` together.
+  have hF : ContDiff ℝ ∞ fun s : (CoordinateSpace n × CoordinateSpace n × CoordinateSpace n) × P ↦
+      g ((s.1.1, s.1.2.1), s.2) •
+        b.coefficient (κ (s.1.1, s.2), M ((s.1.1, s.1.2.1), s.2) s.1.2.2) :=
+    (hg.comp (by fun_prop)).smul (b.contDiff_coefficient.comp ((hκ.comp (by fun_prop)).prodMk
+      ((hM.comp (by fun_prop)).clm_apply (by fun_prop))))
+  have h := (hF.contDiffOn (s := Set.univ)).continuousOn_iteratedFDeriv_partial isOpen_univ
+    (k := k) (by exact_mod_cast le_top)
+  have e : ∀ p, (b.compAmplitudeFamily hκ hM hg hgc hgM p).coefficient = fun q ↦
+      g ((q.1, q.2.1), p) • b.coefficient (κ (q.1, p), M ((q.1, q.2.1), p) q.2.2) :=
+    fun p ↦ funext (coefficient_compAmplitudeFamily b hκ hM hg hgc hgM p)
+  simp only [e]
+  exact (continuousOn_univ.1 h).comp continuous_swap
+
+/-- The amplitudes `g(x, y, p) • b(κ(x, p), M(x, y, p) ξ)` vanish for all `p` at positions
+`(x, y)` outside the compact projection of the support of `g`; in particular they have proper
+input support uniformly in `p`. -/
+theorem coefficient_compAmplitudeFamily_eq_zero_of_notMem (p : P)
+    {x y ξ : CoordinateSpace n} (hxy : (x, y) ∉ Prod.fst '' tsupport g) :
+    (b.compAmplitudeFamily hκ hM hg hgc hgM p).coefficient (x, y, ξ) = 0 := by
+  have : g ((x, y), p) = 0 := image_eq_zero_of_notMem_tsupport fun h ↦ hxy ⟨_, h, rfl⟩
+  simp [this]
+
+end Family
 
 end Symbol
 
