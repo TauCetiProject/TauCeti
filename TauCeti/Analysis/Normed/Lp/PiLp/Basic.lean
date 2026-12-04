@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Lp.PiLp
 public import Mathlib.Analysis.Normed.Operator.Basic
 import Mathlib.Analysis.Normed.Group.Indicator
 import Mathlib.Topology.UniformSpace.UniformConvergenceTopology
+import TauCeti.Analysis.MeanInequalities
 import TauCeti.Topology.UniformSpace.Pi
 
 /-!
@@ -16,8 +17,10 @@ import TauCeti.Topology.UniformSpace.Pi
 
 The finite `Lᵖ` norm is nonnegative for every exponent and respects coordinatewise bounds on
 norms, including when the two families have different target spaces. This compares scalar
-evaluations of a vector family with the vector family's `Lᵖ` norm. For constant fibres we
-deduce the bound for the image of a family under a map of bounded growth, the norm of a family
+evaluations of a vector family with the vector family's `Lᵖ` norm. Weighted Hölder gives the
+cardinality factor for decreasing the exponent (`PiLp.norm_toLp_ofLp_le_card_rpow_mul_norm`).
+For constant fibres we deduce the bound for the image of a family under a map of bounded growth,
+the norm of a family
 of multiples of one vector (for `p ≠ 0`), and the invariance of the norm under reindexing. For
 `p ≥ 1`, a linear combination `∑ i, s i • v i` with the coordinates of `s` as coefficients has
 norm at most `‖s‖ * ∑ i, ‖v i‖`. For constant fibres and `p = 2`, a difference `v i - v j` of two
@@ -118,6 +121,32 @@ theorem norm_mono [∀ i, SeminormedAddGroup (E i)] [∀ i, Norm (F i)]
     gcongr
     · exact Finset.sum_nonneg fun _ _ ↦ Real.rpow_nonneg (norm_nonneg _) _
     · exact h _
+
+/-- Changing a finite `PiLp` vector from exponent `q` to a smaller nonzero exponent `p`
+costs at most `(Fintype.card ι : ℝ) ^ (1 / p.toReal - 1 / q.toReal)` in norm, provided the
+coordinate norms are nonnegative. The reciprocal is zero for exponent `∞`. -/
+theorem norm_toLp_ofLp_le_card_rpow_mul_norm [∀ i, Norm (E i)] {q : ℝ≥0∞}
+    (x : PiLp q E) (hp₀ : p ≠ 0) (hpq : p ≤ q) (hn : ∀ i, 0 ≤ ‖x i‖) :
+    ‖WithLp.toLp p (WithLp.ofLp x)‖ ≤
+      (Fintype.card ι : ℝ) ^ (1 / p.toReal - 1 / q.toReal) * ‖x‖ := by
+  rcases eq_or_ne q ∞ with rfl | hq'
+  · rcases eq_or_ne p ∞ with rfl | hp'
+    · simpa only [WithLp.toLp_ofLp, sub_self, Real.rpow_zero, one_mul] using le_rfl (a := ‖x‖)
+    have hp : 0 < p.toReal := ENNReal.toReal_pos hp₀ hp'
+    have hnorm : 0 ≤ ‖x‖ := by simpa only [norm_eq_ciSup] using Real.iSup_nonneg hn
+    have hbound (i : ι) : ‖x i‖ ≤ ‖x‖ := by
+      simpa only [norm_eq_ciSup] using le_ciSup (f := fun j : ι ↦ ‖x j‖) (Finite.bddAbove_range _) i
+    rw [norm_eq_sum hp]
+    have h := Real.Lp_le_mul_Lp_of_nonneg (g := fun _ ↦ 1) Finset.univ hp hnorm
+      (fun i _ ↦ hn i) (fun i _ ↦ by simpa only [mul_one] using hbound i)
+    rw [Real.Lp_const_of_nonneg _ zero_le_one hp.ne'] at h
+    simpa only [mul_one, Finset.card_univ, ENNReal.toReal_top, div_zero, sub_zero, mul_comm ‖x‖]
+      using h
+  have hp : 0 < p.toReal := ENNReal.toReal_pos hp₀ (ne_top_of_le_ne_top hq' hpq)
+  have hpq' : p.toReal ≤ q.toReal := ENNReal.toReal_mono hq' hpq
+  rw [norm_eq_sum hp, norm_eq_sum (hp.trans_le hpq')]
+  simpa only [Finset.card_univ] using
+    Finset.univ.Lp_le_card_rpow_mul_Lq_of_nonneg (fun i _ ↦ hn i) hp hpq'
 
 /-- Coordinatewise equality of norms implies equality of finite `Lᵖ` norms. -/
 theorem norm_eq_of_forall_norm_eq [∀ i, SeminormedAddGroup (E i)]
