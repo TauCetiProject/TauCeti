@@ -108,28 +108,29 @@ theorem IsReconstructible.of_forall {G : SimpleGraph V}
 
 /-- Deleting either vertex of `K₂`, or of the edgeless graph on two vertices, leaves a single
 vertex, so the two graphs are hypomorphic. -/
-theorem isHypomorphic_top_bot_fin_two : (⊤ : SimpleGraph (Fin 2)).IsHypomorphic ⊥ := fun v =>
-  ⟨{ toEquiv := Equiv.refl _
-     map_rel_iff' := fun {a b} => by
-       have ha := a.property
-       have hb := b.property
-       simp only [Set.mem_compl_iff, Set.mem_singleton_iff] at ha hb
-       simp only [comap_adj, Function.Embedding.subtype_apply, bot_adj, top_adj, false_iff,
-         not_not]
-       lia }⟩
+theorem isHypomorphic_top_bot_fin_two : (⊤ : SimpleGraph (Fin 2)).IsHypomorphic ⊥ :=
+  isHypomorphic_iff.mpr fun _ =>
+    ⟨{ toEquiv := Equiv.refl _
+       map_rel_iff' := fun {a b} => by
+         have ha := a.property
+         have hb := b.property
+         simp only [Set.mem_compl_iff, Set.mem_singleton_iff] at ha hb
+         simp only [comap_adj, Function.Embedding.subtype_apply, bot_adj, top_adj, false_iff,
+           not_not]
+         lia }⟩
 
 /-- `K₂` is not reconstructible: it is hypomorphic to the edgeless graph on two vertices, which has
 no edge. -/
 theorem not_isReconstructible_top_fin_two : ¬(⊤ : SimpleGraph (Fin 2)).IsReconstructible :=
   fun h =>
     let ⟨e⟩ := h.nonempty_iso isHypomorphic_top_bot_fin_two
-    e.map_adj_iff.2 ((top_adj _ _).2 (by decide : (0 : Fin 2) ≠ 1))
+    (bot_adj _ _).mp (e.map_adj_iff.2 ((top_adj _ _).2 (by decide : (0 : Fin 2) ≠ 1)))
 
 /-- On at least three vertices the complete graph is reconstructible: a graph hypomorphic to it is
 complete, since any two vertices survive the deletion of some third vertex. -/
 theorem isReconstructible_top [Fintype V] (hV : 3 ≤ Fintype.card V) :
     (⊤ : SimpleGraph V).IsReconstructible := by
-  intro H h
+  refine IsReconstructible.of_forall fun H h => ?_
   suffices H = ⊤ by subst this; exact ⟨Iso.refl⟩
   ext u w
   refine ⟨Adj.ne, fun huw => ?_⟩
