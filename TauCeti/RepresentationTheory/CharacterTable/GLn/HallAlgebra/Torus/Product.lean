@@ -40,10 +40,12 @@ namespace TauCeti.HallAlgebra
 open scoped BigOperators ComplexConjugate Polynomial
 open Module Polynomial TauCeti.SimilarityClass
 
+attribute [local instance low] Fintype.ofFinite
+
 section Adjoint
 
 variable {k K L V : Type*} [Field k] [Fintype k] [DecidableEq k] [Field K] [Algebra k K]
-  [Field L] [Algebra k L] [Fintype L] [DecidableEq L]
+  [Field L] [Finite L] [Algebra k L]
   [AddCommGroup V] [Module k V] [FiniteDimensional k V]
 
 /-- The adjoint `∂_{[L:k], C_η} (B · μ)` at `f` is `μ(f)` times the mean over `u ∈ Lˣ` of
@@ -61,9 +63,7 @@ theorem mulAdjoint_greenCuspidal_fun_mul_moebius (η : K → ℂ) (φ : L →ₐ
   rw [mulAdjoint_apply, h_avg, rankInner_smul_right,
     rankInner_greenCuspidal_fun_mul_moebius η φ (fun c ↦ B (ofEnd (f.prodMap c.rep))), mul_comm]
   congr 1
-  -- Identify the classical `Fintype Lˣ` instance from `rankInner_greenCuspidal_fun_mul_moebius`
-  -- with the decidable `Fintype Lˣ` instance coming from `[DecidableEq L]`.
-  refine Finset.expect_congr (congrArg (@Finset.univ Lˣ) (Subsingleton.elim _ _)) fun u _ ↦ ?_
+  refine Finset.expect_congr rfl fun u _ ↦ ?_
   rw [ofEnd_prodMap_rep_right]
 
 end Adjoint
@@ -76,21 +76,20 @@ variable {k K : Type*} [Field k] [Fintype k] [DecidableEq k] [Field K] [Algebra 
 `∑ j, [L j : k]` equals `𝔼 u : ∀ j, (L j)ˣ, (∏ j, conj (η j (φ j (u j)))) · B(u ·)`, where `u`
 acts by componentwise multiplication on `∀ j, L j`. -/
 theorem rankInner_prod_rankPart_greenCuspidal_fun_mul_moebius :
-    ∀ {b : ℕ} (L : Fin b → Type*) [∀ j, Field (L j)] [∀ j, Algebra k (L j)]
-      [∀ j, Fintype (L j)] [∀ j, DecidableEq (L j)]
+    ∀ {b : ℕ} (L : Fin b → Type*) [∀ j, Field (L j)] [∀ j, Finite (L j)] [∀ j, Algebra k (L j)]
       (φ : ∀ j, L j →ₐ[k] K) (η : Fin b → K → ℂ) (B : HallAlgebra k),
       rankInner (∑ j : Fin b, finrank k (L j))
           (∏ j : Fin b, rankPart (finrank k (L j)) (greenCuspidal K (η j)))
           (fun c ↦ B c * moebius c) =
         𝔼 u : ∀ j : Fin b, (L j)ˣ, (∏ j : Fin b, conj (η j (φ j (u j)))) *
           B (ofEnd (LinearMap.mulLeft k fun j : Fin b ↦ (u j : L j)))
-  | 0, L, _, _, _, _, _, _, B => by
+  | 0, L, _, _, _, _, _, B => by
     simp only [Finset.univ_eq_empty, Finset.sum_empty, Finset.prod_empty, one_mul]
     rw [one_eq_rankPart, rankInner_rankPart_left, ite_eq_left rfl, rankInner_def]
     simp only [Finset.univ_unique, Finset.expect_singleton, constOne_apply, map_one, one_mul]
     rw [moebius_eq_one_of_dim_eq_zero (by simp), mul_one]
     exact congrArg B (eq_of_dim_eq_zero (by simp) (by rw [dim_ofEnd, finrank_pi_fintype]; simp))
-  | b + 1, L, _, _, _, _, φ, η, B => by
+  | b + 1, L, _, _, _, φ, η, B => by
     rw [Fin.sum_univ_succ, Fin.prod_univ_succ,
       rankInner_mul_eq_rankInner_mulAdjoint _ (fun c hc ↦ by simp [rankPart_apply, hc])]
     let B' : HallAlgebra k := fun c ↦
@@ -122,7 +121,7 @@ theorem rankInner_prod_rankPart_greenCuspidal_fun_mul_moebius :
 section GreenTau
 
 variable (T : MulChar K ℂ) {b : ℕ} (P : Fin b → k[X]) (x : Fin b → K) (L : Fin b → Type*)
-  [∀ j, Field (L j)] [∀ j, Algebra k (L j)] [∀ j, Fintype (L j)] [∀ j, DecidableEq (L j)]
+  [∀ j, Field (L j)] [∀ j, Finite (L j)] [∀ j, Algebra k (L j)]
   (φ : ∀ j, L j →ₐ[k] K) (B : HallAlgebra k)
 
 /-- **Product torus identity for `greenTau`.** For irreducible polynomials `P j` with roots
