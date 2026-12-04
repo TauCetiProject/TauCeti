@@ -200,16 +200,25 @@ variable {A : Type*} [Semiring A] [Algebra R A]
     (X : Fin n → A) (D : Fin (n - 1) → A) (h : Relations X D)
     (hX : ∀ i, X i ∈ 𝒜 2) (hD : ∀ r, D r ∈ 𝒜 (-2))
 
+/-- Graded algebra maps out of the nilHecke algebra are determined by dots and crossings. -/
+@[ext]
+theorem gradedAlgHom_ext {F G : gradedPiece R n →ₐᵍ[R] 𝒜}
+    (hx : ∀ i, F (x i) = G (x i)) (hd : ∀ r, F (d r) = G (d r)) : F = G :=
+  GradedAlgHom.coe_toAlgHom_injective (hom_ext hx hd)
+
 /-- The representation determined by homogeneous dots and crossings is a graded algebra map. -/
 def liftGraded : gradedPiece R n →ₐᵍ[R] 𝒜 :=
   GradedAlgHom.ofAdjoinRangeEqTop (e := Sum.elim x d) (deg := generatorDegree n) (lift X D h)
     (by simpa only [Set.Sum.elim_range] using adjoin_range_x_union_range_d (R := R) (n := n))
-    (fun s ↦ by cases s with
-      | inl i => exact x_mem_gradedPiece i
-      | inr r => exact d_mem_gradedPiece r)
+    generator_mem_gradedPiece
     (fun s ↦ by cases s with
       | inl i => simpa [generatorDegree] using hX i
       | inr r => simpa [generatorDegree] using hD r)
+
+/-- The graded lift acts by the universal nilHecke representation. -/
+@[simp]
+theorem coe_liftGraded : ⇑(liftGraded X D h hX hD) = lift X D h :=
+  GradedAlgHom.coe_ofAdjoinRangeEqTop ..
 
 /-- Forgetting degrees recovers the universal nilHecke representation. -/
 @[simp]
@@ -221,14 +230,12 @@ theorem liftGraded_toAlgHom :
 /-- The graded representation sends each dot to the prescribed homogeneous element. -/
 @[simp]
 theorem liftGraded_x (i : Fin n) : liftGraded X D h hX hD (x i) = X i := by
-  rw [← GradedAlgHom.coe_toAlgHom, liftGraded_toAlgHom]
-  exact lift_x h i
+  simpa only [coe_liftGraded] using lift_x h i
 
 /-- The graded representation sends each crossing to the prescribed homogeneous element. -/
 @[simp]
 theorem liftGraded_d (r : Fin (n - 1)) : liftGraded X D h hX hD (d r) = D r := by
-  rw [← GradedAlgHom.coe_toAlgHom, liftGraded_toAlgHom]
-  exact lift_d h r
+  simpa only [coe_liftGraded] using lift_d h r
 
 end Lift
 
