@@ -189,20 +189,26 @@ end IsWeilRestriction
 variable [IsFinite (J.subschemeι ≫ f)] [Flat (J.subschemeι ≫ f)]
   [LocallyOfFinitePresentation (J.subschemeι ≫ f)]
 
+/-- If `V(J)` is finite locally free over `S`, the incidence locus represents the Weil
+restriction of the closed subscheme that `V(I)` cuts out on `V(J)`. -/
+theorem isWeilRestriction_incidenceLocus_of_finite :
+    (incidenceLocus f I J).IsWeilRestriction (J.subschemeι ≫ f) (I.comap J.subschemeι) :=
+  isWeilRestriction_incidenceLocus f I J (J.subschemeι ≫ f).projective_app
+
 variable {f} in
 /-- If `V(J)` is finite locally free over `S`, the base map of a pullback square factors
 through the incidence locus exactly when the pullback of `V(J)` lies in the pullback of `V(I)`. -/
 theorem incidenceLocus_le_ker_iff_of_isPullback {X' S' : Scheme.{u}} {g : X' ⟶ X} {f' : X' ⟶ S'}
     {t : S' ⟶ S} (H : IsPullback g f' f t) :
     incidenceLocus f I J ≤ t.ker ↔ I.comap g ≤ J.comap g :=
-  isWeilRestriction_incidenceLocus f I J (J.subschemeι ≫ f).projective_app
+  isWeilRestriction_incidenceLocus_of_finite f I J
     |>.incidenceLocus_le_ker_iff_of_isPullback H
 
 /-- If `V(J)` is finite locally free over `S`, a map `t : T ⟶ S` factors through the
 incidence locus exactly when `V(J)` is contained in `V(I)` after base change to `T`. -/
 theorem incidenceLocus_le_ker_iff {T : Scheme.{u}} (t : T ⟶ S) :
     incidenceLocus f I J ≤ t.ker ↔ I.comap (pullback.snd t f) ≤ J.comap (pullback.snd t f) :=
-  isWeilRestriction_incidenceLocus f I J (J.subschemeι ≫ f).projective_app
+  isWeilRestriction_incidenceLocus_of_finite f I J
     |>.incidenceLocus_le_ker_iff t
 
 /-- If `V(J)` is finite locally free over `S`, the incidence locus is all of `S` exactly
@@ -210,7 +216,7 @@ when `V(J)` is a closed subscheme of `V(I)`. -/
 @[simp]
 theorem incidenceLocus_eq_bot_iff :
     incidenceLocus f I J = ⊥ ↔ I ≤ J :=
-  isWeilRestriction_incidenceLocus f I J (J.subschemeι ≫ f).projective_app
+  isWeilRestriction_incidenceLocus_of_finite f I J
     |>.incidenceLocus_eq_bot_iff
 
 /-- If `V(J)` is finite locally free over `S`, its pullback to the incidence locus is a
@@ -218,7 +224,7 @@ closed subscheme of the pullback of `V(I)`. -/
 theorem comap_le_comap_pullback_snd_subschemeι_incidenceLocus :
     I.comap (pullback.snd (incidenceLocus f I J).subschemeι f) ≤
       J.comap (pullback.snd (incidenceLocus f I J).subschemeι f) :=
-  isWeilRestriction_incidenceLocus f I J (J.subschemeι ≫ f).projective_app
+  isWeilRestriction_incidenceLocus_of_finite f I J
     |>.comap_le_comap_pullback_snd_subschemeι_incidenceLocus
 
 variable {f} in
@@ -227,7 +233,7 @@ locus of the pulled-back subschemes. -/
 theorem comap_incidenceLocus {X' S' : Scheme.{u}} {g : X' ⟶ X} {f' : X' ⟶ S'} {t : S' ⟶ S}
     (H : IsPullback g f' f t) :
     (incidenceLocus f I J).comap t = incidenceLocus f' (I.comap g) (J.comap g) :=
-  isWeilRestriction_incidenceLocus f I J (J.subschemeι ≫ f).projective_app
+  isWeilRestriction_incidenceLocus_of_finite f I J
     |>.comap_incidenceLocus H
 
 end Incidence
@@ -326,35 +332,35 @@ factors through the equality locus exactly when the two pulled-back closed subsc
 theorem equalityLocus_le_ker_iff_of_isPullback {X' S' : Scheme.{u}} {g : X' ⟶ X} {f' : X' ⟶ S'}
     {t : S' ⟶ S} (H : IsPullback g f' f t) :
     equalityLocus f I J ≤ t.ker ↔ I.comap g = J.comap g :=
-  isWeilRestriction_incidenceLocus f I J (J.subschemeι ≫ f).projective_app
+  isWeilRestriction_incidenceLocus_of_finite f I J
     |>.equalityLocus_le_ker_iff_of_isPullback
-    (isWeilRestriction_incidenceLocus f J I (I.subschemeι ≫ f).projective_app) H
+    (isWeilRestriction_incidenceLocus_of_finite f J I) H
 
 /-- For `V(I)` and `V(J)` finite locally free over `S`, a map `t : T ⟶ S` factors through
 the equality locus exactly when the two closed subschemes agree after base change to `T`. -/
 theorem equalityLocus_le_ker_iff {T : Scheme.{u}} (t : T ⟶ S) :
     equalityLocus f I J ≤ t.ker ↔ I.comap (pullback.snd t f) = J.comap (pullback.snd t f) :=
-  isWeilRestriction_incidenceLocus f I J (J.subschemeι ≫ f).projective_app
+  isWeilRestriction_incidenceLocus_of_finite f I J
     |>.equalityLocus_le_ker_iff
-    (isWeilRestriction_incidenceLocus f J I (I.subschemeι ≫ f).projective_app) t
+    (isWeilRestriction_incidenceLocus_of_finite f J I) t
 
 /-- For `V(I)` and `V(J)` finite locally free over `S`, the equality locus is all of `S`
 exactly when the two closed subschemes agree. -/
 @[simp]
 theorem equalityLocus_eq_bot_iff :
     equalityLocus f I J = ⊥ ↔ I = J :=
-  isWeilRestriction_incidenceLocus f I J (J.subschemeι ≫ f).projective_app
+  isWeilRestriction_incidenceLocus_of_finite f I J
     |>.equalityLocus_eq_bot_iff
-    (isWeilRestriction_incidenceLocus f J I (I.subschemeι ≫ f).projective_app)
+    (isWeilRestriction_incidenceLocus_of_finite f J I)
 
 /-- For `V(I)` and `V(J)` finite locally free over `S`, their pullbacks to the equality
 locus agree as closed subschemes. -/
 theorem comap_eq_comap_pullback_snd_subschemeι_equalityLocus :
     I.comap (pullback.snd (equalityLocus f I J).subschemeι f) =
       J.comap (pullback.snd (equalityLocus f I J).subschemeι f) :=
-  isWeilRestriction_incidenceLocus f I J (J.subschemeι ≫ f).projective_app
+  isWeilRestriction_incidenceLocus_of_finite f I J
     |>.comap_eq_comap_pullback_snd_subschemeι_equalityLocus
-    (isWeilRestriction_incidenceLocus f J I (I.subschemeι ≫ f).projective_app)
+    (isWeilRestriction_incidenceLocus_of_finite f J I)
 
 variable {f} in
 /-- For `V(I)` and `V(J)` finite locally free over `S`, the inverse image of their equality
@@ -362,9 +368,9 @@ locus along `t` is the equality locus of the two pulled-back closed subschemes. 
 theorem comap_equalityLocus {X' S' : Scheme.{u}} {g : X' ⟶ X} {f' : X' ⟶ S'} {t : S' ⟶ S}
     (H : IsPullback g f' f t) :
     (equalityLocus f I J).comap t = equalityLocus f' (I.comap g) (J.comap g) :=
-  isWeilRestriction_incidenceLocus f I J (J.subschemeι ≫ f).projective_app
+  isWeilRestriction_incidenceLocus_of_finite f I J
     |>.comap_equalityLocus
-    (isWeilRestriction_incidenceLocus f J I (I.subschemeι ≫ f).projective_app) H
+    (isWeilRestriction_incidenceLocus_of_finite f J I) H
 
 end Equality
 
