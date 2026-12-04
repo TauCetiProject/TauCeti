@@ -79,6 +79,15 @@ variable {G}
 @[simp]
 theorem val_distRel (x y : V) : (G.distRel x y : ℕ) = min (G.dist x y) G.diam := (rfl)
 
+/-- Every pair `(x, x)` is in class `0`. -/
+@[simp]
+theorem distRel_self (x : V) : G.distRel x x = 0 :=
+  Fin.ext (by simp)
+
+/-- The distance classes are symmetric. -/
+theorem distRel_comm (x y : V) : G.distRel x y = G.distRel y x :=
+  Fin.ext (by rw [val_distRel, val_distRel, dist_comm])
+
 /-- On a graph of finite extended diameter the class of `(x, y)` is their distance. -/
 theorem val_distRel_of_ediam_ne_top (hG : G.ediam ≠ ⊤) (x y : V) :
     (G.distRel x y : ℕ) = G.dist x y := by
@@ -177,8 +186,7 @@ theorem isAssocScheme : IsAssocScheme G.distRel where
   rel_eq_zero_iff x y := by
     rw [distRel_eq_iff hG.ediam_ne_top, Fin.val_zero,
       (hG.connected.preconnected x y).dist_eq_zero_iff]
-  rel_comm x y := by
-    rw [distRel_eq_distRel_iff hG.ediam_ne_top, dist_comm]
+  rel_comm := distRel_comm
   exists_rel_eq i := by
     have := hG.connected.nonempty
     obtain ⟨x, y, h⟩ := exists_dist_eq_of_le_diam (Nat.lt_succ_iff.1 i.isLt)
