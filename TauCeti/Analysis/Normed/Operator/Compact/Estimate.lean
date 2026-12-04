@@ -16,7 +16,7 @@ import TauCeti.Analysis.Normed.Operator.ClosedRange
 # Peetre's compact-error estimate
 
 An estimate `‖x‖ ≤ C * ‖T x‖ + ‖K x‖`, with `K` compact, forces the kernel of `T` to be
-finite dimensional; in particular a compact operator bounded below has finite-dimensional domain.
+finite dimensional.
 The compact operator may be replaced by any map `f`, not necessarily linear, sending the closed unit
 ball into a compact set with `‖x - y‖ ≤ C * dist (f x) (f y)` on the ball
 (`FiniteDimensional.of_norm_sub_le_mul_dist`); this is how a space of functionals represented by
