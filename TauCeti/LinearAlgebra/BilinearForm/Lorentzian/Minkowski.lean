@@ -124,9 +124,10 @@ theorem _root_.Prod.isTimelike_minkowskiForm_iff (v : ℝ × E) :
   norm_num [sub_eq_add_neg]
 
 /-- A vector is null for `minkowskiForm` exactly when it is nonzero and its spatial norm
-equals the absolute value of its time coordinate. -/
-@[simp]
-theorem Prod.isNull_minkowskiForm_iff (v : ℝ × E) :
+equals the absolute value of its time coordinate.
+
+This is intentionally not @[simp]: keep `IsNull` abstract unless coordinates are requested. -/
+theorem _root_.Prod.isNull_minkowskiForm_iff (v : ℝ × E) :
     (minkowskiForm E).IsNull v ↔ ‖v.2‖ = |v.1| ∧ v ≠ 0 := by
   have h : ‖v.2‖ ^ 2 = |v.1| ^ 2 ↔ ‖v.2‖ = |v.1| :=
     sq_eq_sq₀ (norm_nonneg _) (abs_nonneg _)
@@ -134,9 +135,10 @@ theorem Prod.isNull_minkowskiForm_iff (v : ℝ × E) :
   rw [← sq_abs v.1, h]
 
 /-- A vector is causal for `minkowskiForm` exactly when it is nonzero and its spatial norm
-is at most the absolute value of its time coordinate. -/
-@[simp]
-theorem Prod.isCausal_minkowskiForm_iff (v : ℝ × E) :
+is at most the absolute value of its time coordinate.
+
+This is intentionally not @[simp]: keep `IsCausal` abstract unless coordinates are requested. -/
+theorem _root_.Prod.isCausal_minkowskiForm_iff (v : ℝ × E) :
     (minkowskiForm E).IsCausal v ↔ ‖v.2‖ ≤ |v.1| ∧ v ≠ 0 := by
   have h : ‖v.2‖ ^ 2 ≤ |v.1| ^ 2 ↔ ‖v.2‖ ≤ |v.1| :=
     sq_le_sq₀ (norm_nonneg _) (abs_nonneg _)
@@ -145,9 +147,10 @@ theorem Prod.isCausal_minkowskiForm_iff (v : ℝ × E) :
   rw [← sq_abs v.1, h]
 
 /-- A vector is spacelike for `minkowskiForm` exactly when it is zero or its spatial norm
-exceeds the absolute value of its time coordinate. -/
-@[simp]
-theorem Prod.isSpacelike_minkowskiForm_iff (v : ℝ × E) :
+exceeds the absolute value of its time coordinate.
+
+This is intentionally not @[simp]: keep `IsSpacelike` abstract unless coordinates are requested. -/
+theorem _root_.Prod.isSpacelike_minkowskiForm_iff (v : ℝ × E) :
     (minkowskiForm E).IsSpacelike v ↔ |v.1| < ‖v.2‖ ∨ v = 0 := by
   have h : |v.1| ^ 2 < ‖v.2‖ ^ 2 ↔ |v.1| < ‖v.2‖ :=
     sq_lt_sq₀ (abs_nonneg _) (norm_nonneg _)
