@@ -148,17 +148,23 @@ section Complete
 
 variable {A : Type u} [CommRing A] [IsLocalRing A] [IsNoetherianRing A]
 
+omit [IsNoetherianRing A] in
+/-- The spectrum of a finite `A`-algebra is finite over `Spec A`, so that
+`TauCeti.FiniteEtaleScheme.ofHom` applies to it. -/
+local instance (R : Type u) [CommRing R] [Algebra A R] [Module.Finite A R] :
+    IsFinite (Spec.map (CommRingCat.ofHom (algebraMap A R))) :=
+  (IsFinite.SpecMap_iff _).mpr (RingHom.finite_algebraMap.mpr inferInstance)
+
+omit [IsNoetherianRing A] in
+/-- The spectrum of an étale `A`-algebra is étale over `Spec A`, so that
+`TauCeti.FiniteEtaleScheme.ofHom` applies to it. -/
+local instance (R : Type u) [CommRing R] [Algebra A R] [Algebra.Etale A R] :
+    Etale (Spec.map (CommRingCat.ofHom (algebraMap A R))) :=
+  (HasRingHomProperty.Spec_iff (P := @Etale)).mpr (RingHom.etale_algebraMap.mpr inferInstance)
+
 section Lifting
 
 variable (I : Ideal A) [IsLocalRing (A ⧸ I)]
-
-omit [IsNoetherianRing A] in
-/-- The maximal ideal of `A ⧸ I` is the radical of the image of that of `A`. -/
-private lemma radical_map_maximalIdeal_quotient :
-    ((maximalIdeal A).map (algebraMap A (A ⧸ I))).radical = maximalIdeal (A ⧸ I) :=
-  radical_map_maximalIdeal_of_surjective (by
-    rw [Ideal.Quotient.algebraMap_eq]
-    exact Ideal.Quotient.mk_surjective)
 
 /-- The inclusion of the punctured spectrum of `A ⧸ I` into that of `A`. -/
 private noncomputable abbrev ι₀ :
@@ -182,7 +188,7 @@ private lemma exists_isIso_appTop_quotient
   set U := puncturedSpectrum A
   set U₀ := puncturedSpectrum (A ⧸ I)
   set R₀ := R ⧸ I.map (algebraMap A R)
-  have : Algebra.IsPushout A R (A ⧸ I) R₀ := Algebra.isPushout_quotient_map I
+  have : Algebra.IsPushout A R (A ⧸ I) R₀ := I.isPushout_quotient_map_algebraMap
   have : Module.Flat (A ⧸ I) R₀ := by
     have := (RingHom.Flat.isStableUnderBaseChange).quotientMap (algebraMap A R) I
       (RingHom.flat_algebraMap_iff.mpr inferInstance)
@@ -267,15 +273,6 @@ private lemma exists_lift_of_lift (hdepth : 2 ≤ depth (ModuleCat.of A A))
   · rw [Category.assoc, hV.lift_snd, ← Category.assoc, ← hjR, Category.assoc, ← Spec.map_comp,
       hφ, hψ, Category.assoc]
 
-omit [IsNoetherianRing A] in
-/-- The spectrum of a finite étale `A`-algebra `R`, as a finite étale scheme over `Spec A` whose
-structure morphism is `Spec.map` of the algebra map. -/
-private noncomputable abbrev specOf (R : Type u) [CommRing R] [Algebra A R] [Module.Finite A R]
-    [Algebra.Etale A R] : FiniteEtaleScheme (Spec (.of A)) :=
-  ⟨Over.mk (Spec.map (CommRingCat.ofHom (algebraMap A R))), (finiteEtaleSchemeProperty_iff _).mpr
-    ⟨(IsFinite.SpecMap_iff _).mpr (RingHom.finite_algebraMap.mpr inferInstance),
-      (HasRingHomProperty.Spec_iff (P := @Etale)).mpr (RingHom.etale_algebraMap.mpr inferInstance)⟩⟩
-
 /-- `exists_lift_of_lift` for finite étale schemes: under the same lifting hypothesis, a morphism
 from the restriction of `Spec R` to that of `V`, over the punctured spectrum of `A ⧸ I`, is the
 restriction of a morphism over the punctured spectrum of `A`. -/
@@ -284,7 +281,8 @@ private lemma exists_map_eq_of_lift (hdepth : 2 ≤ depth (ModuleCat.of A A))
     (R : Type u) [CommRing R] [Algebra A R] [Module.Finite A R] [Algebra.Etale A R]
     (V : FiniteEtaleScheme (puncturedSpectrum A).toScheme)
     (hlift : LiftsSections I R V.obj.hom)
-    (g₀ : (restrictPuncturedQuotient I).obj ((restrictPunctured A).obj (specOf R)) ⟶
+    (g₀ : (restrictPuncturedQuotient I).obj ((restrictPunctured A).obj
+      (FiniteEtaleScheme.ofHom (Spec.map (CommRingCat.ofHom (algebraMap A R))))) ⟶
       (restrictPuncturedQuotient I).obj V) :
     ∃ g, (restrictPuncturedQuotient I).map g = g₀ := by
   obtain ⟨g, hgV, hg⟩ := exists_lift_of_lift I hdepth hdepth₀ R V.obj.hom hlift g₀.hom.left
@@ -379,11 +377,13 @@ theorem extends_of_extends_quotient_of_isAdicComplete (hf : IsSMulRegular A f)
     (Spec.map (CommRingCat.ofHom (algebraMap A (A ⧸ Ideal.span {f}))))
   have : (FiniteEtaleScheme.spec (.of A)).EssSurj := FiniteEtaleScheme.essSurj_spec _
   let R := ((FiniteEtaleScheme.spec (.of A)).objPreimage (F.objPreimage Y₀)).unop
-  let eR : specOf R.obj ≅ F.objPreimage Y₀ :=
+  let eR : FiniteEtaleScheme.ofHom (Spec.map (CommRingCat.ofHom (algebraMap A R.obj))) ≅
+      F.objPreimage Y₀ :=
     ObjectProperty.isoMk _ (FiniteEtaleScheme.specObjObjIso _ R).symm ≪≫
       (FiniteEtaleScheme.spec (.of A)).objObjPreimageIso _
   let ε : (restrictPuncturedQuotient (Ideal.span {f})).obj ((restrictPunctured A).obj
-      (specOf R.obj)) ≅ (restrictPuncturedQuotient (Ideal.span {f})).obj V :=
+      (FiniteEtaleScheme.ofHom (Spec.map (CommRingCat.ofHom (algebraMap A R.obj))))) ≅
+      (restrictPuncturedQuotient (Ideal.span {f})).obj V :=
     (restrictPuncturedCompPullbackIso (radical_map_maximalIdeal_quotient _)).app _ ≪≫
         (restrictPunctured _).mapIso (F.mapIso eR ≪≫ F.objObjPreimageIso Y₀) ≪≫ e₀
   -- The isomorphism over the punctured spectrum of `A ⧸ (f)` lifts to a morphism over the
@@ -395,7 +395,7 @@ theorem extends_of_extends_quotient_of_isAdicComplete (hf : IsSMulRegular A f)
     hdim₀
   have : IsIso ((restrictPuncturedQuotient (Ideal.span {f})).map g) := hg ▸ inferInstance
   have := isIso_of_reflects_iso g (restrictPuncturedQuotient (Ideal.span {f}))
-  exact ⟨specOf R.obj, ⟨asIso g⟩⟩
+  exact ⟨_, ⟨asIso g⟩⟩
 
 /-- **Purity from a hypersurface section of a complete local ring.** Let `A` be a Noetherian local
 ring of depth at least three, complete along an `A`-regular element `f` of its maximal ideal. If
