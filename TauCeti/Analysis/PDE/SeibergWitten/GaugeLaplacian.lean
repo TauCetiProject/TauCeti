@@ -329,6 +329,7 @@ def gaugeLaplacianEquiv {ψ : (x : M) → W x} (hψ : ContMDiff I 𝓘(ℝ) ∞ 
     (LinearEquiv.smulOfNeZero ℝ _ 4 four_ne_zero)
 
 /-- The automorphism `TauCeti.SeibergWitten.gaugeLaplacianEquiv` is `d₀* d₀`. -/
+@[simp]
 theorem gaugeLaplacianEquiv_apply {ψ : (x : M) → W x}
     (hψ : ContMDiff I 𝓘(ℝ) ∞ fun x ↦ ‖ψ x‖ ^ 2) (hψ₀ : ∃ x, ψ x ≠ 0) (f : C^∞⟮I, M; ℝ⟯)
     (x : M) :
@@ -337,11 +338,15 @@ theorem gaugeLaplacianEquiv_apply {ψ : (x : M) → W x}
   simp only [gaugeLaplacianEquiv, LinearEquiv.trans_apply, coe_smoothSchrodingerEquiv,
     LinearEquiv.smulOfNeZero_apply, ContMDiffMap.coe_smul, Pi.smul_apply, smoothSchrodinger_apply,
     smul_eq_mul]
-  -- The potential `4⁻¹ • ⟨|ψ|², hψ⟩` takes the value `4⁻¹ * |ψ x|²` by definition.
+  -- The potential `4⁻¹ • ⟨|ψ|², hψ⟩` takes the value `4⁻¹ * |ψ x|²` by definition. No rewrite
+  -- reaches it: the anonymous constructor elaborates to a `Subtype.mk` whose type is the
+  -- underlying subtype instead of `C^∞⟮I, M; ℝ⟯`, so `ContMDiffMap.coe_smul` and
+  -- `ContMDiffMap.coeFn_mk` fail to match it at instance transparency.
   change 4 * (-laplaceBeltrami I f x + 4⁻¹ * ‖ψ x‖ ^ 2 * f x) = _
   ring
 
 /-- The inverse of the gauge-fixing Laplacian solves `d₀* d₀ f = g`. -/
+@[simp]
 theorem gaugeAdjoint_gaugeDirection_gaugeLaplacianEquiv_symm {ψ : (x : M) → W x}
     (hψ : ContMDiff I 𝓘(ℝ) ∞ fun x ↦ ‖ψ x‖ ^ 2) (hψ₀ : ∃ x, ψ x ≠ 0) (g : C^∞⟮I, M; ℝ⟯)
     (x : M) :

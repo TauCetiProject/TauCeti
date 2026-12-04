@@ -45,7 +45,7 @@ the local slice theorem.
 
 ## Main results
 
-* `TauCeti.Manifold.injective_smoothSchrodinger`, `TauCeti.Manifold.surjective_smoothSchrodinger`:
+* `TauCeti.Manifold.smoothSchrodinger_injective`, `TauCeti.Manifold.smoothSchrodinger_surjective`:
   `-Δ + V` is injective and surjective on smooth functions.
 * `TauCeti.Manifold.existsUnique_smoothSchrodinger_eq`: `-Δu + V u = f` has exactly one smooth
   solution for every smooth `f`.
@@ -94,7 +94,7 @@ variable [I.Boundaryless] [CompactSpace M] [MeasurableSpace M] [BorelSpace M]
 
 /-- **Uniqueness for the Schrödinger equation.** On a closed connected manifold, if `V ≥ 0` does not
 vanish identically, then `-Δ + V` is injective on smooth functions. -/
-theorem injective_smoothSchrodinger [PreconnectedSpace M] {V : C^∞⟮I, M; ℝ⟯}
+theorem smoothSchrodinger_injective [PreconnectedSpace M] {V : C^∞⟮I, M; ℝ⟯}
     (hV₀ : ∀ x, 0 ≤ V x) (hV : ∃ x, V x ≠ 0) : Injective (smoothSchrodinger I M V) := by
   have : IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x) :=
     IsContMDiffRiemannianBundle.of_le (n := ∞) (by simp)
@@ -110,7 +110,7 @@ theorem injective_smoothSchrodinger [PreconnectedSpace M] {V : C^∞⟮I, M; ℝ
 
 /-- **Existence for the Schrödinger equation.** On a closed connected manifold, if `V ≥ 0` does not
 vanish identically, then `-Δ + V` is onto the smooth functions. -/
-theorem surjective_smoothSchrodinger [PreconnectedSpace M] {V : C^∞⟮I, M; ℝ⟯}
+theorem smoothSchrodinger_surjective [PreconnectedSpace M] {V : C^∞⟮I, M; ℝ⟯}
     (hV₀ : ∀ x, 0 ≤ V x) (hV : ∃ x, V x ≠ 0) : Surjective (smoothSchrodinger I M V) := by
   intro f
   set ν := riemannianVolume I M
@@ -147,9 +147,9 @@ does not vanish identically, then for every smooth `f` there is exactly one smoo
 theorem existsUnique_smoothSchrodinger_eq [PreconnectedSpace M] {V : C^∞⟮I, M; ℝ⟯}
     (hV₀ : ∀ x, 0 ≤ V x) (hV : ∃ x, V x ≠ 0) (f : C^∞⟮I, M; ℝ⟯) :
     ∃! u : C^∞⟮I, M; ℝ⟯, ∀ x, -laplaceBeltrami I u x + V x * u x = f x := by
-  obtain ⟨u, hu⟩ := surjective_smoothSchrodinger hV₀ hV f
+  obtain ⟨u, hu⟩ := smoothSchrodinger_surjective hV₀ hV f
   refine ⟨u, fun x ↦ by rw [← hu, smoothSchrodinger_apply], fun v hv ↦ ?_⟩
-  exact injective_smoothSchrodinger hV₀ hV
+  exact smoothSchrodinger_injective hV₀ hV
     ((ContMDiffMap.ext fun x ↦ by rw [smoothSchrodinger_apply, hv]).trans hu.symm)
 
 variable (I M) in
@@ -158,7 +158,7 @@ potential `V ≥ 0` that does not vanish identically on a closed connected manif
 def smoothSchrodingerEquiv [PreconnectedSpace M] (V : C^∞⟮I, M; ℝ⟯) (hV₀ : ∀ x, 0 ≤ V x)
     (hV : ∃ x, V x ≠ 0) : C^∞⟮I, M; ℝ⟯ ≃ₗ[ℝ] C^∞⟮I, M; ℝ⟯ :=
   .ofBijective (smoothSchrodinger I M V)
-    ⟨injective_smoothSchrodinger hV₀ hV, surjective_smoothSchrodinger hV₀ hV⟩
+    ⟨smoothSchrodinger_injective hV₀ hV, smoothSchrodinger_surjective hV₀ hV⟩
 
 @[simp]
 theorem coe_smoothSchrodingerEquiv [PreconnectedSpace M] (V : C^∞⟮I, M; ℝ⟯) (hV₀ : ∀ x, 0 ≤ V x)
@@ -166,13 +166,19 @@ theorem coe_smoothSchrodingerEquiv [PreconnectedSpace M] (V : C^∞⟮I, M; ℝ�
     ⇑(smoothSchrodingerEquiv I M V hV₀ hV) = smoothSchrodinger I M V :=
   (rfl)
 
+/-- The inverse of `-Δ + V` is a right inverse of the Schrödinger operator. -/
+@[simp]
+theorem smoothSchrodinger_smoothSchrodingerEquiv_symm_apply [PreconnectedSpace M]
+    (V : C^∞⟮I, M; ℝ⟯) (hV₀ : ∀ x, 0 ≤ V x) (hV : ∃ x, V x ≠ 0) (f : C^∞⟮I, M; ℝ⟯) :
+    smoothSchrodinger I M V ((smoothSchrodingerEquiv I M V hV₀ hV).symm f) = f :=
+  (smoothSchrodingerEquiv I M V hV₀ hV).apply_symm_apply f
+
 /-- The inverse of `-Δ + V` solves the Schrödinger equation: `u = (-Δ + V)⁻¹ f` satisfies
 `-Δu + V u = f`. -/
 theorem neg_laplaceBeltrami_add_mul_smoothSchrodingerEquiv_symm [PreconnectedSpace M]
     (V : C^∞⟮I, M; ℝ⟯) (hV₀ : ∀ x, 0 ≤ V x) (hV : ∃ x, V x ≠ 0) (f : C^∞⟮I, M; ℝ⟯) (x : M) :
     -laplaceBeltrami I ((smoothSchrodingerEquiv I M V hV₀ hV).symm f) x +
         V x * (smoothSchrodingerEquiv I M V hV₀ hV).symm f x = f x := by
-  rw [← smoothSchrodinger_apply, ← coe_smoothSchrodingerEquiv V hV₀ hV,
-    LinearEquiv.apply_symm_apply]
+  rw [← smoothSchrodinger_apply, smoothSchrodinger_smoothSchrodingerEquiv_symm_apply]
 
 end TauCeti.Manifold
