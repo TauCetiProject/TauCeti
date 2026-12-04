@@ -23,8 +23,9 @@ every path `P` of seamed paths from `γ` to `γ₀` is homotopic, relative to it
 path of seamed paths `s ↦ u (s, ·)` of a `C^n` map `u : ℝ × ℝ → M` with
 `u (s, t + 1) = ψ (u (s, t))` for all `s` and `t`, `u (0, ·) = g` and `u (1, ·) = g₀`
 (`TauCeti.exists_contMDiff_seamed_homotopic`). The target need not be compact.
-It is the seamed form of `TauCeti.exists_contMDiff_periodic_homotopic`, for loops at a fixed base
-point, which is the case `ψ = id` with a constant seam.
+Its based-loop analogue is `TauCeti.exists_contMDiff_periodic_homotopic`, for paths of loops at a
+fixed base point, where the seam point does not move; that is not a special case of this file,
+since with `ψ = id` the homotopy here is one of free loops and need not keep the seam point fixed.
 
 Unlike for loops at a base point, the seam point `P s 0` moves with `s`, along a curve `c` which is
 only continuous. It is first replaced by a smooth curve `c'` homotopic to it relative to its ends
