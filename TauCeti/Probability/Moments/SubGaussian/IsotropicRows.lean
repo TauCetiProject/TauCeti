@@ -11,10 +11,9 @@ public import TauCeti.Analysis.Matrix.SingularValues
 public import TauCeti.Analysis.Normed.Module.CoveringNumber
 public import Mathlib.Analysis.Matrix.Hermitian
 public import Mathlib.Analysis.Matrix.MeasurableSpace
-import Mathlib.Probability.Independence.Integration
 import TauCeti.LinearAlgebra.Matrix.Gram.Basic
-import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.Probability.Independence.Matrix
+import TauCeti.Probability.Moments.SampleMean
 import TauCeti.Probability.Moments.SubGaussian.LinearForms
 import TauCeti.Probability.Moments.SubGaussian.Net
 
@@ -327,20 +326,10 @@ theorem measureReal_gram_sub_smul_one_gt_le_of_entries {K : ℝ≥0}
     rwa [← Finset.sum_mul, hnorm x hx, one_mul] at h
   have hiso (i : m) (x : EuclideanSpace ℝ n) (hx : ‖x‖ = 1) :
       ∫ ω, (A ω i ⬝ᵥ x) ^ 2 ∂P = 1 := by
-    have hsq := TauCeti.integral_sq_sum_of_pairwise_integral_mul_eq_zero (s := Finset.univ)
-      (X := fun j ω ↦ A ω i j * x j) (fun j _ ↦ ((hsub i j).memLp 2).mul_const (x j))
-      (fun j _ k _ hjk ↦ by
-        dsimp only
-        have h := ((hrow i).indepFun hjk).integral_fun_mul_eq_mul_integral
-          (hsub i j).aestronglyMeasurable (hsub i k).aestronglyMeasurable
-        simp_rw [show ∀ ω, A ω i j * x j * (A ω i k * x k) =
-          x j * x k * (A ω i j * A ω i k) from fun ω ↦ by ring]
-        rw [integral_const_mul, h, (hsub i j).integral_eq_zero]
-        ring)
-    simp only [dotProduct, mul_pow, integral_mul_const, hvar, one_mul] at hsq ⊢
-    rw [hsq]
-    have h := congrArg (fun r : ℝ≥0 ↦ (r : ℝ)) (hnorm x hx)
-    simpa [Real.norm_eq_abs, sq_abs] using h
+    simp only [dotProduct, mul_comm (A _ _ _) (x _)]
+    rw [TauCeti.integral_sq_sum_mul_of_pairwise_indepFun (fun j ↦ (hsub i j).memLp 2)
+      (fun j ↦ (hsub i j).integral_eq_zero) (fun _ _ hjk ↦ (hrow i).indepFun hjk)]
+    simp only [hvar, mul_one, ← EuclideanSpace.real_norm_sq_eq, hx, one_pow]
   simpa only [NNReal.coe_pow] using hrows.measureReal_gram_sub_smul_one_gt_le hform hiso ht
 
 end ProbabilityTheory.iIndepFun

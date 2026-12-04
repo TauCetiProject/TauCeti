@@ -72,26 +72,6 @@ private lemma measureReal_gram_submatrix_gt_le {Ω : Type*} [MeasurableSpace Ω]
     hent.measureReal_gram_sub_smul_one_gt_le_of_entries (fun i j ↦ hsub i j.val)
       (fun i j ↦ hvar i j.val) ht
 
-/-- If every column submatrix `X_T` on at most `s` columns has `‖X_Tᵀ X_T - n • 1‖ ≤ δ n`, then
-the rescaled design `n^{-1/2} X` has the restricted isometry property of order `s` with
-constant `δ`. -/
-private lemma hasRIP_inv_sqrt_smul {n : ℕ} {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (X : Matrix (Fin n) ι ℝ) (hn : (0 : ℝ) < n) {s : ℕ} {δ : ℝ}
-    (h : ∀ T : Finset ι, T.card ≤ s →
-      ‖(X.submatrix id (Subtype.val : T → ι))ᵀ * X.submatrix id (Subtype.val : T → ι) -
-        (n : ℝ) • 1‖ ≤ δ * n) :
-    HasRIP ((√(n : ℝ))⁻¹ • X) s δ := by
-  refine hasRIP_of_forall_norm_transpose_mul_sub_one_le fun T hT ↦ ?_
-  set B := X.submatrix id (Subtype.val : T → ι)
-  -- The Gram matrix of the rescaled submatrix is `n⁻¹ Bᵀ B`.
-  have hsmul : ((√(n : ℝ))⁻¹ • X).submatrix id (Subtype.val : T → ι) = (√(n : ℝ))⁻¹ • B := rfl
-  rw [hsmul, transpose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul, ← sq, inv_pow,
-    sq_sqrt hn.le,
-    show (n : ℝ)⁻¹ • (Bᵀ * B) - 1 = (n : ℝ)⁻¹ • (Bᵀ * B - (n : ℝ) • 1) by
-      rw [smul_sub, smul_smul, inv_mul_cancel₀ hn.ne', one_smul],
-    norm_smul, norm_inv, Real.norm_of_nonneg hn.le, inv_mul_le_iff₀ hn, mul_comm]
-  exact h T hT
-
 /-- The union bound over the supports of size at most `s`: if the threshold of
 `measureReal_gram_submatrix_gt_le` at deviation `t` is at most `δ n` for supports of size `s`, then
 `n^{-1/2} X` has the restricted isometry property of order `s` with constant `δ`, except on an
@@ -115,7 +95,8 @@ private lemma measureReal_hasRIP_ge {Ω : Type*} [MeasurableSpace Ω] {μ : Meas
       ⋃ i ∈ range (s + 1), ⋃ T ∈ powersetCard i (univ : Finset (Fin p)), bad T := by
     intro ω _
     by_cases h : ∀ T : Finset (Fin p), T.card ≤ s → ω ∉ bad T
-    · refine Or.inl (hasRIP_inv_sqrt_smul (X ω) hn fun T hT ↦ ?_)
+    · refine Or.inl (hasRIP_inv_sqrt_smul_of_forall_norm_transpose_mul_sub_smul_one_le hn
+        fun T hT ↦ ?_)
       have hB := h T hT
       simp only [bad, Set.mem_ofPred_eq, not_lt] at hB
       refine hB.trans (le_trans ?_ hthr)
@@ -227,12 +208,15 @@ theorem rip_of_subgaussian (K : ℝ≥0) :
   refine le_trans ?_ (measureReal_hasRIP_ge hindep hsub hvar hn0 hsp ht
     ((mul_le_mul_of_nonneg_right hK (by positivity)).trans hthr))
   -- `(e p / s)^s = exp L`, and `L - t² ≤ -δ² n / (32 a²)`.
-  rw [← exp_log (pow_pos (mul_pos (div_pos (exp_pos 1) hs') hp) s), log_pow,
-    div_mul_eq_mul_div, ← hL_def, mul_left_comm, ← exp_add]
-  have : -(1 / (32 * a ^ 2)) * δ ^ 2 * n = -(δ ^ 2 * n / (32 * a ^ 2)) := by ring
-  rw [this]
-  gcongr
-  linarith
+  have hpow : (exp 1 / s * p) ^ s = exp L := by
+    rw [hL_def, ← log_pow, exp_log (by positivity), div_mul_eq_mul_div]
+  have hc : -(1 / (32 * a ^ 2)) * δ ^ 2 * n = -(δ ^ 2 * n / (32 * a ^ 2)) := by ring
+  calc 1 - 2 * exp (-(1 / (32 * a ^ 2)) * δ ^ 2 * n)
+      ≤ 1 - 2 * exp (L - (δ * √(n : ℝ) / (2 * a) - √(s : ℝ)) ^ 2) := by
+        rw [hc]; gcongr
+    _ = 1 - exp L * (2 * exp (-(δ * √(n : ℝ) / (2 * a) - √(s : ℝ)) ^ 2)) := by
+        rw [sub_eq_add_neg L, exp_add]; ring
+    _ = _ := by rw [hpow]
 
 /-- **Exact recovery from sub-Gaussian designs.** There are constants `C, c > 0` depending only
 on `K` such that, if the design `X` has independent entries, each sub-Gaussian with variance

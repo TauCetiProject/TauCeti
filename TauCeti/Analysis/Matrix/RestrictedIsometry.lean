@@ -45,6 +45,9 @@ every `x` with `hammingNorm (WithLp.ofLp x) ≤ s` (Foucart–Rauhut, Def 6.1).
 * `Matrix.hasRIP_of_forall_norm_transpose_mul_sub_one_le`: if `‖A_Tᵀ A_T - 1‖ ≤ δ` for every set
   `T` of at most `s` columns, then `A` has the restricted isometry property of order `s` with
   constant `δ` (Foucart–Rauhut, §6.1).
+* `Matrix.hasRIP_inv_sqrt_smul_of_forall_norm_transpose_mul_sub_smul_one_le`: the rescaled form,
+  for `c > 0`: if `‖A_Tᵀ A_T - c • 1‖ ≤ δ c` for every such `T`, then `c^{-1/2} A` has the
+  restricted isometry property of order `s` with constant `δ`.
 
 ## References
 
@@ -275,5 +278,25 @@ theorem hasRIP_of_forall_norm_transpose_mul_sub_one_le {A : Matrix m ι ℝ} {s 
     (x := x) fun j hj ↦ by simpa using hj).trans (mul_le_mul_of_nonneg_right hT (sq_nonneg _))
   rw [abs_le] at hle
   constructor <;> linarith [hle.1, hle.2]
+
+/-- The rescaled form of `hasRIP_of_forall_norm_transpose_mul_sub_one_le`: if `c > 0` and
+`‖A_Tᵀ A_T - c • 1‖ ≤ δ c` for every set `T` of at most `s` columns, then `c^{-1/2} A` has the
+restricted isometry property of order `s` with constant `δ`. -/
+theorem hasRIP_inv_sqrt_smul_of_forall_norm_transpose_mul_sub_smul_one_le {A : Matrix m ι ℝ}
+    {c : ℝ} (hc : 0 < c) {s : ℕ} {δ : ℝ}
+    (h : ∀ T : Finset ι, T.card ≤ s →
+      ‖(A.submatrix id (Subtype.val : T → ι))ᵀ * A.submatrix id (Subtype.val : T → ι) - c • 1‖ ≤
+        δ * c) :
+    ((√c)⁻¹ • A).HasRIP s δ := by
+  refine hasRIP_of_forall_norm_transpose_mul_sub_one_le fun T hT ↦ ?_
+  set B := A.submatrix id (Subtype.val : T → ι)
+  -- The Gram matrix of the rescaled submatrix is `c⁻¹ Bᵀ B`.
+  have hgram : (((√c)⁻¹ • A).submatrix id (Subtype.val : T → ι))ᵀ *
+      ((√c)⁻¹ • A).submatrix id (Subtype.val : T → ι) - 1 = c⁻¹ • (Bᵀ * B - c • 1) := by
+    have hsq : (√c)⁻¹ * (√c)⁻¹ = c⁻¹ := by rw [← mul_inv, Real.mul_self_sqrt hc.le]
+    simp [B, submatrix_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul, smul_sub, hsq,
+      hc.ne']
+  rw [hgram, norm_smul, norm_inv, Real.norm_of_nonneg hc.le, inv_mul_le_iff₀ hc, mul_comm]
+  exact h T hT
 
 end Matrix
