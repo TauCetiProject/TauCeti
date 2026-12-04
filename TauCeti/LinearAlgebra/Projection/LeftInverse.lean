@@ -90,7 +90,10 @@ theorem ker_comp_of_comp_eq_id (h : ψ ∘ₗ φ = id) : ker (φ ∘ₗ ψ) = ke
 
 end Semiring
 
-variable {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+section AddCommGroup
+
+variable {R M N : Type*} [Semiring R] [AddCommGroup M] [Module R M] [AddCommGroup N]
+  [Module R N]
 
 section LeftInverse
 
@@ -108,6 +111,35 @@ theorem comp_id_sub_comp_of_comp_eq_id (h : ψ ∘ₗ φ = id) : ψ ∘ₗ (id -
 /-- If `ψ ∘ₗ φ = id`, then `id - φ ∘ₗ ψ` kills the range of `φ`. -/
 theorem id_sub_comp_comp_of_comp_eq_id (h : ψ ∘ₗ φ = id) : (id - φ ∘ₗ ψ) ∘ₗ φ = 0 := by
   rw [sub_comp, id_comp, comp_assoc, h, comp_id, sub_self]
+
+end LeftInverse
+
+section Endomorphism
+
+variable {φ ψ : Module.End R M}
+
+/-- If `ψ ∘ₗ φ = id`, then `id - φ` maps the `ψ`-fixed vectors into the kernel of `ψ`. -/
+theorem id_sub_apply_mem_ker_of_mem_fixedSubmodule (h : ψ ∘ₗ φ = id) {x : M}
+    (hx : x ∈ ψ.fixedSubmodule) : (id - φ : Module.End R M) x ∈ ker ψ := by
+  rw [mem_fixedSubmodule_iff] at hx
+  simpa [hx, sub_eq_zero] using congr($h x).symm
+
+/-- If `ψ ∘ₗ φ = id`, the kernel of `id - φ`, restricted to a map from the `ψ`-fixed vectors to
+the kernel of `ψ`, consists of the `ψ`-fixed vectors that are also fixed by `φ`. -/
+theorem ker_restrict_id_sub_of_comp_eq_id (h : ψ ∘ₗ φ = id) :
+    ker ((id - φ : Module.End R M).restrict fun _ ↦ id_sub_apply_mem_ker_of_mem_fixedSubmodule h) =
+      φ.fixedSubmodule.comap ψ.fixedSubmodule.subtype := by
+  ext x
+  simp [ker_restrict, sub_eq_zero, eq_comm (a := (x : M))]
+
+end Endomorphism
+
+end AddCommGroup
+
+section Ring
+
+variable {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+  {φ : N →ₗ[R] M} {ψ : M →ₗ[R] N}
 
 /-- If `ψ ∘ₗ φ = id`, the range of `φ` and the kernel of `ψ` are complementary submodules. -/
 theorem isCompl_range_ker_of_comp_eq_id (h : ψ ∘ₗ φ = id) : IsCompl (range φ) (ker ψ) :=
@@ -130,26 +162,6 @@ theorem projection_ker_range_of_comp_eq_id (h : ψ ∘ₗ φ = id) :
       by rw [Submodule.ker_projection, ← IsIdempotentElem.range_eq_ker
         (TauCeti.isIdempotentElem_comp h), range_comp_of_comp_eq_id h]⟩
 
-end LeftInverse
-
-section Endomorphism
-
-variable {φ ψ : Module.End R M}
-
-/-- If `ψ ∘ₗ φ = id`, then `id - φ` maps the `ψ`-fixed vectors into the kernel of `ψ`. -/
-theorem id_sub_apply_mem_ker_of_mem_fixedSubmodule (h : ψ ∘ₗ φ = id) {x : M}
-    (hx : x ∈ ψ.fixedSubmodule) : (id - φ : Module.End R M) x ∈ ker ψ := by
-  rw [mem_fixedSubmodule_iff] at hx
-  rw [mem_ker, LinearMap.sub_apply, id_apply, map_sub, hx, ← comp_apply, h, id_apply, sub_self]
-
-/-- If `ψ ∘ₗ φ = id`, the kernel of `id - φ`, restricted to a map from the `ψ`-fixed vectors to
-the kernel of `ψ`, consists of the `ψ`-fixed vectors that are also fixed by `φ`. -/
-theorem ker_restrict_id_sub_of_comp_eq_id (h : ψ ∘ₗ φ = id) :
-    ker ((id - φ : Module.End R M).restrict fun _ ↦ id_sub_apply_mem_ker_of_mem_fixedSubmodule h) =
-      φ.fixedSubmodule.comap ψ.fixedSubmodule.subtype := by
-  ext x
-  simp [ker_restrict, sub_eq_zero, eq_comm (a := (x : M))]
-
-end Endomorphism
+end Ring
 
 end LinearMap

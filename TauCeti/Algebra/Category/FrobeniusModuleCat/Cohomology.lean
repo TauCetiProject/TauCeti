@@ -96,6 +96,9 @@ because the Frobenius is `σ`-semilinear. It is not `S`-linear in general. -/
 noncomputable def frobeniusSubOne : M.carrier →ₗ[σ.eqLocus (RingHom.id S)] M.carrier :=
   M.fixedRingFrobenius - 1
 
+/-- `F - 1` is the difference of the `S^{σ = 1}`-linear Frobenius and the identity. -/
+theorem frobeniusSubOne_eq : M.frobeniusSubOne = M.fixedRingFrobenius - 1 := (rfl)
+
 @[simp]
 theorem frobeniusSubOne_apply (m : M.carrier) : M.frobeniusSubOne m = M.frobenius m - m := (rfl)
 
@@ -103,11 +106,6 @@ theorem frobeniusSubOne_apply (m : M.carrier) : M.frobeniusSubOne m = M.frobeniu
 theorem mem_ker_frobeniusSubOne {m : M.carrier} :
     m ∈ LinearMap.ker M.frobeniusSubOne ↔ M.frobenius m = m := by
   rw [LinearMap.mem_ker, frobeniusSubOne_apply, sub_eq_zero]
-
-/-- A morphism of linearized Frobenius modules commutes with `F - 1`. -/
-theorem map_frobeniusSubOne {N : FrobeniusModuleCat σ} (f : M ⟶ N) (m : M.carrier) :
-    f.hom.f (M.frobeniusSubOne m) = N.frobeniusSubOne (f.hom.f m) := by
-  rw [frobeniusSubOne_apply, frobeniusSubOne_apply, map_sub, map_frobenius]
 
 end frobeniusSubOne
 
@@ -134,7 +132,7 @@ endomorphisms. -/
 theorem restrictScalarsHom_comp_fixedRingFrobenius {N : FrobeniusModuleCat σ} (f : M ⟶ N) :
     (restrictScalarsHom f).hom ∘ₗ M.fixedRingFrobenius =
       N.fixedRingFrobenius ∘ₗ (restrictScalarsHom f).hom :=
-  LinearMap.ext (map_frobenius f)
+  LinearMap.ext fun m ↦ by simpa using map_frobenius f m
 
 /-- The map of Frobenius cohomology complexes induced by a morphism `f` of linearized Frobenius
 modules: `f` in degrees `0` and `1`. -/

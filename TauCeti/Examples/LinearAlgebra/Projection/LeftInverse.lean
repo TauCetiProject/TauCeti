@@ -31,23 +31,24 @@ variable (R : Type*) [CommRing R]
 
 /-- `Polynomial.divX` as an `R`-linear endomorphism of `R[X]`. -/
 noncomputable def divXLinear : Module.End R R[X] where
-  toFun := divX
-  map_add' _ _ := divX_add
-  map_smul' a p := by
-    ext n
-    simp [coeff_divX]
+  __ := divX_hom
+  map_smul' a p := by simp [smul_eq_C_mul]
+
+@[simp]
+theorem divXLinear_apply (p : R[X]) : divXLinear R p = divX p :=
+  divX_hom_toFun
 
 /-- `divX` is a left inverse of multiplication by `X`. -/
 theorem divXLinear_comp_mulLeft_X : divXLinear R ∘ₗ LinearMap.mulLeft R (X : R[X]) = .id :=
   LinearMap.ext fun p ↦ by
     ext n
-    simp [divXLinear, coeff_divX, coeff_X_mul]
+    simp [coeff_divX, coeff_X_mul]
 
 /-- The only polynomial fixed by `divX` is `0`. -/
 theorem fixedSubmodule_divXLinear : (divXLinear R).fixedSubmodule = ⊥ := by
   refine (Submodule.eq_bot_iff _).2 fun p hp ↦ ?_
   have hp : ∀ n, p.coeff (n + 1) = p.coeff n := fun n ↦ by
-    simpa [divXLinear, coeff_divX] using
+    simpa [coeff_divX] using
       congr_arg (fun q : R[X] ↦ q.coeff n) ((LinearMap.mem_fixedSubmodule_iff).1 hp)
   have hc : ∀ n, p.coeff n = p.coeff 0 := fun n ↦ by
     induction n with
@@ -63,7 +64,7 @@ theorem not_surjective_restrict_id_sub [Nontrivial R] :
       fun _ ↦ LinearMap.id_sub_apply_mem_ker_of_mem_fixedSubmodule
         (divXLinear_comp_mulLeft_X R)) := by
   intro h
-  obtain ⟨⟨p, hp⟩, hpc⟩ := h ⟨C 1, by simp [divXLinear]⟩
+  obtain ⟨⟨p, hp⟩, hpc⟩ := h ⟨C 1, by simp⟩
   rw [fixedSubmodule_divXLinear, Submodule.mem_bot] at hp
   subst hp
   have := congr(Subtype.val $hpc)

@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Kernels
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
-public import TauCeti.Algebra.Homology.HomologicalComplex.Double
-public import TauCeti.Algebra.Module.LinearMap.Index
+public import TauCeti.Algebra.Homology.CochainComplex.Double
+public import TauCeti.LinearAlgebra.LinearMap.FixedPoints
 
 /-!
 # The complex of `T - 1` for an endomorphism `T`
@@ -69,6 +69,7 @@ convention puts `ker (ψ - 1)` in degree `1`, matching `H¹_Iw(K, T) ≅ D(T)^{�
 public section
 
 open CategoryTheory CategoryTheory.Limits
+open ComplexShape (ne_of_up_rel)
 
 universe u v
 
@@ -76,11 +77,6 @@ namespace Module.End
 
 variable {C : Type u} [Ring C] {M : Type v} [AddCommGroup M] [Module C M] (T : Module.End C M)
   {i₀ i₁ : ℤ} (hi₀₁ : (ComplexShape.up ℤ).Rel i₀ i₁)
-
-/-- Consecutive degrees of a cochain complex are distinct. -/
-private theorem ne_of_rel_up (hi₀₁ : (ComplexShape.up ℤ).Rel i₀ i₁) : i₀ ≠ i₁ := by
-  rw [ComplexShape.up_Rel] at hi₀₁
-  omega
 
 section Complex
 
@@ -95,14 +91,14 @@ noncomputable def subOneComplexXIso₀ : (T.subOneComplex hi₀₁).X i₀ ≅ M
 
 /-- The term of `T.subOneComplex hi₀₁` in degree `i₁` is `M`. -/
 noncomputable def subOneComplexXIso₁ : (T.subOneComplex hi₀₁).X i₁ ≅ ModuleCat.of C M :=
-  HomologicalComplex.doubleXIso₁ _ _ (ne_of_rel_up hi₀₁)
+  HomologicalComplex.doubleXIso₁ _ _ (ne_of_up_rel hi₀₁)
 
 /-- The differential of `T.subOneComplex hi₀₁` from degree `i₀` to degree `i₁` is `T - 1`. -/
 theorem subOneComplex_d :
     (T.subOneComplex hi₀₁).d i₀ i₁ =
       (T.subOneComplexXIso₀ hi₀₁).hom ≫ ModuleCat.ofHom (T - 1) ≫
         (T.subOneComplexXIso₁ hi₀₁).inv :=
-  HomologicalComplex.double_d _ _ (ne_of_rel_up hi₀₁)
+  HomologicalComplex.double_d _ _ (ne_of_up_rel hi₀₁)
 
 /-- The terms of `T.subOneComplex hi₀₁` outside degrees `i₀` and `i₁` are zero. -/
 theorem isZero_subOneComplex_X (n : ℤ) (h₀ : n ≠ i₀) (h₁ : n ≠ i₁) :
@@ -122,7 +118,7 @@ private theorem ofHom_comp_ofHom_sub_one {f : M →ₗ[C] N} (hf : f ∘ₗ T = 
 `f` with `f ∘ₗ T = T' ∘ₗ f`: `f` in degrees `i₀` and `i₁`. -/
 noncomputable def subOneComplexMap (f : M →ₗ[C] N) (hf : f ∘ₗ T = T' ∘ₗ f) :
     T.subOneComplex hi₀₁ ⟶ T'.subOneComplex hi₀₁ :=
-  HomologicalComplex.doubleMap _ (ne_of_rel_up hi₀₁) (ModuleCat.ofHom f) (ModuleCat.ofHom f)
+  HomologicalComplex.doubleMap _ (ne_of_up_rel hi₀₁) (ModuleCat.ofHom f) (ModuleCat.ofHom f)
     (ofHom_comp_ofHom_sub_one hf)
 
 /-- The degree-`i₀` component of `subOneComplexMap hi₀₁ f hf` is `f`. -/
@@ -165,7 +161,7 @@ section Homology
 `T`-fixed vectors. -/
 noncomputable def subOneComplexHomologyIso₀ :
     (T.subOneComplex hi₀₁).homology i₀ ≅ ModuleCat.of C (LinearMap.ker (T - 1)) :=
-  HomologicalComplex.doubleHomologyIso₀ (ne_of_rel_up hi₀₁) (ModuleCat.kernelIsLimit _)
+  HomologicalComplex.doubleHomologyIso₀ (ne_of_up_rel hi₀₁) (ModuleCat.kernelIsLimit _)
 
 /-- Under `subOneComplexHomologyIso₀`, the inclusion of `ker (T - 1)` into `M` is the inclusion of
 the cycles in degree `i₀`. -/
@@ -174,13 +170,13 @@ theorem homologyπ_subOneComplexHomologyIso₀_hom_subtype :
     (T.subOneComplex hi₀₁).homologyπ i₀ ≫ (T.subOneComplexHomologyIso₀ hi₀₁).hom ≫
         ModuleCat.ofHom (LinearMap.ker (T - 1)).subtype =
       (T.subOneComplex hi₀₁).iCycles i₀ ≫ (T.subOneComplexXIso₀ hi₀₁).hom :=
-  HomologicalComplex.homologyπ_doubleHomologyIso₀_hom_ι (ne_of_rel_up hi₀₁)
+  HomologicalComplex.homologyπ_doubleHomologyIso₀_hom_ι (ne_of_up_rel hi₀₁)
     (ModuleCat.kernelIsLimit _)
 
 /-- The cohomology of `T.subOneComplex hi₀₁` in degree `i₁` is the cokernel `M ⧸ (T - 1) M`. -/
 noncomputable def subOneComplexHomologyIso₁ :
     (T.subOneComplex hi₀₁).homology i₁ ≅ ModuleCat.of C (M ⧸ LinearMap.range (T - 1)) :=
-  HomologicalComplex.doubleHomologyIso₁ (ne_of_rel_up hi₀₁) (ModuleCat.cokernelIsColimit _)
+  HomologicalComplex.doubleHomologyIso₁ (ne_of_up_rel hi₀₁) (ModuleCat.cokernelIsColimit _)
 
 /-- Under `subOneComplexHomologyIso₁`, the projection of `M` onto `M ⧸ (T - 1) M` is the
 projection onto the opcycles in degree `i₁`. -/
@@ -192,7 +188,7 @@ theorem mkQ_subOneComplexHomologyIso₁_inv_homologyι :
   -- Elaborated directly against the goal, this term exhausts the heartbeat limit; elaborated on
   -- its own, it closes the goal at once.
   have h := HomologicalComplex.π_doubleHomologyIso₁_inv_homologyι (g := ModuleCat.ofHom (T - 1))
-    (hi₀₁ := hi₀₁) (ne_of_rel_up hi₀₁) (ModuleCat.cokernelIsColimit (ModuleCat.ofHom (T - 1)))
+    (hi₀₁ := hi₀₁) (ne_of_up_rel hi₀₁) (ModuleCat.cokernelIsColimit (ModuleCat.ofHom (T - 1)))
   exact h
 
 /-- The cohomology of `T.subOneComplex hi₀₁` vanishes outside degrees `i₀` and `i₁`. -/

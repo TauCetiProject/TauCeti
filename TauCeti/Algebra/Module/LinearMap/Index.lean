@@ -32,10 +32,7 @@ It also compares the kernels, cokernels and indices of two linear maps `f : M �
 `LinearMap.index_eq_of_regularity`). This is the algebra behind the independence of the kernel,
 cokernel and index of an elliptic operator `H^(s+m) → H^s` from the Sobolev order `s`, where `f'`
 is the same operator `H^(t+m) → H^t` at a higher order `t` and the hypothesis is elliptic
-regularity. A special case is a linear map `f` intertwining two endomorphisms, `f ∘ₗ T = T' ∘ₗ f`:
-it maps the kernel and the range of `T - 1` into those of `T' - 1`
-(`Module.End.ker_sub_one_le_comap_of_comp_eq_comp`,
-`Module.End.range_sub_one_le_comap_of_comp_eq_comp`).
+regularity.
 
 Finally, extending scalars from a field `K` to a nontrivial commutative `K`-algebra `A` preserves
 the dimensions of the kernel and the cokernel, and hence the index
@@ -267,27 +264,3 @@ theorem index_baseChange (f : M →ₗ[K] N) : (f.baseChange A).index = f.index 
 end BaseChange
 
 end LinearMap
-
-namespace Module.End
-
-/-! ### Maps intertwining two endomorphisms -/
-
-variable {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
-  {T : Module.End R M} {T' : Module.End R N} {f : M →ₗ[R] N}
-
-/-- A linear map intertwining `T` and `T'` intertwines `T - 1` and `T' - 1`. -/
-theorem sub_one_apply_of_comp_eq_comp (hf : f ∘ₗ T = T' ∘ₗ f) (x : M) :
-    (T' - 1) (f x) = f ((T - 1) x) := by
-  simpa using congr($hf x).symm
-
-/-- A linear map intertwining `T` and `T'` maps `ker (T - 1)` into `ker (T' - 1)`. -/
-theorem ker_sub_one_le_comap_of_comp_eq_comp (hf : f ∘ₗ T = T' ∘ₗ f) :
-    LinearMap.ker (T - 1) ≤ (LinearMap.ker (T' - 1)).comap f :=
-  LinearMap.ker_le_comap_ker_of_apply_eq (sub_one_apply_of_comp_eq_comp hf)
-
-/-- A linear map intertwining `T` and `T'` maps `range (T - 1)` into `range (T' - 1)`. -/
-theorem range_sub_one_le_comap_of_comp_eq_comp (hf : f ∘ₗ T = T' ∘ₗ f) :
-    LinearMap.range (T - 1) ≤ (LinearMap.range (T' - 1)).comap f :=
-  LinearMap.range_le_comap_range_of_apply_eq (sub_one_apply_of_comp_eq_comp hf)
-
-end Module.End
