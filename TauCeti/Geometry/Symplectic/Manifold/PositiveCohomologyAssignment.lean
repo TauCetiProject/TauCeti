@@ -255,17 +255,24 @@ theorem charge_comp_subdisc_eq_of_le {σ : C(𝔻, Y)} {c : ℂ} {r r' : ℝ} (h
     (Subsingleton.pairwise) hcov (fun _ ↦ h''), Fintype.sum_unique]
   exact (A.charge_congr heq _ _).symm
 
+/-- If `σ⁻¹(Z)` meets the disc `B(z, R)` only in `z`, then for `0 < r < R` the only point that the
+restriction of `σ` to the round subdisc `B(z, r)` can send into `Z` is the centre `0`. -/
+theorem eq_zero_of_comp_subdisc_mem_of_isolated {σ : C(𝔻, Y)} {z : 𝔻} {r R : ℝ}
+    (hc : ‖(z : ℂ)‖ + r ≤ 1) (hr : 0 < r) (hrR : r < R)
+    (hiso : ∀ w, σ w ∈ Z → (w : ℂ) ∈ ball (z : ℂ) R → w = z) {v : 𝔻}
+    (hv : (σ.comp (subdisc z r hc hr)) v ∈ Z) : v = 0 :=
+  subdisc_injective ((hiso _ hv (ball_subset_ball hrR.le
+    (mem_range_subdisc.1 ⟨v, rfl⟩))).trans subdisc_zero.symm)
+
 /-- If `σ⁻¹(Z)` meets the disc `B(z, R)` only in `z`, then the restriction of `σ` to the round
 subdisc `B(z, r)` has compact preimage of `Z` for every `0 < r < R`: that preimage contains at most
 the centre `0`. -/
 theorem isCompact_preimage_comp_subdisc_of_isolated {σ : C(𝔻, Y)} {z : 𝔻} {r R : ℝ}
     (hc : ‖(z : ℂ)‖ + r ≤ 1) (hr : 0 < r) (hrR : r < R)
     (hiso : ∀ w, σ w ∈ Z → (w : ℂ) ∈ ball (z : ℂ) R → w = z) :
-    IsCompact ((σ.comp (subdisc z r hc hr)) ⁻¹' Z) := by
-  refine (subsingleton_singleton (a := (0 : 𝔻))).anti (fun w hw ↦ ?_) |>.isCompact
-  refine subdisc_injective ((hiso _ hw (ball_subset_ball hrR.le
-    (mem_range_subdisc.1 ⟨w, rfl⟩))).trans (coe_injective ?_))
-  simp
+    IsCompact ((σ.comp (subdisc z r hc hr)) ⁻¹' Z) :=
+  (subsingleton_singleton (a := (0 : 𝔻))).anti
+    (fun _ hw ↦ eq_zero_of_comp_subdisc_mem_of_isolated hc hr hrR hiso hw) |>.isCompact
 
 /-! ### Local charges -/
 
@@ -423,24 +430,22 @@ theorem localCharge_comp (o : HomologicalOrientation 𝔻 ℂ 2) {σ : C(𝔻, Y
   obtain ⟨ρ, hρ, hρlt, hcw⟩ := exists_pos_lt_and_norm_add_le_one w (lt_min hρ₀ hR₂)
   set s := subdisc (θ w) r hc hr
   set t := subdisc w ρ hcw hρ
-  have ht0 : t 0 = w := coe_injective (by simp [t])
+  have ht0 : t 0 = w := subdisc_zero
   obtain ⟨φ, hsφ⟩ := exists_subdisc_comp_eq (hc := hc) (hr := hr) (θ.comp t) fun u ↦
     hθρ₀ _ (ball_subset_ball ((hρlt.trans_le (min_le_left _ _)).le) (mem_range_subdisc.1 ⟨u, rfl⟩))
   have hφ0 : φ 0 = 0 := subdisc_injective (by
     rw [← ContinuousMap.comp_apply, hsφ, ContinuousMap.comp_apply, ht0]
-    exact coe_injective (by simp))
+    exact subdisc_zero.symm)
   have hσs (v : 𝔻) (hv : (σ.comp s) v ∈ Z) : v = φ 0 := by
     rw [hφ0]
-    refine subdisc_injective ((hiso₁ _ hv (ball_subset_ball hrR₁.le
-      (mem_range_subdisc.1 ⟨v, rfl⟩))).trans (coe_injective ?_))
-    simp
+    exact eq_zero_of_comp_subdisc_mem_of_isolated hc hr hrR₁ hiso₁ hv
   have hφfib : φ ⁻¹' {φ 0} = {0} := by
     ext u
     simp only [mem_preimage, mem_singleton_iff, hφ0]
     refine ⟨fun hu ↦ subdisc_injective ((hiso₂ _ ?_ (ball_subset_ball ((hρlt.trans_le
       (min_le_right _ _)).le) (mem_range_subdisc.1 ⟨u, rfl⟩))).trans ht0.symm), fun hu ↦ hu ▸ hφ0⟩
     rw [← ContinuousMap.comp_apply θ t, ← hsφ, ContinuousMap.comp_apply, hu]
-    exact coe_injective (by simp)
+    exact subdisc_zero
   have hσsφc : IsCompact (((σ.comp s).comp φ) ⁻¹' Z) :=
     (subsingleton_singleton (a := (0 : 𝔻))).anti
       (fun u hu ↦ eq_of_preimage_singleton_eq hφfib (hσs _ hu)) |>.isCompact
@@ -570,7 +575,7 @@ theorem localCharge_pos {σ : C(𝔻, Y)} (u : ℂ → Y)
   have h := isCompact_preimage_comp_subdisc_of_isolated hc hr hrR hiso
   rw [A.localCharge_eq_charge_comp_subdisc hc hr hrR hiso]
   set s := subdisc (z : ℂ) r hc hr
-  have hs0 : s 0 = z := coe_injective (by simp [s])
+  have hs0 : s 0 = z := subdisc_zero
   refine A.charge_pos _ h (fun w ↦ u (z + r * w)) (fun w ↦ ?_) ?_ ?_ ⟨0, ?_⟩
   · rw [ContinuousMap.comp_apply, ← hu, coe_subdisc_apply]
   · refine hhol.comp ((isPseudoholomorphicOn_constSmooth_iff _ _ _ _).2

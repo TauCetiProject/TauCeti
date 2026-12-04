@@ -143,6 +143,12 @@ variable {c c' : ℂ} {r r' : ℝ} {hc : ‖c‖ + r ≤ 1} {hr : 0 < r}
 theorem coe_subdisc_apply (z : 𝔻) : (subdisc c r hc hr z : ℂ) = c + r * z :=
   (rfl)
 
+/-- The round subdisc map of the disc `B(z, r)` about a point `z` of `𝔻` sends the centre `0` to
+`z`. -/
+@[simp]
+theorem subdisc_zero {z : 𝔻} {hc : ‖(z : ℂ)‖ + r ≤ 1} : subdisc (z : ℂ) r hc hr 0 = z :=
+  coe_injective (by simp)
+
 /-- The round subdisc map `subdisc c r`, read in `ℂ`, is the restriction to `𝔻` of the affine
 homeomorphism `w ↦ r w + c` of `ℂ` (`affineHomeomorph`). -/
 theorem coe_comp_subdisc :
