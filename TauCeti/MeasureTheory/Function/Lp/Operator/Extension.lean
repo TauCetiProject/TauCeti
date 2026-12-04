@@ -25,7 +25,8 @@ both spaces. A uniform estimate therefore gives a unique bounded operator from `
 (`LinearMap.strongTypeExtension`). This is the final density step in the Calderón–Zygmund
 strong-type theorem.
 
-The construction uses Mathlib's `Lp.simpleFunc.dense` and `LinearMap.extendOfBound`.
+The construction uses `MeasureTheory.Lp.dense_setOf_memLp` (from Mathlib's `Lp.simpleFunc.dense`)
+and `LinearMap.extendOfBound` from `TauCeti.Analysis.Normed.Operator.Extend`.
 
 When the operator is composed with multiplication by an unbounded function `b`, as in a
 commutator `[b, T]`, the dense domain must also keep `b u` in `L^q`. For `1 ≤ p < ∞` and a.e.
