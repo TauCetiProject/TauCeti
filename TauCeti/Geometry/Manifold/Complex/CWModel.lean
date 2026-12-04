@@ -512,7 +512,7 @@ theorem exists_cwComplex_subcomplex_homotopyEquiv_affineZeroLocus {σ : Type u} 
   have hclosed : IsClosedEmbedding
       (fun y : affineZeroLocus p ↦ WithLp.toLp 2 (y : σ → ℂ)) :=
     (EuclideanSpace.equiv σ ℂ).symm.toHomeomorph.isClosedEmbedding.comp
-      (isClosed_affineZeroLocus p).isClosedEmbedding_subtypeVal
+      (isClosed_affineZeroLocus p isClosed_singleton).isClosedEmbedding_subtypeVal
   simpa only [Module.finrank_fin_fun] using
     exists_cwComplex_subcomplex_homotopyEquiv_norm_sq_sub_comp
       ((contMDiff_toLp_coe_affineZeroLocus hp 1).mdifferentiable one_ne_zero)

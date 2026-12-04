@@ -31,7 +31,13 @@ gives the lacunary degeneration: if of any two positions of the page `2` whose t
 by one at least one carries the zero object, every differential from the page `2` on vanishes
 (`CategoryTheory.SpectralSequence.page_d_eq_zero_of_isZero_or_isZero`), and every object of the
 page `2` survives unchanged to every later page
-(`CategoryTheory.SpectralSequence.nonempty_page_X_iso_page_two_X_of_isZero_or_isZero`).
+(`CategoryTheory.SpectralSequence.nonempty_page_X_iso_page_two_X_of_isZero_or_isZero`). If instead
+the page `2` lives in two adjacent rows, the spectral sequence degenerates at the page `2` as soon
+as the differentials of the page `2` between the two rows vanish
+(`CategoryTheory.SpectralSequence.degeneratesAt_two_of_isZero_of_d_eq_zero`). If the page `2` lives
+in two adjacent columns, it degenerates at the page `2` with no condition on the differentials
+(`CategoryTheory.SpectralSequence.degeneratesAt_two_of_twoColumns`): a differential of the page
+`r ≥ 2` changes the column by `r`, so one of its ends lies outside the two columns.
 
 ## Main results
 
@@ -54,6 +60,10 @@ page `2` survives unchanged to every later page
 * `CategoryTheory.SpectralSequence.page_d_eq_zero_of_isZero_or_isZero` and
   `CategoryTheory.SpectralSequence.nonempty_page_X_iso_page_two_X_of_isZero_or_isZero`: lacunary
   degeneration of a cohomological spectral sequence starting on the page `2`.
+* `CategoryTheory.SpectralSequence.degeneratesAt_two_of_isZero_of_d_eq_zero`: degeneration of a
+  cohomological spectral sequence whose page `2` lives in two adjacent rows.
+* `CategoryTheory.SpectralSequence.degeneratesAt_two_of_twoColumns`: degeneration of a
+  cohomological spectral sequence whose page `2` lives in two adjacent columns.
 
 ## References
 
@@ -226,6 +236,61 @@ lemma nonempty_page_X_iso_page_two_X_of_isZero_or_isZero {pq : ℤ × ℤ}
     fun s hs pq' hpq' ↦ (h pq' ?_).resolve_left hpq) r hr).symm⟩
   exact hpq'.imp (fun hrel ↦ Abelian.SpectralObject.coreE₂Cohomological.hc s _ _ hrel hs)
     (fun hrel ↦ Abelian.SpectralObject.coreE₂Cohomological.hc s _ _ hrel hs)
+
+/-- **Degeneration with two rows.** If the page `2` of a cohomological spectral sequence vanishes
+outside the rows `q₀` and `q₀ + 1`, and its differentials from the row `q₀ + 1` to the row `q₀`
+vanish, then the spectral sequence degenerates at the page `2`: a differential of the page `r ≥ 3`
+changes the row by `r - 1 ≥ 2`, so one of its ends lies outside the two rows. -/
+lemma degeneratesAt_two_of_isZero_of_d_eq_zero (q₀ : ℤ)
+    (h : ∀ pq : ℤ × ℤ, pq.2 ≠ q₀ → pq.2 ≠ q₀ + 1 → IsZero ((E.page 2).X pq))
+    (hd : ∀ p : ℤ, (E.page 2).d (p, q₀ + 1) (p + 2, q₀) = 0) : E.DegeneratesAt 2 := by
+  refine (E.degeneratesAt_iff 2 le_rfl).2 fun r hr pq pq' ↦ ?_
+  by_cases hrel : (ComplexShape.up' ((r, 1 - r) : ℤ × ℤ)).Rel pq pq'
+  · obtain ⟨p, q⟩ := pq
+    simp only [ComplexShape.up', Prod.mk_add_mk] at hrel
+    subst hrel
+    by_cases hq : q = q₀ + 1 ∧ r = 2
+    · obtain ⟨rfl, rfl⟩ := hq
+      rw [show q₀ + 1 + (1 - 2) = q₀ by omega]
+      exact hd p
+    -- otherwise the source or the target lies outside the two rows
+    refine E.page_d_eq_zero_of_le le_rfl ?_ r hr
+    by_cases hq' : q = q₀ ∨ q = q₀ + 1
+    · exact Or.inr (h _ (by simp only; omega) (by simp only; omega))
+    · exact Or.inl (h _ (by simp only; omega) (by simp only; omega))
+  · exact HomologicalComplex.shape _ _ _ hrel
+
+/-- If the page `2` of a cohomological spectral sequence vanishes outside the columns `p₀` and
+`p₀ + 1`, the object of the page `2` at any position joined to a position in these columns by a
+differential of a page `s ≥ 2` vanishes. -/
+private lemma isZero_page_two_X_of_rel_of_twoColumns (p₀ : ℤ)
+    (hE : ∀ pq : ℤ × ℤ, pq.1 ≠ p₀ → pq.1 ≠ p₀ + 1 → IsZero ((E.page 2).X pq)) {pq : ℤ × ℤ}
+    (hpq : pq.1 = p₀ ∨ pq.1 = p₀ + 1) (s : ℤ) (hs : 2 ≤ s) (pq' : ℤ × ℤ)
+    (h : (ComplexShape.up' ((s, 1 - s) : ℤ × ℤ)).Rel pq pq' ∨
+      (ComplexShape.up' ((s, 1 - s) : ℤ × ℤ)).Rel pq' pq) :
+    IsZero ((E.page 2).X pq') := by
+  obtain ⟨p, q⟩ := pq
+  obtain ⟨p', q'⟩ := pq'
+  have hp' : p' = p + s ∨ p = p' + s := by
+    rcases h with h | h
+    · exact Or.inl (by simpa using (congrArg _root_.Prod.fst h).symm)
+    · exact Or.inr (by simpa using (congrArg _root_.Prod.fst h).symm)
+  apply hE <;> simp only at hpq ⊢ <;> lia
+
+/-- **Degeneration with two columns.** If the page `2` of a cohomological spectral sequence
+vanishes outside the columns `p₀` and `p₀ + 1`, the spectral sequence degenerates at the page `2`:
+a differential of the page `r ≥ 2` changes the column by `r`, so one of its ends lies outside the
+two columns. -/
+lemma degeneratesAt_two_of_twoColumns (p₀ : ℤ)
+    (hE : ∀ pq : ℤ × ℤ, pq.1 ≠ p₀ → pq.1 ≠ p₀ + 1 → IsZero ((E.page 2).X pq)) :
+    E.DegeneratesAt 2 := by
+  refine (E.degeneratesAt_iff 2 le_rfl).2 fun r hr pq pq' ↦ ?_
+  by_cases hpq : pq.1 = p₀ ∨ pq.1 = p₀ + 1
+  · exact E.page_d_eq_zero_of_forall_isZero le_rfl
+      (fun s hs pq' h ↦ E.isZero_page_two_X_of_rel_of_twoColumns p₀ hE hpq s hs pq' h) r hr
+      (Or.inl rfl)
+  · push Not at hpq
+    exact E.page_d_eq_zero_of_le le_rfl (Or.inl (hE pq hpq.1 hpq.2)) r hr
 
 end Cohomological
 

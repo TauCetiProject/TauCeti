@@ -693,7 +693,7 @@ private theorem norm_integral_pow_mul_inv_add_smul_le_log {g : ℝ → E} {n : �
       (by simpa only [ofReal_one] using hT t ht.le)
     have he : t⁻¹ / (t + ‖z‖) = 1 / (t * (t + ‖z‖)) := by rw [one_div, mul_inv, div_eq_mul_inv]
     rwa [Real.rpow_neg_one, he] at h
-  have hlogT := log_add_sub_log_le_two_mul_log hT1 (norm_nonneg z) hlog
+  have hlogT := log_add_sub_log_le_two_mul_log hT1 hlog
   rw [hsplit]
   calc _ ≤ _ := (norm_add_le _ _).trans (add_le_add h₁ h₂)
     _ ≤ (Real.sin (δ / 2))⁻¹ * ((T + 1) *

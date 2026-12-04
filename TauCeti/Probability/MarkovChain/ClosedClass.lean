@@ -165,7 +165,7 @@ theorem map_hittingAfter_markovChainLaw_subtype (ν : Measure s)
       (markovChainLaw (ν.map Subtype.val) κ).map
         (hittingAfter (fun n ω => ω n) t m) := by
   have hhit : Measurable (hittingAfter (fun n (ω : ℕ → S) => ω n) t m) :=
-    (Filtration.adapted_piLE.isStoppingTime_hittingAfter ht).measurable'
+    measurable_hittingAfter_coord ht m
   have hi : Measurable (fun ω : ℕ → s => fun n => (ω n).val) :=
     measurable_pi_iff.2 fun n => measurable_subtypeVal.comp (measurable_pi_apply n)
   rw [← markovChainLaw_map_subtype κ hs ν, Measure.map_map hhit hi]
@@ -181,11 +181,10 @@ theorem lintegral_hittingAfter_markovChainLaw_subtype (ν : Measure s)
     ∫⁻ ω, (hittingAfter (fun n ω => ω n) t m ω).recTopCoe ⊤
       (fun n => (n : ℝ≥0∞)) ∂markovChainLaw (ν.map Subtype.val) κ := by
   have hhit : Measurable (hittingAfter (fun n (ω : ℕ → S) => ω n) t m) :=
-    (Filtration.adapted_piLE.isStoppingTime_hittingAfter ht).measurable'
+    measurable_hittingAfter_coord ht m
   have hhit' : Measurable (hittingAfter (fun n (ω : ℕ → s) => ω n)
       (Subtype.val ⁻¹' t) m) :=
-    (Filtration.adapted_piLE.isStoppingTime_hittingAfter
-      (ht.preimage measurable_subtypeVal)).measurable'
+    measurable_hittingAfter_coord (ht.preimage measurable_subtypeVal) m
   have hmean : Measurable (fun n : WithTop ℕ =>
       (n.recTopCoe ⊤ (fun k => (k : ℝ≥0∞)) : ℝ≥0∞)) := measurable_of_countable _
   rw [← MeasureTheory.lintegral_map hmean hhit',
@@ -204,7 +203,8 @@ of each of its states. -/
 theorem meanReturnTime_subtype (x : s) :
     (κ.subtype hs).meanReturnTime x = κ.meanReturnTime x.val := by
   rw [meanReturnTime_def, meanReturnTime_def, ← markovChainLaw_dirac_subtype_map κ hs x,
-    (MeasurableEmbedding.piMap fun _ : ℕ => MeasurableEmbedding.subtypeVal hs).lintegral_map]
+    (MeasurableEmbedding.piMap (fun _ : ℕ => MeasurableEmbedding.subtypeVal hs)
+      (Set.to_countable _)).lintegral_map]
   congr 1
   funext ω
   exact congrArg ENat.toENNReal
@@ -216,7 +216,8 @@ theorem meanReturnTime_subtype (x : s) :
 theorem isRecurrent_subtype_iff (x : s) :
     (κ.subtype hs).IsRecurrent x ↔ κ.IsRecurrent x.val := by
   rw [isRecurrent_iff, isRecurrent_iff, ← markovChainLaw_dirac_subtype_map κ hs x,
-    (MeasurableEmbedding.piMap fun _ : ℕ => MeasurableEmbedding.subtypeVal hs).map_apply]
+    (MeasurableEmbedding.piMap (fun _ : ℕ => MeasurableEmbedding.subtypeVal hs)
+      (Set.to_countable _)).map_apply]
   have heq : (Pi.map fun _ : ℕ => (Subtype.val : s → S)) ⁻¹'
       {ω : ℕ → S | hittingAfter (fun n ω => ω n) {x.val} 1 ω ≠ ⊤} =
       {ω : ℕ → s | hittingAfter (fun n ω => ω n) {x} 1 ω ≠ ⊤} := by

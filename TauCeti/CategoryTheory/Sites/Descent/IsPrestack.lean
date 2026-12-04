@@ -14,6 +14,7 @@ public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
 import Mathlib.CategoryTheory.Sites.Coverage
 import Mathlib.CategoryTheory.Sites.Hypercover.SheafOfTypes
 import TauCeti.CategoryTheory.Sites.Over.Basic
+import TauCeti.CategoryTheory.Sites.Sieves.Basic
 
 /-!
 # Prestack restriction, gluing, and closure properties
@@ -99,6 +100,8 @@ Mathlib's sheaf criteria (`Presieve.isSheafFor_trans`, `Presieve.isSheafFor_of_f
   `CategoryTheory.Pseudofunctor.IsPrestack.glue`,
   `CategoryTheory.Pseudofunctor.IsPrestack.pullHom_glue`: separation and gluing of morphisms
   over covering sieves of a prestack.
+* `CategoryTheory.Pseudofunctor.IsPrestack.isIso_of_isIso_map`: in a prestack, a morphism which is
+  locally an isomorphism is an isomorphism.
 * `CategoryTheory.Pseudofunctor.IsPrestack.of_le`: a prestack for a finer Grothendieck topology
   is a prestack for any coarser topology.
 * `CategoryTheory.Pseudofunctor.isPrestackFor_top`: every pseudofunctor satisfies descent of
@@ -669,6 +672,16 @@ lemma hom_ext {Y : C} {M N : F.obj (.mk (op Y))} {R : Sieve Y} (hR : R ∈ J Y) 
     φ = φ' :=
   (F.isPrestackFor' R hR).hom_ext h
 
+/-- In a prestack, an automorphism is determined by its pullbacks to a covering sieve. -/
+lemma aut_ext {Y : C} {M : F.obj (.mk (op Y))} {R : Sieve Y} (hR : R ∈ J Y)
+    {a a' : Aut M}
+    (h : ∀ ⦃T : C⦄ (g : T ⟶ Y), R g →
+      (F.map g.op.toLoc).toFunctor.mapAut M a =
+        (F.map g.op.toLoc).toFunctor.mapAut M a') : a = a' := by
+  apply Aut.ext
+  apply Iso.ext
+  exact hom_ext hR fun _ g hg ↦ congrArg (fun t ↦ t.asIso.hom) (h g hg)
+
 /-- In a prestack, a family of morphisms over the members of a covering sieve which is compatible
 under pullback is the family of pullbacks of a morphism. -/
 lemma exists_map_eq {Y : C} {M N : F.obj (.mk (op Y))} {R : Sieve Y} (hR : R ∈ J Y)
@@ -681,6 +694,22 @@ lemma exists_map_eq {Y : C} {M N : F.obj (.mk (op Y))} {R : Sieve Y} (hR : R ∈
   obtain ⟨φ, hφ, _⟩ := (F.isPrestackFor' R hR).existsUnique_map_eq s
     fun Z' Z g r hr ↦ (hs r hr g (g ≫ r) (R.downward_closed hr g) rfl).symm
   exact ⟨φ, hφ⟩
+
+/-- In a prestack, a morphism whose pullbacks along the arrows of a covering sieve are isomorphisms
+is an isomorphism. -/
+lemma isIso_of_isIso_map {Y : C} {M N : F.obj (.mk (op Y))} {R : Sieve Y} (hR : R ∈ J Y)
+    (φ : M ⟶ N)
+    (h : ∀ ⦃Z : C⦄ (f : Z ⟶ Y), R f → IsIso ((F.map f.op.toLoc).toFunctor.map φ)) : IsIso φ := by
+  obtain ⟨ψ, hψ⟩ := exists_map_eq hR
+    (fun Z f hf ↦ have := h f hf; inv ((F.map f.op.toLoc).toFunctor.map φ))
+    fun Z f hf Z' g f' hf' e ↦ by
+      have := h f hf
+      have := h f' hf'
+      rw [← inv_pullHom]
+      exact IsIso.inv_eq_inv.2 (pullHom_map φ f g f' e)
+  refine ⟨ψ, hom_ext hR fun Z f hf ↦ ?_, hom_ext hR fun Z f hf ↦ ?_⟩ <;>
+  · have := h f hf
+    simp [hψ f hf]
 
 variable ⦃X₁ X₂ : C⦄ ⦃M₁ : F.obj (.mk (op X₁))⦄ ⦃M₂ : F.obj (.mk (op X₂))⦄
   ⦃Y : C⦄ ⦃f₁ : Y ⟶ X₁⦄ ⦃f₂ : Y ⟶ X₂⦄
@@ -791,8 +820,8 @@ theorem IsPrestackFor.comp {J : GrothendieckTopology C} [F.IsPrestack J]
   let S₁ : Sieve S := Sieve.ofArrows Y p
   let S₂ : Sieve S := Sieve.ofArrows (fun jk : Σ j, ι j ↦ X jk.1 jk.2)
     (fun jk ↦ u jk.1 jk.2 ≫ p jk.1)
-  have hle : S₂ ≤ S₁ := (Sieve.generate_le_iff _ _).2 (Presieve.ofArrows_le_iff.2 fun jk ↦
-    ⟨Y jk.1, u jk.1 jk.2, p jk.1, Presieve.ofArrows.mk jk.1, rfl⟩)
+  have hle : S₂ ≤ S₁ := Sieve.ofArrows_le_iff.2 fun jk ↦
+    ⟨Y jk.1, u jk.1 jk.2, p jk.1, Presieve.ofArrows.mk jk.1, rfl⟩
   rw [← IsPrestackFor_generate_iff, isPrestackFor_iff_isSheafFor]
   intro M N
   refine Presieve.isSheafFor_trans (F.presheafHom M N)

@@ -283,7 +283,7 @@ theorem ringKrullDim_le_toENat_trdeg (A : Type*) [CommRing A] [Algebra k A] :
   -- Pick `x i` in the `(i + 1)`-st prime of the chain but not in the `i`-th. The chain contracts
   -- to a strict chain in `C = k[x]`, so `dim C` is at least the number of the `x i`, and the
   -- surjection `k[X₀, …, Xₙ₋₁] → C` is injective: the `x i` are algebraically independent.
-  choose x hx hx' using fun i ↦ IsConcreteLE.exists_of_lt
+  choose x hx hx' using fun i ↦ exists_mem_notMem_of_lt
     ((PrimeSpectrum.asIdeal_lt_asIdeal _ _).mpr (l.step i))
   let C := (MvPolynomial.aeval (R := k) x).range
   let l' : LTSeries (PrimeSpectrum C) :=
@@ -291,7 +291,7 @@ theorem ringKrullDim_le_toENat_trdeg (A : Type*) [CommRing A] [Algebra k A] :
       toFun i := ⟨(l i).asIdeal.comap C.val, inferInstance⟩
       step i := by
         refine (PrimeSpectrum.asIdeal_lt_asIdeal _ _).mp
-          (IsConcreteLE.lt_iff_le_and_exists.mpr ⟨Ideal.comap_mono (l.step i).le, ?_⟩)
+          (lt_iff_le_and_exists_mem_notMem.mpr ⟨Ideal.comap_mono (l.step i).le, ?_⟩)
         exact ⟨⟨x i, MvPolynomial.aeval_X (R := k) x i ▸ AlgHom.mem_range_self _ _⟩, hx i, hx' i⟩ }
   have hinj := RingHom.injective_of_surjective_of_natCard_le_ringKrullDim_mvPolynomial
     (MvPolynomial.aeval x).rangeRestrict.toRingHom (AlgHom.rangeRestrict_surjective _)
@@ -505,7 +505,8 @@ private theorem height_add_ringKrullDim_quotient_of_isDomain {A : Type*} [CommRi
     rcases eq_or_ne p ⊥ with rfl | hp
     · simp [ringKrullDim_eq_of_ringEquiv (RingEquiv.quotientBot A)]
     have : IsNoetherianRing A := Algebra.FiniteType.isNoetherianRing k A
-    obtain ⟨P, hPp, _, hP1⟩ := p.exists_le_isPrime_height_eq_one hp
+    obtain ⟨P, hPp, _, hP1⟩ := p.exists_le_isPrime_height_eq_one
+      (Ideal.height_eq_zero_iff_eq_bot.not.mpr hp)
     have hdimP := ringKrullDim_quotient_eq_of_height_eq_one k P hP1 hn
     have : (p.map (Ideal.Quotient.mk P)).IsPrime := Ideal.isPrime_map_quotientMk_of_isPrime hPp
     have hIH := ih (p.map (Ideal.Quotient.mk P)) hdimP

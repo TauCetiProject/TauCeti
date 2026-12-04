@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.AdjointComp
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SubmoduleAdjoint
 public import TauCeti.Analysis.Normed.Operator.LinearPMap.ProdLp
+public import TauCeti.LinearAlgebra.LinearPMap.CommonDomain
 public import TauCeti.LinearAlgebra.LinearPMap.DomainPow
 import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
 
@@ -43,6 +44,8 @@ For bounded operators between finite-dimensional spaces the same block matrix is
   and `T†`.
 * `LinearPMap.norm_hermitianDilation_apply_sq`: `‖D_T (x, y)‖² = ‖T† y‖² + ‖T x‖²`.
 * `LinearPMap.mem_ker_hermitianDilation`: `ker D_T = ker T × ker T†`.
+* `LinearPMap.hermitianDilation_eq_domainOperator`: if `T` and `T†` are operators `ι x ↦ A x` and
+  `ι' y ↦ B y` on common domains, then `D_T` is `(ι x, ι' y) ↦ (B y, A x)`.
 * `LinearPMap.isFormalAdjoint_hermitianDilation`: `D_T` is symmetric when `T` is densely defined.
 * `LinearPMap.adjoint_hermitianDilation`, `LinearPMap.isSelfAdjoint_hermitianDilation`: `D_T` is
   self-adjoint when `T` is closed and densely defined.
@@ -105,7 +108,7 @@ theorem hermitianDilation_apply_eq_swap (u : (T.withLpProdMap 2 T†).domain) :
         ⟨u, mem_hermitianDilation_domain.mpr (mem_withLpProdMap_domain.mp u.property)⟩ =
       WithLp.toLp 2 ((T.withLpProdMap 2 T† u).snd, (T.withLpProdMap 2 T† u).fst) := by
   -- `compPMap` evaluates by `g (f u)`, and the swap `withLpProdComm` exchanges the components.
-  simp only [hermitianDilation, LinearMap.compPMap_apply, LinearEquiv.coe_coe,
+  simp only [hermitianDilation, LinearMap.compPMap_apply, LinearEquiv.coe_toLinearMap,
     LinearIsometryEquiv.coe_toLinearEquiv, LinearIsometryEquiv.withLpProdComm_apply]
   -- What is left is `⟨↑u, _⟩ = u`: `compPMap` keeps the domain, so this is subtype eta.
   rfl
@@ -188,6 +191,30 @@ theorem mem_ker_hermitianDilation {u : WithLp 2 (E × F)} :
       WithLp.ofLp_injective 2 (Prod.ext ?_ ?_)⟩
     · simpa using hTy
     · simpa using hTx
+
+/-- **The Hermitian dilation on a common domain.** If `T` is the operator `ι x ↦ A x` on the range
+of an injective `ι : D → E` and `T†` is the operator `ι' y ↦ B y` on the range of an injective
+`ι' : D' → F`, then `D_T` is the operator `(ι x, ι' y) ↦ (B y, A x)` on the range of
+`ι × ι' : D × D' → E ⊕ F`. -/
+theorem hermitianDilation_eq_domainOperator {D D' : Type*} [AddCommMonoid D] [Module 𝕜 D]
+    [AddCommMonoid D'] [Module 𝕜 D'] {ι : D →ₗ[𝕜] E} {A : D →ₗ[𝕜] F} {hι : Function.Injective ι}
+    {ι' : D' →ₗ[𝕜] F} {B : D' →ₗ[𝕜] E} {hι' : Function.Injective ι'}
+    (hT : T = ι.domainOperator A hι) (hT' : T† = ι'.domainOperator B hι') :
+    T.hermitianDilation =
+      ((WithLp.linearEquiv 2 𝕜 (E × F)).symm.toLinearMap ∘ₗ ι.prodMap ι').domainOperator
+        ((WithLp.linearEquiv 2 𝕜 (E × F)).symm.toLinearMap ∘ₗ
+          (B ∘ₗ LinearMap.snd 𝕜 D D').prod (A ∘ₗ LinearMap.fst 𝕜 D D'))
+        ((WithLp.linearEquiv 2 𝕜 (E × F)).symm.injective.comp (hι.prodMap hι')) := by
+  refine eq_of_eq_graph (Submodule.ext fun z ↦ ?_)
+  rw [mem_graph_hermitianDilation_iff, hT', hT, LinearMap.mem_graph_domainOperator_iff,
+    LinearMap.mem_graph_domainOperator_iff, LinearMap.mem_graph_domainOperator_iff]
+  constructor
+  · rintro ⟨⟨x, hx₁, hx₂⟩, ⟨y, hy₁, hy₂⟩⟩
+    exact ⟨(x, y), WithLp.ofLp_injective 2 (Prod.ext hx₁ hy₁),
+      WithLp.ofLp_injective 2 (Prod.ext hy₂ hx₂)⟩
+  · rintro ⟨⟨x, y⟩, h₁, h₂⟩
+    exact ⟨⟨x, congrArg WithLp.fst h₁, congrArg WithLp.snd h₂⟩,
+      ⟨y, congrArg WithLp.snd h₁, congrArg WithLp.fst h₂⟩⟩
 
 /-- The domain of the Hermitian dilation is dense when the domains of `T` and of `T†` are. -/
 theorem dense_hermitianDilation_domain (hT : Dense (T.domain : Set E))

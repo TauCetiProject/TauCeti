@@ -19,6 +19,8 @@ This file records small generic additions to Mathlib's `Setoid` API.
   representative to the same representative in the larger quotient.
 * `Setoid.ofPred_rel_eq_iff`: two elements have the same class exactly when they are related.
 * `Setoid.map_of_le_surjective`: the quotient map induced by a setoid inequality is surjective.
+* `Setoid.map_of_le_comp_mk`: composed with the projection onto the finer quotient, that map is
+  the projection onto the coarser quotient.
 * `Setoid.preimage_image_quotientMk_eq_relPreimage` and `Setoid.preimage_image_quotientMk`: the
   saturation of a set described via `SetRel.preimage` and via the projections of the graph subtype.
 * `Setoid.preimage_image_quotientMk_setOfPred_rel`: every equivalence class `{y | r x y}` is
@@ -59,6 +61,13 @@ setoid is the image of the class of any of its representatives. -/
 theorem map_of_le_surjective {α : Type*} {s t : Setoid α} (h : s ≤ t) :
     Function.Surjective (map_of_le h) :=
   Quotient.map_surjective _ Function.surjective_id
+
+/-- The quotient map induced by a setoid inequality `s ≤ t`, composed with the projection onto the
+quotient by `s`, is the projection onto the quotient by `t`. -/
+@[simp]
+theorem map_of_le_comp_mk {α : Type*} {s t : Setoid α} (h : s ≤ t) :
+    map_of_le h ∘ Quotient.mk s = Quotient.mk t :=
+  funext (TauCeti.Setoid.map_of_le_mk h)
 
 /-- The saturation `Quotient.mk r ⁻¹' (Quotient.mk r '' s)` of a set `s`, the set of points related
 to a point of `s`, is the preimage of `s` under the graph of `r`. -/

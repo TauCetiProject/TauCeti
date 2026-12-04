@@ -13,7 +13,7 @@ import TauCeti.Data.Int.Sign
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Accretive.Basic
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Reproducing
-import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.MeasurePreserving
 
 /-!
 # The Fock model of `U(ε)`: datum, vacuum and multiplier
@@ -144,22 +144,6 @@ theorem signMatrix_mem_unitary : signMatrix ε ∈ unitary (Matrix ι ι ℂ) :=
 
 theorem inv_signMatrix : (signMatrix ε)⁻¹ = signMatrix ε :=
   inv_eq_left_inv signMatrix_mul_signMatrix
-
-/-- The transposed inverse of an element of `U(ε)` again preserves the form `diag(ε)`. -/
-theorem star_transpose_inv_mul_signMatrix_mul_transpose_inv (g : unitaryGroup ε) :
-    star ((g⁻¹ : GL ι ℂ) : Matrix ι ι ℂ)ᵀ * signMatrix ε * ((g⁻¹ : GL ι ℂ) : Matrix ι ι ℂ)ᵀ =
-      signMatrix ε := by
-  set M : Matrix ι ι ℂ := ((g⁻¹ : GL ι ℂ) : Matrix ι ι ℂ)
-  have hg : M * signMatrix ε * star M = signMatrix ε := by
-    simpa only [inv_signMatrix] using
-      (mem_unitaryGroupOf_iff' isUnit_signMatrix).mp (inv_mem g.property)
-  have hS : (signMatrix ε)ᵀ = signMatrix ε := by
-    rw [signMatrix_eq_diagonal, diagonal_transpose]
-  -- Transposing `M * diag(ε) * star M = diag(ε)` gives the claim for `Mᵀ`.
-  calc star Mᵀ * signMatrix ε * Mᵀ = (M * signMatrix ε * star M)ᵀ := by
-        rw [transpose_mul, transpose_mul, hS, star_eq_conjTranspose, star_eq_conjTranspose,
-          conjTranspose_transpose_eq_transpose_conjTranspose, Matrix.mul_assoc]
-    _ = signMatrix ε := by rw [hg, hS]
 
 omit [DecidableEq ι] in
 theorem star_dotProduct_signMatrix_mulVec [DecidableEq ι] (x y : ι → ℂ) :
@@ -388,11 +372,8 @@ theorem continuous_negBlock_det :
 
 theorem measurePreserving_smul (g : unitaryGroup ε) :
     MeasurePreserving (g • · : (ι → ℂ) → ι → ℂ) (measure ι) (measure ι) := by
-  have h_norm : ‖((g : GL ι ℂ) : Matrix ι ι ℂ).det‖ = 1 :=
-    norm_det_eq_one_of_mem_unitaryGroupOf isUnit_signMatrix g.property
-  refine ⟨(continuous_const.matrix_mulVec continuous_id).measurable, ?_⟩
-  rw [funext (smul_def g), map_mulVec_addHaar_eq_smul fun h ↦ by simp [h] at h_norm]
-  simp [h_norm]
+  simpa only [smul_def] using
+    unitaryGroupOf.measurePreserving_mulVec isUnit_signMatrix g (measure ι)
 
 variable (ε) in
 /-- The multiplier `Δ_∞(u) = conj (det u₋₋)` of `U(ε)` for `β_ε` and `π^{-|ι|} dx`. -/

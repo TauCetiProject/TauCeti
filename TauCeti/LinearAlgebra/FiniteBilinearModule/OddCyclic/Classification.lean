@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.LegendreSymbol.Basic
 public import TauCeti.LinearAlgebra.FiniteBilinearModule.OddCyclic.Basic
+import Mathlib.Data.ZMod.Units
 import TauCeti.NumberTheory.LegendreSymbol.QuadraticCongruence
 
 /-!

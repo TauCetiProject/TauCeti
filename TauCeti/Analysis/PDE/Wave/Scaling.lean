@@ -43,7 +43,7 @@ the dyadic dilates of one nonzero datum, is
 `TauCeti.eq_of_eLpNorm_eLpNorm_halfWavePropagator_dilateLp_le`, the case `k = 1` of
 `TauCeti.eq_of_eLpNorm_eLpNorm_phasePropagator_dilateLp_le` for phases homogeneous of degree `k`.
 This is the regularity at which the estimates of `TauCeti.Analysis.PDE.Wave.HomogeneousStrichartz`
-and `TauCeti.Analysis.PDE.Wave.SobolevStrichartz` are stated. No admissibility condition on
+and `TauCeti.Analysis.PDE.Wave.Sobolev.Strichartz` are stated. No admissibility condition on
 `(q, r)` is assumed or derived here: scaling fixes the regularity, not the pair.
 
 ## The argument

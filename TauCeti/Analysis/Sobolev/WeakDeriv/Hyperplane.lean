@@ -153,7 +153,7 @@ theorem not_hasWeakFDerivOn_indicator_pos {E : Type*} [NormedAddCommGroup E] [No
   let y₀ : EuclideanSpace ℝ (Fin d) := eK ⟨x₀, hx₀0⟩
   have he0 : e (0, y₀) = x₀ := by simp [e, s, y₀]
   let Ω' : Opens (ℝ × EuclideanSpace ℝ (Fin d)) :=
-    Ω.comap (e.toHomeomorph : C(ℝ × EuclideanSpace ℝ (Fin d), E))
+    Ω.comap e.toHomeomorph.toContinuousMap
   have h0Ω' : ((0 : ℝ), y₀) ∈ Ω' := by simpa [Ω', he0] using hx₀
   have hpull := hDu.comp_continuousLinearEquiv_of_isAddHaarMeasure (μ := volume) (U := Ω') e
     (mapsTo_preimage e (Ω : Set E))
