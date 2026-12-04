@@ -435,9 +435,8 @@ seminormed domain, so the existing seminorm is a norm. -/
 abbrev normedAddCommGroupOfInjective {E F : Type*} [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
     [NormedAddCommGroup F] [NormedSpace 𝕜 F] (f : E →L[𝕜] F) (hf : Function.Injective f) :
     NormedAddCommGroup E :=
-  NormedAddCommGroup.ofSeparation fun x hx ↦ hf <| (norm_eq_zero.mp <|
-    le_antisymm ((f.le_opNorm x).trans_eq (by rw [hx, mul_zero])) (norm_nonneg _)).trans
-      f.map_zero.symm
+  NormedAddCommGroup.ofSeparation fun x hx ↦ hf <|
+    (norm_eq_zero.mp (norm_image_of_norm_eq_zero f f.continuous (x := x) hx)).trans f.map_zero.symm
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
 

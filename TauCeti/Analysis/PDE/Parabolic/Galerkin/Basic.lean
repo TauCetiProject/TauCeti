@@ -37,12 +37,14 @@ is needed for either.
 For a bounded operator `A : V → V*`, a finite-dimensional real normed space `F` and a
 continuous linear map `e : F → V` whose composite with `ι` is injective, the Galerkin equation is
 
-`⟪ι(e c'(t)), ι(e v)⟫ + A(e c(t))(e v) = f(t)(e v)` for every `v : F`.
+`⟪ι(e c'(t)), ι(e v)⟫ + A(e c(t))(e v) = ℓ(t)(v)` for every `v : F`.
 
-For continuous `f : ℝ → V*`, this equation has a unique global `C¹` solution for any initial
-coordinate vector (`TauCeti.PDE.existsUnique_galerkinSolution`). Injectivity into the pivot space
-makes the finite-dimensional Gram operator `F → F*` invertible, so no inner product on the
-coordinate space is needed. Mathlib's `ContinuousLinearMap.bilinearComp` restricts the forms.
+For a continuous trial load `ℓ : ℝ → F*`, this equation has a unique global `C¹` solution for
+any initial coordinate vector. An ambient forcing `f : ℝ → V*` gives the special case
+`ℓ(t) = f(t) ∘ e`. Injectivity into the pivot space makes the finite-dimensional Gram operator
+`F → F*` invertible, so no inner product on the coordinate space is needed. The tested equation
+reduces to an affine equation for the trial velocity even in seminormed spaces, provided the Gram
+map is invertible. Mathlib’s `ContinuousLinearMap.bilinearComp` restricts the forms.
 
 ### Measurable coefficients
 
@@ -67,8 +69,12 @@ the Galerkin approximations in terms of their initial values in `H` and of `∫ 
 
 ## Main declarations
 
-* `TauCeti.PDE.existsUnique_galerkinSolution`: the autonomous Galerkin equation with continuous
-  forcing has a unique global `C¹` solution.
+* `TauCeti.PDE.galerkin_equation_iff`: in the seminormed setting, an invertible Gram map
+  reduces the tested equation to an affine equation for the trial velocity.
+* `TauCeti.PDE.existsUnique_galerkinSolution_of_continuous_dual`: the autonomous Galerkin
+  equation with a continuous trial load has a unique global `C¹` solution.
+* `TauCeti.PDE.existsUnique_galerkinSolution`: the same well-posedness result for a continuous
+  ambient forcing restricted to the trial space.
 * `TauCeti.exists_hasWeakLineDerivOn_gelfandDual_of_finiteDimensional`: the abstract linear
   parabolic equation with measurable coefficients is solvable on a finite-dimensional space.
 
@@ -227,7 +233,8 @@ theorem exists_hasWeakLineDerivOn_gelfandDual_of_finiteDimensional (hι : Inject
       (hxeq t (Ioo_subset_Icc_self ht)).symm)) |>.congr_ae_deriv (EventuallyEq.of_eq (zero_add _))
   -- Applying `G` gives the weak derivative `G (M x + F) = f - A x` of `G x`.
   convert hxg.clm_comp G using 1
-  · rfl
+  · funext t
+    simp only [G, ContinuousLinearMap.comp_apply]
   · funext t
     have hval : M t (x t) + F t = G.inverse (f t - A t (x t)) := by
       simp [M, F, Ginv, sub_eq_neg_add]
