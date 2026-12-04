@@ -92,13 +92,14 @@ theorem ker_toSubmodule_obj (f : X ⟶ Y) (U : (Opens Y)ᵒᵖ) :
 /-- The kernel of an isomorphism, in particular of an identity, is zero. -/
 @[simp]
 theorem ker_eq_bot_of_isIso (f : X ⟶ Y) [IsIso f] : ker f = ⊥ := by
-  -- the sheaf map of an isomorphism of presheafed spaces is an isomorphism
   let F := forgetToLocallyRingedSpace ⋙ LocallyRingedSpace.forgetToSheafedSpace ⋙
     SheafedSpace.forgetToPresheafedSpace
-  have : IsIso (F.map f).c := PresheafedSpace.c_isIso_of_iso _
-  exact Sheaf.idealKernel_eq_bot_of_injective (J := Opens.grothendieckTopology Y) _ fun U ↦
-    have : IsIso ((F.map f).c.app U) := NatIso.isIso_app_of_isIso (F.map f).c U
-    (ConcreteCategory.bijective_of_isIso ((F.map f).c.app U)).injective
+  let φ : Y.sheaf ⟶ (TopCat.Sheaf.pushforward CommRingCat f.hom.base).obj X.sheaf := ⟨f.hom.c⟩
+  -- the sheaf map of an isomorphism of presheafed spaces is an isomorphism, and the underlying
+  -- presheaf map of `φ` is that sheaf map `(F.map f).c`
+  have : IsIso ((sheafToPresheaf _ _).map φ) := PresheafedSpace.c_isIso_of_iso (F.map f)
+  have : IsIso φ := isIso_of_fully_faithful (sheafToPresheaf _ _) φ
+  exact Sheaf.idealKernel_eq_bot_of_isIso (J := Opens.grothendieckTopology Y) φ
 
 /-- Every section is killed by a morphism out of the empty formal scheme. -/
 @[simp]
