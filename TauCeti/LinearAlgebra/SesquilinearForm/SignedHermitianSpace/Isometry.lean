@@ -39,6 +39,8 @@ with itself (`TauCeti.SignedHermitianSpace.IsometryEquiv.ofMemIsometryGroup`).
   equivalent.
 * `TauCeti.SignedHermitianSpace.form_coprod_apply`: isometric maps with orthogonal images give
   an isometric map from the orthogonal sum.
+* `TauCeti.SignedHermitianSpace.IsometryEquiv.map_orthogonalBilin`: isometric equivalences carry
+  orthogonal complements to orthogonal complements.
 * `TauCeti.signedHermitianHomAdjoint_isometryEquiv`: over a field, the adjoint of an isometric
   equivalence is its inverse.
 * `TauCeti.SignedHermitianSpace.mem_isometryGroup_iff_signedHermitianAdjoint_eq_symm`: an
@@ -325,6 +327,21 @@ theorem form_coprod_apply {H : SignedHermitianSpace K V σ ε} {H₁ : SignedHer
     (hf₂ : ∀ x y, H.form (f₂ x) (f₂ y) = H₂.form x y) (h₁₂ : ∀ x y, H.form (f₁ x) (f₂ y) = 0)
     (x y : V₁ × V₂) : H.form (f₁.coprod f₂ x) (f₁.coprod f₂ y) = (H₁.prod H₂).form x y := by
   simp [hf₁, hf₂, h₁₂, H.isRefl _ _ (h₁₂ y.1 x.2)]
+
+/-- An isometric equivalence carries the orthogonal `Sᗮ` of a submodule to the orthogonal of the
+image of `S`. -/
+theorem IsometryEquiv.map_orthogonalBilin {H₁ : SignedHermitianSpace K V₁ σ ε}
+    {H₂ : SignedHermitianSpace K V₂ σ ε} (f : IsometryEquiv H₁ H₂) (S : Submodule K V₁) :
+    (S.orthogonalBilin H₁.form).map f.toLinearEquiv.toLinearMap =
+      (S.map f.toLinearEquiv.toLinearMap).orthogonalBilin H₂.form := by
+  refine le_antisymm ?_ fun v hv ↦ ?_
+  · rintro _ ⟨u, hu, rfl⟩
+    refine Submodule.mem_orthogonalBilin.2 ?_
+    rintro _ ⟨s, hs, rfl⟩
+    exact (f.map_app s u).trans (Submodule.mem_orthogonalBilin.1 hu s hs)
+  · refine ⟨f.symm v, Submodule.mem_orthogonalBilin.2 fun s hs ↦ ?_, f.apply_symm_apply v⟩
+    have := Submodule.mem_orthogonalBilin.1 hv (f s) ⟨s, hs, rfl⟩
+    rwa [← f.apply_symm_apply v, f.map_app] at this
 
 /-! ### Nondegenerate subspaces -/
 

@@ -133,16 +133,8 @@ theorem relevantComplementMap_single (r : ℕ) :
       (fun k ↦ ((0, Pi.single k 1), 0)) (0, fun _ ↦ 1) = LinearMap.id :=
   LinearMap.ext fun p ↦ by
     rw [relevantComplementMap_apply, LinearMap.id_apply]
-    ext k
-    · simp only [Prod.fst_add, Prod.fst_sum, Prod.smul_fst, smul_zero, add_zero]
-      simp [Finset.sum_apply, Pi.single_apply]
-    · simp only [Prod.fst_add, Prod.snd_add, Prod.fst_sum, Prod.snd_sum, Prod.smul_fst,
-        Prod.smul_snd, smul_zero, Finset.sum_const_zero, zero_add, add_zero]
-      simp [Finset.sum_apply, Pi.single_apply]
-    · simp only [Prod.snd_add, Prod.snd_sum, Prod.smul_snd, smul_zero, Finset.sum_const_zero,
-        zero_add]
-      rw [Subsingleton.elim k 0]
-      simp
+    ext k <;>
+      simp [Prod.fst_sum, Prod.snd_sum, Finset.sum_apply, Pi.single_apply, Fin.fin_one_eq_zero]
 
 variable (HW HV) in
 /-- A **frame** of a relevant pair `i : W → V` of codimension `2 r + 1`: a hyperbolic frame
@@ -175,6 +167,35 @@ structure RelevantFrame (i : W →ₗ[K] V) (r : ℕ) where
   form_apply_e : ∀ w, HV.form (i w) e = 0
   /-- The smaller space, the hyperbolic frame and `e` span `V`. -/
   sup_eq_top : LinearMap.range i ⊔ LinearMap.range (relevantComplementMap K x y e) = ⊤
+
+/-! ### Embeddings intertwined by isometries -/
+
+section Intertwine
+
+variable {HW' : SignedHermitianSpace K W' σ 1} {HV' : SignedHermitianSpace K V' σ 1}
+  {i : W →ₗ[K] V} {i' : W' →ₗ[K] V'} (φ : IsometryEquiv HW HW') (ψ : IsometryEquiv HV HV')
+  (hi : ∀ w, ψ (i w) = i' (φ w))
+include hi
+
+/-- If isometries `φ`, `ψ` intertwine `i` and `i'`, then `i' w` pairs with `ψ v` as
+`i (φ⁻¹ w)` pairs with `v`. -/
+private theorem form_apply_apply_of_intertwine (w : W') (v : V) :
+    HV'.form (i' w) (ψ v) = HV.form (i (φ.symm w)) v := by
+  rw [← ψ.map_app, hi, φ.apply_symm_apply]
+
+/-- If isometries intertwine `i` and `i'` and `i` is isometric, then so is `i'`. -/
+private theorem map_app_of_intertwine (hmap : ∀ w w', HV.form (i w) (i w') = HW.form w w')
+    (w w' : W') : HV'.form (i' w) (i' w') = HW'.form w w' := by
+  rw [← φ.symm.map_app, ← hmap, ← form_apply_apply_of_intertwine φ ψ hi, hi, φ.apply_symm_apply]
+
+/-- If isometries `φ`, `ψ` intertwine `i` and `i'`, then `ψ` carries `i W` onto `i' W'`. -/
+private theorem range_eq_map_of_intertwine :
+    LinearMap.range i' = (LinearMap.range i).map ψ.toLinearEquiv.toLinearMap := by
+  rw [← LinearMap.range_comp, ← LinearMap.range_comp_of_range_eq_top i'
+    (LinearEquiv.range φ.toLinearEquiv)]
+  exact congrArg LinearMap.range (LinearMap.ext fun w ↦ (hi w).symm)
+
+end Intertwine
 
 namespace RelevantFrame
 
@@ -220,32 +241,22 @@ def map (φ : IsometryEquiv HW HW') (ψ : IsometryEquiv HV HV') (hi : ∀ w, ψ 
   x := ψ ∘ f.x
   y := ψ ∘ f.y
   e := ψ f.e
-  map_app w w' := by
-    rw [← φ.apply_symm_apply w, ← φ.apply_symm_apply w', ← hi, ← hi, ψ.map_app, φ.map_app,
-      f.map_app]
+  map_app := map_app_of_intertwine φ ψ hi f.map_app
   isHyperbolicFrame := f.isHyperbolicFrame.map (f := ψ.toLinearEquiv.toLinearMap) ψ.map_app
   isUnit_form_self := by simpa [ψ.map_app] using f.isUnit_form_self
   form_x_e j := by simpa [ψ.map_app] using f.form_x_e j
   form_y_e j := by simpa [ψ.map_app] using f.form_y_e j
-  form_apply_x w j := by
-    rw [← φ.apply_symm_apply w, ← hi, Function.comp_apply, ψ.map_app]
-    exact f.form_apply_x _ j
-  form_apply_y w j := by
-    rw [← φ.apply_symm_apply w, ← hi, Function.comp_apply, ψ.map_app]
-    exact f.form_apply_y _ j
-  form_apply_e w := by
-    rw [← φ.apply_symm_apply w, ← hi, ψ.map_app]
-    exact f.form_apply_e _
+  form_apply_x w j :=
+    (form_apply_apply_of_intertwine φ ψ hi w (f.x j)).trans (f.form_apply_x _ j)
+  form_apply_y w j :=
+    (form_apply_apply_of_intertwine φ ψ hi w (f.y j)).trans (f.form_apply_y _ j)
+  form_apply_e w := (form_apply_apply_of_intertwine φ ψ hi w f.e).trans (f.form_apply_e _)
   sup_eq_top := by
-    have hrange : LinearMap.range i' = (LinearMap.range i).map ψ.toLinearEquiv.toLinearMap := by
-      rw [← LinearMap.range_comp, ← LinearMap.range_comp_of_range_eq_top i'
-        (LinearEquiv.range φ.toLinearEquiv)]
-      exact congrArg LinearMap.range (LinearMap.ext fun w ↦ (hi w).symm)
     have hj : relevantComplementMap K (ψ ∘ f.x) (ψ ∘ f.y) (ψ f.e) =
         ψ.toLinearEquiv.toLinearMap ∘ₗ relevantComplementMap K f.x f.y f.e :=
       relevantComplementMap_comp K ψ.toLinearEquiv.toLinearMap f.x f.y f.e
-    rw [hrange, hj, LinearMap.range_comp, ← Submodule.map_sup, f.sup_eq_top, Submodule.map_top,
-      LinearEquiv.range]
+    rw [range_eq_map_of_intertwine φ ψ hi, hj, LinearMap.range_comp, ← Submodule.map_sup,
+      f.sup_eq_top, Submodule.map_top, LinearEquiv.range]
 
 /-- The transported frame has hyperbolic vectors `ψ ∘ x`. -/
 @[simp]
@@ -358,20 +369,9 @@ theorem IsRelevantPair.map {HW' : SignedHermitianSpace K W' σ 1}
     (h : IsRelevantPair HW HV i r) (φ : IsometryEquiv HW HW') (ψ : IsometryEquiv HV HV')
     (hi : ∀ w, ψ (i w) = i' (φ w)) : IsRelevantPair HW' HV' i' r := by
   obtain ⟨hmap, a, ha, hu, j, hj, hjC⟩ := h
-  refine ⟨fun w w' ↦ ?_, a, ha, hu, ψ.toLinearEquiv.toLinearMap ∘ₗ j,
+  refine ⟨map_app_of_intertwine φ ψ hi hmap, a, ha, hu, ψ.toLinearEquiv.toLinearMap ∘ₗ j,
     fun p q ↦ by simpa [ψ.map_app] using hj p q, ?_⟩
-  · rw [← φ.apply_symm_apply w, ← φ.apply_symm_apply w', ← hi, ← hi, ψ.map_app, φ.map_app,
-      hmap]
-  · ext v
-    rw [LinearMap.range_comp, hjC, Submodule.mem_map, Submodule.mem_orthogonalBilin]
-    constructor
-    · rintro ⟨u, hu, rfl⟩ _ ⟨w, rfl⟩
-      have := (Submodule.mem_orthogonalBilin.1 hu) (i (φ.symm w)) ⟨_, rfl⟩
-      rwa [← ψ.map_app, hi, φ.apply_symm_apply] at this
-    · intro hv
-      refine ⟨ψ.symm v, Submodule.mem_orthogonalBilin.2 fun _ ⟨w, hw⟩ ↦ ?_, by simp⟩
-      have := hv (i' (φ w)) ⟨_, rfl⟩
-      rwa [← hi, ← ψ.apply_symm_apply v, ψ.map_app, hw] at this
+  rw [LinearMap.range_comp, hjC, ψ.map_orthogonalBilin, ← range_eq_map_of_intertwine φ ψ hi]
 
 namespace RelevantFrame
 
@@ -386,13 +386,7 @@ theorem form_relevantComplementMap (p q : ((Fin r → K) × (Fin r → K)) × (F
   have hye (j : Fin r) : HV.form f.e (f.y j) = 0 := HV.isRefl _ _ (f.form_y_e j)
   have hH := f.isHyperbolicFrame.form_hyperbolicFrameMap p.1 q.1
   simp only [hyperbolicFrameMap_apply, hyperbolic_form_apply, one_smul] at hH
-  simp only [relevantComplementMap_apply, relevantComplement_form_apply, map_add,
-    LinearMap.add_apply, map_smulₛₗ, LinearMap.smul_apply, map_sum, LinearMap.sum_apply,
-    smul_eq_mul, f.form_x_e, f.form_y_e, hxe, hye, mul_zero, Finset.sum_const_zero, add_zero,
-    zero_add, RingHom.id_apply]
-  rw [← hH]
-  simp only [map_add, LinearMap.add_apply, map_sum, LinearMap.sum_apply, map_smulₛₗ,
-    LinearMap.smul_apply, smul_eq_mul, RingHom.id_apply]
+  simp [map_sum, f.form_x_e, f.form_y_e, hxe, hye, ← hH]
   ring
 
 /-- The map of a frame is injective. -/
