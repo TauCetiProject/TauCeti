@@ -15,6 +15,7 @@ import Mathlib.Topology.Maps.Proper.CompactlyGenerated
 import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.RegularValue.Factorization
+import TauCeti.Geometry.Symplectic.Hamiltonian.Bracket
 
 /-!
 # First integrals and completely integrable systems
@@ -33,7 +34,12 @@ differentiable functions constant along every integral curve of `X_f` on an open
 (`TauCeti.SmoothTwoForm.isFirstIntegral_iff_forall_isMIntegralCurveOn_of_isInvertible`). This
 holds in particular for a nondegenerate form on a finite-dimensional manifold
 (`TauCeti.SmoothTwoForm.IsNondegenerate.isFirstIntegral_iff_forall_isMIntegralCurveOn`). Being a
-first integral is a symmetric relation, by antisymmetry of the Poisson bracket.
+first integral is a symmetric relation, by antisymmetry of the Poisson bracket. By **Poisson's
+theorem**, when `σ` is moreover closed the Poisson bracket of two `C²` first integrals of a `C²`
+Hamiltonian is again a first integral
+(`TauCeti.SmoothTwoForm.IsFirstIntegral.poissonBracket_of_isInvertible`,
+`TauCeti.SmoothTwoForm.IsNondegenerate.isFirstIntegral_poissonBracket`); this is the Jacobi
+identity of the Poisson bracket.
 
 A **completely integrable system** on a `2n`-dimensional manifold is a smooth map
 `F : M → (ι → ℝ)` with `n` components `F_i`, pairwise in involution, `{F_i, F_j} = 0`, whose
@@ -137,6 +143,30 @@ theorem IsFirstIntegral.neg (hg : σ.IsFirstIntegral f g) : σ.IsFirstIntegral f
 theorem IsFirstIntegral.const_smul (hg : σ.IsFirstIntegral f g) (c : ℝ) :
     σ.IsFirstIntegral f (c • g) := fun x ↦ by
   rw [poissonBracket_const_smul_left, hg x, smul_zero]
+
+/-- **Poisson's theorem.** On a Banach manifold, if `σ` is closed and every flat map of `σ` is
+invertible, the Poisson bracket `{g, k}` of two first integrals `g` and `k` of `f` is a first
+integral of `f`, for `C²` functions `f`, `g` and `k`. -/
+theorem IsFirstIntegral.poissonBracket_of_isInvertible [CompleteSpace E]
+    (hg : σ.IsFirstIntegral f g) (hk : σ.IsFirstIntegral f k)
+    (hflat : ∀ x, (σ.flat x).IsInvertible) (hσ : σ.IsClosed) (hf' : ContMDiff I 𝓘(ℝ) 2 f)
+    (hg' : ContMDiff I 𝓘(ℝ) 2 g) (hk' : ContMDiff I 𝓘(ℝ) 2 k) :
+    σ.IsFirstIntegral f (σ.poissonBracket g k) := fun x ↦ by
+  -- `{{g, k}, f} = {g, {k, f}} + {{g, f}, k}`, and `{k, f}` and `{g, f}` vanish identically.
+  have h := poissonBracket_poissonBracket_of_isInvertible hflat hσ hg' hk' hf' x
+  rw [show σ.poissonBracket k f = fun _ ↦ 0 from funext hk,
+    show σ.poissonBracket g f = fun _ ↦ 0 from funext hg, poissonBracket_const_right,
+    poissonBracket_const_left] at h
+  linarith
+
+/-- **Poisson's theorem.** For a nondegenerate closed form on a finite-dimensional manifold, the
+Poisson bracket `{g, k}` of two first integrals `g` and `k` of `f` is a first integral of `f`, for
+`C²` functions `f`, `g` and `k`. -/
+theorem IsNondegenerate.isFirstIntegral_poissonBracket [FiniteDimensional ℝ E]
+    (hσ : σ.IsNondegenerate) (hσc : σ.IsClosed) (hg : σ.IsFirstIntegral f g)
+    (hk : σ.IsFirstIntegral f k) (hf' : ContMDiff I 𝓘(ℝ) 2 f) (hg' : ContMDiff I 𝓘(ℝ) 2 g)
+    (hk' : ContMDiff I 𝓘(ℝ) 2 k) : σ.IsFirstIntegral f (σ.poissonBracket g k) :=
+  hg.poissonBracket_of_isInvertible hk hσ.isInvertible_flat hσc hf' hg' hk'
 
 /-- A first integral of `f` is a function stationary along the Hamiltonian vector field of `f`. -/
 theorem isFirstIntegral_iff_mvfderiv :

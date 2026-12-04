@@ -76,6 +76,14 @@ cylinder laws of `TauCeti.Geometry.Symplectic.Floer.Cap.Cylinder`, and the topol
 depend on the caps (`TauCeti.Floer.CappedOrbit.action_sub_add_area_cylinderClass_eq`,
 `TauCeti.Floer.CappedOrbit.grading_sub_add_two_mul_chern_cylinderClass_eq`).
 
+**Cylinders glued into each other.** Two cylinders `F` from `x₁` to `x'` and `G` from `x'` to
+`x₀`, such as the two Floer cylinders into which a cylinder breaks at the orbit `x'`, glue into the
+cylinder `F.trans G`. Lifting caps along it is lifting them along `F` and then along `G`
+(`TauCeti.Floer.OrbitCapClass.transportAlong_trans`, from
+`TauCeti.Floer.SphericalCapClass.transportAlong_trans`), so its class is the class of `F` plus the
+class of `G`, whatever cap class is chosen at `x'`
+(`TauCeti.Floer.OrbitCapClass.cylinderClass_transportAlong_trans`).
+
 **Cylinders glued into an input.** A cylinder `F` from an orbit `x₁'` to the first input `x₁` of a
 seamed pair of pants `P`, such as a Floer cylinder breaking off at that input, glues to `P` into a
 seamed pair of pants with inputs `x₁'` and `x₂`: its first seam is the seam of `F` followed by
@@ -94,12 +102,14 @@ pants `P` to an orbit `x₀'`, such as a Floer cylinder breaking off at the outp
 a seamed pair of pants with output `x₀'`: its seams are `p₁` and `p₂` followed by the seam
 `F.basepointPath` of `F`. Its homotopy of loops at `x₀' 0`,
 `ContinuousMap.HomotopyWith.pantsTransHom F p₁ p₂ P`, is the reverse of `F.conjLoopHom`, then `P`
-conjugated along the seam of `F`, then the comparison `Path.conjLoopTransHom` of the conjugate
-of a concatenation of loops with the concatenation of the conjugates, then on each input the reverse
-of the reparametrization `Path.conjLoopTransPath` between conjugation along a concatenated path and
-successive conjugation. Gluing along `P` and then lifting the cap class along `F` is gluing along
-this composite, for loops in any space
-(`TauCeti.Floer.SphericalCapClass.transportAlong_pantsGlue_transport`) and for orbits
+moved along the seam of `F` (`Path.pantsConjHom`): `P` conjugated along the seam, then the
+comparison `Path.conjLoopTransHom` of the conjugate of a concatenation of loops with the
+concatenation of the conjugates, then on each input the reverse of the reparametrization
+`Path.conjLoopTransPath` between conjugation along a concatenated path and successive conjugation.
+Gluing along `P` and then lifting the cap class along `F` is gluing along this composite, for loops
+in any space (`TauCeti.Floer.SphericalCapClass.transportAlong_pantsGlue_transport`, from the same
+statement for transport along a path,
+`TauCeti.Floer.SphericalCapClass.transport_pantsGlue_transport`) and for orbits
 (`TauCeti.Floer.OrbitCapClass.transportAlong_pantsGlue`), and the class of the composite is the
 class of `P` plus the class of `F`, whatever cap class is chosen at the intermediate orbit `x₀`
 (`TauCeti.Floer.OrbitCapClass.productClass_transportAlong_pantsGlue`). With the input ends, this
@@ -110,6 +120,8 @@ off at.
 
 * `TauCeti.Floer.OrbitCapClass.pantsGlue`: gluing caps of the inputs along a seamed pair of pants.
 * `TauCeti.Floer.OrbitCapClass.transportAlong`: lifting caps along a cylinder between two orbits.
+* `Path.pantsConjHom p p₁ p₂ P`: a pair of pants `P` with seams `p₁` and `p₂`, moved along a path
+  `p` out of the base point of its output onto the concatenated seams.
 * `ContinuousMap.HomotopyWith.pantsTransHom F p₁ p₂ P`: a pair of pants `P` with seams `p₁` and
   `p₂`, moved along a free homotopy of loops `F` out of its output onto the concatenated seams.
 
@@ -121,6 +133,9 @@ off at.
 * `TauCeti.Floer.OrbitCapClass.productClass_pantsGlue`: the class of a pair of pants relative to
   orbit cap classes, in terms of the cap classes of the loops.
 * `TauCeti.Floer.OrbitCapClass.transportAlong_vadd`: lifting caps along a cylinder is equivariant.
+* `TauCeti.Floer.OrbitCapClass.transportAlong_trans`,
+  `TauCeti.Floer.OrbitCapClass.cylinderClass_transportAlong_trans`: lifting caps along two
+  cylinders glued at an orbit is lifting them along each in turn, and their classes add.
 * `TauCeti.Floer.SphericalCapClass.pantsGlue_transport_transportAlong_left`,
   `TauCeti.Floer.SphericalCapClass.pantsGlue_transport_transportAlong_right`: for loops in any
   space, a free homotopy of loops glued into an input of a pair of pants with seams gives a pair of
@@ -131,9 +146,10 @@ off at.
 * `TauCeti.Floer.OrbitCapClass.productClass_pantsGlue_transportAlong_left`,
   `TauCeti.Floer.OrbitCapClass.productClass_pantsGlue_transportAlong_right`: the classes of the
   pair of pants and of the cylinder add.
-* `TauCeti.Floer.SphericalCapClass.transportAlong_pantsGlue_transport`: for loops in any space, a
-  free homotopy of loops glued into the output of a pair of pants with seams gives a pair of pants
-  with the concatenated seams.
+* `TauCeti.Floer.SphericalCapClass.transport_pantsGlue_transport`,
+  `TauCeti.Floer.SphericalCapClass.transportAlong_pantsGlue_transport`: for loops in any space, a
+  path or a free homotopy of loops glued onto the output of a pair of pants with seams gives a pair
+  of pants with the concatenated seams.
 * `TauCeti.Floer.OrbitCapClass.transportAlong_pantsGlue`: a cylinder glued into the output of a
   seamed pair of pants gives a seamed pair of pants.
 * `TauCeti.Floer.OrbitCapClass.productClass_transportAlong_pantsGlue`: the classes of the pair of
@@ -164,7 +180,48 @@ open CategoryTheory ContinuousMap AlgebraicTopology HomotopyGroup
 -- not opened, and smoothness `∞` is written out.
 open scoped Manifold Topology Topology.Homotopy
 
-/-! ### Pairs of pants moved along a free homotopy of loops out of their output -/
+/-! ### Pairs of pants moved along a path or a free homotopy of loops out of their output -/
+
+namespace Path
+
+-- The loops are bound after the path `p`: a loop in `Ω X x` is a `Path x x`, so as an earlier
+-- implicit argument it would receive `p` in the dot notation `p.pantsConjHom`.
+variable {X : Type*} [TopologicalSpace X] {x y₁ y₂ z : X}
+
+/-- **A pair of pants moved along a path out of its base point.** For a homotopy `P` from `γ₀` to
+`p₁.conjLoop γ₁ ⬝ p₂.conjLoop γ₂` at `x` and a path `p` from `x` to `z`, the morphism, in the
+fundamental groupoid of `Ω X z`, from the conjugate `p.conjLoop γ₀` to the concatenation of the
+conjugates of `γ₁` and `γ₂` along the concatenated seams `p₁ ⬝ p` and `p₂ ⬝ p`. It is `P`
+conjugated along `p`, then the comparison `Path.conjLoopTransHom` of the conjugate of a
+concatenation with the concatenation of the conjugates, then on each input the reverse of the
+reparametrization `Path.conjLoopTransPath`. This is `P` re-based along `p`, the piece that enters
+the four-holed sphere when `P` is sewn into an input of another pair of pants whose seam there is
+`p` (see `TauCeti.Floer.OrbitCapClass.glue₃_eq_pantsGlue_pantsGlue_left`). -/
+def pantsConjHom (p : Path x z) {γ₀ : Ω X x} {γ₁ : Ω X y₁} {γ₂ : Ω X y₂} (p₁ : Path y₁ x)
+    (p₂ : Path y₂ x)
+    (P : (⟨γ₀⟩ : FundamentalGroupoid (Ω X x)) ⟶ ⟨(p₁.conjLoop γ₁).trans (p₂.conjLoop γ₂)⟩) :
+    (⟨p.conjLoop γ₀⟩ : FundamentalGroupoid (Ω X z)) ⟶
+      ⟨((p₁.trans p).conjLoop γ₁).trans ((p₂.trans p).conjLoop γ₂)⟩ :=
+  (FundamentalGroupoid.map p.conjLoop).map P ≫ p.conjLoopTransHom _ _ ≫
+    HSpace.pathHmul
+      (Groupoid.inv (FundamentalGroupoid.fromPath
+        (Path.Homotopic.Quotient.mk (Path.conjLoopTransPath p₁ p γ₁))))
+      (Groupoid.inv (FundamentalGroupoid.fromPath
+        (Path.Homotopic.Quotient.mk (Path.conjLoopTransPath p₂ p γ₂))))
+
+theorem pantsConjHom_def (p : Path x z) {γ₀ : Ω X x} {γ₁ : Ω X y₁} {γ₂ : Ω X y₂}
+    (p₁ : Path y₁ x) (p₂ : Path y₂ x)
+    (P : (⟨γ₀⟩ : FundamentalGroupoid (Ω X x)) ⟶ ⟨(p₁.conjLoop γ₁).trans (p₂.conjLoop γ₂)⟩) :
+    p.pantsConjHom p₁ p₂ P =
+      (FundamentalGroupoid.map p.conjLoop).map P ≫ p.conjLoopTransHom _ _ ≫
+        HSpace.pathHmul
+          (Groupoid.inv (FundamentalGroupoid.fromPath
+            (Path.Homotopic.Quotient.mk (Path.conjLoopTransPath p₁ p γ₁))))
+          (Groupoid.inv (FundamentalGroupoid.fromPath
+            (Path.Homotopic.Quotient.mk (Path.conjLoopTransPath p₂ p γ₂)))) :=
+  (rfl)
+
+end Path
 
 namespace ContinuousMap.HomotopyWith
 
@@ -176,32 +233,17 @@ variable {X : Type*} [TopologicalSpace X] {x y₁ y₂ z : X} {γ₀ : Ω X x} {
 `P` from `γ₀` to `p₁.conjLoop γ₁ ⬝ p₂.conjLoop γ₂` and a free homotopy of loops `F` from `γ₀` to
 `γ₀'`, the morphism, in the fundamental groupoid of `Ω X z`, from `γ₀'` to the concatenation of
 the conjugates of `γ₁` and `γ₂` along the concatenated seams `p₁ ⬝ F.basepointPath` and
-`p₂ ⬝ F.basepointPath`. It is the reverse of `F.conjLoopHom`, then `P` conjugated along
-`F.basepointPath`, then the comparison `Path.conjLoopTransHom` of the conjugate of a concatenation
-with the concatenation of the conjugates, then on each input the reverse of the reparametrization
-`Path.conjLoopTransPath`. -/
+`p₂ ⬝ F.basepointPath`. It is the reverse of `F.conjLoopHom`, then `P` moved along the seam
+`F.basepointPath` (`Path.pantsConjHom`). -/
 def pantsTransHom (p₁ : Path y₁ x) (p₂ : Path y₂ x)
     (P : (⟨γ₀⟩ : FundamentalGroupoid (Ω X x)) ⟶ ⟨(p₁.conjLoop γ₁).trans (p₂.conjLoop γ₂)⟩) :
     (⟨γ₀'⟩ : FundamentalGroupoid (Ω X z)) ⟶
       ⟨((p₁.trans F.basepointPath).conjLoop γ₁).trans ((p₂.trans F.basepointPath).conjLoop γ₂)⟩ :=
-  inv F.conjLoopHom ≫ (FundamentalGroupoid.map F.basepointPath.conjLoop).map P ≫
-    F.basepointPath.conjLoopTransHom _ _ ≫
-    HSpace.pathHmul
-      (Groupoid.inv (FundamentalGroupoid.fromPath
-        (Path.Homotopic.Quotient.mk (Path.conjLoopTransPath p₁ F.basepointPath γ₁))))
-      (Groupoid.inv (FundamentalGroupoid.fromPath
-        (Path.Homotopic.Quotient.mk (Path.conjLoopTransPath p₂ F.basepointPath γ₂))))
+  inv F.conjLoopHom ≫ F.basepointPath.pantsConjHom p₁ p₂ P
 
 theorem pantsTransHom_def (p₁ : Path y₁ x) (p₂ : Path y₂ x)
     (P : (⟨γ₀⟩ : FundamentalGroupoid (Ω X x)) ⟶ ⟨(p₁.conjLoop γ₁).trans (p₂.conjLoop γ₂)⟩) :
-    F.pantsTransHom p₁ p₂ P =
-      inv F.conjLoopHom ≫ (FundamentalGroupoid.map F.basepointPath.conjLoop).map P ≫
-        F.basepointPath.conjLoopTransHom _ _ ≫
-        HSpace.pathHmul
-          (Groupoid.inv (FundamentalGroupoid.fromPath
-            (Path.Homotopic.Quotient.mk (Path.conjLoopTransPath p₁ F.basepointPath γ₁))))
-          (Groupoid.inv (FundamentalGroupoid.fromPath
-            (Path.Homotopic.Quotient.mk (Path.conjLoopTransPath p₂ F.basepointPath γ₂)))) :=
+    F.pantsTransHom p₁ p₂ P = inv F.conjLoopHom ≫ F.basepointPath.pantsConjHom p₁ p₂ P :=
   (rfl)
 
 end ContinuousMap.HomotopyWith
@@ -260,6 +302,22 @@ variable {X : Type} [TopologicalSpace X] {x y₁ y₂ z : X}
     (TopCat.of X) →+ ℤ}
   {γ₀ : Ω X x} {γ₀' : Ω X z} {γ₁ : Ω X y₁} {γ₂ : Ω X y₂}
 
+/-- **A path glued onto the output of a pair of pants.** Gluing cap classes `q₁` and `q₂`,
+transported along seams `p₁` and `p₂`, along a pair of pants `P`, and transporting the result along
+a path `p` out of the base point of the output, is gluing them along a pair of pants with the
+concatenated seams `p₁ ⬝ p` and `p₂ ⬝ p`, whose homotopy of loops is `p.pantsConjHom p₁ p₂ P`. -/
+theorem transport_pantsGlue_transport (p : Path x z) (p₁ : Path y₁ x) (p₂ : Path y₂ x)
+    (P : (⟨γ₀⟩ : FundamentalGroupoid (Ω X x)) ⟶ ⟨(p₁.conjLoop γ₁).trans (p₂.conjLoop γ₂)⟩)
+    (q₁ : SphericalCapClass ω c γ₁) (q₂ : SphericalCapClass ω c γ₂) :
+    transport p (pantsGlue P (transport p₁ q₁) (transport p₂ q₂)) =
+      pantsGlue (p.pantsConjHom p₁ p₂ P) (transport (p₁.trans p) q₁)
+        (transport (p₂.trans p) q₂) := by
+  rw [transport_pantsGlue, transport_transport, transport_transport, pantsGlue_glue_glue,
+    Path.pantsConjHom_def]
+  -- the middle object of `HSpace.pathHmul` agrees with the concatenation `γ₁ ⬝ γ₂` only after
+  -- unfolding the H-space structure of the loop space, so the reassociation is written as a term
+  exact congrArg (fun Q => pantsGlue Q _ _) (Category.assoc _ _ _)
+
 /-- **A free homotopy of loops glued into the output of a pair of pants.** Gluing cap classes
 `q₁` and `q₂`, transported along seams `p₁` and `p₂`, along a pair of pants `P`, and lifting the
 result along a free homotopy of loops `F` out of the output, is gluing them along a pair of pants
@@ -273,12 +331,8 @@ theorem transportAlong_pantsGlue_transport (p₁ : Path y₁ x) (p₂ : Path y�
     transportAlong F (pantsGlue P (transport p₁ q₁) (transport p₂ q₂)) =
       pantsGlue (F.pantsTransHom p₁ p₂ P) (transport (p₁.trans F.basepointPath) q₁)
         (transport (p₂.trans F.basepointPath) q₂) := by
-  rw [transportAlong_pantsGlue, transport_transport, transport_transport, pantsGlue_glue_glue,
+  rw [transportAlong_def, transport_pantsGlue_transport, glue_pantsGlue,
     HomotopyWith.pantsTransHom_def]
-  -- the middle object of `HSpace.pathHmul` agrees with the concatenation `γ₁ ⬝ γ₂` only after
-  -- unfolding the H-space structure of the loop space, so the reassociation is written as a term
-  exact congrArg (fun Q => pantsGlue Q _ _)
-    ((Category.assoc _ _ _).trans (congrArg (inv F.conjLoopHom ≫ ·) (Category.assoc _ _ _)))
 
 end OutputHomotopy
 
@@ -414,6 +468,40 @@ theorem transportAlong_vadd (B : SphericalPeriodGroup ω c) (q : OrbitCapClass �
   toSphericalCapClass.injective (by simp)
 
 end Cylinder
+
+/-! ### Cylinders glued into each other -/
+
+section BrokenCylinder
+
+variable {X' : ℝ → (x : M) → TangentSpace I x} {x' : contractiblePeriodicSolutions X' 1}
+  (F : HomotopyWith (orbitLoop x₁).toContinuousMap (orbitLoop x').toContinuousMap
+    fun g => g 0 = g 1)
+  (G : HomotopyWith (orbitLoop x').toContinuousMap (orbitLoop x₀).toContinuousMap
+    fun g => g 0 = g 1)
+
+/-- **Lifting caps along two cylinders glued at an orbit** is lifting them along each in turn:
+for cylinders `F` from `x₁` to `x'` and `G` from `x'` to `x₀`, such as two Floer cylinders into
+which a cylinder breaks at `x'`, lifting a cap class of `x₁` along the glued cylinder `F.trans G`
+is lifting it along `F` and then along `G`. -/
+@[simp]
+theorem transportAlong_trans (q : OrbitCapClass ω c x₁) :
+    transportAlong (F.trans G) q = transportAlong G (transportAlong F q) :=
+  toSphericalCapClass.injective (by simp)
+
+variable [PathConnectedSpace M]
+
+/-- **Classes add when a cylinder breaks into two cylinders.** The class of the cylinder glued
+from `F` and `G` at the orbit `x'`, relative to caps `q₁` of `x₁` and `q₀` of `x₀`, is the class
+of `F` plus the class of `G`, for any cap class `q'` of the intermediate orbit `x'`. -/
+theorem cylinderClass_transportAlong_trans (q₁ : OrbitCapClass ω c x₁)
+    (q' : OrbitCapClass ω c x') (q₀ : OrbitCapClass ω c x₀) :
+    cylinderClass (transportAlong (F.trans G)) q₁ q₀ =
+      cylinderClass (transportAlong F) q₁ q' + cylinderClass (transportAlong G) q' q₀ := by
+  rw [funext (transportAlong_trans (ω := ω) (c := c) F G)]
+  exact (cylinderClass_comp (transportAlong F) (transportAlong G) (transportAlong_vadd G) q₁ q'
+    q₀).trans (add_comm _ _)
+
+end BrokenCylinder
 
 /-! ### Cylinders glued into an input -/
 

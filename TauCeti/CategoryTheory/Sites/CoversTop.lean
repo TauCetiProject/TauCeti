@@ -34,6 +34,8 @@ glue as sections of `sheafHom`.
   epimorphisms.
 * `CategoryTheory.GrothendieckTopology.CoversTop.isColimitOfOverPullback`: being a colimit cocone
   of sheaves is local over a covering family.
+* `CategoryTheory.GrothendieckTopology.CoversTop.of_isCocontinuous`: local nonemptiness of a
+  presheaf of types is preserved by precomposition with a cocontinuous functor.
 -/
 
 public section
@@ -144,5 +146,18 @@ noncomputable def isColimitOfOverPullback {I : Type*} {Y : I → C} {J : Grothen
     rw [hσ']
     exact (hc (Y i) i (𝟙 _)).uniq ((J.overPullback A (Y i)).mapCocone s) _ fun j ↦ by
       simp [← Functor.map_comp, hd j]
+
+/-- If the objects over which a presheaf of types `F` on `C` has a section cover the terminal
+object for `J`, then for a cocontinuous functor `u : D ⥤ C` the objects `Z` such that `F` has a
+section over `u Z` cover the terminal object for `K`. This restricts locally nonempty sheaves,
+such as torsors, along `u`. -/
+theorem of_isCocontinuous {D : Type*} [Category* D] {J : GrothendieckTopology C}
+    {K : GrothendieckTopology D} (u : D ⥤ C) [u.IsCocontinuous K J] (F : Cᵒᵖ ⥤ Type*)
+    (h : J.CoversTop fun X : {X : C // Nonempty (F.obj (Opposite.op X))} ↦ X.val) :
+    K.CoversTop fun Z : {Z : D // Nonempty (F.obj (Opposite.op (u.obj Z)))} ↦ Z.val := by
+  intro Z
+  refine K.superset_covering ?_ (u.cover_lift K J (h (u.obj Z)))
+  rintro Z' - ⟨⟨_, ⟨x⟩⟩, ⟨b⟩⟩
+  exact ⟨⟨Z', ⟨F.map b.op x⟩⟩, ⟨𝟙 Z'⟩⟩
 
 end CategoryTheory.GrothendieckTopology.CoversTop

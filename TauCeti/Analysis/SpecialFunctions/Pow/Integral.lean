@@ -80,6 +80,8 @@ leaving the Sobolev space.
 * `TauCeti.lintegral_ofReal_rpow_Ioi`: `∫⁻ t in (0, ∞), t ^ s = ∞`, for every `s`.
 * `TauCeti.lintegral_ofReal_rpow_Ioi_of_lt`: `∫⁻ t in (c, ∞), t ^ s = -c ^ (s + 1) / (s + 1)` for
   `s < -1` and `0 < c`.
+* `TauCeti.eLpNorm_indicator_rpow`: the `L^r` norm of `t ^ a` on `(0, ∞)` restricted to a measurable
+  set `S` is `(∫_{S ∩ (0, ∞)} t ^ (a r)) ^ (1 / r)`.
 * `TauCeti.lintegral_indicator_ofReal_rpow_Ioi`: the same integral truncated at the height where
   `c * t` reaches `a : ℝ≥0∞`, evaluated to `c ^ (-(s + 1)) / (s + 1) * a ^ (s + 1)`.
 * `TauCeti.lintegral_indicator_le_ofReal_rpow_Ioi`: the integral over the complementary region,
@@ -175,6 +177,27 @@ theorem lintegral_ofReal_rpow_Ioi_of_lt (hs : s < -1) {c : ℝ} (hc : 0 < c) :
     exact Real.rpow_nonneg (hc.trans ht).le s
   rw [← ofReal_integral_eq_lintegral_ofReal (integrableOn_Ioi_rpow_of_lt hs hc) hnn,
     integral_Ioi_rpow_of_lt hs hc]
+
+/-- The `L^r` norm, for `0 < r`, of the power `t ^ a` on `(0, ∞)` restricted to a measurable set
+`S` is `(∫_{S ∩ (0, ∞)} t ^ (a r) dt) ^ (1 / r)`. -/
+theorem eLpNorm_indicator_rpow {r : ℝ} (hr : 0 < r) {S : Set ℝ} (hS : MeasurableSet S) (a : ℝ) :
+    eLpNorm (S.indicator ((Ioi 0).indicator fun t ↦ ENNReal.ofReal (t ^ a))) (ENNReal.ofReal r) =
+      (∫⁻ t in S ∩ Ioi 0, ENNReal.ofReal (t ^ (a * r))) ^ r⁻¹ := by
+  have hmeas : Measurable (S.indicator ((Ioi 0).indicator fun t ↦ ENNReal.ofReal (t ^ a))) :=
+    ((by fun_prop : Measurable fun t : ℝ ↦ ENNReal.ofReal (t ^ a)).indicator
+      measurableSet_Ioi).indicator hS
+  have hpt : ∀ t, (S.indicator ((Ioi 0).indicator fun t ↦ ENNReal.ofReal (t ^ a)) t) ^ r =
+      (S ∩ Ioi 0).indicator (fun t ↦ ENNReal.ofReal (t ^ (a * r))) t := fun t ↦ by
+    rw [indicator_indicator]
+    by_cases ht : t ∈ S ∩ Ioi 0
+    · have ht0 : 0 ≤ t := (mem_Ioi.1 ht.2).le
+      rw [indicator_of_mem ht, indicator_of_mem ht,
+        ENNReal.ofReal_rpow_of_nonneg (Real.rpow_nonneg ht0 a) hr.le, ← Real.rpow_mul ht0]
+    · rw [indicator_of_notMem ht, indicator_of_notMem ht, ENNReal.zero_rpow_of_pos hr]
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (by simpa using hr) ENNReal.ofReal_ne_top
+      hmeas.aestronglyMeasurable, ENNReal.toReal_ofReal hr.le, one_div]
+  simp only [eNorm_eq_self, hpt]
+  rw [lintegral_indicator (hS.inter measurableSet_Ioi)]
 
 /-- **A finite threshold on `c * t` cuts `(0, ∞)` down to a bounded interval.** For `0 < c` and
 `a ≠ ∞`, the indicator of `{t | ENNReal.ofReal (c * t) < a}` agrees at every positive `t` with the
