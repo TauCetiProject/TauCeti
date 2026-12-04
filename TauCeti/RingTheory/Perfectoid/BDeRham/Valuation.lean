@@ -17,6 +17,15 @@ public import Mathlib.Algebra.Field.Equiv
 /-!
 # The native de Rham valuation ring
 
+For any `p`-adically complete commutative ring `R` in which `p` is not a unit, this file provides
+the canonical ring homomorphism `toBDeRhamPlus : W(R♭) →+* BDeRhamPlus R p` and the
+`isLocalization_bDeRham` instance identifying `BDeRham R p` as the localization of `BDeRhamPlus R p`
+at the submonoid of kernel generators. It proves that `toBDeRhamPlus` intertwines
+`fontaineThetaBDeRhamPlus` with `fontaineTheta` (`fontaineThetaBDeRhamPlus_toBDeRhamPlus`), and
+that a generator of `ker (fontaineTheta R p)` maps to a generator of
+`ker (fontaineThetaBDeRhamPlus R p)` (`ker_fontaineThetaBDeRhamPlus_eq_span`) that becomes a unit
+in `BDeRham R p` (`isUnit_algebraMap_toBDeRhamPlus`).
+
 For a `p`-adically complete valuation ring of an algebraically closed characteristic-zero field,
 Mathlib's `BDeRhamPlus` is a discrete valuation domain and `BDeRham` is a field. In particular,
 this applies to the valuation ring of any complete algebraically closed field over `ℚ_p`.
