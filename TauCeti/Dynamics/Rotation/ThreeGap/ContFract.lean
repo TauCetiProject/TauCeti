@@ -96,25 +96,8 @@ theorem card_orbitFract_of_le_convDen {j : ℕ} (hN : N ≤ α.convDen j) :
 /-! ### The lattice argument
 
 Let `c = aₖ₊₂` be the next partial denominator. Writing `(n, p) = a (qₖ, pₖ) + b (qₖ₊₁, pₖ₊₁)`,
-the signed error `(-1) ^ (k + 1) (n α - p)` is `-a |eₖ| + b |eₖ₊₁|`. -/
-
-/-- The data of the lattice argument: the next partial denominator `c`, with
-`qₖ₊₂ = c qₖ₊₁ + qₖ` and `|eₖ| = c |eₖ₊₁| + |eₖ₊₂|`, and the coordinates `(a, b)` of `(n, p)` in
-the basis `(qₖ, pₖ)`, `(qₖ₊₁, pₖ₊₁)`. -/
-private theorem exists_coords (h : ¬(of α).TerminatedAt (k + 1)) (n : ℕ) (p : ℤ) :
-    ∃ c : ℕ, α.convDen (k + 2) = c * α.convDen (k + 1) + α.convDen k ∧
-      |α.convErr k| = c * |α.convErr (k + 1)| + |α.convErr (k + 2)| ∧
-      ∃ a b : ℤ, (n : ℤ) = a * α.convDen k + b * α.convDen (k + 1) ∧
-        (-1) ^ (k + 1) * (n * α - p) = -a * |α.convErr k| + b * |α.convErr (k + 1)| := by
-  obtain ⟨c, hc⟩ := exists_nat_partDens_get?_eq h
-  obtain ⟨a, b, hn, hp⟩ := Real.exists_eq_mul_convDen_add_mul_convDen
-    (mt (terminated_stable k.le_succ) h) n p
-  refine ⟨c, Real.convDen_add_two hc, Real.abs_convErr_eq_mul_abs_convErr_succ_add hc, a, b, hn,
-    ?_⟩
-  have := Real.mul_sub_eq_mul_convErr_add_mul_convErr hn hp
-  push_cast at this
-  rw [Real.abs_convErr, Real.abs_convErr, this]
-  ring
+the signed error `(-1) ^ (k + 1) (n α - p)` is `-a |eₖ| + b |eₖ₊₁|`
+(`Real.exists_convDen_add_two_eq_and_neg_one_pow_mul_sub_eq`). -/
 
 /-- The integer `m = (N - 1 - qₖ) / qₖ₊₁` is the largest with `qₖ + m qₖ₊₁ < N`. -/
 private theorem convDen_add_mul_lt (hk : α.convDen (k + 1) < N) :
@@ -139,7 +122,9 @@ private theorem abs_convErr_sub_mul_le (hk : α.convDen (k + 1) < N)
   have h := Real.not_terminatedAt_of_convDen_lt (hk.trans_le hN)
   obtain ⟨hm1, hm2⟩ := convDen_add_mul_lt hk
   set m := (N - 1 - α.convDen k) / α.convDen (k + 1)
-  obtain ⟨c, hq, hE, a, b, hn', hs'⟩ := exists_coords h n p
+  obtain ⟨c, hq, hE, a, b, hn', hs'⟩ :=
+    Real.exists_convDen_add_two_eq_and_neg_one_pow_mul_sub_eq h n p
+  rw [Int.cast_natCast] at hs'
   have hF := Real.abs_convErr_pos h
   have hE0 := abs_nonneg (α.convErr k)
   have hG := abs_nonneg (α.convErr (k + 2))
@@ -190,7 +175,7 @@ private theorem lengths_mem_Ioo (hk : α.convDen (k + 1) < N) (hN : N ≤ α.con
   have h0 : ¬(of α).TerminatedAt k := mt (terminated_stable k.le_succ) h
   obtain ⟨hm1, -⟩ := convDen_add_mul_lt hk
   set m := (N - 1 - α.convDen k) / α.convDen (k + 1)
-  obtain ⟨c, hq, hE, -⟩ := exists_coords h 0 0
+  obtain ⟨c, hq, hE, -⟩ := Real.exists_convDen_add_two_eq_and_neg_one_pow_mul_sub_eq h 0 0
   have hF := Real.abs_convErr_pos h
   have hFE := Real.abs_convErr_succ_lt h0
   have hE1 : |α.convErr k| < 1 := by
@@ -374,7 +359,8 @@ theorem gaps_convDen_add_two (h : α.convDen (k + 1) < α.convDen (k + 2)) :
     gaps α (α.convDen (k + 2)) =
       Multiset.replicate (α.convDen (k + 2) - α.convDen (k + 1)) |α.convErr (k + 1)| +
         Multiset.replicate (α.convDen (k + 1)) (|α.convErr (k + 1)| + |α.convErr (k + 2)|) := by
-  obtain ⟨c, hq, hE, -⟩ := exists_coords (Real.not_terminatedAt_of_convDen_lt h) 0 0
+  obtain ⟨c, hq, hE, -⟩ := Real.exists_convDen_add_two_eq_and_neg_one_pow_mul_sub_eq
+    (Real.not_terminatedAt_of_convDen_lt h) 0 0
   obtain ⟨hm1, hm2⟩ := convDen_add_mul_lt h
   have h2 : 2 ≤ #(orbitFract α (α.convDen (k + 2))) := by
     rw [card_orbitFract_of_le_convDen le_rfl]

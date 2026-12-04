@@ -33,6 +33,8 @@ convergent is a best approximation of the second kind.
 * `Real.abs_den_convergent_mul_sub_num_convergent_le`: the best approximation property.
 * `Real.abs_den_convergent_mul_sub_num_convergent_le_norm`: the same, with the distance of
   `q ξ` to the nearest integer measured in `UnitAddCircle`.
+* `Real.exists_convDen_add_two_eq_and_neg_one_pow_mul_sub_eq`: the data of this expansion before
+  termination, with the signed error `(-1) ^ (n + 1) (q ξ - p) = -a |εₙ| + b |εₙ₊₁|`.
 * `Real.abs_convErr_succ_le_neg_one_pow_mul_sub`: a one-sided version, for `0 < q < qₙ₊₂` and
   a signed error of the sign of `qₙ₊₁ ξ - pₙ₊₁`, by the same expansion.
 
@@ -122,6 +124,23 @@ theorem abs_den_convergent_mul_sub_num_convergent_le_norm (ξ : ℝ) (n : ℕ) {
   exact_mod_cast abs_den_convergent_mul_sub_num_convergent_le ξ n (q := q) (mod_cast hq)
     (by simpa using hq') (round ((q : ℝ) * ξ))
 
+/-- The data of the expansion in two consecutive convergents, before termination: the next
+partial denominator `c`, with `qₙ₊₂ = c qₙ₊₁ + qₙ` and `|εₙ| = c |εₙ₊₁| + |εₙ₊₂|` for the errors
+`εₖ = qₖ ξ - pₖ`, and the coordinates `(a, b)` of `(q, p)` in the basis `(qₙ, pₙ)`,
+`(qₙ₊₁, pₙ₊₁)`, in which the signed error is `(-1) ^ (n + 1) (q ξ - p) = -a |εₙ| + b |εₙ₊₁|`. -/
+theorem exists_convDen_add_two_eq_and_neg_one_pow_mul_sub_eq {ξ : ℝ} {n : ℕ}
+    (h : ¬(of ξ).TerminatedAt (n + 1)) (q p : ℤ) :
+    ∃ c : ℕ, ξ.convDen (n + 2) = c * ξ.convDen (n + 1) + ξ.convDen n ∧
+      |ξ.convErr n| = c * |ξ.convErr (n + 1)| + |ξ.convErr (n + 2)| ∧
+      ∃ a b : ℤ, q = a * ξ.convDen n + b * ξ.convDen (n + 1) ∧
+        (-1) ^ (n + 1) * (q * ξ - p) = -a * |ξ.convErr n| + b * |ξ.convErr (n + 1)| := by
+  obtain ⟨c, hc⟩ := exists_nat_partDens_get?_eq h
+  obtain ⟨a, b, hq, hp⟩ :=
+    exists_eq_mul_convDen_add_mul_convDen (mt (terminated_stable n.le_succ) h) q p
+  refine ⟨c, convDen_add_two hc, abs_convErr_eq_mul_abs_convErr_succ_add hc, a, b, hq, ?_⟩
+  rw [mul_sub_eq_mul_convErr_add_mul_convErr hq hp, abs_convErr, abs_convErr]
+  ring
+
 /-- **One-sided best approximation.** For `0 < q < qₙ₊₂`, a signed error
 `(-1) ^ (n + 1) (q ξ - p)` of the sign of `qₙ₊₁ ξ - pₙ₊₁`, or zero, is at least
 `|qₙ₊₁ ξ - pₙ₊₁|`. -/
@@ -132,16 +151,9 @@ theorem abs_convErr_succ_le_neg_one_pow_mul_sub {ξ : ℝ} {n q : ℕ} (hq : 0 <
   · rwa [convErr_eq_zero_of_terminatedAt h, abs_zero]
   -- The coordinates of `(q, p)` in the basis `(qₙ, pₙ)`, `(qₙ₊₁, pₙ₊₁)`, and the next partial
   -- denominator `c`, with `qₙ₊₂ = c qₙ₊₁ + qₙ` and `|εₙ| = c |εₙ₊₁| + |εₙ₊₂|`.
-  obtain ⟨c, hc⟩ := exists_nat_partDens_get?_eq h
-  have hq2 := convDen_add_two hc
-  have hE := abs_convErr_eq_mul_abs_convErr_succ_add hc
-  obtain ⟨a, b, hqab, hpab⟩ :=
-    exists_eq_mul_convDen_add_mul_convDen (mt (terminated_stable n.le_succ) h) q p
-  have herr : (-1) ^ (n + 1) * (q * ξ - p) = -a * |ξ.convErr n| + b * |ξ.convErr (n + 1)| := by
-    have := mul_sub_eq_mul_convErr_add_mul_convErr hqab hpab
-    push_cast at this
-    rw [abs_convErr, abs_convErr, this]
-    ring
+  obtain ⟨c, hq2, hE, a, b, hqab, herr⟩ :=
+    exists_convDen_add_two_eq_and_neg_one_pow_mul_sub_eq h q p
+  rw [Int.cast_natCast] at herr
   have hF := abs_convErr_pos h
   have hE0 := abs_nonneg (ξ.convErr n)
   have hG := abs_nonneg (ξ.convErr (n + 2))
