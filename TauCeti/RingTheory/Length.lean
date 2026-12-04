@@ -12,6 +12,8 @@ public import Mathlib.RingTheory.LocalRing.Length
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import Mathlib.RingTheory.OrderOfVanishing.Basic
 public import TauCeti.LinearAlgebra.Pi.Detection
+-- For files importing this one: `Ideal.isArtinianRing_quotient_pow` makes `A ⧸ 𝔪 ^ n` Artinian.
+public import TauCeti.RingTheory.Artinian.Quotient
 -- Proof-only: `QuotSMulTop` supplies the transport used to prove `length_quotient_lsmul_congr`;
 -- no statement in this file mentions it.
 import Mathlib.Algebra.Module.LocalizedModule.Submodule
@@ -140,8 +142,7 @@ applies to the quotients appearing here without any further appeal to defeq.
 * `Ideal.isFiniteLength_quotient_pow_of_fg`: `A ⧸ 𝔪 ⁿ` has finite length for every `n` when `𝔪` is
   a finitely generated maximal ideal, with no noetherian hypothesis.
 * `TauCeti.isFiniteLength_quotient_maximalIdeal_pow`: `A ⧸ 𝔪 ⁿ` has finite length for every `n`
-  over a noetherian local ring, so it is an Artinian ring
-  (`TauCeti.isArtinianRing_quotient_maximalIdeal_pow`).
+  over a noetherian local ring.
 * `Submodule.length_mono`: length is monotone on submodules.
 * `Submodule.eq_of_le_of_length_eq`: a submodule contained in another of the same finite length
   is equal to it.
@@ -851,14 +852,6 @@ as the maximal ideal is finitely generated. -/
 theorem _root_.TauCeti.isFiniteLength_quotient_maximalIdeal_pow (n : ℕ) :
     IsFiniteLength A (A ⧸ maximalIdeal A ^ n) :=
   isFiniteLength_quotient_pow_of_fg _ (IsNoetherian.noetherian _) n
-
-/-- The quotient of a noetherian local ring by a power of its maximal ideal is an Artinian ring,
-being of finite length over the ring. -/
-instance _root_.TauCeti.isArtinianRing_quotient_maximalIdeal_pow (n : ℕ) :
-    IsArtinianRing (A ⧸ maximalIdeal A ^ n) :=
-  isArtinian_of_tower A
-    (isFiniteLength_iff_isNoetherian_isArtinian.mp
-      (TauCeti.isFiniteLength_quotient_maximalIdeal_pow n)).2
 
 end NoetherianLocalRing
 

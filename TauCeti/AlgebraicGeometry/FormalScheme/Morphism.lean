@@ -123,10 +123,9 @@ opens as soon as its kernel is open, since it is then locally constant
 morphism to `Spf A` (`homOfContinuousOnAffines`). -/
 theorem continuousOnAffines_of_isOpen_ker [SeparatelyContinuousAdd A]
     {φ : A →+* X.presheaf.obj (op ⊤)} (h : IsOpen (RingHom.ker φ : Set A)) :
-    ContinuousOnAffines X A φ := fun U hU ↦
-  @IsLocallyConstant.continuous _ _ _ (X.sectionsTopology U hU) _
-    ((φ.toAddMonoidHom.isLocallyConstant_of_isOpen_ker h).comp
-      (X.presheaf.map (homOfLE le_top).op).hom)
+    ContinuousOnAffines X A φ :=
+  (continuousOnAffines_iff_continuous X A φ).mpr <| @IsLocallyConstant.continuous _ _ _
+    (X.openSectionsTopology ⊤) _ (φ.toAddMonoidHom.isLocallyConstant_of_isOpen_ker h)
 
 variable [IsTopologicalRing A] [IsAdicRing A]
 

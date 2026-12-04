@@ -20,6 +20,8 @@ immersion `Spec (A ⧸ J) ⟶ Spec A`. If `W` is quasi-compact, then `f` lives o
 thickening of `Spf A`: for every ideal of definition `I` of `A`, it factors through
 `Spec (A ⧸ I ^ n) ⟶ Spf A` for some `n ≥ 1`. Indeed, on a quasi-compact scheme, continuity on affine
 opens means that the map on global functions has open kernel, which then contains a power of `I`.
+That criterion holds for any topological ring `A` with separately continuous addition, since the
+section topologies of a scheme are discrete.
 A morphism `g : W ⟶ Spec (A ⧸ J)` is proper exactly when the underlying morphism `W ⟶ Spec A` of its
 composite with `Spec (A ⧸ J) ⟶ Spf A` is, so the properness of a factorization of `f` through a
 thickening does not depend on the thickening.
@@ -60,8 +62,36 @@ open CategoryTheory Opposite TopologicalSpace AlgebraicGeometry
 
 namespace TauCeti.FormalScheme
 
-variable {A : Type u} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsAdicRing A]
-  {I J : Ideal A} {W : Scheme.{u}}
+variable {A : Type u} [CommRing A] [TopologicalSpace A] {W : Scheme.{u}}
+
+/-- On a quasi-compact scheme `W`, a ring map `A →+* Γ(W, ⊤)` is continuous on affine opens exactly
+when its kernel is open. Indeed, the section topologies of `W` are discrete, and the kernel is the
+intersection of the kernels of the restrictions to finitely many affine opens covering `W`. -/
+theorem continuousOnAffines_ofScheme_iff [SeparatelyContinuousAdd A] [CompactSpace W]
+    (φ : A →+* (ofScheme.obj W).presheaf.obj (op ⊤)) :
+    ContinuousOnAffines (ofScheme.obj W) A φ ↔ IsOpen (RingHom.ker φ : Set A) := by
+  refine ⟨fun h ↦ ?_, continuousOnAffines_of_isOpen_ker⟩
+  obtain ⟨s, hs, hcover⟩ := isCompact_iff_finite_and_eq_biUnion_affineOpens.mp
+    (show IsCompact ((⊤ : W.Opens) : Set W) from isCompact_univ)
+  have hker : (RingHom.ker φ : Set A) = ⋂ U ∈ s,
+      (fun a ↦ W.presheaf.map (homOfLE le_top : (U : W.Opens) ⟶ ⊤).op (φ a)) ⁻¹' {0} := by
+    ext a
+    simp only [SetLike.mem_coe, RingHom.mem_ker, Set.mem_iInter, Set.mem_preimage,
+      Set.mem_singleton_iff]
+    refine ⟨fun ha U _ ↦ by rw [ha]; exact map_zero _, fun ha ↦ ?_⟩
+    -- A function vanishing on each open of a cover of `W` is zero.
+    exact W.sheaf.eq_of_locally_eq' (fun V : s ↦ ((V : W.affineOpens) : W.Opens)) ⊤
+      (fun _ ↦ homOfLE le_top)
+      (hcover.le.trans (iSup₂_le fun U hU ↦ le_iSup (fun V : s ↦ ((V : W.affineOpens) : W.Opens))
+        ⟨U, hU⟩)) _ 0 fun V ↦ (ha V.val V.property).trans (map_zero _).symm
+  rw [hker]
+  -- On an affine open the section topology is discrete, so the preimage of `0` is open.
+  refine hs.isOpen_biInter fun U _ ↦ ?_
+  have hc := (continuousOnAffines_iff _ _ φ).mp h (U : W.Opens) (isAffineOpen_ofScheme U.property)
+  rw [sectionsTopology_ofScheme U.property] at hc
+  exact continuous_def.mp hc {0} (@isOpen_discrete _ ⊥ (discreteTopology_bot _) {0})
+
+variable [IsTopologicalRing A] [IsAdicRing A] {I J : Ideal A}
 
 /-- The thickening `Spec (A ⧸ J) ⟶ Spf A` of an ideal of definition `J`, as a morphism of formal
 schemes: the morphism `TauCeti.FormalScheme.Spf.fromSpecQuotient` of locally ringed spaces. -/
@@ -97,18 +127,16 @@ theorem sectionsHom_ofScheme_map_comp_apply {W' : Scheme.{u}} (g : W ⟶ W')
   sectionsHom_comp_apply (ofScheme.map g) f a
 
 /-- The morphism of schemes `W ⟶ Spec A` underlying a morphism `f : W ⟶ Spf A` from a scheme `W`:
-it induces `sectionsHom f` on global functions (`ΓSpecIso_inv_toSpec_appTop`). -/
+the morphism corresponding to `sectionsHom f` under the Γ–Spec adjunction, so that it induces
+`sectionsHom f` on global functions (`ΓSpecIso_inv_toSpec_appTop`). -/
 noncomputable def toSpec (f : ofScheme.obj W ⟶ ofSpf A) : W ⟶ Spec (.of A) :=
-  W.toSpecΓ ≫ Spec.map (CommRingCat.ofHom (sectionsHom f))
+  ΓSpec.adjunction.homEquiv W (op (.of A)) (CommRingCat.ofHom (sectionsHom f)).op
 
 /-- `toSpec f` induces `sectionsHom f` on global functions. -/
 @[reassoc (attr := simp)]
 theorem ΓSpecIso_inv_toSpec_appTop (f : ofScheme.obj W ⟶ ofSpf A) :
-    (Scheme.ΓSpecIso (.of A)).inv ≫ (toSpec f).appTop = CommRingCat.ofHom (sectionsHom f) := by
-  rw [toSpec, Scheme.Hom.comp_appTop, ← Scheme.ΓSpecIso_inv_naturality_assoc,
-    Scheme.toSpecΓ_appTop, Iso.inv_hom_id, Category.comp_id]
-  -- The sides differ only in writing `Γ(W, ⊤)` for the global functions of `ofScheme.obj W`.
-  rfl
+    (Scheme.ΓSpecIso (.of A)).inv ≫ (toSpec f).appTop = CommRingCat.ofHom (sectionsHom f) :=
+  ΓSpecIso_inv_ΓSpec_adjunction_homEquiv _
 
 /-- `toSpec f` pulls the function `a` on `Spec A` back to `sectionsHom f a`. -/
 @[simp]
@@ -127,11 +155,10 @@ the underlying morphism to `Spec A` with `g`. -/
 @[simp, reassoc]
 theorem toSpec_ofScheme_map_comp {W' : Scheme.{u}} (g : W ⟶ W') (f : ofScheme.obj W' ⟶ ofSpf A) :
     toSpec (ofScheme.map g ≫ f) = g ≫ toSpec f := by
-  refine ext_of_isAffine ((cancel_epi (Scheme.ΓSpecIso (.of A)).inv).mp ?_)
-  rw [ΓSpecIso_inv_toSpec_appTop, Scheme.Hom.comp_appTop, ΓSpecIso_inv_toSpec_appTop_assoc]
-  ext a
-  -- The right side is the composite of `sectionsHom f` and `g.appTop`, applied to `a`.
-  exact sectionsHom_ofScheme_map_comp_apply g f a
+  refine Eq.trans ?_ (ΓSpec.adjunction.homEquiv_naturality_left g _)
+  -- On global functions, precomposing with `g` composes `sectionsHom f` with `g.appTop`.
+  exact congrArg (ΓSpec.adjunction.homEquiv W (op (.of A))) (Quiver.Hom.unop_inj
+    (CommRingCat.hom_ext (RingHom.ext fun a ↦ sectionsHom_ofScheme_map_comp_apply g f a)))
 
 /-- The morphism of schemes underlying the thickening `Spec (A ⧸ J) ⟶ Spf A` is the closed
 immersion `Spec (A ⧸ J) ⟶ Spec A`. -/
@@ -172,23 +199,6 @@ theorem exists_ofScheme_map_comp_specQuotientι_eq_iff (hJ : IsAdic J)
       exact h
     exact ⟨(toSpec f).liftQuotient J hker, (ofScheme_map_comp_specQuotientι_eq_iff hJ _ f).mpr
       ((toSpec f).liftQuotient_comp J hker)⟩
-
-/-- On a quasi-compact scheme `W`, a ring map `A →+* Γ(W, ⊤)` is continuous on affine opens exactly
-when its kernel is open. -/
-theorem continuousOnAffines_ofScheme_iff [CompactSpace W]
-    (φ : A →+* (ofScheme.obj W).presheaf.obj (op ⊤)) :
-    ContinuousOnAffines (ofScheme.obj W) A φ ↔ IsOpen (RingHom.ker φ : Set A) := by
-  refine ⟨fun h ↦ ?_, continuousOnAffines_of_isOpen_ker⟩
-  obtain ⟨hfg, hadic, -⟩ := IsAdicRing.ideal_spec A
-  -- The chosen ideal of definition maps to functions vanishing at every point, hence nilpotent.
-  have hrad : IsAdicRing.ideal A ≤ (RingHom.ker φ).radical := fun a ha ↦ by
-    have hbot : W.basicOpen (φ a) = ⊥ := eq_bot_iff.mpr fun x hx ↦
-      ((LocallyRingedSpace.Γevaluation_eq_zero_iff_notMem_basicOpen _ x _).mp
-        ((continuousOnAffines_iff_residue hadic φ).mp h a ha x) hx).elim
-    obtain ⟨k, hk⟩ := (Scheme.isNilpotent_iff_basicOpen_eq_bot (φ a)).mpr hbot
-    exact ⟨k, by rwa [RingHom.mem_ker, map_pow]⟩
-  obtain ⟨m, hm⟩ := Ideal.exists_pow_le_of_le_radical_of_fg hrad hfg
-  exact Submodule.isOpen_mono hm (hadic.isOpen_pow m)
 
 /-- A morphism from a quasi-compact scheme to `Spf A` kills an open ideal of `A` on global
 functions. -/
