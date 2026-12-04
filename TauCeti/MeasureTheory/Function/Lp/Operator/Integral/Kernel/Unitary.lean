@@ -43,6 +43,8 @@ range is everything. No countable basis or separability is used.
   kernel `k_A` of a Hilbert–Schmidt operator, with `T_{k_A} = A`, `k_{T_K} = K` and
   `‖k_A‖₂ = ‖A‖₂`.
 * `TauCeti.SchattenClass.kernel_eq_iff`: `k_A` is the unique `K` with `T_K = A`.
+* `TauCeti.SchattenClass.kernel_eq_adjointKernel`: the kernel of `A†` is the conjugate transpose
+  `k_A⋆` of the kernel of `A`.
 * `TauCeti.SchattenClass.inner_kernel`: `⟪k_A, k_B⟫ = Tr (A† B)`.
 * `TauCeti.exists_integralOperatorL2_eq_iff`: a bounded operator `L²(ν) → L²(μ)` is the integral
   operator of a square-integrable kernel exactly when its Schatten `2`-gauge is finite, and the
@@ -171,6 +173,14 @@ theorem kernel_eq_iff {A : SchattenClass 𝕜 2 (Lp 𝕜 2 ν) (Lp 𝕜 2 μ)} {
   · rintro rfl
     exact integralOperatorL2_kernel A
   · rw [integralOperatorL2_kernel, h]
+
+/-- **The kernel of the adjoint.** If `B = A†` as operators, the kernel of `B` is the conjugate
+transpose of the kernel of `A`: `k_B (y, x) = conj (k_A (x, y))`. -/
+theorem kernel_eq_adjointKernel {A : SchattenClass 𝕜 2 (Lp 𝕜 2 ν) (Lp 𝕜 2 μ)}
+    {B : SchattenClass 𝕜 2 (Lp 𝕜 2 μ) (Lp 𝕜 2 ν)}
+    (h : B.toContinuousLinearMap = ContinuousLinearMap.adjoint A.toContinuousLinearMap) :
+    kernel B = adjointKernel (kernel A) := by
+  rw [kernel_eq_iff, ← adjoint_integralOperatorL2, integralOperatorL2_kernel, h]
 
 /-- `‖k_A‖₂ = ‖A‖₂`. -/
 @[simp]

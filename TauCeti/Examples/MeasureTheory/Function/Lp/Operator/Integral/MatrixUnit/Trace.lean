@@ -49,14 +49,12 @@ theorem trace_integralOperatorL2_matrixUnitKernel_comp :
   simp [Measure.count_prod_count_real_singleton, Fintype.sum_prod_type, Fin.sum_univ_two]
 
 /-- **Check: the adjoint kernel of a matrix unit.** The conjugate transpose of `1_{(i, j)}` is
-`1_{(j, i)}`. -/
-theorem adjointKernel_matrixUnitKernel (i j : Fin 2) :
-    adjointKernel (matrixUnitKernel 𝕜 i j) = matrixUnitKernel 𝕜 j i := by
-  refine Lp.ext ?_
-  filter_upwards [coeFn_adjointKernel (matrixUnitKernel 𝕜 i j)] with p hp
-  rw [hp, matrixUnitKernel_apply, matrixUnitKernel_apply]
-  obtain ⟨a, b⟩ := p
-  fin_cases a <;> fin_cases b <;> fin_cases i <;> fin_cases j <;> simp
+`1_{(j, i)}`, in `Lᵖ` for every exponent `p`. -/
+theorem adjointKernel_matrixUnitKernel {p : ℝ≥0∞} (i j : Fin 2) :
+    adjointKernel (matrixUnitKernel 𝕜 i j : Lp 𝕜 p _) = matrixUnitKernel 𝕜 j i := by
+  refine Lp.ext (ae_iff_of_countable.2 fun z _ ↦ ?_)
+  rw [ae_iff_of_countable.1 (coeFn_adjointKernel _) z (by simp)]
+  by_cases h : z = (j, i) <;> simp [h, Prod.swap_eq_iff_eq_swap]
 
 /-- **Check: the Hilbert–Schmidt pairing differs from the trace pairing.**
 `Tr (E₀₁† E₁₀) = ⟪1_{(0, 1)}, 1_{(1, 0)}⟫ = 0`, while `Tr (E₀₁ E₁₀) = 1`
@@ -71,7 +69,8 @@ theorem trace_adjoint_integralOperatorL2_matrixUnitKernel_comp :
 /-- **Check: the adjoint kernel conjugates scalars.** For `A = i E₀₁`, the conjugate transpose
 kernel is `-i 1_{(1, 0)}`; the general statement is `TauCeti.adjointKernel_smul`. -/
 theorem adjointKernel_I_smul_matrixUnitKernel :
-    adjointKernel (Complex.I • matrixUnitKernel ℂ 0 1) = -Complex.I • matrixUnitKernel ℂ 1 0 := by
+    adjointKernel (Complex.I • (matrixUnitKernel ℂ 0 1 : Lp ℂ 2 _)) =
+      -Complex.I • matrixUnitKernel ℂ 1 0 := by
   rw [adjointKernel_smul, adjointKernel_matrixUnitKernel, Complex.conj_I]
 
 /-- **Check: the trace formula with a complex coefficient.** For `A = i E₀₁`,

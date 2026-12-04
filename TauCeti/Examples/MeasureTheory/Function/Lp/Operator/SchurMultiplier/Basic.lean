@@ -83,29 +83,30 @@ theorem norm_symbolLp : ‖symbolLp 𝕜‖ = 4 := by
 theorem norm_schurMultiplierOperator_symbolLp : ‖schurMultiplierOperator (symbolLp 𝕜)‖ = 4 := by
   rw [norm_schurMultiplierOperator, norm_symbolLp]
 
-/-- The matrix unit `E₁₁` on `Fin 2`, as the Hilbert–Schmidt operator of the kernel
-`1_{(1, 1)}`. -/
-def matrixUnitOneOne :
+variable (𝕜) in
+/-- The matrix unit `E_{ab}` on `Fin 2`, as the Hilbert–Schmidt operator of the kernel
+`1_{(a, b)}`. -/
+def matrixUnit (a b : Fin 2) :
     SchattenClass 𝕜 2 (Lp 𝕜 2 (Measure.count : Measure (Fin 2)))
       (Lp 𝕜 2 (Measure.count : Measure (Fin 2))) :=
-  kernelUnitary 𝕜 _ _ (matrixUnitKernel 𝕜 1 1)
+  kernelUnitary 𝕜 _ _ (matrixUnitKernel 𝕜 a b)
 
-/-- The kernel of `E₁₁` is the indicator `1_{(1, 1)}`. -/
+/-- The kernel of `E_{ab}` is the indicator `1_{(a, b)}`. -/
 @[simp]
-theorem kernel_matrixUnitOneOne :
-    SchattenClass.kernel (matrixUnitOneOne (𝕜 := 𝕜)) = matrixUnitKernel 𝕜 1 1 := by
-  rw [matrixUnitOneOne, ← kernelUnitary_symm_apply, LinearIsometryEquiv.symm_apply_apply]
+theorem kernel_matrixUnit (a b : Fin 2) :
+    SchattenClass.kernel (matrixUnit 𝕜 a b) = matrixUnitKernel 𝕜 a b := by
+  rw [matrixUnit, ← kernelUnitary_symm_apply, LinearIsometryEquiv.symm_apply_apply]
 
 /-- **Check: the norm `4` is attained at `E₁₁`**: `S_M(E₁₁) = 4 E₁₁`. -/
-theorem schurMultiplierOperator_symbolLp_matrixUnitOneOne :
-    schurMultiplierOperator (symbolLp 𝕜) matrixUnitOneOne = (4 : 𝕜) • matrixUnitOneOne := by
+theorem schurMultiplierOperator_symbolLp_matrixUnit :
+    schurMultiplierOperator (symbolLp 𝕜) (matrixUnit 𝕜 1 1) = (4 : 𝕜) • matrixUnit 𝕜 1 1 := by
   refine SchattenClass.kernel_injective (Lp.ext ?_)
   rw [SchattenClass.kernel_smul]
   refine ae_iff_of_countable.2 fun z _ ↦ ?_
   rw [ae_iff_of_countable.1 (SchattenClass.kernel_schurMultiplierOperator_ae _ _) z (by simp),
     ae_iff_of_countable.1 (Lp.coeFn_smul _ _) z (by simp), Pi.smul_apply, smul_eq_mul]
   beta_reduce
-  rw [kernel_matrixUnitOneOne, matrixUnitKernel_apply, symbolLp_apply]
+  rw [kernel_matrixUnit, matrixUnitKernel_apply, symbolLp_apply]
   by_cases hz : z = (1, 1)
   · subst hz
     simp [symbol]

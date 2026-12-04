@@ -28,26 +28,28 @@ open scoped ENNReal InnerProductSpace
 
 namespace TauCeti.Examples
 
-variable {𝕜 : Type*} [RCLike 𝕜]
+variable {𝕜 : Type*} [RCLike 𝕜] {p : ℝ≥0∞}
 
 variable (𝕜) in
-/-- The matrix unit kernel `1_{(i, j)}` on `Fin 2 × Fin 2` with counting measure. -/
+/-- The matrix unit kernel `1_{(i, j)}` on `Fin 2 × Fin 2` with counting measure, in `Lᵖ` for any
+exponent `p`: for `p = 2` the kernel of the matrix unit `E_{ij}`, for `p = ∞` a Schur multiplier
+symbol. -/
 def matrixUnitKernel (i j : Fin 2) :
-    Lp 𝕜 2 ((Measure.count : Measure (Fin 2)).prod (Measure.count : Measure (Fin 2))) :=
-  indicatorConstLp 2 (measurableSet_singleton (i, j)) (by simp) 1
+    Lp 𝕜 p ((Measure.count : Measure (Fin 2)).prod (Measure.count : Measure (Fin 2))) :=
+  indicatorConstLp p (measurableSet_singleton (i, j)) (by simp) 1
 
 /-- The matrix unit kernel `1_{(i, j)}` is `1` at `(i, j)` and `0` elsewhere. -/
 @[simp]
-theorem matrixUnitKernel_apply (i j : Fin 2) (p : Fin 2 × Fin 2) :
-    matrixUnitKernel 𝕜 i j p = if p = (i, j) then 1 else 0 := by
-  rw [matrixUnitKernel, ae_iff_of_countable.1 indicatorConstLp_coeFn p (by simp)]
-  by_cases h : p = (i, j) <;> simp [h]
+theorem matrixUnitKernel_apply (i j : Fin 2) (z : Fin 2 × Fin 2) :
+    (matrixUnitKernel 𝕜 i j : Lp 𝕜 p _) z = if z = (i, j) then 1 else 0 := by
+  rw [matrixUnitKernel, ae_iff_of_countable.1 indicatorConstLp_coeFn z (by simp)]
+  by_cases h : z = (i, j) <;> simp [h]
 
 /-- The kernel `c • 1_{(i, j)}` is `c` at `(i, j)` and `0` elsewhere. -/
 @[simp]
-theorem smul_matrixUnitKernel_apply (c : 𝕜) (i j : Fin 2) (p : Fin 2 × Fin 2) :
-    (c • matrixUnitKernel 𝕜 i j) p = if p = (i, j) then c else 0 := by
-  rw [ae_iff_of_countable.1 (Lp.coeFn_smul c (matrixUnitKernel 𝕜 i j)) p (by simp),
+theorem smul_matrixUnitKernel_apply (c : 𝕜) (i j : Fin 2) (z : Fin 2 × Fin 2) :
+    (c • (matrixUnitKernel 𝕜 i j : Lp 𝕜 p _)) z = if z = (i, j) then c else 0 := by
+  rw [ae_iff_of_countable.1 (Lp.coeFn_smul c (matrixUnitKernel 𝕜 i j : Lp 𝕜 p _)) z (by simp),
     Pi.smul_apply, matrixUnitKernel_apply]
   split_ifs <;> simp
 
