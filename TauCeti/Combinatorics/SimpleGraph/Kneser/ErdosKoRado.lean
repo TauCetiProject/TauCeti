@@ -105,12 +105,8 @@ theorem card_le_of_isIndepSet_kneserGraph (hv : 2 * k ≤ Fintype.card α)
     obtain ⟨s, hsS, rfl⟩ := mem_map.mp (mem_coe.mp hs)
     obtain ⟨t, htS, rfl⟩ := mem_map.mp (mem_coe.mp ht)
     have hd : Disjoint (s : Finset α) t := (disjoint_map e.toEmbedding).mp hst
-    by_cases heq : s = t
-    · subst t
-      have hzero : (s : Finset α).card = 0 := card_eq_zero.mpr (disjoint_self_iff_empty _ |>.mp hd)
-      have hcard : (s : Finset α).card = k := s.property
-      omega
-    · exact hS hsS htS heq (kneserGraph_adj.mpr ⟨heq, hd⟩)
+    have hadj := (kneserGraph_adj_iff_disjoint hk).mpr hd
+    exact hS hsS htS hadj.ne hadj
   have hSize : (↑(S.map f) : Set (Finset (Fin (Fintype.card α)))).Sized k := by
     intro t ht
     obtain ⟨s, -, rfl⟩ := mem_map.mp (mem_coe.mp ht)
