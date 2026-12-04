@@ -19,7 +19,10 @@ evaluation** `L ⊗ L∨ ⟶ R[0]` of `L`, the Koszul interchange of the two fac
 evaluation `L∨ ⊗ L ⟶ R[0]` (`ChainComplex.linearDualRightEvaluation`). The functional of the
 identity is the right evaluation itself. On `x ⊗ f` with `x` of raw degree `p` it is
 `(-1)^p f(x)` (`ChainComplex.singleObjXSelf_hom_linearDualRightEvaluation_f_apply`): the
-evaluation has no sign, and the Koszul sign of the interchange is `(-1)^(p (-p)) = (-1)^p`.
+evaluation has no sign, and the Koszul sign of the interchange is `(-1)^(p (-p)) = (-1)^p`. Like
+the evaluation, the right evaluation is dinatural
+(`ChainComplex.whiskerLeft_linearDualMap_comp_linearDualRightEvaluation`): the functional of a
+chain map `φ : K ⟶ L` is also the right evaluation of `K` precomposed with the transpose of `φ`.
 
 **Right evaluation and regrading.** For an integer `n`, the regrading `C^k = K_(n-k)` of `K`
 (`ChainComplex.regradeEquivalence`) turns raw homological degrees into cochain degrees, and in the
@@ -58,6 +61,7 @@ identity functional of the cochain grading.
 
 * `ChainComplex.singleObjXSelf_hom_linearDualRightEvaluation_f_apply`: the right evaluation sends
   `x ⊗ f` to `(-1)^p f(x)` for `x` of degree `p`.
+* `ChainComplex.whiskerLeft_linearDualMap_comp_linearDualRightEvaluation`: dinaturality.
 * `ChainComplex.restrictionMap_linearDualRightEvaluation`: the regrading by `n + -n` of the right
   evaluation of `K` is the right evaluation of the regrading `C^k = K_(n-k)`, through
   `regradeTensorIso` and `regradeLinearDualIso`, with no sign.
@@ -112,9 +116,28 @@ theorem singleObjXSelf_hom_linearDualRightEvaluation_f_apply (p q : ℤ) (h : p 
       p.negOnePow • f ((K.XIsoOfEq (show p = -q by omega)).hom.hom x) := by
   obtain rfl : q = -p := by omega
   rw [linearDualRightEvaluation_def, comp_f, ModuleCat.comp_apply,
-    tensorBraiding_hom_f_ιTensorObj_tmul, Units.smul_def, map_zsmul, map_zsmul,
-    singleObjXSelf_hom_linearDualEvaluation_f_apply, σ_down_ℤ, mul_neg, Int.negOnePow_neg,
-    Int.negOnePow_mul_self, Units.smul_def]
+    tensorBraiding_hom_f_ιTensorObj_tmul]
+  simp only [Units.smul_def, map_zsmul]
+  rw [singleObjXSelf_hom_linearDualEvaluation_f_apply]
+  simp [σ_down_ℤ, Int.negOnePow_neg, Int.negOnePow_mul_self]
+
+variable {K} in
+/-- **Dinaturality of the right evaluation.** For a morphism `φ : K ⟶ L` of chain complexes,
+right-evaluating a form `f ∈ L∨` on `φ x` is right-evaluating the transpose of `f` on `x ∈ K`. -/
+@[reassoc]
+theorem whiskerLeft_linearDualMap_comp_linearDualRightEvaluation
+    {L : ChainComplex (ModuleCat.{u} R) ℤ} (φ : K ⟶ L) :
+    K ◁ linearDualMap φ ≫ linearDualRightEvaluation K =
+      φ ▷ linearDual L ≫ linearDualRightEvaluation L := by
+  -- The naturality of the interchange, with the whiskerings written as tensor products of maps.
+  have h₁ : K ◁ linearDualMap φ ≫ (tensorBraiding K (linearDual K)).hom =
+      (tensorBraiding K (linearDual L)).hom ≫ linearDualMap φ ▷ K :=
+    tensorBraiding_hom_naturality (𝟙 K) (linearDualMap φ)
+  have h₂ : φ ▷ linearDual L ≫ (tensorBraiding L (linearDual L)).hom =
+      (tensorBraiding K (linearDual L)).hom ≫ linearDual L ◁ φ :=
+    tensorBraiding_hom_naturality φ (𝟙 _)
+  rw [linearDualRightEvaluation_def, linearDualRightEvaluation_def, reassoc_of% h₁,
+    reassoc_of% h₂, linearDualMap_whiskerRight_comp_linearDualEvaluation]
 
 end RightEvaluation
 
@@ -138,14 +161,13 @@ theorem restrictionMap_linearDualRightEvaluation :
             (restrictionSingleIso (embeddingUpIntDownIntSub (n + -n)) (𝟙_ (ModuleCat.{u} R)) 0 0
               (by simp)).inv := by
   rw [← cancel_epi (regradeTensorIso n (-n) K (linearDual K)).hom, Iso.hom_inv_id_assoc,
-    regradeTensorIso_hom, linearDualRightEvaluation_def, restrictionMap_comp, ← Category.assoc,
-    regradeTensorHom_comp_restrictionMap_tensorBraiding, Linear.units_smul_comp, Category.assoc,
-    Category.assoc, eqToHom_eq_regradeIsoOfEq_hom (add_comm (-n) n),
-    ← regradeIsoOfEq_hom_naturality, restrictionMap_linearDualEvaluation, ← regradeTensorIso_hom]
-  simp only [Category.assoc, Iso.hom_inv_id_assoc]
+    regradeTensorIso_hom, linearDualRightEvaluation_def, restrictionMap_comp,
+    reassoc_of% regradeTensorHom_comp_restrictionMap_tensorBraiding,
+    eqToHom_eq_regradeIsoOfEq_hom (add_comm (-n) n)]
+  simp only [Linear.units_smul_comp, Category.assoc, ← regradeIsoOfEq_hom_naturality,
+    restrictionMap_linearDualEvaluation, ← regradeTensorIso_hom, Iso.hom_inv_id_assoc]
   -- Move the comparison of duals past the interchange, which is the braiding of cochain complexes.
   rw [← TauCeti.braiding_eq_tensorBraiding, ← braiding_naturality_right_assoc]
-  simp only [Linear.units_smul_comp, Linear.comp_units_smul, smul_smul]
   -- The tensor unit of chain complexes is the single complex `R[0]`, the form in which
   -- `restrictionSingleIso_inv_comp_regradeIsoOfEq_hom` is stated.
   have hu : (restrictionSingleIso (embeddingUpIntDownIntSub (-n + n)) (𝟙_ (ModuleCat.{u} R)) 0 0
@@ -155,8 +177,8 @@ theorem restrictionMap_linearDualRightEvaluation :
         (by simp)).inv :=
     restrictionSingleIso_inv_comp_regradeIsoOfEq_hom _ _ _ _
   -- The signs `(-1)^(n (-n))` of the interchange and `(-1)^n` of the evaluation cancel.
-  rw [mul_neg, Int.negOnePow_neg, Int.negOnePow_mul_self, Int.units_mul_self, one_smul, hu,
-    TauCeti.linearHomComplexRightEvaluation_def, Category.assoc]
+  simp [Linear.comp_units_smul, smul_smul, Int.negOnePow_neg, Int.negOnePow_mul_self, hu,
+    TauCeti.linearHomComplexRightEvaluation_def]
 
 variable {K} {L : ChainComplex (ModuleCat.{u} R) ℤ}
 
