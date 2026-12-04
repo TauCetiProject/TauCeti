@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Distribution.TemperateGrowth
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
 public import TauCeti.Analysis.Distribution.TestFunction.ExtDeriv
+public import TauCeti.Analysis.Distribution.TestFunction.Divergence
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
@@ -55,6 +56,8 @@ the paired wedge `ContinuousAlternatingMap.pairedWedge` of the one-form `α` wit
 * `TestFunction.exists_coe_eq_clm_apply_of_tsupport_inter_subset`: the pairing `x ↦ A x (φ x)`
   of a test function on `Ω'` with a smooth operator field is a test function on any open `Ω`
   containing `tsupport A ∩ Ω'`.
+* `TestFunction.exists_divergenceCLM_smul_eq`: the bounded test field for the divergence
+  product rule.
 * `TestFunction.oneFormWedgeCLM`: the wedge `ω ↦ α ∧ ω` of test forms with a smooth one-form.
 * `TestFunction.norm_oneFormWedgeCLM_apply_le`: the pointwise bound
   `‖(α ∧ ω) x‖ ≤ (k + 1) ‖α x‖ ‖ω x‖`, with its extended-norm form
@@ -520,3 +523,38 @@ theorem seminorm_bilinLeftCLM_mul_le (χ : 𝓓_{K}(E, ℂ)) {g : E → ℂ} (hg
     _ ≤ _ := by gcongr; exact one_le_two
 
 end ContDiffMapSupportedIn
+
+namespace TestFunction
+
+open Function Set TopologicalSpace
+open scoped ContDiff Distributions
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+
+/-- A smooth bounded multiplier sends a test vector field to the specified open region,
+with pointwise value `χ x • φ x`, a controlled norm and the divergence product rule. -/
+theorem exists_divergenceCLM_smul_eq {W U : Opens E} (φ : 𝓓(W, E))
+    (hφ : ∀ x, ‖φ x‖ ≤ 1) {χ : E → ℝ} (hχ : ContDiff ℝ ∞ χ)
+    {c : ℝ} (hχc : ∀ x, |χ x| ≤ c) (hU : tsupport χ ∩ W ⊆ U) :
+    ∃ (ψ : 𝓓(U, E)) (η : 𝓓(U, ℝ)), (∀ x, ψ x = χ x • φ x) ∧
+      (∀ x, ‖ψ x‖ ≤ c) ∧
+      (∀ x, η x = fderiv ℝ χ x (φ x)) ∧
+      ∀ x, divergenceCLM ψ x = χ x * divergenceCLM φ x + η x := by
+  obtain ⟨ψ, hψ⟩ := TestFunction.exists_coe_eq_clm_apply_of_tsupport_inter_subset
+    (A := fun x ↦ χ x • ContinuousLinearMap.id ℝ E) (hχ.smul contDiff_const)
+    ((inter_subset_inter_left _ (tsupport_smul_subset_left χ fun _ ↦ ContinuousLinearMap.id ℝ E)
+      ).trans hU) φ
+  obtain ⟨η, hη⟩ := TestFunction.exists_coe_eq_clm_apply_of_tsupport_inter_subset
+    (hχ.fderiv_right le_rfl) ((inter_subset_inter_left _ (tsupport_fderiv_subset ℝ)).trans hU) φ
+  have hψ' : (ψ : E → E) = fun x ↦ χ x • φ x := by
+    funext x
+    simp [hψ]
+  refine ⟨ψ, η, fun x ↦ congrFun hψ' x, ?_, fun x ↦ congrFun hη x, fun x ↦ ?_⟩
+  · intro x
+    rw [hψ', norm_smul, Real.norm_eq_abs]
+    exact (mul_le_of_le_one_right (abs_nonneg _) (hφ x)).trans (hχc x)
+  · rw [divergenceCLM_apply, divergenceCLM_apply, hψ', hη,
+      TauCeti.trace_fderiv_smul (hχ.differentiable (by simp) x)
+        (φ.contDiff.differentiable (by simp) x)]
+
+end TestFunction

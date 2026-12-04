@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Nat.MaxPrimeFac
 public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+import TauCeti.Data.Nat.ModEq
 
 /-!
 # Good-dihedral primes
@@ -133,14 +134,10 @@ theorem exists_pow_ne_self (h : ρ.IsGoodDihedralAt ι p N q) :
   refine ⟨ψ, fun hψq => ?_, hB⟩
   have hq := h.prime.one_le
   have h5 : 5 < t := lt_of_le_of_lt ((le_max_right _ _).trans (le_max_left _ _)) hlt
-  -- `ψ ^ q = ψ ^ 1`, so `t ∣ t ^ a ∣ q - 1`; with `t ∣ q + 1` this gives `t ∣ 2`.
+  -- `ψ ^ q = ψ ^ 1`, so `t ∣ t ^ a ∣ q - 1`, which is impossible as `t > 2` divides `q + 1`.
   have hdvd : t ∣ q - 1 := (dvd_pow_self t ha.ne').trans <| hψ ▸ (Nat.modEq_iff_dvd' hq).mp
     ((pow_eq_pow_iff_modEq (x := ψ) (m := 1)).mp (by rwa [pow_one])).symm
-  have h2 : t ∣ 2 := by
-    have := Nat.dvd_sub htq hdvd
-    rwa [show q + 1 - (q - 1) = 2 by omega] at this
-  have := Nat.le_of_dvd two_pos h2
-  omega
+  exact Nat.not_dvd_sub_one_of_dvd_add_one (by omega) htq hdvd
 
 end IsGoodDihedralAt
 

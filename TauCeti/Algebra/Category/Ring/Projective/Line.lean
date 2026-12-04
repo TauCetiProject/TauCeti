@@ -40,7 +40,8 @@ Zariski-locally, also after whiskering along any ring-valued functor `g : C ⥤ 
   `isUnit_unimodularRow_map_fst_iff`, and `isUnit_unimodularRow_map_snd_iff`.
 * `TauCeti.projLine.affinePt`: the affine point `(1 : x)`, with `affinePt_def`, `map_affinePt`,
   `affinePt_injective`, `affinePt_inj`, `exists_unit_smul_unimodularRow_affinePt`,
-  `affinePt_mem_affineChart`, and `affinePt_mem_inftyChart_iff`.
+  `affinePt_mem_affineChart`, `mem_affineChart_iff_exists_affinePt`, and
+  `affinePt_mem_inftyChart_iff`.
 * `TauCeti.projLine.affineChart`, `TauCeti.projLine.inftyChart`: the two standard charts of
   `projLine`, with `mem_affineChart_iff`, `mem_inftyChart_iff`, and
   `exists_notMem_mem_whiskerLeft_affineChart_sup_inftyChart`.
@@ -283,6 +284,26 @@ theorem affinePt_mem_affineChart (x : B) : affinePt x ∈ affineChart.obj B := b
     simpa using congrArg Prod.fst hε
   rw [mem_affineChart_iff, ← ε.isUnit_units_mul, ← hfst]
   exact isUnit_one
+
+/-- A point of `projLine.obj B` lies in `affineChart.obj B` if and only if it is `affinePt x` for
+some `x : B`. -/
+theorem mem_affineChart_iff_exists_affinePt (q : projLine.obj B) :
+    q ∈ affineChart.obj B ↔ ∃ x : B, affinePt x = q := by
+  constructor
+  · intro hq
+    rw [mem_affineChart_iff] at hq
+    obtain ⟨u, hu⟩ := hq
+    refine ⟨u⁻¹.val * (unimodularRow q).snd, ?_⟩
+    obtain ⟨ε, hε⟩ := exists_unit_smul_unimodularRow_affinePt (u⁻¹.val * (unimodularRow q).snd)
+    have h_eq : u⁻¹.val • unimodularRow q =
+        ε.val • unimodularRow (affinePt (u⁻¹.val * (unimodularRow q).snd)) := by
+      rw [← hε]
+      ext
+      · simp [← hu]
+      · simp
+    exact (eq_and_eq_of_smul_unimodularRow_eq h_eq).right.symm
+  · rintro ⟨x, rfl⟩
+    exact affinePt_mem_affineChart x
 
 /-- An affine point `affinePt x = (1 : x)` lies in `inftyChart` iff `x` is a unit. -/
 theorem affinePt_mem_inftyChart_iff (x : B) : affinePt x ∈ inftyChart.obj B ↔ IsUnit x := by

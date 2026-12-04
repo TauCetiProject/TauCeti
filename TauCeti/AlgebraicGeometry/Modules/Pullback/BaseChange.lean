@@ -225,6 +225,36 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.span_singleton_pullbackSections_eq_t
     (congrArg (b • ·) (g.pullbackSectionsEquiv_one_tmul M hU hV m₀))).symm⟩
 end AlgebraicGeometry.Scheme.Modules
 namespace AlgebraicGeometry.Scheme.Hom
+
+/-- Over affine opens, a morphism out of a pulled-back module is bijective on sections if
+it sends the pullback of the source basis section to the target basis section. -/
+theorem bijective_app_of_pullback_basis {X Y : Scheme.{u}} (g : X ⟶ Y) {U : Y.Opens}
+    {M : Y.Modules} [M.IsQuasicoherent] {N : X.Modules}
+    (φ : (Scheme.Modules.pullback g).obj M ⟶ N)
+    (hU : IsAffineOpen U) (hV : IsAffineOpen (g ⁻¹ᵁ U))
+    (eM : Γ(Y, U) ≃ₗ[Γ(Y, U)] Γ(M, U))
+    (eN : Γ(X, g ⁻¹ᵁ U) ≃ₗ[Γ(X, g ⁻¹ᵁ U)] Γ(N, g ⁻¹ᵁ U))
+    (hφ : φ.app (g ⁻¹ᵁ U) (g.pullbackSections M U (eM 1)) = eN 1) :
+    Function.Bijective (φ.app (g ⁻¹ᵁ U)) := by
+  let p := g.pullbackSections M U (eM 1)
+  have hs : Submodule.span Γ(Y, U) {eM 1} = ⊤ :=
+    eq_top_iff.mpr fun m _ ↦ Submodule.mem_span_singleton.mpr ⟨eM.symm m, by
+      rw [← eM.map_smul, smul_eq_mul, mul_one, eM.apply_symm_apply]⟩
+  have hspan := g.span_singleton_pullbackSections_eq_top M hU hV hs
+  have hp (x : Γ((Scheme.Modules.pullback g).obj M, g ⁻¹ᵁ U)) :
+      ∃ b : Γ(X, g ⁻¹ᵁ U), x = b • p := by
+    obtain ⟨b, hb⟩ := Submodule.mem_span_singleton.mp (hspan ▸ Submodule.mem_top (x := x))
+    exact ⟨b, hb.symm⟩
+  have he (b : Γ(X, g ⁻¹ᵁ U)) : φ.app (g ⁻¹ᵁ U) (b • p) = eN b := by
+    rw [Scheme.Modules.Hom.app_smul, hφ, ← eN.map_smul, smul_eq_mul, mul_one]
+  refine ⟨fun x x' h ↦ ?_, fun y ↦ ?_⟩
+  · obtain ⟨b, rfl⟩ := hp x
+    obtain ⟨b', rfl⟩ := hp x'
+    rw [he, he] at h
+    rw [eN.injective h]
+  · obtain ⟨b, rfl⟩ := eN.surjective y
+    exact ⟨b • p, he b⟩
+
 variable {R S : Type u} [CommRing R] [CommRing S] [Algebra R S]
   {X Y : Scheme.{u}} [X.Over (Spec (.of R))] [Y.Over (Spec (.of S))]
   (g : Y ⟶ X) (M : X.Modules) (U : X.Opens)

@@ -36,7 +36,9 @@ The map `x ↦ (x, f x)` into a product, the derivative of a graph map, has oper
 `max 1 ‖f‖` (`ContinuousLinearMap.opNorm_id_prod_le`). Padding a map with the zero second
 component does not change its norm (`ContinuousLinearMap.opNorm_prod_zero`), and projecting a map
 into a product to its first component does not increase it
-(`ContinuousLinearMap.opNorm_fst_comp_le`).
+(`ContinuousLinearMap.opNorm_fst_comp_le`). A map into a triple product `F × G × H` has operator
+norm at most `C` once each of its three components is bounded by `C` times the norm of the argument
+(`ContinuousLinearMap.opNorm_le_bound_of_components`).
 -/
 
 public section
@@ -116,6 +118,13 @@ theorem opNorm_prod_zero (f : E →L[𝕜] F) : ‖f.prod (0 : E →L[𝕜] G)�
 /-- The first component of a map into a product has operator norm at most that of the map. -/
 theorem opNorm_fst_comp_le (f : E →L[𝕜] F × G) : ‖(fst 𝕜 F G).comp f‖ ≤ ‖f‖ :=
   (opNorm_comp_le _ _).trans (mul_le_of_le_one_left (norm_nonneg _) (norm_fst_le 𝕜 F G))
+
+/-- A continuous linear map into a triple product `F × G × H` has operator norm at most `C ≥ 0`
+once each of its three components at `x` has norm at most `C ‖x‖`. -/
+theorem opNorm_le_bound_of_components {H : Type*} [SeminormedAddCommGroup H] [NormedSpace 𝕜 H]
+    (T : E →L[𝕜] F × G × H) {C : ℝ} (hC : 0 ≤ C) (h₁ : ∀ x, ‖(T x).1‖ ≤ C * ‖x‖)
+    (h₂ : ∀ x, ‖(T x).2.1‖ ≤ C * ‖x‖) (h₃ : ∀ x, ‖(T x).2.2‖ ≤ C * ‖x‖) : ‖T‖ ≤ C :=
+  T.opNorm_le_bound hC fun x ↦ norm_prod_le_iff.2 ⟨h₁ x, norm_prod_le_iff.2 ⟨h₂ x, h₃ x⟩⟩
 
 /-- The map `(x, y) ↦ (x, c • y)` on a product has operator norm at most `1` when `‖c‖ ≤ 1`. -/
 theorem norm_inl_comp_fst_add_smul_inr_comp_snd_le {c : 𝕜} (hc : ‖c‖ ≤ 1) :

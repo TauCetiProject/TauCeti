@@ -34,6 +34,14 @@ matrix `1 + q_* h` is then a continuation cocycle from the twisting cocycle of `
 differential graded algebra `C^□_*(G; R)`. For the Moore loops of the base, this compares the
 Barraud–Cornea cocycles of the two representing chain systems.
 
+For associative composition maps, homotopies compose: a homotopy `h` from `S` to `S'` and a
+homotopy `h'` from `S'` to `S''` give the homotopy `h x y + h' x y + Σ_z ι_* (h x z × h' z y)`
+from `S` to `S''` (`TauCeti.TwistingChainSystem.Homotopy.trans`). This composite is associative
+with the zero homotopy as unit, and its continuation cocycle is the matrix product
+`(1 + q_* h) (1 + q_* h')` of the two continuation cocycles
+(`TauCeti.TwistingChainSystem.Homotopy.continuationCocycle_trans`), so the continuation maps of
+twisted complexes induced by homotopies compose.
+
 Any two representing chain systems of the same classes are joined by a homotopy
 (`TauCeti.TwistingChainSystem.IsRepresenting.nonempty_homotopy`), provided that the composition
 maps are associative and take values in the subspaces `A x y`, and that the maps
@@ -74,6 +82,7 @@ representing chain system of its continuation trajectories.
 
 * `TauCeti.TwistingChainSystem.Homotopy`: a homotopy of twisting chain systems.
 * `TauCeti.TwistingChainSystem.Homotopy.refl`: the zero homotopy from a chain system to itself.
+* `TauCeti.TwistingChainSystem.Homotopy.trans`: the composite of two homotopies.
 * `TauCeti.TwistingChainSystem.Homotopy.continuationCocycle`: the continuation cocycle `1 + q_* h`
   of push-forwards.
 
@@ -81,6 +90,12 @@ representing chain system of its continuation trajectories.
 
 * `TauCeti.TwistingChainSystem.cubicalChainDifferential_sub_add_continuationChainSum`: the
   right-hand side of the homotopy equation is a cycle.
+* `TauCeti.TwistingChainSystem.Homotopy.refl_trans`,
+  `TauCeti.TwistingChainSystem.Homotopy.trans_refl`,
+  `TauCeti.TwistingChainSystem.Homotopy.trans_assoc`: the composite of homotopies is unital and
+  associative.
+* `TauCeti.TwistingChainSystem.Homotopy.continuationCocycle_trans`: the continuation cocycle of a
+  composite of homotopies is the product of their continuation cocycles.
 * `TauCeti.TwistingChainSystem.IsRepresenting.nonempty_homotopy`: two representing chain systems of
   the same classes are joined by a homotopy.
 * `TauCeti.TwistingChainSystem.Homotopy.isUnit_continuationCocycle`: the continuation cocycle of a
@@ -161,6 +176,102 @@ def refl : S.Homotopy S where
 @[simp]
 theorem refl_chain (x y : P) : (refl S).chain x y = 0 :=
   (rfl)
+
+variable {S'' : TwistingChainSystem ind ι R}
+
+/-- The boundary of the sum `Σ_z ι_* (h x z × h' z y)` of the chains of two composable homotopies,
+in terms of the right-hand sides of their homotopy equations. -/
+private theorem cubicalChainDifferential_sum_cubicalChainSumPairing (T : S.Homotopy S')
+    (T' : S'.Homotopy S'') (x y : P) :
+    cubicalChainDifferential (M x y) R
+        (∑ z, cubicalChainSumPairing R (ι x z y) (T.chain x z) (T'.chain z y)) =
+      ∑ z, cubicalChainSumPairing R (ι x z y) (S.chain x z - S'.chain x z +
+          continuationChainSum ind ind ι ι R S.chain S'.chain T.chain x z) (T'.chain z y) +
+        ∑ z, (ind z - ind x).negOnePow • cubicalChainSumPairing R (ι x z y) (T.chain x z)
+          (S'.chain z y - S''.chain z y +
+            continuationChainSum ind ind ι ι R S'.chain S''.chain T'.chain z y) := by
+  simp only [map_sum, cubicalChainDifferential_cubicalChainSumPairing _ (T.mem_graded _ _),
+    T.homotopy, T'.homotopy, Finset.sum_add_distrib]
+
+/-- **The composite of two homotopies** of twisting chain systems, for associative composition maps
+`ι`: if `h` is a homotopy from `S` to `S'` and `h'` one from `S'` to `S''`, then
+`h x y + h' x y + Σ_z ι_* (h x z × h' z y)` is a homotopy from `S` to `S''`. Its continuation
+cocycle is the product of the two continuation cocycles
+(`TauCeti.TwistingChainSystem.Homotopy.continuationCocycle_trans`). -/
+def trans (T : S.Homotopy S') (T' : S'.Homotopy S'')
+    (hι : ∀ x w z y (a : M x w) (b : M w z) (c : M z y),
+      ι x z y (ι x w z (a, b), c) = ι x w y (a, ι w z y (b, c))) : S.Homotopy S'' where
+  chain x y := T.chain x y + T'.chain x y +
+    ∑ z, cubicalChainSumPairing R (ι x z y) (T.chain x z) (T'.chain z y)
+  mem_graded x y := by
+    refine add_mem (add_mem (T.mem_graded x y) (T'.mem_graded x y))
+      (Submodule.sum_mem _ fun z _ ↦ ?_)
+    have hdeg : ind z - ind x + (ind y - ind z) = ind y - ind x := by ring
+    exact hdeg ▸ cubicalChainSumPairing_mem _ (T.mem_graded x z) (T'.mem_graded z y)
+  homotopy x y := by
+    have hprod (w z : P) :
+        (ind w - ind x).negOnePow * (ind z - ind w).negOnePow = (ind z - ind x).negOnePow :=
+      negOnePow_mul_negOnePow_of_even ⟨0, by ring⟩
+    -- Three double sums appear with their indices in both orders.
+    have hA : ∑ w, ∑ z, cubicalChainSumPairing R (ι x z y) (S.chain x z)
+        (cubicalChainSumPairing R (ι z w y) (T.chain z w) (T'.chain w y)) =
+          ∑ z, ∑ w, cubicalChainSumPairing R (ι x z y) (S.chain x z)
+            (cubicalChainSumPairing R (ι z w y) (T.chain z w) (T'.chain w y)) :=
+      Finset.sum_comm
+    have hB : ∑ w, ∑ z, (ind z - ind x).negOnePow • cubicalChainSumPairing R (ι x z y)
+        (T.chain x z) (cubicalChainSumPairing R (ι z w y) (S'.chain z w) (T'.chain w y)) =
+          ∑ z, ∑ w, (ind z - ind x).negOnePow • cubicalChainSumPairing R (ι x z y)
+            (T.chain x z) (cubicalChainSumPairing R (ι z w y) (S'.chain z w) (T'.chain w y)) :=
+      Finset.sum_comm
+    have hC : ∑ w, ∑ z, (ind w - ind x).negOnePow • cubicalChainSumPairing R (ι x z y)
+        (T.chain x z) (cubicalChainSumPairing R (ι z w y) (T'.chain z w) (S''.chain w y)) =
+          ∑ z, ∑ w, (ind w - ind x).negOnePow • cubicalChainSumPairing R (ι x z y)
+            (T.chain x z) (cubicalChainSumPairing R (ι z w y) (T'.chain z w) (S''.chain w y)) :=
+      Finset.sum_comm
+    rw [map_add, map_add, T.homotopy, T'.homotopy,
+      cubicalChainDifferential_sum_cubicalChainSumPairing]
+    simp only [continuationChainSum_def, map_add, map_sub, map_neg, map_sum, map_zsmul_unit,
+      LinearMap.add_apply, LinearMap.sub_apply, LinearMap.neg_apply, LinearMap.sum_apply,
+      LinearMap.smul_apply, cubicalChainSumPairing_assoc (hι x _ _ y), smul_add, smul_sub,
+      smul_neg, Finset.smul_sum, Int.negOnePow_sub_sub_one, smul_smul, hprod, Units.neg_smul,
+      Finset.sum_neg_distrib, Finset.sum_add_distrib, Finset.sum_sub_distrib]
+    rw [hA, hB, hC]
+    abel
+
+/-- The chains of the composite of two homotopies. -/
+@[simp]
+theorem trans_chain (T : S.Homotopy S') (T' : S'.Homotopy S'')
+    (hι : ∀ x w z y (a : M x w) (b : M w z) (c : M z y),
+      ι x z y (ι x w z (a, b), c) = ι x w y (a, ι w z y (b, c))) (x y : P) :
+    (T.trans T' hι).chain x y = T.chain x y + T'.chain x y +
+      ∑ z, cubicalChainSumPairing R (ι x z y) (T.chain x z) (T'.chain z y) :=
+  (rfl)
+
+variable (hι : ∀ x w z y (a : M x w) (b : M w z) (c : M z y),
+  ι x z y (ι x w z (a, b), c) = ι x w y (a, ι w z y (b, c)))
+
+/-- The zero homotopy is a left identity for the composite of homotopies. -/
+@[simp]
+theorem refl_trans (T : S.Homotopy S') : (refl S).trans T hι = T := by
+  ext x y
+  simp
+
+/-- The zero homotopy is a right identity for the composite of homotopies. -/
+@[simp]
+theorem trans_refl (T : S.Homotopy S') : T.trans (refl S') hι = T := by
+  ext x y
+  simp
+
+/-- The composite of homotopies is associative. -/
+theorem trans_assoc {S''' : TwistingChainSystem ind ι R} (T : S.Homotopy S')
+    (T' : S'.Homotopy S'') (T'' : S''.Homotopy S''') :
+    (T.trans T' hι).trans T'' hι = T.trans (T'.trans T'' hι) hι := by
+  ext x y
+  simp only [trans_chain, map_add, map_sum, LinearMap.add_apply, LinearMap.sum_apply,
+    cubicalChainSumPairing_assoc (hι x _ _ y), Finset.sum_add_distrib]
+  rw [Finset.sum_comm (f := fun z w ↦ cubicalChainSumPairing R (ι x w y) (T.chain x w)
+    (cubicalChainSumPairing R (ι w z y) (T'.chain w z) (T''.chain z y)))]
+  abel_nf
 
 end Homotopy
 
@@ -266,6 +377,22 @@ theorem continuationCocycle_refl
       .refl (cubicalChain_isDGAlgebra G R).map_one_eq_zero _ := by
   ext x y
   simp
+
+/-- **The continuation cocycle of a composite of homotopies is the product** of their continuation
+cocycles: `1 + q_* (h + h' + Σ_z ι_* (h x z × h' z y)) = (1 + q_* h) (1 + q_* h')`, since the
+evaluation maps are multiplicative along `ι`. -/
+@[simp]
+theorem continuationCocycle_trans {S'' : TwistingChainSystem ind ι R} (T : S.Homotopy S')
+    (T' : S'.Homotopy S'')
+    (hι : ∀ x w z y (a : M x w) (b : M w z) (c : M z y),
+      ι x z y (ι x w z (a, b), c) = ι x w y (a, ι w z y (b, c)))
+    (hq : ∀ x z y (u : M x z) (v : M z y), q x y (ι x z y (u, v)) = q x z u * q z y v) :
+    (T.trans T' hι).continuationCocycle q hq =
+      (T.continuationCocycle q hq).comp (cubicalChain_isDGAlgebra G R)
+        (T'.continuationCocycle q hq) := by
+  refine ContinuationCocycle.ext fun x y ↦ ?_
+  simp [trans_chain, Matrix.mul_apply, Matrix.one_apply, add_mul, mul_add,
+    Finset.sum_add_distrib, cubicalChainSumMap_cubicalChainSumPairing_of_mul (hq x _ y), add_assoc]
 
 /-- **The continuation cocycle of a homotopy is invertible** when the chains of the homotopy
 vanish on the pairs of equal index, for instance when the spaces `M x y` with `ind x = ind y` are
