@@ -78,21 +78,16 @@ theorem subsingleton_cohomology_succ_ideal_pow_of_isAmple
       (subsingleton_cohomology_congr
         (asIso (sheafMul (I ^ m) I) ≪≫ eqToIso (congrArg sheaf (pow_succ I m).symm))
         (q + 1)).mpr hm
-    have h₃ := hE.subsingleton_cohomology_succ_pullback_pow m q
-    rw [← InvertibleSheaf.pullback_toFiniteLocallyFree_obj_obj,
-      ← I.subsingleton_cohomology_tensor_pushforwardSubscheme_iff] at h₃
-    have h₃' : Subsingleton (Cohomology (M ⊗ I.pushforwardSubscheme) (q + 1)) := by
-      dsimp only [M]
-      rw [← hI.toInvertibleSheaf_obj]
-      exact h₃
+    have h₃ : Subsingleton (Cohomology (M ⊗ I.pushforwardSubscheme) (q + 1)) := by
+      simpa only [mulSequence_X₁] using hE.subsingleton_cohomology_succ_mulSequence_X₁ m q
     exact (subsingleton_cohomology_congr (ρ_ M) (q + 1)).mp
-      (subsingleton_cohomology_X₂ (I.shortExact_tensor_toPushforwardSubscheme M) (q + 1) h₁ h₃')
+      (subsingleton_cohomology_X₂ (I.shortExact_tensor_toPushforwardSubscheme M) (q + 1) h₁ h₃)
   exact Nat.decreasingInduction' (motive := fun m ↦ Subsingleton (Cohomology (I ^ m).sheaf (q + 1)))
     (fun m _ _ ↦ hstep m) (le_max_left n N) (hlarge (max n N) (le_max_right n N))
 
 /-- If the exceptional ideal is ample on a scheme proper over a Noetherian ring, every
 regular function on any finite thickening of the exceptional curve extends to the scheme. -/
-theorem surjective_appTop_subschemeι_pow_of_isAmple
+theorem appTop_subschemeι_pow_surjective_of_isAmple
     {R : Type u} [CommRing R] [IsNoetherianRing R] (f : X ⟶ Spec (.of R)) [IsProper f]
     (hA : (LineBundleClass.mk hE.isEffectiveCartier.toInvertibleSheaf).IsAmple) (n : ℕ) :
     Function.Surjective (I ^ n).subschemeι.appTop := by
@@ -106,14 +101,14 @@ theorem surjective_appTop_subschemeι_pow_of_isAmple
 is an exceptional curve with ample ideal, functions on the thickenings of the curve pull back
 from the corresponding thickenings of the centre, provided global functions on the source
 already pull back from the base. -/
-theorem surjective_appTop_subschemeMap_pow_of_isAmple
+theorem appTop_subschemeMap_pow_surjective_of_isAmple
     {Y : Scheme.{u}} [IsAffine Y] [IsLocallyNoetherian Y] {J : Y.IdealSheafData}
     (f : X ⟶ Y) [IsProper f] (hJ : J.comap f = I) (hf : Function.Surjective f.appTop)
     (hA : (LineBundleClass.mk hE.isEffectiveCartier.toInvertibleSheaf).IsAmple) (n : ℕ) :
     Function.Surjective (subschemeMap (I ^ n) (J ^ n) f (pow_le_map_pow hJ.le n)).appTop := by
   have : IsNoetherianRing Γ(Y, ⊤) :=
     IsLocallyNoetherian.component_noetherian ⟨⊤, isAffineOpen_top Y⟩
-  have h := (hE.surjective_appTop_subschemeι_pow_of_isAmple
+  have h := (hE.appTop_subschemeι_pow_surjective_of_isAmple
     (f ≫ Y.isoSpec.hom) hA n).comp hf
   rw [← ConcreteCategory.coe_comp, ← Scheme.Hom.comp_appTop, ← subschemeMap_subschemeι _ _ _
     (pow_le_map_pow hJ.le n), Scheme.Hom.comp_appTop, ConcreteCategory.coe_comp] at h
@@ -123,7 +118,7 @@ theorem surjective_appTop_subschemeMap_pow_of_isAmple
 blowup is finite, regular functions on each thickened exceptional fibre pull back from the
 corresponding thickened centre, provided regular functions on the source pull back from the
 base. -/
-theorem surjective_appTop_subschemeMap_pow_of_isFinite_projReesAlgebraLift
+theorem appTop_subschemeMap_pow_surjective_of_isFinite_projReesAlgebraLift
     {R : Type u} [CommRing R] [IsNoetherianRing R]
     (J : Ideal R) (f : X ⟶ Spec (.of R))
     (hJ : (ofIdealTop (J.map (Scheme.ΓSpecIso (.of R)).inv.hom)).comap f = I)
@@ -151,6 +146,6 @@ theorem surjective_appTop_subschemeMap_pow_of_isFinite_projReesAlgebraLift
     exact isProper_toSpecZero_reesAlgebra hfg
   have : IsProper f := hg ▸ inferInstanceAs (IsProper (g ≫ π))
   have hA := (isAmple_affineBlowupExceptionalIdeal hfg).pullback g
-  exact hE.surjective_appTop_subschemeMap_pow_of_isAmple f hJ hf (hc ▸ hA) n
+  exact hE.appTop_subschemeMap_pow_surjective_of_isAmple f hJ hf (hc ▸ hA) n
 
 end AlgebraicGeometry.Scheme.IdealSheafData.IsExceptionalCurveOfFirstKind
