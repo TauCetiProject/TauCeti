@@ -191,8 +191,8 @@ lemma divisorClass_principalDivisor (g : G) :
 /-- Two Weil divisors have the same divisor class exactly when they are linearly equivalent,
 that is, when their difference is a principal divisor. -/
 lemma divisorClass_eq_iff {D E : WeilDivisor X} :
-    S.divisorClass D = S.divisorClass E ↔ S.LinearlyEquivalent D E :=
-  Iff.rfl
+    S.divisorClass D = S.divisorClass E ↔ S.LinearlyEquivalent D E := by
+  simp only [LinearlyEquivalent, divisorClass_eq_mk', QuotientAddGroup.mk'_apply]
 
 lemma divisorClass_eq_zero_iff {D : WeilDivisor X} :
     S.divisorClass D = 0 ↔ D ∈ S.principalSubgroup :=
