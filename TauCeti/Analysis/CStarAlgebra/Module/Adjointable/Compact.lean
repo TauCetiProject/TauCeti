@@ -480,14 +480,12 @@ theorem continuousLinearMap_ext_compactOperatorIdeal {M : Type*} [AddCommGroup M
       convert h 0 0 using 2 <;> exact Subtype.ext (rankOne_zero_left 0).symm
     | add S S' hS hS' ihS ihS' =>
       intro _
-      have h₁ : φ (⟨S, hmem hS⟩ + ⟨S', hmem hS'⟩) = ψ (⟨S, hmem hS⟩ + ⟨S', hmem hS'⟩) := by
-        rw [map_add, map_add, ihS, ihS']
-      exact h₁
+      rw [← AddMemClass.mk_add_mk _ _ _ (hmem hS) (hmem hS'), map_add, map_add, ihS, ihS']
     | smul c S hS ih =>
-      intro _
-      have h₁ : φ (c • ⟨S, hmem hS⟩) = ψ (c • ⟨S, hmem hS⟩) := by
-        rw [map_smul, map_smul, ih]
-      exact h₁
+      intro hcS
+      have hc : (⟨c • S, hcS⟩ : compactOperatorIdeal A E) = c • ⟨S, hmem hS⟩ :=
+        Subtype.ext (TwoSidedIdeal.coe_smul_complex _ c ⟨S, hmem hS⟩).symm
+      rw [hc, map_smul, map_smul, ih]
   -- and hence on every module-compact operator, by density of the span
   ext T
   have hT : (T : AdjointableMap A E E) ∈

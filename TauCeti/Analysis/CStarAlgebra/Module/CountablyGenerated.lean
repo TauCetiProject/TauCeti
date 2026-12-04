@@ -173,9 +173,7 @@ theorem isCountablyGenerated_of_exists_isStrictlyPositive [CompleteSpace E]
   set F : ℕ → AdjointableMap A E E := fun n ↦ ∑ i, rankOne A (x n i) (y n i)
   have hF (n : ℕ) : F n z ∈ Submodule.span ℂ
       {z | ∃ a : A, ∃ x' ∈ ⋃ n, Set.range (x n), a • x' = z} := by
-    rw [← toContinuousLinearMap_apply, toContinuousLinearMap_sum, FunLike.coe_sum,
-      Finset.sum_apply]
-    simp only [toContinuousLinearMap_apply, rankOne_apply]
+    simp only [F, sum_apply, rankOne_apply]
     exact Submodule.sum_mem _ fun i _ ↦ Submodule.subset_span
       ⟨_, x n i, Set.mem_iUnion.2 ⟨n, i, rfl⟩, rfl⟩
   have hu' := Filter.tendsto_map'_iff.mp
@@ -187,7 +185,7 @@ theorem isCountablyGenerated_of_exists_isStrictlyPositive [CompleteSpace E]
       (by simpa using tendsto_one_div_add_atTop_nhds_zero_nat.mul_const ‖z‖)
     calc ‖F n z - (u n : AdjointableMap A E E) z‖
         = ‖(F n - (u n : AdjointableMap A E E)) z‖ := by
-          congr 1
+          rw [sub_apply]
       _ ≤ ‖F n - (u n : AdjointableMap A E E)‖ * ‖z‖ := le_opNorm _ _
       _ ≤ ((n : ℝ) + 1)⁻¹ * ‖z‖ := by
           gcongr
