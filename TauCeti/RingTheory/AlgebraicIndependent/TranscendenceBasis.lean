@@ -11,6 +11,7 @@ import Mathlib.Algebra.Ring.Hom.InjSurj
 import Mathlib.RingTheory.Algebraic.Cardinality
 import Mathlib.RingTheory.AlgebraicIndependent.AlgebraicClosure
 import Mathlib.RingTheory.AlgebraicIndependent.RankAndCardinality
+import TauCeti.Algebra.Field.Subfield.Basic
 
 /-!
 # Transcendence bases and transcendence degree in towers
@@ -56,7 +57,9 @@ theorem RingHom.trdeg_bot_le {K L : Type u} [Field K] [Field L] (f : K →+* L) 
   have hcomp : (algebraMap ↥(⊥ : Subfield L) L).comp φ.toRingHom =
       f.comp (algebraMap ↥(⊥ : Subfield K) K) := by
     ext x
-    rfl
+    simp only [RingHom.comp_apply, Subfield.algebraMap_ofSubfield, Subfield.coe_subtype,
+      RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, φ, RingEquiv.trans_apply,
+      RingEquiv.coe_subfieldCongr_apply, RingHom.rangeRestrictFieldEquiv_apply_coe, g]
   obtain ⟨s, hs⟩ := exists_isTranscendenceBasis (↥(⊥ : Subfield K)) K
   rw [← hs.cardinalMk_eq_trdeg]
   exact (hs.1.ringHom_of_comp_eq φ.toRingHom f φ.surjective f.injective
