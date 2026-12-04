@@ -120,7 +120,9 @@ private theorem hasFDerivAt_coshDistTo (w : ℍ) {ζ : ℂ} (hζ : ζ.im ≠ 0) 
   · simp only [coshDistTo]
     ring
   · ext v
-    simp [coshDistToRe, coshDistToIm]
+    simp only [mul_inv_rev, _root_.neg_smul, smul_neg, Nat.add_one_sub_one, pow_one, nsmul_eq_mul,
+      Nat.cast_ofNat, smul_add, add_apply, neg_apply, smul_apply, imCLM_apply, smul_eq_mul,
+      reCLM_apply, coshDistToRe, coshDistToIm]
     field_simp
     ring
 
@@ -137,7 +139,8 @@ private theorem hasFDerivAt_coshDistToRe (w : ℍ) {ζ : ℂ} (hζ : ζ.im ≠ 0
   · simp only [coshDistToRe, reCLM_apply]
     ring
   · ext v
-    simp
+    simp only [reCLM_apply, _root_.neg_smul, smul_neg, smul_add, add_apply, neg_apply, smul_apply,
+      imCLM_apply, smul_eq_mul, mul_inv_rev, sub_apply]
     field_simp
     ring
 
@@ -158,7 +161,9 @@ private theorem hasFDerivAt_coshDistToIm (w : ℍ) {ζ : ℂ} (hζ : ζ.im ≠ 0
   · simp only [coshDistToIm]
     ring
   · ext v
-    simp
+    simp only [mul_inv_rev, Nat.add_one_sub_one, pow_one, nsmul_eq_mul, Nat.cast_ofNat,
+      _root_.neg_smul, smul_neg, inv_pow, smul_add, one_smul, neg_neg, add_apply, smul_apply,
+      imCLM_apply, smul_eq_mul, neg_apply, reCLM_apply, neg_sub]
     field_simp
     ring
 
@@ -273,10 +278,11 @@ theorem pointPairInvariant_one (z w : ℍ) :
   have ht : 1 < Real.cosh (dist z w) := Real.one_lt_cosh.2 (dist_pos.2 hzw).ne'
   rw [pointPairInvariant_def, sub_self, legendreQ_zero ht, cosh_dist']
   have hc : dist (z : ℂ) (starRingEnd ℂ w) ^ 2 = (z.re - w.re) ^ 2 + (z.im + w.im) ^ 2 := by
-    simp [Complex.dist_eq, Complex.sq_norm, normSq_apply]
+    simp only [Complex.dist_eq, Complex.sq_norm, normSq_apply, sub_re, coe_re, conj_re, sub_im,
+      coe_im, conj_im, sub_neg_eq_add]
     ring
   have hd2 : dist (z : ℂ) w ^ 2 = (z.re - w.re) ^ 2 + (z.im - w.im) ^ 2 := by
-    simp [Complex.dist_eq, Complex.sq_norm, normSq_apply]
+    simp only [Complex.dist_eq, Complex.sq_norm, normSq_apply, sub_re, coe_re, sub_im, coe_im]
     ring
   -- `cosh d ± 1` are `|z - conj w|² / (2 y y')` and `|z - w|² / (2 y y')`.
   have hplus : ((z.re - w.re) ^ 2 + z.im ^ 2 + w.im ^ 2) / (2 * z.im * w.im) + 1 =
