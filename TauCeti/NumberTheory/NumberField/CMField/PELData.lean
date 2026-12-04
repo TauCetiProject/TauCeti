@@ -149,12 +149,11 @@ theorem eventually_hasPadding (c : 𝓞 E) : ∀ᶠ r in atTop, HasPadding E r c
   let κ := Module.Free.ChooseBasisIndex ℤ (𝓞 E)
   let b : Module.Basis κ ℤ (𝓞 E) := Module.Free.chooseBasis ℤ (𝓞 E)
   let σ := ringOfIntegersComplexConj E
-  have hσσ (x : 𝓞 E) : σ (σ x) = x :=
-    RingOfIntegers.ext (by simp [σ])
   -- the real element `w = 1 + #κ - conj c * c - ∑ conj b_k * b_k` and its coordinates `n_k`
   let w : 𝓞 E := (1 + Fintype.card κ : ℕ) - (σ c * c + ∑ k, σ (b k) * b k)
   have hσw : σ w = w := by
-    simp only [w, map_sub, map_add, map_sum, map_mul, map_natCast, hσσ, mul_comm (σ _)]
+    simp only [w, map_sub, map_add, map_sum, map_mul, map_natCast, σ,
+      ringOfIntegersComplexConj_apply_apply, mul_comm (ringOfIntegersComplexConj E _)]
   let n : κ → ℤ := b.repr w
   have hn : ∑ k, (n k : 𝓞 E) * b k = w := by
     simpa only [n, zsmul_eq_mul] using b.sum_repr w
@@ -293,7 +292,8 @@ theorem mem_levelTorsion_iff {s : n → AdeleQuotient (𝓞 E) E} :
 
 /-- The level `𝔑` kills `T`. -/
 theorem dualTorsion_le_levelTorsion : D.dualTorsion ≤ D.levelTorsion.toAddSubgroup :=
-  fun s hs ↦ D.mem_levelTorsion_iff.2 (D.level_smul_eq_zero 0 s (Nat.zero_le _) (by simpa using hs))
+  fun s hs ↦ (Submodule.mem_toAddSubgroup _).2 <|
+    D.mem_levelTorsion_iff.2 (D.level_smul_eq_zero 0 s (Nat.zero_le _) (by simpa using hs))
 
 /-- The `r`-torsion `T[r]` of `T`. -/
 def rTorsion : AddSubgroup (n → AdeleQuotient (𝓞 E) E) :=
@@ -301,8 +301,9 @@ def rTorsion : AddSubgroup (n → AdeleQuotient (𝓞 E) E) :=
 
 @[simp]
 theorem mem_rTorsion_iff {s : n → AdeleQuotient (𝓞 E) E} :
-    s ∈ D.rTorsion ↔ s ∈ D.dualTorsion ∧ D.paddedNorm • s = 0 :=
-  and_congr_right' ((Submodule.mem_torsionBy_iff _ _).trans (by rw [Nat.cast_smul_eq_nsmul]))
+    s ∈ D.rTorsion ↔ s ∈ D.dualTorsion ∧ D.paddedNorm • s = 0 := by
+  rw [rTorsion, AddSubgroup.mem_inf, Submodule.mem_toAddSubgroup, Submodule.mem_torsionBy_iff,
+    Nat.cast_smul_eq_nsmul]
 
 /-- `T[r] ⊆ Λ`. -/
 theorem rTorsion_le_lagrangian : D.rTorsion ≤ D.lagrangian :=
