@@ -82,11 +82,9 @@ theorem exists_basis_toMatrix_ω_eq_J : ∃ b : Basis (Fin 1 ⊕ Fin 1) K (Fin 2
   set b := ((Pi.basisFun K (Fin 2)).reindex (finSumFinEquiv (m := 1) (n := 1)).symm).unitsSMul
     (Sum.elim 1 (-1))
   have h₁ : b (.inl 0) = e₁ := by
-    rw [Basis.unitsSMul_apply, Basis.reindex_apply, Equiv.symm_symm, finSumFinEquiv_apply_left]
-    simp
+    simp [b, Basis.unitsSMul_apply, finSumFinEquiv_apply_left (n := 1) (0 : Fin 1)]
   have h₂ : b (.inr 0) = -f₁ := by
-    rw [Basis.unitsSMul_apply, Basis.reindex_apply, Equiv.symm_symm, finSumFinEquiv_apply_right]
-    simp
+    simp [b, Basis.unitsSMul_apply, finSumFinEquiv_apply_right (m := 1) (0 : Fin 1)]
   refine ⟨b, h₁, h₂, ?_⟩
   ext (i | i) (j | j) <;> fin_cases i <;> fin_cases j <;> simp [h₁, h₂, Matrix.J]
 
@@ -177,11 +175,9 @@ theorem exists_basis_toMatrix_ω₂_eq_J : ∃ b : Basis (Fin 1 ⊕ Fin 1) (ZMod
     b (.inl 0) = e₁ ∧ b (.inr 0) = f₁ ∧ BilinForm.toMatrix b ω₂ = Matrix.J (Fin 1) (ZMod 2) := by
   set b := (Pi.basisFun (ZMod 2) (Fin 2)).reindex (finSumFinEquiv (m := 1) (n := 1)).symm
   have h₁ : b (.inl 0) = e₁ := by
-    rw [Basis.reindex_apply, Equiv.symm_symm, finSumFinEquiv_apply_left]
-    simp
+    simp [b, finSumFinEquiv_apply_left (n := 1) (0 : Fin 1)]
   have h₂ : b (.inr 0) = f₁ := by
-    rw [Basis.reindex_apply, Equiv.symm_symm, finSumFinEquiv_apply_right]
-    simp
+    simp [b, finSumFinEquiv_apply_right (m := 1) (0 : Fin 1)]
   refine ⟨b, h₁, h₂, ?_⟩
   ext (i | i) (j | j) <;> fin_cases i <;> fin_cases j <;> simp [h₁, h₂, Matrix.J]
 
@@ -200,7 +196,7 @@ theorem not_isAlt_dot₂ : ¬ dot₂.IsAlt := fun h ↦ by
   simpa [dot₂_e₁_e₁] using h e₁
 
 /-- The symmetric form `a c + b d` on `𝔽₂²` has no symplectic basis. -/
-theorem dot₂_toMatrix_ne_J {ι : Type*} [Fintype ι] [DecidableEq ι]
+theorem toMatrix_dot₂_ne_J {ι : Type*} [Fintype ι] [DecidableEq ι]
     (b : Basis (ι ⊕ ι) (ZMod 2) (Fin 2 → ZMod 2)) :
     BilinForm.toMatrix b dot₂ ≠ Matrix.J ι (ZMod 2) := fun h ↦ by
   let L : (Fin 2 → ZMod 2) →ₗ[ZMod 2] ZMod 2 :=
