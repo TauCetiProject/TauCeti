@@ -490,12 +490,8 @@ theorem isOrthogonalityMeasure_sum_dirac {X : Set ℝ} (hX : X.Infinite) (w : �
     (hw : ∀ x ∈ X, 0 < w x) (hmom : ∀ n : ℕ, Summable fun x : X => |(x : ℝ)| ^ n * w x) :
     IsOrthogonalityMeasure (Measure.sum fun x : X => (w x : ℝ≥0∞) • Measure.dirac (x : ℝ)) := by
   refine ⟨fun n => ?_, ?_⟩
-  · -- the moment condition for `n = 0` forces `X` to be countable
-    have : Countable X := by
-      have hsupp := (hmom 0).countable_support
-      rw [Function.support_eq_univ fun x => by simpa using (hw x x.property).ne'] at hsupp
-      exact countable_univ_iff.1 hsupp
-    refine integrable_sum_dirac (fun _ => ENNReal.coe_ne_top) ?_
+  · refine (by fun_prop : StronglyMeasurable fun x : ℝ => x ^ n).integrable_sum_dirac
+      (fun _ => ENNReal.coe_ne_top) ?_
     simpa [mul_comm] using hmom n
   · refine hX.mono fun x hx => ?_
     exact Measure.mem_support_sum_smul_dirac (fun y : X => (y : ℝ))
@@ -514,18 +510,9 @@ theorem pairing_sum_dirac (S : Set ℝ) (w : ℝ → ℝ≥0) (p q : ℝ[X]) :
     refine tsum_congr fun x => ?_
     rw [integral_smul_measure, integral_dirac, ENNReal.coe_toReal, smul_eq_mul]
   · rw [integral_undef hf, tsum_eq_zero_of_not_summable]
-    -- an absolutely summable family of values makes `f` integrable
-    refine fun hs => hf ⟨by fun_prop, ?_⟩
-    rw [HasFiniteIntegral, lintegral_sum_measure]
-    simp_rw [lintegral_smul_measure, lintegral_dirac]
-    have hs' := hs.abs
-    calc ∑' x : S, (w x : ℝ≥0∞) * ‖f x‖ₑ = ∑' x : S, ENNReal.ofReal |w x * f x| := by
-          refine tsum_congr fun x => ?_
-          rw [abs_mul, ENNReal.ofReal_mul (abs_nonneg _), NNReal.abs_eq, ENNReal.ofReal_coe_nnreal,
-            ← Real.eNorm_eq_ofReal_abs]
-      _ < ⊤ := by
-          rw [← ENNReal.ofReal_tsum_of_nonneg (fun _ => abs_nonneg _) hs']
-          exact ENNReal.ofReal_lt_top
+    refine fun hs => hf <| (by fun_prop : StronglyMeasurable f).integrable_sum_dirac
+      (fun _ => ENNReal.coe_ne_top) ?_
+    simpa [f, norm_mul] using hs.norm
 
 end Discrete
 

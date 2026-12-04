@@ -7,10 +7,12 @@ module
 
 public import Mathlib.Dynamics.Ergodic.MeasurePreserving
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
+public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 public import Mathlib.MeasureTheory.Measure.Dirac.Basic
 public import Mathlib.MeasureTheory.Measure.Support
 public import Mathlib.Probability.UniformOn
 import Mathlib.Algebra.BigOperators.Field
+import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
 
 /-!
 # Dirac measures: cumulative masses, pushforwards, additive rigidity and finite convex combinations
@@ -40,6 +42,8 @@ masses `f ω / Σ_{ω' ∈ S} f ω'`.
 
 ## Main results
 
+* `MeasureTheory.StronglyMeasurable.integrable_sum_dirac` — summability of weighted norms
+  implies integrability against an arbitrarily indexed sum of finite Dirac masses.
 * `MeasureTheory.Measure.dirac_real_Iic` — the cumulative mass of a Dirac measure on a preorder.
 * `MeasureTheory.Measure.pure_le_ae_dirac` — a property holding almost everywhere for a Dirac
   measure holds at its atom, with no measurability assumption.
@@ -100,6 +104,20 @@ public section
 
 open MeasureTheory
 open scoped ENNReal NNReal Topology
+
+/-- A strongly measurable function is integrable against an arbitrarily indexed sum of finite
+Dirac masses when its weighted norms are summable. -/
+theorem MeasureTheory.StronglyMeasurable.integrable_sum_dirac {ι X E : Type*}
+    [MeasurableSpace X] [NormedAddCommGroup E] {f : X → E} (hf : StronglyMeasurable f)
+    {x : ι → X} {c : ι → ℝ≥0∞} (hc : ∀ i, c i ≠ ∞)
+    (h : Summable fun i ↦ (c i).toReal * ‖f (x i)‖) :
+    Integrable f (Measure.sum fun i ↦ c i • Measure.dirac (x i)) := by
+  refine ⟨hf.aestronglyMeasurable, ?_⟩
+  rw [HasFiniteIntegral, lintegral_sum_measure]
+  simp_rw [lintegral_smul_measure, lintegral_dirac' _ hf.eNorm]
+  simpa only [ENNReal.ofReal_mul ENNReal.toReal_nonneg, ENNReal.ofReal_toReal (hc _), ofReal_norm,
+    smul_eq_mul]
+    using h.tsum_ofReal_lt_top
 
 namespace MeasureTheory.Measure
 
