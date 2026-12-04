@@ -83,9 +83,7 @@ private theorem qExpansion_coeff_mem_of_hecke_diamond_first
         · rw [diamondOpCuspNat_of_coprime k hpN]
           simpa only [diamondOpCusp_mul, LinearMap.comp_apply] using
             ih (m / p) ((Nat.div_le_self m p).trans_lt hmlt) t (ZMod.unitOfCoprime p hpN * d)
-        · rw [diamondOpCuspNat_of_not_coprime k hpN, LinearMap.zero_apply, FunLike.coe_zero,
-            qExpansion_zero, map_zero]
-          exact M.zero_mem
+        · simp [diamondOpCuspNat_of_not_coprime k hpN, qExpansion_zero]
       · exact M.zero_mem
 
 private theorem exists_fg_qExpansion_coeff_mem_of_finite_heckeAlgebra
@@ -105,8 +103,7 @@ private theorem exists_fg_qExpansion_coeff_mem_of_finite_heckeAlgebra
     CuspForm.qExpansionCoeffₗ_apply one_pos h1 1 _
   have h := qExpansion_coeff_mem_of_hecke_diamond_first f M (fun t d ↦
     (le_iSup (fun e ↦ LinearMap.range (φ e)) d) ⟨t, hφ t d⟩) n 1 1
-  rw [diamondOpCusp_one, LinearMap.id_apply, Subalgebra.coe_one, one_apply_eq_self] at h
-  exact h
+  simpa [diamondOpCusp_one] using h
 
 private theorem exists_fg_qExpansion_coeff_mem (f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k) :
     ∃ M : Submodule ℤ ℂ, M.FG ∧ ∀ n : ℕ, (qExpansion 1 f).coeff n ∈ M := by

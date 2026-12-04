@@ -179,19 +179,20 @@ eigenform are algebraic integers. -/
 theorem _root_.HeckeRing.GL2.Eigenform.isIntegral_eigenvalueHom (f : Eigenform N k)
     (h₁ : (qExpansion 1 f.toCuspForm).coeff 1 = 1) (T : heckeTCuspPrimeAlgebra N k) :
     IsIntegral ℤ (f.eigenvalueHom h₁ T) := by
-  have hA := heckeTCuspPrimeAlgebra_def N k
-  -- Bundle each term of the adjoin induction as a Hecke operator for the eigenvalue map.
-  let lift (x) (hx : x ∈ _) : heckeTCuspPrimeAlgebra N k := ⟨x, hA.symm ▸ hx⟩
-  refine Algebra.adjoin_induction (p := fun x hx ↦ IsIntegral ℤ (f.eigenvalueHom h₁ (lift x hx)))
-    ?_ ?_ ?_ ?_ (hA ▸ T.property)
-  · rintro _ ⟨⟨p, hp⟩, rfl⟩
-    exact (f.eigenvalueHom_heckeTCuspNat h₁ hp).symm ▸ f.isIntegral_qExpansion_coeff h₁ p
-  · intro z
-    exact ((f.eigenvalueHom h₁).commutes z).symm ▸ isIntegral_algebraMap
-  · intro x y hx hy hix hiy
-    exact (map_add (f.eigenvalueHom h₁) (lift x hx) (lift y hy)).symm ▸ hix.add hiy
-  · intro x y hx hy hix hiy
-    exact (map_mul (f.eigenvalueHom h₁) (lift x hx) (lift y hy)).symm ▸ hix.mul hiy
+  let primes := Set.range fun p : {p : ℕ // p.Prime} ↦ @heckeTCuspNat N _ k p ⟨p.property.ne_zero⟩
+  let generators := (heckeTCuspPrimeAlgebra N k).val ⁻¹' primes
+  have hgen : Algebra.adjoin ℤ generators = ⊤ := by
+    dsimp only [generators]
+    rw [heckeTCuspPrimeAlgebra_def]
+    exact Algebra.adjoin_adjoin_coe_preimage
+  have hrange : (f.eigenvalueHom h₁).range ≤ integralClosure ℤ ℂ := by
+    rw [← Algebra.map_top, ← hgen, AlgHom.map_adjoin]
+    apply Algebra.adjoin_le
+    rintro _ ⟨⟨_, hx⟩, ⟨⟨p, hp⟩, rfl⟩, rfl⟩
+    apply (mem_integralClosure_iff ℤ ℂ).mpr
+    rw [f.eigenvalueHom_heckeTCuspNat h₁ hp]
+    exact f.isIntegral_qExpansion_coeff h₁ p
+  exact (mem_integralClosure_iff ℤ ℂ).mp (hrange ⟨T, rfl⟩)
 
 /-- The Fourier coefficients of a newform are algebraic integers, including at bad primes. -/
 theorem _root_.HeckeRing.GL2.Newform.isIntegral_qExpansion_coeff (f : Newform N k)
