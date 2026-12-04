@@ -191,6 +191,86 @@ lemma map_sdiv {U V : Cᵒᵖ} (f : U ⟶ V) (p q : P.sheaf.obj.obj U) :
 
 end Action
 
+section Translation
+
+variable (P : Torsor G) {U V : Cᵒᵖ} {E E' A B : Type*}
+  [MulAction (G.obj.obj U) E] [MulAction (G.obj.obj V) E'] [Group A] [Group B]
+
+/-- The element sending the section `p` to `q`, expressed in a chosen coefficient group. -/
+noncomputable def sectionRatio (e : A ≃* G.obj.obj U) (p q : P.sheaf.obj.obj U) : A :=
+  e.symm (P.sdiv q p)
+
+/-- A section has identity ratio with itself. -/
+@[simp]
+lemma sectionRatio_self (e : A ≃* G.obj.obj U) (p : P.sheaf.obj.obj U) :
+    P.sectionRatio e p p = 1 := by
+  simp only [sectionRatio, P.sdiv_self, map_one]
+
+/-- Ratios multiply along a chain of three sections. -/
+lemma sectionRatio_mul (e : A ≃* G.obj.obj U) (p q r : P.sheaf.obj.obj U) :
+    P.sectionRatio e q r * P.sectionRatio e p q = P.sectionRatio e p r := by
+  simp only [sectionRatio, ← map_mul, P.sdiv_mul_sdiv_cancel]
+
+/-- Acting by the section ratio carries the first section to the second. -/
+lemma sectionRatio_smul (e : A ≃* G.obj.obj U) (p q : P.sheaf.obj.obj U) :
+    e (P.sectionRatio e p q) • p = q := by
+  simp only [sectionRatio, MulEquiv.apply_symm_apply, P.sdiv_smul]
+
+/-- Acting on the second section multiplies the section ratio on the left. -/
+lemma sectionRatio_smul_right (e : A ≃* G.obj.obj U) (a : A) (p q : P.sheaf.obj.obj U) :
+    P.sectionRatio e p (e a • q) = a * P.sectionRatio e p q := by
+  simp only [sectionRatio, P.smul_sdiv_assoc, map_mul, MulEquiv.symm_apply_apply]
+
+/-- Restricting sections maps their ratio along the corresponding coefficient homomorphism. -/
+lemma sectionRatio_map (e : A ≃* G.obj.obj U) (e' : B ≃* G.obj.obj V) (f : U ⟶ V)
+    (m : A →* B) (hm : ∀ a, G.obj.map f (e a) = e' (m a)) (p q : P.sheaf.obj.obj U) :
+    m (P.sectionRatio e p q) =
+      P.sectionRatio e' (P.sheaf.obj.map f p) (P.sheaf.obj.map f q) := by
+  apply e'.injective
+  rw [← hm]
+  simp only [sectionRatio, MulEquiv.apply_symm_apply, P.map_sdiv]
+
+/-- The equivariant map out of the torsor sections sending the base section `p` to `q`. -/
+noncomputable def translate (p : P.sheaf.obj.obj U) (q : E) (r : P.sheaf.obj.obj U) : E :=
+  P.sdiv r p • q
+
+/-- Translation acts by the ratio written in any equivalent coefficient group. -/
+lemma translate_eq_smul_sectionRatio (e : A ≃* G.obj.obj U) (p : P.sheaf.obj.obj U)
+    (q : E) (r : P.sheaf.obj.obj U) :
+    P.translate p q r = e (P.sectionRatio e p r) • q := by
+  rw [translate, sectionRatio, MulEquiv.apply_symm_apply]
+
+/-- Translation sends a scalar translate of the base section to the same translate of its image. -/
+@[simp]
+lemma translate_smul_base (p : P.sheaf.obj.obj U) (q : E) (a : G.obj.obj U) :
+    P.translate p q (a • p) = a • q := by
+  simp only [translate, P.smul_sdiv]
+
+/-- Translation sends its base section to the chosen image. -/
+@[simp]
+lemma translate_self (p : P.sheaf.obj.obj U) (q : E) : P.translate p q p = q := by
+  rw [translate, P.sdiv_self, one_smul]
+
+/-- Translation commutes with the action on sections. -/
+lemma translate_smul (p : P.sheaf.obj.obj U) (q : E) (a : G.obj.obj U) (r : P.sheaf.obj.obj U) :
+    P.translate p q (a • r) = a • P.translate p q r := by
+  simp only [translate, P.smul_sdiv_assoc, mul_smul]
+
+/-- Simultaneously translating the base section and its image gives the same map. -/
+lemma translate_eq_of_smul (p : P.sheaf.obj.obj U) (q : E) (a : G.obj.obj U) :
+    P.translate (a • p) (a • q) = P.translate p q := by
+  funext r
+  obtain ⟨b, rfl⟩ := MulAction.exists_smul_eq (G.obj.obj U) (a • p) r
+  rw [translate_smul_base, ← mul_smul, ← mul_smul, translate_smul_base]
+
+/-- Translation commutes with restriction and an equivariant map of the target actions. -/
+lemma map_translate (f : U ⟶ V) (m : E → E')
+    (hm : ∀ a q, m (a • q) = G.obj.map f a • m q) (p r : P.sheaf.obj.obj U) (q : E) :
+    m (P.translate p q r) = P.translate (P.sheaf.obj.map f p) (m q) (P.sheaf.obj.map f r) := by
+  simp only [translate, hm, P.map_sdiv]
+
+end Translation
+
 /-- A morphism of `G`-torsors: a `G`-equivariant morphism of the underlying sheaves. -/
 @[ext]
 structure Hom (P Q : Torsor G) where

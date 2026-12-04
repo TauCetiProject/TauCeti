@@ -74,4 +74,21 @@ theorem Hom.isIso_opensRange_ι_comp_iff {U X S : Scheme.{u}} (s : U ⟶ X)
     [IsOpenImmersion s] (f : X ⟶ S) : IsIso (s.opensRange.ι ≫ f) ↔ IsIso (s ≫ f) := by
   rw [← s.isoOpensRange_inv_comp, Category.assoc, isIso_comp_left_iff]
 
+/-- The canonical factorization of a morphism through an open containing its image. -/
+noncomputable def Hom.factorThroughOpen {Y S : Scheme.{u}} (a : Y ⟶ S) (U : S.Opens)
+    (h : Set.range a ⊆ U) : Y ⟶ U.toScheme :=
+  IsOpenImmersion.lift U.ι a (by simpa only [Scheme.Opens.range_ι] using h)
+
+/-- Composing the factorization with the open inclusion recovers the given morphism. -/
+@[reassoc (attr := simp)] lemma Hom.factorThroughOpen_ι {Y S : Scheme.{u}} (a : Y ⟶ S) (U : S.Opens)
+    (h : Set.range a ⊆ U) : a.factorThroughOpen U h ≫ U.ι = a :=
+  IsOpenImmersion.lift_fac _ _ _
+
+/-- A morphism factoring through an open has range contained in that open. -/
+lemma Hom.range_subset_of_factor {Y S : Scheme.{u}} (a : Y ⟶ S) {U : S.Opens}
+    (f : Y ⟶ U.toScheme) (hf : f ≫ U.ι = a) : Set.range a ⊆ U := by
+  rintro _ ⟨x, rfl⟩
+  rw [← hf]
+  exact (f x).property
+
 end AlgebraicGeometry.Scheme

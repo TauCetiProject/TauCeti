@@ -175,6 +175,27 @@ lemma toDescentData_preimage_hom (hF : (F.toDescentData f).FullyFaithful)
     (F.map (f i).op.toLoc).toFunctor.map (hF.preimage φ) = φ.hom i :=
   toDescentData_map_hom_of_eq _ (hF.map_preimage φ) i
 
+/-- An isomorphism to the descent datum of a global object identifies the transition
+morphisms after transporting each component back by the inverse composition isomorphism. -/
+lemma isoApp_hom_compIso_inv {D : F.DescentData f} {M : F.obj (.mk (op S))}
+    (e : D ≅ (F.toDescentData f).obj M)
+    {Y : C} (a : Y ⟶ S) {i j : ι} (g : Y ⟶ X i) (k : Y ⟶ X j)
+    (hg : g ≫ f i = a) (hk : k ≫ f j = a) :
+    D.hom a g k hg hk ≫
+        (F.map k.op.toLoc).toFunctor.map (isoApp e j).hom ≫
+        (F.compIso (f j).op k.op a.op (by rw [← op_comp, hk]) M).inv =
+      (F.map g.op.toLoc).toFunctor.map (isoApp e i).hom ≫
+        (F.compIso (f i).op g.op a.op (by rw [← op_comp, hg]) M).inv := by
+  have h := isoApp_hom_comm_assoc e a g k hg hk
+    (F.compIso (f j).op k.op a.op (by rw [← op_comp, hk]) M).inv
+  rw [toDescentData_obj_hom a g k hg hk] at h
+  let c := F.compIso (f i).op g.op a.op (by rw [← op_comp, hg]) M
+  let c' := F.compIso (f j).op k.op a.op (by rw [← op_comp, hk]) M
+  have hc : (c.inv ≫ c'.hom) ≫ c'.inv = c.inv := by
+    rw [Category.assoc, Iso.hom_inv_id, Category.comp_id]
+  exact h.symm.trans
+    (congrArg ((F.map g.op.toLoc).toFunctor.map (isoApp e i).hom ≫ ·) hc)
+
 /-- A compatibility square with `((F.toDescentData f).obj M).hom` on the right-hand side reduces,
 after cancelling the left `compIso`, to matching `compIso.hom` components on both sides. -/
 lemma hom_toDescentData_obj_iff {M : F.obj (.mk (op S))} ⦃Y : C⦄ (q : Y ⟶ S) ⦃i₁ i₂ : ι⦄

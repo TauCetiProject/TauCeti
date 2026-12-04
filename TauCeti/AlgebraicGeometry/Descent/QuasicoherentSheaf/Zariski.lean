@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.Prestack
 public import TauCeti.AlgebraicGeometry.Modules.Gluing
+public import TauCeti.AlgebraicGeometry.LineBundle.Basic
 public import Mathlib.CategoryTheory.Sites.Descent.IsStack
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Restriction
 import TauCeti.AlgebraicGeometry.Modules.Pushforward.Basic
@@ -529,6 +530,27 @@ theorem exists_module_descentIso
       Nonempty ((modulesPseudofunctor.toDescentData
         (fun U : {U : X.Opens // U ∈ P} ↦ U.val.ι)).obj M ≅ D) :=
   ⟨gluedBase P D, isQuasicoherent_gluedBase P D hD hcover, ⟨descentIso P D⟩⟩
+
+open MonoidalCategory Scheme.Modules in
+/-- Module descent data with trivial local objects on a covering lower set of opens
+are realized by an invertible module, compatibly with their transition maps. -/
+theorem exists_invertible_module_descentIso
+    (D : modulesPseudofunctor.DescentData
+      (fun U : {U : X.Opens // U ∈ P} ↦ U.val.ι))
+    (hD : ∀ U : {U : X.Opens // U ∈ P}, Nonempty (𝟙_ U.val.toScheme.Modules ≅ D.obj U))
+    (hcover : ⨆ U : {U : X.Opens // U ∈ P}, U.val = ⊤) :
+    ∃ M : X.Modules, SheafOfModules.isInvertible X M ∧
+      Nonempty ((modulesPseudofunctor.toDescentData
+        (fun U : {U : X.Opens // U ∈ P} ↦ U.val.ι)).obj M ≅ D) := by
+  have hqc (U : {U : X.Opens // U ∈ P}) : (D.obj U).IsQuasicoherent := by
+    obtain ⟨e⟩ := hD U
+    exact (SheafOfModules.isQuasicoherent U.val.toScheme.ringCatSheaf).prop_of_iso e inferInstance
+  obtain ⟨M, _, ⟨e⟩⟩ := exists_module_descentIso P D hqc hcover
+  refine ⟨M, SheafOfModules.isInvertible_iff_exists_isOpenCover.mpr
+    ⟨{U : X.Opens // U ∈ P}, Subtype.val, hcover, fun U ↦ ?_⟩, ⟨e⟩⟩
+  obtain ⟨b⟩ := hD U
+  refine ⟨b ≪≫ (Pseudofunctor.DescentData.isoApp e U).symm ≪≫ ?_⟩
+  exact ((restrictFunctorIsoPullback U.val.ι).app M).symm
 
 /-- Quasi-coherent descent data on a covering lower set of open subschemes are effective. -/
 theorem exists_quasicoherentSheaf_descentIso
