@@ -10,8 +10,10 @@ public import Mathlib.Algebra.Homology.HomologicalComplex
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.Algebra.Homology.Single
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
+public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.Algebra.BigOperators.AlternatingSum
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Cell
+import TauCeti.Algebra.Category.ModuleCat.End
 
 /-!
 # The ordered simplicial chain complex
@@ -30,7 +32,9 @@ are indexed by `RealizationCell`, so that comparison reduces to computing the ce
 coefficients in these ordered coordinates.  The support of each simplicial cell boundary is
 identified explicitly with its codimension-one faces; in particular the boundary of a multiple of
 a positive-dimensional cell vanishes only when the coefficient does
-(`TauCeti.OrderedSimplicialChain.boundary_single_eq_zero_iff`).
+(`TauCeti.OrderedSimplicialChain.boundary_single_eq_zero_iff`).  A linear endomorphism of ordered
+chains, viewed as an endomorphism of an object of the chain complex, keeps its trace
+(`TauCeti.trace_orderedSimplicialChainComplexXHomOfLinearMap`).
 
 ## Main definitions
 
@@ -411,6 +415,23 @@ theorem orderedSimplicialChainComplexHomOfLinear_comp {μ : Type u} [LinearOrder
     orderedSimplicialChainComplexXHomOfLinearMap_comp]
 
 end Hom
+
+section Trace
+
+variable {R : Type v} [CommRing R]
+
+/-- The morphism given by a linear endomorphism of ordered chains has the same trace as that
+linear map. -/
+theorem trace_orderedSimplicialChainComplexXHomOfLinearMap {n : ℕ}
+    (f : OrderedSimplicialChain K R n →ₗ[R] OrderedSimplicialChain K R n) :
+    LinearMap.trace R _ (orderedSimplicialChainComplexXHomOfLinearMap R f).hom =
+      LinearMap.trace R _ f := by
+  have h := ModuleCat.trace_hom_conj (eqToIso (orderedSimplicialChainComplex_X (K := K) R n))
+    (ModuleCat.ofHom f)
+  rwa [eqToIso.hom, eqToIso.inv, ModuleCat.hom_ofHom,
+    ← orderedSimplicialChainComplexXHomOfLinearMap_def] at h
+
+end Trace
 
 section Augmentation
 

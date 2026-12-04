@@ -114,12 +114,7 @@ theorem trace_iteratedSubdivisionHomotopyEquiv_hom_comp_eq_zero {k : Type v} [Co
   rw [HomologicalComplex.comp_f, iteratedSubdivisionHomotopyEquiv_hom_f,
     orderedSimplicialChainComplexMap_f, ← orderedSimplicialChainComplexXHomOfLinearMap_def,
     orderedSimplicialChainComplexXHomOfLinearMap_comp,
-    orderedSimplicialChainComplexXHomOfLinearMap_def]
-  have hconj := ModuleCat.trace_hom_conj (eqToIso (orderedSimplicialChainComplex_X (K := K) k n))
-    (ModuleCat.ofHom (OrderedSimplicialChain.map k a n ∘ₗ
-      OrderedSimplicialChain.iteratedSubdivision K k r n))
-  rw [eqToIso.hom, eqToIso.inv, ModuleCat.hom_ofHom] at hconj
-  rw [hconj]
+    trace_orderedSimplicialChainComplexXHomOfLinearMap]
   -- In the basis of cells, every diagonal entry vanishes.
   have : Fintype (RealizationCell K n) := Fintype.ofFinite _
   rw [LinearMap.trace_eq_matrix_trace k Finsupp.basisSingleOne, Matrix.trace]
