@@ -107,6 +107,14 @@ instance instModuleFirstLetterModule : Module Aᵐᵒᵖ G.firstLetterModule :=
 def firstLetterTensor (x : V₁) (a : A) : G.firstLetterModuleCarrier :=
   BalancedTensorProduct.tmul k S₀ x a
 
+/-- A pure tensor with zero generator is zero. -/
+@[simp] theorem firstLetterTensor_zero_left (a : A) : G.firstLetterTensor 0 a = 0 :=
+  BalancedTensorProduct.zero_tmul k S₀ a
+
+/-- A pure tensor with zero suffix is zero. -/
+@[simp] theorem firstLetterTensor_zero_right (v : V₁) : G.firstLetterTensor v 0 = 0 :=
+  BalancedTensorProduct.tmul_zero k S₀ v
+
 /-- The pure tensor is additive in the generator. -/
 @[simp] theorem firstLetterTensor_add_left (v w : V₁) (a : A) :
     G.firstLetterTensor (v + w) a = G.firstLetterTensor v a + G.firstLetterTensor w a :=
@@ -116,6 +124,16 @@ def firstLetterTensor (x : V₁) (a : A) : G.firstLetterModuleCarrier :=
 @[simp] theorem firstLetterTensor_add_right (v : V₁) (a b : A) :
     G.firstLetterTensor v (a + b) = G.firstLetterTensor v a + G.firstLetterTensor v b :=
   BalancedTensorProduct.tmul_add k S₀ v a b
+
+/-- A ground scalar acting on the generator scales the pure tensor. -/
+@[simp] theorem firstLetterTensor_smul_left (c : k) (v : V₁) (a : A) :
+    G.firstLetterTensor (c • v) a = c • G.firstLetterTensor v a :=
+  BalancedTensorProduct.smul_tmul k S₀ c v a
+
+/-- A ground scalar acting on the suffix scales the pure tensor. -/
+@[simp] theorem firstLetterTensor_smul_right (c : k) (v : V₁) (a : A) :
+    G.firstLetterTensor v (c • a) = c • G.firstLetterTensor v a :=
+  BalancedTensorProduct.tmul_smul k S₀ c v a
 
 /-- Balancing transfers right multiplication on the generator to left multiplication on the
 suffix. -/
