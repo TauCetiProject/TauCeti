@@ -26,6 +26,8 @@ uniform order statements:
 * `IsPreconnected.forall_le_or_forall_ge`: a continuous function on `s` which never takes a value
   in the open interval `Ioo a b`, with `a < b`, lies below `a` on all of `s` or above `b` on all
   of `s`.
+* `IsPreconnected.forall_le_neg_or_forall_le_of_le_abs`: a continuous function on `s` whose
+  absolute value is at least `μ > 0` lies below `-μ` on all of `s` or above `μ` on all of `s`.
 * `ContinuousOn.nonneg_or_nonpos_of_monotoneOn_abs` and its antitone counterpart: a continuous
   function whose absolute value is monotone on a preconnected subset of a linearly ordered space
   has constant weak sign.
@@ -141,6 +143,13 @@ theorem IsPreconnected.forall_le_or_forall_ge (hs : IsPreconnected s)
   exact (isPreconnected_iff_subset_of_disjoint_closed.1 (hs.image f hf) _ _ isClosed_Iic
     isClosed_Ici hcover hdisj).imp (fun h x hx ↦ h (mem_image_of_mem f hx))
     fun h x hx ↦ h (mem_image_of_mem f hx)
+
+/-- A continuous function on a preconnected set whose absolute value is at least `μ > 0` there lies
+below `-μ` on the whole set or above `μ` on the whole set. -/
+theorem IsPreconnected.forall_le_neg_or_forall_le_of_le_abs [AddCommGroup α]
+    [IsOrderedAddMonoid α] (hs : IsPreconnected s) {f : X → α} (hf : ContinuousOn f s) {μ : α}
+    (hμ : 0 < μ) (h : ∀ x ∈ s, μ ≤ |f x|) : (∀ x ∈ s, f x ≤ -μ) ∨ ∀ x ∈ s, μ ≤ f x :=
+  hs.forall_le_or_forall_ge hf (neg_lt_self hμ) fun x hx hx' ↦ (h x hx).not_gt (abs_lt.2 hx')
 
 /-- A continuous function whose absolute value is monotone on a preconnected subset of a
 linearly ordered space has constant weak sign. -/

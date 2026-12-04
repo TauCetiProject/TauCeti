@@ -311,22 +311,30 @@ theorem den_dvd_card_newtonSlopes (hint : ∀ x, x ≠ 0 → ∃ n : ℤ, v x = 
   exact Int.natCast_dvd_natCast.mp (Rat.den_dvd_of_intCast_eq_mul_intCast q hq)
 
 variable {f v} in
+/-- If every finite value of `v` is rational, then every height of `f.newtonPolygon v` is
+rational, where `WithTop.untop₀` reads an infinite height as `0`. -/
+theorem exists_rat_untop₀_newtonPolygon
+    (hrat : ∀ x : R, v x ≠ ⊤ → ∃ q : ℚ, v x = ((q : ℝ) : WithTop ℝ)) (n : ℕ) :
+    ∃ q : ℚ, (f.newtonPolygon v n).untop₀ = q := by
+  by_cases hn : f.newtonPolygon v n = ⊤
+  · exact ⟨0, by simp [hn]⟩
+  have hfin : {n | f.newtonPolygon v n ≠ ⊤}.Finite :=
+    (Set.finite_Iic f.natDegree).subset fun n hn =>
+      Set.mem_Iic.mpr (le_of_not_gt fun h => hn (f.newtonPolygon_eq_top_of_natDegree_lt v h))
+  obtain ⟨q, hq⟩ := (f.isLowerConvexEnvelope_newtonPolygon v).exists_rat_height_of_finiteDomain
+    (fun n hn => hrat _ hn) hfin hn
+  exact ⟨q, by rw [hq, WithTop.untop₀_coe]⟩
+
+variable {f v} in
 /-- If every finite value of `v` is rational, then every finite slope of `f.newtonPolygon v` is
 rational. -/
 theorem exists_rat_of_mem_newtonSlopes
     (hrat : ∀ x : R, v x ≠ ⊤ → ∃ q : ℚ, v x = ((q : ℝ) : WithTop ℝ))
     {s : ℝ} (hs : s ∈ f.newtonSlopes v) : ∃ q : ℚ, s = q := by
-  obtain ⟨k, hk, rfl⟩ := (mem_newtonSlopes f v).mp hs
-  rw [mem_finiteEdges] at hk
-  have hfin : {n | f.newtonPolygon v n ≠ ⊤}.Finite :=
-    (Set.finite_Iic f.natDegree).subset fun n hn =>
-      Set.mem_Iic.mpr (le_of_not_gt fun h => hn (f.newtonPolygon_eq_top_of_natDegree_lt v h))
-  obtain ⟨q₁, hq₁⟩ := (f.isLowerConvexEnvelope_newtonPolygon v).exists_rat_height_of_finiteDomain
-    (fun n hn => hrat _ hn) hfin hk.1
-  obtain ⟨q₂, hq₂⟩ := (f.isLowerConvexEnvelope_newtonPolygon v).exists_rat_height_of_finiteDomain
-    (fun n hn => hrat _ hn) hfin hk.2
-  refine ⟨q₂ - q₁, ?_⟩
-  rw [unitSlope_def, hq₁, hq₂, WithTop.untop₀_coe, WithTop.untop₀_coe, Rat.cast_sub]
+  obtain ⟨k, -, rfl⟩ := (mem_newtonSlopes f v).mp hs
+  obtain ⟨q₁, hq₁⟩ := exists_rat_untop₀_newtonPolygon hrat k
+  obtain ⟨q₂, hq₂⟩ := exists_rat_untop₀_newtonPolygon hrat (k + 1)
+  exact ⟨q₂ - q₁, by rw [unitSlope_def, hq₁, hq₂, Rat.cast_sub]⟩
 
 /-! ### Elementary operations -/
 

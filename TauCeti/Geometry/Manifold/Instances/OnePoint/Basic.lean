@@ -112,6 +112,11 @@ theorem affineChart_infty : affineChart (∞ : OnePoint 𝕜) = 0 :=
 theorem affineChart_symm_apply (z : 𝕜) : affineChart.symm z = (z : OnePoint 𝕜) :=
   (rfl)
 
+/-- A point of the projective line other than `∞` is the inclusion of its affine coordinate. -/
+theorem coe_affineChart_of_ne_infty {x : OnePoint 𝕜} (hx : x ≠ (∞ : OnePoint 𝕜)) :
+    ((affineChart x : 𝕜) : OnePoint 𝕜) = x :=
+  (affineChart_symm_apply _).symm.trans (affineChart.left_inv (by rwa [affineChart_source]))
+
 /-! ### The inverted chart -/
 
 section Proper

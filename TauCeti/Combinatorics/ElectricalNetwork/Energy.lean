@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.ElectricalNetwork.EffectiveResistance
+public import Mathlib.LinearAlgebra.Matrix.PosDef
 
 /-!
 # The Dirichlet energy and Dirichlet's principle
@@ -38,6 +39,7 @@ monotonicity in the conductances follows.
 * `TauCeti.ElectricalNetwork.dotProduct_laplacian_mulVec`: Green's identity for the Laplacian of
   a network, and `TauCeti.ElectricalNetwork.dirichletEnergy_eq_dotProduct`: the energy is the
   quadratic form of the Laplacian.
+* `TauCeti.ElectricalNetwork.posSemidef_laplacian`: the Laplacian is positive semidefinite.
 * `TauCeti.ElectricalNetwork.dirichletEnergy_eq_zero_iff`: a potential has zero energy exactly
   when it is constant along every edge.
 * `TauCeti.ElectricalNetwork.dirichletEnergy_eq_add_dirichletEnergy_sub` and
@@ -143,6 +145,13 @@ theorem dotProduct_laplacian_mulVec (f g : V → ℝ) :
 theorem dirichletEnergy_eq_dotProduct (f : V → ℝ) :
     N.dirichletEnergy f = f ⬝ᵥ (N.laplacian *ᵥ f) := by
   simp only [dotProduct_laplacian_mulVec, dirichletEnergy_def, sq, mul_assoc]
+
+/-- The Laplacian of a network is positive semidefinite by nonnegativity of its Dirichlet energy. -/
+theorem posSemidef_laplacian : N.laplacian.PosSemidef := by
+  refine Matrix.posSemidef_iff_dotProduct_mulVec.mpr
+    ⟨Matrix.isHermitian_iff_isSymm.mpr N.isSymm_laplacian, fun f => ?_⟩
+  rw [star_trivial, ← N.dirichletEnergy_eq_dotProduct]
+  exact N.dirichletEnergy_nonneg f
 
 /-- The energy of a sum of two potentials: the cross term is twice their Laplacian pairing. -/
 theorem dirichletEnergy_add (f g : V → ℝ) :

@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Algebra.Hom
 public import TauCeti.Algebra.SymbolAlgebra.CentralSimple
 import TauCeti.LinearAlgebra.Matrix.WeightedShift
 import TauCeti.RingTheory.RootsOfUnity.Basic
+import TauCeti.RingTheory.RootsOfUnity.Orthogonality
 
 /-!
 # Splitting cyclic algebras by an `n`-th root of `a`
