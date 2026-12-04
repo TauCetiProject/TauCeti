@@ -62,6 +62,9 @@ cone, induces a homeomorphism.
   and `TauCeti.Toric.AffineSemigroupComplexPoint.comap_comp`.
 * `TauCeti.Toric.AffineSemigroupComplexPoint.continuous_comap`: it is continuous for the
   monomial-embedding topologies of arbitrary finite generating families.
+* `TauCeti.Toric.AffineSemigroupComplexPoint.powerMap`: pullback along multiplication on the
+  exponent monoid; `TauCeti.Toric.AffineSemigroupComplexPoint.continuous_powerMap` follows from
+  continuity of `TauCeti.Toric.AffineSemigroupComplexPoint.comap`.
 * `TauCeti.Toric.AffineSemigroupComplexPoint.comapHomeomorph`: an isomorphism of additive monoids
   induces a homeomorphism of complex points.
 * `TauCeti.Toric.AffineSemigroupComplexPoint.exists_comap_inclusion_eq_iff` and
@@ -430,6 +433,41 @@ theorem continuous_comap (g : AddGeneratingFamily S r) (h : AddGeneratingFamily 
   let _ := affinePointTopology h
   exact (continuous_iff_forall_continuous_apply_single g _).2 fun s ↦ by
     simpa [comap_apply_single] using continuous_apply_single h (f s)
+
+/-- The `q`-th power map on affine complex points pulls back along multiplication by `q`
+on the exponent monoid. -/
+noncomputable def powerMap (q : ℕ) :
+    AffineSemigroupComplexPoint S → AffineSemigroupComplexPoint S :=
+  comap (nsmulAddMonoidHom q)
+
+/-- Evaluation of `powerMap q x` on a monomial is the `q`-th power of its evaluation at `x`. -/
+@[simp]
+theorem powerMap_apply_single (q : ℕ) (x : AffineSemigroupComplexPoint S) (s : S) :
+    powerMap q x (MonoidAlgebra.single (ofAdd s) 1) =
+      x (MonoidAlgebra.single (ofAdd s) 1) ^ q :=
+  (comap_apply_single (nsmulAddMonoidHom q) x s).trans (x.apply_single_nsmul q s)
+
+/-- The first power map is the identity on affine complex points. -/
+@[simp]
+theorem powerMap_one : powerMap (S := S) 1 = id := by
+  funext x
+  apply AffineSemigroupComplexPoint.ext
+  intro s
+  simp only [powerMap_apply_single, pow_one, id_eq]
+
+/-- Applying the `n`-th power map and then the `m`-th gives the `m * n`-th power map. -/
+@[simp]
+theorem powerMap_mul (m n : ℕ) (x : AffineSemigroupComplexPoint S) :
+    powerMap m (powerMap n x) = powerMap (m * n) x := by
+  apply AffineSemigroupComplexPoint.ext
+  intro s
+  simp only [powerMap_apply_single, ← pow_mul, Nat.mul_comm n m]
+
+/-- The power map is continuous for the monomial-embedding topologies from any two finite
+generating families of the exponent monoid. -/
+theorem continuous_powerMap (g : AddGeneratingFamily S r) (h : AddGeneratingFamily S r')
+    (q : ℕ) : Continuous[affinePointTopology g, affinePointTopology h] (powerMap q) :=
+  continuous_comap h g (nsmulAddMonoidHom q)
 
 /-- An isomorphism of additive monoids induces a bijection between their affine complex
 points. -/
