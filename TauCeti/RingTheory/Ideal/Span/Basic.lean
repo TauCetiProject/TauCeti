@@ -36,6 +36,7 @@ a ring homomorphism out of `O` with kernel `ϖ O` vanishes at `x` exactly when `
   every `x ∈ T`, then `s = t`.
 * `Ideal.span_range_subtypeNeLift_one_eq_top`: extending a family by `1` at one index generates the
   unit ideal.
+* `Ideal.span_singleton_le_comap_span_singleton`: `(a) ≤ f⁻¹ (f a)` for a ring homomorphism `f`.
 * `TauCeti.mem_span_singleton_iff_inv_mul_mem`: `x ∈ ϖ O ↔ ϖ⁻¹ x ∈ O` for a unit `ϖ` in a
   subring `O`.
 * `TauCeti.map_eq_zero_iff_inv_mul_mem`: `π x = 0 ↔ ϖ⁻¹ x ∈ O` for a ring homomorphism `π` out
@@ -80,6 +81,12 @@ theorem span_range_subtypeNeLift_one_eq_top {R ι : Type*} [Semiring R] [Decidab
     (x : {j : ι // j ≠ i} → R) :
     span (Set.range (Function.subtypeNeLift i x (1 : R))) = ⊤ :=
   eq_top_of_isUnit_mem _ (subset_span ⟨i, by simp⟩) isUnit_one
+
+/-- A ring homomorphism `f` maps the principal ideal `(a)` into `(f a)`, so `(a)` lies in the
+preimage of `(f a)`. This is the inclusion needed to form `Ideal.quotientMap (span {f a}) f`. -/
+theorem span_singleton_le_comap_span_singleton {R S F : Type*} [Semiring R] [Semiring S]
+    [FunLike F R S] [RingHomClass F R S] (f : F) (a : R) : span {a} ≤ (span {f a}).comap f :=
+  (span_singleton_le_iff_mem _).mpr (mem_comap.mpr (mem_span_singleton_self _))
 
 end Ideal
 
