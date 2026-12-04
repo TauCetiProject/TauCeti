@@ -59,7 +59,7 @@ theorem epi_towerDifference : Epi (zmodPowTower ℓ).towerDifference :=
   Preadditive.epi_of_isZero_cokernel _ (isZero_towerLimOne ℓ)
 
 /-- Every projection `lim ⟶ ℤ/ℓ^{n+1}` of `ℤ/ℓ ← ℤ/ℓ² ← ⋯` is surjective. -/
-theorem surjective_towerLimCone_π (n : ℕ) :
+theorem towerLimCone_π_app_surjective (n : ℕ) :
     Function.Surjective ((zmodPowTower ℓ).towerLimCone.π.app (op n)) :=
   (ModuleCat.epi_iff_surjective _).1 <| IsReplete.epi_π_app
     (fun n ↦ (ModuleCat.epi_iff_surjective _).2 <| by
