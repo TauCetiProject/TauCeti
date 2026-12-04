@@ -33,6 +33,8 @@ particular the lows do not depend on the chosen reduction.
 
 ## Main results
 
+* `Matrix.IsColumnReduced.linearIndependent_col`: the nonzero columns of a reduced matrix are
+  linearly independent.
 * `Matrix.IsColumnReduced.rank_eq_card`: the rank of a reduced matrix is its number of nonzero
   columns.
 * `Matrix.cornerRank_mul_eq_left_of_blockTriangular`: right multiplication by an upper triangular
@@ -156,35 +158,41 @@ end Low
 
 section Rank
 
-variable {ι κ 𝕜 : Type*} [Fintype ι] [LinearOrder ι] [Fintype κ] [CommRing 𝕜] [IsDomain 𝕜]
+variable {ι κ 𝕜 : Type*} [Fintype ι] [LinearOrder ι]
+
+/-- The nonzero columns of a reduced matrix are linearly independent. -/
+theorem IsColumnReduced.linearIndependent_col [Ring 𝕜] [NoZeroDivisors 𝕜] {R : Matrix ι κ 𝕜}
+    (hR : IsColumnReduced R) : LinearIndependent 𝕜 fun j : {j // low R j ≠ ⊥} => R.col j := by
+  classical
+  rw [linearIndependent_iff']
+  intro s g hsum
+  by_contra hcon
+  push Not at hcon
+  -- Among the columns with nonzero coefficient, take one with the largest low `k₀`.
+  obtain ⟨j₀, hj₀T, hmax⟩ :=
+    Finset.exists_max_image (s.filter fun j => g j ≠ 0) (fun j => low R j)
+      (by obtain ⟨j, hj, hgj⟩ := hcon; exact ⟨j, mem_filter.mpr ⟨hj, hgj⟩⟩)
+  obtain ⟨k₀, hk₀⟩ := WithBot.ne_bot_iff_exists.mp j₀.property
+  have hrow := congrFun hsum k₀
+  simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply, col_apply] at hrow
+  rw [Finset.sum_eq_single j₀] at hrow
+  · exact mul_ne_zero (mem_filter.mp hj₀T).2 (low_eq_coe_iff.mp hk₀.symm).1 hrow
+  · intro j hj hne
+    by_cases hgj : g j = 0
+    · simp [hgj]
+    · have hlt : low R j < k₀ := hk₀ ▸ (hmax j (mem_filter.mpr ⟨hj, hgj⟩)).lt_of_ne
+          fun heq => hne (Subtype.ext (isColumnReduced_iff_injOn.mp hR j.property
+            j₀.property heq))
+      rw [apply_eq_zero_of_low_lt hlt, mul_zero]
+  · exact fun h => absurd (mem_filter.mp hj₀T).1 h
+
+variable [Fintype κ] [CommRing 𝕜] [IsDomain 𝕜]
 
 /-- The rank of a reduced matrix is the number of its nonzero columns. -/
 theorem IsColumnReduced.rank_eq_card {R : Matrix ι κ 𝕜} (hR : IsColumnReduced R) :
     R.rank = #{j | low R j ≠ ⊥} := by
   classical
-  set S := {j : κ // low R j ≠ ⊥}
-  let v : S → ι → 𝕜 := fun j => R.col j
-  have hli : LinearIndependent 𝕜 v := by
-    rw [linearIndependent_iff']
-    intro s g hsum
-    by_contra hcon
-    push Not at hcon
-    obtain ⟨j₀, hj₀T, hmax⟩ :=
-      Finset.exists_max_image (s.filter fun j => g j ≠ 0) (fun j : S => low R j)
-        (by obtain ⟨j, hj, hgj⟩ := hcon; exact ⟨j, mem_filter.mpr ⟨hj, hgj⟩⟩)
-    obtain ⟨k₀, hk₀⟩ := WithBot.ne_bot_iff_exists.mp j₀.property
-    have hrow := congrFun hsum k₀
-    simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply, v, col_apply] at hrow
-    rw [Finset.sum_eq_single j₀] at hrow
-    · exact mul_ne_zero (mem_filter.mp hj₀T).2 (low_eq_coe_iff.mp hk₀.symm).1 hrow
-    · intro j hj hne
-      by_cases hgj : g j = 0
-      · simp [hgj]
-      · have hlt : low R j < k₀ := hk₀ ▸ (hmax j (mem_filter.mpr ⟨hj, hgj⟩)).lt_of_ne
-          fun heq => hne (Subtype.ext (by_contra fun h =>
-            (isColumnReduced_def.mp hR) _ _ h j.property heq))
-        rw [apply_eq_zero_of_low_lt hlt, mul_zero]
-    · exact fun h => absurd (mem_filter.mp hj₀T).1 h
+  let v : {j // low R j ≠ ⊥} → ι → 𝕜 := fun j => R.col j
   have hspan : Submodule.span 𝕜 (Set.range R.col) = Submodule.span 𝕜 (Set.range v) := by
     refine le_antisymm (Submodule.span_le.mpr ?_) (Submodule.span_mono ?_)
     · rintro _ ⟨j, rfl⟩
@@ -194,7 +202,8 @@ theorem IsColumnReduced.rank_eq_card {R : Matrix ι κ 𝕜} (hR : IsColumnReduc
       · exact Submodule.subset_span ⟨⟨j, hj⟩, rfl⟩
     · rintro _ ⟨j, rfl⟩
       exact ⟨j.val, rfl⟩
-  rw [← finrank_span_range_col, hspan, finrank_span_eq_card hli, Fintype.card_subtype]
+  rw [← finrank_span_range_col, hspan, finrank_span_eq_card hR.linearIndependent_col,
+    Fintype.card_subtype]
 
 end Rank
 
