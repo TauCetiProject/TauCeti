@@ -10,6 +10,8 @@ public import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Sum
 public import TauCeti.LinearAlgebra.IntegralLattice.Scaling
 public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeE.Basic
 import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeE.CoveringRadius
+import TauCeti.LinearAlgebra.IntegralLattice.Isometry.HyperbolicPlane
+import TauCeti.LinearAlgebra.IntegralLattice.Isometry.Transvection
 import TauCeti.LinearAlgebra.QuadraticForm.LightCone
 
 /-!
@@ -51,12 +53,14 @@ then `d₁ = x` and `d₂ = d - x` work, since `(d - x)² = d² - 2 x · d ≥ 0
 ## Main definitions
 
 * `TauCeti.IntegralLattice.enriquesNumericalLattice`: the lattice `U ⊕ E₈(-1)` on `ℚ² × ℚ⁸`.
+* `TauCeti.IntegralLattice.enriquesHyperbolicVector`: the isotropic basis vectors `e`, `f` of `U`.
 
 ## Main results
 
 * `TauCeti.IntegralLattice.enriquesNumericalLattice_form_apply`: the form in coordinates,
   `x · y = x₀ y₁ + x₁ y₀ - ⟨x_{E₈}, y_{E₈}⟩`.
 * `TauCeti.IntegralLattice.mem_enriquesNumericalLattice_carrier_iff`: the carrier is `ℤ² × E₈`.
+* `TauCeti.IntegralLattice.integralForm_enriquesHyperbolicVector`: `e² = f² = 0` and `e · f = 1`.
 * `TauCeti.IntegralLattice.isEven_enriquesNumericalLattice`,
   `TauCeti.IntegralLattice.isUnimodular_enriquesNumericalLattice`,
   `TauCeti.IntegralLattice.signature_enriquesNumericalLattice`: the lattice is even, unimodular and
@@ -182,108 +186,78 @@ private theorem form_neg_neg (x y : (Fin 2 → ℚ) × (Fin 8 → ℚ)) :
     enriquesNumericalLattice.form (-x) (-y) = enriquesNumericalLattice.form x y := by
   simp only [map_neg, LinearMap.neg_apply, neg_neg]
 
+/-! ## The isotropic basis of `U` -/
+
+/-- The isotropic basis vectors `e = (1, 0, 0)` and `f = (0, 1, 0)` of the hyperbolic plane `U`
+inside `U ⊕ E₈(-1)`, indexed by `Fin 2`. -/
+noncomputable def enriquesHyperbolicVector (i : Fin 2) : enriquesNumericalLattice :=
+  orthogonalSumInl _ _ (hyperbolicPlaneBasis i)
+
+/-- In coordinates, `e = (1, 0, 0)` and `f = (0, 1, 0)`. -/
+@[simp]
+theorem coe_enriquesHyperbolicVector (i : Fin 2) :
+    (enriquesHyperbolicVector i : (Fin 2 → ℚ) × (Fin 8 → ℚ)) = (Pi.single i 1, 0) := by
+  rw [enriquesHyperbolicVector, orthogonalSumInl_apply, coe_hyperbolicPlaneBasis]
+
+/-- The basis vectors `e` and `f` of `U` are isotropic and `e · f = 1`. -/
+@[simp]
+theorem integralForm_enriquesHyperbolicVector (i j : Fin 2) :
+    enriquesNumericalLattice.integralForm (enriquesHyperbolicVector i)
+      (enriquesHyperbolicVector j) = if i = j then 0 else 1 := by
+  apply Int.cast_injective (α := ℚ)
+  rw [integralForm_cast, coe_enriquesHyperbolicVector, coe_enriquesHyperbolicVector,
+    enriquesNumericalLattice_form_apply]
+  fin_cases i <;> fin_cases j <;> simp
+
 /-! ## The descent -/
 
-/-- The isometry `(p, q, u) ↦ (q, p + q ⟨w, w⟩ / 2 - ⟨u, w⟩, u - q w)` of `U ⊕ E₈(-1)`: an
-Eichler transvection along `w ∈ E₈` followed by the swap of the hyperbolic plane. It pulls the
-isotropic vector `(1, 0, 0)` back to the isotropic vector `(⟨w, w⟩ / 2, 1, w)`. -/
-private noncomputable def eichlerMap (w : Fin 8 → ℚ) (x : (Fin 2 → ℚ) × (Fin 8 → ℚ)) :
-    (Fin 2 → ℚ) × (Fin 8 → ℚ) :=
-  (![x.1 1, x.1 0 + typeE₈RootLattice.form w w / 2 * x.1 1 - typeE₈RootLattice.form x.2 w],
-    x.2 - x.1 1 • w)
+private theorem integralNorm_enriquesHyperbolicVector_zero :
+    enriquesNumericalLattice.integralNorm (enriquesHyperbolicVector 0) = 0 := by
+  simp [integralNorm_apply]
 
-/-- The inverse of `eichlerMap w`. -/
-private noncomputable def eichlerMapInv (w : Fin 8 → ℚ) (x : (Fin 2 → ℚ) × (Fin 8 → ℚ)) :
-    (Fin 2 → ℚ) × (Fin 8 → ℚ) :=
-  (![x.1 1 + typeE₈RootLattice.form w w / 2 * x.1 0 + typeE₈RootLattice.form x.2 w, x.1 0],
-    x.2 + x.1 0 • w)
+/-- The swap `(p, q, u) ↦ (q, p, u)` of `U`, as an isometry of `U ⊕ E₈(-1)`. -/
+private noncomputable def hyperbolicSwap :
+    Isometry enriquesNumericalLattice enriquesNumericalLattice :=
+  hyperbolicPlaneSwap.orthogonalSum (Isometry.refl _)
 
-private theorem eichlerMap_eichlerMapInv (w : Fin 8 → ℚ) (x : (Fin 2 → ℚ) × (Fin 8 → ℚ)) :
-    eichlerMap w (eichlerMapInv w x) = x := by
-  refine Prod.ext (funext fun i ↦ ?_) ?_
-  · fin_cases i
-    · simp [eichlerMap, eichlerMapInv]
-    · simp only [eichlerMap, eichlerMapInv, Fin.isValue, Matrix.cons_val_one, Matrix.cons_val_zero,
-        map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul,
-        Fin.mk_one]
-      ring
-  · simp [eichlerMap, eichlerMapInv]
+private theorem hyperbolicSwap_apply (x : (Fin 2 → ℚ) × (Fin 8 → ℚ)) :
+    hyperbolicSwap x = (![x.1 1, x.1 0], x.2) :=
+  (Isometry.orthogonalSum_apply _ _ x).trans
+    (by rw [hyperbolicPlaneSwap_apply, Isometry.refl_apply])
 
-private theorem form_eichlerMap (w : Fin 8 → ℚ) (x y : (Fin 2 → ℚ) × (Fin 8 → ℚ)) :
-    enriquesNumericalLattice.form (eichlerMap w x) (eichlerMap w y) =
-      enriquesNumericalLattice.form x y := by
-  simp only [enriquesNumericalLattice_form_apply, eichlerMap, Fin.isValue, Matrix.cons_val_zero,
-    Matrix.cons_val_one, map_sub, map_smul, LinearMap.sub_apply, LinearMap.smul_apply,
-    smul_eq_mul]
-  rw [typeE₈RootLattice.isSymm.eq w y.2]
-  ring
-
-private theorem eichlerMap_mem {w : Fin 8 → ℚ} (hw : w ∈ typeE₈RootLattice.carrier)
-    {x : (Fin 2 → ℚ) × (Fin 8 → ℚ)} (hx : x ∈ enriquesNumericalLattice.carrier) :
-    eichlerMap w x ∈ enriquesNumericalLattice.carrier := by
-  rw [mem_enriquesNumericalLattice_carrier_iff] at hx ⊢
-  obtain ⟨⟨a, ha⟩, ⟨b, hb⟩⟩ := And.intro (hx.1 0) (hx.1 1)
-  obtain ⟨c, hc⟩ := isEven_typeE₈RootLattice.exists_norm_eq_two_mul ⟨w, hw⟩
-  rw [norm_apply] at hc
-  have he := typeE₈RootLattice.integralForm_cast ⟨x.2, hx.2⟩ ⟨w, hw⟩
-  set e := typeE₈RootLattice.integralForm ⟨x.2, hx.2⟩ ⟨w, hw⟩
-  refine ⟨fun i ↦ ?_, ?_⟩
-  · fin_cases i
-    · exact ⟨b, by simp [eichlerMap, hb]⟩
-    · refine ⟨a + c * b - e, ?_⟩
-      simp only [eichlerMap, Fin.isValue, Matrix.cons_val_one, Matrix.cons_val_zero, Fin.mk_one,
-        hc, ← ha, ← hb, ← he]
-      push_cast
-      ring
-  · simp only [eichlerMap, ← hb]
-    exact Submodule.sub_mem _ hx.2 (by rw [Int.cast_smul_eq_zsmul]; exact Submodule.smul_mem _ _ hw)
-
-private theorem eichlerMapInv_mem {w : Fin 8 → ℚ} (hw : w ∈ typeE₈RootLattice.carrier)
-    {x : (Fin 2 → ℚ) × (Fin 8 → ℚ)} (hx : x ∈ enriquesNumericalLattice.carrier) :
-    eichlerMapInv w x ∈ enriquesNumericalLattice.carrier := by
-  rw [mem_enriquesNumericalLattice_carrier_iff] at hx ⊢
-  obtain ⟨⟨a, ha⟩, ⟨b, hb⟩⟩ := And.intro (hx.1 0) (hx.1 1)
-  obtain ⟨c, hc⟩ := isEven_typeE₈RootLattice.exists_norm_eq_two_mul ⟨w, hw⟩
-  rw [norm_apply] at hc
-  have he := typeE₈RootLattice.integralForm_cast ⟨x.2, hx.2⟩ ⟨w, hw⟩
-  set e := typeE₈RootLattice.integralForm ⟨x.2, hx.2⟩ ⟨w, hw⟩
-  refine ⟨fun i ↦ ?_, ?_⟩
-  · fin_cases i
-    · refine ⟨b + c * a + e, ?_⟩
-      simp only [eichlerMapInv, Fin.isValue, Matrix.cons_val_zero, Fin.zero_eta, hc, ← ha, ← hb,
-        ← he]
-      push_cast
-      ring
-    · exact ⟨a, by simp [eichlerMapInv, ha]⟩
-  · simp only [eichlerMapInv, ← ha]
-    exact Submodule.add_mem _ hx.2 (by rw [Int.cast_smul_eq_zsmul]; exact Submodule.smul_mem _ _ hw)
+/-- The isometry `(p, q, u) ↦ (q, p + q ⟨w, w⟩ / 2 - ⟨u, w⟩, u - q w)` of `U ⊕ E₈(-1)`: the
+Eichler transvection along `e` with parameter `(0, -w)`, followed by the swap of `U`. -/
+private noncomputable def eichlerIsometry (w : typeE₈RootLattice) :
+    Isometry enriquesNumericalLattice enriquesNumericalLattice :=
+  (eichlerTransvection integralNorm_enriquesHyperbolicVector_zero
+    ⟨⟨(0, -(w : Fin 8 → ℚ)), by simp⟩, mem_evenOrthogonal_iff.2
+      ⟨by rw [← Int.cast_inj (α := ℚ), integralForm_cast]; simp,
+        (even_integralNorm_iff _ _).2
+          (isEven_enriquesNumericalLattice.exists_norm_eq_two_mul _)⟩⟩).trans hyperbolicSwap
 
 /-- The `q`-coordinate of the image: `2 q q' = d² + ⟨u - q w, u - q w⟩`. -/
-private theorem two_mul_mul_eichlerMap_one (w : Fin 8 → ℚ) (x : (Fin 2 → ℚ) × (Fin 8 → ℚ)) :
-    2 * x.1 1 * (eichlerMap w x).1 1 = enriquesNumericalLattice.form x x +
+private theorem two_mul_mul_eichlerIsometry_one (w : typeE₈RootLattice)
+    (x : (Fin 2 → ℚ) × (Fin 8 → ℚ)) :
+    2 * x.1 1 * (eichlerIsometry w x).1 1 = enriquesNumericalLattice.form x x +
       typeE₈RootLattice.form (x.2 - x.1 1 • w) (x.2 - x.1 1 • w) := by
-  simp only [enriquesNumericalLattice_form_apply, eichlerMap, Fin.isValue, Matrix.cons_val_one,
-    Matrix.cons_val_zero, map_sub, map_smul, LinearMap.sub_apply, LinearMap.smul_apply,
-    smul_eq_mul]
-  rw [typeE₈RootLattice.isSymm.eq w x.2]
+  rw [eichlerIsometry, Isometry.trans_apply, hyperbolicSwap_apply, eichlerTransvection_apply]
+  simp only [coe_enriquesHyperbolicVector, enriquesNumericalLattice_form_apply, Fin.isValue,
+    Nat.succ_eq_add_one, Nat.reduceAdd, ne_eq, one_ne_zero, not_false_eq_true,
+    Pi.single_eq_of_ne, mul_zero, Pi.single_eq_same, mul_one, zero_add, map_zero, sub_zero,
+    Prod.smul_mk, smul_zero, smul_neg, Pi.zero_apply, add_zero, map_neg, sub_neg_eq_add,
+    LinearMap.neg_apply, coe_form_apply, neg_neg, zero_sub, Prod.fst_sub, Prod.fst_add,
+    Pi.sub_apply, Pi.smul_apply, smul_eq_mul, Matrix.cons_val_one, Matrix.cons_val_fin_one,
+    map_sub, map_smul, LinearMap.sub_apply, LinearMap.smul_apply]
+  rw [typeE₈RootLattice.isSymm.eq (w : Fin 8 → ℚ) x.2]
   ring
 
-/-- The isotropic vector `(1, 0, 0)`, whose pairing with `(p, q, u)` is `q`. -/
-private def isotropicVector : (Fin 2 → ℚ) × (Fin 8 → ℚ) := (![1, 0], 0)
-
-private theorem isotropicVector_mem : isotropicVector ∈ enriquesNumericalLattice.carrier := by
-  rw [mem_enriquesNumericalLattice_carrier_iff]
-  refine ⟨fun i ↦ ?_, Submodule.zero_mem _⟩
-  fin_cases i
-  · exact ⟨1, by simp [isotropicVector]⟩
-  · exact ⟨0, by simp [isotropicVector]⟩
-
 /-- One step of the descent: if `d` has `q`-coordinate `b > 0` and `d² < 2b`, then for a suitable
-`w ∈ E₈` the image `eichlerMap w d` has `q`-coordinate strictly between `0` and `b`. -/
-private theorem exists_eichlerMap_one_lt {d : (Fin 2 → ℚ) × (Fin 8 → ℚ)}
+`w ∈ E₈` the image `eichlerIsometry w d` has `q`-coordinate strictly between `0` and `b`. -/
+private theorem exists_eichlerIsometry_one_lt {d : (Fin 2 → ℚ) × (Fin 8 → ℚ)}
     (hd : d ∈ enriquesNumericalLattice.carrier) (hdd : 0 < enriquesNumericalLattice.form d d)
     {b : ℕ} (hb : d.1 1 = b) (hb0 : (0 : ℚ) < b) (hle : enriquesNumericalLattice.form d d < 2 * b) :
-    ∃ w ∈ typeE₈RootLattice.carrier, 0 < (eichlerMap w d).1 1 ∧ (eichlerMap w d).1 1 < b := by
+    ∃ w : typeE₈RootLattice,
+      0 < (eichlerIsometry w d).1 1 ∧ (eichlerIsometry w d).1 1 < b := by
   obtain ⟨m, hm⟩ := isEven_enriquesNumericalLattice.exists_norm_eq_two_mul ⟨d, hd⟩
   rw [norm_apply] at hm
   -- Choose `w ∈ E₈` with `⟨u - b w, u - b w⟩ ≤ b²`.
@@ -295,7 +269,7 @@ private theorem exists_eichlerMap_one_lt {d : (Fin 2 → ℚ) × (Fin 8 → ℚ)
     rw [h]
     simp only [map_smul, LinearMap.smul_apply, smul_eq_mul]
     nlinarith [mul_le_mul_of_nonneg_left hwle (sq_nonneg (b : ℚ))]
-  have hkey := two_mul_mul_eichlerMap_one w d
+  have hkey := two_mul_mul_eichlerIsometry_one ⟨w, hw⟩ d
   rw [hb] at hkey
   have hE0 :=
     (isPosSemidef_iff _).1 isPosDef_typeE₈RootLattice.isPosSemidef (d.2 - (b : ℚ) • w)
@@ -303,7 +277,7 @@ private theorem exists_eichlerMap_one_lt {d : (Fin 2 → ℚ) × (Fin 8 → ℚ)
   have hmb : (m : ℚ) + 1 ≤ b := by
     have : m < (b : ℤ) := by exact_mod_cast (show (m : ℚ) < b by linarith)
     exact_mod_cast this
-  exact ⟨w, hw, by nlinarith, by nlinarith⟩
+  exact ⟨⟨w, hw⟩, by nlinarith, by nlinarith⟩
 
 /-- The descent, by induction on the `q`-coordinate `b` of `d`. -/
 private theorem exists_isotropic_of_eq_natCast (b : ℕ) :
@@ -319,25 +293,29 @@ private theorem exists_isotropic_of_eq_natCast (b : ℕ) :
     · rw [enriquesNumericalLattice_form_apply, hb, Nat.cast_zero] at hdd
       linarith [(isPosSemidef_iff _).1 isPosDef_typeE₈RootLattice.isPosSemidef d.2]
     · exact_mod_cast h
-  have hed : enriquesNumericalLattice.form isotropicVector d = b := by
-    simp [isotropicVector, hb]
+  have hed : enriquesNumericalLattice.form (enriquesHyperbolicVector 0) d = b := by
+    simp [hb]
   by_cases hle : 2 * (b : ℚ) ≤ enriquesNumericalLattice.form d d
-  · exact ⟨isotropicVector, isotropicVector_mem, by simp [isotropicVector], hed ▸ hb0, hed ▸ hle⟩
-  obtain ⟨w, hw, hpos, hlt⟩ := exists_eichlerMap_one_lt hd hdd hb hb0 (not_le.1 hle)
-  -- Apply the induction hypothesis to `d' = eichlerMap w d` and pull the result back.
-  have hd'd' := form_eichlerMap w d d
-  obtain ⟨z, hz⟩ := ((mem_enriquesNumericalLattice_carrier_iff _).1 (eichlerMap_mem hw hd)).1 1
+  · refine ⟨enriquesHyperbolicVector 0, (enriquesHyperbolicVector 0).property, ?_, hed ▸ hb0,
+      hed ▸ hle⟩
+    simp
+  obtain ⟨w, hpos, hlt⟩ := exists_eichlerIsometry_one_lt hd hdd hb hb0 (not_le.1 hle)
+  -- Apply the induction hypothesis to `d' = eichlerIsometry w d` and pull the result back.
+  set φ := eichlerIsometry w
+  have hφd : φ d ∈ enriquesNumericalLattice.carrier := (φ.apply_mem_carrier_iff d).2 hd
+  have hd'd' := φ.map_app d d
+  obtain ⟨z, hz⟩ := ((mem_enriquesNumericalLattice_carrier_iff _).1 hφd).1 1
   have hz0 : 0 ≤ z := by exact_mod_cast (hz ▸ hpos).le
   have hzb : z.toNat < b := by
     have : z < (b : ℤ) := by exact_mod_cast (hz ▸ hlt)
     omega
-  obtain ⟨x', hx', hx'x', hx'd', hx'le⟩ := ih z.toNat hzb _ (eichlerMap_mem hw hd)
+  obtain ⟨x', hx', hx'x', hx'd', hx'le⟩ := ih z.toNat hzb _ hφd
     (hd'd' ▸ hdd) (by rw [← hz]; exact_mod_cast (Int.toNat_of_nonneg hz0).symm)
-  have hpair : enriquesNumericalLattice.form (eichlerMapInv w x') d =
-      enriquesNumericalLattice.form x' (eichlerMap w d) := by
-    rw [← form_eichlerMap w, eichlerMap_eichlerMapInv]
-  refine ⟨eichlerMapInv w x', eichlerMapInv_mem hw hx', ?_, hpair ▸ hx'd', ?_⟩
-  · rw [← form_eichlerMap w, eichlerMap_eichlerMapInv, hx'x']
+  have hpair : enriquesNumericalLattice.form (φ.symm x') d =
+      enriquesNumericalLattice.form x' (φ d) := by
+    rw [← φ.map_app, φ.apply_symm_apply]
+  refine ⟨φ.symm x', (φ.symm.apply_mem_carrier_iff x').2 hx', ?_, hpair ▸ hx'd', ?_⟩
+  · rw [← φ.map_app, φ.apply_symm_apply, hx'x']
   · rw [hpair, ← hd'd']
     exact hx'le
 
