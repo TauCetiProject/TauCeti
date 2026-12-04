@@ -78,7 +78,7 @@ theorem ergodic_add_one : Ergodic (fun x : Fin 2 ↦ x + 1) unif := by
       ← Equiv.image_eq_preimage_symm, image_singleton]
     simp [unif_singleton]
   exact hmp.ergodic_of_ergodic_semiconj (ergodic_not_count.smul_measure _)
-    (measurable_of_countable _) fun b ↦ by cases b <;> rfl
+    (measurable_of_countable _) fun b ↦ by cases b <;> decide
 
 /-- The trajectory map is a factor map from the rotation of `Fin 2` onto the shift on the path
 law. -/
@@ -89,6 +89,10 @@ theorem isFactorMap_traj : IsFactorMap traj (fun x : Fin 2 ↦ x + 1) (shift (Fi
 theorem ergodic_shift : Ergodic (shift (Fin 2)) pathLaw :=
   isFactorMap_traj.ergodic ergodic_add_one measurable_shift
 
+/-- The event that the chain starts in state `0` is measurable. -/
+theorem measurableSet_setOf_apply_zero_eq_zero : MeasurableSet {x : ℕ → Fin 2 | x 0 = 0} :=
+  measurable_pi_apply 0 (measurableSet_singleton 0)
+
 /-- The correlation of `A = {x | x 0 = 0}` with its preimage under `shift^[n]` is `1/2` for even
 `n` and `0` for odd `n`. -/
 theorem measureReal_inter_preimage_shift_iterate (n : ℕ) :
@@ -96,8 +100,8 @@ theorem measureReal_inter_preimage_shift_iterate (n : ℕ) :
       if Even n then 1 / 2 else 0 := by
   have hA : MeasurableSet ({x | x 0 = 0} ∩ (shift (Fin 2))^[n] ⁻¹' {x | x 0 = 0} :
       Set (ℕ → Fin 2)) :=
-    (measurable_pi_apply 0 (measurableSet_singleton 0)).inter
-      (measurable_shift.iterate n (measurable_pi_apply 0 (measurableSet_singleton 0)))
+    measurableSet_setOf_apply_zero_eq_zero.inter
+      (measurable_shift.iterate n measurableSet_setOf_apply_zero_eq_zero)
   rw [pathLaw_eq_map, map_measureReal_apply measurable_traj hA]
   have hpre : traj ⁻¹' ({x | x 0 = 0} ∩ (shift (Fin 2))^[n] ⁻¹' {x | x 0 = 0}) =
       {x | x = 0 ∧ (n : Fin 2) = 0} := by
@@ -119,9 +123,8 @@ theorem measureReal_inter_preimage_shift_iterate (n : ℕ) :
 correlation of `{x | x 0 = 0}` with itself does not converge to `1/4`. -/
 theorem not_isMixingOfOrder_one_shift : ¬ IsMixingOfOrder (shift (Fin 2)) pathLaw 1 := by
   intro h
-  have hA : MeasurableSet {x : ℕ → Fin 2 | x 0 = 0} :=
-    measurable_pi_apply 0 (measurableSet_singleton 0)
-  have hmix := mixingAlong_iterateMulAct_iff.1 (isMixingOfOrder_one_iff.1 h).2 hA hA
+  have hmix := mixingAlong_iterateMulAct_iff.1 (isMixingOfOrder_one_iff.1 h).2
+    measurableSet_setOf_apply_zero_eq_zero measurableSet_setOf_apply_zero_eq_zero
   have heven := hmix.comp (tendsto_id.const_mul_atTop' (by norm_num : 0 < 2))
   have hconst : (fun n : ℕ ↦ pathLaw.real ({x | x 0 = 0} ∩
       (shift (Fin 2))^[2 * n] ⁻¹' {x | x 0 = 0})) = fun _ ↦ 1 / 2 := by
