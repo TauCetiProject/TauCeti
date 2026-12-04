@@ -8,8 +8,6 @@ module
 public import Mathlib.Analysis.Fourier.FourierTransform
 public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
-import TauCeti.Analysis.Fourier.ChangeOfVariables
-import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.FinsetSum
 import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.Analysis.Fourier.Mollifier
@@ -35,66 +33,6 @@ open scoped ENNReal FourierTransform RealInnerProductSpace
 
 namespace Finset
 
-/-- On the frequency band `2π |t| r ≤ 1/2`, the Fourier transform of the centered interval
-indicator has modulus at least half the interval length. -/
-private theorem le_norm_fourier_indicator_Ioc {r t : ℝ}
-    (ht : 2 * Real.pi * |t| * r ≤ 1 / 2) :
-    r ≤ ‖𝓕 ((Set.Ioc (-r) r).indicator (fun _ ↦ (1 : ℂ))) t‖ := by
-  by_cases hr : 0 ≤ r
-  swap
-  · exact (le_of_not_ge hr).trans (norm_nonneg _)
-  let g : ℝ → ℂ := (Set.Ioc (-r) r).indicator (fun _ ↦ 1)
-  have hs : Function.support g ⊆ Metric.closedBall 0 r := by
-    intro x hx
-    have hx' : x ∈ Set.Ioc (-r) r := by
-      by_contra hn
-      exact hx (indicator_of_notMem hn _)
-    simpa [Metric.mem_closedBall, Real.dist_eq, abs_le] using And.intro hx'.1.le hx'.2
-  have hnorm : (fun x ↦ ‖g x‖) = (Set.Ioc (-r) r).indicator (fun _ ↦ (1 : ℝ)) := by
-    ext x; by_cases hx : x ∈ Set.Ioc (-r) r <;> simp [g, hx]
-  have hvol : volume.real (Set.Ioc (-r) r) = 2 * r := by
-    rw [Real.volume_real_Ioc_of_le (by linarith)]
-    ring
-  have h₀ : ∫ x, g x = ((2 * r : ℝ) : ℂ) := by
-    simp [g, integral_indicator measurableSet_Ioc, hvol, Complex.real_smul]
-  have h₁ : ∫ x, ‖g x‖ = 2 * r := by
-    simp [hnorm, integral_indicator measurableSet_Ioc, hvol]
-  have h := Real.norm_fourier_sub_integral_le hs t
-  rw [h₀, h₁, Real.norm_eq_abs] at h
-  have h₂ := norm_le_norm_add_norm_sub (𝓕 g t) ((2 * r : ℝ) : ℂ)
-  rw [Complex.norm_real, Real.norm_of_nonneg (by positivity)] at h₂
-  have hlen : 0 ≤ 2 * r := by positivity
-  nlinarith only [h, h₂, mul_le_mul_of_nonneg_right ht hlen]
-
-/-- The Fourier transform of the windowed coefficient sum factors into the transform of
-one centered interval and the exponential sum. -/
-private theorem fourier_sum_indicator_Ioc {ι : Type*} (s : Finset ι) (a : ι → ℂ)
-    (freq : ι → ℝ) (r t : ℝ) :
-    𝓕 (∑ j ∈ s, (Set.Ioc (freq j - r) (freq j + r)).indicator (fun _ ↦ a j)) t =
-      𝓕 ((Set.Ioc (-r) r).indicator (fun _ ↦ (1 : ℂ))) t *
-        ∑ j ∈ s, a j * (Real.fourierChar (-(freq j * t)) : ℂ) := by
-  let g : ℝ → ℂ := (Set.Ioc (-r) r).indicator (fun _ ↦ 1)
-  let F : ι → ℝ → ℂ := fun j ↦ (Set.Ioc (freq j - r) (freq j + r)).indicator (fun _ ↦ a j)
-  have hsum : 𝓕 (∑ j ∈ s, F j) = ∑ j ∈ s, 𝓕 (F j) := by
-    refine VectorFourier.fourierIntegral_finsetSum Real.continuous_fourierChar
-      (by simpa only [innerₗ_apply_apply] using continuous_inner (𝕜 := ℝ)) s fun j _ ↦ ?_
-    exact memLp_one_iff_integrable.mp (memLp_indicator_const 1
-      measurableSet_Ioc.nullMeasurableSet _ (Or.inr measure_Ioc_lt_top.ne))
-  calc
-    _ = ∑ j ∈ s, 𝓕 (F j) t := by rw [hsum, Finset.sum_apply t s]
-    _ = _ := ?_
-  rw [mul_sum]
-  refine sum_congr rfl fun j _ ↦ ?_
-  have heq : F j = fun x ↦ (a j • g) (x - freq j) := by
-    ext x
-    have hm : x - freq j ∈ Set.Ioc (-r) r ↔ x ∈ Set.Ioc (freq j - r) (freq j + r) := by
-      simp only [Set.mem_Ioc]
-      constructor <;> intro h <;> exact ⟨by linarith [h.1], by linarith [h.2]⟩
-    by_cases hx : x ∈ Set.Ioc (freq j - r) (freq j + r) <;> simp [F, g, hm, hx]
-  rw [heq, TauCeti.fourier_comp_sub_const, Real.fourier_const_smul]
-  simp only [Circle.smul_def, Pi.smul_apply, smul_eq_mul, Real.inner_apply]
-  ring
-
 /-- Gallagher's mean-square inequality for exponential sums with arbitrary real frequencies.
 The window radius `r` is nonnegative, the band satisfies `2π T r ≤ 1/2`, and the short sum at
 `x` uses precisely the frequencies in `[x - r, x + r)`. -/
@@ -115,8 +53,15 @@ theorem mul_integral_norm_sum_fourierChar_sq_le_integral_norm_sum_Ico_sq {ι : T
   have h₂ : MemLp f 2 := memLp_finsetSum' s fun j _ ↦ hmem 2 j
   have hi : Integrable f := integrable_finsetSum' s fun j _ ↦ h₁ j
   have htransform (t : ℝ) : 𝓕 f t = (𝓕 g t) *
-      ∑ j ∈ s, a j * (Real.fourierChar (-(freq j * t)) : ℂ) :=
-    fourier_sum_indicator_Ioc s a freq r t
+      ∑ j ∈ s, a j * (Real.fourierChar (-(freq j * t)) : ℂ) := by
+    have heq (j : ι) : F j = fun x ↦ a j • g (x - freq j) := by
+      ext x
+      simp [F, g, Set.indicator_apply, Set.mem_Ioc, sub_lt_iff_lt_add', lt_sub_iff_add_lt',
+        add_comm]
+    have hg : Integrable g := memLp_one_iff_integrable.mp (memLp_indicator_const 1
+      measurableSet_Ioc.nullMeasurableSet _ (Or.inr measure_Ioc_lt_top.ne))
+    simpa only [f, heq, smul_eq_mul, Real.inner_apply, mul_comm (𝓕 g t)] using
+      s.fourier_sum_smul_comp_sub_const a freq hg t
   have henergy : ∫ t, ‖𝓕 f t‖ ^ 2 = ∫ x, ‖f x‖ ^ 2 := by
     apply Complex.ofReal_injective
     rw [← integral_complex_ofReal, ← integral_complex_ofReal]
@@ -146,7 +91,7 @@ theorem mul_integral_norm_sum_fourierChar_sq_le_integral_norm_sum_Ico_sq {ι : T
     gcongr
     have hband := mul_le_mul_of_nonneg_right
       (mul_le_mul_of_nonneg_left (abs_le.mpr ht) (by positivity : 0 ≤ 2 * Real.pi)) hr
-    exact le_norm_fourier_indicator_Ioc (hband.trans hT)
+    exact Real.le_norm_fourier_indicator_Ioc (hband.trans hT)
 
 /-- Gallagher's inequality for a Dirichlet polynomial. The short sums range over integers in
 multiplicative intervals with endpoint ratio `exp (4πr)`. An index `0` in the input contributes
