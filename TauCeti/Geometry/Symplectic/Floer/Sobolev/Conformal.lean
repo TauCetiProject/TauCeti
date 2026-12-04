@@ -151,6 +151,15 @@ theorem floerConformalJetCoeff_def (ω : SymplecticForm V) (ρ : ℝ × ℝ → 
       firstOrderJetCoeff (J z (u z)) ((√(ρ z))⁻¹ • ω.floerLinearizationCoeff J Ks Kt u z) :=
   (rfl)
 
+/-- For the flat weight `ρ = 1`, the coefficient field on conformal jets is the coefficient field
+`TauCeti.SymplecticForm.floerJetCoeff` of the linearized Floer operator on jets. -/
+@[simp]
+theorem floerConformalJetCoeff_one (ω : SymplecticForm V) (J : ℝ × ℝ → V → V →L[ℝ] V)
+    (Ks Kt : ℝ × ℝ → V → ℝ) :
+    ω.floerConformalJetCoeff (fun _ ↦ 1) J Ks Kt = ω.floerJetCoeff J Ks Kt := by
+  ext u z : 2
+  rw [floerConformalJetCoeff_def, floerJetCoeff_def, Real.sqrt_one, inv_one, one_smul]
+
 /-- The coefficient field of the linearized Floer operator on conformal jets, evaluated on a
 jet. -/
 theorem floerConformalJetCoeff_apply (ω : SymplecticForm V) (ρ : ℝ × ℝ → ℝ)
