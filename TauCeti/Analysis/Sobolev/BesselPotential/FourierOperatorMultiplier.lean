@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Fourier.L2OperatorMultiplier
+public import TauCeti.Analysis.Fourier.L2Multiplier.Operator
 public import TauCeti.Analysis.Sobolev.BesselPotential.Inclusion
 
 /-!
