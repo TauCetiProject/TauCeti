@@ -114,6 +114,13 @@ theorem C_mul_homogSubst (r : R) (p : R[X]) (n : ℕ) (M : Matrix (Fin 2) (Fin 2
     (C r * p).homogSubst n M = C r * p.homogSubst n M := by
   simp [homogSubst]
 
+/-- Homogeneous substitution commutes with multiplication by a numeral. -/
+@[simp]
+theorem ofNat_mul_homogSubst (k : ℕ) [k.AtLeastTwo] (p : R[X]) (n : ℕ)
+    (M : Matrix (Fin 2) (Fin 2) R) :
+    ((ofNat(k) : R[X]) * p).homogSubst n M = ofNat(k) * p.homogSubst n M := by
+  simpa only [map_ofNat] using C_mul_homogSubst (ofNat(k) : R) p n M
+
 /-- Homogeneous substitution commutes with scalar multiplication of the input polynomial. -/
 @[simp]
 theorem smul_homogSubst (r : R) (p : R[X]) (n : ℕ) (M : Matrix (Fin 2) (Fin 2) R) :
@@ -139,6 +146,12 @@ theorem mul_homogSubst (p q : R[X]) {m n : ℕ} (hp : p.natDegree ≤ m) (hq : q
     (M : Matrix (Fin 2) (Fin 2) R) :
     (p * q).homogSubst (m + n) M = p.homogSubst m M * q.homogSubst n M := by
   simp [homogSubst, homogenize_mul p q hp hq]
+
+/-- Substitution at formal degree `2 * n` sends the square of a polynomial of degree at most `n`
+to the square of its substitution at formal degree `n`. -/
+theorem sq_homogSubst (p : R[X]) {n : ℕ} (hp : p.natDegree ≤ n) (M : Matrix (Fin 2) (Fin 2) R) :
+    (p ^ 2).homogSubst (2 * n) M = p.homogSubst n M ^ 2 := by
+  rw [sq, sq, two_mul, mul_homogSubst p p hp hp]
 
 /-- Homogeneous substitution commutes with a map of coefficient semirings. -/
 @[simp]

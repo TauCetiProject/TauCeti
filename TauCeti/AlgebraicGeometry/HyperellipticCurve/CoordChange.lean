@@ -45,6 +45,8 @@ in the opposite order, so the Möbius part is a homomorphism to `GL₂(R)ᵐᵒ�
 * `CoordChange.map_smul`: the action commutes with ring homomorphisms.
 * `CoordChange.Δ_smul`: **the transformation law of the discriminant**,
   `Δ(γ • W) = e^{-4(2g+1)} det(M)^{(2g+1)(2g+2)} Δ(W)`, valid in every characteristic.
+* `Model.weierstrassForm_transform`, `Model.map_transform`, `Model.Δ_transform`: the same results
+  for `Model.transform` with an arbitrary matrix and scalar.
 * `CoordChange.scalar_smul`, `Model.involution_smul`: these changes of coordinates fix the model.
 
 ## Implementation notes
@@ -265,13 +267,13 @@ theorem scalar_mem_center (l : Rˣ) :
     rw [Matrix.GeneralLinearGroup.coe_scalar, homogSubst_scalar _ γ.natDegree_t_le]
     simp
 
-/-! ### The action on models -/
-
 end CoordChange
 
 namespace Model
 
-variable {R : Type*} [CommRing R] {g : ℕ}
+variable {R S : Type*} [CommRing R] [CommRing S] {g : ℕ}
+
+/-! ### Transforming a model -/
 
 /-- The model `(u² (F - t² - H t), u (2t + H))` with `F = f ∘_{2g+2} M`, `H = h ∘_{g+1} M`, for an
 arbitrary matrix `M`, scalar `u` and polynomial `t` of degree at most `g + 1`. The action of a
@@ -305,11 +307,93 @@ theorem transform_h (M : Matrix (Fin 2) (Fin 2) R) (u : R) (t : R[X]) (ht : t.na
     (W : Model R g) : (W.transform M u t ht).h = C u * (2 * t + W.h.homogSubst (g + 1) M) :=
   (rfl)
 
+/-- **The Weierstrass form of a transformed model.** The form `4f' + h'²` of
+`W.transform M u t ht` is `u² · (4f + h²) ∘_{2g+2} M`; in particular the shear `t` does not
+change it. -/
+theorem weierstrassForm_transform (M : Matrix (Fin 2) (Fin 2) R) (u : R) (t : R[X])
+    (ht : t.natDegree ≤ g + 1) (W : Model R g) :
+    (W.transform M u t ht).weierstrassForm =
+      C u ^ 2 * W.weierstrassForm.homogSubst (2 * g + 2) M := by
+  simp only [weierstrassForm_def, transform_f, transform_h, add_homogSubst, ofNat_mul_homogSubst]
+  rw [← mul_add_one 2 g, sq_homogSubst W.h W.natDegree_h_le]
+  ring
+
+/-- Transforming a model commutes with ring homomorphisms. -/
+theorem map_transform (φ : R →+* S) (M : Matrix (Fin 2) (Fin 2) R) (u : R) (t : R[X])
+    (ht : t.natDegree ≤ g + 1) (W : Model R g) :
+    (W.transform M u t ht).map φ =
+      (W.map φ).transform (M.map φ) (φ u) (t.map φ) (natDegree_map_le.trans ht) := by
+  ext : 1 <;> simp [Polynomial.map_mul, Polynomial.map_sub, Polynomial.map_add,
+    map_homogSubst]
+
+/-! ### The transformation law of the discriminant -/
+
+/-- The transformation law for `transform` over a domain of characteristic zero, where the power
+of `2` relating `Δ` to the binary-form discriminant of the Weierstrass form can be cancelled. -/
+private theorem Δ_transform_of_charZero [IsDomain R] [CharZero R] (M : Matrix (Fin 2) (Fin 2) R)
+    (u : R) (t : R[X]) (ht : t.natDegree ≤ g + 1) (W : Model R g) :
+    (W.transform M u t ht).Δ =
+      u ^ (4 * (2 * g + 1)) * M.det ^ ((2 * g + 1) * (2 * g + 2)) * W.Δ := by
+  refine mul_left_cancel₀ (pow_ne_zero (4 * (g + 1)) (two_ne_zero (α := R))) ?_
+  rw [two_pow_mul_Δ, weierstrassForm_transform, mul_left_comm, two_pow_mul_Δ, ← C_pow,
+    formDiscr_C_mul, formDiscr_homogSubst, ← pow_mul,
+    show 2 * (2 * (2 * g + 2) - 2) = 4 * (2 * g + 1) by omega,
+    show (2 * g + 2) * (2 * g + 2 - 1) = (2 * g + 1) * (2 * g + 2) by
+      rw [show 2 * g + 2 - 1 = 2 * g + 1 by omega, mul_comm]]
+  ring
+
+/-- The ring of universal coefficients for `transform`: polynomials in the entries of `M`, in `u`
+and in the coefficients of `t`, over the coefficient ring of the universal model. -/
+private abbrev UnivRing (g : ℕ) : Type :=
+  MvPolynomial ((Fin 2 × Fin 2) ⊕ Option (Fin (g + 2)))
+    (MvPolynomial (Fin (2 * g + 3) ⊕ Fin (g + 2)) ℤ)
+
+/-- **The transformation law of the discriminant for `transform`.** For an arbitrary matrix `M`,
+scalar `u` and shear `t`, `Δ(W.transform M u t ht) = u^{4(2g+1)} det(M)^{(2g+1)(2g+2)} Δ(W)`, in
+every characteristic. It is specialised from the ring of universal coefficients, a domain of
+characteristic zero. -/
+theorem Δ_transform (M : Matrix (Fin 2) (Fin 2) R) (u : R) (t : R[X])
+    (ht : t.natDegree ≤ g + 1) (W : Model R g) :
+    (W.transform M u t ht).Δ =
+      u ^ (4 * (2 * g + 1)) * M.det ^ ((2 * g + 1) * (2 * g + 2)) * W.Δ := by
+  let M₀ : Matrix (Fin 2) (Fin 2) (UnivRing g) := Matrix.of fun i j ↦ MvPolynomial.X (.inl (i, j))
+  let u₀ : UnivRing g := MvPolynomial.X (.inr none)
+  let ψ : MvPolynomial (Fin (g + 1 + 1)) ℤ →+* UnivRing g :=
+    (MvPolynomial.aeval fun j : Fin (g + 2) ↦
+      (MvPolynomial.X (.inr (some j)) : UnivRing g)).toRingHom
+  let t₀ : (UnivRing g)[X] := (universalPoly (g + 1)).map ψ
+  have ht₀ : t₀.natDegree ≤ g + 1 := natDegree_map_le.trans (natDegree_universalPoly _).le
+  let W₀ : Model (UnivRing g) g := (universal g).map MvPolynomial.C
+  -- The specialisation at the coefficients of `W`, the entries of `M`, `u` and the coefficients
+  -- of `t`.
+  let φ : UnivRing g →+* R :=
+    MvPolynomial.eval₂Hom (MvPolynomial.aeval (R := ℤ) W.coeffs : _ →+* R)
+      (Sum.elim (fun ij ↦ M ij.1 ij.2) fun o ↦ o.elim u fun j ↦ t.coeff j)
+  have hW : W₀.map φ = W := by
+    rw [map_map, MvPolynomial.eval₂Hom_comp_C, map_universal]
+  have hM : M₀.map φ = M := by
+    ext i j
+    simp [M₀, φ]
+  have hu : φ u₀ = u := by simp [u₀, φ]
+  have ht' : t₀.map φ = t := by
+    have hψ : φ.comp ψ = (MvPolynomial.aeval fun j : Fin (g + 2) ↦ t.coeff j).toRingHom :=
+      MvPolynomial.ringHom_ext (fun _ ↦ by simp [ψ, φ]) fun _ ↦ by simp [ψ, φ]
+    rw [Polynomial.map_map, hψ, map_universalPoly_of_natDegree_le ht]
+  have h₀ := congrArg φ (Δ_transform_of_charZero M₀ u₀ t₀ ht₀ W₀)
+  rw [← map_Δ, map_transform] at h₀
+  simp only [map_mul, map_pow, ← map_Δ, hW, hu, RingHom.map_det, RingHom.mapMatrix_apply,
+    hM] at h₀
+  convert h₀ using 2
+  simp only [ht']
+
+
 end Model
 
 namespace CoordChange
 
 variable {R S A : Type*} [CommRing R] [CommRing S] [CommRing A] {g : ℕ}
+
+/-! ### The action on models -/
 
 /-- A change of coordinates `γ = (M, e, t)` sends the model `y² + h y = f` to
 `y² + e⁻¹ (2t + H) y = e⁻² (F - t² - H t)` with `F = f ∘_{2g+2} M` and `H = h ∘_{g+1} M`. -/
@@ -340,124 +424,48 @@ noncomputable instance : MulAction (CoordChange R g) (Model R g) where
     -- `t₁`; they agree modulo `e₂⁻¹ e₂ = 1`.
     have h2 : 2 * g + 2 = (g + 1) + (g + 1) := by ring
     have hsq : (γ₂.t ^ 2).homogSubst (2 * g + 2) γ₁.M = (γ₂.t.homogSubst (g + 1) γ₁.M) ^ 2 := by
-      rw [h2, sq, sq, mul_homogSubst _ _ γ₂.natDegree_t_le γ₂.natDegree_t_le]
+      rw [← mul_add_one 2 g, sq_homogSubst _ γ₂.natDegree_t_le]
     have hHt : (W.h.homogSubst (g + 1) γ₂.M * γ₂.t).homogSubst (2 * g + 2) γ₁.M =
         (W.h.homogSubst (g + 1) γ₂.M).homogSubst (g + 1) γ₁.M *
           γ₂.t.homogSubst (g + 1) γ₁.M := by
       rw [h2, mul_homogSubst _ _ (natDegree_homogSubst_le _ _ _) γ₂.natDegree_t_le]
-    have h2t : (2 * γ₂.t).homogSubst (g + 1) γ₁.M = 2 * γ₂.t.homogSubst (g + 1) γ₁.M := by
-      rw [two_mul, add_homogSubst, two_mul]
     have hu : C ((γ₂.e⁻¹ : Rˣ) : R) * C (γ₂.e : R) = 1 := by rw [← C_mul, Units.inv_mul, C_1]
     ext : 1
     · simp only [smul_f, smul_h, mul_t, mul_M, mul_e, mul_inv, Units.val_mul, map_mul,
-        ← homogSubst_mul_matrix, sub_homogSubst, ← C_pow, C_mul_homogSubst, hsq, hHt, h2t,
-        add_homogSubst]
+        ← homogSubst_mul_matrix, sub_homogSubst, ← C_pow, C_mul_homogSubst, hsq, hHt,
+        ofNat_mul_homogSubst, add_homogSubst]
       simp only [homogSubst_mul_matrix, C_pow]
       linear_combination (-(C ((γ₁.e⁻¹ : Rˣ) : R)) ^ 2 * γ₁.t *
         ((C ((γ₂.e⁻¹ : Rˣ) : R) * C (γ₂.e : R) + 1) * γ₁.t + C ((γ₂.e⁻¹ : Rˣ) : R) *
           (2 * γ₂.t.homogSubst (g + 1) γ₁.M +
             (W.h.homogSubst (g + 1) γ₂.M).homogSubst (g + 1) γ₁.M))) * hu
     · simp only [smul_h, mul_t, mul_M, mul_e, mul_inv, Units.val_mul, map_mul,
-        homogSubst_mul_matrix, add_homogSubst, h2t, C_mul_homogSubst]
+        homogSubst_mul_matrix, add_homogSubst, ofNat_mul_homogSubst, C_mul_homogSubst]
       linear_combination (2 * C ((γ₁.e⁻¹ : Rˣ) : R) * γ₁.t) * hu
 
 /-! ### The Weierstrass form and base change -/
-
-private theorem weierstrassForm_transform (M : Matrix (Fin 2) (Fin 2) R) (u : R) (t : R[X])
-    (ht : t.natDegree ≤ g + 1) (W : Model R g) :
-    (W.transform M u t ht).weierstrassForm =
-      C u ^ 2 * W.weierstrassForm.homogSubst (2 * g + 2) M := by
-  have h2 : 2 * g + 2 = (g + 1) + (g + 1) := by ring
-  have h4 : ((4 : R[X]) * W.f).homogSubst (2 * g + 2) M = 4 * W.f.homogSubst (2 * g + 2) M := by
-    simpa only [map_ofNat] using C_mul_homogSubst (4 : R) W.f (2 * g + 2) M
-  simp only [Model.weierstrassForm_def, Model.transform_f, Model.transform_h, add_homogSubst, h4]
-  rw [h2, sq W.h, mul_homogSubst _ _ W.natDegree_h_le W.natDegree_h_le]
-  ring
 
 /-- **The Weierstrass form after a change of coordinates.** The form `4f' + h'²` of `γ • W` is
 `e⁻² · (4f + h²) ∘_{2g+2} M`; in particular the shear `t` does not change it. -/
 theorem weierstrassForm_smul (γ : CoordChange R g) (W : Model R g) :
     (γ • W).weierstrassForm =
       C ((γ.e⁻¹ : Rˣ) : R) ^ 2 * W.weierstrassForm.homogSubst (2 * g + 2) γ.M := by
-  rw [smul_eq_transform, weierstrassForm_transform]
-
-private theorem map_transform (φ : R →+* S) (M : Matrix (Fin 2) (Fin 2) R) (u : R) (t : R[X])
-    (ht : t.natDegree ≤ g + 1) (W : Model R g) :
-    (W.transform M u t ht).map φ =
-      (W.map φ).transform (M.map φ) (φ u) (t.map φ) (natDegree_map_le.trans ht) := by
-  ext : 1 <;> simp [Polynomial.map_mul, Polynomial.map_sub, Polynomial.map_add,
-    map_homogSubst]
+  rw [smul_eq_transform, Model.weierstrassForm_transform]
 
 /-- Changes of coordinates commute with ring homomorphisms. -/
 theorem map_smul (φ : R →+* S) (γ : CoordChange R g) (W : Model R g) :
     (γ • W).map φ = map φ γ • W.map φ := by
-  rw [smul_eq_transform, map_transform, smul_eq_transform]
+  rw [smul_eq_transform, Model.map_transform, smul_eq_transform]
   ext : 1 <;> simp
 
 /-! ### The transformation law of the discriminant -/
-
-/-- The transformation law for `transform` over a domain of characteristic zero, where the power
-of `2` relating `Δ` to the binary-form discriminant of the Weierstrass form can be cancelled. -/
-private theorem Δ_transform_of_charZero [IsDomain R] [CharZero R] (M : Matrix (Fin 2) (Fin 2) R)
-    (u : R) (t : R[X]) (ht : t.natDegree ≤ g + 1) (W : Model R g) :
-    (W.transform M u t ht).Δ =
-      u ^ (4 * (2 * g + 1)) * M.det ^ ((2 * g + 1) * (2 * g + 2)) * W.Δ := by
-  refine mul_left_cancel₀ (pow_ne_zero (4 * (g + 1)) (two_ne_zero (α := R))) ?_
-  rw [Model.two_pow_mul_Δ, weierstrassForm_transform, mul_left_comm, Model.two_pow_mul_Δ, ← C_pow,
-    formDiscr_C_mul, formDiscr_homogSubst, ← pow_mul,
-    show 2 * (2 * (2 * g + 2) - 2) = 4 * (2 * g + 1) by omega,
-    show (2 * g + 2) * (2 * g + 2 - 1) = (2 * g + 1) * (2 * g + 2) by
-      rw [show 2 * g + 2 - 1 = 2 * g + 1 by omega, mul_comm]]
-  ring
-
-/-- The ring of universal coefficients for `transform`: polynomials in the entries of `M`, in `u`
-and in the coefficients of `t`, over the coefficient ring of the universal model. -/
-private abbrev UnivRing (g : ℕ) : Type :=
-  MvPolynomial ((Fin 2 × Fin 2) ⊕ Option (Fin (g + 2)))
-    (MvPolynomial (Fin (2 * g + 3) ⊕ Fin (g + 2)) ℤ)
-
-/-- The transformation law for `transform` over every commutative ring, specialised from
-`UnivRing g`, a domain of characteristic zero. -/
-private theorem Δ_transform (M : Matrix (Fin 2) (Fin 2) R) (u : R) (t : R[X])
-    (ht : t.natDegree ≤ g + 1) (W : Model R g) :
-    (W.transform M u t ht).Δ =
-      u ^ (4 * (2 * g + 1)) * M.det ^ ((2 * g + 1) * (2 * g + 2)) * W.Δ := by
-  let M₀ : Matrix (Fin 2) (Fin 2) (UnivRing g) := Matrix.of fun i j ↦ MvPolynomial.X (.inl (i, j))
-  let u₀ : UnivRing g := MvPolynomial.X (.inr none)
-  let ψ : MvPolynomial (Fin (g + 1 + 1)) ℤ →+* UnivRing g :=
-    (MvPolynomial.aeval fun j : Fin (g + 2) ↦
-      (MvPolynomial.X (.inr (some j)) : UnivRing g)).toRingHom
-  let t₀ : (UnivRing g)[X] := (universalPoly (g + 1)).map ψ
-  have ht₀ : t₀.natDegree ≤ g + 1 := natDegree_map_le.trans (natDegree_universalPoly _).le
-  let W₀ : Model (UnivRing g) g := (Model.universal g).map MvPolynomial.C
-  -- The specialisation at the coefficients of `W`, the entries of `M`, `u` and the coefficients
-  -- of `t`.
-  let φ : UnivRing g →+* R :=
-    MvPolynomial.eval₂Hom (MvPolynomial.aeval (R := ℤ) W.coeffs : _ →+* R)
-      (Sum.elim (fun ij ↦ M ij.1 ij.2) fun o ↦ o.elim u fun j ↦ t.coeff j)
-  have hW : W₀.map φ = W := by
-    rw [Model.map_map, MvPolynomial.eval₂Hom_comp_C, Model.map_universal]
-  have hM : M₀.map φ = M := by
-    ext i j
-    simp [M₀, φ]
-  have hu : φ u₀ = u := by simp [u₀, φ]
-  have ht' : t₀.map φ = t := by
-    have hψ : φ.comp ψ = (MvPolynomial.aeval fun j : Fin (g + 2) ↦ t.coeff j).toRingHom :=
-      MvPolynomial.ringHom_ext (fun _ ↦ by simp [ψ, φ]) fun _ ↦ by simp [ψ, φ]
-    rw [Polynomial.map_map, hψ, map_universalPoly_of_natDegree_le ht]
-  have h₀ := congrArg φ (Δ_transform_of_charZero M₀ u₀ t₀ ht₀ W₀)
-  rw [← Model.map_Δ, map_transform] at h₀
-  simp only [map_mul, map_pow, ← Model.map_Δ, hW, hu, RingHom.map_det, RingHom.mapMatrix_apply,
-    hM] at h₀
-  convert h₀ using 2
-  simp only [ht']
 
 /-- **The transformation law of the discriminant.** For `γ = (M, e, t)`,
 `Δ(γ • W) = e^{-4(2g+1)} det(M)^{(2g+1)(2g+2)} Δ(W)`, in every characteristic. -/
 theorem Δ_smul (γ : CoordChange R g) (W : Model R g) :
     (γ • W).Δ = ((γ.e⁻¹ : Rˣ) : R) ^ (4 * (2 * g + 1)) *
       (γ.M : Matrix (Fin 2) (Fin 2) R).det ^ ((2 * g + 1) * (2 * g + 2)) * W.Δ := by
-  rw [smul_eq_transform, Δ_transform]
+  rw [smul_eq_transform, Model.Δ_transform]
 
 /-- A change of coordinates preserves the property that the discriminant is a unit. -/
 @[simp]
