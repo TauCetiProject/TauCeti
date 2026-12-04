@@ -54,6 +54,7 @@ variables, which preserves the junk value `0` of a non-integrable Bochner integr
 ## Main statements
 
 * `TauCeti.abelTransform_neg`: `𝒜F(-s) = 𝒜F(s)`.
+* `TauCeti.abelTransform_const_smul`, `TauCeti.abelTransform_zero_fun`: `𝒜` is homogeneous.
 * `TauCeti.abelTransform_eq_integral_Ioi_cosh`: the closed form in `u = cosh t`.
 * `TauCeti.abelTransform_eq_integral_Ioi_abs`: the closed form in the radius `t`.
 * `TauCeti.abelTransform_eq_zero_of_lt_abs`, `TauCeti.support_abelTransform_subset`: support.
@@ -96,6 +97,22 @@ theorem abelTransform_def (m : ℕ) (F : ℝ → E) (s : ℝ) :
     abelTransform m F s =
       exp (-(m * s / 2)) • ∫ v : Fin m → ℝ, F (arcosh (cosh s + (∑ i, v i ^ 2) * exp (-s) / 2)) :=
   (rfl)
+
+/-- The Abel transform commutes with scalar multiplication of `F`:
+`𝒜(c • F) = c • 𝒜F`. -/
+@[simp]
+theorem abelTransform_const_smul {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 E]
+    [SMulCommClass ℝ 𝕜 E] (m : ℕ) (c : 𝕜) (F : ℝ → E) :
+    abelTransform m (c • F) = c • abelTransform m F := by
+  ext s
+  simp only [abelTransform_def, Pi.smul_apply, integral_smul]
+  exact smul_comm _ _ _
+
+/-- The Abel transform of the zero function is zero. -/
+@[simp]
+theorem abelTransform_zero_fun (m : ℕ) : abelTransform m (0 : ℝ → E) = 0 := by
+  ext s
+  simp [abelTransform_def]
 
 /-- **The Abel transform is even**: `𝒜F(-s) = 𝒜F(s)`. -/
 @[simp]

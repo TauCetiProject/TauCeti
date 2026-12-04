@@ -436,13 +436,9 @@ theorem abs_le_arcosh_iff {s u : ℝ} (hu : 1 ≤ u) : |s| ≤ arcosh u ↔ cosh
 
 /-- The hyperbolic cosine maps `(|s|, ∞)` onto `(cosh s, ∞)`. -/
 theorem cosh_image_Ioi_abs (s : ℝ) : cosh '' Set.Ioi |s| = Set.Ioi (cosh s) := by
-  ext u
-  refine ⟨?_, fun hu ↦ ?_⟩
-  · rintro ⟨t, ht, rfl⟩
-    have ht : |s| < t := ht
-    exact cosh_lt_cosh.2 (by rwa [abs_of_pos ((abs_nonneg s).trans_lt ht)])
-  · have h1 : 1 ≤ u := (one_le_cosh s).trans (le_of_lt hu)
-    exact ⟨arcosh u, (abs_lt_arcosh_iff h1).2 hu, cosh_arcosh h1⟩
+  rw [← cosh_abs s]
+  exact continuous_cosh.continuousOn.image_Ioi_of_strictMonoOn
+    (cosh_strictMonoOn.mono (Set.Ici_subset_Ici.2 (abs_nonneg s))) tendsto_cosh_atTop
 
 /-- The derivative of `log (cosh x)` is `tanh x`. -/
 theorem hasDerivAt_log_cosh (x : ℝ) :

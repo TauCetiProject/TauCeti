@@ -485,6 +485,7 @@ theorem roundSphereVolume_pos (n : ℕ) : 0 < roundSphereVolume n := by
   positivity
 
 /-- `|S⁰| = 2`: the sphere `S⁰ = {±1}` has two points. -/
+@[simp]
 theorem roundSphereVolume_zero : roundSphereVolume 0 = 2 := by
   have hs : √Real.pi ≠ 0 := (Real.sqrt_pos.2 Real.pi_pos).ne'
   rw [roundSphereVolume_eq_two_mul_pi_rpow_div_Gamma, Nat.cast_zero, zero_add,
@@ -492,10 +493,12 @@ theorem roundSphereVolume_zero : roundSphereVolume 0 = 2 := by
   field_simp
 
 /-- `|S¹| = 2π`: the circumference of the unit circle. -/
+@[simp]
 theorem roundSphereVolume_one : roundSphereVolume 1 = 2 * Real.pi := by
   simp [roundSphereVolume_eq_two_mul_pi_rpow_div_Gamma]
 
 /-- `|S²| = 4π`: the area of the unit sphere of `ℝ³`. -/
+@[simp]
 theorem roundSphereVolume_two : roundSphereVolume 2 = 4 * Real.pi := by
   have h3 : ((2 : ℕ) + 1 : ℝ) / 2 = 1 / 2 + 1 := by norm_num
   have hs : √Real.pi ≠ 0 := (Real.sqrt_pos.2 Real.pi_pos).ne'
