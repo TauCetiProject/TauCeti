@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.NumberTheory.Padics.PadicVal.Basic
 public import Mathlib.RingTheory.Jacobson.Ideal
-import TauCeti.Algebra.Ring.FrobeniusFactorization
+import TauCeti.Algebra.Ring.Frobenius.Factorization
 import TauCeti.LinearAlgebra.SModEq.Basic
 import TauCeti.RingTheory.Jacobson.LiftingTheExponent
 
@@ -16,7 +16,7 @@ import TauCeti.RingTheory.Jacobson.LiftingTheExponent
 # Jacobson-radical Frobenius factorizations of `x ^ n - 1`
 
 Jacobson-radical specializations of the iterated Frobenius factorizations in
-`TauCeti.Algebra.Ring.FrobeniusFactorization` and the congruence divisibility lemmas in
+`TauCeti.Algebra.Ring.Frobenius.Factorization` and the congruence divisibility lemmas in
 `TauCeti.LinearAlgebra.SModEq.Basic`. In the Kisin-module period-matrix basis construction, these
 results relate cyclotomic periods `[ε] ^ n - 1` to Frobenius iterates of the chart Eisenstein
 element `E` and yield divisibility from congruences among those factors:
