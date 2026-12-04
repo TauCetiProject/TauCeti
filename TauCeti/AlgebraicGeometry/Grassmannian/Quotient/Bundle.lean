@@ -190,7 +190,7 @@ theorem classifiedQuotientπ_app_classifiedKernelι_app (U : Y.Opens)
     (classifiedQuotientπ f hf).app U ((classifiedKernelι f hf).app U c) = 0 := by
   rw [← ConcreteCategory.comp_apply, ← Scheme.Modules.Hom.comp_app,
     classifiedKernelι_classifiedQuotientπ, Scheme.Modules.Hom.zero_app]
-  rfl
+  simp
 
 /-- **The classified quotient is the cokernel of the classified kernel.** -/
 def isColimitClassifiedQuotient :
