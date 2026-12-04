@@ -22,7 +22,8 @@ denominator from a ratio relation, used for Fontaine's fixed-ratio theorem over 
 * `RingHom.sum_mul_dvd_sum_mul_of_forall_pow_dvd`, `RingHom.map_eq_mul_of_forall_pow_dvd`:
   submonoid-linear endomorphisms preserve DVR divisibility and proportionality under modular
   approximation.
-* `TauCeti.exists_pow_smul_eq_smul_of_mul_eq`: DVR ratio clearing producing `ϖ ^ r • b = w • b'`.
+* `Irreducible.exists_pow_smul_eq_smul_of_mul_eq`: DVR ratio clearing producing
+  `ϖ ^ r • b = w • b'`.
 
 ## Provenance
 
@@ -99,7 +100,7 @@ end DVRAccess
 
 end RingHom
 
-namespace TauCeti
+namespace Irreducible
 
 /-- Over a DVR `W` with uniformizer `ϖ`, if `b = α * b'` and `α * w₁ = w₀` in a faithful
 `B`-algebra `L` with `w₁ ≠ 0`, then `ϖ ^ r • b = w • b'` for some `r : ℕ` and `w : W`. -/
@@ -112,7 +113,7 @@ theorem exists_pow_smul_eq_smul_of_mul_eq {W B L : Type*}
     ∃ (r : ℕ) (w : W), ϖ ^ r • b = w • b' := by
   obtain ⟨r, u, rfl⟩ := IsDiscreteValuationRing.eq_unit_mul_pow_irreducible hw₁ hϖ
   refine ⟨r, ↑u⁻¹ * w₀, ?_⟩
-  have h := congrArg ((↑u⁻¹ : W) • ·) (smul_eq_smul_of_mul_eq hab h_mul)
+  have h := congrArg ((↑u⁻¹ : W) • ·) (TauCeti.smul_eq_smul_of_mul_eq hab h_mul)
   simpa [smul_smul, ← mul_assoc] using h
 
-end TauCeti
+end Irreducible
