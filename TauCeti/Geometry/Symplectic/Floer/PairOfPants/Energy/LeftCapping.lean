@@ -188,6 +188,30 @@ private theorem eventually_comp_exchangeMap_cylindricalEndLift_inf (u : ℝ × �
   filter_upwards [eventually_ge_atTop 1] with R hR t
   rw [comp_apply, exchangeMap_cylindricalEndLift_inf c hR]
 
+/-- **The Hamiltonian terms along the recentred output end converge.** For `0 ≤ c ≤ 1`, a bounded
+continuous Hamiltonian `H_∞` and a map `u` continuous on `S` whose loops `t ↦ u(c + φ_∞(-R + i t))`
+along the circles of the output end recentred at `c` converge pointwise to a loop `x_∞` as
+`R → ∞`, the Hamiltonian terms `∫₀¹ H_∞(t, u(c + φ_∞(-R + i t))) dt` converge to
+`∫₀¹ H_∞(t, x_∞(t)) dt`. -/
+theorem tendsto_intervalIntegral_add_cylindricalEndLift_inf [TopologicalSpace M] (hc₀ : 0 ≤ c)
+    (hc₁ : c ≤ 1) {Hinf : ℝ → M → ℝ} (hHc : Continuous (uncurry Hinf)) {B : ℝ}
+    (hB : ∀ t x, |Hinf t x| ≤ B) {u : ℝ × ℝ → M} (hu : ContinuousOn u thricePuncturedSphereReal)
+    {xinf : ℝ → M}
+    (hxinf : ∀ t : ℝ, Tendsto (fun R : ℝ ↦ u (Complex.equivRealProdCLM
+      (↑c + inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)))) atTop (𝓝 (xinf t))) :
+    Tendsto (fun R : ℝ ↦ ∫ t in (0 : ℝ)..1, Hinf t (u (Complex.equivRealProdCLM
+      (↑c + inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I))))) atTop
+      (𝓝 (∫ t in (0 : ℝ)..1, Hinf t (xinf t))) := by
+  -- Pass through the loops of `u ∘ Φ_c` along the end at `∞` of `S`.
+  have hev := eventually_comp_exchangeMap_cylindricalEndLift_inf (c := c) u
+  refine (tendsto_intervalIntegral_endLoop (H := fun _ ↦ Hinf) (B := fun _ ↦ B) (fun _ ↦ hHc)
+    (fun _ ↦ hB) (hu.comp (contDiff_exchangeMap c).continuous.continuousOn
+      fun w hw ↦ (exchangeMap_mem_thricePuncturedSphereReal_iff hc₀ hc₁ w).2 hw) (q := inf)
+    fun t ↦ ?_).congr' ?_
+  · simpa using (hxinf t).congr' (hev.mono fun R hR ↦ (hR t).symm)
+  · filter_upwards [hev] with R hR
+    simpa using intervalIntegral.integral_congr fun t _ ↦ congrArg (Hinf t) (hR t)
+
 /-- Along the ends of `S`, the Hamiltonian terms of `u ∘ Φ_c` for the end Hamiltonians of the
 capping datum at `0`, with `H_0` replaced by `0`, converge to `0`, `h_1` and `h_∞` when those of
 `u` along the input end at `1` and the recentred output end converge to `h_1` and `h_∞`. -/
@@ -511,13 +535,8 @@ theorem IsNondegenerate.integral_floerEnergyDensity_cappedExchangePerturbation
     ?_ ?_ hE hA
   · simpa using tendsto_intervalIntegral_endLoop hHc hB hu.continuousOn (q := one)
       fun t ↦ by simpa using hx₁ t
-  -- On the output end, pass through the loops of `u ∘ Φ_c` along the end at `∞` of `S`.
-  have hev := eventually_comp_exchangeMap_cylindricalEndLift_inf (c := c) u
-  refine (tendsto_intervalIntegral_endLoop hHc hB
-    (contMDiffOn_comp_exchangeMap hc₀ hc₁ hu).continuousOn (q := inf) fun t ↦ ?_).congr' ?_
-  · simpa using (hxinf t).congr' (hev.mono fun R hR ↦ (hR t).symm)
-  · filter_upwards [hev] with R hR
-    simpa using intervalIntegral.integral_congr fun t _ ↦ congrArg (H inf t) (hR t)
+  · exact tendsto_intervalIntegral_add_cylindricalEndLift_inf hc₀ hc₁ (hHc inf) (hB inf)
+      hu.continuousOn hxinf
 
 /-- **The energy bound along the input-exchange family capped at `0`, for a manifold target.**
 Under the hypotheses of

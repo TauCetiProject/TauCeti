@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.CappedOrbit
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.LeftCapping
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Domain
 public import TauCeti.Geometry.Symplectic.Floer.Plane.CappedAction
-import TauCeti.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Disc
 import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
 
 /-!
@@ -113,31 +113,6 @@ theorem PSSPlane.endDisc_negative_mk_one_eq_endChart_zero (t : ℝ) :
   push_cast
   ring_nf
 
-/-- **The part of the pair of pants beyond the height `0` of the end at `0` is a punctured disc.**
-It is the punctured disc `0 < ‖w‖ < 1/2` bounded by the circle `s = 0` of that end. -/
-theorem thricePuncturedSphereReal_inter_pos_fst_positiveEndCoord_zero :
-    thricePuncturedSphereReal ∩ {z | 0 < (positiveEndCoord zero z).1} =
-      Complex.equivRealProdCLM.symm ⁻¹' (Metric.ball 0 (1 / 2) \ {0}) := by
-  ext z
-  simp only [mem_inter_iff, mem_thricePuncturedSphereReal_iff, mem_ofPred_eq,
-    fst_positiveEndCoord, endSign_zero, one_mul, mem_preimage, Set.mem_sdiff,
-    Metric.mem_ball, dist_zero_right, mem_singleton_iff]
-  -- Off the centre, the coordinate `s` of the end at `0` is positive exactly on `‖w‖ < 1/2`.
-  have hiff (h0 : Complex.equivRealProdCLM.symm z ≠ 0) :
-      0 < (zero.endCoord (Complex.equivRealProdCLM.symm z)).re ↔
-        ‖Complex.equivRealProdCLM.symm z‖ < 1 / 2 := by
-    have h := re_endCoord_le_iff (q := zero) (by decide) (r := 0)
-      (w := Complex.equivRealProdCLM.symm z) (by rwa [endCenter_zero])
-    rw [endCenter_zero, sub_zero, mul_zero, neg_zero, Real.exp_zero] at h
-    rw [← not_le, h, not_le]
-  constructor
-  · rintro ⟨⟨h0, -⟩, hpos⟩
-    exact ⟨(hiff h0).1 hpos, h0⟩
-  · rintro ⟨hlt, h0⟩
-    refine ⟨⟨h0, fun h1 ↦ ?_⟩, (hiff h0).2 hlt⟩
-    rw [h1, norm_one] at hlt
-    norm_num at hlt
-
 variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
   {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I 1 M]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
@@ -181,24 +156,6 @@ theorem setIntegral_pos_fst_positiveEndCoord_zero_eq_neg_rectangleIntegral
   simp only [Set.mem_sdiff, Metric.mem_ball, Metric.mem_closedBall, dist_zero_right,
     mem_singleton_iff]
   exact ⟨fun h ↦ h.1.le, fun h ↦ ⟨lt_of_le_of_ne h hws, hw0⟩⟩
-
-/-- Along the output end recentred at `c ∈ [0, 1]`, far out, the circles lie in the capped surface:
-for `R ≥ 1` the point `c + φ_∞(-R + i t)` is at distance more than `1` from `0`. -/
-private theorem mem_cappedDomain_add_cylindricalEndLift_inf {c : ℝ} (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
-    {R : ℝ} (hR : 1 ≤ R) (t : ℝ) :
-    Complex.equivRealProdCLM (↑c + inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)) ∈
-      cappedDomain := by
-  rw [mem_cappedDomain, ContinuousLinearEquiv.symm_apply_apply]
-  intro h
-  have hnorm : ‖inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)‖ = 2 * Real.exp (2 * π * R) := by
-    simpa [endCenter_inf, endScale_inf] using
-      norm_cylindricalEndLift_sub_endCenter inf (↑(-R) + ↑t * Complex.I)
-  have hle := norm_sub_le ((c : ℂ) + inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)) (c : ℂ)
-  rw [add_sub_cancel_left, h, norm_one, Complex.norm_real, Real.norm_of_nonneg hc₀,
-    hnorm] at hle
-  have h3 : Real.exp (2 * π) ≤ Real.exp (2 * π * R) :=
-    Real.exp_le_exp.2 (by nlinarith [Real.pi_pos])
-  linarith [Real.add_one_le_exp (2 * π), Real.two_le_pi]
 
 end Floer
 
@@ -275,29 +232,6 @@ theorem integral_floerEnergyDensity_cappedExchangePerturbation_eq_asymptoticCapp
   simp only [asymptoticCappedAction_def, endSign_one, endSign_inf]
   ring
 
-/-- The Hamiltonian terms along the circles of the output end recentred at `c ∈ [0, 1]` converge,
-for a bounded continuous Hamiltonian and a map continuous on the capped surface whose loops there
-converge pointwise. -/
-private theorem tendsto_intervalIntegral_add_cylindricalEndLift_inf (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
-    {Hq : ℝ → M → ℝ} (hHc : Continuous (uncurry Hq)) {B : ℝ} (hB : ∀ t x, |Hq t x| ≤ B)
-    {u : ℝ × ℝ → M} (hu : ContinuousOn u cappedDomain) {xinf : ℝ → M}
-    (hxinf : ∀ t : ℝ, Tendsto (fun R : ℝ ↦ u (Complex.equivRealProdCLM
-      (↑c + inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)))) atTop (𝓝 (xinf t))) :
-    Tendsto (fun R : ℝ ↦ ∫ t in (0 : ℝ)..1, Hq t (u (Complex.equivRealProdCLM
-      (↑c + inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I))))) atTop
-      (𝓝 (∫ t in (0 : ℝ)..1, Hq t (xinf t))) := by
-  refine tendsto_intervalIntegral_comp_of_continuousOn (Φ := uncurry Hq) hHc
-    (fun _ ↦ (Real.norm_eq_abs _).trans_le (hB _ _)) hu
-    (y := fun (R : ℝ) (t : ℝ) ↦ Complex.equivRealProdCLM
-      (↑c + inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)))
-    (Eventually.of_forall fun R ↦ Continuous.continuousOn ?_)
-    (eventually_ge_atTop 1 |>.mono fun R hR t _ ↦
-      mem_cappedDomain_add_cylindricalEndLift_inf hc₀ hc₁ hR t)
-    fun t _ ↦ hxinf t
-  exact Complex.equivRealProdCLM.continuous.comp (continuous_const.add
-    ((inf.contDiff_cylindricalEndLift 0).continuous.comp
-      (continuous_const.add (Complex.continuous_ofReal.mul continuous_const))))
-
 /-- The energy density of a Floer solution along the input-exchange family capped at `0`, for
 tamed almost complex structures, a map `C¹` on the capped surface with converging end loops and
 integrable area density, is integrable over `S`: it is nonnegative, and the Hamiltonian terms
@@ -336,7 +270,7 @@ private theorem integrableOn_floerEnergyDensity_of_isComplexLinearMap_cappedExch
       fun t ↦ by simpa using hx₁ t
   exact hω.integrableOn_floerEnergyDensity_cappedExchangePerturbation hH hHs hL hc₀ hc₁ huS hh₁
     (tendsto_intervalIntegral_add_cylindricalEndLift_inf hc₀ hc₁ (hHc inf) (hB inf)
-      hu.continuousOn hxinf) (fun z hz ↦ floerEnergyDensity_nonneg hω (hJ z hz) (hfloer z hz)) hA
+      huS.continuousOn hxinf) (fun z hz ↦ floerEnergyDensity_nonneg hω (hJ z hz) (hfloer z hz)) hA
 
 /-- **The capped asymptotic actions along the input-exchange family capped at `0` are bounded
 below.** Under the hypotheses of
