@@ -129,14 +129,12 @@ theorem exp_pathIntegral_mlogDeriv {u : M → ℂ} (hu : ContMDiff I 𝓘(ℝ, �
     rw [pathIntegral_def]
     refine intervalIntegral.integral_congr fun t _ ↦ ?_
     rw [mlogDeriv_apply, (hd t).deriv, sub_zero, Function.comp_apply]
-  have hcont : ContinuousOn (u ∘ γ) (uIcc a b) := hc.continuous.continuousOn
-  have hii := Contour.intervalIntegrable_inv_sub_mul_deriv hcont hu₀
-    (hc.continuous_deriv_one.intervalIntegrable a b)
   have hac : AbsolutelyContinuousOnInterval (u ∘ γ) a b :=
     (hc.contDiffOn (s := uIcc a b)).absolutelyContinuousOnInterval
-  have he := hac.exp_two_pi_I_mul_windingNumber (z := 0) fun ⟨t, ht, h⟩ ↦ hu₀ t ht h
-  rw [Contour.windingNumber_eq_integral_of_avoidance hcont hu₀ hii, ← mul_assoc,
-    mul_inv_cancel₀ two_pi_I_ne_zero, one_mul] at he
+  have hw : (0 : ℂ) ∉ (u ∘ γ) '' uIcc a b := fun ⟨t, ht, h⟩ ↦ hu₀ t ht h
+  have he := hac.exp_two_pi_I_mul_windingNumber hw
+  rw [hac.windingNumber_eq_integral hw, ← mul_assoc, mul_inv_cancel₀ two_pi_I_ne_zero,
+    one_mul] at he
   rw [hint, he, sub_zero, sub_zero, Function.comp_apply, Function.comp_apply]
 
 /-- **The periods of `dlog u` lie in `2πiℤ`.** The integral of the logarithmic derivative of a
