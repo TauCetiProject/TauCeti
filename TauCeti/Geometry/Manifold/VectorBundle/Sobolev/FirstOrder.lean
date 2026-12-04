@@ -69,6 +69,8 @@ Cauchy–Riemann operator on a closed surface, with `L` the complex antilinear p
 
 ## Main results
 
+* `TauCeti.FiniteBundleAtlas.value_zeroOrderMulL_ae`: the components of the multiplier by `Zᵢ` are,
+  almost everywhere, those of `Zᵢ` applied to the values of the factors.
 * `TauCeti.FiniteBundleAtlas.zeroOrderL_apply`, `TauCeti.FiniteBundleAtlas.zeroOrderL_apply_ae`:
   the zeroth-order term is the multiplier by `Zᵢ` applied to the lowered chart data, so its
   components are those of `Zᵢ uᵢ`.
@@ -131,6 +133,18 @@ def zeroOrderMulL (k : ℕ) {i : Fin A.n}
     (A.closure_image_subset_target_inter_preimage_baseSet i) k (finBasis ℝ F)
     (finBasis ℝ (E →L[ℝ] F)) hZ
 
+/-- The components of the multiplier by `Zᵢ` are, almost everywhere, those of `Zᵢ` applied to the
+vector whose components are the values of the factors. -/
+theorem value_zeroOrderMulL_ae (k : ℕ) {i : Fin A.n}
+    (hZ : ContDiffOn ℝ ∞ (A.chartZeroOrder D i)
+      ((A.chart i).target ∩ (A.chart i).symm ⁻¹' (A.triv i).baseSet))
+    (u : Fin (finrank ℝ F) → Wkp μ (A.sectionChartData.image i) p k) :
+    ∀ᵐ y ∂μ.restrict (A.sectionChartData.image i), ∀ c,
+      Wkp.value k (A.zeroOrderMulL μ p k hZ u c) y =
+        (finBasis ℝ (E →L[ℝ] F)).repr
+          (A.chartZeroOrder D i y (∑ j, Wkp.value k (u j) y • finBasis ℝ F j)) c :=
+  ae_all_iff.2 fun c ↦ Wkp.value_contDiffOnCLMApplyL_ae _ _ _ k _ _ hZ u c
+
 /-- The zeroth-order term `Zᵢ` of `D` in chart `i`, applied at order `k` to the components of a
 tuple of order `k + 1`: the multiplier `TauCeti.FiniteBundleAtlas.zeroOrderMulL` by `Zᵢ`, after
 forgetting the highest weak derivative of each component. -/
@@ -176,14 +190,10 @@ theorem zeroOrderL_apply_ae (k : ℕ) {i : Fin A.n}
       Wkp.value k (A.zeroOrderL μ p k hZ w c) y =
         (finBasis ℝ (E →L[ℝ] F)).repr (A.chartZeroOrder D i y
           (A.sectionChartData.chartValueL μ p (k + 1) i w y)) c := by
-  refine ae_all_iff.2 fun c ↦ ?_
-  -- `zeroOrderMulL` is the multiplier `Wkp.contDiffOnCLMApplyL`, whose values are known
-  have hz : Wkp.value k (A.zeroOrderMulL μ p k hZ (fun j ↦ Wkp.lowerOrderL k (w i j)) c)
-      =ᵐ[μ.restrict (A.sectionChartData.image i)] _ :=
-    Wkp.value_contDiffOnCLMApplyL_ae _ _ _ k _ _ hZ _ c
   -- the chart value of the lowered tuple is that of `w` (`chartValueL_lowerOrderL`)
-  filter_upwards [hz, A.sectionChartData.chartValueL_apply_ae μ p k i
-    (fun i j ↦ Wkp.lowerOrderL k (w i j))] with y hy hv
+  filter_upwards [A.value_zeroOrderMulL_ae μ p k hZ (fun j ↦ Wkp.lowerOrderL k (w i j)),
+    A.sectionChartData.chartValueL_apply_ae μ p k i
+    (fun i j ↦ Wkp.lowerOrderL k (w i j))] with y hy hv c
   rw [zeroOrderL_apply, hy, ← A.sectionChartData.chartValueL_lowerOrderL μ p k i w, hv]
 
 /-- **Compatibility with the order.** Forgetting the highest weak derivative of the zeroth-order
