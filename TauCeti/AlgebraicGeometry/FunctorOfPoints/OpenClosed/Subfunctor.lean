@@ -440,8 +440,7 @@ theorem jointlySurjectiveZariski_idempotentComponent :
   have kill (e e' : B) (hm : e * e' = 0) :
       principalLocalizationMap B e e' = 0 := by
     rw [principalLocalizationMap_apply]
-    have hu := IsLocalization.Away.algebraMap_isUnit (S := Localization.Away e) e
-    rw [← hu.mul_right_eq_zero, ← map_mul, hm, map_zero]
+    exact (IsLocalization.map_eq_zero_iff (Submonoid.powers e) _ e').2 ⟨⟨e, 1, pow_one e⟩, hm⟩
   fin_cases k
   · refine ⟨false, ?_⟩
     rw [yoneda_obj_op_map_op_op, mem_idempotentComponent_iff]

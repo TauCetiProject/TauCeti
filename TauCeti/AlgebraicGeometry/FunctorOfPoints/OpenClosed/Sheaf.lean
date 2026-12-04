@@ -54,7 +54,7 @@ theorem IsOpenSubfunctor.mem_of_sieveOfSection_mem {G : Subfunctor F} (hG : IsOp
   obtain ⟨n, f, hf, hx⟩ := mem_zariskiTopology_iff.1 hx
   have hItop : I = ⊤ :=
     Ideal.eq_top_of_map_algebraMap_away_eq_top (S := fun k ↦ Localization.Away (f k)) hf fun k ↦ by
-    rw [← principalLocalizationMap_hom_toRingHom]
+    rw [← principalLocalizationMap_hom_toRingHom, Ideal.map_coe]
     exact (hI _ _).1 ((G.mem_sieveOfSection_iff x _).1 (hx k))
   have := (hI A (𝟙 A)).2 (by rw [hItop, Ideal.map_top])
   simpa using this
