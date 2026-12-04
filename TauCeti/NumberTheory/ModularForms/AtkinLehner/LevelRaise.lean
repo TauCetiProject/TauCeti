@@ -50,6 +50,11 @@ that `V_d` commutes with the identity.
   `TauCeti.Nat.IsExactDivisor.normalizedAtkinLehnerOperatorCusp_levelRaise`: the Atkin–Lehner
   operator, raw and normalized, on modular and on cusp forms, intertwines `V_d` at level `N`
   with `V_e` at level `M`.
+* `TauCeti.Nat.IsExactDivisor.normalizedAtkinLehnerOperator_levelRaise_of_eq` and its cusp-form
+  counterpart: when `Q` is the same exact divisor at both levels, `𝒲_Q` commutes with `V_d`.
+* `TauCeti.Nat.IsExactDivisor.normalizedAtkinLehnerOperator_levelRaise_one_of_eq_mul`,
+  `TauCeti.Nat.IsExactDivisor.normalizedAtkinLehnerOperator_levelRaise_of_eq_mul` and their
+  cusp-form counterparts: at `Q = a * Q₁`, `𝒲_Q` exchanges `V_1` and `V_a`.
 
 ## References
 
@@ -243,6 +248,130 @@ theorem normalizedAtkinLehnerOperatorCusp_levelRaise [NeZero d] [NeZero e] (h : 
   ext τ
   simp only [FunLike.coe_smul, Pi.smul_apply, CuspForm.levelRaise_apply, smul_eq_mul]
   ring
+
+/-! ### Special cases -/
+
+/-- **`𝒲_Q` commutes with a level-raise when `Q` is the same exact divisor at both levels**, on
+modular forms: for `Q ∥ N`, `Q ∥ M` and `d * M ∣ N`, `𝒲_Q (V_d f) = V_d (𝒲_Q f)`. This is the case
+`d₁ = e₁ = 1` of `normalizedAtkinLehnerOperator_levelRaise`. -/
+theorem normalizedAtkinLehnerOperator_levelRaise_of_eq [NeZero d] (h : Q ∥ N) (h₁ : Q₁ ∥ M)
+    (hQ : Q = Q₁) (hd : d * M ∣ N) (f : ModularForm ((Gamma0 M).map (mapGL ℝ)) k) :
+    h.normalizedAtkinLehnerOperator k
+        (ModularForm.levelRaise d (Gamma0_map_le_conjAct_scaleGL_of_dvd hd) f) =
+      ModularForm.levelRaise d (Gamma0_map_le_conjAct_scaleGL_of_dvd hd)
+        (h₁.normalizedAtkinLehnerOperator k f) := by
+  subst hQ
+  obtain ⟨t, ht⟩ := id hd
+  have hM : M = Q * (M / Q) := (Nat.mul_div_cancel' h₁.dvd).symm
+  have hN : N = Q * (d * t * (M / Q)) := by
+    rw [ht]
+    nth_rw 1 [hM]
+    ring
+  simpa using h.normalizedAtkinLehnerOperator_levelRaise h₁ (d₁ := 1) (e₁ := 1) (d₂ := d)
+    (e₂ := t) (e := d) (by ring) hN hM (by ring) (by ring) f
+
+/-- **`𝒲_Q` carries `V_1` to `V_a` at `Q = a * Q₁`**, on modular forms: for `a * M ∣ N`,
+`𝒲_Q (V_1 f) = (√a) ^ (2 - k) · a ^ (k - 1) · V_a (𝒲_{Q₁} f)`, in weight `2` simply
+`a · V_a (𝒲_{Q₁} f)`.
+This is the case `d = 1`, `e = a` of `normalizedAtkinLehnerOperator_levelRaise`. -/
+theorem normalizedAtkinLehnerOperator_levelRaise_one_of_eq_mul {a : ℕ} [NeZero a] (h : Q ∥ N)
+    (h₁ : Q₁ ∥ M) (hQ : Q = a * Q₁) (hM₁ : 1 * M ∣ N) (haM : a * M ∣ N)
+    (f : ModularForm ((Gamma0 M).map (mapGL ℝ)) k) :
+    h.normalizedAtkinLehnerOperator k
+        (ModularForm.levelRaise 1 (Gamma0_map_le_conjAct_scaleGL_of_dvd hM₁) f) =
+      (atkinLehnerNormalizer a k * (a : ℂ) ^ (k - 1)) •
+        ModularForm.levelRaise a (Gamma0_map_le_conjAct_scaleGL_of_dvd haM)
+          (h₁.normalizedAtkinLehnerOperator k f) := by
+  obtain ⟨t, ht⟩ := id haM
+  have hM : M = Q₁ * (M / Q₁) := (Nat.mul_div_cancel' h₁.dvd).symm
+  have hN : N = Q * (1 * t * (M / Q₁)) := by
+    rw [ht, hQ]
+    nth_rw 1 [hM]
+    ring
+  simpa using h.normalizedAtkinLehnerOperator_levelRaise h₁ (d₁ := 1) (e₁ := a) (d₂ := 1)
+    (e₂ := t) (d := 1) (e := a) (by rw [hQ, one_mul]) hN hM (by ring) (by ring) f
+
+/-- **`𝒲_Q` carries `V_a` to `V_1` at `Q = a * Q₁`**, on modular forms: for `a * M ∣ N`,
+`𝒲_Q (V_a f) = (√a) ^ (2 - k) · a⁻¹ · V_1 (𝒲_{Q₁} f)`, in weight `2` simply
+`a⁻¹ · V_1 (𝒲_{Q₁} f)`.
+This is the case `d = a`, `e = 1` of `normalizedAtkinLehnerOperator_levelRaise`. -/
+theorem normalizedAtkinLehnerOperator_levelRaise_of_eq_mul {a : ℕ} [NeZero a] (h : Q ∥ N)
+    (h₁ : Q₁ ∥ M) (hQ : Q = a * Q₁) (hM₁ : 1 * M ∣ N) (haM : a * M ∣ N)
+    (f : ModularForm ((Gamma0 M).map (mapGL ℝ)) k) :
+    h.normalizedAtkinLehnerOperator k
+        (ModularForm.levelRaise a (Gamma0_map_le_conjAct_scaleGL_of_dvd haM) f) =
+      (atkinLehnerNormalizer a k * (a : ℂ)⁻¹) •
+        ModularForm.levelRaise 1 (Gamma0_map_le_conjAct_scaleGL_of_dvd hM₁)
+          (h₁.normalizedAtkinLehnerOperator k f) := by
+  obtain ⟨t, ht⟩ := id haM
+  have hM : M = Q₁ * (M / Q₁) := (Nat.mul_div_cancel' h₁.dvd).symm
+  have hN : N = Q * (1 * t * (M / Q₁)) := by
+    rw [ht, hQ]
+    nth_rw 1 [hM]
+    ring
+  simpa using h.normalizedAtkinLehnerOperator_levelRaise h₁ (d₁ := a) (e₁ := 1) (d₂ := 1)
+    (e₂ := t) (d := a) (e := 1) (by rw [hQ, mul_one]) hN hM (by ring) (by ring) f
+
+/-- **`𝒲_Q` commutes with a level-raise when `Q` is the same exact divisor at both levels**, on
+cusp forms: for `Q ∥ N`, `Q ∥ M` and `d * M ∣ N`, `𝒲_Q (V_d f) = V_d (𝒲_Q f)`. This is the case
+`d₁ = e₁ = 1` of `normalizedAtkinLehnerOperatorCusp_levelRaise`. -/
+theorem normalizedAtkinLehnerOperatorCusp_levelRaise_of_eq [NeZero d] (h : Q ∥ N) (h₁ : Q₁ ∥ M)
+    (hQ : Q = Q₁) (hd : d * M ∣ N) (f : CuspForm ((Gamma0 M).map (mapGL ℝ)) k) :
+    h.normalizedAtkinLehnerOperatorCusp k
+        (CuspForm.levelRaise d (Gamma0_map_le_conjAct_scaleGL_of_dvd hd) f) =
+      CuspForm.levelRaise d (Gamma0_map_le_conjAct_scaleGL_of_dvd hd)
+        (h₁.normalizedAtkinLehnerOperatorCusp k f) := by
+  subst hQ
+  obtain ⟨t, ht⟩ := id hd
+  have hM : M = Q * (M / Q) := (Nat.mul_div_cancel' h₁.dvd).symm
+  have hN : N = Q * (d * t * (M / Q)) := by
+    rw [ht]
+    nth_rw 1 [hM]
+    ring
+  simpa using h.normalizedAtkinLehnerOperatorCusp_levelRaise h₁ (d₁ := 1) (e₁ := 1) (d₂ := d)
+    (e₂ := t) (e := d) (by ring) hN hM (by ring) (by ring) f
+
+/-- **`𝒲_Q` carries `V_1` to `V_a` at `Q = a * Q₁`**, on cusp forms: for `a * M ∣ N`,
+`𝒲_Q (V_1 f) = (√a) ^ (2 - k) · a ^ (k - 1) · V_a (𝒲_{Q₁} f)`, in weight `2` simply
+`a · V_a (𝒲_{Q₁} f)`.
+This is the case `d = 1`, `e = a` of `normalizedAtkinLehnerOperatorCusp_levelRaise`. -/
+theorem normalizedAtkinLehnerOperatorCusp_levelRaise_one_of_eq_mul {a : ℕ} [NeZero a] (h : Q ∥ N)
+    (h₁ : Q₁ ∥ M) (hQ : Q = a * Q₁) (hM₁ : 1 * M ∣ N) (haM : a * M ∣ N)
+    (f : CuspForm ((Gamma0 M).map (mapGL ℝ)) k) :
+    h.normalizedAtkinLehnerOperatorCusp k
+        (CuspForm.levelRaise 1 (Gamma0_map_le_conjAct_scaleGL_of_dvd hM₁) f) =
+      (atkinLehnerNormalizer a k * (a : ℂ) ^ (k - 1)) •
+        CuspForm.levelRaise a (Gamma0_map_le_conjAct_scaleGL_of_dvd haM)
+          (h₁.normalizedAtkinLehnerOperatorCusp k f) := by
+  obtain ⟨t, ht⟩ := id haM
+  have hM : M = Q₁ * (M / Q₁) := (Nat.mul_div_cancel' h₁.dvd).symm
+  have hN : N = Q * (1 * t * (M / Q₁)) := by
+    rw [ht, hQ]
+    nth_rw 1 [hM]
+    ring
+  simpa using h.normalizedAtkinLehnerOperatorCusp_levelRaise h₁ (d₁ := 1) (e₁ := a) (d₂ := 1)
+    (e₂ := t) (d := 1) (e := a) (by rw [hQ, one_mul]) hN hM (by ring) (by ring) f
+
+/-- **`𝒲_Q` carries `V_a` to `V_1` at `Q = a * Q₁`**, on cusp forms: for `a * M ∣ N`,
+`𝒲_Q (V_a f) = (√a) ^ (2 - k) · a⁻¹ · V_1 (𝒲_{Q₁} f)`, in weight `2` simply
+`a⁻¹ · V_1 (𝒲_{Q₁} f)`.
+This is the case `d = a`, `e = 1` of `normalizedAtkinLehnerOperatorCusp_levelRaise`. -/
+theorem normalizedAtkinLehnerOperatorCusp_levelRaise_of_eq_mul {a : ℕ} [NeZero a] (h : Q ∥ N)
+    (h₁ : Q₁ ∥ M) (hQ : Q = a * Q₁) (hM₁ : 1 * M ∣ N) (haM : a * M ∣ N)
+    (f : CuspForm ((Gamma0 M).map (mapGL ℝ)) k) :
+    h.normalizedAtkinLehnerOperatorCusp k
+        (CuspForm.levelRaise a (Gamma0_map_le_conjAct_scaleGL_of_dvd haM) f) =
+      (atkinLehnerNormalizer a k * (a : ℂ)⁻¹) •
+        CuspForm.levelRaise 1 (Gamma0_map_le_conjAct_scaleGL_of_dvd hM₁)
+          (h₁.normalizedAtkinLehnerOperatorCusp k f) := by
+  obtain ⟨t, ht⟩ := id haM
+  have hM : M = Q₁ * (M / Q₁) := (Nat.mul_div_cancel' h₁.dvd).symm
+  have hN : N = Q * (1 * t * (M / Q₁)) := by
+    rw [ht, hQ]
+    nth_rw 1 [hM]
+    ring
+  simpa using h.normalizedAtkinLehnerOperatorCusp_levelRaise h₁ (d₁ := a) (e₁ := 1) (d₂ := 1)
+    (e₂ := t) (d := a) (e := 1) (by rw [hQ, mul_one]) hN hM (by ring) (by ring) f
 
 end Nat.IsExactDivisor
 
