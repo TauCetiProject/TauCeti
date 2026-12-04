@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.FieldTheory.IsAlgClosed.Units
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Projective
 public import TauCeti.GroupTheory.GroupExtension.LiftObstruction
@@ -96,13 +97,9 @@ theorem coe_detSubgroupKernelToDetSubgroup (ζ : detSubgroupKernel ι D) :
   (rfl)
 
 theorem detSubgroupKernelToDetSubgroup_injective [Nonempty ι] :
-    Function.Injective (detSubgroupKernelToDetSubgroup ι D) := by
-  intro ζ ζ' h
-  obtain ⟨i⟩ := ‹Nonempty ι›
-  have := congrArg (fun A : detSubgroup ι D => ((A : GL ι R) : Matrix ι ι R) i i) h
-  simp only [coe_detSubgroupKernelToDetSubgroup, GeneralLinearGroup.coe_scalar,
-    scalar_apply, diagonal_apply_eq] at this
-  exact Subtype.ext (Units.ext this)
+    Function.Injective (detSubgroupKernelToDetSubgroup ι D) := fun _ _ h =>
+  Subtype.ext (GeneralLinearGroup.scalar_injective
+    (congrArg (fun A : detSubgroup ι D => (A : GL ι R)) h))
 
 /-- The projection `G_D →* PGL_ι(R)`. -/
 def detSubgroupToPGL : detSubgroup ι D →* PGL(ι, R) :=

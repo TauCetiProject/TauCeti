@@ -56,10 +56,9 @@ theorem pullbackGroupExtension_rightHom_apply (x : P.pullback) :
 
 @[simp]
 theorem pullbackGroupExtension_inl (n : P.α.ker) :
-    (P.pullbackGroupExtension.inl n : G × P.E) = ((1 : G), (n : P.E)) := by
-  change (((GroupExtension.ofSurjective P.α_surjective).pullback P.π).inl n : G × P.E) = _
-  rw [GroupExtension.coe_pullback_inl, GroupExtension.ofSurjective_inl,
-    Subgroup.coe_subtype]
+    (P.pullbackGroupExtension.inl n : G × P.E) = ((1 : G), (n : P.E)) :=
+  (GroupExtension.coe_pullback_inl (GroupExtension.ofSurjective P.α_surjective) P.π n).trans <| by
+    rw [GroupExtension.ofSurjective_inl, Subgroup.coe_subtype]
 
 /-- Conjugation in the pullback acts on its kernel through the second coordinate. -/
 theorem coe_pullbackGroupExtension_conjAct (x : P.pullback) (n : P.α.ker) :
