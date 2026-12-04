@@ -29,6 +29,8 @@ of measures.
   evaluation sigma-algebra on measures.
 * `MeasureTheory.Measure.measurable_restrict` — restricting a measure to a fixed measurable set is
   measurable for the evaluation sigma-algebra.
+* `MeasureTheory.Measure.measurableSet_setOf_forall_ne_top` — the measures finite on each set of
+  a countable family of measurable sets form a measurable set.
 * `Measurable.measure_of_isPiSystem_of_iUnion` — measurability on a generating π-system
   suffices for measures finite on each set of a fixed countable cover by π-system sets,
   without finite total mass.
@@ -81,6 +83,13 @@ theorem measurable_restrict {X : Type*} [MeasurableSpace X] {s : Set X}
     Measurable (fun μ : Measure X ↦ μ.restrict s) := by
   refine measurable_of_measurable_coe _ fun A hA ↦ ?_
   simpa only [restrict_apply hA] using measurable_coe (hA.inter hs)
+
+/-- The measures that are finite on each set of a countable family of measurable sets form a
+measurable set of the Giry space `Measure X`. -/
+theorem measurableSet_setOf_forall_ne_top {X : Type*} [MeasurableSpace X] {C : ℕ → Set X}
+    (hC : ∀ n, MeasurableSet (C n)) : MeasurableSet {μ : Measure X | ∀ n, μ (C n) ≠ ∞} := by
+  simp only [Set.ofPred_forall]
+  exact .iInter fun n ↦ measurable_coe (hC n) (measurableSet_singleton ∞).compl
 
 end MeasureTheory.Measure
 

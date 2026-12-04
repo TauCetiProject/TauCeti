@@ -13,6 +13,7 @@ import Mathlib.Probability.Kernel.Composition.Prod
 import TauCeti.MeasureTheory.Measure.FiniteOnPartitionCode
 import TauCeti.MeasureTheory.Measure.GiryMonad
 import TauCeti.MeasureTheory.Measure.Measurability
+import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.Probability.Kernel.Disintegration.SigmaFinite
 import TauCeti.Probability.Kernel.Sub
 
@@ -86,15 +87,6 @@ theorem campbellMeasure_def (P : Measure Ω) (N : Ω → Measure X) :
 theorem campbellMeasure_congr (h : N =ᵐ[P] N') : campbellMeasure P N = campbellMeasure P N' :=
   bind_congr_right (h.mono fun ω hω ↦ by simp only [hω])
 
-/-- The image of a measure `ν` under `x ↦ (x, c)` gives a rectangle `A × L` the mass `ν A` if
-`c ∈ L` and `0` otherwise. -/
-theorem map_prodMk_const_apply_prod {β : Type*} [MeasurableSpace β] (ν : Measure X) (c : β)
-    {A : Set X} (hA : MeasurableSet A) {L : Set β} (hL : MeasurableSet L) :
-    (ν.map fun x ↦ (x, c)) (A ×ˢ L) = L.indicator (fun _ ↦ ν A) c := by
-  classical
-  rw [map_apply measurable_prodMk_right (hA.prod hL), mk_preimage_prod_left_eq_if]
-  by_cases h : c ∈ L <;> simp [h]
-
 /-- For σ-finite intensity, `ω ↦ (N ω).map (x ↦ (x, N ω))` is almost everywhere measurable, so
 the Campbell measure is the honest mixture of these measures. -/
 theorem aemeasurable_map_prodMk (hN : AEMeasurable N P) [SigmaFinite (intensity P N)] :
@@ -139,6 +131,7 @@ theorem campbellMeasure_apply_prod (hN : AEMeasurable N P) [SigmaFinite (intensi
 
 /-- The first marginal of the Campbell measure is the intensity, when the intensity is
 σ-finite. -/
+@[simp]
 theorem map_fst_campbellMeasure (hN : AEMeasurable N P) [SigmaFinite (intensity P N)] :
     (campbellMeasure P N).map Prod.fst = intensity P N := by
   ext A hA

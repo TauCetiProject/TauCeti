@@ -33,8 +33,6 @@ measure on a compact metrizable space. The decoding is an s-finite kernel.
 * `TauCeti.MeasureTheory.exists_standardBorelSpace_code`: there are a nonempty standard Borel
   space `Y`, a measurable code `enc : Measure X → Y` and an s-finite kernel `D` from `Y` to `X`
   with `D (enc μ) = μ` for every `μ` finite on each `C n`.
-* `MeasureTheory.Measure.measurableSet_setOf_forall_ne_top`: the measures finite on each `C n`
-  form a measurable set.
 * `ProbabilityTheory.Kernel.ae_eq_of_compProd_eq_of_ae_ne_top`: two finite kernels into
   `Measure X` that give the same joint measure with a σ-finite measure, and that are carried by
   measures finite on each `C n`, agree almost everywhere.
@@ -127,19 +125,6 @@ theorem exists_standardBorelSpace_code [StandardBorelSpace X] {C : ℕ → Set X
   rw [← Measure.restrict_iUnion hd hC, hcover, Measure.restrict_univ]
 
 end TauCeti.MeasureTheory
-
-namespace MeasureTheory.Measure
-
-variable {X : Type*} [MeasurableSpace X]
-
-/-- The measures that are finite on each set of a countable family of measurable sets form a
-measurable set of the Giry space `Measure X`. -/
-theorem measurableSet_setOf_forall_ne_top {C : ℕ → Set X} (hC : ∀ n, MeasurableSet (C n)) :
-    MeasurableSet {μ : Measure X | ∀ n, μ (C n) ≠ ∞} := by
-  simp only [ofPred_forall]
-  exact .iInter fun n ↦ measurable_coe (hC n) (measurableSet_singleton ∞).compl
-
-end MeasureTheory.Measure
 
 namespace ProbabilityTheory.Kernel
 
