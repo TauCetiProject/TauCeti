@@ -20,7 +20,10 @@ public import TauCeti.RingTheory.TensorProduct.IsDomain
 Let `X` be an integral scheme over a field `k` that is geometrically integral over `k`. Then for
 every field extension `L / k` the ring `k(X) ⊗[k] L` is a domain, and consequently `k` is
 algebraically closed in the function field `k(X)`, that is, `k` is the full field of constants of
-`k(X)`.
+`k(X)`. In particular a non-square `a` of `k` stays a non-square in `k(X)`, so `u ^ 2 = a v ^ 2`
+has only the trivial solution in global functions on `X`. This is what prevents a geometrically
+integral `k`-scheme from mapping onto either line of the cone `x ^ 2 = a w ^ 2` (see
+`TauCeti.AlgebraicGeometry.preimage_punctured_quadraticCone_eq_bot`).
 
 For the first statement, choose a nonempty affine open `U` of `X`. The base change
 `Spec (Γ(X, U) ⊗[k] L)` of `U` to `L` is a nonempty open subscheme of the integral scheme
@@ -53,6 +56,8 @@ which supplies the integrality of the base change `X ×_k Spec L`.
   `k(X) ⊗[k] L` is a domain for every field extension `L / k`;
 * `TauCeti.AlgebraicGeometry.isIntegrallyClosedIn_functionField_of_geometricallyIntegral`:
   `k` is algebraically closed in `k(X)`;
+* `TauCeti.AlgebraicGeometry.eq_zero_and_eq_zero_of_sq_eq_baseRingToGlobalSections_mul_sq`: for a
+  non-square `a` of `k`, the only global functions with `u ^ 2 = a v ^ 2` are `u = v = 0`;
 * `TauCeti.AlgebraicGeometry.nonempty_functionField_algEquiv_of_isPullback`: the function field of
   the base change of `X` to an algebraic extension `K / k` is the compositum `k(X) · K`;
 * `TauCeti.AlgebraicGeometry.isIntegrallyClosedIn_of_constantCompositum_eq_top`: `K` is
@@ -107,6 +112,34 @@ theorem isIntegrallyClosedIn_functionField_of_geometricallyIntegral :
     IsIntegrallyClosedIn k X.functionField :=
   algebraicClosure_eq_bot_iff_isIntegrallyClosedIn.mp
     (algebraicClosure_eq_bot_of_isDomain_tensorProduct (AlgebraicClosure k))
+
+omit [IsIntegral X] in
+/-- **A non-square of `k` has no square root among global functions.** If `a` is not a square in
+`k` and `X` is geometrically integral over `k`, then `u ^ 2 = a v ^ 2` has only the trivial solution
+`u = v = 0` in global functions on `X`: otherwise `u / v` would be a square root of `a` in the
+function field `k(X)`, in which `k` is algebraically closed. -/
+theorem eq_zero_and_eq_zero_of_sq_eq_baseRingToGlobalSections_mul_sq {a : k} (ha : ¬IsSquare a)
+    {u v : Γ(X, ⊤)} (h : u ^ 2 = Scheme.Modules.baseRingToGlobalSections k X a * v ^ 2) :
+    u = 0 ∧ v = 0 := by
+  have : IsIntegral X := GeometricallyIntegral.isIntegral_of_subsingleton (X ↘ Spec (.of k))
+  have : Nonempty (⊤ : X.Opens) := ⟨⟨Classical.choice inferInstance, trivial⟩⟩
+  have := isIntegrallyClosedIn_functionField_of_geometricallyIntegral (k := k) (X := X)
+  let ι := (X.germToFunctionField ⊤).hom
+  have hι : Function.Injective ι := X.germToFunctionField_injective ⊤
+  have key : ι u ^ 2 = algebraMap k X.functionField a * ι v ^ 2 := by
+    rw [← map_pow, h, map_mul, map_pow, Scheme.algebraMap_functionField_eq_baseRingToFunctionField,
+      Scheme.baseRingToFunctionField_apply]
+  have hv : v = 0 := by
+    by_contra hv
+    have hv' : ι v ≠ 0 := (map_ne_zero_iff ι hι).mpr hv
+    refine ha ((IsIntegrallyClosedIn.isSquare_algebraMap_iff (A := X.functionField)).mp
+      ⟨ι u / ι v, ?_⟩)
+    rw [div_mul_div_comm, ← sq, ← sq, key]
+    field_simp
+  refine ⟨hι ?_, hv⟩
+  rw [hv, map_zero, zero_pow two_ne_zero, mul_zero] at key
+  rw [map_zero]
+  exact pow_eq_zero_iff two_ne_zero |>.mp key
 
 /-- **The function field of the base change is the constant field extension.** Let `X` be a
 geometrically integral scheme over `k` and `Y = X ×_k Spec K` its base change to an algebraic
