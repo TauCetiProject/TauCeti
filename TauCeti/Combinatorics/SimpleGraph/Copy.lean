@@ -294,12 +294,15 @@ theorem labelledCopyCount_deleteEdges [Fintype W] (s : Set (Sym2 V)) :
   refine Nat.card_congr
     { toFun := fun f => ⟨(Copy.ofLE _ _ (G.deleteEdges_le s)).comp f, ?_⟩
       invFun := fun f => ⟨⟨f.val, fun {a b} hab => (deleteEdges_adj ..).2 ⟨f.val.toHom.map_adj hab,
-        fun hs => Set.disjoint_left.1 f.property ⟨s(a, b), hab, rfl⟩ hs⟩⟩, f.val.injective⟩
+        fun hs => Set.disjoint_left.1 f.property
+          ⟨s(a, b), F.mem_edgeSet.2 hab, Sym2.map_mk ..⟩ hs⟩⟩, f.val.injective⟩
       left_inv := fun _ => Copy.ext fun _ => by simp [Copy.coe_comp]
       right_inv := fun _ => Subtype.ext <| Copy.ext fun _ => by simp }
   rw [Set.disjoint_left]
   rintro _ ⟨e, he, rfl⟩
-  induction e with | _ a b => exact ((deleteEdges_adj ..).1 (f.toHom.map_adj he)).2
+  have hf := f.toHom.map_mem_edgeSet he
+  rw [edgeSet_deleteEdges] at hf
+  exact hf.2
 
 /-- The unlabelled copies of `F` in `G.deleteEdges s` are counted by the subgraphs of `G`
 isomorphic to `F` none of whose edges lies in `s`. -/

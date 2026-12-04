@@ -8,8 +8,8 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Combinatorics.SimpleGraph.Copy
 public import Mathlib.Combinatorics.SimpleGraph.DeleteEdges
-import Mathlib.GroupTheory.GroupAction.MultipleTransitivity
 import TauCeti.Combinatorics.SimpleGraph.Copy
+import TauCeti.Combinatorics.SimpleGraph.Maps
 import TauCeti.Data.Set.Card
 
 /-!
@@ -33,7 +33,8 @@ and they contain equally many copies of every graph with fewer edges.
 
 Isomorphic graphs are edge-hypomorphic, so an edge-reconstructible graph is edge-hypomorphic to
 exactly the graphs isomorphic to it. Edge-hypomorphic graphs have equally many edges. Any two
-graphs on the same vertex type with one edge each are isomorphic, so graphs with at most one edge
+graphs on the same vertex type with one edge each are isomorphic
+(`SimpleGraph.nonempty_iso_of_ncard_edgeSet_eq_one`), so graphs with at most one edge
 are edge-reconstructible, and any two graphs with two edges each are edge-hypomorphic. In
 particular the path `0 - 1 - 2` together with the isolated vertex `3`, and the two disjoint edges
 `01` and `23`, are edge-hypomorphic graphs on `Fin 4` that are not isomorphic, so the first is not
@@ -57,8 +58,7 @@ edge-reconstructible.
   edges.
 * `SimpleGraph.isEdgeReconstructible_bot` and
   `SimpleGraph.isEdgeReconstructible_of_ncard_edgeSet_eq_one`: graphs with no edge and with one
-  edge are edge-reconstructible; `SimpleGraph.nonempty_iso_of_ncard_edgeSet_eq_one`: any two
-  graphs with one edge each are isomorphic.
+  edge are edge-reconstructible.
 * `SimpleGraph.isEdgeHypomorphic_of_ncard_edgeSet_eq_two`: any two graphs with two edges each are
   edge-hypomorphic, and `SimpleGraph.not_isEdgeReconstructible_fromEdgeSet_fin_four`: the path on
   three vertices together with an isolated vertex is not edge-reconstructible.
@@ -116,6 +116,7 @@ theorem IsEdgeHypomorphic.refl (G : SimpleGraph V) : G.IsEdgeHypomorphic G :=
 theorem IsEdgeHypomorphic.rfl : G.IsEdgeHypomorphic G :=
   IsEdgeHypomorphic.refl G
 
+@[symm]
 theorem IsEdgeHypomorphic.symm (h : G.IsEdgeHypomorphic H) : H.IsEdgeHypomorphic G := by
   classical
   obtain ⟨θ, hθ, hiso⟩ := h
@@ -137,6 +138,7 @@ theorem IsEdgeHypomorphic.symm (h : G.IsEdgeHypomorphic H) : H.IsEdgeHypomorphic
 theorem isEdgeHypomorphic_comm : G.IsEdgeHypomorphic H ↔ H.IsEdgeHypomorphic G :=
   ⟨IsEdgeHypomorphic.symm, IsEdgeHypomorphic.symm⟩
 
+@[trans]
 theorem IsEdgeHypomorphic.trans (hGH : G.IsEdgeHypomorphic H) (hHK : H.IsEdgeHypomorphic K) :
     G.IsEdgeHypomorphic K := by
   obtain ⟨θ, hθ, hGH⟩ := hGH
@@ -185,28 +187,6 @@ end Definitions
 section FewEdges
 
 variable {G H : SimpleGraph V}
-
-/-- A graph whose only edge is `s(a, b)` is isomorphic to a graph whose only edge is `s(c, d)`. -/
-private theorem nonempty_iso_of_edgeSet_eq_singleton {a b c d : V} (hab : a ≠ b) (hcd : c ≠ d)
-    (hG : G.edgeSet = {s(a, b)}) (hH : H.edgeSet = {s(c, d)}) : Nonempty (G ≃g H) := by
-  -- The symmetric group acts `2`-transitively, so some `σ` carries `a, b` to `c, d`.
-  obtain ⟨σ, hσa, hσb⟩ : ∃ σ : Equiv.Perm V, σ a = c ∧ σ b = d := by
-    simpa only [Equiv.Perm.smul_def] using
-      MulAction.is_two_pretransitive_iff.1 (Equiv.Perm.isMultiplyPretransitive V 2) hab hcd
-  refine ⟨⟨σ, fun {x y} => ?_⟩⟩
-  rw [← mem_edgeSet, ← mem_edgeSet, hG, hH, Set.mem_singleton_iff, Set.mem_singleton_iff,
-    ← hσa, ← hσb, ← Sym2.map_mk, ← Sym2.map_mk, (Sym2.map.injective σ.injective).eq_iff]
-
-/-- Any two graphs on the same vertex type with exactly one edge each are isomorphic. -/
-theorem nonempty_iso_of_ncard_edgeSet_eq_one (hG : G.edgeSet.ncard = 1)
-    (hH : H.edgeSet.ncard = 1) : Nonempty (G ≃g H) := by
-  obtain ⟨e, he⟩ := Set.ncard_eq_one.1 hG
-  obtain ⟨e', he'⟩ := Set.ncard_eq_one.1 hH
-  induction e with | _ a b => ?_
-  induction e' with | _ c d => ?_
-  have hab : G.Adj a b := by rw [← mem_edgeSet, he]; exact Set.mem_singleton _
-  have hcd : H.Adj c d := by rw [← mem_edgeSet, he']; exact Set.mem_singleton _
-  exact nonempty_iso_of_edgeSet_eq_singleton hab.ne hcd.ne he he'
 
 /-- A graph with exactly one edge is edge-reconstructible: a graph edge-hypomorphic to it also has
 exactly one edge. -/
@@ -288,7 +268,7 @@ theorem sum_labelledCopyCount_deleteEdges [Fintype G.edgeSet] [Fintype W] :
   have hsub (f : F.Copy G) : Sym2.map f '' F.edgeSet ⊆ G.edgeFinset := by
     rw [coe_edgeFinset]
     rintro _ ⟨e, he, rfl⟩
-    induction e with | _ a b => exact f.toHom.map_adj he
+    exact f.toHom.map_mem_edgeSet he
   have hcard (f : F.Copy G) : (Sym2.map f '' F.edgeSet).ncard = F.edgeSet.ncard :=
     Set.ncard_image_of_injective _ (Sym2.map.injective f.injective)
   simp_rw [labelledCopyCount_deleteEdges, Set.disjoint_singleton_right]
