@@ -124,17 +124,6 @@ variable {V R : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] {L : Submodule
   [CommRing R] [StarRing R] {F : R →+* (V →L[ℂ] V)} {B : V →L[ℝ] V →L[ℂ] ℂ} {β : R}
   (h : IsHermitianAction L F B β)
 
-/-- The additive map `r ↦ B u (F r v)` for `F` and `B`. -/
-private noncomputable def pairingHom (F : R →+* (V →L[ℂ] V)) (B : V →L[ℝ] V →L[ℂ] ℂ)
-    (u v : V) : R →+ ℂ :=
-  (B u).toAddMonoidHom.comp
-    ((ContinuousLinearMap.apply ℂ V v).toAddMonoidHom.comp F.toAddMonoidHom)
-
-omit [StarRing R] in
-private theorem pairingHom_apply (F : R →+* (V →L[ℂ] V)) (B : V →L[ℝ] V →L[ℂ] ℂ)
-    (u v : V) (r : R) : pairingHom F B u v r = B u (F r v) := by
-  simp [pairingHom]
-
 include h
 
 /-- For a commutative Hermitian action, the function `x ↦ K (F (star a) x, F a x)` is
@@ -181,21 +170,20 @@ theorem exp_apply_map_eq_of_sub_mem (c : R) {x y : V}
   set α := star β * κ - c
   have hstarκ : star κ = -κ := by simp [κ]
   have hstarα : star α = β * (-κ) - star c := by simp [α, hstarκ]
-  have h1 : pairingHom F B y z (κ * α) = -pairingHom F B y z (star (α * κ)) := by
-    rw [← map_neg]; congr 1
+  have h1 : B y (F (κ * α) z) = -B y (F (star (α * κ)) z) := by
+    rw [← map_neg, ← neg_apply, ← map_neg]; congr 3
     rw [star_mul, hstarκ, hstarα]; simp only [κ, α, h.star_eq]; ring
-  have h2 : pairingHom F B z y (κ * α) = pairingHom F B z y (α * κ) := by rw [mul_comm]
-  have h3 : pairingHom F B z z (κ * α) =
-      pairingHom F B z z (α * κ - α * (β * κ)) -
-        pairingHom F B z z (star (α * κ - α * (β * κ))) := by
-    rw [← map_sub]; congr 1
+  have h2 : B z (F (κ * α) y) = B z (F (α * κ) y) := by rw [mul_comm κ α]
+  have h3 : B z (F (κ * α) z) =
+      B z (F (α * κ - α * (β * κ)) z) - B z (F (star (α * κ - α * (β * κ))) z) := by
+    rw [← map_sub, ← sub_apply, ← map_sub]; congr 3
     rw [star_sub, star_mul, star_mul, star_mul, hstarκ, hstarα, h.star_eq]
     simp only [κ, α, h.star_eq]; ring
   have hRHS : F α (F κ (y + z) - F (β * κ) z) = F (α * κ) y + F (α * κ - α * (β * κ)) z := by
     rw [(F κ).map_add, add_sub_assoc, (F α).map_add, (F α).map_sub]
     simp only [← mul_apply_eq_comp, ← map_mul, ← sub_apply, ← map_sub]
   rw [hxy', hRHS]
-  simp only [map_add, add_apply, h.apply_map, ← pairingHom_apply]
+  simp only [map_add, add_apply, h.apply_map]
   linear_combination h1 + h2 + h3
 
 /-- Unfolding the Poincaré kernel `K (F (star c) x, F c x)` by `l = F (c - star c) (m + z)` with
@@ -232,11 +220,12 @@ theorem hasSum_poincareKernel_map [FiniteDimensional ℂ V] [DiscreteTopology L]
   rw [hw]
   have hstarκ : star κ = -κ := by simp [κ]
   simp only [map_add, add_apply, h.apply_map, hstarκ, star_star, ← mul_apply_eq_comp, ← map_mul,
-    neg_mul, neg_apply, map_neg, h.star_eq, ← pairingHom_apply]
-  have h1 : pairingHom F B w w ((c - star c) * ((1 - β) * (c - star c) - c)) =
-      -pairingHom F B w w (κ * β * κ) + pairingHom F B w w (κ * κ) -
-        pairingHom F B w w (κ * c) := by
-    rw [← map_neg, ← map_add, ← map_sub]; congr 1; simp only [κ]; ring
+    neg_mul, neg_apply, map_neg, h.star_eq]
+  have h1 : B w (F ((c - star c) * ((1 - β) * (c - star c) - c)) w) =
+      -B w (F (κ * β * κ) w) + B w (F (κ * κ) w) - B w (F (κ * c) w) := by
+    rw [← map_neg, ← neg_apply, ← map_neg, ← map_add, ← add_apply, ← map_add, ← map_sub,
+      ← sub_apply, ← map_sub]
+    congr 3; simp only [κ]; ring
   rw [h1, mul_comm c κ, mul_assoc κ β κ]
   ring
 
