@@ -283,8 +283,9 @@ theorem two_mul_jacobiThetaThree_mul_eq_sum (w x y z τ : ℂ) :
         hasSum_thetaTerm_three u hτ)).add (hasSum_neg_one_zpow_mul_thetaTermFour w' x' y' z'
           fun u ↦ hasSum_thetaTerm_four u hτ)
   have h := hL.unique (hR.congr_fun fun k ↦ by ring)
-  linear_combination h + (I ^ 2 - 1) * jacobiThetaOne w' τ * jacobiThetaOne x' τ *
-    jacobiThetaOne y' τ * jacobiThetaOne z' τ * I_sq
+  -- `hasSum_thetaTerm_one` contributes a factor `I` per variable, and `(I θ₁)⁴ = θ₁⁴` as `I⁴ = 1`
+  linear_combination h + jacobiThetaOne w' τ * jacobiThetaOne x' τ * jacobiThetaOne y' τ *
+    jacobiThetaOne z' τ * I_pow_four
 
 /-- **Jacobi's quartic identity** `θ₃⁴(0|τ) = θ₂⁴(0|τ) + θ₄⁴(0|τ)`, for every `τ`
 (Whittaker–Watson §21.2, Corollary; Mumford, Ch. I §5 (J); DLMF 20.7.5). -/
