@@ -8,9 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Moduli.WeilRestriction
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosedSubfunctor
 public import TauCeti.CategoryTheory.Subfunctor.Basic
-public import TauCeti.RingTheory.FittingIdeal.Content
-
-import Mathlib.LinearAlgebra.TensorProduct.Projective
+public import TauCeti.RingTheory.FittingIdeal.TensorProduct
 
 /-!
 # Weil restriction of subfunctors
@@ -25,8 +23,7 @@ is the subfunctor `T ↦ G(B ⊗[A] T)` of the Weil restriction of `F`, its rest
 * `TauCeti.FunctorOfPoints.IsClosedSubfunctor.weilRestrictionSubfunctor`: for `B` projective
   over `A`, the Weil restriction of a closed subfunctor is closed. Where `G` is `V(I)` at a point
   of `F(B ⊗[A] T)`, its Weil restriction is `V(J)` for the content `J ⊆ T` of `I`
-  (`TauCeti.FunctorOfPoints.exists_ideal_forall_tensorProduct_map_eq_zero_iff`, from
-  `IsBaseChange.minorsIdeal_one_le_ker_iff`).
+  (`Ideal.exists_forall_tensorProduct_map_eq_zero_iff`).
 * `TauCeti.FunctorOfPoints.weilRestrictionUnitsBasePointsEquiv`: the `A`-points of the Weil
   restriction of `𝔾_m = unitsSubfunctor B` are `Bˣ`. Along `ℝ → ℂ` these are `ℂˣ`.
 * `TauCeti.FunctorOfPoints.weilRestrictionSubfunctor_openSubfunctor_X`: along `A → A[ε]`, the
@@ -91,49 +88,10 @@ lemma coe_weilRestrictionUnitsBasePointsEquiv_apply
 
 section Closed
 
-open Submodule in
-variable {A B} in
-/-- **Closed conditions descend along a projective algebra.** For `B` projective over `A` and an
-ideal `I` of `B ⊗[A] T`, there is an ideal `J` of `T`, the content of `I`, such that a map
-`φ : T → T'` of `A`-algebras kills `J` exactly when `B ⊗ φ` kills `I`. -/
-theorem exists_ideal_forall_tensorProduct_map_eq_zero_iff [Module.Projective A B] {T : Type*}
-    [CommRing T] [Algebra A T] (I : Ideal (B ⊗[A] T)) :
-    ∃ J : Ideal T, ∀ {T' : Type*} [CommRing T'] [Algebra A T'] (φ : T →ₐ[A] T'),
-      (∀ a ∈ I, Algebra.TensorProduct.map (AlgHom.id B B) φ a = 0) ↔ ∀ t ∈ J, φ t = 0 := by
-  let e := Algebra.TensorProduct.comm A T B
-  let N : Submodule T (T ⊗[A] B) := (I.comap e.toAlgHom).restrictScalars T
-  refine ⟨N.minorsIdeal 1, fun {T'} _ _ φ ↦ ?_⟩
-  let : Algebra T T' := φ.toRingHom.toAlgebra
-  have : IsScalarTower A T T' := IsScalarTower.of_algebraMap_eq' φ.comp_algebraMap.symm
-  let f : T ⊗[A] B →ₗ[T] T' ⊗[A] B :=
-    TensorProduct.AlgebraTensorModule.map (Algebra.linearMap T T') LinearMap.id
-  have hc : IsBaseChange T' ((f : T ⊗[A] B →ₗ[A] T' ⊗[A] B) ∘ₗ TensorProduct.mk A T B 1) := by
-    convert TensorProduct.isBaseChange A B T' using 1
-    ext b
-    simp [f]
-  have hbc := (IsBaseChange.of_comp (TensorProduct.isBaseChange A B T) hc)
-    |>.minorsIdeal_one_le_ker_iff (N := N)
-  have hfe (x : T ⊗[A] B) : Algebra.TensorProduct.comm A T' B (f x) =
-      Algebra.TensorProduct.map (AlgHom.id B B) φ (e x) := by
-    induction x with
-    | tmul t b => simp [f, e, RingHom.algebraMap_toAlgebra]
-    | add x y hx hy => simp only [map_add, hx, hy]
-  have h1 : (∀ a ∈ I, Algebra.TensorProduct.map (AlgHom.id B B) φ a = 0) ↔
-      ∀ x ∈ N, f x = 0 := by
-    refine ⟨fun h x hx ↦ ?_, fun h a ha ↦ ?_⟩
-    · rw [← EmbeddingLike.map_eq_zero_iff (f := Algebra.TensorProduct.comm A T' B), hfe]
-      exact h _ (by simpa [N] using hx)
-    · obtain ⟨x, rfl⟩ := e.surjective a
-      rw [← hfe, EmbeddingLike.map_eq_zero_iff]
-      exact h x (by simpa [N] using ha)
-  have h2 : N.minorsIdeal 1 ≤ RingHom.ker (algebraMap T T') ↔ ∀ t ∈ N.minorsIdeal 1, φ t = 0 :=
-    ⟨fun h t ht ↦ RingHom.mem_ker.1 (h ht), fun h t ht ↦ RingHom.mem_ker.2 (h t ht)⟩
-  exact h1.trans (hbc.symm.trans h2)
-
 variable {A B} in
 /-- For `B` projective over `A`, the Weil restriction of a closed subfunctor is closed: at a
 point `x ∈ F(B ⊗[A] T)` where `G` is `V(I)`, its Weil restriction is `V(J)` for the content `J`
-of `I` (`exists_ideal_forall_tensorProduct_map_eq_zero_iff`). -/
+of `I` (`Ideal.exists_forall_tensorProduct_map_eq_zero_iff`). -/
 theorem IsClosedSubfunctor.weilRestrictionSubfunctor [Module.Projective A B]
     {F : (CommAlgCat.{u} B)ᵒᵖᵒᵖ ⥤ Type u} {G : Subfunctor F} (hG : IsClosedSubfunctor G) :
     IsClosedSubfunctor (weilRestrictionSubfunctor A B G) := by
@@ -141,7 +99,7 @@ theorem IsClosedSubfunctor.weilRestrictionSubfunctor [Module.Projective A B]
   intro T x
   obtain ⟨I, hI⟩ :=
     (isClosedSubfunctor_iff G).1 hG ((CommAlgCat.extendScalars.{u, u, u} A B).obj T) x
-  obtain ⟨J, hJ⟩ := exists_ideal_forall_tensorProduct_map_eq_zero_iff (A := A) (B := B) I
+  obtain ⟨J, hJ⟩ := Ideal.exists_forall_tensorProduct_map_eq_zero_iff (A := A) (B := B) I
   refine ⟨J, fun T' φ ↦ ?_⟩
   rw [mem_weilRestrictionSubfunctor_obj_iff]
   exact (hI _ ((CommAlgCat.extendScalars.{u, u, u} A B).map φ)).trans (hJ φ.hom)
