@@ -26,12 +26,9 @@ of the graph of `(i, g)`. Localizing `M` and `C` at `Submonoid.powers r` gives t
 
 ## Main results
 
-* `TauCeti.map_pow_smul_of_map_smul`: a map commuting with `r • ·` commutes with `r ^ d • ·`.
 * `TauCeti.eq_zero_of_comp_eq_zero_of_saturated_dense`: additive density vanishing on `M →+ C`.
 * `TauCeti.ext_of_comp_eq_of_saturated_dense`: uniqueness of `S`-linear extensions `M →ₗ[S] C`.
 * `TauCeti.existsUnique_linearMap_comp_eq_of_saturated_dense`: unique extension `M →ₗ[S] C`.
-* `IsLocalizedModule.injective_of_isSMulRegular`: localization at `Submonoid.powers r` is
-  injective on `r`-torsion-free modules.
 * `IsLocalizedModule.eq_zero_of_mapsTo_range_of_comp_eq_zero_of_saturated_dense`: localized
   density vanishing.
 * `IsLocalizedModule.ext_of_comp_eq_of_saturated_dense`: uniqueness of localized `S`-linear
@@ -52,14 +49,6 @@ open scoped Pointwise
 
 namespace TauCeti
 
-/-- A map commuting with scalar multiplication by `r` commutes with scalar multiplication by
-`r ^ d` for every `d : ℕ`. -/
-theorem map_pow_smul_of_map_smul {S M N : Type*} [Monoid S] [MulAction S M] [MulAction S N]
-    {r : S} {f : M → N} (hf : ∀ x : M, f (r • x) = r • f x) (d : ℕ) (x : M) :
-    f (r ^ d • x) = r ^ d • f x := by
-  simpa only [smul_iterate_apply] using
-    Function.Semiconj.iterate_right (f := f) (ga := (r • ·)) (gb := (r • ·)) hf d x
-
 variable {S A M C : Type*} [CommRing S] [AddCommGroup A] [Module S A]
   [AddCommGroup M] [Module S M] [AddCommGroup C] [Module S C]
 
@@ -74,9 +63,11 @@ theorem eq_zero_of_comp_eq_zero_of_saturated_dense {r : S} [IsHausdorff (Ideal.s
   have hmem : ∀ (n : ℕ) (y : M), G y ∈ (Ideal.span {r} ^ n • ⊤ : Submodule S C) :=
     Nat.rec (fun _ ↦ by simp) fun n ih y ↦ by
       obtain ⟨d, a, w, haw⟩ := hdense y
+      have hG_pow : G (r ^ d • (y - r • w)) = r ^ d • G (y - r • w) := by
+        simpa only [smul_iterate_apply] using Function.Semiconj.iterate_right
+          (f := G) (ga := (r • ·)) (gb := (r • ·)) hG_smul d (y - r • w)
       have h0 : r ^ d • (G y - r • G w) = 0 := by
-        simpa [hGi, map_sub, hG_smul, map_pow_smul_of_map_smul hG_smul] using
-          (congrArg G haw).symm
+        simpa [hGi, map_sub, hG_smul, hG_pow] using (congrArg G haw).symm
       rw [sub_eq_zero.mp ((hr.pow d) (h0.trans (smul_zero _).symm)), pow_succ', mul_smul]
       exact smul_mem_smul (Ideal.subset_span rfl) (ih w)
   exact AddMonoidHom.ext fun y ↦
@@ -154,17 +145,6 @@ theorem existsUnique_linearMap_comp_eq_of_saturated_dense {r : S}
 end TauCeti
 namespace IsLocalizedModule
 
-/-- If `C` is `r`-torsion-free, the localization map `C →ₗ[S] Cᵣ` at `Submonoid.powers r` is
-injective. -/
-theorem injective_of_isSMulRegular {S C Cᵣ : Type*} [CommSemiring S]
-    [AddCommMonoid C] [Module S C] [AddCommMonoid Cᵣ] [Module S Cᵣ]
-    {r : S} (lC : C →ₗ[S] Cᵣ) [IsLocalizedModule (.powers r) lC] (hr : IsSMulRegular C r) :
-    Function.Injective lC :=
-  (injective_iff_isRegular (.powers r) lC).mpr fun s x y hxy ↦ by
-    obtain ⟨d, hd⟩ := (Submonoid.mem_powers_iff (s : S) r).mp s.property
-    simp only [Submonoid.smul_def, ← hd] at hxy
-    exact hr.pow d hxy
-
 variable {S A M C Mᵣ Cᵣ : Type*} [CommRing S] [AddCommGroup A] [Module S A]
   [AddCommGroup M] [Module S M] [AddCommGroup C] [Module S C]
   [AddCommGroup Mᵣ] [Module S Mᵣ] [AddCommGroup Cᵣ] [Module S Cᵣ]
@@ -179,7 +159,11 @@ theorem eq_zero_of_mapsTo_range_of_comp_eq_zero_of_saturated_dense {r : S} (lM :
     {H : Mᵣ →+ Cᵣ} (hH_smul : ∀ x : Mᵣ, H (r • x) = r • H x)
     (hmaps : Set.MapsTo H (Set.range lM) (Set.range lC)) (hHi : ∀ a : A, H (lM (i a)) = 0) :
     H = 0 := by
-  have hlC_inj : Function.Injective lC := injective_of_isSMulRegular lC hr
+  have hlC_inj : Function.Injective lC :=
+    (injective_iff_isRegular (.powers r) lC).mpr fun s x y hxy ↦ by
+      obtain ⟨d, hd⟩ := (Submonoid.mem_powers_iff (s : S) r).mp s.property
+      simp only [Submonoid.smul_def, ← hd] at hxy
+      exact hr.pow d hxy
   choose f hf using fun y : M ↦ hmaps ⟨y, rfl⟩
   let H₀ : M →+ C := AddMonoidHom.mk' f fun x y ↦ hlC_inj (by simp [hf])
   have hH₀_map (y : M) : lC (H₀ y) = H (lM y) := hf y
@@ -188,10 +172,12 @@ theorem eq_zero_of_mapsTo_range_of_comp_eq_zero_of_saturated_dense {r : S} (lM :
     (fun a ↦ hlC_inj (by simp [hH₀_map, hHi]))
   ext x
   obtain ⟨d, y, hx⟩ := IsLocalizedModule.Away.surj lM r x
+  have hH_pow : H (r ^ d • x) = r ^ d • H x := by
+    simpa only [smul_iterate_apply] using
+      Function.Semiconj.iterate_right (f := H) (ga := (r • ·)) (gb := (r • ·)) hH_smul d x
   have h0 : (⟨r ^ d, (Submonoid.mem_powers_iff _ _).mpr ⟨d, rfl⟩⟩ : Submonoid.powers r) •
       H x = 0 := by
-    rw [Submonoid.smul_def, ← TauCeti.map_pow_smul_of_map_smul hH_smul, hx, ← hH₀_map, hH₀,
-      AddMonoidHom.zero_apply, map_zero]
+    rw [Submonoid.smul_def, ← hH_pow, hx, ← hH₀_map, hH₀, AddMonoidHom.zero_apply, map_zero]
   exact smul_injective (S := .powers r) lC _ (h0.trans (smul_zero _).symm)
 
 /-- Two `S`-linear maps `Mᵣ →ₗ[S] Cᵣ` that map `Set.range lM` into `Set.range lC` and agree on
