@@ -36,6 +36,14 @@ of the same kind (`MDifferentiableAt.associatedBundleGaugeAction`,
 by connection forms is proved in
 `TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Gauge`.
 
+If `G` acts freely on the nonzero vectors of `F`, a gauge transformation fixing a nonzero vector
+`[p, v]` has `u(p) = 1` (`TauCeti.AssociatedBundle.apply_eq_one_of_gaugeAction_eq_self`). For a
+commutative `G` over a preconnected base, the gauge transformations fixing a connection form are
+the constant ones, so a gauge transformation fixing a connection form and a nonzero vector is `1`
+(`TauCeti.AssociatedBundle.eq_one_of_mpullback_gaugeMap_eq_self_of_gaugeAction_eq_self`): this is
+the triviality of the stabilizer of an irreducible configuration `(A, ψ)`, `ψ ≢ 0`, of abelian
+gauge theory.
+
 ## Main definitions
 
 * `TauCeti.AssociatedBundle.gaugeAction`: the action `ρ(u)` of the gauge group on the fibres of
@@ -46,6 +54,9 @@ by connection forms is proved in
 * `TauCeti.AssociatedBundle.gaugeAction_mk`: `ρ(u) [p, v] = [p, u(p) v]`.
 * `TauCeti.AssociatedBundle.sectionFunction_gaugeAction_eq_sectionFunction_gaugeEquiv_inv`: on
   equivariant functions the action is the inverse pullback `f ↦ f ∘ Φ_{u⁻¹}`.
+* `TauCeti.AssociatedBundle.eq_one_of_mpullback_gaugeMap_eq_self_of_gaugeAction_eq_self`: for a
+  commutative group acting freely on the nonzero vectors of `F`, over a preconnected base, a gauge
+  transformation fixing a connection form and a nonzero vector of `P ×_G F` is `1`.
 * `MDifferentiableAt.associatedBundleGaugeAction`, `ContMDiffAt.associatedBundleGaugeAction`,
   `ContMDiff.associatedBundleGaugeAction`: the action preserves differentiable and `C^n` sections.
 
@@ -138,6 +149,38 @@ theorem sectionFunction_gaugeAction_eq_sectionFunction_gaugeEquiv_inv (u : gauge
       sectionFunction σ ⟨b, (gaugeEquiv u⁻¹).toEquiv b p⟩ := by
   rw [sectionFunction_gaugeAction, gaugeEquiv_toEquiv_apply, sectionFunction_smul,
     Subgroup.coe_inv, Pi.inv_apply, inv_inv]
+
+/-- **A gauge transformation fixing a nonzero vector.** If `G` acts freely on the nonzero vectors
+of `F` and `ρ(u)` fixes a nonzero vector of the fibre over `b`, then `u(p) = 1` at every frame `p`
+over `b`: writing the vector as `[p, v]`, the gauge transform is `[p, u(p) v]`, so `u(p) v = v`. -/
+theorem apply_eq_one_of_gaugeAction_eq_self (hfree : ∀ (g : G) (v : F), v ≠ 0 → g • v = v → g = 1)
+    (u : gaugeGroup G P IB IG) {b : B} {w : AssociatedBundle G P F b} (hw : w ≠ 0)
+    (h : gaugeAction 𝕜 F b u w = w) (p : P b) :
+    (u : ManifoldTotalSpace G P → G) (ManifoldTotalSpace.homeomorph G P ⟨b, p⟩) = 1 := by
+  obtain ⟨v, rfl⟩ := (mk_bijective (G := G) p).2 w
+  refine hfree _ v (fun hv ↦ hw (by rw [hv, mk_zero])) ?_
+  rw [gaugeAction_mk] at h
+  exact (mk_bijective p).1 h
+
+/-- **The stabilizer of an irreducible configuration is trivial.** Let `G` be commutative, acting
+freely on the nonzero vectors of `F`, as the circle acts on a complex vector space, over a
+preconnected base. A gauge transformation fixing a connection form `A` is constant
+(`TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeMap_eq_self_iff_exists_eq_const`), so if
+it also fixes a nonzero vector of `P ×_G F` it is `1`. The constant gauge transformations fix
+`A` and the zero section, so the stabilizer of a configuration `(A, 0)` is the group `G` of
+constants. -/
+theorem eq_one_of_mpullback_gaugeMap_eq_self_of_gaugeAction_eq_self [IsManifold IB ∞ B]
+    [ContMDiffFiberBundle ∞ G P IB IG] [IsMulCommutative G] [PreconnectedSpace B]
+    (hfree : ∀ (g : G) (v : F), v ≠ 0 → g • v = v → g = 1)
+    {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} (hA : IsConnectionForm A)
+    (u : gaugeGroup G P IB IG)
+    (hAu : SmoothForm.mpullback (gaugeMap u)
+      (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup u.property)) A = A)
+    {b : B} {w : AssociatedBundle G P F b} (hw : w ≠ 0) (h : gaugeAction 𝕜 F b u w = w) :
+    u = 1 := by
+  obtain ⟨p, -, -⟩ := exists_mk (G := G) w
+  exact Subtype.ext (hA.eq_one_of_mpullback_gaugeMap_eq_self u.property hAu
+    (apply_eq_one_of_gaugeAction_eq_self hfree u hw h p))
 
 end Action
 
