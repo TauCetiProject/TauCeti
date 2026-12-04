@@ -80,9 +80,8 @@ private theorem brauerCharacter_pow_eq_sum {g : G} (hg : p.Coprime (orderOf g)) 
     ρ.brauerCharacter p τ (g ^ j) = ∑ i, rootsOfUnityLift τ (d i) ^ j := by
   have hbj (i : ι) : ρ (g ^ j) (b i) = d i ^ j • b i := by
     rw [map_pow]
-    induction j with
-    | zero => simp
-    | succ j ih => rw [pow_succ, mul_apply_eq_comp, hb, map_smul, ih, smul_smul, pow_succ']
+    exact End.HasEigenvector.pow_apply
+      (End.hasEigenvector_iff.mpr ⟨End.mem_eigenspace_iff.mpr (hb i), b.ne_zero i⟩) j
   rw [brauerCharacter_eq_sum_of_apply_eq_smul p τ ρ
     (hg.coprime_dvd_right (orderOf_pow_dvd j)) b hbj]
   exact Finset.sum_congr rfl fun i _ ↦ rootsOfUnityLift_pow τ (hd i) j
