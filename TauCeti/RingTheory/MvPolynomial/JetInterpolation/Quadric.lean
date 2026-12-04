@@ -131,7 +131,8 @@ theorem ker_firstJetMap_originAndBasisVectors (S : Set σ) :
     refine ⟨fun j hj hjS ↦ ?_, hdeg s hs⟩
     have hsplit := Finsupp.sub_add_single_one_cancel (Finsupp.mem_support_iff.1 hj)
     obtain ⟨a, ha⟩ : ∃ a, s - Finsupp.single j 1 = Finsupp.single a 1 := by
-      refine (Finsupp.sum_eq_one_iff _).1 (?_ : Finsupp.degree _ = 1)
+      refine (Finsupp.sum_eq_one_iff _).1 ?_
+      rw [Finsupp.sum, ← Finsupp.degree_apply]
       have h := congrArg Finsupp.degree hsplit
       rw [map_add, Finsupp.degree_single, hdeg s hs] at h
       omega

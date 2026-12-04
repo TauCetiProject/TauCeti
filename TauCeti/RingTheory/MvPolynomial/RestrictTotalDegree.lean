@@ -123,7 +123,7 @@ theorem isHomogeneous_two_of_mem_restrictTotalDegree {p : MvPolynomial σ R}
   refine isHomogeneous_of_mem_restrictTotalDegree hp fun s hs ↦ ?_
   obtain h | h : s.degree = 0 ∨ s.degree = 1 := by omega
   · rwa [(Finsupp.degree_eq_zero_iff s).1 h]
-  · obtain ⟨a, rfl⟩ := (Finsupp.sum_eq_one_iff s).1 h
+  · obtain ⟨a, rfl⟩ := (Finsupp.sum_eq_one_iff s).1 <| by rwa [Finsupp.sum, ← Finsupp.degree_apply]
     exact h1 a
 
 /-- A monomial whose exponent has degree at most `m` has total degree at most `m`. -/
