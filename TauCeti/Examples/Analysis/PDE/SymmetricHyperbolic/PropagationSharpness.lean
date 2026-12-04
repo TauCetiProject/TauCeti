@@ -7,11 +7,9 @@ module
 
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Basic
 public import TauCeti.Examples.Analysis.PDE.SymmetricHyperbolic.Energy
-import Mathlib.Analysis.Calculus.ContDiff.Comp
-import Mathlib.Analysis.Calculus.ContDiff.Operations
-import Mathlib.Analysis.Calculus.Deriv.Add
+public import TauCeti.Analysis.PDE.Transport.ConstantVelocity
 import Mathlib.Analysis.Calculus.Deriv.Comp
-import Mathlib.Analysis.Calculus.Deriv.Mul
+import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Algebra.Order.Star.Real
 
 /-!
@@ -65,43 +63,42 @@ theorem isPropagationSpeed_transportSystem_iff (a c : ℝ) :
 
 variable {u₀ : ℝ → Fin 1 → ℝ}
 
-/-- The solution `u(t, x) = u₀(x − a t)` of transport with speed `a`. -/
+/-- The solution `u(t, x) = u₀(x − a t)` of transport with speed `a`: the constant-velocity
+transport solution `constantVelocityTransportSolution a u₀` read on the first coordinate of `x`. -/
 def transportSolution (a : ℝ) (u₀ : ℝ → Fin 1 → ℝ) (t : ℝ) (x : EuclideanSpace ℝ (Fin 1)) :
     Fin 1 → ℝ :=
-  u₀ (x 0 - a * t)
+  constantVelocityTransportSolution a u₀ (t, x 0)
 
 /-- The defining formula of `transportSolution`. -/
 @[simp]
 theorem transportSolution_def (a t : ℝ) (x : EuclideanSpace ℝ (Fin 1)) :
     transportSolution a u₀ t x = u₀ (x 0 - a * t) := by
-  rw [transportSolution]
+  rw [transportSolution, constantVelocityTransportSolution_apply, smul_eq_mul, mul_comm]
 
 /-- For `u₀` of class `C¹`, `u(t, x) = u₀(x − a t)` is a classical solution of transport with
 speed `a` and zero source on `[0, T]`. -/
 theorem isClassicalSolution_transportSolution (a T : ℝ) (hu₀ : ContDiff ℝ 1 u₀) :
     (transportSystem a).IsClassicalSolution 0 T (transportSolution a u₀) := by
-  have hfun : transportSolution a u₀ = fun t x ↦ u₀ (x 0 - a * t) :=
-    funext fun _ ↦ funext fun _ ↦ transportSolution_def _ _ _
+  have hfun : transportSolution a u₀ = fun t x ↦ constantVelocityTransportSolution a u₀ (t, x 0) :=
+    funext fun _ ↦ funext fun _ ↦ by rw [transportSolution]
   have huncurry : Function.uncurry (transportSolution a u₀) =
-      u₀ ∘ fun p : ℝ × EuclideanSpace ℝ (Fin 1) ↦ p.2 0 - a * p.1 := by
+      constantVelocityTransportSolution a u₀ ∘
+        fun p : ℝ × EuclideanSpace ℝ (Fin 1) ↦ (p.1, p.2 0) := by
     funext p
-    simp only [Function.uncurry_def, Function.comp_apply, transportSolution_def]
-  have h0 : ContDiff ℝ 1 fun p : ℝ × EuclideanSpace ℝ (Fin 1) ↦ p.2 0 :=
-    (EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 1)).contDiff.comp contDiff_snd
-  have hlin : ContDiff ℝ 1 fun p : ℝ × EuclideanSpace ℝ (Fin 1) ↦ p.2 0 - a * p.1 :=
-    h0.sub (contDiff_const.mul contDiff_fst)
+    simp only [Function.uncurry_def, Function.comp_apply, transportSolution]
+  have hcoord : ContDiff ℝ 1 fun p : ℝ × EuclideanSpace ℝ (Fin 1) ↦ (p.1, p.2 0) :=
+    contDiff_fst.prodMk ((EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 1)).contDiff.comp contDiff_snd)
   refine (LinearSystem.isClassicalSolution_iff _ _ _ _).mpr
-    ⟨huncurry ▸ (hu₀.comp hlin).contDiffOn, fun t _ x ↦ ?_⟩
-  have hd := (hu₀.differentiable one_ne_zero (x 0 - a * t)).hasDerivAt
-  have hin : HasDerivAt (fun s ↦ x 0 - a * s) (-a) t := by
-    simpa using ((hasDerivAt_id t).const_mul a).const_sub (x 0)
-  have ht : HasDerivAt (fun s ↦ u₀ (x 0 - a * s)) ((-a) • deriv u₀ (x 0 - a * t)) t :=
-    hd.scomp t hin
-  have hin' : HasFDerivAt (fun y : EuclideanSpace ℝ (Fin 1) ↦ y 0 - a * t)
-      (EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 1)) x :=
-    (EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 1)).hasFDerivAt.sub_const _
-  have hx : HasFDerivAt (fun y : EuclideanSpace ℝ (Fin 1) ↦ u₀ (y 0 - a * t)) _ x :=
-    hd.hasFDerivAt.comp x hin'
+    ⟨huncurry ▸ ((contDiff_constantVelocityTransportSolution hu₀ a).comp hcoord).contDiffOn,
+      fun t _ x ↦ ?_⟩
+  have hD := hasFDerivAt_constantVelocityTransportSolution (b := a) (p := (t, x 0))
+    (hu₀.differentiable one_ne_zero (x 0 - t • a)).hasFDerivAt
+  have ht : HasDerivAt (fun s ↦ constantVelocityTransportSolution a u₀ (s, x 0)) _ t :=
+    hD.comp_hasDerivAt t ((hasDerivAt_id t).prodMk (hasDerivAt_const t (x 0)))
+  have hx : HasFDerivAt (fun y : EuclideanSpace ℝ (Fin 1) ↦
+      constantVelocityTransportSolution a u₀ (t, y 0)) _ x :=
+    hD.comp x ((hasFDerivAt_const t x).prodMk
+      (EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 1)).hasFDerivAt)
   rw [hfun, LinearSystem.apply_def, ht.deriv, hx.fderiv]
   ext i
   simp [Matrix.smul_mulVec]

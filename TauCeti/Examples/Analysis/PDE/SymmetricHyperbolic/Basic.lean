@@ -30,10 +30,6 @@ Further checks:
   `0 < λ ≤ 1`.
 * Junk values: `matDt` of `|t| • 1` at `t = 0` is `0`.
 * For `T < 0` the slab `Icc 0 T ×ˢ univ` is empty and every function is a classical solution.
-* Transport `∂ₜu + a ∂ₓu = 0`: `u(t, x) = u₀(x − a t)` is a classical solution for `u₀` of class
-  `C¹`, and the least speed is `|a|`. These are the theorems
-  `Examples.isClassicalSolution_transportSolution` and
-  `Examples.isPropagationSpeed_transportSystem_iff` of the sharpness check.
 * `matDt` and `matDx` of `M(t, x) = t x₁ • [[0, 1], [1, 0]]` on `ℝ × ℝ²`.
 * The product rule for `matDt` for `P(t) = diag(t, 1)` at `t = 1`, and `matDt P · matDt P ≠
   matDt (P · P)`.
