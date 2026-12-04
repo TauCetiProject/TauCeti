@@ -1,0 +1,41 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.RingTheory.Spectrum.Prime.Topology
+
+/-!
+# Basic opens subordinate to an open cover of a prime spectrum
+
+For an open cover `V` of the prime spectrum of a commutative ring `A`, the elements `a` of `A`
+whose basic open `D(a)` lies in a member of `V` generate the unit ideal. So finitely many basic
+opens `D(aₖ)`, each inside a member of `V`, cover `Spec A`, with `aₖ` generating the unit ideal.
+
+## Main results
+
+* `PrimeSpectrum.span_setOf_basicOpen_subset_eq_top`: the elements whose basic open lies in a
+  member of an open cover generate the unit ideal.
+-/
+
+public section
+
+namespace PrimeSpectrum
+
+variable {A : Type*} [CommRing A]
+
+/-- **Basic opens subordinate to an open cover.** If open sets `V i` cover the prime spectrum of
+`A`, the elements `a` with `D(a)` contained in some `V i` generate the unit ideal. -/
+theorem span_setOf_basicOpen_subset_eq_top {ι : Type*} {V : ι → Set (PrimeSpectrum A)}
+    (hV : ∀ i, IsOpen (V i)) (hcov : ⋃ i, V i = Set.univ) :
+    Ideal.span {a : A | ∃ i, (basicOpen a : Set (PrimeSpectrum A)) ⊆ V i} = ⊤ := by
+  rw [← iSup_basicOpen_eq_top_iff', eq_top_iff]
+  intro p _
+  obtain ⟨i, hi⟩ := Set.mem_iUnion.1 (hcov.symm ▸ Set.mem_univ p : p ∈ ⋃ i, V i)
+  obtain ⟨_, ⟨_, ⟨a, rfl⟩, rfl⟩, hpa, haV⟩ :=
+    isBasis_basic_opens.exists_subset_of_mem_open hi (hV i)
+  exact TopologicalSpace.Opens.mem_iSup.2 ⟨a, TopologicalSpace.Opens.mem_iSup.2 ⟨⟨i, haV⟩, hpa⟩⟩
+
+end PrimeSpectrum
