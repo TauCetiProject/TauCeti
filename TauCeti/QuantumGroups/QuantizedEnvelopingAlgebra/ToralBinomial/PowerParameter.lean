@@ -7,6 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.ToralBinomial.Straightening
 public import Mathlib.Data.ZMod.Basic
+public import TauCeti.Data.ZMod.Two
 
 /-!
 # Toral binomials in a power of the parameter
@@ -117,9 +118,6 @@ end Parity
 
 section Family
 
-private theorem eq_add_one_of_ne_zmod_two {a b : ZMod 2} (h : a ≠ b) : b = a + 1 := by
-  fin_cases a <;> fin_cases b <;> first | exact absurd rfl h | rfl
-
 theorem toralBinomialPolynomial_mem_laurentParitySpan {K : Type*} [Field K] (u : K) (c : ℤ)
     (n : ℕ) : toralBinomialPolynomial u c n ∈ laurentParitySpan K n := by
   rw [toralBinomialPolynomial_eq_C_mul_prod]
@@ -142,7 +140,7 @@ theorem toralParityFamily_mem_laurentParitySpan (q : ZMod 2) (n : ℕ) :
   · exact h ▸ toralBinomialPolynomial_mem_laurentParitySpan _ 0 n
   · have h' := mul_mem_laurentParitySpan (T_mem_laurentParitySpan (K := K) (e := 1) rfl)
       (toralBinomialPolynomial_mem_laurentParitySpan (laurentParameter K) 0 n)
-    rwa [Int.cast_one, add_comm, ← eq_add_one_of_ne_zmod_two h] at h'
+    rwa [Int.cast_one, add_comm, ZMod.add_one_eq_iff_ne.mpr h] at h'
 
 /-- Of `toralParityFamily K q n` and `toralParityFamily K (q + 1) n`, one is `[T; 0 choose n]`
 and the other `T [T; 0 choose n]`. -/
@@ -155,7 +153,7 @@ theorem toralParityFamily_eq_and (q : ZMod 2) (n : ℕ) :
   · left
     simp [toralParityFamily, h]
   · right
-    have h' : (n : ZMod 2) = q + 1 := eq_add_one_of_ne_zmod_two (Ne.symm h)
+    have h' : (n : ZMod 2) = q + 1 := (ZMod.add_one_eq_iff_ne.mpr (Ne.symm h)).symm
     simp [toralParityFamily, h']
 
 theorem toralParityFamily_mem_toralBinomialSpan (q : ZMod 2) (n : ℕ) :
