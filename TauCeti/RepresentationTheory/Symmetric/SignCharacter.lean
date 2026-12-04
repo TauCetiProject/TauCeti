@@ -137,24 +137,20 @@ theorem signLinearCharacter_comp_alternatingGroup_subtype :
     simp [coe_signLinearCharacter_apply, Equiv.Perm.mem_alternatingGroup.mp g.property]
 
 /-- **The trivial and sign lines of a nontrivial symmetric group are not equivalent when
-`2 ≠ 0`**: an equivalence would send `1` to a vector `v ≠ 0` with `v = (i j) v = -v`. -/
+`2 ≠ 0`**: equivalent lines have equal characters, but the sign character is `-1 ≠ 1` on a
+transposition. -/
 theorem not_nonempty_equiv_trivial_sign (k : Type u) [CommRing k] [NeZero (2 : k)] (α : Type v)
     [DecidableEq α] [Fintype α] [Nontrivial α] :
     ¬ Nonempty ((Representation.trivial k (Equiv.Perm α) k).Equiv
       (Representation.ofLinearCharacter (signLinearCharacter k α))) := by
-  rintro ⟨φ⟩
+  rw [← Representation.ofLinearCharacter_one, Representation.nonempty_equiv_ofLinearCharacter_iff]
+  intro h
   obtain ⟨i, j, hij⟩ := exists_pair_ne α
-  have h := Representation.IntertwiningMap.isIntertwining _ _ φ.toIntertwiningMap
-    (Equiv.swap i j) 1
-  rw [Representation.trivial_apply, Representation.ofLinearCharacter_apply,
-    signLinearCharacter_swap hij, Units.val_neg, Units.val_one, neg_one_mul] at h
-  -- `φ` is multiplication by `φ 1`, which is therefore a unit.
-  obtain ⟨c, hc⟩ := φ.toLinearEquiv.surjective 1
-  have hu : IsUnit (φ.toLinearEquiv 1) := by
-    refine .of_mul_eq_one_right c ?_
-    simpa [hc] using (φ.toLinearEquiv.map_smul c 1).symm
-  have h2 : (2 : k) * φ.toLinearEquiv 1 = 0 := by linear_combination h
-  exact NeZero.ne (2 : k) (hu.mul_left_eq_zero.1 h2)
+  have hswap := congrArg (fun χ : Equiv.Perm α →* kˣ => (χ (Equiv.swap i j) : k)) h
+  simp only [MonoidHom.one_apply, Units.val_one, signLinearCharacter_swap hij,
+    Units.val_neg] at hswap
+  have htwo : (2 : k) = 0 := by linear_combination hswap
+  exact NeZero.ne (2 : k) htwo
 
 /-! ## The sign automorphism -/
 

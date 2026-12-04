@@ -215,11 +215,9 @@ theorem not_nonempty_iso_trivial_sign (k : Type*) [CommRing k] [NeZero (2 : k)]
     (α : Type*) [Fintype α] [DecidableEq α] [Nontrivial α] :
     ¬ Nonempty (FDRep.ofLinearCharacter (1 : Equiv.Perm α →* kˣ) ≅
       FDRep.ofLinearCharacter (signLinearCharacter k α)) := by
-  rintro ⟨e⟩
-  have e' := FDRep.isoToEquiv e
-  rw [FDRep.ofLinearCharacter_def, FDRep.ofLinearCharacter_def, FDRep.of_ρ', FDRep.of_ρ',
-    Representation.ofLinearCharacter_one] at e'
-  exact not_nonempty_equiv_trivial_sign k α ⟨e'⟩
+  rw [FDRep.nonempty_iso_ofLinearCharacter_iff,
+    ← Representation.nonempty_equiv_ofLinearCharacter_iff, Representation.ofLinearCharacter_one]
+  exact not_nonempty_equiv_trivial_sign k α
 
 variable (k : Type*) [Field k] [NeZero (2 : k)]
 
