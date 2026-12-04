@@ -20,7 +20,7 @@ surjective derivative at every point.
   sets: the point `{c}` is null, while its preimage is the whole source, of positive measure
   (`TauCeti.Examples.measure_preimage_const_singleton_ne_zero`).
 * Every map into a zero-dimensional space is a `C¹` submersion, so the theorem includes the
-  projection onto a point (`TauCeti.Examples.MemW1pLoc.comp_of_subsingleton`).
+  projection onto a point (`TauCeti.Examples.memW1pLoc_comp_of_subsingleton`).
 -/
 
 public section
@@ -65,7 +65,7 @@ theorem measure_preimage_const_singleton_ne_zero [Nontrivial E] [BorelSpace E] (
 /-- **Projection onto a point.** Every map into a zero-dimensional space is a `C¹` submersion, so
 the pullback theorem applies to it: every `u ∈ W^{1,p}_loc(Ω; F)` pulls back to
 `W^{1,p}_loc(Ω₀; F)`. -/
-theorem MemW1pLoc.comp_of_subsingleton [Subsingleton E] [BorelSpace E]
+theorem memW1pLoc_comp_of_subsingleton [Subsingleton E] [BorelSpace E]
     {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {p : ℝ≥0∞} {Ω : Opens E}
     {Ω₀ : Opens E₀} {u : E → F} {θ : E₀ → E} (hu : MemW1pLoc p Ω u μ)
     (hmaps : MapsTo θ Ω₀ Ω) :
