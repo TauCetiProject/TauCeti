@@ -87,10 +87,12 @@ open scoped InnerProductSpace
 namespace TauCeti.PDE
 
 variable {V H F : Type*} [SeminormedAddCommGroup V] [NormedSpace ℝ V]
-  [NormedAddCommGroup H] [InnerProductSpace ℝ H]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
 
-omit [FiniteDimensional ℝ F] in
+section Seminormed
+
+variable [SeminormedAddCommGroup H] [InnerProductSpace ℝ H]
+  [SeminormedAddCommGroup F] [NormedSpace ℝ F]
+
 /-- Inverting the Gram map turns the tested equation with ambient state `z` and trial load
 `ℓ` into an affine equation for the trial velocity `d`. -/
 theorem galerkin_equation_iff (ι : V →L[ℝ] H) (A : V →L[ℝ] StrongDual ℝ V)
@@ -117,6 +119,11 @@ theorem galerkin_equation_iff (ι : V →L[ℝ] H) (A : V →L[ℝ] StrongDual �
   rw [← hR]
   exact ⟨fun h ↦ (hInv.inverse_apply_self d).symm.trans (congrArg Q.inverse h),
     fun h ↦ (congrArg Q h).trans (hInv.self_apply_inverse _)⟩
+
+end Seminormed
+
+variable [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
 
 /-- A continuous trial load and an injective pivot on a finite-dimensional trial space
 give a unique global `C¹` Galerkin solution with prescribed value at `t₀`. -/
