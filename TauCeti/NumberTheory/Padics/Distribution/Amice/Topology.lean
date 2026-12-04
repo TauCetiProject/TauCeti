@@ -67,6 +67,7 @@ private noncomputable def amiceRadiusIoo (h : ℕ) : Set.Ioo (0 : ℝ) 1 :=
 
 /-- **The Amice transform is continuous** from distributions with the projective-limit topology to
 series on the open unit disc with the topology of the Gauss norms. -/
+@[fun_prop]
 theorem continuous_amiceTransformEquiv :
     Continuous (amiceTransformEquiv (p := p) (K := K)) := by
   refine continuous_of_continuousAt_zero amiceTransformEquiv ?_
@@ -84,6 +85,7 @@ theorem continuous_amiceTransformEquiv :
 
 /-- **The inverse Amice transform is continuous** from series on the open unit disc with the
 topology of the Gauss norms to distributions with the projective-limit topology. -/
+@[fun_prop]
 theorem continuous_amiceTransformEquiv_symm :
     Continuous (amiceTransformEquiv (p := p) (K := K)).symm := by
   refine continuous_of_continuousAt_zero amiceTransformEquiv.symm ?_
@@ -111,13 +113,11 @@ noncomputable def amiceTransformContinuousAlgEquiv :
     LocallyAnalyticDistribution p K ≃A[K] _root_.PowerSeries.OnOpenDisc.subring K 1 where
   toAlgEquiv := amiceTransformAlgEquiv
   continuous_toFun := by
-    rw [AlgEquiv.toEquiv_eq_coe, Equiv.toFun_as_coe, AlgEquiv.coe_toEquiv,
-      ← AlgEquiv.coe_toLinearEquiv, amiceTransformAlgEquiv_toLinearEquiv]
-    exact continuous_amiceTransformEquiv
+    simpa [← amiceTransformAlgEquiv_toLinearEquiv] using
+      continuous_amiceTransformEquiv (p := p) (K := K)
   continuous_invFun := by
-    rw [AlgEquiv.invFun_eq_symm, ← AlgEquiv.coe_toLinearEquiv, AlgEquiv.toLinearEquiv_symm,
-      amiceTransformAlgEquiv_toLinearEquiv]
-    exact continuous_amiceTransformEquiv_symm
+    simpa [← amiceTransformAlgEquiv_toLinearEquiv, ← AlgEquiv.toLinearEquiv_symm] using
+      continuous_amiceTransformEquiv_symm (p := p) (K := K)
 
 /-- The underlying power series of `amiceTransformContinuousAlgEquiv μ` is `amiceTransform μ`. -/
 @[simp]
@@ -133,7 +133,7 @@ theorem amiceTransformContinuousAlgEquiv_toAlgEquiv :
 
 /-- Forgetting the multiplication recovers `amiceTransformEquiv`. -/
 @[simp]
-theorem amiceTransformContinuousAlgEquiv_toLinearEquiv :
+theorem amiceTransformContinuousAlgEquiv_toContinuousLinearEquiv_toLinearEquiv :
     (amiceTransformContinuousAlgEquiv (p := p) (K := K)).toContinuousLinearEquiv.toLinearEquiv =
       amiceTransformEquiv :=
   amiceTransformAlgEquiv_toLinearEquiv
