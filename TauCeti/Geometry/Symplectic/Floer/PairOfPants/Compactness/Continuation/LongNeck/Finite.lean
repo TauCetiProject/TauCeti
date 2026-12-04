@@ -8,11 +8,12 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Continuation.LongNeck
 import TauCeti.Data.ENNReal.NatCastDiv
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LongNeck.Closed
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LongNeck.Window
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LongNeckWindow
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Truncation
 import TauCeti.Geometry.Symplectic.Floer.Tameness
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Measure.BubblingSet
+import TauCeti.Order.Filter.AtTopBot.Finite
 import TauCeti.Topology.Compactness.LocallyCompact
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence.Compact
 
@@ -212,15 +213,6 @@ private theorem floer_pairOfPants_of_subset_truncation (h₀ : σ.Compatible J�
       hG hH hGs hHs hGB hHB hΔ (hs.contMDiffOn.of_le (by norm_num)) hx hs.integrableOn
       hs.integrableOn_area hs.isComplexLinearMap htop hΩS
 
-/-- Along neck positions `L_k q → ∞` on every end and a subsequence `ψ`, discarding finitely many
-terms gives `T ≤ L_q` on every end for every remaining term. -/
-private theorem exists_forall_le_comp_add {L : ℕ → Puncture → ℝ}
-    (hL : ∀ q, Tendsto (fun k ↦ L k q) atTop atTop) {ψ : ℕ → ℕ} (hψ : StrictMono ψ) (T : ℝ) :
-    ∃ N₀, ∀ k q, T ≤ L (ψ (k + N₀)) q := by
-  obtain ⟨N₀, hN₀⟩ := eventually_atTop.1 (hψ.tendsto_atTop.eventually
-    (eventually_all.2 fun q ↦ (hL q).eventually_ge_atTop T))
-  exact ⟨N₀, fun k ↦ hN₀ _ (Nat.le_add_left _ _)⟩
-
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
 /-- **Concentration for the pair-of-pants data is concentration for the continuation family.**
 Along neck positions `L_k q → ∞` on every end, the energy densities of the family and of the pair
@@ -293,8 +285,7 @@ private theorem pairOfPantsAlmostComplex_positiveEndChart (h₀ : σ.Compatible 
   obtain ⟨s, t⟩ := ζ
   refine (h₀.pairOfPantsAlmostComplex_cylindricalEndLift J₁ hJ₁ _ hJp
     (z := equivRealProdCLM.symm (q.endSign * s, q.endSign * t)) ?_ ?_).trans ?_
-  · change equivRealProdCLM.symm (positiveEndChart q (s, t)) = _
-    rw [positiveEndChart_mk, equivRealProdCLM_symm_endChart]
+  · simp only [positiveEndChart_mk, equivRealProdCLM_symm_endChart]
   · simpa [Complex.equivRealProdCLM_symm_apply, ← mul_assoc] using hζ
   · simp [Complex.equivRealProdCLM_symm_apply]
 
@@ -364,10 +355,11 @@ private theorem contMDiffOn_and_isComplexLinearMap_and_integral_le_window_some
   have hω := h₀.isNondegenerate
   have hg : ContDiff ℝ 3 fun y : ℝ × ℝ ↦ positiveEndChart q (y + ((m : ℝ), 0)) :=
     (contDiff_positiveEndChart q 3).comp (contDiff_id.add contDiff_const)
+  have hm (z : ℝ × ℝ) (hz : z ∈ endWindow 2 b) := endWindow_two_add_mem_Ioi_prod_Ioo m hz
   have hgS (z : ℝ × ℝ) (hz : z ∈ endWindow 2 b) :
       positiveEndChart q (z + ((m : ℝ), 0)) ∈ thricePuncturedSphereReal :=
     positiveEndChart_mem_thricePuncturedSphereReal
-      (zero_lt_two.trans_le (le_max_left _ _) |>.trans (endWindow_two_add_mem m hz).1)
+      (zero_lt_two.trans_le (le_max_left _ _) |>.trans (hm z hz).1)
   have hGd (t : ℝ) : MDifferentiable I 𝓘(ℝ) (G q t) :=
     (hGs q).curry_right.mdifferentiable (by norm_num)
   have hud : MDifferentiableOn 𝓘(ℝ, ℝ × ℝ) I u thricePuncturedSphereReal :=
@@ -377,9 +369,10 @@ private theorem contMDiffOn_and_isComplexLinearMap_and_integral_le_window_some
     hs.contMDiffOn.comp hg.contMDiff.contMDiffOn hgS
   have hfl' (z : ℝ × ℝ) (hz : z ∈ endWindow 2 b) :=
     isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart_add_pantsContinuation h₀ (hJ₁p q)
-      (hG q) hGd hL (by simpa using (le_max_left (2 : ℝ) 0).trans (endWindow_two_add_mem m hz).1.le)
-      (hT ⟨z, hz, rfl⟩) (hgS z hz) (hud _ (hgS z hz) |>.mdifferentiableAt
-        (isOpen_thricePuncturedSphereReal.mem_nhds (hgS z hz))) (hs.isComplexLinearMap _ (hgS z hz))
+      (hG q) hGd hL (by simpa using (le_max_left (2 : ℝ) 0).trans (hm z hz).1.le)
+      (hT (mem_longNeckWindow_some_iff.2 ⟨z, hz, rfl⟩)) (hgS z hz)
+      (hud _ (hgS z hz) |>.mdifferentiableAt (isOpen_thricePuncturedSphereReal.mem_nhds (hgS z hz)))
+      (hs.isComplexLinearMap _ (hgS z hz))
   -- The energy of the translated end is the energy of the solution over the window.
   have hE := floerEnergyDensity_nonneg_and_setLIntegral_le h₀ hG hH
     (fun q ↦ (hGs q).of_le (by norm_num)) hHs hGB hHB hΔ hs
@@ -390,9 +383,10 @@ private theorem contMDiffOn_and_isComplexLinearMap_and_integral_le_window_some
     rw [SmoothTwoForm.setLIntegral_floerEnergyDensity_comp_positiveEndChart_add_eq
       (K := pairOfPantsPerturbation G) (T₀ := 2) q
       (fun w x hw ↦ pairOfPantsPerturbation_eq_smul_endAngularForm hw x) (hG q) hGd hud (m : ℝ)
-      (isOpen_endWindow 2 b).measurableSet fun z hz ↦ endWindow_two_add_mem m hz]
+      (isOpen_endWindow 2 b).measurableSet hm, ← longNeckWindow_some]
     refine (setLIntegral_congr_fun (isOpen_longNeckWindow (some (q, m, b))).measurableSet
-      fun y hy ↦ ?_).trans_le (hE.2.2 _ fun y ⟨z, hz, hzy⟩ ↦ hzy ▸ hgS z hz)
+      fun y hy ↦ ?_).trans_le
+        (hE.2.2 _ (hT.trans (preimage_truncation_subset_thricePuncturedSphereReal T)))
     rw [σ.floerEnergyDensity_pairOfPantsContinuationPerturbation_eq_of_mem_truncation hL u (hT hy)]
   have hX {K : ℝ × ℝ → M → ℝ} (hK : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 2 (uncurry K)) :
       ContinuousOn (fun p : (ℝ × ℝ) × M ↦
@@ -446,7 +440,7 @@ private theorem exists_pos_forall_subseq_window_some (h₀ : σ.Compatible J₀)
   -- equation of the end on the window.
   obtain ⟨D', hD', hD'S, hwD'⟩ := exists_isCompact_longNeckWindow_subset (some (q, m, b))
   obtain ⟨T, hT⟩ := exists_subset_preimage_truncation hD' hD'S
-  obtain ⟨N₀, hN₀⟩ := exists_forall_le_comp_add hL hψ T
+  obtain ⟨N₀, hN₀⟩ := exists_forall_le_comp_add_of_tendsto_atTop hL hψ.tendsto_atTop T
   have hk (k : ℕ) := contMDiffOn_and_isComplexLinearMap_and_integral_le_window_some h₀ hJ₁p hG hH
     hGs hHs hGB hHB hΔ (hN₀ k) (hwD'.trans hT) (hs _)
   obtain ⟨φ₀, hφ₀, Z, hZΩ, -, hconc, hbd, v, -, hv, -⟩ := hconv (Ω := endWindow 2 b)
@@ -463,56 +457,26 @@ private theorem exists_pos_forall_subseq_window_some (h₀ : σ.Compatible J₀)
     positiveEndChart_mem_thricePuncturedSphereReal ((le_max_right _ _).trans_lt hζ)
   have hKG (_ : ℕ) (w : ℂ) (x : M) (hw : 2 ≤ q.endSign * (q.endCoord w).re) :=
     pairOfPantsPerturbation_eq_smul_endAngularForm (H := G) hw x
+  have hm (z : ℝ × ℝ) (hz : z ∈ endWindow 2 b) := endWindow_two_add_mem_Ioi_prod_Ioo m hz
   obtain ⟨v', hv'⟩ := exists_tendstoLocallyUniformlyOn_image_positiveEndChart_add
-    (isOpen_endWindow 2 b) (fun z hz ↦ endWindow_two_add_mem m hz) hZΩ
-    (f := fun n ↦ e ∘ u (ψ (φ₀ n + N₀))) hv
+    (isOpen_endWindow 2 b) hm hZΩ (f := fun n ↦ e ∘ u (ψ (φ₀ n + N₀))) hv
   have hφ : StrictMono fun n ↦ φ₀ n + N₀ := fun _ _ h ↦ Nat.add_lt_add_right (hφ₀ h) N₀
+  rw [longNeckWindow_some]
   refine ⟨fun n ↦ φ₀ n + N₀, hφ, _, fun z hz ↦ ?_,
     SmoothTwoForm.exists_mem_nhds_forall_floerEnergyDensity_le_image_positiveEndChart_add
       (K := fun _ ↦ pairOfPantsPerturbation G) (T₀ := 2) hKG (hG q) hGd
       (U := fun _ ↦ thricePuncturedSphereReal) (fun _ ↦ isOpen_thricePuncturedSphereReal) le_rfl
-      hUq hud (isOpen_endWindow 2 b) (fun z hz ↦ endWindow_two_add_mem m hz) (φ := φ₀) hbd, v',
-      hv'⟩
+      hUq hud (isOpen_endWindow 2 b) hm (φ := φ₀) hbd, v', hv'⟩
   -- Concentration for the pair-of-pants data is concentration for the continuation family.
   have hzS : z ∈ thricePuncturedSphereReal := by
     obtain ⟨y, hy, rfl⟩ := hz
-    exact hD'S (hwD' ⟨y, hZΩ hy, rfl⟩)
+    exact hD'S (hwD' (mem_longNeckWindow_some_iff.2 ⟨y, hZΩ hy, rfl⟩))
   exact eventually_le_withDensity_pantsContinuation hL
     (hψ.tendsto_atTop.comp hφ.tendsto_atTop) hzS
     (SmoothTwoForm.eventually_ofReal_le_withDensity_image_positiveEndChart_add
       (K := fun _ ↦ pairOfPantsPerturbation G) (T₀ := 2) hKG (hG q) hGd
       (U := fun _ ↦ thricePuncturedSphereReal) (fun _ ↦ isOpen_thricePuncturedSphereReal) le_rfl
-      hUq hud (isOpen_endWindow 2 b) (fun z hz ↦ endWindow_two_add_mem m hz) (φ := φ₀) hconc z hz)
-
-omit [I.Boundaryless] [CompactSpace M] in
-/-- The pair-of-pants structure of `J₁`, extended to the plane chart by `J₀`: it agrees on `S` with
-the pair-of-pants structure, it is `C²` on `S` in the charts of `M`, and it is tamed by `σ` on `S`.
--/
-private theorem exists_eq_pairOfPantsAlmostComplex (h₀ : σ.Compatible J₀)
-    (hJ₁ : ∀ q t, σ.Tames (J₁ q t)) (hJ₁p : ∀ q, Periodic (J₁ q) 1)
-    (hJ₁s : ∀ q, ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 2
-      (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E)
-        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
-        p.2 ((J₁ q p.1).toEndomorphism p.2))) :
-    ∃ J' : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x),
-      (∀ z (hz : z ∈ thricePuncturedSphereReal), J' z = (h₀.pairOfPantsAlmostComplex J₁ hJ₁
-        ⟨equivRealProdCLM.symm z, hz⟩).almostComplexStructureAt) ∧
-      (∀ α, ContDiffOn ℝ 2 (almostComplexInChartAt I α J')
-        (thricePuncturedSphereReal ×ˢ (extChartAt I α).target)) ∧
-      ∀ z ∈ thricePuncturedSphereReal, ∀ x,
-        (h₀.isNondegenerate.symplecticFormAt x).Tames (J' z x) := by
-  classical
-  set J' : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x) := fun z ↦
-    if hz : z ∈ thricePuncturedSphereReal then
-      (h₀.pairOfPantsAlmostComplex J₁ hJ₁ ⟨equivRealProdCLM.symm z, hz⟩).almostComplexStructureAt
-    else J₀.almostComplexStructureAt
-  have hJ' (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) : J' z =
-      (h₀.pairOfPantsAlmostComplex J₁ hJ₁ ⟨equivRealProdCLM.symm z, hz⟩).almostComplexStructureAt :=
-    by simp only [J', hz, ↓reduceDIte]
-  refine ⟨J', hJ', h₀.contDiffOn_almostComplexInChartAt_pairOfPantsAlmostComplex hJ₁ hJ₁p hJ₁s hJ',
-    fun z hz x ↦ ?_⟩
-  rw [hJ' z hz]
-  exact h₀.isNondegenerate.tames_iff.1 (h₀.tames_pairOfPantsAlmostComplex J₁ hJ₁ _) x
+      hUq hud (isOpen_endWindow 2 b) hm (φ := φ₀) hconc z hz)
 
 /-- **The core window, with one threshold.** There is a threshold `δ > 0` such that, for solutions
 of the continuation family at neck positions `L_k q → ∞` on every end, of topological energy at most
@@ -539,7 +503,7 @@ private theorem exists_pos_forall_subseq_window_none (h₀ : σ.Compatible J₀)
       ∀ ⦃ψ : ℕ → ℕ⦄, StrictMono ψ →
         ConvergesOnWindow σ G H e δ L u ψ (longNeckWindow none) := by
   have hω := h₀.isNondegenerate
-  obtain ⟨J', hJ', hJ'C, hJ't⟩ := exists_eq_pairOfPantsAlmostComplex h₀ hJ₁ hJ₁p hJ₁s
+  obtain ⟨J', hJ', hJ'C, hJ't⟩ := h₀.exists_eq_pairOfPantsAlmostComplex hJ₁ hJ₁p hJ₁s
   -- By compactness of `S_4`, the structure there is uniformly tame and the vector fields bounded.
   have hD₀ := isCompact_preimage_truncation 4
   have hD₀S := preimage_truncation_subset_thricePuncturedSphereReal 4
@@ -562,7 +526,7 @@ private theorem exists_pos_forall_subseq_window_none (h₀ : σ.Compatible J₀)
   refine ⟨δ, hδ, fun L u A hL hs ψ hψ ↦ ?_⟩
   -- Pass to the indices with every `L_q ≥ 4`, where the solutions solve the pair-of-pants
   -- equation on the core.
-  obtain ⟨N₀, hN₀⟩ := exists_forall_le_comp_add hL hψ 4
+  obtain ⟨N₀, hN₀⟩ := exists_forall_le_comp_add_of_tendsto_atTop hL hψ.tendsto_atTop 4
   have hΩ := longNeckWindow_none_subset
   have hΩS := hΩ.trans hD₀S
   have hk (k : ℕ) := floer_pairOfPants_of_subset_truncation h₀ hJ' hG hH

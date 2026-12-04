@@ -276,16 +276,9 @@ theorem exists_tendstoLocallyUniformlyOn_comp_subseq_off_discrete_pantsContinuat
       TendstoLocallyUniformlyOn (fun n ↦ e ∘ u (φ n)) (e ∘ v) atTop
         (thricePuncturedSphereReal \ Z) ∧
       ∀ y ∈ thricePuncturedSphereReal \ Z, Tendsto (fun n ↦ u (φ n) y) atTop (𝓝 (v y)) := by
-  classical
   have hω := h₀.isNondegenerate
   -- The pair-of-pants structure of `J₁`, extended off `S` by `J₀`.
-  set J' : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x) := fun z ↦
-    if hz : z ∈ thricePuncturedSphereReal then
-      (h₀.pairOfPantsAlmostComplex J₁ hJ₁ ⟨equivRealProdCLM.symm z, hz⟩).almostComplexStructureAt
-    else J₀.almostComplexStructureAt
-  have hJ' (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) : J' z =
-      (h₀.pairOfPantsAlmostComplex J₁ hJ₁ ⟨equivRealProdCLM.symm z, hz⟩).almostComplexStructureAt :=
-    by simp only [J', hz, ↓reduceDIte]
+  obtain ⟨J', hJ', hJ'C, hJ't⟩ := h₀.exists_eq_pairOfPantsAlmostComplex hJ₁ hJ₁p hJ₁s
   -- The interiors `Uₖ` of the truncations at the shortest necks `Tₖ = min_q Lₖ q` exhaust `S`.
   have : Nonempty Puncture := ⟨.zero⟩
   have hTL (k q) : ⨅ r, L k r ≤ L k q := ciInf_le (finite_range _).bddBelow q
@@ -303,12 +296,8 @@ theorem exists_tendstoLocallyUniformlyOn_comp_subseq_off_discrete_pantsContinuat
   obtain ⟨φ, Z, v, hφ, hZS, hZC, hconc, hbd, hvc, hlim, hpt⟩ :=
     hω.exists_tendstoLocallyUniformlyOn_comp_subseq_off_discrete he he_inj
       isOpen_thricePuncturedSphereReal
-      (h₀.contDiffOn_almostComplexInChartAt_pairOfPantsAlmostComplex hJ₁ hJ₁p hJ₁s hJ')
-      (hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation hG hGs 1)
-      (hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation hG hGs Complex.I)
-      (fun z hz x ↦ by
-        rw [hJ' z hz]
-        exact hω.tames_iff.1 (h₀.tames_pairOfPantsAlmostComplex J₁ hJ₁ _) x)
+      hJ'C (hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation hG hGs 1)
+      (hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation hG hGs Complex.I) hJ't
       (fun C hC hCS ↦ (hJc C hC hCS).imp fun c ⟨hc, h⟩ ↦
         ⟨hc, fun z hz x v ↦ by rw [hJ' z (hCS hz)]; exact h z hz x v⟩)
       hB (fun _ ↦ isOpen_interior.preimage equivRealProdCLM.symm.continuous) hUS hUC
