@@ -19,10 +19,13 @@ norm at most `1`, they also map convergent families to convergent families. Math
 
 ## Main results
 
-* `Submodule.tendsto_starProjection_self_of_exists_tendsto`: if every vector is a limit of
-  vectors of `U i`, the projections onto `U i` converge pointwise to the identity.
+* `Submodule.tendsto_starProjection_self_of_exists_tendsto`: if `v` is a limit of
+  vectors of `U i`, the projections of `v` onto `U i` converge to `v`.
 * `Submodule.tendsto_starProjection_of_tendsto`: if the projections onto `U i` converge to `v`
   at `v` and `v i → v`, then the projections of `v i` converge to `v`.
+
+The two lemmas are adapted from local steps of `tendsto_inner_galerkinCovariance` in
+`MSSS/Lattice/SPDE.lean` of https://github.com/bjbraams/lean-MSSS.
 -/
 
 public section
@@ -35,12 +38,12 @@ namespace Submodule
 variable {𝕜 E ι : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
   {l : Filter ι} {U : ι → Submodule 𝕜 E} [∀ i, (U i).HasOrthogonalProjection]
 
-/-- If every vector is a limit along `l` of vectors `w i ∈ U i`, then the orthogonal projections
-onto `U i` converge pointwise to the identity. -/
-theorem tendsto_starProjection_self_of_exists_tendsto
-    (hU : ∀ v : E, ∃ w : ι → E, (∀ i, w i ∈ U i) ∧ Tendsto w l (𝓝 v)) (v : E) :
+/-- If `v` is a limit along `l` of vectors `w i ∈ U i`, then the orthogonal projections
+of `v` onto `U i` converge to `v`. -/
+theorem tendsto_starProjection_self_of_exists_tendsto {v : E}
+    (hv : ∃ w : ι → E, (∀ i, w i ∈ U i) ∧ Tendsto w l (𝓝 v)) :
     Tendsto (fun i ↦ (U i).starProjection v) l (𝓝 v) := by
-  obtain ⟨w, hw, hlim⟩ := hU v
+  obtain ⟨w, hw, hlim⟩ := hv
   rw [tendsto_iff_norm_sub_tendsto_zero] at hlim ⊢
   refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun i ↦ ?_) hlim
   calc ‖(U i).starProjection v - v‖ = ‖v - (U i).starProjection v‖ := norm_sub_rev _ _

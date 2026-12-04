@@ -21,6 +21,9 @@ multiply to a support within distance `a + b`, the matrix form of the triangle i
 * `Matrix.mul_apply_eq_zero_of_lt_edist`: if `A` vanishes between vertices at distance greater
   than `a` and `B` between vertices at distance greater than `b`, then `A * B` vanishes between
   vertices at distance greater than `a + b`.
+
+The product-support lemma is adapted from a step of `femPrecision_eq_zero_of_lt_edist` in
+`MSSS/Lattice/SPDE.lean` of https://github.com/bjbraams/lean-MSSS.
 -/
 
 public section
