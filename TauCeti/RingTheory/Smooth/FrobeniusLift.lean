@@ -75,7 +75,7 @@ theorem pow_succ_dvd_map_sub_map (hσ : IsFrobeniusLift p σ) {S : Type*} [CommR
   have hlin : (p : S) ^ (m + 1) ∣ p * Q y - p * Q' y := by
     rw [← mul_sub, pow_succ']
     exact mul_dvd_mul_left _ (h y)
-  rw [hy, map_add, map_add, map_pow, map_pow, map_mul, map_mul, map_natCast, map_natCast]
+  simp only [hy, map_add, map_pow, map_mul, map_natCast]
   convert dvd_add hpow hlin using 1
   ring
 
@@ -165,7 +165,8 @@ theorem exists_dvd_sub_and_semiconj [IsAdicComplete (Ideal.span {(p : R)}) R]
   set P := IsAdicComplete.liftAlgHom (Ideal.span {(p : R)}) f hf
   have hP (n : ℕ) (x : A) : (p : R) ^ n ∣ P x - T^[n] P₀ x := by
     rw [← Ideal.mem_span_singleton_pow_iff, ← Ideal.Quotient.eq]
-    exact IsAdicComplete.mk_liftAlgHom _ f hf n x
+    simpa only [f, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk] using
+      IsAdicComplete.mk_liftAlgHom _ f hf n x
   refine ⟨P, fun x ↦ ?_, fun x ↦
     sub_eq_zero.mp (IsHausdorff.eq_zero_of_forall_pow_dvd (p : R) fun n ↦ ?_)⟩
   · have := dvd_add (pow_one (p : R) ▸ hP 1 x) (dvd_twist_sub hσF h₀ x)
@@ -242,6 +243,12 @@ theorem mk_frobeniusCompatibleLift (x : A) :
 theorem semiconj_frobeniusCompatibleLift :
     Semiconj (frobeniusCompatibleLift hσ hF hσF a) σ F :=
   (hσ.existsUnique_mkₐ_comp_eq_and_semiconj hF hσF a).exists.choose_spec.2
+
+/-- Pointwise form of `TauCeti.semiconj_frobeniusCompatibleLift`. -/
+@[simp]
+theorem frobeniusCompatibleLift_map (x : A) :
+    frobeniusCompatibleLift hσ hF hσF a (σ x) = F (frobeniusCompatibleLift hσ hF hσF a x) :=
+  semiconj_frobeniusCompatibleLift hσ hF hσF a x
 
 /-- An `R`-point lifting `a` and intertwining the Frobenius lifts is the Frobenius-compatible
 lift of `a`. -/

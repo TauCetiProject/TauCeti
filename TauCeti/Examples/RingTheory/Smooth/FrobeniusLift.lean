@@ -68,7 +68,7 @@ theorem frobeniusCompatibleLift_teichmuller (x : k) :
       (WittVector.frobeniusEquiv p k : WittVector p k →+* WittVector p k).comp
         (aeval (WittVector.teichmuller p x)).toRingHom :=
     ringHom_ext (fun a ↦ by simp) (by simp [WittVector.frobenius_teichmuller])
-  exact fun f ↦ congr($h f)
+  exact fun f ↦ by simpa using RingHom.congr_fun h f
 
 example (x : k) :
     frobeniusCompatibleLift (F := WittVector.frobeniusEquiv p k) (isFrobeniusLift_σW p k)
