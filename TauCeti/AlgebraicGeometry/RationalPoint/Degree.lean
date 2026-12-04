@@ -8,6 +8,11 @@ module
 public import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Degree
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.EulerCharacteristic
+public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
+import TauCeti.AlgebraicGeometry.Curves.Smooth
+import TauCeti.AlgebraicGeometry.Curves.HighDegree
+import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.PicZero
+import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.RiemannRoch.Finiteness
 
 /-!
 # Divisor and line-bundle degrees at a rational point
@@ -27,6 +32,8 @@ degree, and for the Euler-characteristic degree of the associated line-bundle cl
   subtracting a multiple of `x₀` normalizes an arbitrary Weil divisor to relative degree zero.
 * `eulerDegree_toLineBundleClass_ofPoint_of_section`: on a proper integral curve, the
   line-bundle class `𝒪_X(x₀)` of a rational point has Euler-characteristic degree `1`.
+* `LineBundleClass.eulerDegree_surjective_of_smooth_of_section`: line bundles on a smooth
+  proper geometrically connected curve with a rational point attain every integer degree.
 
 On a curve over `k`, the divisor degree weights each point by its residue degree
 `[κ(x) : k]`. A `k`-rational point therefore has weight one, so subtracting the divisor degree
@@ -98,6 +105,32 @@ theorem eulerDegree_toLineBundleClass_ofPoint_of_section
   exact relativeDegree_ofPoint_of_section hs hx₀
 
 end EulerDegree
+
+namespace LineBundleClass
+
+/-- A rational point on a smooth proper geometrically connected curve supplies line-bundle
+classes of every integer degree. -/
+theorem eulerDegree_surjective_of_smooth_of_section {k : Type u} [Field k]
+    {X : Scheme.{u}} [X.Over (Spec (.of k))] [IsProper (X ↘ Spec (.of k))]
+    [SmoothOfRelativeDimension 1 (X ↘ Spec (.of k))]
+    [GeometricallyConnected (X ↘ Spec (.of k))]
+    {s : Spec (.of k) ⟶ X} (hs : s ≫ (X ↘ Spec (.of k)) = 𝟙 _) :
+    Function.Surjective (eulerDegree k : LineBundleClass X → ℤ) := by
+  have := SmoothOfRelativeDimension.smooth 1 (X ↘ Spec (.of k))
+  obtain ⟨hI, hDVR, hdim, -, -⟩ :=
+    InvertibleSheaf.high_degree_hypotheses_of_smooth (k := k) (X := X)
+  have := Scheme.IsCurveOver.of_smooth k X
+  have := Scheme.IsCurveOver.isNoetherian k X
+  have := finiteDimensional_cohomology_one_trivial_of_smooth k X
+  have : Fact (∀ x : X, Order.coheight x ≤ 1) := ⟨hdim⟩
+  let y : Spec (.of k) := IsLocalRing.closedPoint k
+  let x : CodimensionOnePoint X := ⟨s y, Scheme.IsCurveOver.coheight_section_eq_one k hs⟩
+  intro d
+  obtain ⟨a, ha⟩ :=
+    SchemeWeilDivisor.eulerDegreeHom_surjective k (x₀ := x) (residueDegree_eq_one_of_section hs y) d
+  exact ⟨a.toMul, by simpa only [eulerDegreeHom_apply] using ha⟩
+
+end LineBundleClass
 
 end AlgebraicGeometry
 
