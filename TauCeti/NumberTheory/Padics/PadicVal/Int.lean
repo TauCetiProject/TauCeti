@@ -14,7 +14,8 @@ import Mathlib.RingTheory.Int.Basic
 The `p`-adic valuation of integers satisfies the ultrametric inequality
 `min (v_p a) (v_p b) ≤ v_p (a + b)` (`padicValInt.min_le_padicValInt_add`). When a finite product
 is a perfect power and a prime divides only one factor, the exponent divides the valuation of that
-factor.
+factor. An integer `k` with `k.natAbs < p` has `p`-adic valuation zero
+(`TauCeti.padicValInt_eq_zero_of_natAbs_lt`).
 -/
 
 public section
@@ -45,3 +46,15 @@ theorem Finset.dvd_padicValInt_of_prod_eq_pow {ι : Type*} {s : Finset ι} {i : 
     · exact fun j hj hji ↦ emultiplicity_eq_zero.mpr fun hqj ↦ hji (huniq hqi j hj hqj)
   · rw [padicValInt.eq_zero_of_not_dvd hqi]
     exact dvd_zero _
+
+namespace TauCeti
+
+/-- If `k.natAbs < p`, then `padicValInt p k = 0`. -/
+theorem padicValInt_eq_zero_of_natAbs_lt {p : ℕ} {k : ℤ} (hk : k.natAbs < p) :
+    padicValInt p k = 0 := by
+  rcases eq_or_ne k 0 with rfl | hk0
+  · simp
+  · exact padicValInt.eq_zero_of_not_dvd fun hdvd ↦
+      hk0 (Int.eq_zero_of_abs_lt_dvd hdvd (by rwa [← Int.natCast_natAbs, Nat.cast_lt]))
+
+end TauCeti

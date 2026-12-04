@@ -13,7 +13,9 @@ import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Group.Action.Defs
 import Mathlib.Data.Nat.Log
 import Mathlib.Tactic.Linarith
+import TauCeti.Data.Int.CardIntervalMod
 import TauCeti.Data.Nat.Interval
+import TauCeti.NumberTheory.Padics.PadicVal.Int
 
 /-!
 # Sums of `p`-adic valuations over intervals
@@ -25,7 +27,7 @@ whenever `0 < n` and `a ≤ padicValNat p n`; here `p : ℕ` need not be prime.
 For integer intervals `Finset.Icc a b`, the same double-counting technique yields Legendre-type
 upper bounds on `∑ k ∈ Finset.Icc a b, padicValInt p k` (again for arbitrary `p : ℕ` without
 requiring primality), together with symmetric-interval specializations and small-interval vanishing
-lemmas used to control `p`-adic valuation sums over integer jump windows:
+lemmas used to bound `p`-adic valuation sums over short integer intervals `[c - n, c + n]`:
 
 * `TauCeti.sum_Ico_sub_padicValNat_add_sum_Icc_div`: exact double-counting identity on `[1, n)`.
 * `TauCeti.multiplicity_le_card_filter_pow_dvd` and `TauCeti.padicValInt_le_card_filter_pow_dvd`:
@@ -39,9 +41,10 @@ lemmas used to control `p`-adic valuation sums over integer jump windows:
   satisfies `k.natAbs ≤ H`, then `∑ k ∈ Finset.Icc a b, padicValInt p k ≤ 2 * r + p.log H`.
 * `TauCeti.sum_padicValInt_Icc_sub_add_le`: symmetric-interval bound `4 * m + p.log H` when
   `n ≤ p * m` and `|c| + n ≤ H`.
-* `TauCeti.padicValInt_eq_zero_of_natAbs_lt`, `TauCeti.sum_padicValInt_eq_zero_of_forall_natAbs_lt`,
-  and `TauCeti.sum_padicValInt_Icc_sub_add_eq_zero`: vanishing of `padicValInt p k` and its sums
-  when all elements have absolute value strictly less than `p`.
+* `TauCeti.sum_padicValInt_eq_zero_of_forall_natAbs_lt` and
+  `TauCeti.sum_padicValInt_Icc_sub_add_eq_zero`: vanishing of sums of `padicValInt p k` when all
+  elements have absolute value strictly less than `p` (via
+  `TauCeti.padicValInt_eq_zero_of_natAbs_lt`).
 
 ## Provenance
 
@@ -96,41 +99,18 @@ theorem sum_Ico_sub_padicValNat_add_sum_Icc_div (p : ℕ) {n a : ℕ} (hn : 0 < 
   rw [Finset.sum_congr rfl hinner, Finset.sum_const, Nat.card_Icc, smul_eq_mul,
     Nat.add_sub_cancel]
 
-private theorem card_Icc_filter_dvd_le (a b : ℤ) (q : ℕ) :
-    #{k ∈ Finset.Icc a b | (q : ℤ) ∣ k} ≤ (b - a).toNat / q + 1 := by
-  rcases Nat.eq_zero_or_pos q with rfl | hq
-  · suffices #{k ∈ Finset.Icc a b | (0 : ℤ) ∣ k} ≤ 1 by simpa using this
-    exact Finset.card_le_one.2 fun x hx y hy ↦ by
-      have hx0 : x = 0 := zero_dvd_iff.1 (Finset.mem_filter.1 hx).2
-      have hy0 : y = 0 := zero_dvd_iff.1 (Finset.mem_filter.1 hy).2
-      rw [hx0, hy0]
-  by_cases hab : a ≤ b
-  · have hq_pos : (0 : ℤ) < q := Int.natCast_pos.2 hq
-    have h_card : #(Finset.Icc (0 : ℤ) ((b - a).toNat / q : ℕ)) = (b - a).toNat / q + 1 := by
-      rw [Int.card_Icc, sub_zero]
-      norm_cast
-    rw [← h_card]
-    refine Finset.card_le_card_of_injOn (fun k ↦ (k - a) / q) ?_ ?_
-    · intro k hk
-      obtain ⟨h_lower, h_upper⟩ := Finset.mem_Icc.1 (Finset.mem_filter.1 hk).1
-      refine Finset.mem_coe.2 (Finset.mem_Icc.2 ⟨Int.ediv_nonneg (by omega) hq_pos.le, ?_⟩)
-      exact_mod_cast Int.ediv_le_ediv hq_pos (by omega : k - a ≤ (b - a).toNat)
-    · intro k hk l hl h_eq
-      obtain ⟨-, x, rfl⟩ := Finset.mem_filter.1 hk
-      obtain ⟨-, y, rfl⟩ := Finset.mem_filter.1 hl
-      simp only [sub_eq_neg_add _ a, Int.add_mul_ediv_left _ _ hq_pos.ne', add_right_inj] at h_eq
-      rw [h_eq]
-  · simp [Finset.Icc_eq_empty hab]
+/-- A member `k` of `Finset.Icc (c - n) (c + n)` satisfies `(k.natAbs : ℤ) ≤ |c| + n`. -/
+private theorem natAbs_le_of_mem_Icc_sub_add {n : ℕ} {c k : ℤ}
+    (hk : k ∈ Finset.Icc (c - n) (c + n)) : (k.natAbs : ℤ) ≤ |c| + n := by
+  obtain ⟨hlo, hhi⟩ := Finset.mem_Icc.1 hk
+  have h₁ := neg_abs_le c
+  have h₂ := le_abs_self c
+  omega
 
 /-- For any `p : ℕ` and natural number `m ≤ H`, `multiplicity p m` is at most the number of
 `i < p.log H` such that `p ^ (i + 1) ∣ m`. -/
 theorem multiplicity_le_card_filter_pow_dvd {p H m : ℕ} (hm : m ≤ H) :
     multiplicity p m ≤ #{i ∈ Finset.range (p.log H) | p ^ (i + 1) ∣ m} := by
-  rcases lt_or_ge p 2 with hp | hp
-  · obtain rfl | rfl : p = 0 ∨ p = 1 := by omega
-    all_goals simp
-  rcases eq_or_ne m 0 with rfl | hm0
-  · simp
   have h_log : multiplicity p m ≤ p.log H :=
     (multiplicity_le_nat_log m).trans (Nat.log_mono_right hm)
   refine (Finset.card_range _).ge.trans
@@ -158,7 +138,7 @@ theorem sum_padicValInt_Icc_le_sum_div {p H : ℕ} {a b : ℤ}
           #{k ∈ Finset.Icc a b | ((p ^ (i + 1) : ℕ) : ℤ) ∣ k} := by
         simpa only [Finset.card_filter] using Finset.sum_comm
     _ ≤ ∑ i ∈ Finset.range (p.log H), ((b - a).toNat / p ^ (i + 1) + 1) :=
-        Finset.sum_le_sum fun i _ ↦ card_Icc_filter_dvd_le a b (p ^ (i + 1))
+        Finset.sum_le_sum fun i _ ↦ Int.card_Icc_filter_dvd_le a b (p ^ (i + 1))
 
 /-- For any `p : ℕ` and an interval `Finset.Icc a b` of length `(b - a).toNat ≤ p * r` whose
 elements have absolute value at most `H`, the sum of `padicValInt p k` over `Finset.Icc a b` is at
@@ -194,21 +174,11 @@ theorem sum_padicValInt_Icc_sub_add_le {n p m H : ℕ} {c : ℤ} (hn : n ≤ p *
     have : (c + n - (c - n)).toNat = 2 * n := by omega
     rw [this]
     linarith
-  have hbound : ∀ k ∈ Finset.Icc (c - n) (c + n), k.natAbs ≤ H := by
-    intro k hk
-    obtain ⟨hlo, hhi⟩ := Finset.mem_Icc.1 hk
-    have hc := abs_le.1 (le_refl |c|)
+  have hbound : ∀ k ∈ Finset.Icc (c - n) (c + n), k.natAbs ≤ H := fun k hk ↦ by
+    have := natAbs_le_of_mem_Icc_sub_add hk
     omega
   have h := sum_padicValInt_Icc_le (p := p) hlen hbound
   omega
-
-/-- If `k.natAbs < p`, then `padicValInt p k = 0`. -/
-theorem padicValInt_eq_zero_of_natAbs_lt {p : ℕ} {k : ℤ} (hk : k.natAbs < p) :
-    padicValInt p k = 0 := by
-  rcases eq_or_ne k 0 with rfl | hk0
-  · simp
-  · exact padicValInt.eq_zero_of_not_dvd fun hdvd ↦
-      hk0 (Int.eq_zero_of_abs_lt_dvd hdvd (by rwa [← Int.natCast_natAbs, Nat.cast_lt]))
 
 /-- If every `k ∈ s` satisfies `k.natAbs < p`, then `∑ k ∈ s, padicValInt p k = 0`. -/
 theorem sum_padicValInt_eq_zero_of_forall_natAbs_lt {p : ℕ} {s : Finset ℤ}
@@ -220,8 +190,7 @@ theorem sum_padicValInt_eq_zero_of_forall_natAbs_lt {p : ℕ} {s : Finset ℤ}
 theorem sum_padicValInt_Icc_sub_add_eq_zero {n p : ℕ} {c : ℤ} (hlt : |c| + n < p) :
     ∑ k ∈ Finset.Icc (c - n) (c + n), padicValInt p k = 0 := by
   refine sum_padicValInt_eq_zero_of_forall_natAbs_lt fun k hk ↦ ?_
-  obtain ⟨hlo, hhi⟩ := Finset.mem_Icc.1 hk
-  have hc := abs_le.1 (le_refl |c|)
+  have := (natAbs_le_of_mem_Icc_sub_add hk).trans_lt hlt
   omega
 
 end TauCeti
