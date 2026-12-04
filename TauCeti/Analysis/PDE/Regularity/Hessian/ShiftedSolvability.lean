@@ -12,6 +12,7 @@ import TauCeti.Analysis.Normed.Operator.MethodOfContinuity
 import TauCeti.Analysis.PDE.Regularity.Hessian.Resolvent
 import TauCeti.Analysis.Sobolev.Wkp.Chain
 import TauCeti.Analysis.Sobolev.Wkp.FixedPoint
+import TauCeti.Analysis.Sobolev.Wkp.Interpolation
 import TauCeti.MeasureTheory.Function.Lp.Trace
 import TauCeti.MeasureTheory.Measure.Restrict
 
@@ -81,7 +82,9 @@ alone does not give a contraction.
   `z ↦ Lₜ⁻¹ (g + (Lₜ - Lₛ) z)`, since `‖(Lₜ - Lₛ) z‖ ≤ K |t - s| ‖z‖`. The contractions in
   `W^{2,p}` and in `W^{2,r}` preserve agreement, since equal values have equal weak Hessians
   (`TauCeti.Wkp.iteratedGradient_ae_eq_of_value_ae_eq`), so their fixed points agree
-  (`TauCeti.Wkp.value_ae_eq_of_contractingWith`). Finitely many such steps reach `t = 1`.
+  (`TauCeti.Wkp.value_ae_eq_of_contractingWith`). The segment `[0, 1]` is connected, so agreement
+  reaches `t = 1` (`TauCeti.Wkp.value_ae_eq_of_lineMap_ae_eq`, applied to the operators
+  `u ↦ T t (D²u) - μ u`, which are affine in `t`).
 
 ## References
 
@@ -160,8 +163,8 @@ private theorem exists_continuousLinearMap_contraction_of_uniformlyEllipticOn {l
   rw [hx, contraction_apply_eq_traceCLM]
 
 /-- **The operators along the segment.** There are bounded operators `T t`, `t ∈ ℝ`, on the `Lᵖ`
-fields of endomorphisms of `ℝ^{n+1}`, Lipschitz in `t`, with `T t G` the contraction of `G` with
-the coefficients `t a + (1 - t) I`. -/
+fields of endomorphisms of `ℝ^{n+1}`, Lipschitz in `t` and affine in `t`, with `T t G` the
+contraction of `G` with the coefficients `t a + (1 - t) I`. -/
 private theorem exists_lipschitz_contraction_smul_add_one_sub_smul_one {lam Lam : ℝ}
     (ha : AEStronglyMeasurable a volume) (hell : UniformlyEllipticOn univ a lam Lam) :
     ∃ (T : ℝ → Lp (EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1))) p
@@ -170,12 +173,14 @@ private theorem exists_lipschitz_contraction_smul_add_one_sub_smul_one {lam Lam 
         Lp ℝ p ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
           (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))))) (K : ℝ), 0 ≤ K ∧ Continuous T ∧
       (∀ s t G, ‖T s G - T t G‖ ≤ K * |s - t| * ‖G‖) ∧
+      (∀ t, T t = AffineMap.lineMap (T 0) (T 1) t) ∧
       ∀ t G, ∀ᵐ x, T t G x = contraction (t • a x + (1 - t) • 1) (G x) := by
   obtain ⟨R₀, hR₀⟩ := exists_continuousLinearMap_contraction_of_uniformlyEllipticOn (p := p)
     aestronglyMeasurable_const (uniformlyEllipticOn_const_one_one univ)
   obtain ⟨R₁, hR₁⟩ := exists_continuousLinearMap_contraction_of_uniformlyEllipticOn (p := p) ha hell
   refine ⟨fun t => R₀ + t • (R₁ - R₀), ‖R₁ - R₀‖, (R₁ - R₀).opNorm_nonneg,
-    continuous_const.add (continuous_id.smul continuous_const), fun s t G => ?_, fun t G => ?_⟩
+    continuous_const.add (continuous_id.smul continuous_const), fun s t G => ?_,
+    fun t => by simp only [AffineMap.lineMap_apply_module']; module, fun t G => ?_⟩
   · have h : (R₀ + s • (R₁ - R₀)) G - (R₀ + t • (R₁ - R₀)) G = (s - t) • (R₁ - R₀) G := by
       rw [_root_.add_apply, _root_.add_apply, _root_.smul_apply, _root_.smul_apply, sub_smul]
       abel
@@ -291,19 +296,22 @@ private theorem ae_sum_mul_inner_sub_mul_eq_shiftedL
   filter_upwards [hTa t (Wkp.iteratedGradient 1 u), coeFn_shiftedL (T t) μ u] with x h₁ h₂
   rw [h₂, h₁, contraction_apply]
 
-/-- For `μ ≥ 1`, `μ ‖u‖ + √μ ‖∇u‖ + ‖D²u‖` bounds the `W^{2,p}` norm of `u`, on every open set. -/
-theorem norm_le_mul_norm_add_sqrt_mul_norm_add_norm
-    {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))} {μ : ℝ} (hμ : 1 ≤ μ)
-    (u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) Omega p 2) :
-    ‖u‖ ≤ μ * ‖Wkp.value 2 u‖ + √μ * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)‖ +
-      ‖Wkp.iteratedGradient 1 u‖ := by
-  have h₁ := Wkp.norm_le_norm_lowerOrder_add_norm_iteratedGradient 1 u
-  have h₂ := Wkp.norm_le_norm_lowerOrder_add_norm_iteratedGradient 0 (Wkp.lowerOrder 1 u)
-  rw [Wkp.lowerOrder_zero, Wkp.value_lowerOrder_one] at h₂
-  have h₃ := le_mul_of_one_le_left (norm_nonneg (Wkp.value 2 u)) hμ
-  have h₄ := le_mul_of_one_le_left (norm_nonneg (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)))
-    (Real.one_le_sqrt.2 hμ)
-  linarith
+/-- `T ↦ T (D²·) - μ` is affine: it maps the segment from `T₀` to `T₁` to the segment from
+`T₀ (D²·) - μ` to `T₁ (D²·) - μ`. -/
+private theorem shiftedL_lineMap
+    (T₀ T₁ : Lp (EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1))) p
+        ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
+          (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1))))) →L[ℝ]
+        Lp ℝ p ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
+          (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1))))))
+    (μ t : ℝ) :
+    shiftedL (AffineMap.lineMap T₀ T₁ t) μ =
+      AffineMap.lineMap (shiftedL T₀ μ) (shiftedL T₁ μ) t := by
+  refine ContinuousLinearMap.ext fun u => ?_
+  rw [shiftedL_apply, AffineMap.lineMap_apply_module, AffineMap.lineMap_apply_module]
+  simp only [_root_.add_apply, _root_.smul_apply]
+  rw [shiftedL_apply T₀ μ u, shiftedL_apply T₁ μ u]
+  module
 
 /-! ### The method of continuity from `Δ - μ` -/
 
@@ -329,28 +337,6 @@ private theorem surjective_shiftedL_of_contraction_one (hp : 1 < p) (hp_top : p 
   rw [h₂, Pi.neg_apply] at h₁
   rw [h₄, h₃, contraction_one, traceCLM_apply]
   linarith
-
-/-- **The method of continuity from `Δ - μ`.** Let `T t`, `t ∈ [0, 1]`, be operators on the `Lᵖ`
-fields of endomorphisms of `ℝ^{n+1}`, continuous in `t`, with `T 0` the contraction with the
-identity. If `‖u‖ ≤ C ‖T t (D²u) - μ u‖` for every `t ∈ [0, 1]` and `u ∈ W^{2,p}(ℝ^{n+1})`, where
-`μ > 0`, then every `u ↦ T t (D²u) - μ u`, `t ∈ [0, 1]`, is onto `Lᵖ(ℝ^{n+1})`. -/
-private theorem surjective_shiftedL_of_forall_mem_Icc (hp : 1 < p) (hp_top : p ≠ ⊤)
-    {T : ℝ → Lp (EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1))) p
-        ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
-          (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1))))) →L[ℝ]
-        Lp ℝ p ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
-          (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))))}
-    (hTc : Continuous T) (hT₀ : ∀ G, ∀ᵐ x, T 0 G x = contraction 1 (G x)) {μ C : ℝ}
-    (hμ : 0 < μ) (hnorm : ∀ t ∈ Icc (0 : ℝ) 1,
-      ∀ u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ p 2,
-        ‖u‖ ≤ C * ‖shiftedL (T t) μ u‖)
-    {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
-    Function.Surjective (shiftedL (T t) μ) := by
-  have hLc : Continuous fun t => shiftedL (T t) μ := by
-    unfold shiftedL
-    exact (hTc.clm_comp continuous_const).sub continuous_const
-  exact (isPreconnected_Icc.surjective_iff_of_forall_norm_le hLc.continuousOn hnorm
-    (left_mem_Icc.2 zero_le_one) ht).1 (surjective_shiftedL_of_contraction_one hp hp_top hT₀ hμ)
 
 /-- **Unique solvability along the segment.** Let `T t`, `t ∈ [0, 1]`, be operators on the `Lᵖ`
 fields of endomorphisms of `ℝ^{n+1}`, continuous in `t`, with `T 0` the contraction with the
@@ -384,9 +370,13 @@ private theorem existsUnique_of_forall_mem_Icc (hp : 1 < p) (hp_top : p ≠ ⊤)
     refine ⟨fun h => ?_, fun h => ?_⟩ <;> filter_upwards [h, hT₁ v] with x hx hx'
     · rw [← hx', hx]
     · rw [hx', hx]
-  -- `Δ - μ` is onto, hence so is `T 1 (D²·) - μ`.
-  obtain ⟨u, hu⟩ := surjective_shiftedL_of_forall_mem_Icc hp hp_top hTc hT₀ hμ hnorm
-    (right_mem_Icc.2 zero_le_one) f
+  -- `Δ - μ` is onto, hence so is `T 1 (D²·) - μ`, by the method of continuity.
+  have hLc : Continuous fun t => shiftedL (T t) μ := by
+    unfold shiftedL
+    exact (hTc.clm_comp continuous_const).sub continuous_const
+  obtain ⟨u, hu⟩ := (isPreconnected_Icc.surjective_iff_of_forall_norm_le hLc.continuousOn hnorm
+    (left_mem_Icc.2 zero_le_one) (right_mem_Icc.2 zero_le_one)).1
+    (surjective_shiftedL_of_contraction_one hp hp_top hT₀ hμ) f
   refine ⟨u, (hiff u).2 hu, fun v hv => ?_⟩
   have h := hnorm 1 (right_mem_Icc.2 zero_le_one) (v - u)
   rw [map_sub, (hiff v).1 hv, hu, sub_self, norm_zero, mul_zero] at h
@@ -394,7 +384,7 @@ private theorem existsUnique_of_forall_mem_Icc (hp : 1 < p) (hp_top : p ≠ ⊤)
 
 /-- **The segment with one bound.** For `1 < p < ∞` and `a` uniformly elliptic with vanishing mean
 oscillation there are operators `T t`, `t ∈ ℝ`, on the `Lᵖ` fields of endomorphisms of
-`ℝ^{n+1}`, continuous and `K`-Lipschitz in `t`, with `T t G` the contraction of `G` with
+`ℝ^{n+1}`, continuous, `K`-Lipschitz and affine in `t`, with `T t G` the contraction of `G` with
 `t a + (1 - t) I`, and constants `C ≥ 0` and `λ₀ ≥ 1` such that `‖u‖ ≤ C ‖T t (D²u) - μ u‖` for
 every `μ ≥ λ₀`, `t ∈ [0, 1]` and `u ∈ W^{2,p}(ℝ^{n+1})`. -/
 private theorem exists_shiftedL_segment (hp : 1 < p) (hp_top : p ≠ ⊤) {lam Lam : ℝ}
@@ -408,13 +398,14 @@ private theorem exists_shiftedL_segment (hp : 1 < p) (hp_top : p ≠ ⊤) {lam L
           (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1))))))
       (K C lam₀ : ℝ), 0 ≤ K ∧ 0 ≤ C ∧ 1 ≤ lam₀ ∧ Continuous T ∧
       (∀ s t G, ‖T s G - T t G‖ ≤ K * |s - t| * ‖G‖) ∧
+      (∀ t, T t = AffineMap.lineMap (T 0) (T 1) t) ∧
       (∀ t G, ∀ᵐ x, T t G x = contraction (t • a x + (1 - t) • 1) (G x)) ∧
       ∀ μ : ℝ, lam₀ ≤ μ → ∀ t ∈ Icc (0 : ℝ) 1,
         ∀ u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ p 2,
         ‖u‖ ≤ C * ‖shiftedL (T t) μ u‖ := by
   have ha : AEStronglyMeasurable a volume := aestronglyMeasurable_toEuclideanCLM_iff.1
     hvmo.memBMO.locallyIntegrable.aestronglyMeasurable
-  obtain ⟨T, K, hK, hTc, hT, hTa⟩ :=
+  obtain ⟨T, K, hK, hTc, hT, hTl, hTa⟩ :=
     exists_lipschitz_contraction_smul_add_one_sub_smul_one (p := p) ha hell
   -- One threshold and one constant for the whole segment.
   obtain ⟨C, hC⟩ :=
@@ -427,10 +418,10 @@ private theorem exists_shiftedL_segment (hp : 1 < p) (hp_top : p ≠ ⊤) {lam L
       exact ⟨lam₁, fun μ hμ u =>
         (h μ hμ u _ (ae_sum_mul_inner_sub_mul_eq_shiftedL hTa t μ u)).trans
           (by rw [shiftedL_apply])⟩
-  refine ⟨T, K, 2 * C, max lam₀ 1, hK, by positivity, le_max_right _ _, hTc, hT, hTa,
+  refine ⟨T, K, 2 * C, max lam₀ 1, hK, by positivity, le_max_right _ _, hTc, hT, hTl, hTa,
     fun μ hμ t ht u => ?_⟩
   rw [shiftedL_apply]
-  exact (norm_le_mul_norm_add_sqrt_mul_norm_add_norm ((le_max_right _ _).trans hμ) u).trans
+  exact (Wkp.norm_le_mul_norm_add_sqrt_mul_norm_add_norm ((le_max_right _ _).trans hμ) u).trans
     (hest t ht μ ((le_max_left _ _).trans hμ) u)
 
 /-! ### Solvability -/
@@ -456,8 +447,8 @@ theorem exists_forall_existsUnique_sum_mul_inner_sub_mul_eq_of_memVMO (hp : 1 < 
         ∃! u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ p 2,
           ∀ᵐ x, ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1),
             EuclideanSpace.single j 1⟫_ℝ - μ * Wkp.value 2 u x = f x := by
-  obtain ⟨T, K, C, lam₀, -, -, hlam₀, hTc, -, hTa, hnorm⟩ := exists_shiftedL_segment hp hp_top hvmo
-    hell
+  obtain ⟨T, K, C, lam₀, -, -, hlam₀, hTc, -, -, hTa, hnorm⟩ :=
+    exists_shiftedL_segment hp hp_top hvmo hell
   refine ⟨lam₀, zero_lt_one.trans_le hlam₀, fun μ hμ f => ?_⟩
   exact existsUnique_of_forall_mem_Icc hp hp_top hTc
     (fun G => by simpa only [zero_smul, sub_zero, one_smul, zero_add] using hTa 0 G)
@@ -468,6 +459,53 @@ theorem exists_forall_existsUnique_sum_mul_inner_sub_mul_eq_of_memVMO (hp : 1 < 
     (hnorm μ hμ) f
 
 /-! ### Agreement of solutions across exponents -/
+
+/-- If `T` is `K`-Lipschitz in the parameter, the ends of the segment `u ↦ T t (D²u) - μ u` differ
+by at most `K ‖u‖`. -/
+private theorem norm_shiftedL_one_sub_shiftedL_zero_le
+    {T : ℝ → Lp (EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1))) p
+        ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
+          (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1))))) →L[ℝ]
+        Lp ℝ p ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
+          (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))))}
+    {K : ℝ} (hK : 0 ≤ K) (hT : ∀ s t G, ‖T s G - T t G‖ ≤ K * |s - t| * ‖G‖) (μ : ℝ)
+    (z : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ p 2) :
+    ‖shiftedL (T 1) μ z - shiftedL (T 0) μ z‖ ≤ K * ‖z‖ := by
+  rw [shiftedL_apply, shiftedL_apply, sub_sub_sub_cancel_right]
+  refine (hT 1 0 _).trans ?_
+  rw [sub_zero, abs_one, mul_one]
+  exact mul_le_mul_of_nonneg_left (Wkp.norm_iteratedGradient_le 1 z) hK
+
+/-- If `T t` and `T' t` contract the fields of endomorphisms in `Lᵖ` and in `L^r` with the same
+coefficients `t a + (1 - t) I`, then `T t (D²z₁) - μ z₁` and `T' t (D²z₂) - μ z₂` agree almost
+everywhere when `z₁` and `z₂` do, since these have almost everywhere equal Hessians. -/
+private theorem shiftedL_ae_eq_of_value_ae_eq {r : ℝ≥0∞} [Fact (1 ≤ r)]
+    {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+    {T : ℝ → Lp (EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1))) p
+        ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
+          (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1))))) →L[ℝ]
+        Lp ℝ p ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
+          (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))))}
+    {T' : ℝ → Lp (EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1))) r
+        ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
+          (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1))))) →L[ℝ]
+        Lp ℝ r ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
+          (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))))}
+    (hTa : ∀ t G, ∀ᵐ x, T t G x = contraction (t • a x + (1 - t) • 1) (G x))
+    (hT'a : ∀ t G, ∀ᵐ x, T' t G x = contraction (t • a x + (1 - t) • 1) (G x)) (t μ : ℝ)
+    {z₁ : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ p 2}
+    {z₂ : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ r 2}
+    (hz : (Wkp.value 2 z₁ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) =ᵐ[(volume : Measure
+      (EuclideanSpace ℝ (Fin (n + 1)))).restrict (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1))))]
+      Wkp.value 2 z₂) :
+    (shiftedL (T t) μ z₁ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) =ᵐ[(volume : Measure
+      (EuclideanSpace ℝ (Fin (n + 1)))).restrict (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1))))]
+      shiftedL (T' t) μ z₂ := by
+  have hG := Wkp.iteratedGradient_ae_eq_of_value_ae_eq 1 hz
+  rw [Filter.EventuallyEq, Measure.ae_restrict_coe_opens_top] at hz hG ⊢
+  filter_upwards [hz, hG, hTa t (Wkp.iteratedGradient 1 z₁), hT'a t (Wkp.iteratedGradient 1 z₂),
+    coeFn_shiftedL (T t) μ z₁, coeFn_shiftedL (T' t) μ z₂] with x h₁ h₂ h₃ h₄ h₅ h₆
+  rw [h₅, h₆, h₃, h₄, h₁, h₂]
 
 /-- **Agreement for `Δ - μ`.** If `T` and `T'` contract the fields of endomorphisms with the
 identity in `Lᵖ` and in `L^r`, then solutions `v ∈ W^{2,p}` and `w ∈ W^{2,r}` of
@@ -495,208 +533,6 @@ private theorem value_ae_eq_of_shiftedL_ae_eq_of_contraction_one {r : ℝ≥0∞
   rw [h₃, h₄, h₁, h₂, contraction_one, traceCLM_apply, traceCLM_apply] at hx
   linarith
 
-/-- **The iteration along the segment.** Let `u ↦ T t (D²u) - μ u` be onto `Lᵖ` and bounded below
-by `C⁻¹`, and let `T` be `K`-Lipschitz in the parameter with `C K |t - s| ≤ 1 / 2`. For
-`v ∈ W^{2,p}(ℝ^{n+1})`, the map `Φ` sending `z` to a solution of
-`T t (D²Φ(z)) - μ Φ(z) = T s (D²v) - μ v + T t (D²z) - T s (D²z)` is a contraction with fixed point
-`v`. -/
-private theorem exists_contractingWith_shiftedL
-    {T : ℝ → Lp (EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1))) p
-        ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
-          (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1))))) →L[ℝ]
-        Lp ℝ p ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
-          (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))))}
-    {K : ℝ} (hK : 0 ≤ K) (hTK : ∀ s t G, ‖T s G - T t G‖ ≤ K * |s - t| * ‖G‖) {μ C t s : ℝ}
-    (hC : 0 ≤ C) (hnorm : ∀ u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ p 2,
-      ‖u‖ ≤ C * ‖shiftedL (T t) μ u‖)
-    (hsurj : Function.Surjective (shiftedL (T t) μ)) (hst : C * (K * |t - s|) ≤ 1 / 2)
-    (v : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ p 2) :
-    ∃ Φ : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ p 2 →
-        Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ p 2,
-      ContractingWith (1 / 2) Φ ∧ Function.IsFixedPt Φ v ∧
-      ∀ z, shiftedL (T t) μ (Φ z) = shiftedL (T s) μ v +
-        (T t (Wkp.iteratedGradient 1 z) - T s (Wkp.iteratedGradient 1 z)) := by
-  choose S hS using hsurj
-  -- The right-hand side `T s (D²v) - μ v + T t (D²z) - T s (D²z)` of the equation for `Φ z`.
-  let g := fun z : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ p 2 =>
-    shiftedL (T s) μ v + (T t (Wkp.iteratedGradient 1 z) - T s (Wkp.iteratedGradient 1 z))
-  refine ⟨fun z => S (g z), ⟨by norm_num, LipschitzWith.of_dist_le_mul fun z z' => ?_⟩, ?_,
-    fun z => hS (g z)⟩
-  · have hdiff : shiftedL (T t) μ (S (g z)) - shiftedL (T t) μ (S (g z')) =
-        T t (Wkp.iteratedGradient 1 (z - z')) - T s (Wkp.iteratedGradient 1 (z - z')) := by
-      rw [hS, hS, Wkp.iteratedGradient_sub, map_sub, map_sub]
-      dsimp only [g]
-      abel
-    rw [dist_eq_norm, dist_eq_norm]
-    refine (hnorm _).trans ?_
-    rw [map_sub, hdiff]
-    calc C * ‖T t (Wkp.iteratedGradient 1 (z - z')) - T s (Wkp.iteratedGradient 1 (z - z'))‖
-        ≤ C * (K * |t - s| * ‖z - z'‖) := by
-          gcongr
-          exact (hTK t s _).trans (mul_le_mul_of_nonneg_left (Wkp.norm_iteratedGradient_le 1 _)
-            (mul_nonneg hK (abs_nonneg _)))
-      _ ≤ 1 / 2 * ‖z - z'‖ := by
-          rw [← mul_assoc, ← mul_assoc]
-          exact mul_le_mul_of_nonneg_right (by rwa [mul_assoc]) (norm_nonneg _)
-      _ = ((1 / 2 : ℝ≥0) : ℝ) * ‖z - z'‖ := by norm_num
-  · -- `v` is a fixed point, since `T t (D²·) - μ` is injective.
-    have hLv : shiftedL (T t) μ (S (g v)) = shiftedL (T t) μ v := by
-      rw [hS]
-      dsimp only [g]
-      rw [shiftedL_apply, shiftedL_apply]
-      abel
-    have h := hnorm (S (g v) - v)
-    rw [map_sub, hLv, sub_self, norm_zero, mul_zero] at h
-    exact sub_eq_zero.1 (norm_le_zero_iff.1 h)
-
-/-- The right-hand side `S (D²v) - μ v + T (D²z) - S (D²z)` of the iteration along the segment,
-pointwise almost everywhere. -/
-private theorem coeFn_shiftedL_add_sub {q : ℝ≥0∞} [Fact (1 ≤ q)]
-    (S T : Lp (EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1))) q
-        ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
-          (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1))))) →L[ℝ]
-        Lp ℝ q ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
-          (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1))))))
-    (μ : ℝ) (v z : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ q 2) :
-    ⇑(shiftedL S μ v + (T (Wkp.iteratedGradient 1 z) - S (Wkp.iteratedGradient 1 z))) =ᵐ[volume]
-      fun x => shiftedL S μ v x +
-        (T (Wkp.iteratedGradient 1 z) x - S (Wkp.iteratedGradient 1 z) x) :=
-  ((Lp.coeFn_add _ _).trans (EventuallyEq.rfl.add (Lp.coeFn_sub _ _))).filter_mono
-    Measure.ae_le_ae_restrict_coe_opens_top
-
-/-- **One step along the segment.** Let `T t` and `T' t` be the operators of the segment in `Lᵖ`
-and in `L^r`, agreeing on fields that agree, Lipschitz in `t` with constant `K`, and suppose
-that at `t` the operators `T t (D²·) - μ` and `T' t (D²·) - μ` are onto and bounded below by
-`C⁻¹`, and that their solutions agree: if `T t (D²v) - μ v = T' t (D²w) - μ w`, then `v = w`. Then
-solutions agree also at every `s` with `C K |t - s| ≤ 1 / 2`. The solutions at `s` are limits of
-iterates at `t`, in `W^{2,p}` and in `W^{2,r}` simultaneously, and the iterates agree. -/
-private theorem value_ae_eq_of_shiftedL_ae_eq_of_le {r : ℝ≥0∞} [Fact (1 ≤ r)]
-    {T : ℝ → Lp (EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1))) p
-        ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
-          (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1))))) →L[ℝ]
-        Lp ℝ p ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
-          (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))))}
-    {T' : ℝ → Lp (EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1))) r
-        ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
-          (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1))))) →L[ℝ]
-        Lp ℝ r ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
-          (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))))}
-    (hTT' : ∀ t (G : Lp (EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1))) p
-        ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
-          (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1))))))
-      (G' : Lp (EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1))) r
-        ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
-          (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))))),
-      (G : EuclideanSpace ℝ (Fin (n + 1)) →
-        EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1))) =ᵐ[volume] G' →
-      (T t G : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) =ᵐ[volume] T' t G')
-    {K : ℝ} (hK : 0 ≤ K) (hTK : ∀ s t G, ‖T s G - T t G‖ ≤ K * |s - t| * ‖G‖)
-    (hT'K : ∀ s t G, ‖T' s G - T' t G‖ ≤ K * |s - t| * ‖G‖) {μ C t s : ℝ} (hC : 0 ≤ C)
-    (hnorm : ∀ u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ p 2,
-      ‖u‖ ≤ C * ‖shiftedL (T t) μ u‖)
-    (hnorm' : ∀ u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ r 2,
-      ‖u‖ ≤ C * ‖shiftedL (T' t) μ u‖)
-    (hsurj : Function.Surjective (shiftedL (T t) μ))
-    (hsurj' : Function.Surjective (shiftedL (T' t) μ)) (hst : C * (K * |t - s|) ≤ 1 / 2)
-    (hU : ∀ (v : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ p 2)
-      (w : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ r 2),
-      (shiftedL (T t) μ v : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) =ᵐ[volume] shiftedL (T' t) μ w →
-        (Wkp.value 2 v : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) =ᵐ[volume] Wkp.value 2 w)
-    {v : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ p 2}
-    {w : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ r 2}
-    (h : (shiftedL (T s) μ v : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) =ᵐ[volume]
-      shiftedL (T' s) μ w) :
-    (Wkp.value 2 v : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) =ᵐ[volume] Wkp.value 2 w := by
-  obtain ⟨Φ, hΦ, hv, hΦeq⟩ := exists_contractingWith_shiftedL hK hTK hC hnorm hsurj hst v
-  obtain ⟨Φ', hΦ', hw, hΦ'eq⟩ := exists_contractingWith_shiftedL hK hT'K hC hnorm' hsurj' hst w
-  rw [← Measure.ae_restrict_coe_opens_top]
-  refine Wkp.value_ae_eq_of_contractingWith hΦ hΦ' (fun z₁ z₂ hz => ?_) hv hw
-  -- The two iterations preserve agreement, since solutions at `t` agree.
-  have hG := Wkp.iteratedGradient_ae_eq_of_value_ae_eq 1 hz
-  rw [Measure.ae_restrict_coe_opens_top] at hG ⊢
-  refine hU _ _ ?_
-  rw [hΦeq, hΦ'eq]
-  filter_upwards [h, hTT' t _ _ hG, hTT' s _ _ hG, coeFn_shiftedL_add_sub (T s) (T t) μ v z₁,
-    coeFn_shiftedL_add_sub (T' s) (T' t) μ w z₂] with x hx h₁ h₂ h₃ h₄
-  rw [h₃, h₄, hx, h₁, h₂]
-
-/-- **Agreement along the segment.** Let `T t` and `T' t`, `t ∈ [0, 1]`, be operators on the
-fields of endomorphisms of `ℝ^{n+1}` in `Lᵖ` and in `L^r`, `1 < p, r < ∞`: continuous and
-`K`-Lipschitz in `t`, contractions with the identity at `t = 0`, and agreeing on fields that
-agree. Suppose that `μ > 0` and that `‖u‖ ≤ C ‖T t (D²u) - μ u‖` on `W^{2,p}(ℝ^{n+1})` and the
-same with `T'` on `W^{2,r}(ℝ^{n+1})`, for every `t ∈ [0, 1]`. If
-`T 1 (D²v) - μ v = T' 1 (D²w) - μ w` almost everywhere, then `v = w` almost everywhere. -/
-private theorem value_ae_eq_of_shiftedL_one_ae_eq {r : ℝ≥0∞} [Fact (1 ≤ r)] (hp : 1 < p)
-    (hp_top : p ≠ ⊤) (hr : 1 < r) (hr_top : r ≠ ⊤)
-    {T : ℝ → Lp (EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1))) p
-        ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
-          (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1))))) →L[ℝ]
-        Lp ℝ p ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
-          (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))))}
-    {T' : ℝ → Lp (EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1))) r
-        ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
-          (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1))))) →L[ℝ]
-        Lp ℝ r ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
-          (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))))}
-    (hTc : Continuous T) (hT'c : Continuous T') (hT₀ : ∀ G, ∀ᵐ x, T 0 G x = contraction 1 (G x))
-    (hT'₀ : ∀ G, ∀ᵐ x, T' 0 G x = contraction 1 (G x))
-    (hTT' : ∀ t (G : Lp (EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1))) p
-        ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
-          (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1))))))
-      (G' : Lp (EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1))) r
-        ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
-          (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))))),
-      (G : EuclideanSpace ℝ (Fin (n + 1)) →
-        EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1))) =ᵐ[volume] G' →
-      (T t G : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) =ᵐ[volume] T' t G')
-    {K : ℝ} (hK : 0 ≤ K) (hTK : ∀ s t G, ‖T s G - T t G‖ ≤ K * |s - t| * ‖G‖)
-    (hT'K : ∀ s t G, ‖T' s G - T' t G‖ ≤ K * |s - t| * ‖G‖) {μ C : ℝ} (hμ : 0 < μ) (hC : 0 ≤ C)
-    (hnorm : ∀ t ∈ Icc (0 : ℝ) 1,
-      ∀ u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ p 2,
-      ‖u‖ ≤ C * ‖shiftedL (T t) μ u‖)
-    (hnorm' : ∀ t ∈ Icc (0 : ℝ) 1,
-      ∀ u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ r 2,
-      ‖u‖ ≤ C * ‖shiftedL (T' t) μ u‖) :
-    ∀ (v : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ p 2)
-      (w : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ r 2),
-      (shiftedL (T 1) μ v : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) =ᵐ[volume] shiftedL (T' 1) μ w →
-        (Wkp.value 2 v : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) =ᵐ[volume] Wkp.value 2 w := by
-  -- Solutions agree at `t = 0`, and then along the segment in steps of length `ε`.
-  set ε : ℝ := (2 * (C * K + 1))⁻¹ with hε
-  have hε0 : 0 < ε := by positivity
-  have hCKε : C * (K * ε) ≤ 1 / 2 := by
-    rw [← mul_assoc, hε, ← div_eq_mul_inv, div_le_iff₀ (by positivity)]
-    nlinarith [mul_nonneg hC hK]
-  have hU : ∀ N : ℕ, ∀ t ∈ Icc (0 : ℝ) 1, t ≤ N * ε →
-      ∀ (v : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ p 2)
-      (w : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ r 2),
-      (shiftedL (T t) μ v : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) =ᵐ[volume] shiftedL (T' t) μ w →
-        (Wkp.value 2 v : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) =ᵐ[volume] Wkp.value 2 w := by
-    intro N
-    induction N with
-    | zero =>
-      intro t ht htN
-      obtain rfl : t = 0 := le_antisymm (by simpa using htN) ht.1
-      exact fun v w h =>
-        value_ae_eq_of_shiftedL_ae_eq_of_contraction_one hp_top hr_top hT₀ hT'₀ hμ h
-    | succ N ih =>
-      intro t ht htN
-      have hs : max (t - ε) 0 ∈ Icc (0 : ℝ) 1 :=
-        ⟨le_max_right _ _, max_le (by linarith [ht.2]) zero_le_one⟩
-      have hsN : max (t - ε) 0 ≤ N * ε := by
-        push_cast at htN
-        exact max_le (by linarith) (by positivity)
-      have hts : |max (t - ε) 0 - t| ≤ ε := by
-        rw [abs_le]
-        exact ⟨by linarith [le_max_left (t - ε) 0],
-          by linarith [max_le (by linarith : t - ε ≤ t) ht.1]⟩
-      exact fun v w h => value_ae_eq_of_shiftedL_ae_eq_of_le hTT' hK hTK hT'K hC (hnorm _ hs)
-        (hnorm' _ hs) (surjective_shiftedL_of_forall_mem_Icc hp hp_top hTc hT₀ hμ hnorm hs)
-        (surjective_shiftedL_of_forall_mem_Icc hr hr_top hT'c hT'₀ hμ hnorm' hs)
-        (hCKε.trans' (by gcongr)) (ih _ hs hsN) h
-  obtain ⟨N, hN⟩ := exists_nat_ge ε⁻¹
-  exact hU N 1 (right_mem_Icc.2 zero_le_one) (by rw [← div_le_iff₀ hε0, one_div]; exact hN)
-
 /-- **Solutions of Krylov's shifted equation agree across exponents.** Let `1 < p, r < ∞`, and let
 `a` be a coefficient matrix on `ℝ^{n+1}`, uniformly elliptic with constants `λ, Λ`, whose
 operators `a(x)` have vanishing mean oscillation. Then there is `λ₀ > 0` such that for `μ ≥ λ₀`,
@@ -718,32 +554,50 @@ theorem exists_forall_value_ae_eq_of_sum_mul_inner_sub_mul_ae_eq_of_memVMO (hp :
           ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 w x (EuclideanSpace.single i 1),
             EuclideanSpace.single j 1⟫_ℝ - μ * Wkp.value 2 w x) →
         (Wkp.value 2 u : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) =ᵐ[volume] Wkp.value 2 w := by
-  obtain ⟨T, K₁, C₁, lam₁, hK₁, hC₁, hlam₁, hTc, hT, hTa, hnorm₁⟩ :=
+  obtain ⟨T, K₁, C₁, lam₁, hK₁, hC₁, hlam₁, -, hT, hTl, hTa, hnorm₁⟩ :=
     exists_shiftedL_segment hp hp_top hvmo hell
-  obtain ⟨T', K₂, C₂, lam₂, hK₂, hC₂, -, hT'c, hT', hT'a, hnorm₂⟩ :=
+  obtain ⟨T', K₂, C₂, lam₂, hK₂, hC₂, -, -, hT', hT'l, hT'a, hnorm₂⟩ :=
     exists_shiftedL_segment hr hr_top hvmo hell
   refine ⟨max lam₁ lam₂, zero_lt_one.trans_le (hlam₁.trans (le_max_left _ _)),
     fun μ hμ u w h => ?_⟩
-  have hTT' : ∀ t (G : Lp (EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1))) p
-        ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
-          (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1))))))
-      (G' : Lp (EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1))) r
-        ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
-          (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))))),
-      (G : EuclideanSpace ℝ (Fin (n + 1)) →
-        EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1))) =ᵐ[volume] G' →
-      (T t G : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) =ᵐ[volume] T' t G' := fun t G G' hG => by
-    filter_upwards [hTa t G, hT'a t G', hG] with x h₁ h₂ h₃
-    rw [h₁, h₂, h₃]
-  refine value_ae_eq_of_shiftedL_one_ae_eq hp hp_top hr hr_top hTc hT'c
-    (fun G => by simpa only [zero_smul, sub_zero, one_smul, zero_add] using hTa 0 G)
-    (fun G => by simpa only [zero_smul, sub_zero, one_smul, zero_add] using hT'a 0 G) hTT'
-    (add_nonneg hK₁ hK₂) (fun s t G => (hT s t G).trans (by gcongr; linarith))
-    (fun s t G => (hT' s t G).trans (by gcongr; linarith))
-    (zero_lt_one.trans_le (hlam₁.trans ((le_max_left _ _).trans hμ))) (add_nonneg hC₁ hC₂)
-    (fun t ht v => (hnorm₁ μ ((le_max_left _ _).trans hμ) t ht v).trans (by gcongr; linarith))
-    (fun t ht v => (hnorm₂ μ ((le_max_right _ _).trans hμ) t ht v).trans (by gcongr; linarith))
-    u w ?_
+  have hμ0 : 0 < μ := zero_lt_one.trans_le (hlam₁.trans ((le_max_left _ _).trans hμ))
+  -- The operators `T t (D²·) - μ` form the segment between `t = 0` and `t = 1`.
+  have hL : ∀ t, shiftedL (T t) μ = AffineMap.lineMap (shiftedL (T 0) μ) (shiftedL (T 1) μ) t :=
+    fun t => by rw [hTl t, shiftedL_lineMap]
+  have hL' : ∀ t,
+      shiftedL (T' t) μ = AffineMap.lineMap (shiftedL (T' 0) μ) (shiftedL (T' 1) μ) t :=
+    fun t => by rw [hT'l t, shiftedL_lineMap]
+  have hT₀ : ∀ G, ∀ᵐ x, T 0 G x = contraction 1 (G x) := fun G => by
+    simpa only [zero_smul, sub_zero, one_smul, zero_add] using hTa 0 G
+  have hT'₀ : ∀ G, ∀ᵐ x, T' 0 G x = contraction 1 (G x) := fun G => by
+    simpa only [zero_smul, sub_zero, one_smul, zero_add] using hT'a 0 G
+  have : ∀ {q : ℝ≥0∞} [Fact (1 ≤ q)], CompleteSpace (⊤ : Submodule ℝ
+      (Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ q 2)) :=
+    completeSpace_coe_iff_isComplete.2 (by simpa using isComplete_univ)
+  rw [← Measure.ae_restrict_coe_opens_top]
+  refine Wkp.value_ae_eq_of_lineMap_ae_eq (M := ⊤) (M' := ⊤) (K := K₁ + K₂) (add_nonneg hC₁ hC₂)
+    (fun τ z₁ z₂ hz => by
+      rw [← hL τ, ← hL' τ]
+      exact shiftedL_ae_eq_of_value_ae_eq hTa hT'a τ μ hz)
+    (fun z => (norm_shiftedL_one_sub_shiftedL_zero_le hK₁ hT μ z).trans
+      (mul_le_mul_of_nonneg_right (by linarith) (norm_nonneg _)))
+    (fun z => (norm_shiftedL_one_sub_shiftedL_zero_le hK₂ hT' μ z).trans
+      (mul_le_mul_of_nonneg_right (by linarith) (norm_nonneg _)))
+    (fun t ht v _ => by
+      rw [← hL t]
+      exact (hnorm₁ μ ((le_max_left _ _).trans hμ) t ht v).trans (by gcongr; linarith))
+    (fun t ht v _ => by
+      rw [← hL' t]
+      exact (hnorm₂ μ ((le_max_right _ _).trans hμ) t ht v).trans (by gcongr; linarith))
+    (fun g => ⟨_, trivial,
+      (surjective_shiftedL_of_contraction_one hp hp_top hT₀ hμ0 g).choose_spec⟩)
+    (fun g => ⟨_, trivial,
+      (surjective_shiftedL_of_contraction_one hr hr_top hT'₀ hμ0 g).choose_spec⟩)
+    (fun v _ w _ h₀ => by
+      rw [Filter.EventuallyEq, Measure.ae_restrict_coe_opens_top] at h₀ ⊢
+      exact value_ae_eq_of_shiftedL_ae_eq_of_contraction_one hp_top hr_top hT₀ hT'₀ hμ0 h₀)
+    trivial trivial ?_
+  rw [Filter.EventuallyEq, Measure.ae_restrict_coe_opens_top]
   filter_upwards [h, ae_sum_mul_inner_sub_mul_eq_shiftedL hTa 1 μ u,
     ae_sum_mul_inner_sub_mul_eq_shiftedL hT'a 1 μ w] with x hx h₁ h₂
   simp only [one_smul, sub_self, zero_smul, add_zero] at h₁ h₂

@@ -14,6 +14,7 @@ import TauCeti.Analysis.Normed.Operator.MethodOfContinuity
 import TauCeti.Analysis.PDE.Regularity.Hessian.Sobolev
 import TauCeti.Analysis.Sobolev.Wkp.Chain
 import TauCeti.Analysis.Sobolev.Wkp.FixedPoint
+import TauCeti.Analysis.Sobolev.Wkp.Interpolation
 
 /-!
 # The shifted equation on a half-space for coefficients of vanishing mean oscillation
@@ -76,7 +77,9 @@ it. The argument is repeated on the half-space instead, with the half-space esti
   `z ↦ Lₜ⁻¹ (g + Lₜ z - Lₛ z)` of `W^{2,p}(H)`, whose values lie in `W^{2,p}(H) ∩ W^{1,p}_0(H)`. The
   contractions in `W^{2,p}` and in `W^{2,r}` preserve agreement, since equal values have equal
   weak Hessians (`TauCeti.Wkp.iteratedGradient_ae_eq_of_value_ae_eq`), so their fixed points agree
-  (`TauCeti.Wkp.value_ae_eq_of_contractingWith`). Finitely many such steps reach `t = 1`.
+  (`TauCeti.Wkp.value_ae_eq_of_contractingWith`). The segment `[0, 1]` is connected, so agreement
+  reaches `t = 1` (`TauCeti.Wkp.value_ae_eq_of_lineMap_ae_eq`, with the subspaces of functions with
+  zero boundary values).
 
 ## References
 
@@ -128,29 +131,6 @@ private theorem exists_continuousLinearMap_contraction_sub_mul {Omega : Opens E}
   rw [hx, contraction_apply_eq_traceCLM, Pi.zero_apply, inner_zero_left, add_zero, neg_mul,
     ← sub_eq_add_neg]
 
-/-- The difference of two points of a segment of operators:
-`lineMap T₀ T₁ t u - lineMap T₀ T₁ s u = (t - s) • (T₁ u - T₀ u)`. -/
-private theorem lineMap_apply_sub_lineMap_apply {X Y : Type*} [NormedAddCommGroup X]
-    [NormedSpace ℝ X] [NormedAddCommGroup Y] [NormedSpace ℝ Y] (T₀ T₁ : X →L[ℝ] Y) (t s : ℝ)
-    (u : X) :
-    AffineMap.lineMap T₀ T₁ t u - AffineMap.lineMap T₀ T₁ s u = (t - s) • (T₁ u - T₀ u) := by
-  simp only [AffineMap.lineMap_apply_module, _root_.add_apply,
-    _root_.smul_apply]
-  module
-
-/-- A point of a segment of operators into `Lᵖ`, pointwise almost everywhere:
-`lineMap T₀ T₁ t u = (1 - t) T₀ u + t T₁ u`. -/
-private theorem coeFn_lineMap_apply {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
-    {α : Type*} [MeasurableSpace α] {μ : Measure α} (T₀ T₁ : X →L[ℝ] Lp ℝ p μ) (t : ℝ) (u : X) :
-    ⇑(AffineMap.lineMap T₀ T₁ t u) =ᵐ[μ] fun x => (1 - t) * T₀ u x + t * T₁ u x := by
-  have h : AffineMap.lineMap T₀ T₁ t u = (1 - t) • T₀ u + t • T₁ u := by
-    simp only [AffineMap.lineMap_apply_module, _root_.add_apply,
-      _root_.smul_apply]
-  rw [h]
-  filter_upwards [Lp.coeFn_add ((1 - t) • T₀ u) (t • T₁ u), Lp.coeFn_smul (1 - t) (T₀ u),
-    Lp.coeFn_smul t (T₁ u)] with x h₁ h₂ h₃
-  rw [h₁, Pi.add_apply, h₂, h₃, Pi.smul_apply, Pi.smul_apply, smul_eq_mul, smul_eq_mul]
-
 /-- If `T₀` is the shifted operator with the identity matrix and `T₁` the one with `a`, then the
 point `lineMap T₀ T₁ t` of the segment between them is the shifted operator with
 `t a + (1 - t) I`. -/
@@ -165,8 +145,11 @@ private theorem lineMap_apply_ae {Omega : Opens E} {a : E → Matrix (Fin (n + 1
     ∀ᵐ x ∂volume.restrict (Omega : Set E), ∑ i, ∑ j, (t • a x + (1 - t) • 1) i j *
       ⟪iteratedGradient 1 u x (EuclideanSpace.single i 1), EuclideanSpace.single j 1⟫_ℝ -
         μ * value 2 u x = AffineMap.lineMap T₀ T₁ t u x := by
-  filter_upwards [hT₀ u, hT₁ u, coeFn_lineMap_apply T₀ T₁ t u] with x h₀ h₁ h₂
-  rw [h₂, h₀, h₁, ← contraction_apply, contraction_add, contraction_smul, contraction_smul]
+  rw [AffineMap.lineMap_apply_module, _root_.add_apply, _root_.smul_apply, _root_.smul_apply]
+  filter_upwards [hT₀ u, hT₁ u, Lp.coeFn_add ((1 - t) • T₀ u) (t • T₁ u),
+    Lp.coeFn_smul (1 - t) (T₀ u), Lp.coeFn_smul t (T₁ u)] with x h₀ h₁ h₂ h₃ h₄
+  rw [h₂, Pi.add_apply, h₃, h₄, Pi.smul_apply, Pi.smul_apply, smul_eq_mul, smul_eq_mul, h₀, h₁,
+    ← contraction_apply, contraction_add, contraction_smul, contraction_smul]
   simp only [_root_.add_apply, _root_.smul_apply, smul_eq_mul]
   ring
 
@@ -186,16 +169,17 @@ private theorem norm_sub_le_of_contraction {Omega : Opens E}
   filter_upwards [hT₀ u, hT₁ u, Lp.coeFn_sub (T₁ u) (T₀ u)] with x h₀ h₁ h₂
   rw [h₂, Pi.sub_apply, h₁, h₀, sub_sub_sub_cancel_right, Real.norm_eq_abs,
     show contraction (a x) (iteratedGradient 1 u x) - contraction 1 (iteratedGradient 1 u x) =
-      contraction (a x - 1) (iteratedGradient 1 u x) by rw [contraction_sub]; rfl]
+      contraction (a x - 1) (iteratedGradient 1 u x) by
+        rw [contraction_sub, _root_.sub_apply]]
   refine abs_contraction_le (fun i j => ?_) _
   rw [Matrix.sub_apply]
   refine (abs_sub _ _).trans (add_le_add (hell.abs_apply_le (mem_univ x) i j) ?_)
   rw [Matrix.one_apply]
   split_ifs <;> simp
 
-/-- The values of the shifted operators that agree on almost everywhere equal Hessians and
-values. -/
-private theorem contraction_sub_ae_eq_of_value_ae_eq {Omega : Opens E}
+/-- The points of the segments of shifted operators in `Lᵖ` and in `L^r` agree on functions with
+almost everywhere equal values, since these have almost everywhere equal Hessians. -/
+private theorem lineMap_ae_eq_of_value_ae_eq {Omega : Opens E}
     {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {r : ℝ≥0∞} [Fact (1 ≤ r)] {μ : ℝ}
     {T₀ T₁ : Wkp (volume : Measure E) Omega p 2 →L[ℝ] Lp ℝ p (volume.restrict (Omega : Set E))}
     {T₀' T₁' : Wkp (volume : Measure E) Omega r 2 →L[ℝ] Lp ℝ r (volume.restrict (Omega : Set E))}
@@ -206,15 +190,14 @@ private theorem contraction_sub_ae_eq_of_value_ae_eq {Omega : Opens E}
     (hT₀' : ∀ u, ∀ᵐ x ∂volume.restrict (Omega : Set E),
       T₀' u x = contraction 1 (iteratedGradient 1 u x) - μ * value 2 u x)
     (hT₁' : ∀ u, ∀ᵐ x ∂volume.restrict (Omega : Set E),
-      T₁' u x = contraction (a x) (iteratedGradient 1 u x) - μ * value 2 u x)
+      T₁' u x = contraction (a x) (iteratedGradient 1 u x) - μ * value 2 u x) (t : ℝ)
     {z₁ : Wkp (volume : Measure E) Omega p 2} {z₂ : Wkp (volume : Measure E) Omega r 2}
     (hz : (value 2 z₁ : E → ℝ) =ᵐ[volume.restrict (Omega : Set E)] value 2 z₂) :
-    (⇑(T₀ z₁) =ᵐ[volume.restrict (Omega : Set E)] ⇑(T₀' z₂)) ∧
-      (⇑(T₁ z₁) =ᵐ[volume.restrict (Omega : Set E)] ⇑(T₁' z₂)) := by
-  have hG := iteratedGradient_ae_eq_of_value_ae_eq 1 hz
-  constructor <;>
-  · filter_upwards [hT₀ z₁, hT₁ z₁, hT₀' z₂, hT₁' z₂, hz, hG] with x h₁ h₂ h₃ h₄ h₅ h₆
-    simp only [h₁, h₂, h₃, h₄, h₅, h₆]
+    ⇑(AffineMap.lineMap T₀ T₁ t z₁) =ᵐ[volume.restrict (Omega : Set E)]
+      ⇑(AffineMap.lineMap T₀' T₁' t z₂) := by
+  filter_upwards [lineMap_apply_ae hT₀ hT₁ t z₁, lineMap_apply_ae hT₀' hT₁' t z₂, hz,
+    iteratedGradient_ae_eq_of_value_ae_eq 1 hz] with x h₁ h₂ h₃ h₄
+  rw [← h₁, ← h₂, h₃, h₄]
 
 /-! ### The segment with one threshold -/
 
@@ -269,7 +252,8 @@ private theorem exists_segment (hp : 2 < p) (hp_top : p ≠ ⊤) {lam Lam : ℝ}
       -- `‖Lₜ u‖ ≤ ‖Lₛ u‖ + ‖Lₜ u - Lₛ u‖` and `Lₜ u - Lₛ u = (t - s) (T₁ u - T₀ u)`.
       refine (norm_le_norm_add_norm_sub' _
         (AffineMap.lineMap (T₀ μ i.fst) (T₁ μ i.fst) s i.snd.val)).trans (add_le_add_right ?_ _)
-      rw [lineMap_apply_sub_lineMap_apply, norm_smul, Real.norm_eq_abs, mul_comm K, mul_assoc]
+      rw [ContinuousLinearMap.lineMap_apply_sub_lineMap_apply, norm_smul, Real.norm_eq_abs,
+        mul_comm K, mul_assoc]
       exact mul_le_mul_of_nonneg_left
         (norm_sub_le_of_contraction hell (hT₀ μ i.fst) (hT₁ μ i.fst) _) (abs_nonneg _))
     fun t ht => by
@@ -281,7 +265,7 @@ private theorem exists_segment (hp : 2 < p) (hp_top : p ≠ ⊤) {lam Lam : ℝ}
   refine ⟨T₀, T₁, K, 2 * C, max lam₀ 1, hK, by positivity, le_max_right _ _, hT₀, hT₁,
     fun μ H u => norm_sub_le_of_contraction hell (hT₀ μ H) (hT₁ μ H) u,
     fun μ hμ t ht H ν c₀ hν hH u hu => ?_⟩
-  exact (norm_le_mul_norm_add_sqrt_mul_norm_add_norm ((le_max_right _ _).trans hμ) u).trans
+  exact (Wkp.norm_le_mul_norm_add_sqrt_mul_norm_add_norm ((le_max_right _ _).trans hμ) u).trans
     (hest t ht μ ((le_max_left _ _).trans hμ) ⟨H, u, ⟨ν, c₀, hν, hH⟩, hu⟩)
 
 /-! ### Solvability -/
@@ -346,207 +330,6 @@ theorem exists_forall_existsUnique_sum_mul_inner_sub_mul_eq_of_memVMO_of_inner_l
 
 /-! ### Agreement of solutions across exponents -/
 
-section Agreement
-
-variable {r : ℝ≥0∞} [Fact (1 ≤ r)] {H : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
-  {T₀ T₁ : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) H p 2 →L[ℝ]
-    Lp ℝ p (volume.restrict (H : Set (EuclideanSpace ℝ (Fin (n + 1)))))}
-  {T₀' T₁' : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) H r 2 →L[ℝ]
-    Lp ℝ r (volume.restrict (H : Set (EuclideanSpace ℝ (Fin (n + 1)))))}
-
-/-- **The method of continuity along the segment.** If `T₀` maps `W^{2,p}(H) ∩ W^{1,p}_0(H)` onto
-`Lᵖ(H)` and every point `lineMap T₀ T₁ t`, `t ∈ [0, 1]`, of the segment is bounded below there,
-then each of them maps that space onto `Lᵖ(H)`. -/
-private theorem exists_firstOrder_mem_w1p0Submodule_and_lineMap_eq {C : ℝ}
-    (hnorm : ∀ t ∈ Icc (0 : ℝ) 1, ∀ u : Wkp (volume : Measure E) H p 2,
-      firstOrder 1 u ∈ w1p0Submodule volume H p → ‖u‖ ≤ C * ‖AffineMap.lineMap T₀ T₁ t u‖)
-    (hsurj : ∀ g, ∃ u, firstOrder 1 u ∈ w1p0Submodule volume H p ∧ T₀ u = g) {t : ℝ}
-    (ht : t ∈ Icc (0 : ℝ) 1) (g : Lp ℝ p (volume.restrict (H : Set E))) :
-    ∃ u, firstOrder 1 u ∈ w1p0Submodule volume H p ∧ AffineMap.lineMap T₀ T₁ t u = g := by
-  set M := firstOrderW1p0Submodule volume H p 1
-  set S : ℝ → M →L[ℝ] Lp ℝ p (volume.restrict (H : Set E)) :=
-    fun t => (AffineMap.lineMap T₀ T₁ t).comp M.subtypeL
-  have hS : Continuous S := AffineMap.lineMap_continuous.clm_comp continuous_const
-  have hS₀ : Function.Surjective (S 0) := fun g => by
-    obtain ⟨u, hu, rfl⟩ := hsurj g
-    exact ⟨⟨u, mem_firstOrderW1p0Submodule.2 hu⟩, by simp [S]⟩
-  obtain ⟨u, hu⟩ := (isPreconnected_Icc.surjective_iff_of_forall_norm_le hS.continuousOn
-    (fun t ht u => hnorm t ht u (mem_firstOrderW1p0Submodule.1 u.property))
-    (left_mem_Icc.2 zero_le_one) ht).1 hS₀ g
-  exact ⟨u, mem_firstOrderW1p0Submodule.1 u.property, by simpa [S] using hu⟩
-
-/-- **The iteration along the segment.** Let `lineMap T₀ T₁ t` map `W^{2,p}(H) ∩ W^{1,p}_0(H)`
-onto `Lᵖ(H)` and be bounded below there by `C⁻¹`, let `‖T₁ z - T₀ z‖ ≤ K ‖z‖`, and let
-`C K |t - s| ≤ 1 / 2`. For `v ∈ W^{2,p}(H) ∩ W^{1,p}_0(H)`, the map `Φ` sending `z` to a solution in
-that space of `Lₜ (Φ z) = Lₛ v + Lₜ z - Lₛ z`, `L = lineMap T₀ T₁`, is a contraction of
-`W^{2,p}(H)` with fixed point `v`. -/
-private theorem exists_contractingWith_lineMap {K C t s : ℝ} (hC : 0 ≤ C)
-    (hTK : ∀ z, ‖T₁ z - T₀ z‖ ≤ K * ‖z‖)
-    (hnorm : ∀ u : Wkp (volume : Measure E) H p 2,
-      firstOrder 1 u ∈ w1p0Submodule volume H p → ‖u‖ ≤ C * ‖AffineMap.lineMap T₀ T₁ t u‖)
-    (hsurj : ∀ g, ∃ u, firstOrder 1 u ∈ w1p0Submodule volume H p ∧
-      AffineMap.lineMap T₀ T₁ t u = g)
-    (hst : C * (K * |t - s|) ≤ 1 / 2) {v : Wkp (volume : Measure E) H p 2}
-    (hv : firstOrder 1 v ∈ w1p0Submodule volume H p) :
-    ∃ Φ : Wkp (volume : Measure E) H p 2 → Wkp (volume : Measure E) H p 2,
-      ContractingWith (1 / 2) Φ ∧ Function.IsFixedPt Φ v ∧
-      ∀ z, firstOrder 1 (Φ z) ∈ w1p0Submodule volume H p ∧
-        AffineMap.lineMap T₀ T₁ t (Φ z) = AffineMap.lineMap T₀ T₁ s v +
-          (AffineMap.lineMap T₀ T₁ t z - AffineMap.lineMap T₀ T₁ s z) := by
-  choose S hSM hS using hsurj
-  set M := firstOrderW1p0Submodule volume H p 1
-  have hsub : ∀ u w : Wkp (volume : Measure E) H p 2, firstOrder 1 u ∈ w1p0Submodule volume H p →
-      firstOrder 1 w ∈ w1p0Submodule volume H p → firstOrder 1 (u - w) ∈ w1p0Submodule volume H p :=
-    fun u w hu hw => mem_firstOrderW1p0Submodule.1
-      (M.sub_mem (mem_firstOrderW1p0Submodule.2 hu) (mem_firstOrderW1p0Submodule.2 hw))
-  -- The right-hand side `Lₛ v + Lₜ z - Lₛ z` of the equation for `Φ z`.
-  let g := fun z : Wkp (volume : Measure E) H p 2 => AffineMap.lineMap T₀ T₁ s v +
-    (AffineMap.lineMap T₀ T₁ t z - AffineMap.lineMap T₀ T₁ s z)
-  refine ⟨fun z => S (g z), ⟨by norm_num, LipschitzWith.of_dist_le_mul fun z z' => ?_⟩, ?_,
-    fun z => ⟨hSM (g z), hS (g z)⟩⟩
-  · rw [dist_eq_norm, dist_eq_norm]
-    refine (hnorm (S (g z) - S (g z')) (hsub (S (g z)) (S (g z')) (hSM (g z)) (hSM (g z')))).trans
-      ?_
-    rw [(AffineMap.lineMap T₀ T₁ t).map_sub, hS, hS]
-    have hdiff : g z - g z' = (t - s) • (T₁ (z - z') - T₀ (z - z')) := by
-      rw [← lineMap_apply_sub_lineMap_apply]
-      simp only [g, map_sub]
-      abel
-    rw [hdiff, norm_smul, Real.norm_eq_abs]
-    calc C * (|t - s| * ‖T₁ (z - z') - T₀ (z - z')‖)
-        ≤ C * (|t - s| * (K * ‖z - z'‖)) := by gcongr; exact hTK _
-      _ = C * (K * |t - s|) * ‖z - z'‖ := by ring
-      _ ≤ 1 / 2 * ‖z - z'‖ := mul_le_mul_of_nonneg_right hst (norm_nonneg _)
-      _ = ((1 / 2 : ℝ≥0) : ℝ) * ‖z - z'‖ := by norm_num
-  · -- `v` is a fixed point, since `Lₜ` is injective on `W^{2,p}(H) ∩ W^{1,p}_0(H)`.
-    have hLv : AffineMap.lineMap T₀ T₁ t (S (g v)) = AffineMap.lineMap T₀ T₁ t v := by
-      rw [hS]
-      simp only [g]
-      abel
-    have h := hnorm (S (g v) - v) (hsub (S (g v)) v (hSM (g v)) hv)
-    rw [(AffineMap.lineMap T₀ T₁ t).map_sub, hLv, sub_self, norm_zero, mul_zero] at h
-    exact sub_eq_zero.1 (norm_le_zero_iff.1 h)
-
-/-- **One step along the segment.** Let the points `Lₜ = lineMap T₀ T₁ t` and
-`L'ₜ = lineMap T₀' T₁' t` of the segments in `Lᵖ` and in `L^r` map the spaces with zero boundary
-values onto `Lᵖ(H)` and `L^r(H)`, be bounded below there by `C⁻¹`, and have agreeing solutions,
-and let `C K |t - s| ≤ 1 / 2`. If `T₁ - T₀` and `T₁' - T₀'` agree on functions with equal values,
-then solutions of `Lₛ v = L'ₛ w` with zero boundary values agree too. -/
-private theorem value_ae_eq_of_lineMap_ae_eq_of_le {K C t s : ℝ} (hC : 0 ≤ C)
-    (hTT' : ∀ (z₁ : Wkp (volume : Measure E) H p 2) (z₂ : Wkp (volume : Measure E) H r 2),
-      (value 2 z₁ : E → ℝ) =ᵐ[volume.restrict (H : Set E)] value 2 z₂ →
-        (⇑(T₀ z₁) =ᵐ[volume.restrict (H : Set E)] ⇑(T₀' z₂)) ∧
-          (⇑(T₁ z₁) =ᵐ[volume.restrict (H : Set E)] ⇑(T₁' z₂)))
-    (hTK : ∀ z, ‖T₁ z - T₀ z‖ ≤ K * ‖z‖) (hT'K : ∀ z, ‖T₁' z - T₀' z‖ ≤ K * ‖z‖)
-    (hnorm : ∀ u : Wkp (volume : Measure E) H p 2,
-      firstOrder 1 u ∈ w1p0Submodule volume H p → ‖u‖ ≤ C * ‖AffineMap.lineMap T₀ T₁ t u‖)
-    (hnorm' : ∀ u : Wkp (volume : Measure E) H r 2,
-      firstOrder 1 u ∈ w1p0Submodule volume H r → ‖u‖ ≤ C * ‖AffineMap.lineMap T₀' T₁' t u‖)
-    (hsurj : ∀ g, ∃ u, firstOrder 1 u ∈ w1p0Submodule volume H p ∧
-      AffineMap.lineMap T₀ T₁ t u = g)
-    (hsurj' : ∀ g, ∃ u, firstOrder 1 u ∈ w1p0Submodule volume H r ∧
-      AffineMap.lineMap T₀' T₁' t u = g)
-    (hst : C * (K * |t - s|) ≤ 1 / 2)
-    (hU : ∀ (v : Wkp (volume : Measure E) H p 2) (w : Wkp (volume : Measure E) H r 2),
-      firstOrder 1 v ∈ w1p0Submodule volume H p → firstOrder 1 w ∈ w1p0Submodule volume H r →
-      ⇑(AffineMap.lineMap T₀ T₁ t v) =ᵐ[volume.restrict (H : Set E)]
-        ⇑(AffineMap.lineMap T₀' T₁' t w) →
-        (value 2 v : E → ℝ) =ᵐ[volume.restrict (H : Set E)] value 2 w)
-    {v : Wkp (volume : Measure E) H p 2} {w : Wkp (volume : Measure E) H r 2}
-    (hv : firstOrder 1 v ∈ w1p0Submodule volume H p)
-    (hw : firstOrder 1 w ∈ w1p0Submodule volume H r)
-    (h : ⇑(AffineMap.lineMap T₀ T₁ s v) =ᵐ[volume.restrict (H : Set E)]
-      ⇑(AffineMap.lineMap T₀' T₁' s w)) :
-    (value 2 v : E → ℝ) =ᵐ[volume.restrict (H : Set E)] value 2 w := by
-  obtain ⟨Φ, hΦ, hvΦ, hΦeq⟩ := exists_contractingWith_lineMap hC hTK hnorm hsurj hst hv
-  obtain ⟨Φ', hΦ', hwΦ', hΦ'eq⟩ := exists_contractingWith_lineMap hC hT'K hnorm' hsurj' hst hw
-  refine value_ae_eq_of_contractingWith hΦ hΦ' (fun z₁ z₂ hz => ?_) hvΦ hwΦ'
-  -- The two iterations preserve agreement, since solutions at `t` agree.
-  refine hU _ _ (hΦeq z₁).1 (hΦ'eq z₂).1 ?_
-  rw [(hΦeq z₁).2, (hΦ'eq z₂).2]
-  obtain ⟨h₀, h₁⟩ := hTT' z₁ z₂ hz
-  have hL : ∀ τ, ⇑(AffineMap.lineMap T₀ T₁ τ z₁) =ᵐ[volume.restrict (H : Set E)]
-      ⇑(AffineMap.lineMap T₀' T₁' τ z₂) := fun τ => by
-    filter_upwards [coeFn_lineMap_apply T₀ T₁ τ z₁, coeFn_lineMap_apply T₀' T₁' τ z₂, h₀, h₁]
-      with x a b c d
-    rw [a, b, c, d]
-  filter_upwards [Lp.coeFn_add (AffineMap.lineMap T₀ T₁ s v)
-      (AffineMap.lineMap T₀ T₁ t z₁ - AffineMap.lineMap T₀ T₁ s z₁),
-    Lp.coeFn_sub (AffineMap.lineMap T₀ T₁ t z₁) (AffineMap.lineMap T₀ T₁ s z₁),
-    Lp.coeFn_add (AffineMap.lineMap T₀' T₁' s w)
-      (AffineMap.lineMap T₀' T₁' t z₂ - AffineMap.lineMap T₀' T₁' s z₂),
-    Lp.coeFn_sub (AffineMap.lineMap T₀' T₁' t z₂) (AffineMap.lineMap T₀' T₁' s z₂), h, hL t,
-    hL s] with x a b c d e f g
-  rw [a, Pi.add_apply, b, Pi.sub_apply, c, Pi.add_apply, d, Pi.sub_apply, e, f, g]
-
-/-- **Agreement along the segment.** Let `T₀, T₁` and `T₀', T₁'` be operators from `W^{2,p}(H)` and
-`W^{2,r}(H)` to `Lᵖ(H)` and `L^r(H)`, with `T₁ - T₀` bounded by `K`, agreeing on functions with
-equal values. Suppose that every point of the two segments is bounded below by `C⁻¹` on the
-functions with zero boundary values, that `T₀` and `T₀'` map these onto `Lᵖ(H)` and `L^r(H)`, and
-that solutions of `T₀ v = T₀' w` with zero boundary values agree. Then solutions of `T₁ v = T₁' w`
-with zero boundary values agree. -/
-private theorem value_ae_eq_of_lineMap_one_ae_eq {K C : ℝ} (hK : 0 ≤ K) (hC : 0 ≤ C)
-    (hTT' : ∀ (z₁ : Wkp (volume : Measure E) H p 2) (z₂ : Wkp (volume : Measure E) H r 2),
-      (value 2 z₁ : E → ℝ) =ᵐ[volume.restrict (H : Set E)] value 2 z₂ →
-        (⇑(T₀ z₁) =ᵐ[volume.restrict (H : Set E)] ⇑(T₀' z₂)) ∧
-          (⇑(T₁ z₁) =ᵐ[volume.restrict (H : Set E)] ⇑(T₁' z₂)))
-    (hTK : ∀ z, ‖T₁ z - T₀ z‖ ≤ K * ‖z‖) (hT'K : ∀ z, ‖T₁' z - T₀' z‖ ≤ K * ‖z‖)
-    (hnorm : ∀ t ∈ Icc (0 : ℝ) 1, ∀ u : Wkp (volume : Measure E) H p 2,
-      firstOrder 1 u ∈ w1p0Submodule volume H p → ‖u‖ ≤ C * ‖AffineMap.lineMap T₀ T₁ t u‖)
-    (hnorm' : ∀ t ∈ Icc (0 : ℝ) 1, ∀ u : Wkp (volume : Measure E) H r 2,
-      firstOrder 1 u ∈ w1p0Submodule volume H r → ‖u‖ ≤ C * ‖AffineMap.lineMap T₀' T₁' t u‖)
-    (hsurj : ∀ g, ∃ u, firstOrder 1 u ∈ w1p0Submodule volume H p ∧ T₀ u = g)
-    (hsurj' : ∀ g, ∃ u, firstOrder 1 u ∈ w1p0Submodule volume H r ∧ T₀' u = g)
-    (hU₀ : ∀ (v : Wkp (volume : Measure E) H p 2) (w : Wkp (volume : Measure E) H r 2),
-      firstOrder 1 v ∈ w1p0Submodule volume H p → firstOrder 1 w ∈ w1p0Submodule volume H r →
-      ⇑(T₀ v) =ᵐ[volume.restrict (H : Set E)] ⇑(T₀' w) →
-        (value 2 v : E → ℝ) =ᵐ[volume.restrict (H : Set E)] value 2 w)
-    {v : Wkp (volume : Measure E) H p 2} {w : Wkp (volume : Measure E) H r 2}
-    (hv : firstOrder 1 v ∈ w1p0Submodule volume H p)
-    (hw : firstOrder 1 w ∈ w1p0Submodule volume H r)
-    (h : ⇑(T₁ v) =ᵐ[volume.restrict (H : Set E)] ⇑(T₁' w)) :
-    (value 2 v : E → ℝ) =ᵐ[volume.restrict (H : Set E)] value 2 w := by
-  -- Solutions agree at `t = 0`, and then along the segment in steps of length `ε`.
-  set ε : ℝ := (2 * (C * K + 1))⁻¹ with hε
-  have hε0 : 0 < ε := by positivity
-  have hCKε : C * (K * ε) ≤ 1 / 2 := by
-    rw [← mul_assoc, hε, ← div_eq_mul_inv, div_le_iff₀ (by positivity)]
-    nlinarith [mul_nonneg hC hK]
-  have hU : ∀ N : ℕ, ∀ t ∈ Icc (0 : ℝ) 1, t ≤ N * ε →
-      ∀ (v : Wkp (volume : Measure E) H p 2) (w : Wkp (volume : Measure E) H r 2),
-      firstOrder 1 v ∈ w1p0Submodule volume H p → firstOrder 1 w ∈ w1p0Submodule volume H r →
-      ⇑(AffineMap.lineMap T₀ T₁ t v) =ᵐ[volume.restrict (H : Set E)]
-        ⇑(AffineMap.lineMap T₀' T₁' t w) →
-        (value 2 v : E → ℝ) =ᵐ[volume.restrict (H : Set E)] value 2 w := by
-    intro N
-    induction N with
-    | zero =>
-      intro t ht htN
-      obtain rfl : t = 0 := le_antisymm (by simpa using htN) ht.1
-      simpa only [AffineMap.lineMap_apply_zero] using hU₀
-    | succ N ih =>
-      intro t ht htN
-      have hs : max (t - ε) 0 ∈ Icc (0 : ℝ) 1 :=
-        ⟨le_max_right _ _, max_le (by linarith [ht.2]) zero_le_one⟩
-      have hsN : max (t - ε) 0 ≤ N * ε := by
-        push_cast at htN
-        exact max_le (by linarith) (by positivity)
-      have hts : |max (t - ε) 0 - t| ≤ ε := by
-        rw [abs_le]
-        exact ⟨by linarith [le_max_left (t - ε) 0],
-          by linarith [max_le (by linarith : t - ε ≤ t) ht.1]⟩
-      exact fun v w hv hw h => value_ae_eq_of_lineMap_ae_eq_of_le hC hTT' hTK hT'K
-        (hnorm _ hs) (hnorm' _ hs)
-        (exists_firstOrder_mem_w1p0Submodule_and_lineMap_eq hnorm hsurj hs)
-        (exists_firstOrder_mem_w1p0Submodule_and_lineMap_eq hnorm' hsurj' hs)
-        (hCKε.trans' (by gcongr)) (ih _ hs hsN) hv hw h
-  obtain ⟨N, hN⟩ := exists_nat_ge ε⁻¹
-  exact hU N 1 (right_mem_Icc.2 zero_le_one)
-    (by rw [← div_le_iff₀ hε0, one_div]; exact hN) v w hv hw
-    (by simpa only [AffineMap.lineMap_apply_one] using h)
-
-end Agreement
-
 /-- **Solutions of the shifted equation on a half-space agree across exponents.** Let
 `2 < p, r < ∞`, and let `a` be a coefficient matrix on `ℝ^{n+1}`, uniformly elliptic with constants
 `λ, Λ`, whose operators `a(x)` have vanishing mean oscillation. Then there is `λ₀ > 0` such that
@@ -585,23 +368,27 @@ theorem exists_forall_value_ae_eq_of_sum_mul_inner_sub_mul_ae_eq_of_memVMO_of_in
         ∀ z, ‖S₁ z - S₀ z‖ ≤ (K₁ + K₂) * ‖z‖ := fun hS hKle z =>
     (hS z).trans (mul_le_mul hKle (norm_iteratedGradient_le 1 z) (norm_nonneg _)
       (by linarith))
-  refine value_ae_eq_of_lineMap_one_ae_eq (add_nonneg hK₁ hK₂) (add_nonneg hC₁ hC₂)
-    (fun z₁ z₂ hz => contraction_sub_ae_eq_of_value_ae_eq (hT₀ μ H) (hT₁ μ H) (hT₀' μ H)
-      (hT₁' μ H) hz)
+  refine value_ae_eq_of_lineMap_ae_eq (M := firstOrderW1p0Submodule volume H p 1)
+    (M' := firstOrderW1p0Submodule volume H r 1) (add_nonneg hC₁ hC₂)
+    (fun τ z₁ z₂ hz => lineMap_ae_eq_of_value_ae_eq (hT₀ μ H) (hT₁ μ H) (hT₀' μ H) (hT₁' μ H) τ hz)
     (hK (hTK₁ μ H) (by linarith)) (hK (hTK₂ μ H) (by linarith))
-    (fun t ht v hv => (hnorm₁ μ ((le_max_left _ _).trans hμ) t ht hν hH v hv).trans
-      (by gcongr; linarith))
-    (fun t ht v hv => (hnorm₂ μ ((le_max_right _ _).trans hμ) t ht hν hH v hv).trans
-      (by gcongr; linarith))
-    (exists_firstOrder_mem_w1p0Submodule_and_eq_of_contraction_one
-      (ENNReal.one_lt_two.trans hp) hp_top hν hH hμ0 (hT₀ μ H))
-    (exists_firstOrder_mem_w1p0Submodule_and_eq_of_contraction_one
-      (ENNReal.one_lt_two.trans hr) hr_top hν hH hμ0 (hT₀' μ H))
-    (fun v w hv hw h₀ => value_ae_eq_of_smul_value_sub_trace_ae_eq_of_inner_lt hp_top hr_top hν hH
-      hμ0 hv hw (by
+    (fun t ht v hv => (hnorm₁ μ ((le_max_left _ _).trans hμ) t ht hν hH v
+      (mem_firstOrderW1p0Submodule.1 hv)).trans (by gcongr; linarith))
+    (fun t ht v hv => (hnorm₂ μ ((le_max_right _ _).trans hμ) t ht hν hH v
+      (mem_firstOrderW1p0Submodule.1 hv)).trans (by gcongr; linarith))
+    (fun g => by
+      obtain ⟨v, hv, hvg⟩ := exists_firstOrder_mem_w1p0Submodule_and_eq_of_contraction_one
+        (ENNReal.one_lt_two.trans hp) hp_top hν hH hμ0 (hT₀ μ H) g
+      exact ⟨v, mem_firstOrderW1p0Submodule.2 hv, hvg⟩)
+    (fun g => by
+      obtain ⟨v, hv, hvg⟩ := exists_firstOrder_mem_w1p0Submodule_and_eq_of_contraction_one
+        (ENNReal.one_lt_two.trans hr) hr_top hν hH hμ0 (hT₀' μ H) g
+      exact ⟨v, mem_firstOrderW1p0Submodule.2 hv, hvg⟩)
+    (fun v hv w hw h₀ => value_ae_eq_of_smul_value_sub_trace_ae_eq_of_inner_lt hp_top hr_top hν hH
+      hμ0 (mem_firstOrderW1p0Submodule.1 hv) (mem_firstOrderW1p0Submodule.1 hw) (by
         filter_upwards [h₀, hT₀ μ H v, hT₀' μ H w] with x a b c
         rw [b, c, contraction_one, traceCLM_apply, traceCLM_apply] at a
-        linarith)) hu hw ?_
+        linarith)) (mem_firstOrderW1p0Submodule.2 hu) (mem_firstOrderW1p0Submodule.2 hw) ?_
   filter_upwards [h, hT₁ μ H u, hT₁' μ H w] with x a b c
   rw [b, c, contraction_apply, contraction_apply]
   exact a

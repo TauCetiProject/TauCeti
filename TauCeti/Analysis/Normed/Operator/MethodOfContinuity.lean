@@ -47,6 +47,8 @@ solvability at the end point.
 * `ContinuousLinearMap.existsUnique_mem_apply_eq_of_forall_norm_le_lineMap`: its form on a complete
   subspace, with estimates depending on `t`: if `L₀` maps the subspace onto `F`, then `L₁` maps it
   bijectively onto `F`.
+* `ContinuousLinearMap.lineMap_apply_sub_lineMap_apply`: two points of the segment differ by a
+  multiple of `L₁ - L₀`.
 * `TauCeti.exists_forall_mem_Icc_le_two_mul_of_forall_mem_Icc`: estimates with a zero-order shift
   `μ`, valid along `[0, 1]` above thresholds depending on the parameter, hold above one threshold
   for the whole segment.
@@ -186,6 +188,14 @@ theorem existsUnique_mem_apply_eq_of_forall_norm_le_lineMap [NormedSpace ℝ F]
   simp only [T, AffineMap.lineMap_apply_one, comp_apply, Submodule.subtypeL_apply, map_sub, hyf,
     hx, sub_self, norm_zero, mul_zero] at h
   exact sub_eq_zero.1 (Subtype.ext_iff.1 (norm_le_zero_iff.1 h))
+
+/-- Two points of the segment `t ↦ (1 - t) L₀ + t L₁` of operators differ by a multiple of
+`L₁ - L₀`: `L t x - L s x = (t - s) • (L₁ x - L₀ x)`. -/
+theorem lineMap_apply_sub_lineMap_apply {X Y : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+    [NormedAddCommGroup Y] [NormedSpace ℝ Y] (L₀ L₁ : X →L[ℝ] Y) (t s : ℝ) (x : X) :
+    AffineMap.lineMap L₀ L₁ t x - AffineMap.lineMap L₀ L₁ s x = (t - s) • (L₁ x - L₀ x) := by
+  simp only [AffineMap.lineMap_apply_module, add_apply, smul_apply]
+  module
 
 end ContinuousLinearMap
 
