@@ -48,9 +48,8 @@ inner product and assumes continuity in the operator norm; the bridge
 The addition theorem is the expansion `HilbertBasis.hasSum_inner_mul_inner_apply` of
 `⟪e_m, U(g) U(h) e_n⟫` in the coordinates of `U(h) e_n`; its absolute convergence is automatic,
 since a summable family in the finite-dimensional space `𝕜` is absolutely summable. Unitarity is
-tested on the basis vectors (`ContRepresentation.isUnitary_iff_inner_map_map_hilbertBasis`), since
-two continuous linear functionals that agree on a Hilbert basis are equal
-(`HilbertBasis.ext_continuousLinearMap`).
+tested on the basis vectors (`ContRepresentation.isUnitary_iff_inner_map_map_hilbertBasis`) using
+the general continuous-linear-map criterion `HilbertBasis.inner_map_map_iff`.
 
 The definition and the first results follow the prior formalization lean-SFVK of B. J. Braams
 (<https://github.com/bjbraams/lean-SFVK>, Apache-2.0), file
@@ -118,26 +117,26 @@ theorem matrixElement_trivial [DecidableEq ι] (e : HilbertBasis ι 𝕜 H) (m n
   simpa only [matrixElement_def, trivial_apply] using
     orthonormal_iff_ite.mp e.orthonormal m n
 
-/-- **Addition theorem.** `D_{mn}(gh) = Σₖ D_{mk}(g) D_{kn}(h)`. -/
-theorem hasSum_matrixElement_mul (U : ContRepresentation 𝕜 G H)
-    (e : HilbertBasis ι 𝕜 H) (m n : ι) (g h : G) :
-    HasSum (fun k => U.matrixElement e m k g * U.matrixElement e k n h)
-      (U.matrixElement e m n (g * h)) := by
-  simpa only [matrixElement_def, map_mul, mul_apply_eq_comp, Function.comp_apply,
-    mul_comm (⟪e m, _⟫_𝕜)] using e.hasSum_inner_mul_inner_apply (U g) (e m) (U h (e n))
-
-/-- The series of the addition theorem converges absolutely. -/
-theorem summable_norm_matrixElement_mul (U : ContRepresentation 𝕜 G H)
-    (e : HilbertBasis ι 𝕜 H) (m n : ι) (g h : G) :
-    Summable (fun k => ‖U.matrixElement e m k g * U.matrixElement e k n h‖) :=
-  (U.hasSum_matrixElement_mul e m n g h).summable.norm
-
 /-- The matrix of `U g` acts on coordinates: `⟪e j, U g v⟫ = Σₖ D_{jk}(g) ⟪e k, v⟫`. -/
 theorem hasSum_matrixElement_mul_inner (U : ContRepresentation 𝕜 G H)
     (e : HilbertBasis ι 𝕜 H) (j : ι) (g : G) (v : H) :
     HasSum (fun k => U.matrixElement e j k g * ⟪e k, v⟫_𝕜) ⟪e j, U g v⟫_𝕜 := by
   simpa only [matrixElement_def, mul_comm (⟪e j, _⟫_𝕜)] using
     e.hasSum_inner_mul_inner_apply (U g) (e j) v
+
+/-- **Addition theorem.** `D_{mn}(gh) = Σₖ D_{mk}(g) D_{kn}(h)`. -/
+theorem hasSum_matrixElement_mul (U : ContRepresentation 𝕜 G H)
+    (e : HilbertBasis ι 𝕜 H) (m n : ι) (g h : G) :
+    HasSum (fun k => U.matrixElement e m k g * U.matrixElement e k n h)
+      (U.matrixElement e m n (g * h)) := by
+  simpa only [matrixElement_def, map_mul, mul_apply_eq_comp, Function.comp_apply] using
+    U.hasSum_matrixElement_mul_inner e m g (U h (e n))
+
+/-- The series of the addition theorem converges absolutely. -/
+theorem summable_norm_matrixElement_mul (U : ContRepresentation 𝕜 G H)
+    (e : HilbertBasis ι 𝕜 H) (m n : ι) (g h : G) :
+    Summable (fun k => ‖U.matrixElement e m k g * U.matrixElement e k n h‖) :=
+  (U.hasSum_matrixElement_mul e m n g h).summable.norm
 
 /-- **Change of basis.** For a second Hilbert basis `e'` with `c_{jm} = ⟪e j, e' m⟫`, the matrix
 elements in `e'` are the iterated sums `D'_{m'm}(g) = Σⱼ conj c_{jm'} (Σₖ D_{jk}(g) c_{km})`;
@@ -155,19 +154,9 @@ Hilbert basis. -/
 theorem isUnitary_iff_inner_map_map_hilbertBasis (U : ContRepresentation 𝕜 G H)
     (e : HilbertBasis ι 𝕜 H) :
     U.IsUnitary ↔ ∀ g m n, ⟪U g (e m), U g (e n)⟫_𝕜 = ⟪e m, e n⟫_𝕜 := by
-  refine ⟨fun hU g m n => hU.inner_map_map g _ _, fun h => (isUnitary_iff_norm_map U).2 fun g =>
-    (LinearMap.norm_map_iff_inner_map_map (U g)).2 ?_⟩
-  -- First the inner products with a basis vector in the first slot, then all of them.
-  have h₁ (m : ι) (w : H) : ⟪U g (e m), U g w⟫_𝕜 = ⟪e m, w⟫_𝕜 := by
-    have := e.ext_continuousLinearMap (A := (innerSL 𝕜 (U g (e m))).comp (U g))
-      (B := innerSL 𝕜 (e m)) fun n => by simpa using h g m n
-    simpa using DFunLike.congr_fun this w
-  intro v w
-  have := e.ext_continuousLinearMap (A := (innerSL 𝕜 (U g v)).comp (U g))
-    (B := innerSL 𝕜 v) fun m => by
-      simp only [ContinuousLinearMap.comp_apply, innerSL_apply_apply]
-      rw [← inner_conj_symm, h₁, inner_conj_symm]
-  simpa using DFunLike.congr_fun this w
+  rw [isUnitary_iff_norm_map]
+  exact forall_congr' fun g =>
+    (LinearMap.norm_map_iff_inner_map_map (U g)).trans (e.inner_map_map_iff (U g))
 
 /-- **Unitarity relations.** A representation is unitary exactly when the columns of its matrices
 in a Hilbert basis are orthonormal: `Σₖ conj D_{km}(g) D_{kn}(g) = δ_{mn}` for all `g`, `m`,
