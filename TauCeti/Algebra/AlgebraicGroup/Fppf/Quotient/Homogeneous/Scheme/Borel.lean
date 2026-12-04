@@ -12,11 +12,12 @@ import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.Overgroup
 /-!
 # Equivariant morphisms between quotients by overgroups of a Borel subgroup
 
-Let `G = Spec H` be an affine group of finite type over an algebraically closed field `k`, and
-let `B` be a Borel subgroup of `G` which is its own normalizer on rational points: a rational
-point `g` with `g B g⁻¹ = B` lies in `B(k)`. Let `P` and `Q` be closed subgroups containing `B`,
-and let `X` and `Y` be schemes representing the homogeneous quotients `G/P` and `G/Q`, with
-actions of `G` making the projections from `G` equivariant.
+Let `G` be a finite-type commutative Hopf algebra over an algebraically closed field `k`, with
+affine group `Spec G`, also written `G` below. Let `B` be a Borel subgroup of `G` which is its
+own normalizer on rational points: a rational point `g` with `g B g⁻¹ = B` lies in `B(k)`. Let
+`P` and `Q` be closed subgroups containing `B`, and let `X` and `Y` be schemes representing the
+homogeneous quotients `G/P` and `G/Q`, with actions of `G` making the projections from `G`
+equivariant.
 
 In the statements, `B`, `P` and `Q` are given by their defining Hopf ideals `B`, `I` and `J`.
 The Hopf-ideal order is reversed: `I ≤ B` means `B ⊆ P`, and `J ≤ I` means `P ⊆ Q`.
