@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Operator.Banach
-public import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalRegularity.BundleMap
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalSobolev.BundleMap
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Lp
 
 /-!
@@ -31,7 +31,8 @@ sections is the transpose of precomposition `τ ↦ τ ∘ Φ` of dual density t
 (`TauCeti.BundleDistribution.mapCLM_eq_localOperatorDualCLM`).
 
 The argument is local. The transpose `T ∘ ϕ` is `H^{s,p}` near every point where `T` is
-(`TauCeti.BundleTest.IsLocallyMemSobolevAt.localOperatorDualCLM_mapLinearMap`): in a chart and two
+(`TauCeti.BundleTest.IsLocallyMemSobolevAt.localOperatorDualCLM_mapLinearMap`, in
+`TauCeti.Geometry.Manifold.VectorBundle.Section.LocalSobolev.BundleMap`): in a chart and two
 frames its components are finite sums of smooth multiples of the components of `T`
 (`TauCeti.BundleTest.IsLocallyAt.localOperatorDualCLM_mapLinearMap`). Being `H^{s,p}` with
 respect to a square chart partition is being `H^{s,p}` near every point
@@ -56,13 +57,10 @@ density duality `H^{-s,q}(V* ⊗ |Λ|) ≃ (H^{s,p}(V))*`
 
 ## Main declarations
 
-* `TauCeti.BundleTest.IsLocallyMemSobolevAt.localOperatorDualCLM_mapLinearMap` and
-  `TauCeti.BundleTest.isLocallyMemSobolevAt_localOperatorDualCLM_mapLinearMap_iff`: transposes by
-  smooth bundle maps preserve local `H^{s,p}` regularity, and do not change it for bundle maps
-  with a smooth right inverse.
 * `TauCeti.SquareChartPartition.MemBesselPotential.localOperatorDualCLM_mapLinearMap` and
-  `TauCeti.SquareChartPartition.memBesselPotential_localOperatorDualCLM_mapLinearMap_iff`: the
-  same for `H^{s,p}` with respect to square chart partitions.
+  `TauCeti.SquareChartPartition.memBesselPotential_localOperatorDualCLM_mapLinearMap_iff`:
+  transposes by smooth bundle maps preserve `H^{s,p}` with respect to square chart partitions, and
+  do not change it for bundle maps with a smooth right inverse.
 * `TauCeti.SquareChartPartition.besselPotentialMapDual`: the transpose of a smooth bundle map as a
   continuous linear map between Bessel-potential spaces, and
   `TauCeti.SquareChartPartition.besselPotentialMapDualEquiv`, the isomorphism induced by a smooth
@@ -119,34 +117,6 @@ variable {F₁ : Type*} [NormedAddCommGroup F₁] [NormedSpace ℝ F₁] [Finite
     (fun p : TotalSpace F₂ V₂ ↦ (⟨p.proj, ψ p.proj p.snd⟩ : TotalSpace F₁ V₁)))
   (hϕψ : ∀ x v, ϕ x (ψ x v) = v)
   {T : BundleTest I F₂ V₂ →L_c[ℝ] ℝ}
-
-namespace BundleTest
-
-include hϕ in
-/-- Let `1 < p < ∞`. If a functional `T` on the bundle tests of `V₂` is `H^{s,p}` near `x`, so is
-its transpose `T ∘ ϕ` by a smooth bundle map `ϕ`. -/
-theorem IsLocallyMemSobolevAt.localOperatorDualCLM_mapLinearMap (hp : 1 < p)
-    (hp_top : p ≠ (∞ : ℝ≥0∞)) {x : M} (h : IsLocallyMemSobolevAt s p T x) :
-    IsLocallyMemSobolevAt s p (localOperatorDualCLM (ContMDiffSection.mapLinearMap ϕ hϕ)
-      (fun _ _ ↦ ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq ϕ hϕ) T) x :=
-  isLocallyMemSobolevAt_def.2 <| IsLocallyAt.localOperatorDualCLM_mapLinearMap hϕ
-    (Distribution.isInvariantLocalRegularity_isLocallyMemSobolevAt s hp hp_top)
-    (isLocallyMemSobolevAt_def.1 h)
-
-include hψ hϕψ in
-/-- Let `1 < p < ∞`. If the smooth bundle map `ϕ` has a smooth fibrewise right inverse, for
-instance if `ϕ` is a smooth bundle isomorphism, the transpose `T ∘ ϕ` is `H^{s,p}` near `x` exactly
-when `T` is. -/
-theorem isLocallyMemSobolevAt_localOperatorDualCLM_mapLinearMap_iff (hp : 1 < p)
-    (hp_top : p ≠ (∞ : ℝ≥0∞)) {x : M} :
-    IsLocallyMemSobolevAt s p (localOperatorDualCLM (ContMDiffSection.mapLinearMap ϕ hϕ)
-      (fun _ _ ↦ ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq ϕ hϕ) T) x ↔
-      IsLocallyMemSobolevAt s p T x := by
-  simp only [isLocallyMemSobolevAt_def]
-  exact isLocallyAt_localOperatorDualCLM_mapLinearMap_iff hϕ hψ hϕψ
-    (Distribution.isInvariantLocalRegularity_isLocallyMemSobolevAt s hp hp_top)
-
-end BundleTest
 
 namespace SquareChartPartition
 
