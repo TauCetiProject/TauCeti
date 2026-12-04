@@ -10,12 +10,14 @@ public import TauCeti.GroupTheory.BranchTuple.Basic
 public import Mathlib.GroupTheory.Commutator.Basic
 public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.GroupTheory.GroupAction.Quotient
+import TauCeti.Data.ZMod.Two
 
 /-!
 # Generating vectors of a finite group action on a surface
 
-A finite group `G` acts on a compact Riemann surface of genus `g ≥ 2` with signature
-`σ = (h; m₁, …, m_r)` exactly when `G` has a *generating vector* of signature `σ`: elements
+For a hyperbolic signature `σ = (h; m₁, …, m_r)`, a finite group `G` acts on a compact Riemann
+surface with signature `σ`, of genus `g ≥ 2` fixed by the Riemann–Hurwitz formula, exactly when
+`G` has a *generating vector* of signature `σ`: elements
 `a₁, b₁, …, a_h, b_h, c₁, …, c_r` of `G` that generate `G`, such that `c_j` has order exactly
 `m_j`, and
 
@@ -50,7 +52,7 @@ The products, the commutator `⁅a, b⁆ = a * b * a⁻¹ * b⁻¹` and the orde
   `(0; ∅)` exactly when it is trivial.
 * `TauCeti.GenVector.m_dvd_natCard`, `TauCeti.GenVector.isEmpty_of_not_dvd`: every period
   divides the order of the group.
-* `TauCeti.GenVector.isEmpty_of_periods_eq_singleton`,
+* `TauCeti.GenVector.isEmpty_of_r_eq_one`,
   `TauCeti.GenVector.isEmpty_of_periods_eq_pair`: for quotient genus `0` there is no generating
   vector with one branch point, nor with two branch points of different periods.
 * `TauCeti.GenVector.conjClassesMk_smul_c`: simultaneous conjugation preserves the conjugacy
@@ -144,17 +146,16 @@ theorem isEmpty_of_not_dvd (j : Fin σ.r) (hj : ¬σ.m j ∣ Nat.card G) : IsEmp
 
 /-- For quotient genus `0` there is no generating vector with a single branch point: its branch
 entry would be `1`, of order `1`. -/
-theorem isEmpty_of_periods_eq_singleton {p : ℕ} (hh : σ.h = 0) (hp : σ.periods = [p]) :
-    IsEmpty (GenVector G σ) := by
+theorem isEmpty_of_r_eq_one (hh : σ.h = 0) (hr : σ.r = 1) : IsEmpty (GenVector G σ) := by
   refine ⟨fun v => ?_⟩
-  have hord := v.map_orderOf_ofFn_c
   have hprod := v.product_c_eq_one hh
   rw [BranchTuple.product_def] at hprod
   obtain ⟨x, hx⟩ : ∃ x, List.ofFn v.c = [x] :=
-    List.length_eq_one_iff.1 (by rw [List.length_ofFn, ← σ.length_periods, hp]; rfl)
+    List.length_eq_one_iff.1 (by rw [List.length_ofFn, hr])
   rw [hx, List.prod_singleton] at hprod
-  rw [hx, hp, hprod, List.map_singleton, orderOf_one, List.singleton_inj] at hord
-  have := σ.two_le_of_mem_periods (hp ▸ List.mem_singleton_self p)
+  have hord := v.map_orderOf_ofFn_c
+  rw [hx, hprod, List.map_singleton, orderOf_one] at hord
+  have := σ.two_le_of_mem_periods (by rw [← hord]; exact List.mem_singleton_self 1)
   omega
 
 /-- For quotient genus `0` there is no generating vector with two branch points of different
@@ -196,8 +197,7 @@ theorem nonempty_iff_subsingleton (hh : σ.h = 0) (hr : σ.r = 0) :
     Nonempty (GenVector G σ) ↔ Subsingleton G := by
   refine ⟨fun ⟨v⟩ => ?_, fun _ => nonempty_iff_r_eq_zero.2 hr⟩
   have hempty : Set.range v.a ∪ Set.range v.b ∪ Set.range v.c = ∅ := by
-    simp only [Set.union_empty_iff, Set.range_eq_empty_iff]
-    exact ⟨⟨hh ▸ inferInstance, hh ▸ inferInstance⟩, hr ▸ inferInstance⟩
+    simp [Set.range_eq_empty_iff, hh, hr]
   have htop := v.closure_eq_top
   rw [hempty, Subgroup.closure_empty] at htop
   exact Subgroup.subsingleton_iff.1 (subsingleton_iff_bot_eq_top.1 htop)
@@ -214,11 +214,9 @@ def map (e : G ≃* H) (v : GenVector G σ) : GenVector H σ where
       congrArg e v.rel
   orderOf_c j := by rw [Function.comp_apply, MulEquiv.orderOf_eq, v.orderOf_c]
   closure_eq_top := by
-    rw [Set.range_comp, Set.range_comp, Set.range_comp, ← Set.image_union, ← Set.image_union]
-    have := MonoidHom.map_closure (e : G →* H) (Set.range v.a ∪ Set.range v.b ∪ Set.range v.c)
-    rw [MonoidHom.coe_ofClass] at this
-    rw [← this, v.closure_eq_top]
-    exact Subgroup.map_top_of_surjective _ e.surjective
+    have := Subgroup.map_top_of_surjective (e : G →* H) e.surjective
+    rw [← v.closure_eq_top, MonoidHom.map_closure] at this
+    simpa [Set.range_comp, Set.image_union] using this
 
 @[simp]
 theorem map_a (e : G ≃* H) (v : GenVector G σ) (i : Fin σ.h) : (v.map e).a i = e (v.a i) := (rfl)
@@ -319,6 +317,10 @@ of `G`. As `GenVector G σ` is finite for finite `G`, so is the type of these cl
 def innClass (v : GenVector G σ) : MulAction.orbitRel.Quotient G (GenVector G σ) :=
   Quotient.mk _ v
 
+/-- The class of `v` is its image in Mathlib's orbit quotient, so the
+`MulAction.orbitRel.Quotient` API applies to it. -/
+theorem innClass_def (v : GenVector G σ) : v.innClass = Quotient.mk _ v := (rfl)
+
 /-- Two generating vectors have the same class exactly when they are simultaneously conjugate. -/
 theorem innClass_eq_innClass_iff {v w : GenVector G σ} :
     v.innClass = w.innClass ↔ ∃ g : G, g • v = w := by
@@ -363,12 +365,9 @@ private theorem c_eq_ofAdd_one (v : GenVector (Multiplicative (ZMod 2)) σ) (j :
     v.c j = .ofAdd 1 := by
   have h := v.orderOf_c j
   have := σ.two_le j
-  obtain ⟨x, hx⟩ := Multiplicative.ofAdd.surjective (v.c j)
-  rw [← hx] at h ⊢
-  obtain rfl | rfl : x = 0 ∨ x = 1 := (by decide : ∀ y : ZMod 2, y = 0 ∨ y = 1) x
-  · rw [ofAdd_zero, orderOf_one] at h
-    omega
-  · rfl
+  refine (Multiplicative.eq_one_or_eq_ofAdd_one (v.c j)).resolve_left fun h1 => ?_
+  rw [h1, orderOf_one] at h
+  omega
 
 /-- The group of order `2` has exactly one generating vector of signature `(0; 2, 2, 2, 2, 2, 2)`,
 sending every branch point to the involution. -/
@@ -396,8 +395,7 @@ example : Nat.card (GenVector (Multiplicative (ZMod 2))
       closure_eq_top := by
         rw [eq_top_iff]
         rintro x -
-        obtain ⟨y, rfl⟩ := Multiplicative.ofAdd.surjective x
-        obtain rfl | rfl : y = 0 ∨ y = 1 := (by decide : ∀ y : ZMod 2, y = 0 ∨ y = 1) y
+        obtain rfl | rfl := Multiplicative.eq_one_or_eq_ofAdd_one x
         · exact Subgroup.one_mem _
         · exact Subgroup.subset_closure (Or.inr ⟨⟨0, by simp [σ]⟩, rfl⟩) }
 
