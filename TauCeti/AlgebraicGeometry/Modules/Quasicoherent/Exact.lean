@@ -20,7 +20,8 @@ an affine open (`AlgebraicGeometry.Scheme.Modules.Hom.app_surjective_of_epi_of_i
 applied to the map from `M₁` onto that kernel, this gives exactness in the middle. In particular
 sections over an affine open take short exact sequences of module sheaves with quasicoherent end
 terms to short exact sequences of modules
-(`AlgebraicGeometry.Scheme.Modules.shortExact_map_sectionsFunctor`).
+(`AlgebraicGeometry.Scheme.Modules.shortExact_map_sectionsFunctor`), which split when the
+quotient has projective sections (`AlgebraicGeometry.Scheme.Modules.nonempty_sectionsEquivProd`).
 
 This turns resolutions of quasicoherent sheaves into resolutions of their modules of sections over
 affine opens, as used for pseudo-coherent sheaves.
@@ -84,5 +85,18 @@ theorem shortExact_map_sectionsFunctor {S : ShortComplex X.Modules} (hS : S.Shor
       mono_f := inferInstanceAs (Mono ((sectionsFunctor U).map S.f))
       epi_g := (ModuleCat.epi_iff_surjective _).2
         (Hom.app_surjective_of_epi_of_isAffineOpen S.g U hU) }
+
+/-- Over an affine open, the sections of an extension of quasicoherent sheaves whose quotient has
+projective sections split: `Γ(M₂, U) ≅ Γ(M₁, U) × Γ(M₃, U)`. -/
+lemma nonempty_sectionsEquivProd {S : ShortComplex X.Modules} (hS : S.ShortExact)
+    [S.X₁.IsQuasicoherent] [S.X₃.IsQuasicoherent] {U : X.Opens}
+    (hU : IsAffineOpen U) [Module.Projective Γ(X, U) Γ(S.X₃, U)] :
+    Nonempty (Γ(S.X₂, U) ≃ₗ[Γ(X, U)] Γ(S.X₁, U) × Γ(S.X₃, U)) := by
+  have hs := shortExact_map_sectionsFunctor hS hU
+  obtain ⟨l, hl⟩ := Module.projective_lifting_property
+    ((sectionsFunctor U).map S.g).hom
+    (LinearMap.id : Γ(S.X₃, U) →ₗ[Γ(X, U)] Γ(S.X₃, U)) hs.moduleCat_surjective_g
+  exact ⟨((ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1 hs.exact
+    |>.splitSurjectiveEquiv hs.moduleCat_injective_f ⟨l, hl⟩).val⟩
 
 end AlgebraicGeometry.Scheme.Modules

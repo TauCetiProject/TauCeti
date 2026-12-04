@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Class
 public import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Sections
 public import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.Basic
-import TauCeti.AlgebraicGeometry.Modules.OpensBasis
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.OpensBasis
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Exact
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.WeakSerre
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
@@ -241,13 +241,13 @@ private lemma equivOnFrame_naturality {U V : FrameOpens E G} (j : V.val ⟶ U.va
 
 /-- The comparison morphism, glued from the comparisons on the frame opens. -/
 private def exteriorPowerShortExactHom : D[n,E.obj.obj] ⊗ D[r,G.obj.obj] ⟶ D[n + r,M] :=
-  homOfIsBasis (isBasis_frameOpens E G) (fun U ↦ (equivOnFrame h U).toLinearMap)
+  SheafOfModules.homOfIsBasis (isBasis_frameOpens E G) (fun U ↦ (equivOnFrame h U).toLinearMap)
     (equivOnFrame_naturality h)
 
 private lemma exteriorPowerShortExactHom_app_frame (U : FrameOpens E G)
     (s : Γ(D[n,E.obj.obj] ⊗ D[r,G.obj.obj], U.val)) :
     (exteriorPowerShortExactHom h).app U.val s = equivOnFrame h U s :=
-  homOfIsBasis_app _ _ _ U s
+  SheafOfModules.homOfIsBasis_app _ _ _ U s
 
 /-- **The determinant of an extension.** For a short exact sequence `0 → E → M → G → 0` of
 `𝒪_X`-modules whose end terms are finite locally free of constant ranks `n` and `r`, the
@@ -309,8 +309,9 @@ theorem eq_exteriorPowerShortExactIso_hom (φ : D[n,E.obj.obj] ⊗ D[r,G.obj.obj
         M.exteriorPowerSections U (n + r)
           (ModuleCat.exteriorPower.mk (Fin.append (f.app U ∘ v) z))) :
     φ = (exteriorPowerShortExactIso h).hom := by
-  apply hom_ext_of_isBasis (isBasis_frameOpens E G)
+  apply SheafOfModules.hom_ext_of_isBasis (isBasis_frameOpens E G)
   intro U s
+  change φ.app U.val s = (exteriorPowerShortExactIso h).hom.app U.val s
   obtain ⟨a, v, z, rfl⟩ := exists_smul_tensorWedge h U s
   simp only [Hom.app_smul]
   exact congrArg (a • ·) ((hφ U.val U.property.1 v z).trans
