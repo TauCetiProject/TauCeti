@@ -162,18 +162,13 @@ theorem _root_.Matrix.dynkinType_cases_of_equiv (A : Matrix B B ℤ) {t : Dynkin
       using he i j
   rw [TauCeti.Matrix.mul_apply_mul_apply_eq_of_equiv_fin_two (e.trans f) hmatch hxy]
   simp only [_root_.Matrix.submatrix_apply]
-  have hlabel (i : Fin 2) : HEq (f.symm i) i :=
-    (Fin.heq_ext_iff hrank).mpr (finCongr_symm_apply_coe hrank i)
-  rcases DynkinType.valid_and_rank_eq_two_iff.mp ⟨ht, hrank⟩ with rfl | rfl | rfl
-  · refine Or.inl ⟨rfl, ?_⟩
-    rw [eq_of_heq (hlabel 0), eq_of_heq (hlabel 1), DynkinType.cartanMatrix_A_two_eq]
-    decide
-  · refine Or.inr (Or.inl ⟨rfl, ?_⟩)
-    rw [eq_of_heq (hlabel 0), eq_of_heq (hlabel 1), DynkinType.cartanMatrix_B_two_eq]
-    decide
-  · refine Or.inr (Or.inr ⟨rfl, ?_⟩)
-    rw [eq_of_heq (hlabel 0), eq_of_heq (hlabel 1), DynkinType.cartanMatrix_G2_eq]
-    decide
+  have hlabel (h : (2 : ℕ) = 2) (i : Fin 2) : (finCongr h).symm i = i :=
+    Fin.ext (finCongr_symm_apply_coe h i)
+  rcases DynkinType.valid_and_rank_eq_two_iff.mp ⟨ht, hrank⟩ with rfl | rfl | rfl <;>
+    rw [show f.symm 0 = (0 : Fin 2) from hlabel hrank 0,
+      show f.symm 1 = (1 : Fin 2) from hlabel hrank 1] <;>
+    norm_num [DynkinType.cartanMatrix_A_two_eq, DynkinType.cartanMatrix_B_two_eq,
+      DynkinType.cartanMatrix_G2_eq] <;> decide
 
 end Matrix
 
