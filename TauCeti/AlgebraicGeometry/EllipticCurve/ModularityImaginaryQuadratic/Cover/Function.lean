@@ -45,17 +45,14 @@ private theorem existsUnique_coverFunction (n : ℤ) (R : W.Point) :
       (Place.infinity W).valuation ((f : W.FunctionField) - 1) < 1 := by
   classical
   let place (P : W.Point) := (W.pointEquivDegreeOnePlace P).val
-  have hplace : Function.Injective place :=
-    Subtype.val_injective.comp W.pointEquivDegreeOnePlace.injective
-  have horigin : place 0 = Place.infinity W := W.coe_pointEquivDegreeOnePlace_zero
   refine Divisor.existsUnique_principal_eq_and_valuation_sub_one_lt W.isFunctionField
     (Place.infinity W) Place.degree_infinity ?_ ?_
   · have hdiff (P : W.Point) : (WeilDivisor.pointDifference P (-P)).coeff 0 = 0 := by
       rcases eq_or_ne P 0 with rfl | hP
       · simp [WeilDivisor.pointDifference]
       · simp [WeilDivisor.pointDifference, hP.symm, Ne.symm (neg_ne_zero.mpr hP)]
-    rw [← horigin, WeilDivisor.coeff_eq_apply, WeilDivisor.pushforward_apply,
-      Finsupp.mapDomain_apply_of_injective hplace, ← WeilDivisor.coeff_eq_apply]
+    rw [← W.coe_pointEquivDegreeOnePlace_zero, W.coeff_pushforward_pointEquivDegreeOnePlace,
+      ← Point.zero_def]
     simp only [WeilDivisor.coverDivisor_eq_sub, WeilDivisor.coeff_sub, WeilDivisor.coeff_zsmul,
       hdiff, mul_zero, sub_zero]
   · let d (P Q : W.Point) : (Divisor.degree (k := F) (F := W.FunctionField)).ker :=
@@ -107,11 +104,8 @@ theorem eq_coverFunction_of_principal_eq_of_valuation_sub_one_lt {n : ℤ} {R : 
 theorem ord_coverFunction (n : ℤ) (R P : W.Point) :
     (W.pointEquivDegreeOnePlace P).val.ord (W.coverFunction n R : W.FunctionField) =
       (WeilDivisor.coverDivisor n R (n • R)).coeff P := by
-  have hinj : Function.Injective (fun Q ↦ (W.pointEquivDegreeOnePlace Q).val) :=
-    Subtype.val_injective.comp W.pointEquivDegreeOnePlace.injective
   rw [← Divisor.coeff_principal W.isFunctionField, W.principal_coverFunction,
-    WeilDivisor.coeff_eq_apply, WeilDivisor.pushforward_apply,
-    Finsupp.mapDomain_apply_of_injective hinj, WeilDivisor.coeff_eq_apply]
+    W.coeff_pushforward_pointEquivDegreeOnePlace]
 
 /-- If the marked point `n • R` is distinct from its negative and from both `R` and `-R`, then
 the cover function has a simple zero there. -/

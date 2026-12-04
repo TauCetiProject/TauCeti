@@ -14,11 +14,12 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.GenericPoint
 /-!
 # Negation on the places of a Weierstrass curve
 
-Pullback by negation is an automorphism of the Weierstrass function field. It takes the place of
-a rational point to the place of its negative, so it fixes the place at infinity. This computes
-the divisors and the values at infinity of functions pulled back by negation.
+Pullback by negation is an involutive automorphism of the Weierstrass function field. Its action
+on places takes the place of each rational point to the place of its negative and fixes the place
+at infinity. This action determines how principal divisors supported at rational points transform
+under negation.
 
-The place computation uses the generic-point reduction argument of
+The proof of the action on places adapts
 `WeierstrassCurve.Affine.translation_smul_pointEquivDegreeOnePlace`.
 -/
 
