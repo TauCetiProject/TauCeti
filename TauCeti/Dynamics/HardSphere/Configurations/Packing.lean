@@ -48,7 +48,7 @@ theorem hardCoreSet_eq_empty_of_volume_div_lt {ε : ℝ} (hε : 0 < ε)
     hardCoreSet (X := X) (V := V) ε N = ∅ := by
   refine eq_empty_of_forall_notMem fun Z hZ ↦ ?_
   refine not_pairwise_of_volume_div_lt_card (fun i ↦ (Z i).1) hε hρ (by simpa using hN) ?_
-  simpa [dist_eq_norm] using hZ
+  exact mem_hardCoreSet_iff_norm.1 hZ
 
 /-- **Packing on a lattice torus.** For `0 < ε ≤ 2ρ`, with `ρ` the injectivity radius of the
 lattice `L`, the closed hard-core set `hardCoreSet ε N` of `ℝ^d / L` is empty when
