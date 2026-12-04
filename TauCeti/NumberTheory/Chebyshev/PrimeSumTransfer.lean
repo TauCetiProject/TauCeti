@@ -57,13 +57,9 @@ theorem tendsto_sum_primesLE_div_of_tendsto_sum_Icc_div {f : ℕ → ℂ} {C : �
     rw [hψθ, norm_div, Complex.norm_real, Real.norm_of_nonneg hx.le]
     gcongr
     exact (norm_sum_le _ _).trans (sum_le_sum fun n _ ↦ hf n)
-  have hfilter (N : ℕ) : {n ∈ Icc 1 N | n.Prime} = Nat.primesLE N := by
-    ext n
-    simp only [mem_filter, mem_Icc, Nat.mem_primesLE]
-    exact ⟨fun h ↦ ⟨h.1.2, h.2⟩, fun h ↦ ⟨⟨h.2.one_lt.le, h.1⟩, h.2⟩⟩
   refine (sub_zero A ▸ h.sub hnp).congr fun x ↦ ?_
   rw [← sub_div, ← sum_filter_add_sum_filter_not (Icc 1 ⌊x⌋₊) Nat.Prime, add_sub_cancel_right,
-    hfilter]
+    ← Nat.primesLE_eq_filter_Icc_one]
 
 /-- **Replacing `log p` by `log x`.** If `‖a p‖ ≤ C` at the primes and
 `∑_{p ≤ x} log p · a p = A x + o(x)`, then `∑_{p ≤ x} a p = A x / log x + o(x / log x)`: the

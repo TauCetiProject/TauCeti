@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.SatoTate.WeylCriterion
 import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.GoodPrimes.Counting
 import TauCeti.NumberTheory.EulerProduct.PrimeSum
 import TauCeti.RepresentationTheory.SU2.Completeness
-import TauCeti.RepresentationTheory.SU2.SymmetricPower
 
 /-!
 # The Sato–Tate theorem from the symmetric-power `L`-functions
@@ -101,12 +100,9 @@ private lemma sum_primesLE_sum_symPowerSatake (m x : ℕ) :
     · simp only [symPowerSatake, Set.indicator_of_mem hp]
       exact SU2.sum_exp_mul_exp_neg_eq_chebyshevU m (E.frobeniusAngle p)
     · simp [symPowerSatake, Set.indicator_of_notMem hp]
-  have hsub : E.goodReductionPrimes x ⊆
-      ((Nat.primesLE x).subtype Nat.Prime : Finset Nat.Primes) := fun p hp ↦ by
-    rw [mem_goodReductionPrimes] at hp
-    exact mem_subtype.mpr (Nat.mem_primesLE.mpr ⟨hp.1, p.property⟩)
   rw [Complex.ofReal_sum]
-  refine (sum_subset (f := fun p ↦ ∑ j, E.symPowerSatake m p j) hsub fun p hpQ hp ↦ ?_).symm.trans
+  refine (sum_subset (f := fun p ↦ ∑ j, E.symPowerSatake m p j) (E.goodReductionPrimes_subset x)
+    fun p hpQ hp ↦ ?_).symm.trans
     (sum_congr rfl fun p hp ↦ ?_)
   · rw [hchar, Set.indicator_of_notMem]
     exact fun hgood ↦ hp ((E.mem_goodReductionPrimes).mpr

@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.GoodPrimes
 import Mathlib.Data.Nat.Prime.Infinite
 import TauCeti.AlgebraicGeometry.EllipticCurve.IntegralModel
+import TauCeti.NumberTheory.PrimeCounting
 
 /-!
 # Good reduction at all but finitely many rational primes
@@ -66,16 +67,13 @@ theorem exists_primeCounting_le_card_goodReductionPrimes_add :
     ∃ B : ℕ, ∀ x, Nat.primeCounting x ≤ #(E.goodReductionPrimes x) + B := by
   classical
   refine ⟨#E.finite_not_hasGoodReductionAt.toFinset, fun x ↦ ?_⟩
-  let Q : Finset Nat.Primes := (range (x + 1)).subtype Nat.Prime
+  let Q : Finset Nat.Primes := (Nat.primesLE x).subtype Nat.Prime
   have hbad : Q \ E.goodReductionPrimes x ⊆ E.finite_not_hasGoodReductionAt.toFinset :=
     fun p hp ↦ by
       obtain ⟨hpQ, hpg⟩ := Finset.mem_sdiff.mp hp
-      have hpx : (p : ℕ) ≤ x := Nat.lt_succ_iff.mp (mem_range.mp (mem_subtype.mp hpQ))
       exact (Set.Finite.mem_toFinset _).mpr fun hgood ↦
-        hpg ((E.mem_goodReductionPrimes).mpr ⟨hpx, hgood⟩)
-  calc Nat.primeCounting x = #Q := by
-        rw [← Nat.primesLE_card_eq_primeCounting, Nat.primesLE_eq_filter_range]
-        exact (card_subtype _ _).symm
+        hpg ((E.mem_goodReductionPrimes).mpr ⟨Nat.le_of_mem_primesLE (mem_subtype.mp hpQ), hgood⟩)
+  calc Nat.primeCounting x = #Q := (Nat.card_primesLE_subtype x).symm
     _ ≤ #(Q \ E.goodReductionPrimes x) + #(E.goodReductionPrimes x) := card_le_card_sdiff_add_card
     _ ≤ #E.finite_not_hasGoodReductionAt.toFinset + #(E.goodReductionPrimes x) :=
       Nat.add_le_add_right (card_le_card hbad) _

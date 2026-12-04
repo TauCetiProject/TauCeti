@@ -111,18 +111,28 @@ private lemma norm_sum_pow_le (hα : ∀ p j, ‖α p j‖ ≤ 1) (p : Nat.Prime
       exact pow_le_one₀ (norm_nonneg _) (hα p j)
     _ = Fintype.card ι := by simp
 
-private lemma norm_logCoeff_le (hα : ∀ p j, ‖α p j‖ ≤ 1) (n : ℕ) :
-    ‖logCoeff α n‖ ≤ Fintype.card ι := by
+/-- The case split behind the bounds on `logCoeff`: every natural number is either a prime power
+`p ^ (k + 1)` or not a prime power. -/
+private lemma primePow_or_not_isPrimePow {motive : ℕ → Prop}
+    (pow : ∀ (p : Nat.Primes) (k : ℕ), motive ((p : ℕ) ^ (k + 1)))
+    (not_isPrimePow : ∀ n, ¬ IsPrimePow n → motive n) (n : ℕ) : motive n := by
   by_cases h : IsPrimePow n
   · obtain ⟨⟨p, k⟩, hpk⟩ := Nat.Primes.prodNatEquiv.surjective ⟨n, h⟩
     obtain rfl : (p : ℕ) ^ (k + 1) = n :=
       (Nat.Primes.coe_prodNatEquiv_apply p k).symm.trans (congrArg Subtype.val hpk)
+    exact pow p k
+  · exact not_isPrimePow n h
+
+private lemma norm_logCoeff_le (hα : ∀ p j, ‖α p j‖ ≤ 1) (n : ℕ) :
+    ‖logCoeff α n‖ ≤ Fintype.card ι := by
+  induction n using primePow_or_not_isPrimePow with
+  | pow p k =>
     rw [logCoeff_prime_pow, norm_div]
     refine div_le_of_le_mul₀ (norm_nonneg _) (Nat.cast_nonneg _) ?_
     refine (norm_sum_pow_le hα p (k + 1)).trans ?_
     rw [Complex.norm_natCast]
     exact le_mul_of_one_le_right (Nat.cast_nonneg _) (by exact_mod_cast k.succ_pos)
-  · simp [logCoeff_of_not_isPrimePow h]
+  | not_isPrimePow n h => simp [logCoeff_of_not_isPrimePow h]
 
 private lemma logMul_logCoeff_prime_pow (α : Nat.Primes → ι → ℂ) (p : Nat.Primes) (k : ℕ) :
     LSeries.logMul (logCoeff α) ((p : ℕ) ^ (k + 1)) =
@@ -138,10 +148,8 @@ private lemma logMul_logCoeff_prime (α : Nat.Primes → ι → ℂ) (p : Nat.Pr
 
 private lemma norm_logMul_logCoeff_le (hα : ∀ p j, ‖α p j‖ ≤ 1) (n : ℕ) :
     ‖LSeries.logMul (logCoeff α) n‖ ≤ Fintype.card ι * Λ n := by
-  by_cases h : IsPrimePow n
-  · obtain ⟨⟨p, k⟩, hpk⟩ := Nat.Primes.prodNatEquiv.surjective ⟨n, h⟩
-    obtain rfl : (p : ℕ) ^ (k + 1) = n :=
-      (Nat.Primes.coe_prodNatEquiv_apply p k).symm.trans (congrArg Subtype.val hpk)
+  induction n using primePow_or_not_isPrimePow with
+  | pow p k =>
     have hlog : 0 ≤ Real.log p := Real.log_nonneg (by exact_mod_cast p.prop.one_lt.le)
     -- `Λ (p ^ (k + 1)) = log p`, and the parameter sum is bounded by `#ι`
     have hΛ : Λ ((p : ℕ) ^ (k + 1)) = Real.log p := by
@@ -150,7 +158,8 @@ private lemma norm_logMul_logCoeff_le (hα : ∀ p j, ‖α p j‖ ≤ 1) (n : �
     rw [logMul_logCoeff_prime_pow, hΛ, norm_mul, Complex.norm_real, Real.norm_of_nonneg hlog,
       mul_comm]
     exact mul_le_mul_of_nonneg_right (norm_sum_pow_le hα p (k + 1)) hlog
-  · simpa [LSeries.logMul, logCoeff_of_not_isPrimePow h] using
+  | not_isPrimePow n h =>
+    simpa [LSeries.logMul, logCoeff_of_not_isPrimePow h] using
       mul_nonneg (Nat.cast_nonneg _) ArithmeticFunction.vonMangoldt_nonneg
 
 private lemma LSeriesSummable_logCoeff (hα : ∀ p j, ‖α p j‖ ≤ 1) {s : ℂ} (hs : 1 < s.re) :
