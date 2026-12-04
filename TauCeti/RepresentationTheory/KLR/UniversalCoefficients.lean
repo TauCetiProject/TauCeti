@@ -162,15 +162,15 @@ def unit (a : LeadingIndex D) : (UniversalCoefficients D)ˣ :=
   (AddMonoidAlgebra.of (MvPolynomial (LowerIndex D) ℤ) (LeadingIndex D →₀ ℤ)).toHomUnits
     (.ofAdd (Finsupp.single a 1))
 
-/-- The universal lower coefficient at a variable index. -/
-def coeff (a : LowerIndex D) : UniversalCoefficients D :=
+/-- The universal lower generator at a variable index. -/
+def lowerVar (a : LowerIndex D) : UniversalCoefficients D :=
   AddMonoidAlgebra.single 0 (MvPolynomial.X a)
 
 /-- The leading coefficient `tᵢⱼ` of the universal family. -/
 def t (i j : I) (h : i ≠ j) : (UniversalCoefficients D)ˣ := unit D (leadingIndex D i j h)
 
 /-- The lower coefficient `sᵢⱼ^(pq)` of the universal family. -/
-def s (a : LowerSlot D) : UniversalCoefficients D := coeff D (lowerIndex D a)
+def s (a : LowerSlot D) : UniversalCoefficients D := lowerVar D (lowerIndex D a)
 
 /-- The universal leading coefficients obey the disconnected-colour symmetry. -/
 theorem t_swap {i j : I} (h : i ≠ j) (hz : D.cartan i j = 0) :
@@ -196,42 +196,42 @@ theorem lift_unit (u : LeadingIndex D → Rˣ) (c : LowerIndex D → R) (a : Lea
   simp [lift, unit, ← FreeAddCommGroup.toFinsupp_of]
 
 @[simp]
-theorem lift_coeff (u : LeadingIndex D → Rˣ) (c : LowerIndex D → R) (a : LowerIndex D) :
-    lift D u c (coeff D a) = c a := by simp [lift, coeff]
+theorem lift_lowerVar (u : LeadingIndex D → Rˣ) (c : LowerIndex D → R) (a : LowerIndex D) :
+    lift D u c (lowerVar D a) = c a := by simp [lift, lowerVar]
 
 /-- A homomorphism from the universal coefficient ring is determined by its values
 on the leading units and lower coefficients. -/
 @[ext]
 theorem hom_ext {f g : UniversalCoefficients D →+* R}
     (hu : ∀ a, f (unit D a) = g (unit D a))
-    (hc : ∀ a, f (coeff D a) = g (coeff D a)) : f = g := by
-  apply AddMonoidAlgebra.ringHom_ext
-  · intro p
-    exact DFunLike.congr_fun (MvPolynomial.ringHom_ext (fun r ↦ by simp)
-      (fun a ↦ hc a) :
-        f.comp AddMonoidAlgebra.singleZeroRingHom =
-          g.comp AddMonoidAlgebra.singleZeroRingHom) p
-  · intro m
-    have h : (f.toMonoidHom.comp (AddMonoidAlgebra.of _ _)).toHomUnits =
+    (hc : ∀ a, f (lowerVar D a) = g (lowerVar D a)) : f = g := by
+  apply AddMonoidAlgebra.ringHom_ext'
+  · exact MvPolynomial.ringHom_ext (by simp) hc
+  · have h : (f.toMonoidHom.comp (AddMonoidAlgebra.of _ _)).toHomUnits =
         (g.toMonoidHom.comp (AddMonoidAlgebra.of _ _)).toHomUnits := by
       apply MonoidHom.toAdditiveRight.injective
       apply Finsupp.addHom_ext'
       intro a
       apply AddMonoidHom.ext_int
+      -- Both sides evaluate the composite at the same basis element: `unit` is
+      -- defined by applying `of.toHomUnits` to this element.
       exact Units.ext (hu a)
-    exact congrArg (fun k ↦ (k (.ofAdd m) : R)) h
+    apply MonoidHom.ext
+    intro m
+    simpa only [MonoidHom.coe_toHomUnits, MonoidHom.comp_apply,
+      RingHom.toMonoidHom_eq_coe] using congrArg (fun k ↦ (k m : R)) h
 
 /-- Every evaluation is the unique map with its prescribed generator values. -/
 theorem lift_unique (u : LeadingIndex D → Rˣ) (c : LowerIndex D → R)
     (f : UniversalCoefficients D →+* R)
-    (hu : ∀ a, f (unit D a) = u a) (hc : ∀ a, f (coeff D a) = c a) :
+    (hu : ∀ a, f (unit D a) = u a) (hc : ∀ a, f (lowerVar D a) = c a) :
     f = lift D u c :=
   hom_ext D (fun a ↦ (hu a).trans (lift_unit D u c a).symm)
-    (fun a ↦ (hc a).trans (lift_coeff D u c a).symm)
+    (fun a ↦ (hc a).trans (lift_lowerVar D u c a).symm)
 
 /-- Evaluating the generators at themselves is the identity. -/
 @[simp]
-theorem lift_self : lift D (unit D) (coeff D) = RingHom.id _ := by
+theorem lift_self : lift D (unit D) (lowerVar D) = RingHom.id _ := by
   apply hom_ext D <;> intro a <;> simp
 
 /-- Evaluation commutes with change of coefficient ring. -/
@@ -260,17 +260,15 @@ def specialize (u : ∀ i j : I, i ≠ j → Rˣ)
 theorem specialize_t (u : ∀ i j : I, i ≠ j → Rˣ) (hu)
     (c : LowerSlot D → R) (hc) (i j : I) (h : i ≠ j) :
     specialize D u hu c hc (t D i j h) = u i j h := by
-  simp only [specialize, t, lift_unit]
-  rfl
+  simp [specialize, t, leadingIndex]
 
 @[simp]
 theorem specialize_s (u : ∀ i j : I, i ≠ j → Rˣ) (hu)
     (c : LowerSlot D → R) (hc) (a : LowerSlot D) :
     specialize D u hu c hc (s D a) = c a := by
-  simp only [specialize, s, lift_coeff]
-  rfl
+  simp [specialize, s, lowerIndex]
 
-/-- The oriented leading and lower coefficients generate the universal coefficient ring. -/
+/-- Ring homomorphisms agreeing on the oriented leading units and lower coefficients are equal. -/
 theorem hom_ext_parameters {f g : UniversalCoefficients D →+* R}
     (ht : ∀ i j h, f (t D i j h) = g (t D i j h))
     (hs : ∀ a, f (s D a) = g (s D a)) : f = g := by
@@ -281,6 +279,23 @@ theorem hom_ext_parameters {f g : UniversalCoefficients D →+* R}
   · intro a
     induction a using Quotient.inductionOn with
     | _ a => exact hs a
+
+/-- Specializing the oriented parameters to themselves is the identity. -/
+@[simp]
+theorem specialize_self :
+    specialize D (t D) (fun _ _ h hz ↦ t_swap D h hz) (s D) (s_swap D) = RingHom.id _ := by
+  apply hom_ext_parameters D <;> intros <;> simp
+
+/-- Specialization commutes with change of coefficient ring. -/
+theorem comp_specialize {S : Type*} [CommRing S] (f : R →+* S)
+    (u : ∀ i j : I, i ≠ j → Rˣ)
+    (hu : ∀ i j h, D.cartan i j = 0 → u i j h = u j i h.symm)
+    (c : LowerSlot D → R) (hc : ∀ a, c a.swap = c a) :
+    f.comp (specialize D u hu c hc) =
+      specialize D (fun i j h ↦ Units.map f (u i j h))
+        (fun i j h hz ↦ congrArg (Units.map f.toMonoidHom) (hu i j h hz))
+        (fun a ↦ f (c a)) (fun a ↦ congrArg f (hc a)) := by
+  apply hom_ext_parameters D <;> intros <;> simp
 
 /-- Every admissible oriented coefficient family has a unique specialization map. -/
 theorem existsUnique_specialize (u : ∀ i j : I, i ≠ j → Rˣ)
