@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Opposite
-public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell
+public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Basic
 
 /-!
 # Spaces of broken continuation trajectories of a pair of pseudo-gradients
