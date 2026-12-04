@@ -95,7 +95,8 @@ theorem IsClosed.extDeriv_mpullback_eq_zero {η : SmoothForm I M F k} (hη : η.
     (hφ : ContMDiffAt 𝓘(ℝ, E') I 2 φ y) :
     extDeriv (TauCeti.mpullback 𝓘(ℝ, E') I φ η.val : E' → E' [⋀^Fin k]→L[ℝ] F) y = 0 := by
   -- `d (φ^* η) = φ^* dη = 0` at `y`, by naturality of the exterior derivative.
-  rw [← mextDeriv_eq_extDeriv, ← mpullback_mextDeriv_at hφ ((η.contMDiff (φ y)).of_le (by simp)),
+  rw [← mextDeriv_eq_extDeriv,
+    ← mpullback_mextDeriv_at hφ ((η.contMDiff (φ y)).mdifferentiableAt (by simp)),
     (isClosed_def η).1 hη, TauCeti.mpullback_zero]
   -- The zero rough form at `y` takes values in alternating maps on `TangentSpace 𝓘(ℝ, E') y`,
   -- which is `E'` by definition, so it is the flat zero form at `y`.

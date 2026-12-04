@@ -220,7 +220,7 @@ theorem isContactFormAt_mpullback [IsManifold I 2 M] [IsManifold J 2 S] {s : S}
     rfl
   have h₂ (u w : TangentSpace J s) : mextDeriv (mpullback J I ι α) s ![u, w] =
       ω (ι s) ![mfderiv J I ι s u, mfderiv J I ι s w] := by
-    rw [← mpullback_mextDeriv_at hι hα, mpullback_apply, hdα]
+    rw [← mpullback_mextDeriv_at hι (hα.mdifferentiableAt one_ne_zero), mpullback_apply, hdα]
     congr 1
     ext i
     fin_cases i <;> rfl

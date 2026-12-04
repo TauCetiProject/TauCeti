@@ -87,7 +87,7 @@ theorem isContactFormAt_mpullback_iff {f : M → N} {x : M} {α : RoughForm J N 
   have hd (v w : TangentSpace I x) :
       mextDeriv (mpullback I J f α) x ![v, w] =
         mextDeriv α (f x) ![mfderiv I J f x v, mfderiv I J f x w] := by
-    rw [← mpullback_mextDeriv_at hf hα, mpullback_apply]
+    rw [← mpullback_mextDeriv_at hf (hα.mdifferentiableAt one_ne_zero), mpullback_apply]
     congr 1
     ext i
     fin_cases i <;> rfl
@@ -130,7 +130,8 @@ theorem injective_mfderiv_of_isContactFormAt_mpullback {f : M → N} {x : M}
   refine h.nondegenerate w (RoughForm.mem_ker.2 ?_) fun w' _ ↦ ?_
   · rw [mpullback_apply_one, hw]
     exact (α (f x)).map_coord_zero 0 rfl
-  · rw [← mpullback_mextDeriv_at hf hα, mpullback_apply_pair, hw]
+  · rw [← mpullback_mextDeriv_at hf (hα.mdifferentiableAt one_ne_zero), mpullback_apply_pair,
+      hw]
     exact (mextDeriv α (f x)).map_coord_zero 0 rfl
 
 namespace SmoothForm
@@ -249,7 +250,8 @@ theorem mfderiv_reebVectorField_of_mpullback_eventuallyEq [FiniteDimensional ℝ
   · rw [← TauCeti.mpullback_apply_one, hfα.self_of_nhds]
     exact apply_reebVectorField_of_isContactFormAt hαx
   · obtain ⟨u, rfl⟩ := hdf.2 w
-    rw [← TauCeti.mpullback_apply_pair, mpullback_mextDeriv_at hf hβx, hd]
+    rw [← TauCeti.mpullback_apply_pair,
+      mpullback_mextDeriv_at hf (hβx.mdifferentiableAt one_ne_zero), hd]
     exact mextDeriv_reebVectorField_left_of_isContactFormAt hαx u
 
 /-- The differential of a smooth map with bijective differentials carries the Reeb field of
