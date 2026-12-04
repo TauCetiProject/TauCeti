@@ -282,7 +282,10 @@ private theorem souriau_rotation_mul_eq_cayley (hab : a ^ 2 + b ^ 2 = 1) {U : un
   ext i j
   apply Complex.ext
   · simp
-  · simp
+  · simp only [Algebra.smul_mul_assoc, one_mul, Matrix.smul_apply, Matrix.add_apply, map_apply,
+      smul_eq_mul, mul_im, add_im, ofReal_im, I_re, mul_zero, I_im, ofReal_re, zero_add, add_re,
+      mul_re, zero_mul, sub_self, add_zero, neg_mul, ofReal_add, ofReal_mul, Matrix.sub_apply,
+      ofReal_sub, sub_im, sub_re, sub_zero]
     ring
 
 /-- The rotated `ℝⁿ`, framed by `a - i b`, is the graph of `-(b / a) • 1`. -/
@@ -300,7 +303,11 @@ private theorem souriau_rotation_eq_cayley (hab : a ^ 2 + b ^ 2 = 1) (ha : a ≠
   · subst hij
     apply Complex.ext
     · simp
-    · simp
+    · simp only [Matrix.smul_apply, one_apply_eq, smul_eq_mul, mul_one, ofReal_neg, ofReal_div,
+        neg_smul, smul_neg, Matrix.add_apply, Matrix.neg_apply, mul_im, ofReal_re, add_im, one_im,
+        neg_im, I_re, div_ofReal_im, ofReal_im, zero_div, mul_zero, I_im, div_ofReal_re, one_mul,
+        zero_add, mul_neg, add_re, one_re, neg_re, mul_re, zero_mul, sub_self, neg_zero, add_zero,
+        neg_inj]
       field_simp
   · simp [hij]
 
@@ -499,7 +506,7 @@ private theorem maslovIndex_subpath_eq_frameSig {U V : unitaryGroup n ℂ} (γ :
     maslovIndex (γ.subpath p q) =
       ((frameSig (X p) (Y p) (X' p) (Y' p) + frameSig (X q) (Y q) (X' q) (Y' q) : ℤ) : ℝ) / 2 +
         ((∑ᶠ t ∈ Ioo (p : ℝ) q, frameSig (X t) (Y t) (X' t) (Y' t) : ℤ) : ℝ) := by
-  have hpq' : (p : ℝ) < q := hpq
+  have hpq' : (p : ℝ) < q := Subtype.coe_lt_coe.2 hpq
   -- Reparametrize `[p, q]` by `φ r = (1 - r) p + r q`, with speed `q - p`.
   set φ : ℝ → ℝ := fun r ↦ (1 - r) * p + r * q with hφ
   have hφI : MapsTo φ (Icc 0 1) (Icc p q) := fun r hr ↦
@@ -558,8 +565,7 @@ private theorem maslovIndex_eq_of_monotone {U V : unitaryGroup n ℂ} (γ : Path
         rw [← h0, Icc.coe_zero] at h
         exact h
       rw [maslovIndex_subpath_eq_add γ 0 (τ k) (τ (k + 1)), ih hpos, piece k hlt,
-        TauCeti.finsum_mem_Ioo_eq_add (show (0 : ℝ) < τ k from hpos)
-          (show (τ k : ℝ) < τ (k + 1) from hlt)
+        TauCeti.finsum_mem_Ioo_eq_add (unitInterval.coe_pos.2 hpos) (Subtype.coe_lt_coe.2 hlt)
           (hfin.subset (inter_subset_inter_left _ (Ioo_subset_Icc_self.trans
             (Icc_subset_Icc le_rfl (unitInterval.le_one _)))))]
       push_cast
