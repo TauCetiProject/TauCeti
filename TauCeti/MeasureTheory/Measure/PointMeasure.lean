@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Floor.Extended
+public import Mathlib.Topology.Instances.ENat
 public import TauCeti.MeasureTheory.Measure.IntegerValued.Atomic
 public import TauCeti.MeasureTheory.Measure.LocallyFiniteMeasure
 
@@ -44,6 +45,10 @@ finite measures are additive.
 * `TauCeti.PointMeasure.isSimple_dirac_add_dirac_iff`: `δ_a + δ_b` is simple exactly when
   `a ≠ b`.
 * `TauCeti.PointMeasure.exists_eq_sum_dirac`: the atomic decomposition of a point measure.
+* `TauCeti.PointMeasure.exists_eq_sum_dirac_lt_count_univ`: the same decomposition for a σ-finite
+  point measure on a standard Borel space, indexed by the naturals below its total count.
+* `TauCeti.PointMeasure.measurable_iff_count`: a family of point measures, with the measurable
+  structure inherited from measure evaluation, is measurable exactly when its counts are.
 
 ## References
 
@@ -173,6 +178,49 @@ protected def dirac (x : S) : PointMeasure S :=
 @[simp, norm_cast]
 theorem toMeasure_dirac (x : S) : (PointMeasure.dirac x : Measure S) = Measure.dirac x := (rfl)
 
+/-- Forgetting the point measure structure preserves zero and superposition. -/
+def toMeasureAddMonoidHom : PointMeasure S →+ Measure S where
+  toFun := toMeasure
+  map_zero' := toMeasure_zero
+  map_add' := toMeasure_add
+
+@[simp]
+theorem toMeasureAddMonoidHom_apply (ξ : PointMeasure S) :
+    toMeasureAddMonoidHom ξ = (ξ : Measure S) := (rfl)
+
+/-- The underlying measure of a finite superposition is the sum of the underlying measures. -/
+@[simp, norm_cast]
+theorem toMeasure_finsetSum {ι : Type*} (s : Finset ι) (ξ : ι → PointMeasure S) :
+    ((∑ i ∈ s, ξ i : PointMeasure S) : Measure S) = ∑ i ∈ s, (ξ i : Measure S) :=
+  map_sum toMeasureAddMonoidHom ξ s
+
+/-! ### Measurable structure -/
+
+/-- Point measures inherit their measurable structure from measure evaluation. -/
+instance : MeasurableSpace (PointMeasure S) :=
+  MeasurableSpace.comap toMeasure inferInstance
+
+/-- Measurability of a family of point measures is tested on its underlying measures. -/
+theorem measurable_iff {Ω : Type*} [MeasurableSpace Ω] {N : Ω → PointMeasure S} :
+    Measurable N ↔ Measurable fun ω ↦ (N ω : Measure S) :=
+  measurable_comap_iff
+
+/-- Forgetting the point measure structure is measurable. -/
+@[fun_prop]
+theorem measurable_toMeasure : Measurable (fun ξ : PointMeasure S ↦ (ξ : Measure S)) :=
+  comap_measurable _
+
+/-- Forgetting integer-valuedness is measurable. -/
+@[fun_prop]
+theorem measurable_toLocallyFinite : Measurable (toLocallyFinite (S := S)) :=
+  LocallyFiniteMeasure.measurable_iff.2 <| by
+    simpa only [toMeasure_toLocallyFinite] using measurable_toMeasure
+
+/-- Sending a location to its one-point configuration is measurable. -/
+@[fun_prop]
+theorem measurable_dirac : Measurable (PointMeasure.dirac (S := S)) :=
+  measurable_iff.2 (by simpa only [toMeasure_dirac] using Measure.measurable_dirac)
+
 /-! ### Counts -/
 
 /-- The count of a point measure on a set: its mass as an extended natural number, `⊤` when the
@@ -247,6 +295,57 @@ theorem count_dirac (x : S) {A : Set S} (hA : MeasurableSet A) [Decidable (x ∈
   rw [count_eq_iff, toMeasure_dirac, Measure.dirac_apply' _ hA]
   split_ifs with hx <;> simp [hx]
 
+/-- Point measures agreeing on the counts of all measurable sets are equal. -/
+theorem ext_count {ξ η : PointMeasure S}
+    (h : ∀ A : Set S, MeasurableSet A → ξ.count A = η.count A) : ξ = η :=
+  ext <| Measure.ext fun A hA ↦ by rw [← coe_count, ← coe_count, h A hA]
+
+/-- A finite superposition counts the sum of the occurrences in its summands. -/
+@[simp]
+theorem count_finsetSum {ι : Type*} (s : Finset ι) (ξ : ι → PointMeasure S) (A : Set S) :
+    (∑ i ∈ s, ξ i).count A = ∑ i ∈ s, (ξ i).count A := by
+  apply ENat.toENNReal_inj.1
+  simpa only [coe_count, toMeasure_finsetSum, sum_apply,
+    ENat.toENNRealRingHom_apply] using
+    (map_sum ENat.toENNRealRingHom (fun i ↦ (ξ i).count A) s).symm
+
+/-- The count on a countable union of pairwise disjoint measurable sets is the sum of the
+counts. -/
+theorem count_iUnion (ξ : PointMeasure S) {ι : Type*} [Countable ι] {A : ι → Set S}
+    (hdisj : Pairwise (Function.onFun Disjoint A)) (hA : ∀ i, MeasurableSet (A i)) :
+    ξ.count (⋃ i, A i) = ∑' i, ξ.count (A i) := by
+  apply ENat.toENNReal_inj.1
+  simp only [coe_count, measure_iUnion hdisj hA, tsum_eq_iSup_sum, ENat.toENNReal_iSup]
+  congr with s
+  simpa only [ENat.toENNRealRingHom_apply, coe_count] using
+    (map_sum ENat.toENNRealRingHom (fun i ↦ ξ.count (A i)) s).symm
+
+/-- The count of a relatively compact set is finite. -/
+theorem count_lt_top (ξ : PointMeasure S) {A : Set S} (hA : IsCompact (closure A)) :
+    ξ.count A < ⊤ :=
+  (ξ.count_mono subset_closure).trans_lt (ξ.count_lt_top_of_isCompact hA)
+
+/-- Counting occurrences in a measurable set is a measurable operation. -/
+@[fun_prop]
+theorem measurable_count {A : Set S} (hA : MeasurableSet A) :
+    Measurable (fun ξ : PointMeasure S ↦ ξ.count A) := by
+  refine ENat.measurable_iff.2 fun n ↦ ?_
+  have hmass := (Measure.measurable_coe hA).comp measurable_toMeasure
+  convert hmass (measurableSet_singleton (n : ℝ≥0∞)) using 1
+  ext ξ
+  simp only [mem_preimage, mem_singleton_iff, Function.comp_apply, count_eq_iff,
+    ENat.toENNReal_coe]
+
+/-- A family of point measures is measurable exactly when its counts on measurable sets are. -/
+theorem measurable_iff_count {Ω : Type*} [MeasurableSpace Ω] {N : Ω → PointMeasure S} :
+    Measurable N ↔ ∀ A : Set S, MeasurableSet A → Measurable fun ω ↦ (N ω).count A := by
+  refine ⟨fun h _ hA ↦ (measurable_count hA).comp h, fun h ↦ measurable_iff.2 ?_⟩
+  apply Measure.measurable_of_measurable_coe
+  intro A hA
+  have hcoe : Measurable (fun ω ↦ ((N ω).count A : ℝ≥0∞)) :=
+    (Measurable.of_discrete (f := ENat.toENNReal)).comp (h A hA)
+  simpa only [coe_count] using hcoe
+
 /-! ### Simple point measures -/
 
 /-- A point measure is simple when no point has multiplicity larger than one. -/
@@ -291,6 +390,15 @@ theorem exists_eq_sum_dirac [Nonempty S] [StandardBorelSpace S] [SigmaCompactSpa
       (ξ : Measure S) =
         Measure.sum fun n : ℕ ↦ if (n : ℕ∞) < κ then Measure.dirac (x n) else 0 :=
   ξ.isIntegerValued.exists_eq_sum_ite_dirac
+
+/-- Every σ-finite point measure on a standard Borel space is a sum of Dirac masses indexed by
+the naturals below its total count. The index type is empty for count zero and contains every
+natural number for infinite count. -/
+theorem exists_eq_sum_dirac_lt_count_univ [StandardBorelSpace S] (ξ : PointMeasure S)
+    [SigmaFinite (ξ : Measure S)] :
+    ∃ x : {n : ℕ // (n : ℕ∞) < ξ.count univ} → S,
+      (ξ : Measure S) = Measure.sum fun i ↦ Measure.dirac (x i) :=
+  ξ.isIntegerValued.exists_eq_sum_dirac_lt_floor
 
 end PointMeasure
 
