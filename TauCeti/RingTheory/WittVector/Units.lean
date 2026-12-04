@@ -265,7 +265,7 @@ theorem associated_p_pow_iff [PerfectRing R p] {x : 𝕎 R} {n : ℕ} :
 ring where `(p : K)` is not nilpotent is injective: every nonzero `w : 𝕎 k` is `p ^ m` times a
 unit (`WittVector.exists_eq_pow_p_mul'`). -/
 theorem _root_.RingHom.injective_of_not_isNilpotent_natCast {k K : Type*} [Field k] [CharP k p]
-    [PerfectRing k p] [CommRing K] (φ : 𝕎 k →+* K) (hp : ¬IsNilpotent (p : K)) :
+    [PerfectRing k p] [Ring K] (φ : 𝕎 k →+* K) (hp : ¬IsNilpotent (p : K)) :
     Function.Injective φ := by
   refine (injective_iff_map_eq_zero _).mpr fun w hw ↦ by_contra fun hw0 ↦ ?_
   obtain ⟨m, u, rfl⟩ := WittVector.exists_eq_pow_p_mul' w hw0
