@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.ExtensionProperty.Witness
 public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Basic
-public import TauCeti.Probability.Distributions.Binomial.Basic
+public import TauCeti.Probability.Distributions.PoissonBinomial.Count
 
 /-!
 # Witness laws of extension requests in binomial random graphs
@@ -178,27 +178,21 @@ theorem hasLaw_witnessCount {s t c : Finset V} (hst : Disjoint s t) (hcs : Disjo
     HasLaw (fun G : SimpleGraph V => G.witnessCount s t c)
       Bin(#c, witnessProbability p #s #t) G(V, p) := by
   classical
-  let X : c → SimpleGraph V → ℕ := fun x G => if G.IsExtensionWitness s t x then 1 else 0
-  have hX (x : c) : HasLaw (X x) Ber((1 : ℕ), 0, witnessProbability p #s #t) G(V, p) := by
-    have h := hasLaw_indicator_one_bernoulliMeasure (M := ℕ) (P := G(V, p))
-      (measurableSet_setOf_isExtensionWitness s t (x : V)).nullMeasurableSet
-    have hind : {G | G.IsExtensionWitness s t x}.indicator 1 = X x :=
-      funext fun G => by simp [X, Set.indicator_apply]
-    rw [hind] at h
-    have hq : (⟨G(V, p).real {G | G.IsExtensionWitness s t x}, by simp⟩ : I) =
-        witnessProbability p #s #t :=
-      Subtype.ext (binomialRandom_real_setOf_isExtensionWitness hst
-        (Finset.disjoint_left.1 hcs x.property) (Finset.disjoint_left.1 hct x.property))
-    rwa [hq] at h
-  have hindep : iIndepFun X G(V, p) :=
-    ((iIndepFun_isExtensionWitness_binomialRandom p s t).precomp Subtype.val_injective).comp
-      (fun _ (b : Prop) => if b then 1 else 0) fun _ => measurable_from_top
-  have hsum : (fun G : SimpleGraph V => G.witnessCount s t c) = fun G => ∑ x, X x G := by
-    funext G
-    simp only [X, witnessCount_eq_card_filter, Finset.card_filter]
-    exact (Finset.sum_coe_sort c _).symm
-  rw [hsum, ← Fintype.card_coe c]
-  exact TauCeti.Probability.iIndepFun.hasLaw_sum_bernoulli hindep hX
+  have hmeas (x : V) : Measurable fun G : SimpleGraph V => G.IsExtensionWitness s t x :=
+    measurableSet_setOfPred.1 (measurableSet_setOf_isExtensionWitness s t x)
+  have h := ((iIndepFun_isExtensionWitness_binomialRandom p s t).precomp
+    Subtype.val_injective).hasLaw_card_filter_mem (s := fun _ : c => ({True} : Set Prop))
+    (fun x => ⟨(hmeas x).aemeasurable, rfl⟩) fun _ => measurableSet_singleton _
+  have hq (x : c) : (G(V, p).map fun G : SimpleGraph V => G.IsExtensionWitness s t x).real
+      {True} = witnessProbability p #s #t := by
+    rw [map_measureReal_apply (hmeas x) (measurableSet_singleton _)]
+    simpa using binomialRandom_real_setOf_isExtensionWitness hst
+      (Finset.disjoint_left.1 hcs x.property) (Finset.disjoint_left.1 hct x.property)
+  simp only [hq, Subtype.coe_eta, poissonBinomialMeasure_const, Fintype.card_coe,
+    Set.mem_singleton_iff, eq_iff_iff, iff_true] at h
+  refine h.congr (ae_of_all _ fun G => ?_)
+  simp only [witnessCount_eq_card_filter, Finset.card_filter]
+  exact (Finset.sum_coe_sort c _).symm
 
 /-- **Witness count masses.** For a candidate set `c` disjoint from the disjoint request sets `s`
 and `t`, `G(V, p)` has exactly `j` witnesses in `c` with probability
