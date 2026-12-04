@@ -187,9 +187,9 @@ theorem IsCocycle₁.apply_inv_eq_neg_of_smul_eq_self {G M : Type*} [Group G] [A
     c g⁻¹ = -c g := by
   have hinv : g⁻¹ • c g = c g := by
     simpa [inv_smul_smul] using congrArg (g⁻¹ • ·) hg.symm
-  have h := hc g⁻¹ g
-  rw [inv_mul_cancel, map_one_of_isCocycle₁ hc, hinv] at h
-  exact eq_neg_of_add_eq_zero_right h.symm
+  have h := map_inv_of_isCocycle₁ hc g⁻¹
+  rw [inv_inv, hinv] at h
+  exact neg_eq_iff_eq_neg.1 h.symm
 
 /-- For a `1`-cocycle `c` with `c g' = c g`, if `g'` fixes `c g`, then `c g'⁻¹ = -c g`. -/
 theorem IsCocycle₁.apply_inv_eq_neg_of_apply_eq {G M : Type*} [Group G] [AddCommGroup M]
@@ -203,9 +203,8 @@ theorem IsCocycle₁.apply_inv_eq_of_apply_eq_neg {G M : Type*} [Group G] [AddCo
     [MulAction G M] {c : G → M} (hc : IsCocycle₁ c) {g g' : G}
     (hneg : c g' = -c g) (hfix : g' • c g = c g) :
     c g'⁻¹ = c g := by
-  have h := hc g' g'⁻¹
-  rw [mul_inv_cancel, map_one_of_isCocycle₁ hc, hneg, ← sub_eq_add_neg, eq_comm, sub_eq_zero,
-    ← hfix] at h
+  have h := map_inv_of_isCocycle₁ hc g'
+  rw [hneg, neg_neg, ← hfix] at h
   exact MulAction.injective g' h
 
 variable {G M : Type*} [Group G] [AddCommGroup M] [MulAction G M]
