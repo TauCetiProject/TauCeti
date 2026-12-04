@@ -47,6 +47,8 @@ on `e_i` by `e^{2imθ}`, and the models `d ↦ unitaryModel d` form a skeleton o
 * `TauCeti.SU2.isUnitary_unitaryModel`: the unitary model is unitary.
 * `TauCeti.SU2.isIrreducible_unitaryModel`: it is irreducible.
 * `TauCeti.SU2.unitaryModel_torusExp_single`: the torus acts on `e_i` by `e^{2imθ}`.
+* `TauCeti.SU2.unitaryModel_torusExp_pi`: the centre element `torusExp π = -1` acts by the
+  scalar `(-1)^d`.
 * `TauCeti.SU2.isIrrepSkeleton_irrepModel`: the unitary models form a skeleton of the
   continuous unitary irreducible representations of `SU(2)`.
 
@@ -272,6 +274,25 @@ theorem unitaryModel_torusExp_single (θ : ℝ) (i : Fin (d + 1)) :
     monomialScale_single, smul_smul, ← hz]
   congr 1
   field_simp
+
+/-- `exp (2 m π i) = (-1)^d` for the magnetic quantum number `m = i - d / 2`. -/
+theorem exp_two_mul_magneticWeight_mul_pi_mul_I (i : Fin (d + 1)) :
+    Complex.exp (2 * magneticWeight d i * Real.pi * Complex.I) = (-1) ^ d := by
+  have h : (2 * magneticWeight d i * Real.pi * Complex.I : ℂ) =
+      (i : ℕ) * (2 * Real.pi * Complex.I) - d * (Real.pi * Complex.I) := by
+    rw [magneticWeight_def]
+    push_cast
+    ring
+  rw [h, Complex.exp_sub, Complex.exp_natCast_mul, Complex.exp_natCast_mul]
+  simp [Complex.exp_two_pi_mul_I, Complex.exp_pi_mul_I, ← inv_pow]
+
+/-- `torusExp π = -1` acts on the unitary model of spin `d / 2` as the scalar `(-1)^d`. -/
+theorem unitaryModel_torusExp_pi :
+    unitaryModel d (torusExp Real.pi) = ((-1 : ℂ) ^ d) • ContinuousLinearMap.id ℂ _ := by
+  refine ContinuousLinearMap.coe_injective ((EuclideanSpace.basisFun _ ℂ).toBasis.ext fun k ↦ ?_)
+  simp only [OrthonormalBasis.coe_toBasis, EuclideanSpace.basisFun_apply,
+    ContinuousLinearMap.coe_coe, smul_apply, ContinuousLinearMap.id_apply,
+    unitaryModel_torusExp_single, exp_two_mul_magneticWeight_mul_pi_mul_I]
 
 /-- **The unitary model of `Symᵈ(ℂ²)` as a chosen model** of an irreducible unitary
 representation, of dimension `d + 1`. The definition is exposed so that the carrier
