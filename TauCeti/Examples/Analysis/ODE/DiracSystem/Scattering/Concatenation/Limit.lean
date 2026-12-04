@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.ODE.DiracSystem.Scattering.ConcatenationLimit
+public import TauCeti.Analysis.ODE.DiracSystem.Scattering.Concatenation.Limit
 
 /-!
 # Checks for the concatenation law of the infinite-time scattering data
