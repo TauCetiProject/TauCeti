@@ -31,7 +31,7 @@ neighbours:
 The facts of `TauCeti.NumberTheory.DiophantineApproximation.ContinuedFractions.Basic` about
 `(ξ.convergent n).num` and `(ξ.convergent n).den`, such as `Real.num_convergent`,
 `Real.den_convergent` and `Real.monotone_den_convergent`, apply to `pₙ` and `qₙ` by unfolding
-`Real.convNum_def` and `Real.convDen_def`.
+`Real.convNum_def` and `Real.convDen_def`; `Real.monotone_convDen` states the last one for `qₙ`.
 
 Mathlib's `GenContFract.abs_sub_convs_le` gives the bound `|qₙ ξ - pₙ| ≤ 1 / qₙ₊₁` only
 non-strictly; the strict bound needs the next error to be nonzero.

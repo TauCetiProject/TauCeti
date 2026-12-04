@@ -32,14 +32,12 @@ fractions.
 
 ## Main results
 
-* `TauCeti.partDens_of_goldenRatio`, `TauCeti.partQuot_goldenRatio`: every partial denominator
-  of `GenContFract.of φ` is `1`.
+* `TauCeti.partDens_of_goldenRatio`: every partial denominator of `GenContFract.of φ` is `1`.
 * `TauCeti.dens_of_goldenRatio`, `TauCeti.nums_of_goldenRatio`: the continuants of `φ` are
   `fib (n + 1)` and `fib (n + 2)`.
 * `TauCeti.den_convergent_goldenRatio`, `TauCeti.num_convergent_goldenRatio`,
   `TauCeti.convergent_goldenRatio`: the convergents of `φ` are `fib (n + 2) / fib (n + 1)`, in
   lowest terms.
-* `TauCeti.convDen_goldenRatio`: the convergent denominators of `φ` are `fib (n + 1)`.
 * `TauCeti.den_convergent_goldenRatio_mul_sub_num`, `TauCeti.goldenRatio_sub_convergent`: the
   exact error of the `n`-th convergent.
 * `TauCeti.den_convergent_goldenRatio_mul_abs`,
@@ -81,10 +79,10 @@ continued fraction is `[1; 1, 1, …]`. -/
 theorem partDens_of_goldenRatio (n : ℕ) : (of φ).partDens.get? n = some 1 :=
   GenContFract.partDen_eq_s_b (s_of_goldenRatio n)
 
-/-- Every partial quotient of the golden ratio is `1`. -/
+/-- Every natural partial quotient of the golden ratio is one. -/
 @[simp]
-theorem partQuot_goldenRatio (n : ℕ) : partQuot φ n = 1 := by
-  simp [partQuot_def]
+theorem _root_.Real.partQuot_goldenRatio (k : ℕ) : Real.partQuot φ k = 1 := by
+  simp [Real.partQuot_def]
 
 /-- The denominator continuants of the golden ratio are the Fibonacci numbers. -/
 @[simp]
@@ -121,11 +119,10 @@ theorem den_convergent_goldenRatio (n : ℕ) : (convergent φ n).den = Nat.fib (
   rw [dens_of_goldenRatio] at h
   exact_mod_cast h
 
-/-- The convergent denominators `qₙ` of the golden ratio are the Fibonacci numbers
-`fib (n + 1)`. -/
+/-- The natural convergent denominators of the golden ratio are the Fibonacci numbers. -/
 @[simp]
-theorem convDen_goldenRatio (n : ℕ) : convDen φ n = Nat.fib (n + 1) := by
-  rw [convDen_def, den_convergent_goldenRatio]
+theorem _root_.Real.convDen_goldenRatio (k : ℕ) : Real.convDen φ k = Nat.fib (k + 1) := by
+  simp [Real.convDen_def]
 
 /-- The numerator of the `n`-th convergent of the golden ratio is `fib (n + 2)`. -/
 @[simp]

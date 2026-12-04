@@ -124,6 +124,10 @@ exposed so underlying ordinals compute in dependent morphism types. -/
 def forgetBot : BotPreserving ⥤ AugmentedSimplexCategory :=
   wideSubcategoryInclusion _ ⋙ inclusion
 
+/-- Forgetting bottom preservation does not identify distinct maps. -/
+instance : forgetBot.Faithful :=
+  inferInstanceAs (wideSubcategoryInclusion _ ⋙ inclusion).Faithful
+
 @[simp]
 theorem forgetBot_obj (X : BotPreserving) : forgetBot.obj X = .of X.obj := (rfl)
 

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.AffineSpace.AffineEquiv
 public import TauCeti.Geometry.RealAlgebraic.Semialgebraic.Basic
-import TauCeti.LinearAlgebra.AffineSpace.AffineMap
+import TauCeti.Algebra.MvPolynomial.AffineMap
 
 /-!
 # Semialgebraic functions

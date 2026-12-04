@@ -694,11 +694,18 @@ theorem isIntegralLattice_castAddHom : IsIntegralLattice (Int.castAddHom ℝ) :=
   isIntegralLattice_of_basis (Module.Basis.singleton (Fin 1) ℤ) (Module.Basis.singleton (Fin 1) ℝ)
     fun _ ↦ by simp
 
+/-- The standard lattice `ℤ^κ ⊆ ℝ^κ` given by the coordinatewise integer cast, for a finite
+index type `κ`. -/
+theorem isIntegralLattice_intCast_compLeft (κ : Type*) [Finite κ] :
+    IsIntegralLattice ((Int.castAddHom ℝ).compLeft κ) :=
+  isIntegralLattice_of_basis (Pi.basisFun ℤ κ) (Pi.basisFun ℝ κ) fun j ↦ by
+    classical
+    ext k
+    simp [Pi.basisFun_apply, Pi.single_apply, apply_ite]
+
 /-- The standard lattice `ℤ^n ⊆ ℝ^n` given by the coordinatewise integer cast. -/
 theorem isIntegralLattice_intCast (n : ℕ) :
     IsIntegralLattice ((Int.castAddHom ℝ).compLeft (Fin n)) :=
-  isIntegralLattice_of_basis (Pi.basisFun ℤ (Fin n)) (Pi.basisFun ℝ (Fin n)) fun j ↦ by
-    ext k
-    simp [Pi.basisFun_apply, Pi.single_apply, apply_ite]
+  isIntegralLattice_intCast_compLeft (Fin n)
 
 end TauCeti.Toric
