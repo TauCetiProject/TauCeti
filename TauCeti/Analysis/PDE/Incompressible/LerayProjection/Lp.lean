@@ -172,8 +172,9 @@ theorem HasWeakLineDerivOn.lerayProjectionLp (hp₁ : 1 < p) (hp : p ≠ ∞)
       (TauCeti.lerayProjectionLp hp₁ hp u') v :=
   h.map_of_translateLp _ (lerayProjectionLp_translateLp hp₁ hp) hp hp
 
-/-- The pointwise form of `TauCeti.innerSL_compLp_lerayProjectionLp`. -/
-private theorem inner_lerayProjectionLp_ae_eq (hp₁ : 1 < p) (hp : p ≠ ∞) (v : E)
+/-- The pointwise form of `TauCeti.innerSL_compLp_lerayProjectionLp`: almost everywhere,
+`⟪v, ℙu⟫ = ⟪v, u⟫ + Π(v ⊗ u)`. -/
+theorem inner_lerayProjectionLp_ae_eq (hp₁ : 1 < p) (hp : p ≠ ∞) (v : E)
     (u : Lp E p (volume : Measure E)) :
     (fun x ↦ ⟪v, lerayProjectionLp hp₁ hp u x⟫) =ᵐ[volume] fun x ↦ ⟪v, u x⟫ +
       pressureOperator hp₁ hp ((rankOne ℝ v : E →L[ℝ] E →L[ℝ] E).compLp u) x := by

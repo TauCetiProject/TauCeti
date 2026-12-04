@@ -5,14 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Distribution.TestFunction.Divergence
 public import TauCeti.Analysis.PDE.Incompressible.LerayProjection.Lp
 import Mathlib.Analysis.InnerProductSpace.Trace
 import Mathlib.Analysis.Normed.Lp.SmoothApprox
-import TauCeti.Analysis.Distribution.TestFunction.Gradient
 import TauCeti.Analysis.Distribution.TestFunction.Inner
-import TauCeti.Analysis.Distribution.TestFunction.Lp
-import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Trace
 
 /-!
 # The Leray projection of a divergence
@@ -36,21 +32,23 @@ a test vector field `φ`, the identity reads
 
 (`TauCeti.sum_integral_inner_lineDerivOp_lerayProjectionLp`). When `F` has a weak derivative in
 `Lᵖ`, the divergence `div F` lies in `Lᵖ`, and the identity says that `ΠF` has the weak gradient
-`ℙ div F - div F` (`TauCeti.HasWeakFDerivOn.hasWeakFDerivOn_pressureOperator`).
+`ℙ div F - div F` (`TauCeti.hasWeakFDerivOn_pressureOperator`).
 
 ## The argument
 
 The pressure operator commutes with weak derivatives, so for weakly differentiable `F` the
 derivative `∂_v ΠF` is `Π(∂_v F)`. By the formula `⟪v, ℙu⟫ = ⟪v, u⟫ + Π(v ⊗ u)` for the Leray
 projection, the claim `∂_v ΠF = ⟪v, ℙ div F - div F⟫` is therefore `Π(∂_v F) = Π(v ⊗ div F)`.
-Both sides lie in `Lᵖ`, and both solve the Poisson equation `-Δq = ∂_v ∂ⱼ∂ₖFⱼₖ`, so they agree by
-the uniqueness of `Lᵖ` solutions of the Poisson equation. The tested identity follows for
+Both sides lie in `Lᵖ`, and both solve the Poisson equation `-Δq = ∂_v ∂ⱼ∂ₖFⱼₖ`, so in positive
+dimension they agree by the uniqueness of `Lᵖ` solutions of the Poisson equation. (In dimension
+zero, where constants lie in `Lᵖ` and are harmonic, there is nothing to prove: the space `E` is
+trivial, so every matrix field vanishes.) The tested identity follows for
 weakly differentiable `F` by integrating by parts, and for every `F ∈ Lᵖ` by density, since both
 sides are continuous in `F`.
 
 ## Main declarations
 
-* `TauCeti.HasWeakFDerivOn.hasWeakFDerivOn_pressureOperator`: for weakly differentiable `F`,
+* `TauCeti.hasWeakFDerivOn_pressureOperator`: for weakly differentiable `F`,
   `∇(ΠF) = ℙ div F - div F`.
 * `TauCeti.sum_integral_inner_lineDerivOp_lerayProjectionLp`: `ℙ div F = div F + ∇(ΠF)` in
   distributions, for every `F ∈ Lᵖ`.
@@ -59,7 +57,8 @@ sides are continuous in `F`.
 
 ## References
 
-* T. Tao, *254A, Notes 2: Weak solutions of the Navier–Stokes equations*, 2018, §1.
+* T. Tao, *254A, Notes 2: Weak solutions of the Navier–Stokes equations*, 2018, the weak
+  formulation of the Navier–Stokes equations through the Leray projection.
 * J. Bedrossian, V. Vicol, *The Mathematical Analysis of the Incompressible Euler and
   Navier–Stokes Equations: An Introduction*, Graduate Studies in Mathematics 225, American
   Mathematical Society, 2022, §1.3.
@@ -76,58 +75,6 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {p : ℝ≥0∞} [Fact (1 ≤ p)] {ι : Type*} [Fintype ι]
-
-/-! ### Integration by parts -/
-
-/-- `∫ Δψ Π(F') = -∫ Δ(∂_v ψ) ΠF = ∫ tr (D(∇ ∂_v ψ) F)` when `F'` is the weak derivative of `F` in
-the direction `v`. -/
-private theorem integral_laplacian_mul_pressureOperator_of_hasWeakLineDerivOn (hp₁ : 1 < p)
-    (hp : p ≠ ∞) {F F' : Lp (E →L[ℝ] E) p (volume : Measure E)} {v : E}
-    (h : HasWeakLineDerivOn volume ⊤ F F' v) (ψ : 𝓓((⊤ : Opens E), ℝ)) :
-    ∫ x, Δ (ψ : E → ℝ) x * pressureOperator hp₁ hp F' x =
-      ∫ x, LinearMap.trace ℝ E
-        (fderiv ℝ (∇ (∂_{v} ψ : 𝓓((⊤ : Opens E), ℝ))) x ∘L F x : E →L[ℝ] E) := by
-  have h₁ := (h.pressureOperator hp₁ hp).integral_lineDeriv_smul_eq_neg_integral_smul
-    (laplacianCLM ℝ E _ ψ)
-  simp_rw [← TestFunction.lineDerivOp_apply, TestFunction.lineDerivOp_laplacianCLM,
-    TestFunction.laplacianCLM_apply, smul_eq_mul, integral_laplacian_mul_pressureOperator] at h₁
-  rw [integral_laplacian_mul_pressureOperator]
-  linarith
-
-/-- **Integration by parts for the divergence of a matrix field.** If `F` has weak derivatives
-`F' k` in the directions `eₖ` of an orthonormal basis, then `∫ ⟪∇χ, div F⟫ = -∫ tr (D(∇χ) F)` for
-every test function `χ`, where `div F = ∑ₖ F' k eₖ`. -/
-private theorem integral_inner_gradient_sum_eq_neg_integral_trace (b : OrthonormalBasis ι ℝ E)
-    {F : E → E →L[ℝ] E} {F' : ι → E → E →L[ℝ] E}
-    (hF : ∀ k, HasWeakLineDerivOn volume ⊤ F (F' k) (b k)) (χ : 𝓓((⊤ : Opens E), ℝ)) :
-    ∫ x, ⟪∇ (χ : E → ℝ) x, ∑ k, F' k x (b k)⟫ =
-      -∫ x, LinearMap.trace ℝ E (fderiv ℝ (∇ (χ : E → ℝ)) x ∘L F x : E →L[ℝ] E) := by
-  -- The column `F eₖ` has weak derivative `F' k eₖ` in the direction `eₖ`.
-  have hcol (k : ι) : HasWeakLineDerivOn volume ⊤ (fun x ↦ F x (b k))
-      (fun x ↦ F' k x (b k)) (b k) :=
-    (hF k).clm_comp (ContinuousLinearMap.apply ℝ E (b k))
-  have hk (k : ι) := (hcol k).integral_inner_lineDeriv_eq_neg (TestFunction.gradientCLM χ)
-  have hl (x w : E) : lineDeriv ℝ (∇ (χ : E → ℝ)) x w = fderiv ℝ (∇ (χ : E → ℝ)) x w := by
-    rw [← TestFunction.gradientCLM_apply, TestFunction.lineDeriv_eq_fderiv _ le_top]
-  simp only [TestFunction.gradientCLM_apply, hl] at hk
-  -- `tr (D(∇χ) A) = ∑ₖ ⟪D(∇χ) eₖ, A eₖ⟫`, since the Hessian is symmetric.
-  have htr (x : E) : LinearMap.trace ℝ E (fderiv ℝ (∇ (χ : E → ℝ)) x ∘L F x : E →L[ℝ] E) =
-      ∑ k, ⟪fderiv ℝ (∇ (χ : E → ℝ)) x (b k), F x (b k)⟫ := by
-    rw [LinearMap.trace_eq_sum_inner _ b]
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply, real_inner_comm,
-      TestFunction.inner_fderiv_gradient_apply, TestFunction.lineDerivOp_comm,
-      ← TestFunction.inner_fderiv_gradient_apply]
-  have hint (k : ι) : Integrable fun x ↦ ⟪∇ (χ : E → ℝ) x, F' k x (b k)⟫ := by
-    simpa using TestFunction.integrable_inner (hcol k).locallyIntegrableOn_deriv
-      (TestFunction.gradientCLM χ)
-  have hint' (k : ι) : Integrable fun x ↦ ⟪fderiv ℝ (∇ (χ : E → ℝ)) x (b k), F x (b k)⟫ := by
-    simpa using TestFunction.integrable_inner_fderiv (hcol k).locallyIntegrableOn
-      (TestFunction.gradientCLM χ) (b k)
-  simp_rw [htr, inner_sum]
-  rw [integral_finsetSum _ fun k _ ↦ hint k, integral_finsetSum _ fun k _ ↦ hint' k,
-    ← Finset.sum_neg_distrib]
-  exact Finset.sum_congr rfl fun k _ ↦ by rw [hk k, neg_neg]
 
 /-! ### The weak gradient of the pressure -/
 
@@ -161,16 +108,10 @@ theorem hasWeakFDerivOn_pressureOperator (hp₁ : 1 < p) (hp : p ≠ ∞)
     filter_upwards [hg] with x hx
     rw [hx, real_inner_comm]
   refine ((hF j).pressureOperator hp₁ hp).congr_ae_deriv (ae_restrict_of_ae ?_)
-  have hP := congrArg (fun f : Lp ℝ p (volume : Measure E) ↦ (f : E → ℝ))
-    (innerSL_compLp_lerayProjectionLp hp₁ hp (b j) g)
-  filter_upwards [hpres, (innerSL ℝ (b j)).coeFn_compLp (lerayProjectionLp hp₁ hp g),
-    (innerSL ℝ (b j)).coeFn_compLp g, Lp.coeFn_add ((innerSL ℝ (b j)).compLp g)
-      (pressureOperator hp₁ hp ((rankOne ℝ (b j) : E →L[ℝ] E →L[ℝ] E).compLp g)),
-    Lp.coeFn_sub (lerayProjectionLp hp₁ hp g) g] with x h₁ h₂ h₃ h₄ h₅
-  have hx := congrFun hP x
-  simp only [h₂, h₄, Pi.add_apply, h₃, innerSL_apply_apply] at hx
-  rw [h₁, h₅, innerSL_apply_apply, Pi.sub_apply, inner_sub_left, real_inner_comm (b j),
-    real_inner_comm (b j), hx]
+  filter_upwards [hpres, inner_lerayProjectionLp_ae_eq hp₁ hp (b j) g,
+    Lp.coeFn_sub (lerayProjectionLp hp₁ hp g) g] with x h₁ h₂ h₃
+  rw [h₁, h₃, innerSL_apply_apply, Pi.sub_apply, inner_sub_left, real_inner_comm (b j),
+    real_inner_comm (b j), h₂]
   ring
 
 /-! ### The Leray projection of a divergence -/
@@ -205,7 +146,8 @@ private theorem sum_integral_inner_lineDerivOp_lerayProjectionLp_of_hasWeakLineD
   -- Integrate by parts in each term, and pair the results with `φ` through the functional `P`.
   let P := TestFunction.lpPairingCLM (innerSL ℝ) p volume φ
   have hP (f : Lp E p (volume : Measure E)) : P f = ∫ x, ⟪φ x, f x⟫ := by
-    exact TestFunction.lpPairingCLM_apply _ φ f
+    exact (TestFunction.lpPairingCLM_apply _ φ f).trans
+      (integral_congr_ae (ae_of_all _ fun x ↦ innerSL_apply_apply ℝ _ _))
   have h₁ (k : ι) := ((hcol k).lerayProjectionLp hp₁ hp).integral_inner_lineDeriv_eq_neg φ
   have h₂ (k : ι) := (hcol k).integral_inner_lineDeriv_eq_neg φ
   have h₃ := (hasWeakFDerivOn_pressureOperator hp₁ hp b hF
@@ -236,28 +178,29 @@ theorem sum_integral_inner_lineDerivOp_lerayProjectionLp (hp₁ : 1 < p) (hp : p
       (∑ k, ∫ x, ⟪(∂_{b k} φ) x, F x (b k)⟫) +
         ∫ x, TestFunction.divergenceCLM φ x * pressureOperator hp₁ hp F x := by
   -- Both sides are continuous in `F ∈ Lᵖ`, so it suffices that `F` is a test function.
+  -- `P k` pairs a vector field with `∂ₖφ`, and `Q k` pairs the column `G eₖ` of a matrix field `G`
+  -- with `∂ₖφ`.
   let P (k : ι) := TestFunction.lpPairingCLM (innerSL ℝ) p volume (∂_{b k} φ)
-  let col (k : ι) := (ContinuousLinearMap.apply ℝ E (b k)).compLpL p (volume : Measure E)
+  let Q (k : ι) := TestFunction.lpPairingCLM ((innerSL ℝ).bilinearComp
+    (ContinuousLinearMap.id ℝ E) (ContinuousLinearMap.apply ℝ E (b k))) p volume (∂_{b k} φ)
   let L : Lp (E →L[ℝ] E) p (volume : Measure E) →L[ℝ] ℝ :=
-    ∑ k, P k ∘L lerayProjectionLp hp₁ hp ∘L col k
-  let R : Lp (E →L[ℝ] E) p (volume : Measure E) →L[ℝ] ℝ := ∑ k, P k ∘L col k +
+    ∑ k, P k ∘L lerayProjectionLp hp₁ hp ∘L
+      (ContinuousLinearMap.apply ℝ E (b k)).compLpL p (volume : Measure E)
+  let R : Lp (E →L[ℝ] E) p (volume : Measure E) →L[ℝ] ℝ := ∑ k, Q k +
     TestFunction.lpPairingCLM (ContinuousLinearMap.mul ℝ ℝ) p volume
       (TestFunction.divergenceCLM φ) ∘L pressureOperator hp₁ hp
-  have hcol (k : ι) (G : Lp (E →L[ℝ] E) p (volume : Measure E)) :
-      P k (col k G) = ∫ x, ⟪(∂_{b k} φ) x, G x (b k)⟫ := by
-    refine (TestFunction.lpPairingCLM_apply _ _ _).trans (integral_congr_ae ?_)
-    filter_upwards [(ContinuousLinearMap.apply ℝ E (b k)).coeFn_compLpL G] with x hx
-    rw [hx, ContinuousLinearMap.apply_apply, innerSL_apply_apply]
   have hL (G : Lp (E →L[ℝ] E) p (volume : Measure E)) : L G = ∑ k, ∫ x, ⟪(∂_{b k} φ) x,
       lerayProjectionLp hp₁ hp ((ContinuousLinearMap.apply ℝ E (b k)).compLp G) x⟫ := by
-    simp only [L, sum_apply, ContinuousLinearMap.comp_apply, col,
-      ContinuousLinearMap.compLpL_apply]
-    exact Finset.sum_congr rfl fun k _ ↦ TestFunction.lpPairingCLM_apply _ _ _
+    simp only [L, P, sum_apply, ContinuousLinearMap.comp_apply,
+      ContinuousLinearMap.compLpL_apply, TestFunction.lpPairingCLM_apply]
+    exact Finset.sum_congr rfl fun k _ ↦
+      integral_congr_ae (ae_of_all _ fun x ↦ innerSL_apply_apply ℝ _ _)
   have hR (G : Lp (E →L[ℝ] E) p (volume : Measure E)) : R G =
       (∑ k, ∫ x, ⟪(∂_{b k} φ) x, G x (b k)⟫) +
         ∫ x, TestFunction.divergenceCLM φ x * pressureOperator hp₁ hp G x := by
-    simp only [R, add_apply, sum_apply,
-      ContinuousLinearMap.comp_apply, hcol, TestFunction.lpPairingCLM_apply,
+    simp only [R, Q, add_apply, sum_apply, ContinuousLinearMap.comp_apply,
+      TestFunction.lpPairingCLM_apply, ContinuousLinearMap.bilinearComp_apply,
+      ContinuousLinearMap.id_apply, ContinuousLinearMap.apply_apply, innerSL_apply_apply,
       ContinuousLinearMap.mul_apply']
   suffices h : ⇑L = ⇑R by rw [← hL, ← hR, h]
   refine Continuous.ext_on (Lp.dense_hasCompactSupport_contDiff hp) L.continuous R.continuous
@@ -267,13 +210,11 @@ theorem sum_integral_inner_lineDerivOp_lerayProjectionLp (hp₁ : 1 < p) (hp : p
   have hT : ⇑G =ᵐ[volume] T := hGg
   have hdT (k : ι) : HasWeakLineDerivOn volume ⊤ G
       (TestFunction.ambientToLp ℝ p volume (∂_{b k} T)) (b k) := by
-    refine ((hasWeakLineDerivOn_of_hasLineDerivAt
-      (T.continuous.locallyIntegrable.locallyIntegrableOn _)
-      ((∂_{b k} T).continuous.locallyIntegrable.locallyIntegrableOn _) fun x _ ↦ ?_).congr_ae
-      (ae_restrict_of_ae hT.symm)).congr_ae_deriv (ae_restrict_of_ae
-        (Filter.EventuallyEq.symm (TestFunction.coeFn_ambientToLp _)))
-    rw [TestFunction.lineDerivOp_apply]
-    exact ((T.contDiff.differentiable (by simp)) x).lineDifferentiableAt.hasLineDerivAt
+    have h := ((T.contDiff.of_le (by simp)).contDiffOn
+      (s := ((⊤ : Opens E) : Set E))).hasWeakFDerivOn_fderiv.hasWeakLineDerivOn (μ := volume) (b k)
+    rw [← TestFunction.coe_lineDerivOp_eq_fderiv] at h
+    exact (h.congr_ae (ae_restrict_of_ae hT.symm)).congr_ae_deriv
+      (ae_restrict_of_ae (TestFunction.coeFn_ambientToLp _).symm)
   rw [hL, hR]
   exact sum_integral_inner_lineDerivOp_lerayProjectionLp_of_hasWeakLineDerivOn hp₁ hp b hdT φ
 
@@ -296,10 +237,8 @@ theorem sum_integral_inner_lineDerivOp_lerayProjectionLp_smul_eq_zero (hp₁ : 1
     simp [F, hx]
   have hcol (k : ι) : (ContinuousLinearMap.apply ℝ E (b k)).compLp F =
       (ContinuousLinearMap.toSpanSingleton ℝ (b k)).compLp f := by
-    refine Lp.ext ?_
-    filter_upwards [(ContinuousLinearMap.apply ℝ E (b k)).coeFn_compLp F,
-      (ContinuousLinearMap.toSpanSingleton ℝ (b k)).coeFn_compLp f, hF] with x h₁ h₂ h₃
-    rw [h₁, h₂, ContinuousLinearMap.apply_apply, h₃, ContinuousLinearMap.toSpanSingleton_apply]
+    rw [ContinuousLinearMap.compLp_comp_linear, ContinuousLinearMap.comp_toSpanSingleton,
+      ContinuousLinearMap.apply_apply, ContinuousLinearMap.id_apply]
   have hpresF : pressureOperator hp₁ hp F = -f := pressureOperator_smul_id hp₁ hp f
   have h := sum_integral_inner_lineDerivOp_lerayProjectionLp hp₁ hp b F φ
   simp only [hcol] at h
@@ -314,11 +253,11 @@ theorem sum_integral_inner_lineDerivOp_lerayProjectionLp_smul_eq_zero (hp₁ : 1
     filter_upwards [hF] with x hx
     rw [hx, inner_smul_right]
   have hint (k : ι) : Integrable fun x ↦ f x * ⟪(∂_{b k} φ) x, b k⟫ := by
-    refine (TestFunction.integrable_inner (((Lp.memLp
-      ((ContinuousLinearMap.toSpanSingleton ℝ (b k)).compLp f)).locallyIntegrable
-        Fact.out).locallyIntegrableOn _) (∂_{b k} φ)).congr ?_
-    filter_upwards [(ContinuousLinearMap.toSpanSingleton ℝ (b k)).coeFn_compLp f] with x hx
-    rw [hx, ContinuousLinearMap.toSpanSingleton_apply, inner_smul_right]
+    refine (TestFunction.integrable_smul_of_memLp
+      (TestFunction.postcompCLM (innerSL ℝ (b k)) (∂_{b k} φ)) (Lp.memLp f)).congr
+      (ae_of_all _ fun x ↦ ?_)
+    simp only [TestFunction.postcompCLM_apply, Function.comp_apply, smul_eq_mul]
+    rw [innerSL_apply_apply, real_inner_comm, mul_comm]
   have h₂ : ∫ x, TestFunction.divergenceCLM φ x * (-f : Lp ℝ p (volume : Measure E)) x =
       -∑ k, ∫ x, f x * ⟪(∂_{b k} φ) x, b k⟫ := by
     rw [← integral_finsetSum _ fun k _ ↦ hint k, ← integral_neg]
