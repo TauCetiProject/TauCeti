@@ -32,13 +32,14 @@ connected this row is `Hₙ(B; R)`
   sends a singular simplex `σ` to `p ∘ σ` with coefficient the class of the initial vertex of `σ`
   in its fibre, is an isomorphism (`TauCeti.TopCat.isIso_serreFiberClassMap`). Read on the first
   page, it identifies `E¹_{n,0}` with the cellular chain group of `(C, D)` in degree `n` with
-  coefficients in `H₀(F)`
-  (`TauCeti.TopCat.serreSpectralSequenceFirstPageXIsoTwistedCellularChainGroup`).
+  coefficients in `H₀(F)` (`TauCeti.TopCat.serreFiberClassFirstPageXIso`). This is not the
+  identification `TauCeti.TopCat.serreSpectralSequenceFirstPageXIsoTwistedCellularChainGroup` at
+  `q = 0`, which is built cell by cell from the computation of the relative homology of a
+  fibration over a disk and is not known to carry the first differential to the cellular one.
 * **The first differential.** Under these identifications the first differential, the connecting
   morphism of the triple `(p⁻¹(Xⁿ⁺¹), p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹))`, is the cellular differential with
-  coefficients in `H₀(F)`
-  (`TauCeti.TopCat.d_comp_serreSpectralSequenceFirstPageXIsoTwistedCellularChainGroup_hom`),
-  because the fibre-class maps commute with the two
+  coefficients in `H₀(F)` (`TauCeti.TopCat.d_comp_serreFiberClassFirstPageXIso_hom`), because
+  the fibre-class maps commute with the two
   (`TauCeti.TopCat.singularHomologyδ_comp_serreFiberClassMap`).
 * **The second page.** Taking homology, `E²_{n,0}` is the cellular homology of `(C, D)` with
   coefficients in `H₀(F)`
@@ -52,8 +53,8 @@ is the page numbered `3`, and the classical position `(n, 0)` is `(a, b) = (1 - 
 
 ## Main definitions
 
-* `TauCeti.TopCat.serreSpectralSequenceFirstPageXIsoTwistedCellularChainGroup`:
-  `E¹_{n,0} ≅ Hₙ(Xⁿ, Xⁿ⁻¹; H₀(F))`.
+* `TauCeti.TopCat.serreFiberClassFirstPageXIso`: `E¹_{n,0} ≅ Hₙ(Xⁿ, Xⁿ⁻¹; H₀(F))`, through the
+  fibre-class map.
 * `TauCeti.TopCat.serreSpectralSequenceSecondPageXIsoTwistedCellularHomology`: `E²_{n,0}` is the
   cellular homology of `(C, D)` with coefficients in `H₀(F)`.
 * `TauCeti.TopCat.serreSpectralSequenceSecondPageXIsoTwistedHomology`:
@@ -61,9 +62,8 @@ is the page numbered `3`, and the classical position `(n, 0)` is `(a, b) = (1 - 
 
 ## Main results
 
-* `TauCeti.TopCat.d_comp_serreSpectralSequenceFirstPageXIsoTwistedCellularChainGroup_hom`:
-  the first differential on the row `q = 0` is the cellular differential with coefficients in
-  `H₀(F)`.
+* `TauCeti.TopCat.d_comp_serreFiberClassFirstPageXIso_hom`: the first differential on the row
+  `q = 0` is the cellular differential with coefficients in `H₀(F)`.
 * `TauCeti.TopCat.homologyπ_comp_serreSpectralSequenceSecondPageXIsoTwistedCellularHomology_hom`:
   on the class of a cycle of the first page, the identification is the class of its image under
   the fibre-class map.
@@ -97,9 +97,12 @@ the object `E¹_{n,0}` of the first page (numbered `2`) of the Serre spectral se
 `pq = (a, b)` with `b = n - 1` and `a + b = -n`, is the cellular chain group
 `Hₙ(Xⁿ, Xⁿ⁻¹; H₀(F))` of `C` with coefficients in the local system of `H₀` of the fibres. It is the
 identification of the first page with `Hₙ(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹); R)`, followed by the fibre-class
-map (`TauCeti.TopCat.isIso_serreFiberClassMap`). -/
-def serreSpectralSequenceFirstPageXIsoTwistedCellularChainGroup (n : ℕ) (pq : ℤ × ℤ)
-    (hb : pq.2 = n - 1) (ha : pq.1 + pq.2 = -n) :
+map (`TauCeti.TopCat.isIso_serreFiberClassMap`). Unlike
+`TauCeti.TopCat.serreSpectralSequenceFirstPageXIsoTwistedCellularChainGroup`, it carries the first
+differential to the cellular differential
+(`TauCeti.TopCat.d_comp_serreFiberClassFirstPageXIso_hom`). -/
+def serreFiberClassFirstPageXIso (n : ℕ) (pq : ℤ × ℤ) (hb : pq.2 = n - 1)
+    (ha : pq.1 + pq.2 = -n) :
     ((serreSpectralSequence C p R).page 2 le_rfl).X pq ≅
       twistedCellularChainGroup C (serreFiberLocalSystemOn C R hp 0) n :=
   have := isIso_serreFiberClassMap hp R (C := C) n
@@ -109,12 +112,12 @@ def serreSpectralSequenceFirstPageXIsoTwistedCellularChainGroup (n : ℕ) (pq : 
       (ofInclusion_preimageSkeleton_eq_preimageSkeletonPair n pq.2 hb)) ≪≫
     asIso (serreFiberClassMap p hp R C n)
 
-/-- The identification `TauCeti.TopCat.serreSpectralSequenceFirstPageXIsoTwistedCellularChainGroup`
-is the identification of the first page with relative singular homology, read in the pair
-`(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹))`, followed by the fibre-class map. -/
-lemma serreSpectralSequenceFirstPageXIsoTwistedCellularChainGroup_hom (n : ℕ) (pq : ℤ × ℤ)
-    (hb : pq.2 = n - 1) (ha : pq.1 + pq.2 = -n) :
-    (serreSpectralSequenceFirstPageXIsoTwistedCellularChainGroup C hp R n pq hb ha).hom =
+/-- The identification `TauCeti.TopCat.serreFiberClassFirstPageXIso` is the identification of the
+first page with relative singular homology, read in the pair `(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹))`, followed by
+the fibre-class map. -/
+lemma serreFiberClassFirstPageXIso_hom (n : ℕ) (pq : ℤ × ℤ) (hb : pq.2 = n - 1)
+    (ha : pq.1 + pq.2 = -n) :
+    (serreFiberClassFirstPageXIso C hp R n pq hb ha).hom =
       (filteredSpaceSpectralSequenceFirstPageXIso (ModuleCat.of R R)
           (monotone_preimageSkeleton p) pq pq.2 (pq.2 + 1) rfl rfl _ rfl n ha).hom ≫
         eqToHom (congrArg (TopPair.singularHomology · (ModuleCat.of R R) n)
@@ -122,50 +125,16 @@ lemma serreSpectralSequenceFirstPageXIsoTwistedCellularChainGroup_hom (n : ℕ) 
         serreFiberClassMap p hp R C n :=
   (rfl)
 
-/-- The identification of the first page with relative singular homology, for two presentations
-of the upper stage of the filtration, differs by the transport along the equality of the pairs. -/
-@[reassoc]
-private lemma filteredSpaceSpectralSequenceFirstPageXIso_inv_comp_hom (pq : ℤ × ℤ) {a b b' m m' : ℤ}
-    (ha : a = pq.2) (hb : b = pq.2 + 1) (hb' : b' = pq.2 + 1) (hm : m = pq.1 + pq.2)
-    (hm' : m' = pq.1 + pq.2) (n : ℕ) (hn : m = -n) (hn' : m' = -n) :
-    (filteredSpaceSpectralSequenceFirstPageXIso (ModuleCat.of R R)
-        (monotone_preimageSkeleton (C := C) p) pq a b ha hb m hm n hn).inv ≫
-      (filteredSpaceSpectralSequenceFirstPageXIso (ModuleCat.of R R)
-        (monotone_preimageSkeleton (C := C) p) pq a b' ha hb' m' hm' n hn').hom =
-      eqToHom (by subst hb hb'; rfl) := by
-  subst hb hb' hm hm'
-  simp
-
-/-- The connecting morphism of a triple of nested subsets of `E` is that of the triple of
-consecutive preimages of skeleta `(p⁻¹(Xⁿ⁺¹), p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹))` when the subsets are these
-preimages, up to the transport along the equalities of the pairs. -/
-@[reassoc]
-private lemma singularHomologyδ_comp_eqToHom_of_eq_preimageSkeletonTriple {s t w : Set E}
-    (h₁ : s ⊆ t) (h₂ : t ⊆ w) (n : ℕ) (hs : s = p ⁻¹' (skeletonLT C (n : ℕ∞) : Set B))
-    (ht : t = p ⁻¹' (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set B))
-    (hw : w = p ⁻¹' (skeletonLT C ((n + 1 + 1 : ℕ) : ℕ∞) : Set B))
-    (h : (TopTriple.innerPair.obj (TopTriple.ofInclusions h₁ h₂)).singularHomology
-      (ModuleCat.of R R) n = (preimageSkeletonPair p C n).singularHomology (ModuleCat.of R R) n) :
-    (TopTriple.ofInclusions h₁ h₂).singularHomologyδ (ModuleCat.of R R) (n + 1) n ≫ eqToHom h =
-      eqToHom (by subst hs ht hw; rfl) ≫
-        (preimageSkeletonTriple p C n).singularHomologyδ (ModuleCat.of R R) (n + 1) n := by
-  subst hs ht hw
-  -- The two triples now agree up to the proofs of the inclusions, so both transports are
-  -- identities, definitionally but not syntactically.
-  exact (Category.comp_id _).trans (Category.id_comp _).symm
-
 /-- **The first differential on the row `q = 0` is the cellular differential.** Under the
-identifications `TauCeti.TopCat.serreSpectralSequenceFirstPageXIsoTwistedCellularChainGroup` of the
-row `q = 0` of the first page with the cellular chains of `C` with coefficients in `H₀(F)`, the
-first differential from `E¹_{n+1,0}` to `E¹_{n,0}` is the cellular differential. -/
+identifications `TauCeti.TopCat.serreFiberClassFirstPageXIso` of the row `q = 0` of the first page
+with the cellular chains of `C` with coefficients in `H₀(F)`, the first differential from
+`E¹_{n+1,0}` to `E¹_{n,0}` is the cellular differential. -/
 @[reassoc]
-theorem d_comp_serreSpectralSequenceFirstPageXIsoTwistedCellularChainGroup_hom (n : ℕ)
-    (pq pq' : ℤ × ℤ) (hb : pq.2 = n) (ha : pq.1 + pq.2 = -(n + 1 : ℕ)) (hb' : pq'.2 = n - 1)
-    (ha' : pq'.1 + pq'.2 = -n) :
+theorem d_comp_serreFiberClassFirstPageXIso_hom (n : ℕ) (pq pq' : ℤ × ℤ) (hb : pq.2 = n)
+    (ha : pq.1 + pq.2 = -(n + 1 : ℕ)) (hb' : pq'.2 = n - 1) (ha' : pq'.1 + pq'.2 = -n) :
     ((serreSpectralSequence C p R).page 2 le_rfl).d pq pq' ≫
-        (serreSpectralSequenceFirstPageXIsoTwistedCellularChainGroup C hp R n pq' hb' ha').hom =
-      (serreSpectralSequenceFirstPageXIsoTwistedCellularChainGroup C hp R (n + 1) pq
-          (by lia) ha).hom ≫
+        (serreFiberClassFirstPageXIso C hp R n pq' hb' ha').hom =
+      (serreFiberClassFirstPageXIso C hp R (n + 1) pq (by lia) ha).hom ≫
         twistedCellularDifferential C (serreFiberLocalSystemOn C R hp 0) n := by
   obtain ⟨a, b⟩ := pq
   obtain ⟨a', b'⟩ := pq'
@@ -174,19 +143,28 @@ theorem d_comp_serreSpectralSequenceFirstPageXIsoTwistedCellularChainGroup_hom (
   obtain rfl : b' = b - 1 := by lia
   rw [filteredSpaceSpectralSequence_first_page_d_eq (ModuleCat.of R R)
       (monotone_preimageSkeleton p) b a n ha]
-  simp only [serreSpectralSequenceFirstPageXIsoTwistedCellularChainGroup_hom, Category.assoc]
+  simp only [serreFiberClassFirstPageXIso_hom, Category.assoc]
   rw [← singularHomologyδ_comp_serreFiberClassMap]
   -- The first-page identifications carry the filtration by `monotone_preimageSkeleton`, which is
   -- only a function after unfolding `Monotone`, so `simp` cannot reassociate below the common
   -- first factor and the composite is reassociated as a term.
   refine congrArg (_ ≫ ·) ((Category.assoc _ _ _).trans ?_)
-  refine (congrArg (_ ≫ ·) (filteredSpaceSpectralSequenceFirstPageXIso_inv_comp_hom_assoc C R
-    (a + 2, b - 1) rfl (by dsimp only; lia) rfl (by dsimp only; lia) rfl n _ ha' _)).trans ?_
-  rw [eqToHom_trans_assoc]
-  exact singularHomologyδ_comp_eqToHom_of_eq_preimageSkeletonTriple_assoc C R _ _ n
+  rw [filteredSpaceSpectralSequenceFirstPageXIso_inv_congr (ModuleCat.of R R)
+    (monotone_preimageSkeleton p) (a + 2, b - 1) _ _ (b - 1) (b - 1 + 1) rfl
+    (by dsimp only; lia) rfl rfl _ _ _ rfl n _ ha']
+  refine (congrArg (_ ≫ ·) ((Category.assoc _ _ _).trans
+    (congrArg (_ ≫ ·) (Iso.inv_hom_id_assoc _ _)))).trans ?_
+  refine (congrArg (_ ≫ ·) (eqToHom_trans_assoc _ _ _)).trans ?_
+  -- The triple of consecutive preimages of skeleta is an `ofInclusions` triple, so its transport
+  -- is along `rfl`.
+  refine (TopTriple.singularHomologyδ_ofInclusions_congr_assoc (ModuleCat.of R R) _ _
+    (Set.preimage_mono (f := p) (skeletonLT_subset_skeletonLT_succ C n))
+    (Set.preimage_mono (f := p) (skeletonLT_subset_skeletonLT_succ C (n + 1)))
     (preimageSkeleton_eq_preimage_skeletonLT p n _ (by lia))
     (preimageSkeleton_eq_preimage_skeletonLT p (n + 1) _ (by lia))
-    (preimageSkeleton_eq_preimage_skeletonLT p (n + 1 + 1) _ (by lia)) _ _
+    (preimageSkeleton_eq_preimage_skeletonLT p (n + 1 + 1) _ (by lia)) n _ rfl _).trans ?_
+  rw [eqToHom_refl]
+  exact congrArg (_ ≫ ·) (congrArg (_ ≫ ·) (Category.id_comp _))
 
 /-! ### The second page -/
 
@@ -195,7 +173,7 @@ theorem d_comp_serreSpectralSequenceFirstPageXIsoTwistedCellularChainGroup_hom (
 private def rowXIso (n : ℕ) (pq : ℤ × ℤ) (hb : pq.2 = n - 1) (ha : pq.1 + pq.2 = -n) :
     ((serreSpectralSequence C p R).page 2 le_rfl).X pq ≅
       (twistedCellularChainComplex C (serreFiberLocalSystemOn C R hp 0)).X n :=
-  serreSpectralSequenceFirstPageXIsoTwistedCellularChainGroup C hp R n pq hb ha ≪≫
+  serreFiberClassFirstPageXIso C hp R n pq hb ha ≪≫
     eqToIso (twistedCellularChainComplex_X C (serreFiberLocalSystemOn C R hp 0) n).symm
 
 /-- Under `rowXIso`, the first differential is the differential of the cellular chain complex. -/
@@ -206,20 +184,7 @@ private lemma d_comp_rowXIso_hom (n : ℕ) (pq pq' : ℤ × ℤ) (hb : pq.2 = n)
       (rowXIso C hp R (n + 1) pq (by lia) ha).hom ≫
         (twistedCellularChainComplex C (serreFiberLocalSystemOn C R hp 0)).d (n + 1) n := by
   simp [rowXIso, twistedCellularChainComplex_d,
-    d_comp_serreSpectralSequenceFirstPageXIsoTwistedCellularChainGroup_hom_assoc C hp R n
-      pq pq' hb ha hb' ha']
-
-/-- The differential of the first page into `pq` starts at `(a - 2, b + 1)`. -/
-private lemma prev_eq (pq : ℤ × ℤ) :
-    (ComplexShape.up' ((2, 1 - 2) : ℤ × ℤ)).prev pq = (pq.1 - 2, pq.2 + 1) :=
-  (ComplexShape.up' _).prev_eq' (Prod.ext (by simp only [Prod.fst_add]; lia)
-    (by simp only [Prod.snd_add]; lia))
-
-/-- The differential of the first page out of `pq` ends at `(a + 2, b - 1)`. -/
-private lemma next_eq (pq : ℤ × ℤ) :
-    (ComplexShape.up' ((2, 1 - 2) : ℤ × ℤ)).next pq = (pq.1 + 2, pq.2 - 1) :=
-  (ComplexShape.up' _).next_eq' (Prod.ext (by simp only [Prod.fst_add])
-    (by simp only [Prod.snd_add]; lia))
+    d_comp_serreFiberClassFirstPageXIso_hom_assoc C hp R n pq pq' hb ha hb' ha']
 
 /-- The comparison of the target `(a + 2, b - 1)` of the differential leaving `E¹_{n,0}` with the
 cellular chains in degree `n - 1`: zero for `n = 0`, where the source lies on the row `b = -2` and
@@ -286,7 +251,11 @@ private def homologyIso (n : ℕ) (pq : ℤ × ℤ) (hb : pq.2 = n - 1) (ha : pq
     ((serreSpectralSequence C p R).page 2 le_rfl).homology pq ≅
       (twistedCellularChainComplex C (serreFiberLocalSystemOn C R hp 0)).homology n :=
   have := isIso_homologyMap_shortComplexHom C hp R n pq hb ha
-  ((serreSpectralSequence C p R).page 2 le_rfl).homologyIsoSc' _ pq _ (prev_eq pq) (next_eq pq) ≪≫
+  ((serreSpectralSequence C p R).page 2 le_rfl).homologyIsoSc' _ pq _
+      ((ComplexShape.up' _).prev_eq' (Prod.ext (by simp only [Prod.fst_add]; lia)
+        (by simp only [Prod.snd_add]; lia)))
+      ((ComplexShape.up' _).next_eq' (Prod.ext (by simp only [Prod.fst_add])
+        (by simp only [Prod.snd_add]; lia))) ≪≫
     asIso (ShortComplex.homologyMap (shortComplexHom C hp R n pq hb ha)) ≪≫
     ((twistedCellularChainComplex C (serreFiberLocalSystemOn C R hp 0)).homologyIsoSc' (n + 1) n
       (n - 1) (by simp) (by cases n <;> simp)).symm
@@ -294,10 +263,10 @@ private def homologyIso (n : ℕ) (pq : ℤ × ℤ) (hb : pq.2 = n - 1) (ha : pq
 /-- A cycle of the first page at `E¹_{n,0}` is sent by the fibre-class map to a cellular cycle with
 coefficients in `H₀(F)`. -/
 @[reassoc]
-lemma iCycles_comp_serreSpectralSequenceFirstPageXIsoTwistedCellularChainGroup_hom_comp_d (n : ℕ)
-    (pq : ℤ × ℤ) (hb : pq.2 = n - 1) (ha : pq.1 + pq.2 = -n) :
+lemma iCycles_comp_serreFiberClassFirstPageXIso_hom_comp_d (n : ℕ) (pq : ℤ × ℤ)
+    (hb : pq.2 = n - 1) (ha : pq.1 + pq.2 = -n) :
     ((serreSpectralSequence C p R).page 2 le_rfl).iCycles pq ≫
-        (serreSpectralSequenceFirstPageXIsoTwistedCellularChainGroup C hp R n pq hb ha).hom ≫
+        (serreFiberClassFirstPageXIso C hp R n pq hb ha).hom ≫
         eqToHom (twistedCellularChainComplex_X C (serreFiberLocalSystemOn C R hp 0) n).symm ≫
         (twistedCellularChainComplex C (serreFiberLocalSystemOn C R hp 0)).d n (n - 1) = 0 := by
   have h := d_comp_thirdMap C hp R n pq hb ha
@@ -312,11 +281,10 @@ private lemma homologyπ_comp_homologyIso_hom (n : ℕ) (pq : ℤ × ℤ) (hb : 
         (homologyIso C hp R n pq hb ha).hom =
       (twistedCellularChainComplex C (serreFiberLocalSystemOn C R hp 0)).liftCycles
           (((serreSpectralSequence C p R).page 2 le_rfl).iCycles pq ≫
-            (serreSpectralSequenceFirstPageXIsoTwistedCellularChainGroup C hp R n pq hb ha).hom ≫
+            (serreFiberClassFirstPageXIso C hp R n pq hb ha).hom ≫
             eqToHom (twistedCellularChainComplex_X C (serreFiberLocalSystemOn C R hp 0) n).symm)
           (n - 1) (by cases n <;> simp)
-          (by simp only [Category.assoc,
-            iCycles_comp_serreSpectralSequenceFirstPageXIsoTwistedCellularChainGroup_hom_comp_d]) ≫
+          (by simp only [Category.assoc, iCycles_comp_serreFiberClassFirstPageXIso_hom_comp_d]) ≫
         (twistedCellularChainComplex C (serreFiberLocalSystemOn C R hp 0)).homologyπ n := by
   have := isIso_homologyMap_shortComplexHom C hp R n pq hb ha
   simp only [homologyIso, Iso.trans_hom, Iso.symm_hom, asIso_hom,
@@ -350,11 +318,10 @@ lemma homologyπ_comp_serreSpectralSequenceSecondPageXIsoTwistedCellularHomology
         (serreSpectralSequenceSecondPageXIsoTwistedCellularHomology C hp R n pq hb ha).hom =
       (twistedCellularChainComplex C (serreFiberLocalSystemOn C R hp 0)).liftCycles
           (((serreSpectralSequence C p R).page 2 le_rfl).iCycles pq ≫
-            (serreSpectralSequenceFirstPageXIsoTwistedCellularChainGroup C hp R n pq hb ha).hom ≫
+            (serreFiberClassFirstPageXIso C hp R n pq hb ha).hom ≫
             eqToHom (twistedCellularChainComplex_X C (serreFiberLocalSystemOn C R hp 0) n).symm)
           (n - 1) (by cases n <;> simp)
-          (by simp only [Category.assoc,
-            iCycles_comp_serreSpectralSequenceFirstPageXIsoTwistedCellularChainGroup_hom_comp_d]) ≫
+          (by simp only [Category.assoc, iCycles_comp_serreFiberClassFirstPageXIso_hom_comp_d]) ≫
         (twistedCellularChainComplex C (serreFiberLocalSystemOn C R hp 0)).homologyπ n := by
   rw [serreSpectralSequenceSecondPageXIsoTwistedCellularHomology, Iso.trans_hom, Iso.symm_hom,
     Iso.hom_inv_id_assoc, homologyπ_comp_homologyIso_hom]
