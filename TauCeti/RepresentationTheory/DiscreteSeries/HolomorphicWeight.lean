@@ -180,6 +180,10 @@ example (k : ℕ) :
             Matrix (Fin 1) (Fin 1) ℂ →L[ℂ] (Fin 1 → ℂ)).comp
           (ContinuousLinearMap.proj (0 : Fin 1) :
             (Fin 1 → Matrix (Fin 1) (Fin 1) ℂ) →L[ℂ] Matrix (Fin 1) (Fin 1) ℂ))
+    -- The composed projection `e` unfolds definitionally through the `ContinuousLinearMap`
+    -- composition and projection evaluations to the entry map `z ↦ z 0 0 0` (checked by `he`),
+    -- which is what makes the final `exact` typecheck.
+    have he : ∀ z, e z = z 0 0 0 := fun _ ↦ rfl
     exact (e.analyticAt _).pow k
   · simp only [Matrix.mul_apply, Fin.sum_univ_one, Matrix.diagChar_def, Fin.prod_univ_one,
       zpow_natCast, mul_pow]

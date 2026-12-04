@@ -171,6 +171,43 @@ theorem mem_blockDiagonalSubalgebra {ε : ι → ℤˣ} {x : Matrix ι ι ℂ} :
   exact ⟨fun h ↦ (h _ (Set.mem_singleton _)).symm, fun h _ hy ↦
     (Set.mem_singleton_iff.mp hy) ▸ h.symm⟩
 
+/-- A matrix lies in `TauCeti.Fock.blockDiagonalSubalgebra ε` if and only if its entries
+vanish across the sign blocks: `x i j = 0` whenever `ε i ≠ ε j`. -/
+theorem mem_blockDiagonalSubalgebra_iff_apply_eq_zero {ε : ι → ℤˣ} {x : Matrix ι ι ℂ} :
+    x ∈ blockDiagonalSubalgebra ε ↔ ∀ i j, ε i ≠ ε j → x i j = 0 := by
+  rw [mem_blockDiagonalSubalgebra, Commute, SemiconjBy]
+  constructor
+  · intro h i j hij
+    have hentry := congrFun (congrFun h i) j
+    rw [signMatrix_eq_diagonal, Matrix.mul_diagonal, Matrix.diagonal_mul] at hentry
+    rcases Int.units_eq_one_or (ε i) with hi | hi <;> rcases Int.units_eq_one_or (ε j) with hj | hj
+    · exact absurd (hi.trans hj.symm) hij
+    · have h1 : ((ε i : ℤ) : ℂ) = 1 := by rw [hi]; simp
+      have h2 : ((ε j : ℤ) : ℂ) = -1 := by rw [hj]; simp
+      rw [h1, h2] at hentry
+      simp only [mul_neg, mul_one, one_mul] at hentry
+      have h4 : x i j + x i j = 0 := by
+        have h5 : -(x i j) + x i j = 0 := neg_add_cancel (x i j)
+        rwa [hentry] at h5
+      have h6 : (2 : ℂ) * x i j = 0 := by rw [two_mul]; exact h4
+      exact (mul_eq_zero.mp h6).resolve_left (by norm_num)
+    · have h1 : ((ε i : ℤ) : ℂ) = -1 := by rw [hi]; simp
+      have h2 : ((ε j : ℤ) : ℂ) = 1 := by rw [hj]; simp
+      rw [h1, h2] at hentry
+      simp only [mul_one, neg_mul, one_mul] at hentry
+      have h4 : x i j + x i j = 0 := by
+        have h5 : -(x i j) + x i j = 0 := neg_add_cancel (x i j)
+        rwa [hentry.symm] at h5
+      have h6 : (2 : ℂ) * x i j = 0 := by rw [two_mul]; exact h4
+      exact (mul_eq_zero.mp h6).resolve_left (by norm_num)
+    · exact absurd (hi.trans hj.symm) hij
+  · intro h
+    ext i j
+    rw [signMatrix_eq_diagonal, Matrix.mul_diagonal, Matrix.diagonal_mul]
+    by_cases hij : ε i = ε j
+    · rw [hij, mul_comm]
+    · rw [h i j hij, mul_zero, zero_mul]
+
 /-- For the sign vector `ε = 1` the block diagonal algebra is everything: the sign
 matrix `diag 1` is the identity, which commutes with every matrix. -/
 @[simp]
@@ -221,8 +258,8 @@ theorem diagTorus_one (ε : ι → ℤˣ) : diagTorus ε 1 = 1 := by
 theorem diagTorus_mul (ε : ι → ℤˣ) (s t : ι → Circle) :
     diagTorus ε (s * t) = diagTorus ε s * diagTorus ε t := by
   apply Matrix.unitaryGroupOf.ext
-  simp only [diagTorus_val, Subgroup.coe_mul, Units.val_mul, Matrix.diagonal_mul_diagonal]
-  congr 1
+  simp only [diagTorus_val, Subgroup.coe_mul, Units.val_mul, Matrix.diagonal_mul_diagonal,
+    Pi.mul_apply, Circle.coe_mul]
 
 omit [DecidableEq ι] in
 theorem star_dotProduct_signMatrix_mulVec [DecidableEq ι] (x y : ι → ℂ) :
