@@ -33,6 +33,10 @@ form): the probability of observing the response depends on the covariate only.
 * `TauCeti.isMissingAtRandom_iff`: the defining conditions of missingness at random.
 * `TauCeti.IsMissingAtRandom.integral_ite_eq`: under missingness at random,
   `E[1{R = 1} g(X, Y)] = E[π(X) g(X, Y)]`.
+* `TauCeti.IsMissingAtRandom.measure_true_eq_setLIntegral`,
+  `TauCeti.IsMissingAtRandom.measure_false_eq_setLIntegral`: under missingness at random,
+  `Q(R = 1, (X, Y) ∈ A)` and `Q(R = 0, (X, Y) ∈ A)` are the integrals of `π(x)` and of `1 - π(x)`
+  over `A` under the law of `(X, Y)`.
 * `TauCeti.isMissingAtRandom_iff_condExp`: for a measurable propensity with values in `[0, 1]`,
   missingness at random is `P(R = 1 | X, Y) = π(X)` almost surely.
 * `TauCeti.IsMissingAtRandom.condExp_comap_fst_snd_ae_eq`: under missingness at random, `π(X)` is
@@ -314,6 +318,42 @@ theorem condExp_and_condIndepFun [StandardBorelSpace X] (h : IsMissingAtRandom Q
       CondIndepFun (MeasurableSpace.comap (fun w : Bool × X × ℝ ↦ w.2.1) inferInstance)
         (measurable_fst.comp measurable_snd).comap_le (fun w ↦ w.1) (fun w ↦ w.2.2) Q :=
   ⟨h.condExp_comap_fst_snd_ae_eq, h.condIndepFun⟩
+
+/-- Under missingness at random, the probability that the response is observed and
+`(X, Y) ∈ A` is the integral of `π(x)` over `A` under the law of `(X, Y)`. -/
+theorem measure_true_eq_setLIntegral (h : IsMissingAtRandom Q π) {A : Set (X × ℝ)}
+    (hA : MeasurableSet A) :
+    Q {w | w.1 = true ∧ w.2 ∈ A} = ∫⁻ z in A, ENNReal.ofReal (π z.1) ∂Q.map Prod.snd := by
+  have hπi := integrable_propensity Q h.measurable fun x ↦ ⟨h.nonneg x, h.le_one x⟩
+  rw [setLIntegral_map (f := fun z ↦ ENNReal.ofReal (π z.1)) hA
+    (h.measurable.comp measurable_fst).ennreal_ofReal measurable_snd, ← ofReal_measureReal,
+    h.measureReal_eq hA, ofReal_integral_eq_lintegral_ofReal hπi.integrableOn
+      (ae_of_all _ fun w ↦ h.nonneg w.2.1)]
+  rw [← preimage_snd_eq_setOf]
+
+/-- Under missingness at random, the probability that the response is missing and
+`(X, Y) ∈ A` is the integral of `1 - π(x)` over `A` under the law of `(X, Y)`. -/
+theorem measure_false_eq_setLIntegral (h : IsMissingAtRandom Q π) {A : Set (X × ℝ)}
+    (hA : MeasurableSet A) :
+    Q {w | w.1 = false ∧ w.2 ∈ A} = ∫⁻ z in A, ENNReal.ofReal (1 - π z.1) ∂Q.map Prod.snd := by
+  have hπ : Measurable fun z : X × ℝ ↦ π z.1 := h.measurable.comp measurable_fst
+  -- both sides add `Q(R = 1, (X, Y) ∈ A)` up to `Q((X, Y) ∈ A)`, which is finite
+  refine (ENNReal.add_right_inj (measure_ne_top Q {w | w.1 = true ∧ w.2 ∈ A})).1 ?_
+  have hunion : {w : Bool × X × ℝ | w.1 = true ∧ w.2 ∈ A} ∪ {w | w.1 = false ∧ w.2 ∈ A} =
+      Prod.snd ⁻¹' A := by
+    ext ⟨r, z⟩
+    cases r <;> simp
+  have hmeas : MeasurableSet {w : Bool × X × ℝ | w.1 = false ∧ w.2 ∈ A} :=
+    (measurable_fst (measurableSet_singleton false)).inter (measurable_snd hA)
+  rw [← measure_union _ hmeas, hunion, ← Measure.map_apply measurable_snd hA,
+    h.measure_true_eq_setLIntegral hA, ← lintegral_add_left hπ.ennreal_ofReal]
+  · rw [← setLIntegral_one]
+    refine setLIntegral_congr_fun hA fun z _ ↦ ?_
+    rw [← ENNReal.ofReal_add (h.nonneg z.1) (sub_nonneg.2 (h.le_one z.1)), add_sub_cancel,
+      ENNReal.ofReal_one]
+  · rw [Set.disjoint_left]
+    rintro ⟨r, z⟩ h1 h2
+    simp_all
 
 end IsMissingAtRandom
 
