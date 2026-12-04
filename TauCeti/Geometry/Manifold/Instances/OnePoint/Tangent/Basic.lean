@@ -27,7 +27,9 @@ as `-z⁻² v` (`OnePoint.trivializationAt_infty_apply_coe`). The base point of 
 rewritten along an equality of points with `OnePoint.trivializationAt_snd_congr`.
 
 Read in the affine chart, the inclusion `ℂ → OnePoint ℂ` is the identity, so its derivative at
-every point is the identity of `ℂ` (`OnePoint.hasMFDerivAt_coe`). The inverses of both charts, the
+every point is the identity of `ℂ` (`OnePoint.hasMFDerivAt_coe`); read on the plane `ℝ × ℝ`, the
+plane `s + it` has the identification `ℝ × ℝ ≃ ℂ` as derivative
+(`OnePoint.mfderiv_coe_comp_equivRealProdCLM_symm`). The inverses of both charts, the
 inclusion and `w ↦ w⁻¹`, are smooth for the real structure (`OnePoint.contMDiff_coe_real`,
 `OnePoint.contMDiff_invChart_symm_real`), since they are holomorphic.
 -/
@@ -63,6 +65,16 @@ theorem hasMFDerivAt_coe (z : ℂ) :
     funext fun _ ↦ by simp [writtenInExtChartAt]
   rw [h]
   exact (hasFDerivAt_id _).hasFDerivWithinAt
+
+/-- **The derivative of the plane `s + it`.** The plane `w(s, t) = s + it` in the Riemann sphere,
+the inclusion of the affine chart read on `ℝ × ℝ`, has the identification `ℝ × ℝ ≃ ℂ` of the
+coordinates as derivative at every point. -/
+theorem mfderiv_coe_comp_equivRealProdCLM_symm (z : ℝ × ℝ) :
+    mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℂ)
+        (fun y ↦ ((Complex.equivRealProdCLM.symm y : ℂ) : OnePoint ℂ)) z =
+      (Complex.equivRealProdCLM.symm : (ℝ × ℝ) →L[ℝ] ℂ) :=
+  ((hasMFDerivAt_coe _).comp z
+    (Complex.equivRealProdCLM.symm : (ℝ × ℝ) →L[ℝ] ℂ).hasMFDerivAt).mfderiv
 
 /-- On the Riemann sphere regarded as a real surface, the tangent coordinate change from the chart
 at `∞` to the chart at a nonzero finite point `z` is multiplication by `-z²`, the derivative of
