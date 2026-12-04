@@ -28,6 +28,8 @@ rotations of the phase space of a planar mechanical system.
 
 * `TauCeti.fundamentalLinearMap_circle_apply`: the fundamental vector field of `ξ` is
   `v ↦ (ι_* ξ) • v`.
+* `TauCeti.mvfderiv_coe_mfderiv_circleExp_apply`: read in `ℂ`, the velocity of `Circle.exp` at `0`
+  sends `t` to `t i`.
 -/
 
 public section
@@ -59,5 +61,18 @@ theorem fundamentalLinearMap_circle_apply (ξ : GroupLieAlgebra (𝓡 1) Circle)
   rw [fundamentalLinearMap_apply, horbit,
     mvfderiv_comp_apply_of_differentiableAt L.differentiableAt hcoe, L.fderiv,
     ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.id_apply]
+
+/-- Read in `ℂ`, the velocity of `Circle.exp` at `0` sends `t` to `t i`: the scaled form of the
+generator lemma `TauCeti.mvfderiv_coe_mfderiv_circleExp`. -/
+theorem mvfderiv_coe_mfderiv_circleExp_apply (t : ℝ) :
+    mvfderiv (𝓡 1) (fun z : Circle ↦ (z : ℂ)) 1 (mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0 t) =
+      (t : ℂ) * Complex.I := by
+  have h := (mvfderiv (𝓡 1) (fun z : Circle ↦ (z : ℂ)) 1).map_smul t
+    (mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0 (1 : ℝ))
+  rw [mvfderiv_coe_mfderiv_circleExp, Complex.real_smul] at h
+  -- The tangent spaces are type synonyms, so `t = t • 1` is passed by congruence.
+  refine (congrArg (mvfderiv (𝓡 1) (fun z : Circle ↦ (z : ℂ)) 1) ?_).trans h
+  exact (congrArg (mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0) (mul_one t).symm).trans
+    ((mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0).map_smul t (1 : ℝ))
 
 end TauCeti

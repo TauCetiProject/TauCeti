@@ -70,16 +70,6 @@ theorem contMDiff_realDet :
   apply (contMDiff_iff_contMDiff_comp_mk n hQ _).mpr
   simpa only [Function.comp_def, det_mk] using contMDiff_snd.pow 2
 
-/-- The central circle `z ↦ [1, z]` is a smooth homomorphism into the actual Spinᶜ quotient. -/
-theorem contMDiff_realOfCircle :
-    ContMDiff (𝓡 1) (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1)) ∞
-      (ofCircle (realCliffordForm n 0) hQ) := by
-  have h : ⇑(ofCircle (realCliffordForm n 0) hQ) =
-      mk (realCliffordForm n 0) hQ ∘ fun z : Circle ↦ ((1 : spinGroup (realCliffordForm n 0)), z) :=
-    funext fun z ↦ ofCircle_apply _ hQ z
-  rw [h]
-  exact (isLocalDiffeomorph_realMk n hQ).contMDiff.comp (contMDiff_const.prodMk contMDiff_id)
-
 /-- The determinant character, bundled as a continuous homomorphism, is smooth. -/
 theorem contMDiff_detContinuousMonoidHom :
     ContMDiff (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1)) (𝓡 1) ∞
@@ -134,6 +124,7 @@ theorem smul_def (x : spinCGroup (realCliffordForm n 0) hQ) (w : DetFiber n hQ) 
 
 /-- The central circle acts on the model determinant fiber with weight two,
 `[1, z] • w = z² w`. -/
+@[simp]
 theorem ofCircle_smul (z : Circle) (w : DetFiber n hQ) :
     ofCircle (realCliffordForm n 0) hQ z • w = ((z : ℂ) ^ 2) • w := by
   rw [smul_def, ofCircle_apply, det_mk, Circle.coe_pow]

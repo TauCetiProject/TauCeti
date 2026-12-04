@@ -202,7 +202,7 @@ theorem realDetLieLinearEquiv_symm_apply (X : 𝔤) :
 
 section CentralLift
 
-attribute [local instance] finrank_real_complex_fact'
+attribute [local instance] finrank_real_complex_fact' LieGroup.minSmoothness_of_isRCLikeNormedField
 
 /-- The **central lift** `t ↦ ζ_t` of `Spinᶜ(n)`, the derivative at `0` of the central circle
 `t ↦ [1, exp (t i)]`: the derivative at `0` of `Circle.exp` followed by that at `1` of the central
@@ -212,6 +212,13 @@ the model space of `Spinᶜ(n)`, on which the infinitesimal actions of represent
 def realCentralLift : ℝ →L[ℝ] realSpinLieModel n × EuclideanSpace ℝ (Fin 1) :=
   (mfderiv (𝓡 1) IC (ofCircle _ hQ) 1).comp (mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0)
 
+/-- The central lift `ζ_t` is the derivative at `1` of the central inclusion `z ↦ [1, z]` applied
+to the velocity of `Circle.exp` at `0` at `t`. -/
+theorem realCentralLift_apply (t : ℝ) :
+    realCentralLift n hQ t =
+      mfderiv (𝓡 1) IC (ofCircle _ hQ) 1 (mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0 t) :=
+  (rfl)
+
 /-- **The central lift is the determinant lift read in the model space.** The left-invariant
 derivation `CliffordAlgebra.spinCGroup.realDetLieLift n hQ a`, evaluated at the identity, is the
 central lift `ζ_(a / 2)`. The results about the determinant lift, such as its exponential and its
@@ -220,32 +227,12 @@ central lift `ζ_(a / 2)`. The results about the determinant lift, such as its e
 theorem leftInvariantDerivationLinearIsometryEquivModelVectorSpace_realDetLieLift (a : ℝ) :
     leftInvariantDerivationLinearIsometryEquivModelVectorSpace (I := IC)
       (realDetLieLift n hQ a) = realCentralLift n hQ (a / 2) := by
-  -- Read in the model space, the generator of `Circle.exp` is its velocity at `0`.
-  have hgen : leftInvariantDerivationLinearIsometryEquivModelVectorSpace (I := 𝓡 1)
-      (circleLieAlgebraEquiv.symm (a / 2)) = mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0 (a / 2) := by
-    have hX := hasMFDerivAt_mulInvariantExp_smul_zero (I := 𝓡 1)
-      (leftInvariantDerivationEquivGroupLieAlgebra BoundarylessManifold.isInteriorPoint
-        (circleLieAlgebraEquiv.symm 1))
-    have hexp : (fun t : ℝ ↦ mulInvariantExp (I := 𝓡 1)
-        (t • leftInvariantDerivationEquivGroupLieAlgebra BoundarylessManifold.isInteriorPoint
-          (circleLieAlgebraEquiv.symm 1))) = Circle.exp := by
-      funext t
-      rw [← map_smul, ← lieExp_eq_mulInvariantExp, ← map_smul, smul_eq_mul, mul_one,
-        lieExp_circle]
-    rw [hexp] at hX
-    refine Eq.trans ?_ (DFunLike.congr_fun hX.mfderiv (a / 2)).symm
-    -- The tangent space at `0` is the type synonym `ℝ`, so the velocity is read off by `change`.
-    change _ = (a / 2) • (leftInvariantDerivationEquivGroupLieAlgebra
-      BoundarylessManifold.isInteriorPoint (circleLieAlgebraEquiv.symm 1) :
-        EuclideanSpace ℝ (Fin 1))
-    rw [leftInvariantDerivationLinearIsometryEquivModelVectorSpace_apply, ← map_smul, ← map_smul,
-      smul_eq_mul, mul_one]
   rw [realDetLieLift_apply, ContinuousMonoidHom.lieMap_def,
-    leftInvariantDerivationLinearIsometryEquivModelVectorSpace_lieMap, hgen,
+    leftInvariantDerivationLinearIsometryEquivModelVectorSpace_lieMap,
+    leftInvariantDerivationLinearIsometryEquivModelVectorSpace_circleLieAlgebraEquiv_symm,
     ContinuousMonoidHom.coe_toContMDiffMonoidMorphism,
     show ⇑(ofCircleContinuousMonoidHom _ hQ) = ⇑(ofCircle _ hQ) from
-      funext (ofCircleContinuousMonoidHom_apply _ hQ)]
-  rfl
+      funext (ofCircleContinuousMonoidHom_apply _ hQ), realCentralLift_apply]
 
 /-- **The central lift is fixed by the adjoint action**, since the central circle commutes with
 every element of `Spinᶜ(n)`. -/
@@ -253,17 +240,17 @@ every element of `Spinᶜ(n)`. -/
 theorem adjointContinuousLinearMap_realCentralLift (g : G) (t : ℝ) :
     Lie.adjointContinuousLinearMap (I := IC) g (realCentralLift n hQ t) =
       realCentralLift n hQ t := by
-  have hconj : (Lie.conjDiffeomorph (I := IC) (n := 1) g) ∘ ofCircle _ hQ = ofCircle _ hQ :=
-    funext fun z ↦ by
-      rw [Function.comp_apply, Lie.conjDiffeomorph_apply,
-        Subgroup.mem_center_iff.mp (ofCircle_mem_center _ hQ z) g, mul_inv_cancel_right]
-  -- The chain rule for `conj g ∘ ofCircle = ofCircle` at `1`.
-  have h := mfderiv_comp_apply_of_eq (1 : Circle)
-    ((Lie.conjDiffeomorph (I := IC) (n := 1) g).mdifferentiable one_ne_zero 1)
-    ((contMDiff_realOfCircle n hQ).mdifferentiableAt (by simp)) (map_one _)
-    (mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0 t)
-  rw [hconj] at h
-  exact (Lie.adjointContinuousLinearMap_apply (I := IC) g (realCentralLift n hQ t)).trans h.symm
+  have hX : leftInvariantDerivationLinearIsometryEquivModelVectorSpace (I := IC)
+      (realDetLieLift n hQ (2 * t)) = realCentralLift n hQ t := by
+    rw [leftInvariantDerivationLinearIsometryEquivModelVectorSpace_realDetLieLift,
+      mul_div_cancel_left₀ t two_ne_zero]
+  -- Read `Ad g (realDetLieLift (2 t)) = realDetLieLift (2 t)` in the model space.
+  have h := Lie.leftInvariantDerivationLinearIsometryEquivModelVectorSpace_Ad (I := IC) g
+    (realDetLieLift n hQ (2 * t))
+  dsimp only at h
+  rw [Ad_realDetLieLift] at h
+  exact (congrArg (Lie.adjointContinuousLinearMap (I := IC) g) hX.symm).trans
+    (((Lie.tangentAd_apply (I := IC) g _).symm.trans h.symm).trans hX)
 
 /-- **The central lift acts with the weight of a representation.** If the central circle acts on
 a complex representation `V` of `Spinᶜ(n)` with weight `k`, `[1, z] • v = z ^ k • v`, then `ζ_t`
@@ -276,7 +263,7 @@ theorem fundamentalLinearMap_realCentralLift {V : Type*} [NormedAddCommGroup V]
     fundamentalLinearMap IC G V (realCentralLift n hQ t) v = ((k : ℂ) * t * Complex.I) • v := by
   -- The orbit map of `v` along the central circle is `z ↦ z ^ k • v`.
   let L : ℂ →L[ℝ] V := (ContinuousLinearMap.id ℝ ℂ).smulRight v
-  have horbit : (fun g : G ↦ g • v) ∘ ofCircle _ hQ =
+  have horbit : (fun z : Circle ↦ ofCircle _ hQ z • v) =
       (L ∘ fun c : ℂ ↦ c ^ k) ∘ fun z : Circle ↦ (z : ℂ) := by
     funext z
     simp [L, hk]
@@ -289,34 +276,25 @@ theorem fundamentalLinearMap_realCentralLift {V : Type*} [NormedAddCommGroup V]
     convert h using 1
     ext
     simp [mul_comm]
-  -- Read in `ℂ`, the derivative of `Circle.exp` at `0` sends `t` to `t i`.
-  have hexp : mvfderiv (𝓡 1) (fun z : Circle ↦ (z : ℂ)) 1 (mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0 t) =
-      (t : ℂ) * Complex.I := by
-    have h := (mvfderiv (𝓡 1) (fun z : Circle ↦ (z : ℂ)) 1).map_smul t
-      (mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0 (1 : ℝ))
-    rw [mvfderiv_coe_mfderiv_circleExp, Complex.real_smul] at h
-    -- The tangent spaces are type synonyms, so `t = t • 1` is passed by congruence.
-    refine (congrArg (mvfderiv (𝓡 1) (fun z : Circle ↦ (z : ℂ)) 1) ?_).trans h
-    exact (congrArg (mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0) (mul_one t).symm).trans
-      ((mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0).map_smul t (1 : ℝ))
-  -- The chain rule along the central circle at `1`.
-  have h := mvfderiv_comp_apply_of_eq (1 : Circle)
-    ((ContMDiffSMul.contMDiff_smul_const (I := IC) (I' := 𝓘(ℝ, V)) (n := 1) v).mdifferentiableAt
-      one_ne_zero)
-    ((contMDiff_realOfCircle n hQ).mdifferentiableAt (by simp)) (map_one _)
-    (mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0 t)
   have hLpow := L.hasFDerivAt.comp ((1 : Circle) : ℂ) hpow
-  have h₂ := mvfderiv_comp_apply_of_differentiableAt hLpow.differentiableAt hcoe
+  have hofCircle : MDifferentiableAt (𝓡 1) IC (ofCircle _ hQ) 1 :=
+    (Lie.contMDiff_of_continuous_monoidHom (I := 𝓡 1) (I' := IC) (ofCircle _ hQ)
+      ((map_continuous (ofCircleContinuousMonoidHom _ hQ)).congr
+        (ofCircleContinuousMonoidHom_apply _ hQ))).mdifferentiableAt (by simp)
+  have h := mvfderiv_comp_apply_of_differentiableAt hLpow.differentiableAt hcoe
     (mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0 t)
-  rw [hLpow.fderiv, hexp] at h₂
-  rw [horbit] at h
-  -- The Lie algebra vector `ζ_t` is the composite derivative; the steps are joined by
-  -- transitivity, since its type is the model space rather than the tangent space at `1`.
-  refine (fundamentalLinearMap_apply (I := IC) _ v).trans (h.symm.trans (h₂.trans ?_))
+  rw [hLpow.fderiv, mvfderiv_coe_mfderiv_circleExp_apply] at h
+  rw [realCentralLift_apply]
+  -- The tangent spaces are type synonyms and the coercion `Circle → ℂ` is `Subtype.val` through
+  -- the definition `Circle`, so the chain rules are joined by transitivity rather than rewriting.
+  refine (fundamentalLinearMap_mfderiv_apply hofCircle (map_one _) _ v).trans ?_
+  rw [horbit]
+  refine h.trans ?_
   simp [L, mul_assoc]
 
 /-- **The central lift acts on the determinant line by `2 t i`**: the determinant character has
 weight two on the central circle, `det [1, z] = z²`. -/
+@[simp]
 theorem fundamentalLinearMap_realCentralLift_detFiber (t : ℝ) (w : DetFiber n hQ) :
     fundamentalLinearMap IC G (DetFiber n hQ) (realCentralLift n hQ t) w =
       (2 * t * Complex.I) • w := by

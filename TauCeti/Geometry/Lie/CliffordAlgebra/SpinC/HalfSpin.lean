@@ -255,6 +255,7 @@ theorem smul_def (x : SpinC) (ψ : SpinCHalfSpinor o hQ b ρ ε) :
   rw [LinearEquiv.eq_symm_apply, linearEquiv_smul]
 
 /-- The central circle acts on half-spinors with weight one, `[1, z] • ψ = z ψ`. -/
+@[simp]
 theorem ofCircle_smul (z : Circle) (ψ : SpinCHalfSpinor o hQ b ρ ε) :
     spinCGroup.ofCircle _ hpos z • ψ = (z : ℂ) • ψ :=
   (linearEquiv o hQ b ρ ε).injective (by simp [realSpinCHalfSpinSmoothHom_ofCircle])
@@ -286,6 +287,7 @@ instance : ContinuousSMul SpinC (SpinCHalfSpinor o hQ b ρ ε) :=
 
 /-- **The central lift acts on half-spinors by `t i`**: the central circle acts with weight one,
 `[1, z] • ψ = z ψ`. -/
+@[simp]
 theorem fundamentalLinearMap_realCentralLift (t : ℝ) (ψ : SpinCHalfSpinor o hQ b ρ ε) :
     TauCeti.fundamentalLinearMap I SpinC (SpinCHalfSpinor o hQ b ρ ε)
       (spinCGroup.realCentralLift 4 hpos t) ψ = ((t : ℂ) * Complex.I) • ψ := by
