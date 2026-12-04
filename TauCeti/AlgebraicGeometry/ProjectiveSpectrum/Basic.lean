@@ -76,8 +76,9 @@ of the structure sheaf of `Spec` over basic opens
   are given by `AlgebraicGeometry.Proj.val_toSpecZero_appTop_apply`.
 * `AlgebraicGeometry.Proj.toSpecCoeff`: the structural morphism `Proj A ⟶ Spec R` to the
   coefficient ring, with `AlgebraicGeometry.Proj.val_toSpecCoeff_appTop_apply`,
-  `AlgebraicGeometry.Proj.val_appLE_apply`, `AlgebraicGeometry.Proj.awayι_toSpecCoeff`, and
-  `AlgebraicGeometry.Proj.map_toSpecCoeff`.
+  `AlgebraicGeometry.Proj.val_appLE_apply`, `AlgebraicGeometry.Proj.awayι_toSpecCoeff`,
+  `AlgebraicGeometry.Proj.toSpecCoeff_appLE_basicOpen` (on `D₊(f)` the coefficient `r` is the
+  fraction `r / 1`), and `AlgebraicGeometry.Proj.map_toSpecCoeff`.
 * `AlgebraicGeometry.Proj.iSup_basicOpen_eq_top_of_adjoin_eq_top`: if `A` is generated in degree
   one over `A₀`, the standard opens of degree-one elements cover `Proj A`.
 * `ProjectiveSpectrum.exists_le_mem_notMem`: a projective point misses homogeneous elements of
@@ -476,6 +477,21 @@ theorem awayι_toSpecCoeff {f : A} {n : ℕ} (hf : f ∈ 𝒜 n) (hn : 0 < n) :
       Spec.map (CommRingCat.ofHom (algebraMap R (Away 𝒜 f))) := by
   rw [toSpecCoeff, awayι_toSpecZero_assoc, ← Spec.map_comp,
     ← CommRingCat.ofHom_comp, ← algebraMap_eq_comp]
+
+/-- **Coefficients on a standard chart.** On the chart `D₊(f)`, for `f` homogeneous of positive
+degree, the function pulled back from `r ∈ R` along `Proj A ⟶ Spec R` is the fraction `r / 1`. -/
+theorem toSpecCoeff_appLE_basicOpen {f : A} {m : ℕ} (f_deg : f ∈ 𝒜 m) (hm : 0 < m) (r : R) :
+    (toSpecCoeff 𝒜).appLE ⊤ (basicOpen 𝒜 f) le_top ((Scheme.ΓSpecIso (.of R)).inv r) =
+      awayToSection 𝒜 f (algebraMap R (Away 𝒜 f) r) := by
+  -- `toSpecCoeff` factors through `Spec A₀`, on whose global functions `r` is `r / 1`
+  have hcomp : (toSpecCoeff 𝒜).appLE ⊤ (basicOpen 𝒜 f) le_top =
+      (Spec.map (CommRingCat.ofHom (algebraMap R (𝒜 0)))).appTop ≫
+        (toSpecZero 𝒜).appLE ⊤ (basicOpen 𝒜 f) le_top :=
+    Scheme.Hom.comp_appLE (toSpecZero 𝒜) _ ⊤ (basicOpen 𝒜 f) le_top
+  rw [hcomp, ← ConcreteCategory.comp_apply, ← Category.assoc, ← Scheme.ΓSpecIso_inv_naturality,
+    Category.assoc, toSpecZero_appLE_basicOpen 𝒜 f_deg hm, Iso.inv_hom_id_assoc]
+  -- the scalars of `Away 𝒜 f` are by definition those of `A₀` followed by the fractions `a / 1`
+  rfl
 
 /-- `Proj.map f` lies over the coefficient ring when `f` preserves the scalars in degree zero. -/
 @[reassoc]
