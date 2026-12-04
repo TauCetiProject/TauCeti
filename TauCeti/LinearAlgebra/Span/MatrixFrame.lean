@@ -10,7 +10,6 @@ public import Mathlib.Data.Matrix.Mul
 public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 public import TauCeti.Algebra.Module.Submodule.Saturation
 import Mathlib.Algebra.Algebra.Tower
-import Mathlib.Data.Fintype.Option
 import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import Mathlib.LinearAlgebra.LinearIndependent.Basic
 import Mathlib.LinearAlgebra.Span.Basic
@@ -19,9 +18,8 @@ import Mathlib.LinearAlgebra.Span.Basic
 # Spans of matrix-framed families
 
 Module-theoretic properties of a finite family `n : ι → X` framed relative to `L : (ι → A) →ₗ[A] X`
-by `τ • n i = L (Qᵀ i)`, together with saturation comparison, semilinear stability, coefficient and
-divisibility detection via `M * Z = algebraMap A B c • 1`, and descent of spans from `A` to `S`
-along an additive map `f : A →+ S` with `f 1 = 1` that transfers linear relations.
+by `τ • n i = L (Qᵀ i)`, together with saturation comparison, semilinear stability, and coefficient
+and divisibility detection via `M * Z = algebraMap A B c • 1`.
 
 These results support frame-type comparisons between a framed lattice and the image of a coordinate
 map up to bounded torsion, as in frame theorems for Kisin modules.
@@ -95,12 +93,14 @@ theorem smul_apply_mem_span_range [Fintype ι] {S : Type*} [CommSemiring S] [Alg
     have hsum : ∑ i, c i • n i = ∑ i, (algebraMap S A ∘ c) i • n i := by simp [algebraMap_smul]
     rw [← smul_sum_eq_map_mulVec hn, map_smulₛₗ, hφτ, smul_smul, ← hsum]
     congr 1; ring
-  rw [h1, h2, hφL, ← map_smul, ← Matrix.smul_mulVec]; congr 1; ext j
-  simp only [Function.comp_apply, Matrix.mulVec, dotProduct, map_sum, map_mul,
-    Matrix.smul_apply, smul_eq_mul, Finset.mul_sum, hφ]
-  have hQ_entry (k : ι) : φA (Q j k) = v * ∑ l, Q j l * algebraMap S A (B l k) := by
-    simpa [Matrix.mul_apply] using congrFun (congrFun hφQ j) k
-  simp_rw [hQ_entry, Finset.mul_sum, Finset.sum_mul, mul_assoc]; rw [Finset.sum_comm]
+  rw [h1, h2, hφL, ← map_smul, ← Matrix.smul_mulVec]; congr 1
+  have hQ_vec : φA ∘ (Q *ᵥ (algebraMap S A ∘ c)) =
+      (Q.map φA) *ᵥ (algebraMap S A ∘ (φS ∘ c)) := by
+    ext j; simp [Matrix.mulVec_eq_sum, Algebra.smul_def, hφ]
+  have hB_vec : algebraMap S A ∘ (B *ᵥ (φS ∘ c)) =
+      (B.map (algebraMap S A)) *ᵥ (algebraMap S A ∘ (φS ∘ c)) := by
+    ext j; simp [Matrix.mulVec_eq_sum, Algebra.smul_def]
+  rw [hQ_vec, hB_vec, hφQ, Matrix.smul_mulVec, Matrix.smul_mulVec, Matrix.mulVec_mulVec]
 end MatrixFrame
 
 section CoefficientDetection
@@ -121,7 +121,8 @@ theorem algebraMap_mul_mem_of_forall_apply_mem {M Z : Matrix ι ι B} {c : A} {d
     simp_rw [hσeq, Algebra.smul_def, ← map_mul, ← map_sum]
     have hmul : (M *ᵥ (Z *ᵥ (algebraMap A B ∘ t))) i = algebraMap A B (c * t i) := by
       rw [Matrix.mulVec_mulVec, hMZ, Matrix.smul_mulVec, Matrix.one_mulVec]; simp [map_mul]
-    rw [IsScalarTower.algebraMap_apply A B Y, ← hmul, Matrix.mulVec, dotProduct]
+    rw [IsScalarTower.algebraMap_apply A B Y, ← hmul, Matrix.mulVec_eq_sum (M := M)]
+    simp [mul_comm]
   exact heq ▸ hmem
 
 /-- `A'`-linear independence of `n : ι → X'` from the testing-functional pairing. -/
@@ -157,26 +158,10 @@ theorem mem_smul_span_of_forall_apply_mem_span_singleton {M Z : Matrix ι ι B} 
     rw [← IsScalarTower.algebraMap_apply A B Y, ← hy, Algebra.smul_def, map_mul, mul_comm,
       ← IsScalarTower.algebraMap_apply A B Y]
   choose u hu using hdvd
-  refine ⟨∑ i, u i • n i, Submodule.sum_mem _ fun i _ ↦
-    Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩), ?_⟩
-  rw [map_sum]; refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [DistribSMul.toLinearMap_apply, smul_smul, ← hu i]
+  exact (Submodule.mem_smul_pointwise_iff_exists _ _ _).mpr
+    ⟨∑ i, u i • n i, Submodule.sum_mem _ fun i _ ↦
+      Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩),
+      by simp [Finset.smul_sum, smul_smul, ← hu]⟩
 end CoefficientDetection
-
-/-- Descending membership from `Submodule.span A (Set.range n)` to the `S`-span
-`Submodule.span S (Set.range n)` when an additive map `f : A →+ S` with `f 1 = 1` turns
-`A`-linear relations among elements of `V` into `S`-linear relations. -/
-theorem mem_span_range_of_mem_span_range_of_relation_transfer {S A X ι : Type*} [Ring S] [Ring A]
-    [AddCommGroup X] [Module S X] [Module A X] [Fintype ι]
-    {V : Set X} {n : ι → X} (hn : ∀ i, n i ∈ V) {f : A →+ S} (hf1 : f 1 = 1)
-    (htransfer : ∀ (w : Option ι → X) (c : Option ι → A),
-      (∀ o, w o ∈ V) → ∑ o, c o • w o = 0 → ∑ o, f (c o) • w o = 0)
-    {x : X} (hxV : x ∈ V) (hx : x ∈ Submodule.span A (Set.range n)) :
-    x ∈ Submodule.span S (Set.range n) := by
-  obtain ⟨t, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun A).mp hx
-  have hrel := htransfer (Option.elim · (∑ i, t i • n i) n) (Option.elim · (-1) t)
-    (fun o ↦ match o with | none => hxV | some i => hn i) (by simp [Fintype.sum_option])
-  refine (Submodule.mem_span_range_iff_exists_fun S).mpr ⟨fun i ↦ f (t i), ?_⟩
-  rw [Fintype.sum_option] at hrel; simpa [map_neg, hf1, add_eq_zero_iff_eq_neg'] using hrel
 
 end TauCeti
