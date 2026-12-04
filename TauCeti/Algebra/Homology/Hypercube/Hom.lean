@@ -102,6 +102,13 @@ theorem arrow_comp_arrow_self (F : Hom H H') (S : Finset ι) :
   rw [← sum_comp_self F.arrow_eq_zero H'.arrow_eq_zero, F.sum_comp_arrow_eq_sum_arrow_comp,
     sum_comp_self H.arrow_eq_zero F.arrow_eq_zero]
 
+/-- Elementwise form of `ChainHypercube.Hom.arrow_comp_arrow_self`:
+`D'_{S,S} (F_{S,S} x) = F_{S,S} (D_{S,S} x)`. -/
+@[simp]
+theorem arrow_comp_arrow_self_apply (F : Hom H H') (S : Finset ι) (x : C S) :
+    H'.arrow S S (F.arrow S S x) = F.arrow S S (H.arrow S S x) :=
+  LinearMap.congr_fun (F.arrow_comp_arrow_self S) x
+
 /-! ### The total map -/
 
 /-- The **total map** of a map of hypercubes: the linear map `Π S, C S → Π S, C' S` whose
@@ -133,6 +140,11 @@ theorem total_comm (F : Hom H H') : H'.total ∘ₗ F.total = F.total ∘ₗ H.t
   rw [total_def, ChainHypercube.total_def, ChainHypercube.total_def,
     LinearMap.ofBlocks_comp_ofBlocks, LinearMap.ofBlocks_comp_ofBlocks]
   exact congrArg LinearMap.ofBlocks (funext₂ F.sum_comp_arrow_eq_sum_arrow_comp)
+
+/-- Elementwise form of `ChainHypercube.Hom.total_comm`: `D' (F x) = F (D x)`. -/
+theorem total_comm_apply (F : Hom H H') (x : (S : Finset ι) → C S) :
+    H'.total (F.total x) = F.total (H.total x) :=
+  LinearMap.congr_fun F.total_comm x
 
 section OfTotal
 

@@ -150,6 +150,11 @@ theorem sum_powerset_arrow_comp_arrow [DecidableEq ι] {S T : Finset ι} (hST : 
 theorem arrow_comp_arrow_self (S : Finset ι) : H.arrow S S ∘ₗ H.arrow S S = 0 := by
   rw [← H.sum_arrow_comp_arrow S S, sum_comp_self H.arrow_eq_zero H.arrow_eq_zero]
 
+/-- Elementwise form of `ChainHypercube.arrow_comp_arrow_self`: `D_{S,S} (D_{S,S} x) = 0`. -/
+@[simp]
+theorem arrow_comp_arrow_self_apply (S : Finset ι) (x : C S) : H.arrow S S (H.arrow S S x) = 0 :=
+  LinearMap.congr_fun (H.arrow_comp_arrow_self S) x
+
 /-- **Edges are chain maps**: along an edge `S ⋖ T` of the cube, that is `T = S ∪ {a}` for some
 `a ∉ S`, the edge arrow `D_{S,T}` anticommutes with the vertex differentials,
 `D_{T,T} ∘ D_{S,T} + D_{S,T} ∘ D_{S,S} = 0`. -/
@@ -193,6 +198,11 @@ chain complex, the total complex of the hypercube. -/
 theorem total_comp_total : H.total ∘ₗ H.total = 0 := by
   rw [total_def, LinearMap.ofBlocks_comp_ofBlocks, ← LinearMap.ofBlocks_zero]
   exact congrArg LinearMap.ofBlocks (funext₂ H.sum_arrow_comp_arrow)
+
+/-- Elementwise form of `ChainHypercube.total_comp_total`: `D (D x) = 0`. -/
+@[simp]
+theorem total_comp_total_apply (x : (S : Finset ι) → C S) : H.total (H.total x) = 0 :=
+  LinearMap.congr_fun H.total_comp_total x
 
 section OfTotal
 
@@ -284,6 +294,12 @@ theorem vertexDifferential_comp_vertexDifferential :
     H.vertexDifferential ∘ₗ H.vertexDifferential = 0 := by
   ext x S
   exact congr($(H.arrow_comp_arrow_self S) (x S))
+
+/-- Elementwise form of `ChainHypercube.vertexDifferential_comp_vertexDifferential`. -/
+@[simp]
+theorem vertexDifferential_comp_vertexDifferential_apply (x : (S : Finset ι) → C S) :
+    H.vertexDifferential (H.vertexDifferential x) = 0 :=
+  LinearMap.congr_fun H.vertexDifferential_comp_vertexDifferential x
 
 /-- The vertex differential is diagonal: it commutes with the coordinate idempotents. -/
 theorem commute_single_comp_proj_vertexDifferential [DecidableEq ι] (S : Finset ι) :
