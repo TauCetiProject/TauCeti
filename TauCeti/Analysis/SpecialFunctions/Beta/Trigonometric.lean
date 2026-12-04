@@ -79,12 +79,14 @@ private lemma ofReal_mul_sq_cpow {x : ℝ} (hx : 0 < x) (s : ℂ) :
     TauCeti.ofReal_pow_cpow hx.le]
   norm_num
 
+/-- The integrand `t^(a-1) (1 - t)^(b-1)` of Euler's Beta integral `betaIntegral a b`. -/
+private noncomputable def betaIntegrand (a b : ℂ) (t : ℝ) : ℂ :=
+  (t : ℂ) ^ (a - 1) * (1 - (t : ℂ)) ^ (b - 1)
+
 /-- The Beta integrand at `sin² θ`, times the Jacobian `2 sin θ cos θ`, is twice the
 trigonometric integrand. -/
 private lemma two_sin_mul_cos_smul_beta {a b : ℂ} {θ : ℝ} (hθ : θ ∈ Ioo 0 (π / 2)) :
-    (2 * Real.sin θ * Real.cos θ) •
-        (((Real.sin θ ^ 2 : ℝ) : ℂ) ^ (a - 1) *
-          (1 - ((Real.sin θ ^ 2 : ℝ) : ℂ)) ^ (b - 1)) =
+    (2 * Real.sin θ * Real.cos θ) • betaIntegrand a b (Real.sin θ ^ 2) =
       2 * ((Real.sin θ : ℂ) ^ (2 * a - 1) * (Real.cos θ : ℂ) ^ (2 * b - 1)) := by
   have hs : 0 < Real.sin θ :=
     Real.sin_pos_of_pos_of_lt_pi hθ.1 (hθ.2.trans (by linarith [Real.pi_pos]))
@@ -92,35 +94,36 @@ private lemma two_sin_mul_cos_smul_beta {a b : ℂ} {θ : ℝ} (hθ : θ ∈ Ioo
     Real.cos_pos_of_mem_Ioo ⟨by linarith [hθ.1, Real.pi_pos], hθ.2⟩
   have hcos : 1 - ((Real.sin θ ^ 2 : ℝ) : ℂ) = ((Real.cos θ ^ 2 : ℝ) : ℂ) := by
     rw [Real.cos_sq', ofReal_sub, ofReal_one]
-  rw [hcos, real_smul, ← ofReal_mul_sq_cpow hs, ← ofReal_mul_sq_cpow hc]
+  rw [betaIntegrand, hcos, real_smul, ← ofReal_mul_sq_cpow hs, ← ofReal_mul_sq_cpow hc]
   push_cast
   ring
 
 /-- On `(0, π / 2]` the substituted Beta integrand agrees almost everywhere with twice the
 trigonometric integrand; the two can differ only at the endpoint `π / 2`. -/
 private lemma sin_cpow_mul_cos_cpow_ae_eq (a b : ℂ) :
-    (fun θ : ℝ => (2 * Real.sin θ * Real.cos θ) •
-        (((Real.sin θ ^ 2 : ℝ) : ℂ) ^ (a - 1) *
-          (1 - ((Real.sin θ ^ 2 : ℝ) : ℂ)) ^ (b - 1))) =ᵐ[
+    (fun θ : ℝ => (2 * Real.sin θ * Real.cos θ) • betaIntegrand a b (Real.sin θ ^ 2)) =ᵐ[
       volume.restrict (Ι 0 (π / 2))]
       fun θ => 2 * ((Real.sin θ : ℂ) ^ (2 * a - 1) * (Real.cos θ : ℂ) ^ (2 * b - 1)) := by
   rw [uIoc_of_le (by positivity), Measure.restrict_congr_set Ioo_ae_eq_Ioc.symm]
   exact (ae_restrict_iff' measurableSet_Ioo).2
     (Filter.Eventually.of_forall fun θ hθ => two_sin_mul_cos_smul_beta hθ)
 
-/-- The substitution `t = sin² θ` turns Euler's Beta integral into twice the trigonometric
-integral, as an identity of interval integrals. -/
-private lemma integral_jacobian_smul_beta (a b : ℂ) :
-    ∫ θ in (0 : ℝ)..(π / 2), (2 * Real.sin θ * Real.cos θ) •
-        (((Real.sin θ ^ 2 : ℝ) : ℂ) ^ (a - 1) *
-          (1 - ((Real.sin θ ^ 2 : ℝ) : ℂ)) ^ (b - 1)) =
-      betaIntegral a b := by
-  have h := integral_deriv_smul_comp_of_deriv_nonneg
-    (g := fun t : ℝ => (t : ℂ) ^ (a - 1) * (1 - (t : ℂ)) ^ (b - 1))
-    (f := fun θ => Real.sin θ ^ 2) (f' := fun θ => 2 * Real.sin θ * Real.cos θ)
-    (a := 0) (b := π / 2) (by fun_prop) (fun θ _ => hasDerivAt_sin_sq θ)
-    (fun θ hθ => two_sin_mul_cos_nonneg (Ioo_subset_Icc_self hθ))
-  simpa [betaIntegral] using h
+/-- The substitution `t = sin² θ` maps `[0, π / 2]` monotonically onto `[0, 1]`: the integrand
+`2 sin θ cos θ · g (sin² θ)` is integrable exactly when `g` is integrable on `[0, 1]`, and the two
+integrals agree. -/
+private lemma sin_sq_substitution (g : ℝ → ℂ) :
+    (IntervalIntegrable (fun θ => (2 * Real.sin θ * Real.cos θ) • g (Real.sin θ ^ 2)) volume 0
+        (π / 2) ↔ IntervalIntegrable g volume 0 1) ∧
+      ∫ θ in (0 : ℝ)..(π / 2), (2 * Real.sin θ * Real.cos θ) • g (Real.sin θ ^ 2) =
+        ∫ t in (0 : ℝ)..1, g t := by
+  have hf : ContinuousOn (fun θ : ℝ => Real.sin θ ^ 2) [[0, π / 2]] := by fun_prop
+  have hff' : ∀ θ ∈ Ioo (min 0 (π / 2)) (max 0 (π / 2)),
+      HasDerivAt (fun θ => Real.sin θ ^ 2) (2 * Real.sin θ * Real.cos θ) θ :=
+    fun θ _ => hasDerivAt_sin_sq θ
+  have hf' : ∀ θ ∈ Ioo (min 0 (π / 2)) (max 0 (π / 2)), 0 ≤ 2 * Real.sin θ * Real.cos θ :=
+    fun θ hθ => two_sin_mul_cos_nonneg (Ioo_subset_Icc_self hθ)
+  simpa using And.intro (integrable_deriv_smul_comp_iff_of_deriv_nonneg (g := g) hf hff' hf')
+    (integral_deriv_smul_comp_of_deriv_nonneg (g := g) hf hff' hf')
 
 /-- The integrand `sin^(2a-1) θ cos^(2b-1) θ` of the trigonometric Beta integral is
 integrable on `[0, π / 2]` when `Re a > 0` and `Re b > 0`. -/
@@ -128,12 +131,7 @@ theorem intervalIntegrable_sin_cpow_mul_cos_cpow {a b : ℂ} (ha : 0 < a.re) (hb
     IntervalIntegrable
       (fun θ : ℝ => (Real.sin θ : ℂ) ^ (2 * a - 1) * (Real.cos θ : ℂ) ^ (2 * b - 1))
       volume 0 (π / 2) := by
-  have h := (integrable_deriv_smul_comp_iff_of_deriv_nonneg
-    (g := fun t : ℝ => (t : ℂ) ^ (a - 1) * (1 - (t : ℂ)) ^ (b - 1))
-    (f := fun θ => Real.sin θ ^ 2) (f' := fun θ => 2 * Real.sin θ * Real.cos θ)
-    (a := 0) (b := π / 2) (by fun_prop) (fun θ _ => hasDerivAt_sin_sq θ)
-    (fun θ hθ => two_sin_mul_cos_nonneg (Ioo_subset_Icc_self hθ))).2
-    (by simpa using betaIntegral_convergent ha hb)
+  have h := (sin_sq_substitution (betaIntegrand a b)).1.2 (betaIntegral_convergent ha hb)
   have h2 := (h.congr_ae (sin_cpow_mul_cos_cpow_ae_eq a b)).const_mul (1 / 2 : ℂ)
   simpa only [← mul_assoc, one_div, inv_mul_cancel₀ (two_ne_zero' ℂ), one_mul] using h2
 
@@ -145,7 +143,7 @@ theorem integral_sin_cpow_mul_cos_cpow {a b : ℂ} (ha : 0 < a.re) (hb : 0 < b.r
         (Real.sin θ : ℂ) ^ (2 * a - 1) * (Real.cos θ : ℂ) ^ (2 * b - 1) =
       1 / 2 * (Gamma a * Gamma b / Gamma (a + b)) := by
   have hΓ : Gamma (a + b) ≠ 0 := Gamma_ne_zero_of_re_pos (by rw [add_re]; positivity)
-  have h := integral_jacobian_smul_beta a b
+  have h : _ = betaIntegral a b := (sin_sq_substitution (betaIntegrand a b)).2
   rw [integral_congr_ae_restrict (sin_cpow_mul_cos_cpow_ae_eq a b),
     intervalIntegral.integral_const_mul] at h
   rw [Gamma_mul_Gamma_eq_betaIntegral ha hb, mul_div_cancel_left₀ _ hΓ, ← h]
@@ -253,8 +251,9 @@ theorem integral_cosh_div_cosh_cpow {a b : ℂ} (hab : |b.re| < a.re) :
       add_comm, intervalIntegral.integral_Iic_add_Ioi hi.integrableOn hi.integrableOn]
   -- `2^{2a-1} = 2 · 4^{a-1}`, since `4^{a-1} = (2²)^{a-1} = 2^{2(a-1)}`.
   have h4 : (2 : ℂ) ^ (2 * a - 1) = 2 * 4 ^ (a - 1) := by
-    have h := TauCeti.ofReal_pow_cpow zero_le_two 2 (a - 1)
-    norm_num at h
+    have h : (4 : ℂ) ^ (a - 1) = 2 ^ (2 * (a - 1)) := by
+      rw [show (4 : ℂ) = ((2 : ℝ) : ℂ) ^ 2 by norm_num, TauCeti.ofReal_pow_cpow zero_le_two]
+      norm_num
     rw [show 2 * a - 1 = 2 * (a - 1) + 1 by ring, cpow_add _ _ two_ne_zero, cpow_one, h, mul_comm]
   simp_rw [cosh_div_cosh_cpow_eq a b]
   rw [MeasureTheory.integral_const_mul, heven, integral_exp_div_cosh_cpow hab, h4]
