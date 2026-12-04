@@ -39,11 +39,13 @@ universe u
 variable {X Y : Scheme.{u}} [IsIntegral X] [IsNormalScheme X] [IsLocallyNoetherian Y]
   {E : X.IdealSheafData}
 
+namespace IsExceptionalCurveOfFirstKind
+
 /-- If an exceptional curve is the scheme-theoretic fibre over the closed point `p` of a
 proper morphism `g` that is quasi-finite off the curve, the relative normalization gives a
 normal modification with the same scheme-theoretic fibre and with singleton centre.
 The map `g.toNormalization` is a contraction and `g.fromNormalization` is finite. -/
-theorem IsExceptionalCurveOfFirstKind.exists_contraction_factor_of_fiber
+theorem isNormalScheme_normalization_and_exists_centre_toNormalization_eq_singleton
     (hE : E.IsExceptionalCurveOfFirstKind) (g : X ⟶ Y) [IsProper g] {p : Y}
     (hp : IsClosed ({p} : Set Y)) (hEeq : (Y.fromSpecResidueField p).ker.comap g = E)
     (hquasi : ∀ x, x ∉ E.support → g.QuasiFiniteAt x) :
@@ -51,34 +53,36 @@ theorem IsExceptionalCurveOfFirstKind.exists_contraction_factor_of_fiber
       ∃ q : g.normalization, g.fromNormalization q = p ∧ g.toNormalization.centre = {q} ∧
         (g.normalization.fromSpecResidueField q).ker.comap g.toNormalization = E := by
   have := hE.isIntegral_subscheme
-  have := isClosed_singleton_iff_isClosedImmersion.mp hp
   have hs : (E.support : Set X) = g ⁻¹' {p} := by
-    rw [← hEeq, support_comap, Closeds.coe_preimage, Scheme.Hom.support_ker,
-      Scheme.range_fromSpecResidueField, hp.closure_eq]
+    rw [← hEeq, g.coe_support_comap_ker_fromSpecResidueField hp]
+  have hrange : g ⁻¹' {p} = Set.range E.subschemeι := by
+    rw [← hs, E.range_subschemeι]
   have hconn : _root_.IsConnected (g ⁻¹' {p}) := by
-    rw [← hs, ← E.range_subschemeι]
+    rw [hrange]
     exact isConnected_range E.subschemeι.continuous
   have hn : ¬ (g ⁻¹' {p}).Subsingleton := by
-    rw [← hs, ← E.range_subschemeι]
+    rw [hrange]
     intro h
     have : Subsingleton E.subscheme :=
       ⟨fun x y ↦ E.subschemeι.injective (h (Set.mem_range_self x) (Set.mem_range_self y))⟩
     have hdim := TauCeti.topologicalKrullDim_eq_zero_iff_subsingleton.mpr this
     rw [hE.topologicalKrullDim_subscheme] at hdim
     exact one_ne_zero hdim
-  obtain ⟨q, hq, hf, hc⟩ := g.exists_centre_eq_singleton_toNormalization hconn hn
+  obtain ⟨q, hq, hf, hc⟩ := g.exists_centre_toNormalization_eq_singleton hconn hn
     (fun x hx ↦ hquasi x (by rwa [← SetLike.mem_coe, hs]))
   refine ⟨g.isNormalScheme_normalization_of_isNormalScheme,
     g.isModification_toNormalization_of_quasiFiniteAt
       (hquasi _ hE.isEffectiveCartier.genericPoint_notMem_support), q, hq, hc, ?_⟩
-  have hclosed : IsClosed ({q} : Set g.normalization) := hc ▸ g.toNormalization.isClosed_centre
-  have hpre : g.toNormalization ⁻¹' {q} =
-      (g.toNormalization ≫ g.fromNormalization) ⁻¹' {g.fromNormalization q} := by
-    rwa [g.toNormalization_fromNormalization, hq]
+  have hclosed : IsClosed ({q} : Set g.normalization) := by
+    rw [← hc]
+    exact g.toNormalization.isClosed_centre
   have heq : (Y.fromSpecResidueField (g.fromNormalization q)).ker.comap
       (g.toNormalization ≫ g.fromNormalization) = E := by
     rwa [g.toNormalization_fromNormalization, hq]
-  exact (g.toNormalization.comap_ker_fromSpecResidueField_eq_of_comp g.fromNormalization
-    hclosed (hq.symm ▸ hp) hpre (heq.symm ▸ inferInstanceAs (IsReduced E.subscheme))).trans heq
+  refine (g.toNormalization.comap_ker_fromSpecResidueField_eq_of_comp g.fromNormalization
+    hclosed (by rwa [hq]) ?_ (by rw [heq]; infer_instance)).trans heq
+  rw [g.toNormalization_fromNormalization, hq, hf]
+
+end IsExceptionalCurveOfFirstKind
 
 end AlgebraicGeometry.Scheme.IdealSheafData

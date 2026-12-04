@@ -28,6 +28,16 @@ cohomology as the twist. A coordinate power gives a comparison that is an isomor
 a nonempty open. Applying this construction on closed subschemes supplies the
 comparisons for Noetherian induction.
 
+## Main results
+
+* `AlgebraicGeometry.Scheme.Modules.finite_cohomology_of_isProper`: the cohomology of a coherent
+  module on a proper scheme over a Noetherian ring is finite over that ring.
+* `AlgebraicGeometry.Scheme.Modules.finite_baseRingToGlobalSections_of_isProper`: in degree zero,
+  the ring of global functions of such a scheme is finite over the base ring.
+* `AlgebraicGeometry.Scheme.Hom.finite_app_of_isProper`: for a proper morphism to a locally
+  Noetherian scheme, `Γ(Y, U) ⟶ Γ(X, f⁻¹ U)` is finite on every affine open `U`. This gives the
+  finiteness of the relative normalization of a proper morphism.
+
 ## References
 
 * [The Stacks Project, Tag 02O5](https://stacks.math.columbia.edu/tag/02O5).
@@ -113,28 +123,17 @@ theorem finite_app_of_isProper {X Y : Scheme.{u}} (f : X ⟶ Y) [IsProper f]
     [IsLocallyNoetherian Y] {U : Y.Opens} (hU : IsAffineOpen U) : (f.app U).hom.Finite := by
   let V := f ⁻¹ᵁ U
   let R := Γ(Y, U)
-  let g : V.toScheme ⟶ Spec (.of R) := (f ∣_ U) ≫ hU.isoSpec.hom
-  let : V.toScheme.Over (Spec (.of R)) := ⟨g⟩
+  let : V.toScheme.Over (Spec (.of R)) := ⟨f.resLE U V le_rfl ≫ hU.isoSpec.hom⟩
+  have : IsProper (f.resLE U V le_rfl) := by
+    rw [resLE_eq_morphismRestrict]
+    infer_instance
   have : IsProper (V.toScheme ↘ Spec (.of R)) :=
-    inferInstanceAs (IsProper ((f ∣_ U) ≫ hU.isoSpec.hom))
+    inferInstanceAs (IsProper (f.resLE U V le_rfl ≫ hU.isoSpec.hom))
   have : IsNoetherianRing R := IsLocallyNoetherian.component_noetherian ⟨U, hU⟩
   have hfin := finite_baseRingToGlobalSections_of_isProper R (X := V.toScheme)
-  have he : CommRingCat.ofHom (baseRingToGlobalSections R V.toScheme) =
-      (f.app U) ≫ V.topIso.inv := by
-    have hg : (Scheme.ΓSpecIso (.of R)).inv ≫ g.appTop = f.app U ≫ V.topIso.inv := by
-      have hcomp : g.appTop = hU.isoSpec.hom.appTop ≫ (f ∣_ U).appTop :=
-        Scheme.Hom.comp_appTop (f ∣_ U) hU.isoSpec.hom
-      have hrestrict : (f ∣_ U).appTop = U.topIso.hom ≫ f.app U ≫ V.topIso.inv := by
-        rw [← Scheme.Hom.resLE_eq_morphismRestrict, Scheme.Hom.appTop, Scheme.Hom.resLE_app_top,
-          Scheme.Hom.appLE_eq_app]
-      rw [hcomp, hU.isoSpec_hom_appTop, hrestrict]
-      simp only [Category.assoc, Iso.inv_hom_id_assoc]
-      exact Iso.inv_hom_id_assoc (Scheme.ΓSpecIso Γ(Y, U)) _
-    ext r
-    rw [CommRingCat.ofHom_apply, baseRingToGlobalSections_apply]
-    exact congr($(hg) r)
-  rw [← CommRingCat.hom_ofHom (baseRingToGlobalSections R V.toScheme), he,
-    CommRingCat.hom_comp, RingHom.finite_respectsIso.cancel_right_isIso] at hfin
+  have he : baseRingToGlobalSections R V.toScheme = (f.app U ≫ V.topIso.inv).hom :=
+    RingHom.ext (f.baseRingToGlobalSections_preimage hU)
+  rw [he, CommRingCat.hom_comp, RingHom.finite_respectsIso.cancel_right_isIso] at hfin
   exact hfin
 
 end AlgebraicGeometry.Scheme.Hom

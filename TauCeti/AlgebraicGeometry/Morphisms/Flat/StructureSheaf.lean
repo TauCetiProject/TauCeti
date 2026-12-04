@@ -51,6 +51,9 @@ point is needed in this version.
 * `TauCeti.AlgebraicGeometry.isIso_app_pullback_fst_of_flat` and
   `TauCeti.AlgebraicGeometry.isIso_app_pullback_snd_of_flat`: `f_* 𝒪_X = 𝒪_S` is stable under
   flat base change for quasi-compact quasi-separated `f`.
+* `AlgebraicGeometry.Scheme.Hom.isIso_app_of_isIso_app_of_le`: for quasi-compact
+  quasi-separated `f`, an isomorphism on sections over an affine open `U` gives one over every
+  affine open `V ≤ U`.
 * `AlgebraicGeometry.Scheme.Hom.isIso_app_of_isIso_appTop_of_isAffine`: over an affine target,
   `f_* 𝒪_X = 𝒪_Y` for quasi-compact quasi-separated `X` as soon as `Γ(Y, 𝒪) ≅ Γ(X, 𝒪)`.
 * `TauCeti.AlgebraicGeometry.isIso_appTop_of_isPullback_of_flat`: over an affine base, an
@@ -74,7 +77,8 @@ point is needed in this version.
 
 * [The Stacks Project, Lemma 30.5.2](https://stacks.math.columbia.edu/tag/02KH), flat base change.
 * S. Bosch, W. Lütkebohmert, M. Raynaud, *Néron Models*, Section 8.1.
-* The affine-open restriction lemma adapts
+* The affine-open restriction lemma `AlgebraicGeometry.Scheme.Hom.isIso_app_of_isIso_app_of_le`
+  adapts
   `QPainleve/AlgebraicGeometry/Morphisms/Flat/StructureSheaf.lean` of
   [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0).
 -/

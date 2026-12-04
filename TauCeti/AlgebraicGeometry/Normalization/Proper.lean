@@ -92,10 +92,10 @@ theorem isNormalScheme_normalization_of_isNormalScheme [UniversallyClosed f]
     Y.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ (f.fromNormalization x))
       isOpen_univ
   let V := f.fromNormalization ⁻¹ᵁ U
-  have hxV : x ∈ V := hxU
+  have hxV : x ∈ V := f.fromNormalization.mem_preimage.mpr hxU
   have : Nonempty V := ⟨⟨x, hxV⟩⟩
   obtain ⟨y, rfl⟩ := f.toNormalization.surjective x
-  have : Nonempty (f.toNormalization ⁻¹ᵁ V) := ⟨⟨y, hxV⟩⟩
+  have : Nonempty (f.toNormalization ⁻¹ᵁ V) := ⟨⟨y, f.toNormalization.mem_preimage.mpr hxV⟩⟩
   have := X.isIntegrallyClosedIn_functionField (f.toNormalization ⁻¹ᵁ V)
     fun _ _ ↦ inferInstance
   have : IsIntegrallyClosed Γ(X, f.toNormalization ⁻¹ᵁ V) :=
@@ -117,6 +117,13 @@ instance isFinite_fromNormalization_of_isProper [IsProper f] [IsLocallyNoetheria
   exact Module.Finite.of_injective (integralClosure Γ(Y, U) Γ(X, f ⁻¹ᵁ U)).val.toLinearMap
     Subtype.val_injective
 
+/-- Taking preimages along the two maps of the relative normalization gives the preimage
+along the original morphism. -/
+theorem preimage_toNormalization_preimage_fromNormalization (s : Set Y) :
+    f.toNormalization ⁻¹' (f.fromNormalization ⁻¹' s) = f ⁻¹' s := by
+  ext x
+  simp [← Scheme.Hom.comp_apply]
+
 section Proper
 
 variable [IsProper f]
@@ -137,9 +144,8 @@ theorem exists_preimage_fromNormalization_eq_singleton [LocallyQuasiFinite f.fro
     {p : Y} (hp : _root_.IsConnected (f ⁻¹' {p})) :
     ∃ q : f.normalization, f.fromNormalization ⁻¹' {p} = {q} := by
   have himage : f.toNormalization '' (f ⁻¹' {p}) = f.fromNormalization ⁻¹' {p} := by
-    have hpre : f ⁻¹' {p} = f.toNormalization ⁻¹' (f.fromNormalization ⁻¹' {p}) :=
-      congrArg (fun g : X ⟶ Y ↦ g ⁻¹' ({p} : Set Y)) f.toNormalization_fromNormalization.symm
-    rw [hpre, Set.image_preimage_eq _ f.toNormalization.surjective]
+    rw [← f.preimage_toNormalization_preimage_fromNormalization,
+      Set.image_preimage_eq _ f.toNormalization.surjective]
   have hC := hp.image f.toNormalization f.toNormalization.continuous.continuousOn
   rw [himage] at hC
   obtain ⟨q, hq⟩ := hC.nonempty
@@ -150,37 +156,33 @@ theorem exists_preimage_fromNormalization_eq_singleton [LocallyQuasiFinite f.fro
 /-- If a proper morphism is quasi-finite off a connected fibre with more than one point,
 the source map of its relative normalization has a singleton centre, with the original
 fibre over that point. -/
-theorem exists_centre_eq_singleton_toNormalization [LocallyQuasiFinite f.fromNormalization]
+theorem exists_centre_toNormalization_eq_singleton [LocallyQuasiFinite f.fromNormalization]
     {p : Y} (hp : _root_.IsConnected (f ⁻¹' {p})) (hn : ¬ (f ⁻¹' {p}).Subsingleton)
     (hquasi : ∀ x, f x ≠ p → f.QuasiFiniteAt x) :
     ∃ q : f.normalization, f.fromNormalization q = p ∧
       f.toNormalization ⁻¹' {q} = f ⁻¹' {p} ∧ f.toNormalization.centre = {q} := by
   obtain ⟨q, hq⟩ := f.exists_preimage_fromNormalization_eq_singleton hp
   have hpq : f.fromNormalization q = p := by
-    have : q ∈ f.fromNormalization ⁻¹' ({p} : Set Y) := hq ▸ Set.mem_singleton q
-    exact this
+    simpa using hq.ge (Set.mem_singleton q)
   have hfiber : f.toNormalization ⁻¹' {q} = f ⁻¹' {p} := by
-    rw [← hq]
-    exact congrArg (fun g : X ⟶ Y ↦ g ⁻¹' ({p} : Set Y)) f.toNormalization_fromNormalization
+    rw [← hq, f.preimage_toNormalization_preimage_fromNormalization]
   refine ⟨q, hpq, hfiber, Set.eq_singleton_iff_unique_mem.mpr ⟨?_, ?_⟩⟩
   · rw [centre_def, Set.mem_compl_iff]
     intro hqIso
     apply hn
     rw [← hfiber]
     intro x hx y hy
-    have hxq : f.toNormalization x = q := hx
-    have hyq : f.toNormalization y = q := hy
+    rw [Set.mem_preimage, Set.mem_singleton_iff] at hx hy
     exact f.toNormalization.injOn_preimage_isoLocus
-      (Set.mem_preimage.mpr (hxq.symm ▸ hqIso))
-      (Set.mem_preimage.mpr (hyq.symm ▸ hqIso)) (hxq.trans hyq.symm)
+      (Set.mem_preimage.mpr (by rwa [hx])) (Set.mem_preimage.mpr (by rwa [hy])) (hx.trans hy.symm)
   · intro y hy
     obtain ⟨x, rfl⟩ := f.toNormalization.surjective y
     by_contra hne
     have hx : f x ≠ p := by
       intro h
-      have hx : x ∈ f ⁻¹' ({p} : Set Y) := h
-      have hxq : x ∈ f.toNormalization ⁻¹' ({q} : Set f.normalization) := hfiber.symm ▸ hx
-      exact hne hxq
+      have hxq : x ∈ f.toNormalization ⁻¹' {q} := by
+        rw [hfiber, Set.mem_preimage, Set.mem_singleton_iff, h]
+      exact hne (Set.mem_singleton_iff.mp (Set.mem_preimage.mp hxq))
     obtain ⟨U, hxU, hU⟩ := f.exists_mem_and_isIso_morphismRestrict_toNormalization x
       (hquasi x hx)
     rw [centre_def, Set.mem_compl_iff] at hy
