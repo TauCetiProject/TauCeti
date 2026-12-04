@@ -89,6 +89,8 @@ finite quotients of `G_K` through which `⁅P_K, P_K⁆` dies by tuples of a fix
   local-field structures.
 * `TauCeti.isProP_wildInertiaSubgroup`: `P_K` is pro-`p`.
 * `TauCeti.le_wildInertiaSubgroup_of_isProP`: every pro-`p` subgroup of `I_K` lies in `P_K`.
+* `TauCeti.LocalFieldsRamification.wildInertiaSubgroup_le_ker_of_coprime_card`: a continuous
+  homomorphism to a discrete group of order prime to the residue characteristic kills `P_K`.
 * `TauCeti.isProPSylow_wildInertiaSubgroup` and
   `TauCeti.eq_subgroupOf_wildInertiaSubgroup_of_isProPSylow`: `P_K` is the unique Sylow pro-`p`
   subgroup of `I_K`.
@@ -583,6 +585,19 @@ theorem le_wildInertiaSubgroup_of_isProP {R : Subgroup (Field.absoluteGaloisGrou
     rw [← QuotientGroup.eq_one_iff, QuotientGroup.mk_pow]
     exact congrArg Subtype.val hn
   exact ⟨n, hmem⟩
+
+variable {K} in
+/-- Wild inertia lies in the kernel of a continuous homomorphism to a discrete group of order
+prime to the residue characteristic, since wild inertia is pro-`p`. -/
+theorem LocalFieldsRamification.wildInertiaSubgroup_le_ker_of_coprime_card
+    {A : Type*} [Group A] [TopologicalSpace A] [DiscreteTopology A]
+    {f : Field.absoluteGaloisGroup K →* A} (hf : Continuous f)
+    (hA : (Nat.card A).Coprime (ringChar 𝓀[K])) :
+    wildInertiaSubgroup K ≤ f.ker := by
+  have hker : (f.domRestrict (wildInertiaSubgroup K)).ker = ⊤ :=
+    (isProP_wildInertiaSubgroup K (ringChar 𝓀[K])).ker_eq_top_of_coprime_card
+      (hf.comp continuous_subtypeVal) hA
+  rwa [← Subgroup.subgroupOf_eq_top, ← MonoidHom.ker_domRestrict]
 
 /-- **Wild inertia is the pro-`p` Sylow subgroup of inertia**: `P_K`, viewed as a subgroup of the
 inertia subgroup `I_K`, is a Sylow pro-`p` subgroup of `I_K`, for `p` the residue
