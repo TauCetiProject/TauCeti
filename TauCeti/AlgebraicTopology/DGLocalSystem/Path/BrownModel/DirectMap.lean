@@ -7,9 +7,13 @@ module
 
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.Homology
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.Map
+import TauCeti.AlgebraicTopology.DGLocalSystem.BaseChange
 -- The coefficient complexes are graded cochain complexes, and the fibration comparison to the
 -- chains on `E` a graded cochain map followed by the cubical identification; the homotopy of this
--- file is built on that description, which stays hidden from consumers.
+-- file is built on that description, which stays hidden from consumers. The map of fibres of a
+-- square is `fibrationLocalSystemSquareMap`, read through the restriction-of-scalars functor as a
+-- morphism into the unbundled restriction of scalars.
+import all TauCeti.Algebra.Homology.DG.Module.Right.Restriction.Functor
 import all TauCeti.Algebra.Homology.DG.Twisted.RowFinite.Coefficients
 import all TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.Homology
 
@@ -92,25 +96,17 @@ universe u
 
 -- Instance search does not find the graded action of the loop chains at `b` on the restriction of
 -- scalars of `C_*(F'_{p'})` along `C_*(Ωφ)`: it fails to unify the general instance for restricted
--- modules with this goal. So the action is supplied by hand.
+-- modules with this goal. So the general instance is supplied from
+-- `gradedSMul_restrictScalarsGrading`.
 local instance {E' B B' : Type u} [TopologicalSpace E'] [TopologicalSpace B] [TopologicalSpace B']
     {b : B} {b' : B'} {R : Type u} [CommRing R] {p' : C(E', B')} (φ : C(B, B')) (hb : φ b = b') :
     SetLike.GradedSMul
       (InternalGrading.ofDecomposition (cubicalChainGrading (MooreLoopSpace B b) R)).opposite.piece
       (IsDGRightModule.restrictScalarsGrading
         (ℳ := cubicalChainModuleGrading (Fiber p' b') (MooreLoopSpace B' b') R)
-        (loopChainMap R φ hb)) where
-  smul_mem {i _ a _} ha hx := by
-    rw [IsDGRightModule.mem_restrictScalarsGrading_iff,
-      DGRightModule.RestrictScalars.linearEquiv_apply] at hx ⊢
-    rw [InternalGrading.mem_opposite_piece_iff, InternalGrading.ofDecomposition_piece] at ha
-    have ha' : MulOpposite.op (loopChainMap R φ hb a.unop) ∈
-        (InternalGrading.ofDecomposition
-          (cubicalChainGrading (MooreLoopSpace B' b') R)).opposite.piece i := by
-      rw [InternalGrading.mem_opposite_piece_iff, InternalGrading.ofDecomposition_piece]
-      exact Graded.map_mem _ ha
-    rw [← MulOpposite.op_unop a, DGRightModule.RestrictScalars.val_op_smul]
-    exact SetLike.GradedSMul.smul_mem ha' hx
+        (loopChainMap R φ hb)) :=
+  gradedSMul_restrictScalarsGrading
+    (ℳ := cubicalChainModuleGrading (Fiber p' b') (MooreLoopSpace B' b') R) (loopChainMap R φ hb)
 
 namespace BrownModel
 
@@ -148,30 +144,15 @@ variable {E E' B B' : Type u} [TopologicalSpace E] [TopologicalSpace E'] [Topolo
   [TopologicalSpace B'] {b : B} {b' : B'} {R : Type u} [CommRing R]
   {P : Type u} {ind : P → ℤ}
 
-/-- The push-forward of chains along the map of fibres `(e, γ) ↦ (h e, φ ∘ γ)` of a commutative
-square `p' ∘ h = φ ∘ p`, as a morphism of DG right modules from `C_*(F'_p)` to the restriction of
-scalars of `C_*(F'_{p'})` along `C_*(Ωφ)`. -/
+/-- The morphism `fibrationLocalSystemSquareMap` of DG local systems induced by a commutative square
+`p' ∘ h = φ ∘ p`, as a morphism of DG right modules from `C_*(F'_p)` to the restriction of scalars
+of `C_*(F'_{p'})` along `C_*(Ωφ)`, the form the coefficient maps of twisted complexes take. -/
 private def squareMapDGRightModuleHom {p : C(E, B)} {p' : C(E', B')} (h : C(E, E'))
     (φ : C(B, B')) (hsq : p'.comp h = φ.comp p) (hb : φ b = b') :
     DGRightModuleHom (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R)
       ((cubicalChainModule_isDGRightModule (Fiber p' b') (MooreLoopSpace B' b') R).restrictScalars
-        (loopChainMap R φ hb)) where
-  toFun σ := DGRightModule.RestrictScalars.mk
-    (cubicalChainModuleLinearMap R (Fiber.squareMap h φ hsq hb) σ)
-  map_add' σ τ := DGRightModule.RestrictScalars.ext (map_add _ σ τ)
-  map_smul' a σ := by
-    rw [RingHom.id_apply, ← MulOpposite.op_unop a]
-    refine DGRightModule.RestrictScalars.ext ?_
-    dsimp only
-    rw [DGRightModule.RestrictScalars.val_op_smul,
-      cubicalChainModuleLinearMap_op_smul_map _ (MooreLoopSpace.map φ hb).toContinuousMap
-        (fun ω y ↦ Fiber.squareMap_act h φ hsq hb y ω), loopChainMap_apply]
-  map_mem' hσ := (IsDGRightModule.mem_restrictScalarsGrading_iff _).2 <| by
-    rw [DGRightModule.RestrictScalars.linearEquiv_apply]
-    exact cubicalChainModuleLinearMap_mem _ hσ
-  map_d' σ := DGRightModule.RestrictScalars.ext <| by
-    rw [IsDGRightModule.val_restrictScalarsDifferential]
-    exact cubicalChainModuleDifferential_linearMap (G' := MooreLoopSpace B' b') _ σ
+        (loopChainMap R φ hb)) :=
+  fibrationLocalSystemSquareMap R h φ hsq hb
 
 /-- Pushing coefficients forward along `squareMapDGRightModuleHom` and forgetting the restriction
 of scalars is pushing them forward along the map of fibres. -/
@@ -183,7 +164,7 @@ private theorem mapRange_linearEquiv_mapRange_squareMapDGRightModuleHom {p : C(E
           ((squareMapDGRightModuleHom h φ hsq hb).toLinearMap.restrictScalars R) u) =
       mapRange.linearMap (cubicalChainModuleLinearMap R (Fiber.squareMap h φ hsq hb)) u := by
   ext x
-  simp [squareMapDGRightModuleHom]
+  exact restrictScalarsEquiv_fibrationLocalSystemSquareMap_apply R h φ hsq hb (u x)
 
 namespace RowFiniteTwistingCocycle
 
