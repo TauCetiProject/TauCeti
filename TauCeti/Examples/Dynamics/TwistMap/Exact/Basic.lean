@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Dynamics.TwistMap.Exact
+public import TauCeti.Dynamics.TwistMap.Exact.Basic
 public import TauCeti.Dynamics.TwistMap.OpenStrip.Basic
 public import Mathlib.MeasureTheory.Group.Prod
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
