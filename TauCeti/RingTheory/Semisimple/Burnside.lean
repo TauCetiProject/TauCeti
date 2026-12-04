@@ -93,12 +93,11 @@ theorem exists_lsmul_eq_and_lsmul_eq_zero_of_surjective {S T : Type*} [AddCommGr
   -- The isotypic projection of `S × T` onto its `S`-component is the action of an element `e`.
   obtain ⟨e, he⟩ := exists_forall_smul_eq_ite (R := A) (M := S × T) S
   refine ⟨e * b, LinearMap.ext fun x => ?_, LinearMap.ext fun y => ?_⟩
-  · rw [← hb]
-    change (e * b) • x = b • x
-    rw [mul_smul, smul_eq_ite_of_injective he (LinearMap.inl A S T) LinearMap.inl_injective,
+  · rw [← hb, Algebra.lsmul_apply, Algebra.lsmul_apply, mul_smul,
+      smul_eq_ite_of_injective he (LinearMap.inl A S T) LinearMap.inl_injective,
       ite_eq_left ⟨LinearEquiv.refl A S⟩]
-  · change (e * b) • y = 0
-    rw [mul_smul, smul_eq_ite_of_injective he (LinearMap.inr A S T) LinearMap.inr_injective,
+  · rw [Algebra.lsmul_apply, LinearMap.zero_apply, mul_smul,
+      smul_eq_ite_of_injective he (LinearMap.inr A S T) LinearMap.inr_injective,
       ite_eq_right fun ⟨g⟩ => hST.false g]
 
 variable [IsAlgClosed k]
