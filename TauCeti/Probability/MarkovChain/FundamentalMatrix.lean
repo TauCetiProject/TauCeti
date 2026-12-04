@@ -37,6 +37,10 @@ is `0` and `Z = -Π` (`fundamentalMatrix_of_not_isUnit`).
   transition matrix of an irreducible Markov kernel are the constants.
 * `ProbabilityTheory.Kernel.isUnit_one_sub_transitionMatrix_add_stationaryMatrix`: `1 - P + Π`
   is invertible for an irreducible Markov kernel and a nonzero finite measure.
+* `ProbabilityTheory.Kernel.Invariant.smul_stationaryMatrix_mul_inv` and
+  `ProbabilityTheory.Kernel.Invariant.stationaryMatrix_mul_inv`: left multiplication of
+  `(1 - P + Π)⁻¹` by `Π` gives `Π` after scaling by the total mass of the invariant measure,
+  or without scaling for an invariant probability measure.
 * `ProbabilityTheory.Kernel.fundamentalMatrix`: the fundamental matrix `Z = (1 - P + Π)⁻¹ - Π`.
 * `ProbabilityTheory.Kernel.one_sub_transitionMatrix_mul_fundamentalMatrix` and
   `ProbabilityTheory.Kernel.fundamentalMatrix_mul_one_sub_transitionMatrix`:
@@ -159,6 +163,26 @@ theorem fundamentalMatrix_of_not_isUnit {κ : Kernel S S} {π : Measure S}
     (by rwa [← Matrix.isUnit_iff_isUnit_det]), zero_sub]
 
 section Identities
+
+/-- For a finite invariant measure `π` with `1 - P + Π` invertible, multiplying its inverse on
+the left by `Π` and scaling by the total mass of `π` gives `Π`. -/
+theorem Invariant.smul_stationaryMatrix_mul_inv
+    {κ : Kernel S S} {π : Measure S} [IsFiniteMeasure π] (hπ : κ.Invariant π)
+    (hA : IsUnit (1 - κ.transitionMatrix + π.stationaryMatrix)) :
+    π.real Set.univ • (π.stationaryMatrix * (1 - κ.transitionMatrix + π.stationaryMatrix)⁻¹) =
+      π.stationaryMatrix := by
+  rw [← Matrix.smul_mul, ← Measure.stationaryMatrix_mul_stationaryMatrix,
+    ← hπ.stationaryMatrix_mul_one_sub_transitionMatrix_add_stationaryMatrix]
+  exact Matrix.mul_nonsing_inv_cancel_right _ _ ((Matrix.isUnit_iff_isUnit_det _).mp hA)
+
+/-- For an invariant probability measure, `Π (1 - P + Π)⁻¹ = Π` whenever `1 - P + Π`
+is invertible. -/
+theorem Invariant.stationaryMatrix_mul_inv
+    {κ : Kernel S S} {π : Measure S} [IsProbabilityMeasure π] (hπ : κ.Invariant π)
+    (hA : IsUnit (1 - κ.transitionMatrix + π.stationaryMatrix)) :
+    π.stationaryMatrix * (1 - κ.transitionMatrix + π.stationaryMatrix)⁻¹ =
+      π.stationaryMatrix := by
+  simpa only [probReal_univ, one_smul] using hπ.smul_stationaryMatrix_mul_inv hA
 
 variable {κ : Kernel S S} {π : Measure S} [IsProbabilityMeasure π]
 
