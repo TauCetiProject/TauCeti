@@ -26,7 +26,10 @@ with `w (t + d) = ε • w t`: for `ε = 1` these are the `d`-periodic maps, for
 continuous twisted maps (`TauCeti.twistedContinuous`). This file computes its kernel and cokernel
 in terms of the finite complex `ε - P : X → X`. The twisted maps are the sections of the flat
 bundle with monodromy `ε • 1`, and the operator theory below is the specialization to this
-monodromy of `TauCeti.Analysis.ODE.Periodic.Monodromy`.
+monodromy of `TauCeti.Analysis.ODE.Periodic.Monodromy`. The results about the operator are the
+monodromy results for `Q = ε • 1`, applied with `TauCeti.apply_add_smul_one_apply` (a `d`-periodic
+`M` is compatible with `ε • 1`) and `TauCeti.bijective_smul_one` (`ε • 1` is bijective for
+`ε ≠ 0`); this file restates only those used in the scalar form.
 
 By variation of constants (`TauCeti.eq_dysonSeriesLeft_apply_add_integral`), a solution of
 `w' = M w + f` satisfies `w d = P (w 0) + E f`, where
@@ -35,12 +38,12 @@ By variation of constants (`TauCeti.eq_dysonSeriesLeft_apply_add_integral`), a s
 
 (`TauCeti.twistedEndpoint`) is the value at time `d` of the solution with zero initial value.
 Such a solution is twisted exactly when `w d = ε • w 0`
-(`TauCeti.forall_add_eq_smul_iff_apply_eq_smul`), that is, when `(ε - P) (w 0) = E f`. Hence:
+(`TauCeti.forall_add_eq_apply_iff_apply_eq_apply`), that is, when `(ε - P) (w 0) = E f`. Hence:
 
 * evaluation at `0` is a linear equivalence from the kernel of `L` onto the kernel of `ε - P`
   (`TauCeti.kerTwistedLinearOperatorEquiv`), with inverse `x ↦ (t ↦ Ψ t x)`;
 * `f` lies in the range of `L` exactly when `E f` lies in the range of `ε - P`
-  (`TauCeti.mem_range_twistedLinearOperator_iff`);
+  (`TauCeti.mem_range_monodromyLinearOperator_iff`);
 * for `d > 0` and `ε ≠ 0` the endpoint map `E` is surjective
   (`TauCeti.twistedEndpoint_surjective`), since a forcing on `[0, d]` vanishing at both ends
   extends to a map twisted by `ε` (`TauCeti.exists_continuous_add_eq_apply_eqOn`), so it
@@ -59,7 +62,7 @@ So the kernel and cokernel of `d/dt - M` on twisted loops are those of the finit
 finite-dimensional the kernel and cokernel of `L` have the same dimension
 (`TauCeti.finrank_ker_twistedLinearOperator_eq_finrank_quotient_range`), and `L` is surjective
 exactly when it is injective, exactly when `det (ε - P) ≠ 0`
-(`TauCeti.range_twistedLinearOperator_eq_top_iff_det_ne_zero`): the Fredholm alternative for
+(`TauCeti.range_monodromyLinearOperator_eq_top_iff_det_ne_zero`): the Fredholm alternative for
 periodic linear equations. For the normal operator `∂s + J₀ ∂t + S(t)` of an orbit torus, the
 operators `∂t - J₀ S(t)` on loops twisted by the sign characters of the orbit are of this form, with
 `P` the linearized return map; their kernels and cokernels are those of `1 - P` and `-1 - P`.
@@ -78,9 +81,9 @@ not invertible the whole determinant line of its kernel and cokernel is retained
 dimension the determinant line of the endomorphism `ε - P` has a canonical trivialization
 (`LinearMap.detLineEndEquiv`), so `det L` is canonically trivialized as well. When `L` is
 bijective, this trivialization is `(det (ε - P))⁻¹` times the one given by bijectivity
-(`TauCeti.detLineEndEquiv_detLineTwistedLinearOperatorEquiv`), so the two orientations of `det L`
+(`TauCeti.detLineEndEquiv_detLineMonodromyLinearOperatorEquiv`), so the two orientations of `det L`
 differ by the sign of `det (ε - P)`
-(`TauCeti.sign_detLineEndEquiv_detLineTwistedLinearOperatorEquiv`). For the orbit-torus operators
+(`TauCeti.sign_detLineEndEquiv_detLineMonodromyLinearOperatorEquiv`). For the orbit-torus operators
 this is the sign of `det (1 - P)` or `det (-1 - P)`.
 
 A loop `S` on `AddCircle d` traversed `n` times is the loop `AddCircle.coverPullback n S` of period
@@ -97,31 +100,25 @@ orbit is the `n`-th power of its return map.
 * `TauCeti.twistedLinearOperator hM hper ε`: the operator `w ↦ w' - M w` between them.
 * `TauCeti.twistedEndpoint hM d ε`: the endpoint map `f ↦ Ψ(d) (∫₀ᵈ Ψ(s)⁻¹ (f s) ds)`.
 * `TauCeti.detLineTwistedLinearOperatorEquiv`: `det L ≃ det (ε - Ψ(d))`, computed on pure
-  tensors by `TauCeti.detLineTwistedLinearOperatorEquiv_tmul`.
+  tensors by `TauCeti.detLineMonodromyLinearOperatorEquiv_tmul`.
 
 ## Main results
 
-* `TauCeti.exists_twisted_solution_iff`: the twisted problem `w' = M w + f` is solvable exactly when
-  `E f` lies in the range of `ε - Ψ(d)`.
 * `TauCeti.exists_forall_norm_le_mul_integral_norm`: the a priori estimate
   `‖w t‖ ≤ C ∫₀ᵈ ‖f‖` for twisted solutions when `ε - Ψ(d)` is invertible.
 * `TauCeti.kerTwistedLinearOperatorEquiv`: `ker L ≃ ker (ε - Ψ(d))`.
 * `TauCeti.quotientRangeTwistedLinearOperatorEquiv`: `coker L ≃ coker (ε - Ψ(d))`.
-* `TauCeti.finiteDimensional_ker_twistedLinearOperator`,
-  `TauCeti.finiteDimensional_quotient_range_twistedLinearOperator`: in finite dimension, the kernel
-  and cokernel of `L` are finite-dimensional.
-* `TauCeti.range_twistedLinearOperator_eq_top_iff_det_ne_zero`,
-  `TauCeti.ker_twistedLinearOperator_eq_bot_iff_det_ne_zero`,
-  `TauCeti.bijective_twistedLinearOperator_iff_det_ne_zero`: the Fredholm alternative.
-* `TauCeti.detLineEndEquiv_detLineTwistedLinearOperatorEquiv`,
-  `TauCeti.sign_detLineEndEquiv_detLineTwistedLinearOperatorEquiv`: for bijective `L`, the
-  canonical trivialization of `det L` through `ε - Ψ(d)` is `(det (ε - Ψ(d)))⁻¹` times the
-  trivialization given by bijectivity, so the two orientations differ by the sign of
-  `det (ε - Ψ(d))`.
+* `TauCeti.finrank_ker_twistedLinearOperator_eq_finrank_quotient_range`: in finite dimension, `L`
+  has index zero.
 * `TauCeti.exists_forall_integral_norm_sq_le_mul_integral_norm_sq`: the `L²` estimate for twisted
   solutions when `ε - Ψ(d)` is invertible.
 * `TauCeti.dysonSeriesLeft_coverPullback`: the return map of a loop traversed `n` times is
   `Ψ(d) ^ n`.
+
+The solvability criterion, the Fredholm alternative and the orientation comparison for `L` are
+the monodromy results `TauCeti.exists_monodromy_solution_iff`,
+`TauCeti.range_monodromyLinearOperator_eq_top_iff_det_ne_zero` and
+`TauCeti.sign_detLineEndEquiv_detLineMonodromyLinearOperatorEquiv` for `Q = ε • 1`.
 
 ## References
 
@@ -237,14 +234,16 @@ end Spaces
 
 variable {M : ℝ → X →L[ℝ] X} {d ε : ℝ}
 
-/-- A path of period `d` is compatible with the monodromy `ε • 1`. -/
-private theorem apply_add_smul_one_apply (hper : Function.Periodic M d) (ε : ℝ) (t : ℝ) (x : X) :
+/-- A path of period `d` is compatible with the monodromy `ε • 1`: this is the hypothesis `hMQ` of
+the monodromy API (`TauCeti.monodromyLinearOperator` and the results about it) for `Q = ε • 1`. -/
+theorem apply_add_smul_one_apply (hper : Function.Periodic M d) (ε : ℝ) (t : ℝ) (x : X) :
     M (t + d) ((ε • 1 : X →L[ℝ] X) x) = (ε • 1 : X →L[ℝ] X) (M t x) := by
   simp [hper t]
 
 /-- For `ε ≠ 0` the monodromy `ε • 1` is bijective: as a map it is, by definition, the action of
-the unit `ε` on `X`. -/
-private theorem bijective_smul_one (hε : ε ≠ 0) : Function.Bijective (ε • 1 : X →L[ℝ] X) :=
+the unit `ε` on `X`. This is the bijectivity hypothesis of the monodromy cokernel and
+determinant-line results for `Q = ε • 1`. -/
+theorem bijective_smul_one (hε : ε ≠ 0) : Function.Bijective (ε • 1 : X →L[ℝ] X) :=
   MulAction.bijective (β := X) (Units.mk0 ε hε)
 
 section Operator
@@ -269,27 +268,7 @@ theorem twistedLinearOperator_eq_iff (hM : Continuous M) (hper : Function.Period
       ∀ t, HasDerivAt (w : ℝ → X) (M t ((w : ℝ → X) t) + (f : ℝ → X) t) t :=
   monodromyLinearOperator_eq_iff hM _ w f
 
-/-- A `C¹` twisted map lies in the kernel of `L` exactly when it solves `w' = M w`. -/
-theorem mem_ker_twistedLinearOperator_iff (hM : Continuous M) (hper : Function.Periodic M d)
-    (w : twistedContDiff X d ε) :
-    w ∈ LinearMap.ker (twistedLinearOperator hM hper ε) ↔
-      ∀ t, HasDerivAt (w : ℝ → X) (M t ((w : ℝ → X) t)) t :=
-  mem_ker_monodromyLinearOperator_iff hM _ w
-
 end Operator
-
-section Criterion
-
-/-- A solution of `w' = M w + f`, with `M` periodic of period `d` and `f` twisted by `ε` along `d`,
-is twisted by `ε` along `d` exactly when `w d = ε • w 0`. -/
-theorem forall_add_eq_smul_iff_apply_eq_smul (hM : Continuous M) (hper : Function.Periodic M d)
-    {f : ℝ → X} (hf : ∀ t, f (t + d) = ε • f t) {w : ℝ → X}
-    (hw : ∀ t, HasDerivAt w (M t (w t) + f t) t) :
-    (∀ t, w (t + d) = ε • w t) ↔ w d = ε • w 0 := by
-  simpa using forall_add_eq_apply_iff_apply_eq_apply hM (apply_add_smul_one_apply hper ε)
-    (f := f) (by simpa using hf) hw
-
-end Criterion
 
 variable [CompleteSpace X]
 
@@ -330,7 +309,7 @@ theorem exists_forall_norm_le_mul_integral_norm (hM : Continuous M) (hd : 0 ≤ 
 `Ψ = dysonSeriesLeft M` and `d ≥ 0`, there is a constant `C ≥ 0` such that every solution of
 `w' = M w + f`, with `f` continuous and `w d = ε • w 0`, satisfies `∫₀ᵈ ‖w‖² ≤ C ∫₀ᵈ ‖f‖²`.
 Neither `M` nor `f` needs to be periodic. In finite dimension this is a quantitative form of the
-injectivity of `w ↦ w' - M w` given by `ker_twistedLinearOperator_eq_bot_iff_det_ne_zero`. -/
+injectivity of `w ↦ w' - M w` given by `ker_monodromyLinearOperator_eq_bot_iff_det_ne_zero`. -/
 theorem exists_forall_integral_norm_sq_le_mul_integral_norm_sq (hM : Continuous M) (hd : 0 ≤ d)
     (hP : IsUnit (ε • 1 - dysonSeriesLeft M d)) :
     ∃ C, 0 ≤ C ∧ ∀ ⦃w f : ℝ → X⦄, Continuous f → (∀ t, HasDerivAt w (M t (w t) + f t) t) →
@@ -339,17 +318,6 @@ theorem exists_forall_integral_norm_sq_le_mul_integral_norm_sq (hM : Continuous 
   exact ⟨d ^ 2 * B ^ 2, by positivity, fun w f hf hw hwd ↦
     integral_norm_sq_le_of_forall_norm_le_mul hd
       (continuous_iff_continuousAt.2 fun t ↦ (hw t).continuousAt) hf (hle hf hw hwd)⟩
-
-/-- **Solvability of the twisted problem.** For `M` continuous and periodic of period `d`, and `f`
-continuous and twisted by `ε` along `d`, the equation `w' = M w + f` has a solution twisted by `ε`
-along `d` exactly when `Ψ(d) (∫₀ᵈ Ψ(s)⁻¹ (f s) ds)` lies in the range of `ε - Ψ(d)`. -/
-theorem exists_twisted_solution_iff (hM : Continuous M) (hper : Function.Periodic M d)
-    {f : ℝ → X} (hfc : Continuous f) (hf : ∀ t, f (t + d) = ε • f t) :
-    (∃ w : ℝ → X, (∀ t, HasDerivAt w (M t (w t) + f t) t) ∧ ∀ t, w (t + d) = ε • w t) ↔
-      dysonSeriesLeft M d (∫ s in 0..d, dysonSeries (-M) s (f s)) ∈
-        LinearMap.range (ε • 1 - (↑(dysonSeriesLeft M d) : X →ₗ[ℝ] X)) := by
-  simpa using exists_monodromy_solution_iff hM (apply_add_smul_one_apply hper ε) hfc
-    (f := f) (by simpa using hf)
 
 end Solutions
 
@@ -367,22 +335,6 @@ theorem twistedEndpoint_apply (hM : Continuous M) (f : twistedContinuous X d ε)
       dysonSeriesLeft M d (∫ s in 0..d, dysonSeries (-M) s ((f : ℝ → X) s)) :=
   monodromyEndpoint_apply hM f
 
-/-- The range of `L = d/dt - M` on twisted maps: `f = L w` for a twisted `C¹` map `w` exactly when
-the endpoint value `E f` lies in the range of `ε - Ψ(d)`. -/
-theorem mem_range_twistedLinearOperator_iff (hM : Continuous M) (hper : Function.Periodic M d)
-    (f : twistedContinuous X d ε) :
-    f ∈ LinearMap.range (twistedLinearOperator hM hper ε) ↔
-      twistedEndpoint hM d ε f ∈
-        LinearMap.range (ε • 1 - (↑(dysonSeriesLeft M d) : X →ₗ[ℝ] X)) :=
-  mem_range_monodromyLinearOperator_iff hM _ f
-
-/-- For `d > 0` and `ε ≠ 0`, every vector `y` is `∫₀ᵈ Ψ(s)⁻¹ (f s) ds` for some continuous map
-`f` twisted by `ε` along `d`. -/
-theorem exists_mem_twistedContinuous_integral_eq (hM : Continuous M) (hd : 0 < d)
-    (hε : ε ≠ 0) (y : X) :
-    ∃ f ∈ twistedContinuous X d ε, ∫ s in 0..d, dysonSeries (-M) s (f s) = y :=
-  exists_mem_monodromyContinuous_integral_eq hM hd (bijective_smul_one hε) y
-
 /-- For `d > 0` and `ε ≠ 0` the endpoint map is surjective. -/
 theorem twistedEndpoint_surjective (hM : Continuous M) (hd : 0 < d) (hε : ε ≠ 0) :
     Function.Surjective (twistedEndpoint (X := X) hM d ε) :=
@@ -391,6 +343,14 @@ theorem twistedEndpoint_surjective (hM : Continuous M) (hd : 0 < d) (hε : ε �
 end Endpoint
 
 section KernelCokernel
+
+/-! The kernel, cokernel and determinant-line equivalences below are the monodromy ones for
+`Q = ε • 1`, stated with the linear map `ε • 1 - Ψ(d)`. The monodromy statements have
+`↑(ε • 1 : X →L[ℝ] X) - ↑Ψ(d)` instead; the two agree definitionally, since the coercion
+`(X →L[ℝ] X) → (X →ₗ[ℝ] X)` commutes with scalar multiplication and sends `1` to `1` by `rfl`
+(`ContinuousLinearMap.toLinearMap_smul`, `ContinuousLinearMap.toLinearMap_one`). The
+definitions reuse the monodromy equivalences through this definitional equality, so their
+`_apply` lemmas are the monodromy ones. -/
 
 /-- **The kernel of `L` is the kernel of `ε - Ψ(d)`.** Evaluation at `0` is a linear equivalence
 from the twisted solutions of `w' = M w` onto the vectors `x` with `Ψ(d) x = ε • x`; the inverse
@@ -429,26 +389,6 @@ theorem quotientRangeTwistedLinearOperatorEquiv_mk (hM : Continuous M)
       Submodule.Quotient.mk (twistedEndpoint hM d ε f) :=
   quotientRangeMonodromyLinearOperatorEquiv_mk hM _ hd (bijective_smul_one hε) f
 
-/-- `L` is injective exactly when `ε - Ψ(d)` is. -/
-theorem ker_twistedLinearOperator_eq_bot_iff (hM : Continuous M) (hper : Function.Periodic M d) :
-    LinearMap.ker (twistedLinearOperator hM hper ε) = ⊥ ↔
-      LinearMap.ker (ε • 1 - (↑(dysonSeriesLeft M d) : X →ₗ[ℝ] X)) = ⊥ :=
-  ker_monodromyLinearOperator_eq_bot_iff hM _
-
-/-- For `d > 0` and `ε ≠ 0`, `L` is surjective exactly when `ε - Ψ(d)` is. -/
-theorem range_twistedLinearOperator_eq_top_iff (hM : Continuous M)
-    (hper : Function.Periodic M d) (hd : 0 < d) (hε : ε ≠ 0) :
-    LinearMap.range (twistedLinearOperator hM hper ε) = ⊤ ↔
-      LinearMap.range (ε • 1 - (↑(dysonSeriesLeft M d) : X →ₗ[ℝ] X)) = ⊤ :=
-  range_monodromyLinearOperator_eq_top_iff hM _ hd (bijective_smul_one hε)
-
-/-- For `d > 0` and `ε ≠ 0`, `L` is bijective exactly when `ε - Ψ(d)` is. -/
-theorem bijective_twistedLinearOperator_iff (hM : Continuous M)
-    (hper : Function.Periodic M d) (hd : 0 < d) (hε : ε ≠ 0) :
-    Function.Bijective (twistedLinearOperator hM hper ε) ↔
-      Function.Bijective ⇑(ε • 1 - (↑(dysonSeriesLeft M d) : X →ₗ[ℝ] X)) :=
-  bijective_monodromyLinearOperator_iff hM _ hd (bijective_smul_one hε)
-
 end KernelCokernel
 
 section FiniteDimensional
@@ -462,14 +402,6 @@ instance finiteDimensional_ker_twistedLinearOperator (hM : Continuous M)
     FiniteDimensional ℝ (LinearMap.ker (twistedLinearOperator hM hper ε)) :=
   finiteDimensional_ker_monodromyLinearOperator hM _
 
-/-- In finite dimension, for `d > 0` and `ε ≠ 0`, the cokernel of `L = d/dt - M` on maps twisted
-by `ε` is finite-dimensional. -/
-theorem finiteDimensional_quotient_range_twistedLinearOperator (hM : Continuous M)
-    (hper : Function.Periodic M d) (hd : 0 < d) (hε : ε ≠ 0) :
-    FiniteDimensional ℝ
-      (twistedContinuous X d ε ⧸ LinearMap.range (twistedLinearOperator hM hper ε)) :=
-  finiteDimensional_quotient_range_monodromyLinearOperator hM _ hd (bijective_smul_one hε)
-
 /-- **Index zero.** In finite dimension, for `d > 0` and `ε ≠ 0`, the kernel and the cokernel of
 `L = d/dt - M` on maps twisted by `ε` have the same dimension. -/
 theorem finrank_ker_twistedLinearOperator_eq_finrank_quotient_range (hM : Continuous M)
@@ -478,31 +410,6 @@ theorem finrank_ker_twistedLinearOperator_eq_finrank_quotient_range (hM : Contin
       Module.finrank ℝ
         (twistedContinuous X d ε ⧸ LinearMap.range (twistedLinearOperator hM hper ε)) :=
   finrank_ker_monodromyLinearOperator_eq_finrank_quotient_range hM _ hd (bijective_smul_one hε)
-
-/-- **Fredholm alternative, injectivity.** In finite dimension, `L` is injective exactly when
-`det (ε - Ψ(d)) ≠ 0`. -/
-theorem ker_twistedLinearOperator_eq_bot_iff_det_ne_zero (hM : Continuous M)
-    (hper : Function.Periodic M d) :
-    LinearMap.ker (twistedLinearOperator hM hper ε) = ⊥ ↔
-      LinearMap.det (ε • 1 - (↑(dysonSeriesLeft M d) : X →ₗ[ℝ] X)) ≠ 0 :=
-  ker_monodromyLinearOperator_eq_bot_iff_det_ne_zero hM _
-
-/-- **Fredholm alternative.** In finite dimension, for `d > 0` and `ε ≠ 0`, the twisted problem
-`w' = M w + f` is solvable for every continuous twisted `f` exactly when `det (ε - Ψ(d)) ≠ 0`,
-that is, exactly when the twisted problem `w' = M w` has only the zero solution. -/
-theorem range_twistedLinearOperator_eq_top_iff_det_ne_zero (hM : Continuous M)
-    (hper : Function.Periodic M d) (hd : 0 < d) (hε : ε ≠ 0) :
-    LinearMap.range (twistedLinearOperator hM hper ε) = ⊤ ↔
-      LinearMap.det (ε • 1 - (↑(dysonSeriesLeft M d) : X →ₗ[ℝ] X)) ≠ 0 :=
-  range_monodromyLinearOperator_eq_top_iff_det_ne_zero hM _ hd (bijective_smul_one hε)
-
-/-- **Fredholm alternative, bijectivity.** In finite dimension, for `d > 0` and `ε ≠ 0`, `L` is
-bijective exactly when `det (ε - Ψ(d)) ≠ 0`. -/
-theorem bijective_twistedLinearOperator_iff_det_ne_zero (hM : Continuous M)
-    (hper : Function.Periodic M d) (hd : 0 < d) (hε : ε ≠ 0) :
-    Function.Bijective (twistedLinearOperator hM hper ε) ↔
-      LinearMap.det (ε • 1 - (↑(dysonSeriesLeft M d) : X →ₗ[ℝ] X)) ≠ 0 :=
-  bijective_monodromyLinearOperator_iff_det_ne_zero hM _ hd (bijective_smul_one hε)
 
 end FiniteDimensional
 
@@ -518,53 +425,6 @@ def detLineTwistedLinearOperatorEquiv (hM : Continuous M) (hper : Function.Perio
     (twistedLinearOperator hM hper ε).detLine ≃ₗ[ℝ]
       (ε • 1 - (↑(dysonSeriesLeft M d) : X →ₗ[ℝ] X)).detLine :=
   detLineMonodromyLinearOperatorEquiv hM _ hd (bijective_smul_one hε)
-
-open TensorProduct in
-/-- On pure tensors, `TauCeti.detLineTwistedLinearOperatorEquiv` transports the kernel factor along
-evaluation at `0` and the cokernel functional along the inverse of the endpoint map. -/
-@[simp]
-theorem detLineTwistedLinearOperatorEquiv_tmul (hM : Continuous M) (hper : Function.Periodic M d)
-    (hd : 0 < d) (hε : ε ≠ 0)
-    (x : detLine ℝ (LinearMap.ker (twistedLinearOperator hM hper ε)))
-    (φ : Module.Dual ℝ
-      (detLine ℝ (twistedContinuous X d ε ⧸ LinearMap.range (twistedLinearOperator hM hper ε)))) :
-    detLineTwistedLinearOperatorEquiv hM hper hd hε (x ⊗ₜ φ) =
-      LinearEquiv.detLineCongr (kerTwistedLinearOperatorEquiv hM hper ε) x ⊗ₜ
-        (φ ∘ₗ (LinearEquiv.detLineCongr
-          (quotientRangeTwistedLinearOperatorEquiv hM hper hd hε)).symm.toLinearMap) :=
-  detLineMonodromyLinearOperatorEquiv_tmul hM _ hd (bijective_smul_one hε) x φ
-
-variable [FiniteDimensional ℝ X]
-
-/-- **The determinant line of a nondegenerate twisted problem.** In finite dimension, for `d > 0`
-and `ε ≠ 0`, let `L = d/dt - M` on maps twisted by `ε` be bijective, equivalently
-`det (ε - Ψ(d)) ≠ 0`. Transporting the determinant line of `L` to that of `ε - Ψ(d)` and applying
-the canonical trivialization of the determinant line of an endomorphism
-(`LinearMap.detLineEndEquiv`) gives `(det (ε - Ψ(d)))⁻¹` times the trivialization of the
-determinant line of the bijective operator `L` (`LinearMap.detLineEquivOfBijective`). -/
-theorem detLineEndEquiv_detLineTwistedLinearOperatorEquiv (hM : Continuous M)
-    (hper : Function.Periodic M d) (hd : 0 < d) (hε : ε ≠ 0)
-    (hL : Function.Bijective (twistedLinearOperator hM hper ε))
-    (x : (twistedLinearOperator hM hper ε).detLine) :
-    (ε • 1 - (↑(dysonSeriesLeft M d) : X →ₗ[ℝ] X)).detLineEndEquiv
-        (detLineTwistedLinearOperatorEquiv hM hper hd hε x) =
-      (LinearMap.det (ε • 1 - (↑(dysonSeriesLeft M d) : X →ₗ[ℝ] X)))⁻¹ *
-        (twistedLinearOperator hM hper ε).detLineEquivOfBijective hL x :=
-  detLineEndEquiv_detLineMonodromyLinearOperatorEquiv hM _ hd (bijective_smul_one hε) hL x
-
-/-- **The orientation sign of a nondegenerate twisted problem.** In the situation of
-`TauCeti.detLineEndEquiv_detLineTwistedLinearOperatorEquiv`, the orientation of the determinant
-line of `L` induced by the canonical trivialization for `ε - Ψ(d)` and the orientation given by
-bijectivity of `L` differ by the sign of `det (ε - Ψ(d))`. -/
-theorem sign_detLineEndEquiv_detLineTwistedLinearOperatorEquiv (hM : Continuous M)
-    (hper : Function.Periodic M d) (hd : 0 < d) (hε : ε ≠ 0)
-    (hL : Function.Bijective (twistedLinearOperator hM hper ε))
-    (x : (twistedLinearOperator hM hper ε).detLine) :
-    SignType.sign ((ε • 1 - (↑(dysonSeriesLeft M d) : X →ₗ[ℝ] X)).detLineEndEquiv
-        (detLineTwistedLinearOperatorEquiv hM hper hd hε x)) =
-      SignType.sign (LinearMap.det (ε • 1 - (↑(dysonSeriesLeft M d) : X →ₗ[ℝ] X))) *
-        SignType.sign ((twistedLinearOperator hM hper ε).detLineEquivOfBijective hL x) :=
-  sign_detLineEndEquiv_detLineMonodromyLinearOperatorEquiv hM _ hd (bijective_smul_one hε) hL x
 
 end DeterminantLine
 
