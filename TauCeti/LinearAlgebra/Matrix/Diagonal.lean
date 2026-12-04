@@ -256,7 +256,7 @@ def projectionOff {ι R : Type*} [DecidableEq ι] [Zero R] [One R] (t : Finset �
 @[simp]
 theorem projectionOff_apply {ι R : Type*} [DecidableEq ι] [Zero R] [One R]
     (t : Finset ι) (i j : ι) :
-    projectionOff t i j = if i = j then (if i ∈ t then 0 else 1) else 0 := by
+    (projectionOff t i j : R) = if i = j then (if i ∈ t then 0 else 1) else 0 := by
   simp [projectionOff, Matrix.diagonal_apply]
 
 end Finset
