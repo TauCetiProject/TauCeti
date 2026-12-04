@@ -73,15 +73,22 @@ satisfies `‖n.choose d‖ * ‖α - β‖ ^ (n - d) ≤ r ^ (n - d)`
 (`Polynomial.Monic.exists_isRoot_hasseDeriv_norm_sub_le`). These are the estimates in Ax's proof
 of the Ax–Sen lemma.
 
+Over the same class of rings, if `y` satisfies `1 ≤ ‖y ^ j - 1‖` for all `1 ≤ j ≤ p.natDegree`,
+then pigeonhole over the roots of `p` produces `i ≤ p.natDegree` such that `1 ≤ ‖1 - y ^ i * μ‖`
+for every root `μ` of `p`
+(`Polynomial.exists_le_natDegree_forall_mem_roots_one_le_norm_one_sub_pow_mul`).
+
 ## References
 
 * J. Ax, *Zeros of polynomials over local fields — the Galois action*, J. Algebra 15 (1970),
   417–428.
 * J.-P. Serre, *Endomorphismes complètement continus des espaces de Banach p-adiques*,
   Publ. Math. IHÉS **12** (1962), 69–85, §§4–5.
-* `Polynomial.norm_eval_lt_of_forall_norm_coeff_lt` is adapted from `grh-lean`
-  (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic,
-  PBC), `grh/src/New/Congruences/FirstOrder/HeckeStrings.lean` (`norm_eval_one_lt_one`).
+* `Polynomial.norm_eval_lt_of_forall_norm_coeff_lt` and
+  `Polynomial.exists_le_natDegree_forall_mem_roots_one_le_norm_one_sub_pow_mul` are adapted from
+  `grh-lean` (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026
+  Anthropic, PBC), `grh/src/New/Congruences/FirstOrder/HeckeStrings.lean`
+  (`norm_eval_one_lt_one`, `exists_one_le_nnnorm_one_sub_pow_mul_root`).
 -/
 
 public section
@@ -410,3 +417,36 @@ theorem exists_isRoot_hasseDeriv_norm_sub_le {P : E[X]} (hP : P.Monic) (hsplit :
     _ ≤ r ^ (n - d) := hP.norm_eval_hasseDeriv_le hsplit hr d
 
 end Polynomial.Monic
+
+namespace Polynomial
+
+/-- Over an ultrametric seminormed integral domain with multiplicative norm and `‖1‖ = 1`, if
+`y : E` satisfies `1 ≤ ‖y ^ j - 1‖` for all `1 ≤ j ≤ p.natDegree`, then there exists
+`i ≤ p.natDegree` such that `1 ≤ ‖1 - y ^ i * μ‖` for every root `μ` of `p`. -/
+theorem exists_le_natDegree_forall_mem_roots_one_le_norm_one_sub_pow_mul {E : Type*}
+    [SeminormedCommRing E] [IsDomain E] [NormOneClass E] [NormMulClass E] [IsUltrametricDist E]
+    (p : E[X]) {y : E} (hy : ∀ j, 1 ≤ j → j ≤ p.natDegree → 1 ≤ ‖y ^ j - 1‖) :
+    ∃ i ≤ p.natDegree, ∀ μ ∈ p.roots, 1 ≤ ‖1 - y ^ i * μ‖ := by
+  rcases eq_or_ne p 0 with rfl | hp
+  · exact ⟨0, Nat.zero_le _, by simp⟩
+  by_contra! h_all
+  choose μ hroot hlt using fun i : Fin (p.natDegree + 1) ↦ h_all i.val (Nat.lt_succ_iff.1 i.isLt)
+  have hne : Function.Injective μ := by
+    refine Function.Injective.of_lt_imp_ne fun i j hij hEq ↦ ?_
+    have hunit : ‖y ^ (i : ℕ) * μ i‖ = 1 :=
+      (IsUltrametricDist.norm_eq_of_norm_sub_lt_left ((hlt i).trans_eq norm_one.symm)).symm.trans
+        norm_one
+    have hstep : 1 ≤ ‖y ^ ((j : ℕ) - (i : ℕ)) - 1‖ :=
+      hy ((j : ℕ) - (i : ℕ)) (Nat.sub_pos_of_lt hij) (by omega)
+    have hfactor : (1 - y ^ (i : ℕ) * μ i) - (1 - y ^ (j : ℕ) * μ j) =
+        y ^ (i : ℕ) * μ i * (y ^ ((j : ℕ) - (i : ℕ)) - 1) := by
+      rw [← hEq, ← pow_sub_mul_pow y (Nat.le_of_lt hij)]
+      ring
+    have hlt_diff : ‖(1 - y ^ (i : ℕ) * μ i) - (1 - y ^ (j : ℕ) * μ j)‖ < 1 :=
+      (IsUltrametricDist.norm_sub_le_max _ _).trans_lt (max_lt (hlt i) (hlt j))
+    rw [hfactor, norm_mul, hunit, one_mul] at hlt_diff
+    exact hlt_diff.not_ge hstep
+  exact hp <| eq_zero_of_natDegree_lt_card_of_eval_eq_zero p hne
+    (fun i ↦ isRoot_of_mem_roots (hroot i)) (by simp)
+
+end Polynomial
