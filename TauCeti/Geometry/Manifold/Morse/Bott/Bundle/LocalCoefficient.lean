@@ -52,16 +52,19 @@ point `p` have coefficients in the orientation line of the negative normal bundl
 which is trivialized by the orientation `𝔬` of the unstable manifold of `p` in the base. Reversing
 these orientations at the critical points of a set `S` (`TauCeti.MorseOrientation.reverse`)
 multiplies the graded transport from `p` to `q` by `-1` for each of `p` and `q` in `S`
-(`TauCeti.IsAdaptedPseudoGradient.gradedTwistedMorseBoundaryMap_reverse`). Negating the chains
-on the fibres over the points of `S` is then an isomorphism of the pulled-back Bott complexes which
-respects the index filtrations, so it induces an isomorphism of the index spectral sequences
+(`TauCeti.IsAdaptedPseudoGradient.gradedTwistedMorseBoundaryMap_reverse`), so the pulled-back
+Bott data are reoriented on the fibres over the points of `S` (`TauCeti.BottChainData.reorient`).
+Negating the chains on these fibres is then an isomorphism of the pulled-back Bott complexes
+(`TauCeti.BottChainData.chainComplexReorientIso`) which respects the index filtrations, so it
+induces an isomorphism of the index spectral sequences
 (`TauCeti.IsAdaptedPseudoGradient.localCoefficientIndexSpectralSequenceReverseIso`). Under the
 identifications of the pages above, it is on the first page the orientation-change isomorphism of
 the Morse complexes with coefficients in `L m`
 (`TauCeti.IsAdaptedPseudoGradient.twistedMorseComplexReverseIso`), and on the second page the map
 it induces on Morse homology (the last two results below). So the identification
-`E²_(l, m) = H_l(B; L_m)` is natural under the changes of the orientations of the critical
-fibres.
+`E²_(l, m) = H_l(B; L_m)` is natural under the changes of the orientations of the critical fibres
+in the same Morse charts (any two such orientations differ by a reversal,
+`TauCeti.MorseOrientation.exists_reverse_eq`).
 
 That the endpoint pushforwards of the Bott complex of geometric chains of a pulled-back Bott
 function induce these graded transports on the homology of the fibres, through the horizontal-lift
@@ -483,32 +486,7 @@ theorem gradedTwistedMorseBoundaryMap_reverse (p q : criticalPoints 𝓘(ℝ, E)
 
 variable (hX 𝔬 L) [Fintype (criticalPoints 𝓘(ℝ, E) f)] (hf : IsMorse 𝓘(ℝ, E) f)
   (hsq : ∀ m, hX.twistedMorseBoundary 𝔬 (L m) hf ∘ₗ hX.twistedMorseBoundary 𝔬 (L m) hf = 0)
-  (hsq' : ∀ m, hX.twistedMorseBoundary (𝔬.reverse S) (L m) hf ∘ₗ
-    hX.twistedMorseBoundary (𝔬.reverse S) (L m) hf = 0)
   (n : ℕ)
-
-/-- The negation of the fibre chains over the critical points of `S`. -/
-private noncomputable def reverseChainsEquiv :
-    ((p : criticalPoints 𝓘(ℝ, E) f) → ⨁ m, (L m).obj (FundamentalGroupoid.mk (p : M))) ≃ₗ[R]
-      ((p : criticalPoints 𝓘(ℝ, E) f) → ⨁ m, (L m).obj (FundamentalGroupoid.mk (p : M))) :=
-  LinearEquiv.piCongrRight fun p ↦
-    DistribMulAction.toLinearEquiv R _ (if p ∈ S then -1 else 1 : ℤˣ)
-
-omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M]
-  [Fintype (criticalPoints 𝓘(ℝ, E) f)] in
-private theorem reverseChainsEquiv_apply
-    (x : (p : criticalPoints 𝓘(ℝ, E) f) → ⨁ m, (L m).obj (FundamentalGroupoid.mk (p : M)))
-    (p : criticalPoints 𝓘(ℝ, E) f) :
-    reverseChainsEquiv L S x p = (if p ∈ S then -1 else 1 : ℤ) • x p := by
-  by_cases hp : p ∈ S <;> simp [reverseChainsEquiv, hp]
-
-omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M]
-  [Fintype (criticalPoints 𝓘(ℝ, E) f)] in
-private theorem reverseChainsEquiv_symm_apply
-    (x : (p : criticalPoints 𝓘(ℝ, E) f) → ⨁ m, (L m).obj (FundamentalGroupoid.mk (p : M)))
-    (p : criticalPoints 𝓘(ℝ, E) f) :
-    (reverseChainsEquiv L S).symm x p = (if p ∈ S then -1 else 1 : ℤ) • x p := by
-  by_cases hp : p ∈ S <;> simp [reverseChainsEquiv, hp]
 
 variable {L} in
 /-- The Bott data of the pulled-back Morse function whose index spectral sequence is
@@ -532,83 +510,121 @@ private noncomputable abbrev bundleComplex (𝔬 : MorseOrientation f X)
     (BottChainData.pushforward_morseBundle_mem fun _ _ _ _ ↦
       gradedTwistedMorseBoundaryMap_mem_summand)
 
-/-- The isomorphism of Bott complexes negating the chains on the fibres over the points of `S`. -/
-private noncomputable def bundleComplexReverseIso :
-    bundleComplex hX hf n 𝔬 hsq ≅ bundleComplex hX hf n (𝔬.reverse S) hsq' := by
-  refine BottChainData.chainComplexIsoOfLinearEquiv _ _ _ _ _ _ (reverseChainsEquiv L S) ?_ ?_
-  · intro k
-    ext x
-    rw [Submodule.map_equiv_eq_comap_symm, Submodule.mem_comap, BottChainData.mem_totalDegree_iff,
-      BottChainData.mem_totalDegree_iff]
-    refine forall_congr' fun C ↦ ?_
-    rw [LinearEquiv.coe_toLinearMap, reverseChainsEquiv_symm_apply, BottChainData.morseBundle_rank,
-      BottChainData.morseBundle_rank]
-    by_cases hC : C ∈ S <;> simp [hC]
-  · intro x
-    funext D
-    simp only [BottChainData.differential_morseBundle_apply, LinearMap.zero_apply, smul_zero,
-      zero_add, reverseChainsEquiv_apply, gradedTwistedMorseBoundaryMap_reverse,
-      LinearMap.smul_apply, map_zsmul, smul_smul, Finset.smul_sum]
-    -- the sign of the source appears twice and cancels, leaving that of the target
-    refine Finset.sum_congr rfl fun C _ ↦ ?_
-    rw [smul_comm]
-    congr 1
-    by_cases hC : C ∈ S <;> by_cases hD : D ∈ S <;> simp [hC, hD]
+/-- Reversing the orientations on `S` reorients the pulled-back Bott data on the critical fibres
+over the points of `S` (`TauCeti.BottChainData.reorient`). -/
+private theorem bundleData_reverse
+    (hsq' : ∀ m, hX.twistedMorseBoundary (𝔬.reverse S) (L m) hf ∘ₗ
+      hX.twistedMorseBoundary (𝔬.reverse S) (L m) hf = 0) :
+    bundleData hX hf n (𝔬.reverse S) hsq' =
+      (bundleData hX hf n 𝔬 hsq).reorient fun p ↦ if p ∈ S then -1 else 1 := by
+  refine BottChainData.ext (by simp) (by simp) (by simp) (funext₂ fun p q ↦ ?_)
+  rw [BottChainData.reorient_pushforward, BottChainData.morseBundle_pushforward,
+    BottChainData.morseBundle_pushforward, gradedTwistedMorseBoundaryMap_reverse, Units.smul_def]
+  by_cases hp : p ∈ S <;> by_cases hq : q ∈ S <;> simp [hp, hq]
 
-private theorem bundleComplexReverseIso_hom_f_apply (k : ℤ)
-    (x : (bundleData hX hf n 𝔬 hsq).totalDegree
-      (fun p ↦ summand R fun m ↦ (L m).obj (FundamentalGroupoid.mk (p : M))) k) :
-    (((bundleComplexReverseIso hX 𝔬 L S hf hsq hsq' n).hom.f k).hom x :
-        (bundleData hX hf n (𝔬.reverse S) hsq').totalDegree
-          (fun p ↦ summand R fun m ↦ (L m).obj (FundamentalGroupoid.mk (p : M))) k).val =
-      reverseChainsEquiv L S x.val :=
-  BottChainData.chainComplexIsoOfLinearEquiv_hom_f_apply _ _ _ _ _ _ _ _ _ k x
+omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M]
+  [DecidablePred (· ∈ S)] in
+/-- Following a chain map by the identification of the Bott complexes of equal Bott data does not
+change the chains. -/
+private theorem val_comp_eqToHom_f_apply {ι : Type*} [Fintype ι] {N : ι → Type*}
+    [∀ C, AddCommGroup (N C)] [∀ C, Module R (N C)] {T : ∀ C, ℤ → Submodule R (N C)}
+    {B B' : BottChainData R ι N} (h : B = B')
+    {hboundary : ∀ C j, ∀ x ∈ T C j, B.boundary C x ∈ T C (j - 1)}
+    {hpushforward : ∀ C D j, ∀ x ∈ T C j,
+      B.pushforward C D x ∈ T D (j + bottDegreeShift B.rank C D)}
+    {hboundary' : ∀ C j, ∀ x ∈ T C j, B'.boundary C x ∈ T C (j - 1)}
+    {hpushforward' : ∀ C D j, ∀ x ∈ T C j,
+      B'.pushforward C D x ∈ T D (j + bottDegreeShift B'.rank C D)}
+    {K : ChainComplex (ModuleCat R) ℤ} (φ : K ⟶ B.chainComplex hboundary hpushforward)
+    (e : B.chainComplex hboundary hpushforward = B'.chainComplex hboundary' hpushforward') (k : ℤ)
+    (x : K.X k) :
+    (((φ ≫ eqToHom e).f k).hom x : B'.totalDegree T k).val =
+      ((φ.f k).hom x : B.totalDegree T k).val := by
+  subst h
+  simp
+
+/-- The isomorphism of Bott complexes negating the chains on the fibres over the points of `S`:
+the orientation-change isomorphism `TauCeti.BottChainData.chainComplexReorientIso`, read through
+`bundleData_reverse`. -/
+private noncomputable def bundleComplexReverseIso :
+    bundleComplex hX hf n 𝔬 hsq ≅ bundleComplex hX hf n (𝔬.reverse S)
+      (fun m ↦ (twistedMorseBoundary_reverse_comp_twistedMorseBoundary_reverse_eq_zero_iff hX 𝔬
+        (L m) hf S).2 (hsq m)) :=
+  (bundleData hX hf n 𝔬 hsq).chainComplexReorientIso (fun p ↦ if p ∈ S then -1 else 1) _ _ ≪≫
+    eqToIso (by congr 1; exact (bundleData_reverse hX 𝔬 L S hf hsq n _).symm)
+
+private theorem bundleComplexReverseIso_hom_f_apply (k : ℤ) (x : (bundleComplex hX hf n 𝔬 hsq).X k)
+    (p : criticalPoints 𝓘(ℝ, E) f) :
+    (((bundleComplexReverseIso hX 𝔬 L S hf hsq n).hom.f k).hom x :
+        (bundleData hX hf n (𝔬.reverse S)
+          (fun m ↦ (twistedMorseBoundary_reverse_comp_twistedMorseBoundary_reverse_eq_zero_iff hX 𝔬
+            (L m) hf S).2 (hsq m))).totalDegree
+          (fun p ↦ summand R fun m ↦ (L m).obj (FundamentalGroupoid.mk (p : M))) k).val p =
+      (if p ∈ S then -1 else 1 : ℤˣ) •
+        (x : (bundleData hX hf n 𝔬 hsq).totalDegree
+          (fun p ↦ summand R fun m ↦ (L m).obj (FundamentalGroupoid.mk (p : M))) k).val p := by
+  rw [bundleComplexReverseIso, Iso.trans_hom, eqToIso.hom,
+    val_comp_eqToHom_f_apply (bundleData_reverse hX 𝔬 L S hf hsq n _).symm]
+  exact congrFun (BottChainData.chainComplexReorientIso_hom_f_apply _ _ _ _ k x) p
 
 private theorem bundleComplexReverseIso_inv_f_apply (k : ℤ)
-    (x : (bundleData hX hf n (𝔬.reverse S) hsq').totalDegree
-      (fun p ↦ summand R fun m ↦ (L m).obj (FundamentalGroupoid.mk (p : M))) k) :
-    (((bundleComplexReverseIso hX 𝔬 L S hf hsq hsq' n).inv.f k).hom x :
+    (x : (bundleComplex hX hf n (𝔬.reverse S)
+      (fun m ↦ (twistedMorseBoundary_reverse_comp_twistedMorseBoundary_reverse_eq_zero_iff hX 𝔬
+        (L m) hf S).2 (hsq m))).X k)
+    (p : criticalPoints 𝓘(ℝ, E) f) :
+    (((bundleComplexReverseIso hX 𝔬 L S hf hsq n).inv.f k).hom x :
         (bundleData hX hf n 𝔬 hsq).totalDegree
-          (fun p ↦ summand R fun m ↦ (L m).obj (FundamentalGroupoid.mk (p : M))) k).val =
-      (reverseChainsEquiv L S).symm x.val :=
-  BottChainData.chainComplexIsoOfLinearEquiv_inv_f_apply _ _ _ _ _ _ _ _ _ k x
+          (fun p ↦ summand R fun m ↦ (L m).obj (FundamentalGroupoid.mk (p : M))) k).val p =
+      (if p ∈ S then -1 else 1 : ℤˣ) •
+        (x : (bundleData hX hf n (𝔬.reverse S)
+          (fun m ↦ (twistedMorseBoundary_reverse_comp_twistedMorseBoundary_reverse_eq_zero_iff hX 𝔬
+            (L m) hf S).2 (hsq m))).totalDegree
+          (fun p ↦ summand R fun m ↦ (L m).obj (FundamentalGroupoid.mk (p : M))) k).val p := by
+  -- the negation of the chains on `S` is an involution
+  have h := bundleComplexReverseIso_hom_f_apply hX 𝔬 L S hf hsq n k
+    (((bundleComplexReverseIso hX 𝔬 L S hf hsq n).inv.f k).hom x) p
+  rw [← LinearMap.comp_apply, ← ModuleCat.hom_comp, ← HomologicalComplex.comp_f, Iso.inv_hom_id,
+    HomologicalComplex.id_f, ModuleCat.hom_id, LinearMap.id_apply] at h
+  rw [h, smul_smul, Int.units_mul_self, one_smul]
 
 /-- The isomorphism of Bott complexes keeps the support of a chain, so it respects every sublevel
 of the index. -/
 private theorem mapsSublevel_bundleComplexReverseIso_hom (b : ℝ) :
     BottChainData.MapsSublevel (fun C ↦ ((bundleData hX hf n 𝔬 hsq).rank C : ℝ))
-      (fun C ↦ ((bundleData hX hf n (𝔬.reverse S) hsq').rank C : ℝ))
-      (bundleComplexReverseIso hX 𝔬 L S hf hsq hsq' n).hom b b := by
-  rw [BottChainData.mapsSublevel_iff]
-  intro k x hx D hD
-  rw [BottChainData.morseBundle_rank] at hD
-  rw [bundleComplexReverseIso_hom_f_apply, reverseChainsEquiv_apply,
-    hx D (by rwa [BottChainData.morseBundle_rank]), smul_zero]
+      (fun C ↦ ((bundleData hX hf n (𝔬.reverse S)
+        (fun m ↦ (twistedMorseBoundary_reverse_comp_twistedMorseBoundary_reverse_eq_zero_iff hX 𝔬
+          (L m) hf S).2 (hsq m))).rank C : ℝ))
+      (bundleComplexReverseIso hX 𝔬 L S hf hsq n).hom b b := by
+  refine (BottChainData.mapsSublevel_iff _ _).2 fun k x hx D hD ↦
+    (bundleComplexReverseIso_hom_f_apply hX 𝔬 L S hf hsq n k x D).trans ?_
+  rw [hx D (by simpa using hD), smul_zero]
 
 private theorem mapsSublevel_bundleComplexReverseIso_inv (b : ℝ) :
-    BottChainData.MapsSublevel (fun C ↦ ((bundleData hX hf n (𝔬.reverse S) hsq').rank C : ℝ))
+    BottChainData.MapsSublevel (fun C ↦ ((bundleData hX hf n (𝔬.reverse S)
+        (fun m ↦ (twistedMorseBoundary_reverse_comp_twistedMorseBoundary_reverse_eq_zero_iff hX 𝔬
+          (L m) hf S).2 (hsq m))).rank C : ℝ))
       (fun C ↦ ((bundleData hX hf n 𝔬 hsq).rank C : ℝ))
-      (bundleComplexReverseIso hX 𝔬 L S hf hsq hsq' n).inv b b := by
-  rw [BottChainData.mapsSublevel_iff]
-  intro k x hx D hD
-  rw [BottChainData.morseBundle_rank] at hD
-  rw [bundleComplexReverseIso_inv_f_apply, reverseChainsEquiv_symm_apply,
-    hx D (by rwa [BottChainData.morseBundle_rank]), smul_zero]
+      (bundleComplexReverseIso hX 𝔬 L S hf hsq n).inv b b := by
+  refine (BottChainData.mapsSublevel_iff _ _).2 fun k x hx D hD ↦
+    (bundleComplexReverseIso_inv_f_apply hX 𝔬 L S hf hsq n k x D).trans ?_
+  rw [hx D (by simpa using hD), smul_zero]
 
 /-- **The index spectral sequences for two orientations of the critical fibres.** Reversing the
 orientations at the critical points of `S`, and with them the orientations of the negative-normal
 lines of the critical fibres over them, gives isomorphic index spectral sequences of a bundle with
 coefficients in the fibre homology. The isomorphism is induced by the isomorphism of Bott complexes
 which negates the chains on the fibres over the points of `S`
-(`TauCeti.BottChainData.chainComplexIsoOfLinearEquiv`) and respects the index filtrations
+(`TauCeti.BottChainData.chainComplexReorientIso`) and respects the index filtrations
 (`TauCeti.BottChainData.spectralSequenceIso`). -/
 noncomputable def localCoefficientIndexSpectralSequenceReverseIso :
     hX.localCoefficientIndexSpectralSequence 𝔬 L hf hsq n ≅
-      hX.localCoefficientIndexSpectralSequence (𝔬.reverse S) L hf hsq' n :=
+      hX.localCoefficientIndexSpectralSequence (𝔬.reverse S) L hf
+        (fun m ↦ (twistedMorseBoundary_reverse_comp_twistedMorseBoundary_reverse_eq_zero_iff hX 𝔬
+          (L m) hf S).2 (hsq m)) n :=
   BottChainData.spectralSequenceIso _ _ Int.cast_mono Int.cast_mono
-    (bundleComplexReverseIso hX 𝔬 L S hf hsq hsq' n)
-    (fun q ↦ mapsSublevel_bundleComplexReverseIso_hom hX 𝔬 L S hf hsq hsq' n q)
-    (fun q ↦ mapsSublevel_bundleComplexReverseIso_inv hX 𝔬 L S hf hsq hsq' n q)
+    (bundleComplexReverseIso hX 𝔬 L S hf hsq n)
+    (fun q ↦ mapsSublevel_bundleComplexReverseIso_hom hX 𝔬 L S hf hsq n q)
+    (fun q ↦ mapsSublevel_bundleComplexReverseIso_inv hX 𝔬 L S hf hsq n q)
 
 /-- **The change of orientations on the first page.** Under the identifications of the first
 pages with the Morse chains with coefficients in `L m`
@@ -620,20 +636,23 @@ chain at the critical points of `S`. -/
 @[reassoc]
 theorem localCoefficientIndexSpectralSequenceReverseIso_hom_two_f_comp (pq : ℤ × ℤ) (k l m : ℤ)
     (hk : pq.1 + pq.2 = -k) (hl : pq.2 + 1 = l) (hm : l + m = k) :
-    ((hX.localCoefficientIndexSpectralSequenceReverseIso 𝔬 L S hf hsq hsq' n).hom.hom 2).f pq ≫
-        (hX.localCoefficientIndexFirstPageXIso (𝔬.reverse S) L hf hsq' n pq k l m hk hl hm).hom =
+    ((hX.localCoefficientIndexSpectralSequenceReverseIso 𝔬 L S hf hsq n).hom.hom 2).f pq ≫
+        (hX.localCoefficientIndexFirstPageXIso (𝔬.reverse S) L hf _ n pq k l m hk hl hm).hom =
       (hX.localCoefficientIndexFirstPageXIso 𝔬 L hf hsq n pq k l m hk hl hm).hom ≫
-        (hX.twistedMorseComplexReverseIso 𝔬 (L m) S (hsq m) (hsq' m)).hom.f (-l) := by
+        (hX.twistedMorseComplexReverseIso 𝔬 (L m) S (hsq m)).hom.f (-l) := by
+  have hsq' := fun m ↦
+    (twistedMorseBoundary_reverse_comp_twistedMorseBoundary_reverse_eq_zero_iff hX 𝔬 (L m) hf S).2
+      (hsq m)
   -- the first pages are the chains of the bands, on which the isomorphism is the band map
   have hnat := BottChainData.spectralSequenceFirstPageXIsoX_hom_naturality
     ((bundleData hX hf n 𝔬 hsq).pushforward_eq_zero_of_natCast_rank_le
       BottChainData.pushforward_morseBundle_eq_zero_of_rank_le)
     ((bundleData hX hf n (𝔬.reverse S) hsq').pushforward_eq_zero_of_natCast_rank_le
       BottChainData.pushforward_morseBundle_eq_zero_of_rank_le)
-    (bundleComplexReverseIso hX 𝔬 L S hf hsq hsq' n).hom Int.cast_mono Int.cast_mono
+    (bundleComplexReverseIso hX 𝔬 L S hf hsq n).hom Int.cast_mono Int.cast_mono
     (BottChainData.morseBundle_boundary_eq_zero fun _ ↦ rfl)
     (BottChainData.morseBundle_boundary_eq_zero fun _ ↦ rfl)
-    (fun q ↦ mapsSublevel_bundleComplexReverseIso_hom hX 𝔬 L S hf hsq hsq' n q) pq k hk
+    (fun q ↦ mapsSublevel_bundleComplexReverseIso_hom hX 𝔬 L S hf hsq n q) pq k hk
     ((bundleData hX hf n 𝔬 hsq).natCast_rank_eq_of_mem_indexBand pq.2)
     ((bundleData hX hf n (𝔬.reverse S) hsq').natCast_rank_eq_of_mem_indexBand pq.2)
   rw [localCoefficientIndexSpectralSequenceReverseIso, BottChainData.spectralSequenceIso_hom]
@@ -650,16 +669,17 @@ theorem localCoefficientIndexSpectralSequenceReverseIso_hom_two_f_comp (pq : ℤ
     BottChainData.indexSpectralSequenceFirstPageXIsoX_def]
   rw [hx]
   -- The terms of the band complexes are the total-degree pieces only up to unfolding, so the band
-  -- map, the inclusion of the band and the vanishing off the band are rewritten with `erw`.
+  -- map, the isomorphism of Bott complexes, the inclusion of the band and the vanishing off the
+  -- band are rewritten with `erw`.
   erw [BottChainData.bandMap_f_apply_coe]
-  rw [BottChainData.restrictProj_apply, bundleComplexReverseIso_hom_f_apply,
-    reverseChainsEquiv_apply]
-  erw [Submodule.coe_inclusion]
+  rw [BottChainData.restrictProj_apply]
+  erw [bundleComplexReverseIso_hom_f_apply, Submodule.coe_inclusion]
   by_cases hp :
       ((bundleData hX hf n (𝔬.reverse S) hsq').rank p : ℝ) ∈ Set.Ioc (pq.2 : ℝ) ((pq.2 + 1 : ℤ) : ℝ)
   · simp only [hp, ↓reduceIte]
-    rw [Units.smul_def, Units.smul_def, DirectSum.smul_apply, DirectSum.smul_apply,
-      DirectSum.smul_apply, smul_comm]
+    rw [Units.smul_def, Units.smul_def, DirectSum.smul_apply, DirectSum.smul_apply]
+    erw [DirectSum.smul_apply]
+    rw [smul_comm, apply_ite Units.val, Units.val_neg, Units.val_one]
   · -- off the band, the chain of the band vanishes
     have hp' :
         ¬((bundleData hX hf n 𝔬 hsq).rank p : ℝ) ∈ Set.Ioc (pq.2 : ℝ) ((pq.2 + 1 : ℤ) : ℝ) := by
@@ -677,17 +697,18 @@ spectral sequences `localCoefficientIndexSpectralSequenceReverseIso` induced by 
 orientations at the critical points of `S` is the map induced on Morse homology by the
 orientation-change isomorphism of the Morse complexes with coefficients in `L m`
 (`TauCeti.IsAdaptedPseudoGradient.twistedMorseComplexReverseIso`). So the identification
-`E²_(l, m) = H_l(B; L_m)` is natural under the changes of the orientations of the critical
-fibres. -/
+`E²_(l, m) = H_l(B; L_m)` is natural under the changes of the orientations of the critical fibres
+in the same Morse charts (any two such orientations differ by a reversal,
+`TauCeti.MorseOrientation.exists_reverse_eq`). -/
 @[reassoc]
 theorem localCoefficientIndexSpectralSequenceReverseIso_hom_three_f_comp (pq : ℤ × ℤ)
     (k l m : ℤ) (hk : pq.1 + pq.2 = -k) (hl : pq.2 + 1 = l) (hm : l + m = k) :
-    ((hX.localCoefficientIndexSpectralSequenceReverseIso 𝔬 L S hf hsq hsq' n).hom.hom 3).f pq ≫
-        (hX.localCoefficientIndexPageThreeXIso (𝔬.reverse S) L hf hsq' n pq k l m hk hl hm).hom =
+    ((hX.localCoefficientIndexSpectralSequenceReverseIso 𝔬 L S hf hsq n).hom.hom 3).f pq ≫
+        (hX.localCoefficientIndexPageThreeXIso (𝔬.reverse S) L hf _ n pq k l m hk hl hm).hom =
       (hX.localCoefficientIndexPageThreeXIso 𝔬 L hf hsq n pq k l m hk hl hm).hom ≫
         HomologicalComplex.homologyMap
-          (hX.twistedMorseComplexReverseIso 𝔬 (L m) S (hsq m) (hsq' m)).hom (-l) := by
-  set Φ := hX.localCoefficientIndexSpectralSequenceReverseIso 𝔬 L S hf hsq hsq' n
+          (hX.twistedMorseComplexReverseIso 𝔬 (L m) S (hsq m)).hom (-l) := by
+  set Φ := hX.localCoefficientIndexSpectralSequenceReverseIso 𝔬 L S hf hsq n
   -- the map on the second page is induced on homology by the map on the first page
   rw [← cancel_epi (((hX.localCoefficientIndexSpectralSequence 𝔬 L hf hsq n).iso 2 3 pq).hom),
     ← Φ.hom.comm_assoc 2 3 pq,
