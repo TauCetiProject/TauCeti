@@ -37,10 +37,6 @@ Cartan involutions) is not proved here.
 
 ## Main results
 
-* `LieEquiv.eq_one_iff_cartanP_eq_bot`: a Cartan involution is the identity
-  exactly when its `-1`-eigenspace is zero.
-* `LieAlgebra.isCartanInvolution_one_iff_killingForm_neg`: the identity is a Cartan involution
-  exactly when the Killing form is negative definite.
 * `LieAlgebra.finrank_le_realRank`: every maximal abelian subspace of `𝔭` has dimension at most
   the real rank.
 * `LieAlgebra.realRank_le_iff`: the real rank is at most `n` exactly when every such maximal
@@ -63,33 +59,6 @@ Cartan involutions) is not proved here.
 public section
 
 open LieAlgebra Module Submodule
-
-section Compactness
-
-variable {K L : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
-  [LieRing L] [LieAlgebra K L]
-
-/-- A Cartan involution `θ` is the identity exactly when its `-1`-eigenspace `θ.cartanP` is zero. -/
-theorem LieEquiv.eq_one_iff_cartanP_eq_bot {θ : L ≃ₗ⁅K⁆ L}
-    (hθ : Function.Involutive θ) : θ = 1 ↔ θ.cartanP = ⊥ := by
-  constructor
-  · rintro rfl
-    have h2 : IsUnit (2 : K) := isUnit_iff_ne_zero.mpr two_ne_zero
-    exact LieEquiv.cartanP_refl (h2.isSMulRegular L)
-  · intro h
-    ext x
-    have hx : x - θ x ∈ θ.cartanP := LieEquiv.sub_apply_mem_cartanP hθ x
-    rw [h, Submodule.mem_bot, sub_eq_zero] at hx
-    exact hx.symm
-
-/-- The identity is a Cartan involution exactly when `killingForm K L` is negative definite. -/
-theorem LieAlgebra.isCartanInvolution_one_iff_killingForm_neg :
-    (1 : L ≃ₗ⁅K⁆ L).IsCartanInvolution ↔ ∀ x : L, x ≠ 0 → killingForm K L x x < 0 := by
-  rw [LieEquiv.isCartanInvolution_iff]
-  have h : Function.Involutive (1 : L ≃ₗ⁅K⁆ L) := fun _ ↦ rfl
-  simp only [one_apply_eq_self, h, true_and]
-
-end Compactness
 
 namespace LieAlgebra
 

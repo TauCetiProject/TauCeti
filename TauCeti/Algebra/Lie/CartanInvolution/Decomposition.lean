@@ -21,6 +21,8 @@ Let `θ` be an automorphism of a Lie algebra `L`. Its fixed vectors form the Lie
 These satisfy `[𝔨, 𝔭] ⊆ 𝔭` and `[𝔭, 𝔭] ⊆ 𝔨`, and they are orthogonal for the Killing form
 whenever scaling by `2` is regular on the base ring. When `θ` is involutive and `2` is a unit,
 `L = 𝔨 ⊕ 𝔭`: this is the Cartan decomposition when `θ` is a Cartan involution.
+More generally, when scaling by `2` on `L` is injective, an involutive `θ` is the identity
+exactly when `𝔭` vanishes.
 
 The *twisted Killing form* `B_θ(x, y) = -B(x, θ y)` is invariant under every intertwining
 automorphism (in particular every automorphism commuting with `θ` and `θ` itself), and it is
@@ -39,8 +41,11 @@ self-adjoint.
   unit.
 * `LieEquiv.add_apply_mem_fixedSubalgebra`, `LieEquiv.sub_apply_mem_cartanP`: for an involution,
   `x + θ x ∈ 𝔨` and `x - θ x ∈ 𝔭`.
-* `LieEquiv.cartanP_refl`, `LieEquiv.map_cartanP`: the `-1`-eigenspace of the identity and
-  transport along intertwining Lie equivalences.
+* `LieEquiv.cartanP_refl`, `LieEquiv.cartanP_one`: the `-1`-eigenspace of the identity is zero
+  when scaling by `2` is injective.
+* `LieEquiv.eq_one_iff_cartanP_eq_bot`: under the same hypothesis, an involutive automorphism
+  is the identity exactly when its `-1`-eigenspace is zero.
+* `LieEquiv.map_cartanP`: transport along intertwining Lie equivalences.
 * `LieEquiv.isCompl_fixedSubalgebra_cartanP`: `L = 𝔨 ⊕ 𝔭` for an involution when `2` is a unit.
 * `LieEquiv.lie_mem_cartanP`, `LieEquiv.lie_mem_fixedSubalgebra_of_mem_cartanP`: the bracket
   relations `[𝔨, 𝔭] ⊆ 𝔭` and `[𝔭, 𝔭] ⊆ 𝔨`.
@@ -101,6 +106,11 @@ theorem cartanP_refl (h2 : IsSMulRegular L (2 : R)) :
   simp only [mem_cartanP, refl_apply, Submodule.mem_bot]
   exact ⟨fun hx ↦ h2.eq_zero_of_eq_neg hx, fun hx ↦ by simp [hx]⟩
 
+/-- The `-1`-eigenspace of `1` is `⊥` when scaling by `2` is injective. -/
+@[simp]
+theorem cartanP_one (h2 : IsSMulRegular L (2 : R)) : (1 : L ≃ₗ⁅R⁆ L).cartanP = ⊥ :=
+  cartanP_refl h2
+
 /-- An intertwining Lie equivalence maps `θ.cartanP` onto `θ'.cartanP`. -/
 theorem map_cartanP (e : L ≃ₗ⁅R⁆ L') {θ : L ≃ₗ⁅R⁆ L} {θ' : L' ≃ₗ⁅R⁆ L'}
     (h : ∀ x, θ' (e x) = e (θ x)) :
@@ -135,6 +145,19 @@ theorem add_apply_mem_fixedSubalgebra (hθ : Function.Involutive θ) (x : L) :
 /-- For an involution, `x - θ x ∈ 𝔭`. -/
 theorem sub_apply_mem_cartanP (hθ : Function.Involutive θ) (x : L) : x - θ x ∈ θ.cartanP := by
   rw [mem_cartanP, map_sub, hθ x, neg_sub]
+
+/-- When scaling by `2` is injective, an involutive Lie algebra automorphism `θ` is the identity
+exactly when its `-1`-eigenspace `θ.cartanP` is zero. -/
+theorem eq_one_iff_cartanP_eq_bot (h2 : IsSMulRegular L (2 : R))
+    (hθ : Function.Involutive θ) : θ = 1 ↔ θ.cartanP = ⊥ := by
+  constructor
+  · rintro rfl
+    exact cartanP_one h2
+  · intro h
+    ext x
+    have hx : x - θ x ∈ θ.cartanP := sub_apply_mem_cartanP hθ x
+    rw [h, Submodule.mem_bot, sub_eq_zero] at hx
+    exact hx.symm
 
 variable (θ) in
 /-- For an involution of a Lie algebra over a ring in which `2` is a unit, the fixed subalgebra
