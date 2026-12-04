@@ -117,15 +117,6 @@ theorem of_oplax {F G : C ⥤ D} [F.Monoidal] [G.Monoidal] (τ : F ⟶ G)
     rw [← cancel_epi (δ F X Y), ← cancel_mono (δ G X Y), Functor.Monoidal.δ_μ_assoc,
       Category.assoc, Category.assoc, Functor.Monoidal.μ_δ, Category.comp_id, hδ]
 
-open Functor.OplaxMonoidal in
-/-- A monoidal natural transformation between strong monoidal functors commutes with the oplax
-tensor comparisons `δ`. -/
-@[reassoc]
-theorem δ_comp_tensorHom_app {F G : C ⥤ D} [F.Monoidal] [G.Monoidal] (τ : F ⟶ G) [τ.IsMonoidal]
-    (X Y : C) : δ F X Y ≫ (τ.app X ⊗ₘ τ.app Y) = τ.app (X ⊗ Y) ≫ δ G X Y := by
-  rw [← cancel_epi (μ F X Y), Functor.Monoidal.μ_δ_assoc, IsMonoidal.tensor_assoc,
-    Functor.Monoidal.μ_δ, Category.comp_id]
-
 /-- **The unit condition follows from the tensor condition.** A natural transformation `τ` between
 lax monoidal functors that is an epimorphism at the tensor unit and compatible with the
 tensorators is monoidal. -/
