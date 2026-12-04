@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.CommAlgCat.Fppf
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.SchemePoints
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
 /-!
@@ -29,11 +30,10 @@ properties. It is a comparison: the native functor-of-points theory does not use
 * `TauCeti.CommAlgCat.pointsFunctorAlgSpecIso`: the points functor of `Spec B` is the functor
   represented by `B`, naturally in `B`; pointwise this is
   `TauCeti.AlgebraicGeometry.algSpecHomEquivAlgHom`.
-
-For a commutative Hopf algebra `H`, the points functor of `Spec H` is by definition the presheaf
-`TauCeti.CommHopfAlgCat.schemePointsPresheaf H`, which
-`TauCeti.CommHopfAlgCat.pointsPresheafIsoSchemePointsPresheaf` identifies with the presheaf of
-convolution points `TauCeti.HopfAlgebra.pointsPresheaf H`.
+* `TauCeti.CommAlgCat.pointsFunctor_obj_hopfSpec`: for a commutative Hopf algebra `H`, the points
+  functor of `Spec H` is `TauCeti.CommHopfAlgCat.schemePointsPresheaf H`, which
+  `TauCeti.CommHopfAlgCat.pointsPresheafIsoSchemePointsPresheaf` identifies with the presheaf of
+  convolution points `TauCeti.HopfAlgebra.pointsPresheaf H`.
 
 ## References
 
@@ -168,6 +168,15 @@ theorem pointsFunctorAlgSpecIso_inv_app_app_apply (A B : CommAlgCat.{u} R) (φ :
       (algSpec (CommRingCat.of R)).map φ :=
   -- As for the hom lemma: the `ULift` wrappers of `uliftYonedaIsoYoneda` and
   -- `compUliftYonedaCompWhiskeringLeft` cancel, leaving `homEquiv φ = (algSpec _).map φ`.
+  (rfl)
+
+/-- **Points of an affine group scheme.** For a commutative Hopf `R`-algebra `H`, the points
+functor of `Spec H` over `Spec R` is the presheaf `CommHopfAlgCat.schemePointsPresheaf H`, which
+`CommHopfAlgCat.pointsPresheafIsoSchemePointsPresheaf` identifies with the presheaf of convolution
+points `HopfAlgebra.pointsPresheaf H`. -/
+theorem pointsFunctor_obj_hopfSpec (H : _root_.CommHopfAlgCat.{u} R) :
+    (pointsFunctor R).obj ((hopfSpec (CommRingCat.of R)).obj (op H)).X =
+      CommHopfAlgCat.schemePointsPresheaf H :=
   (rfl)
 
 end TauCeti.CommAlgCat
