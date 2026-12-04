@@ -39,10 +39,11 @@ theorem siegelFunction_pow_div_eq_qTheta (c : ℕ) (r : Fin 2 → ℝ) (τ : ℂ
   set k : ℤ := ((c : ℤ) - (c : ℤ) ^ 2) / 2
   set m : ℤ := ((c : ℤ) ^ 2 + c) / 2 + 1
   set w : ℂ := 2 * π * I * (r 0 * τ + r 1)
-  have ht : cexp (2 * π * I * (((c : ℝ) • r) 0 * τ + ((c : ℝ) • r) 1)) = cexp w ^ c := by
+  set s : Fin 2 → ℝ := (c : ℝ) • r
+  have ht : cexp (2 * π * I * (s 0 * τ + s 1)) = cexp w ^ c := by
     rw [← Complex.exp_natCast_mul]
     congr 1
-    simp only [w, Pi.smul_apply, smul_eq_mul, ofReal_mul, ofReal_natCast]
+    simp only [w, s, Pi.smul_apply, smul_eq_mul, ofReal_mul, ofReal_natCast]
     ring
   obtain ⟨j, hj⟩ := Int.two_dvd_mul_add_one (c : ℤ)
   have hjPoly : (c : ℤ) ^ 2 + c = 2 * j := by linear_combination hj
@@ -52,27 +53,29 @@ theorem siegelFunction_pow_div_eq_qTheta (c : ℕ) (r : Fin 2 → ℝ) (τ : ℂ
     rw [Nat.cast_add, Nat.cast_one]
     omega
   have hkc : 2 * (k : ℂ) = c - (c : ℂ) ^ 2 := by exact_mod_cast hk
-  have hphase :
-      ((c : ℂ) ^ 2 * (π * I * bernoulliFun 2 (r 0) * τ) -
-        π * I * bernoulliFun 2 (((c : ℝ) • r) 0) * τ) +
-      ((c : ℂ) ^ 2 * (π * I * r 1 * (r 0 - 1)) -
-        π * I * (((c : ℝ) • r) 1 : ℝ) * ((((c : ℝ) • r) 0 : ℝ) - 1)) =
-      π * I * τ * (((c : ℂ) ^ 2 - 1) / 6) + (k : ℂ) * w := by
-    rw [bernoulliFun_two, bernoulliFun_two]
+  let phase (x : Fin 2 → ℝ) : ℂ :=
+    π * I * bernoulliFun 2 (x 0) * τ + π * I * x 1 * (x 0 - 1)
+  let u := π * I * τ * (((c : ℂ) ^ 2 - 1) / 6)
+  have hphase : (c : ℂ) ^ 2 * phase r - phase s = u + (k : ℂ) * w := by
+    simp only [phase, s, u, bernoulliFun_two]
     push_cast [Pi.smul_apply, smul_eq_mul]
     linear_combination -(π * I * (r 0 * τ + r 1)) * hkc
   have hsign : (-1 : ℂ) ^ m * (-1 : ℂ) ^ k = (-1 : ℂ) ^ (c ^ 2 + 1) := by
     rw [← zpow_add₀ (by norm_num), hm, zpow_natCast]
     exact neg_one_pow_congr (by rw [Nat.even_add, Nat.even_add, Nat.even_pow' (by decide)])
-  rw [siegelFunction_eq_qTheta, siegelFunction_eq_qTheta, ht, mul_pow, mul_div_mul_comm]
-  congr 1
-  -- Extract the quotient of the two signs.
-  rw [mul_pow, mul_div_mul_comm, neg_pow, div_neg, mul_div_assoc, ← neg_mul,
-    ← mul_neg_one, ← pow_succ]
-  -- Combine the Bernoulli and index phases before applying the polynomial identity.
-  rw [← Complex.exp_natCast_mul, ← Complex.exp_natCast_mul, ← Complex.exp_sub, ← Complex.exp_sub,
-    mul_assoc, ← Complex.exp_add, Nat.cast_pow, hphase, Complex.exp_add]
-  rw [neg_eq_neg_one_mul (cexp w), mul_zpow, ← Complex.exp_intCast_mul, ← hsign]
+  have hsignDiv : (-1 : ℂ) ^ (c ^ 2) / (-1) = (-1 : ℂ) ^ (c ^ 2 + 1) := by
+    simp only [div_neg, div_one, pow_succ, mul_neg, mul_one]
+  have hexp : cexp (phase r) ^ (c ^ 2) / cexp (phase s) =
+      cexp u * cexp w ^ k := by
+    rw [← Complex.exp_natCast_mul, ← Complex.exp_sub]
+    simp only [Nat.cast_pow, hphase, Complex.exp_add, Complex.exp_intCast_mul]
+  have hfactor (x : Fin 2 → ℝ) : siegelFunction x τ =
+      (-1 * cexp (phase x)) *
+        qTheta (cexp (2 * π * I * τ)) (cexp (2 * π * I * (x 0 * τ + x 1))) := by
+    simp only [siegelFunction_eq_qTheta, phase, Complex.exp_add, neg_mul, one_mul]
+  simp only [hfactor, ht, mul_pow, mul_div_mul_comm, hsignDiv, hexp,
+    neg_eq_neg_one_mul (cexp w), mul_zpow, ← hsign]
+  simp only [w]
   ring
 
 end TauCeti.ModularForm
