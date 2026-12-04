@@ -74,33 +74,27 @@ theorem mul_eq_of_isIntegral_of_mul_eq_add_mul {a w₀ w₁ : L} {p z γ₀ γ�
   exact hz (isUnit_of_isIntegral_eq_mul ((ha.mul hw₁).sub hw₀) (sub_ne_zero.mpr h_ne)
     (isIntegral_algebraMap.sub (isIntegral_algebraMap.mul ha.tower_top)) h_eq)
 
-/-- Under the hypotheses of `mul_eq_of_isIntegral_of_mul_eq_add_mul` with `w₀, w₁` from a
-commutative semiring `W`, if `p` is a unit of `R` and `z` does not divide both `γ₀` and `γ₁`,
-then `w₁ ≠ 0`. -/
-theorem ne_zero_of_isIntegral_of_mul_eq_add_mul {W : Type*} [CommSemiring W]
-    [Algebra W R] [Algebra W L] [IsScalarTower W R L]
-    {a : L} {w₀ w₁ : W} {p z γ₀ γ₁ u₀ u₁ : R}
-    (ha : IsIntegral K a) (hw₀ : IsIntegral K (algebraMap W L w₀))
-    (hp : IsUnit p) (h_not_dvd : ¬ (z ∣ γ₀ ∧ z ∣ γ₁))
+/-- Under the hypotheses of `mul_eq_of_isIntegral_of_mul_eq_add_mul` with `w₀, w₁ : R`, if `z`
+and `p` are coprime in `R` and `z` does not divide both `γ₀` and `γ₁`, then `w₁ ≠ 0`. -/
+theorem ne_zero_of_isIntegral_of_mul_eq_add_mul {a : L} {w₀ w₁ p z γ₀ γ₁ u₀ u₁ : R}
+    (ha : IsIntegral K a) (hw₀ : IsIntegral K (algebraMap R L w₀))
+    (hp : IsCoprime z p) (h_not_dvd : ¬ (z ∣ γ₀ ∧ z ∣ γ₁))
     (hγ : algebraMap R L γ₀ = a * algebraMap R L γ₁)
-    (h₀ : p * γ₀ = algebraMap W R w₀ + z * u₀)
-    (h₁ : p * γ₁ = algebraMap W R w₁ + z * u₁) :
+    (h₀ : p * γ₀ = w₀ + z * u₀) (h₁ : p * γ₁ = w₁ + z * u₁) :
     w₁ ≠ 0 := by
   intro hw₁_zero
-  have hw₁ : IsIntegral K (algebraMap W L w₁) := by
+  have hw₁ : IsIntegral K (algebraMap R L w₁) := by
     rw [hw₁_zero, map_zero]
     exact isIntegral_zero
-  have h_aw : a * algebraMap W L w₁ = algebraMap W L w₀ :=
+  have h_aw : a * algebraMap R L w₁ = algebraMap R L w₀ :=
     mul_eq_of_isIntegral_of_mul_eq_add_mul ha hw₀ hw₁ (fun hu ↦ h_not_dvd ⟨hu.dvd, hu.dvd⟩) hγ
-      (by simpa [IsScalarTower.algebraMap_apply W R L] using congrArg (algebraMap R L) h₀)
-      (by simpa [IsScalarTower.algebraMap_apply W R L] using congrArg (algebraMap R L) h₁)
-  have hw₀_L : algebraMap W L w₀ = 0 := by simpa [hw₁_zero] using h_aw.symm
-  have hw₀_R : algebraMap W R w₀ = 0 :=
-    FaithfulSMul.algebraMap_injective R L
-      (by rw [← IsScalarTower.algebraMap_apply, hw₀_L, map_zero])
+      (by simpa using congrArg (algebraMap R L) h₀)
+      (by simpa using congrArg (algebraMap R L) h₁)
+  have hw₀_R : w₀ = 0 :=
+    FaithfulSMul.algebraMap_injective R L (by simpa [hw₁_zero] using h_aw.symm)
   rw [hw₀_R, zero_add] at h₀
-  rw [hw₁_zero, map_zero, zero_add] at h₁
-  exact h_not_dvd ⟨hp.dvd_mul_left.mp ⟨u₀, h₀⟩, hp.dvd_mul_left.mp ⟨u₁, h₁⟩⟩
+  rw [hw₁_zero, zero_add] at h₁
+  exact h_not_dvd ⟨hp.dvd_of_dvd_mul_left ⟨u₀, h₀⟩, hp.dvd_of_dvd_mul_left ⟨u₁, h₁⟩⟩
 
 end IntegralRatio
 

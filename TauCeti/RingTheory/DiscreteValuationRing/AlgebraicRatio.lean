@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.Algebra.Algebra.Tower
-import TauCeti.Algebra.Ring.Divisibility
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 
 /-!
@@ -20,10 +19,10 @@ denominator from a ratio relation, used for Fontaine's fixed-ratio theorem over 
 ## Main results
 
 * `RingHom.sum_mul_dvd_sum_mul_of_forall_pow_dvd`, `RingHom.map_eq_mul_of_forall_pow_dvd`:
-  submonoid-linear endomorphisms preserve DVR divisibility and proportionality under modular
-  approximation.
+  submonoid-linear endomorphisms preserving uniformizer-power divisibility preserve DVR
+  divisibility and proportionality under modular approximation.
 * `Irreducible.exists_pow_smul_eq_smul_of_mul_eq`: DVR ratio clearing producing
-  `ϖ ^ r • b = w • b'`.
+  `ϖ ^ r • b = w • b'` along an injective `W`-algebra homomorphism `j : B →ₐ[W] L`.
 
 ## Provenance
 
@@ -44,13 +43,13 @@ section DVRAccess
 variable {D : Type*} [CommRing D] [IsDomain D] [IsDiscreteValuationRing D]
 
 /-- For a homomorphism `i : B →+* D` into a DVR `D` with uniformizer `ξ`, an additive map
-`f : B →+ B` linear over a submonoid `T` containing `E` (with `ξ ∣ i E` and
-`ξ ^ m ∣ i x → E ^ m ∣ x`) satisfies `∑ l ∈ s, a l * i (y l) ∣ ∑ l ∈ s, a l * i (f (y l))`
-whenever each `a l` is approximated by `i '' T` modulo every power of `ξ`. -/
-theorem sum_mul_dvd_sum_mul_of_forall_pow_dvd {B ι : Type*} [Semiring B] (i : B →+* D)
-    {E : B} {ξ : D}
-    (hξ : Irreducible ξ) (hξE : ξ ∣ i E) (hE_dvd : ∀ (m : ℕ) (x : B), ξ ^ m ∣ i x → E ^ m ∣ x)
-    (T : Submonoid B) (hE : E ∈ T) (f : B →+ B) (hf : ∀ t ∈ T, ∀ x : B, f (t * x) = t * f x)
+`f : B →+ B` linear over a submonoid `T` and preserving `ξ ^ m`-divisibility of `i`-images
+satisfies `∑ l ∈ s, a l * i (y l) ∣ ∑ l ∈ s, a l * i (f (y l))` whenever each `a l` is
+approximated by `i '' T` modulo every power of `ξ`. -/
+theorem sum_mul_dvd_sum_mul_of_forall_pow_dvd {B ι : Type*} [Semiring B] (i : B →+* D) {ξ : D}
+    (hξ : Irreducible ξ) (T : Submonoid B) (f : B →+ B)
+    (hf : ∀ t ∈ T, ∀ x : B, f (t * x) = t * f x)
+    (hf_dvd : ∀ (m : ℕ) (x : B), ξ ^ m ∣ i x → ξ ^ m ∣ i (f x))
     (s : Finset ι) (a : ι → D) (ha : ∀ m : ℕ, ∀ l ∈ s, ∃ t ∈ T, ξ ^ m ∣ i t - a l) (y : ι → B) :
     ∑ l ∈ s, a l * i (y l) ∣ ∑ l ∈ s, a l * i (f (y l)) := by
   refine hξ.dvd_iff_forall_pow_dvd.mpr fun m hm ↦ ?_
@@ -72,20 +71,19 @@ theorem sum_mul_dvd_sum_mul_of_forall_pow_dvd {B ι : Type*} [Semiring B] (i : B
   have hf_sum : f (∑ l ∈ s, t l * y l) = ∑ l ∈ s, t l * f (y l) := by
     rw [map_sum]
     exact Finset.sum_congr rfl fun l hl ↦ hf _ (ht l hl).left (y l)
-  exact (h_iff fun l ↦ f (y l)).mp <| hf_sum ▸
-    i.pow_dvd_map_of_pow_dvd hξE hE_dvd T hE f hf ((h_iff y).mpr hm)
+  exact (h_iff fun l ↦ f (y l)).mp <| hf_sum ▸ hf_dvd m _ ((h_iff y).mpr hm)
 
 /-- Under the hypotheses of `sum_mul_dvd_sum_mul_of_forall_pow_dvd`, if `a : D` is approximated by
 `i '' T` modulo every power of `ξ` and `i x = a * i y`, then `i (f x) = a * i (f y)`. -/
-theorem map_eq_mul_of_forall_pow_dvd {B : Type*} [Ring B] (i : B →+* D) {E : B} {ξ : D}
-    (hξ : Irreducible ξ)
-    (hξE : ξ ∣ i E) (hE_dvd : ∀ (m : ℕ) (x : B), ξ ^ m ∣ i x → E ^ m ∣ x)
-    (T : Submonoid B) (hE : E ∈ T) (f : B →+ B) (hf : ∀ t ∈ T, ∀ x : B, f (t * x) = t * f x)
+theorem map_eq_mul_of_forall_pow_dvd {B : Type*} [Ring B] (i : B →+* D) {ξ : D}
+    (hξ : Irreducible ξ) (T : Submonoid B) (f : B →+ B)
+    (hf : ∀ t ∈ T, ∀ x : B, f (t * x) = t * f x)
+    (hf_dvd : ∀ (m : ℕ) (x : B), ξ ^ m ∣ i x → ξ ^ m ∣ i (f x))
     {a : D} (ha : ∀ m : ℕ, ∃ t ∈ T, ξ ^ m ∣ i t - a) {x y : B} (hxy : i x = a * i y) :
     i (f x) = a * i (f y) := by
   let coeff : Bool → D := fun b ↦ if b then 1 else a
   let val : Bool → B := fun b ↦ if b then x else -y
-  have hdvd := sum_mul_dvd_sum_mul_of_forall_pow_dvd i hξ hξE hE_dvd T hE f hf
+  have hdvd := sum_mul_dvd_sum_mul_of_forall_pow_dvd i hξ T f hf hf_dvd
     Finset.univ coeff (fun m b _ ↦ by
       cases b
       · simpa [coeff] using ha m
@@ -104,18 +102,19 @@ end RingHom
 
 namespace Irreducible
 
-/-- Over a DVR `W` with uniformizer `ϖ`, if `b = α * b'` and `α * w₁ = w₀` in a faithful
-`B`-algebra `L` with `w₁ ≠ 0`, then `ϖ ^ r • b = w • b'` for some `r : ℕ` and `w : W`. -/
+/-- Over a DVR `W` with uniformizer `ϖ`, if `j : B →ₐ[W] L` is an injective `W`-algebra
+homomorphism with `j b = α * j b'`, `α * algebraMap W L w₁ = algebraMap W L w₀`, and `w₁ ≠ 0`,
+then `ϖ ^ r • b = w • b'` for some `r : ℕ` and `w : W`. -/
 theorem exists_pow_smul_eq_smul_of_mul_eq {W B L : Type*}
-    [CommRing W] [IsDomain W] [IsDiscreteValuationRing W] [CommSemiring B] [Semiring L]
-    [Algebra W B] [Algebra B L] [Algebra W L] [IsScalarTower W B L] [FaithfulSMul B L]
-    {ϖ : W} (hϖ : Irreducible ϖ) {b b' : B} {α : L} {w₀ w₁ : W}
-    (hw₁ : w₁ ≠ 0) (hab : algebraMap B L b = α * algebraMap B L b')
+    [CommRing W] [IsDomain W] [IsDiscreteValuationRing W] [Semiring B] [Semiring L]
+    [Algebra W B] [Algebra W L] {ϖ : W} (hϖ : Irreducible ϖ)
+    {j : B →ₐ[W] L} (hj : Function.Injective j) {b b' : B} {α : L} {w₀ w₁ : W}
+    (hw₁ : w₁ ≠ 0) (hab : j b = α * j b')
     (h_mul : α * algebraMap W L w₁ = algebraMap W L w₀) :
     ∃ (r : ℕ) (w : W), ϖ ^ r • b = w • b' := by
   obtain ⟨r, u, rfl⟩ := IsDiscreteValuationRing.eq_unit_mul_pow_irreducible hw₁ hϖ
   refine ⟨r, ↑u⁻¹ * w₀, ?_⟩
-  have h := congrArg ((↑u⁻¹ : W) • ·) (TauCeti.smul_eq_smul_of_mul_eq hab h_mul)
+  have h := congrArg ((↑u⁻¹ : W) • ·) (TauCeti.smul_eq_smul_of_mul_eq hj hab h_mul)
   simpa [smul_smul, ← mul_assoc] using h
 
 end Irreducible
