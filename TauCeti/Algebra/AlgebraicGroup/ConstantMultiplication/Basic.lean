@@ -663,7 +663,7 @@ theorem mem_definingPointsSubgroup_iff
 
 /-- An invertible matrix belongs to the subgroup defined by the multiplication relations
 exactly when it preserves the multiplication. -/
-theorem mem_hopfIdealPointsSubgroup_iff (g : Matrix.GeneralLinearGroup (Fin n) A) :
+@[simp↓] theorem mem_hopfIdealPointsSubgroup_iff (g : Matrix.GeneralLinearGroup (Fin n) A) :
     g ∈ GeneralLinear.hopfIdealPointsSubgroup n (definingHopfIdeal R n C) A ↔
       Preserves R n C (g : Matrix (Fin n) (Fin n) A) := by
   rw [GeneralLinear.mem_hopfIdealPointsSubgroup_iff]

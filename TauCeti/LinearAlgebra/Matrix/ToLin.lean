@@ -128,18 +128,19 @@ noncomputable def matrixLinearEquiv {R M ι : Type*} [CommSemiring R] [AddCommMo
   (Units.mapEquiv (Matrix.toLinAlgEquiv b).toMulEquiv).trans
     (LinearMap.GeneralLinearGroup.generalLinearEquiv R M)
 
-/-- The basis construction on the standard coordinate basis is the coordinate equivalence. -/
-@[simp] theorem matrixLinearEquiv_basisFun (R ι : Type*) [CommSemiring R] [Fintype ι]
-    [DecidableEq ι] : (Pi.basisFun R ι).matrixLinearEquiv = TauCeti.matrixLinearEquiv := by
-  ext g v i
-  rfl
-
 /-- The linear automorphism defined by an invertible matrix acts by its basis linear map. -/
 @[simp] theorem matrixLinearEquiv_apply {R M ι : Type*} [CommSemiring R] [AddCommMonoid M]
     [Module R M] [Fintype ι] [DecidableEq ι] (b : Module.Basis ι R M)
     (g : Matrix.GeneralLinearGroup ι R) (x : M) :
     matrixLinearEquiv b g x = Matrix.toLin b b g.val x := by
   rfl
+
+/-- The basis construction on the standard coordinate basis is the coordinate equivalence. -/
+@[simp] theorem matrixLinearEquiv_basisFun (R ι : Type*) [CommSemiring R] [Fintype ι]
+    [DecidableEq ι] : (Pi.basisFun R ι).matrixLinearEquiv = TauCeti.matrixLinearEquiv := by
+  ext g v i
+  rw [matrixLinearEquiv_apply, Matrix.toLin_eq_toLin']
+  exact congrFun (TauCeti.matrixGeneralLinearEquiv_apply g v).symm i
 
 /-- Reading this linear automorphism in the same basis recovers the original matrix. -/
 @[simp] theorem toMatrix_matrixLinearEquiv {R M ι : Type*} [CommSemiring R] [AddCommMonoid M]

@@ -348,6 +348,7 @@ theorem adjointComodule_endOfPoint_eq_adjointActionHom
       (adjointActionHom A g).val x := by
   let V := Module.Dual R (Bialgebra.CotangentSpace R H)
   let : Comodule R H V := adjointComodule
+  -- Evaluate at the lifted universal point, where the categorical action is available.
   let U := CommAlgCat.of R (ULift.{u} H)
   let p : HopfAlgebra.points (H := H) U := toConv ULift.algEquiv.symm.toAlgHom
   let φ : U →ₐ[R] A := g.ofConv.comp ULift.algEquiv.toAlgHom
@@ -364,6 +365,7 @@ theorem adjointComodule_endOfPoint_eq_adjointActionHom
     exact LinearMap.congr_fun he x
   apply TensorProduct.AlgebraTensorModule.ext
   intro a v
+  -- Naturality along φ transports both actions to A on tensors of the form 1 ⊗ v.
   have hco := LinearMap.congr_fun (Comodule.rTensor_comp_endOfPoint V φ p.ofConv) (1 ⊗ₜ[R] v)
   simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, hφ, LinearMap.rTensor_tmul,
     AlgHom.toLinearMap_apply, map_one] at hco
@@ -371,6 +373,7 @@ theorem adjointComodule_endOfPoint_eq_adjointActionHom
   rw [hpoint, LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply, map_one] at had
   rw [← huniv] at hco
   have hone := hco.symm.trans had
+  -- Extend from 1 ⊗ v to a ⊗ v by A-linearity.
   have ht : a ⊗ₜ[R] v = a • ((1 : A) ⊗ₜ[R] v) := by
     rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one]
   rw [ht, (Comodule.endOfPoint V g.ofConv).map_smul, ((adjointActionHom A g).val).map_smul, hone]

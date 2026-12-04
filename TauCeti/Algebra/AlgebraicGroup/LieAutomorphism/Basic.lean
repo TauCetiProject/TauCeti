@@ -73,7 +73,9 @@ theorem preserves_toMatrix_iff (f : (A ⊗[R] L) →ₗ[A] (A ⊗[R] L)) :
     (tower := LieAlgebra.isScalarTower A (A ⊗[R] L)) (comm := LieAlgebra.smulCommClass A _)
     R n (bracketMatrix b) (b.baseChange A) (toMatrix_ad_baseChange b A) f
 
-private theorem mem_iff (g : Matrix.GeneralLinearGroup (Fin n) A) :
+/-- Membership in the bracket stabilizer means that the basis linear automorphism preserves
+the Lie bracket on the scalar extension. -/
+@[simp↓] theorem mem_hopfIdealPointsSubgroup_iff (g : Matrix.GeneralLinearGroup (Fin n) A) :
     g ∈ GeneralLinear.hopfIdealPointsSubgroup n
         (ConstantMultiplication.definingHopfIdeal R n (bracketMatrix b)) A ↔
     ∀ x y, (b.baseChange A).matrixLinearEquiv g ⁅x, y⁆ =
@@ -89,9 +91,9 @@ private def subgroupEquiv :
       (ConstantMultiplication.definingHopfIdeal R n (bracketMatrix b)) A ≃
       ((A ⊗[R] L) ≃ₗ⁅A⁆ (A ⊗[R] L)) where
   toFun g := { (b.baseChange A).matrixLinearEquiv g.val with
-    map_lie' := (mem_iff b A g.val).mp g.property _ _ }
+    map_lie' := (mem_hopfIdealPointsSubgroup_iff b A g.val).mp g.property _ _ }
   invFun e := ⟨(b.baseChange A).matrixLinearEquiv.symm e.toLinearEquiv, by
-    rw [mem_iff, MulEquiv.apply_symm_apply]
+    rw [mem_hopfIdealPointsSubgroup_iff, MulEquiv.apply_symm_apply]
     exact fun x y => e.map_lie x y⟩
   left_inv g := Subtype.ext ((b.baseChange A).matrixLinearEquiv.symm_apply_apply g.val)
   right_inv e := LieEquiv.ext fun x =>
