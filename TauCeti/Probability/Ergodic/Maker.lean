@@ -8,6 +8,9 @@ module
 public import TauCeti.Probability.Ergodic.PointwiseErgodic
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.Analysis.Normed.Group.NullSequence
+import TauCeti.Dynamics.BirkhoffSum.Average
+import TauCeti.MeasureTheory.Function.ConditionalExpectation.Order
 import TauCeti.Probability.Ergodic.InvariantSigma
 
 /-!
@@ -25,8 +28,9 @@ For a constant sequence this is Birkhoff's pointwise ergodic theorem, which the 
 error against the Birkhoff average of `f` is bounded by the Birkhoff averages of the tail
 suprema `D N = ⨆ j, ‖g (N + j) - f‖`, which converge to `μ[D N | invariants T]`, plus the last `N`
 terms, which are controlled by the Birkhoff averages of `G`. Finally `μ[D N | invariants T]`
-is small for some `N` almost everywhere, by Markov's inequality and dominated convergence of
-`∫ D N` to `0`.
+is small for some `N` almost everywhere, by Markov's inequality
+(`MeasureTheory.ae_exists_condExp_lt_of_tendsto_integral`) and dominated convergence of `∫ D N`
+to `0`.
 
 This is the averaging step of the martingale proof of the Shannon–McMillan–Breiman theorem, where
 `g k` is the conditional information of a partition given its next `k` iterates.
@@ -35,6 +39,8 @@ This is the averaging step of the martingale proof of the Shannon–McMillan–B
 
 * `MeasureTheory.MeasurePreserving.ae_tendsto_inv_smul_sum_comp_iterate_condExp`: Maker's
   ergodic theorem.
+* `Ergodic.ae_tendsto_inv_smul_sum_comp_iterate_average`: the ergodic form, with limit
+  `⨍ f ∂μ` on a finite measure space.
 * `Ergodic.ae_tendsto_inv_smul_sum_comp_iterate_integral`: the ergodic form, with limit
   `∫ f ∂μ` on a probability space.
 
@@ -48,49 +54,10 @@ public section
 
 open MeasureTheory Filter Topology Finset
 
-namespace MeasureTheory
-
-/-- If nonnegative functions `D N` have integrals tending to `0`, then almost everywhere some
-conditional expectation `μ[D N | m]` is below any given `ε > 0`, by Markov's inequality. -/
-theorem ae_exists_condExp_lt_of_tendsto_integral {Ω : Type*} {mΩ : MeasurableSpace Ω}
-    {μ : Measure Ω} [IsFiniteMeasure μ] {m : MeasurableSpace Ω} (hm : m ≤ mΩ)
-    {D : ℕ → Ω → ℝ} (hD_nonneg : ∀ N, 0 ≤ᵐ[μ] D N)
-    (hD : Tendsto (fun N ↦ ∫ y, D N y ∂μ) atTop (𝓝 0)) {ε : ℝ} (hε : 0 < ε) :
-    ∀ᵐ x ∂μ, ∃ N, μ[D N | m] x < ε := by
-  rw [ae_iff]
-  simp only [not_exists, not_lt]
-  have hbound (N : ℕ) : μ.real {x | ∀ N, ε ≤ μ[D N | m] x} ≤ (∫ y, D N y ∂μ) / ε := by
-    rw [le_div_iff₀ hε, mul_comm, ← integral_condExp hm]
-    exact (mul_le_mul_of_nonneg_left (measureReal_mono
-      (Set.ofPred_subset_ofPred.2 fun _ hx ↦ hx N)) hε.le).trans
-      (mul_meas_ge_le_integral_of_nonneg (condExp_nonneg (hD_nonneg N)) integrable_condExp ε)
-  have h0 : μ.real {x | ∀ N, ε ≤ μ[D N | m] x} ≤ 0 :=
-    ge_of_tendsto' (by simpa using hD.div_const ε) hbound
-  exact (measureReal_eq_zero_iff (measure_ne_top _ _)).1 (le_antisymm h0 measureReal_nonneg)
-
-end MeasureTheory
-
 namespace MeasureTheory.MeasurePreserving
 
 variable {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E] [NormedSpace ℝ E]
   [CompleteSpace E] {μ : Measure Ω} [IsFiniteMeasure μ] {T : Ω → Ω}
-
-omit [MeasurableSpace Ω] in
-/-- If Birkhoff averages of `h` converge at `x`, so do the sums `S_M h x` divided by `M + N`. -/
-private theorem tendsto_inv_add_mul_birkhoffSum {h : Ω → ℝ} {x : Ω} {c : ℝ} (N : ℕ)
-    (hB : Tendsto (fun M ↦ birkhoffAverage ℝ T h M x) atTop (𝓝 c)) :
-    Tendsto (fun M : ℕ ↦ ((M + N : ℕ) : ℝ)⁻¹ * birkhoffSum T h M x) atTop (𝓝 c) := by
-  have hrat := tendsto_natCast_div_add_atTop (N : ℝ)
-  have key (M : ℕ) : ((M + N : ℕ) : ℝ)⁻¹ * birkhoffSum T h M x =
-      (M : ℝ) / (M + N) * birkhoffAverage ℝ T h M x := by
-    rcases Nat.eq_zero_or_pos M with rfl | hM
-    · simp [birkhoffSum]
-    rw [birkhoffAverage, smul_eq_mul, Nat.cast_add]
-    field_simp
-  have h := hrat.mul hB
-  rw [one_mul] at h
-  refine h.congr fun M ↦ ?_
-  rw [key M]
 
 omit [MeasurableSpace Ω] [CompleteSpace E] in
 /-- The error of the averages against the Birkhoff average of `f` at time `M + N`, given bounds
@@ -122,8 +89,9 @@ private theorem tendsto_inv_mul_birkhoffSum_add {D G : Ω → ℝ} {x : Ω} {cD 
     (hBG : Tendsto (fun M ↦ birkhoffAverage ℝ T G M x) atTop (𝓝 cG)) :
     Tendsto (fun M : ℕ ↦ ((M + N : ℕ) : ℝ)⁻¹ * (birkhoffSum T D M x +
       2 * (birkhoffSum T G (M + N) x - birkhoffSum T G M x))) atTop (𝓝 cD) := by
-  have h1 := tendsto_inv_add_mul_birkhoffSum (T := T) N hBD
-  have h2 := tendsto_inv_add_mul_birkhoffSum (T := T) N hBG
+  have h1 := TauCeti.tendsto_inv_add_smul_birkhoffSum (T := T) N hBD
+  have h2 := TauCeti.tendsto_inv_add_smul_birkhoffSum (T := T) N hBG
+  simp only [smul_eq_mul] at h1 h2
   have h3 : Tendsto (fun M : ℕ ↦ ((M + N : ℕ) : ℝ)⁻¹ * birkhoffSum T G (M + N) x) atTop
       (𝓝 cG) := by
     simpa [birkhoffAverage] using (tendsto_add_atTop_iff_nat N).2 hBG
@@ -131,18 +99,6 @@ private theorem tendsto_inv_mul_birkhoffSum_add {D G : Ω → ℝ} {x : Ω} {cD 
   simp only [sub_self, mul_zero, add_zero] at this
   refine this.congr fun M ↦ ?_
   ring
-
-omit [NormedSpace ℝ E] [CompleteSpace E] in
-/-- If `u n → v`, the tail suprema `⨆ j, ‖u (N + j) - v‖` tend to `0`. -/
-private theorem tendsto_iSup_norm_add_sub {u : ℕ → E} {v : E}
-    (h : Tendsto u atTop (𝓝 v)) : Tendsto (fun N ↦ ⨆ j, ‖u (N + j) - v‖) atTop (𝓝 0) := by
-  refine Metric.tendsto_atTop.2 fun ε hε ↦ ?_
-  obtain ⟨N₀, hN₀⟩ := Metric.tendsto_atTop.1 h (ε / 2) (half_pos hε)
-  refine ⟨N₀, fun N hN ↦ ?_⟩
-  rw [Real.dist_eq, sub_zero, abs_of_nonneg (Real.iSup_nonneg fun _ ↦ norm_nonneg _)]
-  refine (ciSup_le fun j ↦ ?_).trans_lt (half_lt_self hε)
-  rw [← dist_eq_norm]
-  exact (hN₀ (N + j) (by omega)).le
 
 /-- **Maker's ergodic theorem.** Let `T` be a measure-preserving endomorphism of a finite measure
 space and let `g n` be almost everywhere strongly measurable observables, valued in a real Banach
@@ -175,7 +131,7 @@ theorem ae_tendsto_inv_smul_sum_comp_iterate_condExp (hT : MeasurePreserving T �
     (hG.const_mul 2).mono' (AEMeasurable.iSup fun j ↦
       ((hg (N + j)).sub hf_meas).norm.aemeasurable).aestronglyMeasurable (hD_bound N)
   have hD_lim : ∀ᵐ y ∂μ, Tendsto (fun N ↦ D N y) atTop (𝓝 0) :=
-    hP.mono fun _ hy ↦ tendsto_iSup_norm_add_sub hy.2
+    hP.mono fun _ hy ↦ hy.2.tendsto_iSup_norm_add_sub
   have hD_int_lim : Tendsto (fun N ↦ ∫ y, D N y ∂μ) atTop (𝓝 0) := by
     simpa using tendsto_integral_of_dominated_convergence (fun y ↦ 2 * G y)
       (fun N ↦ (hD_int N).aestronglyMeasurable) (hG.const_mul 2) hD_bound hD_lim
@@ -211,20 +167,33 @@ end MeasureTheory.MeasurePreserving
 namespace Ergodic
 
 variable {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [CompleteSpace E] {μ : Measure Ω} [IsProbabilityMeasure μ] {T : Ω → Ω}
+  [CompleteSpace E] {μ : Measure Ω} {T : Ω → Ω}
 
-/-- **Maker's ergodic theorem, ergodic case.** For an ergodic measure-preserving endomorphism of a
-probability space and observables `g n → f` almost everywhere, dominated by one integrable
-function, `(n : ℝ)⁻¹ • ∑ k ∈ range n, g (n - 1 - k) (T^[k] x)` converges almost everywhere to
-`∫ f ∂μ`. -/
-theorem ae_tendsto_inv_smul_sum_comp_iterate_integral (hT : Ergodic T μ)
+/-- **Maker's ergodic theorem, ergodic case, finite measure.** For an ergodic measure-preserving
+endomorphism of a finite measure space and observables `g n → f` almost everywhere, dominated by
+one integrable function, `(n : ℝ)⁻¹ • ∑ k ∈ range n, g (n - 1 - k) (T^[k] x)` converges almost
+everywhere to `⨍ f ∂μ`. -/
+theorem ae_tendsto_inv_smul_sum_comp_iterate_average [IsFiniteMeasure μ] (hT : Ergodic T μ)
+    {g : ℕ → Ω → E} {f : Ω → E} {G : Ω → ℝ} (hg : ∀ n, AEStronglyMeasurable (g n) μ)
+    (hG : Integrable G μ) (hgG : ∀ n, ∀ᵐ x ∂μ, ‖g n x‖ ≤ G x)
+    (hgf : ∀ᵐ x ∂μ, Tendsto (fun n ↦ g n x) atTop (𝓝 (f x))) :
+    ∀ᵐ x ∂μ, Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ • ∑ k ∈ range n, g (n - 1 - k) (T^[k] x))
+      atTop (𝓝 (⨍ y, f y ∂μ)) := by
+  filter_upwards [hT.toMeasurePreserving.ae_tendsto_inv_smul_sum_comp_iterate_condExp hg hG hgG
+    hgf, hT.toPreErgodic.condExp_invariants_ae_eq_average f] with x hx hEx
+  rwa [hEx] at hx
+
+/-- **Maker's ergodic theorem, ergodic case, probability space.** For an ergodic
+measure-preserving endomorphism of a probability space and observables `g n → f` almost
+everywhere, dominated by one integrable function,
+`(n : ℝ)⁻¹ • ∑ k ∈ range n, g (n - 1 - k) (T^[k] x)` converges almost everywhere to `∫ f ∂μ`. -/
+theorem ae_tendsto_inv_smul_sum_comp_iterate_integral [IsProbabilityMeasure μ] (hT : Ergodic T μ)
     {g : ℕ → Ω → E} {f : Ω → E} {G : Ω → ℝ} (hg : ∀ n, AEStronglyMeasurable (g n) μ)
     (hG : Integrable G μ) (hgG : ∀ n, ∀ᵐ x ∂μ, ‖g n x‖ ≤ G x)
     (hgf : ∀ᵐ x ∂μ, Tendsto (fun n ↦ g n x) atTop (𝓝 (f x))) :
     ∀ᵐ x ∂μ, Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ • ∑ k ∈ range n, g (n - 1 - k) (T^[k] x))
       atTop (𝓝 (∫ y, f y ∂μ)) := by
-  filter_upwards [hT.toMeasurePreserving.ae_tendsto_inv_smul_sum_comp_iterate_condExp hg hG hgG
-    hgf, hT.toPreErgodic.condExp_invariants_ae_eq_integral f] with x hx hEx
-  rwa [hEx] at hx
+  simpa only [average_eq_integral] using
+    hT.ae_tendsto_inv_smul_sum_comp_iterate_average hg hG hgG hgf
 
 end Ergodic
