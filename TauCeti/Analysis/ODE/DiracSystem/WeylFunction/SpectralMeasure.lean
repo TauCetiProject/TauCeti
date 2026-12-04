@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.ODE.DiracSystem.WeylFunction.Holomorphic
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.SpectralMeasure
-import TauCeti.Analysis.ODE.DiracSystem.HermiteBiehler.Reflection
 
 /-!
 # The spectral measures of a Dirac system
@@ -156,17 +155,6 @@ theorem eq_diracDirichletSpectralMeasure_of_im_eq (hq : LocallyIntegrableOn q (I
     .of_tendsto_of_im_eq hμ (fun _ hz ↦ tendsto_div_neg_inv_diracWeylFunction hq hz) h
 
 /-! ### The sign of the potential -/
-
-/-- **The Weyl function of `-q`.** On the upper half-plane, `m_{-q} = -1 / m_q`, because the
-Weyl approximants of `-q` are `-E~_{-q} / E_{-q} = E_q / E~_q`. -/
-theorem diracWeylFunction_neg_potential (hq : LocallyIntegrableOn q (Ici 0)) {z : ℂ}
-    (hz : 0 < z.im) : diracWeylFunction (-q) z = -(diracWeylFunction q z)⁻¹ := by
-  have hq' : LocallyIntegrableOn (-q) (Ici 0) := hq.neg
-  refine tendsto_nhds_unique (tendsto_neg_div_diracWeylFunction hq' hz) ?_
-  refine (tendsto_div_neg_inv_diracWeylFunction hq hz).congr' ?_
-  filter_upwards [eventually_ge_atTop 0] with t ht
-  rw [diracHermiteBiehler_neg_potential hq ht, diracHermiteBiehlerDirichlet_neg_potential hq ht,
-    neg_mul, neg_neg, mul_div_mul_left _ _ I_ne_zero]
 
 /-- **The sign of the potential exchanges the spectral measures**: `μ_{-q} = μ~_q`. -/
 theorem diracSpectralMeasure_neg_potential (hq : LocallyIntegrableOn q (Ici 0)) :
