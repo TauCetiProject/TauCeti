@@ -123,10 +123,7 @@ equivalence `e : X ≃ X'` relabels its box tensor differential. -/
 theorem typeABoxDifferential_reindex_apply {X' : Type*} [Fintype X'] [DecidableEq X'] (e : X ≃ X')
     (φ : X → M) (z : X) :
     (N.reindex e).typeABoxDifferential Mm (φ ∘ e.symm) (e z) = N.typeABoxDifferential Mm φ z := by
-  have hcoeff : (N.reindex e).coeff = Matrix.reindex e e N.coeff := by
-    ext x y
-    rw [reindex_coeff, Matrix.reindex_apply, Matrix.submatrix_apply]
-  rw [typeABoxDifferential_def, typeABoxDifferential_def, hcoeff,
+  rw [typeABoxDifferential_def, typeABoxDifferential_def, coeff_reindex,
     UngradedAInfinityRightModule.twistedDifferential_reindex_apply]
 
 end TypeDStructure

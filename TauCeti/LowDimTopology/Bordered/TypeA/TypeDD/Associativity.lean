@@ -73,6 +73,8 @@ idempotents of `E` of their generators. The proof has three steps.
 
 ## Main results
 
+* `TauCeti.TypeDStructure.typeABoxTypeDDRowAssoc_injective`: the reassociation of row vectors is
+  injective.
 * `TauCeti.TypeDAStructure.rTensor_typeABoxAct_lTensor_apply`: the operations of `E ⊗ (M ⊠ P)` are
   those of `(E ⊗ M) ⊠ (P ⊗ [I_E])`.
 * `TauCeti.TypeDAStructure.typeABoxDifferential_lTensor_typeABoxModule`: associativity; the
@@ -128,6 +130,15 @@ theorem piRight_typeABoxTypeDDRowAssoc_apply
   simp only [typeABoxTypeDDRowAssoc, LinearMap.pi_apply, LinearMap.comp_apply,
     LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
   split_ifs <;> rfl
+
+/-- The reassociation of row vectors is injective: the entry `φ (y ⊗ x)` is recovered as the
+entry at `y` of the reassociated row vector at `x`. -/
+theorem typeABoxTypeDDRowAssoc_injective :
+    Function.Injective (N.typeABoxTypeDDRowAssoc (M := M) idemA) := by
+  intro φ ψ h
+  funext ⟨(y, x), hyx⟩
+  have := congrArg (fun χ => TensorProduct.piRight R R E (fun _ : Y => M) (χ x) y) h
+  simpa only [piRight_typeABoxTypeDDRowAssoc_apply, hyx, dite_true] using this
 
 end RowAssoc
 
