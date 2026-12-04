@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.Gibbs.Existence
 import TauCeti.Algebra.Order.BigOperators.Sum.TotalVariation
-import TauCeti.MeasureTheory.Integral.Bind
 
 /-!
 # Dobrushin's uniqueness theorem
@@ -29,7 +28,7 @@ alphabet with `sup_i ∑_j c_{ij} < 1` has exactly one Gibbs probability measure
 * `Specification.siteOscillation_integral_kernel_singleton_le`: integrating against the
   single-site kernel at `i` moves oscillation from `i` to the other sites with weights `c_{ij}`.
 * `ofReal_abs_sub_le_tsum_siteOscillation` and
-  `Specification.ofReal_abs_integral_sub_integral_le_tsum`: `|h ω - h ω'|` and
+  `ofReal_abs_integral_sub_integral_le_tsum_siteOscillation`: `|h ω - h ω'|` and
   `|∫ h dμ - ∫ h dν|` are at most `∑_j δ_j(h)`.
 * `Specification.IsQuasilocal.measure_preimage_cylinder_eq`: under Dobrushin's condition, two
   Gibbs probability measures agree on cylinder events, since `|∫ h dμ - ∫ h dν| ≤ αⁿ ∑_j δ_j(h)`.
@@ -69,14 +68,14 @@ variable {X : Subshift Γ I S}
 
 /-- The oscillation `δ_j(h)` of a real function `h` on a subshift at the site `j`: the largest
 change `|h ω - h ω'|` over pairs of configurations that differ only at `j`. -/
-@[expose] def siteOscillation (h : X → ℝ) (j : I) : ℝ≥0∞ :=
+def siteOscillation (h : X → ℝ) (j : I) : ℝ≥0∞ :=
   ⨆ (ω : X) (ω' : X) (_ : ∀ k, k ≠ j → ω.val k = ω'.val k), ENNReal.ofReal |h ω - h ω'|
 
 /-- Unfolding `siteOscillation`. -/
 theorem siteOscillation_def (h : X → ℝ) (j : I) :
     siteOscillation h j =
       ⨆ (ω : X) (ω' : X) (_ : ∀ k, k ≠ j → ω.val k = ω'.val k), ENNReal.ofReal |h ω - h ω'| :=
-  rfl
+  (rfl)
 
 /-- Changing a configuration only at `j` changes `h` by at most `δ_j(h)`. -/
 theorem ofReal_abs_sub_le_siteOscillation (h : X → ℝ) {j : I} {ω ω' : X}
@@ -143,6 +142,35 @@ theorem tsum_siteOscillation_indicator_cylinder_le (s : Finset I) (t : Set (s �
     (Set.indicator_of_mem (s := (s : Set I)) hj _)).trans_eq ?_
   simp
 
+/-- **Comparison of two laws.** For probability measures `μ, ν` on the full shift and a
+continuous function `h`, `|∫ h dμ - ∫ h dν| ≤ ∑_j δ_j(h)`. -/
+theorem ofReal_abs_integral_sub_integral_le_tsum_siteOscillation
+    [MeasurableSpace S] [Countable I] [Finite S] [DiscreteMeasurableSpace S] [DiscreteTopology S]
+    (μ ν : Measure (⊤ : Subshift Γ I S))
+    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] {h : (⊤ : Subshift Γ I S) → ℝ}
+    (hh : Continuous h) :
+    ENNReal.ofReal |∫ ω, h ω ∂μ - ∫ ω, h ω ∂ν| ≤ ∑' j, siteOscillation h j := by
+  set T := ∑' j, siteOscillation h j
+  rcases eq_or_ne T ⊤ with hT | hT
+  · simp [hT]
+  have hle (ω ω' : (⊤ : Subshift Γ I S)) : h ω - h ω' ≤ T.toReal :=
+    (le_abs_self _).trans <| (ENNReal.ofReal_le_iff_le_toReal hT).1 <|
+      ofReal_abs_sub_le_tsum_siteOscillation hh ω ω'
+  have hint (ρ : Measure (⊤ : Subshift Γ I S)) [IsFiniteMeasure ρ] : Integrable h ρ :=
+    hh.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace h)
+  -- For probability measures `ρ, ρ'`, `∫ h dρ - ∫ h dρ' ≤ T`.
+  have key (ρ ρ' : Measure (⊤ : Subshift Γ I S)) [IsProbabilityMeasure ρ]
+      [IsProbabilityMeasure ρ'] : ∫ ω, h ω ∂ρ - ∫ ω, h ω ∂ρ' ≤ T.toReal := by
+    have h₁ (ω' : (⊤ : Subshift Γ I S)) : ∫ ω, h ω ∂ρ - T.toReal ≤ h ω' := by
+      have := integral_mono (hint ρ) (integrable_const (h ω' + T.toReal))
+        fun ω ↦ show h ω ≤ h ω' + T.toReal by linarith [hle ω ω']
+      simp only [integral_const, probReal_univ, one_smul] at this
+      linarith
+    have := integral_mono (integrable_const _) (hint ρ') h₁
+    simp only [integral_const, probReal_univ, one_smul] at this
+    linarith
+  exact (ENNReal.ofReal_le_iff_le_toReal hT).2 (abs_sub_le_iff.2 ⟨key μ ν, key ν μ⟩)
+
 end Oscillation
 
 variable [MeasurableSpace S]
@@ -155,7 +183,7 @@ variable {X : Subshift Γ I S}
 distance `sup_A |p(A) - q(A)|`, over measurable `A ⊆ S`, between the laws `p` and `q` of the spin
 at `i` under the single-site kernels `κ {i} ω` and `κ {i} ω'` at `i`, over all pairs of boundary
 conditions `ω, ω'` that differ only at `j`. -/
-@[expose] def dobrushinCoeff (κ : Finset I → X → Measure X) (i j : I) : ℝ≥0∞ :=
+def dobrushinCoeff (κ : Finset I → X → Measure X) (i j : I) : ℝ≥0∞ :=
   ⨆ (ω : X) (ω' : X) (_ : ∀ k, k ≠ j → ω.val k = ω'.val k) (A : Set S) (_ : MeasurableSet A),
       ENNReal.ofReal |(κ {i} ω {x | x.val i ∈ A}).toReal - (κ {i} ω' {x | x.val i ∈ A}).toReal|
 
@@ -164,7 +192,7 @@ theorem dobrushinCoeff_def (κ : Finset I → X → Measure X) (i j : I) :
     dobrushinCoeff κ i j =
       ⨆ (ω : X) (ω' : X) (_ : ∀ k, k ≠ j → ω.val k = ω'.val k) (A : Set S) (_ : MeasurableSet A),
         ENNReal.ofReal |(κ {i} ω {x | x.val i ∈ A}).toReal - (κ {i} ω' {x | x.val i ∈ A}).toReal| :=
-  rfl
+  (rfl)
 
 /-- The laws of the spin at `i` under the single-site kernels at two boundary conditions that
 differ only at `j` are at distance at most `c_{ij}`. -/
@@ -174,10 +202,19 @@ theorem ofReal_abs_sub_le_dobrushinCoeff (κ : Finset I → X → Measure X) {i 
       dobrushinCoeff κ i j :=
   le_iSup₂_of_le ω ω' <| le_iSup₂_of_le h A <| le_iSup_of_le hA le_rfl
 
+/-- `c_{ij} ≤ a` if every pair of boundary conditions differing only at `j` gives spin laws
+at `i` whose masses on every measurable event differ by at most `a`. -/
+theorem dobrushinCoeff_le {κ : Finset I → X → Measure X} {i j : I} {a : ℝ≥0∞}
+    (ha : ∀ ω ω' : X, (∀ k, k ≠ j → ω.val k = ω'.val k) → ∀ A : Set S,
+      MeasurableSet A → ENNReal.ofReal |(κ {i} ω {x | x.val i ∈ A}).toReal -
+        (κ {i} ω' {x | x.val i ∈ A}).toReal| ≤ a) :
+    dobrushinCoeff κ i j ≤ a :=
+  iSup₂_le fun ω ω' ↦ iSup₂_le fun h A ↦ iSup_le (ha ω ω' h A)
+
 /-- For a family of probability measures, Dobrushin's coefficients are at most `1`. -/
 theorem dobrushinCoeff_le_one {κ : Finset I → X → Measure X}
     (hκ : ∀ Λ ω, IsProbabilityMeasure (κ Λ ω)) (i j : I) : dobrushinCoeff κ i j ≤ 1 := by
-  refine iSup₂_le fun ω ω' ↦ iSup₂_le fun _ A ↦ iSup_le fun _ ↦ ?_
+  refine dobrushinCoeff_le fun ω ω' _ A _ ↦ ?_
   rw [← ENNReal.ofReal_one]
   exact ENNReal.ofReal_le_ofReal (abs_sub_le_of_nonneg_of_le ENNReal.toReal_nonneg
     (ENNReal.toReal_le_of_le_ofReal zero_le_one (by simpa using prob_le_one))
@@ -187,14 +224,6 @@ theorem dobrushinCoeff_le_one {κ : Finset I → X → Measure X}
 end Coefficient
 
 namespace Specification
-
-/-- A Gibbs measure is preserved by integrating an integrable function against a kernel of the
-specification: `∫ (∫ h dγ_Λ (· | ω)) dμ(ω) = ∫ h dμ`. -/
-theorem IsGibbs.integral_integral_kernel {X : Subshift Γ I S} {γ : Specification X}
-    {μ : Measure X} (hμ : γ.IsGibbs μ) (Λ : Finset I) {h : X → ℝ} (hh : Integrable h μ) :
-    ∫ ω, ∫ η, h η ∂(γ.kernel Λ ω) ∂μ = ∫ ω, h ω ∂μ := by
-  rw [← hμ.bind_kernel Λ] at hh
-  rw [← Measure.integral_bind (γ.measurable_kernel Λ).aemeasurable hh, hμ.bind_kernel Λ]
 
 section SingleSite
 
@@ -289,7 +318,8 @@ theorem integral_kernel_singleton [Fintype S] [DecidableEq I] (i : I) (ω : (⊤
 
 /-- An average of values `g s` with the weights `γ_{{i}} (σ_i = s | ω)` is bounded by any common
 bound of the `|g s|`. -/
-theorem ofReal_abs_sum_mul_le [Fintype S] (i : I) (ω : (⊤ : Subshift Γ I S)) {g : S → ℝ} {b : ℝ≥0∞}
+private theorem ofReal_abs_sum_mul_le [Fintype S] (i : I) (ω : (⊤ : Subshift Γ I S))
+    {g : S → ℝ} {b : ℝ≥0∞}
     (hg : ∀ s, ENNReal.ofReal |g s| ≤ b) :
     ENNReal.ofReal |∑ s, (γ.kernel {i} ω {η | η.val i = s}).toReal * g s| ≤ b := by
   set p := fun s : S ↦ (γ.kernel {i} ω {η | η.val i = s}).toReal
@@ -310,7 +340,7 @@ theorem ofReal_abs_sum_mul_le [Fintype S] (i : I) (ω : (⊤ : Subshift Γ I S))
 /-- **Total variation bound for single-site kernels.** For boundary conditions `ω, ω'` that differ
 only at `j` and values `f s` that differ by at most `D`, the averages of `f` with the weights
 `γ_{{i}} (σ_i = s | ω)` and `γ_{{i}} (σ_i = s | ω')` differ by at most `c_{ij} D`. -/
-theorem ofReal_abs_sum_sub_mul_le [Fintype S] {i j : I} {ω ω' : (⊤ : Subshift Γ I S)}
+private theorem ofReal_abs_sum_sub_mul_le [Fintype S] {i j : I} {ω ω' : (⊤ : Subshift Γ I S)}
     (hω : ∀ k, k ≠ j → ω.val k = ω'.val k) {f : S → ℝ} {D : ℝ≥0∞}
     (hf : ∀ s t, ENNReal.ofReal (f s - f t) ≤ D) :
     ENNReal.ofReal |∑ s, ((γ.kernel {i} ω {η | η.val i = s}).toReal -
@@ -419,39 +449,11 @@ theorem IsQuasilocal.continuous_integral_kernel_singleton (hγ : γ.IsQuasilocal
 
 variable [DiscreteTopology S]
 
-/-- **Comparison of two laws.** For probability measures `μ, ν` on the full shift and a
-continuous function `h`, `|∫ h dμ - ∫ h dν| ≤ ∑_j δ_j(h)`. -/
-theorem ofReal_abs_integral_sub_integral_le_tsum (μ ν : Measure (⊤ : Subshift Γ I S))
-    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] {h : (⊤ : Subshift Γ I S) → ℝ}
-    (hh : Continuous h) :
-    ENNReal.ofReal |∫ ω, h ω ∂μ - ∫ ω, h ω ∂ν| ≤ ∑' j, siteOscillation h j := by
-  set T := ∑' j, siteOscillation h j
-  rcases eq_or_ne T ⊤ with hT | hT
-  · simp [hT]
-  have hle (ω ω' : (⊤ : Subshift Γ I S)) : h ω - h ω' ≤ T.toReal :=
-    (le_abs_self _).trans <| (ENNReal.ofReal_le_iff_le_toReal hT).1 <|
-      ofReal_abs_sub_le_tsum_siteOscillation hh ω ω'
-  have hint (ρ : Measure (⊤ : Subshift Γ I S)) [IsFiniteMeasure ρ] : Integrable h ρ :=
-    hh.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace h)
-  -- For probability measures `ρ, ρ'`, `∫ h dρ - ∫ h dρ' ≤ T`.
-  have key (ρ ρ' : Measure (⊤ : Subshift Γ I S)) [IsProbabilityMeasure ρ]
-      [IsProbabilityMeasure ρ'] : ∫ ω, h ω ∂ρ - ∫ ω, h ω ∂ρ' ≤ T.toReal := by
-    have h₁ (ω' : (⊤ : Subshift Γ I S)) : ∫ ω, h ω ∂ρ - T.toReal ≤ h ω' := by
-      have := integral_mono (hint ρ) (integrable_const (h ω' + T.toReal))
-        fun ω ↦ show h ω ≤ h ω' + T.toReal by linarith [hle ω ω']
-      simp only [integral_const, probReal_univ, one_smul] at this
-      linarith
-    have := integral_mono (integrable_const _) (hint ρ') h₁
-    simp only [integral_const, probReal_univ, one_smul] at this
-    linarith
-  exact (ENNReal.ofReal_le_iff_le_toReal hT).2 (abs_sub_le_iff.2 ⟨key μ ν, key ν μ⟩)
-
 /-- **One sweep of single-site kernels.** Let `α` bound every row sum `∑_j c_{ij}`. For a
 quasilocal specification on the full shift, a continuous `h`, weights `a ≤ 1` and a list `l` of
-sites, integrating `h` successively against the single-site kernels at the sites of `l` gives a
-continuous `h'` with the same integral against every Gibbs probability measure and
+sites, there is a continuous `h'` with the same integral against every Gibbs probability measure and
 `∑_j δ_j(h') a_j ≤ ∑_j δ_j(h) b_j`, where `b_j = α` for `j ∈ l` and `b_j = a_j` otherwise. -/
-theorem IsQuasilocal.exists_sweep [DecidableEq I] (hγ : γ.IsQuasilocal) {α : ℝ≥0∞}
+private theorem IsQuasilocal.exists_sweep [DecidableEq I] (hγ : γ.IsQuasilocal) {α : ℝ≥0∞}
     (hα : ∀ i, ∑' j, dobrushinCoeff (fun Λ ↦ ⇑(γ.kernel Λ)) i j ≤ α) (l : List I)
     {h : (⊤ : Subshift Γ I S) → ℝ} (hh : Continuous h) {a : I → ℝ≥0∞} (ha : a ≤ 1) :
     ∃ h' : (⊤ : Subshift Γ I S) → ℝ, Continuous h' ∧
@@ -466,6 +468,7 @@ theorem IsQuasilocal.exists_sweep [DecidableEq I] (hγ : γ.IsQuasilocal) {α : 
     gcongr
     split_ifs
     exacts [(ha j).trans hα1.le, le_rfl]
+  -- For `α ≤ 1`, integrate successively against the single-site kernels along `l`.
   induction l generalizing h with
   | nil => exact ⟨h, hh, fun _ _ _ ↦ rfl, by simp⟩
   | cons i l ih =>
@@ -502,8 +505,7 @@ theorem IsQuasilocal.exists_sweep [DecidableEq I] (hγ : γ.IsQuasilocal) {α : 
 
 /-- **A sweep over a finite set of sites.** Let `α` bound every row sum `∑_j c_{ij}`. For a
 quasilocal specification on the full shift, a continuous `h` and a finite set `F` of sites,
-integrating `h` successively against the single-site kernels at the sites of `F` gives a
-continuous `h'` with the same integral against every Gibbs probability measure and
+there is a continuous `h'` with the same integral against every Gibbs probability measure and
 `∑_j δ_j(h') ≤ α ∑_j δ_j(h) + ∑_{j ∉ F} δ_j(h)`. -/
 theorem IsQuasilocal.exists_sweep_finset (hγ : γ.IsQuasilocal) {α : ℝ≥0∞}
     (hα : ∀ i, ∑' j, dobrushinCoeff (fun Λ ↦ ⇑(γ.kernel Λ)) i j ≤ α) (F : Finset I)
@@ -540,7 +542,8 @@ theorem IsQuasilocal.measure_preimage_cylinder_eq (hγ : γ.IsQuasilocal)
       ∑' j, siteOscillation h j ≠ ⊤ →
       ENNReal.ofReal |∫ ω, h ω ∂μ - ∫ ω, h ω ∂ν| ≤ α ^ n * ∑' j, siteOscillation h j := by
     induction n with
-    | zero => exact fun h hh _ ↦ by simpa using ofReal_abs_integral_sub_integral_le_tsum μ ν hh
+    | zero => exact fun h hh _ ↦ by simpa using
+        ofReal_abs_integral_sub_integral_le_tsum_siteOscillation μ ν hh
     | succ n ih =>
       intro h hh hT
       set T := ∑' j, siteOscillation h j

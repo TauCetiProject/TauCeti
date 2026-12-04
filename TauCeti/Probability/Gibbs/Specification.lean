@@ -12,6 +12,7 @@ public import TauCeti.Probability.Kernel.Invariance
 public import Mathlib.Algebra.Group.Action.Pointwise.Finset
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 import TauCeti.Dynamics.Ergodic.Action.Map
+import TauCeti.MeasureTheory.Integral.Bind
 
 /-!
 # Specifications and Gibbs measures on a subshift
@@ -194,6 +195,14 @@ theorem IsGibbs.setLIntegral_kernel (hμ : γ.IsGibbs μ) (Λ : Finset I) {C B :
 theorem IsGibbs.lintegral_kernel (hμ : γ.IsGibbs μ) (Λ : Finset I) {C : Set X}
     (hC : MeasurableSet C) : ∫⁻ ω, γ.kernel Λ ω C ∂μ = μ C := by
   simpa using hμ.setLIntegral_kernel Λ hC (@MeasurableSet.univ _ (X.exterior Λ))
+
+/-- A Gibbs measure is preserved by integrating an integrable function against a kernel of the
+specification: `∫ (∫ h dγ_Λ (· | ω)) dμ(ω) = ∫ h dμ`. -/
+theorem IsGibbs.integral_integral_kernel (hμ : γ.IsGibbs μ) (Λ : Finset I) {h : X → ℝ}
+    (hh : Integrable h μ) :
+    ∫ ω, ∫ η, h η ∂(γ.kernel Λ ω) ∂μ = ∫ ω, h ω ∂μ := by
+  rw [← hμ.bind_kernel Λ] at hh
+  rw [← Measure.integral_bind (γ.measurable_kernel Λ).aemeasurable hh, hμ.bind_kernel Λ]
 
 /-- **The DLR equations on cylinder events.** A finite measure is Gibbs for `γ` iff
 `∫ γ_Λ (C | ω) dμ(ω) = μ(C)` for every finite `Λ` and every measurable cylinder `C`. -/
