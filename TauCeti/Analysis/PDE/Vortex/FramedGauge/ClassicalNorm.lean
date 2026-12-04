@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Vortex.FramedGauge.RealChart
 public import TauCeti.Analysis.Sobolev.Semiclassical.Basic
-import TauCeti.Analysis.Calculus.IteratedFDeriv.Basis
+import TauCeti.Analysis.Calculus.IteratedFDeriv.BasisLp
 import TauCeti.Analysis.Sobolev.BesselPotential.NormEquivalence.Real
 import TauCeti.Analysis.Sobolev.Wkp.Classical
 
@@ -26,10 +26,10 @@ at scale one (`TauCeti.semiclassicalSobolevNorm`). This file shows that the two 
 constants depending only on `k`.
 
 * **Classical fields are Sobolev fields.** A `Cᵏ` field whose derivatives through order `k` are
-  square integrable lies in `H^k(ℂ; ℝ⁴)` (`TauCeti.Vortex.mem_sobolevFields_of_contDiff`). So a
-  `Cᵏ` field `y` whose difference from a continuous field `x` of `A_m^k` has square-integrable
-  derivatives through order `k` is itself a continuous field of `A_m^k`
-  (`TauCeti.Vortex.SobolevFieldSpace.ofContDiffSub`).
+  square integrable lies in `H^k(ℂ; ℝ⁴)` (`TauCeti.Vortex.mem_sobolevFields_of_contDiff`, in
+  `TauCeti.Analysis.PDE.Vortex.FieldSpace`). So a `Cᵏ` field `y` whose difference from a continuous
+  field `x` of `A_m^k` has square-integrable derivatives through order `k` is itself a continuous
+  field of `A_m^k` (`TauCeti.Vortex.SobolevFieldSpace.ofContDiffSub`).
 * **The classical norm bounds the coordinates.** There is `C`, depending only on `k`, such that
   `‖u_y - u_x‖ ≤ C ‖y - x‖_{k,1}` for the real coordinates `u_x`, `u_y` of such fields
   (`TauCeti.Vortex.SobolevFieldSpace.exists_norm_realSubRef_sub_le`).
@@ -66,8 +66,6 @@ as soon as moreover its classical distance to `y_c` is below `ε`.
 
 ## Main results
 
-* `TauCeti.Vortex.mem_sobolevFields_of_contDiff`: `Cᵏ` fields with square-integrable derivatives
-  through order `k` lie in `H^k`.
 * `TauCeti.Vortex.SobolevFieldSpace.exists_norm_realSubRef_sub_le`: the classical norm bounds the
   real coordinates.
 * `TauCeti.Vortex.SobolevFieldSpace.`
@@ -96,92 +94,6 @@ open scoped BesselPotentialSpace ContDiff
 
 variable {f : ContDiffBump (0 : ℝ)} {m k : ℕ}
 
-/-! ### Coordinates of a field -/
-
-section Coordinates
-
-variable {g : ℂ → EuclideanSpace ℝ (Fin 4)}
-
-/-- The `j`-th coordinate of a `Cᵏ` field is `Cᵏ`. -/
-private theorem contDiff_coord (hg : ContDiff ℝ k g) (j : Fin 4) :
-    ContDiff ℝ k fun z ↦ g z j :=
-  contDiff_euclidean.1 hg j
-
-/-- The derivatives of a coordinate of a field are bounded by those of the field: the coordinate
-is the postcomposition with the coordinate projection, of norm at most one. -/
-private theorem norm_iteratedFDeriv_coord_le (hg : ContDiff ℝ k g) {i : ℕ} (hi : i ≤ k)
-    (j : Fin 4) (z : ℂ) :
-    ‖iteratedFDeriv ℝ i (fun z ↦ g z j) z‖ ≤ ‖iteratedFDeriv ℝ i g z‖ := by
-  set P : EuclideanSpace ℝ (Fin 4) →L[ℝ] ℝ := EuclideanSpace.proj j
-  have hfun : (fun z ↦ g z j) = P ∘ g := by
-    funext z
-    simp [P]
-  have hP : ‖P‖ ≤ 1 := ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun v ↦ by
-    simpa [P] using PiLp.norm_apply_le v j
-  have hle : ‖iteratedFDeriv ℝ i (P ∘ g) z‖ ≤ ‖P‖ * ‖iteratedFDeriv ℝ i g z‖ :=
-    P.norm_iteratedFDeriv_comp_left hg.contDiffAt (by exact_mod_cast hi)
-  rw [hfun]
-  exact hle.trans (mul_le_of_le_one_left (norm_nonneg _) hP)
-
-/-- The derivatives of a coordinate of a field with square-integrable derivatives are square
-integrable, with `L²` norms bounded by those of the field. -/
-private theorem memLp_iteratedFDeriv_coord_and_lpNorm_le (hg : ContDiff ℝ k g)
-    (hmem : ∀ i ≤ k, MemLp (iteratedFDeriv ℝ i g) 2 volume) {i : ℕ} (hi : i ≤ k) (j : Fin 4) :
-    MemLp (iteratedFDeriv ℝ i fun z ↦ g z j) 2 volume ∧
-      lpNorm (iteratedFDeriv ℝ i fun z ↦ g z j) 2 volume ≤
-        lpNorm (iteratedFDeriv ℝ i g) 2 volume := by
-  have hm : MemLp (iteratedFDeriv ℝ i fun z ↦ g z j) 2 volume :=
-    (hmem i hi).of_le (((contDiff_coord hg j).continuous_iteratedFDeriv
-      (by exact_mod_cast hi)).aestronglyMeasurable)
-      (.of_forall fun z ↦ norm_iteratedFDeriv_coord_le hg hi j z)
-  exact ⟨hm, ENNReal.toReal_mono (hmem i hi).eLpNorm_ne_top
-    (eLpNorm_mono hm.aestronglyMeasurable fun z ↦ norm_iteratedFDeriv_coord_le hg hi j z)⟩
-
-/-- If the derivatives of every coordinate of a `Cᵏ` field are square integrable, so are those of
-the field, with `L²` norms bounded by the sum of those of the coordinates. -/
-private theorem memLp_iteratedFDeriv_and_lpNorm_le_sum_coord (hg : ContDiff ℝ k g) {i : ℕ}
-    (hi : i ≤ k) (hmem : ∀ j : Fin 4, MemLp (iteratedFDeriv ℝ i fun z ↦ g z j) 2 volume) :
-    MemLp (iteratedFDeriv ℝ i g) 2 volume ∧
-      lpNorm (iteratedFDeriv ℝ i g) 2 volume ≤
-        ∑ j, lpNorm (iteratedFDeriv ℝ i fun z ↦ g z j) 2 volume := by
-  have hS : MemLp (fun z ↦ ∑ j, ‖iteratedFDeriv ℝ i (fun z ↦ g z j) z‖) 2 volume :=
-    memLp_finsetSum _ fun j _ ↦ (hmem j).norm
-  -- The derivatives of `g` are bounded by those of its coordinates in the standard basis.
-  have hle : ∀ z, ‖iteratedFDeriv ℝ i g z‖ ≤ ∑ j, ‖iteratedFDeriv ℝ i (fun z ↦ g z j) z‖ :=
-    fun z ↦ by
-      simpa using (EuclideanSpace.basisFun (Fin 4) ℝ).toBasis.norm_iteratedFDeriv_le_sum
-        (hg.contDiffAt.of_le (by exact_mod_cast hi) : ContDiffAt ℝ i g z)
-  refine ⟨hS.of_le (hg.continuous_iteratedFDeriv (by exact_mod_cast hi)).aestronglyMeasurable
-    (.of_forall fun z ↦ (hle z).trans (Real.le_norm_self _)), ?_⟩
-  refine (lpNorm_mono_real hS hle).trans ?_
-  have hsum := lpNorm_sum_le (s := Finset.univ) (p := 2) (μ := volume)
-    (f := fun j z ↦ ‖iteratedFDeriv ℝ i (fun z ↦ g z j) z‖) (fun j _ ↦ (hmem j).norm) one_le_two
-  simp only [Finset.sum_fn] at hsum
-  refine hsum.trans_eq (Finset.sum_congr rfl fun j _ ↦ ?_)
-  exact lpNorm_norm (hmem j).aestronglyMeasurable 2
-
-end Coordinates
-
-/-! ### Classical fields are Sobolev fields -/
-
-/-- **`Cᵏ` fields with square-integrable derivatives are Sobolev fields.** A field of class `Cᵏ`
-whose classical derivatives through order `k` are square integrable lies in
-`H^k(ℂ; ℝ⁴)`, coordinate by coordinate. -/
-theorem mem_sobolevFields_of_contDiff {g : ℂ → EuclideanSpace ℝ (Fin 4)} (hg : ContDiff ℝ k g)
-    (hmem : ∀ i ≤ k, MemLp (iteratedFDeriv ℝ i g) 2 volume) : g ∈ sobolevFields k :=
-  mem_sobolevFields.2 fun j ↦ mem_realSobolevFunctions_natCast_of_memLp_iteratedFDeriv
-    ENNReal.one_lt_two ENNReal.ofNat_ne_top (contDiff_coord hg j)
-    fun _ hi ↦ (memLp_iteratedFDeriv_coord_and_lpNorm_le hg hmem hi j).1
-
-/-- A field of `A_m^k` plus a `Cᵏ` field with square-integrable derivatives through order `k` lies
-in `A_m^k`. -/
-theorem add_mem_framedFieldSpace_of_contDiff {x g : ℂ → EuclideanSpace ℝ (Fin 4)}
-    (hx : x ∈ framedFieldSpace f m k) (hg : ContDiff ℝ k g)
-    (hmem : ∀ i ≤ k, MemLp (iteratedFDeriv ℝ i g) 2 volume) :
-    x + g ∈ framedFieldSpace f m k := by
-  rw [mem_framedFieldSpace, add_sub_right_comm]
-  exact add_mem (mem_framedFieldSpace.1 hx) (mem_sobolevFields_of_contDiff hg hmem)
-
 namespace SobolevFieldSpace
 
 /-- **A field differing from a field of `A_m^k` by a classical field.** If `x` is a continuous
@@ -203,6 +115,16 @@ theorem coe_ofContDiffSub (x : SobolevFieldSpace f m k) (y : ℂ → EuclideanSp
 
 /-! ### Comparison of the classical norm with the real coordinates -/
 
+/-- Each coordinate of the difference of the real coordinates of two fields of `A_m^k` is, as an
+`L²` function, almost everywhere the corresponding coordinate of the difference of the fields. -/
+private theorem coeFn_inclusionLp_realSubRef_sub_apply (x y : SobolevFieldSpace f m k)
+    (j : Fin 4) :
+    ⇑(inclusionLp (Nat.cast_nonneg k)
+        ((y.realSubRef (Nat.cast_nonneg k) - x.realSubRef (Nat.cast_nonneg k)) j :
+          H^{(k : ℝ)}(ℂ))) =ᵐ[volume] fun z ↦ (((⇑y - ⇑x) z j : ℝ) : ℂ) := by
+  filter_upwards [coeFn_inclusionLp_subRef_sub_subRef (Nat.cast_nonneg k) y x j] with z h
+  simpa only [Pi.sub_apply, Submodule.coe_sub, coe_realSubRef, PiLp.sub_apply] using h
+
 /-- The difference of the real coordinates of two fields of `A_m^k` is the image under
 Calderón's identification `W^{k,2}(ℂ) ≃ H^k_ℝ(ℂ)` of any element of `W^{k,2}(ℂ)` representing the
 corresponding coordinate of the difference of the fields. -/
@@ -212,11 +134,8 @@ private theorem toRealSubmodule_eq_realSubRef_sub (x y : SobolevFieldSpace f m k
     Wkp.toRealSubmodule k u =
       (y.realSubRef (Nat.cast_nonneg k) - x.realSubRef (Nat.cast_nonneg k)) j := by
   rw [Wkp.toRealSubmodule_eq_iff]
-  filter_upwards [coeFn_inclusionLp_subRef_sub_subRef (Nat.cast_nonneg k) y x j, hu]
-    with z h₁ h₂
-  simp only [Pi.sub_apply, Submodule.coe_sub, coe_realSubRef] at h₁ h₂ ⊢
+  filter_upwards [coeFn_inclusionLp_realSubRef_sub_apply x y j, hu] with z h₁ h₂
   rw [h₁, h₂]
-  simp
 
 /-- **The classical norm bounds the real coordinates.** For every order `k` there is `C ≥ 0` such
 that, for continuous fields `x` and `y` of `A_m^k` whose difference is `Cᵏ` with square-integrable
@@ -233,15 +152,16 @@ theorem exists_norm_realSubRef_sub_le (k : ℕ) :
   refine ⟨‖T‖, T.opNorm_nonneg, fun x y hg hmem ↦ ?_⟩
   refine (pi_norm_le_iff_of_nonneg (mul_nonneg T.opNorm_nonneg
     (semiclassicalSobolevNorm_nonneg k zero_le_one (⇑y - ⇑x)))).2 fun j ↦ ?_
-  obtain ⟨u, hu, hnorm⟩ := Wkp.exists_value_ae_eq_and_norm_le (mu := volume) (contDiff_coord hg j)
-    fun i hi ↦ (memLp_iteratedFDeriv_coord_and_lpNorm_le hg hmem hi j).1
+  obtain ⟨u, hu, hnorm⟩ := Wkp.exists_value_ae_eq_and_norm_le (mu := volume)
+    (contDiff_euclidean.1 hg j) fun i hi ↦
+      PiLp.memLp_iteratedFDeriv_apply hg (by exact_mod_cast hi) (hmem i hi) j
   rw [← toRealSubmodule_eq_realSubRef_sub x y j hu, semiclassicalSobolevNorm_one]
   calc ‖T u‖ ≤ ‖T‖ * ‖u‖ := T.le_opNorm u
     _ ≤ ‖T‖ * ∑ i ∈ Finset.range (k + 1), lpNorm (iteratedFDeriv ℝ i (⇑y - ⇑x)) 2 volume := by
       refine mul_le_mul_of_nonneg_left (hnorm.trans (Finset.sum_le_sum fun i hi ↦ ?_))
         T.opNorm_nonneg
-      exact (memLp_iteratedFDeriv_coord_and_lpNorm_le hg hmem
-        (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)) j).2
+      have hi' := Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)
+      exact PiLp.lpNorm_iteratedFDeriv_apply_le hg (by exact_mod_cast hi') (hmem i hi') j
 
 /-- If the difference of two fields of `A_m^k` is `Cᵏ`, the derivatives of each coordinate of
 the difference through order `k` are square integrable, with `L²` norms bounded by the norm of the
@@ -263,15 +183,11 @@ private theorem memLp_iteratedFDeriv_coord_sub_and_lpNorm_le (x y : SobolevField
       ((⊤ : TopologicalSpace.Opens ℂ) : Set ℂ)] fun z ↦ (⇑y - ⇑x) z j := by
     refine Filter.EventuallyEq.filter_mono ?_ ae_restrict_le
     filter_upwards [Wkp.value_toRealSubmodule_symm k (F j),
-      coeFn_inclusionLp_subRef_sub_subRef (Nat.cast_nonneg k) y x j] with z h₁ h₂
-    simp only [F, S, ContinuousLinearEquiv.coe_coe, Pi.sub_apply, Submodule.coe_sub,
-      coe_realSubRef] at h₁ h₂ ⊢
-    rw [h₁, h₂]
-    simp
-  have hm := Wkp.memLp_iteratedFDeriv_of_contDiffOn k (S (F j)) (contDiff_coord hg j).contDiffOn
-    hu i hi
-  have hle := Wkp.lpNorm_iteratedFDeriv_le_of_contDiffOn k (S (F j))
-    (contDiff_coord hg j).contDiffOn hu i hi
+      coeFn_inclusionLp_realSubRef_sub_apply x y j] with z h₁ h₂
+    rw [ContinuousLinearEquiv.coe_coe, h₁, h₂, Complex.ofReal_re]
+  have hgj : ContDiff ℝ k fun z ↦ (⇑y - ⇑x) z j := contDiff_euclidean.1 hg j
+  have hm := Wkp.memLp_iteratedFDeriv_of_contDiffOn k (S (F j)) hgj.contDiffOn hu i hi
+  have hle := Wkp.lpNorm_iteratedFDeriv_le_of_contDiffOn k (S (F j)) hgj.contDiffOn hu i hi
   rw [hres] at hm hle
   exact ⟨hm, hle.trans (S.le_opNorm _)⟩
 
@@ -295,18 +211,30 @@ theorem exists_memLp_iteratedFDeriv_and_semiclassicalSobolevNorm_sub_le (k : ℕ
       lpNorm (iteratedFDeriv ℝ i (⇑y - ⇑x)) 2 volume ≤ 4 * (‖S‖ * ‖F‖) := by
     intro i hi
     have hcoord := fun j ↦ memLp_iteratedFDeriv_coord_sub_and_lpNorm_le x y hg j hi
-    obtain ⟨hm, hle⟩ := memLp_iteratedFDeriv_and_lpNorm_le_sum_coord hg hi fun j ↦ (hcoord j).1
-    refine ⟨hm, hle.trans ?_⟩
-    calc ∑ j, lpNorm (iteratedFDeriv ℝ i fun z ↦ (⇑y - ⇑x) z j) 2 volume
-        ≤ ∑ _j : Fin 4, ‖S‖ * ‖F‖ := Finset.sum_le_sum fun j _ ↦ (hcoord j).2.trans
-          (mul_le_mul_of_nonneg_left (norm_le_pi_norm F j) S.opNorm_nonneg)
+    have hgi : ContDiff ℝ i (⇑y - ⇑x) := hg.of_le (by exact_mod_cast hi)
+    -- The coordinates of `y - x` in the standard basis, of unit vectors.
+    set b := (EuclideanSpace.basisFun (Fin 4) ℝ).toBasis
+    have hb (j : Fin 4) : ‖b j‖ = 1 ∧ (fun z ↦ b.coord j ((⇑y - ⇑x) z)) = fun z ↦ (⇑y - ⇑x) z j :=
+      ⟨by simp [b], funext fun z ↦ by simp [b]⟩
+    have hmemb (j : Fin 4) : MemLp (iteratedFDeriv ℝ i fun z ↦ b.coord j ((⇑y - ⇑x) z)) 2 volume :=
+      (hb j).2 ▸ (hcoord j).1
+    refine ⟨b.memLp_iteratedFDeriv_of_memLp_coord hgi hmemb,
+      (b.lpNorm_iteratedFDeriv_le_sum hgi hmemb one_le_two).trans ?_⟩
+    calc ∑ j, ‖b j‖ * lpNorm (iteratedFDeriv ℝ i fun z ↦ b.coord j ((⇑y - ⇑x) z)) 2 volume
+        ≤ ∑ _j : Fin 4, ‖S‖ * ‖F‖ := Finset.sum_le_sum fun j _ ↦ by
+          rw [(hb j).1, one_mul, (hb j).2]
+          exact (hcoord j).2.trans
+            (mul_le_mul_of_nonneg_left (norm_le_pi_norm F j) S.opNorm_nonneg)
       _ = 4 * (‖S‖ * ‖F‖) := by simp
   refine ⟨fun i hi ↦ (hvec i hi).1, ?_⟩
   rw [semiclassicalSobolevNorm_one]
   calc ∑ i ∈ Finset.range (k + 1), lpNorm (iteratedFDeriv ℝ i (⇑y - ⇑x)) 2 volume
       ≤ ∑ _i ∈ Finset.range (k + 1), 4 * (‖S‖ * ‖F‖) :=
         Finset.sum_le_sum fun i hi ↦ (hvec i (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi))).2
-    _ = (k + 1) * (4 * ‖S‖) * ‖F‖ := by simp; ring
+    _ = (k + 1) * (4 * ‖S‖) * ‖F‖ := by
+        rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+        push_cast
+        ring
 
 /-! ### Fields close to a field in the classical norm -/
 
