@@ -108,6 +108,30 @@ theorem mem_generatorSubmodule_iff {n : ℤ} {x : P} {f : (m.twistedCochainCompl
       ∀ y, y ≠ x → (twistedCochainComplexXEquiv m.mem_graded m.twisting hM n f : P → M) y = 0 := by
   simp [generatorSubmodule, Submodule.mem_pi]
 
+variable (m hM) in
+/-- **Every chain is the sum of its components at the generators**: a family of chains, the one
+at `x` supported on `x` and vanishing when the coefficient of the chain at `x` vanishes. -/
+theorem exists_sum_generatorSubmodule (n : ℤ) (f : (m.twistedCochainComplex dM hM).X n) :
+    ∃ g : P → (m.twistedCochainComplex dM hM).X n, (∀ x, g x ∈ m.generatorSubmodule hM n x) ∧
+      (∀ x, (twistedCochainComplexXEquiv m.mem_graded m.twisting hM n f : P → M) x = 0 →
+        g x = 0) ∧ f = ∑ x, g x := by
+  classical
+  set e := twistedCochainComplexXEquiv m.mem_graded m.twisting hM n
+  -- The component of `f` at `x` has the coefficient of `f` at `x`, and vanishes elsewhere.
+  have hmem : ∀ x, Pi.single x ((e f : P → M) x) ∈ twistedTotalGrading ℳ ind n := fun x ↦
+    mem_twistedTotalGrading_iff.2 fun y ↦ by
+      rcases eq_or_ne y x with rfl | hyx
+      · simpa using mem_twistedTotalGrading_iff.1 (e f).property y
+      · simp [Pi.single_eq_of_ne hyx]
+  refine ⟨fun x ↦ e.symm ⟨_, hmem x⟩, fun x ↦ mem_generatorSubmodule_iff.2 fun y hyx ↦ ?_,
+    fun x hx ↦ ?_, e.injective <| Subtype.ext ?_⟩
+  · simp [e, Pi.single_eq_of_ne hyx]
+  · rw [LinearEquiv.symm_apply_eq, map_zero]
+    ext y
+    simp [Pi.single_apply, hx]
+  · simp only [map_sum, LinearEquiv.apply_symm_apply, Submodule.coe_sum]
+    exact (Finset.univ_sum_single (e f : P → M)).symm
+
 /-- **The chains of level `a` of the action filtration** are those supported on the generators of
 action `< a`: their coefficients vanish at the generators of action `≥ a`. -/
 theorem mem_actionFiltration_generatorSubmodule_iff {act : P → ℝ} {n : ℤ} {a : ℝ}
@@ -115,7 +139,6 @@ theorem mem_actionFiltration_generatorSubmodule_iff {act : P → ℝ} {n : ℤ} 
     f ∈ actionFiltration (m.generatorSubmodule hM n) act a ↔
       ∀ y, a ≤ act y →
         (twistedCochainComplexXEquiv m.mem_graded m.twisting hM n f : P → M) y = 0 := by
-  classical
   set e := twistedCochainComplexXEquiv m.mem_graded m.twisting hM n
   -- The chains supported below `a`, as a submodule.
   let W : Submodule R ((m.twistedCochainComplex dM hM).X n) :=
@@ -125,34 +148,19 @@ theorem mem_actionFiltration_generatorSubmodule_iff {act : P → ℝ} {n : ℤ} 
     simp [W, Submodule.mem_pi]
   refine ⟨fun hf ↦ (hW f).1 ((actionFiltration_le_iff _ act).2 (fun x hx g hg ↦ (hW g).2
     fun y hy ↦ mem_generatorSubmodule_iff.1 hg y (by rintro rfl; linarith)) hf), fun hf ↦ ?_⟩
-  -- Write `f` as the sum of its components at the generators, each supported on one generator.
-  have hmem : ∀ x, Pi.single x ((e f : P → M) x) ∈ twistedTotalGrading ℳ ind n := fun x ↦
-    mem_twistedTotalGrading_iff.2 fun y ↦ by
-      rcases eq_or_ne y x with rfl | hyx
-      · simpa using mem_twistedTotalGrading_iff.1 (e f).property y
-      · simp [Pi.single_eq_of_ne hyx]
-  have hsum : f = ∑ x, e.symm ⟨_, hmem x⟩ := e.injective <| Subtype.ext <| by
-    simp only [map_sum, LinearEquiv.apply_symm_apply, Submodule.coe_sum]
-    exact (Finset.univ_sum_single (e f : P → M)).symm
-  rw [hsum]
+  obtain ⟨g, hg, hg0, rfl⟩ := m.exists_sum_generatorSubmodule hM n f
   refine Submodule.sum_mem _ fun x _ ↦ ?_
   by_cases hx : act x < a
-  · refine le_actionFiltration _ act hx (mem_generatorSubmodule_iff.2 fun y hyx ↦ ?_)
-    simp [e, Pi.single_eq_of_ne hyx]
-  · have : e.symm ⟨_, hmem x⟩ = 0 := by
-      rw [LinearEquiv.symm_apply_eq, map_zero]
-      ext y
-      simp [Pi.single_apply, hf x (not_lt.1 hx)]
-    rw [this]
+  · exact le_actionFiltration _ act hx (hg x)
+  · rw [hg0 x (hf x (not_lt.1 hx))]
     exact zero_mem _
 
 variable (m hM) in
 /-- Every chain is a sum of chains supported on single generators. -/
-theorem iSup_generatorSubmodule (n : ℤ) : ⨆ x, m.generatorSubmodule hM n x = ⊤ := by
+theorem iSup_generatorSubmodule_eq_top (n : ℤ) : ⨆ x, m.generatorSubmodule hM n x = ⊤ := by
   refine eq_top_iff.2 fun f _ ↦ ?_
-  rw [← actionFiltration_eq_iSup (m.generatorSubmodule hM n) (fun _ ↦ (0 : ℝ))
-    (a := 1) fun _ ↦ zero_lt_one]
-  exact mem_actionFiltration_generatorSubmodule_iff.2 fun _ h ↦ absurd h (by norm_num)
+  obtain ⟨g, hg, -, rfl⟩ := m.exists_sum_generatorSubmodule hM n f
+  exact Submodule.sum_mem _ fun x _ ↦ Submodule.mem_iSup_of_mem x (hg x)
 
 /-! ### The action filtration of the homology -/
 
@@ -196,7 +204,8 @@ action filtration, is the action of a generator. -/
 theorem exists_spectralInvariant_actionHomologyFiltration_eq (act : P → ℝ) {n : ℤ}
     {σ : (m.twistedCochainComplex dM hM).homology n} (hσ : σ ≠ 0) :
     ∃ x, spectralInvariant (m.actionHomologyFiltration hM act n) σ = act x :=
-  exists_spectralInvariant_eq (m.generatorSubmodule hM n) act (m.iSup_generatorSubmodule hM n) hσ
+  exists_spectralInvariant_eq (m.generatorSubmodule hM n) act
+    (m.iSup_generatorSubmodule_eq_top hM n) hσ
 
 /-! ### Sublevel subcomplexes -/
 

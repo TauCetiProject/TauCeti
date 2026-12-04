@@ -136,16 +136,8 @@ theorem moduleCatHomologyImage_range_eq_range_homologyMap
     K.moduleCatHomologyImage n (LinearMap.range (φ.f n).hom) =
       LinearMap.range (homologyMap φ n).hom := by
   refine le_antisymm (fun σ hσ ↦ ?_) ?_
-  · obtain ⟨z, ⟨w, hw⟩, rfl⟩ := mem_moduleCatHomologyImage_iff.1 hσ
-    -- The preimage `w` of the cycle is a cycle, by injectivity of `φ` in the next degree.
-    have hdw : L.d n (c.next n) w = 0 := hφ <| by
-      rw [map_zero, ← ConcreteCategory.comp_apply, ← φ.comm, ConcreteCategory.comp_apply, hw,
-        moduleCat_d_iCycles_apply]
-    refine ⟨L.homologyπ n (L.moduleCatCyclesMk w _ rfl hdw), ?_⟩
-    rw [moduleCat_homologyMap_homologyπ]
-    congr 1
-    exact moduleCat_iCycles_injective K n (by
-      rw [moduleCat_iCycles_cyclesMap_apply, iCycles_moduleCatCyclesMk, ← hw])
+  · obtain ⟨z, hz, rfl⟩ := mem_moduleCatHomologyImage_iff.1 hσ
+    exact (moduleCat_homologyπ_mem_range_homologyMap_iff φ hφ rfl z).2 ⟨0, by simpa using hz⟩
   · rintro _ ⟨σ, rfl⟩
     obtain ⟨z, rfl⟩ := moduleCat_homologyπ_surjective L n σ
     rw [moduleCat_homologyMap_homologyπ]
