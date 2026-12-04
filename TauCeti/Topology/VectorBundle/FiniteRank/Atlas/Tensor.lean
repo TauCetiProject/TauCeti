@@ -82,15 +82,27 @@ private theorem coordChange_tensor_charts (A D : FiniteRankAtlas 𝕜 X) {z x : 
         ⟨z, rfl⟩ ⟨x, congrArg₂ (· * ·) hA hD⟩ =
       ((A.charts (A.rank z)).coordChange ⟨x, hA⟩ ⟨z, rfl⟩ ⟨x, hA⟩).kronecker
         ((D.charts (D.rank z)).coordChange ⟨x, hD⟩ ⟨z, rfl⟩ ⟨x, hD⟩) := by
-  have hx : rankSplit (LocallyConstant.mul_apply A.rank D.rank) ((tensor A D).rank z)
-      ⟨x, congrArg₂ (· * ·) hA hD⟩ = ⟨(A.rank z, D.rank z), rfl⟩ :=
-    Subtype.ext (Prod.ext hA hD)
-  refine ((isLocallyConstant_rankSplit (LocallyConstant.mul_apply A.rank D.rank)
-    _).coordChange_pointIndexedVectorBundleCore_same _ _ ⟨_, hx⟩ ⟨⟨z, rfl⟩, rfl⟩ ⟨_, hx⟩).trans
-      (ContinuousLinearMap.ext fun v ↦ ?_)
-  -- On the piece of `z` the model is transported along `rfl`, and the transitions of the
-  -- pulled-back cores are those of the stratum cores of the factors.
-  exact (VectorBundleCore.coordChange_congrModel_apply _ _ _ _ _ _).trans rfl
+  have hr := LocallyConstant.mul_apply A.rank D.rank
+  have hx : rankSplit hr ((tensor A D).rank z) ⟨x, congrArg₂ (· * ·) hA hD⟩ =
+      ⟨(A.rank z, D.rank z), rfl⟩ :=
+    Subtype.ext ((coe_rankSplit _ _ _).trans (Prod.ext hA hD))
+  have hz : rankSplit hr ((tensor A D).rank z) ⟨z, rfl⟩ = ⟨(A.rank z, D.rank z), rfl⟩ :=
+    Subtype.ext (coe_rankSplit _ _ _)
+  have hxA : rankInclusionLeft hr _ _ ⟨_, hx⟩ = ⟨x, hA⟩ :=
+    Subtype.ext (coe_rankInclusionLeft_apply _ _ _ _)
+  have hzA : rankInclusionLeft hr _ _ ⟨_, hz⟩ = ⟨z, rfl⟩ :=
+    Subtype.ext (coe_rankInclusionLeft_apply _ _ _ _)
+  have hxD : rankInclusionRight hr _ _ ⟨_, hx⟩ = ⟨x, hD⟩ :=
+    Subtype.ext (coe_rankInclusionRight_apply _ _ _ _)
+  have hzD : rankInclusionRight hr _ _ ⟨_, hz⟩ = ⟨z, rfl⟩ :=
+    Subtype.ext (coe_rankInclusionRight_apply _ _ _ _)
+  refine (coordChange_combineStratumCore hr FiniteRankBundleCore.tensor
+    FiniteRankBundleCore.rank_tensor _ _ ⟨_, hx⟩ ⟨_, hz⟩ ⟨_, hx⟩).trans ?_
+  rw [FiniteRankBundleCore.coordChange_tensor, FiniteRankBundleCore.coordChange_pullback,
+    FiniteRankBundleCore.coordChange_pullback, hxA, hzA, hxD, hzD]
+  -- On the piece of `z` the model is transported along `rfl`, and the stratum cores of the factors
+  -- are their charts.
+  exact ContinuousLinearMap.ext fun v ↦ rfl
 
 end Construction
 

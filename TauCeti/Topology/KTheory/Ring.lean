@@ -23,12 +23,12 @@ distributivity isomorphisms of bundles: `[E] * [F] = [E ⊗ F]`
 
 The rank of a tensor product is the product of the ranks, so the rank homomorphism is a ring
 homomorphism `TauCeti.TopologicalKZero.rankRingHom` onto the locally constant integer-valued
-functions, with no bound on the ranks. Pullback along a continuous map commutes with tensor
-products (`FiniteRankAtlas.pullbackTensorIso`) and sends the trivial line bundle to the trivial line
-bundle, so it is a unital ring homomorphism `TauCeti.TopologicalKZero.pullbackRingHom`. It is
-functorial and, over a paracompact R₁ base and for real or complex scalars, homotopy invariant; a
-homotopy equivalence therefore induces a ring isomorphism. As for the additive pullback, no
-hypothesis on the map, such as properness, is needed.
+functions, with no bound on the ranks. Pullback along a continuous map is a monoidal additive
+functor (`FiniteRankAtlas.instMonoidalPullbackFunctor`), so `TauCeti.SplitK0.mapRingHom` makes it a
+unital ring homomorphism `TauCeti.TopologicalKZero.pullbackRingHom`. It is functorial and, over a
+paracompact R₁ base and for real or complex scalars, homotopy invariant; a homotopy equivalence
+therefore induces a ring isomorphism. As for the additive pullback, no hypothesis on the map, such
+as properness, is needed.
 
 ## Main definitions
 
@@ -69,6 +69,7 @@ variable {𝕜 : Type v} [NontriviallyNormedField 𝕜]
   [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace Z]
 
 /-- The class of a tensor product of bundles is the product of the classes. -/
+@[simp]
 theorem of_tensor (A D : FiniteRankAtlas 𝕜 X) :
     (SplitK0.of (tensor A D) : TopologicalKZero 𝕜 X) = SplitK0.of A * SplitK0.of D := by
   rw [SplitK0.of_mul_of, tensorObj_def]
@@ -97,8 +98,7 @@ noncomputable def rankRingHom : TopologicalKZero 𝕜 X →+* LocallyConstant X 
 @[simp]
 theorem rankRingHom_toAddMonoidHom :
     (rankRingHom 𝕜 X : TopologicalKZero 𝕜 X →+ LocallyConstant X ℤ) = rankHom 𝕜 X :=
-  (SplitK0.liftRingHom_toAddMonoidHom _ _ _).trans
-    ((SplitK0.liftEquiv_apply _).symm.trans (SplitK0.liftEquiv.apply_symm_apply _))
+  (SplitK0.liftRingHom_toAddMonoidHom _ _ _).trans (SplitK0.lift_liftEquiv_symm _)
 
 /-- The rank ring homomorphism is the rank homomorphism. -/
 @[simp]
@@ -122,15 +122,11 @@ section Pullback
 
 variable (𝕜) in
 /-- The pullback `f* : K⁰(Y) →+* K⁰(X)` along a continuous map, as a unital ring homomorphism:
-pullback commutes with tensor products (`FiniteRankAtlas.pullbackTensorIso`) and sends the trivial
-line bundle to the trivial line bundle. -/
+the ring homomorphism of split Grothendieck groups induced by the monoidal pullback functor
+(`FiniteRankAtlas.instMonoidalPullbackFunctor`). -/
 noncomputable def pullbackRingHom (f : C(X, Y)) :
     TopologicalKZero 𝕜 Y →+* TopologicalKZero 𝕜 X :=
-  SplitK0.liftRingHom (SplitK0.liftEquiv.symm (pullback 𝕜 f))
-    (by rw [SplitK0.liftEquiv_symm_apply_obj, pullback_of, pullback_tensorUnit, SplitK0.one_def])
-    fun A D ↦ by
-      simp only [SplitK0.liftEquiv_symm_apply_obj, pullback_of, SplitK0.of_mul_of, tensorObj_def]
-      exact SplitK0.of_congr (pullbackTensorIso f A D).symm
+  SplitK0.mapRingHom (pullbackFunctor 𝕜 f)
 
 variable (𝕜) in
 /-- The additive homomorphism underlying `TauCeti.TopologicalKZero.pullbackRingHom` is
@@ -138,8 +134,8 @@ variable (𝕜) in
 @[simp]
 theorem pullbackRingHom_toAddMonoidHom (f : C(X, Y)) :
     (pullbackRingHom 𝕜 f : TopologicalKZero 𝕜 Y →+ TopologicalKZero 𝕜 X) = pullback 𝕜 f :=
-  (SplitK0.liftRingHom_toAddMonoidHom _ _ _).trans
-    ((SplitK0.liftEquiv_apply _).symm.trans (SplitK0.liftEquiv.apply_symm_apply _))
+  (SplitK0.mapRingHom_toAddMonoidHom _).trans
+    (SplitK0.hom_ext fun A ↦ (SplitK0.map_of _ A).trans (pullback_of f A).symm)
 
 /-- The pullback ring homomorphism is the pullback homomorphism. -/
 @[simp]
@@ -162,16 +158,16 @@ variable (𝕜 X) in
 /-- Pullback along the identity is the identity ring homomorphism. -/
 @[simp]
 theorem pullbackRingHom_id : pullbackRingHom 𝕜 (ContinuousMap.id X) = RingHom.id _ :=
-  SplitK0.ringHom_ext fun A ↦ by
-    rw [pullbackRingHom_apply, pullback_id, AddMonoidHom.id_apply, RingHom.id_apply]
+  (SplitK0.mapRingHom_congr fun A ↦ ⟨(pullbackFunctorIdIso 𝕜 X).app A⟩).trans
+    SplitK0.mapRingHom_id
 
 variable (𝕜) in
 /-- Pullback along a composite is the composite of the pullbacks, in the opposite order. -/
 theorem pullbackRingHom_comp (g : C(Y, Z)) (f : C(X, Y)) :
-    pullbackRingHom 𝕜 (g.comp f) = (pullbackRingHom 𝕜 f).comp (pullbackRingHom 𝕜 g) :=
-  SplitK0.ringHom_ext fun A ↦ by
-    rw [RingHom.comp_apply, pullbackRingHom_apply, pullbackRingHom_apply, pullbackRingHom_apply,
-      pullback_pullback]
+    pullbackRingHom 𝕜 (g.comp f) = (pullbackRingHom 𝕜 f).comp (pullbackRingHom 𝕜 g) := by
+  rw [pullbackRingHom, pullbackRingHom, pullbackRingHom, ← SplitK0.mapRingHom_comp]
+  -- Pullback along a composite is literally the iterated pullback (`pullbackFunctor_comp`).
+  exact SplitK0.mapRingHom_congr fun A ↦ ⟨Iso.refl _⟩
 
 section Homotopy
 
@@ -181,8 +177,7 @@ variable [NormedAlgebra ℝ 𝕜] [CompleteSpace 𝕜]
 the same ring homomorphism on `K⁰`. -/
 theorem pullbackRingHom_eq_of_homotopic [R1Space X] [ParacompactSpace X] {f₀ f₁ : C(X, Y)}
     (h : f₀.Homotopic f₁) : pullbackRingHom 𝕜 f₀ = pullbackRingHom 𝕜 f₁ :=
-  SplitK0.ringHom_ext fun A ↦ by
-    rw [pullbackRingHom_apply, pullbackRingHom_apply, pullback_eq_of_homotopic h]
+  SplitK0.mapRingHom_congr fun A ↦ A.nonempty_pullback_iso_pullback_of_homotopic h
 
 variable [R1Space X] [ParacompactSpace X] [R1Space Y] [ParacompactSpace Y]
 
