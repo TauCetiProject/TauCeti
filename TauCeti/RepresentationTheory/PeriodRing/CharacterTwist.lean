@@ -7,7 +7,8 @@ module
 
 public import TauCeti.RepresentationTheory.PeriodRing.LinearExtension.Ops
 import TauCeti.Algebra.Polynomial.Eval.Degree
-import TauCeti.Algebra.TensorProduct.BaseChange
+import TauCeti.LinearAlgebra.TensorProduct.Tower
+import TauCeti.RepresentationTheory.Character.Twist
 
 /-!
 # Character twists of period-admissible representations and linear extensions
@@ -15,8 +16,6 @@ import TauCeti.Algebra.TensorProduct.BaseChange
 Twisting an `R`-linear representation `ρ : Representation F G V` by a scalar character `μ : G → R`
 (`ρ' g v = μ g • ρ g v`) via the surjective `G`-equivariant pairing `(a, v) ↦ a • v` gives:
 
-* `Representation.lsmul_characterTwist_equivariant`: `Algebra.lsmul F F V` is `G`-equivariant from
-  `(ρ_μ, ρ)` to the twist `ρ'`.
 * `Representation.periodComparison_surjective_of_characterTwist`: admissibility passes from `ρ` and
   `ρ_μ` to `ρ'`.
 * `Representation.periodLinearExt_of_characterTwist`: `periodLinearExt ρ' =
@@ -35,8 +34,8 @@ Twisting an `R`-linear representation `ρ : Representation F G V` by a scalar ch
 
 Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
 `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC),
-`src/Lib/PadicHodge/Characters.lean` (`New.GaloisRep.twistPairing_decompRep`,
-`New.GaloisRep.isAdmissible_twist`, `New.GaloisRep.PolyKillsAt.twist`).
+`src/Lib/PadicHodge/Characters.lean` (`New.GaloisRep.isAdmissible_twist`,
+`New.GaloisRep.PolyKillsAt.twist`).
 -/
 
 public section
@@ -53,14 +52,6 @@ variable {F G : Type*} (B E : Type*) {R V : Type*} [Field F] [Monoid G]
   [CommSemiring E] [Algebra E B] [SMulCommClass F E B] [SMulCommClass G E B]
   [AddCommGroup V] [Module F V] [CommRing R] [Algebra F R] [Module R V] [IsScalarTower F R V]
   {ρ_μ : Representation F G R} {ρ ρ' : Representation F G V} {μ : G → R}
-
-/-- Scalar multiplication `(a, v) ↦ a • v` is `G`-equivariant from `(ρ_μ, ρ)` to the character
-twist `ρ'` (`ρ' g v = μ g • ρ g v`). -/
-theorem lsmul_characterTwist_equivariant (hμ : ∀ g a, ρ_μ g a = μ g * a)
-    (hρR : ∀ g (a : R) (v : V), ρ g (a • v) = a • ρ g v) (hρ' : ∀ g v, ρ' g v = μ g • ρ g v)
-    (g : G) (a : R) (v : V) :
-    Algebra.lsmul F F V (ρ_μ g a) (ρ g v) = ρ' g (Algebra.lsmul F F V a v) := by
-  simp [hμ, hρ', hρR]
 
 /-- Admissibility (`Function.Surjective (periodComparison B E)`) passes from `ρ` and the scalar
 character `ρ_μ` (`ρ_μ g a = μ g * a`) to the twist `ρ'` (`ρ' g v = μ g • ρ g v`). -/
@@ -131,7 +122,7 @@ theorem eval₂_periodLinearExt_eq_zero_of_characterTwist (hμ : ∀ g a, ρ_μ 
       (ρ'.periodLinearExt B E hbij' (ρ'.periodInvariantsEnd B E φ f' hφE hmem')) = 0 := by
   have hβ_μ : ρ_μ.periodLinearExt B E hbij_μ (ρ_μ.periodInvariantsEnd B E φ f_μ hφE hmem_μ) =
       (Algebra.lsmul F F R c).baseChange B := by
-    simpa [sub_eq_zero] using hkill_μ
+    simpa [sub_eq_zero, Module.End.baseChangeHom_apply] using hkill_μ
   have hcomp := LinearMap.liftBaseChange_comp_periodLinearExt (B := B) (E := E)
     (Algebra.lsmul F F V).toLinearMap (lsmul_characterTwist_equivariant hμ hρR hρ')
     hbij_μ hbij hbij' φ f_μ f f' hφE hf hmem_μ hmem hmem'
@@ -158,7 +149,7 @@ theorem eval₂_periodLinearExt_eq_zero_of_characterTwist (hμ : ∀ g a, ρ_μ 
   have hcoeff (a : R) :
       ((Module.End.baseChangeHom F B V).comp (Algebra.lsmul F F V)).toRingHom a =
         (Algebra.lsmul F F V a).baseChange B := by
-    simp
+    simp [Module.End.baseChangeHom_apply]
   have heval (P : R[X]) :
       P.eval₂ ((Module.End.baseChangeHom F B V).comp (Algebra.lsmul F F V)).toRingHom
           (ρ'.periodLinearExt B E hbij' (ρ'.periodInvariantsEnd B E φ f' hφE hmem')) =
