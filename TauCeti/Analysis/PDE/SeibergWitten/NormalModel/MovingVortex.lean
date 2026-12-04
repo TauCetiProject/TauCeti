@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.NormalModel.Expansion
+public import TauCeti.Analysis.PDE.Vortex.Divisor.Kernel.Metric
 public import TauCeti.Analysis.PDE.Vortex.Divisor.Velocity
 public import TauCeti.Analysis.PDE.Vortex.WeakKernel
 import TauCeti.Analysis.Calculus.FDeriv.Prod
@@ -87,6 +88,9 @@ The projection onto the closed weak `L²` kernel `TauCeti.Vortex.weakGaugeFixedK
 (`starProjection_weakGaugeFixedKernel_pairedBaseCoupling_fderiv_normalizedVortex`), and it vanishes
 exactly when `∂bar σ = 0` at `w`
 (`starProjection_weakGaugeFixedKernel_pairedBaseCoupling_fderiv_normalizedVortex_eq_zero_iff`).
+In divisor coordinates, read by the orthogonal left inverse of the kernel frame
+(`TauCeti.Vortex.normalizedVortexKernelFrame`), the defect is `∂_s σ + i ∂_t σ` itself
+(`orthogonalLeftInverse_normalizedVortexKernelFrame_pairedBaseCoupling_fderiv_normalizedVortex`).
 
 ## Main results
 
@@ -114,6 +118,9 @@ exactly when `∂bar σ = 0` at `w`
   `starProjection_weakGaugeFixedKernel_pairedBaseCoupling_fderiv_normalizedVortex_eq_zero_iff`, in
   the namespace `TauCeti.SeibergWitten`: the projection onto the weak `L²` kernel is the same
   kernel field, and it vanishes exactly when `∂bar σ = 0` at `w`.
+* `orthogonalLeftInverse_normalizedVortexKernelFrame_pairedBaseCoupling_fderiv_normalizedVortex`,
+  in the namespace `TauCeti.SeibergWitten`: the divisor coordinates of `∂_s Φ + J ∂_t Φ`, read by
+  the orthogonal left inverse of the kernel frame, are `∂_s σ + i ∂_t σ`.
 
 ## References
 
@@ -630,6 +637,22 @@ theorem starProjection_weakGaugeFixedKernel_pairedBaseCoupling_fderiv_normalized
       fderiv ℝ σ w 1 + I • fderiv ℝ σ w I = 0 := by
   rw [starProjection_weakGaugeFixedKernel_pairedBaseCoupling_fderiv_normalizedVortex hm hσ,
     map_eq_zero_iff _ (Vortex.gaugeFixedKernelToLp_injective _), LinearEquiv.map_eq_zero_iff]
+
+/-- **The divisor coordinates of the defect of the moving normalized vortices are
+`∂_s σ + i ∂_t σ`.** For `m ≥ 1` and `σ : ℂ → ℂᵐ` real differentiable at `w`, the orthogonal left
+inverse of the kernel frame at `y_{σ w}` (`TauCeti.Vortex.normalizedVortexKernelFrame`) sends the
+base coupling `P = ∂_s Φ + J ∂_t Φ` of the family `Φ (w', z) = y_{σ w'} (z)` to
+`∂_s σ + i ∂_t σ` at `w`: the slow component of the defect, read in divisor coordinates, is twice
+`∂bar σ`. -/
+theorem orthogonalLeftInverse_normalizedVortexKernelFrame_pairedBaseCoupling_fderiv_normalizedVortex
+    (hm : 0 < m) (hσ : DifferentiableAt ℝ σ w) :
+    (Vortex.normalizedVortexKernelFrame hm (σ w)).orthogonalLeftInverse
+        ((memLp_pairedBaseCoupling_fderiv_normalizedVortex hm hσ).toLp _) =
+      fderiv ℝ σ w 1 + I • fderiv ℝ σ w I := by
+  rw [← Vortex.orthogonalLeftInverse_normalizedVortexKernelFrame_starProjection,
+    starProjection_weakGaugeFixedKernel_pairedBaseCoupling_fderiv_normalizedVortex hm hσ,
+    ← Vortex.normalizedVortexKernelFrame_apply,
+    Vortex.orthogonalLeftInverse_normalizedVortexKernelFrame_apply]
 
 end KernelComponent
 

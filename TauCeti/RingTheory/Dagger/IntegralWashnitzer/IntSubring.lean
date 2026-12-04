@@ -19,10 +19,11 @@ Monsky–Washnitzer algebra `K°⟨X⟩†` of overconvergent series with coeffi
 ## Main results
 
 * `TauCeti.Dagger.intWashnitzerAlgebra.range_toWashnitzerAlgebra`: `W^int = K°⟨X⟩†` inside `W`.
-* `TauCeti.Dagger.intWashnitzerAlgebra.equivIntSubring`: the induced ring isomorphism
-  `K°⟨X⟩† ≃+* W^int`, with `TauCeti.Dagger.intWashnitzerAlgebra.coe_equivIntSubring` and
-  `TauCeti.Dagger.intWashnitzerAlgebra.coe_equivIntSubring_symm` describing it and its inverse on
-  series.
+* `TauCeti.Dagger.intWashnitzerAlgebra.algEquivIntSubalgebra`: the induced isomorphism
+  `K°⟨X⟩† ≃ₐ[K°] W^int` of `K°`-algebras onto the integral subalgebra, with
+  `TauCeti.Dagger.intWashnitzerAlgebra.coe_algEquivIntSubalgebra` and
+  `TauCeti.Dagger.intWashnitzerAlgebra.coe_algEquivIntSubalgebra_symm` describing it and its
+  inverse on series.
 
 ## References
 
@@ -50,31 +51,34 @@ theorem range_toWashnitzerAlgebra :
   exact mem_intWashnitzerAlgebra_iff_norm_le_one.trans
     washnitzerAlgebra.mem_intSubring_iff_norm_le_one.symm
 
-/-- The ring isomorphism `K°⟨X⟩† ≃+* W^int` between the integral Monsky–Washnitzer algebra and the
-integral subring of `W = K⟨X⟩†`: the injective inclusion `toWashnitzerAlgebra` is an isomorphism
-onto its range, which is `W^int` by `range_toWashnitzerAlgebra`. -/
-noncomputable def equivIntSubring :
-    intWashnitzerAlgebra σ K ≃+* intSubring K (washnitzerAlgebra σ K) :=
-  (RingEquiv.ofBijective (toWashnitzerAlgebra σ K).rangeRestrict
-    ⟨RingHom.injective_codRestrict.mpr toWashnitzerAlgebra_injective,
-      RingHom.rangeRestrict_surjective _⟩).trans
-    (RingEquiv.subringCongr (range_toWashnitzerAlgebra σ))
+/-- The `K°`-algebra isomorphism `K°⟨X⟩† ≃ₐ[K°] W^int` between the integral Monsky–Washnitzer
+algebra and the integral subalgebra of `W = K⟨X⟩†`: the inclusion of `K°⟨X⟩†` into `W` is an
+isomorphism onto `W^int` (`range_toWashnitzerAlgebra`). -/
+noncomputable def algEquivIntSubalgebra :
+    intWashnitzerAlgebra σ K ≃ₐ[Subring.unitClosedBall K]
+      intSubalgebra K (washnitzerAlgebra σ K) :=
+  (AlgEquiv.ofInjective (IsScalarTower.toAlgHom (Subring.unitClosedBall K)
+    (intWashnitzerAlgebra σ K) (washnitzerAlgebra σ K))
+    fun _ _ h ↦ toWashnitzerAlgebra_injective (by simpa using h)).trans <|
+    Subalgebra.equivOfEq _ _ <| by
+      ext f
+      rw [AlgHom.mem_range, mem_intSubalgebra, ← range_toWashnitzerAlgebra, RingHom.mem_range]
+      simp
 
-/-- The isomorphism `K°⟨X⟩† ≃+* W^int` is the inclusion `toWashnitzerAlgebra` on series. -/
+/-- The isomorphism `K°⟨X⟩† ≃ₐ[K°] W^int` is the inclusion `toWashnitzerAlgebra` on series. -/
 @[simp]
-theorem coe_equivIntSubring (f : intWashnitzerAlgebra σ K) :
-    (equivIntSubring σ f : washnitzerAlgebra σ K) = toWashnitzerAlgebra σ K f := by
-  rw [equivIntSubring, RingEquiv.trans_apply, RingEquiv.coe_subringCongr_apply]
-  -- The bijectivity proof is stored with its unfolded `∧` type, so `rw`/`simp` cannot match
-  -- `RingEquiv.ofBijective_apply`; applying the lemma as a term unifies it.
-  exact (congrArg Subtype.val (RingEquiv.ofBijective_apply _ _ f)).trans
-    (RingHom.coe_rangeRestrict _ f)
+theorem coe_algEquivIntSubalgebra (f : intWashnitzerAlgebra σ K) :
+    (algEquivIntSubalgebra σ f : washnitzerAlgebra σ K) = toWashnitzerAlgebra σ K f := by
+  simp only [algEquivIntSubalgebra, AlgEquiv.trans_apply, Subalgebra.equivOfEq_apply]
+  -- The injectivity proof is stored with its unfolded type, so `rw`/`simp` cannot match
+  -- `AlgEquiv.ofInjective_apply`; applying the lemma as a term unifies it.
+  exact (AlgEquiv.ofInjective_apply _ _ f).trans (algebraMap_apply f)
 
-/-- The inverse isomorphism `W^int ≃+* K°⟨X⟩†` does not change the underlying series. -/
+/-- The inverse isomorphism `W^int ≃ₐ[K°] K°⟨X⟩†` does not change the underlying series. -/
 @[simp]
-theorem coe_equivIntSubring_symm (f : intSubring K (washnitzerAlgebra σ K)) :
-    (((equivIntSubring σ).symm f : intWashnitzerAlgebra σ K) : MvPowerSeries σ K) =
+theorem coe_algEquivIntSubalgebra_symm (f : intSubalgebra K (washnitzerAlgebra σ K)) :
+    (((algEquivIntSubalgebra σ).symm f : intWashnitzerAlgebra σ K) : MvPowerSeries σ K) =
       ((f : washnitzerAlgebra σ K) : MvPowerSeries σ K) := by
-  rw [← coe_toWashnitzerAlgebra, ← coe_equivIntSubring, RingEquiv.apply_symm_apply]
+  rw [← coe_toWashnitzerAlgebra, ← coe_algEquivIntSubalgebra, AlgEquiv.apply_symm_apply]
 
 end TauCeti.Dagger.intWashnitzerAlgebra
