@@ -97,7 +97,7 @@ noncomputable def descentBaseChangeApp {P X Y S : C} (p : P ⟶ X) (q : P ⟶ Y)
       (((F.comp Adj.forget₁).map q.op.toLoc).toFunctor.map ((F.descentAdjunction g).counit.app M))
 
 /-- The definition of `descentBaseChangeApp`, for computing it on concrete pseudofunctors. -/
-lemma descentBaseChangeApp_eq {P X Y S : C} (p : P ⟶ X) (q : P ⟶ Y) (f : X ⟶ S)
+lemma descentBaseChangeApp_def {P X Y S : C} (p : P ⟶ X) (q : P ⟶ Y) (f : X ⟶ S)
     (g : Y ⟶ S) (hw : p ≫ f = q ≫ g) (M : (F.comp Adj.forget₁).obj (.mk (op Y))) :
     F.descentBaseChangeApp p q f g hw M =
       (F.descentAdjunction p).unit.app _ ≫
