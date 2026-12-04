@@ -34,8 +34,6 @@ where `P` runs through the free abelian sheaves `ℤ_U` on opens `U` and a short
 
 ## Main statements
 
-- `TauCeti.Abelian.ExtWithAction.precompLinearMap_mk₀_injective_of_epi`: degree-`0` epimorphism
-  injectivity for `ExtWithAction`.
 - `TauCeti.Abelian.ExtWithAction.bijective_of_shortExact_right`,
   `TauCeti.Abelian.ExtWithAction.bijective_of_shortExact_mid`,
   `TauCeti.Abelian.ExtWithAction.bijective_of_shortExact_left`: two-out-of-three on short exact
@@ -127,11 +125,6 @@ lemma toExt_precompLinearEquiv_symm {P P' : C} (e : P ≅ P') (n : ℕ) (x : Ext
     toExt ρ ((precompLinearEquiv ρ e n).symm x) =
       (mk₀ e.inv).comp (toExt ρ x) (zero_add n) :=
   (rfl)
-
-/-- Precomposition on `ExtWithAction` in degree `0` with an epimorphism is injective. -/
-lemma precompLinearMap_mk₀_injective_of_epi {P P' : C} (g : P ⟶ P') [Epi g] :
-    Function.Injective (precompLinearMap ρ (mk₀ g) (zero_add 0)) :=
-  fun _ _ h ↦ (toExt ρ).injective (precomp_mk₀_injective_of_epi F g (congrArg (toExt ρ) h))
 
 /-- Exactness of the rows of the long exact sequence of `Ext`-groups, in the form needed for the
 five lemma. -/
@@ -289,8 +282,8 @@ lemma bijective_of_shortExact_right {S : ShortComplex C} (hS : S.ShortExact)
       (hg₁ := exact_precompLinearMap_mk₀_g_f σ hS 0)
       (hi₂ := h₂ 0) (hi₃ := (h₁ 0).injective)
       (hf₀ := Module.Flat.lTensor_preserves_injective_linearMap _
-        (precompLinearMap_mk₀_injective_of_epi ρ S.g))
-      (hg₀ := precompLinearMap_mk₀_injective_of_epi σ S.g)
+        (precomp_mk₀_injective_of_epi F S.g))
+      (hg₀ := precomp_mk₀_injective_of_epi G S.g)
   | succ n =>
     exact AddMonoidHom.bijective_of_surjective_of_bijective_of_bijective_of_injective
       (hc₁ := (hφ (mk₀ S.f) (zero_add n)).symm) (hc₂ := (hφ hS.extClass (add_comm 1 n)).symm)
@@ -322,12 +315,12 @@ lemma bijective_of_shortExact_mid {S : ShortComplex C} (hS : S.ShortExact)
       (hf₁ := (LinearMap.exact_zero_iff_injective (R := A) PUnit.{1}
         ((precompLinearMap ρ (mk₀ S.g) (zero_add 0)).lTensor M)).mpr
         (Module.Flat.lTensor_preserves_injective_linearMap _
-          (precompLinearMap_mk₀_injective_of_epi ρ S.g)))
+          (precomp_mk₀_injective_of_epi F S.g)))
       (hf₂ := Module.Flat.lTensor_exact M (exact_precompLinearMap_mk₀_g_f ρ hS 0))
       (hf₃ := Module.Flat.lTensor_exact M (exact_precompLinearMap_mk₀_f_extClass ρ hS 0))
       (hg₁ := (LinearMap.exact_zero_iff_injective (R := ℤ) PUnit.{1}
         (precompLinearMap σ (mk₀ S.g) (zero_add 0)).toAddMonoidHom.toIntLinearMap).mpr
-        (precompLinearMap_mk₀_injective_of_epi σ S.g))
+        (precomp_mk₀_injective_of_epi G S.g))
       (hg₂ := exact_precompLinearMap_mk₀_g_f σ hS 0)
       (hg₃ := exact_precompLinearMap_mk₀_f_extClass σ hS 0)
       (hi₁ := Function.surjective_id) (hi₂ := h₃ 0) (hi₄ := h₁ 0) (hi₅ := (h₃ 1).injective)

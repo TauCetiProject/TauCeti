@@ -19,9 +19,9 @@ for every commutative ring R, flat R-module M, and Φ : C ⥤ ModuleCat R.
 
 This file proves the closed-class permanence properties needed for dévissage and Čech descent:
 
-* Zero functors (ijective_extBaseChange_of_isZero).
-* Two-out-of-three on short exact sequences (ijective_extBaseChange_of_shortExact_right,
-  ijective_extBaseChange_of_shortExact_mid, ijective_extBaseChange_of_shortExact_left,
+* Zero functors (bijective_extBaseChange_of_isZero).
+* Two-out-of-three on short exact sequences (bijective_extBaseChange_of_shortExact_right,
+  bijective_extBaseChange_of_shortExact_mid, bijective_extBaseChange_of_shortExact_left,
   HasFlatBaseChange.of_shortExact_right, HasFlatBaseChange.of_shortExact_mid,
   HasFlatBaseChange.of_shortExact_left), derived from the general ExtWithAction five-lemma
   results in TauCeti.Algebra.Homology.DerivedCategory.Ext.WithAction.
