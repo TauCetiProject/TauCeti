@@ -461,19 +461,11 @@ theorem mu_eq_zero_iff :
   rcases (by omega : σ.h = 0 ∨ σ.h = 1 ∨ 2 ≤ σ.h) with hh | hh | hh
   · simp only [hh, zero_ne_one, false_and, true_and, false_or]
     exact mu_eq_zero_iff_of_h_eq_zero hh
-  · have hle := σ.le_mu
-    have hge := σ.mu_le
-    rw [hh, Nat.cast_one] at hle hge
-    have : (0 : ℚ) ≤ σ.r := by positivity
-    simp only [hh, true_and, one_ne_zero, false_and, or_false, ← List.length_eq_zero_iff,
-      length_periods]
-    constructor
-    · intro hμ
-      have : (σ.r : ℚ) = 0 := by linarith
-      exact_mod_cast this
-    · intro hr
-      rw [hr, Nat.cast_zero] at hle hge
-      linarith
+  · simp only [hh, true_and, one_ne_zero, false_and, or_false]
+    refine ⟨fun hμ => ?_, fun hp => by simp [mu_eq_of_periods_eq hp, hh]⟩
+    have hr : ¬0 < σ.r := fun hr => ((isHyperbolic_iff_r_pos hh).2 hr).ne' hμ
+    rw [← List.length_eq_zero_iff, length_periods]
+    omega
   · exact iff_of_false (isHyperbolic_of_two_le_h hh).ne' (by rintro (⟨h1, -⟩ | ⟨h0, -⟩) <;> omega)
 
 /-! ### The genus of an action -/
@@ -550,13 +542,11 @@ theorem sum_inv_eq_card_sub_two_iff {K : Type*} [DivisionRing K] [CharZero K] {e
       e = {2, 2, 2, 2} ∨ e = {3, 3, 3} ∨ e = {2, 4, 4} ∨ e = {2, 3, 6} := by
   obtain ⟨l, rfl⟩ : ∃ l : List ℕ, (l : Multiset ℕ) = e := Quotient.exists_rep e
   have hl : ∀ x ∈ l, 2 ≤ x := fun x hx => he x (Multiset.mem_coe.2 hx)
-  have hsub (l' : List ℕ) : (l'.map fun x : ℕ => 1 - (x : ℚ)⁻¹).sum =
-      l'.length - (l'.map fun x : ℕ => (x : ℚ)⁻¹).sum := by
-    induction l' with
-    | nil => simp
-    | cons a l' ih =>
-      simp only [List.map_cons, List.sum_cons, List.length_cons, Nat.cast_succ, ih]
-      ring
+  have hsub : (l.map fun x : ℕ => 1 - (x : ℚ)⁻¹).sum =
+      l.length - (l.map fun x : ℕ => (x : ℚ)⁻¹).sum := by
+    simpa [Multiset.map_const', Multiset.sum_replicate] using
+      Multiset.sum_map_sub (m := (l : Multiset ℕ)) (f := fun _ => (1 : ℚ))
+        (g := fun x : ℕ => (x : ℚ)⁻¹)
   have hcast : (((l.map fun x : ℕ => (x : ℚ)⁻¹).sum : ℚ) : K) =
       (l.map fun x : ℕ => (x : K)⁻¹).sum := by
     rw [Rat.cast_list_sum, List.map_map]
@@ -567,13 +557,9 @@ theorem sum_inv_eq_card_sub_two_iff {K : Type*} [DivisionRing K] [CharZero K] {e
     Signature.periods_ofList_eq_iff (h := 0) (hl := hl) hs
   simp only [zero_ne_one, false_and, true_and, false_or, hP [2, 2, 2, 2] (by decide),
     hP [3, 3, 3] (by decide), hP [2, 4, 4] (by decide), hP [2, 3, 6] (by decide)] at key
-  -- The multiset literals are built by `insert`, which is `cons` on the quotient.
-  rw [Multiset.map_coe, Multiset.sum_coe, Multiset.coe_card, ← hcast,
-    show ({2, 2, 2, 2} : Multiset ℕ) = ↑[2, 2, 2, 2] from rfl,
-    show ({3, 3, 3} : Multiset ℕ) = ↑[3, 3, 3] from rfl,
-    show ({2, 4, 4} : Multiset ℕ) = ↑[2, 4, 4] from rfl,
-    show ({2, 3, 6} : Multiset ℕ) = ↑[2, 3, 6] from rfl]
-  simp only [Multiset.coe_eq_coe]
+  rw [Multiset.map_coe, Multiset.sum_coe, Multiset.coe_card, ← hcast]
+  simp only [Multiset.insert_eq_cons, ← Multiset.coe_singleton, Multiset.cons_coe,
+    Multiset.coe_eq_coe]
   rw [← key]
   constructor
   · intro h
