@@ -51,7 +51,8 @@ power sends every nonzero element to `1` (`TauCeti.not_forall_pow_eq_one`), that
 homomorphisms `g, g' : R →+* S` into a nontrivial commutative ring satisfy a nontrivial identity
 `g x ^ d * g' x ^ n = 1` on all nonzero elements (`RingHom.not_forall_map_pow_mul_map_pow_eq_one`),
 and that if `R` has no zero divisors then any subring containing all `a`-th powers (`0 < a`) is
-infinite (`Subring.infinite_of_pow_mem`).
+infinite (`Subring.infinite_of_pow_mem`). Dually, over a domain only finitely many elements have
+their `d`-th power (`0 < d`) in a given finite set (`Set.Finite.preimage_pow`).
 -/
 
 public section
@@ -308,6 +309,17 @@ theorem infinite_of_pow_mem {R : Type*} [CommRing R] [NoZeroDivisors R] [Infinit
       simpa [Polynomial.mem_nthRootsFinset ha] using hx.2)
 
 end Subring
+
+namespace Set
+
+/-- Over a domain, only finitely many elements have their `d`-th power in a finite set, for
+`0 < d`: each value has at most `d` roots. -/
+theorem Finite.preimage_pow {R : Type*} [CommRing R] [IsDomain R] {D : Set R} (hD : D.Finite)
+    {d : ℕ} (hd : 0 < d) : ((· ^ d) ⁻¹' D).Finite :=
+  hD.preimage' fun a _ ↦ (Polynomial.nthRootsFinset d a).finite_toSet.subset fun _ hc ↦
+    (Polynomial.mem_nthRootsFinset hd a).2 hc
+
+end Set
 
 namespace Polynomial
 
