@@ -67,8 +67,7 @@ theorem IsOstrowskiRep.add_single (hb : IsOstrowskiRep ξ b) {k d : ℕ}
     simp [hik]
   · have hkj : k + 1 ≤ j + 1 := by omega
     have hs' := hsupport.trans (range_mono hkj)
-    have hmono : ξ.convDen (k + 1) ≤ ξ.convDen (j + 1) := by
-      simpa only [Real.convDen_def] using Real.monotone_den_convergent ξ hkj
+    have hmono : ξ.convDen (k + 1) ≤ ξ.convDen (j + 1) := Real.monotone_convDen ξ hkj
     rw [← weight_convDen_eq_sum_range hs']
     simpa only [map_add, Finsupp.weight_single, smul_eq_mul] using hlt.trans_le hmono
 
