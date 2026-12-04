@@ -11,20 +11,17 @@ public import Mathlib.Topology.ContinuousMap.Basic
 public import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Topology.Algebra.Monoid
 import Mathlib.Topology.Algebra.OpenSubgroup
-import Mathlib.Topology.Algebra.ProperAction.Basic
 import Mathlib.Topology.UrysohnsLemma
-import TauCeti.Topology.Compactness.LocallyCompact
+import TauCeti.Topology.Algebra.Group.Quotient.Compact
 
 /-!
 # Discrete subgroups with compact coset space
 
-In weakly locally compact groups with separately continuous multiplication, compact subsets of
-coset spaces are contained in images of compact sets, with no restriction on the subgroup.
-For a compact coset space, this gives the compact set meeting every coset used in
-`Subgroup.exists_isOpen_isCompact_forall_exists_mul_mem`.
-
 Let `Γ` be a discrete subgroup of a locally compact topological group `G` whose coset space
-`G ⧸ Γ` is compact. This file also proves three facts about such a pair.
+`G ⧸ Γ` is compact. This file proves three facts about such a pair.
+
+The compact-set lifting lemma `QuotientGroup.exists_isCompact_subset_image_mk` gives a compact set
+meeting every coset, used in `Subgroup.exists_isOpen_isCompact_forall_exists_mul_mem`.
 
 * **Finite generation.** If `G` is connected, then `Γ` is finitely generated
   (`Subgroup.fg_of_compactSpace_quotient`). Choose an open neighbourhood `U` of `1` inside a
@@ -49,11 +46,6 @@ Lie group with semisimple Lie algebra has finite fundamental group.
 
 ## Main results
 
-* `QuotientGroup.exists_isCompact_subset_image_mk`: in a weakly locally compact group `G` with
-  separately continuous multiplication, for any subgroup `H` and compact `K ⊆ G ⧸ H`, there is a
-  compact `L ⊆ G` with `K ⊆ QuotientGroup.mk '' L`.
-* `QuotientGroup.exists_isCompact_image_mk_eq`: if moreover `G` is a topological group and `H` is
-  closed, `L` can be chosen with `QuotientGroup.mk '' L = K`.
 * `QuotientGroup.isProperMap_mk_of_isCompact`: the projection `G → G ⧸ N` is proper when `N` is
   compact.
 * `Subgroup.finite_preimage_coe_of_isCompact`: a discrete subgroup meets every compact set in a
@@ -82,30 +74,6 @@ open Filter Function Set Topology
 open scoped Pointwise
 
 namespace QuotientGroup
-
-/-- Every compact set in the quotient by a subgroup of a weakly locally compact group is
-contained in the image of a compact set under the quotient projection. -/
-@[to_additive /-- Every compact set in the quotient by an additive subgroup of a weakly locally
-compact additive group is contained in the image of a compact set under the quotient projection. -/]
-theorem exists_isCompact_subset_image_mk {G : Type*} [Group G] [TopologicalSpace G]
-    [SeparatelyContinuousMul G] [WeaklyLocallyCompactSpace G] {H : Subgroup G}
-    {K : Set (G ⧸ H)} (hK : IsCompact K) :
-    ∃ L : Set G, IsCompact L ∧ K ⊆ mk '' L := by
-  have hKr : K ⊆ range (mk : G → G ⧸ H) := fun x _ ↦ mk_surjective x
-  exact isOpenMap_coe.exists_isCompact_subset_image hK hKr
-
-/-- Every compact set in the quotient by a closed subgroup of a weakly locally compact
-topological group is the image of a compact set under the quotient projection. -/
-@[to_additive /-- Every compact set in the quotient by a closed additive subgroup of a weakly
-locally compact topological additive group is the image of a compact set under the quotient
-projection. -/]
-theorem exists_isCompact_image_mk_eq {G : Type*} [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] [WeaklyLocallyCompactSpace G] {H : Subgroup G}
-    [IsClosed (H : Set G)] {K : Set (G ⧸ H)} (hK : IsCompact K) :
-    ∃ L : Set G, IsCompact L ∧ mk '' L = K := by
-  have hKc : IsClosed K := hK.isClosed
-  have hKr : K ⊆ range (mk : G → G ⧸ H) := fun x _ ↦ mk_surjective x
-  exact isOpenMap_coe.exists_isCompact_image_eq continuous_mk hK hKc hKr
 
 /-- **The projection onto the quotient by a compact subgroup is proper.** It is closed, and its
 fibres are the cosets `g N`, which are compact. -/

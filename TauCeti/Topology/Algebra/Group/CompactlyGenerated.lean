@@ -10,8 +10,8 @@ public import Mathlib.Topology.Algebra.Group.Quotient
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import Mathlib.Topology.Compactness.SigmaCompact
 import Mathlib.Algebra.Group.Subgroup.Finite
-import TauCeti.Topology.Algebra.Group.Cocompact
 import TauCeti.Topology.Algebra.Group.Connected
+import TauCeti.Topology.Algebra.Group.Quotient.Compact
 import TauCeti.Topology.Algebra.Group.SigmaCompact
 
 /-!
