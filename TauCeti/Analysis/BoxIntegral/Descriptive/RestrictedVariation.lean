@@ -8,7 +8,9 @@ module
 public import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
-import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
+import TauCeti.Order.Interval.Set.UnorderedInterval
+import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
 # Restricted variation: the classes VB*, VBG*, AC* and ACG*
@@ -56,39 +58,6 @@ namespace TauCeti
 open Set Filter Topology MeasureTheory
 open scoped ENNReal
 
-/-! ### Two facts about intervals of the real line -/
-
-/-- The oscillation `Metric.ediam (F '' Icc c d)` of a function continuous on `[c, d]` is
-attained: it is `dist (F s) (F t)` for two points `s, t` of `[c, d]`. -/
-theorem _root_.ContinuousOn.exists_mem_Icc_ediam_image_eq {F : ℝ → ℝ} {c d : ℝ}
-    (hF : ContinuousOn F (Icc c d)) (hcd : c ≤ d) :
-    ∃ s ∈ Icc c d, ∃ t ∈ Icc c d,
-      Metric.ediam (F '' Icc c d) = ENNReal.ofReal (dist (F s) (F t)) := by
-  have hK : IsCompact (F '' Icc c d) := isCompact_Icc.image_of_continuousOn hF
-  have hne : (F '' Icc c d).Nonempty := (nonempty_Icc.2 hcd).image F
-  obtain ⟨s, hs, hs'⟩ := hK.sSup_mem hne
-  obtain ⟨t, ht, ht'⟩ := hK.sInf_mem hne
-  refine ⟨s, hs, t, ht, ?_⟩
-  have hle : sInf (F '' Icc c d) ≤ sSup (F '' Icc c d) :=
-    (csInf_le hK.bddBelow (mem_image_of_mem F hs)).trans
-      (le_csSup hK.bddAbove (mem_image_of_mem F hs))
-  rw [Real.ediam_eq hK.isBounded, Real.dist_eq, hs', ht', abs_of_nonneg (sub_nonneg.2 hle)]
-
-/-- Intervals `[cᵢ, dᵢ] ⊆ [u, v]` with pairwise disjoint interiors have total length at most
-`v - u`. -/
-theorem sum_sub_le_of_pairwiseDisjoint_Ioo {ι : Type*} {s : Finset ι} {I : ι → ℝ × ℝ}
-    {u v : ℝ} (huv : u ≤ v) (hI : ∀ i ∈ s, u ≤ (I i).1 ∧ (I i).1 ≤ (I i).2 ∧ (I i).2 ≤ v)
-    (hdisj : (s : Set ι).PairwiseDisjoint fun i ↦ Ioo (I i).1 (I i).2) :
-    ∑ i ∈ s, ((I i).2 - (I i).1) ≤ v - u := by
-  have h := measure_biUnion_finset (μ := volume) hdisj fun i _ ↦ measurableSet_Ioo
-  simp only [Real.volume_Ioo] at h
-  rw [← ENNReal.ofReal_sum_of_nonneg fun i hi ↦ sub_nonneg.2 (hI i hi).2.1] at h
-  have hsub : (⋃ i ∈ s, Ioo (I i).1 (I i).2) ⊆ Icc u v :=
-    iUnion₂_subset fun i hi ↦ Ioo_subset_Icc_self.trans (Icc_subset_Icc (hI i hi).1 (hI i hi).2.2)
-  have h2 := measure_mono (μ := volume) hsub
-  rw [h, Real.volume_Icc] at h2
-  exact (ENNReal.ofReal_le_ofReal_iff (sub_nonneg.2 huv)).1 h2
-
 /-! ### Families of intervals and the four classes -/
 
 /-- The finite families of nonoverlapping closed intervals with endpoints in `E`, encoded as in
@@ -124,6 +93,16 @@ continuous on `E` and `E` is a countable union of sets on each of which `F` is `
   ContinuousOn F E ∧ ∃ S : ℕ → Set ℝ, ⋃ n, S n = E ∧ ∀ n, AbsContStarOn F (S n)
 
 variable {F : ℝ → ℝ} {a b : ℝ} {E E' : Set ℝ} {p : ℕ × (ℕ → ℝ × ℝ)}
+
+/-- Finite restricted variation gives generalized bounded variation, using a constant cover. -/
+theorem IsVBGStarOn.of_eVariationStarOn_ne_top (h : eVariationStarOn F E ≠ ⊤) :
+    IsVBGStarOn F E :=
+  ⟨fun _ ↦ E, iUnion_const E, fun _ ↦ h⟩
+
+/-- A continuous function that is `AC*` is `ACG*`, using a constant cover. -/
+theorem AbsContStarOn.isACGStarOn (h : AbsContStarOn F E) (hc : ContinuousOn F E) :
+    IsACGStarOn F E :=
+  ⟨hc, fun _ ↦ E, iUnion_const E, fun _ ↦ h⟩
 
 /-- A family with endpoints in `E` has endpoints in every superset of `E`. -/
 theorem IsIntervalFamilyIn.mono (hp : IsIntervalFamilyIn E p) (hE : E ⊆ E') :
@@ -235,42 +214,28 @@ theorem not_absContStarOn_spikes :
   have hFx : |Real.sin (Real.pi / x)| = 1 := by
     have : Real.pi / x = ((m + 1 : ℕ) : ℝ) * Real.pi + Real.pi / 2 := by
       simp only [x]; push_cast; field_simp; ring
-    rw [this, Real.sin_add_pi_div_two, Real.cos_nat_mul_pi, abs_pow, abs_neg, abs_one, one_pow]
+    rw [this, Real.sin_add_pi_div_two, Real.cos_nat_mul_pi]
+    simp [abs_pow]
   have hFd : |Real.sin (Real.pi / d)| = 0 := by
     have : Real.pi / d = ((m + 1 : ℕ) : ℝ) * Real.pi := by
       simp only [d]; push_cast; field_simp
     rw [this, Real.sin_nat_mul_pi, abs_zero]
   have hle := Metric.edist_le_ediam_of_mem (mem_image_of_mem
     (fun x ↦ |Real.sin (Real.pi / x)|) hx) (mem_image_of_mem _ (right_mem_Icc.2 hcd))
-  rw [edist_dist, Real.dist_eq, hFx, hFd, sub_zero, abs_one] at hle
+  simp only [edist_dist, Real.dist_eq, hFx, hFd] at hle
+  norm_num at hle hlt
   exact (hle.trans_lt hlt).false
 
-/-- Two intervals `uIoc s t` and `uIoc s' t'` inside `[c, d]` and `[c', d']` are disjoint when the
-open intervals `(c, d)` and `(c', d')` are. -/
-private lemma disjoint_uIoc_of_disjoint_Ioo {c d c' d' s t s' t' : ℝ} (hs : s ∈ Icc c d)
-    (ht : t ∈ Icc c d) (hs' : s' ∈ Icc c' d') (ht' : t' ∈ Icc c' d')
-    (h : Disjoint (Ioo c d) (Ioo c' d')) : Disjoint (uIoc s t) (uIoc s' t') := by
-  refine disjoint_left.2 fun z hz hz' ↦ ?_
-  have h₁ : c < z := (le_inf hs.1 ht.1).trans_lt hz.1
-  have h₂ : z ≤ d := hz.2.trans (sup_le hs.2 ht.2)
-  have h₃ : c' < z := (le_inf hs'.1 ht'.1).trans_lt hz'.1
-  have h₄ : z ≤ d' := hz'.2.trans (sup_le hs'.2 ht'.2)
-  have hm : max c c' < z := max_lt h₁ h₃
-  have hm₁ : (max c c' + z) / 2 ∈ Ioo c d := ⟨by linarith [le_max_left c c'], by linarith⟩
-  have hm₂ : (max c c' + z) / 2 ∈ Ioo c' d' := ⟨by linarith [le_max_right c c'], by linarith⟩
-  exact disjoint_left.1 h hm₁ hm₂
-
-/-- A function `AC*` on `[a, b]`, `a ≤ b`, is absolutely continuous on `[a, b]` in Mathlib's
-sense. -/
-theorem AbsContStarOn.absolutelyContinuousOnInterval (hab : a ≤ b)
-    (h : AbsContStarOn F (Icc a b)) : AbsolutelyContinuousOnInterval F a b := by
+/-- A function `AC*` on `uIcc a b` is absolutely continuous there in Mathlib's sense. -/
+theorem AbsContStarOn.absolutelyContinuousOnInterval
+    (h : AbsContStarOn F (uIcc a b)) : AbsolutelyContinuousOnInterval F a b := by
   rw [absolutelyContinuousOnInterval_iff]
   intro ε hε
   obtain ⟨δ, hδ, h'⟩ := h ε hε
   refine ⟨δ, hδ, fun p hp hlen ↦ ?_⟩
-  rw [AbsolutelyContinuousOnInterval.disjWithin, uIcc_of_le hab] at hp
+  rw [AbsolutelyContinuousOnInterval.disjWithin] at hp
   set I : ℕ → ℝ × ℝ := fun i ↦ (min (p.2 i).1 (p.2 i).2, max (p.2 i).1 (p.2 i).2)
-  have hfam : IsIntervalFamilyIn (Icc a b) (p.1, I) := by
+  have hfam : IsIntervalFamilyIn (uIcc a b) (p.1, I) := by
     refine ⟨fun i hi ↦ ?_, hp.2.mono fun i ↦ Ioo_subset_Ioc_self⟩
     obtain ⟨h₁, h₂⟩ := hp.1 i (Finset.mem_range.2 hi)
     exact ⟨⟨le_min h₁.1 h₂.1, (min_le_left _ _).trans h₁.2⟩,
@@ -327,12 +292,17 @@ theorem _root_.AbsolutelyContinuousOnInterval.absContStarOn_uIcc
         (ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ dist_nonneg).symm
     _ < ENNReal.ofReal ε := (ENNReal.ofReal_lt_ofReal_iff hε).2 (by linarith)
 
+/-- On an unordered interval, `AC*` is absolute continuity in Mathlib's sense. -/
+theorem absContStarOn_uIcc_iff :
+    AbsContStarOn F (uIcc a b) ↔ AbsolutelyContinuousOnInterval F a b :=
+  ⟨AbsContStarOn.absolutelyContinuousOnInterval,
+    AbsolutelyContinuousOnInterval.absContStarOn_uIcc⟩
+
 /-- **On intervals, `AC*` is absolute continuity.** For `a ≤ b`, `F` is `AC*` on `[a, b]` iff it
 is absolutely continuous on `[a, b]` in Mathlib's sense. -/
 theorem absContStarOn_Icc_iff (hab : a ≤ b) :
-    AbsContStarOn F (Icc a b) ↔ AbsolutelyContinuousOnInterval F a b :=
-  ⟨AbsContStarOn.absolutelyContinuousOnInterval hab,
-    fun h ↦ uIcc_of_le hab ▸ AbsolutelyContinuousOnInterval.absContStarOn_uIcc h⟩
+    AbsContStarOn F (Icc a b) ↔ AbsolutelyContinuousOnInterval F a b := by
+  simpa only [uIcc_of_le hab] using (absContStarOn_uIcc_iff (F := F) (a := a) (b := b))
 
 /-- In a family with endpoints in `E`, the intervals other than the one reaching furthest to the
 right whose left endpoints lie in `[u, w)` lie in `[u, w]`. -/
@@ -340,14 +310,9 @@ private lemma snd_le_of_fst_lt {n : ℕ} {I : ℕ → ℝ × ℝ}
     (hdisj : (Finset.range n : Set ℕ).PairwiseDisjoint fun i ↦ Ioo (I i).1 (I i).2)
     {i j : ℕ} (hi : i < n) (hj : j < n) (hij : i ≠ j) {w : ℝ} (hiw : (I i).1 < w)
     (hjw : (I j).1 < w) (hji : (I i).2 ≤ (I j).2) : (I i).2 ≤ w := by
-  by_contra hw
-  have hm₀ : w < (I i).2 := not_le.1 hw
-  have hm : max (I i).1 (I j).1 < w := max_lt hiw hjw
-  have hm₁ : (max (I i).1 (I j).1 + w) / 2 ∈ Ioo (I i).1 (I i).2 :=
-    ⟨by linarith [le_max_left (I i).1 (I j).1], by linarith [hm₀]⟩
-  have hm₂ : (max (I i).1 (I j).1 + w) / 2 ∈ Ioo (I j).1 (I j).2 :=
-    ⟨by linarith [le_max_right (I i).1 (I j).1], by linarith [hm₀]⟩
-  exact disjoint_left.1 (hdisj (Finset.mem_range.2 hi) (Finset.mem_range.2 hj) hij) hm₁ hm₂
+  have h := Ioo_disjoint_Ioo.1 (hdisj (Finset.mem_range.2 hi) (Finset.mem_range.2 hj) hij)
+  rw [min_eq_left hji] at h
+  exact h.trans (max_le hiw.le hjw.le)
 
 /-- In a family with endpoints in `E ⊆ [a, b]`, the intervals whose left endpoints lie in a
 window `[u, w)` of length `< δ` have oscillation sum at most `1 + ediam (F '' Icc a b)`, when the
