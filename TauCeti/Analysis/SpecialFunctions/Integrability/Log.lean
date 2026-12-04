@@ -79,9 +79,9 @@ measure preserves integrability and the integral of the real logarithm.
 * `TauCeti.integrableOn_log_log_const_div_pow`: `(log log (c / r))^k` is integrable on `(0, R)`.
 * `TauCeti.integrableOn_inv_mul_log_const_div_rpow`: `(r (log (c / r))^p)⁻¹`, `p > 1`, is
   integrable on `(0, R)`.
-* `TauCeti.integrableOn_mul_log_log_const_div_sq`,
+* `TauCeti.integrableOn_mul_log_log_const_div_pow`,
   `TauCeti.integrableOn_mul_inv_mul_log_const_div_sq`: the planar radial integrands
-  `r (log log (c / r))²` and `r (r log (c / r))⁻²` are integrable on `(0, R)`.
+  `r (log log (c / r))^k` and `r (r log (c / r))⁻²` are integrable on `(0, R)`.
 * `TauCeti.not_memLp_top_of_ae_eq_log_log`: a function equal almost everywhere near the origin to
   `log log (c / ‖x‖)` is not in `L^∞`.
 * `TauCeti.not_intervalIntegrable_mul_one_sub_log_inv`: `(r (1 - log r))⁻¹` is not interval
@@ -450,13 +450,13 @@ theorem integrableOn_inv_mul_log_const_div_rpow {c R p : ℝ} (hR : R < c) (hp :
     inv_nonneg.2 (mul_nonneg hr.1.le (Real.rpow_nonneg (Real.log_div_pos hr.1
       (hr.2.trans hR)).le _))).mono_set Set.Ioo_subset_Ioc_self
 
-/-- For `R < c` the planar radial integrand `r (log log (c / r))²` is integrable on `(0, R)`. This
-is the radial form of square integrability of `log log (c / ‖z‖)` on a disc of radius `R` about
-the singularity. -/
-theorem integrableOn_mul_log_log_const_div_sq {c R : ℝ} (hR : R < c) :
-    IntegrableOn (fun r : ℝ => r * Real.log (Real.log (c / r)) ^ 2) (Set.Ioo 0 R) :=
+/-- For `R < c` and every `k`, the planar radial integrand `r (log log (c / r))^k` is integrable
+on `(0, R)`. This is the radial form of integrability of the `k`-th power of `log log (c / ‖z‖)`
+on a disc of radius `R` about the singularity. -/
+theorem integrableOn_mul_log_log_const_div_pow (k : ℕ) {c R : ℝ} (hR : R < c) :
+    IntegrableOn (fun r : ℝ => r * Real.log (Real.log (c / r)) ^ k) (Set.Ioo 0 R) :=
   IntegrableOn.continuousOn_mul_of_subset continuousOn_id
-    (integrableOn_log_log_const_div_pow 2 hR) isCompact_Icc measurableSet_Ioo
+    (integrableOn_log_log_const_div_pow k hR) isCompact_Icc measurableSet_Ioo
     Set.Ioo_subset_Icc_self
 
 /-- For `R < c` the planar radial integrand `r (r log (c / r))⁻²` is integrable on `(0, R)`. This
