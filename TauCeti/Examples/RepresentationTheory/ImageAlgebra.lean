@@ -7,7 +7,9 @@ module
 
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.RepresentationTheory.ImageAlgebra
+import Mathlib.NumberTheory.LegendreSymbol.AddCharacter
 import TauCeti.RepresentationTheory.Irreducible
+import TauCeti.RepresentationTheory.LinearCharacter.Basic
 
 /-!
 # Check: the image algebra needs the character field as its base
@@ -29,22 +31,14 @@ namespace TauCeti.Examples.ImageAlgebra
 
 variable {K : Type*} [Field K] {ζ : K} (hζ : IsPrimitiveRoot ζ 3)
 
-include hζ in
-/-- Powers of a cube root of unity only depend on the exponent modulo `3`. -/
-theorem pow_mod_three (n : ℕ) : ζ ^ (n % 3) = ζ ^ n := by
-  conv_rhs => rw [← Nat.div_add_mod n 3, pow_add, pow_mul, hζ.pow_eq_one, one_pow, one_mul]
-
 /-- The faithful character of `ℤ/3` sending `1` to `ζ`, as a representation on the line `K`:
 `a ∈ ℤ/3` acts by multiplication by `ζ ^ a`. -/
-def χ : Representation K (Multiplicative (ZMod 3)) K where
-  toFun a := ζ ^ a.toAdd.val • (1 : Module.End K K)
-  map_one' := by simp
-  map_mul' a b := by
-    rw [toAdd_mul, ZMod.val_add, pow_mod_three hζ, pow_add, smul_mul_smul_comm, one_mul]
+noncomputable def χ : Representation K (Multiplicative (ZMod 3)) K :=
+  Representation.ofLinearCharacter (AddChar.zmodChar 3 hζ.pow_eq_one).toMonoidHom.toHomUnits
 
 /-- `χ(a)` is multiplication by `ζ ^ a`. -/
 theorem χ_apply (a : Multiplicative (ZMod 3)) (x : K) : χ hζ a x = ζ ^ a.toAdd.val * x :=
-  (rfl)
+  Representation.ofLinearCharacter_apply _ a x
 
 /-- Two `K`-linear endomorphisms of the line `K` commute. -/
 theorem commute_end (f g : Module.End K K) : Commute f g := by
@@ -56,7 +50,8 @@ theorem commute_end (f g : Module.End K K) : Commute f g := by
 /-- Every power of `ζ` is a value of `χ` at `1`. -/
 theorem exists_χ_apply_one_eq_pow (n : ℕ) : ∃ a, χ hζ a 1 = ζ ^ n :=
   ⟨Multiplicative.ofAdd (n : ZMod 3), by
-    rw [χ_apply, mul_one, toAdd_ofAdd, ZMod.val_natCast, pow_mod_three hζ]⟩
+    rw [χ_apply, mul_one, toAdd_ofAdd, ← AddChar.zmodChar_apply hζ.pow_eq_one,
+      AddChar.zmodChar_apply']⟩
 
 variable [CharZero K]
 
