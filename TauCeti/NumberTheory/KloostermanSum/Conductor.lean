@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.Multiplicity
 public import TauCeti.Data.Nat.Factorization.OddExponentPart
-import Mathlib.Data.Nat.Factorization.Basic
+import TauCeti.Data.Nat.Factorization.Basic
 import TauCeti.Data.Nat.Interval
 
 /-!
@@ -219,9 +219,7 @@ private theorem factorization_prod_pow_oddPrime (k : ℕ) (e : ℕ → ℕ) (he 
     (q : ℕ) :
     (∏ p ∈ (range (k + 1)).filter (fun p ↦ p.Prime ∧ p ≠ 2), p ^ e p).factorization q =
       if q.Prime ∧ q ≠ 2 then e q else 0 := by
-  rw [Nat.factorization_prod fun p hp ↦ pow_ne_zero _ (mem_filter.mp hp).2.1.ne_zero,
-    sum_apply', sum_congr rfl fun p hp ↦ by
-      rw [(mem_filter.mp hp).2.1.factorization_pow, Finsupp.single_apply], sum_ite_eq']
+  rw [Nat.factorization_prod_pow_apply fun p hp ↦ (mem_filter.mp hp).2.1]
   simp only [mem_filter, mem_range, Nat.lt_succ_iff]
   by_cases hqk : q ≤ k
   · simp [hqk]
@@ -250,12 +248,6 @@ theorem factorization_kloostermanEvenConductor (k q : ℕ) :
       if q.Prime ∧ q ≠ 2 then k / (2 * q) else 0 :=
   factorization_prod_pow_oddPrime k _ (fun q hq ↦ Nat.div_eq_of_lt (by omega)) q
 
-/-- For a prime `p` and `a ≠ 0`, the `p`-adic valuation of `a p` is `v_p(a) + 1`. -/
-private theorem factorization_mul_self_apply (hp : p.Prime) (ha : a ≠ 0) :
-    (a * p).factorization p = multiplicity p a + 1 := by
-  rw [Nat.factorization_mul ha hp.ne_zero, Finsupp.add_apply, hp.factorization_self,
-    Nat.factorization_def a hp]
-
 /-- Multiplication by an odd prime `p` matches `Θ⁻_p` with the odd `j ≤ k` of odd `p`-adic
 valuation. -/
 private theorem card_kloostermanThetaMinus_eq_card_filter (hp : p.Prime) (hp2 : p ≠ 2) :
@@ -268,14 +260,16 @@ private theorem card_kloostermanThetaMinus_eq_card_filter (hp : p.Prime) (hp2 : 
   · beta_reduce
     rw [mem_coe, mem_kloostermanThetaMinus hp.ne_zero] at ha
     obtain ⟨ha, hak, hv⟩ := ha
-    rw [mem_coe, mem_filter, mem_range, factorization_mul_self_apply hp ha.pos.ne']
+    rw [mem_coe, mem_filter, mem_range, hp.factorization_mul_self_apply ha.pos.ne',
+      Nat.factorization_def _ hp]
     exact ⟨by omega, ha.mul hpo, hv.add_one⟩
   · beta_reduce
     rw [mem_coe, mem_filter, mem_range] at hj
     obtain ⟨hjk, hj, hv⟩ := hj
     have hj' : j / p * p = j := Nat.div_mul_cancel (Nat.dvd_of_factorization_pos hv.pos.ne')
     rw [← hj'] at hj hv
-    rw [factorization_mul_self_apply hp (Nat.Odd.of_mul_left hj).pos.ne'] at hv
+    rw [hp.factorization_mul_self_apply (Nat.Odd.of_mul_left hj).pos.ne',
+      Nat.factorization_def _ hp] at hv
     rw [mem_coe, mem_kloostermanThetaMinus hp.ne_zero]
     exact ⟨Nat.Odd.of_mul_left hj, by omega, Nat.not_odd_iff_even.mp (Nat.odd_add_one.mp hv)⟩
   · exact Nat.mul_div_cancel a hp.pos
