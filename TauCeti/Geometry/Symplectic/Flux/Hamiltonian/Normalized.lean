@@ -12,6 +12,7 @@ import TauCeti.Geometry.Manifold.ContMDiff.ParametricIntegral.ConnectedComponent
 import TauCeti.Geometry.Manifold.Topology
 import TauCeti.MeasureTheory.Integral.ConnectedComponent
 import TauCeti.MeasureTheory.Integral.ContinuousMap
+import TauCeti.Topology.ConnectedComponents
 
 /-!
 # Componentwise normalized Hamiltonians
@@ -57,9 +58,13 @@ same condition normalized Hamiltonians compose as Hamiltonians do: for the compo
 and for the inverse `φ_t⁻¹` the formulas of `TauCeti.Diffeotopy.HasHamiltonian.trans` and
 `TauCeti.Diffeotopy.HasHamiltonian.symm` give normalized Hamiltonians
 (`TauCeti.Diffeotopy.HasNormalizedHamiltonian.trans`,
-`TauCeti.Diffeotopy.HasNormalizedHamiltonian.symm`). The flow of the Hamiltonian vector field of
-a function with integral zero over every component, run for duration `a`, has the normalized
-Hamiltonian `(x, t) ↦ a f(x)` (`TauCeti.Diffeotopy.hasNormalizedHamiltonian_globalFlowDiffeotopy`).
+`TauCeti.Diffeotopy.HasNormalizedHamiltonian.symm`). Conjugating by a diffeomorphism `f` which
+carries `μ` to `ν` turns a normalized Hamiltonian `F` for `f^* σ` and `μ` into the normalized
+Hamiltonian `(y, t) ↦ F (f⁻¹ y, t)` of `f ∘ φ_t ∘ f⁻¹` for `σ` and `ν`
+(`TauCeti.Diffeotopy.HasNormalizedHamiltonian.transDiffeomorph`). The flow of the Hamiltonian
+vector field of a function with integral zero over every component, run for duration `a`, has the
+normalized Hamiltonian `(x, t) ↦ a f(x)`
+(`TauCeti.Diffeotopy.hasNormalizedHamiltonian_globalFlowDiffeotopy`).
 
 On a disconnected manifold the normalization is componentwise: a single condition
 `∫_M F (·, t) dμ = 0` would leave the constants on the components free up to one linear relation.
@@ -82,8 +87,9 @@ On a disconnected manifold the normalization is componentwise: a single conditio
 * `TauCeti.Diffeotopy.hasNormalizedHamiltonian_iff_setIntegral_connectedComponent_symm`: for
   measure-preserving diffeotopies, the normalization of `H_t = F_t ∘ φ_t⁻¹`.
 * `TauCeti.Diffeotopy.HasNormalizedHamiltonian.trans`,
-  `TauCeti.Diffeotopy.HasNormalizedHamiltonian.symm`: normalized Hamiltonians of composites and
-  inverses.
+  `TauCeti.Diffeotopy.HasNormalizedHamiltonian.symm`,
+  `TauCeti.Diffeotopy.HasNormalizedHamiltonian.transDiffeomorph`: normalized Hamiltonians of
+  composites, inverses and conjugates.
 
 ## References
 
@@ -260,6 +266,23 @@ theorem HasNormalizedHamiltonian.symm (hF : Φ.HasNormalizedHamiltonian μ σ F)
   simp only [cylinderMap_apply, ← timeSlice_apply, timeSlice_symm]
   rw [integral_neg, ((hasNormalizedHamiltonian_iff_setIntegral_connectedComponent_symm hμ).1 hF).2,
     neg_zero]
+
+/-- **Normalized Hamiltonians of conjugates.** If `F` is a normalized Hamiltonian of `φ_t` for the
+pullback `f^* σ` of `σ` along a diffeomorphism `f : M → P` and for `μ`, and `f` carries `μ` to `ν`,
+then `(y, t) ↦ F (f⁻¹ y, t)` is a normalized Hamiltonian of the conjugated diffeotopy
+`f ∘ φ_t ∘ f⁻¹` for `σ` and `ν`. -/
+theorem HasNormalizedHamiltonian.transDiffeomorph {P : Type*} [TopologicalSpace P]
+    [ChartedSpace H P] [IsManifold J ∞ P] [MeasurableSpace P] [BorelSpace P] {ν : Measure P}
+    {σ : SmoothForm J P ℝ 2} (f : M ≃ₘ⟮J, J⟯ P) (hf : MeasurePreserving f μ ν)
+    (hF : Φ.HasNormalizedHamiltonian μ (SmoothForm.mpullback f f.contMDiff σ) F) :
+    (Φ.transDiffeomorph f).HasNormalizedHamiltonian ν σ (fun p ↦ F (f.symm p.1, p.2)) := by
+  refine ⟨hF.1.transDiffeomorph f, fun y t ↦ ?_⟩
+  have h := hf.setIntegral_image_emb f.toHomeomorph.measurableEmbedding
+    (fun z ↦ F (f.symm z, t)) (connectedComponent (f.symm y))
+  have hC : f '' connectedComponent (f.symm y) = connectedComponent y := by
+    simpa using f.toHomeomorph.image_connectedComponent (f.symm y)
+  simp only [hC, Diffeomorph.symm_apply_apply] at h
+  rw [h, hF.2]
 
 variable [OpensMeasurableSpace M] [CompactSpace M] [IsFiniteMeasure μ]
 
