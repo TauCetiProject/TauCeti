@@ -69,13 +69,13 @@ theorems. Repeated coordinate degrees impose the same rank condition. -/
 private theorem rankMaximalLocus_eq (P : GradedPair S d) :
     P.rankMaximalLocus =
       {L : P.centralizer | ∀ (i : Fin S.n × Fin S.n) (L' : P.centralizer),
-        finrank ℂ ((S.grade (S.degree i.1)).map ((L' : Module.End ℂ S.Carrier) ^ (i.2 : ℕ))) ≤
+        finrank ℂ ((S.grade (S.degree i.1)).map (P.centralizer.subtype L' ^ (i.2 : ℕ))) ≤
           finrank ℂ ((S.grade (S.degree i.1)).map
-            ((L : Module.End ℂ S.Carrier) ^ (i.2 : ℕ)))} := by
+            (P.centralizer.subtype L ^ (i.2 : ℕ)))} := by
   ext L
   rw [mem_rankMaximalLocus_iff_pathRankTable]
   simp only [Set.mem_ofPred_eq, Pi.le_def, Fin.le_iff_val_le_val, pathRankTable_apply,
-    pathRank_def]
+    pathRank_def, Submodule.subtype_apply]
   constructor
   · intro h i L'
     have h' := h L' i.1 i.2
@@ -88,6 +88,7 @@ private theorem rankMaximalLocus_eq (P : GradedPair S d) :
 theorem isOpen_rankMaximalLocus (P : GradedPair S d) :
     IsOpen[modulePolynomialTopology ℂ P.centralizer] P.rankMaximalLocus := by
   rw [rankMaximalLocus_eq]
+  -- Elaborate independently: applying this theorem directly exceeds the heartbeat limit.
   have h := LinearMap.isOpen_modulePolynomialTopology_forall_finrank_map_pow_le
     (K := ℂ) (V := P.centralizer) (M := S.Carrier) (ι := Fin S.n × Fin S.n)
     P.centralizer.subtype (fun i ↦ S.grade (S.degree i.1)) (fun i ↦ (i.2 : ℕ))
@@ -97,6 +98,7 @@ theorem isOpen_rankMaximalLocus (P : GradedPair S d) :
 theorem dense_rankMaximalLocus (P : GradedPair S d) :
     @Dense P.centralizer (modulePolynomialTopology ℂ P.centralizer) P.rankMaximalLocus := by
   rw [rankMaximalLocus_eq]
+  -- Elaborate independently: applying this theorem directly exceeds the heartbeat limit.
   have h := LinearMap.dense_modulePolynomialTopology_forall_finrank_map_pow_le
     (K := ℂ) (V := P.centralizer) (M := S.Carrier) (ι := Fin S.n × Fin S.n)
     P.centralizer.subtype (fun i ↦ S.grade (S.degree i.1)) (fun i ↦ (i.2 : ℕ))
