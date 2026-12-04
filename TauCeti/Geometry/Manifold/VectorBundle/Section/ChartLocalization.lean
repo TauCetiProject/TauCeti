@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.ExtChartAt.ExtendTrans
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.FrameCover
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.TestFunction
 public import TauCeti.Geometry.Manifold.PartitionOfUnity.ChartCutoffs
@@ -347,13 +348,14 @@ private theorem restr_chartAt_mem_maximalAtlas {n : ℕ∞ω} [IsManifold I n M]
 /-- `baseSetChart F I V x` is smooth on its source. -/
 theorem contMDiffOn_baseSetChart {n : ℕ∞ω} [IsManifold I n M] (x : M) :
     ContMDiffOn I 𝓘(ℝ, E) n (baseSetChart F I V x) (baseSetChart F I V x).source :=
-  OpenPartialHomeomorph.contMDiffOn_extendTrans _ (restr_chartAt_mem_maximalAtlas V x) contDiff_id
+  OpenPartialHomeomorph.contMDiffOn_extendTrans _ (restr_chartAt_mem_maximalAtlas V x)
+    contDiff_id.contDiffOn
 
 /-- The inverse of `baseSetChart F I V x` is smooth on its target. -/
 theorem contMDiffOn_baseSetChart_symm {n : ℕ∞ω} [IsManifold I n M] (x : M) :
     ContMDiffOn 𝓘(ℝ, E) I n (baseSetChart F I V x).symm (baseSetChart F I V x).target :=
   OpenPartialHomeomorph.contMDiffOn_extendTrans_symm _ (restr_chartAt_mem_maximalAtlas V x)
-    contDiff_id
+    contDiff_id.contDiffOn
 
 variable (I F) in
 /-- On a boundaryless Hausdorff `σ`-compact manifold with finite-dimensional model, there are chart

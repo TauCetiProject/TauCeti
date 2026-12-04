@@ -228,7 +228,7 @@ theorem exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset
   obtain ⟨T, hT⟩ := exists_forall_pairOfPantsContinuationPerturbation_eq_smul_endAngularForm G H hC
     hL.continuous.continuousOn
   have hX (w : ℂ) (α : M) :=
-    contDiffOn_hamiltonianVectorFieldInChartAt_pantsContinuation hω hG hH hGs hHs hL w α
+    contDiffOn_hamiltonianVectorFieldInChartAt_pantsContinuation (n := 2) hω hG hH hGs hHs hL w α
   obtain ⟨δ, hδ, hconv⟩ :=
     exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_subseq_off_finset_of_cylindrical
       hω (K := fun p ↦ pairOfPantsContinuationPerturbation G H (L p)) hWS hC
