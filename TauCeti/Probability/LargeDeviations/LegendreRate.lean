@@ -47,6 +47,9 @@ vanishes at the mean, by Jensen's inequality.
   `TauCeti.Probability.convex_epigraph_legendreRate`, `TauCeti.Probability.coe_legendreRate`:
   the Legendre transform is lower semicontinuous with a convex epigraph, and equals the
   untruncated conjugate when `Λ 0 ≤ 0`.
+* `TauCeti.Probability.legendreRate_le_iff`, `TauCeti.Probability.coe_legendreRate_le_iff`,
+  `TauCeti.Probability.legendreRate_eq_zero_iff`: upper bounds on the Legendre transform, and its
+  zeros, through the terms `⟪t, x⟫ - Λ t`.
 * `TauCeti.Probability.isGoodRateFunction_legendreRate`: in finite dimension, if `0` is an
   interior point of `{t | Λ t < ⊤}`, then `legendreRate Λ` is a good rate function.
 * `MeasureTheory.Measure.convex_epigraph_logMGF`: `ν.logMGF` has a convex epigraph.
@@ -114,6 +117,24 @@ theorem coe_legendreRate {Λ : E → EReal} (hΛ : Λ 0 ≤ 0) (x : E) :
     (sub_le_fenchelConjugate _ _ _ _))
   rw [map_zero, LinearMap.zero_apply, EReal.coe_zero, zero_sub]
   exact EReal.le_neg.2 (by simpa using hΛ)
+
+/-- An extended real `a` bounds the Legendre transform at `x` exactly when it is nonnegative and
+bounds `⟪t, x⟫ - Λ t` for every `t`. -/
+theorem coe_legendreRate_le_iff {Λ : E → EReal} {x : E} {a : EReal} :
+    (legendreRate Λ x : EReal) ≤ a ↔ 0 ≤ a ∧ ∀ t, (⟪t, x⟫ : EReal) - Λ t ≤ a := by
+  simp only [coe_legendreRate_eq_max, max_le_iff, fenchelConjugate_le_iff, innerₗ_apply_apply]
+
+/-- An upper bound `α` on the Legendre transform at `x` is an upper bound on `⟪t, x⟫ - Λ t` for
+every `t`. -/
+theorem legendreRate_le_iff {Λ : E → EReal} {x : E} {α : ℝ≥0∞} :
+    legendreRate Λ x ≤ α ↔ ∀ t, (⟪t, x⟫ : EReal) - Λ t ≤ α := by
+  rw [← EReal.coe_ennreal_le_coe_ennreal_iff, coe_legendreRate_le_iff,
+    and_iff_right (EReal.coe_ennreal_nonneg α)]
+
+/-- The Legendre transform vanishes at `x` exactly when `⟪t, x⟫ ≤ Λ t` for every `t`. -/
+theorem legendreRate_eq_zero_iff {Λ : E → EReal} {x : E} :
+    legendreRate Λ x = 0 ↔ ∀ t, (⟪t, x⟫ : EReal) ≤ Λ t := by
+  simp only [← nonpos_iff_eq_zero, legendreRate_le_iff, EReal.coe_ennreal_zero, EReal.sub_nonpos]
 
 /-- The Legendre transform is lower semicontinuous. -/
 theorem lowerSemicontinuous_legendreRate (Λ : E → EReal) :
@@ -350,11 +371,8 @@ theorem inner_integral_le_logMGF (hν : Integrable id ν) (t : E) :
 variable (ν) in
 /-- **The Cramér rate vanishes at the mean** of an integrable probability law. -/
 theorem legendreRate_logMGF_integral (hν : Integrable id ν) :
-    legendreRate ν.logMGF (∫ x, x ∂ν) = 0 := by
-  rw [legendreRate_def, EReal.toENNReal_eq_zero_iff]
-  refine fenchelConjugate_le _ fun t ↦ ?_
-  rw [EReal.sub_nonpos, innerₗ_apply_apply]
-  exact inner_integral_le_logMGF hν t
+    legendreRate ν.logMGF (∫ x, x ∂ν) = 0 :=
+  legendreRate_eq_zero_iff.2 (inner_integral_le_logMGF hν)
 
 end Normed
 

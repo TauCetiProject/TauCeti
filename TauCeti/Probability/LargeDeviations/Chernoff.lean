@@ -92,14 +92,15 @@ theorem log_sampleMeanLaw_Ici_le (ν : Measure ℝ) [IsProbabilityMeasure ν] (h
     ((((n + 1 : ℕ) : ℝ)⁻¹ : ℝ) : EReal) * ENNReal.log (sampleMeanLaw ν n (Ici x)) ≤
       -(legendreRate (logMGF ν) x : EReal) := by
   have hP1 : sampleMeanLaw ν n (Ici x) ≤ 1 := prob_le_one
-  rw [coe_legendreRate (by simp), EReal.le_neg]
-  refine fenchelConjugate_le _ fun t ↦ ?_
-  rw [EReal.le_neg, innerₗ_apply_apply, RCLike.inner_apply, conj_trivial]
+  -- The left side is `≤ 0`, since `P(M_n ≥ x) ≤ 1`.
+  have hL : ((((n + 1 : ℕ) : ℝ)⁻¹ : ℝ) : EReal) * ENNReal.log (sampleMeanLaw ν n (Ici x)) ≤ 0 :=
+    mul_nonpos_of_nonneg_of_nonpos (EReal.coe_nonneg.2 (by positivity))
+      (by simpa using ENNReal.log_monotone hP1)
+  rw [EReal.le_neg]
+  refine coe_legendreRate_le_iff.2 ⟨EReal.le_neg.2 (by rwa [neg_zero]), fun t ↦ ?_⟩
+  rw [EReal.le_neg, RCLike.inner_apply, conj_trivial]
   rcases lt_or_ge t 0 with ht | ht
   · -- Negative slopes: the left side is `≤ 0`, and `t x ≤ t m ≤ logMGF ν t` by Jensen.
-    have hL : ((((n + 1 : ℕ) : ℝ)⁻¹ : ℝ) : EReal) * ENNReal.log (sampleMeanLaw ν n (Ici x)) ≤ 0 :=
-      mul_nonpos_of_nonneg_of_nonpos (EReal.coe_nonneg.2 (by positivity))
-        (by simpa using ENNReal.log_monotone hP1)
     refine hL.trans (EReal.le_neg.2 ?_)
     rw [neg_zero, EReal.sub_nonpos]
     refine le_trans (EReal.coe_le_coe_iff.2
