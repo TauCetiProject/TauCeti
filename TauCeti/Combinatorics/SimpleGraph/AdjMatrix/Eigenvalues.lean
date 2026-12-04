@@ -61,6 +61,12 @@ noncomputable def adjEigenvalues : Fin (Fintype.card V) → ℝ :=
 theorem adjEigenvalues_def :
     G.adjEigenvalues = (G.isHermitian_adjMatrix ℝ).eigenvalues₀ := (rfl)
 
+/-- Every entry in the sorted adjacency eigenvalue list belongs to the real spectrum. -/
+theorem adjEigenvalues_mem_spectrum (i : Fin (Fintype.card V)) :
+    G.adjEigenvalues i ∈ spectrum ℝ (G.adjMatrix ℝ) := by
+  rw [G.adjEigenvalues_def]
+  exact (G.isHermitian_adjMatrix ℝ).eigenvalues₀_mem_spectrum_real i
+
 /-- The adjacency eigenvalues are listed in nonincreasing order. -/
 theorem adjEigenvalues_antitone : Antitone G.adjEigenvalues :=
   (G.isHermitian_adjMatrix ℝ).eigenvalues₀_antitone
@@ -350,9 +356,7 @@ theorem two_mul_card_edgeFinset_le_card_mul_largestEigenvalue [Nonempty V] :
 /-- The absolute value of each adjacency eigenvalue is at most the maximum vertex degree. -/
 theorem abs_adjEigenvalues_le_maxDegree (i : Fin (Fintype.card V)) :
     |G.adjEigenvalues i| ≤ G.maxDegree := by
-  have hspec : G.adjEigenvalues i ∈ spectrum ℝ (G.adjMatrix ℝ) := by
-    rw [G.adjEigenvalues_def]
-    exact (G.isHermitian_adjMatrix ℝ).eigenvalues₀_mem_spectrum_real i
+  have hspec := G.adjEigenvalues_mem_spectrum i
   have heig : Module.End.HasEigenvalue (G.adjMatrix ℝ).mulVecLin (G.adjEigenvalues i) := by
     rwa [Module.End.hasEigenvalue_iff_mem_spectrum, Matrix.spectrum_mulVecLin]
   obtain ⟨v, hv⟩ := eigenvalue_mem_ball heig

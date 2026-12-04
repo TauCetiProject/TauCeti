@@ -149,6 +149,13 @@ theorem range_unitConormalInclusion :
   -- The preimage `Subtype.val ⁻¹' N*Q` is `{z | ↑z ∈ N*Q}` by definition.
   (range_restrictPreimage _ _).trans (by rw [range_conormalInclusion]; rfl)
 
+/-- The image of the unit conormal bundle in `T*M` is `S*M ∩ N*Q`. -/
+theorem range_coe_unitConormalInclusion :
+    range (fun z ↦ (unitConormalInclusion J I k i z : CotangentBundle I M)) =
+      cosphereBundle I M ∩ conormal J I i := by
+  rw [range_comp' Subtype.val, range_unitConormalInclusion]
+  exact Subtype.image_preimage_coe _ _
+
 /-- For an injective map `i`, the inclusion of the unit conormal bundle into `S*M` is injective. -/
 theorem unitConormalInclusion_injective (hi : Injective i) :
     Injective (unitConormalInclusion J I k i) :=

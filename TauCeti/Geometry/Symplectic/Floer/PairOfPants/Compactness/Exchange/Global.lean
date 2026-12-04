@@ -53,6 +53,9 @@ points of `Z` and the Floer cylinders breaking off along the three ends are not 
 * `exists_pos_forall_tendstoLocallyUniformlyOn_off_finset_exchange_thricePuncturedSphereReal`, in
   the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`: whole-domain compactness off finitely many
   bubbling points for the input-exchange family in a closed manifold.
+* `exists_forall_norm_mvfderiv_hamiltonianVectorField_exchange_le`, in the same namespace: the
+  Hamiltonian vector fields of the family are bounded over compact sets of parameters and points
+  of `S`.
 
 ## References
 
@@ -75,6 +78,29 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless] [TopologicalSpace M]
   [ChartedSpace G M] [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ} {e : M → F}
+
+omit [I.Boundaryless] in
+/-- Over a compact set of pairs `(c, z)` of a parameter and a point of `S = ℂ ∖ {0, 1}` (in real
+coordinates), the pushforwards through a `C¹` map `e` into a normed space of the Hamiltonian vector
+fields of both components of the input-exchange family are bounded by one constant, uniformly in
+the point of the closed manifold `M`. -/
+theorem exists_forall_norm_mvfderiv_hamiltonianVectorField_exchange_le
+    (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
+    {D : Set (ℝ × (ℝ × ℝ))} (hD : IsCompact D) (hDS : ∀ q ∈ D, q.2 ∈ thricePuncturedSphereReal)
+    (he : ContMDiff I 𝓘(ℝ, F) 1 e) :
+    ∃ L, ∀ q ∈ D, ∀ x,
+      ‖mvfderiv I e x (ω.hamiltonianVectorField
+        (fun y ↦ exchangePerturbation H q.1 (equivRealProdCLM.symm q.2) y 1) x)‖ ≤ L ∧
+      ‖mvfderiv I e x (ω.hamiltonianVectorField
+        (fun y ↦ exchangePerturbation H q.1 (equivRealProdCLM.symm q.2) y Complex.I) x)‖ ≤ L := by
+  have hL (w : ℂ) := hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_le_of_isCompact hD he
+    (f := fun (p : ℝ × (ℝ × ℝ)) y ↦ exchangePerturbation H p.1 (equivRealProdCLM.symm p.2) y w)
+    fun p hp x ↦ contMDiffAt_uncurry_exchangePerturbation_apply hH hHs w (hDS p hp) x
+  obtain ⟨Ls, hLs⟩ := hL 1
+  obtain ⟨Lt, hLt⟩ := hL Complex.I
+  exact ⟨max Ls Lt, fun q hq x ↦ ⟨(hLs q hq x).trans (le_max_left _ _),
+    (hLt q hq x).trans (le_max_right _ _)⟩⟩
 
 /-- **Solutions of the input-exchange family in a closed manifold converge off finitely many
 bubbling points on the whole pair of pants.** Let `ω` be a nondegenerate two-form on a closed
@@ -158,11 +184,6 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_off_finset_exchange_thricePu
           (thricePuncturedSphereReal \ ↑Z) ∧
         ∀ z ∈ thricePuncturedSphereReal \ ↑Z, Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z)) := by
   set S := thricePuncturedSphereReal
-  -- Each component `(c, z) ↦ K_c(z)(w)` of the perturbations is `C³` jointly in the parameter,
-  -- the domain point of `S` and the target point, so its Hamiltonian vector field is bounded over
-  -- compact parts of `C × S`.
-  have hK (w : ℂ) (p : ℝ × (ℝ × ℝ)) (hp : p ∈ univ ×ˢ S) (x : M) :=
-    contMDiffAt_uncurry_exchangePerturbation_apply (n := (2 : ℕ∞) + 1) hH hHs w hp.2 x
   have hWS : IsOpen (W ∩ univ ×ˢ S) := hW.inter (isOpen_univ.prod isOpen_thricePuncturedSphereReal)
   have hCWS : C ×ˢ S ⊆ W ∩ univ ×ˢ S := subset_inter hCW (prod_mono (subset_univ _) subset_rfl)
   have hBD (D : Set (ℝ × ℝ)) (hD : IsCompact D) (hDS : D ⊆ S) :
@@ -170,15 +191,11 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_off_finset_exchange_thricePu
         ‖mvfderiv I e x (ω.hamiltonianVectorField
           (fun y ↦ exchangePerturbation H c (equivRealProdCLM.symm z) y 1) x)‖ ≤ L ∧
         ‖mvfderiv I e x (ω.hamiltonianVectorField
-          (fun y ↦ exchangePerturbation H c (equivRealProdCLM.symm z) y Complex.I) x)‖ ≤ L := by
-    have hL (w : ℂ) := hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_le_of_isCompact
-      (hC.prod hD) he (f := fun (p : ℝ × (ℝ × ℝ)) y ↦
-        exchangePerturbation H p.1 (equivRealProdCLM.symm p.2) y w)
-      fun p hp x ↦ (hK w p ⟨mem_univ _, hDS hp.2⟩ x).of_le (by norm_num)
-    obtain ⟨Ls, hLs⟩ := hL 1
-    obtain ⟨Lt, hLt⟩ := hL Complex.I
-    exact ⟨max Ls Lt, fun c hc z hz x ↦ ⟨(hLs (c, z) ⟨hc, hz⟩ x).trans (le_max_left _ _),
-      (hLt (c, z) ⟨hc, hz⟩ x).trans (le_max_right _ _)⟩⟩
+          (fun y ↦ exchangePerturbation H c (equivRealProdCLM.symm z) y Complex.I) x)‖ ≤ L :=
+    -- The Hamiltonian vector fields are bounded over the compact part `C × D` of `C × S`.
+    (hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_exchange_le hH
+      (fun q ↦ (hHs q).of_le (by norm_num)) (hC.prod hD) (fun p hp ↦ hDS hp.2) he).imp
+      fun _ h c hc z hz x ↦ h (c, z) ⟨hc, hz⟩ x
   -- Beyond the height `2` the family is `H_q(t) dt` on the input ends, and its translate by `c` is
   -- `H_∞(t) dt` on the output end.
   obtain ⟨δ, hδ, hconv⟩ :=
