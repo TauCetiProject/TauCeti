@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.ODE.Basic
-public import TauCeti.Analysis.ODE.OneStep.Stability
+public import TauCeti.Analysis.ODE.OneStep.Consistency
 import Mathlib.Topology.UniformSpace.HeineCantor
-import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.ODE.UniformTime
 
 /-!
@@ -47,7 +46,7 @@ in the form that only compares the two sequences, bounds the error at the nodes.
   Springer, 1993, Section I.7: (7.3a), Lemma 7.1 and Theorem 7.3.
 -/
 
-@[expose] public section
+public section
 
 open Finset Metric
 open scoped NNReal
@@ -55,50 +54,6 @@ open scoped NNReal
 namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-/-! ### Mesh lemmas -/
-
-/-- The value of the numerical solution of a one-step method as the initial value plus the sum
-of the increments. -/
-theorem oneStepSeq_eq_add_sum (Φ : ℝ → E → ℝ → E) (t₀ : ℝ) (h : ℕ → ℝ) (y₀ : E) (n : ℕ) :
-    oneStepSeq Φ t₀ h y₀ n =
-      y₀ + ∑ k ∈ range n, h k • Φ (meshNode t₀ h k) (oneStepSeq Φ t₀ h y₀ k) (h k) := by
-  induction n with
-  | zero => simp
-  | succ n ih => rw [oneStepSeq_succ, sum_range_succ, ← add_assoc, ← ih]
-
-/-- For a nonnegative step, the length of the part of `[t_k, t_(k+1)]` to the left of `t` is
-`min t t_(k+1) - min t t_k`. -/
-theorem min_max_sub_meshNode_eq {t₀ t : ℝ} {h : ℕ → ℝ} {k : ℕ} (hk : 0 ≤ h k) :
-    min (max (t - meshNode t₀ h k) 0) (h k) =
-      min t (meshNode t₀ h (k + 1)) - min t (meshNode t₀ h k) := by
-  rw [meshNode_succ]
-  rcases le_total t (meshNode t₀ h k) with ht | ht
-  · rw [max_eq_right (by linarith), min_eq_left hk, min_eq_left ht, min_eq_left (by linarith),
-      sub_self]
-  rcases le_total t (meshNode t₀ h k + h k) with ht' | ht'
-  · rw [max_eq_left (by linarith), min_eq_left (by linarith), min_eq_left ht', min_eq_right ht]
-  · rw [max_eq_left (by linarith), min_eq_right (by linarith), min_eq_right ht', min_eq_right ht]
-    ring
-
-/-- If the steps are bounded by `δ ≥ 0`, every time `t ∈ [t₀, t_N]` lies at most `δ` to the right
-of some node `t_n` with `n ≤ N`. -/
-theorem exists_meshNode_le_sub_le {t₀ δ t : ℝ} {h : ℕ → ℝ} {N : ℕ} (hh : ∀ k < N, h k ≤ δ)
-    (hδ : 0 ≤ δ) (ht : t ∈ Set.Icc t₀ (meshNode t₀ h N)) :
-    ∃ n ≤ N, meshNode t₀ h n ≤ t ∧ t - meshNode t₀ h n ≤ δ := by
-  -- The last node at most `t`.
-  set n := Nat.findGreatest (fun n : ℕ ↦ meshNode t₀ h n ≤ t) N
-  have hn : meshNode t₀ h n ≤ t := Nat.findGreatest_spec (P := fun n : ℕ ↦ meshNode t₀ h n ≤ t)
-    (Nat.zero_le N) (by simpa using ht.1)
-  have hnle : n ≤ N := Nat.findGreatest_le N
-  refine ⟨n, hnle, hn, ?_⟩
-  rcases hnle.lt_or_eq with hnN | hnN
-  · have hlt := Nat.findGreatest_is_greatest (P := fun n : ℕ ↦ meshNode t₀ h n ≤ t)
-      n.lt_succ_self hnN
-    rw [not_le, meshNode_succ] at hlt
-    linarith [hh n hnN]
-  · have : meshNode t₀ h n = t := le_antisymm hn (hnN ▸ ht.2)
-    linarith
 
 /-! ### The Euler polygon -/
 
@@ -111,36 +66,67 @@ def eulerPolygon (f : ℝ → E → E) (t₀ : ℝ) (h : ℕ → ℝ) (y₀ : E)
 
 theorem eulerPolygon_def (f : ℝ → E → E) (t₀ : ℝ) (h : ℕ → ℝ) (y₀ : E) (N : ℕ) (t : ℝ) :
     eulerPolygon f t₀ h y₀ N t = y₀ + ∑ k ∈ range N, min (max (t - meshNode t₀ h k) 0) (h k) •
-      f (meshNode t₀ h k) (oneStepSeq (fun r u _ ↦ f r u) t₀ h y₀ k) :=
-  rfl
+      f (meshNode t₀ h k) (oneStepSeq (fun r u _ ↦ f r u) t₀ h y₀ k) := (rfl)
 
 @[simp]
 theorem eulerPolygon_zero (f : ℝ → E → E) (t₀ : ℝ) (h : ℕ → ℝ) (y₀ : E) (t : ℝ) :
     eulerPolygon f t₀ h y₀ 0 t = y₀ := by
   simp [eulerPolygon_def]
 
+/-- Before the first node, an Euler polygon with nonnegative steps is the initial value. -/
+@[simp]
+theorem eulerPolygon_of_le {f : ℝ → E → E} {t₀ t : ℝ} {h : ℕ → ℝ} {y₀ : E} {N : ℕ}
+    (hh : ∀ k < N, 0 ≤ h k) (ht : t ≤ t₀) : eulerPolygon f t₀ h y₀ N t = y₀ := by
+  rw [eulerPolygon_def]
+  have hzero : ∀ k ∈ range N, min (max (t - meshNode t₀ h k) 0) (h k) = 0 := by
+    intro k hk
+    rw [max_eq_right (sub_nonpos.2 (ht.trans (self_le_meshNode hh (mem_range.1 hk).le))),
+      min_eq_left (hh k (mem_range.1 hk))]
+  rw [sum_eq_zero (fun k hk ↦ by rw [hzero k hk, zero_smul]), add_zero]
+
+/-- After the last node, an Euler polygon with nonnegative steps is the last Euler value. -/
+@[simp]
+theorem eulerPolygon_of_meshNode_le {f : ℝ → E → E} {t₀ t : ℝ} {h : ℕ → ℝ} {y₀ : E} {N : ℕ}
+    (hh : ∀ k < N, 0 ≤ h k) (ht : meshNode t₀ h N ≤ t) :
+    eulerPolygon f t₀ h y₀ N t = oneStepSeq (fun r u _ ↦ f r u) t₀ h y₀ N := by
+  rw [eulerPolygon_def, oneStepSeq_eq_add_sum]
+  refine congrArg _ (sum_congr rfl fun k hk ↦ ?_)
+  have hk := mem_range.1 hk
+  rw [min_max_sub_meshNode_eq (hh k hk),
+    min_eq_right ((meshNode_le_meshNode_of_le hh hk).trans ht),
+    min_eq_right ((meshNode_le_meshNode_of_le hh hk.le).trans ht),
+    meshNode_succ, add_sub_cancel_left]
+
+/-- On each mesh interval, an Euler polygon with nonnegative steps is the affine segment
+with the corresponding Euler value and slope. -/
+theorem eulerPolygon_of_mem_Icc {f : ℝ → E → E} {t₀ t : ℝ} {h : ℕ → ℝ} {y₀ : E} {N n : ℕ}
+    (hh : ∀ k < N, 0 ≤ h k) (hn : n < N)
+    (ht : t ∈ Set.Icc (meshNode t₀ h n) (meshNode t₀ h (n + 1))) :
+    eulerPolygon f t₀ h y₀ N t = oneStepSeq (fun r u _ ↦ f r u) t₀ h y₀ n +
+      (t - meshNode t₀ h n) • f (meshNode t₀ h n) (oneStepSeq (fun r u _ ↦ f r u) t₀ h y₀ n) := by
+  induction N with
+  | zero => omega
+  | succ N ih =>
+    have hh' : ∀ k < N, 0 ≤ h k := fun k hk ↦ hh k (hk.trans N.lt_succ_self)
+    rw [eulerPolygon_def, sum_range_succ, ← add_assoc, ← eulerPolygon_def]
+    by_cases hnN : n < N
+    · have htail : t ≤ meshNode t₀ h N := ht.2.trans (meshNode_le_meshNode_of_le hh' hnN)
+      rw [ih hh' hnN, max_eq_right (sub_nonpos.2 htail), min_eq_left (hh N N.lt_succ_self),
+        zero_smul, add_zero]
+    · have hnN : n = N := by omega
+      subst n
+      rw [eulerPolygon_of_meshNode_le (f := f) (y₀ := y₀) hh' ht.1, max_eq_left (sub_nonneg.2 ht.1),
+        min_eq_left (by linarith [ht.2, meshNode_succ t₀ h N])]
+
 /-- On a mesh with nonnegative steps, the Euler polygon takes the explicit Euler value `Y n` at
 the node `t_n`, for `n ≤ N`. -/
 theorem eulerPolygon_meshNode {f : ℝ → E → E} {t₀ : ℝ} {h : ℕ → ℝ} {y₀ : E} {N n : ℕ}
     (hh : ∀ k < N, 0 ≤ h k) (hn : n ≤ N) :
     eulerPolygon f t₀ h y₀ N (meshNode t₀ h n) = oneStepSeq (fun r u _ ↦ f r u) t₀ h y₀ n := by
-  have hmono := monotoneOn_meshNode (t₀ := t₀) hh
-  -- The steps after `t_n` are not taken.
-  have hzero : ∑ k ∈ Ico n N, min (max (meshNode t₀ h n - meshNode t₀ h k) 0) (h k) •
-      f (meshNode t₀ h k) (oneStepSeq (fun r u _ ↦ f r u) t₀ h y₀ k) = 0 := by
-    refine sum_eq_zero fun k hk ↦ ?_
-    obtain ⟨hnk, hkN⟩ := mem_Ico.1 hk
-    rw [min_max_sub_meshNode_eq (hh k hkN),
-      min_eq_left (hmono (Set.mem_Iic.2 hn) (Set.mem_Iic.2 hkN) (hnk.trans k.le_succ)),
-      min_eq_left (hmono (Set.mem_Iic.2 hn) (Set.mem_Iic.2 hkN.le) hnk), sub_self, zero_smul]
-  rw [eulerPolygon_def, oneStepSeq_eq_add_sum, ← sum_range_add_sum_Ico _ hn, hzero, add_zero]
-  -- The steps before `t_n` are taken in full.
-  refine congrArg _ (sum_congr rfl fun k hk ↦ ?_)
-  have hk := mem_range.1 hk
-  rw [min_max_sub_meshNode_eq (hh k (hk.trans_le hn)),
-    min_eq_right (hmono (Set.mem_Iic.2 (hk.trans_le hn)) (Set.mem_Iic.2 hn) hk),
-    min_eq_right (hmono (Set.mem_Iic.2 (hk.le.trans hn)) (Set.mem_Iic.2 hn) hk.le),
-    meshNode_succ, add_sub_cancel_left]
+  rcases hn.lt_or_eq with hn | rfl
+  · simpa using eulerPolygon_of_mem_Icc (f := f) (y₀ := y₀) hh hn
+      (Set.left_mem_Icc.2 (by simpa using hh n hn))
+  · exact eulerPolygon_of_meshNode_le hh le_rfl
 
 /-- **The Euler polygon moves at speed at most `A`.** On a mesh with nonnegative steps, if the
 slopes satisfy `‖f (t_k) (Y k)‖ ≤ A` for `k < N`, then for `t₀ ≤ s ≤ t`,
@@ -187,8 +173,7 @@ theorem eulerPolygon_mem_closedBall {f : ℝ → E → E} {t₀ a b A : ℝ} {y�
     (∀ n ≤ N, oneStepSeq (fun r u _ ↦ f r u) t₀ h y₀ n ∈ closedBall y₀ b) ∧
       ∀ t ∈ Set.Icc t₀ (meshNode t₀ h N), ‖eulerPolygon f t₀ h y₀ N t - y₀‖ ≤ A * (t - t₀) := by
   have hnode : ∀ n ≤ N, meshNode t₀ h n ∈ Set.Icc t₀ (t₀ + a) := fun n hn ↦
-    ⟨self_le_meshNode hh hn,
-      (monotoneOn_meshNode hh (Set.mem_Iic.2 hn) (Set.mem_Iic.2 le_rfl) hn).trans hN⟩
+    meshNode_mem_Icc hh hN hn
   have hAb : ∀ n ≤ N, A * (meshNode t₀ h n - t₀) ≤ b := fun n hn ↦
     (mul_le_mul_of_nonneg_left (by linarith [(hnode n hn).2]) hA).trans hAa
   -- The Euler values move at speed at most `A`, so they stay in the ball.
@@ -216,21 +201,6 @@ theorem eulerPolygon_mem_closedBall {f : ℝ → E → E} {t₀ a b A : ℝ} {y�
 
 /-! ### Convergence -/
 
-/-- **The defect of a solution under the explicit Euler step.** Let `y` be a solution of
-`y' = f (t, y)` on `[a, b]`, and let `a ≤ t`, `0 ≤ s` and `t + s ≤ b`. If `f (r, y r)` stays within
-`η` of `f (t, y t)` for `r ∈ [t, t + s]`, the defect of `y` under the explicit Euler step from `t`
-with step `s` is at most `s η`. -/
-theorem norm_oneStepDefect_le_of_isIntegralCurveOn {f : ℝ → E → E} {y : ℝ → E} {a b t s η : ℝ}
-    (hy : IsIntegralCurveOn y f (Set.Icc a b)) (ht : a ≤ t) (hs : 0 ≤ s) (hts : t + s ≤ b)
-    (hη : ∀ r ∈ Set.Icc t (t + s), ‖f r (y r) - f t (y t)‖ ≤ η) :
-    ‖oneStepDefect (fun r u _ ↦ f r u) y t s‖ ≤ s * η := by
-  have hsub : Set.Icc t (t + s) ⊆ Set.Icc a b := Set.Icc_subset_Icc ht hts
-  have := Convex.norm_image_sub_le_of_norm_hasDerivWithin_le' (f := y)
-    (fun r hr ↦ (hy r (hsub hr)).mono hsub) hη (convex_Icc t (t + s))
-    (Set.left_mem_Icc.2 (by linarith)) (Set.right_mem_Icc.2 (by linarith))
-  rw [oneStepDefect_def]
-  rwa [add_sub_cancel_left, Real.norm_of_nonneg hs, mul_comm] at this
-
 /-- **The error of the Euler values at the nodes.** In the setting of
 `TauCeti.eulerPolygon_mem_closedBall`, let `f t` be `L`-Lipschitz on `closedBall y₀ b` for
 `t ∈ [t₀, t₀ + a]`, and let `y` be a solution on `[t₀, t₀ + a]` with `y t₀ = y₀` and values in the
@@ -251,11 +221,9 @@ theorem norm_sub_oneStepSeq_le_of_isIntegralCurveOn {f : ℝ → E → E} {y : �
       gronwallBound 0 L η (meshNode t₀ h n - t₀) := by
   have hh' : ∀ k < N, 0 ≤ h k := fun k hk ↦ (hh k hk).1
   have hnode : ∀ k ≤ N, meshNode t₀ h k ∈ Set.Icc t₀ (t₀ + a) := fun k hk ↦
-    ⟨self_le_meshNode hh' hk,
-      (monotoneOn_meshNode hh' (Set.mem_Iic.2 hk) (Set.mem_Iic.2 le_rfl) hk).trans hN⟩
-  -- The bound `A` is nonnegative, since the ball contains `y t₀ = y₀`.
-  have hA : 0 ≤ A := (norm_nonneg _).trans
-    (hbd _ (hnode 0 (Nat.zero_le N)) y₀ (by simpa [hy₀] using hyb _ (hnode 0 (Nat.zero_le N))))
+    meshNode_mem_Icc hh' hN hk
+  -- The bound `A` is nonnegative, since the solution lies in the ball.
+  have hA : 0 ≤ A := (norm_nonneg _).trans (hbd _ (hnode n hn) _ (hyb _ (hnode n hn)))
   have hYb := (eulerPolygon_mem_closedBall hA hAa hbd hh' hN).1
   have hdef : ∀ k < N, ‖y (meshNode t₀ h (k + 1)) - y (meshNode t₀ h k) -
       h k • f (meshNode t₀ h k) (y (meshNode t₀ h k))‖ ≤ h k * η := by
@@ -291,11 +259,9 @@ theorem norm_eulerPolygon_sub_le_of_isIntegralCurveOn {f : ℝ → E → E} {y :
     ‖eulerPolygon f t₀ h y₀ N t - y t‖ ≤ 2 * A * δ + gronwallBound 0 L η a := by
   have hh' : ∀ k < N, 0 ≤ h k := fun k hk ↦ (hh k hk).1
   have hnode : ∀ k ≤ N, meshNode t₀ h k ∈ Set.Icc t₀ (t₀ + a) := fun k hk ↦
-    ⟨self_le_meshNode hh' hk,
-      (monotoneOn_meshNode hh' (Set.mem_Iic.2 hk) (Set.mem_Iic.2 le_rfl) hk).trans hN⟩
+    meshNode_mem_Icc hh' hN hk
   have ht' : t ∈ Set.Icc t₀ (t₀ + a) := ⟨ht.1, ht.2.trans hN⟩
-  have hA : 0 ≤ A := (norm_nonneg _).trans
-    (hbd _ (hnode 0 (Nat.zero_le N)) y₀ (by simpa [hy₀] using hyb _ (hnode 0 (Nat.zero_le N))))
+  have hA : 0 ≤ A := (norm_nonneg _).trans (hbd t ht' _ (hyb t ht'))
   have hη : 0 ≤ η := dist_nonneg.trans (hω _ ht' _ ht' (by simpa using hδ))
   have hYb := (eulerPolygon_mem_closedBall hA hAa hbd hh' hN).1
   obtain ⟨n, hn, htn, htnδ⟩ := exists_meshNode_le_sub_le (fun k hk ↦ (hh k hk).2) hδ ht
@@ -303,7 +269,7 @@ theorem norm_eulerPolygon_sub_le_of_isIntegralCurveOn {f : ℝ → E → E} {y :
   have hpoly := norm_eulerPolygon_sub_le hh' (fun k hk ↦ hbd _ (hnode k hk.le) _ (hYb k hk.le))
     (hnode n hn).1 htn
   rw [eulerPolygon_meshNode hh' hn, min_eq_left ht.2,
-    min_eq_left (monotoneOn_meshNode hh' (Set.mem_Iic.2 hn) (Set.mem_Iic.2 le_rfl) hn)] at hpoly
+    min_eq_left (meshNode_le_meshNode_of_le hh' hn)] at hpoly
   -- From `t_n` to `t` the solution moves by at most `A δ`.
   have hsub : Set.Icc (meshNode t₀ h n) t ⊆ Set.Icc t₀ (t₀ + a) :=
     Set.Icc_subset_Icc (hnode n hn).1 ht'.2
@@ -362,10 +328,7 @@ theorem exists_eulerPolygon_uniform_limit [CompleteSpace E] {f : ℝ → E → E
     hPL.continuousOn_uncurry.comp (continuousOn_id.prodMk fun s hs ↦
       (hy s hs).1.continuousWithinAt) fun s hs ↦ ⟨hs, (hy s hs).2⟩
   -- Choose the modulus `η > 0` so small that `gronwallBound 0 L η a ≤ ε / 2`.
-  have hbound := (gronwallBound_continuous_ε 0 L a).tendsto 0
-  rw [gronwallBound_ε0_δ0] at hbound
-  obtain ⟨η, hηε, hη⟩ := ((hbound.eventually (Iic_mem_nhds (half_pos hε))).filter_mono
-    nhdsWithin_le_nhds |>.and (self_mem_nhdsWithin (s := Set.Ioi (0 : ℝ)))).exists
+  obtain ⟨η, hη, hηε⟩ := exists_pos_gronwallBound_le L a (half_pos hε)
   obtain ⟨δ, hδ, hδη⟩ := Metric.uniformContinuousOn_iff_le.1
     (isCompact_Icc.uniformContinuousOn_of_continuous hg) η hη
   refine ⟨min δ (ε / (4 * (A + 1))), by positivity, fun h N hh hN t ht ↦ ?_⟩
@@ -379,6 +342,6 @@ theorem exists_eulerPolygon_uniform_limit [CompleteSpace E] {f : ℝ → E → E
       _ ≤ ε / 2 := by
         rw [mul_div_assoc', div_le_div_iff₀ (by positivity) two_pos]
         nlinarith
-  exact this.trans (by linarith [Set.mem_Iic.1 hηε])
+  exact this.trans (by linarith [hηε])
 
 end TauCeti
