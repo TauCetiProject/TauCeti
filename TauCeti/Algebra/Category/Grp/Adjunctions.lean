@@ -11,9 +11,10 @@ public import Mathlib.Algebra.Category.Grp.Adjunctions
 # Generators, descent, and extensionality for free abelian groups in `AddCommGrpCat`
 
 This file provides the generator constructor `AddCommGrpCat.freeMk`, the universal-property
-morphism `AddCommGrpCat.freeDesc`, the functorial action `AddCommGrpCat.free_map_apply`, and
-`@[ext]` extensionality `AddCommGrpCat.free_hom_ext` for morphisms out of
-`AddCommGrpCat.free.obj X`, mirroring `ModuleCat.freeMk`, `ModuleCat.freeDesc`, and
+morphism `AddCommGrpCat.freeDesc`, the functorial action `AddCommGrpCat.free_map_apply`,
+composition and naturality lemmas (`free_map_comp_freeDesc`, `freeDesc_comp`,
+`freeDesc_naturality`), and `@[ext]` extensionality `AddCommGrpCat.free_hom_ext` for morphisms
+out of `AddCommGrpCat.free.obj X`, mirroring `ModuleCat.freeMk`, `ModuleCat.freeDesc`, and
 `ModuleCat.free_hom_ext`.
 
 ## Main definitions and results
@@ -24,6 +25,9 @@ morphism `AddCommGrpCat.freeDesc`, the functorial action `AddCommGrpCat.free_map
 * `AddCommGrpCat.freeDesc`, `AddCommGrpCat.freeDesc_apply`: the morphism
   `AddCommGrpCat.free.obj X ⟶ A` induced by a function `X → A`.
 * `AddCommGrpCat.free_map_apply`: `AddCommGrpCat.free.map f (freeMk x) = freeMk (f x)`.
+* `AddCommGrpCat.free_map_comp_freeDesc`, `AddCommGrpCat.freeDesc_comp`,
+  `AddCommGrpCat.freeDesc_naturality`, `AddCommGrpCat.free_natTrans_ext`: composition, naturality,
+  and natural-transformation extensionality laws for `freeDesc`.
 -/
 
 public section
@@ -32,7 +36,7 @@ open CategoryTheory
 
 namespace AddCommGrpCat
 
-universe u
+universe u v w
 
 /-- Constructor for generators in the free abelian group `AddCommGrpCat.free.obj X`. -/
 noncomputable def freeMk {X : Type u} (x : X) : AddCommGrpCat.free.obj X :=
@@ -62,5 +66,34 @@ theorem freeDesc_apply {X : Type u} {A : AddCommGrpCat.{u}} (f : X → A) (x : X
 theorem free_map_apply {X Y : Type u} (f : X ⟶ Y) (x : X) :
     free.map f (freeMk x) = freeMk (f x) :=
   FreeAddCommGroup.map_of_apply x
+
+/-- Precomposing `freeDesc g` with `free.map f` equals `freeDesc (g ∘ f)`. -/
+@[reassoc]
+theorem free_map_comp_freeDesc {X Y : Type u} {A : AddCommGrpCat.{u}} (f : X ⟶ Y) (g : Y → A) :
+    free.map f ≫ freeDesc g = freeDesc (g ∘ f) := by
+  ext x
+  simp only [AddCommGrpCat.comp_apply, free_map_apply, freeDesc_apply, Function.comp_apply]
+
+/-- Postcomposing `freeDesc g` with a morphism `h` equals `freeDesc (h ∘ g)`. -/
+@[reassoc (attr := simp)]
+theorem freeDesc_comp {X : Type u} {A B : AddCommGrpCat.{u}} (g : X → A) (h : A ⟶ B) :
+    freeDesc g ≫ h = freeDesc (h ∘ g) := by
+  ext x
+  simp only [AddCommGrpCat.comp_apply, freeDesc_apply, Function.comp_apply]
+
+/-- Naturality of a family of morphisms `freeDesc (g c)` out of `F ⋙ free` into a functor `H`. -/
+theorem freeDesc_naturality {C : Type v} [Category.{w} C] {F : C ⥤ Type u}
+    {H : C ⥤ AddCommGrpCat.{u}} (g : ∀ c, F.obj c → H.obj c) {c c' : C} (f : c ⟶ c')
+    (h : ∀ x, g c' (F.map f x) = H.map f (g c x)) :
+    (F ⋙ free).map f ≫ freeDesc (g c') = freeDesc (g c) ≫ H.map f := by
+  simp only [Functor.comp_map, free_map_comp_freeDesc, freeDesc_comp]
+  exact congrArg freeDesc (funext h)
+
+/-- Two natural transformations out of `F ⋙ AddCommGrpCat.free` are equal if their components
+agree on every generator `freeMk x`. -/
+theorem free_natTrans_ext {C : Type v} [Category.{w} C] {F : C ⥤ Type u}
+    {H : C ⥤ AddCommGrpCat.{u}} {α β : F ⋙ free ⟶ H}
+    (h : ∀ (c : C) (x : F.obj c), α.app c (freeMk x) = β.app c (freeMk x)) : α = β :=
+  NatTrans.ext (funext fun c ↦ free_hom_ext (h c))
 
 end AddCommGrpCat

@@ -25,18 +25,17 @@ operators `1 - Δ` attached to any character `χ : Multiplicative G →* R`.
 
 ## Main definitions and results
 
-* `CategoryTheory.LaurentLine.pointsSum`, `torusOrPoint`, `twoDiscs`: the functor of points of a
-  pair of `R`-algebras valued in `T`, and the pairs `(R[G], R)` and `(R[G₊], R[G₊])`.
+* `CategoryTheory.LaurentLine.pointsSum`, `pointsSum_map_apply`, `torusOrPoint`, `twoDiscs`: the
+  functor of points of a pair of `R`-algebras valued in `T`, and the pairs `(R[G], R)` and
+  `(R[G₊], R[G₊])`.
 * `CategoryTheory.LaurentLine.discToTorus`, `hom_discToTorus`, `epi_discToTorus_subtype`,
-  `evalZero`, `hom_evalZero`, `evalZero_single`, `evalZero_comp`: the algebra maps
-  `R[G₊] ⟶ R[G]` (epimorphic for the inclusion `G₊ ↪ G`) and evaluation at `0`.
-* `CategoryTheory.LaurentLine.gluing`, `gluing_app_torus`, `gluing_app_point`:
-  the gluing morphism
+  `evalZero`, `hom_evalZero`, `evalZero_comp`: the algebra maps `R[G₊] ⟶ R[G]` (epimorphic for the
+  inclusion `G₊ ↪ G`) and evaluation at `0`.
+* `CategoryTheory.LaurentLine.gluing`, `gluing_app_torus`, `gluing_app_point`: the gluing morphism
   `ℤ[torus ⊔ point] ⟶ ℤ[two discs]` and its evaluation on generators.
 * `CategoryTheory.LaurentLine.oneSub`, `oneSub_app_freeMk`, `torusOrPointTwist`,
   `hom_torusOrPointTwist_true`, `torusOrPointTwist_false`, `discTwist`, `hom_discTwist_true`,
-  `hom_discTwist_false`,
-  `discTwist_true_comp_discToTorus`, `discTwist_false_comp_discToTorus`,
+  `hom_discTwist_false`, `discTwist_true_comp_discToTorus`, `discTwist_false_comp_discToTorus`,
   `discTwist_comp_evalZero`: the operator `1 - Δ`, the character twists on the torus/point and
   two discs, and their compatibilities with `discToTorus` and `evalZero`.
 * `CategoryTheory.LaurentLine.mono_gluing`: for `ψ = 𝟭 _`, `gluing` is a monomorphism.
@@ -72,6 +71,13 @@ abbrev pointsSum {C : Type u} [Category.{v} C] (T : C ⥤ CommAlgCat.{w} R)
   map f := TypeCat.ofHom fun x ↦ ⟨x.fst, x.snd ≫ T.map f⟩
   map_id _ := by ext x <;> simp
   map_comp _ _ := by ext x <;> simp
+
+/-- Evaluating `(pointsSum T B).map f` on a point `x` postcomposes `x.snd` with `T.map f`. -/
+@[simp]
+theorem pointsSum_map_apply {C : Type u} [Category.{v} C] (T : C ⥤ CommAlgCat.{w} R)
+    (B : Bool → CommAlgCat.{w} R) {c c' : C} (f : c ⟶ c') (x : (pointsSum T B).obj c) :
+    (pointsSum T B).map f x = ⟨x.fst, x.snd ≫ T.map f⟩ :=
+  rfl
 
 /-- The pair of `R`-algebras consisting of the torus algebra `R[G]` at `true` and the point
 algebra `R` at `false`. -/
@@ -112,15 +118,6 @@ theorem hom_evalZero {G : Type w} [AddCommMonoid G] [PartialOrder G] [IsOrderedA
     (B : CommAlgCat.{w} R) :
     (evalZero R G B).hom = AddMonoidAlgebra.evalZeroNonneg R B := by
   rfl
-
-open Classical in
-/-- Evaluation of `evalZero` on a monomial `single a r`. -/
-@[simp]
-theorem evalZero_single {G : Type w} [AddCommMonoid G] [PartialOrder G] [IsOrderedAddMonoid G]
-    (B : CommAlgCat.{w} R) (a : AddSubmonoid.nonneg G) (r : R) :
-    (evalZero R G B).hom (AddMonoidAlgebra.single a r) =
-      if a = 0 then algebraMap R B r else 0 :=
-  AddMonoidAlgebra.evalZeroNonneg_single a r
 
 /-- Postcomposing evaluation at `0` with an `R`-algebra map `g : B ⟶ B'` gives evaluation at `0`
 into `B'`. -/
@@ -177,19 +174,11 @@ noncomputable def gluing {C : Type u} [Category.{v} C] (T : C ⥤ CommAlgCat.{w}
         AddCommGrpCat.freeMk ⟨true, ψ.map (discToTorus R G (AddSubmonoid.nonneg G).subtype) ≫ t⟩
     | ⟨false, t⟩ =>
       AddCommGrpCat.freeMk ⟨false, ψ.map (evalZero R G (CommAlgCat.of R R)) ≫ t⟩
-  naturality _ _ _ := AddCommGrpCat.free_hom_ext fun
-    | ⟨true, _⟩ => by
-      rw [AddCommGrpCat.comp_apply, AddCommGrpCat.comp_apply]
-      simp only [Functor.comp_map, AddCommGrpCat.freeDesc_apply, map_sub]
-      rw [AddCommGrpCat.free_map_apply, AddCommGrpCat.free_map_apply, AddCommGrpCat.free_map_apply]
-      simp only [TypeCat.ofHom_apply, Category.assoc]
-      rw [AddCommGrpCat.freeDesc_apply]
-    | ⟨false, _⟩ => by
-      rw [AddCommGrpCat.comp_apply, AddCommGrpCat.comp_apply]
-      simp only [Functor.comp_map, AddCommGrpCat.freeDesc_apply]
-      rw [AddCommGrpCat.free_map_apply, AddCommGrpCat.free_map_apply]
-      simp only [TypeCat.ofHom_apply, Category.assoc]
-      rw [AddCommGrpCat.freeDesc_apply]
+  naturality _ _ _ := by
+    apply AddCommGrpCat.freeDesc_naturality
+    rintro ⟨b, t⟩
+    -- Disable `free_obj_coe` and `free_map` so `simp` matches `free_map_apply` on `free.map`.
+    cases b <;> simp [-AddCommGrpCat.free_obj_coe, -AddCommGrpCat.free_map, Functor.comp_map]
 
 /-- Evaluation of `gluing` on a generator from the torus summand (`true`). -/
 @[simp]
@@ -219,12 +208,11 @@ noncomputable def oneSub {C : Type u} [Category.{v} C] (T : C ⥤ CommAlgCat.{w}
     pointsSum T B ⋙ AddCommGrpCat.free ⟶ pointsSum T B ⋙ AddCommGrpCat.free where
   app _ := AddCommGrpCat.freeDesc fun x ↦
     AddCommGrpCat.freeMk x - AddCommGrpCat.freeMk ⟨x.fst, Δ x.fst ≫ x.snd⟩
-  naturality _ _ _ := AddCommGrpCat.free_hom_ext fun ⟨_, _⟩ ↦ by
-    rw [AddCommGrpCat.comp_apply, AddCommGrpCat.comp_apply]
-    simp only [Functor.comp_map, AddCommGrpCat.freeDesc_apply, map_sub]
-    rw [AddCommGrpCat.free_map_apply, AddCommGrpCat.free_map_apply]
-    simp only [TypeCat.ofHom_apply, Category.assoc]
-    rw [AddCommGrpCat.freeDesc_apply]
+  naturality _ _ _ := by
+    apply AddCommGrpCat.freeDesc_naturality
+    rintro ⟨b, t⟩
+    -- Disable `free_obj_coe` and `free_map` so `simp` matches `free_map_apply` on `free.map`.
+    simp [-AddCommGrpCat.free_obj_coe, -AddCommGrpCat.free_map, Functor.comp_map]
 
 /-- Evaluation of `oneSub` on a generator. -/
 @[simp]
@@ -326,19 +314,21 @@ theorem oneSub_comp_gluing {C : Type u} [Category.{v} C] (T : C ⥤ CommAlgCat.{
     (χ : Multiplicative G →* R) :
     oneSub T (torusOrPointTwist χ) ≫ gluing (G := G) T (𝟭 (CommAlgCat.{w} R)) =
       gluing (G := G) T (𝟭 (CommAlgCat.{w} R)) ≫ oneSub T (discTwist χ) := by
-  refine NatTrans.ext (funext fun c ↦ AddCommGrpCat.free_hom_ext fun
+  refine AddCommGrpCat.free_natTrans_ext fun c ↦ fun
     | ⟨false, t⟩ => ?_
-    | ⟨true, t⟩ => ?_)
-  · simp only [NatTrans.comp_app]
+    | ⟨true, t⟩ => ?_
+  · -- `Functor.comp_obj` wraps the domain of `(oneSub _ _).app c` and `(gluing _ _).app c`,
+    -- preventing `simp` from unifying them with `free.obj`; expand the evaluations with `rw` first.
+    simp only [NatTrans.comp_app]
     rw [AddCommGrpCat.comp_apply, AddCommGrpCat.comp_apply, oneSub_app_freeMk, gluing_app_point,
       oneSub_app_freeMk]
-    simp only [torusOrPointTwist_false, Category.id_comp, Functor.id_map, sub_self, map_zero]
-    rw [discTwist_comp_evalZero_assoc χ false _ t, sub_self]
-  · simp only [NatTrans.comp_app]
-    rw [AddCommGrpCat.comp_apply, AddCommGrpCat.comp_apply, oneSub_app_freeMk, gluing_app_torus,
-      map_sub, map_sub, gluing_app_torus, gluing_app_torus, oneSub_app_freeMk, oneSub_app_freeMk]
-    simp only [Functor.id_map, discTwist_true_comp_discToTorus_assoc,
-      discTwist_false_comp_discToTorus_assoc]
+    simp [-AddCommGrpCat.free_obj_coe]
+  · -- Same `Functor.comp_obj` wrapping as in the point case: expand inner, distribute, then outer.
+    simp only [NatTrans.comp_app]
+    rw [AddCommGrpCat.comp_apply, AddCommGrpCat.comp_apply, oneSub_app_freeMk, gluing_app_torus]
+    simp only [map_sub]
+    rw [gluing_app_torus, gluing_app_torus, oneSub_app_freeMk, oneSub_app_freeMk]
+    simp [discTwist_true_comp_discToTorus_assoc, discTwist_false_comp_discToTorus_assoc]
     abel
 
 end CategoryTheory.LaurentLine
