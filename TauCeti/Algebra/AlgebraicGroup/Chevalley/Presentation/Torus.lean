@@ -285,32 +285,20 @@ theorem steinbergTorus_conj_steinbergRootSubgroup (γ : Fin t.numRoots) (s : Fin
     rw [steinbergTorus_mulSingle, steinbergCoroot_simpleIndex_conj_steinbergRootSubgroup,
       torusCharacter_mulSingle, ← RootPairing.root_coroot'_eq_pairing, coroot'_simpleIndex_apply]
 
-/-- Conjugation by a torus element keeps every root-set subgroup `Û_S`. -/
-private theorem steinbergTorus_mul_mul_inv_mem_steinbergSubsystemSubgroup
-    {S : Set (Fin t.numRoots)} (s : Fin t.rank → Aˣ) {g : PresentedGroup (t.steinbergRelators ht A)}
-    (hg : g ∈ t.steinbergSubsystemSubgroup ht A S) :
-    t.steinbergTorus ht A s * g * (t.steinbergTorus ht A s)⁻¹ ∈
-      t.steinbergSubsystemSubgroup ht A S := by
-  have hle : t.steinbergSubsystemSubgroup ht A S ≤
-      (t.steinbergSubsystemSubgroup ht A S).comap
-        (MulAut.conj (t.steinbergTorus ht A s)).toMonoidHom :=
-    steinbergSubsystemSubgroup_le_iff.mpr fun γ hγ a => by
-      simp only [Subgroup.mem_comap, MulEquiv.coe_toMonoidHom, MulAut.conj_apply]
-      rw [← ofAdd_toAdd a, steinbergTorus_conj_steinbergRootSubgroup]
-      exact steinbergRootSubgroup_mem_steinbergSubsystemSubgroup hγ _
-  exact hle hg
-
 /-- **The torus normalizes every root-set subgroup** `Û_S` of Steinberg's presented group, over
 every commutative ring. -/
 theorem range_steinbergTorus_le_normalizer_steinbergSubsystemSubgroup (S : Set (Fin t.numRoots)) :
     (t.steinbergTorus ht A).range ≤
       Subgroup.normalizer (t.steinbergSubsystemSubgroup ht A S : Set _) := by
-  rintro _ ⟨s, rfl⟩
-  refine Subgroup.mem_normalizer_iff.mpr fun g =>
-    ⟨steinbergTorus_mul_mul_inv_mem_steinbergSubsystemSubgroup s, fun hg => ?_⟩
-  convert steinbergTorus_mul_mul_inv_mem_steinbergSubsystemSubgroup s⁻¹ hg using 1
-  rw [map_inv]
-  group
+  have hS : t.steinbergSubsystemSubgroup ht A S =
+      Subgroup.closure (⋃ γ ∈ S, ((t.steinbergRootSubgroup ht A γ).range : Set _)) := by
+    simp_rw [Subgroup.closure_iUnion, Subgroup.closure_eq, steinbergSubsystemSubgroup_def]
+  rw [hS]
+  refine Subgroup.le_normalizer_closure_iff.mpr ?_
+  rintro _ ⟨s, rfl⟩ _ hg
+  obtain ⟨γ, hγ, a, rfl⟩ := Set.mem_iUnion₂.mp hg
+  rw [← ofAdd_toAdd a, steinbergTorus_conj_steinbergRootSubgroup]
+  exact Subgroup.subset_closure (Set.mem_iUnion₂.mpr ⟨γ, hγ, _, rfl⟩)
 
 /-- **Steinberg's homomorphism carries the torus of `St` to the torus of `G_sc(t)`**: the point
 with parameter `s` goes to the point with the same parameter, both tori being parametrized in
