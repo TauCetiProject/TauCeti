@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Fourier.FourierTransformDeriv
 import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.SpecialFunctions.SmoothLowerTruncation
-import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 
 /-!
 # Integration by parts with a normalized phase derivative

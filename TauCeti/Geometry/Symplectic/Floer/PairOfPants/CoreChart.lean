@@ -731,9 +731,7 @@ theorem fst_positiveEndCoord_endChart_zero_nonpos (q p : Puncture) (t : ℝ) :
   · simp [fst_positiveEndCoord_endChart]
   rw [fst_positiveEndCoord, endSign_eq_one hq, one_mul]
   refine re_endCoord_nonpos_of_le_norm_sub_endCenter hq ?_
-  have hw : ‖Complex.equivRealProdCLM.symm (endChart p (0, t)) - p.endCenter‖ = ‖p.endScale‖ := by
-    rw [endChart_mk, ContinuousLinearEquiv.symm_apply_apply, norm_cylindricalEndLift_sub_endCenter]
-    simp
+  have hw := norm_equivRealProdCLM_symm_endChart_zero_sub_endCenter p t
   rcases eq_or_ne p inf with rfl | hp
   · -- The circle at height `0` of the output end is the circle `‖w‖ = 2`.
     rw [endCenter_inf, sub_zero, endScale_inf, show ‖(2 : ℂ)‖ = 2 by norm_num] at hw

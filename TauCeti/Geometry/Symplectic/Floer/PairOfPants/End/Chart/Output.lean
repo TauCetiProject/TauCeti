@@ -69,24 +69,22 @@ theorem fst_positiveEndCoord_inf_le_of_norm_le {R : ℝ} {z : ℝ × ℝ}
     (positiveEndCoord inf z).1 ≤ R :=
   not_lt.1 fun h' ↦ (lt_fst_positiveEndCoord_inf_iff hz).1 h' |>.not_ge h
 
+/-- The circle at height `0` of the end `p` is the circle of radius `‖p.endScale‖` about its
+center. -/
+theorem norm_equivRealProdCLM_symm_endChart_zero_sub_endCenter (p : Puncture) (t : ℝ) :
+    ‖Complex.equivRealProdCLM.symm (endChart p (0, t)) - p.endCenter‖ = ‖p.endScale‖ := by
+  rw [endChart_mk, ContinuousLinearEquiv.symm_apply_apply, norm_cylindricalEndLift_sub_endCenter]
+  simp
+
 /-- The circles at height `0` of the three ends lie in the disc `‖w‖ ≤ 2`. -/
 theorem norm_equivRealProdCLM_symm_endChart_zero_le (p : Puncture) (t : ℝ) :
     ‖Complex.equivRealProdCLM.symm (endChart p (0, t))‖ ≤ 2 := by
-  rw [endChart_mk, ContinuousLinearEquiv.symm_apply_apply]
-  have h := p.norm_cylindricalEndLift_sub_endCenter ((0 : ℝ) + t * Complex.I)
-  simp only [Complex.add_re, Complex.ofReal_re, Complex.mul_re, Complex.ofReal_im,
-    Complex.I_re, Complex.I_im, mul_zero, sub_zero, add_zero, mul_zero,
-    neg_zero, Real.exp_zero, mul_one] at h
-  have hc := p.norm_endCenter_le_one
-  have hs : ‖p.endScale‖ ≤ 1 / 2 ∨ ‖p.endScale‖ = 2 := by cases p <;> simp
-  have htri := norm_le_norm_add_norm_sub' (p.cylindricalEndLift ((0 : ℝ) + t * Complex.I))
-    p.endCenter
-  rcases hs with hs | hs
-  · linarith
-  · -- The output end at height `0` is the circle `‖w‖ = 2` about its center `0`.
-    have : p = inf := by cases p <;> simp_all <;> norm_num at hs
-    subst this
-    simpa [endCenter_inf, hs] using h.le
+  calc ‖Complex.equivRealProdCLM.symm (endChart p (0, t))‖
+      ≤ ‖p.endCenter‖ + ‖Complex.equivRealProdCLM.symm (endChart p (0, t)) - p.endCenter‖ :=
+        norm_le_norm_add_norm_sub' _ _
+    _ = ‖p.endCenter‖ + ‖p.endScale‖ := by
+        rw [norm_equivRealProdCLM_symm_endChart_zero_sub_endCenter]
+    _ ≤ 2 := by cases p <;> norm_num
 
 /-- The circles at height `0` of the three ends lie at height at most `0` on the output end. -/
 theorem fst_positiveEndCoord_inf_endChart_zero_nonpos (p : Puncture) (t : ℝ) :
