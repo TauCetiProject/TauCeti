@@ -18,7 +18,7 @@ import TauCeti.RepresentationTheory.GroupAlgebra.Ultrametric
 /-!
 # Relations and annihilating polynomials at uniform limits of traces
 
-Let `O` be a commutative ring mapping into the closed unit ball of an ultrametric normed
+Let `O` be a commutative semiring mapping into the closed unit ball of an ultrametric normed
 commutative ring `K`, and let `G` be a monoid. Uniform convergence on `G` of linear combinations of
 traces of matrix representations `ρ η i` to a scalar multiple of the trace of `r` extends uniformly
 to `MonoidAlgebra O G` (`eventually_trace_sub_sum_mem_closedBall`).
@@ -53,7 +53,7 @@ open Filter Finset Matrix Metric MonoidAlgebra Polynomial Submodule
 namespace TauCeti.RepresentationTheory
 section UltrametricTraceLimit
 
-variable {O K G I m : Type*} [CommRing O] [NormedCommRing K] [IsUltrametricDist K] [Algebra O K]
+variable {O K G I m : Type*} [CommSemiring O] [NormedCommRing K] [IsUltrametricDist K] [Algebra O K]
   [Monoid G] [Fintype m] [DecidableEq m] {ι : I → Type*} [∀ η, Fintype (ι η)]
   {n : (η : I) → ι η → Type*} [∀ η i, Fintype (n η i)] [∀ η i, DecidableEq (n η i)]
   {F : Filter I} {r : G →* Matrix m m K}
