@@ -52,6 +52,10 @@ subgroup `[PSL(2, ℤ), PSL(2, ℤ)]` is torsion-free.
   `2`, or `3`.
 * `TauCeti.ModularGroup.instIsMulTorsionFreeCommutator`: the commutator subgroup
   `[PSL(2, ℤ), PSL(2, ℤ)]` is torsion-free.
+* `TauCeti.ModularGroup.sq_add_sq_eq_one_of_smul_eq_self`,
+  `TauCeti.ModularGroup.im_smul_vadd_I`: the fixed-point identity
+  `(γ₁₀ Re z + γ₁₁)² + (γ₁₀ Im z)² = 1` and the height formula
+  `Im (γ • (x + i)) = 1 / ((γ₁₀ x + γ₁₁)² + γ₁₀²)` for `γ ∈ SL(2, ℤ)` acting through `PSL(2, ℤ)`.
 * `TauCeti.ModularGroup.im_le_one_of_smul_eq_self`: a point of `ℍ` fixed by a nontrivial element
   of `PSL(2, ℤ)` has height at most `1`.
 
@@ -242,6 +246,26 @@ instance instIsMulTorsionFreeCommutator : IsMulTorsionFree (commutator PSL(2, �
 
 /-! ### Heights of elliptic points -/
 
+/-- At a point `z` fixed by the class of `γ ∈ SL(2, ℤ)` in `PSL(2, ℤ)`,
+`(γ₁₀ Re z + γ₁₁)² + (γ₁₀ Im z)² = 1`: the integral form of
+`Matrix.SpecialLinearGroup.sq_add_sq_eq_one_of_smul_eq_self`. -/
+theorem sq_add_sq_eq_one_of_smul_eq_self {γ : SL(2, ℤ)} {z : ℍ} (h : (γ : PSL(2, ℤ)) • z = z) :
+    ((γ 1 0 : ℝ) * z.re + γ 1 1) ^ 2 + ((γ 1 0 : ℝ) * z.im) ^ 2 = 1 := by
+  have hsq := Matrix.SpecialLinearGroup.sq_add_sq_eq_one_of_smul_eq_self
+    (g := γ.map (Int.castRingHom ℝ)) (z := z)
+    (by rwa [Matrix.SpecialLinearGroup.map_intCastRingHom_smul, ← pslMk_smul])
+  simpa only [Matrix.SpecialLinearGroup.map_apply_coe, Int.coe_castRingHom, Matrix.map_apply]
+    using hsq
+
+/-- The height formula at `x + i` for `γ ∈ SL(2, ℤ)` acting through `PSL(2, ℤ)`:
+`Im (γ • (x + i)) = 1 / ((γ₁₀ x + γ₁₁)² + γ₁₀²)`, the integral form of
+`Matrix.SpecialLinearGroup.im_smul_vadd_I`. -/
+theorem im_smul_vadd_I (γ : SL(2, ℤ)) (x : ℝ) :
+    ((γ : PSL(2, ℤ)) • (x +ᵥ I)).im = 1 / (((γ 1 0 : ℝ) * x + γ 1 1) ^ 2 + (γ 1 0 : ℝ) ^ 2) := by
+  rw [pslMk_smul, ← Matrix.SpecialLinearGroup.map_intCastRingHom_smul,
+    Matrix.SpecialLinearGroup.im_smul_vadd_I]
+  simp only [Matrix.SpecialLinearGroup.map_apply_coe, Int.coe_castRingHom, Matrix.map_apply]
+
 /-- A representative of a nontrivial element of `PSL(2, ℤ)` with a fixed point in `ℍ` has nonzero
 lower-left entry: a representative `± Tⁿ` fixing a point is trivial. -/
 theorem apply_one_zero_ne_zero_of_smul_eq_self {γ : SL(2, ℤ)} {z : ℍ}
@@ -260,10 +284,7 @@ theorem one_le_sq_apply_one_zero_of_smul_eq_self {γ : SL(2, ℤ)} {z : ℍ}
 theorem im_le_one_of_smul_eq_self {g : PSL(2, ℤ)} {z : ℍ} (hg : g ≠ 1) (h : g • z = z) :
     z.im ≤ 1 := by
   obtain ⟨γ, rfl⟩ := QuotientGroup.mk_surjective g
-  have hsq := Matrix.SpecialLinearGroup.sq_add_sq_eq_one_of_smul_eq_self
-    (g := γ.map (Int.castRingHom ℝ)) (z := z)
-    (by rwa [Matrix.SpecialLinearGroup.map_intCastRingHom_smul, ← pslMk_smul])
-  simp only [Matrix.SpecialLinearGroup.map_apply_coe, Int.coe_castRingHom, Matrix.map_apply] at hsq
+  have hsq := sq_add_sq_eq_one_of_smul_eq_self h
   have hc1 := one_le_sq_apply_one_zero_of_smul_eq_self hg h
   have hy : z.im ^ 2 ≤ 1 := by
     nlinarith [mul_nonneg (sub_nonneg.2 hc1) (sq_nonneg z.im),

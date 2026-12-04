@@ -7,8 +7,6 @@ module
 
 public import TauCeti.NumberTheory.Modular.CycleGroup
 import Mathlib.NumberTheory.Modular
-import TauCeti.Analysis.Complex.UpperHalfPlane.SmulDeriv
-import TauCeti.NumberTheory.Modular.Orbits
 import TauCeti.NumberTheory.Modular.Stabilizer
 import TauCeti.NumberTheory.Modular.Torsion
 
@@ -27,7 +25,7 @@ cycle groups is forced to have `a = 1`, so that it carries the cyclic gaps of on
 those of the other.
 
 The computation behind both statements is the height formula
-`Im (γ • (x + i)) = 1 / ((γ₁₀ x + γ₁₁)² + γ₁₀²)` (`Matrix.SpecialLinearGroup.im_smul_vadd_I`),
+`Im (γ • (x + i)) = 1 / ((γ₁₀ x + γ₁₁)² + γ₁₀²)` (`TauCeti.ModularGroup.im_smul_vadd_I`),
 which bounds every translate of `x + i` by `1` (`TauCeti.ModularGroup.im_smul_vadd_I_le_one`).
 For `γ ∈ SL(2, ℤ)` and `x = c ∈ ℤ` the denominator is a positive integer, and it is `1` only
 when `γ₁₀ = 0`, making `γ` a translation, or `γ₁₀ c + γ₁₁ = 0`, making `γ` a translation after the
@@ -86,9 +84,7 @@ theorem im_smul_vadd_I_eq_one_iff (g : PSL(2, ℤ)) (c : ℤ) :
       g ∈ Subgroup.zpowers (T : PSL(2, ℤ)) ∨ g * halfTurn c ∈ Subgroup.zpowers (T : PSL(2, ℤ)) := by
   refine ⟨fun h ↦ ?_, ?_⟩
   · obtain ⟨γ, rfl⟩ := QuotientGroup.mk_surjective g
-    rw [pslMk_smul, ← Matrix.SpecialLinearGroup.map_intCastRingHom_smul,
-      Matrix.SpecialLinearGroup.im_smul_vadd_I, one_div, inv_eq_one] at h
-    simp only [Matrix.SpecialLinearGroup.map_apply_coe, Int.coe_castRingHom, Matrix.map_apply] at h
+    rw [im_smul_vadd_I, one_div, inv_eq_one] at h
     -- the integer `(γ₁₀ c + γ₁₁)² + γ₁₀²` is `1`, so `γ₁₀ = 0` or `γ₁₀ c + γ₁₁ = 0`
     have h' : (γ 1 0 * c + γ 1 1) ^ 2 + γ 1 0 ^ 2 = 1 := by exact_mod_cast h
     by_cases hc : γ 1 0 = 0
@@ -134,10 +130,7 @@ theorem im_eq_one_iff_of_smul_eq_self {g : PSL(2, ℤ)} {z : ℍ} (hg : g ≠ 1)
     z.im = 1 ↔ ∃ c : ℤ, z = (c : ℝ) +ᵥ I ∧ g = halfTurn c := by
   refine ⟨fun hz ↦ ?_, fun ⟨c, hc, _⟩ ↦ by simp [hc]⟩
   obtain ⟨γ, rfl⟩ := QuotientGroup.mk_surjective g
-  have hsq := Matrix.SpecialLinearGroup.sq_add_sq_eq_one_of_smul_eq_self
-    (g := γ.map (Int.castRingHom ℝ)) (z := z)
-    (by rwa [Matrix.SpecialLinearGroup.map_intCastRingHom_smul, ← pslMk_smul])
-  simp only [Matrix.SpecialLinearGroup.map_apply_coe, Int.coe_castRingHom, Matrix.map_apply] at hsq
+  have hsq := sq_add_sq_eq_one_of_smul_eq_self h
   have hc1 := one_le_sq_apply_one_zero_of_smul_eq_self hg h
   rw [hz, mul_one] at hsq
   -- at height `1`, `γ₁₀ = ± 1` and `γ₁₀ Re z + γ₁₁ = 0`, so `Re z = -γ₁₀ γ₁₁` is an integer
