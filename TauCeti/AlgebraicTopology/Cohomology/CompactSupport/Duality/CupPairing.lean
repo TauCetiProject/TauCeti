@@ -30,7 +30,8 @@ with `[M]_ℤ` is a bijection
 
 `Hᵖ(M; ℤ) → H_q(M; ℤ)`, `α ↦ [M]_ℤ ⌢ α`, `p + q = n`
 
-(`TauCeti.HomologicalOrientation.bijective_singularCapLinearMap_intFundamentalClass`). Since
+(`TauCeti.HomologicalOrientation.bijective_singularCapLinearMap_intFundamentalClass`), the
+**Poincaré duality isomorphism** `TauCeti.HomologicalOrientation.poincareDualEquiv`. Since
 `⟨β, [M]_ℤ ⌢ α⟩ = ⟨α ⌣ β, [M]_ℤ⟩`, every homology class `x ∈ H_q(M; ℤ)` has a Poincaré dual
 `α ∈ Hᵖ(M; ℤ)`, with `⟨α ⌣ β, [M]_ℤ⟩ = ⟨β, x⟩` for every `β ∈ H^q(M; ℤ)`
 (`TauCeti.HomologicalOrientation.exists_forall_singularCupPairing_eq_singularKronecker`). This is
@@ -43,6 +44,11 @@ Kronecker pairing.
 The proof compares the two cap products by their naturality in the chain coefficients
 (`TopCat.singularCapLinearMap_singularCohomologyChainCoefficientMap`) and by their independence
 of the presentation of the `ℤ`-linear structure (`TopCat.singularCap_eqToHom`).
+
+## Main definitions
+
+* `TauCeti.HomologicalOrientation.poincareDualEquiv`: the Poincaré duality isomorphism
+  `Hᵖ(M; ℤ) ≃ H_q(M; ℤ)`, `α ↦ [M]_ℤ ⌢ α`.
 
 ## Main results
 
@@ -101,6 +107,23 @@ theorem bijective_singularCapLinearMap_intFundamentalClass {p q : ℕ} (h : p + 
   -- The `ℤ`-linear structure of the cap product is the one of the cohomology, not the synthesized
   -- one, so `singularCapAddHom_apply` takes it by unification.
   exact (@TopCat.singularCapAddHom_apply _ _ _ _ (_) (_) _ _ _ _ _ _ _ _ _ _ _ _ _ α).symm
+
+/-- **The Poincaré duality isomorphism** `Hᵖ(M; ℤ) ≃ H_q(M; ℤ)`, `p + q = n`, of a closed manifold
+`M` of dimension `n` with a homological orientation: capping with the integral fundamental class,
+`α ↦ [M]_ℤ ⌢ α`. -/
+def poincareDualEquiv {p q : ℕ} (h : p + q = n) :
+    (TopCat.of M).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) p ≃ₗ[ℤ]
+      ((singularHomologyFunctor (ModuleCat.{0} ℤ) q).obj (𝟙_ (ModuleCat.{0} ℤ))).obj
+        (TopCat.of M) :=
+  LinearEquiv.ofBijective ((TopCat.of M).singularCapLinearMap ℤ h (o.intFundamentalClass hn))
+    (o.bijective_singularCapLinearMap_intFundamentalClass hn h)
+
+/-- The Poincaré dual of `α` is the cap product `[M]_ℤ ⌢ α`. -/
+theorem poincareDualEquiv_apply {p q : ℕ} (h : p + q = n)
+    (α : (TopCat.of M).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) p) :
+    o.poincareDualEquiv hn h α =
+      (TopCat.of M).singularCapLinearMap ℤ h (o.intFundamentalClass hn) α :=
+  (rfl)
 
 /-- **Poincaré duals of integral homology classes.** On a closed manifold `M` of dimension `n` with
 a homological orientation, every class `x ∈ H_q(M; ℤ)` has a Poincaré dual `α ∈ Hᵖ(M; ℤ)`,
