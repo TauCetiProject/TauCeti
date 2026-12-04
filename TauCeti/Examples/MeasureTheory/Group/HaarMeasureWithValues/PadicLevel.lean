@@ -203,20 +203,21 @@ theorem normalizedIndicator_levelOpenSubgroup (m : ℕ) :
 
 /-! ### The checks for `m = 1` over `ℤ[1/p]` -/
 
-omit [Fact p.Prime] in
-/-- `p` is a unit in `ℤ[1/p]`. -/
-private theorem isUnit_natCast_away : IsUnit (p : Localization.Away (p : ℤ)) := by
-  simpa using IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (p : ℤ)) (p : ℤ)
-
 /-- In `H(ℚ_p, ℤ[1/p])` normalised on `ℤ_p`, `1_{pℤ_p} * 1_{pℤ_p} = p⁻¹ • 1_{pℤ_p}`. -/
-example : (haar p (isUnit_natCast_away p)).convolution (levelIndicator p 1) (levelIndicator p 1) =
-    Ring.inverse (p : Localization.Away (p : ℤ)) • levelIndicator p 1 := by
-  simpa using convolution_levelIndicator_self p (isUnit_natCast_away p) 1
+example :
+    HaarMeasureWithValues.convolution (haar p (by
+      simpa using IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (p : ℤ)) (p : ℤ)))
+        (levelIndicator p 1) (levelIndicator p 1) =
+      Ring.inverse (p : Localization.Away (p : ℤ)) • levelIndicator p 1 := by
+  simpa using convolution_levelIndicator_self p _ 1
 
 /-- In `H(ℚ_p, ℤ[1/p])` normalised on `ℤ_p`, `e_{pℤ_p} = p • 1_{pℤ_p}`. -/
-example : HeckeAlgebra.normalizedIndicator (haar p (isUnit_natCast_away p)) (levelOpenSubgroup p 1)
-      (isCompact_levelOpenSubgroup p 1) (isUnit_haar_levelOpenSubgroup p _ 1) =
-    (p : Localization.Away (p : ℤ)) • HeckeAlgebra.ofCompactlySupported (levelIndicator p 1) := by
-  simpa using normalizedIndicator_levelOpenSubgroup p (isUnit_natCast_away p) 1
+example :
+    HeckeAlgebra.normalizedIndicator (haar p (by
+      simpa using IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (p : ℤ)) (p : ℤ)))
+        (levelOpenSubgroup p 1) (isCompact_levelOpenSubgroup p 1)
+        (isUnit_haar_levelOpenSubgroup p _ 1) =
+      (p : Localization.Away (p : ℤ)) • HeckeAlgebra.ofCompactlySupported (levelIndicator p 1) := by
+  simpa using normalizedIndicator_levelOpenSubgroup p _ 1
 
 end TauCeti.Examples.PadicHecke
