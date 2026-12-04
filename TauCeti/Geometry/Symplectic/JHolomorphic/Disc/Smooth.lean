@@ -24,10 +24,12 @@ family of coefficients `Q p` depending on a parameter `p` in a Banach space, wit
 `(p, x) ↦ Q p x` Lipschitz and of class `C^(n+2)` with bounded derivatives of orders
 `2, …, n + 2`, the discs and their derivatives on the closed unit disc, as `1/2`-Hölder fields,
 are `C^n` in `(p, ξ)` wherever `‖ξ‖ < 1` and the coefficients are small
-(`TauCeti.exists_pos_forall_contDiffAt_beltramiDisc`). For the Beltrami coefficients of an almost
-complex structure read in coordinates centred at the points of a pseudoholomorphic curve, this is
-the smooth dependence of the normal discs on the base point and the first jet that the disc
-foliations of the large-parameter analysis of the Seiberg–Witten equations need.
+(`TauCeti.exists_pos_forall_contDiffAt_beltramiDisc`). This is meant to give the smooth dependence
+of the normal discs of an almost complex structure on the base point and the first jet, which the
+disc foliations of the large-parameter analysis of the Seiberg–Witten equations need; that still
+requires cutting off the Beltrami coefficients read at the base points, to meet the hypotheses
+here, and transferring the result through the rescaling of
+`TauCeti.Geometry.Symplectic.JHolomorphic.Disc.Rescaling`.
 
 The disc is `u(w) = w ξ + T h(w) - T h(0) - w ∂ₛ(T h)(0)`, with `T` the Cauchy transform, and its
 source `h` is the unique fixed point, in a ball of `1/2`-Hölder sources supported in the unit
@@ -175,29 +177,18 @@ private theorem wField_eq (ℓ : (ℂ →L[ℝ] F) →L[ℝ] F) (ξ : F) (f : So
     wField ℓ ξ f = HolderSpace.compLeftL ℓ (derivHolderL F (ξ, f)) :=
   HolderSpace.ext fun z ↦ by rw [wField_apply, HolderSpace.compLeftL_apply, derivHolderL_apply]
 
-variable (F P) in
-/-- The field `z ↦ (p, g z)` of a parameter `p` and a field `g`. -/
-private def pairL : P × HolderSpace (2⁻¹ : ℝ≥0) (closedBall (0 : ℂ) 1) F →L[ℝ]
-    HolderSpace (2⁻¹ : ℝ≥0) (closedBall (0 : ℂ) 1) (P × F) :=
-  HolderSpace.constL ∘L ContinuousLinearMap.inl ℝ P F ∘L ContinuousLinearMap.fst ℝ P _ +
-    HolderSpace.compLeftL (ContinuousLinearMap.inr ℝ P F) ∘L ContinuousLinearMap.snd ℝ P _
-
-omit [FiniteDimensional ℂ F] in
-private theorem pairL_apply (q : P × HolderSpace (2⁻¹ : ℝ≥0) (closedBall (0 : ℂ) 1) F)
-    (z : closedBall (0 : ℂ) 1) : pairL F P q z = (q.1, q.2 z) := by
-  simp [pairL, HolderSpace.constL_apply, HolderSpace.const_apply, HolderSpace.compLeftL_apply]
-
 variable {K : ℝ≥0} {Q : P → F → F →L[ℝ] F}
 
 /-- For a Lipschitz family of coefficients, the coefficient field of `Q p` along the disc is the
 postcomposition of the field `(p, u)` by `(p, x) ↦ Q p x`. -/
 private theorem kField_eq_compLeft (hQ : LipschitzWith K (uncurry Q)) (p : P) (ξ : F)
     (f : Source F) :
-    kField (Q p) ξ f =
-      HolderSpace.compLeft (uncurry Q) hQ (pairL F P (p, discHolderL F (ξ, f))) := by
-  set g := HolderSpace.compLeft (uncurry Q) hQ (pairL F P (p, discHolderL F (ξ, f)))
+    kField (Q p) ξ f = HolderSpace.compLeft (uncurry Q) hQ
+      (HolderSpace.prodMkL (HolderSpace.constL p, discHolderL F (ξ, f))) := by
+  set g := HolderSpace.compLeft (uncurry Q) hQ
+    (HolderSpace.prodMkL (HolderSpace.constL p, discHolderL F (ξ, f)))
   have hg : kFun (Q p) ξ f = ⇑g := funext fun z ↦ by
-    simp [g, kFun, pairL_apply, discHolderL_apply]
+    simp [g, kFun, discHolderL_apply]
   have hH : HolderWith ‖g‖₊ (2⁻¹ : ℝ≥0) (kFun (Q p) ξ f) := hg ▸ g.holderWith_nnnorm
   exact HolderSpace.ext fun z ↦ by
     rw [kField_apply hH (fun z ↦ hg ▸ g.norm_apply_le z), hg]
@@ -209,7 +200,8 @@ private def familyMap (ℓ : (ℂ →L[ℝ] F) →L[ℝ] F) (Q : P → F → F �
     (hQ : LipschitzWith K (uncurry Q)) (q : (P × F) × Source F) : Source F :=
   (smulPair F).compHolder₂ExtendByZero cutoffHolder
     ((ContinuousLinearMap.id ℝ (F →L[ℝ] F)).compHolder₂
-      (HolderSpace.compLeft (uncurry Q) hQ (pairL F P (q.1.1, discHolderL F (q.1.2, q.2))))
+      (HolderSpace.compLeft (uncurry Q) hQ
+        (HolderSpace.prodMkL (HolderSpace.constL q.1.1, discHolderL F (q.1.2, q.2))))
       (HolderSpace.compLeftL ℓ (derivHolderL F (q.1.2, q.2))))
 
 private theorem familyMap_eq (ℓ : (ℂ →L[ℝ] F) →L[ℝ] F) (hQ : LipschitzWith K (uncurry Q))
@@ -225,9 +217,11 @@ private theorem contDiff_familyMap (ℓ : (ℂ →L[ℝ] F) →L[ℝ] F) {n : �
   have hjet : ContDiff ℝ n fun q : (P × F) × Source F ↦ (q.1.2, q.2) :=
     contDiff_fst.snd.prodMk contDiff_snd
   have hk : ContDiff ℝ n fun q : (P × F) × Source F ↦
-      HolderSpace.compLeft (uncurry Q) hQ (pairL F P (q.1.1, discHolderL F (q.1.2, q.2))) :=
-    (HolderSpace.contDiff_compLeft hQ hQn hbdd).comp ((pairL F P).contDiff.comp
-      (contDiff_fst.fst.prodMk ((discHolderL F).contDiff.comp hjet)))
+      HolderSpace.compLeft (uncurry Q) hQ
+        (HolderSpace.prodMkL (HolderSpace.constL q.1.1, discHolderL F (q.1.2, q.2))) :=
+    (HolderSpace.contDiff_compLeft hQ hQn hbdd).comp (HolderSpace.prodMkL.contDiff.comp
+      ((HolderSpace.constL.contDiff.comp contDiff_fst.fst).prodMk
+        ((discHolderL F).contDiff.comp hjet)))
   have hw : ContDiff ℝ n fun q : (P × F) × Source F ↦
       HolderSpace.compLeftL ℓ (derivHolderL F (q.1.2, q.2)) :=
     (HolderSpace.compLeftL ℓ).contDiff.comp ((derivHolderL F).contDiff.comp hjet)
@@ -285,11 +279,7 @@ family of coefficients depending on a parameter `p` in a Banach space, such that
 at `0` and, on the closed ball of radius `4`, has derivative bounded by `η` and `η`-Lipschitz.
 Then on the closed unit disc the Beltrami discs `u_{Q p, ξ}` (`TauCeti.beltramiDisc`) and their
 derivatives `Du_{Q p, ξ}` are, as `1/2`-Hölder fields, a `C^n` function of `(p, ξ)` at
-`(p₀, ξ₀)`.
-
-For the Beltrami coefficients of an almost complex structure read in coordinates centred at the
-points `p` of a pseudoholomorphic curve, cut off away from a compact set of base points, this is
-the smooth dependence of the normal discs on the base point and the first jet. -/
+`(p₀, ξ₀)`. -/
 theorem exists_pos_forall_contDiffAt_beltramiDisc :
     ∃ η > 0, ∀ {P : Type u} [NormedAddCommGroup P] [NormedSpace ℝ P] [CompleteSpace P]
       (Q : P → F → F →L[ℝ] F) {K : ℝ≥0} {n : ℕ}, n ≠ 0 → LipschitzWith K (uncurry Q) →
@@ -305,10 +295,12 @@ theorem exists_pos_forall_contDiffAt_beltramiDisc :
           (U q).1 z = beltramiDisc (Q q.1) q.2 z ∧
             (U q).2 z = fderiv ℝ (beltramiDisc (Q q.1) q.2) z := by
   refine ⟨smallness F, smallness_pos, fun Q K n hn hQ hQn hbdd p₀ ξ₀ hξ₀ hsmall ↦ ?_⟩
-  -- Each `Q p` is differentiable, as a slice of the `C^(n+2)` family.
-  have hd : ∀ p x, DifferentiableAt ℝ (Q p) x := fun p ↦
-    ((hQn.comp (contDiff_const.prodMk contDiff_id)).differentiable (by simp) : Differentiable ℝ
-      fun x ↦ uncurry Q (p, x))
+  -- Each `Q p` is differentiable, as the slice `x ↦ uncurry Q (p, x)` of the `C^(n+2)` family.
+  have hd : ∀ p x, DifferentiableAt ℝ (Q p) x := fun p x ↦ by
+    have hslice : Q p = uncurry Q ∘ fun x ↦ (p, x) := rfl
+    rw [hslice]
+    exact ((hQn.differentiable (by simp)).comp
+      ((differentiable_const p).prodMk differentiable_id)) x
   have hS := contDiffAt_discSource norm_wirtingerAtOne_le hn hQ hQn hbdd hξ₀
     (hsmall.mono fun p hp ↦ ⟨hp.1, fun x _ ↦ hd p x, hp.2.1, hp.2.2⟩)
   refine ⟨fun q ↦ (discHolderL F (q.2, discSource (wirtingerAtOne F) (Q q.1) q.2),
