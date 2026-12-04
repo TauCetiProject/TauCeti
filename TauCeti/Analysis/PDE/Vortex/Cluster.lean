@@ -11,11 +11,11 @@ public import TauCeti.Analysis.PDE.Vortex.ModulusBound
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Analysis.Calculus.FDeriv.WithLp
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
-import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import Mathlib.Topology.Algebra.Module.Cardinality
 import TauCeti.Analysis.InnerProductSpace.Laplacian.MeanValueInequality
 import TauCeti.Analysis.SpecialFunctions.Exp.Overlap
 import TauCeti.MeasureTheory.Integral.Exp.Decay
+import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.Topology.Compactness.SigmaCompact
 
 /-!
@@ -726,6 +726,45 @@ theorem tendsto_integral_abs_sq_norm_sectionValue_sub_mul {D₁ D₂ : Multiset 
     (integrable_one_sub_sq_norm_sectionValue hy₁ hy₁sol hy₁lim)
     (continuous_sectionValue hy₂.continuous) hy₂lim
 
+/-- **The overlap of separated clusters against the exponentials about `D₁`.** For all degrees
+`m₁` and `m₂` and every rate `0 ≤ c < 1 / 2` there are a faster rate `b > c` and a constant `K ≥ 0`
+with the following property. Let `y₁` and `y₂` be smooth plane vortices with the degree-`m₁` and
+degree-`m₂` end framings and zero divisors `D₁` and `D₂`, and suppose every zero of `D₁` is at
+distance at least `δ` from every zero of `D₂`. Then at every point
+
+`(1 - |α_{y₁}|²) (1 - |α_{y₂}|²) ≤ K exp (-(c δ)) ∑_{a ∈ D₁} exp (-((b - c) |z - a|))`.
+
+Both defects decay at the rate `b`, and the excess `b - c` is left over for the sum. -/
+private theorem exists_one_sub_sq_norm_sectionValue_mul_one_sub_le_mul_exp_mul_sum (m₁ m₂ : ℕ)
+    {c : ℝ} (hc₀ : 0 ≤ c) (hc : c < 1 / 2) :
+    ∃ b, c < b ∧ ∃ K, 0 ≤ K ∧ ∀ (y₁ y₂ : ℂ → EuclideanSpace ℝ (Fin 4)) (D₁ D₂ : Multiset ℂ),
+      ContDiff ℝ ∞ y₁ → ContDiff ℝ ∞ y₂ → (∀ z, equation y₁ z = 0) → (∀ z, equation y₂ z = 0) →
+      Tendsto (fun z ↦ sectionValue y₁ z * ((z / (‖z‖ : ℂ)) ^ m₁)⁻¹) (cocompact ℂ) (𝓝 1) →
+      Tendsto (fun z ↦ sectionValue y₂ z * ((z / (‖z‖ : ℂ)) ^ m₂)⁻¹) (cocompact ℂ) (𝓝 1) →
+      IsZeroMultiplicity (sectionValue y₁) (Multiset.count · D₁) →
+      IsZeroMultiplicity (sectionValue y₂) (Multiset.count · D₂) →
+      ∀ δ, (∀ a ∈ D₁, ∀ a' ∈ D₂, δ ≤ ‖a - a'‖) → ∀ z,
+        (1 - ‖sectionValue y₁ z‖ ^ 2) * (1 - ‖sectionValue y₂ z‖ ^ 2) ≤
+          K * Real.exp (-(c * δ)) * (D₁.map fun a ↦ Real.exp (-((b - c) * ‖z - a‖))).sum := by
+  set b : ℝ := (2 * c + 1) / 4
+  have hcb : c < b := by simp only [b]; linarith
+  obtain ⟨K₁, hK₁₀, hK₁⟩ := exists_one_sub_normSq_le_mul_exp_of_forall_le_norm_sub m₁
+    (hc₀.trans hcb.le) (by simp only [b]; linarith)
+  obtain ⟨K₂, hK₂₀, hK₂⟩ := exists_one_sub_normSq_le_mul_exp_of_forall_le_norm_sub m₂
+    (hc₀.trans hcb.le) (by simp only [b]; linarith)
+  refine ⟨b, hcb, K₁ * K₂, mul_nonneg hK₁₀ hK₂₀,
+    fun y₁ y₂ D₁ D₂ hy₁ hy₂ hy₁sol hy₂sol hframe₁ hframe₂ hD₁ hD₂ δ hδ z ↦ ?_⟩
+  exact mul_le_mul_exp_mul_sum_exp_of_forall_le_norm_sub hc₀ hcb
+    (f := fun z ↦ 1 - ‖sectionValue y₁ z‖ ^ 2) (g := fun z ↦ 1 - ‖sectionValue y₂ z‖ ^ 2)
+    (one_sub_sq_norm_sectionValue_nonneg (hy₁.of_le (by simp)) hy₁sol
+      (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe₁))
+    (one_sub_sq_norm_sectionValue_nonneg (hy₂.of_le (by simp)) hy₂sol
+      (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe₂))
+    (fun z ρ hρ ↦ by
+      simpa only [sq_norm_sectionValue] using hK₁ y₁ D₁ hy₁ hy₁sol hframe₁ hD₁ z ρ hρ)
+    (fun z ρ hρ ↦ by
+      simpa only [sq_norm_sectionValue] using hK₂ y₂ D₂ hy₂ hy₂sol hframe₂ hD₂ z ρ hρ) hδ z
+
 /-- **Uniform overlap of separated clusters.** For all degrees `m₁` and `m₂`, every rate
 `0 ≤ c < 1 / 2` and every additive Haar measure `μ` on the plane there is a constant `K` with the
 following property. Let `y₁` and `y₂` be smooth plane vortices with the degree-`m₁` and degree-`m₂`
@@ -747,26 +786,25 @@ theorem exists_integral_one_sub_sq_norm_sectionValue_mul_one_sub_le_mul_exp (μ 
       ∀ δ, (∀ a ∈ D₁, ∀ a' ∈ D₂, δ ≤ ‖a - a'‖) →
         ∫ z, (1 - ‖sectionValue y₁ z‖ ^ 2) * (1 - ‖sectionValue y₂ z‖ ^ 2) ∂μ ≤
           K * Real.exp (-(c * δ)) := by
-  -- Both defects decay at the faster rate `b`; the excess `b - c` pays for the integral in `z`.
-  set b : ℝ := (2 * c + 1) / 4
-  have hcb : c < b := by simp only [b]; linarith
-  obtain ⟨K₁, -, hK₁⟩ := exists_one_sub_normSq_le_mul_exp_of_forall_le_norm_sub m₁
-    (hc₀.trans hcb.le) (by simp only [b]; linarith)
-  obtain ⟨K₂, -, hK₂⟩ := exists_one_sub_normSq_le_mul_exp_of_forall_le_norm_sub m₂
-    (hc₀.trans hcb.le) (by simp only [b]; linarith)
-  refine ⟨K₁ * K₂ * (m₁ * ∫ z, Real.exp (-((b - c) * ‖z‖)) ∂μ),
+  -- Integrate the pointwise bound; the excess `b - c` pays for the integral in `z`.
+  obtain ⟨b, hcb, K, -, hK⟩ :=
+    exists_one_sub_sq_norm_sectionValue_mul_one_sub_le_mul_exp_mul_sum m₁ m₂ hc₀ hc
+  refine ⟨K * (m₁ * ∫ z, Real.exp (-((b - c) * ‖z‖)) ∂μ),
     fun y₁ y₂ D₁ D₂ hy₁ hy₂ hy₁sol hy₂sol hframe₁ hframe₂ hD₁ hD₂ δ hδ ↦ ?_⟩
-  have hlim₁ := tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe₁
-  have hlim₂ := tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe₂
-  have h := integral_mul_le_mul_exp_of_forall_le_norm_sub μ hc₀ hcb
-    (f := fun z ↦ 1 - ‖sectionValue y₁ z‖ ^ 2) (g := fun z ↦ 1 - ‖sectionValue y₂ z‖ ^ 2)
-    (one_sub_sq_norm_sectionValue_nonneg (hy₁.of_le (by simp)) hy₁sol hlim₁)
-    (one_sub_sq_norm_sectionValue_nonneg (hy₂.of_le (by simp)) hy₂sol hlim₂)
-    (fun z ρ hρ ↦ by
-      simpa only [sq_norm_sectionValue] using hK₁ y₁ D₁ hy₁ hy₁sol hframe₁ hD₁ z ρ hρ)
-    (fun z ρ hρ ↦ by
-      simpa only [sq_norm_sectionValue] using hK₂ y₂ D₂ hy₂ hy₂sol hframe₂ hD₂ z ρ hρ) hδ
-  rwa [hD₁.card_eq_of_tendsto_mul_inv_pow hframe₁] at h
+  calc ∫ z, (1 - ‖sectionValue y₁ z‖ ^ 2) * (1 - ‖sectionValue y₂ z‖ ^ 2) ∂μ
+      ≤ ∫ z, K * Real.exp (-(c * δ)) *
+          (D₁.map fun a ↦ Real.exp (-((b - c) * ‖z - a‖))).sum ∂μ :=
+        integral_mono_of_nonneg (.of_forall fun z ↦ mul_nonneg
+          (one_sub_sq_norm_sectionValue_nonneg (hy₁.of_le (by simp)) hy₁sol
+            (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe₁) z)
+          (one_sub_sq_norm_sectionValue_nonneg (hy₂.of_le (by simp)) hy₂sol
+            (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe₂) z))
+          ((integrable_sum_map_exp_neg_mul_norm_sub μ (sub_pos.2 hcb) D₁).const_mul _)
+          (.of_forall (hK y₁ y₂ D₁ D₂ hy₁ hy₂ hy₁sol hy₂sol hframe₁ hframe₂ hD₁ hD₂ δ hδ))
+    _ = _ := by
+      rw [integral_const_mul, integral_sum_map_exp_neg_mul_norm_sub μ (sub_pos.2 hcb),
+        hD₁.card_eq_of_tendsto_mul_inv_pow hframe₁]
+      ring
 
 /-- **Uniform `L¹` comparison of a vortex with its separated clusters.** For all degrees `m₁` and
 `m₂` and every rate `0 ≤ c < 1 / 2` there is a constant `K` with the following property. Let `y₁`
@@ -833,26 +871,11 @@ theorem exists_one_sub_sq_norm_sectionValue_mul_one_sub_le_mul_exp (m₁ m₂ : 
       ∀ δ, (∀ a ∈ D₁, ∀ a' ∈ D₂, δ ≤ ‖a - a'‖) → ∀ z,
         (1 - ‖sectionValue y₁ z‖ ^ 2) * (1 - ‖sectionValue y₂ z‖ ^ 2) ≤
           K * Real.exp (-(c * δ)) := by
-  -- Both defects decay at the faster rate `b`; the excess `b - c` makes each of the `m₁`
-  -- exponentials about the zeros of `D₁` at most one.
-  set b : ℝ := (2 * c + 1) / 4
-  have hcb : c < b := by simp only [b]; linarith
-  obtain ⟨K₁, hK₁₀, hK₁⟩ := exists_one_sub_normSq_le_mul_exp_of_forall_le_norm_sub m₁
-    (hc₀.trans hcb.le) (by simp only [b]; linarith)
-  obtain ⟨K₂, hK₂₀, hK₂⟩ := exists_one_sub_normSq_le_mul_exp_of_forall_le_norm_sub m₂
-    (hc₀.trans hcb.le) (by simp only [b]; linarith)
-  refine ⟨K₁ * K₂ * m₁,
-    fun y₁ y₂ D₁ D₂ hy₁ hy₂ hy₁sol hy₂sol hframe₁ hframe₂ hD₁ hD₂ δ hδ z ↦ ?_⟩
-  have h := mul_le_mul_exp_mul_sum_exp_of_forall_le_norm_sub hc₀ hcb
-    (f := fun z ↦ 1 - ‖sectionValue y₁ z‖ ^ 2) (g := fun z ↦ 1 - ‖sectionValue y₂ z‖ ^ 2)
-    (one_sub_sq_norm_sectionValue_nonneg (hy₁.of_le (by simp)) hy₁sol
-      (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe₁))
-    (one_sub_sq_norm_sectionValue_nonneg (hy₂.of_le (by simp)) hy₂sol
-      (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe₂))
-    (fun z ρ hρ ↦ by
-      simpa only [sq_norm_sectionValue] using hK₁ y₁ D₁ hy₁ hy₁sol hframe₁ hD₁ z ρ hρ)
-    (fun z ρ hρ ↦ by
-      simpa only [sq_norm_sectionValue] using hK₂ y₂ D₂ hy₂ hy₂sol hframe₂ hD₂ z ρ hρ) hδ z
+  -- The excess `b - c` makes each of the `m₁` exponentials about the zeros of `D₁` at most one.
+  obtain ⟨b, hcb, K, hK₀, hK⟩ :=
+    exists_one_sub_sq_norm_sectionValue_mul_one_sub_le_mul_exp_mul_sum m₁ m₂ hc₀ hc
+  refine ⟨K * m₁, fun y₁ y₂ D₁ D₂ hy₁ hy₂ hy₁sol hy₂sol hframe₁ hframe₂ hD₁ hD₂ δ hδ z ↦ ?_⟩
+  have h := hK y₁ y₂ D₁ D₂ hy₁ hy₂ hy₁sol hy₂sol hframe₁ hframe₂ hD₁ hD₂ δ hδ z
   have hsum : (D₁.map fun a ↦ Real.exp (-((b - c) * ‖z - a‖))).sum ≤ m₁ := by
     have h₁ := Multiset.sum_le_card_nsmul (D₁.map fun a ↦ Real.exp (-((b - c) * ‖z - a‖))) 1
       fun r hr ↦ by
@@ -861,8 +884,8 @@ theorem exists_one_sub_sq_norm_sectionValue_mul_one_sub_le_mul_exp (m₁ m₂ : 
           (neg_nonpos.2 (mul_nonneg (sub_nonneg.2 hcb.le) (norm_nonneg _)))
     rwa [Multiset.card_map, hD₁.card_eq_of_tendsto_mul_inv_pow hframe₁, nsmul_one] at h₁
   calc _ ≤ _ := h
-    _ ≤ K₁ * K₂ * Real.exp (-(c * δ)) * m₁ := by gcongr
-    _ = K₁ * K₂ * m₁ * Real.exp (-(c * δ)) := by ring
+    _ ≤ K * Real.exp (-(c * δ)) * m₁ := by gcongr
+    _ = K * m₁ * Real.exp (-(c * δ)) := by ring
 
 /-- Off the discs of radius `√(m (16 m + 1) / (1 / 4))` about its zeros, a smooth plane vortex with
 the degree-`m` end framing has `|α|² > 3 / 4`. -/
@@ -876,6 +899,10 @@ private theorem three_div_four_lt_sq_norm_sectionValue {u : ℂ → EuclideanSpa
     (C := 16 * m + 1) (by linarith) (by norm_num : (0 : ℝ) < 1 / 4) fun a ha ↦ hL.trans (hz a ha)
   rw [sq_norm_sectionValue]
   linarith
+
+/-- If `|w| ≤ 1`, then `-log |w|² ≥ 0`. -/
+private theorem neg_log_sq_norm_nonneg {w : ℂ} (hw : ‖w‖ ≤ 1) : 0 ≤ -Real.log (‖w‖ ^ 2) :=
+  neg_nonneg.2 (Real.log_nonpos (by positivity) (pow_le_one₀ (norm_nonneg _) hw))
 
 /-- **The ratio against the comparison error.** Let `α_x = h α_{y₁} α_{y₂}` with `0 < |h| ≤ 1`,
 write `u = -log |h|² ≥ 0` and `s = |α|²`, and suppose `u ≤ M`. At a point where
@@ -925,9 +952,7 @@ private theorem setIntegral_neg_log_norm_sq_le {D : Multiset ℂ} {h : ℂ → �
         ∫ z, |‖sectionValue x z‖ ^ 2 - ‖sectionValue y₁ z‖ ^ 2 * ‖sectionValue y₂ z‖ ^ 2| := by
   set q : ℂ → ℝ := fun z ↦
     |‖sectionValue x z‖ ^ 2 - ‖sectionValue y₁ z‖ ^ 2 * ‖sectionValue y₂ z‖ ^ 2|
-  have hM₀ : 0 ≤ M :=
-    (neg_nonneg.2 (Real.log_nonpos (by positivity) (pow_le_one₀ (norm_nonneg _) (hh₁ 0)))).trans
-      (hM 0)
+  have hM₀ : 0 ≤ M := (neg_log_sq_norm_nonneg (hh₁ 0)).trans (hM 0)
   set N : Set ℂ := ⋃ a ∈ D.toFinset, Metric.ball a L
   have hNm : MeasurableSet N := (isOpen_biUnion fun a _ ↦ Metric.isOpen_ball).measurableSet
   have hNfin : volume N < ⊤ :=
@@ -935,10 +960,7 @@ private theorem setIntegral_neg_log_norm_sq_le {D : Multiset ℂ} {h : ℂ → �
   -- The discs have total area at most `n π L²`.
   have hN : volume.real N ≤ Multiset.card D * (π * L ^ 2) := by
     refine (measureReal_biUnion_finset_le _ _).trans ?_
-    simp only [measureReal_def, Complex.volume_ball, ENNReal.toReal_mul, ENNReal.toReal_pow,
-      ENNReal.toReal_ofReal hL, ENNReal.coe_toReal, NNReal.coe_real_pi, Finset.sum_const,
-      nsmul_eq_mul]
-    rw [mul_comm (L ^ 2)]
+    simp only [Complex.volume_real_ball _ hL, Finset.sum_const, nsmul_eq_mul]
     gcongr
     exact Nat.cast_le.2 (Multiset.toFinset_card_le D)
   have hpt (z : ℂ) :
@@ -1004,9 +1026,7 @@ private theorem neg_log_norm_sq_le {D : Multiset ℂ} {h : ℂ → ℂ} {L M ε 
   set I : ℝ := ∫ z, |‖sectionValue x z‖ ^ 2 - ‖sectionValue y₁ z‖ ^ 2 * ‖sectionValue y₂ z‖ ^ 2|
   have hR : √S ^ 2 = S := Real.sq_sqrt (by positivity)
   have ht₀ (z : ℂ) : 0 < ‖h z‖ ^ 2 := by have := hh₀ z; positivity
-  have hM₀ : 0 ≤ M :=
-    (neg_nonneg.2 (Real.log_nonpos (ht₀ z₀).le (pow_le_one₀ (norm_nonneg _) (hh₁ z₀)))).trans
-      (hM z₀)
+  have hM₀ : 0 ≤ M := (neg_log_sq_norm_nonneg (hh₁ z₀)).trans (hM z₀)
   have hu : ContDiff ℝ 2 u := ((hh.norm_sq ℝ).log fun z ↦ (ht₀ z).ne').neg
   -- Since `|h| ≤ 1`, `Δ u = ((1 - |h|²) s₁ s₂ - (1 - s₁) (1 - s₂)) / 4 ≥ -ε / 4`.
   have hΔu (z : ℂ) : -(ε / 4) ≤ Δ u z := by
@@ -1017,9 +1037,7 @@ private theorem neg_log_norm_sq_le {D : Multiset ℂ} {h : ℂ → ℂ} {L M ε 
   have hmv := mul_le_setIntegral_ball_add_of_neg_le_laplacian (μ := volume) (x₀ := z₀) (R := √S)
     hu.contDiffOn hu.continuous.continuousOn fun z _ ↦ hΔu z
   have hball : volume.real (Metric.ball z₀ √S) = π * S := by
-    rw [measureReal_def, Complex.volume_ball, ENNReal.toReal_mul, ENNReal.toReal_pow,
-      ENNReal.toReal_ofReal (Real.sqrt_nonneg _), ENNReal.coe_toReal, NNReal.coe_real_pi, hR,
-      mul_comm]
+    rw [Complex.volume_real_ball z₀ (Real.sqrt_nonneg _), hR]
   have hint : ∫ z in Metric.ball z₀ √S, u z ≤ M * (n * (π * L ^ 2)) + 16 / 9 * (1 + M) * I :=
     setIntegral_neg_log_norm_sq_le hu.continuous hh₀ hh₁ hα hL hfar hM hq z₀ √S
   rw [Complex.finrank_real_complex, hball, hR, Nat.cast_ofNat] at hmv
@@ -1050,8 +1068,7 @@ private theorem one_sub_mul_mul_le_sq_norm_sectionValue {h : ℂ → ℂ} {A B �
       ‖sectionValue x z‖ ^ 2 := by
   set u : ℂ → ℝ := fun z ↦ -Real.log (‖h z‖ ^ 2)
   have ht₀ (z : ℂ) : 0 < ‖h z‖ ^ 2 := by have := hh₀ z; positivity
-  have hu₀ (z : ℂ) : 0 ≤ u z :=
-    neg_nonneg.2 (Real.log_nonpos (ht₀ z).le (pow_le_one₀ (norm_nonneg _) (hh₁ z)))
+  have hu₀ (z : ℂ) : 0 ≤ u z := neg_log_sq_norm_nonneg (hh₁ z)
   -- `u` is continuous and tends to zero at infinity, so it has a finite supremum `M ≥ 0`.
   have hbdd : BddAbove (Set.range u) := by
     let g : ZeroAtInftyContinuousMap ℂ ℝ :=
@@ -1141,9 +1158,7 @@ theorem exists_one_sub_mul_exp_mul_le_sq_norm_sectionValue (m₁ m₂ : ℕ) {c 
   -- The mean-value step bounds `u = -log |h|²` by `M / 2 + A (1 + M) ε + B ε` for every bound `M`.
   refine one_sub_mul_mul_le_sq_norm_sectionValue (by positivity) (Real.exp_pos _)
     hh.continuous hh₀ hh₁ hα hlim (fun M hM z₀ ↦ ?_) z
-  have hM₀ : 0 ≤ M :=
-    (neg_nonneg.2 (Real.log_nonpos (by positivity) (pow_le_one₀ (norm_nonneg _) (hh₁ z₀)))).trans
-      (hM z₀)
+  have hM₀ : 0 ≤ M := (neg_log_sq_norm_nonneg (hh₁ z₀)).trans (hM z₀)
   have h₀ := neg_log_norm_sq_le hh hh₀ hh₁ hα hΔ hover (le_max_of_le_left (Real.sqrt_nonneg _))
     hfar hM (integrable_sq_norm_sectionValue_sub_mul hx hy₁' hy₂' hxsol hy₁sol hy₂sol hxlim
       hy₁lim hy₂lim).abs z₀
