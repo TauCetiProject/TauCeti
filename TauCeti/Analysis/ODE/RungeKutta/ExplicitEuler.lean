@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.ODE.OneStep.Consistency
+public import TauCeti.Analysis.ODE.OneStep.EulerPolygon
 public import TauCeti.Analysis.ODE.RungeKutta.Basic
 import TauCeti.Analysis.Calculus.Taylor.LipschitzDeriv
 
@@ -85,6 +85,14 @@ theorem explicitEuler_increment (f : ℝ → E → E) (t : ℝ) (u : E) (h : ℝ
 end Algebra
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- The sequence for the explicit Euler tableau is the Euler sequence used by
+`eulerPolygon`. -/
+theorem oneStepSeq_explicitEuler_increment (f : ℝ → E → E) (t₀ : ℝ) (h : ℕ → ℝ) (y₀ : E) :
+    oneStepSeq (explicitEuler.increment f) t₀ h y₀ = oneStepSeq (fun r u _ ↦ f r u) t₀ h y₀ := by
+  exact congrArg (fun Φ ↦ oneStepSeq Φ t₀ h y₀)
+    (funext fun t ↦ funext fun u ↦ funext fun s ↦ explicitEuler_increment f t u s)
+
 variable {f : ℝ → E → E} {y : ℝ → E} {a b : ℝ} {L M : ℝ≥0}
 
 /-- With an `M`-Lipschitz exact velocity, the Euler defect for a step inside `[a, b]` is at most
@@ -122,10 +130,10 @@ theorem explicitEuler_polygon_error_le (hy : IsIntegralCurveOn y f (Icc a b))
     (hL : ∀ t ∈ Icc a b, LipschitzWith L (f t)) (y₀ : E)
     {h : ℕ → ℝ} {hmax t : ℝ} {n : ℕ} (hh : ∀ k ≤ n, 0 ≤ h k ∧ h k ≤ hmax)
     (ht : t ∈ Icc (meshNode a h n) (meshNode a h (n + 1))) (htb : t ≤ b) :
-    ‖y t - (oneStepSeq (explicitEuler.increment f) a h y₀ n +
-        (t - meshNode a h n) • f (meshNode a h n)
-          (oneStepSeq (explicitEuler.increment f) a h y₀ n))‖ ≤
+    ‖y t - eulerPolygon f a h y₀ (n + 1) t‖ ≤
       gronwallBound ‖y a - y₀‖ L (M * hmax / 2) (t - a) := by
+  rw [eulerPolygon_of_mem_Icc (fun k hk ↦ (hh k (Nat.le_of_lt_succ hk)).1)
+    n.lt_succ_self ht, ← oneStepSeq_explicitEuler_increment]
   let steps := Function.update h n (t - meshNode a h n)
   have hprefix (k : ℕ) (hk : k < n) : steps k = h k := Function.update_of_ne hk.ne ..
   have hmesh := meshNode_congr (t₀ := a) hprefix

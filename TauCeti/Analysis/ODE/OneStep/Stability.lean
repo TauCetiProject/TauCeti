@@ -56,6 +56,14 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
+/-- A negative residual rate forces nonnegative steps to vanish. -/
+private theorem steps_eq_zero_of_residual_le_mul_neg {Φ : ℝ → E → ℝ → E} {t₀ τ : ℝ}
+    {h : ℕ → ℝ} {N : ℕ} {z : ℕ → E} (hh : ∀ n < N, 0 ≤ h n)
+    (hz : ∀ n < N, ‖z (n + 1) - z n - h n • Φ (meshNode t₀ h n) (z n) (h n)‖ ≤ h n * τ)
+    (hτ : τ < 0) :
+    ∀ n < N, h n = 0 := fun n hn ↦
+  le_antisymm (nonpos_of_mul_nonneg_left ((norm_nonneg _).trans (hz n hn)) hτ) (hh n hn)
+
 /-- The error recursion of one step: if `φ` is `L`-Lipschitz between `z` and `y`, and `z'`, `y'`
 follow one step of size `s ≥ 0` up to residuals `s τ` and `ρ`, the error grows to at most
 `(1 + s L) ‖z - y‖ + s τ + ρ`. -/
@@ -116,8 +124,7 @@ theorem norm_sub_le_gronwallBound_of_oneStep_of_norm_sub_le {Φ : ℝ → E → 
   · exact key τ hτ hz n hn
   · -- A negative `τ` forces every step to vanish, so all nodes equal `t₀`; apply the case
     -- `τ = 0`, at which the Grönwall bound at time `0` is the same.
-    have h0 : ∀ n < N, h n = 0 := fun n hn ↦
-      le_antisymm (nonpos_of_mul_nonneg_left ((norm_nonneg _).trans (hz n hn)) hτ) (hh n hn)
+    have h0 := steps_eq_zero_of_residual_le_mul_neg hh hz hτ
     have hnode : meshNode t₀ h n - t₀ = 0 := by
       rw [meshNode_sub_self]
       exact sum_eq_zero fun k hk ↦ h0 k ((mem_range.1 hk).trans_le hn)
@@ -157,8 +164,7 @@ theorem norm_sub_le_gronwallBound_of_oneStep_of_lipschitzOnWith {Φ : ℝ → E 
             hρ k (mem_range.1 hk))) hτ L.coe_nonneg <|
             sub_le_sub_right (meshNode_le_meshNode_of_le hh hn) _
         · -- A negative `τ` forces every step to vanish, so `t_n = t_N = t₀`.
-          have h0 : ∀ k < N, h k = 0 := fun k hk ↦
-            le_antisymm (nonpos_of_mul_nonneg_left ((norm_nonneg _).trans (hz k hk)) hτ) (hh k hk)
+          have h0 := steps_eq_zero_of_residual_le_mul_neg hh hz hτ
           rw [meshNode_sub_self, meshNode_sub_self,
             sum_eq_zero fun k hk ↦ h0 k ((mem_range.1 hk).trans_le hn),
             sum_eq_zero fun k hk ↦ h0 k (mem_range.1 hk)]
