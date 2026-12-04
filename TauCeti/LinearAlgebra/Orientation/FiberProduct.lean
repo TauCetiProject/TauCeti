@@ -477,7 +477,7 @@ theorem fiberProduct_shortExact_eq_shortExact (β : Y →ₗ[K] T) (hf : Functio
     (hfα : Function.Exact f α) (hα : Function.Surjective α) (oU : Orientation K U (Fin u))
     (oY : Orientation K Y (Fin y)) (oT : Orientation K T (Fin t)) (hu : finrank K U = u)
     (hy : finrank K Y = y) (ht : finrank K T = t) :
-    fiberProduct (surjective_coprod_neg_of_surjective_left β hα)
+    fiberProduct (surjective_coprod_of_surjective_left (-β) hα)
         (shortExact hf hfα hα oU oT hu ht) oY oT (hfα.finrank_eq_add hf hα ▸ by rw [hu, ht])
         hy ht (add_right_comm u y t) =
       shortExact (fiberProductInlOfComp_injective β hfα.linearMap_comp_eq_zero hf)
@@ -496,7 +496,7 @@ theorem fiberProduct_shortExact_eq_shortExact (β : Y →ₗ[K] T) (hf : Functio
     (fiberProductInlOfComp_injective β hfα.linearMap_comp_eq_zero hf)
     (exact_fiberProductInlOfComp β hfα) (surjective_snd_comp_subtype_ker_coprod_neg β hα)
     (Submodule.injective_subtype _) (exact_subtype_ker_map _)
-    (surjective_coprod_neg_of_surjective_left β hα) (h₂ := snd K X Y) rfl
+    (surjective_coprod_of_surjective_left (-β) hα) (h₂ := snd K X Y) rfl
     (LinearEquiv.refl K U) (LinearEquiv.refl K (X × Y)) (fun _ ↦ by simp) (fun _ ↦ rfl)
     (fun _ ↦ rfl) oU oY oT hu hy ht hx hQ
   simp only [Orientation.map_refl, Equiv.refl_apply, shortExact_inl_snd] at E

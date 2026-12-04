@@ -38,8 +38,7 @@ onto because every `β η` lifts along `α`.
 * `LinearMap.exact_fiberProductInlOfComp`,
   `LinearMap.surjective_snd_comp_subtype_ker_coprod_neg`: over a surjection `α` with kernel `U`,
   the fibre product `X ×_T Y` of `α` and any `β` sits in the short exact sequence
-  `0 → U → X ×_T Y → Y → 0`; `LinearMap.surjective_coprod_neg_of_surjective_left`: a surjection
-  is transverse to every map.
+  `0 → U → X ×_T Y → Y → 0`.
 -/
 
 public section
@@ -172,7 +171,7 @@ theorem exact_fiberProductInlOfComp (β : Y →ₗ[K] T) (hfα : Function.Exact 
   intro z
   constructor
   · intro hz
-    have hz₂ : (z : X × Y).2 = 0 := hz
+    have hz₂ : (z : X × Y).2 = 0 := by simpa using hz
     have hz₁ : α (z : X × Y).1 = 0 := by
       have := mem_ker.1 z.property
       rw [coprod_apply, hz₂, map_zero, add_zero] at this
@@ -180,7 +179,7 @@ theorem exact_fiberProductInlOfComp (β : Y →ₗ[K] T) (hfα : Function.Exact 
     obtain ⟨u, hu⟩ := (hfα _).1 hz₁
     exact ⟨u, Subtype.ext (Prod.ext hu hz₂.symm)⟩
   · rintro ⟨u, rfl⟩
-    rfl
+    simp
 
 /-- If `α` is onto, the projection of the fibre product of `α` and `β` to `Y` is onto. -/
 theorem surjective_snd_comp_subtype_ker_coprod_neg (β : Y →ₗ[K] T) (hα : Function.Surjective α) :
@@ -188,13 +187,6 @@ theorem surjective_snd_comp_subtype_ker_coprod_neg (β : Y →ₗ[K] T) (hα : F
   intro y
   obtain ⟨x, hx⟩ := hα (β y)
   exact ⟨⟨(x, y), by simp [hx]⟩, rfl⟩
-
-/-- If `α` is onto, it is transverse to every `β`. -/
-theorem surjective_coprod_neg_of_surjective_left (β : Y →ₗ[K] T) (hα : Function.Surjective α) :
-    Function.Surjective (α.coprod (-β)) := by
-  intro t
-  obtain ⟨x, rfl⟩ := hα t
-  exact ⟨(x, 0), by simp⟩
 
 end Surjection
 
