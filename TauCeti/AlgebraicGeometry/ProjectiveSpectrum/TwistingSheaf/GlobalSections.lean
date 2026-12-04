@@ -235,17 +235,19 @@ theorem surjective_sectionsFunctor_μ_twistingSheaf (m n : ℕ) (b : Module.Basi
   let e := Proj.twistingSheaf.tensorObjIso (ι R M) (ι_mem_homogeneousSubmodule R M)
     (iSup_basicOpen_ι_eq_top R M id (by simp)) (m : ℤ) n
   let t := μ (Scheme.Modules.sectionsFunctor ⊤) (Proj.twistingSheaf 𝒜 m) (Proj.twistingSheaf 𝒜 n)
+  let eTop := (Scheme.Modules.sectionsFunctor ⊤).map e.hom
   -- Transport along `𝒪(m) ⊗ 𝒪(n) ≅ 𝒪(m + n)` and write the target section as `p / 1` for a form
   -- `p` of degree `m + n`.
-  have he := ConcreteCategory.bijective_of_isIso (e.hom.app ⊤)
-  let d := Proj.toTwistingSheaf 𝒜 (Nat.cast_add m n) ⊤
+  have he := ConcreteCategory.bijective_of_isIso eTop
+  let d : 𝒜 (m + n) →+
+      (Scheme.Modules.sectionsFunctor ⊤).obj (Proj.twistingSheaf 𝒜 ((m : ℤ) + n)) :=
+    Proj.toTwistingSheaf 𝒜 (Nat.cast_add m n) ⊤
   intro s
-  obtain ⟨p, hp⟩ := (bijective_toTwistingSheaf_top (m + n) b).surjective (e.hom.app ⊤ s)
-  let P := AddMonoidHom.range ((e.hom.app ⊤).hom.comp t.hom.toAddMonoidHom)
+  obtain ⟨p, hp⟩ := (bijective_toTwistingSheaf_top (m + n) b).surjective (eTop s)
+  let P := LinearMap.range (t ≫ eTop).hom
   suffices hP : d p ∈ P by
-    obtain ⟨z, hz⟩ := AddMonoidHom.mem_range.mp hP
-    -- The range witness uses additive homs, whose composite applies `t` and then `e.hom.app ⊤`.
-    change e.hom.app ⊤ (t z) = d p at hz
+    obtain ⟨z, hz⟩ := LinearMap.mem_range.mp hP
+    rw [ConcreteCategory.comp_apply] at hz
     exact ⟨z, he.injective (hz.trans hp)⟩
   have hmn : 𝒜 m * 𝒜 n = 𝒜 (m + n) := by rw [← pow_add]
   have hm : (p : _root_.SymmetricAlgebra R M) ∈ 𝒜 m * 𝒜 n := hmn.ge p.property
@@ -255,16 +257,16 @@ theorem surjective_sectionsFunctor_μ_twistingSheaf (m n : ℕ) (b : Module.Basi
     (fun x hx y hy h₁ h₂ ↦ ?_) hm
   · let x' := Proj.toTwistingSheaf 𝒜 (rfl : (m : ℤ) = m) ⊤ ⟨x, hx⟩
     let y' := Proj.toTwistingSheaf 𝒜 (rfl : (n : ℤ) = n) ⊤ ⟨y, hy⟩
-    refine AddMonoidHom.mem_range.mpr ⟨x' ⊗ₜ y', ?_⟩
-    -- Read the composite of additive homs as the corresponding composite on sections.
-    change e.hom.app ⊤ (t (x' ⊗ₜ y')) = _
+    refine LinearMap.mem_range.mpr ⟨x' ⊗ₜ y', ?_⟩
+    rw [ConcreteCategory.comp_apply]
     have hmul := Proj.twistingSheaf.tensorObjIso_hom_app_tmulRight (ι R M)
       (ι_mem_homogeneousSubmodule R M) (iSup_basicOpen_ι_eq_top R M id (by simp)) (m : ℤ) n ⊤
       x' y'
     rw [Scheme.Modules.tmulRight_apply] at hmul
-    exact hmul.trans (Proj.mul_toTwistingSheaf rfl rfl ⊤ ⟨x, hx⟩ ⟨y, hy⟩)
+    exact (Scheme.Modules.sectionsFunctor_map_hom_apply ⊤ e.hom _).trans
+      (hmul.trans (Proj.mul_toTwistingSheaf rfl rfl ⊤ ⟨x, hx⟩ ⟨y, hy⟩))
   · have hadd := P.add_mem h₁ h₂
-    rw [← map_add] at hadd
+    rw [← map_add d] at hadd
     simpa only [AddMemClass.mk_add_mk] using hadd
 
 end TauCeti.SymmetricAlgebra
