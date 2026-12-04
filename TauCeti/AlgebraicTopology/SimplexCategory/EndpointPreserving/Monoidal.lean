@@ -209,22 +209,6 @@ namespace TauCeti.AugmentedSimplexCategory
 
 open _root_.SimplexCategory _root_.AugmentedSimplexCategory TauCeti.SimplexCategory
 
-private lemma tensorHomOf_castAdd_val {X₁ Y₁ X₂ Y₂ : SimplexCategory}
-    (f : X₁ ⟶ Y₁) (g : X₂ ⟶ Y₂) (i : Fin (X₁.len + 1)) (h) :
-    ((tensorHomOf f g).toOrderHom (Fin.cast h (i.castAdd (X₂.len + 1)))).val =
-      (f.toOrderHom i).val := by
-  have h1 : Fin.cast h (i.castAdd (X₂.len + 1)) =
-      (i.castAdd (X₂.len + 1)).cast (Nat.succ_add X₁.len (X₂.len + 1)) := Fin.ext rfl
-  rw [h1, tensorHomOf_apply_castAdd]; rfl
-
-private lemma tensorHomOf_natAdd_val {X₁ Y₁ X₂ Y₂ : SimplexCategory}
-    (f : X₁ ⟶ Y₁) (g : X₂ ⟶ Y₂) (i : Fin (X₂.len + 1)) (h) :
-    ((tensorHomOf f g).toOrderHom (Fin.cast h (i.natAdd (X₁.len + 1)))).val =
-      Y₁.len + 1 + (g.toOrderHom i).val := by
-  have h1 : Fin.cast h (i.natAdd (X₁.len + 1)) =
-      (i.natAdd (X₁.len + 1)).cast (Nat.succ_add X₁.len (X₂.len + 1)) := Fin.ext rfl
-  rw [h1, tensorHomOf_apply_natAdd]; rfl
-
 private lemma cutOrderHom_inl' (Z W : SimplexCategory) :
     _root_.SimplexCategory.mkHom (cutOrderHom (inl' Z W).toOrderHom) =
       eqToHom (by ext; simp [Nat.add_assoc]) ≫
@@ -241,9 +225,9 @@ private lemma cutOrderHom_inl' (Z W : SimplexCategory) :
     _root_.SimplexCategory.eqToHom_toOrderHom, OrderEmbedding.toOrderHom_coe,
     OrderIso.coe_toOrderEmbedding, Fin.castOrderIso_apply, Fin.val_cast, Fin.cast_cast]
   cases j' using Fin.addCases with
-  | left a => rw [tensorHomOf_castAdd_val]; simp
+  | left a => rw [tensorHomOf_apply_castAdd_val]; simp
   | right b =>
-    rw [tensorHomOf_natAdd_val]
+    rw [tensorHomOf_apply_natAdd_val]
     simp only [Fin.val_natAdd, Fin.val_castAdd]
     -- Unfold `mkHom`/`OrderHom.const` so the constant `0 : Fin 1` target becomes arithmetic.
     change (i : ℕ) < Z.len + 1 + 0 ↔ (i : ℕ) < Z.len + 1 + (b : ℕ)
@@ -270,20 +254,20 @@ private lemma cutOrderHom_tensorHomOf_id_left (Z : SimplexCategory)
     OrderIso.coe_toOrderEmbedding, Fin.castOrderIso_apply, Fin.val_cast, Fin.cast_cast]
   cases j' using Fin.addCases with
   | left a =>
-    rw [tensorHomOf_castAdd_val]
+    rw [tensorHomOf_apply_castAdd_val]
     cases i' using Fin.addCases with
-    | left k => rw [tensorHomOf_castAdd_val]; simp
-    | right k => rw [tensorHomOf_natAdd_val]; simp; omega
+    | left k => rw [tensorHomOf_apply_castAdd_val]; simp
+    | right k => rw [tensorHomOf_apply_natAdd_val]; simp; omega
   | right b =>
-    rw [tensorHomOf_natAdd_val]
+    rw [tensorHomOf_apply_natAdd_val]
     cases i' using Fin.addCases with
     | left k =>
-      rw [tensorHomOf_castAdd_val]
+      rw [tensorHomOf_apply_castAdd_val]
       simp only [Fin.val_castAdd, id_toOrderHom, OrderHom.id_coe, id_eq, Fin.val_natAdd,
         mkHom, Hom.toOrderHom_mk]
       exact iff_of_true (by omega) (by omega)
     | right k =>
-      rw [tensorHomOf_natAdd_val]
+      rw [tensorHomOf_apply_natAdd_val]
       have hgal := castSucc_lt_cutOrderHom_iff f.toOrderHom k b
       rw [Fin.lt_def, Fin.lt_def, Fin.val_castSucc, Fin.val_castSucc] at hgal
       simp; omega
@@ -306,11 +290,11 @@ private lemma cutOrderHom_inr' (W Z : SimplexCategory) :
   cases j' using Fin.addCases with
   | left b =>
     -- Reduce `tensorHomOf` on the left summand via `⦋W.len + 1⦌ ⟶ ⦋0⦌`.
-    erw [tensorHomOf_castAdd_val (X₂ := Z) (Y₂ := Z)]
+    erw [tensorHomOf_apply_castAdd_val (A := Z) (B := Z)]
     simp; omega
   | right a =>
     -- Reduce `tensorHomOf` on the right summand (`𝟙 Z`).
-    erw [tensorHomOf_natAdd_val (X₁ := ⦋W.len + 1⦌) (Y₁ := ⦋0⦌)]
+    erw [tensorHomOf_apply_natAdd_val (X := ⦋W.len + 1⦌) (Y := ⦋0⦌)]
     simp; omega
 
 private lemma cutOrderHom_tensorHomOf_id_right {U W : SimplexCategory} (f : U ⟶ W)
@@ -334,36 +318,29 @@ private lemma cutOrderHom_tensorHomOf_id_right {U W : SimplexCategory} (f : U �
   cases j' using Fin.addCases with
   | left b =>
     -- Evaluate `tensorHomOf` on the left summand via `cutOrderHom f.toOrderHom`.
-    erw [tensorHomOf_castAdd_val (X₂ := Z) (Y₂ := Z)]
+    erw [tensorHomOf_apply_castAdd_val (A := Z) (B := Z)]
     cases i' using Fin.addCases with
     | left k =>
-      rw [tensorHomOf_castAdd_val]
+      rw [tensorHomOf_apply_castAdd_val]
       have hgal := castSucc_lt_cutOrderHom_iff f.toOrderHom k b
       rw [Fin.lt_def, Fin.lt_def, Fin.val_castSucc, Fin.val_castSucc] at hgal
       simp; omega
     | right k =>
-      rw [tensorHomOf_natAdd_val]
+      rw [tensorHomOf_apply_natAdd_val]
       have hc := (cutOrderHom f.toOrderHom b).isLt
       simp only [Fin.val_natAdd, mkHom, Hom.toOrderHom_mk, id_toOrderHom,
         OrderHom.id_coe, id_eq, Fin.val_castAdd]
       exact iff_of_false (by omega) (by omega)
   | right a =>
     -- Evaluate `tensorHomOf` on the right summand (`𝟙 Z`).
-    erw [tensorHomOf_natAdd_val (X₁ := ⦋W.len + 1⦌) (Y₁ := ⦋U.len + 1⦌)]
+    erw [tensorHomOf_apply_natAdd_val (X := ⦋W.len + 1⦌) (Y := ⦋U.len + 1⦌)]
     cases i' using Fin.addCases with
     | left k =>
-      rw [tensorHomOf_castAdd_val]
+      rw [tensorHomOf_apply_castAdd_val]
       have hk := (f.toOrderHom k).isLt
       simp only [Fin.val_castAdd, id_toOrderHom, OrderHom.id_coe, id_eq, Fin.val_natAdd]
       exact iff_of_true (by omega) (by omega)
-    | right k => rw [tensorHomOf_natAdd_val]; simp; omega
-
-private lemma cut_map_hom_from_star {W : SimplexCategory}
-    (φ : (.star : AugmentedSimplexCategory) ⟶ .of W) :
-    (cut.map φ.op).hom = _root_.SimplexCategory.mkHom
-      (OrderHom.const (Fin (W.len + 2)) (0 : Fin 1)) := by
-  apply _root_.SimplexCategory.Hom.ext; ext b : 2
-  exact Subsingleton.elim (α := Fin 1) _ _
+    | right k => rw [tensorHomOf_apply_natAdd_val]; simp; omega
 
 private lemma cut_map_hom_of {U W : SimplexCategory}
     (φ : (.of U : AugmentedSimplexCategory) ⟶ .of W) :
@@ -416,7 +393,8 @@ theorem inclusion_map_cut_map_whiskerLeft (A : AugmentedSimplexCategory)
             (toOrderHom_of (inl' Z W))
         · simp only [Functor.map_comp, eqToHom_map, eqToHom_comp_heq_iff, comp_eqToHom_heq_iff,
             heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
-          rw [cut_map_hom_from_star φ]; rfl
+          rw [Subsingleton.elim (α := ⦋W.len + 1⦌ ⟶ ⦋0⦌) (cut.map φ.op).hom
+            (_root_.SimplexCategory.mkHom (OrderHom.const (Fin (W.len + 2)) (0 : Fin 1)))]; rfl
     | of U =>
       cases Y with
       | star => exact (φ : PEmpty).elim
@@ -473,7 +451,8 @@ theorem inclusion_map_cut_map_whiskerRight {X Y : AugmentedSimplexCategory} (φ 
             (toOrderHom_of (inr' W Z))
         · simp only [Functor.map_comp, eqToHom_map, eqToHom_comp_heq_iff, comp_eqToHom_heq_iff,
             heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
-          rw [cut_map_hom_from_star φ]; rfl
+          rw [Subsingleton.elim (α := ⦋W.len + 1⦌ ⟶ ⦋0⦌) (cut.map φ.op).hom
+            (_root_.SimplexCategory.mkHom (OrderHom.const (Fin (W.len + 2)) (0 : Fin 1)))]; rfl
     | of U =>
       cases Y with
       | star => exact (φ : PEmpty).elim

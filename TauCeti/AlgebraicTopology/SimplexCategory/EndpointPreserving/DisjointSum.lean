@@ -157,25 +157,15 @@ private lemma cutOrderHom_forgetBot {X Y : BotPreserving} (f : X ⟶ Y) :
     OrderIso.coe_toOrderEmbedding, Fin.castOrderIso_apply, Fin.val_cast, Fin.cast_cast]
   cases j' using Fin.addCases with
   | left a =>
-    have ha : (Fin.cast (by simp; omega) (a.castAdd (Y.obj.len + 1)) :
-        Fin ((tensorObjOf ⦋0⦌ (botPreservingToTopPreservingOp.obj Y).unop.obj).len + 1)) =
-        (a.castAdd (Y.obj.len + 1)).cast (Nat.succ_add ⦋0⦌.len (Y.obj.len + 1)) := Fin.ext rfl
-    have hc := congrArg Fin.val (tensorHomOf_apply_castAdd (𝟙 ⦋0⦌)
-      (botPreservingToTopPreservingOp.map f).unop.hom a)
     -- Reduce `botPreservingToTopPreservingOp` object wrappers inside the `Fin.cast` index.
-    erw [ha, hc]
+    erw [tensorHomOf_apply_castAdd_val (X := ⦋0⦌) (Y := ⦋0⦌)]
     have ha0 : (a : ℕ) = 0 := by have := a.isLt; simp only [len_mk] at this; omega
-    simp only [Fin.val_cast, Fin.val_castAdd, id_toOrderHom, OrderHom.id_coe, id_eq, ha0]
+    simp only [Fin.val_castAdd, id_toOrderHom, OrderHom.id_coe, id_eq, ha0]
     exact iff_of_false (Nat.not_lt_zero _) (Nat.not_lt_zero _)
   | right b =>
-    have hb : (Fin.cast (by simp; omega) (b.natAdd (⦋0⦌.len + 1)) :
-        Fin ((tensorObjOf ⦋0⦌ (botPreservingToTopPreservingOp.obj Y).unop.obj).len + 1)) =
-        (b.natAdd (⦋0⦌.len + 1)).cast (Nat.succ_add ⦋0⦌.len (Y.obj.len + 1)) := Fin.ext rfl
-    have hc := congrArg Fin.val (tensorHomOf_apply_natAdd (𝟙 ⦋0⦌)
-      (botPreservingToTopPreservingOp.map f).unop.hom b)
     -- Reduce `botPreservingToTopPreservingOp` object wrappers inside the `Fin.cast` index.
-    erw [hb, hc]
-    simp only [Fin.val_cast, Fin.val_natAdd, len_mk, Nat.zero_add,
+    erw [tensorHomOf_apply_natAdd_val (X := ⦋0⦌) (Y := ⦋0⦌)]
+    simp only [Fin.val_natAdd, len_mk, Nat.zero_add,
       botPreservingToTopPreservingOp_map_toOrderHom]
     have hadj := (OrderHom.le_rightAdjoint_iff f.hom.toOrderHom
       (BotPreserving.hom_toOrderHom_zero f) (x := b) (y := k))
@@ -234,18 +224,11 @@ lemma cut_map_whiskerLeft_forgetBot (A : AugmentedSimplexCategory)
   apply I.map_injective
   have h1 := inclusion_map_cut_map_whiskerLeft A (forgetBot.map f)
   have h2 := inclusion_map_cut_map_forgetBot f
-  have ht := Functor.congr_hom (tensorLeft_tensor A (ofCard 1))
-    (inclusion.map (botPreservingToTopPreservingOp.map f).unop.hom)
-  -- Expose `tensorLeft`'s action as monoidal left whiskering.
-  change (A ⊗ ofCard 1) ◁ inclusion.map (botPreservingToTopPreservingOp.map f).unop.hom =
-    eqToHom _ ≫
-      (A ◁ (ofCard 1 ◁ inclusion.map (botPreservingToTopPreservingOp.map f).unop.hom)) ≫
-      eqToHom _ at ht
   have ht' : (A ◁ (ofCard 1 ◁
       inclusion.map (botPreservingToTopPreservingOp.map f).unop.hom)) ≍
-      ((A ⊗ ofCard 1) ◁ inclusion.map (botPreservingToTopPreservingOp.map f).unop.hom) := by
-    have hs := heq_of_eq ht.symm
-    simpa only [eqToHom_comp_heq_iff, comp_eqToHom_heq_iff] using hs
+      ((A ⊗ ofCard 1) ◁ inclusion.map (botPreservingToTopPreservingOp.map f).unop.hom) :=
+    (Functor.hcongr_hom (tensorLeft_tensor A (ofCard 1))
+      (inclusion.map (botPreservingToTopPreservingOp.map f).unop.hom)).symm
   have hcard : A ⊗ ofCard 1 = inclusion.obj ⦋A.card⦌ := by
     rw [← ofCard_card (A ⊗ ofCard 1)]; simp [card_tensorObj]
   apply eq_of_heq

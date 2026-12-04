@@ -46,6 +46,22 @@ lemma tensorHomOf_apply_natAdd {X Y A B : SimplexCategory} (f : X ⟶ Y) (g : A 
   ext
   simp [tensorHomOf, Fin.addCases]
 
+/-- On the first vertex block, the numerical value of `tensorHomOf f g` equals that of `f`,
+for any proof casting the block index into the ordinal sum. -/
+lemma tensorHomOf_apply_castAdd_val {X Y A B : SimplexCategory} (f : X ⟶ Y) (g : A ⟶ B)
+    (i : Fin (X.len + 1)) {h : (X.len + 1) + (A.len + 1) = (tensorObjOf X A).len + 1} :
+    ((tensorHomOf f g).toOrderHom (Fin.cast h (i.castAdd (A.len + 1)))).val =
+      (f.toOrderHom i).val :=
+  congrArg Fin.val (tensorHomOf_apply_castAdd f g i)
+
+/-- On the second vertex block, the numerical value of `tensorHomOf f g` shifts that of `g`
+by `Y.len + 1`, for any proof casting the block index into the ordinal sum. -/
+lemma tensorHomOf_apply_natAdd_val {X Y A B : SimplexCategory} (f : X ⟶ Y) (g : A ⟶ B)
+    (i : Fin (A.len + 1)) {h : (X.len + 1) + (A.len + 1) = (tensorObjOf X A).len + 1} :
+    ((tensorHomOf f g).toOrderHom (Fin.cast h (i.natAdd (X.len + 1)))).val =
+      Y.len + 1 + (g.toOrderHom i).val :=
+  congrArg Fin.val (tensorHomOf_apply_natAdd f g i)
+
 end AugmentedSimplexCategory
 
 namespace SimplexCategory
