@@ -142,7 +142,7 @@ theorem deltaLogStructure_deltaLog_apply (p : ℕ) (k : Type*) [Fact p.Prime] [C
 /-- The Breuil–Kisin `δ_log`-structure is rank one. -/
 theorem isRankOne_deltaLogStructure (p : ℕ) (k : Type*) [Fact p.Prime] [CommRing k]
     [CharP k p] [PerfectRing k p] : (deltaLogStructure p k).IsRankOne :=
-  (deltaLogStructure p k).isRankOne_iff.mpr (deltaLogStructure_deltaLog_apply p k)
+  DeltaLogStructure.isRankOne_ofDeltaEqZero _
 
 /-- The Breuil–Kisin chart intertwines the `p`-th power map of the monoid with Frobenius on
 `W(k)⟦u⟧` for perfect `k` of characteristic `p` (Koshikawa, *Logarithmic prismatic
