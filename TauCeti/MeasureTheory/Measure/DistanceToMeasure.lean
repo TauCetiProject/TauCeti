@@ -33,8 +33,8 @@ levels `u ∈ (0, m]`,
 * `MeasureTheory.Measure.dtm_le_add_edist`: the distance to a measure is `1`-Lipschitz, for every
   measure and every mass.
 * `MeasureTheory.Measure.dtm_le_add_wassersteinEDist`: stability in the quadratic Wasserstein
-  distance, `d_{μ,m}(x) ≤ d_{ν,m}(x) + m^{-1/2} W₂(μ, ν)` for probability measures, with no moment
-  hypothesis.
+  distance, `d_{μ,m}(x) ≤ d_{ν,m}(x) + m^{-1/2} W₂(μ, ν)` for a finite measure `μ` and every
+  measure `ν`, with no moment hypothesis.
 
 ## Implementation notes
 
@@ -42,8 +42,10 @@ For a probability measure the mass radius is a quantile function, so the distanc
 is an `L²(0, m)` norm of a quantile function. Stability then follows from Minkowski's inequality,
 the one-dimensional quantile formula for `W₂` (`TauCeti.wassersteinEDist_eq_eLpNorm_quantile_sub`)
 and the contraction of `W₂` under the `1`-Lipschitz map `y ↦ d(x, y)`
-(`TauCeti.wassersteinEDist_map_le_mul`). The definitions and the stability proof are adapted from
-`CKSD/Geometry/Basic.lean` (`massRadius`, `distanceToMeasure`) and
+(`TauCeti.wassersteinEDist_map_le_mul`). A finite measure of positive mass `c` reduces to this
+case by scaling (`MeasureTheory.Measure.dtm_smul`, `TauCeti.wassersteinEDist_smul`). The
+definitions and the stability proof are adapted from `CKSD/Geometry/Basic.lean` (`massRadius`,
+`distanceToMeasure`) and
 `CKSD/Geometry/Persistence/CechRips.lean` (`massRadius_eq_quantile_map_dist`,
 `abs_distanceToMeasure_sub_le_wasserstein`) of lean-CKSD,
 <https://github.com/bjbraams/lean-CKSD>, where they are real-valued and assume finite second
@@ -119,6 +121,11 @@ theorem measurable_massRadius (μ : Measure E) (x : E) : Measurable (massRadius 
 theorem massRadius_eq_top (h : μ univ < u) : massRadius μ x u = ∞ :=
   iInf₂_eq_top.2 fun _ hr ↦ absurd (hr.trans (measure_mono (subset_univ _))) (not_le.2 h)
 
+/-- Scaling the measure by a nonzero finite factor `c` divides the level by `c`. -/
+theorem massRadius_smul {c : ℝ≥0∞} (hc₀ : c ≠ 0) (hc : c ≠ ∞) (μ : Measure E) (x : E)
+    (u : ℝ≥0∞) : massRadius (c • μ) x u = massRadius μ x (u / c) := by
+  simp only [massRadius_def, smul_apply, smul_eq_mul, ENNReal.div_le_iff' hc₀ hc]
+
 /-- **The mass radius is `1`-Lipschitz in the centre.** -/
 theorem massRadius_le_add_edist (μ : Measure E) (x y : E) (u : ℝ≥0∞) :
     massRadius μ x u ≤ massRadius μ y u + edist x y := by
@@ -186,6 +193,32 @@ theorem dtm_eq_top (μ : Measure E) (x : E) (h : μ univ < ENNReal.ofReal m) : d
   rw [dtm_def, hint, ENNReal.mul_top (ENNReal.inv_ne_zero.2 ENNReal.ofReal_ne_top),
     ENNReal.top_rpow_of_pos (by norm_num)]
 
+/-- Scaling the measure by a nonzero finite factor `c` divides the mass by `c`. -/
+theorem dtm_smul {c : ℝ≥0∞} (hc₀ : c ≠ 0) (hc : c ≠ ∞) (μ : Measure E) (m : ℝ) (x : E) :
+    dtm (c • μ) m x = dtm μ (m / c.toReal) x := by
+  set M := c.toReal
+  have hM : 0 < M := ENNReal.toReal_pos hc₀ hc
+  rcases le_or_gt m 0 with hm | hm
+  · rw [dtm_of_nonpos _ _ hm, dtm_of_nonpos _ _ (div_nonpos_of_nonpos_of_nonneg hm hM.le)]
+  have hf : Measurable fun u : ℝ ↦ massRadius μ x (ENNReal.ofReal u) :=
+    (measurable_massRadius μ x).comp ENNReal.measurable_ofReal
+  have hg : Measurable (· / M) := measurable_id.div_const M
+  have hfun : (fun u : ℝ ↦ massRadius (c • μ) x (ENNReal.ofReal u)) =
+      (fun u : ℝ ↦ massRadius μ x (ENNReal.ofReal u)) ∘ (· / M) := by
+    ext u
+    simp [massRadius_smul hc₀ hc, ENNReal.ofReal_div_of_pos hM, M, ENNReal.ofReal_toReal hc]
+  have hpre : (· / M) ⁻¹' Ioc (0 : ℝ) (m / M) = Ioc 0 m := by
+    ext u
+    simp [div_le_div_iff_of_pos_right hM, div_pos_iff_of_pos_right hM]
+  rw [dtm_eq_eLpNorm, dtm_eq_eLpNorm, hfun,
+    ← eLpNorm_map_measure hf.aestronglyMeasurable hg.aemeasurable]
+  congr 1
+  rw [Measure.map_smul _ hg.aemeasurable, ← hpre, ← restrict_map hg measurableSet_Ioc]
+  simp only [div_eq_mul_inv, Real.map_volume_mul_right (inv_ne_zero hM.ne'), inv_inv,
+    abs_of_pos hM, restrict_smul, smul_smul]
+  rw [ENNReal.ofReal_mul hm.le, ENNReal.mul_inv (Or.inr ENNReal.ofReal_ne_top)
+    (Or.inl ENNReal.ofReal_ne_top), ENNReal.ofReal_inv_of_pos hM, inv_inv]
+
 /-- **The distance to a measure is `1`-Lipschitz**, for every measure and every mass. -/
 theorem dtm_le_add_edist (μ : Measure E) (m : ℝ) (x y : E) :
     dtm μ m x ≤ dtm μ m y + edist x y := by
@@ -220,12 +253,11 @@ theorem dtm_eq_eLpNorm_ofReal_quantile [OpensMeasurableSpace E] (μ : Measure E)
   filter_upwards [hae] with u hu
   exact massRadius_ofReal_eq_ofReal_quantile x (hu.2.trans_le hm1)
 
-/-- **Stability of the distance to a measure in `W₂`.** For probability measures `μ` and `ν` and
-every mass `m`, `d_{μ,m}(x) ≤ d_{ν,m}(x) + m^{-1/2} W₂(μ, ν)`. No moment hypothesis is needed:
-the bound is trivial when `W₂(μ, ν) = ∞`. The substantive range is `0 < m ≤ 1`: for `m > 1` both
-distances to the measures are `∞`, and for `m ≤ 0` the left side is the junk value `0`. -/
-theorem dtm_le_add_wassersteinEDist [OpensMeasurableSpace E] (μ ν : Measure E)
-    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] (m : ℝ) (x : E) :
+/-- Stability of the distance to a measure in `W₂` for probability measures: the case of
+`MeasureTheory.Measure.dtm_le_add_wassersteinEDist` to which the general one is reduced by
+scaling. -/
+private theorem dtm_le_add_wassersteinEDist_of_isProbabilityMeasure [OpensMeasurableSpace E]
+    (μ ν : Measure E) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] (m : ℝ) (x : E) :
     dtm μ m x ≤
       dtm ν m x + (ENNReal.ofReal m) ^ (-(1 / 2 : ℝ)) * TauCeti.wassersteinEDist 2 μ ν := by
   rcases le_or_gt m 1 with hm1 | hm1
@@ -271,5 +303,44 @@ theorem dtm_le_add_wassersteinEDist [OpensMeasurableSpace E] (μ ν : Measure E)
           smul_eq_mul, ENNReal.inv_rpow, ← ENNReal.rpow_neg]
         convert mul_le_mul_right hW _ using 3
         norm_num
+
+/-- **Stability of the distance to a measure in `W₂`.** For a finite measure `μ`, every measure
+`ν` and every mass `m`, `d_{μ,m}(x) ≤ d_{ν,m}(x) + m^{-1/2} W₂(μ, ν)`. No moment hypothesis is
+needed: the bound is trivial when `W₂(μ, ν) = ∞`, in particular when `ν` has a different total
+mass. For `m ≤ 0` the left side is the junk value `0`. -/
+theorem dtm_le_add_wassersteinEDist [OpensMeasurableSpace E] (μ ν : Measure E) [IsFiniteMeasure μ]
+    (m : ℝ) (x : E) :
+    dtm μ m x ≤
+      dtm ν m x + (ENNReal.ofReal m) ^ (-(1 / 2 : ℝ)) * TauCeti.wassersteinEDist 2 μ ν := by
+  rcases le_or_gt m 0 with hm | hm
+  · simp [dtm_of_nonpos _ _ hm]
+  have hm' : ENNReal.ofReal m ≠ 0 := (ENNReal.ofReal_pos.2 hm).ne'
+  by_cases hπ : ∃ π, TauCeti.IsCoupling π μ ν
+  swap
+  · rw [TauCeti.wassersteinEDist_eq_top_of_not_exists_isCoupling hπ, ENNReal.mul_top
+      (ENNReal.rpow_pos (pos_iff_ne_zero.2 hm') ENNReal.ofReal_ne_top).ne']
+    simp
+  obtain ⟨π, hπ⟩ := hπ
+  have hμν : μ univ = ν univ := hπ.measure_univ_eq
+  rcases eq_or_ne (μ univ) 0 with hc₀ | hc₀
+  · rw [(measure_univ_eq_zero (μ := μ)).1 hc₀,
+      (measure_univ_eq_zero (μ := ν)).1 (hμν.symm.trans hc₀)]
+    exact le_self_add
+  set c := μ univ
+  have hc : c ≠ ∞ := measure_ne_top μ univ
+  -- Normalize both measures to probability measures and scale back.
+  have hμ : μ = c • (c⁻¹ • μ) := by rw [smul_smul, ENNReal.mul_inv_cancel hc₀ hc, one_smul]
+  have hν : ν = c • (c⁻¹ • ν) := by rw [smul_smul, ENNReal.mul_inv_cancel hc₀ hc, one_smul]
+  have : IsProbabilityMeasure (c⁻¹ • μ) := ⟨by simp [c, ENNReal.inv_mul_cancel hc₀ hc]⟩
+  have : IsProbabilityMeasure (c⁻¹ • ν) := ⟨by simp [← hμν, c, ENNReal.inv_mul_cancel hc₀ hc]⟩
+  have key := dtm_le_add_wassersteinEDist_of_isProbabilityMeasure (c⁻¹ • μ) (c⁻¹ • ν)
+    (m / c.toReal) x
+  rw [hμ, hν, dtm_smul hc₀ hc, dtm_smul hc₀ hc, TauCeti.wassersteinEDist_smul hc₀ hc]
+  refine key.trans (add_le_add le_rfl (le_of_eq ?_))
+  rw [← mul_assoc, ENNReal.ofReal_div_of_pos (ENNReal.toReal_pos hc₀ hc),
+    ENNReal.ofReal_toReal hc, div_eq_mul_inv,
+    ENNReal.mul_rpow_of_ne_zero hm' (ENNReal.inv_ne_zero.2 hc), ENNReal.inv_rpow,
+    ENNReal.rpow_neg c, inv_inv]
+  norm_num
 
 end MeasureTheory.Measure
