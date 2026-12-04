@@ -6,11 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Function
+public import Mathlib.Dynamics.FixedPoints.Basic
+import Mathlib.Algebra.BigOperators.Pi
+import Mathlib.Analysis.Convex.Combination
 import Mathlib.Analysis.Convex.Slope
 import Mathlib.Tactic.LinearCombination
 
 /-!
-# Functions that are both convex and concave
+# Maps preserving convex combinations
 
 On a convex set `s`, a function is both convex and concave exactly when it preserves the convex
 combinations of points of `s`: `f (a • x + b • y) = a • f x + b • f y` for `x, y ∈ s` and
@@ -18,12 +21,20 @@ combinations of points of `s`: `f (a • x + b • y) = a • f x + b • f y` f
 identity, for instance for a Lagrangian that is affine in each variable separately, whose
 convexity and concavity feed Sion's minimax theorem.
 
+A self-map `T : K → K` of a convex set `K` satisfying the same identity in `E` is an *affine
+self-map* of `K`; it is not assumed to be the restriction of an affine map of `E`. It preserves
+every finite convex combination of points of `K` (`TauCeti.apply_eq_sum_smul_of_affine`), and the
+common fixed points of a family of affine self-maps of `K` form a convex subset of `E`
+(`TauCeti.convex_image_biInter_fixedPoints`).
+
 A function of one variable that is both convex and concave on a set agrees there with an affine
 function `x ↦ a * x + b` (`ConvexOn.exists_forall_eq_mul_add_of_concaveOn`), since its adjacent
 slopes agree.
 -/
 
 public section
+
+section ConvexConcave
 
 variable {𝕜 E β : Type*} [Semiring 𝕜] [PartialOrder 𝕜] [AddCommMonoid E] [SMul 𝕜 E]
   [AddCommMonoid β] [PartialOrder β] [SMul 𝕜 β] {s : Set E} {f : E → β}
@@ -76,3 +87,58 @@ theorem ConvexOn.exists_forall_eq_mul_add_of_concaveOn {𝕜 : Type*} [Field �
     rw [eq_div_iff hqp]
     exact hline
   linear_combination hz'
+
+end ConvexConcave
+
+open Function Set
+
+namespace TauCeti
+
+section FixedPoints
+
+variable {𝕜 E : Type*} [Semiring 𝕜] [PartialOrder 𝕜] [AddCommMonoid E] [SMul 𝕜 E] {K : Set E}
+  {hKc : Convex 𝕜 K}
+
+/-- The common fixed points of a family of affine self-maps of a convex set `K`, indexed by any
+`u : Set ι`, form a convex subset of `E`. -/
+theorem convex_image_biInter_fixedPoints {ι : Type*} {T : ι → K → K}
+    (haff : ∀ i (x y : K) (a b : 𝕜) (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1),
+      (T i ⟨a • (x : E) + b • (y : E), hKc x.property y.property ha hb hab⟩ : E) =
+        a • (T i x : E) + b • (T i y : E))
+    (u : Set ι) : Convex 𝕜 (Subtype.val '' ⋂ i ∈ u, fixedPoints (T i)) := by
+  rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩ a b ha hb hab
+  refine ⟨⟨a • (x : E) + b • (y : E), hKc x.property y.property ha hb hab⟩, ?_, Subtype.coe_mk _ _⟩
+  simp only [mem_iInter₂, mem_fixedPoints] at hx hy ⊢
+  exact fun i hi ↦ Subtype.ext (by rw [haff i x y a b ha hb hab, (hx i hi).eq, (hy i hi).eq])
+
+end FixedPoints
+
+section LinearOrderedField
+
+variable {𝕜 E : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [AddCommGroup E]
+  [Module 𝕜 E] {K : Set E} {hKc : Convex 𝕜 K}
+
+/-- An affine self-map of a convex set `K` preserves every finite convex combination of points
+of `K`: if `x = ∑ i ∈ s, w i • p i` with nonnegative weights of sum `1`, then
+`T x = ∑ i ∈ s, w i • T (p i)`. -/
+theorem apply_eq_sum_smul_of_affine {T : K → K}
+    (haff : ∀ (x y : K) (a b : 𝕜) (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1),
+      (T ⟨a • (x : E) + b • (y : E), hKc x.property y.property ha hb hab⟩ : E) =
+        a • (T x : E) + b • (T y : E))
+    {ι : Type*} (s : Finset ι) {w : ι → 𝕜} {p : ι → K} (hw₀ : ∀ i ∈ s, 0 ≤ w i)
+    (hw₁ : ∑ i ∈ s, w i = 1) {x : K} (hx : (x : E) = ∑ i ∈ s, w i • (p i : E)) :
+    (T x : E) = ∑ i ∈ s, w i • (T (p i) : E) := by
+  -- The graph of `T` is convex in `E × E`, so it contains the combination of the points
+  -- `(p i, T (p i))`; its first coordinate pins that point of the graph to `(x, T x)`.
+  have hgraph : Convex 𝕜 (range fun y : K ↦ ((y : E), (T y : E))) := by
+    rintro _ ⟨y, rfl⟩ _ ⟨z, rfl⟩ a b ha hb hab
+    refine ⟨⟨a • (y : E) + b • (z : E), hKc y.property z.property ha hb hab⟩, ?_⟩
+    rw [Prod.smul_mk, Prod.smul_mk, Prod.mk_add_mk, ← haff y z a b ha hb hab]
+  obtain ⟨y, hy⟩ := hgraph.sum_mem hw₀ hw₁ fun i _ ↦ mem_range_self (p i)
+  simp only [Prod.ext_iff, Prod.fst_sum, Prod.snd_sum, Prod.smul_fst, Prod.smul_snd] at hy
+  obtain rfl : y = x := Subtype.ext (hy.1.trans hx.symm)
+  exact hy.2
+
+end LinearOrderedField
+
+end TauCeti
