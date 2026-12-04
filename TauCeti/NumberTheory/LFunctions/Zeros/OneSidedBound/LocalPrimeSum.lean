@@ -25,8 +25,11 @@ weight `1/2`; at a prime with Legendre symbol `-1` only the odd exponents contri
 contribution to the original sum. The kernel can depend on the entire prime power, as in a smoothed
 prime sum whose cutoff varies with the residue class of that power.
 
-The local normalization and the decomposition are those of `New.Data.localPrimeSum` and
-`New.Data.primeSum_eq_sum_localPrimeSum` in lsernau/grh-lean (`72fead1`).
+The local normalization follows `New.Data.localPrimeSum` in
+`grh/src/New/UpperBound/Size/ShortColumns.lean`. The prime decomposition follows
+`New.Data.primeSum_eq_sum_localPrimeSum` in `grh/src/New/UpperBound/Size/Estimates.lean`.
+Both are from [grh-lean](https://github.com/lsernau/grh-lean) at revision
+`72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
