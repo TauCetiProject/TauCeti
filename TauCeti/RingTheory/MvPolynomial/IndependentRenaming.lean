@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.LinearIndependent.RegularCharacters
+public import TauCeti.LinearAlgebra.LinearIndependent.MonoidHom
 public import TauCeti.RingTheory.MvPolynomial.Prime
 
 /-!
