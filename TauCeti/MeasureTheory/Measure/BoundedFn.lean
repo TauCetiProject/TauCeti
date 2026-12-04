@@ -27,10 +27,11 @@ marginals.
 * `TauCeti.BoundedFn T`, the space `ℓ^∞(T) = lp (fun _ : T ↦ ℝ) ∞`, gets its Borel σ-algebra.
 * `TauCeti.BoundedFn.marginal t`: the continuous linear map `z ↦ (z (t i))ᵢ` into
   `EuclideanSpace ℝ ι`, for points `t : ι → T`.
-* `TauCeti.BoundedFn.exists_countable_norm_sub_le_of_isSeparable`: on a separable subset of
-  `ℓ^∞(T)` the supremum norm of a difference is attained over countably many coordinates.
 * `TauCeti.BoundedFn.exists_measurableSet_preimage_inter_eq`: on a separable subset, every Borel set
-  agrees with a set of the cylinder σ-algebra.
+  agrees with a set of the cylinder σ-algebra. The proof uses
+  `TauCeti.BoundedFn.exists_countable_norm_sub_le_of_isSeparable`: on a separable subset of
+  `ℓ^∞(T)` the supremum norm of a difference is the supremum of `|z t - w t|` over a fixed
+  countable set of coordinates.
 * `TauCeti.BoundedFn.map_coeFn_eq_of_marginal`: finite-dimensional marginals determine the image
   of a finite measure under the coercion `ℓ^∞(T) → (T → ℝ)`.
 * `TauCeti.BoundedFn.ext_of_marginal_of_isSeparable`: finite Borel measures carried by a common
@@ -79,63 +80,13 @@ theorem measurable_coeFn : Measurable fun z : BoundedFn T ↦ ⇑z :=
   measurable_pi_iff.2 fun t ↦
     ((continuous_apply t).comp lp.uniformContinuous_coe.continuous).measurable
 
-private theorem abs_apply_sub_le_norm (z w : BoundedFn T) (t : T) : |z t - w t| ≤ ‖z - w‖ := by
-  simpa using lp.infty_abs_apply_le_norm (z - w) t
-
-/-- **A separable subset of `ℓ^∞(T)` is normed by countably many coordinates.** For a separable
-`S ⊆ ℓ^∞(T)` there is a countable `T₀ ⊆ T` such that, for `z, w ∈ S`, a bound on `|z t - w t|`
-over `t ∈ T₀` bounds `‖z - w‖`. -/
-theorem exists_countable_norm_sub_le_of_isSeparable {S : Set (BoundedFn T)} (hS : IsSeparable S) :
-    ∃ T₀ : Set T, T₀.Countable ∧ ∀ z ∈ S, ∀ w ∈ S, ∀ c : ℝ, 0 ≤ c →
-      (∀ t ∈ T₀, |z t - w t| ≤ c) → ‖z - w‖ ≤ c := by
-  classical
-  obtain ⟨D, hDc, hSD⟩ := hS
-  -- For each pair `d, d'` of a countable set whose closure contains `S` and each `n`, a
-  -- coordinate `t` at which `|d t - d' t|` is within `(n + 1)⁻¹` of `‖d - d'‖`, if one exists.
-  let P : BoundedFn T × BoundedFn T → ℕ → T → Prop := fun p n t ↦
-    ‖p.1 - p.2‖ - ((n : ℝ) + 1)⁻¹ < |p.1 t - p.2 t|
-  let F : BoundedFn T × BoundedFn T → ℕ → Set T := fun p n ↦
-    if h : ∃ t, P p n t then {h.choose} else ∅
-  refine ⟨⋃ p ∈ D ×ˢ D, ⋃ n, F p n, (hDc.prod hDc).biUnion fun p _ ↦
-    countable_iUnion fun n ↦ ?_, fun z hz w hw c hc hzw ↦ ?_⟩
-  · simp only [F]
-    split_ifs
-    exacts [countable_singleton _, countable_empty]
-  refine le_of_forall_pos_le_add fun ε hε ↦ ?_
-  have hδ : 0 < ε / 5 := by positivity
-  obtain ⟨d, hdD, hzd⟩ := Metric.mem_closure_iff.1 (hSD hz) _ hδ
-  obtain ⟨d', hdD', hwd⟩ := Metric.mem_closure_iff.1 (hSD hw) _ hδ
-  obtain ⟨n, hn⟩ := exists_nat_one_div_lt hδ
-  rw [dist_eq_norm] at hzd hwd
-  rw [one_div] at hn
-  have hdd : ‖z - w‖ ≤ ‖d - d'‖ + ‖z - d‖ + ‖w - d'‖ := by
-    calc ‖z - w‖ = ‖(d - d') + (z - d) - (w - d')‖ := by congr 1; abel
-      _ ≤ _ := norm_sub_le_of_le (norm_add_le _ _) le_rfl
-  by_cases hP : ∃ t, P (d, d') n t
-  · -- The chosen coordinate `s ∈ T₀` nearly attains `‖d - d'‖`.
-    set s := hP.choose
-    have hs : s ∈ ⋃ p ∈ D ×ˢ D, ⋃ n, F p n :=
-      mem_biUnion (x := (d, d')) ⟨hdD, hdD'⟩ <| mem_iUnion.2 ⟨n, by simp [F, hP, s]⟩
-    have h₁ : ‖d - d'‖ - ((n : ℝ) + 1)⁻¹ < |d s - d' s| := hP.choose_spec
-    have h₂ : |d s - d' s| ≤ |z s - w s| + |z s - d s| + |w s - d' s| :=
-      calc |d s - d' s| = |(z s - w s) - (z s - d s) + (w s - d' s)| := by ring_nf
-        _ ≤ _ := (abs_add_le _ _).trans (by gcongr; exact abs_sub _ _)
-    linarith [hzw s hs, abs_apply_sub_le_norm z d s, abs_apply_sub_le_norm w d' s]
-  · -- No coordinate nearly attains `‖d - d'‖`, so `‖d - d'‖ < (n + 1)⁻¹`.
-    have hsmall : ‖d - d'‖ < ((n : ℝ) + 1)⁻¹ := by
-      by_contra hge
-      have hle := lp.norm_le_of_forall_le (sub_nonneg.2 (not_lt.1 hge))
-        fun t ↦ (by simpa [P, lp.coeFn_sub, Real.norm_eq_abs] using fun h ↦ hP ⟨t, h⟩ :
-          ‖(d - d') t‖ ≤ ‖d - d'‖ - ((n : ℝ) + 1)⁻¹)
-      have : (0 : ℝ) < ((n : ℝ) + 1)⁻¹ := by positivity
-      linarith
-    linarith
-
 /-- The set of `f : T → ℝ` within `q` of `d` at every coordinate of `T₀`, with some room to
 spare; on a separable set normed by `T₀` it traces the open ball of radius `q` about `d`. -/
+private def cylinderBall (T₀ : Set T) (d : BoundedFn T) (q : ℝ) : Set (T → ℝ) :=
+  ⋃ n : ℕ, ⋂ t ∈ T₀, {f : T → ℝ | |f t - d t| ≤ q - ((n : ℝ) + 1)⁻¹}
+
 private theorem measurableSet_cylinderBall {T₀ : Set T} (hT₀ : T₀.Countable) (d : BoundedFn T)
-    (q : ℝ) :
-    MeasurableSet (⋃ n : ℕ, ⋂ t ∈ T₀, {f : T → ℝ | |f t - d t| ≤ q - ((n : ℝ) + 1)⁻¹}) :=
+    (q : ℝ) : MeasurableSet (cylinderBall T₀ d q) :=
   .iUnion fun _ ↦ .biInter hT₀ fun t _ ↦
     measurableSet_le (continuous_abs.measurable.comp ((measurable_pi_apply t).sub_const _))
       measurable_const
@@ -143,13 +94,13 @@ private theorem measurableSet_cylinderBall {T₀ : Set T} (hT₀ : T₀.Countabl
 private theorem norm_sub_lt_iff_mem_cylinderBall {S : Set (BoundedFn T)} {T₀ : Set T}
     (hT₀ : ∀ z ∈ S, ∀ w ∈ S, ∀ c : ℝ, 0 ≤ c → (∀ t ∈ T₀, |z t - w t| ≤ c) → ‖z - w‖ ≤ c)
     {z d : BoundedFn T} (hz : z ∈ S) (hd : d ∈ S) {q : ℝ} (hq : 0 < q) :
-    ‖z - d‖ < q ↔ ⇑z ∈ ⋃ n : ℕ, ⋂ t ∈ T₀, {f : T → ℝ | |f t - d t| ≤ q - ((n : ℝ) + 1)⁻¹} := by
-  simp only [mem_iUnion, mem_iInter, mem_ofPred_eq]
+    ‖z - d‖ < q ↔ ⇑z ∈ cylinderBall T₀ d q := by
+  simp only [cylinderBall, mem_iUnion, mem_iInter, mem_ofPred_eq]
   constructor
   · intro h
     obtain ⟨n, hn⟩ := exists_nat_one_div_lt (sub_pos.2 h)
     rw [one_div] at hn
-    exact ⟨n, fun t _ ↦ (abs_apply_sub_le_norm z d t).trans (by linarith)⟩
+    exact ⟨n, fun t _ ↦ (lp.infty_abs_apply_sub_le_norm z d t).trans (by linarith)⟩
   · rintro ⟨n, hn⟩
     have hpos : (0 : ℝ) < ((n : ℝ) + 1)⁻¹ := by positivity
     have := hT₀ z hz d hd _ (le_max_right _ 0) fun t ht ↦ (hn t ht).trans (le_max_left _ _)
@@ -166,7 +117,7 @@ private theorem exists_measurableSet_preimage_inter_eq_of_isOpen {S : Set (Bound
     refine (hDc.prod (countable_univ (α := ℚ))).mono ?_
     rintro p ⟨hp, -⟩
     exact ⟨hp, mem_univ _⟩
-  refine ⟨⋃ p ∈ I, ⋃ n : ℕ, ⋂ t ∈ T₀, {f : T → ℝ | |f t - p.1 t| ≤ p.2 - ((n : ℝ) + 1)⁻¹},
+  refine ⟨⋃ p ∈ I, cylinderBall T₀ p.1 p.2,
     .biUnion hIc fun p _ ↦ measurableSet_cylinderBall hT₀c p.1 p.2, ?_⟩
   ext z
   simp only [mem_inter_iff, mem_preimage, mem_iUnion₂, exists_prop]
