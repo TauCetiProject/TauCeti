@@ -88,7 +88,8 @@ def endPreservingRestrictHom (p : Submodule R M) : p.endPreserving S →ₐ[R] M
 @[simp]
 theorem coe_endPreservingRestrictHom_apply (p : Submodule R M) (f : p.endPreserving S) (x : p) :
     (endPreservingRestrictHom S p f x : M) = f.val x := by
-  exact AlgHom.coe_restrictEnd_apply _ p _ f x
+  rw [endPreservingRestrictHom]
+  exact (AlgHom.coe_restrictEnd_apply _ p _ f x).trans (LinearMap.restrictScalars_apply R f.val x)
 
 end Submodule
 
@@ -110,7 +111,9 @@ def restrictEndComap (φ : A →ₐ[R] Module.End S M) (p : Submodule R M) :
 theorem coe_restrictEndComap_apply (φ : A →ₐ[R] Module.End S M) (p : Submodule R M)
     (a : (p.endPreserving S).comap φ) (x : p) :
     (φ.restrictEndComap p a x : M) = φ a.val x := by
-  exact Submodule.coe_endPreservingRestrictHom_apply S p _ x
+  rw [restrictEndComap, AlgHom.comp_apply, Submodule.coe_endPreservingRestrictHom_apply]
+  -- Definitional: `AlgHom.codRestrict` and `Subalgebra.val` preserve the underlying endomorphism.
+  rfl
 
 end Comap
 section Topology
@@ -164,16 +167,10 @@ theorem isClosed_comap_endPreserving_of_eval_sum {X K ι : Type*} {E : ι → Ty
     (heval : ∀ x ∈ p, ∀ i, ∃ (s : Finset X) (c : X → E i),
       ∀ t : X → K, ev i (φ t x) = ∑ j ∈ s, t j • c j) :
     IsClosed (((p.endPreserving S).comap φ) : Set (X → K)) := by
-  classical
   refine isClosed_comap_endPreserving_of_eval φ p ev C hp hC fun x hx i ↦ ?_
   obtain ⟨s, c, hs⟩ := heval x hx i
-  simp_rw [hs]
-  clear hs
-  induction s using Finset.induction_on with
-  | empty => simpa using continuous_const
-  | insert a s ha ih =>
-    simp_rw [Finset.sum_insert ha]
-    exact ((continuous_apply a).smul continuous_const).add ih
+  rw [funext hs]
+  exact continuous_finsetSum s fun j _ ↦ (continuous_apply j).smul continuous_const
 
 end EvalSum
 end AlgHom
