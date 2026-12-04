@@ -219,9 +219,7 @@ complex structure on `T_(f y) M` compatible with `σ` for every `y`, which may d
 only on `f y`, and which carries continuous families of tangent vectors along `f` to continuous
 families. Then there are real-linear isomorphisms `φ y : G ≃ T_(f y) M`, continuous into the
 tangent bundle, which are complex linear for `K y` and carry the Hermitian inner product of `G` to
-the one of `(σ, K y)`. They are the unitarization of the complex-linear part `½ (L - K ∘ L ∘ i)`
-(`TauCeti.complexLinearPart`) of a frame `L` of `(TM, J)` for a compatible almost complex structure
-`J` on `M`, which is injective since `J` and `K y` are both tamed by `σ`. -/
+the one of `(σ, K y)`. -/
 theorem IsNondegenerate.exists_continuous_unitary_frame_of_family [T2Space M]
     [SigmaCompactSpace M] [Fact (finrank ℝ E = 2 * finrank ℂ G)] [R1Space Y] [ParacompactSpace Y]
     [ContractibleSpace Y] (h : σ.IsNondegenerate) (hf : Continuous f)
@@ -235,6 +233,8 @@ theorem IsNondegenerate.exists_continuous_unitary_frame_of_family [T2Space M]
       (∀ y v, φ y (Complex.I • v) = K y (φ y v)) ∧
       (∀ y v w, σ.eval₂ (f y) (φ y v) (K y (φ y w)) = (inner ℂ v w).re) ∧
       ∀ y v w, σ.eval₂ (f y) (φ y v) (φ y w) = (inner ℂ v w).im := by
+  -- The frames are the unitarization of the complex-linear part for `K y` of a frame `L` of
+  -- `(TM, J)`, for a compatible almost complex structure `J` on `M`.
   obtain ⟨J, hJ⟩ := h.exists_compatible
   obtain ⟨L, hLc, hLJ⟩ := (J.toContMDiff 0).exists_continuous_frame (G := G) hf
   replace hLJ (y : Y) (v : G) : L y (Complex.I • v) = J (f y) (L y v) :=
@@ -285,8 +285,7 @@ the tangent spaces `T_(f t) M` compatible with `σ`, and `D : T_(f 0) M ≃ T_(f
 preserving `σ` and complex linear from `K 0` to `K 1`. Every frame `φ₀` along `f`, continuous into
 the tangent bundle and complex linear for `K`, gives a unitary frame `φ` along `f`, as in
 `TauCeti.SmoothTwoForm.IsNondegenerate.exists_continuous_unitary_frame_of_frame`, which is carried
-along the seam by `D`: `φ 1 = D ∘ φ 0`. It is the unitarization of `φ₀`, corrected by a path of
-complex automorphisms of `G` from the identity to the defect `φ₀(1)⁻¹ D φ₀(0)`. -/
+along the seam by `D`: `φ 1 = D ∘ φ 0`. -/
 theorem IsNondegenerate.exists_continuous_unitary_frame_seam (h : σ.IsNondegenerate)
     {f : unitInterval → M} (hf : Continuous f)
     {K : ∀ t, AlmostComplexStructure (TangentSpace I (f t))}
@@ -302,8 +301,9 @@ theorem IsNondegenerate.exists_continuous_unitary_frame_seam (h : σ.IsNondegene
       (∀ t v w, σ.eval₂ (f t) (φ t v) (K t (φ t w)) = (inner ℂ v w).re) ∧
       (∀ t v w, σ.eval₂ (f t) (φ t v) (φ t w) = (inner ℂ v w).im) ∧
       ∀ v, φ 1 v = D (φ 0 v) := by
-  -- The defect `Δ = φ₀(1)⁻¹ D φ₀(0)` along the seam is a complex automorphism, joined to the
-  -- identity by a path `P`.
+  -- The frame is the unitarization of `φ₀`, corrected by a path of complex automorphisms of `G`
+  -- from the identity to the defect `Δ = φ₀(1)⁻¹ D φ₀(0)` along the seam, which is a complex
+  -- automorphism, joined to the identity by a path `P`.
   let Δ : G ≃L[ℂ] G := (((φ₀ 0).trans D).trans (φ₀ 1).symm).complexOfMapISmul
     (trans_symm_apply_map_of_intertwine rfl (K := fun _ ↦ K 1)
       (fun w ↦ by simp only [ContinuousLinearEquiv.trans_apply, hφ₀K, hDK]) (hφ₀K 1))
