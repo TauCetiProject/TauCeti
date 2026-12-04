@@ -11,16 +11,15 @@ public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Convolution.Norm
 /-!
 # Checks for the normalised idempotents of a Hecke algebra
 
-These are the checks of SmoothRepresentationsOfLocalGroups SR.1.1 *hecke-idempotent* for
-`TauCeti.HeckeAlgebra.normalizedIndicator`, the function `e_U = μ(U)⁻¹ 1_U` of a compact open
-subgroup `U` of unit volume.
+Checks for `TauCeti.HeckeAlgebra.normalizedIndicator`, the function `e_U = μ(U)⁻¹ 1_U` of a
+compact open subgroup `U` of invertible volume.
 
 * For any such `U`, `e_U` takes the value `μ(U)⁻¹` on `U`, vanishes off `U`, and is idempotent.
 * On `C₂ = {1, s}` with counting volume and coefficients in which `2` is a unit (such as `ℤ[1/2]`),
   `C₂` has volume `2` and `e_{C₂} = (1/2)(δ₁ + δ_s)` has constant value `1/2`.
-* On `C₂` with counting volume the compact open singleton `{s}` also has unit volume, but
+* On `C₂` with counting volume the compact open singleton `{s}` has volume `1`, but
   `δ_s * δ_s = δ₁ ≠ δ_s`: normalised idempotents are attached to subgroups, not to arbitrary
-  compact open sets of unit volume.
+  compact open sets of volume `1`.
 -/
 
 public section
@@ -35,7 +34,7 @@ open HeckeAlgebra
 
 section General
 
-variable {A G : Type*} [CommRing A] [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+variable {A G : Type*} [CommSemiring A] [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [T2Space G] (μ : HaarMeasureWithValues A G) (U : OpenSubgroup G) (hU : IsCompact (U : Set G))
   (h : IsUnit (μ (U.toCompactOpens hU)))
 
@@ -59,7 +58,7 @@ end General
 
 section C2
 
-variable {A : Type*} [CommRing A] (μ : HaarMeasureWithValues A (Multiplicative (ZMod 2)))
+variable {A : Type*} [CommSemiring A] (μ : HaarMeasureWithValues A (Multiplicative (ZMod 2)))
 
 /-- The compact open singleton `{x}` of `C₂`. -/
 abbrev pt (x : Multiplicative (ZMod 2)) : CompactOpens (Multiplicative (ZMod 2)) :=
@@ -92,30 +91,35 @@ example (h1 : μ (pt 1) = 1)
     2 * (normalizedIndicator μ ⊤ isCompact_univ h).toCompactlySupported.val x = 1 := by
   rw [normalizedIndicator_apply,
     Set.indicator_of_mem (by simp : x ∈ ((⊤ : OpenSubgroup (Multiplicative (ZMod 2))) : Set _)),
-    show (2 : A) = _ from (apply_top μ h1).symm]
+    ← apply_top μ h1]
   exact h.mul_val_inv
 
 /-- The point mass `δ_x` at `x ∈ C₂`. -/
-noncomputable abbrev δ (x : Multiplicative (ZMod 2)) : HeckeAlgebra μ :=
+noncomputable def δ (x : Multiplicative (ZMod 2)) : HeckeAlgebra μ :=
   ofCompactlySupported
     ⟨compactOpenIndicator (pt x) 1, compactOpenIndicator_mem_compactlySupported _ 1⟩
 
-/-- With counting volume the singleton `{s}` has unit volume, yet `δ_s * δ_s = δ₁`, which differs
+/-- The point mass `δ_x` takes the value `1` at `x` and vanishes elsewhere. -/
+theorem δ_apply (x y : Multiplicative (ZMod 2)) :
+    (δ μ x).toCompactlySupported.val y = if y = x then 1 else 0 := by
+  simp [δ, Set.indicator_apply]
+
+/-- With counting volume the singleton `{s}` has volume `1`, yet `δ_s * δ_s = δ₁`, which differs
 from `δ_s` over a nontrivial ring. -/
 example [Nontrivial A] (h1 : μ (pt 1) = 1) :
     μ (pt s) = 1 ∧ δ μ s * δ μ s = δ μ 1 ∧ δ μ s * δ μ s ≠ δ μ s := by
   have hsq : δ μ s * δ μ s = δ μ 1 := by
     refine toCompactlySupported_injective μ (Subtype.ext (LocallyConstant.ext fun x ↦ ?_))
     rw [toCompactlySupported_mul]
-    simp only [HaarMeasureWithValues.convolution_apply_of_discrete, h1, one_smul]
+    simp only [HaarMeasureWithValues.convolution_apply_of_discrete, δ_apply, h1, one_smul]
     rw [Fintype.sum_eq_add 1 s (by decide) fun y hy ↦ by
       fin_cases y
       exacts [(hy.1 rfl).elim, (hy.2 rfl).elim]]
-    fin_cases x <;> simp +decide [s]
+    fin_cases x <;> simp +decide
   refine ⟨(apply_pt μ s).trans h1, hsq, fun h ↦ ?_⟩
   have := congrArg (fun f : HeckeAlgebra μ ↦
     (f.toCompactlySupported.val : LocallyConstant (Multiplicative (ZMod 2)) A) 1) h
-  simp +decide [hsq, s] at this
+  simp +decide [hsq, δ_apply] at this
 
 end C2
 
