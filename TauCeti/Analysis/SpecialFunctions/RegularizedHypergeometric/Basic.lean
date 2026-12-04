@@ -15,10 +15,12 @@ import Mathlib.Algebra.Polynomial.OfFn
 import Mathlib.Analysis.Analytic.Constructions
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.SpecificLimits.Basic
+import TauCeti.Analysis.Analytic.Binomial
 import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Complex.UniformLimit
 import TauCeti.Analysis.SpecialFunctions.Pochhammer
+import TauCeti.RingTheory.Binomial
 import TauCeti.RingTheory.Polynomial.Pochhammer
 import TauCeti.Topology.Algebra.InfiniteSum.Sigma
 
@@ -73,7 +75,10 @@ with no condition on the lower parameters.
   equals `(b.map Gamma).prod⁻¹`.
 * `Complex.hasSum_regularizedHGFun_of_card_eq_add_one`,
   `Complex.summable_norm_regularizedHGFun_of_card_eq_add_one` — unit-disk `HasSum` and absolute
-  convergence when `a.card = b.card + 1`.
+  convergence when `a.card = b.card + 1`; `Complex.hasSum_regularizedHGFun_of_card_le_add_one`
+  combines both cases on the unit disk.
+* `Complex.regularizedHGFun_singleton_zero` — the binomial series
+  `₁F₀(a; ; z) = (1 - z)^{-a}` on the unit disk.
 * `Complex.hasSum_regularizedGaussHGFun`, `Complex.summable_norm_regularizedGaussHGFun` —
   the power series of `regularizedGaussHGFun a b c` converges to it (and absolutely) on the open
   unit disk `‖z‖ < 1`.
@@ -254,6 +259,25 @@ theorem summable_norm_regularizedHGFun_of_card_eq_add_one {a b : Multiset ℂ}
   summable_norm_regularizedHGFun_of_mem_eball <|
     Metric.eball_subset_eball (radius_regularizedHGFunSeries_ge_one h) <| by
       rwa [Metric.mem_eball, edist_zero_right, ← ofReal_norm, ENNReal.ofReal_lt_one]
+
+/-- When there is at most one more upper than lower parameter, the regularized hypergeometric
+series converges to `regularizedHGFun a b z` on the open unit disk `‖z‖ < 1`. -/
+theorem hasSum_regularizedHGFun_of_card_le_add_one {a b : Multiset ℂ}
+    (h : a.card ≤ b.card + 1) {z : ℂ} (hz : ‖z‖ < 1) :
+    HasSum (fun n => regularizedHGFunCoeff a b n * z ^ n) (regularizedHGFun a b z) := by
+  rcases h.lt_or_eq with h | h
+  · exact hasSum_regularizedHGFun (Nat.lt_succ_iff.mp h) z
+  · exact hasSum_regularizedHGFun_of_card_eq_add_one h hz
+
+/-- The binomial series: on the open unit disk, `₁F₀(a; ; z) = (1 - z)^{-a}`, the principal
+power. -/
+theorem regularizedHGFun_singleton_zero (a : ℂ) {z : ℂ} (hz : ‖z‖ < 1) :
+    regularizedHGFun {a} 0 z = (1 - z) ^ (-a) := by
+  rw [cpow_neg, inv_eq_one_div]
+  refine (hasSum_regularizedHGFun_of_card_eq_add_one (by simp) hz).unique ?_
+  convert TauCeti.hasSum_multichoose_mul_geometric_complex_of_norm_lt_one (r := a) hz using 2
+  simp [regularizedHGFunCoeff, TauCeti.Ring.multichoose_eq_inv_factorial_mul_eval_ascPochhammer,
+    div_eq_inv_mul]
 
 /-- On the open unit disk `‖z‖ < 1`, the regularized Gauss hypergeometric power series converges
 to `regularizedGaussHGFun a b c z`. -/
