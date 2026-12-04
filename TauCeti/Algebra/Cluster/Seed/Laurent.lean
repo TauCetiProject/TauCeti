@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Cluster.Seed.ChartAlgebra
 public import TauCeti.Algebra.Cluster.Seed.Exchange
-public import Mathlib.Algebra.Prime.Defs
 
 import TauCeti.Algebra.Ring.Subsemiring.Basic
 
@@ -20,8 +19,9 @@ frozen inverses. After a second exchange in a different direction, the inverse n
 step is still one of the initial chart's mutable inverses. A repeated direction recovers the
 initial coordinates by involutivity. For an arbitrary element of the mutated chart, a power of
 the new coordinate clears every occurrence of its inverse into the initial chart.
-Two such clearings put the intersection of two adjacent charts inside the initial chart if
-the first exchange element is prime there and does not divide the second.
+For two charts obtained by one mutation each from the initial seed, their intersection lies
+in the initial chart if the first exchange element is prime there and does not divide the
+second.
 
 ## Main results
 
@@ -34,6 +34,8 @@ the first exchange element is prime there and does not divide the second.
 
 * S. Fomin and A. Zelevinsky, *Cluster algebras I: Foundations*, J. Amer. Math. Soc. 15 (2002),
   §2, for the exchange relation.
+* S. Fomin, L. Williams and A. Zelevinsky, *Introduction to Cluster Algebras*, Chapter 3,
+  for the local denominator-clearing and intersection arguments.
 * AxiomMath, *ClusterAlgebras*, commit `c597eceb9b394614005208ea9c62fd4cfff7b589`,
   `ClusterAlgebras/LaurentPhenomenon/ThreeMutations.lean` and `StepOne.lean`, for the local
   Laurent-membership and denominator-clearing arguments in the classical case.
@@ -46,31 +48,6 @@ namespace TauCeti.Seed
 variable {𝕂 R I K B : Type*} [CommMonoidWithZero 𝕂] [CommSemiring R] [Fintype I]
   [DecidableEq I] [Semiring B] [Algebra R B]
   {c : CoefficientSystem 𝕂 R} {row : K ↪ I} {u : Rˣ}
-
-/-- A subalgebra containing the seed coordinates and the inverse of the exchanged coordinate
-contains the exchange element. -/
-theorem exchangeElement_mem_of_coordinate_mem (s : Seed c row u B) (k : K)
-    (A : Subalgebra R B) (hcoord : ∀ i, (s.chart.monomial (Finsupp.single i 1) : B) ∈ A)
-    (hinv : (((s.chart.monomial (Finsupp.single (row k) 1))⁻¹ : Bˣ) : B) ∈ A) :
-    s.exchangeElement k ∈ A := by
-  rw [s.exchangeElement_def]
-  refine A.sum_mem fun l _ ↦ A.smul_mem
-    (s.chart.monomial_mem_of_coordinate_mem s.isAlt A (fun i _ ↦ hcoord i) ?_) _
-  intro i hi
-  suffices i = row k by simpa only [this] using hinv
-  by_contra hne
-  rw [s.state.exchangeExponent_apply_of_ne k l hne] at hi
-  exact (not_lt_of_ge (add_nonneg
-    (mul_nonneg (Int.natCast_nonneg _) (posPart_nonneg _))
-    (mul_nonneg (Int.natCast_nonneg _) (negPart_nonneg _)))) hi
-
-/-- An exchange uses no frozen inverses, and hence belongs to every chart algebra of the
-original seed. -/
-theorem exchangeElement_mem_chartAlgebra (s : Seed c row u B)
-    (S : Set {i : I // i ∉ Set.range row}) (k : K) :
-    s.exchangeElement k ∈ s.chartAlgebra S :=
-  s.exchangeElement_mem_of_coordinate_mem k _ (s.coordinate_mem_chartAlgebra S)
-    (s.inv_mutable_mem_chartAlgebra S k)
 
 variable [DecidableEq K] {s t v : Seed c row u B} {k j : K}
 
@@ -137,8 +114,9 @@ theorem IsMutation.exists_mul_exchangeElement_pow_mem_chartAlgebra (h : s.IsMuta
   exact (not_lt_of_ge hnonneg) hi
 
 omit [Semiring B] [Algebra R B] in
-/-- The intersection of two adjacent charts is contained in the initial chart if the first
-exchange element is prime in the initial chart and does not divide the second. -/
+/-- The intersection of two charts obtained by one mutation each from the initial seed lies
+in the initial chart if the first exchange element is prime there and does not divide the
+second. -/
 theorem chartAlgebra_inf_le_of_prime_exchangeElement {D : Type*} [CommSemiring D] [Algebra R D]
     {s t v : Seed c row u D} {k j : K} (hk : s.IsMutation k t) (hj : s.IsMutation j v)
     (S : Set {i : I // i ∉ Set.range row})
