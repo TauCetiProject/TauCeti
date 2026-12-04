@@ -13,14 +13,17 @@ public import Mathlib.Data.Fintype.Card
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 import Mathlib.Data.Fintype.Fin
+import Mathlib.Topology.UnitInterval
+import TauCeti.Data.Finset.Card
 
 /-!
 # Local and star discrepancy
 
 For an indexed point set, `localDiscrepancy` compares the fraction of points in the closed
 anchored box `Set.Icc 0 x` with its volume. The supremum of its absolute value over corners
-in the closed unit cube is `starDiscrepancy`. The bound `starDiscrepancy_le_one` follows from
-the count fraction and the product of the coordinates both lying in the unit interval.
+in the closed unit cube is `starDiscrepancy`. Since the count fraction and coordinate product
+both lie in the unit interval, `abs_localDiscrepancy_le_one` bounds the absolute local
+discrepancy and yields `starDiscrepancy_le_one`.
 In one dimension, `midpointRule` gives the sample points,
 `localDiscrepancy_midpointRule_eq` counts them using the natural floor,
 and `starDiscrepancy_midpointRule_eq` gives the exact discrepancy for a nonempty midpoint rule.
@@ -49,6 +52,19 @@ theorem localDiscrepancy_eq_card_div_sub_prod (P : Fin n → Fin s → ℝ) (x :
     localDiscrepancy P x =
       ((Finset.univ.filter fun i ↦ P i ∈ Set.Icc 0 x).card : ℝ) / n - ∏ j, x j :=
   (rfl)
+
+/-- The absolute value of `localDiscrepancy P x` is at most `1` for every corner `x` in
+ the closed unit cube, including for the empty sample. -/
+theorem abs_localDiscrepancy_le_one (P : Fin n → Fin s → ℝ)
+    {x : Fin s → ℝ} (hx : x ∈ Set.Icc 0 1) : |localDiscrepancy P x| ≤ 1 := by
+  rw [localDiscrepancy_eq_card_div_sub_prod]
+  classical
+  have hcount : ((Finset.univ.filter fun i ↦ P i ∈ Set.Icc 0 x).card : ℝ) / n ∈ Set.Icc 0 1 := by
+    simpa only [Fintype.card_fin] using
+      (Finset.univ.filter fun i ↦ P i ∈ Set.Icc 0 x).card_div_fintype_card_mem_Icc (K := ℝ)
+  have hvol : ∏ j, x j ∈ Set.Icc (0 : ℝ) 1 :=
+    unitInterval.prod_mem fun j _ ↦ ⟨hx.1 j, hx.2 j⟩
+  exact abs_sub_le_of_nonneg_of_le hcount.1 hcount.2 hvol.1 hvol.2
 
 /-- The supremum in `ℝ≥0∞` of the absolute local discrepancy of `P` over corners in the
 closed unit cube. See Dick–Kuo–Sloan, *High-dimensional integration: the quasi-Monte Carlo
@@ -80,22 +96,8 @@ theorem starDiscrepancy_le (P : Fin n → Fin s → ℝ) {c : ℝ≥0∞}
 /-- The star discrepancy of any indexed family of points is at most `1`. -/
 @[simp]
 theorem starDiscrepancy_le_one (P : Fin n → Fin s → ℝ) : starDiscrepancy P ≤ 1 := by
-  classical
-  refine starDiscrepancy_le P fun x hx ↦ ENNReal.ofReal_le_one.mpr ?_
-  rw [localDiscrepancy_eq_card_div_sub_prod]
-  set count := (Finset.univ.filter fun i ↦ P i ∈ Set.Icc 0 x).card with hcount_def
-  have hcount : count ≤ n := by
-    rw [hcount_def]
-    exact (Finset.card_filter_le _ _).trans_eq (Fintype.card_fin n)
-  have hfrac₀ : 0 ≤ (count : ℝ) / n :=
-    div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)
-  have hfrac₁ : (count : ℝ) / n ≤ 1 :=
-    div_le_one_of_le₀ (Nat.cast_le.mpr hcount) (Nat.cast_nonneg _)
-  have hx₀ (j : Fin s) : 0 ≤ x j := hx.1 j
-  have hx₁ (j : Fin s) : x j ≤ 1 := hx.2 j
-  have hvol₀ : 0 ≤ ∏ j, x j := Finset.prod_nonneg fun j _ ↦ hx₀ j
-  have hvol₁ : ∏ j, x j ≤ 1 := Finset.prod_le_one₀ (fun j _ ↦ hx₀ j) (fun j _ ↦ hx₁ j)
-  exact abs_le.mpr ⟨by linarith, by linarith⟩
+  exact starDiscrepancy_le P fun x hx ↦ ENNReal.ofReal_le_one.mpr
+    (abs_localDiscrepancy_le_one P hx)
 
 /-- Star discrepancy is strictly less than infinity, since it is at most one. -/
 theorem starDiscrepancy_lt_top (P : Fin n → Fin s → ℝ) : starDiscrepancy P < ∞ :=

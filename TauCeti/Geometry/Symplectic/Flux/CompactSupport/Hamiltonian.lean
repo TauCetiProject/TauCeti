@@ -47,7 +47,10 @@ reverse inclusion, that a compactly supported symplectic isotopy with zero compa
 flux is homotopic with common support to a compactly supported Hamiltonian isotopy, is not proved
 here. When `H¹_c(M) = 0` both groups agree
 (`TauCeti.compactHamiltonianGroup_eq_compactIsotopyStabilizer`, in
-`TauCeti.Geometry.Symplectic.Flux.CompactSupport.Kernel`).
+`TauCeti.Geometry.Symplectic.Flux.CompactSupport.Kernel`), and on a cylinder `ℝ × N` with an exact
+symplectic form `Ham_c` is the whole kernel
+(`TauCeti.ker_compactEndpointFlux_prod_real_of_mem_exactForms`, in
+`TauCeti.Geometry.Symplectic.Flux.CompactSupport.Kernel.Cylinder`).
 
 Vanishing of the ordinary flux is a weaker condition: on the cylinder, a compactly supported shear
 along `g` with `∫ g ≠ 0` has zero ordinary flux but does not lie in `Ham_c`
@@ -69,6 +72,9 @@ along `g` with `∫ g ≠ 0` has zero ordinary flux but does not lie in `Ham_c`
   maps of compactly supported time-dependent Hamiltonian flows lie in `Ham_c(M, σ)`.
 * `TauCeti.compactHamiltonianGroup_subgroupOf_le_ker_compactEndpointFlux`: `Ham_c(M, σ)` lies in
   the kernel of the compactly supported endpoint flux.
+* `TauCeti.Diffeotopy.compactFlux_eq_zero_of_final_mem_compactHamiltonianGroup`: for an exact
+  form `σ`, a compactly supported diffeotopy preserving `σ` and ending in `Ham_c(M, σ)` has zero
+  compactly supported flux.
 
 ## References
 
@@ -272,5 +278,24 @@ theorem compactHamiltonianGroup_subgroupOf_le_ker_compactEndpointFlux [T2Space M
   obtain ⟨Φ, ⟨K, hK, hΦK⟩, hΦ, ⟨F, L, hF, hL, hFL⟩, rfl⟩ :=
     SmoothForm.mem_compactHamiltonianGroup.1 (Subgroup.mem_subgroupOf.1 hφ)
   exact mem_ker_compactEndpointFlux_of_hasHamiltonian hK hΦK hΦ hF hL hFL
+
+/-- **Compactly supported isotopies ending in `Ham_c` have zero compactly supported flux, for an
+exact form.** Let `σ` be an exact two-form on a Hausdorff manifold and `φ_t` a diffeotopy
+preserving `σ` at every time and equal to the identity outside a compact set. If `φ₁` lies in
+`Ham_c(M, σ)`, then the compactly supported flux of `φ_t` vanishes. -/
+theorem Diffeotopy.compactFlux_eq_zero_of_final_mem_compactHamiltonianGroup [T2Space M]
+    {σ : closedForms J M 2} (hσe : σ.val ∈ exactForms J M 2) {Φ : Diffeotopy J ∞ M} {K : Set M}
+    (hK : IsCompact K) (hΦK : ∀ t, EqOn (fun x ↦ Φ (t, x)) id Kᶜ)
+    (hΦ : ∀ t, Φ.timeSlice t ∈ SmoothForm.diffeomorphStabilizer σ.val)
+    (h : Φ.final ∈ SmoothForm.compactHamiltonianGroup σ.val)
+    (hΦf : Φ.final ∈ SmoothForm.diffeomorphStabilizer σ.val)
+    (hc : Φ.fluxForm σ.val ∈ compactlySupportedForms J M 1) : Φ.compactFlux σ hΦf hc = 0 := by
+  -- `φ₁` has trivial compactly supported endpoint flux, and `Γ_(σ,c) = 0` as `σ` is exact.
+  have hker := compactHamiltonianGroup_subgroupOf_le_ker_compactEndpointFlux σ
+    (x := ⟨_, SmoothForm.final_mem_compactIsotopyStabilizer hK hΦK hΦ⟩)
+    (Subgroup.mem_subgroupOf.2 h)
+  rwa [MonoidHom.mem_ker, compactEndpointFlux_apply _ hK hΦK hΦ rfl hc, ofAdd_eq_one,
+    QuotientAddGroup.eq_zero_iff, compactFluxGroup_eq_bot_of_mem_exactForms hσe,
+    AddSubgroup.mem_bot] at hker
 
 end TauCeti

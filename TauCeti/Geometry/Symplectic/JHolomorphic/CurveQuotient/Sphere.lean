@@ -12,6 +12,8 @@ public import TauCeti.Geometry.Symplectic.JHolomorphic.SomewhereInjective
 public import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Regularity
 import TauCeti.Analysis.Complex.RiemannSurface.Differential.Residue.Duality
 import TauCeti.Analysis.Complex.RiemannSurface.Ramification
+import TauCeti.Geometry.Manifold.ContMDiff.RestrictScalars
+import TauCeti.Geometry.Symplectic.JHolomorphic.CurveQuotient.Pseudoholomorphic
 
 /-!
 # Simple spheres and the degree of the coincident-branch quotient
@@ -43,7 +45,7 @@ greater than one.
   (`TauCeti.CoincidentBranchQuotient.nonempty_diffeomorph_onePoint_of_genus_eq_zero`).
 * **Spheres.** For a sphere `u : OnePoint ℂ → N`, transporting `π` through a biholomorphism
   `S / Γ ≃ OnePoint ℂ` gives a factorization `u = v ∘ φ` through a holomorphic self-map `φ` of the
-  sphere of degree `d` whose fibres are those of `π`
+  sphere of degree `d` whose fibres are those of `π`, with a smooth pseudoholomorphic sphere `v`
   (`TauCeti.CoincidentBranchQuotient.exists_finiteHolomorphicMap_comp_eq`). Hence `u` is a simple
   sphere exactly when `d = 1`
   (`TauCeti.CoincidentBranchQuotient.isSimpleSphere_iff_degree_mk_eq_one`), exactly when `u` is
@@ -61,11 +63,11 @@ greater than one.
   same image under `φ`. A generic fibre of `χ ∘ φ`, with `deg χ · deg φ` points, then lies in one
   fibre of `φ`, with at most `deg φ` points, so `deg χ = 1`.
 
-The factor `v` is continuous and simple in the sense of `TauCeti.IsSimpleSphere`, which asks no
-regularity. The descended curve on `S² / Γ` is pseudoholomorphic on the complement of the image of
-`B` (`TauCeti.CoincidentBranchQuotient.isPseudoholomorphic_curve_comp_subtypeVal`); the smoothness
-and pseudoholomorphy of `v` on the whole sphere, which need the removal of its singularities at the
-finitely many points of `φ(B)`, are not treated here.
+The factor `v` is simple in the sense of `TauCeti.IsSimpleSphere`, which asks no regularity, and
+it is moreover smooth and pseudoholomorphic on the whole sphere: it is the curve on `S² / Γ`
+(`TauCeti.CoincidentBranchQuotient.contMDiff_curve`,
+`TauCeti.CoincidentBranchQuotient.isPseudoholomorphic_curve`) read through a biholomorphism
+`S² ≃ S² / Γ`.
 
 ## References
 
@@ -228,16 +230,43 @@ theorem nonempty_diffeomorph_onePoint (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
     Nonempty (CoincidentBranchQuotient I u ≃ₘ⟮𝓘(ℂ), 𝓘(ℂ)⟯ OnePoint ℂ) :=
   nonempty_diffeomorph_onePoint_of_genus_eq_zero hu hJu hne genus_onePoint_complex
 
+/-- The curve `v` on `S² / Γ`, read through a biholomorphism with the sphere, is smooth. -/
+private theorem contMDiff_curve_comp_symm (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
+    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ (OnePoint ℂ)) J u)
+    (hne : ∃ x₁ x₂, u x₁ ≠ u x₂)
+    (ψ : letI := chartedSpace hu hJu hne
+      CoincidentBranchQuotient I u ≃ₘ⟮𝓘(ℂ), 𝓘(ℂ)⟯ OnePoint ℂ) :
+    letI := chartedSpace hu hJu hne
+    ContMDiff 𝓘(ℝ, ℂ) I ∞ (curve I hu.continuous ∘ ψ.symm) := by
+  let := chartedSpace hu hJu hne
+  exact (contMDiff_curve hu hJu hne).comp (by
+    simpa only [modelWithCornersSelf_restrictScalars] using ψ.symm.contMDiff.restrictScalars ℝ)
+
+/-- The curve `v` on `S² / Γ`, read through a biholomorphism with the sphere, is
+pseudoholomorphic. -/
+private theorem isPseudoholomorphic_curve_comp_symm (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
+    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ (OnePoint ℂ)) J u)
+    (hne : ∃ x₁ x₂, u x₁ ≠ u x₂)
+    (ψ : letI := chartedSpace hu hJu hne
+      CoincidentBranchQuotient I u ≃ₘ⟮𝓘(ℂ), 𝓘(ℂ)⟯ OnePoint ℂ) :
+    letI := chartedSpace hu hJu hne
+    IsPseudoholomorphic (ofComplexManifold ℂ (OnePoint ℂ)) J (curve I hu.continuous ∘ ψ.symm) := by
+  let := chartedSpace hu hJu hne
+  have := isManifold hu hJu hne ∞
+  exact (isPseudoholomorphic_curve hu hJu hne).comp
+    (isPseudoholomorphic_ofComplexManifold_iff.2 (ψ.symm.mdifferentiable (by simp)))
+
 /-- **A pseudoholomorphic sphere covers a sphere with degree `d`.** A nonconstant `C¹`
 pseudoholomorphic map `u` of the Riemann sphere into a Hausdorff almost complex manifold factors as
 `u = v ∘ φ` through a holomorphic self-map `φ` of the sphere whose fibres are the fibres of the
 quotient map `π : S² → S² / Γ` by the closure of the coincident-branch relation of `u`, and whose
-degree is the degree `d` of `π`, with a continuous `v`. -/
+degree is the degree `d` of `π`, with a smooth pseudoholomorphic `v`. -/
 theorem exists_finiteHolomorphicMap_comp_eq (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ (OnePoint ℂ)) J u)
     (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) :
     ∃ (φ : FiniteHolomorphicMap (OnePoint ℂ) (OnePoint ℂ)) (v : OnePoint ℂ → N),
-      Continuous v ∧ v ∘ φ = u ∧ (∀ z w, φ z = φ w ↔ mk I u z = mk I u w) ∧
+      ContMDiff 𝓘(ℝ, ℂ) I ∞ v ∧ IsPseudoholomorphic (ofComplexManifold ℂ (OnePoint ℂ)) J v ∧
+        v ∘ φ = u ∧ (∀ z w, φ z = φ w ↔ mk I u z = mk I u w) ∧
         (letI := chartedSpace hu hJu hne; degree φ = degree (mk I u)) := by
   let := chartedSpace hu hJu hne
   have := isManifold hu hJu hne 1
@@ -251,7 +280,8 @@ theorem exists_finiteHolomorphicMap_comp_eq (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u
   have hΨinj : Injective Ψ := by simpa [Ψ] using ψ.toEquiv.injective
   have hΨ : degree Ψ = 1 := (degree_eq_one_iff_injective Ψ).2 hΨinj
   refine ⟨Ψ.comp (finiteHolomorphicMap hu hJu hne), curve I hu.continuous ∘ ψ.symm,
-    (continuous_curve hu.continuous).comp ψ.symm.continuous, ?_, fun z w ↦ ?_, ?_⟩
+    contMDiff_curve_comp_symm hu hJu hne ψ, isPseudoholomorphic_curve_comp_symm hu hJu hne ψ, ?_,
+    fun z w ↦ ?_, ?_⟩
   · ext z
     simp [Ψ, curve_mk]
   · simp [Ψ]
@@ -269,7 +299,7 @@ theorem isSimpleSphere_iff_degree_mk_eq_one (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u
     letI := chartedSpace hu hJu hne
     IsSimpleSphere u ↔ degree (mk I u) = 1 := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · obtain ⟨φ, v, -, hvφ, -, hφ⟩ := exists_finiteHolomorphicMap_comp_eq hu hJu hne
+  · obtain ⟨φ, v, -, -, hvφ, -, hφ⟩ := exists_finiteHolomorphicMap_comp_eq hu hJu hne
     exact hφ ▸ h.degree_eq_one φ v hvφ.symm
   · exact ((isSomewhereInjective_iff_degree_mk_eq_one hu hJu hne).2 h).isSimpleSphere hu
 
@@ -335,7 +365,7 @@ private theorem isSimpleSphere_of_eq_comp (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
 /-- **A pseudoholomorphic sphere factors through a simple sphere.** Let `u` be a nonconstant `C¹`
 pseudoholomorphic map from the Riemann sphere into a Hausdorff almost complex manifold, with the
 preimage `B = u⁻¹(u(Crit u))` of its critical values. Then `u = v ∘ φ` for a finite holomorphic
-map `φ` of the sphere to itself and a continuous simple sphere `v`, where
+map `φ` of the sphere to itself and a smooth pseudoholomorphic simple sphere `v`, where
 
 * two points have the same image under `φ` exactly when they are related by the closure `Γ` of the
   coincident-branch relation of `u`;
@@ -350,7 +380,8 @@ theorem exists_finiteHolomorphicMap_eq_comp_and_isSimpleSphere (hu : ContMDiff �
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ (OnePoint ℂ)) J u)
     (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) :
     ∃ (φ : FiniteHolomorphicMap (OnePoint ℂ) (OnePoint ℂ)) (v : OnePoint ℂ → N),
-      u = v ∘ φ ∧ Continuous v ∧ IsSimpleSphere v ∧
+      u = v ∘ φ ∧ ContMDiff 𝓘(ℝ, ℂ) I ∞ v ∧
+      IsPseudoholomorphic (ofComplexManifold ℂ (OnePoint ℂ)) J v ∧ IsSimpleSphere v ∧
       (∀ z ζ, φ z = φ ζ ↔ (z, ζ) ∈ coincidentBranchClosure I u) ∧
       (∀ z, localMultiplicity φ z = coincidentBranchMultiplicity I u z) ∧
       ∀ z ∉ criticalValuePreimage I u, degree φ = {ζ | GermFactorsThrough u z u ζ}.ncard := by
@@ -372,7 +403,8 @@ theorem exists_finiteHolomorphicMap_eq_comp_and_isSimpleSphere (hu : ContMDiff �
   let v := curve I hu.continuous ∘ ψ.symm
   have huv : u = v ∘ φ := funext fun z ↦ by
     simp only [v, comp_apply, hφ, Diffeomorph.symm_apply_apply, curve_mk]
-  refine ⟨φ, v, huv, (continuous_curve _).comp ψ.symm.continuous,
+  refine ⟨φ, v, huv, contMDiff_curve_comp_symm hu hJu hne ψ,
+    isPseudoholomorphic_curve_comp_symm hu hJu hne ψ,
     isSimpleSphere_of_eq_comp hu hJu hne huv fun z hz ζ hzζ ↦ (hfib z ζ).2
       (mem_coincidentBranchClosure_of_germFactorsThrough hz hzζ), hfib, fun z ↦ ?_, fun z hz ↦ ?_⟩
   · rw [localMultiplicity_comp, Diffeomorph.coe_toFiniteHolomorphicMap,

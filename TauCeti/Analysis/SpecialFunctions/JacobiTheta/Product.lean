@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Basic
 public import TauCeti.Analysis.SpecialFunctions.QPochhammer
-import TauCeti.Analysis.Complex.UpperHalfPlane.Exp
+import TauCeti.Analysis.Complex.Periodic
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Periodicity
 import TauCeti.Analysis.SpecialFunctions.JacobiTripleProduct
@@ -84,7 +84,7 @@ private theorem hasSum_cexp_mul_sq_add_mul (x : ℂ) {τ : ℂ} (hτ : 0 < τ.im
       (qTheta (cexp (2 * π * I * τ)) (-cexp (π * I * τ + x)) *
         ∏' n : ℕ, (1 - cexp (2 * π * I * τ) ^ (n + 1))) := by
   refine (hasSum_qTheta_mul_tprod_one_sub_pow
-    (UpperHalfPlane.norm_exp_two_pi_I_mul_lt_one_iff.2 hτ)
+    (TauCeti.Periodic.norm_exp_two_pi_mul_I_mul_lt_one_iff.2 hτ)
     (neg_ne_zero.2 (exp_ne_zero _))).congr_fun fun k ↦ ?_
   have hm : (2 : ℂ) * ((k * (k - 1) / 2 : ℤ) : ℂ) = k * (k - 1) := by
     exact_mod_cast Int.two_mul_mul_sub_one_ediv_two k
@@ -126,7 +126,7 @@ theorem jacobiThetaTwo_eq_qTheta_mul_tprod (z : ℂ) {τ : ℂ} (hτ : 0 < τ.im
     jacobiThetaTwo z τ = cexp (π * I * τ / 4 - I * z) *
       qTheta (cexp (2 * π * I * τ)) (-cexp (2 * I * z)) *
         ∏' n : ℕ, (1 - cexp (2 * π * I * τ) ^ (n + 1)) := by
-  have hQ := UpperHalfPlane.norm_exp_two_pi_I_mul_lt_one_iff.2 hτ
+  have hQ := TauCeti.Periodic.norm_exp_two_pi_mul_I_mul_lt_one_iff.2 hτ
   have h := ((hasSum_cexp_mul_sq_add_mul (π * I * τ + 2 * I * z) hτ).mul_left
     (cexp (π * I * τ / 4 + I * z))).unique <|
       (hasSum_int_jacobiThetaTwo z hτ).congr_fun fun k ↦ by
@@ -153,7 +153,7 @@ theorem jacobiThetaOne_eq_qTheta_mul_tprod (z : ℂ) {τ : ℂ} (hτ : 0 < τ.im
     jacobiThetaOne z τ = I * cexp (π * I * τ / 4 - I * z) *
       qTheta (cexp (2 * π * I * τ)) (cexp (2 * I * z)) *
         ∏' n : ℕ, (1 - cexp (2 * π * I * τ) ^ (n + 1)) := by
-  have hQ := UpperHalfPlane.norm_exp_two_pi_I_mul_lt_one_iff.2 hτ
+  have hQ := TauCeti.Periodic.norm_exp_two_pi_mul_I_mul_lt_one_iff.2 hτ
   have h := ((hasSum_cexp_mul_sq_add_mul (π * I * τ + 2 * I * z + π * I) hτ).mul_left
     (cexp (π * I * τ / 4 + I * z))).unique <|
       (hasSum_int_jacobiThetaOne z hτ).congr_fun fun k ↦ by
@@ -186,9 +186,9 @@ theorem hasProd_jacobiThetaThree (z : ℂ) {τ : ℂ} (hτ : 0 < τ.im) :
       (jacobiThetaThree z τ) := by
   rw [jacobiThetaThree_eq_qTheta_mul_tprod z hτ]
   refine (hasProd_qTheta_mul_tprod_one_sub_pow
-    (UpperHalfPlane.norm_exp_two_pi_I_mul_lt_one_iff.2 hτ) _).congr_fun fun n ↦ ?_
+    (TauCeti.Periodic.norm_exp_two_pi_mul_I_mul_lt_one_iff.2 hτ) _).congr_fun fun n ↦ ?_
   have hq : cexp (π * I * τ) ≠ 0 := exp_ne_zero _
-  rw [UpperHalfPlane.exp_two_pi_I_eq_exp_pi_I_sq, exp_add, exp_neg]
+  rw [Complex.exp_two_pi_mul_I_mul_eq_exp_pi_mul_I_mul_sq, exp_add, exp_neg]
   field_simp
   ring
 
@@ -202,9 +202,9 @@ theorem hasProd_jacobiThetaFour (z : ℂ) {τ : ℂ} (hτ : 0 < τ.im) :
       (jacobiThetaFour z τ) := by
   rw [jacobiThetaFour_eq_qTheta_mul_tprod z hτ]
   refine (hasProd_qTheta_mul_tprod_one_sub_pow
-    (UpperHalfPlane.norm_exp_two_pi_I_mul_lt_one_iff.2 hτ) _).congr_fun fun n ↦ ?_
+    (TauCeti.Periodic.norm_exp_two_pi_mul_I_mul_lt_one_iff.2 hτ) _).congr_fun fun n ↦ ?_
   have hq : cexp (π * I * τ) ≠ 0 := exp_ne_zero _
-  rw [UpperHalfPlane.exp_two_pi_I_eq_exp_pi_I_sq, exp_add, exp_neg]
+  rw [Complex.exp_two_pi_mul_I_mul_eq_exp_pi_mul_I_mul_sq, exp_add, exp_neg]
   field_simp
   ring
 
@@ -215,8 +215,8 @@ theorem hasProd_jacobiThetaFour (z : ℂ) {τ : ℂ} (hτ : 0 < τ.im) :
 private theorem qTheta_exp_eq_zero_iff (x : ℂ) {τ : ℂ} (hτ : 0 < τ.im) :
     qTheta (cexp (2 * π * I * τ)) (cexp x) = 0 ↔
       ∃ m n : ℤ, x = 2 * π * I * (m + n * τ) := by
-  rw [qTheta_eq_zero_iff (UpperHalfPlane.norm_exp_two_pi_I_mul_lt_one_iff.2 hτ) (exp_ne_zero _),
-    exists_comm]
+  rw [qTheta_eq_zero_iff (TauCeti.Periodic.norm_exp_two_pi_mul_I_mul_lt_one_iff.2 hτ)
+    (exp_ne_zero _), exists_comm]
   refine exists_congr fun n ↦ ?_
   rw [← exp_intCast_mul, exp_eq_exp_iff_exists_int]
   exact ⟨fun ⟨m, hm⟩ ↦ ⟨m, by rw [hm]; ring⟩, fun ⟨m, hm⟩ ↦ ⟨m, by rw [hm]; ring⟩⟩
@@ -235,7 +235,7 @@ private theorem two_mul_I_mul_add_mem_iff (z τ c : ℂ) :
 `z = (m + nτ)π`, `m, n ∈ ℤ` (Whittaker–Watson §21.12). -/
 theorem jacobiThetaOne_eq_zero_iff {z τ : ℂ} (hτ : 0 < τ.im) :
     jacobiThetaOne z τ = 0 ↔ ∃ m n : ℤ, z = (m + n * τ) * π := by
-  have hQ := UpperHalfPlane.norm_exp_two_pi_I_mul_lt_one_iff.2 hτ
+  have hQ := TauCeti.Periodic.norm_exp_two_pi_mul_I_mul_lt_one_iff.2 hτ
   rw [jacobiThetaOne_eq_qTheta_mul_tprod z hτ, mul_eq_zero,
     or_iff_left (tprod_one_sub_pow_ne_zero hQ), mul_eq_zero,
     or_iff_right (mul_ne_zero I_ne_zero (exp_ne_zero _)), qTheta_exp_eq_zero_iff _ hτ]
@@ -245,7 +245,7 @@ theorem jacobiThetaOne_eq_zero_iff {z τ : ℂ} (hτ : 0 < τ.im) :
 `z = (m + ½ + nτ)π`, `m, n ∈ ℤ` (Whittaker–Watson §21.12). -/
 theorem jacobiThetaTwo_eq_zero_iff {z τ : ℂ} (hτ : 0 < τ.im) :
     jacobiThetaTwo z τ = 0 ↔ ∃ m n : ℤ, z = (m + 1 / 2 + n * τ) * π := by
-  have hQ := UpperHalfPlane.norm_exp_two_pi_I_mul_lt_one_iff.2 hτ
+  have hQ := TauCeti.Periodic.norm_exp_two_pi_mul_I_mul_lt_one_iff.2 hτ
   have hw : -cexp (2 * I * z) = cexp (2 * I * z + 2 * π * I * (1 / 2)) := by
     rw [exp_add, show 2 * π * I * (1 / 2 : ℂ) = π * I by ring, exp_pi_mul_I, mul_neg_one]
   rw [jacobiThetaTwo_eq_qTheta_mul_tprod z hτ, mul_eq_zero,
@@ -258,7 +258,7 @@ theorem jacobiThetaTwo_eq_zero_iff {z τ : ℂ} (hτ : 0 < τ.im) :
 `z = (m + ½ + (n + ½)τ)π`, `m, n ∈ ℤ` (Whittaker–Watson §21.12). -/
 theorem jacobiThetaThree_eq_zero_iff {z τ : ℂ} (hτ : 0 < τ.im) :
     jacobiThetaThree z τ = 0 ↔ ∃ m n : ℤ, z = (m + 1 / 2 + (n + 1 / 2) * τ) * π := by
-  have hQ := UpperHalfPlane.norm_exp_two_pi_I_mul_lt_one_iff.2 hτ
+  have hQ := TauCeti.Periodic.norm_exp_two_pi_mul_I_mul_lt_one_iff.2 hτ
   have hw : -cexp (π * I * τ + 2 * I * z) =
       cexp (2 * I * z + 2 * π * I * ((1 + τ) / 2)) := by
     rw [show 2 * I * z + 2 * π * I * ((1 + τ) / 2) = π * I * τ + 2 * I * z + π * I by ring,
@@ -273,7 +273,7 @@ theorem jacobiThetaThree_eq_zero_iff {z τ : ℂ} (hτ : 0 < τ.im) :
 `z = (m + (n + ½)τ)π`, `m, n ∈ ℤ` (Whittaker–Watson §21.12). -/
 theorem jacobiThetaFour_eq_zero_iff {z τ : ℂ} (hτ : 0 < τ.im) :
     jacobiThetaFour z τ = 0 ↔ ∃ m n : ℤ, z = (m + (n + 1 / 2) * τ) * π := by
-  have hQ := UpperHalfPlane.norm_exp_two_pi_I_mul_lt_one_iff.2 hτ
+  have hQ := TauCeti.Periodic.norm_exp_two_pi_mul_I_mul_lt_one_iff.2 hτ
   have hw : cexp (π * I * τ + 2 * I * z) = cexp (2 * I * z + 2 * π * I * (τ / 2)) := by
     ring_nf
   rw [jacobiThetaFour_eq_qTheta_mul_tprod z hτ, mul_eq_zero,
@@ -286,7 +286,7 @@ theorem jacobiThetaFour_eq_zero_iff {z τ : ℂ} (hτ : 0 < τ.im) :
 
 /-- The theta constant `θ₂(0|τ)` does not vanish for `0 < τ.im`. -/
 theorem jacobiThetaTwo_zero_ne_zero {τ : ℂ} (hτ : 0 < τ.im) : jacobiThetaTwo 0 τ ≠ 0 := by
-  have hQ := UpperHalfPlane.norm_exp_two_pi_I_mul_lt_one_iff.2 hτ
+  have hQ := TauCeti.Periodic.norm_exp_two_pi_mul_I_mul_lt_one_iff.2 hτ
   -- `θ₂(0|τ) = 2 e^{iπτ/4} (∏_{n ≥ 1} (1 + Qⁿ))² ∏_{n ≥ 1} (1 - Qⁿ)`
   rw [jacobiThetaTwo_eq_qTheta_mul_tprod 0 hτ, mul_zero, mul_zero, exp_zero, qTheta_neg_one hQ]
   exact mul_ne_zero (mul_ne_zero (exp_ne_zero _) (mul_ne_zero two_ne_zero
@@ -310,7 +310,7 @@ theorem hasDerivAt_jacobiThetaOne_zero {τ : ℂ} (hτ : 0 < τ.im) :
     HasDerivAt (jacobiThetaOne · τ)
       (2 * cexp (π * I * τ / 4) * (∏' n : ℕ, (1 - cexp (2 * π * I * τ) ^ (n + 1))) ^ 3) 0 := by
   set Q := cexp (2 * π * I * τ)
-  have hQ : ‖Q‖ < 1 := UpperHalfPlane.norm_exp_two_pi_I_mul_lt_one_iff.2 hτ
+  have hQ : ‖Q‖ < 1 := TauCeti.Periodic.norm_exp_two_pi_mul_I_mul_lt_one_iff.2 hτ
   -- the theta product in the variable `z`, which has a simple zero at `z = 0`
   have hg : HasDerivAt (fun z : ℂ ↦ qTheta Q (cexp (2 * I * z)))
       (-(2 * I) * (∏' n : ℕ, (1 - Q ^ (n + 1))) ^ 2) 0 := by
@@ -341,7 +341,7 @@ theorem deriv_jacobiThetaOne_zero_ne_zero {τ : ℂ} (hτ : 0 < τ.im) :
   rw [(hasDerivAt_jacobiThetaOne_zero hτ).deriv]
   exact mul_ne_zero (mul_ne_zero two_ne_zero (exp_ne_zero _))
     (pow_ne_zero 3 (tprod_one_sub_pow_ne_zero
-      (UpperHalfPlane.norm_exp_two_pi_I_mul_lt_one_iff.2 hτ)))
+      (TauCeti.Periodic.norm_exp_two_pi_mul_I_mul_lt_one_iff.2 hτ)))
 
 /-- **The zeros of `θ₁` are simple**: for `0 < τ.im`, `θ₁′(z|τ) ≠ 0` wherever `θ₁(z|τ) = 0`. -/
 theorem deriv_jacobiThetaOne_ne_zero_of_eq_zero {z τ : ℂ} (hτ : 0 < τ.im)

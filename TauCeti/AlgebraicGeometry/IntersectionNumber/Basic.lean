@@ -482,12 +482,7 @@ theorem intersectionNumber_eq_eulerDegree_of_isClosedImmersion
     (hX : topologicalKrullDim X ≤ 1) (hι : C ↘ Spec (.of k) = ι ≫ (X ↘ Spec (.of k)))
     (hC : topologicalKrullDim C = 1) (a : LineBundleClass X) :
     intersectionNumber k ι a = eulerDegree k a := by
-  have : Nontrivial C := by
-    by_contra h
-    have : Subsingleton C := not_nontrivial_iff_subsingleton.mp h
-    have h₀ := topologicalKrullDim_zero_of_discreteTopology C
-    rw [hC] at h₀
-    exact absurd h₀ (by decide)
+  have : Nontrivial C := nontrivial_of_topologicalKrullDim_pos (by rw [hC]; decide)
   have := Scheme.surjective_of_isClosedImmersion hX ι
   have := isIso_of_isClosedImmersion_of_surjective ι
   rw [intersectionNumber_def, eulerDegree_pullback_of_isIso ι hι.symm]
