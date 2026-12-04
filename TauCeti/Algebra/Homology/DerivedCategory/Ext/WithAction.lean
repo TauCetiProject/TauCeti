@@ -34,9 +34,9 @@ where `P` runs through the free abelian sheaves `ℤ_U` on opens `U` and a short
 
 ## Main statements
 
-- `TauCeti.Abelian.ExtWithAction.bijective_of_shortExact_right`,
-  `TauCeti.Abelian.ExtWithAction.bijective_of_shortExact_mid`,
-  `TauCeti.Abelian.ExtWithAction.bijective_of_shortExact_left`: two-out-of-three on short exact
+- `TauCeti.Abelian.ExtWithAction.bijective_X₃_of_shortExact`,
+  `TauCeti.Abelian.ExtWithAction.bijective_X₂_of_shortExact`,
+  `TauCeti.Abelian.ExtWithAction.bijective_X₁_of_shortExact`: two-out-of-three on short exact
   sequences for any family of additive maps `M ⊗[A] ExtWithAction ρ P n →+ ExtWithAction σ P n`
   commuting with `precompLinearMap`, with `M` flat over `A`.
 - `TauCeti.Abelian.ExtWithAction.bijective_baseChange_of_iso`,
@@ -270,7 +270,7 @@ include hφ
 /-- **Two out of three (right term)** for a family of maps
 `M ⊗[A] ExtWithAction ρ P n →+ ExtWithAction σ P n` commuting with `precompLinearMap`, with `M`
 flat over `A`. -/
-lemma bijective_of_shortExact_right {S : ShortComplex C} (hS : S.ShortExact)
+lemma bijective_X₃_of_shortExact {S : ShortComplex C} (hS : S.ShortExact)
     (h₁ : ∀ n, Function.Bijective (φ S.X₁ n)) (h₂ : ∀ n, Function.Bijective (φ S.X₂ n)) (n : ℕ) :
     Function.Bijective (φ S.X₃ n) := by
   have := hS.epi_g
@@ -300,7 +300,7 @@ lemma bijective_of_shortExact_right {S : ShortComplex C} (hS : S.ShortExact)
 /-- **Two out of three (middle term)** for a family of maps
 `M ⊗[A] ExtWithAction ρ P n →+ ExtWithAction σ P n` commuting with `precompLinearMap`, with `M`
 flat over `A`. -/
-lemma bijective_of_shortExact_mid {S : ShortComplex C} (hS : S.ShortExact)
+lemma bijective_X₂_of_shortExact {S : ShortComplex C} (hS : S.ShortExact)
     (h₁ : ∀ n, Function.Bijective (φ S.X₁ n)) (h₃ : ∀ n, Function.Bijective (φ S.X₃ n)) (n : ℕ) :
     Function.Bijective (φ S.X₂ n) := by
   have := hS.epi_g
@@ -342,7 +342,7 @@ lemma bijective_of_shortExact_mid {S : ShortComplex C} (hS : S.ShortExact)
 /-- **Two out of three (left term)** for a family of maps
 `M ⊗[A] ExtWithAction ρ P n →+ ExtWithAction σ P n` commuting with `precompLinearMap`, with `M`
 flat over `A`. -/
-lemma bijective_of_shortExact_left {S : ShortComplex C} (hS : S.ShortExact)
+lemma bijective_X₁_of_shortExact {S : ShortComplex C} (hS : S.ShortExact)
     (h₂ : ∀ n, Function.Bijective (φ S.X₂ n)) (h₃ : ∀ n, Function.Bijective (φ S.X₃ n)) (n : ℕ) :
     Function.Bijective (φ S.X₁ n) :=
   AddMonoidHom.bijective_of_surjective_of_bijective_of_bijective_of_injective
@@ -374,7 +374,7 @@ lemma bijective_baseChange_of_shortExact {S : ShortComplex C} (hS : S.ShortExact
     (h₁ : ∀ n, Function.Bijective (baseChange ρ σ η hη S.X₁ n))
     (h₂ : ∀ n, Function.Bijective (baseChange ρ σ η hη S.X₂ n)) (n : ℕ) :
     Function.Bijective (baseChange ρ σ η hη S.X₃ n) :=
-  bijective_of_shortExact_right B ρ σ (fun P k ↦ (baseChange ρ σ η hη P k).toAddMonoidHom)
+  bijective_X₃_of_shortExact B ρ σ (fun P k ↦ (baseChange ρ σ η hη P k).toAddMonoidHom)
     (fun α h ↦ baseChange_comp_lTensor_precompLinearMap ρ σ η hη α h) hS h₁ h₂ n
 
 end FlatBaseChange

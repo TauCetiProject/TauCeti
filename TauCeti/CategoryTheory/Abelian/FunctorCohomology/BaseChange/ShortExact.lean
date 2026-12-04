@@ -20,14 +20,14 @@ for every commutative ring R, flat R-module M, and Φ : C ⥤ ModuleCat R.
 This file proves the closed-class permanence properties needed for dévissage and Čech descent:
 
 * Zero functors (bijective_extBaseChange_of_isZero).
-* Two-out-of-three on short exact sequences (bijective_extBaseChange_of_shortExact_right,
-  bijective_extBaseChange_of_shortExact_mid, bijective_extBaseChange_of_shortExact_left,
-  HasFlatBaseChange.of_shortExact_right, HasFlatBaseChange.of_shortExact_mid,
-  HasFlatBaseChange.of_shortExact_left), derived from the general ExtWithAction five-lemma
+* Two-out-of-three on short exact sequences (bijective_extBaseChange_X₃_of_shortExact,
+  bijective_extBaseChange_X₂_of_shortExact, bijective_extBaseChange_X₁_of_shortExact,
+  HasFlatBaseChange.X₃_of_shortExact, HasFlatBaseChange.X₂_of_shortExact,
+  HasFlatBaseChange.X₁_of_shortExact), derived from the general ExtWithAction five-lemma
   results in TauCeti.Algebra.Homology.DerivedCategory.Ext.WithAction.
 * The CategoryTheory.ObjectProperty.IsClosedClass instance
-  (isClosedClass_hasFlatBaseChange), from which closure under extensions, binary biproducts,
-  and finite free-functor unions follows automatically.
+  (isClosedClass_hasFlatBaseChange), from which `IsClosedUnderExtensions`, and hence
+  `ObjectProperty.prop_biprod` and closure under finite coproducts, follows automatically.
 
 ## References
 
@@ -52,11 +52,15 @@ variable {C : Type u} [Category.{v} C] [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
 theorem bijective_extBaseChange_of_isZero {R : Type w} [CommRing R] {N : C ⥤ AddCommGrpCat.{w}}
     (hN : IsZero N) (M : Type w) [AddCommGroup M] [Module R M] (Φ : C ⥤ ModuleCat.{w} R) (n : ℕ) :
     Function.Bijective (extBaseChange.{t} M N Φ n) := by
+  have := TauCeti.subsingleton_ext_of_isZero_left.{t} hN (Φ ⋙ forget₂ _ _) n
   have : Subsingleton (ExtWithAction (moduleScalarAction Φ) N n) :=
-    TauCeti.subsingleton_ext_of_isZero_left.{t} hN _ n
+    (ExtWithAction.toExt (moduleScalarAction Φ)).toEquiv.subsingleton
+  have := TauCeti.subsingleton_ext_of_isZero_left.{t} hN
+    ((Φ ⋙ tensorLeft (ModuleCat.of R M)) ⋙ forget₂ _ _) n
   have : Subsingleton
       (ExtWithAction (moduleScalarAction (Φ ⋙ tensorLeft (ModuleCat.of R M))) N n) :=
-    TauCeti.subsingleton_ext_of_isZero_left.{t} hN _ n
+    (ExtWithAction.toExt
+      (moduleScalarAction (Φ ⋙ tensorLeft (ModuleCat.of R M)))).toEquiv.subsingleton
   exact ⟨Function.injective_of_subsingleton _, fun y ↦ ⟨0, Subsingleton.elim _ y⟩⟩
 
 section ShortExact
@@ -65,33 +69,33 @@ variable {R : Type w} [CommRing R] (M : Type w) [AddCommGroup M] [Module R M] [M
   (Φ : C ⥤ ModuleCat.{w} R)
 
 /-- Two-out-of-three (right term) for extBaseChange on a short exact sequence S. -/
-theorem bijective_extBaseChange_of_shortExact_right {S : ShortComplex (C ⥤ AddCommGrpCat.{w})}
+theorem bijective_extBaseChange_X₃_of_shortExact {S : ShortComplex (C ⥤ AddCommGrpCat.{w})}
     (hS : S.ShortExact) (h₁ : ∀ n, Function.Bijective (extBaseChange.{t} M S.X₁ Φ n))
     (h₂ : ∀ n, Function.Bijective (extBaseChange.{t} M S.X₂ Φ n)) (n : ℕ) :
     Function.Bijective (extBaseChange.{t} M S.X₃ Φ n) :=
-  ExtWithAction.bijective_of_shortExact_right M (moduleScalarAction Φ)
+  ExtWithAction.bijective_X₃_of_shortExact M (moduleScalarAction Φ)
     (moduleScalarAction (Φ ⋙ tensorLeft (ModuleCat.of R M)))
     (fun P k ↦ (extBaseChange.{t} M P Φ k).toAddMonoidHom)
     (fun α h ↦ congrArg LinearMap.toAddMonoidHom
       (extBaseChange_comp_lTensor_precompLinearMap.{t} M α h)) hS h₁ h₂ n
 
 /-- Two-out-of-three (middle term) for extBaseChange on a short exact sequence S. -/
-theorem bijective_extBaseChange_of_shortExact_mid {S : ShortComplex (C ⥤ AddCommGrpCat.{w})}
+theorem bijective_extBaseChange_X₂_of_shortExact {S : ShortComplex (C ⥤ AddCommGrpCat.{w})}
     (hS : S.ShortExact) (h₁ : ∀ n, Function.Bijective (extBaseChange.{t} M S.X₁ Φ n))
     (h₃ : ∀ n, Function.Bijective (extBaseChange.{t} M S.X₃ Φ n)) (n : ℕ) :
     Function.Bijective (extBaseChange.{t} M S.X₂ Φ n) :=
-  ExtWithAction.bijective_of_shortExact_mid M (moduleScalarAction Φ)
+  ExtWithAction.bijective_X₂_of_shortExact M (moduleScalarAction Φ)
     (moduleScalarAction (Φ ⋙ tensorLeft (ModuleCat.of R M)))
     (fun P k ↦ (extBaseChange.{t} M P Φ k).toAddMonoidHom)
     (fun α h ↦ congrArg LinearMap.toAddMonoidHom
       (extBaseChange_comp_lTensor_precompLinearMap.{t} M α h)) hS h₁ h₃ n
 
 /-- Two-out-of-three (left term) for extBaseChange on a short exact sequence S. -/
-theorem bijective_extBaseChange_of_shortExact_left {S : ShortComplex (C ⥤ AddCommGrpCat.{w})}
+theorem bijective_extBaseChange_X₁_of_shortExact {S : ShortComplex (C ⥤ AddCommGrpCat.{w})}
     (hS : S.ShortExact) (h₂ : ∀ n, Function.Bijective (extBaseChange.{t} M S.X₂ Φ n))
     (h₃ : ∀ n, Function.Bijective (extBaseChange.{t} M S.X₃ Φ n)) (n : ℕ) :
     Function.Bijective (extBaseChange.{t} M S.X₁ Φ n) :=
-  ExtWithAction.bijective_of_shortExact_left M (moduleScalarAction Φ)
+  ExtWithAction.bijective_X₁_of_shortExact M (moduleScalarAction Φ)
     (moduleScalarAction (Φ ⋙ tensorLeft (ModuleCat.of R M)))
     (fun P k ↦ (extBaseChange.{t} M P Φ k).toAddMonoidHom)
     (fun α h ↦ congrArg LinearMap.toAddMonoidHom
@@ -100,27 +104,27 @@ theorem bijective_extBaseChange_of_shortExact_left {S : ShortComplex (C ⥤ AddC
 end ShortExact
 
 /-- In a short exact sequence S, if S.X₁ and S.X₂ have flat base change, so does S.X₃. -/
-theorem HasFlatBaseChange.of_shortExact_right {S : ShortComplex (C ⥤ AddCommGrpCat.{w})}
+theorem HasFlatBaseChange.X₃_of_shortExact {S : ShortComplex (C ⥤ AddCommGrpCat.{w})}
     (hS : S.ShortExact) (h₁ : HasFlatBaseChange.{t} S.X₁) (h₂ : HasFlatBaseChange.{t} S.X₂) :
     HasFlatBaseChange.{t} S.X₃ :=
   (hasFlatBaseChange_iff.{t} S.X₃).mpr fun R _ M _ _ _ Φ n ↦
-    bijective_extBaseChange_of_shortExact_right.{t} M Φ hS
+    bijective_extBaseChange_X₃_of_shortExact.{t} M Φ hS
       (h₁.bijective R M Φ) (h₂.bijective R M Φ) n
 
 /-- In a short exact sequence S, if S.X₁ and S.X₃ have flat base change, so does S.X₂. -/
-theorem HasFlatBaseChange.of_shortExact_mid {S : ShortComplex (C ⥤ AddCommGrpCat.{w})}
+theorem HasFlatBaseChange.X₂_of_shortExact {S : ShortComplex (C ⥤ AddCommGrpCat.{w})}
     (hS : S.ShortExact) (h₁ : HasFlatBaseChange.{t} S.X₁) (h₃ : HasFlatBaseChange.{t} S.X₃) :
     HasFlatBaseChange.{t} S.X₂ :=
   (hasFlatBaseChange_iff.{t} S.X₂).mpr fun R _ M _ _ _ Φ n ↦
-    bijective_extBaseChange_of_shortExact_mid.{t} M Φ hS
+    bijective_extBaseChange_X₂_of_shortExact.{t} M Φ hS
       (h₁.bijective R M Φ) (h₃.bijective R M Φ) n
 
 /-- In a short exact sequence S, if S.X₂ and S.X₃ have flat base change, so does S.X₁. -/
-theorem HasFlatBaseChange.of_shortExact_left {S : ShortComplex (C ⥤ AddCommGrpCat.{w})}
+theorem HasFlatBaseChange.X₁_of_shortExact {S : ShortComplex (C ⥤ AddCommGrpCat.{w})}
     (hS : S.ShortExact) (h₂ : HasFlatBaseChange.{t} S.X₂) (h₃ : HasFlatBaseChange.{t} S.X₃) :
     HasFlatBaseChange.{t} S.X₁ :=
   (hasFlatBaseChange_iff.{t} S.X₁).mpr fun R _ M _ _ _ Φ n ↦
-    bijective_extBaseChange_of_shortExact_left.{t} M Φ hS
+    bijective_extBaseChange_X₁_of_shortExact.{t} M Φ hS
       (h₂.bijective R M Φ) (h₃.bijective R M Φ) n
 
 /-- Functors with flat base change form a closed class in C ⥤ AddCommGrpCat. -/
@@ -130,7 +134,7 @@ instance isClosedClass_hasFlatBaseChange :
     (hasFlatBaseChange_iff.{t} _).mpr fun _ _ M _ _ _ Φ n ↦
       bijective_extBaseChange_of_isZero.{t} hN M Φ n
   prop_X₂_iff_prop_X₃ hS h₁ :=
-    ⟨HasFlatBaseChange.of_shortExact_right.{t} hS h₁,
-      HasFlatBaseChange.of_shortExact_mid.{t} hS h₁⟩
+    ⟨HasFlatBaseChange.X₃_of_shortExact.{t} hS h₁,
+      HasFlatBaseChange.X₂_of_shortExact.{t} hS h₁⟩
 
 end CategoryTheory.Functor
