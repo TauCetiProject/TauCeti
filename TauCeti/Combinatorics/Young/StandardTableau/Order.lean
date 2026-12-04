@@ -50,6 +50,8 @@ distinct tabloids, and that is how
   cells.
 * `TauCeti.StandardYoungTableau.isAddable_initialDiagram`: the cutoff cell is addable to its initial
   diagram.
+* `TauCeti.StandardYoungTableau.addCell_initialDiagram_eq_of_last`: adding the largest-label
+  cell to its initial diagram recovers the whole shape.
 * `TauCeti.exists_standardYoungTableau_toTableau_eq_iff`: conversely, a tableau whose labels
   increase down each column and along each row is standard.
 * `TauCeti.StandardYoungTableau.rowIndex_injective`: a standard Young tableau is determined by the
@@ -200,6 +202,20 @@ theorem isAddable_initialDiagram (T : StandardYoungTableau μ) (i : Fin μ.card)
     simp only [← toTableau_apply T, Equiv.apply_symm_apply] at hlt
     exact mem_initialDiagram.mpr
       ⟨_, hlt, Prod.ext (rowIndex_apply _ _) (colIndex_apply _ _)⟩
+
+/-- Adding the cell carrying the largest label to its initial diagram recovers the whole
+shape. -/
+theorem addCell_initialDiagram_eq_of_last (T : StandardYoungTableau μ) (i : Fin μ.card)
+    (hi : i.val + 1 = μ.card) :
+    YoungDiagram.addCell (T.initialDiagram i)
+      (rowIndex T.toTableau i, colIndex T.toTableau i) = μ := by
+  have hc := T.isAddable_initialDiagram i
+  apply YoungDiagram.ext
+  apply Finset.eq_of_subset_of_card_le
+  · exact YoungDiagram.addCell_le_iff.mpr
+      ⟨fun _ hd ↦ (YoungDiagram.mem_strictSublevel.mp hd).1,
+        rowIndex_colIndex_mem T.toTableau i⟩
+  · simp only [hc.card_addCell, card_initialDiagram, hi, le_refl]
 
 end StandardYoungTableau
 
