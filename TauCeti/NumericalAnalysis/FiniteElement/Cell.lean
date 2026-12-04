@@ -23,7 +23,8 @@ quantities attached to a single cell in finite element analysis:
   when the cell spans the space (`Affine.Simplex.cellMap_bijective`).
 * `Affine.Simplex.cellDiam K`, the diameter `h_K` of the closed cell.
 * `Affine.Simplex.cellInball K`, the diameter `ρ_K = 2 r_K` of the inscribed ball, with
-  `0 < ρ_K ≤ h_K` (`Affine.Simplex.cellInball_pos`, `Affine.Simplex.cellInball_le_cellDiam`).
+  `0 < ρ_K ≤ h_K` (`Affine.Simplex.cellInball_pos`, `Affine.Simplex.cellInball_le_cellDiam`), so
+  a bound `h_K ≤ σ ρ_K` forces `1 ≤ σ` (`Affine.Simplex.one_le_of_cellDiam_le_mul_cellInball`).
   Every edge of the cell is at least `ρ_K` long (`Affine.Simplex.cellInball_le_dist_points`), so
   if `h_K ≤ σ ρ_K` and two distinct vertices of `K` lie in another closed cell `K'`, then
   `h_K ≤ σ h_{K'}` (`Affine.Simplex.cellDiam_le_mul_cellDiam`). This is the step comparing the
@@ -230,6 +231,12 @@ theorem cellInball_le_cellDiam : K.cellInball ≤ K.cellDiam := by
   rw [cellInball_def, cellDiam_def]
   exact K.two_mul_inradius_le_diam_closedInterior
 
+/-- A shape constant of a simplex is at least one: `h_K ≤ σ ρ_K` implies `1 ≤ σ`. -/
+theorem one_le_of_cellDiam_le_mul_cellInball {σ : ℝ} (hK : K.cellDiam ≤ σ * K.cellInball) :
+    1 ≤ σ :=
+  le_of_mul_le_mul_right ((one_mul K.cellInball).trans_le (K.cellInball_le_cellDiam.trans hK))
+    K.cellInball_pos
+
 /-- Every edge of a simplex is at least as long as the diameter of its inscribed ball:
 `ρ_K ≤ |vᵢ - vⱼ|` for distinct vertices `vᵢ` and `vⱼ`. -/
 theorem cellInball_le_dist_points {i j : Fin (n + 1)} (hij : i ≠ j) :
@@ -244,7 +251,7 @@ theorem cellDiam_le_mul_cellDiam {m : ℕ} {K' : Simplex ℝ P m} {σ : ℝ}
     (hK : K.cellDiam ≤ σ * K.cellInball) {i j : Fin (n + 1)} (hij : i ≠ j)
     (hi : K.points i ∈ K'.closedInterior) (hj : K.points j ∈ K'.closedInterior) :
     K.cellDiam ≤ σ * K'.cellDiam := by
-  have hσ : 0 ≤ σ := nonneg_of_mul_nonneg_left (K.cellDiam_nonneg.trans hK) K.cellInball_pos
+  have hσ : 0 ≤ σ := zero_le_one.trans (K.one_le_of_cellDiam_le_mul_cellInball hK)
   exact hK.trans <| mul_le_mul_of_nonneg_left
     ((K.cellInball_le_dist_points hij).trans (K'.dist_le_cellDiam hi hj)) hσ
 
