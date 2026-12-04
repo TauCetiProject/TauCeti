@@ -64,6 +64,12 @@ is nonzero because `α_V` is injective, so it is a unit, and `α_V` is bijective
   `dim_E D_B(V) ≤ dim_F V`, with equality whenever the comparison map is bijective.
 * `Representation.periodComparison_bijective_iff`: for finite-dimensional `V`, the comparison
   map is bijective if and only if `dim_E D_B(V) = dim_F V`.
+* `Representation.baseChange_comp_periodComparison`: naturality of `periodComparison` with
+  respect to intertwining maps.
+* `Representation.periodComparison_injective_of_retract`,
+  `Representation.periodComparison_surjective_of_retract`,
+  `Representation.periodComparison_bijective_of_retract`: descent of injectivity, surjectivity,
+  and bijectivity of `periodComparison` along equivariant retractions.
 
 ## References
 
@@ -243,6 +249,69 @@ theorem ext_of_periodComparison_surjective {W : Type*} [AddCommMonoid W] [Module
   | add _ _ hz₁ hz₂ => simp [hz₁, hz₂]
 
 end Invariants
+
+section ComparisonFunctoriality
+
+variable (B) (E : Type*) [CommSemiring E] [Algebra E B] [SMulCommClass G E B]
+  {V₁ V₂ : Type*} [AddCommGroup V₁] [Module F V₁] [AddCommGroup V₂] [Module F V₂]
+  {ρ₁ : Representation F G V₁} {ρ₂ : Representation F G V₂}
+
+/-- Naturality of `periodComparison` on elements: applying `f.toLinearMap.baseChange B` after
+`periodComparison` equals applying `periodComparison` after
+`(periodInvariants.map B E f).baseChange B`. -/
+@[simp]
+theorem baseChange_periodComparison_apply (f : ρ₁.IntertwiningMap ρ₂)
+    (a : B ⊗[E] ρ₁.periodInvariants B E) :
+    f.toLinearMap.baseChange B (ρ₁.periodComparison B E a) =
+      ρ₂.periodComparison B E ((periodInvariants.map B E f).baseChange B a) := by
+  induction a using TensorProduct.inductionOn with
+  | tmul b x => simp [periodComparison_tmul]
+  | add x y hx hy => simp [hx, hy]
+
+/-- Naturality of `periodComparison` as a commutative square of `B`-linear maps. -/
+theorem baseChange_comp_periodComparison (f : ρ₁.IntertwiningMap ρ₂) :
+    (f.toLinearMap.baseChange B).comp (ρ₁.periodComparison B E) =
+      (ρ₂.periodComparison B E).comp ((periodInvariants.map B E f).baseChange B) :=
+  LinearMap.ext (baseChange_periodComparison_apply B E f)
+
+/-- Injectivity of `periodComparison` descends along an equivariant retraction `r ∘ s = id`. -/
+theorem periodComparison_injective_of_retract (r : ρ₁.IntertwiningMap ρ₂)
+    (s : ρ₂.IntertwiningMap ρ₁) (hrs : r.comp s = IntertwiningMap.id ρ₂)
+    (hinj : Function.Injective (ρ₁.periodComparison B E)) :
+    Function.Injective (ρ₂.periodComparison B E) := by
+  have hs_inj : Function.Injective ((periodInvariants.map B E s).baseChange B) :=
+    Function.LeftInverse.injective (g := (periodInvariants.map B E r).baseChange B) fun x ↦ by
+      rw [← LinearMap.comp_apply, ← LinearMap.baseChange_comp, ← periodInvariants.map_comp,
+        hrs, periodInvariants.map_id, LinearMap.baseChange_id, LinearMap.id_apply]
+  refine Function.Injective.of_comp (f := s.toLinearMap.baseChange B) ?_
+  rw [← LinearMap.coe_comp, baseChange_comp_periodComparison B E s, LinearMap.coe_comp]
+  exact hinj.comp hs_inj
+
+/-- Surjectivity of `periodComparison` descends along an equivariant retraction `r ∘ s = id`. -/
+theorem periodComparison_surjective_of_retract (r : ρ₁.IntertwiningMap ρ₂)
+    (s : ρ₂.IntertwiningMap ρ₁) (hrs : r.comp s = IntertwiningMap.id ρ₂)
+    (hsurj : Function.Surjective (ρ₁.periodComparison B E)) :
+    Function.Surjective (ρ₂.periodComparison B E) := by
+  have hlin : r.toLinearMap.comp s.toLinearMap = LinearMap.id :=
+    congrArg IntertwiningMap.toLinearMap hrs
+  have hr_surj : Function.Surjective (r.toLinearMap.baseChange B) :=
+    Function.RightInverse.surjective (g := s.toLinearMap.baseChange B) fun y ↦ by
+      rw [← LinearMap.comp_apply, ← LinearMap.baseChange_comp, hlin, LinearMap.baseChange_id,
+        LinearMap.id_apply]
+  refine Function.Surjective.of_comp (g := (periodInvariants.map B E r).baseChange B) ?_
+  rw [← LinearMap.coe_comp, ← baseChange_comp_periodComparison B E r, LinearMap.coe_comp]
+  exact hr_surj.comp hsurj
+
+/-- Bijectivity (`B`-admissibility) of `periodComparison` descends along an equivariant retraction
+`r ∘ s = id`. -/
+theorem periodComparison_bijective_of_retract (r : ρ₁.IntertwiningMap ρ₂)
+    (s : ρ₂.IntertwiningMap ρ₁) (hrs : r.comp s = IntertwiningMap.id ρ₂)
+    (hbij : Function.Bijective (ρ₁.periodComparison B E)) :
+    Function.Bijective (ρ₂.periodComparison B E) :=
+  ⟨periodComparison_injective_of_retract B E r s hrs hbij.1,
+    periodComparison_surjective_of_retract B E r s hrs hbij.2⟩
+
+end ComparisonFunctoriality
 
 variable {E : Type*} [Field E] [Algebra E B] [SMulCommClass F E B] [SMulCommClass G E B]
 

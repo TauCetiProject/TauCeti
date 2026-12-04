@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.FinitePresentation
+public import Mathlib.Algebra.Module.Projective
 public import Mathlib.LinearAlgebra.Pi
 public import Mathlib.LinearAlgebra.TensorProduct.Pi
 
 import Mathlib.Algebra.FiveLemma
+import Mathlib.LinearAlgebra.DirectSum.Finsupp
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import Mathlib.RingTheory.TensorProduct.Pi
 import TauCeti.Algebra.Exact.Pi
@@ -50,6 +52,8 @@ equivalence and is compatible with identities, composition and inverses.
   left factor.
 * `TensorProduct.piRightHom_bijective_of_finitePresentation`: tensoring with a finitely presented
   module commutes with arbitrary products.
+* `TensorProduct.piRightHom_injective`: tensoring with a projective module maps injectively into
+  an arbitrary product of tensor products.
 * `TensorProduct.piScalarRight_one_tmul`: `1 ⊗ x` corresponds to `algebraMap R N ∘ x`.
 * `LinearEquiv.extendScalarsPi_apply_algebraMap_comp`: the scalar extension of `e` carries
   `algebraMap R A ∘ v` to `algebraMap R A ∘ e v`.
@@ -100,6 +104,37 @@ theorem piRightHom_comp_rTensor (f : N →ₗ[R] N') :
     piRightHom R R N' M ∘ₗ f.rTensor (∀ i, M i) =
       LinearMap.piMap (fun i ↦ f.rTensor (M i)) ∘ₗ piRightHom R R N M :=
   TensorProduct.ext' fun _ _ ↦ rfl
+
+/-- For an arbitrary index type `ι` and a projective `R`-module `N`, the comparison map
+`TensorProduct.piRightHom R S N M : N ⊗[R] (∀ i, M i) →ₗ[S] ∀ i, N ⊗[R] M i` is injective. -/
+theorem piRightHom_injective (S : Type*) [CommSemiring S] [Algebra R S] [Module S N]
+    [IsScalarTower R S N] [Module.Projective R N] :
+    Function.Injective (piRightHom R S N M) := by
+  have hS : ⇑(piRightHom R S N M) = piRightHom R R N M :=
+    congrArg DFunLike.coe (TensorProduct.ext' (M := N) (N := ∀ i, M i) fun _ _ ↦ rfl :
+      (piRightHom R S N M).restrictScalars R = piRightHom R R N M)
+  rw [hS]
+  obtain ⟨s, hs⟩ := Module.projective_def'.mp ‹Module.Projective R N›
+  have hfree : Function.Injective (piRightHom R R (N →₀ R) M) := by
+    classical
+    intro y z h
+    apply (TensorProduct.finsuppScalarLeft R (∀ i, M i) N).injective
+    ext k i
+    have hproj (w : (N →₀ R) ⊗[R] (∀ i, M i)) :
+        TensorProduct.finsuppScalarLeft R (∀ i, M i) N w k i =
+          TensorProduct.finsuppScalarLeft R (M i) N (piRightHom R R (N →₀ R) M w i) k := by
+      induction w using TensorProduct.inductionOn with
+      | tmul f v => simp
+      | add w₁ w₂ h₁ h₂ => simp [h₁, h₂]
+    rw [hproj y, hproj z, h]
+  have hs_inj : Function.Injective (s.rTensor (∀ i, M i)) :=
+    Function.LeftInverse.injective (g := (Finsupp.linearCombination R id).rTensor (∀ i, M i))
+      fun x ↦ by
+        rw [← LinearMap.comp_apply, ← LinearMap.rTensor_comp, hs, LinearMap.rTensor_id,
+          LinearMap.id_apply]
+  refine Function.Injective.of_comp (f := LinearMap.piMap fun i ↦ s.rTensor (M i)) ?_
+  rw [← LinearMap.coe_comp, ← piRightHom_comp_rTensor s, LinearMap.coe_comp]
+  exact hfree.comp hs_inj
 
 /-- Tensoring a map into a product and then comparing with the product of tensor products
 tensors each of its coordinate maps. -/
