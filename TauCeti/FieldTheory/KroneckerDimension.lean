@@ -20,7 +20,7 @@ This invariant is used in Dittmann and Pop’s first-order characterization of f
 generated fields. This file defines `TauCeti.kroneckerDimension`, gives its general formula
 `TauCeti.kroneckerDimension_def` and its characteristic-zero and positive-characteristic
 specializations, and proves invariance under field isomorphisms in
-`RingEquiv.lift_kroneckerDimension_eq` and `RingEquiv.kroneckerDimension_congr` using
+`RingEquiv.lift_kroneckerDimension_eq` and `RingEquiv.kroneckerDimension_eq` using
 monotonicity of transcendence degree over prime subfields (`RingHom.lift_trdeg_bot_le`).
 
 ## References
@@ -80,6 +80,6 @@ theorem RingEquiv.lift_kroneckerDimension_eq {K : Type u} {L : Type v} [Field K]
       Cardinal.lift_add, Cardinal.lift_one, Cardinal.lift_zero, htrdeg]
 
 /-- Isomorphic fields in the same universe have the same `TauCeti.kroneckerDimension`. -/
-theorem RingEquiv.kroneckerDimension_congr {K L : Type u} [Field K] [Field L] (e : K ≃+* L) :
+theorem RingEquiv.kroneckerDimension_eq {K L : Type u} [Field K] [Field L] (e : K ≃+* L) :
     TauCeti.kroneckerDimension K = TauCeti.kroneckerDimension L := by
   simpa only [Cardinal.lift_id] using e.lift_kroneckerDimension_eq
