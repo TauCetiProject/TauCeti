@@ -30,8 +30,10 @@ equal for almost everywhere strongly measurable `f` and `∞` otherwise), the sa
 Write `g t = eLpNormEssSup ((Iic t).indicator u) μ`. The exceptional set is the union over
 rationals `r` of `S_r = {t | g t < r < u t}`. For `t ∈ S_r`, every `s ∈ S_r` with `s ≤ t` has
 `u s > r > g t`, so `S_r ∩ (-∞, t]` is null. A set `S` all of whose truncations `S ∩ (-∞, t]`,
-`t ∈ S`, are null is null: if `sup S` lies in `S` it is one of them, and otherwise `S` is covered by
-countably many of them, along a sequence in `S` tending to `sup S`.
+`t ∈ S`, are null is null. This is clear if `S` is empty. If `S` is nonempty and bounded above and
+`sup S` lies in `S`, then `S` is one of them. Otherwise `S` is covered by countably many of them:
+along a sequence in `S` tending to `sup S` if `S` is bounded above, and along elements `t n ∈ S`
+with `n ≤ t n` for each natural `n` if it is not.
 -/
 
 public section
