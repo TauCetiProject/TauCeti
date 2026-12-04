@@ -106,6 +106,38 @@ theorem isContinuousBundleMap (g : G) :
     IsContinuousBundleMap 𝕜 F F (g⁻¹ • ·) fun y ↦ (Φ g y).toContinuousLinearMap :=
   Φ.isContinuousBundleMap' g
 
+/-! ### The laws on single vectors
+
+The identity and composition laws are stated for sections. On a single vector they compare
+vectors of the fibres over the equal points `1⁻¹ • y` and `y`, or `(g * h)⁻¹ • y` and
+`h⁻¹ • g⁻¹ • y`; these fibres agree only up to the equality of the points, so the two vectors are
+related by `HEq`. -/
+
+omit [TopologicalSpace M] [∀ x, NormedAddCommGroup (E x)] in
+/-- The section `Function.update s x v` of `E` takes, at a point equal to `x`, the vector equal
+to `v` up to the equality of the points. -/
+private theorem update_eq_of_heq [DecidableEq M] (s : ∀ z, E z) {x y : M} (h : x = y) (v : E x)
+    (w : E y) (hvw : HEq v w) : Function.update s x v y = w := by
+  subst h
+  rw [Function.update_self, eq_of_heq hvw]
+
+/-- **The identity on a vector.** The identity of `G` maps a vector `v` over `1⁻¹ • y` to the
+vector over `y` that it equals up to the equality of the points. -/
+theorem apply_one_eq_of_heq (y : M) {v : E (1⁻¹ • y)} {w : E y} (hvw : HEq v w) :
+    Φ 1 y v = w := by
+  classical
+  have h := Φ.map_one (Function.update 0 _ v) y
+  rwa [Function.update_self, update_eq_of_heq 0 (by rw [inv_one, one_smul]) v w hvw] at h
+
+/-- **The composition law on a vector.** For vectors `v` over `(g * h)⁻¹ • y` and `w` over
+`h⁻¹ • g⁻¹ • y` that are equal up to the equality of the points, `g * h` maps `v` to the image of
+`w` under `h` and then `g`. -/
+theorem apply_mul_eq_of_heq (g h : G) (y : M) {v : E ((g * h)⁻¹ • y)} {w : E (h⁻¹ • g⁻¹ • y)}
+    (hvw : HEq v w) : Φ (g * h) y v = Φ g y (Φ h (g⁻¹ • y) w) := by
+  classical
+  have key := Φ.map_mul g h (Function.update 0 _ v) y
+  rwa [Function.update_self, update_eq_of_heq 0 (by rw [mul_inv_rev, mul_smul]) v w hvw] at key
+
 section Trivial
 
 variable (M) in
