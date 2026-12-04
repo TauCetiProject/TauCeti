@@ -51,7 +51,7 @@ private def sign (g h : Q) : ℤˣ :=
 
 /-- The integer matrix `A^i B^j` of `(i, j)`, with `A = diag(1, -1)` and `B` the coordinate
 swap. -/
-@[expose] def Mz (g : Q) : Matrix (Fin 2) (Fin 2) ℤ :=
+private def Mz (g : Q) : Matrix (Fin 2) (Fin 2) ℤ :=
   (if (Multiplicative.toAdd g).1 = 1 then !![1, 0; 0, -1] else 1) *
     (if (Multiplicative.toAdd g).2 = 1 then !![0, 1; 1, 0] else 1)
 
@@ -111,10 +111,6 @@ instance isFactorSet_α : IsFactorSet (α k) := (isProjectiveRep_ρ k).isFactorS
 theorem α_b_a : (α k b a : k) = -1 := by
   rw [coe_α, show sign b a = -1 by decide]
   simp
-
-/-- `M g` is the image of the integer matrix `Mz g`. -/
-theorem M_eq_mapMatrix (g : Q) : M k g = (Int.castRingHom k).mapMatrix (Mz g) :=
-  (rfl)
 
 /-- `M a = A = diag(1, -1)`. -/
 @[simp]

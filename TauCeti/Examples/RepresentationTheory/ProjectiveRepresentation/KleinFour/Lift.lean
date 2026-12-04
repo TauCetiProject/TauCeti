@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.SpecificGroups.Quaternion
-public import Mathlib.NumberTheory.Zsqrtd.GaussianInt
 public import TauCeti.Examples.RepresentationTheory.ProjectiveRepresentation.KleinFour.Basic
+public import TauCeti.GroupTheory.SpecificGroups.Quaternion.Basic
 public import TauCeti.RepresentationTheory.ProjectiveRepresentation.PGL.Basic
 
 /-!
@@ -26,8 +25,9 @@ no `G_D = {g ∈ GL₂ | det g ∈ D}`, whatever `D`.
 Pulled back along the projection `π : Q₈ → C₂ × C₂` (`a ↦ a`, `x ↦ b`), the representation does
 lift, even into `SL₂(k)`, as soon as `k` contains a square root `i` of `-1`: send `a` to
 `I = iA = diag(i, -i)` and `x` to `J = iB`, so that `I⁴ = 1`, `J² = I² = -1` and `J⁻¹ I J = I⁻¹`
-(`TauCeti.Examples.KleinFour.quaternionLift`). The relations are checked over the Gaussian integers
-and transported to `k` along `ℤ[i] → k`, `i ↦ i`.
+(`TauCeti.Examples.KleinFour.quaternionLift`, built with `TauCeti.quaternionHom` from `I` and `J`
+in `SL₂(k)`). Two homomorphisms out of `Q₈` agree once they agree on `a` and `x`, so it suffices to
+compare `I` and `J` with scalar multiples of `A` and `B`.
 
 ## Main definitions
 
@@ -88,25 +88,29 @@ private theorem coe_mul_scalar (g : GL (Fin 2) k) (u : kˣ) :
   rw [Units.val_mul, Matrix.GeneralLinearGroup.coe_scalar, Matrix.scalar_apply,
     smul_eq_mul_diagonal]
 
-/-- A homomorphism `σ : G →* GL₂(k)` lifts `q ∘ π` exactly when every `σ x` is a scalar multiple of
-`M (π x)`. -/
-theorem mk_comp_eq_q_comp_iff {G : Type*} [Group G] (σ : G →* GL (Fin 2) k) (π : G →* Q) :
-    Matrix.ProjGenLinGroup.mk.comp σ = q.comp π ↔
-      ∀ x, ∃ c : kˣ, (σ x : Matrix (Fin 2) (Fin 2) k) = (c : k) • M k (π x) := by
-  refine ⟨fun h x ↦ ?_, fun h ↦ MonoidHom.ext fun x ↦ ?_⟩
-  · have hx := DFunLike.congr_fun h x
-    simp only [MonoidHom.comp_apply, q, IsProjectiveRep.toPGL_apply] at hx
-    obtain ⟨u, hu⟩ := Matrix.ProjGenLinGroup.mk_eq_mk_iff.1 hx
+/-- An element of `GL₂(k)` maps to `q g` in `PGL₂(k)` exactly when it is a scalar multiple of
+`M g`. -/
+theorem mk_eq_q_iff (x : GL (Fin 2) k) (g : Q) :
+    Matrix.ProjGenLinGroup.mk x = q g ↔
+      ∃ c : kˣ, (x : Matrix (Fin 2) (Fin 2) k) = (c : k) • M k g := by
+  simp only [q, IsProjectiveRep.toPGL_apply]
+  refine ⟨fun hx ↦ ?_, fun ⟨c, hc⟩ ↦ ?_⟩
+  · obtain ⟨u, hu⟩ := Matrix.ProjGenLinGroup.mk_eq_mk_iff.1 hx
     refine ⟨u⁻¹, ?_⟩
     have := congr_arg (fun g : GL (Fin 2) k ↦ (g : Matrix (Fin 2) (Fin 2) k)) hu
     rw [coe_mul_scalar, coe_toGL_ρ] at this
     rw [← this, smul_smul]
     simp
-  · obtain ⟨c, hc⟩ := h x
-    simp only [MonoidHom.comp_apply, q, IsProjectiveRep.toPGL_apply]
-    refine Matrix.ProjGenLinGroup.mk_eq_mk_iff.2 ⟨c⁻¹, Units.ext ?_⟩
+  · refine Matrix.ProjGenLinGroup.mk_eq_mk_iff.2 ⟨c⁻¹, Units.ext ?_⟩
     rw [coe_mul_scalar, hc, coe_toGL_ρ, smul_smul]
     simp
+
+/-- A homomorphism `σ : G →* GL₂(k)` lifts `q ∘ π` exactly when every `σ x` is a scalar multiple of
+`M (π x)`. -/
+theorem mk_comp_eq_q_comp_iff {G : Type*} [Group G] (σ : G →* GL (Fin 2) k) (π : G →* Q) :
+    Matrix.ProjGenLinGroup.mk.comp σ = q.comp π ↔
+      ∀ x, ∃ c : kˣ, (σ x : Matrix (Fin 2) (Fin 2) k) = (c : k) • M k (π x) := by
+  simp only [MonoidHom.ext_iff, MonoidHom.comp_apply, mk_eq_q_iff]
 
 /-- **Check: the Klein-four subgroup of `PGL₂(k)` does not lift to `GL₂(k)`** when `2 ≠ 0`. -/
 theorem not_exists_monoidHom_lift_q [NeZero (2 : k)] :
@@ -118,124 +122,98 @@ theorem not_exists_monoidHom_lift_q [NeZero (2 : k)] :
 
 /-- The projection `π : Q₈ →* C₂ × C₂`, `aʲ ↦ aʲ` and `x aʲ ↦ aʲ b`. -/
 def quaternionProj : QuaternionGroup 2 →* Q :=
-  MonoidHom.mk' (fun
-    | .a j => Multiplicative.ofAdd ((j.val : ZMod 2), 0)
-    | .xa j => Multiplicative.ofAdd ((j.val : ZMod 2), 1)) (by decide +kernel)
+  quaternionHom (r := a) (s := b) (by decide) (by decide)
 
 /-- `π` sends `aʲ` to `aʲ`. -/
 @[simp]
 theorem quaternionProj_a (j : ZMod 4) :
-    quaternionProj (.a j) = Multiplicative.ofAdd ((j.val : ZMod 2), 0) :=
-  (rfl)
+    quaternionProj (.a j) = Multiplicative.ofAdd ((j.val : ZMod 2), 0) := by
+  rw [quaternionProj, quaternionHom_a]
+  revert j
+  decide
 
 /-- `π` sends `x aʲ` to `aʲ b`. -/
 @[simp]
 theorem quaternionProj_xa (j : ZMod 4) :
-    quaternionProj (.xa j) = Multiplicative.ofAdd ((j.val : ZMod 2), 1) :=
-  (rfl)
+    quaternionProj (.xa j) = Multiplicative.ofAdd ((j.val : ZMod 2), 1) := by
+  rw [quaternionProj, quaternionHom_xa]
+  revert j
+  decide
 
 /-- `π` is surjective. -/
 theorem quaternionProj_surjective : Function.Surjective quaternionProj := by
-  decide +kernel
+  have h : ∀ y : Q, ∃ j : ZMod 4,
+      Multiplicative.ofAdd ((j.val : ZMod 2), 0) = y ∨
+        Multiplicative.ofAdd ((j.val : ZMod 2), 1) = y := by
+    decide
+  intro y
+  obtain ⟨j, hj | hj⟩ := h y
+  exacts [⟨.a j, by rw [quaternionProj_a, hj]⟩, ⟨.xa j, by rw [quaternionProj_xa, hj]⟩]
 
-/-- `I = diag(i, -i)` over the Gaussian integers. -/
-private def gaussianI : Matrix (Fin 2) (Fin 2) GaussianInt := !![⟨0, 1⟩, 0; 0, ⟨0, -1⟩]
+/-- `I = diag(i, -i)` in `SL₂(k)`. -/
+private def slI (i : k) (hi : i * i = -1) : SL(2, k) :=
+  ⟨!![i, 0; 0, -i], by simp [det_fin_two_of, hi]⟩
 
-/-- `J = iB` over the Gaussian integers. -/
-private def gaussianJ : Matrix (Fin 2) (Fin 2) GaussianInt := !![0, ⟨0, 1⟩; ⟨0, 1⟩, 0]
+/-- `J = iB` in `SL₂(k)`. -/
+private def slJ (i : k) (hi : i * i = -1) : SL(2, k) :=
+  ⟨!![0, i; i, 0], by simp [det_fin_two_of, hi]⟩
 
-/-- The matrices `aʲ ↦ Iʲ`, `x aʲ ↦ J Iʲ` of the standard representation of `Q₈` over the
-Gaussian integers. -/
-private def gaussianQuaternionMatrix : QuaternionGroup 2 → Matrix (Fin 2) (Fin 2) GaussianInt
-  | .a j => gaussianI ^ j.val
-  | .xa j => gaussianJ * gaussianI ^ j.val
+private theorem slJ_sq (i : k) (hi : i * i = -1) : slJ i hi ^ 2 = slI i hi ^ 2 := by
+  ext : 1
+  simp only [sq, SpecialLinearGroup.coe_mul]
+  simp [slI, slJ]
 
-private theorem gaussianQuaternionMatrix_one : gaussianQuaternionMatrix 1 = 1 := by
-  decide +kernel
-
-private theorem gaussianQuaternionMatrix_mul (g h : QuaternionGroup 2) :
-    gaussianQuaternionMatrix (g * h) = gaussianQuaternionMatrix g * gaussianQuaternionMatrix h := by
-  revert g h
-  decide +kernel
-
-private theorem det_gaussianQuaternionMatrix (g : QuaternionGroup 2) :
-    (gaussianQuaternionMatrix g).det = 1 := by
-  rw [det_fin_two]
-  revert g
-  decide +kernel
-
-/-- The scalar relating `gaussianQuaternionMatrix g` to the integer matrix `Mz (π g)`. -/
-private def cz : QuaternionGroup 2 → GaussianInt
-  | .a j => ⟨0, 1⟩ ^ j.val
-  | .xa j => ⟨0, 1⟩ ^ (j.val + 1) * (-1) ^ j.val
-
-private theorem gaussianQuaternionMatrix_eq (g : QuaternionGroup 2) :
-    gaussianQuaternionMatrix g =
-      cz g • (Int.castRingHom GaussianInt).mapMatrix (Mz (quaternionProj g)) := by
-  revert g
-  decide +kernel
-
-private theorem cz_pow_four (g : QuaternionGroup 2) : cz g ^ 4 = 1 := by
-  revert g
-  decide +kernel
-
-/-- The ring homomorphism `ℤ[i] →+* k` sending `i` to a square root `i` of `-1` in `k`. -/
-private def gaussianToField (i : k) (hi : i * i = -1) : GaussianInt →+* k :=
-  Zsqrtd.lift ⟨i, by simpa using hi⟩
-
-private theorem mapMatrix_mapMatrix_Mz (i : k) (hi : i * i = -1) (g : Q) :
-    (gaussianToField i hi).mapMatrix ((Int.castRingHom GaussianInt).mapMatrix (Mz g)) = M k g := by
-  rw [M_eq_mapMatrix, ← RingHom.comp_apply, RingHom.mapMatrix_comp,
-    RingHom.ext_int ((gaussianToField i hi).comp (Int.castRingHom _)) (Int.castRingHom k)]
+private theorem slJ_mul_slI_mul_inv (i : k) (hi : i * i = -1) :
+    slJ i hi * slI i hi * (slJ i hi)⁻¹ = (slI i hi)⁻¹ := by
+  rw [mul_inv_eq_iff_eq_mul, eq_inv_mul_iff_mul_eq, ← mul_assoc]
+  ext : 1
+  simp only [SpecialLinearGroup.coe_mul]
+  simp [slI, slJ, hi]
 
 /-- **The standard representation of `Q₈`** in `GL₂(k)`, for a square root `i` of `-1` in `k`:
 `aʲ ↦ Iʲ` and `x aʲ ↦ J Iʲ`, with `I = diag(i, -i)` and `J = iB`. -/
 noncomputable def quaternionLift (i : k) (hi : i * i = -1) : QuaternionGroup 2 →* GL (Fin 2) k :=
-  MonoidHom.toHomUnits
-    { toFun g := (gaussianToField i hi).mapMatrix (gaussianQuaternionMatrix g)
-      map_one' := by rw [gaussianQuaternionMatrix_one, map_one]
-      map_mul' g h := by rw [gaussianQuaternionMatrix_mul, map_mul] }
-
-private theorem coe_quaternionLift (i : k) (hi : i * i = -1) (g : QuaternionGroup 2) :
-    (quaternionLift i hi g : Matrix (Fin 2) (Fin 2) k) =
-      (gaussianToField i hi).mapMatrix (gaussianQuaternionMatrix g) :=
-  rfl
+  Matrix.SpecialLinearGroup.toGL.comp (quaternionHom (slJ_sq i hi) (slJ_mul_slI_mul_inv i hi))
 
 /-- `quaternionLift` sends `a` to `I = diag(i, -i)`. -/
 theorem coe_quaternionLift_a_one (i : k) (hi : i * i = -1) :
     (quaternionLift i hi (.a 1) : Matrix (Fin 2) (Fin 2) k) = !![i, 0; 0, -i] := by
-  rw [coe_quaternionLift, show gaussianQuaternionMatrix (.a 1) = gaussianI by decide +kernel]
-  ext x y
-  fin_cases x <;> fin_cases y <;> simp [gaussianI, gaussianToField]
+  rw [quaternionLift, MonoidHom.comp_apply, quaternionHom_a,
+    show ((1 : ZMod (2 * 2)).cast : ℤ) = 1 by decide, zpow_one,
+    SpecialLinearGroup.coe_GL_coe_matrix]
+  simp [slI]
 
 /-- `quaternionLift` sends `x` to `J = iB`. -/
 theorem coe_quaternionLift_xa_zero (i : k) (hi : i * i = -1) :
     (quaternionLift i hi (.xa 0) : Matrix (Fin 2) (Fin 2) k) = !![0, i; i, 0] := by
-  rw [coe_quaternionLift, show gaussianQuaternionMatrix (.xa 0) = gaussianJ by decide +kernel]
-  ext x y
-  fin_cases x <;> fin_cases y <;> simp [gaussianJ, gaussianToField]
+  rw [quaternionLift, MonoidHom.comp_apply, quaternionHom_xa, ZMod.cast_zero, zpow_zero, mul_one,
+    SpecialLinearGroup.coe_GL_coe_matrix]
+  simp [slJ]
 
 /-- `quaternionLift` takes values in `SL₂(k)`. -/
 @[simp]
 theorem det_quaternionLift (i : k) (hi : i * i = -1) (g : QuaternionGroup 2) :
-    (quaternionLift i hi g : Matrix (Fin 2) (Fin 2) k).det = 1 := by
-  rw [coe_quaternionLift, ← RingHom.map_det, det_gaussianQuaternionMatrix, map_one]
-
-/-- Every `quaternionLift i hi g` is a scalar multiple of `M (π g)`. -/
-theorem exists_quaternionLift_eq_smul (i : k) (hi : i * i = -1) (g : QuaternionGroup 2) :
-    ∃ c : kˣ, (quaternionLift i hi g : Matrix (Fin 2) (Fin 2) k) =
-      (c : k) • M k (quaternionProj g) := by
-  have hu : IsUnit (gaussianToField i hi (cz g)) :=
-    IsUnit.of_pow_eq_one (by rw [← map_pow, cz_pow_four, map_one]) four_ne_zero
-  refine ⟨hu.unit, ?_⟩
-  rw [coe_quaternionLift, gaussianQuaternionMatrix_eq, ← mapMatrix_mapMatrix_Mz i hi]
-  ext x y
-  simp
+    (quaternionLift i hi g : Matrix (Fin 2) (Fin 2) k).det = 1 :=
+  Matrix.SpecialLinearGroup.det_coe _
 
 /-- **Check: the pullback of `q` to `Q₈` lifts to `GL₂(k)`.** For a square root `i` of `-1` in
 `k`, `quaternionLift i hi` lifts `q ∘ π`; its values lie in `SL₂(k)` by `det_quaternionLift`. -/
 theorem mk_comp_quaternionLift (i : k) (hi : i * i = -1) :
-    Matrix.ProjGenLinGroup.mk.comp (quaternionLift i hi) = q.comp quaternionProj :=
-  (mk_comp_eq_q_comp_iff _ _).2 (exists_quaternionLift_eq_smul i hi)
+    Matrix.ProjGenLinGroup.mk.comp (quaternionLift i hi) = q.comp quaternionProj := by
+  have hu : IsUnit i := IsUnit.of_mul_eq_one (-i) (by rw [mul_neg, hi, neg_neg])
+  have h1 : ((1 : ZMod 4).val : ZMod 2) = 1 := by decide
+  refine QuaternionGroup.monoidHom_ext ?_ ?_ <;> refine (mk_eq_q_iff _ _).2 ⟨hu.unit, ?_⟩
+  · rw [coe_quaternionLift_a_one, quaternionProj_a, h1, M_a]
+    ext x y
+    fin_cases x <;> fin_cases y <;> simp
+  · rw [coe_quaternionLift_xa_zero, quaternionProj_xa, ZMod.val_zero, Nat.cast_zero, M_b]
+    ext x y
+    fin_cases x <;> fin_cases y <;> simp
+
+/-- Every `quaternionLift i hi g` is a scalar multiple of `M (π g)`. -/
+theorem exists_quaternionLift_eq_smul (i : k) (hi : i * i = -1) (g : QuaternionGroup 2) :
+    ∃ c : kˣ, (quaternionLift i hi g : Matrix (Fin 2) (Fin 2) k) =
+      (c : k) • M k (quaternionProj g) :=
+  (mk_comp_eq_q_comp_iff _ _).1 (mk_comp_quaternionLift i hi) g
 
 end TauCeti.Examples.KleinFour
