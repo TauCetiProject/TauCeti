@@ -308,7 +308,6 @@ def dualHomInverse : (a b : WalkingAdjunction) → (swap a ⟶ swap b)ᵒᵖ ⥤
 
 /-- On negative endopaths, the inverse reversal is positive reversal with
 the opposite moved from the target to the source. -/
-@[simp]
 theorem dualHomInverse_minus_minus :
     dualHomInverse minus minus = (dualHom plus plus).leftOp := (rfl)
 
