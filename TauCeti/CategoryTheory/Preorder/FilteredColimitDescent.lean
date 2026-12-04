@@ -27,8 +27,6 @@ both in `Type v` and in `AddCommGrpCat.{v}`.
 
 * `CategoryTheory.Functor.induction_of_cocone`: downward induction along cocones for a predicate
   on elements of `F : α ⥤ Type v`.
-* `CategoryTheory.Functor.isColimit_mapCocone_forget`: preservation of colimit cocones along
-  nonempty directed subsets of a preorder under `forget AddCommGrpCat.{v}` (assuming `UnivLE`).
 * `CategoryTheory.NatTrans.injective_app_of_isColimit_of_forall_gt`,
   `CategoryTheory.NatTrans.surjective_app_of_isColimit_of_exists_lift`: downward induction for
   injectivity and surjectivity of a natural transformation of set-valued functors on a preorder.
@@ -59,7 +57,7 @@ namespace CategoryTheory.Functor
 nonempty chain `c` in `α` has a cocone satisfying `Q c`, that `motive` holding at the vertex of
 such a cocone above `a` implies `motive` at some member of `c`, and that `motive` holds at `m`
 whenever it holds strictly above `m`. Then `motive` holds at `a`. -/
-theorem induction_of_cocone {α : Type u} [Preorder α] {F : α ⥤ Type v}
+theorem induction_of_cocone {α : Type u} [Preorder α] (F : α ⥤ Type v)
     {motive : ∀ b : α, F.obj b → Prop} {a : α} {y : F.obj a}
     {Q : ∀ c : Set α, Cocone (Subtype.mono_coe (· ∈ c)).functor → Prop}
     (h_colim : ∀ {c : Set α}, IsChain (· ≤ ·) c → c.Nonempty → ∃ m, Q c m)
@@ -83,17 +81,6 @@ theorem induction_of_cocone {α : Type u} [Preorder α] {F : α ⥤ Type v}
     rw [← Functor.map_comp_apply]
     exact hm b hb
 
-/-- The forgetful functor `forget AddCommGrpCat.{v}` preserves colimit cocones indexed by a
-nonempty directed subset `c` of a `u`-small preorder `α` under `UnivLE.{u, v}`. -/
-noncomputable def isColimit_mapCocone_forget {α : Type u} [Preorder α] [UnivLE.{u, v}]
-    (F : α ⥤ AddCommGrpCat.{v}) {c : Set α} [IsDirectedOrder c] [Nonempty c]
-    {m : Cocone (Subtype.mono_coe (· ∈ c)).functor} (hm : IsColimit (F.mapCocone m)) :
-    IsColimit ((F ⋙ forget AddCommGrpCat.{v}).mapCocone m) := by
-  have : PreservesColimitsOfShape c (forget AddCommGrpCat.{v}) :=
-    (preservesFilteredColimitsOfSize_of_univLE.{v, v, u, u}
-      (forget AddCommGrpCat.{v})).preserves_filtered_colimits c
-  exact isColimitOfPreserves (forget AddCommGrpCat.{v}) hm
-
 end CategoryTheory.Functor
 
 namespace CategoryTheory.NatTrans
@@ -116,12 +103,17 @@ theorem injective_app_of_isColimit_of_forall_gt
   let GG : α ⥤ Type v :=
     { obj b := G.obj b × G.obj b
       map f := TypeCat.ofHom fun p ↦ (G.map f p.fst, G.map f p.snd) }
-  refine Functor.induction_of_cocone (F := GG)
+  have hGG_fst : ∀ {b d : α} (f : b ⟶ d) (p : G.obj b × G.obj b),
+      (GG.map f p).fst = G.map f p.fst := fun _ _ ↦ rfl
+  have hGG_snd : ∀ {b d : α} (f : b ⟶ d) (p : G.obj b × G.obj b),
+      (GG.map f p).snd = G.map f p.snd := fun _ _ ↦ rfl
+  refine GG.induction_of_cocone
     (motive := fun b p ↦ π.app b p.fst = π.app b p.snd → p.fst = p.snd)
     (y := (x₁, x₂)) h_colim (fun {c} h_chain hne t ⟨ht⟩ hc hat h_eq ↦ ?_)
     (fun m p hm hp ↦ ?_) hx
   · have : IsDirectedOrder c := ⟨h_chain.directed⟩
     have : Nonempty c := hne.to_subtype
+    rw [hGG_fst, hGG_snd] at h_eq
     have h_nat : π.app t.pt (G.map hat.le.hom x₁) = π.app t.pt (G.map hat.le.hom x₂) := by
       rw [NatTrans.naturality_apply, NatTrans.naturality_apply, hx]
     obtain ⟨z, hz⟩ := hne
@@ -132,11 +124,13 @@ theorem injective_app_of_isColimit_of_forall_gt
       exact h_eq h_nat
     obtain ⟨b, f, hb⟩ := (Types.FilteredColimit.isColimit_eq_iff' ht _ _).mp h_pt
     refine ⟨b, fun _ ↦ ?_⟩
+    rw [hGG_fst, hGG_snd]
     simp only [Functor.comp_map, ← Functor.map_comp_apply] at hb
     exact hb
-  · exact h_step m p.fst p.snd hp fun b hb ↦ hm b hb (by
-      dsimp only [GG, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk]
-      rw [NatTrans.naturality_apply, NatTrans.naturality_apply, hp])
+  · refine h_step m p.fst p.snd hp fun b hb ↦ ?_
+    have hmb := hm b hb
+    rw [hGG_fst, hGG_snd] at hmb
+    exact hmb (by rw [NatTrans.naturality_apply, NatTrans.naturality_apply, hp])
 
 /-- Downward induction for surjectivity of a natural transformation `π : G ⟶ K` of set-valued
 functors on a preorder `α`: if every nonempty chain has a cocone sent by both `G` and `K` to
@@ -151,7 +145,7 @@ theorem surjective_app_of_isColimit_of_exists_lift
       ∃ x : G.obj m, π.app m x = y)
     (a : α) : Function.Surjective (π.app a) := by
   intro y
-  refine Functor.induction_of_cocone (F := K) (motive := fun b u ↦ ∃ x : G.obj b, π.app b x = u)
+  refine K.induction_of_cocone (motive := fun b u ↦ ∃ x : G.obj b, π.app b x = u)
     (y := y) h_colim (fun {c} h_chain hne t ⟨⟨htG⟩, ⟨htK⟩⟩ hc hat ⟨x₀, hx₀⟩ ↦ ?_) h_step
   have : IsDirectedOrder c := ⟨h_chain.directed⟩
   have : Nonempty c := hne.to_subtype
@@ -189,8 +183,11 @@ theorem injective_app_of_isColimit_of_map_eq_zero
     (fun {c} h_chain hne ↦ ?_) (fun m (x₁ x₂ : G.obj m) hx h_gt ↦ ?_) a
   · have : IsDirectedOrder c := ⟨h_chain.directed⟩
     have : Nonempty c := hne.to_subtype
+    have : PreservesColimitsOfShape c (forget AddCommGrpCat.{v}) :=
+      (preservesFilteredColimitsOfSize_of_univLE.{v, v, u, u}
+        (forget AddCommGrpCat.{v})).preserves_filtered_colimits c
     obtain ⟨m, ⟨hm⟩⟩ := h_colim h_chain hne
-    exact ⟨m, ⟨G.isColimit_mapCocone_forget hm⟩⟩
+    exact ⟨m, ⟨isColimitOfPreserves (forget AddCommGrpCat.{v}) hm⟩⟩
   · dsimp only [Functor.comp_obj, forget_obj]
     exact sub_eq_zero.mp (h_step m (x₁ - x₂)
       (by rw [map_sub, sub_eq_zero]; simpa using hx)
@@ -213,8 +210,12 @@ theorem surjective_app_of_isColimit_of_exists_lift_addCommGrp
     (fun {c} h_chain hne ↦ ?_) h_step a
   have : IsDirectedOrder c := ⟨h_chain.directed⟩
   have : Nonempty c := hne.to_subtype
+  have : PreservesColimitsOfShape c (forget AddCommGrpCat.{v}) :=
+    (preservesFilteredColimitsOfSize_of_univLE.{v, v, u, u}
+      (forget AddCommGrpCat.{v})).preserves_filtered_colimits c
   obtain ⟨m, ⟨hmG⟩, ⟨hmK⟩⟩ := h_colim h_chain hne
-  exact ⟨m, ⟨G.isColimit_mapCocone_forget hmG⟩, ⟨K.isColimit_mapCocone_forget hmK⟩⟩
+  exact ⟨m, ⟨isColimitOfPreserves (forget AddCommGrpCat.{v}) hmG⟩,
+    ⟨isColimitOfPreserves (forget AddCommGrpCat.{v}) hmK⟩⟩
 
 end AddCommGrp
 
