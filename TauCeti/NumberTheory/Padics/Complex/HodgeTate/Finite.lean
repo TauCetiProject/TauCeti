@@ -25,8 +25,9 @@ weightwise finiteness, the total-multiplicity bound, and finite support all foll
 * `PadicComplex.finite_support_hodgeTateJump`: only finitely many weights `u : ℤ` have nonzero
   `hodgeTateJump j ρ γ u`.
 * `PadicComplex.hodgeTateJump_eq_zero_of_forall_mem_range_pullback`: vanishing of
-  `hodgeTateJump j ρ γ k` pulled back via eventually equivariant semilinear maps from a source `L`
-  whose space of semilinear maps `L →ₛₗ[γ₀] ℂ_[p]` is finite-dimensional over `ℂ_[p]`.
+  `hodgeTateJump j ρL γ₀ k` forces vanishing of `hodgeTateJump j ρ γ k` for every compatible `γ`
+  when every vector of `V` lies in the image of an eventually equivariant semilinear map from `L`,
+  with `L →ₛₗ[γ₀] ℂ_[p]` finite-dimensional over `ℂ_[p]`.
 * `PadicComplex.finite_setOf_exists_hodgeTateJump_ne_zero`: uniform finiteness of the union of
   Hodge–Tate jump supports across all `γ : K →ₐ[O] ℂ_[p]` via eventually equivariant semilinear
   maps from a source `L` whose space of semilinear maps `L →ₛₗ[algebraMap O ℂ_[p]] ℂ_[p]` is
@@ -35,7 +36,7 @@ weightwise finiteness, the total-multiplicity bound, and finite support all foll
   `[-a, a]` for some `a : ℕ`.
 * `PadicComplex.exists_common_bound_of_hodgeTateJump_ne_zero`: common bound `d : ℕ` on `k.natAbs`
   across a representation `r` and a family `ρ η i` with finite combined jump supports over all
-  `γ : K →ₐ[O] ℂ_[p]`.
+  `γ : R →ₐ[O] ℂ_[p]`.
 * `PadicComplex.exists_hasHodgeTateJumps`: existence of the Hodge–Tate jump multiset (which
   records every nontrivial weight space once `finite_hodgeTateMaps` holds).
 
