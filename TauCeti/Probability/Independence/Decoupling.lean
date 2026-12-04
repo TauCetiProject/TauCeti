@@ -14,6 +14,7 @@ import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Dynamics.Ergodic.MeasurePreserving
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import TauCeti.Logic.Equiv.BitFlip
 import TauCeti.MeasureTheory.Integral.Pi
 
 /-!
@@ -81,23 +82,23 @@ private theorem measurePreserving_swapCoords [Fintype ι] (μ : ι → Measure E
       MeasurableEquiv.arrowProdEquivProdArrow, Equiv.arrowProdEquivProdArrow, step]
   exact ⟨(swapCoordsEquiv δ).measurable, hcomp ▸ (he.comp (hpi.comp he.symm)).map_eq⟩
 
+open TauCeti in
 private theorem selector_avg_eq_one [Fintype ι] [DecidableEq ι] {i j : ι} (hij : i ≠ j) :
     (Fintype.card (ι → Bool) : ℝ)⁻¹ *
       ∑ δ : ι → Bool, (if δ i = true ∧ δ j = false then (4 : ℝ) else 0) = 1 := by
   let g : (ι → Bool) → ℝ := fun δ ↦ if δ i = true ∧ δ j = false then 1 else 0
-  let upd (k : ι) (δ : ι → Bool) := Function.update δ k (!δ k)
-  have hinv (k : ι) : Function.Involutive (upd k) := fun δ ↦ by
-    ext l; by_cases h : l = k <;> simp [upd, h]
-  have hpt (δ : ι → Bool) : g δ + g (upd i δ) + g (upd j δ) + g (upd j (upd i δ)) = 1 := by
-    simp only [g, upd, Function.update_self, Function.update_of_ne hij,
-      Function.update_of_ne hij.symm]; cases δ i <;> cases δ j <;> norm_num
-  have htot : ∑ δ : ι → Bool, (g δ + g (upd i δ) + g (upd j δ) + g (upd j (upd i δ))) =
+  have hpt (δ : ι → Bool) :
+      g δ + g (bitFlip i δ) + g (bitFlip j δ) + g (bitFlip j (bitFlip i δ)) = 1 := by
+    simp only [g, bitFlip_apply_self, bitFlip_apply_of_ne hij, bitFlip_apply_of_ne hij.symm]
+    cases δ i <;> cases δ j <;> norm_num
+  have htot : ∑ δ : ι → Bool,
+      (g δ + g (bitFlip i δ) + g (bitFlip j δ) + g (bitFlip j (bitFlip i δ))) =
       Fintype.card (ι → Bool) := by simp [hpt]
   simp only [Finset.sum_add_distrib] at htot
-  have h1 : ∑ δ, g (upd i δ) = ∑ δ, g δ := Equiv.sum_comp (hinv i).toPerm g
-  have h2 : ∑ δ, g (upd j δ) = ∑ δ, g δ := Equiv.sum_comp (hinv j).toPerm g
-  have h3 : ∑ δ, g (upd j (upd i δ)) = ∑ δ, g δ :=
-    Equiv.sum_comp ((hinv i).toPerm.trans (hinv j).toPerm) g
+  have h1 : ∑ δ, g (bitFlip i δ) = ∑ δ, g δ := Equiv.sum_comp (bitFlip i) g
+  have h2 : ∑ δ, g (bitFlip j δ) = ∑ δ, g δ := Equiv.sum_comp (bitFlip j) g
+  have h3 : ∑ δ, g (bitFlip j (bitFlip i δ)) = ∑ δ, g δ :=
+    Equiv.sum_comp ((bitFlip i).trans (bitFlip j)) g
   have : Nonempty (ι → Bool) := ⟨fun _ ↦ false⟩
   have hcard : (Fintype.card (ι → Bool) : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
   have hsum4 : ∑ δ : ι → Bool, (if δ i = true ∧ δ j = false then (4 : ℝ) else 0) =

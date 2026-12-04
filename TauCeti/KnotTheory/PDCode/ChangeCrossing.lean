@@ -70,25 +70,6 @@ def changeCrossing (D : PDCode n) (i : Fin n) : PDCode n where
   crossinglessComponentCount := D.crossinglessComponentCount
   overPair := Function.update D.overPair i (!D.overPair i)
 
-/-- Flipping a state at `i` increases the count of `false` entries by one when `s i = true`. -/
-theorem card_false_bitFlip_of_true (i : Fin n) {s : Fin n → Bool} (hs : s i = true) :
-    #{j | bitFlip i s j = false} = #{j | s j = false} + 1 := by
-  have hmem : i ∉ filter (fun j ↦ s j = false) univ := by simp [hs]
-  have hset : filter (fun j ↦ bitFlip i s j = false) univ =
-      insert i (filter (fun j ↦ s j = false) univ) := by
-    ext j
-    by_cases hj : j = i
-    · subst hj
-      simp [hs]
-    · simp [hj]
-  rw [hset, card_insert_of_notMem hmem]
-
-/-- Flipping a state at `i` decreases the count of `false` entries by one when `s i = false`. -/
-theorem card_false_bitFlip_add_one_of_false (i : Fin n) {s : Fin n → Bool}
-    (hs : s i = false) :
-    #{j | bitFlip i s j = false} + 1 = #{j | s j = false} := by
-  simpa using (card_false_bitFlip_of_true i (s := bitFlip i s) (by simp [hs])).symm
-
 section ChangeCrossing
 
 variable (D : PDCode n) (i : Fin n)
@@ -433,15 +414,15 @@ theorem card_false_bitFlip_add_negativeCrossingCount_changeCrossing_mod_two
   rcases D.crossingSign_eq_one_or_neg_one i with hi | hi
   · have hn := D.negativeCrossingCount_changeCrossing_of_eq_one i hi
     rcases hsi : s i with _ | _
-    · have hs := PDCode.card_false_bitFlip_add_one_of_false i hsi
+    · have hs := card_false_bitFlip_add_one_of_false i hsi
       omega
-    · have hs := PDCode.card_false_bitFlip_of_true i hsi
+    · have hs := card_false_bitFlip_of_true i hsi
       omega
   · have hn := D.negativeCrossingCount_changeCrossing_add_one_of_eq_neg_one i hi
     rcases hsi : s i with _ | _
-    · have hs := PDCode.card_false_bitFlip_add_one_of_false i hsi
+    · have hs := card_false_bitFlip_add_one_of_false i hsi
       omega
-    · have hs := PDCode.card_false_bitFlip_of_true i hsi
+    · have hs := card_false_bitFlip_of_true i hsi
       omega
 
 end ChangeCrossing

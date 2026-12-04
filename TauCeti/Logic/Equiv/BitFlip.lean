@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.End
+public import Mathlib.Data.Fintype.Card
 
 /-!
 # Flipping one bit of a Boolean configuration
@@ -22,6 +23,8 @@ commute.
 
 * `TauCeti.bitFlip_symm`, `TauCeti.bitFlip_mul_self`: `bitFlip i` is an involution.
 * `TauCeti.commute_bitFlip`: flips of any two bits commute.
+* `TauCeti.card_false_bitFlip_of_true`, `TauCeti.card_false_bitFlip_add_one_of_false`: flipping
+  a bit changes the number of `false` bits by one.
 -/
 
 public section
@@ -80,5 +83,26 @@ theorem commute_bitFlip (i j : ι) : Commute (bitFlip i) (bitFlip j) := by
   · subst hkj
     simp [hki]
   · simp [hki, hkj]
+
+open Finset in
+/-- Flipping bit `i` increases the number of `false` bits by one when `x i = true`. -/
+theorem card_false_bitFlip_of_true [Fintype ι] (i : ι) {x : ι → Bool} (hx : x i = true) :
+    #{j | bitFlip i x j = false} = #{j | x j = false} + 1 := by
+  have hmem : i ∉ filter (fun j ↦ x j = false) univ := by simp [hx]
+  have hset : filter (fun j ↦ bitFlip i x j = false) univ =
+      insert i (filter (fun j ↦ x j = false) univ) := by
+    ext j
+    by_cases hj : j = i
+    · subst hj
+      simp [hx]
+    · simp [hj]
+  rw [hset, card_insert_of_notMem hmem]
+
+open Finset in
+/-- Flipping bit `i` decreases the number of `false` bits by one when `x i = false`. -/
+theorem card_false_bitFlip_add_one_of_false [Fintype ι] (i : ι) {x : ι → Bool}
+    (hx : x i = false) :
+    #{j | bitFlip i x j = false} + 1 = #{j | x j = false} := by
+  simpa using (card_false_bitFlip_of_true i (x := bitFlip i x) (by simp [hx])).symm
 
 end TauCeti

@@ -128,8 +128,8 @@ theorem diagHam_mulVec (C : (ι → Bool) → ℝ) (v : (ι → Bool) → ℂ) :
 
 @[simp]
 theorem diagHam_const (c : ℝ) : diagHam (fun _ : ι → Bool ↦ c) = c • 1 := by
-  rw [← Algebra.algebraMap_eq_smul_one, ← AlgHom.commutes diagHam c, Pi.algebraMap_def,
-    Algebra.algebraMap_self_apply]
+  ext x y
+  by_cases h : x = y <;> simp [h]
 
 /-- The diagonal Hamiltonian determines the cost function. -/
 theorem diagHam_injective : Function.Injective (diagHam : _ → Matrix (ι → Bool) (ι → Bool) ℂ) :=
@@ -299,8 +299,8 @@ diagonal matrix with entries `exp (z * C x)`; for `z = -(γ * I)` with real `γ`
 phases `exp (-(γ * C x) * I)`. -/
 theorem exp_smul_diagHam (z : ℂ) (C : (ι → Bool) → ℝ) :
     NormedSpace.exp (z • diagHam C) = diagonal fun x ↦ Complex.exp (z * C x) := by
-  rw [diagHam_eq_diagonal, ← diagonal_smul, exp_diagonal, Pi.exp_def, ← Complex.exp_eq_exp_ℂ]
-  simp
+  rw [diagHam_eq_diagonal, ← diagonal_smul, exp_diagonal]
+  simp [Pi.exp_def, Complex.exp_eq_exp_ℂ]
 
 /-! ### The Pauli operator `X` -/
 
@@ -338,7 +338,7 @@ function with the flip of bit `i`. -/
 theorem pauliX_mul_diagHam (i : ι) (C : (ι → Bool) → ℝ) :
     pauliX i * diagHam C = diagHam (C ∘ bitFlip i) * pauliX i := by
   ext x y
-  rw [diagHam_eq_diagonal, diagHam_eq_diagonal, mul_diagonal, diagonal_mul, pauliX_apply]
+  simp only [diagHam_eq_diagonal, mul_diagonal, diagonal_mul, pauliX_apply]
   split_ifs with h
   · simp [← h]
   · simp
