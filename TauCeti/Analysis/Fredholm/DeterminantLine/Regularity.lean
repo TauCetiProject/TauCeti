@@ -346,8 +346,8 @@ of dense range, and the regularity property for every operator `A + t (B - A)`, 
 the segment. Then the identification of the determinant lines of `B'` and `B`
 (`ContinuousLinearMap.IsFredholm.detLineEquivOfRegularity`) carries the canonical orientation of
 `B'` to that of `B` (`TauCeti.IsComplexLinearMap.canonicalDetLineOrientation`). For instance,
-`TauCeti.map_detLineEquivOfRegularity_torusCanonicalDetLineOrientation` applies this to the normal
-operator of a torus. -/
+`TauCeti.IsRealCauchyRiemannOperator.map_detLineEquivOfRegularity_canonicalDetLineOrientation`
+applies this to realizations of real Cauchy–Riemann operators. -/
 theorem IsComplexLinearMap.map_detLineEquivOfRegularity_canonicalDetLineOrientation
     (hA : IsComplexLinearMap J J' (A : E →ₗ[ℝ] F)) (hAF : A.IsFredholm)
     (hK : IsCompactOperator ⇑(B - A)) (hA' : IsComplexLinearMap J₁ J₁' (A' : E' →ₗ[ℝ] F'))
