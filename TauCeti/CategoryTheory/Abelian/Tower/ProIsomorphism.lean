@@ -33,8 +33,8 @@ so have `lim = lim¹ = 0` (`CategoryTheory.Functor.IsProZero.isZero_towerLim`,
   induces isomorphisms on `lim` and on `lim¹`.
 * `CategoryTheory.Functor.isIso_towerLimMap_factorThruImage`,
   `CategoryTheory.Functor.isIso_towerLimOneMap_factorThruImage`,
-  `CategoryTheory.Functor.isIso_towerLimMap_imageι`,
-  `CategoryTheory.Functor.isIso_towerLimOneMap_imageι`: the two halves, for a morphism with
+  `CategoryTheory.Functor.isIso_towerLimMap_image_ι`,
+  `CategoryTheory.Functor.isIso_towerLimOneMap_image_ι`: the two halves, for a morphism with
   pro-zero kernel onto its image and for the inclusion of the image with pro-zero cokernel.
 
 ## References
@@ -76,7 +76,7 @@ theorem isIso_towerLimOneMap_factorThruImage (hK : (Limits.kernel f).IsProZero) 
 
 /-- If the cokernel of `f` is pro-zero, the inclusion of the image of `f` induces an isomorphism
 on `lim`. -/
-theorem isIso_towerLimMap_imageι (hQ : (cokernel f).IsProZero) :
+theorem isIso_towerLimMap_image_ι (hQ : (cokernel f).IsProZero) :
     IsIso (towerLimMap (image.ι f)) := by
   have hS := ShortComplex.shortExact_image_ι_cokernel_π f
   have : Mono (towerLimMap (image.ι f)) := hS.mono_towerLimMap
@@ -86,7 +86,7 @@ theorem isIso_towerLimMap_imageι (hQ : (cokernel f).IsProZero) :
 
 /-- If the cokernel of `f` is pro-zero, the inclusion of the image of `f` induces an isomorphism
 on `lim¹`. -/
-theorem isIso_towerLimOneMap_imageι (hQ : (cokernel f).IsProZero) :
+theorem isIso_towerLimOneMap_image_ι (hQ : (cokernel f).IsProZero) :
     IsIso (towerLimOneMap (image.ι f)) := by
   have hS := ShortComplex.shortExact_image_ι_cokernel_π f
   have : Mono (towerLimOneMap (image.ι f)) :=
@@ -101,7 +101,7 @@ theorem isIso_towerLimMap_of_proIsomorphisms (hf : proIsomorphisms ℕᵒᵖ C f
     IsIso (towerLimMap f) := by
   rw [proIsomorphisms_iff] at hf
   have := isIso_towerLimMap_factorThruImage f hf.1
-  have := isIso_towerLimMap_imageι f hf.2
+  have := isIso_towerLimMap_image_ι f hf.2
   rw [← image.fac f, towerLimMap_comp]
   infer_instance
 
@@ -111,7 +111,7 @@ theorem isIso_towerLimOneMap_of_proIsomorphisms (hf : proIsomorphisms ℕᵒᵖ 
     IsIso (towerLimOneMap f) := by
   rw [proIsomorphisms_iff] at hf
   have := isIso_towerLimOneMap_factorThruImage f hf.1
-  have := isIso_towerLimOneMap_imageι f hf.2
+  have := isIso_towerLimOneMap_image_ι f hf.2
   rw [← image.fac f, towerLimOneMap_comp]
   infer_instance
 
