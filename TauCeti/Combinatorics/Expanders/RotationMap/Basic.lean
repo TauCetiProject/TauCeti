@@ -20,7 +20,7 @@ by the number of ports. Involutivity gives symmetry via port reversal, and the r
 formula partitions the port set into fibers of the destination map. With a nonempty
 port type, the rows of `TauCeti.normAdj` sum to one, and for an involution it belongs
 to Mathlib’s `doublyStochastic` submonoid.
-The identity `TauCeti.normAdj_eq_compression_permMatrix` expresses its action on
+The identity `Equiv.Perm.normAdj_mulVec_eq_compression_permMatrix` expresses its action on
 vertex functions using Mathlib’s `Equiv.Perm.permMatrix` on vertex-port pairs.
 Conversely, `TauCeti.exists_involutive_adjCount_eq` guarantees that every symmetric
 natural-number matrix whose rows sum to the number of ports is `adjCount R` for
@@ -172,7 +172,7 @@ theorem normAdj_mem_doublyStochastic [Fintype V] [Nonempty P]
 function by lifting it constantly across ports, applying the permutation matrix, and
 averaging over ports. No involutivity or nonempty port assumption is needed
 (Reingold–Vadhan–Wigderson, proof of Claim 4.2). -/
-theorem normAdj_eq_compression_permMatrix [Fintype V] [DecidableEq P]
+theorem _root_.Equiv.Perm.normAdj_mulVec_eq_compression_permMatrix [Fintype V] [DecidableEq P]
     (R : Equiv.Perm (V × P)) (β : V → ℝ) :
     normAdj R *ᵥ β =
       fun v ↦ (∑ i : P, (R.permMatrix ℝ *ᵥ fun x ↦ β x.1) (v, i)) /
