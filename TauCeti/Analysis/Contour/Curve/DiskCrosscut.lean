@@ -10,6 +10,9 @@ public import TauCeti.Analysis.Contour.Crossing.Excision
 public import TauCeti.Topology.FilledHull
 public import TauCeti.Topology.JordanCurve.Basic
 import Mathlib.MeasureTheory.Integral.CircleIntegral
+import Mathlib.Analysis.Analytic.IsolatedZeros
+import Mathlib.Analysis.SpecialFunctions.NonIntegrable
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.Analysis.Complex.PlaneSeparation.Inside
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Gluing
 import TauCeti.Topology.JordanCurve.Interval

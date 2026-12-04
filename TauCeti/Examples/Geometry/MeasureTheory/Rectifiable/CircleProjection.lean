@@ -9,6 +9,9 @@ public import TauCeti.Geometry.MeasureTheory.Rectifiable.TangentialFDeriv
 public import TauCeti.MeasureTheory.Function.AreaFormula.Circle
 import Mathlib.Analysis.Complex.OperatorNorm
 import Mathlib.MeasureTheory.Integral.CircleIntegral
+import Mathlib.Analysis.Analytic.IsolatedZeros
+import Mathlib.Analysis.SpecialFunctions.NonIntegrable
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.Analysis.SpecialFunctions.Integrals.AbsSin.Basic
 import TauCeti.Geometry.Euclidean.Volume.Density
 import TauCeti.Topology.Circle.Metric
