@@ -29,9 +29,9 @@ identity near the later points `φ^[j] (ψ p)` of the orbit of `ψ p`
 (`Function.iterate_comp_eventuallyEq_iterate_comp`); pointwise, it suffices that `ψ` fixes these
 points (`Function.iterate_comp_apply_eq_iterate_apply`). In particular, if `ψ` is the translation by
 `c` near `p`, then near `p` the `k`-th iterate of `φ ∘ ψ` is `w ↦ φ^[k] (w + c)`
-(`Function.iterate_comp_eventuallyEq_comp_add`). A perturbation which fixes every point of an orbit
-leaves the orbit unchanged (`Function.iterate_comp_apply_eq_of_forall_apply_iterate_eq`), and one
-which is the identity near all of its points does not change the iterates near it
+(`Function.iterate_comp_eventuallyEq_comp_add`). A perturbation which fixes the first `n` points of
+an orbit leaves them unchanged (`Function.iterate_comp_apply_eq_of_forall_apply_iterate_eq`), and
+one which is the identity near all of its points does not change the iterates near it
 (`Function.iterate_comp_eventuallyEq_iterate`).
 
 When `p` is a periodic point of period `k`, the derivative of `φ^[k]` at `p` is the linearized
@@ -127,15 +127,15 @@ theorem iterate_comp_eventuallyEq_comp_add [Add X] [ContinuousAdd X] (hk : 0 < k
     (hadd.fun_comp φ^[k])
 
 omit [TopologicalSpace X] in
-/-- **Orbits fixed by a perturbation.** If `ψ` fixes every point `φ^[j] p` of the orbit of `p`,
-then the orbit of `p` under `φ ∘ ψ` is its orbit under `φ`. This is
+/-- **Orbits fixed by a perturbation.** If `ψ` fixes the orbit points `φ^[j] p` for `j < n`,
+then the `n`-th iterate of `φ ∘ ψ` at `p` is `φ^[n] p`. This is
 `Function.iterate_comp_apply_eq_iterate_apply` for a perturbation fixing `p`. -/
-theorem iterate_comp_apply_eq_of_forall_apply_iterate_eq (hψ : ∀ j, ψ (φ^[j] p) = φ^[j] p)
-    (n : ℕ) : (φ ∘ ψ)^[n] p = φ^[n] p := by
-  have hp : ψ p = p := hψ 0
+theorem iterate_comp_apply_eq_of_forall_apply_iterate_eq {n : ℕ}
+    (hψ : ∀ j < n, ψ (φ^[j] p) = φ^[j] p) : (φ ∘ ψ)^[n] p = φ^[n] p := by
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · rfl
-  rw [iterate_comp_apply_eq_iterate_apply hn fun j _ _ ↦ by rw [hp]; exact hψ j, hp]
+  have hp : ψ p = p := hψ 0 hn
+  rw [iterate_comp_apply_eq_iterate_apply hn fun j _ hj ↦ by rw [hp]; exact hψ j hj, hp]
 
 /-- **Iterates of a map perturbed away from an orbit.** If `ψ` is the identity near the orbit
 points `φ^[j] p` for `j < n`, and `φ` is continuous at them, then near `p` the `n`-th iterate of

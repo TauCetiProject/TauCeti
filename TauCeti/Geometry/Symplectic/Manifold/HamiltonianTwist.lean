@@ -338,12 +338,6 @@ theorem IsSymplectic.exists_mem_compactHamiltonianGroup_isNondegenerateFixedPt_i
   exact exists_forall_isNondegenerateFixedPt_iterate_comp (· ∈ SmoothForm.compactHamiltonianGroup σ)
     hk hp hA hdet hφ horb L hL
 
-/-- A map fixing every point outside a compact set `K` is the identity near every point outside
-`K`. -/
-private theorem eventuallyEq_id_of_isCompact {Ψ : M → M} {K : Set M} (hK : IsCompact K)
-    (hΨK : ∀ x ∉ K, Ψ x = x) {x : M} (hx : x ∉ K) : Ψ =ᶠ[𝓝 x] id :=
-  eventually_of_mem (hK.isClosed.isOpen_compl.mem_nhds hx) hΨK
-
 /-- The inductive step of
 `IsSymplectic.exists_mem_compactHamiltonianGroup_forall_isNondegenerateFixedPt_iterate`. Let `O`
 be a finite set of orbit points and `Φt ∈ Ham_c(M, σ)` fix `O`, be supported away from the points
@@ -374,7 +368,7 @@ private theorem exists_mul_mem_compactHamiltonianGroup_insert [DecidableEq M] {�
     exacts [(Finset.mem_sdiff.1 (hOa j)).1, Finset.mem_of_mem_erase (hOt i hi j)]
   -- `Φt` fixes `O`, so the orbits of `φ ∘ Φt` through the `p i` are those of `φ`.
   have horb (i) (hi : i ∈ insert a t) (j : ℕ) : (φ ∘ Φt)^[j] (p i) = φ^[j] (p i) :=
-    Function.iterate_comp_apply_eq_of_forall_apply_iterate_eq (fun l ↦ hΦtO _ (hO i hi l)) j
+    Function.iterate_comp_apply_eq_of_forall_apply_iterate_eq fun l _ ↦ hΦtO _ (hO i hi l)
   have hcont (i) (hi : i ∈ insert a t) (j : ℕ) :
       ContinuousAt (φ ∘ Φt) ((φ ∘ Φt)^[j] (p i)) := by
     rw [horb i hi]
@@ -382,7 +376,7 @@ private theorem exists_mul_mem_compactHamiltonianGroup_insert [DecidableEq M] {�
   -- Near the orbit of `p a`, `Φt` is the identity, so the return map of `p a` is unchanged.
   have hA' : HasMFDerivAt I I (φ ∘ Φt)^[k a] (p a) A := hA.congr_of_eventuallyEq <|
     Function.iterate_comp_eventuallyEq_iterate (fun j _ ↦ hφ a ha j) fun j _ ↦
-      eventuallyEq_id_of_isCompact hKt hΦtK fun h ↦ (hKtU h).2 (hOa j)
+      eventually_of_mem (hKt.isClosed.isOpen_compl.mem_nhds fun h ↦ (hKtU h).2 (hOa j)) hΦtK
   -- A twist at `p a`, supported away from the other points of `O`.
   obtain ⟨Φa, hΦa, ⟨Ka, hKa, hKaU, hΦaK⟩, hΦa_a, hΦa_nd⟩ :=
     hσ.exists_mem_compactHamiltonianGroup_isNondegenerateFixedPt_iterate hE hk
@@ -391,7 +385,7 @@ private theorem exists_mul_mem_compactHamiltonianGroup_insert [DecidableEq M] {�
         rw [horb a ha]
         exact Finset.mem_erase.2 ⟨hmin j hj hjk, hO a ha j⟩
   have hΦa_id {x} (hx : x ∈ O.erase (p a)) : ⇑Φa =ᶠ[𝓝 x] id :=
-    eventuallyEq_id_of_isCompact hKa hΦaK fun h ↦ (hKaU h).2 hx
+    eventually_of_mem (hKa.isClosed.isOpen_compl.mem_nhds fun h ↦ (hKaU h).2 hx) hΦaK
   have hΦa_O {x} (hx : x ∈ O) : Φa x = x := by
     by_cases hxa : x = p a
     · rw [hxa, hΦa_a]
@@ -401,11 +395,9 @@ private theorem exists_mul_mem_compactHamiltonianGroup_insert [DecidableEq M] {�
     (fun x hx ↦ ⟨(hKaU hx).1, fun h ↦ (hKaU hx).2 (by simp_all)⟩), fun x hx ↦ ?_⟩,
     fun x hx ↦ ?_, fun i hi n hn ↦ ?_⟩
   · rw [mem_union, not_or] at hx
-    change Φt (Φa x) = x
-    rw [hΦaK x hx.2, hΦtK x hx.1]
-  · change Φt (Φa x) = x
-    rw [hΦa_O hx, hΦtO x hx]
-  · change IsNondegenerateFixedPt I ((φ ∘ Φt) ∘ Φa)^[k i * n] (p i)
+    rw [Diffeomorph.mul_apply, hΦaK x hx.2, hΦtK x hx.1]
+  · rw [Diffeomorph.mul_apply, hΦa_O hx, hΦtO x hx]
+  · rw [Diffeomorph.coe_mul, ← Function.comp_assoc]
     rcases Finset.mem_insert.1 hi with rfl | hit
     · exact hΦa_nd n hn
     -- Near the orbit of `p i`, `i ∈ t`, which avoids `p a`, `Φa` is the identity.
