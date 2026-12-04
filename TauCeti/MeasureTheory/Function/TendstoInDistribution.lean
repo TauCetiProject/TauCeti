@@ -32,6 +32,9 @@ converging in distribution are bounded in probability.
 * `MeasureTheory.tendstoInDistribution_iff_forall_seq_tendsto` — along a countably generated filter,
   convergence in distribution is equivalent to convergence in distribution along every sequence
   tending to the filter.
+* `MeasureTheory.TendstoInDistribution.exists_measure_nnnorm_ge_le` — convergence in distribution
+  implies boundedness in probability: for every `ε > 0` some radius `R` eventually has
+  `μᵢ {‖Xᵢ‖ ≥ R} ≤ ε`.
 -/
 
 public section
