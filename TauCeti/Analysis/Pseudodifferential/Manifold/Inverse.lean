@@ -133,18 +133,14 @@ theorem exists_mem_smoothingPseudodifferentialOperators_sub_comp_add_eq_id [Meas
       measureReal_nonneg).trans_lt hc
   obtain ⟨s, hs, hseq⟩ := exists_contMDiff_eq_add_kernelComp μ (k := k) hK hk1
   have hKcont : Continuous K := hK.continuous
-  have hscont : Continuous s := s.continuous
   refine ⟨smoothKernelOperator μ hs (.of_compactSpace _),
     smoothKernelOperator_mem_smoothingPseudodifferentialOperators hμ hs _, ?_⟩
   ext u x
   -- `R (S u) = (K ⋆ s) u` by Fubini, and `s = K + K ⋆ s`.
   have hRS : R (smoothKernelOperator μ hs (.of_compactSpace _) u) x =
       ∫ y, kernelComp μ k s (x, y) * u y ∂μ := by
-    simp only [hR, smoothKernelOperator_apply, kernelComp_apply, ← integral_const_mul,
-      ← integral_mul_const]
-    rw [integral_integral_swap_of_hasCompactSupport
-      (f := fun z y ↦ K (x, z) * (s (z, y) * u y)) (by fun_prop) (.of_compactSpace _)]
-    simp only [k, ContinuousMap.coe_mk, mul_assoc]
+    simp only [hR, smoothKernelOperator_apply]
+    exact integral_mul_integral_eq_integral_kernelComp μ k s u.contMDiff.continuous x
   have hsxy (y : M) : s (x, y) * u y = K (x, y) * u y + kernelComp μ k s (x, y) * u y := by
     rw [← add_mul]
     exact congrArg (· * u y) (congrArg (· (x, y)) hseq)
@@ -206,10 +202,8 @@ private theorem mul_mul_one_add_mem_smoothingPseudodifferentialOperators [Measur
     have hgc := (g i).contMDiff.continuous
     have huc := u.contMDiff.continuous
     have hSu : ∫ y, g i y * S u y ∂μ = ∫ y, g' i y * u y ∂μ := by
-      simp only [hS, g', ContMDiffMap.coeFn_mk, ← integral_const_mul, ← integral_mul_const]
-      rw [integral_integral_swap_of_hasCompactSupport
-        (f := fun x y ↦ g i x * (s (x, y) * u y)) (by fun_prop) (.of_compactSpace _)]
-      simp only [mul_assoc]
+      simp only [hS, g', ContMDiffMap.coeFn_mk]
+      exact integral_mul_integral_mul_eq_integral_integral_mul_mul μ hgc hscont huc
     simp only [ContMDiffMap.coe_add, Pi.add_apply, mul_add, add_mul]
     rw [integral_add (hint _ _) (hint _ _), integral_add (hint _ _) (hint _ _), hSu]
   refine mem_smoothingPseudodifferentialOperators_of_forall_apply_eq_integral hμ

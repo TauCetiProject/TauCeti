@@ -19,9 +19,10 @@ integral operators is the integral operator of the composed kernel
 
 `(a ⋆ b)(x, y) = ∫ a(x, z) b(z, y) dμ(z)`
 
-(`TauCeti.kernelComp`), which is again continuous. This composition is bilinear and associative
-(`TauCeti.kernelComp_assoc`, by Fubini's theorem), and `‖a ⋆ b‖ ≤ ‖a‖ ‖b‖ μ(X)` for the sup norm
-(`TauCeti.norm_kernelComp_le`).
+(`TauCeti.kernelComp`), which is again continuous. The integral operator of `a ⋆ b` is the
+composite of those of `a` and `b` (`TauCeti.integral_mul_integral_eq_integral_kernelComp`, by
+Fubini's theorem). This composition is bilinear and associative (`TauCeti.kernelComp_assoc`), and
+`‖a ⋆ b‖ ≤ ‖a‖ ‖b‖ μ(X)` for the sup norm (`TauCeti.norm_kernelComp_le`).
 
 **Neumann series of a small kernel.** If `‖k‖ μ(X) < 1`, then `t ↦ k + k ⋆ t` is a contraction of
 the complete space `C(X × X, 𝕜)`, so the integral equation `s = k + k ⋆ s` has a continuous
@@ -57,6 +58,46 @@ def kernelComp (a b : C(X × X, 𝕜)) : C(X × X, 𝕜) where
 theorem kernelComp_apply (a b : C(X × X, 𝕜)) (p : X × X) :
     kernelComp μ a b p = ∫ z, a (p.1, z) * b (z, p.2) ∂μ :=
   (rfl)
+
+/-- Composing with the zero kernel on the left gives zero. -/
+@[simp]
+theorem kernelComp_zero_left (b : C(X × X, 𝕜)) : kernelComp μ 0 b = 0 := by
+  ext p
+  simp
+
+/-- Composing with the zero kernel on the right gives zero. -/
+@[simp]
+theorem kernelComp_zero_right (a : C(X × X, 𝕜)) : kernelComp μ a 0 = 0 := by
+  ext p
+  simp
+
+/-- Kernel composition commutes with negation of the left kernel. -/
+@[simp]
+theorem kernelComp_neg_left (a b : C(X × X, 𝕜)) :
+    kernelComp μ (-a) b = -kernelComp μ a b := by
+  ext p
+  simp [integral_neg]
+
+/-- Kernel composition commutes with negation of the right kernel. -/
+@[simp]
+theorem kernelComp_neg_right (a b : C(X × X, 𝕜)) :
+    kernelComp μ a (-b) = -kernelComp μ a b := by
+  ext p
+  simp [integral_neg]
+
+/-- Kernel composition commutes with scalar multiplication of the left kernel. -/
+@[simp]
+theorem kernelComp_smul_left (c : 𝕜) (a b : C(X × X, 𝕜)) :
+    kernelComp μ (c • a) b = c • kernelComp μ a b := by
+  ext p
+  simp [mul_assoc, integral_const_mul]
+
+/-- Kernel composition commutes with scalar multiplication of the right kernel. -/
+@[simp]
+theorem kernelComp_smul_right (c : 𝕜) (a b : C(X × X, 𝕜)) :
+    kernelComp μ a (c • b) = c • kernelComp μ a b := by
+  ext p
+  simp [mul_left_comm _ c, integral_const_mul]
 
 /-- Kernel composition is additive in the left kernel. -/
 theorem kernelComp_add_left (a b c : C(X × X, 𝕜)) :
@@ -99,14 +140,28 @@ theorem norm_kernelComp_le (a b : C(X × X, 𝕜)) :
       exact mul_le_mul (a.norm_coe_le_norm _) (b.norm_coe_le_norm _) (norm_nonneg _)
         (norm_nonneg _))
 
+/-- **Fubini's theorem for a continuous kernel.** For continuous `v`, `b` and `u`,
+`∫ v(x) (∫ b(x, y) u(y) dμ(y)) dμ(x) = ∫ (∫ v(x) b(x, y) dμ(x)) u(y) dμ(y)`. -/
+theorem integral_mul_integral_mul_eq_integral_integral_mul_mul {v u : X → 𝕜} {b : X × X → 𝕜}
+    (hv : Continuous v) (hb : Continuous b) (hu : Continuous u) :
+    ∫ x, v x * ∫ y, b (x, y) * u y ∂μ ∂μ = ∫ y, (∫ x, v x * b (x, y) ∂μ) * u y ∂μ := by
+  simp only [← integral_const_mul, ← integral_mul_const]
+  rw [integral_integral_swap_of_hasCompactSupport
+    (f := fun x y ↦ v x * (b (x, y) * u y)) (by fun_prop) (.of_compactSpace _)]
+  simp only [mul_assoc]
+
+/-- Applying the integral operator of `b` and then that of `a` to a continuous function `u` is
+applying the integral operator of `a ⋆ b`. -/
+theorem integral_mul_integral_eq_integral_kernelComp (a b : C(X × X, 𝕜)) {u : X → 𝕜}
+    (hu : Continuous u) (x : X) :
+    ∫ z, a (x, z) * ∫ y, b (z, y) * u y ∂μ ∂μ = ∫ y, kernelComp μ a b (x, y) * u y ∂μ :=
+  integral_mul_integral_mul_eq_integral_integral_mul_mul μ (by fun_prop) b.continuous hu
+
 /-- The composition of kernels is associative, by Fubini's theorem. -/
 theorem kernelComp_assoc (a b c : C(X × X, 𝕜)) :
     kernelComp μ (kernelComp μ a b) c = kernelComp μ a (kernelComp μ b c) := by
   ext ⟨x, y⟩
-  simp only [kernelComp_apply, ← integral_mul_const, ← integral_const_mul]
-  rw [integral_integral_swap_of_hasCompactSupport
-    (f := fun z w ↦ a (x, w) * b (w, z) * c (z, y)) (by fun_prop) (.of_compactSpace _)]
-  simp only [mul_assoc]
+  exact (integral_mul_integral_eq_integral_kernelComp μ a b (by fun_prop) x).symm
 
 /-- **Neumann series of a small kernel.** If `‖k‖ μ(X) < 1`, the integral equations
 `s = k + k ⋆ s` and `s = k + s ⋆ k` have a common continuous solution `s`. -/
