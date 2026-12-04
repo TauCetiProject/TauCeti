@@ -35,10 +35,12 @@ nondegeneracy `TauCeti.IsNondegenerateFixedPt` of fixed points of its time-`T` m
   (`TauCeti.isFixedPt_timeDependentFlowOf_hamiltonianVectorField_isotropicOscillator_iff`).
   When `T` is not such a multiple, `1` is not an eigenvalue of it, so its fixed point `0` is
   nondegenerate
-  (`TauCeti.isNondegenerateFixedPt_timeDependentFlowOf_hamiltonianVectorField_isotropicOscillator`);
-  when it is, the time-`T` map is the identity and, for nontrivial `V`, no fixed point is
-  nondegenerate
-  (`isNondegenerateFixedPt_timeDependentFlowOf_hamiltonianVectorField_isotropicOscillator_iff`).
+  (`TauCeti.isNondegenerateFixedPt_timeDependentFlowOf_hamiltonianVectorField_isotropicOscillator`).
+
+When `T` is a multiple of `2π / ν`, the time-`T` map is the identity and, for nontrivial `V`, no
+fixed point is nondegenerate. So for nontrivial `V`,
+`TauCeti.isNondegenerateFixedPt_timeDependentFlowOf_hamiltonianVectorField_isotropicOscillator_iff`
+says that `x` is a nondegenerate fixed point exactly when `x = 0` and `T` is not such a multiple.
 
 For `m = ν = 1` the Hamiltonian is `(‖q‖² + ‖p‖²) / 2`
 (`TauCeti.centralForceHamiltonian_one_one`) and the flow is the rotation
@@ -59,20 +61,22 @@ eigenvalues `e^{± i}` over `ℂ`, neither of which is `1`.
 * `TauCeti.mem_periodicSolutions_hamiltonianVectorField_isotropicOscillator_iff`,
   `TauCeti.periodicSolutions_hamiltonianVectorField_isotropicOscillator`: the periodic solutions.
 * `TauCeti.isFixedPt_timeDependentFlowOf_hamiltonianVectorField_isotropicOscillator_iff`,
-  `TauCeti.isNondegenerateFixedPt_timeDependentFlowOf_hamiltonianVectorField_isotropicOscillator`,
-  `isNondegenerateFixedPt_timeDependentFlowOf_hamiltonianVectorField_isotropicOscillator_iff`:
-  fixed points of the time-`T` maps and their nondegeneracy.
+  `TauCeti.isNondegenerateFixedPt_timeDependentFlowOf_hamiltonianVectorField_isotropicOscillator`:
+  fixed points of the time-`T` maps and the nondegeneracy of `0`.
 * `TauCeti.periodicSolutions_hamiltonianVectorField_unitOscillator`,
   `TauCeti.isNondegenerateFixedPt_timeDependentFlowOf_hamiltonianVectorField_unitOscillator`,
   `TauCeti.timeDependentFlowOf_hamiltonianVectorField_unitOscillator_complex`: the oscillator
   `(‖q‖² + ‖p‖²) / 2` has the constant orbit at `0` as its only, nondegenerate, `1`-periodic
   orbit, and on the plane its flow is multiplication by `e^{-it}`.
 
+For nontrivial `V`,
+`TauCeti.isNondegenerateFixedPt_timeDependentFlowOf_hamiltonianVectorField_isotropicOscillator_iff`
+characterizes the nondegenerate fixed points of the time-`T` maps.
+
 ## References
 
 * D. Salamon, *Lectures on Floer homology*, in *Symplectic geometry and topology*, IAS/Park City
-  Math. Ser. 7 (1999), Lecture 1 (nondegenerate 1-periodic orbits) and Lecture 2 (the
-  Conley–Zehnder index of a quadratic Hamiltonian).
+  Math. Ser. 7 (1999), Lecture 1 (nondegenerate 1-periodic orbits).
 * V. I. Arnold, *Mathematical Methods of Classical Mechanics*, 2nd ed., Graduate Texts in
   Mathematics 60, Springer, 1989, Section 5 (the harmonic oscillator).
 -/
