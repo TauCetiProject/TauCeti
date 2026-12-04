@@ -116,7 +116,7 @@ theorem toLp_ofSupportFinite {u : lp (fun _ : α ↦ E) p} (hu : (⇑u).HasFinit
 /-- An element of `lp (fun _ : α ↦ E) p` lies in the range of `Finsupp.toLp` if and only if it has
 finite support. -/
 theorem mem_range_toLp_iff {u : lp (fun _ : α ↦ E) p} :
-    u ∈ AddMonoidHom.mrange (toLp (α := α) p) ↔ (⇑u).HasFiniteSupport :=
+    u ∈ Set.range (toLp (α := α) p) ↔ (⇑u).HasFiniteSupport :=
   ⟨by rintro ⟨f, rfl⟩; exact f.hasFiniteSupport_toLp,
     fun hu ↦ ⟨Finsupp.ofSupportFinite ⇑u hu, toLp_ofSupportFinite hu⟩⟩
 
