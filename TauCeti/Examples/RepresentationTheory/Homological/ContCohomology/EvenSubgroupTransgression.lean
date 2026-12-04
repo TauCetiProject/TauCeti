@@ -214,19 +214,13 @@ theorem explicitH2CyclicEquiv_discreteTransgression_classZModFour :
     explicitH2CyclicEquiv (Multiplicative ℤ ⧸ evenSubgroup)
         (FixedPoints.addSubgroup evenSubgroup (ZMod 4)) oneMod mem_zpowers_oneMod
         (discreteTransgression (Multiplicative ℤ) (ZMod 4) evenSubgroup classZModFour) =
-      QuotientAddGroup.mk ⟨⟨2, mem_fixedPoints_of_smul_eq_self smul_eq_self_zModFour _⟩,
-        mem_H0_quotient_of_smul_eq_self smul_eq_self_zModFour _⟩ := by
-  rw [explicitH2CyclicEquiv_discreteTransgression_of_smul_eq_self smul_eq_self_zModFour
-    (ofAdd 1) mem_zpowers_oneMod classZModFour
-    ((Z1EquivOfSmulEqSelf (fun (n : evenSubgroup) (m : ZMod 4) ↦ smul_eq_self_zModFour n m)).symm
-      (Additive.ofMul charZModFour))
-    (by simp only [classZModFour, H1EquivOfSmulEqSelf_symm_apply]), ← QuotientAddGroup.mk_neg]
+      QuotientAddGroup.mk ⟨⟨2, fun n ↦ smul_eq_self_zModFour n _⟩,
+        fun q ↦ quotient_smul_fixedPoints_addSubgroup_eq_of_smul_eq smul_eq_self_zModFour q _⟩ := by
+  rw [explicitH2CyclicEquiv_discreteTransgression_of_character smul_eq_self_zModFour (ofAdd 1)
+    mem_zpowers_oneMod classZModFour charZModFour rfl, ← QuotientAddGroup.mk_neg]
   congr 1
   ext
-  simp only [orderOf_oneMod, ← ofAdd_nsmul, Int.nsmul_eq_mul, Nat.cast_ofNat, mul_one,
-    Z1EquivOfSmulEqSelf_symm_apply, toMul_ofMul, charZModFour_apply, reduceFour_apply, toAdd_ofAdd,
-    Int.cast_ofNat, NegMemClass.coe_neg]
-  decide
+  simpa [orderOf_oneMod, ← ofAdd_nsmul] using (by decide : (-2 : ZMod 4) = 2)
 
 /-- **For `D = μ₂` the transgression of `χ` is the class of `-1`**: under
 `H²(ℤ ⧸ 2ℤ, ℤ/2) ≃ (ℤ/2) / 2 (ℤ/2) = ℤ/2`, `tg(χ)` is the class of `1`, the element corresponding
@@ -235,15 +229,12 @@ theorem explicitH2CyclicEquiv_discreteTransgression_classZModTwo :
     explicitH2CyclicEquiv (Multiplicative ℤ ⧸ evenSubgroup)
         (FixedPoints.addSubgroup evenSubgroup (ZMod 2)) oneMod mem_zpowers_oneMod
         (discreteTransgression (Multiplicative ℤ) (ZMod 2) evenSubgroup classZModTwo) =
-      QuotientAddGroup.mk ⟨⟨1, mem_fixedPoints_of_smul_eq_self smul_eq_self_zModTwo _⟩,
-        mem_H0_quotient_of_smul_eq_self smul_eq_self_zModTwo _⟩ := by
-  rw [explicitH2CyclicEquiv_discreteTransgression_of_smul_eq_self smul_eq_self_zModTwo
-    (ofAdd 1) mem_zpowers_oneMod classZModTwo
-    ((Z1EquivOfSmulEqSelf (fun (n : evenSubgroup) (m : ZMod 2) ↦ smul_eq_self_zModTwo n m)).symm
-      (Additive.ofMul charZModTwo))
-    (by simp only [classZModTwo, H1EquivOfSmulEqSelf_symm_apply]), ← QuotientAddGroup.mk_neg]
+      QuotientAddGroup.mk ⟨⟨1, fun n ↦ smul_eq_self_zModTwo n _⟩,
+        fun q ↦ quotient_smul_fixedPoints_addSubgroup_eq_of_smul_eq smul_eq_self_zModTwo q _⟩ := by
+  rw [explicitH2CyclicEquiv_discreteTransgression_of_character smul_eq_self_zModTwo (ofAdd 1)
+    mem_zpowers_oneMod classZModTwo charZModTwo rfl, ← QuotientAddGroup.mk_neg]
   congr 1
   ext
-  simp [Z1EquivOfSmulEqSelf_symm_apply, orderOf_oneMod, ← ofAdd_nsmul]
+  simp [orderOf_oneMod, ← ofAdd_nsmul]
 
 end TauCeti.Examples.EvenSubgroupTransgression
