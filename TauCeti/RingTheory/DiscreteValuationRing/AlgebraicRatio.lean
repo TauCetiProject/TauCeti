@@ -31,7 +31,7 @@ Adapted from `grh-lean` (https://github.com/lsernau/grh-lean at commit
 `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), file
 `src/Lib/PadicHodge/Crystalline/FixedRatios.lean` (`Lift.Chart.IsChartOf.dvd_extendToBPlus`,
 `Lift.Chart.IsChartOf.extendedCoord_eq_mul_of_eq_mul`, and
-`Period.exists_pow_mul_eq_wittFq_mul_of_mul_eq`), generalized to arbitrary commutative rings
+`Period.exists_pow_mul_eq_wittFq_mul_of_mul_eq`), generalized to arbitrary semirings, rings,
 and discrete valuation rings.
 -/
 
@@ -41,13 +41,14 @@ namespace RingHom
 
 section DVRAccess
 
-variable {B D : Type*} [CommRing B] [CommRing D] [IsDomain D] [IsDiscreteValuationRing D]
+variable {D : Type*} [CommRing D] [IsDomain D] [IsDiscreteValuationRing D]
 
 /-- For a homomorphism `i : B →+* D` into a DVR `D` with uniformizer `ξ`, an additive map
 `f : B →+ B` linear over a submonoid `T` containing `E` (with `ξ ∣ i E` and
 `ξ ^ m ∣ i x → E ^ m ∣ x`) satisfies `∑ l ∈ s, a l * i (y l) ∣ ∑ l ∈ s, a l * i (f (y l))`
 whenever each `a l` is approximated by `i '' T` modulo every power of `ξ`. -/
-theorem sum_mul_dvd_sum_mul_of_forall_pow_dvd {ι : Type*} (i : B →+* D) {E : B} {ξ : D}
+theorem sum_mul_dvd_sum_mul_of_forall_pow_dvd {B ι : Type*} [Semiring B] (i : B →+* D)
+    {E : B} {ξ : D}
     (hξ : Irreducible ξ) (hξE : ξ ∣ i E) (hE_dvd : ∀ (m : ℕ) (x : B), ξ ^ m ∣ i x → E ^ m ∣ x)
     (T : Submonoid B) (hE : E ∈ T) (f : B →+ B) (hf : ∀ t ∈ T, ∀ x : B, f (t * x) = t * f x)
     (s : Finset ι) (a : ι → D) (ha : ∀ m : ℕ, ∀ l ∈ s, ∃ t ∈ T, ξ ^ m ∣ i t - a l) (y : ι → B) :
@@ -76,7 +77,8 @@ theorem sum_mul_dvd_sum_mul_of_forall_pow_dvd {ι : Type*} (i : B →+* D) {E : 
 
 /-- Under the hypotheses of `sum_mul_dvd_sum_mul_of_forall_pow_dvd`, if `a : D` is approximated by
 `i '' T` modulo every power of `ξ` and `i x = a * i y`, then `i (f x) = a * i (f y)`. -/
-theorem map_eq_mul_of_forall_pow_dvd (i : B →+* D) {E : B} {ξ : D} (hξ : Irreducible ξ)
+theorem map_eq_mul_of_forall_pow_dvd {B : Type*} [Ring B] (i : B →+* D) {E : B} {ξ : D}
+    (hξ : Irreducible ξ)
     (hξE : ξ ∣ i E) (hE_dvd : ∀ (m : ℕ) (x : B), ξ ^ m ∣ i x → E ^ m ∣ x)
     (T : Submonoid B) (hE : E ∈ T) (f : B →+ B) (hf : ∀ t ∈ T, ∀ x : B, f (t * x) = t * f x)
     {a : D} (ha : ∀ m : ℕ, ∃ t ∈ T, ξ ^ m ∣ i t - a) {x y : B} (hxy : i x = a * i y) :
@@ -105,7 +107,7 @@ namespace Irreducible
 /-- Over a DVR `W` with uniformizer `ϖ`, if `b = α * b'` and `α * w₁ = w₀` in a faithful
 `B`-algebra `L` with `w₁ ≠ 0`, then `ϖ ^ r • b = w • b'` for some `r : ℕ` and `w : W`. -/
 theorem exists_pow_smul_eq_smul_of_mul_eq {W B L : Type*}
-    [CommRing W] [IsDomain W] [IsDiscreteValuationRing W] [CommRing B] [CommRing L]
+    [CommRing W] [IsDomain W] [IsDiscreteValuationRing W] [CommSemiring B] [CommSemiring L]
     [Algebra W B] [Algebra B L] [Algebra W L] [IsScalarTower W B L] [FaithfulSMul B L]
     {ϖ : W} (hϖ : Irreducible ϖ) {b b' : B} {α : L} {w₀ w₁ : W}
     (hw₁ : w₁ ≠ 0) (hab : algebraMap B L b = α * algebraMap B L b')
