@@ -76,6 +76,8 @@ continuous spheres. That action on nonconstant maps is proper, so both orbit spa
 * `TauCeti.MarkedUnparametrizedMap.continuous_forget`,
   `TauCeti.MarkedUnparametrizedMap.forget_surjective`: forgetting the marked point is a continuous
   surjection.
+* `TauCeti.MarkedUnparametrizedMap.exists_coe_eq_comp_smul_of_mk_eq_mk`: two representatives of
+  one class differ by a reparametrization.
 -/
 
 public section
@@ -316,6 +318,17 @@ theorem forget_surjective : Surjective (forget : MarkedUnparametrizedMap G Y X �
   rintro ⟨u⟩
   obtain ⟨z, -, -⟩ := u.exists_apply_ne
   exact ⟨Quotient.mk _ (u, z), rfl⟩
+
+/-- **Representatives of one class are reparametrizations of each other.** If `(v, w)` and
+`(u, z)` represent the same one-marked unparametrized map, then `u = v ∘ (g • ·)` for some
+`g ∈ G`. -/
+theorem exists_coe_eq_comp_smul_of_mk_eq_mk {u v : NonconstantMap Y X} {z w : Y}
+    (h : (Quotient.mk _ (v, w) : MarkedUnparametrizedMap G Y X) = Quotient.mk _ (u, z)) :
+    ∃ g : G, ⇑u = v ∘ (g • ·) := by
+  obtain ⟨g, hg⟩ : (v, w) ∈ MulAction.orbit G (u, z) := Quotient.exact h
+  have hgu : g • u = v := congrArg Prod.fst hg
+  refine ⟨g, funext fun y ↦ ?_⟩
+  rw [comp_apply, ← hgu, NonconstantMap.smul_apply_smul]
 
 section HorizontalLeaf
 

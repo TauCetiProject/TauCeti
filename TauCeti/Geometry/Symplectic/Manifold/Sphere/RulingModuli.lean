@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Nonsqueezing.MarkedModuli
+public import TauCeti.Geometry.Manifold.Instances.OnePoint.ContinuousSMul
+public import TauCeti.Geometry.Symplectic.Manifold.Sphere.ProductCurve
+public import TauCeti.Topology.ContinuousMap.UnparametrizedMap
 import Mathlib.Analysis.Complex.Polynomial.Basic
 
 /-!
@@ -23,8 +25,8 @@ bidegree `(m, n)`. The defining conditions do not depend on the representative
 (`TauCeti.mk_mem_bidegreeMarkedSphereModuli_iff`), since a Möbius reparametrization preserves
 smoothness, pseudoholomorphicity and both degrees. Through the first degree alone these spaces
 refine the moduli space `TauCeti.degreeOneMarkedSphereModuli J` used for nonsqueezing, which on
-`S² × S²` is the union of the spaces of bidegree `(1, n)` over all `n`
-(`TauCeti.degreeOneMarkedSphereModuli_eq_iUnion_bidegreeMarkedSphereModuli`).
+`S² × S²` is the union of the spaces of bidegree `(1, n)` over all `n`; that comparison is in
+`TauCeti.Geometry.Symplectic.Nonsqueezing.MarkedModuli`.
 
 For the product `J₀ = i × i` of the complex structures of the two factors, the `J₀`-holomorphic
 spheres of class `A` are the horizontal spheres `z ↦ (g • z, w)` and those of class `B` the
@@ -133,28 +135,13 @@ theorem mk_mem_bidegreeMarkedSphereModuli_iff
         (Prod.snd ∘ u) = n := by
   refine ⟨?_, fun h ↦ ⟨u, z, rfl, h⟩⟩
   rintro ⟨v, w, hvw, hv, hhol, hm, hn⟩
-  -- The representative `(v, w)` is `g • (u, z)`, so `u = v ∘ (g • ·)`.
-  obtain ⟨g, hg⟩ : (v, w) ∈ MulAction.orbit PSL(2, ℂ) (u, z) := Quotient.exact hvw
-  have hgu : g • u = v := congrArg Prod.fst hg
-  have hu : ⇑u = v ∘ (g • ·) := funext fun y ↦ by
-    rw [Function.comp_apply, ← hgu, NonconstantMap.smul_apply_smul]
+  obtain ⟨g, hu⟩ := MarkedUnparametrizedMap.exists_coe_eq_comp_smul_of_mk_eq_mk hvw
   rw [hu, ← comp_assoc, ← comp_assoc,
     ProjectiveSpecialLinearGroup.degree_reindex_complexManifoldOrientation_comp_smul _
       (contMDiff_fst.comp hv),
     ProjectiveSpecialLinearGroup.degree_reindex_complexManifoldOrientation_comp_smul _
       (contMDiff_snd.comp hv)]
-  exact ⟨hv.comp (contMDiff_const_smul g), hhol.comp (isPseudoholomorphic_ofComplexManifold_iff.2
-    ((contMDiff_const_smul (I := 𝓘(ℂ)) (n := ω) g).mdifferentiable (by simp))), hm, hn⟩
-
-/-- **The moduli space of spheres whose first component has degree one** in `S² × S²` is the union
-of the moduli spaces of the bidegrees `(1, n)`. -/
-theorem degreeOneMarkedSphereModuli_eq_iUnion_bidegreeMarkedSphereModuli :
-    degreeOneMarkedSphereModuli J = ⋃ n, bidegreeMarkedSphereModuli J 1 n := by
-  ext x
-  induction x using Quotient.inductionOn with | h x =>
-  obtain ⟨u, z⟩ := x
-  simp only [Set.mem_iUnion, mk_mem_degreeOneMarkedSphereModuli_iff,
-    mk_mem_bidegreeMarkedSphereModuli_iff, exists_and_left, exists_eq', and_true]
+  exact ⟨hv.comp (contMDiff_const_smul g), hhol.comp_smul g, hm, hn⟩
 
 end Moduli
 
