@@ -18,7 +18,8 @@ pro-categories, computed levelwise: the pro-object presented by a small cofilter
 representatives: by the double-limit formula a morphism `mk Y ⟶ mk Z` is a compatible family of
 germs of stage maps `Y.obj i ⟶ Z.obj j`, and its image is the family of germs of their images
 under `G`. The two comparison isomorphisms are compatible with the stage projections
-(`CategoryTheory.Functor.limCompMapProIso_hom_app_π`), which determines both.
+(`CategoryTheory.Functor.limCompMapProIso_hom_app_π`), which determines `limCompMapProIso` from
+`constCompMapProIso`.
 
 This is how levelwise invariants of pro-objects are formed: applying the path-component functor
 or a homotopy-group functor to every stage of a pro-simplicial set gives a pro-set or a pro-group,
@@ -293,8 +294,8 @@ private theorem limCompMapProIso_hom_app (F : I ⥤ C) :
     G.limCompMapProIso.hom.app F = mapHom G (Pro.mk F).mkDiagramIso.hom := (rfl)
 
 /-- The levelwise comparison `limCompMapProIso` is compatible with the stage projections: the
-image under `G.mapPro` of the projection of `Pro.mk F` to its stage `i` is the projection of
-`Pro.mk (F ⋙ G)` to its stage `i`. -/
+image under `G.mapPro` of the projection of `Pro.mk F` to its stage `i` is, after composing with
+`limCompMapProIso` and `constCompMapProIso`, the projection of `Pro.mk (F ⋙ G)` to its stage `i`. -/
 @[reassoc (attr := simp)]
 theorem limCompMapProIso_hom_app_π (F : I ⥤ C) (i : I) :
     (G.limCompMapProIso.hom.app F : G.mapPro.obj (Pro.mk F) ⟶ Pro.mk (F ⋙ G)) ≫
