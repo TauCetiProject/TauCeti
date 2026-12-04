@@ -387,13 +387,6 @@ theorem isIso_arbitraryBaseSerreCohomologySpectralSequenceMapOver_hom_f (hp : se
   have e := congrArg (_root_.TopCat.singularCohomologyMap (R := ModuleCat.of R R) (k := k) (M := M)
     · q) (TopCat.Hom.preimageMap_pullbackMapOfCompEq_comp_fiberPullbackFstIso_hom
       (sigmaCWApproximationMap B) hf c)
-  -- Homeomorphisms induce isomorphisms in cohomology, through the cohomology functor.
-  have hiso {X Y : _root_.TopCat.{u}} (i : X ≅ Y) : IsIso (_root_.TopCat.singularCohomologyMap
-      (R := ModuleCat.of R R) (k := k) (M := M) i.hom q) := by
-    rw [← Quiver.Hom.unop_op i.hom, ← singularCohomologyFunctor_map]
-    exact (singularCohomologyFunctor (ModuleCat.of R R) k M q).map_isIso _
-  have := hiso (p'.fiberPullbackFstIso (sigmaCWApproximationMap B) c)
-  have := hiso (p.fiberPullbackFstIso (sigmaCWApproximationMap B) c)
   rw [_root_.TopCat.singularCohomologyMap_comp, _root_.TopCat.singularCohomologyMap_comp,
     ← IsIso.eq_inv_comp] at e
   have := hfib (sigmaCWApproximationMap B c) q
