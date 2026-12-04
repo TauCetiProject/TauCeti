@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 public import Mathlib.RingTheory.Regular.RegularSequence
+import Mathlib.RingTheory.Ideal.Quotient.Noetherian
 
 /-!
 # Systems of parameters of a local ring
@@ -91,9 +92,9 @@ theorem of_length_le_of_radical_ofList_eq [IsNoetherianRing R]
     (hlen : (xs.length : WithBot ℕ∞) ≤ ringKrullDim R)
     (hrad : (ofList xs).radical = maximalIdeal R) : IsSystemOfParameters R xs := by
   classical
-  have hmin : maximalIdeal R ∈ (ofList xs).minimalPrimes :=
-    ⟨⟨inferInstance, le_radical.trans hrad.le⟩,
-      fun _ hp _ ↦ hrad.ge.trans (hp.1.radical_le_iff.mpr hp.2)⟩
+  have hmin : maximalIdeal R ∈ (ofList xs).minimalPrimes := by
+    rw [← Ideal.radical_minimalPrimes, hrad, Ideal.minimalPrimes_eq_subsingleton_self]
+    exact Set.mem_singleton _
   have hcard : ({x | x ∈ xs} : Set R).encard ≤ xs.length := by
     rw [← List.coe_toFinset, Set.encard_coe_eq_coe_finsetCard]
     exact_mod_cast xs.toFinset_card_le
@@ -103,8 +104,7 @@ theorem of_length_le_of_radical_ofList_eq [IsNoetherianRing R]
   exact ⟨hlen.antisymm hupper, hrad⟩
 
 /-- The images of the tail of a system of parameters form a system of parameters in the
-quotient by its first entry. The local-ring witness comes from the first entry lying in the
-maximal ideal, so no separate properness hypothesis is needed. -/
+quotient by its first entry. In particular, this quotient is a local ring. -/
 theorem quotient [IsNoetherianRing R] {x : R} {xs : List R}
     (h : IsSystemOfParameters R (x :: xs)) :
     ∃ _ : IsLocalRing (R ⧸ span {x}),
@@ -115,17 +115,12 @@ theorem quotient [IsNoetherianRing R] {x : R} {xs : List R}
     Ideal.Quotient.nontrivial_iff.mpr (mt Ideal.span_singleton_eq_top.mp hx)
   let f : R →+* S := Ideal.Quotient.mk (span {x})
   have hf : Function.Surjective f := Ideal.Quotient.mk_surjective
-  have : IsNoetherianRing S := isNoetherianRing_of_surjective R S f hf
   have hlocal : IsLocalRing S := IsLocalRing.of_surjective' f hf
   have hker : RingHom.ker f ≤ ofList (x :: xs) := by
     rw [Ideal.mk_ker, ofList_cons]
     exact le_sup_left
   have hmap : (ofList (x :: xs)).map f = ofList (xs.map f) := by
-    calc
-      (ofList (x :: xs)).map f = (span {x}).map f ⊔ (ofList xs).map f := by
-        rw [ofList_cons, Ideal.map_sup]
-      _ = ⊥ ⊔ ofList (xs.map f) := by rw [map_quotient_self, Ideal.map_ofList]
-      _ = ofList (xs.map f) := bot_sup_eq _
+    rw [ofList_cons, Ideal.map_sup, map_quotient_self, Ideal.map_ofList, bot_sup_eq]
   have hrad : (ofList (xs.map f)).radical = maximalIdeal S := by
     rw [← hmap, ← map_radical_of_surjective hf hker, h.radical_ofList_eq,
       map_maximalIdeal_of_surjective f hf]
