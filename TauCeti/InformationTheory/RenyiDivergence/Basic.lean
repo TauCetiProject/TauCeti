@@ -33,7 +33,7 @@ the divergence behind Rényi differential privacy.
   `(renyiDiv α P Q).toReal = log H / (α - 1)`, and `hellingerIntegral_eq_ofReal_exp`
   recovers the Hellinger integral from a finite divergence.
 * `renyiDiv_cond`: the divergence of a conditional law `Q[|A]` from `Q` is `-log Q(A)` for every
-  order.
+  order `α` with `0 < α`, `α ≠ 1`.
 * `ofReal_one_sub_mul_renyiDiv_eq_ofReal_mul_renyiDiv_one_sub`: the skew symmetry
   `(1 - α) D_α(P ‖ Q) = α D_{1-α}(Q ‖ P)` for `0 < α < 1`.
 * `renyiDiv_eq_top_of_not_absolutelyContinuous`: for `α > 1` the divergence is `∞` unless
@@ -174,8 +174,8 @@ theorem renyiDiv_self (α : ℝ) (P : Measure X) [IsProbabilityMeasure P] : reny
   simp
 
 /-- The Rényi divergence of the conditional law `Q[|A]` from a finite measure `Q` is `-log Q(A)`
-for every order `α`, when `A` is measurable with `Q(A) ≠ 0`: the Hellinger integral is
-`Q(A)^(1-α)`. -/
+for every order `α` with `0 < α`, `α ≠ 1`, when `A` is measurable with `Q(A) ≠ 0`: the Hellinger
+integral is `Q(A)^(1-α)`. -/
 theorem renyiDiv_cond [IsFiniteMeasure Q] {A : Set X} (hA : MeasurableSet A) (hQA : Q A ≠ 0)
     (hα0 : 0 < α) (hα1 : α ≠ 1) :
     renyiDiv α Q[|A] Q = ENNReal.ofReal (-Real.log (Q.real A)) := by
