@@ -21,6 +21,8 @@ gives the successor bound, and `TauCeti.LieFiltration.layer_le_center_of_layer_s
 puts a layer with zero successor in `LieAlgebra.center`.
 `TauCeti.LieFiltration.lowerCentral` packages `LieModule.lowerCentralSeries` as a
 filtration with full layers in degrees zero and one, using `TauCeti.lie_lowerCentralSeries_le`.
+`TauCeti.LieFiltration.lowerCentral_layer_le` shows it is termwise least among
+filtrations with a full degree-one layer.
 -/
 
 public section
@@ -109,6 +111,25 @@ theorem lie_mem_succ (F : LieFiltration ℕ R L) (h1 : F.layer 1 = ⊤)
   have hx : x ∈ F.layer 1 := h1.symm ▸ Submodule.mem_top
   have hxy : ⁅x, y⁆ ∈ F.layer (1 + i) := F.lie_mem hx hy
   rwa [Nat.add_comm] at hxy
+
+/-- The lower central filtration is contained termwise in any natural-number filtration
+whose degree-one layer is the whole Lie algebra. -/
+theorem lowerCentral_layer_le (F : LieFiltration ℕ R L) (h1 : F.layer 1 = ⊤)
+    (n : ℕ) : (lowerCentral R L).layer n ≤ F.layer n := by
+  induction n with
+  | zero =>
+    rw [lowerCentral_layer_zero, ← h1]
+    exact F.antitone (Nat.zero_le 1)
+  | succ n ih =>
+    cases n with
+    | zero =>
+      rw [lowerCentral_layer_one, h1]
+    | succ k =>
+      rw [lowerCentral_layer_eq_toSubmodule, Nat.succ_sub_one]
+      refine toSubmodule_lowerCentralSeries_succ_le fun x y hy => ?_
+      apply F.lie_mem_succ h1 x
+      apply ih
+      rwa [lowerCentral_layer_eq_toSubmodule, Nat.succ_sub_one, LieSubmodule.mem_toSubmodule]
 
 /-- When the degree-one layer is the whole algebra and `F.layer (s + 1) = ⊥`,
 the layer `F.layer s` lies in `LieAlgebra.center`. -/
