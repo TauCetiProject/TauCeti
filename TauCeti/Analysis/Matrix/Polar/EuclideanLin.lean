@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Polar.Finite
 public import TauCeti.Analysis.Matrix.Polar
 
+import TauCeti.Analysis.Matrix.EuclideanLin
+
 /-!
 # The unitary polar factor of a matrix as a linear map
 
@@ -34,22 +36,22 @@ theorem toEuclideanLin_polarUnitary (A : GL n 𝕜) :
     toEuclideanLin (A.polarUnitary : Matrix n n 𝕜) =
       (toEuclideanLin (A : Matrix n n 𝕜)).polarFactor := by
   set L := toEuclideanLin (A : Matrix n n 𝕜)
-  have hL : Function.Bijective L :=
-    (Module.End.isUnit_iff L).1 (A.isUnit.map (toLpLinAlgEquiv (R := 𝕜) (n := n) 2))
+  have hL : Function.Bijective L := by
+    rw [← Module.End.isUnit_iff, LinearMap.isUnit_iff_isUnit_det, LinearMap.det_toLpLin]
+    exact (Matrix.isUnit_iff_isUnit_det _).1 A.isUnit
   obtain ⟨W, hW⟩ := LinearMap.exists_linearIsometryEquiv_eq_polarFactor_iff.2 hL
-  have hU : toEuclideanLin.symm L.polarFactor ∈ unitary (Matrix n n 𝕜) := by
-    refine Matrix.mem_unitaryGroup_iff'.2 (toEuclideanLin.injective ?_)
-    rw [star_eq_conjTranspose, toLpLin_mul_same, toEuclideanLin_conjTranspose_eq_adjoint,
-      LinearEquiv.apply_symm_apply, ← hW, toLpLin_one]
-    exact W.toLinearIsometry.adjoint_comp_self'
+  have hU : toEuclideanLin (UnitaryGroup.ofLinearIsometryEquiv W : Matrix n n 𝕜) =
+      L.polarFactor := by
+    rw [← hW]
+    ext x : 1
+    simp [toLpLin_apply]
   have hQ : 0 ≤ toEuclideanLin.symm L.operatorAbs := by
     rw [nonneg_iff_posSemidef, ← isPositive_toEuclideanLin_iff, LinearEquiv.apply_symm_apply]
     exact L.isPositive_operatorAbs
-  have hUQ : (⟨_, hU⟩ : unitary (Matrix n n 𝕜)) * toEuclideanLin.symm L.operatorAbs =
+  have hUQ : UnitaryGroup.ofLinearIsometryEquiv W * toEuclideanLin.symm L.operatorAbs =
       (A : Matrix n n 𝕜) := by
     apply toEuclideanLin.injective
-    simp [toEuclideanLin, L]
-  rw [Units.polarUnitary_eq_of_mul_eq' A hQ hUQ]
-  simp
+    simp [toEuclideanLin, L, hU]
+  rw [Units.polarUnitary_eq_of_mul_eq' A hQ hUQ, hU]
 
 end Matrix.GeneralLinearGroup

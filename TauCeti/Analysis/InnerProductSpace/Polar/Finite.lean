@@ -220,8 +220,7 @@ theorem polarFactor_smul (z : 𝕜) (A : E →ₗ[𝕜] F) :
 /-- A positive real multiple of a map has the same canonical polar factor. -/
 theorem polarFactor_ofReal_smul {c : ℝ} (hc : 0 < c) (A : E →ₗ[𝕜] F) :
     ((c : 𝕜) • A).polarFactor = A.polarFactor := by
-  rw [polarFactor_smul, RCLike.norm_ofReal, abs_of_pos hc, ← RCLike.ofReal_div, div_self hc.ne',
-    RCLike.ofReal_one, one_smul]
+  simp [abs_of_pos hc, hc.ne']
 
 /-- The canonical polar factor of `-A` is the negative of that of `A`. -/
 @[simp]
@@ -488,11 +487,13 @@ theorem exists_linearIsometry_eqOn_polarFactor (A : E →ₗ[𝕜] F)
   refine ⟨{ toLinearMap := W₀, norm_map' := fun x ↦ ?_ }, fun x hx ↦ ?_⟩
   · obtain ⟨u, hu, v, hv, rfl⟩ := A.ker.exists_add_mem_mem_orthogonal x
     have hUv : A.polarFactor v ∈ range A := A.range_polarFactor ▸ mem_range_self _ v
-    rw [hW₀ hu hv, ← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), norm_add_sq (𝕜 := 𝕜),
-      norm_add_sq (𝕜 := 𝕜), Submodule.inner_right_of_mem_orthogonal hUv (j ⟨u, hu⟩).property,
-      Submodule.inner_right_of_mem_orthogonal hu hv, A.norm_polarFactor_apply hv,
-      Submodule.norm_coe, j.norm_map]
-    simp [add_comm]
+    rw [hW₀ hu hv, ← mul_self_inj (norm_nonneg _) (norm_nonneg _),
+      norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero _ _
+        (Submodule.inner_right_of_mem_orthogonal hUv (j ⟨u, hu⟩).property),
+      norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero _ _
+        (Submodule.inner_right_of_mem_orthogonal hu hv)]
+    have hj : ‖(j ⟨u, hu⟩ : F)‖ = ‖u‖ := j.norm_map _
+    simp [A.norm_polarFactor_apply hv, hj, add_comm]
   · have h0 : (⟨0, A.ker.zero_mem⟩ : A.ker) = 0 := by simp
     simpa [h0] using hW₀ A.ker.zero_mem hx
 
