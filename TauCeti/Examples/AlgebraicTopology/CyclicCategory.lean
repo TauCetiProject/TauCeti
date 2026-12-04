@@ -66,8 +66,6 @@ example (n : ℕ) :
 
 /-- `Λ([0], [0])` is trivial: the only endomorphism of `[0]` is the identity. -/
 example : Subsingleton (TauCeti.CyclicCategory.mk 0 ⟶ TauCeti.CyclicCategory.mk 0) := by
-  have : Subsingleton (⦋0⦌ ⟶ ⦋0⦌) := ⟨fun φ ψ ↦ SimplexCategory.Hom.ext _ _
-    (OrderHom.ext _ _ (funext fun _ ↦ Subsingleton.elim (α := Fin 1) _ _))⟩
   have : Subsingleton (ZMod (0 + 1)) := inferInstanceAs (Subsingleton (Fin 1))
   exact (TauCeti.CyclicCategory.homEquiv 0 0).subsingleton
 
