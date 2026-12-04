@@ -320,6 +320,7 @@ theorem descendedPairing_zero :
   rw [eq_comm, eq_descendedPairing_iff, map_zero, map_zero]
 
 /-- The descended pairing is additive in the tensorial form. -/
+@[simp]
 theorem descendedPairing_add (hη : IsAdTensorialForm η) (hη' : IsAdTensorialForm η') :
     (hη.add hη').descendedPairing hL = hη.descendedPairing hL + hη'.descendedPairing hL := by
   symm
@@ -327,18 +328,21 @@ theorem descendedPairing_add (hη : IsAdTensorialForm η) (hη' : IsAdTensorialF
     mpullback_proj_descendedPairing, map_add]
 
 /-- The descended pairing commutes with real multiples of the tensorial form. -/
+@[simp]
 theorem descendedPairing_smul (hη : IsAdTensorialForm η) (c : ℝ) :
     (hη.smul c).descendedPairing hL = c • hη.descendedPairing hL := by
   symm
   rw [eq_descendedPairing_iff, map_smul, mpullback_proj_descendedPairing, map_smul]
 
 /-- The descended pairing of the negative of a tensorial form is the negative. -/
+@[simp]
 theorem descendedPairing_neg (hη : IsAdTensorialForm η) :
     hη.neg.descendedPairing hL = -hη.descendedPairing hL := by
   symm
   rw [eq_descendedPairing_iff, map_neg, mpullback_proj_descendedPairing, map_neg]
 
 /-- The descended pairing of a difference of tensorial forms is the difference. -/
+@[simp]
 theorem descendedPairing_sub (hη : IsAdTensorialForm η) (hη' : IsAdTensorialForm η') :
     (hη.sub hη').descendedPairing hL = hη.descendedPairing hL - hη'.descendedPairing hL := by
   symm
