@@ -7,16 +7,18 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Order.Interval.Finset.Nat
-public import TauCeti.Data.Nat.RoundUp
+public import TauCeti.Algebra.Order.Floor.Div
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import TauCeti.Data.Nat.Interval
+import TauCeti.Data.Nat.RoundUp
 
 /-!
 # Index arithmetic for finite-chain-ring exponents
 
 The floor/ceiling indicator `epsilon` is the exponent indicator from Antieau–Krause–Nikolaus
-(arXiv:2405.04329v1). The theorem `sum_epsilon_eq_mul_sub_one` sums it over `1 ≤ j < i * n`,
-giving the total contribution `i * (n - 1)` to the finite-chain-ring exponent.
+(arXiv:2405.04329v1). Its formula is `epsilon_apply`. The theorem `sum_epsilon_eq_mul_sub_one`
+sums it over `1 ≤ j < i * n`, giving the total contribution `i * (n - 1)` to the
+finite-chain-ring exponent.
 -/
 
 public section
@@ -29,26 +31,29 @@ namespace TauCeti.FiniteChainRing
 def epsilon (n i j : ℕ) : ℕ :=
   if j / n < j ⌈/⌉ n ∧ j ⌈/⌉ n ≤ i then 1 else 0
 
+/-- Evaluates the exponent indicator in terms of floor and ceiling division. -/
+@[simp] theorem epsilon_apply (n i j : ℕ) :
+    epsilon n i j = if j / n < j ⌈/⌉ n ∧ j ⌈/⌉ n ≤ i then 1 else 0 := by
+  rw [epsilon]
+
 /-- Up to `i * n`, the exponent indicator is `0` on multiples of `n` and `1` elsewhere. -/
-@[simp] theorem epsilon_eq_ite_of_le_mul {n i j : ℕ} (hj : j ≤ i * n) :
+theorem epsilon_eq_ite_of_le_mul {n i j : ℕ} (hj : j ≤ i * n) :
     epsilon n i j = if n ∣ j then 0 else 1 := by
-  unfold epsilon
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · have hj₀ : j = 0 := by simpa only [Nat.mul_zero, Nat.le_zero] using hj
     simp [hj₀]
   have hceil : j ⌈/⌉ n ≤ i :=
     (ceilDiv_le_iff_le_mul hn).2 (by simpa only [Nat.mul_comm n i] using hj)
-  simp only [hceil, and_true, Nat.div_lt_ceilDiv_iff, hn, true_and, ite_not]
+  simp only [epsilon_apply, hceil, and_true, Nat.div_lt_ceilDiv_iff, hn, true_and, ite_not]
 
 /-- The exponent indicator vanishes above `i * n`. -/
-@[simp] theorem epsilon_eq_zero_of_mul_lt {n i j : ℕ} (hj : i * n < j) : epsilon n i j = 0 := by
-  unfold epsilon
+theorem epsilon_eq_zero_of_mul_lt {n i j : ℕ} (hj : i * n < j) : epsilon n i j = 0 := by
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · simp
   have hceil : ¬ j ⌈/⌉ n ≤ i := by
     rw [ceilDiv_le_iff_le_mul hn, Nat.mul_comm n i]
     exact Nat.not_le.mpr hj
-  simp only [hceil, and_false, ite_false]
+  simp only [epsilon_apply, hceil, and_false, ite_false]
 
 /-- The sum of the exponent indicator over `1 ≤ j < i * n` is `i * (n - 1)`. -/
 theorem sum_epsilon_eq_mul_sub_one (n i : ℕ) :
