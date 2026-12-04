@@ -226,13 +226,13 @@ theorem mapCoeff_comp (L' : G →L[ℝ] G') (L : F →L[ℝ] G) :
 @[simp]
 theorem mapCoeff_add_left (L₁ L₂ : F →L[ℝ] G) :
     mapCoeff (I := I) (M := M) (k := k) (L₁ + L₂) = mapCoeff L₁ + mapCoeff L₂ :=
-  (rfl)
+  LinearMap.ext fun φ ↦ Subtype.ext (by ext x v; simp)
 
 /-- The coefficient map of smooth forms is homogeneous in the map of coefficient spaces. -/
 @[simp]
 theorem mapCoeff_smul_left (c : ℝ) (L : F →L[ℝ] G) :
     mapCoeff (I := I) (M := M) (k := k) (c • L) = c • mapCoeff L :=
-  (rfl)
+  LinearMap.ext fun φ ↦ Subtype.ext (by ext x v; simp)
 
 /-- The coefficient map of smooth forms sends a finite sum of maps of coefficient spaces to the
 sum of their coefficient maps. -/
