@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 public import TauCeti.RingTheory.MvPolynomial.Cartier
 public import TauCeti.RingTheory.MvPolynomial.Quotient.NormalCrossing
+import TauCeti.RingTheory.MvPolynomial.Quotient.Polystable
 
 /-!
 # Projection traces for normal-crossing hypersurfaces
@@ -26,8 +27,9 @@ The `LinearMap.IsPerfPair` instance for `MonomialRootAlgebra.projectionPairing` 
 root stage with its linear dual.
 
 The equivalence `(projectionPairing m).toPerfPair` sends a root-stage element `x` to the
-functional `y ↦ projectionPairing m x y`. The underlying Cartier duality is supplied by
-`TauCeti.MvPolynomial.cartierDual` and `MvPolynomial.cartier_cartierDual_mul`.
+functional `y ↦ projectionPairing m x y`. The instance is the case `R = ZMod p`, `ϖ = 0` and
+`n = p ^ m` of the `LinearMap.IsPerfPair` instance for `TauCeti.PolystableBlock.projectionPairing`,
+transported along the identification of the quotients by `∏ i, X i` and by `∏ i, X i - C 0`.
 
 ## Reference
 
@@ -263,10 +265,18 @@ end Prime
 
 section Pairing
 
-local notation "t" => (∏ i : σ, (X i : P))
+private theorem span_prod_X_eq {a : ZMod p} (ha : a = 0) :
+    J = Ideal.span {∏ i : σ, (X i : P) - C a} := by
+  simp [ha]
 
-private noncomputable def topExp (q : ℕ) : σ →₀ ℕ :=
-  Finsupp.equivFunOnFinite.symm (fun _ : σ ↦ q - 1)
+/-- The identification of the hypersurface with the polystable block of parameter `a = 0`. -/
+private noncomputable def blockEquiv {a : ZMod p} (ha : a = 0) :
+    A ≃+* PolystableBlock (ZMod p) σ a :=
+  Ideal.quotEquivOfEq (span_prod_X_eq ha)
+
+private theorem blockEquiv_mk {a : ZMod p} (ha : a = 0) (f : P) :
+    blockEquiv ha (π f) = Ideal.Quotient.mk _ f :=
+  Ideal.quotEquivOfEq_mk _ f
 
 variable [Nonempty σ] [Fact p.Prime]
 
@@ -306,74 +316,72 @@ theorem projectionPairing_flip (m : ℕ) :
   obtain ⟨b, rfl⟩ := (toRoot m).surjective y
   rw [LinearMap.flip_apply, projectionPairing_toRoot, projectionPairing_toRoot, mul_comm a b]
 
-private theorem exists_cartier_top_representer (m : ℕ)
-    (φ : Stage m →ₗ[A] A) :
-    ∃ f : P, ∀ g : P,
-      π (cartier (ZMod p) (p ^ m) (Finsupp.equivFunOnFinite.symm (fun _ : σ ↦ p ^ m - 1))
-        (f * g)) = φ (toRoot m (π g)) := by
-  classical
-  let q := p ^ m
-  choose a ha using fun β : σ →₀ Fin q ↦
-    let d := β.mapRange Fin.val (Fin.val_zero q)
-    Ideal.Quotient.mk_surjective (φ (toRoot m (π (monomial d 1))))
-  refine ⟨TauCeti.MvPolynomial.cartierDual q a, fun g ↦ ?_⟩
-  rw [cartier_cartierDual_mul, finsum_eq_sum_of_fintype]
-  conv_rhs => rw [← sum_monomial_mul_expand_cartier (n := q) g]
-  simp only [map_sum, map_mul, ha]
-  apply Finset.sum_congr rfl
-  intro β _
-  conv_rhs => rw [mk_expand, mul_comm, ← smul_toRoot,
-    LinearMap.map_smul, smul_eq_mul]
+/-- With `R = ZMod p`, `ϖ = 0` and `n = p ^ m`, the projection pairing of the polystable block
+is the root-stage projection pairing. -/
+private theorem polystable_projectionPairing_toRootStage_mk (m : ℕ) (f g : P) :
+    PolystableBlock.projectionPairing (p ^ m) (0 : ZMod p)
+        (PolystableBlock.toRootStage _ _ (blockEquiv rfl (π f)))
+        (PolystableBlock.toRootStage _ _ (blockEquiv rfl (π g))) =
+      blockEquiv (zero_pow (NeZero.ne _))
+        (projectionPairing m (toRoot m (π f)) (toRoot m (π g))) := by
+  simp [blockEquiv_mk, ← map_mul, PolystableBlock.projectionTrace_toRootStage_mk,
+    projectionTrace_toRoot_mk, zero_pow_eq, ite_smul, Nat.pos_of_neZero,
+    show (Finsupp.equivFunOnFinite.symm fun _ : σ ↦ 0) = 0 by ext; simp]
 
-private theorem projectionPairing_toRoot_mk (m : ℕ) (f g : P) :
-      projectionPairing m (toRoot m (π f)) (toRoot m (π g)) =
-      π (cartier (ZMod p) (p ^ m) (topExp (p ^ m)) (t ^ (p ^ m - 1) * (f * g))) := by
-  calc
-    _ = π (cartier (ZMod p) (p ^ m) 0 (f * g)) := by
-      rw [projectionPairing_toRoot, ← map_mul, projectionTrace_toRoot_mk]
-    _ = _ := congrArg π (cartier_prod_X_pow_mul (n := p ^ m) (f * g)).symm
+/-! The perfectness of the root-stage pairing is the case `R = ZMod p`, `ϖ = 0`, `n = p ^ m` of the
+`LinearMap.IsPerfPair` instance for `TauCeti.PolystableBlock.projectionPairing`, transported along
+`blockEquiv`. -/
 
 private theorem projectionPairing_injective (m : ℕ) :
     Function.Injective (projectionPairing (p := p) (σ := σ) m) := by
-  apply (injective_iff_map_eq_zero (projectionPairing (p := p) (σ := σ) m)).mpr
-  intro x hx
+  refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
   obtain ⟨a, rfl⟩ := (toRoot m).surjective x
   obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective a
-  let q := p ^ m
-  have h : t ^ q ∣ t ^ (q - 1) * f := by
-    apply MvPolynomial.pow_prod_X_dvd_of_cartier_top_mul
-    intro g
-    apply Ideal.Quotient.eq_zero_iff_mem.mp
-    have hg := DFunLike.congr_fun hx (toRoot m (π g))
-    rw [projectionPairing_toRoot_mk, LinearMap.zero_apply] at hg
-    simpa only [mul_assoc, topExp] using hg
-  rw [← pow_sub_one_mul (NeZero.ne q) t] at h
-  have ht := isRegular_prod_X (R := ZMod p) (Finset.univ : Finset σ)
-  rw [mul_dvd_mul_iff_left (ht.pow _).ne_zero] at h
-  exact (toRoot m).map_eq_zero_iff.mpr
-    (Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton.mpr h))
+  have h : PolystableBlock.projectionPairing (p ^ m) (0 : ZMod p)
+      (PolystableBlock.toRootStage _ _ (blockEquiv rfl (π f))) = 0 := by
+    refine LinearMap.ext fun y ↦ ?_
+    obtain ⟨b, rfl⟩ := (PolystableBlock.toRootStage _ _).surjective y
+    obtain ⟨b, rfl⟩ := (blockEquiv rfl).surjective b
+    obtain ⟨g, rfl⟩ := Ideal.Quotient.mk_surjective b
+    rw [polystable_projectionPairing_toRootStage_mk, hx, LinearMap.zero_apply, map_zero,
+      LinearMap.zero_apply]
+  have h0 := (injective_iff_map_eq_zero _).1 (LinearMap.IsPerfPair.bijective_left _).1 _ h
+  rw [AddEquiv.map_eq_zero_iff, RingEquiv.map_eq_zero_iff] at h0
+  rw [h0, map_zero]
 
 private theorem projectionPairing_surjective (m : ℕ) :
     Function.Surjective (projectionPairing (p := p) (σ := σ) m) := by
   intro φ
-  let q := p ^ m
-  obtain ⟨f, hf⟩ := exists_cartier_top_representer m φ
-  -- The functional kills the hypersurface relation, so its representative lies in (t ^ (q - 1)).
-  have hz : t ^ q ∣ t * f := by
-    apply MvPolynomial.pow_prod_X_dvd_of_cartier_top_mul
-    intro g
-    apply Ideal.Quotient.eq_zero_iff_mem.mp
-    rw [mul_right_comm t f g, mul_comm (t * g), hf, map_mul]
-    simp [Ideal.Quotient.mk_singleton_self t]
-  rw [← mul_pow_sub_one (NeZero.ne q) t] at hz
-  have ht := isRegular_prod_X (R := ZMod p) (Finset.univ : Finset σ)
-  rw [mul_dvd_mul_iff_left ht.ne_zero] at hz
-  obtain ⟨f', rfl⟩ := hz
-  refine ⟨toRoot m (π f'), ?_⟩
-  ext x
-  obtain ⟨a, rfl⟩ := (toRoot m).surjective x
-  obtain ⟨g, rfl⟩ := Ideal.Quotient.mk_surjective a
-  rw [projectionPairing_toRoot_mk, topExp, ← hf, mul_assoc]
+  let e := blockEquiv (σ := σ) (zero_pow (M₀ := ZMod p) (NeZero.ne (p ^ m)))
+  let e₀ := blockEquiv (σ := σ) (rfl : (0 : ZMod p) = 0)
+  -- Transport `φ` to a functional on the root stage of the polystable block.
+  let φ' :
+      PolystableBlock.RootStage σ (p ^ m) (0 : ZMod p) →ₗ[PolystableBlock (ZMod p) σ (0 ^ p ^ m)]
+        PolystableBlock (ZMod p) σ (0 ^ p ^ m) :=
+    { toFun z := e (φ (toRoot m (e₀.symm ((PolystableBlock.toRootStage _ _).symm z))))
+      map_add' z z' := by simp only [map_add]
+      map_smul' b z := by
+        obtain ⟨c, rfl⟩ := (PolystableBlock.toRootStage _ _).surjective z
+        obtain ⟨c, rfl⟩ := e₀.surjective c
+        obtain ⟨b, rfl⟩ := e.surjective b
+        obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective b
+        -- The root map is `expand (p ^ m)`, which is the `p ^ m`-th power on the hypersurface.
+        have h : PolystableBlock.rootMap _ _ (e (π a)) = e₀ (π a ^ p ^ m) := by
+          simp only [e, e₀, blockEquiv_mk, PolystableBlock.rootMap_mk, ← mk_expand]
+        simp only [PolystableBlock.smul_toRootStage, AddEquiv.symm_apply_apply, h, ← map_mul,
+          RingEquiv.symm_apply_apply, ← smul_toRoot]
+        simp [-smul_toRoot] }
+  obtain ⟨x, hx⟩ := (LinearMap.IsPerfPair.bijective_left
+    (PolystableBlock.projectionPairing (σ := σ) (p ^ m) (0 : ZMod p))).2 φ'
+  obtain ⟨c, rfl⟩ := (PolystableBlock.toRootStage _ _).surjective x
+  obtain ⟨c, rfl⟩ := e₀.surjective c
+  obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective c
+  refine ⟨toRoot m (π f), LinearMap.ext fun y ↦ e.injective ?_⟩
+  obtain ⟨b, rfl⟩ := (toRoot m).surjective y
+  obtain ⟨g, rfl⟩ := Ideal.Quotient.mk_surjective b
+  rw [← polystable_projectionPairing_toRootStage_mk, hx]
+  simp only [φ', e₀, LinearMap.coe_mk, AddHom.coe_mk, AddEquiv.symm_apply_apply,
+    RingEquiv.symm_apply_apply]
 
 /-- The pairing obtained by multiplying the underlying quotient classes and applying the
 projection trace is perfect on every finite root stage for a finite nonempty coordinate type. -/
