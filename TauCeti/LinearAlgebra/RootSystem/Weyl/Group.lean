@@ -29,8 +29,6 @@ permutes the root functionals, and permutes the coroots compatibly, preserving t
 
 * `RootPairing.Equiv.weightHom_apply_eq_smul` says that an automorphism of a root pairing acts on
   the weight space by its weight map.
-* `RootPairing.Equiv.toLinearMap_smul_apply` says that the action of an automorphism on weights
-  is transposed, for the root pairing, by its coweight map.
 * `RootPairing.Equiv.indexHom_injective` says that an automorphism of a root system is
   determined by its permutation of the roots.
 * `RootPairing.Equiv.indexHom_injective_of_corootSpan_eq_top` gives the same faithfulness
@@ -119,14 +117,6 @@ variable [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N
 weight map `RootPairing.Equiv.weightHom P g`; this is how Mathlib defines the action. -/
 theorem Equiv.weightHom_apply_eq_smul (g : P.Aut) (x : M) : Equiv.weightHom P g x = g • x :=
   rfl
-
-/-- **An automorphism is transposed by its coweight map.** For an automorphism `g` of a root
-pairing, the pairing of `g • x` with `y` is the pairing of `x` with the coweight map of `g`
-applied to `y`. -/
-theorem Equiv.toLinearMap_smul_apply (g : P.Aut) (x : M) (y : N) :
-    P.toLinearMap (g • x) y = P.toLinearMap x (g.toHom.coweightMap y) := by
-  rw [← weightHom_apply_eq_smul, weightHom_apply, weightEquiv_apply]
-  simpa using congr($(Hom.weight_coweight_transpose_apply P P y g.toHom) x)
 
 section
 

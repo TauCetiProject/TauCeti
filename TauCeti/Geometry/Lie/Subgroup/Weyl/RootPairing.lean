@@ -336,10 +336,11 @@ theorem IsMaximalTorus.coweightMap_weylGroupMulEquiv_apply (w : T.normalizerQuot
       T.weylAdjointRepresentation (I := I) w⁻¹ X := by
   rw [← sub_eq_zero, ← Module.forall_dual_apply_eq_zero_iff ℝ]
   intro f
-  -- Transposition: `f (g.coweightMap X) = (g • f) X` for an automorphism `g` of the root pairing.
-  simpa [Representation.dual_apply, Module.Dual.transpose_apply, sub_eq_zero] using
-    (RootPairing.Equiv.toLinearMap_smul_apply _
-      (hT.weylGroupMulEquiv hBs hBp hB hD hV hα w : (hD.rootPairing hBs hBp hB hV hα).Aut) f X).symm
+  -- Transposition: `(g • f) X = f (g.coweightMap X)` for an automorphism `g` of the root pairing.
+  have h := RootPairing.Equiv.toLinearMap_weightEquiv
+    (hT.weylGroupMulEquiv hBs hBp hB hD hV hα w : (hD.rootPairing hBs hBp hB hV hα).Aut) f X
+  rw [← RootPairing.Equiv.weightHom_apply, RootPairing.Equiv.weightHom_apply_eq_smul] at h
+  simpa [Representation.dual_apply, Module.Dual.transpose_apply, sub_eq_zero] using h.symm
 
 /-- **The comparison isomorphism intertwines the actions on `𝔱`, as linear maps.** The coweight
 map of the automorphism of the root pairing corresponding to an element `w` of the Weyl group is
