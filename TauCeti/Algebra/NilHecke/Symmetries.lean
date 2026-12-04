@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.NilHecke.Basic
+import TauCeti.GroupTheory.SpecificGroups.Braid.Basic
 
 /-!
 # Diagram reflections of the nilHecke algebra
@@ -15,7 +16,8 @@ It gives an involutive algebra equivalence with the opposite algebra, allowing l
 nilHecke module statements to be transported to each other.
 
 Reversing the order of the strands gives a second involution, sending `x i` to `x i.rev`
-and `d r` to `-d r.rev`. The minus sign is required by the dot-crossing relations.
+and `d r` to `-d r.rev`. Negating crossings compensates for the sign change in the
+dot-crossing relations under index reversal.
 The two reflections commute. Both constructions use the presentation over an arbitrary
 commutative coefficient ring, including zero strands and rings with zero divisors.
 
@@ -79,68 +81,74 @@ theorem reverseOpEquiv_x (i : Fin n) : reverseOpEquiv R n (x i) = op (x i) := by
 theorem reverseOpEquiv_d (r : Fin (n - 1)) : reverseOpEquiv R n (d r) = op (d r) := by
   simp [reverseOpEquiv, AlgEquiv.ofAlgHom_apply, reverseOpHom]
 
-/-- Reflecting twice restores the original element. -/
+/-- Swapping the opposite algebra across horizontal reflection gives its inverse. -/
 @[simp]
-theorem reverseOpEquiv_unop_reverseOpEquiv (a : NilHeckeAlgebra R n) :
-    reverseOpEquiv R n (unop (reverseOpEquiv R n a)) = op a := by
-  apply unop_injective
-  simpa [reverseOpEquiv, AlgEquiv.ofAlgHom_apply, AlgHom.opComm_apply_apply] using
-    AlgHom.congr_fun (reverseOpHom_comp_self (R := R) (n := n)) a
+theorem reverseOpEquiv_opComm :
+    AlgEquiv.opComm (reverseOpEquiv R n) = (reverseOpEquiv R n).symm := (rfl)
 
 /-- The inverse equivalence is horizontal reflection read in the opposite algebra. -/
 @[simp]
 theorem reverseOpEquiv_symm_apply (a : (NilHeckeAlgebra R n)ᵐᵒᵖ) :
     (reverseOpEquiv R n).symm a = unop (reverseOpEquiv R n (unop a)) := by
-  apply (reverseOpEquiv R n).injective
-  simp
+  rw [← reverseOpEquiv_opComm, AlgEquiv.opComm_apply_apply]
 
-/-- Swapping the opposite algebra across horizontal reflection gives its inverse. -/
+/-- Reflecting twice restores the original element. -/
 @[simp]
-theorem reverseOpEquiv_opComm :
-    AlgEquiv.opComm (reverseOpEquiv R n) = (reverseOpEquiv R n).symm := by
-  ext a
-  simp only [AlgEquiv.opComm_apply_apply, reverseOpEquiv_symm_apply]
+theorem reverseOpEquiv_unop_reverseOpEquiv (a : NilHeckeAlgebra R n) :
+    reverseOpEquiv R n (unop (reverseOpEquiv R n a)) = op a := by
+  simpa only [reverseOpEquiv_symm_apply, unop_op] using
+    (reverseOpEquiv R n).apply_symm_apply (op a)
 
 /-- Reversing the strands and negating crossings preserves the nilHecke relations. -/
 theorem Relations.strandRev {A : Type*} [Ring A] {X : Fin n → A} {D : Fin (n - 1) → A}
-    (h : Relations X D) : Relations (fun i ↦ X i.rev) (fun r ↦ -D r.rev) where
-  dots i j := h.dots i.rev j.rev
-  square r := by simpa using h.square r.rev
-  distant {r s} hr := by
-    have hs : (s.rev : ℕ) + 2 ≤ r.rev := by simp only [Fin.val_rev]; omega
-    simpa [commute_iff_eq] using (h.distant hs).symm.eq
-  braid {r s} hr := by
-    have hs : (s.rev : ℕ) + 1 = r.rev := by simp only [Fin.val_rev]; omega
-    simpa using congrArg Neg.neg (h.braid hs).symm
-  commute_d_x r i h₀ h₁ := by
-    apply Commute.neg_left
-    apply h.commute_d_x
-    · simp only [Fin.val_rev]; have := i.isLt; have := r.isLt; omega
-    · simp only [Fin.val_rev]; have := i.isLt; have := r.isLt; omega
-  x_mul_d r := by
-    cases n with
-    | zero => exact Fin.elim0 r
-    | succ n =>
-      rw [← Fin.castSucc_mk n r r.isLt, ← Fin.succ_mk n r r.isLt,
-        Fin.rev_castSucc, Fin.rev_succ]
-      simp only [Fin.eta, mul_neg, neg_mul]
-      have hd := h.d_mul_x r.rev
-      simp only [← Fin.castSucc_mk n r.rev r.rev.isLt,
-        ← Fin.succ_mk n r.rev r.rev.isLt, Fin.eta] at hd
-      rw [hd]
+    (h : Relations X D) : Relations (fun i ↦ X i.rev) (fun r ↦ -D r.rev) := by
+  -- Translate the public endpoint laws to the constructor indices used by Relations.
+  have hstrand (r : Fin (n - 1)) :
+      (⟨r.rev, by simpa only [BraidGroup.val_strand] using (BraidGroup.strand r.rev).isLt⟩ :
+        Fin n) = (⟨r + 1, by simpa only [BraidGroup.val_strandSucc] using
+          (BraidGroup.strandSucc r).isLt⟩ : Fin n).rev := by
+    apply Fin.ext
+    simpa only [BraidGroup.val_strand, BraidGroup.val_strandSucc, Fin.val_rev] using
+      congrArg Fin.val (BraidGroup.strand_rev r)
+  have hstrandSucc (r : Fin (n - 1)) :
+      (⟨(r.rev : ℕ) + 1, by simpa only [BraidGroup.val_strandSucc] using
+        (BraidGroup.strandSucc r.rev).isLt⟩ : Fin n) =
+      (⟨r, by simpa only [BraidGroup.val_strand] using
+        (BraidGroup.strand r).isLt⟩ : Fin n).rev := by
+    apply Fin.ext
+    simpa only [BraidGroup.val_strand, BraidGroup.val_strandSucc, Fin.val_rev] using
+      congrArg Fin.val (BraidGroup.strandSucc_rev r)
+  exact {
+    dots i j := h.dots i.rev j.rev
+    square r := by simpa using h.square r.rev
+    distant {r s} hr := by
+      have hs : (s.rev : ℕ) + 2 ≤ r.rev := by simp only [Fin.val_rev]; omega
+      simpa [commute_iff_eq] using (h.distant hs).symm.eq
+    braid {r s} hr := by
+      have hs : (s.rev : ℕ) + 1 = r.rev := by simp only [Fin.val_rev]; omega
+      simpa using congrArg Neg.neg (h.braid hs).symm
+    commute_d_x r i h₀ h₁ := by
+      apply Commute.neg_left
+      apply h.commute_d_x
+      · have hi : i ≠ BraidGroup.strandSucc r := by
+          simpa only [ne_eq, Fin.ext_iff, BraidGroup.val_strandSucc] using h₁
+        simpa only [← BraidGroup.strand_rev, ne_eq, Fin.ext_iff, BraidGroup.val_strand]
+          using Fin.rev_inj.not.mpr hi
+      · have hi : i ≠ BraidGroup.strand r := by
+          simpa only [ne_eq, Fin.ext_iff, BraidGroup.val_strand] using h₀
+        simpa only [← BraidGroup.strandSucc_rev, ne_eq, Fin.ext_iff, BraidGroup.val_strandSucc]
+          using Fin.rev_inj.not.mpr hi
+    x_mul_d r := by
+      rw [← hstrandSucc, ← hstrand]
+      simp only [mul_neg, neg_mul]
+      rw [h.d_mul_x r.rev]
       abel
-  d_mul_x r := by
-    cases n with
-    | zero => exact Fin.elim0 r
-    | succ n =>
-      rw [← Fin.castSucc_mk n r r.isLt, ← Fin.succ_mk n r r.isLt,
-        Fin.rev_castSucc, Fin.rev_succ]
-      simp only [Fin.eta, mul_neg, neg_mul]
-      have hd := h.x_mul_d r.rev
-      simp only [← Fin.castSucc_mk n r.rev r.rev.isLt,
-        ← Fin.succ_mk n r.rev r.rev.isLt, Fin.eta] at hd
-      rw [hd]
+    d_mul_x r := by
+      rw [← hstrandSucc, ← hstrand]
+      simp only [mul_neg, neg_mul]
+      rw [h.x_mul_d r.rev]
       abel
+  }
 
 private def strandRevHom : NilHeckeAlgebra R n →ₐ[R] NilHeckeAlgebra R n :=
   lift (fun i ↦ x i.rev) (fun r ↦ -d r.rev) relations.strandRev
