@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Integral.Average
 import Mathlib.Probability.HasLaw
+import TauCeti.MeasureTheory.Measure.Restrict.Exhaustion
 import TauCeti.Probability.Moments.Complex
 
 /-!
@@ -131,73 +132,6 @@ theorem inv_pow_three_le_measureReal_closedBall [IsFiniteMeasure ν]
 
 end HasControlledSecondMoment
 
-/-- A probability measure on `ℂ` that is not a point mass is not almost surely constant on some
-closed disc about `0`. -/
-private theorem exists_forall_not_ae_eq_restrict_closedBall {ν : Measure ℂ}
-    [IsProbabilityMeasure ν] (hν : ∀ c, ν ≠ Measure.dirac c) :
-    ∃ r : ℝ, ∀ c : ℂ, ¬∀ᵐ x ∂ν.restrict (closedBall 0 r), x = c := by
-  by_contra! h
-  choose c hc using fun n : ℕ ↦ h n
-  -- Some disc `|x| ≤ N` has positive mass.
-  obtain ⟨N, hN⟩ : ∃ N : ℕ, ν.restrict (closedBall 0 N) ≠ 0 := by
-    by_contra! h0
-    have : ν (⋃ n : ℕ, closedBall (0 : ℂ) n) = 0 :=
-      measure_iUnion_null fun n ↦ by simpa using congrArg (· univ) (h0 n)
-    simp [iUnion_closedBall_nat] at this
-  -- The constants on the larger discs all agree with the one on that disc.
-  have hcN : ∀ n : ℕ, c (n + N) = c N := fun n ↦ by
-    have := ae_neBot.2 hN
-    have h1 : ∀ᵐ x ∂ν.restrict (closedBall 0 N), x = c (n + N) :=
-      ae_restrict_of_ae_restrict_of_subset
-        (closedBall_subset_closedBall (by simp)) (hc (n + N))
-    obtain ⟨x, hx1, hx2⟩ := (h1.and (hc N)).exists
-    exact hx1.symm.trans hx2
-  have hunion : ⋃ n : ℕ, closedBall (0 : ℂ) ↑(n + N) = univ :=
-    eq_univ_of_forall fun x ↦ mem_iUnion.2 ⟨⌈‖x‖⌉₊, by
-      rw [mem_closedBall_zero_iff]
-      exact (Nat.le_ceil _).trans (by simp)⟩
-  have hae : ∀ᵐ x ∂ν, x = c N := by
-    rw [← Measure.restrict_univ (μ := ν), ← hunion, ae_restrict_iUnion_iff]
-    exact fun n ↦ hcN n ▸ hc (n + N)
-  exact hν (c N) (by simpa using (hasLaw_dirac_of_ae_eq (X := id) hae).map_eq)
-
-/-- At a fixed truncation, a phase turns the real direction into one carrying at least half of
-the variance: for a finite measure `ρ` on `ℂ` with finite second moment, mean `m` and centred
-second moment `S = ∫ ‖x - m‖² dρ`, some `θ` gives `Re(z)² S / 2 ≤ ∫ Re(z exp(i θ) x - w)² dρ` for
-all `z w : ℂ`. -/
-private theorem exists_forall_sq_re_mul_le_integral {ρ : Measure ℂ} [IsFiniteMeasure ρ]
-    (hρ : MemLp id 2 ρ) :
-    ∃ θ : ℝ, ∀ z w : ℂ, z.re ^ 2 * (∫ x, ‖x - ⨍ y, y ∂ρ‖ ^ 2 ∂ρ) / 2 ≤
-      ∫ x, (z * (cexp (θ * I) * x) - w).re ^ 2 ∂ρ := by
-  set m := ⨍ y, y ∂ρ
-  set S := ∫ x, ‖x - m‖ ^ 2 ∂ρ
-  set T := ∫ x, (x - m) ^ 2 ∂ρ
-  have hTS : ‖T‖ ≤ S := (norm_integral_le_integral_norm _).trans_eq (by simp [S, norm_pow])
-  -- The phase `θ = -arg T / 2` turns `exp(2 i θ) T` into the nonnegative real `‖T‖`.
-  set θ := -(arg T / 2)
-  set u := cexp (θ * I)
-  have hu : ‖u‖ = 1 := norm_exp_ofReal_mul_I θ
-  have hθ : u ^ 2 * T = ‖T‖ := by
-    conv_lhs => rw [← norm_mul_exp_arg_mul_I T]
-    rw [sq, ← Complex.exp_add, mul_left_comm, ← Complex.exp_add]
-    have : (θ : ℂ) * I + θ * I + arg T * I = 0 := by push_cast [θ]; ring
-    rw [this, Complex.exp_zero, mul_one]
-  refine ⟨θ, fun z w ↦ ?_⟩
-  -- With `z = a + b i`, the centred part of `∫ Re(z u x - w)²` is
-  -- `((a² + b²) S + (a² - b²) ‖T‖) / 2 ≥ a² S / 2`, as `‖T‖ ≤ S`.
-  have e1 : ‖z * u‖ ^ 2 = z.re ^ 2 + z.im ^ 2 := by
-    rw [norm_mul, hu, mul_one, Complex.sq_norm, normSq_apply]
-    ring
-  have e2 : ((z * u) ^ 2 * T).re = (z.re ^ 2 - z.im ^ 2) * ‖T‖ := by
-    rw [mul_pow, mul_assoc, hθ, re_mul_ofReal, sq, mul_re, sq, sq]
-  calc z.re ^ 2 * S / 2 ≤ (‖z * u‖ ^ 2 * S + ((z * u) ^ 2 * T).re) / 2 := by
-        rw [e1, e2]
-        nlinarith [sq_nonneg z.im, sq_nonneg z.re, norm_nonneg T]
-    _ ≤ ∫ x, (z * u * x - w).re ^ 2 ∂ρ := by
-        rw [integral_re_mul_sub_sq hρ]
-        exact le_add_of_nonneg_right (mul_nonneg measureReal_nonneg (sq_nonneg _))
-    _ = ∫ x, (z * (u * x) - w).re ^ 2 ∂ρ := by simp only [mul_assoc]
-
 /-- **Controlled second moment up to a phase** (Tao–Vu, Lemma 2.4). If a probability measure `ν`
 on `ℂ` has finite second moment and is not a point mass, then for some phase `θ` and some `κ`,
 the law of `exp(i θ) x` under `x ∼ ν` has `κ`-controlled second moment. -/
@@ -206,7 +140,11 @@ theorem exists_hasControlledSecondMoment_map_mul {ν : Measure ℂ} [IsProbabili
     ∃ θ : ℝ, ∃ κ, HasControlledSecondMoment (ν.map (cexp (θ * I) * ·)) κ := by
   -- Fix a disc `|x| ≤ r` on which `ν` is not almost surely constant. The centred second moment
   -- `S` of `ν` restricted to it is positive.
-  obtain ⟨r, hr⟩ := exists_forall_not_ae_eq_restrict_closedBall hν
+  obtain ⟨n, hr⟩ := exists_forall_not_ae_eq_restrict_of_directed
+    (Monotone.directed_le fun _ _ h ↦ closedBall_subset_closedBall (Nat.cast_le.2 h))
+    (iUnion_closedBall_nat 0)
+    fun c hc ↦ hν c (by simpa using (hasLaw_dirac_of_ae_eq (X := id) hc).map_eq)
+  set r : ℝ := (n : ℝ)
   set ρ := ν.restrict (closedBall 0 r)
   have hρ2 : MemLp id 2 ρ := hν2.restrict _
   set m := ⨍ y, y ∂ρ
@@ -220,7 +158,7 @@ theorem exists_hasControlledSecondMoment_map_mul {ν : Measure ℂ} [IsProbabili
     simpa [sub_eq_zero] using hx
   -- A phase gives `Re(z)² S / 2 ≤ E[Re(z exp(i θ) x - w)² 1_{|x| ≤ r}]`. Truncated integrals
   -- grow with the radius, so any `κ ≥ max(1, E|x|², r, 2 / S)` works.
-  obtain ⟨θ, hθ⟩ := exists_forall_sq_re_mul_le_integral hρ2
+  obtain ⟨θ, hθ⟩ := exists_forall_sq_re_mul_le_integral ρ
   set u := cexp (θ * I)
   have hu : ‖u‖ = 1 := norm_exp_ofReal_mul_I θ
   have hM : Integrable (fun x : ℂ ↦ ‖x‖ ^ 2) ν :=

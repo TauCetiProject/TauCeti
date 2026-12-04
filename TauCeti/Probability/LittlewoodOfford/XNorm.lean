@@ -213,8 +213,9 @@ theorem HasControlledSecondMoment.abs_re_le_mul_xNorm [IsFiniteMeasure ν] {κ :
           mul_le_mul hz (norm_sub_le_of_le hx hy) (norm_nonneg _) (by positivity)
         _ = |(1 : ℝ)| / 2 := by field_simp; norm_num
     simp only [F]
-    rw [(AddCircle.norm_coe_eq_abs_iff (1 : ℝ) one_ne_zero).2 hxy, sq_abs, ← neg_sub, mul_neg,
-      neg_re, neg_sq, mul_sub]
+    rw [(AddCircle.norm_coe_eq_abs_iff (1 : ℝ) one_ne_zero).2 hxy, sq_abs]
+    simp only [mul_sub, sub_re]
+    ring
   have hint : Integrable F ((ν.restrict B).prod (ν.restrict B)) :=
     integrable_norm_coe_re_mul_sub_sq z
   -- Integrating the controlled lower bound over `x ∈ B` bounds `ν(B) Re(z)² / κ` by `‖z‖ₓ²`.

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 import Mathlib.MeasureTheory.Function.L2Space
 
 /-!
@@ -19,7 +20,10 @@ determine these mixed moments.
 For a finite measure `ρ` on `ℂ` with finite second moment and mean `m`, the integral of the square
 `Re(z x - w)²` of the real part of an affine image splits into the centred part
 `(‖z‖² ∫ ‖x - m‖² + Re(z² ∫ (x - m)²)) / 2` and `ρ(ℂ) Re(z m - w)²`
-(`TauCeti.Probability.integral_re_mul_sub_sq`).
+(`TauCeti.Probability.integral_re_mul_sub_sq`). Choosing the phase `exp(i θ)` that makes
+`exp(2 i θ) ∫ (x - m)²` a nonnegative real puts at least half of the centred second moment
+`S = ∫ ‖x - m‖²` into the real direction: `Re(z)² S / 2 ≤ ∫ Re(z exp(i θ) x - w)²` for all
+`z w : ℂ` (`TauCeti.Probability.exists_forall_sq_re_mul_le_integral`).
 -/
 
 public section
@@ -106,5 +110,54 @@ theorem integral_re_mul_sub_sq {ρ : Measure ℂ} [IsFiniteMeasure ρ] (hρ : Me
   have i2 : Integrable (fun x ↦ 2 * (z * m - w).re * (z * (x - m)).re + (z * m - w).re ^ 2) ρ :=
     (h1re.const_mul _).add (integrable_const _)
   rw [integral_congr_ae (ae_of_all ρ hpt), integral_add i1 i2, hA, hB]
+
+open Complex in
+/-- **A phase carrying half of the variance into the real direction.** For a finite measure `ρ`
+on `ℂ` with mean `m = ⨍ x ∂ρ` and centred second moment `S = ∫ ‖x - m‖² dρ`, some `θ : ℝ` gives
+`Re(z)² S / 2 ≤ ∫ Re(z exp(i θ) x - w)² dρ` for all `z w : ℂ`. When `ρ` has finite second moment
+one may take `θ = -arg(T) / 2` with `T = ∫ (x - m)² dρ`, which turns `exp(2 i θ) T` into
+`‖T‖ ≤ S`; otherwise `S` is the junk value `0`. -/
+theorem exists_forall_sq_re_mul_le_integral (ρ : Measure ℂ) [IsFiniteMeasure ρ] :
+    ∃ θ : ℝ, ∀ z w : ℂ, z.re ^ 2 * (∫ x, ‖x - ⨍ y, y ∂ρ‖ ^ 2 ∂ρ) / 2 ≤
+      ∫ x, (z * (cexp (θ * I) * x) - w).re ^ 2 ∂ρ := by
+  set m := ⨍ y, y ∂ρ
+  set S := ∫ x, ‖x - m‖ ^ 2 ∂ρ
+  by_cases hS : Integrable (fun x ↦ ‖x - m‖ ^ 2) ρ
+  swap
+  · refine ⟨0, fun z w ↦ ?_⟩
+    rw [show S = 0 from integral_undef hS, mul_zero, zero_div]
+    exact integral_nonneg fun _ ↦ sq_nonneg _
+  have hρ : MemLp id 2 ρ := by
+    convert ((memLp_two_iff_integrable_sq_norm (by fun_prop)).2 hS).add (memLp_const m) using 1
+    ext x
+    simp
+  set T := ∫ x, (x - m) ^ 2 ∂ρ
+  have hTS : ‖T‖ ≤ S := (norm_integral_le_integral_norm _).trans_eq (by simp [S, norm_pow])
+  -- The phase `θ = -arg T / 2` turns `exp(2 i θ) T` into the nonnegative real `‖T‖`.
+  set θ := -(arg T / 2)
+  set u := cexp (θ * I)
+  have hu : ‖u‖ = 1 := norm_exp_ofReal_mul_I θ
+  have hu2 : u ^ 2 * cexp (arg T * I) = 1 := by
+    rw [← Complex.exp_natCast_mul, ← Complex.exp_add, ← Complex.exp_zero]
+    push_cast [θ]
+    ring_nf
+  have hθ : u ^ 2 * T = ‖T‖ := by
+    linear_combination (-u ^ 2) * norm_mul_exp_arg_mul_I T + (‖T‖ : ℂ) * hu2
+  refine ⟨θ, fun z w ↦ ?_⟩
+  -- With `z = a + b i`, the centred part of `∫ Re(z u x - w)²` is
+  -- `((a² + b²) S + (a² - b²) ‖T‖) / 2 ≥ a² S / 2`, as `‖T‖ ≤ S`.
+  have e1 : ‖z * u‖ ^ 2 = z.re ^ 2 + z.im ^ 2 := by
+    rw [norm_mul, hu, mul_one, Complex.sq_norm, normSq_apply]
+    ring
+  have e2 : ((z * u) ^ 2 * T).re = (z.re ^ 2 - z.im ^ 2) * ‖T‖ := by
+    rw [mul_pow, mul_assoc, hθ]
+    simp [sq]
+  calc z.re ^ 2 * S / 2 ≤ (‖z * u‖ ^ 2 * S + ((z * u) ^ 2 * T).re) / 2 := by
+        rw [e1, e2]
+        nlinarith [sq_nonneg z.im, sq_nonneg z.re, norm_nonneg T]
+    _ ≤ ∫ x, (z * u * x - w).re ^ 2 ∂ρ := by
+        rw [integral_re_mul_sub_sq hρ]
+        exact le_add_of_nonneg_right (mul_nonneg measureReal_nonneg (sq_nonneg _))
+    _ = ∫ x, (z * (u * x) - w).re ^ 2 ∂ρ := by simp only [mul_assoc]
 
 end TauCeti.Probability
