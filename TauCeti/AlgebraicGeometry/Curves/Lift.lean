@@ -34,8 +34,8 @@ universe u
 variable {k : Type u} [Field k] {X C : Scheme.{u}}
   [X.Over (Spec (.of k))] [C.Over (Spec (.of k))] [C.IsCurveOver k]
 
-/-- A proper surjection onto a proper integral curve has a closed integral curve dominating the
-target, obtained as the reduced closure of a closed point in the generic fibre. -/
+/-- The source of a proper surjection onto a proper integral curve contains a closed integral
+subscheme that is a proper curve over `k` and dominates the target. -/
 theorem exists_isCurveOver_subscheme_of_surjective (g : X ⟶ C) [g.IsOver (Spec (.of k))]
     [IsProper g] [Surjective g] :
     ∃ I : X.IdealSheafData, I.subscheme.IsCurveOver k ∧ IsDominant (I.subschemeι ≫ g) := by

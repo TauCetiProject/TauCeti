@@ -20,8 +20,8 @@ import TauCeti.AlgebraicGeometry.IntersectionNumber.ProjectionFormula
 On a separated scheme locally of finite type over a field, nefness can be tested using
 morphisms from proper integral curves. The degree on such a curve is zero when it is contracted
 and otherwise a multiple of the degree on its image. This proves that nefness on such a scheme
-pulls back to nefness on any proper scheme mapping to it. For surjective morphisms of proper
-schemes, a closed point of the generic fibre lifts each test curve to a curve of positive degree,
+pulls back to nefness on any proper scheme mapping to it. When the morphism is surjective,
+a closed point of the generic fibre lifts each test curve to a curve of positive degree,
 so the pullback also detects nefness. Applying these results on the fibres gives the
 corresponding relative statements.
 
@@ -80,9 +80,10 @@ theorem IsNef.pullback [IsSeparated y] [LocallyOfFiniteType y] (ha : IsNef k y a
     rw [intersectionNumber_pullback]
     exact ha.intersectionNumber_nonneg_of_isCurveOver (i ≫ f) (hi.trans (Category.assoc _ _ _).symm)
 
-/-- Pullback along a surjective morphism of proper schemes over a field detects nefness. -/
-theorem isNef_pullback_iff_of_surjective [IsProper y] (f : X ⟶ Y) [IsProper (f ≫ y)]
-    [Surjective f] : IsNef k (f ≫ y) (pullback f a) ↔ IsNef k y a := by
+/-- Pullback along a surjection from a proper scheme over a field to a separated scheme locally
+of finite type over the field detects nefness. -/
+theorem isNef_pullback_iff_of_surjective [IsSeparated y] [LocallyOfFiniteType y] (f : X ⟶ Y)
+    [IsProper (f ≫ y)] [Surjective f] : IsNef k (f ≫ y) (pullback f a) ↔ IsNef k y a := by
   refine ⟨fun h ↦ isNef_iff_intersectionNumber_nonneg.mpr ?_, fun h ↦ h.pullback f⟩
   intro C _ _ i hi
   have hdim := Scheme.IsCurveOver.topologicalKrullDim_eq_one (X := C) k
@@ -143,12 +144,13 @@ theorem IsRelNef.pullback {f : Y ⟶ S} [IsSeparated f] [LocallyOfFiniteType f] 
     rw [Scheme.Hom.fiberCompMap_fiberToSpecResidueField]; infer_instance
   exact hs.pullback (g.fiberCompMap f s)
 
-/-- Relative nefness is detected by pullback along a surjective morphism of proper schemes over
-the same base. -/
-theorem isRelNef_pullback_iff_of_surjective {f : Y ⟶ S} [IsProper f] (g : X ⟶ Y)
-    [IsProper (g ≫ f)] [Surjective g] {a : LineBundleClass Y} :
+/-- Pullback along a surjection `g` with `g ≫ f` proper detects relative nefness for a separated
+morphism `f` locally of finite type. -/
+theorem isRelNef_pullback_iff_of_surjective {f : Y ⟶ S} [IsSeparated f] [LocallyOfFiniteType f]
+    (g : X ⟶ Y) [IsProper (g ≫ f)] [Surjective g] {a : LineBundleClass Y} :
     IsRelNef (g ≫ f) (pullback g a) ↔ IsRelNef f a := by
   refine ⟨fun h ↦ (isRelNef_iff f a).mpr fun s ↦ ?_, fun h ↦ h.pullback g⟩
+  have : IsProper f := IsProper.of_comp_surjective g f
   have : IsProper (g.fiberCompMap f s ≫ f.fiberToSpecResidueField s) := by
     rw [Scheme.Hom.fiberCompMap_fiberToSpecResidueField]; infer_instance
   have : Surjective (g.fiberCompMap f s) :=
