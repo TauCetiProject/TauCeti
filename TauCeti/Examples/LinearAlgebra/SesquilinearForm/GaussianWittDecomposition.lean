@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.QuadraticAlgebra.Basic
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Witt.Decomposition
 import TauCeti.Algebra.QuadraticAlgebra.Discriminant
+import TauCeti.Algebra.Ring.Semireal
 
 /-!
 # Hermitian planes over `ℚ(i)`: Witt index and norms
@@ -25,11 +26,6 @@ Over `E = ℚ(i)`, modelled as `QuadraticAlgebra ℚ (-1) 0` with its conjugatio
 public section
 
 open TauCeti SignedHermitianSpace
-
-/-- `ℚ(i)` is a field: `-1` is not a rational square. -/
-local instance TauCeti.GaussianWittExamples.instFactNotIsSquareNegOne :
-    Fact (¬ IsSquare (-1 : ℚ)) :=
-  ⟨not_isSquare_of_neg (by norm_num)⟩
 
 namespace TauCeti.GaussianWittExamples
 
