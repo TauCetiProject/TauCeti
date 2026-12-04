@@ -169,6 +169,14 @@ def homotopy : NonUnitalStarAlgHom.Homotopy ((const φ).comp (CStarPullback.fstH
   toHom_apply_one x := CStarPullback.ext (by simp [fst_contractMap_apply]) <|
     ContinuousMap.ext fun t => by simp [snd_contractMap_apply]
 
+@[simp] theorem fst_homotopy_toHom_apply (x : CStarMappingCylinder φ) (r : I) :
+    ((homotopy φ).toHom x r).fst = x.fst := by
+  simp [homotopy, fst_contractMap_apply]
+
+@[simp] theorem snd_homotopy_toHom_apply (x : CStarMappingCylinder φ) (r t : I) :
+    ((homotopy φ).toHom x r).snd t = x.snd (Set.Icc.convexComb 1 t r) := by
+  simp [homotopy, snd_contractMap_apply]
+
 /-- **The mapping cylinder is homotopy equivalent to the domain.** The first projection
 `Z_φ → A` is a `⋆`-homotopy equivalence with homotopy inverse `const φ`. -/
 def fstHomotopyEquiv : StarHomotopyEquiv (CStarMappingCylinder φ) A where
@@ -191,6 +199,10 @@ def evalHomotopy :
   toHom := CStarPullback.sndHom _ _
   toHom_apply_zero _ := by simp
   toHom_apply_one x := by simpa using (apply_fst_eq x).symm
+
+@[simp] theorem evalHomotopy_toHom_apply (x : CStarMappingCylinder φ) (t : I) :
+    (evalHomotopy φ).toHom x t = x.snd t := by
+  simp [evalHomotopy]
 
 end CStarMappingCylinder
 

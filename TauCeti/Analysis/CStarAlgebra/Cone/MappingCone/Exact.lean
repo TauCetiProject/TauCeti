@@ -44,11 +44,6 @@ namespace CStarMappingCone
 
 variable {A B : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B] (φ : A →⋆ₙₐ[ℂ] B)
 
-/-- The extension `0 → SB → C_φ → A → 0` is exact in the middle. -/
-theorem exact_inr_fstHom :
-    Function.Exact (inr φ) (CStarPullback.fstHom φ CStarCone.evalOne) :=
-  fun x => by rw [mem_range_inr_iff]; simp
-
 /-- **Exactness at `K₀(C_φ)`.** `K₀(SB) → K₀(C_φ) → K₀(A)` is exact. -/
 theorem range_unitizationKZero_map_inr_eq_ker :
     (UnitizationKZero.map (inr φ)).range =
@@ -68,44 +63,40 @@ theorem range_unitizationKOne_map_inr_eq_ker :
 theorem range_unitizationKZero_map_fstHom_eq_ker :
     (UnitizationKZero.map (CStarPullback.fstHom φ CStarCone.evalOne)).range =
       (UnitizationKZero.map φ).ker := by
-  set F := CStarPullback.fstHom φ (ContinuousMap.evalNonUnitalStarAlgHom ℂ B (1 : unitInterval))
-  have hF : Function.Surjective (UnitizationKZero.map F) :=
-    fun y => ⟨(CStarMappingCylinder.fstHomotopyEquiv φ).unitizationKZeroEquiv.symm y, by
-      simpa [F] using
-        (CStarMappingCylinder.fstHomotopyEquiv φ).unitizationKZeroEquiv.apply_symm_apply y⟩
+  let e := CStarMappingCylinder.fstHomotopyEquiv φ
   have hcomp : UnitizationKZero.map (CStarPullback.fstHom φ CStarCone.evalOne) =
-      (UnitizationKZero.map F).comp (UnitizationKZero.map (CStarMappingCylinder.ofCone φ)) := by
-    rw [← UnitizationKZero.map_comp, CStarMappingCylinder.fstHom_comp_ofCone]
+      (UnitizationKZero.map e.toFun).comp
+        (UnitizationKZero.map (CStarMappingCylinder.ofCone φ)) := by
+    rw [← UnitizationKZero.map_comp, CStarMappingCylinder.fstHomotopyEquiv_toFun,
+      CStarMappingCylinder.fstHom_comp_ofCone]
   have heval : UnitizationKZero.map (CStarMappingCylinder.evalZero φ) =
-      (UnitizationKZero.map φ).comp (UnitizationKZero.map F) := by
-    rw [← UnitizationKZero.map_comp]
+      (UnitizationKZero.map φ).comp (UnitizationKZero.map e.toFun) := by
+    rw [← UnitizationKZero.map_comp, CStarMappingCylinder.fstHomotopyEquiv_toFun]
     exact (CStarMappingCylinder.evalHomotopy φ).homotopic.unitizationKZero_map_eq
   rw [hcomp, AddMonoidHom.range_comp, UnitizationKZero.range_map_eq_ker_map
     (CStarMappingCylinder.ofCone_injective φ) (CStarMappingCylinder.evalZero_surjective φ)
     (CStarMappingCylinder.exact_ofCone_evalZero φ), heval, ← AddMonoidHom.comap_ker,
-    AddSubgroup.map_comap_eq_self_of_surjective hF]
+    AddSubgroup.map_comap_eq_self_of_surjective e.unitizationKZero_map_toFun_bijective.2]
 
 /-- **Exactness at `K₁(A)`.** `K₁(C_φ) → K₁(A) → K₁(B)` is exact: a class of `K₁(A)` killed by
 `φ` comes from the mapping cone. -/
 theorem range_unitizationKOne_map_fstHom_eq_ker :
     (UnitizationKOne.map (CStarPullback.fstHom φ CStarCone.evalOne)).range =
       (UnitizationKOne.map φ).ker := by
-  set F := CStarPullback.fstHom φ (ContinuousMap.evalNonUnitalStarAlgHom ℂ B (1 : unitInterval))
-  have hF : Function.Surjective (UnitizationKOne.map F) :=
-    fun y => ⟨(CStarMappingCylinder.fstHomotopyEquiv φ).unitizationKOneEquiv.symm y, by
-      simpa [F] using
-        (CStarMappingCylinder.fstHomotopyEquiv φ).unitizationKOneEquiv.apply_symm_apply y⟩
+  let e := CStarMappingCylinder.fstHomotopyEquiv φ
   have hcomp : UnitizationKOne.map (CStarPullback.fstHom φ CStarCone.evalOne) =
-      (UnitizationKOne.map F).comp (UnitizationKOne.map (CStarMappingCylinder.ofCone φ)) := by
-    rw [← UnitizationKOne.map_comp, CStarMappingCylinder.fstHom_comp_ofCone]
+      (UnitizationKOne.map e.toFun).comp
+        (UnitizationKOne.map (CStarMappingCylinder.ofCone φ)) := by
+    rw [← UnitizationKOne.map_comp, CStarMappingCylinder.fstHomotopyEquiv_toFun,
+      CStarMappingCylinder.fstHom_comp_ofCone]
   have heval : UnitizationKOne.map (CStarMappingCylinder.evalZero φ) =
-      (UnitizationKOne.map φ).comp (UnitizationKOne.map F) := by
-    rw [← UnitizationKOne.map_comp]
+      (UnitizationKOne.map φ).comp (UnitizationKOne.map e.toFun) := by
+    rw [← UnitizationKOne.map_comp, CStarMappingCylinder.fstHomotopyEquiv_toFun]
     exact (CStarMappingCylinder.evalHomotopy φ).homotopic.unitizationKOne_map_eq
   rw [hcomp, MonoidHom.range_comp, UnitizationKOne.range_map_eq_ker_map
     (CStarMappingCylinder.ofCone_injective φ) (CStarMappingCylinder.evalZero_surjective φ)
     (CStarMappingCylinder.exact_ofCone_evalZero φ), heval, ← MonoidHom.comap_ker,
-    Subgroup.map_comap_eq_self_of_surjective hF]
+    Subgroup.map_comap_eq_self_of_surjective e.unitizationKOne_map_toFun_bijective.2]
 
 end CStarMappingCone
 
