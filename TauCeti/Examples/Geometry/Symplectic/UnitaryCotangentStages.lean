@@ -32,7 +32,7 @@ not verify the reduction by stages theorem itself.
   `TauCeti.Examples.UnitaryCotangentStages.mpullback_firstStageDiffeomorph_symplecticForm`). It
   sends the orbit of a covector `p` at `g` in the zero level to the covector `p'` at `det g` with
   `p'(d det_g v) = p(v)`
-  (`TauCeti.Examples.UnitaryCotangentStages.firstStageDiffeomorph_mk_snd_apply`), and the
+  (`TauCeti.Examples.UnitaryCotangentStages.firstStageDiffeomorph_mk_snd_apply_mfderiv`), and the
   tautological forms descend compatibly
   (`mpullback_quotientMk_mpullback_firstStageDiffeomorph_liouvilleForm`, in the namespace
   `TauCeti.Examples.UnitaryCotangentStages`). For `n = 2` the reduced space has dimension
@@ -42,8 +42,9 @@ not verify the reduction by stages theorem itself.
   point. It has at most one point, as has every reduced space `T*G //₀ G` of the cotangent lift of
   left multiplication of a Lie group on itself
   (`TauCeti.CotangentBundle.subsingleton_orbitRel_quotient_levelSubMulAction_iff`, with the
-  coadjoint stabilizer of `0` the whole group), and it contains the orbit of the zero covector at
-  the identity.
+  coadjoint stabilizer of `0` the whole group), and it is nonempty, as is every such reduced space
+  (the `Nonempty` instance of `TauCeti.CotangentBundle` in
+  `TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.Cotangent.LieGroup`).
 * **Direct reduction, by `U(n)` at zero.** In the same way, `T*U(n) //₀ U(n)` is a single point,
   as is `T*U(1) //₀ U(1)` above, in line with what reduction by stages predicts.
 
@@ -149,7 +150,7 @@ theorem proj_firstStageDiffeomorph_mk (z : h.levelSubMulAction 0) :
 /-- **The reduced covector.** The symplectomorphism `T*U(n) //₀ SU(n) ≅ T*U(1)` sends the orbit of
 a covector `p` at `q` in the zero level to the covector `p'` at `det q` with `p'(d det_q v) = p(v)`.
 -/
-theorem firstStageDiffeomorph_mk_snd_apply (z : h.levelSubMulAction 0)
+theorem firstStageDiffeomorph_mk_snd_apply_mfderiv (z : h.levelSubMulAction 0)
     (v : TangentSpace (Unitary.model (Matrix n n ℂ))
       (z : CotangentBundle (Unitary.model (Matrix n n ℂ)) (unitaryGroup n ℂ)).proj) :
     haveI := properSMul (IG := specialUnitaryGroup.model n ℂ) (G := specialUnitaryGroup n ℂ)
@@ -219,20 +220,19 @@ theorem mpullback_quotientMk_mpullback_firstStageDiffeomorph_liouvilleForm :
 /-! ### The second stage and the direct reduction are points -/
 
 /-- **The second stage `T*U(1) //₀ U(1)` is a point**: the reduced space at zero of the cotangent
-lift of left multiplication of the circle `U(1)` on itself is nonempty, containing the orbit of
-the zero covector at the identity, and has at most one point. Its identification with the residual
-action of `U(n) ⧸ SU(n)` on `T*U(n) //₀ SU(n)` is not proved here. -/
+lift of left multiplication of the circle `U(1)` on itself is nonempty and has at most one point.
+Its identification with the residual action of `U(n) ⧸ SU(n)` on `T*U(n) //₀ SU(n)` is not proved
+here. -/
 example {h₁ : (symplecticForm (𝓡 1) Circle).IsEquivariantMomentMap (momentMap (𝓡 1) Circle)} :
     Nonempty (MulAction.orbitRel.Quotient
       ((Lie.coadjointRepresentation ℝ (𝓡 1) Circle).stabilizer 0) (h₁.levelSubMulAction 0)) ∧
     Subsingleton (MulAction.orbitRel.Quotient
       ((Lie.coadjointRepresentation ℝ (𝓡 1) Circle).stabilizer 0) (h₁.levelSubMulAction 0)) :=
-  ⟨⟨Quotient.mk _ ⟨⟨1, 0⟩, h₁.mem_levelSubMulAction.2
-    (LinearMap.ext fun _ ↦ by simp [momentMap_apply])⟩⟩, inferInstance⟩
+  ⟨inferInstance, inferInstance⟩
 
 /-- **The direct reduction `T*U(n) //₀ U(n)` is a point**: the reduced space at zero of the
-cotangent lift of left multiplication of `U(n)` on itself is nonempty, containing the orbit of the
-zero covector at the identity, and has at most one point. -/
+cotangent lift of left multiplication of `U(n)` on itself is nonempty and has at most one
+point. -/
 example {h₀ : (symplecticForm (Unitary.model (Matrix n n ℂ))
       (unitaryGroup n ℂ)).IsEquivariantMomentMap
         (momentMap (Unitary.model (Matrix n n ℂ)) (unitaryGroup n ℂ))} :
@@ -242,7 +242,6 @@ example {h₀ : (symplecticForm (Unitary.model (Matrix n n ℂ))
     Subsingleton (MulAction.orbitRel.Quotient
       ((Lie.coadjointRepresentation ℝ (Unitary.model (Matrix n n ℂ))
         (unitaryGroup n ℂ)).stabilizer 0) (h₀.levelSubMulAction 0)) :=
-  ⟨⟨Quotient.mk _ ⟨⟨1, 0⟩, h₀.mem_levelSubMulAction.2
-    (LinearMap.ext fun _ ↦ by simp [momentMap_apply])⟩⟩, inferInstance⟩
+  ⟨inferInstance, inferInstance⟩
 
 end TauCeti.Examples.UnitaryCotangentStages
