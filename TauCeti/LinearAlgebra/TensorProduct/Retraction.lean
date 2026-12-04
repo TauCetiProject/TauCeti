@@ -139,9 +139,13 @@ theorem exists_leftInverse_baseChange_iff_injective (f : M →ₗ[R] N) :
       Function.Injective (f.baseChange A) := by
   refine ⟨fun ⟨_, hΨ⟩ ↦ hΨ.injective, fun hf ↦ ?_⟩
   let Φ : A ⊗[R] M →ₗ[K] A ⊗[R] N := TensorProduct.AlgebraTensorModule.lTensor K A f
-  have hΦ : LinearMap.ker Φ = ⊥ := LinearMap.ker_eq_bot.mpr hf
+  have hcoe : (Φ : A ⊗[R] M → A ⊗[R] N) = f.baseChange A := by
+    rw [TensorProduct.AlgebraTensorModule.coe_lTensor, LinearMap.baseChange_eq_lTensor]
+  have hΦ : LinearMap.ker Φ = ⊥ := LinearMap.ker_eq_bot.mpr (hcoe.symm ▸ hf)
   exact (exists_leftInverse_baseChange_iff_exists_restrictScalars f).mpr
-    ⟨Φ.leftInverse.restrictScalars R, fun x ↦ LinearMap.leftInverse_apply_of_inj hΦ x⟩
+    ⟨Φ.leftInverse.restrictScalars R, fun x ↦ by
+      rw [LinearMap.restrictScalars_apply, ← congrFun hcoe x]
+      exact LinearMap.leftInverse_apply_of_inj hΦ x⟩
 
 /-- Finite-family counterpart of `exists_leftInverse_baseChange_iff_injective`. -/
 theorem exists_leftInverse_pi_baseChange_iff_injective {κ : Type*} [Finite κ]
